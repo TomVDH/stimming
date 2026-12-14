@@ -45,15 +45,27 @@ const HERO = /* glsl */`
 uniform float uTime, uHero, uFft;
 // Code red, 0 to 1: the top of the Weather slider.
 uniform float uRed;
+// Value noise for the lulls; rollerAlong() in TypeScript uses the same hash.
+float rlHash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float rlNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  float a = rlHash(i), b = rlHash(i + vec2(1.0, 0.0)), c = rlHash(i + vec2(0.0, 1.0)), d = rlHash(i + 1.0);
+  return a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y;
+}
+// How tall a roller stands along its crest: noise, so lulls fall at no fixed spacing.
+// The lulls drift down the wind at the group speed; code red cuts them shorter.
+float rollerAlong(vec2 p, vec4 w, float k, float om) {
+  float s = k * dot(vec2(-w.y, w.x), p) / 6.2832 * mix(0.33, 0.8, uRed);
+  float q = (k * dot(w.xy, p) - om * 0.5 * uTime) / 6.2832 * 0.25;
+  return mix(mix(0.12, 0.08, uRed), 1.0, smoothstep(0.25, 0.7, rlNoise(vec2(s, q) + w.z)));
+}
 // One roller: xy is its direction, z its length, w its relative height.
 vec3 roller(vec2 p, vec4 w, float r) {
   float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
   float ph = k * run - om * uTime;
   // A group travels at half the wave speed, so big sets arrive and pass.
   float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
-  // The height changes along the crest, so no crest is endless.
-  // Code red cuts the crests short: a confused sea of peaks.
-  float along = mix(0.75, 0.55, uRed) + mix(0.25, 0.45, uRed) * sin(k * mix(0.21, 0.5, uRed) * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
+  float along = rollerAlong(p, w, k, om);
   // A roller fades out where the mesh is too coarse for it.
   float a = uHero * w.w * grp * along * smoothstep(14.0 * w.z, 7.0 * w.z, r);
   float side = -1.6 * a * sin(ph);
@@ -116,7 +128,7 @@ vec2 spill(vec2 p, vec4 w, float r) {
   float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
   float ph = k * run - om * uTime;
   float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
-  float along = mix(0.75, 0.55, uRed) + mix(0.25, 0.45, uRed) * sin(k * mix(0.21, 0.5, uRed) * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
+  float along = rollerAlong(p, w, k, om);
   // Only the tallest waves of a group break; in code red nearly all of them do.
   float big = smoothstep(mix(0.45, 0.3, uRed), mix(0.85, 0.7, uRed), grp * along) * smoothstep(14.0 * w.z, 7.0 * w.z, r) * sqrt(w.w);
   // A crest breaks in pieces along its length; code red breaks it in more, shorter pieces.
@@ -419,10 +431,6 @@ export function createSeaSurface(skyU: Record<string, unknown>, skyFn: string, s
   return { mesh, uniforms, ringMesh };
 }
 
-// How tall a roller stands along its crest; it matches roller() in the shader. red is code red, 0 to 1.
-export function rollerAlong(k: number, across: number, len: number, red: number): number {
-  return 0.75 - 0.2 * red + (0.25 + 0.2 * red) * Math.sin(k * (0.21 + 0.29 * red) * across + len * 1.7);
-}
 export interface Vec4Like { x: number; y: number; z: number; w: number; set(x: number, y: number, z: number, w: number): unknown }
 const SWAY: Vec4Like = { x: 0, y: 0, z: 0, w: 0, set(x, y, z, w) { this.x = x; this.y = y; this.z = z; this.w = w; return this; } };
 /**
@@ -440,7 +448,7 @@ export function legSway(
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    const along = rollerAlong(k, dx * z - dz * x, len, red);
+    const along = rollerAlong(k, dx * z - dz * x, len, red, run, t);
     const a = hero * rel * grp * along, side = -1.6 * a * Math.sin(ph), sv = 1.6 * a * om * Math.cos(ph);
     sx += dx * side; sz += dz * side; vx += dx * sv; vz += dz * sv; h += a * Math.cos(ph);
   }
@@ -467,13 +475,20 @@ function valueNoise(x: number, y: number) {
 }
 const ss = (e0: number, e1: number, x: number) => { const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+// How tall a roller stands along its crest; it matches rollerAlong() in the shader. red is code red, 0 to 1.
+// run is the distance down the roller's direction; t is sea time.
+export function rollerAlong(k: number, across: number, len: number, red: number, run = 0, t = 0): number {
+  const s = k * across / (2 * Math.PI) * (0.33 + 0.47 * red);
+  const q = (k * run - Math.sqrt(9.81 * k) * 0.5 * t) / (2 * Math.PI) * 0.25;
+  return mix(0.12 - 0.04 * red, 1, ss(0.25, 0.7, valueNoise(s + len, q + len)));
+}
 /** How white the breaking crests stand at a point; r is its distance from the camera. It matches spill() in the shader. */
 export function crestCap(x: number, z: number, r: number, f: SeaField): number {
   let c = 0;
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * f.t;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * f.t + len);
-    const along = rollerAlong(k, dx * z - dz * x, len, f.red), m = mix(0.015, 0.035, f.red);
+    const along = rollerAlong(k, dx * z - dz * x, len, f.red, run, f.t), m = mix(0.015, 0.035, f.red);
     let big = ss(mix(0.45, 0.3, f.red), mix(0.85, 0.7, f.red), grp * along) * ss(14 * len, 7 * len, r) * Math.sqrt(rel);
     big *= ss(mix(0.3, 0.25, f.red), mix(0.6, 0.5, f.red), valueNoise(x * m + len, z * m + len));
     c += big * ss(mix(0.93, 0.6, f.red), 1, Math.cos(ph + 0.2 - 0.55 * f.red));
@@ -486,7 +501,7 @@ export function rollerHeightAt(x: number, z: number, f: SeaField): number {
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * f.t + len);
-    h += f.hero * rel * grp * rollerAlong(k, dx * z - dz * x, len, f.red) * Math.cos(k * run - om * f.t);
+    h += f.hero * rel * grp * rollerAlong(k, dx * z - dz * x, len, f.red, run, f.t) * Math.cos(k * run - om * f.t);
   }
   return h;
 }
