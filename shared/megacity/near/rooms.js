@@ -1,0 +1,302 @@
+// @ts-check
+// Megacity near kit: rooms behind glass, by interior mapping.
+// One data texture, the room book, holds the state of every window.
+// One texel is one room: R kind, G blind, B curtain, A lamp level.
+// A tower takes one slot: its faces lie side by side, floors run up.
+import { DataTexture, RGBAFormat, UnsignedByteType, NearestFilter, LinearMipmapLinearFilter } from 'three';
+
+/** The kinds of light in a room. */
+export const KIND = Object.freeze({ dark: 0, warm: 1, cool: 2, tv: 3 });
+
+/**
+ * @typedef {{ x0: number, y0: number, cols: number, floors: number }} Slot
+ * @typedef {{ kind: number, blind: number, curtain: number, level: number }} Room
+ */
+
+/**
+ * Makes the room book: one RGBA8 texture, `size` texels square.
+ * Slots pack in shelves, left to right, then up.
+ * @param {number} [size]
+ */
+export function makeRoomBook(size = 512) {
+  const data = new Uint8Array(size * size * 4);
+  const texture = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
+  // Near rooms read texels; far towers read the mips for an average.
+  texture.magFilter = NearestFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  let x = 0, y = 0, shelf = 0;
+  const book = {
+    texture, data, size, dirty: false,
+    /**
+     * Takes a slot for `cols` columns and `floors` floors.
+     * @param {number} cols
+     * @param {number} floors
+     * @returns {Slot}
+     */
+    alloc(cols, floors) {
+      if (cols > size) throw new Error(`rooms: ${cols} columns do not fit a book of ${size}`);
+      if (x + cols > size) { x = 0; y += shelf; shelf = 0; }
+      if (y + floors > size) throw new Error('rooms: the book is full');
+      const slot = { x0: x, y0: y, cols, floors };
+      x += cols;
+      shelf = Math.max(shelf, floors);
+      return slot;
+    },
+    /**
+     * Sets the fields given; the others keep their value.
+     * @param {Slot} s
+     * @param {number} f
+     * @param {number} c
+     * @param {Partial<Room>} r Blind, curtain and level run 0 to 1.
+     */
+    set(s, f, c, r) {
+      const i = ((s.y0 + f) * size + s.x0 + c) * 4;
+      if (r.kind !== undefined) data[i] = r.kind * 64;
+      if (r.blind !== undefined) data[i + 1] = Math.round(clamp01(r.blind) * 255);
+      if (r.curtain !== undefined) data[i + 2] = Math.round(clamp01(r.curtain) * 255);
+      if (r.level !== undefined) data[i + 3] = Math.round(clamp01(r.level) * 255);
+      book.dirty = true;
+    },
+    /**
+     * @param {Slot} s
+     * @param {number} f
+     * @param {number} c
+     * @returns {Room}
+     */
+    get(s, f, c) {
+      const i = ((s.y0 + f) * size + s.x0 + c) * 4;
+      return { kind: data[i] >> 6, blind: data[i + 1] / 255, curtain: data[i + 2] / 255, level: data[i + 3] / 255 };
+    },
+    /** Sends the changed book to the GPU. */
+    flush() {
+      if (!book.dirty) return;
+      texture.needsUpdate = true;
+      book.dirty = false;
+    },
+  };
+  return book;
+}
+const clamp01 = v => Math.min(1, Math.max(0, v));
+
+// The JS twin of the GLSL hash.
+const fract = v => v - Math.floor(v);
+const hash = (a, b) => fract(Math.sin(a * 41.3 + b * 289.1) * 15731.743);
+const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+/**
+ * A TV room's light, 0.7 to 1, as the GLSL `rmTv` gives it.
+ * The picture cuts 1.3 times a second and fades over 0.3 s, under the flash guard.
+ * @param {number} t Seconds.
+ * @param {number} seed
+ */
+export function tvLevel(t, seed) {
+  const s = t * 1.3 + seed * 7, cut = Math.floor(s);
+  return 0.7 + 0.3 * (hash(cut, seed) + (hash(cut + 1, seed) - hash(cut, seed)) * smooth(0.6, 1, fract(s)));
+}
+
+/** The vertex part: the plane's own position and the view ray, in the plane's frame. */
+export const ROOM_VS = /* glsl */`
+varying vec3 vRoomP, vRoomV;
+`;
+
+// Shared by the near rooms and the far windows.
+const ROOM_COMMON = /* glsl */`
+uniform sampler2D tRooms;
+uniform float uRoomT, uRoomSize;
+float rmHash(vec2 p) { return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }
+// The TV's light: soft cuts, 1.3 a second, 0.7 to 1.
+float rmTv(float seed) {
+  float s = uRoomT * 1.3 + seed * 7.0, cut = floor(s);
+  return 0.7 + 0.3 * mix(rmHash(vec2(cut, seed)), rmHash(vec2(cut + 1.0, seed)), smoothstep(0.6, 1.0, fract(s)));
+}
+// The light colour of a kind, at full level.
+vec3 rmTint(float kind, float seed) {
+  if (kind > 2.5) return mix(vec3(0.25, 0.42, 0.9), vec3(0.6, 0.66, 0.9), rmHash(vec2(floor(uRoomT * 1.3 + seed * 7.0), 4.0))) * rmTv(seed);
+  if (kind > 1.5) return vec3(0.78, 0.88, 1.0);
+  return mix(vec3(1.0, 0.58, 0.26), vec3(1.0, 0.7, 0.4), rmHash(vec2(seed, 8.4)));
+}
+// One room's texel: kind, blind, curtain, level.
+vec4 rmFetch(vec4 slot, float c, float f) {
+  vec4 t = texelFetch(tRooms, ivec2(int(slot.x + c), int(slot.y + f)), 0);
+  return vec4(floor(t.r * 255.0 / 64.0 + 0.5), t.gba);
+}
+`;
+
+/**
+ * The near room, for `roomPatch`.
+ * `rmWindow(p, d, slot, grid)` gives the room light (rgb) and 1 in the glass (a).
+ * p and d: the point and the ray in the face's frame, x across, y up, z out.
+ * slot: the face's first texel (x, y), its columns and floors.
+ * grid: column pitch, glass width, floor height, sill height.
+ */
+export const ROOM_FS = /* glsl */`
+${ROOM_COMMON}
+varying vec3 vRoomP, vRoomV;
+// A box: 1 inside the rectangle lo to hi.
+float rmBox(vec2 p, vec2 lo, vec2 hi) { return step(lo.x, p.x) * step(p.x, hi.x) * step(lo.y, p.y) * step(p.y, hi.y); }
+// One furniture shape, in the room's own metres: u across, v up.
+float rmFurniture(vec2 p, float kind) {
+  if (kind < 0.2) {
+    // A sofa: the back, and an arm at each end.
+    return max(rmBox(p, vec2(-0.75, 0.0), vec2(0.75, 0.85)), rmBox(vec2(abs(p.x), p.y), vec2(0.75, 0.0), vec2(0.95, 0.62)));
+  }
+  if (kind < 0.4) {
+    // A shelf with gaps between its boards.
+    float s = rmBox(p, vec2(0.2, 0.0), vec2(1.0, 1.9));
+    float gap = rmBox(vec2(p.x, fract(p.y / 0.42)), vec2(0.26, 0.1), vec2(0.94, 0.85));
+    return s * (1.0 - gap * 0.75);
+  }
+  if (kind < 0.6) {
+    // A bed: a low mattress and a headboard.
+    return max(rmBox(p, vec2(-0.8, 0.0), vec2(0.8, 0.5)), rmBox(p, vec2(0.7, 0.0), vec2(0.82, 1.05)));
+  }
+  if (kind < 0.8) {
+    // A kitchen: a counter, and cupboards above it.
+    return max(rmBox(p, vec2(-1.2, 0.0), vec2(1.2, 0.9)), rmBox(p, vec2(-1.2, 1.45), vec2(1.2, 2.1)));
+  }
+  // A floor lamp and a chair.
+  float lamp = max(rmBox(p, vec2(-0.72, 0.0), vec2(-0.69, 1.45)), rmBox(p, vec2(-0.86 + (p.y - 1.45) * 0.3, 1.45), vec2(-0.55 - (p.y - 1.45) * 0.3, 1.72)));
+  float chair = max(rmBox(p, vec2(-0.3, 0.0), vec2(0.35, 0.48)), rmBox(p, vec2(0.22, 0.0), vec2(0.35, 0.95)));
+  return max(lamp, chair);
+}
+// The light in one room, seen through the glass at p, along ray d.
+vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room, float seed) {
+  float kind = room.x, level = room.w;
+  float depth = 3.4 + 2.2 * rmHash(vec2(seed, 1.7));
+  vec3 lo = vec3(cx - hw, floorY, -depth), hi = vec3(cx + hw, floorY + h, 0.0);
+  // The exit of the ray from the box: the face it meets first.
+  vec3 tx = (mix(lo, hi, step(0.0, d)) - p) / d;
+  float t = min(min(tx.x, tx.y), tx.z);
+  vec3 q = p + d * t;
+  vec3 n = t == tx.x ? vec3(-sign(d.x), 0.0, 0.0) : t == tx.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, 1.0);
+  // Paint: five muted tones; a dark floor; a pale ceiling.
+  float tone = floor(rmHash(vec2(seed, 3.1)) * 5.0);
+  vec3 paint = tone < 1.0 ? vec3(0.42, 0.36, 0.27) : tone < 2.0 ? vec3(0.30, 0.34, 0.28) : tone < 3.0 ? vec3(0.27, 0.30, 0.34) : tone < 4.0 ? vec3(0.5, 0.48, 0.44) : vec3(0.38, 0.3, 0.3);
+  vec3 alb = n.y > 0.5 ? vec3(0.16, 0.10, 0.06) : n.y < -0.5 ? vec3(0.5, 0.48, 0.45) : paint * (n.z > 0.5 ? 1.0 : 0.8);
+  vec3 tint = rmTint(kind, seed);
+  vec3 lampP = vec3(cx + (rmHash(vec2(seed, 5.3)) - 0.5) * hw, floorY + h - 0.45, -depth * 0.62);
+  vec3 light;
+  if (kind > 2.5) {
+    // The screen sits low by a side wall.
+    float r = length(q - vec3(cx + hw * 0.55, floorY + 0.9, -depth * 0.6));
+    light = tint * 1.1 / (1.0 + r * r * 0.9);
+  } else if (kind > 1.5) {
+    // A kitchen strip: even, cool, from the ceiling.
+    light = tint * 1.6 / (1.0 + 0.25 * abs(q.y - floorY - h));
+  } else {
+    float r = length(q - lampP);
+    light = tint * 2.4 / (1.0 + r * r * 0.45);
+  }
+  // A dark room still shows the street's faint light.
+  light = mix(vec3(0.05, 0.055, 0.06) * exp(q.z * 0.7), light, kind > 0.5 ? level : 0.0);
+  vec3 c = alb * light;
+  // One furniture card stands between the glass and the back wall.
+  float zc = -depth * (0.32 + 0.14 * rmHash(vec2(seed, 7.9)));
+  float tc = (zc - p.z) / d.z;
+  if (tc < t) {
+    vec3 f = p + d * tc;
+    vec2 fu = vec2(f.x - cx - (rmHash(vec2(seed, 9.1)) - 0.5) * 0.6, f.y - floorY);
+    float fk = kind > 1.5 && kind < 2.5 ? 0.7 : rmHash(vec2(seed, 6.6));
+    float m = rmFurniture(fu * vec2(sign(rmHash(vec2(seed, 2.2)) - 0.5), 1.0), fk);
+    c = mix(c, c * 0.12 + light * 0.015, m);
+  }
+  // A warm room's pendant shade: a small glowing ball.
+  if (kind > 0.5 && kind < 1.5 && level > 0.01) {
+    vec3 o = p - lampP;
+    float b = dot(o, d), disc = b * b - dot(o, o) + 0.17 * 0.17;
+    if (disc > 0.0 && -b - sqrt(disc) < t) c = mix(c, tint * 1.7, level);
+  }
+  return c;
+}
+vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
+  float c = floor(p.x / grid.x), f = floor(p.y / grid.z);
+  if (c < 0.0 || f < 0.0 || c >= slot.z || f >= slot.w) return vec4(0.0);
+  float cx = (c + 0.5) * grid.x, dx = p.x - cx, yIn = p.y - f * grid.z, top = grid.z - 0.32;
+  // The frame and the slab band keep the face's own colour.
+  if (abs(dx) > grid.y * 0.5 || yIn < grid.w || yIn > top) return vec4(0.0);
+  vec4 room = rmFetch(slot, c, f);
+  float seed = rmHash(vec2(slot.x + c, slot.y + f)) * 97.0;
+  vec3 col = rmRoom(vec3(p.x, p.y, 0.0), d, cx, grid.y * 0.5 + 0.6, f * grid.z, grid.z - 0.25, room, seed);
+  // A blind from the top, or curtains drawn in from the sides.
+  float v = (yIn - grid.w) / (top - grid.w), u = dx / (grid.y * 0.5);
+  float cover = max(step(1.0 - room.y, v), step(1.0 - room.z, abs(u)));
+  // Cloth glows with the room's light behind it.
+  vec3 glow = rmTint(room.x, seed) * (room.x > 0.5 ? room.w : 0.0) * 0.22 + 0.006;
+  float fold = room.y > room.z ? 0.85 + 0.15 * step(0.5, fract(yIn * 30.0)) : 0.75 + 0.25 * sin(u * 38.0);
+  col = mix(col, glow * fold, cover);
+  // A thin mullion splits each pane.
+  float mull = 1.0 - step(abs(dx), 0.025);
+  return vec4(col * mull, mull);
+}
+`;
+
+/**
+ * The far window: no room, only its light.
+ * `rmFarWindow(cell, slot)` gives the light (rgb) and the glass (a).
+ * cell: column and floor (floats with the place in the cell), and their pixel footprint.
+ */
+export const ROOM_FAR = /* glsl */`
+${ROOM_COMMON}
+vec4 rmFarWindow(vec2 cell, vec2 foot, vec4 slot) {
+  vec2 id = floor(cell), q = fract(cell);
+  if (id.x < 0.0 || id.y < 0.0 || id.x >= slot.z || id.y >= slot.w) return vec4(0.0);
+  float w = max(foot.x, foot.y);
+  // Glass inside each cell: the slab band and the frame are dark.
+  vec2 e = max(vec2(0.04), foot);
+  float glass = smoothstep(0.08 - e.x, 0.08 + e.x, q.x) * smoothstep(0.92 + e.x, 0.92 - e.x, q.x) * smoothstep(0.05 - e.y, 0.05 + e.y, q.y) * smoothstep(0.86 + e.y, 0.86 - e.y, q.y);
+  vec4 room = rmFetch(slot, id.x, id.y);
+  float seed = rmHash(vec2(slot.x + id.x, slot.y + id.y)) * 97.0;
+  float lit = room.x > 0.5 ? room.w : 0.0;
+  // Blinds and curtains dim a window, not black it.
+  vec3 near = rmTint(room.x, seed) * lit * (1.0 - 0.6 * max(room.y, room.z * 0.7)) * 0.9;
+  // Small on the screen, a window blurs into its neighbours' average.
+  vec2 uv = (slot.xy + cell) / uRoomSize;
+  vec4 avg = textureLod(tRooms, uv, log2(max(w, 1.0)));
+  vec3 far = vec3(1.0, 0.64, 0.33) * avg.a * (1.0 - 0.5 * avg.g) * 0.55;
+  float k = smoothstep(0.35, 0.9, w);
+  return vec4(mix(near * glass, far, k), mix(glass, 0.7, k));
+}
+`;
+
+/**
+ * Puts rooms behind a face's glass.
+ * The mesh's own frame is the face's: x across from its left edge, y up from its first floor, z out.
+ * @param {import('three').MeshStandardMaterial} mat The glass material.
+ * @param {Record<string, { value: any }>} uniforms `tRooms`, `uRoomT`, `uRoomSize`, `uRoomSlot`, `uRoomGrid`, `uSheen`.
+ */
+export function roomPatch(mat, uniforms) {
+  mat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', `${ROOM_VS}\nvoid main() {`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vRoomP = position;
+        vRoomV = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', `${ROOM_FS}\nuniform vec4 uRoomSlot, uRoomGrid;\nuniform vec3 uSheen;\nvoid main() {`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        vec3 rmD = normalize(vRoomV);
+        vec4 rmW = rmWindow(vRoomP, rmD, uRoomSlot, uRoomGrid);
+        diffuseColor.rgb *= 1.0 - 0.8 * rmW.a;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.1, rmW.a);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        // The glass mirrors the night sky's glow at a low glance.
+        float rmFres = pow(1.0 - abs(rmD.z), 4.0);
+        totalEmissiveRadiance += rmW.rgb * (1.0 - rmFres * 0.6) + uSheen * rmFres * (0.3 + 0.7 * rmW.a);`);
+  };
+  mat.customProgramCacheKey = () => 'rooms-near-1';
+}
+
+/**
+ * The uniforms for one face of glass.
+ * @param {{ texture: DataTexture, size: number }} book
+ * @param {{ value: number }} clock The rooms' time in seconds.
+ * @param {import('three').Vector4} slot First texel x, y; columns; floors.
+ * @param {import('three').Vector4} grid Column pitch, glass width, floor height, sill.
+ * @param {{ value: import('three').Color }} sheen The sky colour the glass mirrors.
+ */
+export function roomUniforms(book, clock, slot, grid, sheen) {
+  return { tRooms: { value: book.texture }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen };
+}
