@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:24:11Z
-updated_at: 2026-12-14T04:00:11Z
+updated_at: 2026-12-14T04:00:28Z
 parent: stimming-e74b
 ---
 
@@ -56,7 +56,6 @@ parent: stimming-e74b
 ## Dev plan
 Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [ ] Move to the Lab shelf (menu, toys.json) | S | shared: new menu bean, Tom's yes | yes
-- [ ] Public copy: a second toy page on the same src, one plain procedural note, no faces, no real currency look; starts in the Lab (rule 6) | M | toy-only, plus the menu bean for its tile | yes
 - [ ] Adopt output.js ouAgx; remove the toy copy; Output Dev group via devrows and fx-presets | S | toy-only (stimming-agx1 adoption) | yes
 - [ ] Inspect blur and studio bokeh: keep or adopt bokeh.js | S | toy-only, or shared bean if bokeh.js falls short | yes
 - [ ] Diorama frame: tray of scenes, per-scene camera, props, input verb and sound hooks on the CashField | L | toy-only | yes
@@ -73,6 +72,7 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [ ] Sound per diorama, muted by default | M | toy-only | yes
 - [ ] Toy doc docs/toys/fakecash.md | S | toy-only | no
 - [ ] Annex (only if Tom asks) | S | toy-only | yes
+- [ ] For later (Tom: "public is a nice to have for later"): public copy, a second toy page on the same src with one plain procedural note, no faces, no real currency look, every diorama; starts in the Lab (rule 6) | M | toy-only, plus the menu bean for its tile | yes
 
 ## Complexity
 - Overall: XL. Ten interactive dioramas with new props, fire and water, on a 4,000-line toy at 7.4 MB.
@@ -82,7 +82,7 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 ## Open questions for Tom
 1. Answered (Tom, 2026-12-13: "Keep them public"): the colleague bills stay in the repo and at /fakecash/.
 2. Answered (Tom, 2026-12-13: "Separate public copy"): this page keeps the colleague bills and goes to the Lab; a second toy page carries the generic bill.
-5. Answered (Tom, 2026-12-13: "Dioramas too"): the public copy gets every diorama, with the generic bill. Its id and name are still open.
+5. Answered (Tom, 2026-12-13: "Dioramas too"): the public copy gets every diorama, with the generic bill. Its id and name wait until the public copy starts.
 3. Pilot: mattress first?
 4. Burning: oilfire.ts on 0.170 now, or wait for the r187 move and fire.js?
 
@@ -91,3 +91,4 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - 2026-12-13: Tom keeps the colleague bills public.
 - 2026-12-13: Tom picks a separate public copy with the generic bill.
 - 2026-12-13: the public copy gets the dioramas too; the dioramas take the bill set as an input.
+- 2026-12-13: Tom: "we will use our own internal to start with first -- public is a nice to have for later". The internal page comes first; the public copy moves to the end.
