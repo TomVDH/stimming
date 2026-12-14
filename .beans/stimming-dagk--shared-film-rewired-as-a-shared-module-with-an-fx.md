@@ -19,7 +19,7 @@ Film is a look that any toy switches on. It is not a Planetarium feature (Tom, 2
 | Who sets the default | Tom, per toy, in code, after testing. A toy may start in Film. |
 | Who switches it | The visitor, per toy: Settings > Performance > Look (Lively, Film). |
 | Tuning | Dev mode shows every shared module's rows in the toy (Film and lens rows too). Values are per toy and follow the module's fields. |
-| Planetarium | Stays as it is, with its own copy. |
+| Planetarium | On shared Film since 2026-12-13. |
 
 ## Parts
 
@@ -32,6 +32,10 @@ Film is a look that any toy switches on. It is not a Planetarium feature (Tom, 2
 - [x] WebGL2 shutter: shared/film-gl.ts, FX lab card, tests (stimming-9ria)
 - [ ] WebGL2 finish: makeFinish on raw WebGL2, so Film is the whole look on WebGL2 toys
 - [ ] One call for a toy: shutter and finish together, with a per-toy preset over Star Chart's values
-- [ ] Film rows in the module Dev rows (shared/devrows.js), per toy
+- [x] Film rows in the module Dev rows (DEV_ROWS.film, filmRows() in shared/film-dev.js), per toy; wired in the five trials
+- [x] Central per-toy table: shared/fx-presets.js (FX_PRESETS, fxPreset); makeFilm({ toy }) starts from it
+- [x] Copy FX and Save in the Dev sheet (fxJson), JSON for FX_PRESETS
+- [x] filmClock: a phase-keeping frame cap, exact on 60 to 240 Hz; the five trials use it
+- [ ] Check in the Browser pane (Tom): fps, blend and shutter feel; Copy FX output
 - [ ] Trials, uncommitted until Tom looks: Flare stack, Tarp wrap, Whiteout, Window seat, Railgun
 - [ ] Tom picks the next toys

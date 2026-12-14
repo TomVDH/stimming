@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T00:06:06Z
-updated_at: 2026-12-14T00:52:02Z
+updated_at: 2026-12-14T01:57:06Z
 parent: stimming-e74b
 ---
 
@@ -47,5 +47,10 @@ Naming note (docs/standards/shared-fx.md): the right ask is a second Model of th
 - [x] Extract Rain's pane into shared/wetglass-sim.ts; Rain imports it; no visible change
 - [x] Glass rain card: Pane model row, Analytic or Simulated, over the standard stage
 - [ ] Tweaks with Tom on the card
+- [ ] Surface resistance map: grease and dirt pin drops; clean lanes run fast
+- [ ] Wet trails lower resistance; later drops follow them
+- [ ] Wind as direction and speed; small drops ride it, big drops sag; curved paths
+- [ ] Forking: a drop splits at a sticky patch under strong wind or speed
+- [ ] Glass rain card and Rain Dev rows: wind direction and resistance knobs
 - [x] shared/AGENTS.md row, shared-fx.md map, docs/toys/rain.md shared modules
 - [ ] Train Ride and Window seat adopt in their own chats, if Tom wants
