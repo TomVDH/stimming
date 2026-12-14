@@ -672,19 +672,25 @@ void patio(vec2 p) {
   hgt = mix(top, fill, jt);
   gloss = mix(0.12 + 0.3 * h3, 0.05, jt) * (1.0 - 0.6 * pit) * (1.0 - 0.5 * chip);
   por = mix(0.85, 1.0, jt); joint = jt; metal = 0.0;
-  // The glyph: a strip of pale honed stone, when the floor has one.
+  // The glyph: brass in honed slate, cut flush, when the floor has one.
   vec2 u = picUv(p);
   if (inPic(u)) {
     vec3 dat = picDat(u);
     float m = smoothstep(0.35, 0.65, dat.g);
     if (m > 0.0) {
-      vec3 st = lin(picCol(u)) * (0.9 + 0.2 * fbm(p * 9.0 + 5.0)) * (0.95 + 0.1 * noise(p * 640.0));
-      float jl = smoothstep(0.3, 0.7, dat.r);
-      alb = mix(alb, mix(st, sand, jl), m);
-      hgt = mix(hgt, mix(0.95, 0.2, jl), m);
-      gloss = mix(gloss, mix(0.35, 0.05, jl), m);
-      por = mix(por, mix(0.45, 1.0, jl), m);
-      joint = mix(joint, jl, m);
+      vec3 st = lin(picCol(u));
+      float jl = smoothstep(0.3, 0.7, dat.r), mt = smoothstep(0.3, 0.7, dat.b) * (1.0 - jl);
+      // Slate shows a faint cleft grain; brass tarnishes in patches.
+      st *= mix(0.9 + 0.2 * noise(vec2(p.x * 40.0, p.y * 400.0)), 0.75 + 0.35 * fbm(p * 30.0 + 2.0), mt);
+      st *= 0.95 + 0.1 * noise(p * 640.0);
+      alb = mix(alb, mix(st, sand * 0.6, jl), m);
+      hgt = mix(hgt, mix(0.96, 0.55, jl), m);
+      // Worn brass is satin, not a mirror: a mirror throws the low sun as glare.
+      gloss = mix(gloss, mix(mix(0.5, 0.28, mt), 0.05, jl) * (0.8 + 0.2 * fbm(p * 12.0)), m);
+      por = mix(por, mix(mix(0.35, 0.05, mt), 1.0, jl), m);
+      // Half a joint: grime fills it, but no moss grows there.
+      joint = mix(joint, 0.5 * jl, m);
+      metal = mix(metal, mt, m);
       return;
     }
   }
@@ -3947,29 +3953,33 @@ function frescoPic(g, data, rot = 0) {
   g.strokeRect(52, 52, 896, 896);
 }
 
-// The floor glyph: the page's way-back glyph, laid in pale stone.
+// The floor glyph: the page's way-back glyph, inlaid like the old compass.
+// A brass strip lies in a band of honed slate.
 // It shows on about half of the floors; the variant moves it.
-// Data: R the joint round the strip, G the strip.
+// Data: R the cut joints, G the inlay, B the brass.
 let glyphShow = false;
 function glyphInlay(g, data, rot) {
   if (!glyphShow) return;
   // The glyph sits opposite the patio's diamond.
   const a = 0.9 + 1.7 * rot, x = 500 - 375 * Math.cos(a), y = 500 + 225 * Math.sin(a);
   const path = new Path2D(GLYPHS[PICK]);
+  // Units are the glyph's 16-box; one unit is about 4 cm.
+  const band = (w, c) => { g.lineWidth = w; g.strokeStyle = c; g.stroke(path); };
   g.save();
   g.translate(x, y);
   g.scale(19, 19);
   g.translate(-8, -8);
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  // Units are the glyph's 16-box: 1.6 is a strip about 6 cm wide.
-  g.lineWidth = 1.6;
-  g.strokeStyle = data ? 'rgb(255,255,0)' : 'oklch(0.86 0.025 85)';
-  g.stroke(path);
   if (data) {
-    g.lineWidth = 1.0;
-    g.strokeStyle = 'rgb(0,255,0)';
-    g.stroke(path);
+    // The outer joint, the slate, the brass joint, the brass.
+    band(2.3, 'rgb(255,255,0)');
+    band(2.0, 'rgb(0,255,0)');
+    band(0.85, 'rgb(255,255,0)');
+    band(0.7, 'rgb(0,255,255)');
+  } else {
+    band(2.3, 'oklch(0.36 0.012 250)');
+    band(0.8, 'oklch(0.6 0.085 80)');
   }
   g.restore();
 }
@@ -4046,7 +4056,8 @@ function ecceHomo(g) {
   g.globalAlpha = 1;
 }
 function drawPicture(k) {
-  glyphShow = Math.random() < 0.5;
+  // Dev ?glyph shows the floor glyph every time.
+  glyphShow = (DEV && new URLSearchParams(location.search).has('glyph')) || Math.random() < 0.5;
   const cv = document.createElement('canvas');
   cv.width = PN * 2;
   cv.height = PN;

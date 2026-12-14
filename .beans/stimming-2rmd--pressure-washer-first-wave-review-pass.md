@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-14T00:07:36Z
+updated_at: 2026-12-14T00:12:44Z
 parent: stimming-e74b
 ---
 
@@ -43,5 +43,5 @@ Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Trop
 - [x] PBR pass: parallax joints, height-map sun shadow, bevel and chip normals, per-brick colour and roughness
 - [x] Remove the compass rose; Tom picked a diamond of dark bricks, off centre
 - [x] Patio grime: moss in joints, weeds, foot traffic, drip lines, leaf stains
-- [x] Floor glyph: the page's way-back glyph in pale stone on about half the floors (Tom, 2026-12-13; same for all surfaces as each is rebuilt)
+- [x] Floor glyph: the page's way-back glyph in brass and slate, like the old compass, on about half the floors (Tom, 2026-12-13; same for all surfaces as each is rebuilt)
 - [ ] Tom signs off Patio
