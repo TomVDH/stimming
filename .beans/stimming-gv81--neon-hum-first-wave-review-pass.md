@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T05:18:36Z
-updated_at: 2026-12-14T05:19:31Z
+updated_at: 2026-12-14T05:20:42Z
 parent: stimming-e74b
 ---
 
@@ -22,7 +22,7 @@ parent: stimming-e74b
 ## Checklist
 - [x] Fix: render at higher resolution by default
 - [x] Fix: much quieter sound
-- [ ] Hum redone as a soft 50 Hz transformer buzz
+- [x] Hum redone as a soft 50 Hz transformer buzz
 - [ ] Tray: colour, intensity and thickness
 - [ ] Better wall light (normals, roughness, tube light on the wall)
 - [ ] 10 new walls: wet brick, wood panel, glass block, marble, plaster, poster wall, velvet, cinder block, pegboard, cork board

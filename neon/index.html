@@ -165,6 +165,8 @@ const LD = (() => { const n = Math.hypot(LAMB[0], LAMB[1]); return [LAMB[0] / n,
 const MAXHUM = 6, POOL = 6, LEAD = 0.004;
 // Output scales: knocks and strikes lose 12 dB, the hum 16 dB.
 const SFXLVL = 0.25, HUMLVL = 0.16;
+// Hum filter cutoffs in Hz: cold and hot.
+const HUMCOLD = 800, HUMHOT = 1500;
 // Drawing, switching and clearing keys count as gestures.
 const kit = audioKit({ keys: new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Backspace', 'c', 'C']) });
 let Tone = null, V = null, building = null, poolAt = 0;
@@ -295,16 +297,23 @@ function thunder(delay) {
   burst(v, t0, 'lowpass', 170, 0.7, 0.5, 0.5);
   drop(v, t0 + 0.05, 64, 30, 0.3, 0.3);
 }
-// Each lit tube buzzes: a mains sawtooth through a low filter.
+// Each lit tube buzzes: a soft transformer hum at twice the 50 Hz mains.
 function humVoice(t) {
   const pan = new Tone.Panner(clamp(t.pan, -1, 1) * 0.6).connect(V.humBus);
   const g = new Tone.Gain(0).connect(pan);
-  const lp = new Tone.Filter({ type: 'lowpass', frequency: 480 * jit(0.08), Q: 2.4 }).connect(g);
-  const g2 = new Tone.Gain(0.22).connect(lp);
-  const f = 120 * jit(0.012);
-  const o = new Tone.Oscillator(f, 'sawtooth').connect(lp).start();
-  const o2 = new Tone.Oscillator(f * 2 * jit(0.003), 'square').connect(g2).start();
-  return { o, o2, g2, lp, g, pan, last: 0, hot: -1 };
+  const lp = new Tone.Filter({ type: 'lowpass', frequency: HUMCOLD * jit(0.08), Q: 1 }).connect(g);
+  // The scale keeps the new voice below the old one in level.
+  const g1 = new Tone.Gain(0.6).connect(lp);
+  const g2 = new Tone.Gain(0.05).connect(lp);
+  // Partials 1 to 4 sit at 100, 200, 300 and 400 Hz.
+  const o = new Tone.Oscillator({ frequency: 100 * jit(0.002), type: 'custom', partials: [1, 0.45, 0.2, 0.09] }).connect(g1).start();
+  // A faint 50 Hz sine adds the mains line itself.
+  const o2 = new Tone.Oscillator(50 * jit(0.002), 'sine').connect(g2).start();
+  // A slow wobble under 0.5 percent keeps tubes from phase-locking.
+  const lfo = new Tone.LFO({ frequency: rand(0.2, 0.6), min: -6, max: 6 }).start();
+  lfo.connect(o.detune);
+  lfo.connect(o2.detune);
+  return { o, o2, g1, g2, lfo, lp, g, pan, last: 0, hot: -1 };
 }
 function humStop(v) {
   const t = kit.ac.currentTime;
@@ -312,7 +321,8 @@ function humStop(v) {
   v.g.gain.setTargetAtTime(0, t, 0.02);
   v.o.stop(t + 0.25);
   v.o2.stop(t + 0.25);
-  setTimeout(() => [v.o, v.o2, v.g2, v.lp, v.g, v.pan].forEach(n => n.dispose()), 500);
+  v.lfo.stop(t + 0.25);
+  setTimeout(() => [v.o, v.o2, v.lfo, v.g1, v.g2, v.lp, v.g, v.pan].forEach(n => n.dispose()), 500);
 }
 // Voices follow the most recent lit tubes; the sum is capped.
 function humSync() {
@@ -328,7 +338,7 @@ function humSync() {
     const hot = t.seq ? 1 : 0;
     const g = 0.028 * Math.sqrt(clamp(t.len / 420, 0.4, 1.6)) * t.show * (hot ? 2.6 : 1);
     if (Math.abs(g - v.last) > 0.0008) { v.g.gain.setTargetAtTime(g, now, 0.006); v.last = g; }
-    if (hot !== v.hot) { v.lp.frequency.setTargetAtTime(hot ? 2600 : 480, now, hot ? 0.01 : 0.15); v.hot = hot; }
+    if (hot !== v.hot) { v.lp.frequency.setTargetAtTime(hot ? HUMHOT : HUMCOLD, now, hot ? 0.01 : 0.15); v.hot = hot; }
   }
 }
 // Once every tube is dark and still, the context sleeps.
