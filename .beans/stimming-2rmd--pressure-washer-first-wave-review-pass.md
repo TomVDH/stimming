@@ -59,4 +59,4 @@ Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Trop
 - [x] Reference photos: drained mosaic pools
 - [x] PBR pass: tile tilt glints, blend drifts, midday light
 - [x] Grime that fits a drained pool
-- [ ] Tom signs off Pool
+- [x] Tom signs off Pool (2026-12-14: 'Pool is good')
