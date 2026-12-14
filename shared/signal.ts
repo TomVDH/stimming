@@ -546,7 +546,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             rows.append(text('div', 'sg-group', 'Site'), qualityRow());
         // Access stands apart from Site, under the access figure (Tom, 2026-12-07).
         // It starts collapsed; its head opens it (Tom, 2026-12-07).
-        const accHead = btn('sg-dev-gh sg-group--access', `${ACCESS_GLYPH}<span>Access</span>${CARET}`);
+        const accHead = btn('sg-dev-gh sg-group--access', `${ACCESS_GLYPH}<span>Accessibility</span>${CARET}`);
         const accRows = [
             box('sg-row', text('span', '', 'Access'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], motionChosen, setAccess)),
             box('sg-row', text('span', '', 'Calm'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], calm, setCalm)),

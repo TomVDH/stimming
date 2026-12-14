@@ -252,6 +252,10 @@
 .sg-rows > .sg-group--access svg { color: var(--fg); }
 /* The head stands as tall as a row; its caret holds the right edge. */
 .sg-rows > .sg-group--access { height: var(--h, 44px); }
+/* In the settings sheet a head is as wide as its rows: the divider and caret line up with them (Tom, 2026-12-13). */
+.sg-rows > .sg-dev-gh { width: 100%; margin-inline: 0; padding-inline: 0; }
+/* Stacked heads share one divider gap, not two. */
+.sg-rows > .sg-group--access + .sg-group--access, .sg-rows > [hidden] + .sg-group--access { margin-top: 0; }
 .sg-rows > .sg-group--access .sg-caret { margin-left: auto; }
 .sg-rows > .sg-group--access[aria-expanded="true"] { --sg-split: 50%; }
 .sg-rows > .sg-group--access[aria-expanded="true"]:hover { --sg-split: 0%; }
