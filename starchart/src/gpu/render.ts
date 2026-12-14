@@ -12,6 +12,7 @@ import { SKY_MAKERS } from './sky/index.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';
 import { makeToyFilm } from '../../../shared/film-tsl.js';
 import { makeBakes } from './bakes.ts';
+import { makeBodies } from './final/bodies.ts';
 import { makeBloom } from './bloom.ts';
 import { makeStrands } from './strands.ts';
 import { makeVolume } from './volume.ts';
@@ -420,6 +421,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     return acc;
   }).setLayout({ name: 'starfield', type: 'vec3', inputs: [{ name: 'fc', type: 'vec2' }] });
 
+  const bodies = makeBodies(THREE, TSL, { grade, N, uC, uTime });
+
   // The frame before shared Film's finish, at screen point u: K, ../render.ts FINAL.
   // Film adds the colour split, halation, dirt, roll-off and grain: K, shared/film-tsl.ts.
   const pre = (uvs) => {
@@ -475,6 +478,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     });
     // Screen blend: the glare washes the frame; light past white stays as it is.
     c.addAssign(min(fl, vec3(1)).mul(max(float(1).sub(c), 0)));
+    c.assign(bodies.apply(c, fc));
     const v = uvs.sub(0.5);
     c.mulAssign(clamp(float(1).sub(uLens.mul(0.25).add(0.6).mul(uFx2.w).mul(pow(length(v.mul(vec2(1, 0.9))).mul(1.35), 2.2))), 0.15, 1));
     return vec4(clamp(look(c), 0, 1).mul(uDip), 1);
@@ -555,6 +559,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     uC.value.fromArray(v.centre);
     uPulse.value = v.pulse;
     uFarK.value = v.farK ?? 1;
+    bodies.frame(v);
     const fs = featsFor(v);
     for (const f of fs) f.frame(v);
     uHoleF.value = v.hole[0] > 0 && opt === 0 ? 1 : 0;
