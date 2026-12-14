@@ -38,7 +38,7 @@ type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 30;
+export const SEA_VERSION = 31;
 /** The sea's foam parts, each on (1) or off (0), in the shader's order. */
 export const FOAM_PARTS = ['rollerCaps', 'foldWash', 'oldFoam', 'fieldFoam', 'spume', 'headCaps', 'headFroth', 'headOld', 'laceHoles', 'veil'] as const;
 export type FoamPart = typeof FOAM_PARTS[number];
@@ -120,6 +120,9 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   // Swell: the long waves come from the spectrum, and no roller stands.
   let swell = false;
   const lean = () => cur.lean * leanK;
+  // The transform's shift pushes water off the crests.
+  // Spectrum mode turns it, so crests pinch and fold (after Storm Passage).
+  const chopSign = () => (swell ? -1 : 1);
   const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? 0.1 : 0.5, swell });
   let cur: SeaState = recipe();
   let fluidOn = false, legsOn = false, simOn = false, sprayOn = false, driftK = 1;
@@ -169,7 +172,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     v.uC1.value = ocean.out(1);
     v.uC2.value = ocean.out(2);
     v.uFoamMap.value = ocean.foam();
-    v.uChopK.value = s.chopK * chop;
+    v.uChopK.value = s.chopK * chop * chopSign();
     v.uSpline.value = common.uSwell.value = v.uMaps.value = v.uLayer.value = swell ? 1 : 0;
     if (swell) { v.uD0.value = ocean.deriv(0); v.uD1.value = ocean.deriv(1); v.uD2.value = ocean.deriv(2); }
     v.uHero.value = s.hero;
@@ -191,7 +194,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     opts.look?.(v, sky, s, t);
     sky.uSCover.value = s.cover;
     // One still transform gives a still frame a shaped surface.
-    ocean.run(t, 1 / 60, s.chopK * chop, s.foamLife);
+    ocean.run(t, 1 / 60, s.chopK * chop * chopSign(), s.foamLife);
     v.uChop.value = s.chop;
     if (fluidOn && fluid) v.uFluid.value = fluid.texture();
     if (spray) dyeSpray();
@@ -270,7 +273,7 @@ void main() {
         const U = mat.uniforms;
         U.uC0.value = ocean.out(0); U.uC1.value = ocean.out(1); U.uC2.value = ocean.out(2);
         U.uFoamMap.value = ocean.foam();
-        U.uChopK.value = cur.chopK * chop;
+        U.uChopK.value = cur.chopK * chop * chopSign();
         U.uLayer.value = swell ? 1 : 0;
         U.uO.value.set(ox, oz);
         const was = renderer.getRenderTarget();
