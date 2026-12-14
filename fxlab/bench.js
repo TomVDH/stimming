@@ -613,7 +613,9 @@ export async function bench(gl) {
   let stageR = null, stageSt = null, stageScene = null, stageCam = null, stageRT = null, stageView = null;
   // Renders the stage into a half-float target with depth, at sw x sh. The Clouds card hides the dome
   // (stimming-91ln): its march then shows only where no geometry covers the sky. Returns { tex, depthTex, w, h }.
-  const drawStage = (hour, hideDome, sw, sh, aimY = 0) => {
+  // Each card looks at the quay through one of the stage's three views (stimming-nv68).
+  const STAGE_VIEW = { grade: 'street', output: 'street', glow: 'street', guard: 'street', glass: 'water', flare: 'water', smoke: 'water', precip: 'water', daytime: 'sky', clouds: 'sky' };
+  const drawStage = (hour, hideDome, sw, sh, view = 'street') => {
     if (!stageR) {
       stageR = new THREE.WebGLRenderer({ canvas: gl.canvas, context: gl });
       stageSt = buildStage(THREE, { hour });
@@ -624,9 +626,10 @@ export async function bench(gl) {
       stageScene.environment = stageSt.environment;
       stageScene.environmentIntensity = 0.4;
       stageCam = new THREE.PerspectiveCamera(stageSt.fov, 1, 0.1, 200);
-      stageCam.position.copy(stageSt.eye);
-      stageCam.lookAt(stageSt.target);
     }
+    const sv = stageSt.views[view];
+    stageCam.position.copy(sv.eye);
+    stageCam.fov = sv.fov;
     stageSt.setHour(hour);
     stageSt.dome.visible = !hideDome;
     if (!stageRT || stageRT.width !== sw || stageRT.height !== sh) {
@@ -635,8 +638,7 @@ export async function bench(gl) {
     }
     stageCam.aspect = sw / sh;
     stageCam.updateProjectionMatrix();
-    // The Clouds card looks up: its deck lives over the parapets, not over the road.
-    stageCam.lookAt(stageSt.target.x, aimY || stageSt.target.y, stageSt.target.z);
+    stageCam.lookAt(sv.target);
     stageR.setRenderTarget(stageRT);
     stageR.render(stageScene, stageCam);
     stageR.setRenderTarget(null);
@@ -675,7 +677,7 @@ export async function bench(gl) {
       if (stdStage) {
         // Three draws the stage into a half-float target; the raw post chain reads its colour.
         // Post cards have no hour knob: the stage stays at last light. Glass rain's hour knob drives it.
-        stageView = drawStage(v.hour ?? 18.2, false, sw, sh);
+        stageView = drawStage(v.hour ?? 18.2, false, sw, sh, STAGE_VIEW[id]);
         gl.bindVertexArray(vao);
       } else {
       if (!skyT) skyT = target(gl, 256, 128);
@@ -693,8 +695,8 @@ export async function bench(gl) {
       // Flare, Smoke and Precip take the stage as their backdrop instead, the effect on top (cqs5).
       const stdClouds = cl && v.scene === 0;
       const stageMode = stdClouds ? 1 : ['flare', 'smoke', 'precip'].includes(id) && v.scene === 0 ? 2 : 0;
-      if (stdClouds) stageView = drawStage(v.cHour, true, sw, sh, 6);
-      else if (stageMode === 2) stageView = drawStage(18.2, false, sw, sh);
+      if (stdClouds) stageView = drawStage(v.cHour, true, sw, sh, 'sky');
+      else if (stageMode === 2) stageView = drawStage(18.2, false, sw, sh, STAGE_VIEW[id]);
       gl.useProgram(P.scene.p);
       const u = P.scene.u;
       bind(gl, P.scene, 'uSkyT', 7, skyT);

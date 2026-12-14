@@ -50,11 +50,83 @@ float scaleSd(vec2 q, float seed) {
   return max(dx, dy);
 }
 
-struct Hit { vec2 q; float seed; float row; float col; float sd; };
+// The wing, in mm. The torn scale sits at WPT; the body runs along x = 0.
+// Shapes follow a pinned male Morpho didius, upper side, right half mirrored.
+const vec2 WPT = vec2(38.0, 18.0);
+const int NF = 15;
+const vec2 FORE[NF] = vec2[NF](
+  vec2(3.0, 4.0), vec2(10.0, 12.0), vec2(22.0, 24.0), vec2(38.0, 35.0), vec2(55.0, 42.0),
+  vec2(68.0, 46.0), vec2(76.0, 46.5), vec2(79.5, 43.0), vec2(76.0, 36.0), vec2(70.0, 26.0),
+  vec2(64.0, 14.0), vec2(59.0, 2.0), vec2(55.0, -7.0), vec2(36.0, -3.0), vec2(6.0, 0.5));
+const int NH = 16;
+const vec2 HIND[NH] = vec2[NH](
+  vec2(3.0, 0.0), vec2(22.0, -1.0), vec2(42.0, -3.0), vec2(56.0, -6.0), vec2(61.0, -12.0),
+  vec2(61.5, -21.0), vec2(59.0, -31.0), vec2(54.0, -41.0), vec2(46.0, -51.0), vec2(37.0, -59.0),
+  vec2(29.0, -63.5), vec2(22.0, -62.0), vec2(15.0, -52.0), vec2(8.0, -38.0), vec2(4.0, -24.0), vec2(2.0, -10.0));
+// Vein ends on each margin; veins start near the root.
+const int NV = 16;
+const vec4 VEIN[NV] = vec4[NV](
+  vec4(8.0, 5.0, 60.0, 43.0), vec4(10.0, 5.0, 72.0, 45.0), vec4(14.0, 6.0, 78.0, 41.0),
+  vec4(26.0, 12.0, 74.0, 33.0), vec4(26.0, 12.0, 69.0, 24.0), vec4(26.0, 10.0, 64.0, 13.0),
+  vec4(24.0, 7.0, 59.0, 2.0), vec4(12.0, 3.0, 55.0, -6.0), vec4(26.0, 12.0, 24.0, 6.0),
+  vec4(8.0, -2.0, 60.0, -16.0), vec4(10.0, -3.0, 59.0, -30.0), vec4(22.0, -12.0, 52.0, -43.0),
+  vec4(22.0, -12.0, 44.0, -53.0), vec4(18.0, -14.0, 34.0, -61.0), vec4(8.0, -6.0, 22.0, -61.0),
+  vec4(8.0, -2.0, 22.0, -12.0));
+
+float sdSeg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+// Signed distance to a closed outline, negative inside (Quilez).
+#define SD_POLY(NAME, PTS, N) float NAME(vec2 p) { \
+  float d = dot(p - PTS[0], p - PTS[0]); float sg = 1.0; \
+  for (int i = 0, j = N - 1; i < N; j = i, i++) { \
+    vec2 e = PTS[j] - PTS[i], w = p - PTS[i]; \
+    vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0); \
+    d = min(d, dot(b, b)); \
+    bvec3 c = bvec3(p.y >= PTS[i].y, p.y < PTS[j].y, e.x * w.y > e.y * w.x); \
+    if (all(c) || all(not(c))) sg = -sg; } \
+  return sg * sqrt(d); }
+SD_POLY(sdFore, FORE, NF)
+SD_POLY(sdHind, HIND, NH)
+
+struct Wing { float sd; float blue; vec3 pig; float c; };
+
+// What covers a point of the wing: blue scales, or pigment.
+Wing wingAt(vec2 m) {
+  Wing w;
+  float f = sdFore(m), hd = sdHind(m);
+  // The hind wing's outer edge is scalloped between the veins.
+  float a = atan(m.y, m.x);
+  float rim = smoothstep(14.0, 30.0, length(m)) * step(m.y, -6.0);
+  hd += rim * 2.2 * pow(1.0 - abs(sin(a * 9.0 + 0.6)), 2.0);
+  // Fore wing lies on top of the hind wing.
+  w.sd = min(f, hd);
+  float edge = -(f < 0.0 ? f : hd);
+  // A thin black rim, wider at the fore wing's tip.
+  float tip = smoothstep(14.0, 4.0, length(m - vec2(78.0, 44.0)));
+  float black = smoothstep(1.4 + 4.5 * tip, 0.6 + 3.5 * tip, edge);
+  // The body side of the wing carries no rim.
+  black *= smoothstep(4.0, 9.0, m.x);
+  // The hind wing's inner fold is brown.
+  float brown = f < 0.0 ? 0.0 : smoothstep(15.0, 9.0, m.x + 0.12 * m.y);
+  float vein = 1e9;
+  for (int i = 0; i < NV; i++) vein = min(vein, sdSeg(m, VEIN[i].xy, VEIN[i].zw));
+  float vw = 0.6 * smoothstep(0.26, 0.1, vein) * smoothstep(3.0, 10.0, m.x);
+  w.blue = clamp(1.0 - black - brown - 0.85 * vw, 0.0, 1.0);
+  w.pig = mix(vec3(0.003, 0.0025, 0.0025), vec3(0.13, 0.085, 0.045), brown * (1.0 - black));
+  // Deep blue near the rim and root, paler in the middle of each wing.
+  float mid = f < 0.0 ? length(m - vec2(40.0, 20.0)) : length(m - vec2(36.0, -30.0));
+  w.c = 1.0 - 0.0009 * mid - 0.03 * smoothstep(14.0, 4.0, m.x);
+  return w;
+}
+vec2 toWing(vec2 p) { vec2 q = p * 0.001 + WPT; return vec2(abs(q.x), q.y); }
+
+struct Hit { vec2 q; vec2 o; float seed; float row; float col; float sd; };
 
 // Finds the top scale over p. Rows nearer the body lie on top.
 Hit topScale(vec2 p) {
-  Hit h; h.sd = 1e9; h.seed = 0.0; h.q = vec2(0.0); h.row = -99.0; h.col = 0.0;
+  Hit h; h.sd = 1e9; h.seed = 0.0; h.q = vec2(0.0); h.row = -99.0; h.col = 0.0; h.o = vec2(0.0);
   float rTop = floor((p.y - TIP0) / PITCH_Y);
   for (int k = 0; k < 4; k++) {
     float r = rTop - float(k);
@@ -72,7 +144,7 @@ Hit topScale(vec2 p) {
       float sd = scaleSd(q, seed);
       // The torn scale lost its first 30 µm.
       if (r == 0.0 && c == 0.0) sd = max(sd, 30.0 - q.y);
-      if (sd < 0.0) { h.q = q; h.seed = seed; h.row = r; h.col = c; h.sd = sd; return h; }
+      if (sd < 0.0) { h.o = o; h.q = q; h.seed = seed; h.row = r; h.col = c; h.sd = sd; return h; }
     }
   }
   return h;
@@ -82,10 +154,12 @@ Hit topScale(vec2 p) {
 float detail(float period, float fw) { return 1.0 - smoothstep(0.35, 0.9, fw / period); }
 
 // A scale seen from above: blue ridges, dark troughs, cross-ribs.
-vec3 scaleTop(Hit h, float fw) {
+vec3 scaleTop(Hit h, Wing w, float fw) {
   // Each scale curves a little, so its colour slides along its length.
-  float c = clamp(0.92 + uTilt - 0.05 * (h.q.y / LEN - 0.5) + 0.06 * (h.seed - 0.5), 0.2, 1.0);
+  float c = clamp(w.c + uTilt - 0.05 * (h.q.y / LEN - 0.5) + 0.06 * (h.seed - 0.5), 0.2, 1.0);
   vec3 blue = film(c, uGap);
+  // A pigment scale is a plain colour with faint ridges.
+  float pig = 1.0 - w.blue;
   // The scale is darker near its stalk and at its rim.
   float rim = smoothstep(0.0, -6.0, h.sd);
   float stalk = 1.0 - 0.5 * smoothstep(LEN - 60.0, LEN, h.q.y);
@@ -100,6 +174,7 @@ vec3 scaleTop(Hit h, float fw) {
   vec3 trough = vec3(0.02, 0.015, 0.03) + rib * vec3(0.05, 0.045, 0.05);
   vec3 near = mix(trough, blue * hatch, body);
   vec3 col = mix(avg, near, detail(RIDGE, fw));
+  col = mix(col, w.pig * (0.85 + 0.15 * body), pig);
   return col * rim * stalk;
 }
 
@@ -141,8 +216,47 @@ vec3 wingFloor(vec2 p) {
   return vec3(0.03, 0.02, 0.015) * (0.8 + 0.2 * sin(p.x * 0.05 + sin(p.y * 0.03)));
 }
 
+// The wing far out: scales smaller than a pixel blend to one colour.
+vec3 wingAvg(Wing w) {
+  vec3 blue = film(clamp(w.c + uTilt, 0.2, 1.0), uGap) * 0.62;
+  return mix(w.pig, blue, w.blue);
+}
+
+// The body: a dark furred thorax and abdomen, with two antennae.
+float bodyMask(vec2 m) {
+  vec2 t = (m - vec2(0.0, -1.0)) / vec2(4.2, 9.0);
+  vec2 ab = (m - vec2(0.0, -21.0)) / vec2(3.0, 13.0);
+  vec2 hd = (m - vec2(0.0, 9.5)) / vec2(3.0, 2.6);
+  float d = min(min(length(t), length(ab)), length(hd)) - 1.0;
+  float ant = sdSeg(m, vec2(1.0, 11.0), vec2(14.0, 46.0)) - 0.25;
+  return min(d * 3.0, ant);
+}
+
+// A grey ground, so the black rim reads against it.
+const vec3 STAGE = vec3(0.02, 0.02, 0.024);
+
 vec3 shade(vec2 p, float fw) {
+  vec2 m = toWing(p);
+  float fmm = fw * 0.001;
+  float bm = bodyMask(m);
+  vec3 bodyCol = vec3(0.006, 0.0055, 0.006) * (0.7 + 0.3 * sin(m.y * 3.0));
+  // Far out: no scale lookup at all.
+  if (fw > 60.0) {
+    Wing w = wingAt(m);
+    float cover = smoothstep(fmm, -fmm, w.sd);
+    vec3 col = mix(STAGE, wingAvg(w), cover);
+    return mix(col, bodyCol, smoothstep(fmm, -fmm, bm));
+  }
   Hit h = topScale(p);
+  // Each scale takes the colour of the wing at its own middle.
+  Wing w = wingAt(toWing(h.o + vec2(0.0, 0.5 * LEN)));
+  Wing here = wingAt(m);
+  bool scaled = h.sd < 0.0 && w.sd < 0.0;
+  vec3 floorCol = here.sd < 0.0 ? wingFloor(p) : STAGE;
+  vec3 top = scaled ? scaleTop(h, w, fw) : floorCol;
+  // Between 60 and 20 µm a pixel, the scales fade in over the average.
+  vec3 avg = here.sd < 0.0 ? wingAvg(here) : STAGE;
+  float sharp = 1.0 - smoothstep(20.0, 60.0, fw);
   // The torn face hangs below the torn edge of scale (0, 0).
   vec2 q0 = p - vec2(0.0, TIP0);
   float hw0 = HALF_W * (0.92 + 0.08 * hash(vec2(0.0)));
@@ -153,13 +267,12 @@ vec3 shade(vec2 p, float fw) {
     vec3 f = face(u, hgt, fw);
     // Far out, the face is under a pixel: it fades into the scale beneath.
     float vis = 1.0 - smoothstep(0.4, 1.2, fw / FACE_H);
-    vec3 under = h.sd < 0.0 ? scaleTop(h, fw) : wingFloor(p);
-    return mix(under, f, vis);
+    top = mix(top, f, vis);
+  } else if (below > FACE_H && abs(q0.x) < hw0) {
+    // A soft shadow under the torn edge.
+    top *= mix(0.45, 1.0, smoothstep(FACE_H, FACE_H + 3.0, below));
   }
-  vec3 col = h.sd < 0.0 ? scaleTop(h, fw) : wingFloor(p);
-  // A soft shadow under the torn edge.
-  if (below > FACE_H && abs(q0.x) < hw0) col *= mix(0.45, 1.0, smoothstep(FACE_H, FACE_H + 3.0, below));
-  return col;
+  return mix(avg, top, sharp);
 }
 
 void main() {
@@ -173,5 +286,7 @@ void main() {
   col *= 1.0 - 0.45 * dot(v, v) * 2.0;
   // Tone: soft shoulder, then sRGB.
   col = col / (1.0 + 0.35 * col);
-  frag = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), 1.0);
+  // Dither breaks the 8-bit steps in the dark blues.
+  float n = hash(px) - 0.5;
+  frag = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)) + n / 255.0, 1.0);
 }`;

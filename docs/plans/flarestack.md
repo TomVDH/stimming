@@ -87,7 +87,7 @@ Also: `toys.json` entry (Lab shape, as `tarpwrap`), `docs/toys/flarestack.md` fr
 Candidates already in the repo, to show Tom when the MVP stands:
 - Impact and tsunami wall: `meteor/index.html` `impact(d)`.
 - Blowout fireball, shock rings, light shafts: `railgun/src/fx/blast.ts`, `rings.ts`, `post/grade.ts`.
-- The sky tears open: `fireworks/index.html` "the tear".
+- The sky tear left Fireworks (Tom, 2026-12-13); its seam shader is in git before stimming-amd4.
 
 Step 5 keeps the far rig as its own module so an event can act on it.
 

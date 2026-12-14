@@ -9,6 +9,7 @@ import { shakeLoss, stepParty } from './screens/party.ts';
 import { stepWatch } from './screens/watch.ts';
 import { stepPass } from './screens/pass.ts';
 import { stepLantern } from './play/lantern.ts';
+import { stepRemote } from './play/remote.ts';
 import { syncActs } from './acts.ts';
 import { HOLD_MS, enterAt, enterT, held, hover, kbd, picked, pointerAt } from './input.ts';
 import { stepZoom } from './view/camera.ts';
@@ -40,6 +41,7 @@ export function step(dt: number, now: number) {
   if (stepParty(dt)) act = true;
   if (stepZoom(dt)) act = true;
   if (stepLantern(dt)) busy = true;
+  if (stepRemote(dt, !held && !enterT)) act = true;
   if (stepWatch(dt)) act = true;
   if (stepPass(dt)) act = true;
   syncActs();

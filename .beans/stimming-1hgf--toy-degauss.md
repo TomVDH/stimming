@@ -3,8 +3,9 @@
 title: 'Toy: Degauss'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-13T10:24:21Z
-updated_at: 2026-12-13T10:24:21Z
+updated_at: 2026-12-13T12:16:02Z
 ---
 
 Idea 359, size S. The picture wobbles in rainbow, then folds to one dot.
@@ -42,4 +43,13 @@ New toy: it starts in the Lab. Guide: docs/guides/new-toy.md.
 - [x] Ask Tom the opening questions
 - [ ] Open reference photos
 - [x] Build an MVP and show it early (TV tree test card, three masks, magnet, degauss, power)
-- [ ] Tom reviews
+- [x] Tom reviews the MVP (2026-12-13: one CRT style, zap, eggs, PBR frame)
+- [x] One mask only (dots); drop the choice
+- [x] Zap between TV tree's programmes
+- [x] Small PBR TV frame
+- [x] Eggs: magnet burn-in, tired coil smokes (Tom picked 1 and 2)
+- [x] Split the channel shader so the first load is fast
+- [ ] Check phone sizes and reduced motion
+- [ ] Tom reviews round 2
+
+- GPU safety (Tom, 2026-12-13, via the parent chat): the set starts at 0.45 MP and pixel ratio 1, clean frames raise the budget, a lost context never retries.

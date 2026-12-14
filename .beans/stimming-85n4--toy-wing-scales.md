@@ -17,7 +17,7 @@ New toy: it starts in the Lab. Guide: docs/guides/new-toy.md.
 - [x] Open reference photos
 - [ ] Build an MVP and show it early
   - [x] Step 1: the scale-to-ridge zoom, colour from the shelf stack
-  - [ ] Step 2: the wing stop above the scales
+  - [x] Step 2: the wing stop above the scales
   - [ ] Step 3: the drop: the gaps fill, blue turns green, then dries
 - [ ] Tom reviews
 

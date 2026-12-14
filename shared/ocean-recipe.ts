@@ -58,7 +58,7 @@ export function codeRed(weather: number) {
 
 // The Flare Stack weather mapping for the sea surface uniforms.
 // calm is wf.wind/w0.wind (1 with no fog). waves/foam/clear are TUNE gains (default 1/1/0).
-export function seaState(weather: number, opts: { calm?: number; waves?: number; foam?: number; clear?: number; swellRatio?: number; chopRatio?: number } = {}) {
+export function seaState(weather: number, opts: { calm?: number; waves?: number; foam?: number; clear?: number; swellRatio?: number; chopRatio?: number; stormFft?: number } = {}) {
   const calm = opts.calm ?? 1;
   const waves = opts.waves ?? 1;
   const foamGain = opts.foam ?? 1;
@@ -70,7 +70,8 @@ export function seaState(weather: number, opts: { calm?: number; waves?: number;
   const ease = sm * sm * (3 - 2 * sm);
   const red = codeRed(weather);
   const hero = 4.5 * weather ** 1.4 * waves * (1 + 0.4 * red) * swellRatio;
-  const fft = 1 - 0.5 * ease;
+  // In a storm the FFT chop gives way to the rollers by this share.
+  const fft = 1 - (opts.stormFft ?? 0.5) * ease;
   const hs = s.hs * fft + hero * 1.2;
   const br = Math.min(1, Math.max(0, (weather - 0.3) / 0.5));
   const cover = (0.55 + 0.45 * weather) * (1 - clear);

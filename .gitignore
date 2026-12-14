@@ -29,6 +29,7 @@ __pycache__/
 
 # Live menu and UI timing outputs; edit the sibling TypeScript sources.
 /shared/menu/dial.js
+/shared/menu/crt.js
 /shared/menu/loading.js
 /shared/menu/startup.js
 /shared/menu/icons-menu.js
@@ -61,8 +62,12 @@ __pycache__/
 /shared/ocean-sky.js
 /shared/ocean-surface.js
 /shared/foamfluid.js
+/shared/fluid2d.js
+/shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
+/shared/splash.js
+/shared/seasplash.js
 /shared/foamfield.js
 /shared/seascape.js
 /shared/three-post.js
@@ -72,6 +77,7 @@ __pycache__/
 /shared/film-tsl.js
 /shared/jet.js
 /shared/backend.js
+/shared/figures.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

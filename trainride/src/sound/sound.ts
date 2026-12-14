@@ -3,7 +3,7 @@ import '../view/size.ts';
 import { audioKit } from '../../../shared/stim.js';
 import { TOY, qs } from '../setup.ts';
 import { ROUTE } from '../route/load.ts';
-import { S } from '../ride/ride.ts';
+import { S, target } from '../ride/ride.ts';
 
 /* ---------- sound ---------- */
 // A real cabin recording carries the ride (freesound community, inside-train-start-cruise-and-stop).
@@ -13,10 +13,11 @@ import { S } from '../ride/ride.ts';
 // points and joints: one-shots on the switches and the rail joints.
 // whoosh: a trackside pass-by (freesound community, train-passing), muffled as if through the glass.
 // thump: the cabin's own pressure knock as a train meets it (the cabin recording at 2:26).
-const CLIPS = ['bed', 'away', 'stop', 'points', 'joints', 'whoosh', 'thump', 'horn'];
+// idle: the cabin at a stand, looped: the hum while the train waits at a platform.
+const CLIPS = ['bed', 'away', 'stop', 'points', 'joints', 'whoosh', 'thump', 'horn', 'idle'];
 const SEAM = 1.5;
 // The decoded clips, by name.
-export type Clips = Record<'bed' | 'away' | 'stop' | 'points' | 'joints' | 'whoosh' | 'thump' | 'horn', AudioBuffer>;
+export type Clips = Record<'bed' | 'away' | 'stop' | 'points' | 'joints' | 'whoosh' | 'thump' | 'horn' | 'idle', AudioBuffer>;
 // A clip that plays: its source, its gain and its end time.
 export interface Play { src: AudioBufferSourceNode; g: GainNode; end: number }
 export let clipLoad: Promise<void> | null = null, clips: Clips | null = null;
@@ -35,6 +36,7 @@ function loadClips(ac: AudioContext) {
     .then(bs => {
       clips = Object.fromEntries(CLIPS.map((n, i) => [n, bs[i]])) as Clips;
       clips.bed = seamless(clips.bed, ac);
+      clips.idle = seamless(clips.idle, ac);
     }).catch(() => { clipLoad = null; });
   return clipLoad;
 }
@@ -47,7 +49,7 @@ const BUS = 0.32;
 let recBus: GainNode | null = null, doorF: BiquadFilterNode | null = null, doorG: GainNode | null = null, subBus: GainNode | null = null, sideG: GainNode | null = null;
 // The mix: each layer's level as a multiple of its set level; 1 leaves it as set.
 // door is the muffle's depth: 0 leaves the sound open, 1 is the full muffle.
-export const MIX: Record<string, number> = { master: 1, bed: 1, whine: 1, depart: 1, arrive: 1, points: 1, joints: 1, pass: 1, horn: 1, knock: 1, thud: 1, latch: 1, door: 1 };
+export const MIX: Record<string, number> = { master: 1, bed: 1, idle: 1, whine: 1, depart: 1, arrive: 1, points: 1, joints: 1, pass: 1, horn: 1, knock: 1, thud: 1, latch: 1, door: 1 };
 // Dev (?dev): the mixer saves its levels here, and may mute or solo a layer.
 export const MIXKEY = `stimming.${TOY}.mix`, MUTE = new Set<string>(), SOLO = new Set<string>();
 if (qs.has('dev')) try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(MIXKEY) || '{}') as Record<string, number>)) if (k in MIX && v === +v) MIX[k] = v; } catch { /* storage is optional */ }
@@ -157,6 +159,7 @@ const LP_REST = 450;
 interface Voices {
   bed: { src: AudioBufferSourceNode; g: GainNode; sub: BiquadFilterNode; ls: BiquadFilterNode; pk: BiquadFilterNode; lp: BiquadFilterNode };
   whine: { f: BiquadFilterNode; g: GainNode };
+  idle: { g: GainNode };
 }
 // Both voices stay empty until the clips load.
 let V: Partial<Voices> | null = null;
@@ -182,6 +185,12 @@ function voices() {
     wf.type = 'bandpass'; wf.frequency.value = 140; wf.Q.value = 3.5; wg.gain.value = 0;
     src.connect(wf).connect(wg).connect(chan(ac, 'whine'));
     V.whine = { f: wf, g: wg };
+    // The stand hum: its own loop, silent until the train slows to a stand.
+    const is = ac.createBufferSource(), ig = ac.createGain();
+    is.buffer = clips.idle; is.loop = true; ig.gain.value = 0;
+    is.connect(ig).connect(chan(ac, 'idle'));
+    is.start(0, Math.random() * clips.idle.duration);
+    V.idle = { g: ig };
   }
   return V;
 }
@@ -282,11 +291,16 @@ function recorded(v: Voices, ac: AudioContext, now: number, sp: number, k: numbe
   v.bed.lp.frequency.setTargetAtTime(LP_REST * (20000 / LP_REST) ** opk, now, 0.3);
   v.bed.ls.gain.setTargetAtTime(ls + 4 * tk + 3 * bk, now, 0.25);
   v.bed.pk.gain.setTargetAtTime(pk, now, 0.25);
+  // The stand hum rises as the train slows below 6 m/s and holds at a stand.
+  const st = Math.min(1, Math.max(0, (6 - sp) / 5.5));
+  v.idle.g.gain.setTargetAtTime(1.2 * st * st * (3 - 2 * st), now, 0.8);
   v.bed.sub.gain.setTargetAtTime(sub, now, 0.25);
   v.bed.src.playbackRate.setTargetAtTime(0.94 + 0.06 * Math.min(1, sp / UREF), now, 1.0);
   v.whine.f.frequency.setTargetAtTime(120 + 14 * sp, now, 0.3);
+  // The whine sings only at or near top speed, louder under power.
+  const nt = Math.min(1, Math.max(0, (sp / Math.max(target, 1) - 0.8) / 0.15)), top = nt * nt * (3 - 2 * nt);
   // The band comes through plainly only with the compartment door open; shut, it is a trace.
-  v.whine.g.gain.setTargetAtTime(1.8 * (DOOR.open ? 1 : 0.15) * Math.min(1, Math.abs(drive) / 0.7) * Math.min(1, sp / 5), now, 0.4);
+  v.whine.g.gain.setTargetAtTime(1.8 * (DOOR.open ? 1 : 0.15) * top * (0.6 + 0.4 * Math.min(1, Math.abs(drive) / 0.7)), now, 0.6);
   // Before a start: the air and the doors, the clip's first 3.4 s, timed to end as the train moves.
   const left = S.dwellLeft;
   if (left > 0 && left < 3.3 && !REC.depDone) { REC.dep = cut(ac, clips!.away, 0, 3.4, 1.0, 'depart', 0.2, 0.5); REC.depDone = true; }
@@ -342,6 +356,7 @@ export function hush() {
   const now = kit.ac.currentTime;
   V.bed?.g.gain.setTargetAtTime(0, now, 0.15);
   V.whine?.g.gain.setTargetAtTime(0, now, 0.15);
+  V.idle?.g.gain.setTargetAtTime(0, now, 0.15);
   fadeOut(kit.ac, REC.dep, 0.15); fadeOut(kit.ac, REC.arr, 0.15);
   REC.dep = REC.arr = null;
 }

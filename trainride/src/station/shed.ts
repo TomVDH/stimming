@@ -9,6 +9,7 @@ import { HAZE, PBRL } from '../sky/haze.ts';
 import { TRAIN } from '../line/train.ts';
 import { TSIDE } from '../trains/sides.ts';
 import { platform, solid } from './platform.ts';
+import { FIG_CARD_VS, FIG_GLSL, FIG_INK, WAIT_BUILDS, WAIT_POSES, figureCards } from '../../../shared/figures.js';
 
 // A train shed over a station that ride.json names (sheds): an iron and glass barrel vault.
 // After the shed of Antwerpen-Centraal: 185 m long, 66 m across, 44 m high.
@@ -16,8 +17,6 @@ import { platform, solid } from './platform.ts';
 export const shed = new THREE.Group();
 shed.visible = false;
 if ((ROUTE.ride.sheds ?? []).length) {
-  // The people are Frietkot's flat figures: one source for both toys; a line without a shed never loads them.
-  const { FIG_GLSL } = await import('../../../frietkot/figures.js') as { FIG_GLSL: string };
   platform.add(shed);
   // The vault springs from platform level, as Van Bogaert's section shows; its crest stands 42 m up.
   const PZ = -5.95, ZC = -10, HW = 33, Y0 = -2.2, YS = Y0, HH = 44.2, LEN = 185, BAY = 9.25, SEG = 64;
@@ -145,63 +144,39 @@ if ((ROUTE.ride.sheds ?? []).length) {
       list.forEach((m, i) => im.setMatrixAt(i, m));
       shed.add(im);
     };
-    // People: Frietkot's figures on upright cards that turn to the eye, drawn in its ink style.
+    // People: the shared flat figures on upright cards, drawn in ink.
     // A dark shape with a thin rim of the hall's light: daylight through the glass, lamps at night.
     {
-      const n = people.length, pos = new Float32Array(n * 4), vars = new Float32Array(n * 4);
-      // Builds and poses for people waiting: average, tall, broad, a child, old with a stick, coat and hat, hood, cap, long hair;
-      // free, hands in pockets, arms crossed, a phone at the ear, a coffee.
-      const BUILDS = [0, 0, 1, 2, 3, 4, 5, 6, 7, 8], POSES = [0, 1, 1, 2, 3, 3, 4];
-      people.forEach((m, i) => {
+      const geo = figureCards(THREE, people.map(m => {
         const e = m.elements;
-        pos.set([e[12], e[13], e[14], Math.hypot(e[0], e[1], e[2])], i * 4);
-        vars.set([BUILDS[Math.floor(r() * BUILDS.length)], POSES[Math.floor(r() * POSES.length)], r() * 10, e[0] >= 0 ? 1 : -1], i * 4);
-      });
-      const geo = new THREE.InstancedBufferGeometry();
-      geo.copy(new THREE.PlaneGeometry(1.4, 2.0).translate(0, 1.0, 0) as unknown as THREE.InstancedBufferGeometry);
-      geo.instanceCount = n;
-      geo.setAttribute('aPos', new THREE.InstancedBufferAttribute(pos, 4));
-      geo.setAttribute('aVar', new THREE.InstancedBufferAttribute(vars, 4));
+        return { x: e[12], y: e[13], z: e[14], s: Math.hypot(e[0], e[1], e[2]),
+          build: WAIT_BUILDS[Math.floor(r() * WAIT_BUILDS.length)], pose: WAIT_POSES[Math.floor(r() * WAIT_POSES.length)], seed: r() * 10, flip: e[0] >= 0 ? 1 : -1 };
+      }));
       const mat = new THREE.ShaderMaterial({
         uniforms: OUTU,
         alphaToCoverage: true,
         vertexShader: /* glsl */`
-        attribute vec4 aPos, aVar;
-        varying vec2 vQ;
         varying vec3 vP;
-        varying vec4 vVar;
+        ${FIG_CARD_VS}
         void main() {
-          vVar = aVar;
-          vQ = vec2(position.x * aVar.w, position.y) / aPos.w;
-          // Upright cards: they turn to the lens round the vertical only.
-          vec3 right = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
-          vec4 w = modelMatrix * vec4(aPos.xyz, 1.0);
-          vP = w.xyz + right * position.x + vec3(0.0, position.y, 0.0);
+          vP = figCard(aPos.xyz);
           gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
         }`,
         fragmentShader: /* glsl */`
         uniform float uTime;
-        varying vec2 vQ;
         varying vec3 vP;
-        varying vec4 vVar;
         ${HAZE}
         ${FIG_GLSL}
+        ${FIG_INK}
         void main() {
-          vec2 hand;
-          float d = walker(vQ, 0.0, 0.0, 0.0, -1.0, vVar.x, vVar.y, uTime, vVar.z, hand);
-          float aa = max(fwidth(d), 0.004);
-          float a = smoothstep(aa + 0.008, -aa - 0.008, d);
-          if (a < 0.02) discard;
-          // The rim catches the hall's light; the body stays dark, a little lighter low down.
-          float rim = smoothstep(-0.05, 0.0, d);
           vec3 light = skyA(0.8) * 1.4 * uDay + vec3(1.0, 0.9, 0.76) * 0.35 * (1.0 - uDay);
-          vec3 c = vec3(0.012) + light * (0.035 + 0.5 * rim) + light * 0.03 * (1.0 - smoothstep(0.2, 1.2, vQ.y));
+          vec4 f = figInk(uTime, light, skyA(0.5), uDay);
+          if (f.a < 0.02) discard;
           vec3 V = normalize(vP - cameraPosition);
-          gl_FragColor = vec4(mix(c, hazeCol(V, vP), hazeAmt(vP)), a);
+          gl_FragColor = vec4(mix(f.rgb, hazeCol(V, vP), hazeAmt(vP)), f.a);
         }`,
       });
-      const figs = new THREE.Mesh(geo, mat);
-      shed.add(figs);
+      shed.add(new THREE.Mesh(geo, mat));
     }
     if (bags.length) inst(bag, bags, `alb = vec3(0.09, 0.1, 0.12); shade = 0.8;`);
     // Benches: a dark seat and back on two legs, every 24 m down each platform.

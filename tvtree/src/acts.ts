@@ -9,6 +9,7 @@ import { party, startParty } from './screens/party.ts';
 import { startWatch, watch } from './screens/watch.ts';
 import { carried, carry, dropCarried } from './screens/pass.ts';
 import { toggleLantern } from './play/lantern.ts';
+import { setRemoteActs, setRemoteEyes } from './play/remote.ts';
 import { picked, shake } from './input.ts';
 import { zoom, zoomTo } from './view/camera.ts';
 import { wake } from './loop.ts';
@@ -43,10 +44,10 @@ export function syncActs() {
   const st = `${+eyes}${+any}`;
   if (st === actState) return;
   actState = st;
-  ui.action('eyes').disabled = !eyes;
+  setRemoteEyes(eyes);
 }
-// The shell binds S, E and O; T and L bind here.
-const ACT_KEYS: Record<string, ActName | undefined> = { t: 'tune', l: 'lantern' };
+// The remote has the buttons; these keys do the same.
+const ACT_KEYS: Record<string, ActName | undefined> = { s: 'shuffle', e: 'eyes', o: 'power', t: 'tune', l: 'lantern' };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || !state.ready || e.defaultPrevented) return;
   if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -59,3 +60,6 @@ addEventListener('keydown', e => {
   else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomTo(zoom.goal / 1.25, zoom.gx, zoom.gy); }
 });
 export type ActName = keyof typeof ACTS;
+// The remote's buttons run these; Mute flips the shell's sound.
+const REMOTE: Record<string, () => void> = { power: ACTS.power, shuffle: ACTS.shuffle, eyes: ACTS.eyes, tune: ACTS.tune, mute: () => ui.sound.toggle() };
+setRemoteActs(a => { REMOTE[a]?.(); wake(); });

@@ -1,6 +1,6 @@
 // Load order: channels deal the first lineup before the pointer listens.
 import './screens/channels.ts';
-import { Vector3 } from 'three';
+import { Vector3, type Mesh } from 'three';
 import { clamp, rnd } from './util.ts';
 import { CAT, EYE } from './lib.ts';
 import { panel } from './setup.ts';
@@ -12,7 +12,8 @@ import { changeChannel, powerSet } from './screens/channels.ts';
 import { startWatch } from './screens/watch.ts';
 import { passPicture } from './screens/pass.ts';
 import { lantern, toggleLantern } from './play/lantern.ts';
-import { baseCam, camera, hitV, inv, ndc, ndcOf, plane, ray, view, zoom, zoomTo } from './view/camera.ts';
+import { hoverRemote, pickRemote, pressRemote } from './play/remote.ts';
+import { baseCam, camera, hitV, inv, ndc, ndcOf, plane, ray, view, zoom, zoomOnto, zoomTo } from './view/camera.ts';
 import { raf, wake } from './loop.ts';
 import { party } from './screens/party.ts';
 
@@ -20,7 +21,7 @@ import { party } from './screens/party.ts';
 // A press on the stage: its pointer, its set and what it has become.
 interface Held {
   id: number; s: TvSet | null; x0: number; y0: number; drag: boolean; long: boolean; t0: number;
-  lantern: boolean; gx: number; gy: number; gk: number; s0: [number, number];
+  lantern: boolean; remote: Mesh | null; gx: number; gy: number; gk: number; s0: [number, number];
   // The grab offset keeps the gripped spot under the hand.
   ox: number; oy: number;
 }
@@ -33,6 +34,8 @@ let holdT = 0, shakeDir = 1;
 // A drag starts after 8 px.
 // A hold takes 450 ms, past the standard 260 ms (Tom, 2026-12-06).
 export const DRAG_PX = 8, HOLD_MS = 450;
+// A drag moves the tree less than the hand, so it feels heavy.
+const DRAG_GAIN = 0.55;
 export let pointerIn = false, pointerAt = -1e9, hover: TvSet | null = null;
 let taps: number[] = [];
 export const pointer = { x: 0, y: 0 };
@@ -108,8 +111,10 @@ panel.addEventListener('pointerdown', e => {
   kbd = false;
   showRing();
   try { panel.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
-  const s = pick(e, null, NEAR);
-  held = { id: e.pointerId, s, x0: e.clientX, y0: e.clientY, drag: false, long: false, t0: performance.now(), lantern: false, gx: 0, gy: 0, gk: 1, s0: [0, 0], ox: 0, oy: 0 };
+  // The remote takes the press before any set.
+  toNdc(e);
+  const rb = pickRemote(ray), s = rb ? null : pick(e, null, NEAR);
+  held = { id: e.pointerId, s, x0: e.clientX, y0: e.clientY, drag: false, long: false, t0: performance.now(), lantern: false, remote: rb, gx: 0, gy: 0, gk: 1, s0: [0, 0], ox: 0, oy: 0 };
   if (s) {
     const g = planeHit(e, s.c[2]);
     if (g) { held.ox = s.c[0] - g.x; held.oy = s.c[1] - g.y; }
@@ -117,7 +122,8 @@ panel.addEventListener('pointerdown', e => {
     holdT = window.setTimeout(() => {
       if (held && held.s === s && !held.drag) held.long = true;
     }, HOLD_MS);
-  } else if (lanternHit(e)) held.lantern = true;
+  } else if (rb) hoverRemote(rb);
+  else if (lanternHit(e)) held.lantern = true;
   else {
     const p = planeHit(e, 0) || hitV.set(0, 1.5, 0);
     held.gx = p.x;
@@ -140,16 +146,18 @@ panel.addEventListener('pointermove', e => {
   if (!raf && sets.some(s => s.power && (s.ch === EYE || s.ch === CAT || (s.sync > 0.5 && party.kind === 0)))) wake();
   if (!held) {
     if (e.pointerType === 'mouse') {
-      const h = pick(e, null, NEAR);
-      panel.classList.toggle('grab', !!h);
-      panel.classList.toggle('lamp', !h && lanternHit(e));
+      toNdc(e);
+      const rb = pickRemote(ray), h = rb ? null : pick(e, null, NEAR);
+      hoverRemote(rb);
+      panel.classList.toggle('grab', !!h || !!rb);
+      panel.classList.toggle('lamp', !h && !rb && lanternHit(e));
       if (h !== hover) { hover = h; wake(); }
     }
     return;
   }
   if (e.pointerId !== held.id) return;
   if (!held.drag && Math.hypot(e.clientX - held.x0, e.clientY - held.y0) > DRAG_PX) { held.drag = true; clearTimeout(holdT); }
-  if (!held.drag || held.lantern) return;
+  if (!held.drag || held.lantern || held.remote) return;
   const s = held.s;
   if (s) {
     // The set under a carried set lights, so the drop shows.
@@ -159,11 +167,12 @@ panel.addEventListener('pointermove', e => {
     if (p) s.drag = [p.x + held.ox, p.y + held.oy, s.c[2]];
   } else {
     const p = planeHit(e, 0);
-    if (p) sway.tgt = [clamp(held.s0[0] + (p.x - held.gx) / held.gk, -0.42, 0.42), clamp(held.s0[1] - ((p.y - held.gy) * 0.6) / held.gk, -0.3, 0.3)];
+    // The tree follows at 55 percent of the hand, within a smaller range.
+    if (p) sway.tgt = [clamp(held.s0[0] + ((p.x - held.gx) * DRAG_GAIN) / held.gk, -0.3, 0.3), clamp(held.s0[1] - ((p.y - held.gy) * 0.6 * DRAG_GAIN) / held.gk, -0.22, 0.22)];
   }
   wake();
 });
-panel.addEventListener('pointerleave', () => { pointerIn = false; hover = null; wake(); });
+panel.addEventListener('pointerleave', () => { pointerIn = false; hover = null; hoverRemote(null); wake(); });
 function lift(e: PointerEvent) {
   if (!held || e.pointerId !== held.id) return;
   clearTimeout(holdT);
@@ -175,6 +184,8 @@ function lift(e: PointerEvent) {
     else if (held.drag && e.type === 'pointerup') { const t = under(s, e.pointerType); if (t) passPicture(s, t); }
     s.drag = null;
     hover = null;
+  } else if (held.remote) {
+    if (!held.drag && e.type === 'pointerup') pressRemote(held.remote);
   } else if (held.lantern) {
     if (!held.drag && e.type === 'pointerup') toggleLantern();
   } else {
@@ -278,8 +289,14 @@ panel.addEventListener('blur', () => { kbd = false; showRing(); wake(); });
 // At a zoom limit the wheel scrolls the page as usual.
 panel.addEventListener('wheel', e => {
   if (!state.ready) return;
+  const goal = zoom.goal * Math.exp(-e.deltaY * 0.0016), s = e.deltaY < 0 ? pick(e, null, NEAR) : null;
+  // A wheel in over a set leans onto that set.
+  if (s) {
+    if (zoomOnto(goal, s.c[0], s.c[1] - baseCam.cy)) e.preventDefault();
+    return;
+  }
   const p = planeHit(e, 0);
-  if (p && zoomTo(zoom.goal * Math.exp(-e.deltaY * 0.0016), p.x, p.y - baseCam.cy)) e.preventDefault();
+  if (p && zoomTo(goal, p.x, p.y - baseCam.cy)) e.preventDefault();
 }, { passive: false });
 const touches = new Map<number, [number, number]>();
 let pinch: { d: number; k: number } | null = null;
