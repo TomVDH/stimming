@@ -132,6 +132,8 @@ quality?: Quality;
 import './motion.js';
 // The wheel scrolls slower and heavier, across the whole project (Tom, 2026-11-30).
 import './heavyscroll.js';
+// The Signal Stim cursor is on trial across the project (Tom, 2026-12-14).
+import './cursor.js';
 // Every audio context the page makes is kept in a list, so the annex can silence the toy.
 {
     const w =  window, AC = w.AudioContext;

@@ -1,0 +1,21 @@
+---
+# stimming-auhu
+title: 'Shared: the Signal Stim cursor on trial across the app'
+status: in-progress
+type: task
+created_at: 2026-12-14T10:00:32Z
+updated_at: 2026-12-14T10:00:32Z
+---
+
+Tom (2026-12-14): 'get the current default selection ( read values from pane) as the new trial default curso ACROSS APP -- do so now'. His message is the yes for shared/ and the menu (rule 3).
+
+The pick, read from the cursor lab pane: ST-05 Split, SH-04 Shard, LD-03 Flip, click None, morph Blend in 3 frames, 12 fps, size 140 percent, Split above 475 px a second.
+
+- [x] shared/cursor.js: the lab engine for this pick, one file, no import
+- [x] It reads each element's own CSS cursor and maps it to a role
+- [x] shared/stim.ts and the menu load it
+- [x] Checked on toys and the menu in the Browser pane
+- [x] Docs: DESIGN.md Cursors, shared/AGENTS.md Files
+- [ ] Tom judges the trial
+
+Open after this: a Cursor group in shared/devrows.js; the lab and shared/cursor.js hold the engine twice.
