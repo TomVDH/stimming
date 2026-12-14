@@ -9,51 +9,64 @@
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/signal.css">
 <style>
-/* Keycap contact sheet: the caps in use now and five new styles; pointer words by device. Bean stimming-fbak. */
+/* Keycap contact sheet: every input word, drawn by the desk's inputPreview. Bean stimming-fbak. */
+/* The desk's cap is the pick (Tom, 2026-12-13); the other styles stay to compare. */
 body { margin: 0; padding: 24px clamp(16px, 3vw, 40px); background: oklch(0.1 0.01 275); color: var(--fg, #fff); font: 400 14px/1.4 var(--sans, system-ui); }
 h1 { margin: 0 0 14px; font: 800 14px/1 var(--slab, monospace); letter-spacing: 0.14em; text-transform: uppercase; }
-.top.sg-ui { position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-bottom: 14px; }
+.top.sg-ui { position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 0; display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 2px 12px; margin-bottom: 16px; }
 .top b { color: var(--muted, #aaa); font-size: 11px; letter-spacing: 0.14em; }
-.sheet { display: grid; grid-template-columns: 110px repeat(var(--cols, 5), minmax(104px, 1fr)); border-radius: 14px; overflow: hidden; margin-bottom: 22px; }
-h2 { margin: 0 0 8px; font: 800 12px/1 var(--slab, monospace); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted, #aaa); }
-h2 small { font: 400 12px/1.3 var(--sans, system-ui); letter-spacing: 0; text-transform: none; }
-.sheet .hd.now { box-shadow: inset 0 3px 0 color-mix(in oklab, var(--cap-ink) 45%, transparent); }
-.sheet:is([data-bg="dark"]) { background: oklch(0.16 0.03 290); --cap-ink: #fff; --cap-on: oklch(0.05 0.01 275); }
-.sheet[data-bg="light"] { background: oklch(0.93 0.015 90); --cap-ink: oklch(0.05 0.01 275); --cap-on: #fff; }
-.sheet[data-bg="art"] { background: conic-gradient(from 40deg at 30% 60%, #f0605a, #f3d34a, #3aa6b9, #5b2a8c, #f0605a); --cap-ink: #fff; --cap-on: oklch(0.05 0.01 275); }
-.sheet > * { display: flex; align-items: center; min-height: 52px; padding: 6px 14px; border-bottom: 1px solid color-mix(in oklab, var(--cap-ink) 12%, transparent); }
-.sheet .hd { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; min-height: 64px; font: 800 12px/1 var(--slab, monospace); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cap-ink); }
-.sheet .hd small { font: 400 11px/1.3 var(--sans, system-ui); letter-spacing: 0; text-transform: none; opacity: 0.7; }
-.sheet .word { font: 500 11px/1.2 var(--slab, monospace); color: color-mix(in oklab, var(--cap-ink) 65%, transparent); }
-.sheet .sg-input { color: var(--cap-ink); }
-.sheet .sg-input > svg[viewBox="0 0 40 24"] { width: 40px; height: 24px; stroke-width: 1.3; }
+.top .sg-seg { display: flex; flex-wrap: wrap; }
+.note { grid-column: 2; margin: 0 0 4px 11px; color: var(--muted, #aaa); font-size: 12px; }
 
-/* Now: How to play, from signal.css as it stands. */
-.n1 .sg-input kbd { color: inherit; }
+/* One table: the input word, then the mouse and keyboard drawing, then the touch one. */
+.sheet { --fg: #fff; --line: oklch(0.7 0.012 275); --panel: oklch(0.185 0.011 275); --panel-deep: oklch(0.135 0.01 275); --cap-on: oklch(0.05 0.01 275);
+  display: grid; grid-template-columns: minmax(140px, 0.9fr) 1fr 1fr; max-width: 780px; border-radius: 14px; overflow: hidden; background: oklch(0.16 0.012 275); color: var(--fg); }
+.sheet[data-bg="light"] { --fg: oklch(0.2 0.014 275); --panel: oklch(0.79 0.009 275); --panel-deep: oklch(0.875 0.007 275); --cap-on: #fff; background: oklch(0.84 0.008 275); }
+.sheet[data-bg="art"] { background: conic-gradient(from 40deg at 30% 60%, #f0605a, #f3d34a, #3aa6b9, #5b2a8c, #f0605a); }
+.sheet > * { display: flex; align-items: center; min-height: 44px; padding: 4px 16px; border-bottom: 1px solid color-mix(in oklab, var(--fg) 10%, transparent); }
+.sheet .hd { min-height: 40px; font: 800 11px/1 var(--slab, monospace); letter-spacing: 0.14em; text-transform: uppercase; color: color-mix(in oklab, var(--fg) 70%, transparent); }
+.sheet .sec { grid-column: 1 / -1; min-height: 34px; font: 800 11px/1 var(--slab, monospace); letter-spacing: 0.14em; text-transform: uppercase; background: color-mix(in oklab, var(--fg) 6%, transparent); }
+.sheet .sec small { margin-left: 12px; font: 400 12px/1.3 var(--sans, system-ui); letter-spacing: 0; text-transform: none; opacity: 0.75; }
+.sheet .word { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; font: 500 12px/1.2 var(--slab, monospace); color: color-mix(in oklab, var(--fg) 70%, transparent); }
+.sheet .word small { font: 400 11px/1.3 var(--sans, system-ui); opacity: 0.8; }
+.sheet .none { color: color-mix(in oklab, var(--fg) 35%, transparent); font: 500 12px/1 var(--slab, monospace); }
 
-/* Now: the desk's keycap (accesslab/panels/feedback.js, .ctl-keycap). */
-.n2 .sg-input kbd {
-  min-width: 25px; height: 25px; padding: 0 8px; border: 1px solid color-mix(in oklab, currentColor 62%, transparent); border-radius: 4px;
-  background: linear-gradient(180deg, color-mix(in oklab, currentColor 9%, transparent) 0%, color-mix(in oklab, var(--cap-on) 30%, transparent) 100%);
+/* The drawings: the desk's sizes. */
+.sheet .sg-input { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
+.sheet .sg-input svg { flex: none; width: 39px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.sheet .sg-input svg .solid { fill: currentColor; stroke: none; }
+.sheet .sg-input small { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.sheet .ctl-keyRow { display: inline-flex; gap: 4px; align-items: center; }
+.sheet .ctl-arrows { display: grid; grid-template-columns: repeat(3, 22px); gap: 2px; }
+
+/* The cap's shape is the same in every style; the style sets its skin. */
+.sheet .sg-input kbd.ctl-keycap {
+  box-sizing: border-box; display: inline-flex; min-width: 25px; height: 25px; padding: 0 8px; align-items: center; justify-content: center;
+  font: 500 12px/1 var(--slab, monospace); letter-spacing: 0; text-transform: none; text-align: center; color: var(--fg);
+  border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-text-stroke: 0;
+}
+.sheet .sg-input kbd.ctl-keycap.is-backspace { min-width: 34px; padding-left: 12px; padding-right: 4px; font-size: 15px; }
+.sheet .sg-input kbd.ctl-keycap.is-spacebar { width: 58px; min-width: 58px; height: 18px; }
+.sheet .ctl-arrows kbd.ctl-keycap { min-width: 22px; width: 22px; height: 20px; padding: 0; }
+.sheet .ctl-arrows kbd.ctl-keycap:nth-child(1) { grid-column: 1; grid-row: 2; }
+.sheet .ctl-arrows kbd.ctl-keycap:nth-child(2) { grid-column: 2; grid-row: 1; }
+.sheet .ctl-arrows kbd.ctl-keycap:nth-child(3) { grid-column: 2; grid-row: 2; }
+.sheet .ctl-arrows kbd.ctl-keycap:nth-child(4) { grid-column: 3; grid-row: 2; }
+
+/* Desk: the cap in the desk now (feedback.js, .ctl-keycap). The pick. */
+.sheet[data-style="desk"] kbd.ctl-keycap {
+  border: 1px solid color-mix(in oklab, var(--fg) 62%, var(--line)); border-radius: 4px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--fg) 9%, var(--panel)) 0%, var(--panel-deep) 100%);
   box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent), 0 1px 0 color-mix(in oklab, black 45%, transparent);
-  color: inherit; font: 500 12px/1 var(--slab, monospace); letter-spacing: 0; text-transform: capitalize;
 }
-
-/* Now: the bar's How to play button cap (signal.css, .sg-cap). */
-.n3 .sg-input kbd { min-width: 26px; height: 26px; padding: 0 5px; border: 1.5px solid currentColor; border-radius: 4px; font: 800 14px/1 var(--slab, monospace); color: inherit; }
-
-/* 2 Solid: a filled cap; the letter cuts out in the dark ink. */
-.s2 .sg-input kbd { border: 0; border-radius: 4px; background: var(--cap-ink); color: var(--cap-on); padding: 0 6px; }
-
-/* 3 Raised: a physical key with a deep front edge. */
-.s3 .sg-input kbd {
-  height: 24px; border: 1.5px solid currentColor; border-bottom-width: 4px; border-radius: 5px; background: color-mix(in oklab, var(--cap-ink) 10%, transparent);
-  color: inherit; translate: 0 -1px;
-}
-
-/* 4 Brackets: four corners and no box, the Bar v3 frame. */
-.s4 .sg-input kbd {
-  border: 0; border-radius: 0; padding: 0 7px; color: inherit;
+/* How to play now: the hairline cap in signal.css. */
+.sheet[data-style="howto"] kbd.ctl-keycap { border: 1.5px solid currentColor; border-radius: 4px; font-weight: 700; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Solid: a filled cap; the letter cuts out. */
+.sheet[data-style="solid"] kbd.ctl-keycap { border-radius: 4px; background: var(--fg); color: var(--cap-on); }
+/* Raised: a physical key with a deep front edge. */
+.sheet[data-style="raised"] kbd.ctl-keycap { border: 1.5px solid currentColor; border-bottom-width: 4px; border-radius: 5px; background: color-mix(in oklab, var(--fg) 10%, transparent); }
+/* Brackets: four corners and no box. */
+.sheet[data-style="brackets"] kbd.ctl-keycap {
   background:
     linear-gradient(currentColor, currentColor) 0 0 / 6px 1.5px, linear-gradient(currentColor, currentColor) 0 0 / 1.5px 6px,
     linear-gradient(currentColor, currentColor) 100% 0 / 6px 1.5px, linear-gradient(currentColor, currentColor) 100% 0 / 1.5px 6px,
@@ -61,66 +74,84 @@ h2 small { font: 400 12px/1.3 var(--sans, system-ui); letter-spacing: 0; text-tr
     linear-gradient(currentColor, currentColor) 100% 100% / 6px 1.5px, linear-gradient(currentColor, currentColor) 100% 100% / 1.5px 6px;
   background-repeat: no-repeat;
 }
-
-/* 6 Signal: the flash box parted to its two sides; the letter wears the bar's dark edge. */
-.s6 .sg-input kbd {
-  height: 24px; padding: 0 9px; border: 0; border-radius: 0; color: inherit; font-size: 12px; font-weight: 800;
-  -webkit-text-stroke: 3px var(--cap-on); paint-order: stroke fill;
-  background: linear-gradient(90deg, currentColor 0 3px, transparent 3px calc(100% - 3px), currentColor 0);
-}
-
-/* 5 Ink bar: the letter over a bar, as the bar's keyboard focus mark. */
-.s5 .sg-input kbd {
-  border: 0; border-radius: 0; padding: 0 4px 3px; color: inherit; height: 24px;
-  background: linear-gradient(currentColor, currentColor) 50% 100% / calc(100% - 2px) 3px no-repeat;
-}
+/* Ink bar: the letter over the bar's focus mark. */
+.sheet[data-style="inkbar"] kbd.ctl-keycap { padding-bottom: 3px; background: linear-gradient(currentColor, currentColor) 50% 100% / calc(100% - 2px) 3px no-repeat; }
+/* Signal: the flash box parted to its sides; the letter wears the bar's dark edge. */
+.sheet[data-style="signal"] kbd.ctl-keycap { font-weight: 800; -webkit-text-stroke: 3px var(--cap-on); paint-order: stroke fill; background: linear-gradient(90deg, currentColor 0 3px, transparent 3px calc(100% - 3px), currentColor 0); }
 </style>
 
 <h1>Keycap contact sheet</h1>
 <div class="top sg-ui">
+  <b>STYLE</b><span class="sg-seg" role="group" id="style"></span>
+  <p class="note" id="styleNote"></p>
   <b>BACKDROP</b><span class="sg-seg" role="group" id="bg"></span>
 </div>
-<h2>Keys <small>The same on every device. Marked heads are the caps in use now.</small></h2>
-<div class="sheet" id="sheet" data-bg="dark"></div>
-<h2>Pointer and touch <small>These change with the device; a modifier keeps its cap.</small></h2>
-<div class="sheet" id="hid" data-bg="dark" style="--cols: 2"></div>
+<div class="sheet" id="sheet" data-bg="dark" data-style="desk"></div>
 
 <script type="module">
-import { inputHTML } from '../shared/signal.js';
-import { keyboardSvg } from '../shared/glyphs.js';
+import { inputPreview } from './panels/feedback-controls.js';
 const $ = id => document.getElementById(id);
-// The keys: one drawing on every device.
-const KEYS = ['A', 'T', 'R', '1', 'Esc', 'Enter', 'Tab', 'Space', 'Bksp', '[', ']', '/', '?', 'Shift', 'Ctrl', 'Alt', '⌘', '⌥', 'Arrows', 'A / D', '1-0', 'azerty'];
-// The pointer words: a mouse drawing and a touch drawing each.
-const HID = ['click', 'double-click', 'right-click', 'drag', 'right-drag', 'hold', 'hold + drag', 'scroll', 'move', 'circle', 'release', 'Shift + drag', 'Ctrl + click'];
-const STYLES = [
-  ['n1', 'Now · How to play', 'signal.css, the hairline cap.', true],
-  ['n2', 'Now · desk', 'The desk\u2019s raised cap.', true],
-  ['n3', 'Now · bar ?', 'The How to play button cap.', true],
-  ['s2', 'Solid', 'A filled cap, letter cut out.'],
-  ['s3', 'Raised', 'A physical key, deep front edge.'],
-  ['s4', 'Brackets', 'Four corners, no box.'],
-  ['s5', 'Ink bar', 'The letter over the focus bar.'],
-  ['s6', 'Signal', 'The flash box parted; the bar\u2019s dark edge.'],
+// Keys: one drawing; a touch screen has no keys, so its cell is empty.
+const KEYS = ['A', 'T', '1', 'Esc', 'Enter', 'Tab', 'Space', 'Bksp', '[ ]', '/', '?', 'Shift', 'Ctrl', 'Alt', 'Cmd', 'Option', 'Arrows', 'A / D', '1-0', 'azerty'];
+// Pointer words: the touch column draws each one's touch gesture.
+const HID = ['click', 'double-click', 'right-click', 'drag', 'right-drag', 'hold', 'hold + drag', 'scroll', 'scroll up', 'scroll down', 'move', 'circle', 'release', 'Shift + drag', 'Ctrl + click'];
+const STYLES = {
+  desk: ['Desk', 'The cap in the desk now. The pick (Tom, 2026-12-13).'],
+  howto: ['How to play now', 'The hairline cap in signal.css today.'],
+  solid: ['Solid', 'A filled cap; the letter cuts out.'],
+  raised: ['Raised', 'A physical key with a deep front edge.'],
+  brackets: ['Brackets', 'Four corners and no box.'],
+  inkbar: ['Ink bar', 'The letter over the bar’s focus mark.'],
+  signal: ['Signal', 'The flash box parted; the bar’s dark edge.'],
+};
+// Hold: the mouse with its left button, and the touch point.
+const MOUSE = '<path d="M3 6.5a3.5 3.5 0 0 1 7 0v3a3.5 3.5 0 0 1-7 0zM3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3A3.5 3.5 0 0 0 3 6.5V7h3.5z"/>';
+const TOUCH = '<circle class="solid" cx="6.5" cy="8" r="2"/><circle cx="6.5" cy="8" r="4.5"/>';
+// Hold glyph options: what sits right of the mouse or the touch point.
+const HOLDS = [
+  ['Now', 'A flat line between two stops.', '<path d="M13.5 5.5v5M13.5 8h7M20.5 5.5v5"/>'],
+  ['Press to release', 'A dot where the press starts; a line to the stop.', '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h6.5M20.5 5.5v5"/>'],
+  ['Timeline', 'A flat line with ticks: time passing.', '<path d="M13 8h8M13 5.5v5M17 6.5v3M21 5.5v5"/>'],
+  ['Wedge', 'The line thickens: pressure builds.', '<path class="solid" d="M13 7.6 21 5.2v5.6L13 8.4z"/>'],
+  ['Line and count', 'The flat line with a small count over it.', '<path d="M13.5 10.5h7M13.5 9v3M20.5 9v3"/><path d="M15.5 3.5h3M17 3.5v2.2"/>'],
+  ['Timer', 'A clock face with one hand.', '<circle cx="17" cy="8" r="4.2"/><path d="M17 5.6V8l1.8 1.3"/>'],
+  ['Charge', 'A ring that fills, as a hold meter does.', '<path d="M17 3.8a4.2 4.2 0 1 1-4.2 4.2"/><path class="solid" d="M17 8V3.8a4.2 4.2 0 0 0-4.2 4.2z"/>'],
+  ['Press and stay', 'An arrow down onto a flat line.', '<path d="M16.5 3v5.2M14.5 6.2l2 2 2-2M13 11.5h7.5"/>'],
 ];
-const h = (cls, html = '') => Object.assign(document.createElement('div'), { className: cls, innerHTML: html });
-const cell = (word, touch) => word === 'azerty' ? `<span class="sg-input">${keyboardSvg('')}</span>` : `<span class="sg-input">${inputHTML(word, touch)}</span>`;
-const keys = $('sheet');
-keys.style.setProperty('--cols', String(STYLES.length));
-keys.append(h('hd', 'Input<small>The spec word</small>'), ...STYLES.map(([c, n, d, now]) => h(`hd ${c}${now ? ' now' : ''}`, `${n}<small>${d}</small>`)));
-for (const w of KEYS) keys.append(h('word', w), ...STYLES.map(([c]) => h(c, cell(w, false))));
-const hid = $('hid');
-hid.append(h('hd', 'Input<small>The spec word</small>'), h('hd n1', 'Mouse<small>Keyboard and mouse</small>'), h('hd n1', 'Touch<small>Phone and tablet</small>'));
-for (const w of HID) hid.append(h('word', w), h('n1', cell(w, false)), h('n1', cell(w, true)));
+const svg = body => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 16');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = body;
+  const w = document.createElement('span');
+  w.className = 'sg-input';
+  w.append(s);
+  return w;
+};
+const div = (cls, ...kids) => { const d = document.createElement('div'); d.className = cls; d.append(...kids); return d; };
+const label = (word, note = '') => { const d = div('word', word); if (note) d.append(Object.assign(document.createElement('small'), { textContent: note })); return d; };
+const sec = (title, note) => { const d = div('sec', title); d.append(Object.assign(document.createElement('small'), { textContent: note })); return d; };
+const sheet = $('sheet');
+sheet.append(div('hd', 'Input'), div('hd', 'Mouse and keyboard'), div('hd', 'Touch'));
+sheet.append(sec('Keys', 'A touch screen shows no keys.'));
+for (const w of KEYS) sheet.append(label(w), div('cell', inputPreview(w, false)), div('none', '–'));
+sheet.append(sec('Pointer and touch', 'These change with the device.'));
+for (const w of HID) sheet.append(label(w), div('cell', inputPreview(w, false)), div('cell', inputPreview(w, true)));
+sheet.append(sec('Hold: options', 'Hold on a mouse; long-press on touch.'));
+for (const [name, note, mark] of HOLDS) sheet.append(label(name, note), div('cell', svg(MOUSE + mark)), div('cell', svg(TOUCH + mark)));
+// A row of real Signal buttons; one is pressed.
 const seg = (host, keys, on, set) => {
-  const bs = keys.map(k => {
+  const bs = keys.map(([k, text]) => {
     const b = Object.assign(document.createElement('button'), { className: 'sg-btn', type: 'button' });
-    b.append(Object.assign(document.createElement('span'), { textContent: k }));
+    b.append(Object.assign(document.createElement('span'), { textContent: text }));
     b.setAttribute('aria-pressed', String(k === on));
     b.addEventListener('click', () => { set(k); bs.forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
     return b;
   });
   host.append(...bs);
 };
-seg($('bg'), ['dark', 'light', 'art'], 'dark', k => { keys.dataset.bg = k; hid.dataset.bg = k; });
+const pickStyle = k => { sheet.dataset.style = k; $('styleNote').textContent = STYLES[k][1]; };
+seg($('style'), Object.entries(STYLES).map(([k, [n]]) => [k, n]), 'desk', pickStyle);
+seg($('bg'), [['dark', 'Dark'], ['light', 'Light'], ['art', 'Art']], 'dark', k => { sheet.dataset.bg = k; });
+pickStyle('desk');
 </script>

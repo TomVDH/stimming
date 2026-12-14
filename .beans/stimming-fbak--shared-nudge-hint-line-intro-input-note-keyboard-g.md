@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T21:45:57Z
-updated_at: 2026-12-14T04:11:51Z
+updated_at: 2026-12-14T04:21:29Z
 parent: stimming-e74b
 ---
 
@@ -62,4 +62,6 @@ First adopters: Balloons, Pin art, Star trails. Then one toy at a time: Top, Rai
 - [x] Smart ink: black or white from the light behind the line; the lab has canvas stages and an ink readout (Tom, 2026-12-13)
 
 - [x] Keycap contact sheet: accesslab/keycaps.html, five cap styles
-- [ ] Tom picks a keycap style; it goes into signal.css for How to play and the nudge
+- [x] Tom picks a keycap style: the desk's cap (Tom, 2026-12-13: "we are going for what is currently on the desk")
+- [ ] The desk's cap and glyphs (⌫, spacebar, arrow cluster) go into How to play and the nudge
+- [ ] Tom picks a hold glyph from the sheet's options
