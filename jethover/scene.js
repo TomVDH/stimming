@@ -506,7 +506,8 @@ export const VEHICLES = {
     build: buildFighter, slots: [[SU_NOZ[0], 'hot'], [SU_NOZ[1], 'hot'], [null, null], [null, null]],
     r: SU_R, len: 3.8, hoverY: 14, nozDY: 0, distK: 1.4, aimY: 11, tightW: 24, lampK: 1, flight: true,
     // The far lens: its frame width and how far aft the eye moves, in metres.
-    farW: 75, farAft: 26,
+    // agile: the flight response rate; heavy craft answer slower.
+    farW: 75, farAft: 26, agile: 1,
   },
   carry: {
     build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
@@ -517,13 +518,13 @@ export const VEHICLES = {
   carryfly: {
     build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
     r: CARRY_R, len: 9, hoverY: 26, nozDY: 4.3, distK: 2.7, aimY: 21, tightW: 34, lampK: 2.2, dirty: true,
-    flight: true, farW: 150, farAft: 45, leanX: 0, leanY: -1, tilt: 0.26, boxDrop: 5,
+    flight: true, farW: 150, farAft: 45, leanX: 0, leanY: -1, tilt: 0.26, boxDrop: 5, agile: 0.5,
   },
   // The bomber flies only: four fixed nozzles.
   bomber: {
     build: buildBomber, slots: BOMB_NOZ.map(n => [n, 'hot']),
     r: BOMB_R, len: 9, hoverY: 34, nozDY: 1.7, distK: 3.6, aimY: 29, tightW: 80, lampK: 2.5,
-    flight: true, farW: 240, farAft: 60,
+    flight: true, farW: 240, farAft: 60, agile: 0.45,
     // The jet's exhaust; only the flame is wider (Tom, 2026-12-06).
     tune: { xR: BOMB_R },
   },

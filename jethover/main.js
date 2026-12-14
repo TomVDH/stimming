@@ -11,6 +11,9 @@ import { buildScene, VEHICLES, EYE, TIMES, plateReady } from './scene.js';
 import { loadModels } from './models.js';
 import { makePlumes, makePost } from './fx.js';
 import { createJet } from '../shared/jet.js';
+import { makeToyFilm } from '../shared/film-tsl.js';
+import { filmClock } from '../shared/film.js';
+import { filmRows } from '../shared/film-dev.js';
 import { createHeat2D } from './heat2d.js';
 import { jetSound } from './sound.js';
 mark('libs');
@@ -53,7 +56,8 @@ let HOVER_Y = V.hoverY;
 // The nose points at the camera, turned a little off the axis.
 // In flight the craft is side-on: the nose points right.
 let YAW0 = FLY ? 0 : -Math.PI / 2 + 0.32;
-const craft = { y: HOVER_Y, vy: 0, x: 0, vx: 0, tx: 0, ty: HOVER_Y, yaw: 0, vec: 0 };
+// Flight adds pit (path pitch), aoa, ax (fore-aft push) and dem (power asked).
+const craft = { y: HOVER_Y, vy: 0, x: 0, vx: 0, tx: 0, ty: HOVER_Y, yaw: 0, vec: 0, pit: 0, aoa: 0, ax: 0, dem: 0 };
 // The nozzles stand under the craft's centre, near world z -3.1.
 let NOZ_DY = V.nozDY;
 const NOZ_Z = -3.1;
@@ -63,9 +67,12 @@ const timeSaved = saved('time');
 const time0 = TIMES.includes(timeSaved) ? timeSaved : 'dusk';
 // The clock eases the hour over about two seconds.
 const clockT = dayClock({ hour: HOURS[time0], tau: 0.6 });
+let timeNow = time0;
 function pickTime(v) {
+  timeNow = v;
   clockT.to(v);
   save('time', v);
+  ui.action('time')?.tray?.sync();
   if (frozen) clockT.snap();
   if (ready) applyTime();
   touch();
@@ -222,15 +229,37 @@ function pickView(v) {
   if ((v === 'top') !== topView.on) toggleTop();
   if (v !== 'top' && (v === 'tight') !== lens.tight) toggleLens();
 }
+// Film, the shared look: Settings > Look turns it on.
+let film = null, filmOn = saved('look') === 'film';
+const beat = filmClock(30);
+// Reduced motion draws no Film.
+const filmHeld = () => !!film?.on && !frozen;
+function setLook(v) {
+  filmOn = v === 'film';
+  save('look', v);
+  film?.set(filmOn ? film.look : null);
+  beat.reset();
+  touch();
+}
+function setMove(on) {
+  moveOn = on;
+  save('move', on ? 'on' : 'off');
+  ui.setting('move')?.set(on, false);
+  touch();
+}
+const TIME_TILES = [
+  { value: 'dawn', label: 'Dawn', preview: ICO.dawn },
+  { value: 'day', label: 'Day', preview: ICO.day },
+  { value: 'dusk', label: 'Dusk', preview: ICO.dusk },
+  { value: 'night', label: 'Night', preview: ICO.night },
+];
+// Keys with no button on the bar: they stay hidden actions.
+const KEYS_ONLY = ['flight', 'lens', 'top', 'move', ...TIME_TILES.map(t => t.value)];
 const ui = initPage({ id: ID, bar: {
-  // Four times show as segments; a narrow stage folds them into the tray.
-  choice: { label: 'Time', value: time0, ribbon: true, options: [
-    { value: 'dawn', label: 'Dawn', key: '1', preview: ICO.dawn },
-    { value: 'day', label: 'Day', key: '2', preview: ICO.day },
-    { value: 'dusk', label: 'Dusk', key: '3', preview: ICO.dusk },
-    { value: 'night', label: 'Night', key: '4', preview: ICO.night },
-  ], onPick: v => pickTime(v) },
   actions: [
+    { verb: 'time', label: 'Time',
+      tray: { title: 'Time', hint: 'Pick a time of day; 1 to 4 pick one too', ribbon: true,
+        get: () => timeNow, options: TIME_TILES, onPick: v => pickTime(v) } },
     // V steps to the next craft; a click on the button opens the tray.
     { verb: 'vehicle', label: 'Craft', key: 'V', onPress: () => switchVeh(SCENE[otherCraft()][FLY ? 1 : 0]),
       tray: { title: 'Craft', hint: 'Pick a craft and a scene; V steps to the next craft', ribbon: true,
@@ -242,15 +271,20 @@ const ui = initPage({ id: ID, bar: {
           { value: 'wide', label: 'Wide', preview: ICO.wide },
           { value: 'top', label: 'Top', preview: ICO.top },
         ], onPick: v => pickView(v) } },
-    // F, L and T stay as keys; their buttons stay off the bar.
     { verb: 'flight', label: 'Flight', key: 'F', onPress: () => switchVeh(SCENE[craftOf(veh)][FLY ? 0 : 1]) },
     { verb: 'lens', label: 'Lens', key: 'L', onPress: () => toggleLens() },
     { verb: 'top', label: 'Top', key: 'T', onPress: () => toggleTop() },
-    { verb: 'move', label: 'Move', key: 'M', onPress: () => { moveOn = !moveOn; save('move', moveOn ? 'on' : 'off'); ui.action('move').pressed = moveOn; touch(); } },
+    { verb: 'move', label: 'Move', key: 'M', onPress: () => setMove(!moveOn) },
+    ...TIME_TILES.map((t, i) => ({ verb: t.value, label: t.label, key: String(i + 1), onPress: () => pickTime(t.value) })),
   ],
   slider: { label: 'Throttle', min: 0.2, max: 1, step: 0.01, value: eng.base, onInput: v => { eng.base = v; save('throttle', v); touch(); } },
+  settings: [
+    { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blur and a film finish.', value: filmOn ? 'film' : 'lively',
+      options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: v => setLook(v) },
+    { type: 'toggle', id: 'move', label: 'Move', hint: 'A drag moves the craft.', value: moveOn, onToggle: on => setMove(on) },
+  ],
   quality: true,
-  dev: DEV_ROWS,
+  dev: [...DEV_ROWS, ...filmRows(() => film, ID, () => touch())],
   reset: () => { eng.base = BASE0; save('throttle', BASE0); ui.slider?.set?.(BASE0); craft.tx = 0; craft.ty = HOVER_Y; touch(); },
   keys: [['drag', 'move the craft'], ['1 2 3 4', 'change the time of day'], ['L', 'change the lens'], ['T', 'side or top view'], ['V', 'change the craft'], ['F', 'hover or flight'], ['M', 'move on or off']],
   help: [
@@ -273,8 +307,7 @@ function loadDev() {
   }
 }
 loadDev();
-for (const v of ['flight', 'lens', 'top']) ui.action(v).hidden = true;
-ui.action('move').pressed = moveOn;
+for (const v of KEYS_ONLY) ui.action(v).hidden = true;
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ']), sleepMs: 1500 });
 const snd = jetSound(kit);
@@ -328,6 +361,8 @@ async function setup() {
   planeScene = new THREE.Scene();
   volLamps = [0, 1, 2, 3, 4].map(() => { const l = new THREE.PointLight(0xff7a30, 0, 40, 2); volScene.add(l); return l; });
   post = makePost({ renderer, scene: S.scene, camera, volScene, heatScene, planeScene });
+  // Film: the shared look, from the central presets table.
+  film = makeToyFilm(TSL, THREE, renderer, { toy: ID, camera, depth: post.depth, reduced: () => frozen, look: filmOn ? {} : null });
   gas = createJet({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: [96, 48, 96], size: BOX, center: CENTER, pressure: 12, emitMax: 1 });
   const u = gas.u;
   // No point emitters: the jets and the damp floor feed the gas.
@@ -471,7 +506,7 @@ async function switchVeh(v) {
     if (!crafts.has(V.build)) crafts.set(V.build, V.build());
     S.craft = crafts.get(V.build);
     S.scene.add(S.craft.grp);
-    Object.assign(craft, { y: HOVER_Y, vy: 0, x: 0, vx: 0, tx: 0, ty: HOVER_Y, yaw: 0, vec: 0 });
+    Object.assign(craft, { y: HOVER_Y, vy: 0, x: 0, vx: 0, tx: 0, ty: HOVER_Y, yaw: 0, vec: 0, pit: 0, aoa: 0, ax: 0, dem: 0 });
     boxAt.y = -1e9; boxV.set(0, 0);
     useExhaust(ex);
     dress();
@@ -574,25 +609,55 @@ const throttle = () => eng.base;
 const boxAt = new THREE.Vector3(0, -1e9, 0), boxV = new THREE.Vector2();
 let poseDt = 0;
 
+// Flight follows the hand as an aircraft does.
+// The nose turns first; the climb follows the nose.
+// A move fore or aft asks the engine for power; thrust limits it.
+// agile scales every rate: 1 for the fighter, less for heavy craft.
+function fly(dt) {
+  const ag = V.agile ?? 1;
+  // The airspeed matches the ground's slide.
+  const air = 60 * (0.7 + 0.5 * eng.rpm);
+  // The height error asks for a climb rate, 9 m/s at most.
+  const want = clamp((craft.ty - craft.y) * 1.4 * ag, -9 * ag, 9 * ag);
+  // The nose turns to that flight path, 0.6 rad/s at most.
+  const gam = Math.atan2(want, air);
+  craft.pit += clamp((gam - craft.pit) * 6 * ag, -0.6 * ag, 0.6 * ag) * dt;
+  // The climb follows the nose, about 0.2 s behind.
+  const vy0 = craft.vy;
+  craft.vy += (air * Math.sin(craft.pit) - craft.vy) * (1 - Math.exp(-dt * 5 * ag));
+  craft.y += craft.vy * dt;
+  // A pull-up raises the angle of attack; a push-over lowers it.
+  const acc = dt > 1e-4 ? (craft.vy - vy0) / dt : 0;
+  craft.aoa += (clamp(acc * 0.006, -0.06, 0.06) - craft.aoa) * (1 - Math.exp(-dt * 8));
+  // Fore and aft: the error asks for a speed, 12 m/s at most.
+  // Thrust gives 5 m/s2 forward; drag gives 4 back.
+  const wantX = clamp((craft.tx - craft.x) * 1.6 * ag, -12 * ag, 12 * ag);
+  craft.ax = clamp((wantX - craft.vx) * 3, -4 * ag, 5 * ag);
+  craft.vx += craft.ax * dt;
+  craft.x += craft.vx * dt;
+  // A full push asks 0.35 throttle over the setting.
+  craft.dem = clamp(craft.ax / (5 * ag), -0.6, 1) * 0.35;
+}
+
 function step(dt) {
   const live = dt;
   const amb = frozen ? 0 : dt * timeK;
   // The engine: spool toward the throttle.
-  const tgt = throttle();
+  // In flight a push forward asks for power; a pull back asks for less.
+  const tgt = clamp(throttle() + (FLY ? craft.dem : 0), 0.2, 1);
   const tau = tgt > eng.rpm ? 0.55 : 1.1;
   eng.rpm += (tgt - eng.rpm) * (1 - Math.exp(-live / tau));
-  // The craft: extra thrust climbs, and it rides a soft spring.
-  // In flight the thrust pushes forward, so it lifts nothing.
-  const ty = FLY ? craft.ty : craft.ty + (eng.rpm - BASE0) * 5;
-  // In flight the craft answers the hand fast (Tom, 2026-12-06: "far more responsive").
-  craft.vy += FLY ? ((ty - craft.y) * 14 - craft.vy * 6) * live : ((ty - craft.y) * 2.2 - craft.vy * 2.4) * live;
-  craft.y += craft.vy * live;
+  // The hover: extra thrust climbs, and the craft rides a soft spring.
+  if (FLY) fly(live);
+  else {
+    craft.vy += ((craft.ty + (eng.rpm - BASE0) * 5 - craft.y) * 2.2 - craft.vy * 2.4) * live;
+    craft.y += craft.vy * live;
+  }
   // The climb asks for more power: 2 m/s up is full climb.
   const cl = clamp(craft.vy / 2, 0, 1);
   eng.climb += (cl - eng.climb) * (1 - Math.exp(-live / (cl > eng.climb ? 0.25 : 0.9)));
-  const push = FLY ? (craft.tx - craft.x) * 12 - craft.vx * 5.5 : (craft.tx - craft.x) * 0.9 - craft.vx * 1.6;
-  craft.vx += push * live;
-  craft.x += craft.vx * live;
+  const push = FLY ? craft.ax : (craft.tx - craft.x) * 0.9 - craft.vx * 1.6;
+  if (!FLY) { craft.vx += push * live; craft.x += craft.vx * live; }
   // The nozzles lean against the push, 8 degrees at most.
   craft.vec += (clamp(-push * 0.05, -0.14, 0.14) - craft.vec) * (1 - Math.exp(-live / 0.25));
   craft.yaw += ((FLY ? 0 : clamp(craft.tx * 0.05, -0.22, 0.22)) - craft.yaw) * (1 - Math.exp(-live * 1.2));
@@ -713,11 +778,16 @@ function pose() {
   const g = S.craft.grp;
   const bob = frozen ? 0 : Math.sin(clock * 0.9) * 0.05 + Math.sin(clock * 2.3 + 1) * 0.02;
   g.position.set(craft.x, craft.y + bob, 0);
-  const roll = clamp(-craft.vx * 0.05, -0.12, 0.12) + (frozen ? 0 : Math.sin(clock * 0.7) * 0.006);
-  // In flight the nose follows the climb.
+  // Light buffet in flight, stronger with power; none with reduced motion.
+  const buf = FLY && !frozen ? 0.5 + eng.rpm : 0;
+  const roll = FLY
+    ? (Math.sin(clock * 2.3) * 0.6 + Math.sin(clock * 4.1 + 1) * 0.4) * 0.005 * buf
+    : clamp(-craft.vx * 0.05, -0.12, 0.12) + (frozen ? 0 : Math.sin(clock * 0.7) * 0.006);
+  // In flight the nose is the flight path plus the angle of attack.
   // A craft with tilt leans its nose down as the throttle drives it on.
   const tilt = FLY && V.tilt ? -V.tilt * (0.5 + 0.5 * clamp((eng.rpm - 0.2) / 0.8, 0, 1)) : 0;
-  const pitch = 0.035 + tilt + (frozen ? 0 : Math.sin(clock * 0.53 + 2) * 0.006) + (FLY ? clamp(craft.vy * 0.012, -0.3, 0.3) : 0);
+  const fp = FLY ? craft.pit + craft.aoa + (Math.sin(clock * 3.1) * 0.6 + Math.sin(clock * 5.7 + 2) * 0.4) * 0.003 * buf : 0;
+  const pitch = 0.035 + tilt + (frozen ? 0 : Math.sin(clock * 0.53 + 2) * 0.006) + fp;
   g.rotation.set(roll, YAW0 + craft.yaw, pitch, 'YZX');
   // The swivel nozzles take the lean, plus a slow trim fore and aft.
   invQ.copy(g.quaternion).invert();
@@ -861,10 +931,16 @@ function render() {
   camera.lookAt(look);
   post.U.time.value = clock;
   post.U.seed.value = frozen ? 0 : frameNo % 97;
-  post.U.grain.value = frozen ? 0 : tune.grain;
+  // Film brings its own grain, so the toy's grain stops.
+  const filming = filmHeld();
+  post.U.grain.value = frozen || filming ? 0 : tune.grain;
   // With the renderer's loop stopped, each frame ticks the node clock by hand.
   renderer._animation.nodes.nodeFrame.update();
+  if (!filming) film?.reset();
+  const ms = performance.now(), target = filming ? film.frame(ms) : null;
+  renderer.setRenderTarget(target);
   post.pipe.render();
+  if (target) film.render(ms);
 }
 
 /* ---------- frame loop ---------- */
@@ -873,6 +949,8 @@ function frame(now) {
   raf = 0;
   const t0 = performance.now();
   if (!visible || !ready) return;
+  // Film holds its own rate: a frame not due draws nothing.
+  if (filmHeld()) { beat.fps = film.look.fps; if (!beat.due(now)) { schedule(0); return; } }
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = Math.max(last, now);
   let again = true, lively = true;
