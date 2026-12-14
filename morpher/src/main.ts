@@ -344,15 +344,6 @@ float scene(vec2 p, out vec3 cB, out float h) {
   h = clamp(0.5 + 0.5 * (dB - dS) / uK, 0.0, 1.0);
   return mix(dB, dS, h) - uK * h * (1.0 - h);
 }
-// A soft studio for the wet reflection: a key box, a cool fill, a warm rim.
-vec3 studio(vec3 r) {
-  vec3 c = mix(vec3(0.02, 0.02, 0.025), vec3(0.16, 0.15, 0.15), smoothstep(-0.4, 0.8, r.y));
-  vec2 kb = vec2(r.x + 0.45, r.y - 0.55);
-  c += vec3(2.2, 2.05, 1.85) * smoothstep(0.3, 0.16, max(abs(kb.x) * 0.8, abs(kb.y))) * step(0.0, r.z);
-  c += vec3(0.35, 0.45, 0.7) * pow(max(dot(r, normalize(vec3(0.9, 0.1, 0.4))), 0.0), 6.0);
-  c += vec3(0.9, 0.6, 0.35) * pow(max(dot(r, normalize(vec3(0.1, -0.6, 0.5))), 0.0), 10.0) * 0.5;
-  return c;
-}
 // Liquid stands on the panel as a bead: a quarter circle of radius LR at the rim.
 const float LR = 0.22;
 float lh(float d) { float q = clamp(d, -LR, 0.0); return 0.82 * sqrt(max(-q * (2.0 * LR + q), 0.0)); }
@@ -360,50 +351,41 @@ float lh(float d) { float q = clamp(d, -LR, 0.0); return 0.82 * sqrt(max(-q * (2
 vec4 liquid(vec2 p, float px, float d, vec3 lab) {
   vec3 c0;
   float h0;
-  // The key light comes from the upper left, a little low, so beads cast shadows.
+  // A soft key from the upper left keeps the mass round.
   const vec3 L = vec3(-0.5, 0.56, 0.8);
   float z = lh(d);
-  // The bead casts a soft shadow on itself and on the panel.
-  // Three samples walk toward the light and compare heights.
-  float sh = 1.0;
-  vec2 ld = normalize(L.xy);
-  float rise = L.z / length(L.xy);
-  for (int i = 1; i <= 3; i++) {
-    float s = 0.03 * float(i * i);
-    float zq = lh(scene(p + ld * s, c0, h0));
-    sh = min(sh, smoothstep(-0.03 * float(i), 0.015, z + rise * s - zq));
-  }
   float fw = clamp(length(vec2(dFdx(d), dFdy(d))), 0.5 * px, 2.0 * px);
   float a = clamp(0.5 - d / fw, 0.0, 1.0);
-  // The panel takes the cast shadow and a dark contact line.
-  float sa = (1.0 - a) * clamp(0.42 * (1.0 - sh) * exp(-max(d, 0.0) * 9.0) + 0.35 * exp(-max(d, 0.0) * 60.0), 0.0, 0.6);
-  if (a <= 0.0) return vec4(0.0, 0.0, 0.0, sa);
+  vec3 alb = toLin(vec3(lab.x * 0.9, lab.yz * 1.15));
+  // The goo lights the panel round it with its own colour.
+  float gw = exp(-max(d, 0.0) * 15.0) * 0.34 * (1.0 - a);
+  vec3 glc = pow(clamp(alb * 1.2, 0.0, 1.0), vec3(1.0 / 2.2));
+  if (a <= 0.0) return vec4(glc * gw, gw);
   // Central differences of the height give the normal.
   // The stencil widens inside the bead, so medial ridges round off like surface tension.
-  float e = mix(1.5 * px, 0.045, smoothstep(0.02, 0.22, z));
+  float e = mix(1.5 * px, 0.06, smoothstep(0.02, 0.22, z));
   vec2 gz = vec2(lh(scene(p + vec2(e, 0.0), c0, h0)) - lh(scene(p - vec2(e, 0.0), c0, h0)), lh(scene(p + vec2(0.0, e), c0, h0)) - lh(scene(p - vec2(0.0, e), c0, h0))) / (2.0 * e);
   // Slow ripples keep the surface alive.
-  vec2 rip = 0.035 * vec2(sin(p.y * 19.0 + uTime * 1.1) + sin((p.x + p.y) * 13.0 - uTime * 0.7), cos(p.x * 17.0 - uTime * 0.9) + sin((p.x - p.y) * 11.0 + uTime * 0.6));
+  vec2 rip = 0.02 * vec2(sin(p.y * 19.0 + uTime * 1.1) + sin((p.x + p.y) * 13.0 - uTime * 0.7), cos(p.x * 17.0 - uTime * 0.9) + sin((p.x - p.y) * 11.0 + uTime * 0.6));
   vec3 n = normalize(vec3(-clamp(gz, -9.0, 9.0) + rip, 1.0));
   vec3 v = vec3(0.0, 0.0, 1.0), l = normalize(L);
   float nv = max(n.z, 0.0);
-  vec3 alb = toLin(vec3(lab.x * 0.9, lab.yz * 1.15));
-  // Wrapped key light, a sky fill from above and a low ambient.
-  float dif = clamp((dot(n, l) + 0.25) / 1.25, 0.0, 1.0) * mix(0.25, 1.0, sh);
-  vec3 col = alb * (dif * 1.15 + 0.22 * (0.6 + 0.4 * n.y) + 0.08);
-  // Light passes through thin liquid, so the rims and blobs glow in deeper colour.
-  col += alb * alb * 1.6 * (1.0 - smoothstep(0.0, LR * 0.8, z)) * (0.4 + 0.6 * sh);
-  // Shallow necks between beads sit in shade.
-  col *= mix(0.55, 1.0, smoothstep(0.0, 0.12, z + 0.05 * nv));
-  // A wet coat: Fresnel reflection of the studio and a sharp key glint.
-  float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-  col += studio(reflect(-v, n)) * F;
+  // Light comes from inside: thick parts glow brighter and hotter.
+  float th = z / (0.82 * LR);
+  vec3 col = alb * (0.5 + 1.1 * th) + alb * alb * 0.6 * th * th;
+  // A soft wrapped key shades the mass only a little.
+  col *= 0.7 + 0.3 * clamp((dot(n, l) + 0.6) / 1.6, 0.0, 1.0);
+  // Thin edges scatter light, so the rim glows pale.
+  col += alb * 0.55 * pow(1.0 - nv, 2.0);
+  // A very broad, dim sheen; no glints or mirrored lights.
   vec3 hk = normalize(l + v);
-  col += vec3(1.0, 0.97, 0.9) * (pow(max(dot(n, hk), 0.0), 160.0) * 2.2 + pow(max(dot(n, hk), 0.0), 18.0) * 0.12) * sh;
+  col += vec3(1.0, 0.97, 0.9) * pow(max(dot(n, hk), 0.0), 6.0) * 0.07;
   // ACES filmic tone curve, then gamma.
   col = col * (2.51 * col + 0.03) / (col * (2.43 * col + 0.59) + 0.14);
   vec3 outc = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
-  return vec4(outc * a, a + sa);
+  // Thin edges are translucent.
+  float op = a * mix(0.7, 1.0, smoothstep(0.0, 0.06, z));
+  return vec4(outc * op + glc * gw, op + gw);
 }
 // Colours arrive in OKLab, converted once on the CPU.
 void main() {
@@ -441,9 +423,10 @@ void main() {
 }`;
 
 /* ---------- state ---------- */
-const PIP = 0.065, TRAIL = 6, MAXN = 32, MAXB = 24, HOLD = 2.8;
+const PIP = 0.065, TRAIL = 6, MAXN = 32, MAXB = 24, HOLD = 6.5;
 // Morph weights ride a slightly bouncy spring: rate and damping ratio.
-const OM = 8, ZETA = 0.62;
+// Changing morphs at the slower rate.
+const OM = 8, OM_AUTO = 3.4, ZETA = 0.62;
 let THREE: ThreeModule | null = null, renderer: Three.WebGLRenderer | null = null, scene: Three.Scene | null = null, cam: Three.OrthographicCamera | null = null;
 let U: Uniforms | null = null, bl: Three.Vector4[] | null = null, bc: Three.Vector4[] | null = null, uw: Three.Vector4[] | null = null;
 let ready = false, auto = true, down: { x: number; y: number; grab: boolean } | null = null, rect: DOMRect | null = null, kbd = false;
@@ -656,9 +639,10 @@ function step(dt: number) {
     pull.vx += (pk * (gx - pull.x) - pd * pull.vx) * h;
     pull.vy += (pk * (gy - pull.y) - pd * pull.vy) * h;
     pull.x += pull.vx * h; pull.y += pull.vy * h;
+    const om = auto ? OM_AUTO : OM;
     for (let i = 0; i < NS; i++) {
       if (!W[i] && !V[i] && i !== tgt) continue;
-      V[i] += (OM * OM * ((i === tgt ? 1 : 0) - W[i]) - 2 * ZETA * OM * V[i]) * h;
+      V[i] += (om * om * ((i === tgt ? 1 : 0) - W[i]) - 2 * ZETA * om * V[i]) * h;
       W[i] += V[i] * h;
     }
     jel.v += (-110 * jel.s - 7 * jel.v) * h;

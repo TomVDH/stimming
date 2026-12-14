@@ -1,11 +1,11 @@
 ---
 # stimming-lsro
 title: 'Morpher: first-wave review, liquid-metal look'
-status: completed
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:51Z
-updated_at: 2026-12-14T01:35:10Z
+updated_at: 2026-12-14T01:48:55Z
 parent: stimming-e74b
 ---
 
@@ -20,6 +20,10 @@ Answers (2026-12-13): licence unclear, so write our own in the same spirit; cred
 - [x] Update docs/toys/morpher.md
 - [x] Tom picks: Liquid is the default (Tom: 'the 3d blobs is the upgrade we wanted')
 - [x] Tom: 'fix the stray smudges, flatten the look ever so slightly'; beads 18% lower, higher key light, panel shadow fades with distance
+
+- [x] Tom: 'less latexy look -- more a glowing goo or mass'; inner glow by thickness, translucent rims, dim sheen, coloured halo, no cast shadow
+- [x] Tom: 'reduce the glow slightly, a bit higher quality', no specular glints; Changing 'way slower' (6.5 s hold, slower spring)
+- [ ] Tom: colour 'constantly oklch rotating through': confirm what changes (it already turns once a minute)
 
 ## Summary of Changes
 
