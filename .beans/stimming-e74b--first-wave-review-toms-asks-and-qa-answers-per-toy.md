@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-12-13T10:07:06Z
-updated_at: 2026-12-13T12:54:36Z
+updated_at: 2026-12-14T00:22:03Z
 ---
 
 Master bean for the 2026-12-13 first-wave toy reviews (99 files in ____reviews).
@@ -1103,3 +1103,5 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 
 - TV tree second ominous tree (TV1): Claude's pick, Tom asked for it 2026-12-13: a bare birch in a snowy Eastern Bloc forest at night, old CRTs hung in its branches, test cards and anthem tones, a lone sodium lamp. Pairs with the cornfield American gothic tree.
 - Review of Claude's 15 cauldron ingredients (see the duplicates table).
+
+Lava: Bean: stimming-uit8. Done: slow TV (10 min), finishes, four hidden fillings, 20% taller, bedroom far view (V).

@@ -91,7 +91,7 @@ const store = {
 };
 const savedColour = COLOURS.some(o => o.value === store.get(COLOUR_KEY)) ? store.get(COLOUR_KEY) : 'classic';
 // Handlers bind once the lamp exists.
-const act = { colour() {}, finish() {}, flip() {}, shake() {}, still() {} };
+const act = { colour() {}, finish() {}, flip() {}, shake() {}, still() {}, view() {} };
 // The lamp's metal: base colour, roughness, sparkle, and a shader mode.
 const FINISHES = {
   chrome: { f0: [0.78, 0.78, 0.8], rough: 0, spark: 0, mode: 0 },
@@ -109,13 +109,14 @@ const ui = initPage({ id: 'lava', bar: {
   actions: [
     { verb: 'flip', key: 'F', onPress: () => act.flip() },
     { verb: 'shake', key: 'Space', hold: true, onDown: () => act.shake(), onUp: () => act.still() },
+    { verb: 'view', key: 'V', onPress: () => act.view() },
   ],
   quality: true,
   keys: [['click a blob', 'pop a blob'], ['drag a blob', 'move a blob'], ['drag across a blob', 'slice a blob'], ['hold the base', 'warm the wax']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click blob', 'Pop a blob'], ['drag blob', 'Move a blob'], ['drag liquid', 'Slice a blob'], ['drag pool', 'Pull a blob from the pool'],
     ['hold liquid', 'Warm the wax'], ['hold base', 'Warm the wax'], ['drag metal', 'Move the lamp'], ['drag beside', 'Turn the lamp'],
-    ['F', 'Flip the lamp'], ['space', 'Shake the lamp'], ['← →', 'Rock the lamp'], ['1-8', 'Change the colour']],
+    ['F', 'Flip the lamp'], ['space', 'Shake the lamp'], ['V', 'Step back to see the room'], ['← →', 'Rock the lamp'], ['1-8', 'Change the colour']],
 } });
 {
   const saved = ui.setting('finish')?.value;
@@ -187,8 +188,29 @@ const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const norm3 = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const CZ = norm3(sub3(CAM.at, CAM.pos)), CX = norm3(cross3(CZ, [0, 1, 0])), CY = cross3(CX, CZ);
-const CAMD = Math.hypot(...sub3(CAM.pos, CAM.at));
+let CAMD = Math.hypot(...sub3(CAM.pos, CAM.at));
+// The near fit uses this distance, so the near look never changes.
+const CAMD0 = CAMD;
 let tanF = 0.23, lens = 0;
+// The far view steps back and looks down at the bedroom.
+const NEAR = { pos: [...CAM.pos], at: [...CAM.at] };
+const FAR = { pos: [0, 1.45, 3.8], at: [0, 0.6, 0] };
+// Half the view height at the lamp: the lamp fills a fifth of the panel.
+const FAR_HALF = 3;
+// e runs 0 (near) to 1 (far); the shader reads it as uFar.
+const view = { e: 0, far: false, tw: null };
+// The camera basis follows e; hit tests read it live.
+function applyView() {
+  const e = view.e;
+  for (let i = 0; i < 3; i++) {
+    CAM.pos[i] = lerp(NEAR.pos[i], FAR.pos[i], e);
+    CAM.at[i] = lerp(NEAR.at[i], FAR.at[i], e);
+  }
+  const z = norm3(sub3(CAM.at, CAM.pos)), x = norm3(cross3(z, [0, 1, 0])), y = cross3(x, z);
+  for (let i = 0; i < 3; i++) { CZ[i] = z[i]; CX[i] = x[i]; CY[i] = y[i]; }
+  CAMD = Math.hypot(...sub3(CAM.pos, CAM.at));
+  if (W) frameLamp(W, H);
+}
 // The key light comes from the upper left, in front.
 const KEY = norm3([-0.5, 0.72, 0.6]);
 
@@ -1045,7 +1067,7 @@ precision highp float;
 uniform vec2 uRes, uRot;
 uniform vec3 uRo, uCx, uCy, uCz, uPool, uKey, uOff;
 uniform vec4 uFoot;
-uniform float uTan, uShift, uPix, uTime, uLight, uHeat, uLift;
+uniform float uTan, uShift, uPix, uTime, uLight, uHeat, uLift, uFar;
 uniform int uN, uNN, uNH, uFin, uFill;
 uniform vec3 uF0;
 uniform float uRough, uSpark;
@@ -1269,13 +1291,137 @@ vec3 deskCol(vec3 P, vec3 rd) {
   float fr = 0.05 + 0.5 * pow(1.0 - abs(rd.y), 5.0);
   return c + m.rgb * m.a * fr;
 }
-vec3 room(vec3 ro, vec3 rd) {
+vec3 roomNear(vec3 ro, vec3 rd) {
   float tf = rd.y < -1e-4 ? -ro.y / rd.y : 1e9;
   float tw = rd.z < -1e-4 ? (-WZ - ro.z) / rd.z : 1e9;
   if (tf < tw) return deskCol(ro + rd * tf, rd);
   if (tw < 1e8) return wallCol(ro + rd * tw);
   // Behind the viewer the room is dark, tinted by the lamp.
   return AMB + emit(0.5) * 0.03 * (1.0 - 0.5 * rd.y);
+}
+
+/* The far view: a bedroom at night, lit mostly by the lamp. */
+const float FLY = -1.5;
+const float SIDEX = -4.2;
+const vec3 MOON = vec3(0.006, 0.009, 0.017);
+// The window sits on the back wall, right of the table.
+const vec2 WIN0 = vec2(1.3, 0.3);
+const vec2 WINS = vec2(1.7, 2.4);
+// A ray meets a box: x is the hit distance (-1 for a miss), yzw the face normal.
+vec4 boxHit(vec3 ro, vec3 rd, vec3 lo, vec3 hi) {
+  vec3 r = mix(rd, vec3(1e-5), lessThan(abs(rd), vec3(1e-5)));
+  vec3 inv = 1.0 / r;
+  vec3 t0 = (lo - ro) * inv, t1 = (hi - ro) * inv;
+  vec3 tn = min(t0, t1), tf = max(t0, t1);
+  float a = max(max(tn.x, tn.y), tn.z), b = min(min(tf.x, tf.y), tf.z);
+  if (a > b || a < 0.0) return vec4(-1.0);
+  vec3 n = -sign(r) * step(tn.yzx, tn.xyz) * step(tn.zxy, tn.xyz);
+  return vec4(a, n);
+}
+// The lamp's tinted glow is the key light; the moon adds a trace.
+vec3 farLit(vec3 P, vec3 N) { return lampLight(P, N, false) * 2.0 + MOON; }
+vec3 skyCol(vec2 w) {
+  vec3 c = mix(vec3(0.012, 0.02, 0.05), vec3(0.003, 0.006, 0.022), w.y);
+  vec2 g = w * vec2(34.0, 60.0), id = floor(g);
+  float s = step(0.96, hash(id)) * smoothstep(0.3, 0.0, length(fract(g) - 0.5));
+  c += vec3(0.6, 0.7, 1.0) * s * (0.3 + 0.7 * hash(id + 7.0));
+  c += vec3(0.5, 0.6, 0.8) * 0.5 * smoothstep(0.1, 0.07, length((w - vec2(0.7, 0.78)) * WINS));
+  return c;
+}
+vec3 backWall(vec3 P) {
+  vec3 c = vec3(0.34, 0.32, 0.31) * farLit(P, vec3(0.0, 0.0, 1.0));
+  vec2 q = P.xy - vec2(uOff.x, 0.605 + uOff.y);
+  c *= (0.5 + 0.7 * exp(-dot(q, q) * 0.5)) * (0.96 + 0.08 * vnoise(P.xy * 40.0));
+  c *= 1.0 - 0.5 * exp(-(P.y - FLY) * 6.0);
+  vec2 w = (P.xy - WIN0) / WINS;
+  if (w.x > 0.0 && w.x < 1.0 && w.y > 0.0 && w.y < 1.0) {
+    vec2 e = min(w, 1.0 - w) * WINS;
+    float fr = step(min(e.x, e.y), 0.07) + step(abs(w.x - 0.5) * WINS.x, 0.025) + step(abs(w.y - 0.55) * WINS.y, 0.025);
+    c = mix(skyCol(w), c * 1.5 + MOON * 0.5, min(fr, 1.0));
+  }
+  // Two curtain edges hang beside the window.
+  float cur = step(0.85, P.x) * step(P.x, 1.62) + step(2.72, P.x) * step(P.x, 3.45);
+  cur *= step(P.y, 2.95) * step(-0.3, P.y);
+  float fold = 0.6 + 0.4 * sin(P.x * 26.0 + sin(P.y * 3.0) * 0.6);
+  vec3 cc = (vec3(0.16, 0.17, 0.24) * farLit(P, vec3(0.0, 0.0, 1.0)) + vec3(0.004, 0.006, 0.014)) * fold;
+  return mix(c, cc, cur);
+}
+vec3 sideWall(vec3 P) {
+  vec3 c = vec3(0.32, 0.3, 0.3) * farLit(P, vec3(1.0, 0.0, 0.0));
+  c *= 0.96 + 0.08 * vnoise(P.zy * 40.0);
+  return c * (1.0 - 0.5 * exp(-(P.y - FLY) * 6.0));
+}
+vec3 floorCol(vec3 P) {
+  // Dark boards run toward the wall, each in short staggered runs.
+  float pl = floor(P.x * 2.4), f = fract(P.x * 2.4);
+  float run = hash(vec2(pl, floor(P.z * 0.5 + hash(vec2(pl, 3.0)) * 5.0)));
+  vec3 alb = vec3(0.07, 0.05, 0.04) * (0.7 + 0.6 * run) * (0.85 + 0.3 * vnoise(vec2(P.x * 60.0, P.z * 3.0)));
+  alb *= mix(0.4, 1.0, smoothstep(0.0, 0.04, min(f, 1.0 - f)));
+  vec3 c = alb * farLit(P, vec3(0.0, 1.0, 0.0));
+  // Moonlight falls through the window as a cool rectangle.
+  vec3 md = vec3(-0.25, -0.75, 0.8);
+  vec2 w = (P.xy - md.xy * ((P.z + WZ) / md.z) - WIN0) / WINS;
+  float inw = smoothstep(0.0, 0.05, w.x) * smoothstep(1.0, 0.95, w.x) * smoothstep(0.0, 0.05, w.y) * smoothstep(1.0, 0.95, w.y);
+  float bars = 1.0 - max(step(abs(w.x - 0.5) * WINS.x, 0.03), step(abs(w.y - 0.55) * WINS.y, 0.03));
+  return c + alb * vec3(0.35, 0.5, 0.9) * 0.9 * inw * bars;
+}
+vec3 tableSide(vec3 P, vec3 N) {
+  vec3 alb = vec3(0.075, 0.05, 0.038) * (0.8 + 0.4 * vnoise(vec2(P.y * 4.0, (P.x + P.z) * 60.0)));
+  if (N.z > 0.5) {
+    // A drawer front with a brass knob.
+    vec2 d = abs(P.xy - vec2(0.0, -0.55));
+    float inset = step(d.x, 0.46) * step(d.y, 0.38);
+    float rim = inset * (1.0 - step(d.x, 0.43) * step(d.y, 0.35));
+    alb *= 1.0 - 0.4 * rim;
+    alb = mix(alb, vec3(0.5, 0.4, 0.2), step(length(P.xy - vec2(0.0, -0.55)), 0.045));
+  }
+  return alb * farLit(P, N);
+}
+vec3 bedCol(vec3 P, vec3 N) {
+  vec3 alb = vec3(0.5, 0.5, 0.54);
+  if (N.y > 0.5) alb *= 0.85 + 0.3 * vnoise(P.xz * vec2(5.0, 3.0));
+  else if (P.y > -0.95) alb *= 0.8 + 0.15 * sin(P.z * 9.0 + P.x * 2.0);
+  else alb = vec3(0.05, 0.035, 0.03);
+  return alb * farLit(P, N);
+}
+vec3 pillowCol(vec3 P, vec3 N) {
+  vec3 alb = vec3(0.62, 0.62, 0.66) * (0.9 + 0.1 * vnoise(P.xz * 14.0 + P.y * 9.0));
+  return alb * farLit(P, N);
+}
+vec3 roomFar(vec3 ro, vec3 rd) {
+  float t = 1e9, s;
+  int k = 0;
+  vec3 N = vec3(0.0);
+  // The room is convex: the nearest plane is the one the ray meets.
+  if (rd.z < -1e-4) { s = (-WZ - ro.z) / rd.z; if (s > 0.0 && s < t) { t = s; k = 1; N = vec3(0.0, 0.0, 1.0); } }
+  if (rd.x < -1e-4) { s = (SIDEX - ro.x) / rd.x; if (s > 0.0 && s < t) { t = s; k = 2; N = vec3(1.0, 0.0, 0.0); } }
+  if (rd.y < -1e-4) { s = (FLY - ro.y) / rd.y; if (s > 0.0 && s < t) { t = s; k = 3; N = vec3(0.0, 1.0, 0.0); } }
+  vec4 h = boxHit(ro, rd, vec3(-0.6, FLY, -WZ), vec3(0.6, 0.0, 0.55));
+  if (h.x > 0.0 && h.x < t) { t = h.x; k = 4; N = h.yzw; }
+  h = boxHit(ro, rd, vec3(-3.9, FLY, -WZ), vec3(-0.8, -0.35, 2.2));
+  if (h.x > 0.0 && h.x < t) { t = h.x; k = 5; N = h.yzw; }
+  h = boxHit(ro, rd, vec3(-2.4, -0.35, -WZ), vec3(-1.0, -0.12, -0.3));
+  if (h.x > 0.0 && h.x < t) { t = h.x; k = 6; N = h.yzw; }
+  if (k == 0) return MOON * 0.3;
+  vec3 P = ro + rd * t;
+  if (k == 1) return backWall(P);
+  if (k == 2) return sideWall(P);
+  if (k == 3) return floorCol(P);
+  if (k == 4) {
+    if (N.y < 0.5) return tableSide(P, N);
+    // The table top is today's desk, with a bright edge.
+    float ed = min(0.6 - abs(P.x), 0.55 - P.z);
+    return deskCol(P, rd) * (1.0 + 0.8 * smoothstep(0.03, 0.0, ed));
+  }
+  if (k == 5) return bedCol(P, N);
+  return pillowCol(P, N);
+}
+// The far view blends in the bedroom; the near look stays as it was.
+// Only the camera ray sees the bedroom; reflections keep the near room.
+vec3 room(vec3 ro, vec3 rd) {
+  vec3 n = roomNear(ro, rd);
+  if (uFar > 0.001) return mix(n, roomFar(ro, rd), uFar);
+  return n;
 }
 // Liquid metal: the wax mirrors the room and the bulb.
 vec3 shadeMirror(vec3 p, vec3 rd, vec3 n) {
@@ -1285,7 +1431,7 @@ vec3 shadeMirror(vec3 p, vec3 rd, vec3 n) {
   vec3 F0 = gold ? vec3(1.0, 0.76, 0.3) : vec3(0.84, 0.88, 0.95);
   vec3 F = F0 + (1.0 - F0) * pow(1.0 - c, 5.0);
   vec3 rw = unturn(r);
-  vec3 refl = room(fromLamp(p + n * 0.003), rw) * 0.9 + env(rw, 0.3) * 0.5;
+  vec3 refl = roomNear(fromLamp(p + n * 0.003), rw) * 0.9 + env(rw, 0.3) * 0.5;
   // The bulb shows in the mirror, warm for gold.
   vec3 B = vec3(0.0, 0.24, 0.0) - p;
   float bd = length(B);
@@ -1397,7 +1543,7 @@ vec3 liquid(vec3 ro, vec3 rd, float tc) {
     vec3 n = nGlass(p, TH);
     vec3 r2 = refract(rd, -n, 1.12);
     if (dot(r2, r2) < 0.5) r2 = reflect(rd, -n);
-    back = room(fromLamp(p), unturn(r2)) * 0.9 + env(unturn(reflect(rd, -n)), 0.15) * 0.05;
+    back = roomNear(fromLamp(p), unturn(r2)) * 0.9 + env(unturn(reflect(rd, -n)), 0.15) * 0.05;
     if (bq < 1.0) {
       vec3 pb = ro + rd * bt;
       return mix(S + T * back, bS + bT * shadeWax(pb, rd, nWax(pb)), clamp(1.0 - bq, 0.0, 1.0));
@@ -1411,7 +1557,7 @@ vec3 shadeGlass(vec3 p, vec3 rd, float tc) {
   float c = clamp(dot(-rd, n), 0.0, 1.0);
   float F = 0.04 + 0.96 * pow(1.0 - c, 5.0);
   vec3 r = unturn(reflect(rd, n));
-  vec3 refl = env(r, 0.35) * 0.45 + room(fromLamp(p), r);
+  vec3 refl = env(r, 0.35) * 0.45 + roomNear(fromLamp(p), r);
   vec3 r1 = refract(rd, n, 1.0 / 1.12);
   vec3 inner = liquid(p + r1 * (TH / max(dot(r1, -n), 0.25) + 0.002), r1, tc);
   // The glass edge thickens toward the silhouette.
@@ -1440,9 +1586,9 @@ vec3 shadeMetal(vec3 p, vec3 rd) {
   vec3 refl = env(rw, 0.6 + 0.8 * rg) * 0.35;
   if (rg > 0.01) {
     vec3 tg = normalize(cross(rw, vec3(0.0, 1.0, 0.0)) + vec3(1e-4, 0.0, 0.0));
-    vec3 ra = room(q, normalize(rw + tg * rg * 0.18)), rb = room(q, normalize(rw - tg * rg * 0.18));
-    refl += mix(room(q, rw), 0.5 * (ra + rb), min(rg * 2.0, 1.0));
-  } else refl += room(q, rw);
+    vec3 ra = roomNear(q, normalize(rw + tg * rg * 0.18)), rb = roomNear(q, normalize(rw - tg * rg * 0.18));
+    refl += mix(roomNear(q, rw), 0.5 * (ra + rb), min(rg * 2.0, 1.0));
+  } else refl += roomNear(q, rw);
   // The base sees the glass above; the cap sees it below.
   float up = p.y < 0.6 ? r.y : -r.y;
   refl += emit(p.y < 0.6 ? Y0 : Y1) * 1.6 * smoothstep(0.15, 0.85, up) * smoothstep(0.0, 0.35, 1.0 - abs(r.x));
@@ -1579,7 +1725,7 @@ void main() {
 let gl = null, prog = null, bprog = null, U = {}, UB2 = {}, vao = null, bvao = null, bbuf = null, ready = false;
 const UB = new Float32Array(4 * MAXB), UE = new Float32Array(4 * MAXB);
 const UNA = new Float32Array(4 * MAXG), UNB = new Float32Array(4 * MAXG), UH = new Float32Array(4 * MAXG), UEM = new Float32Array(12);
-const UNIFORMS = ['uRes', 'uRot', 'uFoot', 'uLift', 'uRo', 'uCx', 'uCy', 'uCz', 'uPool', 'uKey', 'uOff', 'uTan', 'uShift', 'uPix', 'uTime', 'uLight', 'uHeat',
+const UNIFORMS = ['uRes', 'uRot', 'uFoot', 'uLift', 'uRo', 'uCx', 'uCy', 'uCz', 'uPool', 'uKey', 'uOff', 'uTan', 'uShift', 'uPix', 'uTime', 'uLight', 'uHeat', 'uFar',
   'uN', 'uNN', 'uNH', 'uB', 'uE', 'uNa', 'uNb', 'uH', 'uEm', 'uHot', 'uCool', 'uLiq', 'uAbs', 'uGlow', 'uF0', 'uRough', 'uSpark', 'uFin', 'uFill'];
 const BOB_UNIFORMS = ['uRes', 'uRot', 'uRo', 'uCx', 'uCy', 'uCz', 'uOff', 'uCamL', 'uHot', 'uCool', 'uAbs', 'uTan', 'uShift', 'uLight', 'uN', 'uB', 'uE'];
 async function link(vs, fs, par) {
@@ -1605,7 +1751,7 @@ async function initGL() {
   [prog, bprog] = await Promise.all([link(TRI, FS, par), link(BOB_VS, BOB_FS, par)]);
   for (const n of UNIFORMS) U[n] = gl.getUniformLocation(prog, n);
   for (const n of BOB_UNIFORMS) UB2[n] = gl.getUniformLocation(bprog, n);
-  // The camera never moves; the lamp does.
+  // The first camera upload; render() refreshes it as the view moves.
   for (const [p, L] of [[prog, U], [bprog, UB2]]) {
     gl.useProgram(p);
     gl.uniform3fv(L.uRo, CAM.pos);
@@ -1635,9 +1781,9 @@ let scaleI = 0, light = 1;
 function frameLamp(w, h) {
   // The shell gives each bar part's box in stage pixels.
   const rects = ui.cover().rects || [];
-  let t = Math.max(0.58, 0.42 / (w / h)) / CAMD, top = 24, bot = 24;
+  let t = Math.max(0.58, 0.42 / (w / h)) / CAMD0, top = 24, bot = 24;
   for (let pass = 0; pass < 2; pass++) {
-    const col = (0.24 / (t * CAMD)) * (h / 2);
+    const col = (0.24 / (t * CAMD0)) * (h / 2);
     top = bot = 24;
     for (const r of rects) {
       if (r.x1 <= r.x0) continue;
@@ -1646,11 +1792,12 @@ function frameLamp(w, h) {
       else bot = Math.max(bot, h - r.y0 + 10);
     }
     const band = 2 - (2 * (top + bot)) / h;
-    t = Math.max(1.3 / (CAMD * Math.max(band, 0.5)), 0.42 / (w / h) / CAMD);
+    t = Math.max(1.3 / (CAMD0 * Math.max(band, 0.5)), 0.42 / (w / h) / CAMD0);
   }
-  tanF = t;
+  // The far view keeps the lamp centred; the bars no longer shift it.
+  tanF = view.e > 0 ? lerp(t * CAMD0, FAR_HALF, view.e) / CAMD : t;
   // The lamp runs from -0.03 to 1.27, room for a flipped base.
-  lens = (bot - top) / h - (0.62 - CAM.at[1]) / (t * CAMD);
+  lens = ((bot - top) / h) * (1 - view.e) - (0.62 - CAM.at[1]) / (tanF * CAMD);
 }
 function fit() {
   const w = panel.clientWidth, h = panel.clientHeight;
@@ -1705,6 +1852,12 @@ function render() {
   const c = Math.cos(lamp.th), s = Math.sin(lamp.th);
   gl.viewport(0, 0, cw, ch);
   gl.useProgram(prog);
+  // The camera moves with the view, so its basis uploads each frame.
+  gl.uniform3fv(U.uRo, CAM.pos);
+  gl.uniform3fv(U.uCx, CX);
+  gl.uniform3fv(U.uCy, CY);
+  gl.uniform3fv(U.uCz, CZ);
+  gl.uniform1f(U.uFar, view.e);
   gl.uniform2f(U.uRes, cw, ch);
   gl.uniform2f(U.uRot, c, s);
   // The foot is the base, or the cap once the lamp stands upside down.
@@ -1747,6 +1900,10 @@ function render() {
   }
   const camL = toLamp(CAM.pos[0], CAM.pos[1]);
   gl.useProgram(bprog);
+  gl.uniform3fv(UB2.uRo, CAM.pos);
+  gl.uniform3fv(UB2.uCx, CX);
+  gl.uniform3fv(UB2.uCy, CY);
+  gl.uniform3fv(UB2.uCz, CZ);
   gl.uniform2f(UB2.uRes, cw, ch);
   gl.uniform2f(UB2.uRot, c, s);
   gl.uniform3f(UB2.uOff, lamp.x, lamp.y, 0);
@@ -1802,7 +1959,7 @@ function frame(now) {
   soundFrame(now, dt);
   if (frames === 2) { canvas.classList.add('on'); stage('first-frame'); }
   // At rest the loop stops and the sound sleeps.
-  if (heat === 0 && motion < 0.0015 && dp < 1e-3 && Math.abs(lt - light) < 1e-3 && !grabs.size && !lamp.tw) {
+  if (heat === 0 && motion < 0.0015 && dp < 1e-3 && Math.abs(lt - light) < 1e-3 && !grabs.size && !lamp.tw && !view.tw) {
     resting = true;
     sync();
     return;
@@ -1930,7 +2087,8 @@ panel.addEventListener('pointermove', e => {
     if (g.warm && Math.hypot(sx - g.s0[0], sy - g.s0[1]) < 6) return;
     g.warm = false;
     // The lamp follows the hand, from the desk up.
-    const [wx, wy] = worldAt(rayAt(sx, sy), 0), mx = Math.max(0.06, (tanF * CAMD * W) / H - 0.24);
+    // The far view keeps the lamp on its table.
+    const [wx, wy] = worldAt(rayAt(sx, sy), 0), mx = Math.max(0.06, Math.min((tanF * CAMD * W) / H - 0.24, view.e > 0 ? lerp(3, 0.38, view.e) : 99));
     lamp.tx = clamp(g.o0[0] + wx - g.w0[0], -mx, mx);
     lamp.ty = clamp(g.o0[1] + wy - g.w0[1], 0, 0.18);
     return;
@@ -2012,6 +2170,21 @@ function flip() {
   });
 }
 act.flip = flip;
+// V toggles the near lamp and the far bedroom; reduced motion snaps.
+act.view = () => {
+  if (!ready) return;
+  wake();
+  view.far = !view.far;
+  if (view.tw) view.tw.kill();
+  const to = view.far ? 1 : 0;
+  if (reduce) {
+    view.tw = null;
+    view.e = to;
+    applyView();
+    return;
+  }
+  view.tw = gsap.to(view, { e: to, duration: 1.2, ease: 'power2.inOut', onUpdate: applyView, onComplete: () => { view.tw = null; } });
+};
 // A held Shake keeps the lamp shaking; a tap gives one shake.
 let shakeHeld = false;
 act.shake = () => {
