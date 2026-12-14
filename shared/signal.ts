@@ -554,22 +554,27 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             rows.append(text('div', 'sg-group', 'Site'), qualityRow());
         // Access stands apart from Site, under the access figure (Tom, 2026-12-07).
         // It starts collapsed; its head opens it (Tom, 2026-12-07).
-        const accHead = btn('sg-dev-gh sg-group--access', `${ACCESS_GLYPH}<span>Accessibility</span>${CARET}`);
-        const accRows = [
+        // toys.json "a11y": full shows here, partial goes to Dev.
+        const a11y = toy.a11y ?? 'none';
+        const accParts = () => [
             box('sg-row', text('span', '', 'Access'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], motionChosen, setAccess)),
             box('sg-row', text('span', '', 'Calm'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], calm, setCalm)),
         ];
-        const accOpen = (on: boolean) => { accHead.setAttribute('aria-expanded', String(on)); accRows.forEach(r => { r.hidden = !on; }); };
-        accOpen(false);
-        accHead.addEventListener('click', () => accOpen(accHead.getAttribute('aria-expanded') !== 'true'));
-        rows.append(accHead, ...accRows);
+        if (a11y === 'full') {
+            const accHead = btn('sg-dev-gh sg-group--access', `${ACCESS_GLYPH}<span>Accessibility</span>${CARET}`);
+            const accRows = accParts();
+            const accOpen = (on: boolean) => { accHead.setAttribute('aria-expanded', String(on)); accRows.forEach(r => { r.hidden = !on; }); };
+            accOpen(false);
+            accHead.addEventListener('click', () => accOpen(accHead.getAttribute('aria-expanded') !== 'true'));
+            rows.append(accHead, ...accRows);
+        }
         sheet.el.append(rows);
         sys.push(settingsBtn);
         // Dev rows show only with ?dev.
         // Dev is a popover at one side of the stage (Tom, 2026-11-23: the full sheet hid the toy).
         // A toy's toys.json nudges also open Dev, for the Show rows.
         const nudges = Array.isArray(toy.nudge) ? toy.nudge as import('./nudge.js').NudgeSpec[] : [];
-        if ((spec.dev?.length || nudges.length) && new URLSearchParams(location.search).has('dev')) {
+        if ((spec.dev?.length || nudges.length || a11y === 'partial') && new URLSearchParams(location.search).has('dev')) {
             const dev = btn('sg-ico', DEV_SVG, 'Dev');
             const sheet = sheetPart('sg-dev', 'Dev', dev, true);
             const el = sheet.el;
@@ -620,6 +625,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                     return r;
                 }));
             }
+            if (a11y === 'partial')
+                groups.set('Accessibility', accParts());
             const named = [...groups.keys()].filter(Boolean);
             body.append(...(groups.get('') || []));
             if (named.length === 1) {

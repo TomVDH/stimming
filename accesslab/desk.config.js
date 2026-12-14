@@ -45,6 +45,7 @@ export default {
   ink: it => inkOf(it.accent || ''),
   /** The line under the name: access flags, sound, tech tags. @param {Item} it */
   facts: it => (it.group === 'unlisted' ? '' : (hasAccess(it.id, it.raw) ? flagsHTML(it.id, it.raw) || '<span>No access flags</span>' : '<span>Access not checked</span>')
+    + `<span>Access support: ${it.raw.a11y ?? 'none'}</span>`
     + (it.raw.sound ? `<span class="acc-i" style="color: var(--muted)">${glyph('sound')}<b>Sound</b></span>` : '') + techHTML(it.id, false, it.raw)),
 
   /** @returns {Promise<Item[]>} */

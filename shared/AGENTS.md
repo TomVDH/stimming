@@ -96,6 +96,7 @@ Code every toy uses. A change here reaches every page.
 - `signal-core.js` holds the bar's state with no markup: the handles `initPage` returns, the keys, the stored values. `signal.js` and `signal.css` draw it. `signal.js` builds from `signal.ts`: edit the `.ts`.
 - Any control on any page (bar, sheet, lab, desk, overlay) is a real `sg-` part from `signal.css`. It needs a `.sg-ui` scope, which sets `--h`, `--ink` and the font. Never hand-copy a part (`DESIGN.md`, The Lab Voice Rule).
 - Bar v2 is gone (Tom, 2026-11-30). Check 1280 px, 375 x 812 and 812 x 375.
+- The Accessibility group (Access, Calm) follows the toy's `a11y` flag in `toys.json`: `full` shows it in Settings, `partial` in the Dev sheet, `none` or no flag nowhere (Tom, 2026-12-13; `docs/plans/access.md`, section 3).
 - Settings holds what a player may want. Builder tuning goes in `dev: [...]` rows, shown with `?dev`.
 - `?dev` also skips the pre-play gate and the phone notice; `?phone` still forces the notice (Tom, 2026-12-06).
 - The pre-play gate opens only when `stimming.access` is `on` (`gatesOn()` in `access.js`); gates are off by default (Tom, 2026-12-06).
