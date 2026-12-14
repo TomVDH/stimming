@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:49:35Z
-updated_at: 2026-12-13T20:55:56Z
+updated_at: 2026-12-14T00:23:09Z
 parent: stimming-e74b
 ---
 
@@ -24,3 +24,5 @@ Tom's first-wave review asks for Prism (stimming-e74b, Prism section; Duplicates
 - [ ] Presets: Newton's two prisms, recombined, TIR, rainbow drop, glass types
 - [ ] Edu: one card per experiment, one article on dispersion
 - [ ] docs/toys/prism.md and the toys.json version
+
+Shared FX (AGENTS.md Direction, 2026-12-13): the composite uses shared/output.js (ouKnee, ouSrgb, ouDither), not a toy copy. Prism's own bloom chain is older debt: three-post.ts bloomPass is the shared path; a port needs its own bean and Tom's yes. Edge light, view-mode ramps and the heatmap check shared/ first.

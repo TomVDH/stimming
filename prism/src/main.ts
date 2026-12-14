@@ -3,6 +3,7 @@ import { initPage, sound, audioKit, oklchRgb, css as okCss, onQuality, pixelRati
 stage('libs');
 import { intro as playIntro } from '../../shared/intro.js';
 import { FLASHGUARD } from '../../shared/flashguard.js';
+import { OUTPUT } from '../../shared/output.js';
 
 type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
 type RGB = [number, number, number];
@@ -1093,18 +1094,12 @@ const FS_COMP = `precision highp float;
 in vec2 vUv;
 uniform sampler2D uL, uG, uB, uD;
 out vec4 o;
-// A soft shoulder rolls bright light off above the knee.
-// Light past the shoulder spills toward white, not a clipped hue.
-vec3 shoulder(vec3 c) {
-  float m = max(c.r, max(c.g, c.b));
-  if (m <= 0.6) return c;
-  float s = 0.6 + 0.4 * (1.0 - exp((0.6 - m) / 0.4));
-  return mix(c * (s / m), vec3(s), clamp((m - s) * 0.8, 0.0, 1.0));
-}
+${OUTPUT}
 void main() {
   vec3 g = texture(uG, vUv).rgb;
   vec3 c = texture(uL, vUv).rgb + g * 0.34 + texture(uB, vUv).rgb * 0.4 + g * texture(uD, vUv).rgb;
-  c = pow(shoulder(c), vec3(1.0 / 2.2));
+  // The shared knee rolls bright light off; dither stops dark banding.
+  c = ouDither(ouSrgb(ouKnee(c)), gl_FragCoord.xy);
   o = vec4(c, max(c.r, max(c.g, c.b)));
 }`;
 // Additive passes sum the light; the rest overwrite their target.
