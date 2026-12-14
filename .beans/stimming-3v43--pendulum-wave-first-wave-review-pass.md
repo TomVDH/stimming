@@ -1,0 +1,18 @@
+---
+# stimming-3v43
+title: 'Pendulum wave: first-wave review pass'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-12-14T00:23:55Z
+updated_at: 2026-12-14T00:40:40Z
+parent: stimming-e74b
+---
+
+Tom's answers (stimming-e74b, 2026-12-13). Checked: no skins exist ('wood' and 'void' matched only sound and GLSL); the per-ball chime pitched by length already exists, so answer 5 needs no build.
+
+- [x] Skins: Lacquer (today), Glass, Oak, Brass; random skin on load
+- [x] Hidden skins: Lava, Void, Plasma (five taps on the beam within three seconds)
+- [ ] Backdrops: dark gradients, a lab, a night garden
+- [ ] Swing selection: a tray of release patterns with animated previews
+- [x] Sound: soft tick per ball, pitched by length (exists: chime())

@@ -1,5 +1,6 @@
 import { initPage, audioKit, whenVisible, reduced, onReducedChange, onQuality, pixelRatio, stage, idle } from '../../shared/stim.js';
 import type { KeyEntry } from '../../shared/stim.js';
+import { NOISE_HASH, NOISE_VALUE } from '../../shared/noise.js';
 import type * as Three from 'three';
 type ThreeModule = typeof Three;
 type Vec3Tuple = [number, number, number];
@@ -18,7 +19,17 @@ const COUNTS = ['12', '20', '32'];
 const savedN = COUNTS.includes(store.get(COUNT_KEY)!) ? +store.get(COUNT_KEY)! : 20;
 const CUBE = '<svg class="cube" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l6 3.5v5L7 13 1 9.5v-5z"/><path class="cut" d="M7 7l6-3.5M7 7L1 3.5M7 7v6"/></svg>';
 const coarse = matchMedia('(pointer: coarse)').matches;
+type SkinId = 'lacquer' | 'glass' | 'oak' | 'brass' | 'lava' | 'void' | 'plasma';
+const ROW_SKINS: SkinId[] = ['lacquer', 'glass', 'oak', 'brass'];
+// Each load opens on a random skin from the row.
+const SKIN0 = ROW_SKINS[Math.floor(Math.random() * ROW_SKINS.length)];
+let skin: SkinId = SKIN0, rowSkin: SkinId = SKIN0;
 const ui = initPage({ id: 'pendulum', bar: {
+  settings: [{
+    id: 'skin', label: 'Skin', type: 'choice' as const, display: 'segments' as const, value: SKIN0, persist: false,
+    options: [{ value: 'lacquer', label: 'Lacquer' }, { value: 'glass', label: 'Glass' }, { value: 'oak', label: 'Oak' }, { value: 'brass', label: 'Brass' }],
+    onPick: (v: string) => { rowSkin = v as SkinId; applySkin(rowSkin); },
+  }],
   choice: { label: 'Pendulums', value: String(savedN), options: COUNTS.map(v => ({ value: v, label: v })), onPick: v => setCount(+v) },
   actions: [
     { verb: 'release', label: '<svg class="pat" viewBox="0 0 20 12" aria-hidden="true"></svg>Release', key: 'Space', onPress: () => release() },
@@ -373,6 +384,42 @@ function rainbow(t: number) {
   return [0, 1, 2].map(k => cr(p[0][k], p[1][k], p[2][k], p[3][k], f));
 }
 
+/* ---------- skins: bead material, trail, string and beam colours ---------- */
+// Colours are OKLCH. A trail entry adds alpha as its fourth value.
+type Trail = [number, number, number, number];
+type SkinDef = { tone: (t: number, n: number) => Vec3Tuple; trail: (t: number, k: number) => Trail; string: Vec3Tuple; beam: { c: Vec3Tuple; rough: number; metal: number; alpha: number } };
+// Each older dash is darker and a little cooler.
+const dash = (L: number, C: number, h: number, k: number, a = 1): Trail => [L - 0.04 - 0.085 * k, C * (1 - 0.1 * k), h - 5 * k, a];
+const rainTrail = (t: number, k: number) => { const [L, C, h] = rainbow(t); return dash(L, C, h, k); };
+const GREY_BEAM = { c: [0.44, 0.016, 272] as Vec3Tuple, rough: 0.42, metal: 0.3, alpha: 0.8 };
+const GREY_STRING: Vec3Tuple = [0.8, 0.012, 272];
+const SKINS: Record<SkinId, SkinDef> = {
+  lacquer: { tone: t => rainbow(t) as Vec3Tuple, trail: rainTrail, string: GREY_STRING, beam: GREY_BEAM },
+  // Glass keeps the hue as a faint tint.
+  glass: { tone: t => { const [, C, h] = rainbow(t); return [0.9, C * 0.8, h]; }, trail: rainTrail, string: GREY_STRING, beam: GREY_BEAM },
+  // Oak varies only in tone from bead to bead.
+  oak: { tone: (t, n) => [0.92 + 0.07 * Math.sin(n * 2.4), 0, 0], trail: (t, k) => dash(0.78, 0.14, 72, k), string: [0.72, 0.06, 75], beam: { c: [0.42, 0.045, 62], rough: 0.6, metal: 0.1, alpha: 0.85 } },
+  brass: { tone: (t, n) => [0.97 - 0.03 * Math.sin(n * 1.9), 0, 0], trail: (t, k) => dash(0.86, 0.15, 92, k), string: [0.72, 0.1, 88], beam: { c: [0.46, 0.08, 78], rough: 0.35, metal: 0.8, alpha: 0.88 } },
+  lava: { tone: () => [1, 0, 0], trail: (t, k) => dash(0.76, 0.2, 48, k), string: [0.62, 0.12, 40], beam: { c: [0.3, 0.025, 30], rough: 0.8, metal: 0.1, alpha: 0.85 } },
+  // Void trails fade out through alpha, not only through colour.
+  void: { tone: () => [1, 0, 0], trail: (t, k) => [0.5 - 0.055 * k, 0.2, 298, 1 - 0.24 * k], string: [0.5, 0.12, 300], beam: { c: [0.2, 0.03, 300], rough: 0.5, metal: 0.2, alpha: 0.85 } },
+  plasma: { tone: () => [1, 0, 0], trail: (t, k) => dash(0.86, 0.17, 200 + 130 * t, k, 1), string: [0.85, 0.12, 215], beam: { c: [0.4, 0.05, 235], rough: 0.4, metal: 0.4, alpha: 0.85 } },
+};
+// Shared by the animated skins; the draw call writes it, so rest costs nothing.
+const skinT = { value: 0 };
+const HIDDEN: SkinId[] = ['lava', 'void', 'plasma'];
+// Five taps on the beam inside three seconds step to the next hidden skin.
+const TAPS = 5, TAP_MS = 3000;
+let taps: number[] = [];
+function beamTap(t: number) {
+  taps.push(t);
+  while (taps.length && t - taps[0] > TAP_MS) taps.shift();
+  if (taps.length < TAPS) return;
+  taps = [];
+  const i = HIDDEN.indexOf(skin);
+  applySkin(i < 0 ? HIDDEN[0] : i + 1 < HIDDEN.length ? HIDDEN[i + 1] : rowSkin);
+}
+
 /* ---------- trails: stencil afterimages in each swing plane ---------- */
 // Each bob drags a flat band along its arc.
 // The band is cut into dashes that narrow and darken with age.
@@ -407,8 +454,8 @@ void main() {
   float a = clamp((w - abs(vOff)) / ew + 0.5, 0.0, 1.0)
           * clamp(min(f, 1.0 - CUT - f) / eb + 0.5, 0.0, 1.0);
   if (a <= 0.0) discard;
-  vec3 c = texelFetch(uBands, ivec2(int(k), int(vN + 0.5)), 0).rgb;
-  gl_FragColor = vec4(c, a);
+  vec4 c = texelFetch(uBands, ivec2(int(k), int(vN + 0.5)), 0);
+  gl_FragColor = vec4(c.rgb, a * c.a);
   #include <colorspace_fragment>
 }`;
 
@@ -585,6 +632,101 @@ function makeBeam() {
   mesh.frustumCulled = false;
   return mesh;
 }
+// Seven bead materials, all built at start so a swap never compiles.
+// Each patched material gets its own program key.
+function patch(mat: Three.Material, key: string, o: { head?: string; color?: string; emit?: string; opaque?: string }) {
+  mat.customProgramCacheKey = () => key;
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uT = skinT;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLoc;\nvarying float vSeed;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position;\nvSeed = float(gl_InstanceID);');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform float uT;\nvarying vec3 vLoc;\nvarying float vSeed;\n${NOISE_HASH}\n${NOISE_VALUE}\n${o.head ?? ''}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${o.color ?? ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${o.emit ?? ''}`)
+      .replace('#include <opaque_fragment>', o.opaque ?? '#include <opaque_fragment>');
+  };
+  return mat;
+}
+const VIEW_DIR = 'vec3 vd = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);';
+function makeSkins() {
+  const sk = {} as Record<SkinId, Three.Material>;
+  const srgb = (r: number, g: number, b: number) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
+  sk.lacquer = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.24, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 });
+  // Glass: a dim tinted body, strong reflections, and alpha that rises with the edge and the glints.
+  sk.glass = patch(new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color().setScalar(0.22), vertexColors: true, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02,
+    envMapIntensity: 1.8, transparent: true, depthWrite: false,
+  }), 'pend-glass', {
+    opaque: `${VIEW_DIR}
+      float fr = pow(1.0 - clamp(abs(dot(normal, vd)), 0.0, 1.0), 2.5);
+      // A marble focuses the key into a bright tinted crescent below.
+      float cau = pow(clamp(0.5 - 0.5 * normal.y, 0.0, 1.0), 3.0) * (1.0 - fr);
+      outgoingLight += vColor.rgb * (0.6 * cau + 0.35 * fr);
+      float ga = clamp(0.2 + 0.55 * fr + max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), 0.2, 1.0);
+      gl_FragColor = vec4(outgoingLight / ga, ga);`,
+  });
+  // Oak: growth rings around the swing axis, with fine fibre and a satin oil coat.
+  sk.oak = patch(new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, vertexColors: true, roughness: 0.5, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.35,
+  }), 'pend-oak', {
+    color: `{
+      vec3 q = vLoc;
+      float rr = length(q.xy - 0.3 * vec2(sin(vSeed * 2.3), cos(vSeed * 1.7)));
+      float ring = rr * 7.0 + 1.6 * (nsValue3(q * 1.7 + vSeed * 5.3) - 0.5) + vSeed * 0.43;
+      float late = pow(fract(ring), 2.5);
+      float fibre = nsValue3(vec3(q.x * 38.0, q.y * 38.0, q.z * 3.0) + vSeed);
+      vec3 honey = pow(vec3(0.80, 0.55, 0.27), vec3(2.2)), dark = pow(vec3(0.52, 0.31, 0.13), vec3(2.2));
+      diffuseColor.rgb *= mix(honey, dark, late * 0.65) * (0.9 + 0.2 * fibre);
+    }`,
+  });
+  sk.brass = new THREE.MeshStandardMaterial({ color: srgb(0.9, 0.7, 0.3), vertexColors: true, roughness: 0.18, metalness: 1, envMapIntensity: 1.4 });
+  // Lava: dark crust over glowing seams from the edges of a 3D cell pattern.
+  sk.lava = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85, metalness: 0 }), 'pend-lava', {
+    head: `float lavaK = 0.0;
+      vec2 cells(vec3 p) {
+        vec3 i = floor(p), f = fract(p);
+        float d1 = 9.0, d2 = 9.0;
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+          vec3 g = vec3(float(x), float(y), float(z));
+          float d = length(g + nsHash33(i + g) - f);
+          if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+        }
+        return vec2(d1, d2);
+      }`,
+    color: `{
+      vec2 c = cells(vLoc * 3.2 + vSeed * 7.13);
+      float rk = nsValue3(vLoc * 9.0 + vSeed);
+      lavaK = 1.0 - smoothstep(0.0, 0.11, c.y - c.x + 0.04 * (rk - 0.5));
+      diffuseColor.rgb *= vec3(0.11, 0.09, 0.08) * (0.6 + 0.8 * rk);
+    }`,
+    emit: 'totalEmissiveRadiance += vec3(1.7, 0.42, 0.06) * lavaK * (0.85 + 0.15 * sin(uT * 1.6 + vSeed));',
+  });
+  // Void: black, unlit, with a thin violet rim at grazing angles.
+  sk.void = patch(new THREE.MeshLambertMaterial({ color: 0x000000, vertexColors: true }), 'pend-void', {
+    emit: `{
+      ${VIEW_DIR}
+      float fr = pow(1.0 - clamp(abs(dot(normal, vd)), 0.0, 1.0), 5.0);
+      totalEmissiveRadiance += vec3(0.42, 0.12, 1.0) * fr * 0.9;
+    }`,
+  });
+  // Plasma: a warped noise swirl that drifts from cyan to magenta; it moves with row time.
+  sk.plasma = patch(new THREE.MeshStandardMaterial({ color: new THREE.Color().setScalar(0.02), vertexColors: true, roughness: 0.3, metalness: 0 }), 'pend-plasma', {
+    emit: `{
+      ${VIEW_DIR}
+      vec3 p = vLoc * 2.0 + vSeed * 3.7;
+      float t = uT * 0.9;
+      vec3 w = vec3(nsValue3(p + vec3(t, 0.0, 0.0)), nsValue3(p + vec3(0.0, t, 5.0)), nsValue3(p + vec3(3.0, t, t)));
+      float s = nsValue3(p * 1.6 + w * 2.2 + t * 0.5);
+      float b = 0.5 + 0.5 * sin(s * 9.0 + t * 2.0);
+      float fr = pow(1.0 - clamp(abs(dot(normal, vd)), 0.0, 1.0), 3.0);
+      totalEmissiveRadiance += mix(vec3(0.0, 0.9, 1.0), vec3(1.0, 0.1, 0.85), smoothstep(0.25, 0.75, s)) * (0.5 + 1.6 * b * b + fr);
+    }`,
+  });
+  return sk;
+}
+let skinMat: Record<SkinId, Three.Material> = null!;
 function shapeBeam() {
   const len = (N - 1) * rig.GAP + 0.24, s = vee + 0.008, m = new THREE.Matrix4();
   let i = 0;
@@ -614,14 +756,31 @@ function push() {
 }
 // Bob and dash colours: each dash is darker and a little cooler.
 function paint() {
-  const col = new THREE.Color();
+  const col = new THREE.Color(), sk = SKINS[skin];
   for (let n = 0; n < N; n++) {
-    const [L, C, h] = rainbow(n / (N - 1));
-    balls.setColorAt(n, col.setRGB(...linear([L, C, h])));
-    for (let k = 0; k < BANDS; k++) BT.set([...linear([L - 0.04 - 0.085 * k, C * (1 - 0.1 * k), h - 5 * k]), 1], (n * BANDS + k) * 4);
+    const t = n / (N - 1);
+    balls.setColorAt(n, col.setRGB(...linear(sk.tone(t, n))));
+    for (let k = 0; k < BANDS; k++) {
+      const [L, C, h, a] = sk.trail(t, k);
+      BT.set([...linear([L, C, h]), a], (n * BANDS + k) * 4);
+    }
   }
   balls.instanceColor!.needsUpdate = true;
   bandTex.needsUpdate = true;
+}
+// A swap changes uniforms and the bead material only; every program is already compiled.
+function applySkin(id: SkinId) {
+  skin = id;
+  if (!balls) return;
+  const sk = SKINS[id], bm = bar.material as Three.MeshStandardMaterial;
+  balls.material = skinMat[id];
+  bm.color.setRGB(...linear(sk.beam.c));
+  bm.roughness = sk.beam.rough;
+  bm.metalness = sk.beam.metal;
+  bm.opacity = sk.beam.alpha;
+  strings.material.uniforms.uColor.value.setRGB(...linear(sk.string));
+  paint();
+  if (ready) draw(false);
 }
 
 // Sets up a count: lengths, tuning, notes and the scene.
@@ -799,6 +958,7 @@ function draw(fresh: boolean) {
   if (fresh) trails.geometry.attributes.position.needsUpdate = true;
   const u = trails.material.uniforms;
   u.uNow.value = simT;
+  skinT.value = simT;
   u.uGrow.value = grow;
   u.uW.value = rig.BALL * 0.95 * pop;
   renderer.render(scene, camera);
@@ -954,6 +1114,13 @@ function pick(x: number, y: number) {
   }
   return best;
 }
+// The beam's top line on screen, with a tap margin.
+function onBeam(x: number, y: number) {
+  const v = new THREE.Vector3(0, BH * 0.5, 0), half = ((N - 1) / 2) * rig.GAP + 0.12;
+  const k = radiusPx(v) / rig.BALL;
+  const [ax, ay] = screen(v.set(0, BH * 0.5, -half), A2), [bx, by] = screen(v.set(0, BH * 0.5, half), B2);
+  return segDist(x, y, ax, ay, bx, by) < Math.max(10, BH * 0.6 * k);
+}
 function grab(n: number) {
   HOLD[n] = 1;
   AIM[n] = TH[n];
@@ -1014,6 +1181,8 @@ panel.addEventListener('pointerdown', e => {
   if (goAt >= 0) { goAt = -1; HOLD.fill(0); }
   stopAt = -1;
   const [x, y] = local(e), i = pick(x, y);
+  // A tap on the beam counts toward the hidden skins and grabs nothing.
+  if (i < 0 && onBeam(x, y)) { beamTap(e.timeStamp); return; }
   ptr = e.pointerId;
   pressAt = performance.now();
   solo = i >= 0;
@@ -1156,15 +1325,14 @@ async function start() {
   bar = makeBeam();
   scene.add(bar);
 
-  // Lacquered beads: a clear coat over the rainbow.
+  // Lacquer is a clear coat over the rainbow; the other skins swap in by name.
   const small = Math.min(innerWidth, innerHeight) < 700;
-  balls = new THREE.InstancedMesh(
-    bead(small ? 32 : 48),
-    new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.24, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 }),
-    NMAX,
-  );
+  skinMat = makeSkins();
+  balls = new THREE.InstancedMesh(bead(small ? 32 : 48), skinMat[skin], NMAX);
   balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   balls.frustumCulled = false;
+  // Glass blends, so it draws after the trails.
+  balls.renderOrder = 1;
   M = balls.instanceMatrix.array;
   balls.setColorAt(0, new THREE.Color(1, 1, 1));
   scene.add(balls);
@@ -1175,6 +1343,7 @@ async function start() {
   trails = makeTrails();
   scene.add(trails);
 
+  applySkin(skin);
   build(nextN);
   panel.prepend(canvas);
   fitRenderer(2, (w, h) => {
@@ -1194,7 +1363,17 @@ async function start() {
   });
   await idle();
   // Async compile keeps the physical-material build off the main thread.
+  // Empty stand-ins carry the other skins, so every program compiles now.
+  const stand = (Object.keys(skinMat) as SkinId[]).filter(id => id !== skin).map(id => {
+    const m = new THREE.InstancedMesh(balls.geometry, skinMat[id], 1);
+    m.count = 0;
+    m.setColorAt(0, new THREE.Color(1, 1, 1));
+    m.frustumCulled = false;
+    scene.add(m);
+    return m;
+  });
   await renderer.compileAsync(scene, camera);
+  for (const m of stand) { scene.remove(m); m.dispose(); }
   ready = true;
   draw(false);
   requestAnimationFrame(() => canvas.classList.add('on'));
