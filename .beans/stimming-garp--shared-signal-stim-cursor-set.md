@@ -72,5 +72,8 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Flash click leaves the drawing alone: no white ink, no scale; the box sits behind it (Tom, 2026-12-13: 'keep root size of cursor')
 - [x] Flip's small square moves 2 px right and down (Tom, 2026-12-13: 'more clearance between cursor')
 - [x] Ten more click effects, CL-07 to CL-16; Flash stays the pick (Tom, 2026-12-13: 'add 10 more click effects')
+- [x] No dashed box on a moving Split cursor: a class name clash (Tom, 2026-12-13: 'i see a bounding box over my mouse as I move it')
+- [x] Split after slider in the rail, 0 to 80 px of travel before the channels part (Tom, 2026-12-13: 'lets add a slider in the settings that will allow me to test')
+- [ ] Tom sets the Split after value
 - [ ] Tom judges the ten click effects and the Split touch-ups
 - [ ] Split and Offset are Tom's two favourite colourful styles; both on the style shortlist; touch-ups follow (Tom, 2026-12-13)

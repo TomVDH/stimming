@@ -401,6 +401,10 @@ function orbitMove(dx, dy) {
 // Channels part along the move, by its speed.
 // They meet again two frames after it stops.
 let splitT = 0;
+// The channels part only after this much travel, in px.
+let splitAfter = Math.max(0, Math.min(80, +localStorage.getItem('cursorlab.splitAfter') || 0));
+// The travel since the cursor last stood still.
+let splitRun = 0;
 function splitMove(dx, dy, t) {
   const set = (ox, oy) => {
     const c = art.querySelectorAll('.ch');
@@ -415,11 +419,13 @@ function splitMove(dx, dy, t) {
   if (!d) return;
   // The gap rises fast at low speed and stops at 10 px.
   const gap = Math.min(10, 5 * (d / dt) ** 0.7);
+  splitRun += d;
+  clearTimeout(splitClear);
+  splitClear = setTimeout(() => { splitRun = 0; art.classList.remove('drift'); set(0, 0); }, 2000 / fps);
+  if (splitRun < splitAfter) return;
   // A moving gap takes no transition, so it does not lag.
   art.classList.add('drift');
   set(Math.round(dx / d * gap * 2) / 2, Math.round(dy / d * gap * 2) / 2);
-  clearTimeout(splitClear);
-  splitClear = setTimeout(() => { art.classList.remove('drift'); set(0, 0); }, 2000 / fps);
 }
 function splitBurst() { if (role === 'pointer') replay(art, 'burst'); }
 
@@ -1333,6 +1339,15 @@ function setFps(f) {
   for (const b of document.querySelectorAll('.rail [data-fps]')) b.setAttribute('aria-pressed', String(+b.dataset.fps === fps));
   if (typeof click === 'string') marks();
 }
+const travel = document.getElementById('travel');
+const showTravel = () => { document.getElementById('travelv').textContent = `${splitAfter} px`; };
+travel.value = String(splitAfter);
+showTravel();
+travel.addEventListener('input', () => {
+  splitAfter = +travel.value;
+  localStorage.setItem('cursorlab.splitAfter', travel.value);
+  showTravel();
+});
 document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w" data-fps="${f}">${f}</button>`).join('');
 document.getElementById('morph').innerHTML = Object.entries(MORPHS).map(([k, [n]], i) => word('morph', k, i + 1, n)).join('');
 function setMorph(s) {

@@ -39,6 +39,7 @@ html.cl-on, html.cl-on * { cursor: none !important; }
 #fps .w { flex: 1; text-align: center; padding: 0; }
 #gnd, #clk, .park-clk { display: grid; grid-template-columns: 1fr 1fr; }
 #morph { display: grid; grid-template-columns: 1fr 1fr; }
+#travel { display: block; width: 100%; margin: 8px 0 0; accent-color: oklch(0.84 0.17 340); }
 .acc { display: flex; align-items: center; gap: 8px; }
 .acc i { width: 18px; height: 18px; flex: none; background: var(--acc, oklch(0.84 0.17 340)); box-shadow: 0 0 0 1px var(--line); }
 #toy { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 0; background: var(--stage); color: var(--fg); font: 400 13px/1 var(--sans); }
@@ -446,6 +447,7 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
   <section><span class="lbl">Click <i>CL</i></span><div class="grp" id="clk"></div></section>
   <section><span class="lbl">Morph <i>MO</i></span><div class="grp" id="morph"></div></section>
   <section class="set"><span class="lbl">Frames a second</span><div class="grp" id="fps"></div></section>
+  <section><label class="lbl" for="travel" title="Split parts its colours only after this much travel">Split after <i id="travelv"></i></label><input type="range" id="travel" min="0" max="80" step="1"></section>
   <section><span class="lbl">Ground <i>GR</i></span><div class="grp" id="gnd"></div></section>
   <section><label class="lbl" for="toy">Accent, from a toy</label><div class="acc"><i></i><select id="toy"><option value="">Signal pink</option></select></div></section>
   <p class="keys">Keys: 1 to 9 and arrows for style, C shape, L loading, K click, M morph, F frames, G ground, B bar entry, 0 system cursor. Shift steps back.</p>
