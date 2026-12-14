@@ -181,6 +181,7 @@ import * as i_terrarium from './terrarium.js';
 import * as i_kaleido from './kaleido.js';
 import * as i_ferro from './ferro.js';
 import * as i_icebreach from './icebreach.js';
+import * as i_sonder from './sonder.js';
 import * as i_neon from './neon.js';
 
 export const icons = {
@@ -366,5 +367,6 @@ export const icons = {
   "kaleido": i_kaleido,
   "ferro": i_ferro,
   "icebreach": i_icebreach,
+  "sonder": i_sonder,
   "neon": i_neon,
 };

@@ -7,6 +7,7 @@
   ],
   "note": "Tom, 2026-11-15: a toy has Current, a Shaded object (A) and an Isometric block (D). Isometric block is the one alt style for any new icon. The sheet (icons/sheet.html) shows those three.",
   "toys": {
+    "sonder": { "pick": "A", "spike": "sonder-1", "note": "Tom picked A of spike sonder-1 (2026-12-13: \"A\"): a glass point tower at night, white slab edges, a corner stack of balconies, a podium and a roof crown; warm, amber and cool rooms, most dark. Hover: the floor under the pointer flips its lights in a wave along it, and a light changes somewhere now and then (stimming-msj1)." },
     "dewweb": { "pick": "A", "spike": "dewweb-1", "note": "Tom picked A of spike dewweb-1 (2026-12-13: \"A\"): a beaded orb web at dawn, three rings of lens drops, one big drop hanging under it. Hover plucks: the rings ring out, the big drop falls and grows again (stimming-bemn)." },
     "albedo": { "pick": "A", "spike": "albedo-3", "note": "Tom picked A of spike albedo-3 (2026-12-06): \"A shaded object albedo 3\"." },
     "flarestack": { "pick": "A", "spike": "flarestack-5", "note": "Tom picked A of spike flarestack-5 (2026-12-06: \"A\"): the rig at night, one dark steel silhouette lit by its own flare, on one wave. The pointer is the wind: the flare roars and leans to it. Its emblem is the intro logo." },

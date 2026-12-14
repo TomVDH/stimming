@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Icon spike: Sonder 1</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+/* The page copies the menu tokens; it is dark only. */
+:root {
+  --bg: oklch(0.16 0.012 275);
+  --fg: oklch(0.95 0.008 275);
+  --muted: oklch(0.6 0.02 275);
+  --line: oklch(0.26 0.014 275);
+  --intro-bg: oklch(0.16 0.012 275);
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 500 14px/1.35 var(--sans);
+  padding: clamp(28px, 5vw, 56px) max(16px, 3vw) 72px; -webkit-font-smoothing: antialiased;
+}
+h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.lede { margin: 0 0 clamp(28px, 4vw, 44px); color: var(--muted); font-size: 13px; }
+section { margin-bottom: clamp(36px, 5vw, 56px); }
+h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.dir { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.dir header { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.dir header b { font-size: 15px; font-weight: 800; }
+.dir header span { color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Icon tiles: 128 and 64 on the menu ground; a hairline marks the square. */
+.icons { display: flex; align-items: end; gap: 12px; }
+.tile { display: grid; place-items: center; outline: 1px dashed oklch(0.3 0.015 275); outline-offset: 0; cursor: pointer; touch-action: none; }
+.tile:focus-visible { outline: 2px solid oklch(0.84 0.13 205); }
+.tile svg { display: block; overflow: visible; }
+.t128, .t128 svg { width: 128px; height: 128px; }
+.t64, .t64 svg { width: 64px; height: 64px; }
+.t256, .t256 svg { width: 256px; height: 256px; }
+.big { margin-bottom: 4px; }
+/* Emblems: the flash box and the dark glass, as the intro shows them. */
+.emb { display: flex; gap: 12px; }
+.emb > div { position: relative; display: grid; place-items: center; width: 100px; height: 100px; overflow: hidden; }
+.emb i { position: relative; display: block; width: 76px; aspect-ratio: 1; background: currentColor; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; }
+.flash { background: #fff; color: var(--intro-bg); }
+.glass { color: #fff; background: oklch(0.3 0.06 300); }
+.glass::before {
+  content: ""; position: absolute; inset: -20%;
+  background:
+    radial-gradient(circle at 30% 30%, oklch(0.75 0.15 60) 0 18%, transparent 19%),
+    radial-gradient(circle at 75% 40%, oklch(0.7 0.17 340) 0 16%, transparent 17%),
+    radial-gradient(circle at 50% 80%, oklch(0.72 0.12 200) 0 20%, transparent 21%);
+}
+.glass::after { content: ""; position: absolute; inset: 0; backdrop-filter: blur(14px) brightness(0.45); -webkit-backdrop-filter: blur(14px) brightness(0.45); background: oklch(0.1 0.01 275 / 0.2); }
+.glass i { z-index: 1; }
+.idea { margin: 0; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Icon spike: Sonder 1</h1>
+<p class="lede">Sonder, round 1: A and D. The toy has no menu icon yet, so no Current card. Move the pointer over a tile.</p>
+<div id="out"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script>
+(() => {
+  const { gsap } = window;
+  // Menu motion runs at 30 fps.
+  gsap.ticker.fps(30);
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f = n => +n.toFixed(2);
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const lg = (id, stops, a = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${a}>${stops.map(([o, c, op = 1]) => `<stop offset="${o}" style="stop-color: ${c}; stop-opacity: ${op}"/>`).join('')}</linearGradient>`;
+  const rg = (id, stops, a = 'cx="0.5" cy="0.5" r="0.5"') => `<radialGradient id="${id}" ${a}>${stops.map(([o, c, op = 1]) => `<stop offset="${o}" style="stop-color: ${c}; stop-opacity: ${op}"/>`).join('')}</radialGradient>`;
+  const blur = (id, s) => `<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${s}"/></filter>`;
+  // The menu's shared light: a rim and a soft top-left glint.
+  const light = u => lg(`${u}rim`, [[0, '#fff', 0.62], [0.5, '#fff', 0]], 'x1="0" y1="0" x2="1" y2="1"') + rg(`${u}lit`, [[0, '#fff', 0.38], [1, '#fff', 0]], 'cx="0.32" cy="0.26" r="0.7"');
+  const body = (d, u, fill) => `<path d="${d}" fill="url(#${u}${fill})"/><path d="${d}" fill="url(#${u}lit)"/><path d="${d}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>`;
+  const rng = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+
+  // The toy's tokens: night glass, white slab edges, warm and cool rooms.
+  const GLASS = [[0, 'oklch(0.36 0.05 240)'], [1, 'oklch(0.2 0.04 255)']];
+  const SIDE = [[0, 'oklch(0.26 0.04 245)'], [1, 'oklch(0.15 0.03 260)']];
+  const TOP = [[0, 'oklch(0.62 0.03 240)'], [1, 'oklch(0.44 0.03 245)']];
+  const PODIUM = [[0, 'oklch(0.5 0.02 250)'], [1, 'oklch(0.3 0.02 255)']];
+  const SLAB = 'oklch(0.88 0.012 250)', SLAB_SIDE = 'oklch(0.62 0.015 250)';
+  const WARM = 'oklch(0.86 0.13 75)', AMBER = 'oklch(0.76 0.14 60)', COOL = 'oklch(0.84 0.05 230)';
+  const DARK = 'oklch(0.17 0.03 255)';
+  const lamp = r => { const v = r(); return v < 0.6 ? WARM : v < 0.82 ? AMBER : COOL; };
+
+  // Windows: a dark pane, and a lit pane over it that hover turns on and off.
+  // Each window knows its floor; the pointer's floor lights in a wave.
+  const windows = (svg) => [...svg.querySelectorAll('.w')].map(e => ({ e, fl: +e.dataset.fl, k: +e.dataset.k, on: e.dataset.on === '1' }));
+  const life = (svg, floors) => {
+    const W = windows(svg);
+    let tl = null, last = -1;
+    const set = (w, v, t = 0) => gsap.to(w.e, { opacity: v ? 1 : 0, duration: 0.18, delay: t, overwrite: 'auto' });
+    const floorAt = p => p ? Math.max(0, Math.min(floors.n - 1, Math.floor((floors.y1 - p[1]) / floors.h))) : -1;
+    const wave = fl => {
+      if (fl < 0 || fl === last) return;
+      last = fl;
+      // The floor flips along its windows, from left to right.
+      W.filter(w => w.fl === fl).sort((a, b) => a.k - b.k).forEach((w, i) => { w.cur = !w.cur; set(w, w.cur, i * 0.07); });
+    };
+    W.forEach(w => { w.cur = w.on; });
+    return {
+      enter(p) {
+        tl?.kill();
+        // With no pointer, a light changes somewhere now and then.
+        tl = gsap.timeline({ repeat: -1 }).call(() => { const w = W[Math.floor(Math.random() * W.length)]; w.cur = !w.cur; set(w, w.cur); }, null, 0.45);
+        wave(floorAt(p));
+      },
+      move(p) { wave(floorAt(p)); },
+      leave() {
+        tl?.kill(); tl = null; last = -1;
+        W.forEach((w, i) => { w.cur = w.on; set(w, w.on, (i % 7) * 0.03); });
+      },
+    };
+  };
+
+  const DIRS = [];
+
+  /* ================= A: Shaded object ================= */
+
+  // A point tower seen across the street: the front face, a narrow side,
+  // slab edges at each floor, a corner stack of balconies, a podium and a crown.
+  const FL = 9, FH = 9.4, Y1 = 106, Y0 = Y1 - FL * FH;
+  const A_FRONT = `M38 ${Y0}H76V${Y1}H38Z`;
+  const A_SIDE = `M76 ${Y0}L92 ${Y0 - 5}V${Y1 - 3}L76 ${Y1}Z`;
+  const A_CROWN = `M40 ${Y0}V${Y0 - 9}H70V${Y0}Z`;
+  const A_PODIUM = 'M30 106H98V120H30Z';
+  DIRS.push({
+    l: 'A', name: 'Shaded object',
+    box: [28, 9, 72, 112],
+    idea: 'A glass point tower at night: white slab edges, a corner stack of balconies, a podium and a roof crown. Some rooms warm, some cool, most dark. Hover: the floor under the pointer flips its lights in a wave along it, and a light changes somewhere now and then.',
+    art(svg, u) {
+      const r = rng(41);
+      let w = '';
+      for (let fl = 0; fl < FL; fl++) {
+        const y = Y1 - (fl + 1) * FH;
+        // The front face: three panes a floor.
+        for (let k = 0; k < 3; k++) {
+          const x = 40.5 + k * 11.6, on = r() < 0.42;
+          w += `<rect x="${f(x)}" y="${f(y + 2.2)}" width="9.4" height="${f(FH - 3.4)}" fill="${DARK}"/>`;
+          w += `<rect class="w" data-fl="${fl}" data-k="${k}" data-on="${on ? 1 : 0}" x="${f(x)}" y="${f(y + 2.2)}" width="9.4" height="${f(FH - 3.4)}" fill="${lamp(r)}" opacity="${on ? 1 : 0}"/>`;
+        }
+        // The side face: one pane, drawn in perspective.
+        const on = r() < 0.35, y0 = y + 2.2, y1 = y + FH - 1.2;
+        const sd = `M78.5 ${f(y0 - 0.8)}L89.5 ${f(y0 - 4.2)}V${f(y1 - 4.2)}L78.5 ${f(y1 - 0.8)}Z`;
+        w += `<path d="${sd}" fill="${DARK}"/><path class="w" data-fl="${fl}" data-k="3" data-on="${on ? 1 : 0}" d="${sd}" fill="${lamp(r)}" opacity="${on ? 0.8 : 0}"/>`;
+      }
+      // Slab edges: a white band on the front, a greyer one on the side.
+      let slabs = '';
+      for (let fl = 0; fl <= FL; fl++) {
+        const y = Y1 - fl * FH;
+        slabs += `<rect x="37" y="${f(y - 1.3)}" width="40" height="2.2" fill="${SLAB}"/>`;
+        slabs += `<path d="M77 ${f(y - 1.3)}L92 ${f(y - 1.3 - 4.7)}V${f(y + 0.9 - 4.7)}L77 ${f(y + 0.9)}Z" fill="${SLAB_SIDE}"/>`;
+      }
+      // Corner balconies: deeper slabs with glass rails, every other floor.
+      let bal = '';
+      for (let fl = 1; fl < FL; fl += 2) {
+        const y = Y1 - fl * FH;
+        bal += `<rect x="26" y="${f(y - 1.4)}" width="14" height="2.6" rx="0.6" fill="${SLAB}"/><rect x="26" y="${f(y - 5.6)}" width="14" height="4.2" fill="oklch(0.8 0.04 220)" opacity="0.35"/>`;
+      }
+      svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 2.6)}
+          ${lg(`${u}glass`, GLASS, 'x1="0" y1="0" x2="0.4" y2="1"')}${lg(`${u}side`, SIDE)}${lg(`${u}pod`, PODIUM)}${lg(`${u}top`, TOP)}</defs>
+        <ellipse cx="64" cy="120" rx="40" ry="3.4" fill="oklch(0.05 0.01 275)" opacity="0.55" filter="url(#${u}b)"/>
+        ${body(A_CROWN, u, 'top')}
+        <path d="M44 ${Y0 - 9}V${Y0}M55 ${Y0 - 9}V${Y0}M66 ${Y0 - 9}V${Y0}" stroke="oklch(0.3 0.03 250)" stroke-width="2"/>
+        ${body(A_FRONT, u, 'glass')}
+        <path d="${A_SIDE}" fill="url(#${u}side)"/>
+        ${w}
+        ${slabs}
+        ${bal}
+        ${body(A_PODIUM, u, 'pod')}
+        <path d="M36 110H56V120H36ZM72 110H92V120H72Z" fill="${WARM}" opacity="0.85"/>`;
+      const c = life(svg, { n: FL, h: FH, y1: Y1 });
+      return c;
+    },
+    emblem: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="9.6 1.1 130.9 130.9" width="128" height="128"><path d="${A_CROWN}${A_FRONT}${A_SIDE}${A_PODIUM}" fill="#fff"/>${Array.from({ length: FL }, (_, fl) => [0, 1, 2].map(k => `<rect x="${f(40.5 + k * 11.6)}" y="${f(Y1 - (fl + 1) * FH + 2.2)}" width="9.4" height="${f(FH - 3.4)}" fill="#000"/>`).join('')).join('')}${Array.from({ length: 4 }, (_, i) => `<rect x="26" y="${f(Y1 - (1 + i * 2) * FH - 1.4)}" width="14" height="2.6" fill="#fff"/>`).join('')}<path d="M36 110H56V120H36ZM72 110H92V120H72Z" fill="#000"/></svg>`,
+  });
+
+  /* ================= D: Isometric block ================= */
+
+  // The tower is the block: a light roof, a mid left face, a dark right face,
+  // each face a grid of floors with white slab edges.
+  const S = 29.4, R = 17, H = 74, TX = 64, TY = 12;
+  const lf = (u, v) => [TX - S + S * u, TY + R + R * u + H * v];
+  const rf = (u, v) => [TX + S * u, TY + 2 * R - R * u + H * v];
+  const quad = (F, u0, u1, v0, v1) => { const p = [F(u0, v0), F(u1, v0), F(u1, v1), F(u0, v1)]; return `M${p.map(q => q.map(f).join(' ')).join('L')}Z`; };
+  const D_TOP = `M${TX} ${TY}L${TX + S} ${TY + R}L${TX} ${TY + 2 * R}L${TX - S} ${TY + R}Z`;
+  const D_LEFT = quad(lf, 0, 1, 0, 1), D_RIGHT = quad(rf, 0, 1, 0, 1);
+  const DF = 8, DC = 3;
+  DIRS.push({
+    l: 'D', name: 'Isometric block',
+    box: [34, 10, 60, 112],
+    idea: 'The tower as the block: a pale roof with a plant room, a mid left face and a dark right face, each a grid of homes between white slab edges. Hover: the pointer\'s floor flips its lights in a wave round the corner.',
+    art(svg, u) {
+      const r = rng(77);
+      let w = '', slabs = '';
+      for (let fl = 0; fl < DF; fl++) {
+        const v1 = 1 - fl / DF, v0 = v1 - 1 / DF;
+        [[lf, 0], [rf, DC]].forEach(([F, k0]) => {
+          for (let k = 0; k < DC; k++) {
+            const d = quad(F, k / DC + 0.04, (k + 1) / DC - 0.04, v0 + 0.022, v1 - 0.03), on = r() < 0.4;
+            w += `<path d="${d}" fill="${DARK}"/><path class="w" data-fl="${fl}" data-k="${k0 + k}" data-on="${on ? 1 : 0}" d="${d}" fill="${lamp(r)}" opacity="${on ? 1 : 0}"/>`;
+          }
+        });
+      }
+      for (let fl = 0; fl <= DF; fl++) {
+        const v = 1 - fl / DF;
+        slabs += `<path d="${quad(lf, 0, 1, v - 0.012, v + 0.01)}" fill="${SLAB}"/><path d="${quad(rf, 0, 1, v - 0.012, v + 0.01)}" fill="${SLAB_SIDE}"/>`;
+      }
+      // The roof's plant room: a small block on the light top.
+      const pr = `M${TX - 4} ${TY + 12}L${TX + 8} ${TY + 19}L${TX + 8} ${TY + 13}L${TX - 4} ${TY + 6}Z`;
+      svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 2.6)}
+          ${lg(`${u}top`, TOP)}${lg(`${u}left`, GLASS)}${lg(`${u}right`, SIDE)}</defs>
+        <ellipse cx="64" cy="118" rx="30" ry="4" fill="oklch(0.05 0.01 275)" opacity="0.55" filter="url(#${u}b)"/>
+        <path d="${D_LEFT}" fill="url(#${u}left)"/>
+        <path d="${D_RIGHT}" fill="url(#${u}right)"/>
+        ${w}${slabs}
+        ${body(D_TOP, u, 'top')}
+        <path d="${pr}" fill="oklch(0.36 0.02 250)"/>
+        <path d="M${TX - S} ${TY + R}L${TX} ${TY}L${TX + S} ${TY + R}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>`;
+      // The floors run up the block: floor 0 at the foot.
+      return life(svg, { n: DF, h: H / DF, y1: TY + 2 * R + H - (R / 2) });
+    },
+    emblem: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.6 1.1 130.9 130.9" width="128" height="128"><path d="${D_TOP}${D_LEFT}${D_RIGHT}" fill="#fff"/>${Array.from({ length: DF }, (_, fl) => { const v1 = 1 - fl / DF, v0 = v1 - 1 / DF; return [lf, rf].map(F => [0, 1, 2].map(k => `<path d="${quad(F, k / DC + 0.04, (k + 1) / DC - 0.04, v0 + 0.022, v1 - 0.03)}" fill="#000"/>`).join('')).join(''); }).join('')}</svg>`,
+  });
+
+  /* ================= Gallery ================= */
+  const NAME = 'Sonder';
+  // Every icon is framed to its drawing, so its long side fills 110 of 128.
+  const fitIcon = (svg, box) => {
+    if (!box) return;
+    const side = Math.max(box[2], box[3]), size = (side * 128) / 110, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2;
+    svg.setAttribute('viewBox', `${f(cx - size / 2)} ${f(cy - size / 2)} ${f(size)} ${f(size)}`);
+  };
+  const local = (svg, e) => {
+    const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+    return [v.x + ((e.clientX - r.left) / r.width) * v.width, v.y + ((e.clientY - r.top) / r.height) * v.height];
+  };
+  const out = document.getElementById('out');
+  const sec = document.createElement('section');
+  sec.id = 'row-sonder';
+  sec.innerHTML = `<h2>${NAME}</h2><div class="row"></div>`;
+  out.append(sec);
+  let uid = 0;
+  window.EMBLEMS = {};
+  for (const D of DIRS) {
+    const file = `sonder-${D.l.toLowerCase()}`;
+    // The emblem rides in the page, so it also shows from a file.
+    if (D.emblem) window.EMBLEMS[file] = D.emblem;
+    const url = D.emblem ? `'data:image/svg+xml,${encodeURIComponent(D.emblem)}'` : '';
+    const card = document.createElement('article');
+    card.className = 'dir';
+    card.id = file;
+    card.innerHTML = `<header><b>${D.l}</b><span>· ${D.name}</span></header>
+      <div class="tile t256 big" tabindex="0" aria-label="${NAME} ${D.l}, 256"></div>
+      <div class="icons"><div class="tile t128" tabindex="0" aria-label="${NAME} ${D.l}, 128"></div><div class="tile t64" tabindex="0" aria-label="${NAME} ${D.l}, 64"></div></div>
+      ${url ? `<div class="emb"><div class="flash"><i style="--emblem: url(${url})"></i></div><div class="glass"><i style="--emblem: url(${url})"></i></div></div>` : ''}
+      ${D.idea ? `<p class="idea">${D.idea}</p>` : ''}`;
+    sec.querySelector('.row').append(card);
+    card.querySelectorAll('.tile').forEach(tileEl => {
+      const svg = el('svg', { viewBox: '0 0 128 128', 'aria-hidden': 'true' }, tileEl);
+      const c = D.art(svg, `u${++uid}`);
+      fitIcon(svg, D.box);
+      if (reduce) return;
+      tileEl.addEventListener('pointerenter', e => c.enter(local(svg, e)));
+      tileEl.addEventListener('pointermove', e => c.move(local(svg, e)));
+      tileEl.addEventListener('pointerleave', () => c.leave());
+      tileEl.addEventListener('focus', () => c.enter(null));
+      tileEl.addEventListener('blur', () => c.leave());
+    });
+  }
+  // A dump page lists the emblems for export.
+  if (new URLSearchParams(location.search).has('dump')) {
+    const pre = document.createElement('pre');
+    pre.id = 'dump';
+    pre.textContent = JSON.stringify(window.EMBLEMS);
+    document.body.append(pre);
+  }
+})();
+</script>
+</body>
+</html>

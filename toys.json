@@ -6638,6 +6638,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   }
 }
