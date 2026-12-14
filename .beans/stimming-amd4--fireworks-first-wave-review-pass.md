@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-14T01:39:54Z
+updated_at: 2026-12-14T10:03:41Z
 parent: stimming-e74b
 ---
 
@@ -32,7 +32,7 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 - [x] Your show (Tom, 2026-12-13): shift-click or long-press a tray shell to add it to a running order of up to 12; a strip above the bar shows it (click a shell to remove, × clears; saved); Showtime plays the order 1.2 s apart, then the gold crown; the strip hides during a show (checked in headless Edge)
 - [x] City firework: tower glass mirrors each burst as a soft coloured smear; offices go dark floor by floor and homes window by window as the show grows, and relight over about 10 s (checked in headless Edge). Shipped (Tom, 2026-12-13): a Place setting (The bay, The city), saved; a switch is live in the page: a 450 ms dip to black, the other place builds on its first visit and is kept, no reload (Tom: no page reload). The island stays behind ?scene=island.
 - [ ] Five environments: waterside city, mountain village, rolling hills, frozen lake at New Year, bay (spec first, own session)
-- [ ] Animated tray previews for all shells (needs shared tray support: own bean)
+- [ ] Animated tray previews for all shells: moved to stimming-dvoy (later, Tom 2026-12-14)
 
 ## Edu and easter eggs
 - [ ] Easter eggs (spec first)
@@ -44,7 +44,8 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 ## City polish (Tom, 2026-12-13)
 - [x] Mountains: soft ridges, fewer fine crags
 - [x] Mountains after the North Shore, from a reference photo (Queen Elizabeth Park view): three ridge rows with sharp crests and straight flanks, a jagged snowy back row with the Lions, valleys at Capilano, Lynn and Seymour (the dome try read comical: Tom)
-- [ ] Building placement: more variety
+- [x] Building placement: more variety: uneven blocks, open squares, podiums, setbacks, slabs and point towers; mountains take the bay's ridged shape (Tom: 'take example from first map')
+- [x] A second, taller mountain layer far behind the near range (Tom: 'double layers like before with more massive faraway mountains')
 - [x] Dev mode in line with the other toys (Tom, 2026-12-13): the old Look panel goes; the shell Dev sheet takes its rows; flare, glow, grade, clouds and sky use shared devrows
 - [ ] Missing module roots, each a shared bean if Tom wants them: flare fade times, glow radius and resolution, clouds cover and depth, grade lift, sky ambient
 - [ ] Light response: organic and deterministic dimming
@@ -53,4 +54,4 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 
 - [ ] Dev sheet: swap the toy's own Copy and Reset rows for the shared Copy JSON control and the per-toy presets table once stimming-dagk lands (Tom, 2026-12-13)
 
-- [x] Freighters shaped as ships: raked bow, hatches, cranes, stepped house, funnel (Tom: 'Shape them as ships')
+- [x] Freighters shaped as ships: raked bow, hatches, cranes, stepped house, funnel (Tom: 'Shape them as ships'); rebuilt after a handymax bulk carrier photo: tall house aft, bridge wings, lifeboats, funnel, rounded stern (Tom: 'ships look like shit -- esp the rear side')

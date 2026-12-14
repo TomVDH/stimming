@@ -18,6 +18,7 @@ import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
 import { FILM, FILM_RANGE, FINISH_RANGE } from './film.js';
 import { CRT } from './crtscreen.js';
+import { RUSH } from './fogvolume.js';
 
 /**
  * One argument: key, label, low, high, step, module default, hint, call.
@@ -151,14 +152,18 @@ export const DEV_ROWS = {
     ['dirt', 'Lens dirt', ...FINISH_RANGE, 0.01, 1, 'Smudges that catch the light. Needs a light from the toy.'],
     ['roll', 'Roll-off', ...FINISH_RANGE, 0.01, 1, 'Highlights fade to a warm white.'],
   ] },
-  // createPhoton2D() in photon2d.ts. Changes restart the build.
+  // createPhoton2D() in photon2d.ts. A change runs the solver again.
   photon2d: { group: 'Photon2D', rows: [
     ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, 8, 'Grid cells per wavelength. More cells make longer waves.'],
-    ['average', 'Average steps', 40, 720, 20, 240, 'Steps that average the light, per wavelength.'],
+    ['average', 'Average steps', 20, 400, 5, 80, 'Steps in the running mean of the light. More is smoother and slower.'],
     ['warm', 'Warm-up', 0.5, 3, 0.05, 1.75, 'Time for the wave to cross the grid before the average.'],
     ['sponge', 'Edge sponge', 8, 96, 1, 48, 'Width of the soft edge that stops reflections, in cells.'],
     ['exposure', 'Exposure', 0.2, 6, 0.05, 1.6, 'Brightness of the colour image.'],
-    ['live', 'Live wave', 0, 1.5, 0.05, 0.6, 'Strength of the moving wave while it builds.'],
+    ['live', 'Live wave', 0, 1.5, 0.05, 0.3, 'Strength of the moving wave over the glow while it runs.'],
+    ['show', 'Show crests', 0, 1, 1, 0, '0 shows the glow. 1 shows the moving wave crests.'],
+    ['pulse', 'Pulses', 0, 1, 1, 0, '0 is a steady beam. 1 sends short pulses.'],
+    ['pulseLen', 'Pulse length', 1, 12, 0.5, 3, 'Length of a pulse in wave periods.'],
+    ['pol', 'Flat polarisation', 0, 1, 1, 0, '0 vibrates upright, out of the table. 1 vibrates flat, in the table.'],
   ] },
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
@@ -189,6 +194,24 @@ export const DEV_ROWS = {
     ['dust', 'Dust', 0, 3, 0.01, CRT.dust, 'Dust specks on the glass.'],
     ['smudge', 'Smudges', 0, 3, 0.01, CRT.smudge, 'Smudges that spread the glow.'],
     ['ghost', 'Ghosting', 0, 0.95, 0.01, CRT.ghost, 'Share of the last frame that trails.'],
+  ] },
+  // Rushing fog (fogvolume.js RUSH_FOG): gains per layer, then the march.
+  // Density rows are extinction per metre. Defaults are Whiteout's (RUSH).
+  rushfog: { group: 'Rushing fog', rows: [
+    ['puff', 'Puffs', 0, 0.08, 0.0005, RUSH.puff, 'Soft lumps stretched along the flow.'],
+    ['drift', 'Ground drift', 0, 1.5, 0.01, RUSH.drift, 'Low, fast streaks along the ground.'],
+    ['driftH', 'Drift height', 0.1, 3, 0.01, RUSH.driftH, 'How high the drift reaches, in metres.'],
+    ['driftRun', 'Drift run', 0, 2, 0.01, RUSH.driftRun, 'How much faster the drift runs than the air.'],
+    ['curtain', 'Curtains', 0, 0.6, 0.005, RUSH.curtain, 'Tall thin sheets along the flow.'],
+    ['bank', 'Banks', 0, 0.6, 0.005, RUSH.bank, 'Large slow blobs that swallow whole stretches.'],
+    ['cover', 'Cover', 0, 1, 0.01, RUSH.cover, 'How much of the air the curtains and banks fill.'],
+    ['gust', 'Gust gain', 0, 10, 0.05, RUSH.gust, 'How much a gust front thickens the fog.'],
+    ['size', 'Size', 0.25, 4, 0.01, RUSH.size, 'Scales every layer\u2019s noise.'],
+    ['near', 'Start', 0, 3, 0.01, RUSH.near, 'Where the march starts, in metres.'],
+    ['far', 'Near span', 4, 120, 0.5, RUSH.far, 'Where the fine steps end, in metres.'],
+    ['steps', 'Steps', 4, 48, 1, RUSH.steps, 'Fine steps in the near span.'],
+    ['tail', 'Tail', 0, 600, 1, RUSH.tail, 'Where the long steps end. At or under the near span, no tail.'],
+    ['tailSteps', 'Tail steps', 0, 16, 1, RUSH.tailSteps, 'Long steps in the tail.'],
   ] },
   // Probe cameras: each row is a value of the look, not a scale.
   // Picking a camera fills the rows with its preset (probeFlat in probecam.ts).
@@ -437,6 +460,7 @@ export const DEV_WIRES = {
     }, gDetail]),
     milkcrown: glowCall('Milk crown', 5, { threshold: 1.1, cap: 8 }, [R23]),
     moire: glowCall('Moire veils', 5, { threshold: 1, cap: 8 }),
+    neon: glowCall('Neon Hum', 6, { threshold: 0, cap: 64, falloff: 0.2 }),
     opal: glowCall('Opal turn', 6, { threshold: 1.1, cap: 14 }, [R23]),
     piwalk: glowCall('Pi walk', 6, { threshold: 0.6, cap: 6 }, [R246]),
     purr: glowCall('Purr', 5, { threshold: 0.85 }, [gDetail]),

@@ -81,6 +81,12 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Five more loading forms, LD-05 to LD-09: Quad, Part, Turn, Beat, Levels (Tom, 2026-12-13: 'lets also get 5 more loading icon types')
 - [x] The lab loads shared/heavyscroll.js, the project's wheel scroll (Tom, 2026-12-13: 'trial out GSAP scrolling here')
 - [x] Scroll: shared/heavyscroll.js is the scroll Tom meant; no separate GSAP scroll trial (Tom, 2026-12-13: 'Yes, that's it')
+- [x] The Morph picker and the M key are back as they were: Cut, Blend 3, Blend 5, Parts 3, Parts 5; Blend 5 stays the default (Tom, 2026-12-14: 'bring back morph speed and controls pls')
+- [x] Split: no colour burst on entering a control; the three colours part on movement only (Tom, 2026-12-14: 'lets toggle off the hover effect currently -- the tri color split -- lets leave that effect purely for the movement')
+- [x] The pane's pick ships as the trial default across the app, in shared/cursor.js (bean stimming-auhu; Tom, 2026-12-14)
+- [x] Entry and Exit pickers in the rail; a click plays the option; the entry default is the Signal Stim flash, in the lab and in shared/cursor.js (Tom, 2026-12-14: 'allow me to test entry and fade out effect -- current entry effect is not good -- it needs to be the signal stim flash')
+- [x] The entry default is Open, Shut in reverse, in the lab and in shared/cursor.js (Tom, 2026-12-14: 'the entry should be the reverse of shut')
+- [ ] Tom picks an entry and an exit
 - [ ] Tom judges the size and the five loading forms
 - [x] Shape rotation: Shard, Chevron, Kite, Swallow, Dart and a new Dart hollow (SH-14) (Tom, 2026-12-13: 'sh 4 2 5 12 03 and a hollow version of 03 (like 13) are going to be our rotation')
 - [x] Loading forms Ping, Pour, Count, Shuttle, Hourglass and Dial are removed; Flip is LD-03 (Tom, 2026-12-13: 'scrapped fully')
@@ -88,3 +94,22 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Morph is fixed at Blend in 5 frames; the picker and the Parts kind are removed (Tom, 2026-12-13: 'morph blend 5 is the goat -- no other options')
 - [ ] Tom judges the ten click effects and the Split touch-ups
 - [ ] Split and Offset are Tom's two favourite colourful styles; both on the style shortlist; touch-ups follow (Tom, 2026-12-13)
+
+## Fit and grey (Tom, 2026-12-14: "gray out the cursor slightly", "integrate the loading spinner", "a cutout in the bottom of the cursor to have the square fit")
+
+- [x] Fit (FT): Beside, or Nest: a square crook cut into the Shard's back, the role's square sits in it; the cursor stays as long as the bare root. Hover, pick, icon, off and the small loading forms (Flip, Part, Beat, Turn, Tracer) use it
+- [x] Nested square slider (5 to 10); the square's far corner stays at the root's back
+- [x] Grey (GY): Off only, or the pick and loading roots too; Off is grey whole (root, ring, slash)
+- [x] Help: no press animation (Tom, 2026-12-14: 'we dont do that'; a brief trial with one was removed)
+- [x] Hover (HV): pick and hover take a split tip, a cut across the Shard near its point; a press shuts the gap; the square is loading's sign (Tom, 2026-12-14: 'the square is loading')
+- [x] The split is a chevron, further down; a Split at slider (12 to 26) sets where it meets the edges (Tom, 2026-12-14: 'have the split go further dow -- and become a chevron shaped split')
+- [x] The chevron follows the Shard: its arms run from an apex on the axis to the back corners; the front is a dart, the back a small shard; the gap is square to each arm, 2.2 units (Tom, 2026-12-14: 'have the chevron follow geometry of the shard -- split if actually -- move it a little furthe down still')
+- [x] The arms leave through the back edge (12 percent in from each corner), the back shard's tail stands 7 units past it, gap 1.6, Split at 21 (Tom, 2026-12-14: 'It cuts through the sides rather than the bottom -- have the tail split protrude backwards a bit more')
+- [x] Nest keeps the Shard's full sides: the notch leaves through the back edge (corner at 15.4), the square sits in it and stands out past the edge; Nested square 4 to 7, 5.5 (Tom, 2026-12-14: 'the square goes way too much into the cursor and it shortens it on its slant -- we keep the same length')
+- [x] Lab defaults: Blend 3, 12 fps, size 110, Split above 50 px a second (Tom, 2026-12-14)
+- [x] Split accent (AT): the split's back shard in the toy accent; under Split only the first channel carries it, so it stays true (Tom, 2026-12-14)
+- [x] Hover gets Straight to try: one cut square to the axis at Split at, a 3 unit gap along the axis (Tom, 2026-12-14: 'make the split straight and spaced for a try out'); the nested square stands clear of the notch's corner; a Square offset slider, 0 to 6, 4 by default (Tom, 2026-12-14: 'the nested square is not offset!!', 'needs to be offset way more!!')
+- [x] Shard width slider (SW, 1.5 to 5, 3 by default): the back corners move; the notch, the split, the straight cut and the nest follow (Tom, 2026-12-14: 'a width for the shard slider too')
+- [x] One Offset control for the nested square and the split tip (chevron and straight): the same gap, square to each cut (Tom, 2026-12-14: 'can the split tip carry similar offset to the square == shared control')
+- [ ] Tom calibrates Hover, Split at, Fit, the square and Grey in the lab
+- [ ] shared/cursor.js takes the pick (bean stimming-auhu)

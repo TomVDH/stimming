@@ -38,7 +38,7 @@ Rain shows where it crosses the light. A drag across the building sends a gust.
 | Bottom left (actions) | None |
 | Bottom right (slider) | None |
 | Key strip | `[DRAG] gust` |
-| Settings | Fog (Tom, 2026-12-06: 'Yes, Tarp wrap'): none to 60 m of sight, not kept. Quality. |
+| Settings | Fog (Tom, 2026-12-06: 'Yes, Tarp wrap'): none to 60 m of sight, not kept. Performance (Film trial): Look (Lively, the default, or Film, which holds 30 fps with a light frame blend and shutter blur; kept under `stimming.tarpwrap.look`) and Quality. |
 | Dev (`?dev`) | Nine groups, all rows persist. Time: hour, day of the year. Sky: clear sky, cloud light, cloud speed, city glow. Weather: falling (rain, drizzle, downpour, sleet, snow, hail, none), amount, wind, gust power, haze. Block lights: work lamps, street lamp, light on the rain, road reflection, puddles. Wrapped tower: show it, banner on its front, banner floods, banner backlight, lamps behind the sheet. Far city: distance, height, turn, haze, cloud base, lamps, windows, wrapped floors. Camera: position x, height, distance, look-at x, look-at height, lens. Crane shot: rise, travel time, hold time. Picture: exposure, bloom, grain, frame rate (Auto, 24, 30, Unlimited). |
 
 | Gesture | Does |

@@ -1,4 +1,4 @@
-// Soup cauldron, the three.js build: the entry point.
+// Soup o/t Night, the three.js build: the entry point.
 import { reduced, pageReady, stage as mark } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { createBar, HEAT0 } from './ui/bar.ts';

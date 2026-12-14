@@ -105,6 +105,30 @@ test('motion blurs from the last camera, and needs one frame with a camera first
   assert.equal(gl.uniforms.uBlend, FILM.blend);
 });
 
+test('a speed map blurs objects with no camera, over the frame time', async () => {
+  const { gl, f } = await film();
+  const speed = { kind: 'Texture', id: 'speed' };
+  f.render(1000, { speed });
+  // The first frame has no frame time: no object blur.
+  assert.equal(gl.uniforms.uSpeedK, 0);
+  f.render(1033, { speed, speedScale: 2 });
+  assert.ok(Math.abs(gl.uniforms.uSpeedK - 2 * 0.033 * FILM.shutter) < 1e-9);
+  assert.equal(gl.uniforms.uShutter, 0);
+  assert.equal(gl.uniforms.uSpeed, 3);
+  assert.ok(named(gl, 'bindTexture').some(c => c[2] === speed));
+  f.render(1066);
+  assert.equal(gl.uniforms.uSpeedK, 0);
+});
+
+test('a speed map adds to the camera blur', async () => {
+  const { gl, f } = await film();
+  const speed = { kind: 'Texture', id: 'speed' };
+  f.render(1000, cam());
+  f.render(1033, cam(1, { speed }));
+  assert.equal(gl.uniforms.uShutter, FILM.shutter);
+  assert.ok(gl.uniforms.uSpeedK > 0);
+});
+
 test('depth wins over distance; with neither the pixels sit at the far plane', async () => {
   const { gl, f } = await film();
   f.render(1000, cam());

@@ -66,10 +66,14 @@ __pycache__/
 /shared/ocean-surface.js
 /shared/foamfluid.js
 /shared/photon2d.js
+/shared/handles.js
 /shared/fluid2d.js
 /shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
+/shared/spraymask.js
+/shared/stormspray.js
+/shared/star/*.js
 /shared/splash.js
 /shared/seasplash.js
 /shared/foamfield.js
@@ -79,6 +83,8 @@ __pycache__/
 /shared/probecam-tsl.js
 /shared/film.js
 /shared/film-tsl.js
+/shared/flare-tsl.js
+/shared/volnoise-tsl.js
 /shared/screenlight-tsl.js
 /shared/film-gl.js
 /shared/jet.js

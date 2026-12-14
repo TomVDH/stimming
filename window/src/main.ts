@@ -1,6 +1,10 @@
 import { initPage, fitCanvas, whenVisible, reduced, onReducedChange, linFit, quality, onQuality, audioKit, sound, stage as mark, pageReady, buildSteps } from '../../shared/stim.js';
 mark('libs');
 import { intro as playIntro } from '../../shared/intro.js';
+import { makeFilm, type FilmGl } from '../../shared/film-gl.js'; // film-trial
+import { filmClock } from '../../shared/film.js'; // film-trial
+import { filmRows } from '../../shared/film-dev.js'; // film-trial
+import type { SettingRow } from '../../shared/stim.js'; // film-trial
 import { QUAD_VS, outsideFS, cabinFS, standIn } from './shader.js';
 import { bake, lookup, horizonEl, NU, NV } from '../../shared/skybake.js';
 import { bakeNoise } from '../../shared/cloudnoise.js';
@@ -226,6 +230,34 @@ const fail = (): never => { stage.querySelector<HTMLElement>('.fail')!.hidden = 
 let renderer!: THREE.WebGLRenderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' }); } catch { fail(); }
 const gl = renderer.getContext();
+/* ---------- film-trial: Look setting, 30 fps cap, frame blend, shutter blur (a trial; delete this block and the lines marked film-trial) ---------- */
+let film: FilmGl | null = null, filmOn = saved('look') === 'film';
+const filmTick = filmClock(30);
+// Film is made on first use, so Lively never meets it. A new context needs a new Film.
+function filmMake() {
+  try { film?.dispose(); } catch { /* the context is gone */ }
+  film = makeFilm(gl as WebGL2RenderingContext, { look: null, toy: 'window' });
+  film.set(filmOn ? film.look : null);
+  renderer.resetState();
+}
+// The rate holds only while Film is on; reduced motion draws no Film.
+const filmHeld = () => !!film?.on && !reduce;
+const filmRow = () => ({ type: 'choice' as const, id: 'look', label: 'Look', hint: 'Film: a light blend between frames and a touch of shutter blur.', value: filmOn ? 'film' : 'lively', persist: true,
+  options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: (v: string) => { filmOn = v === 'film'; if (film) film.set(filmOn ? film.look : null); else if (filmOn) filmMake(); filmTick.reset(); wake(); } });
+// The view turns with the head. It has no depth: far points blur by the turn only.
+const fm = { w: new THREE.Matrix4(), v: new THREE.Matrix4(), p: new THREE.Matrix4(), pi: new THREE.Matrix4(), r: new THREE.Vector3(), u: new THREE.Vector3(), b: new THREE.Vector3() };
+function filmPass() {
+  if (!film?.on || reduce) return;
+  const { Ra, Ua, Fa, eye, focal } = basis;
+  fm.w.makeBasis(fm.r.set(Ra[0], Ra[1], Ra[2]), fm.u.set(Ua[0], Ua[1], Ua[2]), fm.b.set(-Fa[0], -Fa[1], -Fa[2])).setPosition(eye[0], eye[1], eye[2]);
+  fm.v.copy(fm.w).invert();
+  const n = 0.05, f = 1e4;
+  fm.p.set(2 * focal / W, 0, 0, 0, 0, 2 * focal / H, 0, 0, 0, 0, -(f + n) / (f - n), -2 * f * n / (f - n), 0, 0, -1, 0);
+  fm.pi.copy(fm.p).invert();
+  film.render(performance.now(), { proj: fm.p.elements, projInv: fm.pi.elements, view: fm.v.elements, world: fm.w.elements });
+  renderer.resetState();
+}
+/* ---------- end film-trial ---------- */
 // A shader that fails to link stops the toy; retries reset weak GPUs.
 let broken = false;
 const giveUp = () => {
@@ -241,7 +273,8 @@ const giveUp = () => {
 renderer.debug.onShaderError = (g, prog) => { console.warn('window: shader link failed', g.getProgramInfoLog(prog)); giveUp(); };
 // A lost context stops the loop; the toy wakes again only if it still works.
 canvas.addEventListener('webglcontextlost', () => { try { cancelAnimationFrame(raf); raf = 0; } catch {} });
-canvas.addEventListener('webglcontextrestored', () => wake());
+canvas.addEventListener('webglcontextrestored', () => { if (film) filmMake(); wake(); }); // film-trial
+if (filmOn) filmMake(); // film-trial
 renderer.autoClear = false;
 renderer.setPixelRatio(1);
 renderer.setClearColor(0x000000, 0);
@@ -330,7 +363,7 @@ function uploadSky() {
 // The cloud noise volume: 64 cubed, tiling, with mipmaps for far cloud.
 const NOISE_N = 64;
 // The intro's load line: the two bakes, the map, the shader compile, then the first frame.
-const built = buildSteps(VANC ? 5 : 4);
+const built = buildSteps(VANC ? 5 : 4, ['Baking the clouds', 'Baking the sky', ...(VANC ? ['Mapping the city below'] : []), 'Compiling the view', 'Drawing the first frame']);
 // Sky and noise bake side by side, before the bar exists.
 const [noiseVol, firstSky, vanMap] = (await Promise.all([offThread('../shared/cloudnoise.js', bakeNoise, [NOISE_N]).then(built), offThread('../shared/skybake.js', bake, skyArgs(HOURS[opts.hour] || HOURS.dusk)).then(built), VANC ? loadVan().then(built) : null])) as [Uint8Array<ArrayBuffer>, BakedSky, Awaited<ReturnType<typeof loadVan>> | null];
 const noiseTex = new THREE.Data3DTexture(noiseVol, NOISE_N, NOISE_N, NOISE_N);
@@ -983,6 +1016,8 @@ const fl = new Float32Array(MAXFL * 4), tw = new Float32Array(MAXCELL * 4), twB 
 function frameFn(now: number) {
   raf = 0;
   if (broken) return;
+  // Film holds its frame rate; a skipped tick draws nothing, and dt adds up.
+  if (filmHeld() && (filmTick.fps = film!.look.fps, !filmTick.due(now))) { if (visible) raf = requestAnimationFrame(frameFn); return; } // film-trial
   const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
   last = now;
   step(dt);
@@ -1772,6 +1807,7 @@ function render() {
   renderer.setRenderTarget(null);
   renderer.setViewport(0, 0, W, H);
   renderer.render(P2.scene, quadCam);
+  filmPass(); // film-trial
 }
 /* ---------- lens flare ---------- */
 // A world direction to screen pixels; null when it is behind the camera.
@@ -1919,6 +1955,7 @@ function applySeat() {
   if (VANC && !van.set) { van.x = (mirror ? VAN.startW - cam.x : VAN.startE + cam.x); van.set = true; }
   van.dir = mirror ? -1 : 1;
   histFresh = true;
+  film?.reset(); // film-trial: a seat change is a cut
 }
 applySeat();
 
@@ -2066,7 +2103,7 @@ const ui = initPage({
     choice: {
       label: 'Time', display: 'stepper', value: opts.hour,
       options: Object.keys(HOURS).map(k => ({ value: k, label: HOUR_NAMES[k] })),
-      onPick: v => { opts.hour = v; save('hour', v); buildSky(); uploadSky(); histFresh = true; render(); },
+      onPick: v => { opts.hour = v; save('hour', v); buildSky(); uploadSky(); histFresh = true; film?.reset(); render(); }, // film-trial
     },
     slider: { label: 'Storm', min: 0, max: 1, step: 0.01, value: opts.storm, onInput: v => { if (v > stormTarget + 0.12) stormKick(v); stormTarget = v; save('storm', v); } },
     // Dim steps the glass through five levels, then back to clear.
@@ -2083,6 +2120,8 @@ const ui = initPage({
       { type: 'choice', id: 'falling', group: 'Sights', label: 'Falling', value: '', options: [{ value: 'meteor', label: 'Meteor' }, { value: 'fireball', label: 'Fireball' }, { value: 'boom', label: 'Impact' }], onPick: v => startEvent(v) },
       { type: 'choice', id: 'flying', group: 'Sights', label: 'Flying', value: '', options: [{ value: 'rocket', label: 'Rocket' }, { value: 'jet', label: 'Jet' }], onPick: v => startEvent(v) },
     ],
+    performance: [filmRow()], // film-trial
+    dev: [...(filmRows(() => film, 'window') as SettingRow[])], // film-trial
     quality: true,
     keys: [['drag', 'look around'], ['scroll', 'lean to the glass'], ['click', 'flash a storm'], ['arrows', 'fly the plane']],
     // Bar v3 lists every input in How to play: one instruction per row.

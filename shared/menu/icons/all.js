@@ -159,6 +159,7 @@ import * as i_washer from './washer.js';
 import * as i_windtunnel from './windtunnel.js';
 import * as i_carwash from './carwash.js';
 import * as i_cauldron from './cauldron.js';
+import * as i_ramen from './ramen.js';
 import * as i_rupert from './rupert.js';
 import * as i_calaeno from './calaeno.js';
 import * as i_planetarium from './planetarium.js';
@@ -344,6 +345,7 @@ export const icons = {
   "windtunnel": i_windtunnel,
   "carwash": i_carwash,
   "cauldron": i_cauldron,
+  "ramen": i_ramen,
   "rupert": i_rupert,
   "calaeno": i_calaeno,
   "planetarium": i_planetarium,

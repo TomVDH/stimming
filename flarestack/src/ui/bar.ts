@@ -9,7 +9,9 @@ import type { FarKey, HourKey } from '../scene/world.ts';
 import { retune, sendRogue, setFog, setWeather, WEATHER0 } from '../sea/sea.ts';
 import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
-import { setFps, wake } from '../loop.ts';
+import { setFps, wake, filmRow, filmCut, filmNow } from '../loop.ts'; // film-trial
+import { filmRows } from '../../../shared/film-dev.js'; // film-trial
+import type { SettingRow } from '../../../shared/stim.js'; // film-trial
 import { flameDev } from '../scene/flame.ts';
 import { precipDev, setPrecip } from '../scene/precip.ts';
 import type { FallKey } from '../scene/precip.ts';
@@ -40,6 +42,7 @@ const rainAt = (k: number) => {
 let ready = false;
 const cut = (id: string) => {
   setCut(id);
+  filmCut(); // film-trial
   if (!ready) return;
   for (const k of Object.keys(CAM) as CamKey[]) ui.setting?.(k)?.set(CAM[k]);
   wake();
@@ -71,8 +74,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     onInput: (v: number) => { setFog(v); wake(); },
   }],
   quality: true,
+  performance: [filmRow()], // film-trial
   reset: () => { ui.choice?.set('now', true); ui.slider?.set(WEATHER0, true); },
   dev: [
+    ...(filmRows(filmNow, 'flarestack') as SettingRow[]), // film-trial
     // The Hour row sets any hour; the bar's Hour choice takes over again on a pick.
     { id: 'hourAt', label: 'Hour', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: 12, group: 'Time',
       onInput: (v: number) => { clock.follow(false); clock.to(v); wake(); } },

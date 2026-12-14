@@ -146,6 +146,9 @@ export type Finish = {
   grain: { value: number }; split: { value: number }; hal: { value: number }; dirt: { value: number }; roll: { value: number };
   /** The light that lights the dirt: its place in screen UV, its strength and its colour. */
   sunAt: { value: { set(x: number, y: number): unknown } }; sunK: { value: number }; sunCol: { value: { set(r: number, g: number, b: number): unknown } };
+  /** A disc source: its radius and falloff, shares of the frame height; halOut is the halation outside it. */
+  sunR: { value: number }; fall: { value: number }; halOut: { value: number };
+  halTint: { value: { set(r: number, g: number, b: number): unknown } };
   /** Builds the finished colour. Call it inside Fn(). */
   node(sample: (p: unknown) => unknown, bright?: unknown, mid?: (c: unknown) => unknown): unknown;
   /** Before each frame: bakes the dirt once, moves the grain on. still holds the grain, for reduced motion. */
@@ -163,6 +166,10 @@ export function makeFinish(T, G, renderer): Finish {
   const { Fn, uniform, uv, vec2, vec3, vec4, float, uint, fract, floor, dot, mix, smoothstep, exp, length, min, max, clamp, sqrt, log, cos, screenUV, screenSize, screenCoordinate, texture } = T;
   const grain = uniform(1), split = uniform(1), hal = uniform(1), dirt = uniform(1), roll = uniform(1), time = uniform(0), dpr = uniform(1);
   const sunAt = uniform(new G.Vector2(-9, -9)), sunK = uniform(0), sunCol = uniform(new G.Vector3());
+  // A disc source: its radius and the light's falloff, shares of the frame height.
+  const sunR = uniform(0), fall = uniform(FINISH.dirtFall);
+  // halOut is the halation's share outside the disc.
+  const halOut = uniform(1);
   const halTint = uniform(new G.Vector3(...FINISH.halTint));
   const LUMA = vec3(0.2126, 0.7152, 0.0722);
   // PCG3D (Jarzynski and Olano 2020): three independent 32-bit draws.
@@ -205,18 +212,22 @@ export function makeFinish(T, G, renderer): Finish {
   let baked = false;
 
   return {
-    grain, split, hal, dirt, roll, sunAt, sunK, sunCol,
+    grain, split, hal, dirt, roll, sunAt, sunK, sunCol, sunR, fall, halOut, halTint,
     node(sample, bright = float(0), mid = c => c) {
       // The lens splits colour toward the frame's edge: red out, blue in, 1.4 times as far.
       const u = uv();
       const ca = u.sub(0.5).mul(split.mul(FINISH.split));
       const r = sample(u.add(ca)), g = sample(u), b = sample(u.sub(ca.mul(1.4)));
       // Halation: the film's red glow round bright light.
-      const ch = vec3(r.r, g.g, b.b).add(halTint.mul(float(1).sub(exp(bright.mul(-0.8)))).mul(hal.mul(FINISH.hal)));
-      // Lens dirt: smudges on the glass catch the source's light near it.
       const s = screenUV, asp = screenSize.x.div(screenSize.y), d = texture(dirtRT.texture);
-      const smudge = d.sample(vec2(s.x.mul(min(asp, 2)).mul(0.5), s.y)).r.add(d.sample(s).g);
-      const sl = exp(length(s.sub(sunAt).mul(vec2(asp, 1))).div(-FINISH.dirtFall)).mul(0.8).add(0.05).mul(sunK);
+      const ds = length(s.sub(sunAt).mul(vec2(asp, 1)));
+      const out = mix(float(1), halOut, smoothstep(sunR.mul(0.97), sunR.mul(1.03), ds));
+      const ch = vec3(r.r, g.g, b.b).add(halTint.mul(float(1).sub(exp(bright.mul(-0.8)))).mul(hal.mul(FINISH.hal)).mul(out));
+      // Lens dirt: smudges on the glass catch the source's light near it.
+      // Over a disc source the smudges stay faint.
+      const over = sunR.greaterThan(0).select(smoothstep(sunR, sunR.mul(1.15), ds).mul(0.75).add(0.25), float(1));
+      const smudge = d.sample(vec2(s.x.mul(min(asp, 2)).mul(0.5), s.y)).r.add(d.sample(s).g).mul(over);
+      const sl = exp(max(ds.sub(sunR), 0).div(fall).negate()).mul(0.8).add(0.05).mul(sunK);
       const c = mid(ch.add(sunCol.mul(smudge).mul(float(1).sub(exp(sl.mul(-0.8)))).mul(dirt.mul(FINISH.dirt))));
       // Highlights roll off to white, as on film.
       const lum = dot(c, vec3(0.3, 0.55, 0.15));
@@ -260,7 +271,8 @@ export type ToyFilmOptions = {
 };
 
 /** The light for the lens dirt, as film-gl.ts: at is screen UV, 0,0 bottom left. */
-export type ToyFilmLight = { at: [number, number]; k: number; col?: [number, number, number] };
+/** r and fall are shares of the frame height; halOut is the halation outside r. */
+export type ToyFilmLight = { at: [number, number]; k: number; col?: [number, number, number]; r?: number; fall?: number; halOut?: number };
 
 export type ToyFilm = {
   readonly look: FilmLook;
@@ -270,6 +282,8 @@ export type ToyFilm = {
   readonly finish: FinishMul;
   setFinish(next: Partial<FinishMul>): void;
   setLight(light: ToyFilmLight | null): void;
+  /** Sets the halation's colour and the luminance it starts at; null gives the FINISH value. */
+  setHalation(tint: ArrayLike<number> | null, knee?: number | null): void;
   /** finish 'frame': the finished colour, as Finish.node(). Call it inside Fn(). */
   finishNode(sample: (p: unknown) => unknown, bright?: unknown, mid?: (c: unknown) => unknown): unknown;
   /** finish 'frame': the finish's own uniforms, for a host that drives the dirt light itself. */
@@ -299,10 +313,12 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
   const still = () => (typeof opts.reduced === 'function' ? opts.reduced() : opts.reduced ?? query?.matches ?? false);
   // Halation's mip level: its blur reaches a share of the frame height.
   const lod = uniform(0);
+  // The luminance the halation starts at, in the show pass.
+  const knee = uniform(FINISH.halKnee);
   const show = (shown) => Fn(() => {
     const u = uv();
     const bl = shown.sample(u).level(lod).rgb.add(shown.sample(u).level(lod.add(1.5)).rgb).mul(0.5);
-    const bright = max(dot(bl, vec3(0.2126, 0.7152, 0.0722)).sub(FINISH.halKnee), float(0)).mul(FINISH.halGain);
+    const bright = max(dot(bl, vec3(0.2126, 0.7152, 0.0722)).sub(knee), float(0)).mul(FINISH.halGain);
     return fx.node(p => shown.sample(p), bright);
   })();
   const shutter = makeFilm(T, G, renderer, {
@@ -328,10 +344,18 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
     setFinish(next) { fin = finishMul({ ...fin, ...next }); apply(); },
     setLight(light) {
       fx.sunK.value = light && light.k > 0 ? light.k : 0;
+      fx.sunR.value = light?.r ?? 0;
+      fx.fall.value = light?.fall || FINISH.dirtFall;
+      fx.halOut.value = light?.r ? light.halOut ?? 1 : 1;
       if (!light) return;
       // TSL's screen UV starts at the top.
       fx.sunAt.value.set(light.at[0], 1 - light.at[1]);
       fx.sunCol.value.set(...(light.col ?? [1, 1, 1]));
+    },
+    setHalation(tint, from) {
+      const t = tint ?? FINISH.halTint;
+      fx.halTint.value.set(t[0], t[1], t[2]);
+      knee.value = from ?? FINISH.halKnee;
     },
     finishNode(sample, bright, mid) { return fx.node(sample, bright, mid); },
     frame(now) {

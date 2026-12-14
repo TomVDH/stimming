@@ -38,10 +38,10 @@ Bar: v3 (`src/main.ts:38`).
 | Slot | Holds |
 |---|---|
 | Top left (choice) | `Putty`: Violet, Teal, Noir, Cobalt, Crimson, Forest, Magenta, Navy, Plum, Moss, Ink, Brick; keys 1 to 9 and 0 pick the first ten |
-| Bottom left (actions) | Clear (C) |
+| Bottom left (actions) | Type tray (T): Thermal, Glitter, Magnetic, Glow, Clear flakes; Tool tray (O): Finger, Hairdryer, Ice pack, Magnet (moves magnetic putty), Stretch (tears thin putty), Fold; Clear (C) |
 | Bottom right (slider) | None |
 | Key strip | drag smear the putty; hold press a handprint; 1-0 change the putty; C clear the putty |
-| How to play (`help`) | Smear the putty; Press a dent; Press a handprint; Change the putty; Clear the putty |
+| How to play (`help`) | Smear the putty; Press a dent; Poke a hole; Press a handprint; Change the putty; Pick a type; Pick a tool; Clear the putty |
 | Settings | Putty and Quality; Clear is an action |
 | Dev (`?dev`) | None |
 <!-- /gen:bar -->
@@ -51,7 +51,9 @@ Bar: v3 (`src/main.ts:38`).
 | Click or tap | Presses a dent and warms the contact |
 | Drag | Smears thickness and velocity, heats the trail and opens the rub sound |
 | Hold | After 450 ms, presses and warms a handprint |
-| Keys | 1 to 9 and 0 select the first ten palettes; C kneads a fresh cold slab |
+| Double-click or double-tap | Pokes a hole with a raised collar |
+| Fold tool drag | Folds the grabbed side over a crease |
+| Keys | 1 to 9 and 0 select the first ten palettes; T type; O tool; C kneads a fresh cold slab |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -94,9 +96,10 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Fresh slab | One state target | `INIT` | Seeds cold, faintly uneven thickness |
+| Fresh slab | One state target | `INIT` | Seeds a cold slab 1.7 units thick, faintly uneven |
 | Resize copy | The first new state target | `COPY` | Stretches the previous slab onto a new grid |
 | Simulation | Alternating state targets | `SIM` | Up to eight substeps advect, cool, slump, smear and press the slab |
+| Fold | The other state target | `FOLD` | Flips the grabbed flap over the crease; bare table stays |
 | View | Screen | `VIEW` | Shades the table, contact and offset shadows, the hand-rolled outline, the quarter-round lip, mottled thermochromic pigment, grain and satin sheen |
 
 ### Uniforms
@@ -120,9 +123,13 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uState`, `uTexel` | `sampler2D`, `vec2` | Current simulation and its texel size | Current flip target |
-| `uSlab`, `uRad`, `uBevel` | `vec4`, `float`, `float` | Device-pixel slab bounds, corner radius and lip width | From `fit()`; 22 and 16 CSS px |
-| `uShadow` | `vec2` | Hard shadow offset | `(7, -9)` scaled by DPR |
+| `uSlab`, `uRad`, `uBevel` | `vec4`, `float`, `float` | Device-pixel slab bounds, corner radius and lip width | From `fit()`; 22 and 24 CSS px |
+| `uShadow` | `vec2` | Hard shadow offset | `(10, -13)` scaled by DPR |
 | `uT0` | `float` | Heat threshold | 0.45 |
+| `uTool` | `float` | Tool: finger, hairdryer, ice pack, magnet, stretch, fold | 0 to 5 |
+| `uPoke` | `vec3` | Hole centre and radius, one substep | On double tap |
+| `uTip` | `vec4` | Tool ring centre, reach and kind (view) | Held only |
+| `uType` | `float` | Putty type: thermal, glitter, magnetic, glow, clear | 0 to 4 |
 | `uTexCss`, `uHeight` | `float`, `float` | Texel size in CSS pixels and relief scale | Grid dependent; 22 |
 | `uCold`, `uHot`, `uTable`, `uShade` | `vec3` | Linear palette colours | Selected putty |
 
@@ -151,6 +158,7 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 | Key | Holds |
 |---|---|
 | `stimming.putty.putty` | Selected putty index |
+| `stimming.putty.type` | Selected putty type |
 | `stimming.quality` | Site-wide graphics quality |
 
 ## Attributions

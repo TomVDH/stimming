@@ -22,6 +22,9 @@ import { strikeSoon } from './rock/strike.ts';
 import { wake } from './loop.ts';
 import { setBloom, setBox, setGrain, setLens, setTone } from './post/settings.ts';
 import type { PressFn, ReleaseFn } from './play/charge.ts';
+import { filmRow, filmNow } from './view/film-trial.ts'; // film-trial
+import { filmRows } from '../../shared/film-dev.js'; // film-trial
+import type { SettingRow } from '../../shared/stim.js'; // film-trial
 
 mark('libs');
 
@@ -95,6 +98,7 @@ export const ui = initPage({ id: 'railgun', bar: {
   ],
   // Dev: tuning for the people who build the toy; it shows only with ?dev.
   dev: [
+    ...(filmRows(filmNow, 'railgun') as SettingRow[]), // film-trial
     // Random rolls a new size per rock.
     { type: 'choice', id: 'devsize', group: 'Tests', label: 'Rock', display: 'stepper', value: 'random', options: [{ value: 'random', label: 'Random' }, { value: 'boulder', label: 'Boulder' }, { value: 'mountain', label: 'Mountain' }, { value: 'moon', label: 'Moon' }, { value: 'aerosmith', label: 'Aerosmith' }], onPick: v => { devSize = v as RockSize | 'random'; if (v !== 'random') { opts.size = v as RockSize; retune(); } } },
     // The choice waits for Reset.
@@ -210,6 +214,7 @@ export const ui = initPage({ id: 'railgun', bar: {
   // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
   actions: [{ verb: 'sight', key: 'V', onPress: () => toggleSight() }, { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => resetToy() }],
   quality: true,
+  performance: [filmRow()], // film-trial
   keys: [['hold', 'charge the gun'], ['release', 'fire the shot'], ['arrows', 'turn the gun']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['hold', 'Charge the gun'], ['release', 'Fire the shot'], ['← → ↑ ↓', 'Turn the gun'],

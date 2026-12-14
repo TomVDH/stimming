@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Icon spike: East Van postcards 1</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+/* The page copies the menu tokens; it is dark only. */
+:root {
+  --bg: oklch(0.16 0.012 275);
+  --fg: oklch(0.95 0.008 275);
+  --muted: oklch(0.6 0.02 275);
+  --line: oklch(0.26 0.014 275);
+  --intro-bg: oklch(0.16 0.012 275);
+  --sans: "Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 500 14px/1.35 var(--sans);
+  padding: clamp(28px, 5vw, 56px) max(16px, 3vw) 72px; -webkit-font-smoothing: antialiased;
+}
+h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.lede { margin: 0 0 clamp(28px, 4vw, 44px); color: var(--muted); font-size: 13px; }
+section { margin-bottom: clamp(36px, 5vw, 56px); }
+h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.dir { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.dir header { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.dir header b { font-size: 15px; font-weight: 800; }
+.dir header span { color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Icon tiles: 128 and 64 on the menu ground; a hairline marks the square. */
+.icons { display: flex; align-items: end; gap: 12px; }
+.tile { display: grid; place-items: center; outline: 1px dashed oklch(0.3 0.015 275); outline-offset: 0; cursor: pointer; touch-action: none; }
+.tile:focus-visible { outline: 2px solid oklch(0.84 0.13 205); }
+.tile svg { display: block; overflow: visible; }
+.t128, .t128 svg { width: 128px; height: 128px; }
+.t64, .t64 svg { width: 64px; height: 64px; }
+.t256, .t256 svg { width: 256px; height: 256px; }
+.big { margin-bottom: 4px; }
+/* Emblems: the flash box and the dark glass, as the intro shows them. */
+.emb { display: flex; gap: 12px; }
+.emb > div { position: relative; display: grid; place-items: center; width: 100px; height: 100px; overflow: hidden; }
+.emb i { position: relative; display: block; width: 76px; aspect-ratio: 1; background: currentColor; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; }
+.flash { background: #fff; color: var(--intro-bg); }
+.glass { color: #fff; background: oklch(0.3 0.06 300); }
+.glass::before {
+  content: ""; position: absolute; inset: -20%;
+  background:
+    radial-gradient(circle at 30% 30%, oklch(0.75 0.15 60) 0 18%, transparent 19%),
+    radial-gradient(circle at 75% 40%, oklch(0.7 0.17 340) 0 16%, transparent 17%),
+    radial-gradient(circle at 50% 80%, oklch(0.72 0.12 200) 0 20%, transparent 21%);
+}
+.glass::after { content: ""; position: absolute; inset: 0; backdrop-filter: blur(14px) brightness(0.45); -webkit-backdrop-filter: blur(14px) brightness(0.45); background: oklch(0.1 0.01 275 / 0.2); }
+.glass i { z-index: 1; }
+.idea { margin: 0; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Icon spike: East Van postcards 1</h1>
+<p class="lede">East Van postcards, round 1: the postcard itself as one bold object, the first scene on its face in hard-edged flat parts. A: free on the ground. D: a stack of cards as the block.</p>
+<div id="out"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script>
+(() => {
+  const { gsap } = window;
+  // Menu motion runs at 30 fps.
+  gsap.ticker.fps(30);
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f = n => +n.toFixed(2);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const poly = pts => 'M' + pts.map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
+  const EMB_HEAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">';
+  // Linear and radial gradients as markup; the stops take OKLCH by style.
+  const lg = (id, stops, a = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${a}>${stops.map(([o, c, op = 1]) => `<stop offset="${o}" style="stop-color: ${c}; stop-opacity: ${op}"/>`).join('')}</linearGradient>`;
+  const rg = (id, stops, a = 'cx="0.5" cy="0.5" r="0.5"') => `<radialGradient id="${id}" ${a}>${stops.map(([o, c, op = 1]) => `<stop offset="${o}" style="stop-color: ${c}; stop-opacity: ${op}"/>`).join('')}</radialGradient>`;
+  const blur = (id, s) => `<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${s}"/></filter>`;
+  // The menu's shared light: a rim and a soft top-left glint.
+  const light = u => lg(`${u}rim`, [[0, '#fff', 0.62], [0.5, '#fff', 0]], 'x1="0" y1="0" x2="1" y2="1"') + rg(`${u}lit`, [[0, '#fff', 0.38], [1, '#fff', 0]], 'cx="0.32" cy="0.26" r="0.7"');
+  // A body in the menu's language: gradient, then lit, then a rim 2 wide.
+  const body = (d, u, fill, extra = '') => `<path d="${d}" fill="url(#${u}${fill})"${extra}/><path d="${d}" fill="url(#${u}lit)"/><path d="${d}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>`;
+  // A small looping clock that runs only while a tile is live.
+  const clock = fn => {
+    let on = false;
+    const tick = () => fn(gsap.ticker.time);
+    return { start() { if (!on) { on = true; gsap.ticker.add(tick); } }, stop() { if (on) { on = false; gsap.ticker.remove(tick); } } };
+  };
+
+
+
+  // The toy's tokens: night sky to dusk pink, the yellow house, the red door, the warm window.
+  const PAPER = [[0, 'oklch(0.96 0.025 88)'], [1, 'oklch(0.8 0.04 78)']];
+  const SKY = [[0, 'oklch(0.3 0.08 268)'], [0.68, 'oklch(0.46 0.1 288)'], [1, 'oklch(0.62 0.11 330)']];
+  const HOUSE = [[0, 'oklch(0.7 0.1 92)'], [1, 'oklch(0.44 0.08 80)']];
+  const POLE = [[0, 'oklch(0.66 0.11 60)'], [1, 'oklch(0.42 0.08 50)']];
+  const ROOF = 'oklch(0.2 0.03 280)', STREET = 'oklch(0.18 0.03 280)';
+  // The scene is flat: one hard-edged fill per part, no blur.
+  const SKY_C = 'oklch(0.3 0.08 270)', DUSK_C = 'oklch(0.48 0.11 305)', POLE_C = 'oklch(0.6 0.12 55)';
+  const HOUSE_C = 'oklch(0.66 0.11 92)', SIDE_C = 'oklch(0.4 0.07 85)', ROOF_SIDE = 'oklch(0.3 0.03 280)';
+  const CURB_C = 'oklch(0.42 0.02 280)', DOOR_R = 'oklch(0.4 0.13 30)', WARM_R = 'oklch(0.55 0.11 62)';
+  const WARM_HOT = 'oklch(0.96 0.1 92)';
+  const DOOR = 'oklch(0.58 0.21 28)', WARM = 'oklch(0.86 0.15 70)', BLUE = 'oklch(0.66 0.14 252)';
+  // The card is 104 by 72; the picture sits 6 in from its edge.
+  const CW = 52, CH = 36, PW = 46, PH = 30;
+  const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
+  const CARD = rr(-CW, -CH, 2 * CW, 2 * CH, 4);
+  const PIC = `M${-PW} ${-PH}H${PW}V${PH}H${-PW}Z`;
+  const GABLE = 'M-22 21V-2L0 -21L22 -2V21Z';
+  // Rain drops repeat every 36 down, so the fall can loop.
+  const DROPS = [[-38, -4], [-26, -22], [-14, 2], [-2, -16], [10, -30], [22, -8], [34, -24], [44, 0]];
+  const rainPath = DROPS.flatMap(([x, y]) => [-1, 0, 1].map(k => `M${x} ${y + k * 36}l-2 7`)).join('');
+
+  const cardDefs = u => `${light(u)}${blur(`${u}b`, 2.6)}${blur(`${u}g`, 2)}
+    ${lg(`${u}paper`, PAPER, 'x1="0" y1="0" x2="0.4" y2="1"')}${lg(`${u}sky`, SKY)}${lg(`${u}house`, HOUSE)}
+    ${lg(`${u}pole`, POLE, 'x1="0" y1="0" x2="1" y2="0"')}
+    ${rg(`${u}dusk`, [[0, 'oklch(0.72 0.12 340)', 0.55], [1, 'oklch(0.72 0.12 340)', 0]])}
+    ${lg(`${u}sheen`, [[0, '#fff', 0], [0.5, '#fff', 0.22], [1, '#fff', 0]], 'x1="0" y1="0" x2="1" y2="0"')}
+    <clipPath id="${u}pc"><path d="${PIC}"/></clipPath><clipPath id="${u}cc"><path d="${CARD}"/></clipPath>`;
+  // One card, centred on 0 0: paper body, the night picture, a gloss sheen.
+  const cardMarkup = u => `
+    <path d="${CARD}" transform="translate(1.5 3)" fill="oklch(0.55 0.04 70)"/>
+    ${body(CARD, u, 'paper')}
+    <g clip-path="url(#${u}pc)">
+      <path d="${PIC}" fill="${SKY_C}"/>
+      <path d="M${-PW} 6H${PW}V20H${-PW}Z" fill="${DUSK_C}"/>
+      <path d="M36 -30H42V20H36Z" fill="${POLE_C}"/>
+      <path d="M22 20V-2L32 -8V20Z" fill="${SIDE_C}"/>
+      <path d="M0 -23L10 -29L34 -8L25 0Z" fill="${ROOF_SIDE}"/>
+      <path d="${GABLE}" fill="${HOUSE_C}"/>
+      <path d="M-27 1L0 -23L27 1" fill="none" stroke="${ROOF}" stroke-width="6" stroke-linejoin="miter" stroke-linecap="square"/>
+      <path d="M-4 -13H4V-5H-4Z" fill="${BLUE}"/>
+      <path class="win" d="M5 1H17V12H5Z" fill="${WARM}"/>
+      <path d="M-15 4H-5V20H-15Z" fill="${DOOR}"/>
+      <path d="M${-PW} 20H${PW}V23H${-PW}Z" fill="${CURB_C}"/>
+      <path d="M${-PW} 23H${PW}V${PH}H${-PW}Z" fill="${STREET}"/>
+      <path d="M-15 24H-5V29H-15Z" fill="${DOOR_R}"/>
+      <path d="M5 24H17V28H5Z" fill="${WARM_R}"/>
+      <path class="rain" d="${rainPath}" fill="none" stroke="oklch(0.88 0.04 250)" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    </g>
+    <g clip-path="url(#${u}cc)"><path class="sheen" d="M-30 -60H0L-20 60H-50Z" fill="url(#${u}sheen)" opacity="0"/></g>`;
+
+  // The card's life: rain and a warmer window on entry; the sheen follows the pointer.
+  // to(p) maps a tile point to the card frame; tilt(dx, dy) moves the card.
+  const life = (svg, to, tilt) => {
+    const rain = svg.querySelector('.rain'), sheen = svg.querySelector('.sheen');
+    const win = svg.querySelector('.win');
+    let fall = null, live = false;
+    return {
+      enter(p) {
+        live = true;
+        fall?.kill();
+        fall = gsap.fromTo(rain, { y: 0 }, { y: 36, duration: 0.55, ease: 'none', repeat: -1 });
+        gsap.to(rain, { opacity: 0.7, duration: 0.3 });
+        // The window flickers, then burns brighter.
+        gsap.timeline().set(win, { attr: { fill: DOOR_R } }).set(win, { attr: { fill: WARM_HOT } }, 0.1)
+          .set(win, { attr: { fill: DOOR_R } }, 0.16).set(win, { attr: { fill: WARM_HOT } }, 0.3);
+        gsap.to(sheen, { opacity: 1, duration: 0.3 });
+        if (p) this.move(p); else tilt(0, 0, true);
+      },
+      move(p) {
+        if (!p || !live) return;
+        const q = to(p), dx = clamp(q[0] / CW, -1, 1), dy = clamp(q[1] / CH, -1, 1);
+        gsap.to(sheen, { x: q[0] + 20, duration: 0.3, overwrite: 'auto' });
+        tilt(dx, dy, true);
+      },
+      leave() {
+        live = false;
+        fall?.kill(); fall = null;
+        gsap.to(rain, { opacity: 0, y: 0, duration: 0.3, overwrite: true });
+        gsap.set(win, { attr: { fill: WARM } });
+        gsap.to(sheen, { opacity: 0, duration: 0.3 });
+        tilt(0, 0, false);
+      },
+    };
+  };
+
+  const DIRS = [];
+
+  /* ================= Current ================= */
+
+  // The menu icon today, copied with its hover.
+  DIRS.push({
+    l: 'Current', name: 'Menu icon',
+    art(svg, u) {
+      svg.innerHTML = `<defs>
+          <linearGradient id="${u}sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="oklch(0.32 0.07 265)"/>
+            <stop offset="0.7" stop-color="oklch(0.5 0.09 285)"/>
+            <stop offset="1" stop-color="oklch(0.66 0.1 330)"/>
+          </linearGradient>
+          <clipPath id="${u}clip"><rect x="22" y="34" width="84" height="56"/></clipPath>
+        </defs>
+        <rect x="14" y="26" width="100" height="76" rx="3" fill="oklch(0.94 0.03 90)"/>
+        <rect x="22" y="34" width="84" height="56" fill="url(#${u}sky)"/>
+        <g clip-path="url(#${u}clip)">
+          <rect x="22" y="78" width="84" height="12" fill="oklch(0.26 0.03 275)"/>
+          <path d="M46 78V62L60 50L74 62V78Z" fill="oklch(0.36 0.06 200)"/>
+          <path d="M42 64L60 48L78 64" fill="none" stroke="oklch(0.2 0.03 285)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+          <rect x="51" y="66" width="8" height="7" fill="oklch(0.88 0.12 82)"/>
+          <rect x="51" y="80" width="8" height="5" fill="oklch(0.6 0.1 82)" opacity="0.5"/>
+          <rect x="88" y="44" width="2" height="34" fill="oklch(0.2 0.02 270)"/>
+          <path d="M22 50Q56 56 89 48Q98 50 106 49" fill="none" stroke="oklch(0.2 0.02 270)" stroke-width="1"/>
+          <g class="rain" stroke="oklch(0.86 0.04 250)" stroke-width="1" stroke-linecap="round" opacity="0.55">
+            <path d="M30 20l-3 9M44 26l-3 9M58 18l-3 9M72 28l-3 9M86 22l-3 9M100 26l-3 9M36 44l-3 9M52 40l-3 9M66 46l-3 9M80 38l-3 9M96 44l-3 9M28 62l-3 9M42 58l-3 9M70 64l-3 9M84 60l-3 9M98 66l-3 9"/>
+          </g>
+        </g>`;
+      const rain = svg.querySelector('.rain');
+      let tl = null;
+      return {
+        enter() { tl?.kill(); tl = gsap.fromTo(rain, { x: 6, y: -18 }, { x: 0, y: 0, duration: 0.5, ease: 'none', repeat: -1 }); },
+        move() {},
+        leave() { tl?.kill(); tl = null; gsap.to(rain, { x: 0, y: 0, duration: 0.2, overwrite: true }); },
+      };
+    },
+  });
+
+  /* ================= A: Shaded object ================= */
+
+  // One postcard, free on the ground, at a slight tilt.
+  const ROT = -6;
+  DIRS.push({
+    l: 'A', name: 'Shaded object',
+    box: [9, 23, 110, 82],
+    idea: 'The postcard itself: a cream card with a white edge, and the first scene on its face in hard-edged flat parts. A night sky over a band of dusk violet; the yellow gable house has a dark roof, a red door and a warm window; the orange pole stands at the right; the wet street holds their reflections. Enter: rain falls on the picture, the window flickers and burns brighter, and the card lifts. The card tilts after the pointer and a gloss sheen follows it.',
+    art(svg, u) {
+      svg.innerHTML = `<defs>${cardDefs(u)}</defs>
+        <ellipse class="shadow" cx="64" cy="104" rx="46" ry="4" fill="oklch(0.05 0.01 275)" opacity="0.5" filter="url(#${u}b)"/>
+        <g class="card" transform="translate(64 64) rotate(${ROT})">${cardMarkup(u)}</g>`;
+      const card = svg.querySelector('.card'), shadow = svg.querySelector('.shadow');
+      gsap.set(card, { svgOrigin: '0 0', x: 64, y: 64, rotation: ROT });
+      const rad = (ROT * Math.PI) / 180;
+      const to = p => { const x = p[0] - 64, y = p[1] - 64; return [x * Math.cos(rad) + y * Math.sin(rad), -x * Math.sin(rad) + y * Math.cos(rad)]; };
+      return life(svg, to, (dx, dy, up) => {
+        gsap.to(card, { rotation: ROT + dx * 5, y: 64 - (up ? 4 : 0) + dy * 1.5, duration: up ? 0.4 : 0.9, ease: up ? 'power2.out' : 'elastic.out(1, 0.45)', overwrite: 'auto' });
+        gsap.to(shadow, { opacity: up ? 0.32 : 0.5, attr: { rx: up ? 42 : 46 }, duration: 0.4, overwrite: 'auto' });
+      });
+    },
+    emblem: `${EMB_HEAD}<g transform="translate(64 64) rotate(${ROT})"><path d="${CARD}" fill="#fff"/><path d="${PIC}" fill="#3a3a3a"/><path d="${GABLE}" fill="#fff"/><path d="M-15 4H-5V20H-15ZM5 1H17V12H5Z" fill="#3a3a3a"/></g></svg>`,
+  });
+
+  /* ================= D: Isometric block ================= */
+
+  // A stack of postcards is the block; the top card shows the scene.
+  const DCY = 70, K = 0.69, T = 18;
+  const HW = CW * K, HH = CH * K;
+  const iso = (a, b) => [64 + (a - b) * 0.866, DCY + (a + b) * 0.5];
+  const [N, E, S, W] = [[-HW, -HH], [HW, -HH], [HW, HH], [-HW, HH]].map(([a, b]) => iso(a, b));
+  const dn = (p, t) => [p[0], p[1] + t];
+  // Card edges as bands: cream, with a few cards in the toy's colours.
+  const BANDS = ['oklch(0.9 0.03 88)', 'oklch(0.8 0.035 82)', 'oklch(0.62 0.2 30)', 'oklch(0.9 0.03 88)', 'oklch(0.5 0.1 285)', 'oklch(0.82 0.035 82)'];
+  const face = (a, b, shade) => BANDS.map((c, i) => `<path d="${poly([dn(a, i * 3), dn(b, i * 3), dn(b, i * 3 + 3), dn(a, i * 3 + 3)])}" fill="${c}"/>`).join('') +
+    `<path d="${poly([a, b, dn(b, T), dn(a, T)])}" fill="oklch(0.1 0.02 280)" opacity="${shade}"/>`;
+  const ISO = `matrix(0.866 0.5 -0.866 0.5 64 ${DCY})`;
+  DIRS.push({
+    l: 'D', name: 'Isometric block',
+    box: [12, 30, 104, 92],
+    idea: 'A stack of postcards is the block: card edges in bands on the faces, cream with a red card and a violet card among them, mid on the left and dark on the right. The top card lies on the stack with the same night scene. Enter: the top card lifts off the stack, rain falls on it and the window burns brighter; it slides after the pointer, and drops back on leave.',
+    art(svg, u) {
+      svg.innerHTML = `<defs>${cardDefs(u)}</defs>
+        <path d="${poly([E, S, W, dn(W, T), dn(S, T), dn(E, T)])}" fill="oklch(0.05 0.01 290)" opacity="0.5" filter="url(#${u}b)" transform="translate(0 4)"/>
+        ${face(W, S, 0.12)}${face(S, E, 0.42)}
+        <path d="${poly([N, E, S, W])}" fill="url(#${u}paper)"/>
+        <path class="lsh" d="${poly([N, E, S, W])}" fill="oklch(0.1 0.02 280)" opacity="0" filter="url(#${u}b)"/>
+        <g class="top">
+          <g transform="${ISO} scale(${K})">${cardMarkup(u)}</g>
+          <path d="M${f(W[0])} ${f(W[1])}L${f(N[0])} ${f(N[1])}L${f(E[0])} ${f(E[1])}" stroke="#fff" stroke-opacity="0.35" stroke-width="2" fill="none" stroke-linejoin="round"/>
+          <path d="M${f(W[0])} ${f(W[1])}L${f(S[0])} ${f(S[1])}L${f(E[0])} ${f(E[1])}" stroke="#fff" stroke-opacity="0.6" stroke-width="2" fill="none" stroke-linejoin="round"/>
+        </g>`;
+      const top = svg.querySelector('.top'), lsh = svg.querySelector('.lsh');
+      // A tile point goes back to the card frame through the iso matrix.
+      const to = p => { const x = p[0] - 64, y = p[1] - DCY, a = x / 0.866, b = y / 0.5; return [(a + b) / 2 / K, (b - a) / 2 / K]; };
+      return life(svg, to, (dx, dy, up) => {
+        gsap.to(top, { x: up ? dx * 4 : 0, y: up ? -9 + dy * 2 : 0, duration: up ? 0.4 : 0.8, ease: up ? 'power2.out' : 'bounce.out', overwrite: 'auto' });
+        gsap.to(lsh, { opacity: up ? 0.35 : 0, duration: 0.4, overwrite: 'auto' });
+      });
+    },
+    emblem: `${EMB_HEAD}<path d="${poly([W, S, dn(S, T), dn(W, T)])}" fill="#8a8a8a"/><path d="${poly([S, E, dn(E, T), dn(S, T)])}" fill="#5a5a5a"/><g transform="${ISO} scale(${K})"><path d="${CARD}" fill="#fff"/><path d="${PIC}" fill="#3a3a3a"/><path d="${GABLE}" fill="#fff"/></g></svg>`,
+  });
+
+  /* ================= Gallery ================= */
+  const NAME = 'East Van postcards';
+  // Every icon is framed to its drawing, so its long side fills 110 of 128.
+  const fitIcon = (svg, box) => {
+    if (!box) return;
+    const side = Math.max(box[2], box[3]), size = (side * 128) / 110, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2;
+    svg.setAttribute('viewBox', `${f(cx - size / 2)} ${f(cy - size / 2)} ${f(size)} ${f(size)}`);
+  };
+  const local = (svg, e) => {
+    const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+    return [v.x + ((e.clientX - r.left) / r.width) * v.width, v.y + ((e.clientY - r.top) / r.height) * v.height];
+  };
+  const out = document.getElementById('out');
+  const sec = document.createElement('section');
+  sec.id = 'row-postcard';
+  sec.innerHTML = `<h2>${NAME}</h2><div class="row"></div>`;
+  out.append(sec);
+  let uid = 0;
+  window.EMBLEMS = {};
+  for (const D of DIRS) {
+    const file = `postcard-${D.l.toLowerCase()}`;
+    // The emblem rides in the page, so it also shows from a file.
+    if (D.emblem) window.EMBLEMS[file] = D.emblem;
+    const url = D.emblem ? `'data:image/svg+xml,${encodeURIComponent(D.emblem)}'` : '';
+    const card = document.createElement('article');
+    card.className = 'dir';
+    card.id = file;
+    card.innerHTML = `<header>${D.l === 'Current' ? `<b>${D.l}</b>` : `<b>${D.l}</b><span>· ${D.name}</span>`}</header>
+      <div class="tile t256 big" tabindex="0" aria-label="${NAME} ${D.l}, 256"></div>
+      <div class="icons"><div class="tile t128" tabindex="0" aria-label="${NAME} ${D.l}, 128"></div><div class="tile t64" tabindex="0" aria-label="${NAME} ${D.l}, 64"></div></div>
+      ${url ? `<div class="emb"><div class="flash"><i style="--emblem: url(${url})"></i></div><div class="glass"><i style="--emblem: url(${url})"></i></div></div>` : ''}
+      ${D.idea ? `<p class="idea">${D.idea}</p>` : ''}`;
+    sec.querySelector('.row').append(card);
+    card.querySelectorAll('.tile').forEach(tileEl => {
+      const svg = el('svg', { viewBox: '0 0 128 128', 'aria-hidden': 'true' }, tileEl);
+      const c = D.art(svg, `u${++uid}`);
+      fitIcon(svg, D.box);
+      if (reduce) return;
+      tileEl.addEventListener('pointerenter', e => c.enter(local(svg, e)));
+      tileEl.addEventListener('pointermove', e => c.move(local(svg, e)));
+      tileEl.addEventListener('pointerleave', () => c.leave());
+      tileEl.addEventListener('focus', () => c.enter(null));
+      tileEl.addEventListener('blur', () => c.leave());
+    });
+  }
+  // A dump page lists the emblems for export.
+  if (new URLSearchParams(location.search).has('dump')) {
+    const pre = document.createElement('pre');
+    pre.id = 'dump';
+    pre.textContent = JSON.stringify(window.EMBLEMS);
+    document.body.append(pre);
+  }
+})();
+</script>
+</body>
+</html>

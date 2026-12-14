@@ -11,9 +11,9 @@ import { GLYPHS, PICK } from '../shared/glyphs.js';
 
 // ---------- SVG parts, 32 px box ----------
 const solid = (fill = W) => `fill="${fill}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="miter" paint-order="stroke"`;
-const line = (d, c = '') => `<g class="fx ${c}"><path d="${d}" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="square"/><path d="${d}" fill="none" stroke="${W}" stroke-width="2" stroke-linecap="square"/></g>`;
+const line = (d, c = '', col = W) => `<g class="fx ${c}"><path d="${d}" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="square"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="square"/></g>`;
 const box = (x, y, s, fill = W, c = '') => `<rect class="fx ${c}" x="${x}" y="${y}" width="${s}" height="${s}" ${solid(fill)}/>`;
-const ring = (x, y, s, c = '') => `<g class="fx ${c}">${box(x, y, s)}<rect x="${x + 1.5}" y="${y + 1.5}" width="${s - 3}" height="${s - 3}" fill="${INK}"/></g>`;
+const ring = (x, y, s, c = '', fill = W) => `<g class="fx ${c}">${box(x, y, s, fill)}<rect x="${x + 1.5}" y="${y + 1.5}" width="${s - 3}" height="${s - 3}" fill="${INK}"/></g>`;
 const corners = (a, b) => `M${a} ${a + 4} V${a} H${a + 4} M${b - 4} ${a} H${b} V${a + 4} M${b} ${b - 4} V${b} H${b - 4} M${a + 4} ${b} H${a} V${b - 4}`;
 const tips = r => `<g transform="rotate(${r} 16 16)"><polygon points="3,16 9,10.5 9,21.5" ${solid()}/><polygon points="29,16 23,10.5 23,21.5" ${solid()}/></g>`;
 const svg = body => `<svg width="32" height="32" viewBox="0 0 32 32">${body}</svg>`;
@@ -21,13 +21,20 @@ const MID = [16, 16];
 // A morph frame: the body and hotspot that the base draws return once.
 let tween = null;
 
+// The Shard's half width at its back, in units (Tom, 2026-12-14: "a width for the shard slider").
+// Its back corners sit at (18 + SW, 18 - SW) and (18 - SW, 18 + SW).
+let SW = Math.max(1.5, Math.min(5, +(localStorage.getItem('cursorlab.width') ?? 3)));
+const SB = () => [18 + SW, 18 - SW];
+const SC = () => [18 - SW, 18 + SW];
+
 // ---------- the set: a root shape and a loading form, both switchable ----------
 // Each root points up and left; at is where a role's mark sits beside it.
 const ROOTS = {
   wedge: { name: 'Wedge', polys: ['3,2 3,22 8.5,16.5 16.5,16.5'], tip: [3, 2], at: [16.5, 18] },
   chevron: { name: 'Chevron', polys: ['2,2 19.5,6.5 15,11 8.5,8.5 11,15 6.5,19.5'], tip: [2, 2], at: [15, 15] },
   dart: { name: 'Dart', polys: ['2,2 20,9 11,11 9,20'], tip: [2, 2], at: [16, 16] },
-  shard: { name: 'Shard', polys: ['2,2 21,15 15,21'], tip: [2, 2], at: [19, 19] },
+  // The Shard's back corners follow the Width slider (SW); 3 is the drawn Shard.
+  shard: { name: 'Shard', get polys() { return [`2,2 ${SB().join(',')} ${SC().join(',')}`]; }, tip: [2, 2], at: [19, 19] },
   kite: { name: 'Kite', polys: ['2,2 15,6 19,19 6,15'], tip: [2, 2], at: [20, 20] },
   pip: { name: 'Pip', polys: ['2,2 11,2 11,11 2,11'], tip: [2, 2], at: [13, 13] },
   glitch: { name: 'Glitch', polys: ['3,2 7.7,7 3,7', '6,8 11.6,8 15.8,12.5 6,12.5', '1.5,13.5 12.2,13.5 15,16.5 1.5,16.5', '4.5,17.5 9,17.5 4.5,22'], tip: [3, 2], at: [17, 18] },
@@ -48,6 +55,106 @@ let load = localStorage.getItem('cursorlab.load');
 if (!(load in LOADS)) load = 'flip';
 const poly = (p, extra) => p[0] === 'M' ? `<path d="${p}" fill-rule="evenodd" ${extra}/>` : `<polygon points="${p}" ${extra}/>`;
 const root = (fill = W, c = '') => ROOTS[shape].polys.map(p => poly(p, `class="fx ${c}" ${solid(fill)}`)).join('');
+// Fit (Tom, 2026-12-14): Beside hangs a role's square off the root's back.
+// Nest cuts a square notch into the Shard's back; the square sits in it.
+// The notch leaves through the back edge, so the Shard keeps its full sides
+// (Tom, 2026-12-14: "it shortens it on its slant -- we keep the same length").
+// The square stands out past the back edge, not deep in the body.
+const FITS = { beside: 'Beside', nest: 'Nest' };
+let nestFit = localStorage.getItem('cursorlab.fit');
+if (!(nestFit in FITS)) nestFit = 'beside';
+// Grey: Off is always grey; Soft also greys the root under pick and loading.
+const GREYS = { off: 'Off only', soft: 'Pick and loading' };
+let grey = localStorage.getItem('cursorlab.grey');
+if (!(grey in GREYS)) grey = 'off';
+const SOFT = 'rgb(196,193,208)';
+// The nested square's side; it stays clear of the body at any size.
+let nestSize = Math.max(4, Math.min(7, +localStorage.getItem('cursorlab.nestsq') || 5.5));
+const nested = () => nestFit === 'nest' && shape === 'shard';
+// The notch's corner (q, q) sits just behind the back corners' line (x or y 15).
+const NOTCH = () => 18 - SW + 0.4;
+// One gap for the nested square and the split tip (Tom, 2026-12-14: "similar offset to the square == shared control").
+// The square stands OFFSET clear of the notch's corner; the split's pieces stand OFFSET apart.
+let OFFSET = Math.max(0, Math.min(6, +(localStorage.getItem('cursorlab.offset') ?? 4)));
+const nest = () => ({ x: NOTCH() + OFFSET, s: nestSize, q: NOTCH() });
+// The Shard with a square notch cut into its back edge.
+function crook(fill = W, c = '') {
+  const { q } = nest();
+  const r = 36 - q;
+  return `<polygon class="fx ${c}" points="2,2 ${SB().join(',')} ${r},${q} ${q},${q} ${q},${r} ${SC().join(',')}" ${solid(fill)}/>`;
+}
+// The root that carries a square: the crook when nested.
+const back = (fill = W, c = '') => (nested() ? crook(fill, c) : root(fill, c));
+// A role's square: nested, or beside the root at an offset.
+const spot = (dx, s0) => {
+  if (nested()) { const { x, s } = nest(); return [x, x, s]; }
+  const [ax, ay] = ROOTS[shape].at;
+  return [ax + dx, ay + dx, s0];
+};
+// Hover (Tom, 2026-12-14: "the square is loading"): pick and hover take a split tip.
+// A cut across the Shard near its point; the point stands apart, a press shuts the gap.
+const HOVERS = { split: 'Split tip', straight: 'Straight', square: 'Square' };
+let hover = localStorage.getItem('cursorlab.hover');
+if (!(hover in HOVERS)) hover = 'split';
+// The cut follows the Shard (Tom, 2026-12-14: "have the chevron follow geometry of the shard").
+// Its arms run from an apex on the axis out through the Shard's back edge.
+// The front becomes a dart, the back a small shard whose tail stands past the edge; the gap is square to each arm.
+// The apex sits where x + y is CUT (the Split at slider).
+let CUT = Math.max(10, Math.min(28, +localStorage.getItem('cursorlab.apex') || 21));
+// Tom, 2026-12-14: "it cuts through the sides rather than the bottom", "protrude backwards".
+const INSET = 0.12;
+const TAIL = 7;
+
+// The line through p and q, moved by d toward point t; as a point and a direction.
+function shifted(p, q, d, t) {
+  const dx = q[0] - p[0];
+  const dy = q[1] - p[1];
+  const l = Math.hypot(dx, dy);
+  let nx = -dy / l;
+  let ny = dx / l;
+  if ((t[0] - p[0]) * nx + (t[1] - p[1]) * ny < 0) { nx = -nx; ny = -ny; }
+  return [[p[0] + nx * d, p[1] + ny * d], [dx, dy]];
+}
+// Where two lines cross.
+function cross([p, r], [q, s]) {
+  const k = ((q[0] - p[0]) * s[1] - (q[1] - p[1]) * s[0]) / (r[0] * s[1] - r[1] * s[0]);
+  return [p[0] + r[0] * k, p[1] + r[1] * k];
+}
+const pt = p => p.map(v => +v.toFixed(2)).join(',');
+// Straight (Tom, 2026-12-14: "make the split straight and spaced for a try out"):
+// one cut square to the axis where x + y is CUT; the gap, along the axis, is OFFSET.
+function straightTip(fill, down) {
+  const g = (down ? 0.6 : OFFSET) * Math.SQRT2;
+  // A point on the Shard's edges where x + y is c.
+  const at = c => { const t = (c - 4) / 32; return [[2 + (16 + SW) * t, 2 + (16 - SW) * t], [2 + (16 - SW) * t, 2 + (16 + SW) * t]]; };
+  const [a, b] = at(CUT);
+  const [c, d] = at(CUT + g);
+  const front = `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${pt(a)} ${pt(b)}" ${solid(fill)}/>`;
+  const rear = `<polygon class="fx${tailAcc === 'on' ? ' acc' : ''}" points="${pt(c)} ${SB().join(',')} ${SC().join(',')} ${pt(d)}" ${solid(fill)}/>`;
+  return front + rear;
+}
+function splitTip(fill, down) {
+  const SBv = SB();
+  const SCv = SC();
+  const g = down ? 0.6 : OFFSET;
+  const P = [CUT / 2, CUT / 2];
+  // The arms leave through the back edge, INSET of its length in from each corner.
+  const bi = [SBv[0] + (SCv[0] - SBv[0]) * INSET, SBv[1] + (SCv[1] - SBv[1]) * INSET];
+  const ci = [SCv[0] + (SBv[0] - SCv[0]) * INSET, SCv[1] + (SBv[1] - SCv[1]) * INSET];
+  // The back's front edges: each arm moved back by the gap.
+  const l1 = shifted(P, bi, g, ci);
+  const l2 = shifted(P, ci, g, bi);
+  // The back piece's tail stands TAIL past the back edge, along x + y.
+  const tail = [[(36 + TAIL) / 2, (36 + TAIL) / 2], [1, -1]];
+  const front = `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${pt(SBv)} ${pt(bi)} ${pt(P)} ${pt(ci)} ${pt(SCv)}" ${solid(fill)}/>`;
+  // The accent is a class: the page's CSS fills it, so a style's recolour of white leaves it be.
+  const rear = `<polygon class="fx${tailAcc === 'on' ? ' acc' : ''}" points="${pt(cross(l1, l2))} ${pt(cross(l1, tail))} ${pt(cross(l2, tail))}" ${solid(fill)}/>`;
+  return front + rear;
+}
+// Accent (Tom, 2026-12-14): the split's back piece may carry the toy's accent.
+const ACCENTS = { off: 'White', on: 'Toy accent' };
+let tailAcc = localStorage.getItem('cursorlab.tailacc');
+if (!(tailAcc in ACCENTS)) tailAcc = 'off';
 const STEP = ['', ' s2', ' s3'];
 // A dim track: dark inside, a muted edge.
 const track = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/>`;
@@ -56,12 +163,12 @@ function loader(small) {
   const [ax, ay] = ROOTS[shape].at;
   switch (load) {
     case 'tracer': {
-      const [x, y, s] = small ? [ax, ay, 9] : [7, 7, 18];
+      const [x, y, s] = small ? spot(0, 9) : [7, 7, 18];
       return track(x, y, s, s) + `<rect class="fx trace" x="${x}" y="${y}" width="${s}" height="${s}" fill="none" stroke="${W}" stroke-width="3" pathLength="32" stroke-dasharray="7 25"/>`;
     }
     case 'flip': {
       // The small square stands clear of the root.
-      const [x, y, s] = small ? [ax + 2, ay + 2, 9] : [8, 8, 16];
+      const [x, y, s] = small ? spot(2, 9) : [8, 8, 16];
       return `<g class="fx flip">${box(x, y, s, W, 'ffa')}${box(x, y, s, MUTED, 'ffb')}</g>`;
     }
     case 'stack': {
@@ -76,18 +183,18 @@ function loader(small) {
     }
     case 'part': {
       // The box parts from the middle and closes, as the bar's flash does.
-      const [x, y, s] = small ? [ax + 2, ay + 2, 9] : [8, 8, 16];
+      const [x, y, s] = small ? spot(2, 9) : [8, 8, 16];
       const half = (hx, c) => `<rect class="fx ${c}" x="${hx}" y="${y}" width="${s / 2}" height="${s}" fill="${W}"/>`;
       return `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${INK}" stroke="${INK}" stroke-width="2.5"/>` + half(x, 'pl') + half(x + s / 2, 'pr');
     }
     case 'turn': {
       // One square turns in 45 degree steps.
-      const [x, y, s] = small ? [ax + 2.5, ay + 2.5, 8] : [9, 9, 14];
+      const [x, y, s] = small ? (nested() ? spot(0, 0).map((v, i) => v + (i < 2 ? 0.5 : -1)) : spot(2.5, 8)) : [9, 9, 14];
       return box(x, y, s, W, 'spin');
     }
     case 'beat': {
       // One square steps down in size and back.
-      const [x, y, s] = small ? [ax + 2, ay + 2, 9] : [8, 8, 16];
+      const [x, y, s] = small ? spot(2, 9) : [8, 8, 16];
       return firm(x, y, s, s, 'beat');
     }
     case 'levels': {
@@ -106,10 +213,12 @@ function shapes(role, down) {
   const [ax, ay] = ROOTS[shape].at;
   const tip = ROOTS[shape].tip;
   switch (role) {
-    case 'pointer': return [root() + box(ax, ay, 8, W, down ? '' : 'pop'), tip];
+    case 'pointer': if (hover !== 'square' && shape === 'shard') return [(hover === 'straight' ? straightTip : splitTip)(grey === 'soft' ? SOFT : W, down), tip];
+    { const [x, y, s] = spot(0, 8); return [back(grey === 'soft' ? SOFT : W) + box(x, y, s, W, down ? '' : 'pop'), tip]; }
     case 'text': return [line('M11 6 H21 M16 6 V26 M11 26 H21', 'blink'), MID];
-    case 'disabled': return [`<g class="fx jolt">${root(MUTED)}${ring(ax, ay, 9)}${line(`M${ax + 2} ${ay + 7} L${ax + 7} ${ay + 2}`)}</g>`, tip];
-    case 'progress': return [root() + loader(true), tip];
+    // Off is grey whole: the root, the ring and the slash.
+    case 'disabled': { const [x, y, s] = spot(0, 9); return [`<g class="fx jolt">${back(MUTED)}${ring(x, y, s, '', MUTED)}${line(`M${x + 2} ${y + s - 2} L${x + s - 2} ${y + 2}`, '', SOFT)}</g>`, tip]; }
+    case 'progress': return [back(grey === 'soft' ? SOFT : W) + loader(true), tip];
     case 'wait': return [loader(false), MID];
     case 'help': return [root() + `<g class="fx pop">${line(`M${ax + 1.5} ${ay} H${ax + 8.5} V${ay + 4.5} H${ax + 5} V${ay + 7}`)}${box(ax + 4, ay + 10, 2)}</g>`, tip];
     case 'crosshair': return [line('M16 4 V11 M16 21 V28 M4 16 H11 M21 16 H28', down ? 'in' : '') + box(15, 15, 2), MID];
@@ -309,7 +418,7 @@ const LOOKS = {
   ink: { name: 'Ink', draw: ink, trail: true },
   diamond: { name: 'Diamond', draw: diamond },
   pixel: { name: 'Pixel', draw: pixel },
-  split: { name: 'Split', draw: split, move: splitMove, role: splitBurst },
+  split: { name: 'Split', draw: split, move: splitMove },
   mark: { name: 'Mark', draw: mark, move: markMove, role: markWave, down: markWave },
   hairline: { name: 'Hairline', draw: shapes },
   stamp: { name: 'Stamp', draw: shapes, role: stampFrame, down: stampPress },
@@ -398,7 +507,7 @@ function orbitMove(dx, dy) {
 // They meet again two frames after it stops.
 let splitT = 0;
 // The channels part only above this speed, in px a second.
-let splitAbove = Math.max(0, Math.min(2000, +localStorage.getItem('cursorlab.splitAbove') || 0));
+let splitAbove = Math.max(0, Math.min(2000, +(localStorage.getItem('cursorlab.splitAbove') ?? 50)));
 function splitMove(dx, dy, t) {
   const set = (ox, oy) => {
     const c = art.querySelectorAll('.ch');
@@ -421,7 +530,6 @@ function splitMove(dx, dy, t) {
   clearTimeout(splitClear);
   splitClear = setTimeout(() => { art.classList.remove('drift'); set(0, 0); }, 2000 / fps);
 }
-function splitBurst() { if (role === 'pointer') replay(art, 'burst'); }
 
 // The colour steps through the wordmark per 16 px of travel.
 function markMove(dx, dy) {
@@ -495,6 +603,22 @@ const BEATS = {
 // A newer beat on the same box stops the older one.
 // A click is the exit's shut alone: a bar, a line, a short line, off.
 BEATS.click = BEATS.leave;
+// The Signal Stim flash: oversize one frame, at size, then it parts.
+BEATS.flash = [B(0, 1.25, 1.25), B(0), B(17), B(33), B(50)];
+// The flash as an exit: the drawing goes when the box parts.
+BEATS.flashout = [B(0, 1.25, 1.25), B(0), { ...B(17), hide: true }, { ...B(33), hide: true }, { ...B(50), hide: true }];
+// A fade in held steps, with no box.
+BEATS.fadein = [{ ...B(50), o: 0.33 }, { ...B(50), o: 0.66 }, B(50)];
+BEATS.fadeout = [{ ...B(50), o: 0.66 }, { ...B(50), o: 0.33 }, { ...B(50), o: 0 }];
+// Open is Shut in reverse: a short line, a line, a bar, then the cursor.
+BEATS.open = [B(0, 0.4, 0.08), B(0, 1, 0.08), B(0, 1, 0.3), B(50)];
+// Entry and exit: a name and its beat; Cut has none.
+const ENTRIES = { open: ['Open', 'open'], flash: ['Flash', 'flash'], arrival: ['Arrival', 'arrive'], line: ['Line', 'hover'], fade: ['Fade', 'fadein'], cut: ['Cut', null] };
+const EXITS = { shut: ['Shut', 'leave'], flash: ['Flash', 'flashout'], fade: ['Fade', 'fadeout'], cut: ['Cut', null] };
+let entry = localStorage.getItem('cursorlab.entry');
+if (!(entry in ENTRIES)) entry = 'open';
+let exit = localStorage.getItem('cursorlab.exit');
+if (!(exit in EXITS)) exit = 'shut';
 function beat(box, kind, body = null, flag = null, done = () => {}) {
   clearTimeout(box.t);
   const seq = BEATS[kind];
@@ -504,6 +628,8 @@ function beat(box, kind, body = null, flag = null, done = () => {}) {
     box.style.setProperty('--s', `${e.split}%`);
     box.style.clipPath = `inset(${e.clip})`;
     if (body) body.style.transform = e.sx === 1 && e.sy === 1 ? '' : `scale(${e.sx}, ${e.sy})`;
+    // Only a beat on the whole cursor fades or hides the drawing.
+    if (body === bd) { bd.style.opacity = e.o ?? ''; art.style.visibility = e.hide ? 'hidden' : ''; }
     // Under the box the art turns white, so the blend gives clean dark.
     flag?.classList.toggle('boxed', e.split < 50);
     f += 1;
@@ -523,21 +649,23 @@ function flashOn(kind) {
 }
 art.addEventListener('animationend', e => {
   if (e.animationName === 'cl-wave') art.classList.remove('wave');
-  if (e.animationName === 'cl-sr') art.classList.remove('burst');
 });
 function leave() {
   if (gone || !LOOKS[look]) return;
   gone = true;
   cur.classList.remove('tip');
   fb.style.transform = '';
-  if (reduced.matches) { cur.hidden = true; doc.classList.add('cl-gone'); return; }
-  beat(fbox, 'leave', bd, cur, () => { cur.hidden = true; doc.classList.add('cl-gone'); });
+  const out = () => { cur.hidden = true; bd.style.opacity = ''; art.style.visibility = ''; doc.classList.add('cl-gone'); };
+  if (reduced.matches || !EXITS[exit][1]) { clearTimeout(fbox.t); out(); return; }
+  beat(fbox, EXITS[exit][1], bd, cur, out);
 }
 function arrive() {
   gone = false;
   cur.hidden = false;
   doc.classList.remove('cl-gone');
-  flashOn('arrive');
+  bd.style.opacity = '';
+  art.style.visibility = '';
+  if (ENTRIES[entry][1]) flashOn(ENTRIES[entry][1]);
 }
 
 // ---------- paint ----------
@@ -554,11 +682,14 @@ function fit(body) {
 
 // ---------- morph ----------
 // Morph tweens the whole drawing between two states in held frames.
-// Each drawing becomes one distance field round the hotspot.
-// The two fields blend and trace into one in-between shape.
+// Each drawing splits into parts, each a distance field round the hotspot.
+// The parts' in-between fields, joined and traced, are one in-between shape.
 // shapes() hands that path to the style, so every style shades it.
-// The number of in-between frames.
-const TWEENS = 5;
+// MORPHS gives the number of in-between frames, and the kind.
+// Blend tweens the whole drawing as one soft shape.
+// Parts tweens each piece on its own, with hard corners.
+const MORPHS = { cut: ['Cut', 0], m3: ['Blend, 3', 3], m5: ['Blend, 5', 5], p3: ['Parts, 3', 3, 'parts'], p5: ['Parts, 5', 5, 'parts'] };
+let morph = MORPHS[localStorage.getItem('cursorlab.morph')] ? localStorage.getItem('cursorlab.morph') : 'm3';
 // The grid has MR cells a unit and reaches 32 units from the hotspot.
 const MR = 3;
 const MS = 64 * MR;
@@ -655,6 +786,7 @@ function edt(a) {
 // A part has a cell count, a centre and a distance field.
 // The field is a signed distance in units: negative is inside.
 const BIG = 1e12;
+const FAR = 64;
 const MAXP = 8;
 function sdfOf(label, id) {
   const n = MS * MS;
@@ -674,6 +806,16 @@ function sdfOf(label, id) {
     sdf[i] = (d > 0 ? d - 0.5 : d + 0.5) / MR;
   }
   return sdf;
+}
+// A solid part is thick enough to blend; line art is not.
+const SOLID = 2;
+function thick(p) {
+  if (p.deep === undefined) {
+    let low = 0;
+    for (const v of fieldFor(p)) if (v < low) low = v;
+    p.deep = -low;
+  }
+  return p.deep >= SOLID;
 }
 // A part's field is measured when a frame first needs it.
 const fieldFor = p => (p.sdf ??= sdfOf(p.label, p.id));
@@ -747,6 +889,39 @@ function blend(a, b, t) {
   return { sdf, hot: [a.hot[0] + (b.hot[0] - a.hot[0]) * t, a.hot[1] + (b.hot[1] - a.hot[1]) * t] };
 }
 
+// The plan pairs each old part with a new one.
+// Parts that overlap pair first; the rest pair by distance.
+// A pair that is one shape holds still; a part with no partner steps.
+// A solid pair blends; a pair with line art swaps.
+function plan(a, b) {
+  const nb = b.parts.length;
+  const ov = new Int32Array(a.parts.length * nb);
+  for (let i = 0; i < a.label.length; i += 1) {
+    const p = a.label[i];
+    const q = b.label[i];
+    if (p >= 0 && q >= 0) ov[p * nb + q] += 1;
+  }
+  const cand = [];
+  for (const pa of a.parts) {
+    for (const pb of b.parts) {
+      const far = Math.hypot(pb.cx - pa.cx, pb.cy - pa.cy);
+      const o = ov[pa.id * nb + pb.id];
+      if (o || far < 16 * MR) cand.push({ pa, pb, o, far });
+    }
+  }
+  cand.sort((u, v) => v.o - u.o || u.far - v.far);
+  const usedA = new Set();
+  const usedB = new Set();
+  const pairs = [];
+  for (const { pa, pb, o } of cand) {
+    if (usedA.has(pa) || usedB.has(pb)) continue;
+    usedA.add(pa);
+    usedB.add(pb);
+    pairs.push({ pa, pb, hold: pa.count + pb.count - 2 * o < 0.06 * Math.max(pa.count, pb.count) });
+  }
+  return { pairs, gone: a.parts.filter(p => !usedA.has(p)), come: b.parts.filter(p => !usedB.has(p)) };
+}
+
 // The level that keeps a given count of cells inside a field.
 // A plain blend of thin shapes would fade to nothing halfway.
 const HB = 64;
@@ -760,6 +935,67 @@ function levelOf(f, want) {
   while (bin < hist.length - 1 && acc + hist[bin] < want) { acc += hist[bin]; bin += 1; }
   return bin / HB - HR + (hist[bin] ? (want - acc) / hist[bin] / HB : 0);
 }
+// A part at scale s, drawn with its centre at cx, cy.
+function scaleInto(out, p, s, cx = p.cx, cy = p.cy) {
+  const d = fieldFor(p);
+  for (let y = 0; y < MS; y += 1) {
+    const ys = Math.round(p.cy + (y - cy) / s);
+    if (ys < 0 || ys >= MS) continue;
+    for (let x = 0; x < MS; x += 1) {
+      const xs = Math.round(p.cx + (x - cx) / s);
+      if (xs < 0 || xs >= MS) continue;
+      const v = d[ys * MS + xs] * s;
+      if (v < out[y * MS + x]) out[y * MS + x] = v;
+    }
+  }
+}
+// One in-between: every part's field, joined into one.
+const tmp = new Float32Array(MS * MS);
+function inbetween(a, b, pl, t) {
+  const n = MS * MS;
+  const out = new Float32Array(n).fill(FAR);
+  for (const { pa, pb, hold } of pl.pairs) {
+    if (hold) {
+      const d = fieldFor(pb);
+      for (let i = 0; i < n; i += 1) if (d[i] < out[i]) out[i] = d[i];
+      continue;
+    }
+    const mx = pb.cx - pa.cx;
+    const my = pb.cy - pa.cy;
+    // Line art blends to a blob, so it swaps: one shrinks, one grows.
+    if (!thick(pa) || !thick(pb)) {
+      scaleInto(out, pa, 1 - t, pa.cx + mx * t, pa.cy + my * t);
+      scaleInto(out, pb, t, pa.cx + mx * t, pa.cy + my * t);
+      continue;
+    }
+    const da = fieldFor(pa);
+    const db = fieldFor(pb);
+    // Both parts sit on one moving centre, so they blend in place.
+    const ax = Math.round(mx * t);
+    const ay = Math.round(my * t);
+    const bx = Math.round(mx * (1 - t));
+    const by = Math.round(my * (1 - t));
+    for (let y = 0; y < MS; y += 1) {
+      const ya = y - ay;
+      const yb = y + by;
+      for (let x = 0; x < MS; x += 1) {
+        const xa = x - ax;
+        const xb = x + bx;
+        const va = xa >= 0 && xa < MS && ya >= 0 && ya < MS ? da[ya * MS + xa] : FAR;
+        const vb = xb >= 0 && xb < MS && yb >= 0 && yb < MS ? db[yb * MS + xb] : FAR;
+        tmp[y * MS + x] = va + (vb - va) * t;
+      }
+    }
+    const level = Math.max(-2, Math.min(2, levelOf(tmp, pa.count + (pb.count - pa.count) * t)));
+    for (let i = 0; i < n; i += 1) if (tmp[i] - level < out[i]) out[i] = tmp[i] - level;
+  }
+  for (const p of pl.gone) scaleInto(out, p, 1 - t);
+  for (const p of pl.come) scaleInto(out, p, t);
+  return { sdf: out, hot: [a.hot[0] + (b.hot[0] - a.hot[0]) * t, a.hot[1] + (b.hot[1] - a.hot[1]) * t] };
+}
+
+// A wide limit turns a soft curve into flat facets with hard corners.
+const FLAT = 0.3;
 // Straight runs lose their middle points.
 function thin(pts, eps) {
   const keep = new Uint8Array(pts.length);
@@ -794,7 +1030,7 @@ function thin(pts, eps) {
 // Sides: 0 top, 1 right, 2 bottom, 3 left.
 const CASES = [[], [[0, 3]], [[1, 0]], [[1, 3]], [[2, 1]], [[0, 3], [2, 1]], [[2, 0]], [[2, 3]],
   [[3, 2]], [[0, 2]], [[1, 0], [3, 2]], [[1, 2]], [[3, 1]], [[0, 1]], [[3, 0]], []];
-function trace(f) {
+function trace(f, flat) {
   const s = f.sdf;
   const next = new Map();
   const at = new Map();
@@ -831,7 +1067,7 @@ function trace(f) {
     }
     // A loop that does not close is cut by the grid edge; it is dropped.
     if (id !== start || loop.length < 4) continue;
-    const pts = thin([...loop, loop[0]], 0.07).slice(0, -1);
+    const pts = thin([...loop, loop[0]], flat).slice(0, -1);
     if (pts.length < 3) continue;
     d += `M${pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L')}Z`;
   }
@@ -841,7 +1077,7 @@ function trace(f) {
 // The current state's field; a state is measured once.
 function fieldNow() {
   const own = look === 'glyph';
-  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}`;
+  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}|${OFFSET}|${SW}`;
   if (!fields.has(k)) {
     if (fields.size > 24) fields.clear();
     const [body, hot] = (own ? glyphLook : shapes)(role, down);
@@ -871,14 +1107,17 @@ function same(a, b) {
 function morphTo(L, show, frame) {
   clearTimeout(mTimer);
   art.classList.remove('tw', 'mo');
-  if (reduced.matches) { shown = null; show(); return; }
+  const n = MORPHS[morph][1];
+  if (!n || reduced.matches) { shown = null; show(); return; }
   const to = fieldNow();
   const from = shown && !shown.parts ? whole(shown) : shown;
   if (!from || !to || from === to || same(from, to)) { shown = to; show(); return; }
+  const parts = MORPHS[morph][2] === 'parts';
+  const pl = parts ? plan(from, to) : null;
   let k = 1;
   art.classList.add('tw');
   const step = () => {
-    if (k > TWEENS) {
+    if (k > n) {
       shown = to;
       art.classList.replace('tw', 'mo');
       show();
@@ -886,11 +1125,11 @@ function morphTo(L, show, frame) {
     }
     // The timer starts first, so the work does not stretch the frame.
     mTimer = setTimeout(step, 1000 / fps);
-    const f = blend(from, to, k / (TWEENS + 1));
-    const d = trace(f);
+    const f = parts ? inbetween(from, to, pl, k / (n + 1)) : blend(from, to, k / (n + 1));
+    const d = trace(f, parts ? FLAT : 0.07);
     if (d) {
       shown = f;
-      tween = [`<path d="${d}" fill-rule="evenodd" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/>`, f.hot];
+      tween = [`<path d="${d}" fill-rule="evenodd" ${parts ? solid() : `fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"`}/>`, f.hot];
       try { drawArt(L); } finally { tween = null; }
       frame();
     }
@@ -907,7 +1146,7 @@ function paint() {
   cur.className = base + (cur.classList.contains('boxed') ? ' boxed' : '') + (cur.classList.contains('tip') ? ' tip' : '');
   for (const g of ghosts) g.className = `ghost l-${look}`;
   layer.className = base;
-  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}`;
+  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}|${OFFSET}|${SW}`;
   if (k === key) return;
   key = k;
   const ghost = () => { for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : ''; };
@@ -1070,7 +1309,7 @@ const short = document.getElementById('short');
 const tog = document.getElementById('tog');
 // Every option has a code: its layer, then its place, from 01.
 const code = (p, i) => `${p}-${String(i).padStart(2, '0')}`;
-const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR' };
+const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR', morph: 'MO' };
 // A row shows its number and its name; the full code is its title.
 const word = (attr, k, i, label, p = CODE[attr]) => `<button class="w" data-${attr}="${k}" title="${code(p, i)}"><b>${String(i).padStart(2, '0')}</b>${label}</button>`;
 document.getElementById('legacy').innerHTML = LEGACY.map((id, i) => word('look', id, i + 1, LOOKS[id].name, 'LG')).join('');
@@ -1105,9 +1344,17 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.look) setLook(b.dataset.look === look && LEGACY.includes(look) ? lastStyle : b.dataset.look);
   if (b.dataset.shape) setShape(b.dataset.shape);
   if (b.dataset.load) setLoad(b.dataset.load);
+  if (b.dataset.fit) { nestFit = b.dataset.fit; localStorage.setItem('cursorlab.fit', nestFit); key = ''; marks(); paint(); }
+  if (b.dataset.hover) { hover = b.dataset.hover; localStorage.setItem('cursorlab.hover', hover); key = ''; marks(); paint(); }
+  if (b.dataset.tailacc) { tailAcc = b.dataset.tailacc; localStorage.setItem('cursorlab.tailacc', tailAcc); key = ''; marks(); paint(); }
+  if (b.dataset.grey) { grey = b.dataset.grey; localStorage.setItem('cursorlab.grey', grey); key = ''; marks(); paint(); }
   if (b.dataset.fps) setFps(+b.dataset.fps);
   if (b.dataset.gnd) setGround(b.dataset.gnd);
   if (b.dataset.click) setClick(b.dataset.click);
+  if (b.dataset.morph) setMorph(b.dataset.morph);
+  // A pick plays at once, so the rail is the test.
+  if (b.dataset.entry) { entry = b.dataset.entry; localStorage.setItem('cursorlab.entry', entry); marks(); arrive(); }
+  if (b.dataset.exit) { exit = b.dataset.exit; localStorage.setItem('cursorlab.exit', exit); marks(); gone = false; cur.hidden = false; leave(); }
 });
 // Tom's shortlist; the other options park in an Expand dropdown.
 // Picks kept in the lab join the shortlist, per list.
@@ -1160,16 +1407,31 @@ function marks() {
   for (const b of document.querySelectorAll('.rail [data-shape]')) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
   for (const b of document.querySelectorAll('.rail [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
   for (const b of document.querySelectorAll('.rail [data-click]')) b.setAttribute('aria-pressed', String(b.dataset.click === click));
+  for (const b of document.querySelectorAll('.rail [data-morph]')) b.setAttribute('aria-pressed', String(b.dataset.morph === morph));
+  for (const b of document.querySelectorAll('.rail [data-entry]')) b.setAttribute('aria-pressed', String(b.dataset.entry === entry));
+  for (const b of document.querySelectorAll('.rail [data-exit]')) b.setAttribute('aria-pressed', String(b.dataset.exit === exit));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
+  for (const b of document.querySelectorAll('.rail [data-fit]')) b.setAttribute('aria-pressed', String(b.dataset.fit === nestFit));
+  for (const b of document.querySelectorAll('.rail [data-hover]')) b.setAttribute('aria-pressed', String(b.dataset.hover === hover));
+  for (const b of document.querySelectorAll('.rail [data-tailacc]')) b.setAttribute('aria-pressed', String(b.dataset.tailacc === tailAcc));
+  for (const b of document.querySelectorAll('.rail [data-grey]')) b.setAttribute('aria-pressed', String(b.dataset.grey === grey));
   shortlist();
   document.getElementById('note').textContent = NOTE[look] ?? '';
   // The pick reads as one line of codes, to quote back.
   const at = (keys, k) => keys.indexOf(k) + 1;
   document.getElementById('pick').innerHTML = [
     LEGACY.includes(look) ? code('LG', at(LEGACY, look)) : LOOKS[look] ? code('ST', at(SHORT, look)) : 'ST-00',
-    code('SH', at(Object.keys(ROOTS), shape)),
+    code('SH', at(Object.keys(ROOTS), shape)) + (shape === 'shard' ? ` w${SW}` : ''),
     code('LD', at(Object.keys(LOADS), load)),
+    code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}` : ''),
+    `GAP ${OFFSET}`,
+    code('HV', at(Object.keys(HOVERS), hover)) + (hover !== 'square' ? ` ${CUT}` : ''),
+    code('AT', at(Object.keys(ACCENTS), tailAcc)),
+    code('GY', at(Object.keys(GREYS), grey)),
     code('CL', at(Object.keys(CLICKS), click)),
+    code('MO', at(Object.keys(MORPHS), morph)),
+    code('EN', at(Object.keys(ENTRIES), entry)),
+    code('EX', at(Object.keys(EXITS), exit)),
     `${fps} FPS`,
     code('GR', at(GROUNDS.map(g => g[1]), ground)),
   ].map(c => `<span>${c}</span>`).join('');
@@ -1191,7 +1453,7 @@ for (const s of document.styleSheets) {
 }
 DURS.add(600);
 let fps = +localStorage.getItem('cursorlab.fps');
-if (!FPS.includes(fps)) fps = 30;
+if (!FPS.includes(fps)) fps = 12;
 function setFps(f) {
   fps = f;
   localStorage.setItem('cursorlab.fps', String(f));
@@ -1205,7 +1467,7 @@ function setFps(f) {
   if (typeof click === 'string') marks();
 }
 // The cursor's size, in percent of the drawn size.
-let size = Math.max(100, Math.min(300, +localStorage.getItem('cursorlab.size') || 100));
+let size = Math.max(100, Math.min(300, +localStorage.getItem('cursorlab.size') || 110));
 const sizer = document.getElementById('size');
 const showSize = () => {
   document.getElementById('sizev').textContent = `${size}%`;
@@ -1227,7 +1489,69 @@ travel.addEventListener('input', () => {
   localStorage.setItem('cursorlab.splitAbove', travel.value);
   showTravel();
 });
+document.getElementById('fit').innerHTML = Object.entries(FITS).map(([k, n], i) => word('fit', k, i + 1, n, 'FT')).join('');
+document.getElementById('hover').innerHTML = Object.entries(HOVERS).map(([k, n], i) => word('hover', k, i + 1, n, 'HV')).join('');
+document.getElementById('tailacc').innerHTML = Object.entries(ACCENTS).map(([k, n], i) => word('tailacc', k, i + 1, n, 'AT')).join('');
+document.getElementById('grey').innerHTML = Object.entries(GREYS).map(([k, n], i) => word('grey', k, i + 1, n, 'GY')).join('');
+const cutter = document.getElementById('cut');
+const showCut = () => { document.getElementById('cutv').textContent = `${CUT}`; };
+cutter.value = String(CUT);
+showCut();
+cutter.addEventListener('input', () => {
+  CUT = +cutter.value;
+  localStorage.setItem('cursorlab.apex', cutter.value);
+  showCut();
+  key = '';
+  marks();
+  paint();
+});
+const widther = document.getElementById('width');
+const showWidth = () => { document.getElementById('widthv').textContent = `${SW}`; };
+widther.value = String(SW);
+showWidth();
+widther.addEventListener('input', () => {
+  SW = +widther.value;
+  localStorage.setItem('cursorlab.width', widther.value);
+  showWidth();
+  key = '';
+  marks();
+  paint();
+});
+const offsetter = document.getElementById('offset');
+const showOffset = () => { document.getElementById('offsetv').textContent = `${OFFSET}`; };
+offsetter.value = String(OFFSET);
+showOffset();
+offsetter.addEventListener('input', () => {
+  OFFSET = +offsetter.value;
+  localStorage.setItem('cursorlab.offset', offsetter.value);
+  showOffset();
+  key = '';
+  marks();
+  paint();
+});
+const nester = document.getElementById('nest');
+const showNest = () => { document.getElementById('nestv').textContent = `${nestSize}`; };
+nester.value = String(nestSize);
+showNest();
+nester.addEventListener('input', () => {
+  nestSize = +nester.value;
+  localStorage.setItem('cursorlab.nestsq', nester.value);
+  showNest();
+  key = '';
+  marks();
+  paint();
+});
 document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w" data-fps="${f}">${f}</button>`).join('');
+document.getElementById('entry').innerHTML = Object.entries(ENTRIES).map(([k, [n]], i) => word('entry', k, i + 1, n, 'EN')).join('');
+document.getElementById('exit').innerHTML = Object.entries(EXITS).map(([k, [n]], i) => word('exit', k, i + 1, n, 'EX')).join('');
+document.getElementById('morph').innerHTML = Object.entries(MORPHS).map(([k, [n]], i) => word('morph', k, i + 1, n)).join('');
+function setMorph(s) {
+  morph = s;
+  localStorage.setItem('cursorlab.morph', s);
+  // The first change after Cut needs a shape to start from.
+  if (MORPHS[s][1] && LOOKS[look]?.draw && !shown) shown = fieldNow();
+  marks();
+}
 function setShape(s) { shape = s; localStorage.setItem('cursorlab.shape', s); key = ''; marks(); paint(); }
 function setLoad(s) { load = s; localStorage.setItem('cursorlab.load', s); key = ''; marks(); paint(); }
 addEventListener('keydown', e => {
@@ -1242,6 +1566,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'k' || e.key === 'K') setClick(next(CLICKS, click, e.shiftKey));
   else if (e.key === 'g' || e.key === 'G') setGround(GROUNDS[(GROUNDS.findIndex(g => g[1] === ground) + 1) % GROUNDS.length][1]);
   else if (e.key === 'b' || e.key === 'B') barEntry();
+  else if (e.key === 'm' || e.key === 'M') setMorph(next(MORPHS, morph, e.shiftKey));
   else if (e.key === 'f' || e.key === 'F') setFps(FPS[(FPS.indexOf(fps) + (e.shiftKey ? FPS.length - 1 : 1)) % FPS.length]);
 });
 

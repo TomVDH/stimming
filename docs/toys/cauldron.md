@@ -1,9 +1,9 @@
-# Soup cauldron (`cauldron/`)
+# Soup o/t Night (`cauldron/`)
 
 <!-- gen:identity -->
 | | |
 |---|---|
-| Dutch | None (Tom sets it) |
+| Dutch | Soep v/d Nacht (Tom, 2026-12-14) |
 | Motto | If it fits, it's soup. |
 | Shelf | Lab, tag "Stimming Lab" |
 | Stage | None |

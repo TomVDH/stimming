@@ -38,14 +38,15 @@
 /* Sound that is off rests white. */
 .sg-snd[aria-pressed="false"] svg { color: var(--fg); opacity: 0.75; }
 .sg-caret { width: 0; height: 0; border: 4px solid transparent; border-bottom-color: currentColor; border-top: 0; }
-.sg-pick[aria-expanded="true"] .sg-caret { rotate: 180deg; }
+:is(.sg-pick, .sg-act)[aria-expanded="true"] .sg-caret { rotate: 180deg; }
 .sg-ui [data-disabled] { opacity: 0.4; pointer-events: none; }
 
 /* The flash box: white sides that close on the middle, as in the intro.
+   At rest the sides sit just past the edges, so no edge pixel shows.
    Difference blending turns the words under it dark, frame by frame. */
 .sg-box, .sg-btn::after {
   content: ""; position: absolute; pointer-events: none; mix-blend-mode: difference;
-  background: linear-gradient(90deg, #fff calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #fff 0);
+  background: linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.02), transparent 0 calc(50% + var(--sg-split) * 1.02), #fff 0);
 }
 .sg-box { inset: 3px -10px; z-index: 2; }
 .sg-box--sheet { inset: 0; }
@@ -155,7 +156,7 @@
 }
 .sg-ui .sg-bar .sg-read .sg-btn:is(:hover, [aria-expanded="true"], .is-on, .is-cut)::before { background: var(--fg); }
 /* The right-of-// flash plate defaults to a squircle; ?diamond keeps the polygon diamond. */
-.sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { inset: auto; left: 50%; top: 50%; width: 32px; height: 32px; translate: -50% -50%; clip-path: var(--sg-squircle); background: linear-gradient(90deg, #fff calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #fff 0); }
+.sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { inset: auto; left: 50%; top: 50%; width: 32px; height: 32px; translate: -50% -50%; clip-path: var(--sg-squircle); background: linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.02), transparent 0 calc(50% + var(--sg-split) * 1.02), #fff 0); }
 .sg-ui[data-bar-shape="diamond"] .sg-bar .sg-read .sg-btn::before { width: 24px; height: 24px; rotate: 45deg; clip-path: none; }
 .sg-ui[data-bar-shape="diamond"] .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 /* How to play, first tap: the toy's help quip alone; second tap: the controls (Tom, 2026-11-30). */

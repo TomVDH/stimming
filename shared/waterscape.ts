@@ -38,7 +38,7 @@ type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 25;
+export const SEA_VERSION = 33;
 /** The sea's foam parts, each on (1) or off (0), in the shader's order. */
 export const FOAM_PARTS = ['rollerCaps', 'foldWash', 'oldFoam', 'fieldFoam', 'spume', 'headCaps', 'headFroth', 'headOld', 'laceHoles', 'veil'] as const;
 export type FoamPart = typeof FOAM_PARTS[number];
@@ -120,7 +120,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   const field_ = () => ({ t, red: cur.red, hero: cur.hero, brk: cur.break });
 
   // Time, code red and the rogue are one set of numbers for every surface, the fluid and the field.
-  const common = { uTime: { value: 0 }, uRed: { value: 0 }, uRogue: { value: new THREE.Vector4(0, 0, 1, 0) } };
+  const common = { uNoLulls: { value: 0 }, uTime: { value: 0 }, uRed: { value: 0 }, uRogue: { value: new THREE.Vector4(0, 0, 1, 0) } };
   const spillSrc = `uniform float uTime, uRed;\nuniform vec4 uRogue;\n${WATER}\n${SPILL}`;
 
   // A surface is compiled for its layers: the fluid's square and the field's squares are in the shader.
@@ -456,7 +456,7 @@ void main() {
     get layersOn() { return { fluid: fluidOn, legs: legsOn, sim: simOn, spray: sprayOn }; },
 
     /** Weather (0 to 1), the foam gain, its crest and lull parts and its detail distance, the waves' height and the chop as multiples of the weather's, how clear the sky is (0 to 1), the host's calm, swell and chop ratios (1 is none), and the crest lean gain (0 is none). */
-    set(v: { weather?: number; foam?: number; foamCrest?: number; foamLull?: number; foamLod?: number; foamOn?: Partial<Record<FoamPart, number>>; square?: boolean; curve?: boolean; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
+    set(v: { weather?: number; foam?: number; foamCrest?: number; foamLull?: number; foamLod?: number; foamOn?: Partial<Record<FoamPart, number>>; square?: boolean; curve?: boolean; lulls?: boolean; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
       if (v.weather !== undefined) weather = v.weather;
       if (v.lean !== undefined) leanK = v.lean;
       if (v.foam !== undefined) foam = v.foam;
@@ -466,6 +466,7 @@ void main() {
       if (v.foamOn) FOAM_PARTS.forEach((k, i) => { const x = v.foamOn![k]; if (x !== undefined) foamOn[i] = x; });
       if (v.square !== undefined) square = v.square;
       if (v.curve !== undefined) curve = v.curve;
+      if (v.lulls !== undefined) common.uNoLulls.value = v.lulls ? 0 : 1;
       meshFor(surface);
       if (v.waves !== undefined) waves = v.waves;
       if (v.chop !== undefined) chop = v.chop;

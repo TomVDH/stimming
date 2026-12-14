@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:24:32Z
-updated_at: 2026-12-14T03:34:37Z
+updated_at: 2026-12-14T09:09:49Z
 parent: stimming-e74b
 ---
 
@@ -66,6 +66,7 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [x] Remove the late preload; console clean (stimming-kl8m) | S | toy-only | no
 - [ ] Sound: Tom picks build or `sound: false` (stimming-e94j) | S | toy-only | yes
 - [x] Default flood speed about 4x slower (`speedK` 0.45 to 0.11) | S | toy-only | yes
+- [ ] Bar order (Tom, 2026-12-14): actions now Shuffle, Remap, Clear; move to Remap, Clear, Shuffle so Shuffle sits last before the // | S | toy-only | Sonnet step | yes
 - [ ] Bloom onto `glow.js` `bloomChain`; same frame at defaults | M | toy-only | yes
 - [ ] Noise onto `noise.js` | S | toy-only | no
 - [ ] Dev rows: Glow, Output, Water groups from `devrows.js`; values in `FX_PRESETS.dijkstra` after Film's API (stimming-x7ok, stimming-dagk) | M | toy-only | yes

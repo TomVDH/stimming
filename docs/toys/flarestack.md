@@ -44,7 +44,7 @@ Bar: v2.
 | Bottom left (actions) | Cut (key C): steps to the next camera cut |
 | Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
-| Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Fog: none to about 1 km of sight, not kept; Quality, Reset |
+| Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Fog: none to about 1 km of sight, not kept; Reset; Performance (Film trial): Look (Lively, the default, or Film: 30 fps, a light frame blend and shutter blur from the camera; stored as `stimming.flarestack.look`) and Quality |
 | Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows. Blast: one button that blows the far rig up, and puts it back on the next press (Dev only: Tom, 2026-11-30); the event buttons under it (Tom, 2026-12-06): Rogue wave (Send one) and Lightning (Strike now: a bolt in any weather); Fire light (the fire's glow), Fire body (how much the fire hides what is behind it) and Wreck fire (the wreck fire's gain), not kept |
 <!-- /gen:bar -->
 

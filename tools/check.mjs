@@ -6,7 +6,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const tsc = join(root, 'node_modules', '.bin', 'tsc');
+// Node starts the compiler, because Windows cannot start the .bin shim.
+const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc');
 
 // A toy is TypeScript when it has src/main.ts and tsconfig.json.
 const toys = readdirSync(root, { withFileTypes: true })
@@ -19,7 +20,7 @@ const toys = readdirSync(root, { withFileTypes: true })
 const projects = ['tsconfig.json', 'shared/menu/tsconfig.json', 'shared/tsconfig.json', ...toys.map((t) => `${t}/tsconfig.json`)];
 const failed = [];
 for (const p of projects) {
-  const r = spawnSync(tsc, ['--noEmit', '-p', p], { cwd: root, stdio: 'inherit' });
+  const r = spawnSync(process.execPath, [tsc, '--noEmit', '-p', p], { cwd: root, stdio: 'inherit' });
   console.log(`${r.status === 0 ? 'ok  ' : 'FAIL'} ${p}`);
   if (r.status !== 0) failed.push(p);
 }

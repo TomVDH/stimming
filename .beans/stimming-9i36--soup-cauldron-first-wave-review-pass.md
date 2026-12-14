@@ -3,8 +3,9 @@
 title: 'Soup cauldron: first-wave review pass'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-14T03:22:08Z
-updated_at: 2026-12-14T03:22:08Z
+updated_at: 2026-12-14T09:39:35Z
 parent: stimming-e74b
 ---
 
@@ -96,3 +97,5 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 
 ## Log
 - 2026-12-13: stock taken, plan written.
+- 2026-12-14: renamed Soup o/t Night (nl: Soep v/d Nacht) in toys.json, the menu, the page and the toy doc (Tom). Spin-off Intergalactic Ramen goes to its own session and bean.
+- 2026-12-14: bar order step added (today: tray, Clear, Heat; Reset in the Settings footer).

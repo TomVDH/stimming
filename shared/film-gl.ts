@@ -15,11 +15,16 @@
 //
 // A skipped frame must not clear or draw the canvas.
 // motion is optional. Without it, Film blends and does not blur.
-// The blur follows the camera only; a thing that moves alone does not blur.
+// The camera blur follows the camera only.
+// A thing that moves alone blurs only through motion.speed.
 // With motion.depth, each pixel blurs by its own distance.
 // With motion.dist, every pixel counts as that far along the view axis.
 // Give an orbit camera the distance to its target.
 // With neither, every pixel sits at the far plane: only camera turns blur.
+// Object blur: motion.speed is a map of screen motion, RG in UV per second, y up.
+// Film blurs each pixel along it, over the frame time, by the shutter.
+// The host draws each mover over its whole path, so its trail blurs too.
+// A host with no camera passes { speed } alone.
 //
 // The finish is on whenever Film is on. Each amount is 1 at Star Chart's look and 0 off.
 //   makeFilm(gl, { toy: 'window' });                     // the toy's row in fx-presets.js, and its Dev rows
@@ -36,7 +41,7 @@
 //
 // render() leaves the blend, depth, cull, scissor and stencil switches as it found them.
 // It changes the program, the vertex array, the framebuffer and the viewport.
-// It leaves texture units 0 to 2 empty.
+// It leaves texture units 0 to 3 empty.
 // A raw host sets these again each frame.
 // A three.js host calls renderer.resetState() after render().
 // A lost context kills the Film: dispose it and make a new one.
@@ -45,7 +50,7 @@ import { fxPreset, fxStored } from './fx-presets.js';
 import { TRI_VS, free, linked, program, renderable, target, tri } from './gl.js';
 
 /** The camera for the blur. Matrices are column-major, as GL and three.js hold them. */
-export type FilmMotion = {
+export type FilmCamera = {
   proj: Float32Array | number[];
   projInv: Float32Array | number[];
   /** World to view. */
@@ -57,6 +62,16 @@ export type FilmMotion = {
   /** The view distance of the subject, for a host with no depth texture. */
   dist?: number;
 };
+
+/** Object blur: screen motion per pixel, RG in UV per second, y up. */
+export type FilmSpeed = {
+  speed: WebGLTexture | null;
+  /** Multiplies the map's values into UV per second. Default 1. */
+  speedScale?: number;
+};
+
+/** The camera, the speed map, or both. */
+export type FilmMotion = (FilmCamera & Partial<FilmSpeed>) | (Partial<FilmCamera> & FilmSpeed);
 
 /** The light that lights the lens dirt. at is in screen UV, 0,0 at the bottom left. */
 /**
@@ -112,26 +127,35 @@ const FILM_FS = `#version 300 es
 precision highp float;
 in vec2 vUv;
 out vec4 o;
-uniform sampler2D uSrc, uLast, uDepth;
+uniform sampler2D uSrc, uLast, uDepth, uSpeed;
 uniform mat4 uProjInv, uWorld, uPrevView, uPrevProj;
-uniform float uBlend, uShutter, uZ;
+uniform float uBlend, uShutter, uZ, uSpeedK;
 uniform bool uHasDepth;
 const int TAPS = ${FILM_TAPS};
 void main() {
-  vec2 move = vec2(0.0);
+  vec2 move = vec2(0.0), obj = vec2(0.0);
   if (uShutter > 0.0) {
     float z = uHasDepth ? texture(uDepth, vUv).r * 2.0 - 1.0 : uZ;
     // No divide before the last step, so an endless far plane stays finite.
     vec4 was = uPrevProj * (uPrevView * (uWorld * (uProjInv * vec4(vUv * 2.0 - 1.0, z, 1.0))));
     if (was.w > 0.0) move = (vUv - (was.xy / was.w * 0.5 + 0.5)) * uShutter;
   }
+  // uSpeedK is the speed scale times the frame time times the shutter.
+  if (uSpeedK > 0.0) obj = texture(uSpeed, vUv).rg * uSpeedK;
+  // A smear stays under a quarter of the frame.
+  float ml = length(move + obj);
+  if (ml > 0.25) { move *= 0.25 / ml; obj *= 0.25 / ml; }
   vec4 c;
-  if (move == vec2(0.0)) c = texture(uSrc, vUv);
+  if (move == vec2(0.0) && obj == vec2(0.0)) c = texture(uSrc, vUv);
   else {
     // Interleaved gradient noise offsets each pixel's taps, so no ghost copies show.
     float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     c = vec4(0.0);
-    for (int k = 0; k < TAPS; k++) c += texture(uSrc, vUv - move * ((j + float(k)) / float(TAPS)));
+    // The camera smear runs back; the object smear centres on the pixel.
+    for (int k = 0; k < TAPS; k++) {
+      float s = (j + float(k)) / float(TAPS);
+      c += texture(uSrc, vUv - move * s - obj * (s - 0.5));
+    }
     c /= float(TAPS);
   }
   o = mix(c, texture(uLast, vUv), uBlend);
@@ -227,7 +251,7 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
   const vao = gl.createVertexArray();
   type Target = ReturnType<typeof target>;
   let buf: { input: Target; hist: [Target, Target] } | null = null;
-  let k = 0, at = 0, had = false, seen = false, live = false, dead = false;
+  let k = 0, at = 0, last = 0, had = false, seen = false, live = false, dead = false;
   let dirtMap: Target | null = null;
   const prevView = new Float32Array(16), prevProj = new Float32Array(16);
   const drop = () => { had = seen = false; at = 0; };
@@ -306,7 +330,10 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       put(0, input.tex);
       gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
 
-      const u = P.film.u, m = motion ?? null, depth = m?.depth ?? null;
+      const u = P.film.u, m = motion ?? null, depth = m?.depth ?? null, speed = m?.speed ?? null;
+      const cam = m?.proj && m.projInv && m.view && m.world ? (m as FilmCamera) : null;
+      // The frame time, in s, before at moves on.
+      const span = had ? Math.min(now - last, 100) / 1000 : 0;
       // With nothing to blend or blur, the finish reads the frame itself.
       const plain = look.blend === 0 && look.shutter === 0;
       if (!plain) {
@@ -318,14 +345,17 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
         gl.uniform1i(u.uLast, 1);
         gl.uniform1i(u.uDepth, 2);
         gl.uniform1i(u.uHasDepth, depth ? 1 : 0);
+        put(3, speed ?? input.tex);
+        gl.uniform1i(u.uSpeed, 3);
+        gl.uniform1f(u.uSpeedK, speed ? (m?.speedScale ?? 1) * span * look.shutter : 0);
         gl.uniform1f(u.uBlend, had ? look.blend : 0);
         // The first frame has no last camera: no blur.
-        const blur = !!m && seen;
+        const blur = !!cam && seen;
         gl.uniform1f(u.uShutter, blur ? look.shutter : 0);
-        gl.uniform1f(u.uZ, m?.dist && m.dist > 0 ? filmNdcZ(m.proj, m.dist) : 1);
-        if (m && blur) {
-          gl.uniformMatrix4fv(u.uProjInv, false, m.projInv);
-          gl.uniformMatrix4fv(u.uWorld, false, m.world);
+        gl.uniform1f(u.uZ, cam?.dist && cam.dist > 0 ? filmNdcZ(cam.proj, cam.dist) : 1);
+        if (cam && blur) {
+          gl.uniformMatrix4fv(u.uProjInv, false, cam.projInv);
+          gl.uniformMatrix4fv(u.uWorld, false, cam.world);
           gl.uniformMatrix4fv(u.uPrevView, false, prevView);
           gl.uniformMatrix4fv(u.uPrevProj, false, prevProj);
         }
@@ -361,14 +391,15 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       gl.bindVertexArray(vao);
       tri(gl, null);
 
-      for (const unit of [2, 1, 0]) put(unit, null);
+      for (const unit of [3, 2, 1, 0]) put(unit, null);
       gl.bindVertexArray(null);
       for (const c of caps) gl.enable(c);
       // A plain frame leaves no history to blend from.
       if (!plain) k ^= 1;
       had = !plain;
-      seen = !!m;
-      if (m) { prevView.set(m.view); prevProj.set(m.proj); }
+      seen = !!cam;
+      last = now;
+      if (cam) { prevView.set(cam.view); prevProj.set(cam.proj); }
     },
     reset: drop,
     dispose() {

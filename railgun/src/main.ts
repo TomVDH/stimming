@@ -25,7 +25,7 @@ import { setBloom, setBox, setGrain, setLens, setTone } from './post/settings.ts
 /* ---------- ready ---------- */
 // The intro holds until shaders compile and the first frame draws.
 // Its load line: the scene stands, the scene compiles, the hidden pieces compile, the first frame draws.
-const built = buildSteps(4);
+const built = buildSteps(4, ['Starting the renderer', 'Building the range', 'Charging the rails', 'Drawing the first frame']);
 built();
 sun(sunDeg(opts.sun));
 seedFrags();
