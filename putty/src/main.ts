@@ -217,9 +217,12 @@ void main() {
     } else if (uTool < 4.5) {
       // Stretch: a wide grip drags the putty, and thin necks snap.
       float grip = exp(-q * q * 0.3);
-      v = mix(v, uVel * 1.5, 1.0 - pow(1.0 - grip * 0.8, k));
+      v = mix(v, uVel * 1.1, 1.0 - pow(1.0 - grip * 0.55, k));
+      // Pulled putty loses its ripples, so the drag leaves no ribs.
+      m += 0.12 * k * grip * (l.g + r.g + d.g + u.g - 4.0 * s.g);
       heat += uDt * grip * 1.2 * length(uVel) * max(1.2 - heat, 0.0);
-      if (m < 0.42 && grip > 0.05 && length(uVel) > 0.15) m = 0.0;
+      // A thin neck drains away and snaps.
+      if (m < 0.4 && grip > 0.05 && length(uVel) > 0.15) m *= pow(0.55, k);
     }
   }
 
@@ -440,9 +443,14 @@ void main() {
     pc = mix(pc, vec3(0.55, 0.72, 0.86) * (0.6 + 0.6 * wrap), clamp(frost, 0.0, 0.85));
     pc += (hash(floor(px / uDpr)) - 0.5) * 0.012;
     // Bare spots show the table, with a soft shade at the hole's foot.
-    float solid = smoothstep(0.08, 0.22, m);
-    col *= 1.0 - 0.35 * smoothstep(0.0, 0.08, m) * (1.0 - solid);
-    col = mix(col, pc, clamp(0.5 - sd, 0.0, 1.0) * solid);
+    // A blurred thickness keeps the hole edge smooth, not stepped.
+    float mb = (m * 4.0 + l.g + r.g + d.g + u.g) / 8.0;
+    float solid = smoothstep(0.05, 0.2, mb);
+    // Putty casts the same offset shadow into its holes as onto the table.
+    vec2 so = uShadow / (uSlab.zw - uSlab.xy);
+    float occ = smoothstep(0.08, 0.25, texture(uState, uv - so).g);
+    vec3 hole = mix(uTable, uShade, occ) * (1.0 - 0.3 * smoothstep(0.0, 0.1, mb));
+    col = mix(col, mix(hole, pc, solid), clamp(0.5 - sd, 0.0, 1.0));
   }
   if (uFold.z != uFold.x || uFold.w != uFold.y) {
     // A dashed crease shows where the fold lands.
