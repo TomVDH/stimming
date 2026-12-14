@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T07:05:17Z
-updated_at: 2026-12-14T07:23:05Z
+updated_at: 2026-12-14T09:15:14Z
 parent: stimming-e74b
 ---
 
@@ -20,7 +20,7 @@ r187 is separate (stimming-fnjj) and is not part of this pass.
 
 ## Fidelity
 - [ ] Ocean aliasing (Opus)
-- [ ] Shared flare, shared/flare.js (Sonnet)
+- [x] Shared flare, shared/flare.js: same look, Flare rows in Dev (Sonnet)
 - [ ] Cirrus variety (Sonnet)
 - [ ] Walker model refresh (Sonnet, reference photos first)
 

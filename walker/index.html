@@ -82,6 +82,9 @@ playIntro({ ready: pageReady() });
 </script>
 <script type="module">
 import { slowTV } from '../shared/slowtv.js';
+import { FLARE } from '../shared/flare.js';
+import { moduleRows } from '../shared/devrows.js';
+import { fxPreset, fxStored } from '../shared/fx-presets.js';
 import { initPage, audioKit, sound, whenVisible, reduced, onReducedChange, fitCanvas, oklchRgb, onQuality, pixelRatio, stage as mark } from '../shared/stim.js';
 mark('libs');
 
@@ -810,6 +813,8 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 /* ---------- lens and grade ---------- */
+// The flare's Dev values feed the post shader.
+const flareK = [1, 1, 1, 1];
 // The haze pass marches each pixel toward the hole at quarter size.
 // Pixels inside the shadow see only shadow, so the hole stays black.
 const HAZE_FS = `
@@ -830,7 +835,7 @@ void main() {
   gl_FragColor = vec4(sum / float(STEPS), 1.0);
 }`;
 // The post pass adds the sun flare, then grades the whole frame.
-// The flare follows Buoy Business: haze, orb, streak and warm ghosts.
+// The flare is shared/flare.js, with taller and harder streaks here.
 // Depth taps round the sun hide it where the walker covers it.
 const POST_FS = `
 uniform sampler2D tColor, tDepth, tHaze, tMask;
@@ -838,44 +843,31 @@ uniform vec2 uSun;
 uniform float uAspect, uGain, uBand, uHard;
 uniform vec2 uHazeR;
 uniform vec3 uFlareCol;
+// Flare Dev values: size, veil, streak, ghosts.
+uniform vec4 uFk;
 varying vec2 vUv;
-const float RING = 0.012;
-const vec3 ORANGE = vec3(1.0, 0.42, 0.1), CREAM = vec3(1.0, 0.86, 0.66);
+${FLARE}
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main() {
   vec3 base = texture2D(tColor, vUv).rgb;
   // The sky writes no depth; any nearer sample covers the sun.
   float seen = 0.0;
   for (int k = 0; k < 9; k++) {
-    float a = float(k) * 0.7854;
-    vec2 o = k == 0 ? vec2(0.0) : vec2(cos(a), sin(a)) * RING;
-    seen += texture2D(tDepth, clamp(uSun + o / vec2(uAspect, 1.0), 0.0, 1.0)).r > 0.9999 ? 1.0 : 0.0;
+    seen += texture2D(tDepth, flRingTap(uSun, uAspect, k)).r > 0.9999 ? 1.0 : 0.0;
   }
   float cover = seen / 9.0;
   vec3 col = uFlareCol;
-  vec2 d = vUv - uSun;
-  float ax = d.x * uAspect, ay = d.y;
-  // A wide veil of haze and a soft orb, squashed sideways.
-  float r = length(vec2(ax * 0.6, ay));
-  vec3 add = col * (0.025 * exp(-r * 1.5) + 0.08 * exp(-r * 5.0) + 0.4 * exp(-r * 22.0));
-  // The anamorphic streak spans the frame in wide hazy bands.
-  // Three nested bands: a soft core, a wide sheath and a broad haze.
-  // uBand makes the bands far taller and deeper for the end of the world.
+  vec2 d = flOffset(vUv, uSun, uAspect, uFk.x);
+  // A wide veil of haze and a soft orb.
+  vec3 add = col * flVeil(d, FL_VEIL) * uFk.y;
+  // uBand makes the streak far taller and deeper for the end of the world.
   float tall = 1.0 + 3.0 * uBand;
-  float line = mix(0.9, 0.45, uBand) * exp(-abs(ay) * 34.0 / tall) + 0.3 * exp(-abs(ay) * 9.0 / tall) + mix(0.07, 0.16, uBand) * exp(-abs(ay) * 2.6 / tall);
+  float line = flStreak(d, mix(vec3(0.9, 0.3, 0.07), vec3(0.45, 0.3, 0.16), uBand), vec3(34.0, 9.0, 2.6) / tall, 1.4);
   // A hard flare: a razor-thin, bright core instead of soft bands.
-  line = mix(line, 1.6 * exp(-abs(ay) * 220.0) + 0.12 * exp(-abs(ay) * 30.0), uHard);
-  vec3 streak = mix(mix(col, vec3(0.85, 0.8, 1.0), 0.25), col, uBand) * line * exp(-abs(ax) / 1.4);
-  // Ghosts sit on the line from the sun through the frame centre.
-  vec2 toC = vec2(0.5) - uSun;
-  vec3 gs[4];
-  gs[0] = vec3(0.7, 0.05, 0.9); gs[1] = vec3(1.4, 0.09, 0.6); gs[2] = vec3(2.2, 0.15, 0.4); gs[3] = vec3(-0.45, 0.03, 0.5);
-  for (int i = 0; i < 4; i++) {
-    vec2 g = (vUv - (uSun + toC * gs[i].x)) * vec2(uAspect, 1.0);
-    float gr = sqrt(dot(g, g)) / gs[i].y;
-    // The black hole has no glass ghosts; its light scatters as haze.
-    add += mix(col, col * ORANGE, 0.4) * exp(-gr * gr) * gs[i].z * 0.12 * (1.0 - uHard);
-  }
+  line = mix(line, flStreak(d, vec3(1.6, 0.12, 0.0), vec3(220.0, 30.0, 1.0), 1.4), uHard);
+  vec3 streak = mix(mix(col, FL_COOL, 0.25), col, uBand) * line * uFk.z;
+  // The black hole has no glass ghosts; its light scatters as haze.
+  add += mix(col, col * FL_ORANGE, 0.4) * flGhosts(vUv, uSun, uAspect, uFk.x, 1.0, 1.0) * 0.12 * uFk.w * (1.0 - uHard);
   add *= cover * uGain;
   // A ring of taps melts the haze pass's grain into fuzz.
   if (uHard > 0.01) {
@@ -892,8 +884,7 @@ void main() {
   add += streak * cover * uGain;
   // Haze sits lighter on the near walker than on the far sky.
   add *= texture2D(tDepth, vUv).r > 0.9999 ? 1.0 : 0.3;
-  // Screen blend: the flare washes the frame instead of clipping it.
-  vec3 c = 1.0 - (1.0 - base) * (1.0 - min(add, 1.0));
+  vec3 c = flScreen(base, add);
   // Deeper bands tint the frame like a filter, not just add light.
   float lum = clamp(dot(add, vec3(0.3, 0.5, 0.2)) * 2.2, 0.0, 1.0);
   c = mix(c, mix(base, uFlareCol * 0.55, lum), uBand * 0.6);
@@ -1307,7 +1298,7 @@ void main() {
   const hazeRt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   // The hole's alpha renders alone at quarter size, so flare light can stop at its edge.
   const maskRt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-  const postU = { tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, tHaze: { value: hazeRt.texture }, tMask: { value: maskRt.texture }, uHazeR: { value: new THREE.Vector2() }, uSun: { value: new THREE.Vector2(0.5, 0.5) }, uAspect: { value: 1 }, uGain: { value: 1 }, uFlareCol: { value: new THREE.Vector3(1, 0.73, 0.49) }, uBand: { value: 0 }, uHard: { value: 0 } };
+  const postU = { tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, tHaze: { value: hazeRt.texture }, tMask: { value: maskRt.texture }, uHazeR: { value: new THREE.Vector2() }, uFk: { value: flareK }, uSun: { value: new THREE.Vector2(0.5, 0.5) }, uAspect: { value: 1 }, uGain: { value: 1 }, uFlareCol: { value: new THREE.Vector3(1, 0.73, 0.49) }, uBand: { value: 0 }, uHard: { value: 0 } };
   // three's bloom spreads the sun, the horizon glow and the glitter.
   // It adds onto the scene target before the flare and grade pass.
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.7, 0.75, 0.86);
@@ -1941,6 +1932,12 @@ const TIMES = [['0', 'Noon'], ['0.3', 'Golden hour'], ['0.6', 'Sunset'], ['0.8',
 const lookOf = v => WORLDS[v] ?? todLook(Number(v));
 // The flat 2D scene has no time of day and no camera move.
 const savedTime = sea && TIMES.some(([v]) => v === store.get(TIME_KEY)) ? store.get(TIME_KEY) : '0.6';
+// Flare Dev rows scale the look's own flare; 1 keeps it.
+const FLARE_KEYS = ['size', 'veil', 'streak', 'ghost'];
+const flareCfg = { size: 1, veil: 1, streak: 1, ghost: 1, ...fxPreset('walker', 'flare'), ...fxStored('walker', 'flare', FLARE_KEYS) };
+const setFlare = () => FLARE_KEYS.forEach((k, i) => { flareK[i] = flareCfg[k]; });
+setFlare();
+const flareRows = moduleRows('flare', flareCfg, () => { setFlare(); draw(); wake(); }, { only: FLARE_KEYS });
 const ui = initPage({ id: 'walker', bar: {
   // The three worlds stand under their own heading in the list.
   choice: sea ? { label: 'Time of day', display: 'stepper', value: savedTime,
@@ -1954,7 +1951,7 @@ const ui = initPage({ id: 'walker', bar: {
   ],
   reset: () => reset(),
   quality: true,
-  dev: tv.devRows(),
+  dev: [...tv.devRows(), ...flareRows],
   keys: [['drag', 'blow a gust of wind'], ['drag the hub', 'turn the crank'], ['← →', 'blow a steady wind'],
     ...(sea ? [['V', 'switch the close-up on and off']] : [])],
   // Bar v3 lists every input in How to play: one instruction per row.
