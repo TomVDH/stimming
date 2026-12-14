@@ -19,6 +19,7 @@ import { makeFar } from './final/far.ts';
 import { makeBloom } from './bloom.ts';
 import { makeStrands } from './strands.ts';
 import { makeVolume } from './volume.ts';
+import { makeRays } from './rays.ts';
 
 // The bloom threshold rises with the knee: K, ../render.ts.
 const KNEE_LIFT = 0.12;
@@ -58,6 +59,9 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   // The optic's ramp: three stops over black.
   const [uC1, uC2, uC3] = Array.from({ length: 3 }, () => uniform(new THREE.Vector3()));
   const [uFilm, uFx1, uFx2, uFx3, uFx4, uFx5] = Array.from({ length: 6 }, () => uniform(new THREE.Vector4()));
+  // The light rays' gain this frame; 0 when the star has none.
+  const uRayK = uniform(0);
+  const rays = makeRays(THREE, TSL, renderer);
   // The region loops end at a uniform: D3D cannot unroll them.
   const uNR = uniform(NR, 'int');
   const uReg = uniformArray(Array.from({ length: NR }, () => new THREE.Vector4()), 'vec4');
@@ -505,7 +509,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     const off = smoothstep(R * 0.97, R * 1.03, length(P));
     const vv = mix(vec4(0, 0, 0, 1), vs, max(off, min(uFilm.w, 1)));
     // The volume dims what lies behind it and adds the light it scatters.
-    const h = h4.rgb.mul(vv.a).add(bl.mul(0.38).mul(uFx1.x));
+    const ry = select(uRayK.greaterThan(0), rays.tOut.sample(uvs).rgb, vec3(0));
+    const h = h4.rgb.add(ry.mul(uRayK).mul(uFx1.y)).mul(vv.a).add(bl.mul(0.38).mul(uFx1.x));
     const c = grade(vec3(h.r.mul(uHotW).add(kx).add(vv.r).add(lb), h.g.mul(uCoolW).add(vv.r.mul(0.15)).add(vv.g), vv.b.mul(min(uPearlF, 1)))).toVar();
     // Round a black hole the stars come from the trace, bent by its pull.
     c.addAssign(mix(vec3(0.72, 0.84, 1), vec3(1, 0.8, 0.62), clamp(h4.a, 0, 1)).mul(h4.b).mul(uHoleF));
@@ -596,6 +601,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     hdr.setSize(w, h);
     ldr.setSize(w, h);
     vol.resize(w, h);
+    rays.resize(w, h);
   }
 
   function frame(v: RenderFrame) {
@@ -657,10 +663,13 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       renderer.setRenderTarget(hdr);
       upQuad.render(renderer);
     } else skyQuad(opt, fs).render(renderer);
+    // A hole's rays come from its disc and clouds, never from debris or sparks.
+    if (opt === 0 && v.hole[0] > 0 && v.band.rays > 0) rays.hold(hdr);
     strands.draw(renderer, v, W, H, opt);
     // The knee eases light into the glow; the threshold rises with it.
     const knee = v.bloomKnee ?? 0.5;
     if (opt === 0) tBloom.value = bloom.render(hdr.texture, W, H, { threshold: 0.9 * (1 + KNEE_LIFT * knee), cap: 6, levels: v.bloomLevels, falloff: v.bloomFall ?? 0.4, knee });
+    uRayK.value = opt === 0 && rays.draw(hdr, v) ? v.band.rays : 0;
     uVolOn.value = opt === 0 && vol.draw(v) ? 1 : 0;
     uPearlF.value = v.band.pearl ?? 0;
     film.frame(performance.now());
