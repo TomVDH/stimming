@@ -49,8 +49,10 @@ if (!(load in LOADS)) load = 'flip';
 const poly = (p, extra) => p[0] === 'M' ? `<path d="${p}" fill-rule="evenodd" ${extra}/>` : `<polygon points="${p}" ${extra}/>`;
 const root = (fill = W, c = '') => ROOTS[shape].polys.map(p => poly(p, `class="fx ${c}" ${solid(fill)}`)).join('');
 // Fit (Tom, 2026-12-14): Beside hangs a role's square off the root's back.
-// Nest cuts a square crook into the Shard's back; the square sits in it.
-// Nest keeps the cursor as long as the bare root.
+// Nest cuts a square notch into the Shard's back; the square sits in it.
+// The notch leaves through the back edge, so the Shard keeps its full sides
+// (Tom, 2026-12-14: "it shortens it on its slant -- we keep the same length").
+// The square stands out past the back edge, not deep in the body.
 const FITS = { beside: 'Beside', nest: 'Nest' };
 let nestFit = localStorage.getItem('cursorlab.fit');
 if (!(nestFit in FITS)) nestFit = 'beside';
@@ -59,16 +61,18 @@ const GREYS = { off: 'Off only', soft: 'Pick and loading' };
 let grey = localStorage.getItem('cursorlab.grey');
 if (!(grey in GREYS)) grey = 'off';
 const SOFT = 'rgb(196,193,208)';
-// The nested square's side; its far corner stays at the root's back (20.5).
-let nestSize = Math.max(5, Math.min(10, +localStorage.getItem('cursorlab.nest') || 8));
+// The nested square's side; it stays clear of the body at any size.
+let nestSize = Math.max(4, Math.min(7, +localStorage.getItem('cursorlab.nestsq') || 5.5));
 const nested = () => nestFit === 'nest' && shape === 'shard';
-// The square's corner and side, and the crook's corner 1.5 units before it.
-const nest = () => { const x = 20.5 - nestSize; return { x, s: nestSize, q: x - 1.5 }; };
-// The Shard with a square crook cut into its back.
+// The notch's corner (q, q) sits just behind the back corners' line (x or y 15).
+const NOTCH = 15.4;
+// The square's corner, 1.5 units into the notch; and its side.
+const nest = () => ({ x: NOTCH + 1.5, s: nestSize, q: NOTCH });
+// The Shard with a square notch cut into its back edge.
 function crook(fill = W, c = '') {
   const { q } = nest();
-  const e = (2 + (q - 2) * 19 / 13).toFixed(2);
-  return `<polygon class="fx ${c}" points="2,2 ${e},${q} ${q},${q} ${q},${e}" ${solid(fill)}/>`;
+  const r = 36 - q;
+  return `<polygon class="fx ${c}" points="2,2 21,15 ${r},${q} ${q},${q} ${q},${r} 15,21" ${solid(fill)}/>`;
 }
 // The root that carries a square: the crook when nested.
 const back = (fill = W, c = '') => (nested() ? crook(fill, c) : root(fill, c));
@@ -1477,7 +1481,7 @@ nester.value = String(nestSize);
 showNest();
 nester.addEventListener('input', () => {
   nestSize = +nester.value;
-  localStorage.setItem('cursorlab.nest', nester.value);
+  localStorage.setItem('cursorlab.nestsq', nester.value);
   showNest();
   key = '';
   marks();
