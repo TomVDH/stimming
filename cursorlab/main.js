@@ -63,7 +63,8 @@ function loader(small) {
       return track(x, y, s, s) + `<rect class="fx trace" x="${x}" y="${y}" width="${s}" height="${s}" fill="none" stroke="${W}" stroke-width="3" pathLength="32" stroke-dasharray="7 25"/>`;
     }
     case 'flip': {
-      const [x, y, s] = small ? [ax, ay, 9] : [8, 8, 16];
+      // The small square stands clear of the root.
+      const [x, y, s] = small ? [ax + 2, ay + 2, 9] : [8, 8, 16];
       return `<g class="fx flip">${box(x, y, s, W, 'ffa')}${box(x, y, s, MUTED, 'ffb')}</g>`;
     }
     case 'pour': {
@@ -201,7 +202,9 @@ function drawPixels(el, old = null) {
 const CHANNELS = ['rgb(255,0,0)', 'rgb(0,255,0)', 'rgb(0,0,255)'];
 function split(role, down) {
   const [b, h] = shapes(role, down);
-  return [null, h, CHANNELS.map((c, i) => `<div class="ch c${i}">${svg(b.replaceAll('"#fff"', `"${c}"`))}</div>`).join('')];
+  // The outline is thinner here: three copies add up.
+  const thin = b.replaceAll('stroke-width="2.5"', 'stroke-width="1.4"').replaceAll('stroke-width="4.5"', 'stroke-width="3.4"');
+  return [null, h, CHANNELS.map((c, i) => `<div class="ch c${i}">${svg(thin.replaceAll('"#fff"', `"${c}"`))}</div>`).join('')];
 }
 
 // Mark: the wordmark's colour of the moment.
@@ -286,7 +289,7 @@ const IDLE = 3000;
 
 let look = 'flash';
 // The last Style pick; a Legacy pick clicked again returns to it.
-let lastStyle = localStorage.getItem('cursorlab.style') || 'offset';
+let lastStyle = localStorage.getItem('cursorlab.style') || 'split';
 let role = 'default';
 let target = null;
 let down = false;
@@ -395,9 +398,10 @@ function orbitMove(dx, dy) {
   cur.style.setProperty('--a', `${Math.floor(dist / 10) % 8 * 45}deg`);
 }
 
-// Channels part by the move, then meet again two frames after it stops.
-function splitMove(dx, dy) {
-  const k = v => Math.max(-5, Math.min(5, Math.round(v * 0.6)));
+// Channels part along the move, by its speed.
+// They meet again two frames after it stops.
+let splitT = 0;
+function splitMove(dx, dy, t) {
   const set = (ox, oy) => {
     const c = art.querySelectorAll('.ch');
     if (c.length < 3) return;
@@ -405,9 +409,17 @@ function splitMove(dx, dy) {
     c[2].style.transform = `translate(${-ox}px,${-oy}px)`;
   };
   if (reduced.matches) return;
-  set(k(dx), k(dy));
+  const dt = Math.max(4, Math.min(40, t - splitT));
+  splitT = t;
+  const d = Math.hypot(dx, dy);
+  if (!d) return;
+  // The gap rises fast at low speed and stops at 10 px.
+  const gap = Math.min(10, 5 * (d / dt) ** 0.7);
+  // A moving gap takes no transition, so it does not lag.
+  art.classList.add('mv');
+  set(Math.round(dx / d * gap * 2) / 2, Math.round(dy / d * gap * 2) / 2);
   clearTimeout(splitClear);
-  splitClear = setTimeout(() => set(0, 0), 70);
+  splitClear = setTimeout(() => { art.classList.remove('mv'); set(0, 0); }, 2000 / fps);
 }
 function splitBurst() { if (role === 'pointer') replay(art, 'burst'); }
 
@@ -549,7 +561,7 @@ function fit(body) {
 // Blend tweens the whole drawing as one soft shape.
 // Parts tweens each piece on its own, with hard corners.
 const MORPHS = { cut: ['Cut', 0], m3: ['Blend, 3', 3], m5: ['Blend, 5', 5], p3: ['Parts, 3', 3, 'parts'], p5: ['Parts, 5', 5, 'parts'] };
-let morph = MORPHS[localStorage.getItem('cursorlab.morph')] ? localStorage.getItem('cursorlab.morph') : 'cut';
+let morph = MORPHS[localStorage.getItem('cursorlab.morph')] ? localStorage.getItem('cursorlab.morph') : 'm5';
 // The grid has MR cells a unit and reaches 32 units from the hotspot.
 const MR = 3;
 const MS = 64 * MR;
@@ -1113,7 +1125,7 @@ addEventListener('pointermove', e => {
       paint();
     }
   }
-  L.move?.(dx, dy);
+  L.move?.(dx, dy, e.timeStamp);
   moveTrail(e.timeStamp);
 });
 addEventListener('pointerdown', e => {
@@ -1132,16 +1144,23 @@ addEventListener('pointerdown', e => {
   clickAt(x, y);
 });
 // ---------- the click layer ----------
-const CLICKS = { flash: 'Flash', ring: 'Ring', burst: 'Burst', stamp: 'Stamp', blip: 'Blip', none: 'None' };
+const CLICKS = {
+  flash: 'Flash', ring: 'Ring', burst: 'Burst', stamp: 'Stamp', blip: 'Blip', none: 'None',
+  cross: 'Cross', corners: 'Corners', lock: 'Lock', echo: 'Echo', diamond: 'Diamond',
+  fringe: 'Fringe', chips: 'Chips', scan: 'Scan', invert: 'Invert', stair: 'Stair',
+};
+// The number of pieces in an effect; one when not listed.
+const PIECES = { burst: 4, cross: 4, corners: 4, lock: 4, chips: 4, echo: 2, fringe: 3, stair: 3 };
 let click = localStorage.getItem('cursorlab.click');
 if (!(click in CLICKS)) click = 'flash';
 function clickAt(px, py) {
   if (click === 'none' || reduced.matches) return;
-  // The click box sits on the pointer; the drawing itself holds still.
+  // The click box sits behind the pointer; the drawing does not change.
   if (click === 'flash') {
     bd.style.transform = '';
+    cur.classList.remove('boxed');
     cur.classList.add('tip');
-    beat(fbox, 'click', fb, cur, () => cur.classList.remove('tip'));
+    beat(fbox, 'click', fb, null, () => cur.classList.remove('tip'));
     return;
   }
   // The Stamp style leaves its own box; a second box cancels it.
@@ -1149,8 +1168,10 @@ function clickAt(px, py) {
   const el = document.createElement('div');
   el.className = `ck ck-${click}`;
   el.style.transform = `translate(${px}px,${py}px)`;
-  el.innerHTML = '<i></i>'.repeat(click === 'burst' ? 4 : 1);
-  el.firstChild.addEventListener('animationend', () => el.remove());
+  el.innerHTML = '<i></i>'.repeat(PIECES[click] || 1);
+  // The last piece ends last.
+  // A lead-in animation does not end the effect.
+  el.lastChild.addEventListener('animationend', e => { if (!e.animationName.endsWith('-in')) el.remove(); });
   // A hidden tab runs no animation, so a timer removes it too.
   setTimeout(() => el.remove(), 1000);
   document.body.append(el);
@@ -1486,4 +1507,4 @@ function setAccent() {
 sel.addEventListener('change', setAccent);
 const saved = localStorage.getItem('cursorlab.look');
 for (const pv of document.querySelectorAll('.pv')) pv.style.setProperty('--mk', MARK[0]);
-setLook(saved in LOOKS || saved === 'system' ? saved : 'offset');
+setLook(saved in LOOKS || saved === 'system' ? saved : 'split');

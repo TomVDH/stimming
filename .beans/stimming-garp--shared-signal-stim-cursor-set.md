@@ -66,5 +66,11 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Click is the bar's closing beat alone on the pointed point: a bar, a line, a short line, off; no full square first (Tom, 2026-12-13: 'STEPPED AND KIND OF SHUTTING OFF LIKE A TV', 'when clicking we have a closing flash appear')
 - [x] Auto appear is back to its one beat: the later-arrival change is undone (Tom, 2026-12-13: 'the entry and out anim for the cursor WERE NOT ASKED TO BE EDITED')
 - [x] Two morph kinds in the rail: Blend (the first one, MO-02 and MO-03) and Parts (MO-04 and MO-05: same parts hold, lone parts step, solid pairs blend as facets, line art swaps) (Tom, 2026-12-13: 'I PREFERRED THE OLD MORPH __ LET ME CHOOSE BETWEEN BOTH OPTIONS')
-- [ ] Tom chooses Blend or Parts
+- [x] Tom chooses Blend, 5 frames (2026-12-13: 'morph is blend 5s')
+- [x] Tom's pick is the lab default: Split, Shard, Flip, Flash, 30 fps, Blend 5 (2026-12-13: 'Thinking of Shape 4, style split, loading 4', 'FPS is 30')
+- [x] Split: thinner outline; the colour shift follows the move's speed and direction with no lag (Tom, 2026-12-13: 'make it more responive')
+- [x] Flash click leaves the drawing alone: no white ink, no scale; the box sits behind it (Tom, 2026-12-13: 'keep root size of cursor')
+- [x] Flip's small square moves 2 px right and down (Tom, 2026-12-13: 'more clearance between cursor')
+- [x] Ten more click effects, CL-07 to CL-16; Flash stays the pick (Tom, 2026-12-13: 'add 10 more click effects')
+- [ ] Tom judges the ten click effects and the Split touch-ups
 - [ ] Split and Offset are Tom's two favourite colourful styles; both on the style shortlist; touch-ups follow (Tom, 2026-12-13)

@@ -147,9 +147,9 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 #cur .bd { position: absolute; left: 0; top: 0; transform-origin: var(--fbx) var(--fby); }
 #cur .art { position: absolute; left: 0; top: 0; }
 #cur.boxed .art { filter: brightness(0) invert(1); }
-/* A click flash sits on the pointer, not on the drawing. */
+/* A click flash sits on the pointer, behind the drawing. */
 #cur.tip .bd { transform-origin: 0 0; }
-#cur.tip .fb { left: calc(var(--fbs) / -2); top: calc(var(--fbs) / -2); }
+#cur.tip .fb { left: calc(var(--fbs) / -2); top: calc(var(--fbs) / -2); z-index: auto; }
 #cur .fb { position: absolute; z-index: 1; left: calc(var(--fbx) - var(--fbs) / 2); top: calc(var(--fby) - var(--fbs) / 2); width: var(--fbs); height: var(--fbs); mix-blend-mode: difference; pointer-events: none; }
 .fb i, .sgb i { position: absolute; inset: 0; background: linear-gradient(90deg, #fff calc(50% - var(--s, 50%)), transparent 0 calc(50% + var(--s, 50%)), #fff 0); }
 /* A box left on the page, for Stamp and the Stamp click. */
@@ -283,6 +283,50 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 /* Blip: a small square marks the point and blinks twice. */
 .ck-blip i { left: -4px; top: -4px; width: 8px; height: 8px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-blip var(--d400, 0.4s) steps(1, end) both; }
 @keyframes cl-ck-blip { 0% { visibility: visible; } 25% { visibility: hidden; } 50% { visibility: visible; } 75%, 100% { visibility: hidden; } }
+/* Cross: four ticks fly out on the axes. */
+.ck-cross i { left: -1.5px; top: -5px; width: 3px; height: 10px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-cross var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+@keyframes cl-ck-cross { from { transform: rotate(var(--r)) translateY(-6px) scaleY(0.4); } to { transform: rotate(var(--r)) translateY(-24px); } }
+/* A piece holds its last frame until the effect ends. */
+@keyframes cl-ck-hold { from, to { visibility: visible; } }
+.ck-cross i:nth-child(1), .ck-lock i:nth-child(1), .ck-corners i:nth-child(1) { --r: 0deg; } .ck-cross i:nth-child(2), .ck-lock i:nth-child(2), .ck-corners i:nth-child(2) { --r: 90deg; }
+.ck-cross i:nth-child(3), .ck-lock i:nth-child(3), .ck-corners i:nth-child(3) { --r: 180deg; } .ck-cross i:nth-child(4), .ck-lock i:nth-child(4), .ck-corners i:nth-child(4) { --r: 270deg; }
+/* Corners: four corner marks step out from the point. */
+.ck-corners i { left: 0; top: 0; width: 8px; height: 8px; animation: cl-ck-corners var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+.ck-corners i::before, .ck-corners i::after { content: ''; position: absolute; box-sizing: border-box; border: 0 solid rgb(7,6,12); }
+.ck-corners i::before { left: -1.5px; top: -1.5px; width: 11px; height: 11px; border-top-width: 6px; border-left-width: 6px; }
+.ck-corners i::after { left: 0; top: 0; width: 8px; height: 8px; border-color: #fff; border-top-width: 3px; border-left-width: 3px; }
+@keyframes cl-ck-corners { from { transform: rotate(var(--r)) translate(-5px, -5px); } to { transform: rotate(var(--r)) translate(-22px, -22px); } }
+/* Lock: four ticks close on the point, hold, and cut. */
+.ck-lock i { left: -1.5px; top: -5px; width: 3px; height: 10px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-lock-in var(--d133, 0.133s) steps(var(--n133, 4), end) both, cl-ck-hold var(--d200, 0.2s); }
+@keyframes cl-ck-lock-in { from { transform: rotate(var(--r)) translateY(-28px); } to { transform: rotate(var(--r)) translateY(-9px); } }
+/* Echo: two squares step out, one after the other. */
+.ck-echo i { left: -15px; top: -15px; width: 30px; height: 30px; border: 3px solid #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12), inset 0 0 0 1.5px rgb(7,6,12); transform: scale(0); animation: cl-ck-echo var(--d200, 0.2s) steps(var(--n200, 6), end); }
+@keyframes cl-ck-echo { from { transform: scale(0.2); } to { transform: scale(1.1); } }
+.ck-echo i:nth-child(2) { animation-delay: var(--d100, 0.1s); }
+/* Diamond: a square on its point steps out and leaves. */
+.ck-diamond i { left: -14px; top: -14px; width: 28px; height: 28px; border: 3px solid #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12), inset 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-diamond var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+@keyframes cl-ck-diamond { from { transform: rotate(45deg) scale(0.2); } to { transform: rotate(45deg) scale(1.1); } }
+/* Fringe: a red and a blue copy part from a white square, then meet. */
+.ck-fringe i { left: -6px; top: -6px; width: 12px; height: 12px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); --x: 0; animation: cl-ck-fringe-in var(--d133, 0.133s) steps(var(--n133, 4), end) both, cl-ck-hold var(--d200, 0.2s); }
+.ck-fringe i:nth-child(1) { background: rgb(255,0,0); --x: -1; } .ck-fringe i:nth-child(2) { background: rgb(0,0,255); --x: 1; }
+@keyframes cl-ck-fringe-in { from { transform: translate(calc(var(--x) * 10px), calc(var(--x) * -4px)); } to { transform: none; } }
+/* Chips: four small squares fly out on the diagonals. */
+.ck-chips i { left: -2.5px; top: -2.5px; width: 5px; height: 5px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-chips var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+.ck-chips i:nth-child(1) { --x: -1; --y: -1; } .ck-chips i:nth-child(2) { --x: 1; --y: -1; } .ck-chips i:nth-child(3) { --x: 1; --y: 1; } .ck-chips i:nth-child(4) { --x: -1; --y: 1; }
+@keyframes cl-ck-chips { from { transform: translate(calc(var(--x) * 4px), calc(var(--y) * 4px)); } to { transform: translate(calc(var(--x) * 20px), calc(var(--y) * 20px)); } }
+/* Scan: one line steps down across the point. */
+.ck-scan i { left: -14px; top: -1.5px; width: 28px; height: 3px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-scan var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+@keyframes cl-ck-scan { from { transform: translateY(-13px); } to { transform: translateY(13px); } }
+/* Invert: a square turns the page under it, then a small one, then off. */
+.ck.ck-invert { mix-blend-mode: difference; }
+.ck-invert i { left: -14px; top: -14px; width: 28px; height: 28px; background: #fff; animation: cl-ck-invert var(--d133, 0.133s) steps(1, end) both; }
+@keyframes cl-ck-invert { 0% { transform: none; } 50%, 100% { transform: scale(0.4); } }
+/* Stair: three squares step away from the cursor, then leave. */
+.ck-stair i { left: -4px; top: -4px; width: 7px; height: 7px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-s1 var(--d267, 0.267s) steps(1, end) both; }
+.ck-stair i:nth-child(1) { transform: translate(-6px, -6px); } .ck-stair i:nth-child(2) { transform: translate(-14px, -14px); animation-name: cl-ck-s2; } .ck-stair i:nth-child(3) { transform: translate(-22px, -22px); animation-name: cl-ck-s3; }
+@keyframes cl-ck-s1 { 0%, 100% { visibility: visible; } }
+@keyframes cl-ck-s2 { 0% { visibility: hidden; } 25%, 100% { visibility: visible; } }
+@keyframes cl-ck-s3 { 0% { visibility: hidden; } 50%, 100% { visibility: visible; } }
 
 /* Look 6, Bracket: a dot, and corners that lock on to the target. */
 .dot { position: absolute; width: 6px; height: 6px; translate: -50% -50%; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); }
@@ -317,6 +361,7 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 /* A morph puts the drawing in place, so it does not enter again. */
 .art.mo .fx.pop, .art.mo .fx.in, .art.mo .fx.out { animation: none; }
 .art.tw .ch { animation: none; }
+.art.mv .ch { transition: none; }
 @keyframes cl-sr { from { transform: translate(5px, -2px); } to { transform: none; } }
 @keyframes cl-sb { from { transform: translate(-5px, 2px); } to { transform: none; } }
 
