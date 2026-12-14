@@ -380,7 +380,7 @@ export const BENCH = {
     ['weather', 'Weather', 0, 1, 0.01, 0.85],
     ['waves', 'Wave height', 0.2, 2, 0.05, 1],
     ['chop', 'Chop', 0.2, 2, 0.05, 1],
-    ['lean', 'Crest lean', 0, 1, 1, 1],
+    ['lean', 'Crest lean', 0, 1, 1, 0],
     ['foam', 'Foam', 0, 2, 0.05, 0.8],
     ['speed', 'Speed', 0.2, 3, 0.05, 1],
     ['hour', 'Hour', 5, 21, 0.1, 14],
