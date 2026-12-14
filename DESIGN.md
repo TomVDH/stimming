@@ -606,6 +606,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-12-06 | Tom: "Split by role" for text edges on the stage, after the Star Chart card read like a game UI ("drop shadow on the isoevka in star facts and thin black outline for the body font"). Iosevka control and label caps take the stroke; B612 reading text takes the halo (The Stage Text Edge Rule). | |
 | 2026-12-06 | Tom: "no black outlines for any of this text -- black outlines is ONLY for the signal bar and main menu bar". Star Chart's card and article lose the name's stroke and wear the halo; the card and article share one type set, the name in B612 700 caps. | |
 | 2026-12-06 | Tom: "we need reusable font and text components EVERYWHERE". Ten Text roles go to `shared/type.css` (`stimming-bard`). The label is B612 400 with a capital first letter (Tom: "B612, first cap"). Later that day Tom moves labels to Iosevka Term Slab and reading text to B612 at 15 px; heads stay Slab 800 caps. | 4 |
+| 2026-12-13 | Tom: "reset needs to globally be called 'arrow icon RESET'", "tray menus should get chevrons indicating they're openable". The bar draws the arrow before every Reset and a chevron on every action with a tray. | |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The redo is Signal Stim, the one bar since 2026-11-30.

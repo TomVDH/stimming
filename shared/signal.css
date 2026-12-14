@@ -38,7 +38,7 @@
 /* Sound that is off rests white. */
 .sg-snd[aria-pressed="false"] svg { color: var(--fg); opacity: 0.75; }
 .sg-caret { width: 0; height: 0; border: 4px solid transparent; border-bottom-color: currentColor; border-top: 0; }
-.sg-pick[aria-expanded="true"] .sg-caret { rotate: 180deg; }
+:is(.sg-pick, .sg-act)[aria-expanded="true"] .sg-caret { rotate: 180deg; }
 .sg-ui [data-disabled] { opacity: 0.4; pointer-events: none; }
 
 /* The flash box: white sides that close on the middle, as in the intro.
