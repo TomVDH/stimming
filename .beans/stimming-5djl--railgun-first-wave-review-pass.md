@@ -34,7 +34,7 @@ parent: stimming-e74b
 | `sky.js` | No | Yes: K2 sky, haze and noise in `sky/k2-*.glsl` | No | Debt. Port it after the first pass. |
 | `air.js`, `atmosphere.js` | No | Likely: `sky/air.glsl`, `sky/atmosphere.ts` | No | Compare them, then decide |
 | `daytime.js` | No | Yes: sun and sky turn in `sky/sun.ts` | No | Tom's answer 5: move. Shared bean, after stimming-uo2p. |
-| `clouddeck.ts` | No | Railgun's storm cells (`clouds/cellmarch.glsl`, `cell.glsl`, `layer.glsl`) are a source for it | No | Distant clouds come from the deck (stimming-tmuk). Railgun's cells feed into the deck. |
+| `clouddeck.ts` | No | Railgun's storm cells (`clouds/cellmarch.glsl`, `cell.glsl`, `layer.glsl`) are a source for it | No | Distant clouds come from the early deck, used as it is. Extensions go in the module (stimming-tmuk). |
 | `volnoise.ts` | No | Yes: `fx/volnoise.ts` (a different version, it reads `storms.js`) | No | Debt. Swap it after a same-frame check. |
 | `fire.js` (`volume()`), `smoke.js` | No | Volumes and trail march are toy-made (`fx/volumes.ts`, `fx/volfx.ts`, `rock/trail.ts`) | No | Assess only. Large-scale smoke may stay toy-owned. Ask Tom. |
 | `three-post.ts` | No | Bloom chain in `post/bloom.ts`, `post/chain.ts` | No | Debt. Port it after the first pass. |
@@ -55,7 +55,7 @@ parent: stimming-e74b
   - "inspire upcoming shared modules or bring improvements back"
 - Own findings:
   - Salvo touches 13 files: `src/setup.ts:90`, `play/charge.ts:84-110,204-206`, `play/shot.ts`, `ship/hit.ts:457-464`, `sound/hit.ts`, `qa.ts:105,163,293,449`, plus `salvo.js` and two tests. A stored `firemode: salvo` value must fall back to `rail`.
-  - Draft bean stimming-e39e ("alternative fire modes (Salvo, Siege)") goes against "salvo goes". Tom decides whether to scrap it.
+  - Draft bean stimming-e39e ("alternative fire modes (Salvo, Siege)") went against "salvo goes". Scrapped (Tom, 2026-12-13).
   - Bow shock: `fx/bowshock.ts:31` spans a fixed 6 radii and its nose sits at 1.3 radii (`:49`). It draws at `BAND.glows` with depth test on. The raymarched far country writes depth only in some passes (`world/farcountry.ts:232,289,314`). Check which pass lets the shock show through or cut off at the ridge.
   - Trail on the explosion: the tail already fades from its tip (`uCut`), drifts (`uDrift`) and swings aside (`uSwipe`) in `rock/trail.ts:31-38`. The fix extends these. No new train.
   - Rewind: `play/reset.ts` turns back the sky hour and fades to white. Nothing lifts the trail or the rock back up the sky.
