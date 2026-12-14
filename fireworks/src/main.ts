@@ -14,6 +14,7 @@ import { FLARE } from '../../shared/flare.js';
 import { SKY } from '../../shared/sky.js';
 import type { SettingRow } from '../../shared/stim.js';
 import { moduleRows, readRows } from '../../shared/devrows.js';
+import { slowTV } from '../../shared/slowtv.js';
 
 type Triple = [number, number, number];
 type Vec = THREE.Vector3;
@@ -3029,18 +3030,23 @@ function dimTick(dt: number) {
 
 /* ---------- slow TV ---------- */
 // Left alone, the barges keep a calm, sparse show going.
-// It starts 20 s after the last input and stops 10 min after it.
+// shared/slowtv times it: calm starts the show, the run-out ends it.
 // No salutes or strobes: unasked flashes stay out of slow TV.
-const SLOW_START = 20000, SLOW_END = 10 * 60 * 1000;
 const SLOW_SHELLS = ['peony', 'peony', 'chrysanthemum', 'chrysanthemum', 'willow', 'palm', 'kamuro', 'ring', 'pistil', 'saturn'];
 // The first input of any kind, the flash gate included, arms slow TV.
 let engaged = false, slowNext = 0;
+const tv = slowTV({
+  toy: 'fireworks',
+  armOnInput: true,
+  // The stopped loop restarts for the calm show.
+  onCalm: () => { if (!raf && !lost && visible && !document.hidden) raf = requestAnimationFrame(tick); },
+});
 const engage = () => { engaged = true; wake(); };
 addEventListener('pointerdown', engage, { capture: true });
 addEventListener('keydown', engage, { capture: true });
-const slowOn = (now: number) => engaged && !reduced() && !show && !finale && !press && now - lastInput > SLOW_START && now - lastInput < SLOW_END;
+const slowOn = () => engaged && !reduced() && !show && !finale && !press && tv.state === 'calm';
 function slowTick(now: number) {
-  if (!slowOn(now)) { slowNext = 0; return; }
+  if (!slowOn()) { slowNext = 0; return; }
   if (!slowNext) slowNext = now + 1500;
   if (now < slowNext) return;
   // Most beats are one shell; some a pair; now and then a short volley.
@@ -3155,13 +3161,15 @@ function tick(now: number) {
     }
   } finally {
     soundBed(lively);
-    if (visible && (lively || pace > 0 || slowOn(now) || (engaged && now - lastInput < SLOW_START))) raf = requestAnimationFrame(tick);
+    if (visible && (lively || pace > 0 || slowOn())) raf = requestAnimationFrame(tick);
     else { lastT = 0; updateLights(); draw(); kit.rest(() => !busy() && !pending()); }
   }
 }
 function wake() {
   if (lost) return;
   lastInput = performance.now();
+  // Only a visitor arms slow TV, never the page load.
+  if (engaged) tv.touch();
   if (!raf && visible && !document.hidden) raf = requestAnimationFrame(tick);
 }
 /* Performance ladder: slow frames step quality down a rung, never back up. */
@@ -3497,7 +3505,7 @@ const ui = initPage({ id: 'fireworks', bar: {
     { type: 'choice', id: 'water', label: 'Water', value: 'calm', options: [{ value: 'calm', label: 'Calm' }, { value: 'ripple', label: 'Ripple' }], onPick: setWater },
     { type: 'choice', id: 'bill', label: 'Bill', value: saved('bill') === 'on' ? 'on' : 'off', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }], onPick: setBill },
   ],
-  dev: [...devActs, ...fxToyRows, ...fxModRows, ...devTakes],
+  dev: [...devActs, ...fxToyRows, ...fxModRows, ...tv.devRows(), ...devTakes],
   quality: true,
   keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell'], ['v', 'change the view'], ['hold F', 'build a finale'], ['shift-click a shell', 'add it to your show']],
   // Bar v3 lists every input in How to play: one instruction per row.

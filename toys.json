@@ -1178,6 +1178,7 @@
     "version": "1.5",
     "emblem": "shared/emblems/fireworks.svg",
     "accent": "linear-gradient(100deg, oklch(0.74 0.21 20), oklch(0.9 0.18 90), oklch(0.76 0.18 300))",
+    "slowtv": { "calmMs": 20000, "sleepMs": 600000, "notice": true },
     "sound": true,
     "access": {
       "flash": "strobe",
