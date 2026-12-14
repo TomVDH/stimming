@@ -38,7 +38,7 @@ type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 14;
+export const SEA_VERSION = 15;
 export type SeaState = ReturnType<typeof seaState>;
 export type SeaUniforms = Surface['uniforms'];
 

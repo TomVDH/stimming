@@ -10,7 +10,8 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
-| v14 | (next commit) | Foam splits into Crest foam and Lull foam (shares of Foam), in Analytic and Field | "the foam slider needs to be split up with sub sliders -- crest foam, lull foam" |
+| v15 | (next commit) | Crest foam takes all breaking foam (roller caps, whitecaps, crest heads); Lull foam takes what stays behind (roller trails, Field foam, old foam, spume) | "the lull foam takes the whitecaps too" |
+| v14 | 378c93d3f | Foam splits into Crest foam and Lull foam (shares of Foam), in Analytic and Field | "the foam slider needs to be split up with sub sliders -- crest foam, lull foam" |
 | v13 | 19af3cbd6 | FX lab card: a still frame runs the FFT, so no seams before Play | "weird artefact and seaming ... goes away once we start playing" |
 | v12 | b5e233fba | Roller lulls back (the crest lines are gone), with their shader error fixed | "THE LINES ARE BACK" |
 | v11 | af3d4d56f | Milky at full Weather: the four rollers' foam joins as a union, not a sum | "MILKY SURFACE ... FIX THAT" |
