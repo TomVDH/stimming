@@ -109,11 +109,13 @@ export function vn2(x, y) {
 // Kinds 2 to 7 are leaf shapes: oak, maple, birch, palm leaflet, fern pinnule, blossom.
 // Leaf kinds for growLeaves. code: the shader shape. size: leaf length scale.
 // gap: spacing scale along a shoot. wr: blade width over length, 0 keeps the default.
-/** @type {Record<string, { code: number, size: number, gap: number, wr: number }>} */
+// The near twig: pair puts leaves in opposite pairs; stalk is the leaf stalk in metres;
+// node is the gap between nodes; thick scales the twig.
+/** @type {Record<string, { code: number, size: number, gap: number, wr: number, pair?: boolean, stalk?: number, node?: number, thick?: number }>} */
 export const LEAF_KINDS = {
   default: { code: 0, size: 1, gap: 1, wr: 0 },
   oak: { code: 2, size: 1.35, gap: 1.1, wr: 0.56 },
-  maple: { code: 3, size: 1.5, gap: 1.35, wr: 0.82 },
+  maple: { code: 3, size: 1.25, gap: 1.35, wr: 0.9, pair: true, stalk: 0.055, node: 0.15, thick: 1.3 },
   birch: { code: 4, size: 0.7, gap: 0.9, wr: 0.66 },
 };
 /**
@@ -236,7 +238,7 @@ export function growLeaves(seed = 7, { cover = 1, kind = 'default' } = {}) {
       const droop = depth ? 0.7 : 0.12;
       let s = 0, node = 0, side = rnd() < 0.5 ? 1 : -1;
       for (;;) {
-        const L = Math.min(len - s, (depth ? 0.07 : 0.1) * (0.8 + 0.4 * rnd()));
+        const L = Math.min(len - s, (depth ? 0.07 : K.node ?? 0.1) * (0.8 + 0.4 * rnd()));
         // Three pieces per internode, so the twig bends smoothly.
         for (let k = 0; k < 3; k++) {
           const l = L / 3, r0 = t0 + (t1 - t0) * s / len, r1 = t0 + (t1 - t0) * (s + l) / len;
@@ -247,15 +249,18 @@ export function growLeaves(seed = 7, { cover = 1, kind = 'default' } = {}) {
         if (s >= len - 1e-4) break;
         node++;
         const r = t0 + (t1 - t0) * s / len;
-        // The twig turns a little away from each leaf.
-        a -= side * (0.07 + 0.06 * rnd());
+        // The twig turns a little away from each leaf; opposite leaves keep it straight.
+        if (!K.pair) a -= side * (0.07 + 0.06 * rnd());
         // A bud in the leaf axil.
         stick(3, x, y, r * 2.4, a + side * 0.55, depth ? px : x, depth ? py : y, b, r * 0.85, r * 0.45, sway);
         // The leaf stalk, then the leaf, which bobs about the node.
-        const pa = a + side * (0.75 + 0.35 * rnd()), pl = 0.02 + 0.018 * rnd();
+        // Opposite kinds put a second leaf on the other side.
         const qx = depth ? px : x, qy = depth ? py : y;
-        stick(3, x, y, pl, pa, qx, qy, b, 0.0017, 0.0012, 1);
-        leaf(3, x + Math.cos(pa) * pl, y + Math.sin(pa) * pl, (depth ? 0.08 : 0.1) + 0.025 * rnd(), pa + side * 0.2, qx, qy, b, { flutter: 0.8 });
+        for (const sd of K.pair ? [side, -side] : [side]) {
+          const pa = a + sd * (0.75 + 0.35 * rnd()), pl = (K.stalk ?? 0.02) * (1 + 0.9 * rnd());
+          stick(3, x, y, pl, pa, qx, qy, b, K.stalk ? 0.0021 : 0.0017, K.stalk ? 0.0014 : 0.0012, 1);
+          leaf(3, x + Math.cos(pa) * pl, y + Math.sin(pa) * pl, (depth ? 0.08 : 0.1) + 0.025 * rnd(), pa + sd * 0.2, qx, qy, b, { flutter: 0.8 });
+        }
         // Side twigs from a few nodes, on the far side from the leaf.
         if (!depth && (node === 2 || node === 4 || node === 6)) twig(x, y, a - side * (0.6 + 0.25 * rnd()), 0.2 + 0.14 * rnd(), r * 0.62, 0.0018, 1);
         side = -side;
@@ -266,7 +271,7 @@ export function growLeaves(seed = 7, { cover = 1, kind = 'default' } = {}) {
       leaf(3, x, y, 0.06 + 0.015 * rnd(), a + 0.45, qx, qy, b, { flutter: 0.8 });
       leaf(3, x, y, 0.05 + 0.015 * rnd(), a - 0.5, qx, qy, b, { flutter: 0.8 });
     };
-    twig(1.3, 1.0, -2.62, 1.45, 0.009, 0.0022, 0);
+    twig(1.3, 1.0, -2.62, 1.45, 0.009 * (K.thick ?? 1), 0.0022 * (K.thick ?? 1), 0);
   }
 
   return {
@@ -471,14 +476,15 @@ void main() {
     if (k > 2.5 && k < 3.5 || k > 6.5) {
       // Maple and blossom: five lobes round a centre.
       bool maple = k < 3.5;
-      float c = maple ? 0.6 : 0.5, R = maple ? 0.4 : 0.5;
+      float c = maple ? 0.52 : 0.5, R = maple ? 0.48 : 0.5;
       vec2 q = vec2((u - c * len) / (R * len), (v - vS.w * 0.5) / max(hw, 1e-5));
       float th = atan(q.y, q.x), lobe = abs(cos(2.5 * th));
       float r;
       if (maple) {
         // Pointed lobes, the two lowest smaller, a toothed edge.
-        r = (0.46 + 0.4 * pow(lobe, 1.4) + 0.14 * pow(lobe, 14.0)) * (1.0 - 0.3 * smoothstep(1.8, 2.7, abs(th)));
-        r *= 1.0 - 0.045 * abs(sin(th * 17.5));
+        // Broad lobes with a few large teeth, as a Norway maple.
+        r = (0.58 + 0.3 * pow(lobe, 1.2) + 0.12 * pow(lobe, 12.0)) * (1.0 - 0.28 * smoothstep(1.8, 2.7, abs(th)));
+        r *= 1.0 - 0.07 * pow(abs(sin(th * 12.5)), 3.0);
       } else {
         // Round petals, each with a small notch at its tip.
         r = (0.5 + 0.5 * pow(lobe, 0.45)) * (1.0 - 0.14 * pow(lobe, 40.0));
