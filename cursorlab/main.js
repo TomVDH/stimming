@@ -21,13 +21,20 @@ const MID = [16, 16];
 // A morph frame: the body and hotspot that the base draws return once.
 let tween = null;
 
+// The Shard's half width at its back, in units (Tom, 2026-12-14: "a width for the shard slider").
+// Its back corners sit at (18 + SW, 18 - SW) and (18 - SW, 18 + SW).
+let SW = Math.max(1.5, Math.min(5, +(localStorage.getItem('cursorlab.width') ?? 3)));
+const SB = () => [18 + SW, 18 - SW];
+const SC = () => [18 - SW, 18 + SW];
+
 // ---------- the set: a root shape and a loading form, both switchable ----------
 // Each root points up and left; at is where a role's mark sits beside it.
 const ROOTS = {
   wedge: { name: 'Wedge', polys: ['3,2 3,22 8.5,16.5 16.5,16.5'], tip: [3, 2], at: [16.5, 18] },
   chevron: { name: 'Chevron', polys: ['2,2 19.5,6.5 15,11 8.5,8.5 11,15 6.5,19.5'], tip: [2, 2], at: [15, 15] },
   dart: { name: 'Dart', polys: ['2,2 20,9 11,11 9,20'], tip: [2, 2], at: [16, 16] },
-  shard: { name: 'Shard', polys: ['2,2 21,15 15,21'], tip: [2, 2], at: [19, 19] },
+  // The Shard's back corners follow the Width slider (SW); 3 is the drawn Shard.
+  shard: { name: 'Shard', get polys() { return [`2,2 ${SB().join(',')} ${SC().join(',')}`]; }, tip: [2, 2], at: [19, 19] },
   kite: { name: 'Kite', polys: ['2,2 15,6 19,19 6,15'], tip: [2, 2], at: [20, 20] },
   pip: { name: 'Pip', polys: ['2,2 11,2 11,11 2,11'], tip: [2, 2], at: [13, 13] },
   glitch: { name: 'Glitch', polys: ['3,2 7.7,7 3,7', '6,8 11.6,8 15.8,12.5 6,12.5', '1.5,13.5 12.2,13.5 15,16.5 1.5,16.5', '4.5,17.5 9,17.5 4.5,22'], tip: [3, 2], at: [17, 18] },
@@ -65,15 +72,15 @@ const SOFT = 'rgb(196,193,208)';
 let nestSize = Math.max(4, Math.min(7, +localStorage.getItem('cursorlab.nestsq') || 5.5));
 const nested = () => nestFit === 'nest' && shape === 'shard';
 // The notch's corner (q, q) sits just behind the back corners' line (x or y 15).
-const NOTCH = 15.4;
+const NOTCH = () => 18 - SW + 0.4;
 // The square stands OFFSET clear of the notch's corner (Tom, 2026-12-14: "the nested square is not offset!!"); and its side.
 let OFFSET = Math.max(0, Math.min(6, +(localStorage.getItem('cursorlab.offset') ?? 4)));
-const nest = () => ({ x: NOTCH + OFFSET, s: nestSize, q: NOTCH });
+const nest = () => ({ x: NOTCH() + OFFSET, s: nestSize, q: NOTCH() });
 // The Shard with a square notch cut into its back edge.
 function crook(fill = W, c = '') {
   const { q } = nest();
   const r = 36 - q;
-  return `<polygon class="fx ${c}" points="2,2 21,15 ${r},${q} ${q},${q} ${q},${r} 15,21" ${solid(fill)}/>`;
+  return `<polygon class="fx ${c}" points="2,2 ${SB().join(',')} ${r},${q} ${q},${q} ${q},${r} ${SC().join(',')}" ${solid(fill)}/>`;
 }
 // The root that carries a square: the crook when nested.
 const back = (fill = W, c = '') => (nested() ? crook(fill, c) : root(fill, c));
@@ -97,8 +104,7 @@ const GAP = 1.6;
 // Tom, 2026-12-14: "it cuts through the sides rather than the bottom", "protrude backwards".
 const INSET = 0.12;
 const TAIL = 7;
-const SB = [21, 15];
-const SC = [15, 21];
+
 // The line through p and q, moved by d toward point t; as a point and a direction.
 function shifted(p, q, d, t) {
   const dx = q[0] - p[0];
@@ -121,25 +127,27 @@ const SPACE = 3;
 function straightTip(fill, down) {
   const g = (down ? 0.6 : SPACE) * Math.SQRT2;
   // A point on the Shard's edges where x + y is c.
-  const at = c => { const t = (c - 4) / 32; return [[2 + 19 * t, 2 + 13 * t], [2 + 13 * t, 2 + 19 * t]]; };
+  const at = c => { const t = (c - 4) / 32; return [[2 + (16 + SW) * t, 2 + (16 - SW) * t], [2 + (16 - SW) * t, 2 + (16 + SW) * t]]; };
   const [a, b] = at(CUT);
   const [c, d] = at(CUT + g);
   const front = `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${pt(a)} ${pt(b)}" ${solid(fill)}/>`;
-  const rear = `<polygon class="fx${tailAcc === 'on' ? ' acc' : ''}" points="${pt(c)} 21,15 15,21 ${pt(d)}" ${solid(fill)}/>`;
+  const rear = `<polygon class="fx${tailAcc === 'on' ? ' acc' : ''}" points="${pt(c)} ${SB().join(',')} ${SC().join(',')} ${pt(d)}" ${solid(fill)}/>`;
   return front + rear;
 }
 function splitTip(fill, down) {
+  const SBv = SB();
+  const SCv = SC();
   const g = down ? 0.6 : GAP;
   const P = [CUT / 2, CUT / 2];
   // The arms leave through the back edge, INSET of its length in from each corner.
-  const bi = [SB[0] + (SC[0] - SB[0]) * INSET, SB[1] + (SC[1] - SB[1]) * INSET];
-  const ci = [SC[0] + (SB[0] - SC[0]) * INSET, SC[1] + (SB[1] - SC[1]) * INSET];
+  const bi = [SBv[0] + (SCv[0] - SBv[0]) * INSET, SBv[1] + (SCv[1] - SBv[1]) * INSET];
+  const ci = [SCv[0] + (SBv[0] - SCv[0]) * INSET, SCv[1] + (SBv[1] - SCv[1]) * INSET];
   // The back's front edges: each arm moved back by the gap.
   const l1 = shifted(P, bi, g, ci);
   const l2 = shifted(P, ci, g, bi);
   // The back piece's tail stands TAIL past the back edge, along x + y.
   const tail = [[(36 + TAIL) / 2, (36 + TAIL) / 2], [1, -1]];
-  const front = `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${pt(SB)} ${pt(bi)} ${pt(P)} ${pt(ci)} ${pt(SC)}" ${solid(fill)}/>`;
+  const front = `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${pt(SBv)} ${pt(bi)} ${pt(P)} ${pt(ci)} ${pt(SCv)}" ${solid(fill)}/>`;
   // The accent is a class: the page's CSS fills it, so a style's recolour of white leaves it be.
   const rear = `<polygon class="fx${tailAcc === 'on' ? ' acc' : ''}" points="${pt(cross(l1, l2))} ${pt(cross(l1, tail))} ${pt(cross(l2, tail))}" ${solid(fill)}/>`;
   return front + rear;
@@ -1070,7 +1078,7 @@ function trace(f, flat) {
 // The current state's field; a state is measured once.
 function fieldNow() {
   const own = look === 'glyph';
-  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}|${OFFSET}`;
+  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}|${OFFSET}|${SW}`;
   if (!fields.has(k)) {
     if (fields.size > 24) fields.clear();
     const [body, hot] = (own ? glyphLook : shapes)(role, down);
@@ -1139,7 +1147,7 @@ function paint() {
   cur.className = base + (cur.classList.contains('boxed') ? ' boxed' : '') + (cur.classList.contains('tip') ? ' tip' : '');
   for (const g of ghosts) g.className = `ghost l-${look}`;
   layer.className = base;
-  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}|${OFFSET}`;
+  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}|${OFFSET}|${SW}`;
   if (k === key) return;
   key = k;
   const ghost = () => { for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : ''; };
@@ -1414,7 +1422,7 @@ function marks() {
   const at = (keys, k) => keys.indexOf(k) + 1;
   document.getElementById('pick').innerHTML = [
     LEGACY.includes(look) ? code('LG', at(LEGACY, look)) : LOOKS[look] ? code('ST', at(SHORT, look)) : 'ST-00',
-    code('SH', at(Object.keys(ROOTS), shape)),
+    code('SH', at(Object.keys(ROOTS), shape)) + (shape === 'shard' ? ` w${SW}` : ''),
     code('LD', at(Object.keys(LOADS), load)),
     code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}/${OFFSET}` : ''),
     code('HV', at(Object.keys(HOVERS), hover)) + (hover !== 'square' ? ` ${CUT}` : ''),
@@ -1493,6 +1501,18 @@ cutter.addEventListener('input', () => {
   CUT = +cutter.value;
   localStorage.setItem('cursorlab.apex', cutter.value);
   showCut();
+  key = '';
+  marks();
+  paint();
+});
+const widther = document.getElementById('width');
+const showWidth = () => { document.getElementById('widthv').textContent = `${SW}`; };
+widther.value = String(SW);
+showWidth();
+widther.addEventListener('input', () => {
+  SW = +widther.value;
+  localStorage.setItem('cursorlab.width', widther.value);
+  showWidth();
   key = '';
   marks();
   paint();

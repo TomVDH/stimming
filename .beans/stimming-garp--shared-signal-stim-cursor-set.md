@@ -109,5 +109,6 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Lab defaults: Blend 3, 12 fps, size 110, Split above 50 px a second (Tom, 2026-12-14)
 - [x] Split accent (AT): the split's back shard in the toy accent; under Split only the first channel carries it, so it stays true (Tom, 2026-12-14)
 - [x] Hover gets Straight to try: one cut square to the axis at Split at, a 3 unit gap along the axis (Tom, 2026-12-14: 'make the split straight and spaced for a try out'); the nested square stands clear of the notch's corner; a Square offset slider, 0 to 6, 4 by default (Tom, 2026-12-14: 'the nested square is not offset!!', 'needs to be offset way more!!')
+- [x] Shard width slider (SW, 1.5 to 5, 3 by default): the back corners move; the notch, the split, the straight cut and the nest follow (Tom, 2026-12-14: 'a width for the shard slider too')
 - [ ] Tom calibrates Hover, Split at, Fit, the square and Grey in the lab
 - [ ] shared/cursor.js takes the pick (bean stimming-auhu)
