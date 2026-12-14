@@ -1,7 +1,7 @@
 // Contour map terrain: one square grid of heights in metres, on the CPU.
 // The brush raises or digs; the sea floods in from the open edges.
 
-import { drain } from './fill.js?v=20261213d';
+import { drain } from './fill.js?v=20261213i';
 
 export const N = 512;
 // Metres per cell: the sheet is about 20 km across.
@@ -197,8 +197,183 @@ function planetFbm(x, y, z) {
   for (let k = 0; k < 5; k++) { s += a * vnoise3(x, y, z); x = x * 2.03 + 1.7; y = y * 2.03 + 1.7; z = z * 2.03 + 1.7; a *= 0.5; }
   return s;
 }
-export function planetH(x, y, z) {
-  return (planetFbm(x * 2.1 + 4, y * 2.1 + 4, z * 2.1 + 4) - 0.56) * 3600;
+// A planet seed shifts every noise lookup by a fixed offset; seed 0 is the first planet.
+// o[3] moves the coast level, so about 28 percent of each new planet is land.
+const offs = new Map(), NO_OFF = [0, 0, 0, 0.56], LAND = 0.28;
+export function planetOff(seed = 0) {
+  if (!seed) return NO_OFF;
+  let o = offs.get(seed);
+  if (o) return o;
+  const r = mulberry(seed);
+  o = [r() * 400 - 200, r() * 400 - 200, r() * 400 - 200, 0.56];
+  // A coarse lon and lat grid, weighted by area, finds the level.
+  const vs = [], ws = [];
+  for (let j = 0; j < 32; j++) {
+    const lat = (0.5 - (j + 0.5) / 32) * Math.PI, cl = Math.cos(lat), y = Math.sin(lat);
+    for (let i = 0; i < 64; i++) {
+      const lon = ((i + 0.5) / 64 - 0.5) * 2 * Math.PI, x = cl * Math.sin(lon), z = cl * Math.cos(lon);
+      vs.push(planetFbm(x * 2.1 + 4 + o[0], y * 2.1 + 4 + o[1], z * 2.1 + 4 + o[2])); ws.push(cl);
+    }
+  }
+  const idx = vs.map((_, k) => k).sort((a, b) => vs[b] - vs[a]), tot = ws.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  for (const k of idx) { acc += ws[k]; if (acc >= LAND * tot) { o[3] = vs[k]; break; } }
+  offs.set(seed, o);
+  return o;
+}
+export function planetH(x, y, z, seed = 0) {
+  const o = planetOff(seed);
+  return (planetFbm(x * 2.1 + 4 + o[0], y * 2.1 + 4 + o[1], z * 2.1 + 4 + o[2]) - o[3]) * 3600;
+}
+
+/* ---------- map-scale detail, fixed to the planet ---------- */
+// Neighbouring sheets agree, because detail reads the planet point, not the sheet cell.
+// The globe shader mirrors these functions; change both together.
+// DS scales the 3D noise to the old 2D noise's spread.
+export const DS = 0.8;
+// One corner's gradient dot, as in noise3; the hash runs in 32-bit integers.
+function gdot(i, j, k, a, b, c) {
+  let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  h = (h ^ (h >>> 16)) & 15;
+  const u = h < 8 ? a : b, v = h < 4 ? b : h === 12 || h === 14 ? a : c;
+  return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
+}
+// The same value as noise3, with no closures, for the sheet cut.
+function noiseD(x, y, z) {
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
+  const a = x - X, b = y - Y, c = z - Z;
+  const u = a * a * a * (a * (a * 6 - 15) + 10), v = b * b * b * (b * (b * 6 - 15) + 10), w = c * c * c * (c * (c * 6 - 15) + 10);
+  const g000 = gdot(X, Y, Z, a, b, c), g100 = gdot(X + 1, Y, Z, a - 1, b, c);
+  const g010 = gdot(X, Y + 1, Z, a, b - 1, c), g110 = gdot(X + 1, Y + 1, Z, a - 1, b - 1, c);
+  const g001 = gdot(X, Y, Z + 1, a, b, c - 1), g101 = gdot(X + 1, Y, Z + 1, a - 1, b, c - 1);
+  const g011 = gdot(X, Y + 1, Z + 1, a, b - 1, c - 1), g111 = gdot(X + 1, Y + 1, Z + 1, a - 1, b - 1, c - 1);
+  const x00 = g000 + (g100 - g000) * u, x10 = g010 + (g110 - g010) * u, x01 = g001 + (g101 - g001) * u, x11 = g011 + (g111 - g011) * u;
+  const y0 = x00 + (x10 - x00) * v, y1 = x01 + (x11 - x01) * v;
+  return y0 + (y1 - y0) * w;
+}
+// Frequencies per radian: the old sheet scales over the patch's half-width.
+export const K_MT = 3.1 / PATCH, K_LD = 14 / PATCH, K_SD = 10 / PATCH, K_RK = 7 / PATCH;
+// Ridged 3D noise for mountain ranges, five octaves.
+function ridged3(x, y, z) {
+  let sum = 0, amp = 0.6, f = 1, w = 1;
+  for (let o = 0; o < 5; o++) {
+    let r = 1 - Math.abs(noiseD(x * f, y * f, z * f) * DS * 1.5);
+    r *= r * w;
+    w = clamp(r * 1.6, 0, 1);
+    sum += r * amp; amp *= 0.5; f *= 2.03;
+  }
+  return sum;
+}
+// A normalised 3D fbm with a lacunarity and a gain.
+function fbmD(x, y, z, oct, lac = 2, gain = 0.5) {
+  let sum = 0, amp = 1, f = 1, norm = 0;
+  for (let o = 0; o < oct; o++) { sum += noiseD(x * f, y * f, z * f) * DS * amp; norm += amp; amp *= gain; f *= lac; }
+  return sum / norm;
+}
+// The map height at a planet point over its base height, in metres.
+export function planetDetail(x, y, z, base, seed = 0) {
+  const o = planetOff(seed);
+  let m;
+  if (base > 0) {
+    const mount = Math.min(1.2, ridged3(x * K_MT + 7 + o[1], y * K_MT - 2 + o[2], z * K_MT + 3 + o[0]));
+    m = base + 900 * Math.pow(mount, 1.5) * smooth(0, 600, base) + 240 * fbmD(x * K_LD + 11.3 + o[2], y * K_LD - 4.1 + o[0], z * K_LD + 2.7 + o[1], 4) * smooth(0, 80, base);
+    // Detail must not flip the coast.
+    m = Math.max(m, base * 0.15);
+  } else {
+    m = base + 80 * fbmD(x * K_SD + 5 + o[0], y * K_SD + 1 + o[2], z * K_SD - 3 + o[1], 3) * smooth(0, 80, -base);
+    m = Math.min(m, base * 0.15);
+  }
+  return clamp(m, H_MIN, H_MAX);
+}
+// The planet's map height on a lon and lat grid, W by H, in the planet's frame.
+// Row 0 is the north edge; texel centres sit half a texel in. The globe samples it.
+export function bakePlanet(W, H, seed = 0) {
+  const out = new Float32Array(W * H);
+  for (let j = 0; j < H; j++) {
+    const lat = (0.5 - (j + 0.5) / H) * Math.PI, cl = Math.cos(lat), y = Math.sin(lat);
+    for (let i = 0; i < W; i++) {
+      const lon = ((i + 0.5) / W - 0.5) * 2 * Math.PI, x = cl * Math.sin(lon), z = cl * Math.cos(lon);
+      out[j * W + i] = planetDetail(x, y, z, planetH(x, y, z, seed), seed);
+    }
+  }
+  return out;
+}
+// The rock grain at a planet point.
+export const planetRock = (x, y, z, seed = 0) => { const o = planetOff(seed); return 0.62 + 0.8 * (0.5 + fbmD(x * K_RK + 11 + o[0], y * K_RK - 4 + o[1], z * K_RK + 6 + o[2], 4, 2.1, 0.55)); };
+
+/* ---------- stored sheets ---------- */
+// The planet keeps each sheet the user made or edited.
+// A stored sheet: { id, world (column-major 3x3), cen, h (Float32), rock (Uint8), sea }.
+// Its weight eases in over its last 6 percent, as the sheet melts into the globe.
+export const KEEP_FEATHER = 0.06 * N;
+// A new front this close to a stored sheet's middle takes that sheet back whole.
+export const REUSE_ANG = 6 * 2 * PATCH / N;
+// The angle from a sheet's middle to its corner is about 0.78 rad.
+const COS_REACH = Math.cos(0.79), COS_PAIR = Math.cos(1.6);
+// Rock grain packs into one byte, 0.5 to 1.5.
+export const packRock = r => { const o = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) o[i] = clamp(Math.round((r[i] - 0.5) * 255), 0, 255); return o; };
+export const unpackRock = q => { const o = new Float32Array(q.length); for (let i = 0; i < q.length; i++) o[i] = 0.5 + q[i] / 255; return o; };
+// The planet direction of a sheet's middle: the third column of its frame.
+export const cenOf = w => [w[6], w[7], w[8]];
+// Samples a stored sheet at a planet point. Returns its weight, 0 outside.
+// o[0] takes the height and o[1] the rock grain.
+export function sampleStored(e, x, y, z, o) {
+  const c = e.cen;
+  if (c[0] * x + c[1] * y + c[2] * z < COS_REACH) return 0;
+  const w = e.world, lx = w[0] * x + w[1] * y + w[2] * z, ly = w[3] * x + w[4] * y + w[5] * z, lz = w[6] * x + w[7] * y + w[8] * z;
+  if (lz <= 0) return 0;
+  const cx = (Math.atan2(lx, lz) / PATCH * 0.5 + 0.5) * N - 0.5, cy = (-Math.asin(clamp(ly, -1, 1)) / PATCH * 0.5 + 0.5) * N - 0.5;
+  const ed = Math.min(cx + 0.5, N - 0.5 - cx, cy + 0.5, N - 0.5 - cy);
+  if (ed <= 0) return 0;
+  const fx0 = clamp(cx, 0, N - 1.001), fy0 = clamp(cy, 0, N - 1.001), i = Math.floor(fx0), j = Math.floor(fy0), fx = fx0 - i, fy = fy0 - j, k = j * N + i;
+  const h = e.h, a = h[k] + (h[k + 1] - h[k]) * fx, b = h[k + N] + (h[k + N + 1] - h[k + N]) * fx;
+  o[0] = a + (b - a) * fy;
+  o[1] = e.rock ? 0.5 + e.rock[k] / 255 : 1;
+  return smooth(0, KEEP_FEATHER, ed);
+}
+// The stored sheet whose middle lies within REUSE_ANG of a frame's middle, or null.
+export function findReuse(list, w) {
+  const c = cenOf(w), lim = Math.cos(REUSE_ANG);
+  let best = null, bd = lim;
+  for (const e of list) { const d = e.cen[0] * c[0] + e.cen[1] * c[1] + e.cen[2] * c[2]; if (d >= bd) { bd = d; best = e; } }
+  return best;
+}
+// The stored sheets that may overlap a sheet with frame w.
+export const nearStored = (list, w) => { const c = cenOf(w); return (list || []).filter(e => e.cen[0] * c[0] + e.cen[1] * c[1] + e.cen[2] * c[2] > COS_PAIR); };
+// Rows j0 to j1 of the planet grid: the base heights with the stored sheets laid over, oldest first.
+export function stampPlanet(base, out, W, H, list, j0, j1) {
+  const o = [0, 0];
+  for (let j = j0; j <= j1; j++) {
+    const lat = (0.5 - (j + 0.5) / H) * Math.PI, cl = Math.cos(lat), y = Math.sin(lat);
+    for (let i = 0; i < W; i++) {
+      const lon = ((i + 0.5) / W - 0.5) * 2 * Math.PI, x = cl * Math.sin(lon), z = cl * Math.cos(lon), c = j * W + i;
+      let v = base[c];
+      for (const e of list) { const k = sampleStored(e, x, y, z, o); if (k > 0) v += (o[0] - v) * k; }
+      out[c] = v;
+    }
+  }
+}
+// The planet grid's rows that a sheet with frame w can touch, as [j0, j1].
+export function rowsOf(w, H) {
+  const lat = Math.asin(clamp(w[7], -1, 1));
+  const j0 = Math.floor((0.5 - (lat + 0.8) / Math.PI) * H - 0.5), j1 = Math.ceil((0.5 - (lat - 0.8) / Math.PI) * H - 0.5);
+  return [clamp(j0, 0, H - 1), clamp(j1, 0, H - 1)];
+}
+// Float to half float, round to nearest, for a grid the GPU takes as is.
+export function halfOf(a) {
+  const f = new Float32Array(1), u = new Uint32Array(f.buffer), o = new Uint16Array(a.length);
+  for (let i = 0; i < a.length; i++) {
+    f[0] = a[i];
+    const x = u[0], s = (x >>> 16) & 0x8000;
+    let e = ((x >>> 23) & 0xff) - 112, m = x & 0x7fffff;
+    if (e <= 0) { o[i] = s; continue; }
+    if (e >= 31) { o[i] = s | 0x7c00; continue; }
+    m += 0x1000;
+    if (m & 0x800000) { m = 0; e++; }
+    o[i] = s | (e << 10) | (m >>> 13);
+  }
+  return o;
 }
 
 export function makeTerrain() {
@@ -212,6 +387,8 @@ export function makeTerrain() {
   let front = [], ramp = new Set(), seed = 1;
   // The sea surface in metres; the sea floods the cells below it.
   let sea = 0, strikes = 0;
+  // fit: the sheet's edge matches the planet, so it melts into the globe's own land.
+  let fit = false;
 
   const mark = (d, x0, y0, x1, y1) => {
     d[0] = Math.min(d[0], x0); d[1] = Math.min(d[1], y0);
@@ -360,28 +537,83 @@ export function makeTerrain() {
   }
 
   // The sheet cut from the planet: its far-land noise, plus map-scale detail.
-  function fillWorld(w, g) {
-    const { n4, fbm, ridged } = g;
+  // All noise reads the planet point, so two sheets agree where they overlap.
+  function fillWorld(w, ps = 0) {
     for (let j = 0; j < N; j++) {
       const v = (j + 0.5) / N * 2 - 1, lat = -v * PATCH, cl = Math.cos(lat), yl = Math.sin(lat);
       for (let i = 0; i < N; i++) {
         const u = (i + 0.5) / N * 2 - 1, lon = u * PATCH, c = j * N + i;
         const xl = cl * Math.sin(lon), zl = cl * Math.cos(lon);
         // The world matrix is column-major; it turns the sheet's frame into the planet's.
-        const base = planetH(w[0] * xl + w[3] * yl + w[6] * zl, w[1] * xl + w[4] * yl + w[7] * zl, w[2] * xl + w[5] * yl + w[8] * zl);
-        rock[c] = 0.62 + 0.8 * (0.5 + fbm(n4, u * 7 + 11, v * 7 - 4, 4, 2.1, 0.55));
-        let m;
-        if (base > 0) {
-          const mount = Math.min(1.2, ridged(u * 3.1 + 7, v * 3.1 - 2));
-          m = base + 900 * Math.pow(mount, 1.5) * smooth(0, 600, base) + 240 * fbm(n4, u * 14, v * 14, 4) * smooth(0, 80, base);
-          // Detail must not flip the coast.
-          m = Math.max(m, base * 0.15);
-        } else {
-          m = base + 80 * fbm(n4, u * 10, v * 10, 3) * smooth(0, 80, -base);
-          m = Math.min(m, base * 0.15);
-        }
-        h[c] = clamp(m, H_MIN, H_MAX);
+        const x = w[0] * xl + w[3] * yl + w[6] * zl, y = w[1] * xl + w[4] * yl + w[7] * zl, z = w[2] * xl + w[5] * yl + w[8] * zl;
+        rock[c] = planetRock(x, y, z, ps);
+        h[c] = planetDetail(x, y, z, planetH(x, y, z, ps), ps);
       }
+    }
+  }
+  // The planet point of a cell centre in frame w.
+  const pointOf = (w, i, j, p) => {
+    const v = (j + 0.5) / N * 2 - 1, u = (i + 0.5) / N * 2 - 1, lat = -v * PATCH, lon = u * PATCH, cl = Math.cos(lat);
+    const xl = cl * Math.sin(lon), yl = Math.sin(lat), zl = cl * Math.cos(lon);
+    p[0] = w[0] * xl + w[3] * yl + w[6] * zl; p[1] = w[1] * xl + w[4] * yl + w[7] * zl; p[2] = w[2] * xl + w[5] * yl + w[8] * zl;
+  };
+  // Lays stored sheets over a cut sheet, oldest first, each feathered at its own edge.
+  // It runs after the drain, so a stored pit keeps its water.
+  function overlayStored(w, list) {
+    list = nearStored(list, w);
+    if (!list.length) return;
+    const p = [0, 0, 0], o = [0, 0];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      pointOf(w, i, j, p);
+      const c = j * N + i;
+      for (const e of list) {
+        const k = sampleStored(e, p[0], p[1], p[2], o);
+        if (k > 0) { h[c] += (o[0] - h[c]) * k; rock[c] += (o[1] - rock[c]) * k; }
+      }
+    }
+  }
+  // Eases a made land's outer band into the planet, so it sits in its ocean.
+  // The band is the outer 12 percent of the sheet; the outer 4 percent is the planet itself.
+  // The target is the planet, with any stored sheet there laid over it.
+  function blendPlanet(pl) {
+    const w = pl.world, ps = pl.seed || 0, list = nearStored(pl.stored, w);
+    const B0 = 0.04 * N, B1 = 0.12 * N, S = 2, M = N / S + 1, WARP = 9;
+    // The planet runs on every second cell only, in the band; a bilinear read fills the rest.
+    const ph = new Float32Array(M * M), pr = new Float32Array(M * M), p = [0, 0, 0], o = [0, 0];
+    for (let b = 0; b < M; b++) for (let a = 0; a < M; a++) {
+      const i = Math.min(a * S, N - 1), j = Math.min(b * S, N - 1);
+      if (Math.min(i, j, N - 1 - i, N - 1 - j) > B1 + WARP + S) continue;
+      pointOf(w, i, j, p);
+      let hv = planetDetail(p[0], p[1], p[2], planetH(p[0], p[1], p[2], ps), ps), rv = planetRock(p[0], p[1], p[2], ps);
+      for (const e of list) { const k = sampleStored(e, p[0], p[1], p[2], o); if (k > 0) { hv += (o[0] - hv) * k; rv += (o[1] - rv) * k; } }
+      ph[b * M + a] = hv; pr[b * M + a] = rv;
+    }
+    const at2 = (g, x, y) => {
+      const a = Math.min(Math.floor(x), M - 2), b = Math.min(Math.floor(y), M - 2), fx = x - a, fy = y - b, k = b * M + a;
+      const u = g[k] + (g[k + 1] - g[k]) * fx, v = g[k + M] + (g[k + M + 1] - g[k + M]) * fx;
+      return u + (v - u) * fy;
+    };
+    // t is 1 at the edge and 0 inside; a slow noise makes the band's inner line ragged.
+    const t = new Float32Array(N * N), hb = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const c = j * N + i, e = Math.min(i, j, N - 1 - i, N - 1 - j);
+      hb[c] = h[c];
+      if (e > B1 + WARP) continue;
+      const tt = 1 - smooth(B0, B1, e + WARP * noiseD(i / 37 + 0.5, j / 37 + 0.5, 3.7 + ps % 97) * 1.4);
+      if (tt <= 0) continue;
+      t[c] = tt;
+      const x = Math.min(i / S, M - 1), y = Math.min(j / S, M - 1);
+      hb[c] = h[c] + (at2(ph, x, y) - h[c]) * tt;
+      rock[c] += (at2(pr, x, y) - rock[c]) * tt;
+    }
+    // Coast rule: in the band a cell takes the sign of the smoothed field, so no slivers form.
+    const sm = blur(hb, 3, 1);
+    for (let c = 0; c < N * N; c++) {
+      const tt = t[c];
+      if (tt <= 0) { continue; }
+      const v = hb[c], s0 = sm[c], f = s0 > 0 ? Math.max(v, s0 * 0.15) : Math.min(v, s0 * 0.15);
+      const k = smooth(0, 0.15, tt) * (1 - smooth(0.85, 1, tt));
+      h[c] = clamp(v + (f - v) * k, H_MIN, H_MAX);
     }
   }
 
@@ -410,7 +642,7 @@ export function makeTerrain() {
       return sum;
     };
     if (kind === 'strangereal') fillStrange(mask, { n2, n4, fbm, ridged });
-    else if (kind === 'world') fillWorld(opts.world, { n4, fbm, ridged });
+    else if (kind === 'world') fillWorld(opts.world, opts.pseed || 0);
     else if (kind !== 'coast') fillKind(kind, rand, { n1, n2, n4, fbm, ridged });
     else {
       // The coast's direction and the land's side change with each seed.
@@ -440,8 +672,13 @@ export function makeTerrain() {
         }
       }
     }
+    // A made land off the egg eases into the planet round it.
+    if (opts?.planet && kind !== 'world' && kind !== 'strangereal') blendPlanet(opts.planet);
+    fit = kind === 'world' || (!!opts?.planet && kind !== 'strangereal');
     // Noise leaves pits everywhere; a real land drains, bar its large basins.
     drain(h, N);
+    // Stored sheets lie over a cut after the drain, so their pits keep their water.
+    if (kind === 'world' && opts.stored?.length) overlayStored(opts.world, opts.stored);
     floodAll();
     mark(dirtyH, 0, 0, N - 1, N - 1);
     mark(dirtyW, 0, 0, N - 1, N - 1);
@@ -702,11 +939,12 @@ export function makeTerrain() {
     get flooding() { return front.length > 0 || ramp.size > 0; },
     get frontSize() { return front.length; },
     get seed() { return seed; },
+    get fit() { return fit; },
     rock,
     // Takes a sheet cut elsewhere: the arrays of a world generate. Marks it all dirty.
     adopt(f) {
       h.set(f.h); wet.set(f.wet); rock.set(f.rock);
-      front = []; ramp.clear(); sea = 0;
+      front = []; ramp.clear(); sea = 0; fit = true;
       if (f.seed !== undefined) seed = f.seed;
       mark(dirtyH, 0, 0, N - 1, N - 1);
       mark(dirtyW, 0, 0, N - 1, N - 1);
@@ -760,7 +998,11 @@ export function frontIn(req, cur) {
   const a = turnMat(req[0], req[1], req[2] || 0), b = turnMat(cur[0], cur[1], cur[2] || 0);
   // M = a^T b, column by column.
   const col = j => [0, 1, 2].map(i => a[i * 3] * b[j * 3] + a[i * 3 + 1] * b[j * 3 + 1] + a[i * 3 + 2] * b[j * 3 + 2]);
-  const v = col(2), u = col(0);
+  return turnOf([...col(0), ...col(1), ...col(2)]);
+}
+// The turn [yaw, pitch, roll] whose matrix is the column-major 3x3 M.
+export function turnOf(M) {
+  const v = [M[6], M[7], M[8]], u = [M[0], M[1], M[2]];
   const yaw = Math.atan2(v[0], v[2]), pitch = -Math.asin(Math.max(-1, Math.min(1, v[1])));
   const A = turnMat(yaw, pitch);
   const roll = Math.atan2(A[3] * u[0] + A[4] * u[1] + A[5] * u[2], A[0] * u[0] + A[1] * u[1] + A[2] * u[2]);

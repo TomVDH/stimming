@@ -1,11 +1,11 @@
 ---
 # stimming-nh4a
 title: 'Contour map: first-wave review pass'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-14T01:18:17Z
+updated_at: 2026-12-14T01:49:12Z
 parent: stimming-e74b
 ---
 
@@ -23,7 +23,7 @@ Exists already: Brush slider (cursor size), Raise/Dig/Smooth, sea flood, lakes, 
 - [x] Globe: zoom out past 0.55x eases into a globe; drag turns it
 - [ ] Edu: map-reading cards (catalog kit)
 - [ ] Strangereal egg: rare default, own outline, credit in help and CREDITS.md (Tom confirms before ship)
-- [ ] docs/toys/contour.md current
+- [x] docs/toys/contour.md current
 
 - [x] Globe: zoom in anywhere; the sheet becomes that place (non-egg worlds)
 
@@ -37,8 +37,15 @@ Contour stays in beta. Now: iron out the globe-to-map transition inside the curr
 - [x] Overlays hide while the view bends
 
 ## Upcoming (not now)
+- [ ] Cursor: the toy has no cursor of its own; adopt the shared default once the cursor lab settles (stimming cursors session)
+- [ ] UX pass: what each tool does, feedback on globe vs map, Re-roll and New discoverability
 - [ ] True 3D globe: perspective camera descends to the surface; the map becomes a small flat tile (~3 deg); zoom range about 100x
 - [ ] Interactions: lava meets water (steam, black glass, new coast); meteor in sea or lake (ring wave, run-up, rim breach); a spilling lake erodes its outlet and floods; meteor into lava throws spatter
 - [ ] Stored sheets survive a reload (IndexedDB)
 - [ ] Edu: map-reading cards (catalog kit)
 - [ ] Build automatic module version stamps (shared bean)
+
+## Summary of Changes
+Contour map is in beta. Brush keys, better water, four map colourings, zoom, the Forbidden tools, New land kinds, and a globe. Off the egg, the globe zooms to the map about the cursor as a crossfade of two true images. A worker cuts and streams planet-anchored sheets. Edited sheets persist on the planet. The globe offers Re-roll. Moved to the Upcoming list or a later pass: the controls pass, start-up, edu cards, the cursor and the UX pass. The Strangereal egg item is Tom's own work, already shipped.
+
+Open items move to stimming-rq1e.

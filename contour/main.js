@@ -6,14 +6,14 @@ import { initPage, whenVisible, pageReady, stage as markStage, reduced, onReduce
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
-import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H, PATCH, turnMat, solveTurn, frontIn, cellOfDir, dirOfCell } from './terrain.js?v=20261213d';
-import { makeLabels, FONT_PX } from './labels.js?v=20261213d';
-import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js?v=20261213d';
-import { makeSound } from './sound.js?v=20261213d';
-import { fillLakes, STREAM } from './fill.js?v=20261213d';
-import { makeWater } from './water.js?v=20261213d';
-import { makeSummits } from './summits.js?v=20261213d';
-import { makeLava } from './lava.js?v=20261213d';
+import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H, PATCH, turnMat, solveTurn, frontIn, cellOfDir, dirOfCell, bakePlanet, turnOf, findReuse, packRock, unpackRock, cenOf, REUSE_ANG } from './terrain.js?v=20261213i';
+import { makeLabels, FONT_PX } from './labels.js?v=20261213i';
+import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js?v=20261213i';
+import { makeSound } from './sound.js?v=20261213i';
+import { fillLakes, STREAM } from './fill.js?v=20261213i';
+import { makeWater } from './water.js?v=20261213i';
+import { makeSummits } from './summits.js?v=20261213i';
+import { makeLava } from './lava.js?v=20261213i';
 markStage('libs');
 
 const ID = 'contour';
@@ -72,11 +72,11 @@ let cssW = 1, cssH = 1, dpr = 1, started = false;
 let s = 1, org = [0, 0];
 // Zoom 1 fits the sheet. cen is the view's centre in cells; tz and tc are the targets.
 const ZMIN = 0.15, ZMAX = 6;
-// Under 0.6x the sheet melts into the globe; by 0.5x only the globe shows.
+// From 0.6x down to 0.5x the flat image crossfades to the globe image; under 0.5x only the globe shows.
 const G0 = 0.6, G1 = 0.5;
 // The globe's turn in radians, its spin after a drag, and its cover 0 to 1.
-// The roll is only what a re-home leaves; it fades out under the sheet.
-let gYaw = 0, gPitch = 0, gRoll = 0, rollB = 0, gVel = [0, 0], gA = 0, gDrag = null;
+// The roll comes from a stored sheet's own frame.
+let gYaw = 0, gPitch = 0, gRoll = 0, gVel = [0, 0], gA = 0, gDrag = null;
 const globeOn = () => gA > 0.5;
 // The planet's frame: turns the sheet's frame into the planet's. Column-major 3x3.
 const IDENT3 = () => new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
@@ -84,10 +84,59 @@ let world = IDENT3(), fromWorld = false;
 // How far the new sheet shows on the globe, 0 to 1. It ramps up after a sheet lands.
 let patchA = 1;
 const PATCH_FADE = 0.35;
+// The sheet melts into the globe over its last 6 percent, in cells.
+const FEATHER = 0.06 * N;
+// The globe's disc centre in CSS pixels; null puts it under the sheet's middle.
+let oc = null;
+// The flat image's own turn, off the egg. It changes only while the flat image is hidden, or with a drag.
+// A cut for it lands with no turn left; a settle takes any other turn to zero.
+let flatT = [0, 0, 0];
+// The settle: a turned flat map crossfades to the unturned map over SETTLE_T seconds.
+let settle = null;
+const SETTLE_T = 0.25;
+// The sheet has edits since it landed: brush, meteor, lava, drain or New. An edited sheet never streams.
+let dirty = false;
+// The old sheet's box in the new sheet's cells; keep is 1 when its cells match the new ones.
+let oldBox = [0, 0, 0, 0], keep = 0;
 // The wheel's anchor: a planet direction P that stays under the stage point (x, y).
 let anchor = null;
 // The worker that cuts the sheet for a new front: the request in flight, and a result to adopt.
 let wgen = null, wgBusy = null, wgReady = null, wgId = 0, wgTimer = 0, wgSync = null, lastTurnAt = 0, landNew = 0;
+// The planet seed: 0 is the first planet; Re-roll picks another.
+let planetSeed = 0;
+
+/* ---------- stored sheets ---------- */
+// The planet keeps each sheet the user made or edited, at most 24.
+// The sheet used least recently drops first. The worker keeps a copy for its cuts.
+const STORE_MAX = 24, stored = [];
+let storeId = 0;
+const nearCen = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] > Math.cos(REUSE_ANG);
+const sameH = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+// The worker lays each change into the planet grid and posts the rows back.
+function tellStore(store, drop) { if (wgen && (store || drop.length)) wgen.postMessage({ store, drop, pseed: planetSeed }); }
+// Stores the sheet in view; a stored sheet at the same spot gives way to it.
+function stash() {
+  if (egg) return;
+  const cen = cenOf(world), hs = morph ? morph.to : T.h, sea = seaMove ? seaMove.to : T.sea, now = performance.now();
+  const same = stored.find(e => nearCen(e.cen, cen));
+  if (same && same.sea === sea && sameH(same.h, hs)) { same.t = now; return; }
+  const drop = [];
+  for (let k = stored.length - 1; k >= 0; k--) if (nearCen(stored[k].cen, cen)) { drop.push(stored[k].id); stored.splice(k, 1); }
+  const e = { id: ++storeId, world: Float32Array.from(world), cen, h: hs.slice(), rock: packRock(T.rock), sea, t: now };
+  stored.push(e);
+  while (stored.length > STORE_MAX) {
+    let o = 0;
+    for (let k = 1; k < stored.length; k++) if (stored[k].t < stored[o].t) o = k;
+    drop.push(stored[o].id); stored.splice(o, 1);
+  }
+  tellStore({ id: e.id, world: e.world, cen, h: e.h, rock: e.rock, sea }, drop);
+}
+// Drops the stored sheets at the middle of frame w.
+function dropAt(w) {
+  const cen = cenOf(w), drop = [];
+  for (let k = stored.length - 1; k >= 0; k--) if (nearCen(stored[k].cen, cen)) { drop.push(stored[k].id); stored.splice(k, 1); }
+  tellStore(null, drop);
+}
 // The product of two column-major 3x3 matrices.
 function mul3(a, b) {
   const o = new Float32Array(9);
@@ -95,6 +144,9 @@ function mul3(a, b) {
   return o;
 }
 const mulV = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+// The transpose of m times v: the inverse turn.
+const mulT = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+const wrapA = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 const transpose3 = m => new Float32Array([m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]);
 let zoom = 1, cen = [N / 2, N / 2], tz = 1, tc = [N / 2, N / 2];
 // zAnc holds the cell that stays under the cursor while the zoom eases.
@@ -125,6 +177,9 @@ function showSize() {
 /* ---------- bar ---------- */
 // A tray tile: a small line drawing in the ink colour.
 const ico = d => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+// The Re-roll glyph: a die with five pips. No shared die glyph exists.
+const DIE = ico('<rect x="5" y="5" width="22" height="22" rx="4.5"/>' + [[11, 11], [21, 11], [16, 16], [11, 21], [21, 21]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="currentColor"/>`).join(''))
+  .replace('<svg ', '<svg style="width:1.25em;height:1.25em;vertical-align:-0.28em;margin-right:0.4em" ');
 const ui = initPage({ id: ID, bar: {
   choice: {
     label: 'Tool', value: tool, display: 'tray', ribbon: true,
@@ -161,7 +216,8 @@ const ui = initPage({ id: ID, bar: {
     {
       verb: 'new', key: 'N',
       // N makes a land of the current kind; a click on the button opens the tray.
-      onPress: () => newLand(),
+      // On the globe this action hides and N re-rolls the planet.
+      onPress: () => (!egg && globeOn() ? reroll() : newLand()),
       tray: {
         title: 'New land', hint: 'Pick a kind; N makes another of the same kind', ribbon: true, get: () => landKind,
         options: [
@@ -173,10 +229,12 @@ const ui = initPage({ id: ID, bar: {
         onPick: v => { if (!KINDS.includes(v)) return; landKind = v; store.set('land', v); newLand(v); },
       },
     },
+    // Re-roll shows only while the globe is the main view; N reaches it through New.
+    { verb: 'reroll', label: `${DIE}Re-roll`, onPress: () => reroll() },
   ],
   slider: { label: 'Brush', min: 0, max: 1, step: 0.01, value: brushV, onInput: v => { brushV = v; store.set('brush', v); showSize(); } },
   quality: true,
-  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['wheel', 'zoom'], ['[ ]', 'brush size'], ['N', 'new land']],
+  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['wheel', 'zoom'], ['[ ]', 'brush size'], ['N', 'new land; re-roll on the globe']],
   help: [
     ['hold', 'Hold to raise a hill; drag to raise a ridge'],
     ['right-drag', 'Dig with the right button or with Alt held; a hollow fills as a lake'],
@@ -191,10 +249,22 @@ const ui = initPage({ id: ID, bar: {
     ['middle-drag', 'Pan the map; Space and drag too'],
     ['0', 'Reset the view'],
     ['L', 'Pick Lava: hold to pour from a vent; it runs, cools and turns to rock'],
-    ['N', 'Press N for a new land'],
+    ['N', 'Press N for a new land; on the globe N re-rolls the planet'],
     ['?', 'Rarely the sheet shows Strangereal, the world of Ace Combat (\u00a9 Bandai Namco Entertainment), as a fan tribute'],
   ],
 } });
+// Re-roll starts hidden; the globe shows it in place of New.
+const rerollAct = ui.action?.('reroll');
+if (rerollAct) rerollAct.hidden = true;
+let rollShown = false;
+function syncNew() {
+  const on = !egg && gA > 0.5;
+  if (on === rollShown) return;
+  rollShown = on;
+  const a = ui.action?.('new');
+  if (a) a.hidden = on;
+  if (rerollAct) rerollAct.hidden = !on;
+}
 // Sets the map colouring and redraws both layers.
 function setMap(v) {
   if (!MAPS.includes(v)) return;
@@ -214,7 +284,7 @@ const peaks = makeSummits(T, W);
 // The fill runs in a worker; the page fills by itself without one.
 let filler = null, fillSeq = 0, fillBusy = false, fillWant = false, fillAt = 0;
 try {
-  filler = new Worker(new URL('./fill.js?v=20261213d', import.meta.url), { type: 'module' });
+  filler = new Worker(new URL('./fill.js?v=20261213i', import.meta.url), { type: 'module' });
   filler.onmessage = e => { fillBusy = false; if (e.data.seq === fillSeq) { W.apply(e.data); poke(); } };
   filler.onerror = e => { e.preventDefault?.(); filler?.terminate(); filler = null; fillBusy = false; };
 } catch { filler = null; }
@@ -271,7 +341,8 @@ const baseS = () => Math.max(cssW, cssH) / N;
 // The cell under a stage point for a zoom z and a centre c.
 const cellAt = (z, c, x, y) => [c[0] + (x - cssW / 2) / (baseS() * z) - 0.5, c[1] + (y - cssH / 2) / (baseS() * z) - 0.5];
 // The centre that puts a cell under a stage point at zoom z.
-const centreFor = (cell, x, y, z) => [clamp(cell[0] + 0.5 - (x - cssW / 2) / (baseS() * z), 0, N), clamp(cell[1] + 0.5 - (y - cssH / 2) / (baseS() * z), 0, N)];
+// The globe under the sheet lets the view run half a sheet past its edge.
+const centreFor = (cell, x, y, z, lo = 0, hi = N) => [clamp(cell[0] + 0.5 - (x - cssW / 2) / (baseS() * z), lo, hi), clamp(cell[1] + 0.5 - (y - cssH / 2) / (baseS() * z), lo, hi)];
 // Sets the target zoom about a stage point; the cell there stays put.
 function zoomAbout(x, y, f) {
   const cell = cellAt(tz, tc, x, y);
@@ -282,31 +353,87 @@ function zoomAbout(x, y, f) {
   zAnc = { cell, x, y };
   poke();
 }
-// The planet direction under a stage point, or null off the globe.
-function pickPlanet(x, y) {
-  if (zoom < G1) {
-    const [cx, cy] = globeCen(), r = globeR(), qx = (x - cx) / r, qy = (y - cy) / r, rr = qx * qx + qy * qy;
-    return rr < 1 ? mulV(world, mulV(globeRot(), [qx, -qy, Math.sqrt(1 - rr)])) : null;
-  }
-  const c = cellAt(zoom, cen, x, y);
-  return mulV(world, dirOfCell(c[0], c[1]));
-}
-// A wheel or key zoom about a stage point. From the globe to the sheet it is one zoom about that point:
-// the planet spot there stays under it, and the sheet takes over with no turn back.
+// A wheel or key zoom about a stage point. Off the egg both images scale about that point.
+// The turn does not change, so nothing turns or bends while the zoom eases.
 function zoomBy(x, y, f) {
-  const tzNew = clamp(tz * f, ZMIN, ZMAX);
   anchor = null;
-  if (!egg && f !== 1 && (zoom < G0 || tzNew < G0)) {
-    const P = pickPlanet(x, y);
-    if (P) anchor = { P, x, y };
-  }
-  if (!anchor) { zoomAbout(x, y, f); return; }
-  tz = tzNew; zAnc = null; gVel = [0, 0];
+  if (egg) { zoomAbout(x, y, f); return; }
+  // A zoom stops the spin at once.
+  gVel = [0, 0];
+  tz = clamp(tz * f, ZMIN, ZMAX); zAnc = null;
+  anchor = makeAnchor(x, y);
   poke();
 }
-function resetView() { tz = 1; tc = [N / 2, N / 2]; zAnc = null; anchor = null; poke(); }
+// The anchor for a zoom about (x, y): the flat image's grid cell there, and the disc centre's offset in radii.
+// A hidden image first takes the visible image's spot under (x, y), so the two images agree there.
+function makeAnchor(x, y) {
+  const w = takeOver(zoom), r = rAt(zoom), o = orthoC();
+  let cell = cellAt(zoom, cen, x, y), rel = [(o[0] - x) / r, (o[1] - y) / r];
+  if (w >= 1) {
+    // The globe is hidden: it takes the flat turn, and its disc moves to show the flat spot under the point.
+    [gYaw, gPitch, gRoll] = flatT;
+    const e = dirOfCell(cell[0], cell[1]), gc = globeCen();
+    rel = e[2] > 0 ? [-e[0], e[1]] : [(gc[0] - x) / r, (gc[1] - y) / r];
+  } else if (w <= 0) {
+    // The flat image is hidden: it faces the globe spot that reaches the stage's middle at G0.
+    const qx = (x - o[0]) / r, qy = (y - o[1]) / r, rr = qx * qx + qy * qy;
+    let n = [0, 0, 1];
+    if (rr < 1) n = [qx, -qy, Math.sqrt(1 - rr)];
+    // Off the disc the zoom goes about the disc's centre.
+    else { x = o[0]; y = o[1]; rel = [0, 0]; }
+    const r0 = rAt(G0), mx = (cssW / 2 - x) / r0 - rel[0], my = (cssH / 2 - y) / r0 - rel[1], mm = mx * mx + my * my;
+    const f = mm < 1 ? [mx, -my, Math.sqrt(1 - mm)] : n, G = turnMat(gYaw, gPitch, gRoll);
+    flatT = turnOf(mul3(G, turnMat(Math.atan2(f[0], f[2]), -Math.asin(clamp(f[1], -1, 1)))));
+    // Its grid moves so it shows the globe spot under the point.
+    cell = cellOfDir(mulT(turnMat(...flatT), mulV(G, n)));
+  }
+  // A zoom that ends on the flat map keeps the view within half a sheet of the edge.
+  const inside = cen[0] >= -N / 2 && cen[0] <= N * 1.5 && cen[1] >= -N / 2 && cen[1] <= N * 1.5;
+  return { x, y, cell, rel, lim: inside && takeOver(tz) >= 1 };
+}
+function resetView() {
+  zAnc = null; anchor = null; oc = null;
+  // Off the egg a shown globe and the flat image then face the same way about the sheet's middle.
+  if (!egg && takeOver(zoom) < 1) lockFlat();
+  tz = 1; tc = [N / 2, N / 2];
+  poke();
+}
 // Pan and pinch skip the ease: the current view takes the target at once.
-function snapView() { zoom = tz; cen = [...tc]; zAnc = null; anchor = null; }
+function snapView() { zoom = tz; cen = [...tc]; zAnc = null; anchor = null; oc = null; }
+// A pan or pinch off the egg: the spot under (x0, y0) goes to (x1, y1) at zoom z.
+// On the plain globe it turns the globe; elsewhere both images move and scale as one.
+// Returns false on the egg; the caller pans the plain way.
+function moveView(x0, y0, x1, y1, z) {
+  if (egg) return false;
+  z = clamp(z, ZMIN, ZMAX);
+  gVel = [0, 0]; zAnc = null; anchor = null;
+  const o = orthoC(), r = rAt(zoom), qx = (x0 - o[0]) / r, qy = (y0 - o[1]) / r, rr = qx * qx + qy * qy;
+  if (takeOver(zoom) <= 0 && takeOver(z) <= 0 && rr < 1) {
+    const P = mulV(globeRot(), [qx, -qy, Math.sqrt(1 - rr)]);
+    const t = solveTurn(P, x1, y1, rAt(z), o[0], o[1], gYaw, gPitch, gRoll);
+    gYaw = wrapA(t[0]); gPitch = t[1];
+    zoom = tz = z;
+    lockFlat();
+  } else {
+    const c = cellAt(zoom, cen, x0, y0), k = z / zoom, flat = takeOver(z) >= 1;
+    oc = [x1 + (o[0] - x0) * k, y1 + (o[1] - y0) * k];
+    zoom = tz = z;
+    cen = flat ? centreFor(c, x1, y1, z, -N / 2, N * 1.5) : centreFor(c, x1, y1, z, -Infinity, Infinity);
+  }
+  tc = [...cen];
+  layout();
+  viewJump = true;
+  poke();
+  return true;
+}
+// The flat image takes the globe's turn and puts its middle cell under the disc's centre.
+// So both images turn as one.
+function lockFlat() {
+  flatT = [gYaw, gPitch, gRoll];
+  const o = orthoC();
+  cen = centreFor([N / 2 - 0.5, N / 2 - 0.5], o[0], o[1], zoom, -Infinity, Infinity);
+  tc = [...cen];
+}
 function jumpView(cell, x, y, z) {
   zoom = tz = clamp(z, ZMIN, ZMAX);
   cen = centreFor(cell, x, y, zoom);
@@ -321,49 +448,65 @@ const centreAt = (c, z) => { const q = baseS() * z; return [cssW / 2 + (N / 2 - 
 const sstep = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // How far the sheet has taken over from the globe: 0 at G1, 1 at G0.
 const takeOver = z => sstep((z - G1) / (G0 - G1));
-// A planet direction in the sheet's frame, and back.
-const localOf = P => mulV(transpose3(world), P);
-// The turn that faces the front the globe will have at G1. Without an anchor it is the turn now.
-function frontTurn() {
-  if (!anchor) return [gYaw, gPitch, gRoll];
-  const t = solveTurn(localOf(anchor.P), anchor.x, anchor.y, rAt(G1), cssW / 2, cssH / 2, gYaw, gPitch, rollB);
-  return [t[0], t[1], rollB];
-}
+// The front: the flat image's turn. A cut for it centres the new sheet on the flat image's middle.
+const frontTurn = () => [...flatT];
+const turned = () => !!(flatT[0] || flatT[1] || flatT[2]);
 // True when the sheet's middle is more than 0.02 rad from that front.
+// Off the egg a cut for the front may still be in flight; the map then faces that front.
+const cutting = () => wgBusy?.kind === 'globe' || wgReady?.kind === 'globe';
 function sheetOff() {
   if (egg) return false;
   const t = frontTurn();
   return Math.acos(clamp(Math.cos(t[0]) * Math.cos(t[1]), -1, 1)) > 0.02;
 }
-// The anchor holds the view: under G1 the globe turns to keep P under the stage point.
-// Over G1 the sheet's centre moves so P's cell comes under it; the turn and roll fade out.
-function anchorStep(tzE) {
-  const Pl = localOf(anchor.P), { x, y } = anchor;
-  const cenFor = z => {
-    const w = takeOver(z);
-    if (!w) return [N / 2, N / 2];
-    const c = centreFor(cellOfDir(Pl), x, y, z);
-    return [N / 2 + (c[0] - N / 2) * w, N / 2 + (c[1] - N / 2) * w];
-  };
-  cen = cenFor(zoom); tc = cenFor(tzE);
-  zAnc = null;
-  const was = [gYaw, gPitch, gRoll];
-  if (zoom >= G0) { gYaw = gPitch = gRoll = rollB = 0; if (zoom === tzE) anchor = null; }
-  else {
-    const w = takeOver(zoom), C = centreAt(cen, zoom);
-    gRoll = rollB * (1 - w);
-    const t = solveTurn(Pl, x, y, rAt(zoom), C[0], C[1], gYaw, gPitch, gRoll);
-    gYaw = t[0] - Math.PI * 2 * Math.round(t[0] / (Math.PI * 2));
-    gPitch = t[1];
-    if (w) { gYaw *= 1 - w; gPitch *= 1 - w; }
+// An unedited sheet cut from the planet matches any other cut where they overlap.
+const matches = () => fromWorld && !dirty;
+// True when the sheet shows on the stage: a 5 by 5 grid of stage points looks for its cells.
+function sheetSeen() {
+  if (takeOver(zoom) <= 0.02) return false;
+  const R3 = turnMat(...flatT);
+  for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) {
+    const g = cellAt(zoom, cen, cssW * i / 4, cssH * j / 4);
+    if (!outSheet(...cellOfDir(mulV(R3, dirOfCell(g[0], g[1]))))) return true;
   }
-  return Math.abs(was[0] - gYaw) + Math.abs(was[1] - gPitch) + Math.abs(was[2] - gRoll) > 1e-9;
+  return false;
+}
+// The globe's disc centre: its own, or under the sheet's middle.
+const orthoC = () => oc || globeCen();
+// The anchor scales both images about (x, y): the grid cell stays under it, and the disc keeps its offset in radii.
+// The turn stays fixed, so each image stays true at every frame.
+function anchorStep() {
+  const { x, y, cell, rel, lim } = anchor, r = rAt(zoom);
+  oc = [x + rel[0] * r, y + rel[1] * r];
+  const lo = lim ? -N / 2 : -Infinity, hi = lim ? N * 1.5 : Infinity;
+  cen = centreFor(cell, x, y, zoom, lo, hi); tc = centreFor(cell, x, y, tz, lo, hi);
+  zAnc = null;
+  if (zoom === tz) anchor = null;
+}
+// Starts the settle: the map's turn goes to zero at once, and the turned image fades out over it.
+// The two images agree at the anchor, or at the stage's middle.
+function startSettle() {
+  const M0 = turnMat(...flatT);
+  const conv = c => cellOfDir(mulV(M0, dirOfCell(c[0], c[1])));
+  const x = anchor ? anchor.x : cssW / 2, y = anchor ? anchor.y : cssH / 2;
+  const c = conv(cellAt(zoom, cen, x, y)), ct = conv(cellAt(tz, tc, x, y));
+  flatT = [0, 0, 0];
+  if (anchor) anchor.cell = conv(anchor.cell);
+  if (zAnc) zAnc.cell = conv(zAnc.cell);
+  cen = centreFor(c, x, y, zoom, -Infinity, Infinity); tc = centreFor(ct, x, y, tz, -Infinity, Infinity);
+  settle = { M0: Float32Array.from(M0), f: 0, x, y };
+}
+// The turned image's top-left cell: it agrees with the map at the settle's point.
+function settleOrg() {
+  const { M0, x, y } = settle, g = cellAt(zoom, cen, x, y);
+  const c = cellOfDir(mulT(M0, dirOfCell(g[0], g[1])));
+  const c0 = centreFor(c, x, y, zoom, -Infinity, Infinity);
+  return [c0[0] - cssW / 2 / s - 0.5, c0[1] - cssH / 2 / s - 0.5];
 }
 // Moves the view toward its target. Returns 0 at rest, 1 moving, 2 just settled.
 function stepView(dt) {
-  // Zooming in waits just under the globe's end until the sheet for the new front lands.
-  const hold = !egg && zoom < G1 && tz >= G1 && sheetOff();
-  const tzE = hold ? Math.min(tz, G1 * 0.998) : tz;
+  // The zoom never waits: the globe under the sheet shows until a new sheet lands.
+  const tzE = tz;
   const eased = zoom !== tzE || cen[0] !== tc[0] || cen[1] !== tc[1];
   if (eased) {
     const k = calm ? 1 : 1 - Math.exp(-dt / 0.12);
@@ -377,19 +520,42 @@ function stepView(dt) {
   const gaS = ga * ga * (3 - 2 * ga);
   let globeMoving = gaS !== gA;
   gA = gaS;
-  ink.style.opacity = String(1 - gA);
+  syncNew();
+  if (egg) ink.style.opacity = String(1 - gA);
+  else {
+    // The ink follows the flat image and fades with it. A turned map has no ink.
+    const to = turned() ? 0 : 1;
+    inkA = calm ? to : inkA + clamp(to - inkA, -dt / 0.12, dt / 0.2);
+    inkBusy = inkA !== to;
+    const op = inkA * takeOver(zoom);
+    if (op !== inkOp) { inkOp = op; ink.style.opacity = String(op); }
+  }
   // The new sheet's terrain fades in on the globe.
   if (patchA < 1) { patchA = calm ? 1 : Math.min(1, patchA + dt / PATCH_FADE); globeMoving = true; }
-  // A new sheet lands in one frame, while the globe covers the old one.
+  // A new sheet lands in one frame; the planet frame keeps the image still.
+  // A sheet that does not match the old one waits until the old one fades out.
+  // A sheet that does not match the old one lands only where the old one is out of sight.
+  // Back on the map with the old one in view, it is dropped and the old sheet stays.
   if (wgReady) {
-    if (wgReady.force || gA > 0.98) { adoptWorld(); globeMoving = true; }
+    if (wgReady.force || gA > 0.98 || matches() || !sheetSeen()) { adoptWorld(); globeMoving = true; }
     else if (gA < 0.5) wgReady = null;
+  }
+  // A turn left on the flat map, with no cut for it in flight, settles: no turn eases.
+  if (!egg) {
+    if (settle && takeOver(zoom) < 1) settle = null;
+    if (!settle && takeOver(zoom) >= 1 && turned() && !cutting() && !gDrag) startSettle();
+    if (settle) {
+      settle.f = calm ? 1 : Math.min(1, settle.f + dt / SETTLE_T);
+      if (settle.f >= 1) settle = null;
+      globeMoving = true;
+    }
   }
   if (!gDrag && (gVel[0] || gVel[1])) {
     gYaw += gVel[0] * dt; gPitch = clamp(gPitch + gVel[1] * dt, -1.3, 1.3);
     const k = Math.exp(-dt / 0.6);
     gVel = [gVel[0] * k, gVel[1] * k];
     if (Math.hypot(gVel[0], gVel[1]) < 0.01 || calm) gVel = [0, 0];
+    if (!egg) lockFlat();
     globeMoving = true;
   }
   // The egg's fixed sheet takes the globe back to face it.
@@ -399,9 +565,7 @@ function stepView(dt) {
     if (Math.abs(gYaw) + Math.abs(gPitch) < 1e-3) gYaw = gPitch = 0;
     globeMoving = true;
   }
-  if (anchor && !egg && anchorStep(tzE)) globeMoving = true;
-  // The sheet alone shows: the globe's turn is unseen, so it resets.
-  if (!egg && gA === 0 && (gYaw || gPitch || gRoll || rollB)) { gYaw = gPitch = gRoll = rollB = 0; gVel = [0, 0]; }
+  if (anchor && !egg) anchorStep();
   if (globeMoving && gA > 0) lastTurnAt = performance.now();
   maybeAsk();
   if (eased || viewJump || globeMoving) { viewJump = false; viewWas = true; layout(); return 1; }
@@ -434,6 +598,9 @@ function labelView() {
   };
 }
 
+// The ink layer shows only on an unturned map: the sheet's mapping matches the stage then.
+// inkA fades it in after a turn goes; inkOp is its opacity, inkA times the sheet's cover.
+let inkA = 1, inkBusy = false, inkOp = 1;
 let sizeKey = '';
 function resize(force = false) {
   if (!gl || !R) return;
@@ -481,8 +648,36 @@ function draw() {
     labB.set([(w / 2 + 3) * dpr, 6.5 * dpr, m.a, 0], n * 4);
     n++;
   }
-  R.draw({ org: [org[0] + 0.5 / (s * dpr), org[1] + 0.5 / (s * dpr)], px: 1 / (s * dpr), dpr, frame: calm ? 0 : frameNo, relief: 5.5, labA, labB, labN: n, mode: MAPS.indexOf(mapMode), sea: T.sea });
-  if (gA > 0) R.drawGlobe({ cen: globeCen().map(v => v * dpr), r: globeR() * dpr, a: gA, rot: globeRot(), sea: T.sea, dpr, egg, world, fromWorld, patchA });
+  const sheet = { org: [org[0] + 0.5 / (s * dpr), org[1] + 0.5 / (s * dpr)], px: 1 / (s * dpr), dpr, frame: calm ? 0 : frameNo, relief: 5.5, labA, labB, labN: n, mode: MAPS.indexOf(mapMode), sea: T.sea };
+  // A made land eases into the planet, so the globe treats its edge as cut from it.
+  const globe = { cen: globeCen().map(v => v * dpr), r: globeR() * dpr, a: gA, rot: globeRot(), sea: T.sea, dpr, egg, world, fromWorld: fromWorld || (!egg && T.fit), patchA };
+  // The egg: the sheet, then the globe over it as it fades in.
+  if (egg) {
+    R.draw(sheet);
+    if (gA > 0) R.drawGlobe(globe);
+    return;
+  }
+  // Off the egg the globe lies under the sheet at every zoom; the sheet melts into it.
+  // From G1 to G0 the globe image and the flat image crossfade; each keeps its true shape.
+  const w = takeOver(zoom), sheetA = w, o = orthoC();
+  const flat = !turned();
+  const view = {
+    org: sheet.org, px: sheet.px, warp: w, flat, ortho: [o[0] * dpr, o[1] * dpr, globeR() * dpr], rot: Float32Array.from(turnMat(...flatT)), grot: globe.rot,
+    feather: FEATHER, mode: sheet.mode, relief: sheet.relief, sheetA, keep, patchA, oldBox,
+    cover: sheetA >= 1 && patchA >= 1,
+  };
+  // The globe is skipped when the sheet's solid part fills the stage.
+  const [ax, ay] = toCell(0, 0), [bx, by] = toCell(cssW, cssH), m = FEATHER * 1.25 - 0.5;
+  const hidden = view.cover && flat && ax > m && ay > m && bx < N - 1 - m && by < N - 1 - m;
+  if (!hidden) R.drawGlobe({ ...globe, view });
+  if (sheetA <= 0) return;
+  R.draw({ ...sheet, view });
+  // The settle: the turned image lies over the unturned map and fades out.
+  if (settle) {
+    const g = settleOrg(), f = sstep(settle.f);
+    const v0 = { ...view, org: [g[0] + 0.5 / (s * dpr), g[1] + 0.5 / (s * dpr)], flat: false, rot: settle.M0, sheetA: sheetA * (1 - f) };
+    R.draw({ ...sheet, labN: 0, view: v0 });
+  }
 }
 // The globe sits mid-stage, clear of the bar.
 // The globe's sheet patch matches the flat sheet's size on screen.
@@ -494,6 +689,8 @@ const globeRot = () => Float32Array.from(turnMat(gYaw, gPitch, gRoll));
 // The ink layer: labels in the contour brown, and the brush ring.
 function drawInk() {
   if (!ictx) return;
+  // A turned map or the plain globe keeps the old ink, faded out, and draws nothing new.
+  if (!egg && (turned() || takeOver(zoom) <= 0)) return;
   ictx.setTransform(1, 0, 0, 1, 0, 0);
   ictx.clearRect(0, 0, ink.width, ink.height);
   ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -773,6 +970,7 @@ function strike(cx, cy) {
   snd.impact(pan, (r - 4) / 22);
   if (inSea) snd.splash(pan, 1);
   W.pressed();
+  dirty = true;
   const plan = T.craterPlan(cx, cy, r);
   if (calm) T.craterApply(plan, 1);
   else strikes.push({ x: cx, y: cy, r, plan, el: 0, done: false });
@@ -801,6 +999,7 @@ function stepStrikes(dt) {
 function toggleDrain() {
   if (!R) return;
   drained = !drained;
+  dirty = true;
   const to = drained ? SEA_LOW : 0, from = T.sea;
   if (calm) { seaMove = null; T.setSea(to); fillWant = true; poke(); return; }
   seaMove = { from, to, t: 0, dur: Math.max(0.6, SEA_T * Math.abs(to - from) / Math.abs(SEA_LOW)), fillT: 0 };
@@ -823,12 +1022,17 @@ function newLand(kind = landKind) {
   if (!R) return;
   // A new land starts at sea level zero, with no impact in flight.
   seaMove = null; drained = false; strikes = []; V.clear();
-  world = IDENT3(); fromWorld = false; patchA = 1; anchor = null; wgDrop(); gRoll = rollB = 0;
+  // Off the egg the new land keeps the planet and the turn: it lands in the same spot.
+  // It is not cut from the planet, so it counts as edited and never streams.
+  if (egg || kind === 'strangereal') { world = IDENT3(); gRoll = 0; }
+  fromWorld = false; patchA = 1; keep = 0; dirty = true; anchor = null; wgDrop();
   T.setSea(0, false);
   const from = T.h.slice();
   // Only the boot path and the qa hook make the egg; N never does.
   egg = kind === 'strangereal' && !!maskBytes;
-  T.generate(undefined, kind, maskBytes);
+  // Off the egg the new land takes this spot's place in the store and eases into the planet.
+  if (!egg) dropAt(world);
+  T.generate(undefined, kind, maskBytes, egg ? null : { planet: { world, seed: planetSeed, stored } });
   const to = T.h.slice();
   labels.fadeAll();
   snd.newLand();
@@ -841,48 +1045,123 @@ function newLand(kind = landKind) {
 }
 // The sheet for a new front is cut in a worker. The page cuts it itself without one.
 try {
-  wgen = new Worker(new URL('./worldgen.js?v=20261213d', import.meta.url), { type: 'module' });
+  wgen = new Worker(new URL('./worldgen.js?v=20261213i', import.meta.url), { type: 'module' });
   wgen.onmessage = e => {
+    // The planet's baked heights: a small grid first, then the full one.
+    if (e.data.bake) { setPlanet({ data: e.data.data, w: e.data.bake[0], h: e.data.bake[1], pseed: e.data.pseed }); return; }
+    // Rows of the grid with the stored sheets laid in.
+    if (e.data.stamp) { patchPlanet(e.data); return; }
     if (!wgBusy || e.data.id !== wgBusy.id) return;
-    wgReady = { ...e.data, turn: wgBusy.turn, force: wgBusy.force, done: wgBusy.done };
+    wgReady = { ...e.data, turn: wgBusy.turn, force: wgBusy.force, done: wgBusy.done, kind: wgBusy.kind, reroll: wgBusy.reroll };
     wgBusy = null; poke();
   };
   wgen.onerror = e => { e.preventDefault?.(); wgen?.terminate(); wgen = null; wgBusy?.done?.(); wgBusy = null; poke(); };
+  // The globe off the egg samples the planet from a grid the worker bakes once.
+  wgen.postMessage({ bake: [256, 128] });
+  wgen.postMessage({ bake: [1024, 512] });
 } catch { wgen = null; }
+// The planet grid the globe samples, kept for a lost context. A bigger grid replaces a smaller.
+let planet = null;
+// A grid baked for another planet seed is stale and dropped.
+function setPlanet(p) {
+  if ((p.pseed || 0) !== planetSeed || (planet && planet.w > p.w)) return;
+  planet = p;
+  if (R) { R.setPlanet(p.data, p.w, p.h); poke(); }
+}
+// Lays new rows into the planet grid; the copy kept for a lost context takes them too.
+function patchPlanet(d) {
+  if (d.pseed !== planetSeed || !planet || planet.w !== d.w) return;
+  if (planet.data instanceof Uint16Array) planet.data.set(d.data, d.stamp[0] * d.w);
+  if (R) { R.upPlanetRows(d.data, d.stamp[0], d.stamp[1]); poke(); }
+}
+// Re-roll: a new planet seed, a fresh planet grid and a fresh sheet for the front.
+// The stored sheets go with the old planet. The small grid comes first, then the cut, then the full grid.
+function reroll() {
+  if (!R || egg) return;
+  planetSeed = 1 + Math.floor(Math.random() * 0x7ffffffe);
+  stored.length = 0; planet = null;
+  wgDrop(); anchor = null; gVel = [0, 0];
+  snd.newLand();
+  if (wgen) { wgen.postMessage({ clear: true }); wgen.postMessage({ bake: [256, 128], pseed: planetSeed }); }
+  else setPlanet({ data: bakePlanet(256, 128, planetSeed), w: 256, h: 128, pseed: planetSeed });
+  askWorld(frontTurn(), true, null, 'globe', true);
+  if (wgen) wgen.postMessage({ bake: [1024, 512], pseed: planetSeed });
+  poke();
+}
 // A new land makes the work in flight stale; its result is dropped.
 function wgDrop() { wgBusy?.done?.(); wgBusy = null; wgReady = null; }
 // Asks for the sheet that faces the turn [yaw, pitch, roll]. One request flies at a time.
-function askWorld(turn, force = false, done = null) {
+// kind: 'globe' for a new front, 'stream' for the flat map's next sheet.
+// reroll: the cut is for a new planet; the old sheet is not stored.
+function askWorld(turn, force = false, done = null, kind = 'globe', reroll = false) {
   if (!R || egg || wgBusy || wgReady) return false;
+  // A made or edited sheet is stored first, so the cut lays it over the planet.
+  if (!reroll && (dirty || !fromWorld)) stash();
   const wm = mul3(world, Float32Array.from(turnMat(turn[0], turn[1], turn[2])));
   const id = ++wgId, seed = T.seed;
-  wgBusy = { id, turn, force, done };
-  if (wgen) { wgen.postMessage({ id, world: wm, seed }); return true; }
-  // No worker: the page cuts the sheet at once.
+  wgBusy = { id, turn, force, done, kind, reroll };
+  if (wgen) { wgen.postMessage({ id, world: wm, seed, pseed: planetSeed }); return true; }
+  // No worker: the page cuts the sheet at once, or takes a stored sheet back whole.
   wgSync ||= makeTerrain();
-  wgSync.generate(seed, 'world', null, { world: wm });
-  wgReady = { id, world: wm, seed, h: wgSync.h, wet: wgSync.wet, rock: wgSync.rock, turn, force, done };
+  const r = findReuse(stored, wm);
+  let ww = wm, reuse = 0, sea = 0;
+  if (r) { ww = Float32Array.from(r.world); reuse = r.id; sea = r.sea || 0; wgSync.adopt({ h: r.h, wet: wgSync.wet, rock: unpackRock(r.rock) }); wgSync.setSea(sea, true); }
+  else { wgSync.setSea(0, false); wgSync.generate(seed, 'world', null, { world: wm, pseed: planetSeed, stored }); }
+  wgReady = { id, world: ww, seed, h: wgSync.h, wet: wgSync.wet, rock: wgSync.rock, turn, force, done, kind, reroll, reuse, sea };
   wgBusy = null;
   return true;
 }
-// Asks as soon as the front is more than 0.02 rad off the sheet, in a spin-down or a zoom.
-// One request flies at a time; the result lands while the globe covers the sheet.
+// On the globe it asks as soon as the front is more than 0.02 rad off the sheet.
+// On the flat map it asks for a sheet round the stage's middle once that is a quarter of a sheet out.
+// Only an unedited sheet cut from the planet streams. One request flies at a time; idle frames ask nothing.
 function maybeAsk() {
-  if (egg || gA <= 0.5 || wgBusy || wgReady || gDrag || !sheetOff()) return;
-  askWorld(frontTurn());
+  if (egg || wgBusy || wgReady || gDrag) return;
+  // A fast zoom may pass the globe first; the front is then asked for on the way in.
+  if (gA > 0.5 || (anchor && takeOver(zoom) < 1)) { if (sheetOff()) askWorld(frontTurn()); return; }
+  if (takeOver(zoom) < 1 || dirty || !fromWorld || turned() || settle) return;
+  const d = dirOfCell(...cellAt(zoom, cen, cssW / 2, cssH / 2)), c = cellOfDir(d);
+  if (Math.max(Math.abs(c[0] - (N / 2 - 0.5)), Math.abs(c[1] - (N / 2 - 0.5))) < 0.25 * N) return;
+  askWorld([Math.atan2(d[0], d[2]), -Math.asin(clamp(d[1], -1, 1)), 0], false, null, 'stream');
 }
 // The new sheet takes the old one's place in one frame. The planet frame absorbs the turn,
 // so the globe's image stays the same. Lakes, labels and peaks follow in later frames.
 function adoptWorld() {
   const m = wgReady; wgReady = null;
+  // A made or edited sheet goes to the store; a re-roll drops it with the old planet.
+  if (!egg && !m.reroll && (dirty || !fromWorld)) stash();
+  // An unedited planet sheet matches the new one where they overlap: its cells stay.
+  const kept = fromWorld && !dirty && !m.reroll;
+  // A stored sheet taken back whole brings its own frame; the turn comes from that frame.
+  if (m.reuse) {
+    m.turn = turnOf(mul3(transpose3(world), m.world));
+    const e = stored.find(q => q.id === m.reuse);
+    if (e) e.t = performance.now();
+  }
+  // An old cell's place on the new sheet, through the planet.
+  const Tm = turnMat(m.turn[0], m.turn[1], m.turn[2] || 0);
+  const toNew = (x, y) => cellOfDir(mulT(Tm, dirOfCell(x, y)));
+  // Both images keep their planet frame, so neither moves. A cut for the front leaves no turn.
   const t = frontIn(m.turn, [gYaw, gPitch, gRoll]);
+  flatT = frontIn(m.turn, flatT);
+  if (Math.abs(flatT[0]) + Math.abs(flatT[1]) + Math.abs(flatT[2]) < 1e-6) flatT = [0, 0, 0];
   world = m.world;
-  gYaw = t[0]; gPitch = t[1]; gRoll = rollB = t[2];
-  fromWorld = true; patchA = calm ? 1 : 0;
+  gYaw = t[0]; gPitch = t[1]; gRoll = t[2];
+  const c0 = toNew(N / 2 - 0.5, N / 2 - 0.5);
+  oldBox = [c0[0] - N / 2, c0[1] - N / 2, c0[0] + N / 2, c0[1] + N / 2];
+  keep = kept ? 1 : 0;
+  fromWorld = true; dirty = false; patchA = calm ? 1 : 0;
   seaMove = null; drained = false; strikes = []; V.clear(); morph = null;
   T.adopt(m);
-  labels.clear(); W.clear();
-  fillWant = true; landNew = 2;
+  // A stored sheet keeps its sea level; the worker flooded it at that level.
+  if (m.sea) { T.setSea(m.sea, false); drained = m.sea < 0; }
+  W.clear();
+  // The worker fills the lakes too; they land full, with their rivers run.
+  if (m.lakes) W.apply(m.lakes, true); else fillWant = true;
+  if (kept) {
+    for (const l of labels.list) [l.x, l.y] = toNew(l.x, l.y);
+    for (const p of peaks.list) [p.x, p.y] = toNew(p.x, p.y);
+  } else labels.clear();
+  landNew = 2;
   m.done?.();
 }
 function stepMorph(dt) {
@@ -915,9 +1194,10 @@ function frame(now) {
     if (seaMove) stepSea(dt);
     if (stepStrikes(dt)) changed = true;
     const crossed = work(dt);
-    if (crossed) changed = true;
+    if (crossed) changed = dirty = true;
     // A vent pours while the Lava press is down; its rate follows the brush.
     const vent = press.k > 0 && press.mode === 'lava' ? [...toCell(press.x, press.y), (20 + 60 * brushV) * press.k] : null;
+    if (vent) dirty = true;
     const lst = V.active || vent ? V.step(calm ? Math.min(dt, 1 / 30) : dt, vent, c => (T.wet[c] > 0 && T.h[c] < T.sea) || W.lv[c] > T.h[c]) : null;
     if (lst?.froze) {
       T.touchH(...lst.froze);
@@ -945,8 +1225,8 @@ function frame(now) {
     // Marks look again when the land moves, and once when the water settles.
     const settled = waterWas && !wst.busy;
     waterWas = wst.busy;
-    const pbusy = peaks.update(dt, view, changed || settled || vm > 0, calm, settled || vm === 2 || rescan);
-    const lbusy = labels.update(dt, view, changed || vm > 0, calm);
+    const pbusy = peaks.update(dt, view, changed || settled || (egg && vm > 0), calm, settled || vm === 2 || rescan);
+    const lbusy = labels.update(dt, view, changed || (egg ? vm > 0 : vm === 2), calm);
     // The labels look again once the view stands still.
     if (vm === 2 || rescan) labels.scan(view);
     listen(dt, reached, wst);
@@ -954,7 +1234,7 @@ function frame(now) {
     drawInk();
     D.frame(dt);
     frameNo++;
-    again = press.down || press.k > 0 || V.active || vm === 1 || !!morph || !!seaMove || strikes.length > 0 || T.flooding || lbusy || pbusy || wst.busy || fillWant || fillBusy || landNew > 0 || snd.tail;
+    again = press.down || press.k > 0 || V.active || vm === 1 || !!morph || !!seaMove || strikes.length > 0 || T.flooding || lbusy || pbusy || wst.busy || fillWant || fillBusy || landNew > 0 || snd.tail || inkBusy;
     if (qa) globalThis.__ctWhy = { press: press.down || press.k > 0, morph: !!morph, sea: !!seaMove, strikes: strikes.length, flood: T.flooding, lbusy, pbusy, water: wst.busy, fillWant, fillBusy, tail: snd.tail };
   } finally {
     // A thrown error still leaves the loop able to wake.
@@ -1045,7 +1325,7 @@ stage.addEventListener('pointerdown', e => {
   if (globeOn()) {
     capture(e.pointerId);
     gDrag = { id: e.pointerId, x, y, t: performance.now() };
-    gVel = [0, 0]; anchor = null;
+    gVel = [0, 0]; anchor = null; oc = egg ? oc : orthoC();
     return;
   }
   if (outSheet(...toCell(x, y))) return;
@@ -1065,7 +1345,7 @@ stage.addEventListener('pointermove', e => {
     touches.set(e.pointerId, [x, y]);
     if (touches.size >= 2) {
       const n = pinchNow();
-      if (pinch) {
+      if (pinch && !moveView(pinch.x, pinch.y, n.x, n.y, zoom * n.d / pinch.d)) {
         snapView();
         jumpView(cellAt(zoom, cen, pinch.x, pinch.y), n.x, n.y, zoom * n.d / pinch.d);
       }
@@ -1077,6 +1357,7 @@ stage.addEventListener('pointermove', e => {
     const r = globeR(), now = performance.now(), dt = Math.max(1, now - gDrag.t) / 1000;
     const dyaw = -(x - gDrag.x) / r, dpitch = (y - gDrag.y) / r;
     gYaw += dyaw; gPitch = clamp(gPitch + dpitch, -1.3, 1.3);
+    if (!egg) lockFlat();
     gVel = [dyaw / dt, dpitch / dt];
     lastTurnAt = performance.now();
     Object.assign(gDrag, { x, y, t: now });
@@ -1084,8 +1365,10 @@ stage.addEventListener('pointermove', e => {
     return;
   }
   if (panning && e.pointerId === panning.id) {
-    snapView();
-    jumpView(cellAt(zoom, cen, panning.x, panning.y), x, y, zoom);
+    if (!moveView(panning.x, panning.y, x, y, zoom)) {
+      snapView();
+      jumpView(cellAt(zoom, cen, panning.x, panning.y), x, y, zoom);
+    }
     panning.x = x; panning.y = y;
     return;
   }
@@ -1160,6 +1443,11 @@ async function setup() {
   R.upWet(T.wet, [0, 0, N - 1, N - 1]);
   R.upLakes(W.lv, W.fm, [0, 0, N - 1, N - 1]);
   if (maskBytes) R.setMask(maskBytes, MASK_W, MASK_H);
+  // The egg's globe has its own program; it links before the egg shows.
+  if (egg) await R.needEgg();
+  // With no worker the page bakes a small planet grid itself.
+  if (!planet && !wgen) planet = { data: bakePlanet(256, 128, planetSeed), w: 256, h: 128, pseed: planetSeed };
+  if (planet) R.setPlanet(planet.data, planet.w, planet.h);
   W.take();
   sizeKey = '';
 }
@@ -1171,19 +1459,22 @@ onContextLoss(canvas, {
 
 if (qa) globalThis.__ct = {
   T, W, labels, peaks, get press() { return { ...press }; }, get s() { return s; },
+  get stored() { return stored; }, get planetSeed() { return planetSeed; }, reroll,
   get zoom() { return zoom; }, get world() { return world; }, get fromWorld() { return fromWorld; },
   // Faces the globe the given way and cuts the sheet there; the promise ends when it lands.
   home(yaw, pitch) {
     if (egg || !R) return Promise.resolve();
-    gYaw = yaw; gPitch = pitch; gRoll = rollB = 0; gVel = [0, 0]; anchor = null; wgDrop();
+    gYaw = yaw; gPitch = pitch; gRoll = 0; gVel = [0, 0]; anchor = null; settle = null; flatT = [yaw, pitch, 0]; wgDrop();
     return new Promise(done => { askWorld([yaw, pitch, 0], true, done); poke(); });
   },
   setView(z, cx = N / 2, cy = N / 2) {
-    zoom = tz = clamp(z, ZMIN, ZMAX); cen = [clamp(cx, 0, N), clamp(cy, 0, N)]; tc = [...cen]; zAnc = null; anchor = null; viewJump = true; poke();
+    zoom = tz = clamp(z, ZMIN, ZMAX); cen = [clamp(cx, 0, N), clamp(cy, 0, N)]; tc = [...cen]; zAnc = null; anchor = null; oc = null; viewJump = true; poke();
     layout(); peaks.update(0, labelView(), true, true, true); labels.clear(); labels.scan(labelView()); draw(); drawInk();
   },
   get busy() { return !!raf; }, get frame() { return frameNo; }, newLand, toCss, toCell,
-  seed: async (k, kind) => { if (kind === 'strangereal') { await loadMask(); R?.setMask(maskBytes, MASK_W, MASK_H); } egg = kind === 'strangereal'; world = IDENT3(); fromWorld = false; patchA = 1; anchor = null; wgDrop(); gRoll = rollB = 0; T.generate(k, kind, maskBytes); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
+  // The view's state for tests: zoom, grid, disc, turn and anchor.
+  get view() { return { zoom, tz, cen: [...cen], org: [...org], s, oc: orthoC(), r: globeR(), turn: [gYaw, gPitch, gRoll], flatT: [...flatT], world: [...world], cssW, cssH, anchor: anchor && { ...anchor }, settle: settle && { f: settle.f, M0: [...settle.M0], org: settleOrg() }, ink: inkOp }; },
+  seed: async (k, kind) => { if (kind === 'strangereal') { await loadMask(); R?.setMask(maskBytes, MASK_W, MASK_H); await R?.needEgg(); } if (egg || kind === 'strangereal') { world = IDENT3(); gRoll = 0; } egg = kind === 'strangereal'; fromWorld = false; dirty = true; keep = 0; patchA = 1; anchor = null; wgDrop(); T.generate(k, kind, maskBytes); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
 };
 
 markStage('build');
@@ -1197,7 +1488,8 @@ try {
     try { await loadMask(); first = 'strangereal'; } catch (e) { console.warn('strangereal mask', e); }
   }
   egg = first === 'strangereal';
-  T.generate(seed, first, maskBytes);
+  // Off the egg the first land eases into the planet round it.
+  T.generate(seed, first, maskBytes, egg ? null : { planet: { world, seed: planetSeed, stored } });
   T.takeDirtyH(); T.takeDirtyW();
   // The first land shows its lakes full and its rivers run.
   W.apply(fillLakes(T.h, N), true);

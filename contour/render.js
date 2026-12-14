@@ -2,7 +2,7 @@
 // The height grid is sampled as a smooth B-spline surface.
 // Tints, hill shading, contour lines, water and labels' gaps follow in one pass.
 import { program, linked, TRI_VS } from '../shared/gl.js';
-import { N, CELL, STEP, INDEX, H_MIN, H_MAX, PATCH, EGG_LON0, EGG_LAT0, eggRelief } from './terrain.js?v=20261213d';
+import { N, CELL, STEP, INDEX, H_MIN, H_MAX, PATCH, EGG_LON0, EGG_LAT0, eggRelief } from './terrain.js?v=20261213i';
 
 export const MAX_LABELS = 40;
 
@@ -31,39 +31,24 @@ export function bathyAt(d) {
 const v3 = c => `vec3(${c.map(x => x.toFixed(3)).join(', ')})`;
 const arr3 = l => `vec3[${l.length}](${l.map(v3).join(', ')})`;
 
-const SHEET = `#version 300 es
-precision highp float;
-in vec2 vUv;
-out vec4 o;
-uniform sampler2D uH, uW, uLut, uL, uLava;
-uniform vec2 uRes, uOrg;
-uniform float uPx, uDpr, uFrame, uRelief, uSea;
-uniform vec4 uLabA[${MAX_LABELS}];
-uniform vec4 uLabB[${MAX_LABELS}];
-uniform int uLabN;
+// The parts both programs share: tints, map colours, lines and the view.
+const COMMON = `
+uniform sampler2D uLut;
+uniform vec2 uOrg;
+uniform float uPx, uDpr;
 uniform int uMode;
+// The view: the crossfade from globe (0) to flat map (1), the globe's disc and the turn.
+// uFlat is 1 when the turn is zero: the sheet's grid is the stage's grid.
+uniform float uWarp, uFlat;
+uniform vec3 uOrtho;
+uniform mat3 uRot;
 const float NN = ${N}.0;
 const float CELLM = ${CELL}.0;
 const float STEPM = ${STEP}.0;
 const float INDEXM = ${INDEX}.0;
 const float HMIN = ${H_MIN}.0, HMAX = ${H_MAX}.0;
-
-// A cubic B-spline sample from four bilinear reads.
-// p is in cells; cell i has its centre at p = i.
-float bsp(vec2 p) {
-  vec2 i = floor(p), f = p - i;
-  vec2 f2 = f * f, f3 = f2 * f;
-  vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
-  vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
-  vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
-  vec2 w3 = f3 / 6.0;
-  vec2 g0 = w0 + w1, g1 = w2 + w3;
-  vec2 h0 = (i - 1.0 + w1 / g0 + 0.5) / NN;
-  vec2 h1 = (i + 1.0 + w3 / g1 + 0.5) / NN;
-  float a = texture(uH, vec2(h0.x, h0.y)).r, b = texture(uH, vec2(h1.x, h0.y)).r;
-  float c = texture(uH, vec2(h0.x, h1.y)).r, d = texture(uH, vec2(h1.x, h1.y)).r;
-  return g0.y * (g0.x * a + g1.x * b) + g1.y * (g0.x * c + g1.x * d);
-}
+// The sheet's half-width on the globe, in radians.
+const float PATCH = ${PATCH};
 float hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = p - i;
@@ -75,10 +60,6 @@ float vnoise(vec2 p) {
 vec3 tint(float h) {
   vec2 uv = h >= 0.0 ? vec2(h / HMAX, 0.25) : vec2(h / HMIN, 0.75);
   return pow(texture(uLut, vec2(uv.x * 255.0 / 256.0 + 0.5 / 256.0, uv.y)).rgb, vec3(2.2));
-}
-// A value-noise fbm of three octaves, 0 to 1.
-float fbm3(vec2 p) {
-  return (vnoise(p) * 0.5 + vnoise(p * 2.0 + 5.3) * 0.25 + vnoise(p * 4.0 + 11.7) * 0.125) / 0.875;
 }
 // Map colour tables. They match BATHY_*, SLOPE_COLS and GEO_COLS in render.js.
 const vec3 BATHY_C[${BATHY_STOPS.length}] = ${arr3(BATHY_STOPS.map(s => s[1]))};
@@ -95,6 +76,52 @@ vec3 bathyCol(float d) {
     r = mix(r, BATHY_C[i], clamp((c - BATHY_D[i - 1]) / (BATHY_D[i] - BATHY_D[i - 1]), 0.0, 1.0));
   }
   return gam(r);
+}
+// Distance in pixels to the nearest line of a spacing, and the line spacing in pixels.
+float lineA(float h, float spacing, float gpx, float halfW) {
+  float d = abs(fract(h / spacing + 0.5) - 0.5) * spacing / max(gpx, 1e-5);
+  return 1.0 - smoothstep(halfW - 0.6, halfW + 0.6, d);
+}
+
+// The sea's colour at a depth, before foam and lines.
+vec3 seaBase(float depth, vec2 px) {
+  vec3 sea = uMode == 1 ? bathyCol(max(depth, 0.01)) : tint(-max(depth, 0.01));
+  // The slope map greys the sea by half.
+  if (uMode == 2) sea = mix(vec3(dot(sea, vec3(0.2126, 0.7152, 0.0722))), sea, 0.5);
+  // A soft swell of light on the water, fixed in place.
+  return sea * (0.96 + 0.06 * vnoise(px / uDpr * 0.05 + 3.0));
+}
+// The direction of a sheet cell in the sheet's frame, and the cell of a direction.
+vec3 dirOfCell(vec2 c) {
+  float lon = ((c.x + 0.5) / NN * 2.0 - 1.0) * PATCH, lat = -((c.y + 0.5) / NN * 2.0 - 1.0) * PATCH;
+  return vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));
+}
+vec2 cellOfDir(vec3 d) {
+  float lon = atan(d.x, d.z), lat = asin(clamp(d.y, -1.0, 1.0));
+  return vec2((lon / PATCH * 0.5 + 0.5) * NN - 0.5, (-lat / PATCH * 0.5 + 0.5) * NN - 0.5);
+}
+// The stage's dark edge.
+float vig(vec2 v) { return 1.0 - 0.55 * pow(clamp(dot(v * vec2(1.05, 1.2), v * vec2(1.05, 1.2)) * 1.9, 0.0, 1.0), 1.6); }
+`;
+
+const SHEET = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 o;
+uniform sampler2D uH, uW, uL, uLava;
+uniform vec2 uRes;
+uniform float uFrame, uRelief, uSea;
+uniform vec4 uLabA[${MAX_LABELS}];
+uniform vec4 uLabB[${MAX_LABELS}];
+uniform int uLabN;
+// The new path: the sheet lies over the globe and melts into it at its edge.
+// uSheetA: its cover; uFeather: the melt in cells; the old box keeps its cells while a new sheet fades in.
+uniform float uNew, uSheetA, uFeather, uKeep, uPatchA;
+uniform vec4 uOldBox;
+${COMMON}
+// A value-noise fbm of three octaves, 0 to 1.
+float fbm3(vec2 p) {
+  return (vnoise(p) * 0.5 + vnoise(p * 2.0 + 5.3) * 0.25 + vnoise(p * 4.0 + 11.7) * 0.125) / 0.875;
 }
 // Land colour before shading, by map mode. g is metres per cell.
 vec3 landColour(float h, vec2 g, vec2 cell) {
@@ -122,30 +149,14 @@ vec3 landColour(float h, vec2 g, vec2 cell) {
   float ln = (1.0 - smoothstep(0.5 * uDpr * w, 1.3 * uDpr * w, bd)) * (1.0 - allu);
   return gam(mix(c, vec3(0.28, 0.24, 0.2), ln * 0.8));
 }
-// Distance in pixels to the nearest line of a spacing, and the line spacing in pixels.
-float lineA(float h, float spacing, float gpx, float halfW) {
-  float d = abs(fract(h / spacing + 0.5) - 0.5) * spacing / max(gpx, 1e-5);
-  return 1.0 - smoothstep(halfW - 0.6, halfW + 0.6, d);
-}
-
-void main() {
-  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
-  vec2 p = uOrg + px * uPx;
-  float h = bsp(p);
-  // The gradient in metres per cell.
-  const float E = 0.5;
-  vec2 g = vec2(bsp(p + vec2(E, 0.0)) - bsp(p - vec2(E, 0.0)), bsp(p + vec2(0.0, E)) - bsp(p - vec2(0.0, E))) / (2.0 * E);
-  // Metres per device pixel, for line widths.
-  float gpx = length(g) * uPx;
-  float wetS = texture(uW, (p + 0.5) / NN).r;
-  vec2 v = vUv - 0.5;
-
-  /* land: tint and hill shade */
+// The land before water: map colour, bare sea floor, hill shade and paper grain.
+// It returns the land and gives the shade sh and the fibre fib.
+vec3 landLook(float h, vec2 g, vec2 p, vec2 px, float relief, out float sh, out float fib) {
   // Shading uses a raised relief, so low hills still read.
-  vec3 n = normalize(vec3(-g * uRelief / CELLM, 1.0));
+  vec3 n = normalize(vec3(-g * relief / CELLM, 1.0));
   vec3 L = normalize(vec3(-0.62, -0.78, 0.9));
   float flat_ = L.z;
-  float sh = dot(n, L) - flat_;
+  sh = dot(n, L) - flat_;
   vec3 land = landColour(h, g, p);
   // Bare sea floor: damp grey-brown, darker with depth, with a faint fixed salt speckle.
   float bedA = (1.0 - smoothstep(-6.0, 0.0, h)) * (uMode == 2 ? 0.0 : 1.0);
@@ -169,8 +180,43 @@ void main() {
   land = mix(land, land * shadeC * 2.2, dark);
   land += vec3(0.26, 0.21, 0.12) * lit * (0.6 + 0.6 * alt);
   // Paper grain: fibres and a little tooth.
-  float fib = vnoise(px / uDpr * vec2(0.9, 0.22)) * 0.6 + vnoise(px / uDpr * 0.45) * 0.4;
+  fib = vnoise(px / uDpr * vec2(0.9, 0.22)) * 0.6 + vnoise(px / uDpr * 0.45) * 0.4;
   land *= 0.97 + 0.05 * fib;
+  return land;
+}
+// A cubic B-spline sample from four bilinear reads.
+// p is in cells; cell i has its centre at p = i.
+float bsp(vec2 p) {
+  vec2 i = floor(p), f = p - i;
+  vec2 f2 = f * f, f3 = f2 * f;
+  vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+  vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+  vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
+  vec2 w3 = f3 / 6.0;
+  vec2 g0 = w0 + w1, g1 = w2 + w3;
+  vec2 h0 = (i - 1.0 + w1 / g0 + 0.5) / NN;
+  vec2 h1 = (i + 1.0 + w3 / g1 + 0.5) / NN;
+  float a = texture(uH, vec2(h0.x, h0.y)).r, b = texture(uH, vec2(h1.x, h0.y)).r;
+  float c = texture(uH, vec2(h0.x, h1.y)).r, d = texture(uH, vec2(h1.x, h1.y)).r;
+  return g0.y * (g0.x * a + g1.x * b) + g1.y * (g0.x * c + g1.x * d);
+}
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 p = uOrg + px * uPx;
+  // Through a turn, the cell comes from the grid cell's direction.
+  if (uNew > 0.5 && uFlat < 0.5) p = cellOfDir(uRot * dirOfCell(p));
+  float h = bsp(p);
+  // The gradient in metres per cell.
+  const float E = 0.5;
+  vec2 g = vec2(bsp(p + vec2(E, 0.0)) - bsp(p - vec2(E, 0.0)), bsp(p + vec2(0.0, E)) - bsp(p - vec2(0.0, E))) / (2.0 * E);
+  // Metres per device pixel, for line widths.
+  float gpx = length(g) * uPx;
+  float wetS = texture(uW, (p + 0.5) / NN).r;
+  vec2 v = vUv - 0.5;
+
+  /* land: tint and hill shade */
+  float sh, fib;
+  vec3 land = landLook(h, g, p, px, uRelief, sh, fib);
 
   /* water: the sea and the lakes */
   // Pixels from the coast, by the first-order distance (h - sea) / |grad h|.
@@ -189,11 +235,7 @@ void main() {
   // Depth under the surface, and CSS pixels out from the shore.
   float depth = mix(uSea - h, dL, isLake);
   float dist = mix(-coastPx, shorePx, isLake) / uDpr;
-  vec3 sea = uMode == 1 ? bathyCol(max(depth, 0.01)) : tint(-max(depth, 0.01));
-  // The slope map greys the sea by half.
-  if (uMode == 2) sea = mix(vec3(dot(sea, vec3(0.2126, 0.7152, 0.0722))), sea, 0.5);
-  // A soft swell of light on the water, fixed in place.
-  sea *= 0.96 + 0.06 * vnoise(px / uDpr * 0.05 + 3.0);
+  vec3 sea = seaBase(depth, px);
   float grain = 0.55 + 0.45 * vnoise(px / uDpr * 0.35);
   // The new sea: a pale front that clears as it settles.
   float fresh = (1.0 - smoothstep(0.35, 1.0, wetS)) * (1.0 - isLake);
@@ -267,6 +309,22 @@ void main() {
     col = mix(col, lc, lavaA);
   }
 
+  /* the new path: no paper; the sheet melts into the globe under it */
+  if (uNew > 0.5) {
+    // The melt runs over the last cells to the edge, along a ragged line.
+    vec2 ed = min(p + 0.5, NN - 0.5 - p);
+    float dE = min(ed.x, ed.y) + uFeather * 0.35 * (vnoise(p / 23.0) - 0.5);
+    float a = smoothstep(0.0, uFeather, dE) * uSheetA;
+    // A new sheet fades in; the cells it shares with the old sheet may stay.
+    vec2 ob = min(p - uOldBox.xy, uOldBox.zw - p);
+    a *= mix(uKeep * smoothstep(0.0, 6.0, min(ob.x, ob.y)), 1.0, uPatchA);
+    col *= mix(1.0, vig(v), uWarp);
+    col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+    col += (hash(gl_FragCoord.xy + uFrame * 7.1) - 0.5) * 0.008;
+    o = vec4(col, a);
+    return;
+  }
+
   /* outside the sheet: desk paper, a 1.5 px brown border and a thin frame 4 px out */
   vec2 oc = max(vec2(-0.5) - p, p - vec2(NN - 0.5));
   float outPx = max(oc.x, oc.y) / uPx;
@@ -281,7 +339,7 @@ void main() {
   }
 
   /* the sheet's edge falls into the dark stage */
-  col *= 1.0 - 0.55 * pow(clamp(dot(v * vec2(1.05, 1.2), v * vec2(1.05, 1.2)) * 1.9, 0.0, 1.0), 1.6);
+  col *= vig(v);
   col = pow(max(col, 0.0), vec3(1.0 / 2.2));
   col += (hash(gl_FragCoord.xy + uFrame * 7.1) - 0.5) * 0.008;
   o = vec4(col, 1.0);
@@ -289,8 +347,9 @@ void main() {
 
 // The identity turn, for a globe with no world frame.
 const IDENT3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
-// The globe: the sheet seen as one patch of a whole planet.
-const GLOBE = `#version 300 es
+// The egg's globe: the sheet seen as one patch of a whole planet, drawn over the sheet.
+// It is the old pass, unchanged; it links only when the egg shows.
+const GLOBE_EGG = `#version 300 es
 precision highp float;
 out vec4 o;
 uniform sampler2D uH, uLut, uMask;
@@ -378,9 +437,137 @@ void main() {
   o = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), uA);
 }
 `;
+// The globe off the egg: it lies under the sheet at every zoom.
+// It samples the baked planet grid and runs no noise loops, so it links fast.
+const GLOBE = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform sampler2D uH, uPlanet;
+uniform vec2 uRes;
+uniform float uSea, uFrom, uPatchA;
+uniform mat3 uWorld;
+// uCover says the sheet hides its inner part.
+// uPlanetOn says the baked planet grid has landed.
+uniform float uRelief, uCover, uFeather, uPlanetOn;
+// The globe image's own turn; uRot is the flat image's turn.
+uniform mat3 uGRot;
+${COMMON}
+float hash3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float vnoise3(vec3 p) {
+  vec3 i = floor(p), f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  float a = mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y);
+  float b = mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y);
+  return mix(a, b, f.z);
+}
+// The new path's height: the planet from its baked grid, no noise per pixel.
+// The grid wraps in longitude; the poles clamp. Until it lands the planet is open sea.
+float heightN(vec3 d) {
+  float lon = atan(d.x, d.z), lat = asin(clamp(d.y, -1.0, 1.0));
+  vec2 uv = vec2(lon, -lat) / PATCH;
+  float m = max(abs(uv.x), abs(uv.y));
+  vec3 W = uWorld * d;
+  vec2 pg = vec2(atan(W.x, W.z) / 6.2831853 + 0.5, 0.5 - asin(clamp(W.y, -1.0, 1.0)) / 3.1415927);
+  float far = uPlanetOn > 0.5 ? texture(uPlanet, pg).r : -300.0;
+  // Round a sheet not cut from the planet, the far lands keep off its sea.
+  if (uFrom < 0.5) far = mix(min(far, -380.0 + 40.0 * sin(dot(W, vec3(23.0, 17.0, 31.0)))), far, smoothstep(1.15, 1.9, m));
+  if (m > 1.05) return far;
+  float hs = mix(far, texture(uH, clamp(uv * 0.5 + 0.5, 0.0, 1.0)).r, uPatchA);
+  // The sheet's edge melts into the planet along a ragged line.
+  float edge = 0.86 + 0.12 * (vnoise3(d * 14.0) - 0.5);
+  return mix(hs, uFrom > 0.5 ? far : min(far, -300.0), smoothstep(edge, 1.02, m));
+}
+// The map's look at low cost: the colour for the map mode, hill shade, contour and shore lines.
+vec3 mapLook(float h, vec2 g, float gpx, vec2 px) {
+  float sl = length(g) / CELLM;
+  vec3 land;
+  if (uMode == 1) land = gam(${v3(BATHY_LAND)});
+  else if (uMode == 2) {
+    float a = degrees(atan(sl));
+    vec3 c = SLOPE_C[0];
+    for (int i = 0; i < 5; i++) c = mix(c, SLOPE_C[i + 1], smoothstep(4.5 + 10.0 * float(i), 5.5 + 10.0 * float(i), a));
+    land = gam(c);
+  } else if (uMode == 3) land = gam(GEO_C[1 + int(mod(floor(h / 260.0), 5.0))]);
+  else land = tint(max(h, 0.0));
+  // The sheet's light and hill shade.
+  vec3 n = normalize(vec3(-g * uRelief / CELLM, 1.0)), L = normalize(vec3(-0.62, -0.78, 0.9));
+  float sh = dot(n, L) - L.z, alt = clamp(h / 1400.0, 0.0, 1.0), shk = (uMode == 1 || uMode == 2) ? 0.5 : 1.0;
+  float dark = clamp(-sh * 1.25, 0.0, 0.85) * (0.8 + 0.45 * alt) * shk, lit = clamp(sh * 1.4, 0.0, 0.6) * shk;
+  land = mix(land, land * vec3(0.16, 0.19, 0.27) * 2.2, dark);
+  land += vec3(0.26, 0.21, 0.12) * lit * (0.6 + 0.6 * alt);
+  float depth = uSea - h, coastPx = (h - uSea) / max(gpx, 1e-5);
+  float waterA = 1.0 - smoothstep(-0.75, 0.75, coastPx / uDpr);
+  vec3 col = mix(land, seaBase(depth, px), waterA);
+  float spacingPx = STEPM / max(gpx, 1e-5);
+  float thin = lineA(h, STEPM, gpx, 0.42 * uDpr) * smoothstep(2.0 * uDpr, 4.2 * uDpr, spacingPx);
+  float idx = lineA(h, INDEXM, gpx, 0.8 * uDpr);
+  col = mix(col, vec3(0.34, 0.16, 0.06), max(thin * 0.62, idx * 0.9) * (1.0 - waterA) * (uMode == 1 ? 0.6 : 1.0));
+  float seaLine = 1.0 - smoothstep(0.55 * uDpr - 0.6, 0.55 * uDpr + 0.6, abs(coastPx));
+  return mix(col, vec3(0.04, 0.2, 0.42) * 0.8, seaLine * 0.92);
+}
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec3 flatC = vec3(0.0), globeC = vec3(0.0);
+  // The flat image: the sheet's grid, turned, in the map's look.
+  if (uWarp > 0.0) {
+    vec2 gc = uOrg + px * uPx;
+    vec3 e = dirOfCell(gc), d = uRot * e;
+    vec2 cell = uFlat > 0.5 ? gc : cellOfDir(d);
+    // The sheet hides its inner part; the globe does no work there.
+    vec2 ed = min(cell + 0.5, NN - 0.5 - cell);
+    if (uCover > 0.5 && min(ed.x, ed.y) > uFeather * 1.25) { o = vec4(0.0, 0.0, 0.0, 1.0); return; }
+    float h = heightN(d);
+    // Two more reads along the grid's east and north give the slope.
+    vec3 t1 = uRot * normalize(cross(vec3(0.0, 1.0, 0.0), e) + vec3(1e-4, 0.0, 0.0)), t2 = cross(d, t1);
+    const float E = 0.004, CR = 2.0 * PATCH / NN;
+    float gx = heightN(normalize(d + t1 * E)) - h, gy = heightN(normalize(d + t2 * E)) - h;
+    // The slope in metres per cell, along the grid's axes.
+    vec2 g = vec2(gx * sqrt(max(1.0 - e.y * e.y, 1e-6)), -gy) / E * CR;
+    flatC = mapLook(h, g, length(g) * uPx, px);
+  }
+  // The globe image: a true orthographic sphere with its own tints and light.
+  if (uWarp < 1.0) {
+    vec2 q = (px - uOrtho.xy) / uOrtho.z;
+    float r = length(q);
+    // The desk: warm paper and a soft shadow under the globe.
+    vec3 paper = pow(vec3(0.93, 0.9, 0.83), vec3(2.2));
+    float shadow = smoothstep(1.35, 0.85, length(q - vec2(0.07, 0.1)));
+    globeC = paper * (1.0 - 0.28 * shadow);
+    // A thin sky glow just past the limb.
+    globeC = mix(globeC, pow(vec3(0.62, 0.78, 0.95), vec3(2.2)), smoothstep(1.06, 1.0, r) * 0.55);
+    float aa = smoothstep(1.0, 1.0 - 1.5 * uDpr / uOrtho.z, r);
+    if (aa > 0.0) {
+      vec3 n = vec3(q.x, -q.y, sqrt(max(1.0 - r * r, 0.0)));
+      vec3 d = uGRot * n;
+      float h = heightN(d);
+      // Relief: two more reads along the surface give the slope.
+      vec3 t1 = normalize(cross(vec3(0.0, 1.0, 0.0), d) + vec3(1e-4, 0.0, 0.0)), t2 = cross(d, t1);
+      const float E = 0.004;
+      float gx = heightN(normalize(d + t1 * E)) - h, gy = heightN(normalize(d + t2 * E)) - h;
+      vec3 nn = normalize(n - (transpose(uGRot) * (t1 * gx + t2 * gy)) * (h > uSea ? 0.00022 : 0.0) / E);
+      vec3 L = normalize(vec3(-0.55, 0.55, 0.65));
+      float dif = max(dot(nn, L), 0.0);
+      vec3 c = h > uSea ? tint(h) : tint(min(h - uSea, -0.02));
+      c *= 0.22 + 0.9 * dif;
+      // The sea takes a soft glint from the sun.
+      if (h <= uSea) c += vec3(0.5, 0.55, 0.6) * pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 60.0) * 0.18;
+      // Air thickens toward the limb.
+      c = mix(c, pow(vec3(0.6, 0.76, 0.95), vec3(2.2)), pow(1.0 - n.z, 2.5) * 0.55);
+      globeC = mix(globeC, c, aa);
+    }
+  }
+  // The two true images crossfade; neither bends.
+  vec3 col = mix(globeC, flatC, uWarp);
+  col *= mix(1.0, vig(gl_FragCoord.xy / uRes - 0.5), uWarp);
+  o = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), 1.0);
+}
+`;
 
 export async function makeRenderer(gl) {
   const P = await linked(gl, { sheet: program(gl, TRI_VS, SHEET), globe: program(gl, TRI_VS, GLOBE) });
+  // The egg's globe links on first need, so a normal load does not wait for it.
+  let eggP = null;
+  const needEgg = () => eggP ||= linked(gl, { egg: program(gl, TRI_VS, GLOBE_EGG) }).then(s => { P.egg = s.egg; });
   const vao = gl.createVertexArray();
   const tex = (fmt, w, h, filt) => {
     const t = gl.createTexture();
@@ -397,6 +584,8 @@ export async function makeRenderer(gl) {
   let mTex = null;
   // Lakes: the level and the rising edge, as half floats.
   const lTex = tex(gl.RG16F, N, N, gl.LINEAR);
+  // The planet's baked heights, as half floats; it wraps in longitude.
+  let pTex = null, pW = 0, pH = 0;
   // Lava: thickness in metres and heat, as half floats.
   const vTex = tex(gl.RG16F, N, N, gl.LINEAR);
   const vhalf = new Uint16Array(N * N * 2);
@@ -416,7 +605,22 @@ export async function makeRenderer(gl) {
   };
 
   let W = 2, H = 2;
+  // The view's uniforms, the same in both programs.
+  // view: org and px as for the sheet, the crossfade, flat, ortho [x, y, r] in device pixels, rot, feather, mode, relief.
+  function setView(p, v) {
+    gl.uniform2f(p.u.uOrg, v.org[0], v.org[1]);
+    gl.uniform1f(p.u.uPx, v.px);
+    gl.uniform1f(p.u.uWarp, v.warp);
+    gl.uniform1f(p.u.uFlat, v.flat ? 1 : 0);
+    gl.uniform3f(p.u.uOrtho, v.ortho[0], v.ortho[1], v.ortho[2]);
+    gl.uniformMatrix3fv(p.u.uRot, false, v.rot);
+    gl.uniform1f(p.u.uFeather, v.feather);
+    gl.uniform1i(p.u.uMode, v.mode);
+    gl.uniform1f(p.u.uRelief, v.relief);
+  }
   return {
+    // Links the egg's globe; the promise ends when it is ready.
+    needEgg,
     resize(w, h) { W = Math.max(2, w); H = Math.max(2, h); gl.canvas.width = W; gl.canvas.height = H; },
     // Uploads the box of heights that changed.
     upHeights(hs, box) {
@@ -479,6 +683,29 @@ export async function makeRenderer(gl) {
       gl.bindTexture(gl.TEXTURE_2D, lutTex);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 2, gl.RGBA, gl.UNSIGNED_BYTE, d);
     },
+    // Uploads the planet's baked heights: W by H metres, row 0 at the north.
+    // Half floats from the worker go up as they are.
+    setPlanet(data, w, h) {
+      if (!pTex || pW !== w || pH !== h) {
+        if (pTex) gl.deleteTexture(pTex);
+        pTex = tex(gl.R16F, w, h, gl.LINEAR); pW = w; pH = h;
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      }
+      let d = data;
+      if (!(data instanceof Uint16Array)) { d = new Uint16Array(w * h); for (let i = 0; i < d.length; i++) d[i] = toHalf(data[i]); }
+      gl.bindTexture(gl.TEXTURE_2D, pTex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.HALF_FLOAT, d);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    },
+    // Uploads whole rows j0 to j1 of the planet grid, as half floats.
+    upPlanetRows(d, j0, j1) {
+      if (!pTex) return;
+      gl.bindTexture(gl.TEXTURE_2D, pTex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, j0, pW, j1 - j0 + 1, gl.RED, gl.HALF_FLOAT, d);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    },
     // Uploads the land mask and its relief once, as half floats.
     setMask(bytes, w, h) {
       if (!mTex) { mTex = tex(gl.RG16F, w, h, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); }
@@ -488,9 +715,35 @@ export async function makeRenderer(gl) {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RG, gl.HALF_FLOAT, d);
     },
     // org: the cell at the top-left pixel; px: cells per device pixel.
-    // The globe over the sheet: cen and r in device pixels, a its cover.
-    drawGlobe({ cen, r, a, rot, sea = 0, dpr, egg = false, world = null, fromWorld = false, patchA = 1 }) {
-      const p = P.globe;
+    // The egg's globe goes over the sheet: cen and r in device pixels, a its cover.
+    // With a view the globe goes first and fills the stage; the sheet then lies over it.
+    drawGlobe({ cen, r, a, rot, sea = 0, dpr, egg = false, world = null, fromWorld = false, patchA = 1, view = null }) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, W, H);
+      if (view) {
+        const p = P.globe;
+        gl.useProgram(p.p);
+        gl.disable(gl.BLEND);
+        setView(p, view);
+        gl.uniform1f(p.u.uCover, view.cover ? 1 : 0);
+        gl.uniformMatrix3fv(p.u.uGRot, false, view.grot);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hTex); gl.uniform1i(p.u.uH, 0);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, lutTex); gl.uniform1i(p.u.uLut, 2);
+        gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, pTex); gl.uniform1i(p.u.uPlanet, 6);
+        gl.uniform1f(p.u.uPlanetOn, pTex ? 1 : 0);
+        gl.uniform2f(p.u.uRes, W, H);
+        gl.uniform1f(p.u.uSea, sea);
+        gl.uniform1f(p.u.uDpr, dpr);
+        gl.uniformMatrix3fv(p.u.uWorld, false, world || IDENT3);
+        gl.uniform1f(p.u.uFrom, fromWorld ? 1 : 0);
+        gl.uniform1f(p.u.uPatchA, patchA);
+        gl.bindVertexArray(vao);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        return;
+      }
+      // The egg's globe: the old pass, once its program has linked.
+      if (!P.egg) { needEgg(); return; }
+      const p = P.egg;
       gl.useProgram(p.p);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -514,11 +767,22 @@ export async function makeRenderer(gl) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.disable(gl.BLEND);
     },
-    draw({ org, px, dpr, frame, relief, labA, labB, labN, mode = 0, sea = 0 }) {
+    // With a view the sheet blends over the globe and melts into it at its edge.
+    draw({ org, px, dpr, frame, relief, labA, labB, labN, mode = 0, sea = 0, view = null }) {
       const p = P.sheet;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, W, H);
       gl.useProgram(p.p);
+      gl.uniform1f(p.u.uNew, view ? 1 : 0);
+      if (view) {
+        setView(p, view);
+        gl.uniform1f(p.u.uSheetA, view.sheetA);
+        gl.uniform1f(p.u.uKeep, view.keep);
+        gl.uniform1f(p.u.uPatchA, view.patchA);
+        gl.uniform4f(p.u.uOldBox, ...view.oldBox);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      }
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hTex); gl.uniform1i(p.u.uH, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, wTex); gl.uniform1i(p.u.uW, 1);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, lutTex); gl.uniform1i(p.u.uLut, 2);
@@ -539,6 +803,7 @@ export async function makeRenderer(gl) {
       gl.uniform1i(p.u.uMode, mode);
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.BLEND);
     },
   };
 }
