@@ -430,6 +430,18 @@ One cursor set for the site (Tom, 2026-12-13: "a custom signal stim cursor look 
 - **Motion:** browsers do not animate a cursor image. A CSS token is one held frame. Effects need a cursor that the page draws, as `cursorlab/` does; it can trail the system pointer by a frame.
 - **The menu** does not load `shared/stim.css`. It keeps the system cursors until a menu bean adopts the tokens.
 
+### Handles (Signal Stim)
+
+On-stage selection handles: a ring round the picked piece, a turn knob, snap ticks, a size grip and arc sliders (Tom, 2026-12-13: "those rotation handles return in wind tunnel -- may return in other toys -- can we signal stim style them"). The code is `shared/handles.ts`; Prism is the reference.
+
+- **Look:** the cursor set's look. White marks with a dark ink edge (`rgb(7,6,12)`), square ends, no round dots. They read on a dark and on a bright stage.
+- **Ring:** a white hairline at 40%.
+- **Knob:** a white square box on the ring, turned to it, inside a hairline square frame. The frame brightens while a turn runs.
+- **Snap ticks:** 24, every 15 degrees, square ends; every 90 degrees is longer. They show only while a turn runs. The snapped tick goes full white and long, and the angle shows in slab caps past the knob.
+- **Grip:** the same white box, with an outward chevron on each side.
+- **Arc slider:** a hairline track with an end stop at each end, a 4 px fill in the toy's ink, a white box as the thumb, and a caps word outside the arc that never reads upside down.
+- **Colour:** white only, except the arc fill, which takes the toy's ink.
+
 ### Keycaps
 
 One keycap family for every key on the site: How to play, the nudge and the desk (Tom, 2026-12-13: "our chosen keycap family will be wholly standardized and documented"). The desk's cap is the pick (Tom, 2026-12-13: "we are going for what is currently on the desk"). Code: `shared/keycaps.js` (`keycapHTML`, `keysHTML`) and `shared/keycaps.css`; How to play reaches it through `inputHTML` in `shared/signal.ts`. Reference page: `accesslab/keycaps.html`.

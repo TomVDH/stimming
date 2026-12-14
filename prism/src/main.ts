@@ -10,6 +10,7 @@ import { bloomPass, type Bloom } from '../../shared/three-post.js';
 import { createPhoton2D, PHOTON2D_DEFAULTS, type Photon2D, type Photon2DParams } from '../../shared/photon2d.js';
 import { moduleRows } from '../../shared/devrows.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
+import { createHandles, onRing as onHandleRing, arcHit as handleArcHit, arcValue, type HandleArc, type HandleRing } from '../../shared/handles.js';
 import type { SettingRow } from '../../shared/stim.js';
 
 type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'drop' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
@@ -874,6 +875,8 @@ const FCC = FCL.map(c => c.map(v => lerp(v, 1, 0.3)));
 const FSH = Array.from({ length: NK - 1 }, (_, k) => FCL[k].map((v, i) => (v + FCL[k + 1][i]) / 2));
 const RIMIN = css(0.72, 0.09, 215, 0.03);
 const FOC = (a: number) => `rgba(${rgb(0.84, 0.13, 205).join(',')},${a})`;
+// The shared handles, at mouse and touch sizes; Prism's ink fills the arcs.
+const HD = [createHandles({ ink: FOC }), createHandles({ ink: FOC, coarse: true })];
 const EDGE = rgb(0.95, 0.045, 205);
 const edge = (a: number) => `rgba(${EDGE.join(',')},${a})`;
 const LDX = -0.6, LDY = -0.8;
@@ -1899,6 +1902,7 @@ function pipHit(x: number, y: number) {
 }
 const ringR = (p: Piece) => p.r + Math.max(12, 0.045 * S);
 const knobA = (p: Piece) => (p.kind === 'source' ? p.rot + Math.PI : p.rot - Math.PI / 2);
+const ringOf = (p: Piece): HandleRing => ({ x: p.x, y: p.y, R: ringR(p) });
 /* ---------- the lamp's focus and brightness arcs ---------- */
 // Tom, 2026-12-13: arcs on the lamp's ring set brightness and focus.
 // Brightness sits on one side, focus on the other; the focus dot only shows.
@@ -1919,18 +1923,18 @@ function focusAt(p: Piece) {
   return [p.x + Math.cos(p.rot) * t, p.y + Math.sin(p.rot) * t];
 }
 // Each arc spans a side of the ring, centred square to the beam.
-const ARCS = { bright: -Math.PI / 2, focus: Math.PI / 2 };
-const arcShare = (m: 'focus' | 'bright') => (m === 'bright' ? (lampBright - BR0) / (BR1 - BR0) : lampF);
 // The focus arc fills the other way, so both grow toward the beam.
-const arcAt = (p: Piece, m: 'focus' | 'bright') => p.rot + ARCS[m] + (m === 'bright' ? 1 : -1) * ARC * (2 * arcShare(m) - 1);
+const LAMP_MODES = ['bright', 'focus'] as const;
+const lampArcs = (p: Piece): HandleArc[] => [
+  { mid: p.rot - Math.PI / 2, span: ARC, dir: 1, v: (lampBright - BR0) / (BR1 - BR0), label: 'LIGHT' },
+  { mid: p.rot + Math.PI / 2, span: ARC, dir: -1, v: lampF, label: 'FOCUS' },
+];
 function lampHit(p: Piece, x: number, y: number, band: number): 'focus' | 'bright' | null {
-  if (p.kind !== 'source' || !onRing(p, x, y, band)) return null;
-  const a = Math.atan2(y - p.y, x - p.x);
-  for (const m of ['bright', 'focus'] as const) if (Math.abs(wrapA(a - p.rot - ARCS[m])) < ARC + 0.12) return m;
-  return null;
+  if (p.kind !== 'source') return null;
+  return LAMP_MODES[handleArcHit(ringOf(p), lampArcs(p), x, y, band)] ?? null;
 }
 function lampDrag(p: Piece, mode: 'focus' | 'bright', x: number, y: number) {
-  const d = clamp(wrapA(Math.atan2(y - p.y, x - p.x) - p.rot - ARCS[mode]), -ARC, ARC), v = (d * (mode === 'bright' ? 1 : -1) + ARC) / (2 * ARC);
+  const v = arcValue(ringOf(p), lampArcs(p)[LAMP_MODES.indexOf(mode)], x, y);
   if (mode === 'bright') lampBright = BR0 + v * (BR1 - BR0);
   else lampF = v < 0.02 ? 0 : v;
   lampFocus = lampFocusAt(p);
@@ -1940,43 +1944,32 @@ function lampDrag(p: Piece, mode: 'focus' | 'bright', x: number, y: number) {
   wake();
 }
 function lampRing(p: Piece, A: number) {
-  const c = over, R = ringR(p), h = coarse ? 6 : 4.5;
+  const c = over, r = ringOf(p);
   lampFocus = lampFocusAt(p);
-  c.lineCap = 'round';
-  for (const m of ['bright', 'focus'] as const) {
-    const mid = p.rot + ARCS[m], sg = m === 'bright' ? 1 : -1, a = arcAt(p, m);
-    // The track, then the lit share up to the value.
-    c.lineWidth = 3;
-    c.strokeStyle = FOC(0.22 * A);
-    c.beginPath();
-    c.arc(p.x, p.y, R, mid - ARC, mid + ARC);
-    c.stroke();
-    c.strokeStyle = FOC(0.9 * A);
-    c.beginPath();
-    c.arc(p.x, p.y, R, Math.min(mid - sg * ARC, a), Math.max(mid - sg * ARC, a));
-    c.stroke();
-    c.fillStyle = FOC(A);
-    c.beginPath();
-    c.arc(p.x + Math.cos(a) * R, p.y + Math.sin(a) * R, h, 0, TAU);
-    c.fill();
-  }
-  c.lineCap = 'butt';
-  c.lineWidth = 1;
+  for (const s of lampArcs(p)) HD[+coarse].arc(c, r, s, A);
   if (lampF <= 0) return;
   // The focus point shows where the light comes to a point.
-  const [fx, fy] = focusAt(p);
-  c.strokeStyle = FOC(0.35 * A);
+  const [fx, fy] = focusAt(p), h = HD[+coarse].box;
+  c.save();
+  c.lineWidth = 1;
+  c.strokeStyle = FOC(0.5 * A);
   c.setLineDash([3, 4]);
   c.beginPath();
   c.moveTo(p.g.ex, p.g.ey);
   c.lineTo(fx, fy);
   c.stroke();
   c.setLineDash([]);
-  c.strokeStyle = FOC(0.8 * A);
+  c.lineCap = 'square';
   c.beginPath();
   c.moveTo(fx - h, fy); c.lineTo(fx + h, fy);
   c.moveTo(fx, fy - h); c.lineTo(fx, fy + h);
+  c.lineWidth = 3.5;
+  c.strokeStyle = `rgba(7,6,12,${0.7 * A})`;
   c.stroke();
+  c.lineWidth = 1.5;
+  c.strokeStyle = `rgba(255,255,255,${A})`;
+  c.stroke();
+  c.restore();
 }
 // The size grip rides the ring opposite the remove button.
 function gripAt(p: Piece) {
@@ -1989,51 +1982,18 @@ function gripAt(p: Piece) {
   return null;
 }
 function ring(p: Piece) {
-  const c = over, R = ringR(p), A = ringA;
+  const c = over, A = ringA, r = ringOf(p), ka = knobA(p), hd = HD[+coarse];
   c.setTransform(pr, 0, 0, pr, 0, 0);
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
-  c.lineWidth = 1;
-  c.strokeStyle = FOC(0.4 * A);
-  c.beginPath();
-  c.arc(p.x, p.y, R, 0, TAU);
-  c.stroke();
-  if (turnA > 0.01) {
-    for (let j = 0; j < 24; j++) {
-      const a = j * 15 * D2R, len = j % 6 ? 4 : 8, on = p.snap !== null && Math.abs(wrapA(knobA(p) - a)) < 1e-6;
-      c.strokeStyle = FOC((on ? 1 : 0.4) * turnA * A);
-      c.beginPath();
-      c.moveTo(p.x + Math.cos(a) * (R + 3), p.y + Math.sin(a) * (R + 3));
-      c.lineTo(p.x + Math.cos(a) * (R + 3 + len), p.y + Math.sin(a) * (R + 3 + len));
-      c.stroke();
-    }
-  }
-  const ka = knobA(p), kx = p.x + Math.cos(ka) * R, ky = p.y + Math.sin(ka) * R;
-  c.fillStyle = FOC(A);
-  c.beginPath();
-  c.arc(kx, ky, coarse ? 6 : 4.5, 0, TAU);
-  c.fill();
-  c.strokeStyle = FOC(0.45 * A);
-  c.beginPath();
-  c.arc(kx, ky, coarse ? 11 : 8.5, 0, TAU);
-  c.stroke();
+  hd.ring(c, r, A);
+  // The readout gives the piece's turn in whole degrees.
+  const deg = Math.round(((p.rot / D2R) % 360 + 360) % 360) % 360;
+  hd.ticks(c, r, ka, p.snap !== null, turnA, A, `${deg}°`);
   if (p.kind === 'source') lampRing(p, A);
-  // The grip is a square with an outward arrow on each side.
+  hd.knob(c, r, ka, A, turnA > 0.01);
   const gp = gripAt(p);
-  if (!gp) return;
-  const [gx, gy, ga] = gp, h = coarse ? 6.5 : 5;
-  c.setTransform(pr * Math.cos(ga), pr * Math.sin(ga), -pr * Math.sin(ga), pr * Math.cos(ga), pr * gx, pr * gy);
-  c.fillStyle = FOC(A);
-  c.fillRect(-h, -h, 2 * h, 2 * h);
-  c.strokeStyle = FOC(0.6 * A);
-  c.lineWidth = 1.25;
-  c.beginPath();
-  for (const s of [1, -1]) {
-    const t = s * (h + 4), u = s * (h + 8);
-    c.moveTo(t, -3); c.lineTo(u, 0); c.lineTo(t, 3);
-  }
-  c.stroke();
-  c.setTransform(pr, 0, 0, pr, 0, 0);
+  if (gp) hd.grip(c, gp[0], gp[1], gp[2], A);
 }
 // Edge strips and small glints add onto the table under the light.
 function edgeLight() {
@@ -2849,7 +2809,7 @@ function pick(x: number, y: number, pad: number) {
   for (let i = pieces.length - 1; i > 0; i--) if (!pieces[i].dying && inside(pieces[i], x, y, pad)) return i;
   return -1;
 }
-const onRing = (p: Piece, x: number, y: number, band: number) => Math.abs(Math.hypot(x - p.x, y - p.y) - ringR(p)) < band;
+const onRing = (p: Piece, x: number, y: number, band: number) => onHandleRing(ringOf(p), x, y, band);
 const ptrs = new Map<number, { x: number; y: number; x0: number; y0: number }>();
 let drag: Drag | null = null, twist: Twist | null = null, tapDown: Tap | null = null, pan: Pan | null = null, lastTap: LastTap | null = null;
 function startDrag(i: number, x: number, y: number, id: number, turn: boolean, shift: boolean) {

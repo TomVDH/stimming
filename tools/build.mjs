@@ -109,6 +109,8 @@ menuEntries.push('shared/crtscreen.ts');
 menuEntries.push('shared/slowtv.ts');
 // Photon2D: light as waves on a GPU grid (stimming-wl8s).
 menuEntries.push('shared/photon2d.ts');
+// Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).
+menuEntries.push('shared/handles.ts');
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
