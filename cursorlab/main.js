@@ -73,7 +73,8 @@ let nestSize = Math.max(4, Math.min(7, +localStorage.getItem('cursorlab.nestsq')
 const nested = () => nestFit === 'nest' && shape === 'shard';
 // The notch's corner (q, q) sits just behind the back corners' line (x or y 15).
 const NOTCH = () => 18 - SW + 0.4;
-// The square stands OFFSET clear of the notch's corner (Tom, 2026-12-14: "the nested square is not offset!!"); and its side.
+// One gap for the nested square and the split tip (Tom, 2026-12-14: "similar offset to the square == shared control").
+// The square stands OFFSET clear of the notch's corner; the split's pieces stand OFFSET apart.
 let OFFSET = Math.max(0, Math.min(6, +(localStorage.getItem('cursorlab.offset') ?? 4)));
 const nest = () => ({ x: NOTCH() + OFFSET, s: nestSize, q: NOTCH() });
 // The Shard with a square notch cut into its back edge.
@@ -100,7 +101,6 @@ if (!(hover in HOVERS)) hover = 'split';
 // The front becomes a dart, the back a small shard whose tail stands past the edge; the gap is square to each arm.
 // The apex sits where x + y is CUT (the Split at slider).
 let CUT = Math.max(10, Math.min(28, +localStorage.getItem('cursorlab.apex') || 21));
-const GAP = 1.6;
 // Tom, 2026-12-14: "it cuts through the sides rather than the bottom", "protrude backwards".
 const INSET = 0.12;
 const TAIL = 7;
@@ -122,10 +122,9 @@ function cross([p, r], [q, s]) {
 }
 const pt = p => p.map(v => +v.toFixed(2)).join(',');
 // Straight (Tom, 2026-12-14: "make the split straight and spaced for a try out"):
-// one cut square to the axis where x + y is CUT; the gap, along the axis, is SPACE.
-const SPACE = 3;
+// one cut square to the axis where x + y is CUT; the gap, along the axis, is OFFSET.
 function straightTip(fill, down) {
-  const g = (down ? 0.6 : SPACE) * Math.SQRT2;
+  const g = (down ? 0.6 : OFFSET) * Math.SQRT2;
   // A point on the Shard's edges where x + y is c.
   const at = c => { const t = (c - 4) / 32; return [[2 + (16 + SW) * t, 2 + (16 - SW) * t], [2 + (16 - SW) * t, 2 + (16 + SW) * t]]; };
   const [a, b] = at(CUT);
@@ -137,7 +136,7 @@ function straightTip(fill, down) {
 function splitTip(fill, down) {
   const SBv = SB();
   const SCv = SC();
-  const g = down ? 0.6 : GAP;
+  const g = down ? 0.6 : OFFSET;
   const P = [CUT / 2, CUT / 2];
   // The arms leave through the back edge, INSET of its length in from each corner.
   const bi = [SBv[0] + (SCv[0] - SBv[0]) * INSET, SBv[1] + (SCv[1] - SBv[1]) * INSET];
@@ -1424,7 +1423,8 @@ function marks() {
     LEGACY.includes(look) ? code('LG', at(LEGACY, look)) : LOOKS[look] ? code('ST', at(SHORT, look)) : 'ST-00',
     code('SH', at(Object.keys(ROOTS), shape)) + (shape === 'shard' ? ` w${SW}` : ''),
     code('LD', at(Object.keys(LOADS), load)),
-    code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}/${OFFSET}` : ''),
+    code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}` : ''),
+    `GAP ${OFFSET}`,
     code('HV', at(Object.keys(HOVERS), hover)) + (hover !== 'square' ? ` ${CUT}` : ''),
     code('AT', at(Object.keys(ACCENTS), tailAcc)),
     code('GY', at(Object.keys(GREYS), grey)),
