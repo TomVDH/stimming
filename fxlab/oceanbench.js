@@ -108,7 +108,7 @@ export function oceanBench(after, { onView } = {}) {
   scene.add(rig);
 
   // The view: yaw round the rig in degrees, pitch above the water, distance in metres.
-  const view = { yaw: 0, pitch: 10, dist: 180 };
+  const view = { yaw: 0, pitch: 6, dist: 45 };
   const VIEW0 = { ...view };
   function aim() {
     const yaw = view.yaw * Math.PI / 180, pitch = view.pitch * Math.PI / 180;

@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import type { Group, PerspectiveCamera, Vector4, WebGLRenderer } from 'three';
 import { createOcean } from './ocean.js';
 import { createSeaSurface, SPILL, legSway, crestCap, rollerHeightAt } from './ocean-surface.js';
+import type { SeaHost } from './ocean-surface.js';
 import { createFoamFluid, FOAM_DEFAULTS } from './foamfluid.js';
 import type { FoamConfig } from './foamfluid.js';
 import { createFoamField, FOAMFIELD_DEFAULTS } from './foamfield.js';
@@ -53,6 +54,8 @@ export interface SeascapeOptions {
   fogL?: number;
   /** The fine-detail shading (createSeaSurface option fine), and a storm that keeps more FFT chop. */
   fine?: boolean;
+  /** A toy's own mirror, shore cut, fog and display output; the host sets group.position.y for the level. */
+  host?: SeaHost;
   /** The host's sky uniforms and its sky shader function; the default is the shared sea sky. */
   sky?: { uniforms: SeaSkyUniforms; fn: string };
   /** The host owns the rogue wave: its height at a point; sv takes the sideways shift and speed. The host writes common.uRogue. */
@@ -100,7 +103,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     let v = variants.get(key);
     if (!v) {
       // Lace: the fluid's foam takes the same pattern as the roller foam, so the two meet without a seam.
-      v = createSeaSurface(sky, skyFn, sizes, l ? cfg.size : 1, s ? { sizes: field!.sides } : undefined, { lace: true, fine: opts.fine });
+      v = createSeaSurface(sky, skyFn, sizes, l ? cfg.size : 1, s ? { sizes: field!.sides } : undefined, { lace: true, fine: opts.fine, host: opts.host });
       Object.assign(v.uniforms, common);
       v.uniforms.uFluid.value = empty;
       variants.set(key, v);

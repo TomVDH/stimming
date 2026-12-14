@@ -361,7 +361,7 @@ export const BENCH = {
   // The four knobs are the module's own gains, as in the All together card.
   // A live FFT ocean from shared/ocean.ts; the card's own three.js canvas.
   ocean: { name: 'Ocean', file: 'ocean.js', own: true, knobs: [
-    ['weather', 'Weather', 0, 1, 0.01, 0.35],
+    ['weather', 'Weather', 0, 1, 0.01, 0.85],
     ['waves', 'Wave height', 0.2, 2, 0.05, 1],
     ['chop', 'Chop', 0.2, 2, 0.05, 1],
     ['foam', 'Foam', 0, 2, 0.05, 0.8],
@@ -370,8 +370,8 @@ export const BENCH = {
     ['clear', 'Clear sky', 0, 1, 0.01, 0],
     ['deep', 'Water depth', 0.3, 3, 0.05, 1],
     ['yaw', 'Yaw', -180, 180, 1, 0],
-    ['pitch', 'Pitch', 2, 80, 1, 10],
-    ['dist', 'Distance', 30, 900, 5, 180],
+    ['pitch', 'Pitch', 2, 80, 1, 6],
+    ['dist', 'Distance', 30, 900, 5, 45],
     ['fov', 'Field of view', 20, 90, 1, 42],
     ['height', 'Look at height', -5, 60, 1, 8],
     ['sim', 'Foam model', 0, 2, 1, 0],
