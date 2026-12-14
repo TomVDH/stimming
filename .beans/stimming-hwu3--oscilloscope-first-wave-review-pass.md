@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:22:47Z
-updated_at: 2026-12-14T04:16:58Z
+updated_at: 2026-12-14T04:31:56Z
 parent: stimming-e74b
 ---
 
@@ -67,6 +67,7 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [ ] Normalise volume: one target level across Knot, Pen and songs, on the existing leveller | S | toy-only | no
 - [ ] Shift and scroll in a song: every voice down except the hovered one | S | toy-only | no
 - [ ] Size: bring scope/ under budget (re-encode song kits at a lower bitrate, or move them) | M | toy-only | no (Tom picks the route)
+- [ ] Switch the tube to shared/crtscreen.ts and show the crt Dev group; output must match today within 1/255 | M | toy-only (adopts stimming-x4ee) | yes
 - [ ] Bloom onto glow.js `bloomChain`; Glow group in Dev; values into FX_PRESETS after stimming-dagk | M | toy-only (adopts shared) | yes
 - [ ] CRT refresh: more dust, a faint glare that drifts slowly | M | toy-only, or shared if Tom wants a CRT module | yes
 - [ ] Rare glitch or short, about once every few minutes; off for reduced motion and under the flash gate | S | toy-only | yes
