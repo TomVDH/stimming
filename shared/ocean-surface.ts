@@ -74,20 +74,40 @@ vec3 wave(vec2 p, float f1, float f2, float r) {
   return disp(p, f1, f2) * uFft + rogue(p)
     + ${ROLLERS.map(w => `roller(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
 }`;
-export const SEA_VS = /* glsl */`
+/** Host hooks: GLSL a toy puts into the sea shader. Each hook is optional. */
+export interface SeaHost {
+  /** Extra uniforms, functions and declarations, pasted into the fragment shader before main. */
+  decl?: string;
+  /** Uniform objects the decl reads; merged into the surface's uniforms by reference. */
+  uniforms?: Record<string, { value: unknown }>;
+  /** GLSL that defines `float shoreK(vec2 xz)`: 0 under land, 1 on open water. Pasted into both shaders. */
+  shore?: string;
+  /** GLSL that defines `vec3 seaMirror(vec3 r, float rough, vec3 sk)`: the reflected colour. It may read vW. */
+  mirror?: string;
+  /** GLSL that defines `vec3 seaFog(vec3 col, float dist, vec3 d)`: replaces the haze and fog at the end. It may read vW. */
+  fog?: string;
+  /** The host writes display values: no tone mapping and no colour-space include. */
+  raw?: boolean;
+}
+export function seaVertexShader(host?: SeaHost): string {
+  return /* glsl */`
 varying vec3 vW;
 varying vec2 vP;
 ${DISP}
 ${HERO}
+${host?.shore ?? ''}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   // A cascade fades out of the mesh where the rings are too wide for it.
   float r = length(position.xz);
-  vec3 s = wave(w.xz, smoothstep(900.0, 300.0, r), smoothstep(150.0, 50.0, r), r);
+  vec3 s = wave(w.xz, smoothstep(900.0, 300.0, r), smoothstep(150.0, 50.0, r), r)${host?.shore ? ' * shoreK(w.xz)' : ''};
   vP = w.xz;
-  vW = vec3(w.x + s.x, s.y, w.z + s.z);
+  // The mesh height sets the water level.
+  vW = vec3(w.x + s.x, w.y + s.y, w.z + s.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
+}
+export const SEA_VS = seaVertexShader();
 // Roller foam, shared with the foam fluid: it needs uTime and the water bundle.
 export const SPILL = /* glsl */`
 float vn(vec2 p) { return wtNoised(p).x; }
@@ -140,7 +160,7 @@ export interface FoamFieldSizes { sizes: readonly number[] }
  * Surface options. lace: fluid foam takes the roller foam's lace and its square fades over 15 %, not a 6 % sheet.
  * fine: the fine-detail shading, after Storm Passage (MIT): fine normals, ripples, trough shadow, teal scatter, foam lace and bubble light.
  */
-export interface SeaSurfaceOptions { lace?: boolean; fine?: boolean }
+export interface SeaSurfaceOptions { lace?: boolean; fine?: boolean; host?: SeaHost }
 
 // GLSL for the foam field: the finest square that covers a point wins, and each fades over its outer 6 %.
 function fieldGLSL(f?: FoamFieldSizes): { decl: string; read: string } {
@@ -157,6 +177,7 @@ function fieldGLSL(f?: FoamFieldSizes): { decl: string; read: string } {
 export function seaFragmentShader(skyFn: string, fluidL: number, field?: FoamFieldSizes, opts: SeaSurfaceOptions = {}): string {
   const fg = fieldGLSL(field);
   const edge = opts.lace ? '0.15' : '0.06';
+  const host = opts.host;
   return /* glsl */`
 precision highp float;
 uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
@@ -170,7 +191,7 @@ ${DISP}
 ${HERO}
 ${skyFn}
 ${SPILL}
-float fbm(vec2 p) {
+${host?.decl ? host.decl + '\n' : ''}${host?.shore ? host.shore + '\n' : ''}${host?.mirror ? host.mirror + '\n' : ''}${host?.fog ? host.fog + '\n' : ''}float fbm(vec2 p) {
   float s = 0.0, a = 0.5;
   for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 17.3; a *= 0.5; }
   return s / 0.9375;
@@ -230,7 +251,7 @@ ${opts.fine
   // With a foam field the roller foam is the simulated dye where the field reaches, and the analytic trail beyond.
 ${fg.read}  float rollers = mix(uBreak * (sp.x * 0.9 + sp.y * 0.75), fdye * 0.9, fcov) * (1.0 - inFluid);
   float amount = clamp(rollers + caps * uFoam, 0.0, 1.05);
-  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
+${host?.shore ? '  amount *= shoreK(vP);\n' : ''}  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
   // Code red: the wind tears the foam into long spume streaks over the whole sea.
   if (uRed > 0.0) {
     // The streaks meander, and they gather in patches; between the patches the water is dark.
@@ -296,7 +317,7 @@ ${opts.lace
   r.y = abs(r.y);
   // The mirror shows the same sky as the dome, clouds and all; ruffled water blurs it.
   vec3 sk = mix(skyColor(r, 3), skyColor(vec3(r.x, 0.5, r.z), 2), rough * 0.7) * 0.7;
-  // Relief: troughs darken and crests brighten, so height reads from far away.
+${host?.mirror ? '  sk = seaMirror(r, rough, sk);\n' : ''}  // Relief: troughs darken and crests brighten, so height reads from far away.
   float hk = smoothstep(-0.4 * uHs, 0.4 * uHs, c.y);
   vec3 body = uDeep * (0.5 + 0.5 * hk);
   // Light passes through the thin tops of steep waves: a bottle-green glow.
@@ -354,7 +375,7 @@ ${opts.fine
     float bank = 0.35 + 1.3 * smoothstep(0.35, 0.75, fbm(wq * vec2(1.0 / 160.0, 1.0 / 45.0) - vec2(uTime * 0.3, 0.0)));
     col = mix(col, mix(uBand, uFoamCol * 0.8, 0.45), (1.0 - exp(-sum * bank / 350.0)) * uRed * 0.9);
   }
-  // Haze: light dies out along the eye ray, so the far sea melts into the horizon.
+${host?.fog ? '  col = seaFog(col, dist, d);\n' : `  // Haze: light dies out along the eye ray, so the far sea melts into the horizon.
   float haze = 1.0 - exp(-dist / (0.62 * uFogFar));
   // Grazing rays blur the line where the sea meets the sky.
   haze = max(haze, exp(-abs(d.y) * 120.0) * smoothstep(1500.0, 6000.0, dist) * 0.9);
@@ -362,10 +383,8 @@ ${opts.fine
   // Fog: the weather's fog layer between the eye and the sea.
   haze = max(haze, skHaze(cameraPosition, vW, uSFogD, uSFogH));
   col = mix(col, uBand + skyAir(normalize(vec3(d.x, 0.0, d.z))), haze);
-  gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
+`}  gl_FragColor = vec4(col, 1.0);
+${host?.raw ? '' : '  #include <tonemapping_fragment>\n  #include <colorspace_fragment>\n'}}`;
 }
 
 const v3 = () => ({ value: new Vector3() });
@@ -386,12 +405,14 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
 export function createSeaSurface(skyU: Record<string, unknown>, skyFn: string, sizes: [number, number, number], fluidL: number, field?: FoamFieldSizes, opts: SeaSurfaceOptions = {}) {
   const uniforms: Record<string, any> = makeSeaUniforms(skyU, sizes);
   if (field) field.sizes.forEach((_, i) => { uniforms[`uFoamF${i}`] = tex(); uniforms[`uFoamC${i}`] = { value: new Vector2() }; });
+  if (opts.host?.uniforms) Object.assign(uniforms, opts.host.uniforms);
   const mesh = new Mesh(ringMesh(), new ShaderMaterial({
-    vertexShader: SEA_VS,
+    vertexShader: seaVertexShader(opts.host),
     fragmentShader: seaFragmentShader(skyFn, fluidL, field, opts),
     uniforms,
     side: DoubleSide,
   }));
+  if (opts.host?.raw) (mesh.material as ShaderMaterial).toneMapped = false;
   mesh.frustumCulled = false;
   return { mesh, uniforms, ringMesh };
 }
