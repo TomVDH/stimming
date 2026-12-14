@@ -1200,23 +1200,21 @@ function counterPing(c) {
   }
   wake();
 }
-// The Auntie answers: alarms, a huge low ping, a raster glitch, then she dives.
+// The Auntie answers: a huge low ping, then she dives.
 function auntieWakes(c) {
   if (!sea.contacts.includes(c)) return;
   c.alerted = true;
   const b = bearingTo(c);
   strobe.b = b; strobe.a = 1;
   hear(b, 740, 2);
-  say('ВНИМАНИЕ!   «СВАРЛИВАЯ ТЁТУШКА»', true);
-  say(`CRANKY AUNTIE   SUPERWEAPON CLASS   BRG ${pad3(wrapA(b) / D2R)}`, true);
-  later.push({ at: clock + 0.5, fn: () => { if (!reduce) powerT0 = clock - 0.9 * 0.3; } });
+  say('«СВАРЛИВАЯ ТЁТУШКА»');
+  say(`CRANKY AUNTIE   SUPERWEAPON CLASS   BRG ${pad3(wrapA(b) / D2R)}`);
   later.push({ at: clock + 2.6, fn: () => { strobe.b = bearingTo(c); strobe.a = 1; } });
   later.push({ at: clock + 18, fn: () => { c.life = 12; setCourse(c, bearingTo(c), 8); } });
   const v = voices();
   if (v) {
     const now = T.now() + 0.02, pan = clamp(Math.sin(b), -0.9, 0.9);
     if (!playSample(v, { rate: 0.5, gain: 0.45, at: now, dur: 7, pan })) v.ping.triggerAttackRelease(740, 1.5, now);
-    v.beep.triggerAttackRelease(440, 0.3, now + 0.6);
   }
   wake();
 }
@@ -1311,8 +1309,8 @@ const bootLine = ([a, b]) => (b ? `${a} ${'.'.repeat(Math.max(2, 27 - a.length))
 function drawBoot(c, Y) {
   const e = reduce ? 99 : clock - boot.t0;
   if (e < 0) return;
-  const lh = 21 * dpr;
-  c.font = `${Math.round(13 * dpr)}px ${MONO}`;
+  const lh = 24 * dpr;
+  c.font = `${Math.round(15 * dpr)}px ${MONO}`;
   c.textAlign = 'left';
   const lines = BOOT_LINES.map(bootLine);
   const bw = Math.max(...lines.map(l => c.measureText(l).width), c.measureText('ЗАГРУЗКА  [████████████████████]  100%').width);
@@ -1377,14 +1375,14 @@ function measure() {
   // The legend sits above the bottom strip; the readouts start under the top strip.
   safe = clamp(cn.bottom + 4, 0, stage.clientHeight * 0.4) * dpr;
   hudTop = clamp(cn.top, 0, stage.clientHeight * 0.3) * dpr;
-  const lab = 30 * dpr, keys = keysH() * dpr;
+  const lab = 38 * dpr, keys = keysH() * dpr;
   const availH = H - safe - keys - hudTop - 20 * dpr;
   scope.rad = Math.max(40, Math.min(W / 2, availH / 2) - lab);
   scope.cx = W / 2;
   scope.cy = safe + keys + 10 * dpr + availH / 2;
   box.x0 = Math.min(64 * dpr, W * 0.12); box.x1 = W - 22 * dpr;
   // The bearing strip sits between the title and the waterfall.
-  box.y0 = safe + keysH() * dpr + 38 * dpr; box.y1 = H - hudTop - (opts.mode === 'sono' ? 90 : W < 620 * dpr ? 64 : 34) * dpr;
+  box.y0 = safe + keysH() * dpr + 46 * dpr; box.y1 = H - hudTop - (opts.mode === 'sono' ? 100 : W < 620 * dpr ? 72 : 40) * dpr;
 }
 
 /* ---------- HUD ---------- */
@@ -1393,10 +1391,10 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const grey = v => `rgb(${Math.round(v * 255)} ${Math.round(v * 255)} ${Math.round(v * 255)})`;
 // The controls show on the console itself, as lit keycaps.
 // A keycap lights up for a moment when its gesture is used.
-const KEYS_H = 30;
+const KEYS_H = 36;
 // Narrow screens fold the keycap strip into two rows.
 const keyRows = () => (W < 600 * dpr && keyList().length > 2 ? 2 : 1);
-const keysH = () => KEYS_H + (keyRows() - 1) * 24;
+const keysH = () => KEYS_H + (keyRows() - 1) * 28;
 const keyLit = {};
 const press = k => { keyLit[k] = clock; hudDirty = true; };
 function keyList() {
@@ -1408,9 +1406,9 @@ function keyList() {
 }
 function drawKeys(c) {
   const list = keyList();
-  c.font = `${Math.round(10.5 * dpr)}px ${MONO}`;
+  c.font = `${Math.round(13 * dpr)}px ${MONO}`;
   c.textBaseline = 'middle';
-  const padX = 6 * dpr, gap = 8 * dpr, sep = 18 * dpr, h = 17 * dpr;
+  const padX = 6 * dpr, gap = 8 * dpr, sep = 18 * dpr, h = 21 * dpr;
   const items = list.map(([k, label, id]) => ({ k, label, id, kw: c.measureText(k).width + padX * 2, lw: c.measureText(label).width }));
   const rows = keyRows(), per = Math.ceil(items.length / rows);
   let lit = false;
@@ -1419,7 +1417,7 @@ function drawKeys(c) {
   const row = items.slice(r * per, r * per + per);
   const total = row.reduce((a, it) => a + it.kw + gap + it.lw, 0) + sep * (row.length - 1);
   let x = Math.max(10 * dpr, (W - total) / 2);
-  const y = H - safe - (keysH() - KEYS_H / 2 - 4 - r * 24) * dpr;
+  const y = H - safe - (keysH() - KEYS_H / 2 - 4 - r * 28) * dpr;
   for (const it of row) {
     const on = clock - (keyLit[it.id] ?? -1e9) < 0.3;
     lit ||= on;
@@ -1460,9 +1458,9 @@ function drawSnd(c, Y, top) {
   for (let t = 0; t <= span; t += 20) {
     const x = x1 - (t / span) * (x1 - x0);
     c.beginPath(); c.moveTo(x, Y(y0)); c.lineTo(x, Y(y0) + 5 * dpr); c.stroke();
-    c.fillText(t ? `-${t}s` : '0', x, Y(y0) + 16 * dpr);
+    c.fillText(t ? `-${t}s` : '0', x, Y(y0) + 20 * dpr);
   }
-  if (LAYER < maxD) { c.fillStyle = grey(0.45); c.textAlign = 'left'; c.fillText('LAYER', x0 + 6 * dpr, Y(y1 - (LAYER / maxD) * (y1 - y0)) - 8 * dpr); }
+  if (LAYER < maxD) { c.fillStyle = grey(0.45); c.textAlign = 'left'; c.fillText('LAYER', x0 + 6 * dpr, Y(y1 - (LAYER / maxD) * (y1 - y0)) - 10 * dpr); }
   // Event marks ride the chart as it scrolls.
   const now = sHead + sFrac;
   c.strokeStyle = grey(0.6); c.fillStyle = grey(0.9); c.textAlign = 'center';
@@ -1471,13 +1469,13 @@ function drawSnd(c, Y, top) {
     const x = x1 - (age / (SCOL - 2)) * (x1 - x0);
     if (x < x0) continue;
     dashed(c, x, Y(y1), x, Y(y0), 2, 4);
-    c.fillText(String(m.n), x, Y(y1) + 10 * dpr);
+    c.fillText(String(m.n), x, Y(y1) + 12 * dpr);
   }
   if (dCursor >= 0) {
     const y = y1 - (dCursor / maxD) * (y1 - y0);
     c.strokeStyle = grey(0.5); dashed(c, x0, Y(y), x1, Y(y));
     c.fillStyle = grey(0.85); c.textAlign = 'right';
-    c.fillText(`${Math.round(dCursor)} M`, x1 - 6 * dpr, Y(y) - 9 * dpr);
+    c.fillText(`${Math.round(dCursor)} M`, x1 - 6 * dpr, Y(y) - 11 * dpr);
   }
   c.textAlign = 'left'; c.fillStyle = grey(0.9);
   c.fillText(`SOUNDER   ЭХОЛОТ   DEPTH ${Math.round(bottomNow)} M   LAYER ${LAYER} M`, 14 * dpr, Y(top));
@@ -1495,13 +1493,13 @@ function mark() {
 const shortName = c => (c.kind === 5 ? 'SURFACE' : c.sub ? 'SUB' : c.kind === 6 ? 'AUNTIE' : c.kind === 2 ? 'WHALE' : c.kind === 7 ? 'DOLPHINS' : kindOf(c));
 // The bearing strip: what the arrays hear now, all round, with the ear on it.
 function drawStrip(c, Y) {
-  const { x0, x1, y1 } = box, sb = Y(y1 + 12 * dpr), st = Y(y1 + 44 * dpr), sh = sb - st;
+  const { x0, x1, y1 } = box, sb = Y(y1 + 12 * dpr), st = Y(y1 + 48 * dpr), sh = sb - st;
   const bx = b => x0 + (wrapA(b) / TAU) * (x1 - x0);
   c.strokeStyle = grey(0.42);
   c.strokeRect(x0, st, x1 - x0, sh);
   c.fillStyle = grey(0.55);
   c.textAlign = 'center';
-  for (let d = 0; d < 360; d += 30) if (W > 520 * dpr || d % 90 === 0) c.fillText(pad3(d), x0 + d / 360 * (x1 - x0), st - 8 * dpr);
+  for (let d = 0; d < 360; d += 30) if (W > 520 * dpr || d % 90 === 0) c.fillText(pad3(d), x0 + d / 360 * (x1 - x0), st - 10 * dpr);
   // The level curve: each source is a hump on its bearing.
   const src = passiveSources(), n = Math.round((x1 - x0) / (2 * dpr));
   c.fillStyle = grey(0.75);
@@ -1547,7 +1545,7 @@ function drawHud() {
   const c = hctx, Y = y => H - y;
   c.clearRect(0, 0, W, H);
   c.lineWidth = Math.max(1, dpr);
-  const fs = Math.round(12 * dpr);
+  const fs = Math.round(15 * dpr);
   c.font = `${fs}px ${MONO}`;
   c.textBaseline = 'middle';
   const top = H - hudTop - 16 * dpr;
@@ -1644,7 +1642,7 @@ function drawHud() {
     for (let f = 0; f <= span + 1; f += step / 2) {
       const x = x0 + (f / span) * (x1 - x0), major = Math.round(f / step * 2) % 2 === 0;
       c.beginPath(); c.moveTo(x, Y(y0)); c.lineTo(x, Y(y0) + (major ? 7 : 4) * dpr); c.stroke();
-      if (major) c.fillText(String(f), x, Y(y0) + 16 * dpr);
+      if (major) c.fillText(String(f), x, Y(y0) + 20 * dpr);
     }
     c.textAlign = 'right';
     c.fillText('HZ', x1, Y(y0) + 28 * dpr);
@@ -1667,7 +1665,7 @@ function drawHud() {
       lastX = x;
       c.fillStyle = grey(k === tgt || k.kind === 6 ? 1 : 0.8);
       c.beginPath(); c.moveTo(x, ty + 6 * dpr); c.lineTo(x - 4 * dpr, ty); c.lineTo(x + 4 * dpr, ty); c.fill();
-      c.fillText(label, x, ty + 15 * dpr);
+      c.fillText(label, x, ty + 19 * dpr);
     }
     drawStrip(c, Y);
     c.textAlign = 'left';
@@ -1686,7 +1684,7 @@ function drawHud() {
     // Warnings blink.
     if (r.warn && Math.floor(clock * 3) % 2) a *= 0.4;
     c.fillStyle = grey((r.warn ? 1 : 0.92) * a);
-    c.fillText(r.text, 14 * dpr, Y(top - (1.4 + i) * 17 * dpr));
+    c.fillText(r.text, 14 * dpr, Y(top - (1.4 + i) * 21 * dpr));
   });
   gl.bindTexture(gl.TEXTURE_2D, hudTex);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);

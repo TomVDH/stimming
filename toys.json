@@ -860,7 +860,7 @@
     "stage": null,
     "version": "1.5",
     "emblem": "shared/emblems/sonar.svg",
-    "accent": "oklch(0.85 0.2 150)",
+    "accent": "oklch(0.66 0.24 27)",
     "sound": true,
     "access": {
       "flash": "soft",

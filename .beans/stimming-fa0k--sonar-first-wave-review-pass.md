@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:24:01Z
-updated_at: 2026-12-14T04:05:00Z
+updated_at: 2026-12-14T04:08:57Z
 parent: stimming-e74b
 ---
 
@@ -62,9 +62,9 @@ parent: stimming-e74b
 Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [x] Loudness: lower the ping and echo gains, cap the stack, add a limiter on the toy's output; match the shelf's level | S | toy-only | yes (listen)
 - [ ] Loud-noise access warning: adopt the shared warning from the Scope pass | S | shared (Scope chat's bean, when it exists) | yes
-- [ ] Accent red: sonar's accent in toys.json to oklch(0.66 0.24 27), the phosphor red (Tom, 2026-12-13) | S | toy-only (sonar's line in toys.json, by hunk) | yes
-- [ ] Bigger top-left text: readouts, keycaps and boot lines up one step, checked on narrow screens | S | toy-only | yes
-- [ ] Auntie without the jump scare: she stays a rare egg; no blink, no alarm beep, no raster glitch; slow, huge and wrong (Tom, 2026-12-13) | S | toy-only | yes
+- [x] Accent red: sonar's accent in toys.json to oklch(0.66 0.24 27), the phosphor red (Tom, 2026-12-13) | S | toy-only (sonar's line in toys.json, by hunk) | yes
+- [x] Bigger top-left text: readouts, keycaps and boot lines up one step, checked on narrow screens | S | toy-only | yes
+- [x] Auntie without the jump scare: she stays a rare egg; no blink, no alarm beep, no raster glitch; slow, huge and wrong (Tom, 2026-12-13) | S | toy-only | yes
 - [ ] Bloom onto glow.js with its Dev rows; values in FX_PRESETS | M | shared use (no module change); after stimming-dagk's pattern | yes
 - [ ] Shared CRT tube: build one module with the Scope chat after the Sonar fixes, before the style work (Tom, 2026-12-13); Sonar calls it | L | shared (new bean, Tom's yes) | yes
 - [ ] Better sounds: a softer ping, real echo returns (bottom bounce, multipath, range delay), a quieter bed | M | toy-only | yes (listen)
