@@ -80,7 +80,8 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Swallow's mark moves from the lower left to the tail (Tom, 2026-12-13: '12 shape has some alignment issues with the loading icon etc')
 - [x] Five more loading forms, LD-05 to LD-09: Quad, Part, Turn, Beat, Levels (Tom, 2026-12-13: 'lets also get 5 more loading icon types')
 - [x] The lab loads shared/heavyscroll.js, the project's wheel scroll (Tom, 2026-12-13: 'trial out GSAP scrolling here')
-- [ ] Tom judges the size, the five loading forms and the scroll
+- [x] Scroll: shared/heavyscroll.js is the scroll Tom meant; no separate GSAP scroll trial (Tom, 2026-12-13: 'Yes, that's it')
+- [ ] Tom judges the size and the five loading forms
 - [x] Shape rotation: Shard, Chevron, Kite, Swallow, Dart and a new Dart hollow (SH-14) (Tom, 2026-12-13: 'sh 4 2 5 12 03 and a hollow version of 03 (like 13) are going to be our rotation')
 - [x] Loading forms Ping, Pour, Count, Shuttle, Hourglass and Dial are removed; Flip is LD-03 (Tom, 2026-12-13: 'scrapped fully')
 - [x] Click shortlist: Flash, Invert, None, Scan; the rest stay parked (Tom, 2026-12-13: 'invert, none and flash are the only ones we prefer, with scan contextually')
