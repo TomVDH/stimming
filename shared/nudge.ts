@@ -9,7 +9,7 @@ import { onTouch } from './stim.js';
 import { UI_STEP } from './ui-motion.js';
 
 export type NudgeWhen = 'start' | 'idle' | 'event';
-export type NudgeBox = 'flash' | 'hold';
+export type NudgeBox = 'flash' | 'hold' | 'fade';
 export interface NudgeOptions {
     /** A glyph name ('keys') or an SVG string; none shows text only. */
     glyph?: string | null;
@@ -25,7 +25,7 @@ export interface NudgeOptions {
     learnt?: string[];
     /** A learnt event counts only when this returns true. */
     learn?: (e: Event) => boolean;
-    /** flash: the box parts after the flash. hold: it stays behind the line. */
+    /** flash: the box parts. hold: it stays. fade: no box, no beats. */
     box?: NudgeBox;
 }
 export interface Nudge {
@@ -51,6 +51,8 @@ export interface NudgeSpec {
 export const NUDGE = { idleMs: 6000, holdMs: 4500, startMs: 800 };
 // A toy carries at most four nudges.
 export const NUDGE_MAX = 4;
+// Matches the soft line's fade in nudge.css.
+const SOFT_MS = 900;
 // These words draw the whole keyboard, as the desk does.
 const KEYBOARD = /^(keys|keyboard|azerty|type|a-z)$/i;
 const COARSE = matchMedia('(pointer: coarse)');
@@ -144,6 +146,14 @@ export async function inkFor(line: HTMLElement) {
             n++;
         }
     return sum / n > NUDGE_LIGHT;
+}
+// Wrapped words keep their longest row's width, so no space trails.
+function hug(words: HTMLElement) {
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    const rows = [...range.getClientRects()];
+    if (rows.length > 1)
+        words.style.width = `${Math.ceil(Math.max(...rows.map(r => r.width)))}px`;
 }
 /** Plays beats on a line; a still visitor gets none. */
 async function beats(line: HTMLElement, list: [Beat, number?][]) {
@@ -245,6 +255,11 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
         state = 'gone';
         off();
         const line = el;
+        if (box === 'fade') {
+            line.classList.remove('is-on');
+            setTimeout(() => { line.remove(); end(); }, SOFT_MS);
+            return;
+        }
         beats(line, LEAVE).then(() => { line.remove(); end(); });
     };
     const show = () => {
@@ -261,12 +276,15 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
             el.setAttribute('aria-live', 'polite');
             if (still())
                 el.classList.add('is-still');
+            if (box === 'fade')
+                el.classList.add('is-soft');
             host().append(el);
             const line = el;
             line.innerHTML = glyphHTML(glyph);
-            line.append(Object.assign(document.createElement('span'), { textContent: text }), Object.assign(document.createElement('i'), { className: 'sg-box' }));
+            const words = Object.assign(document.createElement('span'), { textContent: text });
+            line.append(words, Object.assign(document.createElement('i'), { className: 'sg-box' }));
             // The ink is black or white, from the light behind the line.
-            inkFor(line).then(light => {
+            document.fonts.ready.then(() => { hug(words); return inkFor(line); }).then(light => {
                 line.classList.toggle('is-light', light);
                 line.classList.add('is-on');
                 // A held box is shut from the start: a still visitor gets it with no beats.
@@ -274,7 +292,8 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
                     line.querySelector<HTMLElement>('.sg-box')?.style.setProperty('--sg-split', '0%');
                     line.classList.add('is-boxed', 'is-held');
                 }
-                beats(line, box === 'hold' ? ARRIVE_HOLD : ARRIVE);
+                if (box !== 'fade')
+                    beats(line, box === 'hold' ? ARRIVE_HOLD : ARRIVE);
                 timer = window.setTimeout(hide, holdMs);
             });
             // The next nudge waits until this line has gone.

@@ -158,7 +158,7 @@ Weather sets the bed level, the low-pass and the patter: Drizzle 0.4, Rain 0.62,
 |---|---|
 | Pixel ratio | `pixelRatio(w, h, { maxDpr: 1.5, budget: 1.4e6, low })` (`src/main.ts:1068`) |
 | Slow-frame step | Own watch: after 30 frames, more than 40 net frames over 24 ms set `lowDpr`; a new quality choice clears it (`:1292`) |
-| Idle | Slow TV (`shared/slowtv.ts`, `toys.json` `slowtv`). Calm at 20 s: nothing changes but the one-time notice. At 10 min spawning stops, the sound fades, and the loop halts after 20 s. Any input wakes it. The loop stops, and the clock freezes, off screen or in a hidden tab |
+| Idle | Slow TV (`shared/slowtv.ts`, `toys.json` `slowtv`). Calm at 20 s: nothing changes but a soft "Slow TV on" line. The one-time notice comes at 10 s. At 10 min spawning stops, the sound fades, and the loop halts after 20 s. Any input wakes it. The loop stops, and the clock freezes, off screen or in a hidden tab |
 | Reduced motion | Rain and mist at 0.45 of the rate, drops slide at 0.55 of the speed, the street's lights flicker at half speed, the bed at 0.8 of its level |
 | Measured | `docs/plans/loading.md` (2026-11-09): 17 requests, 430 KB, stage shows at 0.5 / 0.7 s, intro lifts at 5.0 / 5.6 s, no long tasks |
 
