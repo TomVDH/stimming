@@ -204,6 +204,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 4. Depth: bubbles drift up to about 3 m before popping.
 5. Controls: move, hold, hold-in-place replace the current scheme.
 
+Bean: stimming-y91w. Stock taken, plan written; nothing built.
+
 ### Fake Cash (`fakecash`)
 
 Asks: internal toy, Lab or password only; money effects and backgrounds; at least 10 interactive dioramas (mattress, pallet explosion, burning, out the window and more); public version uses a generic fake note.
