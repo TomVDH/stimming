@@ -43,15 +43,33 @@ const lch = (c: Lch) => `oklch(${c[0]} ${c[1]} ${c[2]})`;
 // Keys 1 to 9 and 0 pick the first ten.
 const OPTS = PUTTY.map((P, i) => ({ value: String(i), label: P.name, key: i < 10 ? String((i + 1) % 10) : undefined,
   dot: `linear-gradient(135deg, ${lch(P.cold)} 50%, ${lch(P.hot)} 50%)` }));
+/* ---------- types: what the putty is made of ---------- */
+// The list order is the shader's uType number.
+const TYPES = [
+  { value: 'thermal', label: 'Thermal', dot: 'linear-gradient(135deg, #6a35c8 50%, #ff74b0 50%)' },
+  { value: 'glitter', label: 'Glitter', dot: 'radial-gradient(circle, #fff 15%, #b06ad8 60%)' },
+  { value: 'magnetic', label: 'Magnetic', dot: 'linear-gradient(135deg, #565a66, #101116)' },
+  { value: 'glow', label: 'Glow', dot: 'radial-gradient(circle, #b6ffc8, #1c5a34)' },
+  { value: 'clear', label: 'Clear flakes', dot: 'linear-gradient(135deg, #cfe6ff, #7d8fb0)' },
+];
+const TYPE_KEY = 'stimming.putty.type';
+let type = (() => { try { return localStorage.getItem(TYPE_KEY) ?? 'thermal'; } catch { return 'thermal'; } })();
+if (!TYPES.some(t => t.value === type)) type = 'thermal';
+const typeNo = () => TYPES.findIndex(t => t.value === type);
+const trayOf = (verb: string) => ui.action(verb).tray as { toggle(): void } | null;
 // Handlers bind once the slab exists.
-const act: { pick: (v: string) => void; clear: () => void } = { pick() {}, clear() {} };
+const act: { pick: (v: string) => void; type: (v: string) => void; clear: () => void } = { pick() {}, type() {}, clear() {} };
 const ui = initPage({ id: 'putty', bar: {
   choice: { label: 'Putty', value: first, options: OPTS, onPick: v => act.pick(v) },
-  actions: [{ verb: 'clear', key: 'C', onPress: () => act.clear() }],
+  actions: [
+    { verb: 'type', label: 'Type', key: 'T', onPress: () => trayOf('type')?.toggle(),
+      tray: { ribbon: true, title: 'Type', options: TYPES, closeKey: 'T', get: () => type, onPick: v => act.type(v) } },
+    { verb: 'clear', key: 'C', onPress: () => act.clear() },
+  ],
   quality: true,
-  keys: [['drag', 'smear the putty'], ['hold', 'press a handprint'], ['1-0', 'change the putty'], ['c', 'clear the putty']],
+  keys: [['drag', 'smear the putty'], ['hold', 'press a handprint'], ['1-0', 'change the putty'], ['t', 'pick a type'], ['c', 'clear the putty']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['drag', 'Smear the putty'], ['click', 'Press a dent'], ['hold', 'Press a handprint'], ['1-0', 'Change the putty'], ['C', 'Clear the putty']],
+  help: [['drag', 'Smear the putty'], ['click', 'Press a dent'], ['hold', 'Press a handprint'], ['1-0', 'Change the putty'], ['T', 'Pick a type'], ['C', 'Clear the putty']],
 } });
 
 mark('build');
@@ -207,7 +225,7 @@ out vec4 o;
 uniform sampler2D uState;
 uniform vec2 uTexel, uShadow;
 uniform vec4 uSlab;
-uniform float uRad, uBevel, uDpr, uT0, uTexCss, uHeight;
+uniform float uRad, uBevel, uDpr, uT0, uTexCss, uHeight, uType;
 uniform vec3 uCold, uHot, uTable, uShade;
 ${LIB}
 float rbox(vec2 p, vec2 c, vec2 h, float r) {
@@ -235,6 +253,10 @@ void main() {
   vec3 col = mix(uTable, uShade, clamp(0.5 - sh, 0.0, 1.0));
   // A soft contact line grounds the slab on the table.
   col *= 1.0 - 0.4 * exp(-max(sd, 0.0) / (4.0 * uDpr));
+  bool glitter = abs(uType - 1.0) < 0.5, magnetic = abs(uType - 2.0) < 0.5;
+  bool glow = abs(uType - 3.0) < 0.5, glass = abs(uType - 4.0) < 0.5;
+  // Glow putty sits in a dark room.
+  if (glow) col *= 0.55;
 
   if (sd < 1.0) {
     vec2 uv = clamp((px - uSlab.xy) / (uSlab.zw - uSlab.xy), 0.0, 1.0);
@@ -266,6 +288,14 @@ void main() {
     alb = mix(alb * 0.78, alb, smoothstep(0.2, 0.55, m)) * (1.0 + 0.06 * clamp(m - 1.0, -0.5, 1.2));
     // Hand-mixed pigment is faintly mottled, never one flat fill.
     alb *= 1.0 + (vnoise(pc0 * 0.02) - 0.5) * 0.07 + (vnoise(pc0 * 0.08 + 3.0) - 0.5) * 0.035;
+
+    // Magnetic putty is iron dust: dark grey with bright grains.
+    if (magnetic) alb = mix(vec3(0.014, 0.016, 0.022), alb, 0.05) + step(0.94, hash(floor(pc0 / 2.0))) * 0.04;
+    // Glow putty is pale by day and dim in the dark.
+    float emit = glow ? smoothstep(0.02, 0.9, max(hf, 0.0)) : 0.0;
+    if (glow) alb = mix(alb, vec3(0.3, 0.55, 0.3), 0.85) * 0.055;
+    // Clear putty shows the table through its thin parts.
+    if (glass) alb = mix(vec3(0.09, 0.11, 0.15), alb, 0.3 + 0.3 * clamp(m * 0.5, 0.0, 1.0));
 
     // The surface slope comes from the thickness gradient.
     vec2 slope = -gm * uHeight / uTexCss;
@@ -306,6 +336,32 @@ void main() {
     float spec = pow(nh, 20.0) * 0.07 + pow(nh, 90.0) * 0.08;
     float fres = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * 0.14;
     vec3 pc = diff * ao + spec + fres * mix(alb, vec3(0.9), 0.3);
+    if (glitter) {
+      // Each flake has its own tilt, so dents make them flash.
+      vec2 gq = pc0 / 4.5, cell = floor(gq);
+      vec2 gf = fract(gq) - 0.5 - (vec2(hash(cell + 4.0), hash(cell + 8.0)) - 0.5) * 0.4;
+      vec3 fn = normalize(n + vec3(hash(cell) - 0.5, hash(cell + 3.1) - 0.5, 0.0) * 1.7);
+      float sp = pow(max(dot(fn, H), 0.0), 40.0) * step(0.72, hash(cell + 9.0));
+      sp *= 1.0 - smoothstep(0.18, 0.34, length(gf));
+      pc += sp * mix(vec3(1.0), uHot * 1.6, hash(cell + 17.0)) * 1.1;
+    }
+    if (magnetic) pc += pow(nh, 14.0) * 0.09 + pow(nh, 70.0) * 0.25;
+    if (glass) {
+      // Flakes float at two depths, so they shift with the slope.
+      for (int i = 0; i < 2; i++) {
+        float size = i == 0 ? 20.0 : 32.0;
+        vec2 q = (pc0 + n.xy * (i == 0 ? 6.0 : 14.0)) / size + float(i) * 0.37;
+        vec2 cell = floor(q), f = fract(q) - 0.5 - (vec2(hash(cell + 2.0), hash(cell + 5.0)) - 0.5) * 0.4;
+        float tilt = hash(cell + 13.0) * 1.6 - 0.8;
+        float disc = 1.0 - smoothstep(0.22, 0.3, max(abs(f.x + f.y * tilt), abs(f.y - f.x * tilt) * 2.2));
+        float hu = hash(cell + 11.0);
+        vec3 flake = (hu < 0.33 ? uHot * 1.5 : hu < 0.66 ? vec3(0.55, 0.85, 1.0) : vec3(1.0, 0.82, 0.45)) * (0.55 + 1.3 * pow(nh, 8.0));
+        pc = mix(pc, flake, disc * step(0.66, hash(cell + float(i) * 7.0)) * (i == 0 ? 0.75 : 0.35));
+      }
+      pc += pow(nh, 90.0) * 0.35 + fres * 1.6;
+    }
+    // Warm glow putty shines.
+    pc += vec3(0.16, 1.0, 0.42) * emit * 0.8 * (0.85 + 0.15 * ao);
     pc += (hash(floor(px / uDpr)) - 0.5) * 0.012;
     col = mix(col, pc, clamp(0.5 - sd, 0.0, 1.0));
   }
@@ -478,6 +534,7 @@ function render() {
   gl.uniform2f(u.uShadow, 7 * sx, -9 * sy);
   gl.uniform1f(u.uDpr, sx);
   gl.uniform1f(u.uT0, T0);
+  gl.uniform1f(u.uType, typeNo());
   gl.uniform1f(u.uTexCss, slab.w / GW);
   gl.uniform1f(u.uHeight, HEIGHT_PX);
   gl.uniform3f(u.uCold, pal.cold[0], pal.cold[1], pal.cold[2]); gl.uniform3f(u.uHot, pal.hot[0], pal.hot[1], pal.hot[2]);
@@ -604,6 +661,10 @@ canvas.addEventListener('pointercancel', lift);
 act.pick = (v: string) => {
   setPutty(+v); render();
   try { localStorage.setItem(PICK_KEY, v); } catch {}
+};
+act.type = (v: string) => {
+  type = v; render();
+  try { localStorage.setItem(TYPE_KEY, v); } catch {}
 };
 // Clear kneads a fresh, cold slab; it rests until the next touch.
 act.clear = () => { knead(); hb = 0; render(); ui.action('clear').disabled = true; };

@@ -38,7 +38,7 @@ Bar: v3 (`src/main.ts:38`).
 | Slot | Holds |
 |---|---|
 | Top left (choice) | `Putty`: Violet, Teal, Noir, Cobalt, Crimson, Forest, Magenta, Navy, Plum, Moss, Ink, Brick; keys 1 to 9 and 0 pick the first ten |
-| Bottom left (actions) | Clear (C) |
+| Bottom left (actions) | Type tray (T): Thermal, Glitter, Magnetic, Glow, Clear flakes; Clear (C) |
 | Bottom right (slider) | None |
 | Key strip | drag smear the putty; hold press a handprint; 1-0 change the putty; C clear the putty |
 | How to play (`help`) | Smear the putty; Press a dent; Press a handprint; Change the putty; Clear the putty |
@@ -123,6 +123,7 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 | `uSlab`, `uRad`, `uBevel` | `vec4`, `float`, `float` | Device-pixel slab bounds, corner radius and lip width | From `fit()`; 22 and 16 CSS px |
 | `uShadow` | `vec2` | Hard shadow offset | `(7, -9)` scaled by DPR |
 | `uT0` | `float` | Heat threshold | 0.45 |
+| `uType` | `float` | Putty type: thermal, glitter, magnetic, glow, clear | 0 to 4 |
 | `uTexCss`, `uHeight` | `float`, `float` | Texel size in CSS pixels and relief scale | Grid dependent; 22 |
 | `uCold`, `uHot`, `uTable`, `uShade` | `vec3` | Linear palette colours | Selected putty |
 
@@ -151,6 +152,7 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 | Key | Holds |
 |---|---|
 | `stimming.putty.putty` | Selected putty index |
+| `stimming.putty.type` | Selected putty type |
 | `stimming.quality` | Site-wide graphics quality |
 
 ## Attributions

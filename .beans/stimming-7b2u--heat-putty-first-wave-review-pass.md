@@ -18,7 +18,7 @@ Exists today: Violet, Teal, Noir palettes; drag smear, click dent, hold handprin
 - [x] ~~Fidelity: hand model upgrade~~ (Tom kept the old hand, 2026-12-13)
 - [x] Fidelity: reshade the flat putty (subsurface, sheen, grain)
 - [x] Content: 12 thermal colour pairs
-- [ ] Content: putty types: classic thermal, glitter, magnetic, glow, clear with flakes
+- [x] Content: putty types: classic thermal, glitter, magnetic, glow, clear with flakes
 - [ ] Content: temperature: hairdryer and ice pack (tray is shared: own bean, Tom's yes)
 - [ ] Extras: stretch and snap, poke holes, fold over
 - [ ] Doc: docs/toys/putty.md current
