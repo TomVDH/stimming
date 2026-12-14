@@ -86,7 +86,6 @@ const FOIL_OPTS = [
   { value: 'cord', label: 'Corduroy', dot: 'repeating-linear-gradient(90deg, oklch(0.66 0.12 58) 0 3px, oklch(0.44 0.09 52) 3px 4px)' },
   { value: 'leather', label: 'Leather', dot: 'radial-gradient(circle at 30% 25%, oklch(0.78 0.09 62) 0 8%, transparent 30%), radial-gradient(circle at 50% 50%, oklch(0.6 0.11 55), oklch(0.4 0.09 50) 75%, oklch(0.28 0.06 45))' },
   { value: 'carbon', label: 'Carbon fibre', dot: 'linear-gradient(135deg, transparent 40%, oklch(0.5 0.01 250 / 0.7) 48%, transparent 56%), repeating-linear-gradient(45deg, oklch(0.2 0.004 260) 0 4px, oklch(0.11 0.003 260) 4px 8px), oklch(0.15 0.004 260)' },
-  { value: 'skin', label: 'Skin', dot: 'radial-gradient(circle at 30% 25%, oklch(0.9 0.045 75) 0 10%, transparent 40%), radial-gradient(circle at 60% 60%, oklch(0.74 0.09 30 / 0.5) 0 20%, transparent 50%), oklch(0.8 0.05 72)' },
   { value: 'eye', label: 'Eyeball', dot: 'radial-gradient(circle at 50% 50%, oklch(0.1 0 0) 0 12%, oklch(0.62 0.1 150) 14% 26%, oklch(0.2 0.03 150) 28% 31%, transparent 33%), radial-gradient(circle at 50% 50%, transparent 60%, oklch(0.6 0.18 25 / 0.6)), oklch(0.95 0.015 90)' },
 ];
 // Each tray tile shows an Ø balloon in its material, drawn on first open.
@@ -212,11 +211,6 @@ const FOILS = {
     bg: [[0.27, 0.005, 260], [0.12, 0.004, 260], [0.35, 0.007, 255]],
     // Cool bright bands and a hard horizon give the lacquer crisp reflections.
     room: { studio: true, sky: [[0.4, 0.04, 240], [0.6, 0.02, 235], [0.04, 0.005, 260]], strips: [[0.99, 0.01, 230], [0.97, 0.01, 250]], bulbC: 0 } },
-  // Skin is pale, sallow flesh stretched tight, with pores, veins and a slow breath.
-  skin: { col: [0.8, 0.07, 35], rough: 0.5, metal: 0, envI: 0.9, pleat: 0.03, seam: false, skin: true, sss: 0.25, sheen: 0.3, sheenRough: 0.5, sheenCol: [0.93, 0.02, 85], coat: 0.15, coatRough: 0.35, glow: [0.7, 0.04, 150], pitch: 1,
-    bg: [[0.3, 0.03, 160], [0.16, 0.025, 165], [0.42, 0.05, 150]],
-    // Flat fluorescent strips light the flesh like a clinic.
-    room: { sky: [[0.6, 0.03, 165], [0.5, 0.03, 165], [0.22, 0.02, 165]], strips: [[0.98, 0.01, 150], [0.96, 0.01, 150]], bulbC: 0 } },
   // Eyeball is a wet bloodshot eye on each letter; the iris follows the pointer.
   eye: { col: [0.96, 0.012, 95], rough: 0.3, metal: 0, envI: 1, pleat: 0.03, seam: false, eye: true, sss: 0.1, coat: 1, coatRough: 0.02, glow: [0.5, 0.15, 25], pitch: 1,
     bg: [[0.1, 0.05, 25], [0.045, 0.03, 22], [0.16, 0.08, 25]],
@@ -933,9 +927,6 @@ const FOIL_VP = `
 attribute vec3 aSeam;
 uniform float uInfl, uCrumple;
 uniform vec4 uDent, uRip;
-#ifdef SKIN
-uniform float uTime, uMotion;
-#endif
 varying vec3 vSeam;
 varying vec3 vObj;
 #ifdef CLOUD
@@ -967,10 +958,6 @@ vSeam = aSeam;
 vObj = position;
 #ifdef CLOUD
 vCP = transformed;
-#endif
-#ifdef SKIN
-// A slow breath swells the whole skin.
-transformed *= 1.0 + 0.015 * uMotion * sin(uTime * 1.1);
 #endif`;
 // Cloud: a short march through the letter's own shape.
 // The light is Fire's smoke light from shared/smoke.js.
@@ -1061,7 +1048,7 @@ float gSpark = 0.0;
 #ifdef HOLO
 vec3 holoTint(float t) { return 0.5 + 0.5 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67))); }
 #endif
-#if defined(WATER) || defined(LAVA) || defined(SKIN) || defined(EYE)
+#if defined(WATER) || defined(LAVA) || defined(EYE)
 uniform float uTime, uMotion;
 #endif
 #ifdef EYE
@@ -1086,7 +1073,7 @@ vec2 lavaCell(vec2 q) {
   return vec2(d2 - d1, id);
 }
 #endif
-#if defined(LEATHER) || defined(SKIN)
+#ifdef LEATHER
 // This returns the nearest-point distance, the crease width and a cell id.
 vec3 hideCell(vec2 q) {
   vec2 ip = floor(q), fp = fract(q);
@@ -1246,38 +1233,6 @@ const FOIL_FN = `
   cSpec = aniso * bulge * cfade;
 }
 #endif
-#ifdef SKIN
-{
-  vec2 sp = vObj.xy;
-  // Pores are small dimples on a jittered grid.
-  vec2 pq = sp * 34.0;
-  float pfade = 1.0 - smoothstep(0.35, 0.9, max(fwidth(pq.x), fwidth(pq.y)));
-  vec3 pc = hideCell(pq);
-  float pgx = hideCell(pq + vec2(0.07, 0.0)).x - pc.x, pgy = hideCell(pq + vec2(0.0, 0.07)).x - pc.x;
-  float pore = (1.0 - smoothstep(0.04, 0.1 + 0.12 * pc.z, pc.x)) * step(0.35, pc.z) * pfade;
-  normal = normalize(normal + vec3(vec2(pgx, pgy) / 0.07 * 0.07 * pfade, 0.0));
-  // Veins are soft branching ridges seen through the skin.
-  vec2 vq = sp * 3.4 + vec2(fNoise(sp * 2.1), fNoise(sp * 2.1 + 4.0)) * 1.7;
-  float vein = smoothstep(0.86, 0.99, fRidge(vq)) + 0.5 * smoothstep(0.9, 0.99, fRidge(vq * 2.3 + 7.0));
-  float blot = fNoise(sp * 5.0) * 0.6 + fNoise(sp * 11.0 + 3.0) * 0.4;
-  vec3 sk = diffuseColor.rgb;
-  sk = mix(sk, sk * vec3(1.1, 0.68, 0.66), smoothstep(0.4, 0.75, blot) * 0.85);
-  // Fine creases run across the stretched skin.
-  float crz = smoothstep(0.9, 1.0, fRidge(sp * vec2(13.0, 21.0) + vec2(fNoise(sp * 4.0) * 3.0, 0.0)));
-  sk *= 1.0 - 0.12 * crz * pfade;
-  sk = mix(sk, sk * vec3(0.55, 0.7, 0.85), clamp(vein, 0.0, 1.0) * 0.45);
-  // Fine dark hairs are short strokes on a sparse grid.
-  vec2 hq = sp * 24.0, hc = floor(hq), hf = fract(hq) - 0.5;
-  float ang = fHash(hc + 2.7) * 6.2831853;
-  vec2 hd = vec2(cos(ang), sin(ang)), ho = (vec2(fHash(hc + 1.3), fHash(hc + 5.9)) - 0.5) * 0.3, hr = hf - ho;
-  float hl = 0.18 + 0.2 * fHash(hc + 6.1), ht = clamp(dot(hr, hd), -hl, hl);
-  float hw = max(0.03, fwidth(hq.x) * 0.6);
-  float hair = step(0.975, fHash(hc + 9.0)) * (1.0 - smoothstep(hw * 0.4, hw, length(hr - hd * ht))) * (1.0 - 0.6 * abs(ht) / hl);
-  sk = mix(sk, vec3(0.03, 0.02, 0.015), clamp(hair, 0.0, 1.0) * 0.85);
-  diffuseColor.rgb = sk * mix(1.0, 0.72, pore);
-  roughnessFactor = mix(0.5, 0.68, pore);
-}
-#endif
 #ifdef EYE
 {
   vec2 sp = vObj.xy;
@@ -1312,7 +1267,7 @@ const FOIL_FN = `
 }
 #endif`;
 // The creepy materials each carry one flag that sets one define.
-const CREEP = ['skin', 'eye'];
+const CREEP = ['eye'];
 // Iris pairs in linear light: amber, ice blue, green, brown, violet, grey, odd red.
 const IRISES = [
   [[0.5, 0.3, 0.06], [0.08, 0.3, 0.3]],
@@ -1387,13 +1342,6 @@ function foilCompile(shader) {
 #endif
 #ifdef EYE
   totalEmissiveRadiance += vec3(1.0, 0.97, 0.92) * eGlint * 2.5;
-#endif
-#ifdef SKIN
-{
-  // Thin edges let more blood glow through.
-  float thin = 1.0 - smoothstep(0.01, 0.12, abs(vObj.z));
-  totalEmissiveRadiance += vec3(0.55, 0.07, 0.03) * 0.14 * thin;
-}
 #endif
 #ifdef SSS
 {
@@ -1879,7 +1827,7 @@ function puffFrom(L) {
   const sp = Math.hypot(L.vx, L.vy) || 1;
   const cloud = FOILS[L.kind].cloud;
   // Each material breathes out its own stuff: smoke, water, green glow or air.
-  const merc = L.kind === 'chrome' || L.kind === 'skin', wet = !!FOILS[L.kind].water || merc, hot = L.kind === 'lava', rub = L.kind === 'latex' || L.kind === 'leather', race = L.kind === 'carbon', fleck = L.kind === 'glitter', lit = L.kind === 'glow' || hot, air = !cloud && !wet && !lit && !rub && !race;
+  const merc = L.kind === 'chrome', wet = !!FOILS[L.kind].water || merc, hot = L.kind === 'lava', rub = L.kind === 'latex' || L.kind === 'leather', race = L.kind === 'carbon', fleck = L.kind === 'glitter', lit = L.kind === 'glow' || hot, air = !cloud && !wet && !lit && !rub && !race;
   if (fleck) glitterJet(L, L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, -L.vx / sp, -L.vy / sp);
   // Cigarette wisps leave slow and thin, so they rise and curl.
   const jet = rub ? 0.4 : race ? 2.6 : 1.5;
@@ -2273,16 +2221,14 @@ const FX_MAX = 16, FX_LIVE = 14000;
 // Per material: smoke shadow, smoke light, glow edge, glow core, wet body, wet rim.
 const FX_TINT = {
   base: [[0.46, 0.48, 0.58], [1, 0.98, 0.96], [0.2, 1, 0.35], [0.85, 1, 0.8], [0.5, 0.86, 1], [1, 1, 1]],
-  // Skin bleeds: dark red drops with a glossy rim.
-  skin: [[0.46, 0.48, 0.58], [1, 0.98, 0.96], [0.2, 1, 0.35], [0.85, 1, 0.8], [0.32, 0.01, 0.015], [0.85, 0.12, 0.1]],
   // Carbon blows hard grey exhaust, like a race car.
   carbon: [[0.08, 0.085, 0.1], [0.42, 0.44, 0.48], [0.2, 1, 0.35], [0.85, 1, 0.8]],
   // Chrome spits beads of liquid mercury: dark bodies, mirror rims.
   chrome: [[0.46, 0.48, 0.58], [1, 0.98, 0.96], [0.2, 1, 0.35], [0.85, 1, 0.8], [0.16, 0.17, 0.19], [0.95, 0.97, 1]],
-  // Lava breathes sooty smoke and orange embers.
   // Latex and leather breathe thin blue-grey cigarette smoke.
   latex: [[0.3, 0.33, 0.4], [0.78, 0.8, 0.86], [0.2, 1, 0.35], [0.85, 1, 0.8]],
   leather: [[0.3, 0.33, 0.4], [0.78, 0.8, 0.86], [0.2, 1, 0.35], [0.85, 1, 0.8]],
+  // Lava breathes sooty smoke and orange embers.
   lava: [[0.05, 0.035, 0.03], [0.32, 0.22, 0.18], [1, 0.28, 0.02], [1, 0.8, 0.35]],
 };
 const FX_SRC = /* glsl */`

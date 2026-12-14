@@ -22,3 +22,4 @@ Tom (2026-12-13): we'd like corduroy as well as leather and carbon, and of cours
 
 - [x] Eyeball: each eye gets its own iris colour (Tom, 2026-12-13)
 - [x] Skin tweaks: pinker, fewer hairs (Tom, 2026-12-13)
+- [x] Skin removed: too disgusting (Tom, 2026-12-13)
