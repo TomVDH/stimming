@@ -32,3 +32,17 @@ Stage 2 and 3 of the migration (thread: migrate Star Chart). Stage 1, the catalo
 Tom concluded the thread. Next: Stage 3d (loops, volumes, holes, other stars), then Stage 4. PR 159 stays draft.
 
 - Fixed: Epsilon Aurigae's faint round sheet. The live volume march had no RB bound (3.5 R), so the slab's reach showed as an edge. The march now stops haze and corona at RB, as the GL bake does.
+
+## Progress 2026-12-14 (PR 163)
+
+- [x] Bloom and the final pass: shared Film's finish, starfield, glare, far glow, kernel cores, shimmer, warble, gate weave
+- [x] Strands (loops), volumes, holes, the other stars
+- [x] Final-pass scenes in gpu/final/: bodies and the ship, events, far scenes, lens scenes, nebulae with their 192³ dust bakes
+- [x] Volume: a binary's gas and a pulsar's beams; RB bound
+- [x] Light rays; black-hole debris (swirl, tidal streaks); hole frame blend and Catmull-Rom upsample; heliopause ripple
+- [ ] Lens flare: needs a TSL Flare in shared (Tom's yes)
+- [ ] Dust puffs (VY CMa, WR 124): need a TSL volume noise in shared (Tom's yes)
+- [ ] Per-star halation tint and disc dirt light: need a Film (TSL) extension (Tom's yes)
+- [ ] Volume and stream bakes: speed only; the live march draws the same
+- [ ] Fluid probe (?fluid spike): on TSL it should run on shared/fire.js, not a port of its GL copy
+- [ ] Stage 4: Dev rows per shared module, preloading, graphics controls, then TSL as the default (Tom's call)
