@@ -997,10 +997,10 @@ function buildVoices() {
   const chargeG = new T.Gain(0).connect(rev);
   const charge = new T.Oscillator(180, 'sine').connect(chargeG).start();
   // The ping: a clean sine with a long, wet tail.
-  const ping = new T.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.004, decay: 1.1, sustain: 0, release: 0.6 }, volume: -11 }).connect(rev);
+  const ping = new T.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.004, decay: 1.1, sustain: 0, release: 0.6 }, volume: -17 }).connect(rev);
   const echoF = new T.Filter({ type: 'lowpass', frequency: 1350, Q: 0.7 }).connect(rev);
   const echo = new T.PolySynth(T.Synth, { oscillator: { type: 'sine' }, envelope: { attack: 0.012, decay: 0.55, sustain: 0, release: 0.4 } }).connect(echoF);
-  echo.maxPolyphony = 32; echo.volume.value = -13;
+  echo.maxPolyphony = 32; echo.volume.value = -17;
   const verbF = new T.Filter({ type: 'bandpass', frequency: 1100, Q: 0.9 }).connect(rev);
   const verb = new T.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.06, decay: RING_T * 0.9, sustain: 0, release: 0.3 }, volume: -38 }).connect(verbF);
   // The sea bed hiss runs all the time, low and filtered.
@@ -1134,16 +1134,16 @@ function ping(brg = null, power = 0) {
   const v = voices();
   if (v) {
     const now = T.now() + 0.02;
-    if (!playSample(v, { rate, gain: (omni ? 0.85 : 0.7) * (1 + 0.4 * power), at: now, dur: omni ? 6 : 3.2 })) {
+    if (!playSample(v, { rate, gain: (omni ? 0.42 : 0.35) * (1 + 0.25 * power), at: now, dur: omni ? 6 : 3.2 })) {
       const f = 1480 * rate;
       v.ping.triggerAttackRelease(f, 0.5, now);
       v.ping.frequency.setValueAtTime(f * 1.013, now);
       v.ping.frequency.exponentialRampToValueAtTime(f * 0.973, now + 0.9);
     }
-    v.verb.triggerAttackRelease(RING_T, now + 0.05, (omni ? 0.6 : 0.35) * (1 + power));
-    // Only the eight strongest echoes sound.
+    v.verb.triggerAttackRelease(RING_T, now + 0.05, (omni ? 0.35 : 0.2) * (1 + 0.5 * power));
+    // Only the six strongest echoes sound.
     const loud = e => e.c.str / (1 + (e.d / R) ** 2 * 1.4);
-    for (const e of [...pending].sort((a, b) => loud(b) - loud(a)).slice(0, 8)) echoVoice(v, e, now + e.at, rate, power);
+    for (const e of [...pending].sort((a, b) => loud(b) - loud(a)).slice(0, 6)) echoVoice(v, e, now + e.at, rate, power);
   }
   wake();
 }
@@ -1154,7 +1154,7 @@ function echoVoice(v, e, at, rate, power) {
   const dop = 1 - clamp(e.vr / 400, -0.04, 0.04);
   const r = rate * dop, kind = e.c.kind;
   if (pingBuf) {
-    const g = 0.5 * k + 0.06;
+    const g = 0.32 * k + 0.04;
     if (kind === 0) { playSample(v, { rate: r, gain: g, at, dur: 1.3, wet: true }); playSample(v, { rate: r * 1.004, gain: g * 0.4, at: at + 0.035, dur: 0.8, wet: true }); }
     else if (kind === 1) for (let i = 0; i < 3; i++) playSample(v, { rate: r * rnd(0.99, 1.01), gain: g * 0.45, at: at + i * rnd(0.02, 0.05), dur: 0.14, wet: true });
     else if (kind === 2) playSample(v, { rate: r, gain: g * 0.8, at, dur: 0.6, wet: true });
@@ -1195,7 +1195,7 @@ function counterPing(c) {
   const v = voices();
   if (v) {
     const now = T.now() + 0.02, pan = clamp(Math.sin(b), -0.9, 0.9);
-    if (!playSample(v, { rate: 0.78, gain: 0.6, at: now, dur: 4, pan })) v.ping.triggerAttackRelease(1150, 0.5, now);
+    if (!playSample(v, { rate: 0.78, gain: 0.35, at: now, dur: 4, pan })) v.ping.triggerAttackRelease(1150, 0.5, now);
     v.beep.triggerAttackRelease(880, 0.15, now + 0.9);
   }
   wake();
@@ -1215,7 +1215,7 @@ function auntieWakes(c) {
   const v = voices();
   if (v) {
     const now = T.now() + 0.02, pan = clamp(Math.sin(b), -0.9, 0.9);
-    if (!playSample(v, { rate: 0.5, gain: 1, at: now, dur: 7, pan })) v.ping.triggerAttackRelease(740, 1.5, now);
+    if (!playSample(v, { rate: 0.5, gain: 0.45, at: now, dur: 7, pan })) v.ping.triggerAttackRelease(740, 1.5, now);
     v.beep.triggerAttackRelease(440, 0.3, now + 0.6);
   }
   wake();

@@ -3,8 +3,9 @@
 title: 'Sonar: first-wave review pass'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-14T03:24:01Z
-updated_at: 2026-12-14T03:24:01Z
+updated_at: 2026-12-14T04:05:00Z
 parent: stimming-e74b
 ---
 
@@ -59,7 +60,7 @@ parent: stimming-e74b
 
 ## Dev plan
 Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
-- [ ] Loudness: lower the ping and echo gains, cap the stack, add a limiter on the toy's output; match the shelf's level | S | toy-only | yes (listen)
+- [x] Loudness: lower the ping and echo gains, cap the stack, add a limiter on the toy's output; match the shelf's level | S | toy-only | yes (listen)
 - [ ] Loud-noise access warning: adopt the shared warning from the Scope pass | S | shared (Scope chat's bean, when it exists) | yes
 - [ ] Accent red: sonar's accent in toys.json to oklch(0.66 0.24 27), the phosphor red (Tom, 2026-12-13) | S | toy-only (sonar's line in toys.json, by hunk) | yes
 - [ ] Bigger top-left text: readouts, keycaps and boot lines up one step, checked on narrow screens | S | toy-only | yes
