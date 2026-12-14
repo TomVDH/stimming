@@ -207,9 +207,52 @@ html.sc-on:not([${PROBE}]), html.sc-on :not([${PROBE}]) { cursor: none !importan
     }
     function arrive() {
       gone = false;
+      if (!watching) { lastF = 0; watching = requestAnimationFrame(watch); }
+      if (slow) return;
       doc.classList.add('sc-on');
       cur.hidden = role === 'none';
       if (!reduced.matches) beat('arrive');
+    }
+
+    // ---------- slow frames: the system cursor takes over ----------
+    // A drawn cursor moves only when the page paints.
+    // On long frames it lags, and the system cursor does not.
+    // The watch runs only while the pointer is in use.
+    const SLOW_MS = 24;
+    const SLOW_RUN = 4;
+    const FAST_MS = 20;
+    // The way back needs a longer run, so the two do not flicker.
+    const FAST_RUN = 90;
+    let slow = false;
+    let watching = 0;
+    let lastF = 0;
+    let bad = 0;
+    let good = 0;
+    function setSlow(v) {
+      slow = v;
+      bad = good = 0;
+      doc.classList.toggle('sc-on', !v && !gone);
+      if (v) {
+        clearTimeout(fbox.t);
+        fbox.style.setProperty('--s', '50%');
+        bd.style.transform = '';
+        cur.classList.remove('boxed');
+        cur.hidden = true;
+        return;
+      }
+      key = '';
+      shown = null;
+      paint();
+    }
+    function watch(now) {
+      // The watch stops with the idle leave.
+      if (gone) { watching = 0; return; }
+      const dt = lastF ? now - lastF : 0;
+      lastF = now;
+      if (dt > SLOW_MS) { bad += 1; good = 0; } else if (dt < FAST_MS) { good += 1; bad = 0; }
+      if (!slow && bad >= SLOW_RUN) setSlow(true);
+      else if (slow && good >= FAST_RUN) setSlow(false);
+      watching = requestAnimationFrame(watch);
     }
 
     // ---------- morph ----------
@@ -512,7 +555,7 @@ html.sc-on:not([${PROBE}]), html.sc-on :not([${PROBE}]) { cursor: none !importan
         cur.hidden = true;
         return;
       }
-      cur.hidden = gone;
+      cur.hidden = gone || slow;
       // The flash box fits the true drawing, not an in-between.
       const [body, [hx, hy]] = shapes();
       const bb = fit(body);

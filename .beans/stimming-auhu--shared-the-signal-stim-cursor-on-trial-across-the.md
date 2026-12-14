@@ -16,6 +16,8 @@ The pick, read from the cursor lab pane: ST-05 Split, SH-04 Shard, LD-03 Flip, c
 - [x] shared/stim.ts and the menu load it
 - [x] Checked on toys and the menu in the Browser pane
 - [x] Docs: DESIGN.md Cursors, shared/AGENTS.md Files
+- [x] Long frames hand back to the system cursor: four frames over 24 ms; back after 90 frames under 20 ms; the watch runs only while the pointer is in use (Tom, 2026-12-14, from the Bar v4 chat, on Prism in View: Waves)
+- [ ] Tom checks Prism, View: Waves, with a drag
 - [ ] Tom judges the trial
 
 Open after this: a Cursor group in shared/devrows.js; the lab and shared/cursor.js hold the engine twice.
