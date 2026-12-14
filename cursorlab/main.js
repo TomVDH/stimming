@@ -389,14 +389,25 @@ function markMove(dx, dy) {
 function markWave() { if (role === 'pointer' || down) replay(art, 'wave'); }
 
 // Stamp leaves a Signal box on the page, then it parts.
-function stamp(l, t, w, h, kind = 'press') {
-  if (reduced.matches) return;
+function stamp(l, t, w, h, kind = 'up') {
+  if (reduced.matches) return null;
   const s = document.createElement('div');
   s.className = 'sgb';
   s.innerHTML = '<i></i>';
   Object.assign(s.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` });
   document.body.append(s);
-  beat(s.firstChild, kind, s, null, () => s.remove());
+  // A down beat holds the box; release() parts it.
+  beat(s.firstChild, kind, s, null, () => { if (kind !== 'down') s.remove(); });
+  return s;
+}
+// The held press box, on the page or on the cursor.
+let held = null;
+function release() {
+  if (!held) return;
+  const h = held;
+  held = null;
+  if (h === cur) beat(fbox, 'up', bd, cur);
+  else beat(h.firstChild, 'up', h, null, () => h.remove());
 }
 // A new control under the cursor gets the bar's hover flash, inverted.
 function stampFrame() {
@@ -407,7 +418,8 @@ function stampFrame() {
 function stampPress() {
   if (!down) return;
   const s = role === 'grab' ? 22 : 30;
-  stamp(x - s / 2, y - s / 2, s, s);
+  release();
+  held = stamp(x - s / 2, y - s / 2, s, s, 'down');
 }
 
 // Each new control shows the next glyph in the set.
@@ -432,8 +444,10 @@ const BEATS = {
   arrive: [B(0, 1.3, 1.3, 2), B(0, 0.95, 0.95), B(0, 1.03, 1.03), B(0, 1, 1, 3), B(14), B(32), B(50)],
   // The bar's exit: the box drops to a line, then the line closes.
   leave: [B(0, 1, 0.3), B(0, 1, 0.08), B(0, 0.4, 0.08), B(50)],
-  // A click plays the same entry beat as a return.
-  press: [B(0, 1.3, 1.3, 2), B(0, 0.95, 0.95), B(0, 1.03, 1.03), B(0, 1, 1, 3), B(14), B(32), B(50)],
+  // The bar's press: oversize for one frame, then the box holds at size.
+  down: [B(0, 1.25, 1.25), B(0)],
+  // The bar's release: the box parts in three frames.
+  up: [B(17), B(33), B(50)],
   // The bar's later arrival: a line, the full box, then it parts.
   hover: [B(0, 1, 0.08), B(0), B(14), B(32), B(50)],
 };
@@ -665,8 +679,9 @@ let click = localStorage.getItem('cursorlab.click');
 if (!(click in CLICKS)) click = 'flash';
 function clickAt(px, py) {
   if (click === 'none' || reduced.matches) return;
-  if (click === 'flash') { flashOn('press'); return; }
-  if (click === 'stamp') { stamp(px - 14, py - 14, 28, 28); return; }
+  release();
+  if (click === 'flash') { flashOn('down'); held = cur; return; }
+  if (click === 'stamp') { held = stamp(px - 14, py - 14, 28, 28, 'down'); return; }
   const el = document.createElement('div');
   el.className = `ck ck-${click}`;
   el.style.transform = `translate(${px}px,${py}px)`;
@@ -678,6 +693,7 @@ function clickAt(px, py) {
 }
 function setClick(c) { click = c; localStorage.setItem('cursorlab.click', c); marks(); }
 addEventListener('pointerup', () => {
+  release();
   if (!down) return;
   down = false;
   if (!LOOKS[look]) return;
@@ -738,7 +754,8 @@ const kept = JSON.parse(localStorage.getItem('cursorlab.shortlist') || '{}');
 const listed = (id, v) => SHORTLIST[LISTS[id]]?.includes(v) || kept[id]?.includes(v);
 const LISTS = { legacy: 'look', short: 'look', tog: 'shape', lod: 'load', clk: 'click' };
 const open = new Set(JSON.parse(localStorage.getItem('cursorlab.open') || '[]'));
-for (const id of Object.keys(LISTS)) document.getElementById(id).insertAdjacentHTML('afterend', `<div class="lst"><button class="more slab" data-more="${id}"></button><button class="more slab" data-keep="${id}"></button></div>`);
+// The list buttons sit on the section's label line, at the right.
+for (const id of Object.keys(LISTS)) document.getElementById(id).closest('section').querySelector('.lbl').insertAdjacentHTML('afterend', `<div class="lst"><button class="more slab" data-more="${id}"></button><button class="more slab" data-keep="${id}"></button></div>`);
 // A list shows its shortlist and its pick, or every option when open.
 function shortlist() {
   for (const [id, attr] of Object.entries(LISTS)) {
@@ -753,7 +770,7 @@ function shortlist() {
     const pick = document.getElementById(id).querySelector('[aria-pressed="true"]');
     const kb = document.querySelector(`[data-keep="${id}"]`);
     kb.hidden = !pick || !!SHORTLIST[attr]?.includes(pick.dataset[attr]);
-    kb.textContent = pick && listed(id, pick.dataset[attr]) ? 'Drop from shortlist' : 'Add to shortlist';
+    kb.textContent = pick && listed(id, pick.dataset[attr]) ? 'Drop pick' : 'Keep pick';
   }
 }
 function marks() {
@@ -858,6 +875,18 @@ function barEntry() {
   beat(sbox, 'arrive', sbar, sbar);
 }
 barEntry();
+// The parts take the bar's press: oversize one frame, held, parted on release.
+let cut = null;
+field.addEventListener('pointerdown', e => {
+  const b = e.target instanceof Element ? e.target.closest('.sg-btn') : null;
+  if (!b || e.button > 0 || b.hasAttribute('data-disabled') || b.matches('[aria-pressed="true"]:not(.sg-snd)')) return;
+  cut = b;
+  b.classList.add('is-cut');
+  if (reduced.matches) return;
+  b.style.setProperty('--sg-k', '1.25');
+  setTimeout(() => b.style.removeProperty('--sg-k'), 1000 / fps);
+});
+addEventListener('pointerup', () => { cut?.classList.remove('is-cut'); cut = null; });
 // The parts answer clicks as they do in a toy.
 field.addEventListener('click', e => {
   const b = e.target instanceof Element ? e.target.closest('.sg-btn') : null;
