@@ -76,7 +76,10 @@ const ui = initPage({ id: 'rain', bar: {
   slider: { label: 'Wind', min: 0, max: 1, step: 0.01, value: 0, onInput: v => { tv.touch(); windGoal = v; rainLevel(); } },
   settings: [
     { id: 'view', label: 'View', type: 'choice', display: 'stepper', value: 'dusk', persist: true, hint: 'What lies behind the glass',
-      options: [{ value: 'dusk', label: 'Street at dusk' }, { value: 'night', label: 'City at night' }, { value: 'forest', label: 'Forest' }],
+      options: [{ value: 'dusk', label: 'Street at dusk' }, { value: 'night', label: 'City at night' }, { value: 'forest', label: 'Forest' },
+        { value: 'train', label: 'Train window' }, { value: 'cafe', label: 'Café' },
+        { value: 'harbour', label: 'Harbour' }, { value: 'village', label: 'Mountain village' },
+        { value: 'fields', label: 'Open fields' }],
       onPick: (v: string) => { tv.touch(); setView(v); } },
   ],
   quality: true,
@@ -127,18 +130,26 @@ const BW = 0.085, NB = 40, YS = 0.62;
 const roofs = new Float32Array(NB);
 let lightData = new Float32Array(0), nLights = 0, sceneA = 0;
 type Lit = typeof LIT;
-type Put = (x: number, y: number, rad: number, col: number[], k: number, amp: number, v?: number, tall?: number) => void;
+// Optional traits: flicker rate, extra wrap length, fixed phase.
+interface More { rate?: number; wrap?: number; phase?: number }
+// A negative amp switches a light on and off at its rate.
+type Put = (x: number, y: number, rad: number, col: number[], k: number, amp: number, v?: number, tall?: number, more?: More) => void;
 type Mirror = (x: number, y: number, rad: number, col: number[], k: number, amp: number, v?: number) => void;
 // A builder fills the light list; the seeded random keeps each view stable.
 type Build = (A: number, R: () => number, put: Put, mirror: Mirror, nb: number) => void;
-interface View { label: string; shape: number; sky: Record<string, number[]>; haze: number[]; build: Build }
+// A wet floor or water mirrors each light about the line y.
+interface Floor { y: number; k: number; off: number; tall: number; gain: number }
+const STREET: Floor = { y: YS, k: 0.45, off: 0.05, tall: 2.2, gain: 0.16 };
+interface View { label: string; shape: number; sky: Record<string, number[]>; haze: number[]; build: Build; floor?: Floor; wind?: number }
+const fract = (x: number) => x - Math.floor(x);
 // One street, two hours: the builders share a shape and differ in numbers.
-function street(lit: Lit, n: { win: number; warm: number; far: number; neon: number; cars: number[] }, k: { lamp: number; neon: number }): Build {
+function street(lit: Lit, n: { win: number; warm: number; far: number; neon: number; cars: number[]; bus: number }, k: { lamp: number; neon: number }): Build {
   return (A, R, put, mirror, nb) => {
+    // Rooms glow warm or cool; some switch on and off slowly.
     for (let n1 = Math.round(n.win * A), i = 0; i < n1; i++) {
       const b = Math.floor(R() * nb), x = (b + 0.15 + 0.7 * R()) * BW;
-      const y = roofs[b] + 0.03 + R() * Math.max(0.02, YS - roofs[b] - 0.08);
-      put(x, y, 0.009 + R() * 0.012, R() < n.warm ? lit.warm : lit.cool, 0.05 + 0.32 * R() ** 2, 0.05);
+      const y = roofs[b] + 0.03 + R() * Math.max(0.02, YS - roofs[b] - 0.08), sw = R() < 0.35;
+      put(x, y, 0.007 + 0.017 * R() ** 2, R() < n.warm ? lit.warm : lit.cool, 0.05 + 0.32 * R() ** 2, sw ? -0.3 - 0.5 * R() : 0.05, 0, 1, sw ? { rate: 0.015 + 0.04 * R() } : undefined);
     }
     // Far lights crowd the end of the street.
     for (let n1 = Math.round(n.far * A), i = 0; i < n1; i++) {
@@ -173,26 +184,166 @@ function street(lit: Lit, n: { win: number; warm: number; far: number; neon: num
         }
       }
     }
+    // A red light blinks on the far mast; BG_FS draws the mast.
+    put(A * 0.72, 0.175, 0.011, lit.tail, 0.9, -1.6, 0, 1, { rate: 1.7 });
+    // Now and then a bus passes, its windows lit.
+    for (let i = 0; i < n.bus; i++) {
+      const x0 = R() * A, v = -0.045 - 0.012 * R(), more = { wrap: 4 + 3 * R() };
+      for (let w = 0; w < 7; w++) put(x0 + 0.06 + w * 0.045, 0.69, 0.016, lit.warm, 0.32, 0.05, v, 1, more);
+      put(x0, 0.735, 0.04, lit.head, 1, 0.03, v, 1, more);
+      put(x0, 0.82, 0.034, lit.head, 0.18, 0.06, v, 2.4, more);
+    }
+    // A plane crosses high up, its strobe blinking.
+    const px = R() * A;
+    put(px, 0.07, 0.006, lit.cool, 1.2, -1.75, 0.018, 1, { wrap: 5, rate: 3.2 });
+    put(px + 0.012, 0.072, 0.005, lit.tail, 0.6, 0.05, 0.018, 1, { wrap: 5 });
   };
 }
 // A few dim lights in a dark wood, with one slow car on the road.
 const forest: Build = (A, R, put, mirror) => {
-  // Cabin windows sit low between the trunks.
+  // Cabin windows sit low between the trunks; one switches now and then.
   for (let n1 = 2 + (R() < 0.6 ? 1 : 0), i = 0; i < n1; i++) {
-    const x = A * (0.18 + 0.64 * R()), y = 0.46 + R() * 0.07, rad = 0.008 + R() * 0.004;
-    put(x, y, rad, LIT.warm, 0.9, 0.02);
-    mirror(x, y, rad, LIT.warm, 0.9, 0.02);
+    const x = A * (0.18 + 0.64 * R()), y = 0.46 + R() * 0.07, rad = 0.008 + R() * 0.004, amp = i ? 0.02 : -0.45;
+    put(x, y, rad, LIT.warm, 0.9, amp, 0, 1, { rate: 0.025 });
+    mirror(x, y, rad, LIT.warm, 0.9, amp);
   }
   // Far house lights show cool and very dim.
   for (let n1 = Math.round(2 + 2.5 * A), i = 0; i < n1; i++) {
     put(A * (0.05 + 0.9 * R()), 0.42 + R() * 0.16, 0.006 + R() * 0.004, LIT.cool, 0.12 + 0.14 * R(), 0.06);
   }
+  // Now and then a far car winds through the trees.
+  const fx = R() * A, fm = { wrap: 3 + 2 * R() };
+  for (const dx of [0, 0.02]) put(fx + dx, 0.555, 0.009, LIT.head, 0.45, 0.05, 0.022, 1, fm);
   // One car drifts along the road; its glow lies weakly on the wet floor.
   const rad = 0.034, gap = 2.3 * rad, y = 0.7, x = (A + 0.5) * R() - 0.25, v = -(0.016 + R() * 0.01);
   for (const dx of [0, gap]) {
     put(x + dx, y, rad, LIT.head, 0.8, 0.03, v);
     put(x + dx, y + 0.07, rad * 0.85, LIT.head, 0.14, 0.06, v, 2.4);
   }
+};
+// Night country from a train: near lights pass fast, far ones slowly.
+const train: Build = (A, R, put) => {
+  // A start anywhere on the light's wrap path.
+  const at = (wrap: number) => R() * (A + 0.6 + wrap) - 0.3;
+  // Farm lights far off drift by slowly.
+  for (let n1 = Math.round(4 + 4 * A), i = 0; i < n1; i++) {
+    put(at(0), 0.47 + R() * 0.07, 0.005 + 0.008 * R() ** 2, R() < 0.75 ? LIT.warm : LIT.cool, 0.22 + 0.3 * R(), 0.05, -0.012);
+  }
+  // House and road lights at middle distance pass faster.
+  for (let n1 = Math.round(3 + 3 * A), i = 0; i < n1; i++) {
+    put(at(2), 0.55 + R() * 0.035, 0.012 + 0.014 * R(), R() < 0.5 ? LIT.lamp : LIT.warm, 0.3 + 0.4 * R(), 0.05, -0.07, 1, { wrap: 2 });
+  }
+  // Signal lamps by the track flash past.
+  for (let i = 0; i < 2; i++) put(at(6), 0.46 + 0.03 * R(), 0.032, i ? LIT.go : LIT.tail, 0.9, 0.02, -0.8, 1, { wrap: 6 });
+  // A level crossing: two red lamps blink in turn.
+  const cx = at(10), cm = { wrap: 10 };
+  put(cx, 0.52, 0.03, LIT.tail, 1.1, -1, -0.55, 1, { ...cm, rate: 5, phase: 0 });
+  put(cx + 0.07, 0.52, 0.03, LIT.tail, 1.1, -1, -0.55, 1, { ...cm, rate: 5, phase: Math.PI });
+  put(cx + 0.14, 0.36, 0.05, LIT.lamp, 0.9, 0.03, -0.55, 1, cm);
+  put(cx + 0.1, 0.5, 0.2, LIT.lamp, 0.07, 0.02, -0.55, 1, cm);
+  // A station passes now and then: platform lamps and a broad glow.
+  const sx = at(14), sm = { wrap: 14 };
+  for (let i = 0; i < 9; i++) put(sx + i * 0.2, 0.33 + 0.015 * R(), 0.04 + 0.015 * R(), i % 3 ? LIT.cool : LIT.warm, 0.85, 0.03, -0.45, 1, sm);
+  for (let i = 0; i < 6; i++) put(sx + 0.15 + i * 0.27, 0.47, 0.02, LIT.warm, 0.4, 0.05, -0.45, 1, sm);
+  put(sx + 0.8, 0.45, 0.24, LIT.cool, 0.08, 0.02, -0.45, 1, sm);
+};
+// A café across a wet street; BG_FS centres its front.
+const cafe: Build = (A, R, put, mirror) => {
+  const c = A / 2;
+  // Pendant lamps hang in a row inside.
+  for (let i = 0; i < 5; i++) {
+    const x = c - 0.36 + i * 0.13 + 0.01 * (R() - 0.5), r = 0.02 + 0.01 * R();
+    put(x, 0.345, r, LIT.lamp, 1.05, 0.02);
+    mirror(x, 0.345, r, LIT.lamp, 0.9, 0.02);
+  }
+  // Candles flicker on the tables.
+  for (let i = 0; i < 7; i++) put(c - 0.4 + 0.56 * R(), 0.495 + 0.03 * R(), 0.006 + 0.005 * R(), LIT.lamp, 0.55, 0.22, 0, 1, { rate: 5 + 5 * R() });
+  // String lights hang in swags along the awning.
+  for (let i = 0; i < 18; i++) put(c - 0.45 + i * 0.04, 0.3 + 0.012 * Math.sin(Math.PI * ((i % 6) / 6)), 0.007 + 0.003 * R(), LIT.warm, 0.7, 0.06);
+  // The sign's glow spreads wide and low.
+  put(c - 0.1, 0.232, 0.15, LIT.rose, 0.3, 0.03, 0, 0.4);
+  // Rooms upstairs switch on and off; BG_FS spaces their panes 0.2 apart.
+  for (let n1 = Math.round(4 * A), i = 0; i < n1; i++) {
+    const x = (Math.floor(R() * A / 0.2) + 0.5) * 0.2;
+    put(x, 0.11 + 0.06 * R(), 0.018 + 0.01 * R(), R() < 0.7 ? LIT.warm : LIT.cool, 0.25, -0.35 - 0.5 * R(), 0, 1, { rate: 0.02 + 0.04 * R() });
+  }
+  // A sodium street lamp stands at the left.
+  const lx = Math.max(0.12, c - 0.7);
+  put(lx, 0.17, 0.055, LIT_NIGHT.lamp, 1.1, 0.03);
+  mirror(lx, 0.17, 0.055, LIT_NIGHT.lamp, 1.1, 0.03);
+  // Cars pass in the near street now and then.
+  for (let i = 0; i < 2; i++) {
+    const head = i === 0, y = head ? 0.76 : 0.7, v = head ? 0.22 : -0.18, m = { wrap: 5 + 4 * R() }, x0 = R() * A;
+    const col = head ? LIT.head : LIT.tail, rad = head ? 0.05 : 0.04;
+    for (const dx of [0, 2.3 * rad]) {
+      put(x0 + dx, y, rad, col, head ? 1 : 0.7, 0.03, v, 1, m);
+      put(x0 + dx, y + 0.1, rad * 0.85, col, 0.16, 0.06, v, 2.4, m);
+    }
+  }
+};
+// A harbour; BG_FS draws the cranes, boats and lighthouse at fixed places.
+const harbour: Build = (A, R, put, mirror) => {
+  // A town strings its lights along the far shore.
+  const town = [LIT_NIGHT.lamp, LIT.warm, LIT.cool];
+  for (let n1 = Math.round(16 * A), i = 0; i < n1; i++) {
+    const x = R() * A, y = 0.47 + 0.04 * R(), rad = 0.004 + 0.008 * R() ** 2, col = town[Math.floor(R() * 3)], k = 0.3 + 0.4 * R();
+    put(x, y, rad, col, k, 0.08);
+    mirror(x, y, rad, col, k, 0.08);
+  }
+  // Red lights blink on the crane tops.
+  for (let i = 0; i < 2; i++) put(A * (0.1 + 0.18 * i), 0.2, 0.01, LIT.tail, 0.9, -1.5, 0, 1, { rate: 1.9 + 0.3 * i });
+  // Sodium lamps line the quay.
+  for (let i = 0; i < 3; i++) {
+    const x = A * (0.04 + 0.11 * i);
+    put(x, 0.47, 0.03, LIT_NIGHT.lamp, 0.8, 0.03);
+    mirror(x, 0.47, 0.03, LIT_NIGHT.lamp, 0.8, 0.03);
+  }
+  // Each boat shows a masthead light and a side light.
+  for (let i = 0; i < 3; i++) {
+    const x = A * (0.39 + 0.08 * i);
+    put(x, 0.44, 0.008, LIT.warm, 0.7, 0.1);
+    mirror(x, 0.44, 0.008, LIT.warm, 0.7, 0.1);
+    put(x - 0.025, 0.526, 0.006, i % 2 ? LIT.go : LIT.tail, 0.5, 0.05);
+  }
+  // Cool lamps light the breakwater.
+  for (let i = 0; i < 3; i++) put(A * 0.64 + 0.08 + i * 0.12, 0.5, 0.015, LIT.cool, 0.5, 0.04);
+  // A ferry crosses far out, slowly, now and then.
+  const fx = R() * A;
+  for (let i = 0; i < 6; i++) put(fx + i * 0.018, 0.505, 0.005, LIT.warm, 0.6, 0.04, 0.012, 1, { wrap: 2.5 });
+};
+// A mountain village; BG_FS centres the houses at the middle.
+const village: Build = (A, R, put) => {
+  const c = A / 2;
+  // Windows crowd the village on the slope; some switch now and then.
+  for (let i = 0; i < 34; i++) {
+    const x = c + (R() + R() + R() - 1.5) * 0.28, y = 0.505 + 0.055 * R(), sw = R() < 0.3;
+    put(x, y, 0.004 + 0.007 * R() ** 2, R() < 0.85 ? LIT.warm : LIT.cool, 0.3 + 0.5 * R(), sw ? -0.4 - 0.4 * R() : 0.04, 0, 1, sw ? { rate: 0.02 + 0.03 * R() } : undefined);
+  }
+  // Street lamps follow the road below the houses.
+  for (let n1 = Math.round(5 * A), i = 0; i < n1; i++) put(((i + 0.5) / n1) * A, 0.583, 0.01, LIT_NIGHT.lamp, 0.6, 0.03);
+  // A hut burns one light high on the mountain.
+  put(A * 0.78, 0.37, 0.006, LIT.warm, 0.5, 0.05);
+  // Cars climb and descend on the two roads, now and then.
+  for (let i = 0; i < 3; i++) {
+    const y = i === 2 ? 0.64 : 0.586, v = (i % 2 ? -1 : 1) * (0.025 + 0.01 * R()), m = { wrap: 2 + 3 * R() }, x0 = R() * A;
+    for (const dx of [0, 0.018]) put(x0 + dx, y, 0.01, LIT.head, 0.8, 0.04, v, 1, m);
+  }
+};
+// Open fields; the turbine places match the loop in BG_FS.
+const fields: Build = (A, R, put) => {
+  // Turbine hubs blink red, all together.
+  for (let k = 0; k < 6; k++) {
+    const dk = 0.45 + 0.55 * fract(k * 0.618 + 0.2);
+    put(A * (0.06 + 0.175 * k) + 0.03 * Math.sin(k * 2.3), 0.64 - 0.17 * dk, 0.004 + 0.006 * dk, LIT.tail, 0.5 + 0.5 * dk, -1.5, 0, 1, { rate: 1.6, phase: 0 });
+  }
+  // The farm shows a lit window and a yard lamp.
+  put(A * 0.3 - 0.01, 0.625, 0.007, LIT.warm, 0.8, 0.04);
+  put(A * 0.3 + 0.06, 0.6, 0.016, LIT_NIGHT.lamp, 0.7, 0.03);
+  // A far village glows on the horizon.
+  for (let i = 0; i < 6; i++) put(A * 0.82 + (R() - 0.5) * 0.12, 0.63 + 0.006 * R(), 0.004 + 0.004 * R(), LIT.warm, 0.35, 0.08);
+  // A car crosses on the far road now and then.
+  const x0 = R() * A;
+  for (const dx of [0, 0.015]) put(x0 + dx, 0.655, 0.008, LIT.head, 0.6, 0.04, 0.03, 1, { wrap: 3 });
 };
 const VIEWS: Record<string, View> = {
   dusk: {
@@ -207,7 +358,7 @@ const VIEWS: Record<string, View> = {
       uSheen: linear(0.34, 0.055, 330),
     },
     haze: linear(0.5, 0.022, 285),
-    build: street(LIT, { win: 20, warm: 0.75, far: 12, neon: 2.6, cars: [1.4, 1.3] }, { lamp: 1, neon: 1 }),
+    build: street(LIT, { win: 20, warm: 0.75, far: 12, neon: 2.6, cars: [1.4, 1.3], bus: 1 }, { lamp: 1, neon: 1 }),
   },
   night: {
     label: 'City at night',
@@ -222,7 +373,7 @@ const VIEWS: Record<string, View> = {
     },
     // Fog at night scatters sodium light, not daylight.
     haze: linear(0.3, 0.03, 60),
-    build: street(LIT_NIGHT, { win: 60, warm: 0.85, far: 16, neon: 2.6, cars: [0.6, 0.7] }, { lamp: 1.35, neon: 1.3 }),
+    build: street(LIT_NIGHT, { win: 60, warm: 0.85, far: 16, neon: 2.6, cars: [0.6, 0.7], bus: 1 }, { lamp: 1.35, neon: 1.3 }),
   },
   forest: {
     label: 'Forest',
@@ -239,6 +390,86 @@ const VIEWS: Record<string, View> = {
     haze: linear(0.42, 0.03, 205),
     build: forest,
   },
+  train: {
+    label: 'Train window',
+    shape: 2,
+    sky: {
+      uSkyTop: linear(0.14, 0.035, 262),
+      uSkyMid: linear(0.24, 0.045, 255),
+      uGlow: linear(0.4, 0.05, 240),
+      uBldg: linear(0.08, 0.016, 250),
+      uStreet: linear(0.1, 0.02, 145),
+      uSheen: linear(0.2, 0.03, 235),
+    },
+    // Moonlit fog is cool and dim.
+    haze: linear(0.32, 0.025, 250),
+    build: train,
+    // The train's speed drives the drops sideways.
+    wind: 0.55,
+  },
+  cafe: {
+    label: 'Café',
+    shape: 3,
+    sky: {
+      uSkyTop: linear(0.2, 0.05, 265),
+      uSkyMid: linear(0.27, 0.055, 268),
+      uGlow: linear(0.8, 0.12, 70),
+      uBldg: linear(0.16, 0.025, 40),
+      uStreet: linear(0.1, 0.015, 260),
+      uSheen: linear(0.22, 0.03, 60),
+    },
+    // Fog in front of a lit room glows warm.
+    haze: linear(0.42, 0.035, 60),
+    build: cafe,
+    floor: { y: 0.62, k: 0.85, off: 0.02, tall: 2.6, gain: 0.2 },
+  },
+  harbour: {
+    label: 'Harbour',
+    shape: 4,
+    sky: {
+      uSkyTop: linear(0.13, 0.04, 258),
+      uSkyMid: linear(0.25, 0.05, 250),
+      uGlow: linear(0.38, 0.06, 222),
+      uBldg: linear(0.08, 0.02, 240),
+      uStreet: linear(0.07, 0.02, 232),
+      uSheen: linear(0.16, 0.035, 225),
+    },
+    // Sea fog is cool and blue-green.
+    haze: linear(0.36, 0.03, 225),
+    build: harbour,
+    // Still water stretches each light into a long column.
+    floor: { y: 0.52, k: 1, off: 0.005, tall: 3.4, gain: 0.22 },
+  },
+  village: {
+    label: 'Mountain village',
+    shape: 5,
+    sky: {
+      uSkyTop: linear(0.32, 0.06, 262),
+      uSkyMid: linear(0.45, 0.06, 252),
+      uGlow: linear(0.58, 0.06, 15),
+      uBldg: linear(0.15, 0.03, 252),
+      uStreet: linear(0.1, 0.02, 165),
+      uSheen: linear(0.22, 0.03, 240),
+    },
+    // Mountain cloud is cool and pale.
+    haze: linear(0.5, 0.03, 245),
+    build: village,
+  },
+  fields: {
+    label: 'Open fields',
+    shape: 6,
+    sky: {
+      uSkyTop: linear(0.22, 0.02, 250),
+      uSkyMid: linear(0.33, 0.025, 240),
+      uGlow: linear(0.58, 0.06, 78),
+      uBldg: linear(0.1, 0.015, 250),
+      uStreet: linear(0.12, 0.03, 130),
+      uSheen: linear(0.24, 0.03, 100),
+    },
+    // Storm fog is grey-blue.
+    haze: linear(0.45, 0.02, 225),
+    build: fields,
+  },
 };
 let viewId = 'dusk';
 const saved = ui.setting('view')?.value;
@@ -252,11 +483,19 @@ function buildScene(A: number) {
   }
   const L: number[] = [];
   // Twelve floats per light: place, size, phase, colour, rate, drift, flicker, stretch.
-  const put: Put = (x, y, rad, col, k, amp, v = 0, tall = 1) => {
-    L.push(x, y, rad, R() * TAU, col[0] * k, col[1] * k, col[2] * k, 0.4 + R() * 1.1, v, amp, tall, 0);
+  // The last float is extra wrap length, for rare passers.
+  let ph = 0, rate = 1;
+  const put: Put = (x, y, rad, col, k, amp, v = 0, tall = 1, more) => {
+    ph = more?.phase ?? R() * TAU;
+    rate = more?.rate ?? 0.4 + R() * 1.1;
+    // Each light drifts a little in hue, so no two match.
+    const j = () => k * (1 + 0.14 * (R() - 0.5));
+    L.push(x, y, rad, ph, col[0] * j(), col[1] * j(), col[2] * j(), rate, v, amp, tall, more?.wrap ?? 0);
   };
-  // The wet street mirrors each light as a dim upright streak.
-  const mirror: Mirror = (x, y, rad, col, k, amp, v = 0) => put(x, YS + (YS - y) * 0.45 + 0.05, rad * 0.9, col, k * 0.16, amp * 1.6, v, 2.2);
+  // The wet floor mirrors each light as a dim upright streak.
+  // The streak keeps its light's phase, so both switch together.
+  const f = VIEWS[viewId].floor ?? STREET;
+  const mirror: Mirror = (x, y, rad, col, k, amp, v = 0) => put(x, f.y + (f.y - y) * f.k + f.off, rad * 0.9, col, k * f.gain, amp < 0 ? amp : amp * 1.6, v, f.tall, { phase: ph, rate });
   VIEWS[viewId].build(A, R, put, mirror, Math.min(NB, Math.ceil(A / BW)));
   lightData = new Float32Array(L);
   nLights = L.length / 12;
@@ -487,7 +726,8 @@ const glass = createWetGlassSim({ haze: HAZE, onWipe: squeak });
 // Rates stop in the run-out and slow under reduced motion.
 const drive = () => {
   const k = tv.state === 'settle' || tv.state === 'sleep' ? 0 : reduce ? 0.45 : 1;
-  return { rain: wx.rain * k, mist: wx.mist * k, wind: windGoal, reduce };
+  // A view may set a wind floor, as a moving train does.
+  return { rain: wx.rain * k, mist: wx.mist * k, wind: Math.max(windGoal, VIEWS[viewId].wind ?? 0), reduce };
 };
 
 function layoutGlass(w: number, h: number) {
@@ -506,66 +746,405 @@ void main() {
 const BG_FS = `#version 300 es
 precision highp float;
 uniform vec2 uRes;
-uniform float uA, uBlur;
+uniform float uA, uBlur, uT, uCalm;
 uniform float uRoof[${NB}];
 uniform int uView;
 uniform vec3 uSkyTop, uSkyMid, uGlow, uBldg, uStreet, uSheen;
 out vec4 o;
-float roofAt(float i) { return uRoof[int(clamp(i, 0.0, ${NB - 1}.0))]; }
-// Neighbouring roofs blend across each block edge.
-float roof(float x, float w) {
-  float f = x / ${BW}, i = floor(f), t = f - i;
-  if (t < 0.5) return mix(roofAt(i - 1.0), roofAt(i), smoothstep(-w, w, t));
-  return mix(roofAt(i), roofAt(i + 1.0), smoothstep(-w, w, t - 1.0));
+const float TAU = 6.2831853;
+float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+float h2(vec2 p) {
+  vec3 q = fract(p.xyx * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
 }
-// One conifer layer: the top edge of the nearest crown at x.
-float pines(float x, float w, float hs, float seed) {
-  float r = 2.0, f = x / w, i = floor(f);
-  for (int k = -2; k <= 2; k++) {
-    float c = i + float(k), j = fract(sin((c + seed) * 12.9898) * 43758.5453);
-    float cx = (c + 0.2 + 0.6 * j) * w;
-    float top = roofAt(mod(c * 3.0 + seed, ${NB}.0)) * hs + 0.02;
-    r = min(r, top + abs(x - cx) * (2.4 + 1.2 * j));
+float n1(float x) { float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+float n2(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm1(float x) { return 0.5 * n1(x) + 0.3 * n1(x * 2.3 + 1.7) + 0.2 * n1(x * 5.1 + 4.3); }
+float fbm2(vec2 p) { return 0.5 * n2(p) + 0.3 * n2(p * 2.1 + 3.1) + 0.2 * n2(p * 4.3 + 7.7); }
+// Cover below a top edge; y runs down.
+float below(float top, float y, float b) { return smoothstep(top - b, top + b, y); }
+// Cover between two edges, soft over b.
+float band(float x, float x0, float x1, float b) { return smoothstep(x0 - b, x0 + b, x) * smoothstep(x1 + b, x1 - b, x); }
+// Blur spreads a thin line, so its ink thins out.
+float ink(float w, float b) { return clamp((w + 0.002) / (0.5 * (w + b)), 0.0, 1.0); }
+// Cover of a line from a to c, half width w.
+float seg(vec2 p, vec2 a, vec2 c, float w, float b) {
+  vec2 pa = p - a, ba = c - a;
+  float d = length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+  return smoothstep(w + b, w - b, d) * ink(w, b);
+}
+// Cover of an ellipse at c with radii r.
+float blob(vec2 p, vec2 c, vec2 r, float b) {
+  float e = b / min(r.x, r.y);
+  return smoothstep(1.0 + e, 1.0 - e, length((p - c) / r));
+}
+// The sky: the view's gradient, with low cloud drifting slowly.
+vec3 skyAt(float x, float y) {
+  vec3 s = mix(uSkyTop, uSkyMid, smoothstep(0.0, 0.4, y));
+  s = mix(s, uGlow, smoothstep(0.16, 0.6, y));
+  return s * (0.9 + 0.22 * fbm2(vec2(x * 1.6 + uT * 0.006, y * 5.0)));
+}
+float roofAt(float i) { return uRoof[int(clamp(i, 0.0, ${NB - 1}.0))]; }
+// One block at local t: a body, maybe a tower.
+float block(float i, float t, float y, float b, float bw, float top, float s) {
+  float hb = h1(i * 3.1 + s), hc = h1(i * 7.3 + s + 9.0);
+  float c = below(top, y, b);
+  if (hb > 0.55) {
+    float l = 0.1 + 0.3 * hc;
+    c = max(c, band(t, l, l + 0.3 + 0.25 * hb, bw) * below(top - 0.03 - 0.09 * hc * hb, y, b));
   }
-  return r;
+  if (hc > 0.72) c = max(c, band(t, 0.6, 0.78, bw) * below(top - 0.016, y, b));
+  return c;
+}
+// The near row keeps the uRoof heights, so the window lights fit.
+// Each edge blends two blocks' covers, so roofs leave no seam.
+float nearRow(float x, float y, float b) {
+  float f = x / ${BW}, i = floor(f), t = f - i, bw = b / ${BW}, e = min(bw, 0.5);
+  float c = block(i, t, y, b, bw, roofAt(i), 0.0);
+  if (t < 0.5) return mix(block(i - 1.0, t + 1.0, y, b, bw, roofAt(i - 1.0), 0.0), c, smoothstep(-e, e, t));
+  return mix(c, block(i + 1.0, t - 1.0, y, b, bw, roofAt(i + 1.0), 0.0), smoothstep(-e, e, t - 1.0));
+}
+// The far row's roof height per block.
+float farTop(float n) { float h = h1(n * 1.7 + 40.0); return 0.34 - 0.15 * h * h * h; }
+// The far row is narrower and taller; haze pales it.
+float farRow(float x, float y, float b) {
+  float w = 0.05, f = x / w, i = floor(f), t = f - i, bw = b / w, e = min(bw, 0.5);
+  float c = block(i, t, y, b, bw, farTop(i), 40.0);
+  if (t < 0.5) return mix(block(i - 1.0, t + 1.0, y, b, bw, farTop(i - 1.0), 40.0), c, smoothstep(-e, e, t));
+  return mix(c, block(i + 1.0, t - 1.0, y, b, bw, farTop(i + 1.0), 40.0), smoothstep(-e, e, t - 1.0));
+}
+// Soft glows of lit rooms on a facade, one per window cell.
+float rooms(float x, float y) {
+  vec2 g = vec2(x / 0.017, y / 0.024), c = floor(g), f = (fract(g) - 0.5) * vec2(1.6, 1.3);
+  return step(0.7, h2(c + 31.0)) * (0.3 + 0.7 * h2(c + 7.0)) * exp(-8.0 * dot(f, f));
+}
+// Night country from a train: each layer slides at its own speed.
+vec3 train(float x, float y, float b, vec3 sky) {
+  vec2 p = vec2(x, y);
+  // The moon glows through thin cloud.
+  float md = length(p - vec2(uA * 0.24, 0.14));
+  sky += uGlow * (0.8 * smoothstep(0.028 + b, 0.028 - b, md) + 0.6 * exp(-md * md / 0.02));
+  // Two rows of hills drift by slowly, the far one paler.
+  float xh = x + uT * 0.012, xn = x + uT * 0.03;
+  vec3 col = mix(sky, sky * 0.45 + uBldg, below(0.48 - 0.11 * fbm1(xh * 2.6 + 4.0), y, b));
+  col = mix(col, sky * 0.18 + uBldg, below(0.545 - 0.06 * fbm1(xn * 3.4 + 9.0), y, b));
+  // Groves pass at middle distance: crowns of two sizes over a hedge.
+  float xt = x + uT * 0.07, c1 = fract(xt * 13.0) * 2.0 - 1.0, c2 = fract(xt * 7.0 + 0.3) * 2.0 - 1.0;
+  float crowns = max(sqrt(max(0.0, 1.0 - c1 * c1)) * (0.5 + 0.5 * h1(floor(xt * 13.0))), 1.4 * sqrt(max(0.0, 1.0 - c2 * c2)) * h1(floor(xt * 7.0 + 0.3) + 5.0));
+  float tl = 0.592 - 0.015 * fbm1(xt * 9.0) - 0.06 * smoothstep(0.4, 0.6, n1(xt * 1.7)) * crowns;
+  col = mix(col, uBldg * 0.8, below(tl, y, b));
+  // Field rows streak past; nearer rows move faster.
+  float xf = x + uT * (0.1 + 2.4 * max(y - 0.6, 0.0));
+  vec3 field = mix(uGlow * 0.3 + uStreet, uStreet, smoothstep(0.6, 0.9, y)) * (0.75 + 0.5 * n2(vec2(xf * 5.0, y * 50.0)));
+  col = mix(col, field, below(0.6, y, b));
+  // The embankment rushes by close below, a blur of grass.
+  float xg = x + uT * 2.6;
+  col = mix(col, uBldg * (0.5 + 0.6 * n2(vec2(xg * 3.0, y * 90.0))), below(0.86 - 0.02 * n1(xg * 4.0), y, b));
+  // Catenary poles flick past, smeared by speed.
+  float u = (x + uT * 0.9) / 0.95, xp = (fract(u) - 0.5) * 0.95, mb = b + 0.015;
+  float pole = band(xp, -0.008, 0.008, mb) * below(0.05, y, b) * clamp(0.05 / (0.016 + mb), 0.0, 1.0);
+  // The wires sag lowest midway between two poles.
+  float g = fract(u + 0.5), wy = 0.085 + 0.1 * g * (1.0 - g), ww = 0.002 + 0.25 * b;
+  float wire = (exp(-pow((y - wy) / ww, 2.0)) + 0.7 * exp(-pow((y - wy - 0.03) / ww, 2.0))) * clamp(0.005 / ww, 0.0, 1.0);
+  col = mix(col, uBldg * 0.4, clamp(pole + wire, 0.0, 1.0));
+  // The carriage's ceiling lamps reflect faintly in the glass.
+  float lamps = exp(-pow((y - 0.035) / 0.018, 2.0)) * pow(max(cos((x - uA * 0.5) * TAU / 0.7), 0.0), 12.0);
+  return col + vec3(1.0, 0.78, 0.5) * (0.008 + 0.06 * lamps);
+}
+// Across a wet street: a lit café front, an awning, a sign.
+vec3 cafe(float x, float y, float b, vec3 sky) {
+  vec2 p = vec2(x, y);
+  float X = x - uA * 0.5;
+  // The room: warm light, in pools under five pendant lamps.
+  vec3 room = uGlow * (0.26 + 0.6 * smoothstep(0.58, 0.32, y)) * (0.85 + 0.15 * cos((X + 0.36) * TAU / 0.13));
+  // Shelves line the back wall; a counter stands at the right.
+  room *= 1.0 - 0.3 * (band(y, 0.374, 0.381, b * 0.4) + band(y, 0.414, 0.421, b * 0.4));
+  room = mix(room, uBldg * 1.6 + uGlow * 0.12, band(y, 0.505, 0.62, b) * band(X, 0.0, 0.3, b));
+  // Guests sit at tables; the server moves behind the counter.
+  float ppl = 0.0;
+  for (int k = 0; k < 5; k++) {
+    float fk = float(k), hk = h1(fk * 4.7 + 2.0);
+    if (hk < 0.3) continue;
+    float px = -0.38 + fk * 0.075 + 0.02 * hk + 0.004 * sin(uT * 0.3 + fk * 2.0);
+    ppl = max(ppl, max(blob(p, vec2(uA * 0.5 + px, 0.47 + 0.01 * hk), vec2(0.018, 0.021), b), blob(p, vec2(uA * 0.5 + px, 0.55), vec2(0.045, 0.06), b)));
+  }
+  float sx = uA * 0.5 + 0.15 + 0.09 * sin(uT * 0.13);
+  ppl = max(ppl, max(blob(p, vec2(sx, 0.44), vec2(0.018, 0.021), b), blob(p, vec2(sx, 0.52), vec2(0.04, 0.065), b)));
+  room = mix(room, room * 0.12, ppl);
+  // The facade: dark brick, lit around the window by the room.
+  vec3 wall = uBldg * (0.9 + 0.2 * n2(vec2(x * 30.0, y * 60.0)));
+  wall += uGlow * 0.08 * exp(-max(abs(X + 0.1) - 0.32, 0.0) * 14.0) * exp(-abs(y - 0.45) * 7.0);
+  // Upstairs windows show the dim sky.
+  wall = mix(wall, uSkyMid * 0.45, 0.7 * band(fract(x / 0.2), 0.3, 0.7, b / 0.2) * band(y, 0.08, 0.19, b));
+  float win = max(band(X, -0.42, 0.22, b) * band(y, 0.3, 0.57, b), band(X, 0.28, 0.42, b) * band(y, 0.3, 0.6, b));
+  vec3 col = mix(wall, room, win);
+  // Mullions and a transom split the glass.
+  float bars = max(max(band(X, -0.206, -0.198, b * 0.5), band(X, 0.006, 0.014, b * 0.5)), band(y, 0.333, 0.339, b * 0.5) * band(X, -0.42, 0.22, b));
+  col = mix(col, uBldg * 0.6, bars * win);
+  // The sign glows above the awning; its letters are a soft row.
+  vec3 neon = vec3(0.95, 0.22, 0.32);
+  float sign = band(X, -0.36, 0.16, b) * band(y, 0.212, 0.252, b);
+  col = mix(col, neon * (0.55 + 0.45 * smoothstep(0.35, 0.65, n1(X * 90.0))), sign);
+  col += neon * 0.14 * exp(-pow(max(abs(X + 0.1) - 0.26, 0.0) / 0.05, 2.0)) * exp(-pow((y - 0.232) / 0.045, 2.0));
+  // The awning: soft stripes and a scalloped hem, lit from below.
+  float hem = 0.293 + 0.008 * abs(sin(X * TAU / 0.07));
+  vec3 cloth = uBldg * (1.1 + 0.9 * (0.5 + 0.5 * sin(X * TAU / 0.05))) + uGlow * 0.1 * smoothstep(0.26, 0.29, y);
+  col = mix(col, cloth, band(X, -0.46, 0.26, b) * band(y, 0.256, hem, b));
+  // The pavement in front of the café.
+  col = mix(col, uSheen * 0.7, below(0.598, y, b));
+  // Neighbouring houses stand darker; a cornice meets the sky.
+  col *= 1.0 - 0.4 * (1.0 - band(X, -0.56, 0.5, 0.02));
+  col = mix(sky, col, below(0.05 + 0.02 * step(0.6, n1(x * 8.0)), y, b));
+  // People with umbrellas pass on the far pavement now and then.
+  float walk = 0.0;
+  for (int k = 0; k < 2; k++) {
+    float fk = float(k), sp = (0.055 + 0.015 * fk) * (fk > 0.5 ? -1.0 : 1.0);
+    float px = mod(uT * sp + fk * 1.9 + 0.3, uA + 2.5) - 1.0, step1 = sin(uT * abs(sp) * 70.0);
+    float man = blob(p, vec2(px, 0.535), vec2(0.026, 0.06), b);
+    man = max(man, blob(p, vec2(px, 0.448), vec2(0.07, 0.035), b) * smoothstep(0.45 + b, 0.45 - b, y));
+    man = max(man, max(seg(p, vec2(px, 0.57), vec2(px - 0.014 * step1, 0.612), 0.006, b), seg(p, vec2(px, 0.57), vec2(px + 0.014 * step1, 0.612), 0.006, b)));
+    walk = max(walk, man);
+  }
+  col = mix(col, uBldg * 0.35, walk);
+  // The wet street mirrors the window and the sign, rippling.
+  vec3 st = mix(uSheen, uStreet, smoothstep(0.62, 0.95, y));
+  float ym = 0.62 - (y - 0.62) * 0.85, Xr = X + 0.005 * sin(y * 120.0 + uT * 2.0);
+  // Ripples break the mirror into upright streaks.
+  float fade = smoothstep(0.9, 0.62, y) * (0.25 + 0.75 * n2(vec2(x * 70.0, y * 9.0 - uT * 0.5)));
+  st += uGlow * 0.12 * fade * band(Xr, -0.42, 0.42, b + 0.01) * band(ym, 0.3, 0.6, b + 0.02);
+  st += neon * 0.12 * fade * band(Xr, -0.36, 0.16, b + 0.01) * band(ym, 0.212, 0.252, b + 0.02);
+  return mix(col, st, below(0.62, y, b));
+}
+// A harbour at night: cranes, moored boats, a lighthouse sweeping its beam.
+vec3 harbour(float x, float y, float b, vec3 sky) {
+  vec2 p = vec2(x, y);
+  const float W = 0.52;
+  // A low far shore, hazy, under the town's lights.
+  vec3 col = mix(sky, mix(sky, uBldg, 0.55), below(0.48 - 0.035 * fbm1(x * 2.5 + 1.0), y, b));
+  // Two quay cranes stand at the left: legs, boom, A-frame, stays.
+  float crane = 0.0;
+  for (int k = 0; k < 2; k++) {
+    float cx = uA * (0.1 + 0.18 * float(k)), w = 0.004;
+    crane = max(crane, max(seg(p, vec2(cx - 0.035, 0.27), vec2(cx - 0.035, W), w, b), seg(p, vec2(cx + 0.035, 0.27), vec2(cx + 0.035, W), w, b)));
+    crane = max(crane, seg(p, vec2(cx - 0.13, 0.265), vec2(cx + 0.17, 0.265), w * 1.6, b));
+    crane = max(crane, max(seg(p, vec2(cx, 0.2), vec2(cx - 0.035, 0.265), w, b), seg(p, vec2(cx, 0.2), vec2(cx + 0.035, 0.265), w, b)));
+    crane = max(crane, seg(p, vec2(cx, 0.2), vec2(cx + 0.17, 0.262), w * 0.6, b));
+    crane = max(crane, band(x, cx - 0.04, cx + 0.04, b) * band(y, 0.3, 0.33, b));
+  }
+  col = mix(col, uBldg * 0.6, crane);
+  // The water: a sky mirror, broken by ripples that run toward us.
+  float d = max(y - W, 0.0), z = 1.0 / (d + 0.03);
+  float rip = n2(vec2(x * z * 0.5, z * 1.5 - uT * 0.5));
+  vec3 water = mix(uSheen, uStreet, smoothstep(0.0, 0.4, d)) + skyAt(x, W - d * 1.2) * 0.4 * (0.5 + rip);
+  // The lighthouse turns; it flares when its beam faces us.
+  float lx = uA * 0.64, th = uT * 0.55, dx = cos(th), facing = pow(max(sin(th), 0.0), 8.0);
+  water += vec3(1.0, 0.9, 0.7) * 0.2 * exp(-pow((x - lx) / (0.01 + 0.08 * d), 2.0)) * exp(-d * 6.0) * (0.3 + facing) * (0.5 + rip);
+  col = mix(col, water, below(W, y, b * 0.5));
+  // The quay runs left; the breakwater comes in from the right.
+  col = mix(col, uBldg, band(x, -1.0, uA * 0.34, b) * band(y, 0.5, 0.53, b));
+  col = mix(col, uBldg * 0.9, band(x, lx - 0.03, uA + 1.0, b) * band(y, 0.505, 0.53, b));
+  // The tower tapers and wears pale bands; the lantern sits on top.
+  float tw = mix(0.009, 0.014, clamp((y - 0.37) / 0.14, 0.0, 1.0));
+  vec3 paint = mix(uBldg * 1.5, uBldg * 6.0, smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(y * TAU / 0.04)));
+  col = mix(col, paint, band(x - lx, -tw, tw, b) * band(y, 0.37, 0.51, b));
+  // Moored boats rock gently, masts and all.
+  for (int k = 0; k < 3; k++) {
+    float fk = float(k), bx = uA * (0.39 + 0.08 * fk), bob = 0.003 * sin(uT * 1.1 + fk * 2.0);
+    float boat = blob(p, vec2(bx, 0.532 + bob), vec2(0.055, 0.014), b);
+    boat = max(boat, band(x, bx - 0.025, bx + 0.01, b) * band(y, 0.51 + bob, 0.53 + bob, b));
+    boat = max(boat, seg(p, vec2(bx, 0.53 + bob), vec2(bx + 2.0 * bob, 0.44 + bob), 0.0018, b));
+    col = mix(col, uBldg * 0.5, boat);
+  }
+  // The beam reaches out over the water and the lamp flares.
+  vec2 v = p - vec2(lx, 0.365);
+  float along = v.x * sign(dx), wdt = 0.004 + 0.07 * max(along, 0.0);
+  float beam = exp(-pow((v.y - 0.02 * along) / wdt, 2.0)) * smoothstep(0.0, 0.02, along) * exp(-along / (0.08 + 1.2 * abs(dx)));
+  // The flare stays small and soft; a wide halo carries its strength.
+  float lamp = exp(-dot(v, v) / (0.0003 + 0.0012 * facing)) * (0.5 + 1.2 * facing) + 0.25 * facing * exp(-dot(v, v) / 0.012);
+  return col + vec3(1.0, 0.9, 0.7) * (0.25 * beam + lamp);
+}
+// A row of spruce: tiered crowns with ragged edges.
+// gap thins the row; sway bends the tops in the wind.
+float spruce(float x, float y, float b, float w, float base, float rise, float s, float gap, float sway) {
+  float f = x / w, i = floor(f), c = 0.0;
+  for (int k = -2; k <= 2; k++) {
+    float n = i + float(k), j = h1(n * 1.31 + s), j2 = h1(n * 2.77 + s + 3.0);
+    if (h1(n * 5.3 + s) < gap) continue;
+    float top = base - rise * (0.35 + 0.65 * j2), d = y - top;
+    if (d < -b) continue;
+    float cx = (n + 0.2 + 0.6 * j) * w + sway * sin(uT * 0.4 + n * 1.7) * max(0.0, 0.2 - d);
+    // Branch whorls make the crown widen in steps.
+    float tier = fract(d / (0.03 + 0.025 * j) + j2);
+    float hw = max(d, 0.0) * (0.26 + 0.12 * j2) * (0.7 + 0.3 * tier) * (0.85 + 0.3 * n1(d * 70.0 + n * 7.0));
+    c = max(c, smoothstep(-b, b, hw - abs(x - cx)) * smoothstep(-b, b, d));
+  }
+  return c;
+}
+float ridged(float x) { float n = 1.0 - abs(2.0 * n1(x) - 1.0); return n * n; }
+// A mountain village at blue hour: ridges, low cloud, a lit slope.
+vec3 village(float x, float y, float b, vec3 sky) {
+  vec2 p = vec2(x, y);
+  float c = uA * 0.5;
+  // Far peaks, pale with distance.
+  float r1 = 0.42 - 0.27 * (0.6 * ridged(x * 1.1 + 0.7) + 0.32 * fbm1(x * 3.7 + 2.0) + 0.08 * ridged(x * 8.0 + 5.0));
+  // Distance fades each ridge toward one haze colour, not the sky behind.
+  vec3 hz = mix(uSkyMid, uGlow, 0.35);
+  // The afterglow catches the far peaks' upper slopes.
+  vec3 peak = mix(hz, uBldg, 0.55) + uGlow * 0.12 * exp(-max(y - r1, 0.0) / 0.03);
+  vec3 col = mix(sky, peak, below(r1, y, b));
+  // Low cloud drifts along the slopes.
+  float cl = fbm2(vec2(x * 1.8 - uT * 0.01, y * 9.0));
+  col = mix(col, uSkyMid * 1.05, 0.55 * smoothstep(0.42, 0.75, cl) * exp(-pow((y - 0.37) / 0.05, 2.0)));
+  float r2 = 0.47 - 0.13 * fbm1(x * 2.8 + 3.0);
+  col = mix(col, mix(hz, uBldg, 0.74), below(r2, y, b));
+  // A nearer ridge carries a fringe of small spruce.
+  float r3 = 0.505 - 0.06 * fbm1(x * 3.6 + 7.0);
+  col = mix(col, mix(hz, uBldg, 0.88), max(below(r3, y, b), spruce(x, y, b, 0.014, r3 + 0.012, 0.03, 21.0, 0.2, 0.0)));
+  col = mix(col, uSkyMid * 0.9, 0.4 * smoothstep(0.5, 0.8, cl) * exp(-pow((y - 0.47) / 0.035, 2.0)));
+  // The village slope: gabled houses crowd its middle.
+  float r4 = 0.535 - 0.03 * fbm1(x * 1.4 + 11.0) - 0.02 * exp(-pow((x - c) / 0.3, 2.0));
+  float hwid = 0.03, hi = floor(x / hwid), ht = fract(x / hwid), hh = h1(hi * 3.3 + 5.0);
+  float roof = r4 - 0.01 - 0.012 * hh - 0.014 * (0.5 - abs(ht - 0.5));
+  float house = step(hh, 1.1 * exp(-pow((x - c) / 0.32, 2.0))) * band(ht, 0.12, 0.88, b / hwid) * below(roof, y, b);
+  // A church tower stands among the houses.
+  float sx = c + 0.02, ty = r4 - 0.11;
+  float tower = band(x, sx - 0.008, sx + 0.008, b) * band(y, ty + 0.03, r4, b);
+  tower = max(tower, smoothstep(-b, b, (y - ty) * 0.27 - abs(x - sx)) * band(y, ty, ty + 0.03, b));
+  col = mix(col, uBldg * 0.9, max(max(below(r4, y, b), house), tower));
+  // Two roads cross the slope as faint wet lines.
+  col += uSheen * 0.25 * (exp(-pow((y - 0.59) / (0.004 + 0.5 * b), 2.0)) + exp(-pow((y - 0.645) / (0.004 + 0.5 * b), 2.0)));
+  // The valley floor, with mist lying low.
+  vec3 st = mix(uSheen * 0.6, uStreet, smoothstep(0.66, 0.95, y));
+  col = mix(col, st, below(0.66, y, b));
+  return mix(col, uSkyMid * 0.8, 0.3 * fbm2(vec2(x * 1.5 + uT * 0.008, y * 6.0)) * smoothstep(0.6, 0.78, y));
+}
+// Open fields under a storm: turbines turn, lightning glows in the cloud.
+vec3 fields(float x, float y, float b, vec3 sky) {
+  vec2 p = vec2(x, y);
+  const float H = 0.64;
+  // Storm cloud masses darken the upper sky.
+  float c = fbm2(vec2(x * 1.3 + uT * 0.008, y * 3.2));
+  vec3 col = mix(sky, uSkyTop * 0.65, smoothstep(0.42, 0.72, c) * (1.0 - smoothstep(0.35, 0.6, y)));
+  // Lightning: rare, soft, a double pulse; off under reduced motion.
+  float P = 19.0, idx = floor(uT / P), dt = uT - idx * P - (3.0 + 11.0 * h1(idx + 0.5));
+  float on = step(0.35, h1(idx + 7.1)) * (1.0 - uCalm) * step(0.0, dt);
+  float fl = on * (exp(-dt * 7.0) + 0.55 * exp(-max(dt - 0.22, 0.0) * 5.0) * step(0.22, dt));
+  col += uGlow * 0.5 * fl * c * exp(-pow((x - uA * (0.15 + 0.7 * h1(idx + 3.3))) / 0.35, 2.0)) * (1.0 - smoothstep(0.3, H, y));
+  // Turbines turn slowly; distance makes them small and pale.
+  float tb = 0.0;
+  for (int k = 0; k < 6; k++) {
+    float fk = float(k), dk = 0.45 + 0.55 * fract(fk * 0.618 + 0.2);
+    float tx = uA * (0.06 + 0.175 * fk) + 0.03 * sin(fk * 2.3), th = 0.17 * dk, bl = 0.62 * th;
+    if (abs(x - tx) > bl + 0.03) continue;
+    vec2 hp = vec2(tx, H - th);
+    float w = 0.0045 * dk + 0.001, a = uT * (0.5 + 0.25 * dk) + fk * 1.3;
+    float t1 = seg(p, hp, vec2(tx, H), w, b);
+    for (int i = 0; i < 3; i++) {
+      float ai = a + float(i) * TAU / 3.0;
+      t1 = max(t1, seg(p, hp, hp + bl * vec2(cos(ai), sin(ai)), w * 0.8, b));
+    }
+    // Thin towers would vanish in the blur; double their ink.
+    tb = max(tb, min(1.0, 2.0 * t1) * (0.5 + 0.5 * dk));
+  }
+  col = mix(col, mix(sky, uBldg, 0.85), tb);
+  // Tree clumps and a farm break the horizon.
+  float hz = H - 0.012 * fbm1(x * 6.0) - 0.035 * smoothstep(0.62, 0.8, n1(x * 3.0 + 2.0)) * (0.6 + 0.4 * n1(x * 40.0));
+  col = mix(col, mix(sky, uBldg, 0.75), below(hz, y, b));
+  float fx = x - uA * 0.3;
+  float farm = band(fx, -0.04, 0.035, b) * below(H - 0.03 - max(0.0, 0.02 - 0.5 * abs(fx)), y, b);
+  farm = max(farm, band(fx, 0.045, 0.1, b) * below(H - 0.022, y, b));
+  col = mix(col, uBldg * 0.9, farm);
+  // The field: furrows run toward the horizon.
+  float d = max(y - H, 0.0);
+  vec3 field = mix(uSheen * 0.7, uStreet, smoothstep(H, 0.85, y)) * (0.85 + 0.15 * sin((x - uA * 0.55) / (d + 0.02) * 6.0));
+  // Puddles mirror the bright band of sky.
+  float pud = smoothstep(0.72, 0.8, n2(vec2(x * 6.0, 2.5 / (d + 0.05))));
+  field = mix(field, skyAt(x, H - d * 1.5) * 0.6, 0.6 * pud * smoothstep(H, H + 0.03, y));
+  col = mix(col, field, below(H, y, b));
+  // Fence posts stand close; a wire sags between them.
+  float fp = fract(x / 0.22 + 0.3), g = fract(fp + 0.5), ww = 0.002 + 0.5 * b;
+  float post = band(fp, 0.47, 0.53, b / 0.22) * band(y, 0.72, 0.84, b);
+  float wire = exp(-pow((y - 0.75 - 0.032 * g * (1.0 - g)) / ww, 2.0)) * clamp(0.004 / ww, 0.0, 1.0);
+  return mix(col, uBldg * 0.6, clamp(post + wire, 0.0, 1.0));
+}
+// Street at dusk or night: far skyline, near row, wet street.
+vec3 city(float x, float y, float b, vec3 sky) {
+  vec2 p = vec2(x, y);
+  // The far skyline and its mast, with a red lamp on top.
+  float far = max(farRow(x, y, b), seg(p, vec2(uA * 0.72, 0.175), vec2(uA * 0.72, 0.3), 0.0025, b));
+  vec3 col = mix(sky, mix(sky, uBldg, 0.5), far);
+  // Near facades darken low down; a few rooms glow through the blur.
+  vec3 wall = uBldg * (0.85 + 0.6 * clamp(y - 0.3, 0.0, 0.4)) + uGlow * 0.06 * rooms(x, y) * (1.0 - smoothstep(0.03, 0.06, b));
+  col = mix(col, wall, nearRow(x, y, b));
+  // The wet street mirrors the sky between the roofs.
+  vec3 st = mix(uSheen, uStreet, smoothstep(${YS}, 0.95, y));
+  float ym = ${YS} - (y - ${YS}) * 0.7;
+  st += 0.22 * skyAt(x, ym) * (1.0 - nearRow(x, ym, b + 0.02)) * smoothstep(0.9, ${YS}, y);
+  // A kerb catches light; lane marks show faintly.
+  st += uSheen * 0.35 * exp(-pow((y - ${YS} - 0.014) / (0.006 + 0.5 * b), 2.0));
+  st += uSheen * 0.18 * band(fract(x / 0.16), 0.1, 0.55, 0.05) * exp(-pow((y - 0.8) / (0.006 + 0.5 * b), 2.0));
+  return mix(col, st, below(${YS}, y, b));
+}
+// A dark wood: a far ridge, three spruce rows, mist between.
+vec3 forest(float x, float y, float b, vec3 sky) {
+  vec3 hz = mix(uSkyMid, uGlow, 0.5);
+  vec3 col = mix(sky, mix(hz, uBldg, 0.25), below(0.4 - 0.07 * fbm1(x * 2.6 + 2.0), y, b));
+  col = mix(col, mix(hz, uBldg, 0.45), spruce(x, y, b, 0.028, 0.45, 0.08, 3.0, 0.0, 0.0));
+  // Mist drifts between the rows.
+  float mist = fbm2(vec2(x * 2.2 - uT * 0.012, y * 7.0)) * exp(-pow((y - 0.48) / 0.07, 2.0));
+  col = mix(col, uSkyMid, 0.35 * mist);
+  col = mix(col, mix(hz, uBldg, 0.75), spruce(x, y, b, 0.05, 0.44, 0.13, 9.0, 0.1, 0.003));
+  col = mix(col, uBldg * (0.85 + 0.6 * clamp(y - 0.3, 0.0, 0.4)), spruce(x, y, b, 0.1, 0.42, 0.24, 17.0, 0.35, 0.006));
+  // The ground, a faint sheen where the road runs, mist lying low.
+  vec3 st = mix(uSheen, uStreet, smoothstep(${YS}, 0.95, y));
+  st = mix(st, uSheen * 0.8, 0.45 * exp(-pow((y - 0.72) / 0.045, 2.0)));
+  st = mix(st, uSkyMid * 0.6, 0.25 * fbm2(vec2(x * 1.6 + uT * 0.01, y * 5.0)) * smoothstep(0.95, ${YS}, y));
+  return mix(col, st, below(${YS}, y, b));
 }
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   float x = uv.x * uA, y = 1.0 - uv.y, b = uBlur + 0.004;
-  vec3 sky = mix(uSkyTop, uSkyMid, smoothstep(0.0, 0.4, y));
-  sky = mix(sky, uGlow, smoothstep(0.16, 0.6, y));
-  vec3 col, street = mix(uSheen, uStreet, smoothstep(${YS}, 0.95, y));
-  if (uView == 1) {
-    // A far, hazy tree line, then a near, darker one.
-    float rf = pines(x, 0.05, 0.85, 0.0), rn = pines(x, 0.09, 1.0, 7.0) + 0.05;
-    col = mix(sky, uBldg, 0.55);
-    col = mix(sky, col, smoothstep(rf - b, rf + b, y));
-    col = mix(col, uBldg * (0.85 + 0.6 * clamp(y - rn, 0.0, 0.4)), smoothstep(rn - b, rn + b, y));
-    // The road catches a faint sheen low across the floor.
-    street = mix(street, uSheen * 0.8, 0.45 * exp(-pow((y - 0.72) / 0.045, 2.0)));
-  } else {
-    float r = roof(x, min(b / ${BW}, 0.5));
-    col = mix(sky, uBldg * (0.85 + 0.6 * clamp(y - r, 0.0, 0.4)), smoothstep(r - b, r + b, y));
-  }
-  col = mix(col, street, smoothstep(${YS} - b, ${YS} + b, y));
-  o = vec4(col, 1.0);
+  vec3 sky = skyAt(x, y), col;
+  if (uView == 1) col = forest(x, y, b, sky);
+  else if (uView == 2) col = train(x, y, b, sky);
+  else if (uView == 3) col = cafe(x, y, b, sky);
+  else if (uView == 4) col = harbour(x, y, b, sky);
+  else if (uView == 5) col = village(x, y, b, sky);
+  else if (uView == 6) col = fields(x, y, b, sky);
+  else col = city(x, y, b, sky);
+  // A faint dither keeps dark gradients from banding.
+  float d = h2(gl_FragCoord.xy) - 0.5;
+  o = vec4(max(col * (1.0 + 0.015 * d) + 0.0008 * d, 0.0), 1.0);
 }`;
 const BOKEH_VS = `#version 300 es
 layout(location = 0) in vec2 aCorner;
 layout(location = 1) in vec4 aA;
 layout(location = 2) in vec4 aB;
-layout(location = 3) in vec3 aC;
+layout(location = 3) in vec4 aC;
 uniform float uA, uT, uBlur;
 out vec2 vQ;
 out vec3 vCol;
+out vec2 vEdge;
 void main() {
   float x = aA.x;
-  // Drifting lights wrap around beyond the panel's edges.
-  if (aC.x != 0.0) x = mod(aA.x + aC.x * uT + 0.3, uA + 0.6) - 0.3;
+  // Drifting lights wrap beyond the edges; a long wrap makes them rare.
+  if (aC.x != 0.0) x = mod(aA.x + aC.x * uT + 0.3, uA + 0.6 + aC.w) - 0.3;
   float r = aA.z * (1.0 + 1.1 * uBlur) + 0.035 * uBlur;
-  float s = 1.0 + aC.y * (0.6 * sin(uT * aB.w + aA.w) + 0.4 * sin(uT * aB.w * 2.37 + aA.w * 3.1));
+  float s;
+  // A negative amp switches the light; its size sets the time on.
+  if (aC.y < 0.0) {
+    float w = sin(uT * aB.w + aA.w) + 0.5 * sin(uT * aB.w * 0.37 + aA.w * 1.7);
+    s = smoothstep(-aC.y - 1.06, -aC.y - 0.94, w);
+  } else s = 1.0 + aC.y * (0.6 * sin(uT * aB.w + aA.w) + 0.4 * sin(uT * aB.w * 2.37 + aA.w * 3.1));
   vCol = aB.rgb * s * mix(1.0, 2.2 * aA.z * aA.z / (r * r), uBlur);
   vQ = aCorner;
+  // The light's place from the frame's middle, for the cat's eye.
+  vEdge = vec2((x - 0.5 * uA) / max(0.5 * uA, 0.5), aA.y * 2.0 - 1.0);
   vec2 p = vec2(x, aA.y) + aCorner * r * vec2(1.0, aC.z);
   gl_Position = vec4(p.x / uA * 2.0 - 1.0, 1.0 - 2.0 * p.y, 0.0, 1.0);
 }`;
@@ -574,14 +1153,21 @@ precision highp float;
 uniform float uBlur;
 in vec2 vQ;
 in vec3 vCol;
+in vec2 vEdge;
 out vec4 o;
 void main() {
   float d = length(vQ);
-  if (d >= 1.0) discard;
+  // Near the edge the lens cuts each disc to a cat's eye.
+  float e = length(vEdge), cut = 1.1 * smoothstep(0.45, 1.35, e);
+  float m = max(d, length(vQ + vEdge / max(e, 1e-3) * cut));
+  if (m >= 1.0) discard;
   // A defocused light is a soft disc with a slightly brighter rim.
-  float disc = smoothstep(1.0, 0.8, d) * (0.74 + 0.26 * smoothstep(0.45, 0.9, d)) * (0.95 - 0.07 * vQ.y);
-  float soft = exp(-3.2 * d * d) * smoothstep(1.0, 0.7, d);
-  o = vec4(vCol * mix(disc, soft, uBlur), 1.0);
+  float disc = smoothstep(1.0, 0.8, m) * (0.74 + 0.26 * smoothstep(0.45, 0.9, m)) * (0.95 - 0.07 * vQ.y);
+  // Faint rings and a cool fringe, as in a real lens.
+  disc *= 0.96 + 0.04 * sin(d * 19.0);
+  vec3 fringe = mix(vec3(1.0), vec3(0.86, 0.97, 1.18), smoothstep(0.7, 1.0, m) * (1.0 - uBlur));
+  float soft = exp(-3.2 * d * d) * smoothstep(1.0, 0.7, m);
+  o = vec4(vCol * fringe * mix(disc, soft, uBlur), 1.0);
 }`;
 
 interface Program {
@@ -642,7 +1228,7 @@ async function initGL() {
     if (!gl.getProgramParameter(q.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(q.f) || gl.getShaderInfoLog(q.v) || gl.getProgramInfoLog(q.p) || 'link failed');
   }
   P = progs;
-  uni(P.bg, ['uRes', 'uA', 'uBlur', 'uRoof', 'uView', ...Object.keys(VIEWS.dusk.sky)]);
+  uni(P.bg, ['uRes', 'uA', 'uBlur', 'uT', 'uCalm', 'uRoof', 'uView', ...Object.keys(VIEWS.dusk.sky)]);
   uni(P.bokeh, ['uA', 'uT', 'uBlur']);
   applyView();
 
@@ -660,7 +1246,7 @@ async function initGL() {
   corner();
   lightBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, lightBuf);
-  [[1, 4, 0], [2, 4, 16], [3, 3, 32]].forEach(([loc, n, off]) => {
+  [[1, 4, 0], [2, 4, 16], [3, 4, 32]].forEach(([loc, n, off]) => {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 48, off);
     gl.vertexAttribDivisor(loc, 1);
@@ -734,6 +1320,8 @@ function backdrop(t: Target, blur: number, time: number) {
   gl.uniform2f(P.bg.u.uRes, t.w, t.h);
   gl.uniform1f(P.bg.u.uA, sceneA);
   gl.uniform1f(P.bg.u.uBlur, blur ? 0.09 : 0.026);
+  gl.uniform1f(P.bg.u.uT, time);
+  gl.uniform1f(P.bg.u.uCalm, reduce ? 1 : 0);
   gl.bindVertexArray(emptyVao);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.BLEND);

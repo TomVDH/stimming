@@ -103,9 +103,14 @@ void main() {
   if (uMode == 0) {
     // A long tail above means a fast drop; it narrows to a teardrop.
     float tear = clamp((vR.y / vR.z - 1.0) * 0.9, 0.0, 1.0);
-    // The tail tapers toward its tip; the head stays round.
-    float w = q.y < 0.0 ? mix(1.0, max(0.06, pow(1.0 + q.y * 0.55, 1.6)), tear) : 1.0;
-    q.x /= w;
+    // Le Grand et al. 2005: a fast drop's rear forms a corner.
+    // Faster still, the corner sharpens to a cusp (Podgorski et al. 2001).
+    // u runs from the centre (0) to the tail tip (1).
+    float u = clamp(-q.y / 0.87, 0.0, 0.999), cusp = smoothstep(0.55, 1.0, tear);
+    // The scale cancels the round mask, so sides run straight or concave.
+    float side = pow(1.0 - u, mix(1.0, 2.2, cusp) - 0.5) / sqrt(1.0 + u);
+    // The head stays round; the shape changes behind it.
+    q.x /= q.y < 0.0 ? max(0.04, mix(1.0, side, tear * smoothstep(0.0, 0.3, u))) : 1.0;
     vec4 t = texture(uDrop, 0.5 + q * 0.26);
     // The lens offset turns too: green holds x, red holds y.
     vec2 f = t.gr - 0.5 * t.a;
@@ -177,9 +182,13 @@ void main() {
   // G and R hold the offset from the drop's centre.
   // B holds the drop's depth.
   vec2 off = (vec2(wv.g, wv.r) - 0.5) * 2.0 * step(0.004, w.a);
-  vec2 luv = uv + off * uPull * (1.0 + wv.b) / uRes;
+  // A drop is a small ball lens: a fisheye of the scene.
+  // Halimeh and Roser 2009: its image is upside down and mirrored.
+  vec2 dl = vec2(-off.x, off.y) * uPull * (1.0 + wv.b) / uRes, luv = uv + dl;
+  // Red bends less than blue, so edges show a faint fringe.
+  vec3 lens = vec3(texture(uSharp, uv + dl * 0.97).r, texture(uSharp, luv).g, texture(uSharp, uv + dl * 1.03).b);
   // We look from inside: the street lights each drop from behind.
-  vec3 lens = mix(texture(uSharp, luv).rgb, texture(uSoft, luv).rgb, 0.12) * 1.3;
+  lens = mix(lens, texture(uSoft, luv).rgb, 0.05) * 1.3;
   // The pane's haze veils the drop too, so none turns black.
   lens += uHaze * 0.25 * smoothstep(0.0, 0.6, fd);
   // In drop coordinates the rim sits near one.
@@ -187,12 +196,13 @@ void main() {
   float rho = length(q);
   // The lens gathers light low down; the rim stays thin.
   lens *= 1.0 + 0.5 * smoothstep(0.1, 0.85, -q.y) * (1.0 - smoothstep(0.8, 1.0, rho));
-  lens *= 1.0 - 0.45 * smoothstep(0.82, 1.0, rho);
+  // A thin dark rim: edge light reflects away inside the drop.
+  lens *= 1.0 - 0.75 * smoothstep(0.8, 0.96, rho);
   // A small hard glint near the top makes the drop read as glass-clear.
-  lens += 0.35 * smoothstep(0.2, 0.05, length(q - vec2(-0.3, 0.5)));
-  // The edge is soft, and the top melts into the glass.
-  float cover = smoothstep(0.05, 0.45, w.a);
-  cover *= 1.0 - 0.2 * smoothstep(0.7, 1.05, rho) - 0.15 * smoothstep(0.0, 0.9, q.y);
+  lens += 0.6 * smoothstep(0.11, 0.03, length(q - vec2(-0.28, 0.46)));
+  // The edge is crisp; only the top melts into the glass.
+  float cover = smoothstep(0.03, 0.22, w.a);
+  cover *= 1.0 - 0.1 * smoothstep(0.9, 1.05, rho) - 0.12 * smoothstep(0.0, 0.9, q.y);
   col = mix(col, lens, clamp(cover, 0.0, 1.0));
   vec2 v = uv - 0.5;
   col *= 1.0 - 0.35 * dot(v, v);
@@ -310,6 +320,8 @@ export function createWetGlassSim(opts: WetOptions) {
     const push = wind * fat * (0.8 + 2.4 * wind) + 1.6 * gustNow * gustNow * (0.3 + 0.7 * fat);
     return (22 + 45 * fat + 9 * d.bias) * (1 + push - 0.35 * wind * (1 - fat)) * S;
   };
+  // A drop's tail length, in head lengths; render and shedding share it.
+  const tailOf = (d: Drop) => (d.fly ? 0.6 : Math.min(1.3, d.m / (14 * S))) + 0.8 * d.lean;
   /* ---------- the grip map: how the glass holds water, per cell ---------- */
   // Affinity is high on clean glass, low on grease and dirt.
   // Each wet cell stores the time of the last pass.
@@ -496,12 +508,15 @@ export function createWetGlassSim(opts: WetOptions) {
       // A sliding drop sheds a smaller one, more often as it speeds up.
       d.last += d.m * ts;
       if (d.m > 0 && d.last > d.next) {
-        const t = makeDrop({ x: d.x + rand(-1, 1) * d.r * 0.1, y: d.y - d.r * 0.01, r: d.r * rand(0.18, 0.28), sy: (d.m / S) * 0.1, parent: d, rot: d.rot });
+        // A cusped drop sheds small pearls from its tail tip.
+        const cusp = sstep(0.55, 1, Math.min(1, tailOf(d) * 0.9)), back = cusp * 0.83 * 0.78 * d.r * (1 + d.sy) * (1 + tailOf(d));
+        const t = makeDrop({ x: d.x + rand(-1, 1) * d.r * 0.1 + Math.sin(d.rot) * back, y: d.y - d.r * 0.01 - Math.cos(d.rot) * back, r: d.r * lerp(rand(0.18, 0.28), rand(0.12, 0.18), cusp), sy: (d.m / S) * 0.1, parent: d, rot: d.rot });
         if (t) {
           born.push(t);
           d.r *= 0.97 ** ts;
           d.last = 0;
-          d.next = 2 * S * (rand(20, 50) + 50 - d.r / RK) - 2 * d.m;
+          // Pearls come in quicker succession than plain beads.
+          d.next = (2 * S * (rand(20, 50) + 50 - d.r / RK) - 2 * d.m) * (1 - 0.45 * cusp);
         }
       }
       d.sx *= 0.4 ** ts;
@@ -997,8 +1012,7 @@ export function createWetGlassSim(opts: WetOptions) {
       inst[o++] = 0.52 * d.r * (1 + d.sx) * pr;
       inst[o++] = d.rot;
       // Speed and wind draw a tail; a fast drop turns teardrop.
-      const tail = d.fly ? 0.6 : Math.min(1.3, d.m / (14 * S));
-      inst[o++] = h * (1 + 0.8 * d.lean + tail);
+      inst[o++] = h * (1 + tailOf(d));
       inst[o++] = h;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
