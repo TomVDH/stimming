@@ -6604,5 +6604,26 @@
     "tech": null,
     "tier": null,
     "sub": "Stimmings Lab"
+  },
+  "ramen": {
+    "name": "Intergalactic Ramen",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": "shared/emblems/ramen.svg",
+    "accent": "linear-gradient(100deg, oklch(0.62 0.2 300), oklch(0.84 0.14 80))",
+    "sound": false,
+    "access": null,
+    "a11y": null,
+    "tech": null,
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
   }
 }
