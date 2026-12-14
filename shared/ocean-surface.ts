@@ -79,48 +79,8 @@ export const DISP = /* glsl */`
 uniform sampler2D uC0, uC1, uC2, uFoamMap;
 uniform vec3 uSizes;
 uniform float uChopK;
-// 1 reads the long cascade as a cubic B-spline.
-uniform float uSpline;
-// The slope maps: RG the slopes, BA the shifts' stretch along x and z. uMaps 1 reads them.
-uniform sampler2D uD0, uD1, uD2;
-uniform float uMaps;
-// The summed maps at a footprint in metres; each cascade takes the mip that fits it.
-// lp holds the layered points of the two shorter bands.
-vec4 slopes(vec2 p, vec4 lp, float foot, float f1, float f2) {
-  vec3 lod = log2(128.0 * foot / uSizes);
-  return textureLod(uD0, p / uSizes.x, lod.x) + textureLod(uD1, lp.xy / uSizes.y, lod.y) * f1 + textureLod(uD2, lp.zw / uSizes.z, lod.z) * f2;
-}
-// The normal and the fold J from one map read; chop is the sideways gain.
-vec4 mapNormal(vec4 g, float chop) {
-  vec2 st = 1.0 + chop * g.zw;
-  float J = st.x * st.y;
-  return vec4(normalize(vec3(-g.x * st.y, max(J, 0.05), -g.y * st.x)), J);
-}
-// Bilinear reads crease at the long cascade's cell edges, and tall swell shows them.
-// Four filtered taps make a cubic B-spline, so the slope stays continuous (after Storm Passage, MIT).
-vec3 dispLong(vec2 uv) {
-  if (uSpline < 0.5) return texture2D(uC0, uv).rgb;
-  vec2 g = uv * 128.0 - 0.5, i = floor(g), t = g - i, s = 1.0 - t;
-  vec2 a = s * s * s / 6.0, d = t * t * t / 6.0, b = (4.0 - 6.0 * t * t + 3.0 * t * t * t) / 6.0, w = a + b;
-  vec2 lo = (i - a / w + 0.5) / 128.0, hi = (i + d / (1.0 - w) + 1.5) / 128.0;
-  vec3 near = mix(texture2D(uC0, vec2(hi.x, lo.y)).rgb, texture2D(uC0, lo).rgb, w.x);
-  vec3 far = mix(texture2D(uC0, hi).rgb, texture2D(uC0, vec2(lo.x, hi.y)).rgb, w.x);
-  return mix(far, near, w.y);
-}
-// 1 layers the bands: each shorter band reads the point the longer ones moved it to.
-// Small waves then ride the big crests and bunch on them (after Storm Passage, MIT).
-uniform float uLayer;
-// The points the shorter bands read: xy for the mid band, zw for the short one.
-vec4 layerPts(vec2 p, float f1) {
-  if (uLayer < 0.5) return vec4(p, p);
-  vec2 q = p + dispLong(p / uSizes.x).rg * uChopK;
-  return vec4(q, q + texture2D(uC1, q / uSizes.y).rg * f1 * uChopK);
-}
 vec3 disp(vec2 p, float f1, float f2) {
-  vec3 d = dispLong(p / uSizes.x);
-  vec2 q = uLayer < 0.5 ? p : p + d.rg * uChopK;
-  vec3 m = texture2D(uC1, q / uSizes.y).rgb * f1;
-  d += m + texture2D(uC2, (uLayer < 0.5 ? p : q + m.rg * uChopK) / uSizes.z).rgb * f2;
+  vec3 d = texture2D(uC0, p / uSizes.x).rgb + texture2D(uC1, p / uSizes.y).rgb * f1 + texture2D(uC2, p / uSizes.z).rgb * f2;
   return vec3(d.r * uChopK, d.b, d.g * uChopK);
 }`;
 // Hero rollers: a few long-crested waves in one direction carry the sea's weight.
@@ -143,8 +103,6 @@ float rlNoise(vec2 p) {
 // The lulls drift down the wind at the group speed; code red cuts them shorter.
 // 1 takes the lulls out: every roller stands full height along its crest.
 uniform float uNoLulls;
-// 1: the spectrum carries the long waves, so the rollers lay no foam.
-uniform float uSwell;
 float rollerAlong(vec2 p, vec4 w, float k, float om) {
   if (uNoLulls > 0.5) return 1.0;
   float s = k * dot(vec2(-w.y, w.x), p) / 6.2832 * mix(0.33, 0.8, uRed);
@@ -186,10 +144,8 @@ vec3 wave(vec2 p, float f1, float f2, float r) {
   vec3 d = disp(p, f1, f2) * uFft;
   // The wind sea leans the same way as the rollers.
   d.xz += d.y * uLean * vec2(0.939, 0.343);
-  d += rogue(p);
-  // No roller stands at zero size, so the sea skips them.
-  if (uHero > 0.0) d += ${ROLLERS.map(w => `roller(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
-  return d;
+  return d + rogue(p)
+    + ${ROLLERS.map(w => `roller(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
 }`;
 /** Host hooks: GLSL a toy puts into the sea shader. Each hook is optional. */
 export interface SeaHost {
@@ -275,7 +231,7 @@ vec2 rogueSpill(vec2 p) {
 vec2 spillAll(vec2 p, float r) {
   vec2 clear = vec2(1.0);
   ${ROLLERS.map(w => `clear *= 1.0 - min(spill(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r), 1.0);`).join('\n  ')}
-  return (1.0 - clear) * (1.0 - uSwell);
+  return 1.0 - clear;
 }`;
 
 /** The foam field the surface reads, as the side of each nested square in metres, finest first. */
@@ -353,35 +309,15 @@ void main() {
   float ffar1 = smoothstep(3500.0, 1500.0, fd), ffar2 = smoothstep(900.0, 300.0, fd);
   float e = 0.6 + dist * 0.0009;
   vec3 c = wave(vP, far1, far2, dist);
-  vec3 nF, nB;
-  float J;
-  float eb = 3.0 + dist * 0.004;
-  // A pixel on a silhouette spans metres of water; the footprint stays near one pixel (after Storm Passage, MIT).
-  float mpp = dist / uFocal;
-  // From the view slope, not screen derivatives: those step at each triangle edge and draw the mesh.
-  float foot = clamp(mpp / max(abs(d.y), 0.02), 0.85 * mpp, 5.1 * mpp);
-  if (uMaps > 0.5) {
-    // Slope maps: filtered normals from the transform itself, with no extra wave reads.
-    vec4 lp = layerPts(vP, far1);
-    vec4 g = slopes(vP, lp, max(foot, e), far1, far2) * uFft, gb = slopes(vP, lp, max(foot, eb), far1, 0.0) * uFft;
-    if (uRogue.y > 0.0) {
-      float r0 = rogue(vP).y;
-      vec2 rs = vec2(rogue(vP + vec2(e, 0.0)).y - r0, rogue(vP + vec2(0.0, e)).y - r0) / e;
-      g.xy += rs; gb.xy += rs;
-    }
-    vec4 mf = mapNormal(g, uChopK), mb = mapNormal(gb, uChopK);
-    nF = mf.xyz; J = mf.w; nB = mb.xyz;
-  } else {
   vec3 px = vec3(e, 0.0, 0.0) + wave(vP + vec2(e, 0.0), far1, far2, dist) - c;
   vec3 pz = vec3(0.0, 0.0, e) + wave(vP + vec2(0.0, e), far1, far2, dist) - c;
-  nF = normalize(cross(pz, px));
-  J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
+  vec3 nF = normalize(cross(pz, px));
   // The broad normal skips the short waves; the mirror reads it as soft gradients.
+  float eb = 3.0 + dist * 0.004;
   vec3 cb = wave(vP, far1, 0.0, dist);
   vec3 bx = vec3(eb, 0.0, 0.0) + wave(vP + vec2(eb, 0.0), far1, 0.0, dist) - cb;
   vec3 bz = vec3(0.0, 0.0, eb) + wave(vP + vec2(0.0, eb), far1, 0.0, dist) - cb;
-  nB = normalize(cross(bz, bx));
-  }
+  vec3 nB = normalize(cross(bz, bx));
 ${opts.fine
     // Fine: near water takes most of the short waves, and a wind ripple rides on top.
     ? `  vec3 n = normalize(mix(nB, nF, mix(0.3, 0.85, far2)));
@@ -395,6 +331,7 @@ ${opts.fine
   // Rollers: a soft cap on each breaking crest, and a long trail behind it.
   vec2 sp = spillAll(vP, fd);
   // Small whitecaps: where the FFT surface folds, and where it folded before.
+  float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
   float hRel = c.y / max(uHs * 0.3, 0.1);
   float upper = smoothstep(0.0, 0.6, hRel);
   float fold = clamp((0.72 - J) * 2.0, 0.0, 1.0), memory = texture2D(uFoamMap, vP / uSizes.x).r;
@@ -557,9 +494,9 @@ const tex = () => ({ value: null as Texture | null });
 export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, number, number]) {
   return {
     uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uLean: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
-    uC0: tex(), uC1: tex(), uC2: tex(), uD0: tex(), uD1: tex(), uD2: tex(), uMaps: { value: 0 }, uFoamMap: tex(), uFluid: tex(),
+    uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
     uSizes: { value: new Vector3(sizes[0], sizes[1], sizes[2]) },
-    uChopK: { value: 1 }, uSpline: { value: 0 }, uLayer: { value: 0 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 }, uFoamLod: { value: 1 }, uCurve: { value: 0 }, uFoamOnA: { value: new Vector4(1, 1, 1, 1) }, uFoamOnB: { value: new Vector4(1, 1, 1, 1) }, uFoamOnC: { value: new Vector2(1, 1) },
+    uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 }, uFoamLod: { value: 1 }, uCurve: { value: 0 }, uFoamOnA: { value: new Vector4(1, 1, 1, 1) }, uFoamOnB: { value: new Vector4(1, 1, 1, 1) }, uFoamOnC: { value: new Vector2(1, 1) },
     uFogFar: { value: 15000 }, uRed: { value: 0 }, uRogue: { value: new Vector4() },
     ...skyU,
     uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
