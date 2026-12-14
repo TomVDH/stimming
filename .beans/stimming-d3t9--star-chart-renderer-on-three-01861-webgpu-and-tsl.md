@@ -55,3 +55,9 @@ Next, in order:
 2. Check on the WebGL2 fallback (?tsl&gl): the Sun's far streak, VY CMa and WR 124's puffs.
 3. Graphics controls; then TSL as the default (Tom's call). Keep the PR a draft until parity.
 Optional, speed only: the volume bake and the stream bake. The fluid probe goes on shared/fire.js, not a port.
+
+## Stage 4, 2026-12-14
+- [x] Preload: every pass quad builds with compileAsync; a frame with a shader still building keeps the old canvas. The Sun shows in about 40 s, down from 60 to 100.
+- [x] WebGL2 fallback checked: VY CMa's puffs draw on ?tsl&gl, no console errors.
+- [x] Graphics controls: Settings > Detail sizes the TSL volume (shift) and the holes (High draws them full size).
+- [ ] TSL as the default: Tom's call. PR 163 stays a draft until he decides.

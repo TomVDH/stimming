@@ -39,6 +39,28 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   // The LUT bytes are display values: no conversion on the way out.
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setPixelRatio(1);
+  // The frame's big shaders build in the background: a draw whose shader is not ready waits.
+  // The frame then keeps the old canvas, so the page never stalls on a build.
+  // One-off bakes stay outside: they must draw on the call that asks.
+  // K: threejs-performance, Shader Compile Stalls (compileAsync).
+  const lazy: WeakSet<object> = renderer.lazy = new WeakSet();
+  // Per lazy mesh, each target's state: 1 building, 2 ready.
+  const built = new WeakMap<object, Map<unknown, number>>();
+  let building = 0, waiting = false;
+  const draw0 = renderer.render.bind(renderer);
+  renderer.render = (obj, camera) => {
+    if (!lazy.has(obj)) return draw0(obj, camera);
+    const rt = renderer.getRenderTarget();
+    const by = built.get(obj) ?? built.set(obj, new Map()).get(obj);
+    const st = by.get(rt);
+    if (st === 2) return draw0(obj, camera);
+    waiting = true;
+    if (st === 1) return;
+    by.set(rt, 1);
+    building++;
+    const done = () => { by.set(rt, 2); building--; };
+    renderer.compileAsync(obj, camera).then(done, done);
+  };
 
   const lut = new THREE.DataTexture(lutPixels(), LUT_W, LUTS.length, THREE.RGBAFormat, THREE.UnsignedByteType);
   lut.minFilter = lut.magFilter = THREE.LinearFilter;
@@ -370,7 +392,9 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     // No blending keeps alpha: a hole's sky pass carries its stars' warmth there.
     const m = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending });
     m.colorNode = node;
-    return new THREE.QuadMesh(m);
+    const q = new THREE.QuadMesh(m);
+    lazy.add(q);
+    return q;
   };
   const skies = new Map<string, unknown>(), finals = new Map<number, unknown>();
   // The holes' smaller sky pass, and the quad that brings it up to the frame.
@@ -664,16 +688,17 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   // shift: the volume's size; hs: the holes' sky pass size against the frame.
   function resize(w: number, h: number, shift = 1, hs = 1) {
     W = w; H = h;
-    // The pane lost its GPU to a full-size march: holes start at half size or less.
-    holeS = Math.min(hs, 0.6);
+    // A full-size march lost the pane's GPU: only High draws holes at full size.
+    holeS = hs >= 1 ? 1 : Math.min(hs, 0.6);
     renderer.setSize(w, h, false);
     hdr.setSize(w, h);
     ldr.setSize(w, h);
-    vol.resize(w, h);
+    vol.resize(w, h, shift);
     rays.resize(w, h);
   }
 
   function frame(v: RenderFrame) {
+    waiting = false;
     const B = v.band;
     uView.value.fromArray(v.view);
     uToSun.value.fromArray(v.toSun);
@@ -765,9 +790,11 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     film.frame(performance.now());
     if (opt === 0) { renderer.setRenderTarget(ldr); preQuad(v.band).render(renderer); }
     renderer.setRenderTarget(null);
+    // A frame with a shader still building skips the screen: the old frame stays.
+    if (waiting) return false;
     finalQuad(opt).render(renderer);
-    return true;
+    return !waiting;
   }
 
-  return { resize, frame, data, warm: () => Promise.resolve(), ready: () => true, backend, canvas: renderer.domElement, setOptic, film } as Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void; film: ReturnType<typeof makeToyFilm> };
+  return { resize, frame, data, warm: () => Promise.resolve(), ready: () => building === 0, backend, canvas: renderer.domElement, setOptic, film } as Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void; film: ReturnType<typeof makeToyFilm> };
 }

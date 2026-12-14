@@ -299,7 +299,10 @@ export function makeVolume(THREE, TSL, renderer) {
   const quadOf = (node) => {
     const m = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
     m.colorNode = node;
-    return new THREE.QuadMesh(m);
+    const q = new THREE.QuadMesh(m);
+    // The march builds in the background: K, render.ts lazy.
+    renderer.lazy?.add(q);
+    return q;
   };
   // One march shader per kind, made on first use.
   const marchQs: Record<number, unknown> = {};
@@ -322,9 +325,10 @@ export function makeVolume(THREE, TSL, renderer) {
   // The volume the final pass reads.
   const tOut = texture(volH.texture);
 
-  function resize(w: number, h: number) {
-    // The volume marches at half size; the blur hides the dither.
-    const vw = Math.max(2, w >> 1), vh = Math.max(2, h >> 1);
+  // shift: Detail's size step; 1 is half the frame.
+  function resize(w: number, h: number, shift = 1) {
+    // The volume marches at a reduced size; the blur hides the dither.
+    const vw = Math.max(2, w >> shift), vh = Math.max(2, h >> shift);
     for (const t of [volA, volB, volH, volO]) t.setSize(vw, vh);
     blurH.uStep.value.set(1 / vw, 1 / vh);
     blurV.uStep.value.set(1 / vw, 1 / vh);
