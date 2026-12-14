@@ -102,3 +102,4 @@ Code every toy uses. A change here reaches every page.
 - Reduced motion: no creep, no sheen; a still line and "Loading" after 1.2 s.
 - The overlay's failsafe is 10 s.
 - A look is a variety with `look`, `style`, optional `stack` and `fonts`. Every look shares the base beats. The desk's Intro tab tunes them (`introlab/` is retired, 2026-12-08).
+| `gobo-boat.js` | Gobo extension: a boat's rail and high gulls as sun shadows (Tom, 2026-12-13: "conditionally invoked for the toys that require it"). `gobo.js` never imports it; a toy imports it only when it needs it. No render target: `GOBO_BOAT` goes into the lit pass and `goboBoat(p)` multiplies the sun term. `boatGobo({ roll, pitch, rollT, pitchT, railH, gap, inset, gulls, sun, depth, test })` holds the toy's settings; `place(corners, L)` sets the rail past the view on the sun side; `setBoat(gl, prog, boat, L, t)` rolls and pitches the sun by the swell each frame. The Pressure washer's Boat deck is the reference. |

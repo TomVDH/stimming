@@ -98,6 +98,7 @@ import { initPage, whenVisible, reduced, onReducedChange, audioKit, linFit, css,
 import { detail } from '../shared/detail.js';
 import { bloomChain, glowDetail } from '../shared/glow.js';
 import { OUTPUT } from '../shared/output.js';
+import { boatGobo, setBoat, GOBO_BOAT } from '../shared/gobo-boat.js';
 import { GRADE } from '../shared/grade.js';
 import { intro as playIntro } from '../shared/intro.js';
 
@@ -2684,6 +2685,7 @@ ${NOISE}
 ${WORLD}
 ${CAM}
 ${JET}
+${GOBO_BOAT}
 float ggx(vec3 N, vec3 H, float r) {
   float a = r * r, a2 = a * a;
   float nh = max(dot(N, H), 0.0), d = nh * nh * (a2 - 1.0) + 1.0;
@@ -2830,6 +2832,8 @@ void main() {
   ao *= 1.0 - moss * (0.35 * (1.0 - tip) + 0.3 * (1.0 - t1.r));
   // Light scatters through the fronds, so the lit side wraps round.
   float ndl = mix(max(dot(N, L), 0.0), clamp((dot(N, L) + 0.35) / 1.35, 0.0, 1.0), moss);
+  // The boat's rail and the gulls shade the deck from the sun.
+  sh *= goboBoat(p);
   vec3 diff = alb * (uSun * ndl * sh * (0.75 + 0.25 * ao) + uSky1 * 0.55 * ao * (0.5 + 0.5 * N.z)) * (1.0 - 0.85 * metal) * (1.0 - 0.7 * tb);
   // Fine hairs catch a soft sheen at a low view angle.
   diff += moss * tip * uSun * alb * 0.35 * pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(N, L), 0.0);
@@ -2986,7 +2990,7 @@ const SURF = {
     mud: [0.34, 0.06, 65], kr: [1, 1.5, 1],
   },
   deck: {
-    kind: 1, seed: [5.3, 1.9], pom: 0.003,
+    kind: 1, seed: [5.3, 1.9], pom: 0.003, boat: true,
     floor: [[0.6, 0.072, 72], [0.52, 0.074, 62], [0.44, 0.064, 54], [0.32, 0.06, 45], [0.5, 0.012, 250], [0.24, 0.05, 40]],
     film: [[0.6, 0.012, 85], [0.4, 0.022, 115]],
     crust: [[0.45, 0.09, 130], [0.84, 0.012, 95], [0.18, 0.012, 100]],
@@ -4166,6 +4170,9 @@ function makePic() {
 let W = 1, H = 1, dpr = 1, S = 300, world = [0, 0, 1, 1], picR = [0, 0, 1];
 let sim = null, bake = null, dirt = null, water = null, mist = null, hdr = null;
 let eye = [0, -2, 1.75], sunDir = [0, 0.9, 0.44];
+// The deck's boat: a gentle swell, a waist-high rail, three gulls.
+// Dev ?gull holds one gull in view.
+const boat = boatGobo({ roll: 3.5, pitch: 1.6, railH: 1.0, gap: 1.7, inset: -1.2, gulls: 3, test: DEV && new URLSearchParams(location.search).has('gull') });
 // Tilt is from straight down; yaw turns the view to the side.
 // A far eye with a narrow lens flattens the perspective.
 const cam = { E: [0, 0, 1], R: [1, 0, 0], U: [0, 1, 0], F: [0, 0, -1], T: [1, 1] };
@@ -4265,6 +4272,7 @@ function layout() {
   eye = cam.E;
   const d = [-hw + 0.56 * hw - eye[0], -hh + 1.72 * hh - eye[1], eye[2]], n = Math.hypot(...d);
   sunDir = d.map(v => v / n);
+  boat.place(cs, sunDir);
   // Map size per level: High follows the screen.
   // Low drops to one texel per CSS pixel.
   const lv = D.level;
@@ -4539,6 +4547,7 @@ function render() {
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
   gl.uniform1f(shadeP.u('uMoss'), s.moss === false ? 0 : 1);
   gl.uniform1f(shadeP.u('uPom'), s.pom || 0);
+  setBoat(gl, shadeP, s.boat ? boat : null, sunDir, reduced() ? 0 : time);
   gl.uniform1f(shadeP.u('uBack'), s.lit ? 1 : 0);
   gl.uniform4f(shadeP.u('uJ'), ...(jet.J1 || NOJET));
   gl.uniform1f(shadeP.u('uJetOn'), jet.J1 ? jet.level : 0);
