@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T11:30:03Z
-updated_at: 2026-12-13T11:55:05Z
+updated_at: 2026-12-14T06:18:19Z
 parent: stimming-f492
 blocking:
     - stimming-ob15
@@ -26,3 +26,7 @@ Stage 2 and 3 of the migration (thread: migrate Star Chart). Stage 1, the catalo
 - [x] backend.ts probes a spare canvas before WebGPU (canWebGPU), so a failed WebGPU context falls back to WebGL2
 - [ ] Bloom and the final pass
 - [ ] Strands (loops), volumes, holes, the other stars
+
+## Paused 2026-12-14
+
+Tom concluded the thread. Next: Stage 3d (loops, volumes, holes, other stars), then Stage 4. PR 159 stays draft.
