@@ -67,7 +67,7 @@ const nested = () => nestFit === 'nest' && shape === 'shard';
 // The notch's corner (q, q) sits just behind the back corners' line (x or y 15).
 const NOTCH = 15.4;
 // The square stands OFFSET clear of the notch's corner (Tom, 2026-12-14: "the nested square is not offset!!"); and its side.
-const OFFSET = 1.8;
+let OFFSET = Math.max(0, Math.min(6, +(localStorage.getItem('cursorlab.offset') ?? 4)));
 const nest = () => ({ x: NOTCH + OFFSET, s: nestSize, q: NOTCH });
 // The Shard with a square notch cut into its back edge.
 function crook(fill = W, c = '') {
@@ -1070,7 +1070,7 @@ function trace(f, flat) {
 // The current state's field; a state is measured once.
 function fieldNow() {
   const own = look === 'glyph';
-  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}`;
+  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}|${OFFSET}`;
   if (!fields.has(k)) {
     if (fields.size > 24) fields.clear();
     const [body, hot] = (own ? glyphLook : shapes)(role, down);
@@ -1139,7 +1139,7 @@ function paint() {
   cur.className = base + (cur.classList.contains('boxed') ? ' boxed' : '') + (cur.classList.contains('tip') ? ' tip' : '');
   for (const g of ghosts) g.className = `ghost l-${look}`;
   layer.className = base;
-  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}`;
+  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}|${OFFSET}`;
   if (k === key) return;
   key = k;
   const ghost = () => { for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : ''; };
@@ -1416,7 +1416,7 @@ function marks() {
     LEGACY.includes(look) ? code('LG', at(LEGACY, look)) : LOOKS[look] ? code('ST', at(SHORT, look)) : 'ST-00',
     code('SH', at(Object.keys(ROOTS), shape)),
     code('LD', at(Object.keys(LOADS), load)),
-    code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}` : ''),
+    code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}/${OFFSET}` : ''),
     code('HV', at(Object.keys(HOVERS), hover)) + (hover !== 'square' ? ` ${CUT}` : ''),
     code('AT', at(Object.keys(ACCENTS), tailAcc)),
     code('GY', at(Object.keys(GREYS), grey)),
@@ -1493,6 +1493,18 @@ cutter.addEventListener('input', () => {
   CUT = +cutter.value;
   localStorage.setItem('cursorlab.apex', cutter.value);
   showCut();
+  key = '';
+  marks();
+  paint();
+});
+const offsetter = document.getElementById('offset');
+const showOffset = () => { document.getElementById('offsetv').textContent = `${OFFSET}`; };
+offsetter.value = String(OFFSET);
+showOffset();
+offsetter.addEventListener('input', () => {
+  OFFSET = +offsetter.value;
+  localStorage.setItem('cursorlab.offset', offsetter.value);
+  showOffset();
   key = '';
   marks();
   paint();
