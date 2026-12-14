@@ -19,6 +19,9 @@ import * as THREE from 'three';
 import type { Group, PerspectiveCamera, Vector4, WebGLRenderer } from 'three';
 import { createOcean } from './ocean.js';
 import { createSeaSurface, SPILL, legSway, crestCap } from './ocean-surface.js';
+import { Spray as StormSpray, worldUniforms as stormWorld, N as STORM_N } from './stormspray.js';
+import type { Sea as StormSea } from './stormspray.js';
+import { sprayMask } from './spraymask.js';
 import type { SeaHost } from './ocean-surface.js';
 import { createFoamFluid, FOAM_DEFAULTS } from './foamfluid.js';
 import type { FoamConfig } from './foamfluid.js';
@@ -52,8 +55,6 @@ export interface SeascapeOptions {
   keyGain?: number;
   /** The distance, in metres, at which the spray fades into the fog. */
   fogL?: number;
-  /** The spray's cover, as a gain: 3 by default for a lit sea; 1 is Storm Passage's own. */
-  sprayAlpha?: number;
   /** False: the host tints the spray itself, through sprayUniforms. */
   tintSpray?: boolean;
   /** The fine-detail shading (createSeaSurface option fine), and a storm that keeps more FFT chop. */
@@ -164,8 +165,6 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     U.uSky.value.setRGB(v.uFoamCol.value.x, v.uFoamCol.value.y, v.uFoamCol.value.z);
     U.uFog.value.setRGB(v.uBand.value.x, v.uBand.value.y, v.uBand.value.z);
     U.uFogL.value = opts.fogL ?? 9000;
-    // Storm Passage's spray reads on a night sea; on a lit sea it needs three times the cover.
-    U.uAlpha.value = opts.sprayAlpha ?? 3;
   }
   // The surface reads the field's textures and centres; the textures swap each step.
   function bindField() {
@@ -281,9 +280,67 @@ void main() {
     }
     return legSway(px, pz, t, cur.hero, cur.red, rest, rogue as never, lean()) + f * probe.at(px, pz, 0);
   }
+  // Storm Passage's crest spray, verbatim (stormspray.ts), on our sea.
+  // Its frame turns so that its breeze blows down our wind.
+  const STORM_TURN = Math.atan2(6.8, -6.4) - Math.atan2(0.343, 0.939);
+  const tc = Math.cos(STORM_TURN), ts = Math.sin(STORM_TURN);
+  // Its frame to the world, and back.
+  const toW = (x: number, z: number, o: { x: number; z: number }) => { o.x = x * tc + z * ts; o.z = -x * ts + z * tc; return o; };
+  const toS = (x: number, z: number, o: { x: number; z: number }) => { o.x = x * tc - z * ts; o.z = x * ts + z * tc; return o; };
+  let storm: { s: StormSpray; U: ReturnType<typeof stormWorld>; sea: StormSea; eye: THREE.Vector3 } | null = null;
+  const sw = { x: 0, z: 0 }, sv = { x: 0, z: 0 };
+  function makeStorm() {
+    const data = new Float32Array(STORM_N * STORM_N * 4);
+    const U = stormWorld(sprayMask().spray.tex);
+    const sea: StormSea = {
+      // The cells round the eye, laid out as Storm Passage's swell band: height, push x and z, whitecap.
+      swell: { band: { span: probe.N * probe.step }, data },
+      height: (x, z) => { toW(x, z, sw); return surfaceAt(sw.x, sw.z); },
+      rogue: { amplitude: 0, x: 0, z: 0, nx: 1, nz: 0, distance: 0, bend: () => 0 },
+    };
+    const s = new StormSpray(U, false);
+    group.add(s.group);
+    s.group.rotation.y = STORM_TURN;
+    storm = { s, U, sea, eye: new THREE.Vector3() };
+  }
+  // Fills the cells Storm Passage's breakers() can reach: 114 m round the eye.
+  function fillStorm(ex: number, ez: number) {
+    const st = probe.step, d = storm!.sea.swell.data, f = cur.fft, M = STORM_N - 1, R = 47;
+    const cx = Math.round(ex / st), cz = Math.round(ez / st), F = field_();
+    toW(ex, ez, sv);
+    const wx0 = sv.x, wz0 = sv.z;
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      const ix = cx + i, iz = cz + j;
+      toW(ix * st, iz * st, sw);
+      const x = sw.x, z = sw.z;
+      // Height and push at this rest point: the rollers' and the FFT's.
+      const h = legSway(x, z, t, cur.hero, cur.red, rest, rogue as never, lean()) + f * probe.at(x, z, 0);
+      const px = x - rest.x + f * probe.at(x, z, 1), pz = z - rest.y + f * probe.at(x, z, 2);
+      // Whitecaps: the FFT's fold memory, and our rollers' breaking crests.
+      const white = Math.max(probe.at(x, z, 3), crestCap(x, z, Math.hypot(x - wx0, z - wz0), F));
+      toS(px, pz, sv);
+      const k = (((iz & M) * STORM_N) + (ix & M)) * 4;
+      d[k] = h; d[k + 1] = sv.x; d[k + 2] = sv.z; d[k + 3] = white;
+    }
+  }
+  function stepStorm(camera: PerspectiveCamera) {
+    const S = storm!;
+    toS(camera.position.x, camera.position.z, sv);
+    S.eye.set(sv.x, camera.position.y, sv.z);
+    S.U.uTime.value = t;
+    S.U.uSize.value.set(renderer.domElement.width, renderer.domElement.height);
+    // Storm Passage's foam is 0.69 of our foam colour's shape; the spray keeps its ratio to the foam.
+    const fc = u().uFoamCol.value;
+    S.U.uLightK.value.set(fc.x / 0.69, fc.y / 0.69, fc.z / 0.69);
+    fillStorm(sv.x, sv.z);
+    S.s.update(S.sea, S.eye, t, stormDt);
+  }
+  let stormLast = -1, stormDt = 0;
   function placeSplash() {
     const posts = fluidOn && legsOn;
-    if (!spray && (sprayOn || posts)) {
+    if (sprayOn && !storm) makeStorm();
+    if (storm) storm.s.group.visible = sprayOn;
+    if (!spray && posts) {
       spray = createSeaSplash({
         time: () => t,
         wind: () => 4 + 16 * weather + 18 * cur.red,
@@ -305,7 +362,8 @@ void main() {
       dyeSpray();
     }
     if (!spray) return;
-    spray.crests = sprayOn;
+    // Storm Passage's spray throws the crest plumes; this one throws only at the legs.
+    spray.crests = false;
     spray.setPosts(posts ? legs.xz.slice(0, 4).map(([x, z]) => ({ x, z, r: legs.r })) : []);
   }
   // Picks the surface for the layers that are on, and re-applies the sea to it.
@@ -474,7 +532,15 @@ void main() {
       if (camera) { camX = camera.position.x; camZ = camera.position.z; }
       if (simOn && field) stepField(dt, camX, camZ);
       if (fluidOn && fluid) stepFluid(dt, t);
-      if (spray && camera) { probe.read(camX, camZ, dt); spray.step(renderer, camera); }
+      if ((spray || (storm && sprayOn)) && camera) probe.read(camX, camZ, dt);
+      if (spray && camera) spray.step(renderer, camera);
+      if (storm && sprayOn && camera) {
+        // A jump in time leaves no spray in flight, as in Storm Passage.
+        stormDt = stormLast < 0 ? 0 : t - stormLast;
+        stormLast = t;
+        if (stormDt < 0 || stormDt > 0.5) { storm.s.resetSurface(); stormDt = 0; }
+        stepStorm(camera);
+      }
       opts.look?.(v, sky, s, t);
       sky.uSCover.value = s.cover;
       // The look sets the sea's colours each frame; the spray takes them after it.
@@ -489,6 +555,7 @@ void main() {
       fluid?.dispose();
       field?.dispose();
       spray?.dispose();
+      storm?.s.dispose();
       probe.dispose();
       for (const v of variants.values()) { v.mesh.geometry.dispose(); (v.mesh.material as THREE.Material).dispose(); }
       variants.clear();
