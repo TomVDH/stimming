@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T04:16:13Z
-updated_at: 2026-12-14T04:29:28Z
+updated_at: 2026-12-14T09:19:14Z
 ---
 
 ## Why
@@ -30,7 +30,7 @@ Tom, 2026-12-13: shared CRT module after the Sonar fixes, before Sonar's style w
 - [x] Agree the owner with the Oscilloscope chat
 - [x] Tom's yes on this spec (2026-12-13: "OK")
 - [x] Build the module (`shared/crtscreen.ts`, so the menu's `menu/crt.ts` stays apart) and the Dev group
-- [ ] The CRT card in the FX lab
+- [x] The CRT card in the FX lab
 - [ ] Oscilloscope calls it, at parity
 - [x] Sonar calls it: the same shader maths with Sonar's values in FX_PRESETS; checked by eye in the pane
 - [x] Docs: shared/AGENTS.md Files row, shared-fx.md map

@@ -27,11 +27,12 @@ export const FX_PRESETS = {
   planetarium: { film: {} },
   deepfield: { film: {} },
   // Prism's Waves view: the module's defaults.
-  prism: { photon2d: { cellsPerWave: 8, average: 240, warm: 1.75, sponge: 48, exposure: 1.6, live: 0.6 } },
+  prism: { photon2d: { cellsPerWave: 8, average: 80, warm: 1.75, sponge: 48, exposure: 1.6, live: 0.3, show: 0, pulse: 0, pulseLen: 3, pol: 0 } },
   // Sonar's red console: flat glass, a soft mask, one colour, a cable echo.
   sonar: { crt: { warp: 0.016, fill: 1, fringe: 0.006, edge: 0.75, mask: 0.6, hud: 1.7, haloNear: 0.4, haloWide: 0.24, echo: 0.07, mono: 1, vig: 0.2, vigIn: 0.35, vigOut: 1.2, sheen: 0.006, ghost: 0.55 } },
   // Rain keeps its full sound in calm.
-  rain: { slowtv: { gain: 1 } },
+  // Film and slow TV values: Tom, 2026-12-14.
+  rain: { slowtv: { calm: 20, sleep: 10, settle: 20, gain: 1, notice: 1 }, film: { fps: 30, blend: 0.05, shutter: 0.55, grain: 0.63, split: 2.11, hal: 2.03, dirt: 4, roll: 3.99 } },
   // Fireworks has no calm sound change.
   fireworks: { slowtv: { gain: 1 } },
 };

@@ -40,6 +40,7 @@ import { updateBolt } from '../ship/hit.ts';
 import { cutFlash, spin } from '../play/reset.ts';
 import { updateStrike } from '../rock/strike.ts';
 import { vilKey } from '../post/settings.ts';
+import { filmPass } from './film-trial.ts'; // film-trial
 
 export function resize() {
   const r = stage.getBoundingClientRect();
@@ -135,6 +136,7 @@ export function draw() {
   state.farBakeUpdate();
   drawCloudPass();
   composer.render();
+  filmPass(); // film-trial
 }
 // Project the shock fronts and the hot barrel for the grade's warp.
 const wv = new THREE.Vector3(), wb = new THREE.Vector3();

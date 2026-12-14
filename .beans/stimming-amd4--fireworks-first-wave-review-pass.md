@@ -53,4 +53,4 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 
 - [ ] Dev sheet: swap the toy's own Copy and Reset rows for the shared Copy JSON control and the per-toy presets table once stimming-dagk lands (Tom, 2026-12-13)
 
-- [x] Freighters shaped as ships: raked bow, hatches, cranes, stepped house, funnel (Tom: 'Shape them as ships')
+- [x] Freighters shaped as ships: raked bow, hatches, cranes, stepped house, funnel (Tom: 'Shape them as ships'); rebuilt after a handymax bulk carrier photo: tall house aft, bridge wings, lifeboats, funnel, rounded stern (Tom: 'ships look like shit -- esp the rear side')

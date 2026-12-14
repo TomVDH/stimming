@@ -3,8 +3,9 @@
 title: 'Caustic pool: first-wave review pass'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-14T03:23:27Z
-updated_at: 2026-12-14T03:23:27Z
+updated_at: 2026-12-14T09:16:00Z
 parent: stimming-e74b
 ---
 
@@ -89,3 +90,4 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 
 ## Log
 - 2026-12-13: stock taken, plan written.
+- 2026-12-14: bar order step added (Tom's order rule).

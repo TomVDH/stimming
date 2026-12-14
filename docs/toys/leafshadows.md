@@ -79,7 +79,7 @@ Web Audio, muted by default. Two bands of leaf rustle, left (the denser crown) a
 
 ## Frame loop
 
-Drifting at 30 fps while the breeze blows. Lively while a gust runs or the hand moves. Slow TV (`shared/slowtv.ts`, `toys.json` `slowtv`; Dev rows under `?dev`): calm at 20 s (the sound falls to a fifth over 10 s; one-time notice); at 10 minutes the breeze eases out over 2 s, the branches settle with extra damping and the sound fades out. Hidden stops the loop and the clocks. Reduced motion: no ambient sway; a gust or a slider move gives one slow, soft sway that settles; the hand still follows. Slow frames step down: the pixel ratio, then fewer blur taps, then a smaller bloom.
+Drifting at 30 fps while the breeze blows. Lively while a gust runs or the hand moves. Slow TV (`shared/slowtv.ts`, `toys.json` `slowtv`; Dev rows under `?dev`): calm at 20 s (the sound falls to a fifth over 10 s; a soft "Slow TV on" line; the one-time notice comes at 10 s); at 10 minutes the breeze eases out over 2 s, the branches settle with extra damping and the sound fades out. Hidden stops the loop and the clocks. Reduced motion: no ambient sway; a gust or a slider move gives one slow, soft sway that settles; the hand still follows. Slow frames step down: the pixel ratio, then fewer blur taps, then a smaller bloom.
 
 ## Known
 

@@ -36,14 +36,23 @@ function slowTV(o) {
     since = performance.now();
   };
   const target = (t) => t >= endAt() ? "sleep" : t >= sleepAt() ? "settle" : calmAt() > 0 && t >= calmAt() ? "calm" : "active";
+  const warnAt = () => calmAt() / 2;
+  let warned = false;
   function notice() {
+    warned = true;
     if (!cfg.notice)
       return;
-    const text = `Left alone, this keeps playing for ${Math.round(cfg.sleep)} minutes.`;
-    nudge("slowtv", text, { glyph: "wait", when: "event", box: "hold", once: o.once ?? true }).show();
+    const text = "Slow TV will start if left undisturbed, enjoy!";
+    nudge("slowtv", text, { glyph: "slowtv", when: "event", box: "hold", once: o.once ?? true }).show();
+  }
+  function started() {
+    if (cfg.notice)
+      nudge("slowtv-on", "Slow TV on", { glyph: "slowtv", when: "event", box: "fade", once: false }).show();
   }
   function step() {
-    const next = target(idle()), was = state;
+    const t = idle(), next = target(t), was = state;
+    if (!warned && next === "active" && calmAt() > 0 && t >= warnAt())
+      notice();
     if (next === was)
       return;
     state = next;
@@ -54,7 +63,7 @@ function slowTV(o) {
       return;
     }
     if (next === "calm") {
-      notice();
+      started();
       o.onCalm?.();
     }
     if (from < 2 && to >= 2)
@@ -70,7 +79,7 @@ function slowTV(o) {
     if (!armed || frozen || state === "sleep")
       return;
     const t = idle();
-    const next = [calmAt(), sleepAt(), endAt()].find((at) => at > t);
+    const next = [warned ? 0 : warnAt(), calmAt(), sleepAt(), endAt()].find((at) => at > t);
     if (next === void 0)
       return;
     timer = window.setTimeout(() => {

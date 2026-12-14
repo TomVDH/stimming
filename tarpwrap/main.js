@@ -33,6 +33,9 @@ import { makeStreet, STREET_LAMP } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
 import { makeCar } from '../shared/cars.js';
 import { makeCones } from '../shared/megacity/near/cones.js';
+import { makeFilm } from '../shared/film-gl.js'; // film-trial
+import { filmClock } from '../shared/film.js'; // film-trial
+import { filmRows } from '../shared/film-dev.js'; // film-trial
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -198,13 +201,40 @@ const TOD = { dirty: true, k: 1 };
 // Rain is the bar's choice; it keeps the pick under the old Settings key.
 const AMOUNT_KEY = `stimming.${ID}.amount`;
 try { const v = localStorage.getItem(AMOUNT_KEY); if (['none', 'light', 'steady', 'heavy'].includes(v)) LOOK.amount = v; } catch { /* storage is off */ }
+/* ---------- film-trial: Look setting, 30 fps cap, frame blend, shutter blur (a trial; delete this block and the lines marked film-trial) ---------- */
+let film = null, filmOn = false, filmTail = 0;
+const filmTick = filmClock(30);
+try { filmOn = localStorage.getItem(`stimming.${ID}.look`) === 'film'; } catch { /* storage is off */ }
+const filmRow = () => ({ type: 'choice', id: 'look', label: 'Look', hint: 'Film: a light blend between frames and a touch of shutter blur.', value: filmOn ? 'film' : 'lively', persist: true,
+  options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: v => { filmOn = v === 'film'; film?.set(filmOn ? film.look : null); filmTick.reset(); filmTail = 3; wake(); } });
+// A new context needs a new Film; a lost one is already dead.
+function filmMake() {
+  try { film?.dispose(); } catch { /* the context is gone */ }
+  film = makeFilm(renderer.getContext(), { look: null, toy: ID });
+  film.set(filmOn ? film.look : null);
+}
+// The frame gap in s while Film holds the rate, else 0. Reduced motion draws no Film.
+const filmGap = () => (film?.on && !frozen ? 1 / film.look.fps : 0);
+// Film filters the screen in place. The eye is 'dist' from the tarp, on the view axis.
+const filmV = new Vector3(), filmM = new Vector3();
+function filmPass() {
+  if (!film?.on || frozen) return;
+  const w = camera.matrixWorld, e = w.elements;
+  filmV.set(-e[8], -e[9], -e[10]);
+  const dist = Math.max(1, filmM.set(CAM.lx, CAM.ly, 0).sub(camera.position).dot(filmV));
+  film.render(performance.now(), { proj: camera.projectionMatrix.elements, projInv: camera.projectionMatrixInverse.elements, view: camera.matrixWorldInverse.elements, world: e, dist });
+  renderer.resetState();
+}
+/* ---------- end film-trial ---------- */
 const ui = initPage({ id: ID, silent: true, bar: {
   choice: { label: 'Rain', value: LOOK.amount, options: [{ value: 'none', label: 'None' }, { value: 'light', label: 'Light' }, { value: 'steady', label: 'Steady' }, { value: 'heavy', label: 'Heavy' }],
     onPick: v => { LOOK.amount = v; try { localStorage.setItem(AMOUNT_KEY, v); } catch { /* storage is off */ } wake(); } },
   settings: [{ id: 'fog', label: 'Fog', type: 'slider', min: 0, max: 1, step: 0.01, value: 0, onInput: setFog }],
+  performance: [filmRow()], // film-trial
   quality: true,
   // Dev rows, grouped: when, the sky, the weather, each lit thing, the camera, the picture.
   dev: [
+    ...filmRows(() => film, ID), // film-trial
     lookRow('hour', 'Hour', 0, 24, 0.05, 'Time'),
     lookRow('day', 'Day of the year', 1, 365, 1),
     lookRow('clear', 'Clear sky', 0, 1, 0.01, 'Sky'),
@@ -526,7 +556,8 @@ function build() {
   renderer.toneMappingExposure = 1.0;
   stage.prepend(renderer.domElement);
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); halt(); });
-  renderer.domElement.addEventListener('webglcontextrestored', () => wake());
+  renderer.domElement.addEventListener('webglcontextrestored', () => { filmMake(); wake(); }); // film-trial
+  filmMake(); // film-trial
 
   scene = new Scene();
   const fogC = new Color().setRGB(U.uFogC.value.x, U.uFogC.value.y, U.uFogC.value.z);
@@ -1009,6 +1040,7 @@ function render() {
   bloom.strength = LOOK.bloom;
   writeTarp();
   composer.render();
+  filmPass(); // film-trial
 }
 // Reduced motion: a few steps run unseen, then one frame holds.
 function still(steps) {
@@ -1132,9 +1164,10 @@ function frame(now) {
   // Ambient motion holds 30 fps; input and a live gust run at full rate.
   const lively = idle < 3 || sim.gusts.length > 0 || big.busy || riding;
   // The Dev row can hold the rate at 24 or 30, or lift every cap.
-  const gap = LOOK.fps === 'max' ? 0 : LOOK.fps === '24' ? 1 / 24 : LOOK.fps === '30' || !lively ? 1 / 30 : 0;
-  if (gap && raw < gap - 0.003) { raf = requestAnimationFrame(frame); return; }
-  capped = gap > 0;
+  const fg = filmGap(); // film-trial
+  const gap = fg || (LOOK.fps === 'max' ? 0 : LOOK.fps === '24' ? 1 / 24 : LOOK.fps === '30' || !lively ? 1 / 30 : 0);
+  if (fg ? (filmTick.fps = film.look.fps, !filmTick.due(now)) : gap && raw < gap - 0.003) { raf = requestAnimationFrame(frame); return; }
+  capped = gap > 0 && !fg; // film-trial
   last = now;
   // The storm eases to a stop after a minute with no input.
   const ease = clamp(1 - (idle - SLEEP) / 2, 0, 1);
@@ -1143,7 +1176,8 @@ function frame(now) {
     riding = easeView(Math.min(raw, 1 / 20));
     step(Math.min(raw, 1 / 20) * ease);
     render();
-    watch(raw);
+    watch(fg ? Math.max(0, raw - fg + 1 / 60) : raw); // film-trial: a held frame is not a slow one
+    if (!again && filmTail > 0 && fg) { filmTail--; again = true; } // film-trial: settle frames
   } catch (err) {
     again = false;
     throw err;
@@ -1166,6 +1200,7 @@ function wake() {
   if (raf || !visible || !renderer || !started) return;
   if (frozen) { render(); return; }
   last = performance.now();
+  filmTail = 3; // film-trial
   raf = requestAnimationFrame(frame);
 }
 function halt() { cancelAnimationFrame(raf); raf = 0; }

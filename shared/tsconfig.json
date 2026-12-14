@@ -18,6 +18,7 @@
     "foamfluid.ts",
     "fluid2d.ts",
     "photon2d.ts",
+    "handles.ts",
     "smoke2d.ts",
     "spray.ts",
     "crestspray.ts",

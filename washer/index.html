@@ -286,7 +286,7 @@ const SURF_OPTS = [
   { dev: true, value: 'fresco', label: 'Fresco', about: 'An old painted wall of lime plaster: soot, tide marks, salt and whitewash over flaked paint, and a hidden painted scene.', preview: SWATCH.fresco() },
 ];
 // Builder tuning; the Dev sheet sets it with ?dev.
-const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1, tilt: 52, yaw: 32, dist: 16.4, lens: 11.3 };
+const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1, tilt: 52, yaw: 32, dist: 16.4, lens: 11.3, sun: 0 };
 // The handlers bind once the GL state exists.
 const act = { pick() {}, reset() {}, look() {}, view() {} };
 const ui = initPage({ id: 'washer', bar: {
@@ -310,6 +310,8 @@ const ui = initPage({ id: 'washer', bar: {
     { type: 'slider', id: 'mist', label: 'Mist', min: 0, max: 2, step: 0.01, value: 1, persist: true, onInput: v => { tune.mist = v; } },
     { type: 'slider', id: 'power', label: 'Jet power', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.power = v; } },
     { type: 'slider', id: 'dry', label: 'Drying', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.dry = v; } },
+    // The sun swings round the floor, to hunt for glints.
+    { type: 'slider', id: 'sun', label: 'Sun turn', min: -180, max: 180, step: 1, value: 0, persist: true, onInput: v => { tune.sun = v; act.look(); } },
     // Camera: tilt from straight down, yaw to the side, eye distance.
     { type: 'slider', id: 'tilt', label: 'Camera tilt', min: 0, max: 70, step: 1, value: 52, persist: true, onInput: v => { tune.tilt = v; act.view(); } },
     { type: 'slider', id: 'yaw', label: 'Camera yaw', min: -90, max: 90, step: 1, value: 32, persist: true, onInput: v => { tune.yaw = v; act.view(); } },
@@ -521,6 +523,30 @@ float exposure(vec2 p) {
 
 // The boardwalk's lay angle per variant; the bake and the grime share it.
 // Variants 4 and 9 lay a chevron: the planks bend at the centre line.
+const DECK_LAY = `
+// The deck's plank layout, shared by the bake and the grime.
+struct Plank { vec2 id; float xl, yl, wl, side; bool king; };
+const float DECK_L = 2.6;
+Plank plankAt(vec2 p) {
+  // The variant sets the plank width, 100 to 130 mm, and drops the kingplank on some.
+  const float PWS[10] = float[10](0.11, 0.1, 0.12, 0.13, 0.105, 0.115, 0.125, 0.1, 0.11, 0.12);
+  const float KWS[10] = float[10](0.3, 0.3, 0.3, 0.0, 0.3, 0.3, 0.0, 0.3, 0.0, 0.3);
+  float PW = PWS[uRot], KW = KWS[uRot];
+  // The kingplank stays centred, so only the length seeds.
+  vec2 q = p + vec2(0.0, uSeed.y);
+  float ax = abs(q.x);
+  bool king = ax < KW * 0.5;
+  float side = q.x < 0.0 ? -1.0 : 1.0;
+  float xr = king ? q.x + KW * 0.5 : ax - KW * 0.5;
+  float row = king ? -1.0 : floor(xr / PW);
+  float wl = king ? KW : PW;
+  float xl = king ? xr : xr - row * PW;
+  // Butt joints stagger plank to plank.
+  float yo = q.y + (king ? 0.37 : hash(vec2(row, side * 3.1)) * DECK_L);
+  float k = floor(yo / DECK_L), yl = yo - k * DECK_L;
+  return Plank(vec2(k + side * 101.0, row), xl, yl, wl, side, king);
+}
+`;
 const BOARD_LAY = `
 const float BANG[10] = float[10](0.0, 0.0, 0.0, 0.7854, 0.0, 0.0, -0.5236, 0.0, 0.2618, 0.0);
 bool boardChev() { return uRot == 4 || uRot == 9; }
@@ -567,6 +593,7 @@ ${NOISE}
 ${WORLD}
 ${PIC}
 ${BOARD_LAY}
+${DECK_LAY}
 ${SIDEWALK_LAY}
 ${GLASS_LAY}
 vec3 alb;
@@ -727,24 +754,11 @@ void deck(vec2 p) {
   // A small yacht's teak deck: 110 mm planks laid fore and aft.
   // Black rubber caulking, 8 mm, fills every seam flush.
   // A wide kingplank runs down the middle; the planks butt into it.
-  const float CW = 0.008, L = 2.6;
-  // The variant sets the plank width, 100 to 130 mm, and drops the kingplank on some.
-  const float PWS[10] = float[10](0.11, 0.1, 0.12, 0.13, 0.105, 0.115, 0.125, 0.1, 0.11, 0.12);
-  const float KWS[10] = float[10](0.3, 0.3, 0.3, 0.0, 0.3, 0.3, 0.0, 0.3, 0.0, 0.3);
-  float PW = PWS[uRot], KW = KWS[uRot];
-  // The kingplank stays centred, so only the length seeds.
-  vec2 q = p + vec2(0.0, uSeed.y);
-  float ax = abs(q.x);
-  bool king = ax < KW * 0.5;
-  float side = q.x < 0.0 ? -1.0 : 1.0;
-  float xr = king ? q.x + KW * 0.5 : ax - KW * 0.5;
-  float row = king ? -1.0 : floor(xr / PW);
-  float wl = king ? KW : PW;
-  float xl = king ? xr : xr - row * PW;
-  // Butt joints stagger plank to plank.
-  float yo = q.y + (king ? 0.37 : hash(vec2(row, side * 3.1)) * L);
-  float k = floor(yo / L), yl = yo - k * L;
-  vec2 id = vec2(k + side * 101.0, row);
+  const float CW = 0.008, L = DECK_L;
+  Plank pl = plankAt(p);
+  vec2 id = pl.id;
+  float xl = pl.xl, yl = pl.yl, wl = pl.wl;
+  bool king = pl.king;
   float h1 = hash(id + 0.5), h2 = hash(id * 1.9 + 3.1), h3 = hash(id * 2.7 + 8.3), h4 = hash(id * 3.3 + 1.1);
   float ex = min(xl, wl - xl), ey = min(yl, L - yl);
   // Each plank owns half a seam on each long edge.
@@ -803,7 +817,7 @@ void pool(vec2 p) {
   // A lane line runs down each side.
   // The variant sets the tile size, 20 to 30 mm, and the lane colour.
   const float TSS[10] = float[10](0.025, 0.02, 0.03, 0.022, 0.028, 0.025, 0.02, 0.03, 0.024, 0.026);
-  const float GW = 0.0011;
+  const float GW = 0.0014;
   float TS = TSS[uRot];
   vec2 g = p / TS + uSeed;
   vec2 id = floor(g), lc = (g - id) * TS;
@@ -811,8 +825,10 @@ void pool(vec2 p) {
   float e = min(min(lc.x, TS - lc.x), min(lc.y, TS - lc.y));
   float jt = 1.0 - smoothstep(GW - fw, GW + fw, e);
   float h1 = hash(id + 0.21), h2 = hash(id + 17.3);
-  vec3 c = h1 < 0.62 ? uPal[0] : h1 < 0.9 ? uPal[1] : uPal[2];
-  c *= 0.9 + 0.2 * h2;
+  // Sheets of one blend lie in soft drifts, not as salt and pepper.
+  float dr = 0.55 * h1 + 1.5 * (fbm(tc * 1.3 + uSeed) - 0.28);
+  vec3 c = dr < 0.6 ? uPal[0] : dr < 0.88 ? uPal[1] : uPal[2];
+  c *= 0.93 + 0.14 * h2;
   float lane = step(abs(abs(tc.x) - uPicR.z - 0.42), 0.126);
   int lk = uRot - (uRot / 3) * 3;
   vec3 laneC = lk == 0 ? uPal[3] : lk == 1 ? uPal[5] : vec3(0.78, 0.52, 0.03);
@@ -823,8 +839,11 @@ void pool(vec2 p) {
   float dome = smoothstep(GW, GW + 0.006, e);
   vec3 grout = uPal[4] * (0.82 + 0.3 * noise(p * 900.0));
   alb = mix(c * (0.96 + 0.08 * noise(p * 700.0)), grout, jt);
-  hgt = mix(0.45 + 0.55 * dome, 0.12, jt);
-  gloss = mix(0.8, 0.2, jt); por = mix(0.06, 0.95, jt); joint = jt; metal = 0.0;
+  // Each tile sits a little off level, so the sun glints tile by tile.
+  vec2 tilt = hash2(id + 5.7) - 0.5;
+  float face = 0.6 + 0.5 * dot(tilt, (lc - 0.5 * TS) / TS);
+  hgt = mix(face * (0.75 + 0.25 * dome), 0.1, jt);
+  gloss = mix(0.82 + 0.12 * h2, 0.15, jt); por = mix(0.06, 0.95, jt); joint = jt; metal = 0.0;
 }
 
 void mosaic(vec2 p) {
@@ -2167,10 +2186,14 @@ uniform vec4 uOldW;
 uniform int uKind, uMode, uRot;
 uniform vec2 uSeed;
 uniform float uGrow;
+// The deck's rail frame: along and across, then foot and post gap.
+uniform vec4 uRailF;
+uniform vec2 uRailR;
 out vec4 o;
 ${NOISE}
 ${WORLD}
 ${BOARD_LAY}
+${DECK_LAY}
 ${SIDEWALK_LAY}
 ${GLASS_LAY}
 // Some cells hold a leaf: an almond blade with a stalk.
@@ -2482,24 +2505,55 @@ vec4 grime(vec2 p, vec4 b1) {
     if (lw > 0.3 && lw > crust) { crust = lw; kind = 0.5; }
     if (spot > 0.3 && spot * 0.9 > crust) { crust = spot * 0.9; kind = 0.9; }
   } else if (uKind == 1) {
-    // Teak weathers silver-grey; mildew blooms in dark clusters.
-    film = 0.95 + 0.4 * big + 0.25 * mid + 0.35 * jt;
-    film *= 1.0 - 0.25 * path;
-    tint = clamp(smoothstep(0.4, 0.72, fbm(p * 3.2 + uSeed) + 0.12 * noise(p * 30.0)) + 0.6 * jt, 0.0, 1.0);
-    float alg = smoothstep(0.38, 0.65, fbm(p * 3.2 + uSeed * 2.0));
-    crust = jt * 0.9 * alg + lo * 0.35 * alg;
-    // Black mildew spots: round, in clusters.
-    vec3 v = vor(p * 28.0 + uSeed);
-    float sr = 0.12 + 0.2 * hash(vec2(v.z * 17.0, 4.1));
-    float sp = (1.0 - smoothstep(sr * 0.7, sr, v.x)) * step(0.5, v.z) * smoothstep(0.42, 0.68, fbm(p * 1.8 - uSeed));
-    if (sp > crust) { crust = sp; kind = 0.9; }
-    // Dried spray leaves salt: white rings where drops evaporated.
+    // ru runs along the rail; rv runs inboard from its foot.
+    float ru = dot(p, uRailF.xy), rv = uRailR.x - dot(p, uRailF.zw);
+    // The strip under the rail stays shaded and damp.
+    float damp = 1.0 - smoothstep(0.8, 2.3, rv + 0.9 * (big - 0.5));
+    Plank pl = plankAt(p);
+    // Feet wear a faint path fore and aft, down the centre.
+    float walk = exp(-p.x * p.x / 0.14);
+    // Each plank silvers its own amount; some stay honey.
+    float ph = hash(pl.id * 2.3 + 7.7);
+    // Sun patches lie broad across the deck.
+    float sun = smoothstep(0.3, 0.7, fbm(p * 0.7 + uSeed * 3.0));
+    // The soft grain greys first.
+    float grain = smoothstep(0.14, 0.4, lo);
+    film = (0.02 + 0.26 * ph + 0.1 * sun) * (0.6 + 0.8 * grain);
+    film *= (1.0 - 0.45 * damp) * (1.0 - 0.3 * walk) * (1.0 - 0.8 * jt);
+    // Each post foot weeps rust inboard.
+    float pk = floor(ru / uRailR.y + 0.5), du = ru - pk * uRailR.y;
+    float len = 1.05 + 0.4 * hash(vec2(pk, uSeed.x));
+    float run = clamp(rv / len, 0.0, 1.0);
+    float wig = du + 0.035 * (noise(vec2(rv * 7.0, pk)) - 0.5);
+    float wd = mix(0.075, 0.018, run);
+    float rust = (1.0 - smoothstep(wd * 0.3, wd, abs(wig))) * (1.0 - smoothstep(0.55, 1.0, run));
+    // Thin runs split the streak.
+    rust *= 0.45 + 0.75 * smoothstep(0.3, 0.7, noise(vec2(wig * 150.0, rv * 4.0 + pk)));
+    rust = max(rust, 1.0 - smoothstep(0.035, 0.085, length(vec2(du, rv)) + 0.02 * fine));
+    rust *= step(-0.06, rv);
+    tint = clamp(rust, 0.0, 1.0);
+    film = max(film, 0.55 * tint);
+    // Mildew draws thin dark lines along seams and butts.
+    float ed = min(min(pl.xl, pl.wl - pl.xl), min(pl.yl, DECK_L - pl.yl));
+    // The lines thicken toward the rail.
+    float mw = 0.0028 + 0.0028 * damp;
+    float ln0 = 1.0 - smoothstep(mw * 0.6, mw * 1.3, ed);
+    float cl = smoothstep(0.36, 0.66, fbm(p * vec2(6.0, 2.2) + uSeed * 2.0));
+    crust = ln0 * (0.08 + 0.2 * cl + 0.55 * damp * (0.4 + 0.6 * cl)) * (1.0 - 0.6 * walk);
+    // Green algae shows only where the damp is deepest.
+    kind = damp > 0.6 && fbm(p * 2.3 - uSeed) < 0.45 ? 0.1 : 0.9;
+    // Dried spray leaves a few white salt rings.
     vec3 sv = vor(p * 7.0 - uSeed * 1.7);
     float rr = 0.18 + 0.22 * hash(vec2(sv.z * 13.0, 2.9));
     // The rims break up; a faint haze fills each ring.
     float brk = smoothstep(0.35, 0.65, noise(p * 160.0 + sv.z * 40.0));
     float ring = smoothstep(0.035, 0.0, abs(sv.x - rr)) * brk * 0.55 + (1.0 - smoothstep(rr * 0.4, rr, sv.x)) * 0.18;
-    float salt = ring * step(0.86, sv.z) * smoothstep(0.5, 0.75, fbm(p * 1.3 + uSeed * 5.0)) * (1.0 - jt);
+    float salt = ring * step(0.93, sv.z) * smoothstep(0.5, 0.75, fbm(p * 1.3 + uSeed * 5.0)) * (1.0 - jt) * (1.0 - walk);
+    // Pooled spray dries into crust lines along the rail foot.
+    float wob = 0.07 * (fbm(vec2(ru * 3.0, uSeed.y)) - 0.5) + 0.015 * (noise(vec2(ru * 25.0, 3.0)) - 0.5);
+    float ln = 1.0 - smoothstep(0.004, 0.022, abs(rv - 0.1 - wob));
+    ln = max(ln, 0.6 * (1.0 - smoothstep(0.003, 0.018, abs(rv - 0.42 - 1.8 * wob))));
+    salt = max(salt, ln * 0.45 * smoothstep(0.25, 0.75, noise(p * 70.0)));
     if (salt > crust) { crust = salt; kind = 0.5; }
   } else if (uKind == 2) {
     // Green slime over the tiles; sludge banks up in drifts.
@@ -3025,12 +3079,16 @@ const SURF = {
     // A clear day at sea: a white high sun and a blue sky.
     light: { sun: [0.99, 0.02, 85, 3.1], sky0: [0.9, 0.035, 225], sky1: [0.74, 0.1, 240] },
     floor: [[0.6, 0.072, 72], [0.52, 0.074, 62], [0.44, 0.064, 54], [0.32, 0.06, 45], [0.5, 0.012, 250], [0.24, 0.05, 40]],
-    film: [[0.6, 0.012, 85], [0.4, 0.022, 115]],
-    crust: [[0.45, 0.09, 130], [0.84, 0.012, 95], [0.18, 0.012, 100]],
+    // Film: silvered teak, then rust at the post feet.
+    film: [[0.57, 0.006, 85], [0.42, 0.085, 47]],
+    crust: [[0.36, 0.045, 130], [0.86, 0.012, 95], [0.2, 0.01, 100]],
+    moss: false,
     mud: [0.42, 0.035, 75], kr: [1, 3.5, 1],
   },
   pool: {
-    kind: 2, seed: [8.8, 2.4],
+    kind: 2, seed: [8.8, 2.4], pom: 0.003,
+    // A drained pool at midday: a white sun and a blue sky.
+    light: { sun: [0.99, 0.02, 85, 1.9], sky0: [0.8, 0.04, 225], sky1: [0.6, 0.1, 240] },
     floor: [[0.8, 0.1, 205], [0.7, 0.12, 222], [0.58, 0.13, 245], [0.28, 0.07, 265], [0.9, 0.012, 215], [0.5, 0.17, 28]],
     film: [[0.5, 0.1, 135], [0.4, 0.07, 100]],
     crust: [[0.38, 0.09, 125], [0.42, 0.07, 60], [0.3, 0.06, 105]],
@@ -4202,11 +4260,10 @@ function makePic() {
 // Every map covers that box.
 let W = 1, H = 1, dpr = 1, S = 300, world = [0, 0, 1, 1], picR = [0, 0, 1];
 let sim = null, bake = null, dirt = null, water = null, mist = null, hdr = null;
-let eye = [0, -2, 1.75], sunDir = [0, 0.9, 0.44];
+let eye = [0, -2, 1.75], sunDir = [0, 0.9, 0.44], deckSun = sunDir;
 // The deck's boat: a gentle swell, a waist-high rail, three gulls.
 // Dev ?gull holds one gull in view.
-// The side rail runs along the screen's left edge.
-const boat = boatGobo({ roll: 3.5, pitch: 1.6, railH: 1.0, gap: 1.7, inset: -0.35, gulls: 3, test: DEV && new URLSearchParams(location.search).has('gull') });
+const boat = boatGobo({ roll: 3.5, pitch: 1.6, railH: 1.0, gap: 1.7, inset: 0.05, gulls: 3, test: DEV && new URLSearchParams(location.search).has('gull') });
 boat.load(gl);
 // Tilt is from straight down; yaw turns the view to the side.
 // A far eye with a narrow lens flattens the perspective.
@@ -4259,6 +4316,8 @@ function growDirt(mode, oldTex = null, oldWorld = null, g = 1) {
   gl.uniform1i(dirtP.u('uRot'), rotOf());
   gl.uniform2f(dirtP.u('uSeed'), ...seedOf(s));
   gl.uniform1f(dirtP.u('uGrow'), g);
+  gl.uniform4f(dirtP.u('uRailF'), ...boat.f.u, ...boat.f.v);
+  gl.uniform2f(dirtP.u('uRailR'), boat.f.vr, boat.s.gap);
   gl.uniform4f(dirtP.u('uOldW'), ...(oldWorld || [0, 0, 1, 1]));
   bind(0, bake.t1);
   gl.uniform1i(dirtP.u('uB1'), 0);
@@ -4307,8 +4366,15 @@ function layout() {
   eye = cam.E;
   const d = [-hw + 0.56 * hw - eye[0], -hh + 1.72 * hh - eye[1], eye[2]], n = Math.hypot(...d);
   sunDir = d.map(v => v / n);
+  // On the deck the sun comes over the rail's side, so its shadow lands aboard.
+  // The rail's outward side: the x sign of the screen's left.
+  const rx = -cam.R[0] < 0 ? -1 : 1;
+  // It stands about 35 degrees up, mostly square to the rail.
+  const dl = Math.hypot(0.85, 0.5, 0.95);
+  deckSun = [rx * 0.85 / dl, 0.5 / dl, 0.95 / dl];
   // The rail runs up the screen's left edge.
-  boat.place(cs, sunDir, [hx, hy], [-cam.R[0], -cam.R[1]]);
+  // The side rail runs fore and aft with the planks, on the screen's left.
+  boat.place(cs, sunDir, [0, 1], [-cam.R[0], -cam.R[1]]);
   // Map size per level: High follows the screen.
   // Low drops to one texel per CSS pixel.
   const lv = D.level;
@@ -4386,7 +4452,7 @@ function gullDrops(dt) {
   // Dev ?gull drops every 3 seconds.
   nextDrop = boat.s.test ? 3 : 10 + Math.random() * 18;
   const inView = g => g.gx > world[0] && g.gx < world[0] + world[2] && g.gy > world[1] && g.gy < world[1] + world[3];
-  const g = boat.gullsAt(sunDir, time).find(inView);
+  const g = boat.gullsAt(sunNow(deckSun), time).find(inView);
   if (g) dropSplat(g.gx, g.gy, 0.03 + Math.random() * 0.025, g.hd);
 }
 function dropSplat(x, y, r, hd) {
@@ -4597,6 +4663,11 @@ function drawRivs(dt) {
 
 /* ---------- render ---------- */
 let time = 0;
+// Dev `Sun turn` rotates a sun about the vertical.
+function sunNow([x, y, z]) {
+  const a = tune.sun * Math.PI / 180, c = Math.cos(a), n = Math.sin(a);
+  return [x * c - y * n, x * n + y * c, z];
+}
 // A surface may bring its own sun and sky; the rest share one light.
 function lightOf(s) {
   if (!s.light) return { sun: SUN, sky0: SKY0, sky1: SKY1 };
@@ -4616,7 +4687,7 @@ function render() {
   gl.uniform2f(shadeP.u('uRes'), hdr.w, hdr.h);
   gl.uniform2f(shadeP.u('uTxS'), 1 / sim.w, 1 / sim.h);
   gl.uniform2f(shadeP.u('uTxW'), 1 / water.w, 1 / water.h);
-  gl.uniform3f(shadeP.u('uL'), ...sunDir);
+  gl.uniform3f(shadeP.u('uL'), ...sunNow(s.boat ? deckSun : sunDir));
   gl.uniform3f(shadeP.u('uEye'), ...eye);
   const lt = lightOf(s);
   gl.uniform3f(shadeP.u('uSun'), ...lt.sun);
@@ -4627,7 +4698,7 @@ function render() {
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
   gl.uniform1f(shadeP.u('uMoss'), s.moss === false ? 0 : 1);
   gl.uniform1f(shadeP.u('uPom'), s.pom || 0);
-  setBoat(gl, shadeP, s.boat ? boat : null, sunDir, reduced() ? 0 : time, 5);
+  setBoat(gl, shadeP, s.boat ? boat : null, sunNow(deckSun), reduced() ? 0 : time, 5);
   gl.uniform1f(shadeP.u('uBack'), s.lit ? 1 : 0);
   gl.uniform4f(shadeP.u('uJ'), ...(jet.J1 || NOJET));
   gl.uniform1f(shadeP.u('uJetOn'), jet.J1 ? jet.level : 0);

@@ -210,8 +210,9 @@ const FOAM_N = 512;
 /**
  * Builds the FFT ocean for one renderer.
  * cascades must be longest first; derivs adds a slope map per cascade.
+ * foamFromMaps false keeps the foam memory's fold from the shifts, as without derivs.
  */
-export function createOcean(three: ThreeNS, renderer: any, { cascades, derivs = false }: { cascades: OceanCascade[]; derivs?: boolean }): Ocean {
+export function createOcean(three: ThreeNS, renderer: any, { cascades, derivs = false, foamFromMaps = derivs }: { cascades: OceanCascade[]; derivs?: boolean; foamFromMaps?: boolean }): Ocean {
   if (cascades.length < 3) throw new Error('createOcean needs three cascades');
   // Full floats where the device can draw to them and filter them.
   const full = renderer.extensions.has('EXT_color_buffer_float') && renderer.extensions.has('OES_texture_float_linear');
@@ -227,7 +228,7 @@ export function createOcean(three: ThreeNS, renderer: any, { cascades, derivs = 
     uniforms: { uSrc: { value: null }, uLen: { value: 2 }, uAlongX: { value: true } } });
   const foam = new three.RawShaderMaterial({ glslVersion: three.GLSL3, vertexShader: VS, fragmentShader: FOAM_FS, depthTest: false, depthWrite: false,
     uniforms: { uC0: { value: null }, uC1: { value: null }, uC2: { value: null }, uPrev: { value: null },
-      uD0: { value: null }, uD1: { value: null }, uFromMaps: { value: derivs },
+      uD0: { value: null }, uD1: { value: null }, uFromMaps: { value: derivs && foamFromMaps },
       uSizes: { value: new three.Vector3(cascades[0].size, cascades[1].size, cascades[2].size) },
       uChopK: { value: 1 }, uKeep: { value: 1 }, uN: { value: FOAM_N }, uFold: { value: 0.8 }, uFoldW: { value: 1 / 3 } } });
   let foamA = target(FOAM_N), foamB = target(FOAM_N);

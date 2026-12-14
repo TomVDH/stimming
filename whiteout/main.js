@@ -5,6 +5,9 @@ import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChan
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
+import { makeFilm } from '../shared/film-gl.js'; // film-trial
+import { filmClock } from '../shared/film.js'; // film-trial
+import { filmRows } from '../shared/film-dev.js'; // film-trial
 import { PF_SNOW } from '../shared/precipfield.js';
 import { makeScene, GUST_N } from './scene.js';
 import { makeSound } from './sound.js';
@@ -73,6 +76,28 @@ cam.project = p => {
 
 if (new URLSearchParams(location.search).has('qa')) globalThis.__whiteout = { st, lamp, gust, cam, toggle: () => toggleLamp(), callGust: () => callGust(), draw: () => draw(), get loop() { return { raf, tmo, lively: lively() }; } };
 
+/* ---------- film-trial: Look setting, 30 fps cap, frame blend (a trial; delete this block and the lines marked film-trial) ---------- */
+// The camera never moves here: Film caps and blends, and does not blur.
+let film = null, filmOn = store.get('look') === 'film', tail = 0;
+const filmTick = filmClock(30);
+function filmRow() {
+  return { type: 'choice', id: 'look', label: 'Look', hint: 'Film: a light blend between frames and a touch of shutter blur.', value: filmOn ? 'film' : 'lively', persist: true,
+    options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: v => filmSet(v === 'film') };
+}
+// A new context needs a new Film; a lost one is already dead.
+function filmMake() {
+  try { film?.dispose(); } catch { /* the context is gone */ }
+  film = makeFilm(gl, { look: null, toy: ID });
+  film.set(filmOn ? film.look : null);
+}
+function filmSet(on) { filmOn = on; film?.set(on ? film.look : null); filmTick.reset(); tail = 3; poke(); }
+// True when Film holds this tick back to its frame cap.
+const filmHold = now => !!film?.on && (filmTick.fps = film.look.fps, !filmTick.due(now));
+function filmPass(now) { if (film?.on) film.render(now); }
+// Three settle frames leave under 1/255 of the trail.
+function filmTail(again) { if (!again && film?.on && tail > 0) { tail--; return true; } return again; }
+/* ---------- end film-trial ---------- */
+
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
   actions: [
@@ -80,6 +105,8 @@ const ui = initPage({ id: ID, bar: {
     { verb: 'gust', label: 'Gust', key: 'G', onPress: () => callGust() },
   ],
   slider: { label: 'Wind', min: 0, max: 100, step: 1, value: st.wind, onInput: v => { st.wind = v; store.set('wind', v); touch(); } },
+  performance: [filmRow()], // film-trial
+  dev: [...filmRows(() => film, ID)], // film-trial
   quality: true,
   keys: [['click', 'lamp'], ['hold', 'gust'], ['Space', 'lamp'], ['G', 'gust']],
   help: [
@@ -281,15 +308,17 @@ function frame() {
   raf = 0;
   if (!visible || !gl || !started) return;
   const t0 = performance.now();
+  if (filmHold(t0)) { schedule(); return; } // film-trial
   const dt = Math.max(0, Math.min(1 / 20, (t0 - last) / 1000));
   last = t0;
   let again = false;
   try {
     step(dt, t0);
     draw();
+    filmPass(t0); // film-trial
     D.frame(dt);
     frameNo++;
-    again = lively() || drifting();
+    again = filmTail(lively() || drifting()); // film-trial
   } finally {
     // A thrown error still leaves the loop able to wake.
     if (again) schedule(); else rest();
@@ -304,6 +333,7 @@ function schedule() {
   tmo = setTimeout(() => { tmo = 0; if (!raf) raf = requestAnimationFrame(frame); }, wait);
 }
 function poke() {
+  tail = 3; // film-trial
   if (!raf && !tmo) last = performance.now();
   if (tmo && lively()) { clearTimeout(tmo); tmo = 0; }
   schedule();
@@ -367,6 +397,7 @@ async function setup() {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
   scene = await makeScene(gl);
+  filmMake(); // film-trial
   sizeKey = '';
 }
 onContextLoss(canvas, {
