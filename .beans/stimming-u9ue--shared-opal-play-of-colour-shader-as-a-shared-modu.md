@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-14T03:16:35Z
-updated_at: 2026-12-14T03:37:47Z
+updated_at: 2026-12-14T03:46:37Z
 parent: stimming-e74b
 ---
 
@@ -27,3 +27,7 @@ Tom, 2026-12-13: 'Yes, go' to a shared opal shader bean (first-wave answer 3: th
 - Opal turn: Stone and Cut rows (opal/src/cuts.ts); its shader copy is gone.
 - Checked in the pane: all five stones and three cuts render; the card renders.
 - Open: Freeform is two domes, so a soft crease and two highlights show. tools/stackaudit.mjs FX list and fxlab/AGENTS.md lack an opal line.
+
+## Final slate
+
+Tom, 2026-12-13: locked. Only controls, copy or annex work. Sealed once the annex is furnished.

@@ -1,11 +1,11 @@
 ---
 # stimming-3v43
 title: 'Pendulum wave: first-wave review pass'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-14T00:23:55Z
-updated_at: 2026-12-14T03:12:33Z
+updated_at: 2026-12-14T03:46:39Z
 parent: stimming-e74b
 ---
 
@@ -17,3 +17,11 @@ Tom's answers (stimming-e74b, 2026-12-13). Checked: no skins exist ('wood' and '
 - [x] Sound: soft tick per ball, pitched by length (exists: chime())
 
 Follow-up: shared noise.js params, if any, go in the Dev sheet once the Film pattern (stimming-dagk) lands.
+
+## Final slate
+
+Tom, 2026-12-13: locked. Only controls, copy or annex work. Sealed once the annex is furnished.
+
+## Summary of Changes
+
+Skins and backdrops built, then removed on Tom's call. Rainbow lacquer balls lost the groove band. Swings tray of six patterns with animated previews.

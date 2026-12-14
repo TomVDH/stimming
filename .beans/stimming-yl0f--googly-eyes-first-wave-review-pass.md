@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: normal
 created_at: 2026-12-13T22:57:31Z
-updated_at: 2026-12-13T23:13:21Z
+updated_at: 2026-12-14T03:46:36Z
 parent: stimming-e74b
 ---
 
@@ -25,3 +25,7 @@ The first deal keeps the classic look (round, black pupils, 22 to 34 eyes); only
 ## Shaped collisions (Tom, 2026-12-13)
 
 Tom asked that shaped eyes collide by their shape. separate() now uses each shape's edge radius along the centre line (a 64-ray table from a TypeScript copy of the shader SDFs), so hexes, hearts and stars nest edge to edge.
+
+## Final slate
+
+Tom, 2026-12-13: locked. Only controls, copy or annex work. Sealed once the annex is furnished.
