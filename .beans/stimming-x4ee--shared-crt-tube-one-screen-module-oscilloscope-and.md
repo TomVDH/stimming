@@ -17,11 +17,16 @@ Tom, 2026-12-13: shared CRT module after the Sonar fixes, before Sonar's style w
 - Reference: Oscilloscope. Parity rule: within 1/255 on a few pixels at most, Oscilloscope first, then Sonar.
 - Dev rows: a `crt` group in `DEV_ROWS` (warp, fringe, mask, scanlines, roll, halation, dust, smudge, ghost); per-toy values in `FX_PRESETS.scope` and `FX_PRESETS.sonar`.
 - FX lab card: CRT, one test picture with the rows.
+- Owner: the Sonar chat builds the module (Scope chat, 2026-12-13). The Scope chat switches the Oscilloscope over once the API lands; its CRT refresh, dust, glare and glitch steps go into this module.
+- Port source, scope/src/main.ts: DECAY and GHOST (1775-1788), SCREEN (1865-1944), GLASS (1946-1980), WARP 0.045 and FRINGE 0.011 (1766-1769), GHOST_K 0.35 and TRAIL 0.6 (2413), PHOS (1747-1760). DOWN and BLUR (1832-1864) copy glow.js bloomChain: use bloomChain, not a new copy.
+- Toy-only: the picture (the scope's beam, Sonar's sweep), the HUD (the module takes a HUD texture), the phosphor table (per-toy presets; Teal is the scope default).
+- Export a CPU `crtWarp()` and `crtUnwarp()` that match the shader, for pointer mapping.
+- Per phosphor: the slow share and the ghost share are inputs (Tom wants less ghosting on P7, P19, P39).
 - Later callers, assess only: TV tree, Degauss (`degauss/src/tube.ts`), NVG (`nvg/tube.js`), Press (`press/src/crt.ts`), the parked menu tube (`shared/menu/tube.js`).
 
 ## Checklist
 - [ ] Diff the Oscilloscope and Sonar tube shaders; list where they differ
-- [ ] Agree the owner with the Oscilloscope chat
+- [x] Agree the owner with the Oscilloscope chat
 - [ ] Tom's yes on this spec
 - [ ] Build `shared/crt.ts`, the Dev group and the FX lab card
 - [ ] Oscilloscope calls it, at parity
