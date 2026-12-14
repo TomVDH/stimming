@@ -100,6 +100,7 @@ import { bloomChain, glowDetail } from '../shared/glow.js';
 import { OUTPUT } from '../shared/output.js';
 import { GRADE } from '../shared/grade.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { GLYPHS, PICK } from '../shared/glyphs.js';
 
 const stage = document.getElementById('stage');
 const PI = Math.PI, TAU = 2 * PI;
@@ -671,6 +672,22 @@ void patio(vec2 p) {
   hgt = mix(top, fill, jt);
   gloss = mix(0.12 + 0.3 * h3, 0.05, jt) * (1.0 - 0.6 * pit) * (1.0 - 0.5 * chip);
   por = mix(0.85, 1.0, jt); joint = jt; metal = 0.0;
+  // The glyph: a strip of pale honed stone, when the floor has one.
+  vec2 u = picUv(p);
+  if (inPic(u)) {
+    vec3 dat = picDat(u);
+    float m = smoothstep(0.35, 0.65, dat.g);
+    if (m > 0.0) {
+      vec3 st = lin(picCol(u)) * (0.9 + 0.2 * fbm(p * 9.0 + 5.0)) * (0.95 + 0.1 * noise(p * 640.0));
+      float jl = smoothstep(0.3, 0.7, dat.r);
+      alb = mix(alb, mix(st, sand, jl), m);
+      hgt = mix(hgt, mix(0.95, 0.2, jl), m);
+      gloss = mix(gloss, mix(0.35, 0.05, jl), m);
+      por = mix(por, mix(0.45, 1.0, jl), m);
+      joint = mix(joint, jl, m);
+      return;
+    }
+  }
   // A diamond of dark bricks lies in the paving, off the centre.
   // A brick is dark when its centre falls on the ring or the core.
   // The variant moves the diamond and sets its size.
@@ -3930,9 +3947,35 @@ function frescoPic(g, data, rot = 0) {
   g.strokeRect(52, 52, 896, 896);
 }
 
+// The floor glyph: the page's way-back glyph, laid in pale stone.
+// It shows on about half of the floors; the variant moves it.
+// Data: R the joint round the strip, G the strip.
+let glyphShow = false;
+function glyphInlay(g, data, rot) {
+  if (!glyphShow) return;
+  // The glyph sits opposite the patio's diamond.
+  const a = 0.9 + 1.7 * rot, x = 500 - 375 * Math.cos(a), y = 500 + 225 * Math.sin(a);
+  const path = new Path2D(GLYPHS[PICK]);
+  g.save();
+  g.translate(x, y);
+  g.scale(19, 19);
+  g.translate(-8, -8);
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  // Units are the glyph's 16-box: 1.6 is a strip about 6 cm wide.
+  g.lineWidth = 1.6;
+  g.strokeStyle = data ? 'rgb(255,255,0)' : 'oklch(0.86 0.025 85)';
+  g.stroke(path);
+  if (data) {
+    g.lineWidth = 1.0;
+    g.strokeStyle = 'rgb(0,255,0)';
+    g.stroke(path);
+  }
+  g.restore();
+}
 const PICS = {
-  // The patio draws its diamond in the bake; its picture is blank.
-  patio: { colour: () => {}, data: () => {} },
+  // The patio draws its diamond in the bake; its picture is the glyph, or blank.
+  patio: { colour: (g, r) => glyphInlay(g, false, r), data: (g, r) => glyphInlay(g, true, r) },
   deck: { colour: () => {}, data: treasure },
   pool: { colour: (g, r) => octopus(g, false, r), data: (g, r) => { g.globalCompositeOperation = 'lighter'; octopus(g, true, r); } },
   mosaic: { colour: dogPic, data: g => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(60, 140, 880, 720); } },
@@ -4003,6 +4046,7 @@ function ecceHomo(g) {
   g.globalAlpha = 1;
 }
 function drawPicture(k) {
+  glyphShow = Math.random() < 0.5;
   const cv = document.createElement('canvas');
   cv.width = PN * 2;
   cv.height = PN;
