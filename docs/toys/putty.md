@@ -96,7 +96,7 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Fresh slab | One state target | `INIT` | Seeds cold, faintly uneven thickness |
+| Fresh slab | One state target | `INIT` | Seeds a cold slab 1.7 units thick, faintly uneven |
 | Resize copy | The first new state target | `COPY` | Stretches the previous slab onto a new grid |
 | Simulation | Alternating state targets | `SIM` | Up to eight substeps advect, cool, slump, smear and press the slab |
 | Fold | The other state target | `FOLD` | Flips the grabbed flap over the crease; bare table stays |
@@ -123,8 +123,8 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uState`, `uTexel` | `sampler2D`, `vec2` | Current simulation and its texel size | Current flip target |
-| `uSlab`, `uRad`, `uBevel` | `vec4`, `float`, `float` | Device-pixel slab bounds, corner radius and lip width | From `fit()`; 22 and 16 CSS px |
-| `uShadow` | `vec2` | Hard shadow offset | `(7, -9)` scaled by DPR |
+| `uSlab`, `uRad`, `uBevel` | `vec4`, `float`, `float` | Device-pixel slab bounds, corner radius and lip width | From `fit()`; 22 and 24 CSS px |
+| `uShadow` | `vec2` | Hard shadow offset | `(10, -13)` scaled by DPR |
 | `uT0` | `float` | Heat threshold | 0.45 |
 | `uTool` | `float` | Tool: finger, hairdryer, ice pack, magnet, stretch, fold | 0 to 5 |
 | `uPoke` | `vec3` | Hole centre and radius, one substep | On double tap |

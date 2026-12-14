@@ -254,7 +254,7 @@ void main() {
   v /= max(1.0, length(v) / 3.0);
   // Worn putty keeps a thin floor; holes stay open.
   float lo = (s.g < 0.08 || cut) ? 0.0 : 0.2;
-  o = vec4(clamp(heat, -0.6, 1.25), clamp(m, lo, 2.6), v);
+  o = vec4(clamp(heat, -0.6, 1.25), clamp(m, lo, 4.0), v);
 }`;
 
 // A fresh slab: cold, at rest, with a faint low lumpiness.
@@ -265,7 +265,8 @@ uniform float uAspect, uSeed;
 ${LIB}
 void main() {
   vec2 p = vUv * vec2(uAspect, 1.0);
-  float m = 1.0 + 0.05 * (vnoise(p * 4.0 + uSeed) - 0.5) + 0.02 * (vnoise(p * 11.0 - uSeed) - 0.5);
+  // A fresh slab is 1.7 units thick, so there is plenty to smear.
+  float m = 1.7 + 0.08 * (vnoise(p * 4.0 + uSeed) - 0.5) + 0.03 * (vnoise(p * 11.0 - uSeed) - 0.5);
   o = vec4(0.0, m, 0.0, 0.0);
 }`;
 
@@ -294,7 +295,7 @@ void main() {
   vec4 f = inside ? texture(uState, q) : vec4(0.0);
   // The lifted side is bare table; the far side gains the flap.
   if (side < 0.0) { if (inside) s = vec4(0.0); }
-  else if (f.g > 0.08) { s.g = min(s.g + f.g * 0.85, 2.6); s.r = max(s.r, f.r * 0.8); }
+  else if (f.g > 0.08) { s.g = min(s.g + f.g * 0.85, 4.0); s.r = max(s.r, f.r * 0.8); }
   o = s;
 }`;
 
@@ -322,8 +323,8 @@ vec3 encode(vec3 c) {
 float grow(vec2 px) {
   vec2 uv = clamp((px - uSlab.xy) / (uSlab.zw - uSlab.xy), 0.0, 1.0);
   vec2 q = px / uDpr;
-  float m = clamp(texture(uState, uv).g, 0.2, 2.6);
-  return (m - 1.0) * 5.0 + (vnoise(q * 0.045) - 0.5) * 2.2 + (vnoise(q * 0.13 + 7.0) - 0.5) * 0.8;
+  float m = clamp(texture(uState, uv).g, 0.2, 4.0);
+  return (m - 1.7) * 4.0 + (vnoise(q * 0.045) - 0.5) * 2.2 + (vnoise(q * 0.13 + 7.0) - 0.5) * 0.8;
 }
 void main() {
   vec2 px = gl_FragCoord.xy;
@@ -366,7 +367,7 @@ void main() {
     vec3 dye = clamp(uCold / max(uHot, vec3(1e-4)), 0.003, 6.0);
     vec3 alb = uHot * pow(dye, vec3(1.0 - clear));
     // Only putty pressed near the table goes darker; ridges hold more pigment.
-    alb = mix(alb * 0.78, alb, smoothstep(0.2, 0.55, m)) * (1.0 + 0.06 * clamp(m - 1.0, -0.5, 1.2));
+    alb = mix(alb * 0.78, alb, smoothstep(0.2, 0.55, m)) * (1.0 + 0.06 * clamp(m - 1.7, -0.5, 1.2));
     // Hand-mixed pigment is faintly mottled, never one flat fill.
     alb *= 1.0 + (vnoise(pc0 * 0.02) - 0.5) * 0.07 + (vnoise(pc0 * 0.08 + 3.0) - 0.5) * 0.035;
 
@@ -649,8 +650,8 @@ function render() {
   gl.uniform2f(u.uTexel, 1 / GW, 1 / GH);
   gl.uniform4f(u.uSlab, slab.x * sx, (css.h - slab.y - slab.h) * sy, (slab.x + slab.w) * sx, (css.h - slab.y) * sy);
   gl.uniform1f(u.uRad, 22 * sx);
-  gl.uniform1f(u.uBevel, 16 * sx);
-  gl.uniform2f(u.uShadow, 7 * sx, -9 * sy);
+  gl.uniform1f(u.uBevel, 24 * sx);
+  gl.uniform2f(u.uShadow, 10 * sx, -13 * sy);
   gl.uniform1f(u.uDpr, sx);
   gl.uniform1f(u.uT0, T0);
   gl.uniform1f(u.uType, typeNo());
