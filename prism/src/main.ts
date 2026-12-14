@@ -105,15 +105,15 @@ const LIGHTS = [
 ];
 // Each view shows the same table another way.
 const LOOKS = [
-  { value: 'lit', label: 'Lit', about: 'Glass and light in true colour.',
+  { value: 'lit', label: 'Lit', about: 'The glass and the light in their natural colours.',
     preview: `${SV}<path d="M0.8 9.2l5.4-1.4" stroke-width="1.6"/><path d="M7.6 3.2l3.8 7.6H3.8z" fill="currentColor" fill-opacity="0.2"/>${RAY.map((c, i) => `<path d="M9.6 7.4l5.6 ${(i * 1.2 - 0.6).toFixed(1)}" stroke="${c}" stroke-width="1.2"/>`).join('')}</svg>` },
-  { value: 'false', label: 'False colour', about: 'Each wavelength on an even colour ramp.',
+  { value: 'false', label: 'False colour', about: 'Each colour of the rainbow gets its own shade on a smooth scale, so neighbouring colours are easy to tell apart.',
     preview: `${SV}<path d="M2 12.5L8 3.5l6 9z"/>${['oklch(0.4 0.16 290)', 'oklch(0.58 0.14 230)', 'oklch(0.72 0.15 165)', 'oklch(0.85 0.16 110)', 'oklch(0.94 0.12 95)'].map((c, i) => `<path d="M${3 + i * 2.5} 14.5h2" stroke="${c}" stroke-width="2"/>`).join('')}</svg>` },
-  { value: 'index', label: 'Refractive index', about: 'Glass shaded by refractive index at 550 nm.',
+  { value: 'index', label: 'Refractive index', about: 'Each piece of glass is tinted by how strongly it bends light, and its value is written on it.',
     preview: `${SV}${[[1.5, 'oklch(0.45 0.1 250)'], [6, 'oklch(0.62 0.13 200)'], [10.5, 'oklch(0.8 0.15 140)']].map(([x, c], i) => `<path d="M${(x as number) + 2} ${4 + i}l2.2 ${10 - i}h-4.4z" fill="${c}" fill-opacity="0.6" stroke="${c}"/>`).join('')}</svg>` },
-  { value: 'pol', label: 'Polarisation', about: 'Cyan: s-polarised. Magenta: p-polarised. White: unpolarised.',
+  { value: 'pol', label: 'Polarisation', about: 'Light that bounces off glass turns cyan, and light that passes through turns faintly pink. At one exact angle the bounced light is entirely cyan.',
     preview: `${SV}<path d="M1 4l6 4" stroke="white"/><path d="M7 8l8-5" stroke="oklch(0.82 0.14 200)" stroke-width="1.4"/><path d="M7 8l8 4" stroke="oklch(0.7 0.2 340)" stroke-width="1.4"/><path d="M1 12h14" stroke-width="0.8"/></svg>` },
-  { value: 'rays', label: 'Wireframe', about: 'Outlines on a dot grid.',
+  { value: 'rays', label: 'Wireframe', about: 'Every piece is drawn as a simple outline.',
     preview: `${SV}<path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6" stroke-width="0.8"/>${[3, 8, 13].map(x => `<circle cx="${x}" cy="15" r="0.5" fill="currentColor" stroke="none"/>`).join('')}</svg>` },
 ];
 // The view keeps its own key; the old wire toggle seeds it once.
@@ -142,11 +142,11 @@ function setLook(v: string) {
 }
 // Sellmeier terms per glass: [B, C] pairs, wavelength in micrometres.
 const GLASSES = [
-  { value: 'water', label: 'Water', about: 'Water at 20 °C. n 1.33, Abbe number 56.', t: [[0.5684027565, 0.005101829712], [0.1726177391, 0.01821153936], [0.02086189578, 0.02620722293], [0.1130748688, 10.69792721]] },
-  { value: 'crown', label: 'Crown', about: 'Crown glass, BK7. n 1.52, Abbe number 64.', t: [[1.03961212, 0.00600069867], [0.231792344, 0.0200179144], [1.01046945, 103.560653]] },
-  { value: 'flint', label: 'Flint', about: 'Flint glass, F2. n 1.62, Abbe number 36.', t: [[1.34533359, 0.00997743871], [0.209073176, 0.0470450767], [0.937357162, 111.886764]] },
-  { value: 'dense', label: 'Dense flint', about: 'Dense flint glass, SF11. n 1.78, Abbe number 25.', t: [[1.73759695, 0.013188707], [0.313747346, 0.0623068142], [1.89878101, 155.23629]] },
-  { value: 'diamond', label: 'Diamond', about: 'Diamond. n 2.42, Abbe number 55.', t: [[0.3306, 0.030625], [4.3356, 0.011236]] },
+  { value: 'water', label: 'Water', about: 'Bends light the least and spreads the colours only a little.', t: [[0.5684027565, 0.005101829712], [0.1726177391, 0.01821153936], [0.02086189578, 0.02620722293], [0.1130748688, 10.69792721]] },
+  { value: 'crown', label: 'Crown', about: 'Ordinary window and lens glass, with a moderate bend and a narrow rainbow.', t: [[1.03961212, 0.00600069867], [0.231792344, 0.0200179144], [1.01046945, 103.560653]] },
+  { value: 'flint', label: 'Flint', about: 'Glass with lead in it, which bends light more and spreads the colours wider than crown glass.', t: [[1.34533359, 0.00997743871], [0.209073176, 0.0470450767], [0.937357162, 111.886764]] },
+  { value: 'dense', label: 'Dense flint', about: 'Heavy lead glass that spreads the colours wider than any other glass here.', t: [[1.73759695, 0.013188707], [0.313747346, 0.0623068142], [1.89878101, 155.23629]] },
+  { value: 'diamond', label: 'Diamond', about: 'Bends light more than any glass, so light often bounces around inside before it gets out.', t: [[0.3306, 0.030625], [4.3356, 0.011236]] },
 ];
 // A tray icon: the glass shape and a fan as wide as its dispersion.
 const fan = (x: number, y: number, w: number) => RAY.map((c, i) => `<path d="M${x} ${y}l5.5 ${(((i - 2) / 2) * w).toFixed(2)}" stroke="${c}" stroke-width="1.2"/>`).join('');
