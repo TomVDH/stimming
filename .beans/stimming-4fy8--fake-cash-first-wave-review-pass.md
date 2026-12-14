@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:24:11Z
-updated_at: 2026-12-14T04:00:53Z
+updated_at: 2026-12-14T09:30:15Z
 parent: stimming-e74b
 ---
 
@@ -93,3 +93,4 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - 2026-12-13: the public copy gets the dioramas too; the dioramas take the bill set as an input.
 - 2026-12-13: Tom: "we will use our own internal to start with first -- public is a nice to have for later". The internal page comes first; the public copy moves to the end.
 - 2026-12-13: Tom picks the mattress as the pilot diorama.
+- 2026-12-14: bar order checked against bar-v3 (Order row): the Bill selector sits far left; no Reset or Shuffle in the bar (Clear lives in Settings). Each diorama keeps that order.
