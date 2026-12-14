@@ -521,7 +521,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const pre = (uvs0, B) => {
     // Pixels from the bottom left, as gl_FragCoord, then bent.
     const fc0 = vec2(uvs0.x, uvs0.y.oneMinus()).mul(screenSize);
-    const fb = bend(fc0).toVar();
+    const fb = far.ripple(bend(fc0), B).toVar();
     const uvs = vec2(fb.x, screenSize.y.sub(fb.y)).div(screenSize).toVar();
     const kx = kern(fc0);
     const h4 = texture(hdr.texture, uvs).toVar();

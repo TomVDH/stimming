@@ -17,7 +17,7 @@ export type FarCtx = {
 const AU = 149600;
 
 export function makeFar(THREE, TSL, X: FarCtx) {
-  const { Fn, If, abs, acos, clamp, cos, dot, exp, exp2, float, floor, fract, length, log, log2, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, tan, screenSize, uniform, vec2, vec3, vec4 } = TSL;
+  const { Fn, If, abs, acos, clamp, cos, dot, exp, exp2, float, floor, fract, length, log, log2, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, tan, screenSize, select, uniform, vec2, vec3, vec4 } = TSL;
   const { hash, N, uView, uTime, uDpr } = X;
   const uHelio = uniform(0), uCrowd = uniform(new THREE.Vector4()), uGal = uniform(new THREE.Vector4());
   const uBow = uniform(new THREE.Vector4()), uBowC = uniform(new THREE.Vector3());
@@ -220,6 +220,19 @@ export function makeFar(THREE, TSL, X: FarCtx) {
     has(B: StarSpec) { return kindOf(B) >= 0; },
     /** The far stars' weight: a lens scene's deep field takes their place. */
     starsK(B: StarSpec) { return kindOf(B) === 2 ? uBow.x.greaterThan(0).select(lensIn().oneMinus(), float(1)) : float(1); },
+    /** The heliopause crossing: a shock ripple runs out through the frame. fc: GL pixels. */
+    ripple(fc, B: StarSpec) {
+      if (B !== STARS.sun) return fc;
+      const out = fc.toVar();
+      // xh is 0 as the eye passes the nose, in steps of 14 AU.
+      const xh = select(uHelio.greaterThan(0), uView.w.div(AU).sub(121).div(14), float(9)).toVar();
+      const hit = uHelio.mul(exp(xh.mul(xh).negate())).toVar();
+      If(hit.greaterThan(0.01), () => {
+        const qr = fc.div(screenSize).sub(0.5).toVar();
+        out.addAssign(qr.mul(sin(length(qr).mul(38).sub(xh.mul(7)))).mul(0.006).mul(hit).mul(screenSize));
+      });
+      return out;
+    },
     /** The stars' veil inside the heliosheath: 0 clear, 1 veiled. */
     hIn(B: StarSpec) {
       if (B !== STARS.sun) return float(0);
