@@ -11,7 +11,6 @@
     "signal.ts",
     "signal-tray.ts",
     "intro.ts",
-    "nudge.ts",
     "volnoise.ts",
     "oilfire.ts",
     "ocean-surface.ts",
