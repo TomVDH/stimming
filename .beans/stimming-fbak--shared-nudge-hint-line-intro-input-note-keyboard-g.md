@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T21:45:57Z
-updated_at: 2026-12-14T02:04:21Z
+updated_at: 2026-12-14T02:12:32Z
 parent: stimming-e74b
 ---
 
@@ -40,8 +40,8 @@ First adopters: Balloons, Pin art, Star trails. Then one toy at a time: Top, Rai
 
 - [x] Tom said yes to the API and the placement (2026-12-13)
 - [x] shared/nudge.ts, shared/nudge.css; keyboardSvg() in shared/glyphs.js, used by the desk and the intro
-- [x] Intro input line for motor 'keys' (toys.json inputNote, else HANDS.keys); screen-reader line says it too
-- [x] Balloons: intro line and an idle nudge 'Type to spell'; done() on a typed letter
+- [x] Intro input line built, then removed (Tom, 2026-12-13: "the nudge is one that displays IN TOY not the intro -- the intro is cluttered enough as it is")
+- [x] Balloons: an idle in-toy nudge 'Type to spell'; done() on a typed letter
 - [x] Reduced motion (no fade; intro flash off) and polite live region, in code
 - [x] npm run build; root tsc clean (generated nudge.js excluded and git-ignored)
 - [x] Docs: shared/AGENTS.md, DESIGN.md (The Nudge Rule), docs/standards/code.md (inputNote optional)

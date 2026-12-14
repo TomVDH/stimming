@@ -21,8 +21,7 @@ import { UI_FPS } from './ui-motion.js';
 // Toy pages retain the shared/intro.js import URL.
 // The visitor's reduced motion choice applies before the intro reads motion.
 import './motion.js';
-import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph, calm, setCalm, setSessionCalm, shouldGate, gatesOn, gateHTML, gateChoice, rememberGate, HANDS } from './access.js';
-import { keyboardSvg } from './glyphs.js';
+import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph, calm, setCalm, setSessionCalm, shouldGate, gatesOn, gateHTML, gateChoice, rememberGate } from './access.js';
 // The root toys.json holds each toy's name, subtitle, emblem, accent and Dutch name.
 // The page's own intro text stays when toys.json cannot load.
 const TOYS = new URL('../toys.json', import.meta.url);
@@ -227,14 +226,6 @@ export const TIMING = {
     wipe: 250, // ms the column takes to leave
     fade: 380, // ms the glass fades away
 };
-// The input line: a toy played on the keyboard says so on the intro.
-// toys.json inputNote gives the words; the Hands flag text is the fallback.
-export function inputNote(info: ToyInfo | null | undefined) {
-    const motor = (info?.access as { motor?: unknown } | null | undefined)?.motor;
-    if (!Array.isArray(motor) || !motor.includes('keys'))
-        return '';
-    return typeof info?.inputNote === 'string' && info.inputNote ? info.inputNote : HANDS.keys;
-}
 // The sound notice for toys with sound: a headphones glyph and three words.
 // glyph and words make the quiet line at the foot; nudge pulses the speaker.
 export const SOUND_NOTE = { glyph: true, words: 'Best with sound', nudge: false };
@@ -655,16 +646,9 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         injectSprite();
         root.style.setProperty('--acc-ink', inkOf(info.accent));
         const f = flagsHTML(info.access);
-        // The input line sits under Best with sound, in the same quiet style.
-        const inp = inputNote(info);
-        if (f || info.sound || inp) {
+        if (f || info.sound) {
             row = Object.assign(document.createElement('span'), { className: 'intro-snd acc acc--line' });
             row.innerHTML = (f ? `<span class="acc-flags">${f}</span>` : '') + (info.sound ? `<span class="acc-i acc-snd">${glyph('sound')}<b>Best with sound</b></span>` : '');
-            if (inp) {
-                const line = Object.assign(document.createElement('span'), { className: 'acc-i acc-snd acc-inp', innerHTML: keyboardSvg('', 'g g-kbd') });
-                line.append(Object.assign(document.createElement('b'), { textContent: inp }));
-                row.append(line);
-            }
             text.append(row);
         }
         const tech = techHTML(info.tech);
@@ -679,9 +663,9 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     }
     if (access && info) {
         // The intro is hidden from screen readers; the flags stay on the page for them.
-        const said = flagsText(info.access), inp = inputNote(info);
+        const said = flagsText(info.access);
         if (said && !document.getElementById('intro-access'))
-            document.body.append(Object.assign(document.createElement('p'), { id: 'intro-access', className: 'intro-sr', textContent: `This toy has: ${said}.${inp ? ` ${inp}.` : ''}` }));
+            document.body.append(Object.assign(document.createElement('p'), { id: 'intro-access', className: 'intro-sr', textContent: `This toy has: ${said}.` }));
         const resolvedId = id || toyId();
         const prevGate = resolvedId ? gateChoice(resolvedId) : null;
         let explicitCalmOff = false;
@@ -882,9 +866,9 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
             await wait(lags[k]);
         first = false;
         last = R.open(lines[k] as HTMLElement, T);
-        // The sound and input lines flash once, two frames after their row opens.
+        // The sound line flashes once, two frames after its row has opened.
         if (lines[k] === row)
-            Promise.resolve(last).then(() => wait(2)).then(() => { row?.classList.remove('snd-wait'); row?.querySelectorAll<HTMLElement>('.acc-i.acc-snd').forEach(el => el.classList.add('flashin')); });
+            Promise.resolve(last).then(() => wait(2)).then(() => { row?.classList.remove('snd-wait'); row?.querySelector<HTMLElement>('.acc-i.acc-snd')?.classList.add('flashin'); });
     }
     await last;
     await gate('lines');

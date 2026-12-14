@@ -299,7 +299,7 @@ One set of type for stage text in every toy (Tom, 2026-12-06): `shared/type.css`
 
 **The Askew Mark Rule.** The wordmark's letters never sit straight. Each has its own weight, tilt (-8 to 7 degrees) and lift (-0.05 to 0.04 em), from `MARK`.
 
-**The Nudge Rule.** A toy tells the visitor what they cannot see, such as typing, with one quiet line: `nudge()` in `shared/nudge.ts` (bean `stimming-fbak`). The line is the Hint role with an optional glyph, centred above the bar. It shows once per visitor, one line at a time, fades in and out (no fade under reduced motion), and leaves at the first input. Screen readers hear it through a polite live region. A toy played on the keyboard also says so on the intro: a keyboard glyph and its `inputNote` from `toys.json` (Balloons: "Type to spell"), under Best with sound. The keyboard glyph is `keyboardSvg()` in `shared/glyphs.js`, the same drawing as the desk's. Balloons is the first user.
+**The Nudge Rule.** A toy tells the visitor what they cannot see, such as typing, with one quiet line: `nudge()` in `shared/nudge.ts` (bean `stimming-fbak`). The line is the Hint role with an optional glyph, centred above the bar. It shows once per visitor, one line at a time, fades in and out (no fade under reduced motion), and leaves at the first input. Screen readers hear it through a polite live region. The nudge shows in the toy, never on the intro (Tom, 2026-12-13: "the intro is cluttered enough as it is"). The keyboard glyph is `keyboardSvg()` in `shared/glyphs.js`, the same drawing as the desk's. Balloons is the first user.
 
 ## Layout
 
