@@ -74,7 +74,8 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Ten more click effects, CL-07 to CL-16; Flash stays the pick (Tom, 2026-12-13: 'add 10 more click effects')
 - [x] No dashed box on a moving Split cursor: a class name clash (Tom, 2026-12-13: 'i see a bounding box over my mouse as I move it')
 - [x] Split after slider in the rail, 0 to 80 px of travel before the channels part (Tom, 2026-12-13: 'lets add a slider in the settings that will allow me to test')
-- [ ] Tom sets the Split after value
+- [x] The slider measures speed, not travel: Split above, 0 to 2000 px a second (Tom, 2026-12-13: 'Speed of the move')
+- [ ] Tom sets the Split above value
 - [x] Shape rotation: Shard, Chevron, Kite, Swallow, Dart and a new Dart hollow (SH-14) (Tom, 2026-12-13: 'sh 4 2 5 12 03 and a hollow version of 03 (like 13) are going to be our rotation')
 - [x] Loading forms Ping, Pour, Count, Shuttle, Hourglass and Dial are removed; Flip is LD-03 (Tom, 2026-12-13: 'scrapped fully')
 - [x] Click shortlist: Flash, Invert, None, Scan; the rest stay parked (Tom, 2026-12-13: 'invert, none and flash are the only ones we prefer, with scan contextually')
