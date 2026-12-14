@@ -38,7 +38,7 @@ type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 27;
+export const SEA_VERSION = 28;
 /** The sea's foam parts, each on (1) or off (0), in the shader's order. */
 export const FOAM_PARTS = ['rollerCaps', 'foldWash', 'oldFoam', 'fieldFoam', 'spume', 'headCaps', 'headFroth', 'headOld', 'laceHoles', 'veil'] as const;
 export type FoamPart = typeof FOAM_PARTS[number];
@@ -109,8 +109,10 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   let weather = 0.35, foam = 1, foamCrest = 1, foamLull = 1, foamLod = 1, waves = 1, chop = 1, clear = 0, calm = 1, swellRatio = 1, chopRatio = 1, t = 0;
   // The crest lean gain: 0 keeps the waves even, 1 is the sea state's own lean.
   let leanK = 0;
+  // Swell: the long waves come from the spectrum, and no roller stands.
+  let swell = false;
   const lean = () => cur.lean * leanK;
-  const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? 0.1 : 0.5 });
+  const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? 0.1 : 0.5, swell });
   let cur: SeaState = recipe();
   let fluidOn = false, legsOn = false, simOn = false, sprayOn = false, driftK = 1;
   let legs = opts.legs ?? { xz: [], r: 3.6 };
@@ -120,7 +122,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   const field_ = () => ({ t, red: cur.red, hero: cur.hero, brk: cur.break });
 
   // Time, code red and the rogue are one set of numbers for every surface, the fluid and the field.
-  const common = { uNoLulls: { value: 0 }, uTime: { value: 0 }, uRed: { value: 0 }, uRogue: { value: new THREE.Vector4(0, 0, 1, 0) } };
+  const common = { uSwell: { value: 0 }, uNoLulls: { value: 0 }, uTime: { value: 0 }, uRed: { value: 0 }, uRogue: { value: new THREE.Vector4(0, 0, 1, 0) } };
   const spillSrc = `uniform float uTime, uRed;\nuniform vec4 uRogue;\n${WATER}\n${SPILL}`;
 
   // A surface is compiled for its layers: the fluid's square and the field's squares are in the shader.
@@ -159,6 +161,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     v.uC2.value = ocean.out(2);
     v.uFoamMap.value = ocean.foam();
     v.uChopK.value = s.chopK * chop;
+    v.uSpline.value = common.uSwell.value = swell ? 1 : 0;
     v.uHero.value = s.hero;
     v.uLean.value = lean();
     v.uFft.value = s.fft;
@@ -456,7 +459,7 @@ void main() {
     get layersOn() { return { fluid: fluidOn, legs: legsOn, sim: simOn, spray: sprayOn }; },
 
     /** Weather (0 to 1), the foam gain, its crest and lull parts and its detail distance, the waves' height and the chop as multiples of the weather's, how clear the sky is (0 to 1), the host's calm, swell and chop ratios (1 is none), and the crest lean gain (0 is none). */
-    set(v: { weather?: number; foam?: number; foamCrest?: number; foamLull?: number; foamLod?: number; foamOn?: Partial<Record<FoamPart, number>>; square?: boolean; curve?: boolean; lulls?: boolean; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
+    set(v: { weather?: number; foam?: number; foamCrest?: number; foamLull?: number; foamLod?: number; foamOn?: Partial<Record<FoamPart, number>>; square?: boolean; curve?: boolean; lulls?: boolean; swell?: boolean; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
       if (v.weather !== undefined) weather = v.weather;
       if (v.lean !== undefined) leanK = v.lean;
       if (v.foam !== undefined) foam = v.foam;
@@ -467,6 +470,7 @@ void main() {
       if (v.square !== undefined) square = v.square;
       if (v.curve !== undefined) curve = v.curve;
       if (v.lulls !== undefined) common.uNoLulls.value = v.lulls ? 0 : 1;
+      if (v.swell !== undefined) swell = v.swell;
       meshFor(surface);
       if (v.waves !== undefined) waves = v.waves;
       if (v.chop !== undefined) chop = v.chop;
