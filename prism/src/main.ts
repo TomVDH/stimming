@@ -133,10 +133,10 @@ function setLook(v: string) {
 }
 // Sellmeier terms per glass: [B, C] pairs, wavelength in micrometres.
 const GLASSES = [
+  { value: 'water', label: 'Water', about: 'Water at 20 °C. n 1.33, Abbe 56: the rainbow.', t: [[0.5684027565, 0.005101829712], [0.1726177391, 0.01821153936], [0.02086189578, 0.02620722293], [0.1130748688, 10.69792721]] },
   { value: 'crown', label: 'Crown', about: 'Window and lens glass (BK7). n 1.52, Abbe 64.', t: [[1.03961212, 0.00600069867], [0.231792344, 0.0200179144], [1.01046945, 103.560653]] },
   { value: 'flint', label: 'Flint', about: 'Lead glass (F2). n 1.62, Abbe 36: a wider fan.', t: [[1.34533359, 0.00997743871], [0.209073176, 0.0470450767], [0.937357162, 111.886764]] },
   { value: 'dense', label: 'Dense flint', about: 'Heavy lead glass (SF11). n 1.78, Abbe 25.', t: [[1.73759695, 0.013188707], [0.313747346, 0.0623068142], [1.89878101, 155.23629]] },
-  { value: 'water', label: 'Water', about: 'Water at 20 °C. n 1.33, Abbe 56: the rainbow.', t: [[0.5684027565, 0.005101829712], [0.1726177391, 0.01821153936], [0.02086189578, 0.02620722293], [0.1130748688, 10.69792721]] },
   { value: 'diamond', label: 'Diamond', about: 'n 2.42, Abbe 55: bends hard, fires bright.', t: [[0.3306, 0.030625], [4.3356, 0.011236]] },
 ];
 // A tray icon: the glass shape and a fan as wide as its dispersion.
@@ -149,6 +149,8 @@ const GLASS_ICON: Record<string, string> = {
   diamond: `<path d="M3 5.5l1.8-2.5h5.4L12 5.5 7.5 13z"/><path d="M3 5.5h9M5.6 5.5l1.9 7.5 1.9-7.5"/>`,
 };
 const glassIcon = (v: string) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">${GLASS_ICON[v]}</svg>`;
+// Glasses run by refractive index; crown is the default.
+const CROWN = 1;
 const sellmeier = (t: number[][], l: number) => Math.sqrt(1 + t.reduce((a, [B, C]) => a + (B * l * l) / (l * l - C), 0));
 // A click already toggles a ribbon tray; only a key press should.
 let byKey = false;
@@ -178,13 +180,13 @@ const ui = initPage({ id: 'prism', bar: {
       ribbon: true, title: 'Pieces', closeKey: 'A', get: () => '',
       options: KINDS.map(k => ({ value: k.value, label: k.label, preview: SV + k.icon.slice(k.icon.indexOf('>') + 1).replace(/class="solid"/g, 'fill="currentColor" stroke="none"') })),
       onPick: v => { addPiece(v as Kind); panel.focus({ preventScroll: true }); } } },
+    // The Glass tray sets the picked piece, or every glass piece.
+    { verb: 'glass', label: `Glass: ${GLASSES[CROWN].label}`, key: 'G', onPress: () => { if (byKey) glassTray()?.toggle(); }, tray: {
+      ribbon: true, title: 'Glass', options: GLASSES.map(({ value, label, about }) => ({ value, label, about, preview: glassIcon(value) })), closeKey: 'G',
+      get: () => GLASSES[glassOf()].value, onPick: v => { setGlass(v); panel.focus({ preventScroll: true }); } } },
     // The View tray picks how the table draws (Tom, 2026-12-13).
     { verb: 'view', label: lookLabel(), key: 'W', onPress: () => { if (byKey) lookTray()?.toggle(); }, tray: {
       ribbon: true, title: 'View', options: LOOKS, closeKey: 'W', get: () => look, onPick: v => { setLook(v); panel.focus({ preventScroll: true }); } } },
-    // The Glass tray sets the picked piece, or every glass piece.
-    { verb: 'glass', label: `Glass: ${GLASSES[0].label}`, key: 'G', onPress: () => { if (byKey) glassTray()?.toggle(); }, tray: {
-      ribbon: true, title: 'Glass', options: GLASSES.map(({ value, label, about }) => ({ value, label, about, preview: glassIcon(value) })), closeKey: 'G',
-      get: () => GLASSES[glassOf()].value, onPick: v => { setGlass(v); panel.focus({ preventScroll: true }); } } },
     // Reset puts the table back as it opened (Tom, 2026-12-13).
     { verb: 'reset', key: 'R', onPress: () => reset() },
   ],
@@ -260,10 +262,10 @@ const NT = NK + 1 + XL.length;
 const LAM = Float64Array.from({ length: NT }, (_, k) => (k < NK ? L0 + ((L1 - L0) * k) / (NK - 1) : k === NK ? 0.55 : XL[k - NK - 1]));
 // Real dispersion is too narrow to see on a desk.
 // One factor widens every glass alike, so crown fans as it did before.
-const DX = 0.112 / (sellmeier(GLASSES[0].t, L0) - sellmeier(GLASSES[0].t, L1));
+const DX = 0.112 / (sellmeier(GLASSES[CROWN].t, L0) - sellmeier(GLASSES[CROWN].t, L1));
 const NWG = GLASSES.map(g => sellmeier(g.t, 0.55));
 const NIG = GLASSES.map((g, i) => LAM.map(l => NWG[i] + DX * (sellmeier(g.t, l) - NWG[i])));
-const NW = NWG[0];
+const NW = NWG[CROWN];
 // COL holds one sRGB colour per wavelength.
 // The last entry is white.
 // LINC holds linear light per wavelength.
@@ -346,7 +348,7 @@ const isPad = (p: Piece) => p.kind === 'sensor' || p.kind === 'gram';
 const BASE_SIDE = 0.3, MAXADD = 10, BEAM = 0.028;
 const curved = (p: Piece) => p.kind === 'convex' || p.kind === 'concave';
 // New glass pieces take the last glass picked.
-let glassPick = 0;
+let glassPick = CROWN;
 const make = (kind: Kind, extra: Partial<Piece> = {}): Piece => ({
   kind, glass: glassPick, ...SPEC[kind], u: 0.5, v: 0.5, rot: 0, k: 1, x: 0, y: 0, r: 0, g: {}, snap: null, z: 1, z0: 1, zp: 1, base: false, dying: false, ...extra,
 } as Piece);
