@@ -3,8 +3,11 @@
 // A feature with no maker here is not ported yet: its star draws without it.
 import type { SkyFeatureMaker } from './feature.ts';
 import { beat } from './beat.ts';
+import { bin } from './bin.ts';
+import { pair } from './pair.ts';
 import { core } from './core.ts';
 import { nebArc } from './nebarc.ts';
+import { ring } from './ring.ts';
 import { shell } from './shell.ts';
 import { starspot } from './starspot.ts';
 import { wind } from './wind.ts';
@@ -17,5 +20,8 @@ export const SKY_MAKERS: Record<string, SkyFeatureMaker> = {
   uWind: wind,
   uCore: core,
   uShell: shell,
+  uRing: ring,
+  uPair: pair,
+  uBin: bin,
   uStarspot: starspot,
 };
