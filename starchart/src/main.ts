@@ -1523,7 +1523,13 @@ function filmFrame() {
   const tf = gpuRen?.film;
   if (tf) {
     tf.setFinish({ grain: filmV('grain') * dip, split: filmV('split'), hal: filmV('hal'), dirt: filmV('dirt'), roll: filmV('roll') });
-    tf.setLight({ at: [0.5 - view.cx / view.hw * 0.5, 0.5 - view.cy / h], k: (star.hole ? 0.6 : 1) * dip, col: [(star.hal[0] + 1) / 2, (star.hal[1] + 1) / 2, (star.hal[2] + 1) / 2] });
+    // The star's own halation colour; the bloom gives the brightness.
+    tf.setHalation(star.hal);
+    tf.setLight({
+      at: [0.5 - view.cx / view.hw * 0.5, 0.5 - view.cy / h],
+      r: R / h, fall: (star.hole ? 3 * R : 240) / h, halOut: star.hole ? 1 : 0.1, k: (star.hole ? 0.6 : 1) * dip,
+      col: [(star.hal[0] + 1) / 2, (star.hal[1] + 1) / 2, (star.hal[2] + 1) / 2],
+    });
     return;
   }
   if (!film) return;

@@ -101,6 +101,16 @@ test('setLight flips y for TSL and null turns the dirt off', () => {
   assert.equal(film.fx.sunK.value, 0);
 });
 
+test('a disc light sets its radius, falloff and halation share; setHalation sets the tint', () => {
+  const { film } = make();
+  film.setLight({ at: [0.5, 0.5], k: 1, r: 0.2, fall: 0.3, halOut: 0.1 });
+  assert.deepEqual([film.fx.sunR.value, film.fx.fall.value, film.fx.halOut.value], [0.2, 0.3, 0.1]);
+  film.setLight({ at: [0.5, 0.5], k: 1, halOut: 0.1 });
+  assert.equal(film.fx.halOut.value, 1);
+  film.setHalation([1, 0.3, 0.12]);
+  assert.deepEqual(film.fx.halTint.value.v, [1, 0.3, 0.12]);
+});
+
 test('filmRows drives the Film', () => {
   const { film } = make();
   const rows = filmRows(film, '__none');
