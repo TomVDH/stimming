@@ -438,19 +438,22 @@ function cityH(x: number, b: number) {
   if (b < INLET[1]) return Math.min(pen * smooth(INLET[0] + 60, INLET[0], b), -6 + 8 * smooth(INLET[1] - 60, INLET[1], b));
   // The North Shore: a lit hillside, then the range.
   const u = b - INLET[1];
-  // The range after the North Shore: broad forested domes, a few rocky summits behind.
-  const soft = (v: number) => 1 - Math.sqrt(v * v + 0.03);
-  const r1 = soft(noise(x * 0.00022, b * 0.0003 + 3.3));
+  // The range after the North Shore: three ridge rows, darker in front, jagged and snowy behind.
+  // Valleys cut a row where a creek runs out: Capilano, Lynn and Seymour.
   const hill = 2 + 400 * Math.pow(smooth(0, 1600, u), 1.2) + 4 * noise(x * 0.01, b * 0.01);
-  let m = (420 + 140 * r1 * r1 + 10 * noise(x * 0.003, b * 0.003)) * smooth(1200, 4400, u);
-  // A dome has wide shoulders and a rounded top; a summit is a sharper cone.
-  const dome = (px: number, pb: number, r: number, h: number) => h * Math.exp(-Math.pow(((x - px) ** 2 + (b - pb) ** 2) / (r * r), 1.3));
-  const summit = (px: number, pb: number, r: number, h: number) => h * Math.exp(-Math.hypot(x - px, b - pb) / r);
-  // West to east: Black Mountain, Hollyburn and Strachan, the Lions, Grouse, Crown, Fromme, Seymour.
-  m += dome(-4400, 6700, 1500, 560) + dome(-3300, 6300, 1000, 640);
-  m += summit(-2780, 8400, 420, 720) + summit(-2380, 8350, 380, 760);
-  m += dome(900, 6300, 1150, 600) + summit(300, 7700, 600, 520);
-  m += dome(2200, 6500, 900, 480) + dome(3700, 7000, 1400, 700);
+  const notch = 1 - 0.32 * Math.exp(-(((x + 1300) / 420) ** 2)) - 0.26 * Math.exp(-(((x - 2500) / 380) ** 2)) - 0.2 * Math.exp(-(((x - 4700) / 450) ** 2));
+  const jag = (s: number) => 1 - Math.abs(noise(x * s, 9.1 + s * 100));
+  // One row: a crest line along x, with straight steep flanks down from it.
+  const row = (uc: number, w: number, crest: number) => crest * Math.pow(Math.max(0, 1 - Math.abs(u - uc) / w), 1.4);
+  // Peaks every one to two kilometres along each crest.
+  const peaks = (f: number, k: number) => k * (jag(f) * jag(f * 2.1) - 0.3);
+  const front = row(2300, 1700, (720 + 140 * noise(x * 0.00035, 1.3) + peaks(0.0007, 160)) * notch);
+  const mid = row(4300, 1900, (1050 + 160 * noise(x * 0.0003, 4.6) + peaks(0.0006, 300)) * notch);
+  // The back row is the snowy one; the Lions stand on it as two sharp tops.
+  const lions = 300 * Math.exp(-Math.abs(x + 2780) / 160) + 340 * Math.exp(-Math.abs(x + 2400) / 150);
+  const back = row(6400, 2100, (1250 + 150 * noise(x * 0.00025, 7.2) + peaks(0.0005, 420) + lions) * (0.6 + 0.4 * notch));
+  // A smooth maximum joins the rows without a crease.
+  const m = 60 * Math.log(Math.exp(front / 60) + Math.exp(mid / 60) + Math.exp(back / 60)) * smooth(900, 2200, u);
   return hill + m;
 }
 // Land height for the current place; the island has its own path in sceneH.

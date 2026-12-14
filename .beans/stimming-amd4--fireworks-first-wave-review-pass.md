@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-14T00:59:47Z
+updated_at: 2026-12-14T01:05:26Z
 parent: stimming-e74b
 ---
 
@@ -43,7 +43,7 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 
 ## City polish (Tom, 2026-12-13)
 - [x] Mountains: soft ridges, fewer fine crags
-- [x] Mountains after the North Shore: broad domes (Black Mountain, Hollyburn, Grouse, Fromme, Seymour), sharp summits behind (the Lions, Crown)
+- [x] Mountains after the North Shore, from a reference photo (Queen Elizabeth Park view): three ridge rows with sharp crests and straight flanks, a jagged snowy back row with the Lions, valleys at Capilano, Lynn and Seymour (the dome try read comical: Tom)
 - [ ] Building placement: more variety
 - [ ] Dev mode in line with the other toys (Tom, 2026-12-13)
 - [ ] Light response: organic and deterministic dimming
