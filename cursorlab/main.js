@@ -83,21 +83,40 @@ const spot = (dx, s0) => {
 const HOVERS = { split: 'Split tip', square: 'Square' };
 let hover = localStorage.getItem('cursorlab.hover');
 if (!(hover in HOVERS)) hover = 'split';
-// The cut is a chevron (Tom, 2026-12-14: "further down", "a chevron shaped split").
-// Its arms meet the edges where x + y is CUT (the Split at slider); its apex sits VEE nearer the point.
-// The gap is in units along x + y.
-let CUT = Math.max(12, Math.min(26, +localStorage.getItem('cursorlab.cut') || 19));
-const VEE = 5.5;
-const GAP = 4;
-// A point on the Shard's edges where x + y is c.
-const edge = c => { const t = (c - 4) / 32; return [[2 + 19 * t, 2 + 13 * t], [2 + 13 * t, 2 + 19 * t]].map(p => p.map(v => +v.toFixed(2)).join(',')); };
-// The chevron's apex on the axis, where x + y is c.
-const apex = c => `${c / 2},${c / 2}`;
+// The cut follows the Shard (Tom, 2026-12-14: "have the chevron follow geometry of the shard").
+// Its arms run from an apex on the axis to the Shard's back corners.
+// The front becomes a dart, the back a small shard; the gap is square to each arm.
+// The apex sits where x + y is CUT (the Split at slider).
+let CUT = Math.max(10, Math.min(28, +localStorage.getItem('cursorlab.apex') || 19));
+const GAP = 2.2;
+const SB = [21, 15];
+const SC = [15, 21];
+// The line through p and q, moved by d toward point t; as a point and a direction.
+function shifted(p, q, d, t) {
+  const dx = q[0] - p[0];
+  const dy = q[1] - p[1];
+  const l = Math.hypot(dx, dy);
+  let nx = -dy / l;
+  let ny = dx / l;
+  if ((t[0] - p[0]) * nx + (t[1] - p[1]) * ny < 0) { nx = -nx; ny = -ny; }
+  return [[p[0] + nx * d, p[1] + ny * d], [dx, dy]];
+}
+// Where two lines cross.
+function cross([p, r], [q, s]) {
+  const k = ((q[0] - p[0]) * s[1] - (q[1] - p[1]) * s[0]) / (r[0] * s[1] - r[1] * s[0]);
+  return [p[0] + r[0] * k, p[1] + r[1] * k];
+}
+const pt = p => p.map(v => +v.toFixed(2)).join(',');
 function splitTip(fill, down) {
   const g = down ? 0.6 : GAP;
-  const [a, b] = edge(CUT);
-  const [c, d] = edge(CUT + g);
-  return `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${a} ${apex(CUT - VEE)} ${b}" ${solid(fill)}/><polygon class="fx" points="${c} 21,15 15,21 ${d} ${apex(CUT - VEE + g)}" ${solid(fill)}/>`;
+  const P = [CUT / 2, CUT / 2];
+  // The back's front edges: each arm moved back by the gap.
+  const l1 = shifted(P, SB, g, SC);
+  const l2 = shifted(P, SC, g, SB);
+  const backEdge = [SB, [SC[0] - SB[0], SC[1] - SB[1]]];
+  const front = `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${pt(SB)} ${pt(P)} ${pt(SC)}" ${solid(fill)}/>`;
+  const rear = `<polygon class="fx" points="${pt(cross(l1, l2))} ${pt(cross(l1, backEdge))} ${pt(cross(l2, backEdge))}" ${solid(fill)}/>`;
+  return front + rear;
 }
 const STEP = ['', ' s2', ' s3'];
 // A dim track: dark inside, a muted edge.
@@ -1439,7 +1458,7 @@ cutter.value = String(CUT);
 showCut();
 cutter.addEventListener('input', () => {
   CUT = +cutter.value;
-  localStorage.setItem('cursorlab.cut', cutter.value);
+  localStorage.setItem('cursorlab.apex', cutter.value);
   showCut();
   key = '';
   marks();
