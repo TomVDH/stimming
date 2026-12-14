@@ -49,7 +49,6 @@
 }
 .stage canvas.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .stage canvas { transition: none; } }
-.stage--lava.far { cursor: default; }
 </style>
 </head>
 <body>
@@ -1044,8 +1043,19 @@ function onLamp(x, y) {
   if (y > Y1 - 0.01) return Math.abs(x) < lerp(0.12, 0.08, clamp((y - Y1) / 0.135));
   return Math.abs(x) < prof(y) + 0.012;
 }
-// The screen angle of a point around the stage's middle.
-const angleAt = (px, py) => Math.atan2(H / 2 - py, px - W / 2);
+// The turn pivots on the stage middle in near and on the lamp in far.
+function pivotPx() {
+  if (!view.far) return [W / 2, H / 2];
+  const p = sub3([lamp.x, PIV + lamp.y, 0], CAM.pos), z = p[0] * CZ[0] + p[1] * CZ[1] + p[2] * CZ[2];
+  const u = (p[0] * CX[0] + p[1] * CX[1] + p[2] * CX[2]) / (z * tanF), v = (p[0] * CY[0] + p[1] * CY[1] + p[2] * CY[2]) / (z * tanF);
+  return [W / 2 + (u * H) / 2, (H / 2) * (1 - v - lens)];
+}
+const angleAt = (px, py) => { const [ox, oy] = pivotPx(); return Math.atan2(oy - py, px - ox); };
+// The lamp stays inside the far frame and left of the book card.
+function farSpan() {
+  const hw = (tanF * Math.hypot(...sub3(CAM.pos, CAM.at)) * W) / H;
+  return [Math.max(CAM.at[0] - hw + 0.3, -1.6), Math.min(CAM.at[0] + hw - 0.3, 0.62)];
+}
 
 /* ---------- the far room: a few cards, painted once into one atlas ---------- */
 const AT = 1024;
@@ -1677,7 +1687,10 @@ vec4 cardAt(int i, vec3 ro, vec3 rd, float tMax, float lb) {
   if (kd > 0.5 && kd < 1.5) {
     // The window looks out on the shared night sky.
     vec3 d = normalize(vec3(0.35 * (P.x - g.x), 0.35 + 0.3 * (P.y - g.y), -1.0));
-    vec3 sky = skNight(d, normalize(vec3(-0.1, 0.6, -1.0))) + skStarField(d, uTime) * 0.9;
+    // A moon facing away gives the bare sky; the difference is the moon alone.
+    vec3 skyBase = skNight(d, -d);
+    vec3 moonPart = skNight(d, normalize(vec3(-0.1, 0.6, -1.0))) - skyBase;
+    vec3 sky = skyBase + moonPart * 0.2 + skStarField(d, uTime) * 0.9;
     lit = mix(lit + alb * MOONC * 0.4, sky * 0.2, tx.g);
   } else if (kd > 1.5 && kd < 2.5) {
     // Cool moonlight rims the curtain edge that faces the window.
@@ -2386,12 +2399,6 @@ function pick(sx, sy) {
 panel.addEventListener('pointerdown', e => {
   if (!ready || (e.pointerType === 'mouse' && e.button !== 0)) return;
   wake();
-  if (view.far) {
-    // In the far view the lamp is a button back to the near view.
-    const [fx, fy] = local(e), [lx, ly] = lampAt(rayAt(fx, fy), 0);
-    if (inGlass(lx, ly) || onLamp(lx, ly)) act.view();
-    return;
-  }
   const [sx, sy] = local(e), g = pick(sx, sy);
   g.sx = sx;
   g.sy = sy;
@@ -2427,13 +2434,16 @@ panel.addEventListener('pointermove', e => {
     g.warm = false;
     // The lamp follows the hand, from the desk up.
     const [wx, wy] = worldAt(rayAt(sx, sy), 0), mx = Math.max(0.06, (tanF * CAMD * W) / H - 0.24);
-    lamp.tx = clamp(g.o0[0] + wx - g.w0[0], -mx, mx);
+    // The far desk has its own span: the frame edge to the book card.
+    const [lo, hi] = view.far ? farSpan() : [-mx, mx];
+    lamp.tx = clamp(g.o0[0] + wx - g.w0[0], lo, hi);
     lamp.ty = clamp(g.o0[1] + wy - g.w0[1], 0, 0.18);
     return;
   }
   if (g.kind === 'tip') {
     // Near the middle the angle is noise, so it holds.
-    if (Math.hypot(sx - W / 2, sy - H / 2) < 30) return;
+    const [ox, oy] = pivotPx();
+    if (Math.hypot(sx - ox, sy - oy) < (view.far ? 12 : 30)) return;
     const a = angleAt(sx, sy);
     g.acc += Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a));
     g.a = a;

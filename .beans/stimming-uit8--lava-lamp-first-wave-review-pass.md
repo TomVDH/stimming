@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: normal
 created_at: 2026-12-13T23:45:16Z
-updated_at: 2026-12-14T02:13:04Z
+updated_at: 2026-12-14T02:20:38Z
 parent: stimming-e74b
 ---
 
@@ -30,3 +30,7 @@ Forbidden fillings: five flips within six seconds step through Mercury, Glow, Ga
 Follow-up: shared sky.js params go in the Dev sheet once the Film pattern (stimming-dagk) lands.
 
 Back wall: real shading and shadows in both views; the metal parts block the glass light for the eye ray (reflections stay cheap); room cards cast shadows on the wall.
+
+- [x] Handle the lamp in the room view too (Tom, 2026-12-13)
+- [x] Dim the moon in the room view
+- [ ] Wax quality pass: the goo, the small blobs, growing and descending (Tom, 2026-12-13)
