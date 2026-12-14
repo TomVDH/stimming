@@ -10,7 +10,7 @@ export type FinalCtx = { grade(s: unknown): unknown; N: { vn; fbm }; uC: unknown
 export function makeBodies(THREE, TSL, X: FinalCtx) {
   const { Fn, If, abs, clamp, cos, dot, exp, float, length, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, screenSize, uniform, vec2, vec3 } = TSL;
   const v4 = () => uniform(new THREE.Vector4());
-  const uBodyA = v4(), uBodyB = v4(), uComp = v4(), uComp2 = v4(), uDot = v4(), uProbe = v4(), uProbe2 = v4();
+  const uBodyA = v4(), uBodyB = v4(), uComp = v4(), uComp2 = v4(), uDot = v4(), uProbe = v4(), uProbe2 = v4(), uShip = v4(), uShip2 = v4();
   const uCompR = uniform(new THREE.Vector2()), uDpr = uniform(1);
   const { grade, N, uC, uTime } = X;
   const g2 = (a, b) => grade(vec3(a, b, 0));
@@ -107,11 +107,40 @@ export function makeBodies(THREE, TSL, X: FinalCtx) {
     return res;
   };
 
+  const sdBox = (p, b) => { const d = abs(p).sub(b); return length(max(d, 0)).add(min(max(d.x, d.y), 0)); };
+  const sdSeg = (p, a, b) => { const pa = p.sub(a), ba = b.sub(a); return length(pa.sub(ba.mul(clamp(dot(pa, ba).div(dot(ba, ba)), 0, 1)))); };
+  // A ship in transit, black on the disk: a slanted sunshield, a spine, modules, a payload.
+  // The shield's rim catches the light; a glint flashes as it turns.
+  const ship = (c, fc) => {
+    const res = c.toVar();
+    If(uShip.w.greaterThan(0), () => {
+      const s = uShip.z;
+      const e = fc.sub(uShip.xy).div(s).toVar();
+      const ca = cos(uShip2.x), sa = sin(uShip2.x);
+      const p = vec2(ca.mul(e.x).add(sa.mul(e.y)), sa.negate().mul(e.x).add(ca.mul(e.y))).toVar();
+      // The shield is a disc seen at a slant: an ellipse across the heading.
+      const tl = uShip2.y;
+      const dS = length(p.div(vec2(tl, 1))).sub(1).mul(tl).toVar();
+      // The spine trails the shield; two modules ride it; the payload ends it.
+      const dP = min(min(min(sdSeg(p, vec2(0), vec2(3.4, 0)).sub(0.045), sdBox(p.sub(vec2(1.1, 0)), vec2(0.12, 0.18))),
+        sdBox(p.sub(vec2(1.8, 0)), vec2(0.08, 0.3))), sdBox(p.sub(vec2(3.05, 0)), vec2(0.42, 0.34)).sub(0.03));
+      const aa = float(1).div(s);
+      const cov = smoothstep(aa, aa.negate(), min(dS, dP));
+      const gold = g2(2.5, 0).mul(vec3(1.25, 1, 0.6));
+      const rim = exp(pow(dS.div(float(1.6).div(s).add(0.015)), 2).negate()).mul(uShip2.z.mul(6).add(0.35));
+      // The glint throws a short cross of light off the rim.
+      const star4 = uShip2.z.mul(exp(abs(e.y).mul(-40)).mul(exp(abs(e.x).mul(-1.5))).add(exp(abs(e.x).mul(-40)).mul(exp(abs(e.y).mul(-1.5)))));
+      res.assign(res.mul(float(1).sub(cov.mul(uShip.w))).add(gold.mul(rim.mul(0.5).add(star4.mul(1.5))).mul(uShip.w)));
+    });
+    return res;
+  };
+
   return {
     /** The bodies over the graded colour c at pixel fc, as FINAL does after the flare. */
     apply(c, fc) {
       let o = body(c, fc, uBodyA);
       o = body(o, fc, uBodyB);
+      o = ship(o, fc);
       o = blueDot(o, fc);
       o = compStar(o, fc, uComp, uCompR.x);
       o = compStar(o, fc, uComp2, uCompR.y);
@@ -124,6 +153,7 @@ export function makeBodies(THREE, TSL, X: FinalCtx) {
       uComp.value.fromArray(v.comp ?? [0, 0, 0, 0]);
       uComp2.value.fromArray(v.comp2 ?? [0, 0, 0, 0]);
       uCompR.value.fromArray(v.compR ?? [0, 0]);
+      if (v.ship) { uShip.value.fromArray(v.ship); uShip2.value.fromArray(v.ship2!); } else uShip.value.set(0, 0, 0, 0);
       if (v.dot) uDot.value.fromArray(v.dot); else uDot.value.set(0, 0, 0, 0);
       if (v.probe) { uProbe.value.fromArray(v.probe); uProbe2.value.fromArray(v.probe2!); } else uProbe.value.set(0, 0, 0, 0);
       uDpr.value = v.dpr;
