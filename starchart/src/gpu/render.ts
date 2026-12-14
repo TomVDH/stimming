@@ -12,6 +12,7 @@ import { SKY_MAKERS } from './sky/index.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';
 import { makeToyFilm } from '../../../shared/film-tsl.js';
 import { makeBakes } from './bakes.ts';
+import { makeNebBake } from './nebbake.ts';
 import { makeBodies } from './final/bodies.ts';
 import { makeEvents } from './final/events.ts';
 import { makeFar } from './final/far.ts';
@@ -401,7 +402,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   // The final pass's shimmer, warble, frame count and pixel ratio.
   const uShim = uniform(0), uWarble = uniform(0), uFrame = uniform(0), uDpr = uniform(1);
   const events = makeEvents(THREE, TSL, { grade, hash, N });
-  const far = makeFar(THREE, TSL, { hash, N, uView, uTime, uDpr, uSway, uSc });
+  const neb = makeNebBake(THREE, TSL, renderer, X.bakes.hn);
+  const far = makeFar(THREE, TSL, { hash, N, uView, uTime, uDpr, uSway, uSc, uCamW: uCam.w, starfield: fc => starfield(fc), neb });
   // A sparse starfield in two layers on a magnitude curve; the sway slides it.
   const starfield = Fn(([fc]) => {
     const acc = vec3(0).toVar();
@@ -516,7 +518,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       const sk = uCam.w.mul(uCam.w).mul(uCam.w).mul(mix(0.3, 1, smoothstep(1, 0, uDeep)));
       c.addAssign(starfield(fc).mul(0.8).mul(sk).mul(far.starsK(B)).mul(smoothstep(R, R * 1.04, r)).mul(float(1).sub(far.hIn(B).mul(0.7))));
     });
-    c.assign(far.apply(c, P, r, B, uCam.w));
+    c.assign(far.apply(c, P, r, B, uCam.w, fc));
     c.assign(events.apply(c, P, r, B));
     // The disk's centre and radius on screen, in pixels.
     const src = uC.mul(screenSize);

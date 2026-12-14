@@ -5,9 +5,13 @@
 import type { RenderFrame } from '../../render.ts';
 import { R, STARS, type StarSpec } from '../../sun.ts';
 import { makeLens } from './lens.ts';
+import { makeNebula } from './nebula.ts';
 
 /** The final pass's shared nodes: K, ../render.ts. */
-export type FarCtx = { hash(p: unknown): unknown; N: { fbm }; uView: unknown; uTime: unknown; uDpr: unknown; uSway: unknown; uSc: unknown };
+export type FarCtx = {
+  hash(p: unknown): unknown; N: { fbm }; uView: unknown; uTime: unknown; uDpr: unknown; uSway: unknown; uSc: unknown;
+  uCamW: unknown; starfield(fc: unknown): unknown; neb: { read(p: unknown): unknown; step(k: number): boolean };
+};
 
 // Lengths in Mm: one AU is 149,600 Mm.
 const AU = 149600;
@@ -20,6 +24,11 @@ export function makeFar(THREE, TSL, X: FarCtx) {
   // A lens scene's deep field: its cells' scale in R, held near the screen's own.
   const uDeepK = uniform(1);
   const lens = makeLens(THREE, TSL, { N, uBow, uBowC, uSway: X.uSway, uDeepK, uTime });
+  const nebula = makeNebula(THREE, TSL, { N, read: X.neb.read, starfield: X.starfield, uBow, uView, uTime, uCamW: X.uCamW });
+  // 1 once the shown nebula's dust is baked.
+  const uNebOn = uniform(0);
+  // The bake's kind for each bow kind: K, ../../render.ts NEB_KIND.
+  const NEB_KIND: Record<number, number> = { 6: 0, 7: 1, 4: 2, 5: 3, 8: 4 };
   // A lens scene comes in as the star shrinks to a pip: by the disk's radius in pixels.
   const lensIn = () => smoothstep(X.uSc.mul(24), X.uSc.mul(5), float(R).div(uView.w).mul(0.5).mul(screenSize.y));
 
@@ -208,7 +217,7 @@ export function makeFar(THREE, TSL, X: FarCtx) {
       return [B === STARS.sun, B === STARS.sgra, B === STARS.powehi].map(x => (x ? 1 : 0)).join('') + kindOf(B) + '.' + (B.bow?.style ?? 0);
     },
     /** True when this star's runaway kind is ported here. */
-    has(B: StarSpec) { return [0, 1, 2, 3].includes(kindOf(B)); },
+    has(B: StarSpec) { return kindOf(B) >= 0; },
     /** The far stars' weight: a lens scene's deep field takes their place. */
     starsK(B: StarSpec) { return kindOf(B) === 2 ? uBow.x.greaterThan(0).select(lensIn().oneMinus(), float(1)) : float(1); },
     /** The stars' veil inside the heliosheath: 0 clear, 1 veiled. */
@@ -218,7 +227,7 @@ export function makeFar(THREE, TSL, X: FarCtx) {
       return uHelio.mul(smoothstep(55, 90, uView.w.div(AU))).mul(smoothstep(1, -0.4, xh));
     },
     /** The far scenes over c; uCamW is the far view's weight. */
-    apply(c0, P, r, B: StarSpec, uCamW) {
+    apply(c0, P, r, B: StarSpec, uCamW, fc) {
       const c = c0.toVar();
       if (B === STARS.sgra) If(uCrowd.x.greaterThan(0), () => { c.addAssign(crowd(P).mul(uCrowd.x)); });
       if (B === STARS.powehi) If(uGal.x.greaterThan(0), () => { c.addAssign(m87(P).mul(uGal.x)); });
@@ -235,6 +244,11 @@ export function makeFar(THREE, TSL, X: FarCtx) {
         If(uBow.x.greaterThan(0), () => {
           const q = runFrame(P);
           c.addAssign(lens.scene(q, P.div(R), B.bow!.style ?? 0).mul(lensIn()).mul(0.9));
+        });
+      }
+      if (k >= 4) {
+        If(uBow.x.greaterThan(0).and(uNebOn.greaterThan(0)), () => {
+          c.addAssign(nebula.scene(P, k, fc).mul(smoothstep(R, R * 1.5, r)));
         });
       }
       if (k === 0 || k === 1 || k === 3) {
@@ -254,6 +268,10 @@ export function makeFar(THREE, TSL, X: FarCtx) {
       uBow.value.fromArray(v.bow);
       uBowC.value.fromArray(v.bowC);
       uDeepK.value = v.deepK ?? v.bow[2] ?? 1;
+      nebula.frame(v);
+      // A nebula's dust bakes a row of layers a frame, the first time it shows.
+      const nk = NEB_KIND[v.bow[0] > 0 ? Math.round(v.bow[3]) : -1];
+      uNebOn.value = nk !== undefined && X.neb.step(nk) ? 1 : 0;
     },
   };
 }
