@@ -37,8 +37,9 @@ const ROOTS = {
   gem: { name: 'Gem', polys: ['3,2.6 14.2,6 10.8,10.3', '15,6.8 18.4,18 11.6,11.1', '18,18.4 6.8,15 11.1,11.6', '6,14.2 2.6,3 10.3,10.8'], tip: [2, 2], at: [20, 20] },
   swallow: { name: 'Swallow', polys: ['2,2 21,9 14,11 21,21 11,14 9,21'], tip: [2, 2], at: [3, 21] },
   hollow: { name: 'Hollow', polys: ['M3 2 V22 L8.5 16.5 H16.5 Z M5.8 8.6 V15.4 L7.6 13.6 H11.3 Z'], tip: [3, 2], at: [17, 18] },
+  darthollow: { name: 'Dart hollow', polys: ['M2 2 L20 9 L11 11 L9 20 Z M5.5 5.5 L13.1 8.5 L9.3 9.3 L8.5 13.1 Z'], tip: [2, 2], at: [16, 16] },
 };
-const LOADS = { blocks: 'Blocks', ping: 'Ping', tracer: 'Tracer', flip: 'Flip', pour: 'Pour', count: 'Count', shuttle: 'Shuttle', stack: 'Stack', hourglass: 'Hourglass', dial: 'Dial' };
+const LOADS = { blocks: 'Blocks', tracer: 'Tracer', flip: 'Flip', stack: 'Stack' };
 let shape = localStorage.getItem('cursorlab.shape');
 if (!(shape in ROOTS)) shape = 'shard';
 let load = localStorage.getItem('cursorlab.load');
@@ -48,16 +49,10 @@ const root = (fill = W, c = '') => ROOTS[shape].polys.map(p => poly(p, `class="f
 const STEP = ['', ' s2', ' s3'];
 // A dim track: dark inside, a muted edge.
 const track = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/>`;
-// Five loading forms; small sits beside the root, large stands alone.
+// A loading form is small beside the root, or large and alone.
 function loader(small) {
   const [ax, ay] = ROOTS[shape].at;
   switch (load) {
-    case 'ping': {
-      // Two rings grow out of one point, half a beat apart.
-      const [x, y, sz] = small ? [ax, ay, 10] : [6, 6, 20];
-      const r = c => `<rect class="fx ping${c}" x="${x}" y="${y}" width="${sz}" height="${sz}" fill="none" stroke="${W}" stroke-width="2"/>`;
-      return box(x + sz / 2 - 2, y + sz / 2 - 2, 4) + r('') + r(' p2');
-    }
     case 'tracer': {
       const [x, y, s] = small ? [ax, ay, 9] : [7, 7, 18];
       return track(x, y, s, s) + `<rect class="fx trace" x="${x}" y="${y}" width="${s}" height="${s}" fill="none" stroke="${W}" stroke-width="3" pathLength="32" stroke-dasharray="7 25"/>`;
@@ -67,37 +62,10 @@ function loader(small) {
       const [x, y, s] = small ? [ax + 2, ay + 2, 9] : [8, 8, 16];
       return `<g class="fx flip">${box(x, y, s, W, 'ffa')}${box(x, y, s, MUTED, 'ffb')}</g>`;
     }
-    case 'pour': {
-      // The shape fills from the bottom in held steps.
-      const body = small ? root() : box(7, 7, 18);
-      return (small ? root(MUTED) : box(7, 7, 18, MUTED)) + `<g class="fx pour">${body}</g>`;
-    }
-    case 'count': {
-      // Slab digits tick one, two, three.
-      const [tx, ty, s, a] = small ? [ax + 1, ay + 10, 11, 'start'] : [16, 23, 20, 'middle'];
-      return ['1', '2', '3'].map((d, i) => `<text class="fx third t${i}" x="${tx}" y="${ty}" text-anchor="${a}" style="font:800 ${s}px var(--slab)" fill="${W}" stroke="${INK}" stroke-width="2.5" paint-order="stroke">${d}</text>`).join('');
-    }
-    case 'shuttle': {
-      // One block runs the track and back.
-      const [x, y, w, h] = small ? [ax - 3, ay + 4, 16, 6] : [4, 12, 24, 8];
-      return track(x, y, w, h) + `<rect class="fx shut" x="${x + 1.5}" y="${y + 1.5}" width="${h - 3}" height="${h - 3}" fill="${W}" style="--t:${w - h}px"/>`;
-    }
     case 'stack': {
       // Three blocks build upward, then clear.
       const [x, y, s, g] = small ? [ax + 2, ay + 8, 4, 5.5] : [12.5, 22, 7, 8];
       return [0, 1, 2].map(i => box(x, y - i * g, s, W, `stk k${i}`)).join('');
-    }
-    case 'hourglass': {
-      // Sand runs down, then the glass turns over.
-      const body = `<g class="fx hg"><rect x="8" y="5" width="16" height="22" fill="none"/>`
-        + `<polygon points="8,5 24,5 16,15.5" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/><polygon points="16,16.5 24,27 8,27" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/>`
-        + `<polygon class="fx sa" points="10,6 22,6 16,14" fill="${W}"/><polygon class="fx sb" points="16,18 22,26 10,26" fill="${W}"/></g>`;
-      return small ? `<g transform="translate(${ax - 2} ${ay - 1}) scale(0.5)">${body}</g>` : body;
-    }
-    case 'dial': {
-      // One hand turns in 45 degree steps.
-      const body = ring(6, 6, 20) + `<g class="fx turn"><rect x="6" y="6" width="20" height="20" fill="none"/>${line('M16 16 V9')}</g>` + box(14.5, 14.5, 3);
-      return small ? `<g transform="translate(${ax - 2} ${ay - 2}) scale(0.5)">${body}</g>` : body;
     }
     default: return small
       ? [ax - 3.5, ax + 2.5, ax + 8.5].map((x, i) => box(x, ay + 5, 4.5, W, 'step' + STEP[i])).join('')
@@ -113,7 +81,7 @@ function shapes(role, down) {
     case 'pointer': return [root() + box(ax, ay, 8, W, down ? '' : 'pop'), tip];
     case 'text': return [line('M11 6 H21 M16 6 V26 M11 26 H21', 'blink'), MID];
     case 'disabled': return [`<g class="fx jolt">${root(MUTED)}${ring(ax, ay, 9)}${line(`M${ax + 2} ${ay + 7} L${ax + 7} ${ay + 2}`)}</g>`, tip];
-    case 'progress': return [(load === 'pour' ? '' : root()) + loader(true), tip];
+    case 'progress': return [root() + loader(true), tip];
     case 'wait': return [loader(false), MID];
     case 'help': return [root() + `<g class="fx pop">${line(`M${ax + 1.5} ${ay} H${ax + 8.5} V${ay + 4.5} H${ax + 5} V${ay + 7}`)}${box(ax + 4, ay + 10, 2)}</g>`, tip];
     case 'crosshair': return [line('M16 4 V11 M16 21 V28 M4 16 H11 M21 16 H28', down ? 'in' : '') + box(15, 15, 2), MID];
@@ -560,14 +528,11 @@ function fit(body) {
 
 // ---------- morph ----------
 // Morph tweens the whole drawing between two states in held frames.
-// Each drawing splits into parts, each a distance field round the hotspot.
-// The parts' in-between fields, joined and traced, are one in-between shape.
+// Each drawing becomes one distance field round the hotspot.
+// The two fields blend and trace into one in-between shape.
 // shapes() hands that path to the style, so every style shades it.
-// MORPHS gives the number of in-between frames, and the kind.
-// Blend tweens the whole drawing as one soft shape.
-// Parts tweens each piece on its own, with hard corners.
-const MORPHS = { cut: ['Cut', 0], m3: ['Blend, 3', 3], m5: ['Blend, 5', 5], p3: ['Parts, 3', 3, 'parts'], p5: ['Parts, 5', 5, 'parts'] };
-let morph = MORPHS[localStorage.getItem('cursorlab.morph')] ? localStorage.getItem('cursorlab.morph') : 'm5';
+// The number of in-between frames.
+const TWEENS = 5;
 // The grid has MR cells a unit and reaches 32 units from the hotspot.
 const MR = 3;
 const MS = 64 * MR;
@@ -577,8 +542,6 @@ const mCanvas = document.createElement('canvas');
 mCanvas.width = mCanvas.height = MS;
 const mCtx = mCanvas.getContext('2d', { willReadFrequently: true });
 const fields = new Map();
-// Count needs the slab font, so a late font clears the fields.
-document.fonts.ready.then(() => fields.clear());
 let shown = null;
 let mTimer = 0;
 
@@ -589,8 +552,7 @@ function rasterize(body, hx, hy) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, MS, MS);
   g.fillStyle = g.strokeStyle = '#000';
-  let text = false;
-  for (const el of meter.querySelectorAll('path, polygon, rect, text')) {
+  for (const el of meter.querySelectorAll('path, polygon, rect')) {
     const at = n => el.getAttribute(n);
     const fill = at('fill') === 'none' ? null : at('fill') || '#000';
     const stroke = at('stroke') && at('stroke') !== 'none' ? at('stroke') : null;
@@ -605,24 +567,12 @@ function rasterize(body, hx, hy) {
     g.lineWidth = at('vector-effect') === 'non-scaling-stroke' ? sw / Math.hypot(m.a, m.b) : sw;
     // Ink paint cuts the mask; every other paint adds to it.
     const mode = c => { g.globalCompositeOperation = c === INK ? 'destination-out' : 'source-over'; };
-    let fillIt;
-    let strokeIt;
-    if (el.tagName === 'text') {
-      // Stacked digits share one place; the first stands for all.
-      if (text) continue;
-      text = true;
-      g.font = getComputedStyle(el).font;
-      g.textAlign = at('text-anchor') === 'middle' ? 'center' : 'start';
-      fillIt = () => g.fillText(el.textContent, Number(at('x')), Number(at('y')));
-      strokeIt = () => g.strokeText(el.textContent, Number(at('x')), Number(at('y')));
-    } else {
-      let p;
-      if (el.tagName === 'path') p = new Path2D(at('d'));
-      else if (el.tagName === 'polygon') p = new Path2D(`M${at('points').trim().split(/\s+/).join('L')}Z`);
-      else { p = new Path2D(); p.rect(Number(at('x')), Number(at('y')), Number(at('width')), Number(at('height'))); }
-      fillIt = () => g.fill(p, at('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero');
-      strokeIt = () => g.stroke(p);
-    }
+    let p;
+    if (el.tagName === 'path') p = new Path2D(at('d'));
+    else if (el.tagName === 'polygon') p = new Path2D(`M${at('points').trim().split(/\s+/).join('L')}Z`);
+    else { p = new Path2D(); p.rect(Number(at('x')), Number(at('y')), Number(at('width')), Number(at('height'))); }
+    const fillIt = () => g.fill(p, at('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero');
+    const strokeIt = () => g.stroke(p);
     const paints = [fill && (() => { mode(fill); fillIt(); }), stroke && (() => { mode(stroke); strokeIt(); })];
     // The page paints the edge first where the drawing asks for it.
     if (at('paint-order') === 'stroke') paints.reverse();
@@ -679,7 +629,6 @@ function edt(a) {
 // A part has a cell count, a centre and a distance field.
 // The field is a signed distance in units: negative is inside.
 const BIG = 1e12;
-const FAR = 64;
 const MAXP = 8;
 function sdfOf(label, id) {
   const n = MS * MS;
@@ -699,16 +648,6 @@ function sdfOf(label, id) {
     sdf[i] = (d > 0 ? d - 0.5 : d + 0.5) / MR;
   }
   return sdf;
-}
-// A solid part is thick enough to blend; line art is not.
-const SOLID = 2;
-function thick(p) {
-  if (p.deep === undefined) {
-    let low = 0;
-    for (const v of fieldFor(p)) if (v < low) low = v;
-    p.deep = -low;
-  }
-  return p.deep >= SOLID;
 }
 // A part's field is measured when a frame first needs it.
 const fieldFor = p => (p.sdf ??= sdfOf(p.label, p.id));
@@ -782,39 +721,6 @@ function blend(a, b, t) {
   return { sdf, hot: [a.hot[0] + (b.hot[0] - a.hot[0]) * t, a.hot[1] + (b.hot[1] - a.hot[1]) * t] };
 }
 
-// The plan pairs each old part with a new one.
-// Parts that overlap pair first; the rest pair by distance.
-// A pair that is one shape holds still; a part with no partner steps.
-// A solid pair blends; a pair with line art swaps.
-function plan(a, b) {
-  const nb = b.parts.length;
-  const ov = new Int32Array(a.parts.length * nb);
-  for (let i = 0; i < a.label.length; i += 1) {
-    const p = a.label[i];
-    const q = b.label[i];
-    if (p >= 0 && q >= 0) ov[p * nb + q] += 1;
-  }
-  const cand = [];
-  for (const pa of a.parts) {
-    for (const pb of b.parts) {
-      const far = Math.hypot(pb.cx - pa.cx, pb.cy - pa.cy);
-      const o = ov[pa.id * nb + pb.id];
-      if (o || far < 16 * MR) cand.push({ pa, pb, o, far });
-    }
-  }
-  cand.sort((u, v) => v.o - u.o || u.far - v.far);
-  const usedA = new Set();
-  const usedB = new Set();
-  const pairs = [];
-  for (const { pa, pb, o } of cand) {
-    if (usedA.has(pa) || usedB.has(pb)) continue;
-    usedA.add(pa);
-    usedB.add(pb);
-    pairs.push({ pa, pb, hold: pa.count + pb.count - 2 * o < 0.06 * Math.max(pa.count, pb.count) });
-  }
-  return { pairs, gone: a.parts.filter(p => !usedA.has(p)), come: b.parts.filter(p => !usedB.has(p)) };
-}
-
 // The level that keeps a given count of cells inside a field.
 // A plain blend of thin shapes would fade to nothing halfway.
 const HB = 64;
@@ -828,67 +734,6 @@ function levelOf(f, want) {
   while (bin < hist.length - 1 && acc + hist[bin] < want) { acc += hist[bin]; bin += 1; }
   return bin / HB - HR + (hist[bin] ? (want - acc) / hist[bin] / HB : 0);
 }
-// A part at scale s, drawn with its centre at cx, cy.
-function scaleInto(out, p, s, cx = p.cx, cy = p.cy) {
-  const d = fieldFor(p);
-  for (let y = 0; y < MS; y += 1) {
-    const ys = Math.round(p.cy + (y - cy) / s);
-    if (ys < 0 || ys >= MS) continue;
-    for (let x = 0; x < MS; x += 1) {
-      const xs = Math.round(p.cx + (x - cx) / s);
-      if (xs < 0 || xs >= MS) continue;
-      const v = d[ys * MS + xs] * s;
-      if (v < out[y * MS + x]) out[y * MS + x] = v;
-    }
-  }
-}
-// One in-between: every part's field, joined into one.
-const tmp = new Float32Array(MS * MS);
-function inbetween(a, b, pl, t) {
-  const n = MS * MS;
-  const out = new Float32Array(n).fill(FAR);
-  for (const { pa, pb, hold } of pl.pairs) {
-    if (hold) {
-      const d = fieldFor(pb);
-      for (let i = 0; i < n; i += 1) if (d[i] < out[i]) out[i] = d[i];
-      continue;
-    }
-    const mx = pb.cx - pa.cx;
-    const my = pb.cy - pa.cy;
-    // Line art blends to a blob, so it swaps: one shrinks, one grows.
-    if (!thick(pa) || !thick(pb)) {
-      scaleInto(out, pa, 1 - t, pa.cx + mx * t, pa.cy + my * t);
-      scaleInto(out, pb, t, pa.cx + mx * t, pa.cy + my * t);
-      continue;
-    }
-    const da = fieldFor(pa);
-    const db = fieldFor(pb);
-    // Both parts sit on one moving centre, so they blend in place.
-    const ax = Math.round(mx * t);
-    const ay = Math.round(my * t);
-    const bx = Math.round(mx * (1 - t));
-    const by = Math.round(my * (1 - t));
-    for (let y = 0; y < MS; y += 1) {
-      const ya = y - ay;
-      const yb = y + by;
-      for (let x = 0; x < MS; x += 1) {
-        const xa = x - ax;
-        const xb = x + bx;
-        const va = xa >= 0 && xa < MS && ya >= 0 && ya < MS ? da[ya * MS + xa] : FAR;
-        const vb = xb >= 0 && xb < MS && yb >= 0 && yb < MS ? db[yb * MS + xb] : FAR;
-        tmp[y * MS + x] = va + (vb - va) * t;
-      }
-    }
-    const level = Math.max(-2, Math.min(2, levelOf(tmp, pa.count + (pb.count - pa.count) * t)));
-    for (let i = 0; i < n; i += 1) if (tmp[i] - level < out[i]) out[i] = tmp[i] - level;
-  }
-  for (const p of pl.gone) scaleInto(out, p, 1 - t);
-  for (const p of pl.come) scaleInto(out, p, t);
-  return { sdf: out, hot: [a.hot[0] + (b.hot[0] - a.hot[0]) * t, a.hot[1] + (b.hot[1] - a.hot[1]) * t] };
-}
-
-// A wide limit turns a soft curve into flat facets with hard corners.
-const FLAT = 0.3;
 // Straight runs lose their middle points.
 function thin(pts, eps) {
   const keep = new Uint8Array(pts.length);
@@ -923,7 +768,7 @@ function thin(pts, eps) {
 // Sides: 0 top, 1 right, 2 bottom, 3 left.
 const CASES = [[], [[0, 3]], [[1, 0]], [[1, 3]], [[2, 1]], [[0, 3], [2, 1]], [[2, 0]], [[2, 3]],
   [[3, 2]], [[0, 2]], [[1, 0], [3, 2]], [[1, 2]], [[3, 1]], [[0, 1]], [[3, 0]], []];
-function trace(f, flat) {
+function trace(f) {
   const s = f.sdf;
   const next = new Map();
   const at = new Map();
@@ -960,7 +805,7 @@ function trace(f, flat) {
     }
     // A loop that does not close is cut by the grid edge; it is dropped.
     if (id !== start || loop.length < 4) continue;
-    const pts = thin([...loop, loop[0]], flat).slice(0, -1);
+    const pts = thin([...loop, loop[0]], 0.07).slice(0, -1);
     if (pts.length < 3) continue;
     d += `M${pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L')}Z`;
   }
@@ -1000,17 +845,14 @@ function same(a, b) {
 function morphTo(L, show, frame) {
   clearTimeout(mTimer);
   art.classList.remove('tw', 'mo');
-  const n = MORPHS[morph][1];
-  if (!n || reduced.matches) { shown = null; show(); return; }
+  if (reduced.matches) { shown = null; show(); return; }
   const to = fieldNow();
   const from = shown && !shown.parts ? whole(shown) : shown;
   if (!from || !to || from === to || same(from, to)) { shown = to; show(); return; }
-  const parts = MORPHS[morph][2] === 'parts';
-  const pl = parts ? plan(from, to) : null;
   let k = 1;
   art.classList.add('tw');
   const step = () => {
-    if (k > n) {
+    if (k > TWEENS) {
       shown = to;
       art.classList.replace('tw', 'mo');
       show();
@@ -1018,11 +860,11 @@ function morphTo(L, show, frame) {
     }
     // The timer starts first, so the work does not stretch the frame.
     mTimer = setTimeout(step, 1000 / fps);
-    const f = parts ? inbetween(from, to, pl, k / (n + 1)) : blend(from, to, k / (n + 1));
-    const d = trace(f, parts ? FLAT : 0.07);
+    const f = blend(from, to, k / (TWEENS + 1));
+    const d = trace(f);
     if (d) {
       shown = f;
-      tween = [`<path d="${d}" fill-rule="evenodd" ${parts ? solid() : `fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"`}/>`, f.hot];
+      tween = [`<path d="${d}" fill-rule="evenodd" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/>`, f.hot];
       try { drawArt(L); } finally { tween = null; }
       frame();
     }
@@ -1202,7 +1044,7 @@ const short = document.getElementById('short');
 const tog = document.getElementById('tog');
 // Every option has a code: its layer, then its place, from 01.
 const code = (p, i) => `${p}-${String(i).padStart(2, '0')}`;
-const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR', morph: 'MO' };
+const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR' };
 // A row shows its number and its name; the full code is its title.
 const word = (attr, k, i, label, p = CODE[attr]) => `<button class="w" data-${attr}="${k}" title="${code(p, i)}"><b>${String(i).padStart(2, '0')}</b>${label}</button>`;
 document.getElementById('legacy').innerHTML = LEGACY.map((id, i) => word('look', id, i + 1, LOOKS[id].name, 'LG')).join('');
@@ -1240,11 +1082,10 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.fps) setFps(+b.dataset.fps);
   if (b.dataset.gnd) setGround(b.dataset.gnd);
   if (b.dataset.click) setClick(b.dataset.click);
-  if (b.dataset.morph) setMorph(b.dataset.morph);
 });
 // Tom's shortlist; the other options park in an Expand dropdown.
 // Picks kept in the lab join the shortlist, per list.
-const SHORTLIST = { look: ['offset', 'split'], shape: ['wedge', 'chevron', 'shard', 'kite', 'swallow', 'hollow'], load: ['flip'] };
+const SHORTLIST = { look: ['offset', 'split'], shape: ['shard', 'chevron', 'kite', 'swallow', 'dart', 'darthollow'], load: ['flip'], click: ['flash', 'invert', 'none', 'scan'] };
 const kept = JSON.parse(localStorage.getItem('cursorlab.shortlist') || '{}');
 const LISTS = { legacy: 'look', short: 'look', tog: 'shape', lod: 'load', clk: 'click' };
 const listed = (id, v) => SHORTLIST[LISTS[id]]?.includes(v) || kept[id]?.includes(v);
@@ -1293,7 +1134,6 @@ function marks() {
   for (const b of document.querySelectorAll('.rail [data-shape]')) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
   for (const b of document.querySelectorAll('.rail [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
   for (const b of document.querySelectorAll('.rail [data-click]')) b.setAttribute('aria-pressed', String(b.dataset.click === click));
-  for (const b of document.querySelectorAll('.rail [data-morph]')) b.setAttribute('aria-pressed', String(b.dataset.morph === morph));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
   shortlist();
   document.getElementById('note').textContent = NOTE[look] ?? '';
@@ -1304,7 +1144,6 @@ function marks() {
     code('SH', at(Object.keys(ROOTS), shape)),
     code('LD', at(Object.keys(LOADS), load)),
     code('CL', at(Object.keys(CLICKS), click)),
-    code('MO', at(Object.keys(MORPHS), morph)),
     `${fps} FPS`,
     code('GR', at(GROUNDS.map(g => g[1]), ground)),
   ].map(c => `<span>${c}</span>`).join('');
@@ -1349,14 +1188,6 @@ travel.addEventListener('input', () => {
   showTravel();
 });
 document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w" data-fps="${f}">${f}</button>`).join('');
-document.getElementById('morph').innerHTML = Object.entries(MORPHS).map(([k, [n]], i) => word('morph', k, i + 1, n)).join('');
-function setMorph(s) {
-  morph = s;
-  localStorage.setItem('cursorlab.morph', s);
-  // The first change after Cut needs a shape to start from.
-  if (MORPHS[s][1] && LOOKS[look]?.draw && !shown) shown = fieldNow();
-  marks();
-}
 function setShape(s) { shape = s; localStorage.setItem('cursorlab.shape', s); key = ''; marks(); paint(); }
 function setLoad(s) { load = s; localStorage.setItem('cursorlab.load', s); key = ''; marks(); paint(); }
 addEventListener('keydown', e => {
@@ -1371,7 +1202,6 @@ addEventListener('keydown', e => {
   else if (e.key === 'k' || e.key === 'K') setClick(next(CLICKS, click, e.shiftKey));
   else if (e.key === 'g' || e.key === 'G') setGround(GROUNDS[(GROUNDS.findIndex(g => g[1] === ground) + 1) % GROUNDS.length][1]);
   else if (e.key === 'b' || e.key === 'B') barEntry();
-  else if (e.key === 'm' || e.key === 'M') setMorph(next(MORPHS, morph, e.shiftKey));
   else if (e.key === 'f' || e.key === 'F') setFps(FPS[(FPS.indexOf(fps) + (e.shiftKey ? FPS.length - 1 : 1)) % FPS.length]);
 });
 
