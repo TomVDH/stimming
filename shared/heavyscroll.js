@@ -73,6 +73,8 @@
     // While a glide runs, or at the annex's first stop, the turn is held, so nothing runs past.
     if (to === base) { if (live || (annex && dy > 0 && here >= stop - 2)) e.preventDefault(); return; }
     e.preventDefault();
+    // Reduced motion moves the page at once, to the same stop.
+    if (RM.matches) { if (el === root) scrollTo({ top: to, behavior: 'instant' }); else el.scrollTop = to; return; }
     if (live) live.to = to;
     else glides.set(el, { el, y: here, to, at: here });
     if (!running) { running = true; last = performance.now(); frame(step); }
@@ -95,15 +97,14 @@
   };
   // The window sees the event first, so no toy hears a Shift turn.
   addEventListener('wheel', e => {
-    if (!e.shiftKey || e.ctrlKey || e.metaKey || sideways(e.target)) return;
+    // The menu and other pages with no stage keep Shift for themselves.
+    if (!e.shiftKey || e.ctrlKey || e.metaKey || !document.querySelector('.stage') || sideways(e.target)) return;
     e.stopPropagation();
     // Shift also stops a sideways scroll.
     e.preventDefault();
     // Some browsers move a Shift turn onto the sideways axis.
     const raw = e.deltaY || e.deltaX;
     if (!raw || root.classList.contains('ax-lock')) return;
-    // The page moves at once when motion is reduced.
-    if (RM.matches) { scrollBy({ top: raw * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1), behavior: 'instant' }); return; }
     turn(e, raw);
   }, { passive: false, capture: true });
 
