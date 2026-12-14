@@ -432,7 +432,10 @@ function build(p: Piece) {
 
 /* ---------- ray tracing ---------- */
 const EPS = 1e-4, IMIN = 0.012, MAXD = 48, MAXS = 6000, SK = 11, SG = 10, SHK = 7, MAXH = 4000;
-const STK = new Float64Array(SK * 2048), SEG = new Float64Array(MAXS * SG), GLI = new Float32Array(3000 * 5), EDG = new Float32Array(1500 * 5);
+// A glint holds x, y, bin, strength, piece and the surface normal.
+// An edge hit holds x, y, side, bin, strength and the incidence cosine.
+const GS = 7, ES = 6;
+const STK = new Float64Array(SK * 2048), SEG = new Float64Array(MAXS * SG), GLI = new Float32Array(3000 * GS), EDG = new Float32Array(1500 * ES);
 const SH = new Float64Array(MAXH * SHK), GAP = new Float32Array(MAXH);
 const fin = new Float64Array(NT);
 let sp = 0, nSeg = 0, nGl = 0, nEd = 0, nSH = 0, nFam = 0, spread = 0, hT = 0, hNX = 0, hNY = 0, hI = -1, hS = 0, eSide = 0;
@@ -452,8 +455,8 @@ function seg(x0: number, y0: number, x1: number, y1: number, k: number, I: numbe
 }
 function glint(x: number, y: number, k: number, I: number, i: number) {
   if (nGl >= 3000) return;
-  const o = nGl++ * 5;
-  GLI[o] = x; GLI[o + 1] = y; GLI[o + 2] = k; GLI[o + 3] = I; GLI[o + 4] = i;
+  const o = nGl++ * GS;
+  GLI[o] = x; GLI[o + 1] = y; GLI[o + 2] = k; GLI[o + 3] = I; GLI[o + 4] = i; GLI[o + 5] = hNX; GLI[o + 6] = hNY;
 }
 function polyHit(v: Float64Array, n: Float64Array, i: number, ox: number, oy: number, dx: number, dy: number) {
   const m = v.length / 2;
@@ -586,8 +589,8 @@ function trace() {
       const t = toEdge(ox, oy, dx, dy), x = ox + t * dx, y = oy + t * dy;
       seg(ox, oy, x, y, k, I, ins, fam, sig, 1000 + eSide);
       if (nEd < 1500) {
-        const e = nEd++ * 5;
-        EDG[e] = x; EDG[e + 1] = y; EDG[e + 2] = eSide; EDG[e + 3] = k; EDG[e + 4] = I;
+        const e = nEd++ * ES;
+        EDG[e] = x; EDG[e + 1] = y; EDG[e + 2] = eSide; EDG[e + 3] = k; EDG[e + 4] = I; EDG[e + 5] = Math.abs(eSide & 1 ? dx : dy);
       }
       if (prim && k >= 0) fin[k] = Math.atan2(dy, dx);
       continue;
@@ -844,16 +847,18 @@ function bleed() {
     EPR.forEach(a => a.fill(0));
     st.on = false;
     for (let n = 0; n < nEd; n++) {
-      const o = n * 5;
+      const o = n * ES;
       if (EDG[o + 2] !== s || EDG[o + 4] < 0.01) continue;
       // A zoom pushes some table edges off screen; their light stays unseen.
       if (EDG[o] < -1 || EDG[o] > W + 1 || EDG[o + 1] < -1 || EDG[o + 1] > H + 1) continue;
       st.on = true;
-      const k = EDG[o + 3], col = COL[k < 0 ? WCI : k], w = (k < 0 ? 0.45 : 0.2) * EDG[o + 4] / 255;
+      // Head-on light lands tight and bright; grazing light smears along the edge.
+      const ci = EDG[o + 5], spread = 1 + 1.4 * (1 - ci);
+      const k = EDG[o + 3], col = COL[k < 0 ? WCI : k], w = (k < 0 ? 0.45 : 0.2) * (0.4 + 0.6 * ci) * EDG[o + 4] / 255;
       const c = (s & 1 ? EDG[o + 1] : EDG[o]) / bw - 0.5;
       // Wider blurs lose some energy, so the bleed stays faint.
       for (let j = 0; j < 3; j++) {
-        const sd = Math.max(0.6, (ESD[j] * S) / bw), amp = w * Math.min(1, (ESD[0] * S) / bw / sd) ** 0.5, P = EPR[j];
+        const sd = Math.max(0.6, (ESD[j] * S * spread) / bw), amp = w * Math.min(1, (ESD[0] * S) / bw / sd) ** 0.5, P = EPR[j];
         const lo = Math.max(0, Math.ceil(c - 3 * sd)), hi = Math.min(EB - 1, Math.floor(c + 3 * sd));
         for (let b = lo; b <= hi; b++) {
           const t = (b - c) / sd, e = amp * Math.exp(-0.5 * t * t);
@@ -1223,8 +1228,6 @@ function local(p: Piece) {
   const co = Math.cos(p.rot), si = Math.sin(p.rot);
   ctx.setTransform(pr * co, pr * si, -pr * si, pr * co, pr * p.x, pr * p.y);
 }
-// The key light falls from the upper left of the table.
-const KEY = [-0.6, -0.8];
 const SHEEN: [number, string][] = [[0, css(0.97, 0.02, 220, 0.34)], [0.3, css(0.9, 0.03, 220, 0.05)], [0.6, css(0.8, 0.05, 230, 0)], [1, css(0.82, 0.06, 240, 0.12)]];
 // Thick glass holds more tint.
 const THIN = css(0.7, 0.06, 212, 0.09), MIDT = css(0.52, 0.07, 228, 0.14), DEEP = css(0.4, 0.085, 258, 0.22);
@@ -1258,14 +1261,14 @@ function glassBody(p: Piece, i: number) {
   }
   // The key light glints on the near faces.
   // The far faces show its faint inner reflection.
-  const r = p.r, sh = c.createLinearGradient(p.x + KEY[0] * r, p.y + KEY[1] * r, p.x - KEY[0] * r, p.y - KEY[1] * r);
+  const r = p.r, sh = c.createLinearGradient(p.x + LDX * r, p.y + LDY * r, p.x - LDX * r, p.y - LDY * r);
   SHEEN.forEach(([t, s]) => sh.addColorStop(t, s));
   c.strokeStyle = sh;
   c.lineWidth = Math.max(1.5, 0.07 * r);
   c.stroke();
   const big = 0.17 * S;
   for (let n = 0; n < nGl; n++) {
-    const o = n * 5;
+    const o = n * GS;
     if (GLI[o + 4] !== i) continue;
     const a = GLI[o + 3] ** 0.8, k = GLI[o + 2];
     if (a < 0.2) continue;
@@ -1421,8 +1424,10 @@ function rims(p: Piece) {
     const v = g.v, n = g.n;
     c.lineWidth = 1.15;
     for (let e = 0; e < 3; e++) {
-      const f = (e + 1) % 3, lam = Math.max(0, n[2 * e] * LDX + n[2 * e + 1] * LDY);
-      c.strokeStyle = edge(0.2 + 0.6 * lam);
+      const f = (e + 1) % 3, dl = n[2 * e] * LDX + n[2 * e + 1] * LDY, lam = Math.max(0, dl);
+      // Schlick's Fresnel: a face at a graze to the light catches more.
+      const fr = 0.04 + 0.96 * (1 - Math.abs(dl)) ** 5;
+      c.strokeStyle = edge(0.16 + 0.5 * lam + 0.34 * fr);
       c.beginPath();
       c.moveTo(v[2 * e], v[2 * e + 1]);
       c.lineTo(v[2 * f], v[2 * f + 1]);
@@ -1793,12 +1798,21 @@ function edgeLight() {
   c.setTransform(pr, 0, 0, pr, 0, 0);
   const r0 = 0.02 * S;
   for (let n = 0; n < nGl; n++) {
-    const o = n * 5, a = GLI[o + 3] ** 0.8, k = GLI[o + 2];
+    const o = n * GS, a = GLI[o + 3] ** 0.8, k = GLI[o + 2];
     if (a < 0.2) continue;
     const r = r0 * (0.5 + 0.5 * a);
-    c.globalAlpha = a * (k < 0 ? 0.45 : 0.06);
-    c.drawImage(SPR[k < 0 ? WCI : k], GLI[o] - r, GLI[o + 1] - r, r * 2, r * 2);
+    if (k < 0) {
+      c.globalAlpha = a * 0.45;
+      c.drawImage(SPR[WCI], GLI[o] - r, GLI[o + 1] - r, r * 2, r * 2);
+      continue;
+    }
+    // A coloured exit streaks along the face, in its own wavelength.
+    const nx = GLI[o + 5], ny = GLI[o + 6];
+    c.setTransform(pr * -ny * 2.6, pr * nx * 2.6, pr * nx * 0.55, pr * ny * 0.55, pr * GLI[o], pr * GLI[o + 1]);
+    c.globalAlpha = a * 0.13;
+    c.drawImage(SPR[k], -r, -r, r * 2, r * 2);
   }
+  c.setTransform(pr, 0, 0, pr, 0, 0);
   c.globalAlpha = 1;
 }
 // Each shown picture gets one glass ring.
