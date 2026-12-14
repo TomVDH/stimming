@@ -358,7 +358,8 @@ void main() {
   float eb = 3.0 + dist * 0.004;
   // A pixel on a silhouette spans metres of water; the footprint stays near one pixel (after Storm Passage, MIT).
   float mpp = dist / uFocal;
-  float foot = clamp(max(length(dFdx(vP)), length(dFdy(vP))), 0.85 * mpp, 5.1 * mpp);
+  // From the view slope, not screen derivatives: those step at each triangle edge and draw the mesh.
+  float foot = clamp(mpp / max(abs(d.y), 0.02), 0.85 * mpp, 5.1 * mpp);
   if (uMaps > 0.5) {
     // Slope maps: filtered normals from the transform itself, with no extra wave reads.
     vec4 lp = layerPts(vP, far1);

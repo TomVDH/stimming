@@ -10,7 +10,8 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
-| v31 | (next commit) | Spectrum mode turns the sideways shift: it ran off the crests, so crests were round and the fold (foam, spray) sat in the troughs. Crests now pinch and fold. Rollers mode keeps the old sign | "OK" (step 4, foam) |
+| v32 | (next commit) | Seam fix: the slope maps' mip came from screen derivatives, which step at each triangle edge of the displaced mesh, so the mesh showed (since v29). The footprint now comes from the view slope | "THE SEAM IS BACK" |
+| v31 | a84b64a3e | Spectrum mode turns the sideways shift: it ran off the crests, so crests were round and the fold (foam, spray) sat in the troughs. Crests now pinch and fold. Rollers mode keeps the old sign | "OK" (step 4, foam) |
 | v30 | 20da4050f | Spectrum mode layers its bands: the mid band reads the point the swell moved it to, and the short band the point after both; the slope maps and the spray's cells read the same points. The foam memory stays unlayered | "ok" |
 | v29 | 82d27b263 | Spectrum mode reads its normals and fold from slope maps the transform bakes, with the mip set by the pixel's footprint; nine wave reads a pixel become four. Rollers mode keeps the old normals | "ok" |
 | v28 | a34a884be | Long waves from the spectrum: a fourth wave system (long-crested, down the rollers' heading) carries the rollers' height, and no roller stands; the long cascade reads as a cubic B-spline; roller foam off in this mode. A card switch, Long waves: Spectrum or Rollers. Toys keep Rollers | "Give it a try for full fidelity" |
