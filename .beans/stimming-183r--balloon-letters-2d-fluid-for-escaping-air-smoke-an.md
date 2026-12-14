@@ -20,3 +20,5 @@ shared/fluid2d.js is raw WebGL2; three.js is out of its scope. Plan: a second ca
 
 - [x] Old puff particles retired; deflate runs about 3.4 s; fluid lingers about 14 s (Tom, 2026-12-13)
 - [ ] Rebuild on shared/smoke2d (rule 1: no toy copy of a shared effect)
+- [x] Lower cost: 128-cell grid, 10 pressure sweeps, smoke canvas at most 384 px (Tom, 2026-12-13)
+- [ ] Later: the fluid look matches each material (Tom, 2026-12-13)

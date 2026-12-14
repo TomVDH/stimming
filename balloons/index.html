@@ -2352,9 +2352,9 @@ function fxMake() {
       onContextLoss(fxCv, { lost: () => { fx = null; fxKey = ''; }, restored: () => {} });
     }
     if (fxGl.isContextLost()) return false;
-    const gl = fxGl, asp = SW / 2, long = 256;
-    const gw = asp >= 1 ? long : Math.max(32, Math.round(long * asp)), gh = asp >= 1 ? Math.max(32, Math.round(long / asp)) : long;
-    const fl = createFluid2DGL(gl, { width: gw, height: gh, domain: [SW, 2], vorticity: 2, damping: 0.4, jacobi: 16 });
+    const gl = fxGl, asp = SW / 2, long = 128;
+    const gw = asp >= 1 ? long : Math.max(24, Math.round(long * asp)), gh = asp >= 1 ? Math.max(24, Math.round(long / asp)) : long;
+    const fl = createFluid2DGL(gl, { width: gw, height: gh, domain: [SW, 2], vorticity: 2, damping: 0.4, jacobi: 10 });
     const prog = fs => {
       const p = uniforms(gl, program(gl, TRI_VS, fs));
       if (!gl.getProgramParameter(p.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(p.f) || gl.getProgramInfoLog(p.p) || 'link failed');
@@ -2385,7 +2385,7 @@ function fxFit() {
   const w = panel.clientWidth, h = panel.clientHeight;
   if (!w || !h) return;
   // The smoke is soft, so a small canvas scaled up costs far less.
-  const sc = Math.min(1, 640 / Math.max(w, h)), cw = Math.round(w * sc), ch = Math.round(h * sc);
+  const sc = Math.min(1, 384 / Math.max(w, h)), cw = Math.round(w * sc), ch = Math.round(h * sc);
   if (fxCv.width !== cw || fxCv.height !== ch) { fxCv.width = cw; fxCv.height = ch; fxDirty = false; }
   if (fx && fxKey !== SW.toFixed(3)) fxFree();
 }
