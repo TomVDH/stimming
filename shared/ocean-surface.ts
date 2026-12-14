@@ -94,7 +94,8 @@ const ALONG = /* glsl */`
 // Value noise for the lulls; rollerAlong() in TypeScript uses the same hash.
 float rlHash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float rlNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  // p - i, not fract(p): ANGLE's fract can disagree with floor on a lattice line.
+  vec2 i = floor(p), f = p - i, u = f * f * (3.0 - 2.0 * f);
   float a = rlHash(i), b = rlHash(i + vec2(1.0, 0.0)), c = rlHash(i + vec2(0.0, 1.0)), d = rlHash(i + 1.0);
   return a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y;
 }
