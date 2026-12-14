@@ -1,10 +1,10 @@
-# Soup o/t Night (`cauldron/`)
+# Soupe Nocturne (`cauldron/`)
 
 <!-- gen:identity -->
 | | |
 |---|---|
 | Dutch | Soep v/d Nacht (Tom, 2026-12-14) |
-| Motto | If it fits, it's soup. |
+| Motto | The existence of Soup of the Day implies the existence of Soup of the Night. |
 | Shelf | Lab, tag "Stimming Lab" |
 | Stage | None |
 | Series | None |

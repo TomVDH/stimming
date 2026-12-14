@@ -16,7 +16,7 @@
 
 ## Idea
 
-A spin-off of Soup o/t Night (`cauldron/`), Tom, 2026-12-14. One bowl of ramen broth seen from a little above. A click adds an ingredient, a drag stirs, and the things float, cook and tint the broth.
+A spin-off of Soupe Nocturne (`cauldron/`), Tom, 2026-12-14. One bowl of ramen broth seen from a little above. A click adds an ingredient, a drag stirs, and the things float, cook and tint the broth.
 
 ## Rules
 

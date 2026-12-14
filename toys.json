@@ -1298,10 +1298,10 @@
     "sub": null
   },
   "cauldron": {
-    "name": "Soup o/t Night",
+    "name": "Soupe Nocturne",
     "nl": "Soep v/d Nacht",
     "ipa": null,
-    "tag": "If it fits, it's soup.",
+    "tag": "The existence of Soup of the Day implies\u00a0the\u00a0existence of Soup of the Night.",
     "tagNl": null,
     "helpQuip": "Click to toss something in, then stir with the ladle.",
     "number": 44,
