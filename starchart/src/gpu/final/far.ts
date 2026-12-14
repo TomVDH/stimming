@@ -4,9 +4,10 @@
 // K: ../../render.ts FINAL helio, crowd, m87, runaway kinds 0, 1 and 3.
 import type { RenderFrame } from '../../render.ts';
 import { R, STARS, type StarSpec } from '../../sun.ts';
+import { makeLens } from './lens.ts';
 
 /** The final pass's shared nodes: K, ../render.ts. */
-export type FarCtx = { hash(p: unknown): unknown; N: { fbm }; uView: unknown; uTime: unknown; uDpr: unknown };
+export type FarCtx = { hash(p: unknown): unknown; N: { fbm }; uView: unknown; uTime: unknown; uDpr: unknown; uSway: unknown; uSc: unknown };
 
 // Lengths in Mm: one AU is 149,600 Mm.
 const AU = 149600;
@@ -16,6 +17,11 @@ export function makeFar(THREE, TSL, X: FarCtx) {
   const { hash, N, uView, uTime, uDpr } = X;
   const uHelio = uniform(0), uCrowd = uniform(new THREE.Vector4()), uGal = uniform(new THREE.Vector4());
   const uBow = uniform(new THREE.Vector4()), uBowC = uniform(new THREE.Vector3());
+  // A lens scene's deep field: its cells' scale in R, held near the screen's own.
+  const uDeepK = uniform(1);
+  const lens = makeLens(THREE, TSL, { N, uBow, uBowC, uSway: X.uSway, uDeepK, uTime });
+  // A lens scene comes in as the star shrinks to a pip: by the disk's radius in pixels.
+  const lensIn = () => smoothstep(X.uSc.mul(24), X.uSc.mul(5), float(R).div(uView.w).mul(0.5).mul(screenSize.y));
 
   // A uniform shell between radii a and b, seen through at distance d: its depth.
   const shellDepth = (d, a, b) => sqrt(max(b.mul(b).sub(d.mul(d)), 0)).sub(sqrt(max(a.mul(a).sub(d.mul(d)), 0))).mul(2);
@@ -199,10 +205,12 @@ export function makeFar(THREE, TSL, X: FarCtx) {
   return {
     /** The far scenes this star can show. */
     keyOf(B: StarSpec): string {
-      return [B === STARS.sun, B === STARS.sgra, B === STARS.powehi].map(x => (x ? 1 : 0)).join('') + kindOf(B);
+      return [B === STARS.sun, B === STARS.sgra, B === STARS.powehi].map(x => (x ? 1 : 0)).join('') + kindOf(B) + '.' + (B.bow?.style ?? 0);
     },
     /** True when this star's runaway kind is ported here. */
-    has(B: StarSpec) { return [0, 1, 3].includes(kindOf(B)); },
+    has(B: StarSpec) { return [0, 1, 2, 3].includes(kindOf(B)); },
+    /** The far stars' weight: a lens scene's deep field takes their place. */
+    starsK(B: StarSpec) { return kindOf(B) === 2 ? uBow.x.greaterThan(0).select(lensIn().oneMinus(), float(1)) : float(1); },
     /** The stars' veil inside the heliosheath: 0 clear, 1 veiled. */
     hIn(B: StarSpec) {
       if (B !== STARS.sun) return float(0);
@@ -223,6 +231,12 @@ export function makeFar(THREE, TSL, X: FarCtx) {
         });
       }
       const k = kindOf(B);
+      if (k === 2) {
+        If(uBow.x.greaterThan(0), () => {
+          const q = runFrame(P);
+          c.addAssign(lens.scene(q, P.div(R), B.bow!.style ?? 0).mul(lensIn()).mul(0.9));
+        });
+      }
       if (k === 0 || k === 1 || k === 3) {
         If(uBow.x.greaterThan(0), () => {
           const run = k === 0 ? bowShock(P) : k === 1 ? wake(P) : miraTail(P);
@@ -239,6 +253,7 @@ export function makeFar(THREE, TSL, X: FarCtx) {
       uGal.value.fromArray(v.gal ?? [0, 0, 0, 0]);
       uBow.value.fromArray(v.bow);
       uBowC.value.fromArray(v.bowC);
+      uDeepK.value = v.deepK ?? v.bow[2] ?? 1;
     },
   };
 }
