@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:49:35Z
-updated_at: 2026-12-14T04:59:25Z
+updated_at: 2026-12-14T07:18:54Z
 parent: stimming-e74b
 ---
 
@@ -30,3 +30,6 @@ Tom's first-wave review asks for Prism (stimming-e74b, Prism section; Duplicates
 Shared FX (AGENTS.md Direction, 2026-12-13): the composite uses shared/output.js (ouKnee, ouSrgb, ouDither), not a toy copy. Prism's own bloom chain is older debt: three-post.ts bloomPass is the shared path; a port needs its own bean and Tom's yes. Edge light, view-mode ramps and the heatmap check shared/ first.
 
 - [ ] Ray paths view: bare rays as thin lines, no glow (Tom, 2026-12-13: add it later)
+
+- [x] Lamp: brightness and focus arcs on its ring; the focus point only shows (Tom, 2026-12-13)
+- [x] View tray: Waves second, after Lit
