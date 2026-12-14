@@ -38,7 +38,7 @@ type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 28;
+export const SEA_VERSION = 29;
 /** The sea's foam parts, each on (1) or off (0), in the shader's order. */
 export const FOAM_PARTS = ['rollerCaps', 'foldWash', 'oldFoam', 'fieldFoam', 'spume', 'headCaps', 'headFroth', 'headOld', 'laceHoles', 'veil'] as const;
 export type FoamPart = typeof FOAM_PARTS[number];
@@ -87,7 +87,15 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   const skyFn = opts.sky?.fn ?? SKYFN;
   const rogue = opts.rogue;
   const sizes: [number, number, number] = [SEA_CASCADES[0].size, SEA_CASCADES[1].size, SEA_CASCADES[2].size];
-  const ocean = createOcean(THREE, renderer, { cascades: SEA_CASCADES });
+  let ocean = createOcean(THREE, renderer, { cascades: SEA_CASCADES });
+  // The slope maps double the transform's work, so the ocean gets them on first use.
+  let maps = false;
+  function needMaps() {
+    if (maps) return;
+    maps = true;
+    ocean.dispose();
+    ocean = createOcean(THREE, renderer, { cascades: SEA_CASCADES, derivs: true, foamFromMaps: false });
+  }
   const group: Group = new THREE.Group();
   const empty = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
   empty.needsUpdate = true;
@@ -154,6 +162,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   const u = () => surface.uniforms;
 
   function apply() {
+    if (swell) needMaps();
     const s = cur = recipe(), v = u();
     for (let i = 0; i < SEA_CASCADES.length; i++) ocean.fill(i, s.systems);
     v.uC0.value = ocean.out(0);
@@ -161,7 +170,8 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     v.uC2.value = ocean.out(2);
     v.uFoamMap.value = ocean.foam();
     v.uChopK.value = s.chopK * chop;
-    v.uSpline.value = common.uSwell.value = swell ? 1 : 0;
+    v.uSpline.value = common.uSwell.value = v.uMaps.value = swell ? 1 : 0;
+    if (swell) { v.uD0.value = ocean.deriv(0); v.uD1.value = ocean.deriv(1); v.uD2.value = ocean.deriv(2); }
     v.uHero.value = s.hero;
     v.uLean.value = lean();
     v.uFft.value = s.fft;

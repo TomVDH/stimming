@@ -10,7 +10,8 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
-| v28 | (next commit) | Long waves from the spectrum: a fourth wave system (long-crested, down the rollers' heading) carries the rollers' height, and no roller stands; the long cascade reads as a cubic B-spline; roller foam off in this mode. A card switch, Long waves: Spectrum or Rollers. Toys keep Rollers | "Give it a try for full fidelity" |
+| v29 | (next commit) | Spectrum mode reads its normals and fold from slope maps the transform bakes, with the mip set by the pixel's footprint; nine wave reads a pixel become four. Rollers mode keeps the old normals | "ok" |
+| v28 | a34a884be | Long waves from the spectrum: a fourth wave system (long-crested, down the rollers' heading) carries the rollers' height, and no roller stands; the long cascade reads as a cubic B-spline; roller foam off in this mode. A card switch, Long waves: Spectrum or Rollers. Toys keep Rollers | "Give it a try for full fidelity" |
 | v27 | fd9218025 | Card only: foam parts become brightness sliders (0 to 2, 0 is off); a Top down view | "we also want intensity sliders for ALL foam types" |
 | v26 | d1d1f417c | Roller lulls switch (uNoLulls): off gives every roller full height along its crest; a test for the drifting seams | "seams are back stronger than ever" |
 | v25 | 1a2d0c1a6 | Sea mesh: a Square mode beside the Disc (nested squares that follow the eye, each twice as coarse); a Horizon curve switch drops the far water by the earth's curve | "why do we have a spherical sea -- can't it be a curved massive square" / "lets keep both modes" |
