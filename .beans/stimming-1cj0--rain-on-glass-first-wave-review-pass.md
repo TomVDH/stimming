@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T23:55:43Z
-updated_at: 2026-12-14T00:10:20Z
+updated_at: 2026-12-14T00:18:54Z
 parent: stimming-e74b
 ---
 
@@ -19,5 +19,5 @@ Tom's first-wave answers for Rain on glass (rain), 2026-12-13. Master: stimming-
 - [ ] View: train window
 - [ ] View: café
 - [ ] Sound: distant thunder (rain on glass exists already); muted by default
-- [x] Shared wet-glass base: already exists. glassrain.js and wetglass.js, per docs/standards/shared-fx.md; no new module
+- [ ] Wet pane effect: Rain is a copy. The Wet pane bundle (wetglass.js) on the Pane drops part (glassrain.js) exists. Tom: Rain's pane becomes the Simulated model (stimming-zf1e)
 - [ ] Shared time of day: own bean; ask Tom before shared/ edits

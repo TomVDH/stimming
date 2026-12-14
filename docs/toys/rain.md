@@ -63,6 +63,7 @@ Stack type Shader (`docs/code-health.md`): a flat pane shaded per pixel, with th
 |---|---|
 | `shared/stim.js` | `initPage`, `sound`, `onQuality`, `pixelRatio`, `stage`, `idle`, `oklchLinear`, `pageReady` |
 | `shared/intro.js` | `intro` |
+| `shared/wetglass-sim.ts` | `createWetGlassSim`: the pane (drops, fog, wiping, mist and wet targets, composite). Rain is its reference |
 <!-- /gen:shared -->
 
 Local copies of shared code (drift), from `docs/plans/modularize.md`:
@@ -93,7 +94,7 @@ The intro call stays at the end of `src/main.ts`, after the toy code, so the mod
 
 ## Render pipeline
 
-Two half-size and quarter-size backdrops, two full-size water maps, then one composite to the screen. Targets are RGBA16F when the GPU can render to float; else RGBA8.
+Two half-size and quarter-size backdrops, two full-size water maps, then one composite to the screen. Passes 3 to 5 live in `shared/wetglass-sim.ts` (Wet pane, Simulated model); Rain draws passes 1 and 2 and hands the pane `sharp` and `soft`. Line numbers below are from before the move. Targets are RGBA16F when the GPU can render to float; else RGBA8.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|

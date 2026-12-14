@@ -56,6 +56,7 @@
     "shared/jet.js",
     "shared/backend.js",
     "shared/figures.js",
+    "shared/wetglass-sim.js",
     "shared/catalog/*.js",
     "shared/star/*.js"
   ]

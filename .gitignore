@@ -79,6 +79,7 @@ __pycache__/
 /shared/jet.js
 /shared/backend.js
 /shared/figures.js
+/shared/wetglass-sim.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

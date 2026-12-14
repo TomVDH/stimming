@@ -1,11 +1,11 @@
 ---
 # stimming-zf1e
-title: 'Shared: dropglass, Rain on glass''s simulated wet pane as a second wet-glass option'
-status: scrapped
+title: 'Wet pane: a Simulated model from Rain on glass'
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T00:06:06Z
-updated_at: 2026-12-14T00:10:20Z
+updated_at: 2026-12-14T00:31:58Z
 parent: stimming-e74b
 ---
 
@@ -22,12 +22,30 @@ wetglass.js is analytic: beads and runs drawn per pixel. dropglass is simulated:
 
 ## Checklist
 
-- [ ] Tom's yes on the shape
-- [ ] Extract glass, fog, wipe and the drop and composite passes from rain/src/main.ts into shared/dropglass.ts
-- [ ] Rain imports it; frames match before and after (headless Edge)
-- [ ] shared/AGENTS.md row; docs/toys/rain.md shared modules
-- [ ] fxlab/ card: later, own bean
+Superseded by the checklist below.
 
 ## Reasons for Scrapping
 
 docs/standards/shared-fx.md already settles this (FX card merge: stimming-ulkz, stimming-6qeh, stimming-y9cy). glassrain.js is the one pane drops part; wetglass.js is the wet-pane bundle, not a second drops implementation. A second module breaks the standard.
+
+Naming note (docs/standards/shared-fx.md): the right ask is a second Model of the Wet pane effect, picked by a Pane model row, not a new module. If Tom wants it, a new bean says that.
+
+## Tom, 2026-12-13
+
+"the effect we're discussing is at base, better than what we have for the train and window seat -- we need to tweak it -- bring this as a variant". Reopened: the scrap above was wrong on the words, not the idea.
+
+## Shape (docs/standards/shared-fx.md words)
+
+- Effect: Wet pane. Today one model, Analytic: the bundle wetglass.js on the part glassrain.js.
+- New model, Simulated: Rain on glass's pane. CPU drops land, merge and run; a fog grid wipes and grows back; instanced stamps on render targets; one composite pass refracts the host's view.
+- Module: shared/wetglass-sim.ts, raw WebGL2, strict TypeScript. The host gives the view (a sharp and a soft texture) and keeps its sound.
+- Reference toy: Rain on glass, move only, same frame.
+- Card: FX lab Glass rain gets a Pane model row: Analytic, Simulated.
+
+## Checklist
+
+- [x] Extract Rain's pane into shared/wetglass-sim.ts; Rain imports it; no visible change
+- [ ] Glass rain card: Pane model row, Analytic or Simulated, over the standard stage
+- [ ] Tweaks with Tom on the card
+- [x] shared/AGENTS.md row, shared-fx.md map, docs/toys/rain.md shared modules
+- [ ] Train Ride and Window seat adopt in their own chats, if Tom wants
