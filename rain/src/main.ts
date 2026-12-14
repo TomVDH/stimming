@@ -34,6 +34,10 @@ import { initPage, sound, onQuality, pixelRatio, stage, idle, oklchLinear, pageR
 import { intro as playIntro } from '../../shared/intro.js';
 import { createWetGlassSim } from '../../shared/wetglass-sim.js';
 import { slowTV } from '../../shared/slowtv.js';
+import { makeFilm, type FilmGl } from '../../shared/film-gl.js'; // film-trial
+import { filmClock } from '../../shared/film.js'; // film-trial
+import { filmRows } from '../../shared/film-dev.js'; // film-trial
+import type { SettingRow } from '../../shared/stim.js'; // film-trial
 stage('libs');
 // Left alone, the rain stops and the drops run out.
 const tv = slowTV({
@@ -43,6 +47,25 @@ const tv = slowTV({
   onSleep: () => sync(),
   onWake: () => { sync(); rainLevel(true); },
 });
+/* ---------- film-trial: Look setting, 30 fps cap, frame blend (a trial; delete this block and the lines marked film-trial) ---------- */
+// The view never moves: Film caps and blends, and does not blur.
+let film: FilmGl | null = null, filmOn = false;
+const filmTick = filmClock(30);
+try { filmOn = localStorage.getItem('stimming.rain.look') === 'film'; } catch { /* storage is off */ }
+const filmRow = () => ({ type: 'choice' as const, id: 'look', label: 'Look', hint: 'Film: a light blend between frames and film grain.', value: filmOn ? 'film' : 'lively', persist: true,
+  options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: (v: string) => { filmOn = v === 'film'; film?.set(filmOn ? film.look : null); filmTick.reset(); } });
+// A new context needs a new Film; a lost one is already dead.
+function filmMake() {
+  try { film?.dispose(); } catch { /* the context is gone */ }
+  film = makeFilm(gl, { look: null, toy: 'rain' });
+  film.set(filmOn ? film.look : null);
+}
+// Film draws only without reduced motion.
+const filmLive = () => !!film?.on && !reduce;
+// True when Film holds this tick back to its frame cap.
+const filmHold = (now: number) => filmLive() && (filmTick.fps = film!.look.fps, !filmTick.due(now));
+/* ---------- end film-trial ---------- */
+
 // Space steps the weather; arrows wipe stripes. The page binds both below.
 const ui = initPage({ id: 'rain', bar: {
   choice: { label: 'Weather', value: 'rain',
@@ -55,7 +78,8 @@ const ui = initPage({ id: 'rain', bar: {
       onPick: (v: string) => { tv.touch(); setView(v); } },
   ],
   quality: true,
-  dev: tv.devRows(),
+  performance: [filmRow()], // film-trial
+  dev: [...tv.devRows(), ...(filmRows(() => film, 'rain') as SettingRow[])], // film-trial
   keys: [['click', 'wipe a spot'], ['drag', 'wipe the fog'], ['arrows', 'wipe a stripe'], ['space', 'select the next weather'], ['v', 'select the next view']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click', 'Wipe a spot'], ['drag', 'Wipe the fog'], ['← → ↑ ↓', 'Wipe a stripe'], ['space', 'Select the next weather'], ['v', 'Select the next view']],
@@ -753,6 +777,7 @@ function render(now: number, dt = 0) {
   gl.generateMipmap(gl.TEXTURE_2D);
   backdrop(soft, 1, time);
   glass.render(sharp.tex, soft.tex, dt);
+  if (filmLive()) film!.render(now); // film-trial
 }
 
 /* ---------- one loop, running while the window is in view ---------- */
@@ -760,12 +785,16 @@ let raf = 0, last = 0, running = false, onScreen = false, lowDpr = false, slow =
 function frame(now: number) {
   raf = 0;
   if (!running || !ready) return;
+  // A held tick draws nothing; the next frame's dt covers it.
+  if (filmHold(now)) { raf = requestAnimationFrame(frame); return; } // film-trial
   const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, 1 / 20);
   last = now;
   if (!tv.running()) { sync(); return; }
   // Sustained slow frames step the pixel ratio down one level.
   if (!lowDpr && ++frames > 30) {
-    slow = raw > 0.024 ? slow + 1 : Math.max(0, slow - 1);
+    // A frame Film holds back is not a slow frame.
+    const held = filmLive() ? 1 / film!.look.fps - 1 / 60 : 0; // film-trial
+    slow = raw - held > 0.024 ? slow + 1 : Math.max(0, slow - 1); // film-trial
     if (slow > 40) { lowDpr = true; fit(); }
   }
   glass.advance(dt, drive());
@@ -875,6 +904,7 @@ canvas.addEventListener('webglcontextrestored', async () => {
   try {
     await initGL();
     allocTargets();
+    filmMake(); // film-trial
     ready = true;
     sync();
   } catch (err) { console.error(err); failed(); }
@@ -895,6 +925,7 @@ async function boot() {
   try { await gate; } catch (err) { console.error(err); failed(); return; }
   ready = true;
   allocTargets();
+  filmMake(); // film-trial
   new ResizeObserver(fit).observe(panel);
   new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }).observe(panel);
   document.addEventListener('visibilitychange', sync);

@@ -33,7 +33,7 @@ Bar: v3, the Signal bar, over Bar v2 (`rain/src/main.ts:37`). Copy rewritten 202
 | Slider | `Wind`, 0 to 1, default 0 |
 | How to play (`help`) | click: Wipe a spot; drag: Wipe the fog; ← → ↑ ↓: Wipe a stripe; space: Select the next weather; v: Select the next view |
 | Key strip (Bar v2, `keys`) | click wipe a spot; drag wipe the fog; arrows wipe a stripe; space select the next weather; v select the next view |
-| Settings | `View` (stepper, persisted): Street at dusk (default), City at night, Forest. Hint: What lies behind the glass. Then Quality. No Reset |
+| Settings | `View` (stepper, persisted): Street at dusk (default), City at night, Forest. Hint: What lies behind the glass. Then Quality. Performance (Film trial): Look (Lively, the default, or Film: 30 fps, a light frame blend and the finish from shared Film; stored; no blur, as the view holds still). No Reset |
 | Dev (`?dev`) | Slow TV: calm, sleep, run-out, calm sound, notice, Jump to calm, Jump to sleep |
 <!-- /gen:bar -->
 

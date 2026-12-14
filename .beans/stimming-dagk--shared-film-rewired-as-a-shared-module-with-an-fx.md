@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-08T04:23:56Z
-updated_at: 2026-12-14T07:24:08Z
+updated_at: 2026-12-14T08:23:54Z
 ---
 
 Film is a look that any toy switches on. It is not a Planetarium feature (Tom, 2026-12-13: "THE FILM MODE IS A FILTER FOR THE TOYs -- NOT A PLANETARIUM FEATURE COMING OUT -- STAR CHART HAD THE FIRST IMPLEMENTATION").
@@ -41,3 +41,5 @@ Film is a look that any toy switches on. It is not a Planetarium feature (Tom, 2
 - [ ] Tom picks the next toys
 
 Five trials committed (Tom, 2026-12-13: "commit all the film work"): Flare stack, Tarp wrap, Whiteout, Window seat, Railgun. Each marks its lines film-trial. Window seat starts from Tom's preset in fx-presets.js.
+
+Rain on glass joins the trials (Tom, 2026-12-14: "we want rain on glass as well"): cap, blend and finish; no blur, as the view holds still.
