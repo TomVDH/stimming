@@ -14,6 +14,8 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 - Use the shared effect when it exists. Extend it when it falls short, with its own bean and Tom's yes (rule 3).
 - A toy's own version of a shared effect is a copy: debt to remove, never a pattern to repeat. Never write a new copy.
 - A new effect that two toys could use is proposed as a shared effect, with a card, not built inside one toy.
+- A toy that uses a shared module may use everything the module offers. Per-toy overrides (settings, presets, toggles) are fine when they do not fundamentally alter the module (Tom, 2026-12-13).
+- An extension is built in the module, at module level, for that toy: never by the toy. The toy only calls it.
 
 ## Hard rules
 
