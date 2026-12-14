@@ -26,20 +26,20 @@ export interface Photon2DOptions {
 }
 /** Live tuning. Changes apply at the next restart. */
 export interface Photon2DParams {
-  /** Grid cells per wavelength in air at 0.55 µm. Default 12. */
+  /** Grid cells per wavelength in air at 0.55 µm. Default 8. */
   cellsPerWave: number;
-  /** Steps that average the intensity, per wavelength. Default 360. */
+  /** Steps that average the intensity, per wavelength. Default 240. */
   average: number;
   /** Warm-up length as a share of the grid's width plus height, in cells. Default 1.75. */
   warm: number;
   /** Sponge width at each edge in cells. Default 48. */
   sponge: number;
-  /** Exposure of the colour image. Default 3.5. */
+  /** Exposure of the colour image. Default 1.6. */
   exposure: number;
   /** Strength of the moving wave field while a wavelength runs. Default 0.6. */
   live: number;
 }
-export const PHOTON2D_DEFAULTS: Photon2DParams = { cellsPerWave: 12, average: 360, warm: 1.75, sponge: 48, exposure: 3.5, live: 0.6 };
+export const PHOTON2D_DEFAULTS: Photon2DParams = { cellsPerWave: 8, average: 240, warm: 1.75, sponge: 48, exposure: 1.6, live: 0.6 };
 
 export interface WaveSource {
   /** The middle of the source line, in cells. */
@@ -117,12 +117,15 @@ void main() {
   int id = m.r > 0.02 ? int(clamp(floor(m.g / m.r * 5.1 + 0.5), 0.0, ${MAXG - 1}.0)) : 0;
   float n = uN[id], eps = mix(1.0, n * n, m.r);
   float e = s.r + ${C} / eps * ((h.y - H(p - ivec2(1, 0)).y) - (h.x - H(p - ivec2(0, 1)).x));
-  // Each source is a line across its beam, Gaussian in width.
+  // Each source is two lines across its beam, a quarter wave apart.
+  // Their phases cancel the backward wave, so light leaves forward only.
+  float q = 1.5707963 / uW;
   for (int i = 0; i < ${MAXS}; i++) {
     if (i >= uNS) break;
     vec2 r = gl_FragCoord.xy - uSrc[i].xy, d = uSrc[i].zw;
-    float al = dot(r, d), ac = dot(r, vec2(-d.y, d.x));
-    e += uSrcW[i].y * uRamp * exp(-al * al * 1.5) * exp(-0.5 * ac * ac / (uSrcW[i].x * uSrcW[i].x)) * sin(uW * uT);
+    float al = dot(r, d), ac = dot(r, vec2(-d.y, d.x)), a2 = al - q;
+    float g = uSrcW[i].y * uRamp * exp(-0.5 * ac * ac / (uSrcW[i].x * uSrcW[i].x));
+    e += g * (exp(-al * al * 1.5) * sin(uW * uT) + exp(-a2 * a2 * 1.5) * sin(uW * uT - 1.5707963));
   }
   // A conductor holds the field at zero.
   e *= (1.0 - m.b) * damp(gl_FragCoord.xy, m);
@@ -144,7 +147,8 @@ void main() {
   // Linear reads smooth the grid when the canvas is scaled up.
   // Row 0 is the top of the table.
   vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
-  vec3 c = 1.0 - exp(-texture(uC, uv).rgb * uExp);
+  // The square keeps faint beam edges dark, so beams read narrow.
+  vec3 k = texture(uC, uv).rgb * uExp, c = 1.0 - exp(-k * k);
   c += uLive * uRGB * abs(texture(uE, uv).r);
   o = vec4(pow(c, vec3(1.0 / 2.2)), 1);
 }`;

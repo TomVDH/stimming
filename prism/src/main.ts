@@ -2564,7 +2564,7 @@ let pho: Photon2D | null = null, phoC: HTMLCanvasElement | null = null, phoDirty
 const medC = document.createElement('canvas'), medX = medC.getContext('2d')!;
 function phoEnsure() {
   if (phoFail) return null;
-  const mp = lowDpr ? 0.15e6 : 0.26e6, gw = Math.round(Math.sqrt((mp * W) / H)), gh = Math.round((gw * H) / W);
+  const mp = lowDpr ? 0.25e6 : 0.5e6, gw = Math.round(Math.sqrt((mp * W) / H)), gh = Math.round((gw * H) / W);
   if (pho && pho.width === gw && pho.height === gh) return pho;
   pho?.dispose();
   if (!phoC) {
@@ -2596,7 +2596,7 @@ function phoLoad(w: Photon2D) {
   w.medium(medC);
   w.glass(um => GLASSES.map((g, i) => NWG[i] + DX * (sellmeier(g.t, um) - NWG[i])));
   const s = pieces[0], dx = Math.cos(s.rot), dy = Math.sin(s.rot), lc = w.params.cellsPerWave;
-  w.sources([{ x: s.g.ex * k + dx * 4, y: s.g.ey * k + dy * 4, dx, dy, width: 2.2 * lc }]);
+  w.sources([{ x: s.g.ex * k + dx * 4, y: s.g.ey * k + dy * 4, dx, dy, width: 2.6 * lc }]);
   const lines = elem ? elem.ks.slice(0, 8).map(([b, wt]) => ({ um: LAM[b], weight: wt }))
     : lightBin >= 0 ? [{ um: LAM[lightBin], weight: 1 }]
     : Array.from({ length: 9 }, (_, i) => ({ um: L0 + ((L1 - L0) * i) / 8, weight: 1 }));
@@ -2615,7 +2615,7 @@ function phoRun() {
   if (phoC) phoC.style.display = phoShown ? '' : 'none';
   glc.style.visibility = phoShown ? 'hidden' : '';
   if (!phoShown || !pho || pho.settled) return false;
-  return pho.step(reduce ? 600 : 160);
+  return pho.step(reduce ? 600 : 200);
 }
 
 /* ---------- one loop, only while something moves ---------- */
