@@ -490,6 +490,18 @@ export const BENCH = {
     height: 'The camera\'s height over the sea.',
     expo: 'Exposure into the ACES output curve. 1.1 matches Wind farm\'s sea shot.',
   } },
+  // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
+  photon2d: { name: 'Photon2D', file: 'photon2d.js', own: true,
+    calls: [['prism', 'Prism'], ['slit', 'Slit'], ['double', 'Double slit']],
+    names: { light: ['White', 'One wavelength'] }, units: { nm: [1, ' nm', 0] },
+    hide: (k, v) => k === 'nm' && !v.light, rehide: ['light'],
+    groups: [['Light', 'light'], ['Solver', 'cellsPerWave']],
+    knobs: [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550], ...bare('photon2d')],
+    tips: {
+      light: 'White is nine wavelengths, run one at a time.',
+      nm: 'The one wavelength that runs.',
+      ...Object.fromEntries(DEV_ROWS.photon2d.rows.map(r => [r[0], r[6]])),
+    } },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
   opal: { name: 'Opal', file: 'opal.js', own: true, names: { stone: OPAL_STONE_IDS.map(id => OPAL_STONES[id].label) },
     loads: { stone: OPAL_STONE_IDS.map(id => opalLook(id)) },

@@ -288,6 +288,7 @@ import { jetBench } from './jetbench.js';
 import { postBench } from './postbench.js';
 import { waterBench } from './waterbench.js';
 import { fogBench } from './fogbench.js';
+import { photonBench } from './photonbench.js';
 import { opalBench } from './opalbench.js';
 import { finishBench } from './finishbench.js';
 import { filmGlBench } from './filmglbench.js';
@@ -1135,7 +1136,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film', 'filmgl', 'finish', 'probe']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo', 'gi', 'ssr']], ['Weather', ['weather', 'precip', 'fog']], ['Glass', ['glass']], ['Water', ['ocean', 'water']], ['Matter', ['smoke', 'fire', 'jet', 'noise', 'opal']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film', 'filmgl', 'finish', 'probe']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo', 'gi', 'ssr', 'photon2d']], ['Weather', ['weather', 'precip', 'fog']], ['Glass', ['glass']], ['Water', ['ocean', 'water']], ['Matter', ['smoke', 'fire', 'jet', 'noise', 'opal']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1172,6 +1173,7 @@ function setMode(v, t = tab) {
   postShow();
   waterShow();
   fogShow();
+  photonShow();
   opalShow();
   finishShow();
   oceanShow();
@@ -1236,6 +1238,7 @@ bval.gobo.call = 'shadow';
 bval.precip.call = 'snow';
 bval.probe.call = 'off'; bval.probe.filter = 'off';
 bval.gi.call = 'ssgi'; bval.ssr.call = 'mirror';
+bval.photon2d.call = 'prism';
 Object.assign(bval.jet, { call: 'fast', res: 'high', soot: true, showHeat: false });
 Object.assign(bval.film, { call: 'sweep', medium: 'analog', kind: 'neg', format: 's35', expose: false, pulldown: false, oblur: false, traa: false });
 // A call sets the module's call; a preset card also loads that call's values.
@@ -1302,6 +1305,7 @@ function drawBench() {
   postShow();
   waterShow();
   fogShow();
+  photonShow();
   opalShow();
   finishShow();
   oceanShow();
@@ -1734,6 +1738,17 @@ function fogShow() {
   $('fogPlay').setAttribute('aria-pressed', String(fogPlaying));
 }
 $('fogPlay').addEventListener('click', () => { fogPlaying = !fogPlaying; if (FV) FV.play(fogPlaying); fogShow(); });
+
+// Photon2D loads on first open; it builds on change and rests once settled.
+/** @type {ReturnType<typeof photonBench> | null} */
+let PH2 = null;
+function photonShow() {
+  const on = mode === 'bench' && benchId === 'photon2d';
+  if (on && !PH2) PH2 = photonBench(cv);
+  if (!PH2) return;
+  if (on) PH2.set(bval.photon2d);
+  PH2.show(on);
+}
 
 // Opal loads on first open; it draws on change only, and a drag on the picture tilts the stone.
 /** @type {ReturnType<typeof opalBench> | null} */

@@ -5,15 +5,15 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T06:18:29Z
-updated_at: 2026-12-14T06:27:40Z
+updated_at: 2026-12-14T06:36:31Z
 parent: stimming-mu4k
 ---
 
 Plan: docs/plans/wave-mode.md. Waits for Tom's yes on the shared module (rule 3). Spike: stimming-7nhw.
 
 - [x] Tom's yes for shared/photon2d.ts (2026-12-13: 'Yes, build it'; name: 'call it photon2d')
-- [ ] Module and FX lab card from the spike
-- [ ] Dev rows and fx-presets entry
+- [x] Module and FX lab card from the spike
+- [x] Dev rows and fx-presets entry
 - [x] Prism: Waves view, material canvas, sources, composite
 - [ ] Tiers and guards; pane check at three sizes
-- [ ] Docs: shared/AGENTS.md, shared-fx.md, docs/toys/prism.md
+- [x] Docs: shared/AGENTS.md, shared-fx.md (Prism has no docs/toys file)

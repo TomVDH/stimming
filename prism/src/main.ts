@@ -7,7 +7,10 @@ import { OUTPUT } from '../../shared/output.js';
 import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { bloomPass, type Bloom } from '../../shared/three-post.js';
-import { createPhoton2D, type Photon2D } from '../../shared/photon2d.js';
+import { createPhoton2D, PHOTON2D_DEFAULTS, type Photon2D, type Photon2DParams } from '../../shared/photon2d.js';
+import { moduleRows } from '../../shared/devrows.js';
+import { fxPreset, fxStored } from '../../shared/fx-presets.js';
+import type { SettingRow } from '../../shared/stim.js';
 
 type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'drop' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
 type RGB = [number, number, number];
@@ -199,7 +202,10 @@ function syncGlass() {
   const act = ui.action('glass');
   if (act) act.label = glassLabel();
 }
+// Photon2D values: the module's default, then the preset, then Dev.
+const phoVals: Record<string, number> = { ...PHOTON2D_DEFAULTS, ...fxPreset('prism', 'photon2d'), ...fxStored('prism', 'photon2d', Object.keys(PHOTON2D_DEFAULTS)) };
 const ui = initPage({ id: 'prism', bar: {
+  dev: moduleRows('photon2d', phoVals, () => phoTune()) as SettingRow[],
   choice: { label: 'Light', display: 'stepper', ribbon: true, value: '-1', options: LIGHTS, onPick: v => setLight(v) },
   actions: [
     // A tile drops the piece into the light; a drag up places it.
@@ -2562,6 +2568,17 @@ function stepTween(dt: number) {
 // A drag shows the rays; the waves build again after it.
 let pho: Photon2D | null = null, phoC: HTMLCanvasElement | null = null, phoDirty = true, phoFail = false, phoShown = false;
 const medC = document.createElement('canvas'), medX = medC.getContext('2d')!;
+// Reduced motion shows no moving wave.
+function phoParams(w: Photon2D) {
+  Object.assign(w.params, phoVals as unknown as Photon2DParams);
+  if (reduce) w.params.live = 0;
+}
+// A Dev row builds the waves again.
+function phoTune() {
+  if (pho) phoParams(pho);
+  phoDirty = true;
+  wake();
+}
 function phoEnsure() {
   if (phoFail) return null;
   const mp = lowDpr ? 0.25e6 : 0.5e6, gw = Math.round(Math.sqrt((mp * W) / H)), gh = Math.round((gw * H) / W);
@@ -2575,7 +2592,7 @@ function phoEnsure() {
   }
   pho = createPhoton2D(phoC, { width: gw, height: gh });
   if (!pho) { phoFail = true; return null; }
-  pho.params.live = reduce ? 0 : 0.6;
+  phoParams(pho);
   phoDirty = true;
   return pho;
 }

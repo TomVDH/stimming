@@ -65,6 +65,7 @@ __pycache__/
 /shared/ocean-sky.js
 /shared/ocean-surface.js
 /shared/foamfluid.js
+/shared/photon2d.js
 /shared/fluid2d.js
 /shared/smoke2d.js
 /shared/spray.js
