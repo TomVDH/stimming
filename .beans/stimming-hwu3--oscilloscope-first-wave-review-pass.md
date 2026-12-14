@@ -3,8 +3,9 @@
 title: 'Oscilloscope: first-wave review pass'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-14T03:22:47Z
-updated_at: 2026-12-14T03:22:47Z
+updated_at: 2026-12-14T04:16:58Z
 parent: stimming-e74b
 ---
 
@@ -32,7 +33,7 @@ parent: stimming-e74b
 | fx-presets.js, devrows.js | no | no | no | Per-toy Glow values into FX_PRESETS once Film's API (stimming-dagk) lands. |
 | access.js (flash gate) | unknown | no | n/a | Epilepsy access for the hidden synth: check the access kit first. |
 | Loud-sound warning | none exists in shared/ | no | n/a | Master answer 5 says shared. Needs its own shared bean and Tom's yes. |
-| CRT / phosphor screen | none exists in shared/ | the toy's own is the only one | no | TV tree and Sonar also draw screens. Ask Tom: shared CRT module, or the toy keeps its own. |
+| CRT / phosphor screen | not yet: shared/crt.ts is coming (stimming-x4ee, built by the Sonar chat; the Oscilloscope is the reference) | yes: DECAY, GHOST, SCREEN, GLASS, scope/src/main.ts:1775-1980 | not yet (a crt group comes with x4ee) | Switch the scope to shared/crt.ts when x4ee lands. CRT refresh, dust, glare and glitch go into the module. |
 
 ## Findings
 - Tom's asks (from the review):
@@ -82,10 +83,10 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 
 ## Open questions for Tom
 1. Size: re-encode the 22 song kits smaller, or move them out of the toy folder?
-2. CRT: make the toy's screen a shared CRT module (TV tree and Sonar draw screens too), or keep it in the toy?
+2. CRT: answered. Tom gave the shared CRT module to the Sonar chat (stimming-x4ee, 2026-12-13).
 3. Tier: S or A? The review has both.
 4. Loud warning: may I open the shared bean now (Sonar asks for the same)?
 
 ## Log
 - 2026-12-13: stock taken, plan written.
-
+- 2026-12-13: the Sonar chat builds shared/crt.ts (stimming-x4ee). The scope's CRT steps move into the module. Toy-only: the beam, the HUD, the phosphor presets; the module exports the CPU warp and unwarp.
