@@ -121,6 +121,25 @@ export function mountAnnex(id, toy, home) {
   css.href = new URL('annex.css', import.meta.url).href;
   document.head.append(css);
 
+  // A toy that keeps the wheel at the top gets the Shift + scroll hint.
+  // The hint waits for the turn to end, since a wheel clears a shown line.
+  /** @type {Promise<import('./nudge.js').Nudge> | null} */
+  let hint = null;
+  let kept = 0;
+  addEventListener('wheel', e => {
+    if (!e.isTrusted || !e.defaultPrevented || e.shiftKey || e.ctrlKey || e.metaKey || scrollY > 1) return;
+    // Only a turn on the toy counts, not one on a sheet or strip.
+    const on = e.target instanceof Element ? e.target : null;
+    if (!on?.closest('.stage') || on.closest('.sg-bar, .sg-sheet')) return;
+    clearTimeout(kept);
+    kept = window.setTimeout(async () => {
+      // A page that moved took the turn itself.
+      if (scrollY > 1 || document.querySelector('.intro')) return;
+      hint ??= import('./nudge.js').then(m => m.nudge('scroll-shift', 'for more', { glyph: 'shift + scroll', when: 'event', learnt: ['wheel'], learn: w => /** @type {WheelEvent} */ (w).shiftKey }));
+      (await hint).show();
+    }, 450);
+  }, { passive: true });
+
   const stops = String(toy.accent || '').match(/oklch\([^)]*\)/g) || [];
   const ink = stops[0] || 'oklch(0.94 0.008 275)';
   const emblem = toy.emblem ? new URL(`../${toy.emblem}`, import.meta.url).href : '';

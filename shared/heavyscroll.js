@@ -4,6 +4,7 @@
 // The annex holds the page's frame calls for the toy, so this keeps the real one from the start.
 // The real scroll position moves, so sticky parts, scroll events and the annex's entry work as before.
 // Keys, the scrollbar and touch keep the browser's own scroll.
+// Shift and the wheel scroll the page over any toy (Tom, 2026-12-13: "one size fits all").
 // This file has no import, so it runs from stim.js and from the menu alike.
 (() => {
   // How fast the gap closes, per second: lower is heavier.
@@ -50,19 +51,17 @@
     if (running) frame(step);
   };
 
-  addEventListener('wheel', e => {
-    if (RM.matches || e.defaultPrevented || e.ctrlKey || e.shiftKey) return;
-    // A sideways turn and a page that holds still keep the browser's own way.
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || root.classList.contains('ax-lock')) return;
+  /** Glides the scroller under the wheel. @param {WheelEvent} e @param {number} raw */
+  const turn = (e, raw) => {
     const el = scrollerOf(e.target);
     if (!el) return;
     const here = posOf(el), old = glides.get(el);
     const live = old && Math.abs(here - old.at) <= 2 ? old : null;
     // A turn adds to a glide that still runs; else it starts from where the page is.
     // A turn the other way starts from here, so the page answers at once.
-    const base = live && Math.sign(live.to - here) === Math.sign(e.deltaY) ? live.to : here;
+    const base = live && Math.sign(live.to - here) === Math.sign(raw) ? live.to : here;
     // A line or page delta becomes pixels.
-    const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
+    const dy = raw * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
     // Until the annex has played, a turn on the page stops at its top (`data-ax-stop`, shared/annex.js).
     // So nothing runs past it and has to jump back.
     // The top is read at each turn, since the page's size changes as it loads.
@@ -77,7 +76,36 @@
     if (live) live.to = to;
     else glides.set(el, { el, y: here, to, at: here });
     if (!running) { running = true; last = performance.now(); frame(step); }
+  };
+
+  addEventListener('wheel', e => {
+    if (RM.matches || e.defaultPrevented || e.ctrlKey || e.shiftKey) return;
+    // A sideways turn and a page that holds still keep the browser's own way.
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || root.classList.contains('ax-lock')) return;
+    turn(e, e.deltaY);
   }, { passive: false });
+
+  /** True inside a strip that scrolls sideways: Shift steers it. @param {EventTarget | null} t */
+  const sideways = t => {
+    for (let el = t instanceof Element ? t : null; el && el !== document.body; el = el.parentElement) {
+      const ox = getComputedStyle(el).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth + 1) return true;
+    }
+    return false;
+  };
+  // The window sees the event first, so no toy hears a Shift turn.
+  addEventListener('wheel', e => {
+    if (!e.shiftKey || e.ctrlKey || e.metaKey || sideways(e.target)) return;
+    e.stopPropagation();
+    // Shift also stops a sideways scroll.
+    e.preventDefault();
+    // Some browsers move a Shift turn onto the sideways axis.
+    const raw = e.deltaY || e.deltaX;
+    if (!raw || root.classList.contains('ax-lock')) return;
+    // The page moves at once when motion is reduced.
+    if (RM.matches) { scrollBy({ top: raw * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1), behavior: 'instant' }); return; }
+    turn(e, raw);
+  }, { passive: false, capture: true });
 
   // Keys, a press and a touch take the scroll back at once.
   const release = () => glides.clear();
