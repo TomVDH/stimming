@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:24:11Z
-updated_at: 2026-12-14T04:00:28Z
+updated_at: 2026-12-14T04:00:53Z
 parent: stimming-e74b
 ---
 
@@ -83,7 +83,7 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 1. Answered (Tom, 2026-12-13: "Keep them public"): the colleague bills stay in the repo and at /fakecash/.
 2. Answered (Tom, 2026-12-13: "Separate public copy"): this page keeps the colleague bills and goes to the Lab; a second toy page carries the generic bill.
 5. Answered (Tom, 2026-12-13: "Dioramas too"): the public copy gets every diorama, with the generic bill. Its id and name wait until the public copy starts.
-3. Pilot: mattress first?
+3. Answered (Tom, 2026-12-13: "Mattress first"): the mattress is the pilot diorama.
 4. Burning: oilfire.ts on 0.170 now, or wait for the r187 move and fire.js?
 
 ## Log
@@ -92,3 +92,4 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - 2026-12-13: Tom picks a separate public copy with the generic bill.
 - 2026-12-13: the public copy gets the dioramas too; the dioramas take the bill set as an input.
 - 2026-12-13: Tom: "we will use our own internal to start with first -- public is a nice to have for later". The internal page comes first; the public copy moves to the end.
+- 2026-12-13: Tom picks the mattress as the pilot diorama.
