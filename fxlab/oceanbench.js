@@ -9,6 +9,7 @@ import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { skyAt } from '../shared/sky.js';
 import { SKYFN } from '../shared/ocean-sky.js';
 import { applySeaPalette, SEA_PALETTE_NAMES } from '../shared/ocean-recipe.js';
+import { legSway } from '../shared/ocean-surface.js';
 
 // The lab's look, from the hour and the water's depth.
 // palette: 0 is the lab's own colours, then SEA_PALETTE_NAMES in order.
@@ -120,7 +121,18 @@ export function oceanBench(after, { onView } = {}) {
       TARGET.x + view.dist * Math.cos(pitch) * Math.sin(yaw),
       TARGET.y + view.dist * Math.sin(pitch),
       TARGET.z + view.dist * Math.cos(pitch) * Math.cos(yaw));
-    camera.lookAt(TARGET);
+    // A tall roller must not pass over the eye: the eye rides up over it.
+    const lift = Math.max(0, waterAt(camera.position.x, camera.position.z) + 3 - camera.position.y);
+    camera.position.y += lift;
+    camera.lookAt(TARGET.x, TARGET.y + lift, TARGET.z);
+  }
+  // The rollers' highest water within 4 m of a point; the FFT adds less than the 3 m margin.
+  const swayOut = { set() {} };
+  function waterAt(x, z) {
+    const s = sea.state, t = sea.time;
+    let h = -Infinity;
+    for (const [dx, dz] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]]) h = Math.max(h, legSway(x + dx, z + dz, t, s.hero, s.red, swayOut));
+    return h;
   }
   aim();
   const clampView = () => {
