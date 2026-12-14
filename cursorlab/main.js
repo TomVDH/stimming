@@ -481,6 +481,8 @@ const BEATS = {
   hover: [B(0, 1, 0.08), B(0), B(14), B(32), B(50)],
 };
 // A newer beat on the same box stops the older one.
+// A click is the exit's shut alone: a bar, a line, a short line, off.
+BEATS.click = BEATS.leave;
 function beat(box, kind, body = null, flag = null, done = () => {}) {
   clearTimeout(box.t);
   const seq = BEATS[kind];
@@ -500,9 +502,11 @@ function beat(box, kind, body = null, flag = null, done = () => {}) {
 }
 const fbox = cur.querySelector('.fb i');
 const bd = cur.querySelector('.bd');
+const fb = cur.querySelector('.fb');
 function flashOn(kind) {
   if (reduced.matches) return;
   cur.classList.remove('tip');
+  fb.style.transform = '';
   beat(fbox, kind, bd, cur);
 }
 art.addEventListener('animationend', e => {
@@ -513,14 +517,18 @@ function leave() {
   if (gone || !LOOKS[look]) return;
   gone = true;
   cur.classList.remove('tip');
+  fb.style.transform = '';
   if (reduced.matches) { cur.hidden = true; doc.classList.add('cl-gone'); return; }
   beat(fbox, 'leave', bd, cur, () => { cur.hidden = true; doc.classList.add('cl-gone'); });
 }
+// Only the first arrival takes the long beat, as the bar does.
+let landed = false;
 function arrive() {
   gone = false;
   cur.hidden = false;
   doc.classList.remove('cl-gone');
-  flashOn('arrive');
+  flashOn(landed ? 'hover' : 'arrive');
+  landed = true;
 }
 
 // ---------- paint ----------
@@ -967,14 +975,15 @@ let click = localStorage.getItem('cursorlab.click');
 if (!(click in CLICKS)) click = 'flash';
 function clickAt(px, py) {
   if (click === 'none' || reduced.matches) return;
-  // Every click plays the entry flash, centred on the pointer.
+  // The click box sits on the pointer; the drawing itself holds still.
   if (click === 'flash') {
+    bd.style.transform = '';
     cur.classList.add('tip');
-    beat(fbox, 'arrive', bd, cur, () => cur.classList.remove('tip'));
+    beat(fbox, 'click', fb, cur, () => cur.classList.remove('tip'));
     return;
   }
   // The Stamp style leaves its own box; a second box cancels it.
-  if (click === 'stamp') { if (look !== 'stamp') stamp(px - 14, py - 14, 28, 28, 'arrive'); return; }
+  if (click === 'stamp') { if (look !== 'stamp') stamp(px - 14, py - 14, 28, 28, 'click'); return; }
   const el = document.createElement('div');
   el.className = `ck ck-${click}`;
   el.style.transform = `translate(${px}px,${py}px)`;
@@ -1046,7 +1055,7 @@ document.querySelector('.rail').addEventListener('click', e => {
 });
 // Tom's shortlist; the other options park in an Expand dropdown.
 // Picks kept in the lab join the shortlist, per list.
-const SHORTLIST = { look: ['offset'], shape: ['wedge', 'chevron', 'shard', 'kite', 'swallow', 'hollow'], load: ['flip'] };
+const SHORTLIST = { look: ['offset', 'split'], shape: ['wedge', 'chevron', 'shard', 'kite', 'swallow', 'hollow'], load: ['flip'] };
 const kept = JSON.parse(localStorage.getItem('cursorlab.shortlist') || '{}');
 const LISTS = { legacy: 'look', short: 'look', tog: 'shape', lod: 'load', clk: 'click' };
 const listed = (id, v) => SHORTLIST[LISTS[id]]?.includes(v) || kept[id]?.includes(v);

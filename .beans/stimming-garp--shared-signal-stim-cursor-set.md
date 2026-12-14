@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T22:42:19Z
-updated_at: 2026-12-14T01:25:04Z
+updated_at: 2026-12-14T01:55:14Z
 ---
 
 Tom, 2026-12-13: "We want a custom signal stim cursor look incl loading, disabled, hover, text, interaction and more".
@@ -62,3 +62,8 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Click flash on the pointed point: every click plays the entry beat of auto appear, centred on the hotspot; a click wakes a hidden cursor (Tom, 2026-12-13)
 - [x] Morph rebuilt: distance-field blend of the whole drawing, shaded by the style; checked for every style, shape, loading form and state pair (Tom, 2026-12-13: 'the morph doesnt seem to work on all combinations')
 - [x] Independent review of morph and click; fixes: Hairline and Pixel in-betweens, ink gaps kept, no second pop after a morph, Mark with Shuttle and Count, lost pointer ends a press
+
+- [x] Click is the bar's closing beat alone on the pointed point: a bar, a line, a short line, off; no full square first (Tom, 2026-12-13: 'STEPPED AND KIND OF SHUTTING OFF LIKE A TV', 'when clicking we have a closing flash appear')
+- [x] Audit against shared/signal.ts: later auto appears take the short later-arrival beat; only the first takes the long one
+- [ ] Morph does not look good on the pick: in-betweens are soft blobs (Tom, 2026-12-13: 'not cinvinced it looks good for our current pick')
+- [ ] Split and Offset are Tom's two favourite colourful styles; both on the style shortlist; touch-ups follow (Tom, 2026-12-13)
