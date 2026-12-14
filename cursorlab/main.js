@@ -713,6 +713,16 @@ document.querySelector('.rail').addEventListener('click', e => {
   const b = e.target instanceof Element ? e.target.closest('button') : null;
   if (!b) return;
   if (b.dataset.more) { if (!open.delete(b.dataset.more)) open.add(b.dataset.more); localStorage.setItem('cursorlab.open', JSON.stringify([...open])); marks(); return; }
+  if (b.dataset.keep) {
+    const id = b.dataset.keep;
+    const v = document.getElementById(id).querySelector('[aria-pressed="true"]')?.dataset[LISTS[id]];
+    const set = new Set(kept[id] || []);
+    if (!set.delete(v)) set.add(v);
+    kept[id] = [...set];
+    localStorage.setItem('cursorlab.shortlist', JSON.stringify(kept));
+    marks();
+    return;
+  }
   if (b.dataset.look) setLook(b.dataset.look);
   if (b.dataset.shape) setShape(b.dataset.shape);
   if (b.dataset.load) setLoad(b.dataset.load);
@@ -722,18 +732,28 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.morph) setMorph(b.dataset.morph);
 });
 // Tom's shortlist; the other options wait behind Show all.
+// Picks saved in the lab join the shortlist, per list.
 const SHORTLIST = { shape: ['wedge', 'chevron', 'shard', 'kite', 'swallow', 'hollow'], load: ['flip'] };
+const kept = JSON.parse(localStorage.getItem('cursorlab.shortlist') || '{}');
+const listed = (id, v) => SHORTLIST[LISTS[id]]?.includes(v) || kept[id]?.includes(v);
 const LISTS = { legacy: 'look', short: 'look', tog: 'shape', lod: 'load', clk: 'click' };
 const open = new Set(JSON.parse(localStorage.getItem('cursorlab.open') || '[]'));
-for (const id of Object.keys(LISTS)) document.getElementById(id).insertAdjacentHTML('afterend', `<button class="more slab" data-more="${id}"></button>`);
+for (const id of Object.keys(LISTS)) document.getElementById(id).insertAdjacentHTML('afterend', `<div class="lst"><button class="more slab" data-more="${id}"></button><button class="more slab" data-keep="${id}"></button></div>`);
 // A list shows its shortlist and its pick, or every option when open.
 function shortlist() {
   for (const [id, attr] of Object.entries(LISTS)) {
     const all = open.has(id);
     for (const b of document.getElementById(id).querySelectorAll(`[data-${attr}]`)) {
-      b.hidden = !all && b.getAttribute('aria-pressed') !== 'true' && !SHORTLIST[attr]?.includes(b.dataset[attr]);
+      const on = listed(id, b.dataset[attr]);
+      b.classList.toggle('kept', !!on);
+      b.hidden = !all && b.getAttribute('aria-pressed') !== 'true' && !on;
     }
     document.querySelector(`[data-more="${id}"]`).textContent = all ? 'Shortlist only' : 'Show all';
+    // The keep button acts on this list's current pick.
+    const pick = document.getElementById(id).querySelector('[aria-pressed="true"]');
+    const kb = document.querySelector(`[data-keep="${id}"]`);
+    kb.hidden = !pick || !!SHORTLIST[attr]?.includes(pick.dataset[attr]);
+    kb.textContent = pick && listed(id, pick.dataset[attr]) ? 'Drop from shortlist' : 'Add to shortlist';
   }
 }
 function marks() {
