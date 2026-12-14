@@ -163,6 +163,8 @@ export function oceanBench(after, { onView } = {}) {
   function draw() {
     place();
     aim();
+    // A still frame runs the FFT without time passing; else the sea shows empty maps.
+    sea.step(0, camera);
     renderer.render(scene, camera);
   }
   function frame(now) {
