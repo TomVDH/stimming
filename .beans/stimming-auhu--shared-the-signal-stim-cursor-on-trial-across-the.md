@@ -19,3 +19,5 @@ The pick, read from the cursor lab pane: ST-05 Split, SH-04 Shard, LD-03 Flip, c
 - [ ] Tom judges the trial
 
 Open after this: a Cursor group in shared/devrows.js; the lab and shared/cursor.js hold the engine twice.
+
+- [x] Size 1.1 and Split above 50 px a second (Tom, 2026-12-14: 'size 110, split above 50 px/s for now'); blend 3 and 12 fps were already the pick

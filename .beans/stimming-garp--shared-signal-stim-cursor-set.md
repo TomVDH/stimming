@@ -100,11 +100,13 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Fit (FT): Beside, or Nest: a square crook cut into the Shard's back, the role's square sits in it; the cursor stays as long as the bare root. Hover, pick, icon, off and the small loading forms (Flip, Part, Beat, Turn, Tracer) use it
 - [x] Nested square slider (5 to 10); the square's far corner stays at the root's back
 - [x] Grey (GY): Off only, or the pick and loading roots too; Off is grey whole (root, ring, slash)
-- [x] Help: a press replays the question mark (lands in from large)
+- [x] Help: no press animation (Tom, 2026-12-14: 'we dont do that'; a brief trial with one was removed)
 - [x] Hover (HV): pick and hover take a split tip, a cut across the Shard near its point; a press shuts the gap; the square is loading's sign (Tom, 2026-12-14: 'the square is loading')
 - [x] The split is a chevron, further down; a Split at slider (12 to 26) sets where it meets the edges (Tom, 2026-12-14: 'have the split go further dow -- and become a chevron shaped split')
 - [x] The chevron follows the Shard: its arms run from an apex on the axis to the back corners; the front is a dart, the back a small shard; the gap is square to each arm, 2.2 units (Tom, 2026-12-14: 'have the chevron follow geometry of the shard -- split if actually -- move it a little furthe down still')
 - [x] The arms leave through the back edge (12 percent in from each corner), the back shard's tail stands 7 units past it, gap 1.6, Split at 21 (Tom, 2026-12-14: 'It cuts through the sides rather than the bottom -- have the tail split protrude backwards a bit more')
 - [x] Nest keeps the Shard's full sides: the notch leaves through the back edge (corner at 15.4), the square sits in it and stands out past the edge; Nested square 4 to 7, 5.5 (Tom, 2026-12-14: 'the square goes way too much into the cursor and it shortens it on its slant -- we keep the same length')
+- [x] Lab defaults: Blend 3, 12 fps, size 110, Split above 50 px a second (Tom, 2026-12-14)
+- [x] Split accent (AT): the split's back shard in the toy accent; under Split only the first channel carries it, so it stays true (Tom, 2026-12-14)
 - [ ] Tom calibrates Hover, Split at, Fit, the square and Grey in the lab
 - [ ] shared/cursor.js takes the pick (bean stimming-auhu)

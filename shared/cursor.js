@@ -14,11 +14,11 @@
   // Frames a second: every beat and morph holds on this clock.
   const FPS = 12;
   // The drawn size, as a share of the 32 px set.
-  const SIZE = 1.4;
+  const SIZE = 1.1;
   // The number of in-between frames in a morph.
   const TWEENS = 3;
   // Split parts its colours only above this speed, in px a second.
-  const SPLIT_ABOVE = 475;
+  const SPLIT_ABOVE = 50;
   // A still cursor leaves after this time, in ms.
   const IDLE = 3000;
 

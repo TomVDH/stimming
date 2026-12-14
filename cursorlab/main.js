@@ -126,9 +126,14 @@ function splitTip(fill, down) {
   // The back piece's tail stands TAIL past the back edge, along x + y.
   const tail = [[(36 + TAIL) / 2, (36 + TAIL) / 2], [1, -1]];
   const front = `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${pt(SB)} ${pt(bi)} ${pt(P)} ${pt(ci)} ${pt(SC)}" ${solid(fill)}/>`;
-  const rear = `<polygon class="fx" points="${pt(cross(l1, l2))} ${pt(cross(l1, tail))} ${pt(cross(l2, tail))}" ${solid(fill)}/>`;
+  // The accent is a class: the page's CSS fills it, so a style's recolour of white leaves it be.
+  const rear = `<polygon class="fx${tailAcc === 'on' ? ' acc' : ''}" points="${pt(cross(l1, l2))} ${pt(cross(l1, tail))} ${pt(cross(l2, tail))}" ${solid(fill)}/>`;
   return front + rear;
 }
+// Accent (Tom, 2026-12-14): the split's back piece may carry the toy's accent.
+const ACCENTS = { off: 'White', on: 'Toy accent' };
+let tailAcc = localStorage.getItem('cursorlab.tailacc');
+if (!(tailAcc in ACCENTS)) tailAcc = 'off';
 const STEP = ['', ' s2', ' s3'];
 // A dim track: dark inside, a muted edge.
 const track = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/>`;
@@ -194,8 +199,7 @@ function shapes(role, down) {
     case 'disabled': { const [x, y, s] = spot(0, 9); return [`<g class="fx jolt">${back(MUTED)}${ring(x, y, s, '', MUTED)}${line(`M${x + 2} ${y + s - 2} L${x + s - 2} ${y + 2}`, '', SOFT)}</g>`, tip]; }
     case 'progress': return [back(grey === 'soft' ? SOFT : W) + loader(true), tip];
     case 'wait': return [loader(false), MID];
-    // A press replays the mark: it lands in from large.
-    case 'help': return [root() + `<g class="fx ${down ? 'in' : 'pop'}">${line(`M${ax + 1.5} ${ay} H${ax + 8.5} V${ay + 4.5} H${ax + 5} V${ay + 7}`)}${box(ax + 4, ay + 10, 2)}</g>`, tip];
+    case 'help': return [root() + `<g class="fx pop">${line(`M${ax + 1.5} ${ay} H${ax + 8.5} V${ay + 4.5} H${ax + 5} V${ay + 7}`)}${box(ax + 4, ay + 10, 2)}</g>`, tip];
     case 'crosshair': return [line('M16 4 V11 M16 21 V28 M4 16 H11 M21 16 H28', down ? 'in' : '') + box(15, 15, 2), MID];
     case 'grab': return down
       ? [box(8, 8, 16, W, 'in') + `<rect x="13.5" y="13.5" width="5" height="5" fill="${INK}"/>`, MID]
@@ -482,7 +486,7 @@ function orbitMove(dx, dy) {
 // They meet again two frames after it stops.
 let splitT = 0;
 // The channels part only above this speed, in px a second.
-let splitAbove = Math.max(0, Math.min(2000, +localStorage.getItem('cursorlab.splitAbove') || 0));
+let splitAbove = Math.max(0, Math.min(2000, +(localStorage.getItem('cursorlab.splitAbove') ?? 50)));
 function splitMove(dx, dy, t) {
   const set = (ox, oy) => {
     const c = art.querySelectorAll('.ch');
@@ -664,7 +668,7 @@ function fit(body) {
 // Blend tweens the whole drawing as one soft shape.
 // Parts tweens each piece on its own, with hard corners.
 const MORPHS = { cut: ['Cut', 0], m3: ['Blend, 3', 3], m5: ['Blend, 5', 5], p3: ['Parts, 3', 3, 'parts'], p5: ['Parts, 5', 5, 'parts'] };
-let morph = MORPHS[localStorage.getItem('cursorlab.morph')] ? localStorage.getItem('cursorlab.morph') : 'm5';
+let morph = MORPHS[localStorage.getItem('cursorlab.morph')] ? localStorage.getItem('cursorlab.morph') : 'm3';
 // The grid has MR cells a unit and reaches 32 units from the hotspot.
 const MR = 3;
 const MS = 64 * MR;
@@ -1052,7 +1056,7 @@ function trace(f, flat) {
 // The current state's field; a state is measured once.
 function fieldNow() {
   const own = look === 'glyph';
-  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}`;
+  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}`;
   if (!fields.has(k)) {
     if (fields.size > 24) fields.clear();
     const [body, hot] = (own ? glyphLook : shapes)(role, down);
@@ -1121,7 +1125,7 @@ function paint() {
   cur.className = base + (cur.classList.contains('boxed') ? ' boxed' : '') + (cur.classList.contains('tip') ? ' tip' : '');
   for (const g of ghosts) g.className = `ghost l-${look}`;
   layer.className = base;
-  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}`;
+  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}|${tailAcc}`;
   if (k === key) return;
   key = k;
   const ghost = () => { for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : ''; };
@@ -1321,6 +1325,7 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.load) setLoad(b.dataset.load);
   if (b.dataset.fit) { nestFit = b.dataset.fit; localStorage.setItem('cursorlab.fit', nestFit); key = ''; marks(); paint(); }
   if (b.dataset.hover) { hover = b.dataset.hover; localStorage.setItem('cursorlab.hover', hover); key = ''; marks(); paint(); }
+  if (b.dataset.tailacc) { tailAcc = b.dataset.tailacc; localStorage.setItem('cursorlab.tailacc', tailAcc); key = ''; marks(); paint(); }
   if (b.dataset.grey) { grey = b.dataset.grey; localStorage.setItem('cursorlab.grey', grey); key = ''; marks(); paint(); }
   if (b.dataset.fps) setFps(+b.dataset.fps);
   if (b.dataset.gnd) setGround(b.dataset.gnd);
@@ -1387,6 +1392,7 @@ function marks() {
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
   for (const b of document.querySelectorAll('.rail [data-fit]')) b.setAttribute('aria-pressed', String(b.dataset.fit === nestFit));
   for (const b of document.querySelectorAll('.rail [data-hover]')) b.setAttribute('aria-pressed', String(b.dataset.hover === hover));
+  for (const b of document.querySelectorAll('.rail [data-tailacc]')) b.setAttribute('aria-pressed', String(b.dataset.tailacc === tailAcc));
   for (const b of document.querySelectorAll('.rail [data-grey]')) b.setAttribute('aria-pressed', String(b.dataset.grey === grey));
   shortlist();
   document.getElementById('note').textContent = NOTE[look] ?? '';
@@ -1398,6 +1404,7 @@ function marks() {
     code('LD', at(Object.keys(LOADS), load)),
     code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}` : ''),
     code('HV', at(Object.keys(HOVERS), hover)) + (hover === 'split' ? ` ${CUT}` : ''),
+    code('AT', at(Object.keys(ACCENTS), tailAcc)),
     code('GY', at(Object.keys(GREYS), grey)),
     code('CL', at(Object.keys(CLICKS), click)),
     code('MO', at(Object.keys(MORPHS), morph)),
@@ -1424,7 +1431,7 @@ for (const s of document.styleSheets) {
 }
 DURS.add(600);
 let fps = +localStorage.getItem('cursorlab.fps');
-if (!FPS.includes(fps)) fps = 30;
+if (!FPS.includes(fps)) fps = 12;
 function setFps(f) {
   fps = f;
   localStorage.setItem('cursorlab.fps', String(f));
@@ -1438,7 +1445,7 @@ function setFps(f) {
   if (typeof click === 'string') marks();
 }
 // The cursor's size, in percent of the drawn size.
-let size = Math.max(100, Math.min(300, +localStorage.getItem('cursorlab.size') || 100));
+let size = Math.max(100, Math.min(300, +localStorage.getItem('cursorlab.size') || 110));
 const sizer = document.getElementById('size');
 const showSize = () => {
   document.getElementById('sizev').textContent = `${size}%`;
@@ -1462,6 +1469,7 @@ travel.addEventListener('input', () => {
 });
 document.getElementById('fit').innerHTML = Object.entries(FITS).map(([k, n], i) => word('fit', k, i + 1, n, 'FT')).join('');
 document.getElementById('hover').innerHTML = Object.entries(HOVERS).map(([k, n], i) => word('hover', k, i + 1, n, 'HV')).join('');
+document.getElementById('tailacc').innerHTML = Object.entries(ACCENTS).map(([k, n], i) => word('tailacc', k, i + 1, n, 'AT')).join('');
 document.getElementById('grey').innerHTML = Object.entries(GREYS).map(([k, n], i) => word('grey', k, i + 1, n, 'GY')).join('');
 const cutter = document.getElementById('cut');
 const showCut = () => { document.getElementById('cutv').textContent = `${CUT}`; };
