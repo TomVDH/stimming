@@ -28,7 +28,7 @@ interface Piece {
   x: number; y: number; r: number; g: Geometry; snap: number | null;
   z: number; z0: number; zp: number; base: boolean; dying: boolean;
   acc: Float32Array; pc: HTMLCanvasElement | true; px: CanvasRenderingContext2D; img: ImageData;
-  pipAt: Point; pipStamp: number; big: boolean; slot: number;
+  pipAt: Point; pipStamp: number; big: boolean; slot: number; glass: number;
 }
 interface Strip {
   c: HTMLCanvasElement; x: CanvasRenderingContext2D; img: ImageData;
@@ -125,6 +125,35 @@ function setLook(v: string) {
   if (act) act.label = lookLabel();
   wake();
 }
+// Sellmeier terms per glass: [B, C] pairs, wavelength in micrometres.
+const GLASSES = [
+  { value: 'crown', label: 'Crown', about: 'Window and lens glass (BK7). n 1.52, Abbe 64.', t: [[1.03961212, 0.00600069867], [0.231792344, 0.0200179144], [1.01046945, 103.560653]] },
+  { value: 'flint', label: 'Flint', about: 'Lead glass (F2). n 1.62, Abbe 36: a wider fan.', t: [[1.34533359, 0.00997743871], [0.209073176, 0.0470450767], [0.937357162, 111.886764]] },
+  { value: 'dense', label: 'Dense flint', about: 'Heavy lead glass (SF11). n 1.78, Abbe 25.', t: [[1.73759695, 0.013188707], [0.313747346, 0.0623068142], [1.89878101, 155.23629]] },
+  { value: 'water', label: 'Water', about: 'Water at 20 °C. n 1.33, Abbe 56: the rainbow.', t: [[0.5684027565, 0.005101829712], [0.1726177391, 0.01821153936], [0.02086189578, 0.02620722293], [0.1130748688, 10.69792721]] },
+  { value: 'diamond', label: 'Diamond', about: 'n 2.42, Abbe 55: bends hard, fires bright.', t: [[0.3306, 0.030625], [4.3356, 0.011236]] },
+];
+const sellmeier = (t: number[][], l: number) => Math.sqrt(1 + t.reduce((a, [B, C]) => a + (B * l * l) / (l * l - C), 0));
+// A click already toggles a ribbon tray; only a key press should.
+let byKey = false;
+addEventListener('keydown', () => { byKey = true; setTimeout(() => { byKey = false; }); }, true);
+const isGlass = (p: Piece | undefined) => !!p && (p.kind === 'prism' || p.kind === 'lens' || p.kind === 'dlens');
+// The picked glass piece shows its own glass; otherwise the last pick.
+const glassOf = () => (isGlass(pieces[sel]) ? pieces[sel].glass : glassPick);
+const glassLabel = () => `Glass: ${GLASSES[glassOf()].label}`;
+const glassTray = () => { try { return ui.action('glass')?.tray as LookTray | null ?? null; } catch { return null; } };
+function setGlass(v: string) {
+  const i = Math.max(0, GLASSES.findIndex(g => g.value === v));
+  if (isGlass(pieces[sel])) pieces[sel].glass = i;
+  else { glassPick = i; for (const p of pieces) if (isGlass(p)) p.glass = i; }
+  syncGlass();
+  geomDirty = true;
+  wake();
+}
+function syncGlass() {
+  const act = ui.action('glass');
+  if (act) act.label = glassLabel();
+}
 const ui = initPage({ id: 'prism', bar: {
   choice: { label: 'Light', display: 'stepper', value: '-1', options: LIGHTS, onPick: v => setLight(v) },
   actions: [
@@ -132,8 +161,12 @@ const ui = initPage({ id: 'prism', bar: {
     { verb: 'add', noun: 'Piece', key: 'A', onPress: () => palette.toggle(),
       tray: { title: 'Pieces', hint: 'Click or drag', touchHint: 'Tap or drag', options: KINDS, onPick: v => { addPiece(v as Kind); panel.focus({ preventScroll: true }); } } },
     // The View tray picks how the table draws (Tom, 2026-12-13).
-    { verb: 'view', label: lookLabel(), key: 'W', onPress: () => lookTray()?.toggle(), tray: {
+    { verb: 'view', label: lookLabel(), key: 'W', onPress: () => { if (byKey) lookTray()?.toggle(); }, tray: {
       ribbon: true, title: 'View', options: LOOKS, closeKey: 'W', get: () => look, onPick: v => { setLook(v); panel.focus({ preventScroll: true }); } } },
+    // The Glass tray sets the picked piece, or every glass piece.
+    { verb: 'glass', label: `Glass: ${GLASSES[0].label}`, key: 'G', onPress: () => { if (byKey) glassTray()?.toggle(); }, tray: {
+      ribbon: true, title: 'Glass', options: GLASSES.map(({ value, label, about }) => ({ value, label, about })), closeKey: 'G',
+      get: () => GLASSES[glassOf()].value, onPick: v => { setGlass(v); panel.focus({ preventScroll: true }); } } },
     { verb: 'clear', key: 'C', onPress: () => clearAll() },
   ],
   reset: () => reset(),
@@ -143,7 +176,7 @@ const ui = initPage({ id: 'prism', bar: {
   help: [['drag', 'Move a piece'], ['drag', 'Turn a piece by its ring'], ['drag', 'Move the view'], ['scroll', 'Change the size of a piece'], ['scroll', 'Zoom the view'],
     ['double-click', 'Reset the view'], ['tab', 'Select the next piece'], ['← → ↑ ↓', 'Move the piece'], ['Q E', 'Turn the piece'],
     ['+ -', 'Change the size of the piece'], ['delete', 'Remove the piece'], ['esc', 'Release the piece'], ['0', 'Reset the view'],
-    ['A', 'Add a piece'], ['W', 'Change the view'], ['C', 'Clear the table']],
+    ['A', 'Add a piece'], ['G', 'Change the glass'], ['W', 'Change the view'], ['C', 'Clear the table']],
 } });
 const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
 /* ---------- the piece palette ---------- */
@@ -227,8 +260,8 @@ const enc = (v: number) => (v <= 0.0031308 ? 12.92 * v : 1.055 * clamp(v) ** (1 
 const rgb = (L: number, C: number, h: number): number[] => oklchRgb(L, C, h).map(v => Math.round(v * 255));
 const css = (L: number, C: number, h: number, a = 1) => okCss([L, C, h], a);
 
-/* ---------- light: 24 wavelengths, Cauchy glass ---------- */
-const NK = 24, L0 = 0.405, L1 = 0.69, CA = 1.5, CB = 0.028;
+/* ---------- light: 24 wavelengths, Sellmeier glass ---------- */
+const NK = 24, L0 = 0.405, L1 = 0.69;
 // Element lines follow the 24 bins and white in every table.
 // A band is three lines across its width.
 const XL: number[] = [];
@@ -242,8 +275,12 @@ for (const e of SALTS) {
 }
 const NT = NK + 1 + XL.length;
 const LAM = Float64Array.from({ length: NT }, (_, k) => (k < NK ? L0 + ((L1 - L0) * k) / (NK - 1) : k === NK ? 0.55 : XL[k - NK - 1]));
-const NI = LAM.map(l => CA + CB / (l * l));
-const NW = CA + CB / 0.55 ** 2;
+// Real dispersion is too narrow to see on a desk.
+// One factor widens every glass alike, so crown fans as it did before.
+const DX = 0.112 / (sellmeier(GLASSES[0].t, L0) - sellmeier(GLASSES[0].t, L1));
+const NWG = GLASSES.map(g => sellmeier(g.t, 0.55));
+const NIG = GLASSES.map((g, i) => LAM.map(l => NWG[i] + DX * (sellmeier(g.t, l) - NWG[i])));
+const NW = NWG[0];
 // COL holds one sRGB colour per wavelength.
 // The last entry is white.
 // LINC holds linear light per wavelength.
@@ -325,8 +362,10 @@ const NAMES: Record<string, string> = { prism: 'prism', lens: 'convex lens', dle
 const isPad = (p: Piece) => p.kind === 'sensor' || p.kind === 'gram';
 const BASE_SIDE = 0.3, MAXADD = 10, BEAM = 0.028;
 const curved = (p: Piece) => p.kind === 'convex' || p.kind === 'concave';
+// New glass pieces take the last glass picked.
+let glassPick = 0;
 const make = (kind: Kind, extra: Partial<Piece> = {}): Piece => ({
-  kind, ...SPEC[kind], u: 0.5, v: 0.5, rot: 0, k: 1, x: 0, y: 0, r: 0, g: {}, snap: null, z: 1, z0: 1, zp: 1, base: false, dying: false, ...extra,
+  kind, glass: glassPick, ...SPEC[kind], u: 0.5, v: 0.5, rot: 0, k: 1, x: 0, y: 0, r: 0, g: {}, snap: null, z: 1, z0: 1, zp: 1, base: false, dying: false, ...extra,
 } as Piece);
 let pieces: Piece[] = [make('source', { base: true }), make('prism', { side: BASE_SIDE, base: true })];
 // The view zooms and pans the table: screen = table * VZ + (VX, VY).
@@ -559,8 +598,8 @@ function fresnel(n1: number, n2: number, ci: number) {
 }
 // Light refracts by Snell's law and loses a Fresnel share.
 // Past the critical angle, light reflects fully.
-function bend(hx: number, hy: number, dx: number, dy: number, nx: number, ny: number, ci: number, enter: boolean, k: number, I: number, d: number, prim: number, part: boolean, fam: number, sig: number, code: number) {
-  const n = NI[k], eta = enter ? 1 / n : n, st2 = eta * eta * (1 - ci * ci);
+function bend(gl: number, hx: number, hy: number, dx: number, dy: number, nx: number, ny: number, ci: number, enter: boolean, k: number, I: number, d: number, prim: number, part: boolean, fam: number, sig: number, code: number) {
+  const n = NIG[gl][k], eta = enter ? 1 / n : n, st2 = eta * eta * (1 - ci * ci);
   const rx = dx + 2 * ci * nx, ry = dy + 2 * ci * ny;
   if (st2 >= 1) { push(hx, hy, rx, ry, k, I, d + 1, 1, prim, fam, mix(sig, code + 2)); return; }
   const ct = Math.sqrt(1 - st2), m = eta * ci - ct;
@@ -632,12 +671,12 @@ function trace() {
     glint(hx, hy, k, I, hI);
     if (k < 0) {
       // White light splits into the spectrum at its first glass surface.
-      const R = fresnel(enter ? 1 : NW, enter ? NW : 1, ci), f = nFam++;
+      const nw = NWG[p.glass], R = fresnel(enter ? 1 : nw, enter ? nw : 1, ci), f = nFam++;
       if (I * R > IMIN) push(hx, hy, dx + 2 * ci * nx, dy + 2 * ci * ny, -1, I * R, d + 1, ins, 0, -1, 0);
-      for (const [j, wt] of SPLIT) bend(hx, hy, dx, dy, nx, ny, ci, enter, j, I * wt, d, prim, false, f, 0, code);
+      for (const [j, wt] of SPLIT) bend(p.glass, hx, hy, dx, dy, nx, ny, ci, enter, j, I * wt, d, prim, false, f, 0, code);
       continue;
     }
-    bend(hx, hy, dx, dy, nx, ny, ci, enter, k, I, d, prim, true, fam, sig, code);
+    bend(p.glass, hx, hy, dx, dy, nx, ny, ci, enter, k, I, d, prim, true, fam, sig, code);
   }
   const a = fin[SPLIT[0][0]], b = fin[SPLIT[SPLIT.length - 1][0]];
   spread = Number.isNaN(a) || Number.isNaN(b) ? 0 : Math.abs(wrapA(a - b));
@@ -2274,6 +2313,7 @@ function turning() { turnUntil = performance.now() + 700; }
 function select(i: number) {
   if (i === sel) return;
   sel = i;
+  syncGlass();
   ringA = reduce ? 1 : 0;
   turnA = 0;
   wake();
