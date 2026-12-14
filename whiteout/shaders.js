@@ -131,8 +131,8 @@ float treeline(vec3 p, float z0, float cw, float hMin, float hVar, float seed) {
 vec2 map(vec3 p) {
   vec2 r = vec2((p.y - groundH(p.xz)) * 0.75, 0.0);
   // The trees only stand far behind the hut; a bound skips them elsewhere.
-  if (p.z < -75.0 && p.y < 24.0) {
-    float tr = min(treeline(p, -95.0, 3.4, 6.0, 6.0, 1.0), min(treeline(p, -150.0, 4.4, 8.0, 7.0, 2.0), treeline(p, -225.0, 5.6, 10.0, 9.0, 3.0)));
+  if (p.z < -120.0 && p.y < 32.0) {
+    float tr = min(treeline(p, -145.0, 4.6, 8.5, 8.0, 1.0), min(treeline(p, -225.0, 6.0, 11.0, 9.0, 2.0), treeline(p, -330.0, 7.6, 14.0, 11.0, 3.0)));
     if (tr < r.x) r = vec2(tr, 9.0);
   }
   vec2 lq = hutLocal(p.xz);
