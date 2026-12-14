@@ -18,15 +18,9 @@ test('a rolling sea moves with time and the height stays inside the rollers\' su
   assert.ok(Math.abs(a) <= cap && Math.abs(b) <= cap);
 });
 
-test('a roller has lulls: its height along the crest falls below 0.3 and rises above 0.9', () => {
-  const v = [];
-  for (let x = -3000; x <= 3000; x += 11) v.push(rollerAlong(0.045, x, 140, 0, 0, 0));
-  assert.ok(Math.min(...v) < 0.3 && Math.max(...v) > 0.9);
-});
-
-test('a roller stands 0.12 to 1 along its crest in a calm, and 0.08 to 1 in code red', () => {
-  for (const [red, lo] of [[0, 0.12], [1, 0.08]]) for (let x = -500; x <= 500; x += 37) {
-    const v = rollerAlong(0.05, x, 140, red, x * 0.3, 4);
+test('a roller stands 0.5 to 1 along its crest in a calm, and 0.1 to 1 in code red', () => {
+  for (const [red, lo] of [[0, 0.5], [1, 0.1]]) for (let x = -500; x <= 500; x += 37) {
+    const v = rollerAlong(0.05, x, 140, red);
     assert.ok(v >= lo - 1e-9 && v <= 1 + 1e-9, `${red}: ${v}`);
   }
 });
@@ -50,14 +44,13 @@ const wtH = (x, y) => { let qx = fr(x * 0.1031), qy = fr(y * 0.1031), qz = fr(x 
 const vn = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); const a = wtH(ix, iy), b = wtH(ix + 1, iy), c = wtH(ix, iy + 1), d = wtH(ix + 1, iy + 1); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; };
 const ss = (e0, e1, x) => { const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
 const mix = (a, b, k) => a + (b - a) * k;
-// The along-crest height since the lulls: noise, drifting at the group speed.
-const oldAlong = (k, across, len, red, run, t) => mix(0.12 - 0.04 * red, 1, ss(0.25, 0.7, vn(k * across / (2 * Math.PI) * (0.33 + 0.47 * red) + len, (k * run - Math.sqrt(9.81 * k) * 0.5 * t) / (2 * Math.PI) * 0.25 + len)));
+const oldAlong = (k, across, len, red) => 0.75 - 0.2 * red + (0.25 + 0.2 * red) * Math.sin(k * (0.21 + 0.29 * red) * across + len * 1.7);
 function oldCrestCap(x, z, r, t, red, brk) {
   let c = 0;
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    const along = oldAlong(k, dx * z - dz * x, len, red, run, t), m = mix(0.015, 0.035, red);
+    const along = oldAlong(k, dx * z - dz * x, len, red), m = mix(0.015, 0.035, red);
     let big = ss(mix(0.45, 0.3, red), mix(0.85, 0.7, red), grp * along) * ss(14 * len, 7 * len, r) * Math.sqrt(rel);
     big *= ss(mix(0.3, 0.25, red), mix(0.6, 0.5, red), vn(x * m + len, z * m + len));
     c += big * ss(mix(0.93, 0.6, red), 1, Math.cos(ph + 0.2 - 0.55 * red));
@@ -69,7 +62,7 @@ function oldHeight(x, z, t, red, hero) {
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    h += hero * rel * grp * oldAlong(k, dx * z - dz * x, len, red, run, t) * Math.cos(k * run - om * t);
+    h += hero * rel * grp * oldAlong(k, dx * z - dz * x, len, red) * Math.cos(k * run - om * t);
   }
   return h;
 }
@@ -78,7 +71,7 @@ function oldLeg(x, z, t, red, hero, rogue) {
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    const a = hero * rel * grp * oldAlong(k, dx * z - dz * x, len, red, run, t), side = -1.6 * a * Math.sin(ph), sv = 1.6 * a * om * Math.cos(ph);
+    const a = hero * rel * grp * oldAlong(k, dx * z - dz * x, len, red), side = -1.6 * a * Math.sin(ph), sv = 1.6 * a * om * Math.cos(ph);
     sx += dx * side; sz += dz * side; vx += dx * sv; vz += dz * sv; h += a * Math.cos(ph);
   }
   return { h: h + rogue.h, out: [x - sx - rogue.sv[0], z - sz - rogue.sv[1], -vx - rogue.sv[2], -vz - rogue.sv[3]] };

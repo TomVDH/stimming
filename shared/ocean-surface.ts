@@ -45,27 +45,15 @@ const HERO = /* glsl */`
 uniform float uTime, uHero, uFft;
 // Code red, 0 to 1: the top of the Weather slider.
 uniform float uRed;
-// Value noise for the lulls; rollerAlong() in TypeScript uses the same hash.
-float rlHash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float rlNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
-  float a = rlHash(i), b = rlHash(i + vec2(1.0, 0.0)), c = rlHash(i + vec2(0.0, 1.0)), d = rlHash(i + 1.0);
-  return a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y;
-}
-// How tall a roller stands along its crest: noise, so lulls fall at no fixed spacing.
-// The lulls drift down the wind at the group speed; code red cuts them shorter.
-float rollerAlong(vec2 p, vec4 w, float k, float om) {
-  float s = k * dot(vec2(-w.y, w.x), p) / 6.2832 * mix(0.33, 0.8, uRed);
-  float q = (k * dot(w.xy, p) - om * 0.5 * uTime) / 6.2832 * 0.25;
-  return mix(mix(0.12, 0.08, uRed), 1.0, smoothstep(0.25, 0.7, rlNoise(vec2(s, q) + w.z)));
-}
 // One roller: xy is its direction, z its length, w its relative height.
 vec3 roller(vec2 p, vec4 w, float r) {
   float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
   float ph = k * run - om * uTime;
   // A group travels at half the wave speed, so big sets arrive and pass.
   float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
-  float along = rollerAlong(p, w, k, om);
+  // The height changes along the crest, so no crest is endless.
+  // Code red cuts the crests short: a confused sea of peaks.
+  float along = mix(0.75, 0.55, uRed) + mix(0.25, 0.45, uRed) * sin(k * mix(0.21, 0.5, uRed) * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
   // A roller fades out where the mesh is too coarse for it.
   float a = uHero * w.w * grp * along * smoothstep(14.0 * w.z, 7.0 * w.z, r);
   float side = -1.6 * a * sin(ph);
@@ -128,7 +116,7 @@ vec2 spill(vec2 p, vec4 w, float r) {
   float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
   float ph = k * run - om * uTime;
   float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
-  float along = rollerAlong(p, w, k, om);
+  float along = mix(0.75, 0.55, uRed) + mix(0.25, 0.45, uRed) * sin(k * mix(0.21, 0.5, uRed) * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
   // Only the tallest waves of a group break; in code red nearly all of them do.
   float big = smoothstep(mix(0.45, 0.3, uRed), mix(0.85, 0.7, uRed), grp * along) * smoothstep(14.0 * w.z, 7.0 * w.z, r) * sqrt(w.w);
   // A crest breaks in pieces along its length; code red breaks it in more, shorter pieces.
@@ -196,11 +184,6 @@ uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
 uniform sampler2D uFluid;
 ${fg.decl}
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
-// The palette's glow, and the seabed: shallow tint, sand, loss per metre, depth (0 is open sea).
-uniform vec3 uScatter, uShallow, uBed, uAbsorb;
-uniform float uBedDepth;
-// The sun's sparkle on the waves, as a gain.
-uniform float uGlint;
 varying vec3 vW;
 varying vec2 vP;
 ${WATER}
@@ -259,7 +242,7 @@ ${opts.fine
   float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
   float hRel = c.y / max(uHs * 0.3, 0.1);
   float upper = smoothstep(0.0, 0.6, hRel);
-  float caps = clamp((0.62 - J) * 2.0, 0.0, 1.0) * mix(0.3, 1.0, upper) + texture2D(uFoamMap, vP / uSizes.x).r * 0.45;
+  float caps = clamp((0.72 - J) * 2.0, 0.0, 1.0) * mix(0.3, 1.0, upper) + texture2D(uFoamMap, vP / uSizes.x).r * 0.45;
   // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
   // fluidL <= 1 disables the fluid (FX lab): keep the procedural trail everywhere.
   vec2 fu = vP / ${Math.max(2, fluidL).toFixed(1)} + 0.5;
@@ -297,8 +280,7 @@ ${opts.fine
     ? `  vec2 lq = wq * vec2(0.55, 1.1) + vec2(smear * 3.0, bub * 2.0);
   float net = max(lace(lq), 0.7 * lace(lq * 2.3 + 11.0));
   float near = smoothstep(220.0, 25.0, dist);
-  // Thick foam keeps holes in its lace, so it never turns to a milky sheet.
-  float netK = 0.28 + 0.72 * mix(net, 1.0, 0.55 * smoothstep(0.75, 1.05, amount));
+  float netK = 0.28 + 0.72 * mix(net, 1.0, smoothstep(0.75, 1.05, amount));
   // Crest heads, as Storm Passage builds them: crowded water caps white, the tops froth, old foam drains into a net.
   // The net breaks up in patches, so it never reads as a grid.
   float laceV = mix(0.5, net * smoothstep(0.3, 0.7, fbm(wq * 0.05 + 5.0)), near);
@@ -307,9 +289,8 @@ ${opts.fine
   foam *= mix(1.0, netK, near);
   float network = clamp(laceV * 1.02 + detail * 0.28 + spume * 0.19, 0.0, 1.0);
   float crowd = 1.0 - J + 0.1 * detail;
-  // Only hard-squeezed water caps white: about the top 1 % at the default sea.
-  float cap = smoothstep(0.42, 0.72, crowd);
-  float crestTop = smoothstep(0.38, 0.74, 1.0 - J) * smoothstep(0.1, 0.7, hRel);
+  float cap = smoothstep(0.3, 0.62, crowd);
+  float crestTop = smoothstep(0.2, 0.55, 1.0 - J) * smoothstep(0.1, 0.7, hRel);
   float fres = 0.023 + 0.92 * pow(1.0 - max(dot(-d, n), 0.0), 5.0);
   float froth = crestTop * smoothstep(0.05, 0.64, laceV + 0.22 * detail) * (0.35 + 0.65 * fres);
   float remnant = texture2D(uFoamMap, vP / uSizes.x).r * 0.5;
@@ -323,7 +304,7 @@ ${opts.lace
     : '  foam = max(foam, smoothstep(0.12, 0.55, dye.r) * (0.45 + 0.55 * dye.g)) * 0.92;'}
   amount = max(amount, dye.r${opts.lace ? ' * 0.7' : ''});
   // Air under the surface turns the water milky green round the foam.
-  float veil = smoothstep(0.5, 1.2, amount);
+  float veil = smoothstep(0.25, 1.0, amount);
 
   /* ---- water ---- */
   // Gusts ruffle the water in long patches; between them it lies slick.
@@ -346,7 +327,7 @@ ${opts.fine
     // Teal through the wave faces: from folds and height, strongest against the light (Storm Passage's scatter).
     ? `  float back = pow(max(dot(d, normalize(uKeyDir + vec3(0.0, -0.15, 0.0))), 0.0), 5.0);
   float curl = smoothstep(0.34, 0.89, clamp(0.94 - J * 0.63, 0.0, 1.0));
-  body += uScatter * (curl * (0.39 + 0.61 * hk) + 0.22 * hk + crest * toKey) * (0.47 + 1.5 * back) * (0.6 + 0.4 * length(uKey) / 4.0);
+  body += vec3(0.001, 0.071, 0.068) * (curl * (0.39 + 0.61 * hk) + 0.22 * hk + crest * toKey) * (0.47 + 1.5 * back) * (0.6 + 0.4 * length(uKey) / 4.0);
   // Troughs lie in the shade of the crest between them and the key light.
   vec2 kl = normalize(uKeyDir.xz + 1e-4);
   float tanK = uKeyDir.y / max(length(uKeyDir.xz), 0.05);
@@ -360,23 +341,6 @@ ${opts.fine
   shade = smoothstep(0.0, 0.35 + 0.1 * uHs, shade) * smoothstep(900.0, 400.0, dist);
   body *= 1.0 - 0.45 * shade;`
     : '  body += vec3(0.012, 0.07, 0.056) * uKey * crest * toKey;'}
-  // The seabed: the refracted eye ray meets a rolling sand floor, lit through the water.
-  if (uBedDepth > 0.0) {
-    vec3 tr = refract(d, n, 0.75);
-    float down = max(-tr.y, 0.08);
-    vec2 bp = vW.xz + tr.xz * ((uBedDepth + c.y) / down);
-    // Dunes over tens of metres, ripples over a metre or two.
-    float floorY = (vn(bp * 0.04) - 0.5) * 0.4 * uBedDepth + (vn(bp * 0.7 + 3.0) - 0.5) * 0.12;
-    float L = max(uBedDepth + c.y + floorY, 0.05) / down;
-    vec3 T = exp(-uAbsorb * L * 0.35);
-    // Caustics: light the surface focuses dances on the sand; they fade with depth.
-    vec2 cq = bp * 0.55;
-    float ca = pow(1.0 - abs(vn(cq + vec2(uTime * 0.35, 0.0)) - vn(cq * 1.37 - vec2(0.0, uTime * 0.3))), 11.0) * exp(-uBedDepth * 0.12);
-    vec3 down0 = uKey * max(uKeyDir.y, 0.0) * 0.12 + uZen * 0.25;
-    vec3 sand = uBed * down0 * exp(-uAbsorb * uBedDepth * 0.35) * (0.9 + 1.3 * ca);
-    vec3 water = mix(uShallow * (0.4 + 0.6 * hk), body, smoothstep(3.0, 30.0, uBedDepth));
-    body = sand * T + water * (1.0 - T);
-  }
   // The flare shines through the wave faces between the eye and the flame.
   vec3 toF = uSFlamePos[0] - vW;
   float dF = length(toF);
@@ -388,7 +352,7 @@ ${opts.fine
   // The key light: a wide soft sheen, and a tight glint on the fine waves.
   vec3 rF = reflect(d, nF);
   rF.y = abs(rF.y);
-  vec3 spec = uKey * F * (0.08 * pow(max(dot(r, uKeyDir), 0.0), 6.0) + 1.35 * uGlint * wtGlint(rF, uKeyDir, sig2, 0.03));
+  vec3 spec = uKey * F * (0.08 * pow(max(dot(r, uKeyDir), 0.0), 6.0) + 1.35 * wtGlint(rF, uKeyDir, sig2, 0.03));
   // Foam is matt: it hides the mirror and the glint.
 ${opts.fine
     // Foam is bubbles: lit by the key on its slope, dimmer in shade, blue-white where thin, never a solid sheet.
@@ -409,7 +373,7 @@ ${opts.fine
     // The spray thins over 5 m of height; this is its sum along the eye ray.
     float sum = dist * 5.0 / y0 * (1.0 - exp(-y0 / 5.0));
     float bank = 0.35 + 1.3 * smoothstep(0.35, 0.75, fbm(wq * vec2(1.0 / 160.0, 1.0 / 45.0) - vec2(uTime * 0.3, 0.0)));
-    col = mix(col, mix(uBand, uFoamCol * 0.8, 0.45), (1.0 - exp(-sum * bank / 350.0)) * uRed * 0.55);
+    col = mix(col, mix(uBand, uFoamCol * 0.8, 0.45), (1.0 - exp(-sum * bank / 350.0)) * uRed * 0.9);
   }
 ${host?.fog ? '  col = seaFog(col, dist, d);\n' : `  // Haze: light dies out along the eye ray, so the far sea melts into the horizon.
   float haze = 1.0 - exp(-dist / (0.62 * uFogFar));
@@ -435,8 +399,6 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
     uFogFar: { value: 15000 }, uRed: { value: 0 }, uRogue: { value: new Vector4() },
     ...skyU,
     uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
-    // Storm Passage's teal glow until a palette sets it; no seabed.
-    uScatter: { value: new Vector3(0.001, 0.071, 0.068) }, uShallow: v3(), uBed: v3(), uAbsorb: { value: new Vector3(0.45, 0.12, 0.1) }, uBedDepth: { value: 0 }, uGlint: { value: 1 },
   };
 }
 
@@ -455,6 +417,10 @@ export function createSeaSurface(skyU: Record<string, unknown>, skyFn: string, s
   return { mesh, uniforms, ringMesh };
 }
 
+// How tall a roller stands along its crest; it matches roller() in the shader. red is code red, 0 to 1.
+export function rollerAlong(k: number, across: number, len: number, red: number): number {
+  return 0.75 - 0.2 * red + (0.25 + 0.2 * red) * Math.sin(k * (0.21 + 0.29 * red) * across + len * 1.7);
+}
 export interface Vec4Like { x: number; y: number; z: number; w: number; set(x: number, y: number, z: number, w: number): unknown }
 const SWAY: Vec4Like = { x: 0, y: 0, z: 0, w: 0, set(x, y, z, w) { this.x = x; this.y = y; this.z = z; this.w = w; return this; } };
 /**
@@ -472,7 +438,7 @@ export function legSway(
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    const along = rollerAlong(k, dx * z - dz * x, len, red, run, t);
+    const along = rollerAlong(k, dx * z - dz * x, len, red);
     const a = hero * rel * grp * along, side = -1.6 * a * Math.sin(ph), sv = 1.6 * a * om * Math.cos(ph);
     sx += dx * side; sz += dz * side; vx += dx * sv; vz += dz * sv; h += a * Math.cos(ph);
   }
@@ -499,20 +465,13 @@ function valueNoise(x: number, y: number) {
 }
 const ss = (e0: number, e1: number, x: number) => { const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-// How tall a roller stands along its crest; it matches rollerAlong() in the shader. red is code red, 0 to 1.
-// run is the distance down the roller's direction; t is sea time.
-export function rollerAlong(k: number, across: number, len: number, red: number, run = 0, t = 0): number {
-  const s = k * across / (2 * Math.PI) * (0.33 + 0.47 * red);
-  const q = (k * run - Math.sqrt(9.81 * k) * 0.5 * t) / (2 * Math.PI) * 0.25;
-  return mix(0.12 - 0.04 * red, 1, ss(0.25, 0.7, valueNoise(s + len, q + len)));
-}
 /** How white the breaking crests stand at a point; r is its distance from the camera. It matches spill() in the shader. */
 export function crestCap(x: number, z: number, r: number, f: SeaField): number {
   let c = 0;
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * f.t;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * f.t + len);
-    const along = rollerAlong(k, dx * z - dz * x, len, f.red, run, f.t), m = mix(0.015, 0.035, f.red);
+    const along = rollerAlong(k, dx * z - dz * x, len, f.red), m = mix(0.015, 0.035, f.red);
     let big = ss(mix(0.45, 0.3, f.red), mix(0.85, 0.7, f.red), grp * along) * ss(14 * len, 7 * len, r) * Math.sqrt(rel);
     big *= ss(mix(0.3, 0.25, f.red), mix(0.6, 0.5, f.red), valueNoise(x * m + len, z * m + len));
     c += big * ss(mix(0.93, 0.6, f.red), 1, Math.cos(ph + 0.2 - 0.55 * f.red));
@@ -525,7 +484,7 @@ export function rollerHeightAt(x: number, z: number, f: SeaField): number {
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * f.t + len);
-    h += f.hero * rel * grp * rollerAlong(k, dx * z - dz * x, len, f.red, run, f.t) * Math.cos(k * run - om * f.t);
+    h += f.hero * rel * grp * rollerAlong(k, dx * z - dz * x, len, f.red) * Math.cos(k * run - om * f.t);
   }
   return h;
 }
