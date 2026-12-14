@@ -432,8 +432,8 @@ const BEATS = {
   arrive: [B(0, 1.3, 1.3, 2), B(0, 0.95, 0.95), B(0, 1.03, 1.03), B(0, 1, 1, 3), B(14), B(32), B(50)],
   // The bar's exit: the box drops to a line, then the line closes.
   leave: [B(0, 1, 0.3), B(0, 1, 0.08), B(0, 0.4, 0.08), B(50)],
-  // A pick: the full box for three frames, then it parts.
-  press: [B(0, 1, 1, 3), B(16), B(34), B(50)],
+  // A click plays the same entry beat as a return.
+  press: [B(0, 1.3, 1.3, 2), B(0, 0.95, 0.95), B(0, 1.03, 1.03), B(0, 1, 1, 3), B(14), B(32), B(50)],
   // The bar's later arrival: a line, the full box, then it parts.
   hover: [B(0, 1, 0.08), B(0), B(14), B(32), B(50)],
 };
@@ -712,6 +712,7 @@ document.getElementById('gnd').innerHTML = GROUNDS.map(([n, g], i) => word('gnd'
 document.querySelector('.rail').addEventListener('click', e => {
   const b = e.target instanceof Element ? e.target.closest('button') : null;
   if (!b) return;
+  if (b.dataset.more) { if (!open.delete(b.dataset.more)) open.add(b.dataset.more); localStorage.setItem('cursorlab.open', JSON.stringify([...open])); marks(); return; }
   if (b.dataset.look) setLook(b.dataset.look);
   if (b.dataset.shape) setShape(b.dataset.shape);
   if (b.dataset.load) setLoad(b.dataset.load);
@@ -720,6 +721,21 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.click) setClick(b.dataset.click);
   if (b.dataset.morph) setMorph(b.dataset.morph);
 });
+// Tom's shortlist; the other options wait behind Show all.
+const SHORTLIST = { shape: ['wedge', 'chevron', 'shard', 'kite', 'swallow', 'hollow'], load: ['flip'] };
+const LISTS = { legacy: 'look', short: 'look', tog: 'shape', lod: 'load', clk: 'click' };
+const open = new Set(JSON.parse(localStorage.getItem('cursorlab.open') || '[]'));
+for (const id of Object.keys(LISTS)) document.getElementById(id).insertAdjacentHTML('afterend', `<button class="more slab" data-more="${id}"></button>`);
+// A list shows its shortlist and its pick, or every option when open.
+function shortlist() {
+  for (const [id, attr] of Object.entries(LISTS)) {
+    const all = open.has(id);
+    for (const b of document.getElementById(id).querySelectorAll(`[data-${attr}]`)) {
+      b.hidden = !all && b.getAttribute('aria-pressed') !== 'true' && !SHORTLIST[attr]?.includes(b.dataset[attr]);
+    }
+    document.querySelector(`[data-more="${id}"]`).textContent = all ? 'Shortlist only' : 'Show all';
+  }
+}
 function marks() {
   for (const b of document.querySelectorAll('.rail [data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
   for (const b of document.querySelectorAll('.rail [data-shape]')) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
@@ -727,6 +743,7 @@ function marks() {
   for (const b of document.querySelectorAll('.rail [data-click]')) b.setAttribute('aria-pressed', String(b.dataset.click === click));
   for (const b of document.querySelectorAll('.rail [data-morph]')) b.setAttribute('aria-pressed', String(b.dataset.morph === morph));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
+  shortlist();
   document.getElementById('note').textContent = NOTE[look] ?? '';
   // The pick reads as one line of codes, to quote back.
   const at = (keys, k) => keys.indexOf(k) + 1;
