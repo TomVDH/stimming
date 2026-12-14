@@ -18,9 +18,31 @@ const COUNTS = ['12', '20', '32'];
 const savedN = COUNTS.includes(store.get(COUNT_KEY)!) ? +store.get(COUNT_KEY)! : 20;
 const CUBE = '<svg class="cube" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l6 3.5v5L7 13 1 9.5v-5z"/><path class="cut" d="M7 7l6-3.5M7 7L1 3.5M7 7v6"/></svg>';
 const coarse = matchMedia('(pointer: coarse)').matches;
+// The bar builds tray tiles at once, so this data comes first.
+const TAU = Math.PI * 2;
+// Each pattern maps pendulum n of c to a lift from -1 to 1.
+const PATS: [string, (n: number, c: number) => number][] = [
+  ['line', () => 1],
+  ['ramp', (n, c) => 1 - (2 * n) / (c - 1)],
+  ['zip', n => (n % 2 ? -1 : 1)],
+  ['wave', (n, c) => Math.cos((TAU * n) / (c - 1))],
+  // Halves lift opposite; a bell lifts the middle only.
+  ['split', (n, c) => (n < c / 2 ? 1 : -1)],
+  ['pulse', (n, c) => Math.exp(-9 * ((2 * n) / (c - 1) - 1) ** 2)],
+];
+let pat = 0;
+const TILE_N = 7, TILE_PX = 80;
+const tiles: { cv: HTMLCanvasElement; f: (n: number, c: number) => number }[] = [];
 const ui = initPage({ id: 'pendulum', bar: {
   choice: { label: 'Pendulums', value: String(savedN), options: COUNTS.map(v => ({ value: v, label: v })), onPick: v => setCount(+v) },
   actions: [
+    {
+      verb: 'swings', label: 'Swings',
+      tray: {
+        ribbon: true, title: 'Swing patterns', options: swingTiles(),
+        get: () => PATS[pat][0], onPick: v => pickSwing(v), onOpen: on => trayOpen(on),
+      },
+    },
     { verb: 'release', label: '<svg class="pat" viewBox="0 0 20 12" aria-hidden="true"></svg>Release', key: 'Space', onPress: () => release() },
     { verb: 'stop', key: 'Escape', onPress: () => stop() },
     { verb: 'iso', label: `${CUBE}Isometric`, key: 'V', onPress: () => setView(!isoOn) },
@@ -36,7 +58,6 @@ ui.action('stop').disabled = true;
 const panel = document.getElementById('stage')!;
 let reduce = reduced();
 onReducedChange(on => { reduce = on; });
-const TAU = Math.PI * 2;
 const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
 /* ---------- the machine: each count has its own tuned rig ---------- */
@@ -125,14 +146,6 @@ function coherence() {
 }
 
 /* ---------- release patterns ---------- */
-// Each pattern maps pendulum n of c to a lift from -1 to 1.
-const PATS: [string, (n: number, c: number) => number][] = [
-  ['line', () => 1],
-  ['ramp', (n, c) => 1 - (2 * n) / (c - 1)],
-  ['zip', n => (n % 2 ? -1 : 1)],
-  ['wave', (n, c) => Math.cos((TAU * n) / (c - 1))],
-];
-let pat = 0;
 // The chip glyph draws the next pattern as seven solid bars.
 function showPattern() {
   const [name, f] = PATS[pat];
@@ -144,6 +157,62 @@ function showPattern() {
   relBtn.label = `<svg class="pat" viewBox="0 0 20 12" aria-hidden="true">${bars}</svg>Release`;
 }
 showPattern();
+
+/* ---------- swing tray: each tile swings its pattern ---------- */
+function swingTiles() {
+  return PATS.map(([name, f]) => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = TILE_PX;
+    tiles.push({ cv, f });
+    return { value: name, label: name[0].toUpperCase() + name.slice(1), preview: cv };
+  });
+}
+// Strings hang from a beam; each bob swings at its own pace.
+function drawTile(t: number, i: number) {
+  const { cv, f } = tiles[i], g = cv.getContext('2d')!;
+  const ink = getComputedStyle(cv).color || '#fff';
+  g.clearRect(0, 0, TILE_PX, TILE_PX);
+  g.fillStyle = g.strokeStyle = ink;
+  g.lineWidth = 1.5;
+  g.fillRect(6, 14, TILE_PX - 12, 3);
+  const L = 44, gap = (TILE_PX - 20) / (TILE_N - 1);
+  for (let k = 0; k < TILE_N; k++) {
+    // Frequencies step apart, so the row drifts out of phase.
+    const th = 0.5 * f(k, TILE_N) * Math.cos(TAU * 0.55 * (1 + k * 0.07) * t);
+    const x0 = 10 + k * gap, x1 = x0 + L * Math.sin(th), y1 = 17 + L * Math.cos(th);
+    g.globalAlpha = 0.55;
+    g.beginPath(); g.moveTo(x0, 17); g.lineTo(x1, y1); g.stroke();
+    g.globalAlpha = 1;
+    g.beginPath(); g.arc(x1, y1, 3.4, 0, TAU); g.fill();
+  }
+}
+let trayOn = false, trayRaf = 0, trayT0 = 0;
+function drawTiles(t: number) { for (let i = 0; i < tiles.length; i++) drawTile(t, i); }
+function trayFrame(ms: number) {
+  trayRaf = 0;
+  if (!trayOn || document.hidden || reduce) return;
+  drawTiles((ms - trayT0) / 1000);
+  trayRaf = requestAnimationFrame(trayFrame);
+}
+// The tray loop runs only while the tray is open and the page shows.
+function trayOpen(on: boolean) {
+  trayOn = on;
+  if (!on) return;
+  drawTiles(0);
+  if (reduce) return;
+  trayT0 = performance.now();
+  if (!trayRaf) trayRaf = requestAnimationFrame(trayFrame);
+}
+document.addEventListener('visibilitychange', () => {
+  if (trayOn && !document.hidden && !reduce && !trayRaf) { trayT0 = performance.now(); trayRaf = requestAnimationFrame(trayFrame); }
+});
+onReducedChange(() => { if (trayOn) trayOpen(true); });
+function pickSwing(v: string) {
+  const i = PATS.findIndex(p => p[0] === v);
+  if (i < 0) return;
+  pat = i;
+  release();
+}
 
 /* ---------- commands ---------- */
 // Release: the row rises to the pattern, then lets go together.
@@ -459,25 +528,21 @@ let yaw = YAW[0], yLo = -0.8, yHi = 0.8;
 let barTop = -1, barFoot = -1;
 let frame0: Three.Vector3[] = [];
 
-// A lacquered bead: a sphere with a cut groove, a flat top and a neck.
-// Each strip keeps its own normals, so the cut edges stay crisp.
+// A lacquered bead: a smooth sphere with a small neck on top.
+// Each strip keeps its own normals, so the neck edge stays crisp.
 // Strip points are radius, height, normal radius, normal height, shade.
 function bead(seg: number) {
-  const G = 0.16, IN = 0.8, TOP = 1.2, NECK = 0.17, g0 = Math.asin(G), t0 = (66 * Math.PI) / 180;
+  const TOP = 1.12, NECK = 0.15, t0 = (78 * Math.PI) / 180;
   const arc = (a0: number, a1: number, k: number, s: number): Profile[] => Array.from({ length: k + 1 }, (_, i) => {
     const a = a0 + ((a1 - a0) * i) / k;
     return [Math.cos(a), Math.sin(a), Math.cos(a), Math.sin(a), s];
   });
-  const ce = Math.cos(g0), rt = Math.cos(t0), yt = Math.sin(t0);
+  const rt = Math.cos(t0), yt = Math.sin(t0);
   const strips: Profile[][] = [
-    arc(-Math.PI / 2, -g0, 16, 1),
-    [[ce, -G, 0, 1, 0.3], [IN, -G, 0, 1, 0.3]],
-    [[IN, -G, 1, 0, 0.16], [IN, G, 1, 0, 0.16]],
-    [[IN, G, 0, -1, 0.3], [ce, G, 0, -1, 0.3]],
-    arc(g0, t0, 12, 1),
-    [[rt, yt, 0, 1, 0.85], [NECK, yt, 0, 1, 0.85]],
-    [[NECK, yt, 1, 0, 0.4], [NECK, TOP, 1, 0, 0.4]],
-    [[NECK, TOP, 0, 1, 0.4], [0, TOP, 0, 1, 0.4]],
+    arc(-Math.PI / 2, t0, 32, 1),
+    [[rt, yt, 0, 1, 0.9], [NECK, yt, 0, 1, 0.9]],
+    [[NECK, yt, 1, 0, 0.7], [NECK, TOP, 1, 0, 0.7]],
+    [[NECK, TOP, 0, 1, 0.7], [0, TOP, 0, 1, 0.7]],
   ];
   const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [];
   for (const strip of strips) {

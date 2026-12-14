@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Cursor lab</title>
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<style>
+/* Cursor lab: one cursor set; each style is a shader over it (stimming-garp). */
+html, body { height: 100%; }
+body { margin: 0; box-sizing: border-box; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+/* Every cursor motion reads two values per authored length in ms. */
+/* --nMS is its frame count, --dMS its length on the frame clock. */
+/* The page draws the cursor; the system one hides while a style is on. */
+html.cl-on, html.cl-on * { cursor: none !important; }
+.slab { font: 800 14px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.lbl { font: 700 11px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
+
+/* ---------- the rail: every control on the left ---------- */
+.rail { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-right: 1px solid var(--line); overflow-y: auto; }
+.rail h1 { margin: 0; font: 800 20px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.rail section { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px; }
+.rail section > :not(.lbl, .lst) { grid-column: 1 / -1; }
+/* The test settings sit below a rule, apart from the candidates. */
+.rail .set { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* Rail text is plain sans; codes stay small and quiet. */
+.rail .lbl { font: 700 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
+.rail .lbl i { margin-left: 6px; font: 700 10px/1 var(--slab); font-style: normal; color: var(--muted); }
+.grp { display: flex; flex-wrap: wrap; gap: 2px; }
+#short, #legacy, .park-short, .park-legacy { display: grid; grid-template-columns: 1fr 1fr; }
+.w { appearance: none; position: relative; height: 28px; padding: 0 8px; border: 0; background: none; color: var(--fg); font: 400 13px/1 var(--sans); text-align: left; white-space: nowrap; }
+.w b { display: inline-block; width: 24px; color: var(--muted); font: 700 10px/1 var(--slab); }
+.w:hover { background: #fff; color: var(--bg); }
+.w:hover b, .w[aria-pressed="true"] b { color: var(--bg); }
+.w[aria-pressed="true"] { color: var(--bg); background: oklch(0.84 0.17 340); }
+#fps .w { flex: 1; text-align: center; padding: 0; }
+#gnd, #clk, .park-clk { display: grid; grid-template-columns: 1fr 1fr; }
+.rail input[type="range"] { display: block; width: 100%; margin: 8px 0 0; accent-color: oklch(0.84 0.17 340); }
+.acc { display: flex; align-items: center; gap: 8px; }
+.acc i { width: 18px; height: 18px; flex: none; background: var(--acc, oklch(0.84 0.17 340)); box-shadow: 0 0 0 1px var(--line); }
+#toy { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 0; background: var(--stage); color: var(--fg); font: 400 13px/1 var(--sans); }
+#toy:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.rail [hidden] { display: none !important; }
+.more { appearance: none; margin: 0; padding: 0; border: 0; background: none; color: var(--muted, oklch(0.7 0.02 275)); font: 400 12px/1.2 var(--sans); cursor: pointer; }
+.more:hover { color: var(--fg); }
+.lst { display: flex; gap: 14px; }
+/* Parked options wait in a dropdown under their list. */
+.park summary { display: block; width: fit-content; list-style: none; }
+.park summary::-webkit-details-marker { display: none; }
+.park summary::after { content: " +"; }
+.park[open] summary::after { content: " -"; }
+.park[open] summary { margin-bottom: 6px; }
+/* A kept option carries a pink mark at its left edge. */
+.rail .kept { box-shadow: inset 3px 0 0 oklch(0.84 0.17 340); }
+#note { margin: 2px 0 0; font: 400 13px/1.4 var(--sans); color: var(--fg); }
+#pick { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); font: 700 10px/1.4 var(--slab); }
+.t .no { font: 700 9px/1 var(--slab); letter-spacing: var(--track-label); color: var(--muted); }
+.t[aria-pressed="true"] .no { color: var(--fg); }
+.t { appearance: none; width: 50px; height: 62px; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 4px 0 5px; border: 1px solid var(--line); background: var(--stage); }
+.t:hover { border-color: #fff; }
+.t[aria-pressed="true"] { border-color: oklch(0.84 0.17 340); box-shadow: inset 0 0 0 2px oklch(0.84 0.17 340); }
+.t svg { overflow: visible; }
+/* A loading tile runs only while it is picked or hovered. */
+.t .fx { animation-play-state: paused; }
+.t:hover .fx, .t[aria-pressed="true"] .fx { animation-play-state: running; }
+.keys { margin: auto 0 0; font: 400 12px/1.5 var(--sans); color: var(--muted); }
+
+/* ---------- the stage: the still strip, then the field ---------- */
+main { display: grid; align-content: start; justify-content: center; gap: 14px; padding: 24px 20px; min-height: 0; }
+#strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; width: 707px; }
+.st { display: grid; justify-items: center; gap: 6px; padding: 8px 0; background: var(--stage); }
+.pv { position: relative; width: 40px; height: 40px; }
+.pv > div { position: absolute; left: 50%; top: 50%; }
+.pv .art { position: absolute; left: 0; top: 0; }
+.pv *, .pv *::before, .pv *::after { animation: none !important; transition: none !important; }
+/* The field is a Signal layer, so its parts are the real ones. */
+#field.sg-ui { position: relative; inset: auto; z-index: auto; pointer-events: auto; border-radius: 14px; font: 800 14px/1 var(--slab); }
+#field .zbar { grid-column: 1 / -1; height: 92px; }
+#field .z:nth-child(13), #field .z:nth-child(14) { grid-column: span 2; }
+#field .zbar .lbl { text-transform: none; }
+#field { display: grid; grid-template-columns: repeat(4, 176px); grid-auto-rows: 118px; gap: 1px; background: var(--line); border-radius: 14px; overflow: hidden; }
+.z { position: relative; display: grid; place-items: center; min-width: 0; overflow: hidden; }
+.z > .lbl { position: absolute; left: 10px; top: 9px; pointer-events: none; color: inherit; opacity: 0.55; }
+.g-dark .z { background: var(--stage); color: var(--fg); }
+.g-ink .z { background: oklch(0.52 0.15 330); color: var(--fg); }
+.g-bright .z { background: linear-gradient(135deg, oklch(0.93 0.11 95), oklch(0.8 0.14 200)); color: oklch(0.2 0.02 275); }
+/* Light grounds: a white cursor must still read on these. */
+.g-paper .z { background: oklch(0.95 0.015 85); color: oklch(0.2 0.02 275); }
+.g-white .z { background: #fff; color: oklch(0.2 0.02 275); }
+.g-mist .z { background: oklch(0.86 0.01 275); color: oklch(0.2 0.02 275); }
+.g-paper input.f, .g-white input.f, .g-mist input.f { background: oklch(0 0 0 / 0.06); }
+.btn { appearance: none; height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; }
+.btn:hover { background: #fff; color: var(--bg); }
+.btn[aria-disabled="true"] { opacity: 0.45; }
+.btn[aria-disabled="true"]:hover { background: none; color: inherit; }
+input.f { width: 86%; height: 36px; padding: 0 8px; box-sizing: border-box; border: 0; border-bottom: 1px solid currentColor; background: oklch(0 0 0 / 0.25); color: inherit; font: 400 14px var(--sans); }
+.busy { display: flex; gap: 5px; }
+.busy i { width: 8px; height: 8px; background: currentColor; opacity: 0.3; }
+.chip { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 10px 12px; background: oklch(0.84 0.13 205); color: var(--bg); font-size: 12px; touch-action: none; }
+.chip.held { background: #fff; }
+canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.help { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid currentColor; font: 800 20px var(--slab); opacity: 0.7; }
+.zoom { width: 70%; height: 50%; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 10px), repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 10px); opacity: 0.35; }
+.rs { position: relative; height: 40px; width: 55%; background: oklch(0.35 0.08 300); }
+.rs .h { position: absolute; right: -11px; top: 0; bottom: 0; width: 22px; touch-action: none; }
+.rs .h::after { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: currentColor; }
+.mv { width: 44px; height: 44px; border: 2px dashed currentColor; opacity: 0.6; }
+
+/* ---------- the drawn cursor ---------- */
+#layer { position: fixed; inset: 0; z-index: 98; pointer-events: none; overflow: hidden; transition: opacity var(--d200, 0.2s) steps(var(--n200, 6), end); }
+.cl-gone #layer { opacity: 0; }
+#cur, .ghost { position: fixed; left: 0; top: 0; z-index: 99; pointer-events: none; will-change: transform; }
+#cur[hidden], .ghost[hidden] { display: none; }
+#cur svg, .ghost svg { position: absolute; overflow: visible; }
+.fx { transform-box: fill-box; transform-origin: center; }
+.ghost { opacity: var(--o); }
+
+/* Effects run in held frames, 30 fps, as the shell does. */
+@keyframes cl-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes cl-blink { 50% { opacity: 0; } }
+@keyframes cl-step { 0%, 33% { fill: #fff; } 34%, 100% { fill: rgb(84,81,98); } }
+@keyframes cl-jolt { 0% { transform: translateX(3px); } 33% { transform: translateX(-3px); } 66% { transform: translateX(2px); } 100% { transform: none; } }
+@keyframes cl-flash { 0% { opacity: 1; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes cl-turn { to { transform: rotate(360deg); } }
+@keyframes cl-in { from { transform: scale(1.6); } to { transform: scale(1); } }
+@keyframes cl-out { from { transform: scale(0.7); } to { transform: scale(1); } }
+@keyframes cl-type { from { visibility: hidden; } to { visibility: visible; } }
+.fx.pop { animation: cl-pop var(--d100, 0.1s) steps(var(--n100, 3), end) both; }
+.fx.blink { animation: cl-blink var(--d1060, 1.06s) steps(1, end) infinite; }
+.fx.step { animation: cl-step var(--d600, 0.6s) steps(1, end) infinite; }
+.fx.step.s2, .fx.stepo.s2 { animation-delay: var(--d200, 0.2s); } .fx.step.s3, .fx.stepo.s3 { animation-delay: var(--d400, 0.4s); }
+.fx.stepo { animation: cl-stepo var(--d600, 0.6s) steps(1, end) infinite; }
+@keyframes cl-stepo { 0%, 33% { opacity: 1; } 34%, 100% { opacity: 0.3; } }
+.fx.jolt { animation: cl-jolt var(--d133, 0.133s) steps(var(--n133, 4), end) both; }
+.fx.flash { animation: cl-flash var(--d133, 0.133s) steps(var(--n133, 4), end) both; }
+.fx.in { animation: cl-in var(--d100, 0.1s) steps(var(--n100, 3), end) both; }
+.fx.out { animation: cl-out var(--d100, 0.1s) steps(var(--n100, 3), end) both; }
+
+/* ---------- the Signal flash: arrive, leave, press, hover ---------- */
+/* As in the bar: a white box under difference blend inverts what it covers. */
+/* JS sets one entry a frame: a clip inset, and a split from the middle. */
+/* The size scales from the hotspot, so the point stays put. */
+#cur .bd { position: absolute; left: 0; top: 0; transform-origin: var(--fbx) var(--fby); zoom: var(--cz, 1); }
+#cur .art { position: absolute; left: 0; top: 0; }
+#cur.boxed .art { filter: brightness(0) invert(1); }
+/* A click flash sits on the pointer, behind the drawing. */
+#cur.tip .bd { transform-origin: 0 0; }
+#cur.tip .fb { left: calc(var(--fbs) / -2); top: calc(var(--fbs) / -2); z-index: auto; }
+#cur .fb { position: absolute; z-index: 1; left: calc(var(--fbx) - var(--fbs) / 2); top: calc(var(--fby) - var(--fbs) / 2); width: var(--fbs); height: var(--fbs); mix-blend-mode: difference; pointer-events: none; }
+.fb i, .sgb i { position: absolute; inset: 0; background: linear-gradient(90deg, #fff calc(50% - var(--s, 50%)), transparent 0 calc(50% + var(--s, 50%)), #fff 0); }
+/* A box left on the page, for Stamp and the Stamp click. */
+.sgb { position: fixed; z-index: 98; pointer-events: none; mix-blend-mode: difference; }
+
+/* ---------- legacy looks ---------- */
+/* Legacy Box: one flash box that changes shape in three frames. */
+.bx { position: absolute; left: 0; top: 0; width: 10px; height: 10px; translate: -50% -50%; box-sizing: border-box; background: #fff; border: 0 solid #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); display: grid; place-items: center; color: rgb(7,6,12); font: 800 13px/1 var(--slab);
+  transition: width var(--d100, 0.1s) steps(var(--n100, 3), end), height var(--d100, 0.1s) steps(var(--n100, 3), end), border-width var(--d100, 0.1s) steps(var(--n100, 3), end), background-color var(--d67, 0.067s) steps(var(--n67, 2), end), rotate var(--d100, 0.1s) steps(var(--n100, 3), end); }
+.bx::before, .bx::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); opacity: 0; }
+.r-pointer .bx { width: 26px; height: 26px; border-width: 3px; background: transparent; }
+.r-pointer .bx::after { opacity: 1; width: 4px; height: 4px; }
+.down.r-pointer .bx, .down.r-default .bx { width: 30px; height: 30px; background: #fff; }
+.r-text .bx { width: 3px; height: 26px; }
+.r-text .bx::before { opacity: 1; width: 11px; height: 3px; top: 0; } .r-text .bx::after { opacity: 1; width: 11px; height: 3px; bottom: 0; }
+.r-disabled .bx { width: 14px; height: 14px; background: rgb(150,146,166); }
+.r-disabled .bx::after { opacity: 1; width: 22px; height: 3px; rotate: -45deg; }
+.r-progress .bx { width: 13px; height: 13px; animation: cl-turn var(--d1200, 1.2s) steps(8, end) infinite; }
+.r-wait .bx { width: 18px; height: 18px; border-width: 3px; background: transparent; animation: cl-turn var(--d1200, 1.2s) steps(8, end) infinite; }
+.r-grab .bx { width: 26px; height: 26px; border-width: 3px; border-style: dashed; background: transparent; }
+.down.r-grab .bx { width: 20px; height: 20px; border-style: solid; background: #fff; }
+.down.r-grab .bx::after { opacity: 1; width: 6px; height: 6px; background: rgb(7,6,12); box-shadow: none; }
+.r-crosshair .bx { width: 4px; height: 4px; }
+.r-crosshair .bx::before { opacity: 1; width: 24px; height: 2px; } .r-crosshair .bx::after { opacity: 1; width: 2px; height: 24px; }
+.down.r-crosshair .bx::before { width: 12px; } .down.r-crosshair .bx::after { height: 12px; }
+.r-help .bx, .r-zoom .bx, .r-move .bx { width: 22px; height: 22px; }
+.r-help .bx::after { opacity: 1; content: '?'; background: none; box-shadow: none; color: rgb(7,6,12); }
+.r-zoom .bx { background: transparent; border-width: 3px; } .r-zoom .bx::after { opacity: 1; content: '+'; background: none; box-shadow: none; color: #fff; font-size: 16px; }
+.down.r-zoom .bx::after { content: '−'; }
+.r-move .bx { background: transparent; border-width: 3px; rotate: 45deg; } .r-move .bx::after { opacity: 1; width: 4px; height: 4px; }
+.r-resize .bx { width: 28px; height: 4px; }
+.r-resize .bx::before, .r-resize .bx::after { opacity: 1; width: 4px; height: 14px; }
+.r-resize .bx::before { left: 0; } .r-resize .bx::after { right: 0; }
+
+/* Legacy Slab: the arrow with a word tag, typed in one letter a frame. */
+.tag { position: absolute; left: 18px; top: 20px; padding: 4px 6px; background: #fff; color: rgb(7,6,12); box-shadow: 0 0 0 1.5px rgb(7,6,12); white-space: nowrap; font: 800 11px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.tag span { animation: cl-type 0s steps(1, end) both; }
+.down .tag { background: rgb(7,6,12); color: #fff; box-shadow: 0 0 0 1.5px #fff; }
+
+/* Legacy Lens: the flash box as a lens; it inverts what it covers. */
+#cur.l-lens { mix-blend-mode: difference; }
+.ln { position: absolute; width: 14px; height: 14px; translate: -50% -50%; box-sizing: border-box; background: #fff; border: 0 solid #fff; color: #000; display: grid; place-items: center; font: 800 15px/1 var(--slab);
+  transition: width var(--d100, 0.1s) steps(var(--n100, 3), end), height var(--d100, 0.1s) steps(var(--n100, 3), end), border-width var(--d100, 0.1s) steps(var(--n100, 3), end), background-color var(--d67, 0.067s) steps(var(--n67, 2), end); }
+.r-pointer .ln { width: 30px; height: 30px; }
+.down .ln { width: 40px; height: 40px; }
+.r-text .ln { width: 4px; height: 28px; }
+.r-disabled .ln { width: 18px; height: 18px; background: transparent; border-width: 3px; clip-path: polygon(0 0, 100% 0, 100% 35%, 35% 100%, 0 100%); }
+.r-progress .ln, .r-wait .ln { width: 16px; height: 16px; animation: cl-turn var(--d1200, 1.2s) steps(8, end) infinite; }
+.r-wait .ln { background: transparent; border-width: 4px; }
+.r-grab .ln { width: 28px; height: 28px; background: transparent; border-width: 3px; }
+.down.r-grab .ln { width: 22px; height: 22px; background: #fff; }
+.r-crosshair .ln { width: 30px; height: 3px; }
+.r-crosshair .ln::after { content: ''; position: absolute; width: 3px; height: 30px; background: #fff; }
+.r-help .ln { width: 26px; height: 26px; }
+.r-help .ln::after { content: '?'; }
+.r-zoom .ln { width: 34px; height: 34px; background: transparent; border-width: 3px; }
+.r-zoom .ln::after { content: '+'; color: #fff; font-size: 20px; }
+.down.r-zoom .ln::after { content: '−'; }
+.r-resize .ln { width: 34px; height: 8px; }
+.r-move .ln { width: 24px; height: 24px; rotate: 45deg; background: transparent; border-width: 3px; }
+
+/* Legacy Grid: hairlines across the stage, and a readout. */
+.gx { position: absolute; width: 7px; height: 7px; translate: -50% -50%; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); transition: width var(--d100, 0.1s) steps(var(--n100, 3), end), height var(--d100, 0.1s) steps(var(--n100, 3), end); }
+.r-pointer .gx, .down .gx { width: 13px; height: 13px; }
+.r-grab .gx { width: 15px; height: 15px; background: transparent; outline: 3px solid #fff; outline-offset: -3px; }
+.down.r-grab .gx { background: #fff; }
+.r-text .gx { width: 3px; height: 20px; }
+.r-disabled .gx { background: rgb(150,146,166); }
+#layer .gv, #layer .gh { position: absolute; left: 0; top: 0; background: oklch(1 0 0 / 0.38); }
+#layer .gv { width: 1px; height: 100%; }
+#layer .gh { height: 1px; width: 100%; }
+.l-grid.r-pointer .gv, .l-grid.r-pointer .gh, .l-grid.r-crosshair .gv, .l-grid.r-crosshair .gh { background: #fff; }
+.l-grid.r-text .gh, .l-grid.r-resize .gv { display: none; }
+.l-grid.r-grab .gv, .l-grid.r-grab .gh { background: oklch(1 0 0 / 0.18); }
+.l-grid.r-disabled .gv { background: repeating-linear-gradient(0deg, rgb(150,146,166) 0 4px, transparent 4px 10px); }
+.l-grid.r-disabled .gh { background: repeating-linear-gradient(90deg, rgb(150,146,166) 0 4px, transparent 4px 10px); }
+.l-grid.r-progress .gv, .l-grid.r-wait .gv { background: repeating-linear-gradient(0deg, #fff 0 6px, transparent 6px 14px); animation: cl-march var(--d470, 0.47s) steps(var(--n470, 7), end) infinite; }
+.l-grid.r-progress .gh, .l-grid.r-wait .gh { background: repeating-linear-gradient(90deg, #fff 0 6px, transparent 6px 14px); animation: cl-march var(--d470, 0.47s) steps(var(--n470, 7), end) infinite; }
+@keyframes cl-march { to { background-position: 14px 14px; } }
+.l-grid.down .gv { width: 3px; margin-left: -1px; background: #fff; }
+.l-grid.down .gh { height: 3px; margin-top: -1px; background: #fff; }
+#layer .rd { position: absolute; left: 0; top: 0; padding: 3px 5px; background: #fff; color: rgb(7,6,12); font: 800 10px/1 var(--slab); letter-spacing: var(--track-bar); white-space: nowrap; }
+.l-grid.down .rd { background: rgb(7,6,12); color: #fff; }
+
+/* Legacy Orbit: a dot and up to four satellites in the toy's ink. */
+.orb { position: absolute; left: 0; top: 0; rotate: var(--a, 0deg); }
+.oc, .os { position: absolute; left: 0; top: 0; translate: -50% -50%; box-shadow: 0 0 0 1.5px rgb(7,6,12); }
+.oc { width: 5px; height: 5px; background: #fff; transition: width var(--d100, 0.1s) steps(var(--n100, 3), end), height var(--d100, 0.1s) steps(var(--n100, 3), end); }
+.os { width: 6px; height: 6px; background: oklch(0.84 0.17 340); transform: translate(var(--x, 0), var(--y, 0)) scale(var(--s, 0)); transition: transform var(--d100, 0.1s) steps(var(--n100, 3), end), background-color var(--d67, 0.067s) steps(var(--n67, 2), end); }
+.r-default .os:nth-child(1) { --y: -12px; --s: 1; }
+.r-pointer .orb, .r-text .orb, .r-disabled .orb, .r-crosshair .orb, .r-resize .orb, .r-help .orb { rotate: 0deg; }
+.r-pointer .os:nth-child(1) { --x: -9px; --y: -9px; --s: 1.5; background: #fff; }
+.r-pointer .oc { width: 8px; height: 8px; }
+.r-text .oc { width: 3px; height: 18px; }
+.r-text .os:nth-child(1) { --y: -14px; --s: 1; } .r-text .os:nth-child(2) { --y: 14px; --s: 1; }
+.r-disabled .oc, .r-disabled .os { background: rgb(150,146,166); }
+.r-disabled .os:nth-child(1) { --y: 15px; --s: 1; }
+.r-progress .orb, .r-wait .orb { animation: cl-turn var(--d1200, 1.2s) steps(8, end) infinite; }
+.r-progress .os:nth-child(1), .r-wait .os:nth-child(1) { --y: -12px; --s: 1; }
+.r-wait .os:nth-child(2) { --y: 12px; --s: 1; }
+.r-grab .os:nth-child(1) { --x: -10px; --y: -10px; --s: 1; } .r-grab .os:nth-child(2) { --x: 10px; --y: -10px; --s: 1; }
+.r-grab .os:nth-child(3) { --x: 10px; --y: 10px; --s: 1; } .r-grab .os:nth-child(4) { --x: -10px; --y: 10px; --s: 1; }
+.down.r-grab .os:nth-child(1) { --x: -3px; --y: -3px; } .down.r-grab .os:nth-child(2) { --x: 3px; --y: -3px; }
+.down.r-grab .os:nth-child(3) { --x: 3px; --y: 3px; } .down.r-grab .os:nth-child(4) { --x: -3px; --y: 3px; }
+.down.r-grab .os { background: #fff; }
+.r-crosshair .os, .r-move .os { --s: 0.7; }
+.r-crosshair .os:nth-child(1), .r-move .os:nth-child(1) { --y: -12px; } .r-crosshair .os:nth-child(2), .r-move .os:nth-child(2) { --x: 12px; }
+.r-crosshair .os:nth-child(3), .r-move .os:nth-child(3) { --y: 12px; } .r-crosshair .os:nth-child(4), .r-move .os:nth-child(4) { --x: -12px; }
+.down.r-crosshair .os:nth-child(1) { --y: -6px; } .down.r-crosshair .os:nth-child(2) { --x: 6px; }
+.down.r-crosshair .os:nth-child(3) { --y: 6px; } .down.r-crosshair .os:nth-child(4) { --x: -6px; }
+.r-move .os { --s: 1; }
+.r-help .os:nth-child(1) { --x: 11px; --y: -11px; --s: 2; background: #fff; }
+.r-zoom .os:nth-child(1) { --x: -14px; --y: -14px; --s: 1; } .r-zoom .os:nth-child(2) { --x: 14px; --y: -14px; --s: 1; }
+.r-zoom .os:nth-child(3) { --x: 14px; --y: 14px; --s: 1; } .r-zoom .os:nth-child(4) { --x: -14px; --y: 14px; --s: 1; }
+.down.r-zoom .os:nth-child(1) { --x: -7px; --y: -7px; } .down.r-zoom .os:nth-child(2) { --x: 7px; --y: -7px; }
+.down.r-zoom .os:nth-child(3) { --x: 7px; --y: 7px; } .down.r-zoom .os:nth-child(4) { --x: -7px; --y: 7px; }
+.r-resize .os:nth-child(1) { --x: -14px; --s: 1; } .r-resize .os:nth-child(2) { --x: 14px; --s: 1; }
+.r-resize .oc { width: 16px; height: 3px; }
+
+
+/* ---------- the click layer: one effect at the click point ---------- */
+.ck { position: fixed; left: 0; top: 0; z-index: 97; pointer-events: none; }
+.ck i { position: absolute; box-sizing: border-box; }
+/* Ring: a square steps out from the point and leaves. */
+.ck-ring i { left: -20px; top: -20px; width: 40px; height: 40px; border: 3px solid #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12), inset 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-ring var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+@keyframes cl-ck-ring { from { transform: scale(0.2); } 66% { opacity: 1; } to { transform: scale(1); opacity: 0; } }
+/* Burst: four ticks fly out on the diagonals. */
+.ck-burst i { left: -1.5px; top: -5px; width: 3px; height: 10px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-burst var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+.ck-burst i:nth-child(1) { --r: 45deg; } .ck-burst i:nth-child(2) { --r: 135deg; } .ck-burst i:nth-child(3) { --r: 225deg; } .ck-burst i:nth-child(4) { --r: 315deg; }
+@keyframes cl-ck-burst { from { transform: rotate(var(--r)) translateY(-6px) scaleY(0.4); } 66% { opacity: 1; } to { transform: rotate(var(--r)) translateY(-22px); opacity: 0; } }
+/* Blip: a small square marks the point and blinks twice. */
+.ck-blip i { left: -4px; top: -4px; width: 8px; height: 8px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-blip var(--d400, 0.4s) steps(1, end) both; }
+@keyframes cl-ck-blip { 0% { visibility: visible; } 25% { visibility: hidden; } 50% { visibility: visible; } 75%, 100% { visibility: hidden; } }
+/* Cross: four ticks fly out on the axes. */
+.ck-cross i { left: -1.5px; top: -5px; width: 3px; height: 10px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-cross var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+@keyframes cl-ck-cross { from { transform: rotate(var(--r)) translateY(-6px) scaleY(0.4); } to { transform: rotate(var(--r)) translateY(-24px); } }
+/* A piece holds its last frame until the effect ends. */
+@keyframes cl-ck-hold { from, to { visibility: visible; } }
+.ck-cross i:nth-child(1), .ck-lock i:nth-child(1), .ck-corners i:nth-child(1) { --r: 0deg; } .ck-cross i:nth-child(2), .ck-lock i:nth-child(2), .ck-corners i:nth-child(2) { --r: 90deg; }
+.ck-cross i:nth-child(3), .ck-lock i:nth-child(3), .ck-corners i:nth-child(3) { --r: 180deg; } .ck-cross i:nth-child(4), .ck-lock i:nth-child(4), .ck-corners i:nth-child(4) { --r: 270deg; }
+/* Corners: four corner marks step out from the point. */
+.ck-corners i { left: 0; top: 0; width: 8px; height: 8px; animation: cl-ck-corners var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+.ck-corners i::before, .ck-corners i::after { content: ''; position: absolute; box-sizing: border-box; border: 0 solid rgb(7,6,12); }
+.ck-corners i::before { left: -1.5px; top: -1.5px; width: 11px; height: 11px; border-top-width: 6px; border-left-width: 6px; }
+.ck-corners i::after { left: 0; top: 0; width: 8px; height: 8px; border-color: #fff; border-top-width: 3px; border-left-width: 3px; }
+@keyframes cl-ck-corners { from { transform: rotate(var(--r)) translate(-5px, -5px); } to { transform: rotate(var(--r)) translate(-22px, -22px); } }
+/* Lock: four ticks close on the point, hold, and cut. */
+.ck-lock i { left: -1.5px; top: -5px; width: 3px; height: 10px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-lock-in var(--d133, 0.133s) steps(var(--n133, 4), end) both, cl-ck-hold var(--d200, 0.2s); }
+@keyframes cl-ck-lock-in { from { transform: rotate(var(--r)) translateY(-28px); } to { transform: rotate(var(--r)) translateY(-9px); } }
+/* Echo: two squares step out, one after the other. */
+.ck-echo i { left: -15px; top: -15px; width: 30px; height: 30px; border: 3px solid #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12), inset 0 0 0 1.5px rgb(7,6,12); transform: scale(0); animation: cl-ck-echo var(--d200, 0.2s) steps(var(--n200, 6), end); }
+@keyframes cl-ck-echo { from { transform: scale(0.2); } to { transform: scale(1.1); } }
+.ck-echo i:nth-child(2) { animation-delay: var(--d100, 0.1s); }
+/* Diamond: a square on its point steps out and leaves. */
+.ck-diamond i { left: -14px; top: -14px; width: 28px; height: 28px; border: 3px solid #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12), inset 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-diamond var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+@keyframes cl-ck-diamond { from { transform: rotate(45deg) scale(0.2); } to { transform: rotate(45deg) scale(1.1); } }
+/* Fringe: a red and a blue copy part from a white square, then meet. */
+.ck-fringe i { left: -6px; top: -6px; width: 12px; height: 12px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); --x: 0; animation: cl-ck-fringe-in var(--d133, 0.133s) steps(var(--n133, 4), end) both, cl-ck-hold var(--d200, 0.2s); }
+.ck-fringe i:nth-child(1) { background: rgb(255,0,0); --x: -1; } .ck-fringe i:nth-child(2) { background: rgb(0,0,255); --x: 1; }
+@keyframes cl-ck-fringe-in { from { transform: translate(calc(var(--x) * 10px), calc(var(--x) * -4px)); } to { transform: none; } }
+/* Chips: four small squares fly out on the diagonals. */
+.ck-chips i { left: -2.5px; top: -2.5px; width: 5px; height: 5px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-chips var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+.ck-chips i:nth-child(1) { --x: -1; --y: -1; } .ck-chips i:nth-child(2) { --x: 1; --y: -1; } .ck-chips i:nth-child(3) { --x: 1; --y: 1; } .ck-chips i:nth-child(4) { --x: -1; --y: 1; }
+@keyframes cl-ck-chips { from { transform: translate(calc(var(--x) * 4px), calc(var(--y) * 4px)); } to { transform: translate(calc(var(--x) * 20px), calc(var(--y) * 20px)); } }
+/* Scan: one line steps down across the point. */
+.ck-scan i { left: -14px; top: -1.5px; width: 28px; height: 3px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-scan var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
+@keyframes cl-ck-scan { from { transform: translateY(-13px); } to { transform: translateY(13px); } }
+/* Invert: a square turns the page under it, then a small one, then off. */
+.ck.ck-invert { mix-blend-mode: difference; }
+.ck-invert i { left: -14px; top: -14px; width: 28px; height: 28px; background: #fff; animation: cl-ck-invert var(--d133, 0.133s) steps(1, end) both; }
+@keyframes cl-ck-invert { 0% { transform: none; } 50%, 100% { transform: scale(0.4); } }
+/* Stair: three squares step away from the cursor, then leave. */
+.ck-stair i { left: -4px; top: -4px; width: 7px; height: 7px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-s1 var(--d267, 0.267s) steps(1, end) both; }
+.ck-stair i:nth-child(1) { transform: translate(-6px, -6px); } .ck-stair i:nth-child(2) { transform: translate(-14px, -14px); animation-name: cl-ck-s2; } .ck-stair i:nth-child(3) { transform: translate(-22px, -22px); animation-name: cl-ck-s3; }
+@keyframes cl-ck-s1 { 0%, 100% { visibility: visible; } }
+@keyframes cl-ck-s2 { 0% { visibility: hidden; } 25%, 100% { visibility: visible; } }
+@keyframes cl-ck-s3 { 0% { visibility: hidden; } 50%, 100% { visibility: visible; } }
+
+/* Look 6, Bracket: a dot, and corners that lock on to the target. */
+.dot { position: absolute; width: 6px; height: 6px; translate: -50% -50%; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); }
+.down .dot { width: 10px; height: 10px; }
+.r-disabled .dot { background: rgb(150,146,166); }
+.brk { position: absolute; filter: drop-shadow(0 0 0.8px rgb(7,6,12)) drop-shadow(0 0 0.8px rgb(7,6,12)); }
+.brk.lock { transition: left var(--d100, 0.1s) steps(var(--n100, 3), end), top var(--d100, 0.1s) steps(var(--n100, 3), end), width var(--d100, 0.1s) steps(var(--n100, 3), end), height var(--d100, 0.1s) steps(var(--n100, 3), end); }
+.brk i { position: absolute; width: 8px; height: 8px; border: 0 solid #fff; }
+.brk i:nth-child(1) { left: 0; top: 0; border-width: 3px 0 0 3px; }
+.brk i:nth-child(2) { right: 0; top: 0; border-width: 3px 3px 0 0; }
+.brk i:nth-child(3) { right: 0; bottom: 0; border-width: 0 3px 3px 0; }
+.brk i:nth-child(4) { left: 0; bottom: 0; border-width: 0 0 3px 3px; }
+.brk.r-disabled i { border-color: rgb(150,146,166); }
+.brk.r-disabled.lock { animation: cl-jolt var(--d133, 0.133s) steps(var(--n133, 4), end); }
+.brk.r-progress i, .brk.r-wait i { animation: cl-blink var(--d800, 0.8s) steps(1, end) infinite; }
+.brk.r-progress i:nth-child(2), .brk.r-wait i:nth-child(2) { animation-delay: var(--d200, 0.2s); }
+.brk.r-progress i:nth-child(3), .brk.r-wait i:nth-child(3) { animation-delay: var(--d400, 0.4s); }
+.brk.r-progress i:nth-child(4), .brk.r-wait i:nth-child(4) { animation-delay: var(--d600, 0.6s); }
+.brk.down.lock { animation: cl-bflash var(--d100, 0.1s) steps(var(--n100, 3), end); }
+@keyframes cl-bflash { 0%, 33% { background: #fff; } 100% { background: transparent; } }
+
+/* Look 8, Pixel: one-bit sprites in held frames. */
+.pf { visibility: hidden; }
+.pf:first-child { visibility: visible; }
+@keyframes cl-pf2 { 0%, 49.9% { visibility: visible; } 50%, 100% { visibility: hidden; } }
+@keyframes cl-pf3 { 0%, 33.2% { visibility: visible; } 33.3%, 100% { visibility: hidden; } }
+
+/* Look 11, Split: three colour channels; they part as you move. */
+.ch { position: absolute; left: 0; top: 0; mix-blend-mode: screen; transition: transform var(--d67, 0.067s) steps(var(--n67, 2), end); }
+.burst .ch.c0 { animation: cl-sr var(--d133, 0.133s) steps(var(--n133, 4), end); }
+.burst .ch.c2 { animation: cl-sb var(--d133, 0.133s) steps(var(--n133, 4), end); }
+/* A morph puts the drawing in place, so it does not enter again. */
+.art.mo .fx.pop, .art.mo .fx.in, .art.mo .fx.out { animation: none; }
+.art.tw .ch { animation: none; }
+.art.drift .ch { transition: none; }
+@keyframes cl-sr { from { transform: translate(5px, -2px); } to { transform: none; } }
+@keyframes cl-sb { from { transform: translate(-5px, 2px); } to { transform: none; } }
+
+/* Look 12, Mark: the wordmark's eight colours. */
+@property --mk { syntax: "<color>"; inherits: true; initial-value: #fff; }
+#cur.l-mark .art.wave { animation: cl-wave var(--d267, 0.267s) both; animation-timing-function: steps(1, end); }
+@keyframes cl-wave {
+  0% { --mk: oklch(0.72 0.22 328); } 12.5% { --mk: oklch(0.68 0.2 300); } 25% { --mk: oklch(0.74 0.16 250); } 37.5% { --mk: oklch(0.82 0.13 205); }
+  50% { --mk: oklch(0.84 0.16 150); } 62.5% { --mk: oklch(0.88 0.16 110); } 75% { --mk: oklch(0.86 0.16 84); } 87.5% { --mk: oklch(0.74 0.2 28); } 100% { --mk: #fff; } }
+
+/* Look 13, Hairline: thin lines; a hover or a press fills them white. */
+.l-hairline .art svg, .ghost.l-hairline svg { filter: drop-shadow(0 0 0.8px rgb(7,6,12)) drop-shadow(0 0 0.8px rgb(7,6,12)); }
+.l-hairline .art [fill="#fff"] { fill: transparent; stroke: #fff; stroke-width: 1.25px; transition: fill var(--d100, 0.1s) steps(var(--n100, 3), end); }
+.l-hairline .art path[fill="none"][stroke="rgb(7,6,12)"] { display: none; }
+.l-hairline .art path[stroke="#fff"] { stroke-width: 1.25px; }
+.l-hairline.r-pointer .art [fill="#fff"], .l-hairline.down .art [fill="#fff"] { fill: #fff; }
+
+/* Look 14, Stamp: each press and each new target leaves a flash box. */
+.sp { position: absolute; width: 8px; height: 8px; translate: -50% -50%; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); transition: width var(--d100, 0.1s) steps(var(--n100, 3), end), height var(--d100, 0.1s) steps(var(--n100, 3), end); }
+.r-text .sp { width: 3px; height: 20px; }
+.r-pointer .sp { width: 10px; height: 10px; }
+.r-disabled .sp { background: rgb(150,146,166); }
+.r-grab .sp { width: 14px; height: 14px; background: transparent; outline: 3px solid #fff; outline-offset: -3px; }
+.down.r-grab .sp { background: #fff; }
+.r-progress .sp, .r-wait .sp { animation: cl-turn var(--d1200, 1.2s) steps(8, end) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  #cur, #cur *, #cur *::before, #cur *::after, #layer *, .sgb { animation: none !important; transition: none !important; }
+}
+
+/* Diamond: a facet fill, and a diamond-shaped flash. */
+#cur.l-diamond { --fbs: 44px !important; }
+#cur.l-diamond .fb { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+
+/* Loading forms: each runs in held steps. */
+.fx.trace { animation: cl-trace var(--d800, 0.8s) steps(var(--n800, 8), end) infinite; }
+@keyframes cl-trace { to { stroke-dashoffset: -32; } }
+.fx.flip { animation: cl-flip var(--d1200, 1.2s) infinite; animation-timing-function: steps(1, end); }
+@keyframes cl-flip { 0%, 50%, 100% { transform: scaleX(1); } 12.5%, 37.5%, 62.5%, 87.5% { transform: scaleX(0.55); } 25%, 75% { transform: scaleX(0.12); } }
+.fx.ffa { animation: cl-ffa var(--d1200, 1.2s) steps(1, end) infinite; }
+.fx.ffb { animation: cl-ffb var(--d1200, 1.2s) steps(1, end) infinite; }
+@keyframes cl-ffa { 0% { visibility: visible; } 25% { visibility: hidden; } 75% { visibility: visible; } }
+@keyframes cl-ffb { 0% { visibility: hidden; } 25% { visibility: visible; } 75% { visibility: hidden; } }
+/* Quad: one cell of four is lit; the lit one steps round. */
+.fx.qd { animation: cl-qd var(--d800, 0.8s) steps(1, end) infinite; }
+.fx.qd.q1 { animation-delay: calc(var(--d800, 0.8s) * -0.75); } .fx.qd.q2 { animation-delay: calc(var(--d800, 0.8s) * -0.5); } .fx.qd.q3 { animation-delay: calc(var(--d800, 0.8s) * -0.25); }
+@keyframes cl-qd { 0% { visibility: visible; } 25%, 100% { visibility: hidden; } }
+/* Part: two halves draw back to the edges, then meet. */
+.fx.pl, .fx.pr { animation: cl-part var(--d1200, 1.2s) steps(1, end) infinite; }
+.fx.pl { transform-origin: left center; } .fx.pr { transform-origin: right center; }
+@keyframes cl-part { 0%, 75%, 100% { transform: scaleX(1); } 25%, 67% { transform: scaleX(0.72); } 33%, 58% { transform: scaleX(0.36); } 42% { transform: scaleX(0); } }
+/* Turn: a square in eight steps a turn. */
+.fx.spin { animation: cl-turn var(--d1200, 1.2s) steps(8, end) infinite; }
+/* Beat: full, mid, small, mid. */
+.fx.beat { animation: cl-beat var(--d800, 0.8s) steps(1, end) infinite; }
+@keyframes cl-beat { 0%, 100% { transform: scale(1); } 25%, 75% { transform: scale(0.7); } 50% { transform: scale(0.4); } }
+/* Levels: three bars, each one step behind the last. */
+.fx.lv { transform-origin: center bottom; animation: cl-lv var(--d800, 0.8s) steps(1, end) infinite; }
+.fx.lv.l1 { animation-delay: calc(var(--d800, 0.8s) * -0.75); } .fx.lv.l2 { animation-delay: calc(var(--d800, 0.8s) * -0.5); }
+@keyframes cl-lv { 0%, 100% { transform: scaleY(0.3); } 25%, 75% { transform: scaleY(0.65); } 50% { transform: scaleY(1); } }
+.fx.stk { animation: var(--d1200, 1.2s) steps(1, end) infinite; }
+.fx.stk.k0 { animation-name: cl-k0; } .fx.stk.k1 { animation-name: cl-k1; } .fx.stk.k2 { animation-name: cl-k2; }
+@keyframes cl-k0 { 0%, 100% { visibility: visible; } }
+@keyframes cl-k1 { 0% { visibility: hidden; } 33.3%, 100% { visibility: visible; } }
+@keyframes cl-k2 { 0% { visibility: hidden; } 66.6%, 100% { visibility: visible; } }
+
+/* Negative: the page blends the cursor by difference. */
+#cur.l-negative { mix-blend-mode: difference; }
+
+/* Pixel: the set drawn at a third of its size, then scaled up hard. */
+.pxl { position: absolute; left: 0; top: 0; max-width: none; width: 12px; height: 12px; transform: scale(3); transform-origin: 0 0; image-rendering: pixelated; }
+
+</style>
+</head>
+<body>
+<aside class="rail" aria-label="Cursor controls">
+  <h1>Cursor lab</h1>
+  <output id="pick" aria-live="polite"></output>
+  <section><span class="lbl" title="Click a pick again to leave it">Legacy <i>LG</i></span><div class="grp" id="legacy"></div></section>
+  <section><span class="lbl">Style <i>ST</i></span><div class="grp" id="short"></div><p id="note"></p></section>
+  <section><span class="lbl">Shape <i>SH</i></span><div class="grp" id="tog"></div></section>
+  <section><span class="lbl">Loading <i>LD</i></span><div class="grp" id="lod"></div></section>
+  <section><span class="lbl">Click <i>CL</i></span><div class="grp" id="clk"></div></section>
+  <section class="set"><span class="lbl">Frames a second</span><div class="grp" id="fps"></div></section>
+  <section><label class="lbl" for="size">Size <i id="sizev"></i></label><input type="range" id="size" min="100" max="300" step="10"></section>
+  <section><label class="lbl" for="travel" title="Split parts its colours only above this speed">Split above <i id="travelv"></i></label><input type="range" id="travel" min="0" max="2000" step="25"></section>
+  <section><span class="lbl">Ground <i>GR</i></span><div class="grp" id="gnd"></div></section>
+  <section><label class="lbl" for="toy">Accent, from a toy</label><div class="acc"><i></i><select id="toy"><option value="">Signal pink</option></select></div></section>
+  <p class="keys">Keys: 1 to 9 and arrows for style, C shape, L loading, K click, F frames, G ground, B bar entry, 0 system cursor. Shift steps back.</p>
+</aside>
+<main>
+  <div id="strip"></div>
+  <div id="field" class="sg-ui"></div>
+</main>
+<script src="../shared/heavyscroll.js"></script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

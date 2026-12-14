@@ -39,11 +39,13 @@ __pycache__/
 
 # Core shell modules build from their sibling TypeScript sources.
 /shared/stim.js
+/shared/crtscreen.js
 /shared/control-inspect.js
 /shared/signal-core.js
 /shared/signal.js
 /shared/signal-tray.js
 /shared/intro.js
+/shared/nudge.js
 
 /shared/mobile.js
 
@@ -56,12 +58,14 @@ __pycache__/
 
 # Shared FX modules build from their sibling TypeScript sources.
 /shared/volnoise.js
+/shared/oilfire.js
 /shared/clouddeck.js
 /shared/ocean.js
 /shared/ocean-recipe.js
 /shared/ocean-sky.js
 /shared/ocean-surface.js
 /shared/foamfluid.js
+/shared/photon2d.js
 /shared/fluid2d.js
 /shared/smoke2d.js
 /shared/spray.js
@@ -69,20 +73,21 @@ __pycache__/
 /shared/splash.js
 /shared/seasplash.js
 /shared/foamfield.js
-/shared/seascape.js
+/shared/waterscape.js
 /shared/three-post.js
 /shared/probecam.js
 /shared/probecam-tsl.js
 /shared/film.js
 /shared/film-tsl.js
+/shared/screenlight-tsl.js
+/shared/film-gl.js
 /shared/jet.js
 /shared/backend.js
 /shared/figures.js
+/shared/wetglass-sim.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js
-# The TSL star kit builds from its sibling TypeScript sources.
-/shared/star/*.js
 
 # Delegate run logs from tools/delegate.sh.
 .delegate/

@@ -122,8 +122,11 @@ const JOINT = 25, KICK = [[0, 1], [2.6, 1], [16, 0.45], [18.6, 0.45]];
 // The oncoming train: front x, length, speed; it comes every one to two and a half minutes.
 // QA can call the first one sooner with ?opp=seconds.
 // QA can slow the oncoming train with ?oppv= to see its detail.
+// QA: ?still holds our train; ?oppat=<m> parks the oncoming train that far ahead.
+const STILL = qs.has('still'), OPPAT = qs.has('oppat') ? +qs.get('oppat')! : null;
 const opp = { on: false, x: 0, len: 210, v: qs.has('oppv') ? +qs.get('oppv')! : 31, next: qs.has('opp') ? +qs.get('opp')! : 25 + Math.random() * 40 };
 function oncoming(dt: number) {
+  if (OPPAT !== null) { opp.on = true; opp.x = camX + OPPAT; opp.v = 0; OUTU.uOpp.value.set(opp.x, opp.len, 1, speed / 40); return; }
   if (!opp.on && time > opp.next && speed > 4) { opp.on = true; opp.x = camX + 1600; opp.len = Math.random() < 0.5 ? 150 : 210; }
   if (opp.on) {
     opp.x -= opp.v * dt;
@@ -486,7 +489,7 @@ function runFlow(dt: number) {
 }
 function update(dt: number, pace: number) {
   // The train rolls at speed while awake and slows to a stop when idle.
-  let cap = target * pace;
+  let cap = STILL ? 0 : target * pace;
   if (stopX === null || stopX < camX - 2) stopX = nextStop(camX);
   if (dwell > 0) {
     cap = 0;

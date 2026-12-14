@@ -8,6 +8,7 @@
 //   camera.position.copy(st.eye); camera.lookAt(st.target);
 
 import { dayAt } from '../shared/daytime.js';
+import { buildSky } from './stagesky.js';
 
 // A seeded draw, so every path and every fxHash run builds the same street.
 
@@ -457,28 +458,9 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   });
 
   // The distance (stimming-w1xu): a sky dome, far ground, hills and a skyline, with haze from depth.
-  // The dome is unlit and vertex-coloured: a gradient from dayAt()'s palette, warmer toward the sun's azimuth.
-  const sunAz = new THREE.Vector3(-8, 0, 6).normalize();
-  const domeGeo = new THREE.SphereGeometry(160, 48, 32);
-  domeGeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(domeGeo.getAttribute('position').count * 3), 3));
-  const dome = new THREE.Mesh(domeGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
-  group.add(dome);
-  const pos = domeGeo.getAttribute('position');
-  const dir = new THREE.Vector3(), c = new THREE.Color(), h = new THREE.Color();
-  const zenith = new THREE.Color(), coolH = new THREE.Color(), warmH = new THREE.Color();
-  const paintDome = (zen, mid, band) => {
-    zenith.setRGB(...zen); coolH.setRGB(...mid); warmH.setRGB(...band);
-    const attr = domeGeo.getAttribute('color');
-    for (let i = 0; i < pos.count; i++) {
-      dir.fromBufferAttribute(pos, i).normalize();
-      const warm = Math.pow(Math.max(0, dir.x * sunAz.x + dir.z * sunAz.z), 3);
-      h.copy(coolH).lerp(warmH, warm);
-      c.copy(h).lerp(zenith, Math.pow(Math.max(0, dir.y), 0.55));
-      if (dir.y < 0) c.copy(h).multiplyScalar(0.55); // below the horizon: the ground haze
-      attr.setXYZ(i, c.r, c.g, c.b);
-    }
-    attr.needsUpdate = true;
-  };
+  // The dome, the sky light, the key, the environment and the haze come from stagesky.js.
+  const skyKit = buildSky(THREE, group);
+  const { dome, environment, fog } = skyKit;
   // Far ground, out to the hills.
   const far = new THREE.Mesh(new THREE.PlaneGeometry(400, 213), new THREE.MeshBasicMaterial({ color: 0x1a2333 }));
   far.rotation.x = -Math.PI / 2; far.position.set(0, -0.03, -93.5);
@@ -787,46 +769,12 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   const lamp = new THREE.PointLight(0xffb36a, 30 + 70 * D.lamps, 0, 2);
   lamp.position.copy(head.position);
   group.add(lamp);
-  // The sky's ambient is dayAt()'s zenith palette; the sun is its key light, colour and direction.
-  const sky = new THREE.HemisphereLight(new THREE.Color(...D.ambient), 0x1a1816, 1.2);
-  group.add(sky);
-  const dusk = new THREE.DirectionalLight(new THREE.Color(...D.light), 0.7 * D.level);
-  dusk.position.set(...D.key.map(c => c * 40));
-  group.add(dusk);
-  // The environment: the same sky painted as an equirectangular texture, for the cars' paint
-  // and the window glass. No renderer needed; the caller sets scene.environment.
-  const env = document.createElement('canvas'); env.width = 256; env.height = 128;
-  const ec = env.getContext('2d'), img = ec.createImageData(256, 128);
-  const sunA = Math.atan2(sunAz.x, sunAz.z);
-  const paintEnv = (zen, mid, band) => {
-    zenith.setRGB(...zen); coolH.setRGB(...mid); warmH.setRGB(...band);
-    for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) {
-      const el = Math.cos((y / 127) * Math.PI), az = (x / 255) * Math.PI * 2 - Math.PI;
-      const warm = Math.pow(Math.max(0, Math.cos(az - sunA)), 3);
-      c.copy(coolH).lerp(warmH, warm).lerp(zenith, Math.pow(Math.max(0, el), 0.55));
-      if (el < 0) c.multiplyScalar(0.3);
-      const i = (y * 256 + x) * 4;
-      img.data[i] = Math.min(255, Math.round(255 * Math.pow(c.r, 1 / 2.2)));
-      img.data[i + 1] = Math.min(255, Math.round(255 * Math.pow(c.g, 1 / 2.2)));
-      img.data[i + 2] = Math.min(255, Math.round(255 * Math.pow(c.b, 1 / 2.2)));
-      img.data[i + 3] = 255;
-    }
-    ec.putImageData(img, 0, 0);
-    environment.needsUpdate = true;
-  };
-  const environment = new THREE.CanvasTexture(env);
-  environment.mapping = THREE.EquirectangularReflectionMapping;
-  environment.colorSpace = THREE.SRGBColorSpace;
-  const fog = new THREE.FogExp2(0x33415c, 0.006);
   // setHour moves every light and the sky to a new hour, without rebuilding the street.
   const setHour = (next) => {
     const d = dayAt(next);
     lamp.intensity = 30 + 70 * d.lamps;
     head.material.emissiveIntensity = 0.2 + 5.8 * d.lamps;
-    sky.color.setRGB(...d.ambient);
-    dusk.color.setRGB(...d.light);
-    dusk.intensity = 0.7 * d.level;
-    dusk.position.set(...d.key.map(k => k * 40));
+    skyKit.set(d);
     neon.intensity = 10 * d.lamps;
     sign.material.emissiveIntensity = 0.4 + 1.6 * d.lamps;
     for (const m of winMats) m.emissiveIntensity = 0.25 + 1.35 * d.lamps;
@@ -834,9 +782,6 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     beacon.intensity = 400 * d.lamps;
     for (const [qh, ql] of quayHeads) { qh.material.emissiveIntensity = 0.2 + 5.8 * d.lamps; ql.intensity = 20 + 50 * d.lamps; }
     warn.emissiveIntensity = 1 + 5 * d.lamps;
-    paintDome(d.sky.zen, d.sky.mid, d.sky.band);
-    paintEnv(d.sky.zen, d.sky.mid, d.sky.band);
-    fog.color.setRGB(...d.sky.mid);
   };
   setHour(hour);
   return {

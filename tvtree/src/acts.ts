@@ -9,7 +9,7 @@ import { party, startParty } from './screens/party.ts';
 import { startWatch, watch } from './screens/watch.ts';
 import { carried, carry, dropCarried } from './screens/pass.ts';
 import { toggleLantern } from './play/lantern.ts';
-import { setRemoteActs, setRemoteEyes } from './play/remote.ts';
+import { setRemoteActs } from './play/remote.ts';
 import { picked, shake } from './input.ts';
 import { zoom, zoomTo } from './view/camera.ts';
 import { wake } from './loop.ts';
@@ -36,16 +36,6 @@ export const ACTS = {
 function powerAll(on: boolean) {
   for (const s of sets) setTimeout(() => powerSet(s, on), waveDelay(s, 140));
 }
-// Eyes is disabled while it would do nothing.
-let actState = '';
-export function syncActs() {
-  const calm = party.phase === 'idle' && !watch.on;
-  const eyes = calm && sets.filter(s => s.power && s.lost === 0).length >= 3, any = sets.some(s => s.power);
-  const st = `${+eyes}${+any}`;
-  if (st === actState) return;
-  actState = st;
-  setRemoteEyes(eyes);
-}
 // The remote has the buttons; these keys do the same.
 const ACT_KEYS: Record<string, ActName | undefined> = { s: 'shuffle', e: 'eyes', o: 'power', t: 'tune', l: 'lantern' };
 addEventListener('keydown', e => {
@@ -61,5 +51,5 @@ addEventListener('keydown', e => {
 });
 export type ActName = keyof typeof ACTS;
 // The remote's buttons run these; Mute flips the shell's sound.
-const REMOTE: Record<string, () => void> = { power: ACTS.power, shuffle: ACTS.shuffle, eyes: ACTS.eyes, tune: ACTS.tune, mute: () => ui.sound.toggle() };
+const REMOTE: Record<string, () => void> = { power: ACTS.power, shuffle: ACTS.shuffle, tune: ACTS.tune, mute: () => ui.sound.toggle() };
 setRemoteActs(a => { REMOTE[a]?.(); wake(); });

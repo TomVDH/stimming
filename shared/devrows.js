@@ -16,6 +16,8 @@
 
 import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
+import { FILM, FILM_RANGE, FINISH_RANGE } from './film.js';
+import { CRT } from './crtscreen.js';
 
 /**
  * One argument: key, label, low, high, step, module default, hint, call.
@@ -41,6 +43,25 @@ export const DEV_ROWS = {
   ] },
   output: { group: 'Output', rows: [
     ['exposure', 'Exposure', 0.2, 3, 0.01, 1, 'Scales the light before the tone curve.'],
+  ] },
+  // opalLook(stone): the numbers of one stone. Defaults are black opal (OPAL_DEFAULT in opal.js).
+  opal: { group: 'Opal', rows: [
+    ['play', 'Play of colour', 0, 2.5, 0.01, 1, 'How bright the flashing domains are.'],
+    ['pin', 'Pinfire', 0, 2.5, 0.01, 1, 'The small bright points.'],
+    ['width', 'Flash width', 0.3, 2.5, 0.01, 1, 'How wide a flash is. Wide flashes show more of a domain at once.'],
+    ['cell', 'Cell size', 1, 3, 0.01, 1, 'The size of the domains. Large cells make a honeycomb.'],
+    ['warp', 'Warp', 0, 2, 0.01, 1, 'How far the domain borders wander.'],
+    ['edge', 'Border', 0.2, 3, 0.01, 1, 'How wide the dull border between domains is.'],
+    ['trans', 'Clarity', 0.3, 1, 0.01, 0.68, 'How much light passes each colour layer. Low hides the deep layers.'],
+    ['bodyR', 'Body R', 0, 1, 0.001, 0.011, 'The red of the stone\u2019s body.'],
+    ['bodyG', 'Body G', 0, 1, 0.001, 0.014, 'The green of the stone\u2019s body.'],
+    ['bodyB', 'Body B', 0, 1, 0.001, 0.024, 'The blue of the stone\u2019s body.'],
+    ['milk', 'Milk', 0, 3, 0.01, 1, 'The blue haze in the crown.'],
+    ['vein', 'Veins', 0, 1, 0.01, 0, 'Above 0 the opal shows only in veins; the rest is ironstone.'],
+    ['iron', 'Ironstone', 0, 3, 0.01, 1, 'How bright the ironstone between the veins is.'],
+    ['red', 'Red share', 0, 1, 0.01, 0.34, 'The share of domains that flash red. It builds the table again.'],
+    ['green', 'Green share', 0, 1, 0.01, 0.4, 'The share that flash green. Blue fills the rest. It builds the table again.'],
+    ['dead', 'Dead share', 0, 0.8, 0.01, 0.16, 'The share of domains with no order. It builds the table again.'],
   ] },
   // flFlare(size, vec3(veil, streak, ghost)); flBuoy(size, vec3(orb, streak, ghost), vec4(thin, len, orbFall, spread), warmth).
   flare: { group: 'Flare', rows: [
@@ -117,6 +138,57 @@ export const DEV_ROWS = {
     ['fog', 'Fog', 0, 1, 0.01, 0, 'Mist over the glass.'],
     ['grow', 'Fog patches', 0, 1, 0.01, 0, 'Mist patches creep in from the frame.'],
     ['scale', 'Drop scale', 0.1, 2, 0.001, 0.45, 'Lower makes bigger drops.'],
+  ] },
+  // Film: the look (film.ts FILM) and the finish multipliers (1 is Star Chart).
+  // Ranges and defaults come from film.ts. filmRows() in film-dev.js wires them.
+  film: { group: 'Film', rows: [
+    ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps, 'Frames a second the toy draws.'],
+    ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend, 'Share of the last frame kept in the new one.'],
+    ['shutter', 'Motion blur', ...FILM_RANGE.shutter, 0.01, FILM.shutter, 'How far a moving pixel smears.'],
+    ['grain', 'Grain', ...FINISH_RANGE, 0.01, 1, 'Film grain. 1 is Star Chart\u2019s.'],
+    ['split', 'Colour split', ...FINISH_RANGE, 0.01, 1, 'Red and blue part toward the frame\u2019s edge.'],
+    ['hal', 'Halation', ...FINISH_RANGE, 0.01, 1, 'Red glow round bright light.'],
+    ['dirt', 'Lens dirt', ...FINISH_RANGE, 0.01, 1, 'Smudges that catch the light. Needs a light from the toy.'],
+    ['roll', 'Roll-off', ...FINISH_RANGE, 0.01, 1, 'Highlights fade to a warm white.'],
+  ] },
+  // createPhoton2D() in photon2d.ts. Changes restart the build.
+  photon2d: { group: 'Photon2D', rows: [
+    ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, 8, 'Grid cells per wavelength. More cells make longer waves.'],
+    ['average', 'Average steps', 40, 720, 20, 240, 'Steps that average the light, per wavelength.'],
+    ['warm', 'Warm-up', 0.5, 3, 0.05, 1.75, 'Time for the wave to cross the grid before the average.'],
+    ['sponge', 'Edge sponge', 8, 96, 1, 48, 'Width of the soft edge that stops reflections, in cells.'],
+    ['exposure', 'Exposure', 0.2, 6, 0.05, 1.6, 'Brightness of the colour image.'],
+    ['live', 'Live wave', 0, 1.5, 0.05, 0.6, 'Strength of the moving wave while it builds.'],
+  ] },
+  // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
+  slowtv: { group: 'Slow TV', rows: [
+    ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],
+    ['sleep', 'Sleep after (min)', 0.5, 60, 0.5, 10, 'Time without input before the run-out.'],
+    ['settle', 'Run-out (s)', 0, 60, 1, 20, 'Time for the motion to end before sleep.'],
+    ['gain', 'Calm sound', 0, 1, 0.05, 0.2, 'The sound factor in calm.'],
+    ['notice', 'Notice', 0, 1, 1, 1, '1 shows the line at first calm.'],
+  ] },
+  // CRT screen (crtscreen.ts): the tube face. Defaults are the Oscilloscope's.
+  crt: { group: 'CRT', rows: [
+    ['warp', 'Bulge', 0, 0.12, 0.001, CRT.warp, 'Barrel curve of the tube face.'],
+    ['fill', 'Fill corners', 0, 1, 1, CRT.fill, '1 stretches the face to the stage corners.'],
+    ['fringe', 'Colour fringe', 0, 0.03, 0.0005, CRT.fringe, 'Red and blue part toward the edge.'],
+    ['edge', 'Rim', 0.25, 4, 0.05, CRT.edge, 'Width of the dark rim round the face.'],
+    ['mask', 'Grille', 0, 1, 0.01, CRT.mask, 'Aperture grille strength.'],
+    ['scan', 'Scanlines', 0, 1, 0.01, CRT.scan, 'Scanline strength.'],
+    ['hud', 'HUD light', 0, 3, 0.01, CRT.hud, 'Brightness of the drawn labels.'],
+    ['haloNear', 'HUD halo', 0, 1, 0.01, CRT.haloNear, 'Close glow round the labels.'],
+    ['haloWide', 'HUD halo wide', 0, 1, 0.01, CRT.haloWide, 'Wide glow round the labels.'],
+    ['echo', 'Cable echo', 0, 0.3, 0.005, CRT.echo, 'A faint copy of the picture to the right.'],
+    ['mono', 'One colour', 0, 1, 1, CRT.mono, '1 for a one-colour phosphor.'],
+    ['vig', 'Corner falloff', 0, 1, 0.01, CRT.vig, 'How dark the corners get.'],
+    ['vigIn', 'Falloff start', 0, 2, 0.01, CRT.vigIn, 'Where the corners start to fall off.'],
+    ['vigOut', 'Falloff end', 0, 2, 0.01, CRT.vigOut, 'Where the falloff is full.'],
+    ['sheen', 'Sheen', 0, 0.05, 0.001, CRT.sheen, 'Dull reflection high on the left.'],
+    ['roll', 'Roll band', 0, 0.2, 0.005, CRT.roll, 'The band that rolls down the raster.'],
+    ['dust', 'Dust', 0, 3, 0.01, CRT.dust, 'Dust specks on the glass.'],
+    ['smudge', 'Smudges', 0, 3, 0.01, CRT.smudge, 'Smudges that spread the glow.'],
+    ['ghost', 'Ghosting', 0, 0.95, 0.01, CRT.ghost, 'Share of the last frame that trails.'],
   ] },
   // Probe cameras: each row is a value of the look, not a scale.
   // Picking a camera fills the rows with its preset (probeFlat in probecam.ts).
@@ -225,6 +297,50 @@ export const DEV_ROWS = {
     ['reach', 'Halo reach', 0.01, 0.5, 0.01, 0.1, 'How far the halo reaches, in frame heights.'],
     ['flat', 'Flat', 0, 1, 0.01, 0, 'Reads the colour, not the light: white cloud is bright.'],
     ['invert', 'Invert', 0, 1, 0.01, 0, 'Dark shows bright, as heat through thin cloud.'],
+  ] },
+  // shared/screenlight-tsl.ts: the call is the GI model, SSGI or GTAO.
+  gi: { group: 'Screen GI', rows: [
+    ['shadeOn', 'Shade on', 0, 1, 1, 1, 'Contact shade in the corners and under things. 0 turns it off.'],
+    ['bounceOn', 'Bounce on', 0, 1, 1, 1, 'Light that bounces off one surface onto the next. 0 turns it off.', 'ssgi'],
+    ['slices', 'Slices', 1, 4, 1, 2, 'Directions each pixel searches. More is smoother and slower.', 'ssgi'],
+    ['steps', 'Steps', 1, 32, 1, 8, 'Samples along each direction.', 'ssgi'],
+    ['radius', 'Radius', 1, 25, 0.1, 12, 'How far bounce light and shade reach, in metres.', 'ssgi'],
+    ['spread', 'Spread', 1, 3, 0.01, 2, 'Keeps the samples near the pixel. Higher holds near detail.', 'ssgi'],
+    ['thick', 'Thickness', 0.01, 10, 0.01, 1, 'How deep a surface counts as solid, in metres.', 'ssgi'],
+    ['back', 'Back light', 0, 1, 0.01, 0, 'Light that the backs of surfaces give.', 'ssgi'],
+    ['aoAmt', 'Shade', 0, 4, 0.01, 1.5, 'The strength of the contact shade.', 'ssgi'],
+    ['giAmt', 'Bounce', 0, 100, 0.1, 10, 'The strength of the bounced light.', 'ssgi'],
+    ['gRadius', 'Radius', 0.05, 4, 0.01, 2, 'How far the shade reaches, in metres.', 'gtao'],
+    ['gThick', 'Thickness', 0.01, 8, 0.01, 4, 'How deep a surface counts as solid, in metres.', 'gtao'],
+    ['gScale', 'Strength', 0, 3, 0.01, 1.5, 'The strength of the shade.', 'gtao'],
+    ['gFalloff', 'Falloff', 0, 1, 0.01, 0.5, 'How fast the shade fades with distance.', 'gtao'],
+    ['gSamples', 'Samples', 4, 32, 1, 16, 'Samples for each pixel. More is smoother and slower.', 'gtao'],
+    ['gRes', 'Resolution', 0.25, 1, 0.05, 0.5, 'The shade buffer’s size, as a share of the frame.', 'gtao'],
+    ['taa', 'Smoothing', 0, 1, 1, 1, 'Blends frames to remove the noise. 0 shows the raw noise.'],
+    ['denoise', 'Denoise', 0, 2, 1, 1, 'Filters shade and bounce before smoothing. 0 off, 1 spatial, 2 temporal (SSGI only).'],
+    ['dnRadius', 'Denoise radius', 1, 10, 0.1, 5, 'How far the filter reaches, in pixels.'],
+    ['dnLuma', 'Light edges', 0, 20, 0.1, 5, 'Keeps edges between light and dark. Higher blurs across them less.'],
+    ['dnDepth', 'Depth edges', 0, 20, 0.1, 5, 'Keeps edges between near and far things.'],
+    ['dnNormal', 'Normal edges', 0, 20, 0.1, 5, 'Keeps edges where surfaces turn.'],
+  ] },
+  // shared/screenlight-tsl.ts: the call is the SSR model, Mirror or Stochastic.
+  ssr: { group: 'Screen reflections', rows: [
+    ['quality', 'Quality', 0, 1, 0.01, 0.5, 'Steps each ray takes. 1 is the most.'],
+    ['reach', 'Reach', 0, 200, 0.5, 60, 'How far a ray travels, in metres.'],
+    ['rThick', 'Thickness', 0, 2, 0.001, 0.5, 'How deep a surface counts as a hit, in metres.'],
+    ['amount', 'Strength', 0, 2, 0.01, 1, 'The strength of the reflection.'],
+    ['edge', 'Edge fade', 0, 0.5, 0.01, 0.2, 'Fades reflections near the frame edge, as a share of the frame.'],
+    ['clamp', 'Clamp', 1, 50, 0.1, 10, 'The brightest pixel a reflection can show.'],
+    ['res', 'Resolution', 0.25, 1, 0.05, 1, 'The reflection buffer’s size, as a share of the frame.'],
+    ['refine', 'Refine', 0, 1, 1, 0, 'A search that pins each hit. Sharper and slower.'],
+    ['blur', 'Blur', 1, 3, 1, 2, 'Blur quality for rough surfaces.', 'mirror'],
+    ['nonMetal', 'Non-metals', 0, 1, 1, 1, 'Stone, paint and wet road reflect too, not only metal.', 'mirror'],
+    ['bias', 'Mirror bias', 0, 1, 0.01, 0.5, 'Pulls rays toward the mirror direction. Less noise.', 'stochastic'],
+    ['denoise', 'Denoise', 0, 2, 1, 1, 'Filters the reflection before smoothing. 0 off, 1 spatial, 2 temporal.'],
+    ['rDnRadius', 'Denoise radius', 1, 10, 0.1, 5, 'How far the filter reaches, in pixels.'],
+    ['rDnLuma', 'Light edges', 0, 20, 0.1, 5, 'Keeps edges between light and dark. Higher blurs across them less.'],
+    ['rDnDepth', 'Depth edges', 0, 20, 0.1, 5, 'Keeps edges between near and far things.'],
+    ['rDnNormal', 'Normal edges', 0, 20, 0.1, 5, 'Keeps edges where surfaces turn.'],
   ] },
 };
 

@@ -2,9 +2,17 @@ import * as THREE from 'three';
 import { initPage, sound, audioKit, oklchRgb, css as okCss, onQuality, pixelRatio, stage, pageReady } from '../../shared/stim.js';
 stage('libs');
 import { intro as playIntro } from '../../shared/intro.js';
-import { FLASHGUARD } from '../../shared/flashguard.js';
+import { OUTPUT } from '../../shared/output.js';
+// The guard patches the bloom's high pass, so it loads first.
+import '../../shared/flashguard-three.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { bloomPass, type Bloom } from '../../shared/three-post.js';
+import { createPhoton2D, PHOTON2D_DEFAULTS, type Photon2D, type Photon2DParams } from '../../shared/photon2d.js';
+import { moduleRows } from '../../shared/devrows.js';
+import { fxPreset, fxStored } from '../../shared/fx-presets.js';
+import type { SettingRow } from '../../shared/stim.js';
 
-type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
+type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'drop' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
 type RGB = [number, number, number];
 type WeightedBin = [number, number];
 type Point = [number, number, number];
@@ -24,7 +32,7 @@ interface Piece {
   x: number; y: number; r: number; g: Geometry; snap: number | null;
   z: number; z0: number; zp: number; base: boolean; dying: boolean;
   acc: Float32Array; pc: HTMLCanvasElement | true; px: CanvasRenderingContext2D; img: ImageData;
-  pipAt: Point; pipStamp: number; big: boolean; slot: number;
+  pipAt: Point; pipStamp: number; big: boolean; slot: number; glass: number;
 }
 interface Strip {
   c: HTMLCanvasElement; x: CanvasRenderingContext2D; img: ImageData;
@@ -54,7 +62,7 @@ interface GLState {
   };
   seg: THREE.Mesh; sb: THREE.InterleavedBuffer; shG: THREE.BufferGeometry;
   shU: { uRes: { value: THREE.Vector2 }; uK: { value: number } }; sheet: THREE.Mesh;
-  down: THREE.RawShaderMaterial; up: THREE.RawShaderMaterial; comp: THREE.RawShaderMaterial;
+  bloom: Bloom; copy: THREE.RawShaderMaterial; comp: THREE.RawShaderMaterial;
   full: THREE.Mesh;
 }
 
@@ -64,6 +72,7 @@ playIntro({ ready: pageReady() });
 const KINDS: { value: Exclude<Kind, 'source'>; label: string; icon: string }[] = [
   { value: 'prism', label: 'Prism', icon: '<svg viewBox="0 0 16 16"><path d="M8 2.2l6.2 11H1.8z"/></svg>' },
   { value: 'lens', label: 'Convex lens', icon: '<svg viewBox="0 0 16 16"><path d="M8 1.8c2.4 2.2 2.4 10.2 0 12.4c-2.4-2.2-2.4-10.2 0-12.4z"/></svg>' },
+  { value: 'drop', label: 'Water drop', icon: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/></svg>' },
   { value: 'dlens', label: 'Concave lens', icon: '<svg viewBox="0 0 16 16"><path d="M4.6 1.8h6.8c-2 2.6-2 9.8 0 12.4h-6.8c2-2.6 2-9.8 0-12.4z"/></svg>' },
   { value: 'mirror', label: 'Mirror', icon: '<svg viewBox="0 0 16 16"><rect class="solid" x="6.9" y="1.5" width="2.2" height="13" rx="0.5" transform="rotate(35 8 8)"/></svg>' },
   { value: 'convex', label: 'Convex mirror', icon: '<svg viewBox="0 0 16 16"><path d="M1.5 8h4.5"/><path d="M12 2a10 10 0 0 0 0 12"/><path class="solid" d="M13.6 2.6a10 10 0 0 0 0 10.8h1.4a10 10 0 0 1 0-10.8z"/></svg>' },
@@ -86,24 +95,136 @@ const SALTS = [
   { id: 'ba', label: 'Barium', sym: 'Ba', col: [0.86, 0.13, 125],
     lines: [[553.5, 1], [455.4, 0.2], [493.4, 0.2], [487, 0.3, 5], [513, 0.5, 6], [524, 0.55, 6], [534, 0.45, 6]] },
 ] as Salt[];
+// Tray icons for the light: a beam, a laser line, or a flame symbol.
+const RAY = ['oklch(0.66 0.22 28)', 'oklch(0.86 0.17 95)', 'oklch(0.78 0.2 145)', 'oklch(0.66 0.16 250)', 'oklch(0.58 0.22 300)'];
+const SV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">';
+const beamIcon = (c: string) => `${SV}<path d="M6.5 8h8" stroke="${c}" stroke-width="4" stroke-opacity="0.25"/><path d="M6.5 8h8" stroke="${c}" stroke-width="1.6"/><rect x="1.2" y="5.6" width="5.3" height="4.8" rx="1.2"/></svg>`;
+const whiteIcon = `${SV}<path d="M0.8 9.2l5.4-1.4" stroke-width="1.6"/><path d="M7.6 3.2l3.8 7.6H3.8z"/>${RAY.map((c, i) => `<path d="M9.6 7.4l5.6 ${(i * 1.2 - 0.6).toFixed(1)}" stroke="${c}" stroke-width="1.2"/>`).join('')}</svg>`;
+const flameIcon = (sym: string, c: string) => `${SV}<circle cx="8" cy="8" r="6.2" stroke="${c}"/><text x="8" y="10.6" text-anchor="middle" font-size="7" font-weight="700" fill="${c}" stroke="none">${sym}</text></svg>`;
 const LIGHTS = [
-  { value: '-1', label: 'White light', dot: 'oklch(0.97 0.01 90)' },
-  { value: '20', label: 'Red laser', dot: 'oklch(0.64 0.24 28)' },
-  { value: '10', label: 'Green laser', dot: 'oklch(0.82 0.24 142)' },
-  { value: '1', label: 'Violet laser', dot: 'oklch(0.58 0.24 300)' },
-  ...SALTS.map(e => ({ value: e.id, label: `${e.label} lamp`, dot: okCss(e.col) })),
+  { value: '-1', label: 'White light', dot: 'oklch(0.97 0.01 90)', group: 'White', preview: whiteIcon },
+  { value: '20', label: 'Red laser', dot: 'oklch(0.64 0.24 28)', group: 'Lasers', preview: beamIcon('oklch(0.64 0.24 28)') },
+  { value: '10', label: 'Green laser', dot: 'oklch(0.82 0.24 142)', group: 'Lasers', preview: beamIcon('oklch(0.82 0.24 142)') },
+  { value: '1', label: 'Violet laser', dot: 'oklch(0.58 0.24 300)', group: 'Lasers', preview: beamIcon('oklch(0.58 0.24 300)') },
+  ...SALTS.map(e => ({ value: e.id, label: `${e.label} lamp`, dot: okCss(e.col), group: 'Flame lamps', preview: flameIcon(e.sym, okCss(e.col)) })),
 ];
+// Each view shows the same table another way.
+const LOOKS = [
+  { value: 'lit', label: 'Lit', about: 'The glass and the light in their natural colours.',
+    preview: `${SV}<path d="M0.8 9.2l5.4-1.4" stroke-width="1.6"/><path d="M7.6 3.2l3.8 7.6H3.8z" fill="currentColor" fill-opacity="0.2"/>${RAY.map((c, i) => `<path d="M9.6 7.4l5.6 ${(i * 1.2 - 0.6).toFixed(1)}" stroke="${c}" stroke-width="1.2"/>`).join('')}</svg>` },
+  { value: 'false', label: 'False colour', about: 'Each colour of the rainbow gets its own shade on a smooth scale, so neighbouring colours are easy to tell apart.',
+    preview: `${SV}<path d="M2 12.5L8 3.5l6 9z"/>${['oklch(0.4 0.16 290)', 'oklch(0.58 0.14 230)', 'oklch(0.72 0.15 165)', 'oklch(0.85 0.16 110)', 'oklch(0.94 0.12 95)'].map((c, i) => `<path d="M${3 + i * 2.5} 14.5h2" stroke="${c}" stroke-width="2"/>`).join('')}</svg>` },
+  { value: 'index', label: 'Refractive index', about: 'Each piece of glass is tinted by how strongly it bends light, and its value is written on it.',
+    preview: `${SV}${[[1.5, 'oklch(0.45 0.1 250)'], [6, 'oklch(0.62 0.13 200)'], [10.5, 'oklch(0.8 0.15 140)']].map(([x, c], i) => `<path d="M${(x as number) + 2} ${4 + i}l2.2 ${10 - i}h-4.4z" fill="${c}" fill-opacity="0.6" stroke="${c}"/>`).join('')}</svg>` },
+  { value: 'pol', label: 'Polarisation', about: 'Light that bounces off glass turns cyan, and light that passes through turns faintly pink. At one exact angle the bounced light is entirely cyan.',
+    preview: `${SV}<path d="M1 4l6 4" stroke="white"/><path d="M7 8l8-5" stroke="oklch(0.82 0.14 200)" stroke-width="1.4"/><path d="M7 8l8 4" stroke="oklch(0.7 0.2 340)" stroke-width="1.4"/><path d="M1 12h14" stroke-width="0.8"/></svg>` },
+  { value: 'heat', label: 'Intensity', about: 'Each beam is coloured by how much light it carries, from dark red for faint beams to white for the brightest.',
+    preview: `${SV}${['oklch(0.3 0.12 20)', 'oklch(0.5 0.2 30)', 'oklch(0.72 0.18 55)', 'oklch(0.9 0.14 95)', 'oklch(0.98 0.03 100)'].map((c, i) => `<path d="M${1.5 + i * 2.8} ${13 - i * 2.2}v${1 + i * 2.2}" stroke="${c}" stroke-width="2.2"/>`).join('')}</svg>` },
+  { value: 'waves', label: 'Waves', about: 'The light is shown as waves. The picture builds over a few seconds, one colour at a time, and shows where waves spread and overlap.',
+    preview: `${SV}<path d="M1 5c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0"/><path d="M1 10c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0" stroke-opacity="0.55"/></svg>` },
+  { value: 'rays', label: 'Wireframe', about: 'Every piece is drawn as a simple outline.',
+    preview: `${SV}<path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6" stroke-width="0.8"/>${[3, 8, 13].map(x => `<circle cx="${x}" cy="15" r="0.5" fill="currentColor" stroke="none"/>`).join('')}</svg>` },
+];
+// The view keeps its own key; the old wire toggle seeds it once.
+const LOOK_KEY = 'stimming.prism.view';
+const readLook = () => {
+  try {
+    const v = localStorage.getItem(LOOK_KEY);
+    if (v && LOOKS.some(x => x.value === v)) return v;
+    return localStorage.getItem('stimming.prism.wire') === '1' ? 'rays' : 'lit';
+  } catch { return 'lit'; }
+};
+let look = readLook();
+// The bar icon: Star Chart's filter in its mount.
+const FILTER = '<svg class="sl-turn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M8.6 10.2a4 4 0 0 1 2.6-2.4"/></svg>';
+const lookLabel = () => `View: ${LOOKS.find(v => v.value === look)!.label}`;
+interface LookTray { toggle(): void; sync(): void; }
+const lookTray = () => { try { return ui.action('view')?.tray as LookTray | null ?? null; } catch { return null; } };
+function setLook(v: string) {
+  look = v;
+  wire = v === 'rays';
+  geomDirty = true;
+  try { localStorage.setItem(LOOK_KEY, v); } catch { /* storage is optional */ }
+  const act = ui.action('view');
+  if (act) act.label = lookLabel();
+  wake();
+}
+// Sellmeier terms per glass: [B, C] pairs, wavelength in micrometres.
+const GLASSES = [
+  { value: 'water', label: 'Water', about: 'Bends light the least and spreads the colours only a little.', t: [[0.5684027565, 0.005101829712], [0.1726177391, 0.01821153936], [0.02086189578, 0.02620722293], [0.1130748688, 10.69792721]] },
+  { value: 'crown', label: 'Crown', about: 'Ordinary window and lens glass, with a moderate bend and a narrow rainbow.', t: [[1.03961212, 0.00600069867], [0.231792344, 0.0200179144], [1.01046945, 103.560653]] },
+  { value: 'flint', label: 'Flint', about: 'Glass with lead in it, which bends light more and spreads the colours wider than crown glass.', t: [[1.34533359, 0.00997743871], [0.209073176, 0.0470450767], [0.937357162, 111.886764]] },
+  { value: 'dense', label: 'Dense flint', about: 'Heavy lead glass that spreads the colours wider than any other glass here.', t: [[1.73759695, 0.013188707], [0.313747346, 0.0623068142], [1.89878101, 155.23629]] },
+  { value: 'diamond', label: 'Diamond', about: 'Bends light more than any glass, so light often bounces around inside before it gets out.', t: [[0.3306, 0.030625], [4.3356, 0.011236]] },
+];
+// A tray icon: the glass shape and a fan as wide as its dispersion.
+const fan = (x: number, y: number, w: number) => RAY.map((c, i) => `<path d="M${x} ${y}l5.5 ${(((i - 2) / 2) * w).toFixed(2)}" stroke="${c}" stroke-width="1.2"/>`).join('');
+const GLASS_ICON: Record<string, string> = {
+  crown: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 0.8)}`,
+  flint: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 1.6)}`,
+  dense: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 2.6)}`,
+  water: `<path d="M6 2.5c2.6 3.4 3.6 5.2 3.6 6.8a3.6 3.6 0 0 1-7.2 0c0-1.6 1-3.4 3.6-6.8z"/>${fan(9.6, 9, 1)}`,
+  diamond: `<path d="M3 5.5l1.8-2.5h5.4L12 5.5 7.5 13z"/><path d="M3 5.5h9M5.6 5.5l1.9 7.5 1.9-7.5"/>`,
+};
+const glassIcon = (v: string) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">${GLASS_ICON[v]}</svg>`;
+// Glasses run by refractive index; crown is the default.
+const CROWN = 1;
+const sellmeier = (t: number[][], l: number) => Math.sqrt(1 + t.reduce((a, [B, C]) => a + (B * l * l) / (l * l - C), 0));
+const EXPERIMENTS = [
+  { value: 'split', label: 'Split', about: 'One prism splits white light into a band of colours.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4l4 7H3z"/><path d="M1 9l4.5-1.5M8.5 8l6 2M8.5 8l6 4"/></svg>' },
+  { value: 'recombine', label: 'Recombine', about: 'A second prism, turned the other way, bends the colours back together into white light.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 3l3 5.5h-6zM11.5 13.5l-3-5.5h6z"/><path d="M1 7l2-.5M13 9.5l2.5-.5"/></svg>' },
+  { value: 'tir', label: 'Reflect inside', about: 'The light meets the back of the prism too steeply to leave, so all of it reflects inside the glass.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M8 2.5l6 10.5H2z"/><path d="M1 6.5l6 2 2.5 4.5"/></svg>' },
+  { value: 'rainbow', label: 'Rainbow', about: 'Light enters a drop of water, reflects once off its back and leaves split into colours, as it does in a rainbow.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><circle cx="9" cy="8" r="5"/><path d="M1 4.5l7.5-.3 5 4.5-7.5 4"/></svg>' },
+  { value: 'screen', label: 'Spectrum', about: 'A screen catches the band of colours and shows which colours the lamp gives off.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4l3 5.5H2z"/><path d="M7 7l6 2M7 7l6 4"/><path d="M14 6.5v6.5"/></svg>' },
+];
+// A click already toggles a ribbon tray; only a key press should.
+let byKey = false;
+addEventListener('keydown', () => { byKey = true; setTimeout(() => { byKey = false; }); }, true);
+const isGlass = (p: Piece | undefined) => !!p && (p.kind === 'prism' || p.kind === 'lens' || p.kind === 'dlens' || p.kind === 'drop');
+// The picked glass piece shows its own glass; otherwise the last pick.
+const glassOf = () => (isGlass(pieces[sel]) ? pieces[sel].glass : glassPick);
+const glassLabel = () => `${FILTER}<span>${GLASSES[glassOf()].label}</span>`;
+const glassTray = () => { try { return ui.action('glass')?.tray as LookTray | null ?? null; } catch { return null; } };
+function setGlass(v: string) {
+  const i = Math.max(0, GLASSES.findIndex(g => g.value === v));
+  if (isGlass(pieces[sel])) pieces[sel].glass = i;
+  else { glassPick = i; for (const p of pieces) if (isGlass(p)) p.glass = i; }
+  syncGlass();
+  geomDirty = true;
+  wake();
+}
+function syncGlass() {
+  const act = ui.action('glass');
+  if (act) act.label = glassLabel();
+}
+// Photon2D values: the module's default, then the preset, then Dev.
+const phoVals: Record<string, number> = { ...PHOTON2D_DEFAULTS, ...fxPreset('prism', 'photon2d'), ...fxStored('prism', 'photon2d', Object.keys(PHOTON2D_DEFAULTS)) };
 const ui = initPage({ id: 'prism', bar: {
-  choice: { label: 'Light', display: 'stepper', value: '-1', options: LIGHTS, onPick: v => setLight(v) },
+  dev: moduleRows('photon2d', phoVals, () => phoTune()) as SettingRow[],
+  choice: { label: 'Light', display: 'stepper', ribbon: true, value: '-1', options: LIGHTS, onPick: v => setLight(v) },
   actions: [
-    // The bar's button opens the pieces in a tray; the A key opens the palette below.
-    { verb: 'add', noun: 'Piece', key: 'A', onPress: () => palette.toggle(),
-      tray: { title: 'Pieces', hint: 'Click or drag', touchHint: 'Tap or drag', options: KINDS, onPick: v => { addPiece(v as Kind); panel.focus({ preventScroll: true }); } } },
-    { verb: 'clear', key: 'C', onPress: () => clearAll() },
-  ],
-  settings: [
-    // The toggle keeps the old stored key, stimming.prism.wire.
-    { type: 'toggle', id: 'wire', label: 'Wireframe', value: false, persist: true, onToggle: on => { wire = on; wake(); } },
+    // A tile drops the piece into the light; a drag up places it.
+    { verb: 'add', noun: 'Piece', key: 'A', onPress: () => { if (byKey) palette.toggle(); }, tray: {
+      ribbon: true, title: 'Pieces', closeKey: 'A', get: () => '',
+      options: KINDS.map(k => ({ value: k.value, label: k.label, preview: SV + k.icon.slice(k.icon.indexOf('>') + 1).replace(/class="solid"/g, 'fill="currentColor" stroke="none"') })),
+      onPick: v => { addPiece(v as Kind); panel.focus({ preventScroll: true }); } } },
+    // The Glass tray sets the picked piece, or every glass piece.
+    { verb: 'glass', label: `${FILTER}<span>${GLASSES[CROWN].label}</span>`, key: 'G', onPress: () => { if (byKey) glassTray()?.toggle(); }, tray: {
+      ribbon: true, title: 'Glass', options: GLASSES.map(({ value, label, about }) => ({ value, label, about, preview: glassIcon(value) })), closeKey: 'G',
+      get: () => GLASSES[glassOf()].value, onPick: v => { setGlass(v); panel.focus({ preventScroll: true }); } } },
+    // The View tray picks how the table draws (Tom, 2026-12-13).
+    { verb: 'view', label: lookLabel(), key: 'W', onPress: () => { if (byKey) lookTray()?.toggle(); }, tray: {
+      ribbon: true, title: 'View', options: LOOKS, closeKey: 'W', get: () => look, onPick: v => { setLook(v); panel.focus({ preventScroll: true }); } } },
+    // An experiment rebuilds the table from the opening layout.
+    { verb: 'experiment', noun: 'Experiment', key: 'X', onPress: () => { if (byKey) (ui.action('experiment')?.tray as LookTray | null)?.toggle(); }, tray: {
+      ribbon: true, title: 'Experiments', options: EXPERIMENTS, closeKey: 'X', get: () => '', onPick: v => { loadExperiment(v); panel.focus({ preventScroll: true }); } } },
+    // Reset puts the table back as it opened (Tom, 2026-12-13).
+    { verb: 'reset', key: 'R', onPress: () => reset() },
   ],
   reset: () => reset(),
   quality: true,
@@ -112,52 +233,16 @@ const ui = initPage({ id: 'prism', bar: {
   help: [['drag', 'Move a piece'], ['drag', 'Turn a piece by its ring'], ['drag', 'Move the view'], ['scroll', 'Change the size of a piece'], ['scroll', 'Zoom the view'],
     ['double-click', 'Reset the view'], ['tab', 'Select the next piece'], ['← → ↑ ↓', 'Move the piece'], ['Q E', 'Turn the piece'],
     ['+ -', 'Change the size of the piece'], ['delete', 'Remove the piece'], ['esc', 'Release the piece'], ['0', 'Reset the view'],
-    ['A', 'Add a piece'], ['C', 'Clear the table']],
+    ['A', 'Add a piece'], ['G', 'Change the glass'], ['W', 'Change the view'], ['X', 'Load an experiment'], ['R', 'Reset the table']],
 } });
 const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
-/* ---------- the piece palette ---------- */
-// Tap a tile to drop the piece into the light; drag it to place it.
-const palette = (() => {
-  const el = document.createElement('div');
-  el.className = 'palette';
-  el.hidden = true;
-  el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', 'Pieces');
-  el.innerHTML = `<div class="palette-hd"><span>Pieces</span><em aria-hidden="true">${matchMedia('(pointer: coarse)').matches ? 'Tap or drag' : 'Click or drag'}</em></div><div class="grid"></div>`;
-  const grid = el.querySelector('.grid')!;
-  for (const k of KINDS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tile';
-    b.dataset.kind = k.value;
-    b.innerHTML = `${k.icon}<span>${k.label}</span>`;
-    b.addEventListener('click', () => { close(); addPiece(k.value); panel.focus({ preventScroll: true }); });
-    grid.append(b);
-  }
-  panel.parentElement!.append(el);
-  // The palette hangs off the bar's + Piece button.
-  const btn = () => [...document.querySelectorAll<HTMLElement>('.sg-bar .sg-act')].find(b => /\+\s*Piece/i.test(b.textContent) && b.getClientRects().length);
-  // The palette opens above its button and stays inside the stage.
-  function place() {
-    const b = btn(), fr = panel.parentElement!.getBoundingClientRect();
-    if (!b) return;
-    const r0 = b.getBoundingClientRect();
-    el.classList.toggle('wide', r0.top - fr.top < 330);
-    const r = r0, w = el.offsetWidth, h = el.offsetHeight;
-    const x = clamp(r.left - fr.left, 12, Math.max(12, fr.width - w - 12)), y = Math.max(12, r.top - fr.top - h - 8);
-    el.style.transform = `translate(${x}px, ${y}px)`;
-  }
-  function open() { el.hidden = false; place(); btn()?.setAttribute('aria-expanded', 'true'); el.querySelector<HTMLElement>('.tile')?.focus({ preventScroll: true }); }
-  // Bar v3's sheet, when Bar v3 draws the bar.
-  const tray = () => ui.action('add')?.tray;
-  function close() { tray()?.open(false); if (el.hidden) return; el.hidden = true; btn()?.setAttribute('aria-expanded', 'false'); }
-  document.addEventListener('pointerdown', e => { if (!el.hidden && !el.contains(e.target as Node | null) && !btn()?.contains(e.target as Node | null)) close(); }, true);
-  document.addEventListener('keydown', e => { if (!el.hidden && e.key === 'Escape') { e.preventDefault(); close(); panel.focus({ preventScroll: true }); } }, true);
-  addEventListener('resize', () => { if (!el.hidden) place(); });
-  return { open, close, toggle: () => { const t = tray(); if (t) t.open(); else if (el.hidden) open(); else close(); }, get isOpen() { return tray()?.isOpen ?? !el.hidden; } };
-})();
+// The Pieces tray is the bar's ribbon; the palette only reaches it.
+const palette = {
+  toggle: () => (ui.action('add')?.tray as LookTray | null | undefined)?.toggle(),
+  close: () => ui.action('add')?.tray?.open?.(false),
+};
 // A laser is one wavelength bin, so it never splits.
-let lightBin = -1, wire = ui.setting('wire').value;
+let lightBin = -1, wire = look === 'rays';
 const dropB = panel.querySelector<HTMLButtonElement>('.drop')!;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
@@ -196,8 +281,8 @@ const enc = (v: number) => (v <= 0.0031308 ? 12.92 * v : 1.055 * clamp(v) ** (1 
 const rgb = (L: number, C: number, h: number): number[] => oklchRgb(L, C, h).map(v => Math.round(v * 255));
 const css = (L: number, C: number, h: number, a = 1) => okCss([L, C, h], a);
 
-/* ---------- light: 24 wavelengths, Cauchy glass ---------- */
-const NK = 24, L0 = 0.405, L1 = 0.69, CA = 1.5, CB = 0.028;
+/* ---------- light: 24 wavelengths, Sellmeier glass ---------- */
+const NK = 24, L0 = 0.405, L1 = 0.69;
 // Element lines follow the 24 bins and white in every table.
 // A band is three lines across its width.
 const XL: number[] = [];
@@ -211,13 +296,17 @@ for (const e of SALTS) {
 }
 const NT = NK + 1 + XL.length;
 const LAM = Float64Array.from({ length: NT }, (_, k) => (k < NK ? L0 + ((L1 - L0) * k) / (NK - 1) : k === NK ? 0.55 : XL[k - NK - 1]));
-const NI = LAM.map(l => CA + CB / (l * l));
-const NW = CA + CB / 0.55 ** 2;
+// Real dispersion is too narrow to see on a desk.
+// One factor widens every glass alike, so crown fans as it did before.
+const DX = 0.112 / (sellmeier(GLASSES[CROWN].t, L0) - sellmeier(GLASSES[CROWN].t, L1));
+const NWG = GLASSES.map(g => sellmeier(g.t, 0.55));
+const NIG = GLASSES.map((g, i) => LAM.map(l => NWG[i] + DX * (sellmeier(g.t, l) - NWG[i])));
+const NW = NWG[CROWN];
 // COL holds one sRGB colour per wavelength.
 // The last entry is white.
 // LINC holds linear light per wavelength.
 // Each LINC channel sums to one.
-const COL: number[][] = [], CORE: number[][] = [], LINC: number[][] = [];
+const COL: number[][] = [], CORE: number[][] = [], LINC: number[][] = [], COLL: number[][] = [], CORL: number[][] = [];
 {
   const g = (x: number, m: number, s1: number, s2: number) => { const t = (x - m) / (x < m ? s1 : s2); return Math.exp(-0.5 * t * t); };
   const raw: number[][] = [], sum = [0, 0, 0];
@@ -258,6 +347,9 @@ const COL: number[][] = [], CORE: number[][] = [], LINC: number[][] = [];
   // Each element lamp has one beam colour, its flame colour.
   for (const e of SALTS) { e.ci = COL.length; COL.push(rgb(...e.col)); LINC.push(oklchRgb(...e.col).map(x => x ** 2.2)); }
   for (const c of COL) CORE.push(c.map(v => Math.round(lerp(v, 255, 0.4))));
+  // The GPU sums light in linear values and encodes once at the end.
+  for (const c of COL) COLL.push(c.map(v => (v / 255) ** 2.2));
+  for (const c of CORE) CORL.push(c.map(v => (v / 255) ** 2.2));
 }
 const WHITE = NK;
 // The lamp's unsplit beam: its colour, and the lines it splits into.
@@ -280,19 +372,22 @@ const SPEC = {
   prism: { side: 0.2 },
   lens: { a: 0.12, t: 0.08 },
   dlens: { a: 0.12, tc: 0.016, rl: 0.2 },
+  drop: { a: 0.11 },
   mirror: { len: 0.24, th: 0.02 },
   convex: { a: 0.12, rc: 0.34, th: 0.024 },
   concave: { a: 0.12, rc: 0.34, th: 0.024 },
   sensor: { len: 0.2, th: 0.028 },
   gram: { len: 0.24, th: 0.028 },
 };
-const NAMES: Record<string, string> = { prism: 'prism', lens: 'convex lens', dlens: 'concave lens', mirror: 'flat mirror', convex: 'convex mirror', concave: 'concave mirror', sensor: 'sensor pad', gram: 'spectrogram' };
+const NAMES: Record<string, string> = { prism: 'prism', lens: 'convex lens', dlens: 'concave lens', drop: 'water drop', mirror: 'flat mirror', convex: 'convex mirror', concave: 'concave mirror', sensor: 'sensor pad', gram: 'spectrogram' };
 // Pads catch light on their front face: the sensor pad and the spectrogram.
 const isPad = (p: Piece) => p.kind === 'sensor' || p.kind === 'gram';
 const BASE_SIDE = 0.3, MAXADD = 10, BEAM = 0.028;
 const curved = (p: Piece) => p.kind === 'convex' || p.kind === 'concave';
+// New glass pieces take the last glass picked.
+let glassPick = CROWN;
 const make = (kind: Kind, extra: Partial<Piece> = {}): Piece => ({
-  kind, ...SPEC[kind], u: 0.5, v: 0.5, rot: 0, k: 1, x: 0, y: 0, r: 0, g: {}, snap: null, z: 1, z0: 1, zp: 1, base: false, dying: false, ...extra,
+  kind, glass: glassPick, ...SPEC[kind], u: 0.5, v: 0.5, rot: 0, k: 1, x: 0, y: 0, r: 0, g: {}, snap: null, z: 1, z0: 1, zp: 1, base: false, dying: false, ...extra,
 } as Piece);
 let pieces: Piece[] = [make('source', { base: true }), make('prism', { side: BASE_SIDE, base: true })];
 // The view zooms and pans the table: screen = table * VZ + (VX, VY).
@@ -358,6 +453,10 @@ function build(p: Piece) {
     g.bx = p.x - c * off;
     g.by = p.y - s * off;
     p.r = a;
+  } else if (p.kind === 'drop') {
+    // A drop is one disc of water.
+    g.R = p.a * Sz;
+    p.r = g.R;
   } else if (p.kind === 'dlens') {
     // The concave lens is a slab with a disc cut from each face.
     const a = p.a * Sz, R = p.rl * Sz, off = (p.tc * Sz) / 2 + R;
@@ -397,16 +496,23 @@ function build(p: Piece) {
 }
 
 /* ---------- ray tracing ---------- */
-const EPS = 1e-4, IMIN = 0.012, MAXD = 48, MAXS = 6000, SK = 11, SG = 10, SHK = 7, MAXH = 4000;
-const STK = new Float64Array(SK * 2048), SEG = new Float64Array(MAXS * SG), GLI = new Float32Array(3000 * 5), EDG = new Float32Array(1500 * 5);
+const EPS = 1e-4, IMIN = 0.012, MAXD = 48, MAXS = 6000, SK = 12, SG = 11, SHK = 7, MAXH = 4000;
+// A glint holds x, y, bin, strength, piece and the surface normal.
+// An edge hit holds x, y, side, bin, strength and the incidence cosine.
+const GS = 7, ES = 6;
+const STK = new Float64Array(SK * 2048), SEG = new Float64Array(MAXS * SG), GLI = new Float32Array(3000 * GS), EDG = new Float32Array(1500 * ES);
 const SH = new Float64Array(MAXH * SHK), GAP = new Float32Array(MAXH);
 const fin = new Float64Array(NT);
 let sp = 0, nSeg = 0, nGl = 0, nEd = 0, nSH = 0, nFam = 0, spread = 0, hT = 0, hNX = 0, hNY = 0, hI = -1, hS = 0, eSide = 0;
 // A ray's signature hashes every surface event along its path.
 const mix = (s: number, c: number) => (Math.imul(s ^ Math.imul(c + 1, 0x9e3779b1), 0x85ebca6b) ^ (s >>> 15)) >>> 0;
+// pol is the s share of the ray in hand; 0.5 is unpolarised.
+// A push takes pushP, which bend() sets per branch.
+let pol = 0.5, pushP = 0.5;
 function push(x: number, y: number, dx: number, dy: number, k: number, I: number, d: number, ins: number, prim: number, fam: number, sig: number) {
   if (sp >= 2048) return;
   const o = sp++ * SK;
+  STK[o + 11] = pushP;
   STK[o] = x; STK[o + 1] = y; STK[o + 2] = dx; STK[o + 3] = dy; STK[o + 4] = k; STK[o + 5] = I;
   STK[o + 6] = d; STK[o + 7] = ins; STK[o + 8] = prim; STK[o + 9] = fam; STK[o + 10] = sig;
 }
@@ -414,12 +520,12 @@ function seg(x0: number, y0: number, x1: number, y1: number, k: number, I: numbe
   if (nSeg >= MAXS) return;
   const o = nSeg++ * SG;
   SEG[o] = x0; SEG[o + 1] = y0; SEG[o + 2] = x1; SEG[o + 3] = y1; SEG[o + 4] = k;
-  SEG[o + 5] = I; SEG[o + 6] = ins; SEG[o + 7] = fam; SEG[o + 8] = sig; SEG[o + 9] = end;
+  SEG[o + 5] = I; SEG[o + 6] = ins; SEG[o + 7] = fam; SEG[o + 8] = sig; SEG[o + 9] = end; SEG[o + 10] = pol;
 }
 function glint(x: number, y: number, k: number, I: number, i: number) {
   if (nGl >= 3000) return;
-  const o = nGl++ * 5;
-  GLI[o] = x; GLI[o + 1] = y; GLI[o + 2] = k; GLI[o + 3] = I; GLI[o + 4] = i;
+  const o = nGl++ * GS;
+  GLI[o] = x; GLI[o + 1] = y; GLI[o + 2] = k; GLI[o + 3] = I; GLI[o + 4] = i; GLI[o + 5] = hNX; GLI[o + 6] = hNY;
 }
 function polyHit(v: Float64Array, n: Float64Array, i: number, ox: number, oy: number, dx: number, dy: number) {
   const m = v.length / 2;
@@ -444,6 +550,17 @@ function circHit(cx: number, cy: number, R: number, qx: number, qy: number, i: n
   const q = Math.sqrt(disc);
   arcHit(-b - q, cx, cy, R, qx, qy, i, f, ox, oy, dx, dy);
   arcHit(-b + q, cx, cy, R, qx, qy, i, f, ox, oy, dx, dy);
+}
+// A full disc: the outward normal points away from the centre.
+function discHit(cx: number, cy: number, R: number, i: number, ox: number, oy: number, dx: number, dy: number) {
+  const fx = ox - cx, fy = oy - cy, b = fx * dx + fy * dy, disc = b * b - (fx * fx + fy * fy - R * R);
+  if (disc <= 0) return;
+  const q = Math.sqrt(disc);
+  for (const t of [-b - q, -b + q]) {
+    if (t <= EPS || t >= hT) continue;
+    hT = t; hNX = (ox + t * dx - cx) / R; hNY = (oy + t * dy - cy) / R; hI = i; hS = 0;
+    return;
+  }
 }
 // An arc hit counts only inside the arc's angular span.
 function spanHit(cx: number, cy: number, R: number, axx: number, axy: number, cosA: number, i: number, f: number, ox: number, oy: number, dx: number, dy: number) {
@@ -493,6 +610,8 @@ function nearest(ox: number, oy: number, dx: number, dy: number) {
     if (p.kind === 'lens') {
       circHit(g.ax, g.ay, g.R, g.bx, g.by, i, 0, ox, oy, dx, dy);
       circHit(g.bx, g.by, g.R, g.ax, g.ay, i, 1, ox, oy, dx, dy);
+    } else if (p.kind === 'drop') {
+      discHit(p.x, p.y, g.R, i, ox, oy, dx, dy);
     } else if (p.kind === 'dlens') {
       cutHit(p, g.ax, g.ay, 1, i, 0, ox, oy, dx, dy);
       cutHit(p, g.bx, g.by, -1, i, 1, ox, oy, dx, dy);
@@ -520,10 +639,19 @@ function fresnel(n1: number, n2: number, ci: number) {
   const rs = (n1 * ci - n2 * ct) / (n1 * ci + n2 * ct), rp = (n2 * ci - n1 * ct) / (n2 * ci + n1 * ct);
   return 0.5 * (rs * rs + rp * rp);
 }
+// The s share of the light a surface reflects.
+function fresS(n1: number, n2: number, ci: number) {
+  const st2 = (n1 / n2) ** 2 * (1 - ci * ci);
+  if (st2 >= 1) return pol;
+  const ct = Math.sqrt(1 - st2);
+  const rs = (n1 * ci - n2 * ct) / (n1 * ci + n2 * ct), rp = (n2 * ci - n1 * ct) / (n2 * ci + n1 * ct);
+  const a = pol * rs * rs, b = (1 - pol) * rp * rp;
+  return a / (a + b || 1);
+}
 // Light refracts by Snell's law and loses a Fresnel share.
 // Past the critical angle, light reflects fully.
-function bend(hx: number, hy: number, dx: number, dy: number, nx: number, ny: number, ci: number, enter: boolean, k: number, I: number, d: number, prim: number, part: boolean, fam: number, sig: number, code: number) {
-  const n = NI[k], eta = enter ? 1 / n : n, st2 = eta * eta * (1 - ci * ci);
+function bend(gl: number, hx: number, hy: number, dx: number, dy: number, nx: number, ny: number, ci: number, enter: boolean, k: number, I: number, d: number, prim: number, part: boolean, fam: number, sig: number, code: number) {
+  const n = NIG[gl][k], eta = enter ? 1 / n : n, st2 = eta * eta * (1 - ci * ci);
   const rx = dx + 2 * ci * nx, ry = dy + 2 * ci * ny;
   if (st2 >= 1) { push(hx, hy, rx, ry, k, I, d + 1, 1, prim, fam, mix(sig, code + 2)); return; }
   const ct = Math.sqrt(1 - st2), m = eta * ci - ct;
@@ -533,27 +661,34 @@ function bend(hx: number, hy: number, dx: number, dy: number, nx: number, ny: nu
   ty /= l;
   const n1 = enter ? 1 : n, n2 = enter ? n : 1;
   const rs = (n1 * ci - n2 * ct) / (n1 * ci + n2 * ct), rp = (n2 * ci - n1 * ct) / (n2 * ci + n1 * ct);
-  const R = 0.5 * (rs * rs + rp * rp);
+  const Rs = rs * rs, Rp = rp * rp, R = 0.5 * (Rs + Rp);
+  // Each branch keeps its own s share; at Brewster's angle the reflection is pure s.
+  const ts = pol * (1 - Rs), tp = (1 - pol) * (1 - Rp), qs = pol * Rs, qp = (1 - pol) * Rp;
+  pushP = ts / (ts + tp || 1);
   push(hx, hy, tx, ty, k, I * (1 - R), d + 1, enter ? 1 : 0, prim, fam, mix(sig, code));
+  pushP = qs / (qs + qp || 1);
   if (part && I * R > IMIN) push(hx, hy, rx, ry, k, I * R, d + 1, enter ? 0 : 1, 0, fam, mix(sig, code + 1));
+  pushP = pol;
 }
 function trace() {
   nSeg = nGl = nEd = nSH = sp = nFam = 0;
   fin.fill(NaN);
   const s = pieces[0];
   const k0 = lightBin;
+  pol = pushP = 0.5;
   push(s.g.ex, s.g.ey, Math.cos(s.rot), Math.sin(s.rot), k0, 1, 0, 0, 1, k0 < 0 ? -1 : nFam++, 0);
   while (sp > 0) {
     const o = --sp * SK;
     const ox = STK[o], oy = STK[o + 1], dx = STK[o + 2], dy = STK[o + 3], k = STK[o + 4], I = STK[o + 5];
     const d = STK[o + 6], ins = STK[o + 7], prim = STK[o + 8], fam = STK[o + 9], sig = STK[o + 10];
+    pol = pushP = STK[o + 11];
     nearest(ox, oy, dx, dy);
     if (hI < 0) {
       const t = toEdge(ox, oy, dx, dy), x = ox + t * dx, y = oy + t * dy;
       seg(ox, oy, x, y, k, I, ins, fam, sig, 1000 + eSide);
       if (nEd < 1500) {
-        const e = nEd++ * 5;
-        EDG[e] = x; EDG[e + 1] = y; EDG[e + 2] = eSide; EDG[e + 3] = k; EDG[e + 4] = I;
+        const e = nEd++ * ES;
+        EDG[e] = x; EDG[e + 1] = y; EDG[e + 2] = eSide; EDG[e + 3] = k; EDG[e + 4] = I; EDG[e + 5] = Math.abs(eSide & 1 ? dx : dy);
       }
       if (prim && k >= 0) fin[k] = Math.atan2(dy, dx);
       continue;
@@ -595,12 +730,14 @@ function trace() {
     glint(hx, hy, k, I, hI);
     if (k < 0) {
       // White light splits into the spectrum at its first glass surface.
-      const R = fresnel(enter ? 1 : NW, enter ? NW : 1, ci), f = nFam++;
+      const nw = NWG[p.glass], R = fresnel(enter ? 1 : nw, enter ? nw : 1, ci), f = nFam++;
+      pushP = fresS(enter ? 1 : nw, enter ? nw : 1, ci);
       if (I * R > IMIN) push(hx, hy, dx + 2 * ci * nx, dy + 2 * ci * ny, -1, I * R, d + 1, ins, 0, -1, 0);
-      for (const [j, wt] of SPLIT) bend(hx, hy, dx, dy, nx, ny, ci, enter, j, I * wt, d, prim, false, f, 0, code);
+      pushP = pol;
+      for (const [j, wt] of SPLIT) bend(p.glass, hx, hy, dx, dy, nx, ny, ci, enter, j, I * wt, d, prim, false, f, 0, code);
       continue;
     }
-    bend(hx, hy, dx, dy, nx, ny, ci, enter, k, I, d, prim, true, fam, sig, code);
+    bend(p.glass, hx, hy, dx, dy, nx, ny, ci, enter, k, I, d, prim, true, fam, sig, code);
   }
   const a = fin[SPLIT[0][0]], b = fin[SPLIT[SPLIT.length - 1][0]];
   spread = Number.isNaN(a) || Number.isNaN(b) ? 0 : Math.abs(wrapA(a - b));
@@ -697,8 +834,13 @@ const SPR: (HTMLCanvasElement | ImageBitmap)[] = COL.map(c => {
 // Bitmaps stay on the GPU, so each sprite uploads once.
 SPR.forEach((s, i) => window.createImageBitmap?.(s).then(b => { SPR[i] = b; }, () => {}));
 // A sheet takes the mean colour of its two wavelengths.
-const SHC = Array.from({ length: NK - 1 }, (_, k) => COL[k].map((v, i) => (v + COL[k + 1][i]) / 510));
-const TINT = [css(0.66, 0.08, 212, 0.16), css(0.5, 0.07, 232, 0.09), css(0.4, 0.08, 262, 0.13)];
+const SHC = Array.from({ length: NK - 1 }, (_, k) => COLL[k].map((v, i) => (v + COLL[k + 1][i]) / 2));
+// False colour: wavelength on an even ramp, dark violet to pale yellow.
+// Lightness climbs with wavelength, so order reads without hue.
+const FC = (t: number) => oklchRgb(0.36 + 0.58 * t, 0.15 - 0.03 * t, 295 - 200 * t).map(x => Math.max(0, x) ** 2.2);
+const FCL = COLL.map((c, i) => (i === WHITE || i >= NT ? c : FC(clamp((LAM[i] - L0) / (L1 - L0)))));
+const FCC = FCL.map(c => c.map(v => lerp(v, 1, 0.3)));
+const FSH = Array.from({ length: NK - 1 }, (_, k) => FCL[k].map((v, i) => (v + FCL[k + 1][i]) / 2));
 const RIMIN = css(0.72, 0.09, 215, 0.03);
 const FOC = (a: number) => `rgba(${rgb(0.84, 0.13, 205).join(',')},${a})`;
 const EDGE = rgb(0.95, 0.045, 205);
@@ -811,16 +953,18 @@ function bleed() {
     EPR.forEach(a => a.fill(0));
     st.on = false;
     for (let n = 0; n < nEd; n++) {
-      const o = n * 5;
+      const o = n * ES;
       if (EDG[o + 2] !== s || EDG[o + 4] < 0.01) continue;
       // A zoom pushes some table edges off screen; their light stays unseen.
       if (EDG[o] < -1 || EDG[o] > W + 1 || EDG[o + 1] < -1 || EDG[o + 1] > H + 1) continue;
       st.on = true;
-      const k = EDG[o + 3], col = COL[k < 0 ? WCI : k], w = (k < 0 ? 0.45 : 0.2) * EDG[o + 4] / 255;
+      // Head-on light lands tight and bright; grazing light smears along the edge.
+      const ci = EDG[o + 5], spread = 1 + 1.4 * (1 - ci);
+      const k = EDG[o + 3], col = COL[k < 0 ? WCI : k], w = (k < 0 ? 0.45 : 0.2) * (0.4 + 0.6 * ci) * EDG[o + 4] / 255;
       const c = (s & 1 ? EDG[o + 1] : EDG[o]) / bw - 0.5;
       // Wider blurs lose some energy, so the bleed stays faint.
       for (let j = 0; j < 3; j++) {
-        const sd = Math.max(0.6, (ESD[j] * S) / bw), amp = w * Math.min(1, (ESD[0] * S) / bw / sd) ** 0.5, P = EPR[j];
+        const sd = Math.max(0.6, (ESD[j] * S * spread) / bw), amp = w * Math.min(1, (ESD[0] * S) / bw / sd) ** 0.5, P = EPR[j];
         const lo = Math.max(0, Math.ceil(c - 3 * sd)), hi = Math.min(EB - 1, Math.floor(c + 3 * sd));
         for (let b = lo; b <= hi; b++) {
           const t = (b - c) / sd, e = amp * Math.exp(-0.5 * t * t);
@@ -907,15 +1051,25 @@ const SIDE = [[1, 0, 0, 1, 0, 0], [0, 1, -1, 0, 1, 0], [1, 0, 0, -1, 0, 1], [0, 
 // Flags hold 1 inside glass plus 2 for white light.
 const INST = new Float32Array(MAXS * 12), SHV = new Float32Array(MAXS * 30), groups = new Map<number, Int32Array>();
 let nInst = 0, nShv = 0;
+// Polarisation colour: cyan for s, magenta for p, white between.
+const POL_S = oklchRgb(0.82, 0.14, 200).map(x => Math.max(0, x) ** 2.2), POL_P = oklchRgb(0.7, 0.2, 340).map(x => Math.max(0, x) ** 2.2);
+const polCol = (q: number) => { const t = clamp(Math.abs(q - 0.5) * 2.4), e = q > 0.5 ? POL_S : POL_P; return e.map(v => lerp(0.9, v, t)); };
+// Intensity on a log scale: 1% of the lamp is dark red, the full lamp is white.
+const HEAT = [[0.22, 0.08, 15], [0.42, 0.18, 25], [0.6, 0.21, 40], [0.78, 0.17, 65], [0.92, 0.13, 95], [0.99, 0.02, 100]].map(([l, c, h]) => oklchRgb(l, c, h).map(x => Math.max(0, x) ** 2.2));
+const heatCol = (I: number) => {
+  const t = clamp(1 + Math.log10(Math.max(I, 1e-3)) / 2) * (HEAT.length - 1), i = Math.min(HEAT.length - 2, Math.floor(t)), f = t - i;
+  return HEAT[i].map((v, j) => lerp(v, HEAT[i + 1][j], f));
+};
 function pack() {
   nInst = 0;
+  const fc = look === 'false', pv = look === 'pol', hv = look === 'heat', dim = look === 'index' ? 0.35 : 1;
   for (let i = 0; i < nSeg; i++) {
-    const o = i * SG, a = SEG[o + 5] ** 0.8;
-    if (a < 0.04) continue;
-    const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = COL[ci], core = CORE[ci], q = nInst++ * 12;
+    const o = i * SG, a = SEG[o + 5] ** 0.8 * dim;
+    if (a < 0.04 * dim) continue;
+    const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = hv ? heatCol(SEG[o + 5]) : pv ? polCol(SEG[o + 10]) : (fc ? FCL : COLL)[ci], core = pv || hv ? col.map(v => lerp(v, 1, 0.35)) : (fc ? FCC : CORL)[ci], q = nInst++ * 12;
     INST[q] = SEG[o]; INST[q + 1] = SEG[o + 1]; INST[q + 2] = SEG[o + 2]; INST[q + 3] = SEG[o + 3];
-    INST[q + 4] = col[0] / 255; INST[q + 5] = col[1] / 255; INST[q + 6] = col[2] / 255; INST[q + 7] = a;
-    INST[q + 8] = core[0] / 255; INST[q + 9] = core[1] / 255; INST[q + 10] = core[2] / 255;
+    INST[q + 4] = col[0]; INST[q + 5] = col[1]; INST[q + 6] = col[2]; INST[q + 7] = a;
+    INST[q + 8] = core[0]; INST[q + 9] = core[1]; INST[q + 10] = core[2];
     INST[q + 11] = SEG[o + 6] + (k < 0 ? 2 : 0);
   }
   // Neighbouring wavelengths on the same path bound a sheet of colour.
@@ -937,7 +1091,7 @@ function pack() {
     const w = (Math.hypot(SEG[a] - SEG[b], SEG[a + 1] - SEG[b + 1]) + Math.hypot(SEG[a + 2] - SEG[b + 2], SEG[a + 3] - SEG[b + 3])) / 2;
     const I = (SEG[a + 5] + SEG[b + 5]) / 2, v = (1 - Math.exp((-6 * ws * I) / Math.max(1, w))) * Math.min(1, I / 0.3) ** 0.6;
     if (v < 0.04 || nShv >= MAXS * 6) continue;
-    const c = SHC[k];
+    const c = (hv ? heatCol(I).map(x => x * 0.5) : pv ? polCol((SEG[a + 10] + SEG[b + 10]) / 2).map(x => x * 0.5) : (fc ? FSH : SHC)[k]).map(x => x * dim);
     for (const j of [a, a + 2, b + 2, a, b + 2, b]) {
       const q = nShv++ * 5;
       SHV[q] = SEG[j]; SHV[q + 1] = SEG[j + 1];
@@ -1028,46 +1182,25 @@ void main() {
   vUv = position.xy * 0.5 + 0.5;
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
-// Each mip halves the last with a five-tap filter.
-const FS_DOWN = `precision highp float;
+// A straight copy of one target into another.
+const FS_COPY = `precision highp float;
 in vec2 vUv;
 uniform sampler2D uT;
-uniform vec2 uTx;
 out vec4 o;
-${FLASHGUARD}
-// The guard keeps broken light out of the bloom.
-vec3 tap(vec2 uv) { return fgSafe(texture(uT, uv).rgb); }
-void main() {
-  vec3 s = tap(vUv) * 4.0;
-  s += tap(vUv - uTx) + tap(vUv + uTx);
-  s += tap(vUv + vec2(uTx.x, -uTx.y)) + tap(vUv - vec2(uTx.x, -uTx.y));
-  o = vec4(s / 8.0, 0.0);
-}`;
-// A tent filter folds each small mip back into the next.
-const FS_UP = `precision highp float;
-in vec2 vUv;
-uniform sampler2D uT;
-uniform vec2 uTx;
-uniform float uK;
-out vec4 o;
-void main() {
-  vec2 h = uTx;
-  vec3 s = texture(uT, vUv + vec2(-2.0 * h.x, 0.0)).rgb + texture(uT, vUv + vec2(2.0 * h.x, 0.0)).rgb;
-  s += texture(uT, vUv + vec2(0.0, -2.0 * h.y)).rgb + texture(uT, vUv + vec2(0.0, 2.0 * h.y)).rgb;
-  s += 2.0 * (texture(uT, vUv + h).rgb + texture(uT, vUv - h).rgb);
-  s += 2.0 * (texture(uT, vUv + vec2(h.x, -h.y)).rgb + texture(uT, vUv + vec2(-h.x, h.y)).rgb);
-  o = vec4(s / 12.0 * uK, 0.0);
-}`;
-// Lines, glow, bloom and dust-lit haze add up.
+void main() { o = texture(uT, vUv); }`;
+// Lines, glow, bloom and dust-lit haze add up in linear light.
 // The page blend adds the light onto the table.
 const FS_COMP = `precision highp float;
 in vec2 vUv;
 uniform sampler2D uL, uG, uB, uD;
 out vec4 o;
+${OUTPUT}
 void main() {
   vec3 g = texture(uG, vUv).rgb;
-  vec3 c = texture(uL, vUv).rgb + g * 0.42 + texture(uB, vUv).rgb * 0.5 + g * texture(uD, vUv).rgb;
-  c = min(c, vec3(1.0));
+  // Haze lights only where the bare glow is; the bloom stays clean.
+  vec3 c = texture(uL, vUv).rgb + texture(uB, vUv).rgb * 0.42 + g * texture(uD, vUv).rgb;
+  // The shared knee rolls bright light off; dither stops dark banding.
+  c = ouDither(ouSrgb(ouKnee(c)), gl_FragCoord.xy);
   o = vec4(c, max(c.r, max(c.g, c.b)));
 }`;
 // Additive passes sum the light; the rest overwrite their target.
@@ -1110,10 +1243,12 @@ function initGL() {
     // Screen passes share one triangle and swap materials.
     const tri = new THREE.BufferGeometry();
     tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-    G.down = raw(VS_FULL, FS_DOWN, { uT: U(null), uTx: U(new THREE.Vector2()) });
-    G.up = raw(VS_FULL, FS_UP, { uT: U(null), uTx: U(new THREE.Vector2()), uK: U(0.7) }, true);
     G.comp = raw(VS_FULL, FS_COMP, { uL: U(null), uG: U(null), uB: U(null), uD: U(null) });
-    G.full = new THREE.Mesh(tri, G.down);
+    G.copy = raw(VS_FULL, FS_COPY, { uT: U(null) });
+    G.full = new THREE.Mesh(tri, G.comp);
+    // The shared bloom adds onto the glow target.
+    // Override: beam glow is not HDR, so a narrow knee lets it all bloom.
+    G.bloom = bloomPass(THREE, UnrealBloomPass, { strength: 0.5, radius: 0.55, threshold: 0, knee: 0.01, renderer: r });
     G.full.frustumCulled = false;
     G.pass.add(G.full);
     return true;
@@ -1123,17 +1258,18 @@ function initGL() {
     return false;
   }
 }
-// Targets: lines at full size, glow at half, then four bloom mips.
+// Targets: lines at full size, glow at half, glow plus bloom at half.
 function sizeGL() {
   if (!G) return;
   G.r.setPixelRatio(1);
   G.r.setSize(cw, ch, false);
-  const dims: [number, number][] = [1, 2, 4, 8, 16, 32].map(d => [Math.max(1, Math.ceil(cw / d)), Math.max(1, Math.ceil(ch / d))]);
+  const dims: [number, number][] = [1, 2, 2].map(d => [Math.max(1, Math.ceil(cw / d)), Math.max(1, Math.ceil(ch / d))]);
   if (!G.t.length) {
     G.t = dims.map(([w, h]) => new THREE.WebGLRenderTarget(w, h, {
       type: G.type, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false,
     }));
   } else G.t.forEach((t, i) => t.setSize(...dims[i]));
+  G.bloom.setSize(cw, ch);
   // The smoke texture is rebuilt at each new size.
   G.dust?.dispose();
   G.dust = new THREE.CanvasTexture(dustC);
@@ -1145,7 +1281,7 @@ function sizeGL() {
 // Async compile keeps the shader builds off the main thread.
 async function warmGL() {
   const jobs = [G.r.compileAsync(G.beams, G.cam)];
-  for (const m of [G.down, G.up, G.comp]) { G.full.material = m; jobs.push(G.r.compileAsync(G.pass, G.cam)); }
+  for (const m of [G.copy, G.comp]) { G.full.material = m; jobs.push(G.r.compileAsync(G.pass, G.cam)); }
   try { await Promise.all(jobs); } catch (err) { /* first render compiles instead */ }
 }
 function pass(mat: THREE.RawShaderMaterial, tg: THREE.WebGLRenderTarget | null) {
@@ -1154,7 +1290,7 @@ function pass(mat: THREE.RawShaderMaterial, tg: THREE.WebGLRenderTarget | null) 
   G.r.render(G.pass, G.cam);
 }
 function drawLight() {
-  const r = G.r, [L, Gw, ...D] = G.t, ws = clamp(S / 600, 0.75, 1.25);
+  const r = G.r, [L, Gw, B] = G.t, ws = clamp(S / 600, 0.75, 1.25);
   G.segU.uRes.value.set(W, H);
   G.shU.uRes.value.set(W, H);
   G.segU.uWs.value = ws;
@@ -1167,23 +1303,14 @@ function drawLight() {
     r.clear();
     r.render(G.beams, G.cam);
   }
-  let src = Gw;
-  for (const d of D) {
-    G.down.uniforms.uT.value = src.texture;
-    G.down.uniforms.uTx.value.set(1 / src.width, 1 / src.height);
-    pass(G.down, d);
-    src = d;
-  }
-  // The small mips fold back as wide bloom.
-  for (let i = D.length - 1; i > 0; i--) {
-    G.up.uniforms.uT.value = D[i].texture;
-    G.up.uniforms.uTx.value.set(0.5 / D[i].width, 0.5 / D[i].height);
-    pass(G.up, D[i - 1]);
-  }
+  // The shared bloom blends onto a copy, so Gw stays bare glow.
+  G.copy.uniforms.uT.value = Gw.texture;
+  pass(G.copy, B);
+  G.bloom.render(r, B, B, 0, false);
   const u = G.comp.uniforms;
   u.uL.value = L.texture;
   u.uG.value = Gw.texture;
-  u.uB.value = D[0].texture;
+  u.uB.value = B.texture;
   u.uD.value = G.dust;
   pass(G.comp, null);
 }
@@ -1196,7 +1323,8 @@ glc.addEventListener('webglcontextrestored', () => {
 function glassPath(c: CanvasRenderingContext2D, p: Piece) {
   const g = p.g;
   c.beginPath();
-  if (p.kind === 'lens') {
+  if (p.kind === 'drop') c.arc(p.x, p.y, g.R, 0, TAU);
+  else if (p.kind === 'lens') {
     c.arc(g.ax, g.ay, g.R, p.rot + Math.PI - g.al, p.rot + Math.PI + g.al);
     c.arc(g.bx, g.by, g.R, p.rot - g.al, p.rot + g.al);
   } else if (p.kind === 'dlens') {
@@ -1217,12 +1345,51 @@ function local(p: Piece) {
   const co = Math.cos(p.rot), si = Math.sin(p.rot);
   ctx.setTransform(pr * co, pr * si, -pr * si, pr * co, pr * p.x, pr * p.y);
 }
+const SHEEN: [number, string][] = [[0, css(0.97, 0.02, 220, 0.34)], [0.3, css(0.9, 0.03, 220, 0.05)], [0.6, css(0.8, 0.05, 230, 0)], [1, css(0.82, 0.06, 240, 0.12)]];
+// Thick glass holds more tint.
+const THIN = css(0.7, 0.06, 212, 0.09), MIDT = css(0.52, 0.07, 228, 0.14), DEEP = css(0.4, 0.085, 258, 0.22);
+function thickFill(c: CanvasRenderingContext2D, p: Piece) {
+  const g = p.g;
+  if (p.kind === 'prism') {
+    // Vertex 0 is the apex; the glass thickens toward the base.
+    const gr = c.createLinearGradient(g.v[0], g.v[1], (g.v[2] + g.v[4]) / 2, (g.v[3] + g.v[5]) / 2);
+    gr.addColorStop(0, THIN); gr.addColorStop(0.55, MIDT); gr.addColorStop(1, DEEP);
+    return gr;
+  }
+  // A convex lens is thick in the middle; a concave lens at the rim.
+  const gr = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+  const st = p.kind === 'lens' || p.kind === 'drop' ? [DEEP, MIDT, THIN] : [THIN, MIDT, DEEP];
+  st.forEach((s, j) => gr.addColorStop(j / 2, s));
+  return gr;
+}
+// The index view shades glass by n at 550 nm, water to diamond.
+const N_LO = 1.3, N_HI = 2.45;
+const nRamp = (n: number, a: number) => { const t = clamp((n - N_LO) / (N_HI - N_LO)); return css(0.42 + 0.45 * t, 0.1 + 0.06 * t, 255 - 130 * t, a); };
+function indexBody(p: Piece) {
+  const c = ctx, n = NWG[p.glass];
+  glassPath(c, p);
+  c.fillStyle = nRamp(n, 0.55);
+  c.fill();
+  c.lineWidth = Math.max(1.5, 0.03 * p.r);
+  c.strokeStyle = nRamp(n, 1);
+  c.stroke();
+  // The label sits at the centre of the glass.
+  const cx = p.kind === 'prism' ? (p.g.v[0] + p.g.v[2] + p.g.v[4]) / 3 : p.x, cy = p.kind === 'prism' ? (p.g.v[1] + p.g.v[3] + p.g.v[5]) / 3 : p.y;
+  const fs = clamp(0.16 * p.r, 10, 22);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = 'rgba(255,255,255,0.92)';
+  c.font = `700 ${fs}px "Iosevka Term Slab", ui-monospace, monospace`;
+  c.fillText(`n ${n.toFixed(2)}`, cx, cy - fs * 0.45);
+  c.font = `600 ${fs * 0.62}px "Iosevka Term Slab", ui-monospace, monospace`;
+  c.fillStyle = 'rgba(255,255,255,0.62)';
+  c.fillText(GLASSES[p.glass].label.toUpperCase(), cx, cy + fs * 0.55);
+}
 function glassBody(p: Piece, i: number) {
   const c = ctx;
+  if (look === 'index') { indexBody(p); return; }
   glassPath(c, p);
-  const r = p.r, gr = c.createLinearGradient(p.x - r * 0.6, p.y - r * 0.8, p.x + r * 0.6, p.y + r * 0.8);
-  TINT.forEach((t, j) => gr.addColorStop(j / 2, t));
-  c.fillStyle = gr;
+  c.fillStyle = thickFill(c, p);
   c.fill();
   // An inner rim and the passing light brighten the glass.
   c.save();
@@ -1233,9 +1400,16 @@ function glassBody(p: Piece, i: number) {
     c.lineWidth = w * p.r * (p.kind === 'prism' ? 1 : 0.8);
     c.stroke();
   }
+  // The key light glints on the near faces.
+  // The far faces show its faint inner reflection.
+  const r = p.r, sh = c.createLinearGradient(p.x + LDX * r, p.y + LDY * r, p.x - LDX * r, p.y - LDY * r);
+  SHEEN.forEach(([t, s]) => sh.addColorStop(t, s));
+  c.strokeStyle = sh;
+  c.lineWidth = Math.max(1.5, 0.07 * r);
+  c.stroke();
   const big = 0.17 * S;
   for (let n = 0; n < nGl; n++) {
-    const o = n * 5;
+    const o = n * GS;
     if (GLI[o + 4] !== i) continue;
     const a = GLI[o + 3] ** 0.8, k = GLI[o + 2];
     if (a < 0.2) continue;
@@ -1346,7 +1520,7 @@ function drawBody(p: Piece, i: number) {
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   if (wire) return wireBody(p);
-  if (p.kind === 'prism' || p.kind === 'lens' || p.kind === 'dlens') glassBody(p, i);
+  if (isGlass(p)) glassBody(p, i);
   else if (p.kind === 'mirror') mirrorBody(p);
   else if (isPad(p)) padBody(p);
   else arcBody(p);
@@ -1391,8 +1565,10 @@ function rims(p: Piece) {
     const v = g.v, n = g.n;
     c.lineWidth = 1.15;
     for (let e = 0; e < 3; e++) {
-      const f = (e + 1) % 3, lam = Math.max(0, n[2 * e] * LDX + n[2 * e + 1] * LDY);
-      c.strokeStyle = edge(0.2 + 0.6 * lam);
+      const f = (e + 1) % 3, dl = n[2 * e] * LDX + n[2 * e + 1] * LDY, lam = Math.max(0, dl);
+      // Schlick's Fresnel: a face at a graze to the light catches more.
+      const fr = 0.04 + 0.96 * (1 - Math.abs(dl)) ** 5;
+      c.strokeStyle = edge(0.16 + 0.5 * lam + 0.34 * fr);
       c.beginPath();
       c.moveTo(v[2 * e], v[2 * e + 1]);
       c.lineTo(v[2 * f], v[2 * f + 1]);
@@ -1763,12 +1939,21 @@ function edgeLight() {
   c.setTransform(pr, 0, 0, pr, 0, 0);
   const r0 = 0.02 * S;
   for (let n = 0; n < nGl; n++) {
-    const o = n * 5, a = GLI[o + 3] ** 0.8, k = GLI[o + 2];
+    const o = n * GS, a = GLI[o + 3] ** 0.8, k = GLI[o + 2];
     if (a < 0.2) continue;
     const r = r0 * (0.5 + 0.5 * a);
-    c.globalAlpha = a * (k < 0 ? 0.45 : 0.06);
-    c.drawImage(SPR[k < 0 ? WCI : k], GLI[o] - r, GLI[o + 1] - r, r * 2, r * 2);
+    if (k < 0) {
+      c.globalAlpha = a * 0.45;
+      c.drawImage(SPR[WCI], GLI[o] - r, GLI[o + 1] - r, r * 2, r * 2);
+      continue;
+    }
+    // A coloured exit streaks along the face, in its own wavelength.
+    const nx = GLI[o + 5], ny = GLI[o + 6];
+    c.setTransform(pr * -ny * 2.6, pr * nx * 2.6, pr * nx * 0.55, pr * ny * 0.55, pr * GLI[o], pr * GLI[o + 1]);
+    c.globalAlpha = a * 0.13;
+    c.drawImage(SPR[k], -r, -r, r * 2, r * 2);
   }
+  c.setTransform(pr, 0, 0, pr, 0, 0);
   c.globalAlpha = 1;
 }
 // Each shown picture gets one glass ring.
@@ -1814,6 +1999,7 @@ function render() {
     bleed();
     geomDirty = false;
     voiceTrack();
+    phoDirty = true;
   }
   const c = ctx, n = pieces.length;
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -1865,6 +2051,8 @@ function placeDrop() {
 const LEAD = 0.004;
 const GESTURE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'q', 'Q', 'e', 'E', 'Tab', ' ', 'Enter', 'Delete', 'Backspace']);
 const kit = audioKit({ keys: GESTURE_KEYS });
+// Prism plays by default, very quietly (Tom, 2026-12-13).
+try { if (localStorage.getItem('stimming.prism.sound') === null) ui.sound.set(true); } catch { /* storage is optional */ }
 let V: ReturnType<typeof buildVoices> | null = null, T = null as unknown as typeof import('tone'), toneLoad: Promise<void> | null = null, tickNext = 0, toneT = 0;
 const jit = (x: number) => 1 + (Math.random() * 2 - 1) * x;
 // Once the table settles, the context sleeps until the next gesture.
@@ -1889,15 +2077,18 @@ function buildVoices() {
   // A slow tremolo makes the shimmer breathe.
   const depth = new T.Gain(0.08).connect(sh.gain);
   osc(5.2, depth);
-  // A glass tick: a sine click and a short band of noise.
+  // A soft glass tone: a gentle FM bell with a slow attack, no click.
   const tp = new T.Panner(0).connect(kit.out as GainNode);
-  const click = new T.PolySynth(T.Synth, { oscillator: { type: 'sine' }, envelope: { attack: 0.0015, decay: 0.045, sustain: 0, release: 0.02 } }).connect(tp);
-  click.maxPolyphony = 8;
-  click.volume.value = -21.6;
-  const nf = new T.Filter({ type: 'bandpass', frequency: 6500, Q: 1.4 }).connect(tp);
-  const nz = new T.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.0005, decay: 0.012, sustain: 0, release: 0.005 } }).connect(nf);
-  nz.volume.value = -24.4;
-  return { g, lp, sh, sp2, pan, o1, o2, o3, o4, depth, tp, click, nf, nz };
+  const tf = new T.Filter({ type: 'lowpass', frequency: 2600, Q: 0.2 }).connect(tp);
+  const bell = new T.PolySynth(T.FMSynth, {
+    harmonicity: 3.01, modulationIndex: 1.1,
+    oscillator: { type: 'sine' }, modulation: { type: 'sine' },
+    envelope: { attack: 0.02, decay: 1.4, sustain: 0, release: 0.8 },
+    modulationEnvelope: { attack: 0.02, decay: 0.45, sustain: 0, release: 0.4 },
+  }).connect(tf);
+  bell.maxPolyphony = 6;
+  bell.volume.value = -31;
+  return { g, lp, sh, sp2, pan, o1, o2, o3, o4, depth, tp, bell };
 }
 let moved = 0, movedAt = 0, moveX = 0;
 function voiceTrack() {
@@ -1917,27 +2108,33 @@ function voiceTrack() {
   v.sp2.gain.setTargetAtTime(0.12 * br * br, t, 0.08);
   v.lp.frequency.setTargetAtTime(f * (2.5 + 7 * br), t, 0.08);
   v.pan.pan.setTargetAtTime(clamp((moveX / W) * 2 - 1, -1, 1) * 0.5, t, 0.1);
-  v.g.gain.setTargetAtTime(0.028 + 0.05 * speed, t, 0.05);
+  v.g.gain.setTargetAtTime(0.01 + 0.018 * speed, t, 0.05);
   clearTimeout(toneT);
   toneT = setTimeout(hush, 110);
 }
 function hush() {
   if (V && kit.ac) V.g.gain.setTargetAtTime(0, (kit.ac as AudioContext).currentTime, 0.25);
 }
-// A faint glass tick marks each 15 degree detent.
-// A lower tick marks a piece placed or taken away.
+// Glass tones sit on a pentatonic scale from C5.
+// A laser shifts the scale: red sits low, violet high.
+const PENTA = [0, 2, 4, 7, 9];
+let toneStep = 0;
+function glassNote(pitch: number) {
+  const shift = lightBin < 0 ? 0 : Math.round(((NK - 1 - lightBin) / (NK - 1)) * 4);
+  const deg = pitch < 1 ? 0 : (toneStep++ % 5) + shift, oct = Math.floor(deg / 5) + (pitch < 0.6 ? -1 : 0);
+  return 523.25 * 2 ** ((PENTA[deg % 5] + 12 * oct) / 12);
+}
+// A soft glass tone marks each 15 degree detent.
+// A lower tone marks a piece placed or taken away.
 function tick(x: number, pitch = 1) {
   const v = voices();
   if (!v) return;
   const now = (kit.ac as AudioContext).currentTime;
   if (now < tickNext) return;
-  tickNext = now + 0.045;
-  const t = now + LEAD, vel = clamp(0.6 * jit(0.06) * (pitch < 1 ? 1.6 : 1));
+  tickNext = now + 0.09;
+  const t = now + LEAD, vel = clamp(0.5 * jit(0.06) * (pitch < 1 ? 1.4 : 1));
   v.tp.pan.setValueAtTime(clamp((x / W) * 2 - 1, -1, 1) * 0.5, t);
-  v.click.set({ envelope: { decay: 0.045 / Math.sqrt(pitch) } });
-  v.click.triggerAttackRelease(3300 * pitch * jit(0.04), 0.03, t, vel);
-  v.nf.frequency.setValueAtTime(6500 * pitch * jit(0.05), t);
-  v.nz.triggerAttackRelease(0.012, t, vel);
+  v.bell.triggerAttackRelease(glassNote(pitch), 0.2, t, vel);
 }
 
 /* ---------- the scene: opening layout, adding and removing ---------- */
@@ -1968,7 +2165,6 @@ function applyLayout() {
 }
 function sync() {
   const n = liveAdded();
-  ui.action('clear').disabled = !n;
   ui.action('add').disabled = n >= MAXADD;
 }
 const backOut = (t: number) => { const u = t - 1; return 1 + 2.5 * u * u * u + 1.5 * u * u; };
@@ -2042,7 +2238,7 @@ function aim(kind: Kind, th: number, x: number, y: number, cx: number, cy: numbe
   const tx = cx - x, ty = cy - y, toward = (a: number) => Math.cos(a) * tx + Math.sin(a) * ty;
   const pickA = (a: number, b: number, outA: number, outB: number) => (toward(outA) >= toward(outB) ? a : b);
   if (kind === 'sensor' || kind === 'gram') return th - Math.PI / 2;
-  if (kind === 'lens' || kind === 'dlens') return th;
+  if (kind === 'lens' || kind === 'dlens' || kind === 'drop') return th;
   if (kind === 'mirror') return pickA(th + Math.PI / 4, th - Math.PI / 4, th + Math.PI / 2, th - Math.PI / 2);
   if (kind === 'prism') return pickA(th + 0.4, th + Math.PI - 0.4, th + 0.8, th - 0.8);
   const tilt = 0.45;
@@ -2117,14 +2313,17 @@ function carryEndAt(e: PointerEvent, drop: boolean) {
   panel.focus({ preventScroll: true });
 }
 document.addEventListener('pointerdown', e => {
-  const b = (e.target as Element).closest?.('.palette [data-kind], .sg-tray [data-value]') as HTMLElement | null;
-  if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  carry = { kind: (b.dataset.kind || b.dataset.value) as Kind, id: e.pointerId, x0: e.clientX, y0: e.clientY, p: null } as Carry;
+  const b = (e.target as Element).closest?.('.sgt-tile[data-value]') as HTMLElement | null;
+  // Only a piece tile carries; light, view and glass tiles do not.
+  if (!b || !KINDS.some(k => k.value === b.dataset.value) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  carry = { kind: b.dataset.value as Kind, id: e.pointerId, x0: e.clientX, y0: e.clientY, p: null } as Carry;
 });
 addEventListener('pointermove', e => {
   if (!carry || e.pointerId !== carry.id) return;
   if (!carry.p) {
     if (Math.hypot(e.clientX - carry.x0, e.clientY - carry.y0) < 10) return;
+    // A sideways drag scrolls the ribbon; it never carries.
+    if (Math.abs(e.clientX - carry.x0) > Math.abs(e.clientY - carry.y0)) { carry = null; return; }
     carryStart(e);
     if (!carry) return;
   }
@@ -2138,7 +2337,7 @@ addEventListener('pointerup', e => { if (carry && e.pointerId === carry.id) { if
 addEventListener('pointercancel', e => { if (carry && e.pointerId === carry.id) carryEndAt(e, false); });
 // The release after a carry is not a tap on the tray.
 document.addEventListener('click', e => {
-  if (performance.now() - carryEnd < 400 && (e.target as Element).closest?.('.palette, .sg-tray')) { e.stopPropagation(); e.preventDefault(); }
+  if (performance.now() - carryEnd < 400 && (e.target as Element).closest?.('.sgt-ribbon, .sg-tray')) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 function kill(p: Piece) {
   if (p.dying || p.kind === 'source') return;
@@ -2179,13 +2378,6 @@ function sweep() {
   if (twist && (twist.i = pieces.indexOf(tp as Piece)) < 0) twist = null;
   geomDirty = true;
   sync();
-}
-function clearAll() {
-  if (!ready || !liveAdded()) return;
-  select(-1);
-  pieces.forEach(p => { if (!p.base) kill(p); });
-  sync();
-  wake();
 }
 
 /* ---------- motion: placing, turning, detents ---------- */
@@ -2230,6 +2422,7 @@ function turning() { turnUntil = performance.now() + 700; }
 function select(i: number) {
   if (i === sel) return;
   sel = i;
+  syncGlass();
   ringA = reduce ? 1 : 0;
   turnA = 0;
   wake();
@@ -2288,6 +2481,72 @@ function reset() {
   sync();
   wake();
 }
+// Experiments start from the opening layout, laid out in the base prism's frame.
+// At minimum deviation light enters mid left face and leaves mid right face.
+function loadExperiment(v: string) {
+  if (!ready) return;
+  resetView();
+  select(-1);
+  tween = null;
+  drag = twist = null;
+  pieces.forEach(p => { if (!p.base) kill(p); });
+  let pz = basePrism();
+  if (!pz) {
+    pz = make('prism', { side: BASE_SIDE, base: true });
+    pz.z = reduce ? 1 : 0.02;
+    pz.zp = reduce ? 1 : 0;
+    pieces.splice(1, 0, pz);
+  }
+  const [a, b] = composition(), src = pieces[0];
+  [src.u, src.v, src.rot] = a;
+  [pz.u, pz.v, pz.rot] = b;
+  src.snap = pz.snap = null;
+  pz.k = 1;
+  const phi = b[2], cx = b[0] * W, cy = b[1] * H, R = (BASE_SIDE * S0) / Math.sqrt(3), cp = Math.cos(phi), sn = Math.sin(phi);
+  const inc = Math.asin(NWG[pz.glass] * 0.5);
+  const put = (p: Piece, x: number, y: number) => { p.u = (cx + x * cp - y * sn) / W; p.v = (cy + x * sn + y * cp) / H; };
+  if (v === 'tir') {
+    // The beam enters square to the face and meets the back face at 60 degrees.
+    pz.rot = phi - inc;
+  } else if (v === 'rainbow') {
+    // The beam strikes the drop high, where the colours leave most strongly.
+    const th = a[2], sx = a[0] * W - cx, sy = a[1] * H - cy, ux = Math.cos(th), uy = Math.sin(th), L = -(sx * ux + sy * uy);
+    const q = make('drop', { glass: 0 }), rd = q.a * S0, b = 0.86 * rd;
+    q.u = (cx + sx + ux * L - uy * b) / W;
+    q.v = (cy + sy + uy * L + ux * b) / H;
+    q.rot = th;
+    q.z = reduce ? 1 : 0.02;
+    q.zp = reduce ? 1 : 0;
+    pieces.push(q);
+    kill(pz);
+  } else if (v === 'screen') {
+    // The screen stands square to the fan, well down the light.
+    const ex = (R / 2) * Math.cos(-Math.PI / 6), ey = (R / 2) * Math.sin(-Math.PI / 6), ou = inc - Math.PI / 6, d = 0.3 * S0;
+    const q = make('gram');
+    put(q, ex + d * Math.cos(ou), ey + d * Math.sin(ou));
+    q.rot = aim('gram', ou + phi, 0, 0, 0, 0);
+    q.z = reduce ? 1 : 0.02;
+    q.zp = reduce ? 1 : 0;
+    pieces.push(q);
+  } else if (v === 'recombine') {
+    // The second prism turns half a circle, so its faces mirror the first.
+    const ex = (R / 2) * Math.cos(-Math.PI / 6), ey = (R / 2) * Math.sin(-Math.PI / 6), ou = inc - Math.PI / 6, gap = 0.04 * S0;
+    const q = make('prism', { side: BASE_SIDE, glass: pz.glass });
+    put(q, ex + gap * Math.cos(ou) - (R / 2) * Math.cos((5 * Math.PI) / 6), ey + gap * Math.sin(ou) - (R / 2) * Math.sin((5 * Math.PI) / 6));
+    q.rot = phi + Math.PI;
+    q.z = reduce ? 1 : 0.02;
+    q.zp = reduce ? 1 : 0;
+    pieces.push(q);
+  }
+  baseMoved = v !== 'split';
+  pieces.forEach(build);
+  trace();
+  geomDirty = true;
+  select(-1);
+  tick(W / 2, 0.55);
+  sync();
+  wake();
+}
 function stepTween(dt: number) {
   (tween as Tween).t = Math.min(1, (tween as Tween).t + dt / (tween as Tween).dur);
   const e = 1 - (1 - (tween as Tween).t) ** 3;
@@ -2302,6 +2561,78 @@ function stepTween(dt: number) {
   moveX = W / 2;
   geomDirty = true;
   if ((tween as Tween).t >= 1) { tween = null; baseMoved = false; sync(); }
+}
+
+/* ---------- waves: light as waves on a GPU grid ---------- */
+// The Waves view runs the shared Photon2D solver (stimming-wl8s).
+// A drag shows the rays; the waves build again after it.
+let pho: Photon2D | null = null, phoC: HTMLCanvasElement | null = null, phoDirty = true, phoFail = false, phoShown = false;
+const medC = document.createElement('canvas'), medX = medC.getContext('2d')!;
+// Reduced motion shows no moving wave.
+function phoParams(w: Photon2D) {
+  Object.assign(w.params, phoVals as unknown as Photon2DParams);
+  if (reduce) w.params.live = 0;
+}
+// A Dev row builds the waves again.
+function phoTune() {
+  if (pho) phoParams(pho);
+  phoDirty = true;
+  wake();
+}
+function phoEnsure() {
+  if (phoFail) return null;
+  const mp = lowDpr ? 0.25e6 : 0.5e6, gw = Math.round(Math.sqrt((mp * W) / H)), gh = Math.round((gw * H) / W);
+  if (pho && pho.width === gw && pho.height === gh) return pho;
+  pho?.dispose();
+  if (!phoC) {
+    phoC = document.createElement('canvas');
+    phoC.className = 'wave on';
+    phoC.setAttribute('aria-hidden', 'true');
+    glc.before(phoC);
+  }
+  pho = createPhoton2D(phoC, { width: gw, height: gh });
+  if (!pho) { phoFail = true; return null; }
+  phoParams(pho);
+  phoDirty = true;
+  return pho;
+}
+// The medium map: glass by its id, mirrors reflect, pads and the lamp absorb.
+function phoLoad(w: Photon2D) {
+  const k = w.width / W, c = medX;
+  medC.width = w.width;
+  medC.height = w.height;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, w.width, w.height);
+  c.setTransform(k, 0, 0, k, 0, 0);
+  for (const p of pieces) {
+    if (p.dying) continue;
+    c.fillStyle = isGlass(p) ? `rgb(255,${50 * p.glass},0)` : p.kind === 'mirror' || curved(p) ? 'rgb(0,0,255)' : 'rgb(0,255,0)';
+    outline(c, p);
+    c.fill();
+  }
+  w.medium(medC);
+  w.glass(um => GLASSES.map((g, i) => NWG[i] + DX * (sellmeier(g.t, um) - NWG[i])));
+  const s = pieces[0], dx = Math.cos(s.rot), dy = Math.sin(s.rot), lc = w.params.cellsPerWave;
+  w.sources([{ x: s.g.ex * k + dx * 4, y: s.g.ey * k + dy * 4, dx, dy, width: 2.6 * lc }]);
+  const lines = elem ? elem.ks.slice(0, 8).map(([b, wt]) => ({ um: LAM[b], weight: wt }))
+    : lightBin >= 0 ? [{ um: LAM[lightBin], weight: 1 }]
+    : Array.from({ length: 9 }, (_, i) => ({ um: L0 + ((L1 - L0) * i) / 8, weight: 1 }));
+  w.spectrum(lines, { white: !elem && lightBin < 0 });
+  w.restart();
+}
+// Returns true while the waves still build.
+function phoRun() {
+  const on = look === 'waves' && !phoFail;
+  if (on && (ptrs.size > 0 || tween || carry)) phoShown = false;
+  else if (on) {
+    const w = phoEnsure();
+    if (w && phoDirty) { phoLoad(w); phoDirty = false; }
+    phoShown = !!w;
+  } else phoShown = false;
+  if (phoC) phoC.style.display = phoShown ? '' : 'none';
+  glc.style.visibility = phoShown ? 'hidden' : '';
+  if (!phoShown || !pho || pho.settled) return false;
+  return pho.step(reduce ? 600 : 200);
 }
 
 /* ---------- one loop, only while something moves ---------- */
@@ -2336,6 +2667,7 @@ function frame(ms: number) {
   if (turnA !== want) { turnA = reduce ? want : clamp(turnA + (want ? dt / 0.12 : -dt / 0.35)); busy = true; }
   if (turnA > 0 && want) busy = true;
   render();
+  if (phoRun()) busy = true;
   if (busy && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   else rest();
 }
@@ -2349,6 +2681,7 @@ function at(e: MouseEvent) {
 }
 function inside(p: Piece, x: number, y: number, pad: number) {
   const g = p.g;
+  if (p.kind === 'drop') return Math.hypot(x - p.x, y - p.y) < g.R + pad;
   if (p.kind === 'lens') return Math.hypot(x - g.ax, y - g.ay) < g.R + pad && Math.hypot(x - g.bx, y - g.by) < g.R + pad;
   if (p.kind === 'dlens') {
     const rx = x - p.x, ry = y - p.y, co = Math.cos(p.rot), si = Math.sin(p.rot);

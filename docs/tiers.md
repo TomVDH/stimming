@@ -61,7 +61,7 @@ An S tier toy may use the S tier size budget: up to 7.5 to 10 MB (`docs/standard
 | Leaf shadows | `leafshadows` |
 | Pea pod | `peapod` |
 | Traffic wave | `traffic` |
-| Turing skin | `turing` |
+| Animal coats | `turing` |
 | Wave machine | `wavemachine` |
 | Whiteout | `whiteout` |
 

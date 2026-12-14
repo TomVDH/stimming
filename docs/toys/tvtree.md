@@ -16,7 +16,7 @@
 
 ## Idea
 
-A tree hung with old TV sets on a night stage, each set on its own channel. Click a set to change its channel, drag to move it, hold to switch it on and off; when the sets agree, one big picture spans the whole tree.
+A tree hung with old TV sets on a night stage, each set on its own channel. Click a set to change its channel, drag to move it, hold to switch it on and off; when the sets agree, one big picture spans the whole tree, or every set plays one programme and the night behind shows it. Lit channels tint the night, and two or three sets on one channel glow where they hang.
 
 ## Rules
 
@@ -33,7 +33,10 @@ A tree hung with old TV sets on a night stage, each set on its own channel. Clic
 - Each visit deals the eleven places on the tree eleven different kinds at random, from the tree's six kinds and thirteen trial kinds (Tom, 2026-12-06). A kind bigger than the tree's own sets shrinks to their size.
 - The seven tall trial kinds stay off the tree for now: tower, radio, arch, deck, tripod, cart and doors (`TALL` in `src/models/tv/set.ts`).
 - A hold takes 450 ms, past the standard 260 ms, and switches the TV on release. A hold that turns into a drag switches nothing (Tom, 2026-12-06).
-- A remote lies in the grass, front right. Its buttons run power, shuffle, eyes, tune and mute; the bar keeps only help, settings and sound (Tom, 2026-12-13). Every 45 to 90 s of calm, its LED blinks and one set changes channel.
+- A remote lies in the grass, front right. Its buttons run power, shuffle, tune and mute, with no eye button; the bar keeps only help, settings and sound (Tom, 2026-12-13). A near cursor lifts it toward the camera; it stays up while the cursor is on it. Every 90 to 180 s of calm, its LED blinks and one set changes channel.
+- A random programme sync tunes every lit set to one channel; as it scatters, each set returns to its own channel.
+- Three easter eggs (Tom, 2026-12-13). Sign-off: after 4 minutes of calm, the lit sets go one by one to the test card, then to Static; any input brings each back. Feedback loop: every 3 to 5 minutes the highest set shows itself, filmed from the front, for about 10 s. Moths: a lantern lit for 20 s draws 3 to 5 moths; they circle the globe, then settle on the brightest screen. With `?dev`, `__signoff()`, `__loopback()` and `__moths()` start each at once.
+- Final slate (Tom, 2026-12-13): the toy takes no further iterations unless the work is user-facing controls, copy or the annex. When the annex is furnished, the toy is complete and sealed.
 - Strict TypeScript in `src/`, bundled by esbuild to `dist/main.js` (`tools/build.mjs`). The module map: `src/README.md`.
 
 ## Direction

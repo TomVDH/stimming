@@ -69,6 +69,8 @@ export interface PropDraw {
 export interface Placer extends Pass {
   n: number;
   tex: THREE.Texture;
+  // The pass target; the sheet reads it back.
+  rt: THREE.WebGLRenderTarget;
   meshes: PropDraw[];
 }
 // One part for joinParts: geometry, part number, crown centre.
@@ -84,6 +86,9 @@ export interface PropOpts {
   order?: number;
 }
 export const placers: Pass[] = [];
+// The name the next prop meshes take; the sheet finds them by it.
+let tag = '';
+export const kind = (k: string) => { tag = k; };
 export const PW = 128;
 // Culling: each placement pass drops instances outside the view frustum, with a margin.
 // The pass is read back without a stall; each mesh then draws only the instances kept.
@@ -122,7 +127,7 @@ export function placer(data: ArrayLike<number>, body: string, R = 30): Placer {
   const back = new Float32Array(PW * h * 4);
   let busy = false;
   const p: Placer = {
-    n, tex: rt.texture, meshes: [],
+    n, tex: rt.texture, rt, meshes: [],
     run(r) {
       r.setRenderTarget(rt);
       q.render(r);
@@ -199,6 +204,7 @@ export function propMesh(geo: THREE.InstancedBufferGeometry, pl: Placer, vs: str
     ${fs}`,
   }));
   m.frustumCulled = false;
+  m.name = tag;
   if (opts.order) m.renderOrder = opts.order;
   out.add(m);
   return m;

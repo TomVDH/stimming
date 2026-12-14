@@ -86,7 +86,7 @@ None.
 |---|---|---|
 | `index.html` | | The page |
 | `src/main.ts` | | Boot, bar, pointer, frame loop |
-| `src/web.ts` | | The web from a seed: a graph of nodes, silk edges and drops |
+| `src/web.ts` | | The web from a seed: a seven-sided frame tethered to branches, a high hub, 32 radials with forks, a fine spiral with turnbacks below; small dense beads |
 | `src/sim.ts` | | Verlet silk, shed drops, falling drops and their hits, dew growth and drying |
 | `src/dawn.ts` | | The dawn clock: the sun's climb and place, when each drop dries |
 | `src/sound.ts` | | Pluck and plink voices |
@@ -98,7 +98,7 @@ None.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Backdrop | Half-size target with mips | `BG_FS` | Dawn haze, far grass, far dew discs, two stems; once per size |
+| Backdrop | Half-size target with mips | `BG_FS` | Dawn haze, far grass, far dew discs, the bark branches the web hangs from; once per size |
 | Copy | HDR target | `COPY_FS` | The backdrop at full size |
 | Silk | HDR target | `SILK_VS`, `SILK_FS` | Instanced thread pieces, blurred by depth |
 | Drops | HDR target | `DROP_VS`, `DROP_FS` | Instanced ball lenses: inverted backdrop, dark rim, glint, caustic; bokeh discs out of focus |
@@ -112,7 +112,7 @@ None.
 | `uSun` | vec2 | Sun position, world units | From `sunAt(u)` |
 | `uSunK`, `uDay` | float | The sun's strength; the day's light | 0.45 to 1.45; 0 to 1 |
 | `uTilt`, `uFocus` | vec2, float | The web plane's lean and the focus plane | (0.5, 0.12), 0.12 |
-| `uCoc` | float | Blur per unit of depth | 0.024 |
+| `uCoc` | float | Blur per unit of depth | 0.012 |
 | `uLens` | float | Width of the view inside a drop | 0.16 |
 
 ## Sound

@@ -10,4 +10,6 @@ export const state = {
   // The slow-frame step dropped the pixel ratio to 1.
   lowDpr: false,
   slow: 0,
+  // The sign-off runs: other eggs wait.
+  signoff: false,
 };

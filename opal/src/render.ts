@@ -3,7 +3,9 @@
 import { TRI_VS, program, linked, target, free, bind, tri } from '../../shared/gl.js';
 import { bloomChain } from '../../shared/glow.js';
 import { SCENE_FS, FINAL_FS } from './shaders.ts';
-import { GRID, LAYERS, type Domains, type Vec3 } from './domains.ts';
+import { opalGL, type OpalDomains, type OpalLook } from '../../shared/opal.js';
+import type { Cut } from './cuts.ts';
+import type { Vec3 } from './domains.ts';
 
 export interface FrameState {
   R: Float32Array;
@@ -14,12 +16,15 @@ export interface FrameState {
   expo: number;
   bloomK: number;
   bloomLevels: number;
+  look: OpalLook;
+  cut: Cut;
+  // QA multipliers on the stone's play and pinfire.
   play?: number;
   pin?: number;
   glint?: number;
 }
 
-export async function makeRenderer(gl: WebGL2RenderingContext, { domains }: { domains: Domains }) {
+export async function makeRenderer(gl: WebGL2RenderingContext, { domains }: { domains: OpalDomains }) {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
   const P = await linked(gl, {
     scene: program(gl, TRI_VS, SCENE_FS),
@@ -28,16 +33,9 @@ export async function makeRenderer(gl: WebGL2RenderingContext, { domains }: { do
   const empty = gl.createVertexArray();
   const bloom = bloomChain(gl, { max: 6 });
 
-  // The domains: nearest filter, read by texelFetch.
-  const dataTex: (arr: Float32Array) => { tex: WebGLTexture } = arr => {
-    const t = gl.createTexture() as WebGLTexture;
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GRID, GRID * LAYERS.length, 0, gl.RGBA, gl.FLOAT, arr);
-    return { tex: t };
-  };
-  const domA = dataTex(domains.a), domB = dataTex(domains.b);
+  // The domains live in the shared part's data textures.
+  const opal = opalGL(gl);
+  opal.upload(domains);
 
   let W = 0, H = 0, hdr: ReturnType<typeof target> | null = null;
   function resize(w: number, h: number) {
@@ -53,8 +51,7 @@ export async function makeRenderer(gl: WebGL2RenderingContext, { domains }: { do
     const p = P.scene;
     gl.useProgram(p.p);
     gl.disable(gl.BLEND);
-    bind(gl, p, 'uDomA', 0, domA);
-    bind(gl, p, 'uDomB', 1, domB);
+    opal.bind(p, { ...s.look, play: s.look.play * (s.play ?? 1), pin: s.look.pin * (s.pin ?? 1) });
     gl.uniformMatrix3fv(p.u.uRinv, false, s.R);
     gl.uniform3fv(p.u.uCam, s.cam.pos);
     gl.uniform3fv(p.u.uCamR, s.cam.r);
@@ -68,12 +65,13 @@ export async function makeRenderer(gl: WebGL2RenderingContext, { domains }: { do
     gl.uniform3fv(p.u.uLy, s.light.y);
     gl.uniform2f(p.u.uBox, 0.21, 0.13);
     gl.uniform1f(p.u.uKey, s.key);
-    gl.uniform1f(p.u.uPlay, s.play ?? 1);
-    gl.uniform1f(p.u.uPin, s.pin ?? 1);
     gl.uniform1f(p.u.uGlint, s.glint ?? 1);
-    gl.uniform4fv(p.u.uLz, LAYERS.map(L => L.z));
-    gl.uniform4fv(p.u.uLs, LAYERS.map(L => L.s));
-    gl.uniform1i(p.u.uZero, 0);
+    const [A, B] = s.cut.lobes;
+    gl.uniform3fv(p.u.uAx0, A.ax);
+    gl.uniform2fv(p.u.uC0, A.c);
+    gl.uniform3fv(p.u.uAx1, (B ?? A).ax);
+    gl.uniform2fv(p.u.uC1, (B ?? A).c);
+    gl.uniform1i(p.u.uLobes, s.cut.lobes.length);
     tri(gl, hdr, empty);
 
     const bt = bloom.render(hdr.tex, W, H, { threshold: 1.1, cap: 14, levels: s.bloomLevels });
@@ -89,5 +87,7 @@ export async function makeRenderer(gl: WebGL2RenderingContext, { domains }: { do
     tri(gl, null, empty);
   }
 
-  return { resize, frame };
+  // A new stone or cut builds a new table.
+  const setDomains = (d: OpalDomains) => opal.upload(d);
+  return { resize, frame, setDomains };
 }

@@ -1,0 +1,32 @@
+---
+# stimming-mu4k
+title: 'Prism: first-wave review pass'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-12-13T20:49:35Z
+updated_at: 2026-12-14T04:59:25Z
+parent: stimming-e74b
+---
+
+Tom's first-wave review asks for Prism (stimming-e74b, Prism section; Duplicates resolved sets the view modes). Plan: one visual change per commit, a screenshot to Tom after each.
+
+- [x] Wireframe to a View bar control (ribbon tray, key W, stored key kept)
+- [x] Glass and light blending: linear composite, soft shoulder, glass body tint
+- [x] Edge lighting: Fresnel-weighted, tinted by the exit wavelength
+- [x] Glass types: crown, flint, dense flint, water, diamond
+- [ ] Lamp: slit lamp redesign rejected (Tom, 2026-12-13: 'rly sucks -- bring old back'); old lamp restored
+- [x] Object trays with icons: Light, Pieces, View, Glass on the shared ribbon tray
+- [x] View: wavelength false colour
+- [x] View: refractive index
+- [x] View: polarisation (s and p)
+- [x] View: intensity heatmap
+- [x] Sound redo: soft glass tones by wavelength, no clicks
+- [x] Experiments tray: split, recombine, reflect inside, spectrum
+- [x] Water drop piece and Rainbow experiment (Tom, 2026-12-13: 'Yes, add it')
+- [ ] Edu: one card per experiment, one article on dispersion
+- [ ] docs/toys/prism.md and the toys.json version
+
+Shared FX (AGENTS.md Direction, 2026-12-13): the composite uses shared/output.js (ouKnee, ouSrgb, ouDither), not a toy copy. Prism's own bloom chain is older debt: three-post.ts bloomPass is the shared path; a port needs its own bean and Tom's yes. Edge light, view-mode ramps and the heatmap check shared/ first.
+
+- [ ] Ray paths view: bare rays as thin lines, no glow (Tom, 2026-12-13: add it later)

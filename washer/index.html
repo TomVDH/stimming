@@ -98,6 +98,7 @@ import { initPage, whenVisible, reduced, onReducedChange, audioKit, linFit, css,
 import { detail } from '../shared/detail.js';
 import { bloomChain, glowDetail } from '../shared/glow.js';
 import { OUTPUT } from '../shared/output.js';
+import { boatGobo, setBoat, GOBO_BOAT } from '../shared/gobo-boat.js';
 import { GRADE } from '../shared/grade.js';
 import { intro as playIntro } from '../shared/intro.js';
 
@@ -110,6 +111,19 @@ mark('build');
 
 /* ---------- bar ---------- */
 let kind = 'patio', fan = 0.6;
+// Every surface has ten variants; each surface remembers its own.
+const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk', 'promenade', 'sidewalk', 'church', 'glass', 'fresco'];
+const ROTS = 10;
+const rots = Object.fromEntries(SURF_IDS.map(k => [k, 0]));
+try {
+  const r = JSON.parse(localStorage.getItem('stimming.washer.rot') || '{}');
+  for (const k of SURF_IDS) if (Number.isInteger(r?.[k])) rots[k] = ((r[k] % ROTS) + ROTS) % ROTS;
+} catch { /* Storage can be blocked, or hold junk. */ }
+const rotOf = () => rots[kind];
+function nextRot() {
+  rots[kind] = (rots[kind] + 1) % ROTS;
+  try { localStorage.setItem('stimming.washer.rot', JSON.stringify(rots)); } catch { /* Storage can be blocked. */ }
+}
 // The spray head sets the footprint; Fan stays the default.
 const HEADS = ['fan', 'oval', 'chevron', 'dot', 'turbo', 'disc'];
 let head = 'fan';
@@ -124,17 +138,161 @@ const HEAD_OPTS = [
   { value: 'turbo', label: 'Turbo', about: 'A spinning jet that cuts a ring.', preview: glyph('<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="14" stroke-dasharray="3 5" transform="rotate(20 24 24)" opacity=".35" stroke-width="5"/><circle cx="24" cy="24" r="2" fill="#fff" stroke="none"/>') },
   { value: 'disc', label: 'Surface cleaner', about: 'A round disc: gentle and even.', preview: glyph('<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="17" fill="#fff" fill-opacity=".3" stroke="none"/>') },
 ];
+// Swatches for the Surface tray: each draws its pattern in the floor's own colours.
+const swatch = (id, body) => `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="sw-${id}"><rect x="3" y="3" width="42" height="42" rx="4"/></clipPath></defs><g clip-path="url(#sw-${id})">${body}</g></svg>`;
+const rect = (x, y, w, h, fill) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}"/>`;
+const SWATCH = {
+  patio() {
+    const u = 4.2, tone = ['oklch(0.6 0.13 40)', 'oklch(0.5 0.12 31)', 'oklch(0.67 0.115 54)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.76 0.04 84)');
+    for (let a = -8; a <= 8; a++) for (let b = -5; b <= 5; b++) {
+      const x = 24 + (a + 2 * b) * u, y = 24 + (a - 2 * b) * u, t = tone[(a * 3 + b * 7 + 99) % 3];
+      s += rect(x + 0.4, y + 0.4, 2 * u - 0.8, u - 0.8, t) + rect(x - u + 0.4, y + 0.4, u - 0.8, 2 * u - 0.8, tone[(a + b + 99) % 3]);
+    }
+    return swatch('patio', `<g transform="rotate(45 24 24)">${s}</g>`);
+  },
+  deck() {
+    const tone = ['oklch(0.6 0.072 72)', 'oklch(0.52 0.074 62)', 'oklch(0.44 0.064 54)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.1 0.01 60)');
+    for (let i = 0; i < 9; i++) {
+      const king = i === 4, x = king ? 19.5 : i < 4 ? 3 + i * 4 : 28.5 + (i - 5) * 4, w = king ? 9 : 3.4;
+      for (let k = 0; k < 3; k++) {
+        const y = -4 + k * 20 + ((i * 7) % 12);
+        s += rect(x, y, w, 19, tone[(i + k) % 3]);
+      }
+    }
+    return swatch('deck', s);
+  },
+  pool() {
+    const tone = ['oklch(0.8 0.1 205)', 'oklch(0.7 0.12 222)', 'oklch(0.58 0.13 245)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.9 0.012 215)');
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+      const lane = i === 2 || i === 5;
+      s += rect(3 + i * 5.25 + 0.3, 3 + j * 5.25 + 0.3, 4.65, 4.65, lane ? 'oklch(0.28 0.07 265)' : tone[(i * 5 + j * 3) % 7 < 4 ? 0 : (i + j) % 2 ? 1 : 2]);
+    }
+    return swatch('pool', s);
+  },
+  mosaic() {
+    const tone = ['oklch(0.88 0.035 85)', 'oklch(0.62 0.012 80)', 'oklch(0.66 0.11 70)'];
+    const j = (i, k) => Math.sin(i * 12.9 + k * 78.2) * 0.5;
+    let s = rect(0, 0, 48, 48, 'oklch(0.78 0.02 80)');
+    const n = 8, c = 42 / n;
+    for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) {
+      const cx = 3 + (x + 0.5) * c + j(x, y) * 1.4, cy = 3 + (y + 0.5) * c + j(y, x + 3) * 1.4, r = c * 0.42;
+      const t = (x * 7 + y * 13) % 11 === 0 ? tone[2] : (x + y) % 5 === 0 ? tone[1] : tone[0];
+      s += `<polygon points="${[0, 1, 2, 3].map(q => `${(cx + r * Math.cos(q * 1.5708 + 0.5 + j(x + q, y) * 0.5)).toFixed(1)},${(cy + r * Math.sin(q * 1.5708 + 0.5 + j(x + q, y) * 0.5)).toFixed(1)}`).join(' ')}" fill="${t}"/>`;
+    }
+    return swatch('mosaic', s);
+  },
+  kitchen() {
+    let s = rect(0, 0, 48, 48, 'oklch(0.62 0.02 85)');
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) s += rect(3 + i * 10.5 + 0.4, 3 + j * 10.5 + 0.4, 9.7, 9.7, (i + j) % 2 ? 'oklch(0.2 0.01 60)' : 'oklch(0.9 0.04 92)');
+    return swatch('kitchen', s);
+  },
+  boardwalk() {
+    const tone = ['oklch(0.42 0.12 38)', 'oklch(0.5 0.075 55)', 'oklch(0.6 0.03 70)', 'oklch(0.74 0.012 85)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.2 0.02 85)');
+    for (let i = 0; i < 6; i++) {
+      const y = 3 + i * 7.2, t = tone[(i * 5 + 1) % 4];
+      s += rect(3, y + 0.5, 42, 6, t);
+      // A butt joint splits the plank; two nail pairs sit on it.
+      s += rect(3 + ((i * 17) % 26) + 6, y + 0.5, 0.5, 6, 'oklch(0.2 0.02 85)');
+      s += rect(11, y + 1.7, 1.2, 1.2, 'oklch(0.3 0.015 250)') + rect(11, y + 4.1, 1.2, 1.2, 'oklch(0.3 0.015 250)');
+      s += rect(33, y + 1.7, 1.2, 1.2, 'oklch(0.3 0.015 250)') + rect(33, y + 4.1, 1.2, 1.2, 'oklch(0.3 0.015 250)');
+    }
+    return swatch('boardwalk', s);
+  },
+  promenade() {
+    const tone = ['oklch(0.55 0.012 230)', 'oklch(0.64 0.012 85)', 'oklch(0.6 0.045 160)', 'oklch(0.68 0.08 85)'];
+    let s = rect(-20, -20, 90, 90, 'oklch(0.22 0.02 85)');
+    // Narrow boards run on the diagonal; a painted court triangle sits on them.
+    for (let i = -2; i < 12; i++) {
+      const y = i * 5.2, t = tone[(i * 5 + 11) % 4];
+      s += rect(-10, y + 0.7, 70, 4.1, t);
+      s += rect(8 + ((i * 13 + 40) % 30), y + 0.7, 0.5, 4.1, 'oklch(0.22 0.02 85)');
+      s += rect(16, y + 2.2, 1, 1, 'oklch(0.3 0.02 55)') + rect(36, y + 2.2, 1, 1, 'oklch(0.3 0.02 55)');
+    }
+    s = `<g transform="rotate(45 24 24)">${s}</g>`;
+    s += '<polygon points="24,9 35,30 13,30" fill="oklch(0.5 0.14 28)" fill-opacity=".75" stroke="oklch(0.96 0.01 95)" stroke-width="1.6" stroke-linejoin="round"/>';
+    return swatch('promenade', s);
+  },
+  sidewalk() {
+    const tone = ['oklch(0.82 0.01 85)', 'oklch(0.76 0.012 85)', 'oklch(0.7 0.012 85)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.58 0.03 85)');
+    // Two rows of running-bond slabs, a bronze medallion, then the strip, kerb and road.
+    for (let j = 0; j < 2; j++) for (let i = -1; i < 4; i++) s += rect(3 + i * 14 + (j % 2) * 7 + 0.5, 3 + j * 12 + 0.5, 13, 11, tone[(i * 2 + j * 3 + 6) % 3]);
+    s += '<circle cx="24" cy="15" r="5.5" fill="oklch(0.62 0.1 70)" stroke="oklch(0.4 0.07 55)" stroke-width="1"/>';
+    s += rect(3, 27, 42, 8, 'oklch(0.86 0.15 92)');
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) s += `<circle cx="${(6.5 + i * 4.5).toFixed(1)}" cy="${29.5 + j * 4}" r="1" fill="oklch(0.7 0.14 88)"/>`;
+    s += rect(3, 35, 42, 5, 'oklch(0.5 0.01 270)') + rect(3, 40, 42, 8, 'oklch(0.26 0.01 270)');
+    return swatch('sidewalk', s);
+  },
+  church() {
+    let s = rect(0, 0, 48, 48, 'oklch(0.5 0.025 80)');
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) s += rect(3 + i * 10.5 + 0.4, 3 + j * 10.5 + 0.4, 9.7, 9.7, (i + j) % 2 ? 'oklch(0.24 0.012 255)' : 'oklch(0.9 0.01 90)');
+    // A ledger stone lies down the middle: a skull, crossed bones and a brass plate.
+    s += rect(14, 3, 20, 42, 'oklch(0.4 0.015 255)');
+    s += '<circle cx="24" cy="15" r="4.6" fill="oklch(0.86 0.02 85)"/>' + rect(21, 19.5, 6, 2.2, 'oklch(0.86 0.02 85)');
+    s += '<path d="M17.5 24.5 30.5 30.5M30.5 24.5 17.5 30.5" stroke="oklch(0.86 0.02 85)" stroke-width="2.2" stroke-linecap="round"/>';
+    s += rect(18.5, 36, 11, 4.5, 'oklch(0.72 0.12 85)');
+    return swatch('church', s);
+  },
+  glass() {
+    const tone = ['oklch(0.45 0.19 25)', 'oklch(0.42 0.17 258)', 'oklch(0.52 0.15 155)', 'oklch(0.76 0.16 75)', 'oklch(0.7 0.05 105)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.3 0.012 260)');
+    // A leaded grid of coloured panes, a round medallion and one saddle bar.
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) s += rect(3 + i * 10.5 + 0.9, 3 + j * 10.5 + 0.9, 8.7, 8.7, tone[(i * 3 + j * 5) % 5]);
+    s += '<circle cx="24" cy="24" r="9" fill="oklch(0.76 0.16 75)" stroke="oklch(0.3 0.012 260)" stroke-width="1.6"/>';
+    s += '<circle cx="24" cy="24" r="3.4" fill="oklch(0.45 0.19 25)"/>';
+    s += rect(3, 33.2, 42, 1.6, 'oklch(0.2 0.01 60)');
+    return swatch('glass', s);
+  },
+  fresco() {
+    let s = rect(0, 0, 48, 48, 'oklch(0.86 0.03 85)');
+    // Black bands top and bottom, red side panels, and a framed painted scene.
+    s += rect(3, 3, 42, 5, 'oklch(0.2 0.01 60)') + rect(3, 40, 42, 8, 'oklch(0.2 0.01 60)');
+    s += rect(4, 10, 8, 28, 'oklch(0.5 0.15 30)') + rect(36, 10, 8, 28, 'oklch(0.5 0.15 30)');
+    s += rect(14, 10, 20, 28, 'oklch(0.72 0.12 78)');
+    s += rect(16, 12, 16, 24, 'oklch(0.78 0.07 235)') + rect(16, 27, 16, 9, 'oklch(0.5 0.08 140)');
+    // A peacock tail on a rail, a crack, and a flaked patch down to the rough layer.
+    s += '<path d="M22 27c0-6 4-9 8-9" fill="none" stroke="oklch(0.45 0.1 200)" stroke-width="2.2" stroke-linecap="round"/>';
+    s += rect(16, 27, 16, 1.4, 'oklch(0.9 0.02 85)');
+    s += '<path d="M12 8 15 20 11 31 13 40" fill="none" stroke="oklch(0.4 0.03 70)" stroke-width=".7"/>';
+    s += '<polygon points="34,30 40,28 43,34 38,38 35,36" fill="oklch(0.5 0.045 65)"/>';
+    return swatch('fresco', s);
+  },
+};
+// New surfaces stay behind ?dev until Tom signs each one off.
+// A local dev server always runs in dev mode.
+// The shell reads ?dev, so the URL gets it before initPage.
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !new URLSearchParams(location.search).has('dev')) {
+  const u = new URL(location.href);
+  u.searchParams.set('dev', '');
+  history.replaceState(history.state, '', u);
+}
+const DEV = new URLSearchParams(location.search).has('dev');
+const SURF_OPTS = [
+  { value: 'patio', label: 'Patio', key: '1', about: 'Clay pavers in herringbone, with a diamond of dark bricks.', preview: SWATCH.patio() },
+  { value: 'deck', label: 'Boat deck', key: '2', about: 'Teak planks and black caulk, with a burnt map.', preview: SWATCH.deck() },
+  { value: 'pool', label: 'Pool', key: '3', about: 'Glass tiles and lane lines, with a cheeky octopus.', preview: SWATCH.pool() },
+  { value: 'mosaic', label: 'Mosaic', key: '4', about: 'Cut stones in lime mortar: a Roman doorstep.', preview: SWATCH.mosaic() },
+  { dev: true, value: 'kitchen', label: 'Kitchen floor', key: '5', about: 'A 1950s kitchen: greasy vinyl tiles and a hidden teapot.', preview: SWATCH.kitchen() },
+  { dev: true, value: 'boardwalk', label: 'Tropical boardwalk', key: '6', about: 'Sun-bleached ipe planks over blown sand, with a painted sea turtle.', preview: SWATCH.boardwalk() },
+  { dev: true, value: 'promenade', label: '1950s boardwalk', key: '7', about: 'Narrow pine boards, worn grey paint, old gum, and a hidden shuffleboard court.', preview: SWATCH.promenade() },
+  { dev: true, value: 'sidewalk', label: 'Sidewalk', key: '8', about: 'Precast slabs, a tactile strip, a granite kerb, black gum, and a bronze city medallion.', preview: SWATCH.sidewalk() },
+  { dev: true, value: 'church', label: 'Church floor', key: '9', about: 'Worn marble and limestone flags, candle wax, damp and salt, and a hidden carved ledger stone.', preview: SWATCH.church() },
+  // Keys 1 to 9 are taken, so this surface has no key.
+  { dev: true, value: 'glass', label: 'Stained glass', about: 'A cathedral window lit from behind: leaded coloured glass under soot, droppings and algae, and a hidden medallion.', preview: SWATCH.glass() },
+  { dev: true, value: 'fresco', label: 'Fresco', about: 'An old painted wall of lime plaster: soot, tide marks, salt and whitewash over flaked paint, and a hidden painted scene.', preview: SWATCH.fresco() },
+];
 // Builder tuning; the Dev sheet sets it with ?dev.
-const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1 };
+const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1, tilt: 52, yaw: 32, dist: 16.4, lens: 11.3 };
 // The handlers bind once the GL state exists.
-const act = { pick() {}, reset() {}, look() {} };
+const act = { pick() {}, reset() {}, look() {}, view() {} };
 const ui = initPage({ id: 'washer', bar: {
-  choice: { label: 'Surface', value: 'patio', options: [
-    { value: 'patio', label: 'Patio', key: '1' },
-    { value: 'deck', label: 'Boat deck', key: '2' },
-    { value: 'pool', label: 'Pool', key: '3' },
-    { value: 'mosaic', label: 'Mosaic', key: '4' },
-  ], onPick: v => { kind = v; act.pick(); } },
+  choice: { label: 'Surface', value: 'patio', ribbon: true, options: SURF_OPTS.filter(o => DEV || !o.dev),
+  // Picking the surface again turns to its next variant.
+  onPick: v => { if (v === kind) nextRot(); kind = v; act.pick(); } },
   // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
   actions: [{ verb: 'head', key: 'H', label: 'Head', tray: {
     ribbon: true, title: 'Head', closeKey: 'H', options: HEAD_OPTS, get: () => head,
@@ -152,11 +310,17 @@ const ui = initPage({ id: 'washer', bar: {
     { type: 'slider', id: 'mist', label: 'Mist', min: 0, max: 2, step: 0.01, value: 1, persist: true, onInput: v => { tune.mist = v; } },
     { type: 'slider', id: 'power', label: 'Jet power', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.power = v; } },
     { type: 'slider', id: 'dry', label: 'Drying', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.dry = v; } },
+    // Camera: tilt from straight down, yaw to the side, eye distance.
+    { type: 'slider', id: 'tilt', label: 'Camera tilt', min: 0, max: 70, step: 1, value: 52, persist: true, onInput: v => { tune.tilt = v; act.view(); } },
+    { type: 'slider', id: 'yaw', label: 'Camera yaw', min: -90, max: 90, step: 1, value: 32, persist: true, onInput: v => { tune.yaw = v; act.view(); } },
+    // Distance moves the eye in and out; lens sets the perspective strength.
+    { type: 'slider', id: 'dist', label: 'Camera distance', min: 3, max: 30, step: 0.1, value: 16.4, persist: true, onInput: v => { tune.dist = v; act.view(); } },
+    { type: 'slider', id: 'lens', label: 'Camera lens', min: 3, max: 40, step: 0.1, value: 11.3, persist: true, onInput: v => { tune.lens = v; act.view(); } },
   ],
   quality: true,
-  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-4', 'surface']],
+  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-9', 'surface']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4', 'Change the surface'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
+  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4 5 6 7 8 9','Change the surface, or press again for the next pattern'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
 } });
 for (const k of Object.keys(tune)) tune[k] = ui.setting(k)?.value ?? tune[k];
 
@@ -264,6 +428,21 @@ const WORLD = `
 uniform vec4 uWorld;
 vec2 toW(vec2 uv) { return uWorld.xy + uv * uWorld.zw; }
 `;
+// The camera looks down at the floor from a standing height.
+// A screen point casts a ray to the floor; a floor point projects back.
+const CAM = `
+uniform vec3 uCamE, uCamR, uCamU, uCamF;
+uniform vec2 uCamT;
+vec3 camRay(vec2 ndc) { return uCamF + ndc.x * uCamT.x * uCamR + ndc.y * uCamT.y * uCamU; }
+vec2 floorAt(vec2 ndc) {
+  vec3 d = camRay(ndc);
+  return uCamE.xy + d.xy * (-uCamE.z / min(d.z, -1e-4));
+}
+vec4 camClip(vec3 q) {
+  vec3 v = q - uCamE;
+  float z = dot(v, uCamF);
+  return vec4(dot(v, uCamR) / uCamT.x, dot(v, uCamU) / uCamT.y, 0.0, z);
+}`;
 // The picture under the grime.
 // The left half holds colour; the right half holds data.
 // Data: R joints, G the picture's mask, B brass or burns.
@@ -340,21 +519,56 @@ float exposure(vec2 p) {
 }
 `;
 
+// The boardwalk's lay angle per variant; the bake and the grime share it.
+// Variants 4 and 9 lay a chevron: the planks bend at the centre line.
+const BOARD_LAY = `
+const float BANG[10] = float[10](0.0, 0.0, 0.0, 0.7854, 0.0, 0.0, -0.5236, 0.0, 0.2618, 0.0);
+bool boardChev() { return uRot == 4 || uRot == 9; }
+float boardAng(vec2 p) { return boardChev() ? (p.x < 0.0 ? -0.3805 : 0.3805) : BANG[uRot]; }
+`;
+
+// The sidewalk's frame per variant; the bake and the grime share it.
+// The kerb normal turns the frame: s.x runs along the kerb, s.y points at the road.
+const SIDE_KERB = [1.5708, 0, -1.5708, 3.1416, 1.5708, 0, 3.1416, -1.5708, 1.5708, 0];
+const SIDEWALK_LAY = `
+const float KNA[10] = float[10](${SIDE_KERB.map(v => v.toFixed(4)).join(', ')});
+const float KON[10] = float[10](1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0);
+// Covers: 0 none, 1 round manhole, 2 tree grate, 3 utility cover. COVP is (along, away).
+const int COVT[10] = int[10](0, 1, 0, 2, 3, 1, 0, 2, 3, 1);
+const vec2 COVP[10] = vec2[10](vec2(0.0), vec2(0.78, -0.5), vec2(0.0), vec2(-0.9, -0.72), vec2(0.7, -0.6), vec2(-0.75, -0.55), vec2(0.0), vec2(0.85, -0.7), vec2(-0.7, -0.6), vec2(0.8, -0.45));
+const float K0 = 0.86;
+vec2 tk(vec2 p) {
+  float a = KNA[uRot];
+  vec2 n = vec2(cos(a), sin(a));
+  return vec2(dot(p, vec2(-n.y, n.x)), dot(p, n));
+}
+`;
+
+// The glass window's saddle bars; the bake and the grime share them.
+// The bars run across the panel every 30 to 40 cm, by variant.
+const GLASS_LAY = `
+float barSp() { return 0.3 + 0.011 * float(uRot); }
+float barD(vec2 p) { float s = barSp(); return 0.5 * s - abs(mod(p.y + 0.5 * s, s) - 0.5 * s); }
+`;
+
 /* ---------- floor bake ---------- */
 // One bake per surface and size writes two maps.
 // Map 0: albedo (linear), gloss. Map 1: height, porosity, joint, metal.
 const BAKE_FS = `#version 300 es
 precision highp float;
 in vec2 vUv;
-uniform int uKind;
+uniform int uKind, uRot;
 uniform vec2 uSeed;
-uniform float uPx;
+uniform float uPx, uPiece;
 uniform vec3 uPal[6];
 layout(location = 0) out vec4 o0;
 layout(location = 1) out vec4 o1;
 ${NOISE}
 ${WORLD}
 ${PIC}
+${BOARD_LAY}
+${SIDEWALK_LAY}
+${GLASS_LAY}
 vec3 alb;
 float gloss, hgt, por, joint, metal, fw;
 
@@ -373,55 +587,151 @@ void herring(vec2 p, out vec2 lc, out vec2 sz, out vec2 id) {
   }
 }
 
+// Basket weave: 2 by 2 blocks of two bricks, flat then standing.
+void basket(vec2 p, out vec2 lc, out vec2 sz, out vec2 id) {
+  vec2 c = floor(p / 2.0), r = p - c * 2.0;
+  if (mod(c.x + c.y, 2.0) < 0.5) {
+    float row = floor(r.y);
+    lc = vec2(r.x, r.y - row); sz = vec2(2.0, 1.0); id = vec2(c.x * 2.0, c.y * 2.0 + row);
+  } else {
+    float col = floor(r.x);
+    lc = vec2(r.x - col, r.y); sz = vec2(1.0, 2.0); id = vec2(c.x * 2.0 + col, c.y * 2.0);
+  }
+}
+// Running bond: rows of flat bricks, each row half a brick along.
+void running(vec2 p, out vec2 lc, out vec2 sz, out vec2 id) {
+  float row = floor(p.y);
+  float x = p.x - mod(row, 2.0);
+  lc = vec2(x - floor(x / 2.0) * 2.0, p.y - row); sz = vec2(2.0, 1.0); id = vec2(floor(x / 2.0), row);
+}
+// Long herringbone in board units: boards 5 long, 1 wide.
+// The lattice is a(1,1) + b(5,-5); each cell holds one flat and one standing board.
+void herringN(vec2 p, out vec2 lc, out vec2 sz, out vec2 id) {
+  const float N = 5.0;
+  float a0 = floor((p.x + p.y) * 0.5), b0 = floor((p.x - p.y) / (2.0 * N));
+  lc = vec2(0.5); sz = vec2(N, 1.0); id = vec2(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -6; i <= 6; i++) {
+    float a = a0 + float(i), b = b0 + float(j);
+    vec2 r = p - vec2(a + N * b, a - N * b);
+    if (r.x >= 0.0 && r.x < N && r.y >= 0.0 && r.y < 1.0) { lc = r; sz = vec2(N, 1.0); id = vec2(a, 2.0 * b); }
+    else if (r.x >= -1.0 && r.x < 0.0 && r.y >= 0.0 && r.y < N) { lc = r + vec2(1.0, 0.0); sz = vec2(1.0, N); id = vec2(a, 2.0 * b + 1.0); }
+  }
+}
+
 void patio(vec2 p) {
-  // Clay pavers, 100 by 200 mm, in herringbone at 45 degrees.
+  // Clay pavers, 100 by 200 mm.
+  // The variant sets the bond and the lay angle; variant 0 is herringbone at 45 degrees.
   const float BW = 0.1, JW = 0.004;
-  vec2 q = mat2(0.70711, 0.70711, -0.70711, 0.70711) * p / BW + uSeed;
+  int bond = uRot - (uRot / 3) * 3;
+  bool diag = ((uRot / 3) & 1) == 0;
+  mat2 lay = diag ? mat2(0.70711, 0.70711, -0.70711, 0.70711) : mat2(1.0, 0.0, 0.0, 1.0);
+  vec2 q = lay * p / BW + uSeed;
   vec2 lc, sz, id;
-  herring(q, lc, sz, id);
+  if (bond == 1) basket(q, lc, sz, id);
+  else if (bond == 2) running(q, lc, sz, id);
+  else herring(q, lc, sz, id);
   vec2 e2 = min(lc, sz - lc) * BW;
   float e = min(e2.x, e2.y);
-  float jt = 1.0 - smoothstep(JW - fw, JW + fw, e);
-  float bev = smoothstep(JW, JW + 0.011, e);
+  // The joint wall slopes over 4 mm, so the normals do not alias.
+  float jt = 1.0 - smoothstep(JW - max(fw, 0.002), JW + max(fw, 0.002), e);
+  // The arris is a quarter round with a finite slope.
+  float bev = sin(1.5708 * smoothstep(JW - 0.001, JW + 0.008, e));
   float h1 = hash(id + 0.37), h2 = hash(id * 1.31 + 7.7), h3 = hash(id * 0.71 + 3.3);
-  vec3 c = h1 < 0.42 ? uPal[0] : h1 < 0.72 ? uPal[1] : h1 < 0.9 ? uPal[2] : uPal[3];
+  float h4 = hash(id * 2.17 + 1.9), h5 = hash(id * 0.53 + 9.1), h6 = hash(id * 1.77 + 4.4);
+  // Dark bricks are rare in the field, so the diamond reads.
+  vec3 c = h1 < 0.44 ? uPal[0] : h1 < 0.8 ? uPal[1] : h1 < 0.97 ? uPal[2] : uPal[3];
   c *= 0.84 + 0.32 * h2;
   // Firing clouds across each brick, then the sand grain.
   c *= 0.8 + 0.4 * fbm(p * 16.0 + id * 1.7);
   c *= 0.86 + 0.28 * noise(p * 520.0);
-  // Brick edges fire darker.
-  c *= 0.8 + 0.2 * smoothstep(0.0, 0.03, e);
-  float pit = smoothstep(0.8, 0.93, noise(p * 240.0 + id * 3.0));
-  vec3 sand = uPal[4] * (0.7 + 0.6 * noise(p * 900.0));
-  alb = mix(c * (1.0 - 0.35 * pit), sand, jt);
-  hgt = mix(0.2 + 0.8 * bev - 0.2 * pit + 0.06 * (h3 - 0.5), 0.12 + 0.1 * noise(p * 600.0), jt);
-  gloss = 0.3; por = mix(0.85, 1.0, jt); joint = jt; metal = 0.0;
-  // A compass rose of cut stone sits in the middle.
+  // Flashing: one end of some bricks fires darker and more purple.
+  vec2 lu = lc / sz;
+  float along = sz.x > sz.y ? lu.x : lu.y;
+  float fl = step(0.6, h4) * smoothstep(0.3, 1.0, (along - 0.5) * 2.0 * (h5 < 0.5 ? -1.0 : 1.0) + 0.3 * (fbm(p * 12.0 + id) - 0.5));
+  c *= mix(vec3(1.0), vec3(0.62, 0.5, 0.55), fl * 0.7);
+  // About 2 percent of bricks are flashed dark all over.
+  c *= mix(vec3(1.0), vec3(0.5, 0.42, 0.45), step(0.98, h6));
+  // Clay specks, dark and light.
+  float sp = noise(p * 1400.0);
+  c *= 1.0 + 0.06 * smoothstep(0.08, 0.03, sp);
+  // Faint white efflorescence on some bricks, strongest near the edges.
+  float haze = step(0.92, hash(id * 3.31 + 5.5)) * smoothstep(0.4, 0.75, fbm(p * 30.0)) * (0.15 + 0.85 * (1.0 - smoothstep(0.0, 0.025, e)));
+  c = mix(c, vec3(0.82, 0.8, 0.77), 0.3 * haze);
+  // Brick edges fire darker, softly.
+  c *= 0.88 + 0.12 * smoothstep(0.0, 0.03, e);
+  float pit = smoothstep(0.86, 0.96, noise(p * 240.0 + id * 3.0));
+  // Chips break the arris into dark notches.
+  float chip = smoothstep(0.7, 0.86, noise(p * 55.0 + id * 5.1)) * (1.0 - smoothstep(JW, JW + 0.02, e));
+  vec3 sand = uPal[4] * (0.8 + 0.4 * noise(p * 900.0));
+  alb = mix(c * (1.0 - 0.15 * pit - 0.3 * chip), sand, jt);
+  // The face tilts and undulates a little on every brick.
+  float face = 0.04 * (fbm(p * 22.0 + id * 2.3) - 0.5) + 0.03 * dot(lu - 0.5, hash2(id) - 0.5);
+  float top = 0.2 + 0.8 * bev - 0.5 * chip * bev - 0.2 * pit + face + 0.06 * (h3 - 0.5);
+  // Joint sand: grainy, with a fill level that drifts joint by joint.
+  float fill = mix(0.08, 0.3, fbm(p * 6.0)) + 0.025 * (noise(p * 600.0) - 0.5);
+  hgt = mix(top, fill, jt);
+  gloss = mix(0.12 + 0.3 * h3, 0.05, jt) * (1.0 - 0.6 * pit) * (1.0 - 0.5 * chip);
+  por = mix(0.85, 1.0, jt); joint = jt; metal = 0.0;
+  // The compass: cut stone and brass at the centre, when the floor has one.
   vec2 u = picUv(p);
-  if (!inPic(u)) return;
-  vec3 dat = picDat(u);
-  float m = smoothstep(0.35, 0.65, dat.g);
-  if (m <= 0.0) return;
-  vec3 st = lin(picCol(u));
-  st *= 0.9 + 0.2 * fbm(p * 9.0 + 5.0);
-  st *= 0.95 + 0.1 * noise(p * 640.0);
-  float jl = smoothstep(0.3, 0.7, dat.r), mt = smoothstep(0.3, 0.7, dat.b) * (1.0 - jl);
-  // The stones are honed flat, and the brass sits flush.
-  // The cut joints are tight.
-  alb = mix(alb, mix(st, sand * 0.85, jl), m);
-  hgt = mix(hgt, mix(0.95, 0.8, jl), m);
-  gloss = mix(gloss, mix(0.55, 0.85, mt), m);
-  por = mix(por, mix(mix(0.45, 0.05, mt), 1.0, jl), m);
-  // Half a joint: grime fills it, but no moss grows there.
-  joint = mix(joint, 0.5 * jl, m);
-  metal = mix(metal, mt, m);
+  if (uPiece > 0.5 && inPic(u)) {
+    vec3 dat = picDat(u);
+    float m = smoothstep(0.35, 0.65, dat.g);
+    if (m > 0.0) {
+      vec3 st = lin(picCol(u));
+      float jl = smoothstep(0.3, 0.7, dat.r), mt = smoothstep(0.3, 0.7, dat.b) * (1.0 - jl);
+      // Each stone takes a key from its colour: its own tilt, tone and veins.
+      float sk = hash(floor(st.rg * 40.0) + floor(st.b * 40.0));
+      float vein = 1.0 - smoothstep(0.0, 0.025, abs(fbm(p * 6.0 + sk * 10.0) - 0.5));
+      vec3 stone = st * (0.9 + 0.2 * fbm(p * 9.0 + sk * 7.0)) * (1.0 - 0.2 * vein);
+      // Brass tarnishes in patches.
+      vec3 brass = st * (0.7 + 0.45 * fbm(p * 25.0 + 2.0));
+      st = mix(stone, brass, mt) * (0.95 + 0.1 * noise(p * 640.0));
+      alb = mix(alb, mix(st, sand * 0.55, jl), m);
+      // The stones sit a hair off flush; the brass stands a touch proud.
+      hgt = mix(hgt, mix(0.93 + 0.04 * (sk - 0.5) + 0.03 * mt, 0.45, jl), m);
+      // Honed stone is satin; worn brass is satin too, so the low sun gives no glare.
+      gloss = mix(gloss, mix(mix(0.4 + 0.25 * sk, 0.3, mt), 0.05, jl) * (0.8 + 0.2 * fbm(p * 12.0)), m);
+      por = mix(por, mix(mix(0.4, 0.05, mt), 1.0, jl), m);
+      // Half a joint: grime fills it, but no moss grows there.
+      joint = mix(joint, 0.5 * jl, m);
+      metal = mix(metal, mt, m);
+      return;
+    }
+  }
+  // With the compass down, the diamond gives way.
+  if (uPiece > 0.5) return;
+  // A diamond of dark bricks lies in the paving, off the centre.
+  // A brick is dark when its centre falls on the ring or the core.
+  // The variant moves the diamond and sets its size.
+  vec2 bc = transpose(lay) * ((q - lc + 0.5 * sz - uSeed) * BW);
+  float R = uPicR.z;
+  float ang = 0.9 + 1.7 * float(uRot);
+  vec2 dc = R * vec2(0.75 * cos(ang), 0.45 * sin(ang));
+  float dr = R * (0.62 + 0.06 * float(uRot - (uRot / 4) * 4));
+  float l1 = abs(bc.x - dc.x) + abs(bc.y - dc.y);
+  float ring = step(dr - 0.2, l1) * step(l1, dr);
+  float core = step(l1, 0.2 * dr);
+  float dk = max(ring, core);
+  if (dk < 0.5) return;
+  // Dark engineering clay: blue-brown, dense, a little glossier.
+  vec3 d = uPal[3] * vec3(0.5, 0.45, 0.52) * (0.85 + 0.3 * h2);
+  d *= 0.85 + 0.3 * fbm(p * 16.0 + id * 1.7);
+  d *= 1.0 - 0.15 * pit - 0.3 * chip;
+  alb = mix(d, sand, jt);
+  gloss = mix(0.3 + 0.25 * h3, 0.05, jt) * (1.0 - 0.6 * pit);
+  por = mix(0.6, 1.0, jt);
 }
 
 void deck(vec2 p) {
-  // A yacht's teak deck: 50 mm planks laid fore and aft.
-  // Black rubber caulking, 6 mm, fills every seam flush.
+  // A small yacht's teak deck: 110 mm planks laid fore and aft.
+  // Black rubber caulking, 8 mm, fills every seam flush.
   // A wide kingplank runs down the middle; the planks butt into it.
-  const float PW = 0.05, CW = 0.006, L = 1.8, KW = 0.16;
+  const float CW = 0.008, L = 2.6;
+  // The variant sets the plank width, 100 to 130 mm, and drops the kingplank on some.
+  const float PWS[10] = float[10](0.11, 0.1, 0.12, 0.13, 0.105, 0.115, 0.125, 0.1, 0.11, 0.12);
+  const float KWS[10] = float[10](0.3, 0.3, 0.3, 0.0, 0.3, 0.3, 0.0, 0.3, 0.0, 0.3);
+  float PW = PWS[uRot], KW = KWS[uRot];
   // The kingplank stays centred, so only the length seeds.
   vec2 q = p + vec2(0.0, uSeed.y);
   float ax = abs(q.x);
@@ -451,6 +761,9 @@ void deck(vec2 p) {
   c *= 0.88 + 0.24 * noise(vec2(xl * 600.0, yl * 4.0) + id * 9.0);
   // Long dark mineral streaks, typical of teak.
   c *= 1.0 - 0.3 * smoothstep(0.74, 0.92, noise(vec2(xl * 140.0, yl * 0.9) + id * 3.0));
+  // Open pores: short dark dashes along the grain.
+  float pore = smoothstep(0.78, 0.9, noise(vec2(xl * 1100.0, yl * 22.0) + id * 5.0));
+  c *= 1.0 - 0.35 * pore;
   // Bungs: teak plugs over the screws, cross grain, every 450 mm.
   float by = yl - (floor(yl / 0.45) + 0.5) * 0.45;
   float bd = length(vec2(xl - wl * 0.5, by));
@@ -471,9 +784,16 @@ void deck(vec2 p) {
   vec3 rub = vec3(0.011, 0.011, 0.012) * (0.8 + 0.5 * noise(p * 700.0));
   alb = mix(c, rub, cau);
   // Soft wood wears down between its hard lines; the caulk stands proud.
+  // Each plank wears its own amount; the arris rounds off at the seams.
   float rib = 0.5 + 0.5 * cos(gx * 6.2832 * (9.0 + 6.0 * h4));
-  hgt = mix(0.55 + 0.25 * rib + 0.1 * smoothstep(0.0, 0.008, ex) - 0.05 * bedge, 0.62, cau);
-  gloss = mix(0.18, 0.55, cau); por = mix(0.85, 0.05, cau);
+  float wear = 0.12 + 0.16 * h3;
+  float arris = sin(1.5708 * smoothstep(CW * 0.5, CW * 0.5 + 0.004, min(ex, ey)));
+  float wood = 0.42 + wear * rib + 0.22 * arris - 0.08 * pore - 0.06 * bedge;
+  // The caulk is a soft bead: proud in the middle, low at its edges.
+  float bead = 1.0 - smoothstep(0.0, CW * 0.5, min(ex, ey));
+  hgt = mix(wood, 0.6 + 0.12 * bead, cau);
+  // Satin where feet polish it, dry and open in the pores.
+  gloss = mix((0.1 + 0.16 * h2) * (1.0 - 0.6 * pore), 0.45, cau); por = mix(0.85, 0.05, cau);
   // The caulk is a joint for grime, half strength: algae roots in it.
   joint = cau * 0.85; metal = 0.0;
 }
@@ -481,7 +801,10 @@ void deck(vec2 p) {
 void pool(vec2 p) {
   // Glass tiles, 25 mm, sit in pale grout.
   // A lane line runs down each side.
-  const float TS = 0.025, GW = 0.0011;
+  // The variant sets the tile size, 20 to 30 mm, and the lane colour.
+  const float TSS[10] = float[10](0.025, 0.02, 0.03, 0.022, 0.028, 0.025, 0.02, 0.03, 0.024, 0.026);
+  const float GW = 0.0011;
+  float TS = TSS[uRot];
   vec2 g = p / TS + uSeed;
   vec2 id = floor(g), lc = (g - id) * TS;
   vec2 tc = (id + 0.5 - uSeed) * TS;
@@ -491,7 +814,9 @@ void pool(vec2 p) {
   vec3 c = h1 < 0.62 ? uPal[0] : h1 < 0.9 ? uPal[1] : uPal[2];
   c *= 0.9 + 0.2 * h2;
   float lane = step(abs(abs(tc.x) - uPicR.z - 0.42), 0.126);
-  c = mix(c, uPal[3] * (0.9 + 0.2 * h2), lane);
+  int lk = uRot - (uRot / 3) * 3;
+  vec3 laneC = lk == 0 ? uPal[3] : lk == 1 ? uPal[5] : vec3(0.78, 0.52, 0.03);
+  c = mix(c, laneC * (0.9 + 0.2 * h2), lane);
   // The picture colours whole tiles.
   vec2 u = picUv(tc);
   if (inPic(u) && picDat(u).g > 0.5) c = lin(picCol(u)) * (0.92 + 0.16 * h2);
@@ -504,7 +829,10 @@ void pool(vec2 p) {
 
 void mosaic(vec2 p) {
   // Opus tessellatum: cut stones about 21 mm across, in lime mortar.
-  const float CS = 0.021, JW = 0.0016;
+  // The variant sets the stone size, 17 to 25 mm.
+  const float CSS[10] = float[10](0.021, 0.017, 0.025, 0.019, 0.023, 0.021, 0.018, 0.024, 0.02, 0.022);
+  const float JW = 0.0016;
+  float CS = CSS[uRot];
   vec2 g = p / CS + uSeed;
   vec2 n = floor(g), f = g - n, mr = vec2(0.0), mn = vec2(0.0);
   float md = 8.0;
@@ -535,10 +863,1290 @@ void mosaic(vec2 p) {
   gloss = mix(0.6, 0.15, jt); por = mix(0.4, 1.0, jt); joint = jt; metal = 0.0;
 }
 
+// Shane's hex grid: xy local to the cell, zw the cell centre. Rows sit 1.732 apart.
+vec4 hexCell(vec2 p) {
+  const vec2 s = vec2(1.0, 1.7320508);
+  vec4 hc = floor(vec4(p, p - vec2(1.0, 0.5)) / s.xyxy) + 0.5;
+  vec4 h = vec4(p - hc.xy * s, p - (hc.zw + 0.5) * s);
+  return dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, hc.xy) : vec4(h.zw, hc.zw + 0.5);
+}
+
+void kitchen(vec2 p) {
+  // A 1950s kitchen: 300 mm vinyl tiles with 2 mm grout. The variant sets the pattern.
+  // 0 black and white, 1 diagonal, 2 red and cream, 3 terrazzo, 4 hex, 5 cement print,
+  // 6 stepped border band, 7 diamond inlay, 8 turquoise and cream, 9 jumble.
+  const float TS = 0.3, GW = 0.001;
+  vec2 pp = uRot == 1 ? mat2(0.70711, 0.70711, -0.70711, 0.70711) * p : p;
+  vec2 id, lc;
+  float e;
+  vec3 black = uPal[0], cream = uPal[1], red = uPal[2], teal = uPal[4], ochre = uPal[5];
+  vec3 c = cream;
+  float h1, h2;
+  if (uRot == 4) {
+    const float HS = 0.2;
+    vec4 hx = hexCell(pp / HS + uSeed);
+    id = hx.zw;
+    e = (0.5 - max(abs(hx.x), dot(abs(hx.xy), vec2(0.5, 0.866025)))) * HS;
+    h1 = hash(id + 0.31); h2 = hash(id + 17.7);
+    c = h1 < 0.5 ? cream : h1 < 0.78 ? black : red;
+  } else {
+    vec2 g = pp / TS + uSeed;
+    id = floor(g);
+    lc = (g - id) * TS;
+    e = min(min(lc.x, TS - lc.x), min(lc.y, TS - lc.y));
+    h1 = hash(id + 0.31); h2 = hash(id + 17.7);
+    float chk = mod(id.x + id.y, 2.0);
+    vec2 u = lc / TS - 0.5;
+    vec2 tc = (id + 0.5 - uSeed) * TS;
+    if (uRot == 0 || uRot == 1) c = chk < 0.5 ? cream : black;
+    else if (uRot == 2) c = chk < 0.5 ? cream : red;
+    else if (uRot == 8) c = chk < 0.5 ? cream : teal;
+    else if (uRot == 3) {
+      // Terrazzo: chips of four colours in a pale cast, new chips on each tile.
+      c = cream * (0.93 + 0.1 * h2);
+      vec3 v = vor(p * 58.0 + id * 13.0);
+      float r = 0.2 + 0.22 * hash(vec2(v.z * 23.0, 3.1));
+      float chip = (1.0 - smoothstep(r * 0.7, r, v.x)) * step(0.62, v.z);
+      vec3 cc = v.z < 0.68 ? black : v.z < 0.82 ? red : v.z < 0.93 ? teal : ochre;
+      c = mix(c, cc * (0.85 + 0.3 * noise(p * 300.0)), chip);
+    } else if (uRot == 5) {
+      // Cement print: rings grow from the tile corners and the middle; odd tiles swap colours.
+      float t = length(abs(u) - 0.5), dc = length(u);
+      vec3 a = chk < 0.5 ? teal : ochre, b = chk < 0.5 ? ochre : teal;
+      c = t < 0.2 ? a : t < 0.27 ? cream : t < 0.34 ? b : t < 0.4 ? cream : black;
+      if (dc < 0.2) c = dc < 0.1 ? red : cream;
+      else if (dc < 0.26) c = a;
+      float xline = abs(abs(u.x) - abs(u.y)) < 0.018 ? 1.0 : 0.0;
+      c = mix(c, black, xline * step(0.2, dc) * step(dc, 0.46));
+    } else if (uRot == 6) {
+      // Cream field, then two stepped rings round the picture: black, then red.
+      float rr = length(tc);
+      c = chk < 0.5 ? cream : cream * 0.93;
+      if (rr > 1.06 && rr < 1.36) c = black;
+      else if (rr > 1.36 && rr < 1.66) c = red;
+    } else if (uRot == 7) {
+      // A diamond sits in each tile, red on even tiles and black on odd.
+      c = cream;
+      float dm = abs(u.x) + abs(u.y);
+      if (dm < 0.4) c = chk < 0.5 ? red : black;
+      if (dm < 0.32 && dm > 0.27) c = cream;
+    } else {
+      c = h1 < 0.3 ? cream : h1 < 0.55 ? red : h1 < 0.75 ? teal : h1 < 0.9 ? black : ochre;
+    }
+  }
+  // Vinyl mottling and a little wear on each tile.
+  c *= (0.95 + 0.1 * h2) * (0.92 + 0.16 * fbm(p * 14.0 + id));
+  c *= 0.94 + 0.12 * noise(p * 360.0);
+  // A vinyl inlay: the picture sits flush in the tiles.
+  vec2 u2 = picUv(p);
+  if (inPic(u2)) {
+    float m = smoothstep(0.35, 0.65, picDat(u2).g);
+    c = mix(c, lin(picCol(u2)) * (0.96 + 0.08 * noise(p * 300.0)), m);
+  }
+  float jt = 1.0 - smoothstep(GW - fw, GW + fw, e);
+  vec3 grout = uPal[3] * (0.8 + 0.3 * noise(p * 700.0));
+  alb = mix(c, grout, jt);
+  hgt = mix(0.5 + 0.1 * smoothstep(GW, GW + 0.003, e), 0.12, jt);
+  gloss = mix(0.55, 0.12, jt); por = mix(0.12, 0.95, jt); joint = jt; metal = 0.0;
+}
+
+void boardwalk(vec2 p) {
+  // A tropical boardwalk: ipe planks laid across the walk on joists, open gaps between them.
+  // The variant sets plank width, gap, age, lay angle, chevron or straight, and fasteners.
+  // Fasteners: 0 nail pairs, 1 screw pairs, 2 staggered single screws.
+  const float PWS[10] = float[10](0.12, 0.10, 0.14, 0.11, 0.09, 0.13, 0.12, 0.10, 0.14, 0.11);
+  const float GWS[10] = float[10](0.008, 0.006, 0.010, 0.007, 0.009, 0.006, 0.008, 0.010, 0.007, 0.009);
+  const float AGE[10] = float[10](0.2, 0.5, 0.8, 0.35, 0.65, 0.1, 0.9, 0.45, 0.3, 0.6);
+  const float L = 2.0, JS = 0.5;
+  float PW = PWS[uRot], GW = GWS[uRot], pitch = PW + GW;
+  float a = boardAng(p);
+  vec2 d = vec2(cos(a), sin(a));
+  float u = dot(p, d) + uSeed.x * 0.9;
+  float v = dot(p, vec2(-d.y, d.x)) + uSeed.y * 0.37;
+  float rw = floor(v / pitch), vl = v - rw * pitch;
+  // Each row has its own butt joints.
+  float ub = u + hash(vec2(rw, 3.7)) * L;
+  float k = floor(ub / L), ul = ub - k * L;
+  vec2 id = vec2(k, rw);
+  float h1 = hash(id + 0.17), h2 = hash(id * 1.9 + 3.1), h3 = hash(id * 2.3 + 8.1);
+  float gm = 1.0 - smoothstep(GW - fw, GW + fw, vl);
+  float bm = 1.0 - smoothstep(GW - fw, GW + fw, ul);
+  // The chevron has a spine gap on the centre line.
+  float mit = boardChev() ? 1.0 - smoothstep(GW * 0.5 - fw, GW * 0.5 + fw, abs(p.x)) : 0.0;
+  float gap = max(max(gm, bm), mit);
+  float ed = min(vl - GW, pitch - vl), ee = ul - GW;
+  float edge = max(min(ed, ee), 0.0);
+  // Age runs from fresh red ipe to silver grey; a few planks are new.
+  bool fresh = h2 < 0.07;
+  float age = fresh ? 0.05 : clamp(AGE[uRot] + (h1 - 0.5) * 0.55, 0.0, 1.0);
+  vec3 c = age < 0.5 ? mix(uPal[0], uPal[1], age * 2.0) : mix(uPal[1], uPal[2], (age - 0.5) * 2.0);
+  c = mix(c, uPal[3], 0.55 * smoothstep(0.7, 1.0, age));
+  if (fresh) c *= 1.15;
+  // The grain runs along the plank.
+  float streak = fbm(vec2(ul * 3.0 + h3 * 40.0, vl * 260.0));
+  c *= 0.72 + 0.5 * streak;
+  // Splits and checks follow the grain.
+  float ck = smoothstep(0.84, 0.9, noise(vec2(ul * 1.6 + h3 * 30.0, vl * 190.0 + h2 * 9.0))) * step(0.35, h1);
+  c *= 1.0 - 0.6 * ck;
+  // Sun bleaches the edges silver.
+  float eb = (1.0 - smoothstep(0.0, 0.014, edge)) * (fresh ? 0.3 : 1.0);
+  c = mix(c, uPal[3] * (0.85 + 0.3 * streak), 0.45 * eb);
+  // The picture is paint: faded, and soaked into the grain.
+  vec2 uu = picUv(p);
+  if (inPic(uu)) {
+    float m = smoothstep(0.35, 0.65, picDat(uu).g);
+    m *= 0.55 + 0.4 * fbm(p * 11.0 + 3.0);
+    c = mix(c, lin(picCol(uu)) * (0.75 + 0.35 * streak), m * 0.85);
+  }
+  // Fasteners sit on each joist, 500 mm apart.
+  float jl = u - (floor(u / JS) + 0.5) * JS;
+  float cy = vl - GW - PW * 0.5;
+  float off = PW * 0.5 - 0.016;
+  int fv = uRot - (uRot / 3) * 3;
+  vec2 f1 = vec2(jl, cy - off), f2 = vec2(jl, cy + off);
+  float sgn = hash(id + floor(u / JS)) < 0.5 ? -1.0 : 1.0;
+  vec2 lv = fv == 2 ? vec2(jl, cy - sgn * off) : (length(f1) < length(f2) ? f1 : f2);
+  float fd = length(lv);
+  float fr = fv == 0 ? 0.0034 : 0.0046;
+  float fm = (1.0 - smoothstep(fr - fw, fr + fw, fd)) * (1.0 - gap);
+  float halo = (1.0 - smoothstep(fr, fr + 0.005, fd)) * (1.0 - gap);
+  c *= 1.0 - 0.35 * halo;
+  vec3 fc = uPal[5] * (fv == 0 ? 0.3 : 1.0) * (0.8 + 0.5 * noise(p * 900.0));
+  float slot = fv == 0 ? 0.0 : (1.0 - smoothstep(0.0004, 0.0009, abs(lv.x - lv.y) * 0.7071));
+  fc *= 1.0 - 0.7 * slot;
+  c = mix(c, fc, fm);
+  // Gaps are dark; sand lies deep in them.
+  float sandD = smoothstep(0.35, 0.8, noise(vec2(u * 60.0, v * 40.0)));
+  vec3 gc = uPal[4] * mix(0.1, 0.45, sandD);
+  alb = mix(c, gc, gap);
+  float hh = 0.62 + 0.18 * streak + 0.1 * smoothstep(0.0, 0.01, edge) - 0.25 * ck - 0.1 * fm;
+  hgt = mix(hh, 0.1 + 0.05 * sandD, gap);
+  gloss = mix(mix(0.28, 0.1, age), 0.04, gap);
+  por = mix(fresh ? 0.6 : 0.85, 1.0, gap);
+  // Gaps hold grime like joints do.
+  joint = gap;
+  metal = fm * (fv == 0 ? 0.4 : 0.9);
+}
+
+void promenade(vec2 p) {
+  // A 1950s seaside promenade: boards 75 to 90 mm wide, painted grey and worn.
+  // Lay: 0 across, 1 diagonal, 2 herringbone, 3 other diagonal, 4 along the walk.
+  // Some variants add a centre stripe or a border band laid the other way.
+  const int LAYS[10] = int[10](0, 1, 2, 0, 0, 0, 3, 2, 4, 0);
+  const float STR[10] = float[10](0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0);
+  const float BRD[10] = float[10](0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0);
+  // The mixed-age variants take boards from many dates.
+  const float AGV[10] = float[10](0.35, 0.35, 0.3, 0.3, 0.35, 1.0, 0.35, 0.3, 0.35, 1.0);
+  const float PWS[10] = float[10](0.080, 0.085, 0.075, 0.090, 0.080, 0.078, 0.088, 0.082, 0.076, 0.086);
+  const float GWS[10] = float[10](0.012, 0.010, 0.013, 0.011, 0.012, 0.014, 0.010, 0.012, 0.013, 0.011);
+  const float L = 1.8, JS = 0.45;
+  float PW = PWS[uRot], GW = GWS[uRot], pitch = PW + GW;
+  float ax = abs(p.x);
+  bool alt = STR[uRot] * (1.0 - step(0.3, ax)) + BRD[uRot] * step(0.95, ax) > 0.5;
+  int lay = LAYS[uRot];
+  if (alt) lay = lay == 0 ? 4 : lay == 1 ? 3 : lay == 3 ? 1 : 0;
+  float reg = alt ? 1.0 : 0.0;
+  // The seam between two lays is a gap.
+  float sd = 9.0;
+  if (STR[uRot] > 0.5) sd = min(sd, abs(ax - 0.3));
+  if (BRD[uRot] > 0.5) sd = min(sd, abs(ax - 0.95));
+  float mit = 1.0 - smoothstep(GW * 0.5 - fw, GW * 0.5 + fw, sd);
+  vec2 id;
+  float ul, vl, cy, nd, gm, edge;
+  if (lay == 2) {
+    vec2 q = mat2(0.70711, 0.70711, -0.70711, 0.70711) * p / pitch + uSeed;
+    vec2 lc, sz;
+    herringN(q, lc, sz, id);
+    bool fl = sz.x > sz.y;
+    float Lb = 5.0 * pitch;
+    ul = (fl ? lc.x : lc.y) * pitch;
+    vl = (fl ? lc.y : lc.x) * pitch;
+    cy = vl - 0.5 * pitch;
+    vec2 e2 = min(lc, sz - lc) * pitch;
+    float e = min(e2.x, e2.y);
+    gm = 1.0 - smoothstep(GW * 0.5 - fw, GW * 0.5 + fw, e);
+    edge = max(e - GW * 0.5, 0.0);
+    // Two nails sit near the ends of each board.
+    float nl = ul < 0.5 * Lb ? ul - 0.05 : ul - (Lb - 0.05);
+    nd = length(vec2(nl, cy));
+  } else {
+    float a = lay == 1 ? 0.7854 : lay == 3 ? -0.7854 : lay == 4 ? 1.5708 : 0.0;
+    vec2 d = vec2(cos(a), sin(a));
+    float u = dot(p, d) + uSeed.x * 0.9 + 3.1 * reg;
+    float v = dot(p, vec2(-d.y, d.x)) + uSeed.y * 0.37;
+    float rw = floor(v / pitch);
+    vl = v - rw * pitch;
+    // Each row has its own butt joints.
+    float ub = u + hash(vec2(rw, 3.7 + reg)) * L;
+    float k = floor(ub / L);
+    ul = ub - k * L;
+    id = vec2(k, rw + 200.0 * reg);
+    float gr = 1.0 - smoothstep(GW - fw, GW + fw, vl);
+    float gb = 1.0 - smoothstep(GW - fw, GW + fw, ul);
+    gm = max(gr, gb);
+    edge = max(min(min(vl - GW, pitch - vl), ul - GW), 0.0);
+    cy = vl - GW - PW * 0.5;
+    // One cut nail sits on each joist, 450 mm apart.
+    float jl = u - (floor(u / JS) + 0.5) * JS;
+    nd = length(vec2(jl, cy));
+  }
+  gm = max(gm, mit);
+  float h1 = hash(id + 0.17), h2 = hash(id * 1.9 + 3.1), h3 = hash(id * 2.3 + 8.1);
+  // Feet wear the busy middle first.
+  float dm = p.x - 0.06 * sin(p.y * 1.3 + uSeed.x);
+  float pm = exp(-dm * dm / 0.2);
+  float wear = clamp(0.3 + (h1 - 0.5) * AGV[uRot] + 0.5 * pm + 0.4 * (fbm(p * 3.0 + id * 0.7) - 0.5), 0.0, 1.0);
+  // Grey paint on top, ghosts of older coats below it, then bare wood.
+  vec3 c = uPal[1] * (0.85 + 0.3 * h2);
+  float ghost = smoothstep(0.35, 0.6, wear + 0.4 * (fbm(p * 8.0 + h3 * 20.0) - 0.5));
+  c = mix(c, uPal[3] * (0.8 + 0.4 * h3), ghost);
+  float bare = smoothstep(0.62, 0.85, wear + 0.4 * (fbm(p * 22.0 + h2 * 30.0) - 0.5));
+  vec3 wood = mix(uPal[2], uPal[0], 0.8 * smoothstep(0.55, 0.9, h2));
+  c = mix(c, wood, bare);
+  // The grain runs along the board; paint hides part of it.
+  float streak = fbm(vec2(ul * 3.0 + h3 * 40.0, vl * 260.0));
+  c *= mix(0.9 + 0.2 * streak, 0.7 + 0.5 * streak, bare);
+  // Splits and checks follow the grain.
+  float ck = smoothstep(0.84, 0.9, noise(vec2(ul * 1.6 + h3 * 30.0, vl * 190.0 + h2 * 9.0))) * step(0.4, h1);
+  c *= 1.0 - 0.55 * ck;
+  // Boot edges wear the paint off the board sides.
+  float eb = 1.0 - smoothstep(0.0, 0.012, edge);
+  c = mix(c, wood * (0.85 + 0.3 * streak), 0.5 * eb * (0.4 + wear));
+  // The shuffleboard court is paint: faded, and soaked into the grain.
+  vec2 uu = picUv(p);
+  if (inPic(uu)) {
+    float m = smoothstep(0.35, 0.65, picDat(uu).g);
+    m *= (0.5 + 0.45 * fbm(p * 11.0 + 3.0)) * (1.0 - 0.5 * bare);
+    c = mix(c, lin(picCol(uu)) * (0.75 + 0.35 * streak), m * 0.85);
+  }
+  // Cut nails rust and bleed a brown halo into the paint.
+  const float FR = 0.0036;
+  float fm = (1.0 - smoothstep(FR - fw, FR + fw, nd)) * (1.0 - gm);
+  float halo = (1.0 - smoothstep(FR, FR + 0.006, nd)) * (1.0 - gm);
+  c = mix(c, c * vec3(1.0, 0.7, 0.55), 0.5 * halo);
+  c = mix(c, uPal[5] * (0.8 + 0.5 * noise(p * 900.0)), fm);
+  // Gaps are dark; sand lies in them.
+  float sandD = smoothstep(0.35, 0.8, noise(p * 50.0 + uSeed));
+  alb = mix(c, uPal[4] * mix(0.08, 0.4, sandD), gm);
+  // Each board dips across its middle, deepest on the busy path.
+  float cn = clamp(cy / PW, -0.5, 0.5);
+  float hh = 0.64 + 0.15 * streak + 0.1 * smoothstep(0.0, 0.01, edge) - 0.2 * ck - 0.1 * fm - 0.16 * pm * (1.0 - 4.0 * cn * cn);
+  hgt = mix(hh, 0.1 + 0.05 * sandD, gm);
+  gloss = mix(mix(0.34, 0.08, bare), 0.04, gm);
+  por = mix(mix(0.5, 0.9, bare), 1.0, gm);
+  joint = gm;
+  metal = fm * 0.5;
+}
+
+void sidewalk(vec2 p) {
+  // A modern city sidewalk: precast slabs on sand with tight joints.
+  // Variants: 0 stack 600, 1 running 600 by 300, 2 mixed 600 by 300 and 300 by 300,
+  // 3 stack 400, 4 running 600, 5 poured panels with saw cuts, 6 stack 300 by 600,
+  // 7 running 400, 8 stack 600 with a setts strip, 9 stack 600 by 300.
+  const float SWS[10] = float[10](0.6, 0.6, 0.6, 0.4, 0.6, 1.5, 0.3, 0.4, 0.6, 0.6);
+  const float SHS[10] = float[10](0.6, 0.3, 0.3, 0.4, 0.6, 1.5, 0.6, 0.4, 0.6, 0.3);
+  const int BND[10] = int[10](0, 1, 2, 0, 1, 3, 0, 1, 0, 0);
+  const float JWS[10] = float[10](0.0028, 0.0030, 0.0026, 0.0024, 0.0030, 0.0035, 0.0028, 0.0026, 0.0030, 0.0028);
+  // Tactile strip: 0 none, 1 blister domes, 2 bars across the kerb, 3 bars along it.
+  const int TKM[10] = int[10](1, 1, 2, 0, 1, 0, 3, 1, 0, 3);
+  const int TKC[10] = int[10](0, 1, 0, 0, 0, 0, 0, 1, 0, 1);
+  vec2 s = tk(p);
+  vec2 sz = vec2(SWS[uRot], SHS[uRot]);
+  int bond = BND[uRot];
+  float JW = JWS[uRot];
+  bool poured = bond == 3;
+  vec2 g = (s + uSeed * 0.37) / sz;
+  if (bond == 1 || bond == 2) g.x += 0.5 * mod(floor(g.y), 2.0);
+  vec2 id = floor(g), lc = fract(g);
+  vec2 e2 = min(lc, 1.0 - lc) * sz;
+  float e = min(e2.x, e2.y);
+  vec2 hid = id;
+  if (bond == 2 && hash(id + 4.1) > 0.5) {
+    // A 600 by 300 slab splits into two 300 by 300 slabs.
+    e = min(e, abs(lc.x - 0.5) * sz.x);
+    hid = id + vec2(0.37 + step(0.5, lc.x) * 0.5, 0.61);
+  }
+  float h1 = hash(hid + 0.37), h2 = hash(hid * 1.31 + 7.7), h3 = hash(hid * 0.71 + 3.3);
+  // Concrete: light warm grey, a little paler or darker slab to slab.
+  vec3 c = mix(uPal[0], uPal[1], h1 * h1);
+  c *= 0.93 + 0.14 * h2;
+  // A replaced slab is paler and cleaner.
+  float repl = step(0.92, h3);
+  c = mix(c, uPal[0] * 1.08, repl * 0.8);
+  c *= 0.9 + 0.2 * fbm(p * 5.0 + hid * 3.0);
+  // Exposed fine aggregate pits the surface.
+  float agg = smoothstep(0.62, 0.8, noise(p * 420.0 + hid));
+  c = mix(c, uPal[2] * (0.7 + 0.6 * noise(p * 1100.0)), (poured ? 0.25 : 0.5) * agg);
+  c *= 0.95 + 0.1 * noise(p * 900.0);
+  // Poured panels carry broom lines along the kerb.
+  if (poured) c *= 0.94 + 0.12 * noise(vec2(s.y * 260.0, s.x * 2.0));
+  // A few slabs are cracked along one line.
+  float crk = 0.0;
+  if (h3 > 0.8 && h3 < 0.88) {
+    vec3 cv = vor(p * 3.0 + hid * 11.0);
+    crk = 1.0 - smoothstep(0.012, 0.04, cv.y + 0.05 * (noise(p * 60.0) - 0.5));
+  }
+  c *= 1.0 - 0.6 * crk;
+  float jt = 1.0 - smoothstep(JW - fw, JW + fw, e);
+  float bev = smoothstep(JW, JW + 0.006, e);
+  c *= 0.9 + 0.1 * smoothstep(0.0, 0.012, e);
+  vec3 sand = uPal[4] * (0.55 + 0.5 * noise(p * 900.0));
+  alb = mix(c, sand, jt);
+  hgt = mix(0.55 + 0.35 * bev + 0.05 * (h1 - 0.5) - 0.2 * crk, 0.14 + 0.08 * noise(p * 600.0), jt);
+  gloss = mix(repl > 0.5 ? 0.42 : 0.3, 0.1, jt);
+  por = mix(poured ? 0.6 : 0.8, 1.0, jt);
+  joint = max(jt, 0.7 * crk);
+  metal = 0.0;
+
+  // The strip lies 320 mm wide against the kerb, in tiles 400 mm long.
+  int tm = TKM[uRot];
+  float sk = s.y - (K0 - 0.34);
+  float be = min(sk, 0.32 - sk);
+  float inB = smoothstep(-fw, fw, be);
+  if (tm > 0 && inB > 0.0) {
+    float tx = s.x + uSeed.x * 0.37;
+    float tl = mod(tx, 0.4);
+    float te = min(min(tl, 0.4 - tl), be);
+    float tj = 1.0 - smoothstep(JW - fw, JW + fw, te);
+    float dome = 0.0;
+    if (tm == 1) {
+      // Blisters sit 60 mm apart; the grey strip staggers them.
+      vec2 gg = vec2(s.x, sk) / 0.06;
+      if (TKC[uRot] == 1) gg.x += 0.5 * mod(floor(gg.y), 2.0);
+      float dd = length((fract(gg) - 0.5) * 0.06);
+      dome = sqrt(max(1.0 - dd * dd / 0.000196, 0.0));
+    } else {
+      // Bars sit 50 mm apart, 25 mm wide.
+      float ph = tm == 2 ? s.x : sk;
+      float bd = abs(fract(ph / 0.05) - 0.5) * 0.05;
+      dome = sqrt(max(1.0 - bd * bd / 0.00015625, 0.0));
+    }
+    dome *= 1.0 - tj;
+    float th = hash(vec2(floor(tx / 0.4), 3.7));
+    vec3 tc = TKC[uRot] == 1 ? uPal[1] * 0.8 : uPal[3];
+    tc *= (0.9 + 0.2 * th) * (0.85 + 0.3 * noise(p * 160.0));
+    // Feet wear the paint off the tops.
+    float wr = smoothstep(0.55, 0.8, noise(p * 35.0 + th * 9.0)) * dome;
+    tc = mix(tc * (0.8 + 0.3 * dome), c * 0.95, 0.55 * wr);
+    alb = mix(alb, mix(tc, sand, tj), inB);
+    hgt = mix(hgt, mix(0.6 + 0.4 * dome, 0.14, tj), inB);
+    gloss = mix(gloss, mix(0.38, 0.1, tj), inB);
+    por = mix(por, mix(0.3, 1.0, tj), inB);
+    joint = mix(joint, tj, inB);
+  }
+  // Variant 8 lays small granite setts in herringbone where the strip would run.
+  if (uRot == 8 && inB > 0.0) {
+    vec2 q = mat2(0.70711, 0.70711, -0.70711, 0.70711) * vec2(s.x, sk) / 0.07 + uSeed;
+    vec2 lc2, sz2, id2;
+    herring(q, lc2, sz2, id2);
+    vec2 e3 = min(lc2, sz2 - lc2) * 0.07;
+    float se = min(min(e3.x, e3.y), be);
+    float sj = 1.0 - smoothstep(JW - fw, JW + fw, se);
+    vec3 sc = uPal[5] * (0.8 + 0.5 * hash(id2 + 0.3)) * (0.9 + 0.2 * noise(p * 500.0));
+    alb = mix(alb, mix(sc, sand, sj), inB);
+    hgt = mix(hgt, mix(0.5 + 0.4 * smoothstep(JW, JW + 0.01, se), 0.14, sj), inB);
+    gloss = mix(gloss, mix(0.4, 0.1, sj), inB);
+    por = mix(por, mix(0.3, 1.0, sj), inB);
+    joint = mix(joint, sj, inB);
+  }
+
+  // The granite kerb stands 170 mm wide in 1 m blocks; the road lies past it.
+  float kc = s.y - K0;
+  if (KON[uRot] > 0.5 && kc > 0.0) {
+    float kx = s.x + uSeed.x * 0.5;
+    float kl = mod(kx, 1.0);
+    float kj = 1.0 - smoothstep(0.0025 - fw, 0.0025 + fw, min(kl, 1.0 - kl));
+    vec3 gr = uPal[5] * (0.8 + 0.4 * hash(vec2(floor(kx), 7.1)));
+    gr *= 0.75 + 0.5 * (noise(p * 700.0) * 0.5 + noise(p * 1600.0) * 0.5);
+    gr *= 1.0 + 0.5 * step(0.86, noise(p * 900.0 + 5.0));
+    vec3 road = uPal[5] * 0.3 * (0.7 + 0.6 * noise(p * 800.0)) * (0.85 + 0.3 * fbm(p * 8.0));
+    road *= 1.0 + 1.2 * step(0.9, noise(p * 1500.0));
+    float onK = 1.0 - smoothstep(0.17 - fw, 0.17 + fw, kc);
+    float seam = 1.0 - smoothstep(0.003 - fw, 0.003 + fw, kc);
+    float kjt = max(kj, seam);
+    alb = mix(road, mix(gr, sand * 0.8, kjt), onK);
+    hgt = mix(0.3 + 0.05 * noise(p * 300.0), mix(0.95 - 0.12 * smoothstep(0.1, 0.17, kc), 0.14, kjt), onK);
+    gloss = mix(0.08, mix(0.35, 0.1, kjt), onK);
+    por = mix(0.7, mix(0.3, 1.0, kjt), onK);
+    joint = onK * kjt;
+    metal = 0.0;
+  }
+
+  // A cast-iron cover: a frame, a gap of sand, then the lid with its pattern.
+  int ct = COVT[uRot];
+  if (ct > 0) {
+    vec2 cp = s - COVP[uRot];
+    float de = ct == 1 ? 0.32 - length(cp) : ct == 2 ? 0.35 - max(abs(cp.x), abs(cp.y)) : min(0.32 - abs(cp.x), 0.21 - abs(cp.y));
+    float iw = smoothstep(-fw, fw, de);
+    float seam = 1.0 - smoothstep(JW - fw, JW + fw, abs(de));
+    float w = max(iw, seam);
+    float gapR = 1.0 - smoothstep(0.003 - fw, 0.003 + fw, abs(de - 0.04));
+    float lid = smoothstep(0.043 - fw, 0.043 + fw, de);
+    float groove = 0.0, hole = 0.0;
+    if (ct == 1) {
+      // Diamond ribs, a plain boss and one ring groove.
+      float rr = length(cp);
+      vec2 gx = abs(fract(mat2(0.70711, 0.70711, -0.70711, 0.70711) * cp / 0.05) - 0.5);
+      groove = max(smoothstep(0.36, 0.46, gx.x), smoothstep(0.36, 0.46, gx.y));
+      groove *= smoothstep(0.1, 0.12, rr);
+      groove = max(groove, 1.0 - smoothstep(0.004, 0.009, abs(rr - 0.21)));
+    } else if (ct == 2) {
+      // A tree grate: ring slots cut by eight spokes, round the soil pit.
+      float rr = length(cp);
+      float ang = atan(cp.y, cp.x + 1e-5);
+      float rs = abs(fract((rr - 0.17) / 0.06) - 0.5) * 0.06;
+      float slot = (1.0 - smoothstep(0.009, 0.013, rs)) * step(0.17, rr) * step(rr, 0.33);
+      float spoke = 1.0 - smoothstep(0.007, 0.011, rr * abs(sin(4.0 * ang)) * 0.25);
+      hole = max(1.0 - smoothstep(0.135, 0.15, rr), slot * (1.0 - spoke));
+    } else {
+      // A utility cover with bars across it.
+      groove = smoothstep(0.34, 0.46, abs(fract(cp.y / 0.04) - 0.5));
+    }
+    groove *= lid;
+    hole *= lid;
+    vec3 ir = uPal[5] * 0.4 * (0.7 + 0.6 * noise(p * 400.0));
+    ir *= (1.0 - 0.45 * groove) * (1.0 + 0.5 * (1.0 - groove) * smoothstep(0.55, 0.8, noise(p * 40.0)));
+    vec3 soil = uPal[4] * mix(0.08, 0.22, noise(p * 300.0));
+    float sd = max(seam, gapR * iw);
+    alb = mix(alb, mix(mix(ir, soil, hole), sand * 0.7, sd), w);
+    hgt = mix(hgt, mix(0.78 - 0.22 * groove - 0.3 * hole, 0.14, sd), w);
+    gloss = mix(gloss, mix(0.45, 0.1, sd), w);
+    por = mix(por, mix(0.05, 1.0, max(sd, hole)), w);
+    metal = mix(metal, 0.65 * (1.0 - groove) * (1.0 - hole) * (1.0 - sd), iw);
+    joint = mix(joint, max(max(sd, 0.7 * groove), 0.9 * hole), w);
+  }
+
+  // A bronze medallion sits flush in the paving: engraved lines hold grime.
+  vec2 u = picUv(p);
+  if (!inPic(u)) return;
+  vec3 dat = picDat(u);
+  float m = smoothstep(0.35, 0.65, dat.g);
+  if (m <= 0.0) return;
+  vec3 br = lin(picCol(u));
+  br *= 0.92 + 0.16 * fbm(p * 14.0 + 3.0);
+  float eg = smoothstep(0.3, 0.7, dat.r);
+  float mt = smoothstep(0.3, 0.7, dat.b) * (1.0 - eg);
+  alb = mix(alb, br, m);
+  hgt = mix(hgt, mix(0.8, 0.55, eg), m);
+  gloss = mix(gloss, mix(0.7, 0.3, eg), m);
+  por = mix(por, mix(0.04, 0.9, eg), m);
+  joint = mix(joint, 0.6 * eg, m);
+  metal = mix(metal, mt, m);
+}
+
+// Church: ashlar rows of one height with slabs of random length.
+void ashlar(vec2 p, float rh, float sl, float sd, out float e, out vec2 id) {
+  float row = floor(p.y / rh);
+  float L = sl * (0.8 + 0.5 * hash(vec2(row, sd)));
+  float u = p.x + hash(vec2(row, sd + 4.0)) * L * 3.0;
+  float k = floor(u / L), ex = 0.0;
+  id = vec2(0.0);
+  for (int i = -1; i <= 1; i++) {
+    float kk = k + float(i);
+    float lo = kk * L + (hash(vec2(kk, row + sd)) - 0.5) * 0.4 * L;
+    float hi = (kk + 1.0) * L + (hash(vec2(kk + 1.0, row + sd)) - 0.5) * 0.4 * L;
+    if (u >= lo && u < hi) { ex = min(u - lo, hi - u); id = vec2(kk, row); }
+  }
+  e = min(ex, min(p.y - row * rh, (row + 1.0) * rh - p.y));
+}
+// Church: running-bond bricks, 220 by 70 mm.
+void brickRow(vec2 p, out float e, out vec2 id) {
+  const vec2 B = vec2(0.22, 0.07);
+  float row = floor(p.y / B.y);
+  float x = p.x / B.x + 0.5 * mod(row, 2.0);
+  vec2 lc = vec2(fract(x), fract(p.y / B.y));
+  id = vec2(floor(x), row);
+  vec2 d = min(lc, 1.0 - lc) * B;
+  e = min(d.x, d.y);
+}
+// Church: one floor pattern.
+// It gives the edge distance, the flag id, the colour and the stone type.
+// Stone types: 0 limestone, 1 white marble, 2 black marble, 3 bluestone, 4 brick, 5 encaustic tile, 6 inlay.
+void flagsOf(int t, vec2 p, out float e, out vec2 id, out vec3 c, out int st, out float cv) {
+  float ax = abs(p.x);
+  vec2 g, lc;
+  st = 0; c = uPal[2]; id = vec2(0.0); e = 1.0; cv = 0.0;
+  if (t == 0 || t == 1) {
+    // Black and white marble checker, 500 mm; variant 1 turns it on the diagonal.
+    vec2 q = t == 1 ? mat2(0.70711, 0.70711, -0.70711, 0.70711) * p : p;
+    g = q / 0.5 + uSeed * 0.3;
+    id = floor(g); lc = fract(g);
+    e = min(min(lc.x, 1.0 - lc.x), min(lc.y, 1.0 - lc.y)) * 0.5;
+    bool wh = mod(id.x + id.y, 2.0) < 0.5;
+    st = wh ? 1 : 2; c = wh ? uPal[0] : uPal[1];
+  } else if (t == 2) {
+    // Limestone flags in random ashlar; a few are bluestone.
+    ashlar(p, 0.42, 0.8, 1.0, e, id);
+    if (hash(id + 9.1) > 0.88) { st = 3; c = uPal[1]; }
+  } else if (t == 3) {
+    // Bluestone slabs with a limestone border band either side of the aisle.
+    float sd = min(abs(ax - 0.9), abs(ax - 1.2));
+    if (ax > 0.9 && ax < 1.2) {
+      float gy = p.y / 0.5 + uSeed.y * 0.3;
+      id = vec2(p.x < 0.0 ? -7.0 : 7.0, floor(gy));
+      e = min(min(fract(gy), 1.0 - fract(gy)) * 0.5, sd);
+    } else {
+      g = p / 0.6 + uSeed * 0.3;
+      id = floor(g); lc = fract(g);
+      e = min(min(min(lc.x, 1.0 - lc.x), min(lc.y, 1.0 - lc.y)) * 0.6, sd);
+      st = 3; c = uPal[1];
+    }
+  } else if (t == 4) {
+    // Cabochon: 500 mm octagons with small black squares at the corners.
+    g = p / 0.5 + uSeed * 0.3;
+    id = floor(g);
+    vec2 q = fract(g) - 0.5;
+    float sm = abs(q.x) + abs(q.y);
+    if (sm < 0.7071) {
+      e = min(min(0.5 - abs(q.x), 0.5 - abs(q.y)), (0.7071 - sm) * 0.7071) * 0.5;
+      bool wh = hash(id + 1.3) > 0.35;
+      st = wh ? 0 : 1; c = wh ? uPal[2] : uPal[0];
+    } else {
+      e = (sm - 0.7071) * 0.7071 * 0.5;
+      id = id + step(0.0, q) + 31.0;
+      st = 2; c = uPal[1];
+    }
+  } else if (t == 5) {
+    // Crypt: patches of rough brick among rough stone.
+    if (fbm(p * 1.3 + uSeed) > 0.52) {
+      brickRow(p, e, id);
+      id += 50.0; st = 4; c = uPal[3] * 0.5;
+    } else {
+      vec3 v = vor(p * 2.2 + uSeed);
+      e = v.y * 0.5 / 2.2;
+      id = vec2(v.z * 97.0, 1.7);
+      if (hash(id) > 0.6) { st = 3; c = uPal[1]; } else { st = 0; c = uPal[2] * 0.85; }
+    }
+  } else if (t == 6) {
+    // Choir: 150 mm encaustic tiles in red, ochre, black and cream, with plain flags beyond.
+    const int TS[12] = int[12](3, 0, 1, 4, 1, 3, 1, 4, 2, 3, 4, 1);
+    if (ax < 1.05) {
+      g = p / 0.15 + uSeed * 0.3;
+      id = floor(g);
+      vec2 q = fract(g) - 0.5;
+      e = min((0.5 - max(abs(q.x), abs(q.y))) * 0.15, 1.05 - ax);
+      float qt = floor(hash(id + 5.5) * 4.0);
+      for (int i = 0; i < 4; i++) if (float(i) < qt) q = vec2(-q.y, q.x);
+      int ts = int(floor(hash(id + 2.2) * 4.0)) * 3;
+      int ty = int(floor(hash(id * 1.7 + 0.3) * 5.0));
+      vec3 ca = uPal[TS[ts]], cb = uPal[TS[ts + 1]], cc = uPal[TS[ts + 2]];
+      float r = length(q), dm = abs(q.x) + abs(q.y);
+      c = cb;
+      if (ty == 0) c = q.x * q.y > 0.0 ? ca : cb;
+      else if (ty == 1) c = dm < 0.12 ? cc : (dm < 0.34 ? ca : cb);
+      else if (ty == 2) c = r < 0.36 ? (q.x * q.y > 0.0 ? ca : cc) : cb;
+      else if (ty == 3) c = min(abs(q.x), abs(q.y)) < 0.09 ? ca : (length(abs(q) - 0.38) < 0.1 ? cc : cb);
+      else c = r < 0.14 ? ca : (r < 0.27 ? cb : (r < 0.4 ? ca : cc));
+      st = 5;
+    } else {
+      g = p / 0.45 + uSeed * 0.3;
+      id = floor(g); lc = fract(g);
+      e = min(min(min(lc.x, 1.0 - lc.x), min(lc.y, 1.0 - lc.y)) * 0.45, ax - 1.05);
+    }
+  } else if (t == 7) {
+    // Aisle: a row of ledger stones the size of the picture stone, limestone flags either side.
+    float U = 2.0 * uPicR.z * 0.001;
+    float hx = 238.0 * U, hy = 440.0 * U, per = 2.0 * hy + 0.02;
+    if (ax < hx) {
+      float ky = floor((p.y + 0.5 * per) / per);
+      vec2 ls = vec2(p.x, p.y - ky * per);
+      e = min(hx - ax, hy - abs(ls.y));
+      id = vec2(ky, 3.0);
+      float hk = hash(vec2(ky, 2.3));
+      st = hk > 0.5 ? 3 : (hk > 0.25 ? 1 : 0);
+      c = st == 3 ? uPal[1] : (st == 1 ? uPal[0] : uPal[2]);
+      if (abs(ky) > 0.5) {
+        // A neighbour carries a carved border and faint lines of text.
+        float bd = abs(max(abs(ls.x) - (hx - 0.07), abs(ls.y) - (hy - 0.07)));
+        float fr = fract(ls.y * 14.0);
+        float tx = step(abs(ls.x), hx * 0.6) * step(abs(ls.y + 0.2 * hy), hy * 0.45) * step(0.25, fr) * step(fr, 0.7);
+        tx *= step(0.4, noise(vec2(ls.x * 26.0, floor(ls.y * 14.0) * 3.1 + hk * 40.0)));
+        cv = max(1.0 - smoothstep(0.003, 0.006, bd), tx);
+      }
+    } else {
+      ashlar(p, 0.5, 0.9, 5.0, e, id);
+      e = min(e, ax - hx);
+    }
+  } else {
+    // Labyrinth: ten rings of black marble with gaps, inlaid in limestone round the centre.
+    ashlar(p, 0.55, 1.0, 7.0, e, id);
+    float r = length(p), f = (r - 0.6) / 0.055;
+    float ro = abs(r - 1.15) - 0.025;
+    e = min(e, abs(ro));
+    if (ro < 0.0) { st = 6; c = uPal[1]; }
+    if (f > 0.0 && f < 10.0) {
+      float i = floor(f);
+      float ga = (mod(i, 2.0) < 0.5 ? 0.0 : 3.1416) + (hash(vec2(i, 1.3)) - 0.5) * 1.2;
+      float da = abs(mod(atan(p.y, p.x) - ga + 3.1416, 6.2832) - 3.1416);
+      float wl = abs(fract(f) - 0.5) - 0.2;
+      if (da > 0.32) {
+        e = min(e, abs(wl) * 0.055);
+        if (wl < 0.0) { st = 6; c = uPal[1]; }
+      }
+    }
+  }
+}
+
+void church(vec2 p) {
+  // The nave of an old church: worn stone flags, seen from above.
+  // Variants: 0 checker, 1 diagonal checker, 2 limestone ashlar, 3 bluestone and border,
+  // 4 cabochon, 5 crypt, 6 encaustic choir, 7 aisle of ledgers, 8 labyrinth, 9 mixed.
+  const float JWS[10] = float[10](0.0022, 0.0022, 0.0035, 0.0028, 0.0026, 0.011, 0.003, 0.0032, 0.0035, 0.004);
+  const float GL[7] = float[7](0.22, 0.55, 0.62, 0.45, 0.1, 0.55, 0.62);
+  const float PO[7] = float[7](0.85, 0.3, 0.25, 0.35, 0.9, 0.2, 0.25);
+  float e, cv;
+  vec2 id;
+  vec3 c;
+  int st;
+  int t = uRot;
+  if (t == 9) t = p.y > 0.55 ? 0 : (p.y < -0.55 ? 6 : 2);
+  flagsOf(t, p, e, id, c, st, cv);
+  if (uRot == 9) e = min(e, min(abs(p.y - 0.55), abs(p.y + 0.55)));
+  float h1 = hash(id + 0.37), h2 = hash(id * 1.31 + 7.7), h3 = hash(id * 0.71 + 3.3);
+  // Each flag has its own tone, bedding and fine grain.
+  float fb = fbm(p * 4.0 + id * 3.0);
+  if (st == 5) c *= 0.9 + 0.2 * noise(p * 300.0);
+  else c *= (0.8 + 0.4 * h1) * (0.85 + 0.3 * fb);
+  // Marble veins: thin ridges, dark in white marble and pale in black.
+  if (st == 1 || st == 2) {
+    float vein = 1.0 - smoothstep(0.0, 0.025, abs(fbm(p * 3.5 + h2 * 20.0) - 0.5));
+    c = mix(c, st == 1 ? c * 0.6 : uPal[0] * 0.5, vein * 0.55);
+  }
+  // Fossil flecks in limestone and bluestone.
+  if (st == 0 || st == 3) c = mix(c, uPal[2] * 0.55, 0.5 * smoothstep(0.78, 0.9, noise(p * 260.0 + h2 * 50.0)));
+  if (st == 4) c *= 0.8 + 0.4 * noise(p * 350.0);
+  c *= 0.96 + 0.08 * noise(p * 800.0);
+  // A replaced flag is paler and cleaner.
+  float repl = step(0.94, h3);
+  c = mix(c, c * 1.18, repl * 0.8);
+  // A few flags are cracked along one line.
+  float crk = 0.0;
+  if (h2 > 0.82 && h2 < 0.9 && st != 5) {
+    vec3 kv = vor(p * 2.5 + id * 11.0);
+    crk = 1.0 - smoothstep(0.012, 0.04, kv.y + 0.05 * (noise(p * 60.0) - 0.5));
+  }
+  c *= 1.0 - 0.55 * crk;
+  // Edges chip: the joint widens in places.
+  float jw = JWS[uRot] + 0.009 * smoothstep(0.62, 0.85, noise(p * 70.0 + h1 * 9.0));
+  // Feet wear a hollow and a polish down the aisle.
+  float wx = p.x - 0.08 * sin(p.y * 1.3 + uSeed.x);
+  float pm = exp(-wx * wx / 0.16);
+  c = mix(c, c * 1.15, 0.4 * pm);
+  float jt = 1.0 - smoothstep(jw - fw, jw + fw, e);
+  float bev = smoothstep(jw, jw + 0.007, e);
+  c *= 0.9 + 0.1 * smoothstep(0.0, 0.015, e);
+  vec3 mort = uPal[5] * (0.5 + 0.5 * noise(p * 900.0));
+  alb = mix(c, mort, jt);
+  alb *= 1.0 - 0.4 * cv;
+  hgt = mix(0.62 + 0.3 * bev + 0.04 * (h1 - 0.5) - 0.22 * crk - 0.12 * pm - 0.1 * cv, 0.14 + 0.08 * noise(p * 600.0), jt);
+  gloss = mix(clamp(GL[st] * (0.75 + 0.5 * h2) + 0.3 * pm, 0.0, 0.85), 0.08, jt);
+  por = mix(PO[st], 1.0, jt);
+  joint = max(max(jt, 0.7 * crk), cv);
+  metal = 0.0;
+
+  // The ledger stone: carved lines hold grime; brass is inlaid on some variants.
+  vec2 u = picUv(p);
+  if (inPic(u)) {
+    vec3 dat = picDat(u);
+    float m = smoothstep(0.35, 0.65, dat.g);
+    if (m > 0.0) {
+      vec3 sc = lin(picCol(u)) * (0.9 + 0.2 * fbm(p * 10.0 + 3.0));
+      float eg = smoothstep(0.3, 0.7, dat.r);
+      float br = smoothstep(0.3, 0.7, dat.b) * (1.0 - eg);
+      alb = mix(alb, sc, m);
+      hgt = mix(hgt, mix(0.8 - 0.1 * pm, 0.4, eg), m);
+      gloss = mix(gloss, mix(0.45 + 0.3 * pm, 0.15, eg) + 0.3 * br, m);
+      por = mix(por, mix(mix(0.3, 0.05, br), 0.95, eg), m);
+      joint = mix(joint, eg, m);
+      metal = mix(metal, br, m);
+    }
+  }
+}
+
+// Stained glass, face-on: lead came, pieces of glass and iron saddle bars.
+// Each pattern sets the lead distance gE and the piece id gId.
+// It sets the glass colour gCi and the paint kind gPn.
+// It sets the position in the piece, gLc.
+float gE, gCi, gPn;
+vec2 gId, gLc;
+
+// Glass colours: 0 ruby, 1 cobalt, 2 emerald, 3 amber, 4 clear.
+// Colour 5 is purple; colour 6 is pale green.
+vec3 glassCol(int i) {
+  if (i == 0) return uPal[0];
+  if (i == 1) return uPal[1];
+  if (i == 2) return uPal[2];
+  if (i == 3) return uPal[3];
+  if (i == 5) return mix(uPal[0], uPal[1], 0.5) * 1.4;
+  if (i == 6) return mix(uPal[4], uPal[2], 0.3);
+  return uPal[4];
+}
+
+// Diamond lattice: lead on both diagonals, one pane per lozenge.
+// The pane is wh.x wide and wh.y tall, in metres.
+void quarry(vec2 p, vec2 wh) {
+  float a = p.x / wh.x + p.y / wh.y, b = p.x / wh.x - p.y / wh.y;
+  float k = length(1.0 / wh);
+  vec2 n = vec2(floor(a), floor(b));
+  gE = min(0.5 - abs(fract(a) - 0.5), 0.5 - abs(fract(b) - 0.5)) / k;
+  gId = n;
+  gLc = p - 0.5 * vec2(wh.x * (n.x + n.y + 1.0), wh.y * (n.x - n.y));
+}
+
+// Variant 0: a rose window, seen as a segment of radial tracery.
+void padRose(vec2 p) {
+  const float RW = 0.55, TA = 6.28318;
+  vec2 q = p - vec2(0.0, -1.75);
+  float r = max(length(q), 0.001), a = atan(q.y, q.x) + 3.14159;
+  float k = floor(r / RW);
+  float w = TA / (8.0 * exp2(floor(k * 0.5)));
+  float sec = floor(a / w);
+  float da = (fract(a / w) - 0.5) * w;
+  float rc = (k + 0.5) * RW, ac = (sec + 0.5) * w - 3.14159;
+  gLc = q - rc * vec2(cos(ac), sin(ac));
+  float cr = 0.6 * min(0.5 * RW, 0.5 * w * rc);
+  float d = length(gLc);
+  gE = min(min((0.5 * w - abs(da)) * r, min(r - k * RW, (k + 1.0) * RW - r)), abs(d - cr));
+  bool inn = d < cr;
+  gId = vec2(sec, k) + (inn ? vec2(0.31, 0.77) : vec2(0.0));
+  float h = hash(gId + 0.37), kk = mod(k, 3.0);
+  gCi = inn ? (kk < 0.5 ? 3.0 : (kk < 1.5 ? 2.0 : 4.0)) : (mod(sec + k, 2.0) < 0.5 ? 1.0 : 0.0);
+  if (!inn && h > 0.82) gCi = 5.0;
+  gPn = inn && h > 0.4 ? 0.5 : 0.0;
+}
+
+// Variant 1: quarries, with a few coloured roundels.
+void padQuarry(vec2 p) {
+  quarry(p, vec2(0.13, 0.22));
+  float h = hash(gId + 0.37);
+  gCi = h < 0.8 ? 4.0 : (h < 0.88 ? 6.0 : (h < 0.94 ? 3.0 : 1.0));
+  gPn = h > 0.45 && h < 0.5 ? 0.5 : 0.0;
+  vec2 cs = vec2(0.78, 0.9), cid = floor(p / cs);
+  vec2 q = p - (cid + 0.5) * cs;
+  float d = length(q), R = 0.2;
+  if (hash(cid + 5.5) > 0.55) {
+    if (d < R) {
+      float a8 = (atan(q.y, q.x) + 3.14159) / 0.785398;
+      float sp = d > 0.5 * R ? (0.5 - abs(fract(a8) - 0.5)) * 0.785398 * d : 1.0;
+      float bc = floor(hash(cid + 9.1) * 3.0);
+      gE = min(min(abs(d - R), abs(d - 0.5 * R)), sp);
+      gLc = q;
+      gId = cid + (d < 0.5 * R ? vec2(0.3, 0.9) : vec2(0.1 + 0.2 * floor(a8), 0.5));
+      gCi = d < 0.5 * R ? 3.0 : (mod(floor(a8), 2.0) < 0.5 ? bc : mod(bc + 1.0, 3.0));
+      gPn = d < 0.5 * R ? 0.5 : 0.0;
+    } else gE = min(gE, abs(d - R));
+  }
+}
+
+// Variant 2: a medallion window, a column of round scenes on a diamond ground.
+void padMedal(vec2 p) {
+  const float SP = 0.95, MR = 0.4;
+  float row = floor(p.y / SP + 0.5);
+  vec2 q = p - vec2(0.0, row * SP);
+  float d = length(q);
+  quarry(p, vec2(0.12, 0.12));
+  gCi = mod(gId.x + gId.y, 2.0) < 0.5 ? 1.0 : 0.0;
+  if (hash(gId + 0.37) > 0.93) gCi = 2.0;
+  gPn = 0.0;
+  gE = min(gE, abs(d - MR));
+  if (d < MR) {
+    float hr = hash(vec2(row, 4.4)), ca = hr * 1.5708;
+    vec2 qr = mat2(cos(ca), sin(ca), -sin(ca), cos(ca)) * q;
+    float a16 = (atan(q.y, q.x) + 3.14159) / 0.392699;
+    gLc = q;
+    if (d > 0.31) {
+      gE = min(min(abs(d - MR), abs(d - 0.31)), (0.5 - abs(fract(a16) - 0.5)) * 0.392699 * d);
+      gId = vec2(floor(a16), row + 0.5);
+      gCi = mod(floor(a16), 2.0) < 0.5 ? 3.0 : 4.0;
+    } else if (d > 0.15) {
+      gE = min(min(abs(d - 0.31), abs(d - 0.15)), min(abs(qr.x), abs(qr.y)));
+      gId = vec2(step(0.0, qr.x) + 2.0 * step(0.0, qr.y), row + 0.2);
+      gCi = mod(gId.x + floor(hr * 3.0), 3.0);
+    } else {
+      gE = min(abs(d - 0.15), abs(d - 0.07));
+      gId = vec2(5.0 + step(0.07, d), row + 0.6);
+      gCi = d < 0.07 ? 0.0 : 3.0;
+      gPn = 0.5;
+    }
+  }
+}
+
+// Variant 3: a grisaille window, pale quarries with a painted leaf and jewelled strips.
+void padGrisaille(vec2 p) {
+  quarry(p, vec2(0.16, 0.26));
+  gCi = hash(gId + 0.37) < 0.9 ? 6.0 : 4.0;
+  gPn = 1.0;
+  float sx = mod(p.x + 0.64, 1.28);
+  float es = min(min(sx, 1.28 - sx), abs(sx - 0.18));
+  if (sx < 0.18) {
+    float sy = mod(p.y, 0.18), jy = floor(p.y / 0.18);
+    gE = min(es, min(sy, 0.18 - sy));
+    gId = vec2(77.0 + floor((p.x + 0.64) / 1.28), jy);
+    gCi = mod(jy, 3.0) < 0.5 ? 0.0 : (mod(jy, 3.0) < 1.5 ? 1.0 : 3.0);
+    gPn = 0.0;
+  } else gE = min(gE, es);
+}
+
+// Variant 4: a Tiffany landscape, irregular pieces: sky, sun, hills, lake and flowers.
+void padTiffany(vec2 p) {
+  vec2 x = p / 0.19 + 0.17 * vec2(noise(p * 2.0), noise(p * 2.0 + 9.0));
+  vec3 v = vor(x);
+  gE = v.y * 0.095;
+  gId = vec2(v.z, v.z * 7.1);
+  gLc = p;
+  gPn = 0.0;
+  float hz = 0.9 * p.y + 0.18 * sin(1.7 * p.x + 0.6) + 0.1 * sin(4.1 * p.x) + 0.14 * (v.z - 0.5);
+  float ds = length(p - vec2(0.8, 0.95));
+  if (hz > 0.45) {
+    gCi = v.z > 0.8 ? 4.0 : 1.0;
+    if (ds < 0.3) gCi = v.z > 0.5 ? 3.0 : 0.0;
+  } else if (hz > 0.0) gCi = v.z > 0.85 ? 3.0 : 2.0;
+  else if (hz > -0.55) gCi = v.z > 0.5 ? 1.0 : 4.0;
+  else gCi = v.z > 0.82 ? 0.0 : (v.z > 0.6 ? 5.0 : 2.0);
+}
+
+// Variant 5: an Art Nouveau lily on a stem, over wavy lead.
+void padLily(vec2 p) {
+  vec2 w = p + vec2(0.1 * sin(p.y * 2.6), 0.07 * sin(p.x * 3.1 + 1.0));
+  float cx = w.x / 0.32, cc = floor(cx);
+  float yy = w.y / 0.5 + hash(vec2(cc, 3.3)), row = floor(yy);
+  gE = min((0.5 - abs(fract(cx) - 0.5)) * 0.32, (0.5 - abs(fract(yy) - 0.5)) * 0.5);
+  gId = vec2(cc, row);
+  float hb = hash(gId + 0.37);
+  gCi = hb < 0.4 ? 3.0 : (hb < 0.75 ? 4.0 : (hb < 0.92 ? 6.0 : 3.0));
+  gPn = hb > 0.8 ? 0.5 : 0.0;
+  gLc = p;
+  float sc = floor((p.x + 0.65) / 1.3), sx = p.x - sc * 1.3;
+  float dx = sx - 0.12 * sin(p.y * 2.0 + sc * 2.3);
+  float eStem = abs(abs(dx) - 0.03);
+  float fy = floor(p.y / 1.3 + 0.5) * 1.3 + 0.2 * sin(sc * 3.1);
+  vec2 fq = vec2(sx - 0.12 * sin(fy * 2.0 + sc * 2.3), p.y - fy);
+  float fr = length(fq), fa = atan(fq.y, fq.x);
+  float lobe = 0.38 * (0.45 + 0.55 * abs(cos(3.0 * fa)));
+  float pu = (fa + 0.5236) / 1.0472;
+  if (fr < lobe) {
+    gE = min(min(abs(fr - lobe), (0.5 - abs(fract(pu) - 0.5)) * 1.0472 * fr), abs(fr - 0.07));
+    gId = vec2(mod(floor(pu), 6.0), 31.0 + sc);
+    gCi = fr < 0.07 ? 3.0 : (mod(floor(pu), 2.0) < 0.5 ? 0.0 : 5.0);
+    gPn = fr < 0.07 ? 0.0 : 0.5;
+  } else if (abs(dx) < 0.03) {
+    gE = eStem;
+    gId = vec2(55.0 + sc, floor(p.y / 0.4));
+    gCi = 2.0;
+    gPn = 0.0;
+  } else gE = min(gE, min(eStem, abs(fr - lobe)));
+}
+
+// Variant 6: dalle de verre, thick glass chunks set in concrete.
+void padDalle(vec2 p) {
+  vec2 x = p / 0.27 + 0.25 * vec2(noise(p * 3.0), noise(p * 3.0 + 4.0));
+  vec3 v = vor(x);
+  gE = v.y * 0.135;
+  gId = vec2(v.z, v.z * 7.7);
+  gLc = p;
+  gPn = 0.0;
+  gCi = v.z < 0.28 ? 1.0 : (v.z < 0.5 ? 0.0 : (v.z < 0.68 ? 2.0 : (v.z < 0.84 ? 3.0 : 5.0)));
+}
+
+// Variant 7: heraldic shields in a grid, each cut by a division, on a clear ground.
+void padShield(vec2 p) {
+  vec2 cs = vec2(0.5, 0.64), cid = floor(p / cs);
+  vec2 q = p - (cid + 0.5) * cs;
+  float h = hash(cid + 2.2);
+  quarry(p, vec2(0.12, 0.16));
+  gCi = hash(gId + 0.37) < 0.85 ? 4.0 : 6.0;
+  gPn = 0.0;
+  float t = clamp((-0.04 - q.y) / 0.22, 0.0, 1.5);
+  float hw = q.y > -0.04 ? 0.19 : 0.19 * sqrt(max(1.0 - t * t, 0.0));
+  float sd = q.y < -0.26 ? q.y + 0.26 : min(hw - abs(q.x), 0.22 - q.y);
+  if (sd > 0.0) {
+    float yq = q.y - 0.05, dv = mod(floor(h * 8.0), 4.0), ed, idx;
+    if (dv < 0.5) { ed = min(abs(q.x), abs(yq)); idx = step(0.0, q.x) + 2.0 * step(0.0, yq); }
+    else if (dv < 1.5) { ed = abs(q.x); idx = step(0.0, q.x); }
+    else if (dv < 2.5) { ed = abs(yq); idx = step(0.0, yq); }
+    else { ed = 0.7071 * min(abs(yq + q.x), abs(yq - q.x)); idx = step(0.0, yq + q.x) + 2.0 * step(0.0, yq - q.x); }
+    float dc = length(vec2(q.x, yq)), c1 = mod(floor(h * 11.0), 3.0);
+    float c2 = c1 < 1.5 ? c1 + 1.0 : 3.0;
+    gE = min(sd, min(ed, abs(dc - 0.06)));
+    gId = cid * 3.0 + idx + (dc < 0.06 ? 7.0 : 0.0);
+    gCi = dc < 0.06 ? 3.0 : (mod(idx + floor(idx * 0.5), 2.0) < 0.5 ? c1 : c2);
+    gPn = dc > 0.06 && h > 0.7 ? 0.5 : 0.0;
+    gLc = q;
+  } else gE = min(gE, -sd);
+}
+
+// Variant 8: a Jesse-style vine, abstract: scrolls round a trunk, on a diamond ground.
+void padVine(vec2 p) {
+  const float VR = 0.33;
+  float xc = mod(p.x + 0.75, 1.5) - 0.75, xi = floor((p.x + 0.75) / 1.5);
+  vec2 pc = vec2(xc, p.y);
+  vec2 ql = pc - vec2(-0.36, floor(p.y / 0.9 + 0.5) * 0.9);
+  vec2 qr = pc - vec2(0.36, floor(p.y / 0.9) * 0.9 + 0.45);
+  vec2 q = length(ql) < length(qr) ? ql : qr;
+  float d = length(q), et = abs(abs(xc) - 0.035);
+  quarry(p, vec2(0.14, 0.2));
+  gCi = mod(gId.x + gId.y, 2.0) < 0.5 ? 1.0 : 0.0;
+  if (hash(gId + 0.37) > 0.9) gCi = 5.0;
+  gPn = 0.0;
+  gLc = q;
+  if (d < VR) {
+    float a6 = (atan(q.y, q.x) + 3.14159) / 1.0472;
+    float sp = d > 0.13 && d < 0.24 ? (0.5 - abs(fract(a6) - 0.5)) * 1.0472 * d : 1.0;
+    gE = min(min(abs(d - VR), abs(d - 0.24)), min(abs(d - 0.13), sp));
+    gId = vec2(floor(a6) + 10.0 * xi, d > 0.24 ? 1.0 : 2.0);
+    gCi = d > 0.24 ? 2.0 : (d > 0.13 ? (mod(floor(a6), 2.0) < 0.5 ? 3.0 : 0.0) : 4.0);
+    gPn = d > 0.24 ? 0.0 : 0.5;
+  } else if (abs(xc) < 0.035) {
+    gE = et;
+    gId = vec2(66.0 + xi, floor(p.y / 0.3));
+    gCi = 2.0;
+  } else gE = min(gE, min(et, abs(d - VR)));
+}
+
+// Variant 9: a starry blue field, a gold star in every square.
+void padStars(vec2 p) {
+  vec2 cs = vec2(0.46), cid = floor(p / cs);
+  vec2 q = p - (cid + 0.5) * cs;
+  float h = hash(cid + 6.6), ra = (h - 0.5) * 1.2;
+  vec2 qs = mat2(cos(ra), sin(ra), -sin(ra), cos(ra)) * q;
+  float r = length(q), ang = atan(qs.y, qs.x);
+  float rs = 0.05 + 0.085 * pow(abs(cos(2.5 * ang)), 1.2);
+  gE = min(0.5 * cs.x - abs(q.x), min(0.5 * cs.y - abs(q.y), abs(q.x - q.y) * 0.7071));
+  gId = cid + (q.x > q.y ? 0.3 : 0.7);
+  gCi = (q.x > q.y || h < 0.5) ? 1.0 : 5.0;
+  gPn = 0.0;
+  gLc = q;
+  if (r < rs) {
+    float a5 = ang / 1.256637;
+    gE = min(abs(r - rs) * 0.6, (0.5 - abs(fract(a5) - 0.5)) * 1.256637 * r);
+    gId = cid + vec2(0.1 + 0.15 * mod(floor(a5), 5.0), 0.9);
+    gCi = 3.0;
+  } else gE = min(gE, abs(r - rs) * 0.6);
+}
+
+void glassPane(vec2 p) {
+  if (uRot == 0) padRose(p);
+  else if (uRot == 1) padQuarry(p);
+  else if (uRot == 2) padMedal(p);
+  else if (uRot == 3) padGrisaille(p);
+  else if (uRot == 4) padTiffany(p);
+  else if (uRot == 5) padLily(p);
+  else if (uRot == 6) padDalle(p);
+  else if (uRot == 7) padShield(p);
+  else if (uRot == 8) padVine(p);
+  else padStars(p);
+}
+
+// Painted grisaille: a leaf, or hatching, fired into the glass.
+float paintOf(vec2 p) {
+  if (gPn < 0.25) return 0.0;
+  if (gPn > 0.75) {
+    float ra = (hash(gId + 8.8) - 0.5) * 0.9;
+    vec2 q = (mat2(cos(ra), sin(ra), -sin(ra), cos(ra)) * gLc) / vec2(0.07, 0.115);
+    float w = 0.55 * cos(clamp(q.y, -1.0, 1.0) * 1.5708);
+    float L = 1.0 - smoothstep(0.05, 0.11, abs(abs(q.x) - w));
+    L = max(L, 1.0 - smoothstep(0.04, 0.09, abs(q.x)));
+    L = max(L, 0.8 * (1.0 - smoothstep(0.06, 0.13, abs(fract((q.y - 1.5 * abs(q.x)) * 2.5) - 0.5))) * step(abs(q.x), w));
+    return L * step(abs(q.y), 1.0);
+  }
+  float f = fbm(p * 7.0 + gId * 4.0) * 7.0;
+  return 1.0 - smoothstep(0.04, 0.1, abs(fract(f) - 0.5));
+}
+
+void glass(vec2 p) {
+  glassPane(p);
+  float lw = uRot == 6 ? 0.022 : 0.0036;
+  float ld = 1.0 - smoothstep(lw - fw, lw + fw, gE);
+  float h1 = hash(gId + 0.37), h2 = hash(gId * 1.31 + 7.7);
+  // Each piece has its own tone and a slow mottle.
+  vec3 c = glassCol(int(gCi + 0.5));
+  c *= (0.78 + 0.44 * h1) * (0.8 + 0.4 * fbm(p * 7.0 + gId * 3.0));
+  // Streaks run one way in each piece.
+  vec2 sd = vec2(cos(h2 * 3.1416), sin(h2 * 3.1416));
+  c *= 0.85 + 0.3 * noise(vec2(dot(p, sd) * 5.0, dot(p, vec2(-sd.y, sd.x)) * 70.0));
+  // Clear glass is seedy: small bubbles catch the light.
+  vec3 bv = vor(p * 60.0 + gId * 7.0);
+  float bub = (1.0 - smoothstep(0.1, 0.16, bv.x)) * step(0.8, bv.z) * (abs(gCi - 4.0) < 0.5 ? 1.0 : 0.25);
+  c *= 1.0 + 0.9 * bub;
+  // Glass is thinner where it meets the lead.
+  c *= 0.82 + 0.18 * smoothstep(lw, lw + 0.014, gE);
+  float pl = paintOf(p);
+  // The hidden picture brings its own glass, lead and paint.
+  vec2 u = picUv(p);
+  if (inPic(u)) {
+    vec3 dat = picDat(u);
+    float m = smoothstep(0.35, 0.65, dat.g);
+    if (m > 0.0) {
+      vec3 gc = lin(picCol(u)) * (0.82 + 0.36 * fbm(p * 8.0 + 2.0)) * (0.9 + 0.2 * noise(p * 40.0));
+      c = mix(c, gc, m);
+      ld = mix(ld, smoothstep(0.3, 0.7, dat.r), m);
+      pl = mix(pl, smoothstep(0.3, 0.7, dat.b), m);
+    }
+  }
+  // Paint is dark brown and passes no light.
+  c = mix(c, vec3(0.012, 0.009, 0.006), 0.9 * pl);
+  float bar = 1.0 - smoothstep(0.0055 - fw, 0.0055 + fw, barD(p));
+  // Lead is matte dark grey; dalle joints are pale concrete.
+  vec3 leadC = (uRot == 6 ? vec3(0.3, 0.29, 0.27) : uPal[5]) * (0.75 + 0.5 * noise(p * 600.0));
+  vec3 barC = uPal[5] * vec3(0.8, 0.7, 0.62) * (0.7 + 0.6 * noise(p * 300.0 + 3.0));
+  alb = mix(mix(c, leadC, ld), barC, bar);
+  float cr = uRot == 6 ? 1.0 : 0.0;
+  float facet = cr * noise(p * 20.0 + gId * 5.0);
+  hgt = mix(0.5 + 0.06 * (h1 - 0.5) + 0.3 * facet, mix(0.95, 0.42, cr), ld);
+  hgt = mix(hgt, 1.0, bar);
+  gloss = mix(0.75, mix(0.1, 0.04, cr), ld);
+  gloss = mix(gloss, 0.3, bar);
+  por = mix(0.04, mix(0.5, 0.9, cr), ld);
+  por = mix(por, 0.2, bar);
+  joint = max(ld, 0.9 * bar);
+  // The metal slot holds how much light the glass passes; lead, bars and paint pass none.
+  metal = (1.0 - max(ld, bar)) * (1.0 - 0.9 * pl);
+}
+
+// Fresco: an old wall painted on lime plaster, face-on.
+// The picture edge sits at 1 in picture units u.
+// The painted picture frame ends at 0.9.
+// Pigment slots: 0 plaster, 1 ochre, 2 red, 3 green, 4 blue, 5 arriccio.
+float fzLn(float d, float w) { return 1.0 - smoothstep(w, w + 2.0 * fw / uPicR.z, abs(d)); }
+float fzBx(vec2 q, vec2 h) { vec2 d = abs(q) - h; return max(d.x, d.y); }
+float fzDt(vec2 q, float r) { return 1.0 - smoothstep(r, r + 2.0 * fw / uPicR.z, length(q)); }
+
+// Painted marble: soft cloud and thin dark veins.
+vec3 fzMarble(vec2 p, vec3 base, float s) {
+  float v = 1.0 - smoothstep(0.0, 0.035, abs(fbm(p * 3.0 + s) - 0.5));
+  vec3 c = base * (0.75 + 0.5 * fbm(p * 6.0 + s * 2.0));
+  return mix(c, c * 0.5 + 0.1, 0.6 * v);
+}
+
+// A four-pointed star in about half of the cells of size 1 / n.
+float fzStar(vec2 u, float n) {
+  vec2 id = floor(u * n);
+  vec2 q = (fract(u * n) - 0.5 - (hash2(id + 1.1) - 0.5) * 0.4) / n;
+  float h = hash(id + 3.3), r = 0.5 / n * (0.3 + 0.5 * h);
+  float s = sqrt(abs(q.x)) + sqrt(abs(q.y)) - sqrt(r);
+  return (1.0 - smoothstep(0.0, 0.05, s)) * step(0.5, h);
+}
+
+// The painted scheme of the wall; the picture draws its own colour on top.
+vec3 fzPaint(vec2 u, vec2 p) {
+  const float FADE[10] = float[10](0.0, 0.04, 0.0, 0.04, 0.0, 0.08, 0.0, 0.0, 0.4, 0.3);
+  vec3 pl = uPal[0], oc = uPal[1], rd = uPal[2], gn = uPal[3], bl = uPal[4];
+  vec3 blk = vec3(0.013, 0.012, 0.011);
+  float ax = abs(u.x), ay = abs(u.y);
+  bool band = ay > 0.9, dado = u.y < 0.0, pil = ax < 0.96 && !band;
+  // The value bt runs across a frieze or dado, 0 to 1.
+  // The value by is that height in picture units.
+  float bt = clamp((ay - 0.9) * 3.8, 0.0, 1.0), by = (bt - 0.5) * 0.263;
+  // Side panels are 1.7 wide from x = 0.96.
+  // The value pq is the offset from the panel centre.
+  float sx = max(ax - 0.96, 0.0), pc = floor(sx / 1.7);
+  vec2 pq = vec2(sx - (pc + 0.5) * 1.7, u.y);
+  float pd = fzBx(pq, vec2(0.7, 0.78)), pid = pc + (u.x < 0.0 ? 7.0 : 0.0);
+  // gx is the offset across the strip between two panels.
+  float gx = abs(pq.x) - 0.85;
+  bool inP = !band && !pil && pd < 0.0;
+  vec3 c = pl;
+  if (uRot == 0) {
+    // Pompeian red between black, with ochre keylines.
+    c = blk;
+    if (band) {
+      float inb = step(0.22, bt) * step(bt, 0.78);
+      c = mix(c, rd * 0.9, inb);
+      c = mix(c, oc, fzLn(abs(by) - 0.074, 0.007));
+      c = mix(c, pl, fzDt(vec2(fract(u.x * 5.0) - 0.5, by * 5.0) / 5.0, 0.03) * inb);
+    } else if (inP) {
+      c = pd > -0.1 ? blk : rd * 0.9;
+      c = mix(c, oc, fzLn(pd + 0.13, 0.008));
+      c = mix(c, oc, fzDt(pq, 0.03 + 0.04 * hash(vec2(pid, 1.0))));
+    } else if (pil) c = mix(c, oc, fzLn(ax - 0.93, 0.008));
+    else c = mix(c, oc, fzLn(gx, 0.008));
+  } else if (uRot == 1) {
+    // A blue starry vault with ochre stars and a red frieze.
+    c = mix(bl * 0.7, oc * 1.1, fzStar(u, 7.0));
+    if (band) {
+      c = rd * 0.85;
+      c = mix(c, oc, max(fzDt(vec2(fract(u.x * 6.0) - 0.5, by * 6.0) / 6.0, 0.03), fzLn(abs(by) - 0.1, 0.007)));
+    } else if (inP) c = pd > -0.06 ? oc * 0.9 : c;
+    else if (pil) c = mix(c, oc, step(abs(ax - 0.93), 0.03));
+    else c = mix(c, rd * 0.85, step(abs(gx), 0.06));
+  } else if (uRot == 2) {
+    // A faux marble dado under a frieze of two waves.
+    if (band && dado) {
+      float sl = floor(u.x * 2.0 + 40.0), hs = hash(vec2(sl, 2.2)), f = fract(u.x * 2.0);
+      c = fzMarble(p, hs < 0.4 ? oc * 0.9 : (hs < 0.7 ? gn * 0.9 : rd * 0.8), sl);
+      c = mix(c, blk, fzLn(min(f, 1.0 - f) * 0.5, 0.005));
+    } else if (band) {
+      float wv = 0.05 * sin(u.x * 20.0);
+      c = mix(rd * 0.9, pl, fzLn(by - wv, 0.012));
+      c = mix(c, oc, fzLn(by + wv, 0.012));
+    } else if (inP) c = mix(pl * 0.96, rd, max(fzLn(pd + 0.05, 0.008), fzLn(pd + 0.08, 0.004)));
+    else if (pil) c = oc * 0.9;
+    else c = mix(pl, oc * 0.9, step(abs(gx), 0.06));
+  } else if (uRot == 3) {
+    // Grotesques: a wavy stem with leaves between the panels.
+    c = pl * 0.97;
+    if (band) {
+      c = mix(c, blk, fzLn(abs(by) - 0.115, 0.005));
+      c = mix(c, gn, fzLn(by - 0.05 * sin(u.x * 24.0), 0.014));
+      c = mix(c, rd, fzDt(vec2(fract(u.x * 12.0 + 0.25) - 0.5, by * 12.0 - 0.6) / 12.0, 0.022));
+    } else if (pil) c = mix(c, rd, step(abs(ax - 0.93), 0.03));
+    else if (inP) {
+      c = mix(c, bl, fzLn(length(pq) - 0.22, 0.01));
+      c = mix(c, oc, fzDt(pq, 0.05));
+      c = mix(c, rd, fzLn(pd + 0.04, 0.006));
+    } else {
+      c = mix(c, gn, fzLn(gx - 0.025 * sin(u.y * 22.0), 0.01));
+      c = mix(c, gn, fzDt(vec2(abs(gx) - 0.07, (fract(u.y * 6.0) - 0.5) / 6.0), 0.032));
+      c = mix(c, rd, fzDt(vec2(gx, (fract(u.y * 6.0 + 0.5) - 0.5) / 6.0), 0.028));
+    }
+  } else if (uRot == 4) {
+    // Coffers: bevelled recesses lit from upper left, with rosettes.
+    vec2 cq = fract(u / 0.5 + 0.5) - 0.5, ci = floor(u / 0.5 + 0.5);
+    float m = max(abs(cq.x), abs(cq.y));
+    float face = abs(cq.x) > abs(cq.y) ? -sign(cq.x) : sign(cq.y);
+    c = pl * 0.92;
+    if (m < 0.44) c = pl * (face > 0.0 ? 1.08 : 0.6);
+    if (m < 0.3) {
+      float a = atan(cq.y, cq.x), r = length(cq);
+      c = bl * (0.6 + 0.2 * hash(ci + 4.4));
+      c = mix(c, oc * 1.1, 1.0 - smoothstep(0.0, 0.02, r - 0.12 * (0.7 + 0.3 * cos(8.0 * a))));
+      c = mix(c, rd, 1.0 - smoothstep(0.03, 0.05, r));
+    }
+  } else if (uRot == 5) {
+    // A garden: sky, fruit trees, a flowered hedge and birds.
+    c = mix(pl * 0.9, bl * 1.25, smoothstep(0.0, 1.2, u.y));
+    float th = hash(vec2(floor(u.x / 0.62), 5.5));
+    vec2 tq = vec2((fract(u.x / 0.62) - 0.5) * 0.62, u.y - 0.05 - 0.3 * th);
+    float crown = 1.0 - smoothstep(0.92, 1.0, length(tq / vec2(0.26 + 0.06 * th, 0.3)) + 0.25 * (noise(p * 14.0) - 0.5));
+    float trunk = step(abs(tq.x), 0.022) * step(-0.62, u.y) * step(tq.y, 0.0);
+    float dap = fbm(p * 22.0);
+    vec3 fv = vor(p * 18.0);
+    vec3 fol = mix(gn * 0.45, gn * 1.25, smoothstep(0.35, 0.7, dap));
+    c = mix(c, uPal[5] * 1.4, trunk);
+    c = mix(c, fol, crown);
+    c = mix(c, oc * 1.2, step(0.9, fv.z) * (1.0 - smoothstep(0.1, 0.16, fv.x)) * crown);
+    float hedge = 1.0 - smoothstep(0.0, 0.03, u.y + 0.6 - 0.06 * sin(u.x * 7.0));
+    c = mix(c, mix(gn * 0.4, gn * 1.1, dap), hedge);
+    float flw = step(0.84, fv.z) * (1.0 - smoothstep(0.08, 0.13, fv.x));
+    c = mix(c, hash(vec2(fv.z * 9.0, 2.0)) > 0.5 ? rd : pl, flw * hedge);
+    vec2 bs = vec2(1.1, 0.8), bc = floor(u / bs);
+    vec2 bq = (fract(u / bs) - 0.5 - (hash2(bc + 2.2) - 0.5) * 0.4) * bs;
+    float bird = fzLn(bq.y - 0.5 * abs(bq.x), 0.007) * step(abs(bq.x), 0.05) * step(0.55, hash(bc + 8.8)) * step(0.15, u.y);
+    c = mix(c, bl * 0.35, bird);
+    if (band) c = mix(c, rd, fzLn(ay - 0.9, 0.012));
+  } else if (uRot == 6) {
+    // Sinopia: red-earth lines drawn on the rough layer, with no colour.
+    vec3 sn = mix(rd, oc, 0.3) * 0.85;
+    float wob = 0.012 * (noise(p * 18.0) - 0.5);
+    float lnm = max(fzLn(pd + wob, 0.006), max(fzLn(ay - 0.9 + wob, 0.006), fzLn(ax - 0.9 + wob, 0.006)));
+    float hz = (band || (!inP && !pil)) ? 1.0 : 0.0;
+    float hat = (1.0 - smoothstep(0.03, 0.08, abs(fract((u.x + u.y) * 22.0) - 0.5))) * 0.55 * hz * step(0.5, noise(p * 5.0 + u.y));
+    c = mix(pl, uPal[5], 0.25);
+    c = mix(c, sn, max(lnm, hat));
+    c = mix(c, sn, 0.3 * max(fzLn(fract(u.x * 2.0) - 0.5, 0.004), fzLn(fract(u.y * 2.0) - 0.5, 0.004)));
+  } else if (uRot == 7) {
+    // Cosmatesque: roundels in the bands and tesserae round the panels.
+    c = mix(oc, pl, 0.3) * 0.9;
+    if (band) {
+      vec2 cq = vec2(fract(u.x / 0.263) - 0.5, bt - 0.5);
+      float dd = length(cq);
+      c = dd < 0.2 ? rd : (dd < 0.34 ? pl : (dd < 0.46 ? gn : bl));
+      c = mix(c, blk, max(fzLn((dd - 0.2) * 0.263, 0.004), fzLn((dd - 0.34) * 0.263, 0.004)));
+    } else if (inP) {
+      float chk = mod(floor(pq.x * 24.0) + floor(pq.y * 24.0), 2.0);
+      float lz = abs(pq.x) + abs(pq.y);
+      if (pd > -0.14) c = chk < 0.5 ? gn : rd;
+      else if (lz < 0.35) c = lz < 0.3 ? bl : pl;
+    } else if (pil) c = mix(gn, pl, fzLn(ax - 0.93, 0.01));
+    else c = mix(rd, pl, fzLn(gx, 0.012));
+  } else if (uRot == 8) {
+    // A faded acanthus scroll in green on an ochre ground.
+    c = mix(oc, pl, 0.35);
+    vec2 sq = vec2(fract(u.x / 0.42) - 0.5, fract(u.y / 0.42 + 0.5) - 0.5);
+    float a = atan(sq.y, sq.x), r = length(sq) * 0.42;
+    float lfm = 1.0 - smoothstep(0.0, 0.012, r - 0.1 * (0.65 + 0.35 * cos(5.0 * a)));
+    float stm = fzLn((sq.y - 0.18 * sin(sq.x * 6.2832)) * 0.42, 0.01);
+    c = mix(c, gn * 0.9, max(lfm, 0.8 * stm));
+    c = mix(c, rd, fzDt(sq * 0.42, 0.02));
+    if (band) {
+      c = gn * 0.85;
+      c = mix(c, oc, max(fzDt(vec2(fract(u.x * 8.0) - 0.5, by * 8.0) / 8.0, 0.03), fzLn(abs(by) - 0.1, 0.006)));
+    } else if (inP) c = mix(mix(c, pl, 0.4), gn, fzLn(pd + 0.06, 0.007));
+    else if (pil) c = mix(c, gn, step(abs(ax - 0.93), 0.025));
+  } else {
+    // A damaged scheme: red panels, ochre ground, green bands.
+    c = oc * 0.85;
+    if (band) c = mix(gn * 0.8, pl, fzLn(abs(by) - 0.1, 0.008));
+    else if (inP) c = pd > -0.08 ? pl : rd * 0.85;
+    else if (pil) c = mix(c, pl, fzLn(ax - 0.93, 0.01));
+  }
+  return mix(c, pl * 0.95, FADE[uRot]);
+}
+
+void fresco(vec2 p) {
+  vec2 u = p / uPicR.z;
+  // Hand trowelling: broad, low swells in the plaster.
+  float trow = fbm(p * vec2(3.0, 1.6) + uSeed) - 0.5;
+  // Giornate: each day's plaster meets the next at a seam.
+  vec2 gq = vec2(p.x * 0.45, p.y * 1.1) + 0.22 * vec2(noise(p * 2.5 + uSeed), noise(p * 2.5 + 7.0));
+  vec3 gv = vor(gq + uSeed * 0.7);
+  float seam = 1.0 - smoothstep(0.0, 0.03, gv.y);
+  float dayT = 0.94 + 0.12 * gv.z;
+  // Paint soaks into the plaster: a mottle and a sand grain.
+  float grain = (0.93 + 0.14 * noise(p * 420.0)) * (0.9 + 0.2 * fbm(p * 5.0 + uSeed * 2.0)) * dayT;
+  vec3 c = fzPaint(u, p) * grain;
+  vec2 pu = picUv(p);
+  float pm = 0.0, ps = 0.0;
+  if (inPic(pu)) {
+    vec3 dat = picDat(pu);
+    pm = smoothstep(0.35, 0.65, dat.g);
+    c = mix(c, lin(picCol(pu)) * grain, pm);
+    ps = pm * dat.r;
+  }
+  // Craquelure: a fine net of hair cracks across the paint.
+  vec3 cv = vor(p * 30.0 + uSeed * 1.3 + 0.15 * vec2(noise(p * 9.0), noise(p * 9.0 + 3.0)));
+  float crk = (1.0 - smoothstep(0.0, 0.055, cv.y)) * smoothstep(0.38, 0.62, fbm(p * 1.8 + uSeed * 4.0));
+  c *= 1.0 - 0.28 * crk;
+  // Losses: plaster flaked off down to the arriccio, most near the foot.
+  float thr = (uRot == 9 ? 0.55 : 0.69) + 0.06 * pm;
+  float lf = fbm(p * 2.6 + uSeed * 2.0) + 0.12 * (noise(p * 38.0) - 0.5) + 0.07 * smoothstep(0.3, 1.2, -u.y);
+  float loss = smoothstep(thr, thr + 0.025, lf);
+  float lip = smoothstep(thr - 0.03, thr, lf) * (1.0 - loss);
+  // Small chips where single flakes came away.
+  vec3 fv = vor(p * 7.0 - uSeed * 1.7);
+  float cr2 = (0.1 + 0.16 * hash(vec2(fv.z * 17.0, 3.3))) * (0.7 + 0.6 * noise(p * 60.0 + fv.z * 20.0));
+  loss = max(loss, (1.0 - smoothstep(cr2 * 0.6, cr2, fv.x)) * step(uRot == 9 ? 0.78 : 0.95, fv.z));
+  // Old nail holes.
+  vec3 nv = vor(p * 1.7 + uSeed * 3.3);
+  float hole = (1.0 - smoothstep(0.016, 0.03, nv.x)) * step(0.88, nv.z);
+  // The arriccio is coarse, warm grey-brown sand and lime.
+  vec3 arr = uPal[5] * (0.75 + 0.5 * noise(p * 260.0)) * (0.8 + 0.4 * noise(p * 55.0 + 1.3)) * (0.85 + 0.3 * fbm(p * 4.0));
+  c *= 1.0 + 0.22 * lip;
+  c = mix(c, c * 0.78, seam);
+  c = mix(c, arr, loss);
+  c *= 1.0 - 0.9 * hole;
+  alb = c;
+  float hp = 0.62 + 0.05 * trow + 0.02 * (gv.z - 0.5) + 0.012 * (noise(p * 30.0) - 0.5);
+  float ha = 0.4 + 0.12 * noise(p * 120.0) + 0.08 * noise(p * 30.0);
+  hgt = mix(hp - 0.03 * seam - 0.015 * crk, ha, loss);
+  hgt = mix(hgt, 0.2, hole);
+  gloss = mix(0.06 + 0.04 * pm, 0.02, loss);
+  por = mix(0.85, 1.0, loss);
+  joint = clamp(max(max(0.4 * seam, 0.7 * crk), max(hole, max(0.6 * lip, 0.35 * loss + 0.5 * ps))), 0.0, 1.0);
+  metal = 0.0;
+}
+
 void main() {
   vec2 p = toW(vUv);
   fw = uPx * 0.75;
-  if (uKind == 1) deck(p);
+  if (uKind == 10) fresco(p);
+  else if (uKind == 9) glass(p);
+  else if (uKind == 8) church(p);
+  else if (uKind == 7) sidewalk(p);
+  else if (uKind == 6) promenade(p);
+  else if (uKind == 5) boardwalk(p);
+  else if (uKind == 4) kitchen(p);
+  else if (uKind == 1) deck(p);
   else if (uKind == 2) pool(p);
   else if (uKind == 3) mosaic(p);
   else patio(p);
@@ -556,12 +2164,15 @@ precision highp float;
 in vec2 vUv;
 uniform sampler2D uB1, uOld;
 uniform vec4 uOldW;
-uniform int uKind, uMode;
+uniform int uKind, uMode, uRot;
 uniform vec2 uSeed;
 uniform float uGrow;
 out vec4 o;
 ${NOISE}
 ${WORLD}
+${BOARD_LAY}
+${SIDEWALK_LAY}
+${GLASS_LAY}
 // Some cells hold a leaf: an almond blade with a stalk.
 // Each leaf points a random way.
 float leaf(vec2 p, float cell, float chance, float sd) {
@@ -582,6 +2193,24 @@ float leaf(vec2 p, float cell, float chance, float sd) {
   }
   return best;
 }
+// Some cells hold a heel mark: a short dark streak, mostly along the worn path.
+float heel(vec2 p, float cell, float chance, float path, float sd) {
+  vec2 c = floor(p / cell);
+  float best = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 id = c + vec2(float(i), float(j));
+    if (hash(id + sd) > chance + 0.4 * path) continue;
+    vec2 ctr = (id + hash2(id * 1.7 + sd)) * cell;
+    float a = hash(id * 3.1 + sd) * 3.1416;
+    float len = 0.04 + 0.05 * hash(id * 5.3 + sd);
+    vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * (p - ctr);
+    q.y += 0.05 * q.x * q.x / len;
+    float m = (1.0 - smoothstep(0.011, 0.02, abs(q.y))) * (1.0 - smoothstep(len * 0.7, len, abs(q.x)));
+    m *= 0.55 + 0.6 * noise(p * 140.0);
+    best = max(best, m);
+  }
+  return best;
+}
 vec4 grime(vec2 p, vec4 b1) {
   float jt = b1.b, lo = 1.0 - b1.r;
   float big = fbm(p * 0.8 + uSeed), mid = fbm(p * 2.7 - uSeed), fine = noise(p * 45.0 + uSeed);
@@ -591,26 +2220,267 @@ vec4 grime(vec2 p, vec4 b1) {
   // A worn path: feet thin the grime along a winding band.
   float wx = p.x - 0.4 * sin(p.y * 1.1 + uSeed.x) - 0.15 * sin(p.y * 2.9 + uSeed.y);
   float path = exp(-wx * wx / 0.12);
-  if (uKind == 0) {
-    // Grime packs the brick joints darker than the tops.
-    // The tight inlay joints stay hidden.
-    float bj = smoothstep(0.75, 1.0, jt);
-    film += 0.6 * bj + 0.12 * lo;
+  if (uKind == 10) {
+    // Fresco: soot, tide-marked stains, salt, damp and old whitewash.
+    // Crust kinds: 0.1 damp, 0.5 whitewash, 0.9 salt bloom.
+    // The value up is 0 at the foot of the view and 1 at the top.
+    float up = clamp((p.y - uWorld.y) / uWorld.w, 0.0, 1.0);
+    // Soot rises, so the film is thickest at the top.
+    float soot = smoothstep(0.1, 1.0, up) * (0.6 + 0.6 * big);
+    // Water runs down from the top in streaks; each ends in a dark tide line.
+    float dtop = uWorld.y + uWorld.w - p.y;
+    float scol = noise(vec2(p.x * 3.0 + uSeed.x * 3.0, 0.0)) * (0.8 + 0.4 * noise(p * vec2(40.0, 3.0)));
+    float slen = (0.25 + 0.9 * noise(vec2(p.x * 3.0 + uSeed.x * 2.0, 9.0))) * uWorld.w * 0.5 + 0.05 * (noise(vec2(p.x * 30.0, 4.0)) - 0.5);
+    float on = smoothstep(0.45, 0.65, scol);
+    float tq = (dtop - slen) / 0.03;
+    float srim = on * exp(-tq * tq);
+    float stain = on * (0.35 * (1.0 - smoothstep(slen - 0.05, slen, dtop)) + 0.9 * srim);
+    film = 0.8 + 0.4 * big + 0.25 * mid + 0.5 * jt + 0.45 * soot + 0.55 * stain;
+    tint = clamp(0.15 * tint + 0.9 * soot * (1.0 - 0.7 * stain) + 0.3 * jt, 0.0, 1.0);
+    // Green damp rises from the foot.
+    float dmp = 1.0 - smoothstep(0.0, 0.3, up + 0.15 * (fbm(p * 3.0 + uSeed * 2.0) - 0.5));
+    crust = dmp * (0.45 + 0.6 * lo + 0.4 * jt) * (0.75 + 0.4 * fine) * smoothstep(0.35, 0.6, fbm(p * 4.0 + uSeed * 2.0));
+    kind = 0.1;
+    // Old whitewash: ragged patches that flake at the edges.
+    float ww = smoothstep(0.6, 0.66, fbm(p * 1.7 + uSeed * 3.0 + 5.0)) * (0.55 + 0.6 * noise(p * 18.0));
+    if (ww > 0.2 && 0.95 * ww > crust) { crust = 0.95 * ww * (0.85 + 0.3 * fine); kind = 0.5; }
+    // Salt: low powder, round blooms and crust on tide lines.
+    vec3 bv = vor(p * 3.2 + uSeed * 1.1);
+    float bR = 0.13 + 0.17 * hash(vec2(bv.z * 19.0, 6.6));
+    float low = 1.0 - smoothstep(0.0, 0.6, up);
+    float bp = (1.0 - smoothstep(bR * 0.45, bR, bv.x)) * step(0.82, bv.z) * (0.4 + 0.8 * low) * (0.75 + 0.4 * fine);
+    float sb = smoothstep(0.5, 0.78, fbm(p * 5.0 - uSeed)) * (0.3 + 0.8 * low + 0.5 * jt) * (0.75 + 0.4 * fine);
+    float salt = max(max(sb, bp), 0.8 * srim);
+    if (salt > 0.3 && 0.9 * salt > crust) { crust = 0.9 * salt; kind = 0.9; }
+  } else if (uKind == 9) {
+    // Stained glass: soot and traffic film, calcium streaks, droppings, algae and webs.
+    // Crust kinds: 0.1 algae and lichen, 0.5 calcium streaks and webs, 0.9 droppings.
+    // The film is darkest at the sill: 0 at the top of the view, 1 at the bottom.
+    float bot = 1.0 - (p.y - uWorld.y) / uWorld.w;
+    // A blurred joint map tells how near the lead and the bars are.
+    float nl = textureLod(uB1, vUv, 3.5).b;
+    film = 0.85 + 0.3 * big + 0.2 * mid + 0.5 * jt + 0.9 * nl + bot * bot;
+    tint = clamp(0.15 * tint + 0.7 * bot + 0.5 * nl + 0.3 * jt, 0.0, 1.0);
+    // Algae and lichen grow at the base, thickest along the lead.
+    float alg = smoothstep(0.62, 0.9, bot + 0.3 * (fbm(p * 3.0 + uSeed * 2.0) - 0.5));
+    crust = alg * (0.45 + 0.7 * nl + 0.3 * jt) * (0.75 + 0.4 * fine);
+    kind = 0.1;
+    // Calcium runs down in white streaks from each saddle bar.
+    float bsp = barSp();
+    float bpos = p.y + 0.5 * bsp;
+    float dn = bsp - mod(bpos, bsp);
+    float bi = floor(bpos / bsp);
+    float sc = noise(vec2(p.x * 42.0 + uSeed.x * 9.0, bi * 5.3 + 1.7));
+    float slen = 0.06 + 0.2 * noise(vec2(p.x * 17.0 + 3.0, bi * 2.9));
+    float ca = smoothstep(0.5, 0.78, sc) * exp(-dn / slen) * (0.8 + 0.4 * fine);
+    if (ca > 0.25 && 0.95 * ca > crust) { crust = 0.95 * ca; kind = 0.5; }
+    // Bird droppings: pale splats, a few more near the top.
+    vec3 dv = vor(p * 6.0 + uSeed);
+    float dr = (0.17 + 0.15 * hash(vec2(dv.z * 23.0, 4.7))) * (0.8 + 0.4 * noise(p * 70.0 + dv.z * 20.0));
+    float dp = (1.0 - smoothstep(dr * 0.6, dr, dv.x)) * step(0.93 - 0.04 * (1.0 - bot), dv.z);
+    if (dp > 0.25) { crust = 1.1 * dp; kind = 0.9; }
+    // Spider webs: faint pale lines, rings and strands round a few anchors.
+    vec3 wv = vor(p * 1.7 - uSeed * 1.3);
+    float wring = 1.0 - smoothstep(0.0, 0.035, abs(fract(wv.x * 9.0) - 0.5));
+    float wstr = 1.0 - smoothstep(0.0, 0.05, abs(noise(p * 22.0 + wv.z * 40.0) - 0.5));
+    float web = max(wring * smoothstep(0.45, 0.65, noise(p * 35.0 + 3.0)), 0.9 * wstr) * step(0.8, wv.z) * (1.0 - smoothstep(0.35, 0.5, wv.x));
+    if (web > 0.15 && 0.34 * web > crust) { crust = 0.34 * web; kind = 0.5; }
+  } else if (uKind == 8) {
+    // Church: dust and soot, candle wax, damp by one wall, salt blooms, polish down the aisle.
+    // Crust kinds: 0.1 damp and mould, 0.5 candle wax, 0.9 salt bloom.
+    // The damp wall turns from variant to variant.
+    float wa = float(uRot) * 1.57 + 0.6;
+    float wall = smoothstep(0.1, 1.2, dot(p, vec2(cos(wa), sin(wa))));
+    float ax2 = p.x - 0.08 * sin(p.y * 1.3 + uSeed.x);
+    float aisle = exp(-ax2 * ax2 / 0.16);
+    // Feet thin the film on the aisle; joints and carved lines still hold it.
+    film = 0.75 + 0.4 * big + 0.25 * mid + 0.7 * jt + 0.3 * wall;
+    film *= 1.0 - 0.5 * aisle * (1.0 - jt);
+    tint = clamp(0.25 * tint + 0.55 * wall + 0.35 * jt, 0.0, 1.0);
+    // Damp: green-black mould along the wall, thick in the joints.
+    float dm = smoothstep(0.3, 0.65, fbm(p * 3.0 + uSeed * 2.0));
+    crust = (jt * 0.9 + lo * 0.3) * dm * wall * (0.7 + 0.5 * fine) * (1.0 - 0.7 * aisle);
+    kind = 0.1;
+    // Candle wax: creamy round blobs, then finer drips.
+    vec3 wv = vor(vec2(p.x * 4.5, p.y * 3.2) + uSeed * 1.7);
+    float wr = (0.1 + 0.16 * hash(vec2(wv.z * 23.0, 4.4))) * (0.8 + 0.4 * noise(p * 50.0 + wv.z * 20.0));
+    float wp = (1.0 - smoothstep(wr * 0.6, wr, wv.x)) * step(0.84, wv.z) * (0.8 + 0.3 * fine);
+    vec3 sv = vor(p * 13.0 - uSeed * 2.3);
+    float sr = (0.1 + 0.12 * hash(vec2(sv.z * 29.0, 1.1))) * (0.85 + 0.3 * noise(p * 80.0 + sv.z * 20.0));
+    wp = max(wp, (1.0 - smoothstep(sr * 0.6, sr, sv.x)) * step(0.93, sv.z));
+    if (wp > 0.25) { crust = 1.05 * wp; kind = 0.5; }
+    // Salt: white powder in the joints and round blooms, most by the damp wall.
+    vec3 bv = vor(p * 3.0 + uSeed * 1.1);
+    float bR = 0.14 + 0.18 * hash(vec2(bv.z * 19.0, 6.6));
+    float bp = (1.0 - smoothstep(bR * 0.5, bR, bv.x)) * step(0.8, bv.z) * (0.45 + 0.7 * wall) * (0.75 + 0.4 * fine);
+    float sb = smoothstep(0.5, 0.78, fbm(p * 4.5 - uSeed)) * (0.35 + 0.7 * jt + 0.6 * wall) * (0.75 + 0.4 * fine);
+    float salt = max(sb, bp);
+    if (salt > 0.3 && 0.9 * salt > crust) { crust = 0.9 * salt; kind = 0.9; }
+  } else if (uKind == 7) {
+    // Sidewalk: traffic film, flat gum, oil and coffee, joint algae and a rust bleed.
+    // Crust kinds: 0.1 gum, 0.5 stains, 0.9 joint algae and dirt.
+    vec2 s = tk(p);
+    // People walk along the sidewalk, so the film is darkest there.
+    float walk = exp(-(s.y + 0.15) * (s.y + 0.15) / 0.2);
+    // People wait near the kerb, so gum and oil gather there.
+    float wait = smoothstep(0.1, 0.8, s.y);
+    float damp = smoothstep(0.4, 0.75, fbm(p * 1.4 + uSeed * 3.0));
+    film = 0.65 + 0.4 * big + 0.25 * mid + 0.35 * jt + 0.6 * walk;
+    tint = clamp(0.1 * tint + 0.85 * walk * (0.5 + 0.5 * smoothstep(0.35, 0.7, big)), 0.0, 1.0);
+    // Oil: dark, round, soaked into the film.
+    vec3 ov = vor(p * 2.2 + uSeed * 1.9);
+    float orr = (0.12 + 0.2 * hash(vec2(ov.z * 21.0, 3.3))) * (0.8 + 0.4 * noise(p * 30.0 + ov.z * 20.0));
+    float oil = (1.0 - smoothstep(orr * 0.5, orr, ov.x)) * step(0.82, ov.z) * (0.4 + 0.6 * wait);
+    film += 0.9 * oil;
+    tint = max(tint, oil);
+    // Joints hold dirt; algae takes the damp joints by the kerb.
+    crust = jt * (0.5 + 0.35 * damp + 0.35 * wait) * (0.8 + 0.4 * fine);
+    kind = 0.9;
+    // Coffee: a pale haze with a dark ring where the drop dried.
+    vec3 cv = vor(p * 3.1 - uSeed * 1.3);
+    float cr = 0.1 + 0.16 * hash(vec2(cv.z * 17.0, 8.1));
+    float cring = 1.0 - smoothstep(0.0, 0.05, abs(cv.x - cr));
+    float cf = max(0.35 * (1.0 - smoothstep(cr * 0.6, cr, cv.x)), 0.9 * cring) * step(0.88, cv.z) * (0.75 + 0.35 * fine);
+    if (cf > crust) { crust = cf; kind = 0.5; }
+    // Iron covers bleed rust into the slabs round them, in streaks.
+    if (COVT[uRot] > 0) {
+      float cd = length(s - COVP[uRot]);
+      float rb = (1.0 - smoothstep(0.34, 0.7, cd + 0.12 * (fbm(p * 7.0 + uSeed) - 0.5))) * (0.55 + 0.6 * noise(p * 20.0 + uSeed));
+      if (0.9 * rb > crust) { crust = 0.9 * rb; kind = 0.5; }
+      tint = max(tint, 0.6 * rb);
+      film += 0.3 * rb;
+    }
+    // Chewing gum: many small, round, flat, black discs.
+    vec3 gv = vor(p * 12.0 + uSeed * 3.1);
+    float gr = (0.12 + 0.14 * hash(vec2(gv.z * 31.0, 1.9))) * (0.85 + 0.3 * noise(p * 90.0 + gv.z * 20.0));
+    float gp = (1.0 - smoothstep(gr * 0.7, gr, gv.x)) * step(0.88 - 0.2 * wait - 0.12 * walk, gv.z);
+    if (gp > 0.2) { crust = 1.15 * gp; kind = 0.1; }
+  } else if (uKind == 6) {
+    // Promenade: city grime and salt film, gum, sticky drips, sand and small bits.
+    // Crust kinds: 0.1 gum, 0.5 sticky drips, 0.9 sand and bits.
+    // The busy middle runs down the walk, thin in film and thick in gum.
+    float cx = p.x - 0.06 * sin(p.y * 1.3 + uSeed.x);
+    float busy = exp(-cx * cx / 0.2);
+    float slt = smoothstep(0.4, 0.75, fbm(p * 1.1 + uSeed * 2.0));
+    film = 0.75 + 0.5 * big + 0.25 * mid + 0.5 * jt + 0.25 * slt;
+    film *= 1.0 - 0.4 * busy;
+    tint = clamp(0.2 * tint + 0.8 * slt + 0.3 * jt, 0.0, 1.0);
+    // Sand fills the gaps and blows into patches.
+    float snd = max(jt * 0.85, 0.5 * smoothstep(0.55, 0.8, fbm(p * 4.0 - uSeed)) * (1.0 - 0.4 * busy));
+    crust = snd * (0.75 + 0.4 * fine);
+    kind = 0.9;
+    // Popcorn and cigarette butts: small light bits.
+    vec3 bv = vor(p * 16.0 + uSeed * 2.0);
+    float br = (0.07 + 0.1 * hash(vec2(bv.z * 29.0, 2.3))) * (0.8 + 0.4 * noise(p * 80.0 + bv.z * 20.0));
+    float bt = (1.0 - smoothstep(br * 0.6, br, bv.x)) * step(0.9, bv.z);
+    if (bt > crust) { crust = 1.05 * bt; kind = 0.9; }
+    // Soda and ice-cream drips: sticky blots that run down the walk.
+    vec3 dv = vor(vec2(p.x * 4.0, p.y * 1.6) + uSeed * 1.7);
+    float dr = (0.14 + 0.2 * hash(vec2(dv.z * 17.0, 5.1))) * (0.8 + 0.4 * noise(p * 60.0 + dv.z * 20.0));
+    float dp = (1.0 - smoothstep(dr * 0.6, dr, dv.x)) * step(0.84, dv.z) * (0.7 + 0.4 * fine);
+    if (dp > crust) { crust = dp; kind = 0.5; }
+    // Flattened gum: round grey-black blobs, most on the busy middle.
+    vec3 gv = vor(p * 11.0 + uSeed * 3.1);
+    float gr = (0.09 + 0.08 * hash(vec2(gv.z * 31.0, 1.9))) * (0.85 + 0.3 * noise(p * 90.0 + gv.z * 20.0));
+    float gp = (1.0 - smoothstep(gr * 0.7, gr, gv.x)) * step(0.97 - 0.06 * busy, gv.z);
+    if (gp > 0.2) { crust = 1.15 * gp; kind = 0.1; }
+  } else if (uKind == 5) {
+    // Boardwalk: blown sand, salt haze, algae along the grain, droppings and palm litter.
+    // Crust kinds: 0.1 algae, 0.5 sand, 0.9 droppings.
+    const float DRIFT[10] = float[10](0.0, 0.6, 1.0, 0.0, 0.7, 1.0, 0.0, 0.8, 0.0, 1.0);
+    // The drift edge turns from variant to variant.
+    float da = float(uRot) * 2.1 + 0.5;
+    float dr = DRIFT[uRot] * smoothstep(0.2, 1.4, dot(p, vec2(cos(da), sin(da))) + 0.5 * fbm(p * 2.5 + uSeed));
+    float ga = boardAng(p);
+    vec2 gd = vec2(cos(ga), sin(ga));
+    vec2 gq = vec2(dot(p, gd), dot(p, vec2(-gd.y, gd.x)));
+    // Palm fronds stain the boards with tannin.
+    float lf = leaf(p, 0.55, 0.35, uSeed.x);
+    film = 0.7 + 0.5 * big + 0.25 * mid + 0.5 * jt + 0.4 * dr + 0.8 * lf;
+    film *= 1.0 - 0.35 * path;
+    tint = max(0.2 * tint, lf);
+    // Flip-flops scuff the film thin along the path.
+    film *= 1.0 - 0.4 * heel(p, 0.42, 0.1, path, uSeed.x);
+    // Algae grows in damp patches, in dark streaks along the grain.
+    float damp = smoothstep(0.45, 0.72, fbm(p * 1.3 + uSeed * 3.0));
+    float strk = smoothstep(0.5, 0.8, noise(vec2(gq.x * 1.1, gq.y * 38.0) + uSeed));
+    crust = damp * (0.35 + 0.65 * strk + 0.5 * jt) * (1.0 - 0.7 * path) * (0.8 + 0.4 * fine);
+    kind = 0.1;
+    // Sand packs the gaps and piles into drifts.
+    float sd = max(jt * 0.9, dr * (0.75 + 0.4 * fine) * (1.0 - 0.6 * path));
+    sd = max(sd, 0.55 * smoothstep(0.6, 0.8, fbm(p * 5.0 - uSeed)) * (1.0 - 0.5 * path));
+    if (sd > crust) { crust = sd; kind = 0.5; }
+    // Bird droppings: small white splats.
+    vec3 v = vor(p * 9.0 + uSeed);
+    float sr = (0.07 + 0.1 * hash(vec2(v.z * 23.0, 4.7))) * (0.8 + 0.4 * noise(p * 70.0 + v.z * 20.0));
+    float sp = (1.0 - smoothstep(sr * 0.6, sr, v.x)) * step(0.92, v.z);
+    if (sp > 0.25) { crust = 1.1 * sp; kind = 0.9; }
+  } else if (uKind == 4) {
+    // Kitchen grease: yellow-brown film, heaviest at one wall, packed into the grout.
+    // The wall turns from variant to variant.
+    float wa = float(uRot) * 1.57 + 1.0;
+    float wall = smoothstep(-0.9, 1.3, dot(p, vec2(cos(wa), sin(wa))));
+    film = 0.6 + 0.35 * big + 0.2 * mid + 0.6 * jt + 0.5 * wall;
     film *= 1.0 - 0.3 * path;
-    // Moss grows in patches.
-    // It fills the brick joints and creeps onto the edges.
-    float m = smoothstep(0.5, 0.72, fbm(p * 3.2 + uSeed * 3.0));
-    crust = (bj * m * (0.7 + 0.5 * fine) + lo * 0.6 * m * smoothstep(0.55, 0.8, fbm(p * 9.0 - uSeed))) * (1.0 - 0.6 * path);
-    // Lichen: small, ragged, grey-green rosettes on a few bricks.
-    vec3 v = vor(p * 2.4 + uSeed * 1.3);
-    float r = 0.08 + 0.08 * hash(vec2(v.z * 31.0, 1.3));
-    r *= 0.8 + 0.4 * noise(p * 60.0 + v.z * 20.0);
-    float lich = (1.0 - smoothstep(r * 0.6, r, v.x)) * step(0.82, v.z) * (0.6 + 0.4 * fine) * (1.0 - jt);
-    if (lich > crust) { crust = lich; kind = 0.5; }
-    // Old leaves stain the clay with tannin.
-    float lf = leaf(p, 0.5, 0.4, uSeed.x);
-    film += 0.7 * lf;
-    tint = max(tint, lf);
+    tint = clamp(0.25 * tint + 0.9 * wall + 0.25 * jt, 0.0, 1.0);
+    // Sticky grease: along the grout, and in patches near the wall.
+    float gr = smoothstep(0.42, 0.7, fbm(p * 3.0 + uSeed * 2.0));
+    crust = (jt * 0.8 + lo * 0.2) * (0.35 + wall) * gr + 0.75 * wall * gr * (0.6 + 0.5 * fine);
+    crust *= 1.0 - 0.5 * path;
+    // Food spills: round blotches with a ragged rim.
+    vec3 v = vor(p * 3.4 + uSeed);
+    float sr = 0.16 + 0.22 * hash(vec2(v.z * 19.0, 6.2));
+    sr *= 0.85 + 0.3 * noise(p * 40.0 + v.z * 30.0);
+    float sp = (1.0 - smoothstep(sr * 0.6, sr, v.x)) * step(0.88, v.z) * (0.75 + 0.35 * fine);
+    if (sp > crust) { crust = sp; kind = 0.5; }
+    // Black heel marks cross the worn path.
+    float hm = heel(p, 0.42, 0.14, path, uSeed.x);
+    if (hm > 0.12 && hm * 1.1 > crust) { crust = hm * 1.1; kind = 0.9; }
+  } else if (uKind == 0) {
+    // The far edge of the view lies in the shade of a wall.
+    // Damp, algae and moss grow thickest there.
+    float up = clamp((p.y - uWorld.y) / uWorld.w, 0.0, 1.0);
+    float shade = smoothstep(0.3, 0.8, up + 0.3 * (big - 0.5));
+    float bj = smoothstep(0.6, 1.0, jt);
+    // Algae film is green-black in the shade, brown dust in the sun.
+    film = 0.5 + 0.35 * mid + 0.15 * fine + 0.85 * shade + 0.55 * bj + 0.12 * lo;
+    tint = clamp(0.6 - 1.0 * shade + 0.5 * (fbm(p * 1.4 + uSeed * 2.0) - 0.5), 0.0, 1.0);
+    // Feet wear a path: thin brown film, no moss.
+    film *= 1.0 - 0.5 * path;
+    tint = max(tint, 0.9 * path);
+    // A drip line from the eaves runs parallel to the far edge.
+    // Splash spots crowd along it.
+    float dy = up - 0.72 - 0.015 * sin(p.x * 2.3 + uSeed.x);
+    float drip = exp(-dy * dy / 0.0009);
+    film += 0.8 * drip;
+    vec3 sv = vor(p * 60.0 + uSeed * 4.0);
+    float spot = (1.0 - smoothstep(0.15, 0.35, sv.x)) * step(0.3, sv.z) * smoothstep(0.3, 0.8, drip);
+    // Moss fills the joints and makes cushions on shaded brick edges.
+    float mz = smoothstep(0.3, 0.6, fbm(p * 3.2 + uSeed * 3.0) + 0.45 * shade - 0.35 * path);
+    crust = bj * mz * (0.75 + 0.4 * fine);
+    crust = max(crust, lo * mz * shade * smoothstep(0.5, 0.75, fbm(p * 9.0 - uSeed)));
+    // Weeds: tufts of grass blades rise from a few joints.
+    vec2 wc = floor(p / 0.3);
+    float weed = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 id = wc + vec2(float(i), float(j));
+      if (hash(id + 4.2 + uSeed.y) > 0.12 + 0.3 * shade) continue;
+      vec2 d = p - (id + hash2(id * 2.3 + uSeed)) * 0.3;
+      float R = 0.03 + 0.04 * hash(id * 7.1);
+      float nb = 3.0 + floor(4.0 * hash(id * 3.7));
+      float ang = atan(d.y, d.x) + 0.6 * noise(d * 80.0 + id);
+      float bl = pow(abs(sin(ang * nb + hash(id) * 6.0)), 4.0) * (0.5 + 0.6 * noise(vec2(ang * 3.0, id.x)));
+      weed = max(weed, 1.0 - smoothstep(R * (0.3 + 0.7 * bl), R * (0.35 + 0.75 * bl), length(d)));
+    }
+    crust = max(crust, 1.15 * weed * (1.0 - 0.8 * path));
+    // Old leaves leave tannin prints in the clay.
+    float lp = leaf(p, 0.5, 0.35, uSeed.x) * (1.0 - 0.6 * path);
+    film += 0.9 * lp;
+    tint = max(tint, lp);
+    // A few soggy leaves still lie on the bricks.
+    float lw = leaf(p, 0.7, 0.25, uSeed.y + 3.3) * (1.0 - path);
+    if (lw > 0.3 && lw > crust) { crust = lw; kind = 0.5; }
+    if (spot > 0.3 && spot * 0.9 > crust) { crust = spot * 0.9; kind = 0.9; }
   } else if (uKind == 1) {
     // Teak weathers silver-grey; mildew blooms in dark clusters.
     film = 0.95 + 0.4 * big + 0.25 * mid + 0.35 * jt;
@@ -693,6 +2563,37 @@ void main() {
   d.r *= exp(-uRate.x * e);
   // Crust breaks off in chunks, so its rate varies.
   d.g *= exp(-uRate.y * e * kr * (0.6 + 0.8 * noise(p * 80.0)));
+  o = d;
+}`;
+
+/* ---------- gull droppings ---------- */
+// A splat of white with a dark core, as crust the jet can strip.
+// Drops fly off the rim; the splat smears a little along the gull's flight.
+const SPLAT_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uPrev;
+uniform vec4 uAt;
+uniform float uSeed;
+out vec4 o;
+${NOISE}
+${WORLD}
+void main() {
+  vec4 d = texture(uPrev, vUv);
+  vec2 p = toW(vUv) - uAt.xy;
+  vec2 dir = vec2(cos(uAt.w), sin(uAt.w));
+  vec2 q = vec2(dot(p, dir) * 0.75, dot(p, vec2(-dir.y, dir.x)));
+  float r = uAt.z * (0.75 + 0.45 * noise(normalize(q + 1e-5) * 3.0 + uSeed));
+  float main = 1.0 - smoothstep(r * 0.85, r, length(q));
+  // Spatter: small drops round the rim.
+  vec3 v = vor(p * 90.0 + uSeed * 7.0);
+  float sp = (1.0 - smoothstep(0.18, 0.3, v.x)) * step(0.55, v.z) * (1.0 - smoothstep(r, r * 2.4, length(q)));
+  float wht = max(main, sp);
+  float core = 1.0 - smoothstep(r * 0.2, r * 0.45, length(q - dir * r * 0.15));
+  if (wht > 0.02) {
+    d.g = max(d.g, wht);
+    d.a = core > 0.5 ? 0.9 : 0.5;
+  }
   o = d;
 }`;
 
@@ -809,11 +2710,13 @@ uniform vec2 uRes, uTxS, uTxW;
 uniform vec3 uL, uEye, uSun, uSky0, uSky1;
 uniform vec3 uFilm[2], uCrust[3], uMud;
 uniform vec4 uJ;
-uniform float uJetOn, uTime, uMistK;
+uniform float uJetOn, uTime, uMistK, uMoss, uBack, uPom;
 out vec4 o;
 ${NOISE}
 ${WORLD}
+${CAM}
 ${JET}
+${GOBO_BOAT}
 float ggx(vec3 N, vec3 H, float r) {
   float a = r * r, a2 = a * a;
   float nh = max(dot(N, H), 0.0), d = nh * nh * (a2 - 1.0) + 1.0;
@@ -831,14 +2734,45 @@ vec3 sky(vec3 R) {
   return mix(c, mix(uSky0, vec3(1.0), 0.3) * 1.1, cl * 0.55 * smoothstep(0.05, 0.35, e));
 }
 void main() {
-  vec2 uv = gl_FragCoord.xy / uRes;
-  vec2 p = toW(uv);
+  vec2 p = floorAt(gl_FragCoord.xy / uRes * 2.0 - 1.0);
+  vec2 uv = (p - uWorld.xy) / uWorld.zw;
   vec4 w = texture(uWat, uv);
   float wx = texture(uWat, uv + vec2(uTxW.x, 0.0)).r - texture(uWat, uv - vec2(uTxW.x, 0.0)).r;
   float wy = texture(uWat, uv + vec2(0.0, uTxW.y)).r - texture(uWat, uv - vec2(0.0, uTxW.y)).r;
   float film = smoothstep(0.03, 0.25, w.r);
   // Flowing water bends the floor seen through it.
   vec2 ruv = uv - vec2(wx, wy) * 0.006 * film;
+  // Depth scale for relief: thick grime fills the joints.
+  float k0 = 1.0, h0 = 1.0;
+  vec2 dL = vec2(0.0);
+  if (uPom > 0.0) {
+    float af0 = 1.0 - exp(-5.0 * texture(uDirt, ruv).r);
+    float c00 = smoothstep(0.05, 0.6, texture(uDirt, ruv).g);
+    k0 = (1.0 - 0.7 * af0) * (1.0 - 0.9 * c00);
+    // Parallax occlusion: march the view ray down into the height map.
+    vec3 Vt = normalize(uEye - vec3(p, 0.0));
+    vec2 dUv = -Vt.xy / max(Vt.z, 0.25) * uPom * k0 / uWorld.zw;
+    vec2 base = ruv;
+    float dPrev = 0.0, hPrev = 1.0, dHit = 1.0, hHit = 0.0;
+    bool found = false;
+    for (int i = 1; i <= 24; i++) {
+      float d = float(i) / 24.0;
+      float hs = textureLod(uB1, base + dUv * d, 0.0).r;
+      if (!found && hs >= 1.0 - d) {
+        // One linear refinement between the last two steps.
+        float a = (1.0 - dPrev) - hPrev, b = (1.0 - d) - hs;
+        float tt = clamp(a / max(a - b, 1e-5), 0.0, 1.0);
+        dHit = mix(dPrev, d, tt);
+        found = true;
+      }
+      if (!found) { dPrev = d; hPrev = hs; }
+    }
+    if (!found) dHit = 1.0;
+    ruv = base + dUv * dHit;
+    p += dUv * dHit * uWorld.zw;
+    h0 = textureLod(uB1, ruv, 0.0).r;
+    dL = uL.xy / max(uL.z, 0.15) * uPom * k0 / uWorld.zw;
+  }
   vec4 t0 = texture(uB0, ruv), t1 = texture(uB1, ruv), dt = texture(uDirt, ruv);
   float h1x = texture(uB1, ruv + vec2(uTxS.x, 0.0)).r, h1y = texture(uB1, ruv + vec2(0.0, uTxS.y)).r;
   vec4 dX = texture(uDirt, ruv + vec2(uTxS.x, 0.0)), dY = texture(uDirt, ruv + vec2(0.0, uTxS.y));
@@ -848,16 +2782,32 @@ void main() {
   float tm = uTxS.x * uWorld.z;
   float af = 1.0 - exp(-5.0 * dt.r);
   float c0 = smoothstep(0.05, 0.6, dt.g), cX = smoothstep(0.05, 0.6, dX.g), cY = smoothstep(0.05, 0.6, dY.g);
-  float relief = 0.004 * (1.0 - 0.7 * af) * (1.0 - 0.9 * c0);
+  float relief = (uPom > 0.0 ? uPom : 0.004) * (1.0 - 0.7 * af) * (1.0 - 0.9 * c0);
   // Moss is a soft mat: its edge slopes gently, so it lights no hard rim.
-  float H0 = t1.r * relief + c0 * (dt.a < 0.3 ? 0.001 : 0.003);
-  float HX = h1x * relief + cX * (dX.a < 0.3 ? 0.001 : 0.003), HY = h1y * relief + cY * (dY.a < 0.3 ? 0.001 : 0.003);
+  // A surface with no moss keeps kind 0.1 as a hard crust.
+  float soft = uMoss > 0.5 ? 0.001 : 0.003;
+  float H0 = t1.r * relief + c0 * (dt.a < 0.3 ? soft : 0.003);
+  float HX = h1x * relief + cX * (dX.a < 0.3 ? soft : 0.003), HY = h1y * relief + cY * (dY.a < 0.3 ? soft : 0.003);
   vec3 N = normalize(vec3(-(HX - H0) / tm, -(HY - H0) / tm, 1.0));
+  // With relief on, central differences give the normal.
+  // One-sided steps alias into dots along a joint wall.
+  // The step is 1.5 texels: a thin wall then reads smooth, not checkered.
+  if (uPom > 0.0) {
+    vec2 ox = vec2(1.5 * uTxS.x, 0.0), oy = vec2(0.0, 1.5 * uTxS.y);
+    float dhx = texture(uB1, ruv + ox).r - texture(uB1, ruv - ox).r;
+    float dhy = texture(uB1, ruv + oy).r - texture(uB1, ruv - oy).r;
+    // The crust keeps its own one-sided slope.
+    float cgx = HX - h1x * relief - (H0 - t1.r * relief), cgy = HY - h1y * relief - (H0 - t1.r * relief);
+    N = normalize(vec3(-(dhx * relief / 3.0 + cgx) / tm, -(dhy * relief / 3.0 + cgy) / tm, 1.0));
+  }
   vec2 fz = vec2(noise(p * 150.0), noise(p * 150.0 + 3.7)) - 0.5;
   N = normalize(N + vec3(fz * 0.4 * c0, 0.0));
 
   vec3 alb = t0.rgb;
-  float gloss = t0.a, por = t1.g, metal = t1.a;
+  float gloss = t0.a, por = t1.g;
+  // A back-lit surface keeps its transmission in the metal slot; it has no metal.
+  float tr = uBack > 0.5 ? t1.a : 0.0;
+  float metal = uBack > 0.5 ? 0.0 : t1.a;
   // Grime: a dark film over the floor, darker where it is thick.
   // Crust sits on top of the film.
   vec3 fc = mix(uFilm[0], uFilm[1], dt.b) * (0.8 + 0.4 * noise(p * 120.0)) * (0.85 + 0.3 * noise(p * 21.0));
@@ -866,7 +2816,7 @@ void main() {
   vec3 cc = dt.a < 0.3 ? uCrust[0] : dt.a < 0.7 ? uCrust[1] : uCrust[2];
   cc *= (0.85 + 0.3 * noise(p * 90.0 + dt.a * 13.0)) * (0.9 + 0.2 * noise(p * 17.0)) * (0.8 + 0.4 * fbm(p * 2.0));
   // Moss: a mat of fronds, dark olive at the base, yellow-green at the tips.
-  float moss = dt.a < 0.3 ? c0 : 0.0;
+  float moss = dt.a < 0.3 && uMoss > 0.5 ? c0 : 0.0;
   float frond = noise(p * 260.0 + 1.7) * 0.6 + noise(p * 520.0 - 4.1) * 0.4;
   float tip = smoothstep(0.35, 0.85, frond) * smoothstep(0.1, 0.7, dt.g);
   float ml = dot(cc, vec3(0.2126, 0.7152, 0.0722));
@@ -877,6 +2827,8 @@ void main() {
   if (moss > 0.0) cc = mix(base, tips, tip);
   alb = mix(alb, cc, c0);
   float bare = (1.0 - af) * (1.0 - c0);
+  // Clean glass passes the back-light; grime blocks it.
+  float tb = tr * bare;
   gloss *= bare;
   metal *= bare;
   por = mix(0.6, por, bare);
@@ -894,12 +2846,26 @@ void main() {
   vec2 rp = vec2(noise(p * 70.0 + vec2(0.0, uTime * 0.9)), noise(p * 70.0 + vec2(5.2, 1.3 + uTime * 0.9))) - 0.5;
   vec3 Nw = normalize(vec3(-vec2(wx, wy) * 0.9 + rp * 0.35, 1.0));
   vec3 Ns = normalize(mix(N, Nw, film));
-  float ao = mix(1.0, mix(0.55, 1.0, t1.r), (1.0 - 0.7 * af) * (1.0 - 0.9 * c0));
+  float ao = mix(1.0, mix(uPom > 0.0 ? 0.45 : 0.55, 1.0, t1.r), (1.0 - 0.7 * af) * (1.0 - 0.9 * c0));
+  // Height-map sun shadow: march from the surface toward the sun.
+  float sh = 1.0;
+  if (uPom > 0.0) {
+    for (int i = 1; i <= 14; i++) {
+      float t = float(i) / 14.0;
+      float hs = textureLod(uB1, ruv + dL * (1.0 - h0) * t, 1.0).r;
+      float rayH = h0 + (1.0 - h0) * t;
+      sh = min(sh, 1.0 - clamp((hs - rayH - 0.02) * 3.0, 0.0, 1.0));
+    }
+    // Water fills the joints, so it clears the shadow.
+    sh = mix(sh, 1.0, film);
+  }
   // Moss sits low in the joints: the mat shades its own base.
   ao *= 1.0 - moss * (0.35 * (1.0 - tip) + 0.3 * (1.0 - t1.r));
   // Light scatters through the fronds, so the lit side wraps round.
   float ndl = mix(max(dot(N, L), 0.0), clamp((dot(N, L) + 0.35) / 1.35, 0.0, 1.0), moss);
-  vec3 diff = alb * (uSun * ndl * (0.75 + 0.25 * ao) + uSky1 * 0.55 * ao * (0.5 + 0.5 * N.z)) * (1.0 - 0.85 * metal);
+  // The boat's rail and the gulls shade the deck from the sun.
+  sh *= goboBoat(p);
+  vec3 diff = alb * (uSun * ndl * sh * (0.75 + 0.25 * ao) + uSky1 * 0.55 * ao * (0.5 + 0.5 * N.z)) * (1.0 - 0.85 * metal) * (1.0 - 0.7 * tb);
   // Fine hairs catch a soft sheen at a low view angle.
   diff += moss * tip * uSun * alb * 0.35 * pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(N, L), 0.0);
   float rough = mix(0.9, mix(0.8, 0.12, gloss), bare);
@@ -908,11 +2874,13 @@ void main() {
   vec3 H = normalize(L + V);
   vec3 F0 = mix(vec3(mix(0.04, 0.05, film)), alb * 1.4 + 0.1, metal * (1.0 - film));
   vec3 F = F0 + (1.0 - F0) * pow(1.0 - max(dot(V, H), 0.0), 5.0);
-  vec3 spec = uSun * ggx(Ns, H, rough) * F * 0.25 * step(0.0, dot(Ns, L)) * mix(0.2, 1.0, max(wet, metal));
+  vec3 spec = uSun * ggx(Ns, H, rough) * F * 0.25 * step(0.0, dot(Ns, L)) * mix(0.2, 1.0, max(wet, metal)) * sh;
   vec3 R = reflect(-V, Ns);
   vec3 Fr = F0 + (1.0 - F0) * pow(1.0 - max(dot(Ns, V), 0.0), 5.0);
   float shine = max(film, wet * 0.55 * (1.0 - rough)) + metal * 0.6;
   vec3 col = diff + spec + sky(R) * Fr * shine;
+  // The low sun shines through clean glass: the glass colour times a strong warm light.
+  col += t0.rgb * tb * uSun * vec3(1.5, 1.4, 1.23);
 
   // Muddy water clouds the floor; foam rides on top.
   // Mud per unit of depth sets how murky the water is.
@@ -972,13 +2940,12 @@ const DROP_VS = `#version 300 es
 layout(location = 0) in vec4 aP;
 uniform vec4 uWorld;
 uniform float uPpm;
+${CAM}
 out float vA;
 void main() {
-  // A drop in the air shows higher up the screen.
-  // It also shows larger.
-  vec2 sp = aP.xy + vec2(0.0, aP.z * 0.55);
-  gl_Position = vec4((sp - uWorld.xy) / uWorld.zw * 2.0 - 1.0, 0.0, 1.0);
-  gl_PointSize = max(1.5, (0.0025 + aP.z * 0.006) * uPpm);
+  gl_Position = camClip(aP.xyz);
+  // uPpm is pixels per metre at one metre from the eye.
+  gl_PointSize = max(1.5, (0.0025 + aP.z * 0.006) * uPpm / max(gl_Position.w, 0.1));
   vA = aP.w;
 }`;
 const DROP_FS = `#version 300 es
@@ -1032,7 +2999,12 @@ void main() {
   o = vec4(ouFilm(c, uExpo, gl_FragCoord.xy), 1.0);
 }`;
 
-const bakeP = program(BAKE_FS), dirtP = program(DIRT_FS), stampP = program(STAMP_FS);
+// Each surface compiles its own bake and grime programs, on first use.
+// A constant kind lets the compiler drop the other surfaces' code.
+const perKind = (src, k) => program(src.replace(/uniform int uKind, /, `const int uKind = ${k};\nuniform int `));
+const kindCache = {};
+const kindProgs = k => (kindCache[k] ||= { bake: perKind(BAKE_FS, k), dirt: perKind(DIRT_FS, k) });
+const stampP = program(STAMP_FS), splatP = program(SPLAT_FS);
 const waterP = program(WATER_FS), mistP = program(MIST_FS), shadeP = program(SHADE_FS);
 const dropP = program(DROP_FS, DROP_VS), rivP = program(RIV_FS, RIV_VS), compP = program(COMP_FS);
 const bloom = bloomChain(gl);
@@ -1042,14 +3014,16 @@ const bloom = bloomChain(gl);
 // Colours are OKLCH; linFit turns them into linear light for the shaders.
 const SURF = {
   patio: {
-    kind: 0, seed: [3.1, 7.7],
-    floor: [[0.6, 0.13, 40], [0.5, 0.12, 31], [0.67, 0.115, 54], [0.4, 0.06, 36], [0.76, 0.04, 84], [0, 0, 0]],
-    film: [[0.29, 0.035, 130], [0.32, 0.03, 76]],
-    crust: [[0.42, 0.09, 128], [0.48, 0.04, 112], [0.2, 0.025, 130]],
-    mud: [0.34, 0.06, 65], kr: [1, 0.8, 1],
+    kind: 0, seed: [3.1, 7.7], pom: 0.008,
+    floor: [[0.6, 0.085, 40], [0.5, 0.078, 31], [0.67, 0.075, 60], [0.4, 0.04, 36], [0.64, 0.03, 80], [0, 0, 0]],
+    film: [[0.27, 0.045, 135], [0.38, 0.035, 70]],
+    crust: [[0.42, 0.09, 128], [0.33, 0.045, 62], [0.22, 0.02, 90]],
+    mud: [0.34, 0.06, 65], kr: [1, 1.5, 1],
   },
   deck: {
-    kind: 1, seed: [5.3, 1.9],
+    kind: 1, seed: [5.3, 1.9], pom: 0.003, boat: true,
+    // A clear day at sea: a white high sun and a blue sky.
+    light: { sun: [0.99, 0.02, 85, 3.1], sky0: [0.9, 0.035, 225], sky1: [0.74, 0.1, 240] },
     floor: [[0.6, 0.072, 72], [0.52, 0.074, 62], [0.44, 0.064, 54], [0.32, 0.06, 45], [0.5, 0.012, 250], [0.24, 0.05, 40]],
     film: [[0.6, 0.012, 85], [0.4, 0.022, 115]],
     crust: [[0.45, 0.09, 130], [0.84, 0.012, 95], [0.18, 0.012, 100]],
@@ -1057,7 +3031,7 @@ const SURF = {
   },
   pool: {
     kind: 2, seed: [8.8, 2.4],
-    floor: [[0.8, 0.1, 205], [0.7, 0.12, 222], [0.58, 0.13, 245], [0.28, 0.07, 265], [0.9, 0.012, 215], [0, 0, 0]],
+    floor: [[0.8, 0.1, 205], [0.7, 0.12, 222], [0.58, 0.13, 245], [0.28, 0.07, 265], [0.9, 0.012, 215], [0.5, 0.17, 28]],
     film: [[0.5, 0.1, 135], [0.4, 0.07, 100]],
     crust: [[0.38, 0.09, 125], [0.42, 0.07, 60], [0.3, 0.06, 105]],
     mud: [0.45, 0.07, 120], kr: [1, 3, 1.1],
@@ -1069,7 +3043,77 @@ const SURF = {
     crust: [[0.46, 0.08, 115], [0.48, 0.02, 70], [0.52, 0.055, 64]],
     mud: [0.45, 0.06, 62], kr: [1, 2, 1.3],
   },
+  kitchen: {
+    kind: 4, seed: [4.7, 3.3],
+    // Floor: black, cream, red, grout, turquoise, ochre.
+    floor: [[0.2, 0.01, 60], [0.9, 0.04, 92], [0.5, 0.17, 28], [0.62, 0.02, 85], [0.72, 0.09, 195], [0.74, 0.12, 85]],
+    film: [[0.5, 0.06, 88], [0.34, 0.05, 62]],
+    crust: [[0.36, 0.06, 80], [0.4, 0.075, 50], [0.17, 0.01, 60]],
+    mud: [0.4, 0.05, 80], kr: [1.1, 0.9, 2.5],
+  },
+  boardwalk: {
+    kind: 5, seed: [6.4, 2.8],
+    // Floor: fresh red ipe, warm brown, grey-brown, silver bleach, sand, steel.
+    floor: [[0.42, 0.12, 38], [0.5, 0.075, 55], [0.6, 0.03, 70], [0.74, 0.012, 85], [0.82, 0.05, 88], [0.3, 0.015, 250]],
+    film: [[0.62, 0.025, 85], [0.28, 0.04, 60]],
+    // Crust: algae, sand, droppings. Loose sand goes first; dried droppings hold on.
+    crust: [[0.26, 0.07, 150], [0.84, 0.05, 88], [0.93, 0.01, 95]],
+    mud: [0.5, 0.05, 75], kr: [1.1, 2.4, 0.8],
+  },
+  promenade: {
+    kind: 6, seed: [8.1, 4.6], moss: false,
+    // Floor: bare pine, grey paint, weathered silver, ghost paint, sand, rusty steel.
+    floor: [[0.68, 0.08, 85], [0.6, 0.012, 230], [0.66, 0.012, 85], [0.62, 0.045, 160], [0.82, 0.05, 88], [0.3, 0.02, 55]],
+    // Film: grey city grime, then pale salt haze.
+    film: [[0.34, 0.012, 250], [0.58, 0.012, 85]],
+    // Crust: gum, sticky drips, sand and bits. Gum holds on; sand goes first.
+    crust: [[0.22, 0.01, 260], [0.3, 0.09, 30], [0.8, 0.045, 88]],
+    mud: [0.45, 0.03, 85], kr: [0.4, 1.0, 2.4],
+  },
+  sidewalk: {
+    kind: 7, seed: [9.3, 5.2], moss: false,
+    // Floor: concrete light, concrete mid, aggregate, tactile yellow, joint sand, granite.
+    floor: [[0.8, 0.012, 85], [0.72, 0.014, 80], [0.56, 0.03, 80], [0.84, 0.16, 95], [0.74, 0.04, 88], [0.5, 0.012, 270]],
+    // Film: grey street dust, then dark traffic film and oil.
+    film: [[0.44, 0.01, 85], [0.22, 0.008, 260]],
+    // Crust: gum, stains (coffee and rust), joint algae and dirt. Gum holds on; joint dirt goes first.
+    crust: [[0.2, 0.008, 260], [0.34, 0.06, 55], [0.36, 0.08, 128]],
+    mud: [0.4, 0.025, 80], kr: [0.3, 1.1, 2.0],
+  },
+  church: {
+    kind: 8, seed: [4.1, 8.3],
+    // Floor: white marble, black marble and bluestone, limestone, red tile, ochre tile, mortar.
+    floor: [[0.9, 0.01, 90], [0.24, 0.012, 255], [0.76, 0.04, 85], [0.46, 0.13, 35], [0.7, 0.1, 82], [0.5, 0.025, 80]],
+    // Film: grey dust, then dark candle soot.
+    film: [[0.55, 0.01, 90], [0.22, 0.014, 70]],
+    // Crust: damp mould, candle wax, salt bloom. Wax holds on; salt goes first.
+    crust: [[0.27, 0.05, 140], [0.9, 0.04, 88], [0.93, 0.012, 95]],
+    mud: [0.4, 0.03, 85], kr: [0.9, 0.3, 1.8],
+  },
+  glass: {
+    // The window is lit from behind: the shade pass adds light through clean glass.
+    kind: 9, seed: [6.7, 3.9], lit: true,
+    // Floor: ruby, cobalt, emerald, amber, clear seedy glass, lead.
+    floor: [[0.42, 0.19, 25], [0.4, 0.17, 258], [0.5, 0.15, 155], [0.74, 0.16, 75], [0.78, 0.02, 105], [0.3, 0.012, 260]],
+    // Film: grey traffic dust, then black soot.
+    film: [[0.5, 0.008, 250], [0.17, 0.008, 70]],
+    // Crust: algae, calcium streaks, droppings. Calcium holds on; droppings break off.
+    crust: [[0.3, 0.07, 140], [0.84, 0.01, 95], [0.9, 0.015, 95]],
+    mud: [0.36, 0.02, 80], kr: [1, 0.7, 1.8],
+  },
+  fresco: {
+    kind: 10, seed: [2.9, 6.1],
+    // Floor: plaster white, ochre, Pompeian red, green earth, blue, arriccio brown.
+    floor: [[0.9, 0.025, 85], [0.72, 0.12, 78], [0.48, 0.15, 30], [0.5, 0.07, 140], [0.45, 0.1, 255], [0.5, 0.045, 65]],
+    // Film: brown dust and water stain, then candle soot.
+    film: [[0.45, 0.04, 70], [0.17, 0.008, 70]],
+    // Crust: damp, old whitewash, salt bloom. Whitewash holds a little; salt goes first.
+    crust: [[0.3, 0.06, 140], [0.9, 0.015, 90], [0.97, 0.004, 200]],
+    mud: [0.42, 0.03, 80], kr: [1, 0.9, 1.9],
+  },
 };
+// The variant moves the seed, so noise, layout offsets and grime differ.
+const seedOf = s => [s.seed[0] + rotOf() * 1.37, s.seed[1] + rotOf() * 0.91];
 const flat = list => new Float32Array(list.flatMap(c => linFit(...c)));
 for (const s of Object.values(SURF)) {
   s.floorLin = flat(s.floor);
@@ -1092,62 +3136,30 @@ const INK = Object.fromEntries(Object.entries({
   lime: [0.77, 0.045, 76], brass: [0.8, 0.13, 85],
   body: [0.66, 0.17, 32], bodyD: [0.55, 0.17, 26], bodyL: [0.77, 0.13, 48], sucker: [0.88, 0.07, 45], eye: [0.97, 0.01, 220], pupil: [0.22, 0.03, 260], bubble: [0.95, 0.03, 200],
   cream: [0.9, 0.035, 85], black: [0.19, 0.012, 60], red: [0.5, 0.16, 32], grey: [0.6, 0.012, 80], white: [0.97, 0.01, 90],
+  turtle: [0.7, 0.1, 195], ochreP: [0.78, 0.12, 80], paintW: [0.96, 0.01, 95],
+  paintR: [0.5, 0.14, 28], paintB: [0.45, 0.1, 250], paintG: [0.55, 0.09, 160],
+  bronzeL: [0.7, 0.1, 78], bronzeM: [0.58, 0.1, 68], bronzeD: [0.38, 0.07, 55],
+  stoneB: [0.34, 0.015, 255], stoneW: [0.9, 0.01, 90], stoneL: [0.76, 0.04, 85],
+  carveB: [0.2, 0.012, 255], carveW: [0.6, 0.015, 85], carveL: [0.5, 0.04, 78],
+  gRuby: [0.42, 0.19, 25], gCobalt: [0.4, 0.17, 258], gEmerald: [0.5, 0.15, 155], gAmber: [0.74, 0.16, 75],
+  gGold: [0.84, 0.17, 88], gOrange: [0.68, 0.18, 50], gClear: [0.78, 0.02, 105], gPurple: [0.36, 0.14, 320],
+  gSea: [0.55, 0.11, 215], gSky: [0.62, 0.1, 235], gWhite: [0.92, 0.015, 95], gBrown: [0.4, 0.08, 55],
+  frPlaster: [0.88, 0.03, 85], frOchre: [0.74, 0.12, 78], frYellow: [0.84, 0.13, 92], frRed: [0.5, 0.15, 30],
+  frGreen: [0.5, 0.08, 140], frGreenD: [0.34, 0.06, 145], frGreenL: [0.68, 0.1, 130], frBlue: [0.5, 0.1, 250],
+  frSky: [0.8, 0.06, 230], frTeal: [0.5, 0.09, 200], frEarth: [0.3, 0.04, 60], frWhite: [0.95, 0.015, 90],
+  frTerra: [0.58, 0.11, 45], frMauve: [0.45, 0.09, 330], frSino: [0.5, 0.12, 35], frGold: [0.8, 0.13, 88],
 }).map(([k, v]) => [k, css(v)]));
 const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
-// Patio: an inlaid compass rose of slate, rust stone and brass.
-function compass(g, data) {
-  const C = 500, at = (th, r) => [C + r * Math.sin(th), C - r * Math.cos(th)];
-  const disc = (r, ccw = false) => g.arc(C, C, r, 0, TAU, ccw);
-  const kite = (th, len, w) => [[C, C], at(th, len), at(th - PI / 4, w), at(th + PI / 4, w)];
-  const diag = [0, 1, 2, 3].map(i => kite(PI / 4 + i * PI / 2, 292, 74));
-  const main = [0, 1, 2, 3].map(i => kite(i * PI / 2, 398, 104));
-  const halves = k => [[k[0], k[1], k[2]], [k[0], k[1], k[3]]];
-  const letters = () => {
-    g.font = '800 60px B612, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    ['N', 'E', 'S', 'W'].forEach((ch, i) => {
-      const [x, y] = at(i * PI / 2, 449);
-      g.save(); g.translate(x, y); g.rotate(i * PI / 2); g.fillText(ch, 0, 3); g.restore();
-    });
-  };
-  if (!data) {
-    g.fillStyle = INK.ring; g.beginPath(); disc(481); g.fill();
-    g.fillStyle = INK.brass; g.beginPath(); disc(418); g.fill();
-    g.fillStyle = INK.lime; g.beginPath(); disc(406); g.fill();
-    for (const k of [...diag, ...main]) {
-      const [a, b] = halves(k), big = main.includes(k);
-      g.fillStyle = big ? INK.slateL : INK.rustL; poly(g, a); g.fill();
-      g.fillStyle = big ? INK.slateD : INK.rustD; poly(g, b); g.fill();
-    }
-    g.fillStyle = INK.brass; g.beginPath(); disc(38); g.fill();
-    g.fillStyle = INK.ring; g.beginPath(); disc(15); g.fill();
-    g.fillStyle = INK.brass;
-    letters();
-    return;
-  }
-  // R: a joint round every stone. Main points cover the diagonal joints.
-  g.strokeStyle = 'rgb(255,0,0)'; g.lineWidth = 4.5; g.lineJoin = 'round';
-  [481, 418, 406].forEach(r => { g.beginPath(); disc(r); g.stroke(); });
-  diag.forEach(k => halves(k).forEach(h => { poly(g, h); g.stroke(); }));
-  g.fillStyle = '#000';
-  main.forEach(k => { poly(g, [k[1], k[2], k[0], k[3]]); g.fill(); });
-  main.forEach(k => halves(k).forEach(h => { poly(g, h); g.stroke(); }));
-  g.beginPath(); disc(38); g.stroke();
-  // G: the inlay mask reaches past the stone.
-  // So the rim joint lies inside the mask.
-  g.globalCompositeOperation = 'lighter';
-  g.fillStyle = 'rgb(0,255,0)'; g.beginPath(); disc(490); g.fill();
-  // B: the brass ring, the boss and the letters.
-  g.fillStyle = 'rgb(0,0,255)';
-  g.beginPath(); disc(418); disc(406, true); g.fill();
-  g.beginPath(); disc(38); disc(15, true); g.fill();
-  letters();
-}
-
 // Boat deck: a treasure map burnt into the teak.
-function treasure(g) {
+function treasure(g, rot = 0) {
+  // The variant mirrors and turns the map a little.
+  if (rot) {
+    g.translate(500, 500);
+    g.rotate(((rot * 3) % 7 - 3) * 0.07);
+    if (rot % 2) g.scale(-1, 1);
+    g.translate(-500, -500);
+  }
   g.strokeStyle = g.fillStyle = 'rgb(0,0,255)';
   g.lineCap = g.lineJoin = 'round';
   const cx = 470, cy = 530;
@@ -1193,8 +3205,15 @@ function treasure(g) {
 }
 
 // Pool: a cheeky octopus in glass tiles.
-function octopus(g, data) {
+function octopus(g, data, rot = 0) {
   const ink = k => (data ? 'rgb(0,255,0)' : INK[k]);
+  // The variant mirrors the octopus and shifts it a little.
+  if (rot) {
+    g.translate(500, 400);
+    if (rot % 2) g.scale(-1, 1);
+    g.rotate(((rot * 3) % 5 - 2) * 0.05);
+    g.translate(-500, -400);
+  }
   g.lineCap = g.lineJoin = 'round';
   const arms = 8;
   for (let i = 0; i < arms; i++) {
@@ -1238,7 +3257,7 @@ function octopus(g, data) {
 }
 
 // Mosaic: a Roman doorstep. Beware of the dog.
-function caveCanem(g) {
+function caveCanem(g, rot = 0) {
   const X0 = 60, Y0 = 140, X1 = 940, Y1 = 860;
   g.fillStyle = INK.black; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
   g.fillStyle = INK.cream; g.fillRect(X0 + 22, Y0 + 22, X1 - X0 - 44, Y1 - Y0 - 44);
@@ -1257,8 +3276,23 @@ function caveCanem(g) {
     g.stroke();
   };
   const m = 57;
-  wave(X0 + m, Y0 + m, X1 - m, Y0 + m); wave(X1 - m, Y0 + m, X1 - m, Y1 - m);
-  wave(X1 - m, Y1 - m, X0 + m, Y1 - m); wave(X0 + m, Y1 - m, X0 + m, Y0 + m);
+  if (rot % 3 === 0) {
+    wave(X0 + m, Y0 + m, X1 - m, Y0 + m); wave(X1 - m, Y0 + m, X1 - m, Y1 - m);
+    wave(X1 - m, Y1 - m, X0 + m, Y1 - m); wave(X0 + m, Y1 - m, X0 + m, Y0 + m);
+  } else {
+    // Other variants: a row of dots, or of diamonds, round the band.
+    const edge = (ax, ay, bx, by) => {
+      const L = Math.hypot(bx - ax, by - ay), n = Math.round(L / (rot % 3 === 1 ? 40 : 52)), ux = (bx - ax) / L, uy = (by - ay) / L;
+      g.fillStyle = INK.cream;
+      for (let i = 0; i < n; i++) {
+        const s0 = (i + 0.5) * (L / n), x = ax + ux * s0, y = ay + uy * s0;
+        if (rot % 3 === 1) { g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); }
+        else { poly(g, [[x + ux * 18, y + uy * 18], [x - uy * 12, y + ux * 12], [x - ux * 18, y - uy * 18], [x + uy * 12, y - ux * 12]]); g.fill(); }
+      }
+    };
+    edge(X0 + m, Y0 + m, X1 - m, Y0 + m); edge(X1 - m, Y0 + m, X1 - m, Y1 - m);
+    edge(X1 - m, Y1 - m, X0 + m, Y1 - m); edge(X0 + m, Y1 - m, X0 + m, Y0 + m);
+  }
   // The dog: black, barking, braced on its chain.
   g.save();
   g.translate(30, 18);
@@ -1307,13 +3341,832 @@ function caveCanem(g) {
   g.restore();
 }
 
+// Each draw gets the variant, 0 to 9; variant 0 is the original picture.
+// Kitchen: a teapot on a round vinyl inlay. The variant sets its colour, side and pattern.
+const TEAPOTS = [
+  [[0.7, 0.1, 195], [0.5, 0.09, 200]], [[0.55, 0.17, 28], [0.4, 0.15, 25]], [[0.8, 0.14, 88], [0.62, 0.12, 80]],
+  [[0.6, 0.12, 250], [0.43, 0.11, 255]], [[0.66, 0.12, 150], [0.48, 0.11, 150]], [[0.8, 0.09, 10], [0.62, 0.12, 8]],
+  [[0.7, 0.15, 55], [0.52, 0.14, 48]], [[0.62, 0.12, 305], [0.44, 0.11, 305]], [[0.3, 0.01, 60], [0.18, 0.01, 60]], [[0.9, 0.035, 92], [0.7, 0.05, 85]],
+].map(p => p.map(c => css(c)));
+function teapot(g, data, rot = 0) {
+  const C = 500, mid = 'rgb(0,255,0)';
+  if (data) { g.fillStyle = mid; g.beginPath(); g.arc(C, C, 470, 0, TAU); g.fill(); return; }
+  const [body, bodyD] = TEAPOTS[rot % TEAPOTS.length];
+  const ringC = [INK.black, INK.red, css([0.72, 0.09, 195])][rot % 3];
+  const flower = css([0.85, 0.14, 90]);
+  g.lineCap = g.lineJoin = 'round';
+  if (rot % 2) { g.translate(1000, 0); g.scale(-1, 1); }
+  const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const oval = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); };
+  // The inlay: a ring, a cream field and a ring of dots.
+  g.fillStyle = ringC; disc(C, C, 470);
+  g.fillStyle = INK.cream; disc(C, C, 438);
+  g.fillStyle = ringC;
+  for (let i = 0; i < 40; i++) disc(C + 410 * Math.cos((i / 40) * TAU), C + 410 * Math.sin((i / 40) * TAU), 9);
+  // Steam curls over the lid and the spout.
+  g.strokeStyle = css([0.8, 0.02, 230]); g.lineWidth = 13;
+  for (const [x, y] of [[440, 280], [500, 250], [560, 280], [842, 340]]) {
+    g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 30, y - 35, x + 30, y - 55, x, y - 95); g.stroke();
+  }
+  // Foot, handle and spout sit behind the body.
+  g.fillStyle = bodyD; oval(C, 770, 190, 32);
+  g.strokeStyle = bodyD; g.lineWidth = 44;
+  g.beginPath(); g.arc(300, 565, 112, PI * 0.55, PI * 1.45); g.stroke();
+  g.strokeStyle = body; g.lineWidth = 28;
+  g.beginPath(); g.arc(300, 565, 112, PI * 0.55, PI * 1.45); g.stroke();
+  g.strokeStyle = bodyD; g.lineWidth = 62;
+  g.beginPath(); g.moveTo(700, 610); g.bezierCurveTo(790, 600, 810, 500, 842, 392); g.stroke();
+  g.strokeStyle = body; g.lineWidth = 44;
+  g.beginPath(); g.moveTo(700, 610); g.bezierCurveTo(790, 600, 810, 500, 842, 392); g.stroke();
+  // The body, with its pattern clipped inside.
+  g.fillStyle = bodyD; oval(C, 575, 258, 208);
+  g.fillStyle = body; oval(C, 568, 250, 200);
+  g.save();
+  g.beginPath(); g.ellipse(C, 568, 250, 200, 0, 0, TAU); g.clip();
+  g.fillStyle = INK.cream;
+  const style = rot % 3;
+  if (style === 0) { g.fillRect(200, 520, 600, 26); g.fillRect(200, 600, 600, 26); }
+  else if (style === 1) { for (let y = 480; y < 700; y += 56) for (let x = 290 + ((y / 56) % 2) * 28; x < 720; x += 56) disc(x, y, 12); }
+  else {
+    for (const [x, y] of [[400, 590], [560, 540], [610, 650]]) {
+      g.fillStyle = INK.cream; for (let k = 0; k < 5; k++) disc(x + 30 * Math.cos((k / 5) * TAU), y + 30 * Math.sin((k / 5) * TAU), 19);
+      g.fillStyle = flower; disc(x, y, 14);
+    }
+  }
+  g.restore();
+  // A sheen on the shoulder.
+  g.globalAlpha = 0.35; g.fillStyle = INK.white; g.beginPath(); g.ellipse(380, 480, 70, 34, -0.6, 0, TAU); g.fill(); g.globalAlpha = 1;
+  // The lid: a rim, a dome and a knob.
+  g.fillStyle = bodyD; oval(C, 408, 168, 34);
+  g.fillStyle = body; g.beginPath(); g.ellipse(C, 400, 125, 78, 0, PI, TAU); g.fill();
+  g.fillStyle = bodyD; oval(C, 402, 128, 22);
+  g.fillStyle = body; disc(C, 318, 30);
+}
+
+// Boardwalk: a sea turtle painted on the planks, seen from above.
+// The variant sets its heading, mirror, flipper stroke and shell pattern.
+function turtle(g, data, rot = 0) {
+  const mid = 'rgb(0,255,0)';
+  const col = n => (data ? mid : INK[n]);
+  g.lineCap = g.lineJoin = 'round';
+  g.translate(500, 500);
+  g.rotate(((rot * 7) % 10 - 4.5) * 0.36);
+  if (rot % 2) g.scale(-1, 1);
+  const sw = ((rot * 3) % 5 - 2) * 0.16;
+  const fin = (x, y, ang, len, w) => {
+    g.beginPath(); g.ellipse(x + Math.cos(ang) * len / 2, y + Math.sin(ang) * len / 2, len / 2, w, ang, 0, TAU); g.fill(); g.stroke();
+  };
+  g.lineWidth = 9; g.fillStyle = col('turtle'); g.strokeStyle = col('ochreP');
+  fin(110, -120, 0.55 + sw, 300, 52); fin(-110, -120, PI - 0.55 + sw, 300, 52);
+  fin(80, 190, 1.15 + sw * 0.5, 140, 34); fin(-80, 190, PI - 1.15 + sw * 0.5, 140, 34);
+  g.beginPath(); g.moveTo(-26, 230); g.lineTo(0, 320); g.lineTo(26, 230); g.closePath(); g.fill(); g.stroke();
+  // The head turns a little, with two white eyes.
+  g.save();
+  g.translate(0, -215); g.rotate((rot % 3 - 1) * 0.22);
+  g.beginPath(); g.ellipse(0, -85, 54, 70, 0, 0, TAU); g.fill(); g.stroke();
+  g.fillStyle = col('paintW');
+  for (const x of [-30, 30]) { g.beginPath(); g.arc(x, -100, 11, 0, TAU); g.fill(); }
+  g.restore();
+  // The shell: an ochre dome with a rim and white scute lines.
+  g.fillStyle = col('ochreP'); g.strokeStyle = col('turtle'); g.lineWidth = 16;
+  g.beginPath(); g.ellipse(0, 0, 205, 255, 0, 0, TAU); g.fill(); g.stroke();
+  g.strokeStyle = col('paintW'); g.lineWidth = 11;
+  const ring = s => { g.beginPath(); g.ellipse(0, 0, 205 * s, 255 * s, 0, 0, TAU); g.stroke(); };
+  const style = Math.floor(rot / 2) % 3;
+  if (style === 0) {
+    ring(0.45); ring(0.8);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU, c = Math.cos(a), s = Math.sin(a);
+      g.beginPath(); g.moveTo(c * 205 * 0.45, s * 255 * 0.45); g.lineTo(c * 205 * 0.8, s * 255 * 0.8); g.stroke();
+    }
+  } else if (style === 1) {
+    ring(0.35); ring(0.62); ring(0.88);
+  } else {
+    for (const [x, y] of [[0, -110], [0, 0], [0, 110], [-95, -55], [95, -55], [-95, 55], [95, 55]]) {
+      g.beginPath();
+      for (let i = 0; i < 6; i++) g[i ? 'lineTo' : 'moveTo'](x + 58 * Math.cos(i * PI / 3 + PI / 6), y + 58 * Math.sin(i * PI / 3 + PI / 6));
+      g.closePath(); g.stroke();
+    }
+  }
+}
+
+// Promenade: painted shuffleboard courts, seen from above.
+// The variant sets the colours, the turn, one court or two, and a starburst.
+function shuffle(g, data, rot = 0) {
+  const mid = 'rgb(0,255,0)';
+  const ink = k => (data ? mid : INK[k]);
+  const SCH = [['paintR', 'paintB', 'paintR', 'paintB'], ['paintB', 'paintR', 'paintB', 'paintR'], [null, null, null, null], ['paintR', null, 'paintR', null]];
+  const sch = SCH[rot % 4], sch2 = [sch[1], sch[0], sch[1], sch[0]];
+  const two = rot % 3 === 2, star = rot % 3 === 0 || rot === 7;
+  g.lineCap = g.lineJoin = 'round';
+  // The far end of the court turns the numbers upside down.
+  g.translate(500, 500);
+  g.rotate((rot % 2 ? PI : 0) + ((rot * 7) % 5 - 2) * 0.03);
+  g.translate(-500, -500);
+  const court = (cx, s, sc) => {
+    g.save();
+    g.translate(cx, (1000 - 880 * s) / 2);
+    g.scale(s, s);
+    // The scoring triangle: apex at y 30, base at y 440, half-width 170.
+    const w = y => (170 * (y - 30)) / 410;
+    const half = (y0, y1, sg) => [[0, y0], [sg * w(y0), y0], [sg * w(y1), y1], [0, y1]];
+    const fillP = (pts, k) => { if (k) { g.fillStyle = ink(k); poly(g, pts); g.fill(); } };
+    fillP([[0, 30], [w(200), 200], [-w(200), 200]], sc[0]);
+    for (const sg of [-1, 1]) { fillP(half(200, 320, sg), sc[1]); fillP(half(320, 440, sg), sc[2]); }
+    fillP([[-170, 452], [170, 452], [170, 526], [-170, 526]], sc[3]);
+    // White lines: the lane, the triangle, the rows, the centre line and the foul line.
+    g.strokeStyle = ink('paintW'); g.lineWidth = 14;
+    g.strokeRect(-170, 0, 340, 880);
+    g.strokeRect(-170, 452, 340, 74);
+    g.beginPath();
+    g.moveTo(-170, 440); g.lineTo(0, 30); g.lineTo(170, 440); g.closePath();
+    for (const y of [200, 320]) { g.moveTo(-w(y), y); g.lineTo(w(y), y); }
+    g.moveTo(0, 200); g.lineTo(0, 440); g.moveTo(0, 526); g.lineTo(0, 880);
+    g.moveTo(-170, 620); g.lineTo(170, 620);
+    g.stroke();
+    // The numbers, in white.
+    g.fillStyle = ink('paintW');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 54px B612, sans-serif';
+    g.fillText('10', 0, 140);
+    for (const sg of [-1, 1]) { g.fillText('8', sg * 48, 262); g.fillText('7', sg * 76, 382); }
+    g.font = '800 38px B612, sans-serif';
+    g.fillText('10 OFF', 0, 490);
+    // A starburst sits in the lane below the foul line.
+    if (star) {
+      g.fillStyle = ink(sc[0] || 'paintR');
+      g.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const r = i % 2 ? 34 : 78, a = (i / 24) * TAU;
+        g[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), 750 + r * Math.sin(a));
+      }
+      g.closePath(); g.fill(); g.stroke();
+    }
+    g.restore();
+  };
+  if (two) { court(290, 0.82, sch); court(710, 0.82, sch2); } else court(500, 1, sch);
+}
+
+// Sidewalk: a bronze city medallion set into the paving, seen from above.
+// The variant sets the star, the rim text, the year and a second marker.
+// Data: R engraved lines, G the mask, B bronze.
+function medallion(g, data, rot = 0) {
+  const PTS = [8, 4, 12, 8, 6, 16, 5, 8, 10, 12];
+  const INNER = [0.42, 0.35, 0.5, 0.4, 0.45, 0.55, 0.4, 0.33, 0.5, 0.45];
+  const YEAR = [1962, 1887, 1924, 1975, 1931, 2004, 1899, 1958, 1946, 1913];
+  const C = 500, R = 235, RIN = R - 76;
+  const ink = k => (data ? 'rgb(0,255,255)' : INK[k]);
+  const cut = k => (data ? 'rgb(255,255,255)' : INK[k]);
+  const at = (a, r) => [C + r * Math.sin(a), C - r * Math.cos(a)];
+  const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const mode = rot % 3, year = String(YEAR[rot]);
+  g.lineCap = g.lineJoin = 'round';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  // The joint ring, the field, then the raised rim.
+  g.fillStyle = cut('bronzeD'); disc(C, C, R + 12);
+  g.fillStyle = ink('bronzeM'); disc(C, C, R);
+  g.fillStyle = ink('bronzeL');
+  g.beginPath(); g.arc(C, C, R - 6, 0, TAU); g.arc(C, C, R - 66, 0, TAU, true); g.fill();
+  g.strokeStyle = cut('bronzeD'); g.lineWidth = 5;
+  g.beginPath(); g.arc(C, C, R - 66, 0, TAU); g.stroke();
+  // Letters sit on the rim one by one; flip reads along the bottom; fill spreads them round.
+  const ring = (txt, mid, size, flip, fill) => {
+    g.font = `800 ${size}px B612, sans-serif`;
+    const r = R - 36, dir = flip ? -1 : 1;
+    const w = [...txt].map(ch => g.measureText(ch).width + size * 0.12);
+    const total = w.reduce((a, b) => a + b, 0);
+    const gap = fill ? (TAU * r - total) / w.length : 0;
+    let x = -(total + gap * w.length) / 2;
+    g.fillStyle = cut('bronzeD');
+    [...txt].forEach((ch, i) => {
+      x += w[i] / 2;
+      const a = mid + (dir * x) / r, [px, py] = at(a, r);
+      g.save(); g.translate(px, py); g.rotate(a + (flip ? PI : 0)); g.fillText(ch, 0, 0); g.restore();
+      x += w[i] / 2 + gap;
+    });
+  };
+  if (mode === 1) ring(`CITY OF STIMMING · ${year} · `, 0, 34, false, true);
+  else { ring('CITY OF STIMMING', 0, 34, false, false); ring(mode === 0 ? year : 'BENCH MARK', PI, mode === 0 ? 36 : 30, true, false); }
+  // The star: facets lit on one side, shaded on the other. Eight or more points alternate long and short.
+  const pts = PTS[rot], alt = pts % 4 === 0 && pts >= 8;
+  const twist = (rot % 2 ? -1 : 1) * (rot % 4) * 0.09;
+  g.lineWidth = 3; g.strokeStyle = cut('bronzeD');
+  for (let i = 0; i < pts; i++) {
+    const a = twist + (i * TAU) / pts, b = PI / pts, len = RIN * (alt && i % 2 ? 0.62 : 1);
+    const tip = at(a, len), l = at(a - b, RIN * INNER[rot]), r = at(a + b, RIN * INNER[rot]);
+    g.fillStyle = ink('bronzeL'); poly(g, [[C, C], tip, l]); g.fill(); g.stroke();
+    g.fillStyle = ink('bronzeD'); poly(g, [[C, C], tip, r]); g.fill(); g.stroke();
+  }
+  // The hub; one variant in three cuts the year into it.
+  g.fillStyle = ink('bronzeL'); disc(C, C, mode === 2 ? 56 : 28);
+  g.beginPath(); g.arc(C, C, mode === 2 ? 56 : 28, 0, TAU); g.stroke();
+  if (mode === 2) { g.font = '800 26px B612, sans-serif'; g.fillStyle = cut('bronzeD'); g.fillText(year, C, C + 1); }
+  // A second, smaller marker beside it; odd variants mirror its side.
+  if (rot % 3 === 1) {
+    const a = SIDE_KERB[rot], sg = rot % 2 ? -1 : 1, k = 500 / picR[2];
+    const x = C + (-Math.sin(a) * 0.7 * sg + Math.cos(a) * 0.1) * k, y = C - (Math.cos(a) * 0.7 * sg + Math.sin(a) * 0.1) * k;
+    g.fillStyle = cut('bronzeD'); disc(x, y, 60);
+    g.fillStyle = ink('bronzeM'); disc(x, y, 54);
+    g.fillStyle = ink('bronzeL'); disc(x, y, 36);
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(x, y, 36, 0, TAU); g.moveTo(x - 28, y); g.lineTo(x + 28, y); g.moveTo(x, y - 28); g.lineTo(x, y + 28); g.stroke();
+  }
+}
+
+// Church: a carved ledger stone (a grave slab) set in the floor, seen from above.
+// The variant sets the stone, border, emblem, text and brass.
+// Data: R carved lines, G the mask, B brass.
+function ledger(g, data, rot = 0) {
+  const HEAD = ['HIER LEYT', 'MEMENTO MORI', 'SEPULTURE', 'VANITAS', 'HIC IACET', 'MEMENTO MORI', 'HIER RUST', 'TEMPUS FUGIT', 'HIER LIGT', 'MORS CERTA'];
+  const NAME = [['JOOS VAN DEN', 'BROECKE'], ['J · V · D · B'], ['MARIA DE WIT'], ['I · H · S'], ['PIETER', 'DE GROOTE'], ['A · M · V'], ['GILLIS BAERT'], ['C · D · V'], ['JAN VAN LOO'], ['F · W']];
+  const YEAR = ['ANNO 1687', 'ANNO 1702', 'ANNO 1654', 'ANNO 1731', 'ANNO 1619', 'ANNO 1778', 'ANNO 1693', 'ANNO 1744', 'ANNO 1668', 'ANNO 1721'];
+  const STONE = ['stoneB', 'stoneW', 'stoneL', 'stoneB', 'stoneW', 'stoneL', 'stoneB', 'stoneW', 'stoneB', 'stoneL'];
+  const CARVE = { stoneB: 'carveB', stoneW: 'carveW', stoneL: 'carveL' };
+  const EMB = ['skull', 'hourglass', 'shield', 'ship', 'skull', 'hourglass', 'shield', 'ship', 'hourglass', 'skull'];
+  // Brass letters on 2, 5 and 7; a brass plate at the foot on 3, 6 and 9.
+  const letters = [2, 5, 7].includes(rot), plate = [3, 6, 9].includes(rot), bs = rot % 4;
+  const C = 500, HX = 238, HY = 440;
+  const cut = data ? 'rgb(255,255,0)' : INK[CARVE[STONE[rot]]];
+  g.lineCap = g.lineJoin = 'round';
+  // Variant 8 sets a small stone at the heart of the labyrinth.
+  if (rot === 8) { g.translate(C, C); g.scale(0.55, 0.55); g.translate(-C, -C); }
+  // The slab, with a joint line round it.
+  g.fillStyle = data ? 'rgb(0,255,0)' : INK[STONE[rot]];
+  g.fillRect(C - HX, C - HY, 2 * HX, 2 * HY);
+  g.strokeStyle = g.fillStyle = cut;
+  const inset = d => g.strokeRect(C - HX + d, C - HY + d, 2 * (HX - d), 2 * (HY - d));
+  g.lineWidth = 8; inset(4);
+  // The border: a line, a double line, dots or dashes.
+  g.lineWidth = 7;
+  if (bs === 0) inset(36);
+  else if (bs === 1) { g.lineWidth = 5; inset(28); inset(46); }
+  else if (bs === 2) { g.lineWidth = 9; g.setLineDash([1, 17]); inset(38); g.setLineDash([]); }
+  else { g.setLineDash([24, 12]); inset(38); g.setLineDash([]); }
+  // The emblem: a memento mori.
+  g.save();
+  g.translate(C, EMB[rot] === 'skull' ? 380 : 410);
+  g.lineWidth = 7;
+  if (EMB[rot] === 'skull') {
+    const bone = (x0, y0, x1, y1) => {
+      const L = Math.hypot(x1 - x0, y1 - y0), nx = (-(y1 - y0) / L) * 10, ny = ((x1 - x0) / L) * 10;
+      g.lineWidth = 14;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      for (const [x, y] of [[x0, y0], [x1, y1]]) for (const s of [-1, 1]) { g.beginPath(); g.arc(x + nx * s, y + ny * s, 11, 0, TAU); g.fill(); }
+    };
+    bone(-118, 70, 118, 190); bone(118, 70, -118, 190);
+    g.lineWidth = 7;
+    g.beginPath(); g.ellipse(0, -28, 82, 76, 0, 0, TAU); g.stroke();
+    g.beginPath(); g.moveTo(-50, 30); g.lineTo(-44, 78); g.lineTo(44, 78); g.lineTo(50, 30); g.stroke();
+    for (const sg of [-1, 1]) { g.beginPath(); g.ellipse(sg * 32, -22, 22, 26, 0, 0, TAU); g.fill(); }
+    poly(g, [[0, 6], [-10, 30], [10, 30]]); g.fill();
+    for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * 14, 56); g.lineTo(i * 14, 78); g.stroke(); }
+  } else if (EMB[rot] === 'hourglass') {
+    g.scale(1.2, 1.2);
+    g.fillRect(-52, -116, 104, 14); g.fillRect(-52, 102, 104, 14);
+    g.beginPath(); g.moveTo(-40, -102); g.lineTo(40, -102); g.lineTo(7, 0); g.lineTo(40, 102); g.lineTo(-40, 102); g.lineTo(-7, 0); g.closePath(); g.stroke();
+    poly(g, [[-32, 96], [32, 96], [0, 44]]); g.fill();
+    poly(g, [[-13, -86], [13, -86], [0, -56]]); g.fill();
+    // Wings: four feathers each side.
+    g.lineWidth = 8;
+    for (const sg of [-1, 1]) for (let k = 0; k < 4; k++) {
+      g.beginPath(); g.moveTo(sg * 56, -42 + k * 24); g.quadraticCurveTo(sg * (112 + k * 6), -78 + k * 22, sg * (158 - k * 14), -62 + k * 30); g.stroke();
+    }
+  } else if (EMB[rot] === 'shield') {
+    g.scale(1.1, 1.1);
+    g.lineWidth = 8;
+    g.beginPath(); g.moveTo(-82, -100); g.lineTo(82, -100); g.lineTo(82, 10); g.quadraticCurveTo(82, 104, 0, 142); g.quadraticCurveTo(-82, 104, -82, 10); g.closePath(); g.stroke();
+    g.lineWidth = 14;
+    g.beginPath(); g.moveTo(-82, 12); g.lineTo(0, -54); g.lineTo(82, 12); g.stroke();
+    for (const [x, y] of [[-40, -62], [40, -62], [0, 62]]) { g.beginPath(); g.arc(x, y, 14, 0, TAU); g.fill(); }
+    // A helm and two curls of mantling sit above the shield.
+    g.lineWidth = 8;
+    g.beginPath(); g.arc(0, -134, 32, PI, TAU); g.lineTo(32, -108); g.lineTo(-32, -108); g.closePath(); g.stroke();
+    for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(sg * 82, -100); g.bezierCurveTo(sg * 130, -118, sg * 140, -60, sg * 112, -30); g.stroke(); }
+  } else {
+    // A three-master under sail, on a swell.
+    g.beginPath(); g.moveTo(-120, 44); g.lineTo(120, 44); g.lineTo(88, 104); g.lineTo(-88, 104); g.closePath(); g.stroke();
+    for (const [x, top, bot] of [[-56, -70, -4], [0, -118, -10], [56, -70, -4]]) {
+      g.beginPath(); g.moveTo(x, 44); g.lineTo(x, top - 16); g.stroke();
+      g.beginPath(); g.moveTo(x - 36, top); g.quadraticCurveTo(x, top + 14, x + 36, top); g.lineTo(x + 36, bot); g.quadraticCurveTo(x, bot + 14, x - 36, bot); g.closePath(); g.stroke();
+    }
+    poly(g, [[0, -134], [34, -124], [0, -114]]); g.fill();
+    g.lineWidth = 6;
+    for (const y of [128, 150]) {
+      g.beginPath();
+      for (let x = -130; x <= 130; x += 10) g[x === -130 ? 'moveTo' : 'lineTo'](x, y + 7 * Math.sin(x / 14));
+      g.stroke();
+    }
+  }
+  g.restore();
+  // The text, cut into the stone or inlaid in brass; a long line shrinks to fit.
+  const text = (s, y, size, w) => {
+    g.font = `800 ${size}px B612, sans-serif`;
+    const k = Math.min(1, w / g.measureText(s).width);
+    g.font = `800 ${Math.round(size * k)}px B612, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (letters) {
+      g.fillStyle = data ? 'rgb(0,255,255)' : INK.brass; g.fillText(s, C, y);
+      g.strokeStyle = data ? 'rgb(255,255,255)' : INK.bronzeD; g.lineWidth = 3; g.strokeText(s, C, y);
+    } else { g.fillStyle = cut; g.fillText(s, C, y); }
+  };
+  text(HEAD[rot], 142, 46, 330);
+  const name = NAME[rot], ny = name.length > 1 ? 650 : 676;
+  name.forEach((s, i) => text(s, ny + i * 52, 40, 340));
+  text(YEAR[rot], 756, 36, 300);
+  if (!plate) text(rot % 2 ? 'REQUIESCAT IN PACE' : 'MEMENTO MORI', 850, 28, 320);
+  else {
+    // A brass plate: screwed down, its lines engraved.
+    g.fillStyle = data ? 'rgb(0,255,255)' : INK.brass; g.fillRect(C - 150, 798, 300, 88);
+    g.strokeStyle = data ? 'rgb(255,255,255)' : INK.bronzeD; g.lineWidth = 5; g.strokeRect(C - 150, 798, 300, 88);
+    for (const [x, y] of [[C - 132, 814], [C + 132, 814], [C - 132, 870], [C + 132, 870]]) { g.beginPath(); g.arc(x, y, 6, 0, TAU); g.stroke(); }
+    g.fillStyle = data ? 'rgb(255,255,255)' : INK.bronzeD;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 26px B612, sans-serif'; g.fillText('IN MEMORIAM', C, 828);
+    g.font = '800 22px B612, sans-serif'; g.fillText(name[0], C, 860);
+  }
+}
+
+// Stained glass: a round medallion, one scene in pieces of glass held by lead.
+// The variant sets the scene (sun, ship or pelican) and the palette; no figures.
+// Data: R lead, G the mask, B painted lines.
+function glassMed(g, data, rot = 0) {
+  const C = 500, scene = rot % 3, alt = Math.floor(rot / 3) % 3;
+  const lead = 'rgb(255,0,0)', paint = 'rgb(0,0,255)';
+  g.lineCap = g.lineJoin = 'round';
+  // A piece is filled with glass on the left and outlined in lead on the right.
+  const part = (key, draw) => {
+    g.beginPath(); draw();
+    if (data) { g.strokeStyle = lead; g.lineWidth = 4.4; g.stroke(); } else { g.fillStyle = INK[key]; g.fill(); }
+  };
+  // Painted lines and dots go in the data half only.
+  const pen = (w, draw) => {
+    if (!data) return;
+    g.beginPath(); draw(); g.strokeStyle = paint; g.lineWidth = w; g.stroke();
+  };
+  const dot = (x, y, r) => {
+    if (!data) return;
+    g.fillStyle = paint; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  };
+  const disc = (x, y, r) => g.arc(x, y, r, 0, TAU);
+  if (data) {
+    g.globalCompositeOperation = 'lighter';
+    g.fillStyle = 'rgb(0,255,0)'; g.beginPath(); g.arc(C, C, 452, 0, TAU); g.fill();
+  }
+  // The rim: twenty pieces in two colours.
+  const rim = [['gRuby', 'gCobalt'], ['gCobalt', 'gEmerald'], ['gEmerald', 'gPurple']][alt];
+  for (let i = 0; i < 20; i++) {
+    const a0 = (i / 20) * TAU, a1 = ((i + 1) / 20) * TAU;
+    part(rim[i % 2], () => { g.arc(C, C, 440, a0, a1); g.arc(C, C, 372, a1, a0, true); g.closePath(); });
+  }
+  g.save();
+  g.beginPath(); g.arc(C, C, 372, 0, TAU); g.clip();
+  if (scene === 0) {
+    // A sun with a face, and rays long and short.
+    const rays = rot === 9 ? 12 : 16, turn = rot === 9 ? 0.26 : 0;
+    const at = (th, r) => [C + r * Math.sin(th), C - r * Math.cos(th)];
+    part(['gCobalt', 'gPurple', 'gSea'][alt], () => disc(C, C, 372));
+    for (let i = 0; i < rays; i++) {
+      const a = (i / rays) * TAU + turn, big = i % 2 === 0, b = (TAU / rays) * 0.42;
+      part(big ? 'gGold' : 'gOrange', () => poly(g, [at(a - b, 165), at(a, big ? 345 : 270), at(a + b, 165)]));
+    }
+    part('gAmber', () => disc(C, C, 150));
+    for (const sx of [-1, 1]) {
+      part('gOrange', () => disc(C + sx * 70, C + 34, 24));
+      part('gWhite', () => disc(C + sx * 48, C - 28, 20));
+      dot(C + sx * 48, C - 24, 9);
+      pen(7, () => { g.moveTo(C + sx * 78, C - 66); g.quadraticCurveTo(C + sx * 50, C - 84, C + sx * 24, C - 62); });
+    }
+    pen(6, () => { g.moveTo(C, C - 14); g.lineTo(C + 10, C + 22); g.lineTo(C - 4, C + 24); });
+    part('gRuby', () => { g.arc(C, C + 22, 56, 0.1 * PI, 0.9 * PI); g.closePath(); });
+    pen(5, () => g.arc(C, C + 22, 56, 0.1 * PI, 0.9 * PI));
+  } else if (scene === 1) {
+    // A three-master under sail, on waves, with gulls and a low sun.
+    const masts = [[C - 100, C - 120], [C, C - 230], [C + 100, C - 120]];
+    part(['gSky', 'gOrange', 'gPurple'][alt], () => disc(C, C, 372));
+    part('gGold', () => disc(C + 220, C - 190, 46));
+    for (const [mx, top] of masts) {
+      const bot = C + 40;
+      part('gWhite', () => { g.moveTo(mx - 64, top + 14); g.lineTo(mx + 64, top + 14); g.lineTo(mx + 72, bot); g.quadraticCurveTo(mx, bot + 28, mx - 72, bot); g.closePath(); });
+      pen(5, () => { g.moveTo(mx - 68, (top + bot) / 2 + 10); g.quadraticCurveTo(mx, (top + bot) / 2 + 30, mx + 70, (top + bot) / 2 + 10); });
+      part('gRuby', () => poly(g, [[mx, top - 40], [mx + 44, top - 24], [mx, top - 8]]));
+    }
+    part('gBrown', () => poly(g, [[C - 180, C + 70], [C + 180, C + 70], [C + 130, C + 150], [C - 130, C + 150]]));
+    part('gGold', () => poly(g, [[C - 176, C + 82], [C + 176, C + 82], [C + 168, C + 100], [C - 168, C + 100]]));
+    // The masts are bare lead lines.
+    if (data) {
+      g.strokeStyle = lead; g.lineWidth = 6;
+      for (const [mx, top] of masts) { g.beginPath(); g.moveTo(mx, top - 40); g.lineTo(mx, C + 70); g.stroke(); }
+    }
+    [[C + 120, 'gSea', 0], [C + 165, 'gCobalt', 1.6], [C + 215, 'gEmerald', 3.1]].forEach(([y, key, ph]) => {
+      part(key, () => {
+        g.moveTo(C - 400, y);
+        for (let x = -400; x <= 400; x += 20) g.lineTo(C + x, y + 16 * Math.sin(x / 38 + ph));
+        g.lineTo(C + 400, C + 400); g.lineTo(C - 400, C + 400); g.closePath();
+      });
+    });
+    for (const [x, y] of [[C - 220, C - 210], [C - 150, C - 270], [C + 130, C - 260]]) {
+      pen(6, () => { g.moveTo(x - 24, y + 8); g.quadraticCurveTo(x - 10, y - 14, x, y); g.quadraticCurveTo(x + 10, y - 14, x + 24, y + 8); });
+    }
+  } else {
+    // A pelican in her piety: she feeds three chicks in a nest from her breast.
+    const H = [C - 70, C - 235];
+    part(['gSky', 'gAmber', 'gSea'][alt], () => disc(C, C, 372));
+    for (const [x, y] of [[-250, -180], [260, -150], [-300, 20], [300, 40]]) {
+      part('gGold', () => poly(g, [[C + x, C + y - 26], [C + x + 11, C + y], [C + x, C + y + 26], [C + x - 11, C + y]]));
+    }
+    part('gEmerald', () => { g.moveTo(C - 400, C + 215); g.quadraticCurveTo(C, C + 150, C + 400, C + 215); g.lineTo(C + 400, C + 400); g.lineTo(C - 400, C + 400); g.closePath(); });
+    for (const x of [-115, 0, 115]) {
+      part('gWhite', () => disc(C + x, C + 95, 28));
+      part('gOrange', () => poly(g, [[C + x - 11, C + 72], [C + x + 11, C + 72], [C + x, C + 28]]));
+      dot(C + x + 10, C + 90, 5);
+    }
+    part('gBrown', () => g.ellipse(C, C + 150, 200, 52, 0, 0, TAU));
+    pen(5, () => { for (let i = -3; i <= 3; i++) { g.moveTo(C + i * 50 - 10, C + 118); g.lineTo(C + i * 50 + 18, C + 190); } });
+    part('gGold', () => disc(H[0], H[1], 56));
+    part('gWhite', () => g.ellipse(C + 10, C - 60, 125, 100, 0, 0, TAU));
+    part('gClear', () => g.ellipse(C - 5, C - 45, 78, 48, -0.35, 0, TAU));
+    pen(5, () => { for (let k = -2; k <= 2; k++) { g.moveTo(C - 30 + k * 26, C - 78); g.lineTo(C - 46 + k * 26, C - 14); } });
+    part('gWhite', () => poly(g, [[H[0] - 30, H[1] + 8], [H[0] + 24, H[1] + 22], [C + 20, C - 135], [C - 85, C - 125]]));
+    part('gWhite', () => disc(H[0], H[1], 36));
+    part('gAmber', () => disc(H[0] + 14, H[1] - 8, 11));
+    dot(H[0] + 16, H[1] - 8, 5);
+    part('gOrange', () => poly(g, [[H[0] + 22, H[1] - 16], [H[0] + 38, H[1] + 24], [C + 62, C - 108], [C + 50, C - 140]]));
+    part('gAmber', () => poly(g, [[H[0] + 38, H[1] + 24], [C + 62, C - 108], [C + 6, C - 150]]));
+    part('gRuby', () => disc(C + 60, C - 96, 20));
+  }
+  g.restore();
+}
+
+// Fresco: a painted panel in soft strokes.
+// The variant picks one of three scenes: rot modulo 3.
+// Scenes: a peacock on a balustrade, a fruit bowl, a ship with dolphins.
+// The variant also sets the palette. Variant 6 is a sinopia.
+// A sinopia holds red-earth lines only. No figures.
+// Data: R the day seams, G the mask of panel and frame.
+// Palette order: sky, horizon, hills, dark leaf, light leaf, warm, cool, stone, frame.
+const FRESCO_PAL = [
+  ['frPlaster', 'frYellow', 'frGreen', 'frGreenD', 'frGreenL', 'frRed', 'frTeal', 'frWhite', 'frEarth'],
+  ['frBlue', 'frSky', 'frGreen', 'frGreenD', 'frGreenL', 'frGold', 'frWhite', 'frPlaster', 'frOchre'],
+  ['frSky', 'frPlaster', 'frGreenL', 'frGreen', 'frGreenL', 'frTerra', 'frBlue', 'frWhite', 'frRed'],
+  ['frPlaster', 'frWhite', 'frGreenL', 'frGreenD', 'frGreen', 'frRed', 'frBlue', 'frWhite', 'frGreen'],
+  ['frSky', 'frPlaster', 'frGreen', 'frGreenD', 'frGreenL', 'frOchre', 'frRed', 'frWhite', 'frBlue'],
+  ['frSky', 'frPlaster', 'frGreen', 'frGreenD', 'frGreenL', 'frRed', 'frYellow', 'frWhite', 'frGreenD'],
+  [],
+  ['frSky', 'frPlaster', 'frGreen', 'frGreenD', 'frGreenL', 'frRed', 'frBlue', 'frWhite', 'frGreen'],
+  ['frYellow', 'frPlaster', 'frGreen', 'frGreenD', 'frOchre', 'frTerra', 'frGreenL', 'frPlaster', 'frGreen'],
+  ['frPlaster', 'frOchre', 'frGreen', 'frGreenD', 'frOchre', 'frRed', 'frTeal', 'frWhite', 'frRed'],
+];
+function frescoPic(g, data, rot = 0) {
+  const scene = rot % 3, sino = rot === 6;
+  const [sky, hor, hill, deep, leaf, warm, cool, stone, frm] = sino ? Array(9).fill('frSino') : FRESCO_PAL[rot];
+  let seed = rot * 977 + 13;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.lineCap = g.lineJoin = 'round';
+  if (data) {
+    g.fillStyle = 'rgb(0,255,0)';
+    g.fillRect(50, 50, 900, 900);
+    // Day seams run across the picture, faint in the joint channel.
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = 'rgba(255,0,0,0.3)';
+    g.lineWidth = 5;
+    for (let i = 0; i < 3; i++) {
+      const y = 230 + i * 250 + (rnd() - 0.5) * 80;
+      g.beginPath(); g.moveTo(50, y);
+      for (let x = 50; x <= 950; x += 60) g.lineTo(x, y + (rnd() - 0.5) * 36);
+      g.stroke();
+    }
+    return;
+  }
+  // A shape: a soft fill and a dark earth outline.
+  // A sinopia gets a thin wash and a red line.
+  const paint = (key, draw, line = true) => {
+    g.beginPath(); draw();
+    if (sino) { g.globalAlpha = 0.14; g.fillStyle = INK.frSino; g.fill(); g.globalAlpha = 1; }
+    else { g.shadowColor = INK[key]; g.shadowBlur = 7; g.fillStyle = INK[key]; g.fill(); g.shadowBlur = 0; }
+    if (!line) return;
+    g.strokeStyle = sino ? INK.frSino : INK.frEarth;
+    g.globalAlpha = sino ? 0.9 : 0.55;
+    g.lineWidth = sino ? 3.4 : 3;
+    g.stroke(); g.globalAlpha = 1;
+  };
+  // A brush stroke: a line of one width and colour.
+  const brush = (key, w, draw, a = 1) => {
+    g.beginPath(); draw();
+    g.strokeStyle = INK[key]; g.lineWidth = w; g.globalAlpha = a; g.stroke(); g.globalAlpha = 1;
+  };
+  // A band of blended colour; a sinopia stays plain.
+  const wash = (y0, y1, a, b) => {
+    const gr = g.createLinearGradient(0, y0, 0, y1);
+    gr.addColorStop(0, INK[sino ? 'frPlaster' : a]); gr.addColorStop(1, INK[sino ? 'frPlaster' : b]);
+    g.fillStyle = gr; g.fillRect(100, y0, 800, y1 - y0);
+  };
+  const circle = (x, y, r) => () => g.arc(x, y, r, 0, TAU);
+  const ellipse = (x, y, rx, ry, a = 0) => () => g.ellipse(x, y, rx, ry, a, 0, TAU);
+  const rectP = (x, y, w, h) => () => g.rect(x, y, w, h);
+  // A leaf: an almond blade from its stalk, at angle a, length s.
+  const blade = (x, y, a, s, key) => paint(key, () => {
+    const c = Math.cos(a), n = Math.sin(a);
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + (c * 0.5 - n * 0.4) * s, y + (n * 0.5 + c * 0.4) * s, x + c * s, y + n * s);
+    g.quadraticCurveTo(x + (c * 0.5 + n * 0.4) * s, y + (n * 0.5 - c * 0.4) * s, x, y);
+  });
+  const shade = (x, y, rx) => {
+    g.globalAlpha = 0.25; g.fillStyle = INK.frEarth;
+    g.beginPath(); g.ellipse(x, y, rx, 12, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
+  };
+  g.save();
+  g.beginPath(); g.rect(100, 100, 800, 800); g.clip();
+  g.fillStyle = INK.frPlaster; g.fillRect(100, 100, 800, 800);
+  if (scene === 0) {
+    // A peacock on a balustrade, with a vine across the sky.
+    wash(100, 640, sky, hor);
+    paint(hill, () => { g.moveTo(100, 560); g.quadraticCurveTo(300, 470, 500, 540); g.quadraticCurveTo(700, 600, 900, 500); g.lineTo(900, 700); g.lineTo(100, 700); g.closePath(); }, false);
+    paint(deep, rectP(100, 640, 800, 200), false);
+    // The vine: a stem, leaves and two bunches of grapes.
+    const vx = t => 900 - 560 * t, vy = t => 190 + 70 * Math.sin(t * 7) + 90 * t;
+    brush(deep, 9, () => { g.moveTo(vx(0), vy(0)); for (let k = 1; k <= 24; k++) g.lineTo(vx(k / 24), vy(k / 24)); });
+    for (let k = 1; k < 12; k++) blade(vx(k / 12), vy(k / 12), (k % 2 ? 1 : -1) * (0.9 + rnd() * 0.5) + 0.3, 52 + rnd() * 24, k % 3 ? leaf : deep);
+    for (const t of [0.25, 0.62]) for (let i = 0; i < 9; i++) {
+      paint('frMauve', circle(vx(t) + (i % 3 - 1) * 15 + (Math.floor(i / 3) % 2) * 7, vy(t) + 24 + Math.floor(i / 3) * 16, 11), false);
+    }
+    // The balustrade: a rail, balusters and a plinth.
+    for (let i = 0; i < 9; i++) {
+      const x = 150 + i * 90;
+      paint(stone, () => {
+        g.moveTo(x - 14, 640); g.quadraticCurveTo(x - 30, 700, x - 12, 740); g.quadraticCurveTo(x - 26, 790, x - 20, 840);
+        g.lineTo(x + 20, 840); g.quadraticCurveTo(x + 26, 790, x + 12, 740); g.quadraticCurveTo(x + 30, 700, x + 14, 640); g.closePath();
+      });
+    }
+    paint(stone, rectP(100, 600, 800, 40));
+    paint(stone, rectP(100, 840, 800, 60));
+    // The tail: drooping feathers, each with a three-colour eye.
+    const root = [520, 570];
+    for (let i = 0; i < 9; i++) {
+      const ex = 470 + i * 48, ey = 790 + 30 * Math.sin(i * 1.7);
+      brush(i % 2 ? deep : leaf, 10, () => { g.moveTo(...root); g.quadraticCurveTo(root[0] + (ex - root[0]) * 0.2 + 70, root[1] + (ey - root[1]) * 0.6, ex, ey); });
+      paint(warm, ellipse(ex, ey, 22, 30), false);
+      paint(cool, ellipse(ex, ey, 14, 21), false);
+      paint(deep, ellipse(ex, ey + 2, 6, 10), false);
+    }
+    // The bird: body, wing, neck, head, crest and legs.
+    brush('frEarth', 6, () => { g.moveTo(420, 592); g.lineTo(416, 602); g.moveTo(462, 592); g.lineTo(466, 602); });
+    paint(cool, ellipse(430, 535, 115, 62, -0.15));
+    paint(deep, ellipse(470, 540, 80, 38, -0.1));
+    brush(cool, 34, () => { g.moveTo(350, 510); g.quadraticCurveTo(300, 470, 322, 405); });
+    paint(cool, ellipse(322, 395, 22, 17, -0.3));
+    paint('frEarth', () => poly(g, [[304, 390], [274, 402], [304, 405]]), false);
+    paint('frWhite', circle(326, 391, 5), false);
+    for (const k of [-1, 0, 1]) {
+      brush(deep, 3, () => { g.moveTo(322 + k * 3, 380); g.lineTo(322 + k * 14, 345); });
+      paint(cool, circle(322 + k * 14, 343, 5), false);
+    }
+  } else if (scene === 1) {
+    // A bowl of fruit on a table, with a festoon above.
+    wash(100, 640, sky, hor);
+    paint(warm, rectP(100, 640, 800, 260), false);
+    paint(stone, rectP(100, 640, 800, 22), false);
+    for (let s = 0; s < 3; s++) for (let k = 0; k <= 14; k++) {
+      const t = k / 14, x = 100 + s * 270 + 270 * t, y = 150 + 80 * Math.sin(PI * t);
+      blade(x, y, rnd() * TAU, 36, k % 2 ? leaf : deep);
+      if (k % 4 === 2) paint(warm, circle(x, y + 12, 11), false);
+    }
+    // The jug on the left.
+    shade(230, 650, 70);
+    paint(cool, () => { g.moveTo(200, 505); g.quadraticCurveTo(160, 580, 190, 640); g.lineTo(270, 640); g.quadraticCurveTo(300, 580, 262, 505); g.lineTo(250, 470); g.lineTo(212, 470); g.closePath(); });
+    brush('frEarth', 8, () => { g.moveTo(268, 520); g.quadraticCurveTo(320, 540, 276, 600); }, 0.7);
+    paint(stone, circle(215, 560, 12), false);
+    // The footed bowl, then the fruit heaped in it.
+    shade(500, 660, 120);
+    paint(stone, ellipse(500, 640, 62, 13));
+    paint(stone, rectP(486, 590, 28, 50));
+    const fruit = [[410, 490, 38, warm], [475, 465, 38, warm], [545, 478, 38, warm], [605, 497, 34, warm], [445, 425, 34, leaf], [520, 415, 34, leaf], [480, 360, 30, deep], [395, 440, 28, 'frYellow']];
+    for (const [x, y, r, key] of fruit) {
+      paint(key, circle(x, y, r));
+      paint('frWhite', circle(x - r * 0.35, y - r * 0.4, r * 0.18), false);
+    }
+    for (let i = 0; i < 12; i++) paint('frMauve', circle(585 + (i % 4) * 14 - Math.floor(i / 4) * 5, 430 + Math.floor(i / 4) * 17, 12));
+    blade(500, 345, -1.2, 46, leaf);
+    paint(stone, () => { g.moveTo(350, 500); g.quadraticCurveTo(360, 596, 500, 596); g.quadraticCurveTo(640, 596, 650, 500); g.closePath(); });
+    brush('frEarth', 4, () => { g.moveTo(352, 502); g.lineTo(648, 502); }, 0.7);
+  } else {
+    // A galley under sail, two dolphins and gulls.
+    wash(100, 520, sky, hor);
+    paint(warm, circle(730, 250, 52), false);
+    paint(hill, () => { g.moveTo(560, 520); g.quadraticCurveTo(700, 430, 900, 470); g.lineTo(900, 530); g.lineTo(560, 530); g.closePath(); }, false);
+    wash(520, 900, cool, deep);
+    for (let j = 0; j < 9; j++) {
+      const y = 545 + j * 38;
+      brush(stone, 5, () => { g.moveTo(100, y); for (let x = 100; x <= 900; x += 20) g.lineTo(x, y + 8 * Math.sin(x / 30 + j)); }, 0.5);
+    }
+    // The ship: hull, mast, a striped sail, oars and a pennant.
+    paint(warm, () => { g.moveTo(260, 580); g.quadraticCurveTo(300, 690, 520, 690); g.quadraticCurveTo(680, 690, 735, 540); g.quadraticCurveTo(700, 575, 660, 590); g.lineTo(300, 590); g.closePath(); });
+    paint(stone, rectP(300, 584, 360, 12), false);
+    brush('frEarth', 8, () => { g.moveTo(480, 590); g.lineTo(480, 330); });
+    brush('frEarth', 7, () => { g.moveTo(380, 350); g.lineTo(580, 350); });
+    paint(stone, () => poly(g, [[385, 355], [575, 355], [590, 520], [370, 520]]));
+    for (const x of [430, 480, 530]) brush(warm, 14, () => { g.moveTo(x, 362); g.lineTo(x, 514); }, 0.8);
+    for (let i = 0; i < 6; i++) brush('frEarth', 4, () => { g.moveTo(340 + i * 50, 612); g.lineTo(300 + i * 50, 700); });
+    paint(warm, () => poly(g, [[480, 330], [540, 316], [480, 302]]));
+    // The dolphins: a body, a fin and a pale belly.
+    const dolphin = (cx, cy, s, d) => {
+      const P = (x, y) => [cx + d * x * s, cy + y * s];
+      paint(sky, () => {
+        g.moveTo(...P(-70, -8)); g.quadraticCurveTo(...P(-55, -40), ...P(-5, -42)); g.quadraticCurveTo(...P(70, -42), ...P(105, 8));
+        g.lineTo(...P(130, -8)); g.lineTo(...P(124, 34)); g.lineTo(...P(100, 22)); g.quadraticCurveTo(...P(20, 36), ...P(-40, 12)); g.closePath();
+      });
+      paint(sky, () => { g.moveTo(...P(0, -42)); g.lineTo(...P(18, -70)); g.lineTo(...P(30, -40)); g.closePath(); });
+      paint(stone, ellipse(...P(-10, 8), 38 * s, 7 * s, d * 0.12), false);
+    };
+    dolphin(210, 790, 0.9, 1);
+    dolphin(700, 820, 0.75, -1);
+    for (const [x, y] of [[220, 220], [330, 280], [600, 170]]) {
+      brush(stone, 6, () => { g.moveTo(x - 24, y + 8); g.quadraticCurveTo(x - 10, y - 14, x, y); g.quadraticCurveTo(x + 10, y - 14, x + 24, y + 8); });
+    }
+  }
+  // Brush texture: faint pale and dark strokes slanting one way.
+  for (let i = 0; i < 1100; i++) {
+    const x = 100 + rnd() * 800, y = 100 + rnd() * 800, l = 14 + rnd() * 30, a = -0.6 + (rnd() - 0.5) * 0.5;
+    g.strokeStyle = rnd() < 0.5 ? 'rgba(255,248,230,0.07)' : 'rgba(40,25,10,0.06)';
+    g.lineWidth = 6 + rnd() * 8;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + l * Math.cos(a), y + l * Math.sin(a)); g.stroke();
+  }
+  g.restore();
+  // The painted frame: a band, a row of beads and two keylines.
+  if (!sino) {
+    g.fillStyle = INK[frm];
+    g.beginPath(); g.rect(50, 50, 900, 900); g.rect(100, 100, 800, 800); g.fill('evenodd');
+    for (let i = 0; i < 13; i++) {
+      const t = 110 + i * 63;
+      for (const [x, y] of [[t, 75], [t, 925], [75, t], [925, t]]) { g.fillStyle = INK[stone]; g.beginPath(); g.arc(x, y, 8, 0, TAU); g.fill(); }
+    }
+  }
+  g.strokeStyle = sino ? INK.frSino : INK.frEarth;
+  g.lineWidth = 5;
+  g.strokeRect(100, 100, 800, 800);
+  g.strokeRect(52, 52, 896, 896);
+}
+
+// Patio: a compass rose of cut stone and brass, the centrepiece.
+// It lies on about half of the floors; the variant turns it.
+// Data: R the cut joints, G the inlay, B the brass.
+let pieceShow = false;
+function compass(g, data, rot = 0) {
+  if (!pieceShow) return;
+  const C = 500, at = (th, r) => [C + r * Math.sin(th), C - r * Math.cos(th)];
+  const disc = (r, ccw = false) => g.arc(C, C, r, 0, TAU, ccw);
+  const kite = (th, len, w) => [[C, C], at(th, len), at(th - PI / 4, w), at(th + PI / 4, w)];
+  const main = [0, 1, 2, 3].map(i => kite(i * PI / 2, 380, 96));
+  const diag = [0, 1, 2, 3].map(i => kite(PI / 4 + i * PI / 2, 290, 74));
+  const minor = [0, 1, 2, 3, 4, 5, 6, 7].map(i => kite(PI / 8 + i * PI / 4, 205, 46));
+  const halves = k => [[k[0], k[1], k[2]], [k[0], k[1], k[3]]];
+  g.save();
+  // The variant turns the rose a little; north stays near the top.
+  if (rot) { g.translate(C, C); g.rotate(((rot * 5) % 9 - 4) * 0.12); g.translate(-C, -C); }
+  const letters = () => {
+    g.font = '800 46px B612, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    ['N', 'E', 'S', 'W'].forEach((ch, i) => {
+      const [x, y] = at(i * PI / 2, 468);
+      g.save(); g.translate(x, y); g.rotate(i * PI / 2); g.fillText(ch, 0, 2); g.restore();
+    });
+  };
+  // Brass ticks every 5 degrees round the limestone band; long ones every 45.
+  const ticks = () => {
+    for (let i = 0; i < 72; i++) {
+      const th = i * PI / 36, big = i % 9 === 0;
+      const [x0, y0] = at(th, big ? 398 : 418), [x1, y1] = at(th, 440);
+      g.lineWidth = big ? 7 : 3.5;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    }
+  };
+  const pieces = [...minor, ...diag, ...main];
+  if (!data) {
+    g.fillStyle = INK.ring; g.beginPath(); disc(492); g.fill();
+    g.fillStyle = INK.brass; g.beginPath(); disc(448); g.fill();
+    g.fillStyle = INK.lime; g.beginPath(); disc(442); g.fill();
+    g.fillStyle = INK.ring; g.beginPath(); disc(392); g.fill();
+    g.fillStyle = INK.stoneL; g.beginPath(); disc(386); g.fill();
+    // The ticks are cut and filled with slate.
+    g.strokeStyle = INK.ring; ticks();
+    g.lineWidth = 6; g.beginPath(); disc(250); g.stroke();
+    for (const k of pieces) {
+      const [a, b] = halves(k);
+      const tone = main.includes(k) ? (k === main[0] ? ['rustL', 'rustD'] : ['slateL', 'slateD']) : diag.includes(k) ? ['rustL', 'rustD'] : ['stoneL', 'carveL'];
+      g.fillStyle = INK[tone[0]]; poly(g, a); g.fill();
+      g.fillStyle = INK[tone[1]]; poly(g, b); g.fill();
+    }
+    g.fillStyle = INK.brass; g.beginPath(); disc(42); g.fill();
+    g.fillStyle = INK.ring; g.beginPath(); disc(16); g.fill();
+    g.fillStyle = INK.brass;
+    letters();
+    g.restore();
+    return;
+  }
+  // R: a joint round every stone and band.
+  g.strokeStyle = 'rgb(255,0,0)'; g.lineWidth = 4; g.lineJoin = 'round';
+  [492, 448, 442, 392, 386].forEach(r => { g.beginPath(); disc(r); g.stroke(); });
+  for (const k of pieces) {
+    g.fillStyle = '#000'; poly(g, [k[1], k[2], k[0], k[3]]); g.fill();
+    halves(k).forEach(h => { poly(g, h); g.stroke(); });
+  }
+  g.beginPath(); disc(42); g.stroke();
+  // G: the inlay mask reaches past the stone, so the rim joint lies inside it.
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = 'rgb(0,255,0)'; g.beginPath(); disc(500); g.fill();
+  // R: the slate ticks have cut edges too.
+  g.strokeStyle = 'rgb(255,0,0)';
+  ticks();
+  // B: the brass band, the boss and the letters.
+  g.fillStyle = 'rgb(0,0,255)'; g.strokeStyle = 'rgb(0,0,255)';
+  g.beginPath(); disc(448); disc(442, true); g.fill();
+  g.globalCompositeOperation = 'source-over';
+  // Each point covers the joints of the points under it.
+  g.fillStyle = 'rgb(0,255,0)'; g.strokeStyle = 'rgb(255,255,0)'; g.lineWidth = 4;
+  for (const k of pieces) {
+    poly(g, [k[1], k[2], k[0], k[3]]); g.fill();
+    halves(k).forEach(h => { poly(g, h); g.stroke(); });
+  }
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = 'rgb(0,0,255)';
+  g.beginPath(); disc(42); disc(16, true); g.fill();
+  letters();
+  g.restore();
+}
 const PICS = {
-  patio: { colour: g => compass(g, false), data: g => compass(g, true) },
+  patio: { colour: (g, r) => compass(g, false, r), data: (g, r) => compass(g, true, r) },
   deck: { colour: () => {}, data: treasure },
-  pool: { colour: g => octopus(g, false), data: g => { g.globalCompositeOperation = 'lighter'; octopus(g, true); } },
-  mosaic: { colour: caveCanem, data: g => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(60, 140, 880, 720); } },
+  pool: { colour: (g, r) => octopus(g, false, r), data: (g, r) => { g.globalCompositeOperation = 'lighter'; octopus(g, true, r); } },
+  mosaic: { colour: dogPic, data: g => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(60, 140, 880, 720); } },
+  kitchen: { colour: (g, r) => teapot(g, false, r), data: (g, r) => teapot(g, true, r) },
+  boardwalk: { colour: (g, r) => turtle(g, false, r), data: (g, r) => turtle(g, true, r) },
+  promenade: { colour: (g, r) => shuffle(g, false, r), data: (g, r) => shuffle(g, true, r) },
+  sidewalk: { colour: (g, r) => medallion(g, false, r), data: (g, r) => medallion(g, true, r) },
+  church: { colour: (g, r) => ledger(g, false, r), data: (g, r) => ledger(g, true, r) },
+  glass: { colour: (g, r) => glassMed(g, false, r), data: (g, r) => glassMed(g, true, r) },
+  fresco: { colour: ecceHomo, data: (g, r) => frescoPic(g, true, r) },
 };
+// The mosaic's hidden doorstep: Tom's dog, with its motto.
+const DOG = new Image();
+DOG.src = './fresco-dog.png';
+const dogReady = DOG.decode().catch(() => {});
+function dogPic(g) {
+  // Black ground with cream bands, in the old Cave canem frame.
+  const X0 = 60, Y0 = 140, X1 = 940, Y1 = 860;
+  g.fillStyle = INK.black; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  g.strokeStyle = INK.cream;
+  g.lineWidth = 12; g.strokeRect(X0 + 30, Y0 + 30, X1 - X0 - 60, Y1 - Y0 - 60);
+  g.lineWidth = 4; g.strokeRect(X0 + 56, Y0 + 56, X1 - X0 - 112, Y1 - Y0 - 112);
+  if (DOG.naturalWidth) {
+    // The line drawing takes the cream ink.
+    const w = 560, h = Math.round(w * DOG.naturalHeight / DOG.naturalWidth);
+    const t = document.createElement('canvas');
+    t.width = w; t.height = h;
+    const tg = t.getContext('2d');
+    tg.drawImage(DOG, 0, 0, w, h);
+    tg.globalCompositeOperation = 'source-in';
+    tg.fillStyle = INK.cream; tg.fillRect(0, 0, w, h);
+    // Tesserae need thick lines, so the drawing is stamped round a ring.
+    for (let a = 0; a < TAU; a += TAU / 12) g.drawImage(t, 500 - w / 2 + 6 * Math.cos(a), 455 - h / 2 + 6 * Math.sin(a));
+  }
+  g.fillStyle = INK.cream;
+  g.font = '700 58px Georgia, serif';
+  g.textAlign = 'center';
+  g.fillText('CANIS CANEM EDIT', 500, 755);
+}
+// The fresco's hidden panel: the botched Ecce Homo of Borja, 2012.
+// Soft blobs, a round mouth, a brown hood of hair and beard.
+function ecceHomo(g) {
+  g.fillStyle = INK.frSky; g.fillRect(50, 50, 900, 900);
+  g.strokeStyle = INK.frEarth; g.lineWidth = 18; g.strokeRect(80, 80, 840, 840);
+  const blob = (col, x, y, rx, ry, blur = 18) => {
+    g.save(); g.shadowColor = INK[col]; g.shadowBlur = blur; g.fillStyle = INK[col];
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); g.restore();
+  };
+  // The robe, then the hair and beard, then the face.
+  blob('frMauve', 500, 960, 380, 240, 30);
+  blob('frEarth', 500, 430, 250, 330, 40);
+  blob('frTerra', 500, 420, 150, 185, 30);
+  blob('frOchre', 495, 400, 115, 135, 40);
+  // Two small eyes, a smear of nose and the round open mouth.
+  blob('frEarth', 455, 365, 16, 11, 6);
+  blob('frEarth', 540, 362, 18, 12, 6);
+  blob('frTerra', 500, 420, 14, 34, 10);
+  blob('frRed', 498, 492, 22, 18, 6);
+  blob('frEarth', 498, 494, 12, 10, 4);
+  // Scumbled brush strokes over everything.
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.globalAlpha = 0.12; g.strokeStyle = INK.frEarth; g.lineWidth = 6;
+  for (let i = 0; i < 300; i++) {
+    const x = 120 + rnd() * 760, y = 120 + rnd() * 760, a = rnd() * TAU;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 30, y + Math.sin(a) * 30); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
 function drawPicture(k) {
+  // Dev ?compass shows the patio's compass every time.
+  pieceShow = (DEV && new URLSearchParams(location.search).has('compass')) || Math.random() < 0.5;
   const cv = document.createElement('canvas');
   cv.width = PN * 2;
   cv.height = PN;
@@ -1325,7 +4178,7 @@ function drawPicture(k) {
     g.beginPath(); g.rect(x0, 0, PN, PN); g.clip();
     g.translate(x0, 0);
     g.scale(PN / 1000, PN / 1000);
-    fn(g);
+    fn(g, rotOf());
     g.restore();
   }
   return cv;
@@ -1350,6 +4203,24 @@ function makePic() {
 let W = 1, H = 1, dpr = 1, S = 300, world = [0, 0, 1, 1], picR = [0, 0, 1];
 let sim = null, bake = null, dirt = null, water = null, mist = null, hdr = null;
 let eye = [0, -2, 1.75], sunDir = [0, 0.9, 0.44];
+// The deck's boat: a gentle swell, a waist-high rail, three gulls.
+// Dev ?gull holds one gull in view.
+// The side rail runs along the screen's left edge.
+const boat = boatGobo({ roll: 3.5, pitch: 1.6, railH: 1.0, gap: 1.7, inset: -0.35, gulls: 3, test: DEV && new URLSearchParams(location.search).has('gull') });
+boat.load(gl);
+// Tilt is from straight down; yaw turns the view to the side.
+// A far eye with a narrow lens flattens the perspective.
+const cam = { E: [0, 0, 1], R: [1, 0, 0], U: [0, 1, 0], F: [0, 0, -1], T: [1, 1] };
+const setCam = p => {
+  for (const k of ['E', 'R', 'U', 'F']) gl.uniform3f(p.u('uCam' + k), ...cam[k]);
+  gl.uniform2f(p.u('uCamT'), ...cam.T);
+};
+// A screen point in NDC lands on the floor here.
+const floorAt = (x, y) => {
+  const d = [0, 1, 2].map(i => cam.F[i] + x * cam.T[0] * cam.R[i] + y * cam.T[1] * cam.U[i]);
+  const t = -cam.E[2] / Math.min(d[2], -1e-4);
+  return [cam.E[0] + d[0] * t, cam.E[1] + d[1] * t];
+};
 const D = detail({ maxDpr: 2, budget: 2.4e6, onChange: () => { layout(); if (ready) render(); } });
 const setWorld = p => gl.uniform4f(p.u('uWorld'), ...world);
 
@@ -1358,13 +4229,15 @@ function bakeFloor() {
   const s = SURF[kind];
   gl.bindFramebuffer(gl.FRAMEBUFFER, bake.fb);
   gl.viewport(0, 0, bake.w, bake.h);
+  const bakeP = kindProgs(s.kind).bake;
   gl.useProgram(bakeP);
   setWorld(bakeP);
-  gl.uniform1i(bakeP.u('uKind'), s.kind);
-  gl.uniform2f(bakeP.u('uSeed'), ...s.seed);
+  gl.uniform1i(bakeP.u('uRot'), rotOf());
+  gl.uniform2f(bakeP.u('uSeed'), ...seedOf(s));
   gl.uniform1f(bakeP.u('uPx'), world[2] / bake.w);
   gl.uniform3fv(bakeP.u('uPal'), s.floorLin);
   gl.uniform3f(bakeP.u('uPicR'), ...picR);
+  gl.uniform1f(bakeP.u('uPiece'), pieceShow ? 1 : 0);
   bind(0, picTex);
   gl.uniform1i(bakeP.u('uPic'), 0);
   tri();
@@ -1379,11 +4252,12 @@ function growDirt(mode, oldTex = null, oldWorld = null, g = 1) {
   const s = SURF[kind];
   gl.bindFramebuffer(gl.FRAMEBUFFER, dirt.dstFb);
   gl.viewport(0, 0, dirt.w, dirt.h);
+  const dirtP = kindProgs(s.kind).dirt;
   gl.useProgram(dirtP);
   setWorld(dirtP);
-  gl.uniform1i(dirtP.u('uKind'), s.kind);
   gl.uniform1i(dirtP.u('uMode'), mode);
-  gl.uniform2f(dirtP.u('uSeed'), ...s.seed);
+  gl.uniform1i(dirtP.u('uRot'), rotOf());
+  gl.uniform2f(dirtP.u('uSeed'), ...seedOf(s));
   gl.uniform1f(dirtP.u('uGrow'), g);
   gl.uniform4f(dirtP.u('uOldW'), ...(oldWorld || [0, 0, 1, 1]));
   bind(0, bake.t1);
@@ -1392,6 +4266,8 @@ function growDirt(mode, oldTex = null, oldWorld = null, g = 1) {
   gl.uniform1i(dirtP.u('uOld'), 1);
   tri();
   dirt.flip();
+  // Dev aid: ?dev&clean keeps the floor free of grime.
+  if (DEV && new URLSearchParams(location.search).has('clean')) dirt.clear();
 }
 function frameTarget() {
   if (hdr && hdr.w === canvas.width && hdr.h === canvas.height) return;
@@ -1411,20 +4287,35 @@ function layout() {
   // A small screen shows less floor.
   S = Math.max(Math.min(W, H) / 2.4, 200);
   const hw = W / 2 / S, hh = H / 2 / S, old = world;
-  world = [-hw, -hh, 2 * hw, 2 * hh];
+  const CAM_DIST = tune.dist, tl = tune.tilt * Math.PI / 180, yw = tune.yaw * Math.PI / 180;
+  const st = Math.sin(tl), ct = Math.cos(tl);
+  const hx = Math.sin(yw), hy = Math.cos(yw);
+  cam.E = [-CAM_DIST * st * hx, -CAM_DIST * st * hy, CAM_DIST * ct];
+  cam.F = [st * hx, st * hy, -ct];
+  cam.U = [ct * hx, ct * hy, st];
+  cam.R = [hy, -hx, 0];
+  cam.T = [hw / tune.lens, hh / tune.lens];
+  // The sim covers the box round the visible floor.
+  const cs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => floorAt(x, y));
+  const x0 = Math.min(...cs.map(c => c[0])), x1 = Math.max(...cs.map(c => c[0]));
+  const y0 = Math.min(...cs.map(c => c[1])), y1 = Math.max(...cs.map(c => c[1]));
+  world = [x0, y0, x1 - x0, y1 - y0];
   picR = [0, 0, 0.43 * Math.min(2 * hw, 2 * hh)];
   // The eye stands past the bottom edge at head height.
   // The sun sits where its glare lands.
   // The glare lands on the upper left of the floor.
-  eye = [0, -hh - 1.1, 1.75];
+  eye = cam.E;
   const d = [-hw + 0.56 * hw - eye[0], -hh + 1.72 * hh - eye[1], eye[2]], n = Math.hypot(...d);
   sunDir = d.map(v => v / n);
+  // The rail runs up the screen's left edge.
+  boat.place(cs, sunDir, [hx, hy], [-cam.R[0], -cam.R[1]]);
   // Map size per level: High follows the screen.
   // Low drops to one texel per CSS pixel.
   const lv = D.level;
   const cap = lv >= 2 ? 2 : lv === 1 ? 1.5 : 1, budget = lv >= 2 ? 3.6e6 : lv === 1 ? 2e6 : 1e6;
   const sk = Math.min(cap, window.devicePixelRatio || 1, Math.sqrt(budget / (W * H)));
-  const sw = Math.max(16, Math.round(W * sk)), sh = Math.max(16, Math.round(H * sk));
+  // The maps keep the floor box's shape.
+  const sw = Math.max(16, Math.round(W * sk)), sh = Math.max(16, Math.round(W * sk * world[3] / world[2]));
   const same = sim && sim.w === sw && sim.h === sh && old.every((v, i) => Math.abs(v - world[i]) < 1e-6);
   if (same) return;
   sim = { w: sw, h: sh };
@@ -1441,8 +4332,9 @@ function layout() {
   oldDirt?.free();
   water?.free();
   mist?.free();
-  water = pingpong(Math.max(8, Math.round(W / 3)), Math.max(8, Math.round(H / 3)));
-  mist = pingpong(Math.max(8, Math.round(W / 8)), Math.max(8, Math.round(H / 8)), gl.R16F, gl.RED);
+  const ar = world[3] / world[2];
+  water = pingpong(Math.max(8, Math.round(W / 3)), Math.max(8, Math.round(W / 3 * ar)));
+  mist = pingpong(Math.max(8, Math.round(W / 8)), Math.max(8, Math.round(W / 8 * ar)), gl.R16F, gl.RED);
   water.clear();
   mist.clear();
   gridMake(true);
@@ -1485,6 +4377,40 @@ function setJet(p, J0, J1, sig, n, dt, on) {
 const NOJET = [0, 0, 0, 0];
 // The stamp covers only the swept box.
 // A blit copies the box to the other buffer.
+// Gulls overhead drop now and then, while the toy runs frames.
+let nextDrop = 6 + Math.random() * 10;
+function gullDrops(dt) {
+  if (!SURF[kind].boat || reduced()) return;
+  nextDrop -= dt;
+  if (nextDrop > 0) return;
+  // Dev ?gull drops every 3 seconds.
+  nextDrop = boat.s.test ? 3 : 10 + Math.random() * 18;
+  const inView = g => g.gx > world[0] && g.gx < world[0] + world[2] && g.gy > world[1] && g.gy < world[1] + world[3];
+  const g = boat.gullsAt(sunDir, time).find(inView);
+  if (g) dropSplat(g.gx, g.gy, 0.03 + Math.random() * 0.025, g.hd);
+}
+function dropSplat(x, y, r, hd) {
+  const m = r * 2.6;
+  const tx = v => Math.floor(((v - world[0]) / world[2]) * dirt.w), ty = v => Math.floor(((v - world[1]) / world[3]) * dirt.h);
+  const x0 = clamp(tx(x - m), 0, dirt.w), x1 = clamp(tx(x + m) + 1, 0, dirt.w);
+  const y0 = clamp(ty(y - m), 0, dirt.h), y1 = clamp(ty(y + m) + 1, 0, dirt.h);
+  if (x1 <= x0 || y1 <= y0) return;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dirt.dstFb);
+  gl.viewport(0, 0, dirt.w, dirt.h);
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(x0, y0, x1 - x0, y1 - y0);
+  gl.useProgram(splatP);
+  setWorld(splatP);
+  gl.uniform4f(splatP.u('uAt'), x, y, r, hd);
+  gl.uniform1f(splatP.u('uSeed'), Math.random() * 100);
+  bind(0, dirt.src);
+  gl.uniform1i(splatP.u('uPrev'), 0);
+  tri();
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, dirt.dstFb);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dirt.srcFb);
+  gl.blitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.disable(gl.SCISSOR_TEST);
+}
 function stampDirt(J0, J1, sig, n, dt, rf) {
   const m = boxMargin(sig, J1);
   const xs = [J0[0], J0[2], J1[0], J1[2]], ys = [J0[1], J0[3], J1[1], J1[3]];
@@ -1609,7 +4535,8 @@ function drawDrops() {
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, dropData, 0, drops.length * 4);
   gl.useProgram(dropP);
   setWorld(dropP);
-  gl.uniform1f(dropP.u('uPpm'), S * dpr);
+  setCam(dropP);
+  gl.uniform1f(dropP.u('uPpm'), hdr.h / (2 * cam.T[1]));
   gl.uniform3f(dropP.u('uCol'), ...DROP_COL);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE);
@@ -1670,23 +4597,38 @@ function drawRivs(dt) {
 
 /* ---------- render ---------- */
 let time = 0;
+// A surface may bring its own sun and sky; the rest share one light.
+function lightOf(s) {
+  if (!s.light) return { sun: SUN, sky0: SKY0, sky1: SKY1 };
+  if (!s.lightLin) {
+    const L = s.light;
+    s.lightLin = { sun: linFit(L.sun[0], L.sun[1], L.sun[2]).map(v => v * L.sun[3]), sky0: linFit(...L.sky0), sky1: linFit(...L.sky1) };
+  }
+  return s.lightLin;
+}
 function render() {
   const s = SURF[kind];
   gl.bindFramebuffer(gl.FRAMEBUFFER, hdr.fb);
   gl.viewport(0, 0, hdr.w, hdr.h);
   gl.useProgram(shadeP);
   setWorld(shadeP);
+  setCam(shadeP);
   gl.uniform2f(shadeP.u('uRes'), hdr.w, hdr.h);
   gl.uniform2f(shadeP.u('uTxS'), 1 / sim.w, 1 / sim.h);
   gl.uniform2f(shadeP.u('uTxW'), 1 / water.w, 1 / water.h);
   gl.uniform3f(shadeP.u('uL'), ...sunDir);
   gl.uniform3f(shadeP.u('uEye'), ...eye);
-  gl.uniform3f(shadeP.u('uSun'), ...SUN);
-  gl.uniform3f(shadeP.u('uSky0'), ...SKY0);
-  gl.uniform3f(shadeP.u('uSky1'), ...SKY1);
+  const lt = lightOf(s);
+  gl.uniform3f(shadeP.u('uSun'), ...lt.sun);
+  gl.uniform3f(shadeP.u('uSky0'), ...lt.sky0);
+  gl.uniform3f(shadeP.u('uSky1'), ...lt.sky1);
   gl.uniform3fv(shadeP.u('uFilm'), s.filmLin);
   gl.uniform3fv(shadeP.u('uCrust'), s.crustLin);
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
+  gl.uniform1f(shadeP.u('uMoss'), s.moss === false ? 0 : 1);
+  gl.uniform1f(shadeP.u('uPom'), s.pom || 0);
+  setBoat(gl, shadeP, s.boat ? boat : null, sunDir, reduced() ? 0 : time, 5);
+  gl.uniform1f(shadeP.u('uBack'), s.lit ? 1 : 0);
   gl.uniform4f(shadeP.u('uJ'), ...(jet.J1 || NOJET));
   gl.uniform1f(shadeP.u('uJetOn'), jet.J1 ? jet.level : 0);
   gl.uniform4f(shadeP.u('uJP'), jet.sig, 1, 0, 1);
@@ -2007,6 +4949,7 @@ function frame(now) {
     stepRivs(dt);
     drawRivs(dt);
     stepDrops(dt);
+    gullDrops(dt);
     render();
     busy = jet.on || !!regrow || time < settleAt || drops.length > 0 || rivs.length > 0 || jet.level > 0.002;
   } finally {
@@ -2073,7 +5016,7 @@ function sprayFrame(dt) {
 let ptr = null;
 const toWorld = e => {
   const r = stage.getBoundingClientRect();
-  return [world[0] + ((e.clientX - r.left) / W) * world[2], world[1] + (1 - (e.clientY - r.top) / H) * world[3]];
+  return floorAt(((e.clientX - r.left) / W) * 2 - 1, 1 - ((e.clientY - r.top) / H) * 2);
 };
 canvas.addEventListener('pointerdown', e => {
   if (ptr !== null || e.button > 0) return;
@@ -2131,6 +5074,7 @@ function teaserStripe() {
     prev = J;
   }
 }
+// The variant picks the floor's pattern and picture; the bake reads it.
 function freshFloor() {
   regrow = null;
   done = false;
@@ -2153,6 +5097,13 @@ act.pick = () => {
 act.reset = () => {
   showReset(false);
   done = false;
+  // Reset turns to the next variant: the new floor starts clean, then the grime regrows.
+  nextRot();
+  makePic();
+  bakeFloor();
+  water.clear();
+  mist.clear();
+  drops.length = rivs.length = 0;
   if (reduced()) {
     regrow = null;
     growDirt(0);
@@ -2160,18 +5111,22 @@ act.reset = () => {
     if (ready) render();
     return;
   }
+  dirt.clear();
+  grid.a.fill(1);
   regrow = { t: 0, dur: 2.4 };
   regrowSound();
   wake();
 };
 act.look = () => { if (ready && !raf && !tmo) render(); };
+act.view = () => { if (!ready) return; layout(); act.look(); };
 
 /* ---------- ready ---------- */
 // The intro names each build step above its load line.
 const step = buildSteps(4, ['Waiting for the lettering', 'Drawing the hidden picture', 'Baking the floor and its grime', 'Cutting the first stripe']);
-// The compass letters wait for the font, but never long.
+// The picture letters wait for the font, but never long.
 try { await Promise.race([document.fonts.load('800 60px B612'), new Promise(r => setTimeout(r, 900))]); } catch { /* The fallback face draws instead. */ }
 step(await idle(200));
+await dogReady;
 makePic();
 step(await idle(200));
 layout();

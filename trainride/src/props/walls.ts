@@ -3,7 +3,7 @@ import './fences.ts';
 import * as THREE from 'three';
 import { ROUTE } from '../route/load.ts';
 import { TILE, f8 } from '../world/base.ts';
-import { HIDE, joinParts, placer, propMesh } from './kit.ts';
+import { HIDE, joinParts, kind, placer, propMesh } from './kit.ts';
 
 // Noise walls (walls.json): 4 m sections along the motorways and the line.
 // Each vertex sits on the ground below it, so a wall follows the land.
@@ -24,6 +24,7 @@ if (ROUTE.walls.length) {
     [new THREE.BoxGeometry(0.26, 1, 0.24).translate(0, 0.5, 2.0), 1],
     [new THREE.BoxGeometry(0.3, 0.06, 4.04).translate(0, 1, 0), 2],
   ]);
+  kind('wall');
   propMesh(geo, walls, /* glsl */`
   varying vec3 vLo;
   varying float vH;

@@ -3,6 +3,7 @@
 // Bloom and a grade follow.
 import { program, linked, target, free, bind, tri, TRI_VS } from '../shared/gl.js';
 import { bloomChain } from '../shared/glow.js';
+import { OUTPUT } from '../shared/output.js';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -87,7 +88,7 @@ uniform vec4 uFloor;
 uniform vec3 uSweep;
 uniform float uFrame, uBloomK;
 float hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   vec2 v = vUv - 0.5;
   vec2 f = gl_FragCoord.xy;
@@ -104,7 +105,7 @@ void main() {
   float sx = (f.x - uSweep.x) / max(uSweep.y, 1.0);
   float col = exp(-sx * sx) * smoothstep(-uFloor.y * 0.35, 0.0, above) * exp(-max(above, 0.0) / (uFloor.y * 0.55));
   c += vec3(1.0, 0.92, 0.8) * uSweep.z * 0.09 * col;
-  c = film(c);
+  c = ouAces(c);
   c *= 1.0 - 0.5 * dot(v, v);
   c = pow(c, vec3(1.0 / 2.2));
   c += (hash(f + uFrame * 17.3) - 0.5) * 0.012;

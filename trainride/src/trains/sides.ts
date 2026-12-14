@@ -207,11 +207,13 @@ vec4 trainSide(vec3 W, float u, float len, float s, float lit, float sunK) {
   rough = mix(rough, rough * 0.5, uWet);
   // Light: the sun and sky by day; our panes, the lamps and the dark by night.
   vec3 day = sunC() * sunK * max(dot(N, uSun), 0.0) * 0.6 + skyA(N.y) * mix(0.6, 1.2, sunK) + sunC() * vec3(0.12, 0.11, 0.1) * mix(0.3, 1.0, sunK);
-  vec3 night = vec3(0.012) + vec3(1.0, 0.66, 0.36) * trainLight(W) * 0.25;
+  // Our panes light its body only faintly across the gap.
+  vec3 night = vec3(0.008) + vec3(1.0, 0.66, 0.36) * trainLight(W) * 0.1;
   vec3 spec = sunC() * uDay * sunK * ggxSpec(N, E, uSun, rough, f0) * 0.6;
   for (int i = 0; i < ${NL}; i++) {
-    vec3 L = uLP[i].xyz - W;
-    float a = uLP[i].w * 2.5 / (dot(L, L) + 1.0);
+    // The mast lamp hangs 4 m up and lights the side from above.
+    vec3 L = uLP[i].xyz + vec3(0.0, 3.9, 0.0) - W;
+    float a = uLP[i].w * 1.2 / (dot(L, L) + 1.0) * max(dot(N, normalize(L)), 0.0);
     night += LAMPC * a;
     spec += LAMPC * a * ggxSpec(N, E, normalize(L), rough, f0) * 1.5;
   }
@@ -235,7 +237,8 @@ vec4 trainSide(vec3 W, float u, float len, float s, float lit, float sunK) {
     if (h.y > ceilY) {
       float th = (ceilY - y) / max(V.y, 0.001);
       float dep = -(V.z * th);
-      inside = roomLit * (0.5 + 2.4 * lit * smoothstep(0.28, 0.1, abs(dep - 1.3)));
+      // The light strip runs down the middle; it burns bright enough to glow.
+      inside = roomLit * (0.35 + 4.0 * lit * smoothstep(0.22, 0.08, abs(dep - 1.3)));
     } else if (h.y < floorY) {
       inside = roomLit * 0.16;
     } else {
@@ -247,16 +250,31 @@ vec4 trainSide(vec3 W, float u, float len, float s, float lit, float sunK) {
       float ly = h.y - (h.y > 0.1 ? 1.05 : -0.85);
       vec3 view = mix(vec3(0.05, 0.06, 0.045), skyCol(vec3(0.0, 0.2, -1.0)) * 0.9, smoothstep(-0.25, 0.3, ly)) * 0.5;
       // Under a roof the far windows show the dim hall, not the sky.
-      vec3 beyond = mix(vec3(0.02, 0.025, 0.035), mix(vec3(0.035, 0.035, 0.04), view, sunK), uDay);
+      // By night the far glass mirrors the lit saloon, dim and warm.
+      vec3 beyond = mix(vec3(0.006, 0.006, 0.01) + roomLit * 0.05, mix(vec3(0.035, 0.035, 0.04), view, sunK), uDay);
+      // The far wall takes the strip's light from above and darkens toward the floor.
+      float wy = clamp((h.y - floorY) / (ceilY - floorY), 0.0, 1.0);
+      float wallK = mix(0.18, 0.7, smoothstep(0.25, 1.0, wy));
+      // A luggage rack throws a dark line below the ceiling.
+      wallK *= 1.0 - 0.6 * smoothstep(0.03, 0.0, abs(wy - 0.84));
       // By day the saloon is dim against the bright outside.
-      inside = mix(roomLit * mix(0.6, 0.32, uDay), beyond, fw);
+      inside = mix(roomLit * wallK * mix(1.0, 0.5, uDay), beyond, fw);
     }
     // Seat backs at mid depth, rows every 1.9 m, below the sill; each has a rounded top.
     vec3 m = W + V * (1.0 / max(-V.z, 0.05));
     float sr = fract((u + m.x - W.x) / 1.9) - 0.21;
     float stop = floorY + 0.62 + 0.12 * sqrt(max(1.0 - sr * sr / 0.044, 0.0));
     float seat = smoothstep(stop + 0.02, stop - 0.02, m.y) * step(floorY, m.y) * smoothstep(0.21, 0.18, abs(sr));
-    inside = mix(inside, roomLit * vec3(0.2, 0.21, 0.25), seat);
+    // The strip lights the seat tops; the backs shade toward the floor.
+    vec3 cloth = vec3(0.26, 0.18, 0.15) * mix(0.25, 1.0, smoothstep(stop - 0.6, stop - 0.02, m.y));
+    inside = mix(inside, roomLit * cloth, seat);
+    // Some seats hold a passenger: a dark head and shoulders above the seat back.
+    float row = floor((u + m.x - W.x) / 1.9 - 0.21 + 0.5);
+    float held = step(tsHash(row * 3.7 + (y > 0.1 ? 11.0 : 0.0)), 0.45);
+    float px = sr * 1.9 + 0.08 * (tsHash(row + 5.0) - 0.5), py = m.y - stop;
+    float head = smoothstep(0.115, 0.095, length(vec2(px, py - 0.3)));
+    float torso = smoothstep(0.03, 0.0, max(abs(px) - 0.2, py - 0.16)) * step(-0.05, py);
+    inside = mix(inside, roomLit * vec3(0.07, 0.065, 0.06), max(head, torso) * held * step(floorY, m.y));
     // At speed the saloon blurs to its average.
     inside = mix(inside, roomLit * 0.5, smoothstep(0.3, 2.0, s));
   }
@@ -472,11 +490,13 @@ vec4 trainSide(vec3 W, float u, float len, float s, float lit, float sunK) {
   rough = mix(rough, rough * 0.5, uWet);
   // Light: the sun and sky by day; our panes, the lamps and the dark by night.
   vec3 day = sunC() * sunK * max(dot(N, uSun), 0.0) * 0.6 + skyA(N.y) * mix(0.6, 1.2, sunK) + sunC() * vec3(0.12, 0.11, 0.1) * mix(0.3, 1.0, sunK);
-  vec3 night = vec3(0.012) + vec3(1.0, 0.66, 0.36) * trainLight(W) * 0.25;
+  // Our panes light its body only faintly across the gap.
+  vec3 night = vec3(0.008) + vec3(1.0, 0.66, 0.36) * trainLight(W) * 0.1;
   vec3 spec = sunC() * uDay * sunK * ggxSpec(N, E, uSun, rough, f0) * 0.6;
   for (int i = 0; i < ${NL}; i++) {
-    vec3 L = uLP[i].xyz - W;
-    float a = uLP[i].w * 2.5 / (dot(L, L) + 1.0);
+    // The mast lamp hangs 4 m up and lights the side from above.
+    vec3 L = uLP[i].xyz + vec3(0.0, 3.9, 0.0) - W;
+    float a = uLP[i].w * 1.2 / (dot(L, L) + 1.0) * max(dot(N, normalize(L)), 0.0);
     night += LAMPC * a;
     spec += LAMPC * a * ggxSpec(N, E, normalize(L), rough, f0) * 1.5;
   }
@@ -500,7 +520,8 @@ vec4 trainSide(vec3 W, float u, float len, float s, float lit, float sunK) {
     if (h.y > ceilY) {
       float th = (ceilY - y) / max(V.y, 0.001);
       float dep = -(V.z * th);
-      inside = roomLit * (0.5 + 2.4 * lit * smoothstep(0.28, 0.1, abs(dep - 1.3)));
+      // The light strip runs down the middle; it burns bright enough to glow.
+      inside = roomLit * (0.35 + 4.0 * lit * smoothstep(0.22, 0.08, abs(dep - 1.3)));
     } else if (h.y < floorY) {
       inside = roomLit * 0.16;
     } else {
@@ -512,16 +533,31 @@ vec4 trainSide(vec3 W, float u, float len, float s, float lit, float sunK) {
       float ly = h.y - (h.y > 0.1 ? 1.05 : -0.85);
       vec3 view = mix(vec3(0.05, 0.06, 0.045), skyCol(vec3(0.0, 0.2, -1.0)) * 0.9, smoothstep(-0.25, 0.3, ly)) * 0.5;
       // Under a roof the far windows show the dim hall, not the sky.
-      vec3 beyond = mix(vec3(0.02, 0.025, 0.035), mix(vec3(0.035, 0.035, 0.04), view, sunK), uDay);
+      // By night the far glass mirrors the lit saloon, dim and warm.
+      vec3 beyond = mix(vec3(0.006, 0.006, 0.01) + roomLit * 0.05, mix(vec3(0.035, 0.035, 0.04), view, sunK), uDay);
+      // The far wall takes the strip's light from above and darkens toward the floor.
+      float wy = clamp((h.y - floorY) / (ceilY - floorY), 0.0, 1.0);
+      float wallK = mix(0.18, 0.7, smoothstep(0.25, 1.0, wy));
+      // A luggage rack throws a dark line below the ceiling.
+      wallK *= 1.0 - 0.6 * smoothstep(0.03, 0.0, abs(wy - 0.84));
       // By day the saloon is dim against the bright outside.
-      inside = mix(roomLit * mix(0.6, 0.32, uDay), beyond, fw);
+      inside = mix(roomLit * wallK * mix(1.0, 0.5, uDay), beyond, fw);
     }
     // Seat backs at mid depth, rows every 1.9 m, below the sill; each has a rounded top.
     vec3 m = W + V * (1.0 / max(-V.z, 0.05));
     float sr = fract((u + m.x - W.x) / 1.9) - 0.21;
     float stop = floorY + 0.62 + 0.12 * sqrt(max(1.0 - sr * sr / 0.044, 0.0));
     float seat = smoothstep(stop + 0.02, stop - 0.02, m.y) * step(floorY, m.y) * smoothstep(0.21, 0.18, abs(sr));
-    inside = mix(inside, roomLit * vec3(0.2, 0.21, 0.25), seat);
+    // The strip lights the seat tops; the backs shade toward the floor.
+    vec3 cloth = vec3(0.26, 0.18, 0.15) * mix(0.25, 1.0, smoothstep(stop - 0.6, stop - 0.02, m.y));
+    inside = mix(inside, roomLit * cloth, seat);
+    // Some seats hold a passenger: a dark head and shoulders above the seat back.
+    float row = floor((u + m.x - W.x) / 1.9 - 0.21 + 0.5);
+    float held = step(tsHash(row * 3.7 + (y > 0.1 ? 11.0 : 0.0)), 0.45);
+    float px = sr * 1.9 + 0.08 * (tsHash(row + 5.0) - 0.5), py = m.y - stop;
+    float head = smoothstep(0.115, 0.095, length(vec2(px, py - 0.3)));
+    float torso = smoothstep(0.03, 0.0, max(abs(px) - 0.2, py - 0.16)) * step(-0.05, py);
+    inside = mix(inside, roomLit * vec3(0.07, 0.065, 0.06), max(head, torso) * held * step(floorY, m.y));
     // At speed the saloon blurs to its average.
     inside = mix(inside, roomLit * 0.5, smoothstep(0.3, 2.0, s));
   }

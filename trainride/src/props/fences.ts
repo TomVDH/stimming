@@ -3,7 +3,7 @@ import './houses.ts';
 import * as THREE from 'three';
 import { TILE, f8, rnd } from '../world/base.ts';
 import { ROADS } from '../world/roads.ts';
-import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
+import { HIDE, PW, joinParts, kind, placer, propMesh } from './kit.ts';
 
 {
   // Fences: runs of 4 m timber segments, most along the line, some leading away.
@@ -27,6 +27,7 @@ import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
     [new THREE.BoxGeometry(4.0, 0.08, 0.05).translate(2, 0.45, 0), 1],
     [new THREE.BoxGeometry(4.0, 0.08, 0.05).translate(2, 0.92, 0), 1],
   ]);
+  kind('fence');
   propMesh(geo, fences, /* glsl */`
   void main() {
     vec4 q = inst();
@@ -84,6 +85,7 @@ import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
       [new THREE.BoxGeometry(0.12, 0.85, 0.1).translate(0, 0.37, 0), 2],
       [new THREE.BoxGeometry(0.12, 0.25, 0.1).translate(-0.09, 0.6, 0), 3],
     ]);
+    kind('roadside');
     propMesh(geo, side, /* glsl */`
     varying vec3 vLo;
     void main() {
@@ -139,6 +141,7 @@ import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
     return vec4(xz.x, land(xz), xz.y, a.w + 10.0);
   }`);
   const geo = joinParts([[new THREE.CylinderGeometry(0.66, 0.66, 1.25, 16).rotateZ(Math.PI / 2).translate(0, 0.6, 0), 0]]);
+  kind('bale');
   propMesh(geo, bales, /* glsl */`
   void main() {
     vec4 q = inst();
@@ -175,6 +178,7 @@ import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
     [new THREE.CylinderGeometry(0.11, 0.15, 9.6, 6).translate(0, 4.6, 0), 0],
     [new THREE.BoxGeometry(0.14, 0.12, 1.9).translate(0, 8.7, 0), 0],
   ]);
+  kind('pole');
   propMesh(geo, poles, /* glsl */`
   void main() {
     vec4 q = inst();
@@ -199,6 +203,7 @@ import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
   wg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   wg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   wg.setAttribute('part', new THREE.Float32BufferAttribute(T, 1));
+  kind('pole');
   propMesh(wg, poles, /* glsl */`
   varying float vA;
   void main() {

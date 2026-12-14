@@ -1,10 +1,34 @@
-import { MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, ShaderMaterial, Vector4, type Texture } from 'three';
+import { CanvasTexture, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, ShaderMaterial, Vector4, type Texture } from 'three';
 import { PAL, SET_COLS, col3, linear } from '../../colour.ts';
 import { addGrain, type Rim } from '../../shaders/grain.ts';
 import { SCREEN_FS, SCREEN_VS } from '../../shaders/screen.ts';
 import { TC } from '../../shaders/atlas.ts';
 
 /* ---------- set materials ---------- */
+// A small woven bump map, built once; each thread is a soft ridge, over and under.
+let weave: CanvasTexture | null = null;
+function weaveTexture() {
+  if (weave) return weave;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!, im = g.createImageData(64, 64);
+  const P = 4;
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const tx = Math.floor(x / P), ty = Math.floor(y / P);
+    // Even cells show the horizontal thread, odd cells the vertical one.
+    const horiz = (tx + ty) % 2 === 0;
+    const u = horiz ? ((y % P) + 0.5) / P : ((x % P) + 0.5) / P;
+    const v = 70 + 150 * Math.sin(Math.PI * u) * (horiz ? 1 : 0.85) + (((x * 7 + y * 13) % 5) - 2) * 3;
+    const i = (y * 64 + x) * 4;
+    im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
+    im.data[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  weave = new CanvasTexture(c);
+  weave.wrapS = weave.wrapT = RepeatWrapping;
+  weave.anisotropy = 4;
+  return weave;
+}
 // Parts every set shares: trim, chrome, dark plastic, cords and the keyboard ring.
 export function setMaterials() {
   return {
@@ -19,6 +43,11 @@ export function setMaterials() {
     dark: addGrain(new MeshPhysicalMaterial({
       color: col3(PAL.dark), roughness: 0.58, sheen: 0.4, sheenRoughness: 0.7, sheenColor: col3(linear(0.3, 0.04, 250)), envMapIntensity: 0.4,
     }), 0.1),
+    // Speaker cloth is dark, woven and fuzzy at grazing angles.
+    cloth: new MeshPhysicalMaterial({
+      color: col3(linear(0.17, 0.01, 70)), roughness: 0.9, sheen: 0.6, sheenRoughness: 0.8, sheenColor: col3(linear(0.34, 0.014, 70)),
+      bumpMap: weaveTexture(), bumpScale: 1.5, envMapIntensity: 0.3,
+    }),
     // Cords and hooks are dull steel.
     cord: new MeshStandardMaterial({ color: col3(linear(0.44, 0.015, 280)), metalness: 0.6, roughness: 0.42, envMapIntensity: 0.5 }),
     ring: new MeshBasicMaterial({ color: col3(linear(0.84, 0.13, 205)), depthTest: false, transparent: true }),

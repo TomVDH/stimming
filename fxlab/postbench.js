@@ -11,7 +11,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { bloomPass, dofPass, filmGrade } from '../shared/three-post.js';
 import { oklchRgb } from '../shared/stim.js';
-import { buildStage } from './stage.js';
+import { standardStage } from './stages.js';
 
 // Observatory's grade look; the knobs move vignette and grain.
 const LOOK = { tint: [0.0008, 0.0009, 0.0016], vig: 0.6, vigIn: 0.38, grain: 0.075 };
@@ -25,6 +25,7 @@ const ROWS = [-4, -9, -15, -23, -34, -50];
 export async function postBench(after) {
   const renderer = new THREE.WebGLRenderer({ antialias: false });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
   const canvas = renderer.domElement;
   // The page's canvas rule sets display, so hidden alone does not hide it.
   canvas.style.display = 'none';
@@ -92,7 +93,7 @@ export async function postBench(after) {
   composer.addPass(new OutputPass());
 
   let shown = false;
-  // The Scene pick (stimming-l9aj): Standard swaps in the street-corner stage, Own keeps the yard.
+  // The Scene pick (stimming-l9aj): Standard swaps in the standard stage, Own keeps the yard.
   let stageScene = null, stageSt = null, currentScene = 1;
   const draw = () => {
     // The grain moves with each drawn frame.
@@ -118,7 +119,9 @@ export async function postBench(after) {
         currentScene = v.scene;
         if (v.scene === 0) {
           if (!stageSt) {
-            stageSt = buildStage(THREE, { hour: 0 });
+            stageSt = standardStage(THREE, { hour: 0 });
+            // The diorama loads after the first frame; the frame draws again with it.
+            stageSt.ready.then(() => { if (shown) draw(); });
             stageScene = new THREE.Scene();
             stageScene.add(stageSt.group);
             stageScene.background = stageSt.background;

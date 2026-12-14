@@ -18,7 +18,9 @@ S tier (`AGENTS.md`, Taste). The look and the feel must not change in a port.
 
 ## Idea
 
-A packed cluster of 22 to 34 googly eyes on a dusky stage. Each pupil is a free disc in a clear dome: it falls with gravity, rattles on the rim and ticks.
+A packed cluster of googly eyes on a dusky stage. The first deal is 22 to 34 round eyes with black pupils. Each pupil is a free disc in a clear dome: it falls with gravity, rattles on the rim and ticks.
+Shuffle deals 3 to 300 eyes (log-uniform), and sometimes new backings (square, hexagon, octagon, star, heart, oval) and iris colours (12). The dome stays round and shrinks to fit the shape.
+Any deal has rare pupils: 2.5% cat slits and 1.5% goat bars, each in its own iris.
 The eyes watch the pointer, blink, stare at a partner, get bored and get dizzy when the pointer circles them.
 
 ## Controls
@@ -100,7 +102,7 @@ One pass to the screen, no render targets. Blending is premultiplied (`ONE`, `ON
 | 4. Lifted eye | Screen | Passes 2 and 3 again for one eye | A held eye draws last, so it shades the eyes under it |
 | 5. Gaze mark | Screen | `RING_VS` + `RING_FS` (`:871`) | Keyboard only: a small ring in the focus colour |
 
-Instance data: 20 floats per eye, 48 eyes at most (`writeInst`).
+Instance data: 28 floats per eye, 300 eyes at most (`writeInst`).
 
 ### Uniforms
 

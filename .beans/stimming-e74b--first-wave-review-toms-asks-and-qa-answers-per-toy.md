@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-12-13T10:07:06Z
-updated_at: 2026-12-13T12:54:36Z
+updated_at: 2026-12-14T03:21:45Z
 ---
 
 Master bean for the 2026-12-13 first-wave toy reviews (99 files in ____reviews).
@@ -30,6 +30,8 @@ Answers (Tom, 2026-12-13):
 3. Apocalyptic easter eggs (Fireball, Impact): all stay, may be redeveloped.
 4. Storm: random, plus a tap.
 5. Wing light: no cursor follow. Realism.
+
+Bean: stimming-ontp (stock taken, plan written; waiting for Tom's go).
 
 ### Pressure washer (`washer`)
 
@@ -99,6 +101,8 @@ Answers (Tom, 2026-12-13):
 4. Distant clouds: borrow Window seat's storm cells (Railgun `cellmarch.glsl`, clouddeck layers).
 5. Time of day: move to the shared module.
 
+Railgun: Bean: stimming-5djl. Stock taken and plan written (2026-12-13). Nothing built.
+
 ### Soup cauldron (`cauldron`)
 
 Asks: fix the soup of the night menu; stateful loading; varied ingredients on spawn; bake what can be baked; redo the floor; expandable tray per category (as Planetarium); better fire and bubbling sounds; a final pass on the soup shader (name: soup shader, reusable); test every ingredient; 15 more ingredients (zany, forbidden, toy references); flame colour per ingredient; more easter eggs per ingredient; refine the rim specks.
@@ -109,6 +113,8 @@ Answers (Tom, 2026-12-13):
 3. Soup shader to shared: after the final pass.
 4. Flame colours: real chemistry, forbidden ingredients playful.
 5. Ingredient testing: a checklist run first, then Tom signs off.
+
+Soup cauldron: Bean: stimming-9i36. Stock taken and plan written (2026-12-13). Nothing built.
 
 ### Fire (`fire`)
 
@@ -197,6 +203,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 3. Sound: soft breath on blow, glassy pops pitched by size.
 4. Depth: bubbles drift up to about 3 m before popping.
 5. Controls: move, hold, hold-in-place replace the current scheme.
+
+Bean: stimming-y91w. Stock taken, plan written; nothing built.
 
 ### Fake Cash (`fakecash`)
 
@@ -322,6 +330,8 @@ Answers (Tom, 2026-12-13):
 3. Bar: rotation and mirror count only.
 4. A real rendered object chamber.
 5. Done after this.
+
+Bean: stimming-y29z. Done: Turn slider, Chamber tray with 6 chambers and 5 colour sets; icon left for an icon round.
 
 ### Lava lamp (`lava`)
 
@@ -506,6 +516,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 3. Sizes: tiny to plate-sized.
 4. Colours: 12 irises; rare cat and goat pupils.
 5. Nothing else.
+
+Bean: stimming-yl0f. Done: all five; variety comes on Shuffle, the first deal stays classic.
 
 ### Beer pour (`beer`)
 
@@ -712,6 +724,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 4. Sound: soft wind in leaves, tapers low unless touched; slow TV, 10-minute timeout.
 5. Hold: wind follows the cursor, most visible in the blurry gobo area.
 
+Bean: stimming-yvw0. Done: 10-minute timeout, sound taper, hold steers the wind.
+
 ### Lichtenberg burn (`lichtenberg`)
 
 Exists today: Acrylic, Board, Panel; Voltage, Branching, Ember life, Glow.
@@ -733,6 +747,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 3. PBR: nickel, gold, black chrome.
 4. Shapes: sphere, cube, cylinder, plus the existing ring.
 5. Field lines stay.
+
+Bean: stimming-1xht. Done: all five; Finish in the bar, Shape and Size in Settings.
 
 ### Marbling (`marble`)
 
@@ -838,6 +854,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 Answers (Tom, 2026-12-13):
 1. Hold and drag over a big bubble pops it; no re-click.
 2. Nothing else.
+
+Bean: stimming-bknp. Done: a held drag bursts big bubbles.
 
 ### Pottery wheel (`pottery`)
 
@@ -1022,6 +1040,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 4. Keep Reef and Stripes.
 5. Rename to Animal coats.
 
+Bean: stimming-dqcu. Done: all five; Giraffe needs Tom's look.
+
 ### Wave machine (`wavemachine`)
 
 Exists today: Weights, Flick, Still.
@@ -1091,3 +1111,5 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 
 - TV tree second ominous tree (TV1): Claude's pick, Tom asked for it 2026-12-13: a bare birch in a snowy Eastern Bloc forest at night, old CRTs hung in its branches, test cards and anthem tones, a lone sodium lamp. Pairs with the cornfield American gothic tree.
 - Review of Claude's 15 cauldron ingredients (see the duplicates table).
+
+Lava: Bean: stimming-uit8. Done: slow TV (10 min), finishes, four hidden fillings, 20% taller, bedroom far view (V).

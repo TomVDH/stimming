@@ -49,6 +49,10 @@ To write.
 
 To write.
 
+Model bench: `?sheet` shows one recurring object at a time, like City lab. Rows: Kind, Variant, Instance, Light, Turn, Swing. `?sheet=<kind>` opens one kind. Border Run has the same bench.
+
+QA: `?still` holds our train; `&oppat=-60` parks the oncoming train beside the window.
+
 ## Renderer and libraries
 
 - Stack type: Scene. three.js 0.170 on WebGL2, from the importmap.

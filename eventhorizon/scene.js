@@ -5,6 +5,7 @@
 import { TRI_VS, program, linked, target, free, bind, tri } from '../shared/gl.js';
 import { bloomChain } from '../shared/glow.js';
 import { GRADE } from '../shared/grade.js';
+import { OUTPUT } from '../shared/output.js';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -256,10 +257,10 @@ uniform vec2 uRes;
 in vec2 vUv;
 out vec4 o;
 ${GRADE}
-vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   vec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;
-  c = film(c * uExp);
+  c = ouAces(c * uExp);
   c *= gdVignette(vUv, uRes.x / uRes.y, 0.5, 0.3);
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
   c += (gdHash(gl_FragCoord.xy + vec2(uFrame * 37.0, uFrame * 91.0)) - 0.5) * 0.014;

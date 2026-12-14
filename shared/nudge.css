@@ -1,0 +1,46 @@
+/* Nudge: one hint line in the Bar v3 voice (shared/nudge.ts).
+   Slab 800 caps with the bar's dark edge, centred in the lower stage.
+   It lands and leaves in the bar's flash beats; it never takes a click. */
+.sg-ui .stim-nudge {
+  position: absolute; left: 50%; z-index: 3; translate: -50% 50%;
+  bottom: max(calc(var(--pad, 12px) + var(--h, 44px) + 56px), 22%);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  max-width: min(calc(100% - 32px), 640px); min-height: var(--h, 44px); margin: 0; padding: 6px 12px; box-sizing: border-box;
+  isolation: isolate; transform-origin: 50% 50%;
+  pointer-events: none; user-select: none; visibility: hidden;
+}
+.sg-ui .stim-nudge.is-on { visibility: visible; }
+.sg-ui .stim-nudge > span { -webkit-text-stroke: var(--edge, 3.5px) var(--ink); paint-order: stroke fill; }
+/* A long line wraps to balanced lines; the flash box grows with it. */
+.sg-ui .stim-nudge > span { line-height: 1.3; text-align: left; text-wrap: balance; }
+.sg-ui .stim-nudge > :not(span, .sg-box) { flex: none; }
+.sg-ui .stim-nudge.is-boxed > span { -webkit-text-stroke: 0; }
+/* At rest the box has parted: its hairline ends must not show. */
+.sg-ui .stim-nudge:not(.is-boxed) > .sg-box { visibility: hidden; }
+/* The keyboard drawing and the How to play keycaps sit on the line's middle. */
+.sg-ui .stim-nudge > svg { flex: none; width: 40px; height: 24px; stroke-width: 1.4; }
+/* An icon line: one line drawing, the height of a keycap. */
+.sg-ui .stim-nudge > svg.nudge-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1px var(--ink, #000)); }
+.sg-ui .stim-nudge > svg.nudge-icon .solid { fill: currentColor; stroke: none; }
+.sg-ui .stim-nudge.is-boxed > svg.nudge-icon { filter: none; }
+.sg-ui .stim-nudge { color: var(--fg, #fff); }
+.sg-ui .stim-nudge .sg-input, .sg-ui .stim-nudge kbd { color: inherit; }
+/* A light backdrop takes black ink with a white edge, never a colour negative. */
+.sg-ui .stim-nudge.is-light { color: oklch(0.05 0.01 275); }
+.sg-ui .stim-nudge.is-light > span { -webkit-text-stroke-color: #fff; }
+.sg-ui .stim-nudge.is-light > svg { color: inherit; }
+/* Its flash box is black and plain; the words lie white on top of it. */
+.sg-ui .stim-nudge.is-light > .sg-box { mix-blend-mode: normal; background: linear-gradient(90deg, #000 calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #000 0); }
+.sg-ui .stim-nudge.is-light > :not(.sg-box) { position: relative; z-index: 3; }
+.sg-ui .stim-nudge.is-light.is-boxed { color: #fff; }
+/* Keycaps here are outlines (keycaps.css); the edge keeps them clear on any scene. */
+.sg-ui .stim-nudge .sg-key { -webkit-text-stroke: 2.5px var(--ink, #000); paint-order: stroke fill; filter: drop-shadow(0 0 1px var(--ink, #000)); }
+.sg-ui .stim-nudge.is-light .sg-key { -webkit-text-stroke-color: #fff; filter: drop-shadow(0 0 1px #fff); }
+.sg-ui .stim-nudge.is-boxed .sg-key { -webkit-text-stroke: 0; filter: none; }
+/* Without the bar the line sits in the page's own foot. */
+body > .stim-nudge {
+  position: fixed; left: 50%; bottom: 22%; translate: -50% 50%; display: flex; align-items: center; gap: 10px; margin: 0;
+  font: 800 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.06em; text-transform: uppercase;
+  color: #fff; pointer-events: none; visibility: hidden;
+}
+body > .stim-nudge.is-on { visibility: visible; }

@@ -58,7 +58,7 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--lava" id="stage" tabindex="0" role="application" aria-label="A lava lamp on a desk. Click a blob to pop it. Drag a blob to move it. Drag across a blob to slice it. Drag the pool of wax to pull a blob from it. Hold the liquid to warm the wax. Hold the base to warm the wax. Drag the metal to move the lamp. Drag beside the lamp to turn it. Press F to flip the lamp. Hold Space to shake the lamp. Press the left and right arrow keys to rock the lamp. Press 1 to 8 to change the colour.">
+    <div class="stage stage--lava" id="stage" tabindex="0" role="application" aria-label="A lava lamp on a desk. Click a blob to pop it. Drag a blob to move it. Drag across a blob to slice it. Drag the pool of wax to pull a blob from it. Hold the liquid to warm the wax. Hold the base to warm the wax. Drag the metal to move the lamp. Drag beside the lamp to turn it. Press F to flip the lamp. Press V to step back into the room. Hold Space to shake the lamp. Press the left and right arrow keys to rock the lamp. Press 1 to 8 to change the colour.">
       <canvas aria-hidden="true"></canvas>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
@@ -69,6 +69,9 @@
 <script type="module">
 import { gsap } from 'gsap';
 import { initPage, sound, audioKit, reduced, onReducedChange, linFit, onQuality, pixelRatio, quality, stage, idle } from '../shared/stim.js';
+import { OUTPUT } from '../shared/output.js';
+import { slowTV } from '../shared/slowtv.js';
+import { SKY } from '../shared/sky.js';
 stage('libs');
 // Each dot shows the wax over its liquid.
 const dot = (w, l) => `linear-gradient(135deg, oklch(${w}) 0 50%, oklch(${l}) 50% 100%)`;
@@ -90,20 +93,43 @@ const store = {
 };
 const savedColour = COLOURS.some(o => o.value === store.get(COLOUR_KEY)) ? store.get(COLOUR_KEY) : 'classic';
 // Handlers bind once the lamp exists.
-const act = { colour() {}, flip() {}, shake() {}, still() {} };
+const act = { colour() {}, finish() {}, flip() {}, shake() {}, still() {}, view() {} };
+// The lamp's metal: base colour, roughness, sparkle, and a shader mode.
+const FINISHES = {
+  chrome: { f0: [0.78, 0.78, 0.8], rough: 0, spark: 0, mode: 0 },
+  brass: { f0: [0.91, 0.78, 0.45], rough: 0.3, spark: 0, mode: 1 },
+  matte: { f0: [0.04, 0.04, 0.04], rough: 1, spark: 0, mode: 2 },
+  glitter: { f0: [0.5, 0.5, 0.5], rough: 0.25, spark: 1, mode: 3 },
+};
+let finish = 'chrome';
+// A running lamp stays warm ten minutes after the last touch.
+const tv = slowTV({
+  toy: 'lava', calmMs: 0, notice: false,
+  onWake: () => { resting = false; sync(); },
+});
 const ui = initPage({ id: 'lava', bar: {
+  settings: [
+    { type: 'choice', id: 'finish', label: 'Finish', value: 'chrome', display: 'segments', persist: true, onPick: v => act.finish(v),
+      options: [{ value: 'chrome', label: 'Chrome' }, { value: 'brass', label: 'Brass' }, { value: 'matte', label: 'Matte black' }, { value: 'glitter', label: 'Glitter' }] },
+  ],
   choice: { label: 'Colour', value: savedColour, options: COLOURS, onPick: v => act.colour(v) },
   actions: [
     { verb: 'flip', key: 'F', onPress: () => act.flip() },
     { verb: 'shake', key: 'Space', hold: true, onDown: () => act.shake(), onUp: () => act.still() },
+    { verb: 'view', key: 'V', onPress: () => act.view() },
   ],
   quality: true,
+  dev: tv.devRows(),
   keys: [['click a blob', 'pop a blob'], ['drag a blob', 'move a blob'], ['drag across a blob', 'slice a blob'], ['hold the base', 'warm the wax']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click blob', 'Pop a blob'], ['drag blob', 'Move a blob'], ['drag liquid', 'Slice a blob'], ['drag pool', 'Pull a blob from the pool'],
     ['hold liquid', 'Warm the wax'], ['hold base', 'Warm the wax'], ['drag metal', 'Move the lamp'], ['drag beside', 'Turn the lamp'],
-    ['F', 'Flip the lamp'], ['space', 'Shake the lamp'], ['← →', 'Rock the lamp'], ['1-8', 'Change the colour']],
+    ['F', 'Flip the lamp'], ['space', 'Shake the lamp'], ['V', 'Step back into the room'], ['← →', 'Rock the lamp'], ['1-8', 'Change the colour']],
 } });
+{
+  const saved = ui.setting('finish')?.value;
+  if (FINISHES[saved]) finish = saved;
+}
 const panel = document.getElementById('stage'), canvas = panel.querySelector('canvas');
 let reduce = reduced();
 onReducedChange(v => { reduce = v; wake(); });
@@ -137,29 +163,53 @@ const PALS = {
   // Black wax in clear, warm water.
   ink: palette([0.24, 0.02, 280], [0.12, 0.02, 280], [0.82, 0.07, 85], [0.93, 0.04, 90]),
 };
+// Hidden fillings: five quick flips unlock them in turn; none persists.
+PALS.mercury = palette([0.82, 0.01, 250], [0.6, 0.015, 250], [0.6, 0.03, 240], [0.97, 0.01, 235]);
+PALS.glow = palette([0.95, 0.14, 150], [0.85, 0.2, 148], [0.3, 0.06, 160], [0.7, 0.05, 170]);
+PALS.galaxy = palette([0.7, 0.25, 340], [0.65, 0.14, 190], [0.2, 0.12, 295], [0.25, 0.1, 295]);
+PALS.gold = palette([0.85, 0.15, 85], [0.7, 0.15, 70], [0.35, 0.1, 60], [0.45, 0.12, 65]);
+const FILLS = ['mercury', 'glow', 'galaxy', 'gold'];
+// The bulb dims under a hidden filling; Glow carries the room itself.
+const FILL_LIGHT = [1, 1, 0.2, 0.6, 1];
+let fill = 0;
 let palName = savedColour;
 const pal = Float32Array.from(PALS[palName]);
 
 /* ---------- the lamp: units are lamp heights, y runs up the lamp ---------- */
 // The glass runs from Y0 to Y1; TH is its wall.
-const Y0 = 0.27, Y1 = 0.865, TH = 0.004, KB = 0.036, MAXB = 12, MINB = 6, MAXG = 4;
+// YK stretches the old 0.27 to 0.865 profile over the taller glass.
+const Y0 = 0.27, Y1 = 1.075, TH = 0.004, KB = 0.036, MAXB = 12, MINB = 6, MAXG = 4;
+const YK = 0.595 / (Y1 - Y0);
 // The glass profile: a wide bulb, then a long taper, with a soft shoulder.
 function prof(y) {
-  const l1 = 0.118 + (y - Y0) * 0.62, l2 = 0.212 - (y - 0.43) * 0.24;
+  const yo = Y0 + (y - Y0) * YK;
+  const l1 = 0.118 + (yo - Y0) * 0.62, l2 = 0.212 - (yo - 0.43) * 0.24;
   const h = clamp(0.5 + (0.5 * (l2 - l1)) / 0.07);
   return lerp(l2, l1, h) - 0.07 * h * (1 - h);
 }
 const inR = y => prof(y) - TH;
 const TOP = Y1 - TH - 0.003;
 // The lamp stands on the desk at y = 0 and turns about its middle.
-const PIV = 0.5;
-const CAM = { pos: [0, 0.6, 2.5], at: [0, 0.482, 0] };
+const PIV = 0.605;
+const CAM = { pos: [0, 0.705, 2.5], at: [0, 0.587, 0] };
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const norm3 = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const CZ = norm3(sub3(CAM.at, CAM.pos)), CX = norm3(cross3(CZ, [0, 1, 0])), CY = cross3(CX, CZ);
 const CAMD = Math.hypot(...sub3(CAM.pos, CAM.at));
 let tanF = 0.23, lens = 0;
+// The near camera stays as it was; the far camera is a second set of numbers.
+const NEAR = { pos: [...CAM.pos], at: [...CAM.at] };
+const view = { far: false, tw: null };
+// Aim the live camera; hit tests and the shader read these arrays.
+function aimCam(pos, at, roll = 0) {
+  CAM.pos = pos;
+  CAM.at = at;
+  const z = norm3(sub3(at, pos)), x0 = norm3(cross3(z, [0, 1, 0])), y0 = cross3(x0, z);
+  // A roll turns the picture about the view axis; hit tests read the same basis.
+  const c = Math.cos(roll), s = Math.sin(roll);
+  for (let i = 0; i < 3; i++) { CZ[i] = z[i]; CX[i] = c * x0[i] + s * y0[i]; CY[i] = c * y0[i] - s * x0[i]; }
+}
 // The key light comes from the upper left, in front.
 const KEY = norm3([-0.5, 0.72, 0.6]);
 
@@ -169,7 +219,7 @@ const KEY = norm3([-0.5, 0.72, 0.6]);
 const lamp = { th: 0, w: 0, rest: 0, grab: null, hand: false, tw: null, prev: 0, al: 0, wPrev: 0, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, shakeT: 0, shakeAge: 0 };
 const soft = (x, m) => m * Math.tanh(x / m);
 // The lamp's outline corners: base foot, cap top, cap rim.
-const FOOT = [[0.212, 0], [-0.212, 0], [0.076, 1], [-0.076, 1], [0.116, 0.862], [-0.116, 0.862]];
+const FOOT = [[0.212, 0], [-0.212, 0], [0.076, 1.21], [-0.076, 1.21], [0.116, 1.072], [-0.116, 1.072]];
 // How far the lamp must rise at an angle to clear the desk.
 function floorAt(c, s) {
   let lo = 0;
@@ -305,7 +355,7 @@ function swirl(px, py, pz, amp) {
 /* ---------- sound: Tone.js voices on the shared audio kit ---------- */
 const LEAD = 0.004;
 const kit = audioKit({ keys: new Set([' ', 'Enter', 'f', 'F', 'ArrowLeft', 'ArrowRight']) });
-let T = null, V = null, toneLoad = null, gloopNext = 0, humAt = 0, creakL = 0;
+let T = null, V = null, toneLoad = null, humAt = 0;
 const jit = x => 1 + (Math.random() * 2 - 1) * x;
 // The first live call loads Tone; the voices answer once it lands.
 function voices() {
@@ -324,63 +374,16 @@ function buildVoices() {
   for (const [f, db, type] of [[100, -6, 'sine'], [100.35, -12, 'sine'], [200, -16, 'sine'], [300, -28, 'triangle']]) {
     new T.Oscillator({ frequency: f, type, volume: db }).connect(hlp).start();
   }
-  // A stretching neck creaks: trembling noise in a narrow band.
-  const creak = new T.Gain(0).connect(kit.out);
-  const trem = new T.Tremolo({ frequency: 19, depth: 0.75 }).connect(creak).start();
-  const cf = new T.Filter({ type: 'bandpass', Q: 7, frequency: 240 }).connect(trem);
-  new T.Noise('pink').connect(cf).start();
-  // A moving lamp sloshes: brown noise through a moving lowpass.
-  const slosh = new T.Gain(0).connect(kit.out);
-  const sf = new T.Filter({ type: 'lowpass', frequency: 260, Q: 3 }).connect(slosh);
-  new T.Noise('brown').connect(sf).start();
-  // Gloops: sine voices with a pitch slide, taken in turn.
-  const gl = new T.Filter({ type: 'lowpass', frequency: 640, Q: 1.1 }).connect(kit.out);
-  const gloops = Array.from({ length: 4 }, () => new T.Synth({
-    oscillator: { partials: [1, 0.18] }, envelope: { attack: 0.014, decay: 0.24, sustain: 0, release: 0.1 }, volume: -8,
-  }).connect(gl));
-  // A landing thuds on the desk.
-  const thump = new T.MembraneSynth({ pitchDecay: 0.05, octaves: 3, envelope: { attack: 0.002, decay: 0.22, sustain: 0, release: 0.05 }, volume: -8 }).connect(kit.out);
-  return { hum, creak, cf, slosh, sf, gloops, gi: 0, thump };
+  return { hum };
 }
-// A warm low gloop marks each pinch, tear and merge.
-// It rises on a pinch and falls on a merge.
-function gloop(size, rise, k = 1) {
-  if (seeding || !sound.on) return;
-  const v = voices();
-  if (!v) return;
-  const t = kit.ac.currentTime + LEAD;
-  if (t < gloopNext) return;
-  gloopNext = t + rand(0.16, 0.3);
-  const f = lerp(190, 78, clamp((size - 0.02) / 0.04)) * jit(0.06);
-  const [f0, f1, f2] = rise ? [f * 0.78, f * 1.45, f * 1.3] : [f * 1.35, f * 0.95, f * 0.72];
-  const s = v.gloops[v.gi++ % v.gloops.length];
-  s.triggerAttackRelease(f0, 0.1, t, clamp(0.75 * k * jit(0.08)));
-  s.frequency.setValueAtTime(f0, t);
-  s.frequency.exponentialRampToValueAtTime(f1, t + 0.07);
-  s.frequency.exponentialRampToValueAtTime(f2, t + 0.26);
-}
-function thud(speed) {
-  if (seeding || !sound.on) return;
-  const v = voices();
-  if (v) v.thump.triggerAttackRelease(58, 0.1, kit.ac.currentTime + LEAD, clamp(speed / 3));
-}
-// Creak, slosh and hum follow the lamp each frame.
-function soundFrame(now, dt) {
+// The wax moves in silence: Tom wants no bouncy sounds, only the hum.
+function gloop() {}
+function thud() {}
+// The hum follows the heat; it is the only sound (Tom, 2026-12-13).
+function soundFrame(now) {
   if (!sound.on) return;
   const v = voices();
   if (!v) return;
-  let c = 0;
-  for (const b of blobs) {
-    if (!b.body || b.rejoin) continue;
-    c = Math.max(c, b.u * clamp((Math.abs(b.u - b.u0) / Math.max(dt, 1e-3)) * 1.5));
-    b.u0 = b.u;
-  }
-  creakL += (c - creakL) * (1 - Math.exp(-dt / 0.05));
-  v.creak.gain.rampTo(0.2 * creakL, 0.05);
-  v.cf.frequency.rampTo(200 + 260 * creakL, 0.05);
-  const sl = clamp(Math.abs(lamp.w) / 5 + Math.abs(pw) / 4 + Math.hypot(lamp.vx, lamp.vy) / 1.2 + LQ.E * 0.2);
-  v.slosh.gain.rampTo(0.55 * sl, 0.08);
-  v.sf.frequency.rampTo(180 + 420 * sl, 0.08);
   if (now - humAt > 250) {
     humAt = now;
     v.hum.gain.rampTo((0.015 + 0.024 * warm + 0.012 * fingers()) * heat, 0.35);
@@ -389,10 +392,9 @@ function soundFrame(now, dt) {
 
 /* ---------- the wax: blobs, a pool, heat and hands ---------- */
 const G = 0.38, T0 = 0.45, DRAG = 1.3, V0 = 9e-4;
-const IDLE = () => (reduce ? 25 : 150);
 // A lobe pulled from the pool hangs on this marker.
 const POOL = { pool: true };
-let blobs = [], poolV = V0, poolY = 0.325, heat = 1, warm = 0, spawnAcc = 0, simT = 0, idleT = 0, nextId = 1;
+let blobs = [], poolV = V0, poolY = 0.325, heat = 1, warm = 0, spawnAcc = 0, simT = 0, nextId = 1;
 let seeding = false, motion = 1, coldT = 0;
 const poolLevel = () => clamp(0.325 + (poolV - V0) * 14, 0.305, 0.35);
 // Height above the pool surface, along its normal.
@@ -406,7 +408,8 @@ function makeBlob(o) {
 }
 // A mound sits on the pool and rises along its normal as it grows.
 function placeMound(b, k) {
-  const o = -b.r * 0.55 + b.r * 0.8 * k;
+  // The stretched column lifts its centre, so its base stays on the pool.
+  const o = -b.r * 0.55 + b.r * 0.8 * k + (b.r * b.s - b.r) * 0.6;
   b.x = b.lat * pn[1] + pn[0] * o;
   b.y = poolY - b.lat * pn[0] + pn[1] * o;
 }
@@ -425,6 +428,8 @@ const squash = b => Math.max(0.55, b.s + b.j);
 const half = b => b.r * squash(b);
 const wide = b => b.r / Math.sqrt(squash(b));
 const size = b => (wide(b) + half(b)) / 2;
+// A pool-born blob stays tied to the pool over this gap.
+const pinchLen = b => 0.02 + 0.9 * b.r;
 function remove(b) {
   const i = blobs.indexOf(b);
   if (i >= 0) blobs.splice(i, 1);
@@ -592,7 +597,8 @@ function shedAll(h, facing) {
 }
 // Boblets ride the swirl, then the pool or a blob takes them back.
 function stepBoblets(h, burn) {
-  const kr = 1 - Math.exp(-h * 8);
+  // A heavy, slow response keeps droplets calm, not snowy.
+  const kr = 1 - Math.exp(-h * 3.5);
   let mv = 0;
   for (let i = nb - 1; i >= 0; i--) {
     const j = i * 3, r = BR[i];
@@ -604,13 +610,13 @@ function stepBoblets(h, burn) {
       if (BS[i] <= 0) { drop(i); continue; }
     } else if (BS[i] < 1) BS[i] = Math.min(1, BS[i] + h / 0.35);
     const heatIn = burn * (0.38 * Math.exp(-Math.max(poolDist(x, y) - r, 0) / 0.05) + 0.012);
-    const cool = 0.045 + 0.6 * sstep(0.68, 0.85, y);
+    const cool = 0.034 + 0.6 * sstep(Y1 - 0.185, Y1 - 0.015, y);
     BT[i] = clamp(BT[i] + (heatIn * (1.1 - BT[i]) - cool * BT[i]) * 3 * h);
     // Long after the shake, boblets cool and sink home.
     if (BA[i] > 25 && LQ.E < 0.05) BT[i] = Math.min(BT[i], 0.25);
     const rho = Math.hypot(x, z), R = Math.max(inR(y), 0.02);
-    const rise = 0.028 * heat * (1 - 2 * (rho / R) ** 2) + 0.3 * (BT[i] - T0) * (r / 0.008);
-    swirl(x, y, z, 1);
+    const rise = 0.02 * heat * (1 - 2 * (rho / R) ** 2) + 0.2 * (BT[i] - T0) * Math.sqrt(r / 0.008);
+    swirl(x, y, z, 0.4);
     BV[j] += (UF[0] + LQ.S[0] + rise * up[0] + lamp.w * (y - PIV) * 0.35 - BV[j]) * kr;
     BV[j + 1] += (UF[1] + LQ.S[1] + rise * up[1] - lamp.w * x * 0.35 - BV[j + 1]) * kr;
     BV[j + 2] += (UF[2] - BV[j + 2]) * kr;
@@ -652,7 +658,7 @@ function stepBoblets(h, burn) {
 }
 function step(h) {
   simT += h;
-  const asleep = idleT > IDLE();
+  const asleep = tv.state === 'settle' || tv.state === 'sleep';
   heat += ((asleep ? 0 : 1) - heat) * (1 - Math.exp(-h / (asleep ? 5 : 2.5)));
   if (heat < 0.01 && asleep) heat = 0;
   coldT = heat === 0 ? coldT + h : 0;
@@ -661,7 +667,7 @@ function step(h) {
   // A hand held on the base turns the bulb up; it cools slowly after.
   const holding = [...grabs.values()].some(g => g.warm);
   warm += ((holding ? 1 : 0) - warm) * (1 - Math.exp(-h / (holding ? 0.9 : 7)));
-  if (holding) idleT = 0;
+  if (holding) tv.touch();
   else if (warm < 0.004) warm = 0;
   const burn = heat * (1 + 1.6 * warm);
   lampStep(h);
@@ -734,6 +740,8 @@ function step(h) {
       b.r = nr;
       const k = (b.r - 0.014) / (b.rt - 0.014);
       b.T = Math.min(1, b.T + h * 0.08 * Math.max(burn, 0.2) + h * fh * 0.5);
+      // A dome first, then a column that stretches up.
+      b.s += (0.7 + 0.85 * k * k - b.s) * (1 - Math.exp(-h * 2.5));
       placeMound(b, k);
       b.vx = b.vy = 0;
       if ((k >= 1 && b.T > 0.58) || b.grab || !facing) { b.state = 'free'; b.vx = pn[0] * 0.004; b.vy = pn[1] * 0.004; }
@@ -747,12 +755,12 @@ function step(h) {
         b.state = 'free';
         b.into = null;
       } else {
-        const nr = Math.max(0, b.r - h * 0.035), dm = b.r ** 3 - nr ** 3, k = dm / (A.r ** 3 + dm);
+        const nr = Math.max(0, b.r - h * 0.026), dm = b.r ** 3 - nr ** 3, k = dm / (A.r ** 3 + dm);
         // The receiver takes each share of mass, momentum and heat.
         for (const q of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'T']) A[q] = lerp(A[q], b[q], k);
         A.r = A.rt = Math.cbrt(A.r ** 3 + dm);
         b.r = nr;
-        const pull = 1 - Math.exp(-h * 2.6);
+        const pull = 1 - Math.exp(-h * 1.6);
         b.x += (A.x - b.x) * pull;
         b.y += (A.y - b.y) * pull;
         b.z += (A.z - b.z) * pull;
@@ -769,13 +777,13 @@ function step(h) {
     }
     if (b.state === 'sink') {
       // The pool swallows the blob slowly.
-      const nr = Math.max(0, b.r - h * 0.028);
+      const nr = Math.max(0, b.r - h * 0.02);
       poolV += b.r ** 3 - nr ** 3;
       b.r = nr;
       const go = (-b.r * 0.4 - poolDist(b.x, b.y)) * (1 - Math.exp(-h * 3));
       b.x += pn[0] * go;
       b.y += pn[1] * go;
-      b.s += (0.85 - b.s) * (1 - Math.exp(-h * 2));
+      b.s += (0.6 - b.s) * (1 - Math.exp(-h * 1.5));
       if (b.r < 0.008) { poolV += b.r ** 3; remove(b); }
       act += 0.01;
       continue;
@@ -790,9 +798,12 @@ function step(h) {
     // Wax heats over the bulb and cools under the cap.
     const gap = poolDist(b.x, b.y) - half(b);
     const heatIn = burn * (0.38 * Math.exp(-Math.max(gap, 0) / 0.05) + 0.012) + 1.4 * fh;
-    const cool = 0.045 + 0.6 * sstep(0.68, 0.85, b.y + half(b) * 0.5);
+    const cool = 0.034 + 0.6 * sstep(Y1 - 0.185, Y1 - 0.015, b.y + half(b) * 0.5);
     b.T = clamp(b.T + (heatIn * (1.1 - b.T) - cool * b.T) * Math.pow(0.04 / b.r, 0.7) * h);
-    const buoy = G * (b.T - T0);
+    // Warm wax surges and lags; cool wax sinks slower than warm wax rises.
+    const dT = b.T - T0, buoy = G * dT * (dT < 0 ? 0.7 : 1 + 0.12 * Math.sin(simT * 0.37 + b.id * 2.1));
+    // Under the cap a riser slows before it stops.
+    const nearTop = sstep(TOP - 0.1, TOP, b.y + half(b));
     // The liquid rises over the bulb and sinks by the glass.
     const plume = 0.028 * heat * (1 + warm) * (1 - 2 * (rho / R) ** 2), sw = 0.012 * heat;
     swirl(b.x, b.y, b.z, 0.6);
@@ -801,7 +812,7 @@ function step(h) {
     const uy = plume * up[1] - lamp.w * b.x * 0.35 + UF[1] + LQ.S[1];
     const uz = sw * Math.cos(simT * 0.17 + b.id * 2.3 + b.y * 7) + UF[2];
     const kd = DRAG * Math.pow(0.04 / b.r, 1.2);
-    let ax = (ux - b.vx) * kd + buoy * up[0] + fx, ay = (uy - b.vy) * kd + buoy * up[1] + fy, az = (uz - b.vz) * kd;
+    let ax = (ux - b.vx) * kd + buoy * up[0] + fx, ay = (uy - b.vy) * kd + buoy * up[1] + fy - Math.max(b.vy, 0) * 3 * nearTop, az = (uz - b.vz) * kd;
     if (b.grab) {
       // The finger pulls through syrup: a soft spring, heavy damping.
       // A lobe stays close to the finger, so a yank can tear it.
@@ -827,8 +838,10 @@ function step(h) {
     // Speed stretches a blob along its path.
     const sp = Math.hypot(b.vx, b.vy) + 1e-6, e = clamp(sp * 3.4 * Math.sqrt(b.r / 0.04), 0, 0.72);
     const c2 = (b.vy * b.vy - b.vx * b.vx) / (sp * sp);
-    let sT = 1 + e * (c2 > 0 ? c2 : 0.45 * c2) + (b.r > 0.056 && heat > 0.3 ? 0.35 : 0);
-    if (b.top) sT = 0.8;
+    // Warm wax stands tall; cool wax sags wide.
+    let sT = 1 + e * (c2 > 0 ? c2 : 0.45 * c2) + (b.r > 0.056 && heat > 0.3 ? 0.35 : 0) + 0.2 * clamp((b.T - T0) * 4, -1, 1);
+    sT = lerp(sT, 0.78, nearTop * 0.5);
+    if (b.top) sT = 0.6;
     b.s += (sT - b.s) * (1 - Math.exp(-h * 1.6));
     const leanT = clamp(((2 * b.vx * b.vy) / (sp * sp)) * e * 1.1, -0.6, 0.6);
     b.lean += (leanT - b.lean) * (1 - Math.exp(-h * 2));
@@ -864,8 +877,13 @@ function step(h) {
       }
       b.vy *= stick;
     }
+    // The pool holds a new blob back, so its neck thins for about two seconds.
+    if (b.fromPool && !b.grab && !b.tug && !b.body) {
+      const vn = b.vx * pn[0] + b.vy * pn[1], cap = lerp(0.008, 0.08, clamp((poolDist(b.x, b.y) - half(b)) / pinchLen(b)));
+      if (vn > cap) { b.vx -= (vn - cap) * pn[0]; b.vy -= (vn - cap) * pn[1]; }
+    }
     // A pool-born blob gloops as its neck pinches off.
-    if (b.fromPool && poolDist(b.x, b.y) - half(b) > KB * 0.6) {
+    if (b.fromPool && poolDist(b.x, b.y) - half(b) > pinchLen(b)) {
       b.fromPool = false;
       gloop(b.r, true);
     }
@@ -937,7 +955,7 @@ function step(h) {
 }
 function seed() {
   seeding = true;
-  const spots = [[0.4, 0.92], [0.48, 0.82], [0.56, 0.62], [0.66, 0.4], [0.75, 0.3], [0.8, 0.15], [0.6, 0.72], [0.5, 0.3]];
+  const spots = [[0.446, 0.92], [0.554, 0.82], [0.662, 0.62], [0.797, 0.4], [0.919, 0.3], [0.987, 0.15], [0.716, 0.72], [0.581, 0.3]];
   for (const [y, T] of spots) {
     const r = rand(0.032, 0.05), a = rand(0, TAU), rr = Math.sqrt(Math.random()) * Math.max(0, inR(y) - r) * 0.8;
     blobs.push(makeBlob({ x: Math.cos(a) * rr, y, z: Math.sin(a) * rr * 0.8, r, rt: r, T, vy: (T - T0) * 0.1 }));
@@ -996,13 +1014,598 @@ function inside(x, y, b) {
 const inGlass = (x, y) => y > Y0 + 0.004 && y < TOP && Math.abs(x) < inR(y);
 // The lamp's outline: the metal and the glass rim pick it up.
 function onLamp(x, y) {
-  if (y < -0.01 || y > 1.01) return false;
+  if (y < -0.01 || y > 1.22) return false;
   if (y < Y0) return Math.abs(x) < lerp(0.216, 0.135, clamp(y / 0.26));
   if (y > Y1 - 0.01) return Math.abs(x) < lerp(0.12, 0.08, clamp((y - Y1) / 0.135));
   return Math.abs(x) < prof(y) + 0.012;
 }
-// The screen angle of a point around the stage's middle.
-const angleAt = (px, py) => Math.atan2(H / 2 - py, px - W / 2);
+// The turn pivots on the stage middle in near and on the lamp in far.
+function pivotPx() {
+  if (!view.far) return [W / 2, H / 2];
+  const p = sub3([lamp.x, PIV + lamp.y, 0], CAM.pos), z = p[0] * CZ[0] + p[1] * CZ[1] + p[2] * CZ[2];
+  const u = (p[0] * CX[0] + p[1] * CX[1] + p[2] * CX[2]) / (z * tanF), v = (p[0] * CY[0] + p[1] * CY[1] + p[2] * CY[2]) / (z * tanF);
+  return [W / 2 + (u * H) / 2, (H / 2) * (1 - v - lens)];
+}
+const angleAt = (px, py) => { const [ox, oy] = pivotPx(); return Math.atan2(oy - py, px - ox); };
+// The lamp stays inside the far frame and left of the book card.
+function farSpan() {
+  const hw = (tanF * Math.hypot(...sub3(CAM.pos, CAM.at)) * W) / H;
+  return [Math.max(CAM.at[0] - hw + 0.38, -1.6), Math.min(CAM.at[0] + hw - 0.38, 0.62)];
+}
+
+/* ---------- the far room: a few cards, painted once into one atlas ---------- */
+const AT = 1024;
+// Tiles in atlas pixels: x, y, width, height. Each keeps a clear margin.
+// Each tile matches its card's aspect, so round things stay round.
+const TILE = {
+  curtain: [0, 0, 192, 512], window: [256, 0, 448, 512], books: [704, 0, 320, 256], frame: [704, 256, 192, 224],
+  plant: [0, 512, 384, 512], bed: [384, 512, 512, 400], mug: [512, 912, 224, 112],
+};
+// Kind 1 shows the night in its glass, 2 takes a moon rim, 3 sits in front of the lamp, soft.
+// A card is: tile, kind, centre x, centre y, half width, half height, z, tint.
+// A negative half width flips the card. Back cards run far to near, then the front cards.
+const CARDS = [
+  ['window', 1, 3.3, 2.3, 1.05, 1.2, -3.38, [1, 1, 1]],
+  ['frame', 0, 0.55, 2.25, 0.6, 0.7, -3.36, [0.95, 0.9, 0.85]],
+  ['curtain', 2, 1.75, 2.6, 0.6, 1.6, -3.32, [0.55, 0.68, 0.85]],
+  ['curtain', 2, 4.85, 2.6, -0.6, 1.6, -3.32, [0.55, 0.68, 0.85]],
+  ['bed', 0, 4.4, -0.55, 1.3, 1.05, -2.9, [0.8, 0.85, 1.0]],
+  ['plant', 0, 3.0, 0.8, 0.6, 0.8, -1.5, [0.62, 0.9, 0.66]],
+  ['books', 0, 1.5, 0.4, 0.5, 0.4, -1.1, [1.0, 0.85, 0.75]],
+  ['mug', 3, 3.05, 0.2, 0.28, 0.14, 3.0, [1.0, 0.9, 0.8]],
+];
+const CARD_BACK = 7;
+const gf = n => (Number.isInteger(n) ? `${n}.0` : String(n));
+const arr = (type, f) => CARDS.map(f).join(', ');
+// The shader reads the same table the painter uses.
+const CARD_GLSL = `
+#define FNC ${CARDS.length}
+#define FNB ${CARD_BACK}
+const vec4 CG[FNC] = vec4[FNC](${arr('vec4', c => `vec4(${gf(c[2])}, ${gf(c[3])}, ${gf(c[4])}, ${gf(c[5])})`)});
+const vec4 CT[FNC] = vec4[FNC](${arr('vec4', c => {
+  const [x, y, w, h] = TILE[c[0]];
+  return `vec4(${gf(x / AT)}, ${gf(y / AT)}, ${gf((x + w) / AT)}, ${gf((y + h) / AT)})`;
+})});
+const float CZV[FNC] = float[FNC](${arr('float', c => gf(c[6]))});
+const float CK[FNC] = float[FNC](${arr('float', c => gf(c[1]))});
+const vec3 CC[FNC] = vec3[FNC](${arr('vec3', c => `vec3(${c[7].map(gf).join(', ')})`)});
+`;
+// A seeded hash keeps the painted leaves the same on every run.
+const rnd = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+// Albedo sits in red, the window glass in green, coverage in alpha.
+// Every tile paints on its own layer, so masks and shadows stay inside it.
+function paintAtlas() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = AT;
+  const main = cv.getContext('2d', { willReadFrequently: true });
+  let g = main;
+  const gr = (v, a = 1) => `rgba(${Math.round(v)},0,0,${a})`;
+  const cl = v => Math.max(0, Math.min(255, v));
+  const grad = (x0, y0, x1, y1, stops) => {
+    const gd = g.createLinearGradient(x0, y0, x1, y1);
+    for (const [t, v, a = 1] of stops) gd.addColorStop(t, gr(cl(v), a));
+    return gd;
+  };
+  const rr = (x, y, w, h, r) => {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  };
+  // A blurred shadow is the cheap contact shade under every object.
+  const drop = (a, blur, dx, dy) => {
+    g.shadowColor = `rgba(0,0,0,${a})`;
+    g.shadowBlur = blur;
+    g.shadowOffsetX = dx;
+    g.shadowOffsetY = dy;
+  };
+  const nodrop = () => {
+    g.shadowColor = 'rgba(0,0,0,0)';
+    g.shadowBlur = 0;
+    g.shadowOffsetX = g.shadowOffsetY = 0;
+  };
+  // One noise tile gives cloth, wood and glaze a fine grain.
+  const nz = document.createElement('canvas');
+  nz.width = nz.height = 96;
+  const nq = nz.getContext('2d'), ni = nq.createImageData(96, 96);
+  for (let i = 0; i < 96 * 96; i++) {
+    ni.data[i * 4] = rnd(i * 1.31 + 7) > 0.5 ? 255 : 0;
+    ni.data[i * 4 + 3] = Math.round(255 * rnd(i * 0.77 + 91));
+  }
+  nq.putImageData(ni, 0, 0);
+  // Source-atop keeps the grain on painted pixels only.
+  const speckle = a => {
+    g.save();
+    g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = a;
+    g.fillStyle = g.createPattern(nz, 'repeat');
+    g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+    g.restore();
+  };
+  const tile = (name, draw) => {
+    const [x, y, w, h] = TILE[name];
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    g = c.getContext('2d');
+    draw(w, h);
+    main.drawImage(c, x, y);
+    g = main;
+  };
+  const shade = (w, h, a) => {
+    const gd = g.createLinearGradient(0, 0, 0, h);
+    gd.addColorStop(0, 'rgba(0,0,0,0)');
+    gd.addColorStop(1, `rgba(0,0,0,${a})`);
+    g.fillStyle = gd;
+    g.fillRect(0, 0, w, h);
+  };
+
+  // Gathered folds hang from a rod. The inner edge fades, so no rim line can crawl.
+  tile('curtain', (w, h) => {
+    const fold = x => {
+      const s = 0.5 + 0.5 * Math.sin(x * 0.17 + 1.7 * Math.sin(x * 0.045) + 0.5 * Math.sin(x * 0.013 + 2));
+      return s * s * (3 - 2 * s);
+    };
+    const top = 20, hem = h - 44;
+    for (let x = 0; x < w; x += 2) {
+      const v = 30 + 74 * fold(x) + 10 * fold(x * 2.3 + 9);
+      g.fillStyle = grad(0, top, 0, h, [[0, v * 0.5], [0.1, v * 0.8], [0.45, v], [0.9, v * 0.82], [1, v * 0.7]]);
+      g.fillRect(x, top, 2.3, h - top);
+    }
+    // The hem is a doubled band under a stitch line.
+    g.fillStyle = gr(0, 0.34);
+    g.fillRect(0, hem, w, 3);
+    g.fillStyle = gr(190, 0.1);
+    g.fillRect(0, hem + 3, w, 2);
+    g.fillStyle = grad(0, hem + 3, 0, h, [[0, 0, 0], [1, 0, 0.3]]);
+    g.fillRect(0, hem + 3, w, h - hem);
+    // Erase the hem scallops, then fade the two long edges.
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000';
+    g.beginPath();
+    g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 3) g.lineTo(x, h - 22 + 9 * (1 - fold(x * 0.9 + 20)));
+    g.lineTo(w, h);
+    g.closePath();
+    g.fill();
+    g.fillStyle = grad(w - 38, 0, w - 20, 0, [[0, 0, 0], [1, 0, 1]]);
+    g.fillRect(w - 38, 0, 18, h);
+    g.fillStyle = '#000';
+    g.fillRect(w - 20, 0, 20, h);
+    g.fillStyle = grad(8, 0, 16, 0, [[0, 0, 1], [1, 0, 0]]);
+    g.fillRect(8, 0, 8, h);
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, 8, h);
+    g.globalCompositeOperation = 'source-over';
+    speckle(0.1);
+    // Each ring pulls a dark pleat from the rod.
+    for (let x = 18; x < w - 24; x += 21) {
+      g.fillStyle = grad(0, top, 0, top + 70, [[0, 0, 0.4], [1, 0, 0]]);
+      g.fillRect(x - 3, top, 6, 70);
+    }
+    drop(0.6, 7, 0, 5);
+    g.fillStyle = grad(0, 5, 0, 17, [[0, 70], [0.3, 205], [0.55, 120], [1, 36]]);
+    rr(2, 5, w - 4, 12, 5);
+    g.fill();
+    nodrop();
+    const fg = g.createRadialGradient(w - 16, 8, 1, w - 14, 11, 11);
+    fg.addColorStop(0, gr(235));
+    fg.addColorStop(0.5, gr(100));
+    fg.addColorStop(1, gr(24));
+    g.fillStyle = fg;
+    g.beginPath();
+    g.arc(w - 13, 11, 10, 0, TAU);
+    g.fill();
+    g.strokeStyle = gr(150, 0.85);
+    g.lineWidth = 2;
+    for (let x = 18; x < w - 24; x += 21) {
+      g.beginPath();
+      g.ellipse(x, 11, 3.2, 9.5, 0, 0, TAU);
+      g.stroke();
+    }
+  });
+
+  // Six panes in a casing, with a reveal and a sill. Green marks the glass.
+  tile('window', (w, h) => {
+    // The casing and head ledge cast a soft shadow on the wall.
+    drop(0.55, 14, 1, 5);
+    g.fillStyle = grad(16, 0, w - 16, 0, [[0, 122], [0.5, 104], [1, 82]]);
+    g.fillRect(16, 22, w - 32, 422);
+    g.fillRect(9, 9, w - 18, 14);
+    nodrop();
+    g.fillStyle = gr(190, 0.7);
+    g.fillRect(9, 9, w - 18, 2);
+    g.fillStyle = gr(0, 0.45);
+    g.fillRect(9, 21, w - 18, 2);
+    g.fillStyle = gr(180, 0.45);
+    g.fillRect(16, 23, 2, 421);
+    g.fillStyle = gr(0, 0.5);
+    g.fillRect(w - 18, 23, 2, 421);
+    // The opening is deep: the top shows its underside, the right jamb its inner face.
+    g.fillStyle = gr(24);
+    g.fillRect(42, 46, 364, 372);
+    g.fillStyle = grad(0, 46, 0, 66, [[0, 12], [1, 44]]);
+    g.fillRect(42, 46, 364, 20);
+    g.fillStyle = grad(390, 0, 406, 0, [[0, 64], [1, 28]]);
+    g.fillRect(390, 46, 16, 372);
+    g.fillStyle = grad(42, 0, 390, 0, [[0, 114], [1, 92]]);
+    g.fillRect(42, 66, 348, 352);
+    const pw = 157, ph = 104;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 2; c++) {
+        const x = 54 + c * (pw + 10), y = 78 + r * (ph + 8);
+        // The glass stays dim, so the lamp owns the light.
+        g.fillStyle = `rgb(0,${Math.round(210 + 20 * rnd(r * 2 + c + 3))},0)`;
+        g.fillRect(x, y, pw, ph);
+        const sh = g.createLinearGradient(x, y, x + pw, y + ph);
+        sh.addColorStop(0, 'rgba(0,0,0,0)');
+        sh.addColorStop(1, 'rgba(0,0,0,0.16)');
+        g.fillStyle = sh;
+        g.fillRect(x, y, pw, ph);
+        g.fillStyle = gr(160, 0.45);
+        g.fillRect(x, y, pw, 3);
+        g.fillRect(x, y, 3, ph);
+        g.fillStyle = gr(0, 0.5);
+        g.fillRect(x, y + ph - 3, pw, 3);
+        g.fillRect(x + pw - 3, y, 3, ph);
+      }
+    }
+    // The bars catch a thin light on their lamp side.
+    g.fillStyle = gr(170, 0.6);
+    g.fillRect(54 + pw, 78, 1.5, 328);
+    g.fillRect(54, 78 + ph, 324, 1.5);
+    g.fillRect(54, 78 + 2 * ph + 8, 324, 1.5);
+    g.fillStyle = gr(0, 0.5);
+    g.fillRect(54 + pw + 8.5, 78, 1.5, 328);
+    g.fillRect(54, 78 + ph + 6.5, 324, 1.5);
+    g.fillRect(54, 78 + 2 * ph + 14.5, 324, 1.5);
+    // The sill front is below the eye, so only its nose takes the moon.
+    drop(0.6, 10, 0, 6);
+    g.fillStyle = grad(0, 440, 0, 472, [[0, 178], [0.1, 150], [0.5, 100], [1, 58]]);
+    rr(4, 440, w - 8, 32, 3);
+    g.fill();
+    nodrop();
+    g.fillStyle = gr(215, 0.55);
+    g.fillRect(8, 441, w - 16, 2);
+    drop(0.6, 8, 0, 5);
+    g.fillStyle = grad(0, 472, 0, 492, [[0, 46], [1, 22]]);
+    g.fillRect(26, 472, w - 52, 20);
+    nodrop();
+  });
+
+  // A framed night print: dark wood, a pale mat, glass with a glare.
+  tile('frame', (w, h) => {
+    const x0 = 30, y0 = 26, fw = 132, fh = 168;
+    // The lamp is low and to the left, so the shadow falls up and right.
+    drop(0.6, 10, 4, -3);
+    g.fillStyle = grad(x0, 0, x0 + fw, 0, [[0, 92], [1, 52]]);
+    g.fillRect(x0, y0, fw, fh);
+    nodrop();
+    g.fillStyle = gr(165, 0.55);
+    g.fillRect(x0, y0, fw, 2);
+    g.fillRect(x0, y0, 2, fh);
+    g.fillStyle = gr(0, 0.5);
+    g.fillRect(x0, y0 + fh - 2, fw, 2);
+    g.fillRect(x0 + fw - 2, y0, 2, fh);
+    g.fillStyle = gr(26);
+    g.fillRect(x0 + 10, y0 + 10, fw - 20, fh - 20);
+    g.fillStyle = grad(x0, y0, x0 + fw, y0 + fh, [[0, 176], [1, 148]]);
+    g.fillRect(x0 + 12, y0 + 12, fw - 24, fh - 24);
+    const ax = x0 + 30, ay = y0 + 30, aw = fw - 60, ah = fh - 60;
+    g.save();
+    g.beginPath();
+    g.rect(ax, ay, aw, ah);
+    g.clip();
+    g.fillStyle = grad(0, ay, 0, ay + ah, [[0, 34], [0.6, 78], [1, 52]]);
+    g.fillRect(ax, ay, aw, ah);
+    const mx = ax + aw * 0.68, my = ay + ah * 0.28;
+    const mg = g.createRadialGradient(mx, my, 0, mx, my, 34);
+    mg.addColorStop(0, gr(245));
+    mg.addColorStop(0.2, gr(225));
+    mg.addColorStop(0.24, gr(130, 0.45));
+    mg.addColorStop(1, gr(130, 0));
+    g.fillStyle = mg;
+    g.fillRect(ax, ay, aw, ah);
+    g.fillStyle = gr(22);
+    g.beginPath();
+    g.moveTo(ax, ay + ah * 0.7);
+    g.bezierCurveTo(ax + aw * 0.3, ay + ah * 0.48, ax + aw * 0.5, ay + ah * 0.85, ax + aw, ay + ah * 0.6);
+    g.lineTo(ax + aw, ay + ah);
+    g.lineTo(ax, ay + ah);
+    g.fill();
+    g.fillStyle = gr(10);
+    g.beginPath();
+    g.moveTo(ax, ay + ah * 0.88);
+    g.bezierCurveTo(ax + aw * 0.4, ay + ah * 0.7, ax + aw * 0.6, ay + ah * 0.98, ax + aw, ay + ah * 0.85);
+    g.lineTo(ax + aw, ay + ah);
+    g.lineTo(ax, ay + ah);
+    g.fill();
+    g.restore();
+    // The mat cut shades the print's top and left edge.
+    g.fillStyle = gr(0, 0.45);
+    g.fillRect(ax, ay, aw, 3);
+    g.fillRect(ax, ay, 3, ah);
+    g.fillStyle = grad(x0, y0, x0 + fw * 0.7, y0 + fh * 0.7, [[0, 255, 0.14], [0.35, 255, 0.05], [0.5, 255, 0]]);
+    g.fillRect(x0 + 12, y0 + 12, fw - 24, fh - 24);
+    speckle(0.08);
+  });
+
+  // Five books: spines and page blocks face the room, the top one lies askew.
+  tile('books', (w, h) => {
+    const base = 253;
+    // A cloth spine is round: bright on top, dark underneath.
+    const spine = (x, y, bw, bh, v, tl, paper) => {
+      drop(0.55, 7, 3, 4);
+      g.fillStyle = gr(v);
+      rr(x, y, bw, bh, 3);
+      g.fill();
+      nodrop();
+      g.fillStyle = grad(0, y, 0, y + bh, [[0, v * 1.5], [0.15, v * 1.3], [0.5, v * 0.85], [1, v * 0.4]]);
+      rr(x, y, bw, bh, 3);
+      g.fill();
+      g.fillStyle = gr(0, 0.3);
+      g.fillRect(x, y, 3, bh);
+      g.fillRect(x + bw - 3, y, 3, bh);
+      for (const f of paper ? [] : [0.14, 0.4, 0.62, 0.86]) {
+        g.fillStyle = gr(0, 0.28);
+        g.fillRect(x + bw * f, y + 1, 2, bh - 2);
+        g.fillStyle = gr(v * 1.9, 0.25);
+        g.fillRect(x + bw * f + 2, y + 1, 1, bh - 2);
+      }
+      if (paper) {
+        // A paperback has a colour band and white creases down its spine.
+        g.fillStyle = gr(60, 0.85);
+        g.fillRect(x + bw * 0.08, y + 4, bw * 0.84, 5);
+        g.fillStyle = gr(250, 0.3);
+        for (const f of [0.3, 0.55, 0.8]) g.fillRect(x + bw * f, y + 2, 1, bh - 4);
+      }
+      // Thin bright lines stand for lettering.
+      g.fillStyle = gr(Math.min(255, v * 2.6 + 50), 0.55);
+      g.fillRect(x + bw * 0.2, y + bh * 0.42, bw * tl, 2);
+      g.fillRect(x + bw * 0.2, y + bh * 0.62, bw * tl * 0.5, 1.5);
+    };
+    // A page block shows pale leaves between two boards.
+    const pages = (x, y, bw, bh, v) => {
+      drop(0.55, 7, 3, 4);
+      g.fillStyle = gr(v);
+      rr(x, y, bw, bh, 2);
+      g.fill();
+      nodrop();
+      g.fillStyle = grad(0, y, 0, y + bh, [[0, v * 1.4], [1, v * 0.6]]);
+      rr(x, y, bw, bh, 2);
+      g.fill();
+      const px = x + 3, pw = bw - 6, py = y + 5, ph = bh - 10;
+      g.fillStyle = grad(0, py, 0, py + ph, [[0, 205], [0.5, 170], [1, 120]]);
+      g.fillRect(px, py, pw, ph);
+      for (let yy = py + 2; yy < py + ph; yy += 2.2) {
+        g.fillStyle = gr(0, 0.1 + 0.08 * rnd(yy));
+        g.fillRect(px, yy, pw, 0.8);
+      }
+      g.fillStyle = grad(px, 0, px + pw, 0, [[0, 0, 0.35], [0.06, 0, 0], [0.94, 0, 0], [1, 0, 0.45]]);
+      g.fillRect(px, py, pw, ph);
+      g.fillStyle = gr(0, 0.35);
+      g.fillRect(px, py, pw, 2);
+    };
+    spine(26, base - 44, 262, 44, 70, 0.45);
+    pages(40, base - 82, 236, 38, 96);
+    spine(22, base - 112, 226, 30, 138, 0.4, true);
+    pages(52, base - 152, 206, 40, 62);
+    g.save();
+    g.translate(155, base - 152);
+    g.rotate(-0.05);
+    spine(-85, -32, 170, 32, 108, 0.5);
+    g.restore();
+    // The lowest book sits on the desk, so its foot is dark.
+    g.fillStyle = grad(0, base - 12, 0, base, [[0, 0, 0], [1, 0, 0.55]]);
+    g.fillRect(26, base - 12, 262, 12);
+    speckle(0.1);
+  });
+
+  // A pothos in a glazed pot: overlapping heart leaves, a few edged by the lamp.
+  tile('plant', (w, h) => {
+    const rim = 388, base = h - 4;
+    const body = () => {
+      g.beginPath();
+      g.moveTo(124, rim + 18);
+      g.bezierCurveTo(122, rim + 70, 134, base - 18, 140, base);
+      g.lineTo(244, base);
+      g.bezierCurveTo(250, base - 18, 262, rim + 70, 260, rim + 18);
+      g.closePath();
+    };
+    drop(0.5, 8, 2, 3);
+    body();
+    g.fillStyle = gr(70);
+    g.fill();
+    nodrop();
+    body();
+    g.fillStyle = grad(120, 0, 262, 0, [[0, 168], [0.18, 150], [0.45, 96], [0.8, 50], [1, 26]]);
+    g.fill();
+    g.save();
+    body();
+    g.clip();
+    g.fillStyle = grad(136, 0, 164, 0, [[0, 255, 0], [0.4, 255, 0.22], [1, 255, 0]]);
+    g.fillRect(130, rim + 20, 34, base - rim);
+    g.fillStyle = grad(0, rim + 18, 0, rim + 54, [[0, 0, 0.55], [1, 0, 0]]);
+    g.fillRect(100, rim + 18, 190, 40);
+    g.fillStyle = grad(0, base - 26, 0, base, [[0, 0, 0], [1, 0, 0.55]]);
+    g.fillRect(100, base - 26, 190, 26);
+    g.restore();
+    drop(0.5, 5, 0, 3);
+    g.fillStyle = grad(106, 0, 278, 0, [[0, 185], [0.2, 160], [0.5, 110], [0.85, 60], [1, 36]]);
+    rr(106, rim - 2, 172, 24, 7);
+    g.fill();
+    nodrop();
+    g.fillStyle = grad(106, 0, 278, 0, [[0, 255, 0.8], [0.5, 220, 0.25], [1, 200, 0]]);
+    g.fillRect(112, rim - 1, 160, 2);
+    g.fillStyle = gr(0, 0.35);
+    g.fillRect(110, rim + 19, 164, 2);
+    // One leaf: ovate, a midrib, side veins, a lit side toward the lamp.
+    const leaf = (x, y, a, L, v, edge) => {
+      const Wd = L * 0.48;
+      const path = () => {
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.bezierCurveTo(Wd * 1.25, -L * 0.12, Wd * 0.95, -L * 0.72, 0, -L);
+        g.bezierCurveTo(-Wd * 0.95, -L * 0.72, -Wd * 1.25, -L * 0.12, 0, 0);
+        g.closePath();
+      };
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      // The lamp is at the left, so its direction in the leaf frame turns with the leaf.
+      const dx = -Math.cos(a), dy = Math.sin(a), cy = -L * 0.5;
+      drop(0.6, 6, 2, 3);
+      path();
+      g.fillStyle = grad(dx * Wd, cy + dy * Wd, -dx * Wd, cy - dy * Wd, [[0, v * 1.5], [0.5, v], [1, v * 0.5]]);
+      g.fill();
+      nodrop();
+      g.lineCap = 'round';
+      g.strokeStyle = gr(v * 1.7, 0.5);
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(0, -L * 0.03);
+      g.quadraticCurveTo(L * 0.03, -L * 0.5, 0, -L * 0.9);
+      g.stroke();
+      g.strokeStyle = gr(v * 1.5, 0.22);
+      g.lineWidth = 1;
+      for (let j = 1; j <= 3; j++) {
+        const t = j * 0.2;
+        g.beginPath();
+        g.moveTo(0, -L * t);
+        g.lineTo(Wd * 0.7, -L * (t + 0.18));
+        g.moveTo(0, -L * t);
+        g.lineTo(-Wd * 0.7, -L * (t + 0.18));
+        g.stroke();
+      }
+      if (edge) {
+        g.strokeStyle = grad(dx * Wd, cy + dy * Wd, -dx * Wd, cy - dy * Wd, [[0, 225, 0.85], [0.4, 225, 0]]);
+        g.lineWidth = 1.8;
+        path();
+        g.stroke();
+      }
+      g.restore();
+    };
+    // Stems arch up from the pot or trail over its rim. Each is: start, bend, end, depth.
+    const stems = [
+      [186, 392, 140, 250, 104, 110, 0], [198, 392, 250, 230, 292, 84, 0], [192, 392, 180, 220, 196, 46, 1],
+      [176, 394, 110, 300, 52, 250, 1], [208, 394, 276, 310, 336, 262, 1],
+      [164, 398, 84, 382, 70, 474, 2], [222, 398, 304, 388, 318, 470, 2], [190, 396, 168, 300, 150, 168, 2],
+    ];
+    const leaves = [];
+    stems.forEach(([x0, y0, cx, cy, x1, y1, ly], si) => {
+      g.strokeStyle = gr(30 + 14 * ly);
+      g.lineWidth = 3.5;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.quadraticCurveTo(cx, cy, x1, y1);
+      g.stroke();
+      for (let k = 0; k < 5; k++) {
+        const t = 0.3 + 0.7 * k / 4, u = 1 - t, r = rnd(si * 11 + k * 3 + 1);
+        const px = u * u * x0 + 2 * u * t * cx + t * t * x1, py = u * u * y0 + 2 * u * t * cy + t * t * y1;
+        const tx = 2 * u * (cx - x0) + 2 * t * (x1 - cx), ty = 2 * u * (cy - y0) + 2 * t * (y1 - cy);
+        const side = k === 4 ? 0 : (k % 2 ? 1 : -1);
+        const phi = Math.atan2(ty, tx) + side * 0.8;
+        leaves.push({
+          x: px, y: py, a: phi + Math.PI / 2, L: (74 - 8 * k) * (0.85 + 0.3 * r),
+          v: 44 + 30 * ly + 22 * r, edge: rnd(si * 7 + k + 40) > 0.55, z: ly * 10 + r * 9,
+        });
+      }
+    });
+    leaves.sort((p, q) => p.z - q.z);
+    for (const l of leaves) leaf(l.x, l.y, l.a, l.L, l.v, l.edge);
+    speckle(0.07);
+  });
+
+  // The duvet hangs over the side; a pillow rests on its top.
+  tile('bed', (w, h) => {
+    g.fillStyle = gr(30);
+    g.fillRect(24, 300, w - 48, 70);
+    g.fillRect(40, 360, 22, 30);
+    g.fillRect(w - 62, 360, 22, 30);
+    g.fillStyle = gr(48);
+    g.fillRect(w - 70, 40, 46, 330);
+    g.save();
+    g.beginPath();
+    g.moveTo(24, 300);
+    g.lineTo(24, 150);
+    g.quadraticCurveTo(160, 100, 300, 130);
+    g.lineTo(w - 70, 150);
+    g.lineTo(w - 70, 300);
+    for (let x = w - 70; x >= 24; x -= 10) g.lineTo(x, 300 + 8 * Math.sin(x * 0.07));
+    g.closePath();
+    g.clip();
+    for (let x = 24; x < w - 70; x += 4) {
+      g.fillStyle = gr(105 + 70 * (0.5 + 0.5 * Math.sin(x * 0.11 + 2 * Math.sin(x * 0.021))));
+      g.fillRect(x, 100, 4, 220);
+    }
+    g.translate(0, 100);
+    shade(w, 220, 0.5);
+    g.translate(0, -100);
+    g.strokeStyle = 'rgba(0,0,0,0.35)';
+    g.lineWidth = 3;
+    for (let k = 0; k < 6; k++) {
+      g.beginPath();
+      g.moveTo(60 + k * 60, 140);
+      g.lineTo(80 + k * 60, 300);
+      g.stroke();
+    }
+    g.restore();
+    g.fillStyle = grad(0, 82, 0, 158, [[0, 190], [1, 120]]);
+    g.beginPath();
+    g.ellipse(120, 120, 95, 38, -0.06, 0, TAU);
+    g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.3)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(40, 122);
+    g.quadraticCurveTo(120, 100, 200, 122);
+    g.stroke();
+    speckle(0.08);
+  });
+
+  // A mug at the frame edge, so soft that only its mass and rim show.
+  tile('mug', (w, h) => {
+    g.fillStyle = grad(36, 0, 150, 0, [[0, 200], [0.3, 150], [0.7, 70], [1, 30]]);
+    rr(36, 16, 112, 92, 12);
+    g.fill();
+    g.fillStyle = grad(36, 0, 148, 0, [[0, 230], [1, 90]]);
+    g.beginPath();
+    g.ellipse(92, 18, 56, 6, 0, 0, TAU);
+    g.fill();
+    g.strokeStyle = grad(146, 0, 196, 0, [[0, 120], [1, 50]]);
+    g.lineWidth = 12;
+    g.beginPath();
+    g.moveTo(146, 34);
+    g.bezierCurveTo(196, 26, 196, 86, 146, 84);
+    g.stroke();
+  });
+  return main.getImageData(0, 0, AT, AT).data;
+}
+let atlasTex = null, atlasDone = false;
+// A one-pixel stand-in keeps the sampler complete until the far view first opens.
+function atlasInit() {
+  atlasTex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+// The atlas paints and uploads once, on the first cut to the far view.
+function atlasUpload() {
+  if (atlasDone || !gl) return;
+  atlasDone = true;
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, AT, AT, 0, gl.RGBA, gl.UNSIGNED_BYTE, paintAtlas());
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+}
 
 /* ---------- WebGL ---------- */
 const TRI = `#version 300 es
@@ -1015,8 +1618,11 @@ precision highp float;
 uniform vec2 uRes, uRot;
 uniform vec3 uRo, uCx, uCy, uCz, uPool, uKey, uOff;
 uniform vec4 uFoot;
-uniform float uTan, uShift, uPix, uTime, uLight, uHeat, uLift;
-uniform int uN, uNN, uNH;
+uniform float uTan, uShift, uPix, uTime, uLight, uHeat, uLift, uFar;
+uniform sampler2D uAtlas;
+uniform int uN, uNN, uNH, uFin, uFill;
+uniform vec3 uF0;
+uniform float uRough, uSpark;
 uniform vec4 uB[${MAXB}];
 uniform vec4 uE[${MAXB}];
 uniform vec4 uNa[${MAXG}];
@@ -1027,6 +1633,7 @@ uniform vec3 uHot, uCool, uLiq, uAbs, uGlow;
 out vec4 o;
 #define Y0 ${Y0}
 #define Y1 ${Y1}
+#define YK ${YK}
 #define TH ${TH}
 #define KB ${KB}
 #define PIV ${PIV}
@@ -1063,9 +1670,10 @@ vec3 fromLamp(vec3 p) { return unturn(p - vec3(0.0, PIV, 0.0)) + vec3(0.0, PIV, 
 
 /* The lamp: a brushed metal base and cap round a wide glass. */
 vec2 prof(float y) {
-  float l1 = 0.118 + (y - Y0) * 0.62, l2 = 0.212 - (y - 0.43) * 0.24;
+  float yo = Y0 + (y - Y0) * YK;
+  float l1 = 0.118 + (yo - Y0) * 0.62, l2 = 0.212 - (yo - 0.43) * 0.24;
   float h = clamp(0.5 + 0.5 * (l2 - l1) / 0.07, 0.0, 1.0);
-  return vec2(mix(l2, l1, h) - 0.07 * h * (1.0 - h), mix(-0.24, 0.62, h));
+  return vec2(mix(l2, l1, h) - 0.07 * h * (1.0 - h), mix(-0.24, 0.62, h) * YK);
 }
 float sdGlass(vec3 p, float inset) {
   vec2 r = prof(p.y);
@@ -1090,8 +1698,8 @@ float sdMetal(vec3 p) {
   float base = sdCone(p - vec3(0.0, 0.134, 0.0), 0.11, 0.196, 0.118) - 0.006;
   float collar = sdCyl(p - vec3(0.0, 0.258, 0.0), 0.121, 0.007) - 0.004;
   // A short cone cap on a thin lip.
-  float lip = sdCyl(p - vec3(0.0, 0.874, 0.0), 0.11, 0.004) - 0.004;
-  float cap = sdCone(p - vec3(0.0, 0.932, 0.0), 0.058, 0.102, 0.068) - 0.008;
+  float lip = sdCyl(p - vec3(0.0, 1.084, 0.0), 0.11, 0.004) - 0.004;
+  float cap = sdCone(p - vec3(0.0, 1.142, 0.0), 0.058, 0.102, 0.068) - 0.008;
   return min(min(smin(foot, base, 0.012), collar), min(lip, cap));
 }
 float sdLamp(vec3 p) { return min(sdMetal(p), sdGlass(p, 0.0)); }
@@ -1110,7 +1718,8 @@ float sdEll(vec3 p, vec3 r) {
   return k0 * (k0 - 1.0) / k1;
 }
 float poolD(vec3 p) {
-  return dot(p.xy, uPool.xy) - uPool.z - 0.003 * uHeat * sin(p.x * 60.0 + uTime * 0.6) * sin(p.z * 55.0 - uTime * 0.45);
+  // A slow swell heaves under the fine ripple of the molten skin.
+  return dot(p.xy, uPool.xy) - uPool.z - uHeat * (0.003 * sin(p.x * 60.0 + uTime * 0.6) * sin(p.z * 55.0 - uTime * 0.45) + 0.0045 * sin(p.x * 11.0 + uTime * 0.33) * sin(p.z * 9.0 - uTime * 0.27));
 }
 // A neck pinches thinnest in its middle as it stretches.
 float neck(vec3 p, vec4 a, vec4 b) {
@@ -1170,14 +1779,67 @@ float fingers(vec3 p) {
 
 /* The room: a back wall, a desk, and the lamp's own light. */
 // Light leaving the glass at a height: strongest over the bulb.
-vec3 emit(float y) { return uGlow * uLight * (0.22 + 1.7 * exp(-(y - Y0) * 2.8)); }
+vec3 emit(float y) { return uGlow * uLight * (0.22 + 1.7 * exp(-(y - Y0) * 2.1)); }
+// Closest miss of segment A-B to a metal cone frustum, and where along A-B.
+// The test is one quadratic in the segment parameter, so it has no loop.
+vec2 coneMiss(vec3 A, vec3 B, float ylo, float yhi, float r0, float k) {
+  vec3 d = B - A;
+  float sa = 0.0, sb = 1.0;
+  if (abs(d.y) > 1e-5) {
+    float u0 = (ylo - A.y) / d.y, u1 = (yhi - A.y) / d.y;
+    sa = max(sa, min(u0, u1));
+    sb = min(sb, max(u0, u1));
+  } else if (A.y < ylo || A.y > yhi) return vec2(1.0, 0.5);
+  if (sa > sb) return vec2(1.0, 0.5);
+  float ra = r0 - k * (A.y - ylo), kd = k * d.y;
+  float qa = dot(d.xz, d.xz) - kd * kd, qb = dot(A.xz, d.xz) + ra * kd, qc = dot(A.xz, A.xz) - ra * ra;
+  float g1 = (qa * sa + 2.0 * qb) * sa + qc, g2 = (qa * sb + 2.0 * qb) * sb + qc;
+  float sm = g1 < g2 ? sa : sb, gm = min(g1, g2);
+  // A convex quadratic can dip lower between the two ends.
+  if (qa > 1e-8) {
+    float s3 = clamp(-qb / qa, sa, sb), g3 = (qa * s3 + 2.0 * qb) * s3 + qc;
+    if (g3 < gm) { gm = g3; sm = s3; }
+  }
+  float r = max(ra - kd * sm, 0.01);
+  // Dividing by the radius sum turns the radius gap into a distance.
+  return vec2(gm / (2.0 * r + 0.05), sm);
+}
+// How much of one emitter reaches a point past the base and cap; the glass never blocks.
+float metalVis(vec3 A, vec3 B) {
+  vec2 m1 = coneMiss(A, B, 0.0, 0.265, 0.21, 0.33), m2 = coneMiss(A, B, 1.08, 1.2, 0.11, 0.3);
+  // The edge softens with the gap between the point and the part.
+  float p1 = 0.02 + 0.12 * m1.y, p2 = 0.02 + 0.12 * m2.y;
+  return smoothstep(-p1, p1, m1.x) * smoothstep(-p2, p2, m2.x);
+}
+// With occ set, the base and cap shade the point; the desk keeps its foot shadow.
+// Wall and floor points only: the metal parts block the glass.
+vec3 lampLightO(vec3 P, vec3 N, bool desk) {
+  vec3 sum = vec3(0.0);
+  vec3 Pl = toLamp(P);
+  float rho = length(P.xz - vec2(uFoot.x, 0.0));
+  // A lifted or tipped lamp shades the desk less.
+  float hide = abs(uRot.x) * (1.0 - clamp(uLift * 6.0, 0.0, 1.0));
+  for (int i = 0; i < 4; i++) {
+    float y = 0.35 + 0.2 * float(i), er = prof(y).x * 0.7;
+    vec2 dir = normalize(P.xz - vec2(uEm[i].x, 0.0) + vec2(1e-5, 0.0));
+    vec3 E = vec3(uEm[i].x + dir.x * er, uEm[i].y, dir.y * er), L = E - P;
+    float d2 = dot(L, L);
+    float c = max(dot(N, L * inversesqrt(d2)), 0.0);
+    // On the desk, the foot hides the glass near it.
+    float sh = desk ? smoothstep(-0.015, 0.05, min(rho - uFoot.y, rho + (er - rho) * uFoot.w / max(E.y, 0.05) - uFoot.z)) : 1.0;
+    // Light leaves the whole glass, so the test starts on the axis.
+    float v = metalVis(Pl, vec3(0.0, y, 0.0));
+    sum += emit(y) * c * v * mix(1.0, sh, hide) / (d2 + 0.03);
+  }
+  return sum * 0.15;
+}
 vec3 lampLight(vec3 P, vec3 N, bool desk) {
   vec3 sum = vec3(0.0);
   float rho = length(P.xz - vec2(uFoot.x, 0.0));
   // A lifted or tipped lamp shades the desk less.
   float hide = abs(uRot.x) * (1.0 - clamp(uLift * 6.0, 0.0, 1.0));
   for (int i = 0; i < 4; i++) {
-    float y = 0.33 + 0.15 * float(i), er = prof(y).x * 0.7;
+    float y = 0.35 + 0.2 * float(i), er = prof(y).x * 0.7;
     vec2 dir = normalize(P.xz - vec2(uEm[i].x, 0.0) + vec2(1e-5, 0.0));
     vec3 E = vec3(uEm[i].x + dir.x * er, uEm[i].y, dir.y * er), L = E - P;
     float d2 = dot(L, L);
@@ -1196,7 +1858,7 @@ vec4 seeLamp(vec3 Pw, vec3 dw, float blur) {
   float t = -dot(P.xz, d.xz) / dd;
   if (t <= 0.0) return vec4(0.0);
   vec3 Q = P + d * t;
-  if (Q.y < 0.0 || Q.y > 1.0) return vec4(0.0);
+  if (Q.y < 0.0 || Q.y > Y1 + 0.145) return vec4(0.0);
   float R;
   vec3 c;
   if (Q.y < Y0) { R = 0.215 - 0.31 * Q.y; c = vec3(0.05) + emit(Y0) * 0.06; }
@@ -1214,22 +1876,25 @@ vec3 env(vec3 r, float rough) {
   float b2 = exp(-pow((az - 0.82) / w2, 2.0)) * 0.03 / w2 * 0.35;
   return vec3(1.0, 0.96, 0.9) * (b1 + b2) * v * 10.0;
 }
-vec3 wallCol(vec3 P) {
-  vec3 c = vec3(0.2, 0.19, 0.185) * (lampLight(P, vec3(0.0, 0.0, 1.0), false) + AMB);
-  // The glow pools behind the lamp and fades toward the corners.
-  vec2 q = P.xy - vec2(uOff.x, 0.5 + uOff.y);
-  c *= 0.35 + 0.9 * exp(-dot(q, q) * 0.9);
+// Reflections skip the metal shadow; only the eye ray pays for it.
+vec3 wallCol(vec3 P, bool occ) {
+  vec3 N = vec3(0.0, 0.0, 1.0);
+  vec3 c = vec3(0.2, 0.19, 0.185) * ((occ ? lampLightO(P, N, false) : lampLight(P, N, false)) + AMB);
+  // The inverse square carries the pool now; this gain keeps the old exposure.
+  c *= 1.2;
   return c * (1.0 - 0.5 * exp(-P.y * 7.0)) * (0.96 + 0.08 * vnoise(P.xy * 40.0));
 }
-vec3 deskCol(vec3 P, vec3 rd) {
+// wz is the wall depth for the desk's shade; gb blurs the grain at a distance.
+vec3 deskCol(vec3 P, vec3 rd, float wz, float gb) {
   // Dark wood: fine grain running across the desk.
   float grain = vnoise(vec2(P.x * 3.0, P.z * 90.0 + vnoise(P.xz * 6.0) * 4.0));
+  grain = mix(grain, 0.5, gb);
   vec3 alb = vec3(0.085, 0.06, 0.045) * (0.8 + 0.4 * grain);
   vec3 c = alb * (lampLight(P, vec3(0.0, 1.0, 0.0), true) + AMB);
   // The foot's shadow softens and fades as the lamp lifts.
   float rho = length(P.xz - vec2(uFoot.x, 0.0));
   c *= mix(0.3 + 0.7 * min(uLift * 2.5, 1.0), 1.0, smoothstep(uFoot.y * 0.8, uFoot.y * 1.6 + uLift, rho));
-  c *= 1.0 - 0.45 * exp(-(P.z + WZ) * 7.0);
+  c *= 1.0 - 0.45 * exp(-(P.z + wz) * 7.0);
   // The lacquer mirrors the lamp, softly.
   vec4 m = seeLamp(P, vec3(rd.x, -rd.y, rd.z), 0.05 + 0.04 * grain);
   float fr = 0.05 + 0.5 * pow(1.0 - abs(rd.y), 5.0);
@@ -1238,18 +1903,192 @@ vec3 deskCol(vec3 P, vec3 rd) {
 vec3 room(vec3 ro, vec3 rd) {
   float tf = rd.y < -1e-4 ? -ro.y / rd.y : 1e9;
   float tw = rd.z < -1e-4 ? (-WZ - ro.z) / rd.z : 1e9;
-  if (tf < tw) return deskCol(ro + rd * tf, rd);
-  if (tw < 1e8) return wallCol(ro + rd * tw);
+  if (tf < tw) return deskCol(ro + rd * tf, rd, WZ, 0.0);
+  if (tw < 1e8) return wallCol(ro + rd * tw, false);
   // Behind the viewer the room is dark, tinted by the lamp.
   return AMB + emit(0.5) * 0.03 * (1.0 - 0.5 * rd.y);
 }
+// The eye ray sees the wall with the lamp's metal shadow.
+vec3 roomEye(vec3 ro, vec3 rd) {
+  float tf = rd.y < -1e-4 ? -ro.y / rd.y : 1e9;
+  float tw = rd.z < -1e-4 ? (-WZ - ro.z) / rd.z : 1e9;
+  if (tf < tw) return deskCol(ro + rd * tf, rd, WZ, 0.0);
+  if (tw < 1e8) return wallCol(ro + rd * tw, true);
+  return AMB + emit(0.5) * 0.03 * (1.0 - 0.5 * rd.y);
+}
+/* The far view: a second camera, a few lit cards and a thin haze. */
+${SKY}
+${CARD_GLSL}
+const float DZ0 = -1.7;
+const float DZ1 = 3.2;
+const float FLY = -1.6;
+const float FWZ = -3.4;
+const vec3 MOONC = vec3(0.012, 0.018, 0.04);
+// Cards behind a point shade it from the lamp: one ray to the lamp's middle.
+// The blur grows with the gap, so a near card shades sharp and a far one soft.
+float cardShade(vec3 P) {
+  vec3 D = vec3(uOff.x, 0.6 + uOff.y, 0.0) - P;
+  float v = 1.0;
+  for (int i = 0; i < FNB; i++) {
+    float zc = CZV[i];
+    if (zc <= P.z + 0.03 || zc >= -0.05 || D.z < 0.05) continue;
+    float t = (zc - P.z) / D.z;
+    vec3 X = P + D * t;
+    vec4 g = CG[i], T = CT[i];
+    vec2 q = vec2((X.x - g.x) / (2.0 * g.z) + 0.5, (X.y - g.y) / (2.0 * g.w) + 0.5);
+    if (q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0) continue;
+    vec2 sz = T.zw - T.xy;
+    vec2 uv = clamp(T.xy + sz * vec2(q.x, 1.0 - q.y), T.xy + 0.002, T.zw - 0.002);
+    // The glass is about half a metre tall, so the penumbra scales with it.
+    float wpen = 0.5 * t / (1.0 - t + 0.05);
+    float lod = clamp(log2(max(wpen * sz.x * 512.0 / abs(g.z), 1.0)), 0.0, 5.0);
+    vec4 tx = textureLod(uAtlas, uv, lod);
+    float k = CK[i];
+    // Window glass passes light; curtains pass some.
+    float pass = (k > 0.5 && k < 1.5) ? 0.9 * tx.g : (k > 1.5 && k < 2.5) ? 0.2 : 0.0;
+    v *= 1.0 - tx.a * (1.0 - pass);
+  }
+  return v;
+}
+// The lamp's colour is the only real light. Cards take a wrap term toward it.
+// The wall and floor pass wrap 0.0 and keep their true normal.
+vec3 farLit(vec3 P, vec3 N, float wrap) {
+  vec3 L = vec3(uOff.x, 0.6 + uOff.y, 0.0) - P;
+  // A hard falloff lets the room sink into dark away from the lamp.
+  return lampLightO(P, N, false) * 10.0 * exp(-0.3 * length(L)) * cardShade(P) + AMB * 0.5;
+}
+// Cards skip shadows: they run inside the card loop, and unrolling costs too much.
+vec3 farLitCard(vec3 P, vec3 N) {
+  vec3 L = vec3(uOff.x, 0.6 + uOff.y, 0.0) - P;
+  return lampLight(P, normalize(N + 0.3 * normalize(L)), false) * 10.0 * exp(-0.3 * length(L)) + AMB * 0.5;
+}
+// Haze thickens toward the lamp: a closed form along the ray, with no march.
+// skHaze is a height fog, so it cannot centre on a point.
+float lampHaze(vec3 ro, vec3 rd, float tm) {
+  vec3 oc = vec3(uOff.x, 0.62 + uOff.y, 0.0) - ro;
+  float t0 = dot(oc, rd), b = sqrt(max(dot(oc, oc) - t0 * t0, 0.0) + 0.16);
+  return (atan((tm - t0) / b) - atan(-t0 / b)) / b;
+}
+// One card along the ray: rgb is its lit colour, a its coverage.
+vec4 cardAt(int i, vec3 ro, vec3 rd, float tMax, float lb) {
+  if (abs(rd.z) < 1e-4) return vec4(0.0);
+  float t = (CZV[i] - ro.z) / rd.z;
+  if (t <= 0.0 || t >= tMax) return vec4(0.0);
+  vec3 P = ro + rd * t;
+  vec4 g = CG[i], T = CT[i];
+  vec2 q = vec2((P.x - g.x) / (2.0 * g.z) + 0.5, (P.y - g.y) / (2.0 * g.w) + 0.5);
+  if (q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0) return vec4(0.0);
+  vec2 sz = T.zw - T.xy;
+  vec2 uv = clamp(T.xy + sz * vec2(q.x, 1.0 - q.y), T.xy + 0.002, T.zw - 0.002);
+  // Without derivatives in a branch, the mip comes from the pixel's footprint.
+  float lod = max(log2(max(uPix * t * 1024.0 * sz.x / (2.0 * abs(g.z)), 1.0)), 0.0) + lb;
+  vec4 tx = textureLod(uAtlas, uv, lod);
+  if (tx.a < 0.004) return vec4(0.0);
+  float ps = 2.0 / 1024.0 * exp2(lod);
+  float rx = textureLod(uAtlas, uv + vec2(ps, 0.0), lod).r, ry = textureLod(uAtlas, uv + vec2(0.0, ps), lod).r;
+  // The painted albedo gives a faint wobble to the normal.
+  vec3 N = normalize(vec3(-(rx - tx.r) * 1.2, (ry - tx.r) * 1.2, 1.0));
+  vec3 alb = tx.r * CC[i];
+  float kd = CK[i];
+  vec3 lit = kd > 2.5 ? alb * 0.55 * farLitCard(P, vec3(N.xy * 0.5, -1.0)) : alb * farLitCard(P, N);
+  if (kd > 0.5 && kd < 1.5) {
+    // The window looks out on the shared night sky.
+    vec3 d = normalize(vec3(0.35 * (P.x - g.x), 0.35 + 0.3 * (P.y - g.y), -1.0));
+    // A moon facing away gives the bare sky; the difference is the moon alone.
+    vec3 skyBase = skNight(d, -d);
+    vec3 moonPart = skNight(d, normalize(vec3(-0.1, 0.6, -1.0))) - skyBase;
+    vec3 sky = skyBase + moonPart * 0.2 + skStarField(d, uTime) * 0.9;
+    lit = mix(lit + alb * MOONC * 0.4, sky * 0.2, tx.g);
+  } else if (kd > 1.5 && kd < 2.5) {
+    // Cool moonlight rims only the bright folds at the window edge.
+    float du = 0.03 * sz.x;
+    float a1 = textureLod(uAtlas, uv + vec2(du, 0.0), lod).a, a2 = textureLod(uAtlas, uv + vec2(2.0 * du, 0.0), lod).a;
+    float rim = tx.a * (1.0 - 0.5 * (a1 + a2));
+    lit += vec3(0.30, 0.42, 0.85) * 0.022 * rim * (0.2 + 4.0 * tx.r * tx.r) + alb * MOONC * 0.4;
+  }
+  return vec4(lit, tx.a);
+}
+// The camera ray's room: desk, floor and wall, the back cards, then the haze.
+vec3 roomFar(vec3 ro, vec3 rd) {
+  float tw = rd.z < -1e-4 ? (FWZ - ro.z) / rd.z : 1e9;
+  float tb = tw;
+  vec3 col = vec3(0.0);
+  bool done = false;
+  if (rd.y < -1e-4) {
+    float td = -ro.y / rd.y;
+    vec3 P = ro + rd * td;
+    if (P.z > DZ0 && P.z < DZ1) {
+      // The desk fades out toward the viewer.
+      tb = td;
+      done = true;
+      col = deskCol(P, rd, 40.0, clamp(td * 0.25 - 0.3, 0.0, 1.0)) * (1.0 - smoothstep(DZ1 - 1.0, DZ1, P.z));
+    } else if (P.z >= DZ1) {
+      // Below the front edge the desk's apron is dark.
+      tb = td;
+      done = true;
+      col = AMB;
+    } else {
+      float tf = (FLY - ro.y) / rd.y;
+      if (tf < tw) {
+        vec3 F = ro + rd * tf;
+        tb = tf;
+        done = true;
+        col = vec3(0.06, 0.045, 0.035) * (0.8 + 0.4 * vnoise(vec2(F.x * 3.0, F.z * 8.0))) * farLit(F, vec3(0.0, 1.0, 0.0), 0.0);
+      }
+    }
+  }
+  if (!done) {
+    vec3 W = ro + rd * tw;
+    col = vec3(0.2, 0.19, 0.185) * farLit(W, vec3(0.0, 0.0, 1.0), 0.0) * (0.85 + 0.3 * vnoise(W.xy * 3.0)) * (0.95 + 0.1 * vnoise(W.xy * 40.0));
+    // A trace of moon falls on the wall around the window.
+    col += MOONC * exp(-length(W.xy - vec2(3.3, 2.3)) * 0.45);
+  }
+  for (int i = 0; i < FNB; i++) {
+    vec4 c = cardAt(i, ro, rd, tb, 0.0);
+    col = mix(col, c.rgb, c.a);
+  }
+  // The air glows in the lamp's colour near the lamp.
+  return col + emit(0.6) * 0.008 * lampHaze(ro, rd, tb);
+}
+// The soft cards in front of the lamp go over everything, out of focus.
+vec3 farFront(vec3 col, vec3 ro, vec3 rd) {
+  for (int i = FNB; i < FNC; i++) {
+    vec4 c = cardAt(i, ro, rd, 1e9, 2.4);
+    col = mix(col, c.rgb, c.a);
+  }
+  return col;
+}
+// Liquid metal: the wax mirrors the room and the bulb.
+vec3 shadeMirror(vec3 p, vec3 rd, vec3 n) {
+  bool gold = uFill == 4;
+  vec3 r = reflect(rd, n);
+  float c = clamp(dot(n, -rd), 0.0, 1.0);
+  vec3 F0 = gold ? vec3(1.0, 0.76, 0.3) : vec3(0.84, 0.88, 0.95);
+  vec3 F = F0 + (1.0 - F0) * pow(1.0 - c, 5.0);
+  vec3 rw = unturn(r);
+  vec3 refl = room(fromLamp(p + n * 0.003), rw) * 0.9 + env(rw, 0.3) * 0.5;
+  // The bulb shows in the mirror, warm for gold.
+  vec3 B = vec3(0.0, 0.24, 0.0) - p;
+  float bd = length(B);
+  float bk = clamp(dot(r, B / bd), 0.0, 1.0);
+  refl += mix(uHot, F0, 0.5) * uLight * (1.4 * pow(bk, 14.0) + 0.5 * pow(bk, 3.0)) / (1.0 + 4.0 * bd * bd);
+  refl += vec3(1.0, 0.95, 0.9) * 0.6 * pow(clamp(dot(r, uKey), 0.0, 1.0), 60.0);
+  vec3 tint = exp(-uAbs * max(p.y - Y0, 0.0) * 0.16);
+  return F * refl * tint + F0 * uLight * 0.03 * tint;
+}
 vec3 shadeWax(vec3 p, vec3 rd, vec3 n) {
+  if (uFill == 1 || uFill == 4) return shadeMirror(p, rd, n);
   vec2 m = waxMat(p);
+  // Warm wax shivers with a faint ripple in its skin.
+  n = normalize(n + (vec3(vnoise(p.xy * 38.0 + uTime * 0.2), vnoise(p.yz * 41.0 - uTime * 0.17), vnoise(p.zx * 36.0 + uTime * 0.15)) - 0.5) * 0.14 * m.x * uHeat);
+  float warmK = smoothstep(0.25, 0.65, m.x);
   // Veins of hot wax fold slowly through the cool.
   vec2 vq = p.xy * 21.0 + p.z * 12.0;
   float fold = vnoise(vq + uTime * 0.035);
   float vein = smoothstep(0.3, 0.75, vnoise(vq * 1.7 + 4.0 * fold - uTime * 0.03));
   vec3 alb = mix(uCool, uHot, clamp(m.x + 0.5 * (vein - 0.45), 0.0, 1.0));
+  // A slight cloud in the body; cool wax is duller.
+  alb *= (0.9 + 0.2 * fold) * (0.8 + 0.2 * warmK);
   vec3 L = vec3(0.0, 0.24, 0.0) - p;
   float dist = length(L);
   L /= dist;
@@ -1282,12 +2121,34 @@ vec3 shadeWax(vec3 p, vec3 rd, vec3 n) {
   // The core glows, the skin stays deep, the edge lets light out.
   vec3 col = alb * tint * I * 2.2 + uHot * tint * min(I * I, 1.0) * 0.5 * c;
   col *= 0.62 + 0.38 * c;
-  col += mix(uHot, vec3(1.0, 0.9, 0.7), 0.35) * tint * uLight * fall * (1.6 * thru * thru + 0.9 * rim * thin);
+  col += mix(uHot, vec3(1.0, 0.9, 0.7), 0.35) * tint * uLight * fall * (0.45 + 0.55 * warmK) * (2.1 * thru * thru + 1.2 * rim * thin);
   col += uCool * tint * uLight * 0.08 * thin;
   // A wet skin catches the key light.
-  col += vec3(1.0, 0.95, 0.9) * 0.22 * pow(clamp(dot(reflect(rd, n), uKey), 0.0, 1.0), 48.0);
+  float kr = clamp(dot(reflect(rd, n), uKey), 0.0, 1.0);
+  col += vec3(1.0, 0.95, 0.9) * (0.22 * pow(kr, 48.0) + 0.05 * pow(kr, 9.0));
   col += env(unturn(reflect(rd, n)), 0.3) * (0.01 + 0.1 * pow(1.0 - c, 4.0)) * tint;
+  // Glow wax emits its own soft green, brighter when warm and at the edge.
+  if (uFill == 2) col += uHot * tint * mix(0.5, 0.9, uHeat) * (0.55 + 0.3 * rim + 0.25 * thru) * (0.92 + 0.08 * sin(uTime * 0.7));
+  // Galaxy wax keeps a faint glow of its own.
+  if (uFill == 3) col += alb * tint * 0.18;
   return col * (1.0 + 0.55 * m.y);
+}
+// Hidden fillings add light to the liquid itself.
+vec3 fillLight(vec3 sc, vec3 p, float dw) {
+  if (uFill == 2) {
+    // The wax lights the water near it; the dim bulb is made up for.
+    return sc + uHot * exp(-dw * 22.0) * 1.2 / max(uLight, 0.05);
+  }
+  // Galaxy: slow nebula clouds and tiny stars inside a dark liquid.
+  vec2 w = vec2(uTime * 0.02, uTime * 0.03);
+  float nb = vnoise(p.xy * 9.0 + w + 3.0 * vnoise(p.yz * 6.0 - w));
+  float nc = vnoise(p.zx * 11.0 - w * 1.3 + 5.0);
+  vec3 neb = mix(vec3(0.5, 0.1, 0.8), vec3(0.06, 0.5, 0.75), nc) * smoothstep(0.4, 0.9, nb);
+  vec3 cell = floor(p * 45.0);
+  vec3 hh = fract(sin(vec3(dot(cell, vec3(12.9898, 78.233, 37.719)), dot(cell, vec3(39.346, 11.135, 83.155)), dot(cell, vec3(73.156, 52.235, 9.151)))) * 43758.5453);
+  vec3 dq = fract(p * 45.0) - 0.2 - 0.6 * hh;
+  float star = step(0.9, hh.x) * exp(-dot(dq, dq) * 220.0) * (0.7 + 0.3 * sin(uTime * 2.0 + hh.y * 40.0));
+  return sc * 0.3 + neb * 1.1 / max(uLight, 0.2) * 0.6 + vec3(0.9, 0.95, 1.0) * star * 14.0 / max(uLight, 0.2);
 }
 // The liquid: tinted, lit from below, glowing round the wax.
 vec3 liquid(vec3 ro, vec3 rd, float tc) {
@@ -1312,6 +2173,7 @@ vec3 liquid(vec3 ro, vec3 rd, float tc) {
     float h = min(min(max(dw, 0.0008), max(dl, 0.002)), 0.024);
     float lift = exp(-max(p.y - Y0, 0.0) * 4.5), beam = exp(-dot(p.xz, p.xz) * 60.0);
     vec3 sc = uLiq * (0.45 + 4.2 * lift * (0.6 + 0.6 * beam)) + uHot * exp(-dw * 40.0) * (0.25 + 2.4 * lift) + uHot * 10.0 * fingers(p);
+    if (uFill == 2 || uFill == 3) sc = fillLight(sc, p, dw);
     S += T * sc * (uLight * h);
     T *= exp(-uAbs * h);
     t += h;
@@ -1348,18 +2210,48 @@ vec3 shadeMetal(vec3 p, vec3 rd) {
   vec3 n = nMetal(p);
   vec3 r = reflect(rd, n);
   float c = clamp(dot(-rd, n), 0.0, 1.0);
-  vec3 F0 = vec3(0.78, 0.78, 0.8);
+  vec3 F0 = uF0;
+  float rg = uRough;
   vec3 F = F0 + (1.0 - F0) * pow(1.0 - c, 5.0);
   // The room lives in the world, so the turn undoes here.
   vec3 rw = unturn(r), q = fromLamp(p + n * 0.003);
-  vec3 refl = env(rw, 0.6) * 0.35 + room(q, rw);
+  if (uFin == 2) {
+    // Powder coat: a dark diffuse base, a broad sheen and a warm rim.
+    vec3 dif = vec3(0.022) * (lampLight(q, unturn(n), false) * 4.0 + AMB * 8.0);
+    float ks = clamp(dot(r, uKey), 0.0, 1.0);
+    vec3 sheen = env(rw, 1.4) * 0.3 + vec3(0.9, 0.92, 0.95) * 0.035 * pow(ks, 2.5);
+    vec3 rimL = emit(p.y < 0.6 ? Y0 : Y1) * 0.2 * pow(1.0 - c, 3.0) * vec3(1.0, 0.85, 0.7);
+    return dif + F * sheen + rimL;
+  }
+  // Roughness widens the env blur and the room taps.
+  vec3 refl = env(rw, 0.6 + 0.8 * rg) * 0.35;
+  if (rg > 0.01) {
+    vec3 tg = normalize(cross(rw, vec3(0.0, 1.0, 0.0)) + vec3(1e-4, 0.0, 0.0));
+    vec3 ra = room(q, normalize(rw + tg * rg * 0.18)), rb = room(q, normalize(rw - tg * rg * 0.18));
+    refl += mix(room(q, rw), 0.5 * (ra + rb), min(rg * 2.0, 1.0));
+  } else refl += room(q, rw);
   // The base sees the glass above; the cap sees it below.
-  float up = p.y < 0.5 ? r.y : -r.y;
-  refl += emit(p.y < 0.5 ? Y0 : Y1) * 1.6 * smoothstep(0.15, 0.85, up) * smoothstep(0.0, 0.35, 1.0 - abs(r.x));
+  float up = p.y < 0.6 ? r.y : -r.y;
+  refl += emit(p.y < 0.6 ? Y0 : Y1) * 1.6 * smoothstep(0.15, 0.85, up) * smoothstep(0.0, 0.35, 1.0 - abs(r.x));
   // A soft band and a hard glint sell the polish.
   float k = clamp(dot(r, uKey), 0.0, 1.0);
-  refl += vec3(0.55) * pow(k, 12.0) + vec3(1.2) * pow(k, 160.0);
-  return F * refl + F0 * lampLight(q, unturn(n), false) * 0.08;
+  vec3 gt = uFin == 1 ? vec3(1.0, 0.82, 0.52) : vec3(1.0);
+  refl += gt * (vec3(0.55) * pow(k, 12.0 / (1.0 + 4.0 * rg)) + vec3(1.2 * (1.0 - rg)) * pow(k, 160.0 / (1.0 + 40.0 * rg)));
+  vec3 outc = F * refl + F0 * lampLight(q, unturn(n), false) * 0.08;
+  if (uSpark > 0.0) {
+    // Metal flake: each fine cell tilts its own normal and glints on its own.
+    vec3 cell = floor(p * 320.0);
+    vec3 hh = fract(sin(vec3(dot(cell, vec3(12.9898, 78.233, 37.719)), dot(cell, vec3(39.346, 11.135, 83.155)), dot(cell, vec3(73.156, 52.235, 9.151)))) * 43758.5453) * 2.0 - 1.0;
+    vec3 rn = normalize(n + 0.6 * hh);
+    vec3 rf = reflect(rd, rn);
+    vec3 gd = normalize(vec3(0.0, 0.45, 0.0) - p);
+    float tw = 0.75 + 0.25 * sin(uTime * 2.5 + hh.x * 31.0);
+    float sk = pow(clamp(dot(rf, uKey), 0.0, 1.0), 120.0) * 5.0;
+    float sg = pow(clamp(dot(rf, gd), 0.0, 1.0), 90.0) * 2.5 * uLight;
+    vec3 flake = vec3(1.0, 0.97, 0.92) * sk + mix(uGlow, vec3(1.0), 0.4) * sg;
+    outc += flake * tw * uSpark * (0.4 + 0.6 * hh.z * hh.z) * (0.5 + 0.5 * c);
+  }
+  return outc;
 }
 vec2 cyl(vec3 ro, vec3 rd, float r, float y0, float y1) {
   float a = dot(rd.xz, rd.xz), b = dot(ro.xz, rd.xz), c = dot(ro.xz, ro.xz) - r * r, h = b * b - a * c;
@@ -1369,15 +2261,15 @@ vec2 cyl(vec3 ro, vec3 rd, float r, float y0, float y1) {
   float ta = (y0 - ro.y) / dy, tb = (y1 - ro.y) / dy;
   return vec2(max(max((-b - h) / a, min(ta, tb)), 0.0), min((-b + h) / a, max(ta, tb)));
 }
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / (0.5 * uRes.y);
   // The lens shifts up or down, so the lamp clears the controls.
   vec3 rw = normalize(uCz + uTan * (uv.x * uCx + (uv.y - uShift) * uCy));
-  vec3 col = room(uRo, rw);
+  vec3 col = uFar > 0.5 ? roomFar(uRo, rw) : roomEye(uRo, rw);
   vec3 ro = toLamp(uRo), rd = turn(rw);
-  vec2 tb = cyl(ro, rd, 0.226, -0.005, 1.005);
+  vec2 tb = cyl(ro, rd, 0.226, -0.005, 1.215);
   if (tb.x < tb.y) {
     float t = tb.x, best = 1e9, bt = 0.0;
     bool hit = false;
@@ -1397,8 +2289,10 @@ void main() {
       col = mix(col, lc, a);
     }
   }
+  if (uFar > 0.5) col = farFront(col, uRo, rw);
   vec2 v = gl_FragCoord.xy / uRes - 0.5;
-  col = aces(col * 1.05) * (1.0 - 0.3 * dot(v, v));
+  // The far shot vignettes harder, so the room falls away into dark.
+  col = ouAces(col * 1.05) * (1.0 - mix(0.3, 0.5, uFar) * dot(v, v));
   o = vec4(srgb(col) + (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0, 1.0);
 }`;
 // Boblets draw as lit points over the finished picture.
@@ -1416,7 +2310,8 @@ out vec3 vCol;
 out vec2 vL;
 out float vA, vR;
 float prof(float y) {
-  float l1 = 0.118 + (y - ${Y0}) * 0.62, l2 = 0.212 - (y - 0.43) * 0.24;
+  float yo = ${Y0} + (y - ${Y0}) * ${YK};
+  float l1 = 0.118 + (yo - ${Y0}) * 0.62, l2 = 0.212 - (yo - 0.43) * 0.24;
   float h = clamp(0.5 + 0.5 * (l2 - l1) / 0.07, 0.0, 1.0);
   return mix(l2, l1, h) - 0.07 * h * (1.0 - h);
 }
@@ -1457,7 +2352,7 @@ in vec3 vCol;
 in vec2 vL;
 in float vA, vR;
 out vec4 o;
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0;
@@ -1466,15 +2361,18 @@ void main() {
   float l = length(n), a = clamp((1.0 - l) * vR + 0.5, 0.0, 1.0);
   if (a <= 0.0) discard;
   float nz = sqrt(max(1.0 - l * l, 0.0));
-  vec3 col = vCol * (0.45 + 0.45 * nz + 0.35 * dot(n, vL));
-  o = vec4(srgb(aces(col * 1.05)), a * vA);
+  // Lit like wax: a soft bulb glow at the rim and a small highlight.
+  vec2 hd = n - vL * 0.4;
+  vec3 col = vCol * (0.45 + 0.45 * nz + 0.35 * dot(n, vL) + 0.6 * pow(1.0 - nz, 2.0) * (0.5 + 0.5 * dot(n, vL)));
+  col += vec3(1.0, 0.95, 0.9) * 0.12 * exp(-dot(hd, hd) * 14.0) * vA;
+  o = vec4(srgb(ouAces(col * 1.05)), a * vA);
 }`;
 
 let gl = null, prog = null, bprog = null, U = {}, UB2 = {}, vao = null, bvao = null, bbuf = null, ready = false;
 const UB = new Float32Array(4 * MAXB), UE = new Float32Array(4 * MAXB);
 const UNA = new Float32Array(4 * MAXG), UNB = new Float32Array(4 * MAXG), UH = new Float32Array(4 * MAXG), UEM = new Float32Array(12);
-const UNIFORMS = ['uRes', 'uRot', 'uFoot', 'uLift', 'uRo', 'uCx', 'uCy', 'uCz', 'uPool', 'uKey', 'uOff', 'uTan', 'uShift', 'uPix', 'uTime', 'uLight', 'uHeat',
-  'uN', 'uNN', 'uNH', 'uB', 'uE', 'uNa', 'uNb', 'uH', 'uEm', 'uHot', 'uCool', 'uLiq', 'uAbs', 'uGlow'];
+const UNIFORMS = ['uRes', 'uRot', 'uFoot', 'uLift', 'uRo', 'uCx', 'uCy', 'uCz', 'uPool', 'uKey', 'uOff', 'uTan', 'uShift', 'uPix', 'uTime', 'uLight', 'uHeat', 'uFar', 'uAtlas',
+  'uN', 'uNN', 'uNH', 'uB', 'uE', 'uNa', 'uNb', 'uH', 'uEm', 'uHot', 'uCool', 'uLiq', 'uAbs', 'uGlow', 'uF0', 'uRough', 'uSpark', 'uFin', 'uFill'];
 const BOB_UNIFORMS = ['uRes', 'uRot', 'uRo', 'uCx', 'uCy', 'uCz', 'uOff', 'uCamL', 'uHot', 'uCool', 'uAbs', 'uTan', 'uShift', 'uLight', 'uN', 'uB', 'uE'];
 async function link(vs, fs, par) {
   const sh = (type, src) => {
@@ -1499,14 +2397,9 @@ async function initGL() {
   [prog, bprog] = await Promise.all([link(TRI, FS, par), link(BOB_VS, BOB_FS, par)]);
   for (const n of UNIFORMS) U[n] = gl.getUniformLocation(prog, n);
   for (const n of BOB_UNIFORMS) UB2[n] = gl.getUniformLocation(bprog, n);
-  // The camera never moves; the lamp does.
-  for (const [p, L] of [[prog, U], [bprog, UB2]]) {
-    gl.useProgram(p);
-    gl.uniform3fv(L.uRo, CAM.pos);
-    gl.uniform3fv(L.uCx, CX);
-    gl.uniform3fv(L.uCy, CY);
-    gl.uniform3fv(L.uCz, CZ);
-  }
+  atlasInit();
+  gl.useProgram(prog);
+  gl.uniform1i(U.uAtlas, 0);
   vao = gl.createVertexArray();
   bvao = gl.createVertexArray();
   bbuf = gl.createBuffer();
@@ -1527,6 +2420,9 @@ let scaleI = 0, light = 1;
 // The lamp fills the band between the bar parts over its column.
 // Narrow stages pull the camera back to fit the width.
 function frameLamp(w, h) {
+  // The far camera is fixed and ignores the bar parts.
+  if (view.far) { farFrame(w, h); return; }
+  aimCam([...NEAR.pos], [...NEAR.at]);
   // The shell gives each bar part's box in stage pixels.
   const rects = ui.cover().rects || [];
   let t = Math.max(0.58, 0.42 / (w / h)) / CAMD, top = 24, bot = 24;
@@ -1540,11 +2436,21 @@ function frameLamp(w, h) {
       else bot = Math.max(bot, h - r.y0 + 10);
     }
     const band = 2 - (2 * (top + bot)) / h;
-    t = Math.max(1.09 / (CAMD * Math.max(band, 0.5)), 0.42 / (w / h) / CAMD);
+    t = Math.max(1.3 / (CAMD * Math.max(band, 0.5)), 0.42 / (w / h) / CAMD);
   }
   tanF = t;
-  // The lamp runs from -0.03 to 1.06, room for a flipped base.
-  lens = (bot - top) / h - (0.515 - CAM.at[1]) / (t * CAMD);
+  // The lamp runs from -0.03 to 1.27, room for a flipped base.
+  lens = (bot - top) / h - (0.62 - CAM.at[1]) / (t * CAMD);
+}
+// The far camera sits low and long: the lamp stands a third of the frame, left of centre.
+const FAR = { tan: 0.2, dist: 9, y: 0.22, half: 1.8, base: 0.16, side: 0.4, roll: 0.122 };
+function farFrame(w, h) {
+  const asp = Math.min(Math.max(w / h, 0.7), 2.4);
+  // The desk line sits near the bottom; the camera looks slightly up.
+  const cx = FAR.side * asp * FAR.half, cy = FAR.half * (1 - 2 * FAR.base);
+  aimCam([cx, FAR.y, FAR.dist], [cx, cy, 0], FAR.roll);
+  tanF = FAR.tan;
+  lens = 0;
 }
 function fit() {
   const w = panel.clientWidth, h = panel.clientHeight;
@@ -1571,19 +2477,34 @@ function render() {
     const b = blobs[i], sw = 1 + 0.12 * b.hot;
     UB[i * 4] = b.x; UB[i * 4 + 1] = b.y; UB[i * 4 + 2] = b.z; UB[i * 4 + 3] = wide(b) * sw;
     UE[i * 4] = half(b) * sw; UE[i * 4 + 1] = b.lean; UE[i * 4 + 2] = b.T; UE[i * 4 + 3] = b.flash;
-    // A lobe hangs on its body, or on the pool, by a neck.
-    if (!b.body || nn >= MAXG) continue;
-    let ax, ay, az, d, ra;
+    if (nn >= MAXG) continue;
+    let ax, ay, az, d, ra, u = 0, bx = b.x, by = b.y, bz = b.z;
     if (b.body === POOL) {
+      // A lobe hangs on its body, or on the pool, by a neck.
       const pd = poolDist(b.x, b.y) + 0.012;
       ax = b.x - pn[0] * pd; ay = b.y - pn[1] * pd; az = b.z; d = pd; ra = b.r;
-    } else {
+      u = b.u = clamp(d / b.tearD);
+    } else if (b.body) {
       const B = b.body;
       ax = B.x; ay = B.y; az = B.z; d = Math.hypot(b.x - ax, b.y - ay, b.z - az); ra = Math.min(B.r, b.r);
-    }
-    b.u = clamp(d / b.tearD);
-    UNA[nn * 4] = ax; UNA[nn * 4 + 1] = ay; UNA[nn * 4 + 2] = az; UNA[nn * 4 + 3] = ra * 0.75 * (1 - b.u) ** 0.6 + 0.004;
-    UNB[nn * 4] = b.x; UNB[nn * 4 + 1] = b.y; UNB[nn * 4 + 2] = b.z; UNB[nn * 4 + 3] = b.u;
+      u = b.u = clamp(d / b.tearD);
+    } else if (b.fromPool && (b.state === 'grow' || b.state === 'free') && !b.grab) {
+      // A new blob stands on a column that thins as it lifts off.
+      const pd = poolDist(b.x, b.y);
+      ax = b.x - pn[0] * (pd + 0.012); ay = b.y - pn[1] * (pd + 0.012); az = b.z; ra = b.r;
+      u = clamp((pd - half(b)) / pinchLen(b));
+    } else if (b.state === 'flow' && b.into) {
+      // A merging blob drains through a neck that fattens first.
+      const A = b.into;
+      ax = A.x; ay = A.y; az = A.z; ra = b.r * 0.9; u = 0.35;
+    } else if (b.sib && b.id < b.sib.id && b.state === 'free' && b.sib.state === 'free') {
+      // A split holds a neck that pinches as the halves part.
+      const S = b.sib, sum = size(b) + size(S), dd = Math.hypot(S.x - b.x, S.y - b.y, S.z - b.z);
+      ax = S.x; ay = S.y; az = S.z; ra = Math.min(b.r, S.r) * 0.85;
+      u = clamp((dd - sum * 0.7) / (sum * 0.3 + KB * 0.5));
+    } else continue;
+    UNA[nn * 4] = ax; UNA[nn * 4 + 1] = ay; UNA[nn * 4 + 2] = az; UNA[nn * 4 + 3] = ra * 0.75 * (1 - u) ** 0.6 + 0.004;
+    UNB[nn * 4] = bx; UNB[nn * 4 + 1] = by; UNB[nn * 4 + 2] = bz; UNB[nn * 4 + 3] = u;
     nn++;
   }
   for (const g of grabs.values()) {
@@ -1593,12 +2514,18 @@ function render() {
   }
   // The glow on the wall comes from four points up the glass.
   for (let i = 0; i < 4; i++) {
-    const [ex, ey] = toWorld(0, 0.33 + 0.15 * i);
+    const [ex, ey] = toWorld(0, 0.35 + 0.2 * i);
     UEM[i * 3] = ex; UEM[i * 3 + 1] = ey; UEM[i * 3 + 2] = 0;
   }
   const c = Math.cos(lamp.th), s = Math.sin(lamp.th);
   gl.viewport(0, 0, cw, ch);
   gl.useProgram(prog);
+  // The camera changes with the view, so its basis uploads with each frame.
+  gl.uniform3fv(U.uRo, CAM.pos);
+  gl.uniform3fv(U.uCx, CX);
+  gl.uniform3fv(U.uCy, CY);
+  gl.uniform3fv(U.uCz, CZ);
+  gl.uniform1f(U.uFar, view.far ? 1 : 0);
   gl.uniform2f(U.uRes, cw, ch);
   gl.uniform2f(U.uRot, c, s);
   // The foot is the base, or the cap once the lamp stands upside down.
@@ -1622,6 +2549,14 @@ function render() {
   gl.uniform4fv(U.uNb, UNB);
   gl.uniform4fv(U.uH, UH);
   gl.uniform3fv(U.uEm, UEM);
+  const fin = FINISHES[finish];
+  // Glitter takes a dark candy base from the wax's hot colour.
+  const hot = Math.max(pal[0], pal[1], pal[2], 1e-3);
+  gl.uniform3f(U.uF0, ...(fin.mode === 3 ? [pal[0] / hot * 0.45 + 0.03, pal[1] / hot * 0.45 + 0.03, pal[2] / hot * 0.45 + 0.03] : fin.f0));
+  gl.uniform1f(U.uRough, fin.rough);
+  gl.uniform1f(U.uSpark, fin.spark);
+  gl.uniform1i(U.uFin, fin.mode);
+  gl.uniform1i(U.uFill, fill);
   ['uHot', 'uCool', 'uLiq', 'uAbs', 'uGlow'].forEach((k, i) => gl.uniform3fv(U[k], pal.subarray(i * 3, i * 3 + 3)));
   gl.bindVertexArray(vao);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1633,6 +2568,10 @@ function render() {
   }
   const camL = toLamp(CAM.pos[0], CAM.pos[1]);
   gl.useProgram(bprog);
+  gl.uniform3fv(UB2.uRo, CAM.pos);
+  gl.uniform3fv(UB2.uCx, CX);
+  gl.uniform3fv(UB2.uCy, CY);
+  gl.uniform3fv(UB2.uCz, CZ);
   gl.uniform2f(UB2.uRes, cw, ch);
   gl.uniform2f(UB2.uRot, c, s);
   gl.uniform3f(UB2.uOff, lamp.x, lamp.y, 0);
@@ -1655,6 +2594,15 @@ function render() {
   gl.disable(gl.BLEND);
 }
 
+// The cut swaps the camera in one frame, with no ease.
+function setFar(on) {
+  view.far = on;
+  for (const id of [...grabs.keys()]) lift({ pointerId: id, type: 'pointercancel' });
+  panel.classList.toggle('far', on);
+  if (on) atlasUpload();
+  fit();
+}
+
 /* ---------- one loop, running while anything moves ---------- */
 let raf = 0, last = 0, running = false, onScreen = false, resting = false, frames = 0, slow = 0;
 function frame(now) {
@@ -1667,7 +2615,6 @@ function frame(now) {
     slow = raw > 0.024 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 30) { scaleI++; slow = 0; fit(); }
   }
-  idleT += dt;
   // A held Shake chip or Space keeps the shake going.
   if (shakeHeld) lamp.shakeT = Math.max(lamp.shakeT, 0.4);
   // GSAP drives the angle during a flip; its rate feeds the slosh.
@@ -1676,19 +2623,19 @@ function frame(now) {
   for (const g of grabs.values()) retarget(g);
   simulate(dt * (reduce ? 0.5 : 1));
   // The bulb's light follows its heat and the fingers.
-  const lt = (0.6 + 0.4 * heat) * (1 + 0.5 * warm) + 0.12 * fingers();
+  const lt = ((0.6 + 0.4 * heat) * (1 + 0.5 * warm) + 0.12 * fingers()) * FILL_LIGHT[fill];
   light += (lt - light) * (1 - Math.exp(-dt / 0.25));
-  const tp = PALS[palName];
+  const tp = PALS[fill ? FILLS[fill - 1] : palName];
   let dp = 0;
   for (let i = 0; i < pal.length; i++) {
     pal[i] += (tp[i] - pal[i]) * (1 - Math.exp(-dt / (reduce ? 0.08 : 0.28)));
     dp = Math.max(dp, Math.abs(tp[i] - pal[i]));
   }
   render();
-  soundFrame(now, dt);
+  soundFrame(now);
   if (frames === 2) { canvas.classList.add('on'); stage('first-frame'); }
   // At rest the loop stops and the sound sleeps.
-  if (heat === 0 && motion < 0.0015 && dp < 1e-3 && Math.abs(lt - light) < 1e-3 && !grabs.size && !lamp.tw) {
+  if (heat === 0 && motion < 0.0015 && dp < 1e-3 && Math.abs(lt - light) < 1e-3 && !grabs.size && !lamp.tw && !view.tw) {
     resting = true;
     sync();
     return;
@@ -1710,7 +2657,7 @@ function sync() {
 }
 // Any touch wakes a resting lamp.
 function wake() {
-  idleT = 0;
+  tv.touch();
   if (!resting) return;
   resting = false;
   sync();
@@ -1807,7 +2754,7 @@ panel.addEventListener('pointerdown', e => {
 panel.addEventListener('pointermove', e => {
   const g = grabs.get(e.pointerId);
   if (!g) return;
-  idleT = 0;
+  tv.touch();
   const [sx, sy] = local(e);
   g.sx = sx;
   g.sy = sy;
@@ -1817,13 +2764,16 @@ panel.addEventListener('pointermove', e => {
     g.warm = false;
     // The lamp follows the hand, from the desk up.
     const [wx, wy] = worldAt(rayAt(sx, sy), 0), mx = Math.max(0.06, (tanF * CAMD * W) / H - 0.24);
-    lamp.tx = clamp(g.o0[0] + wx - g.w0[0], -mx, mx);
+    // The far desk has its own span: the frame edge to the book card.
+    const [lo, hi] = view.far ? farSpan() : [-mx, mx];
+    lamp.tx = clamp(g.o0[0] + wx - g.w0[0], lo, hi);
     lamp.ty = clamp(g.o0[1] + wy - g.w0[1], 0, 0.18);
     return;
   }
   if (g.kind === 'tip') {
     // Near the middle the angle is noise, so it holds.
-    if (Math.hypot(sx - W / 2, sy - H / 2) < 30) return;
+    const [ox, oy] = pivotPx();
+    if (Math.hypot(sx - ox, sy - oy) < (view.far ? 12 : 30)) return;
     const a = angleAt(sx, sy);
     g.acc += Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a));
     g.a = a;
@@ -1882,6 +2832,7 @@ panel.addEventListener('contextmenu', e => e.preventDefault());
 function flip() {
   if (!ready) return;
   wake();
+  flipSecret();
   if (lamp.tw) return;
   for (const [id, g] of grabs) if (g.kind === 'tip' || g.kind === 'lift') grabs.delete(id);
   panel.classList.remove('held');
@@ -1897,6 +2848,23 @@ function flip() {
   });
 }
 act.flip = flip;
+// V cuts between the near lamp and the far shot; reduced motion cuts at once.
+act.view = () => {
+  if (!ready) return;
+  wake();
+  if (view.tw) view.tw.kill();
+  const to = !view.far;
+  if (reduce) {
+    view.tw = null;
+    panel.style.opacity = '';
+    setFar(to);
+    return;
+  }
+  view.tw = gsap.timeline({ onComplete: () => { view.tw = null; } })
+    .to(panel, { opacity: 0, duration: 0.125, ease: 'power1.in' })
+    .add(() => setFar(to))
+    .to(panel, { opacity: 1, duration: 0.125, ease: 'power1.out', clearProps: 'opacity' });
+};
 // A held Shake keeps the lamp shaking; a tap gives one shake.
 let shakeHeld = false;
 act.shake = () => {
@@ -1921,9 +2889,27 @@ addEventListener('keydown', e => {
 
 act.colour = v => {
   palName = v;
+  // A bar colour ends any hidden filling.
+  fill = 0;
   store.set(COLOUR_KEY, v);
   wake();
 };
+act.finish = v => {
+  if (FINISHES[v]) finish = v;
+  wake();
+};
+function reveal() {}
+// Five flip presses inside six seconds unlock the next hidden filling.
+const flipAt = [];
+function flipSecret() {
+  const now = performance.now();
+  flipAt.push(now);
+  while (flipAt.length && now - flipAt[0] > 6000) flipAt.shift();
+  if (flipAt.length < 5) return;
+  flipAt.length = 0;
+  fill = (fill + 1) % (FILLS.length + 1);
+  reveal();
+}
 sound.onChange(on => { if (on) wake(); });
 
 /* ---------- start: the shaders link while the wax is seeded ---------- */

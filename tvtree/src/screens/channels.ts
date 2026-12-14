@@ -7,7 +7,6 @@ import { clunk, hiss, powerOn, zip } from '../sound/voices.ts';
 import { sets, type TvSet } from '../world/sets.ts';
 import { panOf } from '../world/physics.ts';
 import { wake } from '../loop.ts';
-import { syncActs } from '../acts.ts';
 import { matchCheck } from './party.ts';
 
 /* ---------- screens: channels, static and power ---------- */
@@ -46,14 +45,14 @@ export function changeChannel(s: TvSet, to = -1, hand = true): void {
   if (!s.power) return powerSet(s, true);
   s.hand = hand;
   s.next = to >= 0 ? to : nextChannel(s.next >= 0 ? s.next : s.ch);
-  s.burstLen = reduce ? 0.12 : rnd(0.26, 0.36);
+  s.burstLen = reduce ? 0.12 : rnd(0.18, 0.24);
   s.burst = s.burstLen;
   s.syncOn = false;
-  s.rollV = (Math.random() < 0.5 ? -1 : 1) * rnd(1.5, 3);
+  s.rollV = (Math.random() < 0.5 ? -1 : 1) * rnd(0.4, 0.8);
   // A knock on the set nudges it, like thumping a real one.
-  s.twv += (Math.random() < 0.5 ? -1 : 1) * 1.4;
-  if (s.hang) s.v[2] -= 0.35;
-  else s.ov[1] += 0.9;
+  s.twv += (Math.random() < 0.5 ? -1 : 1) * 0.5;
+  if (s.hang) s.v[2] -= 0.12;
+  else s.ov[1] += 0.3;
   clunk(panOf(s));
   hiss(panOf(s), s.burstLen + 0.08, 0.9);
   wake();
@@ -61,14 +60,13 @@ export function changeChannel(s: TvSet, to = -1, hand = true): void {
 export function powerSet(s: TvSet, on: boolean) {
   if (s.power === on) return;
   s.power = on;
-  syncActs();
   s.syncOn = false;
   if (on) {
     s.flash = 1;
     // The tube degausses with a brief wobble.
-    s.jolt = 0.9;
+    s.jolt = 0.45;
     s.burst = s.burstLen = reduce ? 0.1 : 0.32;
-    s.rollV = rnd(2, 3.5);
+    s.rollV = rnd(0.5, 1);
     powerOn(panOf(s));
   } else zip(panOf(s));
   wake();
@@ -90,9 +88,9 @@ export function stepScreen(s: TvSet, dt: number) {
   s.jolt = Math.max(0, s.jolt - dt * 2.5);
   s.flash = Math.max(0, s.flash - dt * 2.2);
   const speed = Math.hypot(s.v[0], s.v[1], s.v[2]);
-  s.interf = lerp(s.interf, clamp((speed - 0.6) * 0.5) + clamp((Math.abs(s.twv) - 1) * 0.15), Math.min(1, dt * 6));
+  s.interf = lerp(s.interf, clamp((speed - 0.9) * 0.3) + clamp((Math.abs(s.twv) - 1.5) * 0.1), Math.min(1, dt * 6));
   const bk = s.burstLen > 0 ? Math.sin((1 - s.burst / s.burstLen) * Math.PI) ** 0.6 : 0;
-  s.stat = Math.max(bk, clamp(s.lost * 1.5), s.interf * 0.45, s.jolt * 0.35);
+  s.stat = Math.max(bk, clamp(s.lost * 1.5), s.interf * 0.25, s.jolt * 0.2);
   const goal = s.power ? 0 : 1, rate = s.power ? (reduce ? 4 : 3.2) : reduce ? 3.5 : 1.55;
   s.off = goal > s.off ? Math.min(goal, s.off + dt * rate) : Math.max(goal, s.off - dt * rate);
   s.sync = lerp(s.sync, s.syncOn && s.power ? 1 : 0, Math.min(1, dt * (reduce ? 20 : 7)));

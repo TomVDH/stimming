@@ -17,7 +17,7 @@
 ## Idea
 
 A filthy floor fills the stage, seen from above under a low evening sun. Hold and drag to spray: the fan jet cuts a crisp, clean stripe through years of grime, and the muddy water runs off down the floor.
-The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic.
+The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose or a diamond of dark bricks in the patio, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic, a teapot on a round vinyl inlay in a 1950s kitchen, a sea turtle painted on a tropical boardwalk, a shuffleboard court painted on a 1950s seaside boardwalk (the scoring triangle with 10, 8, 7 and "10 OFF"), a bronze compass-star medallion ("CITY OF STIMMING" round the rim) set into modern city paving under black chewing gum, a carved ledger stone (a grave slab with a skull, hourglass, shield or ship, and Dutch carved text, sometimes with brass letters or a brass plate) in an old church floor of worn marble and limestone, and a round medallion (a sun with a face, a ship on waves, or a pelican feeding her young) leaded into a stained-glass window lit from behind, where the colour glows only as the soot comes off, and a painted panel (a peacock on a balustrade, a bowl of fruit, or a galley with dolphins) in an old fresco wall, where the pigment brightens as soot, whitewash and salt come off.
 
 ## Controls
 
@@ -26,19 +26,19 @@ Bar: v2 (`washer/index.html:108`).
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Surface`, segments: Patio (1), Boat deck (2), Pool (3), Mosaic (4) |
-| Bottom left (actions) | `Head` (H): a ribbon tray of six spray heads, Fan (default), Oval, Chevron, Dot, Turbo, Surface cleaner; `Reset` (R): the grime grows back in 2.4 s |
+| Top left (choice) | `Surface`: Patio (1), Boat deck (2), Pool (3), Mosaic (4). With `?dev` it is a ribbon tray of eleven that adds Kitchen floor (5), Tropical boardwalk (6), 1950s boardwalk (7), Sidewalk (8), Church floor (9), Stained glass and Fresco (no number key: keys 1 to 9 are taken). Each has ten variants (`rot`, 0 to 9): picking the open surface again, or Reset, turns to the next one |
+| Bottom left (actions) | `Head` (H): a ribbon tray of six spray heads, Fan (default), Oval, Chevron, Dot, Turbo, Surface cleaner; `Reset` (R): the next variant of the floor starts clean and the grime grows back in 2.4 s |
 | Bottom right (slider) | `Width`, 0 to 1, default 0.6: the size of every head, from a narrow jet to a wide one |
-| Key strip | hold + drag spray; h head; r reset; 1-4 surface |
+| Key strip | hold + drag spray; h head; r reset; 1-4 surface (1-9 with `?dev`) |
 | Settings | Quality |
-| Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying` (all persist) |
+| Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying` (all persist) ; `?dev&clean` starts every surface with no grime |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Press and hold | Sprays in place: the spot comes fully clean |
 | Drag | The fan lies across the stroke and cuts one stripe; a fast stroke leaves a faint stripe, a slow one a clean stripe |
-| Keys | H opens the head tray; R resets; 1 to 4 pick the surface |
+| Keys | H opens the head tray; R resets; 1 to 9 pick the surface (again for the next variant) |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -73,7 +73,7 @@ Drift: none known. The noise helpers are the same local copy every raw WebGL2 to
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 1997 | The page: CSS, markup, vignette, one module script |
+| `index.html` | 2983 | The page: CSS, markup, vignette, one module script |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -93,7 +93,15 @@ Passes in frame order. A frame runs only while the jet sprays, the grime regrows
 | Bloom | `bloomChain` | `shared/glow.js` | Glare off wet stone, foam and drops |
 | Composite | Screen | `COMP_FS` | Vignette, grain (`GRADE`), film curve and dither (`OUTPUT`) |
 
-The picture under each floor is drawn once with Canvas 2D into a 2048 by 1024 texture: colour in the left half; joints (R), mask (G) and brass or burn (B) in the right half.
+The patio's grime follows the place: the far edge of the view lies in a wall's shade, with green-black algae and moss there and brown dust in the sun; a worn foot path; an eaves drip line of splash spots (crust 0.9); moss in the joints; weed tufts; tannin leaf prints in the film and a few soggy leaves (crust 0.5). The patio's centrepiece is a compass rose (`compass`), drawn on about half of the floors (`pieceShow`, rolled at each pick or reset; dev `?compass` forces it): a sixteen-point rose of faceted slate, rust stone and limestone on a veined field, cut slate degree ticks, a brass band and brass letters on a slate ring. The bake gives each stone its own tilt, tone and veins from a key in its colour; the brass is satin and tarnished, so the low sun gives no glare. With no compass, a diamond of dark bricks lies off centre instead (`uPiece` tells the bake which). The picture under each other floor is drawn once with Canvas 2D into a 2048 by 1024 texture: colour in the left half; joints (R), mask (G) and brass or burn (B) in the right half.
+
+The sidewalk (kind 7) works in a frame turned to its kerb (`SIDEWALK_LAY`, `tk()`): the variant sets slab size and bond, a tactile strip (blister or bars, yellow or grey), the kerb side, an iron cover or tree grate, and a poured-panel layout (variant 5) or a setts strip (variant 8). The medallion is bronze: its B channel makes it metal, its R lines hold grime. Grime crust kinds: 0.1 gum (stubborn), 0.5 coffee, rust and oil stains, 0.9 joint dirt and algae.
+
+The church floor (kind 8) has ten variants: black and white marble checker, diagonal checker, limestone ashlar, bluestone with a limestone border, cabochon (octagons and small black squares), crypt (rough brick and stone), choir (encaustic tiles), an aisle of ledger stones, a labyrinth inlay round a small centre stone, and a mixed floor. `flagsOf` gives each pattern its edge distance, flag id, colour and stone type. The picture is a carved ledger stone at the centre: its border, emblem and text go in the R channel (grime packs in), and brass letters or a brass plate go in B on some variants. A worn hollow and polish run down the aisle (`pm`). Grime crust kinds: 0.1 damp and mould (drawn as moss), 0.5 candle wax (stubborn), 0.9 salt bloom.
+
+The stained glass window (kind 9) lies face-on and is lit from behind. It has ten variants: a rose-window segment, quarries with coloured roundels, a medallion window, a grisaille window (painted leaves), a Tiffany landscape, an Art Nouveau lily, dalle de verre (glass chunks in wide concrete joints), heraldic shields, a Jesse-style vine scroll, and a starry blue field. Each variant sets the lead distance, the piece id, the glass colour and the paint; lead came is 7 mm, and iron saddle bars cross every 30 to 40 cm (`barSp`, shared by the bake and the grime). The picture is a round medallion at the centre, drawn in glass pieces: its lead goes in the R channel, the mask in G and painted face and feather lines in B; the variant sets the scene (sun, ship or pelican) and the palette. The bake stores how much light a pixel passes in the metal slot (map 1, alpha): glass 1, lead, bars and paint 0. `SURF.glass.lit` sets `uBack`; the shade pass then reads that slot as transmission, not metal, and adds the glass colour times a warm back-light, scaled by how clean the pixel is. Front-lit diffuse drops by up to 70 percent on clean glass; dirt lights as on any floor. Grime crust kinds: 0.1 algae and lichen at the base, 0.5 calcium streaks from the bars and spider webs, 0.9 bird droppings. The film is darkest at the bottom and along the lead.
+
+The fresco wall (kind 10) lies face-on: lime plaster (intonaco) with the painting bound into it. It has ten variants that set the decorative scheme, not the picture: Pompeian red panels between black bands, a blue starry vault, a faux marble dado under a painted frieze, grotesque borders, trompe-l'oeil coffering, a garden with painted trees and birds, a sinopia (red-earth underdrawing only), a Cosmatesque border, a faded ochre and green scroll, and a heavily damaged wall. `fzPaint` draws the scheme outside the picture; `fresco` adds the plaster. The paint is matte and uneven (hand-trowelled), with giornata seams (`vor` patches, stretched wide), fine craquelure, losses where the plaster flaked down to the rough arriccio layer (warm grey-brown, a paler lip at the edge), and old nail holes. The picture is a painted panel in a frame, drawn in soft strokes with a dark earth outline by `frescoPic(g, data, rot)`: a peacock on a balustrade with a vine, a bowl of fruit, or a galley with dolphins (`rot % 3`; the variant sets the palette; no figures). The mask goes in G and faint day seams in R. Grime crust kinds: 0.1 damp (green, from the foot, drawn as moss), 0.5 old whitewash patches (moderate `kr`), 0.9 salt bloom. The film is soot, thickest at the top, with brown tide-marked water streaks running down from the top and grey dust. In real life nobody pressure-washes a fresco: the toy is a fantasy restoration.
 
 ### Uniforms
 
@@ -106,6 +114,10 @@ The picture under each floor is drawn once with Canvas 2D into a 2048 by 1024 te
 | `uSun`, `uSky0`, `uSky1` | vec3 | Sun colour (times 2.4), horizon and zenith | OKLCH through `linFit` |
 | `uFilm[2]`, `uCrust[3]`, `uMud` | vec3 | The grime palette of the surface | Per surface in `SURF` |
 | `uMistK` | float | Mist strength | Dev `Mist`, 1 |
+| `uMoss` | float | 1 shades crust kind 0.1 as moss; 0 keeps it a hard crust (`SURF.moss: false`, the 1950s boardwalk's and the sidewalk's gum) | Per surface, 1 |
+| `uBack` | float | 1 reads the metal slot as transmission and adds back-light through clean glass; 0 keeps metal (`SURF.glass.lit`, the stained glass only) | Per surface, 0 |
+| `uPom` | float | Relief depth in metres: parallax on the baked height, sun shadow from it, and normals from central differences; 0 keeps the old flat relief (`SURF.pom`, the patio only) | Per surface, 0; patio 0.008, deck 0.003 |
+| `uBoatOn`, `uBoatF`, `uBoatL`, `uBoatR`, `uBoatG` | from `shared/gobo-boat.js` | The boat's rail and gull shadows on the deck (`SURF.boat`), swayed by the swell; they move only while the toy runs a frame, and hold still under reduced motion. The rail runs up the screen's left edge. Now and then a gull over the view drops a splat into the dirt (`gullDrops`, `SPLAT_FS`: white crust 0.5 with a dark core 0.9). Dev `?gull` holds one gull in view and drops every 3 s. The deck has its own clear-day sun and sky (`SURF.light`, `lightOf`); its planks are 100 to 130 mm | Deck only |
 
 `COMP_FS`: `uExpo` (Dev `Exposure`, 1), `uBloomK` (Dev `Bloom`, 0.5).
 
@@ -149,6 +161,7 @@ The fan lies across the stroke (angles doubled, so a line has no head); its ends
 |---|---|
 | `stimming.washer.sound` | Sound on or off |
 | `stimming.washer.head` | The spray head |
+| `stimming.washer.rot` | JSON object, surface to variant 0 to 9; each surface keeps its own |
 | `stimming.washer.expo`, `.bloom`, `.mist`, `.power`, `.dry` | Dev rows |
 | `stimming.quality` | Site quality (shared) |
 
@@ -160,7 +173,6 @@ Checks for a change: a clean console on load and after each control; a stroke cu
 
 ## Known issues
 
-- The sun glint on the patio's brass ring can hide the W at some stage shapes.
 - The gesture gate for sound was not checked: the test browser lets audio start without a gesture.
 
 ## Legacy build

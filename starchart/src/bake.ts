@@ -24,7 +24,7 @@ const sleep: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r
 // Frames per loop, the frame's side in pixels, and the frames that blend the seam.
 export const OPT = { frames: 12, size: 64, seam: 3, q: 0.75 };
 // Dev rows that add screen noise or edges; the bake turns them off, then back.
-const QUIET = { fxGrain: 0, fxDirt: 0, fxVig: 0, fxDenoise: 0, fxStreak: 0, fxGhost: 0 };
+const QUIET = { 'film.grain': 0, 'film.dirt': 0, fxVig: 0, fxDenoise: 0, fxStreak: 0, fxGhost: 0 };
 // The toy's time between frames, in seconds: granules and gas move on it.
 const STEP = 0.25;
 

@@ -69,7 +69,7 @@ Everything else is the schema-3 record: identity and copy (`snapshot`, `meta`), 
 | `areas` | Seven areas. `ok: false` marks an area that needs work. |
 | `triage` | `priority` (`now`, `next`, `later`, `never`), `effort` (`S`, `M`, `L`, `XL`), `risk` (`low`, `mid`, `high`), `heavy` (true when the toy needs a big GPU: intensive or poorly optimized), free `tags`. |
 | `modular` | Moves: `toTypeScript`, `bar` (`none` or `to-signal`: move to the shared Signal bar), `dropLegacy` (old records only: the Classic builds are gone). `adopt`: shared modules to adopt. `extract`: code to lift into `shared/`. |
-| `controls` | `observed` records the current interface and How to play panel. `edits` holds requested replacements (`panel.helpQuip` also populates `toys.json`). |
+| `controls` | `observed` records the current interface and How to play panel. `edits` holds requested replacements (`panel.helpQuip` and `panel.nudge` also populate `toys.json`). |
 | `annex` | `null` when unchanged, or `{ markdown, body, columns, pairings }`. Populates `<id>/annex.json` via `buildAnnexJson` while preserving existing `tech`, `credits`, and `notes`. |
 | `findings` | Bugs and gaffes. One row each. `area` can also be `meta`. |
 | `expansions` | Ideas that add to the toy. One row each. |
@@ -83,7 +83,7 @@ A control index row has `kind` (`action`, `choice`, `slider`, `setting`, `gestur
 
 `observed.panel.helpQuip` comes from `toys.json`. `observed.panel.entries` holds ordered `{ input, label }` rows from `bar.help`, or the effective fallback from `bar.keys`, action keys, and option keys. Signal capture includes computed labels and player-facing settings. Dev controls stay out. Canvas gestures and own-bar controls can be entered manually.
 
-`edits.index` and `edits.panel.entries` are complete ordered replacements when non-null. A row with `delete: true` is marked for removal and stays visible in the desk until restored. `edits.panel.helpQuip: ""` removes pane 1; null means no edit. Metadata and helper edits target `toys.json`. Control labels and help entries target the toy's bar spec or toy code. Exported YAML is a brief for the fixing agent; Stimming never reads it as runtime configuration.
+`edits.index` and `edits.panel.entries` are complete ordered replacements when non-null. A row with `delete: true` is marked for removal and stays visible in the desk until restored. `edits.panel.helpQuip: ""` removes pane 1; null means no edit. `edits.panel.nudge` is null (no edit) or the toy's whole nudge list: up to four `{ input, text, box? }` lines (`input` may be an icon name; `box: 'hold'` keeps the flash box behind the line), written to `toys.json` `nudge`; an empty list removes the field. Metadata and helper edits target `toys.json`. Control labels and help entries target the toy's bar spec or toy code. Exported YAML is a brief for the fixing agent; Stimming never reads it as runtime configuration.
 
 Schema-2 records upgrade in memory with empty observations and no edits. The collator accepts schemas 2 and 3 and writes a schema-3 aggregate without rewriting source records.
 

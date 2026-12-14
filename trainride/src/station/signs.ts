@@ -34,7 +34,7 @@ export function drawSign(name: string) {
 document.fonts?.ready.then(() => { const n = signName; signName = ''; if (n) drawSign(n); });
 // Under the canopy the signs hang on rods; on the open ends they stand on posts.
 const SIGNX = Array.from({ length: SIGNS }, (_, i) => (i - (SIGNS - 1) / 2) * 45);
-pstrip(new THREE.PlaneGeometry(1, 3.25).translate(0, -0.275, -6.1), 2.6, SIGNX, 3, false, /* glsl */`
+export const signs = pstrip(new THREE.PlaneGeometry(1, 3.25).translate(0, -0.275, -6.1), 2.6, SIGNX, 3, false, /* glsl */`
 void main() {
   // Eight taps across the smear blur the sign along the track.
   vec3 c = vec3(0.0);

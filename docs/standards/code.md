@@ -33,7 +33,7 @@ Tom picked one set. Add no other library, and bump no version, without Tom.
 
 | Role | Library |
 |---|---|
-| Rendering | Raw WebGL2; three.js 0.170.0 (Galaxy, Fire, Ink Water, Spark wheel, Cauldron and Beer pour use 0.186.1 WebGPU; Star Chart maps 0.186.1 for its `?tsl` port) |
+| Rendering | Raw WebGL2; three.js 0.170.0 (Galaxy, Fire, Ink Water, Spark wheel, Cauldron and Beer pour use 0.186.1 WebGPU) |
 | Colour | culori 4.0.1 |
 | Sound | Tone.js 15.0.4 |
 | Motion | GSAP 3.13.0 (the menu uses the cdnjs UMD build) |
@@ -130,11 +130,12 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 
 ## `toys.json`
 
-- The one source for each toy's name, Dutch name, IPA, motto, help quip, number, series, release stage, toy version, emblem, accent, sound, access record, tech tags, tier and lab tag. Add a new toy here.
-- One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `helpQuip`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `access`, `tech`, `tier`, `sub`. Use null, not a missing key.
+- The one source for each toy's name, Dutch name, IPA, motto, help quip, number, series, release stage, toy version, emblem, accent, sound, access record, access support flag, tech tags, tier and lab tag. Add a new toy here.
+- One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `helpQuip`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `access`, `a11y`, `tech`, `tier`, `sub`. Use null, not a missing key.
 - `tier` is Tom's tier: `"S"`, `"A"`, `"B"`, `"C"` or null (`docs/tiers.md`). Only Tom sets it. `tech.tier` is a different thing: the renderer.
 - `helpQuip` is the help's small intro quip: the `?` key shows it first, before the controls (Tom, 2026-11-30). It is not the motto. Null opens straight on the controls.
 - `stage` is `"concept"`, `"alpha"`, `"beta"` or null. In the Lab, it wins over the name tag's `.alpha` or `.beta` class.
+- `a11y` is the toy's support for the site's Access and Calm settings: `"full"` honours both, `"partial"` some, `"none"` neither. Absent means none (`docs/plans/access.md`, section 3).
 - `"archive": true` takes a toy off both shelves; it shows only in the Archive section of All Toys. Only Tom archives a toy.
 - `access` is the toy's access record (`docs/plans/access.md`, section 2); the intro shows its flags. `tech` comes from `node tools/techtags.mjs --write`; never edit it by hand.
 - Main shelf first by number, then the Lab by name.
@@ -152,6 +153,7 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 | Reduced motion | No ambient drift; gestures still answer, more softly |
 
 - Budgets: 30 fps or better. First frame under 3 s on a cold load (`tools/loadtime.mjs`). Toy's own files (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces (replaces the 1 MB cap). Idle: no rAF loop and no running audio nodes.
+- A toy that idles on purpose uses `shared/slowtv` (calm, run-out, sleep). It never writes its own idle timer.
 - Slow-frame step: after 4 s, a frame-time average above 1/38 s for 2 s steps down one rung (pixel ratio, then effect buffers, then counts). It never steps up live and never writes `stimming.quality`. A toy may remember its rung per device and lower it after sustained fast frames, for the next visit only (Tom, 2026-11-25). On High it falls back to Standard.
 - Same frame: a shift of 1/255 on a few pixels. A larger change needs Tom's look.
 

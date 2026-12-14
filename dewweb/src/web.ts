@@ -34,15 +34,46 @@ function rng(seed: number) {
   };
 }
 
-// Where the web hangs from: two stems and two far points out of view.
-export const STEMS = { left: -1.02, right: 1.46 };
-const ANCHORS: Vec2[] = [
-  [STEMS.left, 0.74], [0.32, 1.62], [STEMS.right, 0.52],
-  [STEMS.right, -0.86], [0.28, -1.55], [STEMS.left, -0.62],
+// The branches the web hangs between: segments a to b, widths at each end.
+export interface Branch { a: Vec2; b: Vec2; wa: number; wb: number }
+export const BRANCHES: Branch[] = [
+  { a: [-1.55, -1.35], b: [-0.98, 0.18], wa: 0.038, wb: 0.028 },
+  { a: [-0.98, 0.18], b: [-0.56, 1.3], wa: 0.028, wb: 0.018 },
+  { a: [-0.98, 0.18], b: [-1.5, 0.74], wa: 0.016, wb: 0.009 },
+  { a: [-1.5, 1.04], b: [0.36, 1.3], wa: 0.022, wb: 0.015 },
+  { a: [0.36, 1.3], b: [1.6, 1.12], wa: 0.015, wb: 0.01 },
+  { a: [1.42, -1.6], b: [1.14, -0.2], wa: 0.034, wb: 0.026 },
+  { a: [1.14, -0.2], b: [1.26, 0.98], wa: 0.026, wb: 0.016 },
+  { a: [1.14, -0.2], b: [1.6, 0.1], wa: 0.013, wb: 0.008 },
+  { a: [-1.6, -1.52], b: [1.6, -1.66], wa: 0.02, wb: 0.024 },
 ];
-export const HUB: Vec2 = [0.16, 0.06];
+// The nearest point to p on any branch's centre line.
+function onBranch(p: Vec2): Vec2 {
+  let best: Vec2 = p, bd = Infinity;
+  for (const { a, b } of BRANCHES) {
+    const ex = b[0] - a[0], ey = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / (ex * ex + ey * ey)));
+    const q: Vec2 = [a[0] + ex * t, a[1] + ey * t], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+// The web's size against the scene; the frame shrinks about C.
+const K = 0.6, C: Vec2 = [0.12, 0.0];
+const sk = ([x, y]: Vec2): Vec2 => [C[0] + (x - C[0]) * K, C[1] + (y - C[1]) * K];
+// The frame: seven corners, a polygon wider below the hub.
+const ANCHORS: Vec2[] = ([
+  [-0.78, 0.84], [0.1, 1.02], [0.92, 0.8], [1.04, -0.12],
+  [0.9, -0.98], [0.16, -1.24], [-0.74, -0.76],
+] as Vec2[]).map(sk);
+// Each corner's anchor line runs straight to the nearest branch.
+const TETHERS: Vec2[] = ANCHORS.map(onBranch);
+// The frame sides bow in by this share of their length.
+const BOW = 0.065;
+// The hub sits high: a real web is wider below its hub.
+export const HUB: Vec2 = sk([0.12, 0.3]);
 // The mean big-drop radius.
-export const R_MEAN = 0.0135;
+export const R_MEAN = 0.0058;
 
 // The first hit of a ray from the hub on the frame: distance, side and place on it.
 function hitFrame(a: number): { t: number; side: number; u: number } {
@@ -56,6 +87,9 @@ function hitFrame(a: number): { t: number; side: number; u: number } {
     const t = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
     if (t > 0 && u >= 0 && u <= 1 && t < best.t) best = { t, side: i, u };
   }
+  // The radials pull each side in a little, most at its middle.
+  const L = Math.hypot(ANCHORS[(best.side + 1) % ANCHORS.length][0] - ANCHORS[best.side][0], ANCHORS[(best.side + 1) % ANCHORS.length][1] - ANCHORS[best.side][1]);
+  best.t -= BOW * L * 4 * best.u * (1 - best.u);
   return best;
 }
 
@@ -110,40 +144,109 @@ export function makeWeb(seed = 7): Web {
     }
   }
 
-  const anchors = ANCHORS.map(([x, y]) => node(x, y, 1));
+  const anchors = ANCHORS.map(([x, y]) => node(x, y));
+  const tethers: number[][] = [];
+  anchors.forEach((a, i) => tethers.push(chain(a, node(TETHERS[i][0], TETHERS[i][1], 1), 0, 0.0034, 0.5)));
   const hub = node(HUB[0], HUB[1]);
 
-  // The radials: angle, length, frame side and a list of junctions by radius.
-  const nRad = 27, a0 = R() * Math.PI * 2;
-  const rad = Array.from({ length: nRad }, (_, i) => {
-    const a = a0 + (i + (R() - 0.5) * 0.45) * (Math.PI * 2 / nRad);
-    return { a, ...hitFrame(a), js: [] as { r: number; id: number }[] };
-  });
+  // The radials: angle, length, frame side, start radius and junctions.
+  // Spacing is uneven; the web is denser below the hub.
+  type Rad = { a: number; t: number; side: number; u: number; s0: number; js: { r: number; id: number }[] };
+  const nPrim = 32, a0 = R() * Math.PI * 2;
+  const rad: Rad[] = [];
+  {
+    // Warp even steps so that more angles fall below the hub.
+    const raw = Array.from({ length: nPrim }, (_, i) => a0 + (i + (R() - 0.5) * 0.4) * (Math.PI * 2 / nPrim));
+    for (const t of raw) {
+      const a = t - 0.12 * Math.cos(t);
+      rad.push({ a, ...hitFrame(a), s0: 0, js: [] });
+    }
+  }
+  const wrap = (a: number) => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  rad.sort((m, n) => wrap(m.a) - wrap(n.a));
+  // Split radials fill wide gaps; each forks off a neighbour part way out.
+  const prim = rad.slice();
+  for (let i = 0; i < prim.length; i++) {
+    const p = prim[i], q = prim[(i + 1) % prim.length];
+    const gap = wrap(q.a - p.a);
+    if (gap * Math.min(p.t, q.t) > 0.21 * K) {
+      const a = p.a + gap * (0.4 + 0.2 * R());
+      rad.push({ a, ...hitFrame(a), s0: (0.32 + 0.3 * R()) * K, js: [] });
+    }
+  }
+  rad.sort((m, n) => wrap(m.a) - wrap(n.a));
+  const nRad = rad.length;
+  // Each radial bends the rings in or out a little, so they wave.
+  // One side bulges; a slow noise wobbles the rest.
+  const bendRaw = rad.map(() => (R() - 0.5) * 2), lean = R() * Math.PI * 2;
+  const bend = bendRaw.map((v, i) => 1 + 0.015 * Math.sin(rad[i].a + lean) + 0.025 * (v + bendRaw[(i + 1) % nRad] * 0.5 + bendRaw[(i + nRad - 1) % nRad] * 0.5) / 2);
   const junction = (i: number, r: number) => {
-    const q = rad[i], id = node(HUB[0] + Math.cos(q.a) * r, HUB[1] + Math.sin(q.a) * r);
+    const q = rad[i], rb = r < 0.08 * K ? r : r * bend[i];
+    const id = node(HUB[0] + Math.cos(q.a) * rb, HUB[1] + Math.sin(q.a) * rb);
     q.js.push({ r, id });
     return id;
   };
   const silk: { ids: number[]; size: number; gap: number }[] = [];
 
-  // The hub: a tight, irregular mesh.
-  for (let k = 0; k < 3 * nRad; k++) {
-    const i = k % nRad, j = (i + 1) % nRad, r = 0.024 + 0.016 * (k / nRad) + 0.004 * R();
-    chain(junction(i, r), junction(j, r + 0.003), 0.05, 0.0022, 0.38);
+  // The hub: a tight, irregular mesh on the full radials.
+  const full = rad.map((q, i) => (q.s0 === 0 ? i : -1)).filter(i => i >= 0);
+  for (let k = 0; k < 3 * full.length; k++) {
+    const i = full[k % full.length], j = full[(k + 1) % full.length];
+    const r = (0.022 + 0.017 * (k / full.length) + 0.006 * R()) * K;
+    chain(junction(i, r), junction(j, r + 0.003 + 0.003 * R()), 0.05, 0.0022, 0.38);
   }
 
-  // The capture spiral: rungs from radial to radial, outward, past a free zone.
-  const pitch = 0.078;
-  let r = 0.2;
-  for (let k = 0; k < nRad * 60 && r < 1.9; k++) {
-    const i = k % nRad, j = (i + 1) % nRad;
-    const r2 = r + pitch * (0.92 + 0.16 * R()) / nRad * (1 + 0.25 * r);
-    // Near the frame the spiral stops on a radial.
-    if (r2 < rad[j].t * 0.95 && r < rad[i].t * 0.95) {
-      silk.push({ ids: chain(junction(i, r), junction(j, r2), 0.42, 0.0021, 0.36), size: 1, gap: 5.2 });
+  // Torn patches: rungs near these points are missing.
+  const holes = Array.from({ length: 2 }, () => {
+    const a = R() * Math.PI * 2, d = (0.35 + 0.7 * R()) * K;
+    return { x: HUB[0] + Math.cos(a) * d, y: HUB[1] + Math.sin(a) * d, r: (0.03 + 0.05 * R()) * K };
+  });
+  const torn = (x: number, y: number) => holes.some(h => Math.hypot(x - h.x, y - h.y) < h.r * (0.7 + 0.6 * R())) || R() < 0.008;
+
+  // The capture spiral, outward from a free zone.
+  // Where the frame blocks it, the thread turns back.
+  // The turnbacks fill the wide lower part of the web.
+  const lim = rad.map(q => q.t - 0.03 * K);
+  const next = (i: number, d: number, r: number) => {
+    let j = i;
+    for (let n = 0; n < nRad; n++) {
+      j = (j + d + nRad) % nRad;
+      if (rad[j].s0 < r) return j;
     }
-    r = r2;
+    return -1;
+  };
+  {
+    let i = 0, d = 1, r = (0.17 + 0.05 * R()) * K, stuck = 0, lapK = 1;
+    const pitch = 0.024;
+    for (let k = 0; k < nRad * 120 && r < 2; k++) {
+      let j = next(i, d, r);
+      if (j < 0) break;
+      // Now and then the thread skips a radial.
+      if (R() < 0.01) { const j2 = next(j, d, r); if (j2 >= 0 && j2 !== i) j = j2; }
+      // Each lap takes its own pitch.
+      if (d > 0 && j < i) lapK = 0.85 + 0.3 * R();
+      const r2 = r + pitch * lapK * (0.85 + 0.3 * R()) / nRad * (1 + 0.35 * r);
+      if (r < lim[i] && r2 < lim[j]) {
+        const x0 = HUB[0] + Math.cos(rad[i].a) * r, y0 = HUB[1] + Math.sin(rad[i].a) * r;
+        if (!torn(x0, y0)) silk.push({ ids: chain(junction(i, r), junction(j, r2), 0.7, 0.0018, 0.2), size: 0.9, gap: 5.6 });
+        i = j; r = r2;
+      } else {
+        // Turn back a short way out, at the last radial with room.
+        d = -d; r += pitch * (0.35 + 0.3 * R());
+        let n = 0;
+        while (r >= lim[i] && n++ < nRad) { const b = next(i, d, r); if (b < 0) break; i = b; }
+        if (r >= lim[i] || ++stuck > 400) break;
+      }
+    }
   }
+
+  // A split radial forks off a full neighbour, a little nearer the hub.
+  const forks = new Map<Rad, number>();
+  rad.forEach((q, k) => {
+    if (q.s0 === 0) return;
+    const nb = [(k + nRad - 1) % nRad, (k + 1) % nRad].find(o => rad[o].s0 === 0) ?? (k + 1) % nRad;
+    forks.set(q, junction(nb, q.s0 * 0.85));
+  });
 
   // Each radial: hub to frame through its junctions, nearly straight.
   const onSide: { u: number; id: number }[][] = ANCHORS.map(() => []);
@@ -153,7 +256,8 @@ export function makeWeb(seed = 7): Web {
     q.js.sort((m, n) => m.r - n.r);
     const ids: number[] = [];
     let prev = hub;
-    for (const j of [...q.js, { r: q.t, id: end }]) { ids.push(...chain(prev, j.id, 0.01, 0.0026, 0.42)); prev = j.id; }
+    if (q.s0 > 0) prev = forks.get(q)!;
+    for (const j of [...q.js, { r: q.t, id: end }]) { ids.push(...chain(prev, j.id, 0.01, 0.0022, 0.3)); prev = j.id; }
     silk.push({ ids, size: 0.6, gap: 9 });
   }
 
@@ -161,9 +265,10 @@ export function makeWeb(seed = 7): Web {
   for (let i = 0; i < ANCHORS.length; i++) {
     const pts = [anchors[i], ...onSide[i].sort((m, n) => m.u - n.u).map(p => p.id), anchors[(i + 1) % ANCHORS.length]];
     const ids: number[] = [];
-    for (let k = 1; k < pts.length; k++) ids.push(...chain(pts[k - 1], pts[k], 0.02, 0.0034, 0.5));
-    silk.push({ ids, size: 1.3, gap: 4.2 });
+    for (let k = 1; k < pts.length; k++) ids.push(...chain(pts[k - 1], pts[k], 0.004, 0.0034, 0.5));
+    silk.push({ ids, size: 1.1, gap: 4.6 });
   }
+  for (const ids of tethers) silk.push({ ids, size: 1.1, gap: 4.6 });
 
   for (const s of silk) bead(s.ids, s.size, s.gap);
 

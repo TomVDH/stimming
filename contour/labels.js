@@ -1,7 +1,7 @@
 // Contour map labels: the heights on the index lines.
 // Each label holds its height and a spot on its line.
 // When the land moves, a Newton step pulls the spot back onto the line.
-import { INDEX, STEP } from './terrain.js';
+import { INDEX, STEP } from './terrain.js?v=20261213i';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const FONT_PX = 11;

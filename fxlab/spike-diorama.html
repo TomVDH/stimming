@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Diorama stage trial</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0b0b10; color: #cfd0d8; font: 13px/1.4 ui-monospace, monospace; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+nav { position: fixed; left: 8px; top: 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; background: #0b0b10cc; padding: 6px 8px; border-radius: 4px; }
+nav span { display: inline-flex; gap: 2px; align-items: center; }
+button { font: inherit; background: #1b1d27; color: inherit; border: 1px solid #333849; padding: 2px 8px; cursor: pointer; }
+button[aria-pressed="true"] { background: #3a4a78; border-color: #6d82c4; }
+#read { opacity: 0.7; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  },
+  "scopes": {
+    "https://cdn.jsdelivr.net/npm/three@0.186.1/": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+      "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+    }
+  }
+}
+</script>
+</head>
+<body>
+<nav>
+  <span>View <button data-k="view" data-v="street">Diorama</button><button data-k="view" data-v="gi">Quay</button><button data-k="view" data-v="ssr">Water</button></span>
+  <span>Screen light <button data-k="sl" data-v="off">Off</button><button data-k="sl" data-v="gtao">GTAO</button><button data-k="sl" data-v="ssgi">SSGI</button><button data-k="sl" data-v="mirror">SSR mirror</button><button data-k="sl" data-v="stochastic">SSR stochastic</button></span>
+  <span>Lamps <button data-k="lamp" data-v="0">Off</button><button data-k="lamp" data-v="1">On</button></span>
+  <span><button id="play">Play</button></span>
+  <span id="read"></span>
+</nav>
+<script type="module">
+// Trial: the wide dockyard diorama under the shared screen light (stimming-eop7).
+import { makeScreenLight } from '../shared/screenlight-tsl.js';
+import { startRenderer } from '../shared/backend.js';
+import { buildDiorama } from './diorama.js';
+
+const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
+const D = R + 'examples/jsm/tsl/display/';
+const [THREE, TSL, { ssgi }, { ao }, { ssr }, { traa }, { denoise }, { temporalReproject }, { recurrentDenoise }] = await Promise.all([
+  import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js'),
+  import(D + 'SSGINode.js'), import(D + 'GTAONode.js'), import(D + 'SSRNode.js'), import(D + 'TRAANode.js'),
+  import(D + 'DenoiseNode.js'), import(D + 'TemporalReprojectNode.js'), import(D + 'RecurrentDenoiseNode.js'),
+]);
+const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: location.search });
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+// Midnight: the hour the Cycles still shows.
+const st = buildDiorama(THREE, { hour: 0 });
+await st.ready;
+scene.add(st.group);
+scene.background = st.background;
+scene.fog = st.fog;
+scene.environment = st.environment;
+scene.environmentIntensity = 0.4;
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 300);
+const sl = makeScreenLight(TSL, THREE, renderer, scene, camera, { ssgi, ao, ssr, traa, denoise, temporalReproject, recurrentDenoise });
+
+const s = { view: 'street', sl: 'off', lamp: '1' };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let t = 0, last = 0, raf = 0, playing = false;
+// Play turns the camera 10 degrees each way round the diorama, once in 16 s.
+const pose = () => {
+  const v = st.views[s.view];
+  const a = reduced.matches ? 0 : Math.sin(t * Math.PI * 2 / 16) * 0.17;
+  const off = v.eye.clone().sub(v.target).applyAxisAngle(camera.up, a);
+  camera.position.copy(v.target).add(off);
+  camera.fov = v.fov;
+  camera.updateProjectionMatrix();
+  camera.lookAt(v.target);
+};
+const draw = () => { pose(); sl.render(); };
+// A still frame takes 12 draws: TRAA and SSGI build over frames.
+let settle = 0;
+const still = () => { settle = 12; if (!raf) raf = requestAnimationFrame(loop); };
+const loop = now => {
+  raf = 0;
+  if (document.hidden) { last = 0; return; }
+  if (playing) { t += last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; }
+  draw();
+  if (playing || --settle > 0) raf = requestAnimationFrame(loop);
+};
+const apply = () => {
+  st.light(1, +s.lamp);
+  // SSGI with SSR needs 40 bytes of targets; WebGPU's default cap is 32.
+  const gi = s.sl === 'gtao' || s.sl === 'ssgi' ? s.sl : 'off';
+  sl.set({ gi, ssr: gi === 'off' ? s.sl : 'off', view: 'lit', cut: 0 }, {}, {});
+  for (const b of document.querySelectorAll('button[data-k]')) b.setAttribute('aria-pressed', String(s[b.dataset.k] === b.dataset.v));
+  still();
+};
+const size = () => {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (w * h))));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  still();
+};
+document.querySelector('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]');
+  if (b) { s[b.dataset.k] = b.dataset.v; apply(); }
+});
+const play = document.getElementById('play');
+play.addEventListener('click', () => {
+  playing = !playing; last = 0;
+  play.setAttribute('aria-pressed', String(playing));
+  still();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) still(); });
+addEventListener('resize', size);
+document.getElementById('read').textContent = backend;
+size();
+apply();
+</script>
+</body>
+</html>

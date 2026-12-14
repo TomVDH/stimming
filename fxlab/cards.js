@@ -6,6 +6,7 @@ import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FILM, FILM_RANGE } from '../shared/film.js';
+import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // A module's Dev rows as bench knobs, with no notes.
@@ -40,6 +41,13 @@ const withScene = (card, tip) => ({
   tips: { ...card.tips, scene: tip },
   knobs: [['scene', 'Scene', 0, 1, 1, 0], ...card.knobs],
 });
+
+// The Glass rain card's roots hide with the Simulated pane; its three knobs hide with Analytic.
+const GLASS_ROOTS = new Set(DEV_ROWS.glass.rows.map(r => r[0]));
+const GLASS_ROOT_FIRST = DEV_ROWS.glass.rows[0][0];
+const GLASS_SIM = new Set(['simRain', 'simMist', 'simWind']);
+// Rain on glass's Rain weather: drops and spray per second at 1.
+export const GLASS_SIM_BASE = { rain: 30, mist: 260 };
 
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
@@ -199,10 +207,50 @@ export const BENCH = {
     ['car', 'Car', 0, 120, 1, 32],
     ['wheel', 'Wheel turns', 0, 12, 0.1, 2.9],
   ] },
+  // Film on raw WebGL2: fxlab/filmglbench.js draws it, not this bench.
+  // Compare leaves the frame clean left of the split.
+  filmgl: { name: 'Film WebGL', file: 'film-gl.js', own: true, film: true, compare: [['clean', 'No film', {}, 'Knobs']], knobs: [
+    ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps],
+    ['shutter', 'Motion blur', ...FILM_RANGE.shutter, 1 / 360, FILM.shutter],
+    ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend],
+    ['grain', 'Grain', 0, 3, 0.01, 1],
+    ['split', 'Colour split', 0, 3, 0.01, 1],
+    ['hal', 'Halation', 0, 3, 0.01, 1],
+    ['dirt', 'Lens dirt', 0, 3, 0.01, 1],
+    ['roll', 'Roll-off', 0, 3, 0.01, 1],
+  ], groups: [['Finish', 'grain']], units: { fps: [1, ' fps', 0], shutter: [360, '°', 0], blend: [100, '%', 0] },
+  tips: {
+    compare: 'The same frame with no Film, left of the split; drag the line.',
+    fps: 'Frames the card draws each second while Play runs.',
+    shutter: 'How long the shutter stays open in each frame, as an angle. Wider smears more.',
+    blend: 'How much of the last frame stays in the new one.',
+  } },
   // Probe cameras on a WebGPU canvas: fxlab/probebench.js draws them, not this bench.
   // Camera picks a look and loads its preset; Filter picks a band and loads its rows.
   // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.
   // The filter pick is v.filter: the camera has a row named band.
+  // makeFinish() on a night frame; each amount is 1 at Star Chart's look, 0 off.
+  finish: { name: 'Film finish', file: 'film-tsl.js', gpu: true, knobs: [
+    ['grain', 'Grain', 0, 4, 0.01, 1],
+    ['split', 'Colour split', 0, 4, 0.01, 1],
+    ['hal', 'Halation', 0, 4, 0.01, 1],
+    ['dirt', 'Lens dirt', 0, 4, 0.01, 1],
+    ['roll', 'Roll-off', 0, 2, 0.01, 1],
+    ['light', 'Light', 0, 4, 0.01, 1],
+    ['lx', 'Light across', 0, 1, 0.001, 0.7],
+    ['ly', 'Light down', 0, 1, 0.001, 0.36],
+    ['cut', 'Clean left of', 0, 1, 0.001, 0],
+  ], groups: [['Finish', 'grain'], ['Light', 'light'], ['View', 'cut']],
+  tips: {
+    grain: 'Gaussian grain, one CSS pixel a grain, 24 new frames a second while Play runs.',
+    split: 'The lens splits colour, more toward the edges. Watch the white bars.',
+    hal: 'A red glow round bright light, from light bouncing off the film\'s back.',
+    dirt: 'Smudges and specks on the glass, lit by the hot light near them.',
+    roll: 'Highlights ease to a warm white, as on film.',
+    light: 'The hot light\'s strength; it also lights the dirt.',
+    lx: 'The hot light\'s place across the frame.', ly: 'The hot light\'s place down the frame.',
+    cut: 'Left of this line shows the frame with no finish.',
+  } },
   probe: { name: 'Probe camera', file: 'probecam.js', gpu: true, film: true, callLabel: 'Camera',
     calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])],
     presets: Object.fromEntries(PROBE_LOOKS.map(l => [l.id, probeFlat(l)])),
@@ -213,6 +261,22 @@ export const BENCH = {
     hide: (k, v) => (k.startsWith('band.') ? v.filter === 'off' : v.call === 'off'),
     groups: [['Camera', 'mix'], ['Tone', 'gamma'], ['Film and scan', 'grain'], ['Faults', 'lost'], ['Filter', 'band.rR']],
     knobs: [...['probe', 'probeTone', 'probeFilm', 'probeFaults'].flatMap(m => bare(m)), ...bare('probeBand').map(([k, ...r]) => ['band.' + k, ...r])] },
+  // Screen light in a test room (fxlab/lightroom.js), on three 0.186.1: fxlab/lightbench.js draws both cards.
+  // The call is the model; sun, lamp and show are the lab's scene knobs.
+  gi: { name: 'Screen GI', file: 'screenlight-tsl.js', gpu: true, film: true, callLabel: 'Model',
+    calls: [['ssgi', 'SSGI'], ['gtao', 'GTAO'], ['off', 'Off']],
+    callTips: { ssgi: 'Bounce light and contact shade from the frame, in one pass.', gtao: 'Contact shade only, on indirect light. Sun and lamps still reach.', off: 'The lit frame with no screen light.' },
+    compare: [['clean', 'Without', {}, 'Screen GI']],
+    groups: [['Scene', 'sun'], ['Switches', 'shadeOn'], ['Module', 'slices'], ['Module', 'gRadius'], ['Smoothing', 'taa'], ['Denoise', 'denoise']],
+    knobs: [['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['show', 'Show', 0, 2, 1, 0], ...bare('gi')],
+    tips: { sun: 'Sun through the window. Its patch on the floor bounces colour round the room.', lamp: 'The ceiling lamp.', show: '0 is the lit frame, 1 the shade alone, 2 the bounce alone.' } },
+  ssr: { name: 'Screen reflections', file: 'screenlight-tsl.js', gpu: true, film: true, callLabel: 'Model',
+    calls: [['mirror', 'Mirror'], ['stochastic', 'Stochastic'], ['off', 'Off']],
+    callTips: { mirror: 'One ray a pixel, blurred by roughness. Clean and fast.', stochastic: 'GGX rays that spread with roughness. Truer on glossy surfaces; smoothing removes the noise.', off: 'The lit frame with no screen reflections.' },
+    compare: [['clean', 'Without', {}, 'Screen reflections']],
+    groups: [['Scene', 'sun'], ['Module', 'quality'], ['Denoise', 'denoise']],
+    knobs: [['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['floorMetal', 'Floor metal', 0, 1, 0.01, 0.6], ['floorRough', 'Floor rough', 0, 1, 0.01, 0.08], ['show', 'Show', 0, 1, 1, 0], ...bare('ssr')],
+    tips: { sun: 'Sun through the window.', lamp: 'The ceiling lamp.', floorMetal: 'Mirror reflects by metalness: at 0 it shows nothing. Stochastic reflects stone too.', floorRough: 'Rougher floors blur the reflection.', show: '0 is the lit frame, 1 the reflection alone.' } },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js', gpu: true, knobs: [
@@ -281,10 +345,22 @@ export const BENCH = {
   ] },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
-  glass: withScene({ name: 'Glass rain', file: 'glassrain.js', anim: true, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']], knobs: [
-    ...bare('glass'),
-    ['hour', 'Hour', 0, 24, 0.05, 19.5],
-  ] }, 'Standard: the wet pane over the street, its hour driving the stage. Own: the first scene.'),
+  glass: withScene({ name: 'Glass rain', file: 'glassrain.js', anim: true, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
+    // Analytic is glassrain.js; Simulated is wetglass-sim.ts, from Rain on glass. Each model hides the other's rows.
+    names: { pmodel: ['Analytic', 'Simulated'] },
+    rehide: ['pmodel'],
+    hide: (k, v) => v.pmodel ? GLASS_ROOTS.has(k) : GLASS_SIM.has(k),
+    groups: [['Model', 'pmodel'], ['Pane', GLASS_ROOT_FIRST], ['Simulated pane', 'simRain']],
+    tips: {
+      pmodel: 'Analytic is the glassrain.js shader. Simulated is the drop model from Rain on glass: drops land, merge and run, and fog wipes clear. Drag the picture to wipe.',
+      simRain: 'How fast drops land. 1 is Rain on glass\'s Rain weather.', simMist: 'How much fine spray lands. 1 is Rain on glass\'s Rain weather.', simWind: 'Wind across the pane: 0 is still air, 1 is a side window at speed.',
+    },
+    knobs: [
+      ['pmodel', 'Pane model', 0, 1, 1, 0],
+      ...bare('glass'),
+      ['hour', 'Hour', 0, 24, 0.05, 19.5],
+      ['simRain', 'Rain', 0, 2, 0.01, 1], ['simMist', 'Mist', 0, 2, 0.01, 1], ['simWind', 'Wind', 0, 1, 0.01, 0],
+    ] }, 'Standard: the wet pane over the street, its hour driving the stage. Own: the first scene.'),
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.
@@ -307,24 +383,41 @@ export const BENCH = {
   // The four knobs are the module's own gains, as in the All together card.
   // A live FFT ocean from shared/ocean.ts; the card's own three.js canvas.
   ocean: { name: 'Ocean', file: 'ocean.js', own: true, knobs: [
-    ['weather', 'Weather', 0, 1, 0.01, 0.35],
+    ['weather', 'Weather', 0, 1, 0.01, 0.85],
     ['waves', 'Wave height', 0.2, 2, 0.05, 1],
     ['chop', 'Chop', 0.2, 2, 0.05, 1],
+    ['lean', 'Crest lean', 0, 1, 1, 0],
     ['foam', 'Foam', 0, 2, 0.05, 0.8],
+    ['foamCrest', 'Crest foam', 0, 2, 0.05, 1],
+    ['foamLull', 'Lull foam', 0, 2, 0.05, 1],
+    ['foamLod', 'Foam detail', 0.25, 3, 0.05, 1],
     ['speed', 'Speed', 0.2, 3, 0.05, 1],
     ['hour', 'Hour', 5, 21, 0.1, 14],
     ['clear', 'Clear sky', 0, 1, 0.01, 0],
     ['deep', 'Water depth', 0.3, 3, 0.05, 1],
+    ['palette', 'Palette', 0, 6, 1, 0],
     ['yaw', 'Yaw', -180, 180, 1, 0],
-    ['pitch', 'Pitch', 2, 80, 1, 10],
-    ['dist', 'Distance', 30, 900, 5, 180],
+    ['pitch', 'Pitch', 2, 80, 1, 6],
+    ['dist', 'Distance', 30, 900, 5, 45],
     ['fov', 'Field of view', 20, 90, 1, 42],
     ['height', 'Look at height', -5, 60, 1, 8],
+    ['mesh', 'Sea mesh', 0, 1, 1, 0],
+    ['curve', 'Horizon curve', 0, 1, 1, 0],
     ['sim', 'Foam model', 0, 2, 1, 0],
     ['simSize', 'Sim reach', 0, 3, 1, 1],
     ['simCells', 'Sim detail', 0, 3, 1, 1],
     ['simLife', 'Sim life', 1, 20, 0.5, 4],
-    ['spray', 'Spindrift', 0, 1, 1, 0],
+    ['spray', 'Spindrift', 0, 1, 1, 1],
+    ['fp_rollerCaps', 'Roller caps', 0, 1, 1, 0],
+    ['fp_foldWash', 'Fold wash', 0, 1, 1, 1],
+    ['fp_oldFoam', 'Old foam', 0, 1, 1, 1],
+    ['fp_fieldFoam', 'Field foam', 0, 1, 1, 1],
+    ['fp_spume', 'Spume', 0, 1, 1, 0],
+    ['fp_headCaps', 'Head caps', 0, 1, 1, 1],
+    ['fp_headFroth', 'Head froth', 0, 1, 1, 1],
+    ['fp_headOld', 'Head old foam', 0, 1, 1, 0],
+    ['fp_laceHoles', 'Lace holes', 0, 1, 1, 0],
+    ['fp_veil', 'Milky veil', 0, 1, 1, 1],
     ['legs', 'Rig legs', 0, 1, 1, 0],
     ['domain', 'Domain', 0, 4, 1, 3],
     ['grid', 'Grid', 0, 4, 1, 3],
@@ -334,15 +427,32 @@ export const BENCH = {
     ['drift', 'Drift', 0, 3, 0.05, 1],
     ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
   ],
-  // The sea is shared/seascape.ts; its optional layers are Flare stack's own modules.
-  names: { sim: ['Analytic', 'Field', 'Fluid'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
+  // The sea is shared/waterscape.ts; its optional layers are Flare stack's own modules.
+  names: { mesh: ['Disc', 'Square'], lean: ['Off', 'On'], palette: ['Lab', 'Channel', 'North Sea', 'Atlantic', 'Mediterranean', 'Arctic', 'Tropical'], sim: ['Analytic', 'Field', 'Fluid'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
   units: { hour: [1, ' h', 1] },
+  checks: ['lean', 'spray', 'legs', 'curve', 'fp_rollerCaps', 'fp_foldWash', 'fp_oldFoam', 'fp_fieldFoam', 'fp_spume', 'fp_headCaps', 'fp_headFroth', 'fp_headOld', 'fp_laceHoles', 'fp_veil'],
   rehide: ['legs', 'sim'],
   hide: (k, v) => (FOAM_ROWS.has(k) && v.sim < 2) || (k === 'legR' && (v.sim < 2 || !v.legs)) || (SIM_ROWS.has(k) && !v.sim),
-  groups: [['Sea', 'weather'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'spray'], ['Foam fluid', 'legs']],
+  groups: [['Sea', 'weather'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'spray'], ['Foam parts', 'fp_rollerCaps'], ['Foam fluid', 'legs']],
   tips: {
-    weather: 'Dry to storm: it sets the wind, the swell, the breaking and the cloud. The top quarter turns the sea brutal.', waves: 'Scales the big rollers, as a multiple of the weather\'s own height.', chop: 'Scales the short, steep waves on top.', foam: 'How much white water the breaking and the folds lay.', speed: 'How fast sea time runs while Play runs.',
+    weather: 'Dry to storm: it sets the wind, the swell, the breaking and the cloud. The top quarter turns the sea brutal.', waves: 'Scales the big rollers, as a multiple of the weather\'s own height.', chop: 'Scales the short, steep waves on top.', lean: 'Crests lean ahead by their height, more on a steep sea. After Buoy Business.', foam: 'How much white water the breaking and the folds lay.', speed: 'How fast sea time runs while Play runs.',
     hour: 'The hour: the sun\'s height and bearing, and the sky\'s colour. The water\'s light follows.', clear: 'Clears the cloud: 1 is a blue sky, 0 is the weather\'s own cover.', deep: 'How bright the water is under the surface: low is ink, high is a lagoon.',
+    foamCrest: 'Foam where water breaks: the big rollers\' caps, the small whitecaps and the crest heads.',
+    foamLull: 'Foam that stays behind: the rollers\' trails, the Field\'s laid foam, old whitecap foam and spume. 0 clears the water between the crests.',
+    foamLod: 'How far the foam keeps its detail: lace, fine bubbles, crest heads and breaking rollers. 2 reaches twice as far; 0.5 half as far and cheaper.',
+    mesh: 'Disc: rings round the centre of the card. Square: nested squares that follow the eye, each twice as coarse.',
+    curve: 'Drops the far water by the earth\'s curve, so the horizon sits below the eye.',
+    fp_rollerCaps: 'The big rollers\' breaking caps, where the sea\'s own peaks ride their crests. Crest foam.',
+    fp_foldWash: 'The soft, milky wash where the small waves fold. Lull foam.',
+    fp_oldFoam: 'The soft foam the folds leave behind, from the foam memory (2.6 m pixels). Lull foam.',
+    fp_fieldFoam: 'The foam the Field model lays where crests break. Field only. Lull foam.',
+    fp_spume: 'Long streaks the wind tears off, top quarter of Weather only. Lull foam.',
+    fp_headCaps: 'The crisp white tops where the small waves crowd. Crest foam.',
+    fp_headFroth: 'The lacy froth on the crest tops. Crest foam.',
+    fp_headOld: 'Old foam that drains into a net round the heads. Crest foam.',
+    fp_laceHoles: 'Dark water holes that break the near foam into a net. Not a source: it takes foam away.',
+    fp_veil: 'The pale tint under the surface round any foam. Not foam itself.',
+    palette: 'The sea\'s colours, after Buoy Business: deep water and the light through the waves. Lab is the card\'s own.',
     yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.', fov: 'The lens: low is long and flat, high is wide and steep.', height: 'The height of the point the eye looks at.',
     sim: 'Analytic draws the roller foam as a fixed pattern. Field lays it where a crest breaks, in squares round the eye, and lets it stay, drift and fade (shared/foamfield.ts). Fluid adds a flow: in its square round the rig the foam swirls, gathers and streams downwind (shared/foamfluid.ts), and the field carries on beyond it.',
     simSize: 'The finest square round the eye, in metres. Two wider squares, four times each, reach further out.',
@@ -363,6 +473,53 @@ export const BENCH = {
     ['rings', 'Rain rings', 0, 1, 0.05, 0],
     ['hour', 'Hour', 0, 24, 0.01, 8.5],
   ] },
+  // Wind farm's fog march on a night sea; the knobs scale fvSea() and feed fvMarch() and fvLight().
+  fog: { name: 'Fog volume', file: 'fogvolume.js', own: true, knobs: [
+    ['fog', 'Density', 0, 4, 0.01, 1],
+    ['top', 'Fog top', 20, 600, 1, 320],
+    ['steps', 'Steps', 2, 16, 1, 16],
+    ['sun', 'Sun glow', 0, 4, 0.01, 1],
+    ['flash', 'Flash', 0, 1, 0.01, 0],
+    ['wind', 'Drift', 0, 60, 0.5, 15],
+    ['height', 'Eye height', 2, 200, 1, 10],
+    ['expo', 'Exposure', 0.2, 6, 0.01, 1.1],
+  ], units: { top: [1, ' m', 0], wind: [1, ' m/s', 1], height: [1, ' m', 0] },
+  tips: {
+    fog: 'Scales the extinction from fvSea(): banks a few km wide, and mist on the water.',
+    top: 'The height where the fog stops. Above it the march skips ahead.',
+    steps: 'March steps per ray, at most 16. Fewer is cheaper and grainier.',
+    sun: 'The glow round the low sun ahead, through the fog.',
+    flash: 'Light from inside the fog, as from a flash or a lamp.',
+    wind: 'How fast the banks drift while Play runs.',
+    height: 'The camera\'s height over the sea.',
+    expo: 'Exposure into the ACES output curve. 1.1 matches Wind farm\'s sea shot.',
+  } },
+  // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
+  photon2d: { name: 'Photon2D', file: 'photon2d.js', own: true,
+    calls: [['prism', 'Prism'], ['slit', 'Slit'], ['double', 'Double slit']],
+    names: { light: ['White', 'One wavelength'] }, units: { nm: [1, ' nm', 0] },
+    hide: (k, v) => k === 'nm' && !v.light, rehide: ['light'],
+    groups: [['Light', 'light'], ['Solver', 'cellsPerWave']],
+    knobs: [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550], ...bare('photon2d')],
+    tips: {
+      light: 'White is nine wavelengths, run one at a time.',
+      nm: 'The one wavelength that runs.',
+      ...Object.fromEntries(DEV_ROWS.photon2d.rows.map(r => [r[0], r[6]])),
+    } },
+  // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
+  opal: { name: 'Opal', file: 'opal.js', own: true, names: { stone: OPAL_STONE_IDS.map(id => OPAL_STONES[id].label) },
+    loads: { stone: OPAL_STONE_IDS.map(id => opalLook(id)) },
+    groups: [['Stone', 'stone'], ['View', 'tiltX'], ['Opal', 'play']],
+    knobs: [
+      ['stone', 'Stone', 0, OPAL_STONE_IDS.length - 1, 1, 0],
+      ['tiltX', 'Tilt up', -0.45, 0.45, 0.01, 0.1], ['tiltY', 'Tilt side', -0.45, 0.45, 0.01, -0.15], ['lamp', 'Lamp', 0, 1, 0.01, 0.4],
+      ...bare('opal'),
+    ],
+    tips: {
+      stone: 'Five kinds of opal. Picking one loads its numbers into the rows below.',
+      tiltX: 'Tilts the stone toward or away from you. Dragging the picture tilts it too.', tiltY: 'Tilts the stone sideways.',
+      lamp: 'Moves the soft box from behind left to behind right.',
+    } },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
   precip: withScene({ name: 'Precip', file: 'precipfield.js', anim: true, callLabel: 'Kind',

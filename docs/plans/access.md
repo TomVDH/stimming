@@ -116,9 +116,19 @@ Who fills it:
 | Intro | The access flags under the name, then "Best with sound" always on its own line below them, set further down. Two frames after its row opens, it lands with its own Signal flash: the white box oversize for one frame, at size, held, then parting in three frames, at 30 fps. Tech tags sit in the bottom-left corner. Layouts: List, Line (flags share one line), Rail. | Any category (section 0) |
 | Menu tile | Glyphs under the label, 13 px, muted | Same categories |
 | Gate | A lean, left-aligned screen before play (Tom, 2026-12-06): the warnings as the title, one per line with its glyph; the notes as one quiet glyph and word line; Bar v3 words Play calm / Play as made, Always calm. No boxes, no detail lines. | A warn category (Light or Motion), once per toy, with the Access switch on, until the visitor picks Always calm |
-| Settings, Access | Its own group under the access figure, apart from Site, collapsed until its head is tapped (Tom, 2026-12-07): an Access row (the footer switch) and a Calm row, each Off / On | Every toy |
+| Settings, Access | Its own group under the access figure, apart from Site, collapsed until its head is tapped (Tom, 2026-12-07): an Access row (the footer switch) and a Calm row, each Off / On | `a11y: "full"`. `"partial"` shows both rows in the Dev sheet (`?dev`) instead. `"none"` or no flag shows neither |
 | Settings, Access | A Colour symbols row: on or off | Toys with `colour: "needed"` |
 | Settings, Access | A Bigger targets row: on or off | Toys with `drag` in `motor` |
+
+The support flag, `a11y` in `toys.json` (Tom, 2026-12-13; bean `stimming-cice`):
+
+| Value | The toy honours | Accessibility group |
+|---|---|---|
+| `full` | Access (reduced motion) and Calm (`calm()` or `onCalm()`) | Settings |
+| `partial` | One of them, or only some of either | Dev sheet |
+| `none`, or no flag | Neither | Hidden |
+
+A toy that gains Calm support sets its own flag. The toy desk shows the flag under the toy's name.
 
 The Calm setting:
 

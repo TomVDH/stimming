@@ -50,7 +50,38 @@ export function fillH0(out: Float32Array, ci: number, systems: System[], c: Casc
 export const spectrum = oceanDensity;
 export { G };
 
+// Sea palettes, from Buoy Business's sea colours: sRGB hex, as lit at the surface.
+// deep is the open water; glow is the light through the wave faces, and glowAmt its strength.
+export const SEA_PALETTES = {
+  channel: { deep: '#2E4850', glow: '#88A893', glowAmt: 0.45 },
+  northsea: { deep: '#33434B', glow: '#90A3A5', glowAmt: 0.35 },
+  atlantic: { deep: '#1B3B57', glow: '#5FAFAE', glowAmt: 0.7 },
+  mediterranean: { deep: '#133E78', glow: '#4FC3D6', glowAmt: 0.9 },
+  arctic: { deep: '#0F3550', glow: '#8FD6E2', glowAmt: 0.6 },
+  tropical: { deep: '#1F5F8B', glow: '#38DCC4', glowAmt: 1 },
+} as const;
+export type SeaPaletteName = keyof typeof SEA_PALETTES;
+export const SEA_PALETTE_NAMES = Object.keys(SEA_PALETTES) as SeaPaletteName[];
+const lin = (hex: string, i: number) => { const c = parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+type V3 = { set(x: number, y: number, z: number): unknown };
+/**
+ * Puts a palette on the sea's uniforms, in linear light.
+ * Lit colours scale down to body colours, as Buoy Business does.
+ * bright scales the deep water.
+ */
+export function applySeaPalette(u: { uDeep: { value: V3 }; uScatter: { value: V3 } }, name: SeaPaletteName, bright = 1) {
+  const p = SEA_PALETTES[name], c = (h: string, k: number) => [lin(h, 0) * k, lin(h, 1) * k, lin(h, 2) * k] as const;
+  u.uDeep.value.set(...c(p.deep, 0.22 * bright));
+  u.uScatter.value.set(...c(p.glow, 0.15 * p.glowAmt));
+}
+
 // Code red, 0 to 1: the top quarter of the Weather slider turns the sea brutal (Flare Stack).
+/**
+ * How hard crests lean, from the wind sea's steepness 2 pi Hs / (g Tp^2); Buoy Business's law.
+ * A gentle swell stays near even; a steep young or storm sea leans fully.
+ */
+export const leanScale = (hs: number, tp: number) => (tp > 0 ? Math.min(1.6, Math.max(0.2, (2 * Math.PI * hs) / (9.81 * tp * tp) / 0.03)) : 0.2);
+
 export function codeRed(weather: number) {
   const k = Math.min(1, Math.max(0, (weather - 0.75) / 0.25));
   return k * k * (3 - 2 * k);
@@ -87,5 +118,7 @@ export function seaState(weather: number, opts: { calm?: number; waves?: number;
     foam: 0.8 * fft * foamGain,
     chop: (0.03 + 0.08 * weather + 0.06 * red) * chopRatio,
     cover,
+    // Buoy Business leans by half its scale, at most 1.2.
+    lean: Math.min(1.2, 0.5 * leanScale(s.systems[0].hs, s.systems[0].tp)),
   };
 }

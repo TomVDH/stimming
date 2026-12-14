@@ -3,7 +3,6 @@
 // A bake is a 3D volume kept as a 2D atlas of layers.
 // Both backends render to a 2D target; a 3D layer target is not sure on WebGPU.
 // K: ../render.ts QBAKE.
-import { h13 } from '../../../shared/star/noise.js';
 import { noiseVolume, NOISE_N } from '../render.ts';
 
 // A bake's size: angle along x, radius along y, height in layers; half keeps signed values.
@@ -20,7 +19,8 @@ export const CB0 = 2.4, CB1 = 24.0, CREACH = 2.2;
 // T Tauri's disk: x in R from x0 to x1; the height scale h and flare k.
 export const YB = { x0: 1.2, x1: 6.0, h: 1.6, k: 0.11 };
 
-export function makeBakes(THREE, TSL, renderer) {
+// h13: the shared hash; K, ../../../shared/star/noise.js. It loads with three.
+export function makeBakes(THREE, TSL, renderer, h13) {
   const { Fn, Loop, abs, atan, clamp, cos, dot, exp, float, floor, fract, int, log, max, min, mix, pow, screenUV, sin, smoothstep, sqrt, texture, texture3D, vec2, vec3, vec4 } = TSL;
   const noise = new THREE.Data3DTexture(noiseVolume(NOISE_N), NOISE_N, NOISE_N, NOISE_N);
   noise.format = THREE.RedFormat;

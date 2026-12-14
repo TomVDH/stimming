@@ -1,5 +1,5 @@
 // The bar: World (worlds and moons), Filter, Camera, Turn, Info, Settings, How to play; camera tuning stays under Dev.
-import { initPage } from '../../../shared/stim.js';
+import { initPage, type SettingRow } from '../../../shared/stim.js';
 import { TOY, save } from '../setup.ts';
 import { state } from '../state.ts';
 import { MOONS, ORDER, WORLDS, homeOf, type WorldId } from '../world/bodies.ts';
@@ -10,6 +10,7 @@ import { CARD_STYLES } from '../../../shared/catalog/card.js';
 import { CUTS } from '../view/cuts.ts';
 import { DEV_ROWS, readRows } from '../../../shared/devrows.js';
 import { PROBE_BANDS, PROBE_LOOKS, bandFlat, bandUniforms, probeBand, probeExport, probeFlat, probeLook, probeUniforms, type BandNumbers, type ProbeNumbers } from '../../../shared/probecam.js';
+import { filmRows, type DevFilm } from '../../../shared/film-dev.js';
 import { WHEEL } from './lineup.ts';
 import type { TrayItem } from '../../../shared/signal-tray.js';
 
@@ -37,7 +38,7 @@ const bodyLabel = (id: WorldId) => {
 const worldLabel = () => bodyLabel(state.world);
 
 // The scene binds these once it stands.
-export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, pose() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, cut(_w: WorldId, _id: string) {}, cutStep() {}, earth() {}, moon() {}, sun() {}, post() {} };
+export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, pose() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, cut(_w: WorldId, _id: string) {}, cutStep() {}, earth() {}, moon() {}, sun() {}, post() {}, film: (): DevFilm | null => null };
 
 // The camera's point of view per stop, for Tom to tune under ?dev.
 // Each entry: id, label, min, max, step, value.
@@ -297,7 +298,7 @@ export const ui = initPage({ id: TOY, bar: {
   // Tom, 2026-12-07: Motion and Detail under Settings > Performance.
   performance: [
     // Tom, 2026-12-07: 'The Motion Setting will be rebranded as Look'; Slow became the battery saver, the cap its own row.
-    { type: 'choice', id: 'look', label: 'Look', hint: 'Film: a light blend between frames and a touch of shutter blur.', value: state.look, persist: true,
+    { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blend and a touch of shutter blur.', value: state.look, persist: true,
       options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: (v: string) => { state.look = v as typeof state.look; H.post(); } },
     { type: 'choice', id: 'fps', label: 'Frame rate', hint: 'Frames a second: 30, 60, or ∞, as fast as the screen.', value: state.fps, persist: true,
       options: [{ value: 'capped', label: '30' }, { value: 'smooth', label: '60' }, { value: 'max', label: '∞' }], onPick: (v: string) => { state.fps = v as typeof state.fps; H.post(); } },
@@ -340,14 +341,8 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'button', id: 'poseJson', group: 'Card', label: 'View', hint: 'Copies the view against the world as JSON: a First light pose or a starting camera.', text: 'Copy', onClick: () => H.pose() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Card', hint: 'Plays the card now.', text: 'Show', onClick: () => H.card() },
     { type: 'slider', id: 'dof', group: 'Post', label: 'Depth of field', hint: 'On a moon, its world behind goes soft; bright points open into bokeh.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
-    { type: 'slider', id: 'split', group: 'Post', label: 'Colour split', hint: "Red and blue fringes toward the frame's edge, as a lens splits colour.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
-    { type: 'slider', id: 'halation', group: 'Post', label: 'Halation', hint: 'The red glow film gives round bright light.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
-    { type: 'slider', id: 'dirt', group: 'Post', label: 'Lens dirt', hint: "Smudges on the glass that catch the Sun's light.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
-    { type: 'slider', id: 'rolloff', group: 'Post', label: 'Roll-off', hint: 'Highlights roll to a warm white, as on film.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
-    { type: 'slider', id: 'grain', group: 'Post', label: 'Grain', hint: 'Film grain, even over the whole frame, still while the toy sleeps.', min: 0, max: 5, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
-    // Star Chart's Frames rows; Film overrides both.
-    { type: 'slider', id: 'frameBlend', group: 'Frames', label: 'Frame blending', hint: 'How much of the last frame stays in the new one; 0 is off.', min: 0, max: 0.9, step: 0.05, value: 0, persist: true, onInput: () => H.post() },
-    { type: 'slider', id: 'motionBlur', group: 'Frames', label: 'Motion blur', hint: 'The shutter: a share of the camera move between frames. 0 is off.', min: 0, max: 1, step: 0.05, value: 0, persist: true, onInput: () => H.post() },
+    // Shared Film's rows; Copy FX gives them for fx-presets.js.
+    ...(filmRows(() => H.film(), 'planetarium', () => H.post()) as SettingRow[]),
     // The same pick as the Camera ribbon: step the cameras here to tune each.
     { type: 'choice', id: 'probeCam', group: DEV_ROWS.probe.group, label: 'Camera', hint: 'The camera these rows tune; each camera keeps its own.', value: 'off',
       options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },

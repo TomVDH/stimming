@@ -3,7 +3,7 @@ import './trench.ts';
 import * as THREE from 'three';
 import { ROUTE } from '../route/load.ts';
 import { TILE, f8, liveryAt } from '../world/base.ts';
-import { HIDE, joinParts, placer, propMesh } from './kit.ts';
+import { HIDE, joinParts, kind, placer, propMesh } from './kit.ts';
 
 // Sign gantries over the roads (gantries.json): two lattice posts, a truss, two blue signs.
 // An item is the centre x, z, the span's heading, and the span packed over the heading: heading + 20 * metres.
@@ -50,6 +50,7 @@ if (ROUTE.gantries.length) {
     ...[-0.7, 0.7].map((x): P => [new THREE.BoxGeometry(0.04, 1.2, 1).translate(x, 7.05, 0), 7]),
     ...[0, 1, 2, 3, 4, 5, 6, 7].map((k): P => [new THREE.BoxGeometry(0.35, 1.0, 1.0).translate(-0.1, 5.86, (k - 3.5) * LANE), 6]),
   ]);
+  kind('gantry');
   propMesh(geo, gantries, /* glsl */`
   varying vec3 vLo;
   varying float vSpan, vStyle;

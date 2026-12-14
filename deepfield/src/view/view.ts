@@ -5,6 +5,7 @@ import { forceGL, visibleDeadline } from '../backend.ts';
 import { whenVisible } from '../../../shared/stim.js';
 import { detail } from '../../../shared/detail.js';
 import { createPost, type Post } from '../post.ts';
+import { filmClock } from '../../../shared/film.js';
 
 // The vertical field of view, in degrees.
 export const FOV = 30;
@@ -45,10 +46,16 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
   // init() starts the clock; a second start runs two clocks.
   let ticking = true;
 
+  // Film holds its own frame rate.
+  const beat = filmClock(30);
   const loop = (t: number) => {
-    const fast = lively();
+    const fast = lively(), fps = fast ? 60 : 30;
+    if (post.film.on) {
+      // The slower of the toy's rate and Film's wins.
+      beat.fps = Math.min(fps, post.film.look.fps);
+      if (!beat.due(t)) return;
     // A 2 ms slack absorbs timestamp jitter, so no frame is skipped.
-    if (last && t - last < (fast ? 1000 / 60 - 2 : 1000 / 30 - 2)) return;
+    } else if (last && t - last < 1000 / fps - 2) return;
     const dt = last ? Math.min((t - last) / 1000, 0.05) : 1 / 60;
     last = t;
     idle += dt;
@@ -66,9 +73,12 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
     renderer.setAnimationLoop(on ? loop : null);
   };
 
+  let compiling = false;
   const view: View = {
     renderer, scene, camera, post, pxDeg: 30,
     resize() {
+      // A resize disposes the targets that the compile reads.
+      if (compiling) return;
       const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
       renderer.setPixelRatio(D.dpr(w, h));
       renderer.setSize(w, h, false);
@@ -84,7 +94,11 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
     // Shaders compile before the first frame; the loop runs only while the stage shows.
     async start() {
       view.resize();
+      compiling = true;
       await post.compile();
+      compiling = false;
+      // Apply a size change that the compile held back.
+      view.resize();
       whenVisible(canvas, (on: boolean) => {
         shown = on;
         if (on) idle = 0;

@@ -1,6 +1,7 @@
 import { initPage, whenVisible, fitCanvas, onQuality, oklchLinear, reduced, audioKit } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { FLASHGUARD } from '../../shared/flashguard.js';
+import { OUTPUT } from '../../shared/output.js';
 
 const stage = document.getElementById('stage') as HTMLElement;
 const clamp: (x: number, a?: number, b?: number) => number = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -514,7 +515,7 @@ uniform sampler2D uCharT, uEmit, uBloom, uWide, uHeatT;
 uniform vec3 uWoodA, uWoodB, uPaintA, uPaintB, uKey, uLed;
 uniform vec2 uTilt;
 uniform float uTime, uGlow, uAcrylic, uFlash, uSweep, uK, uSmoke, uFlick;
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 vec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }
 // The burn's depth: the char core cuts deepest, the scorch a little.
@@ -619,7 +620,7 @@ void main() {
   // A vignette and fine grain finish the frame.
   vec2 v = (sp - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   col *= 1.0 - 0.5 * smoothstep(0.4, 1.2, length(v));
-  vec3 outc = srgb(aces(col * 1.1));
+  vec3 outc = srgb(ouAces(col * 1.1));
   outc += (hash(frag + fract(uTime) * 91.0) - 0.5) * 0.012;
   o = vec4(outc, 1.0);
 }`;

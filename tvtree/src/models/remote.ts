@@ -38,18 +38,12 @@ export function buildRemote() {
   };
   const rbox = (w: number, h: number, d: number) => new RoundedBoxGeometry(w, h, d, 3, Math.min(w, d) * 0.3);
   const grey = linear(0.6, 0.01, 260);
-  const eye = btn(new CylinderGeometry(0.024, 0.024, 0.012, 24), linear(0.86, 0.05, 90), 0.012, 0, 0.015, 'eyes', 'Eyes');
-  // The dark dot makes the round button read as an eye.
-  const dot = new Mesh(new CylinderGeometry(0.0095, 0.0095, 0.002, 16), glass(linear(0.1, 0.01, 270)));
-  dot.position.y = 0.0065;
-  eye.add(dot);
   const buttons = [
     btn(new CylinderGeometry(0.017, 0.017, 0.012, 24), linear(0.55, 0.2, 28), 0.012, 0, -0.085, 'power', 'Power'),
-    btn(rbox(0.036, 0.012, 0.026), grey, 0.012, -0.023, -0.04, 'shuffle', 'Next channels'),
-    btn(rbox(0.036, 0.012, 0.026), grey, 0.012, 0.023, -0.04, 'shuffle', 'Next channels'),
-    eye,
-    btn(rbox(0.07, 0.012, 0.026), linear(0.78, 0.15, 75), 0.012, 0, 0.075, 'tune', 'One big picture'),
-    btn(rbox(0.032, 0.01, 0.02), grey, 0.01, 0, 0.12, 'mute', 'Mute'),
+    btn(rbox(0.036, 0.012, 0.026), grey, 0.012, -0.023, -0.035, 'shuffle', 'Next channels'),
+    btn(rbox(0.036, 0.012, 0.026), grey, 0.012, 0.023, -0.035, 'shuffle', 'Next channels'),
+    btn(rbox(0.07, 0.012, 0.026), linear(0.78, 0.15, 75), 0.012, 0, 0.03, 'tune', 'One big picture'),
+    btn(rbox(0.032, 0.01, 0.02), grey, 0.01, 0, 0.09, 'mute', 'Mute'),
   ];
   const led = new Mesh(new SphereGeometry(0.0055, 12, 8), new MeshBasicMaterial({ color: 0xffffff }));
   led.position.set(0, top + 0.001, -0.12);

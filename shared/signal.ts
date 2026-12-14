@@ -16,6 +16,7 @@ import { sound, quality, setQuality, calm, setCalm, onCalm, keyWord, onTouch, SO
 import { wayBack } from './wayback.js';
 import { ACCESS_GLYPH, motionChosen, setAccess } from './motion.js';
 import { makeTray } from './signal-tray.js';
+import { keycapHTML, keysHTML } from './keycaps.js';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const COARSE = matchMedia('(pointer: coarse)');
 // The bar moves in film frames at 30 fps, as the intro does.
@@ -59,12 +60,20 @@ export function setAcc(el: HTMLElement, acc: string | null | undefined) {
 const MOUSE = 'M3 6.5a3.5 3.5 0 0 1 7 0v3a3.5 3.5 0 0 1-7 0z';
 const LEFT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3A3.5 3.5 0 0 0 3 6.5V7h3.5z"/>`;
 const RIGHT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3a3.5 3.5 0 0 1 3.5 3.5V7H6.5z"/>`;
+// Touch: a fingertip is a dot in a ring, the mouse's size.
 const POINT = '<circle class="solid" cx="6.5" cy="8" r="2"/><circle cx="6.5" cy="8" r="4.5"/>';
+// Two or three fingers: dots of one size in the mouse's footprint.
+const TWO = '<circle class="solid" cx="4.5" cy="5.5" r="2"/><circle class="solid" cx="8.5" cy="10.5" r="2"/>';
+const THREE = '<circle class="solid" cx="3.5" cy="5.5" r="1.8"/><circle class="solid" cx="9.5" cy="5.5" r="1.8"/><circle class="solid" cx="6.5" cy="11" r="1.8"/>';
+// Pinch: two fingers on one line; the arrows show where they go.
+const PINCH_OUT = '<circle class="solid" cx="9" cy="8" r="2"/><circle class="solid" cx="15" cy="8" r="2"/><path d="M6 8H2.5M4 6.5 2.5 8 4 9.5M18 8h3.5M20 6.5 21.5 8 20 9.5"/>';
+const PINCH_IN = '<circle class="solid" cx="3.5" cy="8" r="2"/><circle class="solid" cx="20.5" cy="8" r="2"/><path d="M7 8h4M9.5 6.5 11 8 9.5 9.5M17 8h-4M14.5 6.5 13 8 14.5 9.5"/>';
 const MOVE = '<path d="M13 8h8M15 6l-2 2 2 2M19 6l2 2-2 2"/>';
-const STAY = '<path d="M13.5 5.5v5M13.5 8h7M20.5 5.5v5"/>';
-const STAY_MOVE = '<path d="M13.5 5.5v5M13.5 8h7.5M19 6l2 2-2 2"/>';
-// A circle: the pointer goes round, as the arrow shows.
-const ROUND = '<path d="M18.2 4.5a3.5 3.5 0 1 1-3.03 1.75M13.1 7l2.07-.75.38 2.17"/>';
+// A hold: a dot where the press starts, a line to the release (Tom, 2026-12-13).
+const STAY = '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h6.5M20.5 5.5v5"/>';
+const STAY_MOVE = '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h7M19 6l2 2-2 2"/>';
+// A circle: one turn round, the arrow at its end.
+const ROUND = '<path d="M17 4a4 4 0 1 1-3.46 2M11.47 6.75 13.54 6l.38 2.17"/>';
 const GESTURE: Record<string, string> = {
     click: LEFT, 'right-click': RIGHT, 'double-click': LEFT,
     drag: LEFT + MOVE, 'right-drag': RIGHT + MOVE, hold: LEFT + STAY, 'hold + drag': LEFT + STAY_MOVE,
@@ -76,12 +85,12 @@ const GESTURE: Record<string, string> = {
     'touch-release': '<circle cx="6.5" cy="8" r="4.5"/><path d="M17 11V5M14.5 7.5 17 5l2.5 2.5"/>',
     scroll: `<path d="${MOUSE}"/><rect class="solid" x="5.75" y="4.5" width="1.5" height="3.2" rx="0.75"/><path d="M15 6.5l2-2 2 2M15 9.5l2 2 2-2"/>`,
     tap: POINT, 'double-tap': POINT, 'long-press': POINT + STAY, 'touch-drag': POINT + MOVE, 'touch-hold-drag': POINT + STAY_MOVE,
-    'two-finger drag': '<circle class="solid" cx="4.5" cy="6" r="1.8"/><circle class="solid" cx="8.5" cy="10" r="1.8"/>' + MOVE,
-    pinch: '<circle class="solid" cx="4" cy="8" r="1.8"/><circle class="solid" cx="20" cy="8" r="1.8"/><path d="M7 8h3.5M9 6.5 10.5 8 9 9.5M17 8h-3.5M15 6.5 13.5 8 15 9.5"/>',
+    'two-finger tap': TWO, 'two-finger drag': TWO + MOVE, 'three-finger drag': THREE + MOVE,
+    pinch: PINCH_IN, 'pinch out': PINCH_OUT, 'pinch in': PINCH_IN,
 };
 // On a touch screen each mouse gesture has one touch gesture, as in keyWord.
 const TOUCH: Record<string, string> = { release: 'touch-release', click: 'tap', 'double-click': 'double-tap', 'right-click': 'long-press', drag: 'touch-drag', 'right-drag': 'two-finger drag', hold: 'long-press', 'hold + drag': 'touch-hold-drag', scroll: 'pinch', circle: 'touch-circle', move: 'touch-drag' };
-const KINDS = ['release', 'hold + drag', 'right-drag', 'right-click', 'double-click', 'two-finger drag', 'long-press', 'double-tap', 'click', 'tap', 'drag', 'hold', 'scroll', 'pinch', 'circle', 'move'];
+const KINDS = ['release', 'hold + drag', 'right-drag', 'right-click', 'double-click', 'two-finger tap', 'two-finger drag', 'three-finger drag', 'pinch out', 'pinch in', 'long-press', 'double-tap', 'click', 'tap', 'drag', 'hold', 'scroll', 'pinch', 'circle', 'move'];
 // Old key strip words: the arrow keys, typing, a hover, a swipe, a press.
 const OLD_WORDS: Record<string, string> = { arrows: '← → ↑ ↓', type: 'a-z', hover: 'move', swipe: 'drag', press: 'click' };
 /**
@@ -89,21 +98,18 @@ const OLD_WORDS: Record<string, string> = { arrows: '← → ↑ ↓', type: 'a-
  * @param {string} word The spec's word, such as 'drag', 'drag a thing' or 'T'.
  * @param {boolean} touch
  */
-function inputHTML(word: string, touch: boolean): string {
+export function inputHTML(word: string, touch: boolean): string {
     let w = word.toLowerCase().trim();
     // A modifier with a gesture: its keycap, then the drawing.
-    const mod = w.match(/^(shift|ctrl|alt|cmd)\s*\+\s*(.+)$/);
+    const mod = w.match(/^(shift|ctrl|control|alt|cmd|command|option|opt)\s*\+\s*(.+)$/);
     if (mod && KINDS.some(k => mod[2].startsWith(k)))
-        return `<kbd>${mod[1]}</kbd>${inputHTML(mod[2], touch)}`;
+        return keycapHTML(mod[1]) + inputHTML(mod[2], touch);
     // The words of the old key strip that have no drawing of their own.
     w = w.replace(/^(arrows|type|hover|swipe|press)\b/, m => OLD_WORDS[m]);
     let kind = KINDS.find(k => w.startsWith(k));
-    // A lone + or / is a key; inside a longer word it parts two keys.
-    // A + between two keys only joins them, so it draws no keycap.
-    if (!kind) {
-        const keys = w.split(/\s+/).flatMap(k => (k.length > 1 ? k.split(/[/+]+/) : [k])).filter(Boolean);
-        return keys.filter((k, i) => !(k === '+' && i > 0 && i < keys.length - 1)).map(k => `<kbd>${k}</kbd>`).join('');
-    }
+    // No gesture: the word is keys (shared/keycaps.js).
+    if (!kind)
+        return keysHTML(w);
     // A word after the gesture says what you do it on.
     const rest = w.slice(kind.length).trim();
     const twice = kind.startsWith('double') ? '<small>2×</small>' : '';
@@ -148,6 +154,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
     css.rel = 'stylesheet';
     css.href = new URL('signal.css', import.meta.url).href;
     document.head.append(css);
+    // The keycap family has its own sheet, shared with the desk.
+    document.head.append(Object.assign(h('link'), { rel: 'stylesheet', href: new URL('keycaps.css', import.meta.url).href }));
     document.documentElement.classList.add('stim-signal');
     const layer = h('div', 'sg-ui');
     const barParams = new URLSearchParams(location.search);
@@ -546,20 +554,27 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             rows.append(text('div', 'sg-group', 'Site'), qualityRow());
         // Access stands apart from Site, under the access figure (Tom, 2026-12-07).
         // It starts collapsed; its head opens it (Tom, 2026-12-07).
-        const accHead = btn('sg-dev-gh sg-group--access', `${ACCESS_GLYPH}<span>Access</span>${CARET}`);
-        const accRows = [
+        // toys.json "a11y": full shows here, partial goes to Dev.
+        const a11y = toy.a11y ?? 'none';
+        const accParts = () => [
             box('sg-row', text('span', '', 'Access'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], motionChosen, setAccess)),
             box('sg-row', text('span', '', 'Calm'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], calm, setCalm)),
         ];
-        const accOpen = (on: boolean) => { accHead.setAttribute('aria-expanded', String(on)); accRows.forEach(r => { r.hidden = !on; }); };
-        accOpen(false);
-        accHead.addEventListener('click', () => accOpen(accHead.getAttribute('aria-expanded') !== 'true'));
-        rows.append(accHead, ...accRows);
+        if (a11y === 'full') {
+            const accHead = btn('sg-dev-gh sg-group--access', `${ACCESS_GLYPH}<span>Accessibility</span>${CARET}`);
+            const accRows = accParts();
+            const accOpen = (on: boolean) => { accHead.setAttribute('aria-expanded', String(on)); accRows.forEach(r => { r.hidden = !on; }); };
+            accOpen(false);
+            accHead.addEventListener('click', () => accOpen(accHead.getAttribute('aria-expanded') !== 'true'));
+            rows.append(accHead, ...accRows);
+        }
         sheet.el.append(rows);
         sys.push(settingsBtn);
         // Dev rows show only with ?dev.
         // Dev is a popover at one side of the stage (Tom, 2026-11-23: the full sheet hid the toy).
-        if (spec.dev?.length && new URLSearchParams(location.search).has('dev')) {
+        // A toy's toys.json nudges also open Dev, for the Show rows.
+        const nudges = Array.isArray(toy.nudge) ? toy.nudge as import('./nudge.js').NudgeSpec[] : [];
+        if ((spec.dev?.length || nudges.length || a11y === 'partial') && new URLSearchParams(location.search).has('dev')) {
             const dev = btn('sg-ico', DEV_SVG, 'Dev');
             const sheet = sheetPart('sg-dev', 'Dev', dev, true);
             const el = sheet.el;
@@ -591,7 +606,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             // Rows group in order of their first row; rows with no group come first.
             /** @type {Map<string, HTMLElement[]>} */
             const groups: Map<string, HTMLElement[]> = new Map();
-            for (const row of spec.dev) {
+            for (const row of spec.dev ?? []) {
                 const r = devRowPart(row);
                 if (!r)
                     continue;
@@ -600,6 +615,18 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                     groups.set(g, []);
                 groups.get(g)?.push(r);
             }
+            // Nudge: one Show row per line; a tap shows it now.
+            if (nudges.length) {
+                groups.set('Nudge', nudges.slice(0, 4).map((n, i) => {
+                    const go = btn('sg-word', 'Show');
+                    go.addEventListener('click', () => import('./nudge.js').then(m => m.nudgeShow(n)));
+                    const r = box('sg-dev-row', text('span', 'sg-dev-lb', `${i + 1}. ${n.text}`), go);
+                    r.title = n.input;
+                    return r;
+                }));
+            }
+            if (a11y === 'partial')
+                groups.set('Accessibility', accParts());
             const named = [...groups.keys()].filter(Boolean);
             body.append(...(groups.get('') || []));
             if (named.length === 1) {
@@ -620,6 +647,38 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 });
                 const show = () => heads.forEach(([g, head, rows]) => { head.setAttribute('aria-expanded', String(g === at)); rows.hidden = g !== at; });
                 show();
+            }
+            // A row with id <module>.<key> belongs to a shared module. Its values make the toy's FX_PRESETS entry.
+            if (spec.dev?.some(r => r.id.includes('.'))) {
+                const fxText = async () => {
+                    const [{ fxJson }, { DEV_ROWS }] = await Promise.all([import('./fx-presets.js'), import('./devrows.js')]);
+                    const rows = spec.dev!.map(r => ({ id: r.id, value: ui.setting(r.id)?.value, step: (r as { step?: number }).step }));
+                    return fxJson(id, rows, Object.keys(DEV_ROWS));
+                };
+                const flash = (b: HTMLElement, word: string, was: string) => { b.textContent = word; setTimeout(() => { b.textContent = was; }, 1200); };
+                const copy = btn('sg-word', 'Copy FX');
+                copy.addEventListener('click', async () => {
+                    const t = await fxText();
+                    try { await navigator.clipboard.writeText(t); flash(copy, 'Copied', 'Copy FX'); }
+                    catch {
+                        // No clipboard permission: select a hidden field and copy it.
+                        const ta = Object.assign(h('textarea'), { value: t });
+                        document.body.append(ta);
+                        ta.select();
+                        flash(copy, document.execCommand('copy') ? 'Copied' : 'Failed', 'Copy FX');
+                        ta.remove();
+                    }
+                });
+                const save = btn('sg-word', 'Save');
+                save.addEventListener('click', async () => {
+                    const a = Object.assign(h('a'), { href: URL.createObjectURL(new Blob([await fxText()], { type: 'application/json' })), download: `${id}-fx.json` });
+                    a.click();
+                    URL.revokeObjectURL(a.href);
+                });
+                const pair = box('sg-dev-wide', copy, save);
+                pair.style.display = 'flex';
+                pair.style.gap = '6px';
+                body.append(box('sg-dev-row', text('span', 'sg-dev-lb', 'FX values'), pair));
             }
             const exitDev = btn('sg-word', 'Exit dev');
             exitDev.classList.add('sg-dev-wide');
@@ -651,7 +710,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             // A toy may give help rows: one instruction per row, as many as it needs.
             // Without them the key strip's entries and the action keys make the list.
             // A key row leaves on a touch screen; a touch-only gesture shows there alone.
-            const fits = (word: string) => (touch() ? onTouch(word) : !/^(pinch|tap|double-tap|long-press|two-finger|swipe)\b/i.test(word));
+            const fits = (word: string) => (touch() ? onTouch(word) : !/^(pinch|tap|double-tap|long-press|two-finger|three-finger|swipe)\b/i.test(word));
             (spec.help || spec.keys || []).forEach(([word, verb]) => { if (fits(word))
                 row(word, verb); });
             if (!touch() && !spec.help) {
@@ -992,6 +1051,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
     Promise.resolve(globalThis.__stimToys).catch(() => null).then(toys => {
         if (toys?.[id])
             toy = toys[id];
+        // The toy's nudges run once the bar knows them.
+        if (Array.isArray(toy.nudge) && toy.nudge.length)
+            import('./nudge.js').then(m => m.nudgeToy(toy.nudge as import('./nudge.js').NudgeSpec[])).catch(err => console.error(err));
         stop();
         draw();
     }).catch(err => console.error(err));

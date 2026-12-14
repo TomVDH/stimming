@@ -10,6 +10,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createNoise2D } from 'simplex-noise';
 import { intro as playIntro } from '../../shared/intro.js';
+import { FLARE } from '../../shared/flare.js';
+import { SKY } from '../../shared/sky.js';
+import type { SettingRow } from '../../shared/stim.js';
+import { moduleRows, readRows } from '../../shared/devrows.js';
+import { slowTV } from '../../shared/slowtv.js';
 
 type Triple = [number, number, number];
 type Vec = THREE.Vector3;
@@ -24,6 +29,7 @@ interface Uniforms {
   uCool: { value: THREE.Vector3 };
   uHaze: { value: number };
   uHazeH: { value: number };
+  uMist: { value: THREE.Vector2 };
   uTime: { value: number };
   uCloud: { value: THREE.Vector4 };
   uCloudO: { value: THREE.Vector2 };
@@ -37,7 +43,7 @@ interface Press { id: number; x: number; y: number; at: number; ndc: THREE.Vecto
 interface Fuse { n: AudioBufferSourceNode; bp: BiquadFilterNode; g: GainNode }
 interface Shower { t0: number }
 interface Bolt { pos: Vec; t0: number; pulses: [number, number][]; end: number }
-interface Show { t0: number; cues: Cue[]; i: number }
+interface Show { t0: number; cues: Cue[]; i: number; crown?: number; end?: number }
 interface Orb { pos: Vec; size: number; color: number[]; k: number }
 interface DotSet { pos: number[]; col: number[]; k: number[]; str: number[] }
 interface Pending { end: number; kind: string; nodes: PendingNode[] }
@@ -50,14 +56,19 @@ let seed = 4242;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // The scene: the festival bay, a lonesome winter island, or a harbour city.
-// For now only the lake (the bay) ships (Tom, 2026-11-09); ?scene= still opens the others for work.
+// The bay and the city ship (Tom, 2026-12-13); ?scene= still opens the island for work.
 const SCENES = ['bay', 'island', 'city'];
-const SCENE = (() => { const q = new URLSearchParams(location.search).get('scene'); return SCENES.includes(q as string) ? q as string : 'bay'; })();
-const SC_ID = SCENES.indexOf(SCENE);
-const rescene = (() => { try { const v = sessionStorage.getItem('stimming.fireworks.rescene') === '1'; sessionStorage.removeItem('stimming.fireworks.rescene'); return v; } catch { return false; } })();
+let place: string = (() => {
+  const q = new URLSearchParams(location.search).get('scene');
+  if (SCENES.includes(q as string)) return q as string;
+  let s: string | null = null;
+  try { s = localStorage.getItem('stimming.fireworks.scene'); } catch { /* storage is optional */ }
+  return s === 'city' ? 'city' : 'bay';
+})();
+// The city's dimming: 0 all lights on, 1 at the height of a show.
+const cityDim = { value: 0 };
 
-if (rescene) document.querySelector('.intro')?.remove();
-else playIntro({ ready: pageReady(9000) });
+playIntro({ ready: pageReady(9000) });
 mark('build');
 
 let renderer!: THREE.WebGLRenderer;
@@ -93,7 +104,7 @@ const GROW = [{ budget: 0.45e6, maxDpr: 1 }, { budget: 1.0e6, maxDpr: 1.25 }, { 
 let grow = 0;
 let lost = false;
 /* ---------- look knobs ---------- */
-// Every tunable look value; the dev panel (?dev) edits them live.
+// Every tunable look value; the Dev sheet (?dev) edits them live.
 // Each row: key, label, default, min, max, step.
 const FX_ROWS: [string, [string, string, number, number, number, number][]][] = [
   ['Bloom', [
@@ -124,9 +135,7 @@ const FX_ROWS: [string, [string, string, number, number, number, number][]][] = 
   ]],
 ];
 const FX_DEF: Record<string, number> = Object.fromEntries(FX_ROWS.flatMap(([, rows]) => rows.map(r => [r[0], r[2]])));
-const DEV = new URLSearchParams(location.search).has('dev');
-// Saved tweaks load only in dev mode, so the shipped look never drifts.
-const FX: Record<string, number> = { ...FX_DEF, ...(DEV ? (() => { try { return JSON.parse(localStorage.getItem('stimming.fireworks.fx') as string) as Record<string, number> || {}; } catch { return {}; } })() : {}) };
+const FX: Record<string, number> = { ...FX_DEF };
 /* ---------- end look knobs ---------- */
 
 /* ---------- burst lights ---------- */
@@ -139,6 +148,7 @@ const U = {
   uCool: { value: new THREE.Vector3(0.47, 0.6, 0.83) },
   uHaze: { value: 0.00045 },
   uHazeH: { value: 140 },
+  uMist: { value: new THREE.Vector2(0, 30) },
   uTime: { value: 0 },
   // Cloud deck: base, depth, cover, fade; the offset carries the wind.
   // The fade runs from 0 (no deck) to 1, so the deck eases in and out.
@@ -150,13 +160,11 @@ const U = {
 } as Uniforms;
 // The moon: its direction, then its strength; only the island has one.
 U.uMoon = { value: new THREE.Vector4(0, 0, -1, 0) };
-if (SCENE === 'island') { const az = 0.21, el = 0.13; U.uMoon.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el), 1); }
-// The city's sodium and LED glow sits low over downtown.
-if (SCENE === 'city') U.uDome.value.set(0.12, 1.4, 0.011);
+if (place === 'island') { const az = 0.21, el = 0.13; U.uMoon.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el), 1); }
 // Snowfall follows the cloud: none under a clear sky.
 const snowAmt = { value: 0 };
 // The island's night is colder and brighter: moonlight on snow.
-if (SCENE === 'island') U.uCool.value.multiply(new THREE.Vector3(0.95, 1.12, 1.45));
+if (place === 'island') U.uCool.value.multiply(new THREE.Vector3(0.95, 1.12, 1.45));
 const LIGHTS_GLSL = /* glsl */`
 uniform vec4 uL[${LN}];
 uniform vec3 uLC[${LN}];
@@ -259,14 +267,11 @@ vec3 k2sky(vec3 dir) {
 const K2_HAZE = /* glsl */`
 uniform float uHaze;
 uniform float uHazeH;
+uniform vec2 uMist;
+${SKY}
+// The haze comes from shared/sky.js; the city adds a ground mist.
 float k2hazeAmount(vec3 P) {
-  vec3 v = P - cameraPosition;
-  float dist = length(v);
-  float k = 1.0 / uHazeH;
-  float h0 = max(cameraPosition.y, 0.0), h1 = max(P.y, 0.0), dh = h1 - h0;
-  // Exponential height fog integrated along the ray.
-  float avg = abs(dh) < 0.01 ? exp(-h0 * k) : (exp(-h0 * k) - exp(-h1 * k)) / (dh * k);
-  return 1.0 - exp(-dist * uHaze * max(avg, 0.0));
+  return skHazeMist(cameraPosition, P, uHaze, uHazeH, uMist.x, uMist.y);
 }
 vec3 k2hazeColor(vec3 dir) { return uCool * 0.01 + burstGlow(dir) * 0.8 + domeAt(vec3(dir.x, 0.0, dir.z)) * 0.8; }
 vec3 k2haze(vec3 c, vec3 P) {
@@ -434,17 +439,26 @@ function cityH(x: number, b: number) {
   if (b < INLET[1]) return Math.min(pen * smooth(INLET[0] + 60, INLET[0], b), -6 + 8 * smooth(INLET[1] - 60, INLET[1], b));
   // The North Shore: a lit hillside, then the range.
   const u = b - INLET[1];
-  const r1 = 1 - Math.abs(noise(x * 0.00028, b * 0.0004 + 3.3));
-  const r2 = 1 - Math.abs(noise(x * 0.0011, b * 0.0015 + 7.1));
-  const r3 = 1 - Math.abs(noise(x * 0.004, b * 0.005 + 1.9));
-  const hill = 2 + 430 * Math.pow(smooth(0, 1500, u), 1.1) + 6 * noise(x * 0.01, b * 0.01);
-  let m = (520 + 420 * r1 * r1 + 140 * r2 * r1 + 30 * r3 * r2) * smooth(1300, 4600, u);
-  // Named peaks: Cypress, the Lions' twin horns, Grouse and Seymour.
-  m += peak(x, b, -4200, 6900, 1400, 420) + peak(x, b, 900, 6300, 1000, 470) + peak(x, b, 3600, 7100, 1300, 520);
-  m += peak(x, b, -2780, 8400, 340, 430) + peak(x, b, -2380, 8350, 320, 470);
+  // The range after the North Shore: three ridge rows, darker in front, jagged and snowy behind.
+  // Valleys cut a row where a creek runs out: Capilano, Lynn and Seymour.
+  const hill = 2 + 400 * Math.pow(smooth(0, 1600, u), 1.2) + 4 * noise(x * 0.01, b * 0.01);
+  const notch = 1 - 0.32 * Math.exp(-(((x + 1300) / 420) ** 2)) - 0.26 * Math.exp(-(((x - 2500) / 380) ** 2)) - 0.2 * Math.exp(-(((x - 4700) / 450) ** 2));
+  const jag = (s: number) => 1 - Math.abs(noise(x * s, 9.1 + s * 100));
+  // One row: a crest line along x, with straight steep flanks down from it.
+  const row = (uc: number, w: number, crest: number) => crest * Math.pow(Math.max(0, 1 - Math.abs(u - uc) / w), 1.4);
+  // Peaks every one to two kilometres along each crest.
+  const peaks = (f: number, k: number) => k * (jag(f) * jag(f * 2.1) - 0.3);
+  const front = row(2300, 1700, (720 + 140 * noise(x * 0.00035, 1.3) + peaks(0.0007, 160)) * notch);
+  const mid = row(4300, 1900, (1050 + 160 * noise(x * 0.0003, 4.6) + peaks(0.0006, 300)) * notch);
+  // The back row is the snowy one; the Lions stand on it as two sharp tops.
+  const lions = 300 * Math.exp(-Math.abs(x + 2780) / 160) + 340 * Math.exp(-Math.abs(x + 2400) / 150);
+  const back = row(6400, 2100, (1250 + 150 * noise(x * 0.00025, 7.2) + peaks(0.0005, 420) + lions) * (0.6 + 0.4 * notch));
+  // A smooth maximum joins the rows without a crease.
+  const m = 60 * Math.log(Math.exp(front / 60) + Math.exp(mid / 60) + Math.exp(back / 60)) * smooth(900, 2200, u);
   return hill + m;
 }
-const landH = SCENE === 'city' ? cityH : bayH;
+// Land height for the current place; the island has its own path in sceneH.
+function landH(x: number, b: number) { return place === 'city' ? cityH(x, b) : bayH(x, b); }
 // The winter island: one snowy hill out on open water, a white range far off.
 const ISLE = { x: 150, z: -1250 };
 const isleR = (a: number) => 320 + 70 * noise(Math.cos(a) * 0.9, Math.sin(a) * 0.9 + 4.2);
@@ -468,7 +482,7 @@ const isleAt = (a: number, f: number, y = 0) => {
   return new THREE.Vector3(x, islandH(x, z) + y, z);
 };
 // Height at any point, for every scene.
-const sceneH = (x: number, z: number) => (SCENE === 'island' ? islandH(x, z) : landH(x, shoreZ(x) - z));
+const sceneH = (x: number, z: number) => (place === 'island' ? islandH(x, z) : landH(x, shoreZ(x) - z));
 // A point on the land: x across, b inland, lifted by y.
 const landAt = (x: number, b: number, y = 0) => new THREE.Vector3(x, landH(x, b) + y, shoreZ(x) - b);
 // The island scene's land: one grid, finest round the island.
@@ -495,7 +509,7 @@ function gridGeometry() {
   return g;
 }
 function landGeometry() {
-  const city = SCENE === 'city', NX = 760, NB = city ? 170 : 96, pos = [], bb = [], idx = [];
+  const city = place === 'city', NX = 760, NB = city ? 170 : 96, pos = [], bb = [], idx = [];
   for (let j = 0; j <= NB; j++) {
     // Rows bunch up near the shore, where the beach sits.
     const b = -30 + (city ? 9530 : 1630) * Math.pow(j / NB, city ? 1.9 : 1.6);
@@ -520,17 +534,7 @@ function landGeometry() {
 /* ---------- festival: campfires and light dots on the beach ---------- */
 const FN = 16;
 const FIRE = linFit(0.74, 0.17, 52) as Triple;
-CU.uWarm.value.set(...FIRE);
-// Over the city, its own light glows orange on the deck, from the bay to the range.
-if (SCENE === 'city') { CU.uWarm.value.set(1, 0.6, 0.38); CU.uBand.value.set(-8000, -4500, -1700, -700); CU.uBandK.value = 0.03; }
 const fires: Vec[] = [];
-if (SCENE === 'bay') for (const [cx, n] of [[-700, 4], [-330, 2], [90, 3], [520, 4], [880, 2], [-1050, 1]]) {
-  for (let i = 0; i < n && fires.length < FN; i++) fires.push(landAt(cx + (rnd() - 0.5) * 140, 18 + rnd() * 50, 1));
-}
-// The island has one fire by the cabin; the city has none.
-if (SCENE === 'island') fires.push(isleAt(1.75, 0.82, 1));
-// Empty slots sit far below the world, so they light nothing.
-const fireSlots = Array.from({ length: FN }, (_, i) => fires[i] || new THREE.Vector3(0, -1e5, 0));
 // Fire flicker, shared by the flames and the light they cast.
 const FIRE_GLSL = /* glsl */`
 uniform vec4 uF[${FN}];
@@ -553,13 +557,13 @@ vec3 fireLit(vec3 P, vec3 N) {
   return s * uFireCol;
 }`;
 const FU = {
-  uF: { value: fireSlots.map((f, i) => new THREE.Vector4(f.x, f.y, f.z, i * 1.37)) },
+  uF: { value: Array.from({ length: FN }, (_, i) => new THREE.Vector4(0, -1e5, 0, i * 1.37)) },
   uFireCol: { value: new THREE.Vector3(...FIRE) },
   uPace: { value: 1 },
 };
 
 // The land's height on a regular grid; shaders march it for shadows.
-const HB = SCENE === 'island' ? { x0: -900, z0: -1800, w: 2100, d: 1100, nx: 512, nz: 256 } : { x0: -4500, z0: -3400, w: 9000, d: 2000, nx: 768, nz: 192 };
+const HB = place === 'island' ? { x0: -900, z0: -1800, w: 2100, d: 1100, nx: 512, nz: 256 } : { x0: -4500, z0: -3400, w: 9000, d: 2000, nx: 768, nz: 192 };
 function heightTexture() {
   const data = new Uint16Array(HB.nx * HB.nz);
   for (let j = 0; j < HB.nz; j++) for (let i = 0; i < HB.nx; i++) {
@@ -572,9 +576,9 @@ function heightTexture() {
   return t;
 }
 // One uniform set serves the full land and its cheap mirror copy.
-const LU = { ...U, ...FU, tHeight: { value: heightTexture() }, uHB: { value: new THREE.Vector4(HB.x0, HB.z0, 1 / HB.w, 1 / HB.d) } };
-const landMat = (mirror: boolean) => new THREE.ShaderMaterial({
-  uniforms: LU, defines: mirror ? { MIRROR: 1, SCENE: SC_ID } : { SCENE: SC_ID },
+const LU = { ...U, ...FU, tHeight: { value: null as unknown as THREE.DataTexture }, uHB: { value: new THREE.Vector4(HB.x0, HB.z0, 1 / HB.w, 1 / HB.d) } };
+const landMat = (mirror: boolean, sc: number) => new THREE.ShaderMaterial({
+  uniforms: LU, defines: mirror ? { MIRROR: 1, SCENE: sc } : { SCENE: sc },
   vertexShader: /* glsl */`attribute float aB; varying vec3 vP; varying vec3 vN; varying float vB;
   void main() { vB = aB; vN = normal; vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
   fragmentShader: /* glsl */`varying vec3 vP; varying vec3 vN; varying float vB; ${HEAD} ${FIRE_GLSL}
@@ -679,239 +683,17 @@ const landMat = (mirror: boolean) => new THREE.ShaderMaterial({
     gl_FragColor = vec4(k2haze(c, vP), 1.0);
   }`,
 });
-// The main camera sees the full land; the mirror sees the cheap copy.
-const land = new THREE.Mesh(SCENE === 'island' ? gridGeometry() : landGeometry(), landMat(false));
-const landMirror = new THREE.Mesh(land.geometry, landMat(true));
-landMirror.layers.set(LIGHT);
-scene.add(land, landMirror);
+
 
 // Unlit hulls and steel, drawn with the barges' material once it exists.
-const darkParts: THREE.BufferGeometry[] = [];
+let darkParts: THREE.BufferGeometry[] = [];
 // Light dots: string lights, lanterns, torches and a few homes up the hill.
-const dots: DotSet = { pos: [], col: [], k: [], str: [] };
+let dots: DotSet = { pos: [], col: [], k: [], str: [] };
 const WARM = linFit(0.86, 0.09, 75), AMBER = linFit(0.78, 0.15, 60), COOLW = linFit(0.9, 0.04, 240);
 const PARTY = [linFit(0.7, 0.2, 25), linFit(0.78, 0.18, 145), linFit(0.65, 0.17, 260), linFit(0.82, 0.15, 85), linFit(0.7, 0.2, 330)];
 function dot(p: Vec, col: number[], k: number, size: number, tw: number, str = -1, set: DotSet = dots) { set.pos.push(p.x, p.y, p.z); set.col.push(...col); set.k.push(k, size, tw, rnd() * 100); set.str.push(str); }
 // High lamps, such as ski runs, stay out of the mirror.
-const hiDots: DotSet = { pos: [], col: [], k: [], str: [] };
-if (SCENE === 'bay') {
-  // String lights sag between poles near the fires.
-  for (let s = 0; s < 7; s++) {
-    const x0 = (rnd() - 0.5) * 2200, len = 60 + rnd() * 120, b0 = 10 + rnd() * 60, n = Math.round(len / 5), party = rnd() < 0.45;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, x = x0 + len * t, sag = 2.2 * 4 * t * (1 - t);
-      dot(landAt(x, b0 + 8 * Math.sin(t * 3 + s), 5 - sag), party ? PARTY[i % 5] : WARM, 0.45, 2.0, party ? 0.2 : 0.05, s);
-    }
-  }
-  // Lanterns, torches and phones scattered over the beach.
-  for (let i = 0; i < 240; i++) {
-    const r = rnd(), col = r < 0.45 ? AMBER : r < 0.75 ? WARM : r < 0.9 ? COOLW : PARTY[i % 5];
-    dot(landAt((rnd() - 0.5) * 2600, 4 + rnd() * 200, 1 + rnd() * 1.5), col, 0.4 + rnd() * 0.8, 1.6 + rnd() * 1.2, rnd() < 0.3 ? 0.6 : 0.08);
-  }
-  // A few homes and a winding path of lamps up the hill.
-  for (let i = 0; i < 105; i++) dot(landAt((rnd() - 0.5) * 3600, 160 + rnd() * 700, 2), rnd() < 0.7 ? AMBER : WARM, 0.25 + rnd() * 0.4, 1.6, 0.02);
-  // Boats at anchor on the bay, each a small cluster of lamps.
-  for (let i = 0; i < 11; i++) {
-    const z = -350 - rnd() * 1050, x = (rnd() - 0.5) * 1.1 * -z, n = 2 + Math.floor(rnd() * 4);
-    for (let j = 0; j < n; j++) dot(new THREE.Vector3(x + (rnd() - 0.5) * 8, 1 + rnd() * (j ? 3 : 7), z + (rnd() - 0.5) * 4), j ? AMBER : WARM, 0.6 + rnd() * 0.5, 2.2, 0.03);
-  }
-  // Paper lanterns afloat on the water, in loose drifts.
-  for (let i = 0; i < 85; i++) {
-    const z = -250 - Math.pow(rnd(), 0.7) * 1150, x = (rnd() - 0.5) * 1.05 * -z;
-    dot(new THREE.Vector3(x, 0.4, z), rnd() < 0.85 ? AMBER : PARTY[i % 5], 0.35 + rnd() * 0.35, 1.8, 0.25);
-  }
-}
-if (SCENE === 'island') {
-  // A cabin window and a lamp by its door, a beacon on the point, and nothing else.
-  dot(isleAt(1.8, 0.7, 3), AMBER, 0.9, 2.4, 0.03); dot(isleAt(1.83, 0.7, 2.6), AMBER, 0.7, 2.0, 0.03);
-  dot(isleAt(1.7, 0.78, 2.2), WARM, 0.8, 2.2, 0.05);
-  dot(isleAt(0.35, 0.93, 10.5), COOLW, 1.6, 3.2, 0.9);
-}
-if (SCENE === 'city') {
-  // The seawall's lamps round English Bay, and the avenue behind the beach.
-  for (let x = -2600; x <= 1800; x += 18) dot(landAt(x + (rnd() - 0.5) * 5, 6, 5), rnd() < 0.7 ? WARM : AMBER, 0.5, 1.7, 0.02);
-  for (let x = -650; x <= 900; x += 26) dot(landAt(x, 48 + (rnd() - 0.5) * 6, 7), AMBER, 0.45, 1.6, 0.02);
-  // The North Shore: a road along the water, then homes that thin out up the slope.
-  const nsAt = (x: number, u: number, y: number) => landAt(x, INLET[1] + u, y);
-  for (let x = -6200; x <= 6200; x += 26) dot(nsAt(x + (rnd() - 0.5) * 8, 40 + 20 * noise(x * 0.001, 2.2), 6), AMBER, 0.42, 1.5, 0.02);
-  for (let i = 0, n = 0; i < 12000 && n < 2600; i++) {
-    const x = (rnd() - 0.5) * 11000, u = 70 + Math.pow(rnd(), 1.4) * 1900, p = nsAt(x, u, 3);
-    if (p.y > 620 || rnd() < p.y / 900) continue;
-    const r = rnd();
-    dot(p, r < 0.55 ? AMBER : r < 0.85 ? WARM : COOLW, 0.35 + rnd() * 0.4, 1.5 + rnd() * 0.7, 0.02);
-    n++;
-  }
-  // Ski runs light the faces of three mountains: strings of white lamps down from each top.
-  // Each lit area is a few short runs, read from afar as a soft white patch.
-  for (const [px, pb, runs, len] of [[900, 6300, 3, 260], [3600, 7100, 2, 230], [-4200, 6900, 2, 220]]) {
-    for (let r = 0; r < runs; r++) {
-      const x0 = px + (r - (runs - 1) / 2) * 110, bend = (rnd() - 0.5) * 120;
-      for (let t = 0, k = 0; t <= 1; t += 10 / len, k++) {
-        const x = x0 + bend * Math.sin(t * 2.6), bb = pb - 160 - len * t;
-        dot(landAt(x, bb, 4), COOLW, 0.2, 1.3, 0.03, -1, hiDots);
-        if (k % 3 === 0) dot(landAt(x, bb, 2), COOLW, 0.035, 10, 0, -1, hiDots);
-      }
-    }
-    // The lodge at the top.
-    for (let k = 0; k < 10; k++) dot(landAt(px + (rnd() - 0.5) * 70, pb - 100 - rnd() * 60, 3 + rnd() * 6), rnd() < 0.6 ? WARM : AMBER, 0.45, 1.7, 0.02, -1, hiDots);
-  }
-  // Freighters at anchor in the bay: lamps along the deck, a lit bridge aft.
-  const SHIPS = [[-430, -1180, 0.15], [530, -1290, -0.1], [-760, -1430, 0.05]];
-  for (const [x, z, a] of SHIPS) {
-    const c = Math.cos(a), sn = Math.sin(a), at = (u: number, y: number, v = 0) => new THREE.Vector3(x + u * c - v * sn, y, z + u * sn + v * c);
-    for (let u = -80; u <= 64; u += 12) dot(at(u, 11.5), WARM, 0.5, 1.7, 0.02);
-    for (let k = 0; k < 9; k++) dot(at(66 + (k % 3) * 5, 15 + Math.floor(k / 3) * 3.4, 13.5), rnd() < 0.7 ? COOLW : WARM, 0.55, 1.6, 0.03);
-    dot(at(-78, 24), COOLW, 0.9, 2.2, 0.02); dot(at(70, 32), COOLW, 0.9, 2.2, 0.02);
-  }
-}
-if (SCENE === 'city') {
-  /* The skyline: slim glass towers, densest and tallest in the core. */
-  const parts: THREE.BufferGeometry[] = [], dark = darkParts;
-  let id = 0;
-  const RED_A = linFit(0.6, 0.22, 25), NECK = linFit(0.9, 0.07, 160);
-  // Each box carries its id, kind (0 homes, 1 offices) and top.
-  const tower = (g: THREE.BufferGeometry, kind: number, top: number) => {
-    const n = g.attributes.position.count;
-    g.setAttribute('aK', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [id, kind, top]).flat(), 3));
-    parts.push(g); id++;
-  };
-  const box = (w: number, h: number, d: number, base: Vec, kind: number, shape?: (x: number, t: number) => number) => {
-    const g = new THREE.BoxGeometry(w, h, d, 1, shape ? 10 : 1, 1);
-    if (shape) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setX(i, shape(P.getX(i), (P.getY(i) + h / 2) / h)); g.computeVertexNormals(); }
-    g.translate(base.x, base.y + h / 2, base.z);
-    tower(g, kind, base.y + h);
-    if (h > 140) dot(new THREE.Vector3(base.x, base.y + h + 2, base.z), RED_A, 1.2, 2.6, 0.9);
-  };
-  // Landmarks, loosely placed: the tallest tower, a round-topped lookout, a twisting tower by the bridge.
-  const SPECIAL = [[560, 1000], [980, 1350], [860, 240]];
-  box(30, 201, 26, landAt(560, 1000), 1);
-  {
-    const base = landAt(980, 1350);
-    box(22, 140, 22, base, 1);
-    const disc = new THREE.CylinderGeometry(24, 20, 11, 28).translate(base.x, base.y + 146, base.z);
-    tower(disc, 1, base.y + 151.5);
-    for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; dot(new THREE.Vector3(base.x + Math.cos(a) * 24.5, base.y + 146, base.z + Math.sin(a) * 24.5), WARM, 0.8, 2.0, 0.03); }
-  }
-  // The base is narrow and the tower flares out as it climbs.
-  box(44, 150, 30, landAt(860, 240), 0, (x, t) => x * (0.32 + 0.68 * t) - (1 - t) * 12);
-  // The rest on a jittered grid; the West End is homes, the core mostly offices.
-  for (let gx = -680; gx < 1650; gx += 62) for (let gb = 90; gb < 1440; gb += 64) {
-    const x = gx + (rnd() - 0.5) * 22, bb = gb + (rnd() - 0.5) * 20;
-    if (SPECIAL.some(([sx, sb]) => Math.hypot(sx - x, sb - bb) < 70)) continue;
-    const west = smooth(-680, -520, x) * (1 - smooth(20, 160, x));
-    const core = smooth(260, 460, x) * (1 - smooth(1200, 1450, x)) * smooth(320, 650, bb);
-    const yale = smooth(760, 950, x) * (1 - smooth(1400, 1600, x)) * (1 - smooth(450, 650, bb));
-    const zone = Math.max(west, core, yale);
-    // The gap between the West End and the core keeps a few low blocks.
-    if (zone < 0.05) { if (rnd() < 0.25 && x > -600 && x < 1500) box(24 + rnd() * 16, 10 + rnd() * 14, 22 + rnd() * 12, landAt(x, bb), 0); continue; }
-    if (rnd() > zone * 0.4) continue;
-    const isCore = core >= west && core >= yale, office = isCore && rnd() < 0.6;
-    // Heights cluster: a slow swell over the ground, then a long tail of tall towers.
-    const swell = 0.75 + 0.5 * noise(x * 0.0016, bb * 0.0016 + 4.4);
-    let h;
-    if (isCore) h = (70 + 110 * Math.pow(rnd(), 1.6)) * swell + (rnd() < 0.12 ? 50 + rnd() * 40 : 0);
-    else if (yale > west) h = (45 + 95 * Math.pow(rnd(), 1.5)) * swell;
-    else h = (28 + 80 * Math.pow(rnd(), 1.7)) * swell + bb * 0.03;
-    // Close to the beach the towers step down; a few low blocks fill the gaps.
-    h *= 0.5 + 0.5 * smooth(60, 420, bb);
-    if (rnd() < 0.1) h = 12 + rnd() * 18;
-    const w = office ? 30 + rnd() * 14 : 21 + rnd() * 9, d = office ? 26 + rnd() * 12 : 20 + rnd() * 9;
-    box(w, h, d, landAt(x, bb), office ? 1 : 0);
-  }
-  const towers = new THREE.Mesh(mergeGeometries(parts), new THREE.ShaderMaterial({
-    uniforms: U,
-    vertexShader: /* glsl */`attribute vec3 aK; varying vec3 vP; varying vec3 vN; varying vec3 vK;
-    void main() { vK = aK; vN = normal; vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
-    fragmentShader: /* glsl */`varying vec3 vP; varying vec3 vN; varying vec3 vK; uniform float uTime; ${HEAD}
-    void main() {
-      vec3 N = normalize(vN), V = normalize(cameraPosition - vP);
-      float office = vK.y, id = vK.x;
-      // Facade metres: homes have 2.9 m floors and 3.2 m bays; offices 3.8 m floors and 1.6 m mullions.
-      vec2 f = abs(N.z) > abs(N.x) ? vP.xy : vP.zy;
-      vec2 fs = office > 0.5 ? vec2(1.6, 3.8) : vec2(3.2, 2.9);
-      vec2 g = f / fs, cell = floor(g), fr = fract(g);
-      float hs = k2hash(cell + id * 13.1), hf = k2hash(vec2(cell.y, id * 7.7));
-      float wall = step(0.5, 1.0 - abs(N.y));
-      // Homes: windows above a pale balcony slab. Offices: whole floors lit between mullions.
-      float win = office > 0.5 ? step(0.08, fr.x) * step(0.12, fr.y) * step(fr.y, 0.92) : step(0.14, fr.x) * step(fr.x, 0.86) * step(0.3, fr.y) * step(fr.y, 0.88);
-      float slab = office > 0.5 ? 0.0 : (1.0 - step(0.12, fr.y)) * 0.6;
-      float on = office > 0.5 ? step(0.8, hf) * step(0.15, hs) : step(0.74, hs);
-      on *= step(0.05, fract(hs * 7.3 + floor(uTime / 23.0 + hs * 5.0) * 0.37));
-      // Windows below a pixel blur to their average, so far towers do not shimmer.
-      float blur = clamp(fwidth(g.x) * 0.8, 0.0, 1.0);
-      win = mix(win, 0.55, blur);
-      slab = mix(slab, 0.08, blur);
-      vec3 wc = office > 0.5 ? vec3(0.8, 0.9, 1.0) : mix(vec3(1.0, 0.72, 0.42), vec3(0.72, 0.84, 1.0), step(0.84, fract(hs * 13.7)));
-      // Glass: each pane tilts a hair on its own, so it mirrors its own bit of sky.
-      // Far panes blur together, so their tilt fades and they never fizz.
-      vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N) + vec3(1e-4, 0.0, 0.0));
-      vec2 tilt = (vec2(k2hash(cell + id * 3.7), k2hash(cell.yx + id * 5.3)) - 0.5) * 0.11 * (1.0 - blur * 0.8);
-      vec3 Np = normalize(N + T * tilt.x + vec3(0.0, tilt.y, 0.0));
-      vec3 R = reflect(-V, Np);
-      float pane = office > 0.5 ? 0.9 : win;
-      float fres = 0.05 + 0.55 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
-      vec3 glass = k2sky(R) * fres * (office > 0.5 ? 1.0 : 0.6) * wall * (0.4 + 0.6 * pane);
-      vec3 lit = vec3(0.0), spec = vec3(0.0);
-      for (int i = 0; i < ${LN}; i++) {
-        if (i >= uLN) break;
-        vec3 L = uL[i].xyz - vP;
-        float d2 = dot(L, L);
-        L *= inversesqrt(d2);
-        lit += uLC[i] * uL[i].w * max((dot(N, L) + 0.25) / 1.25, 0.0) / (1.0 + d2 / 2.2e6);
-        // A burst glints in the panes that tilt toward it.
-        spec += uLC[i] * uL[i].w * pow(max(dot(R, L), 0.0), 320.0) * wall * pane / (1.0 + d2 / 3.0e7);
-      }
-      vec3 base = mix(vec3(0.03, 0.045, 0.05), vec3(0.09, 0.09, 0.09), slab);
-      vec3 c = base * (uCool * 0.006 + lit * 1.2) + glass + spec * 2.4 + wc * win * on * wall * 0.22;
-      // Some crowns glow: a lit band round the top floors.
-      float crown = step(0.7, k2hash(vec2(id, 3.1))) * step(130.0, vK.z) * smoothstep(6.0, 4.5, vK.z - vP.y) * wall;
-      c += vec3(0.85, 0.92, 1.0) * crown * 0.1;
-      gl_FragColor = vec4(k2haze(c, vP), 1.0);
-    }`,
-  }));
-  towers.layers.enable(LIGHT);
-  scene.add(towers);
-
-  /* The suspension bridge west of the park: towers, a deck and a necklace of lamps. */
-  const A = landAt(-1500, INLET[0] - 30), B = landAt(-950, INLET[1] + 30);
-  const bp = (t: number) => new THREE.Vector3(A.x + (B.x - A.x) * t, 0, A.z + (B.z - A.z) * t);
-  const deckY = (t: number) => 38 + 23 * Math.sin(Math.PI * t);
-  const ax = new THREE.Vector3(B.x - A.x, 0, B.z - A.z).normalize(), side = new THREE.Vector3(-ax.z, 0, ax.x);
-  const yaw = Math.atan2(-ax.z, ax.x);
-  for (let k = 0; k < 24; k++) {
-    const t0 = k / 24, t1 = (k + 1) / 24, p0 = bp(t0), p1 = bp(t1), len = p0.distanceTo(p1) + 1;
-    const g = new THREE.BoxGeometry(len, 2.5, 16).rotateY(yaw).translate((p0.x + p1.x) / 2, (deckY(t0) + deckY(t1)) / 2, (p0.z + p1.z) / 2);
-    dark.push(g);
-  }
-  const TW = [0.34, 0.66];
-  for (const t of TW) for (const sgn of [-1, 1]) {
-    const p = bp(t).addScaledVector(side, sgn * 9);
-    dark.push(new THREE.BoxGeometry(4, 111, 4).translate(p.x, 55.5, p.z));
-    dot(new THREE.Vector3(p.x, 113, p.z), RED_A, 1.1, 2.4, 0.9);
-  }
-  // Main cables: from each anchor to a tower top, and a sag between the towers.
-  const cableY = (t: number) => (t < TW[0] ? deckY(0) + (111 - deckY(0)) * (t / TW[0]) ** 1.6
-    : t > TW[1] ? deckY(1) + (111 - deckY(1)) * ((1 - t) / (1 - TW[1])) ** 1.6
-    : 111 - (111 - deckY(0.5) - 4) * (1 - ((t - 0.5) / (TW[1] - 0.5)) ** 2));
-  for (const sgn of [-1, 1]) for (let t = 0; t <= 1.0001; t += 0.012) {
-    const p = bp(t).addScaledVector(side, sgn * 9);
-    dot(new THREE.Vector3(p.x, cableY(t), p.z), NECK, 0.7, 1.9, 0.02);
-  }
-  for (let t = 0; t <= 1.0001; t += 0.02) { const p = bp(t); dot(new THREE.Vector3(p.x, deckY(t) + 6, p.z), AMBER, 0.5, 1.6, 0.02); }
-
-  /* The freighters' hulls and their bridges aft. */
-  for (const [x, z, a] of [[-430, -1180, 0.15], [530, -1290, -0.1], [-760, -1430, 0.05]]) {
-    dark.push(new THREE.BoxGeometry(170, 10, 26).translate(-8, 5, 0).rotateY(-a).translate(x, 0, z));
-    dark.push(new THREE.BoxGeometry(16, 18, 24).translate(70, 19, 0).rotateY(-a).translate(x, 0, z));
-  }
-}
-// The flames: one tall sprite per fire.
-for (const [i, f] of fires.entries()) { dot(f.clone().setY(f.y + 0.6), FIRE, 2.2, 6.5, -1 - i * 1.37); }
-const dotGeo = new THREE.BufferGeometry();
-dotGeo.setAttribute('position', new THREE.Float32BufferAttribute(dots.pos, 3));
-dotGeo.setAttribute('aCol', new THREE.Float32BufferAttribute(dots.col, 3));
-dotGeo.setAttribute('aK', new THREE.Float32BufferAttribute(dots.k, 4));
-dotGeo.setAttribute('aStr', new THREE.Float32BufferAttribute(dots.str, 1));
+let hiDots: DotSet = { pos: [], col: [], k: [], str: [] };
 const dotMat = new THREE.ShaderMaterial({
   uniforms: { ...U, ...FU, uDpr: { value: 1 }, uBrown: { value: new THREE.Vector2(-1, 0) } },
   transparent: true, depthWrite: false,
@@ -943,59 +725,7 @@ const dotMat = new THREE.ShaderMaterial({
     gl_FragColor = vec4(vCol * 1.7 * a * (1.0 - k2hazeAmount(vP) * 0.6) * cloudVeil(vP), 0.0);
   }`,
 });
-const dotPts = new THREE.Points(dotGeo, dotMat);
-dotPts.layers.enable(LIGHT);
-scene.add(dotPts);
-if (hiDots.pos.length) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(hiDots.pos, 3));
-  g.setAttribute('aCol', new THREE.Float32BufferAttribute(hiDots.col, 3));
-  g.setAttribute('aK', new THREE.Float32BufferAttribute(hiDots.k, 4));
-  g.setAttribute('aStr', new THREE.Float32BufferAttribute(hiDots.str, 1));
-  scene.add(new THREE.Points(g, dotMat));
-}
 
-/* ---------- snowfall (island) ---------- */
-// Flakes drift down near the camera; burst light catches each one.
-if (SCENE === 'island') {
-  const N = 6000, P = new Float32Array(N * 3), A = new Float32Array(N);
-  for (let i = 0; i < N; i++) { P[i * 3] = (rnd() - 0.5) * 900; P[i * 3 + 1] = rnd() * 220; P[i * 3 + 2] = -30 - rnd() * 700; A[i] = rnd(); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-  g.setAttribute('aS', new THREE.BufferAttribute(A, 1));
-  const flakes = new THREE.Points(g, new THREE.ShaderMaterial({
-    uniforms: { ...U, uDpr: dotMat.uniforms.uDpr, uSnow: snowAmt },
-    transparent: true, depthWrite: false,
-    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-    blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-    vertexShader: /* glsl */`attribute float aS; uniform float uDpr; uniform float uTime; uniform float uSnow; varying vec3 vCol; varying vec3 vP; ${LIGHTS_GLSL}
-    uniform vec3 uCool;
-    void main() {
-      // Each flake falls at its own pace, sways, and drifts on a light wind.
-      vec3 p = position;
-      p.y = mod(p.y - uTime * (0.9 + aS * 0.9), 220.0);
-      p.x = mod(p.x + 450.0 + uTime * 1.4 + sin(uTime * 0.7 + aS * 40.0) * 1.5, 900.0) - 450.0;
-      vP = p;
-      float d = length(p - cameraPosition);
-      // Fewer flakes fall as the cloud thins; none under a clear sky.
-      float on = step(aS, uSnow);
-      vCol = (uCool * 0.05 + burstLit(p, 420.0) * 0.16) * on;
-      gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-      gl_PointSize = on * clamp(320.0 / d, 1.2, 5.0) * uDpr;
-    }`,
-    fragmentShader: /* glsl */`varying vec3 vCol; varying vec3 vP;
-    void main() { vec2 q = gl_PointCoord - 0.5; gl_FragColor = vec4(vCol * exp(-dot(q, q) * 16.0), 0.0); }`,
-  }));
-  flakes.frustumCulled = false;
-  scene.add(flakes);
-}
-/* ---------- end snowfall ---------- */
-
-/* ---------- barges ---------- */
-// Seven small firing floats at anchor, a little in front of where the shells burst.
-// They carry no lamps; bursts and their own muzzle flashes light them.
-// The Distance setting moves the line; every shell leaves from the nearest one.
-const BARGE_X = (SCENE === 'island' ? [-260, 560] : [-1050, -700, -350, 0, 350, 700, 1050]).map(x => x + (rnd() - 0.5) * 80);
 const makeBargeMat = (bob: boolean) => new THREE.ShaderMaterial({
   uniforms: bob ? { ...U, uBob: { value: 1 } } : U,
   defines: bob ? { BOB: 1 } : {},
@@ -1039,6 +769,362 @@ const makeBargeMat = (bob: boolean) => new THREE.ShaderMaterial({
 const bargeMat = makeBargeMat(false);
 const bargeHullMat = makeBargeMat(true);
 bargeHullMat.uniforms.uBob.value = reduced() ? 0 : 1;
+
+/* ---------- places ---------- */
+// Each place builds once, on first use, into its own group.
+interface PlaceData { group: THREE.Group; fires: Vec[]; tex: THREE.DataTexture }
+const places: Record<string, PlaceData> = {};
+// Needs place === p: the land height reads the current place.
+function buildPlace(p: string): PlaceData {
+  const group = new THREE.Group();
+  dots = { pos: [], col: [], k: [], str: [] };
+  hiDots = { pos: [], col: [], k: [], str: [] };
+  darkParts = [];
+  const fl: Vec[] = [];
+  if (p === 'bay') for (const [cx, n] of [[-700, 4], [-330, 2], [90, 3], [520, 4], [880, 2], [-1050, 1]]) {
+    for (let i = 0; i < n && fl.length < FN; i++) fl.push(landAt(cx + (rnd() - 0.5) * 140, 18 + rnd() * 50, 1));
+  }
+  // The island has one fire by the cabin; the city has none.
+  if (p === 'island') fl.push(isleAt(1.75, 0.82, 1));
+  if (p === 'bay') {
+    // String lights sag between poles near the fires.
+    for (let s = 0; s < 7; s++) {
+      const x0 = (rnd() - 0.5) * 2200, len = 60 + rnd() * 120, b0 = 10 + rnd() * 60, n = Math.round(len / 5), party = rnd() < 0.45;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, x = x0 + len * t, sag = 2.2 * 4 * t * (1 - t);
+        dot(landAt(x, b0 + 8 * Math.sin(t * 3 + s), 5 - sag), party ? PARTY[i % 5] : WARM, 0.45, 2.0, party ? 0.2 : 0.05, s);
+      }
+    }
+    // Lanterns, torches and phones scattered over the beach.
+    for (let i = 0; i < 240; i++) {
+      const r = rnd(), col = r < 0.45 ? AMBER : r < 0.75 ? WARM : r < 0.9 ? COOLW : PARTY[i % 5];
+      dot(landAt((rnd() - 0.5) * 2600, 4 + rnd() * 200, 1 + rnd() * 1.5), col, 0.4 + rnd() * 0.8, 1.6 + rnd() * 1.2, rnd() < 0.3 ? 0.6 : 0.08);
+    }
+    // A few homes and a winding path of lamps up the hill.
+    for (let i = 0; i < 105; i++) dot(landAt((rnd() - 0.5) * 3600, 160 + rnd() * 700, 2), rnd() < 0.7 ? AMBER : WARM, 0.25 + rnd() * 0.4, 1.6, 0.02);
+    // Boats at anchor on the bay, each a small cluster of lamps.
+    for (let i = 0; i < 11; i++) {
+      const z = -350 - rnd() * 1050, x = (rnd() - 0.5) * 1.1 * -z, n = 2 + Math.floor(rnd() * 4);
+      for (let j = 0; j < n; j++) dot(new THREE.Vector3(x + (rnd() - 0.5) * 8, 1 + rnd() * (j ? 3 : 7), z + (rnd() - 0.5) * 4), j ? AMBER : WARM, 0.6 + rnd() * 0.5, 2.2, 0.03);
+    }
+    // Paper lanterns afloat on the water, in loose drifts.
+    for (let i = 0; i < 85; i++) {
+      const z = -250 - Math.pow(rnd(), 0.7) * 1150, x = (rnd() - 0.5) * 1.05 * -z;
+      dot(new THREE.Vector3(x, 0.4, z), rnd() < 0.85 ? AMBER : PARTY[i % 5], 0.35 + rnd() * 0.35, 1.8, 0.25);
+    }
+  }
+  if (p === 'island') {
+    // A cabin window and a lamp by its door, a beacon on the point, and nothing else.
+    dot(isleAt(1.8, 0.7, 3), AMBER, 0.9, 2.4, 0.03); dot(isleAt(1.83, 0.7, 2.6), AMBER, 0.7, 2.0, 0.03);
+    dot(isleAt(1.7, 0.78, 2.2), WARM, 0.8, 2.2, 0.05);
+    dot(isleAt(0.35, 0.93, 10.5), COOLW, 1.6, 3.2, 0.9);
+  }
+  if (p === 'city') {
+    // The seawall's lamps round English Bay, and the avenue behind the beach.
+    for (let x = -2600; x <= 1800; x += 18) dot(landAt(x + (rnd() - 0.5) * 5, 6, 5), rnd() < 0.7 ? WARM : AMBER, 0.5, 1.7, 0.02);
+    for (let x = -650; x <= 900; x += 26) dot(landAt(x, 48 + (rnd() - 0.5) * 6, 7), AMBER, 0.45, 1.6, 0.02);
+    // The North Shore: a road along the water, then homes that thin out up the slope.
+    const nsAt = (x: number, u: number, y: number) => landAt(x, INLET[1] + u, y);
+    for (let x = -6200; x <= 6200; x += 26) dot(nsAt(x + (rnd() - 0.5) * 8, 40 + 20 * noise(x * 0.001, 2.2), 6), AMBER, 0.42, 1.5, 0.02);
+    for (let i = 0, n = 0; i < 12000 && n < 2600; i++) {
+      const x = (rnd() - 0.5) * 11000, u = 70 + Math.pow(rnd(), 1.4) * 1900, p = nsAt(x, u, 3);
+      if (p.y > 620 || rnd() < p.y / 900) continue;
+      const r = rnd();
+      dot(p, r < 0.55 ? AMBER : r < 0.85 ? WARM : COOLW, 0.35 + rnd() * 0.4, 1.5 + rnd() * 0.7, 0.02);
+      n++;
+    }
+    // Ski runs light the faces of three mountains: strings of white lamps down from each top.
+    // Each lit area is a few short runs, read from afar as a soft white patch.
+    for (const [px, pb, runs, len] of [[900, 6300, 3, 260], [3600, 7100, 2, 230], [-4200, 6900, 2, 220]]) {
+      for (let r = 0; r < runs; r++) {
+        const x0 = px + (r - (runs - 1) / 2) * 110, bend = (rnd() - 0.5) * 120;
+        for (let t = 0, k = 0; t <= 1; t += 10 / len, k++) {
+          const x = x0 + bend * Math.sin(t * 2.6), bb = pb - 160 - len * t;
+          dot(landAt(x, bb, 4), COOLW, 0.2, 1.3, 0.03, -1, hiDots);
+          if (k % 3 === 0) dot(landAt(x, bb, 2), COOLW, 0.035, 10, 0, -1, hiDots);
+        }
+      }
+      // The lodge at the top.
+      for (let k = 0; k < 10; k++) dot(landAt(px + (rnd() - 0.5) * 70, pb - 100 - rnd() * 60, 3 + rnd() * 6), rnd() < 0.6 ? WARM : AMBER, 0.45, 1.7, 0.02, -1, hiDots);
+    }
+    // Freighters at anchor in the bay: lamps along the deck, a lit bridge aft.
+    const SHIPS = [[-430, -1180, 0.15], [530, -1290, -0.1], [-760, -1430, 0.05]];
+    for (const [x, z, a] of SHIPS) {
+      const c = Math.cos(a), sn = Math.sin(a), at = (u: number, y: number, v = 0) => new THREE.Vector3(x + u * c - v * sn, y, z + u * sn + v * c);
+      for (let u = -80; u <= 64; u += 12) dot(at(u, 11.5), WARM, 0.5, 1.7, 0.02);
+      for (let k = 0; k < 9; k++) dot(at(66 + (k % 3) * 5, 15 + Math.floor(k / 3) * 3.4, 13.5), rnd() < 0.7 ? COOLW : WARM, 0.55, 1.6, 0.03);
+      dot(at(-78, 24), COOLW, 0.9, 2.2, 0.02); dot(at(70, 32), COOLW, 0.9, 2.2, 0.02);
+    }
+  }
+  if (p === 'city') {
+    /* The skyline: slim glass towers, densest and tallest in the core. */
+    const parts: THREE.BufferGeometry[] = [], dark = darkParts;
+    let id = 0;
+    const RED_A = linFit(0.6, 0.22, 25), NECK = linFit(0.9, 0.07, 160);
+    // Each box carries its id, kind (0 homes, 1 offices) and top.
+    const tower = (g: THREE.BufferGeometry, kind: number, top: number) => {
+      const n = g.attributes.position.count;
+      g.setAttribute('aK', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [id, kind, top]).flat(), 3));
+      parts.push(g); id++;
+    };
+    const box = (w: number, h: number, d: number, base: Vec, kind: number, shape?: (x: number, t: number) => number) => {
+      const g = new THREE.BoxGeometry(w, h, d, 1, shape ? 10 : 1, 1);
+      if (shape) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setX(i, shape(P.getX(i), (P.getY(i) + h / 2) / h)); g.computeVertexNormals(); }
+      g.translate(base.x, base.y + h / 2, base.z);
+      tower(g, kind, base.y + h);
+      if (h > 140) dot(new THREE.Vector3(base.x, base.y + h + 2, base.z), RED_A, 1.2, 2.6, 0.9);
+    };
+    // Landmarks, loosely placed: the tallest tower, a round-topped lookout, a twisting tower by the bridge.
+    const SPECIAL = [[560, 1000], [980, 1350], [860, 240]];
+    box(30, 201, 26, landAt(560, 1000), 1);
+    {
+      const base = landAt(980, 1350);
+      box(22, 140, 22, base, 1);
+      const disc = new THREE.CylinderGeometry(24, 20, 11, 28).translate(base.x, base.y + 146, base.z);
+      tower(disc, 1, base.y + 151.5);
+      for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; dot(new THREE.Vector3(base.x + Math.cos(a) * 24.5, base.y + 146, base.z + Math.sin(a) * 24.5), WARM, 0.8, 2.0, 0.03); }
+    }
+    // The base is narrow and the tower flares out as it climbs.
+    box(44, 150, 30, landAt(860, 240), 0, (x, t) => x * (0.32 + 0.68 * t) - (1 - t) * 12);
+    // The rest on a jittered grid; the West End is homes, the core mostly offices.
+    for (let gx = -680; gx < 1650; gx += 62) for (let gb = 90; gb < 1440; gb += 64) {
+      const x = gx + (rnd() - 0.5) * 22, bb = gb + (rnd() - 0.5) * 20;
+      if (SPECIAL.some(([sx, sb]) => Math.hypot(sx - x, sb - bb) < 70)) continue;
+      const west = smooth(-680, -520, x) * (1 - smooth(20, 160, x));
+      const core = smooth(260, 460, x) * (1 - smooth(1200, 1450, x)) * smooth(320, 650, bb);
+      const yale = smooth(760, 950, x) * (1 - smooth(1400, 1600, x)) * (1 - smooth(450, 650, bb));
+      const zone = Math.max(west, core, yale);
+      // The gap between the West End and the core keeps a few low blocks.
+      if (zone < 0.05) { if (rnd() < 0.25 && x > -600 && x < 1500) box(24 + rnd() * 16, 10 + rnd() * 14, 22 + rnd() * 12, landAt(x, bb), 0); continue; }
+      if (rnd() > zone * 0.4) continue;
+      const isCore = core >= west && core >= yale, office = isCore && rnd() < 0.6;
+      // Heights cluster: a slow swell over the ground, then a long tail of tall towers.
+      const swell = 0.75 + 0.5 * noise(x * 0.0016, bb * 0.0016 + 4.4);
+      let h;
+      if (isCore) h = (70 + 110 * Math.pow(rnd(), 1.6)) * swell + (rnd() < 0.12 ? 50 + rnd() * 40 : 0);
+      else if (yale > west) h = (45 + 95 * Math.pow(rnd(), 1.5)) * swell;
+      else h = (28 + 80 * Math.pow(rnd(), 1.7)) * swell + bb * 0.03;
+      // Close to the beach the towers step down; a few low blocks fill the gaps.
+      h *= 0.5 + 0.5 * smooth(60, 420, bb);
+      if (rnd() < 0.1) h = 12 + rnd() * 18;
+      const w = office ? 30 + rnd() * 14 : 21 + rnd() * 9, d = office ? 26 + rnd() * 12 : 20 + rnd() * 9;
+      box(w, h, d, landAt(x, bb), office ? 1 : 0);
+    }
+    const towers = new THREE.Mesh(mergeGeometries(parts), new THREE.ShaderMaterial({
+      uniforms: { ...U, uDim: cityDim },
+      vertexShader: /* glsl */`attribute vec3 aK; varying vec3 vP; varying vec3 vN; varying vec3 vK;
+      void main() { vK = aK; vN = normal; vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
+      fragmentShader: /* glsl */`varying vec3 vP; varying vec3 vN; varying vec3 vK; uniform float uTime; uniform float uDim; ${HEAD}
+      void main() {
+        vec3 N = normalize(vN), V = normalize(cameraPosition - vP);
+        float office = vK.y, id = vK.x;
+        // Facade metres: homes have 2.9 m floors and 3.2 m bays; offices 3.8 m floors and 1.6 m mullions.
+        vec2 f = abs(N.z) > abs(N.x) ? vP.xy : vP.zy;
+        vec2 fs = office > 0.5 ? vec2(1.6, 3.8) : vec2(3.2, 2.9);
+        vec2 g = f / fs, cell = floor(g), fr = fract(g);
+        float hs = k2hash(cell + id * 13.1), hf = k2hash(vec2(cell.y, id * 7.7));
+        float wall = step(0.5, 1.0 - abs(N.y));
+        // Homes: windows above a pale balcony slab. Offices: whole floors lit between mullions.
+        float win = office > 0.5 ? step(0.08, fr.x) * step(0.12, fr.y) * step(fr.y, 0.92) : step(0.14, fr.x) * step(fr.x, 0.86) * step(0.3, fr.y) * step(fr.y, 0.88);
+        float slab = office > 0.5 ? 0.0 : (1.0 - step(0.12, fr.y)) * 0.6;
+        float on = office > 0.5 ? step(0.8, hf) * step(0.15, hs) : step(0.74, hs);
+        on *= step(0.05, fract(hs * 7.3 + floor(uTime / 23.0 + hs * 5.0) * 0.37));
+        // As the show grows, offices go dark floor by floor and homes window by window.
+        on *= step(uDim * 0.8, fract((office > 0.5 ? hf : hs) * 31.7));
+        // Windows below a pixel blur to their average, so far towers do not shimmer.
+        float blur = clamp(fwidth(g.x) * 0.8, 0.0, 1.0);
+        win = mix(win, 0.55, blur);
+        slab = mix(slab, 0.08, blur);
+        vec3 wc = office > 0.5 ? vec3(0.8, 0.9, 1.0) : mix(vec3(1.0, 0.72, 0.42), vec3(0.72, 0.84, 1.0), step(0.84, fract(hs * 13.7)));
+        // Glass: each pane tilts a hair on its own, so it mirrors its own bit of sky.
+        // Far panes blur together, so their tilt fades and they never fizz.
+        vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N) + vec3(1e-4, 0.0, 0.0));
+        vec2 tilt = (vec2(k2hash(cell + id * 3.7), k2hash(cell.yx + id * 5.3)) - 0.5) * 0.11 * (1.0 - blur * 0.8);
+        vec3 Np = normalize(N + T * tilt.x + vec3(0.0, tilt.y, 0.0));
+        vec3 R = reflect(-V, Np);
+        float pane = office > 0.5 ? 0.9 : win;
+        float fres = 0.05 + 0.55 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
+        vec3 glass = k2sky(R) * fres * (office > 0.5 ? 1.0 : 0.6) * wall * (0.4 + 0.6 * pane);
+        vec3 lit = vec3(0.0), spec = vec3(0.0), mir = vec3(0.0);
+        for (int i = 0; i < ${LN}; i++) {
+          if (i >= uLN) break;
+          vec3 L = uL[i].xyz - vP;
+          float d2 = dot(L, L);
+          L *= inversesqrt(d2);
+          lit += uLC[i] * uL[i].w * max((dot(N, L) + 0.25) / 1.25, 0.0) / (1.0 + d2 / 2.2e6);
+          // A burst glints in the panes that tilt toward it.
+          spec += uLC[i] * uL[i].w * pow(max(dot(R, L), 0.0), 320.0) * wall * pane / (1.0 + d2 / 3.0e7);
+          // The glass mirrors the burst as a soft coloured smear.
+          mir += uLC[i] * uL[i].w * pow(max(dot(R, L), 0.0), 18.0) / (1.0 + d2 / 3.0e7);
+        }
+        vec3 base = mix(vec3(0.03, 0.045, 0.05), vec3(0.09, 0.09, 0.09), slab);
+        vec3 c = base * (uCool * 0.006 + lit * 1.2) + glass + spec * 2.4 + mir * fres * wall * (0.4 + 0.6 * pane) * 0.6 + wc * win * on * wall * 0.22;
+        // Some crowns glow: a lit band round the top floors.
+        float crown = step(0.7, k2hash(vec2(id, 3.1))) * step(130.0, vK.z) * smoothstep(6.0, 4.5, vK.z - vP.y) * wall;
+        c += vec3(0.85, 0.92, 1.0) * crown * 0.1;
+        gl_FragColor = vec4(k2haze(c, vP), 1.0);
+      }`,
+    }));
+    towers.layers.enable(LIGHT);
+    group.add(towers);
+
+    /* The suspension bridge west of the park: towers, a deck and a necklace of lamps. */
+    const A = landAt(-1500, INLET[0] - 30), B = landAt(-950, INLET[1] + 30);
+    const bp = (t: number) => new THREE.Vector3(A.x + (B.x - A.x) * t, 0, A.z + (B.z - A.z) * t);
+    const deckY = (t: number) => 38 + 23 * Math.sin(Math.PI * t);
+    const ax = new THREE.Vector3(B.x - A.x, 0, B.z - A.z).normalize(), side = new THREE.Vector3(-ax.z, 0, ax.x);
+    const yaw = Math.atan2(-ax.z, ax.x);
+    for (let k = 0; k < 24; k++) {
+      const t0 = k / 24, t1 = (k + 1) / 24, p0 = bp(t0), p1 = bp(t1), len = p0.distanceTo(p1) + 1;
+      const g = new THREE.BoxGeometry(len, 2.5, 16).rotateY(yaw).translate((p0.x + p1.x) / 2, (deckY(t0) + deckY(t1)) / 2, (p0.z + p1.z) / 2);
+      dark.push(g);
+    }
+    const TW = [0.34, 0.66];
+    for (const t of TW) for (const sgn of [-1, 1]) {
+      const p = bp(t).addScaledVector(side, sgn * 9);
+      dark.push(new THREE.BoxGeometry(4, 111, 4).translate(p.x, 55.5, p.z));
+      dot(new THREE.Vector3(p.x, 113, p.z), RED_A, 1.1, 2.4, 0.9);
+    }
+    // Main cables: from each anchor to a tower top, and a sag between the towers.
+    const cableY = (t: number) => (t < TW[0] ? deckY(0) + (111 - deckY(0)) * (t / TW[0]) ** 1.6
+      : t > TW[1] ? deckY(1) + (111 - deckY(1)) * ((1 - t) / (1 - TW[1])) ** 1.6
+      : 111 - (111 - deckY(0.5) - 4) * (1 - ((t - 0.5) / (TW[1] - 0.5)) ** 2));
+    for (const sgn of [-1, 1]) for (let t = 0; t <= 1.0001; t += 0.012) {
+      const p = bp(t).addScaledVector(side, sgn * 9);
+      dot(new THREE.Vector3(p.x, cableY(t), p.z), NECK, 0.7, 1.9, 0.02);
+    }
+    for (let t = 0; t <= 1.0001; t += 0.02) { const p = bp(t); dot(new THREE.Vector3(p.x, deckY(t) + 6, p.z), AMBER, 0.5, 1.6, 0.02); }
+
+    /* The freighters: a raked bow, hatches and cranes, the house and funnel aft. */
+    for (const [x, z, a] of [[-430, -1180, 0.15], [530, -1290, -0.1], [-760, -1430, 0.05]]) {
+      const ship: THREE.BufferGeometry[] = [];
+      const part = (w: number, h: number, d: number, u: number, y: number, v = 0) => ship.push(new THREE.BoxGeometry(w, h, d).translate(u, y, v));
+      // The hull narrows to a point at the bow, and the stem leans forward.
+      const hull = new THREE.BoxGeometry(170, 10, 26, 12, 1, 1);
+      const hp = hull.attributes.position;
+      for (let i = 0; i < hp.count; i++) {
+        const u = hp.getX(i), f = Math.max(0, (-u - 45) / 40);
+        hp.setZ(i, hp.getZ(i) * (1 - 0.92 * f * f));
+        if (hp.getY(i) < 0) hp.setX(i, u + 14 * f);
+        // The stern is cut square, a little narrower at the waterline.
+        if (u > 80 && hp.getY(i) < 0) hp.setZ(i, hp.getZ(i) * 0.8);
+      }
+      hull.computeVertexNormals();
+      ship.push(hull.translate(-8, 5, 0));
+      // A raised forecastle, then hatch covers along the deck.
+      part(22, 3, 14, -82, 11.5);
+      for (const u of [-58, -34, -10, 14, 38]) part(17, 1.6, 18, u, 10.8);
+      // Deck cranes between the hatches: a post and a jib swung outboard.
+      for (const u of [-46, -22, 2, 26]) {
+        part(1.6, 14, 1.6, u, 17, 9);
+        ship.push(new THREE.BoxGeometry(18, 0.8, 0.8).rotateZ(0.5).translate(u + 7, 22, 9));
+      }
+      // The accommodation house steps in as it climbs, with the bridge wings on top.
+      part(18, 6, 24, 70, 13); part(16, 6, 22, 70, 19); part(14, 5, 20, 70, 24.5);
+      part(4, 1, 28, 64, 26.5);
+      // The funnel stands behind the house; a mast carries the aft light.
+      part(6, 9, 7, 79, 25.5);
+      part(0.6, 6, 0.6, 70, 30);
+      for (const g of ship) dark.push(g.rotateY(-a).translate(x, 0, z));
+    }
+  }
+  // The flames: one tall sprite per fire.
+  for (const [i, f] of fl.entries()) { dot(f.clone().setY(f.y + 0.6), FIRE, 2.2, 6.5, -1 - i * 1.37); }
+  const dotGeo = new THREE.BufferGeometry();
+  dotGeo.setAttribute('position', new THREE.Float32BufferAttribute(dots.pos, 3));
+  dotGeo.setAttribute('aCol', new THREE.Float32BufferAttribute(dots.col, 3));
+  dotGeo.setAttribute('aK', new THREE.Float32BufferAttribute(dots.k, 4));
+  dotGeo.setAttribute('aStr', new THREE.Float32BufferAttribute(dots.str, 1));
+  const dotPts = new THREE.Points(dotGeo, dotMat);
+  dotPts.layers.enable(LIGHT);
+  group.add(dotPts);
+  if (hiDots.pos.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(hiDots.pos, 3));
+    g.setAttribute('aCol', new THREE.Float32BufferAttribute(hiDots.col, 3));
+    g.setAttribute('aK', new THREE.Float32BufferAttribute(hiDots.k, 4));
+    g.setAttribute('aStr', new THREE.Float32BufferAttribute(hiDots.str, 1));
+    group.add(new THREE.Points(g, dotMat));
+  }
+  if (darkParts.length) {
+    const darkMesh = new THREE.Mesh(mergeGeometries(darkParts), bargeMat);
+    darkMesh.layers.enable(LIGHT);
+    group.add(darkMesh);
+  }
+  // The main camera sees the full land; the mirror sees the cheap copy.
+  const sc = SCENES.indexOf(p);
+  const land = new THREE.Mesh(p === 'island' ? gridGeometry() : landGeometry(), landMat(false, sc));
+  const landMirror = new THREE.Mesh(land.geometry, landMat(true, sc));
+  landMirror.layers.set(LIGHT);
+  group.add(land, landMirror);
+  return { group, fires: fl, tex: heightTexture() };
+}
+// Per-place uniforms: the sky dome, the deck tint, the fires and the shadow height map.
+function applyPlace(p: string) {
+  const d = places[p];
+  fires.length = 0; fires.push(...d.fires);
+  if (p === 'city') {
+    U.uDome.value.set(0.12, 1.4, 0.011);
+    // A ground mist softens tower bases and the seawall.
+    U.uMist.value.set(0.0006, 28);
+    // Over the city, its own light glows orange on the deck, from the bay to the range.
+    CU.uWarm.value.set(1, 0.6, 0.38); CU.uBand.value.set(-8000, -4500, -1700, -700); CU.uBandK.value = 0.03;
+  } else {
+    U.uDome.value.set(0, 1, 0);
+    U.uMist.value.set(0, 30);
+    CU.uWarm.value.set(...FIRE); CU.uBand.value.set(-3400, -1800, -1500, -400); CU.uBandK.value = 0.006;
+  }
+  // Empty slots sit far below the world, so they light nothing.
+  FU.uF.value.forEach((s, i) => { const f = fires[i]; if (f) s.set(f.x, f.y, f.z, i * 1.37); else s.set(0, -1e5, 0, i * 1.37); });
+  LU.tHeight.value = d.tex;
+}
+places[place] = buildPlace(place);
+scene.add(places[place].group);
+applyPlace(place);
+/* ---------- end places ---------- */
+
+
+/* ---------- snowfall (island) ---------- */
+// Flakes drift down near the camera; burst light catches each one.
+if (place === 'island') {
+  const N = 6000, P = new Float32Array(N * 3), A = new Float32Array(N);
+  for (let i = 0; i < N; i++) { P[i * 3] = (rnd() - 0.5) * 900; P[i * 3 + 1] = rnd() * 220; P[i * 3 + 2] = -30 - rnd() * 700; A[i] = rnd(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('aS', new THREE.BufferAttribute(A, 1));
+  const flakes = new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms: { ...U, uDpr: dotMat.uniforms.uDpr, uSnow: snowAmt },
+    transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    vertexShader: /* glsl */`attribute float aS; uniform float uDpr; uniform float uTime; uniform float uSnow; varying vec3 vCol; varying vec3 vP; ${LIGHTS_GLSL}
+    uniform vec3 uCool;
+    void main() {
+      // Each flake falls at its own pace, sways, and drifts on a light wind.
+      vec3 p = position;
+      p.y = mod(p.y - uTime * (0.9 + aS * 0.9), 220.0);
+      p.x = mod(p.x + 450.0 + uTime * 1.4 + sin(uTime * 0.7 + aS * 40.0) * 1.5, 900.0) - 450.0;
+      vP = p;
+      float d = length(p - cameraPosition);
+      // Fewer flakes fall as the cloud thins; none under a clear sky.
+      float on = step(aS, uSnow);
+      vCol = (uCool * 0.05 + burstLit(p, 420.0) * 0.16) * on;
+      gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      gl_PointSize = on * clamp(320.0 / d, 1.2, 5.0) * uDpr;
+    }`,
+    fragmentShader: /* glsl */`varying vec3 vCol; varying vec3 vP;
+    void main() { vec2 q = gl_PointCoord - 0.5; gl_FragColor = vec4(vCol * exp(-dot(q, q) * 16.0), 0.0); }`,
+  }));
+  flakes.frustumCulled = false;
+  scene.add(flakes);
+}
+/* ---------- end snowfall ---------- */
+
+/* ---------- barges ---------- */
+// Seven small firing floats at anchor, a little in front of where the shells burst.
+// They carry no lamps; bursts and their own muzzle flashes light them.
+// The Distance setting moves the line; every shell leaves from the nearest one.
+const BARGE_X = (place === 'island' ? [-260, 560] : [-1050, -700, -350, 0, 350, 700, 1050]).map(x => x + (rnd() - 0.5) * 80);
 const barges = new THREE.Group();
 {
   const parts: THREE.BufferGeometry[] = [];
@@ -1073,14 +1159,9 @@ const barges = new THREE.Group();
   barges.add(hull);
 }
 scene.add(barges);
-if (darkParts.length) {
-  const darkMesh = new THREE.Mesh(mergeGeometries(darkParts), bargeMat);
-  darkMesh.layers.enable(LIGHT);
-  scene.add(darkMesh);
-}
 // The island's furniture: tiered pines, a cabin, a lighthouse, boulders and ice floes.
 // Each part carries its albedo and whether snow settles on it.
-if (SCENE === 'island') {
+if (place === 'island') {
   const parts: THREE.BufferGeometry[] = [];
   const part = (g: THREE.BufferGeometry, col: number[], snowy = 1) => {
     const n = g.attributes.position.count;
@@ -1163,21 +1244,23 @@ function bargeBase(x: number, out: Vec) {
   return out.set(best + (rnd() - 0.5) * 12, 2, barges.position.z + (rnd() - 0.5) * 3);
 }
 // A spot on the beach near the waterline, for the small shells.
-const beachBase = (x: number, out: Vec) => out.copy(SCENE === 'island' ? isleAt(Math.PI / 2 + (rnd() - 0.5) * 1.8, 0.9 + rnd() * 0.06, 0.5) : landAt(x + (rnd() - 0.5) * 60, 12 + rnd() * 30, 0.5));
+const beachBase = (x: number, out: Vec) => out.copy(place === 'island' ? isleAt(Math.PI / 2 + (rnd() - 0.5) * 1.8, 0.9 + rnd() * 0.06, 0.5) : landAt(x + (rnd() - 0.5) * 60, 12 + rnd() * 30, 0.5));
 // Mid and big shells and the showpieces leave the barges; small ones leave the beach.
 const BARGE_ONLY = new Set(['supernova', 'galaxy', 'cascade', 'saturn', 'smiley', 'rainbow', 'butterfly', 'star', 'cube', 'jelly', 'swarm', 'heart']);
 const fromBeach = (type: string, cal: number) => cal < 1.35 && !BARGE_ONLY.has(type);
 // Beach shells burst over the shore, just behind the waterline.
-const beachDist = () => (SCENE === 'island' ? -ISLE.z : -SHORE_Z - 40);
+const beachDist = () => (place === 'island' ? -ISLE.z : -SHORE_Z - 40);
 /* ---------- end barges ---------- */
 
 /* ---------- the crowd ---------- */
 // Excitement rises with the burst light and falls back over about 9 s.
 // It raises phones over the crowd and sets off camera flashes.
-const CROWD_N = SCENE === 'island' ? 1 : 420;
+const CROWD_N = place === 'island' ? 1 : 420;
+// One phone spot on the shore of a place.
+const crowdSpot = (p: string) => (p === 'island' ? new THREE.Vector3(0, -1e4, 0) : landAt((rnd() - 0.5) * 2600, p === 'city' ? 8 + rnd() * 70 : 6 + Math.pow(rnd(), 1.5) * 160, 1.6));
 const crowdPos: number[] = [], crowdSeed: number[] = [];
 for (let i = 0; i < CROWD_N; i++) {
-  const p = SCENE === 'island' ? new THREE.Vector3(0, -1e4, 0) : landAt((rnd() - 0.5) * 2600, SCENE === 'city' ? 8 + rnd() * 70 : 6 + Math.pow(rnd(), 1.5) * 160, 1.6);
+  const p = crowdSpot(place);
   crowdPos.push(p.x, p.y, p.z);
   // Threshold for this phone, and a seed.
   crowdSeed.push(0.08 + rnd() * 0.85, rnd());
@@ -2143,6 +2226,7 @@ function makeGrade({ tint, vig, vigIn, grain }: { tint: Triple; vig: number; vig
 
 /* ---------- flares ---------- */
 // A fresh burst flares the lens: a horizontal streak and ghosts.
+// The parts come from shared/flare.js; the look stays the toy's own.
 // The pass runs before bloom, so the streak's core glows.
 // Ghosts sit on the line from the burst through the frame centre.
 const FL_N = 3;
@@ -2168,28 +2252,15 @@ function makeFlares() {
     uniform vec4 uSt;
     uniform vec2 uGh;
     varying vec2 vUv;
-    // Blue never exceeds green; green never exceeds red.
-    vec3 warm(vec3 c) { float g = min(c.g, c.r); return vec3(c.r, g, min(c.b, g)); }
+    ${FLARE}
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       for (int i = 0; i < ${FL_N}; i++) {
         if (i >= uN) break;
         vec2 p = uFP[i].xy;
-        // Warmth pulls the colour toward deep orange, or toward cream below 0.
-        vec3 tint = mix(uFC[i], uSt.w > 0.0 ? vec3(1.0, 0.42, 0.1) : vec3(1.0, 0.93, 0.8), clamp(abs(uSt.w), 0.0, 1.0));
-        vec3 col = warm(max(tint, 0.0));
-        vec2 d = vUv - p;
-        float ax = d.x * uAsp, ay = abs(d.y);
-        // A thin bright line in a softer sheath; length sets the taper.
-        float line = exp(-ay * uSt.z) + 0.3 * exp(-ay * uSt.z * 0.08);
-        c += col * line * exp(-abs(ax) / uSt.y) * uSt.x * uFP[i].z;
-        // Ghosts: soft blobs on the line from the burst through the centre.
-        vec2 tc = (vec2(0.5) - p) * uGh.y;
-        vec2 g0 = (vUv - p - tc * 0.7) * vec2(uAsp, 1.0);
-        vec2 g1 = (vUv - p - tc * 1.4) * vec2(uAsp, 1.0);
-        vec2 g2 = (vUv - p - tc * 2.2) * vec2(uAsp, 1.0);
-        float gs = 0.9 * exp(-dot(g0, g0) / 0.0025) + 0.6 * exp(-dot(g1, g1) / 0.0081) + 0.4 * exp(-dot(g2, g2) / 0.0225);
-        c += col * gs * uGh.x * 0.06 * uFP[i].w;
+        vec3 col = flWarm(uFC[i], uSt.w);
+        c += col * flLine(flOffset(vUv, p, uAsp, 1.0), uSt.z, uSt.y) * uSt.x * uFP[i].z;
+        c += col * flGhosts(vUv, p, uAsp, 1.0, uGh.y, 0.0) * uGh.x * 0.06 * uFP[i].w;
       }
       gl_FragColor = vec4(c, 1.0);
     }`,
@@ -2556,8 +2627,16 @@ function updateLights() {
 /* ---------- launch ---------- */
 const saved = (k: string) => { try { return localStorage.getItem(`stimming.fireworks.${k}`); } catch { return null; } };
 const save = (k: string, val: string | number) => { try { localStorage.setItem(`stimming.fireworks.${k}`, String(val)); } catch { /* storage is optional */ } };
-const opts: { shell: string; dist: number; smoke: string; sky: string } = { shell: SHELL_LIST.some(([id]) => id === saved('shell')) ? saved('shell') as string : 'mix', dist: saved('dist') != null ? +(saved('dist') as string) : 0.5, smoke: saved('smoke') === 'thick' ? 'thick' : 'thin', sky: ['clear', 'cloud'].includes(saved('weather') as string) ? saved('weather') as string : 'drift' };
+const VIEWS: Record<string, { label: string; y: number; z: number; hf: number }> = {
+  bay: { label: 'Across the bay', y: 12, z: 0, hf: 0.64 },
+  low: { label: 'On the water', y: 2.5, z: -420, hf: 0.7 },
+  high: { label: 'Up high', y: 60, z: -150, hf: 0.5 },
+};
+const opts: { shell: string; dist: number; smoke: string; sky: string; view: string } = { view: (saved('view') as string) in VIEWS ? saved('view') as string : 'bay', shell: SHELL_LIST.some(([id]) => id === saved('shell')) ? saved('shell') as string : 'mix', dist: saved('dist') != null ? +(saved('dist') as string) : 0.5, smoke: saved('smoke') === 'thick' ? 'thick' : 'thin', sky: ['clear', 'cloud'].includes(saved('weather') as string) ? saved('weather') as string : 'drift' };
 let simT = 0, horizonNdc = -0.28;
+// The view eases over 1.2 s; viewHf is the eased horizon before the portrait shift.
+let viewFrom = { ...VIEWS[opts.view] }, viewTo = opts.view, viewT = 1, viewHf = VIEWS[opts.view].hf;
+camera.position.set(0, VIEWS[opts.view].y, VIEWS[opts.view].z);
 // The slider maps 0 to 1 onto 300 to 1,500 m; far shells are larger.
 const shellDist = () => 300 + 1200 * opts.dist;
 const shellScale = () => 0.6 + 0.6 * opts.dist;
@@ -2850,14 +2929,26 @@ function buildShow() {
   return S.sort((p, q) => p[0] - q[0]);
 }
 let show: Show | null = null;
+// Your show: one cue per shell in the order, 1.2 s apart, spread left to right.
+function buildOrderShow(): Cue[] {
+  return order.map((id, i): Cue => {
+    const type = id === 'mix' ? pick(MIX) : id, cal = 1.2;
+    const x = order.length > 1 ? -0.7 + (1.4 * i) / (order.length - 1) : 0;
+    return [0.6 + 1.2 * i, x + (Math.random() - 0.5) * 0.16, 0.45 + Math.random() * 0.25, type, cal, undefined as unknown as string, fromBeach(type, cal) ? 'beach' : 'barge'];
+  });
+}
 // Cues fire about 0.6 s before they are due, so the ring buffer holds one act, not the show.
 // A cue marks the burst; the shell leaves early by its climb time.
 const climbLead = ([, , , type, cal, , site]: Cue) => (site === 'beach' ? 2.6 : ULTRA.has(type) || cal >= 1.95 ? 5.6 : 3.3);
 function showtime() {
   if (show) return;
   // Launch times sorted; the show's clock starts after the longest climb.
-  const cues = buildShow().map((c): Cue => [c[0] - climbLead(c), ...c.slice(1)] as Cue).sort((p, q) => p[0] - q[0]);
+  const mine = order.length > 0;
+  const cues = (mine ? buildOrderShow() : buildShow()).map((c): Cue => [c[0] - climbLead(c), ...c.slice(1)] as Cue).sort((p, q) => p[0] - q[0]);
   show = { t0: simT + 5.6, cues, i: 0 };
+  // The crown launches 1.6 s after the last burst, with its own climb.
+  if (mine) show.crown = 0.6 + 1.2 * (order.length - 1) + 1.6 - 5.6;
+  drawOrder();
   wake();
 }
 function showTick() {
@@ -2871,24 +2962,91 @@ function showTick() {
     n++;
   }
   if (n) { commitStars(); commitSmoke(); }
-  if (show.i >= show.cues.length && simT > show.t0 + show.cues[show.cues.length - 1][0] + 1) show = null;
+  if (show.crown != null && show.t0 + show.crown <= simT + 0.6) {
+    crown(0.8, Math.max(simT, show.t0 + show.crown));
+    commitStars(); commitSmoke();
+    show.end = show.crown; show.crown = undefined;
+  }
+  if (show.i >= show.cues.length && show.crown == null && simT > show.t0 + (show.end ?? show.cues[show.cues.length - 1][0]) + 1) { show = null; drawOrder(); }
 }
 /* ---------- end showtime ---------- */
 
+/* ---------- finale hold ---------- */
+// Holding Finale builds shells faster for six seconds; release fires a closing crown.
+let finale: { t0: number; acc: number } | null = null;
+const finaleLevel = () => (finale ? Math.min(1, (performance.now() - finale.t0) / 6000) : 0);
+const finaleAt = (x: number, y: number) => new THREE.Vector2(x, horizonNdc + y * (0.92 - horizonNdc));
+function startFinale() {
+  if (show || finale) return;
+  finale = { t0: performance.now(), acc: 0 };
+  wake();
+}
+function finaleTick(dt: number) {
+  if (!finale) return;
+  const L = finaleLevel();
+  finale.acc += (1.2 + 11 * Math.pow(L, 1.5)) * dt;
+  let n = 0;
+  while (finale.acc >= 1) {
+    finale.acc -= 1;
+    const pool = ['peony', 'chrysanthemum', 'ring', 'pistil'];
+    if (L >= 0.35) pool.push('crossette', 'palm', 'willow', 'crackle');
+    if (L >= 0.7) pool.push('strobe', 'crackle', 'kamuro');
+    const type = pick(pool), cal = 0.85 + 0.85 * L + Math.random() * 0.2;
+    const ndc = finaleAt((Math.random() - 0.5) * 1.8, 0.3 + 0.5 * Math.random());
+    const style = type === 'strobe' ? 'dark' : pick(['gold', 'glitter', 'colour', 'spin', 'crackle']);
+    if (fromBeach(type, cal)) fire(burstPoint(ndc, cal, undefined, beachDist()), simT, type, cal, style, 'beach');
+    else fire(burstPoint(ndc, cal), simT, type, cal, style, 'barge');
+    n++;
+  }
+  if (n) { commitStars(); commitSmoke(); }
+}
+// The gold crown: a fan of willows and kamuros from level L, launched at t0.
+function crown(L: number, t0: number) {
+  const n = Math.round(3 + 6 * L), cal = 1.5 + 0.6 * L;
+  for (let i = 0; i < n; i++) {
+    const ndc = finaleAt(-0.8 + (1.6 * i) / (n - 1), 0.62 + (0.18 * i) / (n - 1));
+    fire(burstPoint(ndc, cal), t0 + i * 0.06, i % 2 ? 'willow' : 'kamuro', cal, 'gold', 'barge');
+  }
+  if (L >= 0.95) fire(burstPoint(finaleAt(0, 0.78), 2.2), t0 + 0.35, 'supernova', 2.2, 'gold', 'barge');
+}
+function endFinale() {
+  if (!finale) return;
+  const L = finaleLevel();
+  finale = null;
+  if (L >= 0.15) { crown(L, simT); commitStars(); commitSmoke(); }
+  wake();
+}
+/* ---------- end finale hold ---------- */
+
+/* ---------- city dimming ---------- */
+// Live bursts push the city dark fast; it relights over about ten seconds.
+function dimTick(dt: number) {
+  if (place !== 'city') return;
+  const goal = reduced() ? 0 : Math.min(1, lights.length / 12), up = goal > cityDim.value;
+  cityDim.value += (goal - cityDim.value) * (1 - Math.exp(-dt / (up ? 1.5 : 10)));
+  if (cityDim.value < 0.01 && !goal) cityDim.value = 0;
+}
+/* ---------- end city dimming ---------- */
+
 /* ---------- slow TV ---------- */
 // Left alone, the barges keep a calm, sparse show going.
-// It starts 20 s after the last input and stops 10 min after it.
+// shared/slowtv times it: calm starts the show, the run-out ends it.
 // No salutes or strobes: unasked flashes stay out of slow TV.
-const SLOW_START = 20000, SLOW_END = 10 * 60 * 1000;
 const SLOW_SHELLS = ['peony', 'peony', 'chrysanthemum', 'chrysanthemum', 'willow', 'palm', 'kamuro', 'ring', 'pistil', 'saturn'];
 // The first input of any kind, the flash gate included, arms slow TV.
 let engaged = false, slowNext = 0;
+const tv = slowTV({
+  toy: 'fireworks',
+  armOnInput: true,
+  // The stopped loop restarts for the calm show.
+  onCalm: () => { if (!raf && !lost && visible && !document.hidden) raf = requestAnimationFrame(tick); },
+});
 const engage = () => { engaged = true; wake(); };
 addEventListener('pointerdown', engage, { capture: true });
 addEventListener('keydown', engage, { capture: true });
-const slowOn = (now: number) => engaged && !reduced() && !show && !press && now - lastInput > SLOW_START && now - lastInput < SLOW_END;
+const slowOn = () => engaged && !reduced() && !show && !finale && !press && tv.state === 'calm';
 function slowTick(now: number) {
-  if (!slowOn(now)) { slowNext = 0; return; }
+  if (!slowOn()) { slowNext = 0; return; }
   if (!slowNext) slowNext = now + 1500;
   if (now < slowNext) return;
   // Most beats are one shell; some a pair; now and then a short volley.
@@ -2915,7 +3073,7 @@ function frame() {
   const portrait = size.w < size.h;
   camera.fov = portrait ? 56 : 36;
   camera.aspect = size.w / size.h;
-  const hf = portrait ? 0.72 : 0.64;
+  const hf = portrait ? Math.min(0.8, viewHf + 0.08) : viewHf;
   horizonNdc = 1 - 2 * hf;
   camRx = Math.atan((2 * hf - 1) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   camera.rotation.set(camRx, 0, 0);
@@ -2954,7 +3112,14 @@ function draw() {
 // QA can shorten the sleep with ?sleep=<ms>.
 const SLEEP = +(new URLSearchParams(location.search).get('sleep') as string) || 60000;
 let raf = 0, lastT = 0, lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
-const busy = () => !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || simT - kickAt < 0.6;
+const busy = () => cityDim.value > 0.01 || !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || !!finale || simT - kickAt < 0.6 || viewT < 1;
+function stepView(t: number) {
+  const a = viewFrom, b = VIEWS[viewTo], e = t * t * (3 - 2 * t);
+  camera.position.y = a.y + (b.y - a.y) * e;
+  camera.position.z = a.z + (b.z - a.z) * e;
+  viewHf = a.hf + (b.hf - a.hf) * e;
+  frame();
+}
 function tick(now: number) {
   raf = 0;
   if (lost) return;
@@ -2969,6 +3134,7 @@ function tick(now: number) {
   const lively = busy();
   try {
     simT += dt;
+    if (viewT < 1) { viewT = Math.min(1, viewT + dt / 1.2); stepView(viewT); }
     U.uTime.value = simT;
     // The deck drifts on a wind of about 6 m/s.
     U.uCloudO.value.set(-5.5 * simT, 2.0 * simT);
@@ -2982,6 +3148,8 @@ function tick(now: number) {
     showerTick();
     weatherTick(now);
     showTick();
+    finaleTick(dt);
+    dimTick(dt);
     slowTick(now);
     chargeTick();
     kickTick();
@@ -2993,13 +3161,15 @@ function tick(now: number) {
     }
   } finally {
     soundBed(lively);
-    if (visible && (lively || pace > 0 || slowOn(now) || (engaged && now - lastInput < SLOW_START))) raf = requestAnimationFrame(tick);
+    if (visible && (lively || pace > 0 || slowOn())) raf = requestAnimationFrame(tick);
     else { lastT = 0; updateLights(); draw(); kit.rest(() => !busy() && !pending()); }
   }
 }
 function wake() {
   if (lost) return;
   lastInput = performance.now();
+  // Only a visitor arms slow TV, never the page load.
+  if (engaged) tv.touch();
   if (!raf && visible && !document.hidden) raf = requestAnimationFrame(tick);
 }
 /* Performance ladder: slow frames step quality down a rung, never back up. */
@@ -3020,7 +3190,7 @@ function watch(now: number, lively: boolean) {
 whenVisible(stage, vis => {
   visible = vis;
   // A hidden tab cancels pending sounds; the show resumes silent.
-  if (!vis) { cancelAnimationFrame(raf); raf = 0; lastT = 0; stopAll(); return; }
+  if (!vis) { cancelAnimationFrame(raf); raf = 0; lastT = 0; finale = null; stopAll(); return; }
   draw();
   wake();
 });
@@ -3129,6 +3299,11 @@ addEventListener('keydown', e => {
     launch(new THREE.Vector2((rnd() - 0.5) * 1.2, horizonNdc + (0.3 + rnd() * 0.55) * (0.92 - horizonNdc)), 1 + rnd() * 0.6);
     return;
   }
+  if (e.code === 'KeyV' && !e.shiftKey) {
+    const ids = Object.keys(VIEWS);
+    ui.setting('view')?.set(ids[(ids.indexOf(opts.view) + 1) % ids.length], true);
+    return;
+  }
   const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (!d) return;
   e.preventDefault();
@@ -3184,32 +3359,169 @@ const shellIcon = (id: string) => `<svg viewBox="-17 -17 34 34" aria-hidden="tru
 
 /* ---------- bar ---------- */
 const setShell = (id: string) => { opts.shell = id; save('shell', id); };
+// A place change fades to black, swaps the land in the dark, then fades back.
+const veil = document.createElement('div');
+veil.style.cssText = 'position: absolute; inset: 0; z-index: 5; background: #000; opacity: 0; pointer-events: none; transition: opacity 450ms ease;';
+stage.append(veil);
+let switching = false, switchNext = '';
+function swapPlace(v: string) {
+  places[place].group.visible = false;
+  place = v;
+  if (!places[v]) { places[v] = buildPlace(v); scene.add(places[v].group); }
+  places[v].group.visible = true;
+  applyPlace(v);
+  // The crowd stands on the new shore.
+  const P = crowdGeo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < CROWD_N; i++) { const q = crowdSpot(v); P.setXYZ(i, q.x, q.y, q.z); }
+  P.needsUpdate = true;
+  flashAt.array.fill(-1e4); flashAt.needsUpdate = true;
+  cityDim.value = 0;
+  wake(); draw();
+}
+function switchPlace(v: string) {
+  if (place === 'island' || v === 'island' || !SCENES.includes(v)) return;
+  if (switching) { switchNext = v; return; }
+  if (v === place) return;
+  save('scene', v);
+  // A reload then matches the saved choice, not the old link.
+  const u = new URL(location.href);
+  if (u.searchParams.has('scene')) { u.searchParams.delete('scene'); history.replaceState(null, '', u.href); }
+  if (reduced()) { swapPlace(v); return; }
+  switching = true;
+  veil.style.opacity = '1'; wake();
+  setTimeout(() => {
+    swapPlace(v);
+    requestAnimationFrame(() => {
+      veil.style.opacity = '0';
+      switching = false;
+      const next = switchNext;
+      switchNext = '';
+      if (next && next !== place) switchPlace(next);
+    });
+  }, 470);
+}
+
+/* ---------- your show ---------- */
+let order: string[] = String(saved('order') || '').split(',').filter(id => SHELL_LIST.some(([v]) => v === id)).slice(0, 12);
+const orderEl = document.createElement('div');
+orderEl.id = 'order'; orderEl.hidden = true;
+const orderStyle = document.createElement('style');
+orderStyle.textContent = `#order { position: fixed; left: 50%; transform: translateX(-50%); bottom: 64px; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 4px; background: rgba(10,10,14,0.55); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; backdrop-filter: blur(6px); }
+#order[hidden] { display: none; }
+#order button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: rgba(255,255,255,0.7); cursor: pointer; font: 16px/1 sans-serif; }
+#order button:hover, #order button:focus-visible { background: rgba(255,255,255,0.14); }
+#order svg { width: 100%; height: 100%; display: block; }`;
+document.head.append(orderStyle);
+document.body.append(orderEl);
+function drawOrder() {
+  // The strip hides while a show plays.
+  orderEl.hidden = order.length === 0 || !!show;
+  orderEl.replaceChildren(...order.map((id, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.innerHTML = shellIcon(id);
+    b.setAttribute('aria-label', SHELL_LIST.find(([v]) => v === id)![1]);
+    b.addEventListener('click', () => setOrder(order.filter((_, k) => k !== i)));
+    return b;
+  }), Object.assign(document.createElement('button'), { type: 'button', textContent: '\u00d7', ariaLabel: 'Clear your show', onclick: () => setOrder([]) }));
+}
+function setOrder(next: string[]) { order = next.slice(0, 12); save('order', order.join(',')); drawOrder(); }
+// Shift is read at pointerdown, just before the tile's click picks.
+let shiftDown = false;
+document.addEventListener('pointerdown', e => { shiftDown = e.shiftKey; }, true);
+const tileAt = (e: Event) => (e.target as Element | null)?.closest<HTMLElement>('.sgt-tile[data-value]') ?? null;
+let hold: { x: number; y: number; id: string; timer: number } | null = null;
+const holdEnd = () => { if (hold) clearTimeout(hold.timer); hold = null; };
+document.addEventListener('pointerdown', e => {
+  holdEnd();
+  const tile = e.pointerType === 'touch' ? tileAt(e) : null;
+  if (tile) hold = { x: e.clientX, y: e.clientY, id: tile.dataset.value!, timer: window.setTimeout(() => { if (hold) setOrder([...order, hold.id]); hold = null; }, 500) };
+});
+document.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) >= 8) holdEnd(); });
+document.addEventListener('pointerup', holdEnd);
+document.addEventListener('pointercancel', holdEnd);
+/* ---------- end your show ---------- */
 const setDist = (v: number) => { opts.dist = v; save('dist', v); placeBarges(); draw(); };
 const setSmoke = (v: string) => { opts.smoke = v; save('smoke', v); SU.uSmokeK.value = v === 'thick' ? 1.15 : 0.75; };
+const setView = (v: string) => {
+  opts.view = v; save('view', v);
+  // A switch mid-ease starts from where the camera is now.
+  viewFrom = { ...VIEWS[viewTo], y: camera.position.y, z: camera.position.z, hf: viewHf }; viewTo = v;
+  viewT = reduced() ? 1 : 0;
+  if (viewT === 1) { stepView(1); draw(); }
+  wake();
+};
 const setBill = (v: string) => { save('bill', v); billEl.hidden = v !== 'on'; shown = spent; billEl.textContent = money(spent); };
 const setWater = (v: string) => { water.material.uniforms.uRipple.value = v === 'ripple' ? 2 : 1; draw(); };
+// Look keys a shared devrows module drives, by the module's root.
+// A scale converts the module's unit to the toy's.
+interface FxBase { mod: 'flare' | 'glow' | 'grade' | 'clouds' | 'sky'; map: Record<string, string>; range?: Record<string, [number, number, number]>; scale?: Record<string, number> }
+interface FxMod extends FxBase { vals: Record<string, number> }
+const FX_MODS: FxMod[] = ([
+  { mod: 'flare', map: { streak: 'flare', len: 'flareLength', thin: 'flareThin', warmth: 'flareWarmth', ghost: 'ghosts', spread: 'ghostSpread' },
+    range: { streak: [0, 3, 0.01], len: [0.02, 1.5, 0.01], thin: [20, 600, 1], ghost: [0, 3, 0.01] } },
+  { mod: 'glow', map: { threshold: 'bloomThreshold', strength: 'bloom' }, range: { threshold: [0, 4, 0.01], strength: [0, 3, 0.01] } },
+  { mod: 'grade', map: { vig: 'vignette', grain: 'grain' }, range: { grain: [0, 0.12, 0.001] } },
+  { mod: 'clouds', map: { base: 'cloudBase' }, range: { base: [120, 600, 5] } },
+  { mod: 'sky', map: { hazeD: 'haze' }, scale: { hazeD: 0.001 }, range: { hazeD: [0, 0.002, 0.00001] } },
+] as FxBase[]).map(m => ({ ...m, vals: {} }));
+const FX_MAPPED = new Set(FX_MODS.flatMap(m => Object.values(m.map)));
+const FX_GROUP: Record<string, string> = { 'Flare streak': 'Flare fade', 'Flare ghosts': 'Flare fade' };
+const fxTouch = (k: string) => { applyFX(); if (k === 'bloomScale') resize(); updateLights(); draw(); };
+const fxModRows = FX_MODS.flatMap(m => {
+  for (const [k, f] of Object.entries(m.map)) m.vals[k] = FX[f] * (m.scale?.[k] ?? 1);
+  return moduleRows(m.mod, m.vals, (k, v) => { FX[m.map[k]] = v / (m.scale?.[k] ?? 1); fxTouch(m.map[k]); }, { only: Object.keys(m.map), range: m.range });
+}) as SettingRow[];
+const fxToyRows: SettingRow[] = FX_ROWS.flatMap(([name, rows]) => rows.filter(r => !FX_MAPPED.has(r[0])).map(([k, label, def, min, max, step]): SettingRow => (
+  { type: 'slider', id: `fx.${k}`, group: FX_GROUP[name] ?? name, label, min, max, step, value: def, persist: true, onInput: v => { FX[k] = v; fxTouch(k); } })));
+const devTakes = Object.keys(SFX_GAIN).map((n): SettingRow => ({ type: 'button', id: `take.${n}`, group: 'Sounds', label: n, text: 'Play', onClick: () => {
+  // A take plays dry, straight to the output.
+  const ac = kit.wake();
+  if (ac && kit.out) { bus(ac); if (has(n)) smp(ac, n, ac.currentTime + 0.02, kit.out, 0.6); }
+} }));
+const fxChanged = () => Object.fromEntries(Object.entries(FX).filter(([k, v]) => v !== FX_DEF[k]));
+const devActs: SettingRow[] = [
+  { type: 'button', id: 'devFire', group: 'Actions', label: 'Shell', text: 'Fire', onClick: () => launch(new THREE.Vector2((rnd() - 0.5) * 1.2, horizonNdc + (0.3 + rnd() * 0.55) * (0.92 - horizonNdc)), 1 + rnd() * 0.6) },
+  { type: 'button', id: 'devTear', group: 'Actions', label: 'Meteors', text: 'Fire', onClick: () => { if (!shower) overcharge(new THREE.Vector2((rnd() - 0.5) * 0.6, horizonNdc + 0.6 * (0.92 - horizonNdc))); } },
+  { type: 'button', id: 'devBolt', group: 'Actions', label: 'Bolt', text: 'Strike', onClick: () => { strike(); wake(); } },
+  { type: 'button', id: 'devCopy', group: 'Actions', label: 'Values', text: 'Copy', onClick: () => navigator.clipboard?.writeText(JSON.stringify(fxChanged(), null, 2)) },
+  { type: 'button', id: 'devReset', group: 'Actions', label: 'Look', text: 'Reset', onClick: () => {
+    for (const [k] of Object.entries(FX_DEF)) ui.setting(`fx.${k}`)?.set(FX_DEF[k], true);
+    for (const m of FX_MODS) for (const [k, f] of Object.entries(m.map)) ui.setting(`${m.mod}.${k}`)?.set(FX_DEF[f] * (m.scale?.[k] ?? 1), true);
+    Object.assign(FX, FX_DEF); applyFX(); resize(); updateLights(); draw();
+  } },
+];
 const ui = initPage({ id: 'fireworks', bar: {
   choice: { label: 'Shell', display: 'tray', ribbon: true, value: opts.shell,
     options: SHELL_LIST.map(([value, label]) => ({ value, label, icon: shellIcon(value), preview: shellIcon(value), size: 0.68 })),
-    onPick: v => { setShell(v); stage.focus({ preventScroll: true }); } },
+    onPick: v => { setShell(v); if (shiftDown) { shiftDown = false; setOrder([...order, v]); } stage.focus({ preventScroll: true }); } },
   slider: { label: 'Distance', min: 0, max: 1, step: 0.01, value: opts.dist, onInput: setDist },
-  actions: [{ verb: 'showtime', label: 'Showtime', key: 'S', onPress: () => showtime() }],
+  actions: [{ verb: 'showtime', label: 'Showtime', key: 'S', onPress: () => showtime() },
+    { verb: 'finale', label: 'Finale', key: 'F', hold: true, onDown: startFinale, onUp: endFinale }],
   settings: [
+    ...(place === 'island' ? [] : [{ type: 'choice' as const, id: 'scene', label: 'Place', value: place, options: [{ value: 'bay', label: 'The bay' }, { value: 'city', label: 'The city' }], onPick: switchPlace }]),
+    { type: 'choice', id: 'view', label: 'View', value: opts.view, options: Object.entries(VIEWS).map(([value, v]) => ({ value, label: v.label })), onPick: setView },
     { type: 'choice', id: 'weather', label: 'Sky', value: opts.sky, options: [{ value: 'drift', label: 'Changing' }, { value: 'clear', label: 'Clear' }, { value: 'cloud', label: 'Cloud' }], onPick: v => { setSky(v); save('weather', v); updateLights(); draw(); } },
     { type: 'choice', id: 'smoke', label: 'Smoke', value: opts.smoke, options: [{ value: 'thin', label: 'Thin' }, { value: 'thick', label: 'Thick' }], onPick: setSmoke },
     { type: 'choice', id: 'water', label: 'Water', value: 'calm', options: [{ value: 'calm', label: 'Calm' }, { value: 'ripple', label: 'Ripple' }], onPick: setWater },
     { type: 'choice', id: 'bill', label: 'Bill', value: saved('bill') === 'on' ? 'on' : 'off', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }], onPick: setBill },
   ],
+  dev: [...devActs, ...fxToyRows, ...fxModRows, ...tv.devRows(), ...devTakes],
   quality: true,
-  keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell']],
+  keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell'], ['v', 'change the view'], ['hold F', 'build a finale'], ['shift-click a shell', 'add it to your show']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click', 'Launch a shell'], ['hold', 'Launch a bigger shell'], ['drag', 'Move the launch point'],
-    ['space', 'Launch a random shell'], ['← →', 'Select the next shell'], ['S', 'Start Showtime']],
+    ['space', 'Launch a random shell'], ['← →', 'Select the next shell'], ['S', 'Start Showtime'], ['V', 'Change the view'],
+    ['hold F', 'Build a finale; let go for the closing crown'],
+    ['shift-click a shell', 'Add it to your show; Showtime plays it'], ['long press a shell', 'Add it to your show']],
 } });
 // The bill sits 12 px under the top bar parts.
 const placeBill = () => { billEl.style.top = `${ui.cover().top + 12}px`; };
 placeBill();
 ui.onCover(placeBill);
+const placeOrder = () => { orderEl.style.bottom = `${ui.cover().bottom + 10}px`; };
+placeOrder();
+ui.onCover(placeOrder);
+drawOrder();
 placeBarges();
 SU.uSmokeK.value = opts.smoke === 'thick' ? 1.15 : 0.75;
 /* ---------- weather ---------- */
@@ -3234,7 +3546,7 @@ function applyCover() {
   const t = Math.min(1, w / 0.2);
   U.uCloud.value.w = t * t * (3 - 2 * t);
   cloud.visible = w > 0.002;
-  if (SCENE === 'island') U.uMoon.value.w = 1 - 0.97 * U.uCloud.value.w;
+  if (place === 'island') U.uMoon.value.w = 1 - 0.97 * U.uCloud.value.w;
   snowAmt.value = Math.min(1, Math.max(0, (w - 0.2) / 0.5));
 }
 /* Heat lightning: silent flickers deep in far cloud, only under a thick deck. */
@@ -3268,7 +3580,7 @@ function weatherTick(now: number) {
   wx.last = now;
   // Lightning needs a heavy deck: cover past 0.5, cloudy or overcast.
   const C = U.uCloud.value;
-  if (SCENE !== 'island' && C.w > 0.5 && C.z > 0.5 && FX.boltRate > 0 && !reduced()) {
+  if (place !== 'island' && C.w > 0.5 && C.z > 0.5 && FX.boltRate > 0 && !reduced()) {
     if (!boltNext) boltNext = now + 8000 + Math.random() * 15000;
     if (now > boltNext && !bolt) {
       strike();
@@ -3306,8 +3618,8 @@ renderer.compileAsync(scene, camera).then(() => {
   wake();
 }, () => { canvas.classList.add('on'); mark('first-frame'); });
 
-/* ---------- dev panel ---------- */
-// ?dev opens a panel of look knobs; the backquote key toggles it.
+/* ---------- dev look ---------- */
+// The Dev sheet (?dev) edits the look; saved rows load here.
 const COOL = U.uCool.value.clone();
 function applyFX() {
   bloomPass.strength = FX.bloom; bloomPass.radius = FX.bloomRadius; bloomPass.threshold = FX.bloomThreshold;
@@ -3323,88 +3635,8 @@ function applyFX() {
   grade.uniforms.uTint.value.set(...POST.tint.map(v => v * FX.lift));
 }
 applyFX();
-let devBox: HTMLElement | null = null, devFrames = 0;
-const devRender = composer.render.bind(composer);
-composer.render = (...a) => { devFrames++; devRender(...a); };
-function devPanel() {
-  const css = document.createElement('style');
-  css.textContent = `
-  .fxdev { position: fixed; top: 12px; right: 12px; z-index: 50; width: 300px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto;
-    padding: 10px 12px 12px; border-radius: 10px; background: oklch(0.14 0.012 275 / 0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    color: oklch(0.92 0.01 275); font: 500 12px/1.3 B612, system-ui, sans-serif; box-shadow: 0 8px 30px oklch(0 0 0 / 0.5); }
-  .fxdev[hidden] { display: none; }
-  .fxdev header { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-  .fxdev header b { flex: 1; font-size: 13px; letter-spacing: 0.04em; }
-  .fxdev header output { color: oklch(0.65 0.02 275); font-variant-numeric: tabular-nums; }
-  .fxdev button { font: inherit; color: inherit; background: oklch(0.24 0.015 275); border: 0; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
-  .fxdev button:hover { background: oklch(0.3 0.02 275); }
-  .fxdev button[aria-pressed="true"] { background: oklch(0.82 0.13 80); color: oklch(0.16 0.012 275); }
-  .fxdev .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-  .fxdev h3 { margin: 10px 0 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.65 0.02 275); }
-  .fxdev .snd { margin: 0 0 4px; color: oklch(0.65 0.02 275); }
-  .fxdev .takes button { padding: 3px 6px; font-size: 11px; }
-  .fxdev label { display: grid; grid-template-columns: 82px 1fr 46px; align-items: center; gap: 8px; padding: 1px 0; }
-  .fxdev label.mod span { color: oklch(0.84 0.13 80); }
-  .fxdev input[type=range] { width: 100%; accent-color: oklch(0.82 0.13 80); }
-  .fxdev input[type=number] { width: 46px; font: inherit; color: inherit; background: transparent; border: 0; text-align: right; font-variant-numeric: tabular-nums; }`;
-  document.head.append(css);
-  const box = document.createElement('aside');
-  box.className = 'fxdev';
-  box.setAttribute('aria-label', 'Look knobs');
-  box.innerHTML = `<header><b>Look</b><output></output><button data-a="close" aria-label="Close">×</button></header>
-    <div class="acts"><button data-q="standard">Standard</button><button data-q="high">High</button><button data-a="fire">Fire</button><button data-a="finale">Showtime</button><button data-a="tear">Meteors</button><button data-a="bolt">Bolt</button><button data-a="copy">Copy</button><button data-a="reset">Reset</button></div>
-    <h3>Sounds</h3><p class="snd"><output></output></p><div class="acts takes">${Object.keys(SFX_GAIN).map(n => `<button data-take="${n}">${n}</button>`).join('')}</div>
-    ${FX_ROWS.map(([name, rows]) => `<h3>${name}</h3>` + rows.map(([k, label, , min, max, step]) =>
-      `<label data-k="${k}"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}"><input type="number" min="${min}" max="${max}" step="${step}"></label>`).join('')).join('')}`;
-  document.body.append(box);
-  const fps = box.querySelector('header output')!;
-  const show = () => {
-    box.querySelectorAll<HTMLLabelElement>('label[data-k]').forEach(l => {
-      const k = l.dataset.k!, [r, n] = l.querySelectorAll('input');
-      r.value = n.value = FX[k] as unknown as string;
-      l.classList.toggle('mod', FX[k] !== FX_DEF[k]);
-    });
-    box.querySelectorAll<HTMLElement>('[data-q]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === quality())));
-  };
-  const store = () => { try { localStorage.setItem('stimming.fireworks.fx', JSON.stringify(changed())); } catch { /* storage is optional */ } };
-  const changed = () => Object.fromEntries(Object.entries(FX).filter(([k, v]) => v !== FX_DEF[k]));
-  const set = (k: string, v: number) => {
-    FX[k] = v;
-    applyFX();
-    if (k === 'bloomScale') resize();
-    updateLights(); draw(); store(); show();
-  };
-  box.addEventListener('input', e => {
-    const l = (e.target as HTMLInputElement).closest<HTMLLabelElement>('label[data-k]');
-    if (l && (e.target as HTMLInputElement).value !== '') set(l.dataset.k!, +(e.target as HTMLInputElement).value);
-  });
-  box.addEventListener('click', e => {
-    const q = (e.target as HTMLElement).dataset.q, a = (e.target as HTMLElement).dataset.a, tk = (e.target as HTMLElement).dataset.take;
-    // A take button plays that recording dry, straight to the output.
-    if (tk) {
-      const ac = kit.wake();
-      if (ac && kit.out) { bus(ac); if (has(tk)) smp(ac, tk, ac.currentTime + 0.02, kit.out, 0.6); }
-    }
-    if (q) { setQuality(q); show(); }
-    if (a === 'close') box.hidden = true;
-    if (a === 'fire') launch(new THREE.Vector2((rnd() - 0.5) * 1.2, horizonNdc + (0.3 + rnd() * 0.55) * (0.92 - horizonNdc)), 1 + rnd() * 0.6);
-    if (a === 'finale') showtime();
-    if (a === 'bolt') { strike(); wake(); }
-    if (a === 'tear' && !shower) overcharge(new THREE.Vector2((rnd() - 0.5) * 0.6, horizonNdc + 0.6 * (0.92 - horizonNdc)));
-    if (a === 'copy') navigator.clipboard?.writeText(JSON.stringify(changed(), null, 2));
-    if (a === 'reset') { Object.assign(FX, FX_DEF); applyFX(); resize(); try { localStorage.removeItem('stimming.fireworks.fx'); } catch { /* storage is optional */ } show(); }
-  });
-  // Frames drawn per second; the loop sleeps when idle, so 0 is normal.
-  setInterval(() => { if (!box.hidden) {
-      fps.textContent = `${devFrames * 2} fps · r${rung} · sky ${wx.w.toFixed(2)}→${wx.to} · crowd ${crowd.E.toFixed(2)}`;
-      box.querySelector('.snd output')!.textContent = `${Object.keys(sfx || {}).length}/${Object.keys(SFX_GAIN).length} takes loaded · sound ${kit.ac?.state || 'off'} · last ${lastTake || 'none'}`;
-    } devFrames = 0; }, 500);
-  show();
-  return box;
-}
-if (DEV) devBox = devPanel();
-addEventListener('keydown', e => {
-  if (e.key !== '`' || (e.target as Partial<Element>).closest?.('input, textarea')) return;
-  if (!devBox) devBox = devPanel(); else devBox.hidden = !devBox.hidden;
-});
-/* ---------- end dev panel ---------- */
+// Saved rows restore into the look values.
+for (const [k] of Object.entries(FX_DEF)) { const h = ui.setting(`fx.${k}`); if (h) FX[k] = Number(h.value); }
+for (const m of FX_MODS) { readRows(ui, m.mod, m.vals); for (const [k, f] of Object.entries(m.map)) FX[f] = m.vals[k] / (m.scale?.[k] ?? 1); }
+applyFX();
+/* ---------- end dev look ---------- */

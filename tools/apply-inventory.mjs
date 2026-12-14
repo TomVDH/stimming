@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { annexToMarkdown, buildAnnexJson } from '../accesslab/annex-md.js';
-import { validateControls } from '../accesslab/control-schema.js';
+import { cleanNudge, validateControls } from '../accesslab/control-schema.js';
 import {
   ALL_META_KEYS, MOVES,
   accessMarkersEqual, cleanAccessForToys, diffMeta, normalizeMetaValue, normalizeNumber, normalizePairings,
@@ -97,6 +97,8 @@ export function normalizeRecordPatch(entry, toy) {
   const metaPatch = {};
   /** @type {string | null | undefined} */
   let helpQuipPatch;
+  /** @type {{ input: string, text: string }[] | undefined} */
+  let nudgePatch;
   /** @type {any} */
   let accessPatch = null;
   /** @type {{ markdown?: string, columns?: number, pairings?: any[], notes?: any[] } | null} */
@@ -122,6 +124,7 @@ export function normalizeRecordPatch(entry, toy) {
     if (quipEdit !== undefined && quipEdit !== null) {
       helpQuipPatch = String(quipEdit) === '' ? null : String(quipEdit);
     }
+    if (Array.isArray(payload.controls?.edits?.panel?.nudge)) nudgePatch = cleanNudge(payload.controls.edits.panel.nudge);
 
     if (payload.access && (!accessMarkersEqual(payload.access, toy?.access, toy) || (!toy?.access && payload.access.checked === true))) {
       accessPatch = cleanAccessForToys(payload.access, toy, true);
@@ -170,6 +173,7 @@ export function normalizeRecordPatch(entry, toy) {
     if (quipEdit !== undefined && quipEdit !== null) {
       helpQuipPatch = String(quipEdit) === '' ? null : String(quipEdit);
     }
+    if (Array.isArray(payload.controls?.edits?.panel?.nudge)) nudgePatch = cleanNudge(payload.controls.edits.panel.nudge);
     if (payload.access && typeof payload.access === 'object') {
       validateAccess(id, payload.access, bad);
       accessPatch = cleanAccessForToys(payload.access, toy, true);
@@ -205,7 +209,7 @@ export function normalizeRecordPatch(entry, toy) {
   }
 
   if (errors.length) throw new Error(errors.join('\n'));
-  return { id, metaPatch, helpQuipPatch, accessPatch, annexPatch, briefs };
+  return { id, metaPatch, helpQuipPatch, nudgePatch, accessPatch, annexPatch, briefs };
 }
 
 /**
@@ -254,6 +258,11 @@ export function applyInventory({ root = process.cwd(), inputs = [], dry = false 
     }
     if (patch.helpQuipPatch !== undefined && toy.helpQuip !== patch.helpQuipPatch) {
       toy.helpQuip = patch.helpQuipPatch;
+    }
+    // An empty nudge list takes the field away.
+    if (patch.nudgePatch !== undefined) {
+      if (patch.nudgePatch.length) toy.nudge = patch.nudgePatch;
+      else delete toy.nudge;
     }
     if (patch.accessPatch) {
       toy.access = patch.accessPatch;

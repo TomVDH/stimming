@@ -6,8 +6,7 @@ import { DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } fro
 import type { Texture, WebGLRenderer } from 'three';
 import * as THREE from 'three';
 import { volTex } from '../../../shared/volnoise.js';
-import { OIL_BODY, OIL_FIRE } from '../fx/oilfire.ts';
-import { PLUME } from '../fx/plume.ts';
+import { OIL_BODY, OIL_FIRE, PLUME } from '../../../shared/oilfire.js';
 
 // The card's width and height in metres; it bounds what the march can show.
 const W = 5600, H = 2300;

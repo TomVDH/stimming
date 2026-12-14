@@ -3,7 +3,7 @@ import './walls.ts';
 import * as THREE from 'three';
 import { ROUTE } from '../route/load.ts';
 import { TILE, f8 } from '../world/base.ts';
-import { HIDE, joinParts, placer, propMesh } from './kit.ts';
+import { HIDE, joinParts, kind, placer, propMesh } from './kit.ts';
 
 // Trench walls (trench.json): where the track runs in a cutting, a concrete wall on the window side.
 // An item is the route metre and the wall's height over the track top; a section is 4 m long.
@@ -22,6 +22,7 @@ if (ROUTE.trench.length) {
     [new THREE.BoxGeometry(0.5, 1, 4.02).translate(0, 0.5, 0), 0],
     [new THREE.BoxGeometry(0.75, 0.3, 4.02).translate(0.12, -0.15, 0), 1],
   ]);
+  kind('trench');
   propMesh(geo, trench, /* glsl */`
   varying vec3 vLo;
   varying float vH;

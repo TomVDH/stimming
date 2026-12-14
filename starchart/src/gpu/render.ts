@@ -10,7 +10,6 @@ import { SKY_FEATURES, starOn } from '../render.ts';
 import type { SkyCtx, SkyFeature } from './sky/feature.ts';
 import { SKY_MAKERS } from './sky/index.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';
-import { cells, fbm, h13, vn } from '../../../shared/star/noise.js';
 import { makeBakes } from './bakes.ts';
 import { makeBloom } from './bloom.ts';
 import { makeStrands } from './strands.ts';
@@ -25,6 +24,8 @@ const PART = [1, 0.7, 0.45], ALONG = [0.045, -0.05, -0.075], ACROSS = [0, 0, 0.0
 export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void }> {
   const THREE = await import('three/webgpu');
   const TSL = await import('three/tsl');
+  // The noise imports three/tsl: it loads only on this path.
+  const { cells, fbm, h13, vn } = await import('../../../shared/star/noise.js');
   const { Fn, If, Loop, abs, clamp, cos, cross, dot, exp, float, floor, fract, inverseSqrt, length, log, log2, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, texture, transpose, uniform, uniformArray, vec2, vec3, vec4 } = TSL;
   const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { canvas, antialias: false, alpha: false });
   // The LUT bytes are display values: no conversion on the way out.
@@ -62,7 +63,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const N = { vn, fbm, cells, h13 };
   const U = { uView, uToSun, uTime, uDisk, uDisk2, uTex, uFar, uFull, uLens, uReg, uSpot, uNR, uOff, uDust, uGrav };
   // The dust bakes, made on first show.
-  const X = { bakes: makeBakes(THREE, TSL, renderer) };
+  const X = { bakes: makeBakes(THREE, TSL, renderer, h13) };
   // Each feature builds its uniforms once, on first use.
   const feats = new Map<string, SkyFeature>();
   const featOf = (id: string) => feats.get(id) ?? (SKY_MAKERS[id] ? feats.set(id, SKY_MAKERS[id](THREE, TSL, N, X)).get(id) : null);

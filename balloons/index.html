@@ -65,6 +65,9 @@
 
 <script type="module">
 import { initPage, sound, onQuality, pixelRatio, stage, idle } from '../shared/stim.js';
+import { SMOKE, smConsts } from '../shared/smoke.js';
+import { createFluid2DGL } from '../shared/fluid2d.js';
+import { TRI_VS, program, uniforms, free, bind, to, onContextLoss } from '../shared/gl.js';
 stage('libs');
 const panel = document.getElementById('stage'), keysIn = document.getElementById('keys');
 // Each foil dot is a small swatch of its foil.
@@ -73,16 +76,35 @@ const FOIL_OPTS = [
   { value: 'silver', label: 'Silver', dot: 'linear-gradient(135deg, oklch(0.97 0.01 250), oklch(0.8 0.015 255) 55%, oklch(0.58 0.02 260))' },
   { value: 'rose', label: 'Rose', dot: 'linear-gradient(135deg, oklch(0.93 0.06 20), oklch(0.78 0.12 15) 55%, oklch(0.58 0.12 10))' },
   { value: 'holo', label: 'Holographic', dot: 'conic-gradient(from 40deg, oklch(0.82 0.15 350), oklch(0.88 0.14 90), oklch(0.86 0.14 165), oklch(0.8 0.13 240), oklch(0.8 0.15 300), oklch(0.82 0.15 350))' },
+  { value: 'latex', label: 'Latex', dot: 'radial-gradient(circle at 35% 30%, oklch(0.8 0.12 25), oklch(0.58 0.2 25) 60%, oklch(0.42 0.16 25))' },
+  { value: 'chrome', label: 'Chrome', dot: 'linear-gradient(135deg, oklch(0.99 0.003 250), oklch(0.78 0.006 250) 40%, oklch(0.3 0.005 250) 60%, oklch(0.82 0.006 250))' },
+  { value: 'glitter', label: 'Glitter', dot: 'radial-gradient(circle at 20% 25%, oklch(0.95 0.05 350) 0 7%, transparent 9%), radial-gradient(circle at 70% 35%, oklch(0.95 0.05 350) 0 6%, transparent 8%), radial-gradient(circle at 45% 75%, oklch(0.9 0.08 340) 0 7%, transparent 9%), linear-gradient(135deg, oklch(0.8 0.2 350), oklch(0.62 0.24 345) 55%, oklch(0.45 0.18 340))' },
+  { value: 'glow', label: 'Glow', dot: 'radial-gradient(circle at 50% 50%, oklch(0.97 0.1 160), oklch(0.85 0.2 160) 45%, oklch(0.5 0.14 160))' },
+  { value: 'cloud', label: 'Cloud', dot: 'radial-gradient(circle at 40% 35%, oklch(0.99 0 0), oklch(0.9 0.01 240) 50%, oklch(0.62 0.05 245))' },
+  { value: 'water', label: 'Water', dot: 'radial-gradient(circle at 32% 28%, oklch(1 0 0) 0 8%, transparent 14%), radial-gradient(circle at 50% 55%, oklch(0.88 0.08 210), oklch(0.7 0.11 210) 60%, oklch(0.5 0.1 220))' },
+  { value: 'lava', label: 'Lava', dot: 'linear-gradient(115deg, transparent 38%, oklch(0.85 0.17 80) 44%, oklch(0.68 0.22 45) 50%, transparent 58%), linear-gradient(60deg, transparent 55%, oklch(0.7 0.22 40) 62%, transparent 70%), radial-gradient(circle at 40% 35%, oklch(0.32 0.02 40), oklch(0.2 0.015 35) 70%)' },
+  { value: 'cord', label: 'Corduroy', dot: 'repeating-linear-gradient(90deg, oklch(0.66 0.12 58) 0 3px, oklch(0.44 0.09 52) 3px 4px)' },
+  { value: 'leather', label: 'Leather', dot: 'radial-gradient(circle at 30% 25%, oklch(0.78 0.09 62) 0 8%, transparent 30%), radial-gradient(circle at 50% 50%, oklch(0.6 0.11 55), oklch(0.4 0.09 50) 75%, oklch(0.28 0.06 45))' },
+  { value: 'carbon', label: 'Carbon fibre', dot: 'linear-gradient(135deg, transparent 40%, oklch(0.5 0.01 250 / 0.7) 48%, transparent 56%), repeating-linear-gradient(45deg, oklch(0.2 0.004 260) 0 4px, oklch(0.11 0.003 260) 4px 8px), oklch(0.15 0.004 260)' },
+  { value: 'eye', label: 'Eyeball', dot: 'radial-gradient(circle at 50% 50%, oklch(0.1 0 0) 0 12%, oklch(0.62 0.1 150) 14% 26%, oklch(0.2 0.03 150) 28% 31%, transparent 33%), radial-gradient(circle at 50% 50%, transparent 60%, oklch(0.6 0.18 25 / 0.6)), oklch(0.95 0.015 90)' },
 ];
+// Each tray tile shows an Ø balloon in its material, drawn on first open.
+for (const o of FOIL_OPTS) {
+  o.preview = document.createElement('canvas');
+  o.preview.width = o.preview.height = 128;
+  o.preview.setAttribute('aria-hidden', 'true');
+  o.size = 0.7;
+}
 // The foil choice comes back on the next visit.
 const FOIL_KEY = 'stimming.balloons.foil';
 const savedFoil = (() => { try { return localStorage.getItem(FOIL_KEY); } catch (err) { return null; } })();
 const COARSE = matchMedia('(pointer: coarse)').matches;
 // The handlers bind once the stage exists.
-const act = { foil() {}, letGo() {}, type() {}, reset() {} };
+const act = { foil() {}, letGo() {}, type() {}, reset() {}, previews() {} };
 // Every printable key types, so the bar binds no shortcut keys.
 const ui = initPage({ id: 'balloons', bar: {
-  choice: { label: 'Foil', value: FOIL_OPTS.some(o => o.value === savedFoil) ? savedFoil : 'gold', options: FOIL_OPTS, onPick: v => act.foil(v) },
+  choice: { label: 'Balloon', value: FOIL_OPTS.some(o => o.value === savedFoil) ? savedFoil : 'gold', options: FOIL_OPTS, ribbon: true,
+    onPick: v => act.foil(v), onTrayOpen: on => { if (on) act.previews(); } },
   actions: [
     { verb: 'let go', label: 'Release', onPress: () => act.letGo() },
     // Touch screens get a visible way to the keyboard.
@@ -126,10 +148,74 @@ function linear(L, C, h) {
 // Party ribbons and confetti share one palette.
 const PARTY = [[0.7, 0.22, 352], [0.83, 0.14, 195], [0.9, 0.17, 102], [0.66, 0.2, 300], [0.78, 0.17, 52], [0.84, 0.18, 150]].map(c => linear(...c));
 const FOILS = {
-  gold: { col: [0.86, 0.135, 84], rough: 0.2, glow: [0.72, 0.16, 68], pitch: 1 },
-  silver: { col: [0.9, 0.014, 255], rough: 0.16, glow: [0.72, 0.06, 270], pitch: 1.12 },
-  rose: { col: [0.83, 0.1, 18], rough: 0.19, glow: [0.7, 0.16, 8], pitch: 0.94 },
-  holo: { col: [0.97, 0, 0], rough: 0.14, glow: [0.72, 0.15, 300], pitch: 1.2, holo: true },
+  gold: { col: [0.86, 0.135, 84], rough: 0.2, glow: [0.72, 0.16, 68], pitch: 1,
+    bg: [[0.2, 0.05, 292], [0.12, 0.035, 285], [0.3, 0.09, 320]],
+    room: { sky: [[0.42, 0.08, 285], [0.26, 0.07, 320], [0.14, 0.04, 290]], strips: [[0.78, 0.15, 350], [0.78, 0.12, 280]], bulbC: 1 } },
+  silver: { col: [0.9, 0.014, 255], rough: 0.16, glow: [0.72, 0.06, 270], pitch: 1.12,
+    bg: [[0.22, 0.05, 268], [0.12, 0.035, 272], [0.32, 0.07, 250]],
+    room: { sky: [[0.45, 0.05, 250], [0.3, 0.04, 260], [0.15, 0.03, 265]], strips: [[0.8, 0.1, 225], [0.8, 0.1, 290]], bulbC: 0.6 } },
+  rose: { col: [0.87, 0.085, 32], rough: 0.19, glow: [0.7, 0.16, 8], pitch: 0.94,
+    bg: [[0.21, 0.06, 345], [0.12, 0.04, 330], [0.32, 0.09, 12]],
+    // A blush-pale room keeps rose gold light and pink, not maroon.
+    room: { sky: [[0.82, 0.04, 40], [0.6, 0.06, 15], [0.24, 0.05, 355]], strips: [[0.97, 0.03, 70], [0.92, 0.06, 10]], bulbC: 0.4 } },
+  holo: { col: [0.97, 0, 0], rough: 0.14, glow: [0.72, 0.15, 300], pitch: 1.2, holo: true,
+    bg: [[0.19, 0.05, 205], [0.11, 0.04, 270], [0.3, 0.08, 300]],
+    room: { sky: [[0.42, 0.08, 285], [0.26, 0.07, 320], [0.14, 0.04, 290]], strips: [[0.78, 0.15, 350], [0.78, 0.12, 280]], bulbC: 1 } },
+  // Latex is taut, glossy rubber that lets coloured light through.
+  latex: { col: [0.64, 0.23, 28], rough: 0.38, glow: [0.66, 0.18, 25], pitch: 0.9, metal: 0, pleat: 0.03, seam: false, envI: 1,
+    coat: 1, coatRough: 0.08, sss: 0.45, sheen: 0.5, sheenRough: 0.35,
+    // Each new pick rolls the word to the next colour.
+    cycle: [[0.64, 0.23, 28], [0.2, 0.008, 270], [0.42, 0.11, 172], [0.9, 0.012, 250]],
+    bg: [[0.5, 0.008, 70], [0.32, 0.008, 60], [0.64, 0.012, 75]],
+    // A clean studio gives the rubber broad soft highlights.
+    room: { sky: [[0.72, 0.02, 220], [0.45, 0.02, 220], [0.18, 0.02, 220]], strips: [[0.95, 0.01, 90], [0.9, 0.01, 220]], bulbC: 0.2 } },
+  // Chrome is a near-perfect mirror with smooth, shallow pleats.
+  chrome: { col: [0.95, 0.005, 250], rough: 0.05, glow: [0.8, 0.02, 250], pitch: 1.08, pleat: 0.35,
+    bg: [[0.22, 0.003, 260], [0.1, 0.002, 260], [0.36, 0.004, 260]],
+    // Bright sky over a dark ground gives chrome its hard horizon.
+    room: { studio: true, sky: [[0.42, 0.006, 250], [0.68, 0.004, 240], [0.05, 0.002, 260]], strips: [[0.99, 0.003, 250], [0.99, 0.003, 250]], bulbC: 0.0 } },
+  // Glitter is hot pink foil packed with flakes that each tilt at random.
+  glitter: { col: [0.72, 0.2, 350], rough: 0.12, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.6, glitter: true, coat: 1, coatRough: 0.02,
+    bg: [[0.2, 0.06, 275], [0.11, 0.04, 270], [0.3, 0.08, 300]],
+    // Many small lights make many flakes flash at once.
+    room: { studio: true, sky: [[0.3, 0.05, 290], [0.4, 0.06, 320], [0.08, 0.03, 280]], strips: [[0.9, 0.08, 330], [0.9, 0.06, 250]], bulbC: 1 } },
+  // Glow is a mint balloon lit from inside, like a glow stick in the dark.
+  glow: { col: [0.88, 0.17, 160], rough: 0.35, metal: 0, coat: 0.6, pleat: 0.2, lit: true, glowK: 3, glow: [0.85, 0.18, 160], pitch: 1.1,
+    bg: [[0.12, 0.02, 250], [0.06, 0.01, 250], [0.18, 0.03, 200]],
+    room: { sky: [[0.22, 0.02, 250], [0.14, 0.02, 250], [0.07, 0.01, 250]], strips: [[0.6, 0.05, 200], [0.6, 0.05, 280]], bulbC: 0.4 } },
+  // Cloud fills the skin with Fire's lit smoke on a day sky.
+  cloud: { col: [0.97, 0, 0], rough: 0.6, metal: 0, pleat: 0, cloud: true, glowK: 0.4, glow: [0.95, 0.01, 240], pitch: 0.8,
+    bg: [[0.6, 0.11, 248], [0.8, 0.06, 235], [0.12, 0.02, 85]],
+    room: { sky: [[0.8, 0.08, 245], [0.75, 0.04, 240], [0.4, 0.03, 140]], strips: [[0.95, 0.02, 90], [0.9, 0.02, 240]], bulbC: 0.1 } },
+  // Water is a clear balloon of water that bends the room and ripples.
+  water: { col: [0.97, 0.02, 210], rough: 0.04, metal: 0, pleat: 0.1, water: true, seam: false, trans: 1, ior: 1.33, thick: 0.35, att: [0.86, 0.07, 200], attD: 1.4, coat: 1, coatRough: 0.03, glow: [0.8, 0.1, 210], glowK: 0.6, pitch: 0.85,
+    bg: [[0.36, 0.09, 240], [0.22, 0.07, 250], [0.5, 0.09, 215]],
+    room: { sky: [[0.85, 0.05, 220], [0.6, 0.06, 210], [0.3, 0.05, 220]], strips: [[0.97, 0.01, 90], [0.95, 0.02, 220]], bulbC: 0.2 } },
+  // Lava is dark cooled crust over slowly flowing molten cracks.
+  lava: { col: [0.3, 0.01, 40], rough: 0.6, metal: 0, envI: 0.45, pleat: 0.3, seam: false, lava: true, glowK: 2.5, glow: [0.7, 0.19, 45], pitch: 0.75,
+    bg: [[0.14, 0.03, 30], [0.07, 0.02, 20], [0.24, 0.08, 40]],
+    // Glowing ground below lights the crust's glassy faces orange.
+    room: { sky: [[0.1, 0.015, 30], [0.16, 0.05, 35], [0.38, 0.15, 42]], strips: [[0.6, 0.17, 40], [0.5, 0.15, 30]], bulbC: 0 } },
+  // Corduroy is camel cotton with raised wales and dark grooves.
+  cord: { col: [0.6, 0.085, 62], rough: 0.9, metal: 0, envI: 0.9, pleat: 0.5, cord: true, sheen: 1, sheenRough: 0.28, sheenCol: [0.9, 0.05, 80], glow: [0.72, 0.1, 58], pitch: 0.85,
+    bg: [[0.9, 0.025, 85], [0.8, 0.035, 80], [0.96, 0.02, 90]],
+    // Soft daylight keeps the nap warm and matt.
+    room: { sky: [[0.85, 0.03, 230], [0.75, 0.03, 200], [0.55, 0.04, 80]], strips: [[0.98, 0.01, 90], [0.95, 0.01, 230]], bulbC: 0.2 } },
+  // Leather is burnished tan hide with a pebbled grain and a light wax coat.
+  leather: { col: [0.5, 0.1, 55], rough: 0.5, metal: 0, envI: 1, pleat: 0.6, leather: true, coat: 0.35, coatRough: 0.25, glow: [0.65, 0.11, 55], pitch: 0.8,
+    bg: [[0.19, 0.06, 18], [0.09, 0.04, 15], [0.26, 0.07, 22]],
+    // Warm lamplit shelves give the hide an amber sheen.
+    room: { sky: [[0.5, 0.06, 65], [0.32, 0.07, 50], [0.14, 0.04, 40]], strips: [[0.92, 0.08, 78], [0.82, 0.1, 55]], bulbC: 0.5 } },
+  // Carbon fibre is a black twill weave under thick glossy lacquer.
+  carbon: { col: [0.34, 0.008, 255], rough: 0.35, metal: 0.15, envI: 0.8, pleat: 0.05, seam: false, carbon: true, coat: 1, coatRough: 0.03, glow: [0.6, 0.03, 250], pitch: 1.1,
+    bg: [[0.27, 0.005, 260], [0.12, 0.004, 260], [0.35, 0.007, 255]],
+    // Cool bright bands and a hard horizon give the lacquer crisp reflections.
+    room: { studio: true, sky: [[0.4, 0.04, 240], [0.6, 0.02, 235], [0.04, 0.005, 260]], strips: [[0.99, 0.01, 230], [0.97, 0.01, 250]], bulbC: 0 } },
+  // Eyeball is a wet bloodshot eye on each letter; the iris follows the pointer.
+  eye: { col: [0.96, 0.012, 95], rough: 0.3, metal: 0, envI: 1, pleat: 0.03, seam: false, eye: true, sss: 0.1, coat: 1, coatRough: 0.02, glow: [0.5, 0.15, 25], pitch: 1,
+    bg: [[0.1, 0.05, 25], [0.045, 0.03, 22], [0.16, 0.08, 25]],
+    // One hard light and a dim room leave the eye glinting in the dark.
+    room: { sky: [[0.12, 0.03, 25], [0.1, 0.02, 25], [0.05, 0.01, 25]], strips: [[0.99, 0, 90], [0.12, 0.02, 25]], bulbC: 0 } },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -314,48 +400,71 @@ function popSound(x, k = 1) {
   }
   track(o, og, d);
 }
-// The zany option is a flapping raspberry that climbs as air leaks.
+// A released balloon squeals through its stretched neck.
+// The neck flips between registers and warbles as it flaps.
+// The last puffs drop to a low sputter.
 function raspberry(x, dur) {
   const a = live();
   if (!a) return;
-  const t = a.currentTime + LEAD, end = t + dur, g = level(), d = bus(a, x);
-  const o = osc(a, 'sawtooth', 92);
-  const f = o.frequency;
-  f.setValueAtTime(92, t);
-  for (let tt = t + 0.06; tt < end - 0.16; tt += rnd(0.04, 0.09)) {
+  const t = a.currentTime + LEAD, end = t + dur, tail = end - Math.min(0.3, dur * 0.2), g = level(), d = bus(a, x);
+  const base = rnd(420, 560);
+  const o = osc(a, 'sawtooth', base), o2 = osc(a, 'square', base * 2);
+  const f = o.frequency, f2 = o2.frequency;
+  f.setValueAtTime(base * 1.15, t);
+  f2.setValueAtTime(base * 2.3, t);
+  let reg = 1;
+  for (let tt = t + 0.04; tt < tail; tt += rnd(0.03, 0.08)) {
     const k = (tt - t) / dur;
-    f.linearRampToValueAtTime((90 + 210 * k * k + 40 * k) * jit(0.16), tt);
+    // Now and then the neck jumps up or down a register.
+    if (Math.random() < 0.12) reg = Math.random() < 0.5 ? 1 : rnd(1.3, 1.55);
+    const hz = base * reg * (1 - 0.3 * k) * jit(0.05);
+    f.linearRampToValueAtTime(hz, tt);
+    f2.linearRampToValueAtTime(hz * 2 * jit(0.01), tt);
   }
-  f.linearRampToValueAtTime(330, end - 0.1);
-  f.exponentialRampToValueAtTime(64, end);
-  // A square flutter chops the buzz like flapping rubber lips.
-  const flap = osc(a, 'square', 23), fg = gainOf(a, 0.42), am = gainOf(a, 0.58);
-  flap.frequency.setValueAtTime(23, t);
-  flap.frequency.linearRampToValueAtTime(41, end);
+  f.exponentialRampToValueAtTime(110, end);
+  f2.exponentialRampToValueAtTime(220, end);
+  // A fast vibrato is the neck wobbling in the jet.
+  const vib = osc(a, 'sine', rnd(9, 13)), vg = gainOf(a, base * 0.035);
+  vib.connect(vg);
+  vg.connect(f);
+  vg.connect(f2);
+  // The flap chops the tone lightly, then hard in the sputter.
+  const flap = osc(a, 'square', 38), fg = gainOf(a, 0.12), am = gainOf(a, 0.88);
+  flap.frequency.setValueAtTime(38, t);
+  flap.frequency.setValueAtTime(38, tail);
+  flap.frequency.linearRampToValueAtTime(17, end);
+  fg.gain.setValueAtTime(0.12, tail);
+  fg.gain.linearRampToValueAtTime(0.5, end);
+  am.gain.setValueAtTime(0.88, tail);
+  am.gain.linearRampToValueAtTime(0.5, end);
   flap.connect(fg).connect(am.gain);
-  const bp = filt(a, 'bandpass', 520, 1.3), lp = filt(a, 'lowpass', 2800, 0.6), env = gainOf(a, 0);
-  bp.frequency.setValueAtTime(480, t);
-  bp.frequency.linearRampToValueAtTime(1150, end);
+  // Two neck resonances shape the squeal.
+  const mix = gainOf(a, 0.35), b1 = filt(a, 'bandpass', 1250, 2.2), b2 = filt(a, 'bandpass', 2700, 3), lp = filt(a, 'lowpass', 5200, 0.5);
+  const o2g = gainOf(a, 0.35);
+  o.connect(mix);
+  o2.connect(o2g).connect(mix);
+  mix.connect(b1).connect(lp);
+  mix.connect(b2).connect(lp);
+  b1.frequency.setValueAtTime(1250, tail);
+  b1.frequency.linearRampToValueAtTime(520, end);
+  const env = gainOf(a, 0);
   env.gain.setValueAtTime(0, t);
-  env.gain.linearRampToValueAtTime(0.62 * g, t + 0.03);
-  env.gain.setValueAtTime(0.55 * g, end - 0.18);
-  env.gain.linearRampToValueAtTime(0.7 * g, end - 0.08);
+  env.gain.linearRampToValueAtTime(0.9 * g, t + 0.025);
+  env.gain.linearRampToValueAtTime(0.7 * g, tail);
+  env.gain.linearRampToValueAtTime(0.45 * g, end - 0.03);
   env.gain.linearRampToValueAtTime(0, end);
-  o.connect(bp).connect(lp).connect(am).connect(env).connect(d);
-  const src = a.createBufferSource(), nf = filt(a, 'bandpass', 1500, 0.8), ng = gainOf(a, 0);
+  lp.connect(am).connect(env).connect(d);
+  // Breath hisses past the neck under the tone.
+  const src = a.createBufferSource(), nf = filt(a, 'highpass', 2200, 0.7), ng = gainOf(a, 0);
   src.buffer = noise;
   src.loop = true;
   ng.gain.setValueAtTime(0, t);
-  ng.gain.linearRampToValueAtTime(0.07 * g, t + 0.05);
-  ng.gain.linearRampToValueAtTime(0, end);
+  ng.gain.linearRampToValueAtTime(0.09 * g, t + 0.03);
+  ng.gain.linearRampToValueAtTime(0.02 * g, end);
+  ng.gain.linearRampToValueAtTime(0, end + 0.01);
   src.connect(nf).connect(ng).connect(d);
-  o.start(t);
-  flap.start(t);
-  src.start(t);
-  o.stop(end + 0.02);
-  flap.stop(end + 0.02);
-  src.stop(end + 0.02);
-  track(o, bp, lp, am, fg, env, nf, ng, d);
+  for (const n of [o, o2, vib, flap, src]) { n.start(t); n.stop(end + 0.02); }
+  track(o, o2, vib, vg, flap, fg, am, mix, o2g, b1, b2, lp, env, nf, ng, src, d);
 }
 // Letting go plays a slide whistle up and away.
 function wheeSound() {
@@ -786,6 +895,18 @@ function buildGlyph(ch) {
     base: (cy - oy) / capPx, anchor: [(ax - cx) / capPx, (cy - ay) / capPx],
   };
 }
+// The iris sits on the thickest part of the letter that lies nearest its centre.
+function irisOf(g) {
+  if (!g.iris) {
+    let best = -1e9, bx = 0, by = 0, bd = 0;
+    for (let y = 0; y < g.h; y += 2) for (let x = 0; x < g.w; x += 2) {
+      const d = g.sd[y * g.w + x], sc = d - 0.35 * Math.hypot(x - g.cx, y - g.cy);
+      if (d > 0 && sc > best) { best = sc; bx = x; by = y; bd = d; }
+    }
+    g.iris = [(bx - g.cx) / capPx, (g.cy - by) / capPx, clamp((bd / capPx) * 0.95, 0.09, 0.17)];
+  }
+  return g.iris;
+}
 function glyph(ch) {
   if (!glyphs.has(ch)) {
     let g = null;
@@ -808,6 +929,9 @@ uniform float uInfl, uCrumple;
 uniform vec4 uDent, uRip;
 varying vec3 vSeam;
 varying vec3 vObj;
+#ifdef CLOUD
+varying vec3 vCP;
+#endif
 ${NOISE}
 // This offsets the skin along its face's outward axis, in cap heights.
 float fOff(vec2 p, float side) {
@@ -831,7 +955,71 @@ if (uDent.z + abs(uRip.z) + uCrumple > 0.0) {
 const FOIL_VB = `
 transformed.z = transformed.z * fK + fSide * fO;
 vSeam = aSeam;
-vObj = position;`;
+vObj = position;
+#ifdef CLOUD
+vCP = transformed;
+#endif`;
+// Cloud: a short march through the letter's own shape.
+// The light is Fire's smoke light from shared/smoke.js.
+const CLOUD_FP = `
+uniform vec3 uCam, uSun;
+uniform sampler2D uSdf;
+uniform vec4 uSdfBox;
+uniform float uTime, uInfl, uCap;
+varying vec3 vCP;
+${SMOKE}
+${smConsts({ absorb: 2.2, ambient: 0.1, powder: 0.6, multi: 0.55, g: 0.5 })}
+const float SIG = 34.0;
+float cHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float cNoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(cHash(i), cHash(i + vec3(1, 0, 0)), u.x), mix(cHash(i + vec3(0, 1, 0)), cHash(i + vec3(1, 1, 0)), u.x), u.y),
+    mix(mix(cHash(i + vec3(0, 0, 1)), cHash(i + vec3(1, 0, 1)), u.x), mix(cHash(i + vec3(0, 1, 1)), cHash(i + vec3(1, 1, 1)), u.x), u.y), u.z);
+}
+// The field is in cap heights, positive inside the letter.
+float cField(vec2 q) {
+  vec2 uv = (uSdfBox.xy + vec2(q.x, -q.y) * uCap + 0.5) / uSdfBox.zw;
+  return (texture2D(uSdf, uv).r * 255.0 - 128.0) / 127.0 * 64.0 / uCap;
+}
+// Big lumps bulge the outline; small billows erode it.
+float cDens(vec3 p) {
+  float s = cField(p.xy);
+  float shell = (${TF} + ${PUFF} * sqrt(max(s, 0.0))) * max(uInfl, 0.05) - abs(p.z);
+  float inside = min(s, shell);
+  if (inside < -0.08) return 0.0;
+  vec3 w = p * 3.2 + vec3(0.0, uTime * 0.06, uTime * 0.04);
+  float big = cNoise(w) * 0.6 + cNoise(w * 2.3) * 0.4;
+  float fine = cNoise(w * 4.0) * 0.65 + cNoise(w * 8.5) * 0.35;
+  float e = inside + (big - 0.45) * 0.11;
+  return clamp(smoothstep(0.0, 0.035, e) - (1.0 - fine) * 0.35 * (1.0 - smoothstep(0.0, 0.06, e)), 0.0, 1.0);
+}
+`;
+const CLOUD_FN = `
+#ifdef CLOUD
+{
+  vec3 rd = normalize(vCP - uCam), sun = normalize(uSun);
+  float dt = 0.022, T = 1.0;
+  vec3 C = vec3(0.0), sunC = vec3(1.0, 0.95, 0.86) * 1.9, skyC = vec3(0.42, 0.56, 0.86) * 0.3;
+  float ph = smPhase(dot(-rd, sun) * -1.0, smG) * 12.56637;
+  // A per-pixel offset hides the step bands.
+  vec3 p = vCP + rd * dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  for (int i = 0; i < 26; i++) {
+    float d = cDens(p);
+    if (d > 0.005) {
+      // Three taps toward the sun give the self-shadow.
+      float tau = (cDens(p + sun * 0.03) + cDens(p + sun * 0.07) + cDens(p + sun * 0.13)) * 0.045 * SIG * smAbsorb;
+      float Lt = smLight(tau, smMulti, smPowder, smAmbient);
+      float a = 1.0 - exp(-d * SIG * dt);
+      C += T * a * (sunC * Lt * mix(1.0, ph, 0.5) + skyC);
+      T *= 1.0 - a;
+      if (T < 0.02) break;
+    }
+    p += rd * dt;
+  }
+  float A = 1.0 - T;
+  gl_FragColor = vec4(C / max(A, 1e-3), A);
+}
+#endif`;
 const FOIL_FP = `
 uniform float uSize, uCrinkle, uCrumple;
 varying vec3 vSeam;
@@ -841,15 +1029,70 @@ float fRidge(vec2 p) { return 1.0 - abs(fNoise(p) * 2.0 - 1.0); }
 // The skin has seam pleats, crinkles all over and flange crimps.
 // A deflated skin adds sharp creases.
 float foilH(vec3 s, vec2 o, float crimp) {
+#ifdef NOSEAM
+  if (s.z < -0.5) return 0.0;
+#else
   if (s.z < -0.5) return 0.0012 * crimp * sin(6.2831853 * s.x);
+#endif
   float r = fRidge(s.xy * 31.0);
-  float h = 0.0065 * exp(-s.z * 26.0) * r * r;
-  h += uCrinkle * 0.0009 * (fNoise(o * 17.0) + 0.5 * fNoise(o * 43.0 + 7.3));
+  // PLEAT scales the pleats and crinkles: foil is 1, latex is near 0.
+  float h = PLEAT * 0.0065 * exp(-s.z * 26.0) * r * r;
+  h += PLEAT * uCrinkle * 0.0009 * (fNoise(o * 17.0) + 0.5 * fNoise(o * 43.0 + 7.3));
   if (uCrumple > 0.0) h += uCrumple * 0.005 * (pow(fRidge(o * 9.0), 3.0) + 0.6 * pow(fRidge(o * 21.0 + 3.1), 3.0));
   return h;
 }
+#ifdef GLITTER
+float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gSpark = 0.0;
+#endif
 #ifdef HOLO
 vec3 holoTint(float t) { return 0.5 + 0.5 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67))); }
+#endif
+#if defined(WATER) || defined(LAVA) || defined(EYE)
+uniform float uTime, uMotion;
+#endif
+#ifdef EYE
+uniform vec2 uLook;
+uniform vec3 uIris, uIrisA, uIrisB;
+#endif
+#ifdef LAVA
+// This returns the edge distance and a cell id for the cracks.
+vec2 lavaCell(vec2 q) {
+  vec2 w = vec2(fNoise(q * 0.43 + uTime * 0.05), fNoise(q * 0.43 + 17.0 - uTime * 0.04));
+  vec2 p = q + (w - 0.5) * 2.4;
+  vec2 ip = floor(p), fp = fract(p);
+  float d1 = 8.0, d2 = 8.0, id = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = vec2(float(i), float(j));
+    vec2 c = ip + g;
+    vec2 h = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
+    vec2 o = 0.5 + 0.4 * sin(uTime * 0.12 + 6.2831853 * h);
+    float d = length(g + o - fp);
+    if (d < d1) { d2 = d1; d1 = d; id = h.x; } else if (d < d2) { d2 = d; }
+  }
+  return vec2(d2 - d1, id);
+}
+#endif
+#ifdef LEATHER
+// This returns the nearest-point distance, the crease width and a cell id.
+vec3 hideCell(vec2 q) {
+  vec2 ip = floor(q), fp = fract(q);
+  float d1 = 8.0, d2 = 8.0, id = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = vec2(float(i), float(j));
+    vec2 c = ip + g;
+    vec2 h = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
+    float d = length(g + 0.15 + 0.7 * h - fp);
+    if (d < d1) { d2 = d1; d1 = d; id = h.x; } else if (d < d2) { d2 = d; }
+  }
+  return vec3(d1, d2 - d1, id);
+}
+#endif
+#ifdef CARBON
+float cSpec = 0.0;
+#endif
+#ifdef EYE
+float eGlint = 0.0;
 #endif`;
 const FOIL_FN = `
 {
@@ -871,28 +1114,303 @@ const FOIL_FN = `
   float ht = dot(normal, fv) * 1.15 + normal.x * 0.55 - normal.y * 0.4 + (vObj.x + vObj.y) * 0.32;
   diffuseColor.rgb = mix(vec3(1.0), holoTint(ht), 0.7);
 }
+#endif
+#ifdef GLITTER
+{
+  // Two flake layers on rotated grids hide any square pattern.
+  vec3 gsum = vec3(0.0), gv = normalize(vViewPosition), gn0 = normal;
+  float gw = 0.0, gtone = 0.0;
+  for (int k = 0; k < 2; k++) {
+    // Flakes sit between chunky and fine: clearly flakes, not grain.
+    float sc = k == 0 ? 52.0 : 79.0;
+    float an = k == 0 ? 0.47 : -0.83;
+    vec2 gp = mat2(cos(an), -sin(an), sin(an), cos(an)) * vObj.xy * sc + float(k) * 7.31;
+    vec2 gc = floor(gp);
+    // Each flake sits off the cell centre at a random spot.
+    vec2 off = vec2(gHash(gc + 3.1), gHash(gc + 8.7)) - 0.5;
+    vec2 gf = fract(gp) - 0.5 - off * 0.35;
+    // Flakes shrink below a pixel, so the tilt fades out there.
+    float gfade = 1.0 - smoothstep(0.35, 1.0, max(fwidth(gp.x), fwidth(gp.y)));
+    float gm = (1.0 - smoothstep(0.3, 0.42, max(abs(gf.x), abs(gf.y) * 0.9 + abs(gf.x) * 0.45))) * gfade;
+    // Steep tilts let only a few flakes face the light at once.
+    vec2 gt = vec2(gHash(gc), gHash(gc + 17.3)) * 2.0 - 1.0;
+    // Each flake is a tilted mirror; the room reflects in it through PBR.
+    gsum += vec3(gt, 0.0) * 0.7 * gm;
+    // A flake that mirrors a key light gives a tight glint.
+    vec3 gr = reflect(-gv, normalize(gn0 + vec3(gt, 0.0) * 0.7));
+    float hit = pow(max(dot(gr, normalize(vec3(-0.45, 0.6, 0.66))), 0.0), 220.0) + pow(max(dot(gr, normalize(vec3(0.55, 0.25, 0.8))), 0.0), 220.0);
+    gSpark += hit * gm;
+    gw = max(gw, gm);
+    gtone += (gHash(gc + 41.9) * 2.0 - 1.0) * gm;
+  }
+  normal = normalize(normal + gsum);
+  // Flakes vary a little in tone; the gaps stay close to the flakes.
+  diffuseColor.rgb *= mix(0.85, 0.94 + 0.06 * gtone, gw);
+}
+#endif
+#ifdef WATER
+{
+  // Three slow waves cross the skin and tilt the normal.
+  vec2 wp = vObj.xy;
+  float w1 = cos((dot(wp, vec2(0.8, 0.6)) / 0.14 - uTime * 0.8) * 6.2831853);
+  float w2 = cos((dot(wp, vec2(-0.5, 0.87)) / 0.1 - uTime * 1.1) * 6.2831853);
+  float w3 = cos((dot(wp, vec2(0.2, -0.98)) / 0.19 - uTime * 0.6) * 6.2831853);
+  vec2 wt = vec2(0.8, 0.6) * w1 / 0.14 + vec2(-0.5, 0.87) * w2 / 0.1 + vec2(0.2, -0.98) * w3 / 0.19;
+  normal = normalize(normal + vec3(wt, 0.0) * 0.012);
+}
+#endif
+#ifdef LAVA
+{
+  // Plates are domed slabs of dark basalt.
+  vec2 lq = vObj.xy * 4.6;
+  float le = lavaCell(lq).x;
+  vec2 lg = vec2(lavaCell(lq + vec2(0.05, 0.0)).x - le, lavaCell(lq + vec2(0.0, 0.05)).x - le) / 0.05;
+  float plate = smoothstep(0.08, 0.4, le);
+  // Fine grit roughens each plate's face.
+  vec2 lgr = vec2(fNoise(vObj.xy * 70.0) - 0.5, fNoise(vObj.xy * 70.0 + 9.1) - 0.5);
+  normal = normalize(normal + vec3(lg * 0.5 + lgr * 0.35, 0.0) * plate);
+  float lk = fNoise(vObj.xy * 23.0) * 0.6 + fNoise(vObj.xy * 61.0) * 0.4;
+  // Basalt is near black and glassy where it cooled fast.
+  diffuseColor.rgb = vec3(0.02, 0.018, 0.017) * (0.6 + 0.8 * lk);
+  roughnessFactor = mix(0.75, 0.35, lk);
+}
+#endif
+#ifdef CORD
+{
+  // Wales run along Y; each is a plush rounded rib.
+  float cu = vObj.x / 0.05;
+  float cx = 2.0 * fract(cu) - 1.0;
+  float top = sqrt(max(1.0 - cx * cx, 0.0));
+  float cfade = 1.0 - smoothstep(0.25, 0.7, max(abs(dFdx(cu)), abs(dFdy(cu))));
+  float cs = clamp(cx / max(top, 0.35), -2.0, 2.0);
+  normal = normalize(normal + vec3(cs * 0.5 * cfade, 0.0, 0.0));
+  // The pile is brushed along the rib, so its streaks run vertical.
+  float pile = 0.9 + 0.2 * fNoise(vObj.xy * vec2(160.0, 9.0));
+  // Fine fuzz breaks the surface into cotton, and fades before it aliases.
+  float fz = fNoise(vObj.xy * 320.0);
+  pile *= mix(1.0, 0.82 + 0.36 * fz, cfade * (1.0 - smoothstep(0.3, 1.0, fwidth(vObj.x * 320.0))));
+  // Grooves sit in soft shade, never in hard black lines.
+  float cgr = mix(0.85, 0.55 + 0.45 * smoothstep(0.0, 0.8, top), cfade);
+  diffuseColor.rgb *= cgr * pile;
+}
+#endif
+#ifdef LEATHER
+{
+  // Pebbles are domed cells; creases and pores sit between them.
+  vec2 lp = vObj.xy * 70.0 + (vec2(fNoise(vObj.xy * 9.0), fNoise(vObj.xy * 9.0 + 5.0)) - 0.5) * 0.9;
+  float lfade = 1.0 - smoothstep(0.35, 0.9, max(fwidth(lp.x), fwidth(lp.y)));
+  vec3 lc = hideCell(lp);
+  float lgx = hideCell(lp + vec2(0.07, 0.0)).x - lc.x, lgy = hideCell(lp + vec2(0.0, 0.07)).x - lc.x;
+  float pore = fNoise(vObj.xy * 230.0);
+  float pfade = 1.0 - smoothstep(0.3, 0.8, fwidth(vObj.x * 230.0));
+  normal = normalize(normal + vec3(vec2(lgx, lgy) / 0.07 * 0.3 * lfade + (pore - 0.5) * 0.25 * pfade, 0.0));
+  float crease = (1.0 - smoothstep(0.0, 0.2, lc.y)) * lfade;
+  float lface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  // Burnish lightens faces toward the eye and darkens the silhouettes.
+  float burn = mix(0.5, 1.2, pow(lface, 0.7));
+  float lvar = mix(1.0, 0.88 + 0.24 * lc.z, lfade);
+  diffuseColor.rgb *= burn * lvar * (1.0 - 0.55 * crease) * (1.0 - 0.25 * pfade * smoothstep(0.55, 0.3, pore));
+  roughnessFactor = clamp(mix(0.4, 0.65, 0.5 * crease + 0.5 * pore), 0.35, 0.7);
+}
+#endif
+#ifdef CARBON
+{
+  // Twill 2x2: each tow runs over two crossings, then under two.
+  vec2 cp = vObj.xy / 0.024;
+  vec2 ci = floor(cp), cl = fract(cp);
+  float cfade = 1.0 - smoothstep(0.3, 0.8, max(fwidth(cp.x), fwidth(cp.y)));
+  float horiz = step(mod(ci.x + ci.y, 4.0), 1.5);
+  float across = horiz > 0.5 ? cl.y : cl.x;
+  // Each tow is a flat bundle with rounded edges.
+  float bulge = sqrt(max(1.0 - pow(2.0 * across - 1.0, 2.0), 0.0));
+  // Fibres shine when they lie across the light, so tow sets swap brightness as it turns.
+  vec3 ct = horiz > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+  ct = normalize(ct - normal * dot(ct, normal));
+  vec3 ch = normalize(normalize(vec3(-0.45, 0.6, 0.66)) + normalize(vViewPosition));
+  float aniso = pow(1.0 - abs(dot(ct, ch)), 6.0);
+  float tow = mix(0.12, 1.0, aniso) * mix(0.55, 1.0, bulge);
+  diffuseColor.rgb *= mix(0.45, tow, cfade);
+  cSpec = aniso * bulge * cfade;
+}
+#endif
+#ifdef EYE
+{
+  vec2 sp = vObj.xy;
+  float eface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  float rimv = pow(1.0 - eface, 1.3);
+  // Red veins branch from the rim and thin out toward the iris.
+  vec2 vq = sp * 6.0 + vec2(fNoise(sp * 3.0), fNoise(sp * 3.0 + 4.0)) * 2.2;
+  float vn = smoothstep(0.72, 0.97, fRidge(vq)) + 0.8 * smoothstep(0.78, 0.98, fRidge(vq * 2.4 + 7.0));
+  vec3 ec = diffuseColor.rgb;
+  ec = mix(ec, ec * vec3(1.0, 0.62, 0.55), rimv * 0.85);
+  ec = mix(ec, vec3(0.5, 0.02, 0.015), clamp(vn, 0.0, 1.0) * clamp(0.3 + 1.5 * rimv, 0.0, 1.0));
+  vec2 id = sp - (uIris.xy + uLook);
+  float ir = uIris.z, r = length(id);
+  float aa = max(fwidth(r), 0.002);
+  float iris = 1.0 - smoothstep(ir - aa, ir + aa, r);
+  vec2 dir = id / max(r, 1e-4);
+  // Fibres run radially, so the noise reads the angle only.
+  float fib = fNoise(dir * 8.0 + r * 3.0) * 0.55 + fNoise(dir * 21.0 + 3.0) * 0.45;
+  float rr = r / ir;
+  vec3 hazel = mix(uIrisA, uIrisB, smoothstep(0.3, 0.85, rr));
+  vec3 ic = hazel * (0.45 + 1.3 * fib);
+  ic *= mix(1.0, 0.12, smoothstep(0.78, 0.98, rr));
+  float pr = ir * (0.34 + 0.05 * uMotion * sin(uTime * 0.9));
+  float pupil = 1.0 - smoothstep(pr - aa, pr + aa, r);
+  ic = mix(ic, vec3(0.002), pupil);
+  ec = mix(ec, ic, iris);
+  diffuseColor.rgb = ec;
+  // The cornea domes over the iris and shines wet.
+  normal = normalize(normal + vec3(id / ir * 0.5 * iris, 0.0));
+  roughnessFactor = mix(0.3, 0.1, iris);
+  eGlint = smoothstep(ir * 0.17, ir * 0.1, length(id - vec2(-0.4, 0.42) * ir)) * iris;
+}
 #endif`;
+// The creepy materials each carry one flag that sets one define.
+const CREEP = ['eye'];
+// Iris pairs in linear light: amber, ice blue, green, brown, violet, grey, odd red.
+const IRISES = [
+  [[0.5, 0.3, 0.06], [0.08, 0.3, 0.3]],
+  [[0.35, 0.55, 0.75], [0.04, 0.12, 0.3]],
+  [[0.45, 0.42, 0.08], [0.03, 0.22, 0.06]],
+  [[0.22, 0.09, 0.03], [0.06, 0.025, 0.01]],
+  [[0.4, 0.2, 0.6], [0.1, 0.03, 0.22]],
+  [[0.45, 0.48, 0.5], [0.1, 0.12, 0.14]],
+  [[0.7, 0.08, 0.04], [0.2, 0.01, 0.01]],
+];
+let irisN = 0;
 function foilCompile(shader) {
   Object.assign(shader.uniforms, this.userData.u);
+  if (this.userData.cloud) shader.vertexShader = '#define CLOUD\n' + shader.vertexShader;
+  shader.vertexShader = CREEP.map(k => this.userData[k] ? `#define ${k.toUpperCase()}\n` : '').join('') + shader.vertexShader;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\n' + FOIL_VP)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + FOIL_VN)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FOIL_VB);
-  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + shader.fragmentShader
+  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.water ? '#define WATER\n' : '') + (this.userData.noseam ? '#define NOSEAM\n' : '') + (this.userData.sss ? `#define SSS ${this.userData.sss}\n` : '') + (this.userData.lava ? '#define LAVA\n' : '') + (this.userData.cord ? '#define CORD\n' : '') + (this.userData.leather ? '#define LEATHER\n' : '') + (this.userData.carbon ? '#define CARBON\n' : '') + CREEP.map(k => this.userData[k] ? `#define ${k.toUpperCase()}\n` : '').join('') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FOIL_FP)
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FOIL_FN);
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FOIL_FN)
+    .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + CLOUD_FN)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#ifdef LAVA
+{
+  // Heat peaks at the crack core and bleeds into the crust edges.
+  vec2 lc = lavaCell(vObj.xy * 4.6);
+  float bleed = exp(-lc.x * 9.0);
+  // The seam edge softens by one pixel, so thin cracks never break up.
+  float aa = fwidth(lc.x);
+  // Hot rivers run through some cracks; the rest cool to dull red.
+  float river = smoothstep(0.3, 0.7, fNoise(vObj.xy * 1.6 + vec2(uTime * 0.03, 0.0)));
+  float pulse = 0.85 + 0.15 * sin(uTime * 1.3 + lc.y * 6.2831853);
+  // Hot seams run wide and pale; cool seams run thin and red.
+  float sw = mix(0.022, 0.06, river);
+  float core = 1.0 - smoothstep(sw - aa, sw + aa, lc.x);
+  float hotC = 1.0 - smoothstep(0.0, sw * 0.6, lc.x);
+  vec3 coreC = mix(vec3(0.6, 0.04, 0.0), vec3(1.0, 0.36, 0.04), river);
+  coreC = mix(coreC, vec3(1.0, 0.8, 0.45), hotC * river);
+  totalEmissiveRadiance += coreC * core * mix(1.6, 5.0, river) * pulse;
+  totalEmissiveRadiance += vec3(0.6, 0.05, 0.0) * bleed * bleed * mix(0.2, 1.2, river) * pulse;
+  // A faint hot rim keeps the letter's outline readable on the dark.
+  float rim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  totalEmissiveRadiance += vec3(0.9, 0.18, 0.02) * pow(rim, 3.0) * 0.5;
 }
-const foilKey = () => 'balloon-foil', holoKey = () => 'balloon-holo';
+#endif
+#ifdef WATER
+{
+  // Caustic lines wander through the water.
+  vec2 cp = vObj.xy * 8.0;
+  float ca = fNoise(cp + vec2(uTime * 0.35, uTime * 0.2));
+  float cb = fNoise(cp * 1.13 + 5.2 - vec2(uTime * 0.25, -uTime * 0.3));
+  float caus = pow(1.0 - abs(ca - cb), 10.0);
+  // Small bubbles rise slowly inside.
+  vec2 bp = vObj.xy * 7.0 - vec2(0.0, uTime * 0.18);
+  vec2 bc = floor(bp), bf = fract(bp);
+  float bh = fract(sin(dot(bc, vec2(41.3, 289.1))) * 43758.5);
+  vec2 bo = vec2(fract(bh * 13.7), fract(bh * 71.3)) * 0.6 + 0.2;
+  float br = 0.05 + 0.07 * fract(bh * 5.1);
+  float bd = length(bf - bo);
+  float ring = step(0.72, bh) * (smoothstep(br, br * 0.7, bd) - smoothstep(br * 0.7, br * 0.45, bd));
+  float cface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  totalEmissiveRadiance += vec3(0.75, 0.95, 1.0) * (caus * 0.4 * cface + ring * 0.9);
+}
+#endif
+#ifdef GLITTER
+  totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0), 0.5) * min(gSpark, 2.0) * 0.8;
+#endif
+#ifdef CARBON
+  totalEmissiveRadiance += vec3(0.55, 0.6, 0.7) * cSpec * 0.12;
+#endif
+#ifdef EYE
+  totalEmissiveRadiance += vec3(1.0, 0.97, 0.92) * eGlint * 2.5;
+#endif
+#ifdef SSS
+{
+  // Light scatters inside the rubber, most where the skin faces the eye.
+  float sface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  totalEmissiveRadiance += diffuseColor.rgb * SSS * (0.3 + 0.7 * pow(sface, 1.5));
+}
+#endif
+#ifdef GLOW
+{
+  // Thick parts hold more light, so the core burns near white.
+  float face = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  float thick = smoothstep(0.015, 0.13, abs(vObj.z));
+  float core = thick * pow(face, 1.3);
+  vec3 hue = diffuseColor.rgb;
+  // Thin edges stay deep and saturated.
+  vec3 edge = hue * hue * 1.6;
+  vec3 hot = mix(hue * 2.2, vec3(1.0, 0.98, 0.92) * 2.4, 0.55);
+  diffuseColor.rgb *= 0.25;
+  totalEmissiveRadiance += mix(edge * (0.5 + 0.8 * face), hot, core * core);
+}
+#endif`);
+}
 function foilUniforms() {
   return {
     uInfl: { value: 1 }, uCrumple: { value: 0 }, uSize: { value: 1 }, uCrinkle: { value: 1 },
     uDent: { value: new THREE.Vector4(0, 0, 0, 0.1) }, uRip: { value: new THREE.Vector4(0, 0, 0, 0) },
+    // Cloud only: the eye and the sun in object space, and the letter's field.
+    uCam: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(0, 1, 0) },
+    uSdf: { value: null }, uSdfBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uCap: { value: 140 }, uTime: cloudTime, uMotion: motion,
+    uLook: { value: new THREE.Vector2() }, uIris: { value: new THREE.Vector3(0, 0, 0.16) }, uIrisA: { value: new THREE.Vector3() }, uIrisB: { value: new THREE.Vector3() },
   };
+}
+// The cloud drifts on the sim clock, so it rests when the loop rests.
+const cloudTime = { value: 0 };
+// Creepy motion rests under reduced motion.
+const motion = { value: 1 };
+// The sun sits high, to the left and in front.
+const SUN_W = [-0.3, 0.9, 0.3];
+// One byte per texel holds the field, 64 px each way.
+function sdfTex(g) {
+  if (!g.tex) {
+    const b = new Uint8Array(g.w * g.h);
+    for (let i = 0; i < b.length; i++) b[i] = clamp(Math.round(128 + (g.sd[i] / 64) * 127), 0, 255);
+    g.tex = new THREE.DataTexture(b, g.w, g.h, THREE.RedFormat, THREE.UnsignedByteType);
+    g.tex.magFilter = g.tex.minFilter = THREE.LinearFilter;
+    g.tex.needsUpdate = true;
+  }
+  return g.tex;
+}
+// This aims a cloud letter's eye and sun in its own object space.
+const tmpM = { m: null, v: null };
+function cloudAim(u, mesh, g, cam) {
+  tmpM.m ||= new THREE.Matrix4();
+  tmpM.v ||= new THREE.Vector3();
+  mesh.updateMatrixWorld();
+  const inv = tmpM.m.copy(mesh.matrixWorld).invert();
+  u.uCam.value.copy(cam.position).applyMatrix4(inv);
+  u.uSun.value.set(...SUN_W).transformDirection(inv);
+  u.uSdf.value = sdfTex(g);
+  u.uSdfBox.value.set(g.cx, g.cy, g.w, g.h);
+  u.uCap.value = capPx;
 }
 function foilMat(kind, u) {
   const f = FOILS[kind];
-  const m = new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: f.rough, envMapIntensity: 1.25 });
-  m.color.setRGB(...linear(...f.col));
+  const col = f.cycle ? f.cycle[(f.ci ?? 0) % f.cycle.length] : f.col;
+  const m = new THREE.MeshPhysicalMaterial({ metalness: f.metal ?? 1, roughness: f.rough, envMapIntensity: f.envI ?? 1.25 });
+  m.color.setRGB(...linear(...col));
+  if (f.coat) { m.clearcoat = f.coat; m.clearcoatRoughness = f.coatRough ?? 0.22; }
   if (f.holo) {
     m.iridescence = 1;
     m.iridescenceIOR = 1.5;
@@ -900,8 +1418,35 @@ function foilMat(kind, u) {
   }
   m.userData.u = u;
   m.userData.holo = !!f.holo;
+  m.userData.glitter = !!f.glitter;
+  m.userData.lit = !!f.lit;
+  m.userData.cloud = !!f.cloud;
+  m.userData.water = !!f.water;
+  m.userData.lava = !!f.lava;
+  m.userData.cord = !!f.cord;
+  m.userData.leather = !!f.leather;
+  m.userData.carbon = !!f.carbon;
+  for (const k of CREEP) m.userData[k] = !!f[k];
+  // Light passes into clear and rubber skins and tints on the way.
+  if (f.trans) {
+    m.transmission = f.trans;
+    m.ior = f.ior ?? 1.5;
+    m.thickness = f.thick ?? 0.25;
+    m.attenuationColor.setRGB(...linear(...(f.att ?? f.col)));
+    m.attenuationDistance = f.attD ?? 0.5;
+  }
+  if (f.sheen) {
+    m.sheen = f.sheen;
+    m.sheenRoughness = f.sheenRough ?? 0.4;
+    m.sheenColor.setRGB(...linear(...(f.sheenCol ?? col)));
+  }
+  m.userData.noseam = f.seam === false;
+  m.userData.sss = f.sss ? f.sss.toFixed(3) : '';
+  // The smoke blends over the room behind it.
+  if (f.cloud) m.transparent = true;
+  m.userData.pleat = (f.pleat ?? 1).toFixed(3);
   m.onBeforeCompile = foilCompile;
-  m.customProgramCacheKey = f.holo ? holoKey : foilKey;
+  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : f.water ? 'water' : f.lava ? 'lava' : f.cord ? 'cord' : f.leather ? 'leather' : f.carbon ? 'carbon' : CREEP.find(k => f[k]) || 'foil'}-${m.userData.pleat}${m.userData.noseam ? '-ns' : ''}${m.userData.sss ? '-s' + m.userData.sss : ''}`;
   return m;
 }
 
@@ -954,20 +1499,6 @@ void main() {
   float core = exp(-dot(vUv, vUv) * 28.0);
   gl_FragColor = vec4(uCol * (rays + core * 1.4), 1.0);
 }`;
-const PUFF_VS = `
-attribute float aFade;
-varying vec2 vUv;
-varying float vFade;
-void main() { vUv = uv * 2.0 - 1.0; vFade = aFade; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`;
-const PUFF_FS = `
-uniform vec3 uCol;
-varying vec2 vUv;
-varying float vFade;
-void main() {
-  // Each puff is a soft round cloud of escaping air.
-  float a = smoothstep(1.0, 0.1, length(vUv));
-  gl_FragColor = vec4(uCol * a * a * vFade, 1.0);
-}`;
 const FLASH_VS = `
 varying vec2 vUv;
 void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -995,6 +1526,11 @@ const SMAX = 0.92, GAP = 0.085, SPACE = 0.42, LINE = 1.5, MAXTOK = 24, ROPE_N = 
 
 function makeLetter(g) {
   const u = foilUniforms(), mesh = new THREE.Mesh(g.geo, foilMat(foil, u));
+  u.uIris.value.set(...irisOf(g));
+  // Each eye gets the next iris colour, inner ring then outer ring.
+  const [ia, ib] = IRISES[irisN++ % IRISES.length];
+  u.uIrisA.value.set(...ia);
+  u.uIrisB.value.set(...ib);
   mesh.visible = false;
   scene.add(mesh);
   const L = {
@@ -1007,8 +1543,8 @@ function makeLetter(g) {
   letters.push(L);
   return L;
 }
-function setFoil(L, kind) {
-  if (L.kind === kind) return;
+function setFoil(L, kind, force) {
+  if (L.kind === kind && !force) return;
   const old = L.mesh.material;
   L.mesh.material = foilMat(kind, L.u);
   old.dispose();
@@ -1190,6 +1726,7 @@ function pop(L) {
   popSound(pan(L.x), Math.sqrt(0.7 / L.size));
   confettiBurst(L);
   flashAt(L.x, L.y, L.size, L.kind);
+  //fxBurst(L);
   // The blast shoves the neighbours.
   for (const o of letters) {
     if (o === L || !o.solid) continue;
@@ -1207,7 +1744,7 @@ function deflate(L, lx, ly) {
   L.state = reduce ? 'sink' : 'zoom';
   if (reduce) L.solid = false;
   L.t = 0;
-  L.zDur = reduce ? 0.6 : rnd(1.7, 2.2);
+  L.zDur = reduce ? 0.6 : rnd(3, 3.8);
   // The first push points away from the hole.
   const [gx, gy] = sdfGrad(L.g, lx, ly), c = Math.cos(L.a), s = Math.sin(L.a);
   L.hole = [lx, ly];
@@ -1258,46 +1795,83 @@ function gust(k) {
   });
 }
 let kbdRub = 0;
+// The backdrop fades to the new material's room.
+const bgFade = { t: 1 };
+function bgStep(dt) {
+  if (bgFade.t >= 1) return;
+  bgFade.t = Math.min(1, bgFade.t + dt / (reduce ? 0.01 : 0.9));
+  tmpC ||= new THREE.Color();
+  const u = bgMat.uniforms, [top, low, haze] = FOILS[foil].bg, k = Math.min(1, dt * 5) + (bgFade.t >= 1 ? 1 : 0);
+  for (const [c, v] of [[u.uTop.value, top], [u.uLow.value, low], [u.uHaze.value, haze]]) c.lerp(tmpC.setRGB(...linear(...v)), Math.min(1, k));
+}
+let tmpC = null;
 function chooseFoil(kind) {
+  const f = FOILS[kind], roll = f.cycle && foil === kind;
+  if (roll) f.ci = ((f.ci ?? 0) + 1) % f.cycle.length;
   foil = kind;
+  if (scene && pmrem) scene.environment = envFor(kind);
+  bgFade.t = 0;
   try { localStorage.setItem(FOIL_KEY, kind); } catch (err) { /* storage is optional */ }
   // The new foil sweeps across the word, letter by letter.
   const ls = word.filter(t => !t.space);
-  ls.forEach((L, i) => { L.swap = { at: simT + i * 0.06, kind }; });
+  ls.forEach((L, i) => { L.swap = { at: simT + i * 0.06, kind, force: roll }; });
   poke();
 }
 
 /* ---------- confetti and flashes ---------- */
-const CMAX = 900;
-let conf = null, flashes = [], stars = null, puffs = null;
-const PMX = 90;
-// Air jets out of the hole as a trail of puffs.
+// A yarn strand is a thin tube along a short loose curl.
+function yarnGeo() {
+  const pts = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    pts.push(new THREE.Vector3(t - 0.5, Math.sin(t * 7) * 0.12, Math.cos(t * 5) * 0.1));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.035, 5, false);
+}
+// An eyeball looks along its local +y pole; the instance colour is the iris.
+function eyeBitMat() {
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.25, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03 });
+  // USE_UV makes three pass the sphere's uv as vUv.
+  m.defines = { USE_UV: '' };
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `
+float lat = vUv.y, lon = vUv.x * 6.2832;
+// Red veins creep from the back toward the iris.
+float vein = smoothstep(0.92, 1.0, abs(sin(lon * 9.0 + sin(lat * 23.0) * 1.5))) * smoothstep(0.35, 0.8, lat) * (1.0 - smoothstep(0.82, 0.86, lat));
+vec3 eyeCol = mix(vec3(0.93, 0.9, 0.86), vec3(0.65, 0.06, 0.05), vein * 0.8);
+// Iris fibres radiate from the pupil; the rim is darker.
+float fib = 0.75 + 0.25 * sin(lon * 40.0);
+vec3 iris = vColor * fib * mix(0.45, 1.0, smoothstep(0.86, 0.9, lat));
+eyeCol = mix(eyeCol, iris, smoothstep(0.855, 0.865, lat));
+eyeCol = mix(eyeCol, vec3(0.01), smoothstep(0.935, 0.945, lat));
+diffuseColor.rgb = eyeCol;`);
+  };
+  return m;
+}
+const CMAX = 900, EMAX = 120, YMAX = 400;
+let conf = null, eyes = null, yarn = null, flashes = [], stars = null;
+// One store holds a crowd of tumbling bits on one instanced mesh.
+function makeBits(mesh, max, k) {
+  return {
+    mesh, n: 0, max, k, p: new Float32Array(max * 3), v: new Float32Array(max * 3), ax: new Float32Array(max * 3),
+    ang: new Float32Array(max), spin: new Float32Array(max), size: new Float32Array(max), life: new Float32Array(max), ph: new Float32Array(max),
+    m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Vector3(), v3: new THREE.Vector3(), sc: new THREE.Vector3(), tc: new THREE.Color(),
+  };
+}
+// Air jets out of the hole into the fluid.
 function puffFrom(L) {
-  if (puffs.items.length >= PMX) return;
   const [hx, hy] = L.hole, c = Math.cos(L.a), s = Math.sin(L.a), k = L.k;
   const sp = Math.hypot(L.vx, L.vy) || 1;
-  puffs.items.push({
-    x: L.x + (hx * c - hy * s) * k, y: L.y + (hx * s + hy * c) * k, z: 0.06,
-    vx: (-L.vx / sp) * 0.5 + rnd(-0.15, 0.15), vy: (-L.vy / sp) * 0.5 + rnd(-0.15, 0.15),
-    t: 0, life: rnd(0.4, 0.6), s: rnd(0.07, 0.11) * L.size, a: rnd(0.26, 0.38),
-  });
-}
-function stepPuffs(dt) {
-  const it = puffs.items, M = conf.m, q = conf.q, e = conf.e, sc = conf.sc, fade = puffs.fade;
-  let n = 0;
-  for (let i = it.length - 1; i >= 0; i--) { it[i].t += dt; if (it[i].t > it[i].life) it.splice(i, 1); }
-  q.identity();
-  for (const p of it) {
-    const f = p.t / p.life, z = p.s * (1 + 3 * f);
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    M.compose(e.set(p.x, p.y, p.z), q, sc.set(z, z, z));
-    puffs.mesh.setMatrixAt(n, M);
-    fade.array[n++] = p.a * (1 - f) * (1 - f);
-  }
-  puffs.mesh.count = n;
-  puffs.mesh.instanceMatrix.needsUpdate = true;
-  fade.needsUpdate = true;
+  const cloud = FOILS[L.kind].cloud;
+  // Each material breathes out its own stuff: smoke, water, green glow or air.
+  const merc = L.kind === 'chrome', wet = !!FOILS[L.kind].water || merc, hot = L.kind === 'lava', rub = L.kind === 'latex' || L.kind === 'leather', race = L.kind === 'carbon', fleck = L.kind === 'glitter', orb = L.kind === 'eye', lint = L.kind === 'cord', lit = L.kind === 'glow' || hot, air = !cloud && !wet && !lit && !rub && !race && !orb && !lint;
+  const ox = L.x + (hx * c - hy * s) * k, oy = L.y + (hx * s + hy * c) * k;
+  if (fleck) glitterJet(L, ox, oy, -L.vx / sp, -L.vy / sp);
+  if (orb) eyeJet(L, ox, oy, -L.vx / sp, -L.vy / sp);
+  if (lint) yarnJet(L, ox, oy, -L.vx / sp, -L.vy / sp);
+  // Cigarette wisps leave slow and thin, so they rise and curl.
+  const jet = rub ? 0.4 : race ? 2.6 : 1.5;
+  fxSplat(L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, (-L.vx / sp) * jet, (-L.vy / sp) * jet, rub ? 0.018 : 0.04, air ? 0.6 : fleck || lint ? 0.15 : 0, cloud || hot ? 0.8 : race ? 0.6 : rub ? 0.3 : 0, wet ? 0.5 : 0, hot ? 0.35 : lit ? 0.7 : 0);
 }
 const SMX = 64;
 // Twinkles ride on the letter's front skin for a moment.
@@ -1349,8 +1923,45 @@ function confettiBurst(L) {
   }
   c.mesh.instanceColor.needsUpdate = true;
 }
-function stepConfetti(dt) {
-  const c = conf, M = c.m, q = c.q, e = c.e, v3 = c.v3;
+// A jet throws bits out of the hole: n per puff, with a size and colour picker.
+function jetBits(c, x, y, dx, dy, n, sp0, sp1, sz, life, spin, colour) {
+  const col = c.tc;
+  for (let i = 0; i < n && c.n < c.max; i++) {
+    const j = c.n++, sp = rnd(sp0, sp1), ra = rnd(-0.5, 0.5), cr = Math.cos(ra), sr = Math.sin(ra);
+    c.p.set([x, y, rnd(-0.02, 0.02)], j * 3);
+    c.v.set([(dx * cr - dy * sr) * sp, (dx * sr + dy * cr) * sp + 0.2, rnd(-0.4, 0.4)], j * 3);
+    const ax = rnd(-1, 1), ay = rnd(-1, 1), az = rnd(-1, 1), al = Math.hypot(ax, ay, az) || 1;
+    c.ax.set([ax / al, ay / al, az / al], j * 3);
+    c.ang[j] = rnd(0, TAU);
+    c.spin[j] = rnd(spin * 0.4, spin) * (Math.random() < 0.5 ? -1 : 1);
+    c.size[j] = sz * rnd(0.7, 1.3);
+    c.life[j] = life * rnd(0.8, 1.2);
+    c.ph[j] = rnd(0, TAU);
+    colour(col);
+    c.mesh.setColorAt(j, col);
+  }
+  c.mesh.instanceColor.needsUpdate = true;
+}
+// Glitter flakes take the word's colour; some flash silver.
+function glitterJet(L, x, y, dx, dy) {
+  const base = linear(...FOILS[L.kind].col);
+  jetBits(conf, x, y, dx, dy, reduce ? 1 : 3, 0.6, 1.6, 0.0095 * (L.size / 0.8), 1.9, 26,
+    col => Math.random() < 0.3 ? col.setRGB(0.95, 0.95, 0.97) : col.setRGB(...base.map(v => v * rnd(0.8, 1.1))));
+}
+// Eyeballs roll out now and then, each with its own iris colour.
+function eyeJet(L, x, y, dx, dy) {
+  if (Math.random() > (reduce ? 0.12 : 0.35)) return;
+  jetBits(eyes, x, y, dx, dy, 1, 0.8, 1.8, 0.075 * (L.size / 0.8), 2.6, 9,
+    col => col.setRGB(...IRISES[Math.floor(Math.random() * IRISES.length)][0]));
+}
+// Corduroy sheds curly strands of its own yarn.
+function yarnJet(L, x, y, dx, dy) {
+  const base = linear(...FOILS[L.kind].col);
+  jetBits(yarn, x, y, dx, dy, reduce ? 1 : 2, 0.3, 1, 0.07 * (L.size / 0.8), 3.4, 5,
+    col => col.setRGB(...base.map(v => v * rnd(0.75, 1.15))));
+}
+function stepBits(c, dt) {
+  const K = c.k, M = c.m, q = c.q, e = c.e, v3 = c.v3;
   for (let j = 0; j < c.n; j++) {
     c.life[j] -= dt;
     const o = j * 3;
@@ -1367,10 +1978,9 @@ function stepConfetti(dt) {
       j--;
       continue;
     }
-    // Foil flutters down with heavy drag and a side-to-side sway.
-    const dr = Math.exp(-2.4 * dt);
-    c.v[o] = c.v[o] * dr + Math.sin(simT * 6 + c.ph[j]) * 1.1 * dt;
-    c.v[o + 1] = c.v[o + 1] * dr - 2.1 * dt;
+    const dr = Math.exp(-K.drag * dt);
+    c.v[o] = c.v[o] * dr + Math.sin(simT * 6 + c.ph[j]) * K.sway * dt;
+    c.v[o + 1] = c.v[o + 1] * dr - K.grav * dt;
     c.v[o + 2] = c.v[o + 2] * dr;
     c.p[o] += c.v[o] * dt;
     c.p[o + 1] += c.v[o + 1] * dt;
@@ -1378,7 +1988,7 @@ function stepConfetti(dt) {
     c.ang[j] += c.spin[j] * dt;
     const s = c.size[j] * Math.min(1, c.life[j] / 0.5);
     q.setFromAxisAngle(v3.set(c.ax[o], c.ax[o + 1], c.ax[o + 2]), c.ang[j]);
-    M.compose(e.set(c.p[o], c.p[o + 1], c.p[o + 2]), q, c.sc.set(s, s * 0.62, s));
+    M.compose(e.set(c.p[o], c.p[o + 1], c.p[o + 2]), q, c.sc.set(s, s * K.sy, s));
     c.mesh.setMatrixAt(j, M);
   }
   c.mesh.count = c.n;
@@ -1399,6 +2009,10 @@ const H = 1 / 120, KH = 8, CAIR = 1.7, CQ = 0.9, KR = 12, CR = 2.6, KC = 90, VMA
 let acc = 0;
 const contactT = new Map(), ghost = new Set(), PAIR = 1048576;
 const inertia = L => (0.34 * L.k) ** 2;
+// A letter is held while the pointer grips it.
+const isHeld = L => ptr.on && ptr.mode === 'touch' && ptr.L === L;
+// A held letter acts heavy: others get pushed, it barely moves.
+const HELD_IM = 0.1, CN = 6;
 function force(L, px, py, fx, fy) {
   L.fx += fx;
   L.fy += fy;
@@ -1446,15 +2060,18 @@ function collide() {
     const vn = (A.vx - A.va * (py - A.y) - B.vx + B.va * (py - B.y)) * nx + (A.vy + A.va * (px - A.x) - B.vy - B.va * (px - B.x)) * ny;
     // Closing contacts bounce at once.
     // Resting contacts lean on a soft spring.
+    const ima = isHeld(A) ? HELD_IM : 1, imb = isHeld(B) ? HELD_IM : 1;
     if (vn < 0) {
       const ia = inertia(A), ib = inertia(B), ra = (px - A.x) * ny - (py - A.y) * nx, rb = (px - B.x) * ny - (py - B.y) * nx;
-      const jn = (-1.45 * vn) / (2 + (ra * ra) / ia + (rb * rb) / ib);
-      A.vx += nx * jn; A.vy += ny * jn; A.va += (ra * jn) / ia;
-      B.vx -= nx * jn; B.vy -= ny * jn; B.va -= (rb * jn) / ib;
+      const jn = (-1.2 * vn) / (ima + imb + (ra * ra * ima) / ia + (rb * rb * imb) / ib);
+      A.vx += nx * jn * ima; A.vy += ny * jn * ima; A.va += (ra * jn * ima) / ia;
+      B.vx -= nx * jn * imb; B.vy -= ny * jn * imb; B.va -= (rb * jn * imb) / ib;
     }
-    const F = KC * Math.min(pool.pen, 0.08);
-    force(A, px, py, nx * F, ny * F);
-    force(B, px, py, -nx * F, -ny * F);
+    // Damping along the normal stops resting stacks from buzzing.
+    const vnAfter = vn < 0 ? -0.2 * vn : vn;
+    const F = Math.max(0, KC * Math.min(pool.pen, 0.08) - CN * vnAfter);
+    force(A, px, py, nx * F * ima, ny * F * ima);
+    force(B, px, py, -nx * F * imb, -ny * F * imb);
     const v = -vn;
     const last = contactT.get(key) ?? -1;
     if (simT - last > 0.18 && v > 0.3) {
@@ -1483,14 +2100,17 @@ function walls(L) {
     const vn = (L.vx - L.va * (py - L.y)) * nx + (L.vy + L.va * (px - L.x)) * ny;
     // A letter moving into a wall bounces off it at once.
     if (vn < 0) {
-      const I = inertia(L), arm = (px - L.x) * ny - (py - L.y) * nx, j = (-1.5 * vn) / (1 + (arm * arm) / I);
+      const I = inertia(L), arm = (px - L.x) * ny - (py - L.y) * nx, j = (-1.3 * vn) / (1 + (arm * arm) / I);
       L.vx += nx * j;
       L.vy += ny * j;
       L.va += (arm * j) / I;
       hit = Math.max(hit, -vn);
     }
-    L.x += nx * deep[k] * 0.5;
-    L.y += ny * deep[k] * 0.5;
+    // A soft damped spring pushes the letter out, with a small correction.
+    const vnw = Math.max(vn, 0), Fw = Math.max(0, 60 * Math.min(deep[k], 0.08) - 6 * vnw);
+    force(L, px, py, nx * Fw, ny * Fw);
+    L.x += nx * deep[k] * 0.12;
+    L.y += ny * deep[k] * 0.12;
     if (k === 3 && (L.state === 'limp' || L.state === 'sink')) { L.onFloor = true; L.vx *= 0.96; }
   }
   if (hit > 0.45 && simT - (L.wallT || -1) > 0.2) bumpSound(pan(L.x), hit * 0.8, 0.85 * Math.sqrt(0.7 / L.size));
@@ -1512,7 +2132,7 @@ function paddle(L, x, y) {
   const vcx = L.vx - L.va * (py - L.y), vcy = L.vy + L.va * (px - L.x);
   const vrel = (ptr.vx - vcx) * nx + (ptr.vy - vcy) * ny;
   if (vrel > 0) {
-    const j = (1.4 * vrel) / (1 + (arm * arm) / inertia(L));
+    const j = (1.3 * vrel) / (1 + (arm * arm) / inertia(L));
     L.vx += nx * j;
     L.vy += ny * j;
     L.va += (arm * j) / inertia(L);
@@ -1521,9 +2141,9 @@ function paddle(L, x, y) {
     if (j > 0.35 && simT - (L.batT || -1) > 0.15) bumpSound(pan(L.x), j * 1.1, Math.sqrt(0.7 / L.size));
     L.batT = simT;
   }
-  const push = Math.min(pen, 0.05) * 0.5;
-  L.x += nx * push;
-  L.y += ny * push;
+  // A soft force pushes the letter out of the paddle.
+  const Fp = 60 * Math.min(pen, 0.05);
+  force(L, px, py, nx * Fp, ny * Fp);
 }
 function integrate(L, h) {
   const am = reduce ? 0 : ambient;
@@ -1534,8 +2154,18 @@ function integrate(L, h) {
     L.vx += L.kick.vx; L.vy += L.kick.vy; L.va += L.kick.va; L.wobV += 1.5; L.kick = null;
     bumpSound(pan(L.x), 0.9, Math.sqrt(0.7 / L.size));
   }
-  if (L.swap && simT >= L.swap.at) { setFoil(L, L.swap.kind); L.wobV += 2.2; L.vyaw += rnd(-2, 2); L.swap = null; sparkle(L, 3); }
-  if (L.state === 'grow' || L.state === 'float') {
+  if (L.swap && simT >= L.swap.at) { setFoil(L, L.swap.kind, L.swap.force); L.wobV += 2.2; L.vyaw += rnd(-2, 2); L.swap = null; sparkle(L, 3); }
+  const held = isHeld(L);
+  if (held && L.transit) L.transit = false;
+  if (held && (L.state === 'grow' || L.state === 'float')) {
+    // A held letter drops its home spring and drift, and turns round the grip.
+    ax -= drag * L.vx;
+    ay -= drag * L.vy;
+    al += -KR * L.a - (CR * (reduce ? 2.4 : 1) + 5) * L.va;
+    L.size += (L.sizeT - L.size) * Math.min(1, h * 5);
+    if (L.a > Math.PI) L.a -= TAU;
+    if (L.a < -Math.PI) L.a += TAU;
+  } else if (L.state === 'grow' || L.state === 'float') {
     const bx = L.hx + am * 0.014 * Math.sin(simT * 0.73 * L.f + L.ph);
     const by = L.hy + am * 0.032 * Math.sin(simT * 1.62 * L.f + L.ph2);
     if (L.transit && Math.hypot(L.hx - L.x, L.hy - L.y) < 0.12 * L.sizeT) L.transit = false;
@@ -1639,6 +2269,289 @@ function substep(h, f) {
   for (const r of ropes) stepRope(r, h);
 }
 
+/* ---------- fluid overlay ---------- */
+// The shared 2D fluid runs in the three.js context, over the scene.
+// Dye channels: r is air, g is smoke, b is water.
+const FX_MAX = 16, FX_LIVE = 14000;
+// Per material: smoke shadow, smoke light, glow edge, glow core, wet body, wet rim.
+const FX_TINT = {
+  base: [[0.46, 0.48, 0.58], [1, 0.98, 0.96], [0.2, 1, 0.35], [0.85, 1, 0.8], [0.5, 0.86, 1], [1, 1, 1]],
+  // Carbon blows hard grey exhaust, like a race car.
+  carbon: [[0.08, 0.085, 0.1], [0.42, 0.44, 0.48], [0.2, 1, 0.35], [0.85, 1, 0.8]],
+  // Chrome spits beads of liquid mercury: dark bodies, mirror rims.
+  chrome: [[0.46, 0.48, 0.58], [1, 0.98, 0.96], [0.2, 1, 0.35], [0.85, 1, 0.8], [0.16, 0.17, 0.19], [0.95, 0.97, 1]],
+  // Latex and leather breathe thin blue-grey cigarette smoke.
+  latex: [[0.3, 0.33, 0.4], [0.78, 0.8, 0.86], [0.2, 1, 0.35], [0.85, 1, 0.8]],
+  leather: [[0.3, 0.33, 0.4], [0.78, 0.8, 0.86], [0.2, 1, 0.35], [0.85, 1, 0.8]],
+  // Lava breathes sooty smoke and orange embers.
+  lava: [[0.05, 0.035, 0.03], [0.32, 0.22, 0.18], [1, 0.28, 0.02], [1, 0.8, 0.35]],
+};
+const FX_SRC = /* glsl */`
+uniform int uN;
+uniform vec4 uS[16];
+uniform vec4 uV[16];
+uniform vec4 uD[16];
+float blob(int i, vec2 p) {
+  vec2 q = p - uS[i].xy;
+  return exp(-dot(q, q) / (uS[i].z * uS[i].z));
+}`;
+const FX_FORCE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outC;
+uniform sampler2D uVel, uDye;
+uniform float uDt;
+uniform vec2 uDomain;
+${FX_SRC}
+void main() {
+  vec2 p = vUv * uDomain, v = texture(uVel, vUv).xy;
+  vec4 d = texture(uDye, vUv);
+  v.y += uDt * (0.6 * d.g - 3.0 * d.b);
+  for (int i = 0; i < 16; i++) {
+    if (i >= uN) break;
+    v = mix(v, uV[i].xy, clamp(blob(i, p) * 0.7, 0.0, 1.0));
+  }
+  outC = vec4(v, 0.0, 1.0);
+}`;
+const FX_DYE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outC;
+uniform sampler2D uVel, uSrc;
+uniform vec4 uKeep;
+uniform vec2 uDomain;
+${FX_SRC}
+void main() {
+  vec2 p = vUv * uDomain;
+  vec4 d = texture(uSrc, vUv) * uKeep;
+  for (int i = 0; i < 16; i++) {
+    if (i >= uN) break;
+    d += uD[i] * blob(i, p);
+  }
+  outC = min(d, vec4(1.5));
+}`;
+const FX_DRAW = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outC;
+uniform sampler2D uDye;
+uniform vec2 uPx;
+uniform float uFade;
+// The word's material tints the smoke and the glow air.
+uniform vec3 uSmokeLo, uSmokeHi, uGlowLo, uGlowHi, uWetLo, uWetHi;
+${SMOKE}
+${smConsts({ absorb: 1.4, ambient: 0.3, powder: 0.45, multi: 1.0, g: 0.4 })}
+void main() {
+  vec4 dd = texture(uDye, vUv);
+  vec3 d = dd.rgb;
+  // Smoke lights from the upper left: the taps look toward the light.
+  vec2 toL = normalize(vec2(-0.6, 0.8)) * uPx * 6.0;
+  float tau = (texture(uDye, vUv + toL).g + texture(uDye, vUv + toL * 2.0).g) * 0.5 * smAbsorb;
+  float lit = smLight(tau, smMulti, smPowder, smAmbient);
+  float sa = 1.0 - exp(-d.g * 2.4);
+  vec4 smoke = vec4(mix(uSmokeLo, uSmokeHi, lit) * sa, sa);
+  // Plain air reads as bright cartoon puffs.
+  float aa = (1.0 - exp(-d.r * 3.0)) * 0.5;
+  vec4 air = vec4(vec3(1.0, 0.99, 0.97) * aa, aa);
+  float wa = smoothstep(0.02, 0.45, d.b) * 0.6;
+  vec2 gw = vec2(texture(uDye, vUv + vec2(uPx.x, 0.0)).b - texture(uDye, vUv - vec2(uPx.x, 0.0)).b,
+                 texture(uDye, vUv + vec2(0.0, uPx.y)).b - texture(uDye, vUv - vec2(0.0, uPx.y)).b);
+  float rim = clamp(length(gw) * 3.0, 0.0, 1.0) * smoothstep(0.02, 0.2, d.b);
+  vec3 wc = mix(uWetLo, uWetHi, rim);
+  float wo = clamp(wa + rim * 0.5, 0.0, 1.0);
+  vec4 water = vec4(wc * wo, wo);
+  vec4 o = water + (1.0 - water.a) * (smoke + (1.0 - smoke.a) * air);
+  // Glow air adds light: a green haze with a hot core.
+  float ga = 1.0 - exp(-dd.a * 2.5);
+  o.rgb += mix(uGlowLo, uGlowHi, ga * ga) * ga * 1.3;
+  o.a = max(o.a, ga * 0.25);
+  outC = o * uFade;
+}`;
+const FX_COPY = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outC;
+uniform sampler2D uTex;
+void main() { outC = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0); }`;
+let sceneWas = true;
+let fx = null, fxOff = false, fxLive = 0, fxDirty = false, fxKey = '', fxStale = true, fxNoBlit = false, fxBlitSure = false;
+const fxQ = [], fxA = { s: new Float32Array(FX_MAX * 4), v: new Float32Array(FX_MAX * 4), d: new Float32Array(FX_MAX * 4) };
+const fxLiveNow = () => !!fx && performance.now() < fxLive;
+const fxOn = () => fxLiveNow() && !reduce;
+// World units to the fluid's grid: the domain is the camera's view at z = 0.
+function fxSplat(x, y, vx, vy, r, air, smoke, water, glow = 0) {
+  if (reduce || fxOff || fxQ.length >= FX_MAX) return;
+  fxQ.push({ x: x + SW / 2, y: y + 1, vx, vy, r, air, smoke, water, glow });
+  fxLive = Math.max(fxLive, performance.now() + (smoke > 0.5 ? 1.5 * FX_LIVE : FX_LIVE));
+  if (!fx && !fxMake()) { fxQ.length = 0; return; }
+  wake();
+}
+function fxBurst(L) {
+  const f = FOILS[L.kind], z = L.size;
+  if (!f.cloud && !f.water) return;
+  const n = f.cloud ? 7 : 10;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + rnd(-0.3, 0.3), c = Math.cos(a), s = Math.sin(a);
+    if (f.cloud) fxSplat(L.x + c * 0.25 * z, L.y + s * 0.25 * z, c * rnd(0.6, 1.2), s * rnd(0.6, 1.2), 0.2 * z, 0, 1, 0);
+    else fxSplat(L.x + c * 0.12 * z, L.y + s * 0.12 * z, c * rnd(1.2, 2.6), s * rnd(1.2, 2.6) + 1, 0.045 * z, 0, 0, 0.9);
+  }
+}
+function fxMake() {
+  if (fxOff) return false;
+  try {
+    const gl = renderer.getContext();
+    if (gl.isContextLost()) return false;
+    const asp = SW / 2, long = 128;
+    const gw = asp >= 1 ? long : Math.max(24, Math.round(long * asp)), gh = asp >= 1 ? Math.max(24, Math.round(long / asp)) : long;
+    const fl = createFluid2DGL(gl, { width: gw, height: gh, domain: [SW, 2], vorticity: 2, damping: 0.4, jacobi: 10 });
+    const prog = fs => {
+      const p = uniforms(gl, program(gl, TRI_VS, fs));
+      if (!gl.getProgramParameter(p.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(p.f) || gl.getProgramInfoLog(p.p) || 'link failed');
+      return p;
+    };
+    fx = { fl, gw, gh, dye: fl.pair(), force: prog(FX_FORCE), src: prog(FX_DYE), draw: prog(FX_DRAW), copy: prog(FX_COPY), cache: null };
+    fxKey = SW.toFixed(3);
+    // The setup above changed GL state behind three's cache.
+    renderer.resetState();
+    return true;
+  } catch (err) {
+    console.error(err);
+    fxOff = true;
+    fx = null;
+    return false;
+  }
+}
+function fxCacheFree() {
+  if (fx?.cache) free(renderer.getContext(), fx.cache);
+  if (fx) fx.cache = null;
+}
+function fxFree() {
+  if (!fx) return;
+  const gl = renderer.getContext();
+  fxCacheFree();
+  free(gl, fx.dye);
+  fx.fl.dispose();
+  for (const p of [fx.force, fx.src, fx.draw, fx.copy]) { gl.deleteProgram(p.p); gl.deleteShader(p.v); gl.deleteShader(p.f); }
+  fx = null;
+  fxDirty = false;
+  fxQ.length = 0;
+}
+// A new aspect builds a new grid.
+function fxFit() {
+  if (fx && fxKey !== SW.toFixed(3)) fxFree();
+}
+// The cache holds the last scene draw at drawing-buffer size.
+function fxCached() {
+  const gl = renderer.getContext(), c = fx?.cache;
+  return !fxNoBlit && !!c && c.w === gl.drawingBufferWidth && c.h === gl.drawingBufferHeight;
+}
+// Resolves the canvas, antialiasing included, into a plain texture.
+function fxCacheFill(gl) {
+  const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+  if (!fxCached()) {
+    fxCacheFree();
+    const tex = gl.createTexture(), fb = gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    fx.cache = { tex, fb, w, h };
+  }
+  gl.disable(gl.SCISSOR_TEST);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fx.cache.fb);
+  gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  // The first blit proves the setup works; a failure turns the cache off.
+  if (!fxBlitSure) {
+    fxBlitSure = true;
+    if (gl.getError() !== gl.NO_ERROR) { fxNoBlit = true; fxCacheFree(); }
+  }
+  fxStale = false;
+}
+function fxUpload(prog) {
+  const gl = renderer.getContext(), q = fxQ, n = Math.min(q.length, FX_MAX), { s, v, d } = fxA;
+  for (let i = 0; i < n; i++) {
+    const o = q[i];
+    s.set([o.x, o.y, o.r, 0], i * 4);
+    v.set([o.vx, o.vy, 0, 0], i * 4);
+    d.set([o.air, o.smoke, o.water, o.glow], i * 4);
+  }
+  gl.uniform1i(prog.u.uN, n);
+  gl.uniform4fv(prog.u.uS, s);
+  gl.uniform4fv(prog.u.uV, v);
+  gl.uniform4fv(prog.u.uD, d);
+}
+// The smoke draws over the scene in the three.js context.
+// A frame that skipped draw() first copies the cached scene back.
+function fxFrame(dt, drew) {
+  const gl = renderer.getContext();
+  if (!fx || gl.isContextLost()) return;
+  if (!fxOn()) {
+    // The dye has faded: the scene draw wiped the smoke, so clear the grid once.
+    if (fxDirty) {
+      fx.fl.clear();
+      fxCacheFree();
+      fxDirty = false;
+      renderer.resetState();
+    }
+    fxQ.length = 0;
+    return;
+  }
+  if (drew && !fxNoBlit) fxCacheFill(gl);
+  const { fl, dye } = fx;
+  fl.step(dt, {
+    onForce: (h, f) => {
+      gl.useProgram(fx.force.p);
+      bind(gl, fx.force, 'uDye', 2, dye.r);
+      fxUpload(fx.force);
+      f.pass(fx.force, f.vel.w, h);
+      f.swapVel();
+    },
+    onAfterProject: (h, f) => {
+      f.advect(dye, h, 0);
+      gl.useProgram(fx.src.p);
+      bind(gl, fx.src, 'uSrc', 1, dye.r);
+      gl.uniform4f(fx.src.u.uKeep, Math.exp(-0.45 * h), Math.exp(-0.14 * h), Math.exp(-0.4 * h), Math.exp(-0.35 * h));
+      fxUpload(fx.src);
+      f.pass(fx.src, dye.w, h);
+      const t = dye.r; dye.r = dye.w; dye.w = t;
+    },
+  });
+  fxQ.length = 0;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+  gl.colorMask(true, true, true, true);
+  for (const cap of [gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(cap);
+  gl.bindVertexArray(null);
+  if (!drew && fx.cache) {
+    gl.disable(gl.BLEND);
+    gl.useProgram(fx.copy.p);
+    bind(gl, fx.copy, 'uTex', 0, fx.cache);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  gl.enable(gl.BLEND);
+  gl.blendEquation(gl.FUNC_ADD);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(fx.draw.p);
+  bind(gl, fx.draw, 'uDye', 0, dye.r);
+  gl.uniform2f(fx.draw.u.uPx, 1 / fx.gw, 1 / fx.gh);
+  gl.uniform1f(fx.draw.u.uFade, Math.min(1, (fxLive - performance.now()) / 1000));
+  const t = FX_TINT[foil] || FX_TINT.base;
+  gl.uniform3fv(fx.draw.u.uSmokeLo, t[0]);
+  gl.uniform3fv(fx.draw.u.uSmokeHi, t[1]);
+  gl.uniform3fv(fx.draw.u.uGlowLo, t[2]);
+  gl.uniform3fv(fx.draw.u.uGlowHi, t[3]);
+  gl.uniform3fv(fx.draw.u.uWetLo, t[4] || FX_TINT.base[4]);
+  gl.uniform3fv(fx.draw.u.uWetHi, t[5] || FX_TINT.base[5]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  fxDirty = true;
+  // Three's state cache must match the GL state again.
+  renderer.resetState();
+}
+
 /* ---------- rendering ---------- */
 let renderer = null, scene = null, camera = null, bgMat = null, ropeMesh = null, ready = false;
 const FOV = 32, CAMZ = 1 / Math.tan((FOV * Math.PI) / 360), CLEAR = 0x140f22, RSUB = 3;
@@ -1664,6 +2577,7 @@ function onSize(w, h) {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   SW = 2 * camera.aspect;
+  fxFit();
   rect = null;
   measureBands();
   const db = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -1672,15 +2586,26 @@ function onSize(w, h) {
   if (ready) { draw(); wake(); }
 }
 
-// The foil mirrors a party room of soft boxes, strips and bulbs.
-function partyRoom() {
-  const env = new THREE.Scene(), C = (L, Cc, h, k = 1) => new THREE.Color().setRGB(...linear(L, Cc, h).map(v => v * k));
+// Each material mirrors its own party room, built on first use.
+let pmrem = null;
+const envs = {};
+function envFor(kind) {
+  if (!envs[kind]) {
+    const room = partyRoom(kind);
+    envs[kind] = pmrem.fromScene(room, 0.02).texture;
+    room.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+  }
+  return envs[kind];
+}
+function partyRoom(kind) {
+  const rm = FOILS[kind].room, env = new THREE.Scene(), C = (L, Cc, h, k = 1) => new THREE.Color().setRGB(...linear(L, Cc, h).map(v => v * k));
   const sky = new THREE.Mesh(new THREE.SphereGeometry(30, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { uTop: { value: C(0.42, 0.08, 285) }, uMid: { value: C(0.26, 0.07, 320) }, uLow: { value: C(0.14, 0.04, 290) } },
+    uniforms: { uTop: { value: C(...rm.sky[0]) }, uMid: { value: C(...rm.sky[1]) }, uLow: { value: C(...rm.sky[2]) }, uHard: { value: rm.studio ? 1 : 0 } },
     vertexShader: `varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 uTop, uMid, uLow; varying vec3 vD;
-      void main() { float y = vD.y; gl_FragColor = vec4(y > 0.0 ? mix(uMid, uTop, pow(y, 0.7)) : mix(uMid, uLow, pow(-y, 0.5)), 1.0); }`,
+    // A hard horizon puts a sharp dark line across mirrors.
+    fragmentShader: `uniform vec3 uTop, uMid, uLow; uniform float uHard; varying vec3 vD;
+      void main() { float y = vD.y; vec3 lo = mix(mix(uMid, uLow, pow(-y, 0.5)), uLow, uHard); gl_FragColor = vec4(y > 0.0 ? mix(uMid, uTop, pow(y, 0.7)) : lo, 1.0); }`,
   }));
   env.add(sky);
   const box = (w, h, x, y, z, col) => {
@@ -1691,16 +2616,25 @@ function partyRoom() {
   };
   box(9, 5, -5, 9, 5, C(0.97, 0.03, 85, 5.5));
   box(14, 5, 2, 2.5, 12, C(0.95, 0.02, 80, 2.4));
-  box(1.6, 12, -11, 0, 2, C(0.78, 0.15, 350, 3.4));
-  box(1.6, 12, 11, 1, -1, C(0.78, 0.12, 280, 3.4));
-  box(14, 14, 0, -10, 2, C(0.42, 0.06, 30, 0.6));
+  box(1.6, 12, -11, 0, 2, C(...rm.strips[0], 3.4));
+  box(1.6, 12, 11, 1, -1, C(...rm.strips[1], 3.4));
+  // The floor takes the room's own low colour, so mirrors stay clean.
+  box(14, 14, 0, -10, 2, C(...rm.sky[2], 1.6));
   box(6, 2, 4, 7, -8, C(0.92, 0.06, 60, 2.2));
+  // A studio adds a ring of strip lights and a ceiling panel.
+  if (rm.studio) {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU + 0.2, w = i % 3 === 0 ? 1.8 : 0.7;
+      box(w, 14, Math.cos(a) * 13, 1.5, Math.sin(a) * 13, C(0.98, 0.004, 240, i % 2 ? 3 : 1.6));
+    }
+    box(12, 4, 0, 13, 0, C(0.99, 0.003, 90, 2.6));
+  }
   // Little bulbs make little sparkles.
   const bulb = new THREE.SphereGeometry(0.28, 12, 8);
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * TAU + 0.3, e = rnd(-0.2, 0.75), r = 12;
     // Bulb hues skip the greens, which muddy gold.
-    const m = new THREE.Mesh(bulb, new THREE.MeshBasicMaterial({ color: C(0.82, 0.17, (200 + ((i * 137) % 220)) % 360, 9) }));
+    const m = new THREE.Mesh(bulb, new THREE.MeshBasicMaterial({ color: C(0.82, 0.17 * rm.bulbC, (200 + ((i * 137) % 220)) % 360, 9) }));
     m.position.set(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r);
     env.add(m);
   }
@@ -1751,8 +2685,23 @@ function drawRopes() {
   ropeMesh.visible = slot > 0;
 }
 const tmpV = { x: 0, y: 0 };
+// The iris slides toward the pointer, at most 0.08 off its centre.
+function eyeLook(L) {
+  const gz = ptr.on ? ptr : gaze.on ? gaze : null, lk = L.u.uLook.value;
+  let tx = 0, ty = 0;
+  if (gz && !reduce) {
+    const c = Math.cos(L.a), s = Math.sin(L.a), rx = gz.x - L.x, ry = gz.y - L.y;
+    const lx = (rx * c + ry * s) / L.k, ly = (-rx * s + ry * c) / L.k, d = Math.hypot(lx, ly) || 1, e = 0.08 * Math.min(1, d / 0.8);
+    tx = (lx / d) * e;
+    ty = (ly / d) * e;
+  }
+  lk.x += (tx - lk.x) * 0.2;
+  lk.y += (ty - lk.y) * 0.2;
+}
 function draw() {
   const u = bgMat.uniforms;
+  cloudTime.value = simT;
+  motion.value = reduce ? 0 : 1;
   let ng = 0;
   for (const L of letters) {
     const m = L.mesh, k = L.size * (L.state === 'grow' ? L.gs : 1);
@@ -1760,7 +2709,9 @@ function draw() {
     m.position.set(L.x, L.y, L.z);
     m.rotation.set(L.pitch, L.yaw, L.a);
     m.scale.set(k * (1 + L.wob), k * (1 - 0.8 * L.wob), k * (1 + 0.4 * L.wob));
+    if (FOILS[L.kind].cloud) cloudAim(L.u, m, L.g, camera);
     L.u.uSize.value = k;
+    if (L.kind === 'eye') eyeLook(L);
     // An unfilled skin is flat and crinkled.
     const fill = L.infl * (L.state === 'grow' ? L.gi : 1);
     L.u.uInfl.value = fill;
@@ -1772,7 +2723,7 @@ function draw() {
       tmpV.x = 0.5 + L.x / SW;
       tmpV.y = 0.5 + L.y / 2;
       const gc = FOILS[L.kind].glow, hue = L.kind === 'holo' ? (simT * 40 + L.id * 70) % 360 : gc[2];
-      u.uGlow.value[ng].set(tmpV.x, tmpV.y - 0.04, 0.22 * L.size, (0.11 * k * (0.25 + 0.75 * L.infl)) / Math.max(L.size, 1e-3));
+      u.uGlow.value[ng].set(tmpV.x, tmpV.y - 0.04, 0.22 * L.size, (0.11 * k * (FOILS[L.kind].glowK ?? 1) * (0.25 + 0.75 * L.infl)) / Math.max(L.size, 1e-3));
       u.uGlowC.value[ng].setRGB(...linear(gc[0], gc[1], hue));
       ng++;
     }
@@ -1781,6 +2732,7 @@ function draw() {
   drawRopes();
   for (const f of flashes) if (f.t < 1) f.mesh.material.uniforms.uT.value = f.t;
   renderer.render(scene, camera);
+  fxStale = true;
 }
 
 /* ---------- one loop, only while something moves ---------- */
@@ -1789,7 +2741,8 @@ function wake() {
   if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }
 }
 function frame(ms) {
-  raf = 0;
+  // A wake inside the frame must not start a second loop.
+  raf = -1;
   const raw = Math.max(0, (ms - last) / 1000), dt = Math.min(raw, 1 / 30);
   last = ms;
   // Sustained slow frames drop the pixel ratio to 1.
@@ -1810,11 +2763,25 @@ function frame(ms) {
   ptr.fx = ptr.x;
   ptr.fy = ptr.y;
   perFrame(dt);
-  draw();
+  bgStep(dt);
+  // A still scene is not drawn again while only the fluid moves.
+  // The smoke needs a fresh scene copy when the cache is stale.
+  const sb = sceneBusy(), on = fxOn();
+  const drew = sb || sceneWas || (fxDirty && !on) || (on && (fxStale || !fxCached()));
+  if (drew) draw();
+  sceneWas = sb;
+  fxFrame(dt, drew);
   if (busy() && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
-  else { squeakStop(); rest(); }
+  else {
+    raf = 0;
+    squeakStop();
+    rest();
+  }
 }
 function perFrame(dt) {
+  for (const L of letters) {
+    if (L.state !== 'grow' && FOILS[L.kind].cloud && Math.hypot(L.vx, L.vy) > 0.6) fxSplat(L.x, L.y, L.vx * 0.3, L.vy * 0.3, 0.05 * L.size, 0, 0.15, 0);
+  }
   for (const L of [...letters]) {
     if (L.state === 'grow') {
       L.grow = Math.min(1, L.grow + dt / (reduce ? 0.25 : 0.7));
@@ -1846,9 +2813,10 @@ function perFrame(dt) {
     if (r.dead || (!r.L && top < -1.2)) ropes.splice(i, 1);
   }
   for (const f of flashes) if (f.t < 1) { f.t = Math.min(1, f.t + dt / 0.24); f.mesh.visible = f.t < 1; }
-  stepConfetti(dt);
+  stepBits(conf, dt);
+  stepBits(eyes, dt);
+  stepBits(yarn, dt);
   stepStars(dt);
-  stepPuffs(dt);
   // Rubbing squeaks.
   // The keyboard rub fades on its own.
   kbdRub *= Math.exp(-dt / 0.18);
@@ -1857,8 +2825,11 @@ function perFrame(dt) {
   if (e > 0.03 || sq.o) squeak(e, rubL ? ptr.speed : 3, rubL ? pan(rubL.x) : 0);
   if (ptr.on && ptr.mode === 'touch' && ptr.L) pressTick(dt);
 }
-function busy() {
-  if (ptr.on || conf.n || stars.items.length || puffs.items.length || flashes.some(f => f.t < 1) || kbdRub > 0.01) return true;
+// The fluid alone keeps the loop on, but not the scene draw.
+const busy = () => sceneBusy() || fxLiveNow();
+function sceneBusy() {
+  if (bgFade.t < 1) return true;
+  if (ptr.on || conf.n || eyes.n || yarn.n || stars.items.length || flashes.some(f => f.t < 1) || kbdRub > 0.01) return true;
   if (letters.length && ambient > 0) return true;
   for (const L of letters) {
     if (L.state !== 'float') return true;
@@ -1874,8 +2845,10 @@ function busy() {
 }
 
 /* ---------- input ---------- */
-const ptr = { on: false, id: -1, mode: '', x: 0, y: 0, fx: 0, fy: 0, vx: 0, vy: 0, speed: 0, r: 0.05, L: null, lx: 0, ly: 0, dx: 0, dy: 0, still: 0, sx: 0, sy: 0, hist: [], moved: 0, pricked: false };
+const ptr = { on: false, id: -1, mode: '', x: 0, y: 0, fx: 0, fy: 0, vx: 0, vy: 0, speed: 0, r: 0.05, L: null, lx: 0, ly: 0, dx: 0, dy: 0, still: 0, sx: 0, sy: 0, hist: [], moved: 0, pricked: false, drag: false };
 let rect = null;
+// The eyes follow the last pointer spot over the stage.
+const gaze = { x: 0, y: 0, on: false };
 addEventListener('scroll', () => { rect = null; }, { passive: true });
 function toWorld(e) {
   const r = rect || (rect = panel.getBoundingClientRect());
@@ -1899,7 +2872,7 @@ panel.addEventListener('pointerdown', e => {
   if (!ready || ptr.on || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const [x, y] = toWorld(e);
   try { panel.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
-  Object.assign(ptr, { on: true, id: e.pointerId, x, y, fx: x, fy: y, vx: 0, vy: 0, speed: 0, r: e.pointerType === 'mouse' ? 0.045 : 0.07, hist: [[x, y, e.timeStamp]], moved: 0, pricked: false, dx: x, dy: y, sx: x, sy: y, still: 0, L: null, tapped: false });
+  Object.assign(ptr, { on: true, id: e.pointerId, x, y, fx: x, fy: y, vx: 0, vy: 0, speed: 0, r: e.pointerType === 'mouse' ? 0.045 : 0.07, hist: [[x, y, e.timeStamp]], moved: 0, pricked: false, drag: false, dx: x, dy: y, sx: x, sy: y, still: 0, L: null, tapped: false });
   const hit = letterAt(x, y, ptr.r * 0.5);
   if (hit) {
     ptr.mode = 'touch';
@@ -1914,7 +2887,9 @@ panel.addEventListener('pointerdown', e => {
   } else ptr.mode = 'paddle';
   poke();
 });
+panel.addEventListener('pointerleave', () => { gaze.on = false; });
 panel.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' && ready) { [gaze.x, gaze.y] = toWorld(e); gaze.on = true; }
   if (e.pointerId !== ptr.id || !ptr.on) { if (e.pointerType === 'mouse' && ready) poke(); return; }
   const list = e.getCoalescedEvents?.() || [];
   for (const c of list.length ? list : [e]) {
@@ -1924,41 +2899,46 @@ panel.addEventListener('pointermove', e => {
     ptr.y = y;
     ptr.hist.push([x, y, c.timeStamp]);
   }
-  // Velocity averages over the last 60 ms.
+  // Velocity averages over the last 80 ms.
   const now = e.timeStamp;
-  while (ptr.hist.length > 2 && now - ptr.hist[0][2] > 60) ptr.hist.shift();
-  const [x0, y0, t0] = ptr.hist[0], dtp = Math.max(8, now - t0) / 1000;
-  ptr.vx = (ptr.x - x0) / dtp;
-  ptr.vy = (ptr.y - y0) / dtp;
+  while (ptr.hist.length > 2 && now - ptr.hist[0][2] > 80) ptr.hist.shift();
+  [ptr.vx, ptr.vy] = pointerVel(now);
   ptr.speed = Math.hypot(ptr.vx, ptr.vy);
   poke();
 });
-// A touch on a letter rubs it, pricks it or bats it.
+// Pointer velocity over the last 80 ms; zero once the pointer rests.
+function pointerVel(now) {
+  const h = ptr.hist, n = h.length;
+  if (n < 2 || now - h[n - 1][2] > 60) return [0, 0];
+  let i = 0;
+  while (i < n - 2 && now - h[i][2] > 80) i++;
+  const dtp = Math.max(8, h[n - 1][2] - h[i][2]) / 1000;
+  return [(h[n - 1][0] - h[i][0]) / dtp, (h[n - 1][1] - h[i][1]) / dtp];
+}
+// The grip follows the pointer on a critically damped spring.
+// Bigger letters get a softer spring, so they lag.
 function hold(L, x, y) {
   if (!['grow', 'float'].includes(L.state)) { ptr.mode = 'paddle'; ptr.L = null; return; }
   const c = Math.cos(L.a), s = Math.sin(L.a), k = L.k;
   const qx = L.x + (ptr.lx * c - ptr.ly * s) * k, qy = L.y + (ptr.lx * s + ptr.ly * c) * k;
   const vqx = L.vx - L.va * (qy - L.y), vqy = L.vy + L.va * (qx - L.x);
-  force(L, qx, qy, 26 * (x - qx) - 3 * vqx, 26 * (y - qy) - 3 * vqy);
+  const w = 24 / (1 + 1.5 * k), tx = clamp(x, -SW / 2 + 0.1, SW / 2 - 0.1), ty = clamp(y, -0.9, 0.9);
+  let fx = w * w * (tx - qx) - 2 * w * vqx, fy = w * w * (ty - qy) - 2 * w * vqy;
+  const m = Math.hypot(fx, fy);
+  if (m > 160) { fx *= 160 / m; fy *= 160 / m; }
+  force(L, qx, qy, fx, fy);
 }
 function pressTick(dt) {
   const L = ptr.L;
-  // Far from where it started, the touch becomes a swipe.
-  const far = Math.hypot(ptr.x - ptr.dx, ptr.y - ptr.dy);
-  if (far > 0.16 * L.size + 0.03) {
-    const c = Math.cos(L.a), s = Math.sin(L.a), k = L.k;
-    const qx = L.x + (ptr.lx * c - ptr.ly * s) * k, qy = L.y + (ptr.lx * s + ptr.ly * c) * k, arm = (qx - L.x) * ptr.vy - (qy - L.y) * ptr.vx;
-    L.vx += ptr.vx * 0.85;
-    L.vy += ptr.vy * 0.85;
-    L.va += clamp((arm * 0.6) / inertia(L), -8, 8);
-    L.vyaw += clamp(ptr.vx * 0.3, -2, 2);
-    L.wobV += 2;
-    if (ptr.speed > 0.6) bumpSound(pan(L.x), ptr.speed * 0.5, Math.sqrt(0.7 / L.size));
-    ptr.mode = 'paddle';
-    ptr.L = null;
+  [ptr.vx, ptr.vy] = pointerVel(performance.now());
+  ptr.speed = Math.hypot(ptr.vx, ptr.vy);
+  // Once the grip leaves its start spot, the press is a drag for good.
+  if (!ptr.drag && Math.hypot(ptr.x - ptr.dx, ptr.y - ptr.dy) > TOL) {
+    ptr.drag = true;
+    L.dent = 0.018;
     creakStop();
-    return;
   }
+  if (ptr.drag) return;
   // Quick moves in a small patch rub the letter.
   if (ptr.speed > 0.35) {
     L.rubE = Math.min(1.2, L.rubE + ptr.speed * dt * 1.6);
@@ -1967,8 +2947,7 @@ function pressTick(dt) {
     L.rip = Math.min(0.024, L.rip + ptr.speed * dt * 0.03);
   }
   // Holding still dents the foil deeper until it gives.
-  if (Math.hypot(ptr.x - ptr.sx, ptr.y - ptr.sy) > TOL) { ptr.sx = ptr.x; ptr.sy = ptr.y; ptr.still = 0; }
-  else ptr.still += dt;
+  ptr.still += dt;
   const k = clamp((ptr.still - 0.12) / (HOLD - 0.12));
   L.dent = 0.018 + 0.1 * k * Math.sqrt(k);
   // Near the limit the foil trembles.
@@ -1988,7 +2967,17 @@ const lift = e => {
   if (e.pointerId !== ptr.id || !ptr.on) return;
   const L = ptr.mode === 'touch' ? ptr.L : null;
   // A tap boops the letter away from the finger.
-  if (L && ptr.moved < 0.03 && !ptr.pricked) {
+  if (L && ptr.drag) {
+    // A drag ends in a throw: own velocity plus a share of the pointer's.
+    const [pvx, pvy] = pointerVel(e.timeStamp), c = Math.cos(L.a), s = Math.sin(L.a);
+    const qx = L.x + (ptr.lx * c - ptr.ly * s) * L.k, qy = L.y + (ptr.lx * s + ptr.ly * c) * L.k;
+    L.vx += pvx * 0.3;
+    L.vy += pvy * 0.3;
+    const v = Math.hypot(L.vx, L.vy), cap = 0.7 * VMAX;
+    if (v > cap) { L.vx *= cap / v; L.vy *= cap / v; }
+    L.va += clamp(((qx - L.x) * pvy - (qy - L.y) * pvx) * 0.25 / inertia(L), -4, 4);
+    L.wobV += 1.5;
+  } else if (L && ptr.moved < 0.03 && !ptr.pricked) {
     const [gx, gy] = sdfGrad(L.g, ptr.lx, ptr.ly), c = Math.cos(L.a), s = Math.sin(L.a);
     L.vx += (gx * c - gy * s) * 0.5;
     L.vy += (gx * s + gy * c) * 0.5 + 0.25;
@@ -2055,7 +3044,278 @@ function resetAll() {
   letGo();
   resetT = setTimeout(() => { for (const ch of 'HI') typeChar(ch); }, reduce ? 150 : 650);
 }
+// Each tile renders an Ø balloon on its own backdrop.
+// The main canvas draws it, then the tile copies it.
+let previewsDone = false;
+function renderPreviews() {
+  if (previewsDone || !ready) return;
+  const g = glyph('Ø');
+  if (!g) return;
+  previewsDone = true;
+  const px = 128, ps = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50);
+  cam.position.set(0, 0, CAMZ);
+  const bm = bgMat.clone();
+  bm.uniforms.uN.value = 0;
+  bm.uniforms.uRes.value.set(px, px);
+  const bgMesh = new THREE.Mesh(scene.children.find(o => o.material === bgMat).geometry, bm);
+  bgMesh.frustumCulled = false;
+  bgMesh.renderOrder = -10;
+  ps.add(bgMesh);
+  const u = foilUniforms(), mesh = new THREE.Mesh(g.geo, foilMat('gold', u));
+  mesh.scale.setScalar(1.05);
+  mesh.position.set(0, -0.02, 0);
+  mesh.rotation.set(0.12, -0.3, 0.06);
+  ps.add(mesh);
+  const vp = renderer.getViewport(new THREE.Vector4()), dpr = renderer.getPixelRatio();
+  // The viewport counts CSS pixels; the tile needs device pixels.
+  renderer.setViewport(0, 0, px / dpr, px / dpr);
+  try {
+    for (const o of FOIL_OPTS) {
+      const f = FOILS[o.value];
+      ps.environment = envFor(o.value);
+      mesh.material.dispose();
+      mesh.material = foilMat(o.value, u);
+      if (f.cloud) cloudAim(u, mesh, g, cam);
+      bm.uniforms.uTop.value.setRGB(...linear(...f.bg[0]));
+      bm.uniforms.uLow.value.setRGB(...linear(...f.bg[1]));
+      bm.uniforms.uHaze.value.setRGB(...linear(...f.bg[2]));
+      renderer.render(ps, cam);
+      const H = renderer.domElement.height;
+      o.preview.getContext('2d').drawImage(renderer.domElement, 0, H - px, px, px, 0, 0, px, px);
+    }
+  } finally {
+    mesh.material.dispose();
+    bm.dispose();
+    renderer.setViewport(vp);
+    draw();
+  }
+}
+/* ---------- material lab: balloons/?lab ---------- */
+const LAB = new URLSearchParams(location.search).has('lab');
+// One shared scene draws every lab tile.
+function tileKit() {
+  if (tileKit.k) return tileKit.k;
+  const g = glyph('Ø');
+  if (!g) return null;
+  const ps = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50), u = foilUniforms();
+  cam.position.set(0, 0, CAMZ);
+  const bm = bgMat.clone();
+  bm.uniforms.uN.value = 0;
+  const bgMesh = new THREE.Mesh(scene.children.find(o => o.material === bgMat).geometry, bm);
+  bgMesh.frustumCulled = false;
+  bgMesh.renderOrder = -10;
+  ps.add(bgMesh);
+  const mesh = new THREE.Mesh(g.geo, foilMat('gold', u));
+  mesh.scale.setScalar(1.05);
+  mesh.position.set(0, -0.02, 0);
+  mesh.rotation.set(0.12, -0.3, 0.06);
+  ps.add(mesh);
+  return (tileKit.k = { ps, cam, bm, mesh, u, g });
+}
+// The main canvas draws the tile, then the tile canvas copies it.
+function renderTile(kind, px, cv) {
+  const k = tileKit();
+  if (!k) return;
+  const f = FOILS[kind], el = renderer.domElement, dpr = renderer.getPixelRatio();
+  px = Math.min(px, el.height, el.width);
+  const vp = renderer.getViewport(new THREE.Vector4());
+  k.ps.environment = envFor(kind);
+  k.mesh.material.dispose();
+  k.mesh.material = foilMat(kind, k.u);
+  if (f.cloud) cloudAim(k.u, k.mesh, k.g, k.cam);
+  const bu = k.bm.uniforms;
+  bu.uRes.value.set(px, px);
+  bu.uTop.value.setRGB(...linear(...f.bg[0]));
+  bu.uLow.value.setRGB(...linear(...f.bg[1]));
+  bu.uHaze.value.setRGB(...linear(...f.bg[2]));
+  renderer.setViewport(0, 0, px / dpr, px / dpr);
+  try {
+    renderer.render(k.ps, k.cam);
+    if (cv.width !== px || cv.height !== px) cv.width = cv.height = px;
+    cv.getContext('2d').drawImage(el, 0, el.height - px, px, px, 0, 0, px, px);
+  } finally {
+    renderer.setViewport(vp);
+  }
+}
+function initLab() {
+  const css = document.createElement('style');
+  css.textContent = `
+    .lab { position: fixed; top: 0; right: 0; bottom: 0; width: min(500px, 62vw); z-index: 9999; overflow-y: auto; box-sizing: border-box;
+      padding: 12px; background: oklch(0.16 0.012 275 / 0.96); color: oklch(0.86 0.02 275); font: 11px/1.4 ui-monospace, Consolas, monospace;
+      border-left: 1px solid oklch(0.3 0.02 275); }
+    /* The stage keeps clear of the panel, so the whole word shows. */
+    #stage { max-width: calc(100vw - min(500px, 62vw) - 16px); }
+    .lab * { box-sizing: border-box; }
+    .lab h3 { margin: 14px 0 4px; font-size: 11px; font-weight: 600; color: oklch(0.72 0.1 85); text-transform: uppercase; letter-spacing: 0.08em; }
+    .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, 150px); gap: 8px; }
+    .lab-tile { all: unset; cursor: pointer; display: block; width: 150px; border: 2px solid transparent; border-radius: 6px; text-align: center; }
+    .lab-tile canvas { display: block; width: 146px; height: 146px; border-radius: 4px; }
+    .lab-tile[aria-pressed="true"] { border-color: oklch(0.82 0.15 85); }
+    .lab-tile:focus-visible { outline: 2px solid oklch(0.8 0.1 250); }
+    .lab-row { display: grid; grid-template-columns: 70px 1fr 44px; gap: 6px; align-items: center; }
+    .lab-row input { width: 100%; margin: 0; }
+    .lab-row output { text-align: right; }
+    .lab-tri { display: flex; gap: 8px; margin: 4px 0 8px; }
+    .lab-sw { flex: none; width: 28px; border-radius: 4px; border: 1px solid oklch(0.4 0.02 275); }
+    .lab-tri > div:not(.lab-sw) { flex: 1; min-width: 0; }
+    .lab-name { color: oklch(0.7 0.02 275); }
+    .lab-bar { display: flex; gap: 6px; margin-top: 12px; position: sticky; bottom: -12px; padding: 8px 0; background: oklch(0.16 0.012 275); }
+    .lab-bar button { font: inherit; padding: 4px 10px; color: inherit; background: oklch(0.24 0.02 275); border: 1px solid oklch(0.4 0.02 275); border-radius: 4px; cursor: pointer; }
+  `;
+  document.head.append(css);
+  const root = document.createElement('div');
+  root.className = 'lab';
+  root.setAttribute('role', 'region');
+  root.setAttribute('aria-label', 'Material lab');
+  // Typing in the lab must not inflate letters.
+  for (const t of ['keydown', 'keyup', 'keypress']) root.addEventListener(t, e => e.stopPropagation());
+  const grid = document.createElement('div'), ctl = document.createElement('div'), bar = document.createElement('div');
+  grid.className = 'lab-grid';
+  bar.className = 'lab-bar';
+  root.append(grid, ctl, bar);
+  document.body.append(root);
+
+  const tiles = {};
+  for (const o of FOIL_OPTS) {
+    const b = document.createElement('button'), cv = document.createElement('canvas');
+    b.className = 'lab-tile';
+    b.type = 'button';
+    b.append(cv, o.label);
+    b.addEventListener('click', () => pick(o.value));
+    grid.append(b);
+    tiles[o.value] = { b, cv };
+  }
+
+  // Each field is a path into the FOILS entry.
+  const get = (f, path, def) => { let v = f; for (const k of path) v = v?.[k]; return v ?? def; };
+  const put = (f, path, val) => {
+    let o = f;
+    for (let i = 0; i < path.length - 1; i++) o = o[path[i]] ??= typeof path[i + 1] === 'number' ? [] : {};
+    o[path[path.length - 1]] = val;
+  };
+  const TRI = [['L', 0, 1, 0.01], ['C', 1, 0.3, 0.005], ['h', 2, 360, 1]];
+  const triple = (title, path) => ({ title, path, tri: true });
+  const num = (name, path, max, step, def) => ({ name, path, max, step, def });
+  const SECTIONS = [
+    ['Surface', [triple('col', ['col']), num('rough', ['rough'], 1, 0.01, 0.5), num('metal', ['metal'], 1, 0.01, 1), num('coat', ['coat'], 1, 0.01, 0),
+      num('coatRough', ['coatRough'], 1, 0.01, 0.22), num('envI', ['envI'], 3, 0.05, 1.25), num('pleat', ['pleat'], 1.5, 0.05, 1)]],
+    ['Glow', [num('glowK', ['glowK'], 4, 0.05, 1), triple('glow', ['glow'])]],
+    ['Backdrop', [triple('bg top', ['bg', 0]), triple('bg low', ['bg', 1]), triple('bg haze', ['bg', 2])]],
+    ['Room', [triple('sky top', ['room', 'sky', 0]), triple('sky mid', ['room', 'sky', 1]), triple('sky low', ['room', 'sky', 2]),
+      triple('strip 1', ['room', 'strips', 0]), triple('strip 2', ['room', 'strips', 1]), num('bulbC', ['room', 'bulbC'], 1, 0.05, 1)]],
+  ];
+
+  let sel = null;
+  const dirty = new Set();
+  let roomDirty = false, rafId = 0;
+  function flush() {
+    rafId = 0;
+    if (roomDirty && envs[sel]) { envs[sel].dispose(); delete envs[sel]; }
+    roomDirty = false;
+    for (const k of dirty) renderTile(k, 300, tiles[k].cv);
+    if (dirty.has(foil)) {
+      const kind = foil;
+      for (const L of letters) {
+        if (L.kind !== kind) continue;
+        const old = L.mesh.material;
+        L.mesh.material = foilMat(kind, L.u);
+        old.dispose();
+      }
+      scene.environment = envFor(kind);
+      const u = bgMat.uniforms, [top, low, haze] = FOILS[kind].bg;
+      u.uTop.value.setRGB(...linear(...top));
+      u.uLow.value.setRGB(...linear(...low));
+      u.uHaze.value.setRGB(...linear(...haze));
+    }
+    dirty.clear();
+    draw();
+    poke();
+  }
+  function change(path, val) {
+    put(FOILS[sel], path, val);
+    if (path[0] === 'room') roomDirty = true;
+    dirty.add(sel);
+    if (!rafId) rafId = requestAnimationFrame(flush);
+  }
+  const css3 = t => `oklch(${t[0]} ${t[1]} ${t[2]})`;
+  function range(label, min, max, step, val, onIn) {
+    const r = document.createElement('label'), i = document.createElement('input'), o = document.createElement('output');
+    r.className = 'lab-row';
+    i.type = 'range';
+    i.min = min; i.max = max; i.step = step; i.value = val;
+    o.textContent = val;
+    i.addEventListener('input', () => { o.textContent = i.value; onIn(+i.value); });
+    const n = document.createElement('span');
+    n.className = 'lab-name';
+    n.textContent = label;
+    r.append(n, i, o);
+    return r;
+  }
+  function build() {
+    ctl.replaceChildren();
+    const f = FOILS[sel];
+    for (const [name, items] of SECTIONS) {
+      const h = document.createElement('h3');
+      h.textContent = `${name}: ${sel}`;
+      ctl.append(h);
+      for (const it of items) {
+        if (!it.tri) {
+          ctl.append(range(it.name, 0, it.max, it.step, get(f, it.path, it.def), v => change(it.path, v)));
+          continue;
+        }
+        const wrap = document.createElement('div'), sw = document.createElement('div'), col = document.createElement('div');
+        wrap.className = 'lab-tri';
+        sw.className = 'lab-sw';
+        const cur = [0, 1, 2].map(k => get(f, [...it.path, k], 0));
+        sw.style.background = css3(cur);
+        const t = document.createElement('div');
+        t.className = 'lab-name';
+        t.textContent = it.title;
+        col.append(t);
+        for (const [ax, k, max, step] of TRI) {
+          col.append(range(ax, 0, max, step, cur[k], v => { cur[k] = v; sw.style.background = css3(cur); change([...it.path, k], v); }));
+        }
+        wrap.append(sw, col);
+        ctl.append(wrap);
+      }
+    }
+  }
+  function pick(kind) {
+    sel = kind;
+    for (const k in tiles) tiles[k].b.setAttribute('aria-pressed', String(k === kind));
+    chooseFoil(kind);
+    build();
+  }
+  function button(label, fn) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.addEventListener('click', () => fn(b));
+    bar.append(b);
+  }
+  async function copy(b, text) {
+    const was = b.textContent;
+    try { await navigator.clipboard.writeText(text); } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    b.textContent = 'Copied';
+    setTimeout(() => { b.textContent = was; }, 1200);
+  }
+  button('Copy', b => copy(b, JSON.stringify(FOILS[sel])));
+  button('Copy all', b => copy(b, JSON.stringify(FOILS)));
+  button('Reset', () => location.reload());
+
+  for (const o of FOIL_OPTS) renderTile(o.value, 300, tiles[o.value].cv);
+  draw();
+  pick(foil);
+}
 Object.assign(act, {
+  previews: renderPreviews,
   foil: chooseFoil,
   letGo,
   // Focus inside the click puts up the touch keyboard.
@@ -2098,25 +3358,28 @@ async function start() {
   renderer.setClearColor(CLEAR);
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
+  // A lost context drops the fluid; the next splat builds it again.
+  onContextLoss(canvas, {
+    lost: () => { fx = null; fxKey = ''; fxDirty = false; fxStale = true; fxQ.length = 0; },
+    restored: () => { if (ready) { draw(); wake(); } },
+  });
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 50);
   camera.position.set(0, 0, CAMZ);
   const fontP = fontReady();
   await idle();
 
-  const pm = new THREE.PMREMGenerator(renderer), room = partyRoom();
-  scene.environment = pm.fromScene(room, 0.02).texture;
-  room.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
-  pm.dispose();
+  pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = envFor(foil);
   await idle();
 
   bgMat = new THREE.ShaderMaterial({
     vertexShader: BG_VS, fragmentShader: BG_FS, depthTest: false, depthWrite: false,
     uniforms: {
       uRes: { value: new THREE.Vector2(1, 1) }, uN: { value: 0 },
-      uTop: { value: new THREE.Color().setRGB(...linear(0.2, 0.05, 292)) },
-      uLow: { value: new THREE.Color().setRGB(...linear(0.12, 0.035, 285)) },
-      uHaze: { value: new THREE.Color().setRGB(...linear(0.3, 0.09, 320)) },
+      uTop: { value: new THREE.Color().setRGB(...linear(...FOILS[foil].bg[0])) },
+      uLow: { value: new THREE.Color().setRGB(...linear(...FOILS[foil].bg[1])) },
+      uHaze: { value: new THREE.Color().setRGB(...linear(...FOILS[foil].bg[2])) },
       uGlow: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) },
       uGlowC: { value: Array.from({ length: 24 }, () => new THREE.Color()) },
       uBokeh: { value: BOKEH.map(b => new THREE.Vector4(b[0], b[1], b[2], b[3])) },
@@ -2156,11 +3419,24 @@ async function start() {
   cm.count = 0;
   cm.frustumCulled = false;
   scene.add(cm);
-  conf = {
-    mesh: cm, n: 0, p: new Float32Array(CMAX * 3), v: new Float32Array(CMAX * 3), ax: new Float32Array(CMAX * 3),
-    ang: new Float32Array(CMAX), spin: new Float32Array(CMAX), size: new Float32Array(CMAX), life: new Float32Array(CMAX), ph: new Float32Array(CMAX),
-    m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Vector3(), v3: new THREE.Vector3(), sc: new THREE.Vector3(), tc: new THREE.Color(),
-  };
+  // Foil flutters down with heavy drag and a side-to-side sway.
+  conf = makeBits(cm, CMAX, { drag: 2.4, grav: 2.1, sway: 1.1, sy: 0.62 });
+  // Eyeballs are heavy: little drag, full fall, no sway.
+  const em = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 20, 14), eyeBitMat(), EMAX);
+  em.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  em.setColorAt(0, new THREE.Color(1, 1, 1));
+  em.count = 0;
+  em.frustumCulled = false;
+  scene.add(em);
+  eyes = makeBits(em, EMAX, { drag: 0.5, grav: 4.5, sway: 0, sy: 1 });
+  // Yarn is lint: it hangs in the air and drifts down slowly.
+  const ym = new THREE.InstancedMesh(yarnGeo(), new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.7 }), YMAX);
+  ym.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  ym.setColorAt(0, new THREE.Color(1, 1, 1));
+  ym.count = 0;
+  ym.frustumCulled = false;
+  scene.add(ym);
+  yarn = makeBits(ym, YMAX, { drag: 3.2, grav: 0.7, sway: 0.6, sy: 1 });
   const sm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     vertexShader: STAR_VS, fragmentShader: STAR_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uCol: { value: new THREE.Color().setRGB(...linear(0.97, 0.05, 85).map(v => v * 1.6)) } },
@@ -2171,18 +3447,6 @@ async function start() {
   sm.renderOrder = 6;
   scene.add(sm);
   stars = { mesh: sm, items: [] };
-  const pg = new THREE.PlaneGeometry(1, 1), fade = new THREE.InstancedBufferAttribute(new Float32Array(PMX), 1).setUsage(THREE.DynamicDrawUsage);
-  pg.setAttribute('aFade', fade);
-  const pmesh = new THREE.InstancedMesh(pg, new THREE.ShaderMaterial({
-    vertexShader: PUFF_VS, fragmentShader: PUFF_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uCol: { value: new THREE.Color().setRGB(...linear(0.95, 0.03, 300)) } },
-  }), PMX);
-  pmesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  pmesh.count = 0;
-  pmesh.frustumCulled = false;
-  pmesh.renderOrder = 4;
-  scene.add(pmesh);
-  puffs = { mesh: pmesh, items: [], fade };
   for (let i = 0; i < 3; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
       vertexShader: FLASH_VS, fragmentShader: FLASH_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -2225,20 +3489,19 @@ async function start() {
   }
   flashes.forEach(f => { f.mesh.visible = true; });
   stars.mesh.count = 1;
-  puffs.mesh.count = 1;
   cm.count = 1;
   await renderer.compileAsync(scene, camera);
   for (const m of spare) { m.visible = false; }
   flashes.forEach(f => { f.mesh.visible = false; });
   cm.count = 0;
   stars.mesh.count = 0;
-  puffs.mesh.count = 0;
   ready = true;
   lastPoke = performance.now();
   draw();
   requestAnimationFrame(() => canvas.classList.add('on'));
   stage('first-frame');
   wake();
+  if (LAB) initLab();
   // The rest of the alphabet builds while nothing else is happening.
   for (const ch of 'AEOSTNRLDUCMPBGYKWFHVJXQZ0123456789!?') {
     await idle();

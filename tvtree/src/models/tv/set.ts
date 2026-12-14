@@ -47,7 +47,7 @@ export function buildSet(def: SetDef, kind: TvKind = ALL_KINDS[def.kind]): SetIn
   if (kind.legs && !wedged) legs(b);
   else if (def.b < 0 && !wedged && !kind.stand) skids(b);
   const geo: Partial<Record<PartKey, BufferGeometry>> = {};
-  for (const k of PART_KEYS) if (b.parts[k].length) geo[k] = merge(b.parts[k]);
+  for (const k of PART_KEYS) if (b.parts[k].length) geo[k] = merge(b.parts[k], k === 'cloth' ? ['uv'] : []);
   const { w, h, d } = b;
   return {
     geo, screen, ears: b.ears, w, h, d, attach: b.attach, low: b.low,

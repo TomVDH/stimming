@@ -12,7 +12,7 @@ The toy desk (`accesslab/`) and nine lab folders. Read-only audit, 2026-12-05.
 
 | Page | State | Chrome |
 |---|---|---|
-| `accesslab/` toy desk | Live. Tabs: Feedback, Icon, Intro, Share; Signal and YAML open from More. Feedback is a review screen: the toy, the verdict, the tier, one note, Save & next toy; the rest folds under More checks. Intro has two modes: Review plays the intro as it ships, with Good / Fix; Design holds the effect, Look, Align, Knobs and Test. | Own (`desk.css`) |
+| `accesslab/` toy desk | Live. Tabs: Feedback, Icon, Intro, Share; Signal and YAML open from More. Feedback is a review screen: the toy, the verdict, the tier, one note, Next toy (the draft stays on this machine) and Save drafts to files (every draft at once); the rest folds under More checks. Intro has two modes: Review plays the intro as it ships, with Good / Fix; Design holds the effect, Look, Align, Knobs and Test. | Own (`desk.css`) |
 | `fxlab/` | Live. Took in modlab. | Copies the desk header; loads `desk.css` |
 | `introlab/` | Retired (Tom, 2026-12-08): it redirects to the desk's Intro tab. | n/a |
 | `glasslab/` | Live. A/B rain-on-glass. | Own: 300 px aside, pill buttons |

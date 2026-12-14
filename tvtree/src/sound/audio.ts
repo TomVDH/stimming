@@ -8,7 +8,7 @@ import { held } from '../input.ts';
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
 export const MAXV = 24, LEAD = 0.004;
-let ac: AudioContext | null = null, out: GainNode | null = null, noise: AudioBuffer | null = null, askedAt = -1e9, restT = 0;
+let ac: AudioContext | null = null, out: GainNode | null = null, fx: GainNode | null = null, noise: AudioBuffer | null = null, askedAt = -1e9, restT = 0;
 export let voices = 0;
 let hum: { hg: GainNode; sg: GainNode; wg: GainNode; wl: BiquadFilterNode } | null = null;
 let humAt = 0;
@@ -30,6 +30,10 @@ export function audio() {
     out = ac.createGain();
     out.gain.value = 0.55;
     out.connect(comp);
+    // Voices sit far below the hum bed.
+    fx = ac.createGain();
+    fx.gain.value = 0.3;
+    fx.connect(out);
     comp.connect(ac.destination);
     // One second of white noise feeds every burst.
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
@@ -78,7 +82,7 @@ function unlock(e: Event) {
 // Static and swishing branches ride on looped noise.
 function buildHum(ac: AudioContext, out: GainNode, noise: AudioBuffer) {
   const N = 12, re = new Float32Array(N), im = new Float32Array(N);
-  [0, 0.55, 1, 0.3, 0.38, 0.1, 0.14, 0.04, 0.05, 0, 0, 0].forEach((v, i) => { im[i] = v; });
+  [0, 1, 0.35, 0.12, 0.05, 0.02, 0, 0, 0, 0, 0, 0].forEach((v, i) => { im[i] = v; });
   const wave = ac.createPeriodicWave(re, im);
   const gain = (v: number) => { const g = ac.createGain(); g.gain.value = v; return g; };
   const o1 = ac.createOscillator(), o2 = ac.createOscillator();
@@ -89,7 +93,7 @@ function buildHum(ac: AudioContext, out: GainNode, noise: AudioBuffer) {
   o2.frequency.value = 50.23;
   const lp = ac.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.value = 310;
+  lp.frequency.value = 190;
   lp.Q.value = 0.7;
   const hg = gain(0);
   o1.connect(lp);
@@ -99,9 +103,9 @@ function buildHum(ac: AudioContext, out: GainNode, noise: AudioBuffer) {
   ns.buffer = noise;
   ns.loop = true;
   const bp = ac.createBiquadFilter();
-  bp.type = 'bandpass';
-  bp.frequency.value = 2600;
-  bp.Q.value = 0.45;
+  bp.type = 'lowpass';
+  bp.frequency.value = 1800;
+  bp.Q.value = 0.5;
   const sg = gain(0);
   ns.connect(bp).connect(sg).connect(out);
   const ws = ac.createBufferSource();
@@ -123,8 +127,8 @@ export function humLevel(on: number, snow: number, sway: number, now: number) {
   if (!a || !hum || now - humAt < 80) return;
   humAt = now;
   const t = a.currentTime;
-  hum.hg.gain.setTargetAtTime(0.03 * Math.sqrt(on), t, 0.25);
-  hum.sg.gain.setTargetAtTime(0.028 * Math.min(1, snow), t, 0.07);
+  hum.hg.gain.setTargetAtTime(0.018 * Math.sqrt(on), t, 0.25);
+  hum.sg.gain.setTargetAtTime(0.014 * Math.min(1, snow), t, 0.07);
   hum.wg.gain.setTargetAtTime(Math.min(0.14, sway * 0.09), t, 0.08);
   hum.wl.frequency.setTargetAtTime(260 + Math.min(1, sway) * 700, t, 0.08);
 }
@@ -133,7 +137,7 @@ export function bus(a: AudioContext, x: number) {
   const p = a.createStereoPanner ? a.createStereoPanner() : a.createGain();
   if ('pan' in p) p.pan.value = clamp(x, -1, 1) * 0.7;
   // The bus exists only after the first gesture builds the output.
-  if (out) p.connect(out);
+  if (fx) p.connect(fx);
   return p;
 }
 // A noise burst through one filter; it tidies itself up.

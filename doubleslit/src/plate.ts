@@ -3,6 +3,7 @@
 // The compose pass draws the detector glass; bloom and the grade follow.
 import { TRI_VS, program, linked, target, free, bind, tri } from '../../shared/gl.js';
 import { bloomChain } from '../../shared/glow.js';
+import { OUTPUT } from '../../shared/output.js';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -104,11 +105,11 @@ out vec4 o;
 uniform sampler2D uHdr, uBloom;
 uniform float uFrame, uBloomK;
 float hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   vec2 v = vUv - 0.5;
   vec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;
-  c = film(c);
+  c = ouAces(c);
   c *= 1.0 - 0.4 * dot(v, v);
   c = pow(c, vec3(1.0 / 2.2));
   c += (hash(gl_FragCoord.xy + uFrame * 17.3) - 0.5) * 0.012;

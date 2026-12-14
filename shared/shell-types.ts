@@ -4,6 +4,7 @@ export interface ToyInfo {
   tag?: string | null; tagNl?: string | null; nl?: string | null; ipa?: string | null;
   number?: number | null; sound?: boolean; stage?: string | null;
   access?: Record<string, unknown> | null; tech?: Record<string, unknown>;
+  a11y?: 'none' | 'partial' | 'full';
   [key: string]: unknown;
 }
 declare global {

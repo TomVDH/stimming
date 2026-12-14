@@ -2,7 +2,7 @@
 // The fill worker says where each lake stands and how high it can rise.
 // Here each lake's level rises from its bottom to its brim; a breached lake drains.
 // A full lake spills: its river grows from the outlet down to the sea.
-import { N } from './terrain.js';
+import { N } from './terrain.js?v=20261213i';
 
 const DRY = -1e4;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -12,7 +12,7 @@ export function makeWater(T) {
   // fm: the pale edge of rising water, 0 to 1.
   const lv = new Float32Array(N * N).fill(DRY), fm = new Float32Array(N * N);
   const dirty = [N, N, -1, -1];
-  let lakes = [], ghosts = [], rivers = [];
+  let lakes = [], ghosts = [], rivers = [], streams = [];
   // The last answer's lake map, so each new lake finds the lake it was.
   let prevId = null;
   const mark = (x0, y0, x1, y1) => {
@@ -62,7 +62,7 @@ export function makeWater(T) {
    * Takes a worker answer. full: the lakes start at their brims.
    * A lake keeps the level it had; a lake that has gone drains away.
    */
-  function apply({ id, lakes: next, rivers: rv }, full = false) {
+  function apply({ id, lakes: next, rivers: rv, streams: sv = [] }, full = false) {
     const old = lakes.concat(ghosts);
     const before = lakes;
     const made = next.map((L, k) => {
@@ -100,7 +100,16 @@ export function makeWater(T) {
     rivers = rv.filter(r => r.path.length > 1).map(r => {
       const o = r.path[0], ox = o % N, oy = (o - ox) / N;
       const was = prev.find(p => Math.abs(p.ox - ox) <= 3 && Math.abs(p.oy - oy) <= 3);
-      return { lake: r.lake, path: r.path, ox, oy, g: full ? r.path.length : was ? Math.min(was.g, r.path.length) : 0, pts: smoothPath(r.path) };
+      return { lake: r.lake, path: r.path, flow: r.flow, ox, oy, g: full ? r.path.length : was ? Math.min(was.g, r.path.length) : 0, pts: smoothPath(r.path) };
+    });
+    // A stream keeps its length where its head stays put; a new one runs in.
+    const heads = new Map();
+    for (const t of streams) heads.set(t.path[0], t);
+    streams = sv.map(t => {
+      const o = t.path[0], ox = o % N, oy = (o - ox) / N;
+      let was = heads.get(o);
+      if (!was) for (const q of streams) if (Math.abs(q.ox - ox) <= 3 && Math.abs(q.oy - oy) <= 3) { was = q; break; }
+      return { path: t.path, flow: t.flow, ox, oy, g: full || was ? t.path.length : 0, pts: smoothPath(t.path) };
     });
   }
 
@@ -120,19 +129,34 @@ export function makeWater(T) {
     let p = soften(Array.from(path, c => [c % N, Math.floor(c / N)]), 4);
     const h = T.h, n = p.length, K = 4;
     const phase = (path[0] % 97) * 0.37;
+    // Flatness per point, eased along the path so a swing never kinks.
+    let flat = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const j = Math.min(n - 1, i + K);
+      const fall = Math.abs(h[path[i]] - h[path[j]]) / Math.max(1, j - i);
+      flat[i] = 1 - Math.min(1, Math.max(0, (fall - 0.05) / 0.45));
+    }
+    for (let pass = 0; pass < 3; pass++) {
+      const f = flat.slice();
+      for (let i = 0; i < n; i++) {
+        let sum = 0, m = 0;
+        for (let d = -6; d <= 6; d++) { const k = i + d; if (k >= 0 && k < n) { sum += f[k]; m++; } }
+        flat[i] = sum / m;
+      }
+    }
     let run = 0;
     p = p.map((q, i) => {
       if (i === 0 || i === n - 1) return q;
       const a = p[Math.max(0, i - 2)], b = p[Math.min(n - 1, i + 2)];
       const tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1;
       run += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]);
-      // Metres of fall per cell over the next few steps.
-      const j = Math.min(n - 1, i + K);
-      const fall = Math.abs(h[path[i]] - h[path[j]]) / Math.max(1, j - i);
-      const flat = 1 - Math.min(1, Math.max(0, (fall - 0.05) / 0.45));
       // The swing grows in from the outlet and dies at the mouth.
-      const ends = Math.min(1, i / 8, (n - 1 - i) / 8);
-      const off = flat * ends * 1.7 * Math.sin(run / 2.3 + phase) + flat * ends * 0.6 * Math.sin(run / 0.9 + phase * 2);
+      const ends = Math.min(1, i / 10, (n - 1 - i) / 10);
+      // Sloped runs wander a little too; flats wander most.
+      const k = (0.4 + 0.6 * flat[i]) * ends;
+      // Tight loops ride on a slow wander, so a flat run never reads straight.
+      const off = k * (1.7 * Math.sin(run / 2.3 + phase) + 0.6 * Math.sin(run / 0.9 + phase * 2)
+        + 3.2 * Math.sin(run / 11 + phase * 3) + 1.8 * Math.sin(run / 5.3 + phase * 5));
       return [q[0] - ty / tl * off, q[1] + tx / tl * off];
     });
     return soften(p, 2);
@@ -176,6 +200,12 @@ export function makeWater(T) {
     }
     // A drained ghost leaves.
     ghosts = ghosts.filter(L => { if (L.cur > L.level || L.foam > 0) return true; wipe(L); for (const K of lakes) write(K); return false; });
+    // A new stream runs from its head at 160 cells a second.
+    for (const t of streams) {
+      if (t.g >= t.path.length) continue;
+      t.g = calm ? t.path.length : Math.min(t.path.length, t.g + dt * 160);
+      growing++; busy = true;
+    }
     for (const r of rivers) {
       const L = lakes[r.lake];
       const full = L && L.cur >= L.level - 0.25;
@@ -198,10 +228,10 @@ export function makeWater(T) {
   // A new press: every lake standing now is older than it.
   function pressed() { for (const L of lakes) L.fresh = false; }
   function take() { const r = dirty[2] < dirty[0] ? null : dirty.slice(); dirty[0] = dirty[1] = N; dirty[2] = dirty[3] = -1; return r; }
-  function clear() { lv.fill(DRY); fm.fill(0); lakes = []; ghosts = []; rivers = []; prevId = null; mark(0, 0, N - 1, N - 1); }
+  function clear() { lv.fill(DRY); fm.fill(0); lakes = []; ghosts = []; rivers = []; streams = []; prevId = null; mark(0, 0, N - 1, N - 1); }
 
   return {
     lv, fm, apply, step, levelAt, take, clear, pressed,
-    get lakes() { return lakes; }, get rivers() { return rivers; }, get ghosts() { return ghosts; },
+    get lakes() { return lakes; }, get rivers() { return rivers; }, get streams() { return streams; }, get ghosts() { return ghosts; },
   };
 }

@@ -200,6 +200,8 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 @keyframes fbUrge { 50% { box-shadow: 0 0 0 6px color-mix(in oklch, var(--warn) 45%, transparent); } }
 .inv .reviewFoot .primary.urge { animation: fbUrge 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .inv .reviewFoot .primary.urge { animation: none; outline: 2px solid var(--warn); outline-offset: 3px; } }
+.inv .reviewFoot .secondary { height: 52px; padding: 0 20px; font-size: 14px; background: transparent; color: var(--fg); border: 1px solid var(--line, currentColor); }
+.inv .reviewFoot .secondary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .inv .reviewFoot .primary { height: 52px; padding: 0 26px; font-size: 15px; background: var(--fg); color: var(--bg); }
 .inv .reviewFoot .primary::before { display: none; }
 .inv .reviewFoot .primary:hover { background: color-mix(in oklch, var(--fg) 82%, var(--bg)); }
@@ -433,16 +435,8 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .ctl-kbdCell .sg-input svg .solid { fill: currentColor; stroke: none; }
 .inv .ctl-kbdCell .sg-input small { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
 .inv .ctl-device { margin-left: auto; }
-.inv .ctl-keycap { box-sizing: border-box; display: inline-flex; min-width: 25px; height: 25px; padding: 0 8px; align-items: center; justify-content: center; border: 1px solid color-mix(in oklab, var(--fg) 62%, var(--line)); border-radius: 4px; background: linear-gradient(180deg, color-mix(in oklab, var(--fg) 9%, var(--panel)) 0%, var(--panel-deep) 100%); box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent), 0 1px 0 color-mix(in oklab, black 45%, transparent); color: var(--fg); font: 500 12px/1 var(--slab); text-align: center; }
-.inv .ctl-keycap.is-backspace { min-width: 34px; padding-left: 12px; padding-right: 4px; font-size: 15px; }
-.inv .ctl-keycap.is-spacebar { width: 58px; min-width: 58px; height: 18px; }
-.inv .ctl-keyRow { display: inline-flex; gap: 4px; align-items: center; }
-.inv .ctl-arrows { display: grid; grid-template-columns: repeat(3, 22px); gap: 2px; }
-.inv .ctl-arrows .ctl-keycap { min-width: 22px; width: 22px; height: 20px; padding: 0; }
-.inv .ctl-arrows .ctl-keycap:nth-child(1) { grid-column: 1; grid-row: 2; }
-.inv .ctl-arrows .ctl-keycap:nth-child(2) { grid-column: 2; grid-row: 1; }
-.inv .ctl-arrows .ctl-keycap:nth-child(3) { grid-column: 2; grid-row: 2; }
-.inv .ctl-arrows .ctl-keycap:nth-child(4) { grid-column: 3; grid-row: 2; }
+/* Keycaps are the shared family (shared/keycaps.css); the light desk lightens them. */
+.inv.devLight .sg-key { --key-top: var(--panel); --key-low: var(--panel-deep); --key-line: var(--line); }
 .inv .ctl-keyLegend { display: grid; gap: 4px; padding: 0 0 8px; color: var(--muted); }
 .inv .ctl-keyLegendLine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font: 400 11px/1.5 var(--sans); }
 .inv .ctl-dim { color: var(--dim); }
@@ -565,7 +559,8 @@ const MARKUP = `<div class="inv" id="inv">
       <div class="reviewFoot">
         <span class="count" id="sitting"></span>
         <span class="clock" id="clock" aria-live="off"></span>
-        <button type="button" class="primary" id="saveNext">Save &amp; next toy →</button>
+        <button type="button" class="secondary" id="saveDrafts">Save drafts to files</button>
+        <button type="button" class="primary" id="saveNext">Next toy →</button>
       </div>
     </section>
 
@@ -992,7 +987,7 @@ function defaultAccess(/** @type {any} */ t) {
 function snapshot(/** @type {string} */ id) {
   const t = toys[id];
   return {
-    name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, helpQuip: t.helpQuip,
+    name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, helpQuip: t.helpQuip, nudge: t.nudge ?? [],
     accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
     number: t.number, series: t.series, tier: t.tier, stage: t.stage, version: t.version,
     sub: t.sub, sound: Boolean(t.sound), slate: Boolean(t.slate), archive: Boolean(t.archive),
@@ -2204,6 +2199,7 @@ function touch() {
   rec.edited = Date.now();
   store.set(current, rec);
   state[current] = isSame(current) ? 'saved' : 'draft';
+  paintDrafts();
   $('count').textContent = `${ids.filter(id => state[id]).length} of ${ids.length} started`;
   status();
   desk?.refresh();
@@ -2262,43 +2258,77 @@ function download(/** @type {string} */ name, /** @type {any} */ data) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-async function save() {
-  const r = await finished();
-  const accept = () => {
-    saved[current] = r;
-    rec = structuredClone(r);
-    store.set(current, rec);
-    state[current] = 'saved';
-    renderList();
+async function save() { return saveIds([current]); }
+
+/** Toys with a draft that no file holds yet. */
+const drafts = () => ids.filter(id => state[id] === 'draft');
+
+/** The second button names how many drafts wait for a file. */
+function paintDrafts() {
+  const b = /** @type {HTMLButtonElement|null} */ ($('saveDrafts'));
+  if (!b) return;
+  const n = drafts().length;
+  b.textContent = n ? `Save ${n} draft${n === 1 ? '' : 's'} to files` : 'All drafts saved';
+  b.disabled = !n;
+}
+
+/**
+ * Writes the records of these toys to docs/inventory/.
+ * The dev server takes them first, then a picked folder, then downloads.
+ * @param {string[]} list
+ */
+async function saveIds(list) {
+  if (!list.length) return status('No drafts to save');
+  const recs = await Promise.all(list.map(id => finished(id === current ? rec : recordFor(id))));
+  const accept = (/** @type {string} */ id, /** @type {any} */ r) => {
+    saved[id] = r;
+    store.set(id, structuredClone(r));
+    if (id === current) rec = structuredClone(r);
+    state[id] = 'saved';
   };
-  try {
-    const response = await fetch(`/__inventory/${current}`, { method: 'PUT', body: JSON.stringify(r) });
-    if (response.ok) {
-      accept();
-      desk.toast(`Saved ${current}.json and rebuilt the master`);
-      return status('Saved docs/inventory/' + current + '.json and docs/inventory.json · commit to publish');
-    }
-    // A plain static server refuses the PUT; then the file picker takes over.
-    if (![404, 405, 501].includes(response.status)) return status(`Save failed: ${await response.text()}`);
-  } catch {}
+  const what = list.length === 1 ? `${list[0]}.json` : `${list.length} toys`;
+  /** @type {'server'|'folder'|'download'} */
+  let way = 'server';
   const pick = /** @type {any} */ (window).showDirectoryPicker;
-  if (pick) {
-    try {
-      dirHandle ??= await pick({ id: 'stimming-inventory', mode: 'readwrite' });
-      const fh = await dirHandle.getFileHandle(`${current}.json`, { create: true });
-      const w = await fh.createWritable();
-      await w.write(JSON.stringify(r, null, 2) + '\n');
-      await w.close();
-      accept();
-      desk.toast(`Saved ${dirHandle.name}/${current}.json`);
-      return status(`Saved to ${dirHandle.name}/${current}.json · run node tools/inventory.mjs`);
-    } catch (e) {
-      if (/** @type {any} */ (e)?.name === 'AbortError') return status('Save cancelled');
+  for (let i = 0; i < list.length; i++) {
+    const id = list[i], r = recs[i];
+    if (way === 'server') {
+      try {
+        const response = await fetch(`/__inventory/${id}`, { method: 'PUT', body: JSON.stringify(r) });
+        if (response.ok) { accept(id, r); continue; }
+        // A plain static server refuses the PUT; then the file picker takes over.
+        if (![404, 405, 501].includes(response.status)) { renderList(); return status(`Save failed on ${id}: ${await response.text()}`); }
+      } catch {}
+      way = pick ? 'folder' : 'download';
     }
+    if (way === 'folder') {
+      try {
+        dirHandle ??= await pick({ id: 'stimming-inventory', mode: 'readwrite' });
+        const fh = await dirHandle.getFileHandle(`${id}.json`, { create: true });
+        const w = await fh.createWritable();
+        await w.write(JSON.stringify(r, null, 2) + '\n');
+        await w.close();
+        accept(id, r);
+        continue;
+      } catch (e) {
+        if (/** @type {any} */ (e)?.name === 'AbortError') { renderList(); return status('Save cancelled'); }
+        way = 'download';
+      }
+    }
+    download(`${id}.json`, r);
   }
-  download(`${current}.json`, r);
-  desk.toast(`Downloaded ${current}.json`);
-  status(`Downloaded ${current}.json; move it to docs/inventory/`);
+  renderList();
+  paintDrafts();
+  if (way === 'server') {
+    desk.toast(`Saved ${what} and rebuilt the master`);
+    return status(`Saved ${what} to docs/inventory/ and docs/inventory.json · commit to publish`);
+  }
+  if (way === 'folder') {
+    desk.toast(`Saved ${what} to ${dirHandle.name}`);
+    return status(`Saved ${what} to ${dirHandle.name} · run node tools/inventory.mjs`);
+  }
+  desk.toast(`Downloaded ${what}`);
+  status(`Downloaded ${what}; move ${list.length === 1 ? 'it' : 'them'} to docs/inventory/`);
 }
 
 // ---- Wiring. ----
@@ -2509,8 +2539,10 @@ function wire() {
   const sitting = () => { try { return JSON.parse(sessionStorage.getItem(SIT) || '[]'); } catch { return []; } };
   const paintSitting = () => { const n = sitting().length; $('sitting').textContent = n ? `${n} reviewed this sitting` : 'Drafts save on this machine'; };
   paintSitting();
+  // Next keeps the draft on this machine; Save drafts writes the files.
+  $('saveDrafts').onclick = () => saveIds(drafts());
+  paintDrafts();
   $('saveNext').onclick = async () => {
-    await save();
     const done = new Set(sitting()).add(current);
     try { sessionStorage.setItem(SIT, JSON.stringify([...done])); } catch {}
     paintSitting();
@@ -2667,6 +2699,7 @@ export default {
     const panelEdits = {};
     if (r.controls.edits.panel.helpQuip !== null) panelEdits.helpQuip = r.controls.edits.panel.helpQuip;
     if (r.controls.edits.panel.entries !== null) panelEdits.entries = r.controls.edits.panel.entries;
+    if (r.controls.edits.panel.nudge != null) panelEdits.nudge = r.controls.edits.panel.nudge;
     if (Object.keys(panelEdits).length) ctlEdits.panel = panelEdits;
     const controls = { observed: r.controls.observed, edits: ctlEdits };
     const annex = r.annex

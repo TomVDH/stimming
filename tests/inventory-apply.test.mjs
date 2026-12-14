@@ -418,3 +418,24 @@ test('applyInventory round-trips the access gate and hands, and omits defaults',
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('applyInventory writes a nudge edit to toys.json, four lines at most, and an empty list drops it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'stim-nudge-'));
+  try {
+    const toy = makeToyFixture();
+    mkdirSync(join(dir, 'docs', 'inventory'), { recursive: true });
+    writeFileSync(join(dir, 'toys.json'), JSON.stringify({ pop: toy }, null, 2) + '\n');
+    const rec = makeBaseRecord(toy);
+    rec.controls = { edits: { panel: { nudge: [{ input: ' space ', text: 'Space pops a row' }, { input: 'drag', text: '' }] } } };
+    writeFileSync(join(dir, 'docs', 'inventory', 'pop.json'), JSON.stringify(rec, null, 2) + '\n');
+    applyInventory({ root: dir });
+    const next = JSON.parse(readFileSync(join(dir, 'toys.json'), 'utf8')).pop;
+    assert.deepEqual(next.nudge, [{ input: 'space', text: 'Space pops a row' }]);
+    rec.controls.edits.panel.nudge = [];
+    writeFileSync(join(dir, 'docs', 'inventory', 'pop.json'), JSON.stringify(rec, null, 2) + '\n');
+    applyInventory({ root: dir });
+    assert.equal('nudge' in JSON.parse(readFileSync(join(dir, 'toys.json'), 'utf8')).pop, false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

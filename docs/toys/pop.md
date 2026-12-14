@@ -45,7 +45,7 @@ Previews use the dome shader and the palette that the selection will use.
 | Gesture | Does |
 |---|---|
 | Click or tap | Squeak on press; pop on release, with force from the squeeze (`:1969`) |
-| Drag | Past 0.45 of a cell radius, the press turns into a sweep that pops the path |
+| Drag | Past 0.45 of a cell radius, the press turns into a sweep that pops the path, jumbos included |
 | Hold | Charges a jumbo cell, then bursts it |
 | Hover | Leans the point light toward the pointer |
 | Keys | Arrows move a focus cell; Space or Enter holds, then pops (`:2033`); S shuffles; R resets, bound by the toy (`:2053`) |

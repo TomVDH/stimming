@@ -87,8 +87,8 @@ typography:
     letterSpacing: "0.06em"
   keycap:
     fontFamily: "Iosevka Term Slab, ui-monospace, monospace"
-    fontSize: "11px"
-    fontWeight: 700
+    fontSize: "12px"
+    fontWeight: 500
     lineHeight: 1
     letterSpacing: "0.06em"
 rounded:
@@ -133,8 +133,8 @@ components:
     textColor: "{colors.fg}"
     typography: "{typography.keycap}"
     rounded: "{rounded.keycap}"
-    padding: "0 5px"
-    height: "22px"
+    padding: "0 8px"
+    height: "25px"
   flash-box:
     backgroundColor: "{colors.flash}"
     textColor: "{colors.bg}"
@@ -270,7 +270,7 @@ Stage text has one role set: Text roles, below. Other sizes are literals in thei
 - **Prose** (B612, 15 px, 1.6, `--muted`, 58ch at most): vignette paragraphs (`shared/stim.css:138`). `em` is not italic; it turns `--fg`.
 - **Label** (Iosevka Term Slab ExtraBold, 14 px, caps): all bar control text (`shared/signal.css`).
 - **Toy label** (B612 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:202`). The Series switch and the Lab link use Iosevka Term Slab at 12 px and 0.12em.
-- **Keycap**: hairline keycaps in the toy's ink, in How to play, 22 px high (Tom, 2026-12-08). The pointer and touch rows list first, then a gap, then the rows of keycaps alone. The bar's main controls are bare glyphs; pointing fills a diamond with the flash (`shared/signal.css`).
+- **Keycap**: the shared keycap family (see Keycaps under Components), in How to play, the nudge and the desk. The pointer and touch rows list first, then a gap, then the rows of keycaps alone. The bar's main controls are bare glyphs; pointing fills a diamond with the flash (`shared/signal.css`).
 
 Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its translation are set in B612 (`shared/intro.css:179-181`). Their size is `--copy`, `clamp(13px, min(3.6cqw, 1.9cqh), 18px)`.
 
@@ -298,6 +298,8 @@ One set of type for stage text in every toy (Tom, 2026-12-06): `shared/type.css`
 **The Font Role Rule.** Font Forge (`accesslab/type.html`) tries candidates in two voices: Writing (`--sans`) and Machine (`--slab`). It offers curated pairs and ranks fonts by a measured match: x-height, then stroke darkness. Buttons take the title or label family, never the body family. Short machine labels use weight 700 or 800 and restrained tracking; variants come from size, weight and state rather than another font. Tray names follow the bar; tray titles and group names follow headings. Handel Gothic is limited to numerals and numeric punctuation, with Iosevka Term Slab for letters (Tom, 2026-12-01). Font Forge's independent Handel numbers mode can overlay those numerals on any trial pairing. A candidate reaches production only when Tom chooses it. Production self-hosts WOFF2 with only the weights in use, readable fallbacks and no runtime faux weight or width changes.
 
 **The Askew Mark Rule.** The wordmark's letters never sit straight. Each has its own weight, tilt (-8 to 7 degrees) and lift (-0.05 to 0.04 em), from `MARK`.
+
+**The Nudge Rule.** A toy tells the visitor what they cannot see, such as typing, with one quiet line: `nudge()` in `shared/nudge.ts` (bean `stimming-fbak`). The line takes the Bar v3 voice: Slab 800 caps with the bar's dark edge, and an optional glyph, centred in the lower stage well above the bar (Tom, 2026-12-13: "the nudge will follow bar v3 style and will flash higher bottom vertical centre aligned"). It lands and leaves in the bar's flash beats (none under reduced motion), shows once per visitor, one line at a time, and leaves at the first input. Its ink is black or white, never a colour negative: as it lands it reads the light behind the line (the toy's canvas pixels, or the page colour) and takes black with a white edge on a light backdrop (Tom, 2026-12-13: "always invert in black or white vs negative colour"). Screen readers hear it through a polite live region. The nudge shows in the toy, never on the intro (Tom, 2026-12-13: "the intro is cluttered enough as it is"). A toy carries up to four nudges in its `toys.json` entry, `nudge: [{ input, text }]`; Tom sets them in the desk's Help tab (Tom, 2026-12-13: "every toy will carry one"). The Signal bar runs them in turn: the next waits for the next quiet spell. The `input` word draws the same keycaps and gestures as How to play, in the Outline variant; `azerty` draws the keyboard (`keyboardSvg()` in `shared/glyphs.js`). A key nudge does not show on a touch screen. A nudge need not be about a control: an icon name (`info`, `sound`, `look`, `wait`, `settings`, `spark`; `NUDGE_ICONS` in `shared/glyphs.js`) draws that icon instead, and only the hold or any input ends it (Tom, 2026-12-13: "nudges sometimes are not about controls, and carry other icons"). `box: 'hold'` keeps the flash box shut behind the line for its whole hold; the default parts it after the flash (Tom, 2026-12-13: "optional background hold"). A long line wraps to balanced lines, at most 640 px wide. With `?dev`, the Dev sheet's Nudge group shows each line on demand. Balloons is the first user.
 
 ## Layout
 
@@ -399,6 +401,48 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 - **Brand link:** a back arrow and the mark at 22 px, on the Credits page (`shared/stim.css:54-72`). The v1 toy header is gone (2026-11-30).
 - **The wave:** each letter lifts, flashes its colour and settles, one letter every 33.333 ms, in held frames (`stim-wave`, `shared/stim.css:74-103`).
 - **Menu:** no nav bar. The Clock's only link is Credits, in its footer quips; the whole shelf (`?all`) holds a Lab link, a Clock link and a Credits link in its footer.
+
+### Cursors (Signal Stim)
+
+One cursor set for the site (Tom, 2026-12-13: "a custom signal stim cursor look incl loading, disabled, hover, text, interaction and more"). The source is `tools/cursors.mjs`; it writes `shared/cursors.css`. Do not edit that file by hand.
+
+- **Look:** white fill, a dark ink edge (`oklch(0.05 0.01 275)` as `rgb(7,6,12)`), square ends, no shadow. It reads on a dark and on a bright stage.
+- **The sign:** the white flash box. Hover adds a box to the arrow. A press fills the grab box white. An empty step is a white ring.
+- **Status:** on trial (Tom, 2026-12-13: "I'd like to test them first"). No page loads the set yet. `cursorlab/` trials it in layers; Tom picks one of each. Every option has a code: the layer (ST style, SH shape, LD loading, CL click, GR ground), then its place from 01 in the order below; ST-00 is the system cursor. The rail's top line reads the current pick as codes. Styles are shaders over one shape set, not glyph sets (Tom, 2026-12-13). Style, fourteen: Flash, Ink, Diamond (a facet fill), Pixel (a third of the size, scaled up hard), Split, Mark, Hairline, Stamp, Bracket (corners lock on the control), Offset (a toy-ink misprint), Scan (scanlines), Dither (a 2 px checker), Stripe (white and toy ink), Negative (difference blend). The other set-aside looks are gone (Tom: "we are not doing those"). Shape, fourteen, kept by Tom: Wedge, Chevron, Dart, Shard, Kite, Pip; on trial: Glitch, Bolt, Comet, Spark, Gem, Swallow, Hollow, Dart hollow. Tom's rotation for now: SH-04 Shard, SH-02 Chevron, SH-05 Kite, SH-12 Swallow, SH-03 Dart, SH-14 Dart hollow (Tom, 2026-12-13). Saw and Claw are out (Tom, 2026-12-13). Loading, nine forms, each a different motion: Blocks, Tracer, Flip, Stack, then five from LD-05: Quad (the lit cell of four steps round), Part (the box parts from the middle, as the bar's flash does), Turn (a square in 45 degree steps), Beat (a square steps down in size and back), Levels (three bars, one step apart). Click, at the click point: Flash, Ring, Burst, Stamp, Blip, None, then ten more from CL-07: Cross, Corners, Lock, Echo, Diamond, Fringe, Chips, Scan, Invert, Stair. Tom prefers Flash, Invert and None, with Scan for some contexts; the others stay in the lab (Tom, 2026-12-13). Frames a second: 8 to 60, 30 by default. Every cursor motion runs on that frame clock: each authored length rounds to whole frames, two at least, so frames and length both change (Tom: "ALL animations ... should be under the FPS control"). Every flash is the bar's own beat from `shared/signal.ts`, driven from JS one entry a frame: a white box under difference blend that fits the drawn shape. Return is the bar's first entry: the full box at 1.3 for 2 frames, 0.95, 1.03, hold 3, then it parts (14 %, 32 %, open). Leave, after 3 s at rest, is the bar's exit: the box drops to a line, then the line closes. A change of state shows no flash (Tom, 2026-12-13). Every click is the bar's closing beat alone, as a flash box centred on the point the cursor points at: 0.3 high, 0.08 high, 0.4 wide, off, the same steps as the cursor's auto hide; no full square first. The box sits behind the drawing, and the drawing does not change: no white ink, no scale, the root keeps its size. It plays on the cursor (CL-01) or on the page (CL-04). Auto appear and auto hide keep their box on the drawing, and their beats do not change with the click. A click wakes a hidden cursor. The field's buttons take the bar's press (`docs/plans/bar-v3.md`): oversize at 1.25 for one frame, held, parted on release. Stamp and the Stamp click leave the same box on the page. Offset's copy takes a toy's accent from a toy picker; each style has a one-line note in the rail. The field is a Signal layer of real bar parts (segments, a pick, icons, a slider) with a full bar at its foot; key B replays the bar's entry. The six first looks are back on top as Legacy, LG-01 to LG-06; Box and Lens morph between states. Tom's pick, and the lab's default, is ST-05 Split, SH-04 Shard, LD-03 Flip, CL-01 Flash, at 30 frames a second (2026-12-13). Split's outline is thinner than the set's, and its channels part along the move by its speed, up to 10 px, with no lag. A Size slider in the rail (100 to 300 percent) scales the cursor from its hotspot, so the point stays put. Swallow's mark sits at its tail, as on the other shapes. The lab loads `shared/heavyscroll.js`, so the wheel scrolls the rail with the project's weight. A Split above slider in the rail (0 to 2000 px a second, 0 by default) sets a speed limit: a move slower than the limit stays white, and only the speed over the limit parts the channels. Flip's small square sits 2 px down and right of the mark's place, clear of the root. The rail is plain sans: each row is a small number and a name, the full code is the row's title and the readout line, and the key hints sit in one line at the foot. The rail shows Tom's shortlist and the current pick; the other options park in an Expand dropdown under their list, and nothing is removed. An option never moves when picked; only the shortlist places it. A list with no shortlist shows whole; Legacy always parks whole, and a Legacy pick clicked again returns to the last style; Keep pick, on the label line, adds the current pick (saved in the browser, marked pink). The morph is one fixed tween: the Blend kind in 5 held frames at the lab's FPS, with no options (Tom, 2026-12-13). Blend turns each state's whole drawing into one distance field and tweens the two fields: a soft shape with round corners. Each in-between traces to one path, and the style shades it like any drawing, so it works for every style, shape, loading form and state pair. Two states with one silhouette cut. After a morph the new parts do not pop in again. The legacy looks with their own HTML (Box, Lens, Grid, Orbit) and Bracket keep their own morph. The lab: a rail of controls, a strip of every role held still, and a four by three field on one ground (Dark, Ink, Bright, Paper, White, Mist).
+- **Tokens:** each `--cur-*` on `:root` is a full cursor value: an SVG at 32 px, its hotspot, a keyword fallback. A toy writes `cursor: var(--cur-grab)`.
+
+| Token | Use | Hotspot |
+|---|---|---|
+| `--cur-default` | The page at rest: a wedge with no tail | tip |
+| `--cur-pointer` | Hover on a link or a control: the wedge and a flash box | tip |
+| `--cur-progress` | Busy, still usable: the wedge and three steps, the last a ring | tip |
+| `--cur-wait` | Busy, not usable: three steps alone | centre |
+| `--cur-not-allowed` | Disabled: a muted wedge and a struck ring | tip |
+| `--cur-help` | More to read: the wedge and a slab question mark | tip |
+| `--cur-text` | A text field: a slab I-beam | centre |
+| `--cur-crosshair` | Aim, paint, poke: four ticks and a dot | centre |
+| `--cur-grab`, `--cur-grabbing` | Drag: open corners; held, the filled flash box | centre |
+| `--cur-move`, `--cur-ew-resize`, `--cur-ns-resize`, `--cur-nwse-resize`, `--cur-nesw-resize` | Move and resize: bars with solid heads | centre |
+| `--cur-zoom-in`, `--cur-zoom-out` | Zoom: corners with a plus or a minus | centre |
+
+- **Defaults by role, after Tom's pick** (in `shared/stim.css`, inside `:where()`, so any toy rule wins): the page takes `--cur-default`; links, buttons, `[role="button"]`, `summary`, `select` and pickers take `--cur-pointer`; text fields take `--cur-text`; `:disabled` and `[aria-disabled="true"]` take `--cur-not-allowed`; `[aria-busy="true"]` takes `--cur-progress`. Signal Stim controls take `--cur-pointer`; tray tiles take `--cur-grab`.
+- **Adoption:** a toy that sets a keyword cursor (`grab`, `crosshair`, `default`) shows the system cursor until its own chat moves it to a token. A toy with its own drawn cursor (`url(...)` or `none`) keeps it.
+- **Motion:** browsers do not animate a cursor image. A CSS token is one held frame. Effects need a cursor that the page draws, as `cursorlab/` does; it can trail the system pointer by a frame.
+- **The menu** does not load `shared/stim.css`. It keeps the system cursors until a menu bean adopts the tokens.
+
+### Keycaps
+
+One keycap family for every key on the site: How to play, the nudge and the desk (Tom, 2026-12-13: "our chosen keycap family will be wholly standardized and documented"). The desk's cap is the pick (Tom, 2026-12-13: "we are going for what is currently on the desk"). Code: `shared/keycaps.js` (`keycapHTML`, `keysHTML`) and `shared/keycaps.css`; How to play reaches it through `inputHTML` in `shared/signal.ts`. Reference page: `accesslab/keycaps.html`.
+
+| Part | Rule |
+|---|---|
+| Cap | 25 px high, at least 25 px wide, 8 px side pads, 4 px radius, 1 px line, a dark top-to-bottom fill, a 1 px top light and a 1 px drop. |
+| Label | Iosevka Term Slab 500, 12 px, caps (Tom, 2026-12-02), `--track-bar` tracking. |
+| Centre | Every label sits dead centre (Tom, 2026-12-13: "PERFECTLY centred"). A 0.083em top pad lifts Iosevka's cap middle to the cap's middle; the left pad adds the tracking back. |
+| Symbols | ⌫, ⌘, ⌥ and the arrows are line drawings, not type, so the fallback fonts cannot move them. They centre by their geometry, at 0.9 px a unit, 1.4 line. |
+| Words | `bksp` is ⌫ in a wide cap; `space` is an empty bar 58 by 18; `arrows` is an inverted T of 22 by 20 caps; `cmd` and `option` are ⌘ and ⌥; `ctrl`, `alt`, `shift` are words. A `+` between keys joins them and draws no cap. |
+| Variants | Raised on a panel (How to play, the desk). Outline on a toy's stage (the nudge): no fill and no shadow, the line in the ink, with the bar's dark edge (Tom, 2026-12-13: "transparent backgrounds or no bg for the keycaps displaying in the nudge"). `sg-key-light` lightens the fill on a light page. |
+| Gestures | Pointer and touch drawings stay in `signal.ts` (`GESTURE`). Hold is Press to release: a dot, then a line to the stop. Touch shows a ring for one finger and same-size dots for two or three; pinch arrows run along the line. |
 
 ### Stage
 

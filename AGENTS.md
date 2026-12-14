@@ -7,6 +7,17 @@ Read ADJUDANT.md first. It is generated; do not edit it.
 Small interactive desk toys for the office: one menu, and one self-contained page per toy on a shared shell.
 Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A TypeScript toy builds from `<id>/src/`; Railgun is the first. The core shell and live menu build from sibling `.ts` sources; edit those, not generated `.js`. Terms: `GLOSSARY.md`.
 
+## Direction: one shared effects system
+
+Effects move out of single toys into one shared system in `shared/`, each with an FX lab card (`fxlab/?m=<card>`) (Tom, 2026-12-13).
+- Before you build or change a shader, post pass, sky, water, weather, light, smoke, flare, grain or film look in a toy, read `docs/standards/shared-fx.md` and the Files table in `shared/AGENTS.md`, and open the matching FX lab card.
+- Use the shared effect when it exists. Extend it when it falls short, with its own bean and Tom's yes (rule 3).
+- A toy's own version of a shared effect is a copy: debt to remove, never a pattern to repeat. Never write a new copy.
+- A new effect that two toys could use is proposed as a shared effect, with a card, not built inside one toy.
+- A toy that uses a shared module may use everything the module offers. Per-toy overrides (settings, presets, toggles) are fine when they do not fundamentally alter the module (Tom, 2026-12-13).
+- An extension is built in the module, at module level, for that toy: never by the toy. The toy only calls it.
+- Every shared module a toy uses shows its parameters in the toy's Dev sheet (`?dev`), one group per module from `shared/devrows.js` (Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAMETERS EXPOSED IN THE DEV MODE"). Tom tunes per-toy values there and copies or exports them as JSON; they persist in one central per-toy presets table that the module reads. Film (`stimming-dagk`) builds the pattern first.
+
 ## Hard rules
 
 1. Commit only through `tools/commit.sh`. Never `git add -A`, `git commit -a`, or a whole shared file such as `index.html`: pass your hunks.
@@ -18,15 +29,17 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 7. Use only the library set, at its pinned versions. Copy the importmap word for word from `docs/standards/code.md`.
 8. Publishing is a push to `main` (GitHub Pages; the workflow runs `npm run build` first). The claude.ai Artifact is retired: never publish to it.
 9. A change that makes a doc line false fixes it in the same commit. A standard changes only from Tom's own words.
-10. Sound is muted by default (Star Chart plays by default: Tom, 2026-11-25). Idle pages do no per-frame work. Respect `prefers-reduced-motion`.
+10. Sound is muted by default (Star Chart plays by default: Tom, 2026-11-25; Prism plays by default, very quietly: Tom, 2026-12-13). Idle pages do no per-frame work. Respect `prefers-reduced-motion`.
 11. Never use brand names for toys (exceptions: Domino Day, Strandbeest, and Zena for now).
 12. Toy size budget (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces.
+13. Trials of UI, controls, shared effects and settings go on main-shelf toys only (`version` set, not archived), S or A tier first (Tom, 2026-12-13). Never pick a Lab, concept or archived toy as the test toy unless Tom names it.
 
 ## Read before work
 
 | Work on | Read |
 |---|---|
 | Any code | `docs/standards/code.md` |
+| Any effect, shader or post pass | `docs/standards/shared-fx.md`, `shared/AGENTS.md` (Files) and its `fxlab/` card |
 | Make, change or port a toy, step by step | `docs/guides/` (draft) |
 | A TypeScript port or toy | `docs/standards/typescript.md` |
 | Beans, git, QA, sign-off | `docs/standards/process.md` |
@@ -53,7 +66,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | `shared/daytime.js` | Time of day: hour presets, sun and moon, key light, lamps, an eased clock. Plan: `docs/plans/daytime.md` |
 | `shared/catalog/` | The catalog kit for the space band: card, article, size and constellation charts, zoom rail, turn clock. Star Chart is the reference for the card and article; Planetarium for the rail and clock. |
 | `icons/` | Icon rounds, picks and the icon archive; the sheet page is retired to the desk's Icon tab |
-| `fxlab/`, `glasslab/`, `serieslab/`, `citylab/` | Workbenches (`noindex`) |
+| `fxlab/`, `glasslab/`, `serieslab/`, `citylab/`, `cursorlab/` | Workbenches (`noindex`). `cursorlab/` trials the Signal Stim cursor: one shape set, styles as shaders. |
 | `introlab/` | Retired (Tom, 2026-12-08); it redirects to the desk's Intro tab |
 | `menulab/` | Archived (Tom, 2026-12-08); it redirects to the desk |
 | `docs/inventory/` | Toy inventory: Tom's verdict per toy, one JSON record each, saved from the desk's Feedback tab. Format: `docs/inventory/schema.md` |

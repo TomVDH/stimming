@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prism wave spike</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07080b; color: #9aa3b5; font: 12px ui-monospace, monospace; }
+  canvas { display: block; width: 100vw; height: calc(100vh - 28px); object-fit: contain; image-rendering: auto; }
+  #st { height: 28px; line-height: 28px; padding: 0 10px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="st"></div>
+<script type="module">
+// Spike (stimming-7nhw): light as waves through one prism.
+// 2D FDTD, TMz: Ez in one texture, Hx and Hy in another.
+// Each wavelength runs alone; its mean intensity adds to the colour image.
+const NX = 640, NY = 400, C = 0.5;
+const WARM = 1800, ACC = 360, PER = 200;
+const LAMS = [420, 450, 480, 510, 545, 580, 615, 650, 690];
+// Cells per wavelength in air at 550 nm.
+const LC = 12;
+// Dispersion is wider than real crown so the colours separate.
+const nOf = l => 1.44 + 0.1 * (550 / l) ** 2;
+
+const cv = document.getElementById('c'), st = document.getElementById('st');
+cv.width = NX; cv.height = NY;
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+if (!gl || !gl.getExtension('EXT_color_buffer_float')) { st.textContent = 'WebGL2 float targets not available'; throw 0; }
+
+const VS = `#version 300 es
+void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0; gl_Position = vec4(p, 0, 1); }`;
+const HEAD = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D uE, uH;
+uniform vec2 uV0, uV1, uV2;
+uniform float uN;
+out vec4 o;
+float E(ivec2 p) { return texelFetch(uE, clamp(p, ivec2(0), ivec2(${NX - 1}, ${NY - 1})), 0).r; }
+vec2 H(ivec2 p) { return texelFetch(uH, clamp(p, ivec2(0), ivec2(${NX - 1}, ${NY - 1})), 0).rg; }
+// Signed distance to the prism; negative inside.
+float sdTri(vec2 p) {
+  vec2 e0 = uV1 - uV0, e1 = uV2 - uV1, e2 = uV0 - uV2;
+  vec2 v0 = p - uV0, v1 = p - uV1, v2 = p - uV2;
+  vec2 pq0 = v0 - e0 * clamp(dot(v0, e0) / dot(e0, e0), 0.0, 1.0);
+  vec2 pq1 = v1 - e1 * clamp(dot(v1, e1) / dot(e1, e1), 0.0, 1.0);
+  vec2 pq2 = v2 - e2 * clamp(dot(v2, e2) / dot(e2, e2), 0.0, 1.0);
+  float s = sign(e0.x * e2.y - e0.y * e2.x);
+  vec2 d = min(min(vec2(dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x)), vec2(dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x))), vec2(dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x)));
+  return -sqrt(d.x) * sign(d.y);
+}
+// The sponge damps waves near the edges.
+float damp(vec2 p) {
+  float d = min(min(p.x, p.y), min(${NX}.0 - p.x, ${NY}.0 - p.y)), k = clamp((48.0 - d) / 48.0, 0.0, 1.0);
+  return 1.0 - 0.06 * k * k;
+}
+`;
+const FS_H = HEAD + `
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  float e = E(p);
+  vec2 h = H(p);
+  h.x -= ${C} * (E(p + ivec2(0, 1)) - e);
+  h.y += ${C} * (E(p + ivec2(1, 0)) - e);
+  o = vec4(h * damp(gl_FragCoord.xy), 0, 1);
+}`;
+const FS_E = HEAD + `
+uniform float uT, uW, uAmp, uAcc;
+uniform vec2 uS, uD;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 s = texelFetch(uE, p, 0);
+  vec2 h = H(p);
+  // Edge coverage softens the stair steps of the glass.
+  float m = clamp(0.5 - sdTri(gl_FragCoord.xy), 0.0, 1.0), eps = mix(1.0, uN * uN, m);
+  float e = s.r + ${C} / eps * ((h.y - H(p - ivec2(1, 0)).y) - (h.x - H(p - ivec2(0, 1)).x));
+  // A line source across the beam, Gaussian in width.
+  vec2 r = gl_FragCoord.xy - uS;
+  float al = dot(r, uD), ac = dot(r, vec2(-uD.y, uD.x));
+  e += uAmp * exp(-al * al * 1.5) * exp(-ac * ac / 1400.0) * sin(uW * uT);
+  e *= damp(gl_FragCoord.xy);
+  o = vec4(e, s.g + uAcc * e * e, 0, 1);
+}`;
+const FS_ADD = HEAD + `
+uniform sampler2D uC;
+uniform vec3 uRGB;
+uniform float uK;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  o = vec4(texelFetch(uC, p, 0).rgb + uRGB * texelFetch(uE, p, 0).g * uK, 1);
+}`;
+const FS_SHOW = HEAD + `
+uniform sampler2D uC;
+uniform vec3 uRGB;
+uniform float uLive, uExp;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec3 c = 1.0 - exp(-texelFetch(uC, p, 0).rgb * uExp);
+  float e = E(p);
+  c += uLive * uRGB * abs(e) * 0.6;
+  float d = abs(sdTri(vec2(p) + 0.5));
+  c += vec3(0.5, 0.55, 0.65) * 0.35 * clamp(1.0 - d, 0.0, 1.0);
+  o = vec4(pow(c, vec3(1.0 / 2.2)), 1);
+}`;
+
+function prog(fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
+    const sh = gl.createShader(t);
+    gl.shaderSource(sh, s); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(p, sh);
+  }
+  gl.linkProgram(p);
+  const u = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+const PH = prog(FS_H), PE = prog(FS_E), PA = prog(FS_ADD), PS = prog(FS_SHOW);
+function target() {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, NX, NY);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+  const f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  return { t, f };
+}
+const Eb = [target(), target()], Hb = [target(), target()], Cb = [target(), target()];
+let e = 0, h = 0, cc = 0;
+function clear(b) { gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+
+// The prism: apex up, the beam at minimum deviation, as in the toy.
+const cx = 330, cy = 200, R = 110, n0 = nOf(550);
+const V = [-90, 30, 150].map(a => [cx + R * Math.cos(a * Math.PI / 180), cy - R * Math.sin(a * Math.PI / 180)]);
+// Texture y runs up, so the beam's screen angle flips sign.
+const dir = Math.asin(n0 / 2) - Math.PI / 6, D = [Math.cos(dir), Math.sin(dir)];
+const mid = [cx + (R / 2) * Math.cos(Math.PI * 7 / 6), cy - (R / 2) * Math.sin(Math.PI * 7 / 6)];
+const S = [mid[0] - D[0] * 230, mid[1] - D[1] * 230];
+
+function wl(l) {
+  // Linear RGB of a wavelength, a smooth fit of the CIE curves.
+  const g = (x, m, a, b) => Math.exp(-0.5 * ((x - m) / (x < m ? a : b)) ** 2);
+  const X = 1.056 * g(l, 599.8, 37.9, 31) + 0.362 * g(l, 442, 16, 26.7) - 0.065 * g(l, 501.1, 20.4, 26.2);
+  const Y = 0.821 * g(l, 568.8, 46.9, 40.5) + 0.286 * g(l, 530.9, 16.3, 31.1);
+  const Z = 1.217 * g(l, 437, 11.8, 36) + 0.681 * g(l, 459, 26, 13.8);
+  return [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z].map(v => Math.max(0, v));
+}
+const RGB = LAMS.map(wl), SUM = RGB.reduce((a, c) => a.map((v, i) => v + c[i]), [0, 0, 0]);
+const NRGB = RGB.map(c => c.map((v, i) => v / SUM[i]));
+
+function uni(P, ext = {}) {
+  gl.useProgram(P.p);
+  const u = P.u;
+  if (u.uV0) { gl.uniform2fv(u.uV0, V[0]); gl.uniform2fv(u.uV1, V[1]); gl.uniform2fv(u.uV2, V[2]); }
+  for (const [k, v] of Object.entries(ext)) if (u[k]) (Array.isArray(v) ? gl[`uniform${v.length}fv`](u[k], v) : gl.uniform1f(u[k], v));
+}
+function bind(unit, tex, loc) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, unit); }
+
+let li = 0, step = 0, t0 = performance.now(), gpuMs = 0;
+clear(Cb[0]); clear(Cb[1]); [...Eb, ...Hb].forEach(clear);
+gl.viewport(0, 0, NX, NY);
+
+function frame() {
+  const f0 = performance.now();
+  if (li < LAMS.length) {
+    const lam = LAMS[li], lc = LC * lam / 550, w = 2 * Math.PI / lc;
+    for (let k = 0; k < PER && step < WARM + ACC; k++, step++) {
+      uni(PH, { uN: nOf(lam) });
+      bind(0, Eb[e].t, PH.u.uE); bind(1, Hb[h].t, PH.u.uH);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, Hb[1 - h].f); gl.drawArrays(gl.TRIANGLES, 0, 3); h = 1 - h;
+      // Time counts in half steps, the Courant number.
+      const ramp = Math.min(1, step / 80);
+      uni(PE, { uN: nOf(lam), uT: step * C, uW: w, uAmp: 0.2 * ramp, uAcc: step >= WARM ? 1 : 0, uS: S, uD: D });
+      bind(0, Eb[e].t, PE.u.uE); bind(1, Hb[h].t, PE.u.uH);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, Eb[1 - e].f); gl.drawArrays(gl.TRIANGLES, 0, 3); e = 1 - e;
+    }
+    if (step >= WARM + ACC) {
+      uni(PA, { uRGB: NRGB[li], uK: 1 / ACC });
+      bind(0, Eb[e].t, PA.u.uE); bind(2, Cb[cc].t, PA.u.uC);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, Cb[1 - cc].f); gl.drawArrays(gl.TRIANGLES, 0, 3); cc = 1 - cc;
+      [...Eb, ...Hb].forEach(clear);
+      li++; step = 0;
+    }
+  }
+  const live = li < LAMS.length ? 1 : 0;
+  uni(PS, { uRGB: live ? RGB[li].map(v => v / Math.max(...RGB[li])) : [0, 0, 0], uLive: live, uExp: +(new URLSearchParams(location.search).get('exp') || 3.5) });
+  bind(0, Eb[e].t, PS.u.uE); bind(2, Cb[cc].t, PS.u.uC);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.finish();
+  gpuMs = 0.9 * gpuMs + 0.1 * (performance.now() - f0);
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  st.textContent = live
+    ? `${NX} x ${NY} cells · wavelength ${li + 1} of ${LAMS.length} (${LAMS[li]} nm, n ${nOf(LAMS[li]).toFixed(3)}) · step ${step} of ${WARM + ACC} · ${gpuMs.toFixed(1)} ms per frame of ${PER} steps · ${secs} s`
+    : `Settled in ${secs} s · ${LAMS.length} wavelengths · ${(WARM + ACC) * LAMS.length} steps`;
+  if (live) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

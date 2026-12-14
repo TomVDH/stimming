@@ -2,6 +2,7 @@
 // Metres; y is up. The end wall's inner face is z = 0; the nave is z > 0.
 // The camera never moves: the stone marches once per size into a G-buffer.
 
+import { OUTPUT } from '../shared/output.js';
 export const HEAD = `#version 300 es
 precision highp float;
 precision highp sampler3D;
@@ -516,13 +517,13 @@ out vec4 o;
 uniform sampler2D uHdr, uBloom;
 uniform float uBloomK, uExpo, uAsp, uFrame;
 ${HASH}
-vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   vec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;
   vec2 q = vUv - 0.5;
   q.x *= uAsp;
   c *= uExpo * (1.0 - 0.32 * dot(q, q));
-  c = pow(aces(c), vec3(1.0 / 2.2));
+  c = pow(ouAces(c), vec3(1.0 / 2.2));
   // Fine grain, and a dither against bands in the dark stone.
   c += (hash1(gl_FragCoord.xy + uFrame * 17.0) - 0.5) * 0.016;
   o = vec4(c, 1.0);

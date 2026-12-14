@@ -48,32 +48,13 @@
 .stage canvas.on { opacity: 1; }
 /* The light canvas adds onto the table under it. */
 .stage canvas.light { mix-blend-mode: plus-lighter; }
+/* The wave canvas adds the Waves view the same way. */
+.stage canvas.wave { mix-blend-mode: plus-lighter; }
 /* The halo spills edge light onto the page around the stage. */
 .halo { position: absolute; left: 0; top: 0; pointer-events: none; }
 /* A drag from the tray carries a piece; the open sheet fades meanwhile. */
-/* The piece palette rises from the + Piece button: one labelled tile per piece. */
-.palette {
-  position: absolute; left: 0; top: 0; z-index: 6; box-sizing: border-box; width: min(372px, calc(100% - 24px));
-  color: var(--fg); background: oklch(0.12 0.012 275 / 0.97); border: 1px solid var(--fg); box-shadow: var(--hard);
-  font: 500 11px/1 var(--slab); letter-spacing: 0.07em; text-transform: uppercase;
-}
-.palette[hidden] { display: none; }
-.palette-hd { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--line); font-weight: 700; letter-spacing: 0.14em; }
-.palette-hd em { font: 700 9px/1 var(--slab); font-style: normal; letter-spacing: 0.06em; padding: 2px 4px; border: 1px solid currentColor; border-radius: 2px; color: var(--muted); }
-/* A short stage lays the tiles out in one row. */
-.palette.wide { width: min(664px, calc(100% - 24px)); }
-.palette .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; padding: 10px 12px 12px; }
-.palette .tile {
-  display: grid; justify-items: center; align-content: center; gap: 8px; height: 76px; padding: 8px 4px 7px;
-  font: inherit; letter-spacing: 0.04em; line-height: 1.15; text-align: center; color: var(--muted);
-  background: var(--glass); border: 1px solid var(--line); border-radius: 2px; cursor: grab; touch-action: none;
-  -webkit-tap-highlight-color: transparent; transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-}
-.palette .tile svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; }
-.palette .tile svg .solid { fill: currentColor; stroke: none; }
-@media (hover: hover) { .palette .tile:hover { color: var(--fg); border-color: oklch(0.94 0.008 275 / 0.45); transform: translate(-1px, -1px); box-shadow: var(--lift); } }
 /* A carried piece needs a clear table: the tray and Bar v3's sheet and glass step aside. */
-html[data-carry] :is(.palette, .sg-tray, .sg-glass) { opacity: 0; pointer-events: none; }
+html[data-carry] :is(.sgt-tray, .sgt-glass, .sg-glass) { opacity: 0; pointer-events: none; }
 /* The zoom chip shows only while the view is zoomed; a press resets it. */
 .zoomchip {
   position: absolute; left: 50%; top: 8px; z-index: 1; transform: translateX(-50%);

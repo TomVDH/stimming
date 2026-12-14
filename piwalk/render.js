@@ -3,6 +3,7 @@
 // Bloom and a grade follow; the head is a light in the grade.
 import { program, linked, target, free, bind, tri, TRI_VS } from '../shared/gl.js';
 import { bloomChain } from '../shared/glow.js';
+import { OUTPUT } from '../shared/output.js';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -61,7 +62,7 @@ uniform vec4 uHead;
 uniform vec3 uHeadCol;
 uniform float uFrame, uBloomK;
 float hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   vec2 v = vUv - 0.5;
   vec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;
@@ -74,7 +75,7 @@ void main() {
   c += uHeadCol * uHead.w * (0.55 * exp(-r2 * 0.12) + 0.05 / (1.0 + r2 * 0.02));
   // Dense knots keep some of their hue: part of the curve acts on the brightest channel.
   float m = max(c.r, max(c.g, c.b));
-  c = mix(film(c), c * film(vec3(m)).r / max(m, 1e-4), 0.55);
+  c = mix(ouAces(c), c * ouAces(vec3(m)).r / max(m, 1e-4), 0.55);
   c *= 1.0 - 0.42 * dot(v, v);
   c = pow(c, vec3(1.0 / 2.2));
   c += (hash(gl_FragCoord.xy + uFrame * 17.3) - 0.5) * 0.012;

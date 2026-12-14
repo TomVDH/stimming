@@ -1,7 +1,9 @@
 // @ts-check
 // Bar controls, settings and How to play editor inside the Feedback desk.
-import { CONTROL_KINDS, CONTROL_LOCATIONS, CONTROL_SOURCES, blankControls } from '../control-schema.js';
+import { CONTROL_KINDS, CONTROL_LOCATIONS, CONTROL_SOURCES, NUDGE_MAX, blankControls } from '../control-schema.js';
 import { createPreviewEye } from '../feedback-preview.js';
+import { keyboardSvg, NUDGE_ICONS, nudgeIconSvg } from '../../shared/glyphs.js';
+import { keycapHTML, keysHTML } from '../../shared/keycaps.js';
 
 const TABS = ['bar', 'settings', 'help', 'system'];
 const SOURCE_NAMES = /** @type {Record<string, string>} */ ({
@@ -127,6 +129,7 @@ export function countControlEdits(rec) {
     });
   }
   if (e.panel.helpQuip !== null) n++;
+  if (e.panel.nudge != null) n++;
   if (e.panel.entries !== null) {
     e.panel.entries.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
       if (helpRowState(o.panel.entries[i], x) !== 'unchanged') n++;
@@ -178,25 +181,25 @@ const cell = (/** @type {string} */ label, /** @type {Node} */ control, cls = ''
 };
 
 const kbdBadge = (/** @type {string} */ text) => el('kbd', 'sg-kbd', text);
-const modifierKey = (/** @type {string} */ key) => ({
-  control: 'Ctrl', ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift',
-  command: '⌘', cmd: '⌘', option: '⌥', opt: '⌥',
-}[key.toLowerCase()] || key.toUpperCase());
-const keycap = (/** @type {string} */ text, /** @type {string} */ kind = '') => {
-  const node = /** @type {HTMLElement} */ (kbdBadge(text));
-  node.classList.add('ctl-keycap');
-  if (kind) node.classList.add(`is-${kind}`);
-  return node;
-};
+/** HTML from the shared keycap family, as one node. */
+const keyNode = (/** @type {string} */ html) => { const t = document.createElement('template'); t.innerHTML = html; return t.content; };
 
 const MOUSE = 'M3 6.5a3.5 3.5 0 0 1 7 0v3a3.5 3.5 0 0 1-7 0z';
 const LEFT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3A3.5 3.5 0 0 0 3 6.5V7h3.5z"/>`;
 const RIGHT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3a3.5 3.5 0 0 1 3.5 3.5V7H6.5z"/>`;
+// Touch: a fingertip is a dot in a ring, the mouse's size.
 const POINT = '<circle class="solid" cx="6.5" cy="8" r="2"/><circle cx="6.5" cy="8" r="4.5"/>';
+// Two or three fingers: dots of one size in the mouse's footprint.
+const TWO = '<circle class="solid" cx="4.5" cy="5.5" r="2"/><circle class="solid" cx="8.5" cy="10.5" r="2"/>';
+const THREE = '<circle class="solid" cx="3.5" cy="5.5" r="1.8"/><circle class="solid" cx="9.5" cy="5.5" r="1.8"/><circle class="solid" cx="6.5" cy="11" r="1.8"/>';
+// Pinch: two fingers on one line; the arrows show where they go.
+const PINCH_OUT = '<circle class="solid" cx="9" cy="8" r="2"/><circle class="solid" cx="15" cy="8" r="2"/><path d="M6 8H2.5M4 6.5 2.5 8 4 9.5M18 8h3.5M20 6.5 21.5 8 20 9.5"/>';
+const PINCH_IN = '<circle class="solid" cx="3.5" cy="8" r="2"/><circle class="solid" cx="20.5" cy="8" r="2"/><path d="M7 8h4M9.5 6.5 11 8 9.5 9.5M17 8h-4M14.5 6.5 13 8 14.5 9.5"/>';
 const MOVE = '<path d="M13 8h8M15 6l-2 2 2 2M19 6l2 2-2 2"/>';
-const STAY = '<path d="M13.5 5.5v5M13.5 8h7M20.5 5.5v5"/>';
-const STAY_MOVE = '<path d="M13.5 5.5v5M13.5 8h7.5M19 6l2 2-2 2"/>';
-const ROUND = '<path d="M18.2 4.5a3.5 3.5 0 1 1-3.03 1.75M13.1 7l2.07-.75.38 2.17"/>';
+// A hold: a dot where the press starts, a line to the release (Tom, 2026-12-13).
+const STAY = '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h6.5M20.5 5.5v5"/>';
+const STAY_MOVE = '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h7M19 6l2 2-2 2"/>';
+const ROUND = '<path d="M17 4a4 4 0 1 1-3.46 2M11.47 6.75 13.54 6l.38 2.17"/>';
 const GESTURES = {
   click: LEFT, 'right-click': RIGHT, 'double-click': LEFT,
   drag: LEFT + MOVE, 'right-drag': RIGHT + MOVE,
@@ -209,10 +212,8 @@ const GESTURES = {
   tap: POINT, 'double-tap': POINT,
   'long-press': POINT + STAY, 'touch-drag': POINT + MOVE,
   'touch-hold-drag': POINT + STAY_MOVE,
-  'two-finger drag': '<circle class="solid" cx="4.5" cy="6" r="1.8"/><circle class="solid" cx="8.5" cy="10" r="1.8"/>' + MOVE,
-  pinch: '<circle class="solid" cx="4" cy="8" r="1.8"/><circle class="solid" cx="20" cy="8" r="1.8"/><path d="M7 8h3.5M9 6.5 10.5 8 9 9.5M17 8h-3.5M15 6.5 13.5 8 15 9.5"/>',
-  'pinch out': '<circle class="solid" cx="4" cy="8" r="1.8"/><circle class="solid" cx="20" cy="8" r="1.8"/><path d="M8 8h-3M6.5 6.5 5 8l1.5 1.5M16 8h3M17.5 6.5 19 8l-1.5 1.5"/>',
-  'pinch in': '<circle class="solid" cx="7" cy="8" r="1.8"/><circle class="solid" cx="17" cy="8" r="1.8"/><path d="M2 8h3M3.5 6.5 5 8l-1.5 1.5M22 8h-3M20.5 6.5 19 8l1.5 1.5"/>',
+  'two-finger tap': TWO, 'two-finger drag': TWO + MOVE, 'three-finger drag': THREE + MOVE,
+  pinch: PINCH_IN, 'pinch out': PINCH_OUT, 'pinch in': PINCH_IN,
   'scroll up': `<path d="${MOUSE}"/><rect class="solid" x="5.75" y="7" width="1.5" height="3.2" rx="0.75"/><path d="M17 11V5M14.5 7.5 17 5l2.5 2.5"/>`,
   'scroll down': `<path d="${MOUSE}"/><rect class="solid" x="5.75" y="4" width="1.5" height="3.2" rx="0.75"/><path d="M17 5v6m-2.5-2.5L17 11l2.5-2.5"/>`,
 };
@@ -223,55 +224,25 @@ const TOUCH_GESTURES = {
   circle: 'touch-circle', move: 'touch-drag',
   'scroll up': 'pinch out', 'scroll down': 'pinch in',
 };
-const INPUT_KINDS = ['hold + drag', 'two-finger drag', 'scroll up', 'scroll down', 'pinch out', 'pinch in', 'release', 'right-drag', 'right-click', 'double-click', 'long-press', 'double-tap', 'click', 'tap', 'drag', 'hold', 'scroll', 'pinch', 'circle', 'move'];
+const INPUT_KINDS = ['hold + drag', 'two-finger tap', 'two-finger drag', 'three-finger drag', 'scroll up', 'scroll down', 'pinch out', 'pinch in', 'release', 'right-drag', 'right-click', 'double-click', 'long-press', 'double-tap', 'click', 'tap', 'drag', 'hold', 'scroll', 'pinch', 'circle', 'move'];
 
 export function inputPreview(/** @type {string} */ input, /** @type {boolean} */ mobile) {
   const wrap = el('span', 'sg-input');
   const word = input.toLowerCase().trim();
-  if (/^(ctrl|control|alt|shift|cmd|command|option|opt)$/.test(word)) {
-    const cap = keycap(modifierKey(word));
-    cap.setAttribute('aria-label', word);
-    wrap.append(cap);
-    return wrap;
-  }
   if (word === 'azerty') {
-    const keyboard = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    keyboard.setAttribute('viewBox', '0 0 40 24');
-    keyboard.setAttribute('aria-label', 'AZERTY keyboard');
-    keyboard.setAttribute('role', 'img');
-    keyboard.innerHTML = '<rect x="1" y="2" width="38" height="20" rx="2.5"/><g class="keys"><path d="M4 5h3v3H4zM8 5h3v3H8zM12 5h3v3h-3zM16 5h3v3h-3zM20 5h3v3h-3zM24 5h3v3h-3zM28 5h3v3h-3zM32 5h3v3h-3zM5 10h3v3H5zM9 10h3v3H9zM13 10h3v3h-3zM17 10h3v3h-3zM21 10h3v3h-3zM25 10h3v3h-3zM29 10h3v3h-3zM7 15h3v3H7zM11 15h3v3h-3zM15 15h10v3H15zM26 15h3v3h-3zM30 15h3v3h-3z"/></g>';
-    wrap.append(keyboard);
-    return wrap;
-  }
-  if (['bksp', 'backspace'].includes(word)) {
-    const cap = keycap('⌫', 'backspace');
-    cap.setAttribute('aria-label', 'Backspace');
-    wrap.append(cap);
-    return wrap;
-  }
-  if (['space', 'spacebar'].includes(word)) {
-    const cap = keycap('', 'spacebar');
-    cap.setAttribute('aria-label', 'Space');
-    wrap.append(cap);
-    return wrap;
-  }
-  if (['arrows', 'arrow keys', 'cursor keys'].includes(word)) {
-    const row = el('span', 'ctl-keyRow ctl-arrows');
-    for (const arrow of ['←', '↑', '↓', '→']) row.append(keycap(arrow));
-    wrap.append(row);
+    wrap.insertAdjacentHTML('beforeend', keyboardSvg('AZERTY keyboard'));
     return wrap;
   }
   const mod = word.match(/^(shift|ctrl|control|alt|cmd|command|option|opt)\s*\+\s*(.+)$/);
   if (mod && INPUT_KINDS.some(k => mod[2].startsWith(k))) {
-    wrap.append(keycap(modifierKey(mod[1])), inputPreview(mod[2], mobile));
+    wrap.append(keyNode(keycapHTML(mod[1])), inputPreview(mod[2], mobile));
     return wrap;
   }
   const aliases = { arrows: '← → ↑ ↓', type: 'a-z', hover: 'move', swipe: 'drag', press: 'click' };
   let normalized = word.replace(/^(arrows|type|hover|swipe|press)\b/, k => aliases[k]);
   let kind = INPUT_KINDS.find(k => normalized.startsWith(k));
   if (!kind) {
-    const keys = normalized.split(/\s+/).flatMap(k => k.length > 1 && !/^[←→↑↓]+$/.test(k) ? k.split(/[\/+]+/) : [k]).filter(Boolean);
-    keys.filter((k, i) => !(k === '+' && i > 0 && i < keys.length - 1)).forEach(k => wrap.append(keycap(/^(ctrl|control|alt|shift|cmd|command|option|opt)$/.test(k) ? modifierKey(k) : k.length === 1 ? k.toUpperCase() : k)));
+    wrap.append(keyNode(keysHTML(normalized)));
     return wrap;
   }
   const rest = normalized.slice(kind.length).trim();
@@ -480,8 +451,8 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
     keyLegend.setAttribute('aria-label', 'Key and gesture preview legend');
     const keyLine = el('span', 'ctl-keyLegendLine');
     keyLine.append(document.createTextNode('KEYS  AZERTY = keyboard · bksp = backspace · space = spacebar · arrows = '));
-    const legendArrows = el('span', 'ctl-keyRow ctl-arrows ctl-legendArrows');
-    for (const arrow of ['←', '↑', '↓', '→']) legendArrows.append(keycap(arrow));
+    const legendArrows = el('span', 'ctl-legendArrows');
+    legendArrows.append(keyNode(keysHTML('arrows')));
     keyLine.append(legendArrows, document.createTextNode(' cursor keys'));
     keyLegend.append(
       keyLine,
@@ -558,6 +529,82 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
           }, !!x.delete, 'ctl-del'));
         }
         rowEl.append(preview, inKey, inLab, acts);
+        panel.append(rowEl);
+      });
+    }
+
+    // ---- Nudge: up to four quiet lines the toy shows once (shared/nudge.ts) ----
+    const nudgeBase = /** @type {{ input: string, text: string }[]} */ (rec.snapshot?.nudge ?? []);
+    const nudgeCur = e.panel.nudge ?? nudgeBase;
+    const ensureNudge = () => (e.panel.nudge ??= structuredClone(nudgeBase));
+    // An edit that matches toys.json again is no edit.
+    const settleNudge = () => {
+      if (e.panel.nudge && JSON.stringify(e.panel.nudge) === JSON.stringify(nudgeBase)) e.panel.nudge = null;
+      nMark.hidden = e.panel.nudge == null;
+      resetNudge.disabled = e.panel.nudge == null;
+    };
+    const nHead = el('div', 'ctl-secHead ctl-p2');
+    const nTitle = el('span', 'hd');
+    const nMark = el('span', 'editMark', 'edited');
+    nTitle.append(`Nudge · ${NUDGE_MAX} at most `, nMark, createPreviewEye(Boolean(opts.previewed)));
+    const resetNudge = wordBtn('Reset nudge', () => {
+      e.panel.nudge = null;
+      rerender('help', true);
+    });
+    const addNudge = wordBtn('+ Nudge', () => {
+      ensureNudge().push({ input: '', text: '' });
+      rerender('help', true);
+    });
+    addNudge.disabled = nudgeCur.length >= NUDGE_MAX;
+    nHead.append(nTitle, resetNudge, addNudge);
+    panel.append(nHead);
+    settleNudge();
+    if (!nudgeCur.length) {
+      panel.append(el('p', 'ctl-empty', 'No nudge yet. The toy shows each line once, after a quiet spell, one at a time.'));
+    } else {
+      const nCols = el('div', 'ctl-helpRow ctl-helpCols');
+      nCols.append(el('span', 'hd', 'Keycap'), el('span', 'hd', 'Input / Key'), el('span', 'hd', 'Line'), el('span', 'hd', 'Order & action'));
+      panel.append(nCols);
+      nudgeCur.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
+        const rowEl = el('div', 'ctl-helpRow');
+        const preview = el('span', 'ctl-kbdCell');
+        const paint = (/** @type {string} */ val) => {
+          // An icon name draws its icon; any other word is an input.
+          if (Object.hasOwn(NUDGE_ICONS, val.trim().toLowerCase())) { preview.innerHTML = `<span class="sg-input">${nudgeIconSvg(val)}</span>`; return; }
+          preview.replaceChildren(val.trim() ? inputPreview(val, helpDevice === 'mobile') : el('span', 'mono ctl-dim', '–'));
+        };
+        paint(x.input);
+        const inKey = textInput(x.input, `Gesture, key or icon (${Object.keys(NUDGE_ICONS).join(', ')})`, v => {
+          ensureNudge()[i].input = v;
+          paint(v);
+          settleNudge();
+          commitInline();
+        }, `Nudge ${i + 1} input`, 'mono');
+        const inText = textInput(x.text, 'The line, such as Type to spell', v => {
+          ensureNudge()[i].text = v;
+          settleNudge();
+          commitInline();
+        }, `Nudge ${i + 1} line`);
+        const acts = el('div', 'ctl-rowActs');
+        const up = wordBtn('↑', () => {
+          const list = ensureNudge();
+          if (i) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+          rerender('help', true);
+        });
+        up.disabled = i === 0;
+        up.setAttribute('aria-label', `Move nudge ${i + 1} up`);
+        // Box: flash parts after the flash; hold keeps it behind the line.
+        const boxBtn = wordBtn(x.box === 'hold' ? 'Box: hold' : 'Box: flash', () => {
+          const n = ensureNudge()[i];
+          if (n.box === 'hold') delete n.box; else n.box = 'hold';
+          rerender('help', true);
+        });
+        boxBtn.setAttribute('aria-label', `Nudge ${i + 1} box`);
+        acts.append(up, boxBtn, wordBtn('Remove', () => {
+          ensureNudge().splice(i, 1);
+          rerender('help', true);
+        }));
+        rowEl.append(preview, inKey, inText, acts);
         panel.append(rowEl);
       });
     }

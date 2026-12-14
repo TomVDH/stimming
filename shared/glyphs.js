@@ -33,3 +33,32 @@ export const PICK = Math.floor(Math.random() * GLYPHS.length);
 /** One glyph as an SVG: a white line over a wider ink casing. */
 export const glyphSvg = (i = PICK) =>
   `<svg viewBox="0 0 16 16" aria-hidden="true"><path class="case" d="${GLYPHS[i]}"/><path d="${GLYPHS[i]}"/></svg>`;
+
+// The full keyboard: a case and three rows of keys in a 40 by 24 box.
+// The desk and the nudge show the same drawing.
+const KEYS = 'M4 5h3v3H4zM8 5h3v3H8zM12 5h3v3h-3zM16 5h3v3h-3zM20 5h3v3h-3zM24 5h3v3h-3zM28 5h3v3h-3zM32 5h3v3h-3zM5 10h3v3H5zM9 10h3v3H9zM13 10h3v3h-3zM17 10h3v3h-3zM21 10h3v3h-3zM25 10h3v3h-3zM29 10h3v3h-3zM7 15h3v3H7zM11 15h3v3h-3zM15 15h10v3H15zM26 15h3v3h-3zM30 15h3v3h-3z';
+/**
+ * The keyboard as an SVG string; its lines take currentColor.
+ * A label makes it an image; no label hides it from screen readers.
+ * @param {string} [label] @param {string} [cls]
+ */
+export const keyboardSvg = (label = '', cls = '') =>
+  `<svg viewBox="0 0 40 24"${cls ? ` class="${cls}"` : ''} fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>`
+  + `<rect x="1" y="2" width="38" height="20" rx="2.5"/><g class="kb-keys"><path d="${KEYS}"/></g></svg>`;
+
+// Icons for nudges that are not about a control, in a 16 box, centred on 8, 8.
+/** @type {Record<string, string>} */
+export const NUDGE_ICONS = {
+  info: '<circle cx="8" cy="8" r="6.5"/><path d="M8 7v4.5"/><circle class="solid" cx="8" cy="4.8" r="0.9"/>',
+  sound: '<path d="M2 6h2.5L8 3v10L4.5 10H2zM10.5 5.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6.4 6.4 0 0 1 0 9"/>',
+  look: '<path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle class="solid" cx="8" cy="8" r="2"/>',
+  wait: '<path d="M4.5 1.5h7M4.5 14.5h7M5.5 1.5v2L8 8l-2.5 4.5v2M10.5 1.5v2L8 8l2.5 4.5v2"/>',
+  settings: '<path d="M1.5 5h13M1.5 11h13"/><circle class="solid" cx="5" cy="5" r="2"/><circle class="solid" cx="11" cy="11" r="2"/>',
+  spark: '<path class="solid" d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/>',
+};
+/**
+ * A nudge icon as an SVG string; its lines take currentColor.
+ * @param {string} name A key of NUDGE_ICONS.
+ */
+export const nudgeIconSvg = name =>
+  `<svg class="nudge-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NUDGE_ICONS[name.trim().toLowerCase()] ?? ''}</svg>`;

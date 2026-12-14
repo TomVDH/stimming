@@ -16,8 +16,8 @@
 
 ## Idea
 
-A bar of thermochromic putty smears, dents and warms under a finger. Its dye clears from violet, teal or near-black to a hot pigment, then returns as the putty cools.
-A drag leaves a warm groove. Holding still presses a handprint; three palette keys and Clear reset the material.
+A bar of thermochromic putty smears, dents and warms under a finger. Its dye clears from one of twelve cold colours to a hot pigment, then returns as the putty cools.
+A drag leaves a warm groove. Holding still presses a handprint; twelve putty colours and Clear change the material.
 
 ## Rules
 
@@ -27,7 +27,7 @@ A drag leaves a warm groove. Holding still presses a handprint; three palette ke
 
 ## Direction
 
-One matte slab sits on a dark table with a hard offset shadow. Cut bevels, fine grain, subsurface colour and thumb-sized dents sell the material without a scene or props.
+One matte slab sits on a dark table with a hard offset shadow. A rounded, hand-rolled lip, fine grain, a satin sheen, subsurface colour and thumb-sized dents sell the material without a scene or props.
 The warm trail leads the eye. Ambient motion stops once the slab is cold.
 
 ## Controls
@@ -37,10 +37,10 @@ Bar: v3 (`src/main.ts:38`).
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Putty`: Violet, Teal, Noir; keys 1 to 3 |
+| Top left (choice) | `Putty`: Violet, Teal, Noir, Cobalt, Crimson, Forest, Magenta, Navy, Plum, Moss, Ink, Brick; keys 1 to 9 and 0 pick the first ten |
 | Bottom left (actions) | Clear (C) |
 | Bottom right (slider) | None |
-| Key strip | drag smear the putty; hold press a handprint; 1 2 3 change the putty; C clear the putty |
+| Key strip | drag smear the putty; hold press a handprint; 1-0 change the putty; C clear the putty |
 | How to play (`help`) | Smear the putty; Press a dent; Press a handprint; Change the putty; Clear the putty |
 | Settings | Putty and Quality; Clear is an action |
 | Dev (`?dev`) | None |
@@ -51,7 +51,7 @@ Bar: v3 (`src/main.ts:38`).
 | Click or tap | Presses a dent and warms the contact |
 | Drag | Smears thickness and velocity, heats the trail and opens the rub sound |
 | Hold | After 450 ms, presses and warms a handprint |
-| Keys | 1 to 3 select a palette; C kneads a fresh cold slab |
+| Keys | 1 to 9 and 0 select the first ten palettes; C kneads a fresh cold slab |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -84,7 +84,7 @@ A flat per-pixel material and a small ping-pong simulation need raw WebGL2, not 
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 63 | Page, stage, importmap and bundle entry |
-| `src/main.ts` | 584 | Bar, GLSL, simulation, input, sound and frame loop in strict TypeScript |
+| `src/main.ts` | 619 | Bar, GLSL, simulation, input, sound and frame loop in strict TypeScript |
 | `tsconfig.json` | 12 | The toy's strict TypeScript project |
 <!-- /gen:files -->
 
@@ -97,7 +97,7 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 | Fresh slab | One state target | `INIT` | Seeds cold, faintly uneven thickness |
 | Resize copy | The first new state target | `COPY` | Stretches the previous slab onto a new grid |
 | Simulation | Alternating state targets | `SIM` | Up to eight substeps advect, cool, slump, smear and press the slab |
-| View | Screen | `VIEW` | Shades the table, bevel, thermochromic pigment, grain, normal and shadow |
+| View | Screen | `VIEW` | Shades the table, contact and offset shadows, the hand-rolled outline, the quarter-round lip, mottled thermochromic pigment, grain and satin sheen |
 
 ### Uniforms
 
@@ -120,7 +120,7 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uState`, `uTexel` | `sampler2D`, `vec2` | Current simulation and its texel size | Current flip target |
-| `uSlab`, `uRad`, `uBevel` | `vec4`, `float`, `float` | Device-pixel slab bounds, corner and cut | From `fit()` |
+| `uSlab`, `uRad`, `uBevel` | `vec4`, `float`, `float` | Device-pixel slab bounds, corner radius and lip width | From `fit()`; 22 and 16 CSS px |
 | `uShadow` | `vec2` | Hard shadow offset | `(7, -9)` scaled by DPR |
 | `uT0` | `float` | Heat threshold | 0.45 |
 | `uTexCss`, `uHeight` | `float`, `float` | Texel size in CSS pixels and relief scale | Grid dependent; 22 |

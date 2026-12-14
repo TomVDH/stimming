@@ -5,12 +5,12 @@
 <meta name="color-scheme" content="dark">
 <style>html { background: oklch(0.07 0.008 250); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Turing skin</title>
+<title>Animal coats</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
-/* Turing skin: a living coat that grows from the brush. */
+/* Animal coats: a living coat that grows from the brush. */
 :root { --stage: oklch(0.07 0.008 250); }
 .stage--turing canvas {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
@@ -26,22 +26,25 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Turing skin</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Animal coats</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
-    <div class="stage stage--turing" id="stage" tabindex="0" role="application" aria-label="A patch of living skin with a spotted coat. Drag to brush pigment. The pattern grows out from the stroke. Click to add a seed. Right-drag to wash the skin bare. Drag with two fingers to wash the skin bare. Press 1 to 4 to change the coat. Press S to shuffle the skin. Press C to clear the skin. The Stripes slider turns the spots into mazes and then stripes.">
+    <div class="stage stage--turing" id="stage" tabindex="0" role="application" aria-label="A patch of living skin with an animal coat. Drag to brush pigment. The pattern grows out from the stroke. Click to add a seed. Right-drag to wash the skin bare. Drag with two fingers to wash the skin bare. Press 1 to 5 to change the coat. The coats are leopard, zebra, giraffe, pufferfish and reef. Press S to shuffle the skin. Press C to clear the skin. The Stripes slider turns the spots into mazes and then stripes.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
-    <h1 class="display" id="toy-name">Turing skin</h1>
+    <h1 class="display" id="toy-name">Animal coats</h1>
     <div class="vignette">
       <div>
         <h2>Two chemicals draw the coat</h2>
         <p>In 1952 Alan Turing asked how an embryo, the same all over at the start, knows where to put its spots. His answer was two chemicals that react and spread at different speeds. One makes more of itself. The other feeds it and runs out where it is used. Small ripples in the mix then grow on their own into a pattern with a set size.</p>
         <p>This skin runs the Gray-Scott model of such a pair. A brush stroke adds the reacting chemical, and the pattern spreads from it until the skin is full. <em>Stripes</em> changes how fast the skin feeds the reaction. Spots split and spread, then join into mazes. At the end the feed spreads less along a grain in the skin, and the mazes line up as stripes.</p>
+        <h2>How real animals get their coats</h2>
+        <p>The pattern forms early, while the embryo's skin is still small. The size and shape of the skin at that moment decide the result. A thin tail gets rings or stripes, and a broad body gets spots. That is why a leopard's tail ends in rings.</p>
+        <p>Pigment cells then follow the chemical map and make dark or pale skin where it says. Zebrafish and pufferfish skin patterns have been matched to reaction-diffusion models. Pick a coat and move <em>Stripes</em> to see how one reaction makes both.</p>
       </div>
       <figure>
         <svg viewBox="0 0 300 120" role="img" aria-label="Three round patches of skin in a row: dark spots on gold, a maze of dark lines, and parallel stripes. An arrow under them points from the spots to the stripes.">

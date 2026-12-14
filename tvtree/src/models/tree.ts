@@ -73,12 +73,13 @@ export function treeStrands() {
   return { meta, strands };
 }
 // The worker sends typed arrays; an in-place mesh sends plain arrays.
-type MeshArrays = MeshData | { P: Float32Array; N: Float32Array; INFO: Float32Array; I: Uint32Array };
+type MeshArrays = MeshData | { P: Float32Array; N: Float32Array; INFO: Float32Array; I: Uint32Array; AX: Float32Array };
 function surfaceGeometry(m: MeshArrays) {
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(m.P, 3));
   g.setAttribute('normal', new Float32BufferAttribute(m.N, 3));
   g.setAttribute('aInfo', new Float32BufferAttribute(m.INFO, 4));
+  g.setAttribute('aAxis', new Float32BufferAttribute(m.AX, 3));
   g.setIndex(Array.isArray(m.I) ? m.I : new BufferAttribute(m.I, 1));
   return g;
 }
@@ -100,8 +101,8 @@ export async function premesh(w: number, h: number) {
   // The bundler may rename the function, so the worker binds it to its own name.
   const src = `const surface = ${treeSurface};
     onmessage = e => {
-      const m = surface(e.data), out = { P: new Float32Array(m.P), N: new Float32Array(m.N), INFO: new Float32Array(m.INFO), I: new Uint32Array(m.I) };
-      postMessage(out, [out.P.buffer, out.N.buffer, out.INFO.buffer, out.I.buffer]);
+      const m = surface(e.data), out = { P: new Float32Array(m.P), N: new Float32Array(m.N), INFO: new Float32Array(m.INFO), AX: new Float32Array(m.AX), I: new Uint32Array(m.I) };
+      postMessage(out, [out.P.buffer, out.N.buffer, out.INFO.buffer, out.AX.buffer, out.I.buffer]);
     };`;
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
   try {

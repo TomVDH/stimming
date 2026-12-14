@@ -1127,9 +1127,10 @@ function refill(now) {
   }
   wake();
 }
+// A sweep bursts a jumbo too; a held drag needs no second press.
 function sweep(xa, ya, xb, yb, now) {
   const n = Math.max(1, Math.ceil(Math.hypot(xb - xa, yb - ya) / (R * 0.35)));
-  for (let k = 1; k <= n; k++) pop(hit(lerp(xa, xb, k / n), lerp(ya, yb, k / n)), now, 1);
+  for (let k = 1; k <= n; k++) { const c = hit(lerp(xa, xb, k / n), lerp(ya, yb, k / n)); pop(c, now, c && c.J ? 2 : 1, true); }
 }
 
 function step(now, dt) {
@@ -2082,7 +2083,7 @@ cv.addEventListener('pointermove', e => {
     // Past a small slop, a press becomes a sweep that pops everything.
     if (!p.drag && Math.hypot(q.x - p.sx, q.y - p.sy) > R * 0.45) {
       p.drag = true;
-      pop(p.cell, nowS(), 1);
+      pop(p.cell, nowS(), p.cell && p.cell.J ? 2 : 1, true);
       sweep(p.sx, p.sy, q.x, q.y, nowS());
     } else if (p.drag) sweep(p.x, p.y, q.x, q.y, nowS());
     p.x = q.x; p.y = q.y;

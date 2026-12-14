@@ -13,9 +13,9 @@ This note names the kinds of things in `shared/`. It does not require one file p
 | **Part** | A reusable shader or helper that contributes to an effect, but is not usually the whole player-facing look. | `glassrain.js` beads/runs; `bokeh.js` disc gather |
 | **Effect** | A visual behavior a toy or runner uses. It may be one module or a composition of parts. "Shared effect" is the general word for any effect in `shared/`. | Wet pane; water surface; smoke lighting |
 | **Pass** | One full-screen step of the frame: it reads one image and writes the next. | `gradePass`, `flarePass` |
-| **Bundle** | A shared API that groups parts designed to work together. Bundles are the preferred fast path when a caller wants the complete behavior. Only a composition is a bundle; never call a single shader file one. | `wetglass.js`: `GLASS_RAIN` + `BOKEH` + pane composition; `seascape.ts` |
+| **Bundle** | A shared API that groups parts designed to work together. Bundles are the preferred fast path when a caller wants the complete behavior. Only a composition is a bundle; never call a single shader file one. | `wetglass.js`: `GLASS_RAIN` + `BOKEH` + pane composition; `waterscape.ts` |
 | **Model** | One of two or more algorithms behind the same effect, picked by a row. | Foam model: Analytic, Field or Fluid; Sky: Scattering or Classic |
-| **Layer** | An optional sub-effect that a bundle switches on. | Spindrift, the foam fluid in `seascape.ts` |
+| **Layer** | An optional sub-effect that a bundle switches on. | Spindrift, the foam fluid in `waterscape.ts` |
 | **Driver** | CPU-side values or motion that coordinate one or more effects. A "recipe" is a driver. | `daytime.js`, `weather.js`, `wetGlassMotion()`, `seaState()` |
 | **System** | A deliberate combination of effects under one shared contract. Use this word for the whole coordinated behavior, not every related file. | Sky, sun, time and weather in an environment |
 | **Runner** | Infrastructure that owns the frame and wires effects into it. | `environment.js` |
@@ -58,12 +58,14 @@ This is a role map, not a renaming list. The FX lab is the visual test bed; a ca
 
 | Role | Current modules | Notes |
 |---|---|---|
-| Pane and lens parts | `glassrain.js`, `bokeh.js`, `wetglass.js` | `wetglass.js` is the composed wet-pane bundle; it is not a second drops implementation. `glasslab/` compares pane variants. |
-| Water and weather | `water.js`, `ocean.ts`, `weather.js`, `precip.js`, `precipfield.js` | Screen rain/snow (`precip.js`) differs from world particles (`precipfield.js`). Weather coordinates values. |
+| Pane and lens parts | `glassrain.js`, `bokeh.js`, `wetglass.js`, `wetglass-sim.ts` | `wetglass.js` is the composed wet-pane bundle; it is not a second drops implementation. `wetglass-sim.ts` is the Wet pane's Simulated model (Rain on glass); `wetglass.js` is its Analytic model. `glasslab/` compares pane variants. |
+| Water and weather | `water.js`, `ocean.ts`, `weather.js`, `precip.js`, `precipfield.js`, `fogvolume.js` | Screen rain/snow (`precip.js`) differs from world particles (`precipfield.js`). Weather coordinates values. |
 | Sky and light | `sky.js`, `daytime.js`, `air.js`, `atmosphere.js`, `sunmoon.js`, `clouds.js`, `clouddeck.ts`, `cloudnoise.js`, `skybake.js` | Distinct responsibilities and render models; document the contract before proposing a merge. |
-| Light, smoke and post | `flare.js`, `glow.js`, `smoke.js`, `grade.js`, `output.js`, `three-post.ts`, `flashguard.js`, `flashguard-three.js` | Some are shader parts; some are complete post chains or renderer-specific helpers. |
-| World effects and models | `fire.js`, `jet.ts`, `gobo.js`, `rocket.js`, `tarp.js`, `cars.js`, `megacity/`, `edgecity/` | Three.js/WebGPU models or systems; not all are GLSL shaders. |
-| Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts` | CPU look data/helpers and renderer passes. |
+| Light, smoke and post | `flare.js`, `glow.js`, `smoke.js`, `grade.js`, `output.js`, `three-post.ts`, `screenlight-tsl.ts`, `flashguard.js`, `flashguard-three.js` | Some are shader parts; some are complete post chains or renderer-specific helpers. |
+| World effects and models | `fire.js`, `oilfire.ts`, `jet.ts`, `gobo.js`, `rocket.js`, `tarp.js`, `cars.js`, `megacity/`, `edgecity/` | Three.js/WebGPU models or systems; not all are GLSL shaders. |
+| Wave optics | `photon2d.ts` | Light as waves on a flat grid: refraction, fringes and diffraction on its own WebGL2 canvas. The caller draws the medium and places the sources. |
+| Matter and gems | `opal.js` | Play of colour in opal: a part with five stone presets, a cell table and a GLSL inside function. The caller draws the stone and the light. |
+| Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts`, `crtscreen.ts` | CPU look data/helpers and renderer passes. |
 | Runners and support | `environment.js`, `gl.js`, `detail.js`, `devrows.js`, `motion.js`, `noise.js`, `volnoise.ts` | Infrastructure, control data, generic noise or texture generation; not player-facing effects by themselves. |
 
 ## Names
@@ -94,6 +96,15 @@ These are the naming risks found in this pass. The other names are sufficiently 
 | `air.js` + `atmosphere.js` | Single-scatter component + physical-atmosphere model | Atmospheric scattering / Physical atmosphere |
 
 These are display labels, not approved file renames. If names still cause mistakes after the contracts are documented, propose focused renames with callers and build outputs listed. A rename is a separate shared-code change, not part of this terminology note.
+
+## Per-toy values and Dev rows
+
+Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAMETERS EXPOSED IN THE DEV MODE ... ONE CENTRAL SPOT -- per toy tweaks in toy, allow me to export the json or copy it so we can persist it in support tables for toy re: the shared fx".
+
+- Every shared module has a group in `DEV_ROWS` (`shared/devrows.js`). A toy that uses the module shows that group in its Dev sheet with `moduleRows()`; Film has `filmRows()` in `shared/film-dev.js`.
+- A toy's own values for a shared module live in one file: `shared/fx-presets.js`, `FX_PRESETS[toyId][module]`. A toy never keeps its own copy of these numbers.
+- The order is: the module default, then `FX_PRESETS`, then the Dev row's stored value (Dev only). `fxPreset(toy, module)` reads the table. `makeFilm(gl, { toy })` and `makeToyFilm(TSL, GPU, renderer, { toy })` start from it. One Film group and one presets entry serve the WebGL2 and WebGPU renderers; Star Chart makes its WebGL2 Film with no `toy` and passes `filmValues()` to it each frame.
+- Dev's `Copy FX` gives `{"<toy>": {"<module>": {key: value}}}`, ready to paste into `FX_PRESETS`. `Save` downloads it as `<toy>-fx.json`. A row counts when its id is `<module>.<key>` and the module is a `DEV_ROWS` key (`fxJson()`).
 
 ## New shared effects
 

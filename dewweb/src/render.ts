@@ -3,7 +3,11 @@
 import { TRI_VS, program, linked, target, free, bind, tri, to } from '../../shared/gl.js';
 import { bloomChain } from '../../shared/glow.js';
 import { BG_FS, COPY_FS, SILK_VS, SILK_FS, DROP_VS, DROP_FS, FINAL_FS } from './shaders.ts';
-import { STEMS, type Vec2 } from './web.ts';
+import { BRANCHES, type Vec2 } from './web.ts';
+
+// The branches, packed for the backdrop's uniform arrays.
+const BR = new Float32Array(BRANCHES.flatMap(b => [...b.a, ...b.b]));
+const BW = new Float32Array(BRANCHES.flatMap(b => [b.wa, b.wb]));
 
 export interface FrameState {
   sun: Vec2;
@@ -60,7 +64,9 @@ export async function makeRenderer(gl: WebGL2RenderingContext, maxThreads: numbe
     free(gl, hdr); free(gl, bg);
     hdr = target(gl, W, H);
     // The backdrop is soft, so half size is enough; mips feed the lens.
-    bg = target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1), { mips: true });
+    // A size in steps of 8 keeps every mip level aligned: odd sizes leave a seam.
+    const half = (v: number) => Math.max(8, Math.ceil(v / 16) * 8);
+    bg = target(gl, half(W), half(H), { mips: true });
     bgKey = '';
   }
 
@@ -90,7 +96,8 @@ export async function makeRenderer(gl: WebGL2RenderingContext, maxThreads: numbe
     gl.useProgram(p.p);
     common(p, s);
     gl.uniform2fv(p.u.uScale, view());
-    gl.uniform2f(p.u.uStems, STEMS.left, STEMS.right);
+    gl.uniform4fv(p.u.uBr, BR);
+    gl.uniform2fv(p.u.uBw, BW);
     gl.disable(gl.BLEND);
     tri(gl, bg, empty);
     gl.bindTexture(gl.TEXTURE_2D, bg.tex);

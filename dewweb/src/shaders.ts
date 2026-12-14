@@ -26,13 +26,21 @@ in vec2 vUv;
 out vec4 o;
 uniform vec2 uScale;
 uniform vec2 uSun;
-uniform vec2 uStems;
+// Branches: centre line a to b in xy and zw; widths at each end.
+uniform vec4 uBr[9];
+uniform vec2 uBw[9];
 uniform float uSunK, uDay;
 ${COMMON}
-// One stem: a dry stalk, a little bent, soft at its edges.
-float stem(vec2 p, float x0, float w, float soft) {
-  float x = x0 + 0.05 * p.y + 0.03 * p.y * p.y;
-  return 1.0 - smoothstep(w - soft, w + soft, abs(p.x - x));
+// One branch: a tapered capsule with a knobbly edge, soft by its blur.
+// Returns cover, and the side across the branch in y.
+vec2 branch(vec2 p, vec4 s, vec2 w) {
+  vec2 a = s.xy, e = s.zw - s.xy;
+  float t = clamp(dot(p - a, e) / dot(e, e), 0.0, 1.0);
+  vec2 q = a + e * t, n = normalize(vec2(-e.y, e.x));
+  float r = mix(w.x, w.y, t) * (1.0 + 0.18 * (vnoise(vec2(t * length(e) * 26.0, 0.0)) - 0.5));
+  float soft = 0.003 + coc(q) * 0.6;
+  float d = length(p - q);
+  return vec2(1.0 - smoothstep(r - soft, r + soft, d), dot(p - q, n) / max(r, 1e-4));
 }
 void main() {
   vec2 p = (vUv * 2.0 - 1.0) / uScale;
@@ -66,12 +74,16 @@ void main() {
       col += disc * lit * mix(vec3(0.6, 0.75, 0.7), warm, exp(-d * 0.9)) * (0.12 + 0.3 * h);
     }
   }
-  // The stems that hold the web, near the focus plane.
-  float sl = stem(p, uStems.x, 0.016, 0.004 + coc(vec2(uStems.x, p.y)) * 0.6);
-  float sr = stem(p, uStems.y, 0.019, 0.004 + coc(vec2(uStems.y, p.y)) * 0.6);
-  vec3 stalk = vec3(0.05, 0.045, 0.035);
-  // The stalk's rim catches the sun on its left edge.
-  col = mix(col, stalk, max(sl, sr) * 0.92);
+  // The branches that hold the web, near the focus plane.
+  float cover = 0.0, side = 0.0;
+  for (int k = 0; k < 9; k++) {
+    vec2 b = branch(p, uBr[k], uBw[k]);
+    if (b.x > cover) { cover = b.x; side = b.y; }
+  }
+  // Dark bark; the edge toward the sun catches warm light.
+  vec3 bark = vec3(0.045, 0.036, 0.028) * (1.0 + 0.5 * fbm(p * 40.0));
+  bark += warm * uSunK * 0.09 * smoothstep(0.3, 1.0, side) * exp(-d * 0.8);
+  col = mix(col, bark, cover * 0.95);
   o = vec4(col, 1.0);
 }`;
 
@@ -163,7 +175,7 @@ in vec2 vP;
 out vec4 o;
 uniform sampler2D uBg;
 uniform vec2 uSun;
-uniform float uAsp, uLens, uSunK;
+uniform float uAsp, uLens, uSunK, uDay;
 uniform vec2 uScale;
 void main() {
   // The hanging shape: a little longer below the middle.
@@ -185,9 +197,15 @@ void main() {
     float F = 0.02 + 0.98 * pow(1.0 - n.z, 5.0);
     col += vec3(0.3, 0.32, 0.3) * F * smoothstep(-0.6, 0.6, q.y) * 0.35;
     // The glint: the sun's reflection on the near side.
+    // A small drop spreads its glint, so it still lands on a pixel.
+    float spread = clamp(3.5 / max(vRpx, 0.5), 1.0, 4.0);
     vec2 hp = sd * 0.42 + vec2(0.0, 0.08);
-    float g = dot(q - hp, q - hp);
+    float g = dot(q - hp, q - hp) / (spread * spread);
     col += vec3(1.0, 0.9, 0.75) * uSunK * (10.0 * exp(-g * 170.0) + 0.12 * exp(-g * 40.0));
+    // The sky's catch-light, high on every drop.
+    vec2 sp = vec2(-0.2, 0.45);
+    float gs = dot(q - sp, q - sp) / (spread * spread);
+    col += vec3(0.86, 0.9, 0.95) * (1.6 + 0.8 * uDay) * exp(-gs * 30.0);
     // The caustic: sunlight focused through the drop, on the far side.
     vec2 cp = -sd * 0.6;
     float h = dot(q - cp, q - cp);

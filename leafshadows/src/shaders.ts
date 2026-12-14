@@ -4,6 +4,7 @@
 // The wall pass lights the plaster through the gobo and the caster; FINAL tones the frame.
 import { GOBO } from '../../shared/gobo.js';
 import { CASTER_COMMON } from './casters.ts';
+import { OUTPUT } from '../../shared/output.js';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -60,6 +61,10 @@ ${GOBO}
 // The view and the masks, each as lower-left corner and size in metres.
 uniform vec4 uWall, uMask;
 uniform vec3 uSun, uSunC, uSkyC, uBounce;
+// The scene's paint over the plaster.
+uniform vec3 uTint;
+// A lamp's pool: centre x, y and radius in metres, then its weight.
+uniform vec4 uPool;
 uniform float uPxM, uBump;
 // The caster: x, y, presence, angle; its splay and its edge width.
 uniform vec4 uHand;
@@ -89,8 +94,10 @@ void main() {
 
   float ndl = max(dot(n, uSun), 0.0) / uSun.z;
   float ao = clamp(0.85 + 0.5 * (hb.r - 0.35), 0.55, 1.1);
-  vec3 alb = vec3(0.72, 0.62, 0.49) * (0.88 + 0.24 * hb.g);
-  vec3 light = uSunC * T * ndl + (uSkyC * (0.6 + 0.4 * n.z) + uBounce * (1.0 - vUv.y)) * ao;
+  vec3 alb = vec3(0.72, 0.62, 0.49) * uTint * (0.88 + 0.24 * hb.g);
+  float pd = length(p - uPool.xy) / uPool.z;
+  float fall = mix(1.0, 1.6 / (1.0 + pd * pd * 1.8), uPool.w);
+  vec3 light = uSunC * fall * T * ndl + (uSkyC * (0.6 + 0.4 * n.z) + uBounce * (1.0 - vUv.y)) * ao;
   o = vec4(alb * light, 1.0);
 }`;
 
@@ -100,13 +107,13 @@ uniform sampler2D uHdr, uBloom;
 uniform float uBloomK, uExpo, uAsp, uFrame;
 out vec4 o;
 ${NOISE}
-vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   vec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;
   vec2 q = vUv - 0.5;
   q.x *= uAsp;
   c *= uExpo * (1.0 - 0.28 * dot(q, q));
-  c = pow(aces(c), vec3(1.0 / 2.2));
+  c = pow(ouAces(c), vec3(1.0 / 2.2));
   // Fine grain, and a dither against bands in the soft gradients.
   c += (hash(gl_FragCoord.xy + uFrame * 17.0) - 0.5) * 0.014;
   o = vec4(c, 1.0);

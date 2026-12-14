@@ -1,16 +1,19 @@
-// FX lab's Ocean card: Flare stack's sea, composed by shared/seascape.ts, on its own three.js canvas.
+// FX lab's Ocean card: Flare stack's sea, composed by shared/waterscape.ts, on its own three.js canvas.
 // This file is the card's glue only: the lab's palette, an orbit camera, and four posts that stand
-// in for a rig. The composition (FFT, surface, sky, foam fluid, spindrift) is the seascape bundle's.
+// in for a rig. The composition (FFT, surface, sky, foam fluid, spindrift) is the waterscape bundle's.
 // The card draws on change; Play runs the sea, and only while the card is open.
 import * as THREE from 'three';
-import { createSeascape } from '../shared/seascape.js';
+import { createWaterscape, FOAM_PARTS } from '../shared/waterscape.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { skyAt } from '../shared/sky.js';
 import { SKYFN } from '../shared/ocean-sky.js';
+import { applySeaPalette, SEA_PALETTE_NAMES } from '../shared/ocean-recipe.js';
+import { legSway } from '../shared/ocean-surface.js';
 
 // The lab's look, from the hour and the water's depth.
-const env = { hour: 14, deep: 1 };
+// palette: 0 is the lab's own colours, then SEA_PALETTE_NAMES in order.
+const env = { hour: 14, deep: 1, palette: 0 };
 const BASE_KEY = [0.9, 0.82, 0.72];
 
 // The sky reflection the sea reads: Flare Stack's skyColor() with a still palette for the hour.
@@ -46,6 +49,8 @@ function applySeaLook(u, skyU) {
   u.uMid.value.copy(skyU.uSMid.value).multiplyScalar(0.7);
   u.uBand.value.copy(skyU.uSBand.value);
   u.uDeep.value.set(0.003, 0.016, 0.026).multiplyScalar(env.deep);
+  u.uScatter.value.set(0.001, 0.071, 0.068);
+  if (env.palette > 0) applySeaPalette(u, SEA_PALETTE_NAMES[env.palette - 1], env.deep);
   u.uKeyDir.value.copy(skyU.uSSun.value);
   u.uKey.value.set(...BASE_KEY).multiplyScalar(4.5 * (0.08 + 0.92 * up));
   u.uFoamCol.value.set(0.82, 0.86, 0.88).multiplyScalar(0.3 + 0.7 * up);
@@ -75,7 +80,7 @@ export function oceanBench(after, { onView } = {}) {
   scene.background = new THREE.Color(0x7a93ad);
   const camera = new THREE.PerspectiveCamera(42, 1, 1, 12000);
 
-  const sea = createSeascape(renderer, {
+  const sea = createWaterscape(renderer, {
     look: (u, skyU, s, t) => { applySky(skyU); applySeaLook(u, skyU); skyU.uST.value = t * 0.25; },
     legs: { xz: LEGS, r: LEG_R },
     fine: true,
@@ -108,7 +113,7 @@ export function oceanBench(after, { onView } = {}) {
   scene.add(rig);
 
   // The view: yaw round the rig in degrees, pitch above the water, distance in metres.
-  const view = { yaw: 0, pitch: 10, dist: 180 };
+  const view = { yaw: 0, pitch: 6, dist: 45 };
   const VIEW0 = { ...view };
   function aim() {
     const yaw = view.yaw * Math.PI / 180, pitch = view.pitch * Math.PI / 180;
@@ -116,7 +121,18 @@ export function oceanBench(after, { onView } = {}) {
       TARGET.x + view.dist * Math.cos(pitch) * Math.sin(yaw),
       TARGET.y + view.dist * Math.sin(pitch),
       TARGET.z + view.dist * Math.cos(pitch) * Math.cos(yaw));
-    camera.lookAt(TARGET);
+    // A tall roller must not pass over the eye: the eye rides up over it.
+    const lift = Math.max(0, waterAt(camera.position.x, camera.position.z) + 3 - camera.position.y);
+    camera.position.y += lift;
+    camera.lookAt(TARGET.x, TARGET.y + lift, TARGET.z);
+  }
+  // The rollers' highest water within 4 m of a point; the FFT adds less than the 3 m margin.
+  const swayOut = { set() {} };
+  function waterAt(x, z) {
+    const s = sea.state, t = sea.time;
+    let h = -Infinity;
+    for (const [dx, dz] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]]) h = Math.max(h, legSway(x + dx, z + dz, t, s.hero, s.red, swayOut));
+    return h;
   }
   aim();
   const clampView = () => {
@@ -147,6 +163,8 @@ export function oceanBench(after, { onView } = {}) {
   function draw() {
     place();
     aim();
+    // A still frame runs the FFT without time passing; else the sea shows empty maps.
+    sea.step(0, camera);
     renderer.render(scene, camera);
   }
   function frame(now) {
@@ -199,11 +217,12 @@ export function oceanBench(after, { onView } = {}) {
       sea.eye(camera.position.x, camera.position.z);
       if (v.hour != null) env.hour = v.hour;
       if (v.deep != null) env.deep = v.deep;
+      if (v.palette != null) env.palette = v.palette;
       if (v.height != null) TARGET.y = v.height;
       if (v.fov != null && v.fov !== camera.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
       aim();
       sea.eye(camera.position.x, camera.position.z);
-      sea.set({ weather: v.weather, foam: v.foam, waves: v.waves, chop: v.chop, clear: v.clear });
+      sea.set({ weather: v.weather, foam: v.foam, foamCrest: v.foamCrest, foamLull: v.foamLull, foamLod: v.foamLod, foamOn: Object.fromEntries(FOAM_PARTS.map(k => [k, v['fp_' + k]])), square: v.mesh === 1, curve: !!v.curve, waves: v.waves, chop: v.chop, clear: v.clear, lean: v.lean });
       sea.simSettings(simChanges(v));
       // Foam model: 0 Analytic, 1 Field, 2 Fluid. Fluid runs the field beyond its square; the legs stand in the fluid.
       const fluidOn = v.sim > 1.5, legsOn = fluidOn && v.legs > 0.5;

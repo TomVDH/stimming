@@ -71,6 +71,11 @@ pre { white-space: pre-wrap; font: 500 11px/1.45 var(--slab); color: var(--muted
 .card .head { display: flex; align-items: center; gap: 10px; font: 700 15px/1.2 var(--sans); cursor: pointer; margin-bottom: 6px; }
 .card .head small { margin-left: auto; color: var(--muted); font: 500 11px/1 var(--slab); }
 .card.off .row { opacity: 0.35; }
+/* A check row: box, then name; two to a line. */
+.row.check { display: inline-grid; grid-template-columns: 15px 1fr; width: calc(50% - 4px); margin: 3px 0; }
+.row.check input { order: -1; }
+.row.check output { display: none; }
+.ver { margin-left: 10px; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; margin: 0; }
 /* Each card's toys: who loads the module, what each passes, own copies. */
 .toys { margin: 8px 0 0; }
@@ -171,7 +176,8 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
   <div class="side b" id="tagB"></div>
 </div>
 <aside>
-  <div id="pStack">
+  <!-- Hidden until setMode() picks the view, so a card link shows no flash of the stack. -->
+  <div id="pStack" hidden>
     <!-- Controls: the desk's grid, one labelled row per concern. -->
     <div class="ctl">
     <div class="r"><span class="lab">Look</span><div><div class="seg" id="looks"></div><div class="seg"><button id="pause" aria-pressed="false">Pause</button></div></div></div>
@@ -214,13 +220,24 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <div class="r" data-film hidden><span class="lab" title="Frames a second.">Rate</span><div class="seg" id="filmFps"></div></div>
     <div class="r" data-film hidden><span class="lab" title="The shutter angle: how much of each frame the shutter stays open.">Angle</span><div class="seg" id="filmAngle"></div></div>
     <div class="r" data-film hidden><span class="lab" title="Switches: each adds one more thing a real camera or screen does.">Extra</span><div class="seg" id="filmSw"></div></div>
+    <div class="r pin" id="benchLight" hidden><span class="lab" title="Play sways the camera, so the smoothing shows.">Run</span><div>
+      <div class="seg"><button id="lightPlay" aria-pressed="false" title="Sway the camera.">Play</button></div>
+      <div class="read" id="lightRead"></div>
+      <p class="note" id="lightNote"></p>
+    </div></div>
     <div class="r pin" id="benchProbe" hidden><span class="lab">Run</span><div>
       <div class="seg"><button id="probePlay" aria-pressed="false">Play</button></div>
       <div class="read" id="probeRead"></div>
       <p class="note" id="probeNote"></p>
     </div></div>
-    <div class="r pin" id="benchOcean" hidden><span class="lab" title="Play or pause the sea; it draws on change either way.">Run</span><div class="seg"><button id="oceanPlay" aria-pressed="false" title="Run the sea.">Play</button></div></div>
+    <div class="r pin" id="benchOcean" hidden><span class="lab" title="Play or pause the sea; it draws on change either way.">Run</span><div class="seg"><button id="oceanPlay" aria-pressed="false" title="Run the sea.">Play</button></div><span class="ver" id="oceanVer" title="The sea's internal version: docs/sea-versions.md"></span></div>
     <div class="r pin" id="benchWater" hidden><span class="lab" title="Play or pause the water; it draws on change either way.">Run</span><div class="seg"><button id="waterPlay" aria-pressed="false" title="Run the water.">Play</button></div></div>
+    <div class="r pin" id="benchFinish" hidden><span class="lab" title="Play or pause the grain; it draws on change either way.">Run</span><div>
+      <div class="seg"><button id="finishPlay" aria-pressed="false" title="Run the grain.">Play</button></div>
+      <p class="note" id="finishNote"></p>
+    </div></div>
+    <div class="r pin" id="benchFilmGl" hidden><span class="lab" title="Play or pause the camera; it draws on change either way.">Run</span><div class="seg"><button id="filmGlPlay" aria-pressed="false" title="Run the camera.">Play</button></div></div>
+    <div class="r pin" id="benchFog" hidden><span class="lab" title="Play or pause the drift; it draws on change either way.">Run</span><div class="seg"><button id="fogPlay" aria-pressed="false" title="Drift the fog banks.">Play</button></div></div>
     <div class="r pin" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
     <div class="r pin" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
     <div class="r pin" id="benchPf" hidden><span class="lab">Drops</span>
@@ -270,9 +287,16 @@ import { fireBench } from './firebench.js';
 import { jetBench } from './jetbench.js';
 import { postBench } from './postbench.js';
 import { waterBench } from './waterbench.js';
+import { fogBench } from './fogbench.js';
+import { photonBench } from './photonbench.js';
+import { opalBench } from './opalbench.js';
+import { finishBench } from './finishbench.js';
+import { filmGlBench } from './filmglbench.js';
 import { oceanBench } from './oceanbench.js';
+import { SEA_VERSION } from '../shared/waterscape.js';
 import { filmBench, exposure, FORMATS, KINDS, formatOf, lensFor, fullFrame } from './filmbench.js';
 import { probeBench } from './probebench.js';
+import { lightBench } from './lightbench.js';
 import { filmTrail } from '../shared/film.js';
 import { clShaftGate } from '../shared/clouds.js';
 import { PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
@@ -1112,7 +1136,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film', 'probe']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Water', ['ocean', 'water']], ['Matter', ['smoke', 'fire', 'jet', 'noise']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film', 'filmgl', 'finish', 'probe']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo', 'gi', 'ssr', 'photon2d']], ['Weather', ['weather', 'precip', 'fog']], ['Glass', ['glass']], ['Water', ['ocean', 'water']], ['Matter', ['smoke', 'fire', 'jet', 'noise', 'opal']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1148,9 +1172,15 @@ function setMode(v, t = tab) {
   jetShow();
   postShow();
   waterShow();
+  fogShow();
+  photonShow();
+  opalShow();
+  finishShow();
   oceanShow();
   filmShow();
+  filmGlShow();
   probeShow();
+  lightShow();
   tags(); touch();
 }
 const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
@@ -1207,6 +1237,8 @@ bval.noise.call = 'all';
 bval.gobo.call = 'shadow';
 bval.precip.call = 'snow';
 bval.probe.call = 'off'; bval.probe.filter = 'off';
+bval.gi.call = 'ssgi'; bval.ssr.call = 'mirror';
+bval.photon2d.call = 'prism';
 Object.assign(bval.jet, { call: 'fast', res: 'high', soot: true, showHeat: false });
 Object.assign(bval.film, { call: 'sweep', medium: 'analog', kind: 'neg', format: 's35', expose: false, pulldown: false, oblur: false, traa: false });
 // A call sets the module's call; a preset card also loads that call's values.
@@ -1272,9 +1304,15 @@ function drawBench() {
   jetShow();
   postShow();
   waterShow();
+  fogShow();
+  photonShow();
+  opalShow();
+  finishShow();
   oceanShow();
   filmShow();
+  filmGlShow();
   probeShow();
+  lightShow();
   if (benchId === 'plain' || BENCH[benchId]?.gpu || BENCH[benchId]?.own) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
@@ -1344,13 +1382,13 @@ function benchList() {
 function benchPanel() {
   bar();
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo', 'benchWater', 'benchOcean']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean']) $(id).hidden = true;
     for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo', 'benchWater', 'benchOcean']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean']) $(id).hidden = true;
     for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
@@ -1470,6 +1508,9 @@ function benchPanel() {
     row.hidden = !!hid;
     nm.textContent = label;
     Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: bval[benchId][k] });
+    // A card's checks show as a box: 1 is on, 0 is off.
+    const isCheck = !!m.checks?.includes(k);
+    if (isCheck) { inp.type = 'checkbox'; inp.checked = !!bval[benchId][k]; row.classList.add('check'); }
     inp.dataset.k = k;
     if (m.tips?.[k]) nm.title = inp.title = m.tips[k];
     // A value shows as many places as its step; a card's units show it in its own terms: [scale, suffix, places].
@@ -1481,7 +1522,7 @@ function benchPanel() {
     const lock = wc && (by[k] ? `\u2190 ${by[k].join(', ')}` : k in wc.fixed ? 'Fixed' : '');
     const free = wc?.free?.[k] ?? '';
     if (lock) { inp.disabled = true; row.dataset.lock = lock; nm.title = lock; }
-    inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (m.loads?.[k]) { Object.assign(bval[benchId], m.loads[k][Math.round(+inp.value)] ?? {}); benchPanel(); } else if (m.rehide?.includes(k)) { for (const r of card.querySelectorAll('label.row[data-k]')) r.hidden = !!m.hide(r.dataset.k, bval[benchId]); for (const h of card.querySelectorAll('h3[data-hk]')) h.hidden = !!m.hide(h.dataset.hk, bval[benchId]); } if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (benchId === 'jet') JB?.set(bval.jet); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
+    inp.addEventListener('input', () => { bval[benchId][k] = isCheck ? +inp.checked : +inp.value; out.textContent = fmt(bval[benchId][k]); if (m.loads?.[k]) { Object.assign(bval[benchId], m.loads[k][Math.round(+inp.value)] ?? {}); benchPanel(); } else if (m.rehide?.includes(k)) { for (const r of card.querySelectorAll('label.row[data-k]')) r.hidden = !!m.hide(r.dataset.k, bval[benchId]); for (const h of card.querySelectorAll('h3[data-hk]')) h.hidden = !!m.hide(h.dataset.hk, bval[benchId]); } if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (benchId === 'jet') JB?.set(bval.jet); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
     row.append(nm, inp, out);
     // A wired card has its toy picker instead of pips.
     const extra = m.wires ? [] : ticksFor(m.file, k, lo, hi, ctx);
@@ -1508,9 +1549,13 @@ function benchPanel() {
   for (const r of document.querySelectorAll('[data-jet]')) r.hidden = benchId !== 'jet';
   if (benchId === 'jet') jetChips();
   $('benchFilm').hidden = benchId !== 'film';
+  $('benchFilmGl').hidden = benchId !== 'filmgl';
   for (const r of document.querySelectorAll('[data-film]')) r.hidden = benchId !== 'film';
   $('benchProbe').hidden = benchId !== 'probe';
+  $('benchLight').hidden = benchId !== 'gi' && benchId !== 'ssr';
   $('benchWater').hidden = benchId !== 'water';
+  $('benchFog').hidden = benchId !== 'fog';
+  $('benchFinish').hidden = benchId !== 'finish';
   $('benchOcean').hidden = benchId !== 'ocean';
   $('benchGlass').hidden = benchId !== 'glass';
   $('benchGobo').hidden = benchId !== 'gobo';
@@ -1638,6 +1683,7 @@ function postShow() {
 // Ocean loads on first open; it draws on change, and plays only while the card is open.
 /** @type {ReturnType<typeof oceanBench> | null} */
 let OB = null, oceanSize = '', oceanPlaying = false;
+$('oceanVer').textContent = `Sea v${SEA_VERSION}`;
 function oceanShow() {
   const on = mode === 'bench' && benchId === 'ocean';
   // The picture's own drag and wheel turn the view: the knobs follow.
@@ -1675,6 +1721,73 @@ function waterShow() {
   $('waterPlay').setAttribute('aria-pressed', String(waterPlaying));
 }
 $('waterPlay').addEventListener('click', () => { waterPlaying = !waterPlaying; if (WB) WB.play(waterPlaying); waterShow(); });
+
+// Fog volume loads on first open; it draws on change, and drifts only while the card is open.
+/** @type {ReturnType<typeof fogBench> | null} */
+let FV = null, fogSize = '', fogPlaying = false;
+function fogShow() {
+  const on = mode === 'bench' && benchId === 'fog';
+  if (on && !FV) FV = fogBench(cv);
+  if (!FV) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== fogSize) { fogSize = s; FV.size(view.clientWidth, view.clientHeight); }
+  if (on) FV.set(bval.fog);
+  FV.show(on);
+  if (on) FV.play(fogPlaying);
+  $('fogPlay').textContent = fogPlaying ? 'Pause' : 'Play';
+  $('fogPlay').setAttribute('aria-pressed', String(fogPlaying));
+}
+$('fogPlay').addEventListener('click', () => { fogPlaying = !fogPlaying; if (FV) FV.play(fogPlaying); fogShow(); });
+
+// Photon2D loads on first open; it builds on change and rests once settled.
+/** @type {ReturnType<typeof photonBench> | null} */
+let PH2 = null;
+function photonShow() {
+  const on = mode === 'bench' && benchId === 'photon2d';
+  if (on && !PH2) PH2 = photonBench(cv);
+  if (!PH2) return;
+  if (on) PH2.set(bval.photon2d);
+  PH2.show(on);
+}
+
+// Opal loads on first open; it draws on change only, and a drag on the picture tilts the stone.
+/** @type {ReturnType<typeof opalBench> | null} */
+let OP = null, opalSize = '';
+function opalShow() {
+  const on = mode === 'bench' && benchId === 'opal';
+  if (on && !OP) OP = opalBench(cv);
+  if (!OP) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== opalSize) { opalSize = s; OP.size(view.clientWidth, view.clientHeight); }
+  if (on) OP.set(bval.opal);
+  OP.show(on);
+}
+
+// Film finish loads on first open; it draws on change, and Play runs only the grain.
+/** @type {Awaited<ReturnType<typeof finishBench>> | undefined} */
+let FN, finishLoad = null, finishSize = '', finishPlaying = false;
+function finishShow() {
+  const on = mode === 'bench' && benchId === 'finish';
+  if (on && !finishLoad) {
+    $('finishNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
+    finishLoad = finishBench(cv).then(f => {
+      FN = f;
+      $('finishNote').textContent = f ? '' : 'Film finish needs WebGPU. This browser has none.';
+      if (!f) return;
+      finishSize = '';
+      finishShow();
+    }).catch(e => { $('finishNote').textContent = 'Film finish did not load: ' + e.message; });
+  }
+  $('finishPlay').textContent = finishPlaying ? 'Pause' : 'Play';
+  $('finishPlay').setAttribute('aria-pressed', String(finishPlaying));
+  if (!FN) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== finishSize) { finishSize = s; FN.size(view.clientWidth, view.clientHeight); }
+  if (on) FN.set(bval.finish);
+  FN.show(on);
+  if (on) FN.play(finishPlaying);
+}
+$('finishPlay').addEventListener('click', () => { finishPlaying = !finishPlaying; if (FN) FN.play(finishPlaying); finishShow(); });
 
 // Film loads on first open; its loop runs only on Play, while Film is open.
 /** @type {Awaited<ReturnType<typeof filmBench>> | undefined} */
@@ -1782,6 +1895,22 @@ function filmShow() {
 function filmButton() { $('filmPlay').textContent = FB?.playing ? 'Pause' : 'Play'; $('filmPlay').setAttribute('aria-pressed', String(!!FB?.playing)); }
 $('filmPlay').addEventListener('click', () => { if (!FB) return; FB.play(!FB.playing); if (!FB.playing) filmDrawn = null; filmButton(); filmRead(); });
 $('filmStep').addEventListener('click', () => { if (!FB) return; if (FB.playing) { FB.play(false); filmDrawn = null; filmButton(); filmRead(); } FB.step(); });
+// Film WebGL loads on first open; it draws on change, and plays only while the card is open.
+/** @type {ReturnType<typeof filmGlBench> | null} */
+let GB = null, filmGlSize = '', filmGlPlaying = false;
+function filmGlShow() {
+  const on = mode === 'bench' && benchId === 'filmgl';
+  if (on && !GB) GB = filmGlBench(cv);
+  if (!GB) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== filmGlSize) { filmGlSize = s; GB.size(view.clientWidth, view.clientHeight); }
+  if (on) GB.set(bval.filmgl, cmpNow() === 'clean', split);
+  GB.show(on);
+  if (on) GB.play(filmGlPlaying);
+  $('filmGlPlay').textContent = filmGlPlaying ? 'Pause' : 'Play';
+  $('filmGlPlay').setAttribute('aria-pressed', String(filmGlPlaying));
+}
+$('filmGlPlay').addEventListener('click', () => { filmGlPlaying = !filmGlPlaying; if (GB) GB.play(filmGlPlaying); filmGlShow(); });
 // The Probe camera loads on first open; its loop runs only on Play, while it is open.
 /** @type {Awaited<ReturnType<typeof probeBench>> | undefined} */
 let PB, probeLoad = null, probeSize = '', probeDrawn = null;
@@ -1808,6 +1937,33 @@ function probeShow() {
   if (on) { PB.set(bval.probe, cmpNow() === 'clean', split); probeRead(); }
   PB.show(on);
 }
+// Screen GI and Screen reflections share one canvas; it loads on first open.
+/** @type {Awaited<ReturnType<typeof lightBench>> | undefined} */
+let LB, lightLoad = null, lightSize = '', lightDrawn = null;
+function lightRead() {
+  if (!LB) return;
+  $('lightRead').innerHTML = [LB.backend === 'webgpu' ? 'WebGPU' : 'WebGL2 backend', ...(lightDrawn == null ? [] : [`drawn <b>${lightDrawn.toFixed(1)}</b> fps`])].map(t => `<span>${t}</span>`).join('');
+}
+function lightShow() {
+  const on = mode === 'bench' && (benchId === 'gi' || benchId === 'ssr');
+  if (on && !lightLoad) {
+    $('lightNote').textContent = 'Loading three.js 0.186.1…';
+    lightLoad = lightBench(cv, r => { lightDrawn = r.drawn; lightRead(); }).then(f => {
+      LB = f;
+      $('lightNote').textContent = '';
+      lightSize = '';
+      lightButton();
+      lightShow();
+    }).catch(e => { $('lightNote').textContent = 'Screen light did not load: ' + e.message; });
+  }
+  if (!LB) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== lightSize) { lightSize = s; LB.size(view.clientWidth, view.clientHeight); }
+  if (on) { LB.set(benchId, bval[benchId], cmpNow() === 'clean' ? split : 0); lightRead(); }
+  LB.show(on);
+}
+function lightButton() { $('lightPlay').textContent = LB?.playing ? 'Pause' : 'Play'; $('lightPlay').setAttribute('aria-pressed', String(!!LB?.playing)); }
+$('lightPlay').addEventListener('click', () => { if (!LB) return; LB.play(!LB.playing); if (!LB.playing) lightDrawn = null; lightButton(); lightRead(); });
 function probeButton() { $('probePlay').textContent = PB?.playing ? 'Pause' : 'Play'; $('probePlay').setAttribute('aria-pressed', String(!!PB?.playing)); }
 $('probePlay').addEventListener('click', () => { if (!PB) return; PB.play(!PB.playing); if (!PB.playing) probeDrawn = null; probeButton(); probeRead(); });
 function fireButton() { $('firePlay').textContent = F?.playing ? 'Pause' : 'Play'; $('firePlay').setAttribute('aria-pressed', String(!!F?.playing)); }

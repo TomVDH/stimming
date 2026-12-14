@@ -31,17 +31,17 @@ Bar: v3, the Signal bar, over Bar v2 (`rain/src/main.ts:37`). Copy rewritten 202
 | Choice | `Weather`, segments: Drizzle, Rain (default), Storm |
 | Actions | None |
 | Slider | `Wind`, 0 to 1, default 0 |
-| How to play (`help`) | click: Wipe a spot; drag: Wipe the fog; ← → ↑ ↓: Wipe a stripe; space: Select the next weather |
-| Key strip (Bar v2, `keys`) | click wipe a spot; drag wipe the fog; arrows wipe a stripe; space select the next weather |
-| Settings | Quality only. No Reset |
-| Dev (`?dev`) | None |
+| How to play (`help`) | click: Wipe a spot; drag: Wipe the fog; ← → ↑ ↓: Wipe a stripe; space: Select the next weather; v: Select the next view |
+| Key strip (Bar v2, `keys`) | click wipe a spot; drag wipe the fog; arrows wipe a stripe; space select the next weather; v select the next view |
+| Settings | `View` (stepper, persisted): Street at dusk (default), City at night, Forest. Hint: What lies behind the glass. Then Quality. No Reset |
+| Dev (`?dev`) | Slow TV: calm, sleep, run-out, calm sound, notice, Jump to calm, Jump to sleep |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | Wipes one round spot. Drops in the spot go; drops at its edge are pushed aside and may pool |
 | Drag | Wipes a stroke. A fast stroke squeaks the glass. Several fingers wipe at once |
-| Keys | Arrows sweep one stripe across the pane, from the middle out; Space steps to the next weather |
+| Keys | Arrows sweep one stripe across the pane, from the middle out; Space steps to the next weather; V steps to the next view |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -63,6 +63,7 @@ Stack type Shader (`docs/code-health.md`): a flat pane shaded per pixel, with th
 |---|---|
 | `shared/stim.js` | `initPage`, `sound`, `onQuality`, `pixelRatio`, `stage`, `idle`, `oklchLinear`, `pageReady` |
 | `shared/intro.js` | `intro` |
+| `shared/wetglass-sim.ts` | `createWetGlassSim`: the pane (drops, fog, wiping, mist and wet targets, composite). Rain is its reference |
 <!-- /gen:shared -->
 
 Local copies of shared code (drift), from `docs/plans/modularize.md`:
@@ -93,7 +94,7 @@ The intro call stays at the end of `src/main.ts`, after the toy code, so the mod
 
 ## Render pipeline
 
-Two half-size and quarter-size backdrops, two full-size water maps, then one composite to the screen. Targets are RGBA16F when the GPU can render to float; else RGBA8.
+Two half-size and quarter-size backdrops, two full-size water maps, then one composite to the screen. Passes 3 to 5 live in `shared/wetglass-sim.ts` (Wet pane, Simulated model); Rain draws passes 1 and 2 and hands the pane `sharp` and `soft`. Line numbers below are from before the move. Targets are RGBA16F when the GPU can render to float; else RGBA8.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
@@ -107,7 +108,7 @@ Instance data: six floats per stamp (place, size, turn, height up and down), in 
 
 ### Uniforms
 
-Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut loop) and set once after the link.
+Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut loop). The `BG_FS` colours come per view from the `VIEWS` table (`dusk`, `night`, `forest`), each with its own lights builder; they are set after the link and again when the view changes. The values below are the dusk view.
 
 `BG_FS` (the street):
 
@@ -117,6 +118,7 @@ Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut l
 | `uGlow` | `vec3` | City glow on the horizon | `oklch(0.54 0.085 42)` |
 | `uBldg` | `vec3` | Buildings | `oklch(0.2 0.03 285)` |
 | `uStreet`, `uSheen` | `vec3` | Street near, wet sheen far | `oklch(0.15 0.02 280)`, `oklch(0.34 0.055 330)` |
+| `uView` | `int` | 0 draws buildings (dusk, night); 1 draws two conifer lines (forest) and a road sheen | 0 |
 | `uRoof[40]` | `float[]` | Roof heights, in panel heights, from a seeded random | 0.19 to 0.44 |
 | `uA` | `float` | Panel aspect | |
 | `uBlur` | `float` | Edge softness | 0.026 sharp, 0.09 soft |
@@ -156,7 +158,7 @@ Weather sets the bed level, the low-pass and the patter: Drizzle 0.4, Rain 0.62,
 |---|---|
 | Pixel ratio | `pixelRatio(w, h, { maxDpr: 1.5, budget: 1.4e6, low })` (`src/main.ts:1068`) |
 | Slow-frame step | Own watch: after 30 frames, more than 40 net frames over 24 ms set `lowDpr`; a new quality choice clears it (`:1292`) |
-| Idle | Never while in view: the rain falls on its own. The loop stops off screen or in a hidden tab |
+| Idle | Slow TV (`shared/slowtv.ts`, `toys.json` `slowtv`). Calm at 20 s: nothing changes but the one-time notice. At 10 min spawning stops, the sound fades, and the loop halts after 20 s. Any input wakes it. The loop stops, and the clock freezes, off screen or in a hidden tab |
 | Reduced motion | Rain and mist at 0.45 of the rate, drops slide at 0.55 of the speed, the street's lights flicker at half speed, the bed at 0.8 of its level |
 | Measured | `docs/plans/loading.md` (2026-11-09): 17 requests, 430 KB, stage shows at 0.5 / 0.7 s, intro lifts at 5.0 / 5.6 s, no long tasks |
 
