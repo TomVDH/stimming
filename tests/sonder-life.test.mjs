@@ -13,13 +13,13 @@ const field = (n = 20) => {
 const run = (life, secs, dt = 0.1) => { for (let t = 0; t < secs; t += dt) life.tick(dt); };
 
 test('the lit share follows the night', () => {
-  assert.ok(Math.abs(shareAt(0) - 0.55) < 1e-9);
-  assert.ok(Math.abs(shareAt(1) - 0.10) < 1e-9);
+  assert.ok(Math.abs(shareAt(0) - 0.45) < 1e-9);
+  assert.ok(Math.abs(shareAt(1) - 0.08) < 1e-9);
   const { life } = field();
   life.night(0); run(life, 60);
-  assert.ok(Math.abs(life.share - 0.55) < 0.05, `dusk ${life.share}`);
+  assert.ok(Math.abs(life.share - 0.45) < 0.05, `dusk ${life.share}`);
   life.night(1); life.busy(1); run(life, 600);
-  assert.ok(Math.abs(life.share - 0.10) < 0.03, `3 a.m. ${life.share}`);
+  assert.ok(Math.abs(life.share - 0.08) < 0.03, `3 a.m. ${life.share}`);
 });
 
 test('busy moves the rate, never the share', () => {

@@ -89,16 +89,19 @@ export function vanLayout(kind, seed) {
 }
 
 // Collects boxes into one indexed geometry.
+// Each box may carry its room: the column and floor of the slab line it belongs to.
 function boxes() {
-  const pos = [], nor = [], idx = [];
+  const pos = [], nor = [], idx = [], room = [];
+  let cur = [-1, -1];
   const quad = (a, b, c, d, n) => {
     const i = pos.length / 3;
-    for (const p of [a, b, c, d]) pos.push(p[0], p[1], p[2]), nor.push(n[0], n[1], n[2]);
+    for (const p of [a, b, c, d]) pos.push(p[0], p[1], p[2]), nor.push(n[0], n[1], n[2]), room.push(cur[0], cur[1]);
     idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
   };
   return {
-    /** An axis-aligned box from its two corners. */
-    box(x0, y0, z0, x1, y1, z1) {
+    /** An axis-aligned box from its two corners; `at` is its room. */
+    box(x0, y0, z0, x1, y1, z1, at = [-1, -1]) {
+      cur = at;
       if (x0 > x1) [x0, x1] = [x1, x0];
       if (y0 > y1) [y0, y1] = [y1, y0];
       if (z0 > z1) [z0, z1] = [z1, z0];
@@ -114,6 +117,7 @@ function boxes() {
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
       g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+      g.setAttribute('aRoom', new BufferAttribute(new Float32Array(room), 2));
       g.setIndex(idx);
       g.computeBoundingSphere();
       return g;
@@ -122,10 +126,17 @@ function boxes() {
 }
 
 // A box in a face's frame: u along it, y up, o out of it.
-function faceBox(b, f, u0, u1, y0, y1, o0, o1) {
+function faceBox(b, f, u0, u1, y0, y1, o0, o1, at) {
   const p = (u, o) => f.origin.clone().addScaledVector(f.tangent, u).addScaledVector(f.normal, o);
   const a = p(u0, o0), c = p(u1, o1);
-  b.box(a.x, y0, a.z, c.x, y1, c.z);
+  b.box(a.x, y0, a.z, c.x, y1, c.z, at);
+}
+// The slab line split by column, so each piece knows the rooms by it.
+function slabRun(b, f, fl, u0, u1, y, o0, o1) {
+  for (let c = 0; c < f.cols.length; c++) {
+    const a = Math.max(u0, c === 0 ? -9 : c * f.pitch), z = Math.min(u1, c === f.cols.length - 1 ? f.width + 9 : (c + 1) * f.pitch);
+    if (z > a) faceBox(b, f, a, z, y - 0.12, y + 0.13, o0, o1, [f.col0 + c, fl]);
+  }
 }
 
 /**
@@ -165,12 +176,12 @@ export function makeVanTower(keep, kind, seed) {
     for (let fl = 0; fl <= f.floors; fl++) {
       const y = f.origin.y + fl * FLOOR_H;
       // The slab edge runs the whole face, round the corners.
-      faceBox(slabs, f, -0.4, f.width + 0.4, y - 0.12, y + 0.13, 0, 0.4);
+      slabRun(slabs, f, fl, -0.4, f.width + 0.4, y, 0, 0.4);
       if (fl === 0 || fl === f.floors) continue;
       for (const [a, b] of f.runs) {
         // A corner run wraps past the corner when the kind asks.
         const u0 = a === 0 && L.wrap ? -1.8 : a * f.pitch + 0.1, u1 = b === f.cols.length && L.wrap ? f.width + 1.8 : b * f.pitch - 0.1;
-        faceBox(slabs, f, u0, u1, y - 0.12, y + 0.13, 0.4, 1.8);
+        slabRun(slabs, f, fl, u0, u1, y, 0.4, 1.8);
         faceBox(rails, f, u0, u1, y + 0.13, y + 1.07, 1.76, 1.8);
         faceBox(metal, f, u0, u1, y + 1.05, y + 1.1, 1.74, 1.82);
         for (const u of [u0, u1]) {

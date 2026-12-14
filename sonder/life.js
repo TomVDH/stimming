@@ -17,7 +17,7 @@ const HOLD_S = 90;
 const SETTLE_S = 20;
 
 // The lit share by night: dusk, 22:00, midnight, 3 a.m.
-const SHARE = [[0, 0.55], [0.35, 0.42], [0.6, 0.25], [1, 0.10]];
+const SHARE = [[0, 0.45], [0.35, 0.34], [0.6, 0.2], [1, 0.08]];
 /**
  * The share of lit windows at a point in the night, 0 (dusk) to 1 (3 a.m.).
  * @param {number} h
@@ -48,12 +48,15 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
   let at = new Uint32Array(cap), kind = new Uint8Array(cap), on = new Uint8Array(cap), rank = new Float32Array(cap);
   let level = new Float32Array(cap), blind = new Float32Array(cap), blindT = new Float32Array(cap), rest = new Float32Array(cap);
   let curtain = new Float32Array(cap), hold = new Float32Array(cap), down = new Uint8Array(cap);
+  // A home spans two or three windows of a floor: head is its first window.
+  let head = new Int32Array(cap), span = new Uint8Array(cap);
   const grow = () => {
     cap *= 2;
     const g = (A, a) => { const b = new A(cap); b.set(a); return b; };
     at = g(Uint32Array, at); kind = g(Uint8Array, kind); on = g(Uint8Array, on); rank = g(Float32Array, rank);
     level = g(Float32Array, level); blind = g(Float32Array, blind); blindT = g(Float32Array, blindT); rest = g(Float32Array, rest);
     curtain = g(Float32Array, curtain); hold = g(Float32Array, hold); down = g(Uint8Array, down);
+    head = g(Int32Array, head); span = g(Uint8Array, span);
   };
   /** @type {Map<Slot, Int32Array>} */
   const index = new Map();
@@ -70,7 +73,7 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
     data[p + 1] = Math.round(blind[i] * 255);
     data[p + 2] = Math.round(curtain[i] * 255);
     data[p + 3] = Math.round(level[i] * 255);
-    book.dirty = true;
+    book.mark(p);
   };
   const pickKind = () => { const v = rng(); return v < 0.6 ? KIND.warm : v < 0.85 ? KIND.cool : KIND.tv; };
   const setOn = (i, v) => {
@@ -83,11 +86,18 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
     if (!v) { down[i] = 0; blindT[i] = rest[i]; }
     if (reduced()) { level[i] = v; blind[i] = blindT[i]; write(i); } else moving.add(i);
   };
+  // A home's state: 1 when any of its windows is lit.
+  const homeOn = h => { for (let j = 0; j < span[h]; j++) if (on[h + j]) return 1; return 0; };
+  const homeHeld = h => { for (let j = 0; j < span[h]; j++) if (hold[h + j] > clock) return true; return false; };
+  // A home comes home: most of its rooms light up, never none.
+  const light = h => { const first = Math.floor(rng() * span[h]); for (let j = 0; j < span[h]; j++) setOn(h + j, j === first || rng() < 0.6 ? 1 : 0); };
   const flipOne = want => {
-    // A random window in the wanted state that no hand holds.
+    // A random home in the other state that no hand holds.
     for (let k = 0; k < 64; k++) {
-      const i = Math.floor(rng() * n);
-      if (on[i] !== want && hold[i] <= clock) { setOn(i, want); return true; }
+      const h = head[Math.floor(rng() * n)];
+      if (homeOn(h) === want || homeHeld(h)) continue;
+      if (want) light(h); else for (let j = 0; j < span[h]; j++) setOn(h + j, 0);
+      return true;
     }
     return false;
   };
@@ -100,10 +110,16 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
      */
     add(slot, exists = () => true) {
       const map = new Int32Array(slot.cols * slot.floors).fill(-1);
-      for (let f = 0; f < slot.floors; f++) for (let c = 0; c < slot.cols; c++) {
-        if (!exists(f, c)) continue;
+      let left = 0, h = 0;
+      for (let f = 0; f < slot.floors; f++, left = 0) for (let c = 0; c < slot.cols; c++) {
+        if (!exists(f, c)) { left = 0; continue; }
         if (n === cap) grow();
         const i = n++;
+        // A new home starts when the last one is full.
+        if (!left) { h = i; left = rng() < 0.5 ? 2 : 3; span[h] = 0; }
+        head[i] = h;
+        span[h]++;
+        left--;
         at[i] = ((slot.y0 + f) * book.size + slot.x0 + c) * 4;
         kind[i] = pickKind();
         rank[i] = rng();
@@ -112,7 +128,8 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
         rest[i] = v < 0.5 ? 0.1 * rng() + (rng() < 0.3 ? 0.4 * rng() : 0) : 0;
         curtain[i] = v >= 0.5 && v < 0.9 ? 0.1 + 0.28 * rng() : 0;
         blind[i] = blindT[i] = rest[i];
-        on[i] = rank[i] < target ? 1 : 0;
+        // A home is lit as a whole, its rooms most of the time.
+        on[i] = rank[h] < target / 0.8 && (i === h || rng() < 0.7) ? 1 : 0;
         lit += on[i];
         level[i] = on[i];
         map[f * slot.cols + c] = i;

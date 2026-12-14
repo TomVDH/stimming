@@ -52,3 +52,13 @@ test('a TV room flickers gently: no jumps, few cuts, a narrow band', () => {
     assert.ok(maxStep <= 0.03, `step ${maxStep}`);
   }
 });
+
+test('the book tracks its changed rows', () => {
+  const book = makeRoomBook(64);
+  const s = book.alloc(8, 8);
+  book.set(s, 2, 1, { level: 1 });
+  book.set(s, 5, 1, { level: 1 });
+  assert.deepEqual(book.rows, [s.y0 + 2, s.y0 + 5]);
+  book.flush();
+  assert.equal(book.rows[1] < book.rows[0], true);
+});

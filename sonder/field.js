@@ -1,0 +1,191 @@
+// @ts-check
+// Sonder: the field of towers, near to far.
+// A few near towers at full detail frame a deep field of far towers.
+// Every tower has a slot in the room book, so every window lives.
+import {
+  Group, Mesh, InstancedMesh, InstancedBufferAttribute, PlaneGeometry, MeshStandardMaterial, ShaderMaterial,
+  Matrix4, Quaternion, Vector3, Vector4, Color,
+} from 'three';
+import { makeVanTower, vanTowerFar, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
+import { roomPatch, roomUniforms, slabPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
+import { SKY } from '../shared/sky.js';
+import { pruneGLSL } from '../shared/glsl-prune.js';
+import { makeMegacity } from '../shared/megacity/city.js';
+
+/** The near towers: kind, place, turn. They frame the view at 35 to 115 m. */
+const NEAR = [
+  { kind: 'point', x: -40, z: -48, turn: 0.32, seed: 11 },
+  { kind: 'slim', x: 46, z: -74, turn: -0.24, seed: 23 },
+  { kind: 'corner', x: -70, z: -112, turn: 0.08, seed: 37 },
+];
+/** The far field: how deep it runs, and the most towers it holds. */
+export const FIELD = { near: 170, far: 2300, most: 140 };
+/** The far field per tier: near towers shown, far towers shown. */
+export const TIERS = { high: [3, 140], medium: [2, 90], low: [1, 50] };
+
+const FAR_VS = /* glsl */`
+attribute vec2 aCell;
+attribute float aGlass;
+attribute vec4 aSlot;
+varying vec2 vCell;
+varying float vGlass;
+flat varying vec4 vSlot;
+varying vec3 vW, vN;
+void main() {
+  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+  vCell = aCell;
+  vGlass = aGlass;
+  vSlot = aSlot;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const FAR_FS = /* glsl */`
+uniform vec3 uFogC, uAmb, uGlass, uSlab, uStone, uRoof, uSheen;
+uniform float uHazeD, uHazeH;
+varying vec2 vCell;
+varying float vGlass;
+flat varying vec4 vSlot;
+varying vec3 vW, vN;
+${ROOM_FAR}
+${SKY}
+void main() {
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+  vec3 c;
+  if (vGlass > 0.25) {
+    vec2 foot = fwidth(vCell);
+    vec4 w = rmFarWindow(vCell, foot, vSlot);
+    // The white slab edge at the top of each floor.
+    float e = max(foot.y, 0.02), q = fract(vCell.y);
+    float slab = vGlass > 0.75 ? smoothstep(0.88 - e, 0.88 + e, q) : 0.0;
+    slab = mix(slab, vGlass > 0.75 ? 0.12 : 0.0, smoothstep(0.35, 0.9, max(foot.x, foot.y)));
+    vec3 base = mix(vGlass > 0.75 ? uGlass : uStone, uSlab, slab);
+    float fres = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+    c = base * uAmb * (0.7 + 0.3 * n.y) * (1.0 - 0.7 * w.a) + w.rgb + uSheen * fres * (1.0 - slab) * 0.5;
+    // The room below lights the white slab edge from under it.
+    c += uSlab * rmFarLight(vCell, vSlot) * slab * 0.35;
+  } else {
+    c = uRoof * uAmb;
+  }
+  c = mix(c, uFogC, skHaze(cameraPosition, vW, uHazeD, uHazeH));
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// True where a slot's texel is a real window of one of the faces.
+const windowsOf = faces => (f, c) => faces.some(fc => c >= fc.col0 && c < fc.col0 + fc.cols.length && f < fc.floors);
+
+/**
+ * Builds the field and gives every window a life.
+ * @param {Record<string, { value: any }>} U The scene's uniforms: uFogC, uSky, uCam, uSheen, uAmb, uHazeD, uHazeH, uRoomT.
+ * @param {(o: any) => any} keep
+ * @param {ReturnType<import('../shared/megacity/near/rooms.js').makeRoomBook>} book
+ * @param {ReturnType<import('./life.js').makeLife>} life
+ * @param {{ seed?: number, city?: boolean }} [o]
+ */
+export function makeField(U, keep, book, life, { seed = 604, city: withCity = true } = {}) {
+  const group = new Group(), r = rng(seed);
+  /** @type {{ kind: string, slot: any, faces: any[], balconies: any[], group: Group, near: true }[]} */
+  const near = [];
+  for (const n of NEAR) {
+    const t = makeVanTower(keep, n.kind, n.seed);
+    const slot = book.alloc(t.cols, t.floors);
+    life.add(slot, windowsOf(t.faces));
+    for (const f of t.faces) {
+      roomPatch(f.mesh.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen));
+    }
+    // Each tower's slabs take light from its own rooms.
+    const slabs = t.group.getObjectByName('slabs');
+    slabs.material = keep(slabs.material.clone());
+    slabPatch(slabs.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen));
+    t.group.position.set(n.x, 0, n.z);
+    t.group.rotation.y = n.turn;
+    group.add(t.group);
+    near.push({ kind: n.kind, slot, faces: t.faces, balconies: t.balconies, group: t.group, near: true });
+  }
+
+  /* ---------- the far field ---------- */
+  // Rows of towers to the far edge; a channel of open water stays clear in the middle.
+  const spots = [];
+  for (let z = -FIELD.near; z > -FIELD.far; z -= 72 + r() * 28) {
+    const half = -z * 0.95 + 60;
+    for (let x = -half + r() * 60; x < half; x += 78 + r() * 30) {
+      if (Math.abs(x) < 38 + -z * 0.04 && z > -900) continue;
+      if (r() < 0.22) continue;
+      if (NEAR.some(n => Math.hypot(n.x - x, n.z - z) < 95)) continue;
+      spots.push({ x: x + (r() - 0.5) * 20, z: z + (r() - 0.5) * 16, rank: r() });
+    }
+  }
+  // The nearest spots first, then the most the field holds.
+  spots.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  const keepN = Math.min(spots.length, FIELD.most);
+  const kinds = Object.keys(VAN_TOWERS), byKind = new Map(kinds.map(k => [k, []]));
+  for (const s of spots.slice(0, keepN)) byKind.get(kinds[Math.floor(r() * kinds.length)]).push(s);
+  const farMat = keep(new ShaderMaterial({
+    vertexShader: FAR_VS, fragmentShader: pruneGLSL(FAR_FS), fog: false,
+    uniforms: {
+      ...roomUniforms(book, U.uRoomT, new Vector4(), new Vector4(), U.uSheen),
+      uFogC: U.uFogC, uAmb: U.uAmb, uHazeD: U.uHazeD, uHazeH: U.uHazeH, uSheen: U.uSheen,
+      uGlass: { value: new Color(VAN_PAINT.glass) }, uSlab: { value: new Color(VAN_PAINT.slab) },
+      uStone: { value: new Color(VAN_PAINT.stone) }, uRoof: { value: new Color(VAN_PAINT.roof) },
+    },
+  }));
+  /** @type {{ mesh: InstancedMesh, towers: { slot: any, faces: any[], rank: number }[] }[]} */
+  const far = [];
+  const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(1, 1, 1), UP = new Vector3(0, 1, 0);
+  for (const [kind, list] of byKind) {
+    if (!list.length) continue;
+    // The far rank decides who stays on a lower tier.
+    list.sort((a, b) => a.rank - b.rank);
+    const model = vanTowerFar(keep, kind, 1);
+    const mesh = new InstancedMesh(model.geometry, farMat, list.length);
+    const slots = new Float32Array(list.length * 4), towers = [];
+    list.forEach((s, i) => {
+      const slot = book.alloc(model.cols, model.floors);
+      life.add(slot, windowsOf(model.faces));
+      slots.set([slot.x0, slot.y0, slot.cols, slot.floors], i * 4);
+      M.compose(P.set(s.x, 0, s.z), Q.setFromAxisAngle(UP, Math.floor(r() * 4) * Math.PI / 2 + (r() - 0.5) * 0.25), S);
+      mesh.setMatrixAt(i, M);
+      towers.push({ slot, faces: model.faces, rank: s.rank, at: P.clone() });
+    });
+    mesh.geometry.setAttribute('aSlot', new InstancedBufferAttribute(slots, 4));
+    mesh.computeBoundingSphere();
+    mesh.userData.kind = kind;
+    group.add(mesh);
+    far.push({ mesh, towers });
+  }
+
+  /* ---------- the ground and the far city ---------- */
+  const ground = new Mesh(keep(new PlaneGeometry(9000, 9000)), keep(new MeshStandardMaterial({ color: 0x0a0c0f, roughness: 0.95 })));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.z = -2500;
+  group.add(ground);
+  let city = null;
+  if (withCity) {
+    // The Megacity's towers and downtown, past the field, soft in the haze.
+    city = makeMegacity(U, keep, { districts: ['tower', 'down'], props: false });
+    // Its grid runs ahead along (0.6, -0.8); turn it to run along -z.
+    city.group.rotation.y = Math.atan2(0.6, 0.8);
+    city.group.position.z = -500;
+    group.add(city.group);
+  }
+
+  return {
+    group, near, far, city,
+    /** Every mesh a tap can land on. */
+    get pickables() { return [...near.flatMap(t => t.faces.map(f => f.mesh)), ...far.map(f => f.mesh)]; },
+    /**
+     * Shows the towers a tier keeps.
+     * @param {keyof typeof TIERS} tier
+     */
+    tier(tier) {
+      const [nNear, nFar] = TIERS[tier], share = nFar / FIELD.most;
+      near.forEach((t, i) => { t.group.visible = i < nNear; });
+      for (const f of far) f.mesh.count = f.towers.filter(t => t.rank < share).length;
+    },
+  };
+}

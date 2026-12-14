@@ -6604,5 +6604,40 @@
     "tech": null,
     "tier": null,
     "sub": "Stimmings Lab"
+  },
+  "sonder": {
+    "name": "Sonder",
+    "nl": "Sonder",
+    "ipa": "ˈsɔndər",
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": "Tap a window to turn its light on.",
+    "number": null,
+    "series": "vistas",
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.82 0.1 75)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "tap",
+        "drag",
+        "keys"
+      ],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-13 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab"
   }
 }

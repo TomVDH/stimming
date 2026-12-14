@@ -3,7 +3,7 @@
 // One data texture, the room book, holds the state of every window.
 // One texel is one room: R kind, G blind, B curtain, A lamp level.
 // A tower takes one slot: its faces lie side by side, floors run up.
-import { DataTexture, RGBAFormat, UnsignedByteType, NearestFilter, LinearMipmapLinearFilter } from 'three';
+import { DataTexture, RGBAFormat, UnsignedByteType, NearestFilter, LinearMipmapLinearFilter, Box2, Vector2 } from 'three';
 
 /** The kinds of light in a room. */
 export const KIND = Object.freeze({ dark: 0, warm: 1, cool: 2, tv: 3 });
@@ -26,9 +26,22 @@ export function makeRoomBook(size = 512) {
   texture.minFilter = LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
-  let x = 0, y = 0, shelf = 0;
+  let x = 0, y = 0, shelf = 0, lo = size, hi = -1, sent = false;
+  const region = new Box2(new Vector2(), new Vector2()), to = new Vector2();
   const book = {
     texture, data, size, dirty: false,
+    /** The changed rows, lowest and highest; hi below lo when none. */
+    get rows() { return [lo, hi]; },
+    /**
+     * Marks the row of a byte offset as changed.
+     * @param {number} offset An index into `data`.
+     */
+    mark(offset) {
+      const row = Math.floor(offset / (size * 4));
+      if (row < lo) lo = row;
+      if (row > hi) hi = row;
+      book.dirty = true;
+    },
     /**
      * Takes a slot for `cols` columns and `floors` floors.
      * @param {number} cols
@@ -57,7 +70,7 @@ export function makeRoomBook(size = 512) {
       if (r.blind !== undefined) data[i + 1] = Math.round(clamp01(r.blind) * 255);
       if (r.curtain !== undefined) data[i + 2] = Math.round(clamp01(r.curtain) * 255);
       if (r.level !== undefined) data[i + 3] = Math.round(clamp01(r.level) * 255);
-      book.dirty = true;
+      book.mark(i);
     },
     /**
      * @param {Slot} s
@@ -69,10 +82,22 @@ export function makeRoomBook(size = 512) {
       const i = ((s.y0 + f) * size + s.x0 + c) * 4;
       return { kind: data[i] >> 6, blind: data[i + 1] / 255, curtain: data[i + 2] / 255, level: data[i + 3] / 255 };
     },
-    /** Sends the changed book to the GPU. */
-    flush() {
+    /**
+     * Sends the changed rows to the GPU.
+     * Without a renderer, or before the first upload, it sends the whole book.
+     * @param {import('three').WebGLRenderer} [renderer]
+     */
+    flush(renderer) {
       if (!book.dirty) return;
-      texture.needsUpdate = true;
+      if (renderer && sent) {
+        region.min.set(0, lo);
+        region.max.set(size, hi + 1);
+        renderer.copyTextureToTexture(texture, texture, region, to.set(0, lo));
+      } else {
+        texture.needsUpdate = true;
+        sent = !!renderer;
+      }
+      lo = size; hi = -1;
       book.dirty = false;
     },
   };
@@ -174,7 +199,7 @@ vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room
   float tone = floor(rmHash(vec2(seed, 3.1)) * 5.0);
   vec3 paint = tone < 1.0 ? vec3(0.42, 0.36, 0.27) : tone < 2.0 ? vec3(0.30, 0.34, 0.28) : tone < 3.0 ? vec3(0.27, 0.30, 0.34) : tone < 4.0 ? vec3(0.5, 0.48, 0.44) : vec3(0.38, 0.3, 0.3);
   vec3 alb = n.y > 0.5 ? vec3(0.16, 0.10, 0.06) : n.y < -0.5 ? vec3(0.5, 0.48, 0.45) : paint * (n.z > 0.5 ? 1.0 : 0.8);
-  vec3 tint = rmTint(kind, seed);
+  vec3 tint = rmTint(kind, seed) * (0.45 + 0.55 * rmHash(vec2(seed, 21.7)));
   vec3 lampP = vec3(cx + (rmHash(vec2(seed, 5.3)) - 0.5) * hw, floorY + h - 0.45, -depth * 0.62);
   vec3 light;
   if (kind > 2.5) {
@@ -238,6 +263,14 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
  */
 export const ROOM_FAR = /* glsl */`
 ${ROOM_COMMON}
+// A far room's light with no glass mask: it lights the slab edge above it.
+vec3 rmFarLight(vec2 cell, vec4 slot) {
+  vec2 id = floor(cell);
+  if (id.x < 0.0 || id.y < 0.0 || id.x >= slot.z || id.y >= slot.w) return vec3(0.0);
+  vec4 room = rmFetch(slot, id.x, id.y);
+  float seed = rmHash(vec2(slot.x + id.x, slot.y + id.y)) * 97.0;
+  return rmTint(room.x, seed) * (room.x > 0.5 ? room.w : 0.0) * (0.15 + 0.6 * rmHash(vec2(seed, 21.7)));
+}
 vec4 rmFarWindow(vec2 cell, vec2 foot, vec4 slot) {
   vec2 id = floor(cell), q = fract(cell);
   if (id.x < 0.0 || id.y < 0.0 || id.x >= slot.z || id.y >= slot.w) return vec4(0.0);
@@ -249,11 +282,11 @@ vec4 rmFarWindow(vec2 cell, vec2 foot, vec4 slot) {
   float seed = rmHash(vec2(slot.x + id.x, slot.y + id.y)) * 97.0;
   float lit = room.x > 0.5 ? room.w : 0.0;
   // Blinds and curtains dim a window, not black it.
-  vec3 near = rmTint(room.x, seed) * lit * (1.0 - 0.6 * max(room.y, room.z * 0.7)) * 0.9;
+  vec3 near = rmTint(room.x, seed) * lit * (1.0 - 0.6 * max(room.y, room.z * 0.7)) * (0.15 + 0.6 * rmHash(vec2(seed, 21.7)));
   // Small on the screen, a window blurs into its neighbours' average.
   vec2 uv = (slot.xy + cell) / uRoomSize;
   vec4 avg = textureLod(tRooms, uv, log2(max(w, 1.0)));
-  vec3 far = vec3(1.0, 0.64, 0.33) * avg.a * (1.0 - 0.5 * avg.g) * 0.55;
+  vec3 far = vec3(1.0, 0.64, 0.33) * avg.a * (1.0 - 0.5 * avg.g) * 0.3;
   float k = smoothstep(0.35, 0.9, w);
   return vec4(mix(near * glass, far, k), mix(glass, 0.7, k));
 }
@@ -284,9 +317,41 @@ export function roomPatch(mat, uniforms) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // The glass mirrors the night sky's glow at a low glance.
         float rmFres = pow(1.0 - abs(rmD.z), 4.0);
-        totalEmissiveRadiance += rmW.rgb * (1.0 - rmFres * 0.6) + uSheen * rmFres * (0.3 + 0.7 * rmW.a);`);
+        totalEmissiveRadiance += rmW.rgb * (1.0 - rmFres * 0.6) + uSheen * rmFres * (0.3 + 0.7 * rmW.a) * (1.0 - roughness);`);
   };
   mat.customProgramCacheKey = () => 'rooms-near-1';
+}
+
+/**
+ * Lets the rooms light the slabs round them.
+ * A soffit takes the room under it; a balcony floor, the room on it.
+ * The geometry carries `aRoom`: the column and floor line in the tower's slot, -1 for none.
+ * @param {import('three').MeshStandardMaterial} mat The slab material.
+ * @param {Record<string, { value: any }>} uniforms `tRooms`, `uRoomT`, `uRoomSize`, `uRoomSlot` (the tower's whole slot).
+ */
+export function slabPatch(mat, uniforms) {
+  mat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'attribute vec2 aRoom;\nvarying vec2 vSlabRoom;\nvarying float vSlabUp;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSlabRoom = aRoom;\n  vSlabUp = normal.y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', `${ROOM_COMMON}\nuniform vec4 uRoomSlot;\nvarying vec2 vSlabRoom;\nvarying float vSlabUp;\nvoid main() {`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (vSlabRoom.x > -0.5) {
+          // Under the slab: the room below. On it: the room above. The edge: a little of both.
+          float fl = floor(vSlabRoom.y + 0.5) - (vSlabUp < -0.5 ? 1.0 : 0.0);
+          float k = vSlabUp < -0.5 ? 0.32 : vSlabUp > 0.5 ? 0.22 : 0.06;
+          float c = floor(vSlabRoom.x + 0.5);
+          if (fl >= 0.0 && fl < uRoomSlot.w) {
+            vec4 room = rmFetch(uRoomSlot, c, fl);
+            float seed = rmHash(vec2(uRoomSlot.x + c, uRoomSlot.y + fl)) * 97.0;
+            float lit = room.x > 0.5 ? room.w : 0.0;
+            totalEmissiveRadiance += diffuseColor.rgb * rmTint(room.x, seed) * lit * k * (1.0 - 0.5 * room.y);
+          }
+        }`);
+  };
+  mat.customProgramCacheKey = () => 'rooms-slab-1';
 }
 
 /**
