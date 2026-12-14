@@ -40,6 +40,8 @@
   opacity: 0; transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .stage canvas.on { opacity: 1; }
+/* The fluid overlay sits over the stage and never takes input. */
+.stage canvas.fx { opacity: 1; transition: none; pointer-events: none; }
 /* Touch typing goes through this field; nobody sees it. */
 .keys {
   position: absolute; left: 50%; top: 40%; width: 1px; height: 1px; margin: 0; padding: 0;
@@ -66,6 +68,8 @@
 <script type="module">
 import { initPage, sound, onQuality, pixelRatio, stage, idle } from '../shared/stim.js';
 import { SMOKE, smConsts } from '../shared/smoke.js';
+import { createFluid2DGL } from '../shared/fluid2d.js';
+import { TRI_VS, program, uniforms, free, bind, to, onContextLoss } from '../shared/gl.js';
 stage('libs');
 const panel = document.getElementById('stage'), keysIn = document.getElementById('keys');
 // Each foil dot is a small swatch of its foil.
@@ -1547,20 +1551,6 @@ void main() {
   float core = exp(-dot(vUv, vUv) * 28.0);
   gl_FragColor = vec4(uCol * (rays + core * 1.4), 1.0);
 }`;
-const PUFF_VS = `
-attribute float aFade;
-varying vec2 vUv;
-varying float vFade;
-void main() { vUv = uv * 2.0 - 1.0; vFade = aFade; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`;
-const PUFF_FS = `
-uniform vec3 uCol;
-varying vec2 vUv;
-varying float vFade;
-void main() {
-  // Each puff is a soft round cloud of escaping air.
-  float a = smoothstep(1.0, 0.1, length(vUv));
-  gl_FragColor = vec4(uCol * a * a * vFade, 1.0);
-}`;
 const FLASH_VS = `
 varying vec2 vUv;
 void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -1788,6 +1778,7 @@ function pop(L) {
   popSound(pan(L.x), Math.sqrt(0.7 / L.size));
   confettiBurst(L);
   flashAt(L.x, L.y, L.size, L.kind);
+  //fxBurst(L);
   // The blast shoves the neighbours.
   for (const o of letters) {
     if (o === L || !o.solid) continue;
@@ -1805,7 +1796,7 @@ function deflate(L, lx, ly) {
   L.state = reduce ? 'sink' : 'zoom';
   if (reduce) L.solid = false;
   L.t = 0;
-  L.zDur = reduce ? 0.6 : rnd(1.7, 2.2);
+  L.zDur = reduce ? 0.6 : rnd(3, 3.8);
   // The first push points away from the hole.
   const [gx, gy] = sdfGrad(L.g, lx, ly), c = Math.cos(L.a), s = Math.sin(L.a);
   L.hole = [lx, ly];
@@ -1881,35 +1872,13 @@ function chooseFoil(kind) {
 
 /* ---------- confetti and flashes ---------- */
 const CMAX = 900;
-let conf = null, flashes = [], stars = null, puffs = null;
-const PMX = 90;
-// Air jets out of the hole as a trail of puffs.
+let conf = null, flashes = [], stars = null;
+// Air jets out of the hole into the fluid.
 function puffFrom(L) {
-  if (puffs.items.length >= PMX) return;
   const [hx, hy] = L.hole, c = Math.cos(L.a), s = Math.sin(L.a), k = L.k;
   const sp = Math.hypot(L.vx, L.vy) || 1;
-  puffs.items.push({
-    x: L.x + (hx * c - hy * s) * k, y: L.y + (hx * s + hy * c) * k, z: 0.06,
-    vx: (-L.vx / sp) * 0.5 + rnd(-0.15, 0.15), vy: (-L.vy / sp) * 0.5 + rnd(-0.15, 0.15),
-    t: 0, life: rnd(0.4, 0.6), s: rnd(0.07, 0.11) * L.size, a: rnd(0.26, 0.38),
-  });
-}
-function stepPuffs(dt) {
-  const it = puffs.items, M = conf.m, q = conf.q, e = conf.e, sc = conf.sc, fade = puffs.fade;
-  let n = 0;
-  for (let i = it.length - 1; i >= 0; i--) { it[i].t += dt; if (it[i].t > it[i].life) it.splice(i, 1); }
-  q.identity();
-  for (const p of it) {
-    const f = p.t / p.life, z = p.s * (1 + 3 * f);
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    M.compose(e.set(p.x, p.y, p.z), q, sc.set(z, z, z));
-    puffs.mesh.setMatrixAt(n, M);
-    fade.array[n++] = p.a * (1 - f) * (1 - f);
-  }
-  puffs.mesh.count = n;
-  puffs.mesh.instanceMatrix.needsUpdate = true;
-  fade.needsUpdate = true;
+  const cloud = FOILS[L.kind].cloud;
+  fxSplat(L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, (-L.vx / sp) * 1.5, (-L.vy / sp) * 1.5, 0.04, cloud ? 0 : 0.25, cloud ? 0.8 : 0, 0);
 }
 const SMX = 64;
 // Twinkles ride on the letter's front skin for a moment.
@@ -2251,6 +2220,218 @@ function substep(h, f) {
   for (const r of ropes) stepRope(r, h);
 }
 
+/* ---------- fluid overlay ---------- */
+// A second canvas runs the shared 2D fluid over the stage.
+// Dye channels: r is air, g is smoke, b is water.
+const FX_MAX = 16, FX_LIVE = 14000;
+const FX_SRC = /* glsl */`
+uniform int uN;
+uniform vec4 uS[16];
+uniform vec4 uV[16];
+uniform vec4 uD[16];
+float blob(int i, vec2 p) {
+  vec2 q = p - uS[i].xy;
+  return exp(-dot(q, q) / (uS[i].z * uS[i].z));
+}`;
+const FX_FORCE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outC;
+uniform sampler2D uVel, uDye;
+uniform float uDt;
+uniform vec2 uDomain;
+${FX_SRC}
+void main() {
+  vec2 p = vUv * uDomain, v = texture(uVel, vUv).xy;
+  vec4 d = texture(uDye, vUv);
+  v.y += uDt * (0.6 * d.g - 3.0 * d.b);
+  for (int i = 0; i < 16; i++) {
+    if (i >= uN) break;
+    v = mix(v, uV[i].xy, clamp(blob(i, p) * 0.7, 0.0, 1.0));
+  }
+  outC = vec4(v, 0.0, 1.0);
+}`;
+const FX_DYE = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outC;
+uniform sampler2D uVel, uSrc;
+uniform vec3 uKeep;
+uniform vec2 uDomain;
+${FX_SRC}
+void main() {
+  vec2 p = vUv * uDomain;
+  vec3 d = texture(uSrc, vUv).rgb * uKeep;
+  for (int i = 0; i < 16; i++) {
+    if (i >= uN) break;
+    d += uD[i].rgb * blob(i, p);
+  }
+  outC = vec4(min(d, vec3(1.5)), 1.0);
+}`;
+const FX_DRAW = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outC;
+uniform sampler2D uDye;
+uniform vec2 uPx;
+uniform float uFade;
+${SMOKE}
+${smConsts({ absorb: 1.4, ambient: 0.3, powder: 0.45, multi: 1.0, g: 0.4 })}
+void main() {
+  vec3 d = texture(uDye, vUv).rgb;
+  // Smoke lights from the upper left: the taps look toward the light.
+  vec2 toL = normalize(vec2(-0.6, 0.8)) * uPx * 6.0;
+  float tau = (texture(uDye, vUv + toL).g + texture(uDye, vUv + toL * 2.0).g) * 0.5 * smAbsorb;
+  float lit = smLight(tau, smMulti, smPowder, smAmbient);
+  float sa = 1.0 - exp(-d.g * 2.4);
+  vec4 smoke = vec4(mix(vec3(0.46, 0.48, 0.58), vec3(1.0, 0.98, 0.96), lit) * sa, sa);
+  float aa = clamp(d.r, 0.0, 1.0) * 0.25;
+  vec4 air = vec4(vec3(0.92, 0.96, 1.0) * aa, aa);
+  float wa = smoothstep(0.02, 0.45, d.b) * 0.6;
+  vec2 gw = vec2(texture(uDye, vUv + vec2(uPx.x, 0.0)).b - texture(uDye, vUv - vec2(uPx.x, 0.0)).b,
+                 texture(uDye, vUv + vec2(0.0, uPx.y)).b - texture(uDye, vUv - vec2(0.0, uPx.y)).b);
+  float rim = clamp(length(gw) * 3.0, 0.0, 1.0) * smoothstep(0.02, 0.2, d.b);
+  vec3 wc = mix(vec3(0.5, 0.86, 1.0), vec3(1.0), rim);
+  float wo = clamp(wa + rim * 0.5, 0.0, 1.0);
+  vec4 water = vec4(wc * wo, wo);
+  vec4 o = water + (1.0 - water.a) * (smoke + (1.0 - smoke.a) * air);
+  outC = o * uFade;
+}`;
+let fx = null, fxGl = null, fxCv = null, fxOff = false, fxLive = 0, fxDirty = false, fxKey = '';
+const fxQ = [], fxA = { s: new Float32Array(FX_MAX * 4), v: new Float32Array(FX_MAX * 4), d: new Float32Array(FX_MAX * 4) };
+const fxLiveNow = () => !!fx && performance.now() < fxLive;
+// World units to the fluid's grid: the domain is the camera's view at z = 0.
+function fxSplat(x, y, vx, vy, r, air, smoke, water) {
+  if (reduce || fxOff || fxQ.length >= FX_MAX) return;
+  fxQ.push({ x: x + SW / 2, y: y + 1, vx, vy, r, air, smoke, water });
+  fxLive = Math.max(fxLive, performance.now() + (smoke > 0.5 ? 1.5 * FX_LIVE : FX_LIVE));
+  if (!fx && !fxMake()) { fxQ.length = 0; return; }
+  wake();
+}
+function fxBurst(L) {
+  console.log('BURST');
+  const f = FOILS[L.kind], z = L.size;
+  if (!f.cloud && !f.water) return;
+  const n = f.cloud ? 7 : 10;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + rnd(-0.3, 0.3), c = Math.cos(a), s = Math.sin(a);
+    if (f.cloud) fxSplat(L.x + c * 0.25 * z, L.y + s * 0.25 * z, c * rnd(0.6, 1.2), s * rnd(0.6, 1.2), 0.2 * z, 0, 1, 0);
+    else fxSplat(L.x + c * 0.12 * z, L.y + s * 0.12 * z, c * rnd(1.2, 2.6), s * rnd(1.2, 2.6) + 1, 0.045 * z, 0, 0, 0.9);
+  }
+}
+function fxMake() {
+  if (fxOff) return false;
+  try {
+    if (!fxCv) {
+      fxCv = document.createElement('canvas');
+      fxCv.className = 'fx';
+      fxCv.setAttribute('aria-hidden', 'true');
+      fxGl = fxCv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false });
+      if (!fxGl) throw new Error('fluid overlay: no WebGL 2');
+      renderer.domElement.after(fxCv);
+      onContextLoss(fxCv, { lost: () => { fx = null; fxKey = ''; }, restored: () => {} });
+    }
+    if (fxGl.isContextLost()) return false;
+    const gl = fxGl, asp = SW / 2, long = 256;
+    const gw = asp >= 1 ? long : Math.max(32, Math.round(long * asp)), gh = asp >= 1 ? Math.max(32, Math.round(long / asp)) : long;
+    const fl = createFluid2DGL(gl, { width: gw, height: gh, domain: [SW, 2], vorticity: 2, damping: 0.4, jacobi: 16 });
+    const prog = fs => {
+      const p = uniforms(gl, program(gl, TRI_VS, fs));
+      if (!gl.getProgramParameter(p.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(p.f) || gl.getProgramInfoLog(p.p) || 'link failed');
+      return p;
+    };
+    fx = { fl, gw, gh, dye: fl.pair(), force: prog(FX_FORCE), src: prog(FX_DYE), draw: prog(FX_DRAW) };
+    fxKey = SW.toFixed(3);
+    fxFit();
+    return true;
+  } catch (err) {
+    console.error(err);
+    fxOff = true;
+    fx = null;
+    return false;
+  }
+}
+function fxFree() {
+  if (!fx) return;
+  free(fxGl, fx.dye);
+  fx.fl.dispose();
+  for (const p of [fx.force, fx.src, fx.draw]) { fxGl.deleteProgram(p.p); fxGl.deleteShader(p.v); fxGl.deleteShader(p.f); }
+  fx = null;
+  fxQ.length = 0;
+}
+// The overlay matches the stage; a new aspect builds a new grid.
+function fxFit() {
+  if (!fxCv) return;
+  const w = panel.clientWidth, h = panel.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5), cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+  if (fxCv.width !== cw || fxCv.height !== ch) { fxCv.width = cw; fxCv.height = ch; fxDirty = false; }
+  if (fx && fxKey !== SW.toFixed(3)) fxFree();
+}
+function fxUpload(prog) {
+  const gl = fxGl, q = fxQ, n = Math.min(q.length, FX_MAX), { s, v, d } = fxA;
+  for (let i = 0; i < n; i++) {
+    const o = q[i];
+    s.set([o.x, o.y, o.r, 0], i * 4);
+    v.set([o.vx, o.vy, 0, 0], i * 4);
+    d.set([o.air, o.smoke, o.water, 0], i * 4);
+  }
+  gl.uniform1i(prog.u.uN, n);
+  gl.uniform4fv(prog.u.uS, s);
+  gl.uniform4fv(prog.u.uV, v);
+  gl.uniform4fv(prog.u.uD, d);
+}
+function fxFrame(dt) {
+  const gl = fxGl;
+  console.log('FXF', !!fx, fxQ.length);
+  if (!fx || !gl || gl.isContextLost()) return;
+  if (reduce || performance.now() >= fxLive) {
+    // The dye has faded: clear the canvas once and stop drawing.
+    if (fxDirty) {
+      fx.fl.clear();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      fxDirty = false;
+    }
+    fxQ.length = 0;
+    return;
+  }
+  const { fl, dye } = fx;
+  fl.step(dt, {
+    onForce: (h, f) => {
+      gl.useProgram(fx.force.p);
+      bind(gl, fx.force, 'uDye', 2, dye.r);
+      fxUpload(fx.force);
+      f.pass(fx.force, f.vel.w, h);
+      f.swapVel();
+    },
+    onAfterProject: (h, f) => {
+      f.advect(dye, h, 0);
+      gl.useProgram(fx.src.p);
+      bind(gl, fx.src, 'uSrc', 1, dye.r);
+      gl.uniform3f(fx.src.u.uKeep, Math.exp(-0.45 * h), Math.exp(-0.14 * h), Math.exp(-0.4 * h));
+      fxUpload(fx.src);
+      f.pass(fx.src, dye.w, h);
+      const t = dye.r; dye.r = dye.w; dye.w = t;
+    },
+  });
+  fxQ.length = 0;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, fxCv.width, fxCv.height);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.BLEND);
+  gl.useProgram(fx.draw.p);
+  bind(gl, fx.draw, 'uDye', 0, dye.r);
+  gl.uniform2f(fx.draw.u.uPx, 1 / fx.gw, 1 / fx.gh);
+  gl.uniform1f(fx.draw.u.uFade, Math.min(1, (fxLive - performance.now()) / 1000));
+  to(gl, null);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  fxDirty = true;
+  console.log('FXdone');
+}
+
 /* ---------- rendering ---------- */
 let renderer = null, scene = null, camera = null, bgMat = null, ropeMesh = null, ready = false;
 const FOV = 32, CAMZ = 1 / Math.tan((FOV * Math.PI) / 360), CLEAR = 0x140f22, RSUB = 3;
@@ -2276,6 +2457,7 @@ function onSize(w, h) {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   SW = 2 * camera.aspect;
+  fxFit();
   rect = null;
   measureBands();
   const db = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -2461,10 +2643,14 @@ function frame(ms) {
   perFrame(dt);
   bgStep(dt);
   draw();
+  fxFrame(dt);
   if (busy() && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   else { squeakStop(); rest(); }
 }
 function perFrame(dt) {
+  for (const L of letters) {
+    if (L.state !== 'grow' && FOILS[L.kind].cloud && Math.hypot(L.vx, L.vy) > 0.6) fxSplat(L.x, L.y, L.vx * 0.3, L.vy * 0.3, 0.05 * L.size, 0, 0.15, 0);
+  }
   for (const L of [...letters]) {
     if (L.state === 'grow') {
       L.grow = Math.min(1, L.grow + dt / (reduce ? 0.25 : 0.7));
@@ -2498,7 +2684,6 @@ function perFrame(dt) {
   for (const f of flashes) if (f.t < 1) { f.t = Math.min(1, f.t + dt / 0.24); f.mesh.visible = f.t < 1; }
   stepConfetti(dt);
   stepStars(dt);
-  stepPuffs(dt);
   // Rubbing squeaks.
   // The keyboard rub fades on its own.
   kbdRub *= Math.exp(-dt / 0.18);
@@ -2508,8 +2693,8 @@ function perFrame(dt) {
   if (ptr.on && ptr.mode === 'touch' && ptr.L) pressTick(dt);
 }
 function busy() {
-  if (bgFade.t < 1) return true;
-  if (ptr.on || conf.n || stars.items.length || puffs.items.length || flashes.some(f => f.t < 1) || kbdRub > 0.01) return true;
+  if (bgFade.t < 1 || fxLiveNow()) return true;
+  if (ptr.on || conf.n || stars.items.length || flashes.some(f => f.t < 1) || kbdRub > 0.01) return true;
   if (letters.length && ambient > 0) return true;
   for (const L of letters) {
     if (L.state !== 'float') return true;
@@ -3095,18 +3280,6 @@ async function start() {
   sm.renderOrder = 6;
   scene.add(sm);
   stars = { mesh: sm, items: [] };
-  const pg = new THREE.PlaneGeometry(1, 1), fade = new THREE.InstancedBufferAttribute(new Float32Array(PMX), 1).setUsage(THREE.DynamicDrawUsage);
-  pg.setAttribute('aFade', fade);
-  const pmesh = new THREE.InstancedMesh(pg, new THREE.ShaderMaterial({
-    vertexShader: PUFF_VS, fragmentShader: PUFF_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uCol: { value: new THREE.Color().setRGB(...linear(0.95, 0.03, 300)) } },
-  }), PMX);
-  pmesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  pmesh.count = 0;
-  pmesh.frustumCulled = false;
-  pmesh.renderOrder = 4;
-  scene.add(pmesh);
-  puffs = { mesh: pmesh, items: [], fade };
   for (let i = 0; i < 3; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
       vertexShader: FLASH_VS, fragmentShader: FLASH_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -3149,14 +3322,12 @@ async function start() {
   }
   flashes.forEach(f => { f.mesh.visible = true; });
   stars.mesh.count = 1;
-  puffs.mesh.count = 1;
   cm.count = 1;
   await renderer.compileAsync(scene, camera);
   for (const m of spare) { m.visible = false; }
   flashes.forEach(f => { f.mesh.visible = false; });
   cm.count = 0;
   stars.mesh.count = 0;
-  puffs.mesh.count = 0;
   ready = true;
   lastPoke = performance.now();
   draw();
