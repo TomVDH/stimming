@@ -53,3 +53,10 @@ Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Trop
 - [ ] Hidden picture: ask Tom
 - [x] Grime that fits a deck
 - [ ] Tom signs off Boat deck
+
+## Pool rebuild
+
+- [x] Reference photos: drained mosaic pools
+- [x] PBR pass: tile tilt glints, blend drifts, midday light
+- [ ] Grime that fits a drained pool
+- [ ] Tom signs off Pool
