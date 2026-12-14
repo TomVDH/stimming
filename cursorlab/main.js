@@ -7,6 +7,8 @@ const W = '#fff';
 const MUTED = 'rgb(150,146,166)';
 const PINK = 'oklch(0.84 0.17 340)';
 
+import { GLYPHS, PICK } from '../shared/glyphs.js';
+
 // ---------- SVG parts, 32 px box ----------
 const solid = (fill = W) => `fill="${fill}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="miter" paint-order="stroke"`;
 const line = (d, c = '') => `<g class="fx ${c}"><path d="${d}" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="square"/><path d="${d}" fill="none" stroke="${W}" stroke-width="2" stroke-linecap="square"/></g>`;
@@ -198,6 +200,41 @@ const patterned = id => (role, down) => {
 };
 // Negative needs no shader: the page blends it by difference.
 
+// ---------- legacy: the first looks, each with its own shapes ----------
+const WORDS = { pointer: ['Press', 'Go'], text: ['Type'], disabled: ['Off'], progress: ['Loading'], wait: ['Wait'], grab: ['Drag', 'Hold'], crosshair: ['Aim', 'Paint'], help: ['Help'], zoom: ['Zoom in', 'Zoom out'], resize: ['Size'], move: ['Move'] };
+function slab(role, down) {
+  const [body, hot] = shapes(role, down);
+  const w = WORDS[role];
+  if (!w) return [body, hot];
+  const word = (down && w[1]) || w[0];
+  const letters = [...word].map((ch, i) => `<span style="animation-delay:${(i * 33.333).toFixed(0)}ms">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+  return [body, hot, `<div class="tag" style="left:${hot[0] + 15}px;top:${hot[1] + 17}px">${letters}</div>`];
+}
+
+let glyph = PICK;
+const gl = (i, k = 1, x = 16, y = 16, c = '', col = W, under = true) => {
+  const s = 1.375 * k;
+  const t = `translate(${x - 8 * s} ${y - 8 * s}) scale(${s})`;
+  return `<g class="fx ${c}"><g transform="${t}">${under ? `<path d="${GLYPHS[i]}" fill="none" stroke="${INK}" stroke-width="4.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ''}<path d="${GLYPHS[i]}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></g></g>`;
+};
+function glyphLook(role, down) {
+  const g = glyph;
+  switch (role) {
+    case 'pointer': return [box(down ? 1 : 3, down ? 1 : 3, down ? 30 : 26, W, 'pop') + gl(g, 0.85, 16, 16, '', INK, false), MID];
+    case 'text': return [line('M11 6 H21 M16 6 V26 M11 26 H21', 'blink') + gl(g, 0.45, 26, 5), MID];
+    case 'disabled': return [`<g class="fx jolt">${gl(g, 1, 16, 16, '', MUTED)}${line('M9 23 L23 9')}</g>`, MID];
+    case 'progress': return [gl(g, 1, 16, 16, 'turn'), MID];
+    case 'wait': return [ring(4, 4, 24) + gl(g, 0.7, 16, 16, 'turn'), MID];
+    case 'grab': return down ? [box(4, 4, 24, W, 'in') + gl(g, 0.8, 16, 16, '', INK, false), MID] : [line(corners(4, 28), 'out') + gl(g, 0.8), MID];
+    case 'crosshair': return [line('M16 2 V8 M16 24 V30 M2 16 H8 M24 16 H30', down ? 'in' : '') + gl(g, 0.6), MID];
+    case 'help': return [gl(g, 0.8, 12, 13) + `<g class="fx pop">${line('M22 18 H28 V22 H25 V24')}${box(24, 27, 2)}</g>`, MID];
+    case 'zoom': return [line(corners(2, 30), down ? 'in' : 'out') + gl(g, down ? 0.6 : 1.1), MID];
+    case 'resize': return [gl(g, 0.6) + tips(0), MID];
+    case 'move': return [gl(g, 0.6) + tips(0) + tips(90), MID];
+    default: return [gl(g), MID];
+  }
+}
+
 // ---------- the engine ----------
 const doc = document.documentElement;
 const layer = document.createElement('div');
@@ -205,7 +242,7 @@ layer.id = 'layer';
 const cur = document.createElement('div');
 cur.id = 'cur';
 cur.hidden = true;
-cur.innerHTML = '<div class="fb"><i></i></div><div class="art"></div>';
+cur.innerHTML = '<div class="bd"><div class="fb"><i></i></div><div class="art"></div></div>';
 const art = cur.querySelector('.art');
 document.body.append(layer, cur);
 const ghosts = [0.5, 0.3, 0.15].map(o => {
@@ -247,6 +284,12 @@ const LOOKS = {
   mark: { name: 'Mark', draw: mark, move: markMove, role: markWave, down: markWave },
   hairline: { name: 'Hairline', draw: shapes },
   stamp: { name: 'Stamp', draw: shapes, role: stampFrame, down: stampPress },
+  box: { name: 'Box', html: '<div class="bx"></div>' },
+  slab: { name: 'Slab', draw: slab },
+  lens: { name: 'Lens', html: '<div class="ln"></div>' },
+  grid: { name: 'Grid', html: '<div class="gx"></div>', mount: gridMount, move: gridMove, role: gridMove },
+  orbit: { name: 'Orbit', html: '<div class="orb"><i class="os"></i><i class="os"></i><i class="os"></i><i class="os"></i></div><div class="oc"></div>', move: orbitMove },
+  glyph: { name: 'Glyph', draw: glyphLook, role: glyphNext },
   bracket: { name: 'Bracket', html: '<div class="dot"></div>', mount: bracketMount, role: bracketPlace, move: bracketPlace },
   offset: { name: 'Offset', draw: offset },
   scan: { name: 'Scan', draw: patterned('scan') },
@@ -271,7 +314,14 @@ const NOTE = {
   stripe: 'The fill is diagonal white and pink stripes.',
   negative: 'It inverts whatever is under it.',
   system: 'The operating system cursors. No lab drawing.',
+  box: 'One white box that changes shape for each state. It morphs in held frames.',
+  slab: 'The shape with a word tag beside it, typed one letter a frame.',
+  lens: 'One box that inverts what it covers. It morphs for each state.',
+  grid: 'Hairlines cross the page at the cursor, with a position readout.',
+  orbit: 'A dot with up to four satellites. They turn as you move.',
+  glyph: 'Shapes drawn from the menu glyphs. Each new control shows the next one.',
 };
+const LEGACY = ['box', 'slab', 'lens', 'grid', 'orbit', 'glyph'];
 const SHORT = ['flash', 'ink', 'diamond', 'pixel', 'split', 'mark', 'hairline', 'stamp', 'bracket', 'offset', 'scan', 'dither', 'stripe', 'negative'];
 
 // ---------- look hooks ----------
@@ -293,6 +343,26 @@ function bracketPlace() {
   }
   brk.className = `brk ${lockable ? 'lock' : 'follow'} r-${role}${down ? ' down' : ''}`;
   Object.assign(brk.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` });
+}
+
+let gv, gh, rd;
+const CODES = { pointer: 'PRESS', text: 'TYPE', disabled: 'OFF', progress: 'BUSY', wait: 'WAIT', grab: 'GRAB', crosshair: 'AIM', help: '?', zoom: 'ZOOM', resize: 'SIZE', move: 'MOVE' };
+function gridMount() {
+  layer.innerHTML = '<div class="gv"></div><div class="gh"></div><div class="rd"></div>';
+  [gv, gh, rd] = layer.children;
+}
+function gridMove() {
+  gv.style.transform = `translateX(${x}px)`;
+  gh.style.transform = `translateY(${y}px)`;
+  const p = n => String(Math.max(0, Math.round(n))).padStart(4, '0');
+  rd.textContent = `${p(x)} ${p(y)}${CODES[role] ? ` ${CODES[role]}` : ''}`;
+  rd.style.transform = `translate(${x + 14}px,${y + 14}px)`;
+}
+
+// The orbit turns one 45 degree step per 10 px of travel.
+function orbitMove(dx, dy) {
+  dist += Math.hypot(dx, dy);
+  cur.style.setProperty('--a', `${Math.floor(dist / 10) % 8 * 45}deg`);
 }
 
 // Channels part by the move, then meet again two frames after it stops.
@@ -326,7 +396,7 @@ function stamp(l, t, w, h, kind = 'press') {
   s.innerHTML = '<i></i>';
   Object.assign(s.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` });
   document.body.append(s);
-  beat(s.firstChild, kind, () => s.remove());
+  beat(s.firstChild, kind, s, null, () => s.remove());
 }
 // A new control under the cursor gets the bar's hover flash, inverted.
 function stampFrame() {
@@ -340,45 +410,56 @@ function stampPress() {
   stamp(x - s / 2, y - s / 2, s, s);
 }
 
+// Each new control shows the next glyph in the set.
+let glyphOn = null;
+function glyphNext() {
+  if (role === 'pointer' && target !== glyphOn) { glyph = (glyph + 1) % GLYPHS.length; key = ''; }
+  glyphOn = role === 'pointer' ? target : null;
+}
+
 // ---------- the flash ----------
 function replay(el, cls) {
   el.classList.remove(cls);
   void el.offsetWidth;
   el.classList.add(cls);
 }
-// Signal beats, from the bar (docs/plans/bar-v3.md): one entry a frame.
-// An entry is a clip inset and a split from the middle; null hides the box.
-const FULL = ['0', '0%'];
-const PART = [['0', '16%'], ['0', '34%'], null];
+// Signal beats, as the bar plays them in shared/signal.ts: one entry a frame.
+// split 0 is the full box, 50 no box; sx and sy scale the whole cursor.
+// clip opens the box from the centre, as the bar's hover does.
+const B = (split, sx = 1, sy = 1, n = 1, clip = '0') => ({ split, sx, sy, n, clip });
 const BEATS = {
-  arrive: [['0 94% 0 0', '0%'], FULL, FULL, ...PART],
-  leave: [FULL, ['0 60% 0 0', '0%'], ['0 94% 0 0', '0%'], null],
-  press: [FULL, FULL, FULL, ...PART],
-  hover: [['0 33%', '0%'], ['0 17%', '0%'], FULL, FULL, FULL, ...PART],
+  // The bar's first arrival: the box fills, snaps to size, holds, then parts.
+  arrive: [B(0, 1.3, 1.3, 2), B(0, 0.95, 0.95), B(0, 1.03, 1.03), B(0, 1, 1, 3), B(14), B(32), B(50)],
+  // The bar's exit: the box drops to a line, then the line closes.
+  leave: [B(0, 1, 0.3), B(0, 1, 0.08), B(0, 0.4, 0.08), B(50)],
+  // A pick: the full box for three frames, then it parts.
+  press: [B(0, 1, 1, 3), B(16), B(34), B(50)],
+  // The bar's later arrival: a line, the full box, then it parts.
+  hover: [B(0, 1, 0.08), B(0), B(14), B(32), B(50)],
 };
 // A newer beat on the same box stops the older one.
-function beat(box, kind, done = () => {}, each = () => {}) {
+function beat(box, kind, body = null, flag = null, done = () => {}) {
   clearTimeout(box.t);
   const seq = BEATS[kind];
   let f = 0;
   const step = () => {
     const e = seq[f];
-    box.style.visibility = e ? 'visible' : 'hidden';
-    if (e) {
-      box.style.clipPath = `inset(${e[0]})`;
-      box.style.setProperty('--s', e[1]);
-    }
-    each(f);
+    box.style.setProperty('--s', `${e.split}%`);
+    box.style.clipPath = `inset(${e.clip})`;
+    if (body) body.style.transform = e.sx === 1 && e.sy === 1 ? '' : `scale(${e.sx}, ${e.sy})`;
+    // Under the box the art turns white, so the blend gives clean dark.
+    flag?.classList.toggle('boxed', e.split < 50);
     f += 1;
-    if (f < seq.length) box.t = setTimeout(step, 1000 / fps);
+    if (f < seq.length) box.t = setTimeout(step, e.n * 1000 / fps);
     else done();
   };
   step();
 }
 const fbox = cur.querySelector('.fb i');
+const bd = cur.querySelector('.bd');
 function flashOn(kind) {
   if (reduced.matches) return;
-  beat(fbox, kind);
+  beat(fbox, kind, bd, cur);
 }
 art.addEventListener('animationend', e => {
   if (e.animationName === 'cl-wave') art.classList.remove('wave');
@@ -388,14 +469,12 @@ function leave() {
   if (gone || !LOOKS[look]) return;
   gone = true;
   if (reduced.matches) { cur.hidden = true; doc.classList.add('cl-gone'); return; }
-  // The box covers the art, folds to a sliver, and takes the art away.
-  beat(fbox, 'leave', () => { cur.hidden = true; doc.classList.add('cl-gone'); art.style.visibility = ''; }, f => { if (f === 1) art.style.visibility = 'hidden'; });
+  beat(fbox, 'leave', bd, cur, () => { cur.hidden = true; doc.classList.add('cl-gone'); });
 }
 function arrive() {
   gone = false;
   cur.hidden = false;
   doc.classList.remove('cl-gone');
-  art.style.visibility = '';
   flashOn('arrive');
 }
 
@@ -417,7 +496,7 @@ function paint() {
   cur.className = `l-${look} r-${role}${down ? ' down' : ''}`;
   for (const g of ghosts) g.className = `ghost l-${look}`;
   layer.className = cur.className;
-  const k = L.html ? 'html' : `${role}|${down}|${shape}|${load}`;
+  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}`;
   if (k === key) return;
   key = k;
   if (L.html) {
@@ -548,7 +627,8 @@ const tog = document.getElementById('tog');
 // Every option has a code: its layer, then its place, from 01.
 const code = (p, i) => `${p}-${String(i).padStart(2, '0')}`;
 const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR' };
-const word = (attr, k, i, label) => `<button class="w slab" data-${attr}="${k}"><b>${code(CODE[attr], i)}</b>${label}</button>`;
+const word = (attr, k, i, label, p = CODE[attr]) => `<button class="w slab" data-${attr}="${k}"><b>${code(p, i)}</b>${label}</button>`;
+document.getElementById('legacy').innerHTML = LEGACY.map((id, i) => word('look', id, i + 1, LOOKS[id].name, 'LG')).join('');
 short.innerHTML = SHORT.map((id, i) => word('look', id, i + 1, LOOKS[id].name)).join('') + word('look', 'system', 0, 'System');
 // A tile shows its glyph; the name is its label.
 const tile = (attr, k, i, name, body) => `<button class="t" data-${attr}="${k}" title="${code(CODE[attr], i)} ${name}" aria-label="${code(CODE[attr], i)} ${name}">${body}<span class="no">${code(CODE[attr], i)}</span></button>`;
@@ -582,7 +662,7 @@ function marks() {
   // The pick reads as one line of codes, to quote back.
   const at = (keys, k) => keys.indexOf(k) + 1;
   document.getElementById('pick').innerHTML = [
-    LOOKS[look] ? code('ST', at(SHORT, look)) : 'ST-00',
+    LEGACY.includes(look) ? code('LG', at(LEGACY, look)) : LOOKS[look] ? code('ST', at(SHORT, look)) : 'ST-00',
     code('SH', at(Object.keys(ROOTS), shape)),
     code('LD', at(Object.keys(LOADS), load)),
     code('CL', at(Object.keys(CLICKS), click)),
@@ -634,20 +714,23 @@ addEventListener('keydown', e => {
   else if (e.key === 'l' || e.key === 'L') setLoad(next(LOADS, load, e.shiftKey));
   else if (e.key === 'k' || e.key === 'K') setClick(next(CLICKS, click, e.shiftKey));
   else if (e.key === 'g' || e.key === 'G') setGround(GROUNDS[(GROUNDS.findIndex(g => g[1] === ground) + 1) % GROUNDS.length][1]);
+  else if (e.key === 'b' || e.key === 'B') barEntry();
   else if (e.key === 'f' || e.key === 'F') setFps(FPS[(FPS.indexOf(fps) + (e.shiftKey ? FPS.length - 1 : 1)) % FPS.length]);
 });
 
 // ---------- the field: twelve roles on one ground ----------
 const ROLES = [
   ['Rest', 'default', ''],
-  ['Hover', 'pointer', '<button class="btn slab" data-cur="pointer">Press</button>'],
+  ['Hover', 'pointer', '<div class="sg-seg"><button class="sg-btn" data-cur="pointer" aria-pressed="true"><span>Calm</span></button><button class="sg-btn" data-cur="pointer" aria-pressed="false"><span>Wild</span></button></div>'],
+  ['Pick', 'pointer', '<button class="sg-btn sg-pick" data-cur="pointer" aria-expanded="false"><span>Kind</span><i class="sg-caret"></i></button>'],
+  ['Icon', 'pointer', '<button class="sg-btn sg-ico sg-snd" data-cur="pointer" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10l-3.5-3h-2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/></svg></button>'],
   ['Text', 'text', '<input class="f" data-cur="text" placeholder="Type">'],
-  ['Off', 'disabled', '<button class="btn slab" data-cur="pointer" aria-disabled="true">Off</button>'],
+  ['Off', 'disabled', '<button class="sg-btn" data-cur="pointer" aria-disabled="true" data-disabled><span>Off</span></button>'],
   ['Loading', 'progress', '<div class="busy"><i></i><i></i><i></i></div>'],
   ['Wait', 'wait', '<div class="busy"><i></i><i></i><i></i></div>'],
-  ['Drag', 'grab', '<div class="chip slab" data-cur="grab">Drag</div>'],
+  ['Drag', 'grab', '<label class="sg-slider" data-cur="grab" style="--v:40%"><span>Speed</span><input type="range" min="0" max="1" step="0.01" value="0.4"></label>'],
   ['Aim', 'crosshair', '<canvas class="paint"></canvas>'],
-  ['Help', 'help', '<div class="help" data-cur="help">?</div>'],
+  ['Help', 'help', '<button class="sg-btn sg-ico" data-cur="help" aria-label="How to play"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.6 3.4 4.6 3 2.5 3.2v8.6c2.1-.2 4.1.2 5.5 1.3 1.4-1.1 3.4-1.5 5.5-1.3V3.2C11.4 3 9.4 3.4 8 4.5zM8 4.5v8.6"/></svg></button>'],
   ['Zoom', 'zoom', '<div class="zoom" data-cur="zoom"></div>'],
   ['Size', 'resize', '<div class="rs"><div class="h" data-cur="resize"></div></div>'],
   ['Move', 'move', '<div class="mv" data-cur="move"></div>'],
@@ -656,6 +739,27 @@ const ZONE = new Set(['progress', 'wait', 'crosshair']);
 const field = document.getElementById('field');
 field.innerHTML = ROLES.map(([n, r, inner]) =>
   `<section class="z"${ZONE.has(r) ? ` data-cur="${r}"` : ''}><span class="lbl">${n}</span>${inner}</section>`).join('');
+// The foot holds a real Signal bar; key B replays its entry beat.
+field.insertAdjacentHTML('beforeend', `<section class="z zbar"><span class="lbl">Bar · key B replays the entry</span><div class="sg-bar"><div class="sg-grp"><div class="sg-seg"><button class="sg-btn" data-cur="pointer" aria-pressed="true"><span>Drop</span></button><button class="sg-btn" data-cur="pointer" aria-pressed="false"><span>Pour</span></button></div></div><div class="sg-grp sg-main"><label class="sg-slider" data-cur="grab" style="--v:60%"><span>Size</span><input type="range" min="0" max="1" step="0.01" value="0.6"></label></div><div class="sg-grp sg-sys"><button class="sg-btn sg-ico sg-snd" data-cur="pointer" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10l-3.5-3h-2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/></svg></button></div><div class="sg-grp sg-read"><button class="sg-btn sg-ico" data-cur="help" aria-label="How to play"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.6 3.4 4.6 3 2.5 3.2v8.6c2.1-.2 4.1.2 5.5 1.3 1.4-1.1 3.4-1.5 5.5-1.3V3.2C11.4 3 9.4 3.4 8 4.5zM8 4.5v8.6"/></svg></button></div><i class="sg-box"></i></div></section>`);
+const sbar = field.querySelector('.sg-bar');
+const sbox = sbar.querySelector('.sg-box');
+function barEntry() {
+  if (reduced.matches) return;
+  beat(sbox, 'arrive', sbar, sbar);
+}
+barEntry();
+// The parts answer clicks as they do in a toy.
+field.addEventListener('click', e => {
+  const b = e.target instanceof Element ? e.target.closest('.sg-btn') : null;
+  if (!b || b.hasAttribute('data-disabled')) return;
+  if (b.classList.contains('sg-pick')) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
+  else if (b.classList.contains('sg-snd')) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+  else if (b.parentElement.classList.contains('sg-seg')) for (const o of b.parentElement.children) o.setAttribute('aria-pressed', String(o === b));
+});
+field.addEventListener('input', e => {
+  const r = e.target;
+  if (r instanceof HTMLInputElement && r.type === 'range') r.parentElement.style.setProperty('--v', `${r.value * 100}%`);
+});
 // The strip holds every role still, in the current style.
 document.getElementById('strip').innerHTML = ROLES.map(([n, r]) => `<span class="st"><span class="pv" data-role="${r}"></span><span class="lbl">${n}</span></span>`).join('');
 function setGround(g) {
@@ -739,6 +843,8 @@ fetch('../toys.json').then(r => r.json()).then(toys => {
 function setAccent() {
   const c = sel.selectedOptions[0]?.dataset.c;
   if (c) doc.style.setProperty('--acc', c); else doc.style.removeProperty('--acc');
+  const a = c || PINK;
+  for (const [k, v] of [['--acc-ink', a], ['--acc-img', `linear-gradient(${a}, ${a})`], ['--acc-fill', `linear-gradient(${a}, ${a})`], ['--acc-on', 'var(--bg)']]) field.style.setProperty(k, v);
   localStorage.setItem('cursorlab.toy', sel.value);
 }
 sel.addEventListener('change', setAccent);
