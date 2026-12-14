@@ -45,6 +45,7 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 - [x] Mountains: soft ridges, fewer fine crags
 - [x] Mountains after the North Shore, from a reference photo (Queen Elizabeth Park view): three ridge rows with sharp crests and straight flanks, a jagged snowy back row with the Lions, valleys at Capilano, Lynn and Seymour (the dome try read comical: Tom)
 - [x] Building placement: more variety: uneven blocks, open squares, podiums, setbacks, slabs and point towers; mountains take the bay's ridged shape (Tom: 'take example from first map')
+- [x] A second, taller mountain layer far behind the near range (Tom: 'double layers like before with more massive faraway mountains')
 - [x] Dev mode in line with the other toys (Tom, 2026-12-13): the old Look panel goes; the shell Dev sheet takes its rows; flare, glow, grade, clouds and sky use shared devrows
 - [ ] Missing module roots, each a shared bean if Tom wants them: flare fade times, glow radius and resolution, clouds cover and depth, grade lift, sky ambient
 - [ ] Light response: organic and deterministic dimming

@@ -445,8 +445,14 @@ function cityH(x: number, b: number) {
   const r2 = 1 - Math.abs(noise(x * 0.00037, u * 0.00054 + 7.1));
   const r3 = 1 - Math.abs(noise(x * 0.0012, u * 0.0015 + 1.9));
   const crest = 260 + 700 * r1 * r1 * (0.6 + 0.4 * noise(x * 0.00003, 1.7)) + 250 * r2 * r2 * r1 + 75 * r3 * r2 + 20 * noise(x * 0.0035, b * 0.004);
-  // The ground falls again before the grid ends.
-  const m = Math.max(0, crest) * smooth(600, 3600, u) * (1 - 0.45 * smooth(5500, 6850, u));
+  // A valley after the near range keeps the two skylines apart.
+  const near = Math.max(0, crest) * smooth(600, 3600, u) * (1 - 0.6 * smooth(3900, 5600, u));
+  // The far massif stands higher and broader, pale in the haze.
+  const f1 = 1 - Math.abs(noise(x * 0.00016, u * 0.00016 + 11.2));
+  const f2 = 1 - Math.abs(noise(x * 0.0005, u * 0.0005 + 4.4));
+  const f3 = 1 - Math.abs(noise(x * 0.0015, u * 0.0016 + 8.6));
+  const far = (1600 + 900 * f1 * f1 + 340 * f2 * f2 * f1 + 90 * f3 * f2) * smooth(4900, 7600, u) * (1 - 0.35 * smooth(7900, 8850, u));
+  const m = Math.max(near, far);
   return hill + m;
 }
 // Land height for the current place; the island has its own path in sceneH.
@@ -501,10 +507,10 @@ function gridGeometry() {
   return g;
 }
 function landGeometry() {
-  const city = place === 'city', NX = 760, NB = city ? 170 : 96, pos = [], bb = [], idx = [];
+  const city = place === 'city', NX = 760, NB = city ? 200 : 96, pos = [], bb = [], idx = [];
   for (let j = 0; j <= NB; j++) {
     // Rows bunch up near the shore, where the beach sits.
-    const b = -30 + (city ? 9530 : 1630) * Math.pow(j / NB, city ? 1.9 : 1.6);
+    const b = -30 + (city ? 11530 : 1630) * Math.pow(j / NB, city ? 1.9 : 1.6);
     for (let i = 0; i <= NX; i++) {
       const x = -9000 + 18000 * (i / NX);
       pos.push(x, landH(x, b), shoreZ(x) - b);
