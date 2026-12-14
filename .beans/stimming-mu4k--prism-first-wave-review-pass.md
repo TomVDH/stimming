@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:49:35Z
-updated_at: 2026-12-14T02:48:51Z
+updated_at: 2026-12-14T02:53:55Z
 parent: stimming-e74b
 ---
 
@@ -18,7 +18,7 @@ Tom's first-wave review asks for Prism (stimming-e74b, Prism section; Duplicates
 - [ ] Lamp: slit lamp redesign rejected (Tom, 2026-12-13: 'rly sucks -- bring old back'); old lamp restored
 - [x] Object trays with icons: Light, Pieces, View, Glass on the shared ribbon tray
 - [x] View: wavelength false colour
-- [ ] View: refractive index
+- [x] View: refractive index
 - [ ] View: polarisation (s and p)
 - [ ] View: intensity heatmap
 - [ ] Sound redo: soft glass tones by wavelength, no clicks

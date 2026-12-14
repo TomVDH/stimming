@@ -109,6 +109,8 @@ const LOOKS = [
     preview: `${SV}<path d="M0.8 9.2l5.4-1.4" stroke-width="1.6"/><path d="M7.6 3.2l3.8 7.6H3.8z" fill="currentColor" fill-opacity="0.2"/>${RAY.map((c, i) => `<path d="M9.6 7.4l5.6 ${(i * 1.2 - 0.6).toFixed(1)}" stroke="${c}" stroke-width="1.2"/>`).join('')}</svg>` },
   { value: 'false', label: 'False colour', about: 'Wavelength on an even ramp, so each step reads alike.',
     preview: `${SV}<path d="M2 12.5L8 3.5l6 9z"/>${['oklch(0.4 0.16 290)', 'oklch(0.58 0.14 230)', 'oklch(0.72 0.15 165)', 'oklch(0.85 0.16 110)', 'oklch(0.94 0.12 95)'].map((c, i) => `<path d="M${3 + i * 2.5} 14.5h2" stroke="${c}" stroke-width="2"/>`).join('')}</svg>` },
+  { value: 'index', label: 'Refractive index', about: 'Glass shaded by how hard it bends light; beams dim.',
+    preview: `${SV}${[[1.5, 'oklch(0.45 0.1 250)'], [6, 'oklch(0.62 0.13 200)'], [10.5, 'oklch(0.8 0.15 140)']].map(([x, c], i) => `<path d="M${(x as number) + 2} ${4 + i}l2.2 ${10 - i}h-4.4z" fill="${c}" fill-opacity="0.6" stroke="${c}"/>`).join('')}</svg>` },
   { value: 'rays', label: 'Wireframe', about: 'Pieces as outlines on a dot grid.',
     preview: `${SV}<path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6" stroke-width="0.8"/>${[3, 8, 13].map(x => `<circle cx="${x}" cy="15" r="0.5" fill="currentColor" stroke="none"/>`).join('')}</svg>` },
 ];
@@ -982,10 +984,10 @@ const INST = new Float32Array(MAXS * 12), SHV = new Float32Array(MAXS * 30), gro
 let nInst = 0, nShv = 0;
 function pack() {
   nInst = 0;
-  const fc = look === 'false';
+  const fc = look === 'false', dim = look === 'index' ? 0.35 : 1;
   for (let i = 0; i < nSeg; i++) {
-    const o = i * SG, a = SEG[o + 5] ** 0.8;
-    if (a < 0.04) continue;
+    const o = i * SG, a = SEG[o + 5] ** 0.8 * dim;
+    if (a < 0.04 * dim) continue;
     const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = (fc ? FCL : COLL)[ci], core = (fc ? FCC : CORL)[ci], q = nInst++ * 12;
     INST[q] = SEG[o]; INST[q + 1] = SEG[o + 1]; INST[q + 2] = SEG[o + 2]; INST[q + 3] = SEG[o + 3];
     INST[q + 4] = col[0]; INST[q + 5] = col[1]; INST[q + 6] = col[2]; INST[q + 7] = a;
@@ -1011,7 +1013,7 @@ function pack() {
     const w = (Math.hypot(SEG[a] - SEG[b], SEG[a + 1] - SEG[b + 1]) + Math.hypot(SEG[a + 2] - SEG[b + 2], SEG[a + 3] - SEG[b + 3])) / 2;
     const I = (SEG[a + 5] + SEG[b + 5]) / 2, v = (1 - Math.exp((-6 * ws * I) / Math.max(1, w))) * Math.min(1, I / 0.3) ** 0.6;
     if (v < 0.04 || nShv >= MAXS * 6) continue;
-    const c = (fc ? FSH : SHC)[k];
+    const c = (fc ? FSH : SHC)[k].map(x => x * dim);
     for (const j of [a, a + 2, b + 2, a, b + 2, b]) {
       const q = nShv++ * 5;
       SHV[q] = SEG[j]; SHV[q + 1] = SEG[j + 1];
@@ -1281,8 +1283,32 @@ function thickFill(c: CanvasRenderingContext2D, p: Piece) {
   st.forEach((s, j) => gr.addColorStop(j / 2, s));
   return gr;
 }
+// The index view shades glass by n at 550 nm, water to diamond.
+const N_LO = 1.3, N_HI = 2.45;
+const nRamp = (n: number, a: number) => { const t = clamp((n - N_LO) / (N_HI - N_LO)); return css(0.42 + 0.45 * t, 0.1 + 0.06 * t, 255 - 130 * t, a); };
+function indexBody(p: Piece) {
+  const c = ctx, n = NWG[p.glass];
+  glassPath(c, p);
+  c.fillStyle = nRamp(n, 0.55);
+  c.fill();
+  c.lineWidth = Math.max(1.5, 0.03 * p.r);
+  c.strokeStyle = nRamp(n, 1);
+  c.stroke();
+  // The label sits at the centre of the glass.
+  const cx = p.kind === 'prism' ? (p.g.v[0] + p.g.v[2] + p.g.v[4]) / 3 : p.x, cy = p.kind === 'prism' ? (p.g.v[1] + p.g.v[3] + p.g.v[5]) / 3 : p.y;
+  const fs = clamp(0.16 * p.r, 10, 22);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = 'rgba(255,255,255,0.92)';
+  c.font = `700 ${fs}px "Iosevka Term Slab", ui-monospace, monospace`;
+  c.fillText(`n ${n.toFixed(2)}`, cx, cy - fs * 0.45);
+  c.font = `600 ${fs * 0.62}px "Iosevka Term Slab", ui-monospace, monospace`;
+  c.fillStyle = 'rgba(255,255,255,0.62)';
+  c.fillText(GLASSES[p.glass].label.toUpperCase(), cx, cy + fs * 0.55);
+}
 function glassBody(p: Piece, i: number) {
   const c = ctx;
+  if (look === 'index') { indexBody(p); return; }
   glassPath(c, p);
   c.fillStyle = thickFill(c, p);
   c.fill();
