@@ -2,8 +2,11 @@ import * as THREE from 'three';
 import { initPage, sound, audioKit, oklchRgb, css as okCss, onQuality, pixelRatio, stage, pageReady } from '../../shared/stim.js';
 stage('libs');
 import { intro as playIntro } from '../../shared/intro.js';
-import { FLASHGUARD } from '../../shared/flashguard.js';
 import { OUTPUT } from '../../shared/output.js';
+// The guard patches the bloom's high pass, so it loads first.
+import '../../shared/flashguard-three.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { bloomPass, type Bloom } from '../../shared/three-post.js';
 
 type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
 type RGB = [number, number, number];
@@ -55,7 +58,7 @@ interface GLState {
   };
   seg: THREE.Mesh; sb: THREE.InterleavedBuffer; shG: THREE.BufferGeometry;
   shU: { uRes: { value: THREE.Vector2 }; uK: { value: number } }; sheet: THREE.Mesh;
-  down: THREE.RawShaderMaterial; up: THREE.RawShaderMaterial; comp: THREE.RawShaderMaterial;
+  bloom: Bloom; comp: THREE.RawShaderMaterial;
   full: THREE.Mesh;
 }
 
@@ -1058,46 +1061,16 @@ void main() {
   vUv = position.xy * 0.5 + 0.5;
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
-// Each mip halves the last with a five-tap filter.
-const FS_DOWN = `precision highp float;
-in vec2 vUv;
-uniform sampler2D uT;
-uniform vec2 uTx;
-out vec4 o;
-${FLASHGUARD}
-// The guard keeps broken light out of the bloom.
-vec3 tap(vec2 uv) { return fgSafe(texture(uT, uv).rgb); }
-void main() {
-  vec3 s = tap(vUv) * 4.0;
-  s += tap(vUv - uTx) + tap(vUv + uTx);
-  s += tap(vUv + vec2(uTx.x, -uTx.y)) + tap(vUv - vec2(uTx.x, -uTx.y));
-  o = vec4(s / 8.0, 0.0);
-}`;
-// A tent filter folds each small mip back into the next.
-const FS_UP = `precision highp float;
-in vec2 vUv;
-uniform sampler2D uT;
-uniform vec2 uTx;
-uniform float uK;
-out vec4 o;
-void main() {
-  vec2 h = uTx;
-  vec3 s = texture(uT, vUv + vec2(-2.0 * h.x, 0.0)).rgb + texture(uT, vUv + vec2(2.0 * h.x, 0.0)).rgb;
-  s += texture(uT, vUv + vec2(0.0, -2.0 * h.y)).rgb + texture(uT, vUv + vec2(0.0, 2.0 * h.y)).rgb;
-  s += 2.0 * (texture(uT, vUv + h).rgb + texture(uT, vUv - h).rgb);
-  s += 2.0 * (texture(uT, vUv + vec2(h.x, -h.y)).rgb + texture(uT, vUv + vec2(-h.x, h.y)).rgb);
-  o = vec4(s / 12.0 * uK, 0.0);
-}`;
 // Lines, glow, bloom and dust-lit haze add up in linear light.
 // The page blend adds the light onto the table.
 const FS_COMP = `precision highp float;
 in vec2 vUv;
-uniform sampler2D uL, uG, uB, uD;
+uniform sampler2D uL, uG, uD;
 out vec4 o;
 ${OUTPUT}
 void main() {
   vec3 g = texture(uG, vUv).rgb;
-  vec3 c = texture(uL, vUv).rgb + g * 0.34 + texture(uB, vUv).rgb * 0.4 + g * texture(uD, vUv).rgb;
+  vec3 c = texture(uL, vUv).rgb + g * 0.42 + g * texture(uD, vUv).rgb;
   // The shared knee rolls bright light off; dither stops dark banding.
   c = ouDither(ouSrgb(ouKnee(c)), gl_FragCoord.xy);
   o = vec4(c, max(c.r, max(c.g, c.b)));
@@ -1142,10 +1115,15 @@ function initGL() {
     // Screen passes share one triangle and swap materials.
     const tri = new THREE.BufferGeometry();
     tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-    G.down = raw(VS_FULL, FS_DOWN, { uT: U(null), uTx: U(new THREE.Vector2()) });
-    G.up = raw(VS_FULL, FS_UP, { uT: U(null), uTx: U(new THREE.Vector2()), uK: U(0.7) }, true);
-    G.comp = raw(VS_FULL, FS_COMP, { uL: U(null), uG: U(null), uB: U(null), uD: U(null) });
-    G.full = new THREE.Mesh(tri, G.down);
+    G.comp = raw(VS_FULL, FS_COMP, { uL: U(null), uG: U(null), uD: U(null) });
+    G.full = new THREE.Mesh(tri, G.comp);
+    // The shared bloom adds onto the glow target.
+    G.bloom = bloomPass(THREE, UnrealBloomPass, { strength: 0.5, radius: 0.55, threshold: 0, renderer: r });
+    // Beam glow is not HDR, so a narrow knee lets all of it bloom.
+    G.bloom.highPassUniforms.smoothWidth.value = 0.01;
+    // A lab table has no camera lens: no dirt, no warm halation.
+    G.bloom.compositeMaterial.uniforms.uDirtK.value = 0;
+    for (const c of G.bloom.bloomTintColors) c.set(1, 1, 1);
     G.full.frustumCulled = false;
     G.pass.add(G.full);
     return true;
@@ -1155,17 +1133,18 @@ function initGL() {
     return false;
   }
 }
-// Targets: lines at full size, glow at half, then four bloom mips.
+// Targets: lines at full size, glow at half; the bloom keeps its own.
 function sizeGL() {
   if (!G) return;
   G.r.setPixelRatio(1);
   G.r.setSize(cw, ch, false);
-  const dims: [number, number][] = [1, 2, 4, 8, 16, 32].map(d => [Math.max(1, Math.ceil(cw / d)), Math.max(1, Math.ceil(ch / d))]);
+  const dims: [number, number][] = [1, 2].map(d => [Math.max(1, Math.ceil(cw / d)), Math.max(1, Math.ceil(ch / d))]);
   if (!G.t.length) {
     G.t = dims.map(([w, h]) => new THREE.WebGLRenderTarget(w, h, {
       type: G.type, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false,
     }));
   } else G.t.forEach((t, i) => t.setSize(...dims[i]));
+  G.bloom.setSize(cw, ch);
   // The smoke texture is rebuilt at each new size.
   G.dust?.dispose();
   G.dust = new THREE.CanvasTexture(dustC);
@@ -1177,7 +1156,8 @@ function sizeGL() {
 // Async compile keeps the shader builds off the main thread.
 async function warmGL() {
   const jobs = [G.r.compileAsync(G.beams, G.cam)];
-  for (const m of [G.down, G.up, G.comp]) { G.full.material = m; jobs.push(G.r.compileAsync(G.pass, G.cam)); }
+  G.full.material = G.comp;
+  jobs.push(G.r.compileAsync(G.pass, G.cam));
   try { await Promise.all(jobs); } catch (err) { /* first render compiles instead */ }
 }
 function pass(mat: THREE.RawShaderMaterial, tg: THREE.WebGLRenderTarget | null) {
@@ -1186,7 +1166,7 @@ function pass(mat: THREE.RawShaderMaterial, tg: THREE.WebGLRenderTarget | null) 
   G.r.render(G.pass, G.cam);
 }
 function drawLight() {
-  const r = G.r, [L, Gw, ...D] = G.t, ws = clamp(S / 600, 0.75, 1.25);
+  const r = G.r, [L, Gw] = G.t, ws = clamp(S / 600, 0.75, 1.25);
   G.segU.uRes.value.set(W, H);
   G.shU.uRes.value.set(W, H);
   G.segU.uWs.value = ws;
@@ -1199,23 +1179,11 @@ function drawLight() {
     r.clear();
     r.render(G.beams, G.cam);
   }
-  let src = Gw;
-  for (const d of D) {
-    G.down.uniforms.uT.value = src.texture;
-    G.down.uniforms.uTx.value.set(1 / src.width, 1 / src.height);
-    pass(G.down, d);
-    src = d;
-  }
-  // The small mips fold back as wide bloom.
-  for (let i = D.length - 1; i > 0; i--) {
-    G.up.uniforms.uT.value = D[i].texture;
-    G.up.uniforms.uTx.value.set(0.5 / D[i].width, 0.5 / D[i].height);
-    pass(G.up, D[i - 1]);
-  }
+  // The shared bloom blends its glow back onto Gw.
+  G.bloom.render(r, Gw, Gw, 0, false);
   const u = G.comp.uniforms;
   u.uL.value = L.texture;
   u.uG.value = Gw.texture;
-  u.uB.value = D[0].texture;
   u.uD.value = G.dust;
   pass(G.comp, null);
 }
