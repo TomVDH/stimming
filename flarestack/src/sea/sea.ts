@@ -1,27 +1,26 @@
 // The sea: a ring mesh under the camera, shaped by a live FFT ocean.
 // The ocean follows Buoy Business; the mirror and the glint come from the shared water bundle.
-import { Vector3, Vector4 } from 'three';
-import type { WebGLRenderer } from 'three';
-import { WATER } from '../../../shared/water.js';
-import { createFFT } from './fft.ts';
-import { createFoamFluid, FLUID_L } from '../../../shared/foamfluid.js';
+import { Vector4 } from 'three';
+import type { PerspectiveCamera, WebGLRenderer } from 'three';
+import { createSeascape } from '../../../shared/seascape.js';
+import { renderer as gl } from '../setup.ts';
 import { SKYFN, skyU } from '../scene/sky.ts';
 import { TUNE } from '../tune.ts';
 import { weather as air } from '../../../shared/weather.js';
-import { CASCADES, fillH0, seaAt } from './spectrum.ts';
 
-import { DISP, seaFragmentShader, SPILL, createSeaSurface, ringMesh, ROLLERS, legSway as rollerSway, crestCap as capAt, rollerHeightAt } from '../../../shared/ocean-surface.js';
+import { DISP, SPILL, ringMesh, crestCap as capAt, rollerHeightAt } from '../../../shared/ocean-surface.js';
 export { DISP, ringMesh, SPILL };
 
-const FS = seaFragmentShader(SKYFN, FLUID_L);
-
-const surface = createSeaSurface(skyU, SKYFN, [CASCADES[0].size, CASCADES[1].size, CASCADES[2].size], FLUID_L);
-export const seaU = surface.uniforms as typeof surface.uniforms & Record<string, any>;
-export const sea = surface.mesh;
+// The bundle owns the FFT, the surface and the foam fluid; this file keeps the weather, the rogue and the legs.
+const bundle = createSeascape(gl, { sky: { uniforms: skyU, fn: SKYFN }, rogue: (x, z, sv) => rogueAt(x, z, sv), legs: { xz: [], r: 3.6 }, fine: true });
+bundle.layers({ fluid: true, legs: true });
+// The surface stays the same after this call, so the host may keep its uniforms.
+export const seaU = bundle.uniforms() as ReturnType<typeof bundle.uniforms> & Record<string, any>;
+export const sea = bundle.group;
 
 // The Weather slider's start: a fresh breeze.
 export const WEATHER0 = 0.35;
-let weather = WEATHER0, stale = true, foamLife = 3, lastT = 0;
+let weather = WEATHER0, stale = true, pending = 0;
 export function setWeather(k: number) { weather = k; stale = true; }
 export const seaWeather = () => weather;
 // Fog, 0 to 1 on the Settings slider; the top gives about 1 km of sight.
@@ -43,24 +42,25 @@ export const windSpeed = () => (4 + 16 * weather + 18 * codeRed()) * calm;
 export function retune() { stale = true; }
 // Heavy water moves slower than real waves of the same size.
 const SLOW = 0.6;
-export function stepSea(dt: number) { seaU.uTime.value += dt * SLOW; stepRogue(); }
+// The sea time the bundle takes in the next runSea.
+export function stepSea(dt: number) { pending += dt * SLOW; stepRogue(); }
 
 // The rogue wave (Tom, 2026-12-06): 320 m long; its height peaks as it reaches the near rig.
 const ROGUE_K = 2 * Math.PI / 320, ROGUE_C = Math.sqrt(9.81 / ROGUE_K), ROGUE_TAU = 15;
 const rogue = { t0: -1e9, a0: 0, next: -1 };
 // Sends a rogue wave; its crest reaches the near rig 39 s of sea time from now.
 export function sendRogue() {
-  rogue.t0 = seaU.uTime.value + 2.6 * ROGUE_TAU;
+  rogue.t0 = bundle.common.uTime.value + 2.6 * ROGUE_TAU;
   // Its crest stands 22 to 30 m high, so it buries the cellar deck at 20 m.
   rogue.a0 = Math.min(30, Math.max(22, 2.2 * seaU.uHero.value));
 }
-export const rogueLive = () => Math.abs(seaU.uTime.value - rogue.t0) < 3 * ROGUE_TAU;
+export const rogueLive = () => Math.abs(bundle.common.uTime.value - rogue.t0) < 3 * ROGUE_TAU;
 function stepRogue() {
-  const t = seaU.uTime.value, tt = t - rogue.t0, live = rogueLive();
+  const t = bundle.common.uTime.value, tt = t - rogue.t0, live = rogueLive();
   const a = live ? rogue.a0 * Math.exp(-((tt / ROGUE_TAU) ** 2)) : 0;
   // It breaks only near its peak.
   const b = Math.min(1, Math.max(0, (a / Math.max(rogue.a0, 1) - 0.55) / 0.3));
-  seaU.uRogue.value.set(ROGUE_C * tt, a, ROGUE_K, b * b * (3 - 2 * b));
+  bundle.common.uRogue.value.set(ROGUE_C * tt, a, ROGUE_K, b * b * (3 - 2 * b));
   // Code red sends one soon, then one every one to two minutes of sea time.
   if (codeRed() < 0.5) { rogue.next = -1; return; }
   if (live) return;
@@ -70,7 +70,7 @@ function stepRogue() {
 // The rogue's height at a point; sv takes its sideways shift and speed. It matches rogue() in the shader.
 const SV = new Vector4();
 // The sea's state for the shared roller maths.
-const field = () => ({ t: seaU.uTime.value, red: seaU.uRed.value, hero: seaU.uHero.value, brk: seaU.uBreak.value });
+const field = () => ({ t: bundle.common.uTime.value, red: seaU.uRed.value, hero: seaU.uHero.value, brk: seaU.uBreak.value });
 function rogueAt(x: number, z: number, sv = SV) {
   const r = seaU.uRogue.value;
   sv.set(0, 0, 0, 0);
@@ -99,7 +99,7 @@ export function crestCap(x: number, z: number, r: number) { return capAt(x, z, r
 // The rollers' height at a point, for the camera; it matches roller() in the shader.
 export function rollerHeight(x: number, z: number) {
   // The clouds keep their own clock, so their speed can change with no jump.
-  skyU.uST.value += Math.max(0, seaU.uTime.value - lastT) * TUNE.cloudSpeed;
+  skyU.uST.value += Math.max(0, bundle.time - lastT) * TUNE.cloudSpeed;
   return seaHeight(x, z);
 }
 // The rollers and the rogue at a point; it touches no clock.
@@ -107,67 +107,24 @@ export function seaHeight(x: number, z: number) { return rollerHeightAt(x, z, fi
 
 // The near rig's legs on the sea: x and z in metres, and their radius.
 let legXZ: [number, number][] = [], legR = 0;
-export function seaLegs(xz: [number, number][], r: number) { legXZ = xz; legR = r; }
+export function seaLegs(xz: [number, number][], r: number) { legXZ = xz; legR = r; bundle.setLegs(xz, r); }
 export const legsOnSea = () => ({ xz: legXZ, r: legR });
-// Where the rollers carry the water that stands at a leg, and how fast: the shared legSway, with the rogue.
-function legSway(x: number, z: number, t: number, out: Vector4) {
-  return rollerSway(x, z, t, seaU.uHero.value, seaU.uRed.value, out, (px, pz, sv) => rogueAt(px, pz, sv as unknown as Vector4));
-}
 
-let fft: ReturnType<typeof createFFT> | null = null;
-let fluid: ReturnType<typeof createFoamFluid> | null = null;
-// Runs the wave transform for this frame; call it before the scene draws.
-export function runSea(renderer: WebGLRenderer) {
-  if (!fft) {
-    fft = createFFT(renderer);
-    seaU.uC0.value = fft.out(0);
-    seaU.uC1.value = fft.out(1);
-    seaU.uC2.value = fft.out(2);
-    fluid = createFoamFluid(renderer, `uniform float uTime, uRed;\nuniform vec4 uRogue;\n${WATER}\n${SPILL}`,
-      { uTime: seaU.uTime, uRed: seaU.uRed, uRogue: seaU.uRogue });
-  }
+// The sea time of the last frame, for the clouds' clock.
+let lastT = 0;
+// Runs the sea for this frame; call it before the scene draws.
+export function runSea(_renderer: WebGLRenderer, camera: PerspectiveCamera) {
   if (stale) {
-    // A new weather value changes each wave's size and keeps its phase.
-    const s = seaAt(weather);
-    fft.cascades.forEach((c, i) => { fillH0(c.data, i, s.systems); c.h0.needsUpdate = true; });
-    seaU.uChopK.value = s.chop;
     // Fog stills the sea through the shared weather(): 1 with no fog.
     const w0 = air(weather), wf = air(weather, { fog: FOG_MAX * FOG.k });
     calm = w0.wind > 0 ? wf.wind / w0.wind : 1;
-    // Heavy weather: the rollers grow and the FFT drops to detail.
-    const sm = Math.min(1, Math.max(0, (weather - 0.3) / 0.7)), ease = sm * sm * (3 - 2 * sm);
-    const red = seaU.uRed.value = codeRed();
-    seaU.uHero.value = 4.5 * weather ** 1.4 * TUNE.waves * (1 + 0.4 * red) * (wf.swell / w0.swell);
-    seaU.uFft.value = 1 - 0.5 * ease;
-    seaU.uHs.value = s.hs * seaU.uFft.value + seaU.uHero.value * 1.2;
-    // Rollers start to break in a strong wind; the small whitecaps follow the FFT's share.
-    const br = Math.min(1, Math.max(0, (weather - 0.3) / 0.5));
-    seaU.uBreak.value = br * br * (3 - 2 * br) * TUNE.foam * calm;
-    seaU.uFoam.value = 0.8 * seaU.uFft.value * TUNE.foam;
-    foamLife = s.foamLife;
-    seaU.uChop.value = (0.03 + 0.08 * weather + 0.06 * red) * (wf.chop / w0.chop);
-    // The sky is never clear here: broken cloud in a breeze, a full deck in a storm.
-    skyU.uSCover.value = (0.55 + 0.45 * weather) * (1 - TUNE.clear);
+    bundle.set({ weather, waves: TUNE.waves, foam: TUNE.foam, clear: TUNE.clear, calm, swellRatio: wf.swell / w0.swell, chopRatio: wf.chop / w0.chop });
     stale = false;
   }
-  // The foam fades by sea time, so a sleeping sea keeps its foam.
-  const t = seaU.uTime.value;
+  bundle.step(pending, camera);
+  pending = 0;
   // The clouds keep their own clock, so their speed can change with no jump.
+  const t = bundle.time;
   skyU.uST.value += Math.max(0, t - lastT) * TUNE.cloudSpeed;
-  const lastT0 = lastT;
-  fft.run(t, Math.max(0, t - lastT), seaU.uChopK.value, foamLife);
   lastT = t;
-  seaU.uFoamMap.value = fft.foam();
-  const dt = Math.max(0, t - lastT0);
-  // The legs: a wave that climbs past half its height breaks white round the leg.
-  const f = fluid!;
-  f.setLegR(legR);
-  legXZ.forEach(([x, z], i) => {
-    const h = legSway(x, z, t, f.legs[i]) / Math.max(0.4, seaU.uHero.value);
-    f.climb.setComponent(i, Math.min(1, Math.max(0, (h - 0.35) / 0.5)));
-  });
-  // Wind and waves drift the surface slowly down the wind.
-  f.drift.set(0.939, 0.343).multiplyScalar((0.15 + 0.5 * weather + 0.8 * codeRed()) * calm);
-  f.step(dt, seaU.uBreak.value);
-  seaU.uFluid.value = fluid!.texture();
 }

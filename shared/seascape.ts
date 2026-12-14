@@ -7,15 +7,16 @@
 //   spray   splashes (seasplash.ts): breaking crests throw spray, and a gale tears spindrift off them
 // Legs in the fluid throw impact spray whether spray is on or not.
 // With the fluid and the field both on, the fluid owns its square and the field the sea beyond.
-// Each part stays usable on its own; Flare stack still wires the parts by hand (stimming-orvy).
-// Left to the host: the look (palette and light), the rogue wave, and any rig geometry.
+// Each part stays usable on its own; Flare stack and the FX lab Ocean card both run on the bundle.
+// Left to the host: the look (palette and light), the rogue wave (option rogue), and any rig geometry.
+// A host may bring its own sky (option sky) and read the shared time and rogue (common).
 //
 //   const sea = createSeascape(renderer, { look, legs: { xz: [[-24, -17], ...], r: 3.6 } });
 //   scene.add(sea.group);
 //   sea.set({ weather: 0.7 });  sea.layers({ fluid: true, legs: true, sim: true });
 //   each frame: sea.step(dt, camera);   then render.
 import * as THREE from 'three';
-import type { Group, PerspectiveCamera, WebGLRenderer } from 'three';
+import type { Group, PerspectiveCamera, Vector4, WebGLRenderer } from 'three';
 import { createOcean } from './ocean.js';
 import { createSeaSurface, SPILL, legSway, crestCap, rollerHeightAt } from './ocean-surface.js';
 import { createFoamFluid, FOAM_DEFAULTS } from './foamfluid.js';
@@ -52,6 +53,10 @@ export interface SeascapeOptions {
   fogL?: number;
   /** The fine-detail shading (createSeaSurface option fine), and a storm that keeps more FFT chop. */
   fine?: boolean;
+  /** The host's sky uniforms and its sky shader function; the default is the shared sea sky. */
+  sky?: { uniforms: SeaSkyUniforms; fn: string };
+  /** The host owns the rogue wave: its height at a point; sv takes the sideways shift and speed. The host writes common.uRogue. */
+  rogue?: (x: number, z: number, sv: Vector4) => number;
 }
 
 /** What a foam change needs: a new fluid, or only new numbers. */
@@ -63,15 +68,18 @@ export const simNeedsRebuild = (a: FoamFieldConfig, b: Partial<FoamFieldConfig>)
   || (b.ratio !== undefined && b.ratio !== a.ratio) || (b.cells !== undefined && b.cells !== a.cells);
 
 export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = {}) {
-  const sky = makeSeaSkyUniforms();
+  const sky = opts.sky?.uniforms ?? makeSeaSkyUniforms();
+  const skyFn = opts.sky?.fn ?? SKYFN;
+  const rogue = opts.rogue;
+  const rogueTmp = new THREE.Vector4();
   const sizes: [number, number, number] = [SEA_CASCADES[0].size, SEA_CASCADES[1].size, SEA_CASCADES[2].size];
   const ocean = createOcean(THREE, renderer, { cascades: SEA_CASCADES });
   const group: Group = new THREE.Group();
   const empty = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
   empty.needsUpdate = true;
 
-  let weather = 0.35, foam = 1, waves = 1, chop = 1, clear = 0, t = 0;
-  const recipe = () => seaState(weather, { foam, waves, clear, stormFft: opts.fine ? 0.1 : 0.5 });
+  let weather = 0.35, foam = 1, waves = 1, chop = 1, clear = 0, calm = 1, swellRatio = 1, chopRatio = 1, t = 0;
+  const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? 0.1 : 0.5 });
   let cur: SeaState = recipe();
   let fluidOn = false, legsOn = false, simOn = false, sprayOn = false, driftK = 1;
   let legs = opts.legs ?? { xz: [], r: 3.6 };
@@ -92,7 +100,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     let v = variants.get(key);
     if (!v) {
       // Lace: the fluid's foam takes the same pattern as the roller foam, so the two meet without a seam.
-      v = createSeaSurface(sky, SKYFN, sizes, l ? cfg.size : 1, s ? { sizes: field!.sides } : undefined, { lace: true, fine: opts.fine });
+      v = createSeaSurface(sky, skyFn, sizes, l ? cfg.size : 1, s ? { sizes: field!.sides } : undefined, { lace: true, fine: opts.fine });
       Object.assign(v.uniforms, common);
       v.uniforms.uFluid.value = empty;
       variants.set(key, v);
@@ -125,8 +133,8 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     v.uBreak.value = s.break;
     v.uFoam.value = s.foam;
     common.uRed.value = s.red;
-    // No rogue wave here: the host owns that.
-    common.uRogue.value.set(0, 0, 1, 0);
+    // Without a host rogue callback, the sea has no rogue wave.
+    if (!rogue) common.uRogue.value.set(0, 0, 1, 0);
     common.uTime.value = t;
     opts.look?.(v, sky, s, t);
     sky.uSCover.value = s.cover;
@@ -239,12 +247,12 @@ void main() {
         breaking: () => cur.break,
         cap: (x, z, r) => crestCap(x, z, r, field_()),
         // The height is the rollers' and, round the eye, the FFT's.
-        height: (x, z) => rollerHeightAt(x, z, field_()) + probe.height(x, z),
+        height: (x, z) => rollerHeightAt(x, z, field_()) + probe.height(x, z) + (rogue ? rogue(x, z, rogueTmp) : 0),
         cells: probe,
         hs: () => cur.hs,
         // The rollers carry the water to and fro; the surface drift adds to it.
         flow: (x, z, out) => {
-          legSway(x, z, t, cur.hero, cur.red, sway);
+          legSway(x, z, t, cur.hero, cur.red, sway, rogue as never);
           const d = (0.15 + 0.5 * weather + 0.8 * cur.red) * driftK;
           out.x = sway.vx + 0.939 * d;
           out.z = sway.vz + 0.343 * d;
@@ -272,7 +280,7 @@ void main() {
     const xz = legsOn ? legs.xz.slice(0, 4) : [];
     for (let i = 0; i < 4; i++) {
       if (i >= xz.length) { f.legs[i].set(PARK, PARK, 0, 0); f.climb.setComponent(i, 0); continue; }
-      const h = legSway(xz[i][0], xz[i][1], at, cur.hero, cur.red, f.legs[i]) / Math.max(0.4, cur.hero);
+      const h = legSway(xz[i][0], xz[i][1], at, cur.hero, cur.red, f.legs[i], rogue as never) / Math.max(0.4, cur.hero);
       f.climb.setComponent(i, Math.min(1, Math.max(0, (h - 0.35) / 0.5)));
     }
     f.drift.set(0.939, 0.343).multiplyScalar((0.15 + 0.5 * weather + 0.8 * cur.red) * driftK);
@@ -308,6 +316,8 @@ void main() {
     /** Add this to the scene: the sea, and the spindrift when it is on. */
     group,
     sky,
+    /** The shared uTime, uRed and uRogue uniforms: the host writes uRogue and reads uTime. */
+    common,
     uniforms: u,
     get time() { return t; },
     get state() { return cur; },
@@ -315,13 +325,16 @@ void main() {
     get simConfig(): Readonly<FoamFieldConfig> { return simCfg; },
     get layersOn() { return { fluid: fluidOn, legs: legsOn, sim: simOn, spray: sprayOn }; },
 
-    /** Weather (0 to 1), the foam gain, the waves' height and the chop as multiples of the weather's, and how clear the sky is (0 to 1). */
-    set(v: { weather?: number; foam?: number; waves?: number; chop?: number; clear?: number }) {
+    /** Weather (0 to 1), the foam gain, the waves' height and the chop as multiples of the weather's, how clear the sky is (0 to 1), and the host's calm, swell and chop ratios (1 is none). */
+    set(v: { weather?: number; foam?: number; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number }) {
       if (v.weather !== undefined) weather = v.weather;
       if (v.foam !== undefined) foam = v.foam;
       if (v.waves !== undefined) waves = v.waves;
       if (v.chop !== undefined) chop = v.chop;
       if (v.clear !== undefined) clear = v.clear;
+      if (v.calm !== undefined) calm = v.calm;
+      if (v.swellRatio !== undefined) swellRatio = v.swellRatio;
+      if (v.chopRatio !== undefined) chopRatio = v.chopRatio;
       apply();
     },
 
@@ -418,6 +431,8 @@ void main() {
       if (spray && camera) { probe.read(camX, camZ); spray.step(renderer, camera); }
       opts.look?.(v, sky, s, t);
       sky.uSCover.value = s.cover;
+      // The look sets the sea's colours each frame; the spray takes them after it.
+      if (spray) dyeSpray();
     },
 
     /** Tells the field where the eye is, for a still frame. */

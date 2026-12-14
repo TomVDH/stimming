@@ -20,7 +20,7 @@ export function setFps(v: number) { frame = 1000 / v; }
 let lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
 
 export function draw() {
-  try { if (blast.t >= 0) bakeBlast(renderer); applyDay(); runSea(renderer); stepImpact(renderer); stepCrest(renderer, camera); renderClouds(renderer, camera); } finally { renderer.render(scene, camera); }
+  try { if (blast.t >= 0) bakeBlast(renderer); applyDay(); runSea(renderer, camera); stepImpact(renderer); stepCrest(renderer, camera); renderClouds(renderer, camera); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;
