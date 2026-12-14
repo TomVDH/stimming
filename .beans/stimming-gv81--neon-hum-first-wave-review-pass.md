@@ -1,11 +1,11 @@
 ---
 # stimming-gv81
 title: 'Neon Hum: first-wave review pass'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-14T05:18:36Z
-updated_at: 2026-12-14T09:36:21Z
+updated_at: 2026-12-14T09:38:35Z
 parent: stimming-e74b
 ---
 
@@ -30,6 +30,10 @@ parent: stimming-e74b
 - [x] Easter egg: a flickering letter to tap and fix
 - [x] Easter egg: a moth circling the brightest tube
 - [x] Ask Tom: adopt shared/glow.js bloom in place of the toy's own copy (debt): yes, done (stimming-b7xn)
-- [ ] Tom checks the glow switch on screen
+- [x] Tom checks the glow switch on screen (Tom, 2026-12-14: 'Looks right')
 
 Walls done: all ten.
+
+## Summary of Changes
+
+Sharper default render; quieter sound and a soft 50 Hz hum; gas tray, Thickness slider, Intensity setting; wall light follows each face; ten new walls; self-writing signs on Reset and idle; failing-tube and moth eggs; glow on shared bloomChain (stimming-b7xn).
