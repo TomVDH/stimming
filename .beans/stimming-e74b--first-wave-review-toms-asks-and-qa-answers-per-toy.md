@@ -99,6 +99,8 @@ Answers (Tom, 2026-12-13):
 4. Distant clouds: borrow Window seat's storm cells (Railgun `cellmarch.glsl`, clouddeck layers).
 5. Time of day: move to the shared module.
 
+Railgun: Bean: stimming-5djl. Stock taken and plan written (2026-12-13). Nothing built.
+
 ### Soup cauldron (`cauldron`)
 
 Asks: fix the soup of the night menu; stateful loading; varied ingredients on spawn; bake what can be baked; redo the floor; expandable tray per category (as Planetarium); better fire and bubbling sounds; a final pass on the soup shader (name: soup shader, reusable); test every ingredient; 15 more ingredients (zany, forbidden, toy references); flame colour per ingredient; more easter eggs per ingredient; refine the rim specks.
