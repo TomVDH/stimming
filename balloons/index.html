@@ -2682,7 +2682,8 @@ function wake() {
   if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }
 }
 function frame(ms) {
-  raf = 0;
+  // A wake inside the frame must not start a second loop.
+  raf = -1;
   const raw = Math.max(0, (ms - last) / 1000), dt = Math.min(raw, 1 / 30);
   last = ms;
   // Sustained slow frames drop the pixel ratio to 1.
@@ -2712,7 +2713,11 @@ function frame(ms) {
   sceneWas = sb;
   fxFrame(dt, drew);
   if (busy() && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
-  else { squeakStop(); rest(); }
+  else {
+    raf = 0;
+    squeakStop();
+    rest();
+  }
 }
 function perFrame(dt) {
   for (const L of letters) {
