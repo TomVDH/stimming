@@ -55,10 +55,10 @@ const ui = initPage({ id: 'kaleido', bar: {
     options: [{ value: '6', label: '6' }, { value: '12', label: '12' }, { value: 'tri', label: 'Triangle' }],
     onPick: v => { setN(MIRRORS[v]); panel.focus({ preventScroll: true }); } },
   actions: [
-    { verb: 'shuffle', key: 'S', onPress: () => pour() },
     { verb: 'chamber', label: 'Chamber', key: 'H', onPress: () => chamberTray()?.toggle(), tray: {
       ribbon: true, title: 'Chamber', options: TRAY, closeKey: 'H', get: () => lastPick,
       onOpen: on => { if (on) paintPreviews(); }, onPick: v => pickTray(v) } },
+    { verb: 'shuffle', key: 'S', onPress: () => pour() },
   ],
   slider: { label: 'Turn', min: -1, max: 1, step: 0.01, value: 0, onInput: (v: number) => { turnRate = v; wake(); } },
   quality: true,
