@@ -42,10 +42,15 @@ const ui = initPage({ id: 'rain', bar: {
     options: [{ value: 'drizzle', label: 'Drizzle' }, { value: 'rain', label: 'Rain' }, { value: 'storm', label: 'Storm' }],
     onPick: v => { touch(); wx = WEATHER[v]; rainLevel(); } },
   slider: { label: 'Wind', min: 0, max: 1, step: 0.01, value: 0, onInput: v => { touch(); windGoal = v; rainLevel(); } },
+  settings: [
+    { id: 'view', label: 'View', type: 'choice', display: 'stepper', value: 'dusk', persist: true, hint: 'What lies behind the glass',
+      options: [{ value: 'dusk', label: 'Street at dusk' }, { value: 'night', label: 'City at night' }],
+      onPick: (v: string) => { touch(); setView(v); } },
+  ],
   quality: true,
-  keys: [['click', 'wipe a spot'], ['drag', 'wipe the fog'], ['arrows', 'wipe a stripe'], ['space', 'select the next weather']],
+  keys: [['click', 'wipe a spot'], ['drag', 'wipe the fog'], ['arrows', 'wipe a stripe'], ['space', 'select the next weather'], ['v', 'select the next view']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['click', 'Wipe a spot'], ['drag', 'Wipe the fog'], ['← → ↑ ↓', 'Wipe a stripe'], ['space', 'Select the next weather']],
+  help: [['click', 'Wipe a spot'], ['drag', 'Wipe the fog'], ['← → ↑ ↓', 'Wipe a stripe'], ['space', 'Select the next weather'], ['v', 'Select the next view']],
 } });
 const panel = document.getElementById('pane')!, canvas = panel.querySelector('canvas')!;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -95,26 +100,101 @@ function linear(L: number, C: number, h: number) {
   for (let i = 0; i < 24 && (Math.min(...c) < -1e-4 || Math.max(...c) > 1.0001); i++) c = oklchLinear(L, (C *= 0.9), h);
   return c.map(v => clamp(v));
 }
-const SKY: Record<string, number[]> = {
-  uSkyTop: linear(0.27, 0.06, 272),
-  uSkyMid: linear(0.38, 0.075, 298),
-  uGlow: linear(0.54, 0.085, 42),
-  uBldg: linear(0.2, 0.03, 285),
-  uStreet: linear(0.15, 0.02, 280),
-  uSheen: linear(0.34, 0.055, 330),
-};
 const HAZE = linear(0.5, 0.022, 285);
 const LIT = {
   lamp: linear(0.84, 0.13, 72), warm: linear(0.86, 0.1, 85), cool: linear(0.88, 0.04, 235),
   head: linear(0.96, 0.035, 95), tail: linear(0.62, 0.2, 27), teal: linear(0.8, 0.12, 195),
   rose: linear(0.68, 0.19, 350), blue: linear(0.66, 0.15, 262), go: linear(0.84, 0.16, 158),
 };
+// Night swaps the street lamp for sodium orange.
+const LIT_NIGHT = { ...LIT, lamp: linear(0.8, 0.16, 58) };
 
-/* ---------- the street behind the glass ---------- */
+/* ---------- the view behind the glass ---------- */
 // Units are panel heights; y runs down; the street starts at YS.
 const BW = 0.085, NB = 40, YS = 0.62;
 const roofs = new Float32Array(NB);
 let lightData = new Float32Array(0), nLights = 0, sceneA = 0;
+type Lit = typeof LIT;
+type Put = (x: number, y: number, rad: number, col: number[], k: number, amp: number, v?: number, tall?: number) => void;
+type Mirror = (x: number, y: number, rad: number, col: number[], k: number, amp: number, v?: number) => void;
+// A builder fills the light list; the seeded random keeps each view stable.
+type Build = (A: number, R: () => number, put: Put, mirror: Mirror, nb: number) => void;
+interface View { label: string; sky: Record<string, number[]>; haze: number[]; build: Build }
+// One street, two hours: the builders share a shape and differ in numbers.
+function street(lit: Lit, n: { win: number; warm: number; far: number; neon: number; cars: number[] }, k: { lamp: number; neon: number }): Build {
+  return (A, R, put, mirror, nb) => {
+    for (let n1 = Math.round(n.win * A), i = 0; i < n1; i++) {
+      const b = Math.floor(R() * nb), x = (b + 0.15 + 0.7 * R()) * BW;
+      const y = roofs[b] + 0.03 + R() * Math.max(0.02, YS - roofs[b] - 0.08);
+      put(x, y, 0.009 + R() * 0.012, R() < n.warm ? lit.warm : lit.cool, 0.05 + 0.32 * R() ** 2, 0.05);
+    }
+    // Far lights crowd the end of the street.
+    for (let n1 = Math.round(n.far * A), i = 0; i < n1; i++) {
+      put(R() * A, YS - 0.06 + R() * 0.05, 0.007 + R() * 0.008, R() < 0.6 ? lit.lamp : lit.cool, 0.3 + R() * 0.4, 0.12);
+    }
+    // Street lamps recede from the near left to the far right.
+    for (let n1 = Math.round(3 + 2 * A), i = 0; i < n1; i++) {
+      const t = (i + 0.15 + 0.7 * R()) / n1, x = A * (0.02 + 0.96 * t), y = 0.24 + 0.2 * t + (R() - 0.5) * 0.06;
+      const rad = (0.058 - 0.022 * t) * (0.8 + 0.4 * R()), kk = k.lamp * (1.15 - 0.55 * t) * (0.75 + 0.3 * R());
+      put(x, y, rad, lit.lamp, kk, 0.04);
+      mirror(x, y, rad, lit.lamp, kk, 0.04);
+    }
+    // Shopfronts glow at street level in cool and rose light.
+    const signs = [lit.teal, lit.rose, lit.blue, lit.teal, lit.warm, lit.rose];
+    for (let n1 = Math.round(1 + n.neon * A), i = 0; i < n1; i++) {
+      const x = A * ((i + 0.2 + 0.6 * R()) / n1), y = 0.47 + R() * 0.1, rad = 0.026 + R() * 0.026, kk = k.neon * (0.3 + R() * 0.35);
+      put(x, y, rad, signs[i % signs.length], kk, 0.09);
+      mirror(x, y, rad, signs[i % signs.length], kk, 0.09);
+    }
+    put(A * 0.63, 0.42, 0.026, lit.go, 0.75, 0.03);
+    mirror(A * 0.63, 0.42, 0.026, lit.go, 0.75, 0.03);
+    // Cars drift slowly: headlights one way, tail lights the other.
+    for (let lane = 0; lane < 2; lane++) {
+      const head = lane === 1, y0 = head ? 0.735 : 0.665;
+      for (let n1 = Math.round(n.cars[0] + n.cars[1] * A), i = 0; i < n1; i++) {
+        const x = (A + 0.5) * ((i + R() * 0.7) / n1) - 0.25, y = y0 + (R() - 0.5) * 0.02;
+        const rad = head ? 0.038 + R() * 0.012 : 0.03 + R() * 0.01, gap = 2.3 * rad;
+        const v = (head ? -1 : 1) * (0.02 + R() * 0.025), kc = head ? 1 : 0.7, col = head ? lit.head : lit.tail;
+        for (const dx of [0, gap]) {
+          put(x + dx, y, rad, col, kc, 0.03, v);
+          put(x + dx, y + 0.085, rad * 0.85, col, kc * 0.18, 0.06, v, 2.4);
+        }
+      }
+    }
+  };
+}
+const VIEWS: Record<string, View> = {
+  dusk: {
+    label: 'Street at dusk',
+    sky: {
+      uSkyTop: linear(0.27, 0.06, 272),
+      uSkyMid: linear(0.38, 0.075, 298),
+      uGlow: linear(0.54, 0.085, 42),
+      uBldg: linear(0.2, 0.03, 285),
+      uStreet: linear(0.15, 0.02, 280),
+      uSheen: linear(0.34, 0.055, 330),
+    },
+    haze: linear(0.5, 0.022, 285),
+    build: street(LIT, { win: 20, warm: 0.75, far: 12, neon: 2.6, cars: [1.4, 1.3] }, { lamp: 1, neon: 1 }),
+  },
+  night: {
+    label: 'City at night',
+    sky: {
+      uSkyTop: linear(0.08, 0.025, 265),
+      uSkyMid: linear(0.12, 0.035, 268),
+      uGlow: linear(0.22, 0.06, 55),
+      uBldg: linear(0.08, 0.015, 270),
+      uStreet: linear(0.07, 0.01, 270),
+      uSheen: linear(0.17, 0.04, 58),
+    },
+    // Fog at night scatters sodium light, not daylight.
+    haze: linear(0.3, 0.03, 60),
+    build: street(LIT_NIGHT, { win: 60, warm: 0.85, far: 16, neon: 2.6, cars: [0.6, 0.7] }, { lamp: 1.35, neon: 1.3 }),
+  },
+};
+let viewId = 'dusk';
+const saved = ui.setting('view')?.value;
+if (saved && VIEWS[saved]) viewId = saved;
 function buildScene(A: number) {
   sceneA = A;
   const R = rng(20261102);
@@ -124,53 +204,32 @@ function buildScene(A: number) {
   }
   const L: number[] = [];
   // Twelve floats per light: place, size, phase, colour, rate, drift, flicker, stretch.
-  const put = (x: number, y: number, rad: number, col: number[], k: number, amp: number, v = 0, tall = 1) => {
+  const put: Put = (x, y, rad, col, k, amp, v = 0, tall = 1) => {
     L.push(x, y, rad, R() * TAU, col[0] * k, col[1] * k, col[2] * k, 0.4 + R() * 1.1, v, amp, tall, 0);
   };
   // The wet street mirrors each light as a dim upright streak.
-  const mirror = (x: number, y: number, rad: number, col: number[], k: number, amp: number, v = 0) => put(x, YS + (YS - y) * 0.45 + 0.05, rad * 0.9, col, k * 0.16, amp * 1.6, v, 2.2);
-  const nb = Math.min(NB, Math.ceil(A / BW));
-  for (let n = Math.round(20 * A), i = 0; i < n; i++) {
-    const b = Math.floor(R() * nb), x = (b + 0.15 + 0.7 * R()) * BW;
-    const y = roofs[b] + 0.03 + R() * Math.max(0.02, YS - roofs[b] - 0.08);
-    put(x, y, 0.009 + R() * 0.012, R() < 0.75 ? LIT.warm : LIT.cool, 0.05 + 0.32 * R() ** 2, 0.05);
-  }
-  // Far lights crowd the end of the street.
-  for (let n = Math.round(12 * A), i = 0; i < n; i++) {
-    put(R() * A, YS - 0.06 + R() * 0.05, 0.007 + R() * 0.008, R() < 0.6 ? LIT.lamp : LIT.cool, 0.3 + R() * 0.4, 0.12);
-  }
-  // Street lamps recede from the near left to the far right.
-  for (let n = Math.round(3 + 2 * A), i = 0; i < n; i++) {
-    const t = (i + 0.15 + 0.7 * R()) / n, x = A * (0.02 + 0.96 * t), y = 0.24 + 0.2 * t + (R() - 0.5) * 0.06;
-    const rad = (0.058 - 0.022 * t) * (0.8 + 0.4 * R()), k = (1.15 - 0.55 * t) * (0.75 + 0.3 * R());
-    put(x, y, rad, LIT.lamp, k, 0.04);
-    mirror(x, y, rad, LIT.lamp, k, 0.04);
-  }
-  // Shopfronts glow at street level in cool and rose light.
-  const signs = [LIT.teal, LIT.rose, LIT.blue, LIT.teal, LIT.warm, LIT.rose];
-  for (let n = Math.round(1 + 2.6 * A), i = 0; i < n; i++) {
-    const x = A * ((i + 0.2 + 0.6 * R()) / n), y = 0.47 + R() * 0.1, rad = 0.026 + R() * 0.026, k = 0.3 + R() * 0.35;
-    put(x, y, rad, signs[i % signs.length], k, 0.09);
-    mirror(x, y, rad, signs[i % signs.length], k, 0.09);
-  }
-  put(A * 0.63, 0.42, 0.026, LIT.go, 0.75, 0.03);
-  mirror(A * 0.63, 0.42, 0.026, LIT.go, 0.75, 0.03);
-  // Cars drift slowly: headlights one way, tail lights the other.
-  for (let lane = 0; lane < 2; lane++) {
-    const head = lane === 1, y0 = head ? 0.735 : 0.665;
-    for (let n = Math.round(1.4 + 1.3 * A), i = 0; i < n; i++) {
-      const x = (A + 0.5) * ((i + R() * 0.7) / n) - 0.25, y = y0 + (R() - 0.5) * 0.02;
-      const rad = head ? 0.038 + R() * 0.012 : 0.03 + R() * 0.01, gap = 2.3 * rad;
-      const v = (head ? -1 : 1) * (0.02 + R() * 0.025), k = head ? 1 : 0.7, col = head ? LIT.head : LIT.tail;
-      for (const dx of [0, gap]) {
-        put(x + dx, y, rad, col, k, 0.03, v);
-        put(x + dx, y + 0.085, rad * 0.85, col, k * 0.18, 0.06, v, 2.4);
-      }
-    }
-  }
+  const mirror: Mirror = (x, y, rad, col, k, amp, v = 0) => put(x, YS + (YS - y) * 0.45 + 0.05, rad * 0.9, col, k * 0.16, amp * 1.6, v, 2.2);
+  VIEWS[viewId].build(A, R, put, mirror, Math.min(NB, Math.ceil(A / BW)));
   lightData = new Float32Array(L);
   nLights = L.length / 12;
   if (P) uploadLights();
+}
+// Sets the palette uniforms of the current view.
+function applyView() {
+  gl.useProgram(P.bg.p);
+  const sky = VIEWS[viewId].sky;
+  for (const k in sky) gl.uniform3fv(P.bg.u[k], sky[k]);
+  glass.setHaze(VIEWS[viewId].haze);
+}
+// A new view rebuilds the lights and the palette, then redraws.
+function setView(id: string) {
+  if (!VIEWS[id] || id === viewId) return;
+  viewId = id;
+  if (!sceneA) return;
+  buildScene(sceneA);
+  if (!P) return;
+  applyView();
+  if (ready && running) render(performance.now());
 }
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -538,10 +597,9 @@ async function initGL() {
     if (!gl.getProgramParameter(q.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(q.f) || gl.getShaderInfoLog(q.v) || gl.getProgramInfoLog(q.p) || 'link failed');
   }
   P = progs;
-  uni(P.bg, ['uRes', 'uA', 'uBlur', 'uRoof', ...Object.keys(SKY)]);
+  uni(P.bg, ['uRes', 'uA', 'uBlur', 'uRoof', ...Object.keys(VIEWS.dusk.sky)]);
   uni(P.bokeh, ['uA', 'uT', 'uBlur']);
-  gl.useProgram(P.bg.p);
-  for (const k in SKY) gl.uniform3fv(P.bg.u[k], SKY[k]);
+  applyView();
 
   emptyVao = gl.createVertexArray();
   quadBuf = gl.createBuffer();
@@ -733,6 +791,13 @@ const nextWeather = () => {
   const keys = Object.keys(WEATHER);
   choice.set(keys[(keys.indexOf(choice.value) + 1) % keys.length], true);
 };
+// V steps to the next view and wraps round.
+const nextView = () => {
+  const row = ui.setting('view');
+  if (!row) return;
+  const keys = Object.keys(VIEWS);
+  row.set(keys[(keys.indexOf(viewId) + 1) % keys.length] as typeof row.value, true);
+};
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
   if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
@@ -744,6 +809,8 @@ addEventListener('keydown', e => {
     if ((e.target as Element).closest?.('button, a')) return;
     e.preventDefault();
     if (!e.repeat) nextWeather();
+  } else if (e.key === 'v' || e.key === 'V') {
+    if (!e.repeat) nextView();
   }
 });
 // A new quality choice clears the slow-frame step.

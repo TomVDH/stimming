@@ -31,9 +31,9 @@ Bar: v3, the Signal bar, over Bar v2 (`rain/src/main.ts:37`). Copy rewritten 202
 | Choice | `Weather`, segments: Drizzle, Rain (default), Storm |
 | Actions | None |
 | Slider | `Wind`, 0 to 1, default 0 |
-| How to play (`help`) | click: Wipe a spot; drag: Wipe the fog; ← → ↑ ↓: Wipe a stripe; space: Select the next weather |
-| Key strip (Bar v2, `keys`) | click wipe a spot; drag wipe the fog; arrows wipe a stripe; space select the next weather |
-| Settings | Quality only. No Reset |
+| How to play (`help`) | click: Wipe a spot; drag: Wipe the fog; ← → ↑ ↓: Wipe a stripe; space: Select the next weather; v: Select the next view |
+| Key strip (Bar v2, `keys`) | click wipe a spot; drag wipe the fog; arrows wipe a stripe; space select the next weather; v select the next view |
+| Settings | `View` (stepper, persisted): Street at dusk (default), City at night. Hint: What lies behind the glass. Then Quality. No Reset |
 | Dev (`?dev`) | None |
 <!-- /gen:bar -->
 
@@ -41,7 +41,7 @@ Bar: v3, the Signal bar, over Bar v2 (`rain/src/main.ts:37`). Copy rewritten 202
 |---|---|
 | Click or tap | Wipes one round spot. Drops in the spot go; drops at its edge are pushed aside and may pool |
 | Drag | Wipes a stroke. A fast stroke squeaks the glass. Several fingers wipe at once |
-| Keys | Arrows sweep one stripe across the pane, from the middle out; Space steps to the next weather |
+| Keys | Arrows sweep one stripe across the pane, from the middle out; Space steps to the next weather; V steps to the next view |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -108,7 +108,7 @@ Instance data: six floats per stamp (place, size, turn, height up and down), in 
 
 ### Uniforms
 
-Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut loop) and set once after the link.
+Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut loop). The `BG_FS` colours come per view from the `VIEWS` table (`dusk`, `night`), each with its own lights builder; they are set after the link and again when the view changes. The values below are the dusk view.
 
 `BG_FS` (the street):
 

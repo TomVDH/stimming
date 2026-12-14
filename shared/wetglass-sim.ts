@@ -758,6 +758,13 @@ export function createWetGlassSim(opts: WetOptions) {
     layout: layoutGlass,
     setPixelRatio(p: number) { pr = p; eraseQ.length = 0; },
     init, finish, alloc, render,
+    // Sets the haze colour, in linear sRGB; the host's view picks it.
+    setHaze(rgb: number[]) {
+      opts.haze = rgb;
+      if (!P) return;
+      gl.useProgram(P.comp.p);
+      gl.uniform3fv(P.comp.u.uHaze, rgb);
+    },
     seed: seedGlass,
     advance(dt: number, rt: WetDrive) {
       step(dt, rt);

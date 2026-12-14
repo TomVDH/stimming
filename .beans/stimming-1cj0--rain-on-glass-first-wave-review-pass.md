@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T23:55:43Z
-updated_at: 2026-12-14T00:18:54Z
+updated_at: 2026-12-14T01:20:17Z
 parent: stimming-e74b
 ---
 
@@ -14,7 +14,7 @@ Tom's first-wave answers for Rain on glass (rain), 2026-12-13. Master: stimming-
 ## Checklist
 
 - [x] Slow TV: rain keeps falling 10 min after the last input, then the pane settles and the loop stops; any input wakes it
-- [ ] View: city at night (the street today is dusk)
+- [x] View: city at night (the street today is dusk); View row in Settings, key V
 - [ ] View: forest
 - [ ] View: train window
 - [ ] View: café
