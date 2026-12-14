@@ -2297,6 +2297,7 @@ void main() {
   vec4 o = water + (1.0 - water.a) * (smoke + (1.0 - smoke.a) * air);
   outC = o * uFade;
 }`;
+let sceneWas = true;
 let fx = null, fxGl = null, fxCv = null, fxOff = false, fxLive = 0, fxDirty = false, fxKey = '';
 const fxQ = [], fxA = { s: new Float32Array(FX_MAX * 4), v: new Float32Array(FX_MAX * 4), d: new Float32Array(FX_MAX * 4) };
 const fxLiveNow = () => !!fx && performance.now() < fxLive;
@@ -2309,7 +2310,6 @@ function fxSplat(x, y, vx, vy, r, air, smoke, water) {
   wake();
 }
 function fxBurst(L) {
-  console.log('BURST');
   const f = FOILS[L.kind], z = L.size;
   if (!f.cloud && !f.water) return;
   const n = f.cloud ? 7 : 10;
@@ -2383,7 +2383,6 @@ function fxUpload(prog) {
 }
 function fxFrame(dt) {
   const gl = fxGl;
-  console.log('FXF', !!fx, fxQ.length);
   if (!fx || !gl || gl.isContextLost()) return;
   if (reduce || performance.now() >= fxLive) {
     // The dye has faded: clear the canvas once and stop drawing.
@@ -2429,7 +2428,6 @@ function fxFrame(dt) {
   to(gl, null);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   fxDirty = true;
-  console.log('FXdone');
 }
 
 /* ---------- rendering ---------- */
@@ -2642,7 +2640,10 @@ function frame(ms) {
   ptr.fy = ptr.y;
   perFrame(dt);
   bgStep(dt);
-  draw();
+  // A still scene is not drawn again while only the fluid moves.
+  const sb = sceneBusy();
+  if (sb || sceneWas) draw();
+  sceneWas = sb;
   fxFrame(dt);
   if (busy() && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   else { squeakStop(); rest(); }
@@ -2692,8 +2693,10 @@ function perFrame(dt) {
   if (e > 0.03 || sq.o) squeak(e, rubL ? ptr.speed : 3, rubL ? pan(rubL.x) : 0);
   if (ptr.on && ptr.mode === 'touch' && ptr.L) pressTick(dt);
 }
-function busy() {
-  if (bgFade.t < 1 || fxLiveNow()) return true;
+// The fluid alone keeps the loop on, but not the scene draw.
+const busy = () => sceneBusy() || fxLiveNow();
+function sceneBusy() {
+  if (bgFade.t < 1) return true;
   if (ptr.on || conf.n || stars.items.length || flashes.some(f => f.t < 1) || kbdRub > 0.01) return true;
   if (letters.length && ambient > 0) return true;
   for (const L of letters) {
