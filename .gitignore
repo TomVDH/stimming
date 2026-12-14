@@ -71,6 +71,9 @@ __pycache__/
 /shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
+/shared/spraymask.js
+/shared/stormspray.js
+/shared/star/*.js
 /shared/splash.js
 /shared/seasplash.js
 /shared/foamfield.js
