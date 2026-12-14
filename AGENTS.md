@@ -29,7 +29,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 7. Use only the library set, at its pinned versions. Copy the importmap word for word from `docs/standards/code.md`.
 8. Publishing is a push to `main` (GitHub Pages; the workflow runs `npm run build` first). The claude.ai Artifact is retired: never publish to it.
 9. A change that makes a doc line false fixes it in the same commit. A standard changes only from Tom's own words.
-10. Sound is muted by default (Star Chart plays by default: Tom, 2026-11-25). Idle pages do no per-frame work. Respect `prefers-reduced-motion`.
+10. Sound is muted by default (Star Chart plays by default: Tom, 2026-11-25; Prism plays by default, very quietly: Tom, 2026-12-13). Idle pages do no per-frame work. Respect `prefers-reduced-motion`.
 11. Never use brand names for toys (exceptions: Domino Day, Strandbeest, and Zena for now).
 12. Toy size budget (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces.
 13. Trials of UI, controls, shared effects and settings go on main-shelf toys only (`version` set, not archived), S or A tier first (Tom, 2026-12-13). Never pick a Lab, concept or archived toy as the test toy unless Tom names it.

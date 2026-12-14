@@ -2041,6 +2041,8 @@ function placeDrop() {
 const LEAD = 0.004;
 const GESTURE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'q', 'Q', 'e', 'E', 'Tab', ' ', 'Enter', 'Delete', 'Backspace']);
 const kit = audioKit({ keys: GESTURE_KEYS });
+// Prism plays by default, very quietly (Tom, 2026-12-13).
+try { if (localStorage.getItem('stimming.prism.sound') === null) ui.sound.set(true); } catch { /* storage is optional */ }
 let V: ReturnType<typeof buildVoices> | null = null, T = null as unknown as typeof import('tone'), toneLoad: Promise<void> | null = null, tickNext = 0, toneT = 0;
 const jit = (x: number) => 1 + (Math.random() * 2 - 1) * x;
 // Once the table settles, the context sleeps until the next gesture.
@@ -2075,7 +2077,7 @@ function buildVoices() {
     modulationEnvelope: { attack: 0.02, decay: 0.45, sustain: 0, release: 0.4 },
   }).connect(tf);
   bell.maxPolyphony = 6;
-  bell.volume.value = -22;
+  bell.volume.value = -31;
   return { g, lp, sh, sp2, pan, o1, o2, o3, o4, depth, tp, bell };
 }
 let moved = 0, movedAt = 0, moveX = 0;
@@ -2096,7 +2098,7 @@ function voiceTrack() {
   v.sp2.gain.setTargetAtTime(0.12 * br * br, t, 0.08);
   v.lp.frequency.setTargetAtTime(f * (2.5 + 7 * br), t, 0.08);
   v.pan.pan.setTargetAtTime(clamp((moveX / W) * 2 - 1, -1, 1) * 0.5, t, 0.1);
-  v.g.gain.setTargetAtTime(0.028 + 0.05 * speed, t, 0.05);
+  v.g.gain.setTargetAtTime(0.01 + 0.018 * speed, t, 0.05);
   clearTimeout(toneT);
   toneT = setTimeout(hush, 110);
 }
