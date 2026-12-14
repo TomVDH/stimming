@@ -13,6 +13,7 @@ import { startRenderer, type Backend } from '../../../shared/backend.js';
 import { makeToyFilm } from '../../../shared/film-tsl.js';
 import { makeBakes } from './bakes.ts';
 import { makeBodies } from './final/bodies.ts';
+import { makeEvents } from './final/events.ts';
 import { makeBloom } from './bloom.ts';
 import { makeStrands } from './strands.ts';
 import { makeVolume } from './volume.ts';
@@ -396,6 +397,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     p.addAssign(dot(p, p.yx.add(19.19)));
     return fract(p.x.add(p.y).mul(p.x));
   };
+  const events = makeEvents(THREE, TSL, { grade, hash, N });
   // A sparse starfield in two layers on a magnitude curve; the sway slides it.
   const starfield = Fn(([fc]) => {
     const acc = vec3(0).toVar();
@@ -483,7 +485,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     return fc;
   }).setLayout({ name: 'bend', type: 'vec2', inputs: [{ name: 'fc', type: 'vec2' }] });
 
-  const pre = (uvs0) => {
+  const pre = (uvs0, B) => {
     // Pixels from the bottom left, as gl_FragCoord, then bent.
     const fc0 = vec2(uvs0.x, uvs0.y.oneMinus()).mul(screenSize);
     const fb = bend(fc0).toVar();
@@ -511,6 +513,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       const sk = uCam.w.mul(uCam.w).mul(uCam.w).mul(mix(0.3, 1, smoothstep(1, 0, uDeep)));
       c.addAssign(starfield(fc).mul(0.8).mul(sk).mul(smoothstep(R, R * 1.04, r)));
     });
+    c.assign(events.apply(c, P, r, B));
     // The disk's centre and radius on screen, in pixels.
     const src = uC.mul(screenSize);
     const rp = float(R).div(uView.w).mul(0.5).mul(screenSize.y).toVar();
@@ -548,7 +551,9 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   };
   // The frame draws once into ldr; the finish then samples it three times.
   const ldr = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
-  const preQuad = quadOf(Fn(() => pre(screenUV))());
+  // One frame shader per set of events the star can show, built when first shown.
+  const pres = new Map();
+  const preQuad = (B) => { const k = events.keyOf(B); return pres.get(k) ?? pres.set(k, quadOf(Fn(() => pre(screenUV, B))())).get(k); };
   const tLdr = texture(ldr.texture);
   const final = Fn(() => {
     const bl = tBloom.sample(screenUV).rgb;
@@ -628,6 +633,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     uPulse.value = v.pulse;
     uFarK.value = v.farK ?? 1;
     bodies.frame(v);
+    events.frame(v);
     uSat.array.forEach((q, k) => q.fromArray(v.sat, k * 4));
     uShim.value = v.shimmer;
     uWarble.value = v.warble ?? 0;
@@ -651,7 +657,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     uVolOn.value = opt === 0 && vol.draw(v) ? 1 : 0;
     uPearlF.value = v.band.pearl ?? 0;
     film.frame(performance.now());
-    if (opt === 0) { renderer.setRenderTarget(ldr); preQuad.render(renderer); }
+    if (opt === 0) { renderer.setRenderTarget(ldr); preQuad(v.band).render(renderer); }
     renderer.setRenderTarget(null);
     finalQuad(opt).render(renderer);
     return true;
