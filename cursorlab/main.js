@@ -728,7 +728,6 @@ document.getElementById('gnd').innerHTML = GROUNDS.map(([n, g], i) => word('gnd'
 document.querySelector('.rail').addEventListener('click', e => {
   const b = e.target instanceof Element ? e.target.closest('button') : null;
   if (!b) return;
-  if (b.dataset.more) { if (!open.delete(b.dataset.more)) open.add(b.dataset.more); localStorage.setItem('cursorlab.open', JSON.stringify([...open])); marks(); return; }
   if (b.dataset.keep) {
     const id = b.dataset.keep;
     const v = document.getElementById(id).querySelector('[aria-pressed="true"]')?.dataset[LISTS[id]];
@@ -747,27 +746,40 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.click) setClick(b.dataset.click);
   if (b.dataset.morph) setMorph(b.dataset.morph);
 });
-// Tom's shortlist; the other options wait behind Show all.
-// Picks saved in the lab join the shortlist, per list.
+// Tom's shortlist; the other options park in an Expand dropdown.
+// Picks kept in the lab join the shortlist, per list.
 const SHORTLIST = { shape: ['wedge', 'chevron', 'shard', 'kite', 'swallow', 'hollow'], load: ['flip'] };
 const kept = JSON.parse(localStorage.getItem('cursorlab.shortlist') || '{}');
-const listed = (id, v) => SHORTLIST[LISTS[id]]?.includes(v) || kept[id]?.includes(v);
 const LISTS = { legacy: 'look', short: 'look', tog: 'shape', lod: 'load', clk: 'click' };
+const listed = (id, v) => SHORTLIST[LISTS[id]]?.includes(v) || kept[id]?.includes(v);
 const open = new Set(JSON.parse(localStorage.getItem('cursorlab.open') || '[]'));
-// The list buttons sit on the section's label line, at the right.
-for (const id of Object.keys(LISTS)) document.getElementById(id).closest('section').querySelector('.lbl').insertAdjacentHTML('afterend', `<div class="lst"><button class="more slab" data-more="${id}"></button><button class="more slab" data-keep="${id}"></button></div>`);
-// A list shows its shortlist and its pick, or every option when open.
+const ITEMS = {};
+for (const id of Object.keys(LISTS)) {
+  const grp = document.getElementById(id);
+  // The keep button sits on the section's label line, at the right.
+  grp.closest('section').querySelector('.lbl').insertAdjacentHTML('afterend', `<div class="lst"><button class="more slab" data-keep="${id}"></button></div>`);
+  // The dropdown takes the list's own layout.
+  grp.insertAdjacentHTML('afterend', `<details class="park" data-park="${id}"${open.has(id) ? ' open' : ''}><summary class="more slab">Expand</summary><div class="${grp.className} park-${id}"></div></details>`);
+  grp.nextElementSibling.addEventListener('toggle', e => {
+    if (e.target.open) open.add(id); else open.delete(id);
+    localStorage.setItem('cursorlab.open', JSON.stringify([...open]));
+  });
+}
+// A list shows its shortlist and its pick; the dropdown holds the rest.
 function shortlist() {
   for (const [id, attr] of Object.entries(LISTS)) {
-    const all = open.has(id);
-    for (const b of document.getElementById(id).querySelectorAll(`[data-${attr}]`)) {
+    const grp = document.getElementById(id);
+    const park = grp.nextElementSibling;
+    if (!ITEMS[id] && grp.children.length) ITEMS[id] = [...grp.children];
+    for (const b of ITEMS[id] || []) {
       const on = listed(id, b.dataset[attr]);
       b.classList.toggle('kept', !!on);
-      b.hidden = !all && b.getAttribute('aria-pressed') !== 'true' && !on;
+      // Appending in the first order keeps each list in code order.
+      (on || b.getAttribute('aria-pressed') === 'true' ? grp : park.lastElementChild).append(b);
     }
-    document.querySelector(`[data-more="${id}"]`).textContent = all ? 'Shortlist only' : 'Show all';
+    park.hidden = !park.lastElementChild.children.length;
     // The keep button acts on this list's current pick.
-    const pick = document.getElementById(id).querySelector('[aria-pressed="true"]');
+    const pick = grp.querySelector('[aria-pressed="true"]');
     const kb = document.querySelector(`[data-keep="${id}"]`);
     kb.hidden = !pick || !!SHORTLIST[attr]?.includes(pick.dataset[attr]);
     kb.textContent = pick && listed(id, pick.dataset[attr]) ? 'Drop pick' : 'Keep pick';

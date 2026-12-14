@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T22:42:19Z
-updated_at: 2026-12-14T00:14:31Z
+updated_at: 2026-12-14T00:17:53Z
 ---
 
 Tom, 2026-12-13: "We want a custom signal stim cursor look incl loading, disabled, hover, text, interaction and more".
@@ -52,3 +52,5 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Add to shortlist per list; Tom marks the style shortlist in the lab
 
 - [x] Click is the bar v3 press (1.25 one frame, held, parts on release); field buttons take it; rail and strip layout cleaned
+
+- [x] Non-shortlisted options park in Expand dropdowns; nothing removed (Tom: do not wire out anything yet)
