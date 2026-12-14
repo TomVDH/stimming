@@ -66,8 +66,9 @@ let nestSize = Math.max(4, Math.min(7, +localStorage.getItem('cursorlab.nestsq')
 const nested = () => nestFit === 'nest' && shape === 'shard';
 // The notch's corner (q, q) sits just behind the back corners' line (x or y 15).
 const NOTCH = 15.4;
-// The square sits flush in the notch's corner (Tom, 2026-12-14: no offset from the cut); and its side.
-const nest = () => ({ x: NOTCH, s: nestSize, q: NOTCH });
+// The square stands OFFSET clear of the notch's corner (Tom, 2026-12-14: "the nested square is not offset!!"); and its side.
+const OFFSET = 1.8;
+const nest = () => ({ x: NOTCH + OFFSET, s: nestSize, q: NOTCH });
 // The Shard with a square notch cut into its back edge.
 function crook(fill = W, c = '') {
   const { q } = nest();
