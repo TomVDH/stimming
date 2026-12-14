@@ -31,4 +31,4 @@ Stage 2 and 3 of the migration (thread: migrate Star Chart). Stage 1, the catalo
 
 Tom concluded the thread. Next: Stage 3d (loops, volumes, holes, other stars), then Stage 4. PR 159 stays draft.
 
-- GL fallback: Epsilon Aurigae's disc shows a faint smooth sheet out to its bound; WebGPU matches the GL build. Check before Stage 4.
+- Fixed: Epsilon Aurigae's faint round sheet. The live volume march had no RB bound (3.5 R), so the slab's reach showed as an edge. The march now stops haze and corona at RB, as the GL bake does.

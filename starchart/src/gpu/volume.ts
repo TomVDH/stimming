@@ -31,6 +31,9 @@ export function makeVolume(THREE, TSL, renderer) {
   const u11 = uniform(11, 'int');
 
   const SIG = 0.0022, TAU = 6.2831853;
+  // The haze and corona end at RB, as the GL bake does: K, ../render.ts RB.
+  // The slab's corners reach past it; without the bound the reach shows as an edge.
+  const RB = 3.5 * R;
   const ABSORB = 2.0, AMBIENT = 0.12, POWDER = 0.59, MULTI = 1.0, G_HG = 0.55;
   const nz = (p) => texture3D(noise, p).r;
   const fbm3 = (p) => nz(p).mul(0.5).add(nz(p.mul(2.03).add(0.31)).mul(0.25)).add(nz(p.mul(4.01).add(0.67)).mul(0.125)).add(nz(p.mul(8.03).add(0.13)).mul(0.0625));
@@ -172,6 +175,7 @@ export function makeVolume(THREE, TSL, renderer) {
       Loop({ start: int(0), end: uN, type: 'int', condition: '<' }, ({ i }) => {
         const p = vec3(P, reach.sub(dt.mul(float(i).add(j)))).toVar();
         const cz = normalize(p).z.toVar();
+        const inB = length(p).lessThan(RB).toVar();
         if (kind === 2) {
           // Two narrow beams sweep a faint dust fog and light it.
           // Aimed near the eye they scatter forward hardest, so each sweep flashes.
@@ -212,13 +216,13 @@ export function makeVolume(THREE, TSL, renderer) {
             T.mulAssign(float(1).sub(al));
           });
         }
-        If(uCorona.greaterThan(0), () => {
+        If(uCorona.greaterThan(0).and(inB), () => {
           // Thomson scattering: brightest seen side on.
           const cor = T.mul(coronaQ(uToSun.mul(p))).mul(cz.mul(cz).add(1).mul(0.75)).mul(dt).mul(0.0009).mul(uCorona);
           acc.addAssign(cor.mul(float(1).sub(uPearl)));
           accL.addAssign(cor.mul(uPearl));
         });
-        const d = dens(p, false).toVar();
+        const d = select(inB, dens(p, false), float(0)).toVar();
         If(d.greaterThanEqual(0.002), () => {
           const rr = length(p);
           // The light falls with the square of the distance from the star.
