@@ -918,11 +918,11 @@ export async function bench(gl) {
               sim.layout(cssW, cssH);
               sim.setPixelRatio(sw / cssW);
               sim.alloc(sw, sh);
-              if (first) sim.seed({ rain: GLASS_SIM_BASE.rain * v.simRain, mist: GLASS_SIM_BASE.mist * v.simMist, wind: v.simWind, reduce: false });
+              if (first) sim.seed({ rain: GLASS_SIM_BASE.rain * v.simRain, mist: GLASS_SIM_BASE.mist * v.simMist, wind: v.simWind, windDir: v.simDir * Math.PI / 180, resist: v.simRes, trail: v.simTrail, fork: v.simFork, reduce: false });
             }
             const sdt = Math.min(0.1, Math.max(0, t - simClock));
             simClock = t;
-            sim.advance(sdt, { rain: GLASS_SIM_BASE.rain * v.simRain, mist: GLASS_SIM_BASE.mist * v.simMist, wind: v.simWind, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
+            sim.advance(sdt, { rain: GLASS_SIM_BASE.rain * v.simRain, mist: GLASS_SIM_BASE.mist * v.simMist, wind: v.simWind, windDir: v.simDir * Math.PI / 180, resist: v.simRes, trail: v.simTrail, fork: v.simFork, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
             sim.render(glassSrc.tex, bkT[2].tex, sdt, { fb: glassT.fb, w: sw, h: sh, linear: true });
             // The sim leaves its own program and vertex array bound.
             gl.bindVertexArray(vao);

@@ -45,7 +45,7 @@ const withScene = (card, tip) => ({
 // The Glass rain card's roots hide with the Simulated pane; its three knobs hide with Analytic.
 const GLASS_ROOTS = new Set(DEV_ROWS.glass.rows.map(r => r[0]));
 const GLASS_ROOT_FIRST = DEV_ROWS.glass.rows[0][0];
-const GLASS_SIM = new Set(['simRain', 'simMist', 'simWind']);
+const GLASS_SIM = new Set(['simRain', 'simMist', 'simWind', 'simDir', 'simRes', 'simTrail', 'simFork']);
 // Rain on glass's Rain weather: drops and spray per second at 1.
 export const GLASS_SIM_BASE = { rain: 30, mist: 260 };
 
@@ -354,12 +354,17 @@ export const BENCH = {
     tips: {
       pmodel: 'Analytic is the glassrain.js shader. Simulated is the drop model from Rain on glass: drops land, merge and run, and fog wipes clear. Drag the picture to wipe.',
       simRain: 'How fast drops land. 1 is Rain on glass\'s Rain weather.', simMist: 'How much fine spray lands. 1 is Rain on glass\'s Rain weather.', simWind: 'Wind across the pane: 0 is still air, 1 is a side window at speed.',
+      simDir: 'Where the air blows, in degrees: 0 is toward the right, 90 is down, -90 is up.',
+      simRes: 'How much the glass grips: clean lanes, greasy smears and dirty specks.',
+      simTrail: 'How much a run lowers the grip, and how much later drops follow it.',
+      simFork: 'How often a drop splits on grippy glass. More wind, wider splits.',
     },
     knobs: [
       ['pmodel', 'Pane model', 0, 1, 1, 0],
       ...bare('glass'),
       ['hour', 'Hour', 0, 24, 0.05, 19.5],
       ['simRain', 'Rain', 0, 2, 0.01, 1], ['simMist', 'Mist', 0, 2, 0.01, 1], ['simWind', 'Wind', 0, 1, 0.01, 0],
+      ['simDir', 'Wind direction', -180, 180, 1, 0], ['simRes', 'Resistance', 0, 2, 0.01, 1], ['simTrail', 'Trails', 0, 2, 0.01, 1], ['simFork', 'Forks', 0, 2, 0.01, 1],
     ] }, 'Standard: the wet pane over the street, its hour driving the stage. Own: the first scene.'),
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
