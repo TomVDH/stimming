@@ -1980,6 +1980,10 @@ const H = 1 / 120, KH = 8, CAIR = 1.7, CQ = 0.9, KR = 12, CR = 2.6, KC = 90, VMA
 let acc = 0;
 const contactT = new Map(), ghost = new Set(), PAIR = 1048576;
 const inertia = L => (0.34 * L.k) ** 2;
+// A letter is held while the pointer grips it.
+const isHeld = L => ptr.on && ptr.mode === 'touch' && ptr.L === L;
+// A held letter acts heavy: others get pushed, it barely moves.
+const HELD_IM = 0.1, CN = 6;
 function force(L, px, py, fx, fy) {
   L.fx += fx;
   L.fy += fy;
@@ -2027,15 +2031,18 @@ function collide() {
     const vn = (A.vx - A.va * (py - A.y) - B.vx + B.va * (py - B.y)) * nx + (A.vy + A.va * (px - A.x) - B.vy - B.va * (px - B.x)) * ny;
     // Closing contacts bounce at once.
     // Resting contacts lean on a soft spring.
+    const ima = isHeld(A) ? HELD_IM : 1, imb = isHeld(B) ? HELD_IM : 1;
     if (vn < 0) {
       const ia = inertia(A), ib = inertia(B), ra = (px - A.x) * ny - (py - A.y) * nx, rb = (px - B.x) * ny - (py - B.y) * nx;
-      const jn = (-1.45 * vn) / (2 + (ra * ra) / ia + (rb * rb) / ib);
-      A.vx += nx * jn; A.vy += ny * jn; A.va += (ra * jn) / ia;
-      B.vx -= nx * jn; B.vy -= ny * jn; B.va -= (rb * jn) / ib;
+      const jn = (-1.2 * vn) / (ima + imb + (ra * ra * ima) / ia + (rb * rb * imb) / ib);
+      A.vx += nx * jn * ima; A.vy += ny * jn * ima; A.va += (ra * jn * ima) / ia;
+      B.vx -= nx * jn * imb; B.vy -= ny * jn * imb; B.va -= (rb * jn * imb) / ib;
     }
-    const F = KC * Math.min(pool.pen, 0.08);
-    force(A, px, py, nx * F, ny * F);
-    force(B, px, py, -nx * F, -ny * F);
+    // Damping along the normal stops resting stacks from buzzing.
+    const vnAfter = vn < 0 ? -0.2 * vn : vn;
+    const F = Math.max(0, KC * Math.min(pool.pen, 0.08) - CN * vnAfter);
+    force(A, px, py, nx * F * ima, ny * F * ima);
+    force(B, px, py, -nx * F * imb, -ny * F * imb);
     const v = -vn;
     const last = contactT.get(key) ?? -1;
     if (simT - last > 0.18 && v > 0.3) {
@@ -2064,14 +2071,17 @@ function walls(L) {
     const vn = (L.vx - L.va * (py - L.y)) * nx + (L.vy + L.va * (px - L.x)) * ny;
     // A letter moving into a wall bounces off it at once.
     if (vn < 0) {
-      const I = inertia(L), arm = (px - L.x) * ny - (py - L.y) * nx, j = (-1.5 * vn) / (1 + (arm * arm) / I);
+      const I = inertia(L), arm = (px - L.x) * ny - (py - L.y) * nx, j = (-1.3 * vn) / (1 + (arm * arm) / I);
       L.vx += nx * j;
       L.vy += ny * j;
       L.va += (arm * j) / I;
       hit = Math.max(hit, -vn);
     }
-    L.x += nx * deep[k] * 0.5;
-    L.y += ny * deep[k] * 0.5;
+    // A soft damped spring pushes the letter out, with a small correction.
+    const vnw = Math.max(vn, 0), Fw = Math.max(0, 60 * Math.min(deep[k], 0.08) - 6 * vnw);
+    force(L, px, py, nx * Fw, ny * Fw);
+    L.x += nx * deep[k] * 0.12;
+    L.y += ny * deep[k] * 0.12;
     if (k === 3 && (L.state === 'limp' || L.state === 'sink')) { L.onFloor = true; L.vx *= 0.96; }
   }
   if (hit > 0.45 && simT - (L.wallT || -1) > 0.2) bumpSound(pan(L.x), hit * 0.8, 0.85 * Math.sqrt(0.7 / L.size));
@@ -2093,7 +2103,7 @@ function paddle(L, x, y) {
   const vcx = L.vx - L.va * (py - L.y), vcy = L.vy + L.va * (px - L.x);
   const vrel = (ptr.vx - vcx) * nx + (ptr.vy - vcy) * ny;
   if (vrel > 0) {
-    const j = (1.4 * vrel) / (1 + (arm * arm) / inertia(L));
+    const j = (1.3 * vrel) / (1 + (arm * arm) / inertia(L));
     L.vx += nx * j;
     L.vy += ny * j;
     L.va += (arm * j) / inertia(L);
@@ -2102,9 +2112,9 @@ function paddle(L, x, y) {
     if (j > 0.35 && simT - (L.batT || -1) > 0.15) bumpSound(pan(L.x), j * 1.1, Math.sqrt(0.7 / L.size));
     L.batT = simT;
   }
-  const push = Math.min(pen, 0.05) * 0.5;
-  L.x += nx * push;
-  L.y += ny * push;
+  // A soft force pushes the letter out of the paddle.
+  const Fp = 60 * Math.min(pen, 0.05);
+  force(L, px, py, nx * Fp, ny * Fp);
 }
 function integrate(L, h) {
   const am = reduce ? 0 : ambient;
@@ -2116,7 +2126,17 @@ function integrate(L, h) {
     bumpSound(pan(L.x), 0.9, Math.sqrt(0.7 / L.size));
   }
   if (L.swap && simT >= L.swap.at) { setFoil(L, L.swap.kind, L.swap.force); L.wobV += 2.2; L.vyaw += rnd(-2, 2); L.swap = null; sparkle(L, 3); }
-  if (L.state === 'grow' || L.state === 'float') {
+  const held = isHeld(L);
+  if (held && L.transit) L.transit = false;
+  if (held && (L.state === 'grow' || L.state === 'float')) {
+    // A held letter drops its home spring and drift, and turns round the grip.
+    ax -= drag * L.vx;
+    ay -= drag * L.vy;
+    al += -KR * L.a - (CR * (reduce ? 2.4 : 1) + 5) * L.va;
+    L.size += (L.sizeT - L.size) * Math.min(1, h * 5);
+    if (L.a > Math.PI) L.a -= TAU;
+    if (L.a < -Math.PI) L.a += TAU;
+  } else if (L.state === 'grow' || L.state === 'float') {
     const bx = L.hx + am * 0.014 * Math.sin(simT * 0.73 * L.f + L.ph);
     const by = L.hy + am * 0.032 * Math.sin(simT * 1.62 * L.f + L.ph2);
     if (L.transit && Math.hypot(L.hx - L.x, L.hy - L.y) < 0.12 * L.sizeT) L.transit = false;
@@ -2714,7 +2734,7 @@ function sceneBusy() {
 }
 
 /* ---------- input ---------- */
-const ptr = { on: false, id: -1, mode: '', x: 0, y: 0, fx: 0, fy: 0, vx: 0, vy: 0, speed: 0, r: 0.05, L: null, lx: 0, ly: 0, dx: 0, dy: 0, still: 0, sx: 0, sy: 0, hist: [], moved: 0, pricked: false };
+const ptr = { on: false, id: -1, mode: '', x: 0, y: 0, fx: 0, fy: 0, vx: 0, vy: 0, speed: 0, r: 0.05, L: null, lx: 0, ly: 0, dx: 0, dy: 0, still: 0, sx: 0, sy: 0, hist: [], moved: 0, pricked: false, drag: false };
 let rect = null;
 // The eyes follow the last pointer spot over the stage.
 const gaze = { x: 0, y: 0, on: false };
@@ -2741,7 +2761,7 @@ panel.addEventListener('pointerdown', e => {
   if (!ready || ptr.on || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const [x, y] = toWorld(e);
   try { panel.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
-  Object.assign(ptr, { on: true, id: e.pointerId, x, y, fx: x, fy: y, vx: 0, vy: 0, speed: 0, r: e.pointerType === 'mouse' ? 0.045 : 0.07, hist: [[x, y, e.timeStamp]], moved: 0, pricked: false, dx: x, dy: y, sx: x, sy: y, still: 0, L: null, tapped: false });
+  Object.assign(ptr, { on: true, id: e.pointerId, x, y, fx: x, fy: y, vx: 0, vy: 0, speed: 0, r: e.pointerType === 'mouse' ? 0.045 : 0.07, hist: [[x, y, e.timeStamp]], moved: 0, pricked: false, drag: false, dx: x, dy: y, sx: x, sy: y, still: 0, L: null, tapped: false });
   const hit = letterAt(x, y, ptr.r * 0.5);
   if (hit) {
     ptr.mode = 'touch';
@@ -2768,41 +2788,46 @@ panel.addEventListener('pointermove', e => {
     ptr.y = y;
     ptr.hist.push([x, y, c.timeStamp]);
   }
-  // Velocity averages over the last 60 ms.
+  // Velocity averages over the last 80 ms.
   const now = e.timeStamp;
-  while (ptr.hist.length > 2 && now - ptr.hist[0][2] > 60) ptr.hist.shift();
-  const [x0, y0, t0] = ptr.hist[0], dtp = Math.max(8, now - t0) / 1000;
-  ptr.vx = (ptr.x - x0) / dtp;
-  ptr.vy = (ptr.y - y0) / dtp;
+  while (ptr.hist.length > 2 && now - ptr.hist[0][2] > 80) ptr.hist.shift();
+  [ptr.vx, ptr.vy] = pointerVel(now);
   ptr.speed = Math.hypot(ptr.vx, ptr.vy);
   poke();
 });
-// A touch on a letter rubs it, pricks it or bats it.
+// Pointer velocity over the last 80 ms; zero once the pointer rests.
+function pointerVel(now) {
+  const h = ptr.hist, n = h.length;
+  if (n < 2 || now - h[n - 1][2] > 60) return [0, 0];
+  let i = 0;
+  while (i < n - 2 && now - h[i][2] > 80) i++;
+  const dtp = Math.max(8, h[n - 1][2] - h[i][2]) / 1000;
+  return [(h[n - 1][0] - h[i][0]) / dtp, (h[n - 1][1] - h[i][1]) / dtp];
+}
+// The grip follows the pointer on a critically damped spring.
+// Bigger letters get a softer spring, so they lag.
 function hold(L, x, y) {
   if (!['grow', 'float'].includes(L.state)) { ptr.mode = 'paddle'; ptr.L = null; return; }
   const c = Math.cos(L.a), s = Math.sin(L.a), k = L.k;
   const qx = L.x + (ptr.lx * c - ptr.ly * s) * k, qy = L.y + (ptr.lx * s + ptr.ly * c) * k;
   const vqx = L.vx - L.va * (qy - L.y), vqy = L.vy + L.va * (qx - L.x);
-  force(L, qx, qy, 26 * (x - qx) - 3 * vqx, 26 * (y - qy) - 3 * vqy);
+  const w = 24 / (1 + 1.5 * k), tx = clamp(x, -SW / 2 + 0.1, SW / 2 - 0.1), ty = clamp(y, -0.9, 0.9);
+  let fx = w * w * (tx - qx) - 2 * w * vqx, fy = w * w * (ty - qy) - 2 * w * vqy;
+  const m = Math.hypot(fx, fy);
+  if (m > 160) { fx *= 160 / m; fy *= 160 / m; }
+  force(L, qx, qy, fx, fy);
 }
 function pressTick(dt) {
   const L = ptr.L;
-  // Far from where it started, the touch becomes a swipe.
-  const far = Math.hypot(ptr.x - ptr.dx, ptr.y - ptr.dy);
-  if (far > 0.16 * L.size + 0.03) {
-    const c = Math.cos(L.a), s = Math.sin(L.a), k = L.k;
-    const qx = L.x + (ptr.lx * c - ptr.ly * s) * k, qy = L.y + (ptr.lx * s + ptr.ly * c) * k, arm = (qx - L.x) * ptr.vy - (qy - L.y) * ptr.vx;
-    L.vx += ptr.vx * 0.85;
-    L.vy += ptr.vy * 0.85;
-    L.va += clamp((arm * 0.6) / inertia(L), -8, 8);
-    L.vyaw += clamp(ptr.vx * 0.3, -2, 2);
-    L.wobV += 2;
-    if (ptr.speed > 0.6) bumpSound(pan(L.x), ptr.speed * 0.5, Math.sqrt(0.7 / L.size));
-    ptr.mode = 'paddle';
-    ptr.L = null;
+  [ptr.vx, ptr.vy] = pointerVel(performance.now());
+  ptr.speed = Math.hypot(ptr.vx, ptr.vy);
+  // Once the grip leaves its start spot, the press is a drag for good.
+  if (!ptr.drag && Math.hypot(ptr.x - ptr.dx, ptr.y - ptr.dy) > TOL) {
+    ptr.drag = true;
+    L.dent = 0.018;
     creakStop();
-    return;
   }
+  if (ptr.drag) return;
   // Quick moves in a small patch rub the letter.
   if (ptr.speed > 0.35) {
     L.rubE = Math.min(1.2, L.rubE + ptr.speed * dt * 1.6);
@@ -2811,8 +2836,7 @@ function pressTick(dt) {
     L.rip = Math.min(0.024, L.rip + ptr.speed * dt * 0.03);
   }
   // Holding still dents the foil deeper until it gives.
-  if (Math.hypot(ptr.x - ptr.sx, ptr.y - ptr.sy) > TOL) { ptr.sx = ptr.x; ptr.sy = ptr.y; ptr.still = 0; }
-  else ptr.still += dt;
+  ptr.still += dt;
   const k = clamp((ptr.still - 0.12) / (HOLD - 0.12));
   L.dent = 0.018 + 0.1 * k * Math.sqrt(k);
   // Near the limit the foil trembles.
@@ -2832,7 +2856,17 @@ const lift = e => {
   if (e.pointerId !== ptr.id || !ptr.on) return;
   const L = ptr.mode === 'touch' ? ptr.L : null;
   // A tap boops the letter away from the finger.
-  if (L && ptr.moved < 0.03 && !ptr.pricked) {
+  if (L && ptr.drag) {
+    // A drag ends in a throw: own velocity plus a share of the pointer's.
+    const [pvx, pvy] = pointerVel(e.timeStamp), c = Math.cos(L.a), s = Math.sin(L.a);
+    const qx = L.x + (ptr.lx * c - ptr.ly * s) * L.k, qy = L.y + (ptr.lx * s + ptr.ly * c) * L.k;
+    L.vx += pvx * 0.3;
+    L.vy += pvy * 0.3;
+    const v = Math.hypot(L.vx, L.vy), cap = 0.7 * VMAX;
+    if (v > cap) { L.vx *= cap / v; L.vy *= cap / v; }
+    L.va += clamp(((qx - L.x) * pvy - (qy - L.y) * pvx) * 0.25 / inertia(L), -4, 4);
+    L.wobV += 1.5;
+  } else if (L && ptr.moved < 0.03 && !ptr.pricked) {
     const [gx, gy] = sdfGrad(L.g, ptr.lx, ptr.ly), c = Math.cos(L.a), s = Math.sin(L.a);
     L.vx += (gx * c - gy * s) * 0.5;
     L.vy += (gx * s + gy * c) * 0.5 + 0.25;
@@ -3350,8 +3384,13 @@ start().catch(err => { console.error(err); failed(); });
 <script type="module">
 import { intro as playIntro } from '../shared/intro.js';
 import { pageReady } from '../shared/stim.js';
+import { nudge } from '../shared/nudge.js';
 // The intro holds until the page, its font and the first frame are in.
 playIntro({ ready: pageReady() });
+// A visitor who has not typed after a quiet spell learns they can.
+const typeHint = nudge('type', 'Type to spell', { glyph: 'keys', when: 'idle' });
+// A typed letter shows the visitor already knows.
+addEventListener('keydown', e => { if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) typeHint.done(); });
 </script>
 </body>
 </html>
