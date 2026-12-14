@@ -279,7 +279,7 @@ ${opts.fine
   float fold = clamp((0.72 - J) * 2.0, 0.0, 1.0), memory = texture2D(uFoamMap, vP / uSizes.x).r;
   // With fine shading the crest heads draw the crisp crest foam; the fold's soft wash here is lull foam.
   float caps = fold * mix(0.3, 1.0, upper) * ${opts.fine ? 'uFoamLull' : 'uFoamCrest'} + memory * 0.45 * uFoamLull;
-  // Trails and spume show only where the simulated sea has foam, so they follow its curves.
+  // Lull foam shows only where the simulated sea has foam, so it follows its curves.
   float onSim = smoothstep(0.05, 0.45, memory + 0.6 * fold);
   // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
   // fluidL <= 1 disables the fluid (FX lab): keep the procedural trail everywhere.
@@ -287,8 +287,9 @@ ${opts.fine
   float inFluid = ${fluidL > 1 ? `smoothstep(0.0, ${edge}, 0.5 - max(abs(fu.x - 0.5), abs(fu.y - 0.5)))` : "0.0"};
   vec2 dye = texture2D(uFluid, fu).rg * inFluid;
   // With a foam field the roller foam is the simulated dye where the field reaches, and the analytic trail beyond.
-${fg.read}  // Roller caps are crest foam; their trails and the field's laid foam are lull foam.
-  float rollers = mix(uBreak * (sp.x * 0.9 * uFoamCrest + sp.y * 0.75 * onSim * uFoamLull), fdye * 0.9 * uFoamLull, fcov) * (1.0 - inFluid);
+${fg.read}  // Roller caps are crest foam. The rollers draw no trail: a straight band reads false.
+  // The field's laid foam is lull foam, held to where the sea itself has foam.
+  float rollers = mix(uBreak * sp.x * 0.9 * uFoamCrest, fdye * 0.9 * onSim * uFoamLull, fcov) * (1.0 - inFluid);
   float amount = clamp(rollers + caps * uFoam, 0.0, 1.05);
 ${host?.shore ? '  amount *= shoreK(vP);\n' : ''}  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
   // Code red: the wind tears the foam into long spume streaks over the whole sea.
