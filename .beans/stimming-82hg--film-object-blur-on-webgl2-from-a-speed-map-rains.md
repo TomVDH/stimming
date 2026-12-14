@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T08:29:30Z
-updated_at: 2026-12-14T08:38:29Z
+updated_at: 2026-12-14T09:27:14Z
 parent: stimming-dagk
 ---
 
@@ -23,3 +23,5 @@ shared/film-gl.ts blurs only by camera motion. A toy passes an optional speed ma
 Film half committed. The glass half (speed map in wetglass-sim.ts, Rain wiring) waits: wetglass-sim.ts holds another chat's uncommitted work (stimming-zf1e).
 
 Glass half committed with the other chat's sim work (Tom, 2026-12-14: "Commit all, fix cap"). Wind cap: the top speed climbs with wind squared and each gust; strong gusts shove running drops.
+
+Whiteout joins (Tom, 2026-12-14: "lets bring it to white out too"): the flake pass draws a half-size speed map in Film; Film smears the snow by it.
