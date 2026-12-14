@@ -16,6 +16,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 - A new effect that two toys could use is proposed as a shared effect, with a card, not built inside one toy.
 - A toy that uses a shared module may use everything the module offers. Per-toy overrides (settings, presets, toggles) are fine when they do not fundamentally alter the module (Tom, 2026-12-13).
 - An extension is built in the module, at module level, for that toy: never by the toy. The toy only calls it.
+- Every shared module a toy uses shows its parameters in the toy's Dev sheet (`?dev`), one group per module from `shared/devrows.js` (Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAMETERS EXPOSED IN THE DEV MODE"). Tom tunes per-toy values there and copies or exports them as JSON; they persist in one central per-toy presets table that the module reads. Film (`stimming-dagk`) builds the pattern first.
 
 ## Hard rules
 
