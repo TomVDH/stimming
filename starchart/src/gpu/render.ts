@@ -425,7 +425,70 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
 
   // The frame before shared Film's finish, at screen point u: K, ../render.ts FINAL.
   // Film adds the colour split, halation, dirt, roll-off and grain: K, shared/film-tsl.ts.
-  const pre = (uvs) => {
+  // The final pass's own uniforms: saturated cores, shimmer, warble, frame count.
+  const uSat = uniformArray(Array.from({ length: MAX_FLARES }, () => new THREE.Vector4()), 'vec4');
+  const uShim = uniform(0), uWarble = uniform(0), uFrame = uniform(0), uDpr = uniform(1);
+  // The kernel's white core, added to the hot light before the grade.
+  const kern = Fn(([fc]) => {
+    const s = float(0).toVar();
+    Loop(MAX_FLARES, ({ i }) => {
+      const q = uSat.element(i);
+      If(q.z.greaterThan(0), () => {
+        const d = fc.sub(q.xy).div(uSc);
+        const dd = dot(d, d);
+        s.addAssign(q.z.mul(exp(dd.div(-90)).mul(6).add(exp(dd.div(-2400)).mul(1.2))));
+      });
+    });
+    return s;
+  }).setLayout({ name: 'kern', type: 'float', inputs: [{ name: 'fc', type: 'vec2' }] });
+  // Two slow noise layers as a 2D offset, each centred on 0.
+  const wob2 = (p, t, k) => vec2(vn(vec3(p, t)), vn(vec3(p.add(k), t))).sub(0.5);
+  // The frame's bends: gate weave, heat warble, the limb shimmer. In and out are GL pixels.
+  const bend = Fn(([fc0]) => {
+    const fc = fc0.toVar();
+    // Gate weave: the frame drifts a fraction of a pixel, as film does in a gate.
+    If(uFilm.y.greaterThan(0), () => {
+      fc.addAssign(vec2(vn(vec3(uFrame.mul(0.37), 1, 0)), vn(vec3(uFrame.mul(0.37), 5, 0))).sub(0.5).mul(uFilm.y));
+    });
+    // A faint heat warble over the whole frame, at every zoom (Tom, 2026-12-06).
+    If(uWarble.greaterThan(0), () => {
+      const w1 = wob2(fc0.div(uDpr.mul(170)), uTime.mul(0.12), 4.7);
+      const w2 = wob2(fc0.div(uDpr.mul(55)).sub(vec2(0, uTime.mul(0.05))), uTime.mul(0.2), 9.1);
+      fc.addAssign(w1.mul(1.4).add(w2.mul(0.6)).mul(uWarble).mul(uDpr));
+    });
+    // Massive-scale, slow, two-layer heat shimmer over the limb and corona (Tom, 2026-11-24).
+    const shimK = uShim.mul(uFx3.z).mul(uCam.w.oneMinus());
+    If(shimK.greaterThan(1e-4), () => {
+      const P = uView.xy.add(fc.div(screenSize).mul(2).sub(1).mul(uView.zw));
+      const r = length(P);
+      const hr = r.sub(R);
+      const hzL = exp(abs(hr).div(-75)).mul(0.75).add(exp(max(hr, 0).div(-340)).mul(0.65)).mul(smoothstep(-160, 20, hr));
+      const hzM = exp(abs(hr).div(-36)).add(exp(max(hr, 0).div(-150)).mul(0.35));
+      If(hzL.add(hzM).greaterThan(0.004), () => {
+        const rad = P.div(max(r, 1));
+        // One layer at a screen size: two octaves mixed across the zoom.
+        const layer = (px, sp, ts, o0, o1, k) => {
+          const lev = log2(uDpr.mul(px * 2).mul(uView.z).div(screenSize.x));
+          const kk = floor(lev), f = fract(lev);
+          const a = wob2(P.div(pow(2, kk)).sub(rad.mul(uTime).mul(sp)).add(o0), uTime.mul(ts), k);
+          const b = wob2(P.div(pow(2, kk.add(1))).sub(rad.mul(uTime).mul(sp * 0.67)).add(o1), uTime.mul(ts), k);
+          return a.mul(f.oneMinus()).add(b.mul(f)).div(sqrt(f.oneMinus().mul(f.oneMinus()).add(f.mul(f))));
+        };
+        // Huge slow swells, about 115 CSS pixels; mid eddies, about 42.
+        const swell = layer(115, 0.06, 0.055, 0, 3.1, 7.7);
+        const ripple = layer(42, 0.14, 0.11, 11.3, 14.4, 5.3);
+        fc.addAssign(swell.mul(hzL).mul(1.65).add(ripple.mul(hzM).mul(0.85)).mul(shimK));
+      });
+    });
+    return fc;
+  }).setLayout({ name: 'bend', type: 'vec2', inputs: [{ name: 'fc', type: 'vec2' }] });
+
+  const pre = (uvs0) => {
+    // Pixels from the bottom left, as gl_FragCoord, then bent.
+    const fc0 = vec2(uvs0.x, uvs0.y.oneMinus()).mul(screenSize);
+    const fb = bend(fc0).toVar();
+    const uvs = vec2(fb.x, screenSize.y.sub(fb.y)).div(screenSize).toVar();
+    const kx = kern(fc0);
     const h4 = texture(hdr.texture, uvs).toVar();
     const bl = tBloom.sample(uvs).rgb.toVar();
     const vs = select(uVolOn.greaterThan(0), vol.tOut.sample(uvs), vec4(0, 0, 0, 1));
@@ -436,11 +499,11 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     const vv = mix(vec4(0, 0, 0, 1), vs, max(off, min(uFilm.w, 1)));
     // The volume dims what lies behind it and adds the light it scatters.
     const h = h4.rgb.mul(vv.a).add(bl.mul(0.38).mul(uFx1.x));
-    const c = grade(vec3(h.r.mul(uHotW).add(vv.r).add(lb), h.g.mul(uCoolW).add(vv.r.mul(0.15)).add(vv.g), vv.b.mul(min(uPearlF, 1)))).toVar();
+    const c = grade(vec3(h.r.mul(uHotW).add(kx).add(vv.r).add(lb), h.g.mul(uCoolW).add(vv.r.mul(0.15)).add(vv.g), vv.b.mul(min(uPearlF, 1)))).toVar();
     // Round a black hole the stars come from the trace, bent by its pull.
     c.addAssign(mix(vec3(0.72, 0.84, 1), vec3(1, 0.8, 0.62), clamp(h4.a, 0, 1)).mul(h4.b).mul(uHoleF));
-    // Pixels from the bottom left, as gl_FragCoord.
-    const fc = vec2(uvs.x, uvs.y.oneMinus()).mul(screenSize).toVar();
+    // The stars and bodies sit on the unbent pixel, as in GL.
+    const fc = fc0;
     const r = length(P);
     // Zoomed out, the stars come through behind the star; never over its disk.
     // They show clearly only at the deepest zoom (Tom, 2026-12-06).
@@ -483,9 +546,13 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     c.mulAssign(clamp(float(1).sub(uLens.mul(0.25).add(0.6).mul(uFx2.w).mul(pow(length(v.mul(vec2(1, 0.9))).mul(1.35), 2.2))), 0.15, 1));
     return vec4(clamp(look(c), 0, 1).mul(uDip), 1);
   };
+  // The frame draws once into ldr; the finish then samples it three times.
+  const ldr = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
+  const preQuad = quadOf(Fn(() => pre(screenUV))());
+  const tLdr = texture(ldr.texture);
   const final = Fn(() => {
     const bl = tBloom.sample(screenUV).rgb;
-    return film.finishNode(pre, bl.r.mul(uHotW).add(bl.g.mul(uCoolW)));
+    return film.finishNode(p => tLdr.sample(p), bl.r.mul(uHotW).add(bl.g.mul(uCoolW)));
   });
   const finalQuad = (mode: number) => finals.get(mode) ?? finals.set(mode, quadOf(mode === 0 ? final() : mode === 1 ? finalWhite() : finalOptic(mode)())).get(mode);
   const data = new Float32Array(MAX_STRANDS * STRIDE);
@@ -516,6 +583,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     holeS = Math.min(hs, 0.6);
     renderer.setSize(w, h, false);
     hdr.setSize(w, h);
+    ldr.setSize(w, h);
     vol.resize(w, h);
   }
 
@@ -560,6 +628,11 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     uPulse.value = v.pulse;
     uFarK.value = v.farK ?? 1;
     bodies.frame(v);
+    uSat.array.forEach((q, k) => q.fromArray(v.sat, k * 4));
+    uShim.value = v.shimmer;
+    uWarble.value = v.warble ?? 0;
+    uFrame.value = v.frameNo % 64;
+    uDpr.value = v.dpr;
     const fs = featsFor(v);
     for (const f of fs) f.frame(v);
     uHoleF.value = v.hole[0] > 0 && opt === 0 ? 1 : 0;
@@ -577,8 +650,9 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     if (opt === 0) tBloom.value = bloom.render(hdr.texture, W, H, { threshold: 0.9 * (1 + KNEE_LIFT * knee), cap: 6, levels: v.bloomLevels, falloff: v.bloomFall ?? 0.4, knee });
     uVolOn.value = opt === 0 && vol.draw(v) ? 1 : 0;
     uPearlF.value = v.band.pearl ?? 0;
-    renderer.setRenderTarget(null);
     film.frame(performance.now());
+    if (opt === 0) { renderer.setRenderTarget(ldr); preQuad.render(renderer); }
+    renderer.setRenderTarget(null);
     finalQuad(opt).render(renderer);
     return true;
   }
