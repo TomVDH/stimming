@@ -51,9 +51,15 @@ let seed = 4242;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // The scene: the festival bay, a lonesome winter island, or a harbour city.
-// For now only the lake (the bay) ships (Tom, 2026-11-09); ?scene= still opens the others for work.
+// The bay and the city ship (Tom, 2026-12-13); ?scene= still opens the island for work.
 const SCENES = ['bay', 'island', 'city'];
-const SCENE = (() => { const q = new URLSearchParams(location.search).get('scene'); return SCENES.includes(q as string) ? q as string : 'bay'; })();
+const SCENE = (() => {
+  const q = new URLSearchParams(location.search).get('scene');
+  if (SCENES.includes(q as string)) return q as string;
+  let s: string | null = null;
+  try { s = localStorage.getItem('stimming.fireworks.scene'); } catch { /* storage is optional */ }
+  return s === 'city' ? 'city' : 'bay';
+})();
 const SC_ID = SCENES.indexOf(SCENE);
 // The city's dimming: 0 all lights on, 1 at the height of a show.
 const cityDim = { value: 0 };
@@ -3276,6 +3282,16 @@ const shellIcon = (id: string) => `<svg viewBox="-17 -17 34 34" aria-hidden="tru
 
 /* ---------- bar ---------- */
 const setShell = (id: string) => { opts.shell = id; save('shell', id); };
+// A new place reloads the page; the intro does not replay.
+function setScene(v: string) {
+  if (v === SCENE) return;
+  save('scene', v);
+  try { sessionStorage.setItem('stimming.fireworks.rescene', '1'); } catch { /* storage is optional */ }
+  const u = new URL(location.href);
+  u.searchParams.delete('scene');
+  location.replace(u.href);
+}
+
 /* ---------- your show ---------- */
 let order: string[] = String(saved('order') || '').split(',').filter(id => SHELL_LIST.some(([v]) => v === id)).slice(0, 12);
 const orderEl = document.createElement('div');
@@ -3335,6 +3351,7 @@ const ui = initPage({ id: 'fireworks', bar: {
   actions: [{ verb: 'showtime', label: 'Showtime', key: 'S', onPress: () => showtime() },
     { verb: 'finale', label: 'Finale', key: 'F', hold: true, onDown: startFinale, onUp: endFinale }],
   settings: [
+    { type: 'choice', id: 'scene', label: 'Place', value: SCENE === 'city' ? 'city' : 'bay', options: [{ value: 'bay', label: 'The bay' }, { value: 'city', label: 'The city' }], onPick: setScene },
     { type: 'choice', id: 'view', label: 'View', value: opts.view, options: Object.entries(VIEWS).map(([value, v]) => ({ value, label: v.label })), onPick: setView },
     { type: 'choice', id: 'weather', label: 'Sky', value: opts.sky, options: [{ value: 'drift', label: 'Changing' }, { value: 'clear', label: 'Clear' }, { value: 'cloud', label: 'Cloud' }], onPick: v => { setSky(v); save('weather', v); updateLights(); draw(); } },
     { type: 'choice', id: 'smoke', label: 'Smoke', value: opts.smoke, options: [{ value: 'thin', label: 'Thin' }, { value: 'thick', label: 'Thick' }], onPick: setSmoke },
