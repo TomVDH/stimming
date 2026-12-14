@@ -10,7 +10,8 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
-| v24 | (next commit) | Head old foam off by default (Tom found the milk in it); card layout: on/off rows as checkboxes, two to a line, Foam parts with the foam groups | "we got him -- it was head old foam" |
+| v25 | (next commit) | Sea mesh: a Square mode beside the Disc (nested squares that follow the eye, each twice as coarse); a Horizon curve switch drops the far water by the earth's curve | "why do we have a spherical sea -- can't it be a curved massive square" / "lets keep both modes" |
+| v24 | 28a146f5c | Head old foam off by default (Tom found the milk in it); card layout: on/off rows as checkboxes, two to a line, Foam parts with the foam groups | "we got him -- it was head old foam" |
 | v23 | fb52d3ca9 | Crest foam above 1 caps more crests white instead of brightening the faint foam round them; the far fold wash stops at 1 (no milk at max) | "crest foam seems to control two different textures ... the sea looks like milk" |
 | v22 | 5cd6e23e7 | Drawn foam off by default: roller caps, spume, lace holes; only foam from the simulated sea shows | "IF IT AINT A TEXTURE RESPONDING TO THE DYNAMICS OF THE OCEAN WE DONT WANT IT" |
 | v21 | 789290d3e | Foam parts: ten checkboxes on the card turn each foam source on or off | "GIVE ME CHECKBOXES SO I CAN DISABLE THEM MYSELF" |
