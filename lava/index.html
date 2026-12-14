@@ -50,10 +50,6 @@
 .stage canvas.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .stage canvas { transition: none; } }
 .stage--lava.far { cursor: default; }
-/* Painted cards stack around the lamp card: back, lamp, motes, front. */
-.stage canvas.card { display: none; opacity: 1; transition: none; pointer-events: none; }
-.stage.far canvas.card { display: block; }
-.stage.far canvas.lampcard { z-index: 2; }
 </style>
 </head>
 <body>
@@ -75,6 +71,7 @@
 import { gsap } from 'gsap';
 import { initPage, sound, audioKit, reduced, onReducedChange, linFit, onQuality, pixelRatio, quality, stage, idle } from '../shared/stim.js';
 import { OUTPUT } from '../shared/output.js';
+import { SKY } from '../shared/sky.js';
 stage('libs');
 // Each dot shows the wax over its liquid.
 const dot = (w, l) => `linear-gradient(135deg, oklch(${w}) 0 50%, oklch(${l}) 50% 100%)`;
@@ -195,8 +192,16 @@ const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], 
 const CZ = norm3(sub3(CAM.at, CAM.pos)), CX = norm3(cross3(CZ, [0, 1, 0])), CY = cross3(CX, CZ);
 const CAMD = Math.hypot(...sub3(CAM.pos, CAM.at));
 let tanF = 0.23, lens = 0;
-// The far view is a cut to painted cards; the lamp card sits on top.
+// The near camera stays as it was; the far camera is a second set of numbers.
+const NEAR = { pos: [...CAM.pos], at: [...CAM.at] };
 const view = { far: false, tw: null };
+// Aim the live camera; hit tests and the shader read these arrays.
+function aimCam(pos, at) {
+  CAM.pos = pos;
+  CAM.at = at;
+  const z = norm3(sub3(at, pos)), x = norm3(cross3(z, [0, 1, 0])), y = cross3(x, z);
+  for (let i = 0; i < 3; i++) { CZ[i] = z[i]; CX[i] = x[i]; CY[i] = y[i]; }
+}
 // The key light comes from the upper left, in front.
 const KEY = norm3([-0.5, 0.72, 0.6]);
 
@@ -996,7 +1001,7 @@ function simulate(dt) {
 let W = 0, H = 0, rect = null;
 addEventListener('scroll', () => { rect = null; }, { passive: true });
 function local(e) {
-  const r = rect || (rect = canvas.getBoundingClientRect());
+  const r = rect || (rect = panel.getBoundingClientRect());
   return [e.clientX - r.left, e.clientY - r.top];
 }
 // The camera ray through a stage point, in CSS pixels.
@@ -1042,6 +1047,250 @@ function onLamp(x, y) {
 // The screen angle of a point around the stage's middle.
 const angleAt = (px, py) => Math.atan2(H / 2 - py, px - W / 2);
 
+/* ---------- the far room: a few cards, painted once into one atlas ---------- */
+const AT = 1024;
+// Tiles in atlas pixels: x, y, width, height. Each keeps a clear margin.
+const TILE = {
+  curtain: [0, 0, 256, 512], window: [256, 0, 448, 512], books: [704, 0, 320, 256], spine: [704, 256, 128, 256],
+  chair: [896, 256, 128, 512], plant: [0, 512, 384, 512], bed: [384, 512, 512, 400], cable: [512, 912, 512, 112],
+};
+// Kind 1 shows the night in its glass, 2 takes a moon rim, 3 sits in front of the lamp, soft.
+// A card is: tile, kind, centre x, centre y, half width, half height, z, tint.
+// A negative half width flips the card. Back cards run far to near, then the front cards.
+const CARDS = [
+  ['window', 1, 3.3, 2.3, 0.95, 1.2, -3.38, [1, 1, 1]],
+  ['curtain', 2, 1.8, 2.6, 0.6, 1.6, -3.32, [0.55, 0.68, 0.85]],
+  ['curtain', 2, 4.75, 2.6, -0.6, 1.6, -3.32, [0.55, 0.68, 0.85]],
+  ['bed', 0, 4.4, -0.55, 1.3, 1.05, -2.9, [0.8, 0.85, 1.0]],
+  ['chair', 0, -1.1, 0.0, 0.4, 1.6, -2.4, [0.9, 0.8, 0.7]],
+  ['plant', 0, 3.0, 0.78, 0.6, 0.8, -1.5, [0.55, 0.9, 0.6]],
+  ['books', 0, 1.5, 0.35, 0.5, 0.4, -1.1, [1.0, 0.8, 0.7]],
+  ['spine', 3, -0.7, 0.5, 0.25, 0.5, 2.6, [0.8, 0.7, 0.9]],
+  ['cable', 3, 2.4, 0.2, 1.2, 0.26, 3.0, [0.7, 0.7, 0.7]],
+];
+const CARD_BACK = 7;
+const gf = n => (Number.isInteger(n) ? `${n}.0` : String(n));
+const arr = (type, f) => CARDS.map(f).join(', ');
+// The shader reads the same table the painter uses.
+const CARD_GLSL = `
+#define FNC ${CARDS.length}
+#define FNB ${CARD_BACK}
+const vec4 CG[FNC] = vec4[FNC](${arr('vec4', c => `vec4(${gf(c[2])}, ${gf(c[3])}, ${gf(c[4])}, ${gf(c[5])})`)});
+const vec4 CT[FNC] = vec4[FNC](${arr('vec4', c => {
+  const [x, y, w, h] = TILE[c[0]];
+  return `vec4(${gf(x / AT)}, ${gf(y / AT)}, ${gf((x + w) / AT)}, ${gf((y + h) / AT)})`;
+})});
+const float CZV[FNC] = float[FNC](${arr('float', c => gf(c[6]))});
+const float CK[FNC] = float[FNC](${arr('float', c => gf(c[1]))});
+const vec3 CC[FNC] = vec3[FNC](${arr('vec3', c => `vec3(${c[7].map(gf).join(', ')})`)});
+`;
+// A seeded hash keeps the painted leaves the same on every run.
+const rnd = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+// Albedo sits in red, the window glass in green, coverage in alpha.
+function paintAtlas() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = AT;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  const gr = v => `rgb(${Math.round(v)},0,0)`;
+  const tile = (name, draw) => {
+    const [x, y, w, h] = TILE[name];
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    g.translate(x, y);
+    draw(w, h);
+    g.restore();
+  };
+  const shade = (w, h, a) => {
+    const gd = g.createLinearGradient(0, 0, 0, h);
+    gd.addColorStop(0, 'rgba(0,0,0,0)');
+    gd.addColorStop(1, `rgba(0,0,0,${a})`);
+    g.fillStyle = gd;
+    g.fillRect(0, 0, w, h);
+  };
+  // The inner edge sags in long gathered curves; the hem scallops.
+  tile('curtain', (w, h) => {
+    g.beginPath();
+    g.moveTo(24, 20);
+    g.lineTo(w - 24, 20);
+    for (let y = 20; y <= h - 40; y += 8) g.lineTo(w - 30 - 14 * Math.sin(y * 0.021) - 6 * Math.sin(y * 0.09 + 1), y);
+    for (let x = w - 30; x >= 24; x -= 6) g.lineTo(x, h - 34 - 10 * Math.abs(Math.sin(x * 0.06)));
+    g.closePath();
+    g.clip();
+    for (let x = 0; x < w; x += 3) {
+      g.fillStyle = gr(50 + 80 * (0.5 + 0.5 * Math.sin(x * 0.2 + 1.3 * Math.sin(x * 0.037))));
+      g.fillRect(x, 0, 3, h);
+    }
+    shade(w, h, 0.45);
+  });
+  // Six panes; the green channel marks the glass.
+  tile('window', (w, h) => {
+    g.fillStyle = gr(95);
+    g.fillRect(0, 0, w, h);
+    const pw = (w - 52) / 2, ph = (h - 72) / 3;
+    g.fillStyle = 'rgb(0,255,0)';
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) g.fillRect(20 + c * (pw + 12), 20 + r * (ph + 12), pw, ph);
+    g.fillStyle = gr(140);
+    g.fillRect(0, h - 28, w, 28);
+  });
+  tile('books', (w, h) => {
+    let y = h - 20;
+    [[250, 44, 70], [222, 38, 100], [262, 48, 60], [200, 40, 85]].forEach(([bw, bh, v], i) => {
+      const x = 30 + ((i * 37) % 40);
+      y -= bh;
+      g.fillStyle = gr(v);
+      g.fillRect(x, y, bw, bh);
+      g.fillStyle = gr(v * 0.55);
+      g.fillRect(x + 14, y, 6, bh);
+      g.fillRect(x + bw - 26, y, 6, bh);
+      g.fillStyle = gr(v + 80);
+      g.fillRect(x + bw * 0.4, y + bh * 0.3, bw * 0.2, bh * 0.4);
+    });
+  });
+  tile('plant', (w, h) => {
+    const bx = w / 2, by = h - 120;
+    g.fillStyle = gr(64);
+    g.beginPath();
+    g.moveTo(bx - 70, by);
+    g.lineTo(bx + 70, by);
+    g.lineTo(bx + 52, h - 20);
+    g.lineTo(bx - 52, h - 20);
+    g.closePath();
+    g.fill();
+    g.fillStyle = gr(96);
+    g.fillRect(bx - 78, by - 8, 156, 18);
+    for (let i = 0; i < 17; i++) {
+      const a = (i / 16 - 0.5) * 1.6 + 0.2 * Math.sin(i * 3.1), len = 110 + 110 * rnd(i + 1);
+      const dx = Math.sin(a), dy = -Math.cos(a), cx = bx + dx * len * 0.55, cy = by + dy * len * 0.55;
+      g.strokeStyle = gr(50);
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.quadraticCurveTo(bx + dx * len * 0.2, by + dy * len * 0.45, cx, cy);
+      g.stroke();
+      g.fillStyle = gr(58 + 50 * rnd(i + 5));
+      g.beginPath();
+      g.ellipse(cx + dx * len * 0.2, cy + dy * len * 0.2, len * 0.28, 20 + 12 * rnd(i + 9), Math.atan2(dy, dx), 0, TAU);
+      g.fill();
+      g.strokeStyle = gr(130);
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(cx - dx * len * 0.08, cy - dy * len * 0.08);
+      g.lineTo(cx + dx * len * 0.48, cy + dy * len * 0.48);
+      g.stroke();
+    }
+  });
+  // The duvet hangs over the side; a pillow rests on its top.
+  tile('bed', (w, h) => {
+    g.fillStyle = gr(30);
+    g.fillRect(24, 300, w - 48, 70);
+    g.fillRect(40, 360, 22, 30);
+    g.fillRect(w - 62, 360, 22, 30);
+    g.fillStyle = gr(48);
+    g.fillRect(w - 70, 40, 46, 330);
+    g.save();
+    g.beginPath();
+    g.moveTo(24, 300);
+    g.lineTo(24, 150);
+    g.quadraticCurveTo(160, 100, 300, 130);
+    g.lineTo(w - 70, 150);
+    g.lineTo(w - 70, 300);
+    for (let x = w - 70; x >= 24; x -= 10) g.lineTo(x, 300 + 8 * Math.sin(x * 0.07));
+    g.closePath();
+    g.clip();
+    for (let x = 24; x < w - 70; x += 4) {
+      g.fillStyle = gr(105 + 70 * (0.5 + 0.5 * Math.sin(x * 0.11 + 2 * Math.sin(x * 0.021))));
+      g.fillRect(x, 100, 4, 220);
+    }
+    g.translate(0, 100);
+    shade(w, 220, 0.5);
+    g.translate(0, -100);
+    g.strokeStyle = 'rgba(0,0,0,0.35)';
+    g.lineWidth = 3;
+    for (let k = 0; k < 6; k++) {
+      g.beginPath();
+      g.moveTo(60 + k * 60, 140);
+      g.lineTo(80 + k * 60, 300);
+      g.stroke();
+    }
+    g.restore();
+    g.fillStyle = gr(165);
+    g.beginPath();
+    g.ellipse(120, 120, 95, 38, -0.06, 0, TAU);
+    g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.3)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(40, 122);
+    g.quadraticCurveTo(120, 100, 200, 122);
+    g.stroke();
+  });
+  tile('chair', (w, h) => {
+    g.fillStyle = gr(46);
+    g.fillRect(26, 24, 14, h - 48);
+    g.fillRect(w - 40, 24, 14, h - 48);
+    g.beginPath();
+    g.moveTo(20, 40);
+    g.quadraticCurveTo(w / 2, 10, w - 20, 40);
+    g.lineTo(w - 20, 74);
+    g.quadraticCurveTo(w / 2, 46, 20, 74);
+    g.closePath();
+    g.fill();
+    for (let i = 0; i < 4; i++) g.fillRect(40, 120 + i * 50, w - 80, 18);
+    g.fillRect(14, 360, w - 28, 26);
+    g.fillStyle = gr(95);
+    g.fillRect(37, 24, 3, h - 48);
+    g.fillRect(w - 29, 24, 3, h - 48);
+  });
+  tile('spine', (w, h) => {
+    g.fillStyle = gr(42);
+    g.fillRect(24, 16, w - 48, h - 24);
+    g.fillStyle = gr(95);
+    g.fillRect(24, 34, w - 48, 10);
+    g.fillRect(24, h - 40, w - 48, 10);
+    g.fillStyle = gr(80);
+    g.fillRect(40, 90, w - 80, 60);
+  });
+  tile('cable', () => {
+    g.lineCap = 'round';
+    g.strokeStyle = gr(40);
+    g.lineWidth = 14;
+    g.beginPath();
+    g.moveTo(14, 30);
+    g.bezierCurveTo(140, 100, 300, 10, 430, 64);
+    g.stroke();
+    g.fillStyle = gr(70);
+    g.fillRect(414, 40, 64, 40);
+    g.fillStyle = gr(110);
+    g.fillRect(478, 48, 20, 8);
+    g.fillRect(478, 64, 20, 8);
+  });
+  return g.getImageData(0, 0, AT, AT).data;
+}
+let atlasTex = null, atlasDone = false;
+// A one-pixel stand-in keeps the sampler complete until the far view first opens.
+function atlasInit() {
+  atlasTex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+// The atlas paints and uploads once, on the first cut to the far view.
+function atlasUpload() {
+  if (atlasDone || !gl) return;
+  atlasDone = true;
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, AT, AT, 0, gl.RGBA, gl.UNSIGNED_BYTE, paintAtlas());
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+}
+
 /* ---------- WebGL ---------- */
 const TRI = `#version 300 es
 void main() {
@@ -1053,7 +1302,8 @@ precision highp float;
 uniform vec2 uRes, uRot;
 uniform vec3 uRo, uCx, uCy, uCz, uPool, uKey, uOff;
 uniform vec4 uFoot;
-uniform float uTan, uShift, uPix, uTime, uLight, uHeat, uLift, uCut;
+uniform float uTan, uShift, uPix, uTime, uLight, uHeat, uLift, uFar;
+uniform sampler2D uAtlas;
 uniform int uN, uNN, uNH, uFin, uFill;
 uniform vec3 uF0;
 uniform float uRough, uSpark;
@@ -1263,15 +1513,17 @@ vec3 wallCol(vec3 P) {
   c *= 0.35 + 0.9 * exp(-dot(q, q) * 0.9);
   return c * (1.0 - 0.5 * exp(-P.y * 7.0)) * (0.96 + 0.08 * vnoise(P.xy * 40.0));
 }
-vec3 deskCol(vec3 P, vec3 rd) {
+// wz is the wall depth for the desk's shade; gb blurs the grain at a distance.
+vec3 deskCol(vec3 P, vec3 rd, float wz, float gb) {
   // Dark wood: fine grain running across the desk.
   float grain = vnoise(vec2(P.x * 3.0, P.z * 90.0 + vnoise(P.xz * 6.0) * 4.0));
+  grain = mix(grain, 0.5, gb);
   vec3 alb = vec3(0.085, 0.06, 0.045) * (0.8 + 0.4 * grain);
   vec3 c = alb * (lampLight(P, vec3(0.0, 1.0, 0.0), true) + AMB);
   // The foot's shadow softens and fades as the lamp lifts.
   float rho = length(P.xz - vec2(uFoot.x, 0.0));
   c *= mix(0.3 + 0.7 * min(uLift * 2.5, 1.0), 1.0, smoothstep(uFoot.y * 0.8, uFoot.y * 1.6 + uLift, rho));
-  c *= 1.0 - 0.45 * exp(-(P.z + WZ) * 7.0);
+  c *= 1.0 - 0.45 * exp(-(P.z + wz) * 7.0);
   // The lacquer mirrors the lamp, softly.
   vec4 m = seeLamp(P, vec3(rd.x, -rd.y, rd.z), 0.05 + 0.04 * grain);
   float fr = 0.05 + 0.5 * pow(1.0 - abs(rd.y), 5.0);
@@ -1280,10 +1532,116 @@ vec3 deskCol(vec3 P, vec3 rd) {
 vec3 room(vec3 ro, vec3 rd) {
   float tf = rd.y < -1e-4 ? -ro.y / rd.y : 1e9;
   float tw = rd.z < -1e-4 ? (-WZ - ro.z) / rd.z : 1e9;
-  if (tf < tw) return deskCol(ro + rd * tf, rd);
+  if (tf < tw) return deskCol(ro + rd * tf, rd, WZ, 0.0);
   if (tw < 1e8) return wallCol(ro + rd * tw);
   // Behind the viewer the room is dark, tinted by the lamp.
   return AMB + emit(0.5) * 0.03 * (1.0 - 0.5 * rd.y);
+}
+/* The far view: a second camera, a few lit cards and a thin haze. */
+${SKY}
+${CARD_GLSL}
+const float DZ0 = -1.7;
+const float DZ1 = 3.2;
+const float FLY = -1.6;
+const float FWZ = -3.4;
+const vec3 MOONC = vec3(0.012, 0.018, 0.04);
+// The lamp's colour is the only real light; a wrap term tilts the normal toward it.
+vec3 farLit(vec3 P, vec3 N) {
+  vec3 L = vec3(uOff.x, 0.6 + uOff.y, 0.0) - P;
+  return lampLight(P, normalize(N + 0.6 * normalize(L)), false) * 2.6 + AMB;
+}
+// Haze thickens toward the lamp: a closed form along the ray, with no march.
+// skHaze is a height fog, so it cannot centre on a point.
+float lampHaze(vec3 ro, vec3 rd, float tm) {
+  vec3 oc = vec3(uOff.x, 0.62 + uOff.y, 0.0) - ro;
+  float t0 = dot(oc, rd), b = sqrt(max(dot(oc, oc) - t0 * t0, 0.0) + 0.16);
+  return (atan((tm - t0) / b) - atan(-t0 / b)) / b;
+}
+// One card along the ray: rgb is its lit colour, a its coverage.
+vec4 cardAt(int i, vec3 ro, vec3 rd, float tMax, float lb) {
+  if (abs(rd.z) < 1e-4) return vec4(0.0);
+  float t = (CZV[i] - ro.z) / rd.z;
+  if (t <= 0.0 || t >= tMax) return vec4(0.0);
+  vec3 P = ro + rd * t;
+  vec4 g = CG[i], T = CT[i];
+  vec2 q = vec2((P.x - g.x) / (2.0 * g.z) + 0.5, (P.y - g.y) / (2.0 * g.w) + 0.5);
+  if (q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0) return vec4(0.0);
+  vec2 sz = T.zw - T.xy;
+  vec2 uv = clamp(T.xy + sz * vec2(q.x, 1.0 - q.y), T.xy + 0.002, T.zw - 0.002);
+  // Without derivatives in a branch, the mip comes from the pixel's footprint.
+  float lod = max(log2(max(uPix * t * 1024.0 * sz.x / (2.0 * abs(g.z)), 1.0)), 0.0) + lb;
+  vec4 tx = textureLod(uAtlas, uv, lod);
+  if (tx.a < 0.004) return vec4(0.0);
+  float ps = 2.0 / 1024.0 * exp2(lod);
+  float rx = textureLod(uAtlas, uv + vec2(ps, 0.0), lod).r, ry = textureLod(uAtlas, uv + vec2(0.0, ps), lod).r;
+  // The painted albedo gives a faint wobble to the normal.
+  vec3 N = normalize(vec3(-(rx - tx.r) * 1.2, (ry - tx.r) * 1.2, 1.0));
+  vec3 alb = tx.r * CC[i];
+  float kd = CK[i];
+  vec3 lit = kd > 2.5 ? alb * 0.55 * farLit(P, vec3(N.xy * 0.5, -1.0)) : alb * farLit(P, N);
+  if (kd > 0.5 && kd < 1.5) {
+    // The window looks out on the shared night sky.
+    vec3 d = normalize(vec3(0.35 * (P.x - g.x), 0.35 + 0.3 * (P.y - g.y), -1.0));
+    vec3 sky = skNight(d, normalize(vec3(-0.1, 0.6, -1.0))) + skStarField(d, uTime) * 0.9;
+    lit = mix(lit + alb * MOONC * 0.6, sky * 1.2, tx.g);
+  } else if (kd > 1.5 && kd < 2.5) {
+    // Cool moonlight rims the curtain edge that faces the window.
+    float du = 0.03 * sz.x;
+    float a1 = textureLod(uAtlas, uv + vec2(du, 0.0), lod).a, a2 = textureLod(uAtlas, uv + vec2(2.0 * du, 0.0), lod).a;
+    float rim = tx.a * (1.0 - 0.5 * (a1 + a2));
+    lit += vec3(0.30, 0.42, 0.85) * 0.05 * rim * (0.4 + 2.0 * tx.r) + alb * MOONC * 0.4;
+  }
+  return vec4(lit, tx.a);
+}
+// The camera ray's room: desk, floor and wall, the back cards, then the haze.
+vec3 roomFar(vec3 ro, vec3 rd) {
+  float tw = rd.z < -1e-4 ? (FWZ - ro.z) / rd.z : 1e9;
+  float tb = tw;
+  vec3 col = vec3(0.0);
+  bool done = false;
+  if (rd.y < -1e-4) {
+    float td = -ro.y / rd.y;
+    vec3 P = ro + rd * td;
+    if (P.z > DZ0 && P.z < DZ1) {
+      // The desk fades out toward the viewer.
+      tb = td;
+      done = true;
+      col = deskCol(P, rd, 40.0, clamp(td * 0.25 - 0.3, 0.0, 1.0)) * (1.0 - smoothstep(DZ1 - 1.0, DZ1, P.z));
+    } else if (P.z >= DZ1) {
+      // Below the front edge the desk's apron is dark.
+      tb = td;
+      done = true;
+      col = AMB;
+    } else {
+      float tf = (FLY - ro.y) / rd.y;
+      if (tf < tw) {
+        vec3 F = ro + rd * tf;
+        tb = tf;
+        done = true;
+        col = vec3(0.06, 0.045, 0.035) * (0.8 + 0.4 * vnoise(vec2(F.x * 3.0, F.z * 8.0))) * farLit(F, vec3(0.0, 1.0, 0.0));
+      }
+    }
+  }
+  if (!done) {
+    vec3 W = ro + rd * tw;
+    col = vec3(0.2, 0.19, 0.185) * farLit(W, vec3(0.0, 0.0, 1.0)) * (0.85 + 0.3 * vnoise(W.xy * 3.0));
+    // A trace of moon falls on the wall around the window.
+    col += MOONC * exp(-length(W.xy - vec2(3.3, 2.3)) * 0.45);
+  }
+  for (int i = 0; i < FNB; i++) {
+    vec4 c = cardAt(i, ro, rd, tb, 0.0);
+    col = mix(col, c.rgb, c.a);
+  }
+  // The air glows in the lamp's colour near the lamp.
+  return col + emit(0.6) * 0.008 * lampHaze(ro, rd, tb);
+}
+// The soft cards in front of the lamp go over everything, out of focus.
+vec3 farFront(vec3 col, vec3 ro, vec3 rd) {
+  for (int i = FNB; i < FNC; i++) {
+    vec4 c = cardAt(i, ro, rd, 1e9, 2.4);
+    col = mix(col, c.rgb, c.a);
+  }
+  return col;
 }
 // Liquid metal: the wax mirrors the room and the bulb.
 vec3 shadeMirror(vec3 p, vec3 rd, vec3 n) {
@@ -1488,12 +1846,9 @@ void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / (0.5 * uRes.y);
   // The lens shifts up or down, so the lamp clears the controls.
   vec3 rw = normalize(uCz + uTan * (uv.x * uCx + (uv.y - uShift) * uCy));
-  // The cut view drops the room; only the lamp keeps its pixels.
-  vec3 col = uCut > 0.5 ? vec3(0.0) : room(uRo, rw);
+  vec3 col = uFar > 0.5 ? roomFar(uRo, rw) : room(uRo, rw);
   vec3 ro = toLamp(uRo), rd = turn(rw);
   vec2 tb = cyl(ro, rd, 0.226, -0.005, 1.215);
-  vec3 lcut = vec3(0.0);
-  float cov = 0.0;
   if (tb.x < tb.y) {
     float t = tb.x, best = 1e9, bt = 0.0;
     bool hit = false;
@@ -1511,16 +1866,13 @@ void main() {
       vec3 p = ro + rd * t;
       vec3 lc = sdGlass(p, 0.0) < sdMetal(p) ? shadeGlass(p, rd, t) : shadeMetal(p, rd);
       col = mix(col, lc, a);
-      lcut = lc;
-      cov = a;
     }
   }
+  if (uFar > 0.5) col = farFront(col, uRo, rw);
   vec2 v = gl_FragCoord.xy / uRes - 0.5;
-  // The cut view keeps the lamp alone, premultiplied, with no vignette.
-  if (uCut > 0.5) col = lcut;
-  col = ouAces(col * 1.05) * (uCut > 0.5 ? 1.0 : 1.0 - 0.3 * dot(v, v));
-  vec3 sc = srgb(col) + (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0;
-  o = uCut > 0.5 ? vec4(sc * cov, cov) : vec4(sc, 1.0);
+  // The far shot vignettes harder, so the room falls away into dark.
+  col = ouAces(col * 1.05) * (1.0 - mix(0.3, 0.5, uFar) * dot(v, v));
+  o = vec4(srgb(col) + (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0, 1.0);
 }`;
 // Boblets draw as lit points over the finished picture.
 const BOB_VS = `#version 300 es
@@ -1595,7 +1947,7 @@ void main() {
 let gl = null, prog = null, bprog = null, U = {}, UB2 = {}, vao = null, bvao = null, bbuf = null, ready = false;
 const UB = new Float32Array(4 * MAXB), UE = new Float32Array(4 * MAXB);
 const UNA = new Float32Array(4 * MAXG), UNB = new Float32Array(4 * MAXG), UH = new Float32Array(4 * MAXG), UEM = new Float32Array(12);
-const UNIFORMS = ['uRes', 'uRot', 'uFoot', 'uLift', 'uRo', 'uCx', 'uCy', 'uCz', 'uPool', 'uKey', 'uOff', 'uTan', 'uShift', 'uPix', 'uTime', 'uLight', 'uHeat', 'uCut',
+const UNIFORMS = ['uRes', 'uRot', 'uFoot', 'uLift', 'uRo', 'uCx', 'uCy', 'uCz', 'uPool', 'uKey', 'uOff', 'uTan', 'uShift', 'uPix', 'uTime', 'uLight', 'uHeat', 'uFar', 'uAtlas',
   'uN', 'uNN', 'uNH', 'uB', 'uE', 'uNa', 'uNb', 'uH', 'uEm', 'uHot', 'uCool', 'uLiq', 'uAbs', 'uGlow', 'uF0', 'uRough', 'uSpark', 'uFin', 'uFill'];
 const BOB_UNIFORMS = ['uRes', 'uRot', 'uRo', 'uCx', 'uCy', 'uCz', 'uOff', 'uCamL', 'uHot', 'uCool', 'uAbs', 'uTan', 'uShift', 'uLight', 'uN', 'uB', 'uE'];
 async function link(vs, fs, par) {
@@ -1615,20 +1967,15 @@ async function link(vs, fs, par) {
   return p;
 }
 async function initGL() {
-  gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('WebGL 2 unavailable');
   const par = gl.getExtension('KHR_parallel_shader_compile');
   [prog, bprog] = await Promise.all([link(TRI, FS, par), link(BOB_VS, BOB_FS, par)]);
   for (const n of UNIFORMS) U[n] = gl.getUniformLocation(prog, n);
   for (const n of BOB_UNIFORMS) UB2[n] = gl.getUniformLocation(bprog, n);
-  // The camera never moves; the lamp does.
-  for (const [p, L] of [[prog, U], [bprog, UB2]]) {
-    gl.useProgram(p);
-    gl.uniform3fv(L.uRo, CAM.pos);
-    gl.uniform3fv(L.uCx, CX);
-    gl.uniform3fv(L.uCy, CY);
-    gl.uniform3fv(L.uCz, CZ);
-  }
+  atlasInit();
+  gl.useProgram(prog);
+  gl.uniform1i(U.uAtlas, 0);
   vao = gl.createVertexArray();
   bvao = gl.createVertexArray();
   bbuf = gl.createBuffer();
@@ -1649,9 +1996,11 @@ let scaleI = 0, light = 1;
 // The lamp fills the band between the bar parts over its column.
 // Narrow stages pull the camera back to fit the width.
 function frameLamp(w, h) {
+  // The far camera is fixed and ignores the bar parts.
+  if (view.far) { farFrame(w, h); return; }
+  aimCam([...NEAR.pos], [...NEAR.at]);
   // The shell gives each bar part's box in stage pixels.
-  // The lamp card has no bar parts over it.
-  const rects = view.far ? [] : ui.cover().rects || [];
+  const rects = ui.cover().rects || [];
   let t = Math.max(0.58, 0.42 / (w / h)) / CAMD, top = 24, bot = 24;
   for (let pass = 0; pass < 2; pass++) {
     const col = (0.24 / (t * CAMD)) * (h / 2);
@@ -1669,17 +2018,23 @@ function frameLamp(w, h) {
   // The lamp runs from -0.03 to 1.27, room for a flipped base.
   lens = (bot - top) / h - (0.62 - CAM.at[1]) / (t * CAMD);
 }
+// The far camera sits low and long: the lamp stands a third of the frame, left of centre.
+const FAR = { tan: 0.2, dist: 9, y: 0.22, half: 1.8, base: 0.16, side: 0.4 };
+function farFrame(w, h) {
+  const asp = Math.min(Math.max(w / h, 0.7), 2.4);
+  // The desk line sits near the bottom; the camera looks slightly up.
+  const cx = FAR.side * asp * FAR.half, cy = FAR.half * (1 - 2 * FAR.base);
+  aimCam([cx, FAR.y, FAR.dist], [cx, cy, 0]);
+  tanF = FAR.tan;
+  lens = 0;
+}
 function fit() {
-  const pw = panel.clientWidth, ph = panel.clientHeight;
-  if (!pw || !ph) return;
-  // The far view sizes the lamp card, not the panel.
-  const { w, h } = view.far ? farLayout(pw, ph) : { w: pw, h: ph };
+  const w = panel.clientWidth, h = panel.clientHeight;
+  if (!w || !h) return;
   W = w;
   H = h;
   rect = null;
   frameLamp(w, h);
-  if (view.far) farPlace(pw, ph);
-  else if (canvas.style.cssText) canvas.style.cssText = '';
   // High renders at full resolution until slow frames step it down.
   // Its first step is Standard; later steps follow the scale table.
   const high = quality() === 'high';
@@ -1726,7 +2081,12 @@ function render() {
   const c = Math.cos(lamp.th), s = Math.sin(lamp.th);
   gl.viewport(0, 0, cw, ch);
   gl.useProgram(prog);
-  gl.uniform1f(U.uCut, view.far ? 1 : 0);
+  // The camera changes with the view, so its basis uploads with each frame.
+  gl.uniform3fv(U.uRo, CAM.pos);
+  gl.uniform3fv(U.uCx, CX);
+  gl.uniform3fv(U.uCy, CY);
+  gl.uniform3fv(U.uCz, CZ);
+  gl.uniform1f(U.uFar, view.far ? 1 : 0);
   gl.uniform2f(U.uRes, cw, ch);
   gl.uniform2f(U.uRot, c, s);
   // The foot is the base, or the cap once the lamp stands upside down.
@@ -1769,6 +2129,10 @@ function render() {
   }
   const camL = toLamp(CAM.pos[0], CAM.pos[1]);
   gl.useProgram(bprog);
+  gl.uniform3fv(UB2.uRo, CAM.pos);
+  gl.uniform3fv(UB2.uCx, CX);
+  gl.uniform3fv(UB2.uCy, CY);
+  gl.uniform3fv(UB2.uCz, CZ);
   gl.uniform2f(UB2.uRes, cw, ch);
   gl.uniform2f(UB2.uRot, c, s);
   gl.uniform3f(UB2.uOff, lamp.x, lamp.y, 0);
@@ -1786,524 +2150,17 @@ function render() {
   gl.bindBuffer(gl.ARRAY_BUFFER, bbuf);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, BUF, 0, nb * BUF_N);
   gl.enable(gl.BLEND);
-  // The canvas is premultiplied, so alpha blends separately.
-  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.drawArrays(gl.POINTS, 0, nb);
   gl.disable(gl.BLEND);
 }
 
-/* ---------- the far shot: painted cards around the live lamp ---------- */
-// The shot is drawn in a 1600 by 900 frame; the panel crops it from the centre.
-const SW = 1600, SH = 900, DESK = [480, 598];
-const far = { s: 1, ox: 0, oy: 0, p: 1, key: '', bg: null, mo: null, fg: null, G: [255, 190, 120], motes: [], t: 0 };
-function seeded(n) {
-  let s = n;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
-}
-// The lamp light takes the glow colour of the palette the shader uses.
-function glowRGB() {
-  const g = PALS[fill ? FILLS[fill - 1] : palName].slice(12, 15), m = Math.max(g[0], g[1], g[2], 1e-3);
-  return g.map(v => Math.round(255 * clamp(1.055 * Math.pow(v / m, 1 / 2.4) - 0.055)));
-}
-const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-const poly = (x, pts) => {
-  x.beginPath();
-  pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
-  x.closePath();
-};
-const fillPoly = (x, pts, c) => { poly(x, pts); x.fillStyle = c; x.fill(); };
-const oval = (x, cx, cy, rx, ry, c) => { x.fillStyle = c; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, TAU); x.fill(); };
-// The moon shaft leans left as it falls from a window pane.
-const shaft = (x0, x1, y1) => [[x0, 450], [x1, 450], [x1 - 0.9 * (y1 - 450), y1], [x0 - 0.9 * (y1 - 450), y1]];
-const SHAFTS = [shaft(880, 1073, 1000), shaft(1087, 1280, 1000)];
-function farInit() {
-  if (far.bg) return;
-  const mk = z => {
-    const c = document.createElement('canvas');
-    c.className = 'card';
-    c.style.zIndex = z;
-    c.setAttribute('aria-hidden', 'true');
-    return c;
-  };
-  far.bg = mk(1);
-  far.mo = mk(3);
-  far.fg = mk(4);
-  panel.insertBefore(far.bg, canvas);
-  canvas.after(far.mo, far.fg);
-}
-// The lamp card is sized so the lamp stands a fifth of the shot tall.
-function farLayout(pw, ph) {
-  const s = Math.max(pw / SW, Math.min(ph / SH, pw / (SW * 0.5)));
-  far.s = s;
-  far.ox = (pw - SW * s) / 2;
-  far.oy = (ph - SH * s) / 2;
-  const lampH = 0.2 * SH * s, h = lampH / (1 - 48 / (lampH / 0.78));
-  return { w: Math.max(40, Math.round(h * 0.7)), h: Math.round(h) };
-}
-// The desk plane meets the card at the row where world y is zero.
-function deskPy() {
-  let lo = 0, hi = H * 2;
-  for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2;
-    if (worldAt(rayAt(W / 2, mid), 0)[1] > 0) lo = mid;
-    else hi = mid;
-  }
-  return lo;
-}
-function farPlace(pw, ph) {
-  const x = far.ox + DESK[0] * far.s, y = far.oy + DESK[1] * far.s;
-  Object.assign(canvas.style, { inset: 'auto', left: `${Math.round(x - W / 2)}px`, top: `${Math.round(y - deskPy())}px`, width: `${W}px`, height: `${H}px` });
-  // The cards repaint only when the size or the palette changes.
-  const key = `${pw}x${ph}${palName}${fill}`;
-  if (key === far.key) return;
-  far.key = key;
-  paintFar(pw, ph);
-}
-function paintFar(pw, ph) {
-  const p = Math.min(devicePixelRatio || 1, 2), G = glowRGB();
-  far.p = p;
-  far.G = G;
-  for (const c of [far.bg, far.mo, far.fg]) {
-    c.width = Math.round(pw * p);
-    c.height = Math.round(ph * p);
-  }
-  for (const [c, draw] of [[far.bg, paintBack], [far.fg, paintFront]]) {
-    const x = c.getContext('2d');
-    x.setTransform(p * far.s, 0, 0, p * far.s, p * far.ox, p * far.oy);
-    draw(x, G);
-  }
-  drawMotes(0);
-}
-// The back card: room, window, moon shaft, desk and bed, all flat two-tone shapes.
-function paintBack(x, G) {
-  const R = seeded(7);
-  x.fillStyle = '#0f0d28';
-  x.fillRect(-3000, -3000, 7600, 7000);
-  x.fillStyle = '#1f1f4e';
-  x.fillRect(150, 90, 1300, 550);
-  x.fillStyle = '#191842';
-  x.fillRect(150, 90, 65, 550);
-  x.fillRect(1385, 90, 65, 550);
-  x.fillRect(150, 90, 1300, 38);
-  x.fillRect(150, 560, 1300, 80);
-  x.fillStyle = '#2b2b63';
-  x.fillRect(150, 556, 1300, 5);
-  // Window: sky, stars, moon, three city bands, a power line.
-  x.save();
-  x.beginPath();
-  x.rect(880, 120, 400, 330);
-  x.clip();
-  const sky = x.createLinearGradient(0, 120, 0, 450);
-  sky.addColorStop(0, '#080c2c');
-  sky.addColorStop(0.65, '#171a5a');
-  sky.addColorStop(1, '#3d3a80');
-  x.fillStyle = sky;
-  x.fillRect(880, 120, 400, 330);
-  x.fillStyle = '#e9ecff';
-  for (let i = 0; i < 16; i++) {
-    x.globalAlpha = 0.5 + R() * 0.5;
-    x.beginPath();
-    x.arc(890 + R() * 380, 128 + R() * 150, 0.8 + R() * 1.6, 0, TAU);
-    x.fill();
-  }
-  x.globalAlpha = 1;
-  for (const [r, a] of [[108, 0.05], [80, 0.09]]) oval(x, 1180, 225, r, r, `rgba(190,205,255,${a})`);
-  oval(x, 1180, 225, 52, 52, '#d3d2c6');
-  x.save();
-  x.beginPath();
-  x.arc(1180, 225, 52, 0, TAU);
-  x.clip();
-  oval(x, 1171, 216, 50, 50, '#f4f0dc');
-  oval(x, 1160, 210, 7, 7, '#d9d7c8');
-  oval(x, 1182, 238, 5, 5, '#d9d7c8');
-  x.restore();
-  const band = (base, hmin, hmax, wmin, wmax, col, lit) => {
-    for (let bx = 870; bx < 1290;) {
-      const bw = wmin + R() * (wmax - wmin), bh = hmin + R() * (hmax - hmin);
-      x.fillStyle = col;
-      x.fillRect(bx, base - bh, bw, bh + 80);
-      if (R() < 0.4) fillPoly(x, [[bx, base - bh], [bx + bw / 2, base - bh - 8 - R() * 8], [bx + bw, base - bh]], col);
-      for (let wy = base - bh + 8; lit && wy < base - 6; wy += 14) {
-        for (let wx = bx + 5; wx < bx + bw - 8; wx += 12) {
-          if (R() >= lit) continue;
-          x.fillStyle = R() < 0.7 ? '#ffd27a' : '#ffb35c';
-          x.fillRect(wx, wy, 4, 6);
-        }
-      }
-      bx += bw + R() * 4;
-    }
-  };
-  band(400, 14, 50, 22, 44, '#2a2e6e', 0);
-  band(425, 20, 70, 26, 50, '#1b1e55', 0.12);
-  band(452, 14, 52, 34, 64, '#0f1038', 0.08);
-  x.fillStyle = '#07071e';
-  x.fillRect(1236, 262, 7, 200);
-  x.fillRect(1218, 276, 44, 5);
-  x.strokeStyle = '#07071e';
-  x.lineWidth = 2;
-  for (const dy of [0, 18]) {
-    x.beginPath();
-    x.moveTo(870, 300 + dy);
-    x.quadraticCurveTo(1075, 372 + dy, 1290, 296 + dy);
-    x.stroke();
-  }
-  fillPoly(x, [[900, 450], [960, 450], [1060, 120], [1000, 120]], 'rgba(255,255,255,0.05)');
-  fillPoly(x, [[980, 450], [1000, 450], [1100, 120], [1080, 120]], 'rgba(255,255,255,0.05)');
-  x.restore();
-  // Frame, a lit edge on each bar, sill, rod and curtains.
-  x.strokeStyle = '#100e2a';
-  x.lineWidth = 16;
-  x.strokeRect(872, 112, 416, 346);
-  x.fillStyle = '#100e2a';
-  x.fillRect(1074, 120, 12, 330);
-  x.fillRect(880, 296, 400, 10);
-  x.fillStyle = '#3a4590';
-  x.fillRect(1086, 120, 2, 330);
-  x.fillRect(880, 294, 400, 2);
-  x.fillStyle = '#2e2c66';
-  x.fillRect(852, 452, 456, 18);
-  x.fillStyle = '#6677bb';
-  x.fillRect(852, 452, 456, 3);
-  const curtain = (xa, dir) => {
-    x.fillStyle = '#2a2262';
-    x.beginPath();
-    x.moveTo(xa, 100);
-    x.lineTo(xa + 64 * dir, 100);
-    x.bezierCurveTo(xa + 84 * dir, 200, xa + 36 * dir, 330, xa + 70 * dir, 470);
-    x.lineTo(xa, 470);
-    x.closePath();
-    x.fill();
-    x.strokeStyle = '#3a2f7a';
-    x.lineWidth = 6;
-    for (const k of [18, 40]) {
-      x.beginPath();
-      x.moveTo(xa + k * dir, 104);
-      x.bezierCurveTo(xa + (k + 18) * dir, 210, xa + (k - 20) * dir, 330, xa + (k + 14) * dir, 466);
-      x.stroke();
-    }
-  };
-  curtain(842, 1);
-  curtain(1318, -1);
-  x.fillStyle = '#0f0e26';
-  x.fillRect(820, 96, 600, 6);
-  // Posters: paper, a warm sun, two hill tones.
-  x.fillStyle = '#44447f';
-  x.fillRect(190, 190, 100, 150);
-  oval(x, 240, 245, 20, 20, '#e9a86f');
-  fillPoly(x, [[190, 340], [190, 290], [225, 265], [262, 300], [290, 280], [290, 340]], '#2c2c66');
-  fillPoly(x, [[190, 340], [210, 305], [240, 320], [270, 298], [290, 340]], '#1e1e50');
-  x.fillStyle = '#3a3c78';
-  x.fillRect(560, 230, 66, 96);
-  x.fillStyle = '#5560a8';
-  for (let i = 0; i < 4; i++) x.fillRect(570, 244 + i * 20, 46 - i * 8, 6);
-  x.fillStyle = 'rgba(230,220,190,0.5)';
-  for (const [tx, ty] of [[210, 186], [262, 186], [580, 226]]) x.fillRect(tx, ty, 14, 8);
-  // Shelf: books with a lit right edge toward the lamp.
-  x.fillStyle = '#241b44';
-  x.fillRect(168, 452, 176, 8);
-  x.fillRect(190, 460, 6, 20);
-  x.fillRect(318, 460, 6, 20);
-  const cols = ['#5b3f7a', '#2f6a7a', '#7a4a52', '#3f4f8a', '#8a7a4a', '#4a2f5a'];
-  for (let bx = 176; bx < 320;) {
-    const bw = 10 + R() * 9, bh = 34 + R() * 26;
-    x.fillStyle = cols[(R() * cols.length) | 0];
-    x.fillRect(bx, 452 - bh, bw, bh);
-    x.fillStyle = rgba(G, 0.45);
-    x.fillRect(bx + bw - 3, 452 - bh, 3, bh);
-    bx += bw + 1.5;
-  }
-  // Hanging plant: rope, pot lit on the lamp side, trailing leaves.
-  x.strokeStyle = '#0e0d26';
-  x.lineWidth = 2;
-  x.beginPath();
-  x.moveTo(716, 90);
-  x.lineTo(730, 200);
-  x.moveTo(744, 90);
-  x.lineTo(730, 200);
-  x.stroke();
-  fillPoly(x, [[702, 204], [758, 204], [750, 242], [710, 242]], '#2c2060');
-  fillPoly(x, [[702, 204], [714, 204], [718, 242], [710, 242]], rgba(G, 0.55));
-  const leaf = (x0, y0, x1, y1, w, c) => {
-    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (-(y1 - y0) / l) * w, ny = ((x1 - x0) / l) * w;
-    x.fillStyle = c;
-    x.beginPath();
-    x.moveTo(x0, y0);
-    x.quadraticCurveTo(mx + nx, my + ny, x1, y1);
-    x.quadraticCurveTo(mx - nx, my - ny, x0, y0);
-    x.fill();
-  };
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 8 - 0.5) * 2.4, len = 70 + R() * 90;
-    leaf(730 + a * 14, 238, 730 + a * 52 + (R() - 0.5) * 20, 236 + len, 7 + R() * 4, a < -0.3 ? '#2b7a78' : i % 2 ? '#16445a' : '#1d5c66');
-  }
-  // Lamp light on the wall: a small pool inside a larger, fainter ring.
-  x.save();
-  x.beginPath();
-  x.rect(150, 90, 1300, 510);
-  x.clip();
-  x.globalCompositeOperation = 'screen';
-  x.fillStyle = rgba(G, 0.1);
-  x.beginPath();
-  x.roundRect(240, 120, 480, 490, [210, 210, 0, 0]);
-  x.fill();
-  x.fillStyle = rgba(G, 0.2);
-  x.beginPath();
-  x.roundRect(350, 220, 260, 390, [120, 120, 0, 0]);
-  x.fill();
-  x.restore();
-  // Floor: planks fan toward the back wall; the moon shaft falls across it.
-  x.save();
-  x.beginPath();
-  x.rect(150, 640, 1300, 150);
-  x.clip();
-  x.fillStyle = '#14123a';
-  x.fillRect(150, 640, 1300, 150);
-  const fan = (xs, y) => 800 + ((xs - 800) * (y - 300)) / 490;
-  for (let i = -3; i < 16; i += 2) fillPoly(x, [[fan(-200 + i * 130, 640), 640], [fan(-70 + i * 130, 640), 640], [-70 + i * 130, 790], [-200 + i * 130, 790]], '#171540');
-  x.globalCompositeOperation = 'screen';
-  for (const s of SHAFTS) fillPoly(x, s, 'rgba(120,160,255,0.22)');
-  x.restore();
-  x.fillStyle = '#2a2a60';
-  x.fillRect(150, 626, 1300, 14);
-  x.fillStyle = '#3b3d82';
-  x.fillRect(150, 626, 1300, 2);
-  // Desk: legs, a lower shelf, the top, the lamp's contact patch.
-  fillPoly(x, [[270, 770], [750, 770], [790, 792], [240, 792]], 'rgba(5,4,16,0.4)');
-  x.fillStyle = '#1a1440';
-  x.fillRect(312, 628, 16, 146);
-  x.fillRect(672, 628, 16, 146);
-  x.fillStyle = '#241c4c';
-  x.fillRect(326, 708, 348, 9);
-  x.fillStyle = '#352a62';
-  x.fillRect(346, 668, 76, 40);
-  x.fillStyle = '#2b2150';
-  x.fillRect(346, 668, 76, 8);
-  x.fillStyle = '#241c4c';
-  x.fillRect(284, 606, 432, 22);
-  fillPoly(x, [[300, 590], [700, 590], [716, 606], [284, 606]], '#3a3070');
-  x.save();
-  x.globalCompositeOperation = 'screen';
-  fillPoly(x, [[400, 590], [560, 590], [590, 606], [370, 606]], rgba(G, 0.28));
-  x.restore();
-  oval(x, DESK[0], DESK[1], 62, 9, 'rgba(4,3,14,0.55)');
-  oval(x, DESK[0], DESK[1] + 1, 40, 5, rgba(G, 0.22));
-  const rim = x.createLinearGradient(284, 0, 716, 0);
-  rim.addColorStop(0, rgba(G, 0));
-  rim.addColorStop(0.45, rgba(G, 0.95));
-  rim.addColorStop(0.55, rgba(G, 0.95));
-  rim.addColorStop(1, rgba(G, 0));
-  x.strokeStyle = rim;
-  x.lineWidth = 3;
-  x.beginPath();
-  x.moveTo(284, 606);
-  x.lineTo(716, 606);
-  x.stroke();
-  // Books on the desk, a mug beside the lamp; each lit on the edge toward it.
-  for (const [bx, by, bw, bh, c] of [[326, 572, 72, 18, '#4a2f6a'], [332, 556, 62, 16, '#2f5a7a'], [330, 542, 58, 14, '#7a4a52']]) {
-    x.fillStyle = c;
-    x.fillRect(bx, by, bw, bh);
-    x.fillStyle = rgba(G, 0.6);
-    x.fillRect(bx + bw - 4, by, 4, bh);
-  }
-  oval(x, 650, 600, 24, 4, 'rgba(4,3,14,0.5)');
-  x.strokeStyle = '#2a2766';
-  x.lineWidth = 5;
-  x.beginPath();
-  x.arc(668, 578, 9, -Math.PI / 2, Math.PI / 2);
-  x.stroke();
-  x.fillStyle = '#2a2766';
-  x.beginPath();
-  x.roundRect(630, 558, 36, 40, [3, 3, 8, 8]);
-  x.fill();
-  x.fillStyle = rgba(G, 0.85);
-  x.beginPath();
-  x.roundRect(630, 558, 8, 40, [3, 0, 0, 8]);
-  x.fill();
-  oval(x, 648, 558, 18, 4, '#171540');
-  // Bed: headboard, two pillows, a rumpled duvet and a footboard, lit by the moon.
-  x.fillStyle = '#251a46';
-  x.fillRect(990, 500, 460, 140);
-  x.fillStyle = '#3b3070';
-  x.fillRect(990, 500, 460, 3);
-  const pillows = [[1020, 505, 190, 78, 34], [1240, 495, 200, 86, 36]];
-  for (const [px, py, pw, ph, r] of pillows) {
-    x.save();
-    x.beginPath();
-    x.roundRect(px, py, pw, ph, r);
-    x.clip();
-    x.fillStyle = '#7d86c0';
-    x.fillRect(px, py, pw, ph);
-    x.fillStyle = '#585fa0';
-    x.fillRect(px, py + ph * 0.6, pw, ph);
-    x.restore();
-  }
-  const duvet = () => {
-    x.beginPath();
-    x.moveTo(955, 720);
-    x.bezierCurveTo(950, 640, 1000, 590, 1090, 585);
-    x.bezierCurveTo(1150, 582, 1190, 560, 1260, 566);
-    x.bezierCurveTo(1340, 572, 1400, 590, 1450, 600);
-    x.lineTo(1450, 745);
-    x.lineTo(955, 745);
-    x.closePath();
-  };
-  x.save();
-  duvet();
-  x.fillStyle = '#4a4d94';
-  x.fill();
-  x.clip();
-  x.fillStyle = '#2f3274';
-  x.beginPath();
-  x.moveTo(940, 660);
-  x.bezierCurveTo(1040, 650, 1110, 680, 1190, 668);
-  x.bezierCurveTo(1270, 656, 1360, 690, 1460, 668);
-  x.lineTo(1460, 800);
-  x.lineTo(940, 800);
-  x.fill();
-  for (const [fx, fy] of [[1010, 610], [1150, 590], [1300, 585]]) {
-    x.strokeStyle = '#262866';
-    x.lineWidth = 5;
-    x.beginPath();
-    x.moveTo(fx, fy);
-    x.quadraticCurveTo(fx + 40, fy + 40, fx + 20, fy + 90);
-    x.stroke();
-    x.strokeStyle = '#5a5ea8';
-    x.lineWidth = 2;
-    x.beginPath();
-    x.moveTo(fx - 5, fy);
-    x.quadraticCurveTo(fx + 35, fy + 40, fx + 15, fy + 90);
-    x.stroke();
-  }
-  x.restore();
-  // The moon shaft lies across the pillows and the duvet.
-  x.save();
-  x.beginPath();
-  for (const [px, py, pw, ph, r] of pillows) x.roundRect(px, py, pw, ph, r);
-  x.moveTo(955, 720);
-  x.bezierCurveTo(950, 640, 1000, 590, 1090, 585);
-  x.bezierCurveTo(1150, 582, 1190, 560, 1260, 566);
-  x.bezierCurveTo(1340, 572, 1400, 590, 1450, 600);
-  x.lineTo(1450, 745);
-  x.lineTo(955, 745);
-  x.closePath();
-  x.clip();
-  x.globalCompositeOperation = 'screen';
-  for (const s of SHAFTS) fillPoly(x, s, 'rgba(150,190,255,0.3)');
-  x.restore();
-  x.strokeStyle = rgba(G, 0.45);
-  x.lineWidth = 3;
-  x.beginPath();
-  x.moveTo(955, 720);
-  x.bezierCurveTo(950, 640, 1000, 590, 1090, 585);
-  x.stroke();
-  x.fillStyle = '#1d1540';
-  x.fillRect(955, 740, 495, 50);
-  x.fillStyle = '#3a3070';
-  x.fillRect(955, 740, 495, 3);
-}
-// The front card: the section line, and a desk chair in black with a rim toward the lamp.
-function paintFront(x, G) {
-  x.fillStyle = '#06050f';
-  x.beginPath();
-  x.moveTo(176, 692);
-  x.bezierCurveTo(166, 600, 168, 520, 190, 478);
-  x.bezierCurveTo(200, 474, 206, 482, 204, 492);
-  x.bezierCurveTo(204, 560, 206, 630, 204, 692);
-  x.closePath();
-  x.fill();
-  x.beginPath();
-  x.roundRect(172, 690, 168, 28, 12);
-  x.fill();
-  x.fillRect(248, 716, 14, 58);
-  x.strokeStyle = '#06050f';
-  x.lineWidth = 8;
-  x.lineCap = 'round';
-  for (const dx of [-80, 0, 80]) {
-    x.beginPath();
-    x.moveTo(255, 774);
-    x.lineTo(255 + dx, 788);
-    x.stroke();
-    oval(x, 255 + dx, 792, 7, 7, '#06050f');
-  }
-  x.strokeStyle = rgba(G, 0.6);
-  x.lineWidth = 3;
-  x.beginPath();
-  x.moveTo(204, 500);
-  x.bezierCurveTo(207, 560, 207, 630, 205, 686);
-  x.moveTo(250, 690);
-  x.lineTo(334, 690);
-  x.stroke();
-  x.lineCap = 'butt';
-  // The cut walls and floor frame the room as a thick dark section line.
-  x.fillStyle = '#050410';
-  x.beginPath();
-  x.rect(114, 54, 1372, 782);
-  x.rect(150, 90, 1300, 700);
-  x.fill('evenodd');
-  x.strokeStyle = '#34327a';
-  x.lineWidth = 2;
-  x.strokeRect(124, 64, 1352, 762);
-}
-// Dust motes drift in the moon shaft and near the lamp; the lamp's frame loop moves them.
-function spawnMote(m) {
-  if (Math.random() < 0.6) {
-    const y = rand(320, 760);
-    m.k = 0;
-    m.x = 880 - 0.9 * (y - 450) + rand(0, 400);
-    m.y = y;
-  } else {
-    m.k = 1;
-    m.x = DESK[0] + rand(-190, 190);
-    m.y = rand(230, 590);
-  }
-  m.vx = rand(-3, 3);
-  m.vy = rand(-5, 1);
-  m.r = rand(1.2, 2.8);
-  m.ph = rand(0, TAU);
-  m.age = 0;
-}
-function drawMotes(dt) {
-  const c = far.mo;
-  if (!c || !c.width) return;
-  const x = c.getContext('2d'), p = far.p;
-  far.t += dt;
-  while (far.motes.length < 28) {
-    const m = {};
-    spawnMote(m);
-    m.age = 1;
-    far.motes.push(m);
-  }
-  x.setTransform(1, 0, 0, 1, 0, 0);
-  x.clearRect(0, 0, c.width, c.height);
-  x.setTransform(p * far.s, 0, 0, p * far.s, p * far.ox, p * far.oy);
-  for (const m of far.motes) {
-    m.x += (m.vx + 5 * Math.sin(far.t * 0.4 + m.ph)) * dt;
-    m.y += (m.vy + 3 * Math.cos(far.t * 0.3 + m.ph)) * dt;
-    m.age = Math.min(1, m.age + dt * 0.5);
-    let f;
-    if (m.k === 0) {
-      const xl = 880 - 0.9 * (m.y - 450);
-      f = Math.min(sstep(0, 40, m.x - xl), sstep(0, 40, xl + 400 - m.x), sstep(300, 360, m.y), sstep(770, 700, m.y));
-    } else f = 1 - sstep(120, 200, Math.hypot(m.x - DESK[0], (m.y - 420) * 1.2));
-    if (f <= 0.01) {
-      spawnMote(m);
-      continue;
-    }
-    const a = 0.7 * f * m.age * (0.55 + 0.45 * Math.sin(far.t * 1.3 + m.ph * 3));
-    x.fillStyle = m.k ? rgba(far.G, a) : `rgba(190,215,255,${a})`;
-    x.beginPath();
-    x.arc(m.x, m.y, m.r, 0, TAU);
-    x.fill();
-  }
-}
-// The cut: the lamp card and the painted shot swap in, with no camera move.
+// The cut swaps the camera in one frame, with no ease.
 function setFar(on) {
   view.far = on;
   for (const id of [...grabs.keys()]) lift({ pointerId: id, type: 'pointercancel' });
   panel.classList.toggle('far', on);
-  canvas.classList.toggle('lampcard', on);
-  far.key = '';
-  if (on) farInit();
+  if (on) atlasUpload();
   fit();
 }
 
@@ -2337,7 +2194,6 @@ function frame(now) {
     dp = Math.max(dp, Math.abs(tp[i] - pal[i]));
   }
   render();
-  if (view.far && !reduce) drawMotes(dt);
   soundFrame(now, dt);
   if (frames === 2) { canvas.classList.add('on'); stage('first-frame'); }
   // At rest the loop stops and the sound sleeps.
@@ -2601,8 +2457,6 @@ act.colour = v => {
   // A bar colour ends any hidden filling.
   fill = 0;
   store.set(COLOUR_KEY, v);
-  // The painted cards take the new glow colour.
-  if (view.far) fit();
   wake();
 };
 act.finish = v => {
@@ -2628,7 +2482,6 @@ function flipSecret() {
   if (flipAt.length < 5) return;
   flipAt.length = 0;
   fill = (fill + 1) % (FILLS.length + 1);
-  if (view.far) fit();
   reveal();
 }
 sound.onChange(on => { if (on) wake(); });
