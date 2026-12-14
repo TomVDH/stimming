@@ -10,6 +10,15 @@ This file is for **Claude Code-specific overrides only**:
 - Plugin/skill invocation preferences
 - Claude-only tool guidance (e.g., specific `Bash` allowlists)
 
+## Skills: three.js
+
+Tom, 2026-12-13: "WE LITERALLY HAVE /threejs-loaders skills ACROSS THE BOARD -- LETS USE THEM".
+Before three.js or WebGPU work, invoke the matching skill with the Skill tool, and brief subagents to do the same:
+- `threejs-fundamentals`, `threejs-geometry`, `threejs-materials`, `threejs-lighting`, `threejs-textures`
+- `threejs-shaders`, `threejs-postprocessing`, `threejs-performance`, `threejs-animation`, `threejs-interaction`
+- `threejs-loaders`, `threejs-asset-pipeline`, `webgpu-threejs-tsl`
+The pinned versions in `docs/standards/code.md` and the shared modules (AGENTS.md, Direction) win over a skill's advice.
+
 ## Delegation
 
 Claude leads; Kimi and Gemini take plain work. Before a large plain task (many reads, bulk edits, sweeps), follow `docs/standards/delegation.md` and run `tools/delegate.sh`. Claude checks the diff and commits.
