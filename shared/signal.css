@@ -285,24 +285,7 @@
 .sg-input small { font-size: 10px; font-weight: 700; letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; opacity: 0.85; }
 /* The pointer and touch rows, a gap, then the keycaps; the gap spans every column (Tom, 2026-12-08). */
 .sg-how-gap { grid-column: 1 / -1; height: 10px; }
-/* The desk's keycap (Tom, 2026-12-13); labels stay in caps (Tom, 2026-12-02). */
-.sg-input { --cap-line: oklch(0.70 0.012 275); --cap-top: oklch(0.185 0.011 275); --cap-low: oklch(0.135 0.01 275); }
-.sg-input kbd {
-  box-sizing: border-box; min-width: 25px; height: 25px; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px;
-  font: 500 12px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase;
-  color: var(--fg); border: 1px solid color-mix(in oklab, currentColor 62%, var(--cap-line)); border-radius: 4px;
-  background: linear-gradient(180deg, color-mix(in oklab, currentColor 9%, var(--cap-top)) 0%, var(--cap-low) 100%);
-  box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent), 0 1px 0 color-mix(in oklab, black 45%, transparent);
-}
-.sg-input kbd.is-backspace { min-width: 34px; padding: 0 4px 0 12px; font-size: 15px; }
-.sg-input kbd.is-spacebar { width: 58px; height: 18px; }
-/* The arrow keys: an inverted T. */
-.sg-arrows { display: inline-grid; grid-template-columns: repeat(3, 22px); gap: 2px; }
-.sg-arrows kbd { min-width: 22px; width: 22px; height: 20px; padding: 0; }
-.sg-arrows kbd:nth-child(1) { grid-area: 2 / 1; }
-.sg-arrows kbd:nth-child(2) { grid-area: 1 / 2; }
-.sg-arrows kbd:nth-child(3) { grid-area: 2 / 2; }
-.sg-arrows kbd:nth-child(4) { grid-area: 2 / 3; }
+/* Keycaps are the shared family in keycaps.css. */
 
 /* ---------- Dev: a popover at one side of the stage ---------- */
 /* No glass: the stage stays in view and live (Tom, 2026-11-23). It never covers the bar. */

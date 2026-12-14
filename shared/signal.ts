@@ -16,6 +16,7 @@ import { sound, quality, setQuality, calm, setCalm, onCalm, keyWord, onTouch, SO
 import { wayBack } from './wayback.js';
 import { ACCESS_GLYPH, motionChosen, setAccess } from './motion.js';
 import { makeTray } from './signal-tray.js';
+import { keycapHTML, keysHTML } from './keycaps.js';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const COARSE = matchMedia('(pointer: coarse)');
 // The bar moves in film frames at 30 fps, as the intro does.
@@ -92,18 +93,6 @@ const TOUCH: Record<string, string> = { release: 'touch-release', click: 'tap', 
 const KINDS = ['release', 'hold + drag', 'right-drag', 'right-click', 'double-click', 'two-finger tap', 'two-finger drag', 'three-finger drag', 'pinch out', 'pinch in', 'long-press', 'double-tap', 'click', 'tap', 'drag', 'hold', 'scroll', 'pinch', 'circle', 'move'];
 // Old key strip words: the arrow keys, typing, a hover, a swipe, a press.
 const OLD_WORDS: Record<string, string> = { arrows: '← → ↑ ↓', type: 'a-z', hover: 'move', swipe: 'drag', press: 'click' };
-// Keycaps follow the desk's drawing (Tom, 2026-12-13).
-const MODS: Record<string, string> = { control: 'Ctrl', ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', command: '⌘', cmd: '⌘', option: '⌥', opt: '⌥' };
-const cap = (k: string) => `<kbd>${MODS[k] ?? k}</kbd>`;
-// Whole words with their own drawing: backspace, the spacebar, the arrow cluster.
-const KEY_WORDS: Record<string, string> = {
-    bksp: '<kbd class="is-backspace" aria-label="Backspace">⌫</kbd>',
-    space: '<kbd class="is-spacebar" aria-label="Space"></kbd>',
-    arrows: '<span class="sg-arrows">' + ['←', '↑', '↓', '→'].map(a => `<kbd>${a}</kbd>`).join('') + '</span>',
-};
-KEY_WORDS.backspace = KEY_WORDS.bksp;
-KEY_WORDS.spacebar = KEY_WORDS.space;
-KEY_WORDS['arrow keys'] = KEY_WORDS['← → ↑ ↓'] = KEY_WORDS.arrows;
 /**
  * The icon for one How to play entry: a gesture drawing, or keycaps for a key.
  * @param {string} word The spec's word, such as 'drag', 'drag a thing' or 'T'.
@@ -111,21 +100,16 @@ KEY_WORDS['arrow keys'] = KEY_WORDS['← → ↑ ↓'] = KEY_WORDS.arrows;
  */
 export function inputHTML(word: string, touch: boolean): string {
     let w = word.toLowerCase().trim();
-    if (KEY_WORDS[w])
-        return KEY_WORDS[w];
     // A modifier with a gesture: its keycap, then the drawing.
     const mod = w.match(/^(shift|ctrl|control|alt|cmd|command|option|opt)\s*\+\s*(.+)$/);
     if (mod && KINDS.some(k => mod[2].startsWith(k)))
-        return cap(mod[1]) + inputHTML(mod[2], touch);
+        return keycapHTML(mod[1]) + inputHTML(mod[2], touch);
     // The words of the old key strip that have no drawing of their own.
     w = w.replace(/^(arrows|type|hover|swipe|press)\b/, m => OLD_WORDS[m]);
     let kind = KINDS.find(k => w.startsWith(k));
-    // A lone + or / is a key; inside a longer word it parts two keys.
-    // A + between two keys only joins them, so it draws no keycap.
-    if (!kind) {
-        const keys = w.split(/\s+/).flatMap(k => (k.length > 1 && !/^[←→↑↓]+$/.test(k) ? k.split(/[/+]+/) : [k])).filter(Boolean);
-        return keys.filter((k, i) => !(k === '+' && i > 0 && i < keys.length - 1)).map(k => KEY_WORDS[k] ?? cap(k)).join('');
-    }
+    // No gesture: the word is keys (shared/keycaps.js).
+    if (!kind)
+        return keysHTML(w);
     // A word after the gesture says what you do it on.
     const rest = w.slice(kind.length).trim();
     const twice = kind.startsWith('double') ? '<small>2×</small>' : '';
@@ -170,6 +154,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
     css.rel = 'stylesheet';
     css.href = new URL('signal.css', import.meta.url).href;
     document.head.append(css);
+    // The keycap family has its own sheet, shared with the desk.
+    document.head.append(Object.assign(h('link'), { rel: 'stylesheet', href: new URL('keycaps.css', import.meta.url).href }));
     document.documentElement.classList.add('stim-signal');
     const layer = h('div', 'sg-ui');
     const barParams = new URLSearchParams(location.search);

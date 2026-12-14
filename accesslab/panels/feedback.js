@@ -435,16 +435,8 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .ctl-kbdCell .sg-input svg .solid { fill: currentColor; stroke: none; }
 .inv .ctl-kbdCell .sg-input small { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
 .inv .ctl-device { margin-left: auto; }
-.inv .ctl-keycap { box-sizing: border-box; display: inline-flex; min-width: 25px; height: 25px; padding: 0 8px; align-items: center; justify-content: center; border: 1px solid color-mix(in oklab, var(--fg) 62%, var(--line)); border-radius: 4px; background: linear-gradient(180deg, color-mix(in oklab, var(--fg) 9%, var(--panel)) 0%, var(--panel-deep) 100%); box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent), 0 1px 0 color-mix(in oklab, black 45%, transparent); color: var(--fg); font: 500 12px/1 var(--slab); text-align: center; }
-.inv .ctl-keycap.is-backspace { min-width: 34px; padding-left: 12px; padding-right: 4px; font-size: 15px; }
-.inv .ctl-keycap.is-spacebar { width: 58px; min-width: 58px; height: 18px; }
-.inv .ctl-keyRow { display: inline-flex; gap: 4px; align-items: center; }
-.inv .ctl-arrows { display: grid; grid-template-columns: repeat(3, 22px); gap: 2px; }
-.inv .ctl-arrows .ctl-keycap { min-width: 22px; width: 22px; height: 20px; padding: 0; }
-.inv .ctl-arrows .ctl-keycap:nth-child(1) { grid-column: 1; grid-row: 2; }
-.inv .ctl-arrows .ctl-keycap:nth-child(2) { grid-column: 2; grid-row: 1; }
-.inv .ctl-arrows .ctl-keycap:nth-child(3) { grid-column: 2; grid-row: 2; }
-.inv .ctl-arrows .ctl-keycap:nth-child(4) { grid-column: 3; grid-row: 2; }
+/* Keycaps are the shared family (shared/keycaps.css); the light desk lightens them. */
+.inv.devLight .sg-key { --key-top: var(--panel); --key-low: var(--panel-deep); --key-line: var(--line); }
 .inv .ctl-keyLegend { display: grid; gap: 4px; padding: 0 0 8px; color: var(--muted); }
 .inv .ctl-keyLegendLine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font: 400 11px/1.5 var(--sans); }
 .inv .ctl-dim { color: var(--dim); }

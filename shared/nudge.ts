@@ -176,7 +176,7 @@ function style() {
     if (styled)
         return;
     styled = true;
-    for (const name of ['nudge.css']) {
+    for (const name of ['keycaps.css', 'nudge.css']) {
         const href = new URL(name, import.meta.url).href;
         if ([...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].some(l => l.href === href))
             continue;
@@ -244,7 +244,7 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
         busy = busy.then(() => new Promise<void>(free => {
             style();
             // The live region joins the page first, so readers announce the words.
-            el = Object.assign(document.createElement('p'), { className: 'stim-nudge' });
+            el = Object.assign(document.createElement('p'), { className: 'stim-nudge sg-key-outline' });
             el.setAttribute('role', 'status');
             el.setAttribute('aria-live', 'polite');
             if (still())

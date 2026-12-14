@@ -3,6 +3,7 @@
 import { CONTROL_KINDS, CONTROL_LOCATIONS, CONTROL_SOURCES, NUDGE_MAX, blankControls } from '../control-schema.js';
 import { createPreviewEye } from '../feedback-preview.js';
 import { keyboardSvg } from '../../shared/glyphs.js';
+import { keycapHTML, keysHTML } from '../../shared/keycaps.js';
 
 const TABS = ['bar', 'settings', 'help', 'system'];
 const SOURCE_NAMES = /** @type {Record<string, string>} */ ({
@@ -180,16 +181,8 @@ const cell = (/** @type {string} */ label, /** @type {Node} */ control, cls = ''
 };
 
 const kbdBadge = (/** @type {string} */ text) => el('kbd', 'sg-kbd', text);
-const modifierKey = (/** @type {string} */ key) => ({
-  control: 'Ctrl', ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift',
-  command: '⌘', cmd: '⌘', option: '⌥', opt: '⌥',
-}[key.toLowerCase()] || key.toUpperCase());
-const keycap = (/** @type {string} */ text, /** @type {string} */ kind = '') => {
-  const node = /** @type {HTMLElement} */ (kbdBadge(text));
-  node.classList.add('ctl-keycap');
-  if (kind) node.classList.add(`is-${kind}`);
-  return node;
-};
+/** HTML from the shared keycap family, as one node. */
+const keyNode = (/** @type {string} */ html) => { const t = document.createElement('template'); t.innerHTML = html; return t.content; };
 
 const MOUSE = 'M3 6.5a3.5 3.5 0 0 1 7 0v3a3.5 3.5 0 0 1-7 0z';
 const LEFT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3A3.5 3.5 0 0 0 3 6.5V7h3.5z"/>`;
@@ -236,45 +229,20 @@ const INPUT_KINDS = ['hold + drag', 'two-finger tap', 'two-finger drag', 'three-
 export function inputPreview(/** @type {string} */ input, /** @type {boolean} */ mobile) {
   const wrap = el('span', 'sg-input');
   const word = input.toLowerCase().trim();
-  if (/^(ctrl|control|alt|shift|cmd|command|option|opt)$/.test(word)) {
-    const cap = keycap(modifierKey(word));
-    cap.setAttribute('aria-label', word);
-    wrap.append(cap);
-    return wrap;
-  }
   if (word === 'azerty') {
     wrap.insertAdjacentHTML('beforeend', keyboardSvg('AZERTY keyboard'));
     return wrap;
   }
-  if (['bksp', 'backspace'].includes(word)) {
-    const cap = keycap('⌫', 'backspace');
-    cap.setAttribute('aria-label', 'Backspace');
-    wrap.append(cap);
-    return wrap;
-  }
-  if (['space', 'spacebar'].includes(word)) {
-    const cap = keycap('', 'spacebar');
-    cap.setAttribute('aria-label', 'Space');
-    wrap.append(cap);
-    return wrap;
-  }
-  if (['arrows', 'arrow keys', 'cursor keys'].includes(word)) {
-    const row = el('span', 'ctl-keyRow ctl-arrows');
-    for (const arrow of ['←', '↑', '↓', '→']) row.append(keycap(arrow));
-    wrap.append(row);
-    return wrap;
-  }
   const mod = word.match(/^(shift|ctrl|control|alt|cmd|command|option|opt)\s*\+\s*(.+)$/);
   if (mod && INPUT_KINDS.some(k => mod[2].startsWith(k))) {
-    wrap.append(keycap(modifierKey(mod[1])), inputPreview(mod[2], mobile));
+    wrap.append(keyNode(keycapHTML(mod[1])), inputPreview(mod[2], mobile));
     return wrap;
   }
   const aliases = { arrows: '← → ↑ ↓', type: 'a-z', hover: 'move', swipe: 'drag', press: 'click' };
   let normalized = word.replace(/^(arrows|type|hover|swipe|press)\b/, k => aliases[k]);
   let kind = INPUT_KINDS.find(k => normalized.startsWith(k));
   if (!kind) {
-    const keys = normalized.split(/\s+/).flatMap(k => k.length > 1 && !/^[←→↑↓]+$/.test(k) ? k.split(/[\/+]+/) : [k]).filter(Boolean);
-    keys.filter((k, i) => !(k === '+' && i > 0 && i < keys.length - 1)).forEach(k => wrap.append(keycap(/^(ctrl|control|alt|shift|cmd|command|option|opt)$/.test(k) ? modifierKey(k) : k.length === 1 ? k.toUpperCase() : k)));
+    wrap.append(keyNode(keysHTML(normalized)));
     return wrap;
   }
   const rest = normalized.slice(kind.length).trim();
@@ -483,8 +451,8 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
     keyLegend.setAttribute('aria-label', 'Key and gesture preview legend');
     const keyLine = el('span', 'ctl-keyLegendLine');
     keyLine.append(document.createTextNode('KEYS  AZERTY = keyboard · bksp = backspace · space = spacebar · arrows = '));
-    const legendArrows = el('span', 'ctl-keyRow ctl-arrows ctl-legendArrows');
-    for (const arrow of ['←', '↑', '↓', '→']) legendArrows.append(keycap(arrow));
+    const legendArrows = el('span', 'ctl-legendArrows');
+    legendArrows.append(keyNode(keysHTML('arrows')));
     keyLine.append(legendArrows, document.createTextNode(' cursor keys'));
     keyLegend.append(
       keyLine,

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T21:45:57Z
-updated_at: 2026-12-14T04:32:59Z
+updated_at: 2026-12-14T04:42:36Z
 parent: stimming-e74b
 ---
 
@@ -66,3 +66,5 @@ First adopters: Balloons, Pin art, Star trails. Then one toy at a time: Top, Rai
 - [x] The desk's cap and glyphs (⌫, spacebar, arrow cluster) go into How to play and the nudge; labels stay in caps
 - [x] Touch glyphs: the old shapes at one dot size; two-finger tap, three-finger drag, pinch in and out; circle redrawn
 - [x] Hold glyph: Press to release, for now (Tom, 2026-12-13); touch glyphs redrawn on one ring, pinch on the diagonal
+
+- [x] Keycap family standardized in shared/keycaps.js and keycaps.css, documented in DESIGN.md (Keycaps); labels dead centre, symbols drawn; nudge caps are outlines with no fill (Tom, 2026-12-13)
