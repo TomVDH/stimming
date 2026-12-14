@@ -210,6 +210,10 @@ precision highp float;
 uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
 // Foam gains. Crest: roller caps, whitecaps, crest heads. Lull: trails, old foam, spume.
 uniform float uFoamCrest, uFoamLull, uFoamLod;
+// Foam parts on or off, to isolate each one. A: roller caps, fold wash, old foam, field foam.
+// B: spume, head caps, head froth, head old foam. C: lace holes, milky veil.
+uniform vec4 uFoamOnA, uFoamOnB;
+uniform vec2 uFoamOnC;
 uniform sampler2D uFluid;
 ${fg.decl}
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
@@ -278,7 +282,7 @@ ${opts.fine
   float upper = smoothstep(0.0, 0.6, hRel);
   float fold = clamp((0.72 - J) * 2.0, 0.0, 1.0), memory = texture2D(uFoamMap, vP / uSizes.x).r;
   // With fine shading the crest heads draw the crisp crest foam; the fold's soft wash here is lull foam.
-  float caps = fold * mix(0.3, 1.0, upper) * ${opts.fine ? 'uFoamLull' : 'uFoamCrest'} + memory * 0.45 * uFoamLull;
+  float caps = fold * mix(0.3, 1.0, upper) * ${opts.fine ? 'uFoamLull' : 'uFoamCrest'} * uFoamOnA.y + memory * 0.45 * uFoamLull * uFoamOnA.z;
   // Lull foam shows only where the simulated sea has foam, so it follows its curves.
   float onSim = smoothstep(0.05, 0.45, memory + 0.6 * fold);
   // A roller's cap breaks only where the sea's own peaks ride its crest, never as a bar.
@@ -291,7 +295,7 @@ ${opts.fine
   // With a foam field the roller foam is the simulated dye where the field reaches, and the analytic trail beyond.
 ${fg.read}  // Roller caps are crest foam. The rollers draw no trail: a straight band reads false.
   // The field's laid foam is lull foam, held to where the sea itself has foam.
-  float rollers = mix(uBreak * sp.x * onPeak * 0.9 * uFoamCrest, fdye * 0.9 * onSim * uFoamLull, fcov) * (1.0 - inFluid);
+  float rollers = mix(uBreak * sp.x * onPeak * 0.9 * uFoamCrest * uFoamOnA.x, fdye * 0.9 * onSim * uFoamLull * uFoamOnA.w, fcov) * (1.0 - inFluid);
   float amount = clamp(rollers + caps * uFoam, 0.0, 1.05);
 ${host?.shore ? '  amount *= shoreK(vP);\n' : ''}  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
   // Code red: the wind tears the foam into long spume streaks over the whole sea.
@@ -300,7 +304,7 @@ ${host?.shore ? '  amount *= shoreK(vP);\n' : ''}  vec2 wq = mat2(0.9394, -0.342
     vec2 sq = wq + vec2(0.0, 14.0 * (fbm(wq * 0.012) - 0.5));
     float spume = smoothstep(0.55, 0.85, fbm(sq * vec2(0.01, 0.09) + vec2(uTime * 0.02, 0.0)));
     spume *= smoothstep(0.35, 0.65, fbm(wq * vec2(0.004, 0.015) + 7.0));
-    amount = max(amount, uRed * spume * onSim * mix(0.9, 1.2, upper) * uFoamLull);
+    amount = max(amount, uRed * spume * onSim * mix(0.9, 1.2, upper) * uFoamLull * uFoamOnB.x);
   }
 
   // The rogue wave breaks white; near the rig the foam fluid carries its trail.
@@ -328,15 +332,15 @@ ${opts.fine
   float laceV = mix(0.5, net * smoothstep(0.3, 0.7, fbm(wq * 0.05 + 5.0)), near);
   float detail = mix(0.5, fbm(vP * 0.55 + vec2(uTime * 0.1, 0.0)), ffar2);
   float spume = fbm(vec2(wq.y, wq.x) * 0.043 + 3.0);
-  foam *= mix(1.0, netK, near);
+  foam *= mix(1.0, netK, near * uFoamOnC.x);
   float network = clamp(laceV * 1.02 + detail * 0.28 + spume * 0.19, 0.0, 1.0);
   float crowd = 1.0 - J + 0.1 * detail;
-  float cap = smoothstep(0.3, 0.62, crowd);
+  float cap = smoothstep(0.3, 0.62, crowd) * uFoamOnB.y;
   float crestTop = smoothstep(0.2, 0.55, 1.0 - J) * smoothstep(0.1, 0.7, hRel);
   float fres = 0.023 + 0.92 * pow(1.0 - max(dot(-d, n), 0.0), 5.0);
-  float froth = crestTop * smoothstep(0.05, 0.64, laceV + 0.22 * detail) * (0.35 + 0.65 * fres);
-  float remnant = texture2D(uFoamMap, vP / uSizes.x).r * 0.5;
-  float heads = clamp((remnant + cap * 0.43 - 0.068) * (0.021 + 1.47 * network) + cap * (0.36 + 0.42 * detail + 0.3 * spume) + 0.072 * clamp(spume * 2.0 - 0.35, 0.0, 1.0) * network + froth * 0.76, 0.0, 1.0);
+  float froth = crestTop * smoothstep(0.05, 0.64, laceV + 0.22 * detail) * (0.35 + 0.65 * fres) * uFoamOnB.z;
+  float remnant = texture2D(uFoamMap, vP / uSizes.x).r * 0.5 * uFoamOnB.w;
+  float heads = clamp((remnant + cap * 0.43 - 0.068) * (0.021 + 1.47 * network) + cap * (0.36 + 0.42 * detail + 0.3 * spume) + 0.072 * clamp(spume * 2.0 - 0.35, 0.0, 1.0) * network * uFoamOnB.y + froth * 0.76, 0.0, 1.0);
   foam = max(foam, heads * uFoam * ffar1 * uFoamCrest);`
     : ''}
   // Fluid foam, as in Salmon run: rafts where the flow gathers it, lace at the edges.
@@ -346,7 +350,7 @@ ${opts.lace
     : '  foam = max(foam, smoothstep(0.12, 0.55, dye.r) * (0.45 + 0.55 * dye.g)) * 0.92;'}
   amount = max(amount, dye.r${opts.lace ? ' * 0.7' : ''});
   // Air under the surface turns the water milky green round the foam.
-  float veil = smoothstep(0.25, 1.0, amount);
+  float veil = smoothstep(0.25, 1.0, amount) * uFoamOnC.y;
 
   /* ---- water ---- */
   // Gusts ruffle the water in long patches; between them it lies slick.
@@ -437,7 +441,7 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
     uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uLean: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
     uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
     uSizes: { value: new Vector3(sizes[0], sizes[1], sizes[2]) },
-    uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 }, uFoamLod: { value: 1 },
+    uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 }, uFoamLod: { value: 1 }, uFoamOnA: { value: new Vector4(1, 1, 1, 1) }, uFoamOnB: { value: new Vector4(1, 1, 1, 1) }, uFoamOnC: { value: new Vector2(1, 1) },
     uFogFar: { value: 15000 }, uRed: { value: 0 }, uRogue: { value: new Vector4() },
     ...skyU,
     uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),

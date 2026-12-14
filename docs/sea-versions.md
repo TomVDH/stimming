@@ -10,7 +10,8 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
-| v20 | (next commit) | Roller caps break only where the FFT sea's peaks ride the crest, so Foam draws no straight bars | "the FOAM slider is STILL THOSE STRAIGHT BARS" |
+| v21 | (next commit) | Foam parts: ten checkboxes on the card turn each foam source on or off | "GIVE ME CHECKBOXES SO I CAN DISABLE THEM MYSELF" |
+| v20 | b878aeb8a | Roller caps break only where the FFT sea's peaks ride the crest, so Foam draws no straight bars | "the FOAM slider is STILL THOSE STRAIGHT BARS" |
 | v19 | c34de5e38 | The rollers draw no trail at all; Field's laid foam shows only where the FFT sea has foam | "lull foam still does your straight line wave fronts" |
 | v18 | 19b62efd3 | Foam detail: one row scales every foam distance (lace, fine noise, crest heads, roller breaking range) | "lets get them behind an LOD slider" |
 | v17 | 89f5a1af5 | The fold's soft, milky wash moves under Lull foam; Crest foam keeps the crisp crest heads and the roller caps | "THIS FOAM IS THE MILKY __ IT IS STILL LINKED TO CRESTS" |

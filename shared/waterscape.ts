@@ -38,7 +38,10 @@ type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 20;
+export const SEA_VERSION = 21;
+/** The sea's foam parts, each on (1) or off (0), in the shader's order. */
+export const FOAM_PARTS = ['rollerCaps', 'foldWash', 'oldFoam', 'fieldFoam', 'spume', 'headCaps', 'headFroth', 'headOld', 'laceHoles', 'veil'] as const;
+export type FoamPart = typeof FOAM_PARTS[number];
 export type SeaState = ReturnType<typeof seaState>;
 export type SeaUniforms = Surface['uniforms'];
 
@@ -87,6 +90,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   const empty = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
   empty.needsUpdate = true;
 
+  const foamOn: number[] = FOAM_PARTS.map(() => 1);
   let weather = 0.35, foam = 1, foamCrest = 1, foamLull = 1, foamLod = 1, waves = 1, chop = 1, clear = 0, calm = 1, swellRatio = 1, chopRatio = 1, t = 0;
   // The crest lean gain: 0 keeps the waves even, 1 is the sea state's own lean.
   let leanK = 0;
@@ -148,6 +152,9 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     v.uFoamCrest.value = foamCrest;
     v.uFoamLull.value = foamLull;
     v.uFoamLod.value = foamLod;
+    v.uFoamOnA.value.set(foamOn[0], foamOn[1], foamOn[2], foamOn[3]);
+    v.uFoamOnB.value.set(foamOn[4], foamOn[5], foamOn[6], foamOn[7]);
+    v.uFoamOnC.value.set(foamOn[8], foamOn[9]);
     common.uRed.value = s.red;
     // Without a host rogue callback, the sea has no rogue wave.
     if (!rogue) common.uRogue.value.set(0, 0, 1, 0);
@@ -434,13 +441,14 @@ void main() {
     get layersOn() { return { fluid: fluidOn, legs: legsOn, sim: simOn, spray: sprayOn }; },
 
     /** Weather (0 to 1), the foam gain, its crest and lull parts and its detail distance, the waves' height and the chop as multiples of the weather's, how clear the sky is (0 to 1), the host's calm, swell and chop ratios (1 is none), and the crest lean gain (0 is none). */
-    set(v: { weather?: number; foam?: number; foamCrest?: number; foamLull?: number; foamLod?: number; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
+    set(v: { weather?: number; foam?: number; foamCrest?: number; foamLull?: number; foamLod?: number; foamOn?: Partial<Record<FoamPart, number>>; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
       if (v.weather !== undefined) weather = v.weather;
       if (v.lean !== undefined) leanK = v.lean;
       if (v.foam !== undefined) foam = v.foam;
       if (v.foamCrest !== undefined) foamCrest = v.foamCrest;
       if (v.foamLull !== undefined) foamLull = v.foamLull;
       if (v.foamLod !== undefined) foamLod = v.foamLod;
+      if (v.foamOn) FOAM_PARTS.forEach((k, i) => { const x = v.foamOn![k]; if (x !== undefined) foamOn[i] = x; });
       if (v.waves !== undefined) waves = v.waves;
       if (v.chop !== undefined) chop = v.chop;
       if (v.clear !== undefined) clear = v.clear;

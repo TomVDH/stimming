@@ -3,7 +3,7 @@
 // in for a rig. The composition (FFT, surface, sky, foam fluid, spindrift) is the waterscape bundle's.
 // The card draws on change; Play runs the sea, and only while the card is open.
 import * as THREE from 'three';
-import { createWaterscape } from '../shared/waterscape.js';
+import { createWaterscape, FOAM_PARTS } from '../shared/waterscape.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { skyAt } from '../shared/sky.js';
@@ -222,7 +222,7 @@ export function oceanBench(after, { onView } = {}) {
       if (v.fov != null && v.fov !== camera.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
       aim();
       sea.eye(camera.position.x, camera.position.z);
-      sea.set({ weather: v.weather, foam: v.foam, foamCrest: v.foamCrest, foamLull: v.foamLull, foamLod: v.foamLod, waves: v.waves, chop: v.chop, clear: v.clear, lean: v.lean });
+      sea.set({ weather: v.weather, foam: v.foam, foamCrest: v.foamCrest, foamLull: v.foamLull, foamLod: v.foamLod, foamOn: Object.fromEntries(FOAM_PARTS.map(k => [k, v['fp_' + k]])), waves: v.waves, chop: v.chop, clear: v.clear, lean: v.lean });
       sea.simSettings(simChanges(v));
       // Foam model: 0 Analytic, 1 Field, 2 Fluid. Fluid runs the field beyond its square; the legs stand in the fluid.
       const fluidOn = v.sim > 1.5, legsOn = fluidOn && v.legs > 0.5;

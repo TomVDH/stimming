@@ -1499,6 +1499,9 @@ function benchPanel() {
     row.hidden = !!hid;
     nm.textContent = label;
     Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: bval[benchId][k] });
+    // A card's checks show as a box: 1 is on, 0 is off.
+    const isCheck = !!m.checks?.includes(k);
+    if (isCheck) { inp.type = 'checkbox'; inp.checked = !!bval[benchId][k]; }
     inp.dataset.k = k;
     if (m.tips?.[k]) nm.title = inp.title = m.tips[k];
     // A value shows as many places as its step; a card's units show it in its own terms: [scale, suffix, places].
@@ -1510,7 +1513,7 @@ function benchPanel() {
     const lock = wc && (by[k] ? `\u2190 ${by[k].join(', ')}` : k in wc.fixed ? 'Fixed' : '');
     const free = wc?.free?.[k] ?? '';
     if (lock) { inp.disabled = true; row.dataset.lock = lock; nm.title = lock; }
-    inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (m.loads?.[k]) { Object.assign(bval[benchId], m.loads[k][Math.round(+inp.value)] ?? {}); benchPanel(); } else if (m.rehide?.includes(k)) { for (const r of card.querySelectorAll('label.row[data-k]')) r.hidden = !!m.hide(r.dataset.k, bval[benchId]); for (const h of card.querySelectorAll('h3[data-hk]')) h.hidden = !!m.hide(h.dataset.hk, bval[benchId]); } if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (benchId === 'jet') JB?.set(bval.jet); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
+    inp.addEventListener('input', () => { bval[benchId][k] = isCheck ? +inp.checked : +inp.value; out.textContent = fmt(bval[benchId][k]); if (m.loads?.[k]) { Object.assign(bval[benchId], m.loads[k][Math.round(+inp.value)] ?? {}); benchPanel(); } else if (m.rehide?.includes(k)) { for (const r of card.querySelectorAll('label.row[data-k]')) r.hidden = !!m.hide(r.dataset.k, bval[benchId]); for (const h of card.querySelectorAll('h3[data-hk]')) h.hidden = !!m.hide(h.dataset.hk, bval[benchId]); } if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (benchId === 'jet') JB?.set(bval.jet); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
     row.append(nm, inp, out);
     // A wired card has its toy picker instead of pips.
     const extra = m.wires ? [] : ticksFor(m.file, k, lo, hi, ctx);
