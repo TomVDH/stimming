@@ -1,0 +1,24 @@
+# Sea versions
+
+Internal log of the shared sea: `shared/ocean*.ts`, `shared/waterscape.ts`, `shared/stormspray.ts`, `shared/seasplash.ts` and the FX lab Ocean card (Tom, 2026-12-14: "START VERSIONING EVERY SIGNIFICANT UPDATE TO THIS SEA -- JUST INTERNALLY").
+
+Rules:
+1. Every significant change to the sea gets the next number here, in the same commit.
+2. `SEA_VERSION` in `shared/waterscape.ts` matches the top row.
+3. A local git tag `sea-v<N>` marks the commit. Tags are not pushed.
+4. To go back to a version: `git diff sea-v<N> -- <sea files>` shows what to undo.
+
+| Version | Commit | Change | Tom's verdict |
+|---|---|---|---|
+| v12 | b5e233fba | Roller lulls back (the crest lines are gone), with their shader error fixed | "THE LINES ARE BACK" |
+| v11 | af3d4d56f | Milky at full Weather: the four rollers' foam joins as a union, not a sum | "MILKY SURFACE ... FIX THAT" |
+| v10 | bd45a7b78 | Storm Passage's spray copied verbatim for the crest plumes | "JUST FOLLOW THE VERBATIM IMPLEMENTATION" |
+| v9 | 02531acb5 | FX lab card: the camera rides over tall rollers | "sharp wave glitches" |
+| v8 | 66ad34274 | Crest lean after Buoy Business, a card row, default Off | "4 would like to try" |
+| v7 | 992799acf | Crest plumes show: roller crests throw them | "WE STILL DONT" |
+| v6 | 6ae8012e3 | Six sea palettes after Buoy Business, default Lab | "7 YES" |
+| v5 | 6dd02cc53 | Back to v1: reverts v2 to v4 (this also lost v3's lulls, restored in v12) | "you actually regressed on our ocean shader" |
+| v4 | 0e4152616, df422b15a, b08ee44b3 | Buoy Business pass: palettes, seabed, wind and swells, glint rows | Rejected: regressed |
+| v3 | 9b43987c1 | Roller lulls: crests swell and fade on noise along their length | "we need lulls in between" |
+| v2 | 2d458e13d | Milky pass: lace holes, harder squeeze, lighter veil | Reverted in v5 |
+| v1 | 64b959ba7 | Approved base: crest spray follows Storm Passage's breakers number for number | Approved |
