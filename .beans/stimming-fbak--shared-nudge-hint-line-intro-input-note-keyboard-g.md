@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T21:45:57Z
-updated_at: 2026-12-14T04:26:36Z
+updated_at: 2026-12-14T04:32:59Z
 parent: stimming-e74b
 ---
 
@@ -63,5 +63,6 @@ First adopters: Balloons, Pin art, Star trails. Then one toy at a time: Top, Rai
 
 - [x] Keycap contact sheet: accesslab/keycaps.html, five cap styles
 - [x] Tom picks a keycap style: the desk's cap (Tom, 2026-12-13: "we are going for what is currently on the desk")
-- [ ] The desk's cap and glyphs (⌫, spacebar, arrow cluster) go into How to play and the nudge
+- [x] The desk's cap and glyphs (⌫, spacebar, arrow cluster) go into How to play and the nudge; labels stay in caps
+- [x] Touch glyphs: the old shapes at one dot size; two-finger tap, three-finger drag, pinch in and out; circle redrawn
 - [x] Hold glyph: Press to release, for now (Tom, 2026-12-13); touch glyphs redrawn on one ring, pinch on the diagonal

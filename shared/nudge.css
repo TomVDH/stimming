@@ -26,6 +26,8 @@
 .sg-ui .stim-nudge.is-light > .sg-box { mix-blend-mode: normal; background: linear-gradient(90deg, #000 calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #000 0); }
 .sg-ui .stim-nudge.is-light > :not(.sg-box) { position: relative; z-index: 3; }
 .sg-ui .stim-nudge.is-light.is-boxed { color: #fff; }
+/* On a light backdrop the keycap turns light too. */
+.sg-ui .stim-nudge.is-light .sg-input { --cap-top: oklch(0.79 0.009 275); --cap-low: oklch(0.875 0.007 275); }
 /* Without the bar the line sits in the page's own foot. */
 body > .stim-nudge {
   position: fixed; left: 50%; bottom: 22%; translate: -50% 50%; display: flex; align-items: center; gap: 10px; margin: 0;

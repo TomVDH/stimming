@@ -59,18 +59,20 @@ export function setAcc(el: HTMLElement, acc: string | null | undefined) {
 const MOUSE = 'M3 6.5a3.5 3.5 0 0 1 7 0v3a3.5 3.5 0 0 1-7 0z';
 const LEFT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3A3.5 3.5 0 0 0 3 6.5V7h3.5z"/>`;
 const RIGHT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3a3.5 3.5 0 0 1 3.5 3.5V7H6.5z"/>`;
-// Touch: one ring, the same size as the mouse; fingers are dots inside.
-const POINT = '<circle class="solid" cx="6.5" cy="8" r="1.8"/><circle cx="6.5" cy="8" r="4.5"/>';
-const TWO = '<circle class="solid" cx="5" cy="6.4" r="1.4"/><circle class="solid" cx="8" cy="9.6" r="1.4"/><circle cx="6.5" cy="8" r="4.5"/>';
-// Pinch arrows run on the diagonal, so they never read as a drag.
-const PINCH_OUT = '<path d="M15.6 9.4 13 12M13 9.6V12h2.4M18.4 6.6 21 4M18.6 4H21v2.4"/>';
-const PINCH_IN = '<path d="M13 12l2.6-2.6M13.2 9.4h2.4v2.4M21 4l-2.6 2.6M20.8 6.6h-2.4V4.2"/>';
+// Touch: a fingertip is a dot in a ring, the mouse's size.
+const POINT = '<circle class="solid" cx="6.5" cy="8" r="2"/><circle cx="6.5" cy="8" r="4.5"/>';
+// Two or three fingers: dots of one size in the mouse's footprint.
+const TWO = '<circle class="solid" cx="4.5" cy="5.5" r="2"/><circle class="solid" cx="8.5" cy="10.5" r="2"/>';
+const THREE = '<circle class="solid" cx="3.5" cy="5.5" r="1.8"/><circle class="solid" cx="9.5" cy="5.5" r="1.8"/><circle class="solid" cx="6.5" cy="11" r="1.8"/>';
+// Pinch: two fingers on one line; the arrows show where they go.
+const PINCH_OUT = '<circle class="solid" cx="9" cy="8" r="2"/><circle class="solid" cx="15" cy="8" r="2"/><path d="M6 8H2.5M4 6.5 2.5 8 4 9.5M18 8h3.5M20 6.5 21.5 8 20 9.5"/>';
+const PINCH_IN = '<circle class="solid" cx="3.5" cy="8" r="2"/><circle class="solid" cx="20.5" cy="8" r="2"/><path d="M7 8h4M9.5 6.5 11 8 9.5 9.5M17 8h-4M14.5 6.5 13 8 14.5 9.5"/>';
 const MOVE = '<path d="M13 8h8M15 6l-2 2 2 2M19 6l2 2-2 2"/>';
 // A hold: a dot where the press starts, a line to the release (Tom, 2026-12-13).
 const STAY = '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h6.5M20.5 5.5v5"/>';
 const STAY_MOVE = '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h7M19 6l2 2-2 2"/>';
-// A circle: the pointer goes round, as the arrow shows.
-const ROUND = '<path d="M18.2 4.5a3.5 3.5 0 1 1-3.03 1.75M13.1 7l2.07-.75.38 2.17"/>';
+// A circle: one turn round, the arrow at its end.
+const ROUND = '<path d="M17 4a4 4 0 1 1-3.46 2M11.47 6.75 13.54 6l.38 2.17"/>';
 const GESTURE: Record<string, string> = {
     click: LEFT, 'right-click': RIGHT, 'double-click': LEFT,
     drag: LEFT + MOVE, 'right-drag': RIGHT + MOVE, hold: LEFT + STAY, 'hold + drag': LEFT + STAY_MOVE,
@@ -82,14 +84,26 @@ const GESTURE: Record<string, string> = {
     'touch-release': '<circle cx="6.5" cy="8" r="4.5"/><path d="M17 11V5M14.5 7.5 17 5l2.5 2.5"/>',
     scroll: `<path d="${MOUSE}"/><rect class="solid" x="5.75" y="4.5" width="1.5" height="3.2" rx="0.75"/><path d="M15 6.5l2-2 2 2M15 9.5l2 2 2-2"/>`,
     tap: POINT, 'double-tap': POINT, 'long-press': POINT + STAY, 'touch-drag': POINT + MOVE, 'touch-hold-drag': POINT + STAY_MOVE,
-    'two-finger drag': TWO + MOVE,
-    pinch: TWO + PINCH_OUT,
+    'two-finger tap': TWO, 'two-finger drag': TWO + MOVE, 'three-finger drag': THREE + MOVE,
+    pinch: PINCH_IN, 'pinch out': PINCH_OUT, 'pinch in': PINCH_IN,
 };
 // On a touch screen each mouse gesture has one touch gesture, as in keyWord.
 const TOUCH: Record<string, string> = { release: 'touch-release', click: 'tap', 'double-click': 'double-tap', 'right-click': 'long-press', drag: 'touch-drag', 'right-drag': 'two-finger drag', hold: 'long-press', 'hold + drag': 'touch-hold-drag', scroll: 'pinch', circle: 'touch-circle', move: 'touch-drag' };
-const KINDS = ['release', 'hold + drag', 'right-drag', 'right-click', 'double-click', 'two-finger drag', 'long-press', 'double-tap', 'click', 'tap', 'drag', 'hold', 'scroll', 'pinch', 'circle', 'move'];
+const KINDS = ['release', 'hold + drag', 'right-drag', 'right-click', 'double-click', 'two-finger tap', 'two-finger drag', 'three-finger drag', 'pinch out', 'pinch in', 'long-press', 'double-tap', 'click', 'tap', 'drag', 'hold', 'scroll', 'pinch', 'circle', 'move'];
 // Old key strip words: the arrow keys, typing, a hover, a swipe, a press.
 const OLD_WORDS: Record<string, string> = { arrows: '← → ↑ ↓', type: 'a-z', hover: 'move', swipe: 'drag', press: 'click' };
+// Keycaps follow the desk's drawing (Tom, 2026-12-13).
+const MODS: Record<string, string> = { control: 'Ctrl', ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', command: '⌘', cmd: '⌘', option: '⌥', opt: '⌥' };
+const cap = (k: string) => `<kbd>${MODS[k] ?? k}</kbd>`;
+// Whole words with their own drawing: backspace, the spacebar, the arrow cluster.
+const KEY_WORDS: Record<string, string> = {
+    bksp: '<kbd class="is-backspace" aria-label="Backspace">⌫</kbd>',
+    space: '<kbd class="is-spacebar" aria-label="Space"></kbd>',
+    arrows: '<span class="sg-arrows">' + ['←', '↑', '↓', '→'].map(a => `<kbd>${a}</kbd>`).join('') + '</span>',
+};
+KEY_WORDS.backspace = KEY_WORDS.bksp;
+KEY_WORDS.spacebar = KEY_WORDS.space;
+KEY_WORDS['arrow keys'] = KEY_WORDS['← → ↑ ↓'] = KEY_WORDS.arrows;
 /**
  * The icon for one How to play entry: a gesture drawing, or keycaps for a key.
  * @param {string} word The spec's word, such as 'drag', 'drag a thing' or 'T'.
@@ -97,18 +111,20 @@ const OLD_WORDS: Record<string, string> = { arrows: '← → ↑ ↓', type: 'a-
  */
 export function inputHTML(word: string, touch: boolean): string {
     let w = word.toLowerCase().trim();
+    if (KEY_WORDS[w])
+        return KEY_WORDS[w];
     // A modifier with a gesture: its keycap, then the drawing.
-    const mod = w.match(/^(shift|ctrl|alt|cmd)\s*\+\s*(.+)$/);
+    const mod = w.match(/^(shift|ctrl|control|alt|cmd|command|option|opt)\s*\+\s*(.+)$/);
     if (mod && KINDS.some(k => mod[2].startsWith(k)))
-        return `<kbd>${mod[1]}</kbd>${inputHTML(mod[2], touch)}`;
+        return cap(mod[1]) + inputHTML(mod[2], touch);
     // The words of the old key strip that have no drawing of their own.
     w = w.replace(/^(arrows|type|hover|swipe|press)\b/, m => OLD_WORDS[m]);
     let kind = KINDS.find(k => w.startsWith(k));
     // A lone + or / is a key; inside a longer word it parts two keys.
     // A + between two keys only joins them, so it draws no keycap.
     if (!kind) {
-        const keys = w.split(/\s+/).flatMap(k => (k.length > 1 ? k.split(/[/+]+/) : [k])).filter(Boolean);
-        return keys.filter((k, i) => !(k === '+' && i > 0 && i < keys.length - 1)).map(k => `<kbd>${k}</kbd>`).join('');
+        const keys = w.split(/\s+/).flatMap(k => (k.length > 1 && !/^[←→↑↓]+$/.test(k) ? k.split(/[/+]+/) : [k])).filter(Boolean);
+        return keys.filter((k, i) => !(k === '+' && i > 0 && i < keys.length - 1)).map(k => KEY_WORDS[k] ?? cap(k)).join('');
     }
     // A word after the gesture says what you do it on.
     const rest = w.slice(kind.length).trim();
@@ -701,7 +717,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             // A toy may give help rows: one instruction per row, as many as it needs.
             // Without them the key strip's entries and the action keys make the list.
             // A key row leaves on a touch screen; a touch-only gesture shows there alone.
-            const fits = (word: string) => (touch() ? onTouch(word) : !/^(pinch|tap|double-tap|long-press|two-finger|swipe)\b/i.test(word));
+            const fits = (word: string) => (touch() ? onTouch(word) : !/^(pinch|tap|double-tap|long-press|two-finger|three-finger|swipe)\b/i.test(word));
             (spec.help || spec.keys || []).forEach(([word, verb]) => { if (fits(word))
                 row(word, verb); });
             if (!touch() && !spec.help) {

@@ -194,17 +194,19 @@ const keycap = (/** @type {string} */ text, /** @type {string} */ kind = '') => 
 const MOUSE = 'M3 6.5a3.5 3.5 0 0 1 7 0v3a3.5 3.5 0 0 1-7 0z';
 const LEFT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3A3.5 3.5 0 0 0 3 6.5V7h3.5z"/>`;
 const RIGHT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3a3.5 3.5 0 0 1 3.5 3.5V7H6.5z"/>`;
-// Touch: one ring, the same size as the mouse; fingers are dots inside.
-const POINT = '<circle class="solid" cx="6.5" cy="8" r="1.8"/><circle cx="6.5" cy="8" r="4.5"/>';
-const TWO = '<circle class="solid" cx="5" cy="6.4" r="1.4"/><circle class="solid" cx="8" cy="9.6" r="1.4"/><circle cx="6.5" cy="8" r="4.5"/>';
-// Pinch arrows run on the diagonal, so they never read as a drag.
-const PINCH_OUT = '<path d="M15.6 9.4 13 12M13 9.6V12h2.4M18.4 6.6 21 4M18.6 4H21v2.4"/>';
-const PINCH_IN = '<path d="M13 12l2.6-2.6M13.2 9.4h2.4v2.4M21 4l-2.6 2.6M20.8 6.6h-2.4V4.2"/>';
+// Touch: a fingertip is a dot in a ring, the mouse's size.
+const POINT = '<circle class="solid" cx="6.5" cy="8" r="2"/><circle cx="6.5" cy="8" r="4.5"/>';
+// Two or three fingers: dots of one size in the mouse's footprint.
+const TWO = '<circle class="solid" cx="4.5" cy="5.5" r="2"/><circle class="solid" cx="8.5" cy="10.5" r="2"/>';
+const THREE = '<circle class="solid" cx="3.5" cy="5.5" r="1.8"/><circle class="solid" cx="9.5" cy="5.5" r="1.8"/><circle class="solid" cx="6.5" cy="11" r="1.8"/>';
+// Pinch: two fingers on one line; the arrows show where they go.
+const PINCH_OUT = '<circle class="solid" cx="9" cy="8" r="2"/><circle class="solid" cx="15" cy="8" r="2"/><path d="M6 8H2.5M4 6.5 2.5 8 4 9.5M18 8h3.5M20 6.5 21.5 8 20 9.5"/>';
+const PINCH_IN = '<circle class="solid" cx="3.5" cy="8" r="2"/><circle class="solid" cx="20.5" cy="8" r="2"/><path d="M7 8h4M9.5 6.5 11 8 9.5 9.5M17 8h-4M14.5 6.5 13 8 14.5 9.5"/>';
 const MOVE = '<path d="M13 8h8M15 6l-2 2 2 2M19 6l2 2-2 2"/>';
 // A hold: a dot where the press starts, a line to the release (Tom, 2026-12-13).
 const STAY = '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h6.5M20.5 5.5v5"/>';
 const STAY_MOVE = '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h7M19 6l2 2-2 2"/>';
-const ROUND = '<path d="M18.2 4.5a3.5 3.5 0 1 1-3.03 1.75M13.1 7l2.07-.75.38 2.17"/>';
+const ROUND = '<path d="M17 4a4 4 0 1 1-3.46 2M11.47 6.75 13.54 6l.38 2.17"/>';
 const GESTURES = {
   click: LEFT, 'right-click': RIGHT, 'double-click': LEFT,
   drag: LEFT + MOVE, 'right-drag': RIGHT + MOVE,
@@ -217,10 +219,8 @@ const GESTURES = {
   tap: POINT, 'double-tap': POINT,
   'long-press': POINT + STAY, 'touch-drag': POINT + MOVE,
   'touch-hold-drag': POINT + STAY_MOVE,
-  'two-finger drag': TWO + MOVE,
-  pinch: TWO + PINCH_OUT,
-  'pinch out': TWO + PINCH_OUT,
-  'pinch in': TWO + PINCH_IN,
+  'two-finger tap': TWO, 'two-finger drag': TWO + MOVE, 'three-finger drag': THREE + MOVE,
+  pinch: PINCH_IN, 'pinch out': PINCH_OUT, 'pinch in': PINCH_IN,
   'scroll up': `<path d="${MOUSE}"/><rect class="solid" x="5.75" y="7" width="1.5" height="3.2" rx="0.75"/><path d="M17 11V5M14.5 7.5 17 5l2.5 2.5"/>`,
   'scroll down': `<path d="${MOUSE}"/><rect class="solid" x="5.75" y="4" width="1.5" height="3.2" rx="0.75"/><path d="M17 5v6m-2.5-2.5L17 11l2.5-2.5"/>`,
 };
@@ -231,7 +231,7 @@ const TOUCH_GESTURES = {
   circle: 'touch-circle', move: 'touch-drag',
   'scroll up': 'pinch out', 'scroll down': 'pinch in',
 };
-const INPUT_KINDS = ['hold + drag', 'two-finger drag', 'scroll up', 'scroll down', 'pinch out', 'pinch in', 'release', 'right-drag', 'right-click', 'double-click', 'long-press', 'double-tap', 'click', 'tap', 'drag', 'hold', 'scroll', 'pinch', 'circle', 'move'];
+const INPUT_KINDS = ['hold + drag', 'two-finger tap', 'two-finger drag', 'three-finger drag', 'scroll up', 'scroll down', 'pinch out', 'pinch in', 'release', 'right-drag', 'right-click', 'double-click', 'long-press', 'double-tap', 'click', 'tap', 'drag', 'hold', 'scroll', 'pinch', 'circle', 'move'];
 
 export function inputPreview(/** @type {string} */ input, /** @type {boolean} */ mobile) {
   const wrap = el('span', 'sg-input');
