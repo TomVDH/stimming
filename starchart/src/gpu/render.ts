@@ -7,7 +7,6 @@ import type { Renderer, RenderFrame } from '../render.ts';
 import { LUTS, LUT_W, lutPixels } from '../render.ts';
 import { MAX_STRANDS, NR, R, STRIDE } from '../sun.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';
-import { cells, fbm, vn } from '../../../shared/star/noise.js';
 import { makeBloom } from './bloom.ts';
 
 // The bloom threshold rises with the knee: K, ../render.ts.
@@ -19,6 +18,8 @@ const PART = [1, 0.7, 0.45], ALONG = [0.045, -0.05, -0.075], ACROSS = [0, 0, 0.0
 export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void }> {
   const THREE = await import('three/webgpu');
   const TSL = await import('three/tsl');
+  // The noise imports three/tsl: it loads only on this path.
+  const { cells, fbm, vn } = await import('../../../shared/star/noise.js');
   const { Fn, If, Loop, abs, clamp, cos, cross, dot, exp, float, floor, fract, inverseSqrt, length, log, log2, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, texture, transpose, uniform, uniformArray, vec2, vec3, vec4 } = TSL;
   const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { canvas, antialias: false, alpha: false });
   // The LUT bytes are display values: no conversion on the way out.
