@@ -171,7 +171,8 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
   <div class="side b" id="tagB"></div>
 </div>
 <aside>
-  <div id="pStack">
+  <!-- Hidden until setMode() picks the view, so a card link shows no flash of the stack. -->
+  <div id="pStack" hidden>
     <!-- Controls: the desk's grid, one labelled row per concern. -->
     <div class="ctl">
     <div class="r"><span class="lab">Look</span><div><div class="seg" id="looks"></div><div class="seg"><button id="pause" aria-pressed="false">Pause</button></div></div></div>
