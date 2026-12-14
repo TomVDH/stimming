@@ -242,7 +242,7 @@ ${opts.fine
   float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
   float hRel = c.y / max(uHs * 0.3, 0.1);
   float upper = smoothstep(0.0, 0.6, hRel);
-  float caps = clamp((0.72 - J) * 2.0, 0.0, 1.0) * mix(0.3, 1.0, upper) + texture2D(uFoamMap, vP / uSizes.x).r * 0.45;
+  float caps = clamp((0.62 - J) * 2.0, 0.0, 1.0) * mix(0.3, 1.0, upper) + texture2D(uFoamMap, vP / uSizes.x).r * 0.45;
   // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
   // fluidL <= 1 disables the fluid (FX lab): keep the procedural trail everywhere.
   vec2 fu = vP / ${Math.max(2, fluidL).toFixed(1)} + 0.5;
@@ -280,7 +280,8 @@ ${opts.fine
     ? `  vec2 lq = wq * vec2(0.55, 1.1) + vec2(smear * 3.0, bub * 2.0);
   float net = max(lace(lq), 0.7 * lace(lq * 2.3 + 11.0));
   float near = smoothstep(220.0, 25.0, dist);
-  float netK = 0.28 + 0.72 * mix(net, 1.0, smoothstep(0.75, 1.05, amount));
+  // Thick foam keeps holes in its lace, so it never turns to a milky sheet.
+  float netK = 0.28 + 0.72 * mix(net, 1.0, 0.55 * smoothstep(0.75, 1.05, amount));
   // Crest heads, as Storm Passage builds them: crowded water caps white, the tops froth, old foam drains into a net.
   // The net breaks up in patches, so it never reads as a grid.
   float laceV = mix(0.5, net * smoothstep(0.3, 0.7, fbm(wq * 0.05 + 5.0)), near);
@@ -289,8 +290,9 @@ ${opts.fine
   foam *= mix(1.0, netK, near);
   float network = clamp(laceV * 1.02 + detail * 0.28 + spume * 0.19, 0.0, 1.0);
   float crowd = 1.0 - J + 0.1 * detail;
-  float cap = smoothstep(0.3, 0.62, crowd);
-  float crestTop = smoothstep(0.2, 0.55, 1.0 - J) * smoothstep(0.1, 0.7, hRel);
+  // Only hard-squeezed water caps white: about the top 1 % at the default sea.
+  float cap = smoothstep(0.42, 0.72, crowd);
+  float crestTop = smoothstep(0.38, 0.74, 1.0 - J) * smoothstep(0.1, 0.7, hRel);
   float fres = 0.023 + 0.92 * pow(1.0 - max(dot(-d, n), 0.0), 5.0);
   float froth = crestTop * smoothstep(0.05, 0.64, laceV + 0.22 * detail) * (0.35 + 0.65 * fres);
   float remnant = texture2D(uFoamMap, vP / uSizes.x).r * 0.5;
@@ -304,7 +306,7 @@ ${opts.lace
     : '  foam = max(foam, smoothstep(0.12, 0.55, dye.r) * (0.45 + 0.55 * dye.g)) * 0.92;'}
   amount = max(amount, dye.r${opts.lace ? ' * 0.7' : ''});
   // Air under the surface turns the water milky green round the foam.
-  float veil = smoothstep(0.25, 1.0, amount);
+  float veil = smoothstep(0.5, 1.2, amount);
 
   /* ---- water ---- */
   // Gusts ruffle the water in long patches; between them it lies slick.
@@ -373,7 +375,7 @@ ${opts.fine
     // The spray thins over 5 m of height; this is its sum along the eye ray.
     float sum = dist * 5.0 / y0 * (1.0 - exp(-y0 / 5.0));
     float bank = 0.35 + 1.3 * smoothstep(0.35, 0.75, fbm(wq * vec2(1.0 / 160.0, 1.0 / 45.0) - vec2(uTime * 0.3, 0.0)));
-    col = mix(col, mix(uBand, uFoamCol * 0.8, 0.45), (1.0 - exp(-sum * bank / 350.0)) * uRed * 0.9);
+    col = mix(col, mix(uBand, uFoamCol * 0.8, 0.45), (1.0 - exp(-sum * bank / 350.0)) * uRed * 0.55);
   }
 ${host?.fog ? '  col = seaFog(col, dist, d);\n' : `  // Haze: light dies out along the eye ray, so the far sea melts into the horizon.
   float haze = 1.0 - exp(-dist / (0.62 * uFogFar));
