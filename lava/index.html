@@ -49,6 +49,11 @@
 }
 .stage canvas.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .stage canvas { transition: none; } }
+.stage--lava.far { cursor: default; }
+/* Painted cards stack around the lamp card: back, lamp, motes, front. */
+.stage canvas.card { display: none; opacity: 1; transition: none; pointer-events: none; }
+.stage.far canvas.card { display: block; }
+.stage.far canvas.lampcard { z-index: 2; }
 </style>
 </head>
 <body>
@@ -58,7 +63,7 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--lava" id="stage" tabindex="0" role="application" aria-label="A lava lamp on a desk. Click a blob to pop it. Drag a blob to move it. Drag across a blob to slice it. Drag the pool of wax to pull a blob from it. Hold the liquid to warm the wax. Hold the base to warm the wax. Drag the metal to move the lamp. Drag beside the lamp to turn it. Press F to flip the lamp. Hold Space to shake the lamp. Press the left and right arrow keys to rock the lamp. Press 1 to 8 to change the colour.">
+    <div class="stage stage--lava" id="stage" tabindex="0" role="application" aria-label="A lava lamp on a desk. Click a blob to pop it. Drag a blob to move it. Drag across a blob to slice it. Drag the pool of wax to pull a blob from it. Hold the liquid to warm the wax. Hold the base to warm the wax. Drag the metal to move the lamp. Drag beside the lamp to turn it. Press F to flip the lamp. Press V to step back into the room. Hold Space to shake the lamp. Press the left and right arrow keys to rock the lamp. Press 1 to 8 to change the colour.">
       <canvas aria-hidden="true"></canvas>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
@@ -70,7 +75,6 @@
 import { gsap } from 'gsap';
 import { initPage, sound, audioKit, reduced, onReducedChange, linFit, onQuality, pixelRatio, quality, stage, idle } from '../shared/stim.js';
 import { OUTPUT } from '../shared/output.js';
-import { SKY } from '../shared/sky.js';
 stage('libs');
 // Each dot shows the wax over its liquid.
 const dot = (w, l) => `linear-gradient(135deg, oklch(${w}) 0 50%, oklch(${l}) 50% 100%)`;
@@ -117,7 +121,7 @@ const ui = initPage({ id: 'lava', bar: {
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click blob', 'Pop a blob'], ['drag blob', 'Move a blob'], ['drag liquid', 'Slice a blob'], ['drag pool', 'Pull a blob from the pool'],
     ['hold liquid', 'Warm the wax'], ['hold base', 'Warm the wax'], ['drag metal', 'Move the lamp'], ['drag beside', 'Turn the lamp'],
-    ['F', 'Flip the lamp'], ['space', 'Shake the lamp'], ['V', 'Step back to see the room'], ['← →', 'Rock the lamp'], ['1-8', 'Change the colour']],
+    ['F', 'Flip the lamp'], ['space', 'Shake the lamp'], ['V', 'Step back into the room'], ['← →', 'Rock the lamp'], ['1-8', 'Change the colour']],
 } });
 {
   const saved = ui.setting('finish')?.value;
@@ -189,29 +193,10 @@ const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const norm3 = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const CZ = norm3(sub3(CAM.at, CAM.pos)), CX = norm3(cross3(CZ, [0, 1, 0])), CY = cross3(CX, CZ);
-let CAMD = Math.hypot(...sub3(CAM.pos, CAM.at));
-// The near fit uses this distance, so the near look never changes.
-const CAMD0 = CAMD;
+const CAMD = Math.hypot(...sub3(CAM.pos, CAM.at));
 let tanF = 0.23, lens = 0;
-// The far view steps back and looks down at the bedroom.
-const NEAR = { pos: [...CAM.pos], at: [...CAM.at] };
-const FAR = { pos: [0, 1.45, 3.8], at: [0, 0.6, 0] };
-// Half the view height at the lamp: the lamp fills a fifth of the panel.
-const FAR_HALF = 3;
-// e runs 0 (near) to 1 (far); the shader reads it as uFar.
-const view = { e: 0, far: false, tw: null };
-// The camera basis follows e; hit tests read it live.
-function applyView() {
-  const e = view.e;
-  for (let i = 0; i < 3; i++) {
-    CAM.pos[i] = lerp(NEAR.pos[i], FAR.pos[i], e);
-    CAM.at[i] = lerp(NEAR.at[i], FAR.at[i], e);
-  }
-  const z = norm3(sub3(CAM.at, CAM.pos)), x = norm3(cross3(z, [0, 1, 0])), y = cross3(x, z);
-  for (let i = 0; i < 3; i++) { CZ[i] = z[i]; CX[i] = x[i]; CY[i] = y[i]; }
-  CAMD = Math.hypot(...sub3(CAM.pos, CAM.at));
-  if (W) frameLamp(W, H);
-}
+// The far view is a cut to painted cards; the lamp card sits on top.
+const view = { far: false, tw: null };
 // The key light comes from the upper left, in front.
 const KEY = norm3([-0.5, 0.72, 0.6]);
 
@@ -1011,7 +996,7 @@ function simulate(dt) {
 let W = 0, H = 0, rect = null;
 addEventListener('scroll', () => { rect = null; }, { passive: true });
 function local(e) {
-  const r = rect || (rect = panel.getBoundingClientRect());
+  const r = rect || (rect = canvas.getBoundingClientRect());
   return [e.clientX - r.left, e.clientY - r.top];
 }
 // The camera ray through a stage point, in CSS pixels.
@@ -1068,7 +1053,7 @@ precision highp float;
 uniform vec2 uRes, uRot;
 uniform vec3 uRo, uCx, uCy, uCz, uPool, uKey, uOff;
 uniform vec4 uFoot;
-uniform float uTan, uShift, uPix, uTime, uLight, uHeat, uLift, uFar;
+uniform float uTan, uShift, uPix, uTime, uLight, uHeat, uLift, uCut;
 uniform int uN, uNN, uNH, uFin, uFill;
 uniform vec3 uF0;
 uniform float uRough, uSpark;
@@ -1292,135 +1277,13 @@ vec3 deskCol(vec3 P, vec3 rd) {
   float fr = 0.05 + 0.5 * pow(1.0 - abs(rd.y), 5.0);
   return c + m.rgb * m.a * fr;
 }
-vec3 roomNear(vec3 ro, vec3 rd) {
+vec3 room(vec3 ro, vec3 rd) {
   float tf = rd.y < -1e-4 ? -ro.y / rd.y : 1e9;
   float tw = rd.z < -1e-4 ? (-WZ - ro.z) / rd.z : 1e9;
   if (tf < tw) return deskCol(ro + rd * tf, rd);
   if (tw < 1e8) return wallCol(ro + rd * tw);
   // Behind the viewer the room is dark, tinted by the lamp.
   return AMB + emit(0.5) * 0.03 * (1.0 - 0.5 * rd.y);
-}
-
-/* The far view: a bedroom at night, lit mostly by the lamp. */
-const float FLY = -1.5;
-const float SIDEX = -4.2;
-const vec3 MOON = vec3(0.006, 0.009, 0.017);
-// The window sits on the back wall, right of the table.
-const vec2 WIN0 = vec2(1.3, 0.3);
-const vec2 WINS = vec2(1.7, 2.4);
-// A ray meets a box: x is the hit distance (-1 for a miss), yzw the face normal.
-vec4 boxHit(vec3 ro, vec3 rd, vec3 lo, vec3 hi) {
-  vec3 r = mix(rd, vec3(1e-5), lessThan(abs(rd), vec3(1e-5)));
-  vec3 inv = 1.0 / r;
-  vec3 t0 = (lo - ro) * inv, t1 = (hi - ro) * inv;
-  vec3 tn = min(t0, t1), tf = max(t0, t1);
-  float a = max(max(tn.x, tn.y), tn.z), b = min(min(tf.x, tf.y), tf.z);
-  if (a > b || a < 0.0) return vec4(-1.0);
-  vec3 n = -sign(r) * step(tn.yzx, tn.xyz) * step(tn.zxy, tn.xyz);
-  return vec4(a, n);
-}
-// The lamp's tinted glow is the key light; the moon adds a trace.
-vec3 farLit(vec3 P, vec3 N) { return lampLight(P, N, false) * 2.0 + MOON; }
-${SKY}
-// The window looks out on the shared night sky.
-vec3 skyCol(vec2 w) {
-  vec3 d = normalize(vec3((w.x - 0.5) * WINS.x * 0.3, 0.2 + w.y * WINS.y * 0.3, -1.0));
-  return skNight(d, normalize(vec3(-0.1, 0.6, -1.0))) + skStarField(d, uTime) * 0.9;
-}
-vec3 backWall(vec3 P) {
-  vec3 c = vec3(0.34, 0.32, 0.31) * farLit(P, vec3(0.0, 0.0, 1.0));
-  vec2 q = P.xy - vec2(uOff.x, 0.605 + uOff.y);
-  c *= (0.5 + 0.7 * exp(-dot(q, q) * 0.5)) * (0.96 + 0.08 * vnoise(P.xy * 40.0));
-  c *= 1.0 - 0.5 * exp(-(P.y - FLY) * 6.0);
-  vec2 w = (P.xy - WIN0) / WINS;
-  if (w.x > 0.0 && w.x < 1.0 && w.y > 0.0 && w.y < 1.0) {
-    vec2 e = min(w, 1.0 - w) * WINS;
-    float fr = step(min(e.x, e.y), 0.07) + step(abs(w.x - 0.5) * WINS.x, 0.025) + step(abs(w.y - 0.55) * WINS.y, 0.025);
-    c = mix(skyCol(w), c * 1.5 + MOON * 0.5, min(fr, 1.0));
-  }
-  // Two curtain edges hang beside the window.
-  float cur = step(0.85, P.x) * step(P.x, 1.62) + step(2.72, P.x) * step(P.x, 3.45);
-  cur *= step(P.y, 2.95) * step(-0.3, P.y);
-  float fold = 0.6 + 0.4 * sin(P.x * 26.0 + sin(P.y * 3.0) * 0.6);
-  vec3 cc = (vec3(0.16, 0.17, 0.24) * farLit(P, vec3(0.0, 0.0, 1.0)) + vec3(0.004, 0.006, 0.014)) * fold;
-  return mix(c, cc, cur);
-}
-vec3 sideWall(vec3 P) {
-  vec3 c = vec3(0.32, 0.3, 0.3) * farLit(P, vec3(1.0, 0.0, 0.0));
-  c *= 0.96 + 0.08 * vnoise(P.zy * 40.0);
-  return c * (1.0 - 0.5 * exp(-(P.y - FLY) * 6.0));
-}
-vec3 floorCol(vec3 P) {
-  // Dark boards run toward the wall, each in short staggered runs.
-  float pl = floor(P.x * 2.4), f = fract(P.x * 2.4);
-  float run = hash(vec2(pl, floor(P.z * 0.5 + hash(vec2(pl, 3.0)) * 5.0)));
-  vec3 alb = vec3(0.07, 0.05, 0.04) * (0.7 + 0.6 * run) * (0.85 + 0.3 * vnoise(vec2(P.x * 60.0, P.z * 3.0)));
-  alb *= mix(0.4, 1.0, smoothstep(0.0, 0.04, min(f, 1.0 - f)));
-  vec3 c = alb * farLit(P, vec3(0.0, 1.0, 0.0));
-  // Moonlight falls through the window as a cool rectangle.
-  vec3 md = vec3(-0.25, -0.75, 0.8);
-  vec2 w = (P.xy - md.xy * ((P.z + WZ) / md.z) - WIN0) / WINS;
-  float inw = smoothstep(0.0, 0.05, w.x) * smoothstep(1.0, 0.95, w.x) * smoothstep(0.0, 0.05, w.y) * smoothstep(1.0, 0.95, w.y);
-  float bars = 1.0 - max(step(abs(w.x - 0.5) * WINS.x, 0.03), step(abs(w.y - 0.55) * WINS.y, 0.03));
-  return c + alb * vec3(0.35, 0.5, 0.9) * 0.9 * inw * bars;
-}
-vec3 tableSide(vec3 P, vec3 N) {
-  vec3 alb = vec3(0.075, 0.05, 0.038) * (0.8 + 0.4 * vnoise(vec2(P.y * 4.0, (P.x + P.z) * 60.0)));
-  if (N.z > 0.5) {
-    // A drawer front with a brass knob.
-    vec2 d = abs(P.xy - vec2(0.0, -0.55));
-    float inset = step(d.x, 0.46) * step(d.y, 0.38);
-    float rim = inset * (1.0 - step(d.x, 0.43) * step(d.y, 0.35));
-    alb *= 1.0 - 0.4 * rim;
-    alb = mix(alb, vec3(0.5, 0.4, 0.2), step(length(P.xy - vec2(0.0, -0.55)), 0.045));
-  }
-  return alb * farLit(P, N);
-}
-vec3 bedCol(vec3 P, vec3 N) {
-  vec3 alb = vec3(0.5, 0.5, 0.54);
-  if (N.y > 0.5) alb *= 0.85 + 0.3 * vnoise(P.xz * vec2(5.0, 3.0));
-  else if (P.y > -0.95) alb *= 0.8 + 0.15 * sin(P.z * 9.0 + P.x * 2.0);
-  else alb = vec3(0.05, 0.035, 0.03);
-  return alb * farLit(P, N);
-}
-vec3 pillowCol(vec3 P, vec3 N) {
-  vec3 alb = vec3(0.62, 0.62, 0.66) * (0.9 + 0.1 * vnoise(P.xz * 14.0 + P.y * 9.0));
-  return alb * farLit(P, N);
-}
-vec3 roomFar(vec3 ro, vec3 rd) {
-  float t = 1e9, s;
-  int k = 0;
-  vec3 N = vec3(0.0);
-  // The room is convex: the nearest plane is the one the ray meets.
-  if (rd.z < -1e-4) { s = (-WZ - ro.z) / rd.z; if (s > 0.0 && s < t) { t = s; k = 1; N = vec3(0.0, 0.0, 1.0); } }
-  if (rd.x < -1e-4) { s = (SIDEX - ro.x) / rd.x; if (s > 0.0 && s < t) { t = s; k = 2; N = vec3(1.0, 0.0, 0.0); } }
-  if (rd.y < -1e-4) { s = (FLY - ro.y) / rd.y; if (s > 0.0 && s < t) { t = s; k = 3; N = vec3(0.0, 1.0, 0.0); } }
-  vec4 h = boxHit(ro, rd, vec3(-0.6, FLY, -WZ), vec3(0.6, 0.0, 0.55));
-  if (h.x > 0.0 && h.x < t) { t = h.x; k = 4; N = h.yzw; }
-  h = boxHit(ro, rd, vec3(-3.9, FLY, -WZ), vec3(-0.8, -0.35, 2.2));
-  if (h.x > 0.0 && h.x < t) { t = h.x; k = 5; N = h.yzw; }
-  h = boxHit(ro, rd, vec3(-2.4, -0.35, -WZ), vec3(-1.0, -0.12, -0.3));
-  if (h.x > 0.0 && h.x < t) { t = h.x; k = 6; N = h.yzw; }
-  if (k == 0) return MOON * 0.3;
-  vec3 P = ro + rd * t;
-  if (k == 1) return backWall(P);
-  if (k == 2) return sideWall(P);
-  if (k == 3) return floorCol(P);
-  if (k == 4) {
-    if (N.y < 0.5) return tableSide(P, N);
-    // The table top is today's desk, with a bright edge.
-    float ed = min(0.6 - abs(P.x), 0.55 - P.z);
-    return deskCol(P, rd) * (1.0 + 0.8 * smoothstep(0.03, 0.0, ed));
-  }
-  if (k == 5) return bedCol(P, N);
-  return pillowCol(P, N);
-}
-// The far view blends in the bedroom; the near look stays as it was.
-// Only the camera ray sees the bedroom; reflections keep the near room.
-vec3 room(vec3 ro, vec3 rd) {
-  vec3 n = roomNear(ro, rd);
-  if (uFar > 0.001) return mix(n, roomFar(ro, rd), uFar);
-  return n;
 }
 // Liquid metal: the wax mirrors the room and the bulb.
 vec3 shadeMirror(vec3 p, vec3 rd, vec3 n) {
@@ -1430,7 +1293,7 @@ vec3 shadeMirror(vec3 p, vec3 rd, vec3 n) {
   vec3 F0 = gold ? vec3(1.0, 0.76, 0.3) : vec3(0.84, 0.88, 0.95);
   vec3 F = F0 + (1.0 - F0) * pow(1.0 - c, 5.0);
   vec3 rw = unturn(r);
-  vec3 refl = roomNear(fromLamp(p + n * 0.003), rw) * 0.9 + env(rw, 0.3) * 0.5;
+  vec3 refl = room(fromLamp(p + n * 0.003), rw) * 0.9 + env(rw, 0.3) * 0.5;
   // The bulb shows in the mirror, warm for gold.
   vec3 B = vec3(0.0, 0.24, 0.0) - p;
   float bd = length(B);
@@ -1542,7 +1405,7 @@ vec3 liquid(vec3 ro, vec3 rd, float tc) {
     vec3 n = nGlass(p, TH);
     vec3 r2 = refract(rd, -n, 1.12);
     if (dot(r2, r2) < 0.5) r2 = reflect(rd, -n);
-    back = roomNear(fromLamp(p), unturn(r2)) * 0.9 + env(unturn(reflect(rd, -n)), 0.15) * 0.05;
+    back = room(fromLamp(p), unturn(r2)) * 0.9 + env(unturn(reflect(rd, -n)), 0.15) * 0.05;
     if (bq < 1.0) {
       vec3 pb = ro + rd * bt;
       return mix(S + T * back, bS + bT * shadeWax(pb, rd, nWax(pb)), clamp(1.0 - bq, 0.0, 1.0));
@@ -1556,7 +1419,7 @@ vec3 shadeGlass(vec3 p, vec3 rd, float tc) {
   float c = clamp(dot(-rd, n), 0.0, 1.0);
   float F = 0.04 + 0.96 * pow(1.0 - c, 5.0);
   vec3 r = unturn(reflect(rd, n));
-  vec3 refl = env(r, 0.35) * 0.45 + roomNear(fromLamp(p), r);
+  vec3 refl = env(r, 0.35) * 0.45 + room(fromLamp(p), r);
   vec3 r1 = refract(rd, n, 1.0 / 1.12);
   vec3 inner = liquid(p + r1 * (TH / max(dot(r1, -n), 0.25) + 0.002), r1, tc);
   // The glass edge thickens toward the silhouette.
@@ -1585,9 +1448,9 @@ vec3 shadeMetal(vec3 p, vec3 rd) {
   vec3 refl = env(rw, 0.6 + 0.8 * rg) * 0.35;
   if (rg > 0.01) {
     vec3 tg = normalize(cross(rw, vec3(0.0, 1.0, 0.0)) + vec3(1e-4, 0.0, 0.0));
-    vec3 ra = roomNear(q, normalize(rw + tg * rg * 0.18)), rb = roomNear(q, normalize(rw - tg * rg * 0.18));
-    refl += mix(roomNear(q, rw), 0.5 * (ra + rb), min(rg * 2.0, 1.0));
-  } else refl += roomNear(q, rw);
+    vec3 ra = room(q, normalize(rw + tg * rg * 0.18)), rb = room(q, normalize(rw - tg * rg * 0.18));
+    refl += mix(room(q, rw), 0.5 * (ra + rb), min(rg * 2.0, 1.0));
+  } else refl += room(q, rw);
   // The base sees the glass above; the cap sees it below.
   float up = p.y < 0.6 ? r.y : -r.y;
   refl += emit(p.y < 0.6 ? Y0 : Y1) * 1.6 * smoothstep(0.15, 0.85, up) * smoothstep(0.0, 0.35, 1.0 - abs(r.x));
@@ -1625,9 +1488,12 @@ void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / (0.5 * uRes.y);
   // The lens shifts up or down, so the lamp clears the controls.
   vec3 rw = normalize(uCz + uTan * (uv.x * uCx + (uv.y - uShift) * uCy));
-  vec3 col = room(uRo, rw);
+  // The cut view drops the room; only the lamp keeps its pixels.
+  vec3 col = uCut > 0.5 ? vec3(0.0) : room(uRo, rw);
   vec3 ro = toLamp(uRo), rd = turn(rw);
   vec2 tb = cyl(ro, rd, 0.226, -0.005, 1.215);
+  vec3 lcut = vec3(0.0);
+  float cov = 0.0;
   if (tb.x < tb.y) {
     float t = tb.x, best = 1e9, bt = 0.0;
     bool hit = false;
@@ -1645,11 +1511,16 @@ void main() {
       vec3 p = ro + rd * t;
       vec3 lc = sdGlass(p, 0.0) < sdMetal(p) ? shadeGlass(p, rd, t) : shadeMetal(p, rd);
       col = mix(col, lc, a);
+      lcut = lc;
+      cov = a;
     }
   }
   vec2 v = gl_FragCoord.xy / uRes - 0.5;
-  col = ouAces(col * 1.05) * (1.0 - 0.3 * dot(v, v));
-  o = vec4(srgb(col) + (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0, 1.0);
+  // The cut view keeps the lamp alone, premultiplied, with no vignette.
+  if (uCut > 0.5) col = lcut;
+  col = ouAces(col * 1.05) * (uCut > 0.5 ? 1.0 : 1.0 - 0.3 * dot(v, v));
+  vec3 sc = srgb(col) + (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0;
+  o = uCut > 0.5 ? vec4(sc * cov, cov) : vec4(sc, 1.0);
 }`;
 // Boblets draw as lit points over the finished picture.
 const BOB_VS = `#version 300 es
@@ -1724,7 +1595,7 @@ void main() {
 let gl = null, prog = null, bprog = null, U = {}, UB2 = {}, vao = null, bvao = null, bbuf = null, ready = false;
 const UB = new Float32Array(4 * MAXB), UE = new Float32Array(4 * MAXB);
 const UNA = new Float32Array(4 * MAXG), UNB = new Float32Array(4 * MAXG), UH = new Float32Array(4 * MAXG), UEM = new Float32Array(12);
-const UNIFORMS = ['uRes', 'uRot', 'uFoot', 'uLift', 'uRo', 'uCx', 'uCy', 'uCz', 'uPool', 'uKey', 'uOff', 'uTan', 'uShift', 'uPix', 'uTime', 'uLight', 'uHeat', 'uFar',
+const UNIFORMS = ['uRes', 'uRot', 'uFoot', 'uLift', 'uRo', 'uCx', 'uCy', 'uCz', 'uPool', 'uKey', 'uOff', 'uTan', 'uShift', 'uPix', 'uTime', 'uLight', 'uHeat', 'uCut',
   'uN', 'uNN', 'uNH', 'uB', 'uE', 'uNa', 'uNb', 'uH', 'uEm', 'uHot', 'uCool', 'uLiq', 'uAbs', 'uGlow', 'uF0', 'uRough', 'uSpark', 'uFin', 'uFill'];
 const BOB_UNIFORMS = ['uRes', 'uRot', 'uRo', 'uCx', 'uCy', 'uCz', 'uOff', 'uCamL', 'uHot', 'uCool', 'uAbs', 'uTan', 'uShift', 'uLight', 'uN', 'uB', 'uE'];
 async function link(vs, fs, par) {
@@ -1744,13 +1615,13 @@ async function link(vs, fs, par) {
   return p;
 }
 async function initGL() {
-  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) throw new Error('WebGL 2 unavailable');
   const par = gl.getExtension('KHR_parallel_shader_compile');
   [prog, bprog] = await Promise.all([link(TRI, FS, par), link(BOB_VS, BOB_FS, par)]);
   for (const n of UNIFORMS) U[n] = gl.getUniformLocation(prog, n);
   for (const n of BOB_UNIFORMS) UB2[n] = gl.getUniformLocation(bprog, n);
-  // The first camera upload; render() refreshes it as the view moves.
+  // The camera never moves; the lamp does.
   for (const [p, L] of [[prog, U], [bprog, UB2]]) {
     gl.useProgram(p);
     gl.uniform3fv(L.uRo, CAM.pos);
@@ -1779,10 +1650,11 @@ let scaleI = 0, light = 1;
 // Narrow stages pull the camera back to fit the width.
 function frameLamp(w, h) {
   // The shell gives each bar part's box in stage pixels.
-  const rects = ui.cover().rects || [];
-  let t = Math.max(0.58, 0.42 / (w / h)) / CAMD0, top = 24, bot = 24;
+  // The lamp card has no bar parts over it.
+  const rects = view.far ? [] : ui.cover().rects || [];
+  let t = Math.max(0.58, 0.42 / (w / h)) / CAMD, top = 24, bot = 24;
   for (let pass = 0; pass < 2; pass++) {
-    const col = (0.24 / (t * CAMD0)) * (h / 2);
+    const col = (0.24 / (t * CAMD)) * (h / 2);
     top = bot = 24;
     for (const r of rects) {
       if (r.x1 <= r.x0) continue;
@@ -1791,20 +1663,23 @@ function frameLamp(w, h) {
       else bot = Math.max(bot, h - r.y0 + 10);
     }
     const band = 2 - (2 * (top + bot)) / h;
-    t = Math.max(1.3 / (CAMD0 * Math.max(band, 0.5)), 0.42 / (w / h) / CAMD0);
+    t = Math.max(1.3 / (CAMD * Math.max(band, 0.5)), 0.42 / (w / h) / CAMD);
   }
-  // The far view keeps the lamp centred; the bars no longer shift it.
-  tanF = view.e > 0 ? lerp(t * CAMD0, FAR_HALF, view.e) / CAMD : t;
+  tanF = t;
   // The lamp runs from -0.03 to 1.27, room for a flipped base.
-  lens = ((bot - top) / h) * (1 - view.e) - (0.62 - CAM.at[1]) / (tanF * CAMD);
+  lens = (bot - top) / h - (0.62 - CAM.at[1]) / (t * CAMD);
 }
 function fit() {
-  const w = panel.clientWidth, h = panel.clientHeight;
-  if (!w || !h) return;
+  const pw = panel.clientWidth, ph = panel.clientHeight;
+  if (!pw || !ph) return;
+  // The far view sizes the lamp card, not the panel.
+  const { w, h } = view.far ? farLayout(pw, ph) : { w: pw, h: ph };
   W = w;
   H = h;
   rect = null;
   frameLamp(w, h);
+  if (view.far) farPlace(pw, ph);
+  else if (canvas.style.cssText) canvas.style.cssText = '';
   // High renders at full resolution until slow frames step it down.
   // Its first step is Standard; later steps follow the scale table.
   const high = quality() === 'high';
@@ -1851,12 +1726,7 @@ function render() {
   const c = Math.cos(lamp.th), s = Math.sin(lamp.th);
   gl.viewport(0, 0, cw, ch);
   gl.useProgram(prog);
-  // The camera moves with the view, so its basis uploads each frame.
-  gl.uniform3fv(U.uRo, CAM.pos);
-  gl.uniform3fv(U.uCx, CX);
-  gl.uniform3fv(U.uCy, CY);
-  gl.uniform3fv(U.uCz, CZ);
-  gl.uniform1f(U.uFar, view.e);
+  gl.uniform1f(U.uCut, view.far ? 1 : 0);
   gl.uniform2f(U.uRes, cw, ch);
   gl.uniform2f(U.uRot, c, s);
   // The foot is the base, or the cap once the lamp stands upside down.
@@ -1899,10 +1769,6 @@ function render() {
   }
   const camL = toLamp(CAM.pos[0], CAM.pos[1]);
   gl.useProgram(bprog);
-  gl.uniform3fv(UB2.uRo, CAM.pos);
-  gl.uniform3fv(UB2.uCx, CX);
-  gl.uniform3fv(UB2.uCy, CY);
-  gl.uniform3fv(UB2.uCz, CZ);
   gl.uniform2f(UB2.uRes, cw, ch);
   gl.uniform2f(UB2.uRot, c, s);
   gl.uniform3f(UB2.uOff, lamp.x, lamp.y, 0);
@@ -1920,9 +1786,525 @@ function render() {
   gl.bindBuffer(gl.ARRAY_BUFFER, bbuf);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, BUF, 0, nb * BUF_N);
   gl.enable(gl.BLEND);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  // The canvas is premultiplied, so alpha blends separately.
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.drawArrays(gl.POINTS, 0, nb);
   gl.disable(gl.BLEND);
+}
+
+/* ---------- the far shot: painted cards around the live lamp ---------- */
+// The shot is drawn in a 1600 by 900 frame; the panel crops it from the centre.
+const SW = 1600, SH = 900, DESK = [480, 598];
+const far = { s: 1, ox: 0, oy: 0, p: 1, key: '', bg: null, mo: null, fg: null, G: [255, 190, 120], motes: [], t: 0 };
+function seeded(n) {
+  let s = n;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+// The lamp light takes the glow colour of the palette the shader uses.
+function glowRGB() {
+  const g = PALS[fill ? FILLS[fill - 1] : palName].slice(12, 15), m = Math.max(g[0], g[1], g[2], 1e-3);
+  return g.map(v => Math.round(255 * clamp(1.055 * Math.pow(v / m, 1 / 2.4) - 0.055)));
+}
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const poly = (x, pts) => {
+  x.beginPath();
+  pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
+  x.closePath();
+};
+const fillPoly = (x, pts, c) => { poly(x, pts); x.fillStyle = c; x.fill(); };
+const oval = (x, cx, cy, rx, ry, c) => { x.fillStyle = c; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, TAU); x.fill(); };
+// The moon shaft leans left as it falls from a window pane.
+const shaft = (x0, x1, y1) => [[x0, 450], [x1, 450], [x1 - 0.9 * (y1 - 450), y1], [x0 - 0.9 * (y1 - 450), y1]];
+const SHAFTS = [shaft(880, 1073, 1000), shaft(1087, 1280, 1000)];
+function farInit() {
+  if (far.bg) return;
+  const mk = z => {
+    const c = document.createElement('canvas');
+    c.className = 'card';
+    c.style.zIndex = z;
+    c.setAttribute('aria-hidden', 'true');
+    return c;
+  };
+  far.bg = mk(1);
+  far.mo = mk(3);
+  far.fg = mk(4);
+  panel.insertBefore(far.bg, canvas);
+  canvas.after(far.mo, far.fg);
+}
+// The lamp card is sized so the lamp stands a fifth of the shot tall.
+function farLayout(pw, ph) {
+  const s = Math.max(pw / SW, Math.min(ph / SH, pw / (SW * 0.5)));
+  far.s = s;
+  far.ox = (pw - SW * s) / 2;
+  far.oy = (ph - SH * s) / 2;
+  const lampH = 0.2 * SH * s, h = lampH / (1 - 48 / (lampH / 0.78));
+  return { w: Math.max(40, Math.round(h * 0.7)), h: Math.round(h) };
+}
+// The desk plane meets the card at the row where world y is zero.
+function deskPy() {
+  let lo = 0, hi = H * 2;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (worldAt(rayAt(W / 2, mid), 0)[1] > 0) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+function farPlace(pw, ph) {
+  const x = far.ox + DESK[0] * far.s, y = far.oy + DESK[1] * far.s;
+  Object.assign(canvas.style, { inset: 'auto', left: `${Math.round(x - W / 2)}px`, top: `${Math.round(y - deskPy())}px`, width: `${W}px`, height: `${H}px` });
+  // The cards repaint only when the size or the palette changes.
+  const key = `${pw}x${ph}${palName}${fill}`;
+  if (key === far.key) return;
+  far.key = key;
+  paintFar(pw, ph);
+}
+function paintFar(pw, ph) {
+  const p = Math.min(devicePixelRatio || 1, 2), G = glowRGB();
+  far.p = p;
+  far.G = G;
+  for (const c of [far.bg, far.mo, far.fg]) {
+    c.width = Math.round(pw * p);
+    c.height = Math.round(ph * p);
+  }
+  for (const [c, draw] of [[far.bg, paintBack], [far.fg, paintFront]]) {
+    const x = c.getContext('2d');
+    x.setTransform(p * far.s, 0, 0, p * far.s, p * far.ox, p * far.oy);
+    draw(x, G);
+  }
+  drawMotes(0);
+}
+// The back card: room, window, moon shaft, desk and bed, all flat two-tone shapes.
+function paintBack(x, G) {
+  const R = seeded(7);
+  x.fillStyle = '#0f0d28';
+  x.fillRect(-3000, -3000, 7600, 7000);
+  x.fillStyle = '#1f1f4e';
+  x.fillRect(150, 90, 1300, 550);
+  x.fillStyle = '#191842';
+  x.fillRect(150, 90, 65, 550);
+  x.fillRect(1385, 90, 65, 550);
+  x.fillRect(150, 90, 1300, 38);
+  x.fillRect(150, 560, 1300, 80);
+  x.fillStyle = '#2b2b63';
+  x.fillRect(150, 556, 1300, 5);
+  // Window: sky, stars, moon, three city bands, a power line.
+  x.save();
+  x.beginPath();
+  x.rect(880, 120, 400, 330);
+  x.clip();
+  const sky = x.createLinearGradient(0, 120, 0, 450);
+  sky.addColorStop(0, '#080c2c');
+  sky.addColorStop(0.65, '#171a5a');
+  sky.addColorStop(1, '#3d3a80');
+  x.fillStyle = sky;
+  x.fillRect(880, 120, 400, 330);
+  x.fillStyle = '#e9ecff';
+  for (let i = 0; i < 16; i++) {
+    x.globalAlpha = 0.5 + R() * 0.5;
+    x.beginPath();
+    x.arc(890 + R() * 380, 128 + R() * 150, 0.8 + R() * 1.6, 0, TAU);
+    x.fill();
+  }
+  x.globalAlpha = 1;
+  for (const [r, a] of [[108, 0.05], [80, 0.09]]) oval(x, 1180, 225, r, r, `rgba(190,205,255,${a})`);
+  oval(x, 1180, 225, 52, 52, '#d3d2c6');
+  x.save();
+  x.beginPath();
+  x.arc(1180, 225, 52, 0, TAU);
+  x.clip();
+  oval(x, 1171, 216, 50, 50, '#f4f0dc');
+  oval(x, 1160, 210, 7, 7, '#d9d7c8');
+  oval(x, 1182, 238, 5, 5, '#d9d7c8');
+  x.restore();
+  const band = (base, hmin, hmax, wmin, wmax, col, lit) => {
+    for (let bx = 870; bx < 1290;) {
+      const bw = wmin + R() * (wmax - wmin), bh = hmin + R() * (hmax - hmin);
+      x.fillStyle = col;
+      x.fillRect(bx, base - bh, bw, bh + 80);
+      if (R() < 0.4) fillPoly(x, [[bx, base - bh], [bx + bw / 2, base - bh - 8 - R() * 8], [bx + bw, base - bh]], col);
+      for (let wy = base - bh + 8; lit && wy < base - 6; wy += 14) {
+        for (let wx = bx + 5; wx < bx + bw - 8; wx += 12) {
+          if (R() >= lit) continue;
+          x.fillStyle = R() < 0.7 ? '#ffd27a' : '#ffb35c';
+          x.fillRect(wx, wy, 4, 6);
+        }
+      }
+      bx += bw + R() * 4;
+    }
+  };
+  band(400, 14, 50, 22, 44, '#2a2e6e', 0);
+  band(425, 20, 70, 26, 50, '#1b1e55', 0.12);
+  band(452, 14, 52, 34, 64, '#0f1038', 0.08);
+  x.fillStyle = '#07071e';
+  x.fillRect(1236, 262, 7, 200);
+  x.fillRect(1218, 276, 44, 5);
+  x.strokeStyle = '#07071e';
+  x.lineWidth = 2;
+  for (const dy of [0, 18]) {
+    x.beginPath();
+    x.moveTo(870, 300 + dy);
+    x.quadraticCurveTo(1075, 372 + dy, 1290, 296 + dy);
+    x.stroke();
+  }
+  fillPoly(x, [[900, 450], [960, 450], [1060, 120], [1000, 120]], 'rgba(255,255,255,0.05)');
+  fillPoly(x, [[980, 450], [1000, 450], [1100, 120], [1080, 120]], 'rgba(255,255,255,0.05)');
+  x.restore();
+  // Frame, a lit edge on each bar, sill, rod and curtains.
+  x.strokeStyle = '#100e2a';
+  x.lineWidth = 16;
+  x.strokeRect(872, 112, 416, 346);
+  x.fillStyle = '#100e2a';
+  x.fillRect(1074, 120, 12, 330);
+  x.fillRect(880, 296, 400, 10);
+  x.fillStyle = '#3a4590';
+  x.fillRect(1086, 120, 2, 330);
+  x.fillRect(880, 294, 400, 2);
+  x.fillStyle = '#2e2c66';
+  x.fillRect(852, 452, 456, 18);
+  x.fillStyle = '#6677bb';
+  x.fillRect(852, 452, 456, 3);
+  const curtain = (xa, dir) => {
+    x.fillStyle = '#2a2262';
+    x.beginPath();
+    x.moveTo(xa, 100);
+    x.lineTo(xa + 64 * dir, 100);
+    x.bezierCurveTo(xa + 84 * dir, 200, xa + 36 * dir, 330, xa + 70 * dir, 470);
+    x.lineTo(xa, 470);
+    x.closePath();
+    x.fill();
+    x.strokeStyle = '#3a2f7a';
+    x.lineWidth = 6;
+    for (const k of [18, 40]) {
+      x.beginPath();
+      x.moveTo(xa + k * dir, 104);
+      x.bezierCurveTo(xa + (k + 18) * dir, 210, xa + (k - 20) * dir, 330, xa + (k + 14) * dir, 466);
+      x.stroke();
+    }
+  };
+  curtain(842, 1);
+  curtain(1318, -1);
+  x.fillStyle = '#0f0e26';
+  x.fillRect(820, 96, 600, 6);
+  // Posters: paper, a warm sun, two hill tones.
+  x.fillStyle = '#44447f';
+  x.fillRect(190, 190, 100, 150);
+  oval(x, 240, 245, 20, 20, '#e9a86f');
+  fillPoly(x, [[190, 340], [190, 290], [225, 265], [262, 300], [290, 280], [290, 340]], '#2c2c66');
+  fillPoly(x, [[190, 340], [210, 305], [240, 320], [270, 298], [290, 340]], '#1e1e50');
+  x.fillStyle = '#3a3c78';
+  x.fillRect(560, 230, 66, 96);
+  x.fillStyle = '#5560a8';
+  for (let i = 0; i < 4; i++) x.fillRect(570, 244 + i * 20, 46 - i * 8, 6);
+  x.fillStyle = 'rgba(230,220,190,0.5)';
+  for (const [tx, ty] of [[210, 186], [262, 186], [580, 226]]) x.fillRect(tx, ty, 14, 8);
+  // Shelf: books with a lit right edge toward the lamp.
+  x.fillStyle = '#241b44';
+  x.fillRect(168, 452, 176, 8);
+  x.fillRect(190, 460, 6, 20);
+  x.fillRect(318, 460, 6, 20);
+  const cols = ['#5b3f7a', '#2f6a7a', '#7a4a52', '#3f4f8a', '#8a7a4a', '#4a2f5a'];
+  for (let bx = 176; bx < 320;) {
+    const bw = 10 + R() * 9, bh = 34 + R() * 26;
+    x.fillStyle = cols[(R() * cols.length) | 0];
+    x.fillRect(bx, 452 - bh, bw, bh);
+    x.fillStyle = rgba(G, 0.45);
+    x.fillRect(bx + bw - 3, 452 - bh, 3, bh);
+    bx += bw + 1.5;
+  }
+  // Hanging plant: rope, pot lit on the lamp side, trailing leaves.
+  x.strokeStyle = '#0e0d26';
+  x.lineWidth = 2;
+  x.beginPath();
+  x.moveTo(716, 90);
+  x.lineTo(730, 200);
+  x.moveTo(744, 90);
+  x.lineTo(730, 200);
+  x.stroke();
+  fillPoly(x, [[702, 204], [758, 204], [750, 242], [710, 242]], '#2c2060');
+  fillPoly(x, [[702, 204], [714, 204], [718, 242], [710, 242]], rgba(G, 0.55));
+  const leaf = (x0, y0, x1, y1, w, c) => {
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (-(y1 - y0) / l) * w, ny = ((x1 - x0) / l) * w;
+    x.fillStyle = c;
+    x.beginPath();
+    x.moveTo(x0, y0);
+    x.quadraticCurveTo(mx + nx, my + ny, x1, y1);
+    x.quadraticCurveTo(mx - nx, my - ny, x0, y0);
+    x.fill();
+  };
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 8 - 0.5) * 2.4, len = 70 + R() * 90;
+    leaf(730 + a * 14, 238, 730 + a * 52 + (R() - 0.5) * 20, 236 + len, 7 + R() * 4, a < -0.3 ? '#2b7a78' : i % 2 ? '#16445a' : '#1d5c66');
+  }
+  // Lamp light on the wall: a small pool inside a larger, fainter ring.
+  x.save();
+  x.beginPath();
+  x.rect(150, 90, 1300, 510);
+  x.clip();
+  x.globalCompositeOperation = 'screen';
+  x.fillStyle = rgba(G, 0.1);
+  x.beginPath();
+  x.roundRect(240, 120, 480, 490, [210, 210, 0, 0]);
+  x.fill();
+  x.fillStyle = rgba(G, 0.2);
+  x.beginPath();
+  x.roundRect(350, 220, 260, 390, [120, 120, 0, 0]);
+  x.fill();
+  x.restore();
+  // Floor: planks fan toward the back wall; the moon shaft falls across it.
+  x.save();
+  x.beginPath();
+  x.rect(150, 640, 1300, 150);
+  x.clip();
+  x.fillStyle = '#14123a';
+  x.fillRect(150, 640, 1300, 150);
+  const fan = (xs, y) => 800 + ((xs - 800) * (y - 300)) / 490;
+  for (let i = -3; i < 16; i += 2) fillPoly(x, [[fan(-200 + i * 130, 640), 640], [fan(-70 + i * 130, 640), 640], [-70 + i * 130, 790], [-200 + i * 130, 790]], '#171540');
+  x.globalCompositeOperation = 'screen';
+  for (const s of SHAFTS) fillPoly(x, s, 'rgba(120,160,255,0.22)');
+  x.restore();
+  x.fillStyle = '#2a2a60';
+  x.fillRect(150, 626, 1300, 14);
+  x.fillStyle = '#3b3d82';
+  x.fillRect(150, 626, 1300, 2);
+  // Desk: legs, a lower shelf, the top, the lamp's contact patch.
+  fillPoly(x, [[270, 770], [750, 770], [790, 792], [240, 792]], 'rgba(5,4,16,0.4)');
+  x.fillStyle = '#1a1440';
+  x.fillRect(312, 628, 16, 146);
+  x.fillRect(672, 628, 16, 146);
+  x.fillStyle = '#241c4c';
+  x.fillRect(326, 708, 348, 9);
+  x.fillStyle = '#352a62';
+  x.fillRect(346, 668, 76, 40);
+  x.fillStyle = '#2b2150';
+  x.fillRect(346, 668, 76, 8);
+  x.fillStyle = '#241c4c';
+  x.fillRect(284, 606, 432, 22);
+  fillPoly(x, [[300, 590], [700, 590], [716, 606], [284, 606]], '#3a3070');
+  x.save();
+  x.globalCompositeOperation = 'screen';
+  fillPoly(x, [[400, 590], [560, 590], [590, 606], [370, 606]], rgba(G, 0.28));
+  x.restore();
+  oval(x, DESK[0], DESK[1], 62, 9, 'rgba(4,3,14,0.55)');
+  oval(x, DESK[0], DESK[1] + 1, 40, 5, rgba(G, 0.22));
+  const rim = x.createLinearGradient(284, 0, 716, 0);
+  rim.addColorStop(0, rgba(G, 0));
+  rim.addColorStop(0.45, rgba(G, 0.95));
+  rim.addColorStop(0.55, rgba(G, 0.95));
+  rim.addColorStop(1, rgba(G, 0));
+  x.strokeStyle = rim;
+  x.lineWidth = 3;
+  x.beginPath();
+  x.moveTo(284, 606);
+  x.lineTo(716, 606);
+  x.stroke();
+  // Books on the desk, a mug beside the lamp; each lit on the edge toward it.
+  for (const [bx, by, bw, bh, c] of [[326, 572, 72, 18, '#4a2f6a'], [332, 556, 62, 16, '#2f5a7a'], [330, 542, 58, 14, '#7a4a52']]) {
+    x.fillStyle = c;
+    x.fillRect(bx, by, bw, bh);
+    x.fillStyle = rgba(G, 0.6);
+    x.fillRect(bx + bw - 4, by, 4, bh);
+  }
+  oval(x, 650, 600, 24, 4, 'rgba(4,3,14,0.5)');
+  x.strokeStyle = '#2a2766';
+  x.lineWidth = 5;
+  x.beginPath();
+  x.arc(668, 578, 9, -Math.PI / 2, Math.PI / 2);
+  x.stroke();
+  x.fillStyle = '#2a2766';
+  x.beginPath();
+  x.roundRect(630, 558, 36, 40, [3, 3, 8, 8]);
+  x.fill();
+  x.fillStyle = rgba(G, 0.85);
+  x.beginPath();
+  x.roundRect(630, 558, 8, 40, [3, 0, 0, 8]);
+  x.fill();
+  oval(x, 648, 558, 18, 4, '#171540');
+  // Bed: headboard, two pillows, a rumpled duvet and a footboard, lit by the moon.
+  x.fillStyle = '#251a46';
+  x.fillRect(990, 500, 460, 140);
+  x.fillStyle = '#3b3070';
+  x.fillRect(990, 500, 460, 3);
+  const pillows = [[1020, 505, 190, 78, 34], [1240, 495, 200, 86, 36]];
+  for (const [px, py, pw, ph, r] of pillows) {
+    x.save();
+    x.beginPath();
+    x.roundRect(px, py, pw, ph, r);
+    x.clip();
+    x.fillStyle = '#7d86c0';
+    x.fillRect(px, py, pw, ph);
+    x.fillStyle = '#585fa0';
+    x.fillRect(px, py + ph * 0.6, pw, ph);
+    x.restore();
+  }
+  const duvet = () => {
+    x.beginPath();
+    x.moveTo(955, 720);
+    x.bezierCurveTo(950, 640, 1000, 590, 1090, 585);
+    x.bezierCurveTo(1150, 582, 1190, 560, 1260, 566);
+    x.bezierCurveTo(1340, 572, 1400, 590, 1450, 600);
+    x.lineTo(1450, 745);
+    x.lineTo(955, 745);
+    x.closePath();
+  };
+  x.save();
+  duvet();
+  x.fillStyle = '#4a4d94';
+  x.fill();
+  x.clip();
+  x.fillStyle = '#2f3274';
+  x.beginPath();
+  x.moveTo(940, 660);
+  x.bezierCurveTo(1040, 650, 1110, 680, 1190, 668);
+  x.bezierCurveTo(1270, 656, 1360, 690, 1460, 668);
+  x.lineTo(1460, 800);
+  x.lineTo(940, 800);
+  x.fill();
+  for (const [fx, fy] of [[1010, 610], [1150, 590], [1300, 585]]) {
+    x.strokeStyle = '#262866';
+    x.lineWidth = 5;
+    x.beginPath();
+    x.moveTo(fx, fy);
+    x.quadraticCurveTo(fx + 40, fy + 40, fx + 20, fy + 90);
+    x.stroke();
+    x.strokeStyle = '#5a5ea8';
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(fx - 5, fy);
+    x.quadraticCurveTo(fx + 35, fy + 40, fx + 15, fy + 90);
+    x.stroke();
+  }
+  x.restore();
+  // The moon shaft lies across the pillows and the duvet.
+  x.save();
+  x.beginPath();
+  for (const [px, py, pw, ph, r] of pillows) x.roundRect(px, py, pw, ph, r);
+  x.moveTo(955, 720);
+  x.bezierCurveTo(950, 640, 1000, 590, 1090, 585);
+  x.bezierCurveTo(1150, 582, 1190, 560, 1260, 566);
+  x.bezierCurveTo(1340, 572, 1400, 590, 1450, 600);
+  x.lineTo(1450, 745);
+  x.lineTo(955, 745);
+  x.closePath();
+  x.clip();
+  x.globalCompositeOperation = 'screen';
+  for (const s of SHAFTS) fillPoly(x, s, 'rgba(150,190,255,0.3)');
+  x.restore();
+  x.strokeStyle = rgba(G, 0.45);
+  x.lineWidth = 3;
+  x.beginPath();
+  x.moveTo(955, 720);
+  x.bezierCurveTo(950, 640, 1000, 590, 1090, 585);
+  x.stroke();
+  x.fillStyle = '#1d1540';
+  x.fillRect(955, 740, 495, 50);
+  x.fillStyle = '#3a3070';
+  x.fillRect(955, 740, 495, 3);
+}
+// The front card: the section line, and a desk chair in black with a rim toward the lamp.
+function paintFront(x, G) {
+  x.fillStyle = '#06050f';
+  x.beginPath();
+  x.moveTo(176, 692);
+  x.bezierCurveTo(166, 600, 168, 520, 190, 478);
+  x.bezierCurveTo(200, 474, 206, 482, 204, 492);
+  x.bezierCurveTo(204, 560, 206, 630, 204, 692);
+  x.closePath();
+  x.fill();
+  x.beginPath();
+  x.roundRect(172, 690, 168, 28, 12);
+  x.fill();
+  x.fillRect(248, 716, 14, 58);
+  x.strokeStyle = '#06050f';
+  x.lineWidth = 8;
+  x.lineCap = 'round';
+  for (const dx of [-80, 0, 80]) {
+    x.beginPath();
+    x.moveTo(255, 774);
+    x.lineTo(255 + dx, 788);
+    x.stroke();
+    oval(x, 255 + dx, 792, 7, 7, '#06050f');
+  }
+  x.strokeStyle = rgba(G, 0.6);
+  x.lineWidth = 3;
+  x.beginPath();
+  x.moveTo(204, 500);
+  x.bezierCurveTo(207, 560, 207, 630, 205, 686);
+  x.moveTo(250, 690);
+  x.lineTo(334, 690);
+  x.stroke();
+  x.lineCap = 'butt';
+  // The cut walls and floor frame the room as a thick dark section line.
+  x.fillStyle = '#050410';
+  x.beginPath();
+  x.rect(114, 54, 1372, 782);
+  x.rect(150, 90, 1300, 700);
+  x.fill('evenodd');
+  x.strokeStyle = '#34327a';
+  x.lineWidth = 2;
+  x.strokeRect(124, 64, 1352, 762);
+}
+// Dust motes drift in the moon shaft and near the lamp; the lamp's frame loop moves them.
+function spawnMote(m) {
+  if (Math.random() < 0.6) {
+    const y = rand(320, 760);
+    m.k = 0;
+    m.x = 880 - 0.9 * (y - 450) + rand(0, 400);
+    m.y = y;
+  } else {
+    m.k = 1;
+    m.x = DESK[0] + rand(-190, 190);
+    m.y = rand(230, 590);
+  }
+  m.vx = rand(-3, 3);
+  m.vy = rand(-5, 1);
+  m.r = rand(1.2, 2.8);
+  m.ph = rand(0, TAU);
+  m.age = 0;
+}
+function drawMotes(dt) {
+  const c = far.mo;
+  if (!c || !c.width) return;
+  const x = c.getContext('2d'), p = far.p;
+  far.t += dt;
+  while (far.motes.length < 28) {
+    const m = {};
+    spawnMote(m);
+    m.age = 1;
+    far.motes.push(m);
+  }
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.clearRect(0, 0, c.width, c.height);
+  x.setTransform(p * far.s, 0, 0, p * far.s, p * far.ox, p * far.oy);
+  for (const m of far.motes) {
+    m.x += (m.vx + 5 * Math.sin(far.t * 0.4 + m.ph)) * dt;
+    m.y += (m.vy + 3 * Math.cos(far.t * 0.3 + m.ph)) * dt;
+    m.age = Math.min(1, m.age + dt * 0.5);
+    let f;
+    if (m.k === 0) {
+      const xl = 880 - 0.9 * (m.y - 450);
+      f = Math.min(sstep(0, 40, m.x - xl), sstep(0, 40, xl + 400 - m.x), sstep(300, 360, m.y), sstep(770, 700, m.y));
+    } else f = 1 - sstep(120, 200, Math.hypot(m.x - DESK[0], (m.y - 420) * 1.2));
+    if (f <= 0.01) {
+      spawnMote(m);
+      continue;
+    }
+    const a = 0.7 * f * m.age * (0.55 + 0.45 * Math.sin(far.t * 1.3 + m.ph * 3));
+    x.fillStyle = m.k ? rgba(far.G, a) : `rgba(190,215,255,${a})`;
+    x.beginPath();
+    x.arc(m.x, m.y, m.r, 0, TAU);
+    x.fill();
+  }
+}
+// The cut: the lamp card and the painted shot swap in, with no camera move.
+function setFar(on) {
+  view.far = on;
+  for (const id of [...grabs.keys()]) lift({ pointerId: id, type: 'pointercancel' });
+  panel.classList.toggle('far', on);
+  canvas.classList.toggle('lampcard', on);
+  far.key = '';
+  if (on) farInit();
+  fit();
 }
 
 /* ---------- one loop, running while anything moves ---------- */
@@ -1955,6 +2337,7 @@ function frame(now) {
     dp = Math.max(dp, Math.abs(tp[i] - pal[i]));
   }
   render();
+  if (view.far && !reduce) drawMotes(dt);
   soundFrame(now, dt);
   if (frames === 2) { canvas.classList.add('on'); stage('first-frame'); }
   // At rest the loop stops and the sound sleeps.
@@ -2052,6 +2435,12 @@ function pick(sx, sy) {
 panel.addEventListener('pointerdown', e => {
   if (!ready || (e.pointerType === 'mouse' && e.button !== 0)) return;
   wake();
+  if (view.far) {
+    // In the far view the lamp is a button back to the near view.
+    const [fx, fy] = local(e), [lx, ly] = lampAt(rayAt(fx, fy), 0);
+    if (inGlass(lx, ly) || onLamp(lx, ly)) act.view();
+    return;
+  }
   const [sx, sy] = local(e), g = pick(sx, sy);
   g.sx = sx;
   g.sy = sy;
@@ -2086,8 +2475,7 @@ panel.addEventListener('pointermove', e => {
     if (g.warm && Math.hypot(sx - g.s0[0], sy - g.s0[1]) < 6) return;
     g.warm = false;
     // The lamp follows the hand, from the desk up.
-    // The far view keeps the lamp on its table.
-    const [wx, wy] = worldAt(rayAt(sx, sy), 0), mx = Math.max(0.06, Math.min((tanF * CAMD * W) / H - 0.24, view.e > 0 ? lerp(3, 0.38, view.e) : 99));
+    const [wx, wy] = worldAt(rayAt(sx, sy), 0), mx = Math.max(0.06, (tanF * CAMD * W) / H - 0.24);
     lamp.tx = clamp(g.o0[0] + wx - g.w0[0], -mx, mx);
     lamp.ty = clamp(g.o0[1] + wy - g.w0[1], 0, 0.18);
     return;
@@ -2169,20 +2557,22 @@ function flip() {
   });
 }
 act.flip = flip;
-// V toggles the near lamp and the far bedroom; reduced motion snaps.
+// V cuts between the near lamp and the far shot; reduced motion cuts at once.
 act.view = () => {
   if (!ready) return;
   wake();
-  view.far = !view.far;
   if (view.tw) view.tw.kill();
-  const to = view.far ? 1 : 0;
+  const to = !view.far;
   if (reduce) {
     view.tw = null;
-    view.e = to;
-    applyView();
+    panel.style.opacity = '';
+    setFar(to);
     return;
   }
-  view.tw = gsap.to(view, { e: to, duration: 1.2, ease: 'power2.inOut', onUpdate: applyView, onComplete: () => { view.tw = null; } });
+  view.tw = gsap.timeline({ onComplete: () => { view.tw = null; } })
+    .to(panel, { opacity: 0, duration: 0.125, ease: 'power1.in' })
+    .add(() => setFar(to))
+    .to(panel, { opacity: 1, duration: 0.125, ease: 'power1.out', clearProps: 'opacity' });
 };
 // A held Shake keeps the lamp shaking; a tap gives one shake.
 let shakeHeld = false;
@@ -2211,6 +2601,8 @@ act.colour = v => {
   // A bar colour ends any hidden filling.
   fill = 0;
   store.set(COLOUR_KEY, v);
+  // The painted cards take the new glow colour.
+  if (view.far) fit();
   wake();
 };
 act.finish = v => {
@@ -2236,6 +2628,7 @@ function flipSecret() {
   if (flipAt.length < 5) return;
   flipAt.length = 0;
   fill = (fill + 1) % (FILLS.length + 1);
+  if (view.far) fit();
   reveal();
 }
 sound.onChange(on => { if (on) wake(); });
