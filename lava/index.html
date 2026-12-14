@@ -70,6 +70,7 @@
 import { gsap } from 'gsap';
 import { initPage, sound, audioKit, reduced, onReducedChange, linFit, onQuality, pixelRatio, quality, stage, idle } from '../shared/stim.js';
 import { OUTPUT } from '../shared/output.js';
+import { slowTV } from '../shared/slowtv.js';
 import { SKY } from '../shared/sky.js';
 stage('libs');
 // Each dot shows the wax over its liquid.
@@ -101,6 +102,11 @@ const FINISHES = {
   glitter: { f0: [0.5, 0.5, 0.5], rough: 0.25, spark: 1, mode: 3 },
 };
 let finish = 'chrome';
+// A running lamp stays warm ten minutes after the last touch.
+const tv = slowTV({
+  toy: 'lava', calmMs: 0, notice: false,
+  onWake: () => { resting = false; sync(); },
+});
 const ui = initPage({ id: 'lava', bar: {
   settings: [
     { type: 'choice', id: 'finish', label: 'Finish', value: 'chrome', display: 'segments', persist: true, onPick: v => act.finish(v),
@@ -113,6 +119,7 @@ const ui = initPage({ id: 'lava', bar: {
     { verb: 'view', key: 'V', onPress: () => act.view() },
   ],
   quality: true,
+  dev: tv.devRows(),
   keys: [['click a blob', 'pop a blob'], ['drag a blob', 'move a blob'], ['drag across a blob', 'slice a blob'], ['hold the base', 'warm the wax']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click blob', 'Pop a blob'], ['drag blob', 'Move a blob'], ['drag liquid', 'Slice a blob'], ['drag pool', 'Pull a blob from the pool'],
@@ -385,11 +392,9 @@ function soundFrame(now) {
 
 /* ---------- the wax: blobs, a pool, heat and hands ---------- */
 const G = 0.38, T0 = 0.45, DRAG = 1.3, V0 = 9e-4;
-// A running lamp stays warm ten minutes after the last touch.
-const IDLE = () => (reduce ? 25 : 600);
 // A lobe pulled from the pool hangs on this marker.
 const POOL = { pool: true };
-let blobs = [], poolV = V0, poolY = 0.325, heat = 1, warm = 0, spawnAcc = 0, simT = 0, idleT = 0, nextId = 1;
+let blobs = [], poolV = V0, poolY = 0.325, heat = 1, warm = 0, spawnAcc = 0, simT = 0, nextId = 1;
 let seeding = false, motion = 1, coldT = 0;
 const poolLevel = () => clamp(0.325 + (poolV - V0) * 14, 0.305, 0.35);
 // Height above the pool surface, along its normal.
@@ -653,7 +658,7 @@ function stepBoblets(h, burn) {
 }
 function step(h) {
   simT += h;
-  const asleep = idleT > IDLE();
+  const asleep = tv.state === 'settle' || tv.state === 'sleep';
   heat += ((asleep ? 0 : 1) - heat) * (1 - Math.exp(-h / (asleep ? 5 : 2.5)));
   if (heat < 0.01 && asleep) heat = 0;
   coldT = heat === 0 ? coldT + h : 0;
@@ -662,7 +667,7 @@ function step(h) {
   // A hand held on the base turns the bulb up; it cools slowly after.
   const holding = [...grabs.values()].some(g => g.warm);
   warm += ((holding ? 1 : 0) - warm) * (1 - Math.exp(-h / (holding ? 0.9 : 7)));
-  if (holding) idleT = 0;
+  if (holding) tv.touch();
   else if (warm < 0.004) warm = 0;
   const burn = heat * (1 + 1.6 * warm);
   lampStep(h);
@@ -2610,7 +2615,6 @@ function frame(now) {
     slow = raw > 0.024 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 30) { scaleI++; slow = 0; fit(); }
   }
-  idleT += dt;
   // A held Shake chip or Space keeps the shake going.
   if (shakeHeld) lamp.shakeT = Math.max(lamp.shakeT, 0.4);
   // GSAP drives the angle during a flip; its rate feeds the slosh.
@@ -2653,7 +2657,7 @@ function sync() {
 }
 // Any touch wakes a resting lamp.
 function wake() {
-  idleT = 0;
+  tv.touch();
   if (!resting) return;
   resting = false;
   sync();
@@ -2750,7 +2754,7 @@ panel.addEventListener('pointerdown', e => {
 panel.addEventListener('pointermove', e => {
   const g = grabs.get(e.pointerId);
   if (!g) return;
-  idleT = 0;
+  tv.touch();
   const [sx, sy] = local(e);
   g.sx = sx;
   g.sy = sy;

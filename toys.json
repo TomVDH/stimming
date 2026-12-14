@@ -824,6 +824,7 @@
     "version": "1.5",
     "emblem": "shared/emblems/lava.svg",
     "accent": "linear-gradient(100deg, oklch(0.8 0.19 45), oklch(0.72 0.21 340))",
+    "slowtv": { "calmMs": 0, "sleepMs": 600000, "notice": false },
     "sound": false,
     "access": {
       "flash": "none",

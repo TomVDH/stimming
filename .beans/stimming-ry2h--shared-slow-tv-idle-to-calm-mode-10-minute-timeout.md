@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T05:00:19Z
-updated_at: 2026-12-14T05:26:39Z
+updated_at: 2026-12-14T05:43:04Z
 ---
 
 
@@ -29,7 +29,7 @@ Tom, 2026-12-13: yes to one shared slow TV feature. Today four toys have their o
 - [x] Per-toy entry in toys.json (slowtv flag, calm delay)
 - [x] Dev rows group via shared/devrows.js and presets
 - [x] FX lab or access lab card
-- [ ] Port Fireworks, Lava, Leaf shadows, Rain onto it, one commit each, same behaviour
+- [x] Port Fireworks, Lava, Leaf shadows, Rain onto it, one commit each, same behaviour
 - [x] Docs: shared/AGENTS.md Files row, docs/standards line
 
 ## What the four copies do (read 2026-12-13)
@@ -113,3 +113,6 @@ Size: M for the module and card, S per port.
 - `onSettle` added beside onCalm/onSleep/onWake: the toy needs the start of the run-out.
 - Rain change from before: the 10-minute clock freezes off screen and in a hidden tab (spec); the notice shows at 20 s.
 - Waits for Tom's check. Leaf shadows, Fireworks and Lava lamp ports wait for Tom's go.
+
+- Tom's go: port all three. Done. Lava under reduced motion now sleeps at 10 min, not 25 s (answer 3).
+- Waits for Tom's visual check; adopters are not built.
