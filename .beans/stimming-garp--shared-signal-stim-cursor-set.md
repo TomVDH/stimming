@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T22:42:19Z
-updated_at: 2026-12-14T00:21:27Z
+updated_at: 2026-12-14T00:49:08Z
 ---
 
 Tom, 2026-12-13: "We want a custom signal stim cursor look incl loading, disabled, hover, text, interaction and more".
@@ -56,3 +56,5 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Non-shortlisted options park in Expand dropdowns; nothing removed (Tom: do not wire out anything yet)
 
 - [x] Rail selection fixed: options do not move when picked; a Legacy pick clicked again returns to the last style
+
+- [x] Neutral click plays the entry flash; no flash on a state change; default pick ST-10 Offset, SH-04 Shard, LD-04 Flip (Tom, 2026-12-13)

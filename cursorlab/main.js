@@ -38,9 +38,9 @@ const ROOTS = {
 };
 const LOADS = { blocks: 'Blocks', ping: 'Ping', tracer: 'Tracer', flip: 'Flip', pour: 'Pour', count: 'Count', shuttle: 'Shuttle', stack: 'Stack', hourglass: 'Hourglass', dial: 'Dial' };
 let shape = localStorage.getItem('cursorlab.shape');
-if (!(shape in ROOTS)) shape = 'wedge';
+if (!(shape in ROOTS)) shape = 'shard';
 let load = localStorage.getItem('cursorlab.load');
-if (!(load in LOADS)) load = 'blocks';
+if (!(load in LOADS)) load = 'flip';
 const poly = (p, extra) => p[0] === 'M' ? `<path d="${p}" fill-rule="evenodd" ${extra}/>` : `<polygon points="${p}" ${extra}/>`;
 const root = (fill = W, c = '') => ROOTS[shape].polys.map(p => poly(p, `class="fx ${c}" ${solid(fill)}`)).join('');
 const STEP = ['', ' s2', ' s3'];
@@ -258,7 +258,7 @@ const IDLE = 3000;
 
 let look = 'flash';
 // The last Style pick; a Legacy pick clicked again returns to it.
-let lastStyle = localStorage.getItem('cursorlab.style') || 'flash';
+let lastStyle = localStorage.getItem('cursorlab.style') || 'offset';
 let role = 'default';
 let target = null;
 let down = false;
@@ -662,7 +662,6 @@ addEventListener('pointermove', e => {
       target = t;
       L.role?.();
       paint();
-      if (r === 'pointer' && was !== 'pointer') flashOn('hover');
     }
   }
   L.move?.(dx, dy);
@@ -683,8 +682,10 @@ if (!(click in CLICKS)) click = 'flash';
 function clickAt(px, py) {
   if (click === 'none' || reduced.matches) return;
   release();
-  if (click === 'flash') { flashOn('down'); held = cur; return; }
-  if (click === 'stamp') { held = stamp(px - 14, py - 14, 28, 28, 'down'); return; }
+  // Off a control, a click plays the entry flash; on one, the bar's press.
+  const kind = role === 'default' ? 'arrive' : 'down';
+  if (click === 'flash') { flashOn(kind); if (kind === 'down') held = cur; return; }
+  if (click === 'stamp') { const s = stamp(px - 14, py - 14, 28, 28, kind); if (kind === 'down') held = s; return; }
   const el = document.createElement('div');
   el.className = `ck ck-${click}`;
   el.style.transform = `translate(${px}px,${py}px)`;
@@ -717,6 +718,7 @@ const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR', morp
 const word = (attr, k, i, label, p = CODE[attr]) => `<button class="w" data-${attr}="${k}" title="${code(p, i)}"><b>${String(i).padStart(2, '0')}</b>${label}</button>`;
 document.getElementById('legacy').innerHTML = LEGACY.map((id, i) => word('look', id, i + 1, LOOKS[id].name, 'LG')).join('');
 short.innerHTML = SHORT.map((id, i) => word('look', id, i + 1, LOOKS[id].name)).join('') + word('look', 'system', 0, 'System');
+for (const b of document.querySelectorAll('.rail [data-look]')) b.title += `: ${NOTE[b.dataset.look] ?? ''}`;
 // A tile shows its glyph; the name is its label.
 const tile = (attr, k, i, name, body) => `<button class="t" data-${attr}="${k}" title="${code(CODE[attr], i)} ${name}" aria-label="${code(CODE[attr], i)} ${name}">${body}<span class="no">${String(i).padStart(2, '0')}</span></button>`;
 tog.innerHTML = Object.entries(ROOTS).map(([k, r], i) => tile('shape', k, i + 1, r.name,
@@ -753,7 +755,7 @@ document.querySelector('.rail').addEventListener('click', e => {
 });
 // Tom's shortlist; the other options park in an Expand dropdown.
 // Picks kept in the lab join the shortlist, per list.
-const SHORTLIST = { shape: ['wedge', 'chevron', 'shard', 'kite', 'swallow', 'hollow'], load: ['flip'] };
+const SHORTLIST = { look: ['offset'], shape: ['wedge', 'chevron', 'shard', 'kite', 'swallow', 'hollow'], load: ['flip'] };
 const kept = JSON.parse(localStorage.getItem('cursorlab.shortlist') || '{}');
 const LISTS = { legacy: 'look', short: 'look', tog: 'shape', lod: 'load', clk: 'click' };
 const listed = (id, v) => SHORTLIST[LISTS[id]]?.includes(v) || kept[id]?.includes(v);
@@ -1016,4 +1018,4 @@ function setAccent() {
 sel.addEventListener('change', setAccent);
 const saved = localStorage.getItem('cursorlab.look');
 for (const pv of document.querySelectorAll('.pv')) pv.style.setProperty('--mk', MARK[0]);
-setLook(saved in LOOKS || saved === 'system' ? saved : 'flash');
+setLook(saved in LOOKS || saved === 'system' ? saved : 'offset');
