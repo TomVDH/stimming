@@ -490,6 +490,67 @@ function fit(body) {
   return b.width ? b : { x: 4, y: 4, width: 24, height: 24 };
 }
 
+// ---------- morph ----------
+// Morph tweens the main outline between two drawings in held frames.
+// MORPHS gives the number of in-between frames.
+const MORPHS = { cut: ['Cut', 0], m3: ['3 frames', 3], m5: ['5 frames', 5] };
+let morph = MORPHS[localStorage.getItem('cursorlab.morph')] ? localStorage.getItem('cursorlab.morph') : 'cut';
+const NP = 48;
+let mFrom = null;
+let mTimer = 0;
+// The outline is the largest shape, sampled at NP points round its edge.
+function outline(body, hx, hy) {
+  if (body === null) return null;
+  meter.innerHTML = body.replace(/class="[^"]*"/g, '');
+  let best = null;
+  let area = 0;
+  for (const el of meter.querySelectorAll('path, polygon, polyline, rect, circle, ellipse')) {
+    const b = el.getBBox();
+    if (b.width * b.height > area) { area = b.width * b.height; best = el; }
+  }
+  const len = best?.getTotalLength() ?? 0;
+  if (!len) return null;
+  const mx = best.getCTM();
+  return Array.from({ length: NP }, (_, i) => {
+    const p = best.getPointAtLength(len * i / NP).matrixTransform(mx);
+    return [p.x - hx, p.y - hy];
+  });
+}
+// The new outline starts at the point that keeps the tween shortest.
+function align(a, b) {
+  let best = b;
+  let cost = Infinity;
+  for (const run of [b, [...b].reverse()]) {
+    for (let s = 0; s < NP; s += 1) {
+      let c = 0;
+      for (let i = 0; i < NP; i += 1) {
+        const q = run[(i + s) % NP];
+        c += (a[i][0] - q[0]) ** 2 + (a[i][1] - q[1]) ** 2;
+      }
+      if (c < cost) { cost = c; best = run.map((_, i) => run[(i + s) % NP]); }
+    }
+  }
+  return best;
+}
+const tween = (a, b, t) => a.map((p, i) => `${(p[0] + (b[i][0] - p[0]) * t).toFixed(1)},${(p[1] + (b[i][1] - p[1]) * t).toFixed(1)}`).join(' ');
+// Each in-between frame is one plain shape on the hotspot.
+function morphTo(to, show) {
+  clearTimeout(mTimer);
+  const from = mFrom;
+  mFrom = to;
+  const n = MORPHS[morph][1];
+  if (!n || !from || !to || reduced.matches) { show(); return; }
+  const b = align(from, to);
+  let k = 1;
+  const step = () => {
+    if (k > n) { show(); return; }
+    art.innerHTML = `<svg width="64" height="64" viewBox="-32 -32 64 64" style="position:absolute;left:-32px;top:-32px"><polygon points="${tween(from, b, k / (n + 1))}" ${solid()}/></svg>`;
+    k += 1;
+    mTimer = setTimeout(step, 1000 / fps);
+  };
+  step();
+}
+
 function paint() {
   const L = LOOKS[look];
   if (!L) return;
@@ -506,12 +567,17 @@ function paint() {
     cur.style.setProperty('--fbs', '32px');
   } else {
     const [body, [hx, hy], extra = ''] = L.draw(role, down);
-    art.innerHTML = `<div style="position:absolute;left:${-hx}px;top:${-hy}px">${body === null ? '' : svg(body)}${extra}</div>`;
+    const html = `<div style="position:absolute;left:${-hx}px;top:${-hy}px">${body === null ? '' : svg(body)}${extra}</div>`;
+    morphTo(outline(body, hx, hy), () => {
+      art.innerHTML = html;
+      drawPixels(art);
+      for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : '';
+    });
     const bb = fit(body);
     cur.style.setProperty('--fbx', `${bb.x + bb.width / 2 - hx}px`);
     cur.style.setProperty('--fby', `${bb.y + bb.height / 2 - hy}px`);
     cur.style.setProperty('--fbs', `${Math.round(Math.max(bb.width, bb.height) + 10)}px`);
-    drawPixels(art);
+    return;
   }
   for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : '';
 }
@@ -522,6 +588,7 @@ function setLook(id) {
   const L = LOOKS[id];
   doc.classList.toggle('cl-on', !!L);
   key = '';
+  mFrom = null;
   dist = 0;
   cur.style.removeProperty('--a');
   cur.style.setProperty('--mk', MARK[0]);
@@ -626,7 +693,7 @@ const short = document.getElementById('short');
 const tog = document.getElementById('tog');
 // Every option has a code: its layer, then its place, from 01.
 const code = (p, i) => `${p}-${String(i).padStart(2, '0')}`;
-const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR' };
+const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR', morph: 'MO' };
 const word = (attr, k, i, label, p = CODE[attr]) => `<button class="w slab" data-${attr}="${k}"><b>${code(p, i)}</b>${label}</button>`;
 document.getElementById('legacy').innerHTML = LEGACY.map((id, i) => word('look', id, i + 1, LOOKS[id].name, 'LG')).join('');
 short.innerHTML = SHORT.map((id, i) => word('look', id, i + 1, LOOKS[id].name)).join('') + word('look', 'system', 0, 'System');
@@ -651,12 +718,14 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.fps) setFps(+b.dataset.fps);
   if (b.dataset.gnd) setGround(b.dataset.gnd);
   if (b.dataset.click) setClick(b.dataset.click);
+  if (b.dataset.morph) setMorph(b.dataset.morph);
 });
 function marks() {
   for (const b of document.querySelectorAll('.rail [data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
   for (const b of document.querySelectorAll('.rail [data-shape]')) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
   for (const b of document.querySelectorAll('.rail [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
   for (const b of document.querySelectorAll('.rail [data-click]')) b.setAttribute('aria-pressed', String(b.dataset.click === click));
+  for (const b of document.querySelectorAll('.rail [data-morph]')) b.setAttribute('aria-pressed', String(b.dataset.morph === morph));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
   document.getElementById('note').textContent = NOTE[look] ?? '';
   // The pick reads as one line of codes, to quote back.
@@ -666,6 +735,7 @@ function marks() {
     code('SH', at(Object.keys(ROOTS), shape)),
     code('LD', at(Object.keys(LOADS), load)),
     code('CL', at(Object.keys(CLICKS), click)),
+    code('MO', at(Object.keys(MORPHS), morph)),
     `${fps} FPS`,
     code('GR', at(GROUNDS.map(g => g[1]), ground)),
   ].map(c => `<span>${c}</span>`).join('');
@@ -701,6 +771,8 @@ function setFps(f) {
   if (typeof click === 'string') marks();
 }
 document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w slab" data-fps="${f}">${f}</button>`).join('');
+document.getElementById('morph').innerHTML = Object.entries(MORPHS).map(([k, [n]], i) => word('morph', k, i + 1, n)).join('');
+function setMorph(s) { morph = s; localStorage.setItem('cursorlab.morph', s); marks(); }
 function setShape(s) { shape = s; localStorage.setItem('cursorlab.shape', s); key = ''; marks(); paint(); }
 function setLoad(s) { load = s; localStorage.setItem('cursorlab.load', s); key = ''; marks(); paint(); }
 addEventListener('keydown', e => {
@@ -715,6 +787,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'k' || e.key === 'K') setClick(next(CLICKS, click, e.shiftKey));
   else if (e.key === 'g' || e.key === 'G') setGround(GROUNDS[(GROUNDS.findIndex(g => g[1] === ground) + 1) % GROUNDS.length][1]);
   else if (e.key === 'b' || e.key === 'B') barEntry();
+  else if (e.key === 'm' || e.key === 'M') setMorph(next(MORPHS, morph, e.shiftKey));
   else if (e.key === 'f' || e.key === 'F') setFps(FPS[(FPS.indexOf(fps) + (e.shiftKey ? FPS.length - 1 : 1)) % FPS.length]);
 });
 

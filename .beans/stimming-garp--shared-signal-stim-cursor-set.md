@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T22:42:19Z
-updated_at: 2026-12-14T00:03:47Z
+updated_at: 2026-12-14T00:07:32Z
 ---
 
 Tom, 2026-12-13: "We want a custom signal stim cursor look incl loading, disabled, hover, text, interaction and more".
@@ -44,3 +44,5 @@ The live defaults came out of stim.css and signal.css again. cursorlab/ draws fi
 Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 Wedge, SH-02 Chevron, SH-04 Shard and SH-05 Kite. SH-12 Swallow and SH-13 Hollow are honourable mentions.
 
 - [x] Flashes use the bar's entry and exit beats; field built from real Signal parts with a bar at the foot; Legacy looks LG-01 to LG-06 back on top
+
+- [x] MO Morph option: Cut, 3 or 5 held frames of outline tween (key M)
