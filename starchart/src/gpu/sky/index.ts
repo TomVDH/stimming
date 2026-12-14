@@ -4,6 +4,7 @@
 import type { SkyFeatureMaker } from './feature.ts';
 import { beat } from './beat.ts';
 import { bin } from './bin.ts';
+import { cloud } from './cloud.ts';
 import { pair } from './pair.ts';
 import { core } from './core.ts';
 import { nebArc } from './nebarc.ts';
@@ -14,6 +15,7 @@ import { wind } from './wind.ts';
 import { lump } from './lump.ts';
 
 export const SKY_MAKERS: Record<string, SkyFeatureMaker> = {
+  uCloud: cloud,
   uLump: lump,
   uBeat: beat,
   uNebArc: nebArc,
