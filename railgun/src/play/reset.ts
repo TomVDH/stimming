@@ -30,6 +30,7 @@ import { sPop, sPopGlow, sRound, sRoundGlint } from '../ship/shipshot.ts';
 import { FILL_COOL, FILL_WARM, gameOverSound } from '../rock/strike.ts';
 import { wake } from '../loop.ts';
 import { filt, hiss, kit, pend, track } from '../sound/kit.ts';
+import { filmCut } from '../view/film-trial.ts'; // film-trial
 
 /* ---------- reset: a short rewind into a white fill ---------- */
 // The sky runs backward, half a day a second up to 1.5.
@@ -78,7 +79,7 @@ function stepFill(dt: number) {
   if (!fill) return;
   fill.t += dt;
   const t = fill.t, calm = fill.calm ? 0 : 1;
-  if (!fill.cut && t >= FILL_IN) { fill.cut = true; spin = null; landReset(); }
+  if (!fill.cut && t >= FILL_IN) { fill.cut = true; spin = null; landReset(); filmCut(); } // film-trial
   let op, veil = 0, zoom = 1;
   if (t < FILL_IN) {
     const a = t / FILL_IN;

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-08T04:23:56Z
-updated_at: 2026-12-13T21:48:14Z
+updated_at: 2026-12-14T07:24:08Z
 ---
 
 Film is a look that any toy switches on. It is not a Planetarium feature (Tom, 2026-12-13: "THE FILM MODE IS A FILTER FOR THE TOYs -- NOT A PLANETARIUM FEATURE COMING OUT -- STAR CHART HAD THE FIRST IMPLEMENTATION").
@@ -30,8 +30,8 @@ Film is a look that any toy switches on. It is not a Planetarium feature (Tom, 2
 
 - [x] shared/film.ts and tests
 - [x] WebGL2 shutter: shared/film-gl.ts, FX lab card, tests (stimming-9ria)
-- [ ] WebGL2 finish: makeFinish on raw WebGL2, so Film is the whole look on WebGL2 toys
-- [ ] One call for a toy: shutter and finish together, with a per-toy preset over Star Chart's values
+- [x] WebGL2 finish: makeFinish on raw WebGL2, so Film is the whole look on WebGL2 toys (a867e62ec)
+- [x] One call for a toy: shutter and finish together, with a per-toy preset over Star Chart's values (makeFilm on WebGL2, makeToyFilm on WebGPU)
 - [x] Film rows in the module Dev rows (DEV_ROWS.film, filmRows() in shared/film-dev.js), per toy; wired in the five trials
 - [x] Central per-toy table: shared/fx-presets.js (FX_PRESETS, fxPreset); makeFilm({ toy }) starts from it
 - [x] Copy FX and Save in the Dev sheet (fxJson), JSON for FX_PRESETS
@@ -39,3 +39,5 @@ Film is a look that any toy switches on. It is not a Planetarium feature (Tom, 2
 - [ ] Check in the Browser pane (Tom): fps, blend and shutter feel; Copy FX output
 - [ ] Trials, uncommitted until Tom looks: Flare stack, Tarp wrap, Whiteout, Window seat, Railgun
 - [ ] Tom picks the next toys
+
+Five trials committed (Tom, 2026-12-13: "commit all the film work"): Flare stack, Tarp wrap, Whiteout, Window seat, Railgun. Each marks its lines film-trial. Window seat starts from Tom's preset in fx-presets.js.

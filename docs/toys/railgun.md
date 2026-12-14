@@ -46,7 +46,7 @@ Bar: v3, the Signal bar, over Bar v2 (`railgun/src/setup.ts`, `signal: true`). R
 | Bottom right (slider) | `Time`: starry night to noon |
 | Key strip (Bar v2) | hold charge the gun; release fire the shot; arrows turn the gun |
 | How to play (Bar v3) | Hold: Charge the gun. Release: Fire the shot. Arrows: Turn the gun. V: Show and hide the sight. R: Reset the toy. |
-| Settings | Aim (Auto, Manual); Shot (Single, Salvo); Letterbox; Resolution; Smoke detail (Low, Medium, High); Quality |
+| Settings | Aim (Auto, Manual); Shot (Single, Salvo); Letterbox; Resolution; Smoke detail (Low, Medium, High); Performance (Film trial): Look (Lively, the default, or Film: 30 fps, a light frame blend and shutter blur from the camera's turn; stored as `stimming.railgun.look`) and Quality |
 | Dev (`?dev`) | Charge mix, FPS, Game-over mix, Rock size, Target (Asteroid, Ship), Ship fire, fast rock, strike test, grain, bloom, tone map, exposure, brightness, contrast, saturation, FXAA |
 <!-- /gen:bar -->
 
