@@ -309,7 +309,7 @@ const LOOKS = {
   ink: { name: 'Ink', draw: ink, trail: true },
   diamond: { name: 'Diamond', draw: diamond },
   pixel: { name: 'Pixel', draw: pixel },
-  split: { name: 'Split', draw: split, move: splitMove, role: splitBurst },
+  split: { name: 'Split', draw: split, move: splitMove },
   mark: { name: 'Mark', draw: mark, move: markMove, role: markWave, down: markWave },
   hairline: { name: 'Hairline', draw: shapes },
   stamp: { name: 'Stamp', draw: shapes, role: stampFrame, down: stampPress },
@@ -421,7 +421,6 @@ function splitMove(dx, dy, t) {
   clearTimeout(splitClear);
   splitClear = setTimeout(() => { art.classList.remove('drift'); set(0, 0); }, 2000 / fps);
 }
-function splitBurst() { if (role === 'pointer') replay(art, 'burst'); }
 
 // The colour steps through the wordmark per 16 px of travel.
 function markMove(dx, dy) {
@@ -523,7 +522,6 @@ function flashOn(kind) {
 }
 art.addEventListener('animationend', e => {
   if (e.animationName === 'cl-wave') art.classList.remove('wave');
-  if (e.animationName === 'cl-sr') art.classList.remove('burst');
 });
 function leave() {
   if (gone || !LOOKS[look]) return;

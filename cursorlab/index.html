@@ -356,14 +356,10 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 
 /* Look 11, Split: three colour channels; they part as you move. */
 .ch { position: absolute; left: 0; top: 0; mix-blend-mode: screen; transition: transform var(--d67, 0.067s) steps(var(--n67, 2), end); }
-.burst .ch.c0 { animation: cl-sr var(--d133, 0.133s) steps(var(--n133, 4), end); }
-.burst .ch.c2 { animation: cl-sb var(--d133, 0.133s) steps(var(--n133, 4), end); }
 /* A morph puts the drawing in place, so it does not enter again. */
 .art.mo .fx.pop, .art.mo .fx.in, .art.mo .fx.out { animation: none; }
 .art.tw .ch { animation: none; }
 .art.drift .ch { transition: none; }
-@keyframes cl-sr { from { transform: translate(5px, -2px); } to { transform: none; } }
-@keyframes cl-sb { from { transform: translate(-5px, 2px); } to { transform: none; } }
 
 /* Look 12, Mark: the wordmark's eight colours. */
 @property --mk { syntax: "<color>"; inherits: true; initial-value: #fff; }

@@ -82,6 +82,7 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] The lab loads shared/heavyscroll.js, the project's wheel scroll (Tom, 2026-12-13: 'trial out GSAP scrolling here')
 - [x] Scroll: shared/heavyscroll.js is the scroll Tom meant; no separate GSAP scroll trial (Tom, 2026-12-13: 'Yes, that's it')
 - [x] The Morph picker and the M key are back as they were: Cut, Blend 3, Blend 5, Parts 3, Parts 5; Blend 5 stays the default (Tom, 2026-12-14: 'bring back morph speed and controls pls')
+- [x] Split: no colour burst on entering a control; the three colours part on movement only (Tom, 2026-12-14: 'lets toggle off the hover effect currently -- the tri color split -- lets leave that effect purely for the movement')
 - [ ] Tom judges the size and the five loading forms
 - [x] Shape rotation: Shard, Chevron, Kite, Swallow, Dart and a new Dart hollow (SH-14) (Tom, 2026-12-13: 'sh 4 2 5 12 03 and a hollow version of 03 (like 13) are going to be our rotation')
 - [x] Loading forms Ping, Pour, Count, Shuttle, Hourglass and Dial are removed; Flip is LD-03 (Tom, 2026-12-13: 'scrapped fully')
