@@ -2030,15 +2030,18 @@ function buildVoices() {
   // A slow tremolo makes the shimmer breathe.
   const depth = new T.Gain(0.08).connect(sh.gain);
   osc(5.2, depth);
-  // A glass tick: a sine click and a short band of noise.
+  // A soft glass tone: a gentle FM bell with a slow attack, no click.
   const tp = new T.Panner(0).connect(kit.out as GainNode);
-  const click = new T.PolySynth(T.Synth, { oscillator: { type: 'sine' }, envelope: { attack: 0.0015, decay: 0.045, sustain: 0, release: 0.02 } }).connect(tp);
-  click.maxPolyphony = 8;
-  click.volume.value = -21.6;
-  const nf = new T.Filter({ type: 'bandpass', frequency: 6500, Q: 1.4 }).connect(tp);
-  const nz = new T.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.0005, decay: 0.012, sustain: 0, release: 0.005 } }).connect(nf);
-  nz.volume.value = -24.4;
-  return { g, lp, sh, sp2, pan, o1, o2, o3, o4, depth, tp, click, nf, nz };
+  const tf = new T.Filter({ type: 'lowpass', frequency: 2600, Q: 0.2 }).connect(tp);
+  const bell = new T.PolySynth(T.FMSynth, {
+    harmonicity: 3.01, modulationIndex: 1.1,
+    oscillator: { type: 'sine' }, modulation: { type: 'sine' },
+    envelope: { attack: 0.02, decay: 1.4, sustain: 0, release: 0.8 },
+    modulationEnvelope: { attack: 0.02, decay: 0.45, sustain: 0, release: 0.4 },
+  }).connect(tf);
+  bell.maxPolyphony = 6;
+  bell.volume.value = -22;
+  return { g, lp, sh, sp2, pan, o1, o2, o3, o4, depth, tp, bell };
 }
 let moved = 0, movedAt = 0, moveX = 0;
 function voiceTrack() {
@@ -2065,20 +2068,26 @@ function voiceTrack() {
 function hush() {
   if (V && kit.ac) V.g.gain.setTargetAtTime(0, (kit.ac as AudioContext).currentTime, 0.25);
 }
-// A faint glass tick marks each 15 degree detent.
-// A lower tick marks a piece placed or taken away.
+// Glass tones sit on a pentatonic scale from C5.
+// A laser shifts the scale: red sits low, violet high.
+const PENTA = [0, 2, 4, 7, 9];
+let toneStep = 0;
+function glassNote(pitch: number) {
+  const shift = lightBin < 0 ? 0 : Math.round(((NK - 1 - lightBin) / (NK - 1)) * 4);
+  const deg = pitch < 1 ? 0 : (toneStep++ % 5) + shift, oct = Math.floor(deg / 5) + (pitch < 0.6 ? -1 : 0);
+  return 523.25 * 2 ** ((PENTA[deg % 5] + 12 * oct) / 12);
+}
+// A soft glass tone marks each 15 degree detent.
+// A lower tone marks a piece placed or taken away.
 function tick(x: number, pitch = 1) {
   const v = voices();
   if (!v) return;
   const now = (kit.ac as AudioContext).currentTime;
   if (now < tickNext) return;
-  tickNext = now + 0.045;
-  const t = now + LEAD, vel = clamp(0.6 * jit(0.06) * (pitch < 1 ? 1.6 : 1));
+  tickNext = now + 0.09;
+  const t = now + LEAD, vel = clamp(0.5 * jit(0.06) * (pitch < 1 ? 1.4 : 1));
   v.tp.pan.setValueAtTime(clamp((x / W) * 2 - 1, -1, 1) * 0.5, t);
-  v.click.set({ envelope: { decay: 0.045 / Math.sqrt(pitch) } });
-  v.click.triggerAttackRelease(3300 * pitch * jit(0.04), 0.03, t, vel);
-  v.nf.frequency.setValueAtTime(6500 * pitch * jit(0.05), t);
-  v.nz.triggerAttackRelease(0.012, t, vel);
+  v.bell.triggerAttackRelease(glassNote(pitch), 0.2, t, vel);
 }
 
 /* ---------- the scene: opening layout, adding and removing ---------- */

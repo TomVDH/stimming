@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:49:35Z
-updated_at: 2026-12-14T03:18:09Z
+updated_at: 2026-12-14T03:21:55Z
 parent: stimming-e74b
 ---
 
@@ -21,7 +21,7 @@ Tom's first-wave review asks for Prism (stimming-e74b, Prism section; Duplicates
 - [x] View: refractive index
 - [x] View: polarisation (s and p)
 - [x] View: intensity heatmap
-- [ ] Sound redo: soft glass tones by wavelength, no clicks
+- [x] Sound redo: soft glass tones by wavelength, no clicks
 - [ ] Presets: Newton's two prisms, recombined, TIR, rainbow drop, glass types
 - [ ] Edu: one card per experiment, one article on dispersion
 - [ ] docs/toys/prism.md and the toys.json version
