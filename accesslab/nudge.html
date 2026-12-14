@@ -11,49 +11,79 @@
 <link rel="stylesheet" href="../shared/keycaps.css">
 <style id="tune"></style>
 <style>
-/* Nudge lab: one stage with a bar, and the knobs under it. Bean stimming-fbak. */
-body { margin: 0; padding: 24px clamp(16px, 3vw, 40px); background: oklch(0.1 0.01 275); color: var(--fg, #fff); font: 400 14px/1.4 var(--sans, system-ui); }
-h1 { margin: 0 0 16px; font: 800 14px/1 var(--slab, monospace); letter-spacing: 0.14em; text-transform: uppercase; }
-.stage { position: relative; height: min(62vh, 560px); border-radius: 18px; overflow: hidden; }
+/* Nudge lab: the stage stays in view on the left; the knobs scroll on the right. Bean stimming-fbak. */
+body { margin: 0; background: oklch(0.1 0.01 275); color: #fff; font: 400 14px/1.4 var(--sans, system-ui); }
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; height: 100vh; padding: 20px; box-sizing: border-box; }
+.left { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; min-height: 0; }
+h1 { margin: 0; font: 800 14px/1 var(--slab, monospace); letter-spacing: 0.14em; text-transform: uppercase; }
+.stage { position: relative; min-height: 320px; border-radius: 18px; overflow: hidden; outline: 1px solid oklch(1 0 0 / 0.12); }
 /* The backdrop is a canvas, so the nudge reads real pixels, as in a toy. */
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Under the stage: which backdrop, and which ink the last line took. */
+.under { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.under output { font: 500 13px/1.3 var(--slab, monospace); }
 /* The knobs are real Signal parts, out of the stage. */
-.knobs.sg-ui { position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 0; margin-top: 18px; display: grid; gap: 10px; }
-.knob { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.knob > b { width: 90px; color: var(--muted, #aaa); font-size: 11px; letter-spacing: 0.14em; }
-.knob input[type="text"] { height: 36px; min-width: 260px; padding: 0 10px; box-sizing: border-box; border: 1px solid oklch(1 0 0 / 0.25); border-radius: 4px; background: oklch(0.14 0.01 275); color: inherit; font: 500 13px/1 var(--slab, monospace); letter-spacing: 0.04em; }
-.knob input[type="range"] { width: 200px; accent-color: var(--fg); }
-.knob output { min-width: 60px; }
-.knob pre { margin: 0; padding: 8px 10px; border-radius: 4px; background: oklch(0.14 0.01 275); font: 500 12px/1.5 var(--slab, monospace); white-space: pre-wrap; text-transform: none; letter-spacing: 0; }
+.panel.sg-ui { position: relative; inset: auto; z-index: auto; overflow: auto; border-radius: 14px; background: oklch(0.15 0.012 275); padding: 6px 16px 16px; }
+.panel h2 { margin: 14px 0 8px; padding-bottom: 6px; border-bottom: 1px solid oklch(1 0 0 / 0.14); font: 800 12px/1 var(--slab, monospace); letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
+.knob { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 6px 10px; margin: 8px 0; }
+.knob > b { color: oklch(0.85 0.01 275); font: 700 12px/1.2 var(--slab, monospace); letter-spacing: 0.08em; text-transform: uppercase; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.knob input[type="text"] { width: 100%; height: 34px; padding: 0 10px; box-sizing: border-box; border: 1px solid oklch(1 0 0 / 0.3); border-radius: 4px; background: oklch(0.11 0.01 275); color: #fff; font: 500 13px/1 var(--slab, monospace); }
+.knob input[type="range"] { flex: 1; min-width: 120px; accent-color: #fff; }
+.knob output { min-width: 56px; font: 500 12px/1 var(--slab, monospace); text-align: right; }
+.knob pre { margin: 0; padding: 8px 10px; border-radius: 4px; background: oklch(0.11 0.01 275); font: 500 11px/1.5 var(--slab, monospace); white-space: pre-wrap; text-transform: none; letter-spacing: 0; }
+/* Small, clear buttons: a pressed one is filled white. */
+:is(.panel, .under) .sg-btn { min-height: 28px; padding: 0 8px; border-radius: 4px; font-size: 12px; outline: 1px solid oklch(1 0 0 / 0.22); }
+:is(.panel, .under) .sg-btn[aria-pressed="true"] { background: #fff; color: #000; outline-color: #fff; }
+:is(.panel, .under) .sg-btn[aria-pressed="true"] span { -webkit-text-stroke: 0; }
+.panel .sg-btn.go { background: #fff; color: #000; }
+@media (max-width: 900px) { .lab { grid-template-columns: 1fr; height: auto; } .stage { height: 60vh; } .panel.sg-ui { overflow: visible; } }
 </style>
 
-<h1>Nudge lab</h1>
-<div class="stage" id="stage">
-  <canvas id="bgc"></canvas>
-  <!-- A stand-in bar: the nudge measures its place from the bar's stage. -->
-  <div class="sg-ui"><div class="sg-bar"><button class="sg-btn" type="button"><span>Pump</span></button><button class="sg-btn" type="button"><span>Pop all</span></button><button class="sg-btn" type="button"><span>Skin</span></button></div></div>
-</div>
+<div class="lab">
+  <div class="left">
+    <h1>Nudge lab</h1>
+    <div class="stage" id="stage">
+      <canvas id="bgc"></canvas>
+      <!-- A stand-in bar: the nudge measures its place from the bar's stage. -->
+      <div class="sg-ui"><div class="sg-bar"><button class="sg-btn" type="button"><span>Pump</span></button><button class="sg-btn" type="button"><span>Pop all</span></button><button class="sg-btn" type="button"><span>Skin</span></button></div></div>
+    </div>
+    <div class="under sg-ui" style="position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 0">
+      <b style="font: 700 12px/1 var(--slab); letter-spacing: 0.08em">BACKDROP</b><span class="sg-seg row" role="group" id="bg"></span>
+      <output id="ink">Show a line to read the backdrop.</output>
+    </div>
+  </div>
 
-<div class="knobs sg-ui">
-  <div class="knob"><b>Input</b><input type="text" id="input" value="azerty" aria-label="Input word"><span id="presets"></span></div>
-  <div class="knob"><b>Icons</b><span id="icons"></span></div>
-  <div class="knob"><b>Line</b><input type="text" id="text" value="Type to spell" aria-label="Line"><button class="sg-btn" type="button" id="show"><span>Show</span></button></div>
-  <div class="knob"><b>Lines</b><span id="lines"></span></div>
-  <div class="knob"><b>Box</b><span class="sg-seg" role="group" id="box"></span></div>
-  <div class="knob"><b>Hold</b><input type="range" id="hold" min="1500" max="9000" step="250" aria-label="Hold, ms"><output id="holdV"></output><span class="sg-seg" role="group" id="stay"></span></div>
-  <div class="knob"><b>Font</b><span class="sg-seg" role="group" id="font"></span></div>
-  <div class="knob"><b>Weight</b><span class="sg-seg" role="group" id="weight"></span></div>
-  <div class="knob"><b>Case</b><span class="sg-seg" role="group" id="case"></span></div>
-  <div class="knob"><b>Size</b><input type="range" id="size" min="11" max="22" step="0.5" aria-label="Size, px"><output id="sizeV"></output></div>
-  <div class="knob"><b>Tracking</b><input type="range" id="track" min="0" max="0.2" step="0.01" aria-label="Tracking, em"><output id="trackV"></output></div>
-  <div class="knob"><b>Edge</b><input type="range" id="edge" min="0" max="5" step="0.25" aria-label="Edge, px"><output id="edgeV"></output></div>
-  <div class="knob"><b>Gap</b><input type="range" id="gap" min="4" max="24" step="1" aria-label="Glyph gap, px"><output id="gapV"></output></div>
-  <div class="knob"><b>Height</b><input type="range" id="lift" min="10" max="50" step="1" aria-label="Height above the foot, percent"><output id="liftV"></output></div>
-  <div class="knob"><b>Keycaps</b><span class="sg-seg" role="group" id="caps"></span></div>
-  <div class="knob"><b>CSS</b><pre id="css"></pre><button class="sg-btn" type="button" id="copy"><span>Copy</span></button></div>
-  <div class="knob"><b>Stage</b><span class="sg-seg" role="group" id="bg"></span></div>
-  <div class="knob"><b>Ink</b><output id="ink">Show a line to read the backdrop.</output></div>
-  <div class="knob"><b>toys.json</b><span id="toys">Loading…</span></div>
+  <div class="panel sg-ui">
+    <h2>Line</h2>
+    <div class="knob"><b>Text</b><input type="text" id="text" value="Type to spell" aria-label="Line"></div>
+    <div class="knob"><b>Length</b><span class="row" id="lines"></span></div>
+    <div class="knob"><b>Input</b><input type="text" id="input" value="azerty" aria-label="Input word"></div>
+    <div class="knob"><b></b><span class="row" id="presets"></span></div>
+    <div class="knob"><b>Icon</b><span class="row" id="icons"></span></div>
+    <div class="knob"><b></b><span class="row"><button class="sg-btn go" type="button" id="show"><span>Show</span></button></span></div>
+
+    <h2>Timing</h2>
+    <div class="knob"><b>Box</b><span class="sg-seg row" role="group" id="box"></span></div>
+    <div class="knob"><b>Hold</b><span class="row"><input type="range" id="hold" min="1500" max="9000" step="250" aria-label="Hold, ms"><output id="holdV"></output></span></div>
+    <div class="knob"><b>Stay</b><span class="sg-seg row" role="group" id="stay"></span></div>
+
+    <h2>Style</h2>
+    <div class="knob"><b>Font</b><span class="sg-seg row" role="group" id="font"></span></div>
+    <div class="knob"><b>Weight</b><span class="sg-seg row" role="group" id="weight"></span></div>
+    <div class="knob"><b>Case</b><span class="sg-seg row" role="group" id="case"></span></div>
+    <div class="knob"><b>Size</b><span class="row"><input type="range" id="size" min="11" max="22" step="0.5" aria-label="Size, px"><output id="sizeV"></output></span></div>
+    <div class="knob"><b>Tracking</b><span class="row"><input type="range" id="track" min="0" max="0.2" step="0.01" aria-label="Tracking, em"><output id="trackV"></output></span></div>
+    <div class="knob"><b>Edge</b><span class="row"><input type="range" id="edge" min="0" max="5" step="0.25" aria-label="Edge, px"><output id="edgeV"></output></span></div>
+    <div class="knob"><b>Gap</b><span class="row"><input type="range" id="gap" min="4" max="24" step="1" aria-label="Glyph gap, px"><output id="gapV"></output></span></div>
+    <div class="knob"><b>Height</b><span class="row"><input type="range" id="lift" min="10" max="50" step="1" aria-label="Height above the foot, percent"><output id="liftV"></output></span></div>
+    <div class="knob"><b>Keycaps</b><span class="sg-seg row" role="group" id="caps"></span></div>
+    <div class="knob"><b>CSS</b><pre id="css"></pre></div>
+    <div class="knob"><b></b><span class="row"><button class="sg-btn" type="button" id="copy"><span>Copy CSS</span></button></span></div>
+
+    <h2>Toys</h2>
+    <div class="knob"><b>toys.json</b><span class="row" id="toys">Loading…</span></div>
+  </div>
 </div>
 
 <script type="module">
@@ -104,9 +134,9 @@ $('hold').value = String(NUDGE.holdMs);
 const holdOut = () => { NUDGE.holdMs = Number($('hold').value); $('holdV').textContent = `${NUDGE.holdMs} ms`; };
 $('hold').addEventListener('input', holdOut);
 holdOut();
-// Stay keeps the line up, so the knobs below can tune it live.
+// Stay keeps the line up, so the knobs can tune it live.
 let stay = false;
-const stays = [['off', 'Off'], ['on', 'Stay']].map(([k, label]) => btn(label, () => {
+const stays = [['off', 'Off'], ['on', 'On']].map(([k, label]) => btn(label, () => {
   stay = k === 'on';
   NUDGE.holdMs = stay ? 3600000 : Number($('hold').value);
   stays.forEach(b => b.setAttribute('aria-pressed', String(b === stays[k === 'on' ? 1 : 0])));
