@@ -18,6 +18,8 @@ const corners = (a, b) => `M${a} ${a + 4} V${a} H${a + 4} M${b - 4} ${a} H${b} V
 const tips = r => `<g transform="rotate(${r} 16 16)"><polygon points="3,16 9,10.5 9,21.5" ${solid()}/><polygon points="29,16 23,10.5 23,21.5" ${solid()}/></g>`;
 const svg = body => `<svg width="32" height="32" viewBox="0 0 32 32">${body}</svg>`;
 const MID = [16, 16];
+// A morph frame: the body and hotspot that the base draws return once.
+let tween = null;
 
 // ---------- the set: a root shape and a loading form, both switchable ----------
 // Each root points up and left; at is where a role's mark sits beside it.
@@ -103,6 +105,7 @@ function loader(small) {
 }
 
 function shapes(role, down) {
+  if (tween) return tween;
   const [ax, ay] = ROOTS[shape].at;
   const tip = ROOTS[shape].tip;
   switch (role) {
@@ -136,6 +139,8 @@ const diamond = (role, down) => { const [b, h] = shapes(role, down); return [FAC
 // Loading frames are stacked canvases that swap in held steps.
 function pixel(role, down) {
   const [b, h] = shapes(role, down);
+  // An in-between is one path; its canvas needs no image.
+  if (tween) return [null, h, `<canvas class="pxl" width="12" height="12" data-d="${b.match(/ d="([^"]*)"/)[1]}"></canvas>`];
   const frames = /class="fx stepo?/.test(b)
     ? STEP.map(s => b.replace(/class="fx (stepo?)( s[23])?"/g, (m0, k, n = '') => n === s ? m0 : `${m0} opacity="0.6"`))
     : [b];
@@ -148,24 +153,45 @@ function pixel(role, down) {
   return [null, h, html];
 }
 const PALETTE = [[255, 255, 255], [7, 6, 12], [150, 146, 166]];
-function drawPixels(el) {
-  for (const c of el.querySelectorAll('canvas[data-src]')) {
+// Each pixel takes the nearest of the inks.
+function snap(c, g) {
+  const d = g.getImageData(0, 0, 12, 12);
+  const p = d.data;
+  const pal = 'muted' in c.dataset ? PALETTE : PALETTE.slice(0, 2);
+  for (let i = 0; i < p.length; i += 4) {
+    const lum = (p[i] + p[i + 1] + p[i + 2]) / 765;
+    if (p[i + 3] < 90) { p[i + 3] = 0; continue; }
+    // A dim white, such as a resting loading step, takes the muted ink.
+    if (p[i + 3] < 210 && lum > 0.5) { [p[i], p[i + 1], p[i + 2], p[i + 3]] = [...PALETTE[2], 255]; continue; }
+    const near = pal.reduce((a, c) => ((c[0] - p[i]) ** 2 + (c[1] - p[i + 1]) ** 2 + (c[2] - p[i + 2]) ** 2) < ((a[0] - p[i]) ** 2 + (a[1] - p[i + 1]) ** 2 + (a[2] - p[i + 2]) ** 2) ? c : a);
+    [p[i], p[i + 1], p[i + 2], p[i + 3]] = [...near, 255];
+  }
+  g.putImageData(d, 0, 0);
+}
+// old is the canvas on show before this draw.
+function drawPixels(el, old = null) {
+  for (const c of el.querySelectorAll('canvas[data-d]')) {
+    const g = c.getContext('2d');
+    g.scale(1 / 3, 1 / 3);
+    const p = new Path2D(c.dataset.d);
+    g.lineWidth = 2.5;
+    g.lineJoin = 'round';
+    g.strokeStyle = INK;
+    g.stroke(p);
+    g.fillStyle = W;
+    g.fill(p, 'evenodd');
+    snap(c, g);
+  }
+  const late = el.querySelectorAll('canvas[data-src]');
+  // An image loads a moment late; the old canvas stays until then.
+  if (late.length && old) { old.className = 'pxl'; late[0].before(old); }
+  for (const c of late) {
     const im = new Image();
     im.onload = () => {
+      old?.remove();
       const g = c.getContext('2d');
       g.drawImage(im, 0, 0, 12, 12);
-      const d = g.getImageData(0, 0, 12, 12);
-      const p = d.data;
-      const pal = 'muted' in c.dataset ? PALETTE : PALETTE.slice(0, 2);
-      for (let i = 0; i < p.length; i += 4) {
-        const lum = (p[i] + p[i + 1] + p[i + 2]) / 765;
-        if (p[i + 3] < 90) { p[i + 3] = 0; continue; }
-        // A dim white, such as a resting loading step, takes the muted ink.
-        if (p[i + 3] < 210 && lum > 0.5) { [p[i], p[i + 1], p[i + 2], p[i + 3]] = [...PALETTE[2], 255]; continue; }
-        const near = pal.reduce((a, c) => ((c[0] - p[i]) ** 2 + (c[1] - p[i + 1]) ** 2 + (c[2] - p[i + 2]) ** 2) < ((a[0] - p[i]) ** 2 + (a[1] - p[i + 1]) ** 2 + (a[2] - p[i + 2]) ** 2) ? c : a);
-        [p[i], p[i + 1], p[i + 2], p[i + 3]] = [...near, 255];
-      }
-      g.putImageData(d, 0, 0);
+      snap(c, g);
     };
     im.src = `data:image/svg+xml,${c.dataset.src}`;
   }
@@ -180,7 +206,7 @@ function split(role, down) {
 
 // Mark: the wordmark's colour of the moment.
 const MARK = ['oklch(0.72 0.22 328)', 'oklch(0.68 0.2 300)', 'oklch(0.74 0.16 250)', 'oklch(0.82 0.13 205)', 'oklch(0.84 0.16 150)', 'oklch(0.88 0.16 110)', 'oklch(0.86 0.16 84)', 'oklch(0.74 0.2 28)'];
-const mark = (role, down) => { const [b, h] = shapes(role, down); return [b.replaceAll('fill="#fff"', 'style="fill:var(--mk)"').replaceAll('stroke="#fff"', 'style="stroke:var(--mk)"'), h]; };
+const mark = (role, down) => { const [b, h] = shapes(role, down); return [`<g style="color:var(--mk)">${recolor(b, 'currentColor')}</g>`, h]; };
 
 // Offset: a copy in the toy's accent sits down and right, like a misprint.
 const recolor = (b, col) => b.replaceAll('fill="#fff"', `fill="${col}"`).replaceAll('stroke="#fff"', `stroke="${col}"`);
@@ -205,7 +231,8 @@ const WORDS = { pointer: ['Press', 'Go'], text: ['Type'], disabled: ['Off'], pro
 function slab(role, down) {
   const [body, hot] = shapes(role, down);
   const w = WORDS[role];
-  if (!w) return [body, hot];
+  // An in-between has no tag; the word types once, on the true drawing.
+  if (!w || tween) return [body, hot];
   const word = (down && w[1]) || w[0];
   const letters = [...word].map((ch, i) => `<span style="animation-delay:${(i * 33.333).toFixed(0)}ms">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
   return [body, hot, `<div class="tag" style="left:${hot[0] + 15}px;top:${hot[1] + 17}px">${letters}</div>`];
@@ -218,6 +245,7 @@ const gl = (i, k = 1, x = 16, y = 16, c = '', col = W, under = true) => {
   return `<g class="fx ${c}"><g transform="${t}">${under ? `<path d="${GLYPHS[i]}" fill="none" stroke="${INK}" stroke-width="4.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ''}<path d="${GLYPHS[i]}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></g></g>`;
 };
 function glyphLook(role, down) {
+  if (tween) return tween;
   const g = glyph;
   switch (role) {
     case 'pointer': return [box(down ? 1 : 3, down ? 1 : 3, down ? 30 : 26, W, 'pop') + gl(g, 0.85, 16, 16, '', INK, false), MID];
@@ -402,14 +430,13 @@ function stamp(l, t, w, h, kind = 'up') {
   beat(s.firstChild, kind, s, null, () => { if (kind !== 'down') s.remove(); });
   return s;
 }
-// The held press box, on the page or on the cursor.
+// The held press box of the Stamp style, on the page.
 let held = null;
 function release() {
   if (!held) return;
   const h = held;
   held = null;
-  if (h === cur) beat(fbox, 'up', bd, cur);
-  else beat(h.firstChild, 'up', h, null, () => h.remove());
+  beat(h.firstChild, 'up', h, null, () => h.remove());
 }
 // A new control under the cursor gets the bar's hover flash, inverted.
 function stampFrame() {
@@ -475,6 +502,7 @@ const fbox = cur.querySelector('.fb i');
 const bd = cur.querySelector('.bd');
 function flashOn(kind) {
   if (reduced.matches) return;
+  cur.classList.remove('tip');
   beat(fbox, kind, bd, cur);
 }
 art.addEventListener('animationend', e => {
@@ -484,6 +512,7 @@ art.addEventListener('animationend', e => {
 function leave() {
   if (gone || !LOOKS[look]) return;
   gone = true;
+  cur.classList.remove('tip');
   if (reduced.matches) { cur.hidden = true; doc.classList.add('cl-gone'); return; }
   beat(fbox, 'leave', bd, cur, () => { cur.hidden = true; doc.classList.add('cl-gone'); });
 }
@@ -507,62 +536,309 @@ function fit(body) {
 }
 
 // ---------- morph ----------
-// Morph tweens the main outline between two drawings in held frames.
+// Morph tweens the whole drawing between two states in held frames.
+// Each drawing becomes a distance field on a grid round the hotspot.
+// A blend of two fields, traced to a path, is one in-between shape.
+// shapes() hands that path to the style, so every style shades it.
 // MORPHS gives the number of in-between frames.
 const MORPHS = { cut: ['Cut', 0], m3: ['3 frames', 3], m5: ['5 frames', 5] };
 let morph = MORPHS[localStorage.getItem('cursorlab.morph')] ? localStorage.getItem('cursorlab.morph') : 'cut';
-const NP = 48;
-let mFrom = null;
+// The grid has MR cells a unit and reaches 32 units from the hotspot.
+const MR = 3;
+const MS = 64 * MR;
+// The fill edge is the zero level; the path's stroke adds the ink.
+const EDGE = 0;
+const mCanvas = document.createElement('canvas');
+mCanvas.width = mCanvas.height = MS;
+const mCtx = mCanvas.getContext('2d', { willReadFrequently: true });
+const fields = new Map();
+// Count needs the slab font, so a late font clears the fields.
+document.fonts.ready.then(() => fields.clear());
+let shown = null;
 let mTimer = 0;
-// The outline is the largest shape, sampled at NP points round its edge.
-function outline(body, hx, hy) {
-  if (body === null) return null;
+
+// The mask holds the light parts of a base drawing; ink is a gap.
+function rasterize(body, hx, hy) {
   meter.innerHTML = body.replace(/class="[^"]*"/g, '');
-  let best = null;
-  let area = 0;
-  for (const el of meter.querySelectorAll('path, polygon, polyline, rect, circle, ellipse')) {
-    const b = el.getBBox();
-    if (b.width * b.height > area) { area = b.width * b.height; best = el; }
+  const g = mCtx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, MS, MS);
+  g.fillStyle = g.strokeStyle = '#000';
+  let text = false;
+  for (const el of meter.querySelectorAll('path, polygon, rect, text')) {
+    const at = n => el.getAttribute(n);
+    const fill = at('fill') === 'none' ? null : at('fill') || '#000';
+    const stroke = at('stroke') && at('stroke') !== 'none' ? at('stroke') : null;
+    if (!fill && !stroke) continue;
+    const sw = stroke ? Number(at('stroke-width') || 1) : 0;
+    const m = el.getCTM();
+    g.setTransform(MR, 0, 0, MR, MR * (32 - hx), MR * (32 - hy));
+    g.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+    g.lineCap = at('stroke-linecap') || 'butt';
+    g.lineJoin = at('stroke-linejoin') || 'miter';
+    // A fixed stroke keeps its width under a scaled group.
+    g.lineWidth = at('vector-effect') === 'non-scaling-stroke' ? sw / Math.hypot(m.a, m.b) : sw;
+    // Ink paint cuts the mask; every other paint adds to it.
+    const mode = c => { g.globalCompositeOperation = c === INK ? 'destination-out' : 'source-over'; };
+    let fillIt;
+    let strokeIt;
+    if (el.tagName === 'text') {
+      // Stacked digits share one place; the first stands for all.
+      if (text) continue;
+      text = true;
+      g.font = getComputedStyle(el).font;
+      g.textAlign = at('text-anchor') === 'middle' ? 'center' : 'start';
+      fillIt = () => g.fillText(el.textContent, Number(at('x')), Number(at('y')));
+      strokeIt = () => g.strokeText(el.textContent, Number(at('x')), Number(at('y')));
+    } else {
+      let p;
+      if (el.tagName === 'path') p = new Path2D(at('d'));
+      else if (el.tagName === 'polygon') p = new Path2D(`M${at('points').trim().split(/\s+/).join('L')}Z`);
+      else { p = new Path2D(); p.rect(Number(at('x')), Number(at('y')), Number(at('width')), Number(at('height'))); }
+      fillIt = () => g.fill(p, at('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero');
+      strokeIt = () => g.stroke(p);
+    }
+    const paints = [fill && (() => { mode(fill); fillIt(); }), stroke && (() => { mode(stroke); strokeIt(); })];
+    // The page paints the edge first where the drawing asks for it.
+    if (at('paint-order') === 'stroke') paints.reverse();
+    for (const run of paints) if (run) run();
   }
-  const len = best?.getTotalLength() ?? 0;
-  if (!len) return null;
-  const mx = best.getCTM();
-  return Array.from({ length: NP }, (_, i) => {
-    const p = best.getPointAtLength(len * i / NP).matrixTransform(mx);
-    return [p.x - hx, p.y - hy];
-  });
+  g.globalCompositeOperation = 'source-over';
 }
-// The new outline starts at the point that keeps the tween shortest.
-function align(a, b) {
-  let best = b;
-  let cost = Infinity;
-  for (const run of [b, [...b].reverse()]) {
-    for (let s = 0; s < NP; s += 1) {
-      let c = 0;
-      for (let i = 0; i < NP; i += 1) {
-        const q = run[(i + s) % NP];
-        c += (a[i][0] - q[0]) ** 2 + (a[i][1] - q[1]) ** 2;
-      }
-      if (c < cost) { cost = c; best = run.map((_, i) => run[(i + s) % NP]); }
+
+// One pass of the squared distance transform, along one line.
+const eF = new Float64Array(MS);
+const eD = new Float64Array(MS);
+const eV = new Int32Array(MS);
+const eZ = new Float64Array(MS + 1);
+function edt1() {
+  let k = 0;
+  eV[0] = 0;
+  eZ[0] = -Infinity;
+  eZ[1] = Infinity;
+  for (let q = 1; q < MS; q += 1) {
+    let s;
+    for (;;) {
+      const p = eV[k];
+      s = ((eF[q] + q * q) - (eF[p] + p * p)) / (2 * q - 2 * p);
+      if (s > eZ[k]) break;
+      k -= 1;
+    }
+    k += 1;
+    eV[k] = q;
+    eZ[k] = s;
+    eZ[k + 1] = Infinity;
+  }
+  k = 0;
+  for (let q = 0; q < MS; q += 1) {
+    while (eZ[k + 1] < q) k += 1;
+    const p = eV[k];
+    eD[q] = (q - p) * (q - p) + eF[p];
+  }
+}
+// The transform runs over the rows, then over the columns.
+function edt(a) {
+  for (let j = 0; j < MS; j += 1) {
+    for (let i = 0; i < MS; i += 1) eF[i] = a[j * MS + i];
+    edt1();
+    for (let i = 0; i < MS; i += 1) a[j * MS + i] = eD[i];
+  }
+  for (let i = 0; i < MS; i += 1) {
+    for (let j = 0; j < MS; j += 1) eF[j] = a[j * MS + i];
+    edt1();
+    for (let j = 0; j < MS; j += 1) a[j * MS + i] = eD[j];
+  }
+}
+
+// A field holds a signed distance in units: negative is inside.
+// count is the number of cells inside the fill edge.
+function fieldOf(body, hot) {
+  rasterize(body, hot[0], hot[1]);
+  const px = mCtx.getImageData(0, 0, MS, MS).data;
+  const n = MS * MS;
+  const BIG = 1e12;
+  const toOff = new Float64Array(n);
+  const toOn = new Float64Array(n);
+  let any = false;
+  for (let i = 0; i < n; i += 1) {
+    const on = px[i * 4 + 3] > 127;
+    any ||= on;
+    toOff[i] = on ? BIG : 0;
+    toOn[i] = on ? 0 : BIG;
+  }
+  if (!any) return null;
+  edt(toOff);
+  edt(toOn);
+  const sdf = new Float32Array(n);
+  let count = 0;
+  for (let i = 0; i < n; i += 1) {
+    const d = Math.sqrt(toOn[i]) - Math.sqrt(toOff[i]);
+    sdf[i] = (d > 0 ? d - 0.5 : d + 0.5) / MR;
+    if (sdf[i] < EDGE) count += 1;
+  }
+  return count ? { sdf, count, hot } : null;
+}
+
+// The blend keeps the area between the two shapes' areas.
+// A plain blend of thin or far shapes would fade to nothing halfway.
+const HB = 64;
+const HR = 8;
+const hist = new Int32Array(2 * HR * HB);
+function blend(a, b, t) {
+  const n = MS * MS;
+  const sdf = new Float32Array(n);
+  const want = a.count + (b.count - a.count) * t;
+  hist.fill(0);
+  for (let i = 0; i < n; i += 1) {
+    const d = a.sdf[i] + (b.sdf[i] - a.sdf[i]) * t;
+    sdf[i] = d;
+    if (d < HR) hist[Math.max(0, Math.floor((d + HR) * HB))] += 1;
+  }
+  let acc = 0;
+  let bin = 0;
+  while (bin < hist.length - 1 && acc + hist[bin] < want) { acc += hist[bin]; bin += 1; }
+  const level = bin / HB - HR + (hist[bin] ? (want - acc) / hist[bin] / HB : 0);
+  const shift = EDGE - level;
+  for (let i = 0; i < n; i += 1) sdf[i] += shift;
+  return { sdf, count: want, hot: [a.hot[0] + (b.hot[0] - a.hot[0]) * t, a.hot[1] + (b.hot[1] - a.hot[1]) * t] };
+}
+
+// Straight runs lose their middle points.
+function thin(pts, eps) {
+  const keep = new Uint8Array(pts.length);
+  const last = pts.length - 1;
+  keep[0] = keep[last] = 1;
+  // The loop's ends meet, so it splits at its far point first.
+  let mid = 1;
+  for (let i = 2; i < last; i += 1) {
+    if (Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]) > Math.hypot(pts[mid][0] - pts[0][0], pts[mid][1] - pts[0][1])) mid = i;
+  }
+  keep[mid] = 1;
+  const stack = [[0, mid], [mid, last]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    const [ax, ay] = pts[a];
+    const [bx, by] = pts[b];
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    let far = -1;
+    let most = eps;
+    for (let i = a + 1; i < b; i += 1) {
+      const d = Math.abs((pts[i][0] - ax) * (by - ay) - (pts[i][1] - ay) * (bx - ax)) / len;
+      if (d > most) { most = d; far = i; }
+    }
+    if (far > 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+// The fill edge of a field, traced as closed loops in drawing units.
+// Each cell joins its edge crossings with the inside on the right.
+// Bits: 1 top left, 2 top right, 4 bottom right, 8 bottom left.
+// Sides: 0 top, 1 right, 2 bottom, 3 left.
+const CASES = [[], [[0, 3]], [[1, 0]], [[1, 3]], [[2, 1]], [[0, 3], [2, 1]], [[2, 0]], [[2, 3]],
+  [[3, 2]], [[0, 2]], [[1, 0], [3, 2]], [[1, 2]], [[3, 1]], [[0, 1]], [[3, 0]], []];
+function trace(f) {
+  const s = f.sdf;
+  const next = new Map();
+  const at = new Map();
+  // A crossing's id is its grid edge: across from a node, or down from it.
+  const cross = (i, j, down) => {
+    const id = (j * MS + i) * 2 + (down ? 1 : 0);
+    if (!at.has(id)) {
+      const v0 = s[j * MS + i] - EDGE;
+      const v1 = (down ? s[(j + 1) * MS + i] : s[j * MS + i + 1]) - EDGE;
+      const k = v0 / (v0 - v1);
+      at.set(id, [((down ? i : i + k) + 0.5) / MR - 32 + f.hot[0], ((down ? j + k : j) + 0.5) / MR - 32 + f.hot[1]]);
+    }
+    return id;
+  };
+  for (let j = 0; j < MS - 1; j += 1) {
+    for (let i = 0; i < MS - 1; i += 1) {
+      const c = (s[j * MS + i] < EDGE ? 1 : 0) | (s[j * MS + i + 1] < EDGE ? 2 : 0)
+        | (s[(j + 1) * MS + i + 1] < EDGE ? 4 : 0) | (s[(j + 1) * MS + i] < EDGE ? 8 : 0);
+      if (c === 0 || c === 15) continue;
+      const side = k => (k === 0 ? cross(i, j, false) : k === 1 ? cross(i + 1, j, true) : k === 2 ? cross(i, j + 1, false) : cross(i, j, true));
+      for (const [a, b] of CASES[c]) next.set(side(a), side(b));
     }
   }
-  return best;
+  let d = '';
+  for (const start of next.keys()) {
+    if (!next.has(start)) continue;
+    const loop = [];
+    let id = start;
+    while (next.has(id)) {
+      loop.push(at.get(id));
+      const to = next.get(id);
+      next.delete(id);
+      id = to;
+    }
+    // A loop that does not close is cut by the grid edge; it is dropped.
+    if (id !== start || loop.length < 4) continue;
+    const pts = thin([...loop, loop[0]], 0.07).slice(0, -1);
+    if (pts.length < 3) continue;
+    d += `M${pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L')}Z`;
+  }
+  return d;
 }
-const tween = (a, b, t) => a.map((p, i) => `${(p[0] + (b[i][0] - p[0]) * t).toFixed(1)},${(p[1] + (b[i][1] - p[1]) * t).toFixed(1)}`).join(' ');
-// Each in-between frame is one plain shape on the hotspot.
-function morphTo(to, show) {
+
+// The current state's field; a state is measured once.
+function fieldNow() {
+  const own = look === 'glyph';
+  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}`;
+  if (!fields.has(k)) {
+    if (fields.size > 80) fields.clear();
+    const [body, hot] = (own ? glyphLook : shapes)(role, down);
+    fields.set(k, body ? fieldOf(body, hot) : null);
+  }
+  return fields.get(k);
+}
+
+// One draw of the current look into the art.
+function drawArt(L) {
+  const [body, [hx, hy], extra = ''] = L.draw(role, down);
+  const old = art.querySelector('canvas.pxl');
+  art.innerHTML = `<div style="position:absolute;left:${-hx}px;top:${-hy}px">${body === null ? '' : svg(body)}${extra}</div>`;
+  drawPixels(art, old);
+  return [body, hx, hy];
+}
+
+// Two states with one silhouette have nothing to tween.
+function same(a, b) {
+  let off = 0;
+  for (let i = 0; i < a.sdf.length; i += 1) if ((a.sdf[i] < EDGE) !== (b.sdf[i] < EDGE)) off += 1;
+  return off < 0.06 * Math.max(a.count, b.count);
+}
+
+// show() draws the true state; the in-betweens come first.
+// The art has tw through the in-betweens, then mo: it does not enter again.
+function morphTo(L, show, frame) {
   clearTimeout(mTimer);
-  const from = mFrom;
-  mFrom = to;
+  art.classList.remove('tw', 'mo');
   const n = MORPHS[morph][1];
-  if (!n || !from || !to || reduced.matches) { show(); return; }
-  const b = align(from, to);
+  if (!n || reduced.matches) { shown = null; show(); return; }
+  const to = fieldNow();
+  const from = shown;
+  if (!from || !to || from === to || same(from, to)) { shown = to; show(); return; }
   let k = 1;
+  art.classList.add('tw');
   const step = () => {
-    if (k > n) { show(); return; }
-    art.innerHTML = `<svg width="64" height="64" viewBox="-32 -32 64 64" style="position:absolute;left:-32px;top:-32px"><polygon points="${tween(from, b, k / (n + 1))}" ${solid()}/></svg>`;
-    k += 1;
+    if (k > n) {
+      shown = to;
+      art.classList.replace('tw', 'mo');
+      show();
+      return;
+    }
+    // The timer starts first, so the work does not stretch the frame.
     mTimer = setTimeout(step, 1000 / fps);
+    const f = blend(from, to, k / (n + 1));
+    const d = trace(f);
+    if (d) {
+      shown = f;
+      tween = [`<path d="${d}" fill-rule="evenodd" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/>`, f.hot];
+      try { drawArt(L); } finally { tween = null; }
+      frame();
+    }
+    k += 1;
   };
   step();
 }
@@ -570,42 +846,45 @@ function morphTo(to, show) {
 function paint() {
   const L = LOOKS[look];
   if (!L) return;
-  cur.className = `l-${look} r-${role}${down ? ' down' : ''}`;
+  const base = `l-${look} r-${role}${down ? ' down' : ''}`;
+  // A flash in flight keeps its own classes through a repaint.
+  cur.className = base + (cur.classList.contains('boxed') ? ' boxed' : '') + (cur.classList.contains('tip') ? ' tip' : '');
   for (const g of ghosts) g.className = `ghost l-${look}`;
-  layer.className = cur.className;
+  layer.className = base;
   const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}`;
   if (k === key) return;
   key = k;
+  const ghost = () => { for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : ''; };
   if (L.html) {
+    clearTimeout(mTimer);
+    art.classList.remove('tw', 'mo');
+    shown = null;
     art.innerHTML = L.html;
     cur.style.setProperty('--fbx', '0px');
     cur.style.setProperty('--fby', '0px');
     cur.style.setProperty('--fbs', '32px');
-  } else {
-    const [body, [hx, hy], extra = ''] = L.draw(role, down);
-    const html = `<div style="position:absolute;left:${-hx}px;top:${-hy}px">${body === null ? '' : svg(body)}${extra}</div>`;
-    morphTo(outline(body, hx, hy), () => {
-      art.innerHTML = html;
-      drawPixels(art);
-      for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : '';
-    });
-    const bb = fit(body);
-    cur.style.setProperty('--fbx', `${bb.x + bb.width / 2 - hx}px`);
-    cur.style.setProperty('--fby', `${bb.y + bb.height / 2 - hy}px`);
-    cur.style.setProperty('--fbs', `${Math.round(Math.max(bb.width, bb.height) + 10)}px`);
+    ghost();
     return;
   }
-  for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : '';
+  // The flash box fits the true drawing, not an in-between.
+  const [body, [hx, hy]] = L.draw(role, down);
+  const bb = fit(body);
+  cur.style.setProperty('--fbx', `${bb.x + bb.width / 2 - hx}px`);
+  cur.style.setProperty('--fby', `${bb.y + bb.height / 2 - hy}px`);
+  cur.style.setProperty('--fbs', `${Math.round(Math.max(bb.width, bb.height) + 10)}px`);
+  morphTo(L, () => { drawArt(L); ghost(); }, ghost);
 }
 
 function setLook(id) {
   look = id;
+  clearTimeout(mTimer);
+  art.classList.remove('tw', 'mo');
   localStorage.setItem('cursorlab.look', id);
   if (!LEGACY.includes(id)) { lastStyle = id; localStorage.setItem('cursorlab.style', id); }
   const L = LOOKS[id];
   doc.classList.toggle('cl-on', !!L);
   key = '';
-  mFrom = null;
+  shown = null;
   dist = 0;
   cur.style.removeProperty('--a');
   cur.style.setProperty('--mk', MARK[0]);
@@ -668,7 +947,14 @@ addEventListener('pointermove', e => {
   moveTrail(e.timeStamp);
 });
 addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'mouse' || !LOOKS[look]) return;
+  if (e.pointerType !== 'mouse' || e.button !== 0 || !LOOKS[look]) return;
+  // A click with no move before it still shows the cursor.
+  lastX = x = e.clientX;
+  lastY = y = e.clientY;
+  cur.style.transform = `translate(${x}px,${y}px)`;
+  if (gone) arrive();
+  clearTimeout(idle);
+  idle = setTimeout(leave, IDLE);
   down = true;
   paint();
   LOOKS[look].down?.();
@@ -681,11 +967,14 @@ let click = localStorage.getItem('cursorlab.click');
 if (!(click in CLICKS)) click = 'flash';
 function clickAt(px, py) {
   if (click === 'none' || reduced.matches) return;
-  release();
-  // Off a control, a click plays the entry flash; on one, the bar's press.
-  const kind = role === 'default' ? 'arrive' : 'down';
-  if (click === 'flash') { flashOn(kind); if (kind === 'down') held = cur; return; }
-  if (click === 'stamp') { const s = stamp(px - 14, py - 14, 28, 28, kind); if (kind === 'down') held = s; return; }
+  // Every click plays the entry flash, centred on the pointer.
+  if (click === 'flash') {
+    cur.classList.add('tip');
+    beat(fbox, 'arrive', bd, cur, () => cur.classList.remove('tip'));
+    return;
+  }
+  // The Stamp style leaves its own box; a second box cancels it.
+  if (click === 'stamp') { if (look !== 'stamp') stamp(px - 14, py - 14, 28, 28, 'arrive'); return; }
   const el = document.createElement('div');
   el.className = `ck ck-${click}`;
   el.style.transform = `translate(${px}px,${py}px)`;
@@ -696,14 +985,16 @@ function clickAt(px, py) {
   document.body.append(el);
 }
 function setClick(c) { click = c; localStorage.setItem('cursorlab.click', c); marks(); }
-addEventListener('pointerup', () => {
+function lift() {
   release();
   if (!down) return;
   down = false;
   if (!LOOKS[look]) return;
   paint();
   if (LOOKS[look].role === bracketPlace) bracketPlace();
-});
+}
+// A lost pointer or a lost window also ends the press.
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, lift);
 
 // ---------- the picker ----------
 const GROUNDS = [['Dark', 'g-dark'], ['Ink', 'g-ink'], ['Bright', 'g-bright'], ['Paper', 'g-paper'], ['White', 'g-white'], ['Mist', 'g-mist']];
@@ -852,7 +1143,13 @@ function setFps(f) {
 }
 document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w" data-fps="${f}">${f}</button>`).join('');
 document.getElementById('morph').innerHTML = Object.entries(MORPHS).map(([k, [n]], i) => word('morph', k, i + 1, n)).join('');
-function setMorph(s) { morph = s; localStorage.setItem('cursorlab.morph', s); marks(); }
+function setMorph(s) {
+  morph = s;
+  localStorage.setItem('cursorlab.morph', s);
+  // The first change after Cut needs a shape to start from.
+  if (MORPHS[s][1] && LOOKS[look]?.draw && !shown) shown = fieldNow();
+  marks();
+}
 function setShape(s) { shape = s; localStorage.setItem('cursorlab.shape', s); key = ''; marks(); paint(); }
 function setLoad(s) { load = s; localStorage.setItem('cursorlab.load', s); key = ''; marks(); paint(); }
 addEventListener('keydown', e => {
