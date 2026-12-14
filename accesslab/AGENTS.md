@@ -10,7 +10,7 @@ Seven workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-
 | `roles.html` | Text roles: `shared/type.css` on a dark sky and a bright star, with the role table |
 | `signal.html` | The Signal Stim kitchen sink. It shows in the desk's Signal tab, in a frame (`?embed`), one view at a time (`?view=`); a bare visit goes to `./?tab=signal` |
 | `nudge.html` | Nudge lab: one stage with a stand-in bar; type an input word and a line, Show plays it; hold, stage colour, and every toy's `toys.json` nudges. The bench gets a nudge view later (Tom, 2026-12-13) |
-| `keycaps.html` | Keycap contact sheet, drawn by `inputHTML`. Keys: the three caps in use now (How to play, the desk, the bar's `?`) beside Solid, Raised, Brackets, Ink bar and Signal. Pointer and touch: each pointer word in a Mouse and a Touch column. Dark, light or art backdrop. Tom picks one (Tom, 2026-12-13) |
+| `keycaps.html` | Keycap contact sheet, drawn by the desk's `inputPreview`. A style picker on top: Desk (the pick, Tom 2026-12-13), How to play now, Solid, Raised, Brackets, Ink bar, Signal. One table: keys, pointer words (Mouse and Touch columns), and hold glyph options. Dark, light or art backdrop. |
 
 - The desk is a template. Read `TEMPLATE.md` before you add a panel or reuse it.
 - `desk.config.js` is the only project file the core reads. A new panel is a new file in `panels/`.
