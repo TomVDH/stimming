@@ -42,8 +42,9 @@ export function boatGobo(o = {}) {
     roll: 3.5, pitch: 1.6, rollT: 7.3, pitchT: 11.1,
     railH: 0.8, gap: 1.7, inset: 0.3, axis: [0, 1], span: 1.4, gulls: 3, sun: 2.5, depth: 0.8, ...o,
   };
-  // The rail frame: u along the rail, v across it toward the sun.
-  const f = { u: [0, 1], v: [1, 0], vr: 2 };
+  // The rail frame: u along the rail, v out across it.
+  // mid is the view's centre on the deck.
+  const f = { u: [0, 1], v: [1, 0], vr: 2, mid: [0, 0] };
   /** @type {WebGLTexture | null} */
   let gull = null;
   return {
@@ -67,17 +68,47 @@ export function boatGobo(o = {}) {
       gl.generateMipmap(gl.TEXTURE_2D);
     },
     /**
-     * Sets the rail just past the view, on the sun's side.
+     * Sets the rail just past one edge of the view.
+     * With no out, the rail stands on the side the sun shines from.
      * @param {number[][]} corners  the view's floor corners, metres
      * @param {number[]} L          the sun direction with no swell
+     * @param {number[]} [axis]     the rail's run; s.axis when absent
+     * @param {number[]} [out]      the view edge for the rail, as a deck direction
      */
-    place(corners, L) {
-      const n = Math.hypot(s.axis[0], s.axis[1]) || 1;
-      f.u = [s.axis[0] / n, s.axis[1] / n];
-      // The rail stands on the side the sun shines from.
-      const side = -f.u[1] * L[0] + f.u[0] * L[1] < 0 ? -1 : 1;
+    place(corners, L, axis = s.axis, out) {
+      const n = Math.hypot(axis[0], axis[1]) || 1;
+      f.u = [axis[0] / n, axis[1] / n];
+      const pick = out || L;
+      const side = -f.u[1] * pick[0] + f.u[0] * pick[1] < 0 ? -1 : 1;
       f.v = [-f.u[1] * side, f.u[0] * side];
       f.vr = Math.max(...corners.map(c => c[0] * f.v[0] + c[1] * f.v[1])) + s.inset;
+      f.mid = [0, 1].map(i => corners.reduce((a, c) => a + c[i], 0) / corners.length);
+    },
+    /**
+     * The gulls at time t: each one's shadow and the deck point under it.
+     * Gulls circle high; each circle's centre drifts over the deck.
+     * @param {number[]} L  the sun direction with no swell
+     * @param {number} t    seconds
+     * @returns {{ sx: number, sy: number, gx: number, gy: number, z: number, hd: number, flap: number }[]}
+     */
+    gullsAt(L, t) {
+      const out = [], fr = (x) => x - Math.floor(x);
+      for (let g = 0; g < Math.min(4, s.gulls); g++) {
+        const z = 6 + 3 * fr(g * 0.618 + 0.2);
+        let R = 5 + 3 * fr(g * 0.37 + 0.5);
+        const w = (2.6 + 0.8 * fr(g * 0.71)) / R * (g % 2 ? 1 : -1);
+        let c = [f.mid[0] + Math.sin(t * 0.021 + g * 2.1) * 6, f.mid[1] + Math.cos(t * 0.017 + g * 1.3) * 5];
+        // The test switch holds gull 0 on a small circle in view.
+        if (s.test && g === 0) { c = [...f.mid]; R = 1.2; }
+        const an = t * w + g * 2.4;
+        const sx = c[0] + R * Math.cos(an), sy = c[1] + R * Math.sin(an);
+        const hd = an + Math.sign(w) * Math.PI / 2;
+        // A few slow wing beats, then a long glide.
+        const flap = 1 - 0.25 * Math.max(Math.sin(t * 9 + g * 3), 0) * (Math.sin(t * 0.4 + g) > 0.7 ? 1 : 0);
+        // The bird flies over the point its shadow is cast from.
+        out.push({ sx, sy, gx: sx + z * L[0] / L[2], gy: sy + z * L[1] / L[2], z, hd, flap });
+      }
+      return out;
     },
     /**
      * The sun in the rail frame, rolled and pitched by the swell.
@@ -116,14 +147,24 @@ export function setBoat(gl, prog, boat, L, t, unit) {
   gl.uniform4f(prog.u('uBoatF'), f.u[0], f.u[1], f.v[0], f.v[1]);
   gl.uniform3f(prog.u('uBoatL'), Ls[0], Ls[1], Ls[2]);
   gl.uniform4f(prog.u('uBoatR'), f.vr, s.railH, s.gap, SUN_R * s.sun);
-  gl.uniform4f(prog.u('uBoatG'), t, s.gulls, s.depth, s.test ? 1 : 0);
+  gl.uniform4f(prog.u('uBoatG'), t, s.gulls, s.depth, 0);
   gl.uniform1f(prog.u('uBoatSpan'), s.span);
+  // The swell tilts the sun, so the shadows shift with it.
+  const gs = boat.gullsAt(L, t), P = new Float32Array(16), Z = new Float32Array(4);
+  gs.forEach((g, i) => {
+    const sh = [g.sx + g.z * (L[0] / L[2] - (Ls[0] * f.u[0] + Ls[1] * f.v[0]) / Ls[2]), g.sy + g.z * (L[1] / L[2] - (Ls[0] * f.u[1] + Ls[1] * f.v[1]) / Ls[2])];
+    P.set([sh[0], sh[1], g.hd, g.flap], i * 4);
+    Z[i] = g.z;
+  });
+  gl.uniform4fv(prog.u('uBoatGP'), P);
+  gl.uniform4f(prog.u('uBoatGZ'), Z[0], Z[1], Z[2], Z[3]);
 }
 
 // Paste into the lit pass. Multiply goboBoat(p) into the sun term.
 export const GOBO_BOAT = /* glsl */`
 uniform float uBoatOn, uBoatSpan;
-uniform vec4 uBoatF, uBoatR, uBoatG;
+uniform vec4 uBoatF, uBoatR, uBoatG, uBoatGZ;
+uniform vec4 uBoatGP[4];
 uniform sampler2D uBoatGull;
 uniform vec3 uBoatL;
 // A soft line: c is the shadow's centre, w its half width, pen its blur.
@@ -169,30 +210,17 @@ float goboBoat(vec2 p) {
     float pp = max(sg.y * zt * sr / L.z, 0.003);
     occ = max(occ, boatLine(sg.x, 0.014, pp));
   }
-  // Gulls soar in wide circles, high, so their shadows are soft.
-  float t = uBoatG.x;
+  // Gulls: the shadow centre, heading and wing beat come from gullsAt().
   for (int g = 0; g < 4; g++) {
     if (float(g) >= uBoatG.y) break;
-    float fg = float(g);
-    float z = 6.0 + 3.0 * fract(fg * 0.618 + 0.2);
-    float R = 5.0 + 3.0 * fract(fg * 0.37 + 0.5);
-    float w = (2.6 + 0.8 * fract(fg * 0.71)) / R * (mod(fg, 2.0) * 2.0 - 1.0);
-    // The circle is set on the deck, where the shadow falls.
-    // Its centre drifts, so the gull comes and goes.
-    vec2 c = vec2(sin(t * 0.021 + fg * 2.1) * 6.0, vr - 2.5 + cos(t * 0.017 + fg * 1.3) * 5.0);
-    // A test switch holds gull 0 on a small circle near the rail.
-    if (uBoatG.w > 0.5 && g == 0) { c = vec2(0.0, vr - 2.0); R = 1.2; }
-    float an = t * w + fg * 2.4;
-    vec2 gp = c + R * vec2(cos(an), sin(an));
-    vec2 hd = normalize(vec2(-sin(an), cos(an)) * sign(w));
-    vec2 d = vec2(u, v) - gp;
+    vec4 gp = uBoatGP[g];
+    vec2 d = p - gp.xy;
     if (dot(d, d) > uBoatSpan * uBoatSpan) continue;
+    vec2 hd = vec2(cos(gp.z), sin(gp.z));
     vec2 gq = vec2(dot(d, vec2(hd.y, -hd.x)), dot(d, hd));
-    // A few slow wing beats, then a long glide.
-    float flap = 1.0 - 0.25 * max(sin(t * 9.0 + fg * 3.0), 0.0) * step(0.7, sin(t * 0.4 + fg));
     // Gulls take the real sun's disc: the rail's soft sun washes them out.
-    float pen = z * 0.00465 / L.z;
-    occ = max(occ, 0.85 * gullShape(gq, flap, pen));
+    float pen = uBoatGZ[g] * 0.00465 / L.z;
+    occ = max(occ, 0.85 * gullShape(gq, gp.w, pen));
   }
   return 1.0 - uBoatG.z * occ;
 }

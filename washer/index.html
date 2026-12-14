@@ -724,13 +724,13 @@ void patio(vec2 p) {
 }
 
 void deck(vec2 p) {
-  // A yacht's teak deck: 50 mm planks laid fore and aft.
-  // Black rubber caulking, 6 mm, fills every seam flush.
+  // A small yacht's teak deck: 110 mm planks laid fore and aft.
+  // Black rubber caulking, 8 mm, fills every seam flush.
   // A wide kingplank runs down the middle; the planks butt into it.
-  const float CW = 0.006, L = 1.8;
-  // The variant sets the plank width, 45 to 60 mm, and drops the kingplank on some.
-  const float PWS[10] = float[10](0.05, 0.045, 0.055, 0.06, 0.047, 0.052, 0.058, 0.045, 0.05, 0.056);
-  const float KWS[10] = float[10](0.16, 0.16, 0.16, 0.0, 0.16, 0.16, 0.0, 0.16, 0.0, 0.16);
+  const float CW = 0.008, L = 2.6;
+  // The variant sets the plank width, 100 to 130 mm, and drops the kingplank on some.
+  const float PWS[10] = float[10](0.11, 0.1, 0.12, 0.13, 0.105, 0.115, 0.125, 0.1, 0.11, 0.12);
+  const float KWS[10] = float[10](0.3, 0.3, 0.3, 0.0, 0.3, 0.3, 0.0, 0.3, 0.0, 0.3);
   float PW = PWS[uRot], KW = KWS[uRot];
   // The kingplank stays centred, so only the length seeds.
   vec2 q = p + vec2(0.0, uSeed.y);
@@ -2566,6 +2566,37 @@ void main() {
   o = d;
 }`;
 
+/* ---------- gull droppings ---------- */
+// A splat of white with a dark core, as crust the jet can strip.
+// Drops fly off the rim; the splat smears a little along the gull's flight.
+const SPLAT_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uPrev;
+uniform vec4 uAt;
+uniform float uSeed;
+out vec4 o;
+${NOISE}
+${WORLD}
+void main() {
+  vec4 d = texture(uPrev, vUv);
+  vec2 p = toW(vUv) - uAt.xy;
+  vec2 dir = vec2(cos(uAt.w), sin(uAt.w));
+  vec2 q = vec2(dot(p, dir) * 0.75, dot(p, vec2(-dir.y, dir.x)));
+  float r = uAt.z * (0.75 + 0.45 * noise(normalize(q + 1e-5) * 3.0 + uSeed));
+  float main = 1.0 - smoothstep(r * 0.85, r, length(q));
+  // Spatter: small drops round the rim.
+  vec3 v = vor(p * 90.0 + uSeed * 7.0);
+  float sp = (1.0 - smoothstep(0.18, 0.3, v.x)) * step(0.55, v.z) * (1.0 - smoothstep(r, r * 2.4, length(q)));
+  float wht = max(main, sp);
+  float core = 1.0 - smoothstep(r * 0.2, r * 0.45, length(q - dir * r * 0.15));
+  if (wht > 0.02) {
+    d.g = max(d.g, wht);
+    d.a = core > 0.5 ? 0.9 : 0.5;
+  }
+  o = d;
+}`;
+
 /* ---------- water ---------- */
 // The water map: depth, mud, wetness of the ground, foam.
 // Depth and mud advect; the ground's wetness stays put and dries.
@@ -2973,7 +3004,7 @@ void main() {
 const perKind = (src, k) => program(src.replace(/uniform int uKind, /, `const int uKind = ${k};\nuniform int `));
 const kindCache = {};
 const kindProgs = k => (kindCache[k] ||= { bake: perKind(BAKE_FS, k), dirt: perKind(DIRT_FS, k) });
-const stampP = program(STAMP_FS);
+const stampP = program(STAMP_FS), splatP = program(SPLAT_FS);
 const waterP = program(WATER_FS), mistP = program(MIST_FS), shadeP = program(SHADE_FS);
 const dropP = program(DROP_FS, DROP_VS), rivP = program(RIV_FS, RIV_VS), compP = program(COMP_FS);
 const bloom = bloomChain(gl);
@@ -2991,6 +3022,8 @@ const SURF = {
   },
   deck: {
     kind: 1, seed: [5.3, 1.9], pom: 0.003, boat: true,
+    // A clear day at sea: a white high sun and a blue sky.
+    light: { sun: [0.99, 0.02, 85, 3.1], sky0: [0.9, 0.035, 225], sky1: [0.74, 0.1, 240] },
     floor: [[0.6, 0.072, 72], [0.52, 0.074, 62], [0.44, 0.064, 54], [0.32, 0.06, 45], [0.5, 0.012, 250], [0.24, 0.05, 40]],
     film: [[0.6, 0.012, 85], [0.4, 0.022, 115]],
     crust: [[0.45, 0.09, 130], [0.84, 0.012, 95], [0.18, 0.012, 100]],
@@ -4172,8 +4205,8 @@ let sim = null, bake = null, dirt = null, water = null, mist = null, hdr = null;
 let eye = [0, -2, 1.75], sunDir = [0, 0.9, 0.44];
 // The deck's boat: a gentle swell, a waist-high rail, three gulls.
 // Dev ?gull holds one gull in view.
-// The stern rail runs square across the planks, on the sun's side.
-const boat = boatGobo({ roll: 3.5, pitch: 1.6, railH: 1.0, gap: 1.7, inset: -0.6, axis: [1, 0], gulls: 3, test: DEV && new URLSearchParams(location.search).has('gull') });
+// The side rail runs along the screen's left edge.
+const boat = boatGobo({ roll: 3.5, pitch: 1.6, railH: 1.0, gap: 1.7, inset: -0.35, gulls: 3, test: DEV && new URLSearchParams(location.search).has('gull') });
 boat.load(gl);
 // Tilt is from straight down; yaw turns the view to the side.
 // A far eye with a narrow lens flattens the perspective.
@@ -4274,7 +4307,8 @@ function layout() {
   eye = cam.E;
   const d = [-hw + 0.56 * hw - eye[0], -hh + 1.72 * hh - eye[1], eye[2]], n = Math.hypot(...d);
   sunDir = d.map(v => v / n);
-  boat.place(cs, sunDir);
+  // The rail runs up the screen's left edge.
+  boat.place(cs, sunDir, [hx, hy], [-cam.R[0], -cam.R[1]]);
   // Map size per level: High follows the screen.
   // Low drops to one texel per CSS pixel.
   const lv = D.level;
@@ -4343,6 +4377,40 @@ function setJet(p, J0, J1, sig, n, dt, on) {
 const NOJET = [0, 0, 0, 0];
 // The stamp covers only the swept box.
 // A blit copies the box to the other buffer.
+// Gulls overhead drop now and then, while the toy runs frames.
+let nextDrop = 6 + Math.random() * 10;
+function gullDrops(dt) {
+  if (!SURF[kind].boat || reduced()) return;
+  nextDrop -= dt;
+  if (nextDrop > 0) return;
+  // Dev ?gull drops every 3 seconds.
+  nextDrop = boat.s.test ? 3 : 10 + Math.random() * 18;
+  const inView = g => g.gx > world[0] && g.gx < world[0] + world[2] && g.gy > world[1] && g.gy < world[1] + world[3];
+  const g = boat.gullsAt(sunDir, time).find(inView);
+  if (g) dropSplat(g.gx, g.gy, 0.03 + Math.random() * 0.025, g.hd);
+}
+function dropSplat(x, y, r, hd) {
+  const m = r * 2.6;
+  const tx = v => Math.floor(((v - world[0]) / world[2]) * dirt.w), ty = v => Math.floor(((v - world[1]) / world[3]) * dirt.h);
+  const x0 = clamp(tx(x - m), 0, dirt.w), x1 = clamp(tx(x + m) + 1, 0, dirt.w);
+  const y0 = clamp(ty(y - m), 0, dirt.h), y1 = clamp(ty(y + m) + 1, 0, dirt.h);
+  if (x1 <= x0 || y1 <= y0) return;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dirt.dstFb);
+  gl.viewport(0, 0, dirt.w, dirt.h);
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(x0, y0, x1 - x0, y1 - y0);
+  gl.useProgram(splatP);
+  setWorld(splatP);
+  gl.uniform4f(splatP.u('uAt'), x, y, r, hd);
+  gl.uniform1f(splatP.u('uSeed'), Math.random() * 100);
+  bind(0, dirt.src);
+  gl.uniform1i(splatP.u('uPrev'), 0);
+  tri();
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, dirt.dstFb);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dirt.srcFb);
+  gl.blitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.disable(gl.SCISSOR_TEST);
+}
 function stampDirt(J0, J1, sig, n, dt, rf) {
   const m = boxMargin(sig, J1);
   const xs = [J0[0], J0[2], J1[0], J1[2]], ys = [J0[1], J0[3], J1[1], J1[3]];
@@ -4529,6 +4597,15 @@ function drawRivs(dt) {
 
 /* ---------- render ---------- */
 let time = 0;
+// A surface may bring its own sun and sky; the rest share one light.
+function lightOf(s) {
+  if (!s.light) return { sun: SUN, sky0: SKY0, sky1: SKY1 };
+  if (!s.lightLin) {
+    const L = s.light;
+    s.lightLin = { sun: linFit(L.sun[0], L.sun[1], L.sun[2]).map(v => v * L.sun[3]), sky0: linFit(...L.sky0), sky1: linFit(...L.sky1) };
+  }
+  return s.lightLin;
+}
 function render() {
   const s = SURF[kind];
   gl.bindFramebuffer(gl.FRAMEBUFFER, hdr.fb);
@@ -4541,9 +4618,10 @@ function render() {
   gl.uniform2f(shadeP.u('uTxW'), 1 / water.w, 1 / water.h);
   gl.uniform3f(shadeP.u('uL'), ...sunDir);
   gl.uniform3f(shadeP.u('uEye'), ...eye);
-  gl.uniform3f(shadeP.u('uSun'), ...SUN);
-  gl.uniform3f(shadeP.u('uSky0'), ...SKY0);
-  gl.uniform3f(shadeP.u('uSky1'), ...SKY1);
+  const lt = lightOf(s);
+  gl.uniform3f(shadeP.u('uSun'), ...lt.sun);
+  gl.uniform3f(shadeP.u('uSky0'), ...lt.sky0);
+  gl.uniform3f(shadeP.u('uSky1'), ...lt.sky1);
   gl.uniform3fv(shadeP.u('uFilm'), s.filmLin);
   gl.uniform3fv(shadeP.u('uCrust'), s.crustLin);
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
@@ -4871,6 +4949,7 @@ function frame(now) {
     stepRivs(dt);
     drawRivs(dt);
     stepDrops(dt);
+    gullDrops(dt);
     render();
     busy = jet.on || !!regrow || time < settleAt || drops.length > 0 || rivs.length > 0 || jet.level > 0.002;
   } finally {

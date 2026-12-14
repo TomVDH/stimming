@@ -117,7 +117,7 @@ The fresco wall (kind 10) lies face-on: lime plaster (intonaco) with the paintin
 | `uMoss` | float | 1 shades crust kind 0.1 as moss; 0 keeps it a hard crust (`SURF.moss: false`, the 1950s boardwalk's and the sidewalk's gum) | Per surface, 1 |
 | `uBack` | float | 1 reads the metal slot as transmission and adds back-light through clean glass; 0 keeps metal (`SURF.glass.lit`, the stained glass only) | Per surface, 0 |
 | `uPom` | float | Relief depth in metres: parallax on the baked height, sun shadow from it, and normals from central differences; 0 keeps the old flat relief (`SURF.pom`, the patio only) | Per surface, 0; patio 0.008, deck 0.003 |
-| `uBoatOn`, `uBoatF`, `uBoatL`, `uBoatR`, `uBoatG` | from `shared/gobo-boat.js` | The boat's rail and gull shadows on the deck (`SURF.boat`), swayed by the swell; they move only while the toy runs a frame, and hold still under reduced motion. Dev `?gull` holds one gull in view | Deck only |
+| `uBoatOn`, `uBoatF`, `uBoatL`, `uBoatR`, `uBoatG` | from `shared/gobo-boat.js` | The boat's rail and gull shadows on the deck (`SURF.boat`), swayed by the swell; they move only while the toy runs a frame, and hold still under reduced motion. The rail runs up the screen's left edge. Now and then a gull over the view drops a splat into the dirt (`gullDrops`, `SPLAT_FS`: white crust 0.5 with a dark core 0.9). Dev `?gull` holds one gull in view and drops every 3 s. The deck has its own clear-day sun and sky (`SURF.light`, `lightOf`); its planks are 100 to 130 mm | Deck only |
 
 `COMP_FS`: `uExpo` (Dev `Exposure`, 1), `uBloomK` (Dev `Bloom`, 0.5).
 
