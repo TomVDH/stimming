@@ -1463,6 +1463,59 @@ float fingers(vec3 p) {
 /* The room: a back wall, a desk, and the lamp's own light. */
 // Light leaving the glass at a height: strongest over the bulb.
 vec3 emit(float y) { return uGlow * uLight * (0.22 + 1.7 * exp(-(y - Y0) * 2.1)); }
+// Closest miss of segment A-B to a metal cone frustum, and where along A-B.
+// The test is one quadratic in the segment parameter, so it has no loop.
+vec2 coneMiss(vec3 A, vec3 B, float ylo, float yhi, float r0, float k) {
+  vec3 d = B - A;
+  float sa = 0.0, sb = 1.0;
+  if (abs(d.y) > 1e-5) {
+    float u0 = (ylo - A.y) / d.y, u1 = (yhi - A.y) / d.y;
+    sa = max(sa, min(u0, u1));
+    sb = min(sb, max(u0, u1));
+  } else if (A.y < ylo || A.y > yhi) return vec2(1.0, 0.5);
+  if (sa > sb) return vec2(1.0, 0.5);
+  float ra = r0 - k * (A.y - ylo), kd = k * d.y;
+  float qa = dot(d.xz, d.xz) - kd * kd, qb = dot(A.xz, d.xz) + ra * kd, qc = dot(A.xz, A.xz) - ra * ra;
+  float g1 = (qa * sa + 2.0 * qb) * sa + qc, g2 = (qa * sb + 2.0 * qb) * sb + qc;
+  float sm = g1 < g2 ? sa : sb, gm = min(g1, g2);
+  // A convex quadratic can dip lower between the two ends.
+  if (qa > 1e-8) {
+    float s3 = clamp(-qb / qa, sa, sb), g3 = (qa * s3 + 2.0 * qb) * s3 + qc;
+    if (g3 < gm) { gm = g3; sm = s3; }
+  }
+  float r = max(ra - kd * sm, 0.01);
+  // Dividing by the radius sum turns the radius gap into a distance.
+  return vec2(gm / (2.0 * r + 0.05), sm);
+}
+// How much of one emitter reaches a point past the base and cap; the glass never blocks.
+float metalVis(vec3 A, vec3 B) {
+  vec2 m1 = coneMiss(A, B, 0.0, 0.265, 0.21, 0.33), m2 = coneMiss(A, B, 1.08, 1.2, 0.11, 0.3);
+  // The edge softens with the gap between the point and the part.
+  float p1 = 0.02 + 0.12 * m1.y, p2 = 0.02 + 0.12 * m2.y;
+  return smoothstep(-p1, p1, m1.x) * smoothstep(-p2, p2, m2.x);
+}
+// With occ set, the base and cap shade the point; the desk keeps its foot shadow.
+// Wall and floor points only: the metal parts block the glass.
+vec3 lampLightO(vec3 P, vec3 N, bool desk) {
+  vec3 sum = vec3(0.0);
+  vec3 Pl = toLamp(P);
+  float rho = length(P.xz - vec2(uFoot.x, 0.0));
+  // A lifted or tipped lamp shades the desk less.
+  float hide = abs(uRot.x) * (1.0 - clamp(uLift * 6.0, 0.0, 1.0));
+  for (int i = 0; i < 4; i++) {
+    float y = 0.35 + 0.2 * float(i), er = prof(y).x * 0.7;
+    vec2 dir = normalize(P.xz - vec2(uEm[i].x, 0.0) + vec2(1e-5, 0.0));
+    vec3 E = vec3(uEm[i].x + dir.x * er, uEm[i].y, dir.y * er), L = E - P;
+    float d2 = dot(L, L);
+    float c = max(dot(N, L * inversesqrt(d2)), 0.0);
+    // On the desk, the foot hides the glass near it.
+    float sh = desk ? smoothstep(-0.015, 0.05, min(rho - uFoot.y, rho + (er - rho) * uFoot.w / max(E.y, 0.05) - uFoot.z)) : 1.0;
+    // Light leaves the whole glass, so the test starts on the axis.
+    float v = metalVis(Pl, vec3(0.0, y, 0.0));
+    sum += emit(y) * c * v * mix(1.0, sh, hide) / (d2 + 0.03);
+  }
+  return sum * 0.15;
+}
 vec3 lampLight(vec3 P, vec3 N, bool desk) {
   vec3 sum = vec3(0.0);
   float rho = length(P.xz - vec2(uFoot.x, 0.0));
@@ -1506,11 +1559,12 @@ vec3 env(vec3 r, float rough) {
   float b2 = exp(-pow((az - 0.82) / w2, 2.0)) * 0.03 / w2 * 0.35;
   return vec3(1.0, 0.96, 0.9) * (b1 + b2) * v * 10.0;
 }
-vec3 wallCol(vec3 P) {
-  vec3 c = vec3(0.2, 0.19, 0.185) * (lampLight(P, vec3(0.0, 0.0, 1.0), false) + AMB);
-  // The glow pools behind the lamp and fades toward the corners.
-  vec2 q = P.xy - vec2(uOff.x, 0.605 + uOff.y);
-  c *= 0.35 + 0.9 * exp(-dot(q, q) * 0.9);
+// Reflections skip the metal shadow; only the eye ray pays for it.
+vec3 wallCol(vec3 P, bool occ) {
+  vec3 N = vec3(0.0, 0.0, 1.0);
+  vec3 c = vec3(0.2, 0.19, 0.185) * ((occ ? lampLightO(P, N, false) : lampLight(P, N, false)) + AMB);
+  // The inverse square carries the pool now; this gain keeps the old exposure.
+  c *= 1.2;
   return c * (1.0 - 0.5 * exp(-P.y * 7.0)) * (0.96 + 0.08 * vnoise(P.xy * 40.0));
 }
 // wz is the wall depth for the desk's shade; gb blurs the grain at a distance.
@@ -1533,8 +1587,16 @@ vec3 room(vec3 ro, vec3 rd) {
   float tf = rd.y < -1e-4 ? -ro.y / rd.y : 1e9;
   float tw = rd.z < -1e-4 ? (-WZ - ro.z) / rd.z : 1e9;
   if (tf < tw) return deskCol(ro + rd * tf, rd, WZ, 0.0);
-  if (tw < 1e8) return wallCol(ro + rd * tw);
+  if (tw < 1e8) return wallCol(ro + rd * tw, false);
   // Behind the viewer the room is dark, tinted by the lamp.
+  return AMB + emit(0.5) * 0.03 * (1.0 - 0.5 * rd.y);
+}
+// The eye ray sees the wall with the lamp's metal shadow.
+vec3 roomEye(vec3 ro, vec3 rd) {
+  float tf = rd.y < -1e-4 ? -ro.y / rd.y : 1e9;
+  float tw = rd.z < -1e-4 ? (-WZ - ro.z) / rd.z : 1e9;
+  if (tf < tw) return deskCol(ro + rd * tf, rd, WZ, 0.0);
+  if (tw < 1e8) return wallCol(ro + rd * tw, true);
   return AMB + emit(0.5) * 0.03 * (1.0 - 0.5 * rd.y);
 }
 /* The far view: a second camera, a few lit cards and a thin haze. */
@@ -1545,10 +1607,43 @@ const float DZ1 = 3.2;
 const float FLY = -1.6;
 const float FWZ = -3.4;
 const vec3 MOONC = vec3(0.012, 0.018, 0.04);
-// The lamp's colour is the only real light; a wrap term tilts the normal toward it.
-vec3 farLit(vec3 P, vec3 N) {
+// Cards behind a point shade it from the lamp: one ray to the lamp's middle.
+// The blur grows with the gap, so a near card shades sharp and a far one soft.
+float cardShade(vec3 P) {
+  vec3 D = vec3(uOff.x, 0.6 + uOff.y, 0.0) - P;
+  float v = 1.0;
+  for (int i = 0; i < FNB; i++) {
+    float zc = CZV[i];
+    if (zc <= P.z + 0.03 || zc >= -0.05 || D.z < 0.05) continue;
+    float t = (zc - P.z) / D.z;
+    vec3 X = P + D * t;
+    vec4 g = CG[i], T = CT[i];
+    vec2 q = vec2((X.x - g.x) / (2.0 * g.z) + 0.5, (X.y - g.y) / (2.0 * g.w) + 0.5);
+    if (q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0) continue;
+    vec2 sz = T.zw - T.xy;
+    vec2 uv = clamp(T.xy + sz * vec2(q.x, 1.0 - q.y), T.xy + 0.002, T.zw - 0.002);
+    // The glass is about half a metre tall, so the penumbra scales with it.
+    float wpen = 0.5 * t / (1.0 - t + 0.05);
+    float lod = clamp(log2(max(wpen * sz.x * 512.0 / abs(g.z), 1.0)), 0.0, 5.0);
+    vec4 tx = textureLod(uAtlas, uv, lod);
+    float k = CK[i];
+    // Window glass passes light; curtains pass some.
+    float pass = (k > 0.5 && k < 1.5) ? 0.9 * tx.g : (k > 1.5 && k < 2.5) ? 0.2 : 0.0;
+    v *= 1.0 - tx.a * (1.0 - pass);
+  }
+  return v;
+}
+// The lamp's colour is the only real light. Cards take a wrap term toward it.
+// The wall and floor pass wrap 0.0 and keep their true normal.
+vec3 farLit(vec3 P, vec3 N, float wrap) {
   vec3 L = vec3(uOff.x, 0.6 + uOff.y, 0.0) - P;
-  return lampLight(P, normalize(N + 0.6 * normalize(L)), false) * 2.6 + AMB;
+  // A hard falloff lets the room sink into dark away from the lamp.
+  return lampLightO(P, N, false) * 10.0 * exp(-0.3 * length(L)) * cardShade(P) + AMB * 0.5;
+}
+// Cards skip shadows: they run inside the card loop, and unrolling costs too much.
+vec3 farLitCard(vec3 P, vec3 N) {
+  vec3 L = vec3(uOff.x, 0.6 + uOff.y, 0.0) - P;
+  return lampLight(P, normalize(N + 0.3 * normalize(L)), false) * 10.0 * exp(-0.3 * length(L)) + AMB * 0.5;
 }
 // Haze thickens toward the lamp: a closed form along the ray, with no march.
 // skHaze is a height fog, so it cannot centre on a point.
@@ -1578,12 +1673,12 @@ vec4 cardAt(int i, vec3 ro, vec3 rd, float tMax, float lb) {
   vec3 N = normalize(vec3(-(rx - tx.r) * 1.2, (ry - tx.r) * 1.2, 1.0));
   vec3 alb = tx.r * CC[i];
   float kd = CK[i];
-  vec3 lit = kd > 2.5 ? alb * 0.55 * farLit(P, vec3(N.xy * 0.5, -1.0)) : alb * farLit(P, N);
+  vec3 lit = kd > 2.5 ? alb * 0.55 * farLitCard(P, vec3(N.xy * 0.5, -1.0)) : alb * farLitCard(P, N);
   if (kd > 0.5 && kd < 1.5) {
     // The window looks out on the shared night sky.
     vec3 d = normalize(vec3(0.35 * (P.x - g.x), 0.35 + 0.3 * (P.y - g.y), -1.0));
     vec3 sky = skNight(d, normalize(vec3(-0.1, 0.6, -1.0))) + skStarField(d, uTime) * 0.9;
-    lit = mix(lit + alb * MOONC * 0.6, sky * 1.2, tx.g);
+    lit = mix(lit + alb * MOONC * 0.4, sky * 0.2, tx.g);
   } else if (kd > 1.5 && kd < 2.5) {
     // Cool moonlight rims the curtain edge that faces the window.
     float du = 0.03 * sz.x;
@@ -1618,13 +1713,13 @@ vec3 roomFar(vec3 ro, vec3 rd) {
         vec3 F = ro + rd * tf;
         tb = tf;
         done = true;
-        col = vec3(0.06, 0.045, 0.035) * (0.8 + 0.4 * vnoise(vec2(F.x * 3.0, F.z * 8.0))) * farLit(F, vec3(0.0, 1.0, 0.0));
+        col = vec3(0.06, 0.045, 0.035) * (0.8 + 0.4 * vnoise(vec2(F.x * 3.0, F.z * 8.0))) * farLit(F, vec3(0.0, 1.0, 0.0), 0.0);
       }
     }
   }
   if (!done) {
     vec3 W = ro + rd * tw;
-    col = vec3(0.2, 0.19, 0.185) * farLit(W, vec3(0.0, 0.0, 1.0)) * (0.85 + 0.3 * vnoise(W.xy * 3.0));
+    col = vec3(0.2, 0.19, 0.185) * farLit(W, vec3(0.0, 0.0, 1.0), 0.0) * (0.85 + 0.3 * vnoise(W.xy * 3.0));
     // A trace of moon falls on the wall around the window.
     col += MOONC * exp(-length(W.xy - vec2(3.3, 2.3)) * 0.45);
   }
@@ -1846,7 +1941,7 @@ void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / (0.5 * uRes.y);
   // The lens shifts up or down, so the lamp clears the controls.
   vec3 rw = normalize(uCz + uTan * (uv.x * uCx + (uv.y - uShift) * uCy));
-  vec3 col = uFar > 0.5 ? roomFar(uRo, rw) : room(uRo, rw);
+  vec3 col = uFar > 0.5 ? roomFar(uRo, rw) : roomEye(uRo, rw);
   vec3 ro = toLamp(uRo), rd = turn(rw);
   vec2 tb = cyl(ro, rd, 0.226, -0.005, 1.215);
   if (tb.x < tb.y) {

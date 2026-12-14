@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T00:23:55Z
-updated_at: 2026-12-14T00:40:40Z
+updated_at: 2026-12-14T02:07:13Z
 parent: stimming-e74b
 ---
 
@@ -16,3 +16,5 @@ Tom's answers (stimming-e74b, 2026-12-13). Checked: no skins exist ('wood' and '
 - [ ] Backdrops: dark gradients, a lab, a night garden
 - [ ] Swing selection: a tray of release patterns with animated previews
 - [x] Sound: soft tick per ball, pitched by length (exists: chime())
+
+Follow-up: shared noise.js params, if any, go in the Dev sheet once the Film pattern (stimming-dagk) lands.

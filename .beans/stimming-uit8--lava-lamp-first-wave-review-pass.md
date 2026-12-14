@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: normal
 created_at: 2026-12-13T23:45:16Z
-updated_at: 2026-12-14T00:22:02Z
+updated_at: 2026-12-14T02:13:04Z
 parent: stimming-e74b
 ---
 
@@ -26,3 +26,7 @@ Forbidden fillings: five flips within six seconds step through Mercury, Glow, Ga
 - Hidden fillings: five quick flips step through Mercury, Glow, Galaxy, Gold.
 - The glass runs about 20% taller.
 - View (V) steps back to a dim bedroom at night; only the camera ray sees the bedroom, so the shader stays small.
+
+Follow-up: shared sky.js params go in the Dev sheet once the Film pattern (stimming-dagk) lands.
+
+Back wall: real shading and shadows in both views; the metal parts block the glass light for the eye ray (reflections stay cheap); room cards cast shadows on the wall.
