@@ -11,19 +11,20 @@ import { MAP, streetsOnIsland } from './island.ts';
 import type { MapKey } from './island.ts';
 import { aim, CAM, camera, resize, setTop, viewJSON } from './view.ts';
 import { drawRain, freeRain, setRain } from './rain.ts';
-import { retuneSea, rainSea, runSea, SEA, sizeWater, water } from './water.ts';
+import { mirrorPass, retuneSea, rainSea, SEA, sea, sizeWater, stepSea } from './water.ts';
 import type { CamKey } from './view.ts';
 
 const scene = new Scene();
-scene.add(...sky, water);
+scene.add(...sky, sea.group);
 let city: { group: Group, free: () => void } | null = null, edge = true, roads: number[][] | undefined, ready = false, visible = true, raf = 0;
 
 const draw = () => {
-  runSea(renderer);
+  stepSea(camera);
   CLOUD.uCloudT.value = deck.u.uCdTime.value = U.uStarT.value = SEA.time;
   deck.render(renderer, camera);
   CLOUD.uCdTex.value = deck.texture();
   renderer.getDrawingBufferSize(CLOUD.uCdRes.value);
+  mirrorPass(renderer, scene, camera);
   renderer.render(scene, camera);
   drawRain(renderer, camera, SEA.time);
 };
@@ -149,7 +150,7 @@ onQuality(() => { fit(); deckQuality(); redraw(); });
 // A lost context waits; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
 canvas.addEventListener('webglcontextrestored', () => { retuneSea(); redraw(); });
-addEventListener('pagehide', () => { city?.free(); freeRain(); deck.dispose(); water.dispose(); renderer.dispose(); });
+addEventListener('pagehide', () => { city?.free(); freeRain(); deck.dispose(); renderer.dispose(); });
 
 (async () => {
   const step = buildSteps(3, ['The city', 'The shaders', 'The first frame']);
