@@ -134,9 +134,21 @@ const GAS_DOTS = {
   11: 'repeating-linear-gradient(135deg, oklch(0.66 0.26 350) 0 2px, oklch(0.96 0.02 350) 2px 4px)',
   12: 'linear-gradient(90deg, oklch(0.66 0.22 30) 0 25%, oklch(0.86 0.18 100) 0 50%, oklch(0.8 0.2 150) 0 75%, oklch(0.6 0.2 266) 0)',
 };
+// The tray draws each gas as a glowing tube, 10 to 12 striped.
+const GAS_GLOW = { 10: 'oklch(0.8 0.18 150)', 11: 'oklch(0.66 0.26 350)', 12: 'oklch(0.8 0.2 100)' };
+const gasPreview = i => {
+  const [, L, C, h] = GAS_SPEC[i] || [], base = GAS_DOTS[i] || css([L, C * 0.92, h]), glow = GAS_GLOW[i] || base;
+  const g = p => `color-mix(in oklab, ${glow} ${p}%, transparent)`;
+  return `<span aria-hidden="true" style="display:grid;place-items:center;width:100%;height:100%"><span style="display:block;width:70%;height:15%;border-radius:99px;transform:rotate(-35deg);background:${base};box-shadow:0 0 5px 1px ${g(90)},0 0 14px 4px ${g(50)}"></span></span>`;
+};
+// The thickness and the intensity come back on the next visit.
+const THICK_KEY = 'stimming.neon.thick';
+const savedThick = (() => { try { return clamp(parseFloat(localStorage.getItem(THICK_KEY)) || 1, 0.5, 2); } catch (err) { return 1; } })();
+let thick = savedThick, glowK = 1;
 const ui = initPage({ id: 'neon', bar: {
-  choice: { label: 'Gas', display: 'stepper', value: 6, onPick: v => setGas(v),
-    options: [...GAS_SPEC, ['Mix']].map(([label, L, C, h], i) => ({ value: i, label, dot: GAS_DOTS[i] || css([L, C * 0.92, h]) })) },
+  choice: { label: 'Gas', display: 'stepper', ribbon: true, value: 6, onPick: v => setGas(v),
+    options: [...GAS_SPEC, ['Mix']].map(([label, L, C, h], i) => ({ value: i, label, group: i >= 10 ? 'Stripes' : 'Gas', preview: gasPreview(i), size: 0.8, dot: GAS_DOTS[i] || css([L, C * 0.92, h]) })) },
+  slider: { label: 'Thickness', min: 0.5, max: 2, step: 0.01, value: savedThick, onInput: v => setThick(v) },
   actions: [
     { verb: 'undo', onPress: () => undo() },
     { verb: 'clear', key: 'C', onPress: () => clearAll() },
@@ -146,6 +158,7 @@ const ui = initPage({ id: 'neon', bar: {
       options: ['Off', 'Chase', 'Rave', 'Storm'].map((label, i) => ({ value: String(i), label })) },
     { type: 'choice', id: 'wall', label: 'Wall', value: '0', persist: true, onPick: v => setWall(+v),
       options: WALLS.map(({ name: label }, i) => ({ value: String(i), label })) },
+    { type: 'slider', id: 'glow', label: 'Intensity', min: 0.3, max: 2, step: 0.01, value: 1, persist: true, onInput: v => setGlow(v) },
     // Touch has no Shift key, so this row makes every drag straight.
     { type: 'toggle', id: 'straight', label: 'Straight tubes', value: false, persist: true, onToggle: v => { straightOn = v; } },
   ],
@@ -1462,7 +1475,7 @@ async function initGL() {
     for (const k of ['uWallK', 'uBloom', 'uHaloK', 'uExpo']) gl.uniform1f(q.u[k], LOOK[k]);
   }
   gl.useProgram(P.tube.p);
-  gl.uniform1f(P.tube.u.uEmK, LOOK.emit);
+  gl.uniform1f(P.tube.u.uEmK, LOOK.emit * glowK);
   gl.useProgram(P.down.p);
   gl.uniform1i(P.down.u.uSrc, 4);
   gl.useProgram(P.up.p);
@@ -1572,17 +1585,27 @@ function allocTargets() {
   bakeWall();
   [gbuf.tex, gbuf.tex2, U[0].tex, D[0].tex].forEach((tx, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); });
   gl.activeTexture(gl.TEXTURE0);
-  const rp = R * pr;
   for (const q of [P.final, P.tube, P.clip]) {
     gl.useProgram(q.p);
     gl.uniform2f(q.u.uRes, cw, ch);
-    gl.uniform2f(q.u.uShOff, (LD[0] * 2.9 * rp) / cw, (LD[1] * 2.9 * rp) / ch);
+  }
+  for (const q of [P.tube, P.clip]) {
+    gl.useProgram(q.p);
+    gl.uniform2f(q.u.uView, cw, ch);
+  }
+  radiusU();
+}
+// The tube radius sets the shadow, lift and reflection reach.
+function radiusU() {
+  const rp = R * pr;
+  for (const q of [P.final, P.tube, P.clip]) {
+    gl.useProgram(q.p);
+    gl.uniform2f(q.u.uShOff, (LD[0] * 2.9 * rp) / canvas.width, (LD[1] * 2.9 * rp) / canvas.height);
     gl.uniform1f(q.u.uLift, 3 * rp);
     gl.uniform1f(q.u.uRefl, 6 * rp);
   }
   for (const q of [P.tube, P.clip]) {
     gl.useProgram(q.p);
-    gl.uniform2f(q.u.uView, cw, ch);
     gl.uniform1f(q.u.uR, rp);
   }
 }
@@ -1870,11 +1893,30 @@ function layout(w, h) {
   W = w;
   H = h;
   S = (w + h) / 2;
-  R = clamp(0.0078 * S, 4.5, 9.5);
+  R = clamp(0.0078 * S, 4.5, 9.5) * thick;
   ROW = clamp(S / 13.5, 24, 80);
   if (first) { pen.x = w / 2; pen.y = h * 0.68; }
   pen.x = clamp(pen.x, 0, w);
   pen.y = clamp(pen.y, 0, h);
+}
+// Thickness rescales the tubes, then every tube reshapes.
+function setThick(v) {
+  thick = v;
+  try { localStorage.setItem(THICK_KEY, String(v)); } catch (err) { /* private mode */ }
+  if (!W) return;
+  layout(W, H);
+  reshape();
+  if (!ready) return;
+  radiusU();
+  wake();
+}
+// Intensity scales the tube emission only, never the wall.
+function setGlow(v) {
+  glowK = v;
+  if (!ready) return;
+  gl.useProgram(P.tube.p);
+  gl.uniform1f(P.tube.u.uEmK, LOOK.emit * glowK);
+  wake();
 }
 function reshape() {
   tubes.forEach(shapeTube);
@@ -2150,6 +2192,7 @@ function setWall(i) {
 }
 // Persisted rows come back before the first frame.
 setWall(+ui.setting('wall').value);
+setGlow(+ui.setting('glow').value || 1);
 let straightOn = ui.setting('straight').value;
 // Reduced motion stops the show and rests the Light show row.
 function motionPref() {

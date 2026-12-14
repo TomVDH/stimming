@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T05:18:36Z
-updated_at: 2026-12-14T05:20:42Z
+updated_at: 2026-12-14T05:27:50Z
 parent: stimming-e74b
 ---
 
@@ -23,7 +23,7 @@ parent: stimming-e74b
 - [x] Fix: render at higher resolution by default
 - [x] Fix: much quieter sound
 - [x] Hum redone as a soft 50 Hz transformer buzz
-- [ ] Tray: colour, intensity and thickness
+- [x] Tray: colour, intensity and thickness (gas tray, Thickness bar slider, Intensity in Settings)
 - [ ] Better wall light (normals, roughness, tube light on the wall)
 - [ ] 10 new walls: wet brick, wood panel, glass block, marble, plaster, poster wall, velvet, cinder block, pegboard, cork board
 - [ ] Messages that write themselves on idle and reset: OPEN LATE, NO VACANCY, STIMMING, GOOD NIGHT, HELLO FROM KOMODO
