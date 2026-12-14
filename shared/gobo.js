@@ -112,7 +112,7 @@ export function vn2(x, y) {
 /** @type {Record<string, { code: number, size: number, gap: number, wr: number }>} */
 export const LEAF_KINDS = {
   default: { code: 0, size: 1, gap: 1, wr: 0 },
-  oak: { code: 2, size: 1.35, gap: 1.1, wr: 0.46 },
+  oak: { code: 2, size: 1.35, gap: 1.1, wr: 0.56 },
   maple: { code: 3, size: 1.5, gap: 1.35, wr: 0.82 },
   birch: { code: 4, size: 0.7, gap: 0.9, wr: 0.66 },
 };
@@ -427,7 +427,8 @@ void main() {
     // An ovate blade with a drawn-out tip, on a short stalk.
     float bt = (u / len - 0.18) / 0.82;
     float vb = v - vS.w * bt * bt;
-    float w = (bt > 0.0 && bt < 1.0) ? hw * pow(bt, 0.55) * pow(1.0 - bt, 0.9) / 0.381 : 0.0;
+    // Outside the blade, w is negative, so no edge strip runs past the tip.
+    float w = (bt > 0.0 && bt < 1.0) ? hw * pow(bt, 0.55) * pow(1.0 - bt, 0.9) / 0.381 : -1.0;
     float blade = 1.0 - smoothstep(-uAA, uAA, abs(vb) - w);
     float ps = 0.0011;
     float pet = (1.0 - smoothstep(-uAA, uAA, abs(v) - ps)) * min(1.0, 2.0 * ps / uAA) * step(0.0, u) * step(u, len * 0.2);
@@ -455,15 +456,15 @@ void main() {
     } else {
       // Oak, birch, palm leaflet, fern pinnule: a blade by width along its length.
       float t0 = k < 2.5 ? 0.1 : k < 4.5 ? 0.2 : k < 5.5 ? 0.02 : 0.0;
-      vec2 ab = k < 2.5 ? vec2(0.9, 0.55) : k < 4.5 ? vec2(0.4, 1.15) : k < 5.5 ? vec2(0.45, 0.9) : vec2(0.25, 0.35);
+      vec2 ab = k < 2.5 ? vec2(0.95, 0.5) : k < 4.5 ? vec2(0.4, 1.15) : k < 5.5 ? vec2(0.45, 0.9) : vec2(0.25, 0.35);
       float m = pow(ab.x / (ab.x + ab.y), ab.x) * pow(ab.y / (ab.x + ab.y), ab.y);
       float bt = (u / len - t0) / (1.0 - t0);
       float vb = v - vS.w * bt * bt;
-      float w = 0.0;
+      float w = -1.0;
       if (bt > 0.0 && bt < 1.0) {
         w = hw * pow(bt, ab.x) * pow(1.0 - bt, ab.y) / m;
-        // Oak: round lobes with deep notches.
-        if (k < 2.5) w *= 0.58 + 0.42 * pow(abs(sin(3.14159 * 4.5 * bt)), 0.6);
+        // Oak: round lobes with narrow notches; the two sides alternate.
+        if (k < 2.5) w *= 0.5 + 0.5 * pow(abs(sin(3.14159 * (4.0 * bt + (vb > 0.0 ? 0.5 : 0.0)))), 0.45);
         // Birch: a fine saw-tooth edge.
         else if (k < 4.5) w *= 1.0 - 0.1 * pow(fract(bt * 15.0), 1.5);
         // Fern: a gently scalloped edge.
