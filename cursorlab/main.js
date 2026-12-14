@@ -501,11 +501,13 @@ BEATS.flashout = [B(0, 1.25, 1.25), B(0), { ...B(17), hide: true }, { ...B(33), 
 // A fade in held steps, with no box.
 BEATS.fadein = [{ ...B(50), o: 0.33 }, { ...B(50), o: 0.66 }, B(50)];
 BEATS.fadeout = [{ ...B(50), o: 0.66 }, { ...B(50), o: 0.33 }, { ...B(50), o: 0 }];
+// Open is Shut in reverse: a short line, a line, a bar, then the cursor.
+BEATS.open = [B(0, 0.4, 0.08), B(0, 1, 0.08), B(0, 1, 0.3), B(50)];
 // Entry and exit: a name and its beat; Cut has none.
-const ENTRIES = { flash: ['Flash', 'flash'], arrival: ['Arrival', 'arrive'], line: ['Line', 'hover'], fade: ['Fade', 'fadein'], cut: ['Cut', null] };
+const ENTRIES = { open: ['Open', 'open'], flash: ['Flash', 'flash'], arrival: ['Arrival', 'arrive'], line: ['Line', 'hover'], fade: ['Fade', 'fadein'], cut: ['Cut', null] };
 const EXITS = { shut: ['Shut', 'leave'], flash: ['Flash', 'flashout'], fade: ['Fade', 'fadeout'], cut: ['Cut', null] };
 let entry = localStorage.getItem('cursorlab.entry');
-if (!(entry in ENTRIES)) entry = 'flash';
+if (!(entry in ENTRIES)) entry = 'open';
 let exit = localStorage.getItem('cursorlab.exit');
 if (!(exit in EXITS)) exit = 'shut';
 function beat(box, kind, body = null, flag = null, done = () => {}) {

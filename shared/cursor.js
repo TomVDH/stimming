@@ -145,8 +145,8 @@ html.sc-on:not([${PROBE}]), html.sc-on :not([${PROBE}]) { cursor: none !importan
     // split 0 is the full box, 50 no box; sx and sy scale the whole cursor.
     const B = (split, sx = 1, sy = 1, n = 1) => ({ split, sx, sy, n });
     const BEATS = {
-      // The Signal Stim flash: oversize one frame, at size, then it parts.
-      arrive: [B(0, 1.25, 1.25), B(0), B(17), B(33), B(50)],
+      // The entry is the exit in reverse: a short line, a line, a bar.
+      arrive: [B(0, 0.4, 0.08), B(0, 1, 0.08), B(0, 1, 0.3), B(50)],
       // The bar's exit: the box drops to a line, then the line closes.
       leave: [B(0, 1, 0.3), B(0, 1, 0.08), B(0, 0.4, 0.08), B(50)],
     };

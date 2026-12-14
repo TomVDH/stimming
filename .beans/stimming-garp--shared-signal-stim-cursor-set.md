@@ -85,6 +85,7 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Split: no colour burst on entering a control; the three colours part on movement only (Tom, 2026-12-14: 'lets toggle off the hover effect currently -- the tri color split -- lets leave that effect purely for the movement')
 - [x] The pane's pick ships as the trial default across the app, in shared/cursor.js (bean stimming-auhu; Tom, 2026-12-14)
 - [x] Entry and Exit pickers in the rail; a click plays the option; the entry default is the Signal Stim flash, in the lab and in shared/cursor.js (Tom, 2026-12-14: 'allow me to test entry and fade out effect -- current entry effect is not good -- it needs to be the signal stim flash')
+- [x] The entry default is Open, Shut in reverse, in the lab and in shared/cursor.js (Tom, 2026-12-14: 'the entry should be the reverse of shut')
 - [ ] Tom picks an entry and an exit
 - [ ] Tom judges the size and the five loading forms
 - [x] Shape rotation: Shard, Chevron, Kite, Swallow, Dart and a new Dart hollow (SH-14) (Tom, 2026-12-13: 'sh 4 2 5 12 03 and a hollow version of 03 (like 13) are going to be our rotation')
