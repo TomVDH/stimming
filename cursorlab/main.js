@@ -66,8 +66,8 @@ let nestSize = Math.max(4, Math.min(7, +localStorage.getItem('cursorlab.nestsq')
 const nested = () => nestFit === 'nest' && shape === 'shard';
 // The notch's corner (q, q) sits just behind the back corners' line (x or y 15).
 const NOTCH = 15.4;
-// The square's corner, 1.5 units into the notch; and its side.
-const nest = () => ({ x: NOTCH + 1.5, s: nestSize, q: NOTCH });
+// The square sits flush in the notch's corner (Tom, 2026-12-14: no offset from the cut); and its side.
+const nest = () => ({ x: NOTCH, s: nestSize, q: NOTCH });
 // The Shard with a square notch cut into its back edge.
 function crook(fill = W, c = '') {
   const { q } = nest();
@@ -84,7 +84,7 @@ const spot = (dx, s0) => {
 };
 // Hover (Tom, 2026-12-14: "the square is loading"): pick and hover take a split tip.
 // A cut across the Shard near its point; the point stands apart, a press shuts the gap.
-const HOVERS = { split: 'Split tip', square: 'Square' };
+const HOVERS = { split: 'Split tip', straight: 'Straight', square: 'Square' };
 let hover = localStorage.getItem('cursorlab.hover');
 if (!(hover in HOVERS)) hover = 'split';
 // The cut follows the Shard (Tom, 2026-12-14: "have the chevron follow geometry of the shard").
@@ -114,6 +114,19 @@ function cross([p, r], [q, s]) {
   return [p[0] + r[0] * k, p[1] + r[1] * k];
 }
 const pt = p => p.map(v => +v.toFixed(2)).join(',');
+// Straight (Tom, 2026-12-14: "make the split straight and spaced for a try out"):
+// one cut square to the axis where x + y is CUT; the gap, along the axis, is SPACE.
+const SPACE = 3;
+function straightTip(fill, down) {
+  const g = (down ? 0.6 : SPACE) * Math.SQRT2;
+  // A point on the Shard's edges where x + y is c.
+  const at = c => { const t = (c - 4) / 32; return [[2 + 19 * t, 2 + 13 * t], [2 + 13 * t, 2 + 19 * t]]; };
+  const [a, b] = at(CUT);
+  const [c, d] = at(CUT + g);
+  const front = `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${pt(a)} ${pt(b)}" ${solid(fill)}/>`;
+  const rear = `<polygon class="fx${tailAcc === 'on' ? ' acc' : ''}" points="${pt(c)} 21,15 15,21 ${pt(d)}" ${solid(fill)}/>`;
+  return front + rear;
+}
 function splitTip(fill, down) {
   const g = down ? 0.6 : GAP;
   const P = [CUT / 2, CUT / 2];
@@ -192,7 +205,7 @@ function shapes(role, down) {
   const [ax, ay] = ROOTS[shape].at;
   const tip = ROOTS[shape].tip;
   switch (role) {
-    case 'pointer': if (hover === 'split' && shape === 'shard') return [splitTip(grey === 'soft' ? SOFT : W, down), tip];
+    case 'pointer': if (hover !== 'square' && shape === 'shard') return [(hover === 'straight' ? straightTip : splitTip)(grey === 'soft' ? SOFT : W, down), tip];
     { const [x, y, s] = spot(0, 8); return [back(grey === 'soft' ? SOFT : W) + box(x, y, s, W, down ? '' : 'pop'), tip]; }
     case 'text': return [line('M11 6 H21 M16 6 V26 M11 26 H21', 'blink'), MID];
     // Off is grey whole: the root, the ring and the slash.
@@ -1403,7 +1416,7 @@ function marks() {
     code('SH', at(Object.keys(ROOTS), shape)),
     code('LD', at(Object.keys(LOADS), load)),
     code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}` : ''),
-    code('HV', at(Object.keys(HOVERS), hover)) + (hover === 'split' ? ` ${CUT}` : ''),
+    code('HV', at(Object.keys(HOVERS), hover)) + (hover !== 'square' ? ` ${CUT}` : ''),
     code('AT', at(Object.keys(ACCENTS), tailAcc)),
     code('GY', at(Object.keys(GREYS), grey)),
     code('CL', at(Object.keys(CLICKS), click)),
