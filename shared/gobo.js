@@ -111,12 +111,18 @@ export function vn2(x, y) {
 // gap: spacing scale along a shoot. wr: blade width over length, 0 keeps the default.
 // The near twig: pair puts leaves in opposite pairs; stalk is the leaf stalk in metres;
 // node is the gap between nodes; thick scales the twig.
-/** @type {Record<string, { code: number, size: number, gap: number, wr: number, pair?: boolean, stalk?: number, node?: number, thick?: number }>} */
+// frond: the near layer is a palm or fern frond, not a twig. blossom: flower clusters at the nodes.
+// crown: the leaf of the far layers, when it differs.
+/** @typedef {{ code: number, size: number, wr: number }} GoboCrownLeaf */
+/** @type {Record<string, { code: number, size: number, gap: number, wr: number, pair?: boolean, stalk?: number, node?: number, thick?: number, frond?: string, blossom?: boolean, crown?: GoboCrownLeaf }>} */
 export const LEAF_KINDS = {
   default: { code: 0, size: 1, gap: 1, wr: 0 },
   oak: { code: 2, size: 1.35, gap: 1.1, wr: 0.56 },
   maple: { code: 3, size: 1.25, gap: 1.35, wr: 0.9, pair: true, stalk: 0.055, node: 0.15, thick: 1.3 },
   birch: { code: 4, size: 0.7, gap: 0.9, wr: 0.66 },
+  palm: { code: 5, size: 1, gap: 1, wr: 0.11, frond: 'palm', crown: { code: 5, size: 2.4, wr: 0.12 } },
+  fern: { code: 6, size: 1, gap: 1, wr: 0.5, frond: 'fern', crown: { code: 0, size: 1, wr: 0 } },
+  blossom: { code: 7, size: 1, gap: 1, wr: 1, blossom: true, crown: { code: 7, size: 0.4, wr: 1 } },
 };
 /**
  * Leaf shadows' tree: a crown in two layers, a mid branch, a near sprig.
@@ -139,12 +145,18 @@ export function growLeaves(seed = 7, { cover = 1, kind = 'default' } = {}) {
     branches.push({ layer, px, py, w: o.w, z: o.z ?? 0.12, lean: o.lean, gain: o.gain ?? 1, th: 0, v: 0, amp: 0, seed: rnd() });
     return branches.length - 1;
   };
-  /** @param {number} L @param {number} x @param {number} y @param {number} len @param {number} ang @param {number} tx @param {number} ty @param {number} b @param {{ wr?: number, flutter?: number }} [o] */
+  // The far layers take the crown leaf when the kind names one.
+  /** @param {number} L */
+  const kindAt = L => (L < 3 && K.crown) || K;
+  // o.code draws another shape here; o.bend sets the blade's curve.
+  /** @param {number} L @param {number} x @param {number} y @param {number} len @param {number} ang @param {number} tx @param {number} ty @param {number} b @param {{ wr?: number, flutter?: number, code?: number, bend?: number }} [o] */
   const leaf = (L, x, y, len, ang, tx, ty, b, o = {}) => {
-    const s = rnd(), wr = o.wr ?? 0.5 + 0.12 * rnd();
+    const C = kindAt(L), s = rnd(), wr = o.wr ?? 0.5 + 0.12 * rnd();
+    const own = o.code === undefined;
+    const bend = (rnd() - 0.5) * 0.18;
     layers[L].push([
-      x, y, len * K.size, ang, tx, ty, b, s,
-      K.code, K.wr ? K.wr * wr / 0.56 : wr, (rnd() - 0.5) * 0.18, o.flutter ?? 1,
+      x, y, len * (own ? C.size : 1), ang, tx, ty, b, s,
+      own ? C.code : o.code, own && C.wr ? C.wr * wr / 0.56 : wr, o.bend ?? bend, o.flutter ?? 1,
     ]);
   };
   // A stick with sway 0 is a main stem; a shoot's stem bobs with its leaves.
@@ -157,7 +169,7 @@ export function growLeaves(seed = 7, { cover = 1, kind = 'default' } = {}) {
   function shoot(L, x, y, dir, len, b, { leafLen = 0.075, stem = 0.0015, gap = 0.05, wr } = {}) {
     if (stem > 0) stick(L, x, y, len, dir, x, y, b, stem, stem * 0.6, 1);
     let side = rnd() < 0.5 ? 1 : -1;
-    for (let s = len * (0.25 + 0.15 * rnd()); s < len; s += gap * K.size * K.gap * (0.8 + 0.4 * rnd())) {
+    for (let s = len * (0.25 + 0.15 * rnd()); s < len; s += gap * kindAt(L).size * K.gap * (0.8 + 0.4 * rnd())) {
       const k = s / len;
       const px = x + Math.cos(dir) * s, py = y + Math.sin(dir) * s;
       // Leaves grow larger toward the middle of the shoot.
@@ -256,7 +268,16 @@ export function growLeaves(seed = 7, { cover = 1, kind = 'default' } = {}) {
         // The leaf stalk, then the leaf, which bobs about the node.
         // Opposite kinds put a second leaf on the other side.
         const qx = depth ? px : x, qy = depth ? py : y;
-        for (const sd of K.pair ? [side, -side] : [side]) {
+        // Blossom: a cluster of flowers on short stalks; a young leaf at every third node.
+        if (K.blossom) {
+          const n = 3 + Math.floor(rnd() * 3);
+          for (let f = 0; f < n; f++) {
+            const fa = a + side * 0.4 + (f - (n - 1) / 2) * 0.55 + (rnd() - 0.5) * 0.3, fl = 0.025 + 0.025 * rnd();
+            stick(3, x, y, fl, fa, qx, qy, b, 0.0009, 0.0007, 1);
+            leaf(3, x + Math.cos(fa) * fl, y + Math.sin(fa) * fl, 0.045 + 0.012 * rnd(), fa + rnd() * 6.28, qx, qy, b, { flutter: 0.5 });
+          }
+          if (node % 3 === 0) leaf(3, x, y, 0.07 + 0.02 * rnd(), a - side * 0.8, qx, qy, b, { flutter: 0.8, code: 0 });
+        } else for (const sd of K.pair ? [side, -side] : [side]) {
           const pa = a + sd * (0.75 + 0.35 * rnd()), pl = (K.stalk ?? 0.02) * (1 + 0.9 * rnd());
           stick(3, x, y, pl, pa, qx, qy, b, K.stalk ? 0.0021 : 0.0017, K.stalk ? 0.0014 : 0.0012, 1);
           leaf(3, x + Math.cos(pa) * pl, y + Math.sin(pa) * pl, (depth ? 0.08 : 0.1) + 0.025 * rnd(), pa + sd * 0.2, qx, qy, b, { flutter: 0.8 });
@@ -268,10 +289,48 @@ export function growLeaves(seed = 7, { cover = 1, kind = 'default' } = {}) {
       // The tip: a bud and two young leaves.
       const qx = depth ? px : x, qy = depth ? py : y;
       stick(3, x, y, 0.014, a, qx, qy, b, t1 * 1.25, t1 * 0.45, sway);
-      leaf(3, x, y, 0.06 + 0.015 * rnd(), a + 0.45, qx, qy, b, { flutter: 0.8 });
-      leaf(3, x, y, 0.05 + 0.015 * rnd(), a - 0.5, qx, qy, b, { flutter: 0.8 });
+      leaf(3, x, y, 0.06 + 0.015 * rnd(), a + 0.45, qx, qy, b, { flutter: 0.8, code: K.blossom ? 0 : undefined });
+      leaf(3, x, y, 0.05 + 0.015 * rnd(), a - 0.5, qx, qy, b, { flutter: 0.8, code: K.blossom ? 0 : undefined });
     };
-    twig(1.3, 1.0, -2.62, 1.45, 0.009 * (K.thick ?? 1), 0.0022 * (K.thick ?? 1), 0);
+
+    // A frond's rachis: flat-ended pieces that droop and taper; calls at(x, y, a, k) every step metres.
+    /** @param {number} x @param {number} y @param {number} a @param {number} len @param {number} t0 @param {number} t1 @param {number} droop @param {number} step @param {(x: number, y: number, a: number, k: number) => void} at */
+    const rachis = (x, y, a, len, t0, t1, droop, step, at) => {
+      for (let s = 0; s < len; s += step) {
+        const l = Math.min(step, len - s), k = s / len;
+        stick(3, x, y, l, a, x, y, b, t0 + (t1 - t0) * k, t0 + (t1 - t0) * (s + l) / len, 0, true);
+        x += Math.cos(a) * l; y += Math.sin(a) * l;
+        a += toHang(a) * droop * l;
+        at(x, y, a, (s + l) / len);
+      }
+    };
+
+    if (K.frond === 'palm') {
+      // A palm frond arches in: long narrow leaflets in a V along both sides, longest mid-frond.
+      rachis(1.45, 1.15, -2.72, 1.6, 0.011, 0.0035, 0.3, 0.04, (x, y, a, k) => {
+        if (k < 0.12) return;
+        for (const sd of [1, -1]) {
+          const la = a + sd * (0.62 + 0.25 * k) + (rnd() - 0.5) * 0.12;
+          const len = (0.1 + 0.26 * Math.sin(Math.PI * Math.min(1, (k - 0.1) * 1.05))) * (0.9 + 0.2 * rnd());
+          leaf(3, x, y, len, la, x, y, b, { flutter: 0.6, bend: -sd * 0.09 });
+        }
+      });
+    } else if (K.frond === 'fern') {
+      // A fern frond: pinnae alternate along the rachis, shorter toward the tip;
+      // each pinna carries small rounded pinnules on both sides and bobs about its base.
+      let side = 1;
+      rachis(1.2, 0.72, -2.9, 1.3, 0.0055, 0.0015, 0.2, 0.05, (x, y, a, k) => {
+        if (k > 0.97) return;
+        const pa = a + side * (0.95 + 0.15 * rnd()), pl = 0.035 + 0.25 * Math.pow(1 - k, 0.9);
+        stick(3, x, y, pl, pa, x, y, b, 0.0013, 0.0007, 1);
+        for (let d = 0.016; d < pl; d += 0.016) {
+          const j = d / pl, sx = x + Math.cos(pa) * d, sy = y + Math.sin(pa) * d;
+          const ll = 0.045 * (1 - 0.65 * j) * (0.55 + 0.45 * (1 - k));
+          for (const sd of [1, -1]) leaf(3, sx, sy, ll, pa + sd * (1.05 + 0.1 * rnd()), x, y, b, { flutter: 0.4 });
+        }
+        side = -side;
+      });
+    } else twig(1.3, 1.0, -2.62, 1.45, 0.009 * (K.thick ?? 1), 0.0022 * (K.thick ?? 1), 0);
   }
 
   return {
