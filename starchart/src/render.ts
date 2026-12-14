@@ -1940,7 +1940,7 @@ void main() {
 /* ---------- volume: raymarched dust and haze round the star ---------- */
 // Orthographic rays run toward the star from in front of it.
 // The march stops at the star's surface, or far behind it.
-const NOISE_N = 64;
+export const NOISE_N = 64;
 // The bake's grid: longitude, colatitude and radius in the star's frame.
 const BK_W = 384, BK_H = 192, BK_D = 96;
 // The haze and the corona in the star's frame, shared by the march and the bake.
@@ -2573,7 +2573,7 @@ void main() {
 }`;
 
 // A tiling value-noise volume, smoothed once so its cells do not show.
-function noiseVolume(n: number) {
+export function noiseVolume(n: number) {
   const raw = new Float32Array(n * n * n);
   let seed = 1234567;
   for (let i = 0; i < raw.length; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; raw[i] = seed / 4294967296; }

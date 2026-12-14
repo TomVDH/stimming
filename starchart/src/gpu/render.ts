@@ -10,6 +10,7 @@ import { startRenderer, type Backend } from '../../../shared/backend.js';
 import { cells, fbm, vn } from '../../../shared/star/noise.js';
 import { makeBloom } from './bloom.ts';
 import { makeStrands } from './strands.ts';
+import { makeVolume } from './volume.ts';
 
 // The bloom threshold rises with the knee: K, ../render.ts.
 const KNEE_LIFT = 0.12;
@@ -35,6 +36,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const uView = uniform(new THREE.Vector4()), uToSun = uniform(new THREE.Matrix3()), uTime = uniform(0);
   const uDisk = uniform(new THREE.Vector4()), uDisk2 = uniform(new THREE.Vector4()), uTex = uniform(new THREE.Vector4());
   const uFar = uniform(0), uFull = uniform(0), uLens = uniform(0), uExpo = uniform(1), uRow = uniform(0), uDpr = uniform(1), uDip = uniform(1);
+  // The volume: on this frame, and its pearl share.
+  const uVolOn = uniform(0), uPearlF = uniform(0);
   const uHotW = uniform(1), uCoolW = uniform(1), uHal = uniform(new THREE.Vector3());
   // The optic's ramp: three stops over black.
   const [uC1, uC2, uC3] = Array.from({ length: 3 }, () => uniform(new THREE.Vector3()));
@@ -183,15 +186,18 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     return clamp(e4.mul(e2).mul(15.5).sub(e4.mul(e).mul(40.14)).add(e4.mul(31.96)).sub(e2.mul(e).mul(6.868)).add(e2.mul(0.4298)).add(e.mul(0.1191)).sub(0.00232), 0, 1);
   });
   // The grade: the tone curve, then the star's hot and cool ramps.
+  // s.z is pearl light: the ramp's brightness, drawn as a pale warm grey.
   const grade = Fn(([s]) => {
-    const I = s.x.add(s.y).toVar();
+    const I = s.x.add(s.y).add(s.z).toVar();
     const x = I.mul(uExpo).mul(uFx3.y).mul(float(1).sub(uLens.mul(0.15))).mul(float(1).sub(uFull.mul(0.5))).mul(uFx3.w).toVar();
     const t = select(uFx4.x.lessThan(0.5), float(1).sub(exp(x.negate())), select(uFx4.x.lessThan(1.5), toneAces(x), toneAgx(x))).toVar();
     // The long lens presses the tones.
     t.assign(pow(t, uLens.mul(0.15).add(1)));
     const a = texture(lut, vec2(t, uRow.mul(2).add(0.5).div(LUTS.length))).rgb;
     const b = texture(lut, vec2(t, uRow.mul(2).add(1.5).div(LUTS.length))).rgb;
-    return mix(a, b, s.y.div(max(I, 1e-5)));
+    const c = mix(a, b, s.y.div(max(I, 1e-5)));
+    const pale = min(vec3(dot(c, vec3(0.3, 0.55, 0.15))).mul(vec3(1.05, 1, 0.9)), 1);
+    return mix(c, pale, s.z.div(max(I, 1e-5)));
   });
   // The look: a glare preset, then contrast, saturation and warmth.
   const look = Fn(([c0]) => {
@@ -238,15 +244,21 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     return mix(mix(mix(vec3(0), uC1, clamp(t, 0, 1)), uC2, clamp(t.sub(1), 0, 1)), uC3, clamp(t.sub(2), 0, 1));
   });
   // White light: the bare disk, graded with no glow.
-  const finalWhite = Fn(() => vec4(grade(texture(hdr.texture, screenUV).rgb.xy).mul(uDip), 1));
+  const finalWhite = Fn(() => vec4(grade(vec3(texture(hdr.texture, screenUV).rgb.xy, 0)).mul(uDip), 1));
   const finalOptic = (mode: number) => Fn(() => vec4(opticFor(mode)(texture(hdr.texture, screenUV).b).mul(uDip), 1));
   const final = Fn(() => {
     const uvs = screenUV;
     const hs = texture(hdr.texture, uvs).rgb;
     const bl = tBloom.sample(uvs).rgb.toVar();
-    // No volumes yet: the haze lets all light through.
-    const h = hs.add(bl.mul(0.38).mul(uFx1.x));
-    const c = grade(vec2(h.r.mul(uHotW), h.g.mul(uCoolW))).toVar();
+    const vs = select(uVolOn.greaterThan(0), vol.tOut.sample(uvs), vec4(0, 0, 0, 1));
+    const lb = vs.b.mul(float(1).sub(min(uPearlF, 1)));
+    // No haze over the disk: it read as blobs on every star.
+    const P = uView.xy.add(vec2(uvs.x, uvs.y.oneMinus()).mul(2).sub(1).mul(uView.zw));
+    const off = smoothstep(R * 0.97, R * 1.03, length(P));
+    const vv = mix(vec4(0, 0, 0, 1), vs, max(off, min(uFilm.w, 1)));
+    // The volume dims what lies behind it and adds the light it scatters.
+    const h = hs.mul(vv.a).add(bl.mul(0.38).mul(uFx1.x));
+    const c = grade(vec3(h.r.mul(uHotW).add(vv.r).add(lb), h.g.mul(uCoolW).add(vv.r.mul(0.15)).add(vv.g), vv.b.mul(min(uPearlF, 1)))).toVar();
     const bll = bl.r.mul(uHotW).add(bl.g.mul(uCoolW));
     // Halation: the film's red glow round bright light.
     c.addAssign(uHal.mul(float(1).sub(exp(bll.mul(-0.8)))).mul(0.45).mul(uFx1.w));
@@ -280,6 +292,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   };
   let opt = 0;
   const strands = makeStrands(THREE, TSL, data);
+  const vol = makeVolume(THREE, TSL, renderer);
   function setOptic(n: number) {
     opt = n;
     const r = RAMPS[n];
@@ -290,6 +303,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     W = w; H = h;
     renderer.setSize(w, h, false);
     hdr.setSize(w, h);
+    vol.resize(w, h);
   }
 
   function frame(v: RenderFrame) {
@@ -326,6 +340,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     // The knee eases light into the glow; the threshold rises with it.
     const knee = v.bloomKnee ?? 0.5;
     if (opt === 0) tBloom.value = bloom.render(hdr.texture, W, H, { threshold: 0.9 * (1 + KNEE_LIFT * knee), cap: 6, levels: v.bloomLevels, falloff: v.bloomFall ?? 0.4, knee });
+    uVolOn.value = opt === 0 && vol.draw(v) ? 1 : 0;
+    uPearlF.value = v.band.pearl ?? 0;
     renderer.setRenderTarget(null);
     finalQuad(opt).render(renderer);
     return true;
