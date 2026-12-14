@@ -25,3 +25,5 @@ export const { LIB, BIG, GROUPS, groupOf, SNOW, CH_LIGHT, BIG_OF, NCH } = lib;
 // A missing name falls back to the channel it had before.
 const named = (name: string, was: number) => { const i = lib.NAMES.indexOf(name); return i >= 0 ? i : was; };
 export const EYE = named('Eye', 7), CAT = named('Cat', 34);
+// The sign-off egg tunes every set to the test card; -1 turns the egg off.
+export const TESTCARD = named('Test card', -1);

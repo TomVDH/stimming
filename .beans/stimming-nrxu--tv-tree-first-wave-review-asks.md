@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:31Z
-updated_at: 2026-12-14T02:03:50Z
+updated_at: 2026-12-14T02:27:25Z
 parent: stimming-e74b
 ---
 
@@ -31,14 +31,22 @@ Fidelity and PBR
 New content
 - [x] Synced programmes light the background: extend the backdrop ghost into a real wash
 - [x] Smarter reactions: programme syncs project the live programme; lit channels tint the night; partial matches glow
-- [ ] Sounds: Tom sources TV on and off, TV noise, wind, hum
+- Sounds: later; Tom sources TV on and off, TV noise, wind, hum (Tom, 2026-12-13: "the tv sounds will come later")
 - [x] Until then: softer hum; TV noises at 30 percent under the hum
 - [x] Twitch and glitch less: gentler channel slips, knocks, jolts and signal loss
-- [ ] Ominous tree 1: cornfield, American gothic (spec only, own session)
-- [ ] Ominous tree 2: bare birch, snowy Eastern Bloc forest, CRTs, test cards, sodium lamp (still open with Tom; spec only)
+- ~~Ominous tree 1: cornfield, American gothic~~ dropped (Tom, 2026-12-13)
+- ~~Ominous tree 2: bare birch, Eastern Bloc forest~~ dropped (Tom, 2026-12-13)
 
 Easter eggs
-- [ ] Owl lands on the tallest set (replaces crows idea, per Duplicates resolved)
-- [ ] Other egg proposals: Claude proposes, Tom picks
+- ~~Owl lands on the tallest set~~ dropped (Tom, 2026-12-13: "no owl")
+- [x] Egg proposals: Tom picked three of four
+- [x] Sign-off: after a long calm the sets go to a test card, then snow; input brings them back
+- [x] Feedback loop: the top set sometimes shows the tree from behind, its own screen inside
+- [x] Moths: a lantern lit for a while draws moths; they drift to the brightest screen
 
-- [ ] docs/toys/tvtree.md current
+- [x] docs/toys/tvtree.md current
+- [x] Fix: a random programme sync returns each set to its own channel
+
+## Final slate
+
+After the three eggs the toy is locked (Tom, 2026-12-13): no further iterations unless user-facing controls, copy or annex. When the annex is furnished, the toy is complete and sealed.

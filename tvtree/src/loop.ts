@@ -10,6 +10,8 @@ import { stepWatch } from './screens/watch.ts';
 import { stepPass } from './screens/pass.ts';
 import { stepLantern } from './play/lantern.ts';
 import { stepRemote } from './play/remote.ts';
+import { stepLoopback } from './play/loopback.ts';
+import { stepMoths } from './play/moths.ts';
 import { HOLD_MS, enterAt, enterT, held, hover, kbd, picked, pointer, pointerAt, pointerIn } from './input.ts';
 import { stepZoom } from './view/camera.ts';
 import { gaze, stepGaze } from './view/gaze.ts';
@@ -43,6 +45,9 @@ export function step(dt: number, now: number) {
   if (stepRemote(dt, !held && !enterT, pointer.x, pointer.y, pointerIn)) act = true;
   if (stepWatch(dt)) act = true;
   if (stepPass(dt)) act = true;
+  if (stepLoopback(dt)) act = true;
+  // Moths fly at full rate; with none, this costs a few checks.
+  if (stepMoths(dt)) act = true;
   if (Math.abs(gaze.tx - gaze.x) + Math.abs(gaze.ty - gaze.y) > 0.004) {
     busy = true;
     if (now - pointerAt < 1500) act = true;

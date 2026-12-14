@@ -13,7 +13,7 @@ import { changeChannel } from './channels.ts';
 
 /* ---------- the big picture: every lit set shows one image ---------- */
 // The first big picture comes soon, so a new visitor sees it.
-export const party: { phase: 'idle' | 'gather' | 'show' | 'scatter'; t: number; wait: number; kind: number; clock: number; ch: number; order: [TvSet, number][] } = { phase: 'idle', t: 0, wait: 8, kind: 0, clock: 0, ch: -1, order: [] };
+export const party: { phase: 'idle' | 'gather' | 'show' | 'scatter'; t: number; wait: number; kind: number; clock: number; ch: number; order: [TvSet, number][]; prev: Map<TvSet, number> } = { phase: 'idle', t: 0, wait: 8, kind: 0, clock: 0, ch: -1, order: [], prev: new Map() };
 // Each hard jolt of the trunk drops a few signals to snow.
 let shakeAt = -9, shakeHi = false;
 export function shakeLoss() {
@@ -63,7 +63,9 @@ export function stepParty(dt: number) {
     const pool = lit.filter(s => s.ch !== SNOW && s.lost === 0);
     if (pool.length && Math.random() < 0.7) {
       const ch = pool[Math.floor(Math.random() * pool.length)].ch;
-      for (const o of lit) if (o.ch !== ch) changeChannel(o, ch, false);
+      // Each retuned set remembers its own channel for the scatter.
+      party.prev.clear();
+      for (const o of lit) if (o.ch !== ch) { party.prev.set(o, o.ch); changeChannel(o, ch, false); }
       startParty(BIG_OF[ch], ch);
     } else startParty((party.kind + 1 + Math.floor(Math.random() * 3)) % 4);
   }
@@ -86,8 +88,11 @@ export function stepParty(dt: number) {
       s.burst = s.burstLen = 0.2;
       s.rollV = (Math.random() < 0.5 ? -1 : 1) * rnd(0.3, 0.6);
       clunk(panOf(s));
+      // A set the party retuned goes back to its own channel.
+      const was = party.prev.get(s);
+      if (was !== undefined && s.ch === party.ch) changeChannel(s, was, false);
     }
-    if (party.t > 1.4) { party.phase = 'idle'; party.t = 0; party.ch = -1; party.wait = rnd(30, 48); }
+    if (party.t > 1.4) { party.phase = 'idle'; party.t = 0; party.ch = -1; party.prev.clear(); party.wait = rnd(30, 48); }
   }
   return party.phase !== 'idle';
 }

@@ -12,6 +12,7 @@ import { state } from '../state.ts';
 import { camera, fit } from './camera.ts';
 import { atlasCam, atlasMats, drawAtlas } from './atlas.ts';
 import { step, wake } from '../loop.ts';
+import { drawLoopback } from '../play/loopback.ts';
 
 /* ---------- rendering: renderer, lights, bloom and the last pass ---------- */
 export const scene = new Scene();
@@ -101,5 +102,6 @@ export function onSize(w: number, h: number) {
 // The atlas first, then the scene through bloom and the last pass.
 export function draw() {
   drawAtlas();
+  drawLoopback();
   composer.render();
 }
