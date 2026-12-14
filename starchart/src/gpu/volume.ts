@@ -2,12 +2,13 @@
 // The volume in TSL: the haze and the corona, marched live at half size.
 // It blurs, then blends with its history, so the dither averages out.
 // K: ../render.ts VOLFN and VOL (the live path), BLUR and ACC.
-// To do: the bake, a binary's gas, a pulsar's beams and the dust puffs.
+// A binary's gas and a pulsar's beams march here too, each in its own shader.
+// To do: the bake, the dust puffs (they need a TSL volume noise).
 import { R } from '../sun.ts';
 import { noiseVolume, NOISE_N } from '../render.ts';
 
 export function makeVolume(THREE, TSL, renderer) {
-  const { Break, Fn, If, Loop, abs, atan, clamp, cos, dot, exp, float, floor, fract, int, length, log, max, mix, normalize, pow, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, texture, texture3D, uniform, vec2, vec3, vec4 } = TSL;
+  const { Break, Fn, If, Loop, abs, atan, clamp, cos, cross, dot, exp, float, floor, fract, int, length, log, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, texture, texture3D, uniform, uniformArray, vec2, vec3, vec4 } = TSL;
 
   const noise = new THREE.Data3DTexture(noiseVolume(NOISE_N), NOISE_N, NOISE_N, NOISE_N);
   noise.format = THREE.RedFormat;
@@ -21,6 +22,13 @@ export function makeVolume(THREE, TSL, renderer) {
   const uDens = uniform(0), uDust = uniform(0), uLight = uniform(0), uCorona = uniform(0), uBend = uniform(1), uPearl = uniform(0);
   // The march's steps: an int uniform, so D3D never unrolls the loop.
   const uN = uniform(32, 'int');
+  // A binary's gas: the partner (centre in R, on), its disc, its axis, the stream's path.
+  // uGas: on, scattered light, own heat, inner light. uPath: 12 points in R and widths.
+  const uBin = uniform(new THREE.Vector4()), uBinD = uniform(new THREE.Vector4()), uBinN = uniform(new THREE.Vector4()), uGas = uniform(new THREE.Vector4());
+  const uPath = uniformArray(Array.from({ length: 12 }, () => new THREE.Vector4()), 'vec4');
+  // A pulsar's beams: the magnetic axis in the view frame, and their light.
+  const uLh = uniform(new THREE.Vector4()), uFlashW = uniform(1);
+  const u11 = uniform(11, 'int');
 
   const SIG = 0.0022, TAU = 6.2831853;
   const ABSORB = 2.0, AMBIENT = 0.12, POWDER = 0.59, MULTI = 1.0, G_HG = 0.55;
@@ -82,20 +90,128 @@ export function makeVolume(THREE, TSL, renderer) {
     return k3(sum.mul(SIG * ABSORB * 0.5), smoothstep(R + 40, R + 300, length(p)));
   };
 
-  const march = Fn(() => {
+  // A binary's gas, in donor radii. One noise cell is a quarter radius.
+  // The lookup snaps to texel centres, so the cells never show as boxes.
+  const gn1 = (p) => {
+    const x = p.mul(4), i = floor(x), f = fract(x);
+    return nz(i.add(f.mul(f).mul(f.mul(-2).add(3))).add(0.5).div(NOISE_N));
+  };
+  // Two octaves, the second turned, so no grid lines up.
+  const gn = (p) => gn1(p).mul(0.65).add(gn1(p.zxy.mul(2.07).add(5.3)).mul(0.35));
+  // The disc's frame: height h, radius s, and the angle phi from the donor.
+  const discAt = (p) => {
+    const q = p.sub(uBin.xyz).toVar(), n = uBinN.xyz;
+    const h = dot(q, n).toVar();
+    const pl = q.sub(n.mul(h)).toVar();
+    const d0 = uBin.xyz.negate().sub(n.mul(dot(uBin.xyz.negate(), n)));
+    const e1 = normalize(d0.add(vec3(1e-4, 0, 0))).toVar();
+    return vec3(h, length(pl), atan(dot(pl, cross(n, e1)), dot(pl, e1)));
+  };
+  // Two tidal arms wind in toward the hidden star.
+  const arms = (s, phi) => pow(cos(phi.add(log(max(s, 0.05).div(uBinD.x)).mul(2.2)).mul(2)).mul(0.5).add(0.5), 2);
+  // The stream: a tube along the path gravity traced, broadest at the donor's neck.
+  const tube = Fn(([p]) => {
+    const st = float(0).toVar();
+    const a0 = uPath.element(0).xyz, ab0 = uPath.element(11).xyz.sub(a0).toVar();
+    const d0 = p.sub(a0).sub(ab0.mul(clamp(dot(p.sub(a0), ab0).div(dot(ab0, ab0)), 0, 1)));
+    // Far from the line from the donor to the rim, nothing lies.
+    If(dot(d0, d0).lessThanEqual(1.2), () => {
+      Loop({ start: int(0), end: u11, type: 'int', condition: '<' }, ({ i }) => {
+        const A = uPath.element(i), B = uPath.element(i.add(1));
+        const ab = B.xyz.sub(A.xyz).toVar();
+        const t = clamp(dot(p.sub(A.xyz), ab).div(max(dot(ab, ab), 1e-6)), 0, 1).toVar();
+        const w = mix(A.w, B.w, t);
+        const dd = p.sub(A.xyz).sub(ab.mul(t));
+        st.assign(max(st, exp(dot(dd, dd).div(w.mul(w)).negate())));
+      });
+    });
+    return st;
+  }).setLayout({ name: 'tube', type: 'float', inputs: [{ name: 'p', type: 'vec3' }] });
+  // Clumps flow down the stream toward the disc.
+  const stream = (p) => tube(p).mul(gn(p.mul(6).sub(vec3(uTime.mul(0.6), 0, 0))).mul(0.8).add(0.6));
+  const gas = Fn(([p]) => {
+    const g = discAt(p).toVar();
+    const h = g.x, s = g.y, phi = g.z, rd = uBinD.x;
+    // Thin inside, flaring toward the rim, as an accretion disc does.
+    const H = uBinD.y.mul(0.16).mul(pow(min(s.div(rd), 1), 1.2).mul(0.65).add(0.35)).toVar();
+    const disc = smoothstep(rd.mul(1.05), rd.mul(0.5), s).mul(smoothstep(0.04, 0.2, s)).mul(exp(h.mul(h).div(H.mul(H).mul(2)).negate())).toVar();
+    // Gas turns at the Kepler rate in streaks that shear and reset unseen.
+    const x = uTime.mul(0.35).mul(pow(max(s, 0.2), -1.5)).div(1.5708).toVar();
+    const fa = fract(x), fb = fract(x.add(0.5));
+    const wa = float(1).sub(abs(fa.mul(2).sub(1)));
+    const pa = phi.sub(fa.mul(1.5708)).add(floor(x).mul(2.3)), pb = phi.sub(fb.mul(1.5708)).add(floor(x.add(0.5)).mul(2.3)).add(1.7);
+    const ta = gn(vec3(cos(pa).mul(3), sin(pa).mul(3), s.mul(5).add(h.mul(2))));
+    const tb = gn(vec3(cos(pb).mul(3), sin(pb).mul(3), s.mul(5).add(h.mul(2)).add(21)));
+    const tur = mix(tb, ta, wa).toVar();
+    // The arms only ripple the disc, so it never reads as a galaxy.
+    disc.mulAssign(tur.mul(tur).mul(1.6).add(0.2).mul(arms(s, phi).mul(0.4).add(0.8)));
+    // A raised rim where the stream piles in.
+    const rim = exp(pow(s.sub(rd.mul(0.86)).div(rd.mul(0.1)), 2).negate()).mul(exp(h.mul(h).div(pow(H.mul(1.3), 2).mul(2)).negate())).mul(tur.add(0.5));
+    return disc.add(rim.mul(0.9)).add(stream(p).mul(1.3));
+  }).setLayout({ name: 'gas', type: 'float', inputs: [{ name: 'p', type: 'vec3' }] });
+  // The gas's own heat: the inner disc, the stream, the hot spot on the rim.
+  const gasHeat = (p) => {
+    const g = discAt(p).toVar();
+    const e = p.sub(uPath.element(11).xyz);
+    const inner = exp(g.y.negate().div(uBinD.x.mul(0.28))).mul(arms(g.y, g.z).mul(0.3).add(0.7));
+    return inner.mul(0.5).add(stream(p).mul(0.7)).add(exp(dot(e, e).div(-0.18)).mul(0.45));
+  };
+
+  // kind: 0 plain, 1 a binary's gas, 2 a pulsar's beams.
+  const march = (kind: number) => Fn(() => {
     const P = uView.xy.add(vec2(screenUV.x, screenUV.y.oneMinus()).mul(2).sub(1).mul(uView.zw)).toVar();
     const r = length(P).toVar();
-    const reach = select(uCorona.greaterThan(0), float(3.4 * R), float(2.2 * R)).toVar();
+    const reach = (kind === 1 ? float(7.6 * R) : kind === 2 ? float(6.5 * R) : select(uCorona.greaterThan(0), float(3.4 * R), float(2.2 * R))).toVar();
     const out = vec4(0, 0, 0, 1).toVar();
     If(r.lessThanEqual(reach), () => {
       const z1 = select(r.lessThan(R), sqrt(max(float(R * R).sub(r.mul(r)), 0)), reach.negate());
       const dt = reach.sub(z1).div(float(uN)).toVar();
       // Interleaved gradient noise, stepped each frame so no pattern holds still.
       const j = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189).add(floor(uTime.mul(30)).mul(0.618034))).toVar();
-      const T = float(1).toVar(), acc = float(0).toVar(), accL = float(0).toVar();
+      const T = float(1).toVar(), acc = float(0).toVar(), accG = float(0).toVar(), accL = float(0).toVar();
       Loop({ start: int(0), end: uN, type: 'int', condition: '<' }, ({ i }) => {
         const p = vec3(P, reach.sub(dt.mul(float(i).add(j)))).toVar();
         const cz = normalize(p).z.toVar();
+        if (kind === 2) {
+          // Two narrow beams sweep a faint dust fog and light it.
+          // Aimed near the eye they scatter forward hardest, so each sweep flashes.
+          const pr = p.div(R).toVar();
+          const rr = length(pr).toVar();
+          If(rr.greaterThan(1.05), () => {
+            const u = pr.div(rr).toVar();
+            const th = sqrt(max(float(1).sub(abs(dot(u, uLh.xyz))).mul(2), 0)).toVar();
+            const cone = exp(pow(th.div(0.09), 2).negate()).add(exp(pow(th.div(0.28), 2).negate()).mul(0.2));
+            const fog = pow(gn(pr.mul(2.5).add(vec3(0, 0, uTime.mul(0.05)))), 2).mul(1.6).add(0.2);
+            const fwd = mix(float(1), hg(u.z, 0.55).mul(12.56637), uFlashW);
+            accL.addAssign(T.mul(uLh.w).mul(cone).mul(fog).mul(fwd).mul(exp(rr.sub(1).div(-3.5))).mul(dt).div(R).mul(0.28));
+          });
+        }
+        if (kind === 1) {
+          // Lit by the donor with K3 shading, and glowing with its own heat.
+          const pr = p.div(R).toVar();
+          const g = gas(pr).toVar();
+          If(g.greaterThan(0.004), () => {
+            const rr = length(pr).toVar();
+            const k = pr.div(rr).negate().toVar();
+            // Self-shadow: two taps toward the donor, Beer, the lobe and powder.
+            const tau = gas(pr.add(k.mul(0.25))).mul(0.25).add(gas(pr.add(k.mul(0.7))).mul(0.45)).mul(ABSORB * 1.3).toVar();
+            const base = exp(tau.negate()).add(exp(tau.mul(-0.25)).mul(0.5)).toVar();
+            const lit = clamp(mix(base, base.mul(float(1).sub(exp(tau.mul(-2)))), POWDER).add(AMBIENT), 0, 1);
+            const al = float(1).sub(exp(g.mul(2.6).mul(dt).div(R).negate())).toVar();
+            // The donor lights the gas only a little, so the cloud stays dark.
+            acc.addAssign(T.mul(al).mul(uGas.y).mul(lit).mul(hg(cz, G_HG)).mul(12.56637).div(rr.mul(rr)));
+            // The hidden star lights the gas from within.
+            const tc = uBin.xyz.sub(pr).toVar();
+            const dc = length(tc).toVar();
+            const kc = tc.div(max(dc, 1e-3)).toVar();
+            const s1 = min(float(0.2), dc.mul(0.4)).toVar();
+            const tauC = gas(pr.add(kc.mul(s1))).mul(s1).add(gas(pr.add(kc.mul(dc).mul(0.7))).mul(dc).mul(0.5)).mul(ABSORB).toVar();
+            const inner = exp(tauC.negate()).add(exp(tauC.mul(-0.3)).mul(0.35));
+            // A soft falloff, so the heart glows without burning flat white.
+            accG.addAssign(T.mul(al).mul(uGas.w.mul(inner).div(dc.mul(dc).add(0.35)).mul(hg(kc.z.negate(), 0.3)).mul(12.56637).add(uGas.z.mul(gasHeat(pr)))));
+            T.mulAssign(float(1).sub(al));
+          });
+        }
         If(uCorona.greaterThan(0), () => {
           // Thomson scattering: brightest seen side on.
           const cor = T.mul(coronaQ(uToSun.mul(p))).mul(cz.mul(cz).add(1).mul(0.75)).mul(dt).mul(0.0009).mul(uCorona);
@@ -116,7 +232,7 @@ export function makeVolume(THREE, TSL, renderer) {
         });
         If(T.lessThan(0.02), () => { Break(); });
       });
-      out.assign(vec4(acc, 0, accL, T));
+      out.assign(vec4(acc, accG, accL, T));
     });
     return out;
   });
@@ -129,7 +245,9 @@ export function makeVolume(THREE, TSL, renderer) {
     m.colorNode = node;
     return new THREE.QuadMesh(m);
   };
-  const marchQ = quadOf(march());
+  // One march shader per kind, made on first use.
+  const marchQs: Record<number, unknown> = {};
+  const marchQ = (k: number) => marchQs[k] ??= quadOf(march(k)());
   // The blur: five taps along one axis.
   const blurQ = (src, sx: number, sy: number) => {
     const t = texture(src.texture);
@@ -159,7 +277,8 @@ export function makeVolume(THREE, TSL, renderer) {
 
   // Returns true when the volume holds light this frame.
   function draw(v): boolean {
-    const on = v.volDens > 0 || v.corona > 0;
+    const kind = v.gas[0] > 0 ? 1 : v.lh[3] > 0 ? 2 : 0;
+    const on = v.volDens > 0 || v.corona > 0 || kind > 0;
     if (!on) { histOk = false; return false; }
     uView.value.fromArray(v.view);
     uToSun.value.fromArray(v.toSun);
@@ -170,9 +289,16 @@ export function makeVolume(THREE, TSL, renderer) {
     uCorona.value = v.corona;
     uBend.value = v.bend;
     uPearl.value = v.band.pearl ?? 0;
-    uN.value = Math.max(1, Math.round(32 * (v.march ?? 1)));
+    uN.value = Math.max(1, Math.round((kind ? 48 : 32) * (v.march ?? 1)));
+    uBin.value.fromArray(v.bin);
+    uBinD.value.fromArray(v.binD);
+    uBinN.value.fromArray(v.binN);
+    uGas.value.fromArray(v.gas);
+    uPath.array.forEach((q, k) => q.fromArray(v.path, k * 4));
+    uLh.value.fromArray(v.lh);
+    uFlashW.value = v.flashW;
     renderer.setRenderTarget(volA);
-    marchQ.render(renderer);
+    marchQ(kind).render(renderer);
     renderer.setRenderTarget(volB);
     blurH.q.render(renderer);
     renderer.setRenderTarget(volA);
