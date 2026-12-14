@@ -27,7 +27,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const TSL = await import('three/tsl');
   // The noise imports three/tsl: it loads only on this path.
   const { cells, fbm, h13, vn } = await import('../../../shared/star/noise.js');
-  const { Fn, If, Loop, abs, clamp, cos, cross, dot, exp, float, floor, fract, inverseSqrt, length, log, log2, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, texture, transpose, uniform, uniformArray, vec2, vec3, vec4 } = TSL;
+  const { Fn, If, Loop, screenSize, abs, clamp, cos, cross, dot, exp, float, floor, fract, inverseSqrt, length, log, log2, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, texture, transpose, uniform, uniformArray, vec2, vec3, vec4 } = TSL;
   const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { canvas, antialias: false, alpha: false });
   // The LUT bytes are display values: no conversion on the way out.
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -46,6 +46,10 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const uVolOn = uniform(0), uPearlF = uniform(0);
   // A black hole: its lensed stars come from the sky pass.
   const uHoleF = uniform(0);
+  // The far view: its weight in w, the glare's floor in z; the sway; the deep; screen pixels per toy pixel.
+  const uCam = uniform(new THREE.Vector4()), uSway = uniform(new THREE.Vector2()), uDeep = uniform(1), uSc = uniform(1);
+  // The disk's centre on screen; a pulsar's pulse, below 0 for other stars; the far flare's light.
+  const uC = uniform(new THREE.Vector2(0.5, 0.5)), uPulse = uniform(-1), uFarK = uniform(1);
   const uHotW = uniform(1), uCoolW = uniform(1);
   // The optic's ramp: three stops over black.
   const [uC1, uC2, uC3] = Array.from({ length: 3 }, () => uniform(new THREE.Vector3()));
@@ -385,6 +389,37 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   // White light: the bare disk, graded with no glow.
   const finalWhite = Fn(() => vec4(grade(vec3(texture(hdr.texture, screenUV).rgb.xy, 0)).mul(uDip), 1));
   const finalOptic = (mode: number) => Fn(() => vec4(opticFor(mode)(texture(hdr.texture, screenUV).b).mul(uDip), 1));
+  // A pixel hash: K, ../render.ts FINAL hash.
+  const hash = (p0) => {
+    const p = fract(p0.mul(vec2(443.897, 441.423))).toVar();
+    p.addAssign(dot(p, p.yx.add(19.19)));
+    return fract(p.x.add(p.y).mul(p.x));
+  };
+  // A sparse starfield in two layers on a magnitude curve; the sway slides it.
+  const starfield = Fn(([fc]) => {
+    const acc = vec3(0).toVar();
+    for (let l = 0; l < 2; l++) {
+      const fine = l === 0 ? 1 : 0;
+      const cell = uSc.mul(fine ? 9 : 26);
+      // The sway slides the near layer more than the far one: a little depth.
+      const q = fc.sub(uSway.mul(screenSize.y).mul(fine ? 0.003 : 0.008)).div(cell).add(vec2(17.3 * l, 5.1 * l)).add(uCam.xy.mul(vec2(-30, 30)).mul(fine ? 0.6 : 1));
+      const id = floor(q).toVar(), f = fract(q).sub(0.5);
+      If(hash(id.add(l * 13.1)).lessThanEqual(fine ? 0.05 : 0.16), () => {
+        const at = vec2(hash(id.add(3.7)), hash(id.add(9.1))).sub(0.5).mul(0.8);
+        const dd = length(f.sub(at).mul(cell)).div(uSc).toVar();
+        // Magnitude 0 to 5; most stars sit near the faint end.
+        const m = pow(hash(id.add(21.3)), fine ? 0.25 : 0.45).mul(5);
+        // Five magnitudes span a factor of 100; the floor lifts the faintest over the grain.
+        const b = pow(float(10), m.mul(-0.4)).mul(2.4).add(fine ? 0.08 : 0.14).toVar();
+        const col = mix(vec3(1, 0.8, 0.62), vec3(0.72, 0.84, 1), hash(id.add(5.5)));
+        // A bright star wears a small soft halo.
+        const halo = smoothstep(0.4, 1.2, b).mul(0.15).mul(exp(dd.mul(dd).div(-8)));
+        acc.addAssign(col.mul(b.mul(exp(dd.mul(dd).div(-(fine ? 0.5 : 1.1)))).add(halo)));
+      });
+    }
+    return acc;
+  }).setLayout({ name: 'starfield', type: 'vec3', inputs: [{ name: 'fc', type: 'vec2' }] });
+
   // The frame before shared Film's finish, at screen point u: K, ../render.ts FINAL.
   // Film adds the colour split, halation, dirt, roll-off and grain: K, shared/film-tsl.ts.
   const pre = (uvs) => {
@@ -401,6 +436,45 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     const c = grade(vec3(h.r.mul(uHotW).add(vv.r).add(lb), h.g.mul(uCoolW).add(vv.r.mul(0.15)).add(vv.g), vv.b.mul(min(uPearlF, 1)))).toVar();
     // Round a black hole the stars come from the trace, bent by its pull.
     c.addAssign(mix(vec3(0.72, 0.84, 1), vec3(1, 0.8, 0.62), clamp(h4.a, 0, 1)).mul(h4.b).mul(uHoleF));
+    // Pixels from the bottom left, as gl_FragCoord.
+    const fc = vec2(uvs.x, uvs.y.oneMinus()).mul(screenSize).toVar();
+    const r = length(P);
+    // Zoomed out, the stars come through behind the star; never over its disk.
+    // They show clearly only at the deepest zoom (Tom, 2026-12-06).
+    If(uHoleF.lessThan(0.5).and(uCam.w.greaterThan(0)), () => {
+      const sk = uCam.w.mul(uCam.w).mul(uCam.w).mul(mix(0.3, 1, smoothstep(1, 0, uDeep)));
+      c.addAssign(starfield(fc).mul(0.8).mul(sk).mul(smoothstep(R, R * 1.04, r)));
+    });
+    // The disk's centre and radius on screen, in pixels.
+    const src = uC.mul(screenSize);
+    const rp = float(R).div(uView.w).mul(0.5).mul(screenSize.y).toVar();
+    const dl = length(fc.sub(src)).toVar();
+    // The glare is white at its heart and takes the star's own colour farther out.
+    const gc = grade(vec3(3, 0.2, 0)).toVar(), gw = grade(vec3(0.9, 0.15, 0)).toVar();
+    const fl = vec3(0).toVar();
+    // Real light: the star's glare spreads past the limb and covers the corona.
+    If(uFx5.w.greaterThan(0), () => {
+      const past = max(dl.sub(rp), 0);
+      // The far glow takes over from the wide glare, so one soft glow shows.
+      const wide = float(1).sub(smoothstep(0, 0.5, uCam.w));
+      fl.addAssign(gc.mul(0.6).mul(exp(past.negate().div(rp.mul(0.35).add(uSc.mul(8))))).add(gw.mul(0.45).mul(wide).mul(exp(past.negate().div(rp.mul(1.5).add(uSc.mul(40)))))).mul(uFx5.w));
+    });
+    // The far star: the disk shrinks to a hard core; the glow grows in round it.
+    If(uCam.w.greaterThan(0), () => {
+      // A black hole's glow stays off its shadow until the shadow is a few pixels wide.
+      const hm = select(uHoleF.greaterThan(0), mix(smoothstep(rp.mul(0.9), rp.mul(1.6), dl), float(1), smoothstep(uSc.mul(24), uSc.mul(6), rp)), float(1))
+        // A pulsar strobes far out: dim between beams, a burst as one crosses the eye.
+        .mul(select(uPulse.lessThan(0), float(1), uPulse.mul(5).add(0.12))).mul(uFarK).toVar();
+      // The glare takes its size from the star's brightness, not its disk.
+      const ra = max(rp, uCam.z.mul(screenSize.y));
+      const q = uDeep;
+      // Coming in, the glow swells and burns hotter, to 1.6 times by x4.
+      const hold = smoothstep(0.1, 0.4, uCam.w);
+      const swell = hold.mul(float(1).add(float(1).sub(uCam.w)));
+      fl.addAssign(hm.mul(gc.mul(0.8).mul(exp(dl.negate().div(ra.mul(1.6).add(max(q.mul(14), 1).mul(uSc))))).add(gw.mul(0.5).mul(q).mul(exp(dl.negate().div(ra.mul(6).add(q.mul(70).mul(uSc))))))).mul(swell));
+    });
+    // Screen blend: the glare washes the frame; light past white stays as it is.
+    c.addAssign(min(fl, vec3(1)).mul(max(float(1).sub(c), 0)));
     const v = uvs.sub(0.5);
     c.mulAssign(clamp(float(1).sub(uLens.mul(0.25).add(0.6).mul(uFx2.w).mul(pow(length(v.mul(vec2(1, 0.9))).mul(1.35), 2.2))), 0.15, 1));
     return vec4(clamp(look(c), 0, 1).mul(uDip), 1);
@@ -474,6 +548,13 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     for (let k = 0; k < 4; k++) uEgg.array[k].fromArray(v.egg, k * 4);
     for (let k = 0; k < 2; k++) uDim.array[k].fromArray(v.dim, k * 4);
     for (let k = 0; k < MAX_FLARES; k++) { uFl.array[k].fromArray(v.fl, k * 4); uFlB.array[k].fromArray(v.flB, k * 4); }
+    uCam.value.fromArray(v.cam);
+    uSway.value.fromArray(v.sway);
+    uDeep.value = v.deep ?? 1;
+    uSc.value = v.sc;
+    uC.value.fromArray(v.centre);
+    uPulse.value = v.pulse;
+    uFarK.value = v.farK ?? 1;
     const fs = featsFor(v);
     for (const f of fs) f.frame(v);
     uHoleF.value = v.hole[0] > 0 && opt === 0 ? 1 : 0;
