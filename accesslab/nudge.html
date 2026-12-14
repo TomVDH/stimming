@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nudge lab</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<style>
+/* Nudge lab: one stage with a bar, and the knobs under it. Bean stimming-fbak. */
+body { margin: 0; padding: 24px clamp(16px, 3vw, 40px); background: oklch(0.1 0.01 275); color: var(--fg, #fff); font: 400 14px/1.4 var(--sans, system-ui); }
+h1 { margin: 0 0 16px; font: 800 14px/1 var(--slab, monospace); letter-spacing: 0.14em; text-transform: uppercase; }
+.stage { position: relative; height: min(62vh, 560px); border-radius: 18px; overflow: hidden; background: var(--bg); }
+.stage[data-bg="dark"] { --bg: radial-gradient(circle at 50% 40%, oklch(0.26 0.06 300), oklch(0.08 0.02 280)); }
+.stage[data-bg="light"] { --bg: radial-gradient(circle at 50% 40%, oklch(0.92 0.02 90), oklch(0.7 0.03 80)); }
+.stage[data-bg="art"] { --bg: conic-gradient(from 30deg at 40% 60%, oklch(0.75 0.18 20), oklch(0.85 0.16 95), oklch(0.6 0.15 200), oklch(0.4 0.2 300), oklch(0.75 0.18 20)); }
+/* The knobs are real Signal parts, out of the stage. */
+.knobs.sg-ui { position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 0; margin-top: 18px; display: grid; gap: 10px; }
+.knob { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.knob > b { width: 90px; color: var(--muted, #aaa); font-size: 11px; letter-spacing: 0.14em; }
+.knob input[type="text"] { height: 36px; min-width: 260px; padding: 0 10px; box-sizing: border-box; border: 1px solid oklch(1 0 0 / 0.25); border-radius: 4px; background: oklch(0.14 0.01 275); color: inherit; font: 500 13px/1 var(--slab, monospace); letter-spacing: 0.04em; }
+.knob input[type="range"] { width: 200px; accent-color: var(--fg); }
+.knob output { min-width: 60px; }
+</style>
+
+<h1>Nudge lab</h1>
+<div class="stage" id="stage" data-bg="dark">
+  <!-- A stand-in bar: the nudge measures its place from the bar's stage. -->
+  <div class="sg-ui"><div class="sg-bar"><button class="sg-btn" type="button"><span>Pump</span></button><button class="sg-btn" type="button"><span>Pop all</span></button><button class="sg-btn" type="button"><span>Skin</span></button></div></div>
+</div>
+
+<div class="knobs sg-ui">
+  <div class="knob"><b>Input</b><input type="text" id="input" value="azerty" aria-label="Input word"><span id="presets"></span></div>
+  <div class="knob"><b>Line</b><input type="text" id="text" value="Type to spell" aria-label="Line"><button class="sg-btn" type="button" id="show"><span>Show</span></button></div>
+  <div class="knob"><b>Hold</b><input type="range" id="hold" min="1500" max="9000" step="250" aria-label="Hold, ms"><output id="holdV"></output></div>
+  <div class="knob"><b>Stage</b><span class="sg-seg" role="group" id="bg"></span></div>
+  <div class="knob"><b>toys.json</b><span id="toys">Loading…</span></div>
+</div>
+
+<script type="module">
+import { nudgeShow, NUDGE } from '../shared/nudge.js';
+const $ = id => document.getElementById(id);
+const btn = (label, fn, pressed = null) => {
+  const b = Object.assign(document.createElement('button'), { className: 'sg-btn', type: 'button' });
+  b.append(Object.assign(document.createElement('span'), { textContent: label }));
+  if (pressed !== null) b.setAttribute('aria-pressed', String(pressed));
+  b.addEventListener('click', fn);
+  return b;
+};
+// One tap shows the line now; a later tap waits its turn.
+const show = (input, text) => nudgeShow({ input, text });
+$('show').addEventListener('click', () => show($('input').value, $('text').value));
+// The input words from How to play that a nudge can draw.
+for (const w of ['azerty', 'space', 'arrows', 'shift + drag', 'drag', 'click', 'hold', 'scroll', 'T'])
+  $('presets').append(btn(w, () => { $('input').value = w; show(w, $('text').value); }));
+// Hold sets the module default for this page only.
+$('hold').value = String(NUDGE.holdMs);
+const holdOut = () => { NUDGE.holdMs = Number($('hold').value); $('holdV').textContent = `${NUDGE.holdMs} ms`; };
+$('hold').addEventListener('input', holdOut);
+holdOut();
+// The stage behind the line: dark, light or busy art.
+const bgs = ['dark', 'light', 'art'].map(k => btn(k, () => { $('stage').dataset.bg = k; bgs.forEach((b, i) => b.setAttribute('aria-pressed', String(['dark', 'light', 'art'][i] === k))); }, k === 'dark'));
+$('bg').append(...bgs);
+// Every toy's own nudges, one Show each.
+fetch('../toys.json', { cache: 'no-cache' }).then(r => r.json()).then(toys => {
+  const rows = Object.entries(toys).flatMap(([id, t]) => (t.nudge || []).map((n, i) => btn(`${id} ${i + 1}: ${n.text}`, () => show(n.input, n.text))));
+  $('toys').replaceChildren(...(rows.length ? rows : [document.createTextNode('No toy has a nudge yet.')]));
+}).catch(() => { $('toys').textContent = 'toys.json did not load.'; });
+</script>
