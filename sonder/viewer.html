@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonder: tower viewer</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<style>
+html, body { margin: 0; height: 100%; background: #0b0e14; color: #d8dde6; font: 13px/1.4 ui-monospace, monospace; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#panel { position: fixed; top: 10px; left: 10px; display: grid; gap: 6px; padding: 10px; background: #000a; border: 1px solid #fff2; border-radius: 6px; min-width: 220px; }
+#panel label { display: grid; grid-template-columns: 70px 1fr 42px; align-items: center; gap: 6px; }
+#panel .row { display: flex; gap: 6px; flex-wrap: wrap; }
+#panel button, #panel select { font: inherit; color: inherit; background: #ffffff14; border: 1px solid #fff3; border-radius: 4px; padding: 3px 8px; }
+#panel button[aria-pressed="true"] { background: #e8b86a; color: #111; }
+#info { white-space: pre; opacity: 0.75; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="One residential tower model, turned with the mouse"></canvas>
+<div id="panel">
+  <label>Kind <select id="kind"></select><span></span></label>
+  <label>Seed <input id="seed" type="range" min="1" max="99" value="11"><output id="seedV">11</output></label>
+  <label>Night <input id="share" type="range" min="0" max="1" step="0.05" value="0"><output id="shareV">0</output></label>
+  <label>Ambient <input id="amb" type="range" min="0" max="4" step="0.05" value="1"><output id="ambV">1</output></label>
+  <div class="row">
+    <button id="front">Front</button><button id="corner">Corner</button><button id="close">Close</button><button id="top">Top</button>
+  </div>
+  <div class="row">
+    <button id="wire" aria-pressed="false">Wire</button><button id="lit" aria-pressed="false">All lit</button><button id="spin" aria-pressed="false">Turn</button>
+  </div>
+  <div id="info"></div>
+</div>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>

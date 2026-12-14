@@ -12,14 +12,14 @@ import { SKY } from '../shared/sky.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
 import { makeMegacity } from '../shared/megacity/city.js';
 
-/** The near towers: kind, place, turn. They frame the view at 35 to 115 m. */
-const NEAR = [
-  { kind: 'point', x: -40, z: -48, turn: 0.32, seed: 11 },
-  { kind: 'slim', x: 46, z: -74, turn: -0.24, seed: 23 },
-  { kind: 'corner', x: -70, z: -112, turn: 0.08, seed: 37 },
+/** The near towers: kind, place, turn. The first is the hero; the long lens faces it. */
+export const NEAR = [
+  { kind: 'point', x: 0, z: -60, turn: 0, seed: 11 },
+  { kind: 'slim', x: -36, z: -150, turn: 0.04, seed: 23 },
+  { kind: 'corner', x: 40, z: -205, turn: -0.03, seed: 37 },
 ];
 /** The far field: how deep it runs, and the most towers it holds. */
-export const FIELD = { near: 170, far: 2300, most: 140 };
+export const FIELD = { near: 290, far: 2300, most: 140 };
 /** The far field per tier: near towers shown, far towers shown. */
 export const TIERS = { high: [3, 140], medium: [2, 90], low: [1, 50] };
 
@@ -80,6 +80,23 @@ function rng(seed) {
 const windowsOf = faces => (f, c) => faces.some(fc => c >= fc.col0 && c < fc.col0 + fc.cols.length && f < fc.floors);
 
 /**
+ * Gives one near tower its rooms: a book slot, lit glass, lit slabs.
+ * @returns {any} The tower's slot.
+ */
+export function dressTower(t, U, keep, book, life) {
+  const slot = book.alloc(t.cols, t.floors);
+  life.add(slot, windowsOf(t.faces));
+  for (const f of t.faces) {
+    roomPatch(f.mesh.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen));
+  }
+  // Each tower's slabs take light from its own rooms.
+  const slabs = t.group.getObjectByName('slabs');
+  slabs.material = keep(slabs.material.clone());
+  slabPatch(slabs.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen));
+  return slot;
+}
+
+/**
  * Builds the field and gives every window a life.
  * @param {Record<string, { value: any }>} U The scene's uniforms: uFogC, uSky, uCam, uSheen, uAmb, uHazeD, uHazeH, uRoomT.
  * @param {(o: any) => any} keep
@@ -93,30 +110,24 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   const near = [];
   for (const n of NEAR) {
     const t = makeVanTower(keep, n.kind, n.seed);
-    const slot = book.alloc(t.cols, t.floors);
-    life.add(slot, windowsOf(t.faces));
-    for (const f of t.faces) {
-      roomPatch(f.mesh.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen));
-    }
-    // Each tower's slabs take light from its own rooms.
-    const slabs = t.group.getObjectByName('slabs');
-    slabs.material = keep(slabs.material.clone());
-    slabPatch(slabs.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen));
+    const slot = dressTower(t, U, keep, book, life);
     t.group.position.set(n.x, 0, n.z);
     t.group.rotation.y = n.turn;
     group.add(t.group);
-    near.push({ kind: n.kind, slot, faces: t.faces, balconies: t.balconies, group: t.group, near: true });
+    // A tap finds its tower from the mesh it lands on.
+    t.group.traverse(o => { o.userData.tower = near.length; });
+    near.push({ kind: n.kind, slot, faces: t.faces, balconies: t.balconies, group: t.group, near: true, top: t.top });
   }
 
   /* ---------- the far field ---------- */
-  // Rows of towers to the far edge; a channel of open water stays clear in the middle.
+  // Rows of towers to the far edge, behind the hero.
   const spots = [];
   for (let z = -FIELD.near; z > -FIELD.far; z -= 72 + r() * 28) {
-    const half = -z * 0.95 + 60;
+    // The long lens sees a narrow wedge: the towers crowd into it.
+    const half = -z * 0.3 + 90;
     for (let x = -half + r() * 60; x < half; x += 78 + r() * 30) {
-      if (Math.abs(x) < 38 + -z * 0.04 && z > -900) continue;
       if (r() < 0.22) continue;
-      if (NEAR.some(n => Math.hypot(n.x - x, n.z - z) < 95)) continue;
+      if (NEAR.some(n => Math.hypot(n.x - x, n.z - z) < 80)) continue;
       spots.push({ x: x + (r() - 0.5) * 20, z: z + (r() - 0.5) * 16, rank: r() });
     }
   }
@@ -155,6 +166,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     mesh.geometry.setAttribute('aSlot', new InstancedBufferAttribute(slots, 4));
     mesh.computeBoundingSphere();
     mesh.userData.kind = kind;
+    mesh.userData.far = far.length;
     group.add(mesh);
     far.push({ mesh, towers });
   }
@@ -177,7 +189,10 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   return {
     group, near, far, city,
     /** Every mesh a tap can land on. */
-    get pickables() { return [...near.flatMap(t => t.faces.map(f => f.mesh)), ...far.map(f => f.mesh)]; },
+    get pickables() {
+      // Glass, and the solid parts that hide it; rail glass lets a tap through.
+      return [...near.filter(t => t.group.visible).flatMap(t => t.group.children.filter(o => o.name !== 'rails')), ...far.map(f => f.mesh)];
+    },
     /**
      * Shows the towers a tier keeps.
      * @param {keyof typeof TIERS} tier
