@@ -100,7 +100,6 @@ import { bloomChain, glowDetail } from '../shared/glow.js';
 import { OUTPUT } from '../shared/output.js';
 import { GRADE } from '../shared/grade.js';
 import { intro as playIntro } from '../shared/intro.js';
-import { GLYPHS, PICK } from '../shared/glyphs.js';
 
 const stage = document.getElementById('stage');
 const PI = Math.PI, TAU = 2 * PI;
@@ -559,7 +558,7 @@ precision highp float;
 in vec2 vUv;
 uniform int uKind, uRot;
 uniform vec2 uSeed;
-uniform float uPx;
+uniform float uPx, uPiece;
 uniform vec3 uPal[6];
 layout(location = 0) out vec4 o0;
 layout(location = 1) out vec4 o1;
@@ -672,28 +671,35 @@ void patio(vec2 p) {
   hgt = mix(top, fill, jt);
   gloss = mix(0.12 + 0.3 * h3, 0.05, jt) * (1.0 - 0.6 * pit) * (1.0 - 0.5 * chip);
   por = mix(0.85, 1.0, jt); joint = jt; metal = 0.0;
-  // The glyph: brass in honed slate, cut flush, when the floor has one.
+  // The compass: cut stone and brass at the centre, when the floor has one.
   vec2 u = picUv(p);
-  if (inPic(u)) {
+  if (uPiece > 0.5 && inPic(u)) {
     vec3 dat = picDat(u);
     float m = smoothstep(0.35, 0.65, dat.g);
     if (m > 0.0) {
       vec3 st = lin(picCol(u));
       float jl = smoothstep(0.3, 0.7, dat.r), mt = smoothstep(0.3, 0.7, dat.b) * (1.0 - jl);
-      // Slate shows a faint cleft grain; brass tarnishes in patches.
-      st *= mix(0.9 + 0.2 * noise(vec2(p.x * 40.0, p.y * 400.0)), 0.75 + 0.35 * fbm(p * 30.0 + 2.0), mt);
-      st *= 0.95 + 0.1 * noise(p * 640.0);
-      alb = mix(alb, mix(st, sand * 0.6, jl), m);
-      hgt = mix(hgt, mix(0.96, 0.55, jl), m);
-      // Worn brass is satin, not a mirror: a mirror throws the low sun as glare.
-      gloss = mix(gloss, mix(mix(0.5, 0.28, mt), 0.05, jl) * (0.8 + 0.2 * fbm(p * 12.0)), m);
-      por = mix(por, mix(mix(0.35, 0.05, mt), 1.0, jl), m);
+      // Each stone takes a key from its colour: its own tilt, tone and veins.
+      float sk = hash(floor(st.rg * 40.0) + floor(st.b * 40.0));
+      float vein = 1.0 - smoothstep(0.0, 0.025, abs(fbm(p * 6.0 + sk * 10.0) - 0.5));
+      vec3 stone = st * (0.9 + 0.2 * fbm(p * 9.0 + sk * 7.0)) * (1.0 - 0.2 * vein);
+      // Brass tarnishes in patches.
+      vec3 brass = st * (0.7 + 0.45 * fbm(p * 25.0 + 2.0));
+      st = mix(stone, brass, mt) * (0.95 + 0.1 * noise(p * 640.0));
+      alb = mix(alb, mix(st, sand * 0.55, jl), m);
+      // The stones sit a hair off flush; the brass stands a touch proud.
+      hgt = mix(hgt, mix(0.93 + 0.04 * (sk - 0.5) + 0.03 * mt, 0.45, jl), m);
+      // Honed stone is satin; worn brass is satin too, so the low sun gives no glare.
+      gloss = mix(gloss, mix(mix(0.4 + 0.25 * sk, 0.3, mt), 0.05, jl) * (0.8 + 0.2 * fbm(p * 12.0)), m);
+      por = mix(por, mix(mix(0.4, 0.05, mt), 1.0, jl), m);
       // Half a joint: grime fills it, but no moss grows there.
       joint = mix(joint, 0.5 * jl, m);
       metal = mix(metal, mt, m);
       return;
     }
   }
+  // With the compass down, the diamond gives way.
+  if (uPiece > 0.5) return;
   // A diamond of dark bricks lies in the paving, off the centre.
   // A brick is dark when its centre falls on the ring or the core.
   // The variant moves the diamond and sets its size.
@@ -3953,39 +3959,95 @@ function frescoPic(g, data, rot = 0) {
   g.strokeRect(52, 52, 896, 896);
 }
 
-// The floor glyph: the page's way-back glyph, inlaid like the old compass.
-// A brass strip lies in a band of honed slate.
-// It shows on about half of the floors; the variant moves it.
+// Patio: a compass rose of cut stone and brass, the centrepiece.
+// It lies on about half of the floors; the variant turns it.
 // Data: R the cut joints, G the inlay, B the brass.
-let glyphShow = false;
-function glyphInlay(g, data, rot) {
-  if (!glyphShow) return;
-  // The glyph sits opposite the patio's diamond.
-  const a = 0.9 + 1.7 * rot, x = 500 - 375 * Math.cos(a), y = 500 + 225 * Math.sin(a);
-  const path = new Path2D(GLYPHS[PICK]);
-  // Units are the glyph's 16-box; one unit is about 4 cm.
-  const band = (w, c) => { g.lineWidth = w; g.strokeStyle = c; g.stroke(path); };
+let pieceShow = false;
+function compass(g, data, rot = 0) {
+  if (!pieceShow) return;
+  const C = 500, at = (th, r) => [C + r * Math.sin(th), C - r * Math.cos(th)];
+  const disc = (r, ccw = false) => g.arc(C, C, r, 0, TAU, ccw);
+  const kite = (th, len, w) => [[C, C], at(th, len), at(th - PI / 4, w), at(th + PI / 4, w)];
+  const main = [0, 1, 2, 3].map(i => kite(i * PI / 2, 380, 96));
+  const diag = [0, 1, 2, 3].map(i => kite(PI / 4 + i * PI / 2, 290, 74));
+  const minor = [0, 1, 2, 3, 4, 5, 6, 7].map(i => kite(PI / 8 + i * PI / 4, 205, 46));
+  const halves = k => [[k[0], k[1], k[2]], [k[0], k[1], k[3]]];
   g.save();
-  g.translate(x, y);
-  g.scale(19, 19);
-  g.translate(-8, -8);
-  g.lineJoin = 'round';
-  g.lineCap = 'round';
-  if (data) {
-    // The outer joint, the slate, the brass joint, the brass.
-    band(2.3, 'rgb(255,255,0)');
-    band(2.0, 'rgb(0,255,0)');
-    band(0.85, 'rgb(255,255,0)');
-    band(0.7, 'rgb(0,255,255)');
-  } else {
-    band(2.3, 'oklch(0.36 0.012 250)');
-    band(0.8, 'oklch(0.6 0.085 80)');
+  // The variant turns the rose a little; north stays near the top.
+  if (rot) { g.translate(C, C); g.rotate(((rot * 5) % 9 - 4) * 0.12); g.translate(-C, -C); }
+  const letters = () => {
+    g.font = '800 46px B612, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    ['N', 'E', 'S', 'W'].forEach((ch, i) => {
+      const [x, y] = at(i * PI / 2, 468);
+      g.save(); g.translate(x, y); g.rotate(i * PI / 2); g.fillText(ch, 0, 2); g.restore();
+    });
+  };
+  // Brass ticks every 5 degrees round the limestone band; long ones every 45.
+  const ticks = () => {
+    for (let i = 0; i < 72; i++) {
+      const th = i * PI / 36, big = i % 9 === 0;
+      const [x0, y0] = at(th, big ? 398 : 418), [x1, y1] = at(th, 440);
+      g.lineWidth = big ? 7 : 3.5;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    }
+  };
+  const pieces = [...minor, ...diag, ...main];
+  if (!data) {
+    g.fillStyle = INK.ring; g.beginPath(); disc(492); g.fill();
+    g.fillStyle = INK.brass; g.beginPath(); disc(448); g.fill();
+    g.fillStyle = INK.lime; g.beginPath(); disc(442); g.fill();
+    g.fillStyle = INK.ring; g.beginPath(); disc(392); g.fill();
+    g.fillStyle = INK.stoneL; g.beginPath(); disc(386); g.fill();
+    // The ticks are cut and filled with slate.
+    g.strokeStyle = INK.ring; ticks();
+    g.lineWidth = 6; g.beginPath(); disc(250); g.stroke();
+    for (const k of pieces) {
+      const [a, b] = halves(k);
+      const tone = main.includes(k) ? (k === main[0] ? ['rustL', 'rustD'] : ['slateL', 'slateD']) : diag.includes(k) ? ['rustL', 'rustD'] : ['stoneL', 'carveL'];
+      g.fillStyle = INK[tone[0]]; poly(g, a); g.fill();
+      g.fillStyle = INK[tone[1]]; poly(g, b); g.fill();
+    }
+    g.fillStyle = INK.brass; g.beginPath(); disc(42); g.fill();
+    g.fillStyle = INK.ring; g.beginPath(); disc(16); g.fill();
+    g.fillStyle = INK.brass;
+    letters();
+    g.restore();
+    return;
   }
+  // R: a joint round every stone and band.
+  g.strokeStyle = 'rgb(255,0,0)'; g.lineWidth = 4; g.lineJoin = 'round';
+  [492, 448, 442, 392, 386].forEach(r => { g.beginPath(); disc(r); g.stroke(); });
+  for (const k of pieces) {
+    g.fillStyle = '#000'; poly(g, [k[1], k[2], k[0], k[3]]); g.fill();
+    halves(k).forEach(h => { poly(g, h); g.stroke(); });
+  }
+  g.beginPath(); disc(42); g.stroke();
+  // G: the inlay mask reaches past the stone, so the rim joint lies inside it.
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = 'rgb(0,255,0)'; g.beginPath(); disc(500); g.fill();
+  // R: the slate ticks have cut edges too.
+  g.strokeStyle = 'rgb(255,0,0)';
+  ticks();
+  // B: the brass band, the boss and the letters.
+  g.fillStyle = 'rgb(0,0,255)'; g.strokeStyle = 'rgb(0,0,255)';
+  g.beginPath(); disc(448); disc(442, true); g.fill();
+  g.globalCompositeOperation = 'source-over';
+  // Each point covers the joints of the points under it.
+  g.fillStyle = 'rgb(0,255,0)'; g.strokeStyle = 'rgb(255,255,0)'; g.lineWidth = 4;
+  for (const k of pieces) {
+    poly(g, [k[1], k[2], k[0], k[3]]); g.fill();
+    halves(k).forEach(h => { poly(g, h); g.stroke(); });
+  }
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = 'rgb(0,0,255)';
+  g.beginPath(); disc(42); disc(16, true); g.fill();
+  letters();
   g.restore();
 }
 const PICS = {
-  // The patio draws its diamond in the bake; its picture is the glyph, or blank.
-  patio: { colour: (g, r) => glyphInlay(g, false, r), data: (g, r) => glyphInlay(g, true, r) },
+  patio: { colour: (g, r) => compass(g, false, r), data: (g, r) => compass(g, true, r) },
   deck: { colour: () => {}, data: treasure },
   pool: { colour: (g, r) => octopus(g, false, r), data: (g, r) => { g.globalCompositeOperation = 'lighter'; octopus(g, true, r); } },
   mosaic: { colour: dogPic, data: g => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(60, 140, 880, 720); } },
@@ -4056,8 +4118,8 @@ function ecceHomo(g) {
   g.globalAlpha = 1;
 }
 function drawPicture(k) {
-  // Dev ?glyph shows the floor glyph every time.
-  glyphShow = (DEV && new URLSearchParams(location.search).has('glyph')) || Math.random() < 0.5;
+  // Dev ?compass shows the patio's compass every time.
+  pieceShow = (DEV && new URLSearchParams(location.search).has('compass')) || Math.random() < 0.5;
   const cv = document.createElement('canvas');
   cv.width = PN * 2;
   cv.height = PN;
@@ -4123,6 +4185,7 @@ function bakeFloor() {
   gl.uniform1f(bakeP.u('uPx'), world[2] / bake.w);
   gl.uniform3fv(bakeP.u('uPal'), s.floorLin);
   gl.uniform3f(bakeP.u('uPicR'), ...picR);
+  gl.uniform1f(bakeP.u('uPiece'), pieceShow ? 1 : 0);
   bind(0, picTex);
   gl.uniform1i(bakeP.u('uPic'), 0);
   tri();
