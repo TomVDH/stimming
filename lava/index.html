@@ -195,11 +195,13 @@ let tanF = 0.23, lens = 0;
 const NEAR = { pos: [...CAM.pos], at: [...CAM.at] };
 const view = { far: false, tw: null };
 // Aim the live camera; hit tests and the shader read these arrays.
-function aimCam(pos, at) {
+function aimCam(pos, at, roll = 0) {
   CAM.pos = pos;
   CAM.at = at;
-  const z = norm3(sub3(at, pos)), x = norm3(cross3(z, [0, 1, 0])), y = cross3(x, z);
-  for (let i = 0; i < 3; i++) { CZ[i] = z[i]; CX[i] = x[i]; CY[i] = y[i]; }
+  const z = norm3(sub3(at, pos)), x0 = norm3(cross3(z, [0, 1, 0])), y0 = cross3(x0, z);
+  // A roll turns the picture about the view axis; hit tests read the same basis.
+  const c = Math.cos(roll), s = Math.sin(roll);
+  for (let i = 0; i < 3; i++) { CZ[i] = z[i]; CX[i] = c * x0[i] + s * y0[i]; CY[i] = c * y0[i] - s * x0[i]; }
 }
 // The key light comes from the upper left, in front.
 const KEY = norm3([-0.5, 0.72, 0.6]);
@@ -1070,29 +1072,29 @@ const angleAt = (px, py) => { const [ox, oy] = pivotPx(); return Math.atan2(oy -
 // The lamp stays inside the far frame and left of the book card.
 function farSpan() {
   const hw = (tanF * Math.hypot(...sub3(CAM.pos, CAM.at)) * W) / H;
-  return [Math.max(CAM.at[0] - hw + 0.3, -1.6), Math.min(CAM.at[0] + hw - 0.3, 0.62)];
+  return [Math.max(CAM.at[0] - hw + 0.38, -1.6), Math.min(CAM.at[0] + hw - 0.38, 0.62)];
 }
 
 /* ---------- the far room: a few cards, painted once into one atlas ---------- */
 const AT = 1024;
 // Tiles in atlas pixels: x, y, width, height. Each keeps a clear margin.
+// Each tile matches its card's aspect, so round things stay round.
 const TILE = {
-  curtain: [0, 0, 256, 512], window: [256, 0, 448, 512], books: [704, 0, 320, 256], spine: [704, 256, 128, 256],
-  chair: [896, 256, 128, 512], plant: [0, 512, 384, 512], bed: [384, 512, 512, 400], cable: [512, 912, 512, 112],
+  curtain: [0, 0, 192, 512], window: [256, 0, 448, 512], books: [704, 0, 320, 256], frame: [704, 256, 192, 224],
+  plant: [0, 512, 384, 512], bed: [384, 512, 512, 400], mug: [512, 912, 224, 112],
 };
 // Kind 1 shows the night in its glass, 2 takes a moon rim, 3 sits in front of the lamp, soft.
 // A card is: tile, kind, centre x, centre y, half width, half height, z, tint.
 // A negative half width flips the card. Back cards run far to near, then the front cards.
 const CARDS = [
-  ['window', 1, 3.3, 2.3, 0.95, 1.2, -3.38, [1, 1, 1]],
-  ['curtain', 2, 1.8, 2.6, 0.6, 1.6, -3.32, [0.55, 0.68, 0.85]],
-  ['curtain', 2, 4.75, 2.6, -0.6, 1.6, -3.32, [0.55, 0.68, 0.85]],
+  ['window', 1, 3.3, 2.3, 1.05, 1.2, -3.38, [1, 1, 1]],
+  ['frame', 0, 0.55, 2.25, 0.6, 0.7, -3.36, [0.95, 0.9, 0.85]],
+  ['curtain', 2, 1.75, 2.6, 0.6, 1.6, -3.32, [0.55, 0.68, 0.85]],
+  ['curtain', 2, 4.85, 2.6, -0.6, 1.6, -3.32, [0.55, 0.68, 0.85]],
   ['bed', 0, 4.4, -0.55, 1.3, 1.05, -2.9, [0.8, 0.85, 1.0]],
-  ['chair', 0, -1.1, 0.0, 0.4, 1.6, -2.4, [0.9, 0.8, 0.7]],
-  ['plant', 0, 3.0, 0.78, 0.6, 0.8, -1.5, [0.55, 0.9, 0.6]],
-  ['books', 0, 1.5, 0.35, 0.5, 0.4, -1.1, [1.0, 0.8, 0.7]],
-  ['spine', 3, -0.7, 0.5, 0.25, 0.5, 2.6, [0.8, 0.7, 0.9]],
-  ['cable', 3, 2.4, 0.2, 1.2, 0.26, 3.0, [0.7, 0.7, 0.7]],
+  ['plant', 0, 3.0, 0.8, 0.6, 0.8, -1.5, [0.62, 0.9, 0.66]],
+  ['books', 0, 1.5, 0.4, 0.5, 0.4, -1.1, [1.0, 0.85, 0.75]],
+  ['mug', 3, 3.05, 0.2, 0.28, 0.14, 3.0, [1.0, 0.9, 0.8]],
 ];
 const CARD_BACK = 7;
 const gf = n => (Number.isInteger(n) ? `${n}.0` : String(n));
@@ -1113,20 +1115,67 @@ const vec3 CC[FNC] = vec3[FNC](${arr('vec3', c => `vec3(${c[7].map(gf).join(', '
 // A seeded hash keeps the painted leaves the same on every run.
 const rnd = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 // Albedo sits in red, the window glass in green, coverage in alpha.
+// Every tile paints on its own layer, so masks and shadows stay inside it.
 function paintAtlas() {
   const cv = document.createElement('canvas');
   cv.width = cv.height = AT;
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  const gr = v => `rgb(${Math.round(v)},0,0)`;
+  const main = cv.getContext('2d', { willReadFrequently: true });
+  let g = main;
+  const gr = (v, a = 1) => `rgba(${Math.round(v)},0,0,${a})`;
+  const cl = v => Math.max(0, Math.min(255, v));
+  const grad = (x0, y0, x1, y1, stops) => {
+    const gd = g.createLinearGradient(x0, y0, x1, y1);
+    for (const [t, v, a = 1] of stops) gd.addColorStop(t, gr(cl(v), a));
+    return gd;
+  };
+  const rr = (x, y, w, h, r) => {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  };
+  // A blurred shadow is the cheap contact shade under every object.
+  const drop = (a, blur, dx, dy) => {
+    g.shadowColor = `rgba(0,0,0,${a})`;
+    g.shadowBlur = blur;
+    g.shadowOffsetX = dx;
+    g.shadowOffsetY = dy;
+  };
+  const nodrop = () => {
+    g.shadowColor = 'rgba(0,0,0,0)';
+    g.shadowBlur = 0;
+    g.shadowOffsetX = g.shadowOffsetY = 0;
+  };
+  // One noise tile gives cloth, wood and glaze a fine grain.
+  const nz = document.createElement('canvas');
+  nz.width = nz.height = 96;
+  const nq = nz.getContext('2d'), ni = nq.createImageData(96, 96);
+  for (let i = 0; i < 96 * 96; i++) {
+    ni.data[i * 4] = rnd(i * 1.31 + 7) > 0.5 ? 255 : 0;
+    ni.data[i * 4 + 3] = Math.round(255 * rnd(i * 0.77 + 91));
+  }
+  nq.putImageData(ni, 0, 0);
+  // Source-atop keeps the grain on painted pixels only.
+  const speckle = a => {
+    g.save();
+    g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = a;
+    g.fillStyle = g.createPattern(nz, 'repeat');
+    g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+    g.restore();
+  };
   const tile = (name, draw) => {
     const [x, y, w, h] = TILE[name];
-    g.save();
-    g.beginPath();
-    g.rect(x, y, w, h);
-    g.clip();
-    g.translate(x, y);
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    g = c.getContext('2d');
     draw(w, h);
-    g.restore();
+    main.drawImage(c, x, y);
+    g = main;
   };
   const shade = (w, h, a) => {
     const gd = g.createLinearGradient(0, 0, 0, h);
@@ -1135,78 +1184,383 @@ function paintAtlas() {
     g.fillStyle = gd;
     g.fillRect(0, 0, w, h);
   };
-  // The inner edge sags in long gathered curves; the hem scallops.
+
+  // Gathered folds hang from a rod. The inner edge fades, so no rim line can crawl.
   tile('curtain', (w, h) => {
-    g.beginPath();
-    g.moveTo(24, 20);
-    g.lineTo(w - 24, 20);
-    for (let y = 20; y <= h - 40; y += 8) g.lineTo(w - 30 - 14 * Math.sin(y * 0.021) - 6 * Math.sin(y * 0.09 + 1), y);
-    for (let x = w - 30; x >= 24; x -= 6) g.lineTo(x, h - 34 - 10 * Math.abs(Math.sin(x * 0.06)));
-    g.closePath();
-    g.clip();
-    for (let x = 0; x < w; x += 3) {
-      g.fillStyle = gr(50 + 80 * (0.5 + 0.5 * Math.sin(x * 0.2 + 1.3 * Math.sin(x * 0.037))));
-      g.fillRect(x, 0, 3, h);
+    const fold = x => {
+      const s = 0.5 + 0.5 * Math.sin(x * 0.17 + 1.7 * Math.sin(x * 0.045) + 0.5 * Math.sin(x * 0.013 + 2));
+      return s * s * (3 - 2 * s);
+    };
+    const top = 20, hem = h - 44;
+    for (let x = 0; x < w; x += 2) {
+      const v = 30 + 74 * fold(x) + 10 * fold(x * 2.3 + 9);
+      g.fillStyle = grad(0, top, 0, h, [[0, v * 0.5], [0.1, v * 0.8], [0.45, v], [0.9, v * 0.82], [1, v * 0.7]]);
+      g.fillRect(x, top, 2.3, h - top);
     }
-    shade(w, h, 0.45);
-  });
-  // Six panes; the green channel marks the glass.
-  tile('window', (w, h) => {
-    g.fillStyle = gr(95);
-    g.fillRect(0, 0, w, h);
-    const pw = (w - 52) / 2, ph = (h - 72) / 3;
-    g.fillStyle = 'rgb(0,255,0)';
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) g.fillRect(20 + c * (pw + 12), 20 + r * (ph + 12), pw, ph);
-    g.fillStyle = gr(140);
-    g.fillRect(0, h - 28, w, 28);
-  });
-  tile('books', (w, h) => {
-    let y = h - 20;
-    [[250, 44, 70], [222, 38, 100], [262, 48, 60], [200, 40, 85]].forEach(([bw, bh, v], i) => {
-      const x = 30 + ((i * 37) % 40);
-      y -= bh;
-      g.fillStyle = gr(v);
-      g.fillRect(x, y, bw, bh);
-      g.fillStyle = gr(v * 0.55);
-      g.fillRect(x + 14, y, 6, bh);
-      g.fillRect(x + bw - 26, y, 6, bh);
-      g.fillStyle = gr(v + 80);
-      g.fillRect(x + bw * 0.4, y + bh * 0.3, bw * 0.2, bh * 0.4);
-    });
-  });
-  tile('plant', (w, h) => {
-    const bx = w / 2, by = h - 120;
-    g.fillStyle = gr(64);
+    // The hem is a doubled band under a stitch line.
+    g.fillStyle = gr(0, 0.34);
+    g.fillRect(0, hem, w, 3);
+    g.fillStyle = gr(190, 0.1);
+    g.fillRect(0, hem + 3, w, 2);
+    g.fillStyle = grad(0, hem + 3, 0, h, [[0, 0, 0], [1, 0, 0.3]]);
+    g.fillRect(0, hem + 3, w, h - hem);
+    // Erase the hem scallops, then fade the two long edges.
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000';
     g.beginPath();
-    g.moveTo(bx - 70, by);
-    g.lineTo(bx + 70, by);
-    g.lineTo(bx + 52, h - 20);
-    g.lineTo(bx - 52, h - 20);
+    g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 3) g.lineTo(x, h - 22 + 9 * (1 - fold(x * 0.9 + 20)));
+    g.lineTo(w, h);
     g.closePath();
     g.fill();
-    g.fillStyle = gr(96);
-    g.fillRect(bx - 78, by - 8, 156, 18);
-    for (let i = 0; i < 17; i++) {
-      const a = (i / 16 - 0.5) * 1.6 + 0.2 * Math.sin(i * 3.1), len = 110 + 110 * rnd(i + 1);
-      const dx = Math.sin(a), dy = -Math.cos(a), cx = bx + dx * len * 0.55, cy = by + dy * len * 0.55;
-      g.strokeStyle = gr(50);
-      g.lineWidth = 4;
+    g.fillStyle = grad(w - 38, 0, w - 20, 0, [[0, 0, 0], [1, 0, 1]]);
+    g.fillRect(w - 38, 0, 18, h);
+    g.fillStyle = '#000';
+    g.fillRect(w - 20, 0, 20, h);
+    g.fillStyle = grad(8, 0, 16, 0, [[0, 0, 1], [1, 0, 0]]);
+    g.fillRect(8, 0, 8, h);
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, 8, h);
+    g.globalCompositeOperation = 'source-over';
+    speckle(0.1);
+    // Each ring pulls a dark pleat from the rod.
+    for (let x = 18; x < w - 24; x += 21) {
+      g.fillStyle = grad(0, top, 0, top + 70, [[0, 0, 0.4], [1, 0, 0]]);
+      g.fillRect(x - 3, top, 6, 70);
+    }
+    drop(0.6, 7, 0, 5);
+    g.fillStyle = grad(0, 5, 0, 17, [[0, 70], [0.3, 205], [0.55, 120], [1, 36]]);
+    rr(2, 5, w - 4, 12, 5);
+    g.fill();
+    nodrop();
+    const fg = g.createRadialGradient(w - 16, 8, 1, w - 14, 11, 11);
+    fg.addColorStop(0, gr(235));
+    fg.addColorStop(0.5, gr(100));
+    fg.addColorStop(1, gr(24));
+    g.fillStyle = fg;
+    g.beginPath();
+    g.arc(w - 13, 11, 10, 0, TAU);
+    g.fill();
+    g.strokeStyle = gr(150, 0.85);
+    g.lineWidth = 2;
+    for (let x = 18; x < w - 24; x += 21) {
       g.beginPath();
-      g.moveTo(bx, by);
-      g.quadraticCurveTo(bx + dx * len * 0.2, by + dy * len * 0.45, cx, cy);
-      g.stroke();
-      g.fillStyle = gr(58 + 50 * rnd(i + 5));
-      g.beginPath();
-      g.ellipse(cx + dx * len * 0.2, cy + dy * len * 0.2, len * 0.28, 20 + 12 * rnd(i + 9), Math.atan2(dy, dx), 0, TAU);
-      g.fill();
-      g.strokeStyle = gr(130);
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(cx - dx * len * 0.08, cy - dy * len * 0.08);
-      g.lineTo(cx + dx * len * 0.48, cy + dy * len * 0.48);
+      g.ellipse(x, 11, 3.2, 9.5, 0, 0, TAU);
       g.stroke();
     }
   });
+
+  // Six panes in a casing, with a reveal and a sill. Green marks the glass.
+  tile('window', (w, h) => {
+    // The casing and head ledge cast a soft shadow on the wall.
+    drop(0.55, 14, 1, 5);
+    g.fillStyle = grad(16, 0, w - 16, 0, [[0, 122], [0.5, 104], [1, 82]]);
+    g.fillRect(16, 22, w - 32, 422);
+    g.fillRect(9, 9, w - 18, 14);
+    nodrop();
+    g.fillStyle = gr(190, 0.7);
+    g.fillRect(9, 9, w - 18, 2);
+    g.fillStyle = gr(0, 0.45);
+    g.fillRect(9, 21, w - 18, 2);
+    g.fillStyle = gr(180, 0.45);
+    g.fillRect(16, 23, 2, 421);
+    g.fillStyle = gr(0, 0.5);
+    g.fillRect(w - 18, 23, 2, 421);
+    // The opening is deep: the top shows its underside, the right jamb its inner face.
+    g.fillStyle = gr(24);
+    g.fillRect(42, 46, 364, 372);
+    g.fillStyle = grad(0, 46, 0, 66, [[0, 12], [1, 44]]);
+    g.fillRect(42, 46, 364, 20);
+    g.fillStyle = grad(390, 0, 406, 0, [[0, 64], [1, 28]]);
+    g.fillRect(390, 46, 16, 372);
+    g.fillStyle = grad(42, 0, 390, 0, [[0, 114], [1, 92]]);
+    g.fillRect(42, 66, 348, 352);
+    const pw = 157, ph = 104;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 2; c++) {
+        const x = 54 + c * (pw + 10), y = 78 + r * (ph + 8);
+        // The glass stays dim, so the lamp owns the light.
+        g.fillStyle = `rgb(0,${Math.round(210 + 20 * rnd(r * 2 + c + 3))},0)`;
+        g.fillRect(x, y, pw, ph);
+        const sh = g.createLinearGradient(x, y, x + pw, y + ph);
+        sh.addColorStop(0, 'rgba(0,0,0,0)');
+        sh.addColorStop(1, 'rgba(0,0,0,0.16)');
+        g.fillStyle = sh;
+        g.fillRect(x, y, pw, ph);
+        g.fillStyle = gr(160, 0.45);
+        g.fillRect(x, y, pw, 3);
+        g.fillRect(x, y, 3, ph);
+        g.fillStyle = gr(0, 0.5);
+        g.fillRect(x, y + ph - 3, pw, 3);
+        g.fillRect(x + pw - 3, y, 3, ph);
+      }
+    }
+    // The bars catch a thin light on their lamp side.
+    g.fillStyle = gr(170, 0.6);
+    g.fillRect(54 + pw, 78, 1.5, 328);
+    g.fillRect(54, 78 + ph, 324, 1.5);
+    g.fillRect(54, 78 + 2 * ph + 8, 324, 1.5);
+    g.fillStyle = gr(0, 0.5);
+    g.fillRect(54 + pw + 8.5, 78, 1.5, 328);
+    g.fillRect(54, 78 + ph + 6.5, 324, 1.5);
+    g.fillRect(54, 78 + 2 * ph + 14.5, 324, 1.5);
+    // The sill front is below the eye, so only its nose takes the moon.
+    drop(0.6, 10, 0, 6);
+    g.fillStyle = grad(0, 440, 0, 472, [[0, 178], [0.1, 150], [0.5, 100], [1, 58]]);
+    rr(4, 440, w - 8, 32, 3);
+    g.fill();
+    nodrop();
+    g.fillStyle = gr(215, 0.55);
+    g.fillRect(8, 441, w - 16, 2);
+    drop(0.6, 8, 0, 5);
+    g.fillStyle = grad(0, 472, 0, 492, [[0, 46], [1, 22]]);
+    g.fillRect(26, 472, w - 52, 20);
+    nodrop();
+  });
+
+  // A framed night print: dark wood, a pale mat, glass with a glare.
+  tile('frame', (w, h) => {
+    const x0 = 30, y0 = 26, fw = 132, fh = 168;
+    // The lamp is low and to the left, so the shadow falls up and right.
+    drop(0.6, 10, 4, -3);
+    g.fillStyle = grad(x0, 0, x0 + fw, 0, [[0, 92], [1, 52]]);
+    g.fillRect(x0, y0, fw, fh);
+    nodrop();
+    g.fillStyle = gr(165, 0.55);
+    g.fillRect(x0, y0, fw, 2);
+    g.fillRect(x0, y0, 2, fh);
+    g.fillStyle = gr(0, 0.5);
+    g.fillRect(x0, y0 + fh - 2, fw, 2);
+    g.fillRect(x0 + fw - 2, y0, 2, fh);
+    g.fillStyle = gr(26);
+    g.fillRect(x0 + 10, y0 + 10, fw - 20, fh - 20);
+    g.fillStyle = grad(x0, y0, x0 + fw, y0 + fh, [[0, 176], [1, 148]]);
+    g.fillRect(x0 + 12, y0 + 12, fw - 24, fh - 24);
+    const ax = x0 + 30, ay = y0 + 30, aw = fw - 60, ah = fh - 60;
+    g.save();
+    g.beginPath();
+    g.rect(ax, ay, aw, ah);
+    g.clip();
+    g.fillStyle = grad(0, ay, 0, ay + ah, [[0, 34], [0.6, 78], [1, 52]]);
+    g.fillRect(ax, ay, aw, ah);
+    const mx = ax + aw * 0.68, my = ay + ah * 0.28;
+    const mg = g.createRadialGradient(mx, my, 0, mx, my, 34);
+    mg.addColorStop(0, gr(245));
+    mg.addColorStop(0.2, gr(225));
+    mg.addColorStop(0.24, gr(130, 0.45));
+    mg.addColorStop(1, gr(130, 0));
+    g.fillStyle = mg;
+    g.fillRect(ax, ay, aw, ah);
+    g.fillStyle = gr(22);
+    g.beginPath();
+    g.moveTo(ax, ay + ah * 0.7);
+    g.bezierCurveTo(ax + aw * 0.3, ay + ah * 0.48, ax + aw * 0.5, ay + ah * 0.85, ax + aw, ay + ah * 0.6);
+    g.lineTo(ax + aw, ay + ah);
+    g.lineTo(ax, ay + ah);
+    g.fill();
+    g.fillStyle = gr(10);
+    g.beginPath();
+    g.moveTo(ax, ay + ah * 0.88);
+    g.bezierCurveTo(ax + aw * 0.4, ay + ah * 0.7, ax + aw * 0.6, ay + ah * 0.98, ax + aw, ay + ah * 0.85);
+    g.lineTo(ax + aw, ay + ah);
+    g.lineTo(ax, ay + ah);
+    g.fill();
+    g.restore();
+    // The mat cut shades the print's top and left edge.
+    g.fillStyle = gr(0, 0.45);
+    g.fillRect(ax, ay, aw, 3);
+    g.fillRect(ax, ay, 3, ah);
+    g.fillStyle = grad(x0, y0, x0 + fw * 0.7, y0 + fh * 0.7, [[0, 255, 0.14], [0.35, 255, 0.05], [0.5, 255, 0]]);
+    g.fillRect(x0 + 12, y0 + 12, fw - 24, fh - 24);
+    speckle(0.08);
+  });
+
+  // Five books: spines and page blocks face the room, the top one lies askew.
+  tile('books', (w, h) => {
+    const base = 253;
+    // A cloth spine is round: bright on top, dark underneath.
+    const spine = (x, y, bw, bh, v, tl, paper) => {
+      drop(0.55, 7, 3, 4);
+      g.fillStyle = gr(v);
+      rr(x, y, bw, bh, 3);
+      g.fill();
+      nodrop();
+      g.fillStyle = grad(0, y, 0, y + bh, [[0, v * 1.5], [0.15, v * 1.3], [0.5, v * 0.85], [1, v * 0.4]]);
+      rr(x, y, bw, bh, 3);
+      g.fill();
+      g.fillStyle = gr(0, 0.3);
+      g.fillRect(x, y, 3, bh);
+      g.fillRect(x + bw - 3, y, 3, bh);
+      for (const f of paper ? [] : [0.14, 0.4, 0.62, 0.86]) {
+        g.fillStyle = gr(0, 0.28);
+        g.fillRect(x + bw * f, y + 1, 2, bh - 2);
+        g.fillStyle = gr(v * 1.9, 0.25);
+        g.fillRect(x + bw * f + 2, y + 1, 1, bh - 2);
+      }
+      if (paper) {
+        // A paperback has a colour band and white creases down its spine.
+        g.fillStyle = gr(60, 0.85);
+        g.fillRect(x + bw * 0.08, y + 4, bw * 0.84, 5);
+        g.fillStyle = gr(250, 0.3);
+        for (const f of [0.3, 0.55, 0.8]) g.fillRect(x + bw * f, y + 2, 1, bh - 4);
+      }
+      // Thin bright lines stand for lettering.
+      g.fillStyle = gr(Math.min(255, v * 2.6 + 50), 0.55);
+      g.fillRect(x + bw * 0.2, y + bh * 0.42, bw * tl, 2);
+      g.fillRect(x + bw * 0.2, y + bh * 0.62, bw * tl * 0.5, 1.5);
+    };
+    // A page block shows pale leaves between two boards.
+    const pages = (x, y, bw, bh, v) => {
+      drop(0.55, 7, 3, 4);
+      g.fillStyle = gr(v);
+      rr(x, y, bw, bh, 2);
+      g.fill();
+      nodrop();
+      g.fillStyle = grad(0, y, 0, y + bh, [[0, v * 1.4], [1, v * 0.6]]);
+      rr(x, y, bw, bh, 2);
+      g.fill();
+      const px = x + 3, pw = bw - 6, py = y + 5, ph = bh - 10;
+      g.fillStyle = grad(0, py, 0, py + ph, [[0, 205], [0.5, 170], [1, 120]]);
+      g.fillRect(px, py, pw, ph);
+      for (let yy = py + 2; yy < py + ph; yy += 2.2) {
+        g.fillStyle = gr(0, 0.1 + 0.08 * rnd(yy));
+        g.fillRect(px, yy, pw, 0.8);
+      }
+      g.fillStyle = grad(px, 0, px + pw, 0, [[0, 0, 0.35], [0.06, 0, 0], [0.94, 0, 0], [1, 0, 0.45]]);
+      g.fillRect(px, py, pw, ph);
+      g.fillStyle = gr(0, 0.35);
+      g.fillRect(px, py, pw, 2);
+    };
+    spine(26, base - 44, 262, 44, 70, 0.45);
+    pages(40, base - 82, 236, 38, 96);
+    spine(22, base - 112, 226, 30, 138, 0.4, true);
+    pages(52, base - 152, 206, 40, 62);
+    g.save();
+    g.translate(155, base - 152);
+    g.rotate(-0.05);
+    spine(-85, -32, 170, 32, 108, 0.5);
+    g.restore();
+    // The lowest book sits on the desk, so its foot is dark.
+    g.fillStyle = grad(0, base - 12, 0, base, [[0, 0, 0], [1, 0, 0.55]]);
+    g.fillRect(26, base - 12, 262, 12);
+    speckle(0.1);
+  });
+
+  // A pothos in a glazed pot: overlapping heart leaves, a few edged by the lamp.
+  tile('plant', (w, h) => {
+    const rim = 388, base = h - 4;
+    const body = () => {
+      g.beginPath();
+      g.moveTo(124, rim + 18);
+      g.bezierCurveTo(122, rim + 70, 134, base - 18, 140, base);
+      g.lineTo(244, base);
+      g.bezierCurveTo(250, base - 18, 262, rim + 70, 260, rim + 18);
+      g.closePath();
+    };
+    drop(0.5, 8, 2, 3);
+    body();
+    g.fillStyle = gr(70);
+    g.fill();
+    nodrop();
+    body();
+    g.fillStyle = grad(120, 0, 262, 0, [[0, 168], [0.18, 150], [0.45, 96], [0.8, 50], [1, 26]]);
+    g.fill();
+    g.save();
+    body();
+    g.clip();
+    g.fillStyle = grad(136, 0, 164, 0, [[0, 255, 0], [0.4, 255, 0.22], [1, 255, 0]]);
+    g.fillRect(130, rim + 20, 34, base - rim);
+    g.fillStyle = grad(0, rim + 18, 0, rim + 54, [[0, 0, 0.55], [1, 0, 0]]);
+    g.fillRect(100, rim + 18, 190, 40);
+    g.fillStyle = grad(0, base - 26, 0, base, [[0, 0, 0], [1, 0, 0.55]]);
+    g.fillRect(100, base - 26, 190, 26);
+    g.restore();
+    drop(0.5, 5, 0, 3);
+    g.fillStyle = grad(106, 0, 278, 0, [[0, 185], [0.2, 160], [0.5, 110], [0.85, 60], [1, 36]]);
+    rr(106, rim - 2, 172, 24, 7);
+    g.fill();
+    nodrop();
+    g.fillStyle = grad(106, 0, 278, 0, [[0, 255, 0.8], [0.5, 220, 0.25], [1, 200, 0]]);
+    g.fillRect(112, rim - 1, 160, 2);
+    g.fillStyle = gr(0, 0.35);
+    g.fillRect(110, rim + 19, 164, 2);
+    // One leaf: ovate, a midrib, side veins, a lit side toward the lamp.
+    const leaf = (x, y, a, L, v, edge) => {
+      const Wd = L * 0.48;
+      const path = () => {
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.bezierCurveTo(Wd * 1.25, -L * 0.12, Wd * 0.95, -L * 0.72, 0, -L);
+        g.bezierCurveTo(-Wd * 0.95, -L * 0.72, -Wd * 1.25, -L * 0.12, 0, 0);
+        g.closePath();
+      };
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      // The lamp is at the left, so its direction in the leaf frame turns with the leaf.
+      const dx = -Math.cos(a), dy = Math.sin(a), cy = -L * 0.5;
+      drop(0.6, 6, 2, 3);
+      path();
+      g.fillStyle = grad(dx * Wd, cy + dy * Wd, -dx * Wd, cy - dy * Wd, [[0, v * 1.5], [0.5, v], [1, v * 0.5]]);
+      g.fill();
+      nodrop();
+      g.lineCap = 'round';
+      g.strokeStyle = gr(v * 1.7, 0.5);
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(0, -L * 0.03);
+      g.quadraticCurveTo(L * 0.03, -L * 0.5, 0, -L * 0.9);
+      g.stroke();
+      g.strokeStyle = gr(v * 1.5, 0.22);
+      g.lineWidth = 1;
+      for (let j = 1; j <= 3; j++) {
+        const t = j * 0.2;
+        g.beginPath();
+        g.moveTo(0, -L * t);
+        g.lineTo(Wd * 0.7, -L * (t + 0.18));
+        g.moveTo(0, -L * t);
+        g.lineTo(-Wd * 0.7, -L * (t + 0.18));
+        g.stroke();
+      }
+      if (edge) {
+        g.strokeStyle = grad(dx * Wd, cy + dy * Wd, -dx * Wd, cy - dy * Wd, [[0, 225, 0.85], [0.4, 225, 0]]);
+        g.lineWidth = 1.8;
+        path();
+        g.stroke();
+      }
+      g.restore();
+    };
+    // Stems arch up from the pot or trail over its rim. Each is: start, bend, end, depth.
+    const stems = [
+      [186, 392, 140, 250, 104, 110, 0], [198, 392, 250, 230, 292, 84, 0], [192, 392, 180, 220, 196, 46, 1],
+      [176, 394, 110, 300, 52, 250, 1], [208, 394, 276, 310, 336, 262, 1],
+      [164, 398, 84, 382, 70, 474, 2], [222, 398, 304, 388, 318, 470, 2], [190, 396, 168, 300, 150, 168, 2],
+    ];
+    const leaves = [];
+    stems.forEach(([x0, y0, cx, cy, x1, y1, ly], si) => {
+      g.strokeStyle = gr(30 + 14 * ly);
+      g.lineWidth = 3.5;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.quadraticCurveTo(cx, cy, x1, y1);
+      g.stroke();
+      for (let k = 0; k < 5; k++) {
+        const t = 0.3 + 0.7 * k / 4, u = 1 - t, r = rnd(si * 11 + k * 3 + 1);
+        const px = u * u * x0 + 2 * u * t * cx + t * t * x1, py = u * u * y0 + 2 * u * t * cy + t * t * y1;
+        const tx = 2 * u * (cx - x0) + 2 * t * (x1 - cx), ty = 2 * u * (cy - y0) + 2 * t * (y1 - cy);
+        const side = k === 4 ? 0 : (k % 2 ? 1 : -1);
+        const phi = Math.atan2(ty, tx) + side * 0.8;
+        leaves.push({
+          x: px, y: py, a: phi + Math.PI / 2, L: (74 - 8 * k) * (0.85 + 0.3 * r),
+          v: 44 + 30 * ly + 22 * r, edge: rnd(si * 7 + k + 40) > 0.55, z: ly * 10 + r * 9,
+        });
+      }
+    });
+    leaves.sort((p, q) => p.z - q.z);
+    for (const l of leaves) leaf(l.x, l.y, l.a, l.L, l.v, l.edge);
+    speckle(0.07);
+  });
+
   // The duvet hangs over the side; a pillow rests on its top.
   tile('bed', (w, h) => {
     g.fillStyle = gr(30);
@@ -1241,7 +1595,7 @@ function paintAtlas() {
       g.stroke();
     }
     g.restore();
-    g.fillStyle = gr(165);
+    g.fillStyle = grad(0, 82, 0, 158, [[0, 190], [1, 120]]);
     g.beginPath();
     g.ellipse(120, 120, 95, 38, -0.06, 0, TAU);
     g.fill();
@@ -1251,48 +1605,26 @@ function paintAtlas() {
     g.moveTo(40, 122);
     g.quadraticCurveTo(120, 100, 200, 122);
     g.stroke();
+    speckle(0.08);
   });
-  tile('chair', (w, h) => {
-    g.fillStyle = gr(46);
-    g.fillRect(26, 24, 14, h - 48);
-    g.fillRect(w - 40, 24, 14, h - 48);
-    g.beginPath();
-    g.moveTo(20, 40);
-    g.quadraticCurveTo(w / 2, 10, w - 20, 40);
-    g.lineTo(w - 20, 74);
-    g.quadraticCurveTo(w / 2, 46, 20, 74);
-    g.closePath();
+
+  // A mug at the frame edge, so soft that only its mass and rim show.
+  tile('mug', (w, h) => {
+    g.fillStyle = grad(36, 0, 150, 0, [[0, 200], [0.3, 150], [0.7, 70], [1, 30]]);
+    rr(36, 16, 112, 92, 12);
     g.fill();
-    for (let i = 0; i < 4; i++) g.fillRect(40, 120 + i * 50, w - 80, 18);
-    g.fillRect(14, 360, w - 28, 26);
-    g.fillStyle = gr(95);
-    g.fillRect(37, 24, 3, h - 48);
-    g.fillRect(w - 29, 24, 3, h - 48);
-  });
-  tile('spine', (w, h) => {
-    g.fillStyle = gr(42);
-    g.fillRect(24, 16, w - 48, h - 24);
-    g.fillStyle = gr(95);
-    g.fillRect(24, 34, w - 48, 10);
-    g.fillRect(24, h - 40, w - 48, 10);
-    g.fillStyle = gr(80);
-    g.fillRect(40, 90, w - 80, 60);
-  });
-  tile('cable', () => {
-    g.lineCap = 'round';
-    g.strokeStyle = gr(40);
-    g.lineWidth = 14;
+    g.fillStyle = grad(36, 0, 148, 0, [[0, 230], [1, 90]]);
     g.beginPath();
-    g.moveTo(14, 30);
-    g.bezierCurveTo(140, 100, 300, 10, 430, 64);
+    g.ellipse(92, 18, 56, 6, 0, 0, TAU);
+    g.fill();
+    g.strokeStyle = grad(146, 0, 196, 0, [[0, 120], [1, 50]]);
+    g.lineWidth = 12;
+    g.beginPath();
+    g.moveTo(146, 34);
+    g.bezierCurveTo(196, 26, 196, 86, 146, 84);
     g.stroke();
-    g.fillStyle = gr(70);
-    g.fillRect(414, 40, 64, 40);
-    g.fillStyle = gr(110);
-    g.fillRect(478, 48, 20, 8);
-    g.fillRect(478, 64, 20, 8);
   });
-  return g.getImageData(0, 0, AT, AT).data;
+  return main.getImageData(0, 0, AT, AT).data;
 }
 let atlasTex = null, atlasDone = false;
 // A one-pixel stand-in keeps the sampler complete until the far view first opens.
@@ -1710,11 +2042,11 @@ vec4 cardAt(int i, vec3 ro, vec3 rd, float tMax, float lb) {
     vec3 sky = skyBase + moonPart * 0.2 + skStarField(d, uTime) * 0.9;
     lit = mix(lit + alb * MOONC * 0.4, sky * 0.2, tx.g);
   } else if (kd > 1.5 && kd < 2.5) {
-    // Cool moonlight rims the curtain edge that faces the window.
+    // Cool moonlight rims only the bright folds at the window edge.
     float du = 0.03 * sz.x;
     float a1 = textureLod(uAtlas, uv + vec2(du, 0.0), lod).a, a2 = textureLod(uAtlas, uv + vec2(2.0 * du, 0.0), lod).a;
     float rim = tx.a * (1.0 - 0.5 * (a1 + a2));
-    lit += vec3(0.30, 0.42, 0.85) * 0.05 * rim * (0.4 + 2.0 * tx.r) + alb * MOONC * 0.4;
+    lit += vec3(0.30, 0.42, 0.85) * 0.022 * rim * (0.2 + 4.0 * tx.r * tx.r) + alb * MOONC * 0.4;
   }
   return vec4(lit, tx.a);
 }
@@ -1749,7 +2081,7 @@ vec3 roomFar(vec3 ro, vec3 rd) {
   }
   if (!done) {
     vec3 W = ro + rd * tw;
-    col = vec3(0.2, 0.19, 0.185) * farLit(W, vec3(0.0, 0.0, 1.0), 0.0) * (0.85 + 0.3 * vnoise(W.xy * 3.0));
+    col = vec3(0.2, 0.19, 0.185) * farLit(W, vec3(0.0, 0.0, 1.0), 0.0) * (0.85 + 0.3 * vnoise(W.xy * 3.0)) * (0.95 + 0.1 * vnoise(W.xy * 40.0));
     // A trace of moon falls on the wall around the window.
     col += MOONC * exp(-length(W.xy - vec2(3.3, 2.3)) * 0.45);
   }
@@ -2153,12 +2485,12 @@ function frameLamp(w, h) {
   lens = (bot - top) / h - (0.62 - CAM.at[1]) / (t * CAMD);
 }
 // The far camera sits low and long: the lamp stands a third of the frame, left of centre.
-const FAR = { tan: 0.2, dist: 9, y: 0.22, half: 1.8, base: 0.16, side: 0.4 };
+const FAR = { tan: 0.2, dist: 9, y: 0.22, half: 1.8, base: 0.16, side: 0.4, roll: 0.122 };
 function farFrame(w, h) {
   const asp = Math.min(Math.max(w / h, 0.7), 2.4);
   // The desk line sits near the bottom; the camera looks slightly up.
   const cx = FAR.side * asp * FAR.half, cy = FAR.half * (1 - 2 * FAR.base);
-  aimCam([cx, FAR.y, FAR.dist], [cx, cy, 0]);
+  aimCam([cx, FAR.y, FAR.dist], [cx, cy, 0], FAR.roll);
   tanF = FAR.tan;
   lens = 0;
 }
