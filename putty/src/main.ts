@@ -56,20 +56,35 @@ const TYPE_KEY = 'stimming.putty.type';
 let type = (() => { try { return localStorage.getItem(TYPE_KEY) ?? 'thermal'; } catch { return 'thermal'; } })();
 if (!TYPES.some(t => t.value === type)) type = 'thermal';
 const typeNo = () => TYPES.findIndex(t => t.value === type);
+/* ---------- tools: what touches the putty ---------- */
+// The list order is the shader's uTool number.
+const TOOLS = [
+  { value: 'finger', label: 'Finger', dot: 'radial-gradient(circle, #f0b7a0, #a96a58)' },
+  { value: 'dryer', label: 'Hairdryer', dot: 'radial-gradient(circle, #ffd08a, #e0502a)' },
+  { value: 'ice', label: 'Ice pack', dot: 'radial-gradient(circle, #e8fbff, #3f8fd0)' },
+  { value: 'magnet', label: 'Magnet', dot: 'linear-gradient(90deg, #d8303a 50%, #c8ccd4 50%)' },
+];
+let tool = 'finger';
+const toolNo = () => TOOLS.findIndex(t => t.value === tool);
+// The tray draws `preview`, so each tile gets a swatch from its dot.
+const swatch = <T extends { dot: string }>(list: T[]) => list.map(t => ({ ...t,
+  preview: `<i style="display:block;width:100%;height:100%;background:${t.dot}"></i>` }));
 const trayOf = (verb: string) => ui.action(verb).tray as { toggle(): void } | null;
 // Handlers bind once the slab exists.
-const act: { pick: (v: string) => void; type: (v: string) => void; clear: () => void } = { pick() {}, type() {}, clear() {} };
+const act: { pick: (v: string) => void; type: (v: string) => void; tool: (v: string) => void; clear: () => void } = { pick() {}, type() {}, tool() {}, clear() {} };
 const ui = initPage({ id: 'putty', bar: {
   choice: { label: 'Putty', value: first, options: OPTS, onPick: v => act.pick(v) },
   actions: [
     { verb: 'type', label: 'Type', key: 'T', onPress: () => trayOf('type')?.toggle(),
-      tray: { ribbon: true, title: 'Type', options: TYPES, closeKey: 'T', get: () => type, onPick: v => act.type(v) } },
+      tray: { ribbon: true, title: 'Type', options: swatch(TYPES), closeKey: 'T', get: () => type, onPick: v => act.type(v) } },
+    { verb: 'tool', label: 'Tool', key: 'O', onPress: () => trayOf('tool')?.toggle(),
+      tray: { ribbon: true, title: 'Tool', options: swatch(TOOLS), closeKey: 'O', get: () => tool, onPick: v => act.tool(v) } },
     { verb: 'clear', key: 'C', onPress: () => act.clear() },
   ],
   quality: true,
-  keys: [['drag', 'smear the putty'], ['hold', 'press a handprint'], ['1-0', 'change the putty'], ['t', 'pick a type'], ['c', 'clear the putty']],
+  keys: [['drag', 'smear the putty'], ['hold', 'press a handprint'], ['1-0', 'change the putty'], ['t', 'pick a type'], ['o', 'pick a tool'], ['c', 'clear the putty']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['drag', 'Smear the putty'], ['click', 'Press a dent'], ['hold', 'Press a handprint'], ['1-0', 'Change the putty'], ['T', 'Pick a type'], ['C', 'Clear the putty']],
+  help: [['drag', 'Smear the putty'], ['click', 'Press a dent'], ['hold', 'Press a handprint'], ['1-0', 'Change the putty'], ['T', 'Pick a type'], ['O', 'Pick a tool'], ['C', 'Clear the putty']],
 } });
 
 mark('build');
@@ -130,6 +145,7 @@ uniform float uAspect, uDt, uCool, uYield, uDiff;
 uniform vec4 uSeg;
 uniform vec2 uVel, uFinger;
 uniform vec4 uHand;
+uniform float uTool;
 ${LIB}
 float slump(float d) { return sign(d) * max(abs(d) - uYield, 0.0) * 0.12; }
 void main() {
@@ -165,19 +181,34 @@ void main() {
     vec2 dv = p - (fa + ab * t);
     float dist = length(dv), rad = uFinger.x, q = dist / rad;
     float g = exp(-q * q);
-    // Putty under the finger moves with the finger.
-    v = mix(v, uVel, 1.0 - pow(1.0 - g * 0.85 * uFinger.y, k));
-    // The fingertip is a rigid dent; excess putty flows out of it.
-    float prof = 0.5 + 1.4 * q * q;
-    vec2 dir = dist > 1e-6 ? dv / dist : vec2(0.0);
-    // Putty behind the fingertip goes sideways, never back into the groove.
-    float seg = length(ab);
-    if (seg > 1e-6) { vec2 md = ab / seg; dir -= md * min(dot(dir, md), 0.0); }
-    v += dir * max(ms - prof, 0.0) * rad * 14.0 * uFinger.y * k;
-    // Skin warms by contact; a fast drag adds friction heat.
-    // Friction scales with speed, so a quick swipe still flips the dye.
-    float touch = exp(-q * q * 2.0);
-    heat += uDt * uFinger.y * (touch * 6.0 * max(1.2 - heat, 0.0) + g * 9.0 * length(uVel) * max(1.25 - heat, 0.0));
+    if (uTool < 0.5) {
+      // Putty under the finger moves with the finger.
+      v = mix(v, uVel, 1.0 - pow(1.0 - g * 0.85 * uFinger.y, k));
+      // The fingertip is a rigid dent; excess putty flows out of it.
+      float prof = 0.5 + 1.4 * q * q;
+      vec2 dir = dist > 1e-6 ? dv / dist : vec2(0.0);
+      // Putty behind the fingertip goes sideways, never back into the groove.
+      float seg = length(ab);
+      if (seg > 1e-6) { vec2 md = ab / seg; dir -= md * min(dot(dir, md), 0.0); }
+      v += dir * max(ms - prof, 0.0) * rad * 14.0 * uFinger.y * k;
+      // Skin warms by contact; a fast drag adds friction heat.
+      // Friction scales with speed, so a quick swipe still flips the dye.
+      float touch = exp(-q * q * 2.0);
+      heat += uDt * uFinger.y * (touch * 6.0 * max(1.2 - heat, 0.0) + g * 9.0 * length(uVel) * max(1.25 - heat, 0.0));
+    } else if (uTool < 1.5) {
+      // The hairdryer warms a wide patch and blows it outward a little.
+      float wide = exp(-q * q * 0.05);
+      heat += uDt * wide * 1.6 * max(1.2 - heat, 0.0);
+      v += (dist > 1e-6 ? dv / dist : vec2(0.0)) * wide * smoothstep(0.0, rad * 3.0, dist) * 0.003 * k;
+    } else if (uTool < 2.5) {
+      // The ice pack chills a wide patch below the resting heat.
+      float wide = exp(-q * q * 0.08);
+      heat = mix(heat, -0.6, 1.0 - pow(1.0 - 0.07 * wide, k));
+    } else {
+      // The magnet draws iron putty towards itself.
+      float reach = exp(-dist * dist / (22.0 * rad * rad));
+      v -= (dist > rad * 0.3 ? dv / dist : vec2(0.0)) * reach * 0.16 * k;
+    }
   }
 
   // The handprint presses the hand outline down and warms it.
@@ -196,7 +227,7 @@ void main() {
   }
 
   v /= max(1.0, length(v) / 3.0);
-  o = vec4(clamp(heat, 0.0, 1.25), clamp(m, 0.2, 2.6), v);
+  o = vec4(clamp(heat, -0.6, 1.25), clamp(m, 0.2, 2.6), v);
 }`;
 
 // A fresh slab: cold, at rest, with a faint low lumpiness.
@@ -226,6 +257,7 @@ uniform sampler2D uState;
 uniform vec2 uTexel, uShadow;
 uniform vec4 uSlab;
 uniform float uRad, uBevel, uDpr, uT0, uTexCss, uHeight, uType;
+uniform vec4 uTip;
 uniform vec3 uCold, uHot, uTable, uShade;
 ${LIB}
 float rbox(vec2 p, vec2 c, vec2 h, float r) {
@@ -362,8 +394,18 @@ void main() {
     }
     // Warm glow putty shines.
     pc += vec3(0.16, 1.0, 0.42) * emit * 0.8 * (0.85 + 0.15 * ao);
+    // Chilled putty grows a speckled frost.
+    float frost = smoothstep(0.02, 0.45, -hf) * (0.25 + 0.55 * vnoise(pc0 * 0.35) * vnoise(pc0 * 0.09 + 3.0) * 2.0);
+    pc = mix(pc, vec3(0.55, 0.72, 0.86) * (0.6 + 0.6 * wrap), clamp(frost, 0.0, 0.85));
     pc += (hash(floor(px / uDpr)) - 0.5) * 0.012;
     col = mix(col, pc, clamp(0.5 - sd, 0.0, 1.0));
+  }
+  if (uTip.w > 0.0) {
+    // The held tool shows its reach as a soft glow and a ring.
+    float d = length(px - uTip.xy);
+    vec3 tint = uTip.w < 1.5 ? vec3(1.0, 0.42, 0.12) : uTip.w < 2.5 ? vec3(0.45, 0.8, 1.0) : vec3(0.85, 0.86, 0.9);
+    float ring = 1.0 - smoothstep(0.8 * uDpr, 2.0 * uDpr, abs(d - uTip.z));
+    col += tint * (exp(-d * d / (uTip.z * uTip.z * 0.5)) * 0.14 + ring * 0.5);
   }
   o = vec4(encode(col), 1.0);
 }`;
@@ -473,14 +515,14 @@ const hand: { on: boolean; c: Vec2; amt: number } = { on: false, c: [0, 0], amt:
 const aspect = () => slab.w / slab.h;
 const handSize = () => 0.6 * Math.min(aspect(), 1);
 
-let hb = 0, quiet = 0;
+let hb = 0, quiet = 0, frosted = false;
 function step() {
   if (!targets) throw new Error('Targets are not initialized');
   const now = performance.now();
   // A finger that stops sending moves has no speed.
   if (now - F.t > 70) F.vel = [0, 0];
   // A still hold of 450 ms presses a handprint.
-  if (F.down && !hand.on && now - F.still > 450) {
+  if (F.down && tool === 'finger' && !hand.on && now - F.still > 450) {
     hand.on = true; hand.amt = 0;
     hand.c = [F.pos[0], F.pos[1] - 0.07 * handSize()];
     squelch();
@@ -510,7 +552,8 @@ function step() {
       F.last[0] + (F.at[0] - F.last[0]) * a, F.last[1] + (F.at[1] - F.last[1]) * a,
       F.last[0] + (F.at[0] - F.last[0]) * b, F.last[1] + (F.at[1] - F.last[1]) * b);
     gl.uniform2f(u.uVel, F.vel[0], F.vel[1]);
-    gl.uniform2f(u.uFinger, rad, press);
+    gl.uniform2f(u.uFinger, rad, press && (tool !== 'magnet' || type === 'magnetic') ? 1 : 0);
+    gl.uniform1f(u.uTool, toolNo());
     gl.uniform4f(u.uHand, hand.c[0], hand.c[1], handSize(), hand.on ? hand.amt : 0);
     draw();
     flip = 1 - flip;
@@ -518,6 +561,7 @@ function step() {
   F.last = [...F.at];
 
   // The heat bound decays at the slowest cooling rate.
+  if (F.down && tool === 'ice') frosted = true;
   if (F.down) { hb = 1.25; quiet = 0; } else { hb *= Math.exp(-DT * cool / TAU_MAX); quiet++; }
 }
 
@@ -535,6 +579,10 @@ function render() {
   gl.uniform1f(u.uDpr, sx);
   gl.uniform1f(u.uT0, T0);
   gl.uniform1f(u.uType, typeNo());
+  // The tool ring follows the pointer while it is down.
+  const held = F.down && tool !== 'finger';
+  const reach = (tool === 'magnet' ? 80 : tool === 'dryer' ? 80 : 65) * sx;
+  gl.uniform4f(u.uTip, (slab.x + F.pos[0] * slab.h) * sx, (css.h - slab.y - slab.h + F.pos[1] * slab.h) * sy, reach, held ? toolNo() : 0);
   gl.uniform1f(u.uTexCss, slab.w / GW);
   gl.uniform1f(u.uHeight, HEIGHT_PX);
   gl.uniform3f(u.uCold, pal.cold[0], pal.cold[1], pal.cold[2]); gl.uniform3f(u.uHot, pal.hot[0], pal.hot[1], pal.hot[2]);
@@ -600,7 +648,7 @@ function rubTo(s: number) {
 /* ---------- loop ---------- */
 // Steps run at 60 Hz from an accumulator; the loop sleeps once all is cold.
 let raf = 0, prev = 0, acc = 0, visible = true;
-const idle = () => !F.down && quiet > (reduced() ? 30 : 150) && hb < T0 - 0.03;
+const idle = () => !F.down && quiet > (reduced() ? 30 : 150) && hb < (frosted ? 0.06 : T0 - 0.03);
 function frame(now: number) {
   raf = 0;
   acc += prev ? Math.min(0.1, (now - prev) / 1000) : DT;
@@ -609,7 +657,8 @@ function frame(now: number) {
   while (acc >= DT && n < 4) { step(); acc -= DT; n++; }
   if (n === 4) acc = 0;
   render();
-  rubTo(F.down && !hand.on ? Math.min(1, Math.hypot(...F.vel) / 1.2) : 0);
+  // The hairdryer roars evenly while held; the finger rubs with speed.
+  rubTo(!F.down || hand.on ? 0 : tool === 'dryer' ? 1 : tool === 'finger' ? Math.min(1, Math.hypot(...F.vel) / 1.2) : 0);
   // Reduced motion keeps the loop for direct drags and a fast cool only.
   if (visible && !idle()) raf = requestAnimationFrame(frame);
   else { prev = 0; acc = 0; kit.rest(() => !raf); }
@@ -629,7 +678,8 @@ canvas.addEventListener('pointerdown', e => {
   const p = at(e);
   Object.assign(F, { down: true, id: e.pointerId, pos: p, at: p, last: p, vel: [0, 0], t: performance.now(), anchor: [e.clientX, e.clientY], still: performance.now(), touch: e.pointerType !== 'mouse' });
   hb = 1.25; quiet = 0;
-  squish(); wake();
+  if (tool === 'finger') squish();
+  wake();
 });
 canvas.addEventListener('pointermove', e => {
   if (!F.down || e.pointerId !== F.id) return;
@@ -666,8 +716,13 @@ act.type = (v: string) => {
   type = v; render();
   try { localStorage.setItem(TYPE_KEY, v); } catch {}
 };
+act.tool = (v: string) => {
+  tool = v;
+  // The magnet only moves iron putty.
+  if (v === 'magnet' && type !== 'magnetic') act.type('magnetic');
+};
 // Clear kneads a fresh, cold slab; it rests until the next touch.
-act.clear = () => { knead(); hb = 0; render(); ui.action('clear').disabled = true; };
+act.clear = () => { knead(); hb = 0; frosted = false; render(); ui.action('clear').disabled = true; };
 ui.action('clear').disabled = true;
 
 new ResizeObserver(fit).observe(stage);

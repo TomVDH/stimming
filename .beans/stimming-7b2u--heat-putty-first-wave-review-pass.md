@@ -19,6 +19,6 @@ Exists today: Violet, Teal, Noir palettes; drag smear, click dent, hold handprin
 - [x] Fidelity: reshade the flat putty (subsurface, sheen, grain)
 - [x] Content: 12 thermal colour pairs
 - [x] Content: putty types: classic thermal, glitter, magnetic, glow, clear with flakes
-- [ ] Content: temperature: hairdryer and ice pack (tray is shared: own bean, Tom's yes)
+- [x] Content: temperature: hairdryer and ice pack in a Tool tray (bar tray, no shared edit), plus a magnet for magnetic putty
 - [ ] Extras: stretch and snap, poke holes, fold over
 - [ ] Doc: docs/toys/putty.md current
