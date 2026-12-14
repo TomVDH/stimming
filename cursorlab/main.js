@@ -993,7 +993,10 @@ setGround(ground);
 // The accent comes from a toy's first colour in toys.json.
 const sel = document.getElementById('toy');
 fetch('../toys.json').then(r => r.json()).then(toys => {
+  // Only main-shelf toys are test toys; Tom's saved pick stays.
+  const mine = localStorage.getItem('cursorlab.toy');
   const list = Object.entries(toys)
+    .filter(([id, t]) => (t.version && !t.archive) || id === mine)
     .map(([id, t]) => [id, t.name, String(t.accent ?? '').match(/oklch\([^)]*\)|#[0-9a-f]{3,8}\b|rgb\([^)]*\)/i)?.[0]])
     .filter(t => t[2])
     .sort((a, b) => a[1].localeCompare(b[1]));
