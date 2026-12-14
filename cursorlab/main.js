@@ -78,6 +78,21 @@ const spot = (dx, s0) => {
   const [ax, ay] = ROOTS[shape].at;
   return [ax + dx, ay + dx, s0];
 };
+// Hover (Tom, 2026-12-14: "the square is loading"): pick and hover take a split tip.
+// A cut across the Shard near its point; the point stands apart, a press shuts the gap.
+const HOVERS = { split: 'Split tip', square: 'Square' };
+let hover = localStorage.getItem('cursorlab.hover');
+if (!(hover in HOVERS)) hover = 'split';
+// The cut sits where x + y is CUT; the gap is in units along x + y.
+const CUT = 11;
+const GAP = 2.4;
+// A point on the Shard's edges where x + y is c.
+const edge = c => { const t = (c - 4) / 32; return [[2 + 19 * t, 2 + 13 * t], [2 + 13 * t, 2 + 19 * t]].map(p => p.map(v => +v.toFixed(2)).join(',')); };
+function splitTip(fill, down) {
+  const [a, b] = edge(CUT);
+  const [c, d] = edge(CUT + (down ? 0.6 : GAP));
+  return `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${a} ${b}" ${solid(fill)}/><polygon class="fx" points="${c} 21,15 15,21 ${d}" ${solid(fill)}/>`;
+}
 const STEP = ['', ' s2', ' s3'];
 // A dim track: dark inside, a muted edge.
 const track = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/>`;
@@ -136,7 +151,8 @@ function shapes(role, down) {
   const [ax, ay] = ROOTS[shape].at;
   const tip = ROOTS[shape].tip;
   switch (role) {
-    case 'pointer': { const [x, y, s] = spot(0, 8); return [back(grey === 'soft' ? SOFT : W) + box(x, y, s, W, down ? '' : 'pop'), tip]; }
+    case 'pointer': if (hover === 'split' && shape === 'shard') return [splitTip(grey === 'soft' ? SOFT : W, down), tip];
+    { const [x, y, s] = spot(0, 8); return [back(grey === 'soft' ? SOFT : W) + box(x, y, s, W, down ? '' : 'pop'), tip]; }
     case 'text': return [line('M11 6 H21 M16 6 V26 M11 26 H21', 'blink'), MID];
     // Off is grey whole: the root, the ring and the slash.
     case 'disabled': { const [x, y, s] = spot(0, 9); return [`<g class="fx jolt">${back(MUTED)}${ring(x, y, s, '', MUTED)}${line(`M${x + 2} ${y + s - 2} L${x + s - 2} ${y + 2}`, '', SOFT)}</g>`, tip]; }
@@ -1000,7 +1016,7 @@ function trace(f, flat) {
 // The current state's field; a state is measured once.
 function fieldNow() {
   const own = look === 'glyph';
-  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}`;
+  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}`;
   if (!fields.has(k)) {
     if (fields.size > 24) fields.clear();
     const [body, hot] = (own ? glyphLook : shapes)(role, down);
@@ -1069,7 +1085,7 @@ function paint() {
   cur.className = base + (cur.classList.contains('boxed') ? ' boxed' : '') + (cur.classList.contains('tip') ? ' tip' : '');
   for (const g of ghosts) g.className = `ghost l-${look}`;
   layer.className = base;
-  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}`;
+  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}`;
   if (k === key) return;
   key = k;
   const ghost = () => { for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : ''; };
@@ -1268,6 +1284,7 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.shape) setShape(b.dataset.shape);
   if (b.dataset.load) setLoad(b.dataset.load);
   if (b.dataset.fit) { nestFit = b.dataset.fit; localStorage.setItem('cursorlab.fit', nestFit); key = ''; marks(); paint(); }
+  if (b.dataset.hover) { hover = b.dataset.hover; localStorage.setItem('cursorlab.hover', hover); key = ''; marks(); paint(); }
   if (b.dataset.grey) { grey = b.dataset.grey; localStorage.setItem('cursorlab.grey', grey); key = ''; marks(); paint(); }
   if (b.dataset.fps) setFps(+b.dataset.fps);
   if (b.dataset.gnd) setGround(b.dataset.gnd);
@@ -1333,6 +1350,7 @@ function marks() {
   for (const b of document.querySelectorAll('.rail [data-exit]')) b.setAttribute('aria-pressed', String(b.dataset.exit === exit));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
   for (const b of document.querySelectorAll('.rail [data-fit]')) b.setAttribute('aria-pressed', String(b.dataset.fit === nestFit));
+  for (const b of document.querySelectorAll('.rail [data-hover]')) b.setAttribute('aria-pressed', String(b.dataset.hover === hover));
   for (const b of document.querySelectorAll('.rail [data-grey]')) b.setAttribute('aria-pressed', String(b.dataset.grey === grey));
   shortlist();
   document.getElementById('note').textContent = NOTE[look] ?? '';
@@ -1343,6 +1361,7 @@ function marks() {
     code('SH', at(Object.keys(ROOTS), shape)),
     code('LD', at(Object.keys(LOADS), load)),
     code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}` : ''),
+    code('HV', at(Object.keys(HOVERS), hover)),
     code('GY', at(Object.keys(GREYS), grey)),
     code('CL', at(Object.keys(CLICKS), click)),
     code('MO', at(Object.keys(MORPHS), morph)),
@@ -1406,6 +1425,7 @@ travel.addEventListener('input', () => {
   showTravel();
 });
 document.getElementById('fit').innerHTML = Object.entries(FITS).map(([k, n], i) => word('fit', k, i + 1, n, 'FT')).join('');
+document.getElementById('hover').innerHTML = Object.entries(HOVERS).map(([k, n], i) => word('hover', k, i + 1, n, 'HV')).join('');
 document.getElementById('grey').innerHTML = Object.entries(GREYS).map(([k, n], i) => word('grey', k, i + 1, n, 'GY')).join('');
 const nester = document.getElementById('nest');
 const showNest = () => { document.getElementById('nestv').textContent = `${nestSize}`; };

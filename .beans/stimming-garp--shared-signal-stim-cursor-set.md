@@ -101,5 +101,6 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Nested square slider (5 to 10); the square's far corner stays at the root's back
 - [x] Grey (GY): Off only, or the pick and loading roots too; Off is grey whole (root, ring, slash)
 - [x] Help: a press replays the question mark (lands in from large)
-- [ ] Tom calibrates Fit, the square and Grey in the lab
+- [x] Hover (HV): pick and hover take a split tip, a cut across the Shard near its point; a press shuts the gap; the square is loading's sign (Tom, 2026-12-14: 'the square is loading')
+- [ ] Tom calibrates Hover, Fit, the square and Grey in the lab
 - [ ] shared/cursor.js takes the pick (bean stimming-auhu)
