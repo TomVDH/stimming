@@ -91,9 +91,10 @@ const SALTS = [
     lines: [[553.5, 1], [455.4, 0.2], [493.4, 0.2], [487, 0.3, 5], [513, 0.5, 6], [524, 0.55, 6], [534, 0.45, 6]] },
 ] as Salt[];
 // Tray icons for the light: a beam, a laser line, or a flame symbol.
+const RAY = ['oklch(0.66 0.22 28)', 'oklch(0.86 0.17 95)', 'oklch(0.78 0.2 145)', 'oklch(0.66 0.16 250)', 'oklch(0.58 0.22 300)'];
 const SV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">';
-const beamIcon = (c: string) => `${SV}<rect x="1.5" y="6" width="4.5" height="4" rx="1"/><path d="M6 8h8.5" stroke="${c}" stroke-width="2"/></svg>`;
-const whiteIcon = `${SV}<path d="M1 8.5l5-1"/><path d="M8.5 3.5l3.5 7h-7z"/><path d="M10.5 8.5l4.5 1M10.5 8.8l4.5 2.4M10.5 9l4.5 3.6" stroke-width="0.9"/></svg>`;
+const beamIcon = (c: string) => `${SV}<path d="M6.5 8h8" stroke="${c}" stroke-width="4" stroke-opacity="0.25"/><path d="M6.5 8h8" stroke="${c}" stroke-width="1.6"/><rect x="1.2" y="5.6" width="5.3" height="4.8" rx="1.2"/></svg>`;
+const whiteIcon = `${SV}<path d="M0.8 9.2l5.4-1.4" stroke-width="1.6"/><path d="M7.6 3.2l3.8 7.6H3.8z"/>${RAY.map((c, i) => `<path d="M9.6 7.4l5.6 ${(i * 1.2 - 0.6).toFixed(1)}" stroke="${c}" stroke-width="1.2"/>`).join('')}</svg>`;
 const flameIcon = (sym: string, c: string) => `${SV}<circle cx="8" cy="8" r="6.2" stroke="${c}"/><text x="8" y="10.6" text-anchor="middle" font-size="7" font-weight="700" fill="${c}" stroke="none">${sym}</text></svg>`;
 const LIGHTS = [
   { value: '-1', label: 'White light', dot: 'oklch(0.97 0.01 90)', group: 'White', preview: whiteIcon },
@@ -139,7 +140,7 @@ const GLASSES = [
   { value: 'diamond', label: 'Diamond', about: 'n 2.42, Abbe 55: bends hard, fires bright.', t: [[0.3306, 0.030625], [4.3356, 0.011236]] },
 ];
 // A tray icon: the glass shape and a fan as wide as its dispersion.
-const fan = (x: number, y: number, w: number) => [-1, 0, 1].map(i => `<path d="M${x} ${y}l5.5 ${(i * w).toFixed(1)}"/>`).join('');
+const fan = (x: number, y: number, w: number) => RAY.map((c, i) => `<path d="M${x} ${y}l5.5 ${(((i - 2) / 2) * w).toFixed(2)}" stroke="${c}" stroke-width="1.2"/>`).join('');
 const GLASS_ICON: Record<string, string> = {
   crown: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 0.8)}`,
   flint: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 1.6)}`,
@@ -184,7 +185,8 @@ const ui = initPage({ id: 'prism', bar: {
     { verb: 'glass', label: `Glass: ${GLASSES[0].label}`, key: 'G', onPress: () => { if (byKey) glassTray()?.toggle(); }, tray: {
       ribbon: true, title: 'Glass', options: GLASSES.map(({ value, label, about }) => ({ value, label, about, preview: glassIcon(value) })), closeKey: 'G',
       get: () => GLASSES[glassOf()].value, onPick: v => { setGlass(v); panel.focus({ preventScroll: true }); } } },
-    { verb: 'clear', key: 'C', onPress: () => clearAll() },
+    // Reset puts the table back as it opened (Tom, 2026-12-13).
+    { verb: 'reset', key: 'R', onPress: () => reset() },
   ],
   reset: () => reset(),
   quality: true,
@@ -193,7 +195,7 @@ const ui = initPage({ id: 'prism', bar: {
   help: [['drag', 'Move a piece'], ['drag', 'Turn a piece by its ring'], ['drag', 'Move the view'], ['scroll', 'Change the size of a piece'], ['scroll', 'Zoom the view'],
     ['double-click', 'Reset the view'], ['tab', 'Select the next piece'], ['← → ↑ ↓', 'Move the piece'], ['Q E', 'Turn the piece'],
     ['+ -', 'Change the size of the piece'], ['delete', 'Remove the piece'], ['esc', 'Release the piece'], ['0', 'Reset the view'],
-    ['A', 'Add a piece'], ['G', 'Change the glass'], ['W', 'Change the view'], ['C', 'Clear the table']],
+    ['A', 'Add a piece'], ['G', 'Change the glass'], ['W', 'Change the view'], ['R', 'Reset the table']],
 } });
 const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
 // The Pieces tray is the bar's ribbon; the palette only reaches it.
@@ -2032,7 +2034,6 @@ function applyLayout() {
 }
 function sync() {
   const n = liveAdded();
-  ui.action('clear').disabled = !n;
   ui.action('add').disabled = n >= MAXADD;
 }
 const backOut = (t: number) => { const u = t - 1; return 1 + 2.5 * u * u * u + 1.5 * u * u; };
@@ -2246,13 +2247,6 @@ function sweep() {
   if (twist && (twist.i = pieces.indexOf(tp as Piece)) < 0) twist = null;
   geomDirty = true;
   sync();
-}
-function clearAll() {
-  if (!ready || !liveAdded()) return;
-  select(-1);
-  pieces.forEach(p => { if (!p.base) kill(p); });
-  sync();
-  wake();
 }
 
 /* ---------- motion: placing, turning, detents ---------- */
