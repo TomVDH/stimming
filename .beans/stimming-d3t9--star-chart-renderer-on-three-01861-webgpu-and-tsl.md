@@ -40,9 +40,18 @@ Tom concluded the thread. Next: Stage 3d (loops, volumes, holes, other stars), t
 - [x] Final-pass scenes in gpu/final/: bodies and the ship, events, far scenes, lens scenes, nebulae with their 192³ dust bakes
 - [x] Volume: a binary's gas and a pulsar's beams; RB bound
 - [x] Light rays; black-hole debris (swirl, tidal streaks); hole frame blend and Catmull-Rom upsample; heliopause ripple
-- [ ] Lens flare: needs a TSL Flare in shared (Tom's yes)
-- [ ] Dust puffs (VY CMa, WR 124): need a TSL volume noise in shared (Tom's yes)
-- [ ] Per-star halation tint and disc dirt light: need a Film (TSL) extension (Tom's yes)
+- [x] Lens flare: shared/flare-tsl.ts (stimming-wzaj)
+- [x] Dust puffs: shared/volnoise-tsl.ts (stimming-7t7a)
+- [x] Per-star halation tint and disc dirt light: shared/film-tsl.ts (stimming-ftax)
 - [ ] Volume and stream bakes: speed only; the live march draws the same
 - [ ] Fluid probe (?fluid spike): on TSL it should run on shared/fire.js, not a port of its GL copy
 - [ ] Stage 4: Dev rows per shared module, preloading, graphics controls, then TSL as the default (Tom's call)
+
+## Handoff 2026-12-14
+
+The thread closed here; local chats take over from commit 4df3bc389 on feature/stimming-d3t9 (draft PR 163).
+Next, in order:
+1. Stage 4 preload: build each TSL pass shader while the page loads (renderer.compileAsync, or one warm draw per quad). Loads take 60 to 100 s today.
+2. Check on the WebGL2 fallback (?tsl&gl): the Sun's far streak, VY CMa and WR 124's puffs.
+3. Graphics controls; then TSL as the default (Tom's call). Keep the PR a draft until parity.
+Optional, speed only: the volume bake and the stream bake. The fluid probe goes on shared/fire.js, not a port.
