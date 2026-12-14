@@ -84,11 +84,14 @@ const HOVERS = { split: 'Split tip', square: 'Square' };
 let hover = localStorage.getItem('cursorlab.hover');
 if (!(hover in HOVERS)) hover = 'split';
 // The cut follows the Shard (Tom, 2026-12-14: "have the chevron follow geometry of the shard").
-// Its arms run from an apex on the axis to the Shard's back corners.
-// The front becomes a dart, the back a small shard; the gap is square to each arm.
+// Its arms run from an apex on the axis out through the Shard's back edge.
+// The front becomes a dart, the back a small shard whose tail stands past the edge; the gap is square to each arm.
 // The apex sits where x + y is CUT (the Split at slider).
-let CUT = Math.max(10, Math.min(28, +localStorage.getItem('cursorlab.apex') || 19));
-const GAP = 2.2;
+let CUT = Math.max(10, Math.min(28, +localStorage.getItem('cursorlab.apex') || 21));
+const GAP = 1.6;
+// Tom, 2026-12-14: "it cuts through the sides rather than the bottom", "protrude backwards".
+const INSET = 0.12;
+const TAIL = 7;
 const SB = [21, 15];
 const SC = [15, 21];
 // The line through p and q, moved by d toward point t; as a point and a direction.
@@ -110,12 +113,16 @@ const pt = p => p.map(v => +v.toFixed(2)).join(',');
 function splitTip(fill, down) {
   const g = down ? 0.6 : GAP;
   const P = [CUT / 2, CUT / 2];
+  // The arms leave through the back edge, INSET of its length in from each corner.
+  const bi = [SB[0] + (SC[0] - SB[0]) * INSET, SB[1] + (SC[1] - SB[1]) * INSET];
+  const ci = [SC[0] + (SB[0] - SC[0]) * INSET, SC[1] + (SB[1] - SC[1]) * INSET];
   // The back's front edges: each arm moved back by the gap.
-  const l1 = shifted(P, SB, g, SC);
-  const l2 = shifted(P, SC, g, SB);
-  const backEdge = [SB, [SC[0] - SB[0], SC[1] - SB[1]]];
-  const front = `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${pt(SB)} ${pt(P)} ${pt(SC)}" ${solid(fill)}/>`;
-  const rear = `<polygon class="fx" points="${pt(cross(l1, l2))} ${pt(cross(l1, backEdge))} ${pt(cross(l2, backEdge))}" ${solid(fill)}/>`;
+  const l1 = shifted(P, bi, g, ci);
+  const l2 = shifted(P, ci, g, bi);
+  // The back piece's tail stands TAIL past the back edge, along x + y.
+  const tail = [[(36 + TAIL) / 2, (36 + TAIL) / 2], [1, -1]];
+  const front = `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${pt(SB)} ${pt(bi)} ${pt(P)} ${pt(ci)} ${pt(SC)}" ${solid(fill)}/>`;
+  const rear = `<polygon class="fx" points="${pt(cross(l1, l2))} ${pt(cross(l1, tail))} ${pt(cross(l2, tail))}" ${solid(fill)}/>`;
   return front + rear;
 }
 const STEP = ['', ' s2', ' s3'];
