@@ -10,7 +10,8 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
-| v16 | (next commit) | Roller trails and code-red spume show only where the FFT sea has foam (fold or memory), so no straight swathes | "those straight waves dont make sense ... have them follow the simulation" |
+| v17 | (next commit) | The fold's soft, milky wash moves under Lull foam; Crest foam keeps the crisp crest heads and the roller caps | "THIS FOAM IS THE MILKY __ IT IS STILL LINKED TO CRESTS" |
+| v16 | b35f35ee4 | Roller trails and code-red spume show only where the FFT sea has foam (fold or memory), so no straight swathes | "those straight waves dont make sense ... have them follow the simulation" |
 | v15 | 8d2fe5029 | Crest foam takes all breaking foam (roller caps, whitecaps, crest heads); Lull foam takes what stays behind (roller trails, Field foam, old foam, spume) | "the lull foam takes the whitecaps too" |
 | v14 | 378c93d3f | Foam splits into Crest foam and Lull foam (shares of Foam), in Analytic and Field | "the foam slider needs to be split up with sub sliders -- crest foam, lull foam" |
 | v13 | 19af3cbd6 | FX lab card: a still frame runs the FFT, so no seams before Play | "weird artefact and seaming ... goes away once we start playing" |

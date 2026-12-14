@@ -273,9 +273,9 @@ ${opts.fine
   float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
   float hRel = c.y / max(uHs * 0.3, 0.1);
   float upper = smoothstep(0.0, 0.6, hRel);
-  // Crest foam: the fold itself. Lull foam: the old foam it leaves behind.
   float fold = clamp((0.72 - J) * 2.0, 0.0, 1.0), memory = texture2D(uFoamMap, vP / uSizes.x).r;
-  float caps = fold * mix(0.3, 1.0, upper) * uFoamCrest + memory * 0.45 * uFoamLull;
+  // With fine shading the crest heads draw the crisp crest foam; the fold's soft wash here is lull foam.
+  float caps = fold * mix(0.3, 1.0, upper) * ${opts.fine ? 'uFoamLull' : 'uFoamCrest'} + memory * 0.45 * uFoamLull;
   // Trails and spume show only where the simulated sea has foam, so they follow its curves.
   float onSim = smoothstep(0.05, 0.45, memory + 0.6 * fold);
   // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
