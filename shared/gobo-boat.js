@@ -7,10 +7,12 @@
 //
 // Use, in a raw WebGL2 toy:
 //   paste GOBO_BOAT into the lit pass;
-//   sunTerm *= goboBoat(p, L);   p in metres on the deck, L the sun
-//   each frame: setBoat(gl, prog, boat, t);
+//   sunTerm *= goboBoat(p);           p in metres on the deck
 //   const boat = boatGobo({ ... });   once; the toy's own settings
-//   boat.place(view, L)               at resize: view corners, base sun
+//   await boat.load(gl);              the gull mask, shared/gobo-gull.png
+//   boat.place(corners, L);           at resize: view corners, base sun
+//   setBoat(gl, prog, boat, L, t, unit);   each frame
+// The gull mask comes from Derpy Seagull by Ray (xxroomanxx), CC-BY-4.0.
 // Units are metres; the deck is z = 0, z points up.
 
 /** The sun's angular radius in radians. */
@@ -26,6 +28,8 @@ const SUN_R = 0.00465;
  * @property {number} [railH]   top rail height in metres
  * @property {number} [gap]     post spacing in metres
  * @property {number} [inset]   rail base past the view edge, metres
+ * @property {number[]} [axis]  the rail's run on the deck: the hull's fore and aft
+ * @property {number} [span]    gull wingspan in metres
  * @property {number} [gulls]   gull count, 0 to 4
  * @property {number} [sun]     sun disc against the real sun's
  * @property {number} [depth]   how much light the shapes stop, 0 to 1
@@ -36,21 +40,43 @@ const SUN_R = 0.00465;
 export function boatGobo(o = {}) {
   const s = {
     roll: 3.5, pitch: 1.6, rollT: 7.3, pitchT: 11.1,
-    railH: 0.8, gap: 1.7, inset: 0.3, gulls: 3, sun: 2.5, depth: 0.8, ...o,
+    railH: 0.8, gap: 1.7, inset: 0.3, axis: [0, 1], span: 1.4, gulls: 3, sun: 2.5, depth: 0.8, ...o,
   };
-  // The rail frame: u along the rail, v toward the sun.
-  const f = { o: [0, 0], u: [1, 0], v: [0, 1], vr: 2 };
+  // The rail frame: u along the rail, v across it toward the sun.
+  const f = { u: [0, 1], v: [1, 0], vr: 2 };
+  /** @type {WebGLTexture | null} */
+  let gull = null;
   return {
     s, f,
+    get gull() { return gull; },
+    /**
+     * Loads the gull mask, with mips for the soft shadow.
+     * @param {WebGL2RenderingContext} gl
+     */
+    async load(gl) {
+      const img = new Image();
+      img.src = new URL('./gobo-gull.png', import.meta.url).href;
+      await img.decode();
+      gull = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, gull);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    },
     /**
      * Sets the rail just past the view, on the sun's side.
      * @param {number[][]} corners  the view's floor corners, metres
      * @param {number[]} L          the sun direction with no swell
      */
     place(corners, L) {
-      const n = Math.hypot(L[0], L[1]) || 1;
-      f.v = [L[0] / n, L[1] / n];
-      f.u = [f.v[1], -f.v[0]];
+      const n = Math.hypot(s.axis[0], s.axis[1]) || 1;
+      f.u = [s.axis[0] / n, s.axis[1] / n];
+      // The rail stands on the side the sun shines from.
+      const side = -f.u[1] * L[0] + f.u[0] * L[1] < 0 ? -1 : 1;
+      f.v = [-f.u[1] * side, f.u[0] * side];
       f.vr = Math.max(...corners.map(c => c[0] * f.v[0] + c[1] * f.v[1])) + s.inset;
     },
     /**
@@ -78,21 +104,27 @@ export function boatGobo(o = {}) {
  * @param {ReturnType<typeof boatGobo> | null} boat  null turns the shadows off
  * @param {number[]} L  the sun direction with no swell
  * @param {number} t    seconds
+ * @param {number} unit the texture unit for the gull mask
  */
-export function setBoat(gl, prog, boat, L, t) {
-  gl.uniform1f(prog.u('uBoatOn'), boat ? 1 : 0);
-  if (!boat) return;
+export function setBoat(gl, prog, boat, L, t, unit) {
+  gl.uniform1f(prog.u('uBoatOn'), boat && boat.gull ? 1 : 0);
+  gl.uniform1i(prog.u('uBoatGull'), unit);
+  if (!boat || !boat.gull) return;
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, boat.gull);
   const { s, f } = boat, Ls = boat.sunAt(L, t);
-  gl.uniform4f(prog.u('uBoatF'), f.o[0], f.o[1], f.u[0], f.u[1]);
+  gl.uniform4f(prog.u('uBoatF'), f.u[0], f.u[1], f.v[0], f.v[1]);
   gl.uniform3f(prog.u('uBoatL'), Ls[0], Ls[1], Ls[2]);
   gl.uniform4f(prog.u('uBoatR'), f.vr, s.railH, s.gap, SUN_R * s.sun);
   gl.uniform4f(prog.u('uBoatG'), t, s.gulls, s.depth, s.test ? 1 : 0);
+  gl.uniform1f(prog.u('uBoatSpan'), s.span);
 }
 
 // Paste into the lit pass. Multiply goboBoat(p) into the sun term.
 export const GOBO_BOAT = /* glsl */`
-uniform float uBoatOn;
+uniform float uBoatOn, uBoatSpan;
 uniform vec4 uBoatF, uBoatR, uBoatG;
+uniform sampler2D uBoatGull;
 uniform vec3 uBoatL;
 // A soft line: c is the shadow's centre, w its half width, pen its blur.
 float boatLine(float d, float w, float pen) {
@@ -105,26 +137,21 @@ vec2 boatSeg(vec2 p, vec2 a, vec2 b) {
   float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
   return vec2(length(pa - ba * h), h);
 }
-// One gull from above: a body and two bent wings.
-// q is in the gull's frame: x along the span, y ahead.
+// One gull from above, from the baked mask.
+// q is in the gull's frame, metres: x along the span, y ahead.
+// The mask's mips give the sun disc's blur.
 float gullShape(vec2 q, float flap, float pen) {
-  float sp = 0.62 * flap;
-  vec2 a = vec2(abs(q.x), q.y);
-  // The wing bends back at the wrist.
-  float w1 = boatSeg(a, vec2(0.0, 0.02), vec2(0.28 * flap, 0.06)).x;
-  float w2 = boatSeg(a, vec2(0.28 * flap, 0.06), vec2(sp, -0.06)).x;
-  float wing = min(w1 - 0.07, w2 - 0.045);
-  float body = length(vec2(q.x * 3.2, q.y + 0.04)) * 0.31 - 0.07;
-  float d = min(wing, body);
-  return 1.0 - smoothstep(-pen, pen, d);
+  float sp = uBoatSpan * 1.04;
+  vec2 uv = vec2(q.x / (sp * flap) + 0.5, 0.5 - q.y / (sp * 0.5));
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
+  float lod = log2(max(pen / (sp / 256.0), 1.0)) - 0.5;
+  return textureLod(uBoatGull, uv, lod).r;
 }
 float goboBoat(vec2 p) {
   if (uBoatOn < 0.5) return 1.0;
   vec3 L = uBoatL;
-  vec2 q = p - uBoatF.xy;
-  vec2 dir = uBoatF.zw;
-  // u along the rail, v toward the sun.
-  float u = dot(q, dir), v = dot(q, vec2(-dir.y, dir.x));
+  // u along the rail, v across it toward the sun.
+  float u = dot(p, uBoatF.xy), v = dot(p, uBoatF.zw);
   vec2 sl = L.xy / L.z;
   float vr = uBoatR.x, H = uBoatR.y, gap = uBoatR.z, sr = uBoatR.w;
   float occ = 0.0;
@@ -147,7 +174,7 @@ float goboBoat(vec2 p) {
   for (int g = 0; g < 4; g++) {
     if (float(g) >= uBoatG.y) break;
     float fg = float(g);
-    float z = 9.0 + 4.0 * fract(fg * 0.618 + 0.2);
+    float z = 6.0 + 3.0 * fract(fg * 0.618 + 0.2);
     float R = 5.0 + 3.0 * fract(fg * 0.37 + 0.5);
     float w = (2.6 + 0.8 * fract(fg * 0.71)) / R * (mod(fg, 2.0) * 2.0 - 1.0);
     // The circle is set on the deck, where the shadow falls.
@@ -159,7 +186,7 @@ float goboBoat(vec2 p) {
     vec2 gp = c + R * vec2(cos(an), sin(an));
     vec2 hd = normalize(vec2(-sin(an), cos(an)) * sign(w));
     vec2 d = vec2(u, v) - gp;
-    if (dot(d, d) > 1.2) continue;
+    if (dot(d, d) > uBoatSpan * uBoatSpan) continue;
     vec2 gq = vec2(dot(d, vec2(hd.y, -hd.x)), dot(d, hd));
     // A few slow wing beats, then a long glide.
     float flap = 1.0 - 0.25 * max(sin(t * 9.0 + fg * 3.0), 0.0) * step(0.7, sin(t * 0.4 + fg));

@@ -4172,7 +4172,9 @@ let sim = null, bake = null, dirt = null, water = null, mist = null, hdr = null;
 let eye = [0, -2, 1.75], sunDir = [0, 0.9, 0.44];
 // The deck's boat: a gentle swell, a waist-high rail, three gulls.
 // Dev ?gull holds one gull in view.
-const boat = boatGobo({ roll: 3.5, pitch: 1.6, railH: 1.0, gap: 1.7, inset: -1.2, gulls: 3, test: DEV && new URLSearchParams(location.search).has('gull') });
+// The stern rail runs square across the planks, on the sun's side.
+const boat = boatGobo({ roll: 3.5, pitch: 1.6, railH: 1.0, gap: 1.7, inset: -0.6, axis: [1, 0], gulls: 3, test: DEV && new URLSearchParams(location.search).has('gull') });
+boat.load(gl);
 // Tilt is from straight down; yaw turns the view to the side.
 // A far eye with a narrow lens flattens the perspective.
 const cam = { E: [0, 0, 1], R: [1, 0, 0], U: [0, 1, 0], F: [0, 0, -1], T: [1, 1] };
@@ -4547,7 +4549,7 @@ function render() {
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
   gl.uniform1f(shadeP.u('uMoss'), s.moss === false ? 0 : 1);
   gl.uniform1f(shadeP.u('uPom'), s.pom || 0);
-  setBoat(gl, shadeP, s.boat ? boat : null, sunDir, reduced() ? 0 : time);
+  setBoat(gl, shadeP, s.boat ? boat : null, sunDir, reduced() ? 0 : time, 5);
   gl.uniform1f(shadeP.u('uBack'), s.lit ? 1 : 0);
   gl.uniform4f(shadeP.u('uJ'), ...(jet.J1 || NOJET));
   gl.uniform1f(shadeP.u('uJetOn'), jet.J1 ? jet.level : 0);

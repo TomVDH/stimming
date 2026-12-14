@@ -80,3 +80,4 @@ Toy lists:
 - Fog horn: `foghorn/CREDITS.md`
 - Washing line: `washline/CREDITS.md`
 - Train Ride: `trainride/annex.json` (sources), `trainride/tools/sat.py`
+| Derpy Seagull by Ray (xxroomanxx) (`shared/gobo-gull.png`: a top-down silhouette baked from Buoy Business's `havoc/lab/ocean/assets/seagull.glb`, 256 by 128 grey) | Pressure washer (the Boat deck's gull shadows, through `shared/gobo-boat.js`) | <https://sketchfab.com/3d-models/derpy-seagull-91e9c4b64cca4063aaf58efa8f41be75> | CC BY 4.0 | Credits page |

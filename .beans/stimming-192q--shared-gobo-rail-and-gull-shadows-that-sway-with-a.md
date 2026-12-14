@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T01:00:22Z
-updated_at: 2026-12-14T01:13:04Z
+updated_at: 2026-12-14T01:36:31Z
 ---
 
 Tom (2026-12-13): the washer's Boat deck needs shadows that bob with the waves, to show a boat: the rail and stanchions, and gulls high above.
@@ -20,3 +20,7 @@ shared/gobo.js holds only leaf shadows. Extend it with shape layers, not a copy 
 - [ ] fxlab card: gobo rail and gulls
 - [ ] washer Boat deck: multiply goboT into the sun term
 - [ ] docs: shared/AGENTS.md Files row, docs/toys/washer.md
+
+## Dev rows rule (Tom, 2026-12-13)
+- [ ] A devrows group for gobo-boat, inside the module (needs Tom's yes)
+- [ ] Move the washer's boat values into the central per-toy presets once the Film chat (stimming-dagk) ships its API
