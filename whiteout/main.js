@@ -11,7 +11,7 @@ import { filmRows } from '../shared/film-dev.js'; // film-trial
 import { PF_SNOW } from '../shared/precipfield.js';
 import { makeScene, GUST_N } from './scene.js';
 import { makeSound } from './sound.js';
-import { EYE, AIM, LAMP, MAST } from './world.js';
+import { EYE, AIM, LAMP, MAST, WIN, WIN_C, HUT, toWorld } from './world.js';
 mark('libs');
 
 const ID = 'whiteout';
@@ -37,6 +37,8 @@ const st = {
 };
 // The lamp: the switch, and the filament's heat from 0 to 1.
 const lamp = { on: false, heat: 0, since: 0 };
+// The room light behind the window: a bulb that warms up and dims.
+const room = { on: false, heat: 0 };
 // The gust: natural events, a called gust, a held gust.
 const gust = { env: 0, events: [], next: 6, hold: 0, holding: false, hist: new Float32Array(GUST_N), acc: 0 };
 
@@ -74,10 +76,10 @@ cam.project = p => {
   return [(sx + 1) / 2 * cam.w, (1 - sy) / 2 * cam.h];
 };
 
-if (new URLSearchParams(location.search).has('qa')) globalThis.__whiteout = { st, lamp, gust, cam, toggle: () => toggleLamp(), callGust: () => callGust(), draw: () => draw(), get loop() { return { raf, tmo, lively: lively() }; } };
+if (new URLSearchParams(location.search).has('qa')) globalThis.__whiteout = { st, lamp, room, gust, cam, toggle: () => toggleLamp(), callGust: () => callGust(), draw: () => draw(), get loop() { return { raf, tmo, lively: lively() }; } };
 
 /* ---------- film-trial: Look setting, 30 fps cap, frame blend (a trial; delete this block and the lines marked film-trial) ---------- */
-// The camera never moves here: Film caps and blends, and does not blur.
+// The camera never moves here: only the snow blurs, through its speed map.
 let film = null, filmOn = store.get('look') === 'film', tail = 0;
 const filmTick = filmClock(30);
 function filmRow() {
@@ -93,7 +95,8 @@ function filmMake() {
 function filmSet(on) { filmOn = on; film?.set(on ? film.look : null); filmTick.reset(); tail = 3; poke(); }
 // True when Film holds this tick back to its frame cap.
 const filmHold = now => !!film?.on && (filmTick.fps = film.look.fps, !filmTick.due(now));
-function filmPass(now) { if (film?.on) film.render(now); }
+// The flakes' speed map gives Film its object blur.
+function filmPass(now) { if (film?.on) film.render(now, { speed: scene.speed }); }
 // Three settle frames leave under 1/255 of the trail.
 function filmTail(again) { if (!again && film?.on && tail > 0) { tail--; return true; } return again; }
 /* ---------- end film-trial ---------- */
@@ -111,6 +114,7 @@ const ui = initPage({ id: ID, bar: {
   keys: [['click', 'lamp'], ['hold', 'gust'], ['Space', 'lamp'], ['G', 'gust']],
   help: [
     ['click', 'Tap the stage to switch the door lamp'],
+    ['click', 'Tap the window to switch the room light'],
     ['hold', 'Hold the stage to call up a gust and keep it'],
     ['Space', 'Press Space to switch the lamp'],
     ['G', 'Press G to send a gust across'],
@@ -215,6 +219,25 @@ function toggleLamp() {
   snd.switchLamp(lamp.on, panOf(LAMP));
   poke();
 }
+function toggleRoom() {
+  touch();
+  room.on = !room.on;
+  snd.switchLamp(room.on, panOf(WIN_C));
+  poke();
+}
+function stepRoom(dt) {
+  const p = room.on ? 1 : 0;
+  const tau = p > room.heat ? (calm ? 0.35 : 0.09) : (calm ? 0.4 : 0.3);
+  room.heat += (p - room.heat) * (1 - Math.exp(-dt / tau));
+  if (Math.abs(p - room.heat) < 0.003) room.heat = p;
+}
+// A tap within this many pixels of the window switches the room light.
+function onWindow(x, y) {
+  const c = cam.project(WIN_C), e = cam.project(toWorld(WIN.x + WIN.hw, (WIN.y0 + WIN.y1) / 2, HUT.d));
+  if (!c || !e) return false;
+  const r = Math.max(22, 2.2 * Math.hypot(e[0] - c[0], e[1] - c[1]));
+  return Math.hypot(x - c[0], y - c[1]) < r;
+}
 // The power: on a cold start the contact flickers twice, then holds.
 function power(now) {
   if (!lamp.on) return 0;
@@ -238,7 +261,7 @@ function lampColour() {
 }
 
 /* ---------- view ---------- */
-const view = { cam, gust: gust.hist, lamp: [0, 0, 0], amb: [0, 0, 0], moon: [0, 0, 0], flare: [0, 0, 0], flareCol: [1, 0.6, 0.3], lampUv: [0.5, 0.5] };
+const view = { cam, gust: gust.hist, lamp: [0, 0, 0], room: [0, 0, 0], amb: [0, 0, 0], moon: [0, 0, 0], flare: [0, 0, 0], flareCol: [1, 0.6, 0.3], lampUv: [0.5, 0.5] };
 function makeView() {
   const s = strength();
   const gh = gustAtHut();
@@ -260,6 +283,8 @@ function makeView() {
   const L = lampColour();
   view.lamp[0] = L[0]; view.lamp[1] = L[1]; view.lamp[2] = L[2];
   view.winGlow = 0.16;
+  const k = Math.pow(room.heat, 2) * 6;
+  view.room[0] = k; view.room[1] = 0.52 * k; view.room[2] = 0.22 * k;
   view.expoGrade = 1.7;
   // The flare: the lamp seen through the haze.
   const pr = cam.project(LAMP);
@@ -274,7 +299,7 @@ function makeView() {
 const flakeCount = () => (D.rung >= 3 ? 3000 : D.rung >= 2 ? 6000 : 11000);
 function draw() {
   if (!scene) return;
-  scene.frame(makeView(), { frameNo: calm ? 0 : frameNo, bloomLevels: D.rung >= 2 ? 3 : 5, flakes: flakeCount() });
+  scene.frame(makeView(), { frameNo: calm ? 0 : frameNo, bloomLevels: D.rung >= 2 ? 3 : 5, flakes: flakeCount(), speed: !!film?.on }); // film-trial: speed
 }
 
 /* ---------- step ---------- */
@@ -294,12 +319,13 @@ function step(dt, now) {
   st.windS += baseVel() * (1 + 0.5 * gh) * sdt;
   st.fallS += PF_SNOW.fall * sdt;
   stepLamp(dt, now);
+  stepRoom(dt);
   snd.update({ wind: strength(), gust: gh, pace: st.pace, panLamp: panOf(LAMP), panMast: panOf([MAST.x, MAST.guy, MAST.z]), dt });
 }
 // Lively: input, a switch in flight, a gust the hand made.
 function lively() {
   const p = power(performance.now());
-  return pointer.id !== null || Math.abs(p - lamp.heat) > 0 || gust.holding || gust.hold > 0 || (calm && gust.events.length > 0);
+  return pointer.id !== null || Math.abs(p - lamp.heat) > 0 || room.heat !== (room.on ? 1 : 0) || gust.holding || gust.hold > 0 || (calm && gust.events.length > 0);
 }
 function drifting() { return st.pace > 0; }
 
@@ -375,7 +401,10 @@ function endPointer(e) {
   pointer.id = null;
   gust.holding = false;
   touch();
-  if (tap) toggleLamp();
+  if (tap) {
+    const [x, y] = local(e);
+    if (onWindow(x, y)) toggleRoom(); else toggleLamp();
+  }
   poke();
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer));

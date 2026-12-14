@@ -1107,6 +1107,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 4. Interaction: wipe frost off the window; fox crossing easter egg.
 5. Slow TV; check in FX lab whether its fog matches Window seat's.
 
+Whiteout: Bean: stimming-mnr3. Done: room light (tap the window).
+
 ### Still open with Tom
 
 - TV tree second ominous tree (TV1): Claude's pick, Tom asked for it 2026-12-13: a bare birch in a snowy Eastern Bloc forest at night, old CRTs hung in its branches, test cards and anthem tones, a lone sodium lamp. Pairs with the cornfield American gothic tree.

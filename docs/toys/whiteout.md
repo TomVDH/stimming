@@ -9,6 +9,7 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 | Input | Does |
 |---|---|
 | Click or tap the stage | Switches the door lamp on or off |
+| Click or tap the window | Switches the room light on or off |
 | Hold (260 ms) or drag | Calls up a gust and keeps it while you hold; let go and it passes |
 | Lamp (Space) | Switches the lamp; the button shows its state |
 | Gust (G) | Sends one gust across the set |
@@ -27,6 +28,7 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 | Gust fronts | The page keeps the last 8.5 s of the gust strength in a small texture. Each point reads it with a delay by its distance downwind, so a front crosses the set from the right. |
 | Snow | 11,000 flakes on Standard. Half fill the view; half gather round the lamp's cone and fade out away from it. Each flake's place is a function of its seed, the wind travel and the storm clock. Streaks are a 1/60 s exposure; near flakes blur to soft discs off the focus plane at 24 m. |
 | Lamp | A hooded bulkhead, about 60 degrees, aimed down and out. Light only falls in front of the door wall. The filament heats in about 60 ms and cools in about 220 ms; its light climbs as heat to the power 3.2 and turns from red to warm white. |
+| Room light | A bulb behind the window (bean `stimming-mnr3`). It warms in about 90 ms and dims in about 300 ms. The window glows; its light leaves the glass in a broad lobe (0.27 m2) into the haze, onto the snow in front and onto the flakes. A tap within about two window widths of the glass switches it. |
 
 ## How it is built
 
