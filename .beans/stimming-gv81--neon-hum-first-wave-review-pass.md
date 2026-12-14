@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T05:18:36Z
-updated_at: 2026-12-14T05:27:50Z
+updated_at: 2026-12-14T05:37:16Z
 parent: stimming-e74b
 ---
 
@@ -24,9 +24,11 @@ parent: stimming-e74b
 - [x] Fix: much quieter sound
 - [x] Hum redone as a soft 50 Hz transformer buzz
 - [x] Tray: colour, intensity and thickness (gas tray, Thickness bar slider, Intensity in Settings)
-- [ ] Better wall light (normals, roughness, tube light on the wall)
+- [x] Better wall light (tube direction from the halo slope, gloss highlight)
 - [ ] 10 new walls: wet brick, wood panel, glass block, marble, plaster, poster wall, velvet, cinder block, pegboard, cork board
 - [ ] Messages that write themselves on idle and reset: OPEN LATE, NO VACANCY, STIMMING, GOOD NIGHT, HELLO FROM KOMODO
 - [ ] Easter egg: a flickering letter to tap and fix
 - [ ] Easter egg: a moth circling the brightest tube
 - [ ] Ask Tom: adopt shared/glow.js bloom in place of the toy's own copy (debt)
+
+Walls done: Wet brick, Wood panel, Cinder block.

@@ -125,6 +125,10 @@ const WALLS = [
   { name: 'Tile', kind: 3, depth: 0.13, metal: 0, sheen: 3.5, c: [linFit(0.9, 0.018, 95), linFit(0.46, 0.1, 160), linFit(0.2, 0.01, 260), linFit(0.5, 0.012, 80), [0, 0, 0]] },
   { name: 'Sequins', kind: 4, depth: 0.5, metal: 1, give: 1.3, c: [linFit(0.66, 0.2, 350), linFit(0.82, 0.15, 85), linFit(0.72, 0.14, 195), linFit(0.16, 0.01, 300), [0, 0, 0]] },
   { name: 'Foam', kind: 5, depth: 0.3, metal: 0, give: 0.2, c: [linFit(0.3, 0.008, 270), linFit(0.5, 0.2, 300), linFit(0.1, 0.01, 280), [0, 0, 0], [0, 0, 0]] },
+  // Voice picks which knock sound a wall uses.
+  { name: 'Wet brick', kind: 6, voice: 0, depth: 0.15, metal: 0, give: 1, c: [linFit(0.34, 0.12, 28), linFit(0.28, 0.09, 36), linFit(0.38, 0.12, 38), linFit(0.2, 0.03, 28), linFit(0.3, 0.02, 60)] },
+  { name: 'Wood panel', kind: 7, voice: 2, depth: 0.2, metal: 0, give: 0.6, c: [linFit(0.5, 0.1, 60), linFit(0.42, 0.09, 52), linFit(0.28, 0.07, 48), linFit(0.2, 0.06, 45), linFit(0.62, 0.09, 75)] },
+  { name: 'Cinder block', kind: 8, voice: 2, depth: 0.2, metal: 0, give: 0.5, c: [linFit(0.55, 0.012, 245), linFit(0.62, 0.01, 235), linFit(0.76, 0.01, 230), linFit(0.32, 0.01, 250), linFit(0.9, 0.005, 95)] },
 ];
 /* ---------- the bar: one spec for the shell ---------- */
 // The Gas choice: one option per gas, then Mix.
@@ -268,7 +272,7 @@ function click(x, k = 1) {
 // A knuckle on the wall: each wall answers in its own voice.
 function thud(x) {
   if (!voices()) return;
-  const v = take(x), t0 = kit.ac.currentTime + LEAD, g = jit(0.1), kind = WALLS[wallNow].kind;
+  const v = take(x), t0 = kit.ac.currentTime + LEAD, g = jit(0.1), kind = WALLS[wallNow].voice ?? WALLS[wallNow].kind;
   if (kind === 1) {
     // The steel sheet booms and rings on a few loose partials.
     drop(v, t0, 74 * jit(0.05), 58, 0.16 * g, 0.09);
@@ -1078,10 +1082,129 @@ void foamMat(vec2 p, out vec3 alb, out float gloss) {
   gloss = 0.01;
 }
 
+/* Wet brick: brick relief under a film of water. */
+void wetMat(vec2 p, out vec3 alb, out float gloss) {
+  vec2 id, q, id2;
+  float face;
+  brickH(p, id, face);
+  cell(p, id2, q);
+  float k = hash12(id + 11.3), k2 = hash12(id + 5.1);
+  vec3 b = mix(uC0, uC1, smoothstep(0.15, 0.7, k));
+  b = mix(b, uC2, step(0.86, k));
+  b = mix(b, uC3, step(0.92, k2));
+  b *= 0.6 + 0.65 * fbm(p * 2.6 + id * 1.7);
+  b *= 1.0 - 0.35 * smoothstep(0.6, 0.85, vnoise(p * 23.0 + 4.0));
+  alb = mix(uC4 * (0.72 + 0.5 * vnoise(p * 17.0)), b, face);
+  // Water runs down in long streaks.
+  float run = smoothstep(0.42, 0.62, fbm(vec2(p.x * 2.3, p.y * 0.16) + 7.0));
+  // Puddles gather low on each brick.
+  float low = 1.0 - smoothstep(-0.5, 0.05, q.y);
+  float pud = low * smoothstep(0.3, 0.6, fbm(p * vec2(1.1, 2.0) + 19.0));
+  // Mortar joints hold water; dry patches stay matte.
+  float wet = max(run, max(pud, (1.0 - face) * 0.9));
+  wet *= smoothstep(0.2, 0.5, fbm(p * 0.27 + 33.0));
+  alb *= mix(1.0, 0.6, wet);
+  alb = mix(vec3(dot(alb, vec3(0.3, 0.59, 0.11))), alb, 1.0 + 0.3 * wet);
+  gloss = 0.06 + 0.88 * smoothstep(0.3, 0.6, wet);
+}
+
+/* Wood panel: tongue-and-groove boards with grain, knots and satin varnish. */
+const float WBW = 0.9, WG = 0.07;
+// Grain runs up each board; a knot bends it round an ellipse.
+float woodGrain(vec2 p, float bid, out float knot) {
+  vec2 b = hash22(vec2(bid, 3.1));
+  float cy = floor((p.y + b.y * 6.0) / 6.0);
+  vec2 kh = hash22(vec2(bid, cy) + 9.0);
+  float has = step(0.5, hash12(vec2(bid, cy) + 21.0));
+  vec2 kp = vec2((bid + 0.5) * WBW + (kh.x - 0.5) * 0.24, (cy + 0.25 + 0.5 * kh.y) * 6.0 - b.y * 6.0);
+  vec2 dv = (p - kp) / vec2(0.1, 0.18);
+  float r = length(dv);
+  knot = has * (1.0 - smoothstep(0.8, 1.1, r));
+  vec2 w = vec2(p.x * 6.0 + b.x * 50.0, p.y * 0.5 + b.y * 30.0);
+  w.x += (fbm(vec2(p.x * 1.2 + b.x * 9.0, p.y * 0.3)) - 0.5) * 3.0 + has * exp(-r * r * 0.12) * dv.x * 1.2;
+  float ring = 0.5 + 0.5 * sin(6.2831853 * (w.x * 0.6 + 1.5 * fbm(w * vec2(0.5, 0.25) + 3.0)));
+  return mix(ring, 0.5 + 0.5 * sin(r * 16.0), knot);
+}
+// Each board edge dips into a V-groove.
+float woodH(vec2 p, out float bid, out float de) {
+  float bx = p.x / WBW, knot;
+  bid = floor(bx);
+  de = (0.5 - abs(fract(bx) - 0.5)) * WBW;
+  float g = woodGrain(p, bid, knot);
+  return 0.35 + 0.5 * clamp(de / WG, 0.0, 1.0) + (hash12(vec2(bid, 1.3)) - 0.5) * 0.05 + (g - 0.5) * 0.035 - 0.04 * knot;
+}
+void woodMat(vec2 p, out vec3 alb, out float gloss) {
+  float bid, de, knot;
+  woodH(p, bid, de);
+  float g = woodGrain(p, bid, knot);
+  float k = hash12(vec2(bid, 7.7));
+  vec3 c = mix(uC0, uC1, k) * (0.88 + 0.24 * hash12(vec2(bid, 2.2)));
+  // Some boards cut pale sapwood.
+  c = mix(c, uC4, step(0.82, k) * 0.4);
+  // Dark late-wood lines mark the rings.
+  c = mix(c, uC2, smoothstep(0.5, 1.0, g) * 0.6);
+  // Fine fibres run the length of the board.
+  c *= 0.9 + 0.2 * vnoise(vec2(p.x * 45.0, p.y * 1.2));
+  c = mix(c, uC3, knot * 0.75);
+  float v = clamp(de / WG, 0.0, 1.0);
+  alb = c * mix(0.2, 1.0, v);
+  gloss = mix(0.08, 0.46, v) * (0.85 + 0.3 * fbm(p * vec2(2.0, 0.4) + bid)) * (1.0 - 0.3 * knot);
+}
+
+/* Cinder block: big porous blocks in running bond with recessed mortar. */
+const float CW = 2.0;
+void blockCell(vec2 p, out vec2 id, out vec2 q) {
+  float row = floor(p.y);
+  float x = p.x + mod(row, 2.0) * 0.5 * CW;
+  float col = floor(x / CW);
+  id = vec2(col, row);
+  q = vec2(x - (col + 0.5) * CW, p.y - row - 0.5);
+}
+// Two scales of pits mark the coarse face.
+float cinderPit(vec2 p) {
+  vec2 r = TURN * p;
+  return max(smoothstep(0.7, 0.9, vnoise(r * 24.0)), 0.8 * smoothstep(0.78, 0.94, vnoise(r * 47.0 + 5.0)));
+}
+float cinderH(vec2 p, out vec2 id, out float face) {
+  vec2 q;
+  blockCell(p, id, q);
+  vec2 rn = hash22(id);
+  float d = sdBox(q, vec2(CW * 0.5, 0.5) - 0.03, 0.02);
+  face = smoothstep(0.0, 0.03, -d);
+  vec2 r = TURN * p;
+  float hb = 0.8 + (rn.x - 0.5) * 0.06 + (fbm(r * 7.0 + rn * 19.0) - 0.5) * 0.1 + (vnoise(r * 70.0) - 0.5) * 0.03 - 0.16 * cinderPit(p);
+  float hm = 0.62 + (vnoise(r * 30.0) - 0.5) * 0.05;
+  return mix(hm, hb, face);
+}
+void cinderMat(vec2 p, out vec3 alb, out float gloss) {
+  vec2 id, q;
+  float face;
+  cinderH(p, id, face);
+  blockCell(p, id, q);
+  float k = hash12(id + 4.4);
+  vec3 c = mix(uC0, uC1, k) * (0.85 + 0.3 * fbm(p * 1.4 + id * 2.0));
+  // Aggregate shows as light and dark specks.
+  float s = hash12(floor(p * 46.0));
+  c *= 0.82 + 0.3 * s;
+  c = mix(c, uC2, step(0.94, s) * 0.7);
+  c = mix(c, uC3, step(s, 0.04) * 0.7);
+  float pit = cinderPit(p);
+  c *= 1.0 - 0.45 * pit;
+  // Chalky salts stain the foot of some blocks.
+  float low = 1.0 - smoothstep(-0.5, 0.0, q.y);
+  float eff = low * step(0.45, hash12(id + 3.3)) * smoothstep(0.3, 0.7, fbm(p * vec2(2.5, 6.0) + id * 3.0));
+  c = mix(c, uC4 * (0.8 + 0.3 * vnoise(p * 30.0)), eff * 0.75 * (1.0 - 0.6 * pit));
+  vec3 mort = uC2 * (0.75 + 0.4 * vnoise(p * 25.0)) * 0.8;
+  alb = mix(mort, c, face);
+  gloss = 0.03;
+}
+
 float height(vec2 p) {
   float hole, t, s;
   vec2 id;
   float face;
+  if (uKind == 7) return woodH(p, t, s);
+  if (uKind == 8) return cinderH(p, id, face);
   if (uKind == 1) return steelH(p);
   if (uKind == 2) return concH(p, hole);
   if (uKind == 3) return tileH(p, id, face);
@@ -1109,6 +1232,9 @@ void main() {
   else if (uKind == 3) tileMat(p, alb, gloss);
   else if (uKind == 4) seqMat(p, alb, gloss);
   else if (uKind == 5) foamMat(p, alb, gloss);
+  else if (uKind == 6) wetMat(p, alb, gloss);
+  else if (uKind == 7) woodMat(p, alb, gloss);
+  else if (uKind == 8) cinderMat(p, alb, gloss);
   else brickMat(p, alb, gloss);
   float ao = mix(0.5, 1.0, smoothstep(0.05, 0.75, h));
   oA = vec4(alb, gloss);
