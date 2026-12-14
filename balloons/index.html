@@ -2364,7 +2364,8 @@ function fxFit() {
   if (!fxCv) return;
   const w = panel.clientWidth, h = panel.clientHeight;
   if (!w || !h) return;
-  const dpr = Math.min(devicePixelRatio || 1, 1.5), cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+  // The smoke is soft, so a small canvas scaled up costs far less.
+  const sc = Math.min(1, 640 / Math.max(w, h)), cw = Math.round(w * sc), ch = Math.round(h * sc);
   if (fxCv.width !== cw || fxCv.height !== ch) { fxCv.width = cw; fxCv.height = ch; fxDirty = false; }
   if (fx && fxKey !== SW.toFixed(3)) fxFree();
 }
