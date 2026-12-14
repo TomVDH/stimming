@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-12-13T10:07:06Z
-updated_at: 2026-12-14T00:22:03Z
+updated_at: 2026-12-14T03:21:45Z
 ---
 
 Master bean for the 2026-12-13 first-wave toy reviews (99 files in ____reviews).
@@ -30,6 +30,8 @@ Answers (Tom, 2026-12-13):
 3. Apocalyptic easter eggs (Fireball, Impact): all stay, may be redeveloped.
 4. Storm: random, plus a tap.
 5. Wing light: no cursor follow. Realism.
+
+Bean: stimming-ontp (stock taken, plan written; waiting for Tom's go).
 
 ### Pressure washer (`washer`)
 
