@@ -163,6 +163,8 @@ const LD = (() => { const n = Math.hypot(LAMB[0], LAMB[1]); return [LAMB[0] / n,
 
 /* ---------- sound: Tone.js voices on the shared audio kit ---------- */
 const MAXHUM = 6, POOL = 6, LEAD = 0.004;
+// Output scales: knocks and strikes lose 12 dB, the hum 16 dB.
+const SFXLVL = 0.25, HUMLVL = 0.16;
 // Drawing, switching and clearing keys count as gestures.
 const kit = audioKit({ keys: new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Backspace', 'c', 'C']) });
 let Tone = null, V = null, building = null, poolAt = 0;
@@ -186,8 +188,9 @@ function voices() {
 ['pointerup', 'keydown'].forEach(t => addEventListener(t, () => voices(), { capture: true, passive: true }));
 // A small pool of panned voices: noise bursts, falling drops, sine rings.
 function build() {
+  const sfxBus = new Tone.Gain(SFXLVL).connect(kit.out);
   const pool = Array.from({ length: POOL }, () => {
-    const pan = new Tone.Panner(0).connect(kit.out);
+    const pan = new Tone.Panner(0).connect(sfxBus);
     const f = new Tone.Filter({ type: 'bandpass', frequency: 3000, Q: 1 }).connect(pan);
     const n = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.0005, decay: 0.01, sustain: 0, release: 0.002 } }).connect(f);
     const drop = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 0.4, envelope: { attack: 0.002, decay: 0.1, sustain: 0, release: 0.02 } }).connect(pan);
@@ -195,7 +198,7 @@ function build() {
     ring.maxPolyphony = 6;
     return { pan, f, n, drop, ring };
   });
-  return { pool, humBus: new Tone.Gain(1).connect(kit.out) };
+  return { pool, humBus: new Tone.Gain(HUMLVL).connect(kit.out) };
 }
 // The next pool voice, panned to its place on the wall.
 function take(x) {
@@ -320,7 +323,7 @@ function humSync() {
   for (const [t, v] of hums) if (!lit.includes(t)) { humStop(v); hums.delete(t); }
   for (const t of lit) if (!hums.has(t)) hums.set(t, humVoice(t));
   const now = kit.ac.currentTime, n = hums.size;
-  V.humBus.gain.setTargetAtTime(Math.min(1, 1.6 / Math.sqrt(Math.max(1, n))), now, 0.1);
+  V.humBus.gain.setTargetAtTime(HUMLVL * Math.min(1, 1.6 / Math.sqrt(Math.max(1, n))), now, 0.1);
   for (const [t, v] of hums) {
     const hot = t.seq ? 1 : 0;
     const g = 0.028 * Math.sqrt(clamp(t.len / 420, 0.4, 1.6)) * t.show * (hot ? 2.6 : 1);
@@ -1872,7 +1875,8 @@ function fit() {
   const w = panel.clientWidth, h = panel.clientHeight;
   if (!w || !h) return;
   rect = null;
-  const p = pixelRatio(w, h, { low: lowDpr });
+  // A larger pixel budget keeps the tubes crisp on desktop.
+  const p = pixelRatio(w, h, { low: lowDpr, budget: 4.2e6 });
   const cw = Math.round(w * p), ch = Math.round(h * p);
   const sized = w !== W || h !== H;
   if (sized) layout(w, h);
