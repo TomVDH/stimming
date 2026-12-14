@@ -63,6 +63,8 @@ const TOOLS = [
   { value: 'dryer', label: 'Hairdryer', dot: 'radial-gradient(circle, #ffd08a, #e0502a)' },
   { value: 'ice', label: 'Ice pack', dot: 'radial-gradient(circle, #e8fbff, #3f8fd0)' },
   { value: 'magnet', label: 'Magnet', dot: 'linear-gradient(90deg, #d8303a 50%, #c8ccd4 50%)' },
+  { value: 'pinch', label: 'Stretch', dot: 'linear-gradient(90deg, #f0b7a0 30%, #2a1a40 45% 55%, #f0b7a0 70%)' },
+  { value: 'fold', label: 'Fold', dot: 'linear-gradient(135deg, #8a4fd0 49%, #e8d0ff 50%, #3a1d68 52%)' },
 ];
 let tool = 'finger';
 const toolNo = () => TOOLS.findIndex(t => t.value === tool);
@@ -84,7 +86,7 @@ const ui = initPage({ id: 'putty', bar: {
   quality: true,
   keys: [['drag', 'smear the putty'], ['hold', 'press a handprint'], ['1-0', 'change the putty'], ['t', 'pick a type'], ['o', 'pick a tool'], ['c', 'clear the putty']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['drag', 'Smear the putty'], ['click', 'Press a dent'], ['hold', 'Press a handprint'], ['1-0', 'Change the putty'], ['T', 'Pick a type'], ['O', 'Pick a tool'], ['C', 'Clear the putty']],
+  help: [['drag', 'Smear the putty'], ['click', 'Press a dent'], ['double-click', 'Poke a hole'], ['hold', 'Press a handprint'], ['1-0', 'Change the putty'], ['T', 'Pick a type'], ['O', 'Pick a tool'], ['C', 'Clear the putty']],
 } });
 
 mark('build');
@@ -146,8 +148,12 @@ uniform vec4 uSeg;
 uniform vec2 uVel, uFinger;
 uniform vec4 uHand;
 uniform float uTool;
+uniform vec3 uPoke;
 ${LIB}
-float slump(float d) { return sign(d) * max(abs(d) - uYield, 0.0) * 0.12; }
+float slump(float a, float b) {
+  float d = a - b;
+  return min(a, b) < 0.08 ? 0.0 : sign(d) * max(abs(d) - uYield, 0.0) * 0.12;
+}
 void main() {
   // Rates are per 60 Hz step; k scales them for substeps.
   float k = uDt * 60.0;
@@ -162,7 +168,7 @@ void main() {
   float div = (r.z - l.z) / (2.0 * uTexel.x * uAspect) + (u.w - d.w) / (2.0 * uTexel.y);
   m *= 1.0 - clamp(div * uDt, -0.2, 0.2);
   // Putty has a yield stress: only slopes past it slump.
-  m += k * (slump(l.g - s.g) + slump(r.g - s.g) + slump(d.g - s.g) + slump(u.g - s.g));
+  m += k * (slump(l.g, s.g) + slump(r.g, s.g) + slump(d.g, s.g) + slump(u.g, s.g));
   // Flowing putty loses its fine ripples; resting putty keeps its shape.
   float flow = smoothstep(0.02, 0.25, length(s.zw));
   m += 0.07 * k * flow * (l.g + r.g + d.g + u.g - 4.0 * s.g);
@@ -204,10 +210,16 @@ void main() {
       // The ice pack chills a wide patch below the resting heat.
       float wide = exp(-q * q * 0.08);
       heat = mix(heat, -0.6, 1.0 - pow(1.0 - 0.07 * wide, k));
-    } else {
+    } else if (uTool < 3.5) {
       // The magnet draws iron putty towards itself.
       float reach = exp(-dist * dist / (22.0 * rad * rad));
       v -= (dist > rad * 0.3 ? dv / dist : vec2(0.0)) * reach * 0.16 * k;
+    } else if (uTool < 4.5) {
+      // Stretch: a wide grip drags the putty, and thin necks snap.
+      float grip = exp(-q * q * 0.3);
+      v = mix(v, uVel * 1.5, 1.0 - pow(1.0 - grip * 0.8, k));
+      heat += uDt * grip * 1.2 * length(uVel) * max(1.2 - heat, 0.0);
+      if (m < 0.42 && grip > 0.05 && length(uVel) > 0.15) m = 0.0;
     }
   }
 
@@ -226,8 +238,15 @@ void main() {
     heat += uDt * uHand.w * smoothstep(0.004, -0.004, sd) * 2.2 * max(1.2 - heat, 0.0);
   }
 
+  // A poke opens a hole and raises a small collar.
+  if (uPoke.z > 0.0) {
+    float dp = length(p - uPoke.xy) / uPoke.z;
+    if (dp < 1.0) m = 0.0;
+    else if (dp < 2.0 && m > 0.08) m += 0.5 * (2.0 - dp);
+  }
+
   v /= max(1.0, length(v) / 3.0);
-  o = vec4(clamp(heat, -0.6, 1.25), clamp(m, 0.2, 2.6), v);
+  o = vec4(clamp(heat, -0.6, 1.25), clamp(m, 0.0, 2.6), v);
 }`;
 
 // A fresh slab: cold, at rest, with a faint low lumpiness.
@@ -249,6 +268,28 @@ in vec2 vUv; out vec4 o;
 uniform sampler2D uState;
 void main() { o = texture(uState, vUv); }`;
 
+// Fold: the flap on the grab side flips over its crease.
+const FOLD = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uState;
+uniform vec2 uA, uB;
+uniform float uAspect;
+void main() {
+  vec2 A = vec2(uAspect, 1.0), p = vUv * A;
+  vec2 dir = normalize(uB - uA);
+  float side = dot(p - (uA + uB) * 0.5, dir);
+  vec4 s = texture(uState, vUv);
+  // The mirror spot across the crease.
+  vec2 q = (p - 2.0 * side * dir) / A;
+  bool inside = q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0;
+  vec4 f = inside ? texture(uState, q) : vec4(0.0);
+  // The lifted side is bare table; the far side gains the flap.
+  if (side < 0.0) { if (inside) s = vec4(0.0); }
+  else if (f.g > 0.08) { s.g = min(s.g + f.g * 0.85, 2.6); s.r = max(s.r, f.r * 0.8); }
+  o = s;
+}`;
+
 // The table, the slab with a cut bevel, and lit thermochromic putty.
 const VIEW = `#version 300 es
 precision highp float;
@@ -257,7 +298,7 @@ uniform sampler2D uState;
 uniform vec2 uTexel, uShadow;
 uniform vec4 uSlab;
 uniform float uRad, uBevel, uDpr, uT0, uTexCss, uHeight, uType;
-uniform vec4 uTip;
+uniform vec4 uTip, uFold;
 uniform vec3 uCold, uHot, uTable, uShade;
 ${LIB}
 float rbox(vec2 p, vec2 c, vec2 h, float r) {
@@ -398,7 +439,17 @@ void main() {
     float frost = smoothstep(0.02, 0.45, -hf) * (0.25 + 0.55 * vnoise(pc0 * 0.35) * vnoise(pc0 * 0.09 + 3.0) * 2.0);
     pc = mix(pc, vec3(0.55, 0.72, 0.86) * (0.6 + 0.6 * wrap), clamp(frost, 0.0, 0.85));
     pc += (hash(floor(px / uDpr)) - 0.5) * 0.012;
-    col = mix(col, pc, clamp(0.5 - sd, 0.0, 1.0));
+    // Bare spots show the table, with a soft shade at the hole's foot.
+    float solid = smoothstep(0.08, 0.22, m);
+    col *= 1.0 - 0.35 * smoothstep(0.0, 0.08, m) * (1.0 - solid);
+    col = mix(col, pc, clamp(0.5 - sd, 0.0, 1.0) * solid);
+  }
+  if (uFold.z != uFold.x || uFold.w != uFold.y) {
+    // A dashed crease shows where the fold lands.
+    vec2 dir = normalize(uFold.zw - uFold.xy), rel = px - (uFold.xy + uFold.zw) * 0.5;
+    float line = 1.0 - smoothstep(uDpr, 2.5 * uDpr, abs(dot(rel, dir)));
+    float dash = step(0.45, fract(dot(rel, vec2(-dir.y, dir.x)) / (14.0 * uDpr)));
+    col = mix(col, vec3(1.0), line * dash * 0.65);
   }
   if (uTip.w > 0.0) {
     // The held tool shows its reach as a soft glow and a ring.
@@ -430,7 +481,7 @@ function program(fs: string): Program {
   }
   return { p, u };
 }
-const sim = program(SIM), init = program(INIT), copy = program(COPY), view = program(VIEW);
+const sim = program(SIM), init = program(INIT), copy = program(COPY), view = program(VIEW), folder = program(FOLD);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0);
@@ -474,6 +525,14 @@ function knead() {
   gl.uniform1f(init.u.uSeed, Math.random() * 100);
   draw();
 }
+function fold(a: Vec2, b: Vec2) {
+  if (!targets) return;
+  pass(folder, targets[1 - flip], GW, GH, targets[flip]);
+  gl.uniform2f(folder.u.uA, a[0], a[1]); gl.uniform2f(folder.u.uB, b[0], b[1]);
+  gl.uniform1f(folder.u.uAspect, GW / GH);
+  draw();
+  flip = 1 - flip;
+}
 // A new grid copies the old slab across; the first grid kneads a fresh one.
 function grid(w: number, h: number) {
   const old = targets ? targets[flip] : null, next: [Target, Target] = [makeTarget(w, h), makeTarget(w, h)];
@@ -516,6 +575,7 @@ const aspect = () => slab.w / slab.h;
 const handSize = () => 0.6 * Math.min(aspect(), 1);
 
 let hb = 0, quiet = 0, frosted = false;
+let poke: Vec2 | null = null, tapAt = 0, tapPos: Vec2 = [0, 0], grabbed: Vec2 = [0, 0];
 function step() {
   if (!targets) throw new Error('Targets are not initialized');
   const now = performance.now();
@@ -552,12 +612,14 @@ function step() {
       F.last[0] + (F.at[0] - F.last[0]) * a, F.last[1] + (F.at[1] - F.last[1]) * a,
       F.last[0] + (F.at[0] - F.last[0]) * b, F.last[1] + (F.at[1] - F.last[1]) * b);
     gl.uniform2f(u.uVel, F.vel[0], F.vel[1]);
-    gl.uniform2f(u.uFinger, rad, press && (tool !== 'magnet' || type === 'magnetic') ? 1 : 0);
+    gl.uniform2f(u.uFinger, rad, press && tool !== 'fold' && (tool !== 'magnet' || type === 'magnetic') ? 1 : 0);
     gl.uniform1f(u.uTool, toolNo());
+    gl.uniform3f(u.uPoke, poke ? poke[0] : 0, poke ? poke[1] : 0, poke && i === 0 ? 14 / slab.h : 0);
     gl.uniform4f(u.uHand, hand.c[0], hand.c[1], handSize(), hand.on ? hand.amt : 0);
     draw();
     flip = 1 - flip;
   }
+  poke = null;
   F.last = [...F.at];
 
   // The heat bound decays at the slowest cooling rate.
@@ -580,9 +642,14 @@ function render() {
   gl.uniform1f(u.uT0, T0);
   gl.uniform1f(u.uType, typeNo());
   // The tool ring follows the pointer while it is down.
-  const held = F.down && tool !== 'finger';
+  const held = F.down && tool !== 'finger' && tool !== 'fold';
   const reach = (tool === 'magnet' ? 80 : tool === 'dryer' ? 80 : 65) * sx;
-  gl.uniform4f(u.uTip, (slab.x + F.pos[0] * slab.h) * sx, (css.h - slab.y - slab.h + F.pos[1] * slab.h) * sy, reach, held ? toolNo() : 0);
+  // Fold preview endpoints in device pixels.
+  const devPx = (p: Vec2): Vec2 => [(slab.x + p[0] * slab.h) * sx, (css.h - slab.y - slab.h + p[1] * slab.h) * sy];
+  const folding = F.down && tool === 'fold';
+  const fa = devPx(folding ? grabbed : [0, 0]), fb = devPx(folding ? F.pos : [0, 0]);
+  gl.uniform4f(u.uFold, fa[0], fa[1], fb[0], fb[1]);
+  gl.uniform4f(u.uTip, (slab.x + F.pos[0] * slab.h) * sx, (css.h - slab.y - slab.h + F.pos[1] * slab.h) * sy, reach, held && tool !== 'pinch' ? toolNo() : 0);
   gl.uniform1f(u.uTexCss, slab.w / GW);
   gl.uniform1f(u.uHeight, HEIGHT_PX);
   gl.uniform3f(u.uCold, pal.cold[0], pal.cold[1], pal.cold[2]); gl.uniform3f(u.uHot, pal.hot[0], pal.hot[1], pal.hot[2]);
@@ -678,7 +745,13 @@ canvas.addEventListener('pointerdown', e => {
   const p = at(e);
   Object.assign(F, { down: true, id: e.pointerId, pos: p, at: p, last: p, vel: [0, 0], t: performance.now(), anchor: [e.clientX, e.clientY], still: performance.now(), touch: e.pointerType !== 'mouse' });
   hb = 1.25; quiet = 0;
-  if (tool === 'finger') squish();
+  grabbed = p;
+  if (tool === 'finger') {
+    // Two quick taps on one spot poke a hole.
+    const now = performance.now();
+    if (now - tapAt < 350 && Math.hypot(e.clientX - tapPos[0], e.clientY - tapPos[1]) < 24) { poke = p; tapAt = 0; squelch(); }
+    else { tapAt = now; tapPos = [e.clientX, e.clientY]; squish(); }
+  }
   wake();
 });
 canvas.addEventListener('pointermove', e => {
@@ -703,7 +776,12 @@ canvas.addEventListener('pointermove', e => {
 const lift = (e: PointerEvent) => {
   if (e.pointerId !== F.id) return;
   F.down = false; F.id = -1; F.vel = [0, 0]; hand.on = false;
-  wake();
+  // A fold drag longer than a finger's width flips the flap.
+  if (tool === 'fold' && e.type === 'pointerup') {
+    const p = at(e);
+    if (Math.hypot(p[0] - grabbed[0], p[1] - grabbed[1]) > 0.08) { fold(grabbed, p); hb = 1.25; quiet = 0; squelch(); }
+  }
+  render(); wake();
 };
 canvas.addEventListener('pointerup', lift);
 canvas.addEventListener('pointercancel', lift);
