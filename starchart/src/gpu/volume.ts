@@ -3,9 +3,11 @@
 // It blurs, then blends with its history, so the dither averages out.
 // K: ../render.ts VOLFN and VOL (the live path), BLUR and ACC.
 // A binary's gas and a pulsar's beams march here too, each in its own shader.
-// To do: the bake, the dust puffs (they need a TSL volume noise).
+// Dust puffs read the shared billow noise: K, shared/volnoise-tsl.ts.
+// To do: the bake, which only saves time.
 import { R } from '../sun.ts';
 import { noiseVolume, NOISE_N } from '../render.ts';
+import { makeVolNoise } from '../../../shared/volnoise-tsl.js';
 
 export function makeVolume(THREE, TSL, renderer) {
   const { Break, Fn, If, Loop, abs, atan, clamp, cos, cross, dot, exp, float, floor, fract, int, length, log, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, texture, texture3D, uniform, uniformArray, vec2, vec3, vec4 } = TSL;
@@ -29,6 +31,35 @@ export function makeVolume(THREE, TSL, renderer) {
   // A pulsar's beams: the magnetic axis in the view frame, and their light.
   const uLh = uniform(new THREE.Vector4()), uFlashW = uniform(1);
   const u11 = uniform(11, 'int');
+  // Dust puffs: density, turn angle, light, the cool ramp's share.
+  const uVeil = uniform(new THREE.Vector4());
+  // The camera's turn: the puffs hang in space.
+  const uCamM = uniform(new THREE.Matrix3());
+  // The puffs' billow noise, 64 cubed, baked on first use.
+  const veilN = makeVolNoise(TSL, THREE, renderer, 64);
+
+  // One rigid layer of puffs, turned by angle a about the upright axis.
+  const veilL = (w, a, sc: number, o) => {
+    const c = cos(a), sn = sin(a);
+    const q = vec3(c.mul(w.x).add(sn.mul(w.z)), w.y, c.mul(w.z).sub(sn.mul(w.x)));
+    const n = veilN.read(q.div(sc).add(o));
+    // Fine Worley erodes the billows, so the edges fray.
+    return smoothstep(0.64, 0.84, n.r.sub(float(1).sub(n.g).mul(0.3)));
+  };
+  // The puffs' density at p, in a shell from 1.2 to 3.4 radii.
+  // Two layers turn at their own rates, so they slide past each other.
+  const veil = Fn(([p]) => {
+    const w = uCamM.mul(p).div(R).toVar();
+    const r = length(w).toVar();
+    const sh = smoothstep(1.2, 1.6, r).mul(smoothstep(3.4, 2.6, r)).toVar();
+    const d = float(0).toVar();
+    If(sh.greaterThan(0), () => {
+      const k = smoothstep(2.0, 2.7, r).toVar();
+      If(k.lessThan(1), () => { d.addAssign(float(1).sub(k).mul(veilL(w, uVeil.y, 3.3, vec3(0)))); });
+      If(k.greaterThan(0), () => { d.addAssign(k.mul(veilL(w, uVeil.y.mul(0.6), 3.7, vec3(0.37, 0.61, 0.13)))); });
+    });
+    return uVeil.x.mul(sh).mul(d);
+  }).setLayout({ name: 'veil', type: 'float', inputs: [{ name: 'p', type: 'vec3' }] });
 
   const SIG = 0.0022, TAU = 6.2831853;
   // The haze and corona end at RB, as the GL bake does: K, ../render.ts RB.
@@ -164,7 +195,7 @@ export function makeVolume(THREE, TSL, renderer) {
   const march = (kind: number) => Fn(() => {
     const P = uView.xy.add(vec2(screenUV.x, screenUV.y.oneMinus()).mul(2).sub(1).mul(uView.zw)).toVar();
     const r = length(P).toVar();
-    const reach = (kind === 1 ? float(7.6 * R) : kind === 2 ? float(6.5 * R) : select(uCorona.greaterThan(0), float(3.4 * R), float(2.2 * R))).toVar();
+    const reach = (kind === 1 ? float(7.6 * R) : kind === 2 ? float(6.5 * R) : select(uCorona.greaterThan(0).or(uVeil.x.greaterThan(0)), float(3.4 * R), float(2.2 * R))).toVar();
     const out = vec4(0, 0, 0, 1).toVar();
     If(r.lessThanEqual(reach), () => {
       const z1 = select(r.lessThan(R), sqrt(max(float(R * R).sub(r.mul(r)), 0)), reach.negate());
@@ -172,6 +203,8 @@ export function makeVolume(THREE, TSL, renderer) {
       // Interleaved gradient noise, stepped each frame so no pattern holds still.
       const j = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189).add(floor(uTime.mul(30)).mul(0.618034))).toVar();
       const T = float(1).toVar(), acc = float(0).toVar(), accG = float(0).toVar(), accL = float(0).toVar();
+      // The puffs' own transmission: the final pass keeps it over the disk.
+      const Tp = float(1).toVar();
       Loop({ start: int(0), end: uN, type: 'int', condition: '<' }, ({ i }) => {
         const p = vec3(P, reach.sub(dt.mul(float(i).add(j)))).toVar();
         const cz = normalize(p).z.toVar();
@@ -222,6 +255,25 @@ export function makeVolume(THREE, TSL, renderer) {
           acc.addAssign(cor.mul(float(1).sub(uPearl)));
           accL.addAssign(cor.mul(uPearl));
         });
+        if (kind === 0) {
+          If(uVeil.x.greaterThan(0), () => {
+            const dp = veil(p).toVar();
+            If(dp.greaterThan(0.002), () => {
+              const rr = length(p).toVar();
+              // One tap toward the star shades the far side of each puff.
+              const tau = veil(p.mul(float(1).sub(float(0.35 * R).div(rr)))).mul(0.35 * 3);
+              const lit = exp(tau.negate()).add(exp(tau.mul(-0.25)).mul(0.3)).add(0.06);
+              const al = float(1).sub(exp(dp.mul(5).mul(dt).div(R).negate())).toVar();
+              // Dust scatters forward, so puffs near the line to the star glow at their edges.
+              const pl = T.mul(al).mul(uVeil.z).mul(R * R).div(rr.mul(rr)).mul(lit).mul(hg(cz, 0.45)).mul(12.56637).toVar();
+              // Glowing gas takes the cool ramp: hydrogen pink on WR 124.
+              acc.addAssign(pl.mul(float(1).sub(uVeil.w)));
+              accG.addAssign(pl.mul(uVeil.w));
+              T.mulAssign(float(1).sub(al));
+              Tp.mulAssign(float(1).sub(al));
+            });
+          });
+        }
         const d = select(inB, dens(p, false), float(0)).toVar();
         If(d.greaterThanEqual(0.002), () => {
           const rr = length(p);
@@ -236,7 +288,7 @@ export function makeVolume(THREE, TSL, renderer) {
         });
         If(T.lessThan(0.02), () => { Break(); });
       });
-      out.assign(vec4(acc, accG, accL, T));
+      out.assign(vec4(acc, accG, kind === 0 ? select(uVeil.x.greaterThan(0), float(1).sub(Tp), accL) : accL, T));
     });
     return out;
   });
@@ -282,7 +334,8 @@ export function makeVolume(THREE, TSL, renderer) {
   // Returns true when the volume holds light this frame.
   function draw(v): boolean {
     const kind = v.gas[0] > 0 ? 1 : v.lh[3] > 0 ? 2 : 0;
-    const on = v.volDens > 0 || v.corona > 0 || kind > 0;
+    const veilOn = v.veil?.[0] > 0;
+    const on = v.volDens > 0 || v.corona > 0 || kind > 0 || veilOn;
     if (!on) { histOk = false; return false; }
     uView.value.fromArray(v.view);
     uToSun.value.fromArray(v.toSun);
@@ -301,6 +354,9 @@ export function makeVolume(THREE, TSL, renderer) {
     uPath.array.forEach((q, k) => q.fromArray(v.path, k * 4));
     uLh.value.fromArray(v.lh);
     uFlashW.value = v.flashW;
+    uVeil.value.fromArray(veilOn ? v.veil : [0, 0, 0, 0]);
+    uCamM.value.fromArray(v.camM);
+    if (veilOn) veilN.bake();
     renderer.setRenderTarget(volA);
     marchQ(kind).render(renderer);
     renderer.setRenderTarget(volB);

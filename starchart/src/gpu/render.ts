@@ -51,6 +51,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const uFar = uniform(0), uFull = uniform(0), uLens = uniform(0), uExpo = uniform(1), uRow = uniform(0), uDip = uniform(1);
   // The volume: on this frame, and its pearl share.
   const uVolOn = uniform(0), uPearlF = uniform(0);
+  // On while a dusty star's puffs show: the volume's blue is their cover.
+  const uVeilF = uniform(0);
   // A black hole: its lensed stars come from the sky pass.
   const uHoleF = uniform(0);
   // The far view: its weight in w, the glare's floor in z; the sway; the deep; screen pixels per toy pixel.
@@ -553,11 +555,12 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     const h4 = texture(hdr.texture, uvs).toVar();
     const bl = tBloom.sample(uvs).rgb.toVar();
     const vs = select(uVolOn.greaterThan(0), vol.tOut.sample(uvs), vec4(0, 0, 0, 1));
-    const lb = vs.b.mul(float(1).sub(min(uPearlF, 1)));
-    // No haze over the disk: it read as blobs on every star.
+    const pc = select(uVeilF.greaterThan(0), vs.b, float(0)).toVar();
+    const lb = vs.b.sub(pc).mul(float(1).sub(min(uPearlF, 1)));
+    // No haze over the disk, save the puffs' cover: it read as blobs on every star.
     const P = uView.xy.add(vec2(uvs.x, uvs.y.oneMinus()).mul(2).sub(1).mul(uView.zw));
     const off = smoothstep(R * 0.97, R * 1.03, length(P));
-    const vv = mix(vec4(0, 0, 0, 1), vs, max(off, min(uFilm.w, 1)));
+    const vv = mix(vec4(0, 0, 0, float(1).sub(pc)), vs, max(off, min(uFilm.w, 1)));
     // The volume dims what lies behind it and adds the light it scatters.
     const ry = select(uRayK.greaterThan(0), rays.tOut.sample(uvs).rgb, vec3(0));
     const h = h4.rgb.add(ry.mul(uRayK).mul(uFx1.y)).mul(vv.a).add(bl.mul(0.38).mul(uFx1.x));
@@ -758,6 +761,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     uRayK.value = opt === 0 && rays.draw(hdr, v) ? v.band.rays : 0;
     uVolOn.value = opt === 0 && vol.draw(v) ? 1 : 0;
     uPearlF.value = v.band.pearl ?? 0;
+    uVeilF.value = v.veil?.[0] > 0 ? 1 : 0;
     film.frame(performance.now());
     if (opt === 0) { renderer.setRenderTarget(ldr); preQuad(v.band).render(renderer); }
     renderer.setRenderTarget(null);
