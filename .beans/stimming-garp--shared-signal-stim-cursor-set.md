@@ -64,6 +64,7 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Independent review of morph and click; fixes: Hairline and Pixel in-betweens, ink gaps kept, no second pop after a morph, Mark with Shuttle and Count, lost pointer ends a press
 
 - [x] Click is the bar's closing beat alone on the pointed point: a bar, a line, a short line, off; no full square first (Tom, 2026-12-13: 'STEPPED AND KIND OF SHUTTING OFF LIKE A TV', 'when clicking we have a closing flash appear')
-- [x] Audit against shared/signal.ts: later auto appears take the short later-arrival beat; only the first takes the long one
-- [ ] Morph does not look good on the pick: in-betweens are soft blobs (Tom, 2026-12-13: 'not cinvinced it looks good for our current pick')
+- [x] Auto appear is back to its one beat: the later-arrival change is undone (Tom, 2026-12-13: 'the entry and out anim for the cursor WERE NOT ASKED TO BE EDITED')
+- [x] Two morph kinds in the rail: Blend (the first one, MO-02 and MO-03) and Parts (MO-04 and MO-05: same parts hold, lone parts step, solid pairs blend as facets, line art swaps) (Tom, 2026-12-13: 'I PREFERRED THE OLD MORPH __ LET ME CHOOSE BETWEEN BOTH OPTIONS')
+- [ ] Tom chooses Blend or Parts
 - [ ] Split and Offset are Tom's two favourite colourful styles; both on the style shortlist; touch-ups follow (Tom, 2026-12-13)

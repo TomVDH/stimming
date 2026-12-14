@@ -521,14 +521,11 @@ function leave() {
   if (reduced.matches) { cur.hidden = true; doc.classList.add('cl-gone'); return; }
   beat(fbox, 'leave', bd, cur, () => { cur.hidden = true; doc.classList.add('cl-gone'); });
 }
-// Only the first arrival takes the long beat, as the bar does.
-let landed = false;
 function arrive() {
   gone = false;
   cur.hidden = false;
   doc.classList.remove('cl-gone');
-  flashOn(landed ? 'hover' : 'arrive');
-  landed = true;
+  flashOn('arrive');
 }
 
 // ---------- paint ----------
@@ -545,11 +542,13 @@ function fit(body) {
 
 // ---------- morph ----------
 // Morph tweens the whole drawing between two states in held frames.
-// Each drawing becomes a distance field on a grid round the hotspot.
-// A blend of two fields, traced to a path, is one in-between shape.
+// Each drawing splits into parts, each a distance field round the hotspot.
+// The parts' in-between fields, joined and traced, are one in-between shape.
 // shapes() hands that path to the style, so every style shades it.
-// MORPHS gives the number of in-between frames.
-const MORPHS = { cut: ['Cut', 0], m3: ['3 frames', 3], m5: ['5 frames', 5] };
+// MORPHS gives the number of in-between frames, and the kind.
+// Blend tweens the whole drawing as one soft shape.
+// Parts tweens each piece on its own, with hard corners.
+const MORPHS = { cut: ['Cut', 0], m3: ['Blend, 3', 3], m5: ['Blend, 5', 5], p3: ['Parts, 3', 3, 'parts'], p5: ['Parts, 5', 5, 'parts'] };
 let morph = MORPHS[localStorage.getItem('cursorlab.morph')] ? localStorage.getItem('cursorlab.morph') : 'cut';
 // The grid has MR cells a unit and reaches 32 units from the hotspot.
 const MR = 3;
@@ -658,59 +657,220 @@ function edt(a) {
   }
 }
 
-// A field holds a signed distance in units: negative is inside.
-// count is the number of cells inside the fill edge.
+// A state is a drawing split into parts; a part is one connected piece.
+// A part has a cell count, a centre and a distance field.
+// The field is a signed distance in units: negative is inside.
+const BIG = 1e12;
+const FAR = 64;
+const MAXP = 8;
+function sdfOf(label, id) {
+  const n = MS * MS;
+  const toOff = new Float64Array(n);
+  const toOn = new Float64Array(n);
+  for (let i = 0; i < n; i += 1) {
+    // An id below zero takes every part at once.
+    const on = id < 0 ? label[i] >= 0 : label[i] === id;
+    toOff[i] = on ? BIG : 0;
+    toOn[i] = on ? 0 : BIG;
+  }
+  edt(toOff);
+  edt(toOn);
+  const sdf = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const d = Math.sqrt(toOn[i]) - Math.sqrt(toOff[i]);
+    sdf[i] = (d > 0 ? d - 0.5 : d + 0.5) / MR;
+  }
+  return sdf;
+}
+// A solid part is thick enough to blend; line art is not.
+const SOLID = 2;
+function thick(p) {
+  if (p.deep === undefined) {
+    let low = 0;
+    for (const v of fieldFor(p)) if (v < low) low = v;
+    p.deep = -low;
+  }
+  return p.deep >= SOLID;
+}
+// A part's field is measured when a frame first needs it.
+const fieldFor = p => (p.sdf ??= sdfOf(p.label, p.id));
+
 function fieldOf(body, hot) {
   rasterize(body, hot[0], hot[1]);
   const px = mCtx.getImageData(0, 0, MS, MS).data;
   const n = MS * MS;
-  const BIG = 1e12;
-  const toOff = new Float64Array(n);
-  const toOn = new Float64Array(n);
-  let any = false;
-  for (let i = 0; i < n; i += 1) {
-    const on = px[i * 4 + 3] > 127;
-    any ||= on;
-    toOff[i] = on ? BIG : 0;
-    toOn[i] = on ? 0 : BIG;
+  const label = new Int8Array(n).fill(-1);
+  const run = new Int32Array(n);
+  const parts = [];
+  for (let s = 0; s < n; s += 1) {
+    if (px[s * 4 + 3] <= 127 || label[s] !== -1) continue;
+    // Past the limit, a new piece joins the last part.
+    const id = Math.min(parts.length, MAXP - 1);
+    let head = 0;
+    let tail = 0;
+    let sx = 0;
+    let sy = 0;
+    const add = k => { if (px[k * 4 + 3] > 127 && label[k] === -1) { label[k] = id; run[tail] = k; tail += 1; } };
+    add(s);
+    while (head < tail) {
+      const c = run[head];
+      head += 1;
+      const x = c % MS;
+      sx += x;
+      sy += (c - x) / MS;
+      if (x > 0) add(c - 1);
+      if (x < MS - 1) add(c + 1);
+      if (c >= MS) add(c - MS);
+      if (c < n - MS) add(c + MS);
+    }
+    // A speck is not a part.
+    if (tail < 6) { for (let k = 0; k < tail; k += 1) label[run[k]] = -2; continue; }
+    if (id < parts.length) { const p = parts[id]; p.count += tail; p.sx += sx; p.sy += sy; } else parts.push({ id, label, count: tail, sx, sy });
   }
-  if (!any) return null;
-  edt(toOff);
-  edt(toOn);
-  const sdf = new Float32Array(n);
+  if (!parts.length) return null;
   let count = 0;
+  for (const p of parts) { p.cx = p.sx / p.count; p.cy = p.sy / p.count; count += p.count; }
+  return { parts, label, count, hot };
+}
+// An in-between cut short becomes a state of one part.
+function whole(f) {
+  const n = MS * MS;
+  const label = new Int8Array(n).fill(-1);
+  let count = 0;
+  let sx = 0;
+  let sy = 0;
   for (let i = 0; i < n; i += 1) {
-    const d = Math.sqrt(toOn[i]) - Math.sqrt(toOff[i]);
-    sdf[i] = (d > 0 ? d - 0.5 : d + 0.5) / MR;
-    if (sdf[i] < EDGE) count += 1;
+    if (f.sdf[i] >= EDGE) continue;
+    label[i] = 0;
+    count += 1;
+    const x = i % MS;
+    sx += x;
+    sy += (i - x) / MS;
   }
-  return count ? { sdf, count, hot } : null;
+  if (!count) return null;
+  return { parts: [{ id: 0, label, count, cx: sx / count, cy: sy / count, sdf: f.sdf }], label, count, hot: f.hot };
 }
 
-// The blend keeps the area between the two shapes' areas.
-// A plain blend of thin or far shapes would fade to nothing halfway.
+// Blend: one field for the whole state, tweened straight.
+const allOf = s => (s.all ??= s.parts.length === 1 ? fieldFor(s.parts[0]) : sdfOf(s.label, -1));
+function blend(a, b, t) {
+  const da = allOf(a);
+  const db = allOf(b);
+  const sdf = new Float32Array(da.length);
+  for (let i = 0; i < sdf.length; i += 1) sdf[i] = da[i] + (db[i] - da[i]) * t;
+  // The level keeps the area between the two shapes' areas.
+  const level = levelOf(sdf, a.count + (b.count - a.count) * t);
+  for (let i = 0; i < sdf.length; i += 1) sdf[i] -= level;
+  return { sdf, hot: [a.hot[0] + (b.hot[0] - a.hot[0]) * t, a.hot[1] + (b.hot[1] - a.hot[1]) * t] };
+}
+
+// The plan pairs each old part with a new one.
+// Parts that overlap pair first; the rest pair by distance.
+// A pair that is one shape holds still; a part with no partner steps.
+// A solid pair blends; a pair with line art swaps.
+function plan(a, b) {
+  const nb = b.parts.length;
+  const ov = new Int32Array(a.parts.length * nb);
+  for (let i = 0; i < a.label.length; i += 1) {
+    const p = a.label[i];
+    const q = b.label[i];
+    if (p >= 0 && q >= 0) ov[p * nb + q] += 1;
+  }
+  const cand = [];
+  for (const pa of a.parts) {
+    for (const pb of b.parts) {
+      const far = Math.hypot(pb.cx - pa.cx, pb.cy - pa.cy);
+      const o = ov[pa.id * nb + pb.id];
+      if (o || far < 16 * MR) cand.push({ pa, pb, o, far });
+    }
+  }
+  cand.sort((u, v) => v.o - u.o || u.far - v.far);
+  const usedA = new Set();
+  const usedB = new Set();
+  const pairs = [];
+  for (const { pa, pb, o } of cand) {
+    if (usedA.has(pa) || usedB.has(pb)) continue;
+    usedA.add(pa);
+    usedB.add(pb);
+    pairs.push({ pa, pb, hold: pa.count + pb.count - 2 * o < 0.06 * Math.max(pa.count, pb.count) });
+  }
+  return { pairs, gone: a.parts.filter(p => !usedA.has(p)), come: b.parts.filter(p => !usedB.has(p)) };
+}
+
+// The level that keeps a given count of cells inside a field.
+// A plain blend of thin shapes would fade to nothing halfway.
 const HB = 64;
 const HR = 8;
 const hist = new Int32Array(2 * HR * HB);
-function blend(a, b, t) {
-  const n = MS * MS;
-  const sdf = new Float32Array(n);
-  const want = a.count + (b.count - a.count) * t;
+function levelOf(f, want) {
   hist.fill(0);
-  for (let i = 0; i < n; i += 1) {
-    const d = a.sdf[i] + (b.sdf[i] - a.sdf[i]) * t;
-    sdf[i] = d;
-    if (d < HR) hist[Math.max(0, Math.floor((d + HR) * HB))] += 1;
-  }
+  for (let i = 0; i < f.length; i += 1) if (f[i] < HR) hist[Math.max(0, Math.floor((f[i] + HR) * HB))] += 1;
   let acc = 0;
   let bin = 0;
   while (bin < hist.length - 1 && acc + hist[bin] < want) { acc += hist[bin]; bin += 1; }
-  const level = bin / HB - HR + (hist[bin] ? (want - acc) / hist[bin] / HB : 0);
-  const shift = EDGE - level;
-  for (let i = 0; i < n; i += 1) sdf[i] += shift;
-  return { sdf, count: want, hot: [a.hot[0] + (b.hot[0] - a.hot[0]) * t, a.hot[1] + (b.hot[1] - a.hot[1]) * t] };
+  return bin / HB - HR + (hist[bin] ? (want - acc) / hist[bin] / HB : 0);
+}
+// A part at scale s, drawn with its centre at cx, cy.
+function scaleInto(out, p, s, cx = p.cx, cy = p.cy) {
+  const d = fieldFor(p);
+  for (let y = 0; y < MS; y += 1) {
+    const ys = Math.round(p.cy + (y - cy) / s);
+    if (ys < 0 || ys >= MS) continue;
+    for (let x = 0; x < MS; x += 1) {
+      const xs = Math.round(p.cx + (x - cx) / s);
+      if (xs < 0 || xs >= MS) continue;
+      const v = d[ys * MS + xs] * s;
+      if (v < out[y * MS + x]) out[y * MS + x] = v;
+    }
+  }
+}
+// One in-between: every part's field, joined into one.
+const tmp = new Float32Array(MS * MS);
+function inbetween(a, b, pl, t) {
+  const n = MS * MS;
+  const out = new Float32Array(n).fill(FAR);
+  for (const { pa, pb, hold } of pl.pairs) {
+    if (hold) {
+      const d = fieldFor(pb);
+      for (let i = 0; i < n; i += 1) if (d[i] < out[i]) out[i] = d[i];
+      continue;
+    }
+    const mx = pb.cx - pa.cx;
+    const my = pb.cy - pa.cy;
+    // Line art blends to a blob, so it swaps: one shrinks, one grows.
+    if (!thick(pa) || !thick(pb)) {
+      scaleInto(out, pa, 1 - t, pa.cx + mx * t, pa.cy + my * t);
+      scaleInto(out, pb, t, pa.cx + mx * t, pa.cy + my * t);
+      continue;
+    }
+    const da = fieldFor(pa);
+    const db = fieldFor(pb);
+    // Both parts sit on one moving centre, so they blend in place.
+    const ax = Math.round(mx * t);
+    const ay = Math.round(my * t);
+    const bx = Math.round(mx * (1 - t));
+    const by = Math.round(my * (1 - t));
+    for (let y = 0; y < MS; y += 1) {
+      const ya = y - ay;
+      const yb = y + by;
+      for (let x = 0; x < MS; x += 1) {
+        const xa = x - ax;
+        const xb = x + bx;
+        const va = xa >= 0 && xa < MS && ya >= 0 && ya < MS ? da[ya * MS + xa] : FAR;
+        const vb = xb >= 0 && xb < MS && yb >= 0 && yb < MS ? db[yb * MS + xb] : FAR;
+        tmp[y * MS + x] = va + (vb - va) * t;
+      }
+    }
+    const level = Math.max(-2, Math.min(2, levelOf(tmp, pa.count + (pb.count - pa.count) * t)));
+    for (let i = 0; i < n; i += 1) if (tmp[i] - level < out[i]) out[i] = tmp[i] - level;
+  }
+  for (const p of pl.gone) scaleInto(out, p, 1 - t);
+  for (const p of pl.come) scaleInto(out, p, t);
+  return { sdf: out, hot: [a.hot[0] + (b.hot[0] - a.hot[0]) * t, a.hot[1] + (b.hot[1] - a.hot[1]) * t] };
 }
 
+// A wide limit turns a soft curve into flat facets with hard corners.
+const FLAT = 0.3;
 // Straight runs lose their middle points.
 function thin(pts, eps) {
   const keep = new Uint8Array(pts.length);
@@ -745,7 +905,7 @@ function thin(pts, eps) {
 // Sides: 0 top, 1 right, 2 bottom, 3 left.
 const CASES = [[], [[0, 3]], [[1, 0]], [[1, 3]], [[2, 1]], [[0, 3], [2, 1]], [[2, 0]], [[2, 3]],
   [[3, 2]], [[0, 2]], [[1, 0], [3, 2]], [[1, 2]], [[3, 1]], [[0, 1]], [[3, 0]], []];
-function trace(f) {
+function trace(f, flat) {
   const s = f.sdf;
   const next = new Map();
   const at = new Map();
@@ -782,7 +942,7 @@ function trace(f) {
     }
     // A loop that does not close is cut by the grid edge; it is dropped.
     if (id !== start || loop.length < 4) continue;
-    const pts = thin([...loop, loop[0]], 0.07).slice(0, -1);
+    const pts = thin([...loop, loop[0]], flat).slice(0, -1);
     if (pts.length < 3) continue;
     d += `M${pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L')}Z`;
   }
@@ -794,7 +954,7 @@ function fieldNow() {
   const own = look === 'glyph';
   const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}`;
   if (!fields.has(k)) {
-    if (fields.size > 80) fields.clear();
+    if (fields.size > 24) fields.clear();
     const [body, hot] = (own ? glyphLook : shapes)(role, down);
     fields.set(k, body ? fieldOf(body, hot) : null);
   }
@@ -813,7 +973,7 @@ function drawArt(L) {
 // Two states with one silhouette have nothing to tween.
 function same(a, b) {
   let off = 0;
-  for (let i = 0; i < a.sdf.length; i += 1) if ((a.sdf[i] < EDGE) !== (b.sdf[i] < EDGE)) off += 1;
+  for (let i = 0; i < a.label.length; i += 1) if ((a.label[i] >= 0) !== (b.label[i] >= 0)) off += 1;
   return off < 0.06 * Math.max(a.count, b.count);
 }
 
@@ -825,8 +985,10 @@ function morphTo(L, show, frame) {
   const n = MORPHS[morph][1];
   if (!n || reduced.matches) { shown = null; show(); return; }
   const to = fieldNow();
-  const from = shown;
+  const from = shown && !shown.parts ? whole(shown) : shown;
   if (!from || !to || from === to || same(from, to)) { shown = to; show(); return; }
+  const parts = MORPHS[morph][2] === 'parts';
+  const pl = parts ? plan(from, to) : null;
   let k = 1;
   art.classList.add('tw');
   const step = () => {
@@ -838,11 +1000,11 @@ function morphTo(L, show, frame) {
     }
     // The timer starts first, so the work does not stretch the frame.
     mTimer = setTimeout(step, 1000 / fps);
-    const f = blend(from, to, k / (n + 1));
-    const d = trace(f);
+    const f = parts ? inbetween(from, to, pl, k / (n + 1)) : blend(from, to, k / (n + 1));
+    const d = trace(f, parts ? FLAT : 0.07);
     if (d) {
       shown = f;
-      tween = [`<path d="${d}" fill-rule="evenodd" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/>`, f.hot];
+      tween = [`<path d="${d}" fill-rule="evenodd" ${parts ? solid() : `fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"`}/>`, f.hot];
       try { drawArt(L); } finally { tween = null; }
       frame();
     }
