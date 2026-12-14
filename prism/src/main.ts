@@ -1126,12 +1126,8 @@ function initGL() {
     G.copy = raw(VS_FULL, FS_COPY, { uT: U(null) });
     G.full = new THREE.Mesh(tri, G.comp);
     // The shared bloom adds onto the glow target.
-    G.bloom = bloomPass(THREE, UnrealBloomPass, { strength: 0.5, radius: 0.55, threshold: 0, renderer: r });
-    // Beam glow is not HDR, so a narrow knee lets all of it bloom.
-    G.bloom.highPassUniforms.smoothWidth.value = 0.01;
-    // A lab table has no camera lens: no dirt, no warm halation.
-    G.bloom.compositeMaterial.uniforms.uDirtK.value = 0;
-    for (const c of G.bloom.bloomTintColors) c.set(1, 1, 1);
+    // Override: beam glow is not HDR, so a narrow knee lets it all bloom.
+    G.bloom = bloomPass(THREE, UnrealBloomPass, { strength: 0.5, radius: 0.55, threshold: 0, knee: 0.01, renderer: r });
     G.full.frustumCulled = false;
     G.pass.add(G.full);
     return true;

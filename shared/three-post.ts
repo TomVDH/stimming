@@ -70,6 +70,12 @@ export interface BloomOptions {
   threshold: number;
   /** Its pixel ratio sets the phone rule: half size below 640 CSS px. */
   renderer: Pick<WebGLRenderer, 'getPixelRatio'>;
+  /** Per-toy override: lens dirt strength. Default 1.6; 0 turns it off. */
+  dirt?: number;
+  /** Per-toy override: warm red on the widest layers. Default true. */
+  halation?: boolean;
+  /** Per-toy override: the knee's width above the threshold. Default 5. */
+  knee?: number;
 }
 
 /**
@@ -83,7 +89,7 @@ export function bloomPass(three: BloomThree, Unreal: typeof UnrealBloomPass, o: 
   const full = bloom.setSize.bind(bloom);
   // A wide, soft knee: lit stone blooms only a trace.
   // Lamps run far past it and bloom in full.
-  bloom.highPassUniforms.smoothWidth.value = 5.0;
+  bloom.highPassUniforms.smoothWidth.value = o.knee ?? 5.0;
   // The composer passes device pixels.
   bloom.setSize = (w, h) => {
     const m = w / o.renderer.getPixelRatio() < 640 ? 0.5 : quality() === 'high' ? 1 : 0.7;
@@ -118,11 +124,13 @@ export function bloomPass(three: BloomThree, Unreal: typeof UnrealBloomPass, o: 
     .replace(/\}\s*$/, '  gl_FragColor.rgb *= 1.0 + uDirtK * texture2D(tDirt, vUv).rgb;\n}');
   const dirt = lensDirt(three);
   cm.uniforms.tDirt = { value: dirt };
-  cm.uniforms.uDirtK = { value: 1.6 };
+  cm.uniforms.uDirtK = { value: o.dirt ?? 1.6 };
   cm.needsUpdate = true;
   // Halation: the widest blur levels bleed warm red, as on film.
-  bloom.bloomTintColors[3].set(1.0, 0.72, 0.55);
-  bloom.bloomTintColors[4].set(1.0, 0.55, 0.38);
+  if (o.halation ?? true) {
+    bloom.bloomTintColors[3].set(1.0, 0.72, 0.55);
+    bloom.bloomTintColors[4].set(1.0, 0.55, 0.38);
+  }
   const free = bloom.dispose.bind(bloom);
   bloom.dispose = () => { free(); dirt.dispose(); };
   return bloom;

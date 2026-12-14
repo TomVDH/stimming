@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T00:26:53Z
-updated_at: 2026-12-14T00:29:28Z
+updated_at: 2026-12-14T00:59:31Z
 parent: stimming-mu4k
 ---
 
@@ -24,3 +24,5 @@ Tom said yes to this bean on 2026-12-13.
 ## Summary of Changes
 
 Prism's five-tap down chain, tent up pass and four mip targets are gone. bloomPass from shared/three-post.ts reads the half-size glow target and blends back onto it; flashguard-three.js loads first. The toy turns off lens dirt and halation (a lab table has no lens) and narrows the knee, since beam glow is not HDR. No shared file changed. Headless Edge: no console errors.
+
+Tom, 2026-12-13: full shared module, per-toy overrides as options (stimming-l7ne). Prism now keeps the shared lens dirt and halation.
