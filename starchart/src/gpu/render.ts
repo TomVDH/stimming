@@ -20,6 +20,7 @@ import { makeBloom } from './bloom.ts';
 import { makeStrands } from './strands.ts';
 import { makeVolume } from './volume.ts';
 import { makeRays } from './rays.ts';
+import { makeTde } from './tde.ts';
 
 // The bloom threshold rises with the knee: K, ../render.ts.
 const KNEE_LIFT = 0.12;
@@ -62,6 +63,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   // The light rays' gain this frame; 0 when the star has none.
   const uRayK = uniform(0);
   const rays = makeRays(THREE, TSL, renderer);
+  const tde = makeTde(THREE, TSL);
   // The region loops end at a uniform: D3D cannot unroll them.
   const uNR = uniform(NR, 'int');
   const uReg = uniformArray(Array.from({ length: NR }, () => new THREE.Vector4()), 'vec4');
@@ -666,6 +668,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     // A hole's rays come from its disc and clouds, never from debris or sparks.
     if (opt === 0 && v.hole[0] > 0 && v.band.rays > 0) rays.hold(hdr);
     strands.draw(renderer, v, W, H, opt);
+    // Debris draws before bloom, so it glows; after the rays' copy, so it casts none.
+    tde.draw(renderer, v, W, H);
     // The knee eases light into the glow; the threshold rises with it.
     const knee = v.bloomKnee ?? 0.5;
     if (opt === 0) tBloom.value = bloom.render(hdr.texture, W, H, { threshold: 0.9 * (1 + KNEE_LIFT * knee), cap: 6, levels: v.bloomLevels, falloff: v.bloomFall ?? 0.4, knee });

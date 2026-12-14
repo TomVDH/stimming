@@ -12,7 +12,7 @@ import { TDE_STRIDE, MAX_TDE } from './tde.ts';
 import { MAX_INFALL } from './infall.ts';
 import { VOL_NOISE } from '../../shared/volnoise.js';
 // Each simulated swirl particle draws as this many dots.
-const SWIRL_COPIES = 6;
+export const SWIRL_COPIES = 6;
 import { fluidPrograms, makeFluid } from './fluid.ts';
 import type { FluidPrograms, FluidStep, FluidView } from './fluid.ts';
 import { FLARE } from '../../shared/flare.js';
