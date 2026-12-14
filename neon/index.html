@@ -598,31 +598,67 @@ function bent(pts, r, step = 0.005) {
   out.push(pts[pts.length - 1]);
   return out;
 }
-// The first view is a lit sign: OPEN, framed, one gas per letter.
+// Tube letters: a width, then strokes of points and a corner radius.
 // Letters are 0.16 units tall; y points down.
 // Each stroke is one tube; gaps leave room for the electrodes.
-function sign() {
-  const h = 0.08, gap = 0.042, parts = [];
-  let x = 0;
-  const letter = (w, gas, strokes) => {
-    for (const [pts, r] of strokes(w)) parts.push([pts.map(([px, py]) => [x + px, py]), r, gas]);
-    x += w + gap;
-  };
+const LH = 0.08;
+const GLYPHS = {
   // O: a round box whose two ends meet on its left side.
-  letter(0.112, 8, w => [[[[0, 0.004], [0, h], [w, h], [w, -h], [0, -h], [0, -0.004]], 0.04]]);
+  O: [0.112, w => [[[[0, 0.004], [0, LH], [w, LH], [w, -LH], [0, -LH], [0, -0.004]], 0.04]]],
   // P: the stem, then the bowl back toward it.
-  letter(0.086, 2, w => [[[[0, h], [0, -h], [w, -h], [w, 0.006], [0.03, 0.006]], 0.036]]);
+  P: [0.086, w => [[[[0, LH], [0, -LH], [w, -LH], [w, 0.006], [0.03, 0.006]], 0.036]]],
   // E: the top and middle bar in one stroke, the foot in another.
-  letter(0.084, 5, w => [[[[w, -h], [0, -h], [0, 0], [w * 0.88, 0]], 0.022], [[[0, 0.014], [0, h], [w, h]], 0.022]]);
+  E: [0.084, w => [[[[w, -LH], [0, -LH], [0, 0], [w * 0.88, 0]], 0.022], [[[0, 0.014], [0, LH], [w, LH]], 0.022]]],
   // N: up, across and up again.
-  letter(0.1, 0, w => [[[[0, h], [0, -h], [w, h], [w, -h]], 0.012]]);
-  const W = x - gap, pad = 0.058, L = -pad, T = -h - pad, Rt = W + pad, B = h + pad;
+  N: [0.1, w => [[[[0, LH], [0, -LH], [w, LH], [w, -LH]], 0.012]]],
+  L: [0.076, w => [[[[0, -LH], [0, LH], [w, LH]], 0.022]]],
+  A: [0.086, w => [[[[0, LH], [0, -LH], [w, -LH], [w, LH]], 0.03], [[[0.016, 0.004], [w - 0.016, 0.004]], 0]]],
+  T: [0.124, w => [[[[0, -LH], [w, -LH]], 0], [[[w / 2, -LH + 0.016], [w / 2, LH]], 0]]],
+  V: [0.09, w => [[[[0, -LH], [w / 2, LH], [w, -LH]], 0.008]]],
+  C: [0.084, w => [[[[w, -LH], [0, -LH], [0, LH], [w, LH]], 0.036]]],
+  Y: [0.09, w => [[[[0, -LH], [w / 2, 0], [w, -LH]], 0.008], [[[w / 2, 0.016], [w / 2, LH]], 0]]],
+  S: [0.084, w => [[[[w, -LH], [0, -LH], [0, 0], [w, 0], [w, LH], [0, LH]], 0.03]]],
+  I: [0, () => [[[[0, -LH], [0, LH]], 0]]],
+  M: [0.11, w => [[[[0, LH], [0, -LH], [w / 2, 0.01], [w, -LH], [w, LH]], 0.01]]],
+  G: [0.09, w => [[[[w, -LH], [0, -LH], [0, LH], [w, LH], [w, 0.006], [w * 0.5, 0.006]], 0.036]]],
+  D: [0.096, w => [[[[0, -LH], [0, LH]], 0], [[[0.016, -LH], [w, -LH], [w, LH], [0.016, LH]], 0.045]]],
+  H: [0.09, w => [[[[0, -LH], [0, LH]], 0], [[[w, -LH], [w, LH]], 0], [[[0.016, 0], [w - 0.016, 0]], 0]]],
+  F: [0.08, w => [[[[w, -LH], [0, -LH], [0, LH]], 0.022], [[[0.016, 0], [w * 0.82, 0]], 0]]],
+  R: [0.086, w => [[[[0, LH], [0, -LH], [w, -LH], [w, 0.006], [0.03, 0.006]], 0.036], [[[0.044, 0.024], [w, LH]], 0]]],
+  K: [0.084, w => [[[[0, -LH], [0, LH]], 0], [[[w, -LH], [0.018, 0], [w, LH]], 0.006]]],
+};
+// The signs Reset and a quiet wall write in turn; a bar breaks the line.
+const SIGNS = ['OPEN', 'OPEN|LATE', 'NO VACANCY', 'STIMMING', 'GOOD NIGHT', 'HELLO FROM|KOMODO'];
+// Letters take these gases in turn; the frame is Blue.
+const SIGN_GAS = [8, 2, 5, 0, 4, 7];
+let signAt = 0;
+// The sign: each line centred, all lines framed in one loop.
+function sign(text = SIGNS[signAt]) {
+  const h = LH, gap = 0.042, space = 0.05, lead = 2 * h + 0.07, parts = [];
+  const lines = text.split('|');
+  let k = 0, W = 0;
+  lines.forEach((line, row) => {
+    const y = (row - (lines.length - 1) / 2) * lead, own = [];
+    let x = 0;
+    for (const ch of line) {
+      if (ch === ' ') { x += space; continue; }
+      const [w, strokes] = GLYPHS[ch];
+      const gas = SIGN_GAS[k++ % SIGN_GAS.length];
+      for (const [pts, r] of strokes(w)) own.push([pts.map(([px, py]) => [x + px, py + y]), r, gas]);
+      x += w + gap;
+    }
+    const lw = x - gap;
+    W = Math.max(W, lw);
+    for (const [pts, r, gas] of own) parts.push([pts.map(([px, py]) => [px - lw / 2, py]), r, gas]);
+  });
+  const half = (lines.length - 1) * lead / 2 + h, pad = 0.058;
+  const L = -W / 2 - pad, T = -half - pad, Rt = W / 2 + pad, B = half + pad;
   // The frame is one loop with its ends at the foot.
-  parts.push([[[W / 2 - 0.03, B], [L, B], [L, T], [Rt, T], [Rt, B], [W / 2 + 0.03, B]], 0.05, 6]);
-  return { parts, w: Rt - L, h: B - T, cx: W / 2 };
+  parts.push([[[-0.03, B], [L, B], [L, T], [Rt, T], [Rt, B], [0.03, B]], 0.05, 6]);
+  return { parts, w: Rt - L, h: B - T, cx: 0 };
 }
 // The sign fits the stage and sits a touch above centre.
-function seedSign() {
+function seedSign(out = tubes) {
   const { parts, w, h, cx } = sign();
   // The sign stays two tube radii above the bar.
   const foot = ui.cover().bottom, room = Math.max(H - foot - 4 * R, 0.4 * H);
@@ -631,7 +667,7 @@ function seedSign() {
   for (const [pts, r, gas] of parts) {
     const t = makeTube(bent(pts, r).map(([x, y]) => [(x - cx) * k, y * k + dy]), gas, false);
     t.seed = true;
-    tubes.push(t);
+    out.push(t);
   }
 }
 
@@ -1633,6 +1669,8 @@ out vec4 o;
 void main() {
   float s = vSA.x, a = vSA.y;
   float ck = clamp(vLen / (14.0 * uR), 0.45, 1.0);
+  // Very short bars keep shorter electrodes, so their gas still shows.
+  ck *= clamp(vLen / (9.0 * uR), 0.4, 1.0);
   float e0 = a / uR, e1 = (vLen - a) / uR, e = min(e0, e1);
   float outward = e0 < e1 ? -1.0 : 1.0;
   float cap0 = 0.35 * ck, cap1 = 2.7 * ck;
@@ -2544,6 +2582,7 @@ function undo() {
   wake();
 }
 function clearAll() {
+  clearTimeout(writeT);
   // Chase needs tubes; Rave and Storm play on.
   if (show === 1) setShow(0);
   if (draft) cancelDraft();
@@ -2555,21 +2594,50 @@ function clearAll() {
   humSync();
   wake();
 }
-// Reset brings the OPEN sign back and stops the show.
+// Reset stops the show and writes the next sign.
+// The sign writes itself one tube at a time, frame last.
+let writeT = 0;
 function resetSign() {
   if (!ready) return;
+  clearTimeout(writeT);
   setShow(0);
   if (draft) cancelDraft();
   if (tubes.some(t => t.lvl > 0)) click(0);
   tubes.length = 0;
-  seedSign();
-  reshape();
-  const now = performance.now() / 1000;
-  tubes.forEach((t, i) => strike(t, now + (reduce ? 0 : i * 0.22), reduce));
-  syncActs();
-  humSync();
-  wake();
+  signAt = (signAt + 1) % SIGNS.length;
+  const queue = [];
+  seedSign(queue);
+  const step = () => {
+    // A drawn tube or a cleared wall stops the writing.
+    if (tubes.some(t => !t.seed)) return;
+    const n = reduce ? queue.length : 1;
+    const now = performance.now() / 1000;
+    for (const t of queue.splice(0, n)) {
+      tubes.push(t);
+      strike(t, now, reduce);
+    }
+    reshape();
+    syncActs();
+    humSync();
+    wake();
+    if (queue.length) writeT = setTimeout(step, 220);
+  };
+  step();
 }
+// A quiet wall writes the next sign each minute.
+// Drawn tubes, a show or a hidden page hold it back.
+const QUIET = 60000;
+let quietT = 0;
+function quietArm() {
+  clearTimeout(quietT);
+  quietT = setTimeout(quietWrite, QUIET);
+}
+function quietWrite() {
+  if (ready && onScreen && !document.hidden && !draft && !show && tubes.every(t => t.seed)) resetSign();
+  quietArm();
+}
+addEventListener('pointerdown', quietArm, true);
+addEventListener('keydown', quietArm, true);
 // Undo and Clear rest while the wall is bare.
 function syncActs() {
   const bare = !tubes.length && !draft;
@@ -2708,6 +2776,7 @@ async function boot() {
   const now = performance.now() / 1000;
   tubes.filter(t => t.seed && !t.on).forEach((t, i) => strike(t, now + (reduce ? 0 : i * 0.22), reduce));
   wake();
+  quietArm();
 }
 if (document.readyState === 'complete') boot();
 else addEventListener('load', boot, { once: true });
