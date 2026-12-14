@@ -58,11 +58,16 @@ export function createSeaSplash(sea: SeaSplashSea, { detail = 1 } = {}) {
   const fl = { x: 0, z: 0 };
   const carryP = new Float32Array(64);
 
-  // Breaking crests round the eye, as Storm Passage's breakers: a cell that is white and high throws a plume.
-  // A roller's breaking crest counts too.
+  // Breaking crests round the eye: Storm Passage's breakers(), number for number.
+  // A cell throws when its whitecap is 0.35 or more and it stands 0.47 m up.
   const at = { x: 0, z: 0 };
+  // Storm Passage throws along its breeze (-6.4, 6.8); this turns that frame onto our wind.
+  const BL = Math.hypot(6.4, 6.8), BX = -6.4 / BL, BZ = 6.8 / BL;
+  const RC = BX * DX + BZ * DZ, RS = BX * DZ - BZ * DX;
+  const turn = (vx: number, vz: number, out: { x: number; z: number }) => { out.x = vx * RC + vz * RS; out.z = -vx * RS + vz * RC; return out; };
+  const v = { x: 0, z: 0 };
   function crests(t: number, dt: number, cx: number, cz: number) {
-    const C = sea.cells, d = C.data, hs = Math.max(0.3, sea.hs()), wind = sea.wind();
+    const C = sea.cells, d = C.data;
     carry += 8200 * dt * detail;
     const n = Math.floor(carry);
     carry -= n;
@@ -70,22 +75,22 @@ export function createSeaSplash(sea: SeaSplashSea, { detail = 1 } = {}) {
       const a = rnd() * TAU, r = 7 + rnd() * 107;
       const id = C.index(cx + Math.cos(a) * r, cz + Math.sin(a) * r);
       if (id < 0) continue;
+      const white = d[id + 3];
+      if (white < 0.35 || d[id] < 0.47) continue;
       C.centre(id, at);
-      const x0 = at.x + (rnd() - 0.5) * C.step, z0 = at.z + (rnd() - 0.5) * C.step;
-      const white = Math.max(d[id + 3], sea.cap(x0, z0, r));
-      // Only white water on the upper part of a wave breaks.
-      if (white < 0.35 || d[id] < 0.12 * hs) continue;
-      const x = x0 + d[id + 1], z = z0 + d[id + 2];
+      const x = at.x + d[id + 1] + (rnd() - 0.5) * C.step, z = at.z + d[id + 2] + (rnd() - 0.5) * C.step;
       const h = sea.height(x, z);
       // A peak stands above the water either side of it along the crest.
-      const peak = h - Math.max(sea.height(x - DZ * 2.86, z + DX * 2.86), sea.height(x + DZ * 2.86, z - DX * 2.86));
+      turn(0.77, -2.76, v);
+      const peak = h - Math.max(sea.height(x + v.x, z + v.z), sea.height(x - v.x, z - v.z));
       if (peak < -0.38) continue;
-      const power = (0.31 + 0.69 * smooth(-0.35, 1.17, peak)) * Math.min(1, white);
-      const fwd = 1.86 + rnd() * 3.7 + 0.05 * wind;
-      S.plume(x, h - 0.13, z, t - rnd() * dt, DX * fwd, 1.58 + rnd() * 2.3 * power, DZ * fwd,
+      const power = (0.31 + 0.69 * smooth(-0.35, 1.17, peak)) * white;
+      turn(-1.86 - rnd() * 3.7, 2.58 + rnd() * 4, v);
+      S.plume(x, h - 0.13, z, t - rnd() * dt, v.x, 1.58 + rnd() * 2.3 * power, v.z,
         0.55 + rnd() * 0.96, 1.95 + rnd() * 4.76, 0.31 + 1.46 * power, rnd() * 0.92 - 0.05, 0.68 + rnd() * 0.32);
-      if (r < 58) for (let k = 0; k < 12 * detail; k++) {
-        S.drop(x + rnd() - 0.5, h, z + rnd() - 0.5, t, DX * (1.94 + rnd() * 4), rnd() * 5.3 * power, DZ * (1.94 + rnd() * 4),
+      if (r < 58) for (let k = 0; k < 12; k++) {
+        turn(-1.94 - rnd() * 4, rnd() * 6, v);
+        S.drop(x + rnd() - 0.5, h, z + rnd() - 0.5, t, v.x, rnd() * 5.25 * power, v.z,
           0.69 + rnd() * 0.51, 0.009 + rnd() * 0.038, 0.54, 0.88);
       }
     }

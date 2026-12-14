@@ -191,19 +191,25 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
       depthTest: false, depthWrite: false,
       vertexShader: 'varying vec2 vU; void main() { vU = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: `uniform sampler2D uC0, uC1, uC2, uFoamMap; uniform vec3 uSizes; uniform float uChopK; uniform vec2 uO; varying vec2 vU;
+vec3 D(vec2 p) { return texture2D(uC0, p / uSizes.x).rgb + texture2D(uC1, p / uSizes.y).rgb + texture2D(uC2, p / uSizes.z).rgb; }
 void main() {
   vec2 p = uO + vU * ${SPAN.toFixed(1)};
-  vec3 d = texture2D(uC0, p / uSizes.x).rgb + texture2D(uC1, p / uSizes.y).rgb + texture2D(uC2, p / uSizes.z).rgb;
-  gl_FragColor = vec4(d.b, d.r * uChopK, d.g * uChopK, texture2D(uFoamMap, p / uSizes.x).r);
+  vec3 d = D(p);
+  // Squeeze, as Storm Passage measures it; our push points the other way, so C = +div.
+  vec2 e = vec2(${step.toFixed(4)}, 0.0);
+  float c = ((D(p + e.xy).r - D(p - e.xy).r) + (D(p + e.yx).g - D(p - e.yx).g)) * uChopK / (2.0 * e.x);
+  gl_FragColor = vec4(d.b, d.r * uChopK, d.g * uChopK, c);
 }`,
     });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), cam = new THREE.Camera();
     let ox = 0, oz = 0, ready = false;
+    // Storm Passage's whitecap per world cell: squeeze past 0.324 turns it white; it fades over 1.75 s.
+    const white = new Float32Array(N * N);
     const cell = (ix: number, iz: number) => ((Math.min(N - 1, Math.max(0, iz)) * N) + Math.min(N - 1, Math.max(0, ix))) * 4;
     return {
       N, step,
       /** Reads the cells round the eye; once a frame while the spray runs. */
-      read(cx: number, cz: number) {
+      read(cx: number, cz: number, dt: number) {
         // Without float targets there are no cells, so the crests throw no spray.
         if (!renderer.extensions.has('EXT_color_buffer_float')) return;
         ox = Math.round(cx / step) * step - SPAN / 2;
@@ -218,6 +224,12 @@ void main() {
         renderer.render(quad, cam);
         renderer.readRenderTargetPixels(rt, 0, 0, N, N, px);
         renderer.setRenderTarget(was);
+        const decay = Math.exp(-dt / 1.75), bx = Math.round(ox / step), bz = Math.round(oz / step);
+        for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) {
+          const k = (iz * N + ix) * 4 + 3, w = (((bz + iz) & (N - 1)) * N) + ((bx + ix) & (N - 1));
+          white[w] = Math.max(white[w] * decay, Math.min(1, Math.max(0, (px[k] - 0.324) * 3.6)));
+          px[k] = white[w];
+        }
         ready = true;
       },
       /** The cell at a world point: its index into data, or -1 outside the window. */
@@ -436,7 +448,7 @@ void main() {
       if (camera) { camX = camera.position.x; camZ = camera.position.z; }
       if (simOn && field) stepField(dt, camX, camZ);
       if (fluidOn && fluid) stepFluid(dt, t);
-      if (spray && camera) { probe.read(camX, camZ); spray.step(renderer, camera); }
+      if (spray && camera) { probe.read(camX, camZ, dt); spray.step(renderer, camera); }
       opts.look?.(v, sky, s, t);
       sky.uSCover.value = s.cover;
       // The look sets the sea's colours each frame; the spray takes them after it.
