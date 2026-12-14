@@ -11,6 +11,7 @@ import type { SkyCtx, SkyFeature } from './sky/feature.ts';
 import { SKY_MAKERS } from './sky/index.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';
 import { makeToyFilm } from '../../../shared/film-tsl.js';
+import { makeFlare } from '../../../shared/flare-tsl.js';
 import { makeBakes } from './bakes.ts';
 import { makeNebBake } from './nebbake.ts';
 import { makeBodies } from './final/bodies.ts';
@@ -463,6 +464,31 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   // Film adds the colour split, halation, dirt, roll-off and grain: K, shared/film-tsl.ts.
   // The saturated cores, for the kernel.
   const uSat = uniformArray(Array.from({ length: MAX_FLARES }, () => new THREE.Vector4()), 'vec4');
+  // The lens flare's parts: K, shared/flare-tsl.ts.
+  const FL = makeFlare(TSL);
+  // The star's streak colour.
+  const uStreak = uniform(new THREE.Vector3());
+  // One ghost: a soft disc with a brighter rim, as an aperture ghost shows.
+  const ringGhost = (uv, at, asp, r) => max(FL.ghost(uv, at, asp, r).sub(FL.ghost(uv, at, asp, r * 0.7).mul(0.55)), 0);
+  // The anamorphic flare, in the star's own colour: K, ../render.ts lensFlare.
+  // src is in GL pixels; g scales the whole flare; fall sets the orb's width.
+  // len sets the streak's falloff; reach, in frame heights, is where it ends.
+  const lensFlare = Fn(([fc, src, g, fall, len, reach, ob]) => {
+    const uv = fc.div(screenSize), s = src.div(screenSize), asp = screenSize.x.div(screenSize.y);
+    const d = FL.offset(uv, s, asp, 1).toVar();
+    // The orb, streak and ghost gains on the graded frame.
+    const orb = mix(uStreak, vec3(1), 0.45).mul(FL.orb(d, fall)).mul(0.32).mul(uFx5.y).mul(ob);
+    // The streak tapers out before the frame's edge, as a real lens streak does.
+    const cut = smoothstep(reach, reach.mul(0.45), abs(d.x));
+    const line = uStreak.mul(FL.line(d, FL.BB[0], len)).mul(cut).mul(0.55).mul(uFx2.x);
+    // Ghosts lie on the line through the frame's centre; the sway moves the optical centre.
+    const toC0 = vec2(0.5).add(uSway.mul(vec2(0.025, 0.02))).sub(s);
+    const toC = mix(vec2(-0.16, 0.11), toC0, smoothstep(0, 0.15, length(toC0))).toVar();
+    const gh = ringGhost(uv, s.add(toC.mul(0.7)), asp, 0.04).mul(0.9).add(ringGhost(uv, s.add(toC.mul(2.2)), asp, 0.13).mul(0.5));
+    const gq = ringGhost(uv, s.add(toC.mul(1.4)), asp, 0.08).mul(0.7).add(FL.ghost(uv, s.sub(toC.mul(0.45)), asp, 0.025).mul(0.4));
+    const ghost = mix(uStreak, uStreak.mul(FL.ORANGE), 0.4).mul(gh).add(mix(uStreak.zyx, vec3(0.6, 0.9, 0.8), 0.5).mul(gq)).mul(0.18).mul(uFx5.z);
+    return orb.add(line).add(ghost).mul(g);
+  }).setLayout({ name: 'lensFlare', type: 'vec3', inputs: [{ name: 'fc', type: 'vec2' }, { name: 'src', type: 'vec2' }, { name: 'g', type: 'float' }, { name: 'fall', type: 'float' }, { name: 'len', type: 'float' }, { name: 'reach', type: 'float' }, { name: 'ob', type: 'float' }] });
   // The kernel's white core, added to the hot light before the grade.
   const kern = Fn(([fc]) => {
     const s = float(0).toVar();
@@ -556,6 +582,15 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     // The glare is white at its heart and takes the star's own colour farther out.
     const gc = grade(vec3(3, 0.2, 0)).toVar(), gw = grade(vec3(0.9, 0.15, 0)).toVar();
     const fl = vec3(0).toVar();
+    // The lens: each saturated core throws the anamorphic flare.
+    Loop(MAX_FLARES, ({ i }) => {
+      const q = uSat.element(i);
+      If(q.z.greaterThan(0), () => {
+        // A stronger core throws a longer streak.
+        const S = min(q.z, 1.5);
+        fl.addAssign(lensFlare(fc, q.xy, S, float(FL.BB[2]), S.mul(1.6).add(1.2).mul(FL.BB[1]), S.mul(0.2).add(0.3), float(1)));
+      });
+    });
     // Real light: the star's glare spreads past the limb and covers the corona.
     If(uFx5.w.greaterThan(0), () => {
       const past = max(dl.sub(rp), 0);
@@ -576,6 +611,13 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       const hold = smoothstep(0.1, 0.4, uCam.w);
       const swell = hold.mul(float(1).add(float(1).sub(uCam.w)));
       fl.addAssign(hm.mul(gc.mul(0.8).mul(exp(dl.negate().div(ra.mul(1.6).add(max(q.mul(14), 1).mul(uSc))))).add(gw.mul(0.5).mul(q).mul(exp(dl.negate().div(ra.mul(6).add(q.mul(70).mul(uSc))))))).mul(swell));
+      // The orb spans about twice the glare, at half strength over the far glow.
+      const fall = screenSize.y.div(ra.mul(2.2).add(max(q.mul(10), 1).mul(uSc)));
+      // The streak reaches farther as the glare grows; it still ends inside the frame.
+      const grow = min(0.35, ra.div(screenSize.y).mul(0.9));
+      // The lens's orb, streak and ghosts dim and shorten in the deep.
+      const len = hold.mul(2.6).add(1).mul(grow.mul(2).add(1)).mul(mix(0.3, 1, q)).mul(FL.BB[1]);
+      fl.addAssign(hm.mul(lensFlare(fc, src, swell.mul(1.6).mul(q).mul(q), fall, len, hold.mul(0.2).add(0.42).add(grow), float(0.5))));
     });
     // Screen blend: the glare washes the frame; light past white stays as it is.
     c.addAssign(min(fl, vec3(1)).mul(max(float(1).sub(c), 0)));
@@ -643,6 +685,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     uRow.value = B.row;
     uHotW.value = B.hotW;
     uCoolW.value = B.coolW;
+    uStreak.value.fromArray(B.streak);
     uDip.value = v.dip ?? 1;
     uFilm.value.fromArray(v.film);
     uFx1.value.fromArray(v.fx1);

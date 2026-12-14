@@ -79,6 +79,7 @@ __pycache__/
 /shared/probecam-tsl.js
 /shared/film.js
 /shared/film-tsl.js
+/shared/flare-tsl.js
 /shared/screenlight-tsl.js
 /shared/film-gl.js
 /shared/jet.js
