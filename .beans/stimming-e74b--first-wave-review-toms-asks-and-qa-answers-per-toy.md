@@ -1107,7 +1107,7 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 4. Interaction: wipe frost off the window; fox crossing easter egg.
 5. Slow TV; check in FX lab whether its fog matches Window seat's.
 
-Whiteout: Bean: stimming-mnr3. Done: room light (tap the window).
+Whiteout: Bean: stimming-mnr3. Done: room light (tap the window), treeline.
 
 ### Still open with Tom
 

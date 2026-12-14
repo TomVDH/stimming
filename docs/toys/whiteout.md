@@ -44,6 +44,7 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 - 3D, one fixed camera: a long lens (about 20 degrees) at eye height, 25 m from the hut. On a portrait stage the lens widens and the aim moves to the lamp.
 - The surfaces: one signed-distance march into a G-buffer (normal, depth, material, rime, occlusion, a soft moon shadow), once per size. The camera never moves, so each frame only lights it.
 - The ice: far swells, sastrugi that run with the wind, a skirt of snow round the hut, a lee drift, a scoured windward side. Far rays that graze past the ice meet a flat plane with an open shade.
+- The treeline: three bands of snowy spruce far behind the hut, at about 95, 150 and 225 m, each sparser and taller. Tiered, ragged cones in the surface march, with gaps. The haze hides them in a gust and gives them back as it eases.
 - Rime: white feathers on faces that meet the wind (the hut's windward side, the mast). The door and the lamp face the lee.
 - The haze: a half-size march, 34 fine steps to 42 m and 10 long ones to 170 m, then an even tail to the surface. Fire's smoke lighting (`shared/smoke.js`: Beer, multiple scatter, powder, an ambient floor; Whiteout's own look) shades the lamp's light after a three-tap self-shadow march; its Henyey-Greenstein phase gives the cone its forward glow and the moon its glow in the upper right. A five-tap blur on both axes hides the dither.
 - The guy wires: analytic segments in the light pass with pixel coverage, rimed white, fading into the haze.

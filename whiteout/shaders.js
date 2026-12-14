@@ -98,9 +98,43 @@ float groundH(vec2 xz) {
   return h;
 }
 
-// Distance and material: 0 snow, 1 wall, 2 roof, 3 door, 4 window, 5 hood, 6 glass, 7 skid, 8 mast.
+// One spruce: a tiered cone on the ground, its trunk hidden in snow.
+float spruce(vec3 p, float h, float r) {
+  float y = clamp(p.y / h, 0.0, 1.0);
+  // Each tier flares out at its foot, like branches heavy with snow.
+  float u = fract(p.y / max(h * 0.13, 0.6));
+  float tier = 0.8 + 0.2 * u * u;
+  // Ragged edges: branches stick out by different lengths round the trunk.
+  float a = atan(p.z, p.x);
+  float rag = 0.85 + 0.15 * sin(a * 7.0 + p.y * 3.1) * sin(a * 3.0 - p.y * 1.7);
+  float rad = r * (1.0 - y) * tier * rag;
+  return max(length(p.xz) - rad, max(-p.y, p.y - h)) * 0.55;
+}
+// The treeline: three bands of spruce far behind the hut, each sparser and taller.
+float treeline(vec3 p, float z0, float cw, float hMin, float hVar, float seed) {
+  float d = 1e9;
+  float c0 = floor(p.x / cw);
+  for (int k = -1; k <= 1; k++) {
+    float c = c0 + float(k);
+    float h1 = hash3(vec3(c, seed, 1.7)), h2 = hash3(vec3(c, seed, 4.3)), h3 = hash3(vec3(c, seed, 8.9));
+    // Gaps in the line: about one cell in five stands empty.
+    if (h3 < 0.2) continue;
+    vec2 base = vec2((c + 0.2 + 0.6 * h1) * cw, z0 + (h2 - 0.5) * cw * 2.5);
+    float h = hMin + hVar * h2 * h3;
+    vec3 q = vec3(p.x - base.x, p.y - groundH(base) + 0.3, p.z - base.y);
+    d = min(d, spruce(q, h, h * (0.2 + 0.06 * h1)));
+  }
+  return d;
+}
+
+// Distance and material: 0 snow, 1 wall, 2 roof, 3 door, 4 window, 5 hood, 6 glass, 7 skid, 8 mast, 9 spruce.
 vec2 map(vec3 p) {
   vec2 r = vec2((p.y - groundH(p.xz)) * 0.75, 0.0);
+  // The trees only stand far behind the hut; a bound skips them elsewhere.
+  if (p.z < -75.0 && p.y < 24.0) {
+    float tr = min(treeline(p, -95.0, 3.4, 6.0, 6.0, 1.0), min(treeline(p, -150.0, 4.4, 8.0, 7.0, 2.0), treeline(p, -225.0, 5.6, 10.0, 9.0, 3.0)));
+    if (tr < r.x) r = vec2(tr, 9.0);
+  }
   vec2 lq = hutLocal(p.xz);
   vec3 q = vec3(lq.x, p.y, lq.y);
   // A bound skips the hut parts from afar.
@@ -362,6 +396,7 @@ void main() {
     else if (m == 6.0) { alb = vec3(0.3, 0.28, 0.25); emit = uLampCol * 9.0; }
     else if (m == 7.0) alb = vec3(0.08, 0.07, 0.06);
     else if (m == 8.0) alb = vec3(0.12, 0.12, 0.13);
+    else if (m == 9.0) alb = vec3(0.025, 0.04, 0.035);
     alb = mix(alb, vec3(0.78, 0.82, 0.88), cover);
     // Ground drift: snakes of snow stream over the surface.
     if (m == 0.0) {

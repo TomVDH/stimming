@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T09:10:11Z
-updated_at: 2026-12-14T09:31:18Z
+updated_at: 2026-12-14T09:38:53Z
 parent: stimming-e74b
 ---
 
@@ -19,7 +19,7 @@ Fog answer: Whiteout's haze is its own march, lit by shared/smoke.js. Window sea
 - [x] Fixes: bar order checked (no reset, shuffle or menu; nothing to move)
 - [x] Interior light: click the window to switch the room light; it fills the window and spills volumetrically into the haze
 - [ ] Cabin pass: more objects round the hut (stovepipe, woodpile, steps, skis or a sled)
-- [ ] Layered treeline behind, fading into the snow; it shows when the gusts ease
+- [x] Layered treeline behind, fading into the snow; it shows when the gusts ease
 - [ ] Frost wipe: drag to wipe frost off the window
 - [ ] Easter egg: a fox crosses the ice now and then
 - [ ] Small sound pass: wind, creaks, a distant howl
