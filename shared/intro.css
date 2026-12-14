@@ -217,6 +217,16 @@
 .intro-text .is-wipe { background: #fff; box-shadow: 0 0 0 0.18em #fff; color: var(--intro-bg); opacity: 1; }
 .intro-text .is-wipe .ipa { opacity: 1; }
 .intro-name { position: relative; }
+/* Arrive: a line's own white box while it lands; --split parts it. */
+/* Difference shows the line dark in the box; isolation keeps the blend inside. */
+.intro-text .is-arriving { position: relative; isolation: isolate; opacity: 1; transform-origin: 0 50%; }
+.intro-text .is-arriving::after {
+  content: ""; position: absolute; inset: -0.12em -0.3em; z-index: 1; pointer-events: none; mix-blend-mode: difference;
+  background: linear-gradient(90deg, #fff calc(50% - var(--split) * 1.02), transparent 0 calc(50% + var(--split) * 1.02), #fff 0);
+}
+.intro-text .is-arriving .ipa { opacity: 1; }
+.intro-text .is-arriving .acc-i.acc-snd { opacity: 1; }
+.intro-text .is-arriving .acc .g, .intro-text .acc.is-arriving .g { color: #fff; }
 /* Without an emblem, the name itself sits in the flash box. */
 .intro-name.is-flash { color: var(--intro-bg); background: #fff; padding: 0.06em 0.22em 0.2em; margin: -0.06em -0.22em -0.2em; }
 /* The subtitles sit at the foot; the number takes the left, the audio notice the centre. */
@@ -234,6 +244,114 @@
 .intro[data-layout="side"] .intro-text { height: auto; padding: 0; grid-template-columns: auto auto; column-gap: clamp(18px, 3cqw, 44px); justify-items: start; align-items: start; text-align: left; }
 .intro[data-layout="side"] .intro-text > * { grid-column: 2; }
 .intro[data-layout="side"] .intro-badge { grid-column: 1; grid-row: 1 / span 8; margin-bottom: 0; }
+/* Row: the logo left, the lines beside it, left-aligned. */
+/* sizeLayout() writes --row-logo: the logo is as tall as the lines. */
+.intro[data-layout="row"] .intro-text {
+  --logo: var(--row-logo, 120px); --pad: calc(var(--logo) * 0.1); --logo-box: calc(var(--logo) + 2 * var(--pad));
+  display: flex; align-items: center; justify-content: center; gap: clamp(10px, 2cqw, 30px); height: auto; text-align: left;
+}
+.intro[data-layout="row"] .intro-lines { display: grid; justify-items: start; min-width: 0; max-width: min(60cqw, 40em); }
+/* The name's capitals meet the column's top edge, level with the logo's top. */
+.intro[data-layout="row"] .intro-name { max-width: 100%; margin-top: -0.17em; }
+
+/* Trial layouts, ?introlayout=<name> (Tom, 2026-12-14). */
+.intro[data-layout] .intro-badge { flex: none; margin-bottom: 0; }
+.intro:is([data-layout="row"], [data-layout="plate"], [data-layout="bleed"], [data-layout="spine"]) .acc { justify-items: start; max-width: 100%; }
+.intro:is([data-layout="row"], [data-layout="plate"], [data-layout="bleed"], [data-layout="spine"]) .acc-flags { justify-content: flex-start; }
+
+/* Line: one row, as the bar is: logo, name / motto // access. */
+.intro[data-layout="line"] .intro-text {
+  --logo: var(--row-logo, 48px); --pad: calc(var(--logo) * 0.16); --logo-box: calc(var(--logo) + 2 * var(--pad));
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.3em; height: auto; text-align: left;
+}
+.intro[data-layout="line"] .intro-lines { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; min-width: 0; }
+.intro[data-layout="line"] .intro-lines > * { margin: 0; }
+.intro[data-layout="line"] .intro-name { white-space: nowrap; }
+.intro[data-layout="line"] .intro-tag { width: min-content; min-width: 10.5em; max-width: 15em; }
+.intro[data-layout="line"] :is(.intro-tag, .acc) { position: relative; margin-left: 3.2em; }
+.intro[data-layout="line"] :is(.intro-tag, .acc)::before { content: "/"; position: absolute; right: calc(100% + 0.55em); top: 50%; translate: 0 -50%; font: 500 2.4em/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); color: #fff; opacity: 0.5; }
+.intro[data-layout="line"] .acc::before { content: "//"; letter-spacing: -0.12em; }
+.intro[data-layout="line"] .is-arriving { transform-origin: 50% 50%; }
+
+/* Plate: the flash box stays. The logo sits dark in an ink square; the name sits dark in a white plate. */
+.intro[data-layout="plate"] .intro-text { --logo: var(--row-logo, 72px); --pad: calc(var(--logo) * 0.14); --logo-box: calc(var(--logo) + 2 * var(--pad)); }
+.intro[data-layout="plate"] .intro-lines { display: grid; grid-template-columns: auto auto; justify-content: start; justify-items: start; align-items: stretch; text-align: left; }
+.intro[data-layout="plate"] .intro-badge:not(.is-flash) { background: var(--ink); }
+.intro[data-layout="plate"][data-look="signal"] .intro-badge:not(.is-flash) .intro-emblem { background: var(--intro-bg); }
+.intro[data-layout="plate"] .intro-name { display: flex; align-items: center; padding: 0.08em 0.34em; background: #fff; color: var(--intro-bg); white-space: nowrap; }
+.intro[data-layout="plate"] :is(.intro-tag, .acc) { grid-column: 1 / -1; }
+
+/* Band: the name is a white band, edge to edge; the logo above, the lines under. */
+.intro[data-layout="band"] .intro-text { --name-k: 1.2; translate: none; padding-inline: 0; }
+.intro[data-layout="band"] .intro-lines { display: grid; justify-items: center; width: 100%; }
+.intro[data-layout="band"] .intro-badge { margin-bottom: var(--g-m); }
+.intro[data-layout="band"] .intro-name { width: 100%; max-width: none; box-sizing: border-box; padding: 0.16em 16px; background: #fff; color: var(--intro-bg); text-align: center; }
+.intro[data-layout="band"] .is-arriving { transform-origin: 50% 50%; }
+
+/* Bleed: the logo is huge and runs off the left edge; the lines stand right of it. */
+.intro[data-layout="bleed"] .intro-text { --logo: min(84cqh, 96cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="bleed"] .intro-badge { position: absolute; left: calc(var(--logo) * -0.34); top: calc(50% - var(--logo) / 2); }
+.intro[data-layout="bleed"] .intro-lines { position: absolute; left: calc(var(--logo) * 0.66 + 5cqw); right: 5cqw; top: 50%; translate: 0 -50%; display: grid; justify-items: start; }
+.intro[data-layout="bleed"] .intro-name { max-width: 100%; }
+@container (max-aspect-ratio: 4 / 5) {
+  .intro[data-layout="bleed"] .intro-badge { left: calc(50% - var(--logo) / 2); top: auto; bottom: calc(var(--logo) * -0.3); }
+  .intro[data-layout="bleed"] .intro-lines { left: 8cqw; right: 8cqw; top: 24cqh; }
+}
+
+/* Spine: the name runs up the left edge; logo and lines stand at its foot. */
+.intro[data-layout="spine"] .intro-text { position: absolute; inset: 6cqh 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="spine"] .intro-lines { width: 100%; height: 100%; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto auto; column-gap: clamp(16px, 3cqw, 44px); justify-items: start; }
+.intro[data-layout="spine"] .intro-name { grid-area: 1 / 1 / -1 / 2; align-self: end; writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; max-width: none; line-height: 1; }
+.intro[data-layout="spine"] .intro-badge { grid-area: 1 / 2; align-self: end; margin-left: calc(-1 * var(--pad)); }
+.intro[data-layout="spine"] .intro-tag { grid-area: 2 / 2; }
+.intro[data-layout="spine"] .acc { grid-area: 3 / 2; }
+.intro[data-layout="spine"] .intro-name.is-arriving { transform-origin: 50% 50%; }
+
+/* Frame: one element a corner; the middle stays clear. */
+.intro[data-layout="frame"] .intro-text { --name-k: 1.3; position: absolute; inset: 6cqh 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="frame"] .intro-lines { width: 100%; height: 100%; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; gap: 16px clamp(16px, 4cqw, 56px); }
+.intro[data-layout="frame"] .intro-badge { grid-area: 1 / 1; align-self: start; justify-self: start; margin: calc(-1 * var(--pad)) 0 0 calc(-1 * var(--pad)); }
+.intro[data-layout="frame"] .acc { grid-area: 1 / 2; align-self: start; justify-self: end; justify-items: end; margin: 0; }
+.intro[data-layout="frame"] .intro-name { grid-area: 2 / 1; align-self: end; max-width: 62cqw; line-height: 1; }
+.intro[data-layout="frame"] .intro-tag { grid-area: 2 / 2; align-self: end; justify-self: end; margin: 0; max-width: 16em; text-align: right; }
+.intro[data-layout="frame"] :is(.intro-tag, .acc).is-arriving { transform-origin: 100% 50%; }
+
+/* Split: the left half is the flash box at rest; the logo sits dark in it. */
+.intro[data-layout="split"] .intro-text { --logo: min(46cqh, 34cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="split"] .intro-badge { position: absolute; left: 0; top: 0; width: 50cqw; height: 100cqh; padding: 0; display: grid; place-items: center; }
+.intro[data-layout="split"] .intro-badge::before { opacity: 1; }
+.intro[data-layout="split"][data-look="signal"] .intro-text .intro-badge .intro-emblem { background: var(--intro-bg); }
+.intro[data-layout="split"] .intro-lines { position: absolute; left: 55cqw; right: 5cqw; top: 50%; translate: 0 -50%; display: grid; justify-items: start; }
+.intro[data-layout="split"] .intro-name { max-width: 100%; }
+.intro[data-layout="split"] .acc { justify-items: start; }
+@container (max-aspect-ratio: 4 / 5) {
+  .intro[data-layout="split"] .intro-badge { width: 100cqw; height: 46cqh; }
+  .intro[data-layout="split"] .intro-lines { left: 8cqw; right: 8cqw; top: 70cqh; }
+}
+
+/* Seal: a large logo at the centre; the name's white plate crosses it. */
+.intro[data-layout="seal"] .intro-text { --logo: min(56cqh, 72cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; }
+.intro[data-layout="seal"] .intro-badge { position: absolute; left: calc(50% - var(--logo) / 2); top: calc(45cqh - var(--logo) / 2); }
+.intro[data-layout="seal"] .intro-lines { position: absolute; left: 0; right: 0; top: 45cqh; display: grid; justify-items: center; }
+.intro[data-layout="seal"] .intro-name { translate: 0 -50%; padding: 0.1em 0.4em; background: #fff; color: var(--intro-bg); white-space: nowrap; }
+.intro[data-layout="seal"] .intro-tag { margin-top: calc(var(--logo) / 2 - var(--title) * 1.2); }
+
+/* Bookends: the name spans the top; the motto holds the foot; the logo stands between. */
+.intro[data-layout="bookends"] .intro-text { --logo: min(38cqh, 50cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 4cqh 4cqw calc(var(--foot-y) + 8cqh); display: block; height: auto; padding: 0; translate: none; }
+.intro[data-layout="bookends"] .intro-lines { width: 100%; height: 100%; display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; }
+.intro[data-layout="bookends"] .intro-name { grid-row: 1; white-space: nowrap; max-width: none; line-height: 1; }
+.intro[data-layout="bookends"] .intro-badge { grid-row: 2; place-self: center; }
+.intro[data-layout="bookends"] .intro-tag { grid-row: 3; }
+.intro[data-layout="bookends"] .acc { grid-row: 4; }
+
+/* Two on the centred default: logo above, lines centred under it. */
+.intro:is([data-layout="crest"], [data-layout="monument"]) .intro-badge { margin-bottom: var(--g-l); }
+/* Crest: the name keeps its flash box as a white plate. */
+.intro[data-layout="crest"] .intro-name { padding: 0.08em 0.36em; background: #fff; color: var(--intro-bg); }
+/* Monument: a large logo; sizeLayout() sets the name to the logo's width. */
+.intro[data-layout="monument"] .intro-text { --logo: min(34cqh, 60cqw); --pad: calc(var(--logo) * 0.04); --logo-box: calc(var(--logo) + 2 * var(--pad)); }
+.intro[data-layout="monument"] .intro-name { white-space: nowrap; max-width: none; line-height: 1.05; }
+.intro:is([data-layout="seal"], [data-layout="bookends"], [data-layout="crest"], [data-layout="monument"]) .is-arriving { transform-origin: 50% 50%; }
 
 @keyframes intro-failsafe { to { opacity: 0; visibility: hidden; } }
 

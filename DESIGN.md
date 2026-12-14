@@ -466,7 +466,7 @@ The shipped intro (`DEFAULT_VARIETY = 'signal'`, `shared/intro.js:110`; Tom, 202
 
 1. Dark blurred glass covers the page.
 2. The flash: a white box fills the eye with the logo inverted inside it, then holds at size.
-3. Rest: the logo takes the toy's ink. The lines open below it: name, Flemish name with IPA, motto, motto translation, then "Best with sound" with a headphones glyph. Each line lands in the bar's flash beat: a white box with the line dark in it, oversize for one frame, then at size, then it parts from the centre in three frames (Tom, 2026-12-14).
+3. Rest: the logo takes the toy's ink. The lines open below it: name, Flemish name with IPA, motto, motto translation, then "Best with sound" with a headphones glyph. Until the end of 19 December 2026 each load rolls one of eleven layouts at random (`data-layout`: line, plate, band, bleed, spine, frame, split, seal, bookends, crest, monument), with the Flemish lines hidden; each line lands in turn in the bar's first-arrival beat: its own white box, scale 1.3 for two frames, 0.95, 1.03, held at size for three frames, then the box parts from the centre (14 %, 32 %, open). After that date the centred column and its old line reveal return. `?introlayout=<name>` forces one layout; `stack` is the centred column (Tom, 2026-12-14).
 4. The column wipes away and the glass fades.
 
 - **Fixed point:** the logo's centre is `--origin: 36cqh` at every stage and never moves (`shared/intro.css:23`). The copy hangs below it.

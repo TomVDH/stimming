@@ -254,7 +254,7 @@ export const VARIETIES: Record<string, Variety> = {
     label: look('label', 'Label: lines hang left of the logo box', { nameK: 0.8, padK: 0.6, tagY: 0, tagNlY: 0 }, { fonts: { fd: 'B612', fn: SLAB, fs: SLAB, fsn: SLAB } }),
     poster: look('poster', 'Poster: the title leads, near-black glass', { nameK: 1.45, logoK: 0.85, padK: 1.35, blur: 48, dim: 0.28 }, { fonts: { fd: 'B612', fn: SLAB, fs: SLAB, fsn: SLAB } }),
     plate: look('plate', 'Plate: the title sits on a white plate', { nameK: 0.8, blur: 30, dim: 0.38 }, { fonts: { fd: 'B612', fn: SLAB, fs: SLAB, fsn: SLAB } }),
-    signal: look('signal', 'Signal: white flash, then the logo takes the toy’s accent', { tagY: 0, tagNlY: 0, blur: 60, dim: 0.3 }, { stack: true, ink: true, fonts: { fd: SLAB, fn: 'B612', fs: 'B612', fsn: 'B612' } }),
+    signal: look('signal', 'Signal: white flash, then the logo takes the toy’s accent', { tagY: 0, tagNlY: 0, blur: 60, dim: 0.3 }, { stack: true, ink: true, reveal: 'arrive', fonts: { fd: SLAB, fn: 'B612', fs: 'B612', fsn: 'B612' } }),
     readout: look('readout', 'Readout: the title rides above the logo, all slab caps', { nameK: 0.6, logoK: 0.9, padK: 0.8, blur: 24, dim: 0.4 }, { fonts: { fd: SLAB, fn: SLAB, fs: SLAB, fsn: SLAB } }),
     // Strobe keeps Classic's style; its blinks and cuts fit inside Classic's beats.
     strobe: { label: 'Strobe: the box blinks, lines cut in hard', group: 'Restyle', timing: CLASSIC, flash: 'strobe', reveal: 'cut', exit: 'cut', read: true },
@@ -324,6 +324,9 @@ const scanBar = (el: HTMLElement) => {
     el.append(bar);
     return bar;
 };
+// The bar's first arrival, one entry a frame: scale, box split, frames held.
+const ARRIVE: [number, number, number][] = [[1.3, 0, 2], [0.95, 0, 1], [1.03, 0, 1], [1, 0, 3], [1, 14, 1], [1, 32, 1]];
+const ARRIVE_FRAMES = ARRIVE.reduce((n, a) => n + a[2], 0);
 // How each line starts hidden, and how it opens.
 const REVEAL: Record<string, Reveal> = {
     unfurl: {
@@ -389,6 +392,22 @@ const REVEAL: Record<string, Reveal> = {
             { clipPath: 'inset(0 0 0 0)', transform: 'translateX(0.05em)' },
             { clipPath: 'none', transform: 'none' },
         ]),
+    },
+    // Arrive: each line lands as the bar first lands, one frame an entry.
+    // Scale 1.3, 0.95, 1.03, hold at size, then the box parts.
+    arrive: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        open: async (el, T) => {
+            el.style.clipPath = 'none';
+            el.classList.add('is-arriving');
+            for (const [k, split, n] of ARRIVE) {
+                el.style.transform = k === 1 ? '' : `scale(${k})`;
+                el.style.setProperty('--split', `${split}%`);
+                await wait(n);
+            }
+            el.classList.remove('is-arriving');
+            await wait(Math.max(0, frames(T.unfurl) - ARRIVE_FRAMES));
+        },
     },
     punch: {
         shut: { clipPath: 'inset(0 0 100% 0)' },
@@ -465,7 +484,49 @@ function blockBox(text: HTMLElement, R: DOMRect) {
 // Its middle sits at 47 % of the height, its box centred, clear of the foot.
 // It runs before the flash, so the logo holds its point through every beat.
 // The copy starts at full size and shrinks only when the block cannot fit.
+// The layouts that wrap the lines in one column; INNER keeps the logo inside it.
+const WRAPS = ['row', 'line', 'plate', 'band', 'bleed', 'spine', 'frame', 'split', 'seal', 'bookends'], INNER = ['plate', 'spine', 'frame', 'bookends'];
+// The layout roll (Tom, 2026-12-14): five days, to the end of 19 December, local time.
+const ROLL = ['line', 'plate', 'band', 'bleed', 'spine', 'frame', 'split', 'seal', 'bookends', 'crest', 'monument'];
+const ROLL_UNTIL = new Date(2026, 11, 20).getTime();
+const FREE = ['split', 'bleed', 'seal', 'spine', 'frame', 'bookends'];
+// A layout's own sizes, measured from the lines.
+function sizeLayout(root: HTMLElement) {
+    const text = root.querySelector<HTMLElement>('.intro-text'), L = root.dataset.layout || '';
+    if (!text)
+        return;
+    text.style.removeProperty('--row-logo');
+    text.style.removeProperty('--name-k');
+    const col = text.querySelector<HTMLElement>('.intro-lines'), name = text.querySelector<HTMLElement>('.intro-name');
+    if (!name)
+        return;
+    const px = (v: number) => `${v.toFixed(1)}px`;
+    // The name's glyph width at its plain size.
+    const nameW = () => { const rg = document.createRange(); rg.selectNodeContents(name); return rg.getBoundingClientRect().width; };
+    const fitName = (target: number, lo: number, hi: number) => { const w = nameW(); if (w) text.style.setProperty('--name-k', Math.min(hi, Math.max(lo, target / w)).toFixed(3)); };
+    // Monument: the name is as wide as the logo. Bookends: as wide as the screen.
+    if (L === 'monument')
+        fitName((text.querySelector<HTMLElement>('.intro-badge') || text.querySelector<HTMLElement>('.intro-emblem'))?.offsetWidth || 0, 0.4, 3);
+    if (L === 'bookends')
+        fitName(0.9 * root.clientWidth, 0.5, 4);
+    if (!col)
+        return;
+    // Row: the logo is as tall as the lines. Its width changes their wrap, so the fit repeats.
+    if (L === 'row')
+        for (let i = 0; i < 3; i++)
+            text.style.setProperty('--row-logo', px(Math.min(col.offsetHeight, 0.34 * root.clientWidth)));
+    // Line: the logo is one capital tall.
+    if (L === 'line')
+        text.style.setProperty('--row-logo', px(0.74 * parseFloat(getComputedStyle(name).fontSize)));
+    // Plate: the logo's box is as tall as the name's plate.
+    if (L === 'plate')
+        text.style.setProperty('--row-logo', px(name.offsetHeight / 1.28));
+    // Spine: the name runs the column's full height.
+    if (L === 'spine' && name.offsetHeight)
+        text.style.setProperty('--name-k', Math.min(3.2, Math.max(0.5, col.clientHeight / name.offsetHeight)).toFixed(3));
+}
 export function placeBlock(root: HTMLElement) {
+    sizeLayout(root);
     const text = root.querySelector<HTMLElement>('.intro-text');
     const big = text?.querySelector<HTMLElement>('.intro-badge') || text?.querySelector<HTMLElement>('.intro-name');
     if (!text || !big)
@@ -499,7 +560,8 @@ export function placeBlock(root: HTMLElement) {
         for (let i = 0; i < 5; i++) {
             const box = blockBox(text, R), h = box.b - box.t;
             // A block taller than the room shrinks its copy; the logo keeps its size.
-            if (h > floor - ceil + 1 && k() > 0.4) {
+            // A free layout places its own parts; its height never shrinks the copy.
+            if (h > floor - ceil + 1 && k() > 0.4 && !FREE.includes(root.dataset.layout || '')) {
                 text.style.setProperty('--copy-k', Math.max(0.4, k() * (floor - ceil) / h).toFixed(3));
                 continue;
             }
@@ -569,14 +631,22 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     // The tier comes from toys.json, which this module fetches on load.
     if (!variety)
         variety = pickVariety((await entry(id))?.tier);
-    const V = VARIETIES[variety] || VARIETIES[DEFAULT_VARIETY];
+    const V = { ...(VARIETIES[variety] || VARIETIES[DEFAULT_VARIETY]) };
     const T = { ...tableOf(variety), ...timing };
     root.classList.add('is-live');
     root.dataset.variety = variety;
     if (V.look)
         root.dataset.look = V.look;
-    if (V.layout)
-        root.dataset.layout = V.layout;
+    // ?introlayout=<name> forces one layout; 'stack' is the old column.
+    const tryLayout = new URLSearchParams(location.search).get('introlayout');
+    // Signal rolls one layout a load until ROLL_UNTIL; then the old column returns.
+    const rolls = variety === 'signal' && Date.now() < ROLL_UNTIL;
+    if (variety === 'signal' && !rolls && !tryLayout)
+        V.reveal = undefined;
+    const rolled = rolls ? ROLL[Math.floor(Math.random() * ROLL.length)] : '';
+    const layout = tryLayout === 'stack' ? '' : (tryLayout || rolled || V.layout || '');
+    if (layout)
+        root.dataset.layout = layout;
     const text = /** @type {HTMLElement} */ root.querySelector<HTMLElement>('.intro-text') as HTMLElement;
     // A toy whose ready fails must not hold the intro for good.
     let isReady = false;
@@ -627,12 +697,13 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
             emb!.style.setProperty('--emblem', `url(${new URL(info.emblem, TOYS).href})`);
         // The motto and its Dutch line follow the subtitle.
         const after = subEl || nameEl, hasTag = !!text.querySelector<HTMLElement>('.intro-tag');
-        if (info.tagNl && !hasTag)
+        // Trial: the new layouts leave out the Flemish lines (Tom, 2026-12-14).
+        if (info.tagNl && !hasTag && !layout)
             after.after(Object.assign(document.createElement('span'), { className: 'intro-tag intro-tag--nl', lang: 'nl', textContent: info.tagNl }));
         if (info.tag && !hasTag)
             after.after(Object.assign(document.createElement('span'), { className: 'intro-tag', lang: 'en', textContent: info.tag }));
         // The Dutch name and its IPA sit under the English name.
-        if (info.nl) {
+        if (info.nl && !layout) {
             nl = document.createElement('span');
             nl.className = 'intro-nl';
             nl.innerHTML = `${info.nl} <span class="ipa">/${info.ipa}/</span>`;
@@ -683,6 +754,13 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         if (gatesOn() && !explicitCalmOn && shouldGate(info.access) && !prevGate && !dev)
             await askGate(root, info.access, resolvedId);
     }
+    // Row: the logo stands left; the lines stack beside it, left-aligned.
+    // A wrapped layout holds its lines in one column.
+    if (WRAPS.includes(layout)) {
+        const col = Object.assign(document.createElement('div'), { className: 'intro-lines' });
+        col.append(...Array.from(text.children).filter(el => INNER.includes(layout) || !el.matches('.intro-emblem, .intro-badge')));
+        text.append(col);
+    }
     if (RM.matches || (access && calm())) {
         // Reduced motion: no flash, the name fades in and out.
         if (access)
@@ -732,13 +810,13 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         snd.className = 'intro-snd';
         const icon = soundNote.glyph ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="2.5" y="13.5" width="5" height="8" rx="1.2" fill="currentColor"/><rect x="16.5" y="13.5" width="5" height="8" rx="1.2" fill="currentColor"/></svg>' : '';
         snd.innerHTML = icon + (soundNote.words ? `<span>${soundNote.words}</span>` : '');
-        text.append(snd);
+        (text.querySelector<HTMLElement>('.intro-lines') || text).append(snd);
     }
     const big = badge || name;
     // The load line sits on the loader, or at the foot of the flash box; it shows only for a slow load.
     const line = loadLine(root, loader || big);
     // The subtitles and the notes sit at the foot, away from the logo.
-    if (!V.layout) {
+    if (!layout) {
         const make = (tag: string, className: string) => Object.assign(document.createElement(tag), { className });
         const foot = make('div', 'intro-foot'), notes = make('div', 'intro-notes'), left = make('span', 'intro-notes-l');
         // A stacked look keeps the subtitles in the column.
@@ -763,7 +841,12 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         .forEach(([el, y]) => { if (el && y)
         el.style.translate = `0 ${y}cqh`; });
     // The logo never moves: CSS pins it to one point on the screen.
-    const fit = () => { fitIntro(root, T); if (access)
+    const fit = () => {
+        // Row: a line added late, such as a lab's access row, joins the column.
+        const col = text.querySelector<HTMLElement>('.intro-lines');
+        if (col)
+            col.append(...text.querySelectorAll<HTMLElement>(':scope > .acc, :scope > .intro-snd'));
+        fitIntro(root, T); if (access)
         placeBlock(root); };
     fit();
     document.fonts?.ready.then(fit);
@@ -859,15 +942,18 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     lines.forEach(el => el?.classList.remove('is-wipe'));
     // Each line opens a beat after the one above; the last one is awaited.
     let last = null, first = true;
+    if (V.reveal === 'arrive')
+        row?.classList.remove('snd-wait');
     for (let k = 0; k < lines.length; k++) {
         if (!lines[k] || (textFlash && V.flash !== 'jitter' && lines[k] === name))
             continue;
         if (!first)
             await wait(lags[k]);
         first = false;
+        text.classList.add('is-lines');
         last = R.open(lines[k] as HTMLElement, T);
         // The sound line flashes once, two frames after its row has opened.
-        if (lines[k] === row)
+        if (lines[k] === row && V.reveal !== 'arrive')
             Promise.resolve(last).then(() => wait(2)).then(() => { row?.classList.remove('snd-wait'); row?.querySelector<HTMLElement>('.acc-i.acc-snd')?.classList.add('flashin'); });
     }
     await last;
