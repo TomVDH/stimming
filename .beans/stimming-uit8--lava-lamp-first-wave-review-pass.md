@@ -5,7 +5,7 @@ status: completed
 type: feature
 priority: normal
 created_at: 2026-12-13T23:45:16Z
-updated_at: 2026-12-14T02:24:43Z
+updated_at: 2026-12-14T02:56:22Z
 parent: stimming-e74b
 ---
 
@@ -34,3 +34,5 @@ Back wall: real shading and shadows in both views; the metal parts block the gla
 - [x] Handle the lamp in the room view too (Tom, 2026-12-13)
 - [x] Dim the moon in the room view
 - [x] Wax quality pass: the goo, the small blobs, growing and descending (Tom, 2026-12-13)
+
+- [x] No bouncy wax sounds; the hum, creak and slosh stay (Tom, 2026-12-13)

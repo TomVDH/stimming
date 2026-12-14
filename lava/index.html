@@ -348,7 +348,7 @@ function swirl(px, py, pz, amp) {
 /* ---------- sound: Tone.js voices on the shared audio kit ---------- */
 const LEAD = 0.004;
 const kit = audioKit({ keys: new Set([' ', 'Enter', 'f', 'F', 'ArrowLeft', 'ArrowRight']) });
-let T = null, V = null, toneLoad = null, gloopNext = 0, humAt = 0, creakL = 0;
+let T = null, V = null, toneLoad = null, humAt = 0, creakL = 0;
 const jit = x => 1 + (Math.random() * 2 - 1) * x;
 // The first live call loads Tone; the voices answer once it lands.
 function voices() {
@@ -376,37 +376,11 @@ function buildVoices() {
   const slosh = new T.Gain(0).connect(kit.out);
   const sf = new T.Filter({ type: 'lowpass', frequency: 260, Q: 3 }).connect(slosh);
   new T.Noise('brown').connect(sf).start();
-  // Gloops: sine voices with a pitch slide, taken in turn.
-  const gl = new T.Filter({ type: 'lowpass', frequency: 640, Q: 1.1 }).connect(kit.out);
-  const gloops = Array.from({ length: 4 }, () => new T.Synth({
-    oscillator: { partials: [1, 0.18] }, envelope: { attack: 0.014, decay: 0.24, sustain: 0, release: 0.1 }, volume: -8,
-  }).connect(gl));
-  // A landing thuds on the desk.
-  const thump = new T.MembraneSynth({ pitchDecay: 0.05, octaves: 3, envelope: { attack: 0.002, decay: 0.22, sustain: 0, release: 0.05 }, volume: -8 }).connect(kit.out);
-  return { hum, creak, cf, slosh, sf, gloops, gi: 0, thump };
+  return { hum, creak, cf, slosh, sf };
 }
-// A warm low gloop marks each pinch, tear and merge.
-// It rises on a pinch and falls on a merge.
-function gloop(size, rise, k = 1) {
-  if (seeding || !sound.on) return;
-  const v = voices();
-  if (!v) return;
-  const t = kit.ac.currentTime + LEAD;
-  if (t < gloopNext) return;
-  gloopNext = t + rand(0.16, 0.3);
-  const f = lerp(190, 78, clamp((size - 0.02) / 0.04)) * jit(0.06);
-  const [f0, f1, f2] = rise ? [f * 0.78, f * 1.45, f * 1.3] : [f * 1.35, f * 0.95, f * 0.72];
-  const s = v.gloops[v.gi++ % v.gloops.length];
-  s.triggerAttackRelease(f0, 0.1, t, clamp(0.75 * k * jit(0.08)));
-  s.frequency.setValueAtTime(f0, t);
-  s.frequency.exponentialRampToValueAtTime(f1, t + 0.07);
-  s.frequency.exponentialRampToValueAtTime(f2, t + 0.26);
-}
-function thud(speed) {
-  if (seeding || !sound.on) return;
-  const v = voices();
-  if (v) v.thump.triggerAttackRelease(58, 0.1, kit.ac.currentTime + LEAD, clamp(speed / 3));
-}
+// The wax moves in silence: Tom wants no bouncy sounds, only the hum.
+function gloop() {}
+function thud() {}
 // Creak, slosh and hum follow the lamp each frame.
 function soundFrame(now, dt) {
   if (!sound.on) return;
@@ -2941,16 +2915,7 @@ act.finish = v => {
   if (FINISHES[v]) finish = v;
   wake();
 };
-// A rising two-note gloop marks the change; it is silent when sound is off.
-function reveal() {
-  if (!sound.on) return;
-  const v = voices();
-  if (!v) return;
-  const t = kit.ac.currentTime + LEAD, s = v.gloops[v.gi++ % v.gloops.length];
-  s.triggerAttackRelease(220, 0.2, t, 0.6);
-  s.frequency.setValueAtTime(220, t);
-  s.frequency.exponentialRampToValueAtTime(660, t + 0.2);
-}
+function reveal() {}
 // Five flip presses inside six seconds unlock the next hidden filling.
 const flipAt = [];
 function flipSecret() {
