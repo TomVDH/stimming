@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T05:18:36Z
-updated_at: 2026-12-14T05:37:16Z
+updated_at: 2026-12-14T09:36:21Z
 parent: stimming-e74b
 ---
 
@@ -29,6 +29,7 @@ parent: stimming-e74b
 - [x] Messages that write themselves on idle and reset: OPEN LATE, NO VACANCY, STIMMING, GOOD NIGHT, HELLO FROM KOMODO
 - [x] Easter egg: a flickering letter to tap and fix
 - [x] Easter egg: a moth circling the brightest tube
-- [ ] Ask Tom: adopt shared/glow.js bloom in place of the toy's own copy (debt)
+- [x] Ask Tom: adopt shared/glow.js bloom in place of the toy's own copy (debt): yes, done (stimming-b7xn)
+- [ ] Tom checks the glow switch on screen
 
 Walls done: all ten.

@@ -441,6 +441,7 @@ export const DEV_WIRES = {
     }, gDetail]),
     milkcrown: glowCall('Milk crown', 5, { threshold: 1.1, cap: 8 }, [R23]),
     moire: glowCall('Moire veils', 5, { threshold: 1, cap: 8 }),
+    neon: glowCall('Neon Hum', 6, { threshold: 0, cap: 64, falloff: 0.2 }),
     opal: glowCall('Opal turn', 6, { threshold: 1.1, cap: 14 }, [R23]),
     piwalk: glowCall('Pi walk', 6, { threshold: 0.6, cap: 6 }, [R246]),
     purr: glowCall('Purr', 5, { threshold: 0.85 }, [gDetail]),

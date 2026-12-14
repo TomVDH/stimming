@@ -70,6 +70,8 @@
 <script type="module">
 import { initPage, sound, audioKit, linFit, css, onQuality, pixelRatio, stage, idle } from '../shared/stim.js';
 import { createNoise2D } from 'simplex-noise';
+import { bloomChain } from '../shared/glow.js';
+import { moduleRows, readRows } from '../shared/devrows.js';
 stage('libs');
 const panel = document.getElementById('stage'), canvas = panel.querySelector('canvas');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -159,6 +161,8 @@ const gasPreview = i => {
 const THICK_KEY = 'stimming.neon.thick';
 const savedThick = (() => { try { return clamp(parseFloat(localStorage.getItem(THICK_KEY)) || 1, 0.5, 2); } catch (err) { return 1; } })();
 let thick = savedThick, glowK = 1;
+// The glow chain's values. The Glow rows in Dev move them; they persist.
+const GLOWSET = { threshold: 0, cap: 64, levels: 6, falloff: 0.2 };
 const ui = initPage({ id: 'neon', bar: {
   choice: { label: 'Gas', display: 'stepper', ribbon: true, value: 6, onPick: v => setGas(v),
     options: [...GAS_SPEC, ['Mix']].map(([label, L, C, h], i) => ({ value: i, label, group: i >= 10 ? 'Stripes' : 'Gas', preview: gasPreview(i), size: 0.8, dot: GAS_DOTS[i] || css([L, C * 0.92, h]) })) },
@@ -178,11 +182,13 @@ const ui = initPage({ id: 'neon', bar: {
   ],
   reset: () => resetSign(),
   quality: true,
+  dev: moduleRows('glow', GLOWSET, () => wake(), { only: ['threshold', 'cap', 'levels'] }),
   keys: [['drag', 'draw a tube'], ['shift + drag', 'draw a straight tube'], ['click', 'switch a tube on and off'], ['double-click', 'change the gas of a tube']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['drag', 'Draw a tube'], ['shift + drag', 'Draw a straight tube'], ['click', 'Switch a tube on and off'], ['double-click', 'Change the gas of a tube'], ['click', 'Knock on the wall'],
     ['← → ↑ ↓', 'Draw a tube'], ['shift ← → ↑ ↓', 'Move the pen'], ['space', 'End the tube'], ['space', 'Switch the nearest tube on and off'], ['backspace', 'Remove the last tube'], ['C', 'Clear the wall']],
 } });
+readRows(ui, 'glow', GLOWSET);
 const AMB = scale(linFit(0.62, 0.07, 255), 0.26), KEY = scale(linFit(0.9, 0.03, 245), 0.7);
 // The night light comes from the upper left; y points up.
 const LAMB = (() => { const v = [-0.35, 0.6, 0.72], n = Math.hypot(...v); return v.map(x => x / n); })();
@@ -1555,6 +1561,9 @@ uniform vec2 uRes, uShOff;
 uniform vec3 uAmb, uLamb, uKey;
 uniform float uLift, uRefl, uMetal, uSheen, uWallK, uBloom, uHaloK, uExpo;
 ${NOISE}
+// The shared chain sums its levels to six; the old pyramid summed to four.
+// This scale keeps the wall light where it was.
+vec3 glowAt(vec2 p) { return texture(uGlow, p).rgb * 0.68; }
 vec3 wallAt(vec2 fc) {
   ivec2 top = ivec2(uRes) - 1, ip = clamp(ivec2(fc), ivec2(0), top);
   vec4 A = texelFetch(uGA, ip, 0), B = texelFetch(uGB, ip, 0);
@@ -1566,7 +1575,7 @@ vec3 wallAt(vec2 fc) {
   // Glaze raises the sheen of a plain wall.
   vec3 dif = A.rgb * (1.0 - 0.9 * metal), F0 = mix(vec3(0.04 * uSheen), A.rgb, metal);
   // Night light falls from above; tubes and clips shade it.
-  float sky = (0.55 + 0.6 * uv.y) * B.w * (1.0 - 0.7 * clamp(texture(uHalo, uv + uShOff).a * 1.4, 0.0, 1.0));
+  float sky = (0.55 + 0.6 * uv.y) * B.w * (1.0 - 0.7 * clamp(texture(uEm, uv + uShOff).a * 1.4, 0.0, 1.0));
   float ndl = max(dot(n, uLamb), 0.0);
   vec3 col = uAmb * dif * sky * (0.25 + 0.95 * ndl);
   vec3 H = normalize(uLamb + vec3(0.0, 0.0, 1.0));
@@ -1575,8 +1584,8 @@ vec3 wallAt(vec2 fc) {
   // Neon light: glow sampled a little way along the slope.
   // It shows how much a face turns toward the tubes.
   // Each channel reads its own glow, so two colours light opposite slopes.
-  vec3 g = texture(uGlow, uv).rgb;
-  vec3 gb = texture(uGlow, uv + n.xy * uLift / uRes).rgb;
+  vec3 g = glowAt(uv);
+  vec3 gb = glowAt(uv + n.xy * uLift / uRes);
   vec3 neon = clamp(g + (gb - g) * 2.2, g * 0.12, g * 3.0);
   col += neon * uWallK * dif * mix(0.7, 1.0, B.w);
   // Near tubes: the halo slope gives the light direction.
@@ -1598,14 +1607,14 @@ vec3 wallAt(vec2 fc) {
   // Gloss and bare steel mirror the tubes, bent by the relief.
   vec2 ro = n.xy * uRefl / uRes;
   vec3 sharp = mix(texture(uHalo, uv + ro).rgb, texture(uEm, uv + ro).rgb, A.a);
-  vec3 refl = mix(texture(uGlow, uv + ro * 0.7).rgb, sharp, A.a * A.a);
+  vec3 refl = mix(glowAt(uv + ro * 0.7), sharp, A.a * A.a);
   col += refl * uWallK * F0 * A.a * 1.4 * mix(0.75, 1.0, B.w);
   return col;
 }
 // Polished metal mirrors the neon around it.
 vec3 metal(vec3 n, vec2 uv, float base) {
   vec3 R = reflect(vec3(0.0, 0.0, -1.0), n);
-  vec3 env = texture(uGlow, uv + R.xy * 0.03).rgb * uWallK + texture(uHalo, uv + R.xy * 0.01).rgb * uWallK * 0.5;
+  vec3 env = glowAt(uv + R.xy * 0.03) * uWallK + texture(uHalo, uv + R.xy * 0.01).rgb * uWallK * 0.5;
   float sp = pow(max(dot(R, uLamb), 0.0), 40.0);
   return base * (env * 0.9 + uAmb * (0.3 + 0.7 * max(dot(n, uLamb), 0.0))) + uKey * sp * base * 1.5;
 }
@@ -1616,7 +1625,7 @@ vec3 srgb(vec3 c) {
 // Bloom, vignette, a soft shoulder, then display colour.
 vec3 finish(vec3 c, vec2 fc) {
   vec2 uv = fc / uRes, v = uv - 0.5;
-  c += texture(uGlow, uv).rgb * uBloom + texture(uHalo, uv).rgb * uHaloK;
+  c += glowAt(uv) * uBloom + texture(uHalo, uv).rgb * uHaloK;
   c *= 1.0 - 0.8 * dot(v, v);
   c = 1.0 - exp(-c * uExpo);
   return srgb(c) + (hash12(fc + 3.1) - 0.5) / 255.0;
@@ -1727,7 +1736,7 @@ void main() {
     // The rim bends in the light of tubes beside it.
     bg += texture(uEm, (fc + N.xy * uR * 1.7) / uRes).rgb * band * 0.9;
     col = bg * tint * (1.0 - F) * mix(0.96, 0.62, band);
-    vec3 env = texture(uGlow, uv + R.xy * 0.04).rgb * uWallK * 0.5 + uKey * 0.06;
+    vec3 env = glowAt(uv + R.xy * 0.04) * uWallK * 0.5 + uKey * 0.06;
     float k1 = pow(max(dot(R, uLamb), 0.0), 140.0), k2 = pow(max(dot(R, normalize(uLamb * vec3(-1.0, -0.7, 1.0))), 0.0), 26.0);
     col += F * env * 1.3 + uKey * (k1 * 1.6 + k2 * 0.1);
     col += smoothstep(0.05, 0.0, abs(rr - inner)) * (env * 0.25 + uKey * 0.05);
@@ -1803,44 +1812,16 @@ void main() {
   vec3 n = normalize(vec3(t * nl.x + pp * nl.y, nl.z));
   o = vec4(finish(metal(n, uv, 0.62), fc), c2);
 }`;
-// Dual-filter blur: each step halves the size, then steps back up.
-const DOWN_FS = `#version 300 es
-precision highp float;
-precision highp sampler2D;
-uniform sampler2D uSrc;
-uniform vec2 uTx, uDst;
-out vec4 o;
-void main() {
-  vec2 uv = gl_FragCoord.xy / uDst;
-  vec4 s = texture(uSrc, uv) * 4.0;
-  s += texture(uSrc, uv - uTx) + texture(uSrc, uv + uTx);
-  s += texture(uSrc, uv + vec2(uTx.x, -uTx.y)) + texture(uSrc, uv - vec2(uTx.x, -uTx.y));
-  o = s / 8.0;
-}`;
-const UP_FS = `#version 300 es
-precision highp float;
-precision highp sampler2D;
-uniform sampler2D uSrc, uBase;
-uniform vec2 uTx, uDst;
-uniform float uW, uK;
-out vec4 o;
-void main() {
-  vec2 uv = gl_FragCoord.xy / uDst, h = uTx;
-  vec4 s = texture(uSrc, uv + vec2(-2.0 * h.x, 0.0)) + texture(uSrc, uv + vec2(2.0 * h.x, 0.0));
-  s += texture(uSrc, uv + vec2(0.0, -2.0 * h.y)) + texture(uSrc, uv + vec2(0.0, 2.0 * h.y));
-  s += 2.0 * (texture(uSrc, uv + h) + texture(uSrc, uv - h) + texture(uSrc, uv + vec2(h.x, -h.y)) + texture(uSrc, uv + vec2(-h.x, h.y)));
-  o = s / 12.0 * uK + texture(uBase, uv) * uW;
-}`;
-
 const LIGHT_U = ['uGA', 'uGB', 'uGlow', 'uHalo', 'uEm', 'uRes', 'uShOff', 'uAmb', 'uLamb', 'uKey', 'uLift', 'uRefl', 'uMetal', 'uSheen', 'uWallK', 'uBloom', 'uHaloK', 'uExpo'];
 const LOOK = { uWallK: 1.0, uBloom: 0.05, uHaloK: 0.2, uExpo: 1.0, emit: 1.6 };
-const LEVELS = 6, UPW = [0.9, 0.95, 0.9, 0.7, 0.42, 0.22];
+// The glow is the shared bloomChain; level 0 is the near halo.
+let bloom = null;
 
 let gl = null, P = null, emptyVao = null, quadBuf = null, ready = false;
 let tubeVao = null, tubeBuf = null, tubeCap = 0, draftVao = null, draftBuf = null, draftCap = 0;
 let clipVao = null, clipBuf = null, clipCap = 0, draftClipVao = null, draftClipBuf = null, draftClipCap = 0;
 let penVao = null, penBuf = null, nClips = 0, nDraftClips = 0;
-let gbuf = null, E = null, D = [], U = [];
+let gbuf = null, E = null;
 const gasU = new Float32Array(MAXT * 4), fxU = new Float32Array(MAXT), shakeU = new Float32Array(MAXT * 2);
 
 function compile(vs, fs) {
@@ -1899,7 +1880,7 @@ async function initGL() {
   const par = gl.getExtension('KHR_parallel_shader_compile');
   const progs = {
     wall: compile(TRI, WALLGEN_FS), final: compile(TRI, FINAL_FS), tube: compile(TUBE_VS, TUBE_FS),
-    clip: compile(CLIP_VS, CLIP_FS), down: compile(TRI, DOWN_FS), up: compile(TRI, UP_FS),
+    clip: compile(CLIP_VS, CLIP_FS),
   };
   // Polling lets the driver link off the main thread.
   const all = Object.values(progs);
@@ -1912,8 +1893,6 @@ async function initGL() {
   uni(P.final, LIGHT_U);
   uni(P.tube, [...LIGHT_U, 'uView', 'uShake', 'uGas', 'uFx', 'uHue', 'uR', 'uRpx', 'uMode', 'uEmK']);
   uni(P.clip, [...LIGHT_U, 'uView', 'uShake', 'uR', 'uSize', 'uRpx', 'uMode', 'uPen']);
-  uni(P.down, ['uSrc', 'uTx', 'uDst']);
-  uni(P.up, ['uSrc', 'uBase', 'uTx', 'uDst', 'uW', 'uK']);
   gl.useProgram(P.wall.p);
   gl.uniform3fv(P.wall.u.uLamb, LAMB);
   for (const q of [P.final, P.tube, P.clip]) {
@@ -1928,11 +1907,8 @@ async function initGL() {
   }
   gl.useProgram(P.tube.p);
   gl.uniform1f(P.tube.u.uEmK, LOOK.emit * glowK);
-  gl.useProgram(P.down.p);
-  gl.uniform1i(P.down.u.uSrc, 4);
-  gl.useProgram(P.up.p);
-  gl.uniform1i(P.up.u.uSrc, 4);
-  gl.uniform1i(P.up.u.uBase, 5);
+  // A new context needs a new chain.
+  bloom = bloomChain(gl, { max: 6 });
 
   emptyVao = gl.createVertexArray();
   quadBuf = gl.createBuffer();
@@ -2020,22 +1996,14 @@ function rebuildDraft() {
 }
 // A fresh canvas gets a fresh wall and fresh glow targets.
 function allocTargets() {
-  [gbuf, E, ...D, ...U].forEach(freeTarget);
+  [gbuf, E].forEach(freeTarget);
   const cw = canvas.width, ch = canvas.height;
   // Half floats keep smooth normals free of banding.
   gbuf = target(cw, ch, gl.RGBA16F, gl.NEAREST, true);
   E = target(Math.ceil(cw / 2), Math.ceil(ch / 2), gl.RGBA16F, gl.LINEAR);
-  D = [];
-  U = [];
-  for (let i = 0, w = E.w, h = E.h; i < LEVELS; i++) {
-    w = Math.max(1, Math.ceil(w / 2));
-    h = Math.max(1, Math.ceil(h / 2));
-    D.push(target(w, h, gl.RGBA16F, gl.LINEAR));
-    U.push(i < LEVELS - 1 ? target(w, h, gl.RGBA16F, gl.LINEAR) : null);
-  }
-  U.pop();
   bakeWall();
-  [gbuf.tex, gbuf.tex2, U[0].tex, D[0].tex].forEach((tx, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); });
+  // Units 2 and 3 take the glow each frame.
+  [gbuf.tex, gbuf.tex2].forEach((tx, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); });
   gl.activeTexture(gl.TEXTURE0);
   for (const q of [P.final, P.tube, P.clip]) {
     gl.useProgram(q.p);
@@ -2146,37 +2114,11 @@ function render() {
   drawClips(2, rp / 2, 1.6);
   gl.disable(gl.BLEND);
 
-  // The glow pyramid: down to a blur, then back up with weights.
+  // The shared bloom chain blurs the light.
+  // It binds units 0 and 1, so the wall goes back on them.
+  const glow = bloom.render(E.tex, E.w, E.h, GLOWSET);
+  [gbuf.tex, gbuf.tex2, glow, bloom.mip(0).tex].forEach((tx, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); });
   gl.bindVertexArray(emptyVao);
-  gl.activeTexture(gl.TEXTURE4);
-  gl.useProgram(P.down.p);
-  let src = E;
-  for (const d of D) {
-    gl.bindTexture(gl.TEXTURE_2D, src.tex);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb);
-    gl.viewport(0, 0, d.w, d.h);
-    gl.uniform2f(P.down.u.uTx, 1 / src.w, 1 / src.h);
-    gl.uniform2f(P.down.u.uDst, d.w, d.h);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    src = d;
-  }
-  gl.useProgram(P.up.p);
-  src = D[LEVELS - 1];
-  for (let i = LEVELS - 2; i >= 0; i--) {
-    const dst = U[i];
-    gl.activeTexture(gl.TEXTURE4);
-    gl.bindTexture(gl.TEXTURE_2D, src.tex);
-    gl.activeTexture(gl.TEXTURE5);
-    gl.bindTexture(gl.TEXTURE_2D, D[i].tex);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
-    gl.viewport(0, 0, dst.w, dst.h);
-    gl.uniform2f(P.up.u.uTx, 0.5 / src.w, 0.5 / src.h);
-    gl.uniform2f(P.up.u.uDst, dst.w, dst.h);
-    gl.uniform1f(P.up.u.uW, UPW[i]);
-    gl.uniform1f(P.up.u.uK, i === LEVELS - 2 ? UPW[LEVELS - 1] : 1);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    src = dst;
-  }
   gl.activeTexture(gl.TEXTURE6);
   gl.bindTexture(gl.TEXTURE_2D, E.tex);
   gl.activeTexture(gl.TEXTURE0);
