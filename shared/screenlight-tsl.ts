@@ -43,7 +43,7 @@ const defaults = (mod: string): Knobs => Object.fromEntries(DEV_ROWS[mod].rows.m
 export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): ScreenLight {
   const { pass, mrt, output, normalView, diffuseColor, metalness, roughness, velocity, vec2, vec3, vec4, float, uniform, uv, mix, step, sample, screenUV, packNormalToRGB, unpackRGBToNormal, builtinAOContext } = T;
   const pipe = new G.RenderPipeline(renderer);
-  const cut = uniform(0);
+  const cut = uniform(0), shadeOn = uniform(1), bounceOn = uniform(1);
   let gi: GIModel = 'off', sr: SSRModel = 'off', view: ScreenView = 'lit';
   let gk = defaults('gi'), rk = defaults('ssr');
   let built = '', parts: Record<string, any> = {};
@@ -85,7 +85,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       narrow(pre, 'output');
       const preNormal = normalOf(pre.getTextureNode());
       const aoPass = nodes.ao(pre.getTextureNode('depth'), preNormal, camera);
-      shade = aoPass.getTextureNode().sample(screenUV).r;
+      shade = mix(float(1), aoPass.getTextureNode().sample(screenUV).r, shadeOn);
       // The shade darkens indirect light only: sun and lamps still reach the corner.
       beauty.contextNode = builtinAOContext(shade);
       normal = preNormal;
@@ -95,8 +95,9 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       const giPass = nodes.ssgi(color, depth, normal, camera);
       // TRAA after the composite does the temporal work.
       giPass.useTemporalFiltering = true;
-      shade = giPass.getAONode();
-      bounce = beauty.getTextureNode('diffuseColor').rgb.mul(giPass.getGINode().rgb);
+      // Shade and bounce switch apart: each off leaves the other.
+      shade = mix(float(1), giPass.getAONode(), shadeOn);
+      bounce = beauty.getTextureNode('diffuseColor').rgb.mul(giPass.getGINode().rgb).mul(bounceOn);
       lit = color.rgb.mul(shade).add(bounce);
       parts.giPass = giPass;
     }
@@ -130,6 +131,8 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
   // Pushes the knobs into the nodes' uniforms.
   const apply = () => {
     const { giPass, aoPass, ssrPass } = parts;
+    shadeOn.value = gk.shadeOn > 0.5 ? 1 : 0;
+    bounceOn.value = gk.bounceOn > 0.5 ? 1 : 0;
     if (giPass) {
       giPass.sliceCount.value = gk.slices;
       giPass.stepCount.value = gk.steps;

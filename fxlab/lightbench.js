@@ -1,10 +1,10 @@
-// FX lab's Screen GI and Screen reflections cards: shared/screenlight-tsl.js on the quay stage.
+// FX lab's Screen GI and Screen reflections cards: shared/screenlight-tsl.js in a test room.
 // The page maps three 0.186.1 in a scope, apart from the bench's three 0.170.
 // One canvas serves both cards: the GI card runs no SSR, the SSR card runs no GI.
 // WebGPU first; the WebGL2 backend takes over where WebGPU fails.
 import { makeScreenLight } from '../shared/screenlight-tsl.js';
 import { startRenderer } from '../shared/backend.js';
-import { buildStage } from './stage.js';
+import { buildRoom } from './lightroom.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 const D = R + 'examples/jsm/tsl/display/';
@@ -26,19 +26,17 @@ export async function lightBench(after, onRead) {
   ]);
   const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: SEARCH });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
   const canvas = renderer.domElement;
   // The page's canvas rule sets display, so hidden alone does not hide it.
   canvas.style.display = 'none';
   after.after(canvas);
 
-  const scene = new THREE.Scene(), st = buildStage(THREE);
+  // Any scene with group, background, views.gi, views.ssr and light() drops in here.
+  const scene = new THREE.Scene(), st = buildRoom(THREE);
   scene.add(st.group);
   scene.background = st.background;
-  scene.fog = st.fog;
-  scene.environment = st.environment;
-  scene.environmentIntensity = 0.4;
-  // GI looks down the street; SSR looks along the water.
-  const VIEW = { gi: st.views.street, ssr: st.views.water };
+  const VIEW = { gi: st.views.gi, ssr: st.views.ssr };
   let v0 = VIEW.gi;
   const camera = new THREE.PerspectiveCamera(v0.fov, 16 / 9, 0.1, 400);
   const side = new THREE.Vector3();
@@ -51,7 +49,7 @@ export async function lightBench(after, onRead) {
   aim('gi');
   const sl = makeScreenLight(TSL, THREE, renderer, scene, camera, { ssgi, ao, ssr, traa });
 
-  let simT = 0, raf = 0, playing = false, shown = false, lastNow = 0, drawn = 0, since = 0, hour = -1;
+  let simT = 0, raf = 0, playing = false, shown = false, lastNow = 0, drawn = 0, since = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const pose = () => {
     const s = reduced.matches ? 0 : Math.sin(simT * Math.PI * 2 / PERIOD) * SWAY;
@@ -71,11 +69,11 @@ export async function lightBench(after, onRead) {
   };
   const kick = () => { if (!raf && playing && shown && !document.hidden) raf = requestAnimationFrame(run); };
   document.addEventListener('visibilitychange', kick);
-  // A still frame needs a few draws: the smoothing builds over frames.
+  // A still frame needs many draws: the smoothing builds over frames.
   let settle = 0;
   const still = () => {
     if (!shown || playing) return;
-    settle = 12;
+    settle = 48;
     const step = () => { if (!shown || playing || settle-- <= 0) return; draw(); requestAnimationFrame(step); };
     requestAnimationFrame(step);
   };
@@ -94,12 +92,13 @@ export async function lightBench(after, onRead) {
     /**
      * Sets the card's values.
      * @param {'gi' | 'ssr'} id The card.
-     * @param {Record<string, any>} v The card's values: call is the model; hour and show are scene knobs.
+     * @param {Record<string, any>} v The card's values: call is the model; sun, lamp and show are scene knobs.
      * @param {number} cut The clean frame's share, left of the split.
      */
     set(id, v, cut) {
       if (VIEW[id] !== v0) aim(id);
-      if (v.hour !== hour) { hour = v.hour; st.setHour(hour); }
+      st.light(v.sun ?? 1, v.lamp ?? 1);
+      st.floorLook(v.floorMetal ?? 0, v.floorRough ?? 0.08);
       const knobs = Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x === 'number'));
       sl.set({
         gi: id === 'gi' ? v.call : 'off', ssr: id === 'ssr' ? v.call : 'off',

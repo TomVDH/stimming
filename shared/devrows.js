@@ -228,6 +228,8 @@ export const DEV_ROWS = {
   ] },
   // shared/screenlight-tsl.ts: the call is the GI model, SSGI or GTAO.
   gi: { group: 'Screen GI', rows: [
+    ['shadeOn', 'Shade on', 0, 1, 1, 1, 'Contact shade in the corners and under things. 0 turns it off.'],
+    ['bounceOn', 'Bounce on', 0, 1, 1, 1, 'Light that bounces off one surface onto the next. 0 turns it off.', 'ssgi'],
     ['slices', 'Slices', 1, 4, 1, 2, 'Directions each pixel searches. More is smoother and slower.', 'ssgi'],
     ['steps', 'Steps', 1, 32, 1, 8, 'Samples along each direction.', 'ssgi'],
     ['radius', 'Radius', 1, 25, 0.1, 12, 'How far bounce light and shade reach, in metres.', 'ssgi'],
