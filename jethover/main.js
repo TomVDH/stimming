@@ -8,6 +8,7 @@ import { intro as playIntro } from '../shared/intro.js';
 import { detail } from '../shared/detail.js';
 import { HOURS, dayClock } from '../shared/daytime.js';
 import { buildScene, VEHICLES, EYE, TIMES, plateReady } from './scene.js';
+import { loadModels } from './models.js';
 import { makePlumes, makePost } from './fx.js';
 import { createJet } from '../shared/jet.js';
 import { createHeat2D } from './heat2d.js';
@@ -277,9 +278,11 @@ async function setup() {
   canvas.setAttribute('aria-hidden', 'true');
   stage.append(canvas);
   camera = new THREE.PerspectiveCamera(9, 1.6, 2, 40000);
+  // The craft models load before the scene builds.
+  await loadModels();
   S = buildScene(veh);
   crafts.set(V.build, S.craft);
-  // Three jets: two hot nozzles and the cold lift fan.
+  // Up to four jets: hot nozzles, and cold fan nozzles on the Harrier.
   // One drawn plume per slot: the first exhaust, from the Lab build.
   P = makePlumes(4);
   P.forEach(p => S.scene.add(p.mesh));
