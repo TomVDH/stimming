@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="../shared/fonts/fonts.css">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/signal.css">
+<link rel="stylesheet" href="../shared/keycaps.css">
+<style id="tune"></style>
 <style>
 /* Nudge lab: one stage with a bar, and the knobs under it. Bean stimming-fbak. */
 body { margin: 0; padding: 24px clamp(16px, 3vw, 40px); background: oklch(0.1 0.01 275); color: var(--fg, #fff); font: 400 14px/1.4 var(--sans, system-ui); }
@@ -22,6 +24,7 @@ h1 { margin: 0 0 16px; font: 800 14px/1 var(--slab, monospace); letter-spacing: 
 .knob input[type="text"] { height: 36px; min-width: 260px; padding: 0 10px; box-sizing: border-box; border: 1px solid oklch(1 0 0 / 0.25); border-radius: 4px; background: oklch(0.14 0.01 275); color: inherit; font: 500 13px/1 var(--slab, monospace); letter-spacing: 0.04em; }
 .knob input[type="range"] { width: 200px; accent-color: var(--fg); }
 .knob output { min-width: 60px; }
+.knob pre { margin: 0; padding: 8px 10px; border-radius: 4px; background: oklch(0.14 0.01 275); font: 500 12px/1.5 var(--slab, monospace); white-space: pre-wrap; text-transform: none; letter-spacing: 0; }
 </style>
 
 <h1>Nudge lab</h1>
@@ -34,7 +37,17 @@ h1 { margin: 0 0 16px; font: 800 14px/1 var(--slab, monospace); letter-spacing: 
 <div class="knobs sg-ui">
   <div class="knob"><b>Input</b><input type="text" id="input" value="azerty" aria-label="Input word"><span id="presets"></span></div>
   <div class="knob"><b>Line</b><input type="text" id="text" value="Type to spell" aria-label="Line"><button class="sg-btn" type="button" id="show"><span>Show</span></button></div>
-  <div class="knob"><b>Hold</b><input type="range" id="hold" min="1500" max="9000" step="250" aria-label="Hold, ms"><output id="holdV"></output></div>
+  <div class="knob"><b>Hold</b><input type="range" id="hold" min="1500" max="9000" step="250" aria-label="Hold, ms"><output id="holdV"></output><span class="sg-seg" role="group" id="stay"></span></div>
+  <div class="knob"><b>Font</b><span class="sg-seg" role="group" id="font"></span></div>
+  <div class="knob"><b>Weight</b><span class="sg-seg" role="group" id="weight"></span></div>
+  <div class="knob"><b>Case</b><span class="sg-seg" role="group" id="case"></span></div>
+  <div class="knob"><b>Size</b><input type="range" id="size" min="11" max="22" step="0.5" aria-label="Size, px"><output id="sizeV"></output></div>
+  <div class="knob"><b>Tracking</b><input type="range" id="track" min="0" max="0.2" step="0.01" aria-label="Tracking, em"><output id="trackV"></output></div>
+  <div class="knob"><b>Edge</b><input type="range" id="edge" min="0" max="5" step="0.25" aria-label="Edge, px"><output id="edgeV"></output></div>
+  <div class="knob"><b>Gap</b><input type="range" id="gap" min="4" max="24" step="1" aria-label="Glyph gap, px"><output id="gapV"></output></div>
+  <div class="knob"><b>Height</b><input type="range" id="lift" min="10" max="50" step="1" aria-label="Height above the foot, percent"><output id="liftV"></output></div>
+  <div class="knob"><b>Keycaps</b><span class="sg-seg" role="group" id="caps"></span></div>
+  <div class="knob"><b>CSS</b><pre id="css"></pre><button class="sg-btn" type="button" id="copy"><span>Copy</span></button></div>
   <div class="knob"><b>Stage</b><span class="sg-seg" role="group" id="bg"></span></div>
   <div class="knob"><b>Ink</b><output id="ink">Show a line to read the backdrop.</output></div>
   <div class="knob"><b>toys.json</b><span id="toys">Loading…</span></div>
@@ -69,6 +82,51 @@ $('hold').value = String(NUDGE.holdMs);
 const holdOut = () => { NUDGE.holdMs = Number($('hold').value); $('holdV').textContent = `${NUDGE.holdMs} ms`; };
 $('hold').addEventListener('input', holdOut);
 holdOut();
+// Stay keeps the line up, so the knobs below can tune it live.
+let stay = false;
+const stays = [['off', 'Off'], ['on', 'Stay']].map(([k, label]) => btn(label, () => {
+  stay = k === 'on';
+  NUDGE.holdMs = stay ? 3600000 : Number($('hold').value);
+  stays.forEach(b => b.setAttribute('aria-pressed', String(b === stays[k === 'on' ? 1 : 0])));
+}, k === 'off'));
+$('stay').append(...stays);
+
+// Tuning: these knobs restyle the line live; the CSS box shows the rule to keep.
+// The defaults are the line as it ships (nudge.css, signal.css).
+const FONTS = { slab: ['Slab', 'var(--slab)'], b612: ['B612', 'var(--sans)'] };
+const tune = { font: 'slab', weight: 800, kase: 'uppercase', size: 14, track: 0.06, edge: 3.5, gap: 10, lift: 22, caps: 'outline' };
+const seg = (host, opts, key) => {
+  const bs = opts.map(([v, label]) => btn(label, () => { tune[key] = v; bs.forEach((b, i) => b.setAttribute('aria-pressed', String(opts[i][0] === v))); restyle(); }, v === tune[key]));
+  $(host).append(...bs);
+};
+seg('font', Object.entries(FONTS).map(([k, [n]]) => [k, n]), 'font');
+// B612 has 400 and 700 only; the browser rounds 800 to 700.
+seg('weight', [[400, '400'], [700, '700'], [800, '800']], 'weight');
+seg('case', [['uppercase', 'Caps'], ['none', 'As typed']], 'kase');
+seg('caps', [['outline', 'Outline'], ['raised', 'Raised']], 'caps');
+const unit = { size: 'px', track: 'em', edge: 'px', gap: 'px', lift: '%' };
+for (const k of Object.keys(unit)) {
+  $(k).value = String(tune[k]);
+  $(k).addEventListener('input', () => { tune[k] = Number($(k).value); restyle(); });
+}
+const restyle = () => {
+  for (const k of Object.keys(unit)) $(`${k}V`).textContent = `${tune[k]}${unit[k]}`;
+  const rule = `.sg-ui .stim-nudge {
+  font: ${tune.weight} ${tune.size}px/1 ${FONTS[tune.font][1]};
+  letter-spacing: ${tune.track}em; text-transform: ${tune.kase};
+  gap: ${tune.gap}px;
+  bottom: max(calc(var(--pad) + var(--h) + 56px), ${tune.lift}%);
+}
+.sg-ui .stim-nudge > span { -webkit-text-stroke-width: ${tune.edge}px; }`;
+  $('css').textContent = rule;
+  // The id outranks the boxed rule, so the flash keeps its bare words here too.
+  $('tune').textContent = rule.replaceAll('.sg-ui .stim-nudge', '#stage .stim-nudge') + '\n#stage .stim-nudge.is-boxed > span { -webkit-text-stroke-width: 0; }';
+  document.querySelector('#stage .stim-nudge')?.classList.toggle('sg-key-outline', tune.caps === 'outline');
+};
+// A new line takes the keycap choice as it lands.
+new MutationObserver(() => restyle()).observe($('stage'), { childList: true, subtree: true });
+$('copy').addEventListener('click', () => navigator.clipboard?.writeText($('css').textContent));
+restyle();
 // The stage behind the line: dark, light, white, busy art, or a split.
 const BG = {
   dark: (g, w, h) => { const r = g.createRadialGradient(w / 2, h * 0.4, 0, w / 2, h * 0.4, w * 0.7); r.addColorStop(0, '#3a2350'); r.addColorStop(1, '#0b0814'); return r; },
