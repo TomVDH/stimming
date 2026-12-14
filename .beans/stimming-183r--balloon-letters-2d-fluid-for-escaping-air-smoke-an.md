@@ -30,3 +30,5 @@ shared/fluid2d.js is raw WebGL2; three.js is out of its scope. Plan: a second ca
 - [x] Chrome spits beads of liquid mercury (Tom, 2026-12-13)
 - [x] Carbon blows hard grey race-car exhaust (Tom, 2026-12-13)
 - [x] ~~Skin bleeds dark red drops~~ (Skin removed, Tom, 2026-12-13)
+- [x] Eyeball sheds a stream of tumbling eyeballs, each with its own iris (Tom, 2026-12-13)
+- [x] Corduroy sheds curly strands of its yarn (Tom, 2026-12-13)
