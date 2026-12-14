@@ -12,7 +12,7 @@ import { applySeaPalette, SEA_PALETTE_NAMES } from '../shared/ocean-recipe.js';
 
 // The lab's look, from the hour and the water's depth.
 // palette: 0 is the lab's own colours, then SEA_PALETTE_NAMES in order. bed: seabed depth in metres, 0 is open sea.
-const env = { hour: 14, deep: 1, palette: 0, bed: 0 };
+const env = { hour: 14, deep: 1, palette: 0, bed: 0, clarity: 1, glow: 1, glint: 1 };
 const BASE_KEY = [0.9, 0.82, 0.72];
 
 // The sky reflection the sea reads: Flare Stack's skyColor() with a still palette for the hour.
@@ -54,6 +54,10 @@ function applySeaLook(u, skyU) {
   u.uAbsorb.value.set(0.45, 0.12, 0.1);
   if (env.palette > 0) applySeaPalette(u, SEA_PALETTE_NAMES[env.palette - 1], env.deep);
   u.uBedDepth.value = env.bed;
+  // Clarity divides the water's loss; glow scales the light through the waves.
+  u.uAbsorb.value.multiplyScalar(1 / env.clarity);
+  u.uScatter.value.multiplyScalar(env.glow);
+  u.uGlint.value = env.glint;
   u.uKeyDir.value.copy(skyU.uSSun.value);
   u.uKey.value.set(...BASE_KEY).multiplyScalar(4.5 * (0.08 + 0.92 * up));
   u.uFoamCol.value.set(0.82, 0.86, 0.88).multiplyScalar(0.3 + 0.7 * up);
@@ -217,6 +221,7 @@ export function oceanBench(after, { onView } = {}) {
       if (v.deep != null) env.deep = v.deep;
       if (v.palette != null) env.palette = v.palette;
       if (v.bed != null) env.bed = v.bed;
+      for (const k of ['clarity', 'glow', 'glint']) if (v[k] != null) env[k] = v[k];
       if (v.height != null) TARGET.y = v.height;
       if (v.fov != null && v.fov !== camera.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
       aim();

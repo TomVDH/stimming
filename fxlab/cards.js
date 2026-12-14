@@ -371,6 +371,9 @@ export const BENCH = {
     ['deep', 'Water depth', 0.3, 3, 0.05, 1],
     ['palette', 'Palette', 0, 6, 1, 0],
     ['bed', 'Seabed (m)', 0, 40, 0.5, 0],
+    ['clarity', 'Clarity', 0.2, 5, 0.05, 1],
+    ['glow', 'Backlit glow', 0, 3, 0.05, 1],
+    ['glint', 'Sun glint', 0, 4, 0.05, 1],
     ['wind', 'Wind (m/s)', 0, 35, 0.5, 0],
     ['windDir', 'Wind heading', 0, 359, 1, 20],
     ['fetch', 'Fetch (km)', 1, 1000, 1, 120],
@@ -414,6 +417,7 @@ export const BENCH = {
   tips: {
     weather: 'Dry to storm: it sets the wind, the swell, the breaking and the cloud. The top quarter turns the sea brutal.', waves: 'Scales the big rollers, as a multiple of the weather\'s own height.', chop: 'Scales the short, steep waves on top.', foam: 'How much white water the breaking and the folds lay.', speed: 'How fast sea time runs while Play runs.',
     hour: 'The hour: the sun\'s height and bearing, and the sky\'s colour. The water\'s light follows.', clear: 'Clears the cloud: 1 is a blue sky, 0 is the weather\'s own cover.', deep: 'How bright the water is under the surface: low is ink, high is a lagoon.',
+    clarity: 'How far you see through the water to the seabed: 2 sees twice as far.', glow: 'Light through the wave faces, in the palette\'s glow colour.', glint: 'The sun\'s sparkle on the waves.',
     palette: 'The sea\'s colours, from Buoy Business: deep water, glow, shallow tint and sand. Lab is the card\'s own.', bed: 'How deep the seabed lies. 0 is open sea; a few metres shows sand, ripples and caustics through the water.',
     wind: 'Wind speed. 0 lets Weather set the wind sea; above 0 the wind and fetch grow it, as in Buoy Business.', windDir: 'Where the wind blows toward, in degrees. It turns the wind sea; the rollers keep their heading.', fetch: 'How far the wind has blown over open water. A longer fetch grows bigger, longer waves, up to a fully grown sea.',
     gammaK: 'Scales the wind sea\'s peak: higher bunches the waves into clear groups.', spreadK: 'Scales the wind sea\'s crest length: higher gives long, aligned crests; lower a confused sea.',

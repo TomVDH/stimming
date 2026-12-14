@@ -199,6 +199,8 @@ uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
 // The palette's glow, and the seabed: shallow tint, sand, loss per metre, depth (0 is open sea).
 uniform vec3 uScatter, uShallow, uBed, uAbsorb;
 uniform float uBedDepth;
+// The sun's sparkle on the waves, as a gain.
+uniform float uGlint;
 varying vec3 vW;
 varying vec2 vP;
 ${WATER}
@@ -386,7 +388,7 @@ ${opts.fine
   // The key light: a wide soft sheen, and a tight glint on the fine waves.
   vec3 rF = reflect(d, nF);
   rF.y = abs(rF.y);
-  vec3 spec = uKey * F * (0.08 * pow(max(dot(r, uKeyDir), 0.0), 6.0) + 1.35 * wtGlint(rF, uKeyDir, sig2, 0.03));
+  vec3 spec = uKey * F * (0.08 * pow(max(dot(r, uKeyDir), 0.0), 6.0) + 1.35 * uGlint * wtGlint(rF, uKeyDir, sig2, 0.03));
   // Foam is matt: it hides the mirror and the glint.
 ${opts.fine
     // Foam is bubbles: lit by the key on its slope, dimmer in shade, blue-white where thin, never a solid sheet.
@@ -434,7 +436,7 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
     ...skyU,
     uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
     // Storm Passage's teal glow until a palette sets it; no seabed.
-    uScatter: { value: new Vector3(0.001, 0.071, 0.068) }, uShallow: v3(), uBed: v3(), uAbsorb: { value: new Vector3(0.45, 0.12, 0.1) }, uBedDepth: { value: 0 },
+    uScatter: { value: new Vector3(0.001, 0.071, 0.068) }, uShallow: v3(), uBed: v3(), uAbsorb: { value: new Vector3(0.45, 0.12, 0.1) }, uBedDepth: { value: 0 }, uGlint: { value: 1 },
   };
 }
 
