@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Promotion icons</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+/* One row per toy: menu icon, intro emblem, emblem in the bar. */
+body { margin: 0; padding: 20px; background: oklch(0.12 0.012 275); color: oklch(0.95 0.008 275); font: 500 13px/1.3 "Gabarito", system-ui, sans-serif; }
+h1 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+p.note { margin: 0 0 16px; color: oklch(0.68 0.02 275); }
+nav { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+nav button { font: inherit; color: inherit; background: oklch(0.2 0.015 275); border: 1px solid oklch(0.32 0.015 275); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+nav button[aria-pressed="true"] { background: oklch(0.32 0.04 275); }
+.row { display: grid; grid-template-columns: 180px repeat(3, 200px); gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid oklch(0.26 0.015 275); }
+.row h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+.row h2 small { display: block; font-size: 12px; font-weight: 500; color: oklch(0.65 0.02 275); letter-spacing: 0; }
+.cell { display: grid; justify-items: center; gap: 6px; padding: 12px; border: 1px solid oklch(0.3 0.015 275); border-radius: 8px; }
+.cell label { color: oklch(0.65 0.02 275); font-size: 11px; text-align: center; }
+.icon { width: 128px; height: 128px; }
+.icon svg { width: 100%; height: 100%; }
+.mark { width: 128px; height: 128px; background: var(--ink); mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; }
+.mono { width: 28px; height: 28px; background: var(--ink); mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; }
+.flag { color: oklch(0.8 0.14 70); }
+body.one .row:not(.on) { display: none; }
+</style>
+</head>
+<body>
+<h1>Promotion icons</h1>
+<p class="note">Each row shows the menu icon, the intro emblem at 128 px in the toy's accent, and the same emblem at bar size. An amber label means no emblem exists yet; that cell shows the menu icon used as a raw luminance mask.</p>
+<nav id="nav"><button id="all" aria-pressed="false">All</button><button id="prev">Previous</button><button id="next">Next</button><span id="pos"></span></nav>
+<div id="rows"></div>
+<script type="module">
+const IDS = ['postcard', 'motorway', 'foil', 'kintsugi', 'crossing', 'marble', 'rupert', 'bowl', 'observatory', 'nvg', 'plasma', 'drone', 'snow', 'tornado', 'windfarm', 'subway', 'carwash', 'harmono'];
+// Spike emblems already drawn but not yet in shared/emblems.
+const SPIKE = {};
+await Promise.all(IDS.map(async id => {
+  const path = `icons/spike/emblems/${id}-a.svg`;
+  const r = await fetch(`../${path}`, { method: 'HEAD', cache: 'no-cache' }).catch(() => null);
+  if (r?.ok) SPIKE[id] = path;
+}));
+// Toys with an icon round planned.
+const ROUND = new Set(['subway', 'bowl', 'rupert', 'carwash', 'postcard']);
+
+const [toys, menu] = await Promise.all([
+  fetch('../toys.json', { cache: 'no-cache' }).then(r => r.json()),
+  fetch('../index.html', { cache: 'no-cache' }).then(r => r.text()),
+]);
+const doc = new DOMParser().parseFromString(menu, 'text/html');
+const rows = document.getElementById('rows');
+
+for (const id of IDS) {
+  const t = toys[id] || { name: id };
+  const svg = doc.querySelector(`a.toy#${id} .obj svg`);
+  const src = svg ? new XMLSerializer().serializeToString(svg) : '';
+  const own = t.emblem ? `../${t.emblem}` : SPIKE[id] ? `../${SPIKE[id]}` : null;
+  const emblem = own ? `url(${own})` : svg ? `url("data:image/svg+xml,${encodeURIComponent(src.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'))}")` : 'none';
+  const what = t.emblem ? 'emblem' : SPIKE[id] ? 'spike emblem (not placed)' : 'NO EMBLEM: raw icon as mask';
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.dataset.id = id;
+  row.style.setProperty('--ink', t.accent || '#fff');
+  row.style.setProperty('--emblem', emblem);
+  row.innerHTML = `<h2></h2>
+    <div class="cell"><div class="icon"></div><label>Menu icon${ROUND.has(id) ? ' · <span class="flag">icon round planned</span>' : ''}</label></div>
+    <div class="cell"><div class="mark"></div><label class="${own ? '' : 'flag'}">${what}</label></div>
+    <div class="cell"><div class="mono"></div><label>Bar monogram size</label></div>`;
+  row.querySelector('h2').innerHTML = `${t.name}<small>${id} · ${t.series ?? 'no series'}</small>`;
+  if (svg) row.querySelector('.icon').append(document.importNode(svg, true));
+  rows.append(row);
+}
+
+const all = [...rows.children];
+let i = Math.max(0, IDS.indexOf(new URLSearchParams(location.search).get('toy')));
+const one = !new URLSearchParams(location.search).has('all');
+function show() {
+  all.forEach((r, k) => r.classList.toggle('on', k === i));
+  document.getElementById('pos').textContent = `${i + 1} / ${all.length}`;
+  history.replaceState(null, '', `?toy=${IDS[i]}`);
+}
+document.body.classList.toggle('one', one);
+document.getElementById('all').onclick = () => { document.body.classList.toggle('one'); };
+document.getElementById('prev').onclick = () => { i = (i + all.length - 1) % all.length; show(); };
+document.getElementById('next').onclick = () => { i = (i + 1) % all.length; show(); };
+show();
+</script>
+</body>
+</html>
