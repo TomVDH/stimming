@@ -42,6 +42,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const uFar = uniform(0), uFull = uniform(0), uLens = uniform(0), uExpo = uniform(1), uRow = uniform(0), uDpr = uniform(1), uDip = uniform(1);
   // The volume: on this frame, and its pearl share.
   const uVolOn = uniform(0), uPearlF = uniform(0);
+  // A black hole: its lensed stars come from the sky pass.
+  const uHoleF = uniform(0);
   const uHotW = uniform(1), uCoolW = uniform(1), uHal = uniform(new THREE.Vector3());
   // The optic's ramp: three stops over black.
   const [uC1, uC2, uC3] = Array.from({ length: 3 }, () => uniform(new THREE.Vector3()));
@@ -78,6 +80,12 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     const opt = float(0).toVar();
     const tb = uTime.mul(0.02).toVar();
     const c: SkyCtx = { THREE, TSL, U, N, R, mode, P, r: null, hot, cool, shade, opt, tb };
+    // A black hole draws the whole pass; a filter sees its gas's light.
+    const wf = fs.find(f => f.whole);
+    if (wf) {
+      const o = wf.whole(c).toVar();
+      return mode >= 2 ? vec4(o.x, o.y, o.x.add(o.y), 1) : o;
+    }
     hook(fs, 'pre', c);
     const r = length(P).toVar();
     c.r = r;
@@ -279,7 +287,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     hot.mulAssign(shade);
     hook(fs, 'front', c);
     hook(fs, 'out', c);
-    return vec3(max(hot, 0), max(cool, 0), max(opt, 0));
+    return vec4(max(hot, 0), max(cool, 0), max(opt, 0), 1);
   });
 
   // Tone curves on the scene light x; each returns a place on the ramp.
@@ -337,15 +345,20 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const hdr = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
   // Each optic's sky and final passes build the first time it shows.
   const quadOf = (node) => {
-    const m = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
+    // No blending keeps alpha: a hole's sky pass carries its stars' warmth there.
+    const m = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending });
     m.colorNode = node;
     return new THREE.QuadMesh(m);
   };
   const skies = new Map<string, unknown>(), finals = new Map<number, unknown>();
+  // The holes' smaller sky pass, and the quad that brings it up to the frame.
+  const holeT = new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
+  let holeS = 0.6;
+  const upQuad = quadOf(texture(holeT.texture, screenUV));
   // One shader per optic and set of star features.
   const skyQuad = (mode: number, fs: SkyFeature[]) => {
     const key = mode + '|' + fs.map(f => f.id).join(',');
-    return skies.get(key) ?? skies.set(key, quadOf(vec4(skyFor(mode, fs)(), 1))).get(key);
+    return skies.get(key) ?? skies.set(key, quadOf(skyFor(mode, fs)())).get(key);
   };
   // The features this frame turns on, as the GL renderer picks them.
   const bandOn = new Map<unknown, Set<string>>();
@@ -369,7 +382,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const finalOptic = (mode: number) => Fn(() => vec4(opticFor(mode)(texture(hdr.texture, screenUV).b).mul(uDip), 1));
   const final = Fn(() => {
     const uvs = screenUV;
-    const hs = texture(hdr.texture, uvs).rgb;
+    const h4 = texture(hdr.texture, uvs).toVar();
+    const hs = h4.rgb;
     const bl = tBloom.sample(uvs).rgb.toVar();
     const vs = select(uVolOn.greaterThan(0), vol.tOut.sample(uvs), vec4(0, 0, 0, 1));
     const lb = vs.b.mul(float(1).sub(min(uPearlF, 1)));
@@ -383,6 +397,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     const bll = bl.r.mul(uHotW).add(bl.g.mul(uCoolW));
     // Halation: the film's red glow round bright light.
     c.addAssign(uHal.mul(float(1).sub(exp(bll.mul(-0.8)))).mul(0.45).mul(uFx1.w));
+    // Round a black hole the stars come from the trace, bent by its pull.
+    c.addAssign(mix(vec3(0.72, 0.84, 1), vec3(1, 0.8, 0.62), clamp(h4.a, 0, 1)).mul(h4.b).mul(uHoleF));
     // Highlights roll off to white, as on film.
     const lum = dot(c, vec3(0.3, 0.55, 0.15));
     c.assign(mix(c, vec3(1, 0.98, 0.94), smoothstep(0.75, 1.02, lum).mul(0.35).mul(uFx2.z)));
@@ -420,8 +436,11 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     if (r) { uC1.value.fromArray(r[0]); uC2.value.fromArray(r[1]); uC3.value.fromArray(r[2]); }
   }
 
-  function resize(w: number, h: number) {
+  // shift: the volume's size; hs: the holes' sky pass size against the frame.
+  function resize(w: number, h: number, shift = 1, hs = 1) {
     W = w; H = h;
+    // The pane lost its GPU to a full-size march: holes start at half size or less.
+    holeS = Math.min(hs, 0.6);
     renderer.setSize(w, h, false);
     hdr.setSize(w, h);
     vol.resize(w, h);
@@ -464,7 +483,15 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     for (let k = 0; k < MAX_FLARES; k++) { uFl.array[k].fromArray(v.fl, k * 4); uFlB.array[k].fromArray(v.flB, k * 4); }
     const fs = featsFor(v);
     for (const f of fs) f.frame(v);
-    skyQuad(opt, fs).render(renderer);
+    uHoleF.value = v.hole[0] > 0 && opt === 0 ? 1 : 0;
+    if (v.hole[0] > 0 && holeS < 1) {
+      // The trace is heavy: it draws smaller, then comes back up.
+      holeT.setSize(Math.max(2, Math.round(W * holeS)), Math.max(2, Math.round(H * holeS)));
+      renderer.setRenderTarget(holeT);
+      skyQuad(opt, fs).render(renderer);
+      renderer.setRenderTarget(hdr);
+      upQuad.render(renderer);
+    } else skyQuad(opt, fs).render(renderer);
     strands.draw(renderer, v, W, H, opt);
     // The knee eases light into the glow; the threshold rises with it.
     const knee = v.bloomKnee ?? 0.5;

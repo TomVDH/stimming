@@ -10,6 +10,7 @@ import { cloud } from './cloud.ts';
 import { pair } from './pair.ts';
 import { core } from './core.ts';
 import { discE } from './disce.ts';
+import { hole } from './hole.ts';
 import { nebArc } from './nebarc.ts';
 import { ring } from './ring.ts';
 import { shell } from './shell.ts';
@@ -19,6 +20,7 @@ import { yso } from './yso.ts';
 import { lump } from './lump.ts';
 
 export const SKY_MAKERS: Record<string, SkyFeatureMaker> = {
+  uHole: hole,
   uCloud: cloud,
   uLump: lump,
   uNs: ns,

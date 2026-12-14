@@ -50,6 +50,8 @@ export interface SkyFeature {
   front?(c: SkyCtx): void;
   // Scales the light last.
   out?(c: SkyCtx): void;
+  // Replaces the whole pass: hot, cool, and two channels of its own.
+  whole?(c: SkyCtx): any;
 }
 
 // A feature's maker: it builds its uniforms once.

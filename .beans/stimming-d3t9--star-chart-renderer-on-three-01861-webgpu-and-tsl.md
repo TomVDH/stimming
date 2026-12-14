@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T11:30:03Z
-updated_at: 2026-12-14T06:33:48Z
+updated_at: 2026-12-14T07:00:38Z
 parent: stimming-f492
 blocking:
     - stimming-ob15
@@ -30,3 +30,5 @@ Stage 2 and 3 of the migration (thread: migrate Star Chart). Stage 1, the catalo
 ## Paused 2026-12-14
 
 Tom concluded the thread. Next: Stage 3d (loops, volumes, holes, other stars), then Stage 4. PR 159 stays draft.
+
+- GL fallback: Epsilon Aurigae's disc shows a faint smooth sheet out to its bound; WebGPU matches the GL build. Check before Stage 4.

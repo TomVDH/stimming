@@ -3,6 +3,7 @@
 // It marches the baked dust: K, ../bakes.ts.
 // K: ../../render.ts SKY, uDiscE.
 import type { SkyFeatureMaker } from './feature.ts';
+import { DISC } from '../bakes.ts';
 
 export const discE: SkyFeatureMaker = (THREE, TSL, N, X) => {
   const { Break, If, Loop, abs, atan, clamp, cross, dot, exp, float, fract, int, length, max, min, normalize, screenCoordinate, smoothstep, sqrt, transpose, uniform, vec2, vec3 } = TSL;
@@ -64,7 +65,7 @@ export const discE: SkyFeatureMaker = (THREE, TSL, N, X) => {
             If(rf.lessThanEqual(1.1).and(rf.greaterThanEqual(0.06)).and(abs(yu).lessThanEqual(1.35)), () => {
               const phi = atan(pl.y, pl.x);
               // The lookup turns slowly; x is the dust, y the baked self-shade.
-              const t = X.bakes.read(bake, vec3(phi.sub(U.uTime.mul(0.045)).div(6.2831853), rf.sub(0.06).div(1.04), clamp(yu.mul(0.5).add(0.5), 0, 1))).toVar();
+              const t = X.bakes.read(bake, DISC, vec3(phi.sub(U.uTime.mul(0.045)).div(6.2831853), rf.sub(0.06).div(1.04), clamp(yu.mul(0.5).add(0.5), 0, 1))).toVar();
               const dd = t.x.toVar();
               If(dd.greaterThanEqual(0.004), () => {
                 const selfSh = exp(t.y.mul(-1.85)).add(0.06).toVar();

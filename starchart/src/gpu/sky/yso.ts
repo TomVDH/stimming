@@ -2,7 +2,7 @@
 // A young star: a ringed dust disk at a slant, and a jet from each pole.
 // K: ../../render.ts SKY, uYso.
 import type { SkyFeatureMaker } from './feature.ts';
-import { YB } from '../bakes.ts';
+import { DISC, YB } from '../bakes.ts';
 
 export const yso: SkyFeatureMaker = (THREE, TSL, N, X) => {
   const { Break, If, Loop, abs, atan, cross, dot, exp, float, fract, int, length, max, min, normalize, pow, screenCoordinate, select, sin, smoothstep, sqrt, uniform, vec2, vec3 } = TSL;
@@ -46,7 +46,7 @@ export const yso: SkyFeatureMaker = (THREE, TSL, N, X) => {
           If(x.greaterThanEqual(YB.x0).and(x.lessThanEqual(YB.x1)).and(abs(yu).lessThanEqual(1)), () => {
             // The disk turns faster near the star, as orbits do.
             const phi = atan(dot(pl, e2), dot(pl, e1)).add(U.uTime.mul(0.02).mul(pow(float(1).div(x), 1.5)));
-            const t = X.bakes.read(bake, vec3(phi.div(6.2831853), x.sub(YB.x0).div(YB.x1 - YB.x0), yu.mul(0.5).add(0.5))).toVar();
+            const t = X.bakes.read(bake, DISC, vec3(phi.div(6.2831853), x.sub(YB.x0).div(YB.x1 - YB.x0), yu.mul(0.5).add(0.5))).toVar();
             If(t.x.greaterThanEqual(0.004), () => {
               // Density per R: the column keeps with the disk's thickness.
               const dd = t.x.div(H).toVar();
