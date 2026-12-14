@@ -2057,7 +2057,7 @@
     "helpQuip": "Hold anywhere to raise a hill. Geology never needed patience anyway.",
     "number": 73,
     "series": "science",
-    "stage": "alpha",
+    "stage": "beta",
     "version": "1.5",
     "emblem": "shared/emblems/contour.svg",
     "accent": "oklch(0.76 0.12 70)",

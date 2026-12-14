@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-13T23:23:37Z
+updated_at: 2026-12-14T01:18:17Z
 parent: stimming-e74b
 ---
 
@@ -26,3 +26,19 @@ Exists already: Brush slider (cursor size), Raise/Dig/Smooth, sea flood, lakes, 
 - [ ] docs/toys/contour.md current
 
 - [x] Globe: zoom in anywhere; the sheet becomes that place (non-egg worlds)
+
+## Beta (Tom, 2026-12-13)
+Contour stays in beta. Now: iron out the globe-to-map transition inside the current setup, then a final controls pass.
+- [ ] Transition: crossfade two true images, no warp or wobble
+- [ ] Controls: final pass
+- [ ] Start-up: link the globe program after the first frame (cold start 8 to 11 s on D3D11)
+- [x] Bar cleanup: Map tray, Drain in Forbidden, five keys on the bar
+- [x] Persistence: edited sheets stay on the planet; Re-roll on the globe
+- [x] Overlays hide while the view bends
+
+## Upcoming (not now)
+- [ ] True 3D globe: perspective camera descends to the surface; the map becomes a small flat tile (~3 deg); zoom range about 100x
+- [ ] Interactions: lava meets water (steam, black glass, new coast); meteor in sea or lake (ring wave, run-up, rim breach); a spilling lake erodes its outlet and floods; meteor into lava throws spatter
+- [ ] Stored sheets survive a reload (IndexedDB)
+- [ ] Edu: map-reading cards (catalog kit)
+- [ ] Build automatic module version stamps (shared bean)
