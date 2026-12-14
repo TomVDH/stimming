@@ -184,6 +184,8 @@ uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
 uniform sampler2D uFluid;
 ${fg.decl}
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
+// The light through the wave faces: Storm Passage's teal until a palette sets it.
+uniform vec3 uScatter;
 varying vec3 vW;
 varying vec2 vP;
 ${WATER}
@@ -327,7 +329,7 @@ ${opts.fine
     // Teal through the wave faces: from folds and height, strongest against the light (Storm Passage's scatter).
     ? `  float back = pow(max(dot(d, normalize(uKeyDir + vec3(0.0, -0.15, 0.0))), 0.0), 5.0);
   float curl = smoothstep(0.34, 0.89, clamp(0.94 - J * 0.63, 0.0, 1.0));
-  body += vec3(0.001, 0.071, 0.068) * (curl * (0.39 + 0.61 * hk) + 0.22 * hk + crest * toKey) * (0.47 + 1.5 * back) * (0.6 + 0.4 * length(uKey) / 4.0);
+  body += uScatter * (curl * (0.39 + 0.61 * hk) + 0.22 * hk + crest * toKey) * (0.47 + 1.5 * back) * (0.6 + 0.4 * length(uKey) / 4.0);
   // Troughs lie in the shade of the crest between them and the key light.
   vec2 kl = normalize(uKeyDir.xz + 1e-4);
   float tanK = uKeyDir.y / max(length(uKeyDir.xz), 0.05);
@@ -399,6 +401,7 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
     uFogFar: { value: 15000 }, uRed: { value: 0 }, uRogue: { value: new Vector4() },
     ...skyU,
     uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
+    uScatter: { value: new Vector3(0.001, 0.071, 0.068) },
   };
 }
 
