@@ -194,10 +194,16 @@ const keycap = (/** @type {string} */ text, /** @type {string} */ kind = '') => 
 const MOUSE = 'M3 6.5a3.5 3.5 0 0 1 7 0v3a3.5 3.5 0 0 1-7 0z';
 const LEFT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3A3.5 3.5 0 0 0 3 6.5V7h3.5z"/>`;
 const RIGHT = `<path d="${MOUSE}M3 7h7M6.5 3v4"/><path class="solid" d="M6.5 3a3.5 3.5 0 0 1 3.5 3.5V7H6.5z"/>`;
-const POINT = '<circle class="solid" cx="6.5" cy="8" r="2"/><circle cx="6.5" cy="8" r="4.5"/>';
+// Touch: one ring, the same size as the mouse; fingers are dots inside.
+const POINT = '<circle class="solid" cx="6.5" cy="8" r="1.8"/><circle cx="6.5" cy="8" r="4.5"/>';
+const TWO = '<circle class="solid" cx="5" cy="6.4" r="1.4"/><circle class="solid" cx="8" cy="9.6" r="1.4"/><circle cx="6.5" cy="8" r="4.5"/>';
+// Pinch arrows run on the diagonal, so they never read as a drag.
+const PINCH_OUT = '<path d="M15.6 9.4 13 12M13 9.6V12h2.4M18.4 6.6 21 4M18.6 4H21v2.4"/>';
+const PINCH_IN = '<path d="M13 12l2.6-2.6M13.2 9.4h2.4v2.4M21 4l-2.6 2.6M20.8 6.6h-2.4V4.2"/>';
 const MOVE = '<path d="M13 8h8M15 6l-2 2 2 2M19 6l2 2-2 2"/>';
-const STAY = '<path d="M13.5 5.5v5M13.5 8h7M20.5 5.5v5"/>';
-const STAY_MOVE = '<path d="M13.5 5.5v5M13.5 8h7.5M19 6l2 2-2 2"/>';
+// A hold: a dot where the press starts, a line to the release (Tom, 2026-12-13).
+const STAY = '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h6.5M20.5 5.5v5"/>';
+const STAY_MOVE = '<circle class="solid" cx="14" cy="8" r="1.5"/><path d="M14 8h7M19 6l2 2-2 2"/>';
 const ROUND = '<path d="M18.2 4.5a3.5 3.5 0 1 1-3.03 1.75M13.1 7l2.07-.75.38 2.17"/>';
 const GESTURES = {
   click: LEFT, 'right-click': RIGHT, 'double-click': LEFT,
@@ -211,10 +217,10 @@ const GESTURES = {
   tap: POINT, 'double-tap': POINT,
   'long-press': POINT + STAY, 'touch-drag': POINT + MOVE,
   'touch-hold-drag': POINT + STAY_MOVE,
-  'two-finger drag': '<circle class="solid" cx="4.5" cy="6" r="1.8"/><circle class="solid" cx="8.5" cy="10" r="1.8"/>' + MOVE,
-  pinch: '<circle class="solid" cx="4" cy="8" r="1.8"/><circle class="solid" cx="20" cy="8" r="1.8"/><path d="M7 8h3.5M9 6.5 10.5 8 9 9.5M17 8h-3.5M15 6.5 13.5 8 15 9.5"/>',
-  'pinch out': '<circle class="solid" cx="4" cy="8" r="1.8"/><circle class="solid" cx="20" cy="8" r="1.8"/><path d="M8 8h-3M6.5 6.5 5 8l1.5 1.5M16 8h3M17.5 6.5 19 8l-1.5 1.5"/>',
-  'pinch in': '<circle class="solid" cx="7" cy="8" r="1.8"/><circle class="solid" cx="17" cy="8" r="1.8"/><path d="M2 8h3M3.5 6.5 5 8l-1.5 1.5M22 8h-3M20.5 6.5 19 8l1.5 1.5"/>',
+  'two-finger drag': TWO + MOVE,
+  pinch: TWO + PINCH_OUT,
+  'pinch out': TWO + PINCH_OUT,
+  'pinch in': TWO + PINCH_IN,
   'scroll up': `<path d="${MOUSE}"/><rect class="solid" x="5.75" y="7" width="1.5" height="3.2" rx="0.75"/><path d="M17 11V5M14.5 7.5 17 5l2.5 2.5"/>`,
   'scroll down': `<path d="${MOUSE}"/><rect class="solid" x="5.75" y="4" width="1.5" height="3.2" rx="0.75"/><path d="M17 5v6m-2.5-2.5L17 11l2.5-2.5"/>`,
 };
