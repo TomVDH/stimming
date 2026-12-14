@@ -1,6 +1,6 @@
 # accesslab/
 
-Six workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9ex4`.
+Seven workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9ex4`.
 
 | Page | What |
 |---|---|
@@ -10,6 +10,7 @@ Six workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9e
 | `roles.html` | Text roles: `shared/type.css` on a dark sky and a bright star, with the role table |
 | `signal.html` | The Signal Stim kitchen sink. It shows in the desk's Signal tab, in a frame (`?embed`), one view at a time (`?view=`); a bare visit goes to `./?tab=signal` |
 | `nudge.html` | Nudge lab: one stage with a stand-in bar; type an input word and a line, Show plays it; hold, stage colour, and every toy's `toys.json` nudges. The bench gets a nudge view later (Tom, 2026-12-13) |
+| `keycaps.html` | Keycap contact sheet: every How to play input word, drawn by `inputHTML` in five cap styles (Hairline, Solid, Raised, Brackets, Ink bar), on dark, light or art, for mouse or touch. Tom picks one (Tom, 2026-12-13) |
 
 - The desk is a template. Read `TEMPLATE.md` before you add a panel or reuse it.
 - `desk.config.js` is the only project file the core reads. A new panel is a new file in `panels/`.

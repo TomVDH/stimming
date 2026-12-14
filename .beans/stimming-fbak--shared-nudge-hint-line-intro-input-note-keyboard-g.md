@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T21:45:57Z
-updated_at: 2026-12-14T04:09:59Z
+updated_at: 2026-12-14T04:11:51Z
 parent: stimming-e74b
 ---
 
@@ -60,3 +60,6 @@ First adopters: Balloons, Pin art, Star trails. Then one toy at a time: Top, Rai
 - [x] Nudge lab: accesslab/nudge.html (Tom, 2026-12-13: a small lab; the bench gets a nudge view later)
 
 - [x] Smart ink: black or white from the light behind the line; the lab has canvas stages and an ink readout (Tom, 2026-12-13)
+
+- [x] Keycap contact sheet: accesslab/keycaps.html, five cap styles
+- [ ] Tom picks a keycap style; it goes into signal.css for How to play and the nudge
