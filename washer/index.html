@@ -286,7 +286,7 @@ const SURF_OPTS = [
   { dev: true, value: 'fresco', label: 'Fresco', about: 'An old painted wall of lime plaster: soot, tide marks, salt and whitewash over flaked paint, and a hidden painted scene.', preview: SWATCH.fresco() },
 ];
 // Builder tuning; the Dev sheet sets it with ?dev.
-const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1, tilt: 52, yaw: 32, dist: 16.4, lens: 11.3 };
+const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1, tilt: 52, yaw: 32, dist: 16.4, lens: 11.3, sun: 0 };
 // The handlers bind once the GL state exists.
 const act = { pick() {}, reset() {}, look() {}, view() {} };
 const ui = initPage({ id: 'washer', bar: {
@@ -310,6 +310,8 @@ const ui = initPage({ id: 'washer', bar: {
     { type: 'slider', id: 'mist', label: 'Mist', min: 0, max: 2, step: 0.01, value: 1, persist: true, onInput: v => { tune.mist = v; } },
     { type: 'slider', id: 'power', label: 'Jet power', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.power = v; } },
     { type: 'slider', id: 'dry', label: 'Drying', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.dry = v; } },
+    // The sun swings round the floor, to hunt for glints.
+    { type: 'slider', id: 'sun', label: 'Sun turn', min: -180, max: 180, step: 1, value: 0, persist: true, onInput: v => { tune.sun = v; act.look(); } },
     // Camera: tilt from straight down, yaw to the side, eye distance.
     { type: 'slider', id: 'tilt', label: 'Camera tilt', min: 0, max: 70, step: 1, value: 52, persist: true, onInput: v => { tune.tilt = v; act.view(); } },
     { type: 'slider', id: 'yaw', label: 'Camera yaw', min: -90, max: 90, step: 1, value: 32, persist: true, onInput: v => { tune.yaw = v; act.view(); } },
@@ -4443,7 +4445,7 @@ function gullDrops(dt) {
   // Dev ?gull drops every 3 seconds.
   nextDrop = boat.s.test ? 3 : 10 + Math.random() * 18;
   const inView = g => g.gx > world[0] && g.gx < world[0] + world[2] && g.gy > world[1] && g.gy < world[1] + world[3];
-  const g = boat.gullsAt(deckSun, time).find(inView);
+  const g = boat.gullsAt(sunNow(deckSun), time).find(inView);
   if (g) dropSplat(g.gx, g.gy, 0.03 + Math.random() * 0.025, g.hd);
 }
 function dropSplat(x, y, r, hd) {
@@ -4654,6 +4656,11 @@ function drawRivs(dt) {
 
 /* ---------- render ---------- */
 let time = 0;
+// Dev `Sun turn` rotates a sun about the vertical.
+function sunNow([x, y, z]) {
+  const a = tune.sun * Math.PI / 180, c = Math.cos(a), n = Math.sin(a);
+  return [x * c - y * n, x * n + y * c, z];
+}
 // A surface may bring its own sun and sky; the rest share one light.
 function lightOf(s) {
   if (!s.light) return { sun: SUN, sky0: SKY0, sky1: SKY1 };
@@ -4673,7 +4680,7 @@ function render() {
   gl.uniform2f(shadeP.u('uRes'), hdr.w, hdr.h);
   gl.uniform2f(shadeP.u('uTxS'), 1 / sim.w, 1 / sim.h);
   gl.uniform2f(shadeP.u('uTxW'), 1 / water.w, 1 / water.h);
-  gl.uniform3f(shadeP.u('uL'), ...(s.boat ? deckSun : sunDir));
+  gl.uniform3f(shadeP.u('uL'), ...sunNow(s.boat ? deckSun : sunDir));
   gl.uniform3f(shadeP.u('uEye'), ...eye);
   const lt = lightOf(s);
   gl.uniform3f(shadeP.u('uSun'), ...lt.sun);
@@ -4684,7 +4691,7 @@ function render() {
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
   gl.uniform1f(shadeP.u('uMoss'), s.moss === false ? 0 : 1);
   gl.uniform1f(shadeP.u('uPom'), s.pom || 0);
-  setBoat(gl, shadeP, s.boat ? boat : null, deckSun, reduced() ? 0 : time, 5);
+  setBoat(gl, shadeP, s.boat ? boat : null, sunNow(deckSun), reduced() ? 0 : time, 5);
   gl.uniform1f(shadeP.u('uBack'), s.lit ? 1 : 0);
   gl.uniform4f(shadeP.u('uJ'), ...(jet.J1 || NOJET));
   gl.uniform1f(shadeP.u('uJetOn'), jet.J1 ? jet.level : 0);

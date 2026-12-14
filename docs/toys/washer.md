@@ -31,7 +31,7 @@ Bar: v2 (`washer/index.html:108`).
 | Bottom right (slider) | `Width`, 0 to 1, default 0.6: the size of every head, from a narrow jet to a wide one |
 | Key strip | hold + drag spray; h head; r reset; 1-4 surface (1-9 with `?dev`) |
 | Settings | Quality |
-| Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying` (all persist) ; `?dev&clean` starts every surface with no grime |
+| Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying`, `Sun turn` (-180 to 180 degrees round the vertical, to hunt for glints; the deck's rail and gull shadows follow) (all persist) ; `?dev&clean` starts every surface with no grime |
 <!-- /gen:bar -->
 
 | Gesture | Does |
