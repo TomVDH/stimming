@@ -918,8 +918,9 @@ function barTint() {
   // The first colour lands at once; later picks ease.
   requestAnimationFrame(() => el.classList.add('sc-ease'));
 }
-// ?tsl draws with WebGPURenderer and TSL: the port in progress.
-const TSL = new URLSearchParams(location.search).has('tsl');
+// WebGPURenderer and TSL draw by default (Tom, 2026-12-14: "tsl default").
+// ?legacy opens the old GL renderer; the fluid probe runs only there.
+const TSL = !new URLSearchParams(location.search).has('legacy') && !FLUID;
 // The picked optic; only the TSL path draws the filters. Not stored.
 // ?optic=<id> opens on a filter, for QA.
 let optic = opticOf(new URLSearchParams(location.search).get('optic') ?? 'off').id, gpuRen: Awaited<ReturnType<typeof makeGpuRender>> | null = null;

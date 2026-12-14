@@ -45,7 +45,7 @@ Tom concluded the thread. Next: Stage 3d (loops, volumes, holes, other stars), t
 - [x] Per-star halation tint and disc dirt light: shared/film-tsl.ts (stimming-ftax)
 - [ ] Volume and stream bakes: speed only; the live march draws the same
 - [ ] Fluid probe (?fluid spike): on TSL it should run on shared/fire.js, not a port of its GL copy
-- [ ] Stage 4: Dev rows per shared module, preloading, graphics controls, then TSL as the default (Tom's call)
+- [x] Stage 4: preloading, graphics controls, TSL as the default. Dev rows per shared module stay with their module beans.
 
 ## Handoff 2026-12-14
 
@@ -60,4 +60,4 @@ Optional, speed only: the volume bake and the stream bake. The fluid probe goes 
 - [x] Preload: every pass quad builds with compileAsync; a frame with a shader still building keeps the old canvas. The Sun shows in about 40 s, down from 60 to 100.
 - [x] WebGL2 fallback checked: VY CMa's puffs draw on ?tsl&gl, no console errors.
 - [x] Graphics controls: Settings > Detail sizes the TSL volume (shift) and the holes (High draws them full size).
-- [ ] TSL as the default: Tom's call. PR 163 stays a draft until he decides.
+- [x] TSL as the default (Tom, 2026-12-14: "tsl default"). ?legacy opens the GL renderer; ?fluid runs there.
