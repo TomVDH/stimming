@@ -128,6 +128,9 @@ export function mountAnnex(id, toy, home) {
   let kept = 0;
   addEventListener('wheel', e => {
     if (!e.isTrusted || !e.defaultPrevented || e.shiftKey || e.ctrlKey || e.metaKey || scrollY > 1) return;
+    // Only a turn on the toy counts, not one on a sheet or strip.
+    const on = e.target instanceof Element ? e.target : null;
+    if (!on?.closest('.stage') || on.closest('.sg-bar, .sg-sheet')) return;
     clearTimeout(kept);
     kept = window.setTimeout(async () => {
       // A page that moved took the turn itself.

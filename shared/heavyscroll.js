@@ -85,9 +85,17 @@
     turn(e, e.deltaY);
   }, { passive: false });
 
+  /** True inside a strip that scrolls sideways: Shift steers it. @param {EventTarget | null} t */
+  const sideways = t => {
+    for (let el = t instanceof Element ? t : null; el && el !== document.body; el = el.parentElement) {
+      const ox = getComputedStyle(el).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth + 1) return true;
+    }
+    return false;
+  };
   // The window sees the event first, so no toy hears a Shift turn.
   addEventListener('wheel', e => {
-    if (!e.shiftKey || e.ctrlKey || e.metaKey) return;
+    if (!e.shiftKey || e.ctrlKey || e.metaKey || sideways(e.target)) return;
     e.stopPropagation();
     // Shift also stops a sideways scroll.
     e.preventDefault();
