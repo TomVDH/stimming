@@ -88,7 +88,7 @@ if (!(hover in HOVERS)) hover = 'split';
 // The gap is in units along x + y.
 let CUT = Math.max(12, Math.min(26, +localStorage.getItem('cursorlab.cut') || 19));
 const VEE = 5.5;
-const GAP = 2.4;
+const GAP = 4;
 // A point on the Shard's edges where x + y is c.
 const edge = c => { const t = (c - 4) / 32; return [[2 + 19 * t, 2 + 13 * t], [2 + 13 * t, 2 + 19 * t]].map(p => p.map(v => +v.toFixed(2)).join(',')); };
 // The chevron's apex on the axis, where x + y is c.
