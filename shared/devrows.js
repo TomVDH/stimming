@@ -18,6 +18,7 @@ import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
 import { FILM, FILM_RANGE, FINISH_RANGE } from './film.js';
 import { CRT } from './crtscreen.js';
+import { RUSH } from './fogvolume.js';
 
 /**
  * One argument: key, label, low, high, step, module default, hint, call.
@@ -193,6 +194,24 @@ export const DEV_ROWS = {
     ['dust', 'Dust', 0, 3, 0.01, CRT.dust, 'Dust specks on the glass.'],
     ['smudge', 'Smudges', 0, 3, 0.01, CRT.smudge, 'Smudges that spread the glow.'],
     ['ghost', 'Ghosting', 0, 0.95, 0.01, CRT.ghost, 'Share of the last frame that trails.'],
+  ] },
+  // Rushing fog (fogvolume.js RUSH_FOG): gains per layer, then the march.
+  // Density rows are extinction per metre. Defaults are Whiteout's (RUSH).
+  rushfog: { group: 'Rushing fog', rows: [
+    ['puff', 'Puffs', 0, 0.08, 0.0005, RUSH.puff, 'Soft lumps stretched along the flow.'],
+    ['drift', 'Ground drift', 0, 1.5, 0.01, RUSH.drift, 'Low, fast streaks along the ground.'],
+    ['driftH', 'Drift height', 0.1, 3, 0.01, RUSH.driftH, 'How high the drift reaches, in metres.'],
+    ['driftRun', 'Drift run', 0, 2, 0.01, RUSH.driftRun, 'How much faster the drift runs than the air.'],
+    ['curtain', 'Curtains', 0, 0.6, 0.005, RUSH.curtain, 'Tall thin sheets along the flow.'],
+    ['bank', 'Banks', 0, 0.6, 0.005, RUSH.bank, 'Large slow blobs that swallow whole stretches.'],
+    ['cover', 'Cover', 0, 1, 0.01, RUSH.cover, 'How much of the air the curtains and banks fill.'],
+    ['gust', 'Gust gain', 0, 10, 0.05, RUSH.gust, 'How much a gust front thickens the fog.'],
+    ['size', 'Size', 0.25, 4, 0.01, RUSH.size, 'Scales every layer\u2019s noise.'],
+    ['near', 'Start', 0, 3, 0.01, RUSH.near, 'Where the march starts, in metres.'],
+    ['far', 'Near span', 4, 120, 0.5, RUSH.far, 'Where the fine steps end, in metres.'],
+    ['steps', 'Steps', 4, 48, 1, RUSH.steps, 'Fine steps in the near span.'],
+    ['tail', 'Tail', 0, 600, 1, RUSH.tail, 'Where the long steps end. At or under the near span, no tail.'],
+    ['tailSteps', 'Tail steps', 0, 16, 1, RUSH.tailSteps, 'Long steps in the tail.'],
   ] },
   // Probe cameras: each row is a value of the look, not a scale.
   // Picking a camera fills the rows with its preset (probeFlat in probecam.ts).

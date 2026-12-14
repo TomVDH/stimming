@@ -9,6 +9,7 @@ import { FILM, FILM_RANGE } from '../shared/film.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
+import { RUSH } from '../shared/fogvolume.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // A module's Dev rows as bench knobs, with no notes.
@@ -510,6 +511,27 @@ export const BENCH = {
     height: 'The camera\'s height over the sea.',
     expo: 'Exposure into the ACES output curve. 1.1 matches Wind farm\'s sea shot.',
   } },
+  // Rushing fog: RUSH_FOG from fogvolume.js on its own WebGL2 canvas. The call is the toy: its scene, light and values.
+  rushfog: { name: 'Rushing fog', file: 'fogvolume.js', own: true,
+    calls: [['whiteout', 'Whiteout'], ['window', 'Window seat']],
+    presets: {
+      whiteout: { ...RUSH, ...FX_PRESETS.whiteout.rushfog, wind: 12, angle: 166, light: 1, lamp: 0.6, expo: 3 },
+      window: { ...RUSH, ...FX_PRESETS.window.rushfog, wind: 80, angle: 180, light: 1, lamp: 0.3, expo: 0.7 },
+    },
+    groups: [['Air', 'wind'], ['Light', 'light'], ['Layers', 'puff'], ['March', 'size']],
+    knobs: [
+      ['wind', 'Speed', 0, 120, 0.5, 12], ['angle', 'Flow angle', 0, 360, 1, 166], ['gustAmp', 'Gust', 0, 2, 0.01, 1],
+      ['light', 'Ambient', 0, 4, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 0.6], ['expo', 'Exposure', 0.2, 12, 0.01, 3],
+      ...bare('rushfog'),
+    ],
+    units: { wind: [1, ' m/s', 1], angle: [1, '\u00b0', 0] },
+    tips: {
+      wind: 'How fast the air passes the eye while Play runs.', angle: 'The way the air moves, round the vertical.',
+      gustAmp: 'The strength of a gust front. Gust sends one across.',
+      light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'The pole lamp, or the wing\u2019s nav light.',
+      expo: 'Exposure into the ACES output curve.',
+      ...Object.fromEntries(DEV_ROWS.rushfog.rows.map(r => [r[0], r[6]])),
+    } },
   // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
   photon2d: { name: 'Photon2D', file: 'photon2d.js', own: true,
     calls: [['prism', 'Prism'], ['slit', 'Slit'], ['double', 'Double slit']],

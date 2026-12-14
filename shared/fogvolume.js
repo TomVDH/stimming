@@ -64,3 +64,105 @@ vec4 fvMarch(vec3 ro, vec3 d, float tMax, float jitter, float top, float steps, 
   return vec4(S, T);
 }
 `;
+
+// Rushing fog (stimming-9n5m): near fog that streams past the eye.
+// Noise stretches along a flow direction and moves by a travel offset.
+// A short jittered march samples it in the near metres; an optional tail continues it.
+// Layers: puffs, ground drift, gust fronts, curtains and banks. Each layer has its own gain.
+// Lifted from Whiteout (puffs, drift, gusts) and Window seat (curtains, banks).
+// RUSH_FOG declares its uniforms (uRf*); rushUniforms() gives their values.
+//
+// Use: define the three host functions, then paste RUSH_FOG:
+//   vec4 rfNoise(vec3 s) { return texture(uNoise, s); }      // a tiling 3D noise; see the channels below
+//   float rfGust(float u) { return 0.0; }                      // gust strength u metres downwind
+//   vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) { return uAmb; }
+//   ${RUSH_FOG}
+//   vec4 f = rfMarch(ro, d, tSurface, jitter);                 // inscatter in rgb, transmittance in a
+//   col = col * f.a + f.rgb;
+// Noise channels: r is a soft value noise, g is soft cells, b is a large bank noise.
+// shared/cloudnoise.js bakeNoise() fills all three.
+// rfLight() is the host's light at p. fine is 1 in the near span and 0 in the tail.
+// The host sets uRfFlow (the way the air moves, any length) and uRfTravel (metres the air has moved).
+
+/** Module defaults: Whiteout's storm at a mid wind. Keys are the Dev rows' keys. */
+export const RUSH = {
+  puff: 0.015, drift: 0.3, driftH: 0.5, driftRun: 0.6, curtain: 0, bank: 0, cover: 0.6, gust: 4.5,
+  size: 1, near: 0.3, far: 42, tail: 170, steps: 34, tailSteps: 10,
+};
+
+/**
+ * The uRf* uniform values for a set of rushing fog values.
+ * uRfFlow and uRfTravel are the host's; they are not in the result.
+ * @param {Partial<typeof RUSH>} [v]
+ * @returns {Record<string, number>}
+ */
+export function rushUniforms(v = {}) {
+  const r = { ...RUSH, ...v };
+  return {
+    uRfPuff: r.puff, uRfDrift: r.drift, uRfDriftH: r.driftH, uRfDriftRun: r.driftRun,
+    uRfCurtain: r.curtain, uRfBank: r.bank, uRfCover: r.cover, uRfGust: r.gust, uRfSize: r.size,
+    uRfNear: r.near, uRfFar: r.far, uRfTail: r.tail, uRfSteps: r.steps, uRfTailSteps: r.tailSteps,
+  };
+}
+
+export const RUSH_FOG = /* glsl */`
+uniform vec3 uRfFlow;
+uniform float uRfTravel, uRfPuff, uRfDrift, uRfDriftH, uRfDriftRun, uRfCurtain, uRfBank, uRfCover, uRfGust, uRfSize;
+uniform float uRfNear, uRfFar, uRfTail, uRfSteps, uRfTailSteps;
+// The host defines these three before the march runs.
+vec4 rfNoise(vec3 s);
+float rfGust(float u);
+vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine);
+// p in the flow's frame: along the flow, up, across it.
+vec3 rfFrame(vec3 p) {
+  vec2 f = uRfFlow.xz / max(length(uRfFlow.xz), 1e-6);
+  return vec3(dot(p.xz, f), p.y, dot(p.xz, vec2(-f.y, f.x)));
+}
+// Gust strength at p, from the host's front by distance downwind.
+float rfGustAt(vec3 p) { return rfGust(rfFrame(p).x); }
+// Extinction per metre at p, in gust g.
+float rfDens(vec3 p, float g) {
+  vec3 q = rfFrame(p);
+  float a = q.x - uRfTravel, k = 1.0 / uRfSize, s = 0.0, gk = 1.0 + uRfGust * g;
+  // Puffs: soft lumps stretched along the flow (Whiteout's air).
+  if (uRfPuff > 0.0) {
+    vec3 s1 = vec3(a * 0.02, q.y * 0.06, q.z * 0.045) * k;
+    float puff = rfNoise(s1).r * 0.65 + rfNoise(s1 * 3.3 + vec3(0.37, 0.11, 0.73)).g * 0.35;
+    s += uRfPuff * gk * (0.2 + 1.6 * puff * puff);
+  }
+  // Ground drift: low, fast streaks along the flow.
+  if (uRfDrift > 0.0) {
+    float gn = rfNoise(vec3((a - uRfTravel * uRfDriftRun) * 0.05, q.y * 0.4, q.z * 0.3) * k).g;
+    s += uRfDrift * (1.0 + 1.6 * g) * exp(-max(q.y, 0.0) / uRfDriftH) * (0.25 + 1.5 * gn * gn);
+  }
+  // Curtains: tall thin sheets along the flow. Banks: large slow blobs (Window seat's wisps).
+  if (uRfCurtain > 0.0 || uRfBank > 0.0) {
+    vec3 w = vec3(a, q.y, q.z) * k;
+    float n = rfNoise(w / vec3(136.0, 30.0, 9.0)).r * 0.78 + rfNoise(w / vec3(68.0, 10.0, 3.2) + 0.37).g * 0.22;
+    float b = rfNoise(w / vec3(408.0, 80.0, 26.0) + 0.71).b, c = uRfCover;
+    s += gk * max(uRfCurtain * smoothstep(0.64 - 0.16 * c, 0.78 - 0.14 * c, n), uRfBank * 0.85 * smoothstep(0.62 - 0.2 * c, 0.76 - 0.2 * c, b));
+  }
+  return s;
+}
+// March from ro along d to tEnd. Returns inscatter in rgb, transmittance in a.
+// Even steps from uRfNear to uRfFar, then the tail's longer steps to uRfTail.
+vec4 rfMarch(vec3 ro, vec3 d, float tEnd, float jitter) {
+  float tA = min(tEnd, uRfFar), tB = min(tEnd, uRfTail), T = 1.0;
+  int NA = int(uRfSteps), NB = uRfTail > uRfFar ? int(uRfTailSteps) : 0;
+  vec3 S = vec3(0.0);
+  for (int i = 0; i < 64; i++) {
+    if (i >= NA + NB) break;
+    float t0, dt, fine = 1.0;
+    if (i < NA) { dt = (tA - uRfNear) / float(NA); t0 = uRfNear + dt * float(i); }
+    else { dt = (tB - tA) / float(NB); t0 = tA + dt * float(i - NA); fine = 0.0; }
+    if (dt <= 0.0) continue;
+    float t = t0 + dt * jitter;
+    vec3 p = ro + d * t;
+    float g = rfGustAt(p), al = 1.0 - exp(-rfDens(p, g) * dt);
+    if (al <= 0.0) continue;
+    S += T * al * rfLight(p, d, t, g, fine);
+    T *= 1.0 - al;
+  }
+  return vec4(S, T);
+}
+`;
