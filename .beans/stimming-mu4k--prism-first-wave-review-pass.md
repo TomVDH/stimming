@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:49:35Z
-updated_at: 2026-12-14T07:18:54Z
+updated_at: 2026-12-14T09:20:56Z
 parent: stimming-e74b
 ---
 
@@ -33,3 +33,7 @@ Shared FX (AGENTS.md Direction, 2026-12-13): the composite uses shared/output.js
 
 - [x] Lamp: brightness and focus arcs on its ring; the focus point only shows (Tom, 2026-12-13)
 - [x] View tray: Waves second, after Lit
+
+## Final slate
+
+Tom, 2026-12-14: 'This toy is now fully complete and is locked from further iterations unless it is user-facing / controls or copy / annex related'. Sealed once the annex is furnished.
