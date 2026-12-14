@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-14T00:19:33Z
+updated_at: 2026-12-14T00:48:39Z
 parent: stimming-e74b
 ---
 
@@ -44,4 +44,12 @@ Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Trop
 - [x] Remove the compass rose; Tom picked a diamond of dark bricks, off centre
 - [x] Patio grime: moss in joints, weeds, foot traffic, drip lines, leaf stains
 - [x] Centrepiece: a new compass rose, centred, on about half the floors (Tom, 2026-12-13; the glyph inlay is dropped)
-- [ ] Tom signs off Patio
+- [x] Tom signs off Patio (2026-12-13)
+
+## Boat deck rebuild
+
+- [ ] Reference photos: teak yacht decks
+- [ ] PBR pass: planks, caulking, kingplank
+- [ ] Hidden picture: ask Tom
+- [ ] Grime that fits a deck
+- [ ] Tom signs off Boat deck
