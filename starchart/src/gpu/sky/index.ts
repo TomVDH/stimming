@@ -2,5 +2,10 @@
 // The star features, by their SKY_FEATURES uniform: K, ../../render.ts.
 // A feature with no maker here is not ported yet: its star draws without it.
 import type { SkyFeatureMaker } from './feature.ts';
+import { beat } from './beat.ts';
+import { lump } from './lump.ts';
 
-export const SKY_MAKERS: Record<string, SkyFeatureMaker> = {};
+export const SKY_MAKERS: Record<string, SkyFeatureMaker> = {
+  uLump: lump,
+  uBeat: beat,
+};
