@@ -1,12 +1,12 @@
 // @ts-nocheck: the pinned TSL types are 0.170; the runtime is 0.186.1.
 // Screen light on WebGPURenderer: bounce light, contact shade and reflections from the frame.
-// Built on three.js 0.186.1's own nodes: SSGINode, GTAONode, SSRNode and TRAANode.
-// The toy passes the three/tsl and three/webgpu namespaces and the four node factories.
+// Built on three.js 0.186.1's own nodes: SSGINode, GTAONode, SSRNode, TRAANode and DenoiseNode.
+// The toy passes the three/tsl and three/webgpu namespaces and the five node factories.
 // This file imports no three.js code. It runs on WebGPU and on the WebGL2 backend.
 //
 // Use:
 //   const [{ ssgi }, { ao }, { ssr }, { traa }] = await Promise.all([...]); // examples/jsm/tsl/display/
-//   const sl = makeScreenLight(TSL, GPU, renderer, scene, camera, { ssgi, ao, ssr, traa });
+//   const sl = makeScreenLight(TSL, GPU, renderer, scene, camera, { ssgi, ao, ssr, traa, denoise });
 //   sl.set({ gi: 'ssgi', ssr: 'mirror' }, giKnobs, ssrKnobs);
 //   sl.render(); // once a frame, in place of renderer.render(scene, camera)
 //
@@ -14,6 +14,8 @@
 //   GI: SSGI (bounce light and shade in one pass), GTAO (shade only, on indirect light), Off.
 //   SSR: Mirror (one ray, blurred by roughness), Stochastic (GGX rays, needs smoothing), Off.
 // The knobs are DEV_ROWS.gi and DEV_ROWS.ssr. A model change rebuilds the graph.
+// The denoiser is a 16-tap spatial filter that stops at depth, normal and light edges.
+// It runs before TRAA, so TRAA starts from a cleaner frame.
 import { DEV_ROWS } from './devrows.js';
 
 export type GIModel = 'ssgi' | 'gtao' | 'off';
@@ -35,13 +37,13 @@ export type ScreenLight = {
   dispose(): void;
 };
 
-type Nodes = { ssgi: Function; ao: Function; ssr: Function; traa: Function };
+type Nodes = { ssgi: Function; ao: Function; ssr: Function; traa: Function; denoise: Function };
 
 /** The module defaults of one DEV_ROWS group, by key. */
 const defaults = (mod: string): Knobs => Object.fromEntries(DEV_ROWS[mod].rows.map(r => [r[0], r[5]]));
 
 export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): ScreenLight {
-  const { pass, mrt, output, normalView, diffuseColor, metalness, roughness, velocity, vec2, vec3, vec4, float, uniform, uv, mix, step, sample, screenUV, packNormalToRGB, unpackRGBToNormal, builtinAOContext } = T;
+  const { convertToTexture, pass, mrt, output, normalView, diffuseColor, metalness, roughness, velocity, vec2, vec3, vec4, float, uniform, uv, mix, step, sample, screenUV, packNormalToRGB, unpackRGBToNormal, builtinAOContext } = T;
   const pipe = new G.RenderPipeline(renderer);
   const cut = uniform(0), shadeOn = uniform(1), bounceOn = uniform(1);
   let gi: GIModel = 'off', sr: SSRModel = 'off', view: ScreenView = 'lit';
@@ -53,7 +55,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
   const normalOf = tex => sample(u => unpackRGBToNormal(tex.sample(u)));
 
   const dispose = () => {
-    for (const k of ['pre', 'beauty', 'giPass', 'aoPass', 'ssrPass', 'traaPass']) parts[k]?.dispose?.();
+    for (const k of ['pre', 'beauty', 'giPass', 'aoPass', 'ssrPass', 'traaPass', 'dnShade', 'dnBounce', 'dnReflect']) parts[k]?.dispose?.();
     parts = {};
   };
 
@@ -85,7 +87,10 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       narrow(pre, 'output');
       const preNormal = normalOf(pre.getTextureNode());
       const aoPass = nodes.ao(pre.getTextureNode('depth'), preNormal, camera);
-      shade = mix(float(1), aoPass.getTextureNode().sample(screenUV).r, shadeOn);
+      let raw = aoPass.getTextureNode();
+      // The scene pass reads the shade per fragment, so the filtered shade goes to a texture first.
+      if (gk.denoise > 0.5) { parts.dnShade = nodes.denoise(raw, pre.getTextureNode('depth'), preNormal, camera); raw = convertToTexture(parts.dnShade); }
+      shade = mix(float(1), raw.sample(screenUV).r, shadeOn);
       // The shade darkens indirect light only: sun and lamps still reach the corner.
       beauty.contextNode = builtinAOContext(shade);
       normal = preNormal;
@@ -96,8 +101,14 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       // TRAA after the composite does the temporal work.
       giPass.useTemporalFiltering = true;
       // Shade and bounce switch apart: each off leaves the other.
-      shade = mix(float(1), giPass.getAONode(), shadeOn);
-      bounce = beauty.getTextureNode('diffuseColor').rgb.mul(giPass.getGINode().rgb).mul(bounceOn);
+      let aoT = giPass.getAONode(), giT = giPass.getGINode();
+      if (gk.denoise > 0.5) {
+        parts.dnShade = nodes.denoise(aoT, depth, normal, camera);
+        parts.dnBounce = nodes.denoise(giT, depth, normal, camera);
+        aoT = parts.dnShade; giT = parts.dnBounce;
+      }
+      shade = mix(float(1), aoT.r, shadeOn);
+      bounce = beauty.getTextureNode('diffuseColor').rgb.mul(giT.rgb).mul(bounceOn);
       lit = color.rgb.mul(shade).add(bounce);
       parts.giPass = giPass;
     }
@@ -109,6 +120,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       });
       // SSR gives premultiplied colour, so it adds.
       reflect = ssrPass.rgb;
+      if (rk.denoise > 0.5) { parts.dnReflect = nodes.denoise(ssrPass, depth, normal, camera); reflect = parts.dnReflect.rgb; }
       lit = lit.add(reflect);
       parts.ssrPass = ssrPass;
     }
@@ -131,6 +143,11 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
   // Pushes the knobs into the nodes' uniforms.
   const apply = () => {
     const { giPass, aoPass, ssrPass } = parts;
+    // Each filter takes its group's radius and its three edge stops.
+    const tune = (dn, k, p) => { if (!dn) return; dn.radius.value = k[p + 'Radius']; dn.lumaPhi.value = k[p + 'Luma']; dn.depthPhi.value = k[p + 'Depth']; dn.normalPhi.value = k[p + 'Normal']; };
+    tune(parts.dnShade, gk, 'dn');
+    tune(parts.dnBounce, gk, 'dn');
+    tune(parts.dnReflect, rk, 'rDn');
     shadeOn.value = gk.shadeOn > 0.5 ? 1 : 0;
     bounceOn.value = gk.bounceOn > 0.5 ? 1 : 0;
     if (giPass) {
@@ -177,12 +194,12 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       if (giKnobs) gk = { ...defaults('gi'), ...giKnobs };
       if (ssrKnobs) rk = { ...defaults('ssr'), ...ssrKnobs };
       // A model, a view or smoothing on or off changes the graph.
-      const key = [gi, sr, view, (gk.taa ?? 1) > 0.5].join();
+      const key = [gi, sr, view, (gk.taa ?? 1) > 0.5, gk.denoise > 0.5, rk.denoise > 0.5].join();
       if (key !== built) { built = key; build(); }
       apply();
     },
     render() {
-      if (!built) { built = [gi, sr, view, true].join(); build(); apply(); }
+      if (!built) { built = [gi, sr, view, true, gk.denoise > 0.5, rk.denoise > 0.5].join(); build(); apply(); }
       pipe.render();
     },
     dispose() { dispose(); pipe.dispose?.(); },
