@@ -38,6 +38,7 @@ Signal Stim replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Cl
 | Hover | The white flash box opens outward from the centre in 3 frames at 30 fps: `clip-path: inset(0 50%)` to `inset(0 0)`, `0.1s steps(3, end)`. Probe `?hoverentry` plays the bar's first-arrival scale beat (1.3, 0.95, 1.03, 1) on the full fill of word buttons instead, then holds the fill. Every button, including menu footer controls, takes Signal Stim's hover treatment (Tom, 2026-12-01), except the main controls after `//`. |
 | Highlight height | Everything that lights is 32 px tall, with equal air above and under: the flash box, a held pick, the icon diamond and the way back's boxes (Tom, 2026-11-30). The hit area stays 44 px. |
 | Reset and trays | Every Reset is the arrow, then the word. An action with a tray carries a chevron that turns over while the tray is open (Tom, 2026-12-13). |
+| Order | Menus and selectors sit far left; a reset or shuffle action sits last, just left of the `//` (Tom, 2026-12-14). |
 | Press | The white box lands oversize on pointer down for one frame, holds at size, and parts on release. A key press shows no box. |
 | Focus | An ink bar at the control's foot. Never a ring. |
 | Presence | The bar stays while you play. It leaves after 8 s with no input and returns on the next one. |
