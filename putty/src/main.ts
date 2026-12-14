@@ -180,6 +180,9 @@ void main() {
   // The dents push against a smoothed thickness, for the same reason.
   float ms = m * 0.5 + (l.g + r.g + d.g + u.g) * 0.125;
 
+  // Only a poke, a tear or a fold may bare the table.
+  bool cut = false;
+
   // The finger is a capsule from the last step's spot to this one.
   if (uFinger.y > 0.0) {
     vec2 fa = uSeg.xy, ab = uSeg.zw - uSeg.xy;
@@ -222,7 +225,7 @@ void main() {
       m += 0.12 * k * grip * (l.g + r.g + d.g + u.g - 4.0 * s.g);
       heat += uDt * grip * 1.2 * length(uVel) * max(1.2 - heat, 0.0);
       // A thin neck drains away and snaps.
-      if (m < 0.4 && grip > 0.05 && length(uVel) > 0.15) m *= pow(0.55, k);
+      if (m < 0.32 && grip > 0.05 && length(uVel) > 0.15) { m = 0.0; cut = true; }
     }
   }
 
@@ -244,12 +247,14 @@ void main() {
   // A poke opens a hole and raises a small collar.
   if (uPoke.z > 0.0) {
     float dp = length(p - uPoke.xy) / uPoke.z;
-    if (dp < 1.0) m = 0.0;
+    if (dp < 1.0) { m = 0.0; cut = true; }
     else if (dp < 2.0 && m > 0.08) m += 0.5 * (2.0 - dp);
   }
 
   v /= max(1.0, length(v) / 3.0);
-  o = vec4(clamp(heat, -0.6, 1.25), clamp(m, 0.0, 2.6), v);
+  // Worn putty keeps a thin floor; holes stay open.
+  float lo = (s.g < 0.08 || cut) ? 0.0 : 0.2;
+  o = vec4(clamp(heat, -0.6, 1.25), clamp(m, lo, 2.6), v);
 }`;
 
 // A fresh slab: cold, at rest, with a faint low lumpiness.
