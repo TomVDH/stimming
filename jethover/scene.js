@@ -512,11 +512,12 @@ export const VEHICLES = {
     build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
     r: CARRY_R, len: 9, hoverY: 17, nozDY: 4.3, distK: 2.7, aimY: 9.5, tightW: 34, lampK: 2.2, dirty: true,
   },
-  // The carryall in level flight: its ducts point halfway down from aft.
+  // The carryall in level flight: its ducts point down, and it tilts nose down.
+  // tilt: the nose-down lean at full throttle, in radians; half at the idle.
   carryfly: {
     build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
     r: CARRY_R, len: 9, hoverY: 26, nozDY: 4.3, distK: 2.7, aimY: 21, tightW: 34, lampK: 2.2, dirty: true,
-    flight: true, farW: 150, farAft: 45, leanY: -1, boxDrop: 3,
+    flight: true, farW: 150, farAft: 45, leanX: 0, leanY: -1, tilt: 0.26, boxDrop: 5,
   },
   // The bomber flies only: four fixed nozzles.
   bomber: {
