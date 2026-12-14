@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:31Z
-updated_at: 2026-12-14T01:43:07Z
+updated_at: 2026-12-14T02:03:50Z
 parent: stimming-e74b
 ---
 
@@ -22,10 +22,11 @@ Fixes
 - [x] Controls: diegetic remote (Tom picked it), PBR, close to the screen
 
 Fidelity and PBR
-- [ ] Fable pass on tree, shrubs (read as rocks today), lantern and sets: spec first, then one model at a time
+- [x] Fable pass on tree, shrubs (read as rocks today), lantern and sets: spec first, then one model at a time
   - [x] Lantern: a PBR storm lantern with a flame in a glass globe
   - [x] Shrubs: leafy bushes with leaf texture, hollows and light through the edges
   - [x] Tree: subtle bark, long furrows along each branch's own axis
+  - [x] Sets: knurled knobs with chrome caps, woven speaker cloth, dusty screen glass (case wear skipped: no UVs)
 
 New content
 - [x] Synced programmes light the background: extend the backdrop ghost into a real wash

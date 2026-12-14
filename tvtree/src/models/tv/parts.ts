@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, CapsuleGeometry, CylinderGeometry, ExtrudeGeometry, Path, PlaneGeometry, Shape, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, BufferGeometry, CapsuleGeometry, CircleGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Path, PlaneGeometry, Shape, SphereGeometry, TorusGeometry, Vector2 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TAU, type Vec3 } from '../../util.ts';
@@ -7,8 +7,8 @@ import { TAU, type Vec3 } from '../../util.ts';
 // Sizes are before scale.
 // Screens are four by three.
 export interface KindSpec { w: number; h: number; d: number; r: number; sw: number; sh: number; sx: number; sy: number }
-export type PartKey = 'body' | 'bezel' | 'trim' | 'metal' | 'dark';
-export const PART_KEYS: PartKey[] = ['body', 'bezel', 'trim', 'metal', 'dark'];
+export type PartKey = 'body' | 'bezel' | 'trim' | 'metal' | 'dark' | 'cloth';
+export const PART_KEYS: PartKey[] = ['body', 'bezel', 'trim', 'metal', 'dark', 'cloth'];
 
 // A rounded rectangle, traced into a shape or a hole.
 export function rrPath<P extends Path>(w: number, h: number, r: number, p: P): P {
@@ -25,10 +25,11 @@ export function rrPath<P extends Path>(w: number, h: number, r: number, p: P): P
   return p;
 }
 // Parts merge by material, so each set is a handful of draws.
-export function merge(list: BufferGeometry[]) {
+// `keep` names extra attributes to carry; only the cloth needs UVs.
+export function merge(list: BufferGeometry[], keep: string[] = []) {
   const gs = list.map(g => {
     const n = g.index ? g.toNonIndexed() : g;
-    for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k);
+    for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal' && !keep.includes(k)) n.deleteAttribute(k);
     return n;
   });
   return mergeGeometries(gs);
@@ -44,7 +45,7 @@ export class SetBuild {
   readonly h: number;
   readonly d: number;
   readonly K: KindSpec;
-  readonly parts: Record<PartKey, BufferGeometry[]> = { body: [], bezel: [], trim: [], metal: [], dark: [] };
+  readonly parts: Record<PartKey, BufferGeometry[]> = { body: [], bezel: [], trim: [], metal: [], dark: [], cloth: [] };
   // The front face; an orb presses it back.
   zf: number;
   // The lowest point; a stand or a seat moves it down.
@@ -78,20 +79,55 @@ export class SetBuild {
     this.parts[k].push(g);
     return g;
   }
-  // A round knob with a tick mark on its face.
+  // A bakelite knob: skirt, knurled grip and a chrome cap with a tick mark.
   knob(x: number, y: number, r = 0.026) {
-    const s = this.s;
-    this.add('trim', new CylinderGeometry(r * s, r * s * 1.08, 0.03 * s, 20), x, y, this.zf + 0.012 * s, Math.PI / 2);
-    this.add('dark', new BoxGeometry(0.006 * s, r * s * 1.3, 0.008 * s), x, y + r * s * 0.3, this.zf + 0.028 * s);
+    const s = this.s, R = r * s, z = this.zf + 0.012 * s;
+    // Ridges widen the grip radius by angle, like a knurl.
+    const N = 20, SEG = 3, K = 0.045, gR = R * 0.9, y0 = -0.0075 * s, y1 = 0.0115 * s;
+    // The skirt flares to the old base radius and tucks under the grip.
+    const skirt = new LatheGeometry([
+      new Vector2(0.0001, -0.015 * s), new Vector2(R * 1.08, -0.015 * s), new Vector2(R * 1.08, -0.011 * s),
+      new Vector2(R * 1.02, y0), new Vector2(gR * (1 - K), y0),
+    ], 24);
+    this.add('dark', skirt, x, y, z, Math.PI / 2);
+    const grip = new CylinderGeometry(gR, gR, y1 - y0, N * SEG, 1, true).translate(0, (y0 + y1) / 2, 0);
+    const gp = grip.attributes.position, gn = grip.attributes.normal;
+    for (let i = 0; i < gp.count; i++) {
+      const px = gp.getX(i), pz = gp.getZ(i), a = Math.atan2(pz, px), k = 1 + K * Math.cos(N * a);
+      gp.setX(i, px * k); gp.setZ(i, pz * k);
+      // The outline's normal follows from its slope in angle.
+      const rr = gR * k, dr = -gR * K * N * Math.sin(N * a);
+      const nx = dr * Math.sin(a) + rr * Math.cos(a), nz = rr * Math.sin(a) - dr * Math.cos(a), nl = Math.hypot(nx, nz);
+      gn.setXYZ(i, nx / nl, 0, nz / nl);
+    }
+    this.add('dark', grip, x, y, z, Math.PI / 2);
+    // A flat top closes the ridges.
+    const top = new CircleGeometry(gR, N * SEG).rotateX(-Math.PI / 2).translate(0, y1, 0);
+    const tp = top.attributes.position;
+    for (let i = 0; i < tp.count; i++) {
+      const px = tp.getX(i), pz = tp.getZ(i), k = 1 + K * Math.cos(N * Math.atan2(pz, px));
+      tp.setX(i, px * k); tp.setZ(i, pz * k);
+    }
+    this.add('dark', top, x, y, z, Math.PI / 2);
+    // The chrome cap tops it off, up to the old knob height.
+    this.add('metal', new CylinderGeometry(R * 0.78, R * 0.78, 0.0035 * s, 24).translate(0, y1 + 0.00175 * s, 0), x, y, z, Math.PI / 2);
+    this.add('dark', new BoxGeometry(0.006 * s, R * 1.3, 0.008 * s), x, y + R * 0.3, this.zf + 0.028 * s);
   }
-  // A row of speaker slots, across or upright.
+  // A row of speaker slots, across or upright, over a woven cloth panel.
   slots(x: number, y: number, n: number, lw: number, vertical: boolean) {
-    const s = this.s;
+    const s = this.s, step = 0.022 * s, bar = 0.012 * s, pad = 0.016 * s;
     for (let i = 0; i < n; i++) {
       const g = new CapsuleGeometry(0.006 * s, lw * s, 3, 8);
       if (!vertical) g.rotateZ(Math.PI / 2);
-      this.add('dark', g, vertical ? x + (i - (n - 1) / 2) * 0.022 * s : x, vertical ? y : y - i * 0.022 * s, this.zf + 0.001);
+      this.add('dark', g, vertical ? x + (i - (n - 1) / 2) * step : x, vertical ? y : y - i * step, this.zf + 0.001);
     }
+    // The panel sits just proud of the case face, behind the slot bars.
+    const run = (n - 1) * step + bar + pad, len = lw * s + bar + pad;
+    const pw = vertical ? run : len, ph = vertical ? len : run;
+    const cloth = new PlaneGeometry(pw, ph), uv = cloth.attributes.uv, tile = 0.04 * s;
+    // UVs follow world size, so the weave keeps one thread pitch on every panel.
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * pw / tile, uv.getY(i) * ph / tile);
+    this.add('cloth', cloth, x, vertical ? y : y - (n - 1) * step / 2, this.zf + 0.003 * s);
   }
 }
 /* ---------- the body: a rounded box ---------- */

@@ -54,7 +54,14 @@ void main() {
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW), R = reflect(-V, N);
   float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
   float hl = pow(max(dot(R, normalize(vec3(-0.45, 0.7, 0.55))), 0.0), 30.0);
-  vec3 glass = vec3(0.01, 0.013, 0.018) + vec3(0.55, 0.62, 0.75) * (fres * 0.3 + hl * 0.45);
+  // Dust and smudges: soft patches lift the grey and scatter the highlight.
+  float smudge = smoothstep(0.5, 0.85, vn(p * 2.4 + uSeed * 31.0)), dust = vn(p * 9.0 + uSeed * 17.0);
+  float film = clamp(smudge * 0.8 + smoothstep(0.55, 0.9, dust) * 0.2, 0.0, 1.0);
+  float hlSoft = pow(max(dot(R, normalize(vec3(-0.45, 0.7, 0.55))), 0.0), 7.0);
+  hl = hl * (1.0 - 0.6 * smudge) + hlSoft * smudge * 0.22;
+  vec3 glass = vec3(0.01, 0.013, 0.018) + vec3(0.012) * film + vec3(0.55, 0.62, 0.75) * (fres * 0.3 + hl * 0.45);
+  // The picture's own light bounces back faintly at the corners.
+  glass += col * 0.04 * fres;
   glass += vec3(0.03) * smoothstep(0.25, 0.0, abs(p.x * 0.6 + p.y - 0.75)) * step(0.0, p.y);
   gl_FragColor = vec4(mix(vec3(0.004, 0.005, 0.008), col + glass, inside), 1.0);
 }`;
