@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T23:55:43Z
-updated_at: 2026-12-14T00:04:02Z
+updated_at: 2026-12-14T00:10:20Z
 parent: stimming-e74b
 ---
 
@@ -19,5 +19,5 @@ Tom's first-wave answers for Rain on glass (rain), 2026-12-13. Master: stimming-
 - [ ] View: train window
 - [ ] View: café
 - [ ] Sound: distant thunder (rain on glass exists already); muted by default
-- [ ] Shared wet-glass base: own bean; shared/wetglass.js already exists, ask Tom first
+- [x] Shared wet-glass base: already exists. glassrain.js and wetglass.js, per docs/standards/shared-fx.md; no new module
 - [ ] Shared time of day: own bean; ask Tom before shared/ edits
