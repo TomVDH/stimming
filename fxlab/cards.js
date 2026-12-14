@@ -7,6 +7,8 @@ import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FILM, FILM_RANGE } from '../shared/film.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
+import { CRT } from '../shared/crtscreen.js';
+import { FX_PRESETS } from '../shared/fx-presets.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // A module's Dev rows as bench knobs, with no notes.
@@ -517,6 +519,14 @@ export const BENCH = {
       nm: 'The one wavelength that runs.',
       ...Object.fromEntries(DEV_ROWS.photon2d.rows.map(r => [r[0], r[6]])),
     } },
+  // The CRT tube face on its own WebGL2 canvas. The call is the toy: its look and phosphor.
+  crt: { name: 'CRT screen', file: 'crtscreen.js', own: true,
+    calls: [['scope', 'Oscilloscope'], ['sonar', 'Sonar']],
+    presets: { scope: { ...CRT }, sonar: { ...CRT, ...FX_PRESETS.sonar.crt } },
+    checks: ['fill', 'mono'],
+    groups: [['Face', 'warp'], ['Raster', 'mask'], ['Light', 'hud'], ['Falloff', 'vig'], ['Glass', 'dust'], ['Trail', 'ghost']],
+    knobs: bare('crt'),
+    tips: Object.fromEntries(DEV_ROWS.crt.rows.map(r => [r[0], r[6]])) },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
   opal: { name: 'Opal', file: 'opal.js', own: true, names: { stone: OPAL_STONE_IDS.map(id => OPAL_STONES[id].label) },
     loads: { stone: OPAL_STONE_IDS.map(id => opalLook(id)) },
