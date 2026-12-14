@@ -10,7 +10,7 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
-| v19 | (next commit) | The rollers draw no trail at all; Field's laid foam shows only where the FFT sea has foam | "lull foam still does your straight line wave fronts" |
+| v19 | c34de5e38 | The rollers draw no trail at all; Field's laid foam shows only where the FFT sea has foam | "lull foam still does your straight line wave fronts" |
 | v18 | 19b62efd3 | Foam detail: one row scales every foam distance (lace, fine noise, crest heads, roller breaking range) | "lets get them behind an LOD slider" |
 | v17 | 89f5a1af5 | The fold's soft, milky wash moves under Lull foam; Crest foam keeps the crisp crest heads and the roller caps | "THIS FOAM IS THE MILKY __ IT IS STILL LINKED TO CRESTS" |
 | v16 | b35f35ee4 | Roller trails and code-red spume show only where the FFT sea has foam (fold or memory), so no straight swathes | "those straight waves dont make sense ... have them follow the simulation" |

@@ -225,7 +225,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="read" id="probeRead"></div>
       <p class="note" id="probeNote"></p>
     </div></div>
-    <div class="r pin" id="benchOcean" hidden><span class="lab" title="Play or pause the sea; it draws on change either way.">Run</span><div class="seg"><button id="oceanPlay" aria-pressed="false" title="Run the sea.">Play</button></div></div>
+    <div class="r pin" id="benchOcean" hidden><span class="lab" title="Play or pause the sea; it draws on change either way.">Run</span><div class="seg"><button id="oceanPlay" aria-pressed="false" title="Run the sea.">Play</button></div><span class="read" id="oceanVer" title="The sea's internal version: docs/sea-versions.md"></span></div>
     <div class="r pin" id="benchWater" hidden><span class="lab" title="Play or pause the water; it draws on change either way.">Run</span><div class="seg"><button id="waterPlay" aria-pressed="false" title="Run the water.">Play</button></div></div>
     <div class="r pin" id="benchFinish" hidden><span class="lab" title="Play or pause the grain; it draws on change either way.">Run</span><div>
       <div class="seg"><button id="finishPlay" aria-pressed="false" title="Run the grain.">Play</button></div>
@@ -287,6 +287,7 @@ import { opalBench } from './opalbench.js';
 import { finishBench } from './finishbench.js';
 import { filmGlBench } from './filmglbench.js';
 import { oceanBench } from './oceanbench.js';
+import { SEA_VERSION } from '../shared/waterscape.js';
 import { filmBench, exposure, FORMATS, KINDS, formatOf, lensFor, fullFrame } from './filmbench.js';
 import { probeBench } from './probebench.js';
 import { lightBench } from './lightbench.js';
@@ -1670,6 +1671,7 @@ function postShow() {
 // Ocean loads on first open; it draws on change, and plays only while the card is open.
 /** @type {ReturnType<typeof oceanBench> | null} */
 let OB = null, oceanSize = '', oceanPlaying = false;
+$('oceanVer').textContent = `Sea v${SEA_VERSION}`;
 function oceanShow() {
   const on = mode === 'bench' && benchId === 'ocean';
   // The picture's own drag and wheel turn the view: the knobs follow.
