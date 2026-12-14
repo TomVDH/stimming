@@ -2,7 +2,7 @@
 // Each cell holds a thickness in metres and a heat from 1 (molten) to 0.
 // Hot lava runs; cool lava stiffens; cold lava turns to rock in the height grid.
 // Water quenches lava at once, so a flow into the sea builds new land.
-import { N, H_MAX } from './terrain.js?v=20261213c';
+import { N, H_MAX } from './terrain.js?v=20261213d';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // A fixed sub-step keeps the flow stable at any frame rate.

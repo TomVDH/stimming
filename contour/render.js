@@ -2,7 +2,7 @@
 // The height grid is sampled as a smooth B-spline surface.
 // Tints, hill shading, contour lines, water and labels' gaps follow in one pass.
 import { program, linked, TRI_VS } from '../shared/gl.js';
-import { N, CELL, STEP, INDEX, H_MIN, H_MAX, PATCH, EGG_LON0, EGG_LAT0, eggRelief } from './terrain.js?v=20261213c';
+import { N, CELL, STEP, INDEX, H_MIN, H_MAX, PATCH, EGG_LON0, EGG_LAT0, eggRelief } from './terrain.js?v=20261213d';
 
 export const MAX_LABELS = 40;
 

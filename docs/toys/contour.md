@@ -66,7 +66,7 @@ Tom, 2026-11-23: "lets promote this to main", with more interactivity and a bett
 - The height grid draws as a cubic B-spline, so the lines stay smooth.
 - The brush ring shows under a mouse: a solid ring and a cross to raise, a dashed ring and a bar to dig, a dotted ring and a dot to smooth.
 - After a size change the ring shows for 1.4 s with its reach, 2 sigma, in km over its top.
-- Map colourings: one choice in Settings, or the M key. Hill shade, contours, water-lines and label gaps stay in every one. The colour lists live in `render.js` and feed both the shader and the legend.
+- Map colourings: one bar action with a tray (Elevation, Bathymetric, Slope, Geology), or the M key. Hill shade, contours, water-lines and label gaps stay in every one. The colour lists live in `render.js` and feed both the shader and the legend.
   - Elevation: the hypsometric tints above, the default.
   - Bathymetric: a nautical chart. Land a flat pale buff under half the hill shade, land contours at 60 percent. The sea in flat 50 m bands, white-blue at 0 to 10 m down to deep blue; depth lines twice as strong.
   - Slope: the angle from the grid (atan of the fall over 40 m). Pale green under 5 degrees, then yellow-green, yellow, orange, red to purple over 45, edges softened by about a degree, half hill shade. The sea is grey-blue.
@@ -79,9 +79,8 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 | Slot | Holds |
 |---|---|
-| Choice | A tray of tools in two groups. Shape: Raise (R), Dig (D), Smooth (S). Forbidden: Meteor (X), Lava (L) |
-| Action | New (N): makes a land of the current kind; the button opens a tray to pick Coast, Continent, Archipelago or Open sea, and a pick makes that land at once (the kind is saved). Drain (O): empties the oceans, a second press fills them |
-| Settings | Map: Elevation, Bathymetric, Slope, Geology (a stepper). M steps it. The pick persists |
+| Choice | A tray of tools in two groups. Shape: Raise (R), Dig (D), Smooth (S). Forbidden: Meteor (X), Lava (L), Drain (O). Drain is a one-shot: it empties the oceans (a second pick fills them) and the tray keeps the old tool |
+| Action | New (N): makes a land of the current kind; the button opens a tray to pick Coast, Continent, Archipelago or Open sea, and a pick makes that land at once (the kind is saved). Map (M): the button opens a tray with Elevation, Bathymetric, Slope and Geology; M steps to the next; the pick persists |
 | Slider | Brush: the hill's width. `[` and `]` step it by a tenth; the ring shows its reach in km for a moment |
 | Stage | Hold: raise a hill. Drag: a ridge. Right button or Alt: dig. With Meteor, a tap drops one; the ring shows the crater. With Lava, a hold pours from a vent. |
 | Wheel | Zoom in and out about the cursor |

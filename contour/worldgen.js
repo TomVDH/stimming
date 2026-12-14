@@ -1,7 +1,7 @@
 // Contour map worker: cuts a sheet from the planet off the main thread.
 // It takes { id, world, seed } and posts the arrays a world generate fills.
 
-import { makeTerrain } from './terrain.js?v=20261213c';
+import { makeTerrain } from './terrain.js?v=20261213d';
 
 const T = makeTerrain();
 self.onmessage = e => {

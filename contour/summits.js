@@ -1,7 +1,7 @@
 // Contour map summit marks: a survey triangle and the height on each peak.
 // Peaks are found on a lattice, then climbed to their highest cell.
 // A mark follows its peak, and its number counts as the peak rises.
-import { N } from './terrain.js?v=20261213c';
+import { N } from './terrain.js?v=20261213d';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // A peak must stand this high and rise this far above its ring.

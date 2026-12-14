@@ -6,14 +6,14 @@ import { initPage, whenVisible, pageReady, stage as markStage, reduced, onReduce
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
-import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H, PATCH, turnMat, solveTurn, frontIn, cellOfDir, dirOfCell } from './terrain.js?v=20261213c';
-import { makeLabels, FONT_PX } from './labels.js?v=20261213c';
-import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js?v=20261213c';
-import { makeSound } from './sound.js?v=20261213c';
-import { fillLakes, STREAM } from './fill.js?v=20261213c';
-import { makeWater } from './water.js?v=20261213c';
-import { makeSummits } from './summits.js?v=20261213c';
-import { makeLava } from './lava.js?v=20261213c';
+import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H, PATCH, turnMat, solveTurn, frontIn, cellOfDir, dirOfCell } from './terrain.js?v=20261213d';
+import { makeLabels, FONT_PX } from './labels.js?v=20261213d';
+import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js?v=20261213d';
+import { makeSound } from './sound.js?v=20261213d';
+import { fillLakes, STREAM } from './fill.js?v=20261213d';
+import { makeWater } from './water.js?v=20261213d';
+import { makeSummits } from './summits.js?v=20261213d';
+import { makeLava } from './lava.js?v=20261213d';
 markStage('libs');
 
 const ID = 'contour';
@@ -134,10 +134,30 @@ const ui = initPage({ id: ID, bar: {
       { value: 'smooth', label: 'Smooth', key: 'S', group: 'Shape', preview: ico('<path d="M4 18 Q10 8 16 18 T28 18"/>') },
       { value: 'meteor', label: 'Meteor', key: 'X', group: 'Forbidden', preview: ico('<circle cx="22" cy="22" r="5"/><path d="M18 18 L5 5 M20 13 L12 6 M13 20 L6 12"/>') },
       { value: 'lava', label: 'Lava', key: 'L', group: 'Forbidden', preview: ico('<path d="M6 27 L13 12 L19 12 L26 27 Z"/><path d="M14 12 Q16 6 18 12 M16 16 Q12 22 15 27"/>') },
+      // Drain is a one-shot: it runs, then the tray gives the old tool back.
+      { value: 'drain', label: 'Drain', key: 'O', group: 'Forbidden', preview: ico('<path d="M4 8 H28"/><path d="M4 16 Q8 13 12 16 T20 16 T28 16"/><path d="M16 21 V29 M12 25 L16 29 L20 25"/>') },
     ],
-    onPick: v => { tool = v; store.set('tool', v); drawInk(); },
+    onPick: v => {
+      if (v === 'drain') { toggleDrain(); ui.choice?.set(tool, false); return; }
+      tool = v; store.set('tool', v); drawInk();
+    },
   },
   actions: [
+    {
+      verb: 'map', label: 'Map', key: 'M',
+      // M steps to the next map; a click on the button opens the tray.
+      onPress: () => setMap(MAPS[(MAPS.indexOf(mapMode) + 1) % MAPS.length]),
+      tray: {
+        title: 'Map', hint: 'Pick a map; M steps to the next', ribbon: true, get: () => mapMode,
+        options: [
+          { value: 'elev', label: 'Elevation', preview: ico('<circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="7.5"/><circle cx="16" cy="16" r="3"/>') },
+          { value: 'bathy', label: 'Bathymetric', preview: ico('<path d="M4 8 H28"/><path d="M4 8 L16 26 L28 8"/><path d="M9 16 H23"/>') },
+          { value: 'slope', label: 'Slope', preview: ico('<path d="M4 26 L28 6"/><path d="M4 20 L16 10 M10 28 L24 16 M12 26 L28 12"/>') },
+          { value: 'geo', label: 'Geology', preview: ico('<path d="M4 8 Q16 4 28 9"/><path d="M4 15 Q16 11 28 16"/><path d="M4 22 Q16 18 28 23"/>') },
+        ],
+        onPick: v => setMap(v),
+      },
+    },
     {
       verb: 'new', key: 'N',
       // N makes a land of the current kind; a click on the button opens the tray.
@@ -153,21 +173,10 @@ const ui = initPage({ id: ID, bar: {
         onPick: v => { if (!KINDS.includes(v)) return; landKind = v; store.set('land', v); newLand(v); },
       },
     },
-    { verb: 'drain', label: 'Drain', key: 'O', onPress: () => toggleDrain() },
   ],
   slider: { label: 'Brush', min: 0, max: 1, step: 0.01, value: brushV, onInput: v => { brushV = v; store.set('brush', v); showSize(); } },
-  settings: [{
-    type: 'choice', id: 'map', label: 'Map', value: mapMode, display: 'stepper',
-    options: [
-      { value: 'elev', label: 'Elevation' },
-      { value: 'bathy', label: 'Bathymetric' },
-      { value: 'slope', label: 'Slope' },
-      { value: 'geo', label: 'Geology' },
-    ],
-    onPick: v => setMap(v),
-  }],
   quality: true,
-  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['X', 'meteor'], ['L', 'lava'], ['O', 'drain'], ['[ ]', 'brush size'], ['M', 'map'], ['wheel', 'zoom'], ['N', 'new land']],
+  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['wheel', 'zoom'], ['[ ]', 'brush size'], ['N', 'new land']],
   help: [
     ['hold', 'Hold to raise a hill; drag to raise a ridge'],
     ['right-drag', 'Dig with the right button or with Alt held; a hollow fills as a lake'],
@@ -205,7 +214,7 @@ const peaks = makeSummits(T, W);
 // The fill runs in a worker; the page fills by itself without one.
 let filler = null, fillSeq = 0, fillBusy = false, fillWant = false, fillAt = 0;
 try {
-  filler = new Worker(new URL('./fill.js?v=20261213c', import.meta.url), { type: 'module' });
+  filler = new Worker(new URL('./fill.js?v=20261213d', import.meta.url), { type: 'module' });
   filler.onmessage = e => { fillBusy = false; if (e.data.seq === fillSeq) { W.apply(e.data); poke(); } };
   filler.onerror = e => { e.preventDefault?.(); filler?.terminate(); filler = null; fillBusy = false; };
 } catch { filler = null; }
@@ -832,7 +841,7 @@ function newLand(kind = landKind) {
 }
 // The sheet for a new front is cut in a worker. The page cuts it itself without one.
 try {
-  wgen = new Worker(new URL('./worldgen.js?v=20261213c', import.meta.url), { type: 'module' });
+  wgen = new Worker(new URL('./worldgen.js?v=20261213d', import.meta.url), { type: 'module' });
   wgen.onmessage = e => {
     if (!wgBusy || e.data.id !== wgBusy.id) return;
     wgReady = { ...e.data, turn: wgBusy.turn, force: wgBusy.force, done: wgBusy.done };
@@ -1128,15 +1137,6 @@ addEventListener('keydown', e => {
   if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
   const v = clamp(Math.round((brushV + (e.key === ']' ? 0.1 : -0.1)) * 10) / 10, 0, 1);
   if (ui.slider?.set) ui.slider.set(v, true); else { brushV = v; store.set('brush', v); showSize(); }
-});
-// M steps the map colouring.
-addEventListener('keydown', e => {
-  if (e.key !== 'm' && e.key !== 'M') return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
-  const v = MAPS[(MAPS.indexOf(mapMode) + 1) % MAPS.length];
-  const hd = ui.setting?.('map');
-  if (hd?.set) hd.set(v, true); else setMap(v);
 });
 addEventListener('blur', () => { altDown = false; spaceDown = false; setCursor(); });
 
