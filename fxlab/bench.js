@@ -28,7 +28,7 @@ import { createWetGlassSim } from '../shared/wetglass-sim.js';
 import { BENCH, bare, GLASS_SIM_BASE } from './cards.js';
 export { BENCH, isRoot } from './cards.js';
 import * as THREE from 'three';
-import { buildStage } from './stage.js';
+import { standardStage } from './stages.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -615,12 +615,16 @@ export async function bench(gl) {
   let stageR = null, stageSt = null, stageScene = null, stageCam = null, stageRT = null, stageView = null;
   // Renders the stage into a half-float target with depth, at sw x sh. The Clouds card hides the dome
   // (stimming-91ln): its march then shows only where no geometry covers the sky. Returns { tex, depthTex, w, h }.
-  // Each card looks at the quay through one of the stage's three views (stimming-nv68).
+  // Each card looks at the stage through one of its three views (stimming-nv68).
+  // The stage is the dockyard diorama; ?stage=quay brings back the quay (stimming-eop7).
   const STAGE_VIEW = { grade: 'street', output: 'street', glow: 'street', guard: 'street', glass: 'water', flare: 'water', smoke: 'water', precip: 'water', daytime: 'sky', clouds: 'sky' };
   const drawStage = (hour, hideDome, sw, sh, view = 'street') => {
     if (!stageR) {
       stageR = new THREE.WebGLRenderer({ canvas: gl.canvas, context: gl });
-      stageSt = buildStage(THREE, { hour });
+      stageR.shadowMap.enabled = true;
+      stageSt = standardStage(THREE, { hour });
+      // The diorama loads after the first frame; the last frame draws again with it.
+      stageSt.ready.then(() => requestAnimationFrame(() => { if (lastDraw) api.draw(...lastDraw); }));
       stageScene = new THREE.Scene();
       stageScene.add(stageSt.group);
       stageScene.background = stageSt.background;

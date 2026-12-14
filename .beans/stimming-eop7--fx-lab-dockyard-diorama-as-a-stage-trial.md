@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T03:11:53Z
-updated_at: 2026-12-14T03:16:38Z
+updated_at: 2026-12-14T03:57:06Z
 ---
 
 Tom, 2026-12-14: 'try the dock yard as a try out'. Export the wide dockyard diorama (E:\PROTON\My files\PROJECTS\3D\Assemblies\# Dioramas\fable\wide\dockyard_wide_fable.blend) to a compressed glb, load it in three 0.186.1 with the stage's shape (group, background, views, light), and show it on a trial page. Shared FX lab work; Tom's yes in thread.
@@ -15,7 +15,11 @@ Tom, 2026-12-14: 'try the dock yard as a try out'. Export the wide dockyard dior
 - [x] fxlab/diorama.js: loader with the stage shape
 - [x] Trial page fxlab/spike-diorama.html on WebGPU and WebGL2
 - [x] Check in the pane, no console errors
-- [ ] Hand over to Tom
+- [x] Hand over to Tom (trial)
+- [x] Tom, 2026-12-14: make the dockyard the default stage. stagesky.js shared by both stages; diorama.js has the full stage shape; stages.js picks it (?stage=quay for the quay)
+- [x] bench.js and postbench.js use standardStage; shadows on; redraw when the model loads
+- [x] fxlab/AGENTS.md documents it
+- [ ] Tom checks the cards on the dockyard
 
 ## Notes
 

@@ -33,7 +33,7 @@ button[aria-pressed="true"] { background: #3a4a78; border-color: #6d82c4; }
 </head>
 <body>
 <nav>
-  <span>View <button data-k="view" data-v="diorama">Diorama</button><button data-k="view" data-v="gi">Quay</button><button data-k="view" data-v="ssr">Water</button></span>
+  <span>View <button data-k="view" data-v="street">Diorama</button><button data-k="view" data-v="gi">Quay</button><button data-k="view" data-v="ssr">Water</button></span>
   <span>Screen light <button data-k="sl" data-v="off">Off</button><button data-k="sl" data-v="gtao">GTAO</button><button data-k="sl" data-v="ssgi">SSGI</button><button data-k="sl" data-v="mirror">SSR mirror</button><button data-k="sl" data-v="stochastic">SSR stochastic</button></span>
   <span>Lamps <button data-k="lamp" data-v="0">Off</button><button data-k="lamp" data-v="1">On</button></span>
   <span><button id="play">Play</button></span>
@@ -47,9 +47,10 @@ import { buildDiorama } from './diorama.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 const D = R + 'examples/jsm/tsl/display/';
-const [THREE, TSL, { ssgi }, { ao }, { ssr }, { traa }] = await Promise.all([
+const [THREE, TSL, { ssgi }, { ao }, { ssr }, { traa }, { denoise }, { temporalReproject }, { recurrentDenoise }] = await Promise.all([
   import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js'),
   import(D + 'SSGINode.js'), import(D + 'GTAONode.js'), import(D + 'SSRNode.js'), import(D + 'TRAANode.js'),
+  import(D + 'DenoiseNode.js'), import(D + 'TemporalReprojectNode.js'), import(D + 'RecurrentDenoiseNode.js'),
 ]);
 const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: location.search });
 renderer.toneMapping = THREE.AgXToneMapping;
@@ -58,13 +59,18 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-const st = await buildDiorama(THREE, 'dockyard');
+// Midnight: the hour the Cycles still shows.
+const st = buildDiorama(THREE, { hour: 0 });
+await st.ready;
 scene.add(st.group);
 scene.background = st.background;
+scene.fog = st.fog;
+scene.environment = st.environment;
+scene.environmentIntensity = 0.4;
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 300);
-const sl = makeScreenLight(TSL, THREE, renderer, scene, camera, { ssgi, ao, ssr, traa });
+const sl = makeScreenLight(TSL, THREE, renderer, scene, camera, { ssgi, ao, ssr, traa, denoise, temporalReproject, recurrentDenoise });
 
-const s = { view: 'diorama', sl: 'off', lamp: '1' };
+const s = { view: 'street', sl: 'off', lamp: '1' };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let t = 0, last = 0, raf = 0, playing = false;
 // Play turns the camera 10 degrees each way round the diorama, once in 16 s.
