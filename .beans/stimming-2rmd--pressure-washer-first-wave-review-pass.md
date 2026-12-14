@@ -4,8 +4,10 @@ title: 'Pressure washer: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:washer
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-14T00:54:06Z
+updated_at: 2026-12-14T20:07:46Z
 parent: stimming-e74b
 ---
 

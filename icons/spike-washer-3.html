@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Icon spike: Pressure washer 3</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+/* The page copies the menu tokens; it is dark only. */
+:root {
+  --bg: oklch(0.16 0.012 275);
+  --fg: oklch(0.95 0.008 275);
+  --muted: oklch(0.6 0.02 275);
+  --line: oklch(0.26 0.014 275);
+  --intro-bg: oklch(0.16 0.012 275);
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 500 14px/1.35 var(--sans);
+  padding: clamp(28px, 5vw, 56px) max(16px, 3vw) 72px; -webkit-font-smoothing: antialiased;
+}
+h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.lede { margin: 0 0 clamp(28px, 4vw, 44px); color: var(--muted); font-size: 13px; }
+section { margin-bottom: clamp(36px, 5vw, 56px); }
+h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.dir { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.dir header { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.dir header b { font-size: 15px; font-weight: 800; }
+.dir header span { color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Icon tiles: 128 and 64 on the menu ground; a hairline marks the square. */
+.icons { display: flex; align-items: end; gap: 12px; }
+.tile { display: grid; place-items: center; outline: 1px dashed oklch(0.3 0.015 275); outline-offset: 0; cursor: pointer; touch-action: none; }
+.tile:focus-visible { outline: 2px solid oklch(0.84 0.13 205); }
+.tile svg { display: block; overflow: visible; }
+.t128, .t128 svg { width: 128px; height: 128px; }
+.t64, .t64 svg { width: 64px; height: 64px; }
+.t256, .t256 svg { width: 256px; height: 256px; }
+.big { margin-bottom: 4px; }
+/* Emblems: the flash box and the dark glass, as the intro shows them. */
+.emb { display: flex; gap: 12px; }
+.emb > div { position: relative; display: grid; place-items: center; width: 100px; height: 100px; overflow: hidden; }
+.emb i { position: relative; display: block; width: 76px; aspect-ratio: 1; background: currentColor; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; }
+.flash { background: #fff; color: var(--intro-bg); }
+.glass { color: #fff; background: oklch(0.3 0.06 300); }
+.glass::before {
+  content: ""; position: absolute; inset: -20%;
+  background:
+    radial-gradient(circle at 30% 30%, oklch(0.75 0.15 60) 0 18%, transparent 19%),
+    radial-gradient(circle at 75% 40%, oklch(0.7 0.17 340) 0 16%, transparent 17%),
+    radial-gradient(circle at 50% 80%, oklch(0.72 0.12 200) 0 20%, transparent 21%);
+}
+.glass::after { content: ""; position: absolute; inset: 0; backdrop-filter: blur(14px) brightness(0.45); -webkit-backdrop-filter: blur(14px) brightness(0.45); background: oklch(0.1 0.01 275 / 0.2); }
+.glass i { z-index: 1; }
+.idea { margin: 0; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Icon spike: Pressure washer 3</h1>
+
+<div id="out"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script type="module">
+import * as menuIcon from '../shared/menu/icons/washer.js';
+const ROUND = 3;
+(() => {
+  const { gsap } = window;
+  // Menu motion runs at 30 fps.
+  gsap.ticker.fps(30);
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f = n => +n.toFixed(2);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const poly = pts => 'M' + pts.map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
+  const EMB_HEAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">';
+  // Linear and radial gradients as markup; the stops take OKLCH by style.
+  const lg = (id, stops, a = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${a}>${stops.map(([o, c, op = 1]) => `<stop offset="${o}" style="stop-color: ${c}; stop-opacity: ${op}"/>`).join('')}</linearGradient>`;
+  const rg = (id, stops, a = 'cx="0.5" cy="0.5" r="0.5"') => `<radialGradient id="${id}" ${a}>${stops.map(([o, c, op = 1]) => `<stop offset="${o}" style="stop-color: ${c}; stop-opacity: ${op}"/>`).join('')}</radialGradient>`;
+  const blur = (id, s) => `<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${s}"/></filter>`;
+  // The menu's shared light: a rim and a soft top-left glint.
+  const light = u => lg(`${u}rim`, [[0, '#fff', 0.62], [0.5, '#fff', 0]], 'x1="0" y1="0" x2="1" y2="1"') + rg(`${u}lit`, [[0, '#fff', 0.38], [1, '#fff', 0]], 'cx="0.32" cy="0.26" r="0.7"');
+  // A body in the menu's language: gradient, then lit, then a rim 2 wide.
+  const body = (d, u, fill, extra = '') => `<path d="${d}" fill="url(#${u}${fill})"${extra}/><path d="${d}" fill="url(#${u}lit)"/><path d="${d}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>`;
+  // A small looping clock that runs only while a tile is live.
+  const clock = fn => {
+    let on = false;
+    const tick = () => fn(gsap.ticker.time);
+    return { start() { if (!on) { on = true; gsap.ticker.add(tick); } }, stop() { if (on) { on = false; gsap.ticker.remove(tick); } } };
+  };
+
+
+  const DIRS = [];
+  /* ================= Current ================= */
+
+  // The menu icon today, from its live module.
+  DIRS.push({
+    l: 'Current', name: 'Menu icon',
+    art(svg) {
+      for (const [k, v] of Object.entries(menuIcon.attrs)) svg.setAttribute(k, v);
+      return menuIcon.draw(svg) || { enter() {}, move() {}, leave() {} };
+    },
+  });
+
+  // The toy's tokens: washer yellow, black rubber, steel, the green nozzle, water.
+  const YEL = [[0, 'oklch(0.93 0.13 98)'], [0.45, 'oklch(0.84 0.17 84)'], [1, 'oklch(0.64 0.18 52)']];
+  const DARK = [[0, 'oklch(0.42 0.012 260)'], [1, 'oklch(0.19 0.01 260)']];
+  const STEEL = [[0, 'oklch(0.96 0.008 250)'], [0.45, 'oklch(0.74 0.015 250)'], [1, 'oklch(0.44 0.015 250)']];
+  const TIP = [[0, 'oklch(0.86 0.17 140)'], [1, 'oklch(0.55 0.16 138)']];
+  const WATER = [[0, '#fff', 1], [0.5, 'oklch(0.93 0.06 215)', 0.85], [1, 'oklch(0.86 0.09 222)', 0.05]];
+  const BRICK = 'oklch(0.66 0.15 42)', MORTAR = 'oklch(0.46 0.06 50)';
+  const GRIME = 'oklch(0.31 0.045 105)', GRIME2 = 'oklch(0.24 0.035 80)', MOSS = 'oklch(0.46 0.1 132)';
+  const DROP = 'oklch(0.95 0.04 215)';
+  const { sin, cos, PI } = Math;
+  const hash = i => { const x = sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const rad = a => a * PI / 180;
+  const defsAll = u => `${light(u)}${blur(`${u}h`, 2.4)}${blur(`${u}m`, 1.6)}
+    ${lg(`${u}yel`, YEL)}${lg(`${u}dark`, DARK)}${lg(`${u}steel`, STEEL)}${lg(`${u}tip`, TIP)}
+    ${lg(`${u}water`, WATER, 'x1="0" y1="0" x2="1" y2="0"')}
+    ${rg(`${u}halo`, [[0, 'oklch(0.9 0.08 215)', 0.4], [1, 'oklch(0.9 0.08 215)', 0]])}`;
+
+  /* ---------- the trigger gun, in its own frame: it points along +x ---------- */
+  const GUN_BODY = 'M-30 -10H4Q9 -10 9 -5V-1Q9 4 4 4H-14L-19 29Q-20 35 -26 35H-33Q-39 35 -38 29L-35 4Q-37 3 -37 -3Q-37 -10 -30 -10Z';
+  const GUN_GRIP = 'M-16.4 18L-19 29Q-20 35 -26 35H-33Q-39 35 -38 29L-36.6 18Z';
+  const GUN_TRIG = 'M-8 4H-5.5Q-7 10 -10.5 13.5Q-12.6 14.4 -12 12Q-10 8.5 -10.5 4Z';
+  const TIPX = 55;
+  const gunMarkup = (u, sc = 1) => `
+    <path d="M-29.5 38Q-29.5 47 -38 50" fill="none" stroke="url(#${u}dark)" stroke-width="6" stroke-linecap="round"/>
+    <rect x="-35" y="33" width="11" height="6" rx="1.6" fill="url(#${u}steel)"/>
+    <rect x="16" y="-6" width="26" height="6.4" rx="3.2" fill="url(#${u}steel)"/>
+    <rect x="16" y="-6" width="26" height="6.4" rx="3.2" fill="url(#${u}lit)"/>
+    <path d="M40 -9H50L55 -5.6V-0.8L50 2.6H40Z" fill="url(#${u}tip)"/>
+    <path d="M40 -9H50L55 -5.6V-0.8L50 2.6H40Z" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="7" y="-7.6" width="10" height="9.2" rx="2" fill="url(#${u}dark)"/>
+    ${body(GUN_BODY, u, 'yel')}
+    <path d="${GUN_GRIP}" fill="url(#${u}dark)"/>
+    <path d="M-2 4Q-2 15 -10 17L-17.6 17" fill="none" stroke="url(#${u}dark)" stroke-width="3.4" stroke-linecap="round"/>
+    <path class="trig" d="${GUN_TRIG}" fill="url(#${u}dark)"/>
+    <rect x="-29" y="-13" width="24" height="4.6" rx="2.3" fill="url(#${u}dark)"/>`;
+  // The fan: a flat sheet of water, seen side on, from the nozzle tip.
+  const fanPath = (open, L = 50) => {
+    const l = L * (0.35 + 0.65 * open), w = l * Math.tan(rad(10 + 12 * open));
+    return `M${TIPX} -4.2L${TIPX + l} ${f(-3.2 - w)}Q${f(TIPX + l + 7)} -3.2 ${TIPX + l} ${f(-3.2 + w)}L${TIPX} -2.2Z`;
+  };
+  // Drops fly off the fan's edge and fall away.
+  const dropsLive = (g, n, live) => Array.from({ length: n }, (_, i) => ({ el: el('circle', { r: f(2 + 1.4 * hash(i + 3)), fill: DROP }, g), a: (hash(i) - 0.5) * 0.5, s: 0.7 + 0.6 * hash(i + 9), ph: hash(i + 20) }));
+  const gunRun = (svg, G) => {
+    const rig = svg.querySelector('.rig'), fan = svg.querySelectorAll('.fan'), trig = svg.querySelector('.trig'), mist = svg.querySelector('.mist');
+    const drops = dropsLive(svg.querySelector('.drops'), 12);
+    const st = { open: G.rest, openTo: G.rest, aim: 0, aimTo: 0, sq: 0, sqTo: 0, dr: 0, drTo: 0, t: 0, ph: 0, live: false };
+    const draw = () => {
+      rig.setAttribute('transform', `translate(${G.p[0]} ${G.p[1]}) rotate(${f(G.ang + st.aim)}) scale(${G.k})`);
+      const d = fanPath(st.open);
+      fan.forEach(e => e.setAttribute('d', d));
+      trig.setAttribute('transform', `rotate(${f(-16 * st.sq)} -9 4)`);
+      const l = 50 * (0.35 + 0.65 * st.open);
+      mist.setAttribute('cx', f(TIPX + l)); mist.setAttribute('rx', f(6 + 10 * st.open)); mist.setAttribute('ry', f(5 + 9 * st.open));
+      mist.setAttribute('opacity', f(0.35 + 0.5 * st.dr));
+      for (const p of drops) {
+        const q = (st.ph * p.s + p.ph) % 1, r = TIPX + l * 0.7 + q * 30;
+        p.el.setAttribute('cx', f(r)); p.el.setAttribute('cy', f(-3.2 + p.a * (l + q * 30) + q * q * 14));
+        p.el.setAttribute('opacity', f(st.dr * (1 - q) * 0.95));
+      }
+    };
+    const loop = clock(time => {
+      const dt = Math.min(0.1, time - (st.t || time)); st.t = time;
+      for (const k of ['open', 'aim', 'sq', 'dr']) st[k] += (st[k + 'To'] - st[k]) * 0.14;
+      st.ph += dt * 1.6;
+      draw();
+      if (!st.live && Math.abs(st.open - G.rest) + Math.abs(st.aim) + st.sq + st.dr < 0.01) { Object.assign(st, { open: G.rest, aim: 0, sq: 0, dr: 0 }); draw(); loop.stop(); }
+    });
+    draw();
+    return {
+      enter(p) { st.live = true; st.openTo = 1; st.sqTo = 1; st.drTo = 1; loop.start(); if (p) this.move(p); },
+      // The pointer aims the lance: higher in the tile tips it up.
+      move(p) { if (p) st.aimTo = clamp((p[1] - 64) / 44, -1, 1) * 16; },
+      leave() { st.live = false; st.openTo = G.rest; st.aimTo = 0; st.sqTo = 0; st.drTo = 0; loop.start(); },
+    };
+  };
+  const GA = { p: [42, 50], ang: 40, k: 0.74, rest: 0.7 };
+  DIRS.push({
+    l: 'A', name: 'Shaded object', fit: true,
+    idea: 'The trigger gun itself, big and free: a washer-yellow body with a black rubber grip and trigger, a steel lance, the green nozzle, and a flat fan of water out of the tip, misting at its end. Hover squeezes the trigger: the fan opens wide and drops fly off its edge. The pointer aims the lance up and down. Leave lets go; the fan drops back to a trickle and the icon stops.',
+    art(svg, u) {
+      svg.innerHTML = `<defs>${defsAll(u)}</defs><g class="fit">
+        <g class="rig">
+          <ellipse class="mist" cy="-3.2" fill="url(#${u}halo)" filter="url(#${u}h)"/>
+          <path class="fan" fill="url(#${u}water)"/>
+          <path class="fan" fill="url(#${u}lit)" opacity="0.6"/>
+          ${gunMarkup(u)}
+          <g class="drops"></g>
+        </g></g>`;
+      return gunRun(svg, GA);
+    },
+    emblem: `${EMB_HEAD}<g transform="translate(${GA.p[0]} ${GA.p[1]}) rotate(${GA.ang}) scale(${GA.k})"><path d="${fanPath(1)}" fill="#9a9a9a"/><path d="M-29.5 38Q-29.5 47 -38 50" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><rect x="-35" y="33" width="11" height="6" fill="#fff"/><rect x="7" y="-7.6" width="48" height="9.2" rx="2" fill="#fff"/><path d="${GUN_BODY}" fill="#fff"/><path d="M-2 4Q-2 15 -10 17L-17.6 17" fill="none" stroke="#fff" stroke-width="3.4"/><path d="${GUN_TRIG}" fill="#fff"/></g></svg>`,
+  });
+
+  /* ---------- the machine: a yellow pressure washer on two wheels ---------- */
+  const M_BODY = 'M34 88L30 44Q30 31 43 30H85Q98 31 98 44L94 88Z';
+  const machineRun = (svg) => {
+    const hull = svg.querySelector('.hull'), needle = svg.querySelector('.needle'), reel = svg.querySelector('.reel'), fan = svg.querySelectorAll('.mfan'), drops = dropsLive(svg.querySelector('.mdrops'), 9);
+    const st = { p: 0, pTo: 0, v: 0, run: 0, runTo: 0, t: 0, ph: 0, rl: 0, live: false, push: 0 };
+    const draw = () => {
+      const j = st.run * 0.7;
+      hull.setAttribute('transform', `translate(${f(j * sin(st.t * 61))} ${f(j * sin(st.t * 47 + 1))})`);
+      needle.setAttribute('transform', `rotate(${f(-125 + 200 * st.p)} 64 60)`);
+      reel.setAttribute('transform', `rotate(${f(st.rl)} 103 60)`);
+      const l = 4 + 18 * st.run;
+      fan.forEach(e => e.setAttribute('d', `M25 24L${f(25 - l * 0.45)} ${f(24 - l)}Q25 ${f(24 - l - 5)} ${f(25 + l * 0.45)} ${f(24 - l)}Z`));
+      fan.forEach(e => e.setAttribute('opacity', f(0.25 + 0.75 * st.run)));
+      for (const p of drops) {
+        const q = (st.ph * p.s + p.ph) % 1;
+        p.el.setAttribute('cx', f(25 + p.a * 40 * q)); p.el.setAttribute('cy', f(24 - l - q * 14 + q * q * 18));
+        p.el.setAttribute('opacity', f(st.run * (1 - q)));
+      }
+    };
+    const loop = clock(time => {
+      const dt = Math.min(0.1, time - (st.t || time)); st.t = time;
+      // The needle is a spring: it overshoots, then settles on the pressure.
+      st.v += ((st.pTo - st.p) * 90 - st.v * 9) * dt; st.p += st.v * dt;
+      st.run += (st.runTo - st.run) * 0.12; st.ph += dt * 1.5; st.rl += dt * 160 * st.run;
+      draw();
+      if (!st.live && st.run < 0.01 && Math.abs(st.p) + Math.abs(st.v) < 0.01) { Object.assign(st, { p: 0, v: 0, run: 0 }); draw(); loop.stop(); }
+    });
+    draw();
+    return {
+      enter(p) { st.live = true; st.pTo = 0.82; st.runTo = 1; loop.start(); if (p) this.move(p); },
+      // The pointer's height sets the pressure.
+      move(p) { if (p && st.live) st.pTo = clamp(0.95 - (p[1] - 20) / 110, 0.45, 1); },
+      leave() { st.live = false; st.pTo = 0; st.runTo = 0; loop.start(); },
+    };
+  };
+  const wheel = (u, cx) => `<circle cx="${cx}" cy="98" r="13" fill="url(#${u}dark)"/><circle cx="${cx}" cy="98" r="13" fill="url(#${u}lit)"/><circle cx="${cx}" cy="98" r="5.5" fill="url(#${u}steel)"/>`;
+  DIRS.push({
+    l: 'B', name: 'Shaded object', fit: true,
+    idea: 'The machine itself: a washer-yellow housing on two black wheels, a carry handle, a pressure gauge on the black front panel, a hose reel on its side and the lance clipped on the left. Hover starts the motor: the body hums, the gauge needle swings up past the mark and settles, the reel turns and the lance spits a fan of water. The pointer\'s height sets the pressure. Leave stops the motor; the needle falls back.',
+    art(svg, u) {
+      svg.innerHTML = `<defs>${defsAll(u)}</defs><g class="fit">
+        <ellipse cx="64" cy="110" rx="44" ry="5" fill="oklch(0.05 0.01 290)" opacity="0.5" filter="url(#${u}h)"/>
+        ${wheel(u, 40)}${wheel(u, 88)}
+        <g class="hull">
+          <path class="mfan" fill="url(#${u}water)" transform="rotate(-90 25 24)" style="transform-box: view-box"/>
+          <g class="mdrops"></g>
+          <rect x="22.5" y="30" width="5" height="54" rx="2.5" fill="url(#${u}steel)"/>
+          <path d="M21 24H29L30 31H20Z" fill="url(#${u}tip)"/>
+          <rect x="20" y="44" width="10" height="6" rx="2" fill="url(#${u}dark)"/><rect x="20" y="70" width="10" height="6" rx="2" fill="url(#${u}dark)"/>
+          <path d="M44 32L46 14Q47 8 53 8H75Q81 8 82 14L84 32" fill="none" stroke="url(#${u}dark)" stroke-width="6.5" stroke-linecap="round"/>
+          <rect x="30" y="84" width="68" height="10" rx="4" fill="url(#${u}dark)"/>
+          ${body(M_BODY, u, 'yel')}
+          <rect x="42" y="46" width="44" height="34" rx="6" fill="url(#${u}dark)"/>
+          <circle cx="64" cy="60" r="10.5" fill="oklch(0.96 0.012 90)" stroke="url(#${u}steel)" stroke-width="2.6"/>
+          <path d="M57 66A9 9 0 0 1 56 55" fill="none" stroke="oklch(0.62 0.17 145)" stroke-width="2.6"/>
+          <path d="M71 54A9 9 0 0 1 72 64" fill="none" stroke="oklch(0.6 0.2 28)" stroke-width="2.6"/>
+          <path class="needle" d="M64 61.6L71.5 60L64 58.4Z" fill="oklch(0.55 0.2 28)"/>
+          <circle cx="64" cy="60" r="2.2" fill="url(#${u}dark)"/>
+          <rect x="49" y="73" width="8" height="3.4" rx="1.7" fill="oklch(0.12 0.01 260)"/><rect x="60" y="73" width="8" height="3.4" rx="1.7" fill="oklch(0.12 0.01 260)"/><rect x="71" y="73" width="8" height="3.4" rx="1.7" fill="oklch(0.12 0.01 260)"/>
+          <g class="reel"><circle cx="103" cy="60" r="14" fill="url(#${u}dark)"/>
+            <circle cx="103" cy="60" r="10.5" fill="none" stroke="oklch(0.33 0.012 260)" stroke-width="3"/>
+            <circle cx="103" cy="60" r="6" fill="url(#${u}yel)"/><rect x="101.5" y="46" width="3" height="10" rx="1.5" fill="url(#${u}steel)"/></g>
+          <circle cx="103" cy="60" r="14" fill="url(#${u}lit)"/>
+        </g></g>`;
+      return machineRun(svg);
+    },
+    emblem: `${EMB_HEAD}<circle cx="40" cy="98" r="13" fill="#fff"/><circle cx="88" cy="98" r="13" fill="#fff"/><path d="M44 32L46 14Q47 8 53 8H75Q81 8 82 14L84 32" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><rect x="30" y="84" width="68" height="10" rx="4" fill="#fff"/><path d="${M_BODY}" fill="#fff"/><circle cx="103" cy="60" r="14" fill="#fff"/><rect x="22.5" y="24" width="5" height="60" fill="#fff"/><circle cx="64" cy="60" r="10.5" fill="#777"/></svg>`,
+  });
+
+  /* ---------- D: the patio as an isometric block ---------- */
+  const CY = 86, HALF = 31, T = 16;
+  const iso = (gx, gy) => [64 + (gx - gy) * 0.866, CY + (gx + gy) * 0.5];
+  const ISO = `matrix(0.866 0.5 -0.866 0.5 64 ${CY})`;
+  const Dt = [[-HALF, -HALF], [HALF, -HALF], [HALF, HALF], [-HALF, HALF]].map(([x, y]) => iso(x, y));
+  const [Nn, E, S, W] = Dt;
+  const down = p => [p[0], p[1] + T];
+  const SY = 2, SW = 21, X0 = -HALF - 4, X1 = HALF + 4;
+  const blockRun = (svg) => {
+    const cut = svg.querySelectorAll('.cut'), jet = svg.querySelector('.jet'), jfan = svg.querySelector('.jfan'), drops = dropsLive(svg.querySelector('.jdrops'), 10);
+    const st = { t: 0.62, tTo: 0.62, dr: 0, drTo: 0, clk: 0, ph: 0, live: false };
+    const draw = () => {
+      const L = X1 - X0, gx = X0 + L * st.t;
+      cut.forEach(e => e.setAttribute('stroke-dasharray', `${f(L * st.t)} 999`));
+      const g1 = iso(gx, SY - SW / 2), g2 = iso(gx, SY + SW / 2), h = iso(gx, SY), tip = [h[0] + 9, h[1] - 30];
+      jfan.setAttribute('d', `M${f(tip[0] - 1)} ${f(tip[1])}L${f(g1[0])} ${f(g1[1])}L${f(g2[0])} ${f(g2[1])}L${f(tip[0] + 1)} ${f(tip[1])}Z`);
+      jet.setAttribute('transform', `translate(${f(tip[0])} ${f(tip[1])})`);
+      for (const p of drops) {
+        const q = (st.ph * p.s + p.ph) % 1, b = iso(gx, SY + (p.a * 2) * SW);
+        p.el.setAttribute('cx', f(b[0] - 4 - q * 14)); p.el.setAttribute('cy', f(b[1] - q * 12 + q * q * 14));
+        p.el.setAttribute('opacity', f(st.dr * (1 - q)));
+      }
+    };
+    const loop = clock(time => {
+      const dt = Math.min(0.1, time - (st.t0 || time)); st.t0 = time;
+      st.t += (st.tTo - st.t) * (st.live ? 0.12 : 0.04); st.dr += (st.drTo - st.dr) * 0.15; st.ph += dt * 1.7;
+      draw();
+      if (!st.live && Math.abs(st.t - 0.62) + st.dr < 0.005) { Object.assign(st, { t: 0.62, dr: 0 }); draw(); loop.stop(); }
+    });
+    draw();
+    return {
+      enter(p) { st.live = true; st.drTo = 1; loop.start(); if (p) this.move(p); },
+      // The pointer drags the jet along the stripe; the cut follows it.
+      move(p) { if (p && st.live) st.tTo = clamp((p[0] - 30) / 76, 0.12, 1); },
+      // The grime grows back over the new cut.
+      leave() { st.live = false; st.tTo = 0.62; st.drTo = 0; loop.start(); },
+    };
+  };
+  const blotch = Array.from({ length: 14 }, (_, i) => `<circle cx="${f((hash(i) - 0.5) * 54)}" cy="${f((hash(i + 40) - 0.5) * 54)}" r="${f(4 + 6 * hash(i + 80))}" fill="${i % 3 ? GRIME2 : MOSS}" opacity="${i % 3 ? 0.8 : 0.55}"/>`).join('');
+  DIRS.push({
+    l: 'D', name: 'Isometric block', fit: true,
+    idea: 'The patio is the block: warm brick under dark olive grime and moss on top, brick on the faces, a rim on the top edges. The jet stands over it, its fan cutting one clean, wet stripe through the grime. Hover opens the jet: drops fly, and the pointer drags it along the stripe, cutting further. Leave shuts it; the grime grows back over the new cut.',
+    art(svg, u) {
+      svg.innerHTML = `<defs>${defsAll(u)}
+          <pattern id="${u}brk" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="${MORTAR}"/><rect x="0.6" y="0.6" width="10.8" height="4.8" rx="0.6" fill="${BRICK}"/><rect x="-5.4" y="6.6" width="10.8" height="4.8" rx="0.6" fill="oklch(0.6 0.15 34)"/><rect x="6.6" y="6.6" width="10.8" height="4.8" rx="0.6" fill="oklch(0.6 0.15 34)"/></pattern>
+          <clipPath id="${u}top"><rect x="${-HALF}" y="${-HALF}" width="${2 * HALF}" height="${2 * HALF}"/></clipPath>
+          <mask id="${u}mk" maskUnits="userSpaceOnUse" x="-40" y="-40" width="80" height="80"><rect x="-40" y="-40" width="80" height="80" fill="#fff"/><path class="cut" d="M${X0} ${SY}H${X1}" stroke="#000" stroke-width="${SW}" fill="none"/></mask></defs>
+        <g class="fit">
+        <path d="${poly([E, S, W, down(W), down(S), down(E)])}" fill="oklch(0.05 0.01 290)" opacity="0.5" filter="url(#${u}h)" transform="translate(0 4)"/>
+        <path d="${poly([W, S, down(S), down(W)])}" fill="oklch(0.56 0.13 40)"/>
+        <path d="${poly([S, E, down(E), down(S)])}" fill="oklch(0.38 0.1 36)"/>
+        <g transform="${ISO}" clip-path="url(#${u}top)">
+          <rect x="${-HALF}" y="${-HALF}" width="${2 * HALF}" height="${2 * HALF}" fill="url(#${u}brk)"/>
+          <g mask="url(#${u}mk)"><rect x="${-HALF}" y="${-HALF}" width="${2 * HALF}" height="${2 * HALF}" fill="${GRIME}"/>${blotch}</g>
+          <path class="cut" d="M${X0} ${SY}H${X1}" stroke="oklch(0.97 0.05 85)" stroke-opacity="0.3" stroke-width="${SW}" fill="none"/>
+        </g>
+        <path d="${poly(Dt)}" fill="url(#${u}lit)"/>
+        <path d="M${f(W[0])} ${f(W[1])}L${f(Nn[0])} ${f(Nn[1])}L${f(E[0])} ${f(E[1])}" stroke="#fff" stroke-opacity="0.3" stroke-width="2" fill="none" stroke-linejoin="round"/>
+        <path d="M${f(W[0])} ${f(W[1])}L${f(S[0])} ${f(S[1])}L${f(E[0])} ${f(E[1])}" stroke="#fff" stroke-opacity="0.6" stroke-width="2" fill="none" stroke-linejoin="round"/>
+        <path class="jfan" fill="url(#${u}water)" opacity="0.9" style="fill: oklch(0.96 0.05 215 / 0.82)"/>
+        <g class="jdrops"></g>
+        <g class="jet"><g transform="rotate(-62) translate(-2 -2.6)">
+          <path d="M-4 -4H6V4H-4L-8 1.6V-1.6Z" fill="url(#${u}tip)"/>
+          <rect x="4" y="-3" width="30" height="6" rx="3" fill="url(#${u}steel)"/>
+          <rect x="32" y="-7" width="20" height="14" rx="4" fill="url(#${u}yel)"/><rect x="32" y="-7" width="20" height="14" rx="4" fill="url(#${u}lit)"/>
+        </g></g>
+        </g>`;
+      return blockRun(svg);
+    },
+    emblem: `${EMB_HEAD}<path d="${poly([W, S, down(S), down(W)])}" fill="#5a5a5a"/><path d="${poly([S, E, down(E), down(S)])}" fill="#3a3a3a"/><path d="${poly(Dt)}" fill="#8a8a8a"/><path d="${poly([iso(X0, SY - SW / 2), iso(X0 + (X1 - X0) * 0.62, SY - SW / 2), iso(X0 + (X1 - X0) * 0.62, SY + SW / 2), iso(X0, SY + SW / 2)])}" fill="#fff"/></svg>`,
+  });
+
+  // This round keeps its own cards; B shows as round 4's A.
+  const KEEP = { Current: 'Current', A: 'A', D: 'D' };
+  for (let i = DIRS.length - 1; i >= 0; i--) { if (!KEEP[DIRS[i].l]) DIRS.splice(i, 1); else DIRS[i].l = KEEP[DIRS[i].l]; }
+  /* ================= Gallery ================= */
+  const NAME = 'Pressure washer';
+  // Every icon is framed to its drawing, so its long side fills 110 of 128.
+  const fitIcon = (svg, box) => {
+    if (!box) return;
+    const side = Math.max(box[2], box[3]), size = (side * 128) / 110, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2;
+    svg.setAttribute('viewBox', `${f(cx - size / 2)} ${f(cy - size / 2)} ${f(size)} ${f(size)}`);
+  };
+  const local = (svg, e) => {
+    const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+    return [v.x + ((e.clientX - r.left) / r.width) * v.width, v.y + ((e.clientY - r.top) / r.height) * v.height];
+  };
+  const out = document.getElementById('out');
+  const sec = document.createElement('section');
+  sec.id = 'row-washer';
+  sec.innerHTML = `<h2>${NAME}</h2><div class="row"></div>`;
+  out.append(sec);
+  let uid = 0;
+  window.EMBLEMS = {};
+  for (const D of DIRS) {
+    const file = `washer${ROUND}-${D.l.toLowerCase()}`;
+    // The emblem rides in the page, so it also shows from a file.
+    if (D.emblem) window.EMBLEMS[file] = D.emblem;
+    const url = D.emblem ? `'data:image/svg+xml,${encodeURIComponent(D.emblem)}'` : '';
+    const card = document.createElement('article');
+    card.className = 'dir';
+    card.id = file;
+    card.innerHTML = `<header>${D.l === 'Current' ? `<b>${D.l}</b>` : `<b>${D.l}</b><span>· ${D.name}</span>`}</header>
+      <div class="tile t256 big" tabindex="0" aria-label="${NAME} ${D.l}, 256"></div>
+      <div class="icons"><div class="tile t128" tabindex="0" aria-label="${NAME} ${D.l}, 128"></div><div class="tile t64" tabindex="0" aria-label="${NAME} ${D.l}, 64"></div></div>
+      ${url ? `<div class="emb"><div class="flash"><i style="--emblem: url(${url})"></i></div><div class="glass"><i style="--emblem: url(${url})"></i></div></div>` : ''}
+      ${D.idea ? `<p class="idea">${D.idea}</p>` : ''}`;
+    sec.querySelector('.row').append(card);
+    card.querySelectorAll('.tile').forEach(tileEl => {
+      const svg = el('svg', { viewBox: '0 0 128 128', 'aria-hidden': 'true' }, tileEl);
+      const c = D.art(svg, `u${++uid}`);
+      if (D.fit) { const b = svg.querySelector('.fit').getBBox(); fitIcon(svg, [b.x, b.y, b.width, b.height]); } else fitIcon(svg, D.box);
+      if (reduce) return;
+      tileEl.addEventListener('pointerenter', e => c.enter(local(svg, e)));
+      tileEl.addEventListener('pointermove', e => c.move(local(svg, e)));
+      tileEl.addEventListener('pointerleave', () => c.leave());
+      tileEl.addEventListener('focus', () => c.enter(null));
+      tileEl.addEventListener('blur', () => c.leave());
+    });
+  }
+  // A dump page lists the emblems for export.
+  if (new URLSearchParams(location.search).has('dump')) {
+    const pre = document.createElement('pre');
+    pre.id = 'dump';
+    pre.textContent = JSON.stringify(window.EMBLEMS);
+    document.body.append(pre);
+  }
+})();
+</script>
+</body>
+</html>
