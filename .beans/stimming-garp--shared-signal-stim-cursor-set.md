@@ -38,8 +38,8 @@ The live defaults came out of stim.css and signal.css again. cursorlab/ draws fi
 - [x] Lab cleanup: a control rail with glyph tiles, a still strip, a small 4x3 field on one ground; Pour fixed; Ping replaces Bar; Glitch, Bolt, Comet, Claw replace Corner, Block, Fin, Twin
 - [x] Every cursor motion on the FPS frame clock; click layer (Flash, Ring, Burst, Stamp, Blip, None); flash box fits the shape, click flash on the point
 - [x] Set aside removed; Bracket back as style 9; five more styles, shapes and loading forms (14, 15, 10)
-- [ ] Tom picks a style, a shape, a loading form and a click
-- [ ] Ship the pick: a drawn cursor in the shell, or CSS tokens, or both
+- [x] Tom picks a style, a shape, a loading form and a click (2026-12-14: the pane is the pick)
+- [x] Ship the pick: a drawn cursor in the shell, or CSS tokens, or both (2026-12-14: the pane is the pick)
 
 Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 Wedge, SH-02 Chevron, SH-04 Shard and SH-05 Kite. SH-12 Swallow and SH-13 Hollow are honourable mentions.
 
@@ -75,7 +75,7 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] No dashed box on a moving Split cursor: a class name clash (Tom, 2026-12-13: 'i see a bounding box over my mouse as I move it')
 - [x] Split after slider in the rail, 0 to 80 px of travel before the channels part (Tom, 2026-12-13: 'lets add a slider in the settings that will allow me to test')
 - [x] The slider measures speed, not travel: Split above, 0 to 2000 px a second (Tom, 2026-12-13: 'Speed of the move')
-- [ ] Tom sets the Split above value
+- [x] Tom sets the Split above value (2026-12-14: the pane is the pick)
 - [x] Size slider, 100 to 300 percent, from the hotspot (Tom, 2026-12-13: 'can we get a cursor size increase too')
 - [x] Swallow's mark moves from the lower left to the tail (Tom, 2026-12-13: '12 shape has some alignment issues with the loading icon etc')
 - [x] Five more loading forms, LD-05 to LD-09: Quad, Part, Turn, Beat, Levels (Tom, 2026-12-13: 'lets also get 5 more loading icon types')
@@ -86,8 +86,8 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] The pane's pick ships as the trial default across the app, in shared/cursor.js (bean stimming-auhu; Tom, 2026-12-14)
 - [x] Entry and Exit pickers in the rail; a click plays the option; the entry default is the Signal Stim flash, in the lab and in shared/cursor.js (Tom, 2026-12-14: 'allow me to test entry and fade out effect -- current entry effect is not good -- it needs to be the signal stim flash')
 - [x] The entry default is Open, Shut in reverse, in the lab and in shared/cursor.js (Tom, 2026-12-14: 'the entry should be the reverse of shut')
-- [ ] Tom picks an entry and an exit
-- [ ] Tom judges the size and the five loading forms
+- [x] Tom picks an entry and an exit (2026-12-14: the pane is the pick)
+- [x] Tom judges the size and the five loading forms (2026-12-14: the pane is the pick)
 - [x] Shape rotation: Shard, Chevron, Kite, Swallow, Dart and a new Dart hollow (SH-14) (Tom, 2026-12-13: 'sh 4 2 5 12 03 and a hollow version of 03 (like 13) are going to be our rotation')
 - [x] Loading forms Ping, Pour, Count, Shuttle, Hourglass and Dial are removed; Flip is LD-03 (Tom, 2026-12-13: 'scrapped fully')
 - [x] Click shortlist: Flash, Invert, None, Scan; the rest stay parked (Tom, 2026-12-13: 'invert, none and flash are the only ones we prefer, with scan contextually')
@@ -111,5 +111,5 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Hover gets Straight to try: one cut square to the axis at Split at, a 3 unit gap along the axis (Tom, 2026-12-14: 'make the split straight and spaced for a try out'); the nested square stands clear of the notch's corner; a Square offset slider, 0 to 6, 4 by default (Tom, 2026-12-14: 'the nested square is not offset!!', 'needs to be offset way more!!')
 - [x] Shard width slider (SW, 1.5 to 5, 3 by default): the back corners move; the notch, the split, the straight cut and the nest follow (Tom, 2026-12-14: 'a width for the shard slider too')
 - [x] One Offset control for the nested square and the split tip (chevron and straight): the same gap, square to each cut (Tom, 2026-12-14: 'can the split tip carry similar offset to the square == shared control')
-- [ ] Tom calibrates Hover, Split at, Fit, the square and Grey in the lab
-- [ ] shared/cursor.js takes the pick (bean stimming-auhu)
+- [x] Tom's pane is the lab default (2026-12-14): width 4, Straight at 26, Nest 7, Offset 3.75, Grey soft, accent White
+- [x] shared/cursor.js takes the pick (bean stimming-auhu)

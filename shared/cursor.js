@@ -1,6 +1,8 @@
 // The Signal Stim cursor, on trial across the project (Tom, 2026-12-14).
 // A CSS cursor image never animates, so the page draws the cursor.
 // The pick is from the cursor lab: Split, Shard, Flip, no click effect.
+// Shapes, Tom's pane of 2026-12-14: a straight split on pick and hover, the square nested
+// in a notch for loading and off, grey on pick and loading ("our current pane controls are the new default").
 // The cursor moves only on pointer events; idle, no frame work runs.
 // This file has no import, so it runs from stim.js and from the menu alike.
 (() => {
@@ -27,22 +29,52 @@
   const MUTED = 'rgb(150,146,166)';
   const CHANNELS = ['rgb(255,0,0)', 'rgb(0,255,0)', 'rgb(0,0,255)'];
   // Shard: the root points up and left; marks sit at AT.
-  const ROOT = '2,2 21,15 15,21';
+  // WIDE is the half width at its back: the back corners sit at 18 + WIDE and 18 - WIDE.
+  const WIDE = 4;
+  const SB = [18 + WIDE, 18 - WIDE];
+  const SC = [18 - WIDE, 18 + WIDE];
+  const ROOT = `2,2 ${SB} ${SC}`;
+  // One gap for the split and the nested square, in units.
+  const GAP = 3.75;
+  // The split: one cut square to the axis, where x + y is CUT.
+  const CUT = 26;
+  // The nest: a square notch in the back edge, its corner at (NOTCH, NOTCH); the square, NEST wide, stands GAP clear of it.
+  const NOTCH = 18 - WIDE + 0.4;
+  const NEST = 7;
+  // Grey: Off is grey whole; pick and loading take a soft grey root.
+  const SOFT = 'rgb(196,193,208)';
   const TIP = [2, 2];
   const AT = [19, 19];
   const MID = [16, 16];
 
   // ---------- SVG parts, 32 px box ----------
   const solid = (fill = W) => `fill="${fill}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="miter" paint-order="stroke"`;
-  const line = (d, c = '') => `<g class="fx ${c}"><path d="${d}" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="square"/><path d="${d}" fill="none" stroke="${W}" stroke-width="2" stroke-linecap="square"/></g>`;
+  const line = (d, c = '', col = W) => `<g class="fx ${c}"><path d="${d}" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="square"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="square"/></g>`;
   const box = (x, y, s, fill = W, c = '') => `<rect class="fx ${c}" x="${x}" y="${y}" width="${s}" height="${s}" ${solid(fill)}/>`;
-  const ring = (x, y, s) => `<g class="fx">${box(x, y, s)}<rect x="${x + 1.5}" y="${y + 1.5}" width="${s - 3}" height="${s - 3}" fill="${INK}"/></g>`;
+  const ring = (x, y, s, fill = W) => `<g class="fx">${box(x, y, s, fill)}<rect x="${x + 1.5}" y="${y + 1.5}" width="${s - 3}" height="${s - 3}" fill="${INK}"/></g>`;
   const corners = (a, b) => `M${a} ${a + 4} V${a} H${a + 4} M${b - 4} ${a} H${b} V${a + 4} M${b} ${b - 4} V${b} H${b - 4} M${a + 4} ${b} H${a} V${b - 4}`;
   const tips = r => `<g transform="rotate(${r} 16 16)"><polygon points="3,16 9,10.5 9,21.5" ${solid()}/><polygon points="29,16 23,10.5 23,21.5" ${solid()}/></g>`;
   const svg = body => `<svg width="32" height="32" viewBox="0 0 32 32">${body}</svg>`;
   const root = (fill = W) => `<polygon class="fx" points="${ROOT}" ${solid(fill)}/>`;
   // Flip: one square turns about its upright axis, white then grey.
   const flip = (x, y, s) => `<g class="fx flip">${box(x, y, s, W, 'ffa')}${box(x, y, s, MUTED, 'ffb')}</g>`;
+  const pt = p => p.map(v => +v.toFixed(2)).join(',');
+  // The Shard with a square notch in its back edge; its sides keep their full length.
+  const notched = (fill = W) => {
+    const r = 36 - NOTCH;
+    return `<polygon class="fx" points="2,2 ${SB} ${r},${NOTCH} ${NOTCH},${NOTCH} ${NOTCH},${r} ${SC}" ${solid(fill)}/>`;
+  };
+  // The nested square's corner.
+  const NX = NOTCH + GAP;
+  // A point on each Shard side where x + y is c.
+  const sides = c => { const t = (c - 4) / 32; return [[2 + (16 + WIDE) * t, 2 + (16 - WIDE) * t], [2 + (16 - WIDE) * t, 2 + (16 + WIDE) * t]]; };
+  // Pick and hover: the Shard split by one cut square to the axis; a press nearly shuts the gap.
+  const split = (fill, pressed) => {
+    const g = (pressed ? 0.6 : GAP) * Math.SQRT2;
+    const [a, b] = sides(CUT);
+    const [c, d] = sides(CUT + g);
+    return `<polygon class="fx ${pressed ? 'in' : 'pop'}" points="2,2 ${pt(a)} ${pt(b)}" ${solid(fill)}/><polygon class="fx" points="${pt(c)} ${SB} ${SC} ${pt(d)}" ${solid(fill)}/>`;
+  };
 
   // The state: a role, its variant, and the press.
   let role = 'default';
@@ -56,10 +88,10 @@
     if (tween) return tween;
     const [ax, ay] = AT;
     switch (role) {
-      case 'pointer': return [root() + box(ax, ay, 8, W, down ? '' : 'pop'), TIP];
+      case 'pointer': return [split(SOFT, down), TIP];
       case 'text': return [line('M11 6 H21 M16 6 V26 M11 26 H21', 'blink'), MID];
-      case 'disabled': return [`<g class="fx jolt">${root(MUTED)}${ring(ax, ay, 9)}${line(`M${ax + 2} ${ay + 7} L${ax + 7} ${ay + 2}`)}</g>`, TIP];
-      case 'progress': return [root() + flip(ax + 2, ay + 2, 9), TIP];
+      case 'disabled': return [`<g class="fx jolt">${notched(MUTED)}${ring(NX, NX, NEST, MUTED)}${line(`M${NX + 2} ${NX + NEST - 2} L${NX + NEST - 2} ${NX + 2}`, '', SOFT)}</g>`, TIP];
+      case 'progress': return [notched(SOFT) + flip(NX, NX, NEST), TIP];
       case 'wait': return [flip(8, 8, 16), MID];
       case 'help': return [root() + `<g class="fx pop">${line(`M${ax + 1.5} ${ay} H${ax + 8.5} V${ay + 4.5} H${ax + 5} V${ay + 7}`)}${box(ax + 4, ay + 10, 2)}</g>`, TIP];
       case 'crosshair': return [line('M16 4 V11 M16 21 V28 M4 16 H11 M21 16 H28', down ? 'in' : '') + box(15, 15, 2), MID];

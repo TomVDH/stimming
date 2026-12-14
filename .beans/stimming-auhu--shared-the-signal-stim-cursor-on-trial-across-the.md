@@ -21,3 +21,4 @@ The pick, read from the cursor lab pane: ST-05 Split, SH-04 Shard, LD-03 Flip, c
 Open after this: a Cursor group in shared/devrows.js; the lab and shared/cursor.js hold the engine twice.
 
 - [x] Size 1.1 and Split above 50 px a second (Tom, 2026-12-14: 'size 110, split above 50 px/s for now'); blend 3 and 12 fps were already the pick
+- [x] The lab pane's shapes (Tom, 2026-12-14: 'our current pane controls are the new default'): Shard width 4; pick and hover split by one straight cut at x + y 26; loading and off nest a 7 unit square in a notch in the back edge; one gap 3.75; soft grey on pick and loading; checked on Pop field

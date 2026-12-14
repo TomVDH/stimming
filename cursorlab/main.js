@@ -22,8 +22,9 @@ const MID = [16, 16];
 let tween = null;
 
 // The Shard's half width at its back, in units (Tom, 2026-12-14: "a width for the shard slider").
+// The defaults below are Tom's pane of 2026-12-14 ("our current pane controls are the new default").
 // Its back corners sit at (18 + SW, 18 - SW) and (18 - SW, 18 + SW).
-let SW = Math.max(1.5, Math.min(5, +(localStorage.getItem('cursorlab.width') ?? 3)));
+let SW = Math.max(1.5, Math.min(5, +(localStorage.getItem('cursorlab.width') ?? 4)));
 const SB = () => [18 + SW, 18 - SW];
 const SC = () => [18 - SW, 18 + SW];
 
@@ -62,20 +63,20 @@ const root = (fill = W, c = '') => ROOTS[shape].polys.map(p => poly(p, `class="f
 // The square stands out past the back edge, not deep in the body.
 const FITS = { beside: 'Beside', nest: 'Nest' };
 let nestFit = localStorage.getItem('cursorlab.fit');
-if (!(nestFit in FITS)) nestFit = 'beside';
+if (!(nestFit in FITS)) nestFit = 'nest';
 // Grey: Off is always grey; Soft also greys the root under pick and loading.
 const GREYS = { off: 'Off only', soft: 'Pick and loading' };
 let grey = localStorage.getItem('cursorlab.grey');
-if (!(grey in GREYS)) grey = 'off';
+if (!(grey in GREYS)) grey = 'soft';
 const SOFT = 'rgb(196,193,208)';
 // The nested square's side; it stays clear of the body at any size.
-let nestSize = Math.max(4, Math.min(7, +localStorage.getItem('cursorlab.nestsq') || 5.5));
+let nestSize = Math.max(4, Math.min(7, +localStorage.getItem('cursorlab.nestsq') || 7));
 const nested = () => nestFit === 'nest' && shape === 'shard';
 // The notch's corner (q, q) sits just behind the back corners' line (x or y 15).
 const NOTCH = () => 18 - SW + 0.4;
 // One gap for the nested square and the split tip (Tom, 2026-12-14: "similar offset to the square == shared control").
 // The square stands OFFSET clear of the notch's corner; the split's pieces stand OFFSET apart.
-let OFFSET = Math.max(0, Math.min(6, +(localStorage.getItem('cursorlab.offset') ?? 4)));
+let OFFSET = Math.max(0, Math.min(6, +(localStorage.getItem('cursorlab.offset') ?? 3.75)));
 const nest = () => ({ x: NOTCH() + OFFSET, s: nestSize, q: NOTCH() });
 // The Shard with a square notch cut into its back edge.
 function crook(fill = W, c = '') {
@@ -95,12 +96,12 @@ const spot = (dx, s0) => {
 // A cut across the Shard near its point; the point stands apart, a press shuts the gap.
 const HOVERS = { split: 'Split tip', straight: 'Straight', square: 'Square' };
 let hover = localStorage.getItem('cursorlab.hover');
-if (!(hover in HOVERS)) hover = 'split';
+if (!(hover in HOVERS)) hover = 'straight';
 // The cut follows the Shard (Tom, 2026-12-14: "have the chevron follow geometry of the shard").
 // Its arms run from an apex on the axis out through the Shard's back edge.
 // The front becomes a dart, the back a small shard whose tail stands past the edge; the gap is square to each arm.
 // The apex sits where x + y is CUT (the Split at slider).
-let CUT = Math.max(10, Math.min(28, +localStorage.getItem('cursorlab.apex') || 21));
+let CUT = Math.max(10, Math.min(28, +localStorage.getItem('cursorlab.apex') || 26));
 // Tom, 2026-12-14: "it cuts through the sides rather than the bottom", "protrude backwards".
 const INSET = 0.12;
 const TAIL = 7;
