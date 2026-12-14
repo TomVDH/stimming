@@ -34,6 +34,7 @@
     "backend.ts",
     "figures.ts",
     "wetglass-sim.ts",
+    "crtscreen.ts",
     "catalog/*.ts",
     "star/*.ts",
     "types/*.d.ts",

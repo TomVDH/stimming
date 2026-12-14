@@ -103,6 +103,8 @@ menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/
 menuEntries.push('shared/star/light.ts', 'shared/star/noise.ts', 'shared/star/tone.ts', 'shared/star/planck.ts', 'shared/star/rim.ts');
 // Screen light: SSGI, GTAO and SSR on three 0.186.1 nodes.
 menuEntries.push('shared/screenlight-tsl.ts');
+// CRT screen: a phosphor tube face for raw WebGL2.
+menuEntries.push('shared/crtscreen.ts');
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,

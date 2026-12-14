@@ -22,6 +22,8 @@ export const FX_PRESETS = {
   // Tom, 2026-12-13.
   window: { film: { fps: 30, blend: 0.08, shutter: 0.16, grain: 0.47, split: 0.71, hal: 1.13, dirt: 0, roll: 0 } },
   railgun: { film: {} },
+  // Sonar's red console: flat glass, a soft mask, one colour, a cable echo.
+  sonar: { crt: { warp: 0.016, fill: 1, fringe: 0.006, edge: 0.75, mask: 0.6, hud: 1.7, haloNear: 0.4, haloWide: 0.24, echo: 0.07, mono: 1, vig: 0.2, vigIn: 0.35, vigOut: 1.2, sheen: 0.006, ghost: 0.55 } },
 };
 
 /**

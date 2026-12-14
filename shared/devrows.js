@@ -16,6 +16,7 @@
 
 import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
+import { CRT } from './crtscreen.js';
 
 /**
  * One argument: key, label, low, high, step, module default, hint, call.
@@ -136,6 +137,28 @@ export const DEV_ROWS = {
     ['fog', 'Fog', 0, 1, 0.01, 0, 'Mist over the glass.'],
     ['grow', 'Fog patches', 0, 1, 0.01, 0, 'Mist patches creep in from the frame.'],
     ['scale', 'Drop scale', 0.1, 2, 0.001, 0.45, 'Lower makes bigger drops.'],
+  ] },
+  // CRT screen (crtscreen.ts): the tube face. Defaults are the Oscilloscope's.
+  crt: { group: 'CRT', rows: [
+    ['warp', 'Bulge', 0, 0.12, 0.001, CRT.warp, 'Barrel curve of the tube face.'],
+    ['fill', 'Fill corners', 0, 1, 1, CRT.fill, '1 stretches the face to the stage corners.'],
+    ['fringe', 'Colour fringe', 0, 0.03, 0.0005, CRT.fringe, 'Red and blue part toward the edge.'],
+    ['edge', 'Rim', 0.25, 4, 0.05, CRT.edge, 'Width of the dark rim round the face.'],
+    ['mask', 'Grille', 0, 1, 0.01, CRT.mask, 'Aperture grille strength.'],
+    ['scan', 'Scanlines', 0, 1, 0.01, CRT.scan, 'Scanline strength.'],
+    ['hud', 'HUD light', 0, 3, 0.01, CRT.hud, 'Brightness of the drawn labels.'],
+    ['haloNear', 'HUD halo', 0, 1, 0.01, CRT.haloNear, 'Close glow round the labels.'],
+    ['haloWide', 'HUD halo wide', 0, 1, 0.01, CRT.haloWide, 'Wide glow round the labels.'],
+    ['echo', 'Cable echo', 0, 0.3, 0.005, CRT.echo, 'A faint copy of the picture to the right.'],
+    ['mono', 'One colour', 0, 1, 1, CRT.mono, '1 for a one-colour phosphor.'],
+    ['vig', 'Corner falloff', 0, 1, 0.01, CRT.vig, 'How dark the corners get.'],
+    ['vigIn', 'Falloff start', 0, 2, 0.01, CRT.vigIn, 'Where the corners start to fall off.'],
+    ['vigOut', 'Falloff end', 0, 2, 0.01, CRT.vigOut, 'Where the falloff is full.'],
+    ['sheen', 'Sheen', 0, 0.05, 0.001, CRT.sheen, 'Dull reflection high on the left.'],
+    ['roll', 'Roll band', 0, 0.2, 0.005, CRT.roll, 'The band that rolls down the raster.'],
+    ['dust', 'Dust', 0, 3, 0.01, CRT.dust, 'Dust specks on the glass.'],
+    ['smudge', 'Smudges', 0, 3, 0.01, CRT.smudge, 'Smudges that spread the glow.'],
+    ['ghost', 'Ghosting', 0, 0.95, 0.01, CRT.ghost, 'Share of the last frame that trails.'],
   ] },
   // Probe cameras: each row is a value of the look, not a scale.
   // Picking a camera fills the rows with its preset (probeFlat in probecam.ts).

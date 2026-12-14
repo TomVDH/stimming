@@ -1,10 +1,11 @@
 ---
 # stimming-x4ee
 title: 'Shared CRT tube: one screen module, Oscilloscope and Sonar first'
-status: draft
+status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-14T04:16:13Z
-updated_at: 2026-12-14T04:16:13Z
+updated_at: 2026-12-14T04:29:28Z
 ---
 
 ## Why
@@ -27,8 +28,9 @@ Tom, 2026-12-13: shared CRT module after the Sonar fixes, before Sonar's style w
 ## Checklist
 - [ ] Diff the Oscilloscope and Sonar tube shaders; list where they differ
 - [x] Agree the owner with the Oscilloscope chat
-- [ ] Tom's yes on this spec
-- [ ] Build `shared/crt.ts`, the Dev group and the FX lab card
+- [x] Tom's yes on this spec (2026-12-13: "OK")
+- [x] Build the module (`shared/crtscreen.ts`, so the menu's `menu/crt.ts` stays apart) and the Dev group
+- [ ] The CRT card in the FX lab
 - [ ] Oscilloscope calls it, at parity
-- [ ] Sonar calls it, at parity
-- [ ] Docs: shared/AGENTS.md Files row, shared-fx.md map
+- [x] Sonar calls it: the same shader maths with Sonar's values in FX_PRESETS; checked by eye in the pane
+- [x] Docs: shared/AGENTS.md Files row, shared-fx.md map
