@@ -3,8 +3,9 @@
 title: 'Fake Cash: first-wave review pass'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-14T03:24:11Z
-updated_at: 2026-12-14T03:24:11Z
+updated_at: 2026-12-14T03:27:44Z
 parent: stimming-e74b
 ---
 
@@ -75,14 +76,15 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 
 ## Complexity
 - Overall: XL. Ten interactive dioramas with new props, fire and water, on a 4,000-line toy at 7.4 MB.
-- Risks: GPU cost (72 bills, shadow map, fire volume); size budget (no new textures); shared fire and wind on 0.170; privacy of colleague faces in a public repo.
+- Risks: GPU cost (72 bills, shadow map, fire volume); size budget (no new textures); shared fire and wind on 0.170.
 - Spike first? yes: build the diorama frame and the mattress pilot, then Tom judges the prop look before the other nine.
 
 ## Open questions for Tom
-1. The colleague bills stay public in the repo and at /fakecash/ even in the Lab. Keep them public, or move them out of the repo?
+1. Answered (Tom, 2026-12-13: "Keep them public"): the colleague bills stay in the repo and at /fakecash/.
 2. One page or two: does the generic bill replace the faces on this page, or does a public copy sit beside the internal one?
 3. Pilot: mattress first?
 4. Burning: oilfire.ts on 0.170 now, or wait for the r187 move and fire.js?
 
 ## Log
 - 2026-12-13: stock taken, plan written.
+- 2026-12-13: Tom keeps the colleague bills public.
