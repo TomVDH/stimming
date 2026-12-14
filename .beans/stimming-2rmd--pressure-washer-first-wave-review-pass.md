@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-14T00:48:39Z
+updated_at: 2026-12-14T00:54:06Z
 parent: stimming-e74b
 ---
 
@@ -49,7 +49,7 @@ Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Trop
 ## Boat deck rebuild
 
 - [ ] Reference photos: teak yacht decks
-- [ ] PBR pass: planks, caulking, kingplank
+- [x] PBR pass: planks, caulking, kingplank
 - [ ] Hidden picture: ask Tom
 - [ ] Grime that fits a deck
 - [ ] Tom signs off Boat deck
