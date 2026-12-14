@@ -348,7 +348,7 @@ function swirl(px, py, pz, amp) {
 /* ---------- sound: Tone.js voices on the shared audio kit ---------- */
 const LEAD = 0.004;
 const kit = audioKit({ keys: new Set([' ', 'Enter', 'f', 'F', 'ArrowLeft', 'ArrowRight']) });
-let T = null, V = null, toneLoad = null, humAt = 0, creakL = 0;
+let T = null, V = null, toneLoad = null, humAt = 0;
 const jit = x => 1 + (Math.random() * 2 - 1) * x;
 // The first live call loads Tone; the voices answer once it lands.
 function voices() {
@@ -367,37 +367,16 @@ function buildVoices() {
   for (const [f, db, type] of [[100, -6, 'sine'], [100.35, -12, 'sine'], [200, -16, 'sine'], [300, -28, 'triangle']]) {
     new T.Oscillator({ frequency: f, type, volume: db }).connect(hlp).start();
   }
-  // A stretching neck creaks: trembling noise in a narrow band.
-  const creak = new T.Gain(0).connect(kit.out);
-  const trem = new T.Tremolo({ frequency: 19, depth: 0.75 }).connect(creak).start();
-  const cf = new T.Filter({ type: 'bandpass', Q: 7, frequency: 240 }).connect(trem);
-  new T.Noise('pink').connect(cf).start();
-  // A moving lamp sloshes: brown noise through a moving lowpass.
-  const slosh = new T.Gain(0).connect(kit.out);
-  const sf = new T.Filter({ type: 'lowpass', frequency: 260, Q: 3 }).connect(slosh);
-  new T.Noise('brown').connect(sf).start();
-  return { hum, creak, cf, slosh, sf };
+  return { hum };
 }
 // The wax moves in silence: Tom wants no bouncy sounds, only the hum.
 function gloop() {}
 function thud() {}
-// Creak, slosh and hum follow the lamp each frame.
-function soundFrame(now, dt) {
+// The hum follows the heat; it is the only sound (Tom, 2026-12-13).
+function soundFrame(now) {
   if (!sound.on) return;
   const v = voices();
   if (!v) return;
-  let c = 0;
-  for (const b of blobs) {
-    if (!b.body || b.rejoin) continue;
-    c = Math.max(c, b.u * clamp((Math.abs(b.u - b.u0) / Math.max(dt, 1e-3)) * 1.5));
-    b.u0 = b.u;
-  }
-  creakL += (c - creakL) * (1 - Math.exp(-dt / 0.05));
-  v.creak.gain.rampTo(0.2 * creakL, 0.05);
-  v.cf.frequency.rampTo(200 + 260 * creakL, 0.05);
-  const sl = clamp(Math.abs(lamp.w) / 5 + Math.abs(pw) / 4 + Math.hypot(lamp.vx, lamp.vy) / 1.2 + LQ.E * 0.2);
-  v.slosh.gain.rampTo(0.55 * sl, 0.08);
-  v.sf.frequency.rampTo(180 + 420 * sl, 0.08);
   if (now - humAt > 250) {
     humAt = now;
     v.hum.gain.rampTo((0.015 + 0.024 * warm + 0.012 * fingers()) * heat, 0.35);
@@ -2649,7 +2628,7 @@ function frame(now) {
     dp = Math.max(dp, Math.abs(tp[i] - pal[i]));
   }
   render();
-  soundFrame(now, dt);
+  soundFrame(now);
   if (frames === 2) { canvas.classList.add('on'); stage('first-frame'); }
   // At rest the loop stops and the sound sleeps.
   if (heat === 0 && motion < 0.0015 && dp < 1e-3 && Math.abs(lt - light) < 1e-3 && !grabs.size && !lamp.tw && !view.tw) {
