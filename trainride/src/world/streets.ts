@@ -6,7 +6,7 @@ import { NOISE, TILE, f8, liveryAt, out, sstep, townAt } from './base.ts';
 import { LAND, OUTU } from './land.ts';
 import { HAZE } from '../sky/haze.ts';
 import { BEAMU, MOTORWAY, NB, ROADS } from './roads.ts';
-import { HIDE, PROPL, joinParts, placer, placers, propMesh } from '../props/kit.ts';
+import { HIDE, PROPL, joinParts, kind, placer, placers, propMesh } from '../props/kit.ts';
 import type { Part } from '../props/kit.ts';
 
 // Street lamps: a mast, an arm and a head at the kerb of the mapped roads, where a town is.
@@ -89,6 +89,7 @@ if (ROUTE.rd) {
     [new THREE.CylinderGeometry(0.045, 0.045, Math.hypot(2.0, 0.45), 6).rotateZ(rise - Math.PI / 2).translate(1.0, 12.0, 0), 2],
     [new THREE.BoxGeometry(0.85, 0.1, 0.32).rotateZ(rise).translate(2.0 + 0.38 * Math.cos(rise), 12.22 + 0.38 * Math.sin(rise), 0), 3],
   ];
+  kind('lamp');
   propMesh(joinParts([[box(0.14, 7, 0.14, 0, 3.5), 0], [box(1.7, 0.08, 0.08, 0.8, 7), 0], [box(0.7, 0.1, 0.26, 1.6, 6.95), 1], ...dutch]), lamps, /* glsl */`
   ${LAMP}
   void main() {
@@ -115,6 +116,7 @@ if (ROUTE.rd) {
     gl_FragColor = vec4(mix(c, hazeCol(normalize(vP - cameraPosition), vP), hazeAmt(vP)), 1.0);
   }`);
   // Part 0 is the glow at the head; part 1 is the pool on the ground.
+  kind('lamp');
   const glow = propMesh(joinParts([[new THREE.PlaneGeometry(2, 2), 0], [new THREE.PlaneGeometry(2, 2, 2, 2).rotateX(-Math.PI / 2), 1]]), lamps, /* glsl */`
   uniform float uScale, uDay;
   varying vec3 vU;
@@ -305,6 +307,7 @@ if (ROADS.length) {
     }`,
   }));
   body.frustumCulled = false;
+  body.name = 'car';
   out.add(body);
   // The lights. Part 0: the headlights. Part 1: the tail lights. Part 2: the beam on the road, in four strips.
   const P = [], T = [];
@@ -375,6 +378,7 @@ if (ROADS.length) {
   }));
   m.frustumCulled = false;
   m.renderOrder = 3;
+  m.name = 'car';
   out.add(m);
   // Each frame: the six cars nearest the eye lend their beams to the house walls.
   const best: number[][] = [];

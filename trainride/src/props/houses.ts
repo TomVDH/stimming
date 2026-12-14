@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ROUTE } from '../route/load.ts';
 import { NG, TILE, f8, rnd } from '../world/base.ts';
 import { BEAMU, NB } from '../world/roads.ts';
-import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
+import { HIDE, PW, joinParts, kind, placer, propMesh } from './kit.ts';
 
 {
   // Houses from OSM footprints (tools/buildings.py): Zurich's blocks, the shore villages, the farms.
@@ -93,6 +93,7 @@ import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
     [new THREE.BoxGeometry(1.1, 0.2, 1).translate(0.45, -0.1, 0), 3], [rail().rotateY(Math.PI / 2).translate(1, 0, 0.5), 4],
     [rail().translate(0, 0, 0.5), 5], [rail().translate(0, 0, -0.5), 5],
     [new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 6], [new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 7]]);
+  kind('house');
   propMesh(geo, houses, /* glsl */`
   uniform sampler2D tAt;
   varying vec3 vL;

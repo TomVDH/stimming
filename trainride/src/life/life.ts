@@ -5,7 +5,7 @@ import { ROUTE } from '../route/load.ts';
 import { NOISE, NT, S0, TB, TILE, f8, jOf, out, rnd } from '../world/base.ts';
 import { LAND, OUTU } from '../world/land.ts';
 import { HAZE } from '../sky/haze.ts';
-import { HIDE, PW, joinParts, placer, propMesh } from '../props/kit.ts';
+import { HIDE, PW, joinParts, kind, placer, propMesh } from '../props/kit.ts';
 import type { Part } from '../props/kit.ts';
 
 /* Life outside: boats on the lakes, birds in the air, a plane far off. */
@@ -157,11 +157,15 @@ vec3 boatAt(vec4 a, float t) {
     gl_FragColor = vec4(mix(c, hazeCol(normalize(vP - cameraPosition), vP), hazeAmt(vP)), 1.0);
   }`;
   const bu = { side: THREE.DoubleSide, uniforms: { tBo: { value: tBo } } };
+  kind('boat');
   propMesh(steamer, fleet, BVS, BFS, { ...bu, keep: w => w < 10 });
+  kind('boat');
   propMesh(sail, fleet, BVS, BFS, { ...bu, keep: w => w >= 10 && w < 20 });
+  kind('boat');
   propMesh(ferry, fleet, BVS, BFS, { ...bu, keep: w => w >= 20 });
   // A wake trails each steamer and the ferry: a pale wedge on the water that fades astern.
   const wake = joinParts([[new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), 0]]);
+  kind('boat');
   propMesh(wake, fleet, /* glsl */`
   uniform sampler2D tBo;
   uniform float uTime;

@@ -37,7 +37,17 @@ The chain runs: `state`, `setup`, `route/load`, then the outside, the line, the 
 | `bar.ts` | The bar and its settings, weather drift, keys |
 | `lineui.ts` | The Route strip |
 | `dev.ts` | `?dev` rows |
+| `sheet.ts` | `?sheet`: the object sheet. It draws each recurring object alone, from the ride's own meshes and shaders, on a turntable; `main.ts` starts it in place of the ride |
 | `main.ts` | The first compile and the start |
+
+## The object sheet
+
+- Open <http://localhost:8000/trainride/?sheet>; `?sheet=<kind id>` opens one kind; `&light=afternoon|evening|night|studio` sets the light.
+- It holds the train at a route metre (`S.hold`), hides every other object, and draws the outside scene with its own camera.
+- A placed prop (`props/kit.ts`) takes a name from `kind()`; the sheet finds its meshes by that name and fills one instance.
+- The page is a model bench after City lab (`citylab/index.html`): its button rows top left (Kind, Variant, Instance, Light, Turn, Swing), its floor disc and backdrops, its note bottom left. The shell's bar is hidden there.
+- A new recurring object gets an entry in `sheet.ts`; a new placed prop also gets a `kind()` line.
+- The sheet draws only on input and while the table turns; the ride's loop never starts there.
 
 ## Types
 

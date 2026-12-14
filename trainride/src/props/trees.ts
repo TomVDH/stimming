@@ -2,7 +2,7 @@
 import './kit.ts';
 import * as THREE from 'three';
 import { rnd } from '../world/base.ts';
-import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
+import { HIDE, PW, joinParts, kind, placer, propMesh } from './kit.ts';
 import type { Part } from './kit.ts';
 
 {
@@ -190,8 +190,11 @@ import type { Part } from './kit.ts';
     c *= mix(1.0, mix(0.5, 1.0, sunSide) * mix(0.7, 1.0, cav), uDay * step(0.5, vPart));`}
     gl_FragColor = vec4(mix(c, hazeCol(normalize(vP - cameraPosition), vP), hazeAmt(vP)), 1.0);
   }`;
+  kind('tree:leafy');
   propMesh(leafy, trees, treeVS(0, false), treeFS(0), { keep: w => w < 10 });
+  kind('tree:spruce');
   propMesh(spruce, trees, treeVS(1, false), treeFS(1), { keep: w => w >= 10 });
   const bush = crown.map(([r, x, y, z]) => [r, x, y - 1.2, z]);
+  kind('shrub');
   propMesh(withCards(joinParts(bush.map(([r, x, y, z]) => [new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 1, [0, 3.6, 0]]), 0.6), bush, [0, 3.6, 0]), shrubs, treeVS(0, true), treeFS(0));
 }

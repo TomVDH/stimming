@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-14T00:22:16Z
+updated_at: 2026-12-14T02:27:05Z
 parent: stimming-e74b
 ---
 
@@ -33,7 +33,8 @@ New content
 - [ ] Intercom: German-style announcements (Nächste Station, Wir kommen in X an). On hold: Tom, 2026-12-13: "leave the voice and intercom sign for now"
 - [x] Frietkot silhouettes on open platforms: station/people.ts; a town busy, a village less, a halt least, fewer at night
 - [x] Express: rushes through all stations, keeps going; exists as Tom describes (ride.ts nextStop), shared with Border Run
-- [ ] Contact sheet of all recurring geometry (Fable-led pass; order: Claude decides)
+- [x] Contact sheet of all recurring geometry: a model bench at ?sheet after City lab, 29 kinds (Fable-built; Tom, 2026-12-13: "Commit it")
+- [ ] Fidelity upgrades picked from the bench
 
 Own bean, Tom's yes first
 - [ ] Star Chart filmic filters and tone mapping, shared with Border Run (shared/)

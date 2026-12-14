@@ -121,6 +121,7 @@ function strip(geo: THREE.BufferGeometry, w: number, cy: number, add: boolean, o
   }));
   m.frustumCulled = false;
   m.renderOrder = order;
+  m.name = 'mast';
   out.add(m);
 }
 // A box shape convolved with the motion box: a trapezoid of cover.
