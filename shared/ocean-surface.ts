@@ -281,6 +281,8 @@ ${opts.fine
   float caps = fold * mix(0.3, 1.0, upper) * ${opts.fine ? 'uFoamLull' : 'uFoamCrest'} + memory * 0.45 * uFoamLull;
   // Lull foam shows only where the simulated sea has foam, so it follows its curves.
   float onSim = smoothstep(0.05, 0.45, memory + 0.6 * fold);
+  // A roller's cap breaks only where the sea's own peaks ride its crest, never as a bar.
+  float onPeak = smoothstep(0.2, 0.6, 0.5 * upper + fold + memory);
   // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
   // fluidL <= 1 disables the fluid (FX lab): keep the procedural trail everywhere.
   vec2 fu = vP / ${Math.max(2, fluidL).toFixed(1)} + 0.5;
@@ -289,7 +291,7 @@ ${opts.fine
   // With a foam field the roller foam is the simulated dye where the field reaches, and the analytic trail beyond.
 ${fg.read}  // Roller caps are crest foam. The rollers draw no trail: a straight band reads false.
   // The field's laid foam is lull foam, held to where the sea itself has foam.
-  float rollers = mix(uBreak * sp.x * 0.9 * uFoamCrest, fdye * 0.9 * onSim * uFoamLull, fcov) * (1.0 - inFluid);
+  float rollers = mix(uBreak * sp.x * onPeak * 0.9 * uFoamCrest, fdye * 0.9 * onSim * uFoamLull, fcov) * (1.0 - inFluid);
   float amount = clamp(rollers + caps * uFoam, 0.0, 1.05);
 ${host?.shore ? '  amount *= shoreK(vP);\n' : ''}  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
   // Code red: the wind tears the foam into long spume streaks over the whole sea.
