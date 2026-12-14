@@ -257,6 +257,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const IDLE = 3000;
 
 let look = 'flash';
+// The last Style pick; a Legacy pick clicked again returns to it.
+let lastStyle = localStorage.getItem('cursorlab.style') || 'flash';
 let role = 'default';
 let target = null;
 let down = false;
@@ -599,6 +601,7 @@ function paint() {
 function setLook(id) {
   look = id;
   localStorage.setItem('cursorlab.look', id);
+  if (!LEGACY.includes(id)) { lastStyle = id; localStorage.setItem('cursorlab.style', id); }
   const L = LOOKS[id];
   doc.classList.toggle('cl-on', !!L);
   key = '';
@@ -730,15 +733,16 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.keep) {
     const id = b.dataset.keep;
-    const v = document.getElementById(id).querySelector('[aria-pressed="true"]')?.dataset[LISTS[id]];
+    const v = document.getElementById(id).closest('section').querySelector('.grp [aria-pressed="true"]')?.dataset[LISTS[id]];
     const set = new Set(kept[id] || []);
     if (!set.delete(v)) set.add(v);
     kept[id] = [...set];
+    document.querySelector(`[data-park="${id}"]`).open = true;
     localStorage.setItem('cursorlab.shortlist', JSON.stringify(kept));
     marks();
     return;
   }
-  if (b.dataset.look) setLook(b.dataset.look);
+  if (b.dataset.look) setLook(b.dataset.look === look && LEGACY.includes(look) ? lastStyle : b.dataset.look);
   if (b.dataset.shape) setShape(b.dataset.shape);
   if (b.dataset.load) setLoad(b.dataset.load);
   if (b.dataset.fps) setFps(+b.dataset.fps);
@@ -765,25 +769,32 @@ for (const id of Object.keys(LISTS)) {
     localStorage.setItem('cursorlab.open', JSON.stringify([...open]));
   });
 }
-// A list shows its shortlist and its pick; the dropdown holds the rest.
+// An option never moves when picked; only the shortlist places it.
+// A list with no shortlist shows whole; Legacy always parks whole.
+let placed = false;
 function shortlist() {
   for (const [id, attr] of Object.entries(LISTS)) {
     const grp = document.getElementById(id);
     const park = grp.nextElementSibling;
     if (!ITEMS[id] && grp.children.length) ITEMS[id] = [...grp.children];
-    for (const b of ITEMS[id] || []) {
+    const items = ITEMS[id] || [];
+    const any = items.some(b => listed(id, b.dataset[attr]));
+    for (const b of items) {
       const on = listed(id, b.dataset[attr]);
       b.classList.toggle('kept', !!on);
       // Appending in the first order keeps each list in code order.
-      (on || b.getAttribute('aria-pressed') === 'true' ? grp : park.lastElementChild).append(b);
+      (id !== 'legacy' && (on || !any) ? grp : park.lastElementChild).append(b);
     }
     park.hidden = !park.lastElementChild.children.length;
+    // On load, a dropdown that holds the pick opens.
+    if (!placed && park.querySelector('[aria-pressed="true"]')) park.open = true;
     // The keep button acts on this list's current pick.
-    const pick = grp.querySelector('[aria-pressed="true"]');
+    const pick = items.find(b => b.getAttribute('aria-pressed') === 'true');
     const kb = document.querySelector(`[data-keep="${id}"]`);
-    kb.hidden = !pick || !!SHORTLIST[attr]?.includes(pick.dataset[attr]);
+    kb.hidden = !pick || id === 'legacy' || !!SHORTLIST[attr]?.includes(pick.dataset[attr]);
     kb.textContent = pick && listed(id, pick.dataset[attr]) ? 'Drop pick' : 'Keep pick';
   }
+  placed = ITEMS.clk !== undefined;
 }
 function marks() {
   for (const b of document.querySelectorAll('.rail [data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
