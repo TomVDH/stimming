@@ -200,6 +200,8 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 @keyframes fbUrge { 50% { box-shadow: 0 0 0 6px color-mix(in oklch, var(--warn) 45%, transparent); } }
 .inv .reviewFoot .primary.urge { animation: fbUrge 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .inv .reviewFoot .primary.urge { animation: none; outline: 2px solid var(--warn); outline-offset: 3px; } }
+.inv .reviewFoot .secondary { height: 52px; padding: 0 20px; font-size: 14px; background: transparent; color: var(--fg); border: 1px solid var(--line, currentColor); }
+.inv .reviewFoot .secondary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .inv .reviewFoot .primary { height: 52px; padding: 0 26px; font-size: 15px; background: var(--fg); color: var(--bg); }
 .inv .reviewFoot .primary::before { display: none; }
 .inv .reviewFoot .primary:hover { background: color-mix(in oklch, var(--fg) 82%, var(--bg)); }
@@ -565,7 +567,8 @@ const MARKUP = `<div class="inv" id="inv">
       <div class="reviewFoot">
         <span class="count" id="sitting"></span>
         <span class="clock" id="clock" aria-live="off"></span>
-        <button type="button" class="primary" id="saveNext">Save &amp; next toy →</button>
+        <button type="button" class="secondary" id="saveDrafts">Save drafts to files</button>
+        <button type="button" class="primary" id="saveNext">Next toy →</button>
       </div>
     </section>
 
@@ -2204,6 +2207,7 @@ function touch() {
   rec.edited = Date.now();
   store.set(current, rec);
   state[current] = isSame(current) ? 'saved' : 'draft';
+  paintDrafts();
   $('count').textContent = `${ids.filter(id => state[id]).length} of ${ids.length} started`;
   status();
   desk?.refresh();
@@ -2262,43 +2266,77 @@ function download(/** @type {string} */ name, /** @type {any} */ data) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-async function save() {
-  const r = await finished();
-  const accept = () => {
-    saved[current] = r;
-    rec = structuredClone(r);
-    store.set(current, rec);
-    state[current] = 'saved';
-    renderList();
+async function save() { return saveIds([current]); }
+
+/** Toys with a draft that no file holds yet. */
+const drafts = () => ids.filter(id => state[id] === 'draft');
+
+/** The second button names how many drafts wait for a file. */
+function paintDrafts() {
+  const b = /** @type {HTMLButtonElement|null} */ ($('saveDrafts'));
+  if (!b) return;
+  const n = drafts().length;
+  b.textContent = n ? `Save ${n} draft${n === 1 ? '' : 's'} to files` : 'All drafts saved';
+  b.disabled = !n;
+}
+
+/**
+ * Writes the records of these toys to docs/inventory/.
+ * The dev server takes them first, then a picked folder, then downloads.
+ * @param {string[]} list
+ */
+async function saveIds(list) {
+  if (!list.length) return status('No drafts to save');
+  const recs = await Promise.all(list.map(id => finished(id === current ? rec : recordFor(id))));
+  const accept = (/** @type {string} */ id, /** @type {any} */ r) => {
+    saved[id] = r;
+    store.set(id, structuredClone(r));
+    if (id === current) rec = structuredClone(r);
+    state[id] = 'saved';
   };
-  try {
-    const response = await fetch(`/__inventory/${current}`, { method: 'PUT', body: JSON.stringify(r) });
-    if (response.ok) {
-      accept();
-      desk.toast(`Saved ${current}.json and rebuilt the master`);
-      return status('Saved docs/inventory/' + current + '.json and docs/inventory.json · commit to publish');
-    }
-    // A plain static server refuses the PUT; then the file picker takes over.
-    if (![404, 405, 501].includes(response.status)) return status(`Save failed: ${await response.text()}`);
-  } catch {}
+  const what = list.length === 1 ? `${list[0]}.json` : `${list.length} toys`;
+  /** @type {'server'|'folder'|'download'} */
+  let way = 'server';
   const pick = /** @type {any} */ (window).showDirectoryPicker;
-  if (pick) {
-    try {
-      dirHandle ??= await pick({ id: 'stimming-inventory', mode: 'readwrite' });
-      const fh = await dirHandle.getFileHandle(`${current}.json`, { create: true });
-      const w = await fh.createWritable();
-      await w.write(JSON.stringify(r, null, 2) + '\n');
-      await w.close();
-      accept();
-      desk.toast(`Saved ${dirHandle.name}/${current}.json`);
-      return status(`Saved to ${dirHandle.name}/${current}.json · run node tools/inventory.mjs`);
-    } catch (e) {
-      if (/** @type {any} */ (e)?.name === 'AbortError') return status('Save cancelled');
+  for (let i = 0; i < list.length; i++) {
+    const id = list[i], r = recs[i];
+    if (way === 'server') {
+      try {
+        const response = await fetch(`/__inventory/${id}`, { method: 'PUT', body: JSON.stringify(r) });
+        if (response.ok) { accept(id, r); continue; }
+        // A plain static server refuses the PUT; then the file picker takes over.
+        if (![404, 405, 501].includes(response.status)) { renderList(); return status(`Save failed on ${id}: ${await response.text()}`); }
+      } catch {}
+      way = pick ? 'folder' : 'download';
     }
+    if (way === 'folder') {
+      try {
+        dirHandle ??= await pick({ id: 'stimming-inventory', mode: 'readwrite' });
+        const fh = await dirHandle.getFileHandle(`${id}.json`, { create: true });
+        const w = await fh.createWritable();
+        await w.write(JSON.stringify(r, null, 2) + '\n');
+        await w.close();
+        accept(id, r);
+        continue;
+      } catch (e) {
+        if (/** @type {any} */ (e)?.name === 'AbortError') { renderList(); return status('Save cancelled'); }
+        way = 'download';
+      }
+    }
+    download(`${id}.json`, r);
   }
-  download(`${current}.json`, r);
-  desk.toast(`Downloaded ${current}.json`);
-  status(`Downloaded ${current}.json; move it to docs/inventory/`);
+  renderList();
+  paintDrafts();
+  if (way === 'server') {
+    desk.toast(`Saved ${what} and rebuilt the master`);
+    return status(`Saved ${what} to docs/inventory/ and docs/inventory.json · commit to publish`);
+  }
+  if (way === 'folder') {
+    desk.toast(`Saved ${what} to ${dirHandle.name}`);
+    return status(`Saved ${what} to ${dirHandle.name} · run node tools/inventory.mjs`);
+  }
+  desk.toast(`Downloaded ${what}`);
+  status(`Downloaded ${what}; move ${list.length === 1 ? 'it' : 'them'} to docs/inventory/`);
 }
 
 // ---- Wiring. ----
@@ -2509,8 +2547,10 @@ function wire() {
   const sitting = () => { try { return JSON.parse(sessionStorage.getItem(SIT) || '[]'); } catch { return []; } };
   const paintSitting = () => { const n = sitting().length; $('sitting').textContent = n ? `${n} reviewed this sitting` : 'Drafts save on this machine'; };
   paintSitting();
+  // Next keeps the draft on this machine; Save drafts writes the files.
+  $('saveDrafts').onclick = () => saveIds(drafts());
+  paintDrafts();
   $('saveNext').onclick = async () => {
-    await save();
     const done = new Set(sitting()).add(current);
     try { sessionStorage.setItem(SIT, JSON.stringify([...done])); } catch {}
     paintSitting();
