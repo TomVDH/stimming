@@ -994,10 +994,37 @@ function buildPlace(p: string): PlaceData {
     }
     for (let t = 0; t <= 1.0001; t += 0.02) { const p = bp(t); dot(new THREE.Vector3(p.x, deckY(t) + 6, p.z), AMBER, 0.5, 1.6, 0.02); }
 
-    /* The freighters' hulls and their bridges aft. */
+    /* The freighters: a raked bow, hatches and cranes, the house and funnel aft. */
     for (const [x, z, a] of [[-430, -1180, 0.15], [530, -1290, -0.1], [-760, -1430, 0.05]]) {
-      dark.push(new THREE.BoxGeometry(170, 10, 26).translate(-8, 5, 0).rotateY(-a).translate(x, 0, z));
-      dark.push(new THREE.BoxGeometry(16, 18, 24).translate(70, 19, 0).rotateY(-a).translate(x, 0, z));
+      const ship: THREE.BufferGeometry[] = [];
+      const part = (w: number, h: number, d: number, u: number, y: number, v = 0) => ship.push(new THREE.BoxGeometry(w, h, d).translate(u, y, v));
+      // The hull narrows to a point at the bow, and the stem leans forward.
+      const hull = new THREE.BoxGeometry(170, 10, 26, 12, 1, 1);
+      const hp = hull.attributes.position;
+      for (let i = 0; i < hp.count; i++) {
+        const u = hp.getX(i), f = Math.max(0, (-u - 45) / 40);
+        hp.setZ(i, hp.getZ(i) * (1 - 0.92 * f * f));
+        if (hp.getY(i) < 0) hp.setX(i, u + 14 * f);
+        // The stern is cut square, a little narrower at the waterline.
+        if (u > 80 && hp.getY(i) < 0) hp.setZ(i, hp.getZ(i) * 0.8);
+      }
+      hull.computeVertexNormals();
+      ship.push(hull.translate(-8, 5, 0));
+      // A raised forecastle, then hatch covers along the deck.
+      part(22, 3, 14, -82, 11.5);
+      for (const u of [-58, -34, -10, 14, 38]) part(17, 1.6, 18, u, 10.8);
+      // Deck cranes between the hatches: a post and a jib swung outboard.
+      for (const u of [-46, -22, 2, 26]) {
+        part(1.6, 14, 1.6, u, 17, 9);
+        ship.push(new THREE.BoxGeometry(18, 0.8, 0.8).rotateZ(0.5).translate(u + 7, 22, 9));
+      }
+      // The accommodation house steps in as it climbs, with the bridge wings on top.
+      part(18, 6, 24, 70, 13); part(16, 6, 22, 70, 19); part(14, 5, 20, 70, 24.5);
+      part(4, 1, 28, 64, 26.5);
+      // The funnel stands behind the house; a mast carries the aft light.
+      part(6, 9, 7, 79, 25.5);
+      part(0.6, 6, 0.6, 70, 30);
+      for (const g of ship) dark.push(g.rotateY(-a).translate(x, 0, z));
     }
   }
   // The flames: one tall sprite per fire.

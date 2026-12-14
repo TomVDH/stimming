@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-14T01:18:53Z
+updated_at: 2026-12-14T01:39:54Z
 parent: stimming-e74b
 ---
 
@@ -50,3 +50,7 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 - [ ] Light response: organic and deterministic dimming
 - [ ] Quayside water flashes when a lot goes up
 - [ ] Cloud blend over the city (cloud work: shared-effects rule applies)
+
+- [ ] Dev sheet: swap the toy's own Copy and Reset rows for the shared Copy JSON control and the per-toy presets table once stimming-dagk lands (Tom, 2026-12-13)
+
+- [x] Freighters shaped as ships: raked bow, hatches, cranes, stepped house, funnel (Tom: 'Shape them as ships')
