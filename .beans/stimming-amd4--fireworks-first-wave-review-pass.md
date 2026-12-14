@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-14T00:30:21Z
+updated_at: 2026-12-14T00:59:47Z
 parent: stimming-e74b
 ---
 
@@ -43,7 +43,9 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 
 ## City polish (Tom, 2026-12-13)
 - [x] Mountains: soft ridges, fewer fine crags
+- [x] Mountains after the North Shore: broad domes (Black Mountain, Hollyburn, Grouse, Fromme, Seymour), sharp summits behind (the Lions, Crown)
 - [ ] Building placement: more variety
+- [ ] Dev mode in line with the other toys (Tom, 2026-12-13)
 - [ ] Light response: organic and deterministic dimming
 - [ ] Quayside water flashes when a lot goes up
 - [ ] Cloud blend over the city (cloud work: shared-effects rule applies)

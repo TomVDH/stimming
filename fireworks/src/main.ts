@@ -438,16 +438,19 @@ function cityH(x: number, b: number) {
   if (b < INLET[1]) return Math.min(pen * smooth(INLET[0] + 60, INLET[0], b), -6 + 8 * smooth(INLET[1] - 60, INLET[1], b));
   // The North Shore: a lit hillside, then the range.
   const u = b - INLET[1];
-  // A soft absolute rounds each ridge line, so the range reads worn, not cragged.
+  // The range after the North Shore: broad forested domes, a few rocky summits behind.
   const soft = (v: number) => 1 - Math.sqrt(v * v + 0.03);
-  const r1 = soft(noise(x * 0.00028, b * 0.0004 + 3.3));
-  const r2 = soft(noise(x * 0.0011, b * 0.0015 + 7.1));
-  const r3 = soft(noise(x * 0.004, b * 0.005 + 1.9));
-  const hill = 2 + 430 * Math.pow(smooth(0, 1500, u), 1.1) + 6 * noise(x * 0.01, b * 0.01);
-  let m = (560 + 420 * r1 * r1 + 90 * r2 * r1 + 10 * r3 * r2) * smooth(1300, 4600, u);
-  // Named peaks: Cypress, the Lions' twin horns, Grouse and Seymour.
-  m += peak(x, b, -4200, 6900, 1400, 420) + peak(x, b, 900, 6300, 1000, 470) + peak(x, b, 3600, 7100, 1300, 520);
-  m += peak(x, b, -2780, 8400, 340, 430) + peak(x, b, -2380, 8350, 320, 470);
+  const r1 = soft(noise(x * 0.00022, b * 0.0003 + 3.3));
+  const hill = 2 + 400 * Math.pow(smooth(0, 1600, u), 1.2) + 4 * noise(x * 0.01, b * 0.01);
+  let m = (420 + 140 * r1 * r1 + 10 * noise(x * 0.003, b * 0.003)) * smooth(1200, 4400, u);
+  // A dome has wide shoulders and a rounded top; a summit is a sharper cone.
+  const dome = (px: number, pb: number, r: number, h: number) => h * Math.exp(-Math.pow(((x - px) ** 2 + (b - pb) ** 2) / (r * r), 1.3));
+  const summit = (px: number, pb: number, r: number, h: number) => h * Math.exp(-Math.hypot(x - px, b - pb) / r);
+  // West to east: Black Mountain, Hollyburn and Strachan, the Lions, Grouse, Crown, Fromme, Seymour.
+  m += dome(-4400, 6700, 1500, 560) + dome(-3300, 6300, 1000, 640);
+  m += summit(-2780, 8400, 420, 720) + summit(-2380, 8350, 380, 760);
+  m += dome(900, 6300, 1150, 600) + summit(300, 7700, 600, 520);
+  m += dome(2200, 6500, 900, 480) + dome(3700, 7000, 1400, 700);
   return hill + m;
 }
 // Land height for the current place; the island has its own path in sceneH.
