@@ -254,8 +254,8 @@ Rules:
 | three.js WebGPU | `shared/film-tsl.js` | `makeFilm(TSL, GPU, renderer, { camera, depth })`, the frame into `frame()`, then `render(now)` |
 
 - The toy holds the cap: while Film is on, it draws only when `filmDue(now, last, look.fps)`.
-- The finish (split, halation, dirt, roll-off, grain) is on WebGPU only.
-- Planetarium keeps its own copy. It stays as it is (Tom, 2026-12-13).
+- The finish (split, halation, dirt, roll-off, grain) is on both: `makeFinish` on WebGPU, and the show pass of `film-gl` on WebGL2 (2026-12-13). A toy's preset is `makeFilm(gl, { finish: { grain, split, hal, dirt, roll } })`, each 1 at Star Chart's look; lens dirt needs `film.setLight()`.
+- Planetarium, Deep field and Star Chart use shared Film; their own copies are gone (2026-12-13).
 
 ## Stock
 

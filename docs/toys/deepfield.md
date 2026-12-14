@@ -60,8 +60,8 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | `Object` (O): the object tray, a ribbon in groups. `Turn` (T): real time, ×5, ×10, ×25, ×100. `Info` (I): the card; a second I opens the article; a third I or Escape shuts it |
 | Slider | None |
 | How to play | Zoom, tilt, L, O, [ ], T, I |
-| Settings | Motion (Lively, Calm), Card style (Intro, Stamp, Caption), Card backdrop (Off, the default, or Dim + blur: a dim and an 8 px blur over the stage under the card and the article, `shared/catalog/veil.ts`; stored; Tom, 2026-12-07), Camera (Off or a space probe's camera, as Planetarium's), Filter (Off or one wavelength band), then Quality |
-| Dev (`?dev`) | The probe camera's and the filter's rows from `shared/probeui.js`: Probe camera, Probe tone, Probe film and scan, Probe faults, Probe filter; each camera and band keeps its own values (`probe.presets`, `probe.bands`). `?dev` sets `globalThis.deepfield` for checks; `?beyond=<id>` holds one threshold; `beyond.scene(id)` gives one threshold's uniforms; `globalThis.deepfieldSound` gives the sound's state |
+| Settings | Performance > Look: Lively (the default) or Film (shared Film, `shared/film-tsl.ts`: 30 frames a second, frame blend, camera blur and the film finish; the toy's own grain stops; off under a probe camera). Then Motion (Lively, Calm), Card style (Intro, Stamp, Caption), Card backdrop (Off, the default, or Dim + blur: a dim and an 8 px blur over the stage under the card and the article, `shared/catalog/veil.ts`; stored; Tom, 2026-12-07), Camera (Off or a space probe's camera, as Planetarium's), Filter (Off or one wavelength band), then Quality |
+| Dev (`?dev`) | Film: shared Film's rows, values in `FX_PRESETS.deepfield.film`. Then the probe camera's and the filter's rows from `shared/probeui.js`: Probe camera, Probe tone, Probe film and scan, Probe faults, Probe filter; each camera and band keeps its own values (`probe.presets`, `probe.bands`). `?dev` sets `globalThis.deepfield` for checks; `?beyond=<id>` holds one threshold; `beyond.scene(id)` gives one threshold's uniforms; `globalThis.deepfieldSound` gives the sound's state |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -167,7 +167,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | Mirror | HDR | `SpriteNodeMaterial`, additive (`mirror.ts`) | Past x128: the ball's copies, each solved per pixel on its sprite |
 | Beyond | HDR | Sprites, lines, boxes and meshes (`beyond/`) | Past x1024: one threshold at a time |
 | Bloom | 5 levels down, 4 up | `post.ts` | Threshold 0.55, cap 8 |
-| Final | Screen | `RenderPipeline` (`post.ts`) | Bloom at 0.4, vignette, grain, film curve, sRGB, dither |
+| Final | Screen | `RenderPipeline` (`post.ts`) | Bloom at 0.4, vignette, grain (a copy of shared grain: debt), film curve, sRGB, dither; Look Film adds shared Film after it |
 
 ### Uniforms
 

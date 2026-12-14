@@ -63,6 +63,7 @@ This is a role map, not a renaming list. The FX lab is the visual test bed; a ca
 | Sky and light | `sky.js`, `daytime.js`, `air.js`, `atmosphere.js`, `sunmoon.js`, `clouds.js`, `clouddeck.ts`, `cloudnoise.js`, `skybake.js` | Distinct responsibilities and render models; document the contract before proposing a merge. |
 | Light, smoke and post | `flare.js`, `glow.js`, `smoke.js`, `grade.js`, `output.js`, `three-post.ts`, `screenlight-tsl.ts`, `flashguard.js`, `flashguard-three.js` | Some are shader parts; some are complete post chains or renderer-specific helpers. |
 | World effects and models | `fire.js`, `oilfire.ts`, `jet.ts`, `gobo.js`, `rocket.js`, `tarp.js`, `cars.js`, `megacity/`, `edgecity/` | Three.js/WebGPU models or systems; not all are GLSL shaders. |
+| Wave optics | `photon2d.ts` | Light as waves on a flat grid: refraction, fringes and diffraction on its own WebGL2 canvas. The caller draws the medium and places the sources. |
 | Matter and gems | `opal.js` | Play of colour in opal: a part with five stone presets, a cell table and a GLSL inside function. The caller draws the stone and the light. |
 | Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts`, `crtscreen.ts` | CPU look data/helpers and renderer passes. |
 | Runners and support | `environment.js`, `gl.js`, `detail.js`, `devrows.js`, `motion.js`, `noise.js`, `volnoise.ts` | Infrastructure, control data, generic noise or texture generation; not player-facing effects by themselves. |
@@ -102,7 +103,7 @@ Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAME
 
 - Every shared module has a group in `DEV_ROWS` (`shared/devrows.js`). A toy that uses the module shows that group in its Dev sheet with `moduleRows()`; Film has `filmRows()` in `shared/film-dev.js`.
 - A toy's own values for a shared module live in one file: `shared/fx-presets.js`, `FX_PRESETS[toyId][module]`. A toy never keeps its own copy of these numbers.
-- The order is: the module default, then `FX_PRESETS`, then the Dev row's stored value (Dev only). `fxPreset(toy, module)` reads the table. `makeFilm(gl, { toy })` starts from it.
+- The order is: the module default, then `FX_PRESETS`, then the Dev row's stored value (Dev only). `fxPreset(toy, module)` reads the table. `makeFilm(gl, { toy })` and `makeToyFilm(TSL, GPU, renderer, { toy })` start from it. One Film group and one presets entry serve the WebGL2 and WebGPU renderers; Star Chart makes its WebGL2 Film with no `toy` and passes `filmValues()` to it each frame.
 - Dev's `Copy FX` gives `{"<toy>": {"<module>": {key: value}}}`, ready to paste into `FX_PRESETS`. `Save` downloads it as `<toy>-fx.json`. A row counts when its id is `<module>.<key>` and the module is a `DEV_ROWS` key (`fxJson()`).
 
 ## New shared effects

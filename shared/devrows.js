@@ -16,6 +16,7 @@
 
 import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
+import { FILM, FILM_RANGE, FINISH_RANGE } from './film.js';
 import { CRT } from './crtscreen.js';
 
 /**
@@ -137,6 +138,27 @@ export const DEV_ROWS = {
     ['fog', 'Fog', 0, 1, 0.01, 0, 'Mist over the glass.'],
     ['grow', 'Fog patches', 0, 1, 0.01, 0, 'Mist patches creep in from the frame.'],
     ['scale', 'Drop scale', 0.1, 2, 0.001, 0.45, 'Lower makes bigger drops.'],
+  ] },
+  // Film: the look (film.ts FILM) and the finish multipliers (1 is Star Chart).
+  // Ranges and defaults come from film.ts. filmRows() in film-dev.js wires them.
+  film: { group: 'Film', rows: [
+    ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps, 'Frames a second the toy draws.'],
+    ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend, 'Share of the last frame kept in the new one.'],
+    ['shutter', 'Motion blur', ...FILM_RANGE.shutter, 0.01, FILM.shutter, 'How far a moving pixel smears.'],
+    ['grain', 'Grain', ...FINISH_RANGE, 0.01, 1, 'Film grain. 1 is Star Chart\u2019s.'],
+    ['split', 'Colour split', ...FINISH_RANGE, 0.01, 1, 'Red and blue part toward the frame\u2019s edge.'],
+    ['hal', 'Halation', ...FINISH_RANGE, 0.01, 1, 'Red glow round bright light.'],
+    ['dirt', 'Lens dirt', ...FINISH_RANGE, 0.01, 1, 'Smudges that catch the light. Needs a light from the toy.'],
+    ['roll', 'Roll-off', ...FINISH_RANGE, 0.01, 1, 'Highlights fade to a warm white.'],
+  ] },
+  // createPhoton2D() in photon2d.ts. Changes restart the build.
+  photon2d: { group: 'Photon2D', rows: [
+    ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, 8, 'Grid cells per wavelength. More cells make longer waves.'],
+    ['average', 'Average steps', 40, 720, 20, 240, 'Steps that average the light, per wavelength.'],
+    ['warm', 'Warm-up', 0.5, 3, 0.05, 1.75, 'Time for the wave to cross the grid before the average.'],
+    ['sponge', 'Edge sponge', 8, 96, 1, 48, 'Width of the soft edge that stops reflections, in cells.'],
+    ['exposure', 'Exposure', 0.2, 6, 0.05, 1.6, 'Brightness of the colour image.'],
+    ['live', 'Live wave', 0, 1.5, 0.05, 0.6, 'Strength of the moving wave while it builds.'],
   ] },
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [

@@ -17,6 +17,7 @@ import { createBeyond } from './objects/beyond.ts';
 import { OBJECTS, byId, type Disc, type Ell, type Obj, type Web } from './objects.ts';
 import { createBar, RATES } from './ui/bar.ts';
 import { probeRows } from '../../shared/probeui.js';
+import type { DevFilm } from '../../shared/film-dev.js';
 import { makeInfo } from './ui/info.ts';
 import { barTint, colourOf } from './ui/tint.ts';
 import { createSound } from './sound.ts';
@@ -54,10 +55,11 @@ const st = {
   id: OBJECTS.some(o => o.id === load('object', '')) ? load('object', '') : 'milkyway',
   rate: RATES.some(r => r[0] === load('rate', '')) ? load('rate', '') : 'x10',
   motion: load('motion', 'lively'),
+  look: load('look', 'lively'),
 };
 const calm = () => st.motion === 'calm' || reduced();
 
-const H = { pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {} };
+const H = { pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {}, look: () => {}, film: (): DevFilm | null => null };
 // The probe camera and the filter; the view applies them once it stands.
 let applyProbe = () => {};
 const probe = probeRows('deepfield', () => applyProbe());
@@ -66,6 +68,7 @@ const bar = createBar({
   objects: OBJECTS, get: () => st.id, pick: id => H.pick(id), rate: () => st.rate,
   cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); },
   motion: st.motion, onMotion: v => { st.motion = v; H.poke(); },
+  look: st.look, onLook: v => { st.look = v; H.look(); }, film: () => H.film(), poke: () => H.poke(),
   info: () => H.info(), card: () => H.card(),
 });
 // The card and the article, from the catalog kit.
@@ -188,6 +191,9 @@ try {
   };
   H.pick = id => { if (id !== obj.id) show(id); };
   H.poke = () => view.poke();
+  H.film = () => view.post.film;
+  H.look = () => { view.post.film.set(st.look === 'film' ? view.post.film.look : null); view.poke(); };
+  H.look();
   applyProbe = () => { view.post.probe(probe.probeNow()); view.post.band(probe.bandNow()); view.poke(); };
   applyProbe();
   H.info = () => info.press(cardAt(zoom.cam.z) ?? obj.id);

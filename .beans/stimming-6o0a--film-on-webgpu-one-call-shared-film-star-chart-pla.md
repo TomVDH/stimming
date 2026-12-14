@@ -18,4 +18,4 @@ Tom, 2026-12-13: "bring that up to date and bring those three together as the fi
 - [ ] Tom: frame rate, blur and blend feel on a visible page
 - [x] Star Chart on shared film-gl (Tom: "Move it over"): ortho blur as matrices; FilmLight r, fall, halOut; setHalation; plain path
 - [ ] Deep field Lively grain is a copy of shared grain (debt)
-- [ ] Commit, after Tom says so
+- [x] Commit, after Tom says so

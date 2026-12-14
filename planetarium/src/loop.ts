@@ -1,5 +1,6 @@
 // The frame loop: lively, drifting at 30 fps, asleep, or stopped when hidden.
 import { reduced } from '../../shared/stim.js';
+import { filmClock } from '../../shared/film.js';
 import { qs } from './setup.ts';
 import { state } from './state.ts';
 import type { View } from './view/view.ts';
@@ -20,6 +21,8 @@ export function createLoop(view: View, step: (dt: number, pace: number) => void,
   // three runs its own frame clock from init(); asleep, it stops too.
   const clock = (view.renderer as unknown as { _animation: Clock })._animation;
   let ticking = true, running = false, dirty = true;
+  // Film holds its own frame rate.
+  const beat = filmClock(30);
   let lastInput = performance.now(), lastT = 0, lastDraw = 0, pace = reduced() ? 0 : 1;
 
   const stop = () => {
@@ -40,7 +43,10 @@ export function createLoop(view: View, step: (dt: number, pace: number) => void,
     if (!live && pace === 0 && !dirty && !hold()) { stop(); return; }
     if (!live && !dirty && t - lastDraw < (state.saver ? SLOW : DRIFT) - 2) return;
     const cap = state.saver ? Math.max(CAP.capped, CAP[state.fps]) : CAP[state.fps];
-    if (cap && lastDraw && t - lastDraw < cap - 2) return;
+    const film = view.post.film, period = film.on ? 1000 / film.look.fps : 0;
+    // The slower of the toy's cap and Film's rate wins.
+    if (cap > period) { if (lastDraw && t - lastDraw < cap - 2) return; }
+    else if (period) { beat.fps = film.look.fps; if (!beat.due(t)) return; }
     const gap = lastDraw ? Math.min(0.1, (t - lastDraw) / 1000) : 0;
     lastDraw = t;
     dirty = false;

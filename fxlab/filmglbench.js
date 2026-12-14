@@ -82,6 +82,8 @@ export function filmGlBench(after) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
   if (!gl) return null;
   const film = makeFilm(gl);
+  // The scene has no sun to show: one light in the upper right lights the dirt.
+  film.setLight({ at: [0.72, 0.62], k: 1, col: [1, 0.9, 0.75] });
   const prog = program(gl, VS, FS);
   const verts = scene(), count = verts.length / 6;
   const vao = gl.createVertexArray(), vbo = gl.createBuffer();
@@ -170,13 +172,14 @@ export function filmGlBench(after) {
     },
     /**
      * Sets the knobs; clean shows the frame with no Film left of the split.
-     * @param {{ fps: number, shutter: number, blend: number }} v
+     * @param {{ fps: number, shutter: number, blend: number, grain: number, split: number, hal: number, dirt: number, roll: number }} v
      * @param {boolean} off
      * @param {number} at
      */
     set(v, off, at) {
       vals = { fps: v.fps, shutter: v.shutter, blend: v.blend };
       film.set(vals);
+      film.setFinish({ grain: v.grain, split: v.split, hal: v.hal, dirt: v.dirt, roll: v.roll });
       clean = off; split = at;
       still();
     },

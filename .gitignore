@@ -79,6 +79,7 @@ __pycache__/
 /shared/film.js
 /shared/film-tsl.js
 /shared/screenlight-tsl.js
+/shared/film-gl.js
 /shared/jet.js
 /shared/backend.js
 /shared/figures.js

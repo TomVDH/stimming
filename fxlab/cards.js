@@ -211,9 +211,14 @@ export const BENCH = {
   // Compare leaves the frame clean left of the split.
   filmgl: { name: 'Film WebGL', file: 'film-gl.js', own: true, film: true, compare: [['clean', 'No film', {}, 'Knobs']], knobs: [
     ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps],
-    ['shutter', 'Shutter', ...FILM_RANGE.shutter, 1 / 360, FILM.shutter],
+    ['shutter', 'Motion blur', ...FILM_RANGE.shutter, 1 / 360, FILM.shutter],
     ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend],
-  ], units: { fps: [1, ' fps', 0], shutter: [360, '°', 0], blend: [100, '%', 0] },
+    ['grain', 'Grain', 0, 3, 0.01, 1],
+    ['split', 'Colour split', 0, 3, 0.01, 1],
+    ['hal', 'Halation', 0, 3, 0.01, 1],
+    ['dirt', 'Lens dirt', 0, 3, 0.01, 1],
+    ['roll', 'Roll-off', 0, 3, 0.01, 1],
+  ], groups: [['Finish', 'grain']], units: { fps: [1, ' fps', 0], shutter: [360, '°', 0], blend: [100, '%', 0] },
   tips: {
     compare: 'The same frame with no Film, left of the split; drag the line.',
     fps: 'Frames the card draws each second while Play runs.',
