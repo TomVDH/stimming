@@ -1,11 +1,11 @@
 ---
 # stimming-hk1a
 title: 'Prism: move its own bloom to the shared three.js bloom'
-status: completed
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T00:26:53Z
-updated_at: 2026-12-14T00:29:06Z
+updated_at: 2026-12-14T00:29:28Z
 parent: stimming-mu4k
 ---
 
@@ -16,7 +16,7 @@ Tom said yes to this bean on 2026-12-13.
 - [x] Read three-post.ts bloomPass and its fxlab card; check it fits Prism's additive beam targets (half float, no scene, a full-screen composite)
 - [x] Import flashguard-three.js before bloomPass; add UnrealBloomPass to the importmap word for word from docs/standards/code.md
 - [x] Replace FS_DOWN, FS_UP and the mip targets with bloomPass; keep the glow target and the dust term
-- [ ] Match today's look: strength, radius, threshold tuned against the live toy
+- [ ] Match today's look: strength 0.5, radius 0.55 set blind; Tom tunes by eye
 - [x] If bloomPass falls short (it fits: no shared change), stop: a shared change needs its own bean and Tom's yes
 - [x] Build, type check; Tom looks
 - [x] Commit: Prism: shared bloom (bean)
