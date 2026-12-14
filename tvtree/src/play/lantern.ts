@@ -1,4 +1,4 @@
-import { LinearSRGBColorSpace, type BufferGeometry, type Mesh, type MeshBasicMaterial, type PointLight, type Group } from 'three';
+import { LinearSRGBColorSpace, type BufferGeometry, type Mesh, type MeshBasicMaterial, type MeshPhysicalMaterial, type PointLight, type Group } from 'three';
 import { clamp } from '../util.ts';
 import { WARM } from '../colour.ts';
 import { reduce } from '../setup.ts';
@@ -9,11 +9,11 @@ import { wake } from '../loop.ts';
 
 /* ---------- the lantern: a small warm light at the foot of the trunk ---------- */
 // It stands front left, by the roots, and lights the front of the tree.
-export const lantern: { on: boolean; fade: number; t: number; x: number; z: number; group: Group | null; glass: Mesh<BufferGeometry, MeshBasicMaterial> | null; light: PointLight | null } =
-  { on: false, fade: 0, t: 0, x: -0.4, z: 0.4, group: null, glass: null, light: null };
+export const lantern: { on: boolean; fade: number; t: number; x: number; z: number; group: Group | null; glass: Mesh<BufferGeometry, MeshBasicMaterial> | null; globe: MeshPhysicalMaterial | null; light: PointLight | null } =
+  { on: false, fade: 0, t: 0, x: -0.4, z: 0.4, group: null, glass: null, globe: null, light: null };
 export function initLantern() {
-  const { group, glass, light } = buildLantern(lantern.x, lantern.z);
-  Object.assign(lantern, { group, glass, light });
+  const { group, glass, globe, light } = buildLantern(lantern.x, lantern.z);
+  Object.assign(lantern, { group, glass, globe, light });
   return group;
 }
 // The flame flickers on two slow beats; reduced motion holds it steady.
@@ -29,6 +29,8 @@ export function stepLantern(dt: number) {
   TU.uLanC.value.set(WARM[0], WARM[1], WARM[2]).multiplyScalar(f * 0.55);
   if (lantern.light) lantern.light.intensity = f * 1.6;
   lantern.glass?.material.color.setRGB(WARM[0] * k, WARM[1] * k, WARM[2] * k, LinearSRGBColorSpace);
+  // The glass picks up a third of the flame colour.
+  lantern.globe?.emissive.setRGB(WARM[0] * k * 0.35, WARM[1] * k * 0.35, WARM[2] * k * 0.35, LinearSRGBColorSpace);
   return lantern.fade > 0;
 }
 // A match strikes and the wick catches.
