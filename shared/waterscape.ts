@@ -26,6 +26,7 @@ import { createFoamField, FOAMFIELD_DEFAULTS } from './foamfield.js';
 import type { FoamFieldConfig } from './foamfield.js';
 import { createSeaSplash } from './seasplash.js';
 import { SEA_CASCADES, seaState } from './ocean-recipe.js';
+import type { SeaSpec } from './ocean-recipe.js';
 import { makeSeaSkyUniforms, SKYFN } from './ocean-sky.js';
 import type { SeaSkyUniforms } from './ocean-sky.js';
 import { WATER } from './water.js';
@@ -84,7 +85,8 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   empty.needsUpdate = true;
 
   let weather = 0.35, foam = 1, waves = 1, chop = 1, clear = 0, calm = 1, swellRatio = 1, chopRatio = 1, t = 0;
-  const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? 0.1 : 0.5 });
+  let spec: SeaSpec = {};
+  const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? 0.1 : 0.5, spec });
   let cur: SeaState = recipe();
   let fluidOn = false, legsOn = false, simOn = false, sprayOn = false, driftK = 1;
   let legs = opts.legs ?? { xz: [], r: 3.6 };
@@ -346,7 +348,8 @@ void main() {
     get layersOn() { return { fluid: fluidOn, legs: legsOn, sim: simOn, spray: sprayOn }; },
 
     /** Weather (0 to 1), the foam gain, the waves' height and the chop as multiples of the weather's, how clear the sky is (0 to 1), and the host's calm, swell and chop ratios (1 is none). */
-    set(v: { weather?: number; foam?: number; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number }) {
+    /** spec: wind, fetch, peak, crest length and swells (SeaSpec); it replaces the last spec whole. */
+    set(v: { weather?: number; foam?: number; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; spec?: SeaSpec }) {
       if (v.weather !== undefined) weather = v.weather;
       if (v.foam !== undefined) foam = v.foam;
       if (v.waves !== undefined) waves = v.waves;
@@ -355,6 +358,7 @@ void main() {
       if (v.calm !== undefined) calm = v.calm;
       if (v.swellRatio !== undefined) swellRatio = v.swellRatio;
       if (v.chopRatio !== undefined) chopRatio = v.chopRatio;
+      if (v.spec !== undefined) spec = v.spec;
       apply();
     },
 

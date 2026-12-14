@@ -25,12 +25,36 @@ export const SPIKE_CASCADES: Cascade[] = [
   { size: 8.8, kMin: lam(1.2), kMax: Infinity },
 ];
 
-/** The sea at a weather value: 0 is a low swell, 1 is a gale sea over an old swell. */
-export function seaAt(k: number) {
+/** One swell from far weather: height m, period s, heading in degrees, peak sharpness, crest length (spread). */
+export interface Swell { hs: number; tp: number; dir: number; gamma: number; spread: number }
+/**
+ * The sea's own controls, after Buoy Business; every field is optional.
+ * wind: m/s; 0 or absent lets the weather set the wind sea. windDir: degrees, where the wind blows toward.
+ * fetch: km of open water the wind has crossed. gamma and spread scale the wind sea's peak and crest length.
+ * swells replace the weather's swell; a swell with hs 0 is off.
+ */
+export interface SeaSpec { wind?: number; windDir?: number; fetch?: number; gamma?: number; spread?: number; swells?: Swell[] }
+const rad = (deg: number) => deg * Math.PI / 180;
+/**
+ * A wind sea from wind speed and fetch (JONSWAP, Hasselmann 1973).
+ * The waves stop growing once the sea is fully developed (Pierson-Moskowitz).
+ */
+export function windSea(wind: number, fetchKm: number) {
+  const U = Math.max(0.5, wind), X = G * fetchKm * 1000 / (U * U);
+  const hs = Math.min(0.0016 * Math.sqrt(X) * U * U / G, 0.21 * U * U / G);
+  const wp = Math.max(22 * Math.cbrt(G * G / (U * fetchKm * 1000)), 0.877 * G / U);
+  return { hs, tp: 2 * Math.PI / wp };
+}
+/** The sea at a weather value: 0 is a low swell, 1 is a gale sea over an old swell. spec overrides parts of it. */
+export function seaAt(k: number, spec: SeaSpec = {}) {
+  const gk = spec.gamma ?? 1, sk = spec.spread ?? 1, dir = spec.windDir !== undefined ? rad(spec.windDir) : 0.35;
+  const ws = spec.wind ? windSea(spec.wind, spec.fetch ?? 120) : { hs: mix(0.25, 5.5, k ** 1.3), tp: mix(3.5, 9, k) };
   const systems = [
-    oceanSystem(mix(0.25, 5.5, k ** 1.3), mix(3.5, 9, k), 0.35, 3.3, mix(8, 4, k)),
-    oceanSystem(mix(0.6, 2.8, k), mix(10, 12, k), 1.55, 5, 22),
-    oceanSystem(mix(0.08, 1.0, k), 4, -0.6, 2, 3),
+    oceanSystem(ws.hs, ws.tp, dir, 3.3 * gk, mix(8, 4, k) * sk),
+    ...(spec.swells
+      ? spec.swells.filter(s => s.hs > 0).map(s => oceanSystem(s.hs, s.tp, rad(s.dir), s.gamma, s.spread))
+      : [oceanSystem(mix(0.6, 2.8, k), mix(10, 12, k), 1.55, 5, 22)]),
+    oceanSystem(mix(0.08, 1.0, k), 4, dir - 0.95, 2, 3),
   ];
   // Foam stays longer on a rough sea.
   return { systems, chop: mix(0.9, 1.6, k), hs: Math.hypot(...systems.map(s => s.hs)), foamLife: mix(2, 6, k) };
@@ -86,14 +110,14 @@ export function codeRed(weather: number) {
 
 // The Flare Stack weather mapping for the sea surface uniforms.
 // calm is wf.wind/w0.wind (1 with no fog). waves/foam/clear are TUNE gains (default 1/1/0).
-export function seaState(weather: number, opts: { calm?: number; waves?: number; foam?: number; clear?: number; swellRatio?: number; chopRatio?: number; stormFft?: number } = {}) {
+export function seaState(weather: number, opts: { calm?: number; waves?: number; foam?: number; clear?: number; swellRatio?: number; chopRatio?: number; stormFft?: number; spec?: SeaSpec } = {}) {
   const calm = opts.calm ?? 1;
   const waves = opts.waves ?? 1;
   const foamGain = opts.foam ?? 1;
   const clear = opts.clear ?? 0;
   const swellRatio = opts.swellRatio ?? 1;
   const chopRatio = opts.chopRatio ?? 1;
-  const s = seaAt(weather);
+  const s = seaAt(weather, opts.spec);
   const sm = Math.min(1, Math.max(0, (weather - 0.3) / 0.7));
   const ease = sm * sm * (3 - 2 * sm);
   const red = codeRed(weather);

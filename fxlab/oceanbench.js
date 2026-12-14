@@ -60,6 +60,14 @@ function applySeaLook(u, skyU) {
   u.uFogFar.value = 15000;
 }
 
+// The Wind and swell rows as a SeaSpec. Both swells at 0 keep the weather's own swell.
+function specOf(v) {
+  if (v.wind == null) return undefined;
+  const sw = i => ({ hs: v[`sw${i}Hs`], tp: v[`sw${i}Tp`], dir: v[`sw${i}Dir`], gamma: v[`sw${i}Gamma`], spread: v[`sw${i}Spread`] });
+  const swells = v.sw1Hs > 0 || v.sw2Hs > 0 ? [sw(1), sw(2)] : undefined;
+  return { wind: v.wind, windDir: v.windDir, fetch: v.fetch, gamma: v.gammaK, spread: v.spreadK, swells };
+}
+
 // The test rig: four legs and a deck at the origin, in metres. The fluid breaks white round the legs.
 const LEGS = [[-24, -17], [24, -17], [24, 17], [-24, 17]], LEG_R = 3.6;
 const TARGET = new THREE.Vector3(0, 8, 0);
@@ -213,7 +221,7 @@ export function oceanBench(after, { onView } = {}) {
       if (v.fov != null && v.fov !== camera.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
       aim();
       sea.eye(camera.position.x, camera.position.z);
-      sea.set({ weather: v.weather, foam: v.foam, waves: v.waves, chop: v.chop, clear: v.clear });
+      sea.set({ weather: v.weather, foam: v.foam, waves: v.waves, chop: v.chop, clear: v.clear, spec: specOf(v) });
       sea.simSettings(simChanges(v));
       // Foam model: 0 Analytic, 1 Field, 2 Fluid. Fluid runs the field beyond its square; the legs stand in the fluid.
       const fluidOn = v.sim > 1.5, legsOn = fluidOn && v.legs > 0.5;
