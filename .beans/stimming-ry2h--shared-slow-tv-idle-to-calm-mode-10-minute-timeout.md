@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T05:00:19Z
-updated_at: 2026-12-14T05:43:04Z
+updated_at: 2026-12-14T05:45:54Z
 ---
 
 
@@ -116,3 +116,5 @@ Size: M for the module and card, S per port.
 
 - Tom's go: port all three. Done. Lava under reduced motion now sleeps at 10 min, not 25 s (answer 3).
 - Waits for Tom's visual check; adopters are not built.
+
+Tom, 2026-12-13: keep the 10-minute sleep under reduced motion on Lava.
