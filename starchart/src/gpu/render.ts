@@ -11,6 +11,7 @@ import type { SkyCtx, SkyFeature } from './sky/feature.ts';
 import { SKY_MAKERS } from './sky/index.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';
 import { cells, fbm, h13, vn } from '../../../shared/star/noise.js';
+import { makeBakes } from './bakes.ts';
 import { makeBloom } from './bloom.ts';
 import { makeStrands } from './strands.ts';
 import { makeVolume } from './volume.ts';
@@ -58,9 +59,11 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const uNF = uniform(MAX_FLARES, 'int');
   const N = { vn, fbm, cells, h13 };
   const U = { uView, uToSun, uTime, uDisk, uDisk2, uTex, uFar, uFull, uLens, uReg, uSpot, uNR, uOff, uDust, uGrav };
+  // The dust bakes, made on first show.
+  const X = { bakes: makeBakes(THREE, TSL, renderer) };
   // Each feature builds its uniforms once, on first use.
   const feats = new Map<string, SkyFeature>();
-  const featOf = (id: string) => feats.get(id) ?? (SKY_MAKERS[id] ? feats.set(id, SKY_MAKERS[id](THREE, TSL, N)).get(id) : null);
+  const featOf = (id: string) => feats.get(id) ?? (SKY_MAKERS[id] ? feats.set(id, SKY_MAKERS[id](THREE, TSL, N, X)).get(id) : null);
   // Hooks run in SKY_FEATURES order, as the GLSL does.
   const hook = (fs: SkyFeature[], k: string, c: SkyCtx) => { for (const f of fs) f[k]?.(c); };
 

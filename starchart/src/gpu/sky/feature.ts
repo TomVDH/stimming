@@ -53,4 +53,5 @@ export interface SkyFeature {
 }
 
 // A feature's maker: it builds its uniforms once.
-export type SkyFeatureMaker = (THREE: any, TSL: any, N: SkyCtx['N']) => SkyFeature;
+// X holds the shared bakes: K, ../bakes.ts.
+export type SkyFeatureMaker = (THREE: any, TSL: any, N: SkyCtx['N'], X: { bakes: any }) => SkyFeature;

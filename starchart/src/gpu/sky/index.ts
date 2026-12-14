@@ -14,12 +14,14 @@ import { ring } from './ring.ts';
 import { shell } from './shell.ts';
 import { starspot } from './starspot.ts';
 import { wind } from './wind.ts';
+import { yso } from './yso.ts';
 import { lump } from './lump.ts';
 
 export const SKY_MAKERS: Record<string, SkyFeatureMaker> = {
   uCloud: cloud,
   uLump: lump,
   uNs: ns,
+  uYso: yso,
   uBeam: beam,
   uBeat: beat,
   uNebArc: nebArc,
