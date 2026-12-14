@@ -176,7 +176,7 @@ const FOILS = {
     // Bright sky over a dark ground gives chrome its hard horizon.
     room: { studio: true, sky: [[0.42, 0.006, 250], [0.68, 0.004, 240], [0.05, 0.002, 260]], strips: [[0.99, 0.003, 250], [0.99, 0.003, 250]], bulbC: 0.0 } },
   // Glitter is hot pink foil packed with flakes that each tilt at random.
-  glitter: { col: [0.72, 0.2, 350], rough: 0.18, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.6, glitter: true, coat: 0.5, coatRough: 0.04,
+  glitter: { col: [0.72, 0.2, 350], rough: 0.12, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.6, glitter: true, coat: 1, coatRough: 0.02,
     bg: [[0.2, 0.06, 275], [0.11, 0.04, 270], [0.3, 0.08, 300]],
     // Many small lights make many flakes flash at once.
     room: { studio: true, sky: [[0.3, 0.05, 290], [0.4, 0.06, 320], [0.08, 0.03, 280]], strips: [[0.9, 0.08, 330], [0.9, 0.06, 250]], bulbC: 1 } },
@@ -1134,7 +1134,8 @@ const FOIL_FN = `
   vec3 gsum = vec3(0.0), gv = normalize(vViewPosition), gn0 = normal;
   float gw = 0.0, gtone = 0.0;
   for (int k = 0; k < 2; k++) {
-    float sc = k == 0 ? 24.0 : 37.0;
+    // Real glitter is fine: flakes a few pixels wide.
+    float sc = k == 0 ? 110.0 : 167.0;
     float an = k == 0 ? 0.47 : -0.83;
     vec2 gp = mat2(cos(an), -sin(an), sin(an), cos(an)) * vObj.xy * sc + float(k) * 7.31;
     vec2 gc = floor(gp);
@@ -1146,17 +1147,18 @@ const FOIL_FN = `
     float gm = (1.0 - smoothstep(0.3, 0.42, max(abs(gf.x), abs(gf.y) * 0.9 + abs(gf.x) * 0.45))) * gfade;
     // Steep tilts let only a few flakes face the light at once.
     vec2 gt = vec2(gHash(gc), gHash(gc + 17.3)) * 2.0 - 1.0;
-    gsum += vec3(gt, 0.0) * 1.3 * gm;
-    // A flake that mirrors a key light flashes white-hot.
-    vec3 gr = reflect(-gv, normalize(gn0 + vec3(gt, 0.0) * 1.3));
-    float hit = pow(max(dot(gr, normalize(vec3(-0.45, 0.6, 0.66))), 0.0), 36.0) + pow(max(dot(gr, normalize(vec3(0.55, 0.25, 0.8))), 0.0), 36.0);
+    // Each flake is a tilted mirror; the room reflects in it through PBR.
+    gsum += vec3(gt, 0.0) * 0.7 * gm;
+    // A flake that mirrors a key light gives a tight glint.
+    vec3 gr = reflect(-gv, normalize(gn0 + vec3(gt, 0.0) * 0.7));
+    float hit = pow(max(dot(gr, normalize(vec3(-0.45, 0.6, 0.66))), 0.0), 220.0) + pow(max(dot(gr, normalize(vec3(0.55, 0.25, 0.8))), 0.0), 220.0);
     gSpark += hit * gm;
     gw = max(gw, gm);
     gtone += (gHash(gc + 41.9) * 2.0 - 1.0) * gm;
   }
   normal = normalize(normal + gsum);
-  // Gaps between flakes read darker than the flakes.
-  diffuseColor.rgb *= mix(0.45, 0.85 + 0.2 * gtone, gw);
+  // Flakes vary a little in tone; the gaps stay close to the flakes.
+  diffuseColor.rgb *= mix(0.75, 0.9 + 0.15 * gtone, gw);
 }
 #endif
 #ifdef WATER
@@ -1378,7 +1380,7 @@ function foilCompile(shader) {
 }
 #endif
 #ifdef GLITTER
-  totalEmissiveRadiance += mix(diffuseColor.rgb * 4.0, vec3(1.0, 0.9, 0.96), 0.6) * min(gSpark, 3.0) * 2.5;
+  totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0), 0.5) * min(gSpark, 2.0) * 0.8;
 #endif
 #ifdef CARBON
   totalEmissiveRadiance += vec3(0.55, 0.6, 0.7) * cSpec * 0.12;
