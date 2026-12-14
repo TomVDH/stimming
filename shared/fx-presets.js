@@ -1,0 +1,83 @@
+// @ts-check
+// The central table of per-toy shared-effect values (Tom, 2026-12-13).
+// One file for every toy and every shared module.
+// A shared module's Dev rows show its values; Copy FX gives the JSON to paste here.
+// A toy never keeps its own copy of these numbers.
+// Order of precedence: module default, then this table, then the Dev row (Dev only).
+//
+// Use:
+//   const film = makeFilm(gl, { toy: 'window' });   // starts from FX_PRESETS.window.film
+//   fxPreset('window', 'film');                      // { fps: 24 } or {}
+
+/**
+ * Overrides per toy, per module. A key a toy omits keeps the module's default.
+ * Module names are the keys of DEV_ROWS in devrows.js; a row's key is the module's.
+ * @type {Record<string, Record<string, Record<string, number>>>}
+ */
+export const FX_PRESETS = {
+  // The five Film trials: Star Chart's values are the defaults.
+  flarestack: { film: {} },
+  tarpwrap: { film: {} },
+  whiteout: { film: {} },
+  // Tom, 2026-12-13.
+  window: { film: { fps: 30, blend: 0.08, shutter: 0.16, grain: 0.47, split: 0.71, hal: 1.13, dirt: 0, roll: 0 } },
+  railgun: { film: {} },
+};
+
+/**
+ * One toy's overrides for one module.
+ * @param {string} toy
+ * @param {string} mod
+ * @returns {Record<string, number>} A copy; {} when the toy has none.
+ */
+export function fxPreset(toy, mod) {
+  return { ...(FX_PRESETS[toy]?.[mod] ?? {}) };
+}
+
+/** True when the page runs in Dev mode. */
+export const fxDev = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev');
+
+/**
+ * The Dev rows' stored values for one module; empty outside Dev.
+ * The shell stores a row at stimming.<toy>.<module>.<key>.
+ * @param {string} toy
+ * @param {string} mod
+ * @param {string[]} keys
+ * @returns {Record<string, number>}
+ */
+export function fxStored(toy, mod, keys) {
+  /** @type {Record<string, number>} */
+  const out = {};
+  if (!fxDev()) return out;
+  try {
+    for (const k of keys) {
+      const raw = localStorage.getItem(`stimming.${toy}.${mod}.${k}`);
+      if (raw != null && raw !== '' && Number.isFinite(Number(raw))) out[k] = Number(raw);
+    }
+  } catch { /* storage is off */ }
+  return out;
+}
+
+/**
+ * The JSON that goes into FX_PRESETS for one toy.
+ * A row counts when its id is <module>.<key> and the module is one of mods.
+ * Each value rounds to the decimals of its step.
+ * @param {string} toy
+ * @param {{ id: string, value: unknown, step?: number }[]} rows
+ * @param {string[]} mods
+ * @returns {string} Pretty JSON: { "<toy>": { "<module>": { key: value } } }.
+ */
+export function fxJson(toy, rows, mods) {
+  /** @type {Record<string, Record<string, number>>} */
+  const out = {};
+  for (const r of rows) {
+    const dot = r.id.indexOf('.');
+    if (dot < 1) continue;
+    const mod = r.id.slice(0, dot), key = r.id.slice(dot + 1);
+    const v = Number(r.value);
+    if (!mods.includes(mod) || !key || !Number.isFinite(v)) continue;
+    const dp = Math.min(8, (String(r.step ?? 0.01).split('.')[1] || '').length);
+    (out[mod] ??= {})[key] = Number(v.toFixed(dp));
+  }
+  return JSON.stringify({ [toy]: out }, null, 2);
+}
