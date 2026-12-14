@@ -46,7 +46,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 2 | `pop` | Scene, to **Shader** (last) | | | Fail line; bloom needs `bloomPass` (waits) |
 | 3 | `fidget` | Sketch | | `oklchLinear` | TypeScript in `src/` since 2026-11-30 (`stimming-tla0`) |
 | 4 | `domino` | Scene | Map | `oklchLinear` | |
-| 5 | `pins` | Scene | Map | `detail()`, `fitRenderer` | |
+| 5 | `pins` | Scene | Map | `detail()`, `fitRenderer` | TypeScript in `src/` since 2026-12-14 (`stimming-ch2t`) |
 | 6 | `galaxy` | Compute | | `audioKit()`, `whenVisible`, `pixelRatio`; `voices.js` and `pointer.js` wait | Still frame without WebGPU |
 | 7 | `prism` | Scene, to **Shader** (after a check) | | | Bug `stimming-68g3`. TypeScript in `src/` since 2026-12-07 (`stimming-1c21`) |
 | 8 | `kaleido` | Shader | | `gl.js`, `oklchLinear`, `output.js` | |
