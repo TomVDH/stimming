@@ -26,7 +26,8 @@ A spin-off of Soup o/t Night (`cauldron/`), Tom, 2026-12-14. One bowl of ramen b
 
 ## Direction
 
-None yet. The page is a blockout (bean `stimming-talj`).
+- The name nods to Space Dandy's space ramen (Tom, 2026-12-14). It sets the mood and staging only: no characters, art or look from the show.
+- The page is a blockout (bean `stimming-talj`).
 
 ## Controls
 
