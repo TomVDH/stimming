@@ -132,6 +132,10 @@ const WALLS = [
   { name: 'Glass block', kind: 9, voice: 3, depth: 0.2, metal: 0, give: 1.1, sheen: 3, c: [linFit(0.26, 0.05, 195), linFit(0.42, 0.07, 185), linFit(0.5, 0.008, 240), linFit(0.14, 0.04, 200), linFit(0.7, 0.03, 190)] },
   { name: 'Marble', kind: 10, voice: 3, depth: 0.05, metal: 0, give: 0.6, sheen: 2.5, c: [linFit(0.72, 0.008, 80), linFit(0.62, 0.012, 70), linFit(0.46, 0.01, 250), linFit(0.3, 0.01, 250), linFit(0.5, 0.01, 75)] },
   { name: 'Plaster', kind: 11, voice: 2, depth: 0.12, metal: 0, give: 0.7, c: [linFit(0.7, 0.04, 85), linFit(0.62, 0.06, 75), linFit(0.55, 0.09, 70), linFit(0.4, 0.09, 35), linFit(0.3, 0.03, 60)] },
+  { name: 'Poster wall', kind: 12, voice: 2, depth: 0.1, metal: 0, give: 0.8, c: [linFit(0.34, 0.03, 45), linFit(0.62, 0.07, 80), linFit(0.5, 0.07, 195), linFit(0.52, 0.08, 20), linFit(0.82, 0.02, 85)] },
+  { name: 'Velvet', kind: 13, voice: 2, depth: 0.04, metal: 0, give: 0.4, c: [linFit(0.24, 0.12, 12), linFit(0.42, 0.14, 15), linFit(0.46, 0.1, 20), linFit(0.1, 0.07, 10), [0, 0, 0]] },
+  { name: 'Pegboard', kind: 14, voice: 2, depth: 0.15, metal: 0, give: 0.7, c: [linFit(0.34, 0.06, 55), linFit(0.4, 0.07, 60), linFit(0.2, 0.05, 50), linFit(0.04, 0.01, 50), linFit(0.52, 0.06, 65)] },
+  { name: 'Cork board', kind: 15, voice: 2, depth: 0.08, metal: 0, give: 0.5, c: [linFit(0.58, 0.07, 70), linFit(0.5, 0.08, 62), linFit(0.3, 0.06, 55), linFit(0.22, 0.05, 50), linFit(0.7, 0.06, 78)] },
 ];
 /* ---------- the bar: one spec for the shell ---------- */
 // The Gas choice: one option per gas, then Mix.
@@ -1321,10 +1325,143 @@ void plasterMat(vec2 p, out vec3 alb, out float gloss) {
   gloss = mix(0.1 + 0.2 * burn, 0.02, chip);
 }
 
+/* Poster: torn paper sheets in two layers over bare wall. */
+// Returns a signed distance to one torn sheet; negative is paper.
+float sheetAt(vec2 p, float seed, vec2 off, out vec2 id, out vec2 q) {
+  vec2 sz = vec2(2.4, 3.2);
+  vec2 g = (p + off) / sz;
+  id = floor(g) + seed * 17.0;
+  q = (fract(g) - 0.5) * sz;
+  vec2 r = hash22(id);
+  vec2 hb = sz * (vec2(0.32, 0.33) + 0.14 * r);
+  float sd = sdBox(q, hb, 0.0) + (vnoise(p * 5.0 + seed * 9.0) - 0.5) * 0.22 + (vnoise(p * 17.0) - 0.5) * 0.05;
+  // Some cells hold no sheet.
+  if (hash12(id + 4.0) > 0.85) sd += 2.0;
+  return sd;
+}
+float posterH(vec2 p) {
+  vec2 id, q;
+  float a = sheetAt(p, 0.0, vec2(0.0), id, q);
+  float b = sheetAt(p, 1.0, vec2(1.3, 1.7), id, q);
+  float ca = 1.0 - smoothstep(-0.02, 0.02, a);
+  float cb = 1.0 - smoothstep(-0.02, 0.02, b);
+  float h = 0.25 + (vnoise(p * 3.0) - 0.5) * 0.1;
+  // Sheet edges curl up a little.
+  h = mix(h, 0.45 + 0.04 * vnoise(p * 8.0) + 0.05 * (1.0 - smoothstep(0.0, 0.2, -a)), ca);
+  h = mix(h, 0.62 + 0.04 * vnoise(p * 8.0 + 5.0) + 0.05 * (1.0 - smoothstep(0.0, 0.2, -b)), cb);
+  return h;
+}
+// Paper colour with abstract blocks and bars of ink.
+vec3 posterPaper(vec2 id, vec2 q, vec2 p) {
+  float pick = hash12(id + 1.0);
+  vec3 base = pick < 0.33 ? uC1 : pick < 0.66 ? uC2 : uC3;
+  vec3 ink = pick < 0.33 ? uC3 : pick < 0.66 ? uC1 : uC2;
+  vec2 r = hash22(id + 7.0);
+  float blk = 1.0 - smoothstep(0.0, 0.03, sdBox(q - (r - 0.5) * 1.6, vec2(0.45 + 0.5 * r.x, 0.4 + 0.5 * r.y), 0.0));
+  float bar = 1.0 - smoothstep(0.0, 0.03, abs(q.y - (r.y - 0.5) * 2.6) - 0.08 - 0.1 * r.x);
+  vec3 c = mix(base, ink, blk);
+  c = mix(c, base * 0.45, bar * (1.0 - blk) * step(0.4, r.x));
+  // Sun fade and damp stains.
+  return c * (0.8 + 0.3 * fbm(p * 0.7 + 3.0));
+}
+void posterMat(vec2 p, out vec3 alb, out float gloss) {
+  vec2 ia, qa, ib, qb;
+  float a = sheetAt(p, 0.0, vec2(0.0), ia, qa);
+  float b = sheetAt(p, 1.0, vec2(1.3, 1.7), ib, qb);
+  float ca = 1.0 - smoothstep(-0.02, 0.02, a);
+  float cb = 1.0 - smoothstep(-0.02, 0.02, b);
+  vec3 wall = uC0 * (0.7 + 0.5 * fbm(p * 1.3)) * (0.9 + 0.2 * vnoise(p * 26.0));
+  vec3 pa = posterPaper(ia, qa, p);
+  vec3 pb = posterPaper(ib, qb, p);
+  // Torn edges show pale paper fibre and wet paste.
+  float ea = 1.0 - smoothstep(0.0, 0.06, -a);
+  float eb = 1.0 - smoothstep(0.0, 0.06, -b);
+  pa = mix(pa, uC4, ea * 0.7);
+  pb = mix(pb, uC4, eb * 0.7);
+  alb = mix(wall, pa, ca);
+  alb = mix(alb, pb, cb);
+  float g = mix(0.03, 0.1 + 0.25 * ea, ca);
+  gloss = mix(g, 0.1 + 0.25 * eb, cb);
+}
+
+/* Velvet: wine fabric in broad vertical folds. */
+float velvetFold(vec2 p) {
+  return sin(p.x * 2.8 + 0.9 * sin(p.y * 0.3 + p.x * 0.5));
+}
+float velvetH(vec2 p) {
+  return 0.5 + 0.22 * velvetFold(p) + 0.06 * sin(p.x * 6.5 + 2.0 * sin(p.y * 0.2));
+}
+void velvetMat(vec2 p, out vec3 alb, out float gloss) {
+  float f = velvetFold(p);
+  // Ridges catch light; valleys go deep.
+  vec3 c = mix(uC3, uC0, 0.5 + 0.5 * f);
+  c = mix(c, uC1, smoothstep(0.5, 1.0, f) * 0.5);
+  // Fine pile runs along the fold.
+  float pile = vnoise(vec2(p.x * 80.0, p.y * 6.0)) * 0.6 + vnoise(p * 45.0) * 0.4;
+  c *= 0.85 + 0.3 * pile;
+  // Pile sheen shows where the fold turns away.
+  float slope = abs(cos(p.x * 2.8 + 0.9 * sin(p.y * 0.3 + p.x * 0.5)));
+  c = mix(c, uC2, 0.18 * slope);
+  alb = c;
+  gloss = 0.08 + 0.17 * slope;
+}
+
+/* Pegboard: hardboard with a square grid of deep round holes. */
+const float PEG = 0.5;
+float pegHole(vec2 p) {
+  vec2 q = (fract(p / PEG) - 0.5) * PEG;
+  return length(q) - 0.09;
+}
+float pegboardH(vec2 p) {
+  float d = pegHole(p);
+  float h = 0.6 + (vnoise(p * 20.0) - 0.5) * 0.03;
+  return mix(0.12, h, smoothstep(-0.01, 0.01, d));
+}
+void pegboardMat(vec2 p, out vec3 alb, out float gloss) {
+  float d = pegHole(p);
+  // Colour drifts slowly across the board.
+  vec3 c = mix(uC0, uC1, fbm(p * 0.25 + 6.0));
+  // Faint fibre grain.
+  float fib = vnoise(vec2(p.x * 70.0, p.y * 55.0)) - 0.5;
+  c *= 0.93 + 0.14 * fib + 0.05 * vnoise(p * 9.0);
+  c = mix(c, uC4, 0.1 * smoothstep(0.55, 0.8, vnoise(p * 40.0)));
+  // Hole rims darken, then the hole goes black.
+  c = mix(c, uC2, 0.5 * (1.0 - smoothstep(0.0, 0.05, d)));
+  float hole = 1.0 - smoothstep(-0.01, 0.01, d);
+  alb = mix(c, uC3, hole);
+  gloss = mix(0.15, 0.02, hole);
+}
+
+/* Cork: tan granules with pits of several sizes. */
+float corkH(vec2 p) {
+  float pit = smoothstep(0.68, 0.82, vnoise(p * 30.0 + 3.0));
+  return 0.5 + (vnoise(p * 22.0) - 0.5) * 0.25 + (vnoise(p * 60.0) - 0.5) * 0.08 - 0.2 * pit;
+}
+void corkMat(vec2 p, out vec3 alb, out float gloss) {
+  float pit = smoothstep(0.68, 0.82, vnoise(p * 30.0 + 3.0));
+  float big = smoothstep(0.72, 0.9, vnoise(p * 9.0 + 11.0));
+  float grain = vnoise(p * 70.0);
+  vec3 c = mix(uC0, uC1, vnoise(p * 22.0));
+  c = mix(c, uC4, 0.35 * smoothstep(0.6, 0.85, grain));
+  c *= 0.9 + 0.2 * fbm(p * 1.5);
+  c = mix(c, uC2, pit * 0.7);
+  c = mix(c, uC3, big * 0.6);
+  // A few pin holes sit in a coarse grid.
+  vec2 cell = floor(p / 3.0);
+  vec2 pq = fract(p / 3.0) * 3.0 - 1.5 - (hash22(cell + 2.0) - 0.5) * 1.5;
+  float pin = step(0.7, hash12(cell)) * (1.0 - smoothstep(0.02, 0.04, length(pq)));
+  alb = mix(c, uC3 * 0.5, pin);
+  gloss = 0.05;
+}
+
 float height(vec2 p) {
   float hole, t, s;
   vec2 id;
   float face;
+  if (uKind == 12) return posterH(p);
+  if (uKind == 13) return velvetH(p);
+  if (uKind == 14) return pegboardH(p);
+  if (uKind == 15) return corkH(p);
   if (uKind == 9) return glassH(p, id, face);
   if (uKind == 10) return marbleH(p);
   if (uKind == 11) return plasterH(p);
@@ -1363,6 +1500,10 @@ void main() {
   else if (uKind == 9) glassMat(p, alb, gloss);
   else if (uKind == 10) marbleMat(p, alb, gloss);
   else if (uKind == 11) plasterMat(p, alb, gloss);
+  else if (uKind == 12) posterMat(p, alb, gloss);
+  else if (uKind == 13) velvetMat(p, alb, gloss);
+  else if (uKind == 14) pegboardMat(p, alb, gloss);
+  else if (uKind == 15) corkMat(p, alb, gloss);
   else brickMat(p, alb, gloss);
   float ao = mix(0.5, 1.0, smoothstep(0.05, 0.75, h));
   oA = vec4(alb, gloss);
