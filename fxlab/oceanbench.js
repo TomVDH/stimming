@@ -10,6 +10,7 @@ import { skyAt } from '../shared/sky.js';
 import { SKYFN } from '../shared/ocean-sky.js';
 import { applySeaPalette, SEA_PALETTE_NAMES } from '../shared/ocean-recipe.js';
 import { legSway } from '../shared/ocean-surface.js';
+import { createStormSea } from '../shared/stormsea.js';
 
 // The lab's look, from the hour and the water's depth.
 // palette: 0 is the lab's own colours, then SEA_PALETTE_NAMES in order.
@@ -112,6 +113,8 @@ export function oceanBench(after, { onView } = {}) {
   rig.visible = false;
   scene.add(rig);
 
+  // Engine 0 is ours, 1 is Storm Passage's sea (shared/stormsea.ts), built when first picked.
+  let engine = 0, storm = null;
   // The view: yaw round the rig in degrees, pitch above the water, distance in metres.
   const view = { yaw: 0, pitch: 6, dist: 45 };
   const VIEW0 = { ...view };
@@ -138,6 +141,11 @@ export function oceanBench(after, { onView } = {}) {
   // The rollers' highest water within 4 m of a point; the FFT adds less than the 3 m margin.
   const swayOut = { set() {} };
   function waterAt(x, z) {
+    if (engine) {
+      let h = -Infinity;
+      for (const [dx, dz] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]]) h = Math.max(h, storm.heightAt(x + dx, z + dz));
+      return h;
+    }
     const s = sea.state, t = sea.time;
     let h = -Infinity;
     for (const [dx, dz] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]]) h = Math.max(h, legSway(x + dx, z + dz, t, s.hero, s.red, swayOut));
@@ -152,6 +160,15 @@ export function oceanBench(after, { onView } = {}) {
   const tell = () => onView?.({ yaw: Math.round(view.yaw), pitch: Math.round(view.pitch), dist: Math.round(view.dist / 5) * 5 });
 
   let speed = 1, on = false, running = false, raf = 0, last = 0, drag = null;
+  function pickEngine(e) {
+    engine = e;
+    if (engine && !storm) { storm = createStormSea(renderer); scene.add(storm.group); }
+    if (storm) storm.group.visible = !!engine;
+    sea.group.visible = dome.visible = !engine;
+    rig.visible = rig.visible && !engine;
+  }
+  // Runs the picked sea for dt seconds.
+  const stepSea = (dt) => (engine ? storm.step(dt, camera) : sea.step(dt, camera));
   const lastFoam = {}, lastSim = {};
   // The field's settings, only what changed, so a slider drag does not build it again.
   function simChanges(v) {
@@ -173,7 +190,7 @@ export function oceanBench(after, { onView } = {}) {
     place();
     aim();
     // A still frame runs the FFT without time passing; else the sea shows empty maps.
-    sea.step(0, camera);
+    stepSea(0);
     renderer.render(scene, camera);
   }
   function frame(now) {
@@ -183,7 +200,7 @@ export function oceanBench(after, { onView } = {}) {
     last = now;
     place();
     aim();
-    sea.step(dt * speed, camera);
+    stepSea(dt * speed);
     renderer.render(scene, camera);
   }
   function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
@@ -216,6 +233,8 @@ export function oceanBench(after, { onView } = {}) {
     size() { place(); draw(); },
     get playing() { return running; },
     set(v) {
+      if (v.engine != null && v.engine !== engine) pickEngine(v.engine);
+      if (storm) storm.set({ rogue: v.rogue != null ? v.rogue > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined, exposure: v.expo });
       if (v.speed != null) speed = v.speed;
       if (v.yaw != null) view.yaw = v.yaw;
       if (v.pitch != null) view.pitch = v.pitch;
@@ -237,7 +256,7 @@ export function oceanBench(after, { onView } = {}) {
       // Foam model: 0 Analytic, 1 Field, 2 Fluid. Fluid runs the field beyond its square; the legs stand in the fluid.
       const fluidOn = v.sim > 1.5, legsOn = fluidOn && v.legs > 0.5;
       sea.layers({ fluid: v.sim != null ? fluidOn : undefined, legs: v.legs != null || v.sim != null ? legsOn : undefined, sim: v.sim != null ? v.sim > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined });
-      rig.visible = legsOn;
+      rig.visible = legsOn && !engine;
       // The fluid's settings: only what changed, so a slider drag does not rebuild it.
       const f = {
         size: FOAM_SIZES[v.domain], cells: FOAM_CELLS[v.grid], jacobi: v.jacobi, eps: v.eps, life: v.life, drift: v.drift, legR: v.legR,
