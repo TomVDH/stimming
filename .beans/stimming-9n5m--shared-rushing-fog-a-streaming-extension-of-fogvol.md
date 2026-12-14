@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T09:31:13Z
-updated_at: 2026-12-14T09:42:34Z
+updated_at: 2026-12-14T09:56:48Z
 ---
 
 Tom's yes, 2026-12-14 (Whiteout chat). Extend shared/fogvolume.js; no new module.
@@ -17,7 +17,7 @@ Copies it retires: whiteout/shaders.js (DENS: dens, gustAt, the haze march); win
 ## Checklist
 - [x] Read docs/standards/shared-fx.md, shared/AGENTS.md (Files), fogvolume.js and its users
 - [x] Streaming density in fogvolume.js: flow, travel, stretch, layers as options
-- [x] FX lab card fxlab/?m=rushfog (screenshots to Tom 2026-12-14: docs/qa/rushfog-*.jpg; his look pending)
+- [x] FX lab card fxlab/?m=rushfog (screenshots to Tom 2026-12-14: docs/qa/rushfog-*.jpg; Tom, 2026-12-14: "Look is right")
 - [x] Dev rows group in shared/devrows.js; per-toy values from shared/fx-presets.js
 - [ ] Whiteout moves onto it; same frame at defaults; Tom looks
 - [ ] Window seat moves onto it; same frame at defaults; Tom looks
