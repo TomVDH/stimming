@@ -1879,7 +1879,7 @@ function puffFrom(L) {
   const sp = Math.hypot(L.vx, L.vy) || 1;
   const cloud = FOILS[L.kind].cloud;
   // Each material breathes out its own stuff: smoke, water, green glow or air.
-  const wet = !!FOILS[L.kind].water, hot = L.kind === 'lava', rub = L.kind === 'latex' || L.kind === 'leather', fleck = L.kind === 'glitter', lit = L.kind === 'glow' || hot, air = !cloud && !wet && !lit && !rub;
+  const merc = L.kind === 'chrome', wet = !!FOILS[L.kind].water || merc, hot = L.kind === 'lava', rub = L.kind === 'latex' || L.kind === 'leather', fleck = L.kind === 'glitter', lit = L.kind === 'glow' || hot, air = !cloud && !wet && !lit && !rub;
   if (fleck) glitterJet(L, L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, -L.vx / sp, -L.vy / sp);
   // Cigarette wisps leave slow and thin, so they rise and curl.
   const jet = rub ? 0.4 : 1.5;
@@ -2270,9 +2270,11 @@ function substep(h, f) {
 // The shared 2D fluid runs in the three.js context, over the scene.
 // Dye channels: r is air, g is smoke, b is water.
 const FX_MAX = 16, FX_LIVE = 14000;
-// Per material: smoke shadow, smoke light, glow edge, glow core.
+// Per material: smoke shadow, smoke light, glow edge, glow core, wet body, wet rim.
 const FX_TINT = {
-  base: [[0.46, 0.48, 0.58], [1, 0.98, 0.96], [0.2, 1, 0.35], [0.85, 1, 0.8]],
+  base: [[0.46, 0.48, 0.58], [1, 0.98, 0.96], [0.2, 1, 0.35], [0.85, 1, 0.8], [0.5, 0.86, 1], [1, 1, 1]],
+  // Chrome spits beads of liquid mercury: dark bodies, mirror rims.
+  chrome: [[0.46, 0.48, 0.58], [1, 0.98, 0.96], [0.2, 1, 0.35], [0.85, 1, 0.8], [0.16, 0.17, 0.19], [0.95, 0.97, 1]],
   // Lava breathes sooty smoke and orange embers.
   // Latex and leather breathe thin blue-grey cigarette smoke.
   latex: [[0.3, 0.33, 0.4], [0.78, 0.8, 0.86], [0.2, 1, 0.35], [0.85, 1, 0.8]],
@@ -2331,7 +2333,7 @@ uniform sampler2D uDye;
 uniform vec2 uPx;
 uniform float uFade;
 // The word's material tints the smoke and the glow air.
-uniform vec3 uSmokeLo, uSmokeHi, uGlowLo, uGlowHi;
+uniform vec3 uSmokeLo, uSmokeHi, uGlowLo, uGlowHi, uWetLo, uWetHi;
 ${SMOKE}
 ${smConsts({ absorb: 1.4, ambient: 0.3, powder: 0.45, multi: 1.0, g: 0.4 })}
 void main() {
@@ -2350,7 +2352,7 @@ void main() {
   vec2 gw = vec2(texture(uDye, vUv + vec2(uPx.x, 0.0)).b - texture(uDye, vUv - vec2(uPx.x, 0.0)).b,
                  texture(uDye, vUv + vec2(0.0, uPx.y)).b - texture(uDye, vUv - vec2(0.0, uPx.y)).b);
   float rim = clamp(length(gw) * 3.0, 0.0, 1.0) * smoothstep(0.02, 0.2, d.b);
-  vec3 wc = mix(vec3(0.5, 0.86, 1.0), vec3(1.0), rim);
+  vec3 wc = mix(uWetLo, uWetHi, rim);
   float wo = clamp(wa + rim * 0.5, 0.0, 1.0);
   vec4 water = vec4(wc * wo, wo);
   vec4 o = water + (1.0 - water.a) * (smoke + (1.0 - smoke.a) * air);
@@ -2537,6 +2539,8 @@ function fxFrame(dt, drew) {
   gl.uniform3fv(fx.draw.u.uSmokeHi, t[1]);
   gl.uniform3fv(fx.draw.u.uGlowLo, t[2]);
   gl.uniform3fv(fx.draw.u.uGlowHi, t[3]);
+  gl.uniform3fv(fx.draw.u.uWetLo, t[4] || FX_TINT.base[4]);
+  gl.uniform3fv(fx.draw.u.uWetHi, t[5] || FX_TINT.base[5]);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   fxDirty = true;
   // Three's state cache must match the GL state again.
