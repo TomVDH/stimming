@@ -38,7 +38,7 @@ type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 29;
+export const SEA_VERSION = 30;
 /** The sea's foam parts, each on (1) or off (0), in the shader's order. */
 export const FOAM_PARTS = ['rollerCaps', 'foldWash', 'oldFoam', 'fieldFoam', 'spume', 'headCaps', 'headFroth', 'headOld', 'laceHoles', 'veil'] as const;
 export type FoamPart = typeof FOAM_PARTS[number];
@@ -170,7 +170,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     v.uC2.value = ocean.out(2);
     v.uFoamMap.value = ocean.foam();
     v.uChopK.value = s.chopK * chop;
-    v.uSpline.value = common.uSwell.value = v.uMaps.value = swell ? 1 : 0;
+    v.uSpline.value = common.uSwell.value = v.uMaps.value = v.uLayer.value = swell ? 1 : 0;
     if (swell) { v.uD0.value = ocean.deriv(0); v.uD1.value = ocean.deriv(1); v.uD2.value = ocean.deriv(2); }
     v.uHero.value = s.hero;
     v.uLean.value = lean();
@@ -234,11 +234,17 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     const rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, type: THREE.FloatType });
     const px = new Float32Array(N * N * 4);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uC0: { value: null }, uC1: { value: null }, uC2: { value: null }, uFoamMap: { value: null }, uSizes: { value: new THREE.Vector3(...sizes) }, uChopK: { value: 1 }, uO: { value: new THREE.Vector2() } },
+      uniforms: { uC0: { value: null }, uC1: { value: null }, uC2: { value: null }, uFoamMap: { value: null }, uSizes: { value: new THREE.Vector3(...sizes) }, uChopK: { value: 1 }, uLayer: { value: 0 }, uO: { value: new THREE.Vector2() } },
       depthTest: false, depthWrite: false,
       vertexShader: 'varying vec2 vU; void main() { vU = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D uC0, uC1, uC2, uFoamMap; uniform vec3 uSizes; uniform float uChopK; uniform vec2 uO; varying vec2 vU;
-vec3 D(vec2 p) { return texture2D(uC0, p / uSizes.x).rgb + texture2D(uC1, p / uSizes.y).rgb + texture2D(uC2, p / uSizes.z).rgb; }
+      fragmentShader: `uniform sampler2D uC0, uC1, uC2, uFoamMap; uniform vec3 uSizes; uniform float uChopK, uLayer; uniform vec2 uO; varying vec2 vU;
+// Layered as the surface layers its bands, so the cells match the drawn sea.
+vec3 D(vec2 p) {
+  vec3 d = texture2D(uC0, p / uSizes.x).rgb;
+  vec2 q = uLayer < 0.5 ? p : p + d.rg * uChopK;
+  vec3 m = texture2D(uC1, q / uSizes.y).rgb;
+  return d + m + texture2D(uC2, (uLayer < 0.5 ? p : q + m.rg * uChopK) / uSizes.z).rgb;
+}
 void main() {
   vec2 p = uO + vU * ${SPAN.toFixed(1)};
   vec3 d = D(p);
@@ -265,6 +271,7 @@ void main() {
         U.uC0.value = ocean.out(0); U.uC1.value = ocean.out(1); U.uC2.value = ocean.out(2);
         U.uFoamMap.value = ocean.foam();
         U.uChopK.value = cur.chopK * chop;
+        U.uLayer.value = swell ? 1 : 0;
         U.uO.value.set(ox, oz);
         const was = renderer.getRenderTarget();
         renderer.setRenderTarget(rt);

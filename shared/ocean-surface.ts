@@ -85,9 +85,10 @@ uniform float uSpline;
 uniform sampler2D uD0, uD1, uD2;
 uniform float uMaps;
 // The summed maps at a footprint in metres; each cascade takes the mip that fits it.
-vec4 slopes(vec2 p, float foot, float f1, float f2) {
+// lp holds the layered points of the two shorter bands.
+vec4 slopes(vec2 p, vec4 lp, float foot, float f1, float f2) {
   vec3 lod = log2(128.0 * foot / uSizes);
-  return textureLod(uD0, p / uSizes.x, lod.x) + textureLod(uD1, p / uSizes.y, lod.y) * f1 + textureLod(uD2, p / uSizes.z, lod.z) * f2;
+  return textureLod(uD0, p / uSizes.x, lod.x) + textureLod(uD1, lp.xy / uSizes.y, lod.y) * f1 + textureLod(uD2, lp.zw / uSizes.z, lod.z) * f2;
 }
 // The normal and the fold J from one map read; chop is the sideways gain.
 vec4 mapNormal(vec4 g, float chop) {
@@ -106,8 +107,20 @@ vec3 dispLong(vec2 uv) {
   vec3 far = mix(texture2D(uC0, hi).rgb, texture2D(uC0, vec2(lo.x, hi.y)).rgb, w.x);
   return mix(far, near, w.y);
 }
+// 1 layers the bands: each shorter band reads the point the longer ones moved it to.
+// Small waves then ride the big crests and bunch on them (after Storm Passage, MIT).
+uniform float uLayer;
+// The points the shorter bands read: xy for the mid band, zw for the short one.
+vec4 layerPts(vec2 p, float f1) {
+  if (uLayer < 0.5) return vec4(p, p);
+  vec2 q = p + dispLong(p / uSizes.x).rg * uChopK;
+  return vec4(q, q + texture2D(uC1, q / uSizes.y).rg * f1 * uChopK);
+}
 vec3 disp(vec2 p, float f1, float f2) {
-  vec3 d = dispLong(p / uSizes.x) + texture2D(uC1, p / uSizes.y).rgb * f1 + texture2D(uC2, p / uSizes.z).rgb * f2;
+  vec3 d = dispLong(p / uSizes.x);
+  vec2 q = uLayer < 0.5 ? p : p + d.rg * uChopK;
+  vec3 m = texture2D(uC1, q / uSizes.y).rgb * f1;
+  d += m + texture2D(uC2, (uLayer < 0.5 ? p : q + m.rg * uChopK) / uSizes.z).rgb * f2;
   return vec3(d.r * uChopK, d.b, d.g * uChopK);
 }`;
 // Hero rollers: a few long-crested waves in one direction carry the sea's weight.
@@ -348,7 +361,8 @@ void main() {
   float foot = clamp(max(length(dFdx(vP)), length(dFdy(vP))), 0.85 * mpp, 5.1 * mpp);
   if (uMaps > 0.5) {
     // Slope maps: filtered normals from the transform itself, with no extra wave reads.
-    vec4 g = slopes(vP, max(foot, e), far1, far2) * uFft, gb = slopes(vP, max(foot, eb), far1, 0.0) * uFft;
+    vec4 lp = layerPts(vP, far1);
+    vec4 g = slopes(vP, lp, max(foot, e), far1, far2) * uFft, gb = slopes(vP, lp, max(foot, eb), far1, 0.0) * uFft;
     if (uRogue.y > 0.0) {
       float r0 = rogue(vP).y;
       vec2 rs = vec2(rogue(vP + vec2(e, 0.0)).y - r0, rogue(vP + vec2(0.0, e)).y - r0) / e;
@@ -544,7 +558,7 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
     uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uLean: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
     uC0: tex(), uC1: tex(), uC2: tex(), uD0: tex(), uD1: tex(), uD2: tex(), uMaps: { value: 0 }, uFoamMap: tex(), uFluid: tex(),
     uSizes: { value: new Vector3(sizes[0], sizes[1], sizes[2]) },
-    uChopK: { value: 1 }, uSpline: { value: 0 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 }, uFoamLod: { value: 1 }, uCurve: { value: 0 }, uFoamOnA: { value: new Vector4(1, 1, 1, 1) }, uFoamOnB: { value: new Vector4(1, 1, 1, 1) }, uFoamOnC: { value: new Vector2(1, 1) },
+    uChopK: { value: 1 }, uSpline: { value: 0 }, uLayer: { value: 0 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 }, uFoamLod: { value: 1 }, uCurve: { value: 0 }, uFoamOnA: { value: new Vector4(1, 1, 1, 1) }, uFoamOnB: { value: new Vector4(1, 1, 1, 1) }, uFoamOnC: { value: new Vector2(1, 1) },
     uFogFar: { value: 15000 }, uRed: { value: 0 }, uRogue: { value: new Vector4() },
     ...skyU,
     uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
