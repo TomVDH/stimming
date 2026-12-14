@@ -6,14 +6,14 @@ import { initPage, whenVisible, pageReady, stage as markStage, reduced, onReduce
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
-import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H, PATCH, turnMat, solveTurn, frontIn, cellOfDir, dirOfCell } from './terrain.js';
-import { makeLabels, FONT_PX } from './labels.js';
-import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js';
-import { makeSound } from './sound.js';
-import { fillLakes, STREAM } from './fill.js';
-import { makeWater } from './water.js';
-import { makeSummits } from './summits.js';
-import { makeLava } from './lava.js';
+import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H, PATCH, turnMat, solveTurn, frontIn, cellOfDir, dirOfCell } from './terrain.js?v=20261213b';
+import { makeLabels, FONT_PX } from './labels.js?v=20261213b';
+import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js?v=20261213b';
+import { makeSound } from './sound.js?v=20261213b';
+import { fillLakes, STREAM } from './fill.js?v=20261213b';
+import { makeWater } from './water.js?v=20261213b';
+import { makeSummits } from './summits.js?v=20261213b';
+import { makeLava } from './lava.js?v=20261213b';
 markStage('libs');
 
 const ID = 'contour';
@@ -202,7 +202,7 @@ const peaks = makeSummits(T, W);
 // The fill runs in a worker; the page fills by itself without one.
 let filler = null, fillSeq = 0, fillBusy = false, fillWant = false, fillAt = 0;
 try {
-  filler = new Worker(new URL('./fill.js', import.meta.url), { type: 'module' });
+  filler = new Worker(new URL('./fill.js?v=20261213b', import.meta.url), { type: 'module' });
   filler.onmessage = e => { fillBusy = false; if (e.data.seq === fillSeq) { W.apply(e.data); poke(); } };
   filler.onerror = e => { e.preventDefault?.(); filler?.terminate(); filler = null; fillBusy = false; };
 } catch { filler = null; }
@@ -827,7 +827,7 @@ function newLand(kind = landKind) {
 }
 // The sheet for a new front is cut in a worker. The page cuts it itself without one.
 try {
-  wgen = new Worker(new URL('./worldgen.js', import.meta.url), { type: 'module' });
+  wgen = new Worker(new URL('./worldgen.js?v=20261213b', import.meta.url), { type: 'module' });
   wgen.onmessage = e => {
     if (!wgBusy || e.data.id !== wgBusy.id) return;
     wgReady = { ...e.data, turn: wgBusy.turn, force: wgBusy.force, done: wgBusy.done };
