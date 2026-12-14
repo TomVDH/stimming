@@ -1,9 +1,9 @@
-// FX lab's Ocean card: Flare stack's sea, composed by shared/seascape.ts, on its own three.js canvas.
+// FX lab's Ocean card: Flare stack's sea, composed by shared/waterscape.ts, on its own three.js canvas.
 // This file is the card's glue only: the lab's palette, an orbit camera, and four posts that stand
-// in for a rig. The composition (FFT, surface, sky, foam fluid, spindrift) is the seascape bundle's.
+// in for a rig. The composition (FFT, surface, sky, foam fluid, spindrift) is the waterscape bundle's.
 // The card draws on change; Play runs the sea, and only while the card is open.
 import * as THREE from 'three';
-import { createSeascape } from '../shared/seascape.js';
+import { createWaterscape } from '../shared/waterscape.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { skyAt } from '../shared/sky.js';
@@ -75,7 +75,7 @@ export function oceanBench(after, { onView } = {}) {
   scene.background = new THREE.Color(0x7a93ad);
   const camera = new THREE.PerspectiveCamera(42, 1, 1, 12000);
 
-  const sea = createSeascape(renderer, {
+  const sea = createWaterscape(renderer, {
     look: (u, skyU, s, t) => { applySky(skyU); applySeaLook(u, skyU); skyU.uST.value = t * 0.25; },
     legs: { xz: LEGS, r: LEG_R },
     fine: true,

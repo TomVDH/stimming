@@ -1,4 +1,4 @@
-// The seascape bundle: a sea you can drop into a scene and step.
+// The waterscape bundle: a sea you can drop into a scene and step.
 // It composes the parts: the FFT (ocean.ts), the surface and its roller maths (ocean-surface.ts),
 // the recipe (ocean-recipe.ts), the sky it reflects (ocean-sky.ts), and these optional layers:
 //   fluid   the foam fluid (foamfluid.ts) carries the roller foam in its square round the origin
@@ -11,7 +11,7 @@
 // Left to the host: the look (palette and light), the rogue wave (option rogue), and any rig geometry.
 // A host may bring its own sky (option sky) and read the shared time and rogue (common).
 //
-//   const sea = createSeascape(renderer, { look, legs: { xz: [[-24, -17], ...], r: 3.6 } });
+//   const sea = createWaterscape(renderer, { look, legs: { xz: [[-24, -17], ...], r: 3.6 } });
 //   scene.add(sea.group);
 //   sea.set({ weather: 0.7 });  sea.layers({ fluid: true, legs: true, sim: true });
 //   each frame: sea.step(dt, camera);   then render.
@@ -72,7 +72,7 @@ export const simNeedsRebuild = (a: FoamFieldConfig, b: Partial<FoamFieldConfig>)
   (b.levels !== undefined && b.levels !== a.levels) || (b.size !== undefined && b.size !== a.size)
   || (b.ratio !== undefined && b.ratio !== a.ratio) || (b.cells !== undefined && b.cells !== a.cells);
 
-export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = {}) {
+export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions = {}) {
   const sky = opts.sky?.uniforms ?? makeSeaSkyUniforms();
   const skyFn = opts.sky?.fn ?? SKYFN;
   const rogue = opts.rogue;

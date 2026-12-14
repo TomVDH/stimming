@@ -2,7 +2,7 @@
 // The ocean follows Buoy Business; the mirror and the glint come from the shared water bundle.
 import { Vector4 } from 'three';
 import type { PerspectiveCamera, WebGLRenderer } from 'three';
-import { createSeascape } from '../../../shared/seascape.js';
+import { createWaterscape } from '../../../shared/waterscape.js';
 import { renderer as gl } from '../setup.ts';
 import { SKYFN, skyU } from '../scene/sky.ts';
 import { TUNE } from '../tune.ts';
@@ -12,7 +12,7 @@ import { DISP, SPILL, ringMesh, crestCap as capAt, rollerHeightAt } from '../../
 export { DISP, ringMesh, SPILL };
 
 // The bundle owns the FFT, the surface and the foam fluid; this file keeps the weather, the rogue and the legs.
-const bundle = createSeascape(gl, { sky: { uniforms: skyU, fn: SKYFN }, rogue: (x, z, sv) => rogueAt(x, z, sv), legs: { xz: [], r: 3.6 }, fine: true, tintSpray: false });
+const bundle = createWaterscape(gl, { sky: { uniforms: skyU, fn: SKYFN }, rogue: (x, z, sv) => rogueAt(x, z, sv), legs: { xz: [], r: 3.6 }, fine: true, tintSpray: false });
 // Foam model Fluid: the fluid round the rig, the foam field beyond it.
 // Spray: the crests and the gale throw it, and the legs take slams.
 bundle.layers({ fluid: true, legs: true, sim: true, spray: true });

@@ -388,7 +388,7 @@ export const BENCH = {
     ['drift', 'Drift', 0, 3, 0.05, 1],
     ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
   ],
-  // The sea is shared/seascape.ts; its optional layers are Flare stack's own modules.
+  // The sea is shared/waterscape.ts; its optional layers are Flare stack's own modules.
   names: { sim: ['Analytic', 'Field', 'Fluid'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
   units: { hour: [1, ' h', 1] },
   rehide: ['legs', 'sim'],

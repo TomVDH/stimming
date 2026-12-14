@@ -9,7 +9,7 @@
 //   s.plume(x, y, z, t, vx, vy, vz, life, size, alpha, angle, windage);
 //   s.drop(x, y, z, t, vx, vy, vz, life, size, alpha, windage);
 //   s.flush(); s.U.uTime.value = t;
-import { stormMaps } from './stormmaps.js';
+import { sprayMask } from './spraymask.js';
 import { Color, CustomBlending, DynamicDrawUsage, BufferGeometry, Group, InterleavedBuffer, InterleavedBufferAttribute, OneFactor, OneMinusSrcAlphaFactor, Points, ShaderMaterial, Vector2, Vector3 } from 'three';
 
 const VS = /* glsl */`
@@ -157,7 +157,7 @@ export function createSplash({ plumes = 2304, drops = 32768 } = {}) {
     uTime: { value: 0 }, uRes: { value: new Vector2(1, 1) }, uWind: { value: new Vector3(6, -0.4, 2) },
     uSun: { value: new Vector3(0, 1, 0) }, uSunCol: { value: new Color(1, 1, 1) }, uSky: { value: new Color(0.6, 0.65, 0.7) },
     uFog: { value: new Color(0.6, 0.65, 0.7) }, uFogL: { value: 9000 }, uAlpha: { value: 1 },
-    uSpray: { value: stormMaps().spray.tex }, uSprayOn: stormMaps().spray.on,
+    uSpray: { value: sprayMask().spray.tex }, uSprayOn: sprayMask().spray.on,
   };
   const P = layer(U, plumes, true), D = layer(U, drops, false);
   const group = new Group();

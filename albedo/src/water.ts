@@ -1,10 +1,10 @@
-// The water between us and the island: the shared seascape, calm, with the city in its mirror.
+// The water between us and the island: the shared waterscape, calm, with the city in its mirror.
 // The sea runs on the shared bundle; this file brings the mirror, the shore, the fog and the look.
 import { LinearMipmapLinearFilter, PlaneGeometry } from 'three';
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { createSeascape } from '../../shared/seascape.js';
-import type { SeaLook } from '../../shared/seascape.js';
+import { createWaterscape } from '../../shared/waterscape.js';
+import type { SeaLook } from '../../shared/waterscape.js';
 import { SHORE } from './island.ts';
 import { renderer, U } from './setup.ts';
 
@@ -72,7 +72,7 @@ const look: SeaLook = (u) => {
   u.uBand.value.copy(U.uFogC.value);
 };
 
-export const sea = createSeascape(renderer, {
+export const sea = createWaterscape(renderer, {
   fine: true,
   look,
   host: { raw: true, shore: SHORE, uniforms: hostU, decl: DECL, mirror: MIRROR, fog: FOG },

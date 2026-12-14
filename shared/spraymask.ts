@@ -17,7 +17,7 @@ function load(url: URL): Map {
 }
 
 /** The spray plume mask; it starts loading on the first call. */
-export function stormMaps() {
-  maps ??= { spray: load(new URL('./tex/storm-spray.jpg', import.meta.url)) };
+export function sprayMask() {
+  maps ??= { spray: load(new URL('./tex/spray-mask.jpg', import.meta.url)) };
   return maps;
 }

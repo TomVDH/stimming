@@ -157,14 +157,14 @@ A reusable visual behavior. It may be one module or a composition of shader part
 One full-screen step of the frame: it reads one image and writes the next, such as `gradePass` or `flarePass`.
 
 **Bundle**:
-A shared API that groups parts designed to work together. Use a bundle when callers commonly need the complete behavior; keep useful parts independently usable. Only a composition is a bundle, such as `wetglass.js` or `seascape.ts`.
+A shared API that groups parts designed to work together. Use a bundle when callers commonly need the complete behavior; keep useful parts independently usable. Only a composition is a bundle, such as `wetglass.js` or `waterscape.ts`.
 _Avoid_: bundle (for any shared shader file; say shared effect)
 
 **Model**:
 One of two or more algorithms behind the same effect, picked by a row: Ocean's Foam model (Analytic, Field or Fluid), Daytime's Sky (Scattering or Classic).
 
 **Layer**:
-An optional sub-effect that a bundle switches on, such as Spindrift or the foam fluid in `seascape.ts`.
+An optional sub-effect that a bundle switches on, such as Spindrift or the foam fluid in `waterscape.ts`.
 
 **Driver**:
 CPU-side values or motion that coordinate one or more effects, such as `dayAt()`, `weather()` or `seaState()`.
@@ -192,6 +192,10 @@ _Avoid_: tier
 
 **Reference toy**:
 The toy that proves a stack type or a shared module first.
+
+**Waterscape**:
+The shared water bundle, `shared/waterscape.ts`: FFT waves, the surface, the recipe, the sky it reflects, and its layers (foam field, foam fluid, Spindrift). Flare Stack, Albedo and the FX lab Ocean card run it. Its parts keep their `ocean-*` names. Not `shared/water.js`, an older stand-alone water shader.
+_Avoid_: seascape, the ocean shader
 
 **Catalog kit**:
 The shared card, article, zoom rail and turn clock for space toys (`shared/catalog/`).

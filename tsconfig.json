@@ -43,7 +43,7 @@
     "shared/spray.js",
     "shared/crestspray.js",
     "shared/foamfield.js",
-    "shared/seascape.js",
+    "shared/waterscape.js",
     "shared/ocean-recipe.js",
     "shared/ocean-sky.js",
     "shared/clouddeck.js",

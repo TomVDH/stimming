@@ -94,7 +94,7 @@ test('parity: crest cover, roller height and leg sway match what Flare stack ran
 });
 
 import { FOAM_DEFAULTS, FOAM_SIZES, FOAM_CELLS, foamCell, evenSteps, FLUID_L } from '../shared/foamfluid.js';
-import { foamNeedsRebuild } from '../shared/seascape.js';
+import { foamNeedsRebuild } from '../shared/waterscape.js';
 
 test('the foam fluid keeps Flare stack\'s numbers as its defaults, and the lab choices include them', () => {
   assert.deepEqual({ ...FOAM_DEFAULTS }, { size: 512, cells: 768, jacobi: 16, eps: 2, life: 10 });
@@ -118,7 +118,7 @@ test('only a new domain or grid builds the fluid again', () => {
 });
 
 import { FOAMFIELD_DEFAULTS, FOAMFIELD_SIZES, FOAMFIELD_CELLS, fieldSizes, snapCentre } from '../shared/foamfield.js';
-import { simNeedsRebuild } from '../shared/seascape.js';
+import { simNeedsRebuild } from '../shared/waterscape.js';
 import { seaFragmentShader } from '../shared/ocean-surface.js';
 
 test('the foam field nests: each square is the ratio wider, finest first', () => {
