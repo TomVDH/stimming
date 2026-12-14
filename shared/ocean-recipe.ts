@@ -50,6 +50,34 @@ export function fillH0(out: Float32Array, ci: number, systems: System[], c: Casc
 export const spectrum = oceanDensity;
 export { G };
 
+// Sea palettes from Buoy Business (havoc/lab/ocean): lit surface colours, sRGB hex.
+// shallow and glow tint the water body, bed is the sand, absorb is the water's loss per metre.
+export const SEA_PALETTES = {
+  channel: { shallow: '#7A9884', deep: '#2E4850', bed: '#A39778', glow: '#88A893', absorb: [0.5, 0.2, 0.3], glowAmt: 0.45 },
+  northsea: { shallow: '#869799', deep: '#33434B', bed: '#99927E', glow: '#90A3A5', absorb: [0.55, 0.26, 0.32], glowAmt: 0.35 },
+  atlantic: { shallow: '#4F8B93', deep: '#1B3B57', bed: '#B5A683', glow: '#5FAFAE', absorb: [0.45, 0.12, 0.1], glowAmt: 0.7 },
+  mediterranean: { shallow: '#3DA3C0', deep: '#133E78', bed: '#D6C69E', glow: '#4FC3D6', absorb: [0.42, 0.08, 0.05], glowAmt: 0.9 },
+  arctic: { shallow: '#6FA9B4', deep: '#0F3550', bed: '#BDB9AB', glow: '#8FD6E2', absorb: [0.48, 0.09, 0.06], glowAmt: 0.6 },
+  tropical: { shallow: '#5CC6C9', deep: '#1F5F8B', bed: '#E6D3A3', glow: '#38DCC4', absorb: [0.42, 0.085, 0.05], glowAmt: 1 },
+} as const;
+export type SeaPaletteName = keyof typeof SEA_PALETTES;
+export const SEA_PALETTE_NAMES = Object.keys(SEA_PALETTES) as SeaPaletteName[];
+const lin = (hex: string, i: number) => { const c = parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+type V3 = { set(x: number, y: number, z: number): unknown };
+/**
+ * Puts a palette's colours on the sea's uniforms, in linear light.
+ * The palette's lit colours scale down to body colours, as Buoy Business does.
+ * bright scales the deep water: the card's Water depth row.
+ */
+export function applySeaPalette(u: { uDeep: { value: V3 }; uScatter: { value: V3 }; uShallow: { value: V3 }; uBed: { value: V3 }; uAbsorb: { value: V3 } }, name: SeaPaletteName, bright = 1) {
+  const p = SEA_PALETTES[name], c = (h: string, k: number) => [lin(h, 0) * k, lin(h, 1) * k, lin(h, 2) * k] as const;
+  u.uDeep.value.set(...c(p.deep, 0.22 * bright));
+  u.uShallow.value.set(...c(p.shallow, 0.3));
+  u.uScatter.value.set(...c(p.glow, 0.15 * p.glowAmt));
+  u.uBed.value.set(...c(p.bed, 1));
+  u.uAbsorb.value.set(p.absorb[0], p.absorb[1], p.absorb[2]);
+}
+
 // Code red, 0 to 1: the top quarter of the Weather slider turns the sea brutal (Flare Stack).
 export function codeRed(weather: number) {
   const k = Math.min(1, Math.max(0, (weather - 0.75) / 0.25));

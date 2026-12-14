@@ -8,9 +8,11 @@ import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { skyAt } from '../shared/sky.js';
 import { SKYFN } from '../shared/ocean-sky.js';
+import { applySeaPalette, SEA_PALETTE_NAMES } from '../shared/ocean-recipe.js';
 
 // The lab's look, from the hour and the water's depth.
-const env = { hour: 14, deep: 1 };
+// palette: 0 is the lab's own colours, then SEA_PALETTE_NAMES in order. bed: seabed depth in metres, 0 is open sea.
+const env = { hour: 14, deep: 1, palette: 0, bed: 0 };
 const BASE_KEY = [0.9, 0.82, 0.72];
 
 // The sky reflection the sea reads: Flare Stack's skyColor() with a still palette for the hour.
@@ -46,6 +48,12 @@ function applySeaLook(u, skyU) {
   u.uMid.value.copy(skyU.uSMid.value).multiplyScalar(0.7);
   u.uBand.value.copy(skyU.uSBand.value);
   u.uDeep.value.set(0.003, 0.016, 0.026).multiplyScalar(env.deep);
+  u.uScatter.value.set(0.001, 0.071, 0.068);
+  u.uShallow.value.set(0.03, 0.07, 0.07);
+  u.uBed.value.set(0.55, 0.5, 0.38);
+  u.uAbsorb.value.set(0.45, 0.12, 0.1);
+  if (env.palette > 0) applySeaPalette(u, SEA_PALETTE_NAMES[env.palette - 1], env.deep);
+  u.uBedDepth.value = env.bed;
   u.uKeyDir.value.copy(skyU.uSSun.value);
   u.uKey.value.set(...BASE_KEY).multiplyScalar(4.5 * (0.08 + 0.92 * up));
   u.uFoamCol.value.set(0.82, 0.86, 0.88).multiplyScalar(0.3 + 0.7 * up);
@@ -199,6 +207,8 @@ export function oceanBench(after, { onView } = {}) {
       sea.eye(camera.position.x, camera.position.z);
       if (v.hour != null) env.hour = v.hour;
       if (v.deep != null) env.deep = v.deep;
+      if (v.palette != null) env.palette = v.palette;
+      if (v.bed != null) env.bed = v.bed;
       if (v.height != null) TARGET.y = v.height;
       if (v.fov != null && v.fov !== camera.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
       aim();

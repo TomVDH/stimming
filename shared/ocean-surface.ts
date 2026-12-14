@@ -196,6 +196,9 @@ uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
 uniform sampler2D uFluid;
 ${fg.decl}
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
+// The palette's glow, and the seabed: shallow tint, sand, loss per metre, depth (0 is open sea).
+uniform vec3 uScatter, uShallow, uBed, uAbsorb;
+uniform float uBedDepth;
 varying vec3 vW;
 varying vec2 vP;
 ${WATER}
@@ -341,7 +344,7 @@ ${opts.fine
     // Teal through the wave faces: from folds and height, strongest against the light (Storm Passage's scatter).
     ? `  float back = pow(max(dot(d, normalize(uKeyDir + vec3(0.0, -0.15, 0.0))), 0.0), 5.0);
   float curl = smoothstep(0.34, 0.89, clamp(0.94 - J * 0.63, 0.0, 1.0));
-  body += vec3(0.001, 0.071, 0.068) * (curl * (0.39 + 0.61 * hk) + 0.22 * hk + crest * toKey) * (0.47 + 1.5 * back) * (0.6 + 0.4 * length(uKey) / 4.0);
+  body += uScatter * (curl * (0.39 + 0.61 * hk) + 0.22 * hk + crest * toKey) * (0.47 + 1.5 * back) * (0.6 + 0.4 * length(uKey) / 4.0);
   // Troughs lie in the shade of the crest between them and the key light.
   vec2 kl = normalize(uKeyDir.xz + 1e-4);
   float tanK = uKeyDir.y / max(length(uKeyDir.xz), 0.05);
@@ -355,6 +358,23 @@ ${opts.fine
   shade = smoothstep(0.0, 0.35 + 0.1 * uHs, shade) * smoothstep(900.0, 400.0, dist);
   body *= 1.0 - 0.45 * shade;`
     : '  body += vec3(0.012, 0.07, 0.056) * uKey * crest * toKey;'}
+  // The seabed: the refracted eye ray meets a rolling sand floor, lit through the water.
+  if (uBedDepth > 0.0) {
+    vec3 tr = refract(d, n, 0.75);
+    float down = max(-tr.y, 0.08);
+    vec2 bp = vW.xz + tr.xz * ((uBedDepth + c.y) / down);
+    // Dunes over tens of metres, ripples over a metre or two.
+    float floorY = (vn(bp * 0.04) - 0.5) * 0.4 * uBedDepth + (vn(bp * 0.7 + 3.0) - 0.5) * 0.12;
+    float L = max(uBedDepth + c.y + floorY, 0.05) / down;
+    vec3 T = exp(-uAbsorb * L * 0.35);
+    // Caustics: light the surface focuses dances on the sand; they fade with depth.
+    vec2 cq = bp * 0.55;
+    float ca = pow(1.0 - abs(vn(cq + vec2(uTime * 0.35, 0.0)) - vn(cq * 1.37 - vec2(0.0, uTime * 0.3))), 11.0) * exp(-uBedDepth * 0.12);
+    vec3 down0 = uKey * max(uKeyDir.y, 0.0) * 0.12 + uZen * 0.25;
+    vec3 sand = uBed * down0 * exp(-uAbsorb * uBedDepth * 0.35) * (0.9 + 1.3 * ca);
+    vec3 water = mix(uShallow * (0.4 + 0.6 * hk), body, smoothstep(3.0, 30.0, uBedDepth));
+    body = sand * T + water * (1.0 - T);
+  }
   // The flare shines through the wave faces between the eye and the flame.
   vec3 toF = uSFlamePos[0] - vW;
   float dF = length(toF);
@@ -413,6 +433,8 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
     uFogFar: { value: 15000 }, uRed: { value: 0 }, uRogue: { value: new Vector4() },
     ...skyU,
     uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
+    // Storm Passage's teal glow until a palette sets it; no seabed.
+    uScatter: { value: new Vector3(0.001, 0.071, 0.068) }, uShallow: v3(), uBed: v3(), uAbsorb: { value: new Vector3(0.45, 0.12, 0.1) }, uBedDepth: { value: 0 },
   };
 }
 
