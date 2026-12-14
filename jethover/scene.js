@@ -7,7 +7,7 @@ import {
   Fn, vec2, vec3, float, uniform, positionWorld, positionLocal, positionWorldDirection, cameraPosition,
   normalize, mix, smoothstep, exp, max, min, abs, fract, floor, sin, cos, dot, atan, fwidth, mx_noise_float, reflect, texture,
 } from 'three/tsl';
-import { buildHarrier, buildFighter, HAR_NOZ, HAR_FRONT, SU_NOZ, SU_R } from './models.js';
+import { buildHarrier, buildFighter, buildTu160, buildTu95, HAR_NOZ, HAR_FRONT, SU_NOZ, SU_R, T160_NOZ, T160_R, T95_EXH } from './models.js';
 
 // The dusk sun lies behind the craft, low in the west (-z).
 export const SUN = new THREE.Vector3(0.18, -0.05, -1).normalize();
@@ -498,12 +498,12 @@ export function buildBomber() {
 export const VEHICLES = {
   // The Harrier: two hot nozzles aft, two cold fan nozzles forward.
   jet: {
-    build: buildHarrier, slots: [[HAR_NOZ[0], 'hot'], [HAR_NOZ[1], 'hot'], [HAR_FRONT[0], 'fan'], [HAR_FRONT[1], 'fan']],
+    build: buildHarrier, models: ['harrier'], slots: [[HAR_NOZ[0], 'hot'], [HAR_NOZ[1], 'hot'], [HAR_FRONT[0], 'fan'], [HAR_FRONT[1], 'fan']],
     r: 0.5, len: 3.8, hoverY: 6.1, nozDY: 1.62, distK: 1, aimY: 3.6, tightW: 10, lampK: 1,
   },
   // Level flight: the Su-57, gear up, its two fixed nozzles aft.
   flight: {
-    build: buildFighter, slots: [[SU_NOZ[0], 'hot'], [SU_NOZ[1], 'hot'], [null, null], [null, null]],
+    build: buildFighter, models: ['su57'], slots: [[SU_NOZ[0], 'hot'], [SU_NOZ[1], 'hot'], [null, null], [null, null]],
     r: SU_R, len: 3.8, hoverY: 14, nozDY: 0, distK: 1.4, aimY: 11, tightW: 24, lampK: 1, flight: true,
     // The far lens: its frame width and how far aft the eye moves, in metres.
     // agile: the flight response rate; heavy craft answer slower.
@@ -527,6 +527,22 @@ export const VEHICLES = {
     flight: true, farW: 240, farAft: 60, agile: 0.45,
     // The jet's exhaust; only the flame is wider (Tom, 2026-12-06).
     tune: { xR: BOMB_R },
+  },
+  // The Tu-160 flies only: four afterburning nozzles in two pairs.
+  // models: the model files a scene loads before it builds.
+  tu160: {
+    build: buildTu160, models: ['tu160'], slots: T160_NOZ.map(n => [n, 'hot']),
+    r: T160_R, len: 9, hoverY: 34, nozDY: 1.7, distK: 3.6, aimY: 29, tightW: 80, lampK: 2.5,
+    flight: true, farW: 240, farAft: 60, agile: 0.45,
+    tune: { xR: T160_R },
+  },
+  // The Tu-95 flies only: four turboprops, whose exhaust is soot with no flame.
+  // flame: false drops the flame, the glow, the diamonds and the lamps.
+  tu95: {
+    build: buildTu95, models: ['tu95'], slots: T95_EXH.map(n => [n, 'hot']),
+    r: 0.5, len: 9, hoverY: 34, nozDY: 3.15, distK: 3.6, aimY: 29, tightW: 80, lampK: 0,
+    flight: true, flame: false, farW: 240, farAft: 60, agile: 0.4,
+    tune: { xR: 0.5 },
   },
 };
 
