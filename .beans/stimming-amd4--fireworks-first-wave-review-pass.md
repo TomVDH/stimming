@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-14T00:13:41Z
+updated_at: 2026-12-14T00:22:48Z
 parent: stimming-e74b
 ---
 
@@ -30,9 +30,13 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 - [x] Vantage points: a View setting (Across the bay, On the water, Up high), V cycles, a 1.2 s ease, a cut in reduced motion (checked in headless Edge)
 - [x] Finale dial: hold Finale or F; the barges build from a trickle to about 12 shells a second over 6 s; release fires a gold crown sized by the build, a supernova after a full build (checked in headless Edge)
 - [x] Your show (Tom, 2026-12-13): shift-click or long-press a tray shell to add it to a running order of up to 12; a strip above the bar shows it (click a shell to remove, × clears; saved); Showtime plays the order 1.2 s apart, then the gold crown; the strip hides during a show (checked in headless Edge)
-- [x] City firework: tower glass mirrors each burst as a soft coloured smear; offices go dark floor by floor and homes window by window as the show grows, and relight over about 10 s (checked in headless Edge). Shipped (Tom, 2026-12-13): a Place setting (The bay, The city), saved; a switch reloads without the intro. The island stays behind ?scene=island.
+- [x] City firework: tower glass mirrors each burst as a soft coloured smear; offices go dark floor by floor and homes window by window as the show grows, and relight over about 10 s (checked in headless Edge). Shipped (Tom, 2026-12-13): a Place setting (The bay, The city), saved; a switch is live in the page: a 450 ms dip to black, the other place builds on its first visit and is kept, no reload (Tom: no page reload). The island stays behind ?scene=island.
 - [ ] Five environments: waterside city, mountain village, rolling hills, frozen lake at New Year, bay (spec first, own session)
 - [ ] Animated tray previews for all shells (needs shared tray support: own bean)
 
 ## Edu and easter eggs
 - [ ] Easter eggs (spec first)
+
+## Debt under the shared-effects rule (2026-12-13)
+- Water sheen under bursts lives in the toy's own water copy; it moves with the water to the shared module.
+- City tower glass mirror and the dimming windows live in the toy's tower shader; propose them as shared effects if a second toy wants them.
