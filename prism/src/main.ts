@@ -7,6 +7,7 @@ import { OUTPUT } from '../../shared/output.js';
 import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { bloomPass, type Bloom } from '../../shared/three-post.js';
+import { createPhoton2D, type Photon2D } from '../../shared/photon2d.js';
 
 type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'drop' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
 type RGB = [number, number, number];
@@ -116,6 +117,8 @@ const LOOKS = [
     preview: `${SV}<path d="M1 4l6 4" stroke="white"/><path d="M7 8l8-5" stroke="oklch(0.82 0.14 200)" stroke-width="1.4"/><path d="M7 8l8 4" stroke="oklch(0.7 0.2 340)" stroke-width="1.4"/><path d="M1 12h14" stroke-width="0.8"/></svg>` },
   { value: 'heat', label: 'Intensity', about: 'Each beam is coloured by how much light it carries, from dark red for faint beams to white for the brightest.',
     preview: `${SV}${['oklch(0.3 0.12 20)', 'oklch(0.5 0.2 30)', 'oklch(0.72 0.18 55)', 'oklch(0.9 0.14 95)', 'oklch(0.98 0.03 100)'].map((c, i) => `<path d="M${1.5 + i * 2.8} ${13 - i * 2.2}v${1 + i * 2.2}" stroke="${c}" stroke-width="2.2"/>`).join('')}</svg>` },
+  { value: 'waves', label: 'Waves', about: 'The light is shown as waves. The picture builds over a few seconds, one colour at a time, and shows where waves spread and overlap.',
+    preview: `${SV}<path d="M1 5c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0"/><path d="M1 10c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0" stroke-opacity="0.55"/></svg>` },
   { value: 'rays', label: 'Wireframe', about: 'Every piece is drawn as a simple outline.',
     preview: `${SV}<path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6" stroke-width="0.8"/>${[3, 8, 13].map(x => `<circle cx="${x}" cy="15" r="0.5" fill="currentColor" stroke="none"/>`).join('')}</svg>` },
 ];
@@ -1990,6 +1993,7 @@ function render() {
     bleed();
     geomDirty = false;
     voiceTrack();
+    phoDirty = true;
   }
   const c = ctx, n = pieces.length;
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -2553,6 +2557,67 @@ function stepTween(dt: number) {
   if ((tween as Tween).t >= 1) { tween = null; baseMoved = false; sync(); }
 }
 
+/* ---------- waves: light as waves on a GPU grid ---------- */
+// The Waves view runs the shared Photon2D solver (stimming-wl8s).
+// A drag shows the rays; the waves build again after it.
+let pho: Photon2D | null = null, phoC: HTMLCanvasElement | null = null, phoDirty = true, phoFail = false, phoShown = false;
+const medC = document.createElement('canvas'), medX = medC.getContext('2d')!;
+function phoEnsure() {
+  if (phoFail) return null;
+  const mp = lowDpr ? 0.15e6 : 0.26e6, gw = Math.round(Math.sqrt((mp * W) / H)), gh = Math.round((gw * H) / W);
+  if (pho && pho.width === gw && pho.height === gh) return pho;
+  pho?.dispose();
+  if (!phoC) {
+    phoC = document.createElement('canvas');
+    phoC.className = 'wave on';
+    phoC.setAttribute('aria-hidden', 'true');
+    glc.before(phoC);
+  }
+  pho = createPhoton2D(phoC, { width: gw, height: gh });
+  if (!pho) { phoFail = true; return null; }
+  pho.params.live = reduce ? 0 : 0.6;
+  phoDirty = true;
+  return pho;
+}
+// The medium map: glass by its id, mirrors reflect, pads and the lamp absorb.
+function phoLoad(w: Photon2D) {
+  const k = w.width / W, c = medX;
+  medC.width = w.width;
+  medC.height = w.height;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, w.width, w.height);
+  c.setTransform(k, 0, 0, k, 0, 0);
+  for (const p of pieces) {
+    if (p.dying) continue;
+    c.fillStyle = isGlass(p) ? `rgb(255,${50 * p.glass},0)` : p.kind === 'mirror' || curved(p) ? 'rgb(0,0,255)' : 'rgb(0,255,0)';
+    outline(c, p);
+    c.fill();
+  }
+  w.medium(medC);
+  w.glass(um => GLASSES.map((g, i) => NWG[i] + DX * (sellmeier(g.t, um) - NWG[i])));
+  const s = pieces[0], dx = Math.cos(s.rot), dy = Math.sin(s.rot), lc = w.params.cellsPerWave;
+  w.sources([{ x: s.g.ex * k + dx * 4, y: s.g.ey * k + dy * 4, dx, dy, width: 2.2 * lc }]);
+  const lines = elem ? elem.ks.slice(0, 8).map(([b, wt]) => ({ um: LAM[b], weight: wt }))
+    : lightBin >= 0 ? [{ um: LAM[lightBin], weight: 1 }]
+    : Array.from({ length: 9 }, (_, i) => ({ um: L0 + ((L1 - L0) * i) / 8, weight: 1 }));
+  w.spectrum(lines, { white: !elem && lightBin < 0 });
+  w.restart();
+}
+// Returns true while the waves still build.
+function phoRun() {
+  const on = look === 'waves' && !phoFail;
+  if (on && (ptrs.size > 0 || tween || carry)) phoShown = false;
+  else if (on) {
+    const w = phoEnsure();
+    if (w && phoDirty) { phoLoad(w); phoDirty = false; }
+    phoShown = !!w;
+  } else phoShown = false;
+  if (phoC) phoC.style.display = phoShown ? '' : 'none';
+  glc.style.visibility = phoShown ? 'hidden' : '';
+  if (!phoShown || !pho || pho.settled) return false;
+  return pho.step(reduce ? 600 : 160);
+}
+
 /* ---------- one loop, only while something moves ---------- */
 let raf = 0, last = 0, onScreen = true;
 function wake() {
@@ -2585,6 +2650,7 @@ function frame(ms: number) {
   if (turnA !== want) { turnA = reduce ? want : clamp(turnA + (want ? dt / 0.12 : -dt / 0.35)); busy = true; }
   if (turnA > 0 && want) busy = true;
   render();
+  if (phoRun()) busy = true;
   if (busy && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   else rest();
 }

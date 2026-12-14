@@ -107,6 +107,8 @@ menuEntries.push('shared/screenlight-tsl.ts');
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.
 menuEntries.push('shared/slowtv.ts');
+// Photon2D: light as waves on a GPU grid (stimming-wl8s).
+menuEntries.push('shared/photon2d.ts');
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
