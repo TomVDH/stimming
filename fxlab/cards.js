@@ -30,6 +30,8 @@ export const JET_SOOT = new Set(['sAmount', 'sDark', 'sLife', 'sSpeed', 'sLit', 
 export const FOAM_ROWS = new Set(['legs', 'domain', 'grid', 'jacobi', 'eps', 'life', 'drift']);
 // The rows that belong to the foam field: they show with Foam model on Field or Fluid.
 export const SIM_ROWS = new Set(['simSize', 'simCells', 'simLife']);
+// The Ocean card's rows that the Storm Passage engine reads.
+const STORM_ROWS = new Set(['engine', 'rogue', 'expo', 'speed', 'yaw', 'pitch', 'dist', 'fov', 'height', 'spray']);
 
 
 // The Standard/Own scene switch, one pick per card on the standard stage (cqs5).
@@ -383,6 +385,9 @@ export const BENCH = {
   // The four knobs are the module's own gains, as in the All together card.
   // A live FFT ocean from shared/ocean.ts; the card's own three.js canvas.
   ocean: { name: 'Ocean', file: 'ocean.js', own: true, knobs: [
+    ['engine', 'Engine', 0, 1, 1, 0],
+    ['rogue', 'Rogue waves', 0, 1, 1, 1],
+    ['expo', 'Exposure', 0.3, 3, 0.05, 1],
     ['weather', 'Weather', 0, 1, 0.01, 0.85],
     ['waves', 'Wave height', 0.2, 2, 0.05, 1],
     ['chop', 'Chop', 0.2, 2, 0.05, 1],
@@ -428,13 +433,16 @@ export const BENCH = {
     ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
   ],
   // The sea is shared/waterscape.ts; its optional layers are Flare stack's own modules.
-  names: { mesh: ['Disc', 'Square'], lean: ['Off', 'On'], palette: ['Lab', 'Channel', 'North Sea', 'Atlantic', 'Mediterranean', 'Arctic', 'Tropical'], sim: ['Analytic', 'Field', 'Fluid'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
+  names: { engine: ['Ours', 'Storm Passage'], mesh: ['Disc', 'Square'], lean: ['Off', 'On'], palette: ['Lab', 'Channel', 'North Sea', 'Atlantic', 'Mediterranean', 'Arctic', 'Tropical'], sim: ['Analytic', 'Field', 'Fluid'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
   units: { hour: [1, ' h', 1] },
-  checks: ['lean', 'spray', 'legs', 'curve', 'fp_rollerCaps', 'fp_foldWash', 'fp_oldFoam', 'fp_fieldFoam', 'fp_spume', 'fp_headCaps', 'fp_headFroth', 'fp_headOld', 'fp_laceHoles', 'fp_veil'],
-  rehide: ['legs', 'sim'],
-  hide: (k, v) => (FOAM_ROWS.has(k) && v.sim < 2) || (k === 'legR' && (v.sim < 2 || !v.legs)) || (SIM_ROWS.has(k) && !v.sim),
-  groups: [['Sea', 'weather'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'spray'], ['Foam parts', 'fp_rollerCaps'], ['Foam fluid', 'legs']],
+  checks: ['rogue', 'lean', 'spray', 'legs', 'curve', 'fp_rollerCaps', 'fp_foldWash', 'fp_oldFoam', 'fp_fieldFoam', 'fp_spume', 'fp_headCaps', 'fp_headFroth', 'fp_headOld', 'fp_laceHoles', 'fp_veil'],
+  rehide: ['engine', 'legs', 'sim'],
+  hide: (k, v) => (v.engine ? !STORM_ROWS.has(k) : (k === 'rogue' || k === 'expo')) || (FOAM_ROWS.has(k) && v.sim < 2) || (k === 'legR' && (v.sim < 2 || !v.legs)) || (SIM_ROWS.has(k) && !v.sim),
+  groups: [['Sea', 'engine'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'spray'], ['Foam parts', 'fp_rollerCaps'], ['Foam fluid', 'legs']],
   tips: {
+    engine: 'Ours: the sea built here (rollers, FFT, foam models). Storm Passage: Heldeneye\'s sea, ported as it is (shared/stormsea.ts): three wave bands, a rogue wave train, its own sky and spray.',
+    rogue: 'Storm Passage only. A train of rogue fronts, each over 100 m tall, every 5 to 8 km.',
+    expo: 'Storm Passage only. Scales the light before the grade; 1 is the source.',
     weather: 'Dry to storm: it sets the wind, the swell, the breaking and the cloud. The top quarter turns the sea brutal.', waves: 'Scales the big rollers, as a multiple of the weather\'s own height.', chop: 'Scales the short, steep waves on top.', lean: 'Crests lean ahead by their height, more on a steep sea. After Buoy Business.', foam: 'How much white water the breaking and the folds lay.', speed: 'How fast sea time runs while Play runs.',
     hour: 'The hour: the sun\'s height and bearing, and the sky\'s colour. The water\'s light follows.', clear: 'Clears the cloud: 1 is a blue sky, 0 is the weather\'s own cover.', deep: 'How bright the water is under the surface: low is ink, high is a lagoon.',
     foamCrest: 'Foam where water breaks: the big rollers\' caps, the small whitecaps and the crest heads.',
