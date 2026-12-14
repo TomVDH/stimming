@@ -6,7 +6,9 @@ import { cellAt, gestureOf } from '../sonder/pick.js';
 
 const keep = o => o;
 const tower = makeVanTower(keep, 'point', 11);
-const front = tower.faces[0];
+// The wide front face; the short faces either side of it are notches.
+const fi = tower.faces.findIndex(f => !f.podium && !f.nook && Math.abs(f.rotY) < 0.01);
+const front = tower.faces[fi];
 // A point on the front face, in the tower's frame: u across, y up.
 const onFace = (u, y) => front.origin.clone().addScaledVector(front.tangent, u).setY(y).addScaledVector(front.normal, 0.01);
 
@@ -14,7 +16,7 @@ test('a point in a window gives its floor and column', () => {
   const c = 3, f = 10;
   // Off centre: a thin mullion splits each pane.
   const hit = cellAt(tower.faces, onFace(front.cols[c].at + 0.3, front.origin.y + f * front.floorH + 1.2));
-  assert.deepEqual(hit && { face: hit.face, floor: hit.floor, col: hit.col }, { face: 0, floor: f, col: front.col0 + c });
+  assert.deepEqual(hit && { face: hit.face, floor: hit.floor, col: hit.col }, { face: fi, floor: f, col: front.col0 + c });
 });
 
 test('a point on the slab band or a frame gives nothing', () => {

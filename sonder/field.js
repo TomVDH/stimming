@@ -77,7 +77,8 @@ function rng(seed) {
 }
 
 // True where a slot's texel is a real window of one of the faces.
-const windowsOf = faces => (f, c) => faces.some(fc => c >= fc.col0 && c < fc.col0 + fc.cols.length && f < fc.floors);
+// A wall bay is no window.
+const windowsOf = faces => (f, c) => faces.some(fc => c >= fc.col0 && c < fc.col0 + fc.cols.length && f < fc.floors && fc.cols[c - fc.col0].kind !== 'wall');
 
 /**
  * Gives one near tower its rooms: a book slot, lit glass, lit slabs.

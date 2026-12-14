@@ -15,7 +15,12 @@ for (const kind of Object.keys(VAN_TOWERS)) {
     const t = makeVanTower(keep, kind, 7);
     t.group.traverse(o => { if (o.geometry) assert.ok(noNaN(o.geometry), `NaN in ${o.name}`); });
     const tower = t.faces.filter(f => !f.podium);
-    assert.equal(tower.length, kind === 'pair' ? 8 : kind === 'stepped' ? 8 : 4);
+    // Four faces a stack, and two more for each notched corner.
+    const spec0 = VAN_TOWERS[kind], stacks = (spec0.pair ? 2 : 1) + (spec0.upper ? 1 : 0);
+    const notched = spec0.notch ? (spec0.notches ?? []).reduce((a, b) => a + b, 0) * (spec0.pair ? 2 : 1) : 0;
+    assert.equal(tower.length, stacks * 4 + notched * 2);
+    // A notch face is one glass door; a wall bay sits only on a wide face.
+    for (const f of tower) if (f.nook) assert.deepEqual(f.cols.map(c => c.kind), ['glass']);
     for (const f of t.faces) {
       const last = f.cols[f.cols.length - 1];
       assert.ok(f.cols[0].at - f.cols[0].w / 2 > 0.13, 'first column clears the frame');

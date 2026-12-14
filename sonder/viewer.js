@@ -73,18 +73,20 @@ function applyShare() {
 function setWire() {
   tower.group.traverse(o => { if (o.material) o.material.wireframe = S.wire; });
 }
+// Each view frames a span in metres, whatever the window's shape.
 function view(kind) {
-  const h = tower.height;
+  const h = tower.height, k = Math.tan(camera.fov * Math.PI / 360);
+  const fit = span => (span / 2) / k / Math.min(1, camera.aspect);
   const at = {
-    front: [[0, h * 0.5, h * 1.6], [0, h * 0.5, 0]],
-    corner: [[h * 1.1, h * 0.55, h * 1.1], [0, h * 0.5, 0]],
-    close: [[6, h * 0.45, 26], [0, h * 0.45, 0]],
-    top: [[h * 0.4, h * 1.4, h * 0.5], [0, h, 0]],
+    front: [[0, 0.5, 1], h * 1.15, [0, h * 0.5, 0]],
+    corner: [[0.7, 0.35, 0.7], h * 1.15, [0, h * 0.5, 0]],
+    close: [[0.75, 0.2, 0.65], 18, [8, h * 0.6, 8]],
+    top: [[0.5, 0.9, 0.6], 40, [0, h, 0]],
   }[kind];
-  camera.position.fromArray(at[0]);
-  controls.target.fromArray(at[1]);
+  const [dir, span, target] = at;
+  controls.target.fromArray(target);
+  camera.position.fromArray(dir).normalize().multiplyScalar(fit(span)).add(controls.target);
 }
-
 const bind = (id, key, num = true) => $(id).addEventListener('input', e => {
   S[key] = num ? +e.target.value : e.target.value;
   const out = $(`${id}V`);
@@ -120,6 +122,7 @@ build();
 view('corner');
 
 let t0 = performance.now();
+if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __viewer: { camera, controls, view, S, build } });
 renderer.setAnimationLoop(now => {
   const dt = Math.min((now - t0) / 1000, 0.1);
   t0 = now;
