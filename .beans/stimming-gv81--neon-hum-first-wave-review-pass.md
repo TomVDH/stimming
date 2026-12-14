@@ -31,4 +31,4 @@ parent: stimming-e74b
 - [ ] Easter egg: a moth circling the brightest tube
 - [ ] Ask Tom: adopt shared/glow.js bloom in place of the toy's own copy (debt)
 
-Walls done: Wet brick, Wood panel, Cinder block.
+Walls done: Wet brick, Wood panel, Cinder block, Glass block, Marble, Plaster.
