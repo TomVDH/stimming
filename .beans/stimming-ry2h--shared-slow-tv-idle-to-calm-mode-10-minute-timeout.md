@@ -21,7 +21,7 @@ Tom, 2026-12-13: yes to one shared slow TV feature. Today four toys have their o
 - Frietkot, Flare stack, East Van Alley (wires), Cloud bottle: slow TV, 10-minute timeout.
 
 ## Scope
-- [ ] Tom's yes on the spec (rule 3)
+- [x] Tom's yes on the spec (rule 3)
 - [x] Spec: shared/slowtv module: idle detection, calm phase hook, 10-minute timeout to sleep, sound taper, reduced-motion and hidden-tab rules
 - [ ] Notice through the shared nudge (stimming-fbak) as a variant
 - [ ] Per-toy entry in toys.json (slowtv flag, calm delay)
@@ -70,7 +70,7 @@ Any input (pointerdown, keydown, wheel, drag-move; capture, passive) or `tv.touc
 
 Rules built in:
 - Hidden tab or off screen: frozen, clocks paused (hard rule 10).
-- `prefers-reduced-motion`: calm phase off, `sleepMs` drops to 25 s unless the toy sets `reducedSleepMs`.
+- `prefers-reduced-motion`: no special case in the module; slow TV runs the same, each toy keeps its own reduced look (Tom, 2026-12-13).
 - No flashes in calm: the module passes `tv.calm` so the toy can drop strobes (Fireworks rule).
 
 Per toy, `toys.json` gains an optional `slowtv` object: `{ "calmMs": 20000, "sleepMs": 600000, "notice": true }`. Absent means the toy does not use slow TV.
@@ -92,7 +92,13 @@ Docs in the module commit: `shared/AGENTS.md` Files row, `docs/standards/code.md
 
 Size: M for the module and card, S per port.
 
-## Open questions for Tom
+## Answers (Tom, 2026-12-13)
+1. Calm start: 20 s default, per-toy override.
+2. Notice: once per visitor at first calm, held box.
+3. Reduced motion: same as everyone; no special case in the module.
+4. Lab card in `accesslab/`; menu mark later, own bean.
+
+## Questions as asked
 1. Calm start: one default of 20 s for every toy? Recommend yes, per-toy override allowed.
 2. Notice text and when: once per visitor at first calm, held box? Recommend yes, with the text "Left alone, this keeps playing for 10 minutes."
 3. Reduced motion: no calm phase and sleep at 25 s? Recommend yes (matches Lava today).
