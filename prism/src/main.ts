@@ -111,6 +111,8 @@ const LOOKS = [
     preview: `${SV}<path d="M2 12.5L8 3.5l6 9z"/>${['oklch(0.4 0.16 290)', 'oklch(0.58 0.14 230)', 'oklch(0.72 0.15 165)', 'oklch(0.85 0.16 110)', 'oklch(0.94 0.12 95)'].map((c, i) => `<path d="M${3 + i * 2.5} 14.5h2" stroke="${c}" stroke-width="2"/>`).join('')}</svg>` },
   { value: 'index', label: 'Refractive index', about: 'Glass shaded by how hard it bends light; beams dim.',
     preview: `${SV}${[[1.5, 'oklch(0.45 0.1 250)'], [6, 'oklch(0.62 0.13 200)'], [10.5, 'oklch(0.8 0.15 140)']].map(([x, c], i) => `<path d="M${(x as number) + 2} ${4 + i}l2.2 ${10 - i}h-4.4z" fill="${c}" fill-opacity="0.6" stroke="${c}"/>`).join('')}</svg>` },
+  { value: 'pol', label: 'Polarisation', about: 'Cyan is s, magenta is p, white is unpolarised. Find Brewster\'s angle.',
+    preview: `${SV}<path d="M1 4l6 4" stroke="white"/><path d="M7 8l8-5" stroke="oklch(0.82 0.14 200)" stroke-width="1.4"/><path d="M7 8l8 4" stroke="oklch(0.7 0.2 340)" stroke-width="1.4"/><path d="M1 12h14" stroke-width="0.8"/></svg>` },
   { value: 'rays', label: 'Wireframe', about: 'Pieces as outlines on a dot grid.',
     preview: `${SV}<path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6" stroke-width="0.8"/>${[3, 8, 13].map(x => `<circle cx="${x}" cy="15" r="0.5" fill="currentColor" stroke="none"/>`).join('')}</svg>` },
 ];
@@ -462,7 +464,7 @@ function build(p: Piece) {
 }
 
 /* ---------- ray tracing ---------- */
-const EPS = 1e-4, IMIN = 0.012, MAXD = 48, MAXS = 6000, SK = 11, SG = 10, SHK = 7, MAXH = 4000;
+const EPS = 1e-4, IMIN = 0.012, MAXD = 48, MAXS = 6000, SK = 12, SG = 11, SHK = 7, MAXH = 4000;
 // A glint holds x, y, bin, strength, piece and the surface normal.
 // An edge hit holds x, y, side, bin, strength and the incidence cosine.
 const GS = 7, ES = 6;
@@ -472,9 +474,13 @@ const fin = new Float64Array(NT);
 let sp = 0, nSeg = 0, nGl = 0, nEd = 0, nSH = 0, nFam = 0, spread = 0, hT = 0, hNX = 0, hNY = 0, hI = -1, hS = 0, eSide = 0;
 // A ray's signature hashes every surface event along its path.
 const mix = (s: number, c: number) => (Math.imul(s ^ Math.imul(c + 1, 0x9e3779b1), 0x85ebca6b) ^ (s >>> 15)) >>> 0;
+// pol is the s share of the ray in hand; 0.5 is unpolarised.
+// A push takes pushP, which bend() sets per branch.
+let pol = 0.5, pushP = 0.5;
 function push(x: number, y: number, dx: number, dy: number, k: number, I: number, d: number, ins: number, prim: number, fam: number, sig: number) {
   if (sp >= 2048) return;
   const o = sp++ * SK;
+  STK[o + 11] = pushP;
   STK[o] = x; STK[o + 1] = y; STK[o + 2] = dx; STK[o + 3] = dy; STK[o + 4] = k; STK[o + 5] = I;
   STK[o + 6] = d; STK[o + 7] = ins; STK[o + 8] = prim; STK[o + 9] = fam; STK[o + 10] = sig;
 }
@@ -482,7 +488,7 @@ function seg(x0: number, y0: number, x1: number, y1: number, k: number, I: numbe
   if (nSeg >= MAXS) return;
   const o = nSeg++ * SG;
   SEG[o] = x0; SEG[o + 1] = y0; SEG[o + 2] = x1; SEG[o + 3] = y1; SEG[o + 4] = k;
-  SEG[o + 5] = I; SEG[o + 6] = ins; SEG[o + 7] = fam; SEG[o + 8] = sig; SEG[o + 9] = end;
+  SEG[o + 5] = I; SEG[o + 6] = ins; SEG[o + 7] = fam; SEG[o + 8] = sig; SEG[o + 9] = end; SEG[o + 10] = pol;
 }
 function glint(x: number, y: number, k: number, I: number, i: number) {
   if (nGl >= 3000) return;
@@ -588,6 +594,15 @@ function fresnel(n1: number, n2: number, ci: number) {
   const rs = (n1 * ci - n2 * ct) / (n1 * ci + n2 * ct), rp = (n2 * ci - n1 * ct) / (n2 * ci + n1 * ct);
   return 0.5 * (rs * rs + rp * rp);
 }
+// The s share of the light a surface reflects.
+function fresS(n1: number, n2: number, ci: number) {
+  const st2 = (n1 / n2) ** 2 * (1 - ci * ci);
+  if (st2 >= 1) return pol;
+  const ct = Math.sqrt(1 - st2);
+  const rs = (n1 * ci - n2 * ct) / (n1 * ci + n2 * ct), rp = (n2 * ci - n1 * ct) / (n2 * ci + n1 * ct);
+  const a = pol * rs * rs, b = (1 - pol) * rp * rp;
+  return a / (a + b || 1);
+}
 // Light refracts by Snell's law and loses a Fresnel share.
 // Past the critical angle, light reflects fully.
 function bend(gl: number, hx: number, hy: number, dx: number, dy: number, nx: number, ny: number, ci: number, enter: boolean, k: number, I: number, d: number, prim: number, part: boolean, fam: number, sig: number, code: number) {
@@ -601,20 +616,27 @@ function bend(gl: number, hx: number, hy: number, dx: number, dy: number, nx: nu
   ty /= l;
   const n1 = enter ? 1 : n, n2 = enter ? n : 1;
   const rs = (n1 * ci - n2 * ct) / (n1 * ci + n2 * ct), rp = (n2 * ci - n1 * ct) / (n2 * ci + n1 * ct);
-  const R = 0.5 * (rs * rs + rp * rp);
+  const Rs = rs * rs, Rp = rp * rp, R = 0.5 * (Rs + Rp);
+  // Each branch keeps its own s share; at Brewster's angle the reflection is pure s.
+  const ts = pol * (1 - Rs), tp = (1 - pol) * (1 - Rp), qs = pol * Rs, qp = (1 - pol) * Rp;
+  pushP = ts / (ts + tp || 1);
   push(hx, hy, tx, ty, k, I * (1 - R), d + 1, enter ? 1 : 0, prim, fam, mix(sig, code));
+  pushP = qs / (qs + qp || 1);
   if (part && I * R > IMIN) push(hx, hy, rx, ry, k, I * R, d + 1, enter ? 0 : 1, 0, fam, mix(sig, code + 1));
+  pushP = pol;
 }
 function trace() {
   nSeg = nGl = nEd = nSH = sp = nFam = 0;
   fin.fill(NaN);
   const s = pieces[0];
   const k0 = lightBin;
+  pol = pushP = 0.5;
   push(s.g.ex, s.g.ey, Math.cos(s.rot), Math.sin(s.rot), k0, 1, 0, 0, 1, k0 < 0 ? -1 : nFam++, 0);
   while (sp > 0) {
     const o = --sp * SK;
     const ox = STK[o], oy = STK[o + 1], dx = STK[o + 2], dy = STK[o + 3], k = STK[o + 4], I = STK[o + 5];
     const d = STK[o + 6], ins = STK[o + 7], prim = STK[o + 8], fam = STK[o + 9], sig = STK[o + 10];
+    pol = pushP = STK[o + 11];
     nearest(ox, oy, dx, dy);
     if (hI < 0) {
       const t = toEdge(ox, oy, dx, dy), x = ox + t * dx, y = oy + t * dy;
@@ -664,7 +686,9 @@ function trace() {
     if (k < 0) {
       // White light splits into the spectrum at its first glass surface.
       const nw = NWG[p.glass], R = fresnel(enter ? 1 : nw, enter ? nw : 1, ci), f = nFam++;
+      pushP = fresS(enter ? 1 : nw, enter ? nw : 1, ci);
       if (I * R > IMIN) push(hx, hy, dx + 2 * ci * nx, dy + 2 * ci * ny, -1, I * R, d + 1, ins, 0, -1, 0);
+      pushP = pol;
       for (const [j, wt] of SPLIT) bend(p.glass, hx, hy, dx, dy, nx, ny, ci, enter, j, I * wt, d, prim, false, f, 0, code);
       continue;
     }
@@ -982,13 +1006,16 @@ const SIDE = [[1, 0, 0, 1, 0, 0], [0, 1, -1, 0, 1, 0], [1, 0, 0, -1, 0, 1], [0, 
 // Flags hold 1 inside glass plus 2 for white light.
 const INST = new Float32Array(MAXS * 12), SHV = new Float32Array(MAXS * 30), groups = new Map<number, Int32Array>();
 let nInst = 0, nShv = 0;
+// Polarisation colour: cyan for s, magenta for p, white between.
+const POL_S = oklchRgb(0.82, 0.14, 200).map(x => Math.max(0, x) ** 2.2), POL_P = oklchRgb(0.7, 0.2, 340).map(x => Math.max(0, x) ** 2.2);
+const polCol = (q: number) => { const t = clamp(Math.abs(q - 0.5) * 2.4), e = q > 0.5 ? POL_S : POL_P; return e.map(v => lerp(0.9, v, t)); };
 function pack() {
   nInst = 0;
-  const fc = look === 'false', dim = look === 'index' ? 0.35 : 1;
+  const fc = look === 'false', pv = look === 'pol', dim = look === 'index' ? 0.35 : 1;
   for (let i = 0; i < nSeg; i++) {
     const o = i * SG, a = SEG[o + 5] ** 0.8 * dim;
     if (a < 0.04 * dim) continue;
-    const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = (fc ? FCL : COLL)[ci], core = (fc ? FCC : CORL)[ci], q = nInst++ * 12;
+    const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = pv ? polCol(SEG[o + 10]) : (fc ? FCL : COLL)[ci], core = pv ? col.map(v => lerp(v, 1, 0.35)) : (fc ? FCC : CORL)[ci], q = nInst++ * 12;
     INST[q] = SEG[o]; INST[q + 1] = SEG[o + 1]; INST[q + 2] = SEG[o + 2]; INST[q + 3] = SEG[o + 3];
     INST[q + 4] = col[0]; INST[q + 5] = col[1]; INST[q + 6] = col[2]; INST[q + 7] = a;
     INST[q + 8] = core[0]; INST[q + 9] = core[1]; INST[q + 10] = core[2];
@@ -1013,7 +1040,7 @@ function pack() {
     const w = (Math.hypot(SEG[a] - SEG[b], SEG[a + 1] - SEG[b + 1]) + Math.hypot(SEG[a + 2] - SEG[b + 2], SEG[a + 3] - SEG[b + 3])) / 2;
     const I = (SEG[a + 5] + SEG[b + 5]) / 2, v = (1 - Math.exp((-6 * ws * I) / Math.max(1, w))) * Math.min(1, I / 0.3) ** 0.6;
     if (v < 0.04 || nShv >= MAXS * 6) continue;
-    const c = (fc ? FSH : SHC)[k].map(x => x * dim);
+    const c = (pv ? polCol((SEG[a + 10] + SEG[b + 10]) / 2).map(x => x * 0.5) : (fc ? FSH : SHC)[k]).map(x => x * dim);
     for (const j of [a, a + 2, b + 2, a, b + 2, b]) {
       const q = nShv++ * 5;
       SHV[q] = SEG[j]; SHV[q + 1] = SEG[j + 1];

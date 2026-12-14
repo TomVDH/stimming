@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:49:35Z
-updated_at: 2026-12-14T02:53:55Z
+updated_at: 2026-12-14T02:58:50Z
 parent: stimming-e74b
 ---
 
@@ -19,7 +19,7 @@ Tom's first-wave review asks for Prism (stimming-e74b, Prism section; Duplicates
 - [x] Object trays with icons: Light, Pieces, View, Glass on the shared ribbon tray
 - [x] View: wavelength false colour
 - [x] View: refractive index
-- [ ] View: polarisation (s and p)
+- [x] View: polarisation (s and p)
 - [ ] View: intensity heatmap
 - [ ] Sound redo: soft glass tones by wavelength, no clicks
 - [ ] Presets: Newton's two prisms, recombined, TIR, rainbow drop, glass types
