@@ -58,7 +58,7 @@ interface GLState {
   };
   seg: THREE.Mesh; sb: THREE.InterleavedBuffer; shG: THREE.BufferGeometry;
   shU: { uRes: { value: THREE.Vector2 }; uK: { value: number } }; sheet: THREE.Mesh;
-  bloom: Bloom; comp: THREE.RawShaderMaterial;
+  bloom: Bloom; copy: THREE.RawShaderMaterial; comp: THREE.RawShaderMaterial;
   full: THREE.Mesh;
 }
 
@@ -101,7 +101,7 @@ const LIGHTS = [
 const LOOKS = [
   { value: 'lit', label: 'Lit', about: 'Glass and light as they look.',
     preview: '<svg viewBox="0 0 16 16"><path d="M8 2.2l6.2 11H1.8z"/></svg>' },
-  { value: 'rays', label: 'Ray paths', about: 'Outlines and bare rays, the wireframe.',
+  { value: 'rays', label: 'Wireframe', about: 'Pieces as outlines on a dot grid.',
     preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6"/></svg>' },
 ];
 // The view keeps its own key; the old wire toggle seeds it once.
@@ -1061,16 +1061,23 @@ void main() {
   vUv = position.xy * 0.5 + 0.5;
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
+// A straight copy of one target into another.
+const FS_COPY = `precision highp float;
+in vec2 vUv;
+uniform sampler2D uT;
+out vec4 o;
+void main() { o = texture(uT, vUv); }`;
 // Lines, glow, bloom and dust-lit haze add up in linear light.
 // The page blend adds the light onto the table.
 const FS_COMP = `precision highp float;
 in vec2 vUv;
-uniform sampler2D uL, uG, uD;
+uniform sampler2D uL, uG, uB, uD;
 out vec4 o;
 ${OUTPUT}
 void main() {
   vec3 g = texture(uG, vUv).rgb;
-  vec3 c = texture(uL, vUv).rgb + g * 0.42 + g * texture(uD, vUv).rgb;
+  // Haze lights only where the bare glow is; the bloom stays clean.
+  vec3 c = texture(uL, vUv).rgb + texture(uB, vUv).rgb * 0.42 + g * texture(uD, vUv).rgb;
   // The shared knee rolls bright light off; dither stops dark banding.
   c = ouDither(ouSrgb(ouKnee(c)), gl_FragCoord.xy);
   o = vec4(c, max(c.r, max(c.g, c.b)));
@@ -1115,7 +1122,8 @@ function initGL() {
     // Screen passes share one triangle and swap materials.
     const tri = new THREE.BufferGeometry();
     tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-    G.comp = raw(VS_FULL, FS_COMP, { uL: U(null), uG: U(null), uD: U(null) });
+    G.comp = raw(VS_FULL, FS_COMP, { uL: U(null), uG: U(null), uB: U(null), uD: U(null) });
+    G.copy = raw(VS_FULL, FS_COPY, { uT: U(null) });
     G.full = new THREE.Mesh(tri, G.comp);
     // The shared bloom adds onto the glow target.
     G.bloom = bloomPass(THREE, UnrealBloomPass, { strength: 0.5, radius: 0.55, threshold: 0, renderer: r });
@@ -1133,12 +1141,12 @@ function initGL() {
     return false;
   }
 }
-// Targets: lines at full size, glow at half; the bloom keeps its own.
+// Targets: lines at full size, glow at half, glow plus bloom at half.
 function sizeGL() {
   if (!G) return;
   G.r.setPixelRatio(1);
   G.r.setSize(cw, ch, false);
-  const dims: [number, number][] = [1, 2].map(d => [Math.max(1, Math.ceil(cw / d)), Math.max(1, Math.ceil(ch / d))]);
+  const dims: [number, number][] = [1, 2, 2].map(d => [Math.max(1, Math.ceil(cw / d)), Math.max(1, Math.ceil(ch / d))]);
   if (!G.t.length) {
     G.t = dims.map(([w, h]) => new THREE.WebGLRenderTarget(w, h, {
       type: G.type, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false,
@@ -1156,8 +1164,7 @@ function sizeGL() {
 // Async compile keeps the shader builds off the main thread.
 async function warmGL() {
   const jobs = [G.r.compileAsync(G.beams, G.cam)];
-  G.full.material = G.comp;
-  jobs.push(G.r.compileAsync(G.pass, G.cam));
+  for (const m of [G.copy, G.comp]) { G.full.material = m; jobs.push(G.r.compileAsync(G.pass, G.cam)); }
   try { await Promise.all(jobs); } catch (err) { /* first render compiles instead */ }
 }
 function pass(mat: THREE.RawShaderMaterial, tg: THREE.WebGLRenderTarget | null) {
@@ -1166,7 +1173,7 @@ function pass(mat: THREE.RawShaderMaterial, tg: THREE.WebGLRenderTarget | null) 
   G.r.render(G.pass, G.cam);
 }
 function drawLight() {
-  const r = G.r, [L, Gw] = G.t, ws = clamp(S / 600, 0.75, 1.25);
+  const r = G.r, [L, Gw, B] = G.t, ws = clamp(S / 600, 0.75, 1.25);
   G.segU.uRes.value.set(W, H);
   G.shU.uRes.value.set(W, H);
   G.segU.uWs.value = ws;
@@ -1179,11 +1186,14 @@ function drawLight() {
     r.clear();
     r.render(G.beams, G.cam);
   }
-  // The shared bloom blends its glow back onto Gw.
-  G.bloom.render(r, Gw, Gw, 0, false);
+  // The shared bloom blends onto a copy, so Gw stays bare glow.
+  G.copy.uniforms.uT.value = Gw.texture;
+  pass(G.copy, B);
+  G.bloom.render(r, B, B, 0, false);
   const u = G.comp.uniforms;
   u.uL.value = L.texture;
   u.uG.value = Gw.texture;
+  u.uB.value = B.texture;
   u.uD.value = G.dust;
   pass(G.comp, null);
 }
