@@ -3,6 +3,7 @@
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { onContextLoss } from '../../shared/gl.js';
+import { slowTV } from '../../shared/slowtv.js';
 import { detail } from '../../shared/detail.js';
 import { makeRenderer } from './render.ts';
 import { growLeaves, goboWind } from '../../shared/gobo.js';
@@ -33,7 +34,7 @@ const save = (k: string, v: string | number) => { try { localStorage.setItem(`st
 let breeze = clamp(parseFloat(saved('breeze') ?? '0.35'), 0, 1);
 if (!Number.isFinite(breeze)) breeze = 0.35;
 let gl: WebGL2RenderingContext | null = null, R: Awaited<ReturnType<typeof makeRenderer>> | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
-let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, lastMove = 0, frozen = false;
+let cssW = 1, cssH = 1, dpr = 1, started = false, lastMove = 0, frozen = false;
 let view = { x: -1.2, y: -0.75, w: 2.4, h: 1.5 };
 let drifting = 1;
 // The scene: stored; ?scene=<id> picks one.
@@ -60,6 +61,13 @@ let qaOnly: number | undefined, qaOver: Record<string, unknown> = {};
 // The hand: where it is, where it goes, how present, its angle and splay.
 const hand = { x: 0.3, y: -0.2, tx: 0.3, ty: -0.2, vx: 0, vy: 0, a: 0, ta: 0, ang: 0, splay: 0.5, over: false };
 
+// Left alone, the breeze eases out and the loop stops.
+const tv = slowTV({
+  toy: ID,
+  // Input that skips poke() restarts the loop too.
+  onWake: () => { if (!raf && !timer) { last = performance.now(); schedule(); } },
+});
+
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
   choice: {
@@ -78,6 +86,7 @@ const ui = initPage({ id: ID, bar: {
     poke();
   } },
   quality: true,
+  dev: tv.devRows(),
   keys: [['move', 'cast a shadow'], ['click', 'send a gust'], ['Space', 'gust']],
   help: [
     ['move', 'Move over the wall to cast a shadow'],
@@ -136,7 +145,7 @@ const stepBranches: (dt: number) => ReturnType<typeof wind.springs> = dt => wind
 // A press held 260 ms, or dragged, pulls the wind along under the pointer.
 function stepHeld(dt: number, now: number) {
   const on = pointer.id !== null && (pointer.drag || now - pointer.at > 260);
-  if (on) lastInput = now;
+  if (on) tv.touch();
   held.x = hand.tx;
   held.a += ((on ? (calm ? 0.25 : 0.55) : 0) - held.a) * (1 - Math.exp(-dt / 0.6));
   if (held.a < 0.01) {
@@ -185,9 +194,7 @@ function state() {
 function draw() { if (R) R.frame(state()); }
 
 /* ---------- frame loop ---------- */
-const SLEEP_S = 600;
 // Lively while a gust runs or the hand moves; drifting at 30 fps.
-// Slow TV: asleep after 10 minutes without input.
 function frame(now: number) {
   raf = 0;
   if (!visible || !gl || !started) return;
@@ -196,11 +203,10 @@ function frame(now: number) {
   last = Math.max(last, now);
   let again = true, lively = true;
   try {
-    const idleFor = (t0 - lastInput) / 1000;
-    // The breeze eases out over 2 s once the toy sleeps.
-    drifting = idleFor > SLEEP_S ? Math.max(0, 1 - (idleFor - SLEEP_S) / 2) : 1;
-    // The sound falls to a low bed 20 s after the last touch, over 10 s.
-    const near = 1 - 0.8 * clamp((idleFor - 20) / 10, 0, 1);
+    // The breeze eases out over 2 s in the run-out.
+    drifting = Math.max(0, 1 - tv.outMs / 2000);
+    // The sound falls to a low bed in calm.
+    const near = tv.level;
     const amb = calm ? 0 : breeze * drifting;
     stepHeld(dt, t0);
     // Slow motion under reduced motion: the leaves sway, they do not shiver.
@@ -226,7 +232,7 @@ function schedule(delay = 0) {
   else raf = requestAnimationFrame(frame);
 }
 function poke() {
-  lastInput = performance.now();
+  tv.touch();
   if (!raf && !timer) last = performance.now();
   if (timer) { clearTimeout(timer); timer = 0; }
   schedule();

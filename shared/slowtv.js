@@ -153,6 +153,10 @@ function slowTV(o) {
     get idleMs() {
       return idle();
     },
+    get outMs() {
+      step();
+      return state === "settle" || state === "sleep" ? idle() - sleepAt() : 0;
+    },
     running() {
       step();
       return state !== "sleep";

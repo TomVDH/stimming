@@ -3920,6 +3920,7 @@
     "version": "1.5",
     "emblem": "shared/emblems/leafshadows.svg",
     "accent": "oklch(0.84 0.13 85)",
+    "slowtv": { "calmMs": 20000, "sleepMs": 600000, "notice": true },
     "sound": false,
     "access": {
       "flash": "none",

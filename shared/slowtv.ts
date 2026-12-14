@@ -45,6 +45,8 @@ export interface SlowTV {
     readonly level: number;
     /** Input-free ms on the toy's clock. */
     readonly idleMs: number;
+    /** Ms since the run-out started; 0 before it. */
+    readonly outMs: number;
     /** true while the loop should draw. */
     running(now?: number): boolean;
     /** A toy's own input. */
@@ -201,6 +203,7 @@ export function slowTV(o: SlowTVOptions): SlowTV {
             return low * (1 - ease((t - sleepAt()) / (Math.min(fade, cfg.settle * 1000) || 1)));
         },
         get idleMs() { return idle(); },
+        get outMs() { step(); return state === 'settle' || state === 'sleep' ? idle() - sleepAt() : 0; },
         running() { step(); return state !== 'sleep'; },
         touch,
         jump,
