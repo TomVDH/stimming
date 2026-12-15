@@ -4,7 +4,7 @@
 // White slab edges, glass balcony rails, green-blue glass.
 // The near model is real boxes; the far model is a few lean boxes.
 // Both share one layout, so a tower keeps its rooms at any range.
-import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, Vector3, Color } from 'three';
+import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, Vector3, Color } from 'three';
 import { rng } from './models.js';
 
 /** One residential floor, slab to slab, in metres. */
@@ -164,9 +164,27 @@ export function vanPlans(L, seed, variants = 4) {
       }
       const wall = col.kind === 'wall';
       if (!(j in owners) || (owners[j].wall && !wall) || (owners[j].wall === wall && g < owners[j].g)) owners[j] = { g, wall };
-      rows.push([k, u0, u1, -v0, j]);
+      rows.push([k, u0, u1, -v0, j, glassOn(faces, face, f, u0, -v0, -1), glassOn(faces, face, f, u1, -v0, 1)]);
     });
-    for (const [k, u0, u1, d, j] of rows) out.set([u0, u1, d, owners[j].g], k);
+    // The owner packs with how far glass runs along each side wall, in quarter metres.
+    for (const [k, u0, u1, d, j, gl, gr] of rows) out.set([u0, u1, d, owners[j].g + 1024 * Math.round(gl * 4) + 65536 * Math.round(gr * 4)], k);
+  };
+  // How deep the glass of a side face runs along a room's side wall at u.
+  // sg: -1 for the left side, 1 for the right.
+  const glassOn = (faces, face, f, u, depth, sg) => {
+    const px = face.origin.x + face.tangent.x * u, pz = face.origin.z + face.tangent.z * u;
+    let run = 0;
+    for (const o of faces) {
+      if (o === face || f >= o.floors) continue;
+      if ((o.normal.x * face.tangent.x + o.normal.z * face.tangent.z) * sg < 0.99) continue;
+      if (Math.abs((o.origin.x - px) * face.tangent.x + (o.origin.z - pz) * face.tangent.z) > 0.02) continue;
+      const va = (o.origin.x - face.origin.x) * face.normal.x + (o.origin.z - face.origin.z) * face.normal.z;
+      const vb = va + (o.tangent.x * face.normal.x + o.tangent.z * face.normal.z) * o.width;
+      const near = Math.max(va, vb), far = Math.min(va, vb);
+      // Glass counts when it starts at the front of the room.
+      if (near > -0.05 && far < 0) run = Math.max(run, Math.min(depth, -far));
+    }
+    return Math.min(run, 15.75);
   };
   L.stacks.forEach((st, si) => {
     const y0 = L.podiumH + st.f0 * FLOOR_H;
@@ -299,7 +317,7 @@ function slabRun(b, f, fl, u0, u1, y, o0, o1) {
 }
 
 // Prop colours: terracotta, leaf, dark leaf, wood, black metal, white, fabrics.
-const DECOR = { pot: 0x8a4a32, leaf: 0x35502c, leaf2: 0x24391f, wood: 0x6b4a30, iron: 0x1c1e20, white: 0xd8d6d0, bin: 0x3b4a5a, cloth: [0xb84a3a, 0x3a5a8a, 0xd8c48a, 0x6a8a5a, 0xe0e0dc] };
+const DECOR = { pot: 0x8a4a32, pot2: 0xc9c4ba, leaf: 0x35502c, leaf2: 0x24391f, leaf3: 0x4a6a30, bark: 0x4a3a2a, teak: 0x8a6440, wood: 0x6b4a30, iron: 0x1c1e20, white: 0xd8d6d0, bin: 0x3b4a5a, cloth: [0xb84a3a, 0x3a5a8a, 0xd8c48a, 0x6a8a5a, 0xe0e0dc] };
 // String-light colours: warm white most, now and then coloured.
 const BULBS = [0xffc27a, 0xffc27a, 0xffd9a0, 0xff9a5a, 0x9ad0ff, 0xff7ab0];
 
@@ -333,19 +351,86 @@ export function balconyDecor(keep, balconies, seed) {
     quad([[x0, y0_, z1], [x1, y0_, z1], [x1, y1_, z1], [x0, y1_, z1]], [0, 0, 1]);
     quad([[x1, y0_, z0], [x0, y0_, z0], [x0, y1_, z0], [x1, y1_, z0]], [0, 0, -1]);
   };
+  // Foliage: a faceted ball, each face a slightly different green.
+  const ICO = new IcosahedronGeometry(1, 1).toNonIndexed().attributes.position;
+  const ball = (bal, u, o, y, rad, hex) => {
+    const n = bal.normal, t = new Vector3(n.z, 0, -n.x), at = bal.at.clone().addScaledVector(t, u).addScaledVector(n, o).setY(bal.at.y + y);
+    const sq = 0.75 + r() * 0.3, A = new Vector3(), B2 = new Vector3(), Cc = new Vector3(), nn = new Vector3();
+    for (let i = 0; i < ICO.count; i += 3) {
+      const v = k => new Vector3(ICO.getX(k) * rad, ICO.getY(k) * rad * sq, ICO.getZ(k) * rad).add(at);
+      A.copy(v(i)); B2.copy(v(i + 1)); Cc.copy(v(i + 2));
+      nn.subVectors(B2, A).cross(Cc.clone().sub(A)).normalize();
+      C.set(hex).multiplyScalar(0.7 + r() * 0.6 + Math.max(0, nn.y) * 0.3);
+      const j = P.pos.length / 3;
+      for (const q of [A, B2, Cc]) P.pos.push(q.x, q.y, q.z), P.nor.push(nn.x, nn.y, nn.z), P.col.push(C.r, C.g, C.b);
+      P.idx.push(j, j + 1, j + 2);
+    }
+  };
+  const leaf = () => pick([DECOR.leaf, DECOR.leaf2, DECOR.leaf3]);
+  // A chair: four legs, a seat, a back; o0 is its back edge.
+  const chair = (b, u, o0, hex) => {
+    for (const du of [-0.2, 0.2]) for (const dd of [0.02, 0.4]) box(P, b, u + du - 0.02, u + du + 0.02, o0 + dd - 0.02, o0 + dd + 0.02, 0, 0.44, hex);
+    box(P, b, u - 0.23, u + 0.23, o0, o0 + 0.44, 0.42, 0.46, hex);
+    box(P, b, u - 0.23, u + 0.23, o0 - 0.02, o0 + 0.02, 0.46, 0.9, hex);
+    for (let y = 0.55; y < 0.88; y += 0.11) box(P, b, u - 0.23, u + 0.23, o0 - 0.025, o0 + 0.025, y, y + 0.05, hex, 1.1);
+  };
+  // A lantern on a table or the floor: its flame lights the bulbs mesh.
+  const lantern = (b, u, o, y) => {
+    box(P, b, u - 0.06, u + 0.06, o - 0.06, o + 0.06, y, y + 0.03, DECOR.iron);
+    box(P, b, u - 0.06, u + 0.06, o - 0.06, o + 0.06, y + 0.2, y + 0.23, DECOR.iron);
+    box(B, b, u - 0.035, u + 0.035, o - 0.035, o + 0.035, y + 0.04, y + 0.17, pick([0xffb060, 0xffc27a]), 2.2);
+  };
   const pick = a => a[Math.floor(r() * a.length)];
   // Each prop sits at a place u along the balcony; o runs -0.7 (glass) to 0.7 (rail).
   const PROPS = {
-    plant(b, u) { const h = 0.5 + r() * 0.9; box(P, b, u - 0.2, u + 0.2, 0.25, 0.6, 0, 0.38, DECOR.pot); box(P, b, u - 0.3, u + 0.3, 0.15, 0.65, 0.38, 0.38 + h, r() < 0.5 ? DECOR.leaf : DECOR.leaf2); },
-    planters(b, u, w) { box(P, b, u - w / 2, u + w / 2, 0.4, 0.65, 0, 0.45, DECOR.wood); for (let x = u - w / 2 + 0.2; x < u + w / 2 - 0.1; x += 0.35) box(P, b, x - 0.17, x + 0.17, 0.38, 0.67, 0.45, 0.7 + r() * 0.35, pick([DECOR.leaf, DECOR.leaf2])); },
-    chairs(b, u) { for (const s of [-0.45, 0.45]) { box(P, b, u + s - 0.24, u + s + 0.24, -0.1, 0.35, 0.4, 0.46, DECOR.iron); box(P, b, u + s - 0.24, u + s + 0.24, -0.14, -0.1, 0.4, 0.9, DECOR.iron); box(P, b, u + s - 0.2, u + s + 0.2, -0.05, 0.3, 0, 0.4, DECOR.iron, 0.6); } box(P, b, u - 0.22, u + 0.22, 0.0, 0.4, 0.6, 0.64, DECOR.white); box(P, b, u - 0.03, u + 0.03, 0.17, 0.23, 0, 0.6, DECOR.white); },
+    plant(b, u) {
+      const h = 0.3 + r() * 0.5, pot = pick([DECOR.pot, DECOR.pot2]);
+      box(P, b, u - 0.2, u + 0.2, 0.25, 0.6, 0, 0.4, pot);
+      ball(b, u, 0.42, 0.4 + h, 0.3 + h * 0.3, leaf());
+      ball(b, u + 0.15, 0.35, 0.55 + h * 1.4, 0.22, leaf());
+    },
+    tree(b, u) {
+      // A potted tree: a trunk and a high crown.
+      box(P, b, u - 0.25, u + 0.25, 0.2, 0.65, 0, 0.5, pick([DECOR.pot, DECOR.pot2]));
+      box(P, b, u - 0.03, u + 0.03, 0.4, 0.46, 0.5, 1.4, DECOR.bark);
+      ball(b, u, 0.43, 1.55, 0.42, leaf());
+      ball(b, u - 0.2, 0.4, 1.35, 0.28, leaf());
+      ball(b, u + 0.22, 0.45, 1.4, 0.26, leaf());
+    },
+    planters(b, u, w) {
+      box(P, b, u - w / 2, u + w / 2, 0.4, 0.65, 0, 0.45, DECOR.wood);
+      for (let x = u - w / 2 + 0.2; x < u + w / 2 - 0.1; x += 0.32) ball(b, x, 0.52, 0.55 + r() * 0.15, 0.17 + r() * 0.08, leaf());
+    },
+    chairs(b, u) {
+      const hex = pick([DECOR.iron, DECOR.teak, DECOR.white]);
+      chair(b, u - 0.5, -0.15, hex);
+      chair(b, u + 0.5, -0.15, hex);
+      // A bistro table between them, often with a lantern.
+      box(P, b, u - 0.22, u + 0.22, 0.0, 0.44, 0.7, 0.73, hex);
+      box(P, b, u - 0.03, u + 0.03, 0.19, 0.25, 0, 0.7, hex);
+      if (r() < 0.6) lantern(b, u, 0.22, 0.73);
+    },
+    lounge(b, u) {
+      // An outdoor sofa with cushions, a low table and a lantern.
+      box(P, b, u - 0.8, u + 0.8, -0.65, -0.05, 0, 0.38, DECOR.teak);
+      box(P, b, u - 0.78, u + 0.78, -0.62, -0.08, 0.38, 0.48, pick(DECOR.cloth), 0.8);
+      box(P, b, u - 0.8, u + 0.8, -0.68, -0.55, 0.38, 0.8, DECOR.teak);
+      box(P, b, u - 0.4, u + 0.4, 0.15, 0.55, 0, 0.32, DECOR.teak);
+      lantern(b, u + 0.2, 0.35, 0.32);
+      if (r() < 0.5) ball(b, u + 0.95, 0.4, 0.5, 0.3, leaf());
+    },
     bike(b, u) { box(P, b, u - 0.85, u + 0.85, 0.42, 0.48, 0.3, 0.36, DECOR.iron); for (const s of [-0.6, 0.6]) box(P, b, u + s - 0.33, u + s + 0.33, 0.43, 0.47, 0, 0.66, DECOR.iron); box(P, b, u - 0.2, u + 0.25, 0.42, 0.48, 0.36, 0.85, pick(DECOR.cloth), 0.6); },
     laundry(b, u) { box(P, b, u - 0.6, u + 0.6, -0.3, 0.3, 1.05, 1.08, DECOR.white); for (let x = u - 0.55; x < u + 0.55; x += 0.22) box(P, b, x, x + 0.18, -0.02, 0.02, 0.55 + r() * 0.25, 1.05, pick(DECOR.cloth)); for (const s of [-0.58, 0.58]) box(P, b, u + s - 0.02, u + s + 0.02, -0.3, 0.3, 0, 1.05, DECOR.white, 0.8); },
     grill(b, u) { box(P, b, u - 0.3, u + 0.3, 0.1, 0.5, 0.2, 0.95, DECOR.iron); box(P, b, u - 0.3, u + 0.3, 0.1, 0.5, 0, 0.2, DECOR.iron, 0.5); },
     bins(b, u) { box(P, b, u - 0.3, u + 0.3, -0.6, -0.15, 0, 0.7, DECOR.bin); box(P, b, u + 0.35, u + 0.75, -0.6, -0.25, 0, 0.5, pick(DECOR.cloth), 0.5); },
+    herbs(b, u) {
+      // Boxes of herbs hung on the rail.
+      box(P, b, u - 0.5, u + 0.5, 0.58, 0.72, 0.85, 1.0, DECOR.wood);
+      for (let x = u - 0.4; x <= u + 0.4; x += 0.2) ball(b, x, 0.65, 1.05, 0.1, leaf());
+    },
   };
-  const KINDS = ['plant', 'plant', 'planters', 'chairs', 'chairs', 'bike', 'laundry', 'grill', 'bins'];
-  const NOOK = ['plant', 'plant', 'chairs', 'grill', 'bins', 'bike'];
+  const KINDS = ['plant', 'plant', 'tree', 'planters', 'chairs', 'chairs', 'lounge', 'herbs', 'bike', 'laundry', 'grill', 'bins'];
+  const NOOK = ['plant', 'tree', 'chairs', 'lounge', 'grill', 'bins', 'bike'];
   for (let b of balconies) {
     // About a third of balconies stand bare.
     if (r() < 0.32) continue;

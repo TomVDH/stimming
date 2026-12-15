@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T07:57:49Z
-updated_at: 2026-12-15T02:45:51Z
+updated_at: 2026-12-15T02:57:53Z
 parent: stimming-msj1
 ---
 
@@ -19,3 +19,7 @@ After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder
 - [x] Suites and room sizes vary
 
 - [x] Floor plans: rooms tile each floor round a core; a corner room is one box from both faces; a room is one home in the life
+
+- [x] 3D furniture sets in each room box: TV rooms, kitchens, bedrooms, living, dining, study; plants; contact shadows
+- [x] TVs play eight toy loops, hop channels, crop and mirror per set, and light the room
+- [x] Side walls on the building edge render as the next face's glass

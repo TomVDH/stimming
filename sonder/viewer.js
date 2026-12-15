@@ -8,6 +8,10 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeVanTower, VAN_TOWERS } from '../shared/megacity/vancouver.js';
 import { makeRoomBook } from '../shared/megacity/near/rooms.js';
+import { makeTv } from './tv.js';
+
+const tv = makeTv('../shared/loops/');
+tv.play(true);
 import { makeLife } from './life.js';
 import { dressTower } from './field.js';
 
@@ -46,6 +50,7 @@ function build() {
   trash = [];
   book?.texture.dispose();
   book = makeRoomBook(256);
+  book.tvU.value = tv.texture;
   // A fixed seed: the same rooms each time, so a change shows plainly.
   let a = 7;
   const rng = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
@@ -122,11 +127,12 @@ build();
 view('corner');
 
 let t0 = performance.now();
-if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __viewer: { camera, controls, view, S, build, scene } });
+if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __viewer: { camera, controls, view, S, build, scene, get book() { return book; }, get slot() { return slot; }, get renderer() { return renderer; } } });
 renderer.setAnimationLoop(now => {
   const dt = Math.min((now - t0) / 1000, 0.1);
   t0 = now;
   U.uRoomT.value += dt;
+  tv.draw(now);
   if (S.spin) holder.rotation.y += dt * 0.2;
   controls.update();
   renderer.render(scene, camera);

@@ -21,6 +21,7 @@ import { makeFilm } from '../shared/film-gl.js';
 import { filmClock } from '../shared/film.js';
 import { filmRows } from '../shared/film-dev.js';
 import { makeRoomBook, GLASS, glassSync } from '../shared/megacity/near/rooms.js';
+import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
 import { pickWindow, gestureOf } from './pick.js';
@@ -146,6 +147,9 @@ const U = {
   uHazeD: { value: SKYV.hazeD }, uHazeH: { value: SKYV.hazeH }, uRoomT: { value: 0 },
 };
 const book = makeRoomBook(1024);
+// The TVs play four of our toys' loops.
+const tv = makeTv('../shared/loops/');
+book.tvU.value = tv.texture;
 let dirtyLook = true;
 
 function build() {
@@ -288,6 +292,7 @@ function frame(now) {
   clock += dt;
   // Reduced motion: the TV screens hold one picture.
   if (!reduced()) U.uRoomT.value = clock;
+  tv.draw(now);
   life.tick(dt);
   const moving = place(dt);
   render();
@@ -378,8 +383,8 @@ addEventListener('keydown', e => {
 
 /* ---------- life cycle ---------- */
 stage.addEventListener('contextmenu', e => e.preventDefault());
-whenVisible(stage, on => { visible = on; if (on) wake(); else halt(); });
-onReducedChange(() => poke());
+whenVisible(stage, on => { visible = on; tv.play(on && !reduced()); if (on) wake(); else halt(); });
+onReducedChange(() => { tv.play(visible && !reduced()); poke(); });
 onQuality(() => resize());
 new ResizeObserver(() => resize()).observe(stage);
 addEventListener('pagehide', () => {
