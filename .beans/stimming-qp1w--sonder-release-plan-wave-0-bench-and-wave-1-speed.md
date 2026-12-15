@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T08:26:53Z
+updated_at: 2026-12-15T08:28:28Z
 parent: stimming-msj1
 ---
 
@@ -76,3 +76,6 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 
 - [x] 4b.8 tests/sonder-devrows.test.mjs: each shared module Sonder imports must show its Dev group and have a preset entry. Open gaps (output, daytime, bokeh rows; precip preset) are todos, so the run stays green
+
+
+- [x] Lava lamp fix: slots had been given the old set 47, a 1.7 m rare find. Now a 45 cm lamp on a side table (set 90, glass material 24.3, rooms-near-26), floor slots only. Not yet seen in the pane

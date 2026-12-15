@@ -570,7 +570,7 @@ void rmPlace() {
 void rmSlot(vec3 at, float shelf, float seed) {
   float h = rmKey(100.0 + shelf);
   // A lava lamp stands in about one slot in ten.
-  if (rmHash(vec2(seed, 140.0 + shelf)) < 0.1) { rmAsk(at, 47.0); return; }
+  if (shelf < 1.5 && rmHash(vec2(seed, 140.0 + shelf)) < 0.1) { rmAsk(at, 90.0); return; }
   if (h < 0.82) rmAsk(at, shelf * 8.0 + floor(h / 0.82 * 8.0));
 }
 // An open office: rows of desks over the whole floor.
@@ -1269,7 +1269,11 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       // Neon buzzes off for a moment now and then.
       if (mf > 22.5 && mf < 23.5) glow = vec3(1.0, 0.2, 0.55) * 3.0 * step(0.03, rmHash(vec2(floor(uRoomT * 9.0), seed)));
       // Lava: two warm blobs rise and fall in the magenta glass.
-      if (mf > 23.5 && mf < 24.5) glow = mix(vec3(0.7, 0.1, 0.35), vec3(1.0, 0.45, 0.1), max(step(abs(q.y - rmF - 0.9 - 0.4 * sin(uRoomT * 0.4)), 0.14), step(abs(q.y - rmF - 0.9 - 0.45 * sin(uRoomT * 0.27 + 2.0)), 0.1))) * 1.6;
+      if (mf > 23.5 && mf < 24.5) {
+        // Material 24.3 is the small lamp on its side table: its glass is 30 cm tall.
+        float sm = step(24.2, mf), cy = mix(0.9, 0.75, sm), am = mix(0.4, 0.11, sm), th = mix(1.0, 0.36, sm);
+        glow = mix(vec3(0.7, 0.1, 0.35), vec3(1.0, 0.45, 0.1), max(step(abs(q.y - rmF - cy - am * sin(uRoomT * 0.4)), 0.14 * th), step(abs(q.y - rmF - cy - am * 1.12 * sin(uRoomT * 0.27 + 2.0)), 0.1 * th))) * 1.6;
+      }
       if (mf > 27.5 && mf < 28.5) glow = vec3(1.0, 0.8, 0.4) * 1.5;
     } else if (n.y > 0.5) {
       float plank = floor((q.x - lo.x) / 0.19 + floor(q.z / 1.4) * 0.5);
@@ -1776,7 +1780,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-25';
+  mat.customProgramCacheKey = () => 'rooms-near-26';
 }
 
 /**
