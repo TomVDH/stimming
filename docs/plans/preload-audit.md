@@ -1,6 +1,6 @@
 # Toy pre-load audit
 
-Status: draft, 2026-12-14 · bean `stimming-orbp`
+Status: draft, 2026-12-14 · bean `stimming-orbp` · `toyLoad()` is built in `shared/stim.ts` (`stimming-ptuz`); no toy uses it yet
 
 Tom, 2026-12-14: "spin up a new session that looks at all toys that need more graceful or clean, standardized pre-loading".
 

@@ -113,6 +113,7 @@ Code every toy uses. A change here reaches every page.
 
 - The intro is the preloader. `progress(part)` runs 0 to 1 and never goes back. The intro lifts on its `ready` promise.
 - `stage(name)` puts `libs` at 0.3, `build` at 0.5, `first-frame` at 0.95. `buildSteps(n)` gives a `step()`.
+- `toyLoad({ id, steps })` is one call for a toy's load: it starts the intro, names the steps, and lifts the intro on `ready()`, on `fail(err)` with the `.fail` line, or after 10 s of visible time with no finished step. Until `ready()` an uncaught error is a failure. `busy(promise)` puts the `progress` cursor on the stage for a build in play.
 - The load line shows only when the toy still loads 10 frames after the titles open. It fills in 6 frames when ready.
 - The flash sequence takes no breathing or pulsing parts. Boxes, lines, cuts and steps only.
 - The logo's centre (`--origin`) never moves at any intro beat.
