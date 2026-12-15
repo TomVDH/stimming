@@ -214,9 +214,12 @@ vec3 rmAccent(float h) {
 }
 // The room's use: 0 a shop, 1 living, 2 bed, 3 kitchen, 4 dining, 5 study, 6 lobby, 7 office.
 float rmUse;
+// The shop: 0 grocer, 1 cafe, 2 clothes, 3 flowers, 4 donuts.
+// On an upper floor, 8 is the sky garden.
+float rmShop;
 vec3 rmTint(float kind, float seed) {
   // Offices share one neutral white, a little dimmed.
-  if (rmUse > 6.5) return rmKelvin(4.0) * 0.9;
+  if (rmUse > 6.5) return rmShop > 7.5 ? rmKelvin(2.0) * 1.9 : rmKelvin(4.0) * 0.9;
   // The lobby is the brightest room on the street.
   if (rmUse > 5.5) return rmKelvin(2.0) * 2.2;
   if (kind > 2.5) return mix(vec3(0.25, 0.42, 0.9), vec3(0.6, 0.66, 0.9), rmHash(vec2(floor(uRoomT * 1.3 + seed * 7.0), 4.0))) * rmTv(seed);
@@ -500,8 +503,6 @@ float rmPx;
 vec2 rmHot;
 // The view ray, for rooms that repeat their furniture.
 vec3 rmP, rmV;
-// The shop: 0 grocer, 1 cafe, 2 clothes, 3 flowers, 4 donuts.
-float rmShop;
 // A disco ball: its centre, and 1 when the room has one.
 vec4 rmDisco;
 // How far glass runs along the left and right walls.
@@ -570,6 +571,24 @@ void rmOffice(float seed) {
   // Low cupboards and a glazed meeting room along the back.
   rmAsk(vec3((rmX0 + rmX1) * 0.5, 0.0, 0.0), 74.0);
 }
+// The sky garden: two rows of trees in planters, benches between them.
+void rmGarden(float seed) {
+  for (int r = 0; r < 2; r++) {
+    float z = -1.7 - 2.7 * float(r), x = rmP.x + rmV.x * (z - rmP.z) / rmV.z, st = 3.3, c0 = floor(x / st);
+    for (int k = 0; k < 2; k++) {
+      float c = c0 + (k == 0 ? 0.0 : fract(x / st) > 0.5 ? 1.0 : -1.0), h = rmHash(vec2(c + 31.0 * float(r), seed));
+      float m = (c + 0.35 + 0.3 * h) * st, tall = 1.45 + 0.45 * fract(h * 7.0);
+      if (m < rmX0 + 0.9 || m > rmX1 - 0.9) continue;
+      rmBx(m - 0.55, m + 0.55, 0.0, 0.45, z - 0.4, z + 0.4, 8.0);
+      if (h < 0.72) {
+        rmBx(m - 0.04, m + 0.04, 0.45, tall, z - 0.04, z + 0.04, 1.0);
+        rmBall(vec3(m, rmF + tall + 0.25, z), 0.42 + 0.2 * h, 2.0);
+      } else rmBx(m - 0.5, m + 0.5, 0.45, 0.85, z - 0.35, z + 0.35, 2.0);
+      // A bench beside every other planter.
+      if (fract(h * 13.0) < 0.5) rmBx(m + 0.75, m + 1.95, 0.38, 0.45, z - 0.2, z + 0.2, 1.0);
+    }
+  }
+}
 // Lays out a room's furniture by its use, kind and seed.
 // Materials: 0 fabric, 1 wood, 2 leaves, 3 black, 4 linen, 5 TV, 6 monitor, 7 pot, 8 stone, 9 books.
 // 10 RGB strip, 11 diamond, 12 mirror ball.
@@ -580,7 +599,7 @@ void rmFurnish(float kind, float seed, float depth) {
   rmNB = 0; rmNS = 0; rmTvA = vec4(0.0); rmDisco = vec4(0.0); rmDr = vec3(0.0); rmQN = 0;
   // The street level: a lobby, an office, or one of four shops.
   if (rmUse < 0.5 || rmUse > 5.5) {
-    if (rmUse > 6.5) { rmOffice(seed); return; }
+    if (rmUse > 6.5) { if (rmShop > 7.5) rmGarden(seed); else rmOffice(seed); return; }
     rmAsk(vec3((rmX0 + rmX1) * 0.5, 0.0, 0.0), rmUse > 5.5 ? 65.0 : 67.0 + rmShop);
     return;
   }
@@ -1093,7 +1112,9 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
   if (rmUse > 6.5) {
     // Rows of flush panels light an office evenly.
     c = alb * tint * on * (0.42 + 0.3 * max(nf.y, n.y)) * (0.4 + 0.6 * ao) + glow * on;
-    if (mf < -0.5 && n.y < -0.5) { vec2 cp = abs(fract(q.xz / vec2(2.4, 2.2)) - 0.5); c += tint * on * 1.5 * step(cp.x, 0.26) * step(cp.y, 0.07); }
+    // The garden has warm spots over its trees in place of panels.
+    if (rmShop > 7.5) { if (mf < -0.5 && n.y < -0.5) c += tint * on * 2.5 * rmDisc(vec2(fract(q.x / 1.65) - 0.5, fract(q.z / 1.35) - 0.5), vec2(0.0), 0.07); }
+    else if (mf < -0.5 && n.y < -0.5) { vec2 cp = abs(fract(q.xz / vec2(2.4, 2.2)) - 0.5); c += tint * on * 1.5 * step(cp.x, 0.26) * step(cp.y, 0.07); }
   }
   if (thru > 0.5 && mf < -0.5) c = rmBehind(q, d, seed, tint, on);
   // A side wall on the building's edge is the next face's glass: the night shows.
@@ -1246,6 +1267,7 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   if (rmUse < 0.5 || rmUse > 5.5) {
     room.yz = vec2(0.0);
     if (rmUse > 5.5 && rmUse < 6.5) room.xw = vec2(1.0, uRoomK);
+    else if (rmUse > 6.5 && rmShop > 7.5) room.xw = vec2(1.0, 0.85 * uRoomK);
     else { room.x = 1.0 + step(0.5, rmHash(vec2(ow, 7.7))); room.w = max(room.w, rmHash(vec2(ow, slot.y + f + 0.9)) < 0.75 ? 0.8 * uRoomK : 0.12); }
   }
   rmFunk = uFunk.z * step(abs(ow - uFunk.x) + abs(slot.y + f - uFunk.y), 0.5);
@@ -1379,7 +1401,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-15';
+  mat.customProgramCacheKey = () => 'rooms-near-17';
 }
 
 /**

@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-15T04:49:56Z
-updated_at: 2026-12-15T06:06:22Z
+updated_at: 2026-12-15T06:17:14Z
 parent: stimming-msj1
 ---
 
@@ -35,3 +35,7 @@ Limit: no people having sex, not even as silhouettes.
 - [x] Mirrored city: 1024 cube and crisp panes under a long lens
 
 - [x] Mirrored city softens with distance and near the horizon
+
+- [x] Sky garden: one shared floor with trees and benches in towers of 30 floors or more, and a slow TV shot of it
+- [ ] More mid-building floors: gym or pool, plant floor, a flat under renovation, a window-cleaning cradle, double-height flats
+- [ ] Top-floor rare rooms: keep the slow TV camera level

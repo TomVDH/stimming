@@ -1,6 +1,7 @@
 // @ts-check
 // Sonder: the slow TV cuts. Each shot is a start, an end and a length.
 // The rare rooms come from the room shader's own hash, read back once.
+import { gardenFloor } from '../shared/megacity/vancouver.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { ShaderMaterial, WebGLRenderTarget, Vector2, Vector3, GLSL3, NearestFilter } from 'three';
 
@@ -44,7 +45,7 @@ export function rareRooms(renderer, plan, slot) {
 /** Every shot runs this many times its own length. */
 const SLOW = 2.4;
 /** The order of the cuts: a wide or moving shot sits between two tight ones. */
-const ORDER = ['rise', 'room', 'below', 'rare', 'along', 'room', 'orbit', 'rare', 'crest', 'room', 'down', 'rare', 'rack'];
+const ORDER = ['rise', 'garden', 'room', 'below', 'rare', 'along', 'room', 'orbit', 'rare', 'crest', 'room', 'down', 'rare', 'rack'];
 const DEG = 180 / Math.PI;
 /**
  * The cutter. Each call gives the next shot.
@@ -87,6 +88,7 @@ export function makeCutter({ tower, top, low, hx, hz, life, rare, rng = Math.ran
   // A slow drift over a room, from just beside it.
   const tight = (r, mm, secs) => { const s = side(); return { from: { ...r, px: r.px + s * 1.1, mm }, to: { ...r, px: r.px - s * 0.7, y: r.y + 0.25, mm: mm * 1.07 }, secs }; };
   const make = {
+    garden: () => { const f = pick(glass.filter(g => !g.nook)), n = f.cols.length, floor = gardenFloor(f.floors), s = side(), r = aimAt(f, floor, f.col0 + Math.floor(n / 2)); return f.floors < 30 ? null : { from: { ...r, px: r.px - s * 4, mm: 560 }, to: { ...r, px: r.px + s * 4, mm: 600 }, secs: 17 }; },
     room: () => { const r = litRoom(); return r && tight(r, 720 + rng() * 380, 11 + rng() * 4); },
     rare: () => { const r = rareRoom(); return r && tight(r, 1000 + rng() * 300, 13); },
     rise: () => { const r = litRoom(), mm = 380 + rng() * 120; return r && { from: { ...r, y: r.y - 5, mm }, to: { ...r, y: r.y + 5, mm }, secs: 15 }; },

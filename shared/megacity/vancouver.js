@@ -150,6 +150,8 @@ const USE = { LIV: 1, BED: 2, KIT: 3, DIN: 4, DEN: 5 };
  * @param {number} seed
  * @param {number} [variants] Plans per stack; each floor takes one.
  */
+/** The floor of a tall tower that holds its sky garden. @param {number} floors */
+export const gardenFloor = floors => Math.round(floors * 0.46);
 export function vanPlans(L, seed, variants = 4) {
   const out = new Float32Array(L.cols * L.floors * 4).fill(-1);
   // Real apartments: one set of plans per variant.
@@ -236,6 +238,16 @@ export function vanPlans(L, seed, variants = 4) {
         if (top !== pent || !pent && Math.floor(rng(seed * 977 + si * 131 + f * 17)() * variants) !== v) continue;
         assign(faces, rooms, group, f);
       }
+    }
+  });
+  // The sky garden: one shared floor, open from wall to wall on every face.
+  L.stacks.forEach((st, si) => {
+    if (si || st.floors < 30) return;
+    const y0 = L.podiumH + st.f0 * FLOOR_H, f = gardenFloor(st.floors);
+    for (const face of L.faces) {
+      if (face.podium || Math.abs(face.origin.y - y0) > 0.01 || f >= face.floors || Math.abs(face.origin.x - st.cx) > st.w / 2 + 0.01) continue;
+      const n = face.cols.length;
+      for (let c = 0; c < n; c++) out.set([0.1, n * face.pitch - 0.1, 7 + 32 * 7 + 256 * 8, face.col0], (f * L.cols + face.col0 + c) * 4);
     }
   });
   // The podium: a lobby at the front, shops round it, offices above.
