@@ -232,7 +232,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     group.add(t.group);
     // A tap finds its tower from the mesh it lands on.
     t.group.traverse(o => { o.userData.tower = i; });
-    const tower = { kind: kinds4[i], slot, faces: t.faces, balconies: t.balconies, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, cx: t.cx };
+    const tower = { kind: kinds4[i], slot, faces: t.faces, balconies: t.balconies, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
     near.push(tower);
     return tower;
   };

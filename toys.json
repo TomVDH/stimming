@@ -6640,7 +6640,7 @@
     "version": "0.1",
     "emblem": "shared/emblems/sonder.svg",
     "accent": "oklch(0.82 0.1 75)",
-    "sound": false,
+    "sound": true,
     "access": {
       "flash": "none",
       "flashOn": "input",

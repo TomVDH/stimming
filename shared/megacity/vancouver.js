@@ -390,7 +390,7 @@ void main() {
  * @param {any[]} balconies From the tower: at (slab top, mid-depth), normal, width.
  * @param {number} seed
  */
-export function balconyDecor(keep, balconies, seed, shops = [], roofs = []) {
+export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear = []) {
   const r = rng(seed * 13 + 5);
   const P = { pos: [], nor: [], col: [], idx: [] }, B = { pos: [], nor: [], col: [], idx: [] };
   const C = new Color();
@@ -769,6 +769,73 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = []) {
     const crowd = ['drink', 'drink', 'brood', 'embrace', 'phone', 'smoke', 'party', 'stand', 'argue', 'guitar', 'dance', 'kiss', 'stargazer', 'sax'];
     for (let i = 0, m = 5 + Math.floor(r() * 5); i < m; i++) folk(b, pick(crowd), (i + 0.5) / m * (w - 2) - w / 2 + 1 + (r() - 0.5), 0.35 - r() * 0.5);
   }
+  // The service roof: an exit with its lamp, air units, ducts, and a window cleaner's crane.
+  for (const b of gear) {
+    const w = b.width, wall = -b.back, STEEL = 0x8b9396, warm = 0xffbe78;
+    // A caged lamp on the wall, and the light it throws below.
+    const lampAt = (u, y, hex, k) => {
+      lathe(P, b, u, wall + 0.16, y + 0.07, [[0.1, 0], [0.09, 0.04], [0.03, 0.07]], DECOR.iron, 1, 10);
+      bulb(b, u, wall + 0.16, y, hex, 0.07);
+      glint(b, u, wall + 0.2, y, hex, 1.6 * k);
+      const c = new Color(hex);
+      for (let i = 0; i < 6; i++) box(B, b, u - 0.35 - i * 0.07, u + 0.35 + i * 0.07, wall + 0.04, wall + 0.05, y - 0.12 - (i + 1) * 0.3, y - 0.12 - i * 0.3, c, 0.2 * k * Math.pow(0.6, i));
+      for (let i = 0; i < 5; i++) lathe(B, b, u, wall + 1.9 - i * 0.04, 0.02 + i * 0.015, [[0.001, 0.001], [1.8 - i * 0.34, 0]], c, 0.018 * k * Math.pow(1.6, i), 20);
+    };
+    if (b.main) {
+      // The exit: a frame, a door ajar with light behind it, a step, a rail.
+      const u = (r() - 0.5) * b.wall * 0.4;
+      box(P, b, u - 0.62, u + 0.62, wall, wall + 0.1, 0, 2.3, STEEL);
+      box(B, b, u - 0.5, u + 0.5, wall + 0.1, wall + 0.11, 0.05, 2.15, new Color(0xffd9a0), 0.75);
+      box(P, b, u - 0.5, u + 0.22, wall + 0.11, wall + 0.17, 0.05, 2.15, 0x6d3a2c);
+      box(P, b, u - 0.8, u + 0.8, wall + 0.1, wall + 1.1, -0.02, 0.1, STEEL);
+      for (const s of [-0.8, 0.8]) { rod(b, [u + s, wall + 1.05, 0], [u + s, wall + 1.05, 1.1], 0.025, STEEL); rod(b, [u + s, wall + 0.1, 1.1], [u + s, wall + 1.05, 1.1], 0.025, STEEL); }
+      lampAt(u, 2.65, warm, 1.3);
+      if (r() < 0.75) folk(b, pick(['smoke', 'phone', 'stand', 'brood']), u + 1.5, wall + 1.6);
+      for (const s of [-1, 1]) if (Math.abs(u + s * b.wall * 0.36) < b.wall / 2) lampAt(u + s * b.wall * 0.36, 2.5, 0xdfe8ff, 0.7);
+    } else lampAt(0, 2.5, warm, 0.9);
+    // Air units: a case, dark grilles, a round fan on top.
+    for (let u = -w / 2 + 1.4; u < w / 2 - 1.2; u += 2.5 + r() * 1.6) {
+      if (b.back < 2 || r() < 0.2) continue;
+      const o = -0.5 - r() * 0.4, h = 1 + r() * 0.5;
+      box(P, b, u - 0.8, u + 0.8, o - 0.5, o + 0.5, 0.15, 0.15 + h, STEEL, 0.8 + r() * 0.3);
+      for (let i = 0; i < 5; i++) box(P, b, u - 0.7, u + 0.7, o + 0.5, o + 0.52, 0.3 + i * h * 0.16, 0.36 + i * h * 0.16, DECOR.iron);
+      lathe(P, b, u, o, 0.15 + h, [[0.42, 0], [0.44, 0.14], [0.36, 0.14], [0.34, 0.04], [0.001, 0.04]], DECOR.iron, 1, 16);
+      for (const s of [-0.6, 0.6]) box(P, b, u + s - 0.06, u + s + 0.06, o - 0.45, o + 0.45, 0, 0.15, DECOR.iron);
+      if (r() < 0.35) bulb(b, u + 0.7, o + 0.53, 0.1 + h, 0x58ff90, 0.012, r() * 2);
+    }
+    // A duct runs along the wall and turns up.
+    const du = b.wall * 0.42;
+    box(P, b, -du, du, wall + 0.12, wall + 0.5, 2.95, 3.3, STEEL, 0.9);
+    box(P, b, du - 0.4, du, wall + 0.12, wall + 0.5, 0, 2.95, STEEL, 0.9);
+    if (b.main && b.normal.z > 0) {
+      // On the plant room: two big fans, a ladder, a mast with a slow red lamp.
+      const mid = wall - b.deep / 2;
+      for (const s of [-1, 1]) {
+        lathe(P, b, s * b.wall * 0.24, mid, 3.5, [[1.15, 0], [1.15, 0.5], [1.3, 0.95], [1.16, 0.95], [1.0, 0.5], [0.001, 0.45]], STEEL, 1, 24);
+        for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; rod(b, [s * b.wall * 0.24 - Math.cos(a) * 1.15, mid - Math.sin(a) * 1.15, 4.42], [s * b.wall * 0.24 + Math.cos(a) * 1.15, mid + Math.sin(a) * 1.15, 4.42], 0.025, DECOR.iron); }
+      }
+      rod(b, [0, mid, 3.5], [0, mid, 8.6], 0.05, STEEL);
+      for (const [y, l] of [[6.2, 0.7], [7, 0.5], [7.7, 0.35]]) rod(b, [-l, mid, y], [l, mid, y], 0.018, STEEL);
+      bulb(b, 0, mid, 8.7, 0xff2a1a, 0.09);
+      glint(b, 0, mid, 8.7, 0xff2a1a, 1.8, 0.2);
+      const lu = -b.wall * 0.44;
+      for (const s of [0, 0.42]) rod(b, [lu + s, wall + 0.2, 0], [lu + s, wall + 0.2, 4.4], 0.022, STEEL);
+      for (let y = 0.3; y < 4.3; y += 0.32) rod(b, [lu, wall + 0.2, y], [lu + 0.42, wall + 0.2, y], 0.014, STEEL);
+      // The cleaner's crane: a carriage on two tracks, an arm over the edge, a cradle below.
+      const cu = w * (0.22 + r() * 0.14), PAINT = 0xd8a13a;
+      for (const o of [-0.15, -1.15]) box(P, b, -w / 2 + 0.6, w / 2 - 0.6, o - 0.04, o + 0.04, 0, 0.08, STEEL);
+      box(P, b, cu - 0.9, cu + 0.9, -1.35, 0.05, 0.12, 0.9, PAINT);
+      box(P, b, cu - 0.3, cu + 0.3, -0.95, -0.35, 0.9, 2.5, PAINT, 0.85);
+      rod(b, [cu, -1.9, 2.35], [cu, 2.1, 3.1], 0.11, PAINT);
+      rod(b, [cu - 1.1, 2.1, 3.1], [cu + 1.1, 2.1, 3.1], 0.06, PAINT);
+      for (const s of [-1.1, 1.1]) rod(b, [cu + s, 2.1, 3.1], [cu + s, 2.1, 0.4], 0.012, DECOR.iron);
+      box(P, b, cu - 1.35, cu + 1.35, 1.8, 2.4, -0.6, -0.5, STEEL);
+      for (const o of [1.8, 2.4]) for (const y of [0, 0.45]) rod(b, [cu - 1.35, o, y], [cu + 1.35, o, y], 0.02, STEEL);
+      for (const s of [-1.35, 1.35]) for (const o of [1.8, 2.4]) rod(b, [cu + s, o, -0.55], [cu + s, o, 0.45], 0.02, STEEL);
+      bulb(b, cu, -0.65, 2.58, 0xffa030, 0.05);
+      glint(b, cu, -0.65, 2.6, 0xffa030, 0.9, 0.7);
+    }
+  }
   const make = (T, mat, name) => {
     const g = keep(new BufferGeometry());
     g.setAttribute('position', new BufferAttribute(new Float32Array(T.pos), 3));
@@ -962,10 +1029,10 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
         // A corner run wraps past the corner when the kind asks.
         const u0 = a === 0 && L.wrap ? -1.795 : a * f.pitch + 0.1, u1 = b === f.cols.length && L.wrap ? f.width + 1.795 : b * f.pitch - 0.1;
         slabRun(slabs, f, fl, u0, u1, y, 0.4, 1.8);
-        faceBox(rails, f, u0, u1, y + 0.13, y + 1.07, 1.76, 1.8);
-        faceBox(metal, f, u0, u1, y + 1.05, y + 1.1, 1.74, 1.82);
+        faceBox(rails, f, u0, u1, y + 0.14, y + 1.04, 1.76, 1.8);
+        faceBox(metal, f, u0 - 0.01, u1 + 0.01, y + 1.05, y + 1.1, 1.73, 1.83);
         // Posts carry the rail; the ends stay open.
-        for (let u = u0 + 0.05; u <= u1 - 0.04; u += Math.max(0.9, (u1 - u0 - 0.1) / Math.ceil((u1 - u0) / 1.4))) faceBox(metal, f, u - 0.025, u + 0.025, y + 0.13, y + 1.08, 1.72, 1.8);
+        for (let u = u0 + 0.05; u <= u1 - 0.04; u += Math.max(0.9, (u1 - u0 - 0.1) / Math.ceil((u1 - u0) / 1.4))) faceBox(metal, f, u - 0.025, u + 0.025, y + 0.13, y + 1.06, 1.68, 1.745);
         const mid = (u0 + u1) / 2;
         balconies.push({
           face: fi, floor: fl, col: a, n: b - a, width: u1 - u0, normal: f.normal.clone(),
@@ -989,7 +1056,7 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
     }
   }
   // The roofs: a parapet slab, a plant room, a white frame on top.
-  const roofs = [];
+  const roofs = [], gear = [];
   for (const st of L.stacks) {
     const top = L.podiumH + (st.f0 + st.floors) * FLOOR_H;
     roof.box(st.cx - st.w / 2, top, st.cz - st.d / 2, st.cx + st.w / 2, top + 0.9, st.cz + st.d / 2);
@@ -997,6 +1064,9 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
     roof.box(st.cx - pw / 2, top + 0.9, st.cz - pd / 2, st.cx + pw / 2, top + 4.4, st.cz + pd / 2);
     // The terrace lies in front of the plant room, on the highest roof.
     if (!L.stacks.some(o => o !== st && o.f0 + o.floors > st.f0 + st.floors || o !== st && o.f0 + o.floors === st.f0 + st.floors && o.cz > st.cz)) roofs.push({ at: new Vector3(st.cx, top + 0.9, st.cz + st.d / 2 - 0.95), normal: new Vector3(0, 0, 1), width: st.w - 0.6, back: (st.d - pd) / 2 - 1, wall: pw, face: 0 });
+    // The service roof: gear on all four sides of each plant room.
+    for (const [nx, nz, half, wide, deep, wall] of [[0, 1, st.d / 2, st.w - 1, (st.d - pd) / 2 - 1, pw], [0, -1, st.d / 2, st.w - 1, (st.d - pd) / 2 - 1, pw], [1, 0, st.w / 2, pd, (st.w - pw) / 2 - 1, pd], [-1, 0, st.w / 2, pd, (st.w - pw) / 2 - 1, pd]])
+      gear.push({ at: new Vector3(st.cx + nx * (half - 0.95), top + 0.9, st.cz + nz * (half - 0.95)), normal: new Vector3(nx, 0, nz), width: wide, back: deep, wall, face: 0, deep: nz ? pd : pw, main: nz !== 0 });
     // Louvres round the plant room, and a glass parapet round the roof.
     for (let y = top + 1.4; y < top + 4.2; y += 0.35) metal.box(st.cx - pw / 2 - 0.08, y, st.cz - pd / 2 - 0.08, st.cx + pw / 2 + 0.08, y + 0.12, st.cz + pd / 2 + 0.08);
     for (const [x0, z0, x1, z1] of [[-1, 1, 1, 1], [-1, -1, 1, -1], [-1, -1, -1, 1], [1, -1, 1, 1]]) rails.box(st.cx + x0 * st.w / 2 - 0.02, top + 0.9, st.cz + z0 * st.d / 2 - 0.02, st.cx + x1 * st.w / 2 + 0.02, top + 2.0, st.cz + z1 * st.d / 2 + 0.02);
@@ -1051,8 +1121,8 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
     group.add(mesh);
   }
   // Life on the balconies: plants, chairs, bikes, laundry, string lights.
-  for (const m of balconyDecor(keep, balconies, seed, plans.shops, terrace ? roofs : [])) group.add(m);
-  return { group, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, cols: L.cols, floors: L.floors, materials: M, kind, plans, cx: L.stacks[0].cx };
+  for (const m of balconyDecor(keep, balconies, seed, plans.shops, terrace ? roofs : [], terrace ? [] : gear)) group.add(m);
+  return { group, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, podium: L.podium, cols: L.cols, floors: L.floors, materials: M, kind, plans, cx: L.stacks[0].cx };
 }
 
 /**

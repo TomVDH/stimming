@@ -201,8 +201,11 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       index.set(slot, map);
       if (room && n > first) close.push([first, n]);
     },
-    /** @param {number} h The night: 0 dusk, 1 at 3 a.m. */
-    night(h) { target = shareAt(h); },
+    /**
+     * @param {number} h The night: 0 dusk, 1 at 3 a.m.
+     * @param {number} day 1 in full daylight, when few lamps burn.
+     */
+    night(h, day = 0) { target = shareAt(h) * (1 - 0.8 * day); },
     /** @param {number} k How busy the field is, 0 to 1. */
     busy(k) { rate = 0.5 + 4 * Math.min(1, Math.max(0, k)); },
     get share() { return n ? lit / n : 0; },
