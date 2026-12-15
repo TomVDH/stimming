@@ -21,7 +21,7 @@ import { UI_FPS } from './ui-motion.js';
 // Toy pages retain the shared/intro.js import URL.
 // The visitor's reduced motion choice applies before the intro reads motion.
 import './motion.js';
-import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph, calm, setCalm, setSessionCalm, shouldGate, gatesOn, gateHTML, gateChoice, rememberGate } from './access.js';
+import { injectSprite, shownFlagsHTML, flagsText, techHTML, inkOf, glyph, calm, setCalm, setSessionCalm, shouldGate, gatesOn, gateHTML, gateChoice, rememberGate } from './access.js';
 // The root toys.json holds each toy's name, subtitle, emblem, accent and Dutch name.
 // The page's own intro text stays when toys.json cannot load.
 const TOYS = new URL('../toys.json', import.meta.url);
@@ -1476,13 +1476,13 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
             nameEl.after(nl);
         }
     }
-    // The access row: the toy's flags, then Best with sound on its own line below.
+    // The access row: the toy's flags (parked in access.js), then Best with sound.
     // Tech tags sit in the bottom-left corner; the loader sits at the foot's centre.
     let row: HTMLElement | null = null, loader: HTMLElement | null = null;
     if (access && info) {
         injectSprite();
         root.style.setProperty('--acc-ink', inkOf(info.accent));
-        const f = flagsHTML(info.access);
+        const f = shownFlagsHTML(info.access);
         if (f || info.sound) {
             row = Object.assign(document.createElement('span'), { className: 'intro-snd acc acc--line' });
             row.innerHTML = (f ? `<span class="acc-flags">${f}</span>` : '') + (info.sound ? `<span class="acc-i acc-snd">${glyph('sound')}<b>Best with sound</b></span>` : '');

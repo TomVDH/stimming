@@ -69,6 +69,10 @@ export function flags(access) {
 }
 /** Glyph and word per category. @param {any} access */
 export const flagsHTML = access => flags(access).map(k => `<span class="acc-i">${glyph(CATEGORY[k].glyph)}<b>${WORD[k]}</b></span>`).join('');
+/** True while no access icon shows in the intro or the menu (Tom, 2026-12-14). */
+const FLAGS_PARKED = true;
+/** The icons the public UI shows: none while parked. The desk calls `flagsHTML`. @param {any} access */
+export const shownFlagsHTML = access => (FLAGS_PARKED ? '' : flagsHTML(access));
 /** The categories in words, for a screen reader. @param {any} access */
 export const flagsText = access => flags(access).map(k => WORD[k]).join(', ');
 

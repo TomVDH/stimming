@@ -10,7 +10,7 @@ import { SHOWCASE_IDS, SPACE_TRIO_IDS, spaceTrioOpen, spaceTrioDue, createReroll
 // The Access switch's reduced motion applies before the menu reads motion.
 import { accessToggle } from '../motion.js';
 import { TRI_VS, program, linked, tri, target, free, bind, onContextLoss } from '../gl.js';
-import { injectSprite, flagsHTML, glyph, inkOf } from '../access.js';
+import { injectSprite, shownFlagsHTML, glyph, inkOf } from '../access.js';
 import { shotIcon } from '../series/shots.js';
 import { makeCRT } from './crt.js';
 const SIZE = 12;
@@ -1313,7 +1313,7 @@ async function boot() {
                 titleEl.classList.add('is-unfurl');
             }
             mottoEl.textContent = toy.tag || '';
-            const fl = flagsHTML(toy.access);
+            const fl = shownFlagsHTML(toy.access);
             accEl.innerHTML = fl ? `<div class="sm-acc-flags">${fl}</div>` : '';
             // The access flags stand over the sound note at the dial's foot (Tom, 2026-11-30).
             sndEl.innerHTML = toy.sound ? `<span class="acc-i acc-snd${immediate ? '' : ' is-flash'}">${glyph('sound')}<b>Best with sound</b></span>` : '';
