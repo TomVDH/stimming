@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Emblem picks</title>
+<style>
+  body { margin: 0; background: #0d0d14; color: #e8e8f0; font: 14px/1.4 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15151f; border-bottom: 1px solid #2a2a36; }
+  button, input { font: inherit; color: inherit; background: #1d1d29; border: 1px solid #38384a; border-radius: 4px; padding: 5px 10px; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { border-color: #fff; background: #2c2c3e; }
+  .sp { flex: 1; }
+  h2 { margin: 18px 14px 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: #9a9ab0; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 8px; padding: 0 14px 8px; }
+  article { border: 1px solid #2a2a36; border-radius: 6px; padding: 8px; content-visibility: auto; contain-intrinsic-size: 380px 170px; }
+  article h3 { margin: 0 0 6px; font-size: 13px; }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .opts button { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; background: #0d0d14; border: 2px solid #20202c; }
+  .opts button[aria-pressed="true"] { border-color: #fff; }
+  .em { width: 96px; height: 96px; background: var(--ink); -webkit-mask: var(--emblem) center / contain no-repeat; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; }
+  body.flash .opts button { background: #fff; color: #111; }
+  body.flash .em { background: #000; }
+  textarea { box-sizing: border-box; width: calc(100% - 28px); height: 220px; margin: 14px; background: #15151f; color: inherit; border: 1px solid #38384a; border-radius: 4px; font: 12px/1.4 ui-monospace, monospace; }
+</style>
+<body>
+<header>
+  <strong>Emblem picks</strong>
+  <button id="accent" aria-pressed="true">Accent</button>
+  <button id="flash" aria-pressed="false">Flash</button>
+  <input id="find" type="search" placeholder="Find a toy">
+  <span class="sp"></span>
+  <button data-all="old">All old</button>
+  <button data-all="glow">All glow</button>
+  <button data-all="flat">All flat</button>
+  <button id="copy">Copy JSON</button>
+  <button id="save">Download JSON</button>
+</header>
+<div id="list"></div>
+<textarea id="out" readonly aria-label="JSON"></textarea>
+<script type="module">
+const NAMES = ["albedo", "aquarium", "balloons", "beer", "bowl", "broodsnijder", "bubbles", "bz", "calving", "carwash", "cauldron", "chamber", "chemgarden", "chladni", "chromatography", "cloudbottle", "contour", "crossing", "deepfield", "deepvent", "desirepaths", "dichroic", "dijkstra", "domino", "doubleslit", "drone", "eclipse", "epicycles", "eventhorizon", "eyes", "fakecash", "ferro", "fidget", "fire", "fireworks", "flarestack", "foil", "forge", "frietkot", "fruit", "galaxy", "gasgiant", "geoboard", "glass", "glowworm", "greenwave", "harmono", "hookloop", "humpyard", "hurricane", "icebreach", "ink", "interchange", "jellyfish", "jethover", "kaleido", "kintsugi", "launch", "lava", "lavacoast", "leafshadows", "lichtenberg", "magnet", "marble", "meshball", "milkcrown", "moire", "morpher", "motorway", "musicbox", "neon", "nvg", "observatory", "oilslick", "opal", "peapod", "pendulum", "pickle", "pins", "piwalk", "planetarium", "plasma", "pool", "pop", "postcard", "prism", "putty", "railgun", "rain", "rainstick", "ramen", "rosewindow", "rupert", "sand", "schlieren", "scope", "shadyos", "shiplaunch", "snow", "soap", "sonar", "sorting", "spark", "spectrogram", "spillway", "starchart", "steelline", "steelwool", "steelworks", "stirbar", "subway", "supercon", "tablecloth", "tarpwrap", "tesseract", "tide", "tornado", "traffic", "trails", "trainride", "turing", "tvtree", "volcano", "vortex", "walker", "washer", "washline", "waterwheel", "wavemachine", "wheat", "whiteout", "windfarm", "windmap", "window", "windtunnel", "wires", "wreckingball"];
+const KINDS = ['old', 'glow', 'flat'];
+const DIR = { old: '/shared/emblems/old/', glow: '/shared/emblems/glow/', flat: '/shared/emblems/flat/' };
+const KEY = 'stim.emblempicks';
+const data = await (await fetch('/toys.json')).json(), toys = data.toys || data;
+const rows = NAMES.map(name => {
+  const id = Object.keys(toys).find(k => (toys[k].emblem || '').endsWith('/' + name + '.svg'));
+  const t = toys[id] || {};
+  return { name, title: t.name || name, accent: t.accent || '#fff', main: !!t.version && !t.archived };
+}).sort((a, b) => a.title.localeCompare(b.title));
+let picks = {};
+try { picks = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+for (const r of rows) if (!KINDS.includes(picks[r.name])) picks[r.name] = 'old';
+
+const out = document.getElementById('out');
+const json = () => JSON.stringify(Object.fromEntries(rows.map(r => [r.name, picks[r.name]]).sort()), null, 2);
+const paint = () => {
+  document.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', picks[b.dataset.name] === b.dataset.pick));
+  out.value = json();
+  localStorage.setItem(KEY, JSON.stringify(picks));
+};
+const list = document.getElementById('list');
+for (const [head, group] of [['Main shelf', rows.filter(r => r.main)], ['Elsewhere', rows.filter(r => !r.main)]]) {
+  const h = document.createElement('h2'), main = document.createElement('main');
+  h.textContent = head;
+  for (const r of group) {
+    const a = document.createElement('article');
+    a.dataset.text = (r.title + ' ' + r.name).toLowerCase();
+    a.innerHTML = '<h3></h3><div class="opts">' + KINDS.map(k => `<button data-name="${r.name}" data-pick="${k}"><span class="em" style="--emblem: url(${DIR[k]}${r.name}.svg)"></span>${k}</button>`).join('') + '</div>';
+    a.querySelector('h3').textContent = r.title;
+    a.style.setProperty('--ink', r.accent);
+    main.append(a);
+  }
+  list.append(h, main);
+}
+paint();
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.pick) picks[b.dataset.name] = b.dataset.pick;
+  else if (b.dataset.all) { if (!confirm('Set every toy to ' + b.dataset.all + '?')) return; for (const r of rows) picks[r.name] = b.dataset.all; }
+  else if (b.id === 'accent' || b.id === 'flash') {
+    document.body.classList.toggle('flash', b.id === 'flash');
+    document.getElementById('accent').setAttribute('aria-pressed', b.id === 'accent');
+    document.getElementById('flash').setAttribute('aria-pressed', b.id === 'flash');
+  }
+  else if (b.id === 'copy') { navigator.clipboard.writeText(json()).then(() => { b.textContent = 'Copied'; }, () => { out.select(); }); setTimeout(() => { b.textContent = 'Copy JSON'; }, 1500); }
+  else if (b.id === 'save') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json()], { type: 'application/json' })); a.download = 'emblem-picks.json'; a.click(); }
+  paint();
+});
+document.getElementById('find').addEventListener('input', e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('article').forEach(a => { a.hidden = !a.dataset.text.includes(q); });
+});
+</script>
+</body>
+</html>
