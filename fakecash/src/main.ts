@@ -262,7 +262,7 @@ const ui = initPage({
       ['space', 'Hold or tap to shower bills'],
       ['I', 'Inspect or release a bill'],
       ['F', 'Flip front and back while inspecting'],
-      ['← →', 'Step through the ten designs'],
+      ['← →', 'Step through the eleven designs'],
       ['R', 'Rotate the inspected bill 90 degrees'],
       ['C', 'Clear the stage'],
     ],

@@ -1,7 +1,7 @@
 // Banknote catalog: dimensions, substrates, traced security masks, windows, and watermarks.
 // UV origin sits at bottom-left (0,0) to top-right (1,1).
 
-export type BillId = 'celeste' | 'cheryl' | 'emma' | 'demas' | 'elmo' | 'helena' | 'lucas' | 'mark' | 'peter' | 'tom';
+export type BillId = 'celeste' | 'cheryl' | 'ella' | 'emma' | 'demas' | 'elmo' | 'helena' | 'lucas' | 'mark' | 'peter' | 'tom';
 
 export type RectZone = readonly [u0: number, v0: number, u1: number, v1: number];
 export type EllipseZone = readonly [cx: number, cy: number, rx: number, ry: number];
@@ -236,6 +236,29 @@ export const BILLS: readonly BillDef[] = [
     watermarkFront: [0.64, 0.0, 0.85, 1.0],
     watermarkBack: [0.15, 0.0, 0.36, 1.0],
     foilHue: 0.25,
+    foilGain: 1.0,
+    relief: 0.55,
+  },
+  {
+    id: 'ella',
+    label: 'Ella',
+    title: '$50 NZD',
+    currency: 'Reserve Bank of New Zealand',
+    aspect: 1500 / 720,
+    frontUrl: './bills/ella-front.webp',
+    backUrl: './bills/ella-back.webp',
+    maskFrontUrl: './bills/ella-front-mask.webp',
+    maskBackUrl: './bills/ella-back-mask.webp',
+    // The polymer window is the traced R mask (white, as on Peter's note), so no ellipse windows.
+    polymer: true,
+    glyph: '$',
+    glyphColor: 'oklch(0.62 0.17 305)',
+    tint: [0.97, 0.96, 1.0],
+    windowsFront: [NO_WIN, NO_WIN],
+    windowsBack: [NO_WIN, NO_WIN],
+    watermarkFront: [0.77, 0.09, 0.99, 0.86],
+    watermarkBack: [0.01, 0.09, 0.23, 0.86],
+    foilHue: 1.75,
     foilGain: 1.0,
     relief: 0.55,
   },
