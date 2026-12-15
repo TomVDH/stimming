@@ -51,7 +51,8 @@ export function rareRooms(renderer, plan, slot) {
 /** Every shot runs this many times its own length. */
 const SLOW = 2.4;
 /** The order of the cuts: a wide or moving shot sits between two tight ones. */
-const ORDER = ['rise', 'garden', 'room', 'below', 'rare', 'along', 'room', 'orbit', 'rare', 'crest', 'room', 'down', 'rare', 'rack'];
+// The 'garden' cut is parked with the sky garden.
+const ORDER = ['rise', 'room', 'below', 'rare', 'along', 'room', 'orbit', 'rare', 'crest', 'room', 'down', 'rare', 'rack'];
 const DEG = 180 / Math.PI;
 /**
  * The cutter. Each call gives the next shot.

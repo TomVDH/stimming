@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-15T04:49:56Z
-updated_at: 2026-12-15T07:57:14Z
+updated_at: 2026-12-15T08:33:32Z
 parent: stimming-msj1
 ---
 
@@ -58,3 +58,14 @@ Limit: no people having sex, not even as silhouettes.
 - [x] Balconies: a furled parasol, a place for each thing, room and lamp light on props and slabs
 - [ ] Tom judges the roof shot, the parasol and the balcony light
 - Overlap: feature/sonder-release has its own far-tower clock (8fdbebe7d) and balcony places (8accb54bc)
+
+## Eggs, cranes and lamps (Tom, 2026-12-15)
+
+- [x] The last one awake: the tower goes dark until one home is lit
+- [x] Power cut: candles, then the floors come back
+- [x] A party on the 16th floor
+- [x] Moving day on the first visit to a tower
+- [x] Rare rooms: black hole, small star, cauldron (one visit in eight; `?egg=hole|star|cauldron|moving`)
+- [x] Balcony wall lamps: fewer, three shapes, none within three floors in a column
+- [x] Megacity cranes slew at random and red lamps pulse (option `alive`, off for other toys)
+- [ ] Plants, furniture, lamp fittings and the glass blend: after PR 168

@@ -41,6 +41,8 @@ export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb, t
   // A flat-top crane has no tower head: a deeper jib carries itself.
   const flat = type === 'flattop';
   const group = new Group(), top = new Group();
+  // The city's merger gives this part a pivot of its own.
+  top.userData.turns = true;
   const steel = keep(new MeshStandardMaterial({ color: paint, roughness: 0.55, metalness: 0.35 }));
   const dark = keep(new MeshStandardMaterial({ color: 0x23262a, roughness: 0.7, metalness: 0.4 }));
   const concrete = keep(new MeshStandardMaterial({ color: 0x6f6e68, roughness: 0.95 }));

@@ -36,12 +36,15 @@ function classify(m, seed) {
  * `foot` is the ground plan it covers; `top` is its height.
  */
 export function builder() {
-  const pos = [], nrm = [], col = [], info = [], idx = [];
+  const pos = [], nrm = [], col = [], info = [], idx = [], turn = [];
+  // The crane top now folding in: its pivot x and z, and a number above 0.
+  let pivot = null, turns = 0;
   const foot = [1e9, -1e9, 1e9, -1e9];
   let top = 0;
   const AX = [new Vector3(), new Vector3(), new Vector3()], O = new Vector3(), V = new Vector3(), N = new Vector3(), N3 = new Matrix3(), W = new Matrix4(), I = new Matrix4(), S = new Matrix4();
   const vert = (x, y, z, nx, ny, nz, c, kind, thin, wu, wv) => {
     pos.push(x, y, z); nrm.push(nx * 127, ny * 127, nz * 127); col.push(c[0], c[1], c[2], kind * 63); info.push(thin, wu, wv);
+    if (pivot) turn.push(pivot[0], pivot[1], pivot[2]); else turn.push(0, 0, 0);
     if (y < 2) { foot[0] = Math.min(foot[0], x); foot[1] = Math.max(foot[1], x); foot[2] = Math.min(foot[2], z); foot[3] = Math.max(foot[3], z); }
     top = Math.max(top, y);
   };
@@ -95,9 +98,13 @@ export function builder() {
     const seen = new Map();
     let seed = 0.13;
     root.updateMatrixWorld(true);
+    const pivots = new Map();
     root.traverse(/** @param {any} o */ o => {
+      if (o.userData.turns) { turns++; pivots.set(o, [o.matrixWorld.elements[12], o.matrixWorld.elements[14], turns]); }
       // A shader of its own, such as a beam, has no place in the fold.
       if (!o.isMesh || !o.material || !o.material.color) return;
+      pivot = null;
+      for (let q = o; q && !pivot; q = q.parent) pivot = pivots.get(q) ?? null;
       if (!seen.has(o.material)) { seed = (seed * 7.31 + 0.17) % 1; seen.set(o.material, classify(o.material, seed)); }
       const [kind, c] = seen.get(o.material), g = o.geometry, t = g.type, n = o.isInstancedMesh ? o.count : 1;
       for (let i = 0; i < n; i++) {
@@ -120,6 +127,7 @@ export function builder() {
         }
       }
     });
+    pivot = null;
   }
   /** @param {(o: any) => any} keep */
   function finish(keep) {
@@ -128,6 +136,8 @@ export function builder() {
     g.setAttribute('normal', new BufferAttribute(new Int8Array(nrm), 3, true));
     g.setAttribute('aCol', new BufferAttribute(new Uint8Array(col), 4, true));
     g.setAttribute('aInfo', new BufferAttribute(new Float32Array(info), 3));
+    // A model with no crane reads zero here, and stays still.
+    if (turns) g.setAttribute('aTurn', new BufferAttribute(new Float32Array(turn), 3));
     g.setIndex(new BufferAttribute(new Uint32Array(idx), 1));
     return { geometry: g, tris: idx.length / 3, top, foot: foot[0] > foot[1] ? [0, 0, 0, 0] : foot };
   }
@@ -138,8 +148,10 @@ const VS = /* glsl */`
 attribute vec4 aCol;
 attribute vec3 aInfo;
 attribute vec4 aRun;
+attribute vec3 aTurn;
 uniform vec3 uCam;
-uniform float uPx, uT;
+uniform float uPx, uT, uAlive, uAliveT;
+float h1(float p) { return fract(sin(p * 12.9898) * 43758.5453); }
 varying vec3 vP;
 varying vec3 vN;
 varying float vUp;
@@ -152,11 +164,21 @@ void main() {
   mat4 im = mat4(1.0);
 #endif
   mat4 mm = modelMatrix * im;
-  vec4 w = mm * vec4(position, 1.0);
+  vec3 p0 = position, n0 = normal;
+  if (uAlive > 0.5 && aTurn.z > 0.5) {
+    // Each crane slews to a random bearing, waits, and slews again.
+    float id = h1(aTurn.z * 3.7 + fract(dot(mm[3].xz, vec2(0.0137, 0.0291))) * 41.0);
+    float t = uAliveT / (38.0 + 44.0 * id) + id * 17.0, k = floor(t);
+    float a = (mix(h1(k + id * 91.0), h1(k + 1.0 + id * 91.0), smoothstep(0.0, 0.6, t - k)) - 0.5) * 5.0;
+    mat2 R = mat2(cos(a), -sin(a), sin(a), cos(a));
+    p0.xz = R * (p0.xz - aTurn.xy) + aTurn.xy;
+    n0.xz = R * n0.xz;
+  }
+  vec4 w = mm * vec4(p0, 1.0);
   // A vehicle drives along its own nose: aRun is speed, run length, start.
   // A part with no aRun reads zero speed, and stays put.
   w.xyz += mat3(modelMatrix) * (normalize(im[0].xyz) * mod(aRun.z + uT * aRun.x, max(aRun.y, 1.0)));
-  vec3 n = normalize(mat3(mm) * normal);
+  vec3 n = normalize(mat3(mm) * n0);
   float size = length(im[0].xyz), cover = 1.0;
   // A strut or a lamp thinner than a pixel swells to one, and dims to match.
   if (aInfo.x > 0.0) {
@@ -176,7 +198,7 @@ void main() {
 
 const FS = /* glsl */`
 uniform vec3 uFogC, uSky, uCam, uKeyD, uKeyC;
-uniform float uCityFog, uLampK, uWinK, uWrapK, uCloud, uWinRows;
+uniform float uCityFog, uLampK, uWinK, uWrapK, uCloud, uWinRows, uAlive, uAliveT;
 varying vec3 vP;
 varying vec3 vN;
 varying float vUp;
@@ -198,6 +220,11 @@ void main() {
   } else if (kind > 2.5) {
     // A far lamp keeps a floor of light, so it reads as a point.
     em = vCol.rgb * 8.0 * uLampK * max(vInfo.x * vInfo.x, 0.22);
+    // Red lamps swell and fade slowly; the beat rolls outward.
+    if (uAlive > 0.5 && vCol.g < vCol.r * 0.2) {
+      float b = 0.5 + 0.5 * sin(uAliveT * 0.42 - length(vP.xz) * 0.0016);
+      em *= 0.08 + 1.9 * b * b * b * b;
+    }
   } else if (kind > 1.5) {
     // Lit sheeting: an uneven glow; each slab edge draws a dark line.
     c = vec3(0.4) * light;
