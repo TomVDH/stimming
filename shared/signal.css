@@ -556,6 +556,26 @@
 /* Sound off reads as off: grey and faint. */
 .sg-ui[data-v5] .sg-bar .sg-sys .sg-snd[aria-pressed="false"]:not(:hover, :focus-visible) svg { color: oklch(0.78 0.008 275); opacity: 0.6; }
 
+/* ---- the menu chip: its links wear the same leaning plate ---- */
+.sg-ui[data-v5] .sg-mm .sg-go { padding: 0 14px; }
+.sg-ui[data-v5] .sg-mm .sg-go > span { position: relative; z-index: 2; }
+.sg-ui[data-v5] .sg-go::after {
+  --lean: 9px;
+  background: var(--acc-fill); mix-blend-mode: normal;
+  clip-path: polygon(calc(50% + var(--lean) / 2) 0, calc(50% + var(--lean) / 2) 0, calc(50% - var(--lean) / 2) 100%, calc(50% - var(--lean) / 2) 100%);
+  transition: clip-path 0.1s steps(3, end);
+}
+.sg-ui[data-v5] .sg-home[data-landed] .sg-go:is(:hover, :active, :focus-visible, .is-here)::after { clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+.sg-ui[data-v5] .sg-home[data-landed] .sg-go:is(:hover, :active, :focus-visible, .is-here) > span { color: var(--acc-on); -webkit-text-stroke: 0; }
+/* The plate shows focus, so the foot bar goes. */
+.sg-ui[data-v5] .sg-go:focus-visible { box-shadow: none; }
+.sg-ui[data-v5] .sg-pipe { color: var(--acc-ink); }
+.sg-ui[data-v5] .sg-pipe span { --o: 1; }
+.sg-ui[data-v5] .sg-mm .sg-pipe + .sg-go::before { left: -9px; }
+.sg-ui[data-v5] .sg-mm .sg-go:has(+ .sg-pipe)::before { right: -9px; }
+/* On a narrow stage the corner icons clear the open links. */
+.sg-ui[data-v5][data-v5-narrow]:has(.sg-home:is([data-phase="mark"], [data-phase="menu"])) .sg-sys { visibility: hidden; }
+
 /* ---- neighbour trays: a soft wipe in, the way the hand moves ---- */
 /* The classic box beat stays for a first open and for every close. */
 /* The real flash box, on its own frames: --sg-split steps 0, 0, 0, 16, 34, 50. */

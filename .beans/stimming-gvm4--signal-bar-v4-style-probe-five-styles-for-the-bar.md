@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T20:59:17Z
-updated_at: 2026-12-15T07:13:24Z
+updated_at: 2026-12-15T07:37:04Z
 ---
 
 Tom, 2026-12-14: five refreshed styles of Bar v3 (to become Bar v4) and the in-toy menu chip, switched the way the intro switches varieties. Probe only: shared/signal-v4.js and a hook in shared/signal.ts. Default look unchanged.
@@ -135,3 +135,5 @@ Tom, 2026-12-14: 'hover effect and shape of the right of // settings - lets touc
 - The plate leans as the // leans and opens from one closed slash; it wears the toy's ink, as the doors do. How to play, Settings, Dev and Sound are redrawn as one set (shared/signal.ts, shared/stim.ts). 10 px of room after the //.
 - Checked in the pane on Prism and Star Chart: hover, open Settings, Sound off. Not checked: phone and watch plates, keyboard focus, reduced motion.
 Tom, same day: Prism's old live wave mode, 'an implementation that nicely smoothly blended it in'; 'if we cant find it rn then we move on'. A trial with Ray steps and Live in the View tray was built and taken out; Prism is as on the PR. The solver's live engine is still in shared/photon2d.ts (commit 258f17c99) with Live drag in Prism's Dev sheet.
+
+Tom, 2026-12-14: 'a quick pass on the main menu chip and its interaction, efficiently'. The links wear the leaning ink plate; // stands for the vertical rule; the wordmark plays once a page, then a hover lands the links in 0.4 s (was 1.6 s); on a narrow stage the corner icons hide while the links are open. Seen on Star Chart at 1100 px.
