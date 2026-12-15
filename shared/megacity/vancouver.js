@@ -308,6 +308,46 @@ function boxes() {
       quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
       quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]);
     },
+    /**
+     * A box whose four edges along one axis are rounded; its ends stay flat.
+     * The normals blend across each round, so light softens there.
+     * @param {number} axis 0, 1 or 2: the axis the long edges run along.
+     * @param {number} bv The round's size in metres.
+     */
+    bevelBox(x0, y0, z0, x1, y1, z1, at = [-1, -1], axis = 0, bv = 0.03) {
+      cur = at;
+      const lo = [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], hi = [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)];
+      const A = axis === 0 ? 1 : 0, C = axis === 2 ? 1 : 2;
+      const b = Math.min(bv, (hi[A] - lo[A]) * 0.45, (hi[C] - lo[C]) * 0.45);
+      // The section, counter-clockwise: place and normal in the two other axes.
+      const a0 = lo[A], a1 = hi[A], c0 = lo[C], c1 = hi[C];
+      const ring = [[a0 + b, c0, 0, -1], [a1 - b, c0, 0, -1], [a1, c0 + b, 1, 0], [a1, c1 - b, 1, 0], [a1 - b, c1, 0, 1], [a0 + b, c1, 0, 1], [a0, c1 - b, -1, 0], [a0, c0 + b, -1, 0]];
+      const vert = (r, e) => { const p = [0, 0, 0], n = [0, 0, 0]; p[A] = r[0]; p[C] = r[1]; p[axis] = e; n[A] = r[2]; n[C] = r[3]; return [p, n]; };
+      const tri = (u, v, w) => {
+        const e1 = [v[0][0] - u[0][0], v[0][1] - u[0][1], v[0][2] - u[0][2]], e2 = [w[0][0] - u[0][0], w[0][1] - u[0][1], w[0][2] - u[0][2]];
+        const cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+        const sum = [0, 1, 2].map(k => u[1][k] + v[1][k] + w[1][k]);
+        const t = cr[0] * sum[0] + cr[1] * sum[1] + cr[2] * sum[2] < 0 ? [u, w, v] : [u, v, w];
+        const i = pos.length / 3;
+        for (const q of t) pos.push(q[0][0], q[0][1], q[0][2]), nor.push(q[1][0], q[1][1], q[1][2]), room.push(cur[2] ? cur[2](q[0][0], q[0][2]) : cur[0], cur[1]);
+        idx.push(i, i + 1, i + 2);
+      };
+      const e0 = lo[axis], e1 = hi[axis];
+      for (let i = 0; i < 8; i++) {
+        const r = ring[i], q = ring[(i + 1) % 8];
+        tri(vert(r, e0), vert(q, e0), vert(q, e1));
+        tri(vert(r, e0), vert(q, e1), vert(r, e1));
+      }
+      // Flat ends: a fan across the section.
+      for (const [e, s] of [[e0, -1], [e1, 1]]) {
+        const mid = [0, 0, 0], n = [0, 0, 0];
+        mid[A] = (a0 + a1) / 2; mid[C] = (c0 + c1) / 2; mid[axis] = e; n[axis] = s;
+        for (let i = 0; i < 8; i++) {
+          const r = vert(ring[i], e), q = vert(ring[(i + 1) % 8], e);
+          tri([r[0], n], [q[0], n], [mid, n]);
+        }
+      }
+    },
     get count() { return idx.length / 36; },
     finish() {
       const g = new BufferGeometry();
@@ -322,10 +362,12 @@ function boxes() {
 }
 
 // A box in a face's frame: u along it, y up, o out of it.
-function faceBox(b, f, u0, u1, y0, y1, o0, o1, at) {
+function faceBox(b, f, u0, u1, y0, y1, o0, o1, at, round = 0) {
   const p = (u, o) => f.origin.clone().addScaledVector(f.tangent, u).addScaledVector(f.normal, o);
   const a = p(u0, o0), c = p(u1, o1);
-  b.box(a.x, y0, a.z, c.x, y1, c.z, at);
+  // A rounded box keeps its long edges along the face, so column joints show no groove.
+  if (round > 0) b.bevelBox(a.x, y0, a.z, c.x, y1, c.z, at, Math.abs(f.tangent.x) > 0.5 ? 0 : 2, round);
+  else b.box(a.x, y0, a.z, c.x, y1, c.z, at);
 }
 // The slab line split by column, so each piece knows the rooms by it.
 // Faces at right angles sit 4 mm apart, so corner overlaps never share a plane.
@@ -335,7 +377,7 @@ function slabRun(b, f, fl, u0, u1, y, o0, o1) {
   y += (Math.round(f.rotY / (Math.PI / 2)) & 1) * 0.004;
   for (let c = 0; c < f.cols.length; c++) {
     const a = Math.max(u0, c === 0 ? -9 : c * f.pitch), z = Math.min(u1, c === f.cols.length - 1 ? f.width + 9 : (c + 1) * f.pitch);
-    if (z > a) faceBox(b, f, a, z, y - 0.12, y + 0.13, o0, o1, [f.col0 + c, fl, along]);
+    if (z > a) faceBox(b, f, a, z, y - 0.12, y + 0.13, o0, o1, [f.col0 + c, fl, along], 0.035);
   }
 }
 

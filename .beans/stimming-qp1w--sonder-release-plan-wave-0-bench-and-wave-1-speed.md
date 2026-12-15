@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T08:12:43Z
+updated_at: 2026-12-15T08:15:38Z
 parent: stimming-msj1
 ---
 
@@ -59,3 +59,6 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 
 - [x] Roof lamps: the light pool on the wall falls off in 44 fine steps (no bands), softer glint. Red aircraft lights: beat slowed to about 15 s, deeper swell that never goes out, wider halo. Not seen in the pane; needs Tom's eye
+
+
+- [x] Slab edges rounded: boxes() gets bevelBox (long edges along the face, 3.5 cm, normals blend across the round, ends flat so column joints show no groove). Slabs only; rails, nooks and props stay flat. Run ?bench for the triangle cost
