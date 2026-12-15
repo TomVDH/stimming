@@ -62,6 +62,17 @@ From `parts.js`, `models.js` and `protos.js`, as the big Megacity towers have th
 - At the podium: shopfronts with lit signs (no brands), a loading door, street trees.
 - `lodOf()` from `protos.js` drops the small parts on the farther near towers.
 
+## 5. Global illumination (later; Tom, 2026-12-14: "lets try and get GI in here later too")
+
+Sonder runs on WebGLRenderer. The shared Screen light module (`screenlight-tsl.ts`: SSGI, GTAO, SSR) runs on WebGPURenderer only. Two ways:
+
+| Way | Cost | What it gives |
+|---|---|---|
+| Port Sonder to WebGPURenderer and use Screen light | Large: the room shader moves from `onBeforeCompile` to TSL | True screen-space bounce and contact shade, the shared path |
+| Keep WebGL: bake bounce per room in the room shader (now), and add GTAO from three's addons to `three-post` | Small; the `three-post` change needs its own bean and Tom's yes | Contact shade at slab and balcony edges; no colour bleed between parts |
+
+Recommended: the WebGPU port, once the look settles, so Sonder joins the shared Screen light path.
+
 ## Order
 
 Each step ends with a screenshot for Tom before the next one starts.
@@ -70,3 +81,4 @@ Each step ends with a screenshot for Tom before the next one starts.
 2. Interior catalog and fixtures.
 3. PBR surfaces.
 4. Megacity detail.
+5. Global illumination.

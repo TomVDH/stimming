@@ -4,7 +4,7 @@
 // White slab edges, glass balcony rails, green-blue glass.
 // The near model is real boxes; the far model is a few lean boxes.
 // Both share one layout, so a tower keeps its rooms at any range.
-import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, MeshStandardMaterial, Vector3, Color } from 'three';
+import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, Vector3, Color } from 'three';
 import { rng } from './models.js';
 
 /** One residential floor, slab to slab, in metres. */
@@ -189,6 +189,92 @@ function slabRun(b, f, fl, u0, u1, y, o0, o1) {
   }
 }
 
+// Prop colours: terracotta, leaf, dark leaf, wood, black metal, white, fabrics.
+const DECOR = { pot: 0x8a4a32, leaf: 0x35502c, leaf2: 0x24391f, wood: 0x6b4a30, iron: 0x1c1e20, white: 0xd8d6d0, bin: 0x3b4a5a, cloth: [0xb84a3a, 0x3a5a8a, 0xd8c48a, 0x6a8a5a, 0xe0e0dc] };
+// String-light colours: warm white most, now and then coloured.
+const BULBS = [0xffc27a, 0xffc27a, 0xffd9a0, 0xff9a5a, 0x9ad0ff, 0xff7ab0];
+
+/**
+ * Props on the balconies, chosen per balcony by seed.
+ * Two meshes: props in one draw, string lights in one more.
+ * @param {(o: any) => any} keep
+ * @param {any[]} balconies From the tower: at (slab top, mid-depth), normal, width.
+ * @param {number} seed
+ */
+export function balconyDecor(keep, balconies, seed) {
+  const r = rng(seed * 13 + 5);
+  const P = { pos: [], nor: [], col: [], idx: [] }, B = { pos: [], nor: [], col: [], idx: [] };
+  const C = new Color();
+  // One box in a balcony's frame: u along it, o out from the glass, y up.
+  const box = (T, bal, u0, u1, o0, o1, y0, y1, hex, k = 1) => {
+    const n = bal.normal, t = new Vector3(n.z, 0, -n.x), at = bal.at;
+    const corner = (u, o, y) => at.clone().addScaledVector(t, u).addScaledVector(n, o).setY(at.y + y);
+    const a = corner(u0, o0, y0), b = corner(u1, o1, y1);
+    const lo = a.clone().min(b), hi = a.clone().max(b);
+    C.set(hex).multiplyScalar(k);
+    const quad = (q, nn) => {
+      const i = T.pos.length / 3;
+      for (const v of q) T.pos.push(v[0], v[1], v[2]), T.nor.push(nn[0], nn[1], nn[2]), T.col.push(C.r, C.g, C.b);
+      T.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    };
+    const [x0, y0_, z0] = [lo.x, lo.y, lo.z], [x1, y1_, z1] = [hi.x, hi.y, hi.z];
+    quad([[x1, y0_, z1], [x1, y0_, z0], [x1, y1_, z0], [x1, y1_, z1]], [1, 0, 0]);
+    quad([[x0, y0_, z0], [x0, y0_, z1], [x0, y1_, z1], [x0, y1_, z0]], [-1, 0, 0]);
+    quad([[x0, y1_, z1], [x1, y1_, z1], [x1, y1_, z0], [x0, y1_, z0]], [0, 1, 0]);
+    quad([[x0, y0_, z1], [x1, y0_, z1], [x1, y1_, z1], [x0, y1_, z1]], [0, 0, 1]);
+    quad([[x1, y0_, z0], [x0, y0_, z0], [x0, y1_, z0], [x1, y1_, z0]], [0, 0, -1]);
+  };
+  const pick = a => a[Math.floor(r() * a.length)];
+  // Each prop sits at a place u along the balcony; o runs -0.7 (glass) to 0.7 (rail).
+  const PROPS = {
+    plant(b, u) { const h = 0.5 + r() * 0.9; box(P, b, u - 0.2, u + 0.2, 0.25, 0.6, 0, 0.38, DECOR.pot); box(P, b, u - 0.3, u + 0.3, 0.15, 0.65, 0.38, 0.38 + h, r() < 0.5 ? DECOR.leaf : DECOR.leaf2); },
+    planters(b, u, w) { box(P, b, u - w / 2, u + w / 2, 0.4, 0.65, 0, 0.45, DECOR.wood); for (let x = u - w / 2 + 0.2; x < u + w / 2 - 0.1; x += 0.35) box(P, b, x - 0.17, x + 0.17, 0.38, 0.67, 0.45, 0.7 + r() * 0.35, pick([DECOR.leaf, DECOR.leaf2])); },
+    chairs(b, u) { for (const s of [-0.45, 0.45]) { box(P, b, u + s - 0.24, u + s + 0.24, -0.1, 0.35, 0.4, 0.46, DECOR.iron); box(P, b, u + s - 0.24, u + s + 0.24, -0.14, -0.1, 0.4, 0.9, DECOR.iron); box(P, b, u + s - 0.2, u + s + 0.2, -0.05, 0.3, 0, 0.4, DECOR.iron, 0.6); } box(P, b, u - 0.22, u + 0.22, 0.0, 0.4, 0.6, 0.64, DECOR.white); box(P, b, u - 0.03, u + 0.03, 0.17, 0.23, 0, 0.6, DECOR.white); },
+    bike(b, u) { box(P, b, u - 0.85, u + 0.85, 0.42, 0.48, 0.3, 0.36, DECOR.iron); for (const s of [-0.6, 0.6]) box(P, b, u + s - 0.33, u + s + 0.33, 0.43, 0.47, 0, 0.66, DECOR.iron); box(P, b, u - 0.2, u + 0.25, 0.42, 0.48, 0.36, 0.85, pick(DECOR.cloth), 0.6); },
+    laundry(b, u) { box(P, b, u - 0.6, u + 0.6, -0.3, 0.3, 1.05, 1.08, DECOR.white); for (let x = u - 0.55; x < u + 0.55; x += 0.22) box(P, b, x, x + 0.18, -0.02, 0.02, 0.55 + r() * 0.25, 1.05, pick(DECOR.cloth)); for (const s of [-0.58, 0.58]) box(P, b, u + s - 0.02, u + s + 0.02, -0.3, 0.3, 0, 1.05, DECOR.white, 0.8); },
+    grill(b, u) { box(P, b, u - 0.3, u + 0.3, 0.1, 0.5, 0.2, 0.95, DECOR.iron); box(P, b, u - 0.3, u + 0.3, 0.1, 0.5, 0, 0.2, DECOR.iron, 0.5); },
+    bins(b, u) { box(P, b, u - 0.3, u + 0.3, -0.6, -0.15, 0, 0.7, DECOR.bin); box(P, b, u + 0.35, u + 0.75, -0.6, -0.25, 0, 0.5, pick(DECOR.cloth), 0.5); },
+  };
+  const KINDS = ['plant', 'plant', 'planters', 'chairs', 'chairs', 'bike', 'laundry', 'grill', 'bins'];
+  const NOOK = ['plant', 'plant', 'chairs', 'grill', 'bins', 'bike'];
+  for (let b of balconies) {
+    // About a third of balconies stand bare.
+    if (r() < 0.32) continue;
+    // A corner nook takes a square frame, square to the tower.
+    if (b.face < 0) b = { ...b, normal: new Vector3(Math.sign(b.normal.x) || 1, 0, 0) };
+    const w = b.face < 0 ? 2.2 : b.width - 0.5, n = Math.min(3, Math.max(1, Math.floor(w / 1.8)));
+    for (let i = 0; i < n; i++) {
+      const u = -w / 2 + (i + 0.5) * w / n + (r() - 0.5) * 0.3;
+      const k = pick(b.face < 0 ? NOOK : KINDS);
+      if (k === 'planters') PROPS.planters(b, u, Math.min(1.6, w / n - 0.2));
+      else PROPS[k](b, u);
+    }
+    // String lights along the rail on one balcony in five.
+    if (b.face >= 0 && r() < 0.2) {
+      const hex = pick(BULBS), u0 = -b.width / 2 + 0.1, u1 = b.width / 2 - 0.1;
+      for (let u = u0; u <= u1; u += 0.28) {
+        const t = (u - u0) / (u1 - u0), sag = 0.18 * 4 * t * (1 - t);
+        box(B, b, u - 0.025, u + 0.025, 0.66, 0.7, 1.12 - sag, 1.17 - sag, hex, 2.4);
+      }
+    }
+  }
+  const make = (T, mat, name) => {
+    const g = keep(new BufferGeometry());
+    g.setAttribute('position', new BufferAttribute(new Float32Array(T.pos), 3));
+    g.setAttribute('normal', new BufferAttribute(new Float32Array(T.nor), 3));
+    g.setAttribute('color', new BufferAttribute(new Float32Array(T.col), 3));
+    g.setIndex(T.idx);
+    g.computeBoundingSphere();
+    const m = new Mesh(g, mat);
+    m.name = name;
+    return m;
+  };
+  const out = [];
+  if (P.idx.length) out.push(make(P, keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })), 'decor'));
+  if (B.idx.length) out.push(make(B, keep(new MeshBasicMaterial({ vertexColors: true })), 'bulbs'));
+  return out;
+}
+
 /**
  * A Vancouver tower at full detail. Its base sits at y 0; its stacks centre on x 0.
  * Each face's glass is its own mesh (`face.mesh`), ready for `roomPatch`.
@@ -322,6 +408,8 @@ export function makeVanTower(keep, kind, seed) {
     if (name === 'rails' || name === 'screens') mesh.renderOrder = 2;
     group.add(mesh);
   }
+  // Life on the balconies: plants, chairs, bikes, laundry, string lights.
+  for (const m of balconyDecor(keep, balconies, seed)) group.add(m);
   return { group, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, cols: L.cols, floors: L.floors, materials: M, kind };
 }
 

@@ -122,7 +122,7 @@ build();
 view('corner');
 
 let t0 = performance.now();
-if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __viewer: { camera, controls, view, S, build } });
+if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __viewer: { camera, controls, view, S, build, scene } });
 renderer.setAnimationLoop(now => {
   const dt = Math.min((now - t0) / 1000, 0.1);
   t0 = now;

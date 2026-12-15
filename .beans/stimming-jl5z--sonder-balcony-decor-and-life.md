@@ -1,11 +1,18 @@
 ---
 # stimming-jl5z
 title: 'Sonder: balcony decor and life'
-status: todo
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-14T07:57:50Z
-updated_at: 2026-12-14T07:57:50Z
+updated_at: 2026-12-15T02:17:33Z
 parent: stimming-msj1
 ---
 
 After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder towers.
+
+## Progress
+
+- [x] Props per balcony by seed: plants, planters, chairs and table, bike, laundry rack, grill, bins (shared/megacity/vancouver.js balconyDecor)
+- [x] String lights on one balcony in five
+- [ ] A figure that steps out, and tap on a balcony (spec)
