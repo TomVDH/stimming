@@ -14,10 +14,10 @@ import { makeSets, SET_MAX } from './sets.js';
  * light: the windows' own light.
  * fog: breath and steam on the panes; wave: how far old glass bends the room.
  */
-export const GLASS = { shine: 1, fuzz: 0.12, ghost: 0.2, lean: 1, dust: 0.2, city: 1.2, fog: 0.22, wave: 0.12, light: 1 };
+export const GLASS = { shine: 1, fuzz: 0.12, ghost: 0.2, lean: 1, dust: 0.2, city: 1.2, fog: 0.22, wave: 0.12, light: 1, bounce: 1 };
 // One table of sets serves every room.
 const setsU = { tSets: { value: makeSets() } };
-export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 }, uFunk: { value: [-1, -1, 0] } };
+export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 }, uFunk: { value: [-1, -1, 0] }, uBounce: { value: 1 } };
 /**
  * Throws a party in one room: a disco ball and turning colours.
  * @param {number} x The room's owner column in the book.
@@ -32,6 +32,7 @@ export function glassSync() {
   glassU.uGlassA.value = [GLASS.shine, GLASS.fuzz, GLASS.ghost, GLASS.lean];
   glassU.uGlassB.value = [GLASS.dust, GLASS.city, GLASS.fog, GLASS.wave];
   glassU.uRoomK.value = GLASS.light * DIM.day;
+  glassU.uBounce.value = GLASS.bounce;
 }
 
 /** The kinds of light in a room. */
@@ -191,6 +192,7 @@ varying vec2 vRoomA;
 const ROOM_COMMON = /* glsl */`
 uniform sampler2D tRooms;
 uniform float uRoomK;
+uniform float uBounce;
 // One room's party: its owner texel, and how far it is on.
 uniform vec3 uFunk;
 float rmFunk;
@@ -820,7 +822,10 @@ vec3 rmToWorld(vec3 r) {
 // Where a window is wider than a pixel, a grid of panes draws it crisp.
 vec3 rmCity(vec3 w, float blur) {
   // Radians a pixel covers.
-  float px = length(fwidth(vRoomV)) / max(length(vRoomV), 1.0);
+  float far = length(vRoomV), px = length(fwidth(vRoomV)) / max(far, 1.0);
+  // Farther glass mirrors softer; so does the city near the horizon.
+  float haze = smoothstep(0.16, 0.0, abs(w.y));
+  blur += 1.8 * smoothstep(185.0, 420.0, far) + 0.5 * haze;
   float face = float(textureSize(tEnv, 0).x) * 0.64, lod = log2(max(px * face, 1.0)) + blur;
   vec3 base = textureLod(tEnv, w, lod).rgb;
   float fine = 1.0 - smoothstep(0.0012, 0.003, px + blur * 0.0007);
@@ -838,7 +843,7 @@ vec3 rmCity(vec3 w, float blur) {
   vec3 tone = mix(vec3(1.12, 0.96, 0.78), vec3(0.85, 1.0, 1.25), step(0.75, rmHash(id + 4.3)));
   // The panes hold the light the blur spread out, so the mean stays.
   vec3 crisp = wide.rgb * (0.4 + pane * (0.25 + lit * tone * 3.4));
-  return mix(base, crisp, fine * solid);
+  return mix(base, crisp, fine * solid * (0.8 - 0.45 * haze));
 }
 vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room, float seed, float depth, vec2 gs, float pitch, float faceW) {
   float kind = room.x, level = kind > 0.5 ? room.w : 0.0;
@@ -1058,8 +1063,13 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     vec3 sc = rmTvA.w > 0.5 ? (rmTvA.z == 0.0 ? vec3(rmTvA.x, floorY + 1.1, -depth + 0.3) : vec3(rmTvA.z < 0.0 ? lo.x + 0.3 : hi.x - 0.3, floorY + 1.1, rmTvA.x)) : vec3(cx, floorY + 1.0, -depth * 0.6);
     light = light * 0.3 + tvC * (rmLamp(q, n, sc, 2.2) + 0.12);
   }
-  // The light that bounces off every wall fills the room a little.
-  light += tint * 0.08;
+  // One bounce: the floor colours the ceiling and the low walls.
+  // Each wall colours what stands near it.
+  vec3 ground = mix(vec3(0.36, 0.24, 0.15), rmMat(0.0, fab), 0.3), from = kind > 2.5 ? tvC * 0.6 : tint;
+  float nearF = exp(-max(q.y - floorY, 0.0) * 0.75), nearS = exp(-max(min(q.x - lo.x, hi.x - q.x), 0.0) * 1.4), nearB = exp(-max(q.z + depth, 0.0) * 1.1);
+  vec3 bounce = ground * 1.6 * (0.6 - 0.4 * n.y) * (0.45 + 0.55 * nearF)
+    + paint * (0.2 + 0.4 * (nearS * (1.0 - abs(n.x)) + nearB * (1.0 - abs(n.z))));
+  light += from * (0.03 + bounce * 0.34 * uBounce);
   light *= ao;
   // A dark room still shows the street's faint light near the glass.
   vec3 dark = vec3(0.03, 0.035, 0.045) * (0.4 + 0.6 * exp(q.z * 0.7)) * ao;
@@ -1369,7 +1379,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-14';
+  mat.customProgramCacheKey = () => 'rooms-near-15';
 }
 
 /**

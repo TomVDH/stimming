@@ -250,6 +250,7 @@ const ui = initPage({ id: ID, bar: {
     glassRow('fuzz', 'Fuzziness', 0, 1, 0.01, 'Window glass'),
     glassRow('dust', 'Dust', 0, 1, 0.01, 'Window glass'),
     glassRow('fog', 'Fogged panes', 0, 1, 0.01, 'Window glass'),
+    glassRow('bounce', 'Light bounce in rooms', 0, 3, 0.01, 'Night light'),
     camRow('mm', 'Lens (mm)', MM[0], MM[1], 1, 'Lens and blur'),
     camRow('stop', 'Aperture (f)', 0.3, 16, 0.1, 'Lens and blur'),
     camRow('focus', 'Focus offset (m)', -60, 400, 0.5, 'Lens and blur'),
