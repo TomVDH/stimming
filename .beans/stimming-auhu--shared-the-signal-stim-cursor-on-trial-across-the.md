@@ -18,6 +18,8 @@ The pick, read from the cursor lab pane: ST-05 Split, SH-04 Shard, LD-03 Flip, c
 - [x] Docs: DESIGN.md Cursors, shared/AGENTS.md Files
 - [x] Long frames hand back to the system cursor: four frames over 24 ms; back after 90 frames under 20 ms; the watch runs only while the pointer is in use (Tom, 2026-12-14, from the Bar v4 chat, on Prism in View: Waves)
 - [ ] Tom checks Prism, View: Waves, with a drag
+- [x] A page starts on the system cursor; the drawn one takes over after load and 20 short frames, with its entry; a fault in the setup leaves the system cursor on (Tom, 2026-12-14, from the Bar v4 chat)
+- [ ] Tom checks the load on Star Chart, Planetarium and Prism
 - [ ] Tom judges the trial
 
 Open after this: a Cursor group in shared/devrows.js; the lab and shared/cursor.js hold the engine twice.

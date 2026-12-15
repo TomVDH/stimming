@@ -223,7 +223,11 @@ html.sc-on:not([${PROBE}]), html.sc-on :not([${PROBE}]) { cursor: none !importan
     const FAST_MS = 20;
     // The way back needs a longer run, so the two do not flicker.
     const FAST_RUN = 90;
-    let slow = false;
+    // The first take-over needs a short run, after the page has loaded.
+    const FIRST_RUN = 20;
+    // A page starts on the system cursor: a loading page cannot draw one.
+    let slow = true;
+    let first = true;
     let watching = 0;
     let lastF = 0;
     let bad = 0;
@@ -231,8 +235,8 @@ html.sc-on:not([${PROBE}]), html.sc-on :not([${PROBE}]) { cursor: none !importan
     function setSlow(v) {
       slow = v;
       bad = good = 0;
-      doc.classList.toggle('sc-on', !v && !gone);
       if (v) {
+        doc.classList.remove('sc-on');
         clearTimeout(fbox.t);
         fbox.style.setProperty('--s', '50%');
         bd.style.transform = '';
@@ -240,9 +244,13 @@ html.sc-on:not([${PROBE}]), html.sc-on :not([${PROBE}]) { cursor: none !importan
         cur.hidden = true;
         return;
       }
+      first = false;
       key = '';
       shown = null;
       paint();
+      // The system cursor goes only after the drawn one is in place.
+      doc.classList.toggle('sc-on', !gone);
+      if (!gone && !cur.hidden && !reduced.matches) beat('arrive');
     }
     function watch(now) {
       // The watch stops with the idle leave.
@@ -251,7 +259,7 @@ html.sc-on:not([${PROBE}]), html.sc-on :not([${PROBE}]) { cursor: none !importan
       lastF = now;
       if (dt > SLOW_MS) { bad += 1; good = 0; } else if (dt < FAST_MS) { good += 1; bad = 0; }
       if (!slow && bad >= SLOW_RUN) setSlow(true);
-      else if (slow && good >= FAST_RUN) setSlow(false);
+      else if (slow && good >= (first ? FIRST_RUN : FAST_RUN) && document.readyState === 'complete') setSlow(false);
       watching = requestAnimationFrame(watch);
     }
 
@@ -688,6 +696,14 @@ html.sc-on:not([${PROBE}]), html.sc-on :not([${PROBE}]) { cursor: none !importan
     doc.addEventListener('mouseleave', leave);
   }
 
-  if (document.body) start();
-  else addEventListener('DOMContentLoaded', start, { once: true });
+  // A fault in the setup leaves the system cursor on for the visit.
+  const safe = () => {
+    try { start(); } catch (e) {
+      document.documentElement.classList.remove('sc-on');
+      document.getElementById('stim-cur')?.remove();
+      console.warn('cursor: off', e);
+    }
+  };
+  if (document.body) safe();
+  else addEventListener('DOMContentLoaded', safe, { once: true });
 })();
