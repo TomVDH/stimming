@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T08:25:30Z
+updated_at: 2026-12-15T08:26:15Z
 parent: stimming-msj1
 ---
 
@@ -69,3 +69,7 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 - [x] 4.4 Checked: a TV, a grow light and a neon fixture already tint their room (the fixture tint and the TV colour in rooms.js). The aquarium is a flat silhouette with no room light; no change made
 - [x] 4.6 Bedrooms light late and go dark last (they skip most flips; the room use comes from the plans). The hall-first step is not done: the hall behind the door is a shader cycle with no per-window state
+
+
+- [x] 7.2 Near the roof the eye rises to the aim's height: rooms there are seen level (the drop fades out over 36 m, then the climb over the edge takes over). Needs Tom's eye
+- [x] 7.4 TV loops: eight loops drawn from all 93 in shared/loops on each load. No Sonder loop exists yet, so none is added

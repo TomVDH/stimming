@@ -3,14 +3,24 @@
 // Each TV in the field picks one channel by its room's seed.
 import { CanvasTexture, SRGBColorSpace, LinearMipmapLinearFilter, LinearFilter } from 'three';
 
-/** The programmes: loops from shared/loops, four across, two down. */
-const SHOWS = ['jellyfish', 'fireworks', 'lava', 'galaxy', 'pool', 'traffic', 'kaleido', 'fire'];
+/** Every loop in shared/loops: each visit draws eight of them. */
+export const POOL = ['balloons', 'beer', 'benelux', 'bowl', 'broodsnijder', 'bubbles', 'carwash', 'cauldron', 'chamber', 'chladni', 'contour', 'dichroic', 'dijkstra', 'domino', 'eyes', 'fakecash', 'ferro', 'fidget', 'fire', 'fireworks', 'flarestack', 'foghorn', 'foil', 'frietkot', 'fruit', 'galaxy', 'gasgiant', 'glass', 'glowworm', 'harmono', 'icebreach', 'ink', 'jellyfish', 'kaleido', 'kintsugi', 'ladder', 'launch', 'lava', 'leafshadows', 'lichtenberg', 'magnet', 'marble', 'meshball', 'morpher', 'motorway', 'neon', 'nvg', 'observatory', 'oilslick', 'opal', 'peapod', 'pendulum', 'pins', 'planetarium', 'plasma', 'pool', 'pop', 'prism', 'putty', 'railgun', 'rain', 'rosewindow', 'rupert', 'schlieren', 'scope', 'shadyos', 'snow', 'soap', 'sonar', 'sorting', 'spark', 'starchart', 'steelwool', 'subway', 'tablecloth', 'tarpwrap', 'tesseract', 'tornado', 'traffic', 'trails', 'trainride', 'turing', 'tvtree', 'vortex', 'walker', 'washer', 'washline', 'wavemachine', 'whiteout', 'windmap', 'window', 'windtunnel', 'wires'];
+/**
+ * Eight loops from the pool, four across and two down on the texture.
+ * @param {() => number} [rand]
+ */
+export function pickShows(rand = Math.random) {
+  const a = POOL.slice();
+  for (let i = 0; i < 8; i++) { const j = i + Math.floor(rand() * (a.length - i)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, 8);
+}
 
 /**
  * Makes the channels.
  * @param {string} base The folder of the loops.
+ * @param {string[]} [SHOWS] The eight loops.
  */
-export function makeTv(base) {
+export function makeTv(base, SHOWS = pickShows()) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 256;
