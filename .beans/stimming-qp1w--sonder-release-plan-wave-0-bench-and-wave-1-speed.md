@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T07:45:30Z
+updated_at: 2026-12-15T07:48:07Z
 parent: stimming-msj1
 ---
 
@@ -31,5 +31,5 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 - [x] 6: mid towers in view (far field, in frustum, under 1.1 km) change a room every 0.7 to 2 s on their own clock; each flip keeps its tower at the night's share
 - [x] 4: list what spawns indoors and show Tom what is doubtful (docs/plans/sonder-items.md)
 - [x] 4: tags proposed in the doc; a room cannot pick a balcony item today (two separate lists). Code tags wait for a shared bean and Tom's yes
-- [ ] 4: fixed balcony places, one item each (shared/megacity/vancouver.js: needs its own bean and Tom's yes)
-- [ ] 4: one face owns a wrapped corner
+- [x] 4: fixed balcony places, one item each (bean stimming-mnky)
+- [x] 4: one face owns a wrapped corner (bean stimming-mnky)

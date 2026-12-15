@@ -717,6 +717,16 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
   const WHO = ['stand', 'phone', 'brood', 'brood', 'brood', 'brood', 'drink', 'drink', 'drink', 'smoke', 'smoke', 'smoke', 'smoke', 'old', 'embrace', 'kiss', 'fries', 'parent', 'baby', 'guitar', 'scroll', 'grief', 'dance', 'propose', 'read', 'argue'];
   const PETS = ['catSit', 'catWalk', 'catLoaf', 'catLoaf', 'dog'];
   const NOOK = ['plant', 'tree', 'chairs', 'lounge', 'grill', 'bins', 'bike'];
+  // Each prop's place on a balcony: its reach left and right of u, in metres.
+  // bands: where it stands in depth (G by the glass, M middle, R by the rail) and A in the air above.
+  // Two props share a stretch of floor only when their bands differ.
+  const FOOT = {
+    plant: { u: [-0.55, 0.55], bands: ['R'] }, tree: { u: [-0.5, 0.5], bands: ['R', 'A'] }, planters: { u: [-0.8, 0.8], bands: ['R'] },
+    chairs: { u: [-0.8, 0.8], bands: ['G', 'M'] }, lounge: { u: [-1, 1.3], bands: ['G', 'M'] }, herbs: { u: [-0.5, 0.5], bands: ['R'] },
+    bike: { u: [-0.9, 0.9], bands: ['R', 'M'] }, laundry: { u: [-0.6, 0.6], bands: ['G', 'M'] }, grill: { u: [-0.3, 0.3], bands: ['M', 'R'] },
+    bins: { u: [-0.3, 0.75], bands: ['G'] }, egg: { u: [-0.45, 0.55], bands: ['G', 'A'] }, parasol: { u: [-0.95, 1], bands: ['G', 'M', 'R', 'A'] },
+    hanging: { u: [-0.56, 0.56], bands: ['A'] }, board: { u: [-0.27, 0.27], bands: ['G'] },
+  };
   // Shop signs in small tubes of light: a cup, or a ring with sprinkles.
   for (const b of shops) {
     if (b.type === 4) {
@@ -740,18 +750,30 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       bulb(b, u, -0.53, 1.92, warm, 0.05);
     }
     // Figures pick from their own numbers, so the props keep their places.
-    const v = rng(Math.round(b.at.x * 31 + b.at.y * 57 + b.at.z * 91) + seed * 1009), many = b.face < 0 ? 1.6 : b.width - 1.2;
-    if (v() < 0.16) { const who = WHO[Math.floor(v() * WHO.length)]; folk(b, who, (v() - 0.5) * many, who === 'brood' ? 0.6 : 0.3); }
-    if (v() < 0.06) folk(b, PETS[Math.floor(v() * PETS.length)], (v() - 0.5) * many, 0.45);
+    const v = rng(Math.round(b.at.x * 31 + b.at.y * 57 + b.at.z * 91) + seed * 1009), gift = b.ceded ?? 0, many = b.face < 0 ? 1.6 : b.width - 1.2 - gift;
+    if (v() < 0.16) { const who = WHO[Math.floor(v() * WHO.length)]; folk(b, who, (v() - 0.5) * many + gift / 2, who === 'brood' ? 0.6 : 0.3); }
+    if (v() < 0.06) folk(b, PETS[Math.floor(v() * PETS.length)], (v() - 0.5) * many + gift / 2, 0.45);
     // About one balcony in five stands bare.
     if (r() < 0.2) continue;
     // A corner nook takes a square frame, square to the tower.
     if (b.face < 0) b = { ...b, normal: new Vector3(Math.sign(b.normal.x) || 1, 0, 0) };
-    const w = b.face < 0 ? 2.2 : b.width - 0.5, n = Math.min(3, Math.max(1, Math.floor(w / 1.8)));
+    // A wrapped corner belongs to the face that ends there: the one that starts there cedes it.
+    const lo = b.face < 0 ? -1.1 : -b.width / 2 + 0.25 + (b.ceded ?? 0), hi = b.face < 0 ? 1.1 : b.width / 2 - 0.25;
+    const w = hi - lo, n = Math.min(3, Math.max(1, Math.floor(w / 1.8)));
+    // One prop to a place: each keeps its own stretch, so none overlaps another in depth.
+    const used = [];
     for (let i = 0; i < n; i++) {
-      const u = -w / 2 + (i + 0.5) * w / n + (r() - 0.5) * 0.3;
-      const k = pick(b.face < 0 ? NOOK : KINDS);
-      if (k === 'planters') PROPS.planters(b, u, Math.min(1.6, w / n - 0.2));
+      const k = pick(b.face < 0 ? NOOK : KINDS), f = FOOT[k], pw = k === 'planters' ? Math.min(1.6, w / n - 0.2) : 0;
+      const [l, rr] = pw ? [-pw / 2, pw / 2] : f.u, from = lo - l, to = hi - rr;
+      let u = NaN;
+      // The even place first, then a few tries along the balcony.
+      for (let t = 0; t < 8 && to >= from && !(u === u); t++) {
+        const c = Math.min(to, Math.max(from, t ? from + r() * (to - from) : lo + (i + 0.5) * w / n));
+        if (!used.some(p => c + l < p.r && c + rr > p.l && p.bands.some(x => f.bands.includes(x)))) u = c;
+      }
+      if (u !== u) continue;
+      used.push({ l: u + l, r: u + rr, bands: f.bands });
+      if (pw) PROPS.planters(b, u, pw);
       else PROPS[k](b, u);
     }
     // Lights on about two balconies in five.
@@ -1053,6 +1075,8 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
         const mid = (u0 + u1) / 2;
         balconies.push({
           face: fi, floor: fl, col: a, n: b - a, width: u1 - u0, normal: f.normal.clone(),
+          // The first 1.8 m of a wrapped start belongs to the face before it.
+          ceded: a === 0 && L.wrap ? 1.8 : 0,
           at: f.origin.clone().addScaledVector(f.tangent, mid).addScaledVector(f.normal, 1.1).setY(y + 0.13),
         });
       }
