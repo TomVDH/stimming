@@ -545,6 +545,64 @@ export function balconyDecor(keep, balconies, seed) {
   return out;
 }
 
+// Surface detail for concrete and metal, from world position: no UVs.
+const SURF_VS = /* glsl */`
+varying vec3 vSfP;
+varying vec3 vSfN;`;
+const SURF_FS = /* glsl */`
+varying vec3 vSfP;
+varying vec3 vSfN;
+float sfHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float sfNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(sfHash(i), sfHash(i + vec3(1, 0, 0)), f.x), mix(sfHash(i + vec3(0, 1, 0)), sfHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(sfHash(i + vec3(0, 0, 1)), sfHash(i + vec3(1, 0, 1)), f.x), mix(sfHash(i + vec3(0, 1, 1)), sfHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}`;
+/**
+ * Adds surface detail to a tower material: concrete or brushed metal.
+ * Concrete gets blotches, pits, and rain streaks under each slab edge.
+ * Wet streaks are darker and shinier.
+ * It keeps any patch the material already has.
+ * @param {import('three').MeshStandardMaterial} m
+ * @param {'concrete' | 'metal'} kind
+ */
+export function surfacePatch(m, kind) {
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey.bind(m), metal = kind === 'metal';
+  m.onBeforeCompile = (shader, renderer) => {
+    prev.call(m, shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', `${SURF_VS}\nvoid main() {`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vSfP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vSfN = normalize(mat3(modelMatrix) * objectNormal);`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', `${SURF_FS}\nvoid main() {`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 sfA = abs(vSfN);
+        // Fine detail fades out where a pixel spans more than it.
+        float sfFine = clamp(1.5 - length(fwidth(vSfP)) * 6.0, 0.0, 1.0);
+        float sfBlot = sfNoise(vSfP * 0.6) * 0.6 + sfNoise(vSfP * 2.3) * 0.4;
+        // Rain runs down from each slab edge and fades below it.
+        float sfFy = fract((vSfP.y - 0.13) / ${FLOOR_H.toFixed(1)});
+        float sfRun = sfNoise(vec3((vSfP.x + vSfP.z) * ${metal ? '40.0' : '7.0'}, vSfP.y * 0.4, 0.0));
+        float sfWet = ${metal ? '0.0' : '(1.0 - sfA.y) * smoothstep(0.35, 0.98, sfFy) * smoothstep(0.45, 0.8, sfRun)'};
+        diffuseColor.rgb *= ${metal ? '0.9 + 0.2 * sfBlot' : '(0.8 + 0.35 * sfBlot) * (1.0 - 0.3 * sfWet)'};`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + ${metal ? '(sfRun - 0.5) * 0.3 * sfFine' : '(sfBlot - 0.5) * 0.3 - 0.35 * sfWet'}, 0.04, 1.0);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          // Pits and grain bend the normal: a bump from a height, by screen derivatives.
+          float sfH = (${metal ? 'sfNoise(vec3((vSfP.x + vSfP.z) * 90.0, vSfP.y * 2.0, 0.0)) * 0.3' : 'sfNoise(vSfP * 9.0) + 0.5 * sfNoise(vSfP * 23.0)'}) * sfFine * ${metal ? '0.002' : '0.006'};
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dFdx(sfH) * r1 + dFdy(sfH) * r2));
+        }`);
+  };
+  m.customProgramCacheKey = () => `${prevKey()}|sf-${kind}`;
+  return m;
+}
+
 /**
  * A Vancouver tower at full detail. Its base sits at y 0; its stacks centre on x 0.
  * Each face's glass is its own mesh (`face.mesh`), ready for `roomPatch`.
@@ -556,15 +614,15 @@ export function makeVanTower(keep, kind, seed) {
   const L = vanLayout(kind, seed), r = rng(seed * 13 + 1), group = new Group();
   const mat = (color, o = {}) => keep(new MeshStandardMaterial({ color: new Color(color), ...o }));
   const M = {
-    slab: mat(VAN_PAINT.slab, { roughness: 0.7 }),
+    slab: surfacePatch(mat(VAN_PAINT.slab, { roughness: 0.7 }), 'concrete'),
     rail: mat(VAN_PAINT.rail, { roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false }),
-    metal: mat(VAN_PAINT.metal, { roughness: 0.4, metalness: 0.7 }),
-    stone: mat(VAN_PAINT.stone, { roughness: 0.85 }),
-    roof: mat(VAN_PAINT.roof, { roughness: 0.8 }),
+    metal: surfacePatch(mat(VAN_PAINT.metal, { roughness: 0.4, metalness: 0.7 }), 'metal'),
+    stone: surfacePatch(mat(VAN_PAINT.stone, { roughness: 0.85 }), 'concrete'),
+    roof: surfacePatch(mat(VAN_PAINT.roof, { roughness: 0.8 }), 'concrete'),
     plant: mat(VAN_PAINT.plant, { roughness: 0.95 }),
-    spandrel: mat(VAN_PAINT.spandrel, { roughness: 0.3, metalness: 0.3 }),
-    wall: mat(VAN_PAINT.wall, { roughness: 0.8 }),
-    mullion: mat(VAN_PAINT.mullion, { roughness: 0.35, metalness: 0.8 }),
+    spandrel: surfacePatch(mat(VAN_PAINT.spandrel, { roughness: 0.3, metalness: 0.3 }), 'metal'),
+    wall: surfacePatch(mat(VAN_PAINT.wall, { roughness: 0.8 }), 'concrete'),
+    mullion: surfacePatch(mat(VAN_PAINT.mullion, { roughness: 0.35, metalness: 0.8 }), 'metal'),
     screen: mat(VAN_PAINT.screen, { roughness: 0.4, transparent: true, opacity: 0.55, depthWrite: false }),
   };
   const slabs = boxes(), rails = boxes(), metal = boxes(), stone = boxes(), roof = boxes(), plant = boxes(), span = boxes(), walls = boxes(), mull = boxes(), screens = boxes();

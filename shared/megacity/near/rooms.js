@@ -483,6 +483,322 @@ void rmUnicorn(float ux, float uz, float s) {
   rmBx(ux + s * 0.5, ux + s * 0.54, 1.82, 2.14, uz - 0.02, uz + 0.02, 11.0);
   rmBx(ux - s * 0.55, ux - s * 0.45, 0.85, 1.3, uz - 0.04, uz + 0.04, 11.0);
 }
+// A box by its foot centre: half widths hx and hz, height hy.
+void rmBc(float x, float y, float z, float hx, float hy, float hz, float m) {
+  rmBx(x - hx, x + hx, y, y + hy, z - hz, z + hz, m);
+}
+// One of 33 odd finds, by id, built round x = X and z = Z. hc is the ceiling height.
+void rmFind(float id, float X, float Z, float hc) {
+  float B = rmZ0 + 0.05;
+  if (id < 0.5) {
+    // Grand piano, lid up, with a stool.
+    rmBc(X, 0.72, Z, 0.62, 0.12, 0.85, 3.0);
+    rmBc(X - 0.5, 0.0, Z - 0.7, 0.05, 0.72, 0.05, 3.0);
+    rmBc(X + 0.5, 0.0, Z - 0.7, 0.05, 0.72, 0.05, 3.0);
+    rmBc(X, 0.0, Z + 0.75, 0.05, 0.72, 0.05, 3.0);
+    rmBc(X, 0.7, Z + 1.0, 0.5, 0.04, 0.15, 4.0);
+    rmBc(X - 0.5, 0.84, Z, 0.03, 0.45, 0.7, 3.0);
+    rmBc(X, 0.0, Z + 1.35, 0.2, 0.45, 0.15, 1.0);
+  } else if (id < 1.5) {
+    // Telescope on a tripod, aimed out of the glass.
+    float g = -0.7;
+    rmBc(X - 0.22, 0.0, g + 0.12, 0.02, 1.1, 0.02, 3.0);
+    rmBc(X + 0.22, 0.0, g + 0.12, 0.02, 1.1, 0.02, 3.0);
+    rmBc(X, 0.0, g - 0.2, 0.02, 1.1, 0.02, 3.0);
+    rmBc(X, 1.05, g, 0.04, 0.12, 0.04, 3.0);
+    rmBc(X, 1.14, g, 0.07, 0.12, 0.5, 20.0);
+  } else if (id < 2.5) {
+    // Aquarium with glowing water and two fish.
+    rmBc(X, 0.0, Z, 0.7, 0.6, 0.35, 1.0);
+    rmBc(X, 0.6, Z, 0.65, 0.8, 0.3, 14.0);
+    rmBc(X, 1.4, Z, 0.68, 0.05, 0.33, 3.0);
+    rmBc(X - 0.2, 1.0, Z + 0.31, 0.08, 0.05, 0.01, 19.0);
+    rmBc(X + 0.25, 0.8, Z + 0.31, 0.06, 0.04, 0.01, 17.0);
+  } else if (id < 3.5) {
+    // Suit of armour holding a spear.
+    rmBc(X - 0.1, 0.0, Z, 0.07, 0.12, 0.1, 20.0);
+    rmBc(X + 0.1, 0.0, Z, 0.07, 0.12, 0.1, 20.0);
+    rmBc(X - 0.1, 0.12, Z, 0.06, 0.6, 0.07, 20.0);
+    rmBc(X + 0.1, 0.12, Z, 0.06, 0.6, 0.07, 20.0);
+    rmBc(X, 0.72, Z, 0.22, 0.7, 0.13, 20.0);
+    rmBc(X - 0.3, 0.78, Z, 0.05, 0.55, 0.06, 20.0);
+    rmBc(X + 0.3, 0.78, Z, 0.05, 0.55, 0.06, 20.0);
+    rmBc(X, 1.66, Z, 0.02, 0.12, 0.06, 19.0);
+    rmBc(X + 0.45, 0.0, Z, 0.015, 1.9, 0.015, 1.0);
+    rmBc(X + 0.45, 1.9, Z, 0.03, 0.12, 0.03, 20.0);
+    rmBall(vec3(X, rmF + 1.55, Z), 0.13, 20.0);
+  } else if (id < 4.5) {
+    // Giant teddy bear in a bow.
+    rmBall(vec3(X, rmF + 0.45, Z), 0.45, 18.0);
+    rmBall(vec3(X, rmF + 1.05, Z + 0.05), 0.3, 18.0);
+    rmBall(vec3(X, rmF + 1.02, Z + 0.34), 0.07, 3.0);
+    rmBc(X - 0.2, 1.28, Z, 0.08, 0.12, 0.06, 18.0);
+    rmBc(X + 0.2, 1.28, Z, 0.08, 0.12, 0.06, 18.0);
+    rmBc(X - 0.5, 0.3, Z + 0.05, 0.1, 0.4, 0.12, 18.0);
+    rmBc(X + 0.5, 0.3, Z + 0.05, 0.1, 0.4, 0.12, 18.0);
+    rmBc(X - 0.25, 0.0, Z + 0.3, 0.14, 0.15, 0.2, 18.0);
+    rmBc(X + 0.25, 0.0, Z + 0.3, 0.14, 0.15, 0.2, 18.0);
+    rmBc(X, 0.7, Z + 0.38, 0.18, 0.08, 0.03, 19.0);
+  } else if (id < 5.5) {
+    // Arcade cabinet with a lit screen.
+    rmBc(X, 0.0, Z, 0.35, 1.75, 0.4, 3.0);
+    rmBc(X, 1.0, Z + 0.4, 0.27, 0.4, 0.02, 15.0);
+    rmBc(X, 0.85, Z + 0.4, 0.3, 0.05, 0.08, 19.0);
+    rmBc(X - 0.1, 0.9, Z + 0.42, 0.015, 0.1, 0.015, 3.0);
+    rmBc(X + 0.12, 0.9, Z + 0.42, 0.03, 0.02, 0.03, 17.0);
+    rmBc(X, 1.45, Z + 0.4, 0.3, 0.15, 0.02, 23.0);
+  } else if (id < 6.5) {
+    // Pinball machine with a lit field and back box.
+    rmBc(X, 0.7, Z, 0.35, 0.12, 0.7, 19.0);
+    rmBc(X, 0.82, Z, 0.32, 0.01, 0.65, 15.0);
+    rmBc(X, 0.82, Z - 0.65, 0.35, 0.7, 0.05, 15.0);
+    rmBc(X - 0.1, 0.83, Z + 0.45, 0.07, 0.03, 0.02, 13.0);
+    rmBc(X + 0.1, 0.83, Z + 0.45, 0.07, 0.03, 0.02, 13.0);
+    rmBc(X - 0.3, 0.0, Z - 0.6, 0.03, 0.7, 0.03, 20.0);
+    rmBc(X + 0.3, 0.0, Z - 0.6, 0.03, 0.7, 0.03, 20.0);
+    rmBc(X - 0.3, 0.0, Z + 0.6, 0.03, 0.7, 0.03, 20.0);
+    rmBc(X + 0.3, 0.0, Z + 0.6, 0.03, 0.7, 0.03, 20.0);
+  } else if (id < 7.5) {
+    // Drum kit: kick, snare, two toms, two gold cymbals, stool.
+    rmBc(X, 0.05, Z, 0.3, 0.55, 0.25, 19.0);
+    rmBc(X - 0.5, 0.55, Z + 0.5, 0.15, 0.2, 0.15, 4.0);
+    rmBc(X - 0.5, 0.0, Z + 0.5, 0.01, 0.55, 0.01, 20.0);
+    rmBc(X - 0.2, 0.6, Z - 0.2, 0.15, 0.18, 0.15, 19.0);
+    rmBc(X + 0.2, 0.6, Z - 0.2, 0.15, 0.18, 0.15, 19.0);
+    rmBc(X - 0.6, 1.1, Z - 0.2, 0.18, 0.015, 0.18, 13.0);
+    rmBc(X + 0.6, 1.15, Z - 0.1, 0.2, 0.015, 0.2, 13.0);
+    rmBc(X - 0.6, 0.0, Z - 0.2, 0.01, 1.1, 0.01, 20.0);
+    rmBc(X + 0.6, 0.0, Z - 0.1, 0.01, 1.15, 0.01, 20.0);
+    rmBc(X, 0.0, Z + 0.8, 0.15, 0.45, 0.15, 3.0);
+  } else if (id < 8.5) {
+    // Concert harp with five gold strings.
+    rmBc(X, 0.0, Z, 0.35, 0.08, 0.15, 1.0);
+    rmBc(X - 0.3, 0.08, Z, 0.03, 1.6, 0.03, 13.0);
+    rmBc(X + 0.3, 0.08, Z, 0.05, 1.0, 0.05, 1.0);
+    for (int k = 0; k < 5; k++) rmBc(X - 0.2 + 0.1 * float(k), 0.12, Z, 0.006, 1.4 - 0.2 * float(k), 0.006, 13.0);
+  } else if (id < 9.5) {
+    // Bonsai on a stone plinth.
+    rmBc(X, 0.0, Z, 0.25, 0.9, 0.25, 8.0);
+    rmBc(X, 0.9, Z, 0.15, 0.08, 0.15, 7.0);
+    rmBc(X, 0.98, Z, 0.025, 0.22, 0.025, 1.0);
+    rmBall(vec3(X, rmF + 1.3, Z), 0.2, 2.0);
+    rmBall(vec3(X + 0.15, rmF + 1.22, Z), 0.13, 2.0);
+    rmBall(vec3(X - 0.14, rmF + 1.2, Z + 0.04), 0.12, 2.0);
+  } else if (id < 10.5) {
+    // Totem of five stacked boxes with wings and a face.
+    rmBc(X, 0.0, Z, 0.3, 0.4, 0.3, 1.0);
+    rmBc(X, 0.4, Z, 0.26, 0.4, 0.26, 19.0);
+    rmBc(X, 0.8, Z, 0.3, 0.4, 0.3, 17.0);
+    rmBc(X, 1.2, Z, 0.26, 0.4, 0.26, 16.0);
+    rmBc(X, 1.6, Z, 0.3, 0.4, 0.3, 1.0);
+    rmBc(X, 0.95, Z, 0.6, 0.08, 0.08, 19.0);
+    rmBc(X - 0.12, 1.75, Z + 0.3, 0.05, 0.06, 0.01, 3.0);
+    rmBc(X + 0.12, 1.75, Z + 0.3, 0.05, 0.06, 0.01, 3.0);
+    rmBc(X, 1.62, Z + 0.3, 0.1, 0.03, 0.01, 19.0);
+  } else if (id < 11.5) {
+    // Pyramid of gold bars, two deep.
+    for (int j = 0; j < 2; j++) {
+      float zz = Z + (float(j) - 0.5) * 0.26;
+      for (int r = 0; r < 3; r++) {
+        float n = 3.0 - float(r);
+        for (int c = 0; c < 3; c++) {
+          if (float(c) >= n) continue;
+          rmBc(X + (float(c) - (n - 1.0) * 0.5) * 0.46, 0.13 * float(r), zz, 0.22, 0.12, 0.12, 13.0);
+        }
+      }
+    }
+  } else if (id < 12.5) {
+    // Life-size cardboard cut-out of a person.
+    rmBc(X, 0.8, Z, 0.22, 0.7, 0.015, 25.0);
+    rmBc(X, 0.0, Z, 0.15, 0.8, 0.015, 25.0);
+    rmBc(X, 1.5, Z, 0.1, 0.2, 0.015, 25.0);
+    rmBc(X - 0.31, 0.85, Z, 0.07, 0.55, 0.015, 25.0);
+    rmBc(X + 0.31, 0.85, Z, 0.07, 0.55, 0.015, 25.0);
+    rmBc(X, 0.0, Z - 0.2, 0.12, 0.9, 0.01, 25.0);
+  } else if (id < 13.5) {
+    // Giant rubber duck.
+    rmBall(vec3(X, rmF + 0.5, Z - 0.05), 0.5, 17.0);
+    rmBall(vec3(X, rmF + 1.15, Z + 0.2), 0.3, 17.0);
+    rmBc(X, 0.98, Z + 0.45, 0.14, 0.07, 0.12, 19.0);
+    rmBc(X, 0.55, Z - 0.55, 0.08, 0.25, 0.1, 17.0);
+    rmBc(X - 0.13, 1.2, Z + 0.47, 0.03, 0.05, 0.02, 3.0);
+    rmBc(X + 0.13, 1.2, Z + 0.47, 0.03, 0.05, 0.02, 3.0);
+  } else if (id < 14.5) {
+    // Neon flamingo sign on the back wall.
+    rmBc(X, 1.0, B, 0.28, 0.14, 0.03, 23.0);
+    rmBc(X + 0.22, 1.0, B, 0.03, 0.7, 0.03, 23.0);
+    rmBc(X + 0.27, 1.64, B, 0.09, 0.06, 0.03, 23.0);
+    rmBc(X + 0.38, 1.58, B, 0.04, 0.05, 0.03, 23.0);
+    rmBc(X - 0.05, 0.0, B, 0.015, 1.0, 0.03, 23.0);
+    rmBc(X + 0.1, 0.3, B, 0.015, 0.7, 0.03, 23.0);
+    rmBc(X - 0.35, 1.05, B, 0.1, 0.1, 0.03, 23.0);
+  } else if (id < 15.5) {
+    // Lava lamp as tall as a person.
+    rmBc(X, 0.0, Z, 0.3, 0.35, 0.3, 3.0);
+    rmBc(X, 0.35, Z, 0.2, 1.2, 0.2, 24.0);
+    rmBc(X, 1.55, Z, 0.12, 0.15, 0.12, 3.0);
+  } else if (id < 16.5) {
+    // Popcorn machine on wheels.
+    rmBc(X, 0.12, Z, 0.3, 0.7, 0.25, 19.0);
+    rmBc(X, 0.82, Z, 0.28, 0.55, 0.23, 28.0);
+    rmBc(X, 1.37, Z, 0.32, 0.12, 0.27, 19.0);
+    rmBc(X, 1.49, Z, 0.04, 0.1, 0.04, 13.0);
+    rmBc(X - 0.28, 0.0, Z + 0.2, 0.03, 0.12, 0.1, 3.0);
+    rmBc(X + 0.28, 0.0, Z + 0.2, 0.03, 0.12, 0.1, 3.0);
+  } else if (id < 17.5) {
+    // Jukebox with RGB stripes.
+    rmBc(X, 0.0, Z, 0.4, 1.5, 0.25, 1.0);
+    rmBc(X, 1.5, Z, 0.3, 0.15, 0.22, 1.0);
+    rmBc(X, 0.7, Z + 0.25, 0.3, 0.6, 0.02, 10.0);
+    rmBc(X, 1.45, Z + 0.25, 0.3, 0.15, 0.02, 10.0);
+    rmBc(X, 0.2, Z + 0.25, 0.25, 0.2, 0.02, 13.0);
+    rmBc(X - 0.4, 0.2, Z, 0.02, 1.2, 0.2, 10.0);
+    rmBc(X + 0.4, 0.2, Z, 0.02, 1.2, 0.2, 10.0);
+  } else if (id < 18.5) {
+    // Hot tub with glowing water and steps.
+    rmBc(X, 0.0, Z, 0.85, 0.65, 0.85, 1.0);
+    rmBc(X, 0.65, Z, 0.75, 0.05, 0.75, 14.0);
+    rmBc(X, 0.65, Z + 0.8, 0.85, 0.08, 0.05, 1.0);
+    rmBc(X, 0.65, Z - 0.8, 0.85, 0.08, 0.05, 1.0);
+    rmBc(X - 0.8, 0.65, Z, 0.05, 0.08, 0.85, 1.0);
+    rmBc(X + 0.8, 0.65, Z, 0.05, 0.08, 0.85, 1.0);
+    rmBc(X, 0.0, Z + 1.0, 0.4, 0.3, 0.15, 1.0);
+  } else if (id < 19.5) {
+    // Pool table with green felt and three balls.
+    rmBc(X, 0.75, Z, 0.55, 0.12, 1.0, 1.0);
+    rmBc(X, 0.87, Z, 0.47, 0.02, 0.92, 16.0);
+    rmBc(X - 0.51, 0.87, Z, 0.05, 0.07, 0.98, 1.0);
+    rmBc(X + 0.51, 0.87, Z, 0.05, 0.07, 0.98, 1.0);
+    rmBc(X, 0.87, Z - 0.95, 0.5, 0.07, 0.05, 1.0);
+    rmBc(X, 0.87, Z + 0.95, 0.5, 0.07, 0.05, 1.0);
+    rmBc(X - 0.42, 0.0, Z - 0.85, 0.07, 0.75, 0.07, 1.0);
+    rmBc(X + 0.42, 0.0, Z - 0.85, 0.07, 0.75, 0.07, 1.0);
+    rmBc(X - 0.42, 0.0, Z + 0.85, 0.07, 0.75, 0.07, 1.0);
+    rmBc(X + 0.42, 0.0, Z + 0.85, 0.07, 0.75, 0.07, 1.0);
+    rmBall(vec3(X - 0.1, rmF + 0.92, Z - 0.4), 0.045, 19.0);
+    rmBall(vec3(X + 0.05, rmF + 0.92, Z - 0.5), 0.045, 17.0);
+    rmBall(vec3(X, rmF + 0.92, Z + 0.4), 0.045, 4.0);
+  } else if (id < 20.5) {
+    // Ping-pong table with a net, ball and paddle.
+    rmBc(X, 0.72, Z, 0.6, 0.03, 0.9, 16.0);
+    rmBc(X, 0.75, Z, 0.65, 0.14, 0.008, 4.0);
+    rmBc(X - 0.5, 0.0, Z - 0.8, 0.03, 0.72, 0.03, 20.0);
+    rmBc(X + 0.5, 0.0, Z - 0.8, 0.03, 0.72, 0.03, 20.0);
+    rmBc(X - 0.5, 0.0, Z + 0.8, 0.03, 0.72, 0.03, 20.0);
+    rmBc(X + 0.5, 0.0, Z + 0.8, 0.03, 0.72, 0.03, 20.0);
+    rmBc(X - 0.3, 0.75, Z + 0.5, 0.08, 0.01, 0.08, 19.0);
+    rmBall(vec3(X + 0.2, rmF + 0.8, Z + 0.4), 0.03, 4.0);
+  } else if (id < 21.5) {
+    // Rowing machine with a lit display.
+    rmBc(X, 0.2, Z, 0.04, 0.05, 0.9, 20.0);
+    rmBc(X, 0.25, Z + 0.2, 0.1, 0.06, 0.1, 3.0);
+    rmBc(X, 0.0, Z - 0.8, 0.2, 0.4, 0.18, 3.0);
+    rmBc(X, 0.45, Z - 0.6, 0.18, 0.02, 0.02, 20.0);
+    rmBc(X - 0.12, 0.2, Z - 0.5, 0.07, 0.03, 0.12, 3.0);
+    rmBc(X + 0.12, 0.2, Z - 0.5, 0.07, 0.03, 0.12, 3.0);
+    rmBc(X, 0.0, Z - 0.8, 0.25, 0.1, 0.05, 3.0);
+    rmBc(X, 0.0, Z + 0.8, 0.25, 0.1, 0.05, 3.0);
+    rmBc(X, 0.7, Z - 0.85, 0.1, 0.1, 0.02, 6.0);
+  } else if (id < 22.5) {
+    // Canoe hung from the ceiling on two ropes, a paddle below.
+    float cz = rmZ0 + 0.2;
+    rmBc(X, 1.55, cz, 0.7, 0.06, 0.1, 1.0);
+    rmBc(X, 1.61, cz, 0.9, 0.06, 0.18, 19.0);
+    rmBc(X, 1.67, cz, 1.05, 0.06, 0.25, 19.0);
+    rmBc(X, 1.73, cz, 0.95, 0.03, 0.2, 1.0);
+    rmBc(X - 0.4, 1.76, cz, 0.01, hc - 1.76, 0.01, 3.0);
+    rmBc(X + 0.4, 1.76, cz, 0.01, hc - 1.76, 0.01, 3.0);
+    rmBc(X + 1.0, 0.0, rmZ0 + 0.1, 0.02, 1.5, 0.02, 1.0);
+    rmBc(X + 1.0, 0.0, rmZ0 + 0.1, 0.07, 0.4, 0.015, 1.0);
+  } else if (id < 23.5) {
+    // Vintage motorbike with a red tank and a lit lamp.
+    rmBc(X, 0.0, Z - 0.6, 0.06, 0.65, 0.33, 3.0);
+    rmBc(X, 0.0, Z + 0.6, 0.06, 0.65, 0.33, 3.0);
+    rmBc(X, 0.5, Z - 0.1, 0.12, 0.2, 0.3, 19.0);
+    rmBc(X, 0.65, Z - 0.5, 0.1, 0.08, 0.3, 3.0);
+    rmBc(X, 0.0, Z, 0.1, 0.25, 0.2, 20.0);
+    rmBc(X, 0.3, Z + 0.55, 0.03, 0.6, 0.03, 20.0);
+    rmBc(X, 0.95, Z + 0.5, 0.35, 0.03, 0.03, 20.0);
+    rmBc(X, 0.82, Z + 0.62, 0.07, 0.08, 0.03, 28.0);
+    rmBc(X + 0.14, 0.2, Z - 0.3, 0.03, 0.1, 0.5, 20.0);
+  } else if (id < 24.5) {
+    // Stuffed giraffe: the neck goes up through the ceiling.
+    rmBc(X, 0.85, Z, 0.28, 0.5, 0.6, 26.0);
+    rmBc(X - 0.2, 0.0, Z - 0.45, 0.05, 0.85, 0.05, 26.0);
+    rmBc(X + 0.2, 0.0, Z - 0.45, 0.05, 0.85, 0.05, 26.0);
+    rmBc(X - 0.2, 0.0, Z + 0.45, 0.05, 0.85, 0.05, 26.0);
+    rmBc(X + 0.2, 0.0, Z + 0.45, 0.05, 0.85, 0.05, 26.0);
+    rmBc(X, 1.2, Z + 0.5, 0.1, hc - 1.2, 0.1, 26.0);
+    rmBc(X, 0.9, Z - 0.65, 0.02, 0.4, 0.02, 3.0);
+  } else if (id < 25.5) {
+    // Robot with glowing eyes and a blinking chest.
+    rmBc(X - 0.15, 0.0, Z, 0.07, 0.6, 0.07, 20.0);
+    rmBc(X + 0.15, 0.0, Z, 0.07, 0.6, 0.07, 20.0);
+    rmBc(X, 0.6, Z, 0.3, 0.7, 0.2, 20.0);
+    rmBc(X, 1.3, Z, 0.2, 0.3, 0.15, 20.0);
+    rmBc(X - 0.1, 1.42, Z + 0.15, 0.04, 0.04, 0.01, 15.0);
+    rmBc(X + 0.1, 1.42, Z + 0.15, 0.04, 0.04, 0.01, 15.0);
+    rmBc(X, 0.9, Z + 0.2, 0.15, 0.2, 0.01, 22.0);
+    rmBc(X - 0.4, 0.7, Z, 0.06, 0.6, 0.07, 20.0);
+    rmBc(X + 0.4, 0.7, Z, 0.06, 0.6, 0.07, 20.0);
+    rmBc(X, 1.6, Z, 0.01, 0.2, 0.01, 3.0);
+    rmBall(vec3(X, rmF + 1.85, Z), 0.05, 21.0);
+  } else if (id < 26.5) {
+    // Pyramid of cans: four rows.
+    for (int r = 0; r < 4; r++) {
+      float n = 4.0 - float(r);
+      for (int c = 0; c < 4; c++) {
+        if (float(c) >= n) continue;
+        rmBc(X + (float(c) - (n - 1.0) * 0.5) * 0.27, 0.2 * float(r), Z, 0.12, 0.2, 0.12, mod(float(r), 2.0) < 0.5 ? 19.0 : 4.0);
+      }
+    }
+  } else if (id < 27.5) {
+    // Ball pit: a low tub of colour with three big balls.
+    rmBc(X - 0.8, 0.0, Z, 0.06, 0.4, 0.8, 19.0);
+    rmBc(X + 0.8, 0.0, Z, 0.06, 0.4, 0.8, 19.0);
+    rmBc(X, 0.0, Z - 0.8, 0.8, 0.4, 0.06, 19.0);
+    rmBc(X, 0.0, Z + 0.8, 0.8, 0.4, 0.06, 19.0);
+    rmBc(X, 0.0, Z, 0.75, 0.36, 0.75, 29.0);
+    rmBall(vec3(X - 0.3, rmF + 0.54, Z - 0.2), 0.2, 19.0);
+    rmBall(vec3(X + 0.3, rmF + 0.54, Z + 0.3), 0.2, 17.0);
+    rmBall(vec3(X + 0.1, rmF + 0.54, Z - 0.35), 0.2, 16.0);
+  } else if (id < 28.5) {
+    // Easel with a canvas and three patches of paint.
+    rmBc(X - 0.3, 0.0, Z, 0.02, 1.6, 0.02, 1.0);
+    rmBc(X + 0.3, 0.0, Z, 0.02, 1.6, 0.02, 1.0);
+    rmBc(X, 0.0, Z - 0.3, 0.02, 1.4, 0.02, 1.0);
+    rmBc(X, 0.7, Z + 0.03, 0.4, 0.7, 0.015, 4.0);
+    rmBc(X - 0.1, 1.1, Z + 0.05, 0.18, 0.2, 0.005, 19.0);
+    rmBc(X + 0.15, 0.9, Z + 0.05, 0.12, 0.15, 0.005, 17.0);
+    rmBc(X - 0.05, 0.8, Z + 0.05, 0.2, 0.08, 0.005, 16.0);
+    rmBc(X, 0.5, Z + 0.1, 0.35, 0.02, 0.08, 1.0);
+  } else if (id < 29.5) {
+    // Massive globe on a pole.
+    rmBc(X, 0.0, Z, 0.25, 0.06, 0.25, 1.0);
+    rmBc(X, 0.06, Z, 0.03, 0.9, 0.03, 1.0);
+    rmBall(vec3(X, rmF + 1.3, Z), 0.45, 27.0);
+  } else if (id < 30.5) {
+    // A glowing crystal cluster on a plinth.
+    rmBc(X, 0.0, Z, 0.3, 0.95, 0.3, 8.0);
+    rmBc(X, 0.95, Z, 0.13, 0.55, 0.13, 21.0);
+    rmBc(X - 0.17, 0.95, Z + 0.02, 0.07, 0.32, 0.07, 21.0);
+    rmBc(X + 0.17, 0.95, Z - 0.02, 0.07, 0.38, 0.07, 21.0);
+    rmBc(X, 1.5, Z, 0.07, 0.15, 0.07, 21.0);
+  } else if (id < 31.5) {
+    // Three server racks with blinking lights.
+    rmBc(X - 0.65, 0.0, Z, 0.3, 2.0, 0.4, 22.0);
+    rmBc(X, 0.0, Z, 0.3, 2.0, 0.4, 22.0);
+    rmBc(X + 0.65, 0.0, Z, 0.3, 2.0, 0.4, 22.0);
+  } else {
+    // A ginger cat asleep on a cushion.
+    rmBc(X, 0.0, Z, 0.4, 0.08, 0.35, 0.0);
+    rmBall(vec3(X, rmF + 0.2, Z), 0.2, 30.0);
+    rmBall(vec3(X + 0.24, rmF + 0.15, Z + 0.1), 0.11, 30.0);
+    rmBall(vec3(X - 0.2, rmF + 0.12, Z + 0.15), 0.08, 30.0);
+    rmBc(X + 0.2, 0.24, Z + 0.1, 0.02, 0.06, 0.02, 30.0);
+    rmBc(X + 0.29, 0.24, Z + 0.1, 0.02, 0.06, 0.02, 30.0);
+  }
+}
 // A plant: a pot and a crown of leaves.
 void rmPlant(float x, float z, float tall) {
   rmBx(x - 0.18, x + 0.18, 0.0, 0.35 + tall * 0.15, z - 0.18, z + 0.18, 7.0);
@@ -499,6 +815,9 @@ void rmSofa(float s, float zc, float L) {
 // Lays out a room's furniture by its kind and seed.
 // Materials: 0 fabric, 1 wood, 2 leaves, 3 black, 4 linen, 5 TV, 6 monitor, 7 pot, 8 stone, 9 books.
 // 10 RGB strip, 11 diamond, 12 mirror ball.
+// 13 gold, 14 lit water, 15 lit screen, 16 felt, 17 yellow, 18 plush, 19 red, 20 steel.
+// 21 crystal, 22 server lights, 23 neon, 24 lava glass, 25 cardboard, 26 giraffe.
+// 27 globe, 28 warm glow, 29 ball pit, 30 ginger fur.
 void rmFurnish(float kind, float seed, float depth) {
   rmNB = 0; rmNS = 0; rmTvA = vec4(0.0); rmDisco = vec4(0.0);
   float W = rmX1 - rmX0, cx = (rmX0 + rmX1) * 0.5;
@@ -512,8 +831,11 @@ void rmFurnish(float kind, float seed, float depth) {
   float hs = rmHash(vec2(seed, 61.1));
   // Rare finds: about one room in seventy has a disco ball, one in eighty a unicorn.
   bool unicorn = kind < 1.5 && W > 2.4 && depth > 3.2 && rmHash(vec2(seed, 90.0)) < 0.0125;
+  // One room in forty has one of 33 odd finds; the unicorn room keeps its own.
+  bool find = kind < 1.5 && W > 2.4 && depth > 3.2 && !unicorn && rmHash(vec2(seed, 92.0)) < 0.025;
+  float findId = min(floor(rmHash(vec2(seed, 93.0)) * 33.0), 32.0);
   if (kind < 1.5 && kind > 0.5 || kind > 2.5) {
-    if (rmHash(vec2(seed, 91.0)) < 0.014) {
+    if (!find && rmHash(vec2(seed, 91.0)) < 0.014) {
       rmDisco = vec4(cx, rmCeil - 0.4, -depth * 0.5, 1.0);
       rmBall(rmDisco.xyz, 0.17, 12.0);
     }
@@ -523,6 +845,8 @@ void rmFurnish(float kind, float seed, float depth) {
     rmSofa(s, zc, L);
     rmBx(cx - 0.3, cx + 0.3, 0.0, 0.4, zc - 0.45, zc + 0.45, 1.0);
     rmUnicorn(cx - s * min(W * 0.25, 0.6), -1.25, s);
+  } else if (find) {
+    rmFind(findId, cx, clamp(-depth * 0.5, -2.2, -1.5), rmCeil - rmF);
   } else if (kind > 2.5) {
     // A TV room: the screen on one wall, the sofa facing it.
     if (W > 2.5 && walls) {
@@ -612,8 +936,8 @@ void rmFurnish(float kind, float seed, float depth) {
   }
   // Plants: one by the glass in most rooms, a tall one at the back in some.
   float hp = rmHash(vec2(seed, 66.0));
-  if (hp < 0.6 && !unicorn) rmPlant(s < 0.0 ? rmX1 - 0.35 : rmX0 + 0.35, -0.55, 0.0);
-  if (hp > 0.7 && kind < 1.5) rmPlant(s < 0.0 ? rmX1 - 0.35 : rmX0 + 0.35, rmZ0 + 0.35, 1.0);
+  if (hp < 0.6 && !unicorn && !find) rmPlant(s < 0.0 ? rmX1 - 0.35 : rmX0 + 0.35, -0.55, 0.0);
+  if (hp > 0.7 && kind < 1.5 && !find) rmPlant(s < 0.0 ? rmX1 - 0.35 : rmX0 + 0.35, rmZ0 + 0.35, 1.0);
 }
 // The channel a TV shows: eight in one texture, four across, two down.
 // Each set changes channel now and then, at its own time.
@@ -641,6 +965,26 @@ vec3 rmFurn(float m, vec3 q, float f, float seed) {
   if (m < 10.5) return vec3(0.03);
   if (m < 11.5) return vec3(0.8, 0.86, 0.95);
   if (m < 12.5) return vec3(0.5);
+  if (m < 13.5) return vec3(0.85, 0.6, 0.18);
+  if (m < 14.5) return vec3(0.03, 0.1, 0.14);
+  if (m < 15.5) return vec3(0.02);
+  if (m < 16.5) return vec3(0.05, 0.28, 0.12);
+  if (m < 17.5) return vec3(0.9, 0.75, 0.1);
+  if (m < 18.5) return vec3(0.42, 0.26, 0.14);
+  if (m < 19.5) return vec3(0.7, 0.14, 0.08);
+  if (m < 20.5) return vec3(0.62, 0.64, 0.68);
+  if (m < 21.5) return vec3(0.1, 0.12, 0.15);
+  if (m < 22.5) return vec3(0.02, 0.02, 0.03);
+  if (m < 23.5) return vec3(0.05);
+  if (m < 24.5) return vec3(0.1, 0.02, 0.05);
+  if (m < 25.5) return vec3(0.6, 0.45, 0.28);
+  // Giraffe: patches of brown on yellow.
+  if (m < 26.5) return rmHash(floor(q.xy * 7.0) + floor(q.z * 7.0)) < 0.45 ? vec3(0.35, 0.2, 0.08) : vec3(0.85, 0.65, 0.25);
+  // Globe: blocks of land on the sea.
+  if (m < 27.5) return rmHash(floor(q.xy * 5.0) + floor(q.z * 5.0)) > 0.5 ? vec3(0.15, 0.4, 0.15) : vec3(0.1, 0.25, 0.55);
+  if (m < 28.5) return vec3(0.9, 0.8, 0.5);
+  if (m < 29.5) return rmHue(rmHash(floor(q.xz * 7.0))) * 0.7;
+  if (m < 30.5) return vec3(0.7, 0.4, 0.15);
   // Books: rows of spines in many colours.
   float row = floor((q.y - rmF) / 0.38), fy = fract((q.y - rmF) / 0.38), bk = floor((q.x - rmX0) / 0.06), hb = rmHash(vec2(bk, row));
   return fy > 0.1 && fy < 0.35 + 0.55 * hb && hb > 0.15 ? rmMat(5.0 + hb * 0.9, 0.0) : vec3(0.25, 0.16, 0.09);
@@ -777,12 +1121,29 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       float hd = rmHash(fq.xy + fq.z * 7.1);
       glow = mix(vec3(0.7, 0.82, 1.0), rmHue(hd + dot(n, d)), 0.2) * (0.25 + 0.55 * hd) + vec3(2.5) * step(0.96, fract(hd * 13.0 + uRoomT * 0.2));
     }
-    if (mf > 11.5) {
+    if (mf > 11.5 && mf < 12.5) {
       // Mirror tiles: they catch the light as the ball turns.
       vec3 bd = normalize(q - rmDisco.xyz);
       vec2 tc = floor(vec2((atan(bd.z, bd.x) + uRoomT * 0.5) * 6.0, bd.y * 8.0));
       glow = vec3(1.6) * step(0.75, rmHash(tc));
     }
+    // Gold glints now and then.
+    if (mf > 12.5 && mf < 13.5) glow = vec3(2.2, 1.6, 0.6) * step(0.97, fract(rmHash(floor(q.xy * 9.0) + floor(q.z * 9.0)) * 7.0 + uRoomT * 0.3));
+    // Lit water ripples.
+    if (mf > 13.5 && mf < 14.5) glow = vec3(0.1, 0.65, 0.8) * (1.0 + 0.35 * sin(q.y * 11.0 + q.x * 5.0 + uRoomT * 1.6));
+    // Game screens flicker in coloured blocks.
+    if (mf > 14.5 && mf < 15.5) glow = rmHue(floor(q.x * 9.0) * 0.13 + floor((q.y + q.z) * 9.0) * 0.07 + floor(uRoomT * 2.0) * 0.31) * 1.4;
+    if (mf > 20.5 && mf < 21.5) glow = rmHue(uRoomT * 0.1 + q.y * 0.7) * 2.0 * (0.7 + 0.3 * sin(uRoomT * 2.0 + q.x * 8.0));
+    if (mf > 21.5 && mf < 22.5) {
+      // Server lights: green or red cells, each blinking on its own.
+      float rk = floor(q.y * 14.0);
+      glow = (rmHash(vec2(rk, 1.0)) < 0.5 ? vec3(0.1, 1.0, 0.2) : vec3(1.0, 0.2, 0.1)) * 2.0 * step(0.5, rmHash(vec2(rk + floor((q.x + q.z) * 10.0) * 13.0, floor(uRoomT * 2.0)))) * step(0.5, n.z);
+    }
+    // Neon buzzes off for a moment now and then.
+    if (mf > 22.5 && mf < 23.5) glow = vec3(1.0, 0.2, 0.55) * 3.0 * step(0.03, rmHash(vec2(floor(uRoomT * 9.0), seed)));
+    // Lava: two warm blobs rise and fall in the magenta glass.
+    if (mf > 23.5 && mf < 24.5) glow = mix(vec3(0.7, 0.1, 0.35), vec3(1.0, 0.45, 0.1), max(step(abs(q.y - rmF - 0.9 - 0.4 * sin(uRoomT * 0.4)), 0.14), step(abs(q.y - rmF - 0.9 - 0.45 * sin(uRoomT * 0.27 + 2.0)), 0.1))) * 1.6;
+    if (mf > 27.5 && mf < 28.5) glow = vec3(1.0, 0.8, 0.4) * 1.5;
   } else if (n.y > 0.5) {
     float plank = floor((q.x - lo.x) / 0.19 + floor(q.z / 1.4) * 0.5);
     alb = vec3(0.36, 0.24, 0.15) * (0.75 + 0.35 * rmHash(vec2(plank, seed)));

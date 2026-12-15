@@ -6,7 +6,7 @@ import {
   Group, Mesh, InstancedMesh, InstancedBufferAttribute, PlaneGeometry, MeshStandardMaterial, ShaderMaterial,
   Matrix4, Quaternion, Vector3, Vector4, Color,
 } from 'three';
-import { makeVanTower, vanTowerFar, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
+import { makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
 import { roomPatch, roomUniforms, slabPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
 import { SKY } from '../shared/sky.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
@@ -134,6 +134,8 @@ export function dressTower(t, U, keep, book, life) {
   const slabs = t.group.getObjectByName('slabs');
   slabs.material = keep(slabs.material.clone());
   slabPatch(slabs.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen));
+  // The room light replaces the concrete patch: put it back on top.
+  surfacePatch(slabs.material, 'concrete');
   return slot;
 }
 

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T07:57:49Z
-updated_at: 2026-12-15T03:26:49Z
+updated_at: 2026-12-15T03:31:07Z
 parent: stimming-msj1
 ---
 
@@ -18,3 +18,5 @@ After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder
 - [ ] Tom's look in the viewer
 
 - [x] Far field: towers cluster with gaps on bent street grids; far mega blocks show floors as rows of light (city uWinRows, opt-in)
+
+- [x] PBR, lean: procedural surface patch (no UVs) on concrete and metal: blotches, pits as bump, rain streaks under slab edges that are darker and shinier, brushed metal
