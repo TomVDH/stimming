@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T08:31:19Z
+updated_at: 2026-12-15T08:35:16Z
 parent: stimming-msj1
 ---
 
@@ -85,3 +85,6 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 
 - [x] The tall lava lamp (set 47, a rare find) rebuilt with the same tapered shape as the small one: stepped base, six glass slices, ball cap. Same six colours. Not seen in the pane
+
+
+- [x] Three odd rooms (about 1.8% each of plain living rooms): a wall of monitors on a night-shift desk (set 91), a room under dust sheets with a bare globe (set 92), and a too-deep room (about 1 in 80 living rooms and bedrooms run 2.4 times deeper plus 8 m). rooms-near-28. Compiles; none seen yet in the pane
