@@ -521,13 +521,15 @@ function place(dt, snap) {
   dof.set(at, CAM.bokeh * f * f / (CAM.stop * (at - f)) / (0.036 * H / W) / 2);
   return Math.abs(HAND.px - VIEW.px) + Math.abs(HAND.py - VIEW.py) > 0.01 || Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01 || Math.abs(spanOf() - VIEW.span) > 0.01;
 }
-function tierNow() { return quality() === 'high' ? 'high' : rung || Math.min(W, H) < 500 ? 'low' : 'medium'; }
+// Slow-frame rungs: 1 and 2 take pixels, 3 takes detail. Film keeps its beat on all of them.
+const RUNG_PR = [1, 0.85, 0.7, 0.7];
+function tierNow() { return quality() === 'high' ? 'high' : rung > 2 || Math.min(W, H) < 500 ? 'low' : 'medium'; }
 function resize() {
   if (!renderer) return;
   const r = stage.getBoundingClientRect();
   W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
   // A small plain screen draws at up to 1.5 times its size, for smooth edges.
-  const pr = rung ? pixelRatio(W, H) * 0.75 : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
+  const pr = rung ? pixelRatio(W, H) * RUNG_PR[rung] : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
   renderer.setPixelRatio(pr);
   renderer.setSize(W, H, false);
   composer.setPixelRatio(pr);
@@ -630,14 +632,16 @@ function frame(now) {
   if (!reduced() || !life.still || lively || moving) raf = requestAnimationFrame(frame);
   else setTimeout(wake, life.next * 1000);
 }
-// A slow device drops to the low tier once.
+// A slow device steps down one rung at a time: pixels first, then detail.
+// Film's frames come on a beat, so its limit is a share over its own gap.
 function watch(raw, lively) {
-  if (!lively || rung || raw > 0.25) return;
+  if (!lively || rung > 2 || raw > 0.25) return;
   upT += raw;
   if (upT < 4) return;
+  const limit = filmLive() ? 1.3 / film.look.fps : 1 / 36;
   slowAvg += (raw - slowAvg) * 0.1;
-  slowT = slowAvg > 1 / 36 ? slowT + raw : 0;
-  if (slowT > 2) { rung = 1; resize(); }
+  slowT = slowAvg > limit ? slowT + raw : 0;
+  if (slowT > 2) { rung++; slowT = slowAvg = upT = 0; resize(); }
 }
 function wake() {
   if (benching || raf || !visible || !renderer || !started) return;
@@ -815,7 +819,7 @@ try {
   // The field starts at its night's share, at rest.
   life.tick(0);
   const lw = loadWatch(ID, renderer.domElement);
-  if (lw.crashed) { rung = 1; resize(); }
+  if (lw.crashed) { rung = 3; resize(); }
   // The sky and the city show first; the tower joins when its shaders are ready.
   const hero = field.near[0].group;
   const PARTS = [['The sky', [sky.mesh]], ['The city', field.city ? [field.city.group] : []], ['The far towers', field.far.map(f => f.mesh)], ['The tower', [hero]]];
