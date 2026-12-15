@@ -524,23 +524,37 @@
 .sg-ui[data-v5] .sg-sheet:not(.sg-dev) { bottom: calc(var(--pad) + var(--barh, var(--h)) + 30px); }
 
 /* ---- the system group, right of the // (Tom, 2026-12-14: re-explore) ---- */
-/* Square plates, as every other highlight in v5; no squircle. */
-.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico::after { clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
-.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is(:hover, :focus-visible, [aria-expanded="true"], .is-on, .is-cut)::after { clip-path: inset(0); }
-/* An open menu's button is a held pick: the toy's ink, as an open door. */
-.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico[aria-expanded="true"]::after { background: var(--acc-fill); mix-blend-mode: normal; }
-.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico[aria-expanded="true"] :is(svg, .sg-cap) { z-index: 2; color: var(--acc-on) !important; -webkit-text-stroke: 0; }
-.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico[aria-expanded="true"] svg .sg-case * { stroke: transparent; }
-/* The glyphs draw larger and a little heavier, to stand beside 12 px words. */
-.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn svg { padding: 3px; stroke-width: 1.5; }
-.sg-ui[data-v5] .sg-bar .sg-sys .sg-cap { font-size: 15px; }
+/* The plate leans as the // leans. Shut, it is one closed slash. */
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico::after {
+  --lean: 8px;
+  width: 42px; height: 32px; background: var(--acc-fill); mix-blend-mode: normal; pointer-events: none;
+  clip-path: polygon(calc(50% + var(--lean) / 2) 0, calc(50% + var(--lean) / 2) 0, calc(50% - var(--lean) / 2) 100%, calc(50% - var(--lean) / 2) 100%);
+  transition: clip-path 0.1s steps(3, end);
+}
+/* An open menu's button holds the toy's ink, as an open door. */
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is([aria-expanded="true"], .is-on, .is-cut)::after { clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is([aria-expanded="true"], .is-on, .is-cut) svg { color: var(--acc-on) !important; opacity: 1; }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is([aria-expanded="true"], .is-on, .is-cut) svg .sg-case * { stroke: transparent; }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:focus-visible::after { clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:focus-visible svg { color: var(--acc-on) !important; opacity: 1; }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:focus-visible svg .sg-case * { stroke: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover::after { clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+  .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover svg { color: var(--acc-on) !important; opacity: 1; }
+  .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover svg .sg-case * { stroke: transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico::after { transition: none; } }
+/* One drawn set: 1.5 strokes, square ends, 20 px. */
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn svg { z-index: 2; padding: 3px; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
 /* The three menus sit close; Sound is a switch, so a gap sets it apart. */
 @media (hover: hover) and (pointer: fine) {
   .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico { width: 38px; min-width: 38px; }
 }
 .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-snd { margin-left: 10px; }
+/* The first plate clears the //. */
+.sg-ui[data-v5]:not([data-v5-narrow]) .sg-bar .sg-sys::before { margin-right: 10px; }
 /* Sound off reads as off: grey and faint. */
-.sg-ui[data-v5] .sg-bar .sg-sys .sg-snd[aria-pressed="false"] svg { color: oklch(0.78 0.008 275); opacity: 0.6; }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-snd[aria-pressed="false"]:not(:hover, :focus-visible) svg { color: oklch(0.78 0.008 275); opacity: 0.6; }
 
 /* ---- neighbour trays: a soft wipe in, the way the hand moves ---- */
 /* The classic box beat stays for a first open and for every close. */
@@ -645,6 +659,7 @@
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys { position: absolute; top: calc(-1 * var(--v5-up, 0px)); right: calc(-1 * var(--v5-rt, 0px)); display: flex; }
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys::before { display: none; }
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys .sg-btn.sg-ico { width: 34px; min-width: 34px; height: 34px; min-height: 34px; margin: 0; }
+.sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys .sg-btn.sg-ico::after { width: 36px; height: 28px; --lean: 7px; }
 .sg-ui[data-v5][data-v5-narrow="watch"] .sg-bar .sg-sys { flex-direction: column; }
 
 /* ---- a tray with groups: the groups are doors inside the tray ---- */

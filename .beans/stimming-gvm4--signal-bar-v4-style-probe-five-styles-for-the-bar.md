@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T20:59:17Z
-updated_at: 2026-12-15T01:22:30Z
+updated_at: 2026-12-15T07:13:24Z
 ---
 
 Tom, 2026-12-14: five refreshed styles of Bar v3 (to become Bar v4) and the in-toy menu chip, switched the way the intro switches varieties. Probe only: shared/signal-v4.js and a hook in shared/signal.ts. Default look unchanged.
@@ -125,3 +125,13 @@ Tom, 2026-12-14: 'Yes, start fold-in'.
 - Docs: DESIGN.md (Bar v5, how the flash is built, Tray v5, group doors), docs/plans/bar-v3.md, shared/AGENTS.md Files, accesslab/AGENTS.md.
 - Checked after the fold with no parameter: Prism (5 doors, group doors, white pick, Settings 680x184, one menu at a time), Star Chart (7 group doors, pinned Off, colour tiles, live turn line), Pendulum wave (v5, one door). Build and shared type check pass.
 - Branch feature/stimming-gvm4 in .worktrees/stimming-gvm4, by PR.
+
+PR https://github.com/TomVDH/stimming/pull/166 (two commits). Code review at medium: nine findings. Fixed: Sound shut an open tray; door press mid-swap; observers per bar draw; timer on a removed bar; live line under a sheet; duplicate CSS rules; probe comments. Checked, no change: Planetarium's turn line clears its zoom rail (line 948 to 992, rail at 1153 on a 1249 stage); a tray builds its groups once, so group doors do not go stale. Left: window.__v5Glyph and ?glyph stay until Tom picks the chip glyph; the two document listeners per layer stay.
+After the merge: the main checkout holds the same edits uncommitted; restore those files to HEAD before the pull, or the pull stops.
+
+Tom, 2026-12-14: 'the object tray subline jumps a little on planetary when going through the optics probes'. Cause: the Off tile has no about line, so the header was 72 px there and 89 px on the rest; the name moved 4 px and the group doors 9 px. Fix: under v5 a header with sublines keeps one line (min-height 1lh). Measured on Planetarium Optics, four group doors, four tiles each: one position for tray, name, subline and doors. On PR 166.
+
+Tom, 2026-12-14: 'hover effect and shape of the right of // settings - lets touch those icons up - the menus look good for now'.
+- The plate leans as the // leans and opens from one closed slash; it wears the toy's ink, as the doors do. How to play, Settings, Dev and Sound are redrawn as one set (shared/signal.ts, shared/stim.ts). 10 px of room after the //.
+- Checked in the pane on Prism and Star Chart: hover, open Settings, Sound off. Not checked: phone and watch plates, keyboard focus, reduced motion.
+Tom, same day: Prism's old live wave mode, 'an implementation that nicely smoothly blended it in'; 'if we cant find it rn then we move on'. A trial with Ray steps and Live in the View tray was built and taken out; Prism is as on the PR. The solver's live engine is still in shared/photon2d.ts (commit 258f17c99) with Live drag in Prism's Dev sheet.

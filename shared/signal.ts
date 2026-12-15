@@ -25,7 +25,8 @@ const fr = (n = 1) => new Promise(r => setTimeout(r, n * FRAME));
 const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
 // Performance: a gauge, in the Access glyph's 16 px hairline idiom.
 const PERF_GLYPH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0"/><path d="M8 11.5l3-4"/><circle cx="8" cy="11.5" r="1" fill="currentColor" stroke="none"/></svg>';
-const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13"/></svg>';
+const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.8 4.6 1.8 8l3 3.4M11.2 4.6l3 3.4-3 3.4M9.3 3 6.7 13"/></svg>';
+const HOW_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.8 5.6V4l1.5-1.5h3.4L11.2 4v2.2L8 8.6v1.8M8 13.3v.01"/></svg>';
 const SWAP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg>';
 // An open book: the way down to the annex.
 const BOOK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.6 3.4 4.6 3 2.5 3.2v8.6c2.1-.2 4.1.2 5.5 1.3 1.4-1.1 3.4-1.5 5.5-1.3V3.2C11.4 3 9.4 3.4 8 4.5zM8 4.5v8.6"/></svg>';
@@ -707,7 +708,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         // (i) opens How to play: every gesture and every key. Keycaps show nowhere else.
         if (spec.help?.length || spec.keys?.length) {
             // How to play is a keycap with a question mark.
-            const info = btn('sg-ico', '<span class="sg-cap">?</span>', 'How to play');
+            const info = btn('sg-ico', HOW_SVG, 'How to play');
             const sheet = sheetPart('sg-sheet--rows sg-sheet--how', 'How to play', info);
             const how = h('div', 'sg-how');
             // One row: the drawing of the input, then what it does. The words name it for a screen reader.

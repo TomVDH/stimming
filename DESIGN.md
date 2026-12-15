@@ -395,7 +395,7 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 - **One menu at a time:** a door shuts Settings or How to play; the button of either sheet shuts the trays. Dev stays apart.
 - **Open tray:** the other controls step back (0.18; other doors 0.45) and the accent turns grey. With the hand on the left group every control is at full ink. The bar does not leave while a tray is open.
 - **Chevron:** a thin open chevron, 7 px, 1.5 px stroke. Up while shut, down while open. A group head: right while shut, down while open.
-- **System icons:** square hover plates; an open sheet's button holds the ink fill; 38 px pitch on a fine pointer.
+- **System icons (Tom, 2026-12-14):** one drawn set, 20 px, 1.5 strokes, square ends. The plate is the toy's ink and leans 8 px in 32, as the `//` leans; it opens from one closed slash in 3 steps. Hover, focus and an open sheet wear the same plate. 38 px pitch on a fine pointer.
 - **Settings and How to play:** 680 px wide at most; the content sets the height. One column per group; under a 720 px stage the columns stack. Title: Slab 800, 16 px. Group heads: Slab 600, 11 px, `--acc-ink`. Row names: B612, 13 px, sentence case. Reset stands top right.
 - **How to play:** one page. Rows group by subject (`KeyEntry`'s third field, such as Piece or View), else by device. A touch or mouse toy lists no keyboard rows.
 - **Narrow stages:** under 560 px the system icons stand in the top right corner at 34 px and the bar's controls are 38 px; under 300 px the icons stand in a column.
