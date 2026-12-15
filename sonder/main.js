@@ -549,6 +549,8 @@ function captureCity() {
   envDirty = false;
   if (!cube) { cube = new THREE.WebGLCubeRenderTarget(tierNow() === 'low' ? 512 : 1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); cubeCam = new THREE.CubeCamera(5, 12000, cube); }
   const hero = field.near[0].group, shown = hero.visible, was = U.uCam.value.clone();
+  // The cube looks all round: nothing is culled for it.
+  field.cull(null);
   book.envK.value = 0;
   book.envU.value = book.blank;
   hero.visible = veil.visible = precip.group.visible = false;
@@ -571,6 +573,8 @@ function render() {
   precip.step(still ? 0 : Math.min(0.1, Math.max(0, clock - fellAt)), still ? 3 : clock, { camera, dist: CAM.dist, hero: HERO, rain: wet.air, snow: LOOK.snow, wind: wet.wind * 1.6, w: size.x, h: size.y });
   fellAt = clock;
   book.flush(renderer);
+  camera.updateMatrixWorld();
+  field.cull(camera);
   sky.u.uT.value = clock;
   grade.uniforms.uSeed.value = (clock * 24) % 1000;
   composer.render();

@@ -4,7 +4,7 @@
 // Every tower has a slot in the room book, so every window lives.
 import {
   Group, Mesh, InstancedMesh, InstancedBufferAttribute, PlaneGeometry, MeshStandardMaterial, ShaderMaterial,
-  Matrix4, Quaternion, Vector3, Vector4, Color, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
+  Matrix4, Quaternion, Vector3, Vector4, Color, Frustum, Box3, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
 } from 'three';
 import { makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
 import { roomPatch, roomUniforms, slabPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
@@ -338,6 +338,8 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   ground.position.z = NEAR[0].z;
   group.add(ground);
   let city = null;
+  // The Megacity and its two turned copies, each with the box it fills.
+  const copies = [];
   if (withCity) {
     // The Megacity's towers and downtown, past the field, soft in the haze.
     city = makeMegacity(U, keep, { districts: ['tower', 'down'], props: false });
@@ -347,6 +349,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     city.u.uWinRows.value = 1;
     city.group.position.z = -500;
     group.add(city.group);
+    copies.push({ node: city.group, box: null });
     // Two turned copies close the horizon behind the viewer.
     for (const k of [1, 2]) {
       const pivot = new Group(), copy = city.group.clone();
@@ -355,11 +358,26 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
       copy.position.z -= NEAR[0].z;
       pivot.add(copy);
       group.add(pivot);
+      copies.push({ node: pivot, box: null });
     }
   }
 
+  const FRUSTUM = new Frustum(), PV = new Matrix4();
   return {
     group, near, far, city, addNear,
+    /**
+     * Hides what the camera cannot see: the Megacity copies out of the frustum.
+     * Call it before each draw, and with no camera before a draw that looks all round.
+     * @param {import('three').PerspectiveCamera | null} camera
+     */
+    cull(camera) {
+      if (camera) FRUSTUM.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const c of copies) {
+        // The boxes stand still, so each is measured once.
+        c.box ??= (group.updateMatrixWorld(true), new Box3().setFromObject(c.node));
+        c.node.visible = !camera || FRUSTUM.intersectsBox(c.box);
+      }
+    },
     /**
      * Keeps the neighbours behind the hero as the view goes round it.
      * A neighbour crosses over while it is out of the frame.
