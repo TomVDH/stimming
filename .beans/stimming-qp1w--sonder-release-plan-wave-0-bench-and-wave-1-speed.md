@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T07:26:25Z
+updated_at: 2026-12-15T07:39:48Z
 parent: stimming-msj1
 ---
 
@@ -22,4 +22,5 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 - [x] 1.8 Refresh the mirrored city only when sky, light or towers change (key of the inputs)
 - [x] 1.9 Three rungs: 0.85x, 0.7x pixels, then the low tier; slow limit follows film's beat
 - [x] 1.12 TV loops load behind the intro (arm after the first frame); the concert file loads when its show is near; the four loops already waited for sound on
-- [ ] Check in the pane: ?dev and ?bench (the dev server serves the main checkout, so Tom or the lead serves this branch)
+- [x] Checked in the pane on a static server for this worktree: ?dev runs clean, ?bench prints a table (pane medians 1.7 to 3.2 ms, worst 65 to 140 ms, 218 to 277 calls, 7.2 M triangles, medium tier, first frame 3.0 s warm)
+- [ ] 0.2 table on high, medium and low, and on Tom's machine

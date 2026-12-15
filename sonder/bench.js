@@ -22,6 +22,9 @@ export async function runBench(api) {
   const { CAM, aim, place, render, renderer } = api;
   const gl = renderer.getContext();
   const info = renderer.info;
+  const px = new Uint8Array(4);
+  // finish() can return at once; reading one pixel waits for the GPU.
+  const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const saved = { ...CAM };
   info.autoReset = false;
   const pass = () => VIEWS.map(v => {
@@ -29,7 +32,7 @@ export async function runBench(api) {
     aim();
     place(0, true);
     for (let i = 0; i < WARM; i++) { place(0, true); render(); }
-    gl.finish();
+    sync();
     const ms = [];
     let calls = 0, tris = 0;
     for (let i = 0; i < FRAMES; i++) {
@@ -37,8 +40,8 @@ export async function runBench(api) {
       info.reset();
       const t0 = performance.now();
       render();
-      // finish() waits for the GPU, so the time covers both sides.
-      gl.finish();
+      // The read waits for the GPU, so the time covers both sides.
+      sync();
       ms.push(performance.now() - t0);
       calls = info.render.calls;
       tris = info.render.triangles;
