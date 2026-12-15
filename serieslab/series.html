@@ -103,6 +103,16 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .sr-tv .tv-name { margin: 0 calc(var(--track-label) * -1) 0 0; font: 800 clamp(22px, 2.6vw, 38px)/1 var(--slab); letter-spacing: var(--track-label); white-space: nowrap; text-transform: uppercase; color: var(--fg); text-shadow: var(--halo); }
 /* The motto balances its lines, so no word stands alone. */
 .sr-tv .tv-tag { margin: 12px 0 0; max-width: 30ch; font: 400 14px/1.4 var(--sans); text-wrap: balance; color: oklch(0.86 0.01 275); text-shadow: var(--halo); }
+/* The caption unfurls from its right edge in steps, the name first. */
+/* It folds back the same way before the words clear. */
+.sr-tv .tv-cap::before { opacity: 0; transition: opacity 0.2s steps(6, end); }
+.sr-tv .tv-cap.is-in::before { opacity: 1; }
+.sr-tv .tv-cap.is-in .tv-name { animation: tv-unfurl 0.24s steps(7, end) both; }
+.sr-tv .tv-cap.is-in .tv-tag { animation: tv-unfurl 0.24s steps(7, end) 0.1s both; }
+.sr-tv .tv-cap.is-out :is(.tv-name, .tv-tag) { animation: tv-furl 0.17s steps(5, end) both; }
+@keyframes tv-unfurl { 0% { clip-path: inset(-0.4em -0.4em -0.4em 100%); } 100% { clip-path: inset(-0.4em); } }
+@keyframes tv-furl { 0% { clip-path: inset(-0.4em); } 100% { clip-path: inset(-0.4em -0.4em -0.4em 100%); } }
+@media (prefers-reduced-motion: reduce) { .sr-tv .tv-cap :is(.tv-name, .tv-tag) { animation: none !important; } .sr-tv .tv-cap::before { transition: none; } }
 /* A narrow screen has no TV: a tap opens the toy. */
 @media (max-width: 900px) { .sr-list { width: auto; } .sr-tv { display: none; } }
 /* A phone keeps the switch under the head, where it has room. */
@@ -247,6 +257,23 @@ const body = el('div', 'sr-body'), shelf = el('div', 'sr-list'), tvBox = el('asi
 tvBox.setAttribute('aria-hidden', 'true');
 const cap = el('div', 'tv-cap'), tvName = el('p', 'tv-name'), tvTag = el('p', 'tv-tag');
 cap.append(tvName, tvTag);
+let capOut = 0;
+// Sets the caption's words and starts the stepped entry.
+function capShow(id) {
+  clearTimeout(capOut);
+  tvName.textContent = toys[id].name;
+  tvTag.textContent = toys[id].tag || '';
+  cap.classList.remove('is-in', 'is-out');
+  void cap.offsetWidth;
+  cap.classList.add('is-in');
+}
+// Folds the caption away, then clears its words.
+function capHide() {
+  clearTimeout(capOut);
+  if (!tvName.textContent) return;
+  cap.classList.replace('is-in', 'is-out');
+  capOut = setTimeout(() => { cap.classList.remove('is-out'); tvName.textContent = tvTag.textContent = ''; }, RM.matches ? 0 : 180);
+}
 tvBox.append(cap);
 
 // The head.
@@ -422,10 +449,9 @@ if (flat) {
       if (!hasStill.has(id)) { flat.classList.remove('on'); flat.removeAttribute('src'); }
       else if (flat.getAttribute('src') === src && flat.complete && flat.naturalWidth) flat.classList.add('on');
       else flat.src = src;
-      tvName.textContent = toys[id].name;
-      tvTag.textContent = toys[id].tag || '';
+      if (tvName.textContent !== toys[id].name) capShow(id);
     };
-    const drop = () => { clearTimeout(leave); leave = setTimeout(() => { flat.classList.remove('on'); tvName.textContent = tvTag.textContent = ''; }, 600); };
+    const drop = () => { clearTimeout(leave); leave = setTimeout(() => { flat.classList.remove('on'); capHide(); }, 600); };
     a.addEventListener('pointerenter', hold);
     a.addEventListener('focusin', hold);
     a.addEventListener('pointerleave', drop);
@@ -453,14 +479,11 @@ if (crt) {
     // A toy with no still shows standby grain under its caption.
     if (hasStill.has(id)) crt.show(`../shared/stills/${id}.webp`, loops.has(id) ? `../shared/loops/${id}.mp4` : null);
     else crt.setStandby(true);
-    tvName.textContent = toys[id].name;
-    tvTag.textContent = toys[id].tag || '';
-    // The words rise softly out of blur, the name first.
-    if (window.gsap && !RM.matches) window.gsap.fromTo([tvName, tvTag], { opacity: 0, y: 14, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'power3.out', stagger: 0.08, overwrite: true });
+    capShow(id);
   };
   const drop = () => {
     clearTimeout(leave);
-    leave = setTimeout(() => { held = ''; crt.setStandby(true); tvName.textContent = tvTag.textContent = ''; rest(); }, 600);
+    leave = setTimeout(() => { held = ''; crt.setStandby(true); capHide(); rest(); }, 600);
   };
   shelf.querySelectorAll('.row li').forEach(li => {
     const a = li.querySelector('.toy');

@@ -26,3 +26,5 @@ Tom, 2026-12-14: 'we will display the prutswerk titlemark 1/8 times'; 'clean up 
 - [ ] Tom judges the header and foot; phone width not checked
 - [x] Series page mock (`serieslab/series.html`): the screen's caption tidied. The name holds one line, the motto balances its lines, both end on one right edge, the dark pool is wider and softer (Tom, 2026-12-14: 'clean this part up')
 - [ ] Tom judges the caption
+- [x] Series page caption: the blur rise is out. The name and motto unfurl from the right edge in steps (0.24 s, the motto 0.1 s after) and fold back in steps before the words clear (Tom, 2026-12-14: 'entry and outro sloppy, not in line with Signal Stim')
+- [ ] Tom judges the caption's entry and exit
