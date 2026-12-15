@@ -75,6 +75,10 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
   /** @type {[number, number][]} */
   const close = [];
   let closeT = 2;
+  // The towers in the middle distance: one the picture shows, and the floors it shows.
+  /** @type {null | (() => { slot: Slot, f0: number, f1: number } | null)} */
+  let middle = null;
+  let midT = 1;
   /** Towers in a show: the state each window goes back to, and when. */
   const shows = new Map();
   let clock = 0, target = shareAt(0), rate = 0.5, lit = 0, budget = 0;
@@ -142,6 +146,24 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       const h = head[a + Math.floor(rng() * (b - a))];
       if (homeOn(h) === want || homeHeld(h) || (want && rng() > lean[h])) continue;
       if (want) light(h); else for (const i of mem[h]) setOn(i, 0);
+      return;
+    }
+  };
+
+  // One home of a mid tower changes, on a floor the picture shows.
+  const midFlip = () => {
+    const at_ = middle?.(), map = at_ && index.get(at_.slot);
+    if (!map) return;
+    const { slot, f0, f1 } = at_;
+    let sum = 0, all = 0;
+    for (const i of map) if (i >= 0) { sum += on[i]; all++; }
+    const want = rng() < 0.5 + (target - sum / Math.max(1, all)) * 4 ? 1 : 0;
+    for (let k = 0; k < 40; k++) {
+      const i = map[(f0 + Math.floor(rng() * (f1 - f0 + 1))) * slot.cols + Math.floor(rng() * slot.cols)] ?? -1;
+      if (i < 0) continue;
+      const h = head[i];
+      if (homeOn(h) === want || homeHeld(h) || (want && rng() > lean[h])) continue;
+      if (want) light(h); else for (const j of mem[h]) setOn(j, 0);
       return;
     }
   };
@@ -219,6 +241,11 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
     night(h, day = 0) { target = shareAt(h) * (1 - 0.8 * day); },
     /** @param {number} k How busy the field is, 0 to 1. */
     busy(k) { rate = 0.5 + 4 * Math.min(1, Math.max(0, k)); },
+    /**
+     * Names the mid towers in view; they change on a clock of their own.
+     * @param {() => { slot: Slot, f0: number, f1: number } | null} find One tower and its floors in view.
+     */
+    watch(find) { middle = find; },
     get share() { return n ? lit / n : 0; },
     get count() { return n; },
     /** True when nothing eases and no wave is due. */
@@ -258,6 +285,8 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       }
       // Near at hand a room changes every few seconds, at no fixed beat.
       if (close.length && (closeT -= dt) <= 0) { closeFlip(); closeT = (1.2 + rng() * 5) / Math.max(0.6, rate * 0.5); }
+      // Half of a mid tower's homes face away, so its clock runs faster.
+      if (middle && (midT -= dt) <= 0) { midFlip(); midT = (0.35 + rng() * 1.3) / Math.max(0.6, rate * 0.4); }
       // Each moving window eases toward its state.
       // A tap acts at once; left alone, near lamps take their time.
       const kL = dt / LAMP_S, kB = dt / BLIND_S;

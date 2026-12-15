@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-15T04:49:56Z
-updated_at: 2026-12-15T07:02:27Z
+updated_at: 2026-12-15T07:57:14Z
 parent: stimming-msj1
 ---
 
@@ -50,3 +50,11 @@ Limit: no people having sex, not even as silhouettes.
 
 - [x] Solid bays for columns and lifts between balconies on wide faces
 - [x] Word mark halfway through the opening shot
+
+## Round of 2026-12-14, evening
+
+- [x] Mid towers in view turn lights on and off on their own clock
+- [x] The article: the i key twice glides to the roof shot and opens Tom's text
+- [x] Balconies: a furled parasol, a place for each thing, room and lamp light on props and slabs
+- [ ] Tom judges the roof shot, the parasol and the balcony light
+- Overlap: feature/sonder-release has its own far-tower clock (8fdbebe7d) and balcony places (8accb54bc)
