@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T08:26:15Z
+updated_at: 2026-12-15T08:26:53Z
 parent: stimming-msj1
 ---
 
@@ -73,3 +73,6 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 - [x] 7.2 Near the roof the eye rises to the aim's height: rooms there are seen level (the drop fades out over 36 m, then the climb over the edge takes over). Needs Tom's eye
 - [x] 7.4 TV loops: eight loops drawn from all 93 in shared/loops on each load. No Sonder loop exists yet, so none is added
+
+
+- [x] 4b.8 tests/sonder-devrows.test.mjs: each shared module Sonder imports must show its Dev group and have a preset entry. Open gaps (output, daytime, bokeh rows; precip preset) are todos, so the run stays green
