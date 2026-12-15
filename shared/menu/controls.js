@@ -22,7 +22,8 @@ const SHOWCASE_IDS = [
   "cauldron",
   "windtunnel",
   "starchart",
-  "whiteout"
+  "whiteout",
+  "sonder"
 ];
 const SPACE_TRIO_IDS = ["starchart", "planetarium", "deepfield"];
 const SPACE_TRIO_UNTIL = "2026-12-21";
@@ -34,6 +35,7 @@ function spaceTrioDue(now, roll) {
   return spaceTrioOpen(now) && roll < SPACE_TRIO_CHANCE;
 }
 const REROLL_KEY = "stimming.reroll.day";
+const REROLLS_PER_DAY = 5;
 function localDay(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -41,21 +43,22 @@ function localDay(date) {
   return `${year}-${month}-${day}`;
 }
 function createRerollLimiter(storage, unlimited = false, now = () => /* @__PURE__ */ new Date()) {
-  const available = () => {
-    if (unlimited) return true;
+  const used = () => {
     try {
-      return storage?.getItem(REROLL_KEY) !== localDay(now());
+      const [day, count] = (storage?.getItem(REROLL_KEY) ?? "").split(" ");
+      return day === localDay(now()) ? Number(count ?? 1) || 0 : 0;
     } catch {
-      return true;
+      return 0;
     }
   };
+  const available = () => unlimited || used() < REROLLS_PER_DAY;
   return {
     available,
     consume() {
       if (!available()) return false;
       if (!unlimited) {
         try {
-          storage?.setItem(REROLL_KEY, localDay(now()));
+          storage?.setItem(REROLL_KEY, `${localDay(now())} ${used() + 1}`);
         } catch {
         }
       }
@@ -64,6 +67,7 @@ function createRerollLimiter(storage, unlimited = false, now = () => /* @__PURE_
   };
 }
 export {
+  REROLLS_PER_DAY,
   SHOWCASE_IDS,
   SPACE_TRIO_CHANCE,
   SPACE_TRIO_IDS,
