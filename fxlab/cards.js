@@ -282,6 +282,14 @@ export const BENCH = {
     groups: [['Scene', 'sun'], ['Module', 'quality'], ['Denoise', 'denoise']],
     knobs: [['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['floorMetal', 'Floor metal', 0, 1, 0.01, 0.6], ['floorRough', 'Floor rough', 0, 1, 0.01, 0.08], ['show', 'Show', 0, 1, 1, 0], ...bare('ssr')],
     tips: { sun: 'Sun through the window.', lamp: 'The ceiling lamp.', floorMetal: 'Mirror reflects by metalness: at 0 it shows nothing. Stochastic reflects stone too.', floorRough: 'Rougher floors blur the reflection.', show: '0 is the lit frame, 1 the reflection alone.' } },
+  // Disc bokeh from depth on the standard stage at night, on three 0.186.1: fxlab/bokehbench.js draws it.
+  // The rows are DEV_ROWS.bokeh; hour, lamp, view and show are the lab's scene knobs.
+  bokeh: { name: 'Bokeh', file: 'bokeh-tsl.js', gpu: true, film: true,
+    compare: [['clean', 'Without', {}, 'Bokeh']],
+    names: { view: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] },
+    groups: [['Scene', 'hour'], ['Lens', 'radius'], ['Disc', 'blades'], ['Quality', 'edge']],
+    knobs: [['hour', 'Hour', 0, 24, 0.1, 21], ['lamp', 'Lamps', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0], ['show', 'Show', 0, 1, 1, 0], ...bare('bokeh')],
+    tips: { hour: 'The time of day. Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Where the camera stands.', show: 'Frame, or the blur map: black is sharp, white is a full disc.' } },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js', gpu: true, knobs: [
