@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SHOWCASE_IDS, SPACE_TRIO_IDS, SPACE_TRIO_UNTIL, spaceTrioOpen, spaceTrioDue, createRerollLimiter, localDay } from '../shared/menu/controls.js';
+import { SHOWCASE_IDS, SPACE_TRIO_IDS, SPACE_TRIO_UNTIL, spaceTrioOpen, spaceTrioDue, createRerollLimiter, localDay, evenDeal } from '../shared/menu/controls.js';
 
 function storage() {
   const values = new Map();
@@ -20,6 +20,11 @@ test('the showcase fills two dials without repetition, plus the rare Sonder', ()
     assert.notEqual(toys[id].number, null, `${id} is on the main shelf`);
     assert.notEqual(toys[id].archive, true, `${id} is not archived`);
   }
+});
+
+test('the even deal ends with the year', () => {
+  assert.equal(evenDeal(new Date(2026, 11, 31, 23)), true);
+  assert.equal(evenDeal(new Date(2027, 0, 1)), false);
 });
 
 test('localDay uses the local calendar date', () => {

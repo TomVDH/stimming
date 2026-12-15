@@ -20,6 +20,13 @@ export function spaceTrioDue(now: Date, roll: number): boolean {
   return spaceTrioOpen(now) && roll < SPACE_TRIO_CHANCE;
 }
 
+// Until this day every toy deals alike: no rares, no tiers, no trio (Tom, 2026-12-15).
+export const EVEN_DEAL_UNTIL = '2027-01-01';
+
+export function evenDeal(now: Date): boolean {
+  return localDay(now) < EVEN_DEAL_UNTIL;
+}
+
 interface DayStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;

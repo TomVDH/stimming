@@ -34,6 +34,10 @@ function spaceTrioOpen(now) {
 function spaceTrioDue(now, roll) {
   return spaceTrioOpen(now) && roll < SPACE_TRIO_CHANCE;
 }
+const EVEN_DEAL_UNTIL = "2027-01-01";
+function evenDeal(now) {
+  return localDay(now) < EVEN_DEAL_UNTIL;
+}
 const REROLL_KEY = "stimming.reroll.day";
 const REROLLS_PER_DAY = 5;
 function localDay(date) {
@@ -67,12 +71,14 @@ function createRerollLimiter(storage, unlimited = false, now = () => /* @__PURE_
   };
 }
 export {
+  EVEN_DEAL_UNTIL,
   REROLLS_PER_DAY,
   SHOWCASE_IDS,
   SPACE_TRIO_CHANCE,
   SPACE_TRIO_IDS,
   SPACE_TRIO_UNTIL,
   createRerollLimiter,
+  evenDeal,
   localDay,
   spaceTrioDue,
   spaceTrioOpen
