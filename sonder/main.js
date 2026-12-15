@@ -10,11 +10,12 @@ import '../shared/flashguard-three.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as rest, pixelRatio, onQuality, quality, reduced, onReducedChange } from '../shared/stim.js';
 import { loadWatch } from '../shared/loadwatch.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { bloomPass, bokehPass, filmGrade } from '../shared/three-post.js';
 import { moduleRows, readRows } from '../shared/devrows.js';
@@ -416,7 +417,7 @@ const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- three ---------- */
 let output = null;
-let renderer = null, composer = null, bloom = null, grade = null, scene = null, camera = null, sky = null, field = null, hemi = null, moon = null;
+let renderer = null, composer = null, bloom = null, grade = null, fxaa = null, scene = null, camera = null, sky = null, field = null, hemi = null, moon = null;
 /** @type {ReturnType<typeof makeLife> | null} */
 let life = null;
 /** @type {ReturnType<typeof makeEggs> | null} */
@@ -484,8 +485,10 @@ function build() {
   street = makeStreet({ group: field.near[0].group, half: [pod.w / 2, pod.d / 2], mid: [pod.cx, pod.cz] });
   scene.add(street.group);
   composer.addPass(new RenderPass(scene, camera));
-  dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera);
+  dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera, { samples: 64 });
   composer.addPass(dof);
+  // A pixel of Inf or NaN (half floats, some Windows drivers) must not reach the blur, the grade or the film: scrub it here, once.
+  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; ${FLASHGUARD} void main() { vec4 t = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fgSafe(t.rgb), t.a); }` }));
   bloom = bloomPass(THREE, UnrealBloomPass, { strength: LOOK.bloom, radius: 0.55, threshold: LOOK.threshold, renderer, dirt: 0.6 });
   composer.addPass(bloom);
   grade = filmGrade(THREE, ShaderPass, { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: LOOK.grain });
@@ -493,8 +496,9 @@ function build() {
   // The shared tone curve: ACES, then sRGB and a dither against bands.
   output = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uCurve: { value: LOOK.curve } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: OUTPUT_FS });
   composer.addPass(output);
-  // Room interiors are drawn in a shader, so MSAA misses their edges.
-  composer.addPass(new SMAAPass(1, 1));
+  // Room interiors are drawn in a shader, so MSAA would miss their edges: FXAA smooths the finished picture.
+  fxaa = new ShaderPass(FXAAShader);
+  composer.addPass(fxaa);
 }
 function seeded(seed) {
   let a = seed >>> 0;
@@ -639,9 +643,11 @@ function place(dt, snap) {
   // A real lens: the blur circle at infinity, as a share of the frame's height.
   // Past 250 mm the blur stops growing, so a zoomed picture stays sharp.
   const f = Math.min(36 * CAM.dist / VIEW.span / 1000, 0.25), at = Math.max(20, FOCUS.at + CAM.focus);
-  dof.enabled = FOCUS.on !== 'all' && CAM.bokeh > 0;
+  const ap = CAM.bokeh * f * f / (CAM.stop * (at - f)) / (0.036 * H / W) / 2;
+  // A lens that blurs under a pixel (with room for what stands nearer than the focus) needs no pass.
+  dof.enabled = FOCUS.on !== 'all' && CAM.bokeh > 0 && ap * H * renderer.getPixelRatio() * 3 > 0.6;
   dof.look(Math.round(CAM.blades), CAM.punch);
-  dof.set(at, CAM.bokeh * f * f / (CAM.stop * (at - f)) / (0.036 * H / W) / 2);
+  dof.set(at, ap);
   return Math.abs(HAND.px - VIEW.px) + Math.abs(HAND.py - VIEW.py) > 0.01 || Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01 || Math.abs(spanOf() - VIEW.span) > 0.01;
 }
 // Slow-frame rungs: 1 and 2 take pixels, 3 takes detail. Film keeps its beat on all of them.
@@ -658,6 +664,7 @@ function resize() {
   composer.setPixelRatio(pr);
   composer.setSize(W, H);
   grade.uniforms.uRes.value.set(W * pr, H * pr);
+  fxaa.uniforms.resolution.value.set(1 / (W * pr), 1 / (H * pr));
   camera.aspect = W / H;
   field.tier(tierNow());
   sky.u.uClouds.value = tierNow() === 'low' ? 0 : 1;
