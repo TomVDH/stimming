@@ -1645,13 +1645,29 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
  */
 export const ROOM_FAR = /* glsl */`
 ${ROOM_COMMON}
+// The windows of one far room share one seed: its first column's.
+float rmFarSeed(vec4 slot, vec2 id) {
+  return rmHash(vec2(slot.x + id.x - rmShape(slot, id.x, id.y).x, slot.y + id.y)) * 97.0;
+}
+// A far room's colour: lamps, then shades and curtains that tint the light.
+vec3 rmFarTint(float kind, float seed) {
+  vec3 c = rmTint(kind, seed);
+  if (kind > 2.5) return c;
+  float a = rmHash(vec2(seed, 43.9)), b = rmHash(vec2(seed, 47.3));
+  // Half keep their lamp; the rest turn amber, daylight, cloth-tinted or coloured.
+  if (a < 0.5) return c;
+  if (a < 0.66) return rmKelvin(b < 0.6 ? 0.0 : 1.0);
+  if (a < 0.78) return rmKelvin(b < 0.5 ? 5.0 : 6.0) * 0.85;
+  if (a < 0.93) return c * (b < 0.3 ? vec3(1.0, 0.62, 0.6) : b < 0.55 ? vec3(0.8, 1.05, 0.75) : b < 0.8 ? vec3(0.7, 0.95, 1.5) : vec3(1.05, 0.95, 0.5));
+  return mix(c, rmAccent(b), 0.7);
+}
 // A far room's light with no glass mask: it lights the slab edge above it.
 vec3 rmFarLight(vec2 cell, vec4 slot) {
   vec2 id = floor(cell);
   if (id.x < 0.0 || id.y < 0.0 || id.x >= slot.z || id.y >= slot.w) return vec3(0.0);
   vec4 room = rmFetch(slot, id.x, id.y);
-  float seed = rmHash(vec2(slot.x + id.x, slot.y + id.y)) * 97.0;
-  return rmTint(room.x, seed) * (room.x > 0.5 ? room.w : 0.0) * (0.15 + 0.6 * rmHash(vec2(seed, 21.7)));
+  float seed = rmFarSeed(slot, id);
+  return rmFarTint(room.x, seed) * (room.x > 0.5 ? room.w : 0.0) * (0.15 + 0.6 * rmHash(vec2(seed, 21.7)));
 }
 vec4 rmFarWindow(vec2 cell, vec2 foot, vec4 slot) {
   vec2 id = floor(cell), q = fract(cell);
@@ -1661,14 +1677,15 @@ vec4 rmFarWindow(vec2 cell, vec2 foot, vec4 slot) {
   vec2 e = max(vec2(0.04), foot);
   float glass = smoothstep(0.08 - e.x, 0.08 + e.x, q.x) * smoothstep(0.92 + e.x, 0.92 - e.x, q.x) * smoothstep(0.05 - e.y, 0.05 + e.y, q.y) * smoothstep(0.86 + e.y, 0.86 - e.y, q.y);
   vec4 room = rmFetch(slot, id.x, id.y);
-  float seed = rmHash(vec2(slot.x + id.x, slot.y + id.y)) * 97.0;
+  float seed = rmFarSeed(slot, id);
   float lit = room.x > 0.5 ? room.w : 0.0;
   // Blinds and curtains dim a window, not black it.
-  vec3 near = rmTint(room.x, seed) * lit * (1.0 - 0.6 * max(room.y, room.z * 0.7)) * (0.15 + 0.6 * rmHash(vec2(seed, 21.7)));
+  vec3 near = rmFarTint(room.x, seed) * lit * (1.0 - 0.6 * max(room.y, room.z * 0.7)) * (0.15 + 0.6 * rmHash(vec2(seed, 21.7)));
   // Small on the screen, a window blurs into its neighbours' average.
   vec2 uv = (slot.xy + cell) / uRoomSize;
   vec4 avg = textureLod(tRooms, uv, log2(max(w, 1.0)));
-  vec3 far = vec3(1.0, 0.64, 0.33) * avg.a * uRoomK * (1.0 - 0.5 * avg.g) * 0.3;
+  // Each tower leans a little warmer or cooler.
+  vec3 far = mix(vec3(1.0, 0.56, 0.25), vec3(0.92, 0.74, 0.52), rmHash(slot.xy)) * avg.a * uRoomK * (1.0 - 0.5 * avg.g) * 0.3;
   float k = smoothstep(0.35, 0.9, w);
   return vec4(mix(near * glass, far, k), mix(glass, 0.7, k));
 }
