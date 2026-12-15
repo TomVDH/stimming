@@ -838,6 +838,8 @@ try {
     stepDone();
     await rest();
   }
+  // The veil, the fall and the street compile behind the intro too, not at the first frame.
+  for (const o of [veil, precip.group, street.group]) await timed(renderer.compileAsync(o, camera, scene));
   // The new windows take the night's share at once.
   dirtyLook = true;
   life.tick(0);
