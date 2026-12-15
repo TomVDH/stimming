@@ -52,7 +52,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | Light changes: how often windows turn on and off. Window light |
 | How to play | "Tap a window to work its shutters." |
 | Settings | Focus (tower, neighbour, far towers, city, point), Light changes, Window light, then Quality and Reset |
-| Dev (`?dev`) | Save and reset, Tower (roof, viewer, Darken the rest), Slow TV, Time and weather, Night light (City glow, Sky light, Glass sheen, Room dimmer), Lens and blur, Picture, Film, Sky, Rain, Snow, Street |
+| Dev (`?dev`) | Save and reset, Tower (roof, viewer, Darken the rest), Slow TV, Time and weather, Night light (City glow, City glow on clouds, Sky light, Glass sheen, Room dimmer), Lens and blur, Picture, Film, Sky, Rain, Snow, Street |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -110,7 +110,7 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 | `precip.js` | 142 | Rain and snow |
 | `sound.js`, `sound/` | 91 | Five ambience loops, concert on demand |
 | `viewer.js`, `viewer.html` | 144 | Tower model viewer |
-| `sky.js` | 75 | Sky |
+| `sky.js` | 83 | Sky, with the cloud sheet from `shared/sky.js`, lit by the city; no clouds on the low tier |
 | `bench.js` | 68 | `?bench` timing table |
 | `pick.js` | 71 | Window picking |
 | `tv.js` | 53 | TV loops, armed after the first frame |
@@ -132,7 +132,7 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 
 ### Uniforms
 
-Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, sky light, glass sheen, room dimmer, bokeh size, stop, focus offset.
+Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, cloud cover, city glow on clouds, sky light, glass sheen, room dimmer, bokeh size, stop, focus offset.
 
 ## Sound
 

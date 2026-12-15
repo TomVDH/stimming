@@ -1,7 +1,7 @@
 // @ts-check
 // Sonder: the night sky over the towers.
 // The sky is shared/sky.js: skyAt() for the palette, SKY for the shader.
-// Sonder adds only the city's warm glow low on the horizon.
+// Sonder adds the city's warm glow, on the horizon and on the undersides of the clouds.
 import { Mesh, SphereGeometry, ShaderMaterial, BackSide, Vector3 } from 'three';
 import { SKY, skyAt } from '../shared/sky.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
@@ -20,8 +20,8 @@ void main() {
   gl_Position.z = gl_Position.w;
 }`;
 const FS = /* glsl */`
-uniform vec3 uSun, uMoon, uZen, uMid, uBand, uAnti, uGlow, uFogC;
-uniform float uStars, uNight, uT, uSolid;
+uniform vec3 uSun, uMoon, uZen, uMid, uBand, uAnti, uGlow, uFogC, uLit, uShade;
+uniform float uStars, uNight, uT, uSolid, uCover, uCloudGlow, uClouds;
 varying vec3 vD;
 ${SKY}
 void main() {
@@ -31,6 +31,9 @@ void main() {
   // The city's sodium glow sits low over the towers.
   float up = max(d.y, 0.0);
   c += uGlow * (exp(-up * 9.0) * 0.8 + exp(-up * 2.5) * 0.2);
+  // The cloud sheet: the city lights it from below, most over the near streets.
+  vec4 cl = skClouds(d, uSun, uT, uCover * uClouds, uLit, uShade);
+  c = mix(c, cl.rgb + uGlow * uCloudGlow * (0.45 + 0.55 * cl.a) * (0.5 + 0.5 * exp(-up * 3.0)), cl.a);
   // Below the horizon the haze takes over.
   c = mix(uFogC, c, smoothstep(-0.03, 0.04, d.y));
   // In the mirrored city, alpha 0 marks open sky.
@@ -47,6 +50,9 @@ export function makeSky(keep, U) {
   const u = {
     uSun: v(), uMoon: { value: new Vector3(0.55, 0.32, -0.77).normalize() }, uZen: v(), uMid: v(), uBand: v(), uAnti: v(), uGlow: v(),
     uFogC: U.uFogC, uStars: { value: 1 }, uNight: { value: 0 }, uT: { value: 0 }, uSolid: { value: 1 },
+    uLit: v(), uShade: v(), uCover: { value: 0 }, uCloudGlow: { value: 1 },
+    // 0 drops the clouds, on the low tier.
+    uClouds: { value: 1 },
   };
   const mesh = new Mesh(keep(new SphereGeometry(1, 32, 16)), keep(new ShaderMaterial({ vertexShader: VS, fragmentShader: pruneGLSL(FS), uniforms: u, side: BackSide, depthWrite: false, fog: false })));
   mesh.frustumCulled = false;
@@ -56,7 +62,7 @@ export function makeSky(keep, U) {
     /**
      * Sets the sky for a point in the night.
      * @param {number} n 0 dusk to 1 at 3 a.m.
-     * @param {{ glow: number, stars: number }} look
+     * @param {{ glow: number, stars: number, cover: number, cloudGlow: number }} look
      * @param {number} [hour] The clock hour, when it is not the night's own.
      * @returns {ReturnType<typeof skyAt>} The palette, for the lights.
      */
@@ -65,6 +71,8 @@ export function makeSky(keep, U) {
       u.uSun.value.fromArray(s.sun);
       u.uZen.value.fromArray(s.zen); u.uMid.value.fromArray(s.mid); u.uBand.value.fromArray(s.band); u.uAnti.value.fromArray(s.anti);
       u.uStars.value = s.stars * look.stars;
+      u.uLit.value.fromArray(s.cloudLit); u.uShade.value.fromArray(s.cloudShade);
+      u.uCover.value = look.cover; u.uCloudGlow.value = look.cloudGlow;
       // The navy night comes in once the blue hour has gone.
       u.uNight.value = Math.min(1, Math.max(0, (n - 0.1) / 0.4)) * 0.6;
       // Fewer lights late at night: a dimmer glow.
