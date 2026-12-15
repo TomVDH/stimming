@@ -2,7 +2,7 @@ import { UI_FPS } from '../ui-motion.js';
 import '../footsteps.js';
 import type { MenuToy, ToyData, SeriesData, GradientStop } from './types.js';
 import { menuLoading, fontsReady, firstWiggle } from './loading.js';
-import { SHOWCASE_IDS, SPACE_TRIO_IDS, spaceTrioOpen, spaceTrioDue, createRerollLimiter } from './controls.js';
+import { SHOWCASE_IDS, SPACE_TRIO_IDS, spaceTrioOpen, spaceTrioDue, evenDeal, createRerollLimiter } from './controls.js';
 // Signal Dial: the production Stimmings main menu.
 // Default view: twelve toys on a circular dial over an unblurred WebGL2 CRT, with top-left
 // interactive Stimmings wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
@@ -889,8 +889,9 @@ async function boot() {
     const byId = Object.fromEntries(CATALOGUE.map(t => [t.id, t]));
     // The Out there trio can share a deal while its window is open.
     // A Lab member deals from its Lab tile.
+    const EVEN = evenDeal(new Date());
     const TRIO: MenuToy[] = [];
-    for (const id of spaceTrioOpen(new Date()) ? SPACE_TRIO_IDS : []) {
+    for (const id of EVEN || spaceTrioOpen(new Date()) ? SPACE_TRIO_IDS : []) {
         const t = toysData[id];
         const tile = liveTiles.get(id) ?? labTiles.get(id);
         if (!t || !tile)
@@ -898,6 +899,9 @@ async function boot() {
         liveTiles.set(id, tile);
         byId[id] ??= { id, ...t, href: tile.getAttribute('href') || `${id}/index.html`, emblemUrl: t.emblem ? rootUrl(t.emblem) : '', ink: inkOf(t.accent || '') };
         TRIO.push(byId[id]);
+        // In an even deal each member stands alone in the pool.
+        if (EVEN && !ALL.includes(byId[id]))
+            ALL.push(byId[id]);
     }
     // Main-shelf toys come first by number, then Lab toys by name.
     const seriesToys = (k: string): MenuToy[] => [
@@ -916,11 +920,11 @@ async function boot() {
     const RARE_HAND = 0.15;
     const MINI_HAND = 0.35;
     
-    const isRare = (t: MenuToy) => RARE_STAGES.has(t?.stage ?? "");
+    const isRare = (t: MenuToy) => !EVEN && RARE_STAGES.has(t?.stage ?? "");
     
-    const isMini = (t: MenuToy) => MINI_STAGES.has(t?.stage ?? "");
+    const isMini = (t: MenuToy) => !EVEN && MINI_STAGES.has(t?.stage ?? "");
     
-    const oddsOf = (t: MenuToy) => t?.tier ? TIER_ODDS[t.tier] : UNTIERED_ODDS;
+    const oddsOf = (t: MenuToy) => EVEN ? 1 : t?.tier ? TIER_ODDS[t.tier] : UNTIERED_ODDS;
     injectSprite(document);
     const liveTitleEl = document.getElementById('title');
     const onnoEl = document.querySelector('.credit .onno');
@@ -1335,7 +1339,7 @@ async function boot() {
         if (pinId && byId[pinId])
             next.push(byId[pinId]);
         // A due deal holds the whole trio, each at a random slot.
-        const trioDue = TRIO.length === SPACE_TRIO_IDS.length && spaceTrioDue(new Date(), Math.random());
+        const trioDue = !EVEN && TRIO.length === SPACE_TRIO_IDS.length && spaceTrioDue(new Date(), Math.random());
         const trio = trioDue ? TRIO.filter(t => !next.includes(t)) : [];
         trioHand = new Set(trioDue ? TRIO : []);
         // A rare and a mini-rare each win a slot by chance, drawn by tier odds.
