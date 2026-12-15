@@ -38,7 +38,8 @@
     const share = 1 - Math.exp(-PULL * dt);
     for (const g of glides.values()) {
       // A glide gives way at once: to a page that locks, and to any scroll it did not make.
-      if ((g.el === root && root.classList.contains('ax-lock')) || Math.abs(posOf(g.el) - g.at) > 2) { glides.delete(g.el); continue; }
+      // The annex's own walk to its top (`ax-carry`) counts as a lock.
+      if ((g.el === root && (root.classList.contains('ax-lock') || root.classList.contains('ax-carry'))) || Math.abs(posOf(g.el) - g.at) > 2) { glides.delete(g.el); continue; }
       // The glide keeps its own exact position, since the browser may round what it shows.
       g.y += (g.to - g.y) * share;
       const done = Math.abs(g.to - g.y) < 0.5;
@@ -55,6 +56,8 @@
   const turn = (e, raw) => {
     const el = scrollerOf(e.target);
     if (!el) return;
+    // The annex walks the page to its top: a turn down waits, a turn up ends the walk.
+    if (el === root && root.classList.contains('ax-carry')) { e.preventDefault(); return; }
     const here = posOf(el), old = glides.get(el);
     const live = old && Math.abs(here - old.at) <= 2 ? old : null;
     // A turn adds to a glide that still runs; else it starts from where the page is.
