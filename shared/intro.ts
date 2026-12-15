@@ -53,7 +53,9 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)');
 // Every transition steps at 30 fps.
 const FPS = UI_FPS;
 const frames = (ms: number) => Math.max(1, Math.round((ms / 1000) * FPS));
-const wait = (n: number) => new Promise(r => setTimeout(r, (n * 1000) / FPS));
+// ?introslow=<n> plays the intro n times slower, for checks.
+const SLOW = Math.max(1, Number(new URLSearchParams(location.search).get('introslow')) || 1);
+const wait = (n: number) => new Promise(r => setTimeout(r, (n * 1000 * SLOW) / FPS));
 // A CSS cubic-bezier as a function of progress.
 const bezier = (x1: number, y1: number, x2: number, y2: number) => (t: number) => {
     const at = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
@@ -74,12 +76,12 @@ const settle = bezier(0.16, 1, 0.3, 1);
 const play = (el: Element, frame: (progress: number) => Keyframe, ms: number, ease = linear) => {
     const n = frames(ms);
     const keys = Array.from({ length: n + 1 }, (_, k) => ({ ...frame(ease(k / n)), offset: k / n }));
-    return el.animate(keys, { duration: (n * 1000) / FPS, easing: `steps(${n}, jump-end)`, fill: 'forwards' }).finished;
+    return el.animate(keys, { duration: (n * 1000 * SLOW) / FPS, easing: `steps(${n}, jump-end)`, fill: 'forwards' }).finished;
 };
 // Discrete keyframes, one per film frame; the last one holds.
 const keys = (el: Element, list: Keyframe[]) => {
     const n = list.length - 1;
-    return el.animate(list.map((k, i) => ({ ...k, offset: i / n })), { duration: (n * 1000) / FPS, easing: `steps(${n}, jump-end)`, fill: 'forwards' }).finished;
+    return el.animate(list.map((k, i) => ({ ...k, offset: i / n })), { duration: (n * 1000 * SLOW) / FPS, easing: `steps(${n}, jump-end)`, fill: 'forwards' }).finished;
 };
 const pct = (v: number) => `${(100 * v).toFixed(2)}%`;
 /* ---------- load progress ---------- */
@@ -410,6 +412,71 @@ const REVEAL: Record<string, Reveal> = {
             await wait(Math.max(0, frames(T.unfurl) - ARRIVE_FRAMES));
         },
     },
+    // The five below match the trial entry flashes, name for name.
+    // A line shows as a white box with dark text while it lands.
+    slam: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        // The line drops from above and lands still.
+        open: async el => {
+            el.style.clipPath = 'none';
+            el.classList.add('is-wipe');
+            await keys(el, [{ transform: 'translateY(-0.5em) scale(1.35)' }, { transform: 'translateY(-0.2em) scale(1.14)' }, { transform: 'none' }, { transform: 'none' }, { transform: 'none' }, { transform: 'none' }]);
+            el.classList.remove('is-wipe');
+        },
+    },
+    shutter: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        // A white band, as wide as the screen, shuts to the line's box.
+        open: async el => {
+            el.classList.add('is-wipe', 'is-band');
+            await play(el, p => ({ clipPath: `inset(-0.18em calc(${(-100 * (1 - p)).toFixed(1)}cqw - 0.18em))` }), fr(6), accel);
+            el.classList.replace('is-band', 'is-ink');
+            await wait(2);
+            el.classList.remove('is-wipe', 'is-ink');
+        },
+    },
+    strobe: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        // The line blinks white and ink as it closes in.
+        open: async el => {
+            el.style.clipPath = 'none';
+            const beats: [string, number][] = [['is-wipe', 1.25], ['', 0], ['is-wipe is-ink', 1.12], ['', 0], ['is-wipe', 1.04], ['is-wipe is-ink', 1]];
+            for (const [cls, k] of beats) {
+                el.classList.remove('is-wipe', 'is-ink');
+                el.style.visibility = cls ? '' : 'hidden';
+                if (cls)
+                    el.classList.add(...cls.split(' '));
+                if (k)
+                    el.style.transform = k === 1 ? '' : `scale(${k})`;
+                await wait(1);
+            }
+            el.classList.remove('is-wipe', 'is-ink');
+        },
+    },
+    slats: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        // Lines run in as bars, from the left and the right in turn.
+        open: async el => {
+            const k = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0, from = k % 2 ? 100 : -100;
+            el.style.clipPath = 'none';
+            el.classList.add('is-wipe');
+            await play(el, p => ({ transform: `translateX(${(from * (1 - p)).toFixed(2)}cqw)` }), fr(5), settle);
+            el.classList.add('is-ink');
+            await wait(1);
+            el.classList.remove('is-wipe', 'is-ink');
+        },
+    },
+    burst: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        // The line grows from a point to size; a white outline leaves it.
+        open: async el => {
+            el.style.clipPath = 'none';
+            el.classList.add('is-wipe');
+            const ring = (off: number, on = true) => ({ outline: `0.1em solid ${on ? '#fff' : 'transparent'}`, outlineOffset: `${off}em` });
+            await keys(el, [{ transform: 'scale(0.3)', ...ring(0) }, { transform: 'scale(0.75)', ...ring(0.3) }, { transform: 'none', ...ring(0.7) }, { transform: 'none', ...ring(1) }, { transform: 'none', ...ring(1.3) }, { transform: 'none', ...ring(1.3, false) }]);
+            el.classList.remove('is-wipe');
+        },
+    },
     punch: {
         shut: { clipPath: 'inset(0 0 100% 0)' },
         open: (el, T) => {
@@ -486,11 +553,555 @@ function blockBox(text: HTMLElement, R: DOMRect) {
 // It runs before the flash, so the logo holds its point through every beat.
 // The copy starts at full size and shrinks only when the block cannot fit.
 // The layouts that wrap the lines in one column; INNER keeps the logo inside it.
-const WRAPS = ['row', 'line', 'plate', 'band', 'bleed', 'spine', 'frame', 'split', 'seal', 'bookends'], INNER = ['plate', 'spine', 'frame', 'bookends'];
+const WRAPS = ['row', 'plate', 'band', 'bleed', 'spine', 'frame', 'split', 'seal', 'bookends', 'foot', 'masthead', 'crash', 'flood', 'brick', 'eave', 'straddle', 'counter', 'letterhead', 'flag', 'pillars', 'coin', 'starboard', 'horizon', 'spread', 'tab', 'flip', 'quad', 'tape', 'teletype'], INNER = ['plate', 'spine', 'frame', 'bookends', 'foot', 'masthead', 'flood', 'eave', 'flag', 'coin', 'starboard', 'spread', 'tab', 'tape', 'teletype'];
+// ROLL is the one public rotation; a new layout joins it only on Tom's word.
 // The layout roll (Tom, 2026-12-14): five days, to the end of 19 December, local time.
-const ROLL = ['line', 'plate', 'band', 'bleed', 'spine', 'frame', 'split', 'seal', 'bookends', 'crest', 'monument'];
+const ROLL = ['plate', 'band', 'bleed', 'spine', 'frame', 'split', 'seal', 'bookends', 'crest', 'monument'];
 const ROLL_UNTIL = new Date(2026, 11, 20).getTime();
-const FREE = ['split', 'bleed', 'seal', 'spine', 'frame', 'bookends'];
+// The layout groups (Tom, 2026-12-14); a highlight layout also sits in one of the other two.
+const GROUPS: Record<string, string[]> = {
+    highlight: ['band', 'bleed', 'split', 'seal', 'spine', 'masthead', 'crash', 'flood', 'eave', 'straddle', 'letterhead', 'flag', 'pillars', 'board', 'horizon', 'tab', 'tape', 'quad'],
+    off: ['plate', 'bleed', 'spine', 'frame', 'split', 'foot', 'masthead', 'flood', 'eave', 'straddle', 'counter', 'letterhead', 'starboard', 'tab', 'quad'],
+    centre: ['band', 'seal', 'bookends', 'crest', 'monument', 'echo', 'crash', 'signoff', 'watermark', 'twin', 'brick', 'flag', 'pillars', 'pattern', 'coin', 'podium', 'overlap', 'swap', 'board', 'horizon', 'spread', 'tape', 'flip', 'raster'],
+    // Trad: the centred column, refreshed.
+    trad: ['signoff', 'watermark', 'twin', 'podium', 'overlap', 'swap'],
+    // Fabled: free readings of Signal Stim.
+    fabled: ['echo', 'crash', 'flood', 'flag', 'pillars', 'pattern', 'coin', 'tape', 'flip', 'quad', 'raster', 'live', 'flap', 'lens', 'scanner', 'slice', 'teletype', 'trail'],
+};
+const FREE = ['split', 'bleed', 'seal', 'spine', 'frame', 'bookends', 'foot', 'masthead', 'crash', 'flood', 'eave', 'straddle', 'counter', 'letterhead', 'flag', 'pillars', 'brick', 'starboard', 'horizon', 'spread', 'tab', 'quad', 'teletype'];
+// Splits a line's own text into letter boxes, one group a word.
+function letters(el: HTMLElement) {
+    const node = [...el.childNodes].find(n => n.nodeType === 3 && (n.textContent || '').trim());
+    if (!node)
+        return;
+    const frag = document.createDocumentFragment();
+    for (const word of (node.textContent || '').trim().split(/\s+/)) {
+        const w = Object.assign(document.createElement('span'), { className: 'intro-w' });
+        for (const ch of word)
+            w.append(Object.assign(document.createElement('span'), { className: 'intro-ch', textContent: ch }));
+        frag.append(w);
+    }
+    node.replaceWith(frag);
+}
+// The menu's icon modules and Flap read the pinned GSAP global.
+const GSAP_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/';
+const script = (src: string) => new Promise<void>((ok, no) => {
+    document.head.append(Object.assign(document.createElement('script'), { src, onload: () => ok(), onerror: () => no(new Error(src)) }));
+});
+let gsapUp: Promise<any> | null = null;
+const loadGsap = () => (gsapUp ||= ((globalThis as any).gsap ? Promise.resolve() : script(GSAP_CDN + 'gsap.min.js'))
+    .then(() => script(GSAP_CDN + 'MorphSVGPlugin.min.js').catch(() => { })).then(() => (globalThis as any).gsap));
+const snap = (v: number, s: number) => Math.round(v / s) * s;
+// The exit calls liveOff, so no ticker outlives the intro.
+let liveOff: (() => void) | null = null;
+// Live: the toy's menu icon plays in full colour; the pointer drives it.
+async function live(root: HTMLElement, id: string) {
+    try {
+        const [m] = await Promise.all([import(new URL(`./menu/icons/${id}.js`, import.meta.url).href), loadGsap()]);
+        const badge = root.querySelector<HTMLElement>('.intro-badge');
+        if (!badge || !root.isConnected)
+            return;
+        const host = Object.assign(document.createElement('span'), { className: 'toy intro-live', id });
+        host.innerHTML = '<span class="obj"><svg aria-hidden="true"></svg></span>';
+        const svg = host.querySelector('svg')!;
+        for (const [k, v] of Object.entries(m.attrs || { viewBox: '0 0 128 128' }))
+            svg.setAttribute(k, String(v));
+        svg.innerHTML = m.markup || '';
+        // The menu frames an icon to its data-box.
+        const box = svg.dataset.box?.split(' ').map(Number);
+        if (box) {
+            const side = Math.max(box[2], box[3]) * 128 / 110;
+            svg.setAttribute('viewBox', `${box[0] + box[2] / 2 - side / 2} ${box[1] + box[3] / 2 - side / 2} ${side} ${side}`);
+        }
+        badge.append(host);
+        const toy = m.draw?.(svg) || {};
+        svg.classList.add('live');
+        root.classList.add('has-live');
+        // The whole screen maps onto the icon's box.
+        const at = (e: PointerEvent) => {
+            const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal, c = (t: number) => Math.min(1, Math.max(0, t));
+            return [v.x + c((e.clientX - r.left) / r.width) * v.width, v.y + c((e.clientY - r.top) / r.height) * v.height];
+        };
+        const loop = toy.enter ? null : toy.play?.();
+        toy.enter?.(null);
+        const move = (e: PointerEvent) => toy.move?.(at(e));
+        // The intro lets the pointer through, so the window hears it.
+        addEventListener('pointermove', move);
+        liveOff = () => {
+            removeEventListener('pointermove', move);
+            toy.leave?.();
+            loop?.kill();
+            toy.rest?.();
+        };
+    }
+    catch (err) {
+        // The mask emblem stays when the icon cannot load.
+        console.warn('intro live icon', err);
+    }
+}
+// Flap: each letter box runs through glyphs, 15 a second, then lands.
+async function flap(name: HTMLElement) {
+    const gsap = await loadGsap().catch(() => null);
+    if (!gsap)
+        return;
+    const GL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const spin = (ch: HTMLElement, turns: number, delay = 0) => {
+        if (ch.classList.contains('is-spin'))
+            return;
+        const end = (ch.dataset.c ||= ch.textContent || ''), o = { k: 0 };
+        let last = -1;
+        ch.classList.add('is-spin');
+        gsap.to(o, {
+            k: turns, duration: turns / 15, delay, ease: `steps(${turns})`,
+            onUpdate: () => {
+                if (o.k === last)
+                    return;
+                last = o.k;
+                ch.textContent = GL[Math.floor(Math.random() * GL.length)];
+            },
+            onComplete: () => {
+                ch.textContent = end;
+                ch.classList.remove('is-spin');
+            },
+        });
+    };
+    name.querySelectorAll<HTMLElement>('.intro-ch').forEach((ch, i) => {
+        spin(ch, 8 + 3 * i, 0.4);
+        ch.addEventListener('pointerenter', () => spin(ch, 7));
+    });
+}
+// Stacked copies of the name; --k numbers them from the top copy.
+function copies(name: HTMLElement, n: number) {
+    const t = name.textContent || '';
+    name.setAttribute('aria-label', t);
+    for (let k = 0; k < n; k++) {
+        const c = Object.assign(document.createElement('span'), { className: 'intro-cut', textContent: t });
+        c.setAttribute('aria-hidden', 'true');
+        c.style.setProperty('--k', String(k));
+        name.append(c);
+    }
+}
+// The animated layouts: each one moves in steps, or on the pointer only.
+// Dress: the letters and copies an animated layout needs; nothing moves yet.
+function dress(root: HTMLElement, layout: string, name: HTMLElement) {
+    if (layout === 'flap' || layout === 'teletype') {
+        name.setAttribute('aria-label', name.textContent || '');
+        letters(name);
+        name.querySelectorAll<HTMLElement>('.intro-ch').forEach((ch, i, all) => {
+            ch.style.setProperty('--i', String(i));
+            root.style.setProperty('--n', String(all.length));
+        });
+    }
+    if (layout === 'teletype')
+        name.parentElement?.querySelectorAll<HTMLElement>(':scope > :not(.intro-name, .intro-badge)').forEach((el, k) => el.style.setProperty('--k', String(k)));
+    if (layout === 'slice')
+        copies(name, 3);
+    if (layout === 'trail')
+        copies(name, 5);
+}
+function animate(root: HTMLElement, layout: string, name: HTMLElement, id: string) {
+    dress(root, layout, name);
+    const still = RM.matches;
+    // The intro lets the pointer through, so the window hears it.
+    const on = (fn: (e: PointerEvent, R: DOMRect) => void, leave = () => { }) => {
+        const off = () => {
+            removeEventListener('pointermove', move);
+            document.documentElement.removeEventListener('pointerleave', leave);
+        };
+        const move = (e: PointerEvent) => (root.isConnected ? fn(e, root.getBoundingClientRect()) : off());
+        addEventListener('pointermove', move);
+        document.documentElement.addEventListener('pointerleave', leave);
+    };
+    if (still)
+        return;
+    if (layout === 'live')
+        void live(root, id);
+    if (layout === 'flap')
+        void flap(name);
+    // Lens: the white box leaves the logo and follows the pointer on a grid.
+    if (layout === 'lens') {
+        const lens = Object.assign(document.createElement('i'), { className: 'intro-lens' });
+        root.append(lens);
+        on((e, R) => {
+            const c = lens.offsetWidth / 2;
+            root.classList.add('is-lens');
+            lens.style.translate = `${snap(e.clientX - R.left - c, c)}px ${snap(e.clientY - R.top - c, c)}px`;
+        }, () => root.classList.remove('is-lens'));
+    }
+    // Scanner: a white bar steps down the screen; the pointer takes it over.
+    if (layout === 'scanner') {
+        const bar = Object.assign(document.createElement('i'), { className: 'intro-sweep' });
+        root.append(bar);
+        on((e, R) => {
+            const h = bar.offsetHeight;
+            bar.style.animation = 'none';
+            bar.style.translate = `0 ${snap(e.clientY - R.top - h / 2, h / 2)}px`;
+        }, () => {
+            bar.style.animation = '';
+            bar.style.translate = '';
+        });
+    }
+    // Slice: the pointer's x sets how far the three cuts stand apart.
+    if (layout === 'slice')
+        on((e, R) => name.style.setProperty('--sx', `${snap(((e.clientX - R.left) / R.width - 0.5) * 0.8, 0.1).toFixed(2)}em`));
+    // Trail: the copies fan out away from the pointer, in 2 px steps.
+    if (layout === 'trail')
+        on(e => {
+            const r = name.getBoundingClientRect(), q = (v: number) => snap(Math.max(-16, Math.min(16, v / 30)), 2);
+            name.style.setProperty('--ex', `${-q(e.clientX - r.left - r.width / 2)}px`);
+            name.style.setProperty('--ey', `${-q(e.clientY - r.top - r.height / 2)}px`);
+        });
+}
+// The test strip (?introlayout): steps the toy and the layout, strips the Dutch lines.
+// It holds the intro until Start; H hides the strip.
+// Shape: the DOM a layout needs, built from the plain lines.
+function shape(text: HTMLElement, layout: string, info: any, bare: boolean) {
+    const nameEl = text.querySelector<HTMLElement>('.intro-name'), nl = text.querySelector<HTMLElement>('.intro-nl');
+    // A wrapped layout holds its lines in one column.
+    if (WRAPS.includes(layout)) {
+        const col = Object.assign(document.createElement('div'), { className: 'intro-lines' });
+        col.append(...Array.from(text.children).filter(el => INNER.includes(layout) || !el.matches('.intro-emblem, .intro-badge')));
+        text.append(col);
+    }
+    if (!nameEl || !info)
+        return;
+    if (layout === 'coin')
+        coin(nameEl, info.name, (!bare && info.nl) || info.name);
+    if (layout === 'board' || layout === 'spread')
+        letters(nameEl);
+    if (nl && layout === 'spread')
+        letters(nl);
+    if (layout === 'tape') {
+        tape(nameEl, info.name);
+        if (nl && info.nl)
+            tape(nl, info.nl);
+    }
+}
+interface ThumbKit { snap: HTMLElement; T: Timing; info: any; bare: boolean; }
+let thumbKit: ThumbKit | null = null;
+// A thumb is the intro at 960 by 600, built and fitted, then drawn at an eighth.
+function thumb(kit: ThumbKit, real: HTMLElement, layout: string, view: HTMLElement, bg = real.dataset.bg || '') {
+    const mini = Object.assign(document.createElement('div'), { className: 'intro is-live intro-thumb' });
+    mini.style.cssText = real.style.cssText;
+    for (const k of ['look', 'variety'])
+        if (real.dataset[k])
+            mini.dataset[k] = real.dataset[k];
+    if (layout)
+        mini.dataset.layout = layout;
+    if (bg && bg !== 'none')
+        mini.dataset.bg = bg;
+    const text = kit.snap.cloneNode(true) as HTMLElement, name = text.querySelector<HTMLElement>('.intro-name'), emb = text.querySelector<HTMLElement>('.intro-emblem');
+    mini.append(text);
+    view.append(mini);
+    shape(text, layout, kit.info, kit.bare);
+    if (name && kit.info)
+        dress(mini, layout, name);
+    if (emb) {
+        const badge = Object.assign(document.createElement('span'), { className: 'intro-badge' });
+        emb.before(badge);
+        badge.append(emb);
+    }
+    text.querySelector<HTMLElement>('.intro-lines')?.append(...text.querySelectorAll<HTMLElement>(':scope > .acc, :scope > .intro-snd'));
+    text.style.opacity = '1';
+    text.classList.add('is-lines');
+    // The fit measures the full-size box; the scale comes after it.
+    fitIntro(mini, kit.T);
+    placeBlock(mini);
+    mini.style.transform = 'scale(0.125)';
+}
+// ?introflash=<name or number> plays a trial entry flash; no public page plays one.
+const FLASHES = ['slam', 'shutter', 'strobe', 'slats', 'burst'];
+// The backgrounds: the toy's ink behind the lines. ?introbg=<name or number> picks one.
+const BGS = ['wash', 'floor', 'spot', 'corner', 'steps'];
+// The base: what a page plays when its address names nothing.
+// flash: '' is Pop, the box that blows up and snaps. text: '' follows the flash. bg: '' is none.
+// Shutter is the base flash (Tom, 2026-12-14).
+const BASE = { flash: 'shutter', text: '', bg: '' };
+const named = (list: string[], q: string) => (list.includes(q) ? q : list[Number(q) - 1] || '');
+function entryFlash() {
+    const q = new URLSearchParams(location.search).get('introflash') || '';
+    return q === 'pop' ? null : named(FLASHES, q) || named(FLASHES, BASE.flash) || null;
+}
+function introBg() {
+    const q = new URLSearchParams(location.search).get('introbg') || '';
+    return q === 'none' ? '' : named(BGS, q) || named(BGS, BASE.bg);
+}
+// ?introtext=<name> picks the lines' flash; base keeps the variety's own.
+// With ?introflash alone, the lines match the icon flash.
+function textFlashName() {
+    const q = new URLSearchParams(location.search).get('introtext') || '';
+    return q === 'base' ? null : named(FLASHES, q) || named(FLASHES, BASE.text) || entryFlash();
+}
+interface Entry { root: HTMLElement; badge: HTMLElement; box: (on: boolean) => void; T: Timing; }
+interface Spot { x: number; y: number; w: number; h: number; W: number; H: number; }
+// The logo box, in the intro's own pixels.
+const spot = (root: HTMLElement, badge: HTMLElement): Spot => {
+    const a = root.getBoundingClientRect(), b = badge.getBoundingClientRect();
+    return { x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height, W: a.width, H: a.height };
+};
+// A flash part sits under the lines; r places it over the logo box.
+const fxPart = (root: HTMLElement, cls: string, r?: { x: number; y: number; w: number; h: number }) => {
+    const el = Object.assign(document.createElement('i'), { className: `intro-fx ${cls}` });
+    if (r)
+        Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    root.append(el);
+    return el;
+};
+const fr = (n: number) => (n * 1000) / FPS;
+// Outlines in the toy's ink leave the box and grow.
+const echo = (root: HTMLElement, r: Spot, sizes: number[], n: number) => sizes.forEach((to, k) => {
+    const el = fxPart(root, 'intro-fx-ring', r);
+    play(el, p => ({ transform: `scale(${(1 + (to - 1) * p).toFixed(3)})`, opacity: p < 1 ? 1 : 0 }), fr(n + 2 * k), settle).then(() => el.remove());
+});
+// Each flash ends with the white box on, at size, with no transform.
+const ENTRY: Record<string, (c: Entry) => Promise<void>> = {
+    // Slam: the glass goes white, the box drops in three sizes and lands.
+    async slam({ root, badge, box, T }) {
+        const s = Number(popFit(root, badge, T.popScale)), r = spot(root, badge), glass = fxPart(root, 'intro-fx-glass');
+        box(true);
+        badge.style.transform = `scale(${s})`;
+        await wait(1);
+        glass.remove();
+        await wait(2);
+        for (const k of [0.66, 0.33]) {
+            badge.style.transform = `scale(${(s ** k).toFixed(3)})`;
+            await wait(1);
+        }
+        badge.classList.add('is-stamp');
+        echo(root, r, [1.7, 2.6], 6);
+        // The box lands at size and stays still (Tom, 2026-12-14).
+        badge.style.transform = '';
+    },
+    // Shutter: a white screen shuts to a band, then to the box; ink trails it.
+    async shutter({ root, badge, box }) {
+        const r = spot(root, badge), b = r.H - r.y - r.h, right = r.W - r.x - r.w;
+        const ink = fxPart(root, 'intro-fx-glass is-ink'), white = fxPart(root, 'intro-fx-glass');
+        box(true);
+        const shut = async (el: HTMLElement, lag: number) => {
+            await wait(2 + lag);
+            await play(el, p => ({ clipPath: `inset(${(r.y * p).toFixed(1)}px 0 ${(b * p).toFixed(1)}px 0)` }), fr(5), accel);
+            await wait(1);
+            await play(el, p => ({ clipPath: `inset(${r.y}px ${(right * p).toFixed(1)}px ${b}px ${(r.x * p).toFixed(1)}px)` }), fr(5), accel);
+            el.remove();
+        };
+        await Promise.all([shut(white, 0), shut(ink, 2)]);
+    },
+    // Strobe: the box blinks white and ink as it closes in.
+    async strobe({ root, badge, box, T }) {
+        const s = Number(popFit(root, badge, T.popScale));
+        box(true);
+        const beats: [number, string][] = [[s, 'w'], [0, ''], [s ** 0.6, 'i'], [0, ''], [s ** 0.3, 'w'], [0, ''], [1, 'i'], [1, 'i']];
+        for (const [k, ink] of beats) {
+            badge.style.visibility = ink ? '' : 'hidden';
+            badge.classList.toggle('is-inkbox', ink === 'i');
+            if (k)
+                badge.style.transform = `scale(${k.toFixed(3)})`;
+            await wait(1);
+        }
+        badge.classList.remove('is-inkbox');
+        badge.style.transform = '';
+    },
+    // Slats: six bars run in from both sides and stack into the box.
+    async slats({ root, badge, box }) {
+        const r = spot(root, badge), n = 6, h = r.h / n;
+        // The emblem stays dark, so the bars cut it out as they land.
+        badge.classList.add('is-flash');
+        const bars = Array.from({ length: n }, (_, k) => {
+            const el = fxPart(root, `intro-fx-slat${k % 3 === 1 ? ' is-ink' : ''}`, { x: r.x, y: r.y + k * h, w: r.w, h: h + 0.5 });
+            const from = (k % 2 ? 1 : -1) * r.W;
+            el.style.transform = `translateX(${from}px)`;
+            return { el, run: wait(k).then(() => play(el, p => ({ transform: `translateX(${(from * (1 - p)).toFixed(1)}px)` }), fr(5), settle)) };
+        });
+        await Promise.all(bars.map(b => b.run));
+        await wait(2);
+        box(true);
+        bars.forEach(b => b.el.remove());
+    },
+    // Burst: the box pops from a point; ink outlines and white rays fly out.
+    async burst({ root, badge, box }) {
+        const r = spot(root, badge), cx = r.x + r.w / 2, cy = r.y + r.h / 2, len = r.w * 0.5;
+        box(true);
+        badge.style.transform = 'scale(0.3)';
+        await wait(1);
+        echo(root, r, [1.9, 3, 4.4], 7);
+        for (let k = 0; k < 8; k++) {
+            const el = fxPart(root, 'intro-fx-ray', { x: cx, y: cy - r.w * 0.03, w: len, h: r.w * 0.06 });
+            play(el, p => ({ transform: `rotate(${k * 45 + 22.5}deg) translateX(${(r.w * (0.8 + 1.6 * p)).toFixed(1)}px) scaleX(${(1 - p).toFixed(3)})` }), fr(8), settle).then(() => el.remove());
+        }
+        badge.style.transform = '';
+    },
+};
+function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean) {
+    const fab = GROUPS.fabled, order = ['stack', ...new Set([...GROUPS.trad, ...GROUPS.centre.filter(n => !fab.includes(n)), ...GROUPS.off.filter(n => !fab.includes(n)), ...fab])];
+    const group = fab.includes(layout) ? 'fabled' : GROUPS.trad.includes(layout) ? 'trad' : GROUPS.off.includes(layout) ? 'off centre' : GROUPS.centre.includes(layout) ? 'centre' : 'old column';
+    const bar = Object.assign(document.createElement('div'), { className: 'intro-test' });
+    bar.innerHTML = '<span><button data-t="-1" aria-label="Previous toy">&#9666;</button><b data-toy></b><button data-t="1" aria-label="Next toy">&#9656;</button></span>'
+        + '<button data-pick aria-expanded="false" aria-label="Pick a layout"><span data-lay></span> <i></i> &#9662;</button>'
+        + '<button data-fxpick aria-label="Pick a flash"><span data-fx></span> &#9662;</button><button data-bgpick aria-label="Pick a background"><span data-bg></span> &#9662;</button>'
+        + '<button data-text>Text</button><button data-bare>Bare</button><button data-again>Replay</button><button data-start>Start</button>';
+    // The layout name comes from the address, so it goes in as text.
+    const put = (sel: string, t: string) => { bar.querySelector(sel)!.textContent = t; };
+    put('[data-toy]', id);
+    put('[data-lay]', layout || 'stack');
+    put('i', group);
+    const fx = entryFlash() || 'pop', fxs = ['pop', ...FLASHES];
+    put('[data-fx]', `flash ${fx}`);
+    const bgNow = introBg() || 'none', bgs = ['none', ...BGS];
+    put('[data-bg]', `bg ${bgNow}`);
+    // Text: the lines match the icon flash.
+    const matched = new URLSearchParams(location.search).get('introtext') !== 'base';
+    bar.querySelector('[data-text]')!.setAttribute('aria-pressed', String(matched));
+    bar.querySelector('[data-bare]')!.setAttribute('aria-pressed', String(bare));
+    root.append(bar);
+    // Only a toy with every line is a test toy.
+    let ids: string[] = [];
+    void allToys().then(toys => {
+        ids = Object.entries(toys || {}).filter(([, t]: [string, any]) => t && t.nl && t.ipa && t.tag && t.tagNl && t.emblem && t.version && !t.archive).map(([k]) => k);
+        const b = bar.querySelector('[data-toy]');
+        if (b && toys?.[id]?.name)
+            b.textContent = toys[id].name;
+    });
+    const go = (toy: string, lay: string, b: boolean, f = fx, m = matched, g = bgNow) => {
+        const u = new URL(`../${toy}/`, location.href), q = new URLSearchParams(location.search);
+        q.set('introlayout', lay);
+        if (m)
+            q.delete('introtext');
+        else
+            q.set('introtext', 'base');
+        q.set('introflash', f);
+        q.set('introbg', g);
+        if (b)
+            q.set('introbare', '1');
+        else
+            q.delete('introbare');
+        u.search = q.toString();
+        location.href = u.href;
+    };
+    const step = (list: string[], cur: string, d: number) => list[(Math.max(list.indexOf(cur), d > 0 ? -1 : 0) + d + list.length) % list.length] || cur;
+    // The picker: every layout as a thumb, by group; it sits outside the intro.
+    // A thumb is an intro of its own, so the page's layout rules must not reach it.
+    const only = (n: string) => !fab.includes(n) && !GROUPS.trad.includes(n);
+    const laySets: [string, string[]][] = [['Old column', ['stack']], ['Trad', GROUPS.trad], ['Centre', GROUPS.centre.filter(only)], ['Off centre', GROUPS.off.filter(only)], ['Fabled', fab]];
+    let panel: HTMLElement | null = null, kind = '';
+    const pickBtn = bar.querySelector<HTMLElement>('[data-pick]')!;
+    // lay: layouts as thumbs. bg: this layout on each background. fx: names only.
+    const pick = (want: string) => {
+        const open = want !== '' && !(panel && kind === want);
+        panel?.remove();
+        panel = null;
+        kind = open ? want : '';
+        pickBtn.setAttribute('aria-expanded', String(kind === 'lay'));
+        if (!open)
+            return;
+        const sets: [string, string[]][] = want === 'lay' ? laySets : want === 'fx' ? [['Flash', fxs]] : [['Background', bgs]];
+        const cur = want === 'lay' ? layout || 'stack' : want === 'fx' ? fx : bgNow;
+        const box = panel = Object.assign(document.createElement('div'), { className: 'intro-pick' });
+        const todo: [string, HTMLElement][] = [];
+        for (const [label, names] of sets) {
+            box.append(Object.assign(document.createElement('h6'), { textContent: label }));
+            const grid = Object.assign(document.createElement('div'), { className: 'intro-pick-grid' });
+            for (const n of names) {
+                const cell = Object.assign(document.createElement('button'), { className: 'intro-pick-cell' }), view = document.createElement('span');
+                cell.dataset.lay = n;
+                if (want === 'fx')
+                    cell.classList.add('is-plain');
+                if (n === cur)
+                    cell.setAttribute('aria-current', 'true');
+                cell.append(view, Object.assign(document.createElement('b'), { textContent: n }));
+                grid.append(cell);
+                todo.push([n, view]);
+            }
+            box.append(grid);
+        }
+        box.addEventListener('click', e => {
+            const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-lay]');
+            const n = cell?.dataset.lay || '';
+            if (n && want === 'lay')
+                go(id, n, bare);
+            if (n && want === 'fx')
+                go(id, layout || 'stack', bare, n);
+            if (n && want === 'bg')
+                go(id, layout || 'stack', bare, fx, matched, n);
+        });
+        document.body.append(box);
+        box.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView({ block: 'center' });
+        // Four thumbs a frame keep the panel quick to open.
+        const draw = () => {
+            if (panel !== box || !thumbKit)
+                return;
+            for (const [n, view] of todo.splice(0, 4))
+                if (want === 'lay')
+                    thumb(thumbKit, root, n === 'stack' ? '' : n, view);
+                else if (want === 'bg')
+                    thumb(thumbKit, root, layout, view, n);
+            if (todo.length)
+                requestAnimationFrame(draw);
+        };
+        requestAnimationFrame(draw);
+    };
+    let start = () => { };
+    const held = new Promise<void>(r => { start = r; });
+    const act = (k: string) => {
+        if (k === 'pick' || k === 'fxpick' || k === 'bgpick' || k === 'shut')
+            pick(k === 'pick' ? 'lay' : k === 'fxpick' ? 'fx' : k === 'bgpick' ? 'bg' : '');
+        if (k === 't-1' || k === 't1')
+            go(step(ids, id, k === 't1' ? 1 : -1), layout || 'stack', bare);
+        if (k === 'l-1' || k === 'l1')
+            go(id, step(order, layout || 'stack', k === 'l1' ? 1 : -1), bare);
+        if (k === 'bare')
+            go(id, layout || 'stack', !bare);
+        if (k === 'f-1' || k === 'f1')
+            go(id, layout || 'stack', bare, step(fxs, fx, k === 'f1' ? 1 : -1));
+        if (k === 'again')
+            location.reload();
+        if (k === 'text')
+            go(id, layout || 'stack', bare, fx, !matched);
+        if (k === 'start') {
+            removeEventListener('keydown', key, true);
+            pick('');
+            bar.remove();
+            start();
+        }
+        if (k === 'hide')
+            bar.hidden = !bar.hidden;
+    };
+    const KEYS: Record<string, string> = { ArrowUp: 't-1', ArrowDown: 't1', ArrowLeft: 'l-1', ArrowRight: 'l1', b: 'bare', B: 'bare', Enter: 'start', h: 'hide', H: 'hide', f: 'f1', F: 'f-1', r: 'again', R: 'again', t: 'text', T: 'text', l: 'pick', L: 'pick', g: 'bgpick', G: 'bgpick', Escape: 'shut' };
+    // The capture phase keeps these keys from the toy.
+    const key = (e: KeyboardEvent) => {
+        if (!KEYS[e.key] || e.ctrlKey || e.metaKey || e.altKey)
+            return;
+        e.preventDefault();
+        e.stopPropagation();
+        act(KEYS[e.key]);
+    };
+    addEventListener('keydown', key, true);
+    for (const type of ['click', 'pointerdown', 'pointerup'])
+        bar.addEventListener(type, e => {
+            e.stopPropagation();
+            const b = type === 'click' ? (e.target as HTMLElement).closest('button') : null;
+            if (b)
+                act(b.dataset.t ? `t${b.dataset.t}` : b.dataset.l ? `l${b.dataset.l}` : 'bare' in b.dataset ? 'bare' : 'again' in b.dataset ? 'again' : 'text' in b.dataset ? 'text' : 'pick' in b.dataset ? 'pick' : 'fxpick' in b.dataset ? 'fxpick' : 'bgpick' in b.dataset ? 'bgpick' : 'start');
+        });
+    return held;
+}
+// Tape: the line repeats as one long row; --n is one repeat, in characters.
+function tape(el: HTMLElement, s: string) {
+    const unit = `${s.toUpperCase()} * `;
+    el.dataset.tape = unit.repeat(Math.ceil(240 / unit.length) + 1);
+    el.style.setProperty('--n', String(unit.length));
+}
+// Coin: the name runs round the logo's top; the Dutch name runs round its foot.
+function coin(name: HTMLElement, top: string, foot: string) {
+    const n = Math.max(top.length, foot.length), fs = Math.min(150, Math.max(56, 1870 / n)), r = 390, rb = r + 0.7 * fs;
+    const arc = (id: string, q: number, sweep: number) => `<path id="${id}" d="M ${500 - q},500 A ${q},${q} 0 0 ${sweep} ${500 + q},500"/>`;
+    const run = (id: string, s: string, gap: string) => `<text text-anchor="middle" style="font-size:${fs.toFixed(0)}px;letter-spacing:${gap}"><textPath href="#${id}" startOffset="50%">${s.toUpperCase().replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</textPath></text>`;
+    // A small square marks each side, between the two names.
+    const mark = (x: number) => `<rect x="${(x - 12).toFixed(0)}" y="488" width="24" height="24"/>`;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 1000 1000');
+    svg.innerHTML = `<defs>${arc('coin-top', r, 1)}${arc('coin-foot', rb, 0)}</defs>${run('coin-top', top, '0.02em')}${run('coin-foot', foot, '0.08em')}${mark(500 - r - 0.35 * fs)}${mark(500 + r + 0.35 * fs)}`;
+    name.append(svg);
+}
 // A layout's own sizes, measured from the lines.
 function sizeLayout(root: HTMLElement) {
     const text = root.querySelector<HTMLElement>('.intro-text'), L = root.dataset.layout || '';
@@ -508,17 +1119,48 @@ function sizeLayout(root: HTMLElement) {
     // Monument: the name is as wide as the logo. Bookends: as wide as the screen.
     if (L === 'monument')
         fitName((text.querySelector<HTMLElement>('.intro-badge') || text.querySelector<HTMLElement>('.intro-emblem'))?.offsetWidth || 0, 0.4, 3);
+    // Crash: the name runs past both edges.
+    if (L === 'crash')
+        fitName(1.3 * root.clientWidth, 0.5, 6);
     if (L === 'bookends')
         fitName(0.9 * root.clientWidth, 0.5, 4);
     if (!col)
         return;
+    const H = root.clientHeight, W = root.clientWidth, fs0 = parseFloat(getComputedStyle(name).fontSize) || 1;
+    // Eave: the name spans the screen and hangs off the top edge.
+    if (L === 'eave')
+        fitName(0.9 * W, 0.5, 0.42 * H / fs0);
+    // Straddle: the name ends inside the right edge.
+    if (L === 'straddle')
+        fitName(0.95 * W - col.offsetLeft - name.offsetLeft, 0.4, 1.6);
+    // Quad: the name fills the room beside the four logos.
+    if (L === 'quad')
+        fitName(col.clientWidth, 0.4, 1.3);
+    // Pillars: the name spans the screen, then stretches to 58 % of its height.
+    text.style.removeProperty('--stretch');
+    if (L === 'pillars') {
+        fitName(0.94 * W, 0.3, Math.min(6, 0.58 * H / (0.74 * fs0)));
+        if (name.offsetHeight)
+            text.style.setProperty('--stretch', Math.max(1, 0.58 * H / name.offsetHeight).toFixed(3));
+    }
+    // Brick: each line is as wide as the name.
+    if (L === 'brick') {
+        fitName(Math.min(0.72 * W, 1.1 * H), 0.3, 0.24 * H / fs0);
+        const wide = nameW();
+        col.style.setProperty('--brick', px(wide));
+        for (const el of col.querySelectorAll<HTMLElement>('.intro-nl, .intro-tag')) {
+            el.style.fontSize = '';
+            const rg = document.createRange();
+            rg.selectNodeContents(el);
+            const w = rg.getBoundingClientRect().width, f = parseFloat(getComputedStyle(el).fontSize);
+            if (w)
+                el.style.fontSize = px(Math.min(0.2 * H, Math.max(10, f * wide / w)));
+        }
+    }
     // Row: the logo is as tall as the lines. Its width changes their wrap, so the fit repeats.
     if (L === 'row')
         for (let i = 0; i < 3; i++)
             text.style.setProperty('--row-logo', px(Math.min(col.offsetHeight, 0.34 * root.clientWidth)));
-    // Line: the logo is one capital tall.
-    if (L === 'line')
-        text.style.setProperty('--row-logo', px(0.74 * parseFloat(getComputedStyle(name).fontSize)));
     // Plate: the logo's box is as tall as the name's plate.
     if (L === 'plate')
         text.style.setProperty('--row-logo', px(name.offsetHeight / 1.28));
@@ -553,7 +1195,7 @@ export function placeBlock(root: HTMLElement) {
         const k = () => +(text.style.getPropertyValue('--copy-k') || 1);
         // A word wider than its line shrinks the copy.
         for (let i = 0; i < 3; i++) {
-            const wide = Math.min(1, ...[...text.children].map(el => el.clientWidth && el.scrollWidth > el.clientWidth ? el.clientWidth / el.scrollWidth : 1));
+            const wide = Math.min(1, ...[...text.children].map(el => el.clientWidth && !el.querySelector('.intro-cut') && el.scrollWidth > el.clientWidth ? el.clientWidth / el.scrollWidth : 1));
             if (wide >= 1)
                 break;
             text.style.setProperty('--copy-k', Math.max(0.4, k() * wide).toFixed(3));
@@ -639,7 +1281,11 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     if (V.look)
         root.dataset.look = V.look;
     // ?introlayout=<name> forces one layout; 'stack' is the old column.
-    const tryLayout = new URLSearchParams(location.search).get('introlayout');
+    // A group name rolls one layout of that group.
+    const asked = new URLSearchParams(location.search).get('introlayout'), pool = GROUPS[asked || ''];
+    const tryLayout = pool ? pool[Math.floor(Math.random() * pool.length)] : asked;
+    // ?introbare drops the translation lines: the Dutch name, its IPA, the Dutch motto.
+    const bare = new URLSearchParams(location.search).has('introbare');
     // Signal rolls one layout a load until ROLL_UNTIL; then the old column returns.
     const rolls = variety === 'signal' && Date.now() < ROLL_UNTIL;
     if (variety === 'signal' && !rolls && !tryLayout)
@@ -648,11 +1294,16 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     const layout = tryLayout === 'stack' ? '' : (tryLayout || rolled || V.layout || '');
     if (layout)
         root.dataset.layout = layout;
+    const bg = introBg();
+    if (bg)
+        root.dataset.bg = bg;
     const text = /** @type {HTMLElement} */ root.querySelector<HTMLElement>('.intro-text') as HTMLElement;
     // A toy whose ready fails must not hold the intro for good.
     let isReady = false;
     const loaded = Promise.resolve(ready).catch(() => { }).then(() => { isReady = true; });
     const held = Promise.all([loaded, wait(frames(min ?? T.hold))]);
+    // A test page holds the intro until Start.
+    const tested = asked === null ? null : testStrip(root, id || toyId(), layout, bare);
     // The page itself counts for a part of the load: this script runs, then the page's own files land.
     progress(0.12);
     if (document.readyState === 'complete')
@@ -696,18 +1347,22 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         }
         if (info.emblem)
             emb!.style.setProperty('--emblem', `url(${new URL(info.emblem, TOYS).href})`);
+            // A layout's ghost and pattern read the mask from the root.
+            root.style.setProperty('--emblem', `url(${new URL(info.emblem, TOYS).href})`);
         // The motto and its Dutch line follow the subtitle.
         const after = subEl || nameEl, hasTag = !!text.querySelector<HTMLElement>('.intro-tag');
-        // Trial: the new layouts leave out the Flemish lines (Tom, 2026-12-14).
-        if (info.tagNl && !hasTag && !layout)
+        if (info.tagNl && !hasTag && !bare)
             after.after(Object.assign(document.createElement('span'), { className: 'intro-tag intro-tag--nl', lang: 'nl', textContent: info.tagNl }));
         if (info.tag && !hasTag)
             after.after(Object.assign(document.createElement('span'), { className: 'intro-tag', lang: 'en', textContent: info.tag }));
         // The Dutch name and its IPA sit under the English name.
-        if (info.nl && !layout) {
+        if (info.nl && !bare) {
             nl = document.createElement('span');
             nl.className = 'intro-nl';
-            nl.innerHTML = `${info.nl} <span class="ipa">/${info.ipa}/</span>`;
+            nl.textContent = info.nl;
+            // A toy with no IPA shows the Dutch name alone.
+            if (info.ipa)
+                nl.append(' ', Object.assign(document.createElement('span'), { className: 'ipa', textContent: `/${info.ipa}/` }));
             nameEl.after(nl);
         }
     }
@@ -757,11 +1412,12 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     }
     // Row: the logo stands left; the lines stack beside it, left-aligned.
     // A wrapped layout holds its lines in one column.
-    if (WRAPS.includes(layout)) {
-        const col = Object.assign(document.createElement('div'), { className: 'intro-lines' });
-        col.append(...Array.from(text.children).filter(el => INNER.includes(layout) || !el.matches('.intro-emblem, .intro-badge')));
-        text.append(col);
-    }
+    // The test strip draws its layout thumbs from this copy.
+    if (tested)
+        thumbKit = { snap: text.cloneNode(true) as HTMLElement, T, info, bare };
+    shape(text, layout, info, bare);
+    if (nameEl && info)
+        animate(root, layout, nameEl, id || toyId());
     if (RM.matches || (access && calm())) {
         // Reduced motion: no flash, the name fades in and out.
         if (access)
@@ -770,7 +1426,7 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         // A slow load shows a still line and one word at the foot; nothing moves.
         const foot = Object.assign(document.createElement('span'), { className: 'intro-wait', textContent: 'Loading' });
         (loader || root).append(foot);
-        await Promise.all([held, loadHold(loadLine(root, foot, true), frames(1200))]);
+        await Promise.all([held, tested, loadHold(loadLine(root, foot, true), frames(1200))]);
         await play(root, p => ({ opacity: 1 - p }), 300);
         root.remove();
         loadAt = 0;
@@ -834,7 +1490,7 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     const lines = [badge ? name : null, nl, numAt === 'subs' ? num : null, sub,
         text.querySelector<HTMLElement>('.intro-tag:not(.intro-tag--nl)'), text.querySelector<HTMLElement>('.intro-tag--nl'), snd, numAt === 'bottom' ? num : null];
     const lags = [0, T.nlLag, T.nlLag, T.subLag, T.tagLag, T.tagNlLag, T.sndLag, T.sndLag];
-    const R = REVEAL[V.reveal ?? 'unfurl'] || REVEAL.unfurl;
+    const R = REVEAL[textFlashName() ?? V.reveal ?? 'unfurl'] || REVEAL.unfurl;
     lines.forEach(el => { if (el)
         Object.assign(/** @type {HTMLElement} */ (el as HTMLElement).style, R.shut); });
     // Each line can sit higher or lower than its place in the column.
@@ -871,57 +1527,66 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     const blinks = V.flash === 'strobe' ? Math.min(2, Math.floor(T.lead / 2)) : 0;
     await wait(T.lead - 2 * blinks);
     await gate('glass');
-    if (blinks) {
-        for (let k = 0; k < blinks; k++) {
-            box(true);
-            text.style.opacity = '1';
-            await wait(1);
-            box(false);
-            await wait(1);
-        }
-    }
-    box(true);
-    text.style.opacity = '1';
-    if (V.flash === 'rings' && badge) {
-        // Rings: three outlines close in on the box; the box shows at size.
-        for (const s of [1.5, 2.2, 3]) {
-            const ring = document.createElement('i');
-            ring.className = 'intro-ring';
-            badge.append(ring);
-            play(ring, p => ({ transform: `scale(${(s - (s - 1) * p).toFixed(3)})`, opacity: p < 1 ? 1 : 0 }), ((T.pop + 3) * 1000) / FPS, accel).then(() => ring.remove());
-        }
+    const fx = badge ? entryFlash() : null;
+    if (fx && badge) {
+        text.style.opacity = '1';
+        await ENTRY[fx]({ root, badge, box, T });
+        await gate('pop');
+        await wait(Math.max(6, T.flash - 6));
     }
     else {
-        // For a few frames the flash fills the eye, then it snaps to its place.
-        // The cap keeps a clear margin on every side; the logo's point stays put.
-        blow.style.transform = `scale(${popFit(root, big, T.popScale)})`;
-    }
-    await wait(T.pop);
-    await gate('pop');
-    if (V.land === 'stamp') {
-        // Stamp: the box overshoots, bounces once and casts a hard shadow.
-        badge?.classList.add('is-stamp');
-        for (const s of [0.86, 1.07, 0.98]) {
-            blow.style.transform = `scale(${s})`;
-            await wait(1);
+        if (blinks) {
+            for (let k = 0; k < blinks; k++) {
+                box(true);
+                text.style.opacity = '1';
+                await wait(1);
+                box(false);
+                await wait(1);
+            }
         }
-    }
-    blow.style.transform = '';
-    if (V.flash === 'jitter') {
-        // Jitter: the box slips sideways for a few frames, then holds still.
-        const steps = [7, -5, 3, -2, 0];
-        for (const x of steps) {
-            blow.style.transform = x ? `translateX(${x}px)` : '';
-            await wait(1);
+        box(true);
+        text.style.opacity = '1';
+        if (V.flash === 'rings' && badge) {
+            // Rings: three outlines close in on the box; the box shows at size.
+            for (const s of [1.5, 2.2, 3]) {
+                const ring = document.createElement('i');
+                ring.className = 'intro-ring';
+                badge.append(ring);
+                play(ring, p => ({ transform: `scale(${(s - (s - 1) * p).toFixed(3)})`, opacity: p < 1 ? 1 : 0 }), ((T.pop + 3) * 1000) / FPS, accel).then(() => ring.remove());
+            }
         }
-        await wait(Math.max(0, T.flash - steps.length));
-    }
-    else {
-        // The text flash wipes only the title in as a box while the logo's box holds.
-        const flashLines = textFlash && badge ? [name] : [];
-        const wipe = { ...T, unfurl: Math.min(T.unfurl, (T.flash * 1000) / FPS) };
-        flashLines.forEach(el => { el.classList.add('is-wipe'); R.open(el, wipe); });
-        await wait(T.flash);
+        else {
+            // For a few frames the flash fills the eye, then it snaps to its place.
+            // The cap keeps a clear margin on every side; the logo's point stays put.
+            blow.style.transform = `scale(${popFit(root, big, T.popScale)})`;
+        }
+        await wait(T.pop);
+        await gate('pop');
+        if (V.land === 'stamp') {
+            // Stamp: the box overshoots, bounces once and casts a hard shadow.
+            badge?.classList.add('is-stamp');
+            for (const s of [0.86, 1.07, 0.98]) {
+                blow.style.transform = `scale(${s})`;
+                await wait(1);
+            }
+        }
+        blow.style.transform = '';
+        if (V.flash === 'jitter') {
+            // Jitter: the box slips sideways for a few frames, then holds still.
+            const steps = [7, -5, 3, -2, 0];
+            for (const x of steps) {
+                blow.style.transform = x ? `translateX(${x}px)` : '';
+                await wait(1);
+            }
+            await wait(Math.max(0, T.flash - steps.length));
+        }
+        else {
+            // The text flash wipes only the title in as a box while the logo's box holds.
+            const flashLines = textFlash && badge ? [name] : [];
+            const wipe = { ...T, unfurl: Math.min(T.unfurl, (T.flash * 1000) / FPS) };
+            flashLines.forEach(el => { el.classList.add('is-wipe'); R.open(el, wipe); });
+            await wait(T.flash);
+        }
     }
     await gate('flash');
     // The box leaves; the emblem stays, white, and the lines open beneath it.
@@ -966,6 +1631,7 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     }
     else
         await Promise.all([held, loadHold(line, LOAD_GRACE)]);
+    await tested;
     await gate('hold');
     // Each variety leaves its own way, then the glass fades away whole.
     const shown = lines.filter((el): el is HTMLElement => !!el).reverse();
@@ -1029,6 +1695,8 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         spk.classList.add('is-nudge');
         setTimeout(() => spk.classList.remove('is-nudge'), 2400);
     }
+    liveOff?.();
+    liveOff = null;
     root.remove();
     // The intro lab plays many intros on one page; each starts from nothing.
     loadAt = 0;
