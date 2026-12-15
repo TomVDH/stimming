@@ -51,15 +51,21 @@ const save = (k: string, v: string) => { try { localStorage.setItem(KEY + k, v);
 
 const stageEl = document.getElementById('stage') as HTMLElement;
 const canvas = document.getElementById('view') as HTMLCanvasElement;
+// With no stored Detail, the site's Quality High reads High.
+const siteHigh = () => { try { return localStorage.getItem('stimming.quality') === 'high'; } catch { return false; } };
 const st = {
   id: OBJECTS.some(o => o.id === load('object', '')) ? load('object', '') : 'milkyway',
   rate: RATES.some(r => r[0] === load('rate', '')) ? load('rate', '') : 'x10',
-  motion: load('motion', 'lively'),
   look: load('look', 'lively'),
+  // An old Motion Calm pick fills an unset saver.
+  saver: load('saver', load('motion', '') === 'calm' ? '1' : '') === '1',
+  detail: load('detail', siteHigh() ? 'high' : 'std'),
 };
-const calm = () => st.motion === 'calm' || reduced();
+const calm = () => reduced();
+// The battery saver holds the ambient motion at 0.4.
+const ambient = () => (st.saver ? 0.4 : 1);
 
-const H = { pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {}, look: () => {}, film: (): DevFilm | null => null };
+const H = { pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {}, look: () => {}, resize: () => {}, film: (): DevFilm | null => null };
 // The probe camera and the filter; the view applies them once it stands.
 let applyProbe = () => {};
 const probe = probeRows('deepfield', () => applyProbe());
@@ -67,7 +73,8 @@ const bar = createBar({
   probe,
   objects: OBJECTS, get: () => st.id, pick: id => H.pick(id), rate: () => st.rate,
   cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); },
-  motion: st.motion, onMotion: v => { st.motion = v; H.poke(); },
+  saver: st.saver, onSaver: on => { st.saver = on; H.poke(); },
+  detail: st.detail, onDetail: v => { st.detail = v; H.resize(); },
   look: st.look, onLook: v => { st.look = v; H.look(); }, film: () => H.film(), poke: () => H.poke(),
   info: () => H.info(), card: () => H.card(),
 });
@@ -75,7 +82,7 @@ const bar = createBar({
 const info = makeInfo({ stage: stageEl, style: () => String(bar.ui.setting('cardStyle')?.value ?? 'intro'), shade: () => bar.ui.setting('cardShade')?.value === 'on' });
 
 try {
-  const view = await createView(canvas);
+  const view = await createView(canvas, st);
   // The space rumble; muted until the sound button turns it on.
   const snd = createSound(stageEl);
   const steps = buildSteps(6, ['Baking the dust', 'Baking the dust', 'Baking the dust', 'Baking the dust', 'Building the galaxies', 'Compiling the light']);
@@ -139,7 +146,7 @@ try {
   steps();
 
   // tau: the turn so far, in base turns at the half-light radius.
-  // beyT: the threshold's clock; calm slows it.
+  // beyT: the threshold's clock; reduced motion and the saver slow it.
   let obj: Obj = byId(st.id), tau = 0, swayT = 0, beyT = 0;
   // Only the web goes on past x32.
   const zoom = createZoom({ calm, max: () => (obj.spec.kind === 'web' ? BEYOND : OUT) });
@@ -191,6 +198,7 @@ try {
   };
   H.pick = id => { if (id !== obj.id) show(id); };
   H.poke = () => view.poke();
+  H.resize = () => { view.resize(); view.poke(); };
   H.film = () => view.post.film;
   H.look = () => { view.post.film.set(st.look === 'film' ? view.post.film.look : null); view.poke(); };
   H.look();
@@ -297,7 +305,7 @@ try {
   const turn = (dt: number) => {
     const mult = RATES.find(r => r[0] === st.rate)?.[2] ?? 10;
     const rate = mult > 0 ? mult / BASE_S : 1 / REAL_S;
-    tau += dt * rate * view.awake();
+    tau += dt * rate * view.awake() * ambient();
     const el = ells.get(obj.id);
     if (el) el.U.tau.value = tau % 600;
     const g = galaxies.get(obj.id);
@@ -328,8 +336,8 @@ try {
     const T = tilt.held ? 0.08 : 0.45;
     [tilt.x, tilt.vx] = follow(tilt.x, tilt.tx, tilt.vx, T, dt);
     [tilt.y, tilt.vy] = follow(tilt.y, tilt.ty, tilt.vy, T, dt);
-    swayT += dt * view.awake();
-    beyT += dt * view.awake() * (calm() ? 0.25 : 1);
+    swayT += dt * view.awake() * ambient();
+    beyT += dt * view.awake() * (calm() ? 0.25 : ambient());
     turn(dt);
     place();
     snd.mix(zoom.cam.z);

@@ -86,6 +86,7 @@ __pycache__/
 /shared/flare-tsl.js
 /shared/volnoise-tsl.js
 /shared/screenlight-tsl.js
+/shared/bokeh-tsl.js
 /shared/film-gl.js
 /shared/jet.js
 /shared/backend.js

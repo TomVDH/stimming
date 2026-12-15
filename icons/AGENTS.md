@@ -38,3 +38,13 @@ A toy has at most three icons:
 - Cut directions go to `icons/archive/` (`cut.json`, `emblems/`). Leave that folder out of context unless Tom asks.
 - Unchosen icons of a picked toy go to `icons/archive/unchosen.json`, one flat list; each keeps its name (Tom, 2026-12-12). `icons/archive/index.html` shows them live; `?toy=<id>` keeps one toy. A toy with no pick keeps its rounds. Rebuild the list with `tools/iconarchive.mjs` after a pick or a new round.
 - `icons/index.html` is an unlinked page of old directions. The spheres are rejected.
+
+## Intro emblem
+
+`shared/emblems/<toy>.svg` is the intro's luminance mask: white shows the toy's accent, grey shows it faded, black is a hole. On the white flash it shows inverted (Tom approved this rule, 2026-12-14).
+
+- Tones: black cuts and at most three greys: `#fff` subject, `#a8a8a8` second face, `#6e6e6e` base or shadow. No gradient, opacity or glow. At most 10% of the lit area is darker than `#606060`.
+- Solid: at least 50% of the lit area is `#fff`. The subject is white; the base is grey.
+- Size: the long side fills 80 to 95% of the box. The lit area covers 18 to 60% of the box.
+- Detail, on a 128 box: strokes 5 or more, gaps 4 or more, dots 8 or more across, at most about 12 repeated parts. Under 8% of the lit area is thinner than 3 px at 96 px.
+- Subject: one, readable as a silhouette. Check it in accent on dark at 150 and 56 px, and inverted on white.

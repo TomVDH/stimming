@@ -181,13 +181,26 @@
 /* Punch: outline rings that close in on the box. */
 .intro-ring { position: absolute; inset: 0; border: 0.2em solid #fff; pointer-events: none; }
 /* Backgrounds (?introbg): the toy's ink behind the lines; a mask shapes it. */
-.intro.is-live[data-bg]::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: var(--ink, #fff); }
+.intro.is-live[data-bg]::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: var(--ink, #fff); -webkit-mask: var(--bgm); mask: var(--bgm); }
+.intro[data-bg="wash"] { --bgm: linear-gradient(#000, #000); }
 .intro[data-bg="wash"]::after { opacity: 0.2; }
-.intro[data-bg="floor"]::after { opacity: 0.55; -webkit-mask: linear-gradient(to top, #000, transparent 62%); mask: linear-gradient(to top, #000, transparent 62%); }
-.intro[data-bg="spot"]::after { opacity: 0.4; -webkit-mask: radial-gradient(circle at 50% 46%, #000, transparent 62%); mask: radial-gradient(circle at 50% 46%, #000, transparent 62%); }
-.intro[data-bg="corner"]::after { opacity: 0.5; -webkit-mask: linear-gradient(135deg, #000, transparent 58%); mask: linear-gradient(135deg, #000, transparent 58%); }
+.intro[data-bg="floor"] { --bgm: linear-gradient(to top, #000, transparent 62%); }
+.intro[data-bg="floor"]::after { opacity: 0.55; }
+.intro[data-bg="spot"] { --bgm: radial-gradient(circle at 50% 46%, #000, transparent 62%); }
+.intro[data-bg="spot"]::after { opacity: 0.4; }
+.intro[data-bg="corner"] { --bgm: linear-gradient(135deg, #000, transparent 58%); }
+.intro[data-bg="corner"]::after { opacity: 0.5; }
 /* Steps: hard bands rise from the foot, each one fainter. */
-.intro[data-bg="steps"]::after { opacity: 0.55; -webkit-mask: linear-gradient(to top, #000 0 10%, rgb(0 0 0 / 0.62) 0 20%, rgb(0 0 0 / 0.36) 0 30%, rgb(0 0 0 / 0.18) 0 40%, rgb(0 0 0 / 0.07) 0 50%, transparent 0); mask: linear-gradient(to top, #000 0 10%, rgb(0 0 0 / 0.62) 0 20%, rgb(0 0 0 / 0.36) 0 30%, rgb(0 0 0 / 0.18) 0 40%, rgb(0 0 0 / 0.07) 0 50%, transparent 0); }
+.intro[data-bg="steps"] { --bgm: linear-gradient(to top, #000 0 10%, rgb(0 0 0 / 0.62) 0 20%, rgb(0 0 0 / 0.36) 0 30%, rgb(0 0 0 / 0.18) 0 40%, rgb(0 0 0 / 0.07) 0 50%, transparent 0); }
+.intro[data-bg="steps"]::after { opacity: 0.55; }
+/* Grain trial (?intrograin): fine still noise thins the ink a little, the same everywhere. */
+.intro.is-live[data-grain][data-bg]::after { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.7 0 0 0 0.55'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 150px 150px, var(--bgm); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.7 0 0 0 0.55'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 150px 150px, var(--bgm); -webkit-mask-composite: source-in; mask-composite: intersect; }
+/* Film trial: the holder blurs its moving bars along their path. */
+.intro-fx-blur { inset: 0; background: none; }
+/* Grey copies of a negative name: colour out, then each tone to black or white. */
+.intro.is-live .intro-text .intro-name.intro-mono { mix-blend-mode: saturation; color: #808080; }
+.intro.is-live .intro-text .intro-name.intro-mono.is-burn { mix-blend-mode: color-burn; }
+.intro.is-live .intro-text .intro-name.intro-mono.is-dodge { mix-blend-mode: color-dodge; }
 /* Trial entry flashes (?introflash): parts sit under the lines. */
 .intro-fx { position: absolute; z-index: -1; pointer-events: none; background: #fff; }
 .intro-fx.is-ink { background: var(--ink, #fff); }
@@ -567,6 +580,8 @@
 /* The test strip (?introlayout): toy, layout, Bare, Start. */
 .intro-test { pointer-events: auto; position: absolute; top: 10px; left: 50%; translate: -50% 0; z-index: 9; display: flex; align-items: center; gap: 18px; padding: 4px 8px; white-space: nowrap; background: oklch(0.14 0.01 275 / 0.92); border: 1px solid oklch(1 0 0 / 0.28); font: 800 11px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.04em; text-transform: uppercase; color: #fff; }
 .intro-test[hidden] { display: none; }
+/* The chosen control, which L steps: a white line under it. */
+.intro-test button.is-sel { box-shadow: inset 0 -2px 0 #fff; }
 /* A menu button keeps its name and arrow on one line. */
 .intro-test button span { display: inline; }
 /* The layout picker: thumbs by group, outside the intro. */
@@ -579,6 +594,8 @@
 .intro-pick-cell:hover > b, .intro-pick-cell[aria-current] > b { background: #fff; color: oklch(0.14 0.01 275); }
 .intro-pick-cell:hover > span, .intro-pick-cell[aria-current] > span, .intro-pick-cell:focus-visible > span { outline: 2px solid #fff; outline-offset: -2px; }
 .intro-pick-cell:focus-visible { outline: none; }
+/* A cut layout shows faint in the picker. */
+.intro-pick-cell.is-cut { opacity: 0.25; }
 /* A flash has no still to show. */
 .intro-pick-cell.is-plain > span { display: none; }
 /* A thumb: a still intro of its own size, with no glass. */

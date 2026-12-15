@@ -225,6 +225,10 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="read" id="lightRead"></div>
       <p class="note" id="lightNote"></p>
     </div></div>
+    <div class="r pin" id="benchBokeh" hidden><span class="lab">Run</span><div>
+      <div class="read" id="bokehRead"></div>
+      <p class="note" id="bokehNote"></p>
+    </div></div>
     <div class="r pin" id="benchProbe" hidden><span class="lab">Run</span><div>
       <div class="seg"><button id="probePlay" aria-pressed="false">Play</button></div>
       <div class="read" id="probeRead"></div>
@@ -301,6 +305,7 @@ import { SEA_VERSION } from '../shared/waterscape.js';
 import { filmBench, exposure, FORMATS, KINDS, formatOf, lensFor, fullFrame } from './filmbench.js';
 import { probeBench } from './probebench.js';
 import { lightBench } from './lightbench.js';
+import { bokehBench } from './bokehbench.js';
 import { filmTrail } from '../shared/film.js';
 import { clShaftGate } from '../shared/clouds.js';
 import { PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
@@ -1140,7 +1145,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film', 'filmgl', 'finish', 'probe', 'crt']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo', 'gi', 'ssr', 'photon2d']], ['Weather', ['weather', 'precip', 'fog', 'rushfog']], ['Glass', ['glass']], ['Water', ['ocean', 'water']], ['Matter', ['smoke', 'fire', 'jet', 'noise', 'opal']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'bokeh', 'film', 'filmgl', 'finish', 'probe', 'crt']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo', 'gi', 'ssr', 'photon2d']], ['Weather', ['weather', 'precip', 'fog', 'rushfog']], ['Glass', ['glass']], ['Water', ['ocean', 'water']], ['Matter', ['smoke', 'fire', 'jet', 'noise', 'opal']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1187,6 +1192,7 @@ function setMode(v, t = tab) {
   filmGlShow();
   probeShow();
   lightShow();
+  bokehShow();
   tags(); touch();
 }
 const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
@@ -1323,6 +1329,7 @@ function drawBench() {
   filmGlShow();
   probeShow();
   lightShow();
+  bokehShow();
   if (benchId === 'plain' || BENCH[benchId]?.gpu || BENCH[benchId]?.own) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
@@ -1392,13 +1399,13 @@ function benchList() {
 function benchPanel() {
   bar();
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean', 'benchCrt', 'benchRush']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchBokeh', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean', 'benchCrt', 'benchRush']) $(id).hidden = true;
     for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean', 'benchCrt', 'benchRush']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchBokeh', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean', 'benchCrt', 'benchRush']) $(id).hidden = true;
     for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
@@ -1563,6 +1570,7 @@ function benchPanel() {
   for (const r of document.querySelectorAll('[data-film]')) r.hidden = benchId !== 'film';
   $('benchProbe').hidden = benchId !== 'probe';
   $('benchLight').hidden = benchId !== 'gi' && benchId !== 'ssr';
+  $('benchBokeh').hidden = benchId !== 'bokeh';
   $('benchWater').hidden = benchId !== 'water';
   $('benchFog').hidden = benchId !== 'fog';
   $('benchCrt').hidden = benchId !== 'crt';
@@ -1987,6 +1995,27 @@ function probeShow() {
   if (on && s !== probeSize) { probeSize = s; PB.size(view.clientWidth, view.clientHeight); }
   if (on) { PB.set(bval.probe, cmpNow() === 'clean', split); probeRead(); }
   PB.show(on);
+}
+// Bokeh loads on first open; it draws on change.
+/** @type {Awaited<ReturnType<typeof bokehBench>> | undefined} */
+let BB, bokehLoad = null, bokehSize = '';
+function bokehShow() {
+  const on = mode === 'bench' && benchId === 'bokeh';
+  if (on && !bokehLoad) {
+    $('bokehNote').textContent = 'Loading three.js 0.186.1…';
+    bokehLoad = bokehBench(cv).then(f => {
+      BB = f;
+      $('bokehNote').textContent = '';
+      $('bokehRead').innerHTML = `<span>${f.backend === 'webgpu' ? 'WebGPU' : 'WebGL2 backend'}</span>`;
+      bokehSize = '';
+      bokehShow();
+    }).catch(e => { $('bokehNote').textContent = 'Bokeh did not load: ' + e.message; });
+  }
+  if (!BB) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== bokehSize) { bokehSize = s; BB.size(view.clientWidth, view.clientHeight); }
+  if (on) BB.set(bval.bokeh, cmpNow() === 'clean' ? split : 0);
+  BB.show(on);
 }
 // Screen GI and Screen reflections share one canvas; it loads on first open.
 /** @type {Awaited<ReturnType<typeof lightBench>> | undefined} */

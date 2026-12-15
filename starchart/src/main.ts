@@ -89,11 +89,12 @@ try {
     if (localStorage.getItem(k) === '0') localStorage.setItem(`${k}Lvl`, '0');
     localStorage.removeItem(k);
   }
-  // Cinematic on moves into Motion Film; Motion Calm reads Slow.
-  const m = `stimming.${ID}.motion`, c = `stimming.${ID}.cinematic`;
-  if (localStorage.getItem(c) === '1') localStorage.setItem(m, 'film');
-  else if (localStorage.getItem(m) === 'calm') localStorage.setItem(m, 'slow');
-  localStorage.removeItem(c);
+  // Old Motion and Cinematic picks move to Look and Battery saver.
+  const m = `stimming.${ID}.motion`, c = `stimming.${ID}.cinematic`, lk = `stimming.${ID}.look`, sv = `stimming.${ID}.saver`;
+  const old = localStorage.getItem(c) === '1' ? 'film' : localStorage.getItem(m);
+  if (old === 'film' && localStorage.getItem(lk) == null) localStorage.setItem(lk, 'film');
+  if ((old === 'slow' || old === 'calm') && localStorage.getItem(sv) == null) localStorage.setItem(sv, '1');
+  localStorage.removeItem(m); localStorage.removeItem(c);
   // Detail takes the old Volume detail, else Hole detail, else the site's Quality.
   const d = `stimming.${ID}.detail`, vd = `stimming.${ID}.volDetail`, hr = `stimming.${ID}.holeRes`;
   if (localStorage.getItem(d) == null) {
@@ -185,8 +186,8 @@ function stepMood(dt: number, drifting: number) {
   if (Math.abs(goal - mood.act) < 0.3) mood.act = goal;
   return mood.act !== goal;
 }
-// Settings > Motion: Slow slows the drift and draws it at 15 frames a second.
-const calmMotion = () => gv('motion', 'lively') === 'slow';
+// The battery saver slows the drift and caps the frame rate.
+const saverOn = () => gv('saver', false);
 // The turn button: a circular arrow, then the rate in words (Tom, 2026-11-24).
 const rateText = () => RATES.find(r => r[0] === turn.pick)![1];
 const TURN_ICON = '<svg class="sl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/></svg>';
@@ -225,7 +226,7 @@ const HIT_LIFE = 4;
 // The swirl fades in from z 1.4, past the full view, to full light at z 0.5.
 const swirlIn = () => { const t = clamp((1.4 - cam.z) / 0.9); return t * t * (3 - 2 * t); };
 // How many swirl particles live: Calm halves them.
-const swirlCount = () => Math.round(MAX_INFALL * Math.min(1, fxv('fxSwirl')) * (calmMotion() ? 0.5 : 1));
+const swirlCount = () => Math.round(MAX_INFALL * Math.min(1, fxv('fxSwirl')) * (saverOn() ? 0.5 : 1));
 // The CMEs in flight: a direction in the camera's frame, an age, a light and a seed.
 const cmes: CmeState[] = [];
 // A flare star's superflare: its region, age and strength, or null.
@@ -786,11 +787,7 @@ const gv = <T extends string | number | boolean>(id: string, d: T): Wide<T> => (
 // Shared Film's values for this toy; a Dev row overrides each.
 const FILM_OWN = filmValues(ID);
 const filmV = (k: string): number => Number(gv(`film.${k}`, FILM_OWN[k]));
-const filmOn = () => gv('motion', 'lively') === 'film';
-// The Film row that stands for each Frames row.
-const FRAMES = { fpsCap: 'fps', frameBlend: 'blend', motionBlur: 'shutter' } as const;
-// Reads a Frames row; Motion Film overrides it.
-const fv = (id: keyof typeof FRAMES, d: string | number): string | number => (filmOn() ? filmV(FRAMES[id]) : gv(id, d));
+const filmOn = () => gv('look', 'lively') === 'film';
 // Film's frames in the last second, for the Dev meter.
 const filmStamps: number[] = [];
 // The Dev rows' view of this toy's Film: its own WebGL2 passes draw it.
@@ -952,12 +949,6 @@ const ui = initPage({ id: ID, bar: {
     { type: 'choice', id: 'activityStep', group: 'Picture', label: 'Activity', hint: 'How many loops, spots and flares the star shows.', value: actStep(st.activity),
       options: ACT_STEPS.map(([value, label]) => ({ value, label })),
       onPick: v => { st.activity = ACT_STEPS.find(a => a[0] === v)![2]; store.set('activity', st.activity); poke(); } },
-    // Motion (Tom, 2026-12-06): Film is the old Cinematic mode, Slow the old Calm.
-    { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', hint: 'Film: 30 frames a second and a light blur. Slow: a slower drift at 15 frames a second.', value: 'lively', persist: true,
-      options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }, { value: 'slow', label: 'Slow' }], onPick: () => poke() },
-    // One row sets the volumes, the holes and the pixel ratio (Tom, 2026-12-06).
-    { type: 'choice', id: 'detail', group: 'Picture', label: 'Detail', hint: 'The gas, the black holes and the pixels, all at once.', value: 'std', persist: true,
-      options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: () => resize(true) },
     // Tom, 2026-12-07: optional darkening under the card and the article, with a blur.
     { type: 'choice', id: 'cardShade', group: 'Picture', label: 'Card backdrop', hint: 'Dims and blurs the star behind the card and the article.', value: 'off', persist: true,
       options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'Dim + blur' }] },
@@ -967,6 +958,15 @@ const ui = initPage({ id: ID, bar: {
   ],
   // Settings > Detail replaces the site's Quality row here.
   quality: false,
+  // Tom, 2026-12-14: the space trio shares this Performance group.
+  performance: [
+    { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blend, a touch of blur and a film finish.', value: 'lively', persist: true,
+      options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: () => poke() },
+    { type: 'toggle', id: 'saver', label: 'Battery saver', hint: 'A slower drift, gentler motion, and 30 frames a second at most.', value: false, persist: true, onToggle: () => poke() },
+    // One row sets the volumes, the holes and the pixel ratio (Tom, 2026-12-06).
+    { type: 'choice', id: 'detail', label: 'Detail', hint: 'The gas, the black holes and the pixels, all at once.', value: 'std', persist: true,
+      options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: () => resize(true) },
+  ],
   // Tuning for the people who build the toy; the Dev button always shows here.
   dev: [
     ...FX.map(([id, group, label, min, max, value, , hint]): SettingRow => ({ type: 'slider', id, group, label, hint, min, max, step: 0.05, value, persist: true, onInput: () => poke() })),
@@ -975,10 +975,6 @@ const ui = initPage({ id: ID, bar: {
     ...(filmRows(devFilm, ID, () => poke()) as SettingRow[]),
     ...gradeRows(),
     // Weight 2 is the house zoom: heavy, about 3.5 s a stop (Tom, 2026-11-24).
-    // Frames (Tom, 2026-11-24): a frame cap, frame blending and motion blur.
-    { type: 'choice', id: 'fpsCap', group: 'Frames', label: 'Frame cap', hint: 'Frames a second while the star moves; Unlimited follows the screen.', value: '0', persist: true, options: [['0', 'Unlimited'], ['60', '60'], ['30', '30'], ['24', '24']].map(([value, label]) => ({ value, label })), onPick: () => poke() },
-    { type: 'slider', id: 'frameBlend', group: 'Frames', label: 'Frame blending', hint: 'How much of the last frame stays in the new one; 0 is off.', min: 0, max: 0.9, step: 0.05, value: 0, persist: true, onInput: () => poke() },
-    { type: 'slider', id: 'motionBlur', group: 'Frames', label: 'Motion blur', hint: 'The shutter: a share of the camera move between frames. 0 is off.', min: 0, max: 1, step: 0.05, value: 0, persist: true, onInput: () => poke() },
     // Bakes: off runs a baked part live, for an A/B (stimming-r8gv).
     { type: 'toggle', id: 'bakeSurf', group: 'Bake', label: 'Star surface', hint: 'The surface\'s still fields from a per-star bake. Off draws them live.', value: true, onToggle: () => poke() },
     { type: 'toggle', id: 'bakeGas', group: 'Bake', label: 'Binary stream', hint: 'Beta Lyrae\'s gas stream from a bake in the donor\'s frame. Off traces it live.', value: true, onToggle: () => poke() },
@@ -1529,6 +1525,8 @@ function filmFrame() {
   // The TSL path: shared Film's finish runs in its final pass.
   const tf = gpuRen?.film;
   if (tf) {
+    // Only Look Film blends frames and opens the shutter.
+    tf.set(filmOn() ? { ...tf.look, blend: filmV('blend'), shutter: filmV('shutter') } : null);
     tf.setFinish({ grain: filmV('grain') * dip, split: filmV('split'), hal: filmV('hal'), dirt: filmV('dirt'), roll: filmV('roll') });
     // The star's own halation colour; the bloom gives the brightness.
     tf.setHalation(star.hal);
@@ -1540,8 +1538,8 @@ function filmFrame() {
     return;
   }
   if (!film) return;
-  // Dev frame blending and motion blur (Tom, 2026-11-24); both off by default in Lively.
-  film.tune({ blend: Number(fv('frameBlend', 0)), shutter: Number(fv('motionBlur', 0)) });
+  // Only Look Film blends frames and opens the shutter.
+  film.tune({ blend: filmOn() ? filmV('blend') : 0, shutter: filmOn() ? filmV('shutter') : 0 });
   // The switch dip fades the grain and the dirt with the frame.
   film.setFinish({ grain: filmV('grain') * dip, split: filmV('split'), hal: filmV('hal'), dirt: filmV('dirt'), roll: filmV('roll') });
   // The halation starts low: a dim red disk glows too.
@@ -1618,7 +1616,7 @@ function makeFrame() {
   if (sg > 0 && infall) { f.swirlCount = packInfall(infall, swirlCount(), sg * fxv('fxSwirlLight'), swirlIn()); f.swirlBuf = infall.buf; }
   else { f.swirlCount = 0; f.swirlBuf = null; }
   // Calm halves the hit; reduced motion keeps a gentle ring and no flash.
-  const hs = hole && hit && hit.age < HIT_LIFE ? (calm ? 0.35 : calmMotion() ? 0.5 : 1) : 0;
+  const hs = hole && hit && hit.age < HIT_LIFE ? (calm ? 0.35 : saverOn() ? 0.5 : 1) : 0;
   f.hit.set(hs > 0 ? [hit!.x, hit!.z, hit!.age, hs] : [0, 0, 99, 0]);
   f.hitCore = calm ? 0 : 1;
   // A giant ring system drifts slowly across the star, so its bands sweep the disk.
@@ -1954,14 +1952,15 @@ function fluidFrame(r: FluidRun) {
 }
 
 /* ---------- frame loop ---------- */
-// Vsync-paced on requestAnimationFrame while awake; Calm mode paces to 15 fps on rAF; asleep after 60 s.
+// Vsync-paced on requestAnimationFrame while awake; a cap paces on rAF; asleep after 60 s.
 function frame(now: number) {
   raf = 0;
   if (!visible || !ren || !started) return;
-  // A Dev frame cap or Calm idle drift: pace cleanly on rAF without setTimeout timer jitter.
-  const devCap = Number(fv('fpsCap', '0')) || 0;
-  const calmCap = !busy && calmMotion() ? 15 : 0;
-  const cap = devCap && calmCap ? Math.min(devCap, calmCap) : devCap || calmCap;
+  // A Film or saver cap paces on rAF; timers jitter.
+  const filmCap = filmOn() ? filmV('fps') : 0;
+  // The saver draws 30 frames a second at most, 15 adrift.
+  const saveCap = saverOn() ? (busy ? 30 : 15) : 0;
+  const cap = filmCap && saveCap ? Math.min(filmCap, saveCap) : filmCap || saveCap;
   const period = cap ? 1000 / cap : Infinity;
   if (period < Infinity) {
     if (now < pace - 3) { raf = requestAnimationFrame(frame); return; }
@@ -1974,7 +1973,7 @@ function frame(now: number) {
   try {
     const idleFor = (t0 - lastInput) / 1000;
     drifting = calm ? 0 : idleFor > 60 ? Math.max(0, 1 - (idleFor - 60) / 2) : 1;
-    st.time += dt * drifting * (calmMotion() ? 0.4 : 1);
+    st.time += dt * drifting * (saverOn() ? 0.4 : 1);
     const turning = stepTurn(dt);
     clock.tick(shown, clockRead());
     st.spin += dt * (egg?.kind === 'voice' ? egg.rate : drifting);
@@ -1991,13 +1990,13 @@ function frame(now: number) {
     if (STARS[shown].hole && !calm && swirlIn() > 0 && swirlCount() > 0) {
       infall ??= makeInfall();
       // The swirl keeps the scene clock, so it turns with the disc clouds.
-      stepInfall(infall, dt * drifting * (calmMotion() ? 0.4 : 1), swirlCount());
+      stepInfall(infall, dt * drifting * (saverOn() ? 0.4 : 1), swirlCount());
     }
     if (STARS[shown].hole && tde.live > 0) {
       stepTde(tde, dt, calm, STARS[shown].jet > 0);
       for (const ev of tde.events) if (ev.kind === 'tear') { snd.tear?.(clamp(ev.x / 14, -1, 1), shown); hit = { x: ev.x, z: ev.z, age: 0 }; }
     }
-    if (hit) { hit.age += dt * (calmMotion() ? 0.6 : 1); if (hit.age >= HIT_LIFE) hit = null; }
+    if (hit) { hit.age += dt * (saverOn() ? 0.6 : 1); if (hit.age >= HIT_LIFE) hit = null; }
     // The S stars follow Turn; each visit starts their clock again.
     // The S stars step only while they show; the clock's years go on regardless.
     if (shown === 'sgra') { const k = dt * drifting * 10 ** (turn.lr - fitLog('sgra')); if (sVis > 0) sst.step(k); sYears += k / YEAR_S; } else { sst.reset(); sYears = 0; }
@@ -2057,7 +2056,7 @@ function frame(now: number) {
     if (again) schedule(0);
   }
 }
-// The next frame time on the Dev cap's grid.
+// The next frame time on the cap's grid.
 let pace = 0;
 // One frame at most is ever pending, so loops never stack.
 function schedule(delay = 0) {

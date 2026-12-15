@@ -2,7 +2,7 @@
 // K: the start and the loop come from cauldron/src/view.ts.
 import { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
 import { forceGL, visibleDeadline } from '../backend.ts';
-import { whenVisible } from '../../../shared/stim.js';
+import { pixelRatio, whenVisible } from '../../../shared/stim.js';
 import { detail } from '../../../shared/detail.js';
 import { createPost, type Post } from '../post.ts';
 import { filmClock } from '../../../shared/film.js';
@@ -21,7 +21,7 @@ export type View = {
   pxDeg: number;
   resize(): void;
   onFrame(fn: (dt: number) => void): void;
-  // Lively: true draws at 60 fps; else the drift draws at 30.
+  // Lively: true draws at the screen's rate; else the drift draws at 30.
   setLively(fn: () => boolean): void;
   // An input wakes the loop and starts the sleep clock again.
   poke(): void;
@@ -30,7 +30,10 @@ export type View = {
   start(): Promise<void>;
 };
 
-export async function createView(canvas: HTMLCanvasElement): Promise<View> {
+// Settings > Performance, read live: the battery saver and Detail.
+export type Perf = { readonly saver: boolean; readonly detail: string };
+
+export async function createView(canvas: HTMLCanvasElement, perf: Perf): Promise<View> {
   const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL: forceGL(location.search, navigator.userAgent) });
   // With no usable context, init() can hang, not throw: it gets eight seconds in view.
   const dl = visibleDeadline(8000, cb => requestAnimationFrame(cb));
@@ -49,18 +52,20 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
   // Film holds its own frame rate.
   const beat = filmClock(30);
   const loop = (t: number) => {
-    const fast = lively(), fps = fast ? 60 : 30;
+    // 0 follows the screen; the saver draws 30 at most, 15 adrift.
+    const fast = lively(), fps = perf.saver ? (fast ? 30 : 15) : (fast ? 0 : 30);
     if (post.film.on) {
       // The slower of the toy's rate and Film's wins.
-      beat.fps = Math.min(fps, post.film.look.fps);
+      beat.fps = Math.min(fps || Infinity, post.film.look.fps);
       if (!beat.due(t)) return;
     // A 2 ms slack absorbs timestamp jitter, so no frame is skipped.
-    } else if (last && t - last < 1000 / fps - 2) return;
+    } else if (fps && last && t - last < 1000 / fps - 2) return;
     const dt = last ? Math.min((t - last) / 1000, 0.05) : 1 / 60;
     last = t;
     idle += dt;
     for (const fn of fns) fn(dt);
-    D.frame(dt);
+    // The saver's capped frames are slow by design.
+    if (!perf.saver) D.frame(dt);
     post.render();
     if (!fast && idle > SLEEP_S + EASE_S) run(false);
   };
@@ -80,7 +85,8 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
       // A resize disposes the targets that the compile reads.
       if (compiling) return;
       const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
-      renderer.setPixelRatio(D.dpr(w, h));
+      const low = D.rung > 0 || perf.detail === 'low', quality = perf.detail === 'high' ? 'high' : 'standard';
+      renderer.setPixelRatio(pixelRatio(w, h, { maxDpr: 2, budget: 2.2e6, low, quality }));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();

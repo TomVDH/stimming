@@ -58,7 +58,7 @@ This is a role map, not a renaming list. The FX lab is the visual test bed; a ca
 
 | Role | Current modules | Notes |
 |---|---|---|
-| Pane and lens parts | `glassrain.js`, `bokeh.js`, `wetglass.js`, `wetglass-sim.ts` | `wetglass.js` is the composed wet-pane bundle; it is not a second drops implementation. `wetglass-sim.ts` is the Wet pane's Simulated model (Rain on glass); `wetglass.js` is its Analytic model. `glasslab/` compares pane variants. |
+| Pane and lens parts | `glassrain.js`, `bokeh.js`, `bokeh-tsl.ts`, `wetglass.js`, `wetglass-sim.ts` | `wetglass.js` is the composed wet-pane bundle; it is not a second drops implementation. `wetglass-sim.ts` is the Wet pane's Simulated model (Rain on glass); `wetglass.js` is its Analytic model. `glasslab/` compares pane variants. |
 | Water and weather | `water.js`, `ocean.ts`, `weather.js`, `precip.js`, `precipfield.js`, `fogvolume.js` | Screen rain/snow (`precip.js`) differs from world particles (`precipfield.js`). Weather coordinates values. |
 | Sky and light | `sky.js`, `daytime.js`, `air.js`, `atmosphere.js`, `sunmoon.js`, `clouds.js`, `clouddeck.ts`, `cloudnoise.js`, `skybake.js` | Distinct responsibilities and render models; document the contract before proposing a merge. |
 | Light, smoke and post | `flare.js`, `glow.js`, `smoke.js`, `grade.js`, `output.js`, `three-post.ts`, `screenlight-tsl.ts`, `flashguard.js`, `flashguard-three.js` | Some are shader parts; some are complete post chains or renderer-specific helpers. |

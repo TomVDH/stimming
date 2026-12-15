@@ -260,20 +260,21 @@
 /* The white flash boxes are on (Tom, 2026-11-30, back after a pause). */
 /* `ax-flash` on <html> (FLASH in annex.js) turns them on. */
 /* The emblem grows and shrinks by its own size, not by a scale, so the browser draws it sharp at every step. */
-.ax-play .about .ax-emblem { animation: ax-emblem-step 0.8s steps(1, end) backwards; }
-.ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end); }
+/* The entry runs at twice its first pace (Tom, 2026-12-14). */
+.ax-play .about .ax-emblem { animation: ax-emblem-step 0.4s steps(1, end) backwards; }
+.ax-play .about .ax-title h1 { animation: ax-hide 0.3s steps(1, end); }
 .ax-play .about :is(.ax-nl, .ax-series, .ax-tag span) { animation: ax-hide var(--d) steps(1, end); }
-.ax-flash.ax-play .about .ax-badge { animation: ax-badge 0.8s steps(1, end) backwards; }
-.ax-flash.ax-play .about .ax-emblem { animation: ax-emblem 0.8s steps(1, end) backwards; }
-.ax-flash.ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end), ax-name 0.2s 0.6s steps(1, end); }
+.ax-flash.ax-play .about .ax-badge { animation: ax-badge 0.4s steps(1, end) backwards; }
+.ax-flash.ax-play .about .ax-emblem { animation: ax-emblem 0.4s steps(1, end) backwards; }
+.ax-flash.ax-play .about .ax-title h1 { animation: ax-hide 0.3s steps(1, end), ax-name 0.133s 0.3s steps(1, end); }
 .ax-flash.ax-play .about :is(.ax-nl, .ax-series, .ax-tag span) { animation: ax-hide var(--d) steps(1, end), ax-wipe 0.067s var(--d) steps(1, end); }
-.ax-play .about .ax-nl { --d: 0.933s; }
-.ax-play .about .ax-series { --d: 1.067s; }
-.ax-play .about .ax-tag span:first-child { --d: 1.2s; }
-.ax-play .about .ax-tag span:last-child { --d: 1.333s; }
+.ax-play .about .ax-nl { --d: 0.467s; }
+.ax-play .about .ax-series { --d: 0.533s; }
+.ax-play .about .ax-tag span:first-child { --d: 0.6s; }
+.ax-play .about .ax-tag span:last-child { --d: 0.667s; }
 /* The page holds still while the annex enters; the gutter stays, so nothing shifts. */
 .ax-lock { overflow: hidden; scrollbar-gutter: stable; }
-/* A line waiting to enter is cut away; it enters as a white bar for three frames (shared/annex.js). */
+/* A line waiting to enter is cut away; it enters as a white bar for two frames (shared/annex.js). */
 .about .ax-shut { clip-path: inset(0 100% 0 0); }
 .about .ax-wipe { color: var(--bg) !important; background: #fff; box-shadow: 0 0 0 0.18em #fff; text-shadow: none; }
 .about .ax-wipe :is(*, *::before, *::after) { color: var(--bg) !important; border-color: transparent !important; text-shadow: none !important; }
@@ -289,7 +290,7 @@
 }
 .about .ax-fade.ax-in::after { opacity: 0; }
 /* Every part outside the title waits for the title to land, an article too. */
-.ax-play .about :is(.ax-col > :not(.ax-title), .ax-tech) { animation: ax-hide 1.467s steps(1, end); }
+.ax-play .about :is(.ax-col > :not(.ax-title), .ax-tech) { animation: ax-hide 0.733s steps(1, end); }
 @keyframes ax-badge {
   0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
   25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }

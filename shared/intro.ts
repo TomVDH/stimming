@@ -556,7 +556,12 @@ function blockBox(text: HTMLElement, R: DOMRect) {
 const WRAPS = ['row', 'plate', 'band', 'bleed', 'spine', 'frame', 'split', 'seal', 'bookends', 'foot', 'masthead', 'crash', 'flood', 'brick', 'eave', 'straddle', 'counter', 'letterhead', 'flag', 'pillars', 'coin', 'starboard', 'horizon', 'spread', 'tab', 'flip', 'quad', 'tape', 'teletype'], INNER = ['plate', 'spine', 'frame', 'bookends', 'foot', 'masthead', 'flood', 'eave', 'flag', 'coin', 'starboard', 'spread', 'tab', 'tape', 'teletype'];
 // ROLL is the one public rotation; a new layout joins it only on Tom's word.
 // The layout roll (Tom, 2026-12-14): five days, to the end of 19 December, local time.
-const ROLL = ['plate', 'band', 'bleed', 'spine', 'frame', 'split', 'seal', 'bookends', 'crest', 'monument'];
+// The keepers (Tom, 2026-12-14): "plate is a favourite", "archive the rest for now".
+const ROLL = ['plate', 'bleed', 'flood', 'foot', 'monument', 'crash', 'eave', 'counter', 'starboard', 'seal'];
+// The tester shows the keepers only; an archived layout still opens by address.
+const KEEP = ['stack', ...ROLL];
+// The background roll: none, wash or corner alike; steps one load in ten.
+const rollBg = () => (Math.random() < 0.1 ? 'steps' : ['', 'wash', 'corner'][Math.floor(Math.random() * 3)]);
 const ROLL_UNTIL = new Date(2026, 11, 20).getTime();
 // The layout groups (Tom, 2026-12-14); a highlight layout also sits in one of the other two.
 const GROUPS: Record<string, string[]> = {
@@ -822,6 +827,32 @@ function entryFlash() {
     const q = new URLSearchParams(location.search).get('introflash') || '';
     return q === 'pop' ? null : named(FLASHES, q) || named(FLASHES, BASE.flash) || null;
 }
+// A negative name shows in black and white only (Tom, 2026-12-14: "not monotone, b/w").
+// Grey copies on top do it, only where the letters are.
+// The first takes the colour out; burn and dodge pairs then push each tone to black or white.
+function mono(name: HTMLElement) {
+    const cs = getComputedStyle(name);
+    if (cs.mixBlendMode !== 'difference' || name.nextElementSibling?.classList.contains('intro-mono'))
+        return;
+    // A name in the flow keeps its place; the copies sit on it.
+    const place = cs.position === 'absolute' ? {} : { position: 'absolute', left: `${name.offsetLeft}px`, top: `${name.offsetTop}px`, width: `${name.offsetWidth + 1}px`, margin: '0', boxSizing: 'border-box' };
+    let after = name;
+    for (const kind of ['sat', 'burn', 'dodge', 'burn', 'dodge']) {
+        const copy = name.cloneNode(true) as HTMLElement;
+        copy.classList.add('intro-mono', `is-${kind}`);
+        copy.classList.remove('is-wipe', 'is-band', 'is-ink', 'is-arriving');
+        copy.setAttribute('aria-hidden', 'true');
+        copy.removeAttribute('id');
+        // The copy shows whole, whatever the reveal left on the name.
+        Object.assign(copy.style, { clipPath: 'none', transform: '', visibility: '' }, place);
+        after.after(copy);
+        after = copy;
+    }
+}
+// Film trial (?introfilm): motion blur on Shutter's bars.
+const introFilm = () => new URLSearchParams(location.search).has('introfilm');
+// Grain trial (?intrograin): still grain in the background's ink.
+const introGrain = () => new URLSearchParams(location.search).has('intrograin');
 function introBg() {
     const q = new URLSearchParams(location.search).get('introbg') || '';
     return q === 'none' ? '' : named(BGS, q) || named(BGS, BASE.bg);
@@ -876,15 +907,24 @@ const ENTRY: Record<string, (c: Entry) => Promise<void>> = {
     async shutter({ root, badge, box }) {
         const r = spot(root, badge), b = r.H - r.y - r.h, right = r.W - r.x - r.w;
         const ink = fxPart(root, 'intro-fx-glass is-ink'), white = fxPart(root, 'intro-fx-glass');
+        // Film: a holder blurs both bars, down the screen, then across it.
+        const blur = introFilm() ? fxPart(root, 'intro-fx-blur') : null;
+        if (blur) {
+            blur.style.filter = 'url(#intro-blur-y)';
+            blur.append(ink, white);
+        }
         box(true);
         const shut = async (el: HTMLElement, lag: number) => {
             await wait(2 + lag);
             await play(el, p => ({ clipPath: `inset(${(r.y * p).toFixed(1)}px 0 ${(b * p).toFixed(1)}px 0)` }), fr(5), accel);
             await wait(1);
+            if (blur && !lag)
+                blur.style.filter = 'url(#intro-blur-x)';
             await play(el, p => ({ clipPath: `inset(${r.y}px ${(right * p).toFixed(1)}px ${b}px ${(r.x * p).toFixed(1)}px)` }), fr(5), accel);
             el.remove();
         };
         await Promise.all([shut(white, 0), shut(ink, 2)]);
+        blur?.remove();
     },
     // Strobe: the box blinks white and ink as it closes in.
     async strobe({ root, badge, box, T }) {
@@ -932,17 +972,26 @@ const ENTRY: Record<string, (c: Entry) => Promise<void>> = {
     },
 };
 function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean) {
-    const fab = GROUPS.fabled, order = ['stack', ...new Set([...GROUPS.trad, ...GROUPS.centre.filter(n => !fab.includes(n)), ...GROUPS.off.filter(n => !fab.includes(n)), ...fab])];
+    const fab = GROUPS.fabled, order = ['stack', ...new Set([...GROUPS.trad, ...GROUPS.centre.filter(n => !fab.includes(n)), ...GROUPS.off.filter(n => !fab.includes(n)), ...fab])].filter(n => KEEP.includes(n));
     const group = fab.includes(layout) ? 'fabled' : GROUPS.trad.includes(layout) ? 'trad' : GROUPS.off.includes(layout) ? 'off centre' : GROUPS.centre.includes(layout) ? 'centre' : 'old column';
     const bar = Object.assign(document.createElement('div'), { className: 'intro-test' });
     bar.innerHTML = '<span><button data-t="-1" aria-label="Previous toy">&#9666;</button><b data-toy></b><button data-t="1" aria-label="Next toy">&#9656;</button></span>'
         + '<button data-pick aria-expanded="false" aria-label="Pick a layout"><span data-lay></span> <i></i> &#9662;</button>'
         + '<button data-fxpick aria-label="Pick a flash"><span data-fx></span> &#9662;</button><button data-bgpick aria-label="Pick a background"><span data-bg></span> &#9662;</button>'
-        + '<button data-text>Text</button><button data-bare>Bare</button><button data-again>Replay</button><button data-start>Start</button>';
+        + '<button data-text>Text</button><button data-cut>Cut</button><button data-cuts>Copy cuts</button><button data-bare>Bare</button><button data-grain>Grain</button><button data-film>Film</button><button data-again>Replay</button><button data-start>Start</button>';
     // The layout name comes from the address, so it goes in as text.
     const put = (sel: string, t: string) => { bar.querySelector(sel)!.textContent = t; };
     put('[data-toy]', id);
     put('[data-lay]', layout || 'stack');
+    // Cuts: layouts Tom marks for the archive. X cuts this one and moves on; the steps skip a cut layout.
+    const CUT = 'intro-test-cut';
+    let cuts: string[] = [];
+    try {
+        cuts = JSON.parse(localStorage.getItem(CUT) || '[]');
+    } catch { /* No storage: the cuts last for this page only. */ }
+    const isCut = cuts.includes(layout || 'stack');
+    const kept = () => order.filter(n => !cuts.includes(n) || n === (layout || 'stack'));
+    bar.querySelector('[data-cut]')!.setAttribute('aria-pressed', String(isCut));
     put('i', group);
     const fx = entryFlash() || 'pop', fxs = ['pop', ...FLASHES];
     put('[data-fx]', `flash ${fx}`);
@@ -952,6 +1001,8 @@ function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean)
     const matched = new URLSearchParams(location.search).get('introtext') !== 'base';
     bar.querySelector('[data-text]')!.setAttribute('aria-pressed', String(matched));
     bar.querySelector('[data-bare]')!.setAttribute('aria-pressed', String(bare));
+    bar.querySelector('[data-film]')!.setAttribute('aria-pressed', String(introFilm()));
+    bar.querySelector('[data-grain]')!.setAttribute('aria-pressed', String(introGrain()));
     root.append(bar);
     // Only a toy with every line is a test toy.
     let ids: string[] = [];
@@ -981,7 +1032,8 @@ function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean)
     // The picker: every layout as a thumb, by group; it sits outside the intro.
     // A thumb is an intro of its own, so the page's layout rules must not reach it.
     const only = (n: string) => !fab.includes(n) && !GROUPS.trad.includes(n);
-    const laySets: [string, string[]][] = [['Old column', ['stack']], ['Trad', GROUPS.trad], ['Centre', GROUPS.centre.filter(only)], ['Off centre', GROUPS.off.filter(only)], ['Fabled', fab]];
+    const laySets = ([['Old column', ['stack']], ['Trad', GROUPS.trad], ['Centre', GROUPS.centre.filter(only)], ['Off centre', GROUPS.off.filter(only)], ['Fabled', fab]] as [string, string[]][])
+        .map(([label, names]): [string, string[]] => [label, names.filter(n => KEEP.includes(n))]).filter(([, names]) => names.length);
     let panel: HTMLElement | null = null, kind = '';
     const pickBtn = bar.querySelector<HTMLElement>('[data-pick]')!;
     // lay: layouts as thumbs. bg: this layout on each background. fx: names only.
@@ -1005,6 +1057,8 @@ function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean)
                 cell.dataset.lay = n;
                 if (want === 'fx')
                     cell.classList.add('is-plain');
+                if (want === 'lay' && cuts.includes(n))
+                    cell.classList.add('is-cut');
                 if (n === cur)
                     cell.setAttribute('aria-current', 'true');
                 cell.append(view, Object.assign(document.createElement('b'), { textContent: n }));
@@ -1041,13 +1095,62 @@ function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean)
     };
     let start = () => { };
     const held = new Promise<void>(r => { start = r; });
+    // The chosen control: the menu opened last. L steps it, Shift+L steps back, P opens it.
+    const SEL = 'intro-test-sel', kinds: Record<string, string> = { pick: 'lay', fxpick: 'fx', bgpick: 'bg' };
+    let sel = 'lay';
+    try {
+        sel = sessionStorage.getItem(SEL) || 'lay';
+    } catch { /* A page with no storage keeps the layout. */ }
+    const mark = () => {
+        for (const [attr, kind] of [['pick', 'lay'], ['fxpick', 'fx'], ['bgpick', 'bg']])
+            bar.querySelector(`[data-${attr}]`)?.classList.toggle('is-sel', kind === sel);
+    };
+    mark();
     const act = (k: string) => {
+        if (k === 'open')
+            k = sel === 'fx' ? 'fxpick' : sel === 'bg' ? 'bgpick' : 'pick';
+        if (kinds[k]) {
+            sel = kinds[k];
+            try {
+                sessionStorage.setItem(SEL, sel);
+            } catch { /* The choice then lasts for this page only. */ }
+            mark();
+        }
+        if (k === 'next' || k === 'prev') {
+            const d = k === 'next' ? 1 : -1;
+            if (sel === 'fx')
+                go(id, layout || 'stack', bare, step(fxs, fx, d));
+            else if (sel === 'bg')
+                go(id, layout || 'stack', bare, fx, matched, step(bgs, bgNow, d));
+            else
+                go(id, step(kept(), layout || 'stack', d), bare);
+        }
+        if (k === 'cut') {
+            const cur = layout || 'stack';
+            cuts = isCut ? cuts.filter(n => n !== cur) : [...cuts, cur];
+            try {
+                localStorage.setItem(CUT, JSON.stringify(cuts));
+            } catch { /* See above. */ }
+            // A new cut moves on to the next layout; an undone cut shows this one again.
+            const rest = order.filter(n => !cuts.includes(n) || n === cur);
+            go(id, isCut ? cur : step(rest, cur, 1), bare);
+        }
+        if (k === 'cuts')
+            void navigator.clipboard?.writeText(cuts.join(', ')).then(() => put('[data-cuts]', 'Copied'));
         if (k === 'pick' || k === 'fxpick' || k === 'bgpick' || k === 'shut')
             pick(k === 'pick' ? 'lay' : k === 'fxpick' ? 'fx' : k === 'bgpick' ? 'bg' : '');
         if (k === 't-1' || k === 't1')
             go(step(ids, id, k === 't1' ? 1 : -1), layout || 'stack', bare);
         if (k === 'l-1' || k === 'l1')
-            go(id, step(order, layout || 'stack', k === 'l1' ? 1 : -1), bare);
+            go(id, step(kept(), layout || 'stack', k === 'l1' ? 1 : -1), bare);
+        if (k === 'film' || k === 'grain') {
+            const u = new URL(location.href), p = `intro${k}`;
+            if (u.searchParams.has(p))
+                u.searchParams.delete(p);
+            else
+                u.searchParams.set(p, '1');
+            location.href = u.href;
+        }
         if (k === 'bare')
             go(id, layout || 'stack', !bare);
         if (k === 'f-1' || k === 'f1')
@@ -1065,7 +1168,7 @@ function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean)
         if (k === 'hide')
             bar.hidden = !bar.hidden;
     };
-    const KEYS: Record<string, string> = { ArrowUp: 't-1', ArrowDown: 't1', ArrowLeft: 'l-1', ArrowRight: 'l1', b: 'bare', B: 'bare', Enter: 'start', h: 'hide', H: 'hide', f: 'f1', F: 'f-1', r: 'again', R: 'again', t: 'text', T: 'text', l: 'pick', L: 'pick', g: 'bgpick', G: 'bgpick', Escape: 'shut' };
+    const KEYS: Record<string, string> = { ArrowUp: 't-1', ArrowDown: 't1', ArrowLeft: 'l-1', ArrowRight: 'l1', b: 'bare', B: 'bare', m: 'film', M: 'film', n: 'grain', N: 'grain', Enter: 'start', h: 'hide', H: 'hide', f: 'f1', F: 'f-1', r: 'again', R: 'again', t: 'text', T: 'text', l: 'next', L: 'prev', p: 'open', P: 'open', x: 'cut', X: 'cut', g: 'bgpick', G: 'bgpick', Escape: 'shut' };
     // The capture phase keeps these keys from the toy.
     const key = (e: KeyboardEvent) => {
         if (!KEYS[e.key] || e.ctrlKey || e.metaKey || e.altKey)
@@ -1080,7 +1183,7 @@ function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean)
             e.stopPropagation();
             const b = type === 'click' ? (e.target as HTMLElement).closest('button') : null;
             if (b)
-                act(b.dataset.t ? `t${b.dataset.t}` : b.dataset.l ? `l${b.dataset.l}` : 'bare' in b.dataset ? 'bare' : 'again' in b.dataset ? 'again' : 'text' in b.dataset ? 'text' : 'pick' in b.dataset ? 'pick' : 'fxpick' in b.dataset ? 'fxpick' : 'bgpick' in b.dataset ? 'bgpick' : 'start');
+                act(b.dataset.t ? `t${b.dataset.t}` : b.dataset.l ? `l${b.dataset.l}` : 'bare' in b.dataset ? 'bare' : 'cut' in b.dataset ? 'cut' : 'cuts' in b.dataset ? 'cuts' : 'film' in b.dataset ? 'film' : 'grain' in b.dataset ? 'grain' : 'again' in b.dataset ? 'again' : 'text' in b.dataset ? 'text' : 'pick' in b.dataset ? 'pick' : 'fxpick' in b.dataset ? 'fxpick' : 'bgpick' in b.dataset ? 'bgpick' : 'start');
         });
     return held;
 }
@@ -1294,9 +1397,16 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     const layout = tryLayout === 'stack' ? '' : (tryLayout || rolled || V.layout || '');
     if (layout)
         root.dataset.layout = layout;
-    const bg = introBg();
+    // An address that names a background wins; else a rolling page rolls one.
+    const bg = new URLSearchParams(location.search).has('introbg') ? introBg() : introBg() || (rolls ? rollBg() : '');
     if (bg)
         root.dataset.bg = bg;
+    if (introGrain())
+        root.dataset.grain = '';
+    if (introFilm()) {
+        // One blur along each axis; a moving bar takes the one on its path.
+        root.insertAdjacentHTML('beforeend', '<svg class="intro-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="intro-blur-y" x="0" y="-20%" width="100%" height="140%"><feGaussianBlur stdDeviation="0 26"/></filter><filter id="intro-blur-x" x="-20%" y="0" width="140%" height="100%"><feGaussianBlur stdDeviation="26 0"/></filter></svg>');
+    }
     const text = /** @type {HTMLElement} */ root.querySelector<HTMLElement>('.intro-text') as HTMLElement;
     // A toy whose ready fails must not hold the intro for good.
     let isReady = false;
@@ -1618,6 +1728,8 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         first = false;
         text.classList.add('is-lines');
         last = R.open(lines[k] as HTMLElement, T);
+        if (lines[k] === name)
+            Promise.resolve(last).then(() => name && mono(name));
         // The sound line flashes once, two frames after its row has opened.
         if (lines[k] === row && V.reveal !== 'arrive')
             Promise.resolve(last).then(() => wait(2)).then(() => { row?.classList.remove('snd-wait'); row?.querySelector<HTMLElement>('.acc-i.acc-snd')?.classList.add('flashin'); });

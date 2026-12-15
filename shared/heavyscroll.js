@@ -38,7 +38,8 @@
     const share = 1 - Math.exp(-PULL * dt);
     for (const g of glides.values()) {
       // A glide gives way at once: to a page that locks, and to any scroll it did not make.
-      if ((g.el === root && root.classList.contains('ax-lock')) || Math.abs(posOf(g.el) - g.at) > 2) { glides.delete(g.el); continue; }
+      // The annex's own walk to its top (`ax-carry`) counts as a lock.
+      if ((g.el === root && (root.classList.contains('ax-lock') || root.classList.contains('ax-carry'))) || Math.abs(posOf(g.el) - g.at) > 2) { glides.delete(g.el); continue; }
       // The glide keeps its own exact position, since the browser may round what it shows.
       g.y += (g.to - g.y) * share;
       const done = Math.abs(g.to - g.y) < 0.5;
@@ -55,6 +56,8 @@
   const turn = (e, raw) => {
     const el = scrollerOf(e.target);
     if (!el) return;
+    // The annex walks the page to its top: a turn down waits, a turn up ends the walk.
+    if (el === root && root.classList.contains('ax-carry')) { e.preventDefault(); return; }
     const here = posOf(el), old = glides.get(el);
     const live = old && Math.abs(here - old.at) <= 2 ? old : null;
     // A turn adds to a glide that still runs; else it starts from where the page is.
@@ -64,9 +67,10 @@
     const dy = raw * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
     // Until the annex has played, a turn on the page stops at its top (`data-ax-stop`, shared/annex.js).
     // So nothing runs past it and has to jump back.
-    // The top is read at each turn, since the page's size changes as it loads.
+    // The annex gives the stop: its own trigger point, measured in the layout it opens in.
+    // A top read here mid-transition lies a few pixels short, and the entry then never plays.
     const annex = el === root && 'axStop' in root.dataset ? document.querySelector('section.about') : null;
-    const stop = annex ? Math.ceil(annex.getBoundingClientRect().top + scrollY) : 0;
+    const stop = annex ? Number(root.dataset.axStop) || Math.ceil(annex.getBoundingClientRect().top + scrollY) : 0;
     const end = here < stop ? Math.min(stop, maxOf(el)) : maxOf(el);
     const to = Math.min(Math.max(0, end), Math.max(0, base + dy));
     // At an end the turn goes to the browser, so an outer scroller can take it.
@@ -111,4 +115,21 @@
   // Keys, a press and a touch take the scroll back at once.
   const release = () => glides.clear();
   for (const type of ['keydown', 'pointerdown', 'touchstart']) addEventListener(type, release, { passive: true });
+
+  // Each part that can keep the wheel is noted from here on.
+  // The annex reads the list, to show the Shift + scroll line early (shared/annex.js).
+  /** @type {EventTarget[]} */
+  const keepers = (/** @type {any} */ (window).__stimWheel = []);
+  const add = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (/** @type {string} */ type, /** @type {any} */ fn, /** @type {any} */ opts) {
+    if (type === 'wheel') {
+      // A bare call has no `this`: it means the window.
+      const on = this ?? window;
+      const passive = opts && typeof opts === 'object' ? opts.passive : undefined;
+      // The window, document and body listen passive unless told; an element does not.
+      const page = on === window || on === document || on === document.body || on === root;
+      if (passive === false || (passive === undefined && !page)) keepers.push(on);
+    }
+    return add.call(this, type, fn, opts);
+  };
 })();

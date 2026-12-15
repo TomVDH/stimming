@@ -106,6 +106,8 @@ menuEntries.push('shared/star/light.ts', 'shared/star/noise.ts', 'shared/star/to
 menuEntries.push('shared/nudge.ts');
 // Screen light: SSGI, GTAO and SSR on three 0.186.1 nodes.
 menuEntries.push('shared/screenlight-tsl.ts');
+// Bokeh: the TSL twin of shared/bokeh.js.
+menuEntries.push('shared/bokeh-tsl.ts');
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.

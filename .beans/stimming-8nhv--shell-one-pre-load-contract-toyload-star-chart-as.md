@@ -1,10 +1,11 @@
 ---
 # stimming-8nhv
 title: 'Shell: one pre-load contract (toyLoad), Star Chart as the reference toy'
-status: todo
+status: scrapped
 type: feature
+priority: normal
 created_at: 2026-12-15T01:44:26Z
-updated_at: 2026-12-15T01:44:26Z
+updated_at: 2026-12-15T02:40:33Z
 ---
 
 Tom, 2026-12-14: 'Yes, open it' (to: a bean for the shared pre-load contract, with Star Chart as its reference toy).
@@ -27,3 +28,7 @@ A change in shared/stim.ts: worktree .worktrees/<this-id>, branch feature/<this-
 
 ## Not in scope
 No change to the intro's look. No roll across all toys.
+
+## Reasons for Scrapping
+
+A duplicate. toyLoad() is built in shared/stim.ts under stimming-ptuz (4de591029), and Star Chart uses it under stimming-jhy7 (827ffbb1d). Tom, 2026-12-14: 'Yes, scrap it'. Its three open points as built: stall 10 s by default and 15 s on Star Chart; the progress cursor only for a build in play; the name and shape as proposed.

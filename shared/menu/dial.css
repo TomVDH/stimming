@@ -77,7 +77,9 @@
 .sm-app[data-top-mesh] .sm-mesh { opacity: 0; }
 .sm-top-mesh {
   position: fixed;
-  left: 0;
+  /* The cloud follows the wordmark to the top centre (Tom, 2026-12-14). */
+  left: 50%;
+  translate: -50% 0;
   top: 0;
   width: min(64vw, 760px);
   height: min(56vh, 520px);
@@ -202,11 +204,15 @@
   display: grid;
   gap: 2px;
 }
-.sm-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+/* The wordmark stands top centre; the actions keep the right corner (Tom, 2026-12-14). */
+.sm-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 16px; }
+.sm-top > .sm-brand { grid-column: 2; }
+.sm-top > .sm-top-actions { grid-column: 3; justify-self: end; }
 .sm-brand {
   pointer-events: auto;
   display: grid;
-  justify-items: start;
+  justify-items: center;
+  text-align: center;
   gap: clamp(9px, 1.3vh, 14px);
   flex: none;
 }
@@ -227,10 +233,10 @@
 }
 .sm-tagline {
   margin: 0;
-  /* Tom's line breaks set the shape; no line wraps on its own (Tom, 2026-11-30). */
+  /* One line, set wide (Tom, 2026-12-14: "stretched out a little"). */
   white-space: nowrap;
-  font: 500 clamp(14.5px, min(1.6vw, 2vh), 20px)/1.25 var(--b612);
-  letter-spacing: 0.005em;
+  font: 500 clamp(12.5px, min(1.25vw, 1.7vh), 16px)/1.25 var(--b612);
+  letter-spacing: 0.09em;
   color: oklch(0.72 0.018 275);
 }
 /* After the first sweep, the sheen runs only over "deny shareholder value" (Tom, 2026-11-30). */
@@ -375,14 +381,19 @@
   position: relative;
   z-index: 6;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: end;
   gap: 16px;
   padding: 0 var(--pad) var(--pad);
 }
 .sm-foot > * { pointer-events: auto; }
 /* The chip stands over the copyleft and Attributions line; Motion sits right (Tom, 2026-11-30). */
-.sm-foot-left { grid-column: 1; justify-self: start; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+/* The chip stands bottom centre; the copyleft line keeps the left corner (Tom, 2026-12-14). */
+.sm-foot-left { display: contents; }
+.sm-foot-left > .sm-sig { grid-column: 2; grid-row: 1; justify-self: center; position: relative; }
+.sm-foot-left > .sm-foot-meta { grid-column: 1; grid-row: 1; justify-self: start; }
+/* The hover words hang right of the chip, so the chip holds the centre. */
+.sm-foot-left > .sm-sig .sm-sig-label { position: absolute; left: 100%; bottom: 0; margin-left: 12px; white-space: nowrap; }
 .sm-foot-meta {
   display: flex;
   align-items: center;
@@ -413,7 +424,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.sm-foot-motion { grid-column: 2; justify-self: end; margin-left: 0; margin-right: -13px; }
+.sm-foot-motion { grid-column: 3; justify-self: end; margin-left: 0; margin-right: -13px; }
 /* The Access switch reads as a boxed 1 and 0, in the footer's text colour (Tom, 2026-11-30). */
 /* The switch shows the state, so the button skips the flash box. */
 .sm-foot-meta .sm-attr[data-access]::after { display: none; }
@@ -445,7 +456,7 @@
 .sm-sig:focus-visible { outline: none; }
 .sm-sig .onno { display: inline-flex; line-height: 0; }
 .sm-sig .onno svg {
-  height: clamp(36px, 4.4svh, 48px);
+  height: clamp(30px, 3.6svh, 40px);
   width: auto;
   display: block;
   transition: translate 0.45s cubic-bezier(0.16, 1, 0.3, 1);
@@ -637,6 +648,13 @@
   align-content: start;
   justify-items: center;
   padding-top: 22%;
+  /* One label style for the small lines in the middle (Tom, 2026-12-14). */
+  --lab: 800 clamp(9.5px, 1.42cqw, 11px)/1 var(--slab);
+  --lab-ls: 0.14em;
+  /* The stage tag and the series mark stand a size up (Tom: "can be made larger"). */
+  --tag: 800 clamp(11px, 1.75cqw, 13.5px)/1 var(--slab);
+  /* One step for the gaps of the stack. */
+  --mid-gap: clamp(8px, 1.4cqw, 12px);
 }
 .sm-dial-frost {
   position: absolute;
@@ -647,11 +665,30 @@
   background: radial-gradient(closest-side, oklch(0.13 0.012 275 / 0.34) 0%, oklch(0.14 0.012 275 / 0.22) 56%, oklch(0.15 0.012 275 / 0.06) 84%, transparent 100%);
   -webkit-backdrop-filter: blur(22px) brightness(0.84);
   backdrop-filter: blur(22px) brightness(0.84);
-  -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 50%, transparent 100%);
+  /* A long even fall-off: no edge shows. */
+  -webkit-mask-image: radial-gradient(closest-side, #000 38%, rgb(0 0 0 / 0.55) 70%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 38%, rgb(0 0 0 / 0.55) 70%, transparent 100%);
   visibility: visible;
   transition: opacity 0.65s ease, visibility 0s;
 }
+/* Each pick lets the frost spread out slowly from the middle (Tom, 2026-12-14). */
+/* The title's unfurl class is the trigger; reduced motion never sets it. */
+.sm-dial-mid:has(.sm-title.is-unfurl) .sm-dial-frost { animation: sm-frost-out 1.6s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
+@keyframes sm-frost-out { 0% { scale: 0.62; opacity: 0.35; } 100% { scale: 1; opacity: 1; } }
+/* A faint hairline ring stands round the middle's content. */
+.sm-dial-mid::before {
+  content: "";
+  position: absolute;
+  inset: 2%;
+  z-index: 1;
+  border-radius: 50%;
+  border: 1px solid oklch(0.95 0.008 275 / 0.16);
+  pointer-events: none;
+  transition: opacity 0.55s ease;
+}
+.sm-app[data-standby] .sm-dial-mid::before { opacity: 0; }
+.sm-dial-mid:has(.sm-title.is-unfurl)::before { animation: sm-ring-out 0.9s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
+@keyframes sm-ring-out { 0% { scale: 0.86; opacity: 0; } 100% { scale: 1; opacity: 1; } }
 
 .sm-copy {
   position: relative;
@@ -674,12 +711,13 @@
 .sm-app[data-standby] .sm-dial-frost { opacity: 0; visibility: hidden; transition: opacity 0.65s ease, visibility 0s linear 0.65s; }
 .sm-app[data-standby] .sm-hand { opacity: 0; }
 .sm-stage-tag {
-  margin: 0 0 clamp(6px, 1.2cqw, 10px);
-  padding: 0.35em 0.9em;
+  margin: 0 0 var(--mid-gap);
+  /* The tracking after the last letter comes off the right pad, so the word is centred. */
+  padding: 0.45em calc(0.9em - var(--lab-ls)) 0.45em 0.9em;
   border: 1px solid oklch(0.95 0.008 275 / 0.5);
-  border-radius: 3px;
-  font: 800 clamp(9.5px, 1.4cqw, 11.5px)/1 var(--slab);
-  letter-spacing: 0.26em;
+  border-radius: 0;
+  font: var(--tag);
+  letter-spacing: var(--lab-ls);
   text-transform: uppercase;
   color: oklch(0.95 0.008 275);
   opacity: 0.78;
@@ -696,15 +734,17 @@
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 0.6em;
-  margin: 0 0 clamp(4px, 0.8cqw, 8px);
-  font: 800 clamp(9.5px, 1.4cqw, 11.5px)/1 var(--slab);
-  letter-spacing: 0.26em;
+  /* The name stands on the middle's axis; the hex hangs to its left. */
+  gap: 0;
+  margin: 0 0 var(--mid-gap);
+  padding-left: var(--lab-ls);
+  font: var(--tag);
+  letter-spacing: var(--lab-ls);
   text-transform: uppercase;
   color: color-mix(in oklch, var(--c) 82%, #fff);
 }
 .sm-ser-tag[hidden] { display: none; }
-.sm-ser-tag .sm-hex-chip { width: 1.9em; height: 1.9em; filter: none; opacity: 1; }
+.sm-ser-tag .sm-hex-chip { position: absolute; right: 100%; top: 50%; translate: 0 -50%; margin-right: 0.5em; width: 1.9em; height: 1.9em; filter: none; opacity: 1; }
 .sm-title-box { height: auto; width: 100%; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: visible; }
 .sm-title {
   margin: 0;
@@ -722,7 +762,7 @@
 @keyframes sm-unfurl { 0% { clip-path: inset(-0.15em 50% -0.15em 50%); } 100% { clip-path: inset(-0.15em 0% -0.15em 0%); } }
 
 .sm-motto {
-  margin: clamp(6px, 1.15cqw, 10px) 0 0;
+  margin: var(--mid-gap) 0 0;
   font: 400 clamp(12px, 1.9cqw, 14.5px)/1.34 var(--b612);
   letter-spacing: 0.01em;
   max-width: 28ch;
@@ -740,13 +780,15 @@
   justify-content: center;
   gap: clamp(5px, 0.9cqw, 8px);
   margin-top: clamp(11px, 1.9cqw, 16px);
-  font: 800 clamp(9.5px, 1.42cqw, 11px)/1 var(--slab);
-  letter-spacing: 0.08em;
+  font: var(--lab);
+  letter-spacing: var(--lab-ls);
   text-transform: uppercase;
   color: var(--fg);
   text-shadow: none;
 }
 .sm-acc:empty { display: none; }
+/* The access flags are parked (Tom, 2026-12-14): the sound note stands alone. */
+#sm-acc { display: none; }
 /* The access flags and the sound note stand at the dial's foot, under Play. */
 .sm-acc-foot {
   position: absolute;
@@ -778,7 +820,7 @@
   stroke-linejoin: round;
   color: var(--acc-ink);
 }
-.sm-acc .acc-snd { position: relative; opacity: 0.65; }
+.sm-acc .acc-snd { position: relative; opacity: 0.78; }
 .sm-acc .acc-snd .g { color: #fff; }
 .sm-acc .acc-snd.is-flash::before {
   content: "";
@@ -799,14 +841,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: clamp(12px, 2cqw, 17px);
+  margin-top: calc(var(--mid-gap) * 1.5);
   pointer-events: auto;
   font: 800 clamp(11.5px, 1.75cqw, 14px)/1 var(--slab);
   letter-spacing: 0.12em;
 }
+/* Play is a plain Signal Stim word button: a bare label, and the flash on hover. */
 .sm-gate .w {
   height: clamp(32px, 4.8cqw, 38px);
-  padding: 0 clamp(14px, 2.4cqw, 20px);
+  padding: 0 calc(clamp(14px, 2.4cqw, 20px) - 0.12em) 0 clamp(14px, 2.4cqw, 20px);
   color: #fff;
   text-shadow: none;
   transition: transform 140ms var(--ease), color 100ms steps(2, end), box-shadow 120ms steps(3, end);
@@ -1206,12 +1249,13 @@
 /* ---------- Narrow / Portrait ---------- */
 @media (max-width: 860px) {
   .sm-top-wrap { pointer-events: auto; }
-  .sm-top { flex-wrap: wrap; gap: 6px; }
+  .sm-top { gap: 6px; }
+  .sm-tagline { white-space: normal; letter-spacing: 0.04em; }
   .sm-stage { grid-row: 2; }
-  .sm-foot { pointer-events: auto; grid-template-columns: 1fr auto; gap: 8px; }
+  .sm-foot { pointer-events: auto; gap: 8px; }
   .sm-dial-wrap { width: min(92cqh, 94vw, 620px); }
   .sm-dial-mid { padding-top: 16%; }
-  .sm-sig .onno svg { height: 30px; }
+  .sm-sig .onno svg { height: 26px; }
   .sm-sig-label { display: none; }
   .sm-sheet-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 22px 14px; }
   .sm-card-ic { width: 100px; height: 100px; }

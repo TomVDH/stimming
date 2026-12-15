@@ -2,6 +2,7 @@
 // The Attributions page (shared/pagechrome.js) and the toy pages' annex (shared/annex.js) use it, so all stay one.
 // It brings its styles: shared/menu/dial.css and shared/pagechrome.css.
 import { accessToggle } from './motion.js';
+import './footsteps.js';
 
 const sheet = (/** @type {string} */ file) => {
   const href = new URL(file, import.meta.url).href;
@@ -37,7 +38,7 @@ export function pageFoot({ home, cloud = true }) {
         <a class="w sm-attr" href="${new URL('credits/', home).href}">Attributions</a>
       </div>
     </div>
-    <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-access>Access</button></div>`;
+    <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-access>Reduced UI Motion</button></div>`;
   accessToggle(/** @type {HTMLButtonElement} */ (foot.querySelector('[data-access]')));
   // The maker's mark comes from the menu page itself, as on the dial.
   fetch(home).then(r => r.text()).then(html => {

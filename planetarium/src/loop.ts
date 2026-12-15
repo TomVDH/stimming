@@ -8,8 +8,8 @@ import type { View } from './view/view.ts';
 // QA can shorten the sleep with ?sleep=<ms>.
 const SLEEP = Number(qs.get('sleep')) || 60000;
 const DRIFT = 1000 / 30;
-// Settings > Performance: the frame cap in ms per frame; the battery saver drifts at 15.
-const CAP = { capped: 1000 / 30, smooth: 1000 / 60, max: 0 }, SLOW = 1000 / 15;
+// The battery saver: 30 fps at most, and a 15 fps drift.
+const CAP = 1000 / 30, SLOW = 1000 / 15;
 
 type Clock = { start(): void; stop(): void };
 export type Loop = { wake(): void; request(): void; show(on: boolean): void };
@@ -42,9 +42,9 @@ export function createLoop(view: View, step: (dt: number, pace: number) => void,
     const live = busy();
     if (!live && pace === 0 && !dirty && !hold()) { stop(); return; }
     if (!live && !dirty && t - lastDraw < (state.saver ? SLOW : DRIFT) - 2) return;
-    const cap = state.saver ? Math.max(CAP.capped, CAP[state.fps]) : CAP[state.fps];
+    const cap = state.saver ? CAP : 0;
     const film = view.post.film, period = film.on ? 1000 / film.look.fps : 0;
-    // The slower of the toy's cap and Film's rate wins.
+    // The slower of the saver's cap and Film's rate wins.
     if (cap > period) { if (lastDraw && t - lastDraw < cap - 2) return; }
     else if (period) { beat.fps = film.look.fps; if (!beat.due(t)) return; }
     const gap = lastDraw ? Math.min(0.1, (t - lastDraw) / 1000) : 0;

@@ -24,6 +24,9 @@ export const W = {
   uHalf: { value: new THREE.Vector2(0.6, 0.33) },
   uRad: { value: 0.08 },
   uRain: { value: 1 },
+  // Trial: 1 takes the glass from the shared Simulated pane, in tWet.
+  uSim: { value: 0 },
+  tWet: { value: null as THREE.Texture | null },
   uFog: { value: 0 },
   uPatch: { value: 0 },
   uDay: { value: 0 },
@@ -67,7 +70,8 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
   uniform vec3 uEye;
   uniform vec2 uHalf;
   uniform vec3 uLamp[3];
-  uniform sampler2D tPid, tStamp, tBok, tSeat;
+  uniform sampler2D tPid, tStamp, tBok, tSeat, tWet;
+  uniform float uSim;
   uniform float uStnK, uOppL;
   uniform vec3 uPost[3], uSunW, uSunTint;
   uniform vec2 uPh;
@@ -492,18 +496,19 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
       vec3 Ls = vec3(0.28, 0.5, 0.82);
       vec2 pr = p * 0.45;
       // Fewer, calmer beads: the pane must not read as speckle.
-      grBeads(pr, uRain, 1.0 - 0.5 * smoothstep(5.0, 40.0, uSpeed), 0.4, Ls, off, rim, spec, cover);
+      if (uSim < 0.5) grBeads(pr, uRain, 1.0 - 0.5 * smoothstep(5.0, 40.0, uSpeed), 0.4, Ls, off, rim, spec, cover);
       // Runs slant with the train's speed; trails stretch as it rises.
       // Slow or still, drops hold and slip; by 18 m/s the air drives them freely.
-      grRuns(pr, uRunM, uFlow, uRain, 1.0 + uSpeed / 18.0, 1.0 - smoothstep(4.0, 18.0, uSpeed), Ls, off, rim, spec, cover, clear);
+      if (uSim < 0.5) grRuns(pr, uRunM, uFlow, uRain, 1.0 + uSpeed / 18.0, 1.0 - smoothstep(4.0, 18.0, uSpeed), Ls, off, rim, spec, cover, clear);
       off /= 0.45;
-      float fog = grFog(p, uFog, gdg, uPatch);
+      // The Simulated pane brings its own drops and fog.
+      float fog = uSim > 0.5 ? 0.0 : grFog(p, uFog, gdg, uPatch);
       // The deep frame shades the glass right next to it.
       float contact = smoothstep(-0.035, 0.0, gdg);
       fog = clamp(fog * (1.0 - clear * 0.95) * (1.0 - cover * 0.8), 0.0, 1.0);
       // Close to the glass, each drop covers more of the view.
       vec2 uv = px + off / vec2(asp, 1.0) / uEye.z;
-      vec3 sharp = texture2D(tOut, uv).rgb;
+      vec3 sharp = uSim > 0.5 ? texture2D(tWet, gq / H2 * 0.5 + 0.5).rgb : texture2D(tOut, uv).rgb;
       // Fog scatters the view into bokeh discs; light fog only softens it.
       vec3 blur = sharp;
       if (fog > 0.02) blur = mix(sharp, texture2D(tBok, uv).rgb, smoothstep(0.02, 0.45, fog));

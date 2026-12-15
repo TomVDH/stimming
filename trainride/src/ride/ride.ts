@@ -28,6 +28,7 @@ import { W, WIN, camera, scene } from '../cabin/window.ts';
 import { STN, drawPid } from '../cabin/pid.ts';
 import { bokRT, bokScene, d4Scene, d8Scene, ds4RT, ds8RT } from '../cabin/bokeh.ts';
 import { ROOMU, bakedSun, room, roomCam, roomLamps } from '../cabin/room.ts';
+import { SIM, wetPass } from '../cabin/wetsim.ts';
 import { REACH, eye, eyeT, frame, nearK, pitch0, reachX } from '../view/frame.ts';
 
 // Three numbers: a direction or a colour.
@@ -654,11 +655,12 @@ export const S = {
     r.setRenderTarget(outRT);
     r.render(out, cam);
     // The bokeh pass runs only while the pane holds fog.
-    if (W.uFog.value > 0.01 || W.uPatch.value > 0.01) {
+    if (SIM || W.uFog.value > 0.01 || W.uPatch.value > 0.01) {
       r.setRenderTarget(ds4RT); r.render(d4Scene, camera);
       r.setRenderTarget(ds8RT); r.render(d8Scene, camera);
       r.setRenderTarget(bokRT); r.render(bokScene, camera);
     }
+    if (SIM) wetPass(r, outRT.texture, bokRT.texture, speed);
     r.setRenderTarget(null);
   },
   // A drag leans the head; the window follows the finger.

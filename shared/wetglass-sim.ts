@@ -275,7 +275,9 @@ export interface WetProgram {
 // A target to draw into; w and h match the size given to alloc.
 // With linear set, the pane writes linear light, with no sRGB curve or dither.
 export interface WetOut { fb: WebGLFramebuffer | null; w: number; h: number; linear?: boolean }
-export interface WetDrive { rain: number; mist: number; wind: number; reduce: boolean }
+// fog, 0 to 1, caps the fog; a warm carriage pane stays clear.
+// side: 1 blows drops right, -1 left; a train's run picks it.
+export interface WetDrive { rain: number; mist: number; wind: number; reduce: boolean; fog?: number; side?: number }
 export interface WetOptions {
   // Linear sRGB haze colour that fog lifts the darks toward.
   haze: number[];
@@ -308,9 +310,9 @@ export function createWetGlassSim(opts: WetOptions) {
   // Wind runs from still air to a side window at speed.
   // At full wind the path tilts 1.28 radians, nearly level.
   const WIND_TILT = 1.28, UPWIND = 0.35;
-  let wind = 0, windT = 0;
+  let wind = 0, windT = 0, side = 1;
   // The airflow bends across the glass and shifts, so paths arc.
-  const flowAt = (x: number, y: number) => wind * (WIND_TILT + 0.55 * (2 * vnoise(x / (260 * S), y / (260 * S) + windT * 0.22) - 1));
+  const flowAt = (x: number, y: number) => wind * side * (WIND_TILT + 0.55 * (2 * vnoise(x / (260 * S), y / (260 * S) + windT * 0.22) - 1));
   // Each drop has its own top speed: size, wind and a per-drop spread.
   // No shared ceiling, so no two drops glide in step.
   // The ceiling climbs steeply with the wind and breathes with each gust.
@@ -460,6 +462,7 @@ export function createWetGlassSim(opts: WetOptions) {
     // The slider's wind arrives gradually, and gusts come and go.
     windT += dt;
     wind += (rt.wind - wind) * (1 - 0.97 ** ts);
+    side = rt.side ?? 1;
     const gust = wind * (0.7 + 0.6 * vnoise(windT * 0.4, 3.7)), loose = 20 - 11 * wind;
     gustNow = gust;
     born.length = 0;
@@ -471,7 +474,7 @@ export function createWetGlassSim(opts: WetOptions) {
       // Fresh drops land a little splayed and already sliding.
       // The impact spread lasts milliseconds, so a frame shows little of it.
       const r = R_MIN + (R_MAX - R_MIN) * Math.random() ** 3;
-      const d = makeDrop({ x: W * rand(-reach, 1), y: H * rand(-0.1, 0.95), r, m: S * (1 + (r / RK - 20) * 0.1 + rand(0, 2)), sx: 0.25, sy: 0.15 });
+      const d = makeDrop({ x: W * (side > 0 ? rand(-reach, 1) : rand(0, 1 + reach)), y: H * rand(-0.1, 0.95), r, m: S * (1 + (r / RK - 20) * 0.1 + rand(0, 2)), sx: 0.25, sy: 0.15 });
       if (d) born.push(d);
     }
     mistAcc += rt.mist * area * dt;
@@ -527,10 +530,10 @@ export function createWetGlassSim(opts: WetOptions) {
         if (wind > 0.002) {
           // Fast drops ride the wind; slow ones sag, so paths arc.
           const ride = 0.5 + 0.5 * Math.min(1, d.m / (9 * S));
-          a = (flowAt(d.x, d.y) + d.bias * 0.2 * wind) * ride;
+          a = (flowAt(d.x, d.y) + d.bias * 0.2 * wind * side) * ride;
         }
         // A blown-off droplet skims level and leaves the glass.
-        if (d.fly) a = WIND_TILT * 1.15;
+        if (d.fly) a = WIND_TILT * 1.15 * side;
         // A running drop holds its old track after the wind turns.
         // It breaks into the new course at a random moment.
         if (Number.isNaN(d.ha) || d.fly) d.ha = a;
@@ -603,7 +606,8 @@ export function createWetGlassSim(opts: WetOptions) {
           if (big && d.m > 2.5 * S && streams.length < MAX_STREAMS && !streams.some(s => s.lead === d)) streams.push({ lead: d, w: VIS * d.r, phase: rand(0, TAU), pts: [{ x: fromX, y: fromY, at: windT }] });
         }
         // Drops upwind of the glass may still blow onto it.
-        if (d.y > H + d.r || d.y < -0.2 * H || d.x < -W * UPWIND - d.r || d.x > W + d.r) { d.dead = true; continue; }
+        const up = W * UPWIND;
+        if (d.y > H + d.r || d.y < -0.2 * H || d.x < (side > 0 ? -up : 0) - d.r || d.x > W + (side > 0 ? 0 : up) + d.r) { d.dead = true; continue; }
         if (!d.ran && d.m > 2.5 * S && d.r > R_MAX * 0.55) {
           d.ran = true;
           if (Math.random() < 0.35) drip(clamp(d.x / W), (d.r - R_MIN) / (R_MAX - R_MIN));
@@ -613,7 +617,7 @@ export function createWetGlassSim(opts: WetOptions) {
         d.ha = NaN;
         d.halt = true;
         // A resting drop leans a little with the wind.
-        d.rot = lerp(d.rot, -0.3 * WIND_TILT * wind, 1 - 0.9 ** ts);
+        d.rot = lerp(d.rot, -0.3 * WIND_TILT * wind * side, 1 - 0.9 ** ts);
         d.lean = lerp(d.lean, 0, 1 - 0.9 ** ts);
         if (d.fresh) collide(d);
       }
@@ -683,13 +687,17 @@ export function createWetGlassSim(opts: WetOptions) {
     }
     fogLive = true;
   }
-  function fogStep(dt: number) {
+  let fogCap = 1;
+  function fogStep(dt: number, cap = 1) {
+    if (cap !== fogCap) { fogCap = cap; fogLive = true; }
     if (!fogLive) return;
     const k = dt / FOG_TIME;
     let open = false;
     for (let i = 0; i < fog.length; i++) {
       let f = fog[i];
-      if (f < 1) { f = Math.min(1, f + k * fogRate[i]); fog[i] = f; open = true; }
+      // Fog over the cap clears four times as fast as it grows.
+      if (f > cap) { f = Math.max(cap, f - 4 * k); fog[i] = f; open = true; }
+      else if (f < cap) { f = Math.min(cap, f + k * fogRate[i]); fog[i] = f; open = true; }
       fogBytes[i] = f * 255 + 0.5;
     }
     fogLive = open;
@@ -1024,6 +1032,10 @@ export function createWetGlassSim(opts: WetOptions) {
     eraseQ.length = 0;
     thinQ.length = thickQ.length = dryQ.length = 0;
 
+    // A host that shares the context may have used unit 5.
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindTexture(gl.TEXTURE_2D, dropTex);
+    gl.activeTexture(gl.TEXTURE0);
     gl.useProgram(P.drop.p);
     gl.uniform2f(P.drop.u.uRes, cw, ch);
     gl.bindVertexArray(dropVao);
@@ -1116,7 +1128,7 @@ export function createWetGlassSim(opts: WetOptions) {
       if (!rt.reduce) filmT = (filmT + dt) % 1000;
       step(dt, rt);
       stepSweeps(dt);
-      fogStep(dt);
+      fogStep(dt, rt.fog ?? 1);
     },
     wipe: wipeAt,
     stroke: wipeSeg,

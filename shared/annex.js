@@ -143,6 +143,27 @@ export function mountAnnex(id, toy, home) {
     }, 450);
   }, { passive: true });
 
+  // A toy that keeps the wheel shows the hint 2 s after the intro (Tom, 2026-12-14).
+  // The list comes from shared/heavyscroll.js; a part of the bar or a sheet does not count.
+  const keeps = () => (/** @type {EventTarget[]} */ (/** @type {any} */ (window).__stimWheel || [])).some(t => t === window || t === document || t === document.body
+    || (t instanceof Element && !!t.closest('.stage') && !t.closest('.sg-bar, .sg-sheet')));
+  const early = async () => {
+    if (shifted || scrollY > 1 || !keeps()) return;
+    hint ??= import('./nudge.js').then(m => m.nudge('scroll-shift', 'for more', { glyph: 'shift + scroll', when: 'event', learnt: ['wheel'], learn: w => /** @type {WheelEvent} */ (w).shiftKey }));
+    (await hint).show();
+  };
+  setTimeout(() => {
+    const intro = document.querySelector('.intro');
+    if (!intro) { early(); return; }
+    // The intro is clear when its root leaves the page.
+    const watch = new MutationObserver(() => {
+      if (intro.isConnected) return;
+      watch.disconnect();
+      setTimeout(early, 2000);
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+  }, 2000);
+
   const stops = String(toy.accent || '').match(/oklch\([^)]*\)/g) || [];
   const ink = stops[0] || 'oklch(0.94 0.008 275)';
   const emblem = toy.emblem ? new URL(`../${toy.emblem}`, import.meta.url).href : '';
@@ -528,7 +549,8 @@ export function mountAnnex(id, toy, home) {
     const mainTop = main.getBoundingClientRect().top + scrollY;
     travel = Math.max(1, about.getBoundingClientRect().top + scrollY);
     // The first scroll down stops at the annex's top while the entry has yet to play.
-    if (!once && !RM.matches) root.dataset.axStop = '';
+    // The stop is the entry's own trigger point, so the scroll never rests short of it.
+    if (!once && !RM.matches) root.dataset.axStop = String(Math.ceil(travel));
     root.classList.toggle('ax-read', wasRead);
     root.style.setProperty('--ax-top', `${Math.round(mainTop)}px`);
     wave = null;
@@ -692,7 +714,7 @@ export function mountAnnex(id, toy, home) {
   };
 
   // The parts below the title in view at entry enter as Star Chart's article lines do (Tom, 2026-11-30).
-  // Each is a white bar for three frames, then its text; one part every three frames.
+  // Each is a white bar for two frames, then its text; one part every two frames.
   // The parts below the fold come in out of the menu's grainy blur as they scroll into view.
   let linesDone = false;
   const lineList = () => {
@@ -718,12 +740,12 @@ export function mountAnnex(id, toy, home) {
     const now = all.filter(inView), later = all.filter(el => !inView(el));
     now.forEach((el, k) => {
       el.classList.add('ax-shut');
-      setTimeout(() => { el.classList.remove('ax-shut'); el.classList.add('ax-wipe'); }, k * 3 * FRAME);
-      setTimeout(() => el.classList.remove('ax-wipe'), (k + 1) * 3 * FRAME);
+      setTimeout(() => { el.classList.remove('ax-shut'); el.classList.add('ax-wipe'); }, k * 2 * FRAME);
+      setTimeout(() => el.classList.remove('ax-wipe'), (k + 1) * 2 * FRAME);
     });
     later.forEach(el => { el.classList.remove('ax-shut'); el.classList.add('ax-fade'); });
     // The page lets go when the last part in view has entered.
-    setTimeout(unlock, (now.length + 1) * 3 * FRAME);
+    setTimeout(unlock, (now.length + 1) * 2 * FRAME);
     // A part shows once its top passes the view's foot, so a fast jump past it still shows it.
     let left = later, tick = false;
     const check = () => {
@@ -774,7 +796,8 @@ export function mountAnnex(id, toy, home) {
     read = true;
     once = true;
     delete root.dataset.axStop;
-    if (play && !RM.matches) lock();
+    // The page lets go when the emblem is in its place; the lines enter while it scrolls.
+    if (play && !RM.matches) { lock(); setTimeout(unlock, 400); }
     // The icon loads while the crush runs, so the swap does not wait.
     prepIcon();
     if (play) {
@@ -786,13 +809,13 @@ export function mountAnnex(id, toy, home) {
     const show = () => {
       hold();
       shutLines();
-      // The lines start when the title has landed: 1.467 s, the same as the entry's hide.
+      // The lines start when the title has landed: 0.733 s, the same as the entry's hide.
       // Its own timer: a resize clears seq and must not leave the lines shut.
-      if (play) setTimeout(runLines, 1467);
+      if (play) setTimeout(runLines, 733);
       else runLines();
       root.classList.add('ax-read');
-      // The emblem steps to its place in 0.8 s; then the live icon stands in.
-      if (play) setTimeout(showIcon, 800); else showIcon();
+      // The emblem steps to its place in 0.4 s; then the live icon stands in.
+      if (play) setTimeout(showIcon, 400); else showIcon();
       root.classList.toggle('ax-play', play);
       startCloud();
       loadAttr();
@@ -877,9 +900,35 @@ export function mountAnnex(id, toy, home) {
     if (wave) wave.fresh = true;
   };
 
+  // The carried finish (Tom, 2026-12-14): past four fifths, the page walks itself to the annex.
+  // The pace is steady, so the four pixel sizes play on time.
+  // `ax-carry` holds the wheel's glide meanwhile (shared/heavyscroll.js).
+  let carry = 0, carryAt = 0;
+  const endCarry = () => { caf(carry); carry = 0; root.classList.remove('ax-carry'); };
+  const startCarry = () => {
+    root.classList.add('ax-carry');
+    // The last fifth takes 0.9 s.
+    const end = Math.ceil(travel), pace = travel * 0.2 / 900;
+    let y = scrollY, t0 = performance.now();
+    carryAt = y;
+    const step = (/** @type {number} */ t) => {
+      // A scroll the walk did not make takes the page back.
+      if (Math.abs(scrollY - carryAt) > 2) { endCarry(); return; }
+      y = Math.min(end, y + pace * Math.min(50, Math.max(0, t - t0)));
+      t0 = t;
+      scrollTo(0, y);
+      carryAt = scrollY;
+      if (y < end) carry = raf(step); else endCarry();
+    };
+    carry = raf(step);
+  };
+  // A turn up ends the walk.
+  addEventListener('wheel', e => { if (carry && (e.deltaY || e.deltaX) < 0) endCarry(); }, { passive: true, capture: true });
+
   const drive = () => {
     ticking = false;
     const p = Math.min(1, Math.max(0, scrollY / travel));
+    if (!RM.matches && !read && !carry && p >= 0.8 && p < 1 && lastP >= 0 && p > lastP) startCarry();
     // With reduced motion there is no wave; the toy is held once its stage has left the screen.
     if (RM.matches) { lastP = p; if (p >= 1) { if (!read) open(false); else hold(); } return; }
     const moved = p !== lastP;

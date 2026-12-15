@@ -385,8 +385,16 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   // The sky pass draws into a half-float target, as GL's HDR target.
   const hdr = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
   // Shared Film: its finish runs inside the final pass, on in every look.
-  // Its shutter stays off: K, the frame blend and motion blur are Stage 4.
-  const film = makeToyFilm(TSL, THREE, renderer, { toy: 'starchart', camera: new THREE.OrthographicCamera(), dist: () => 1, look: null, finishIn: 'frame' });
+  // Look Film adds the shutter: the frame blend and motion blur.
+  // The camera holds the flat view, as film-gl's matrices in main.ts.
+  const cam = new THREE.OrthographicCamera();
+  const film = makeToyFilm(TSL, THREE, renderer, { toy: 'starchart', camera: cam, dist: () => 1, look: null, finishIn: 'frame' });
+  const flatView = (cx: number, cy: number, hw: number, hh: number) => {
+    cam.projectionMatrix.makeScale(1 / hw, 1 / hh, 1);
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    cam.matrixWorld.makeTranslation(cx, cy, 0);
+    cam.matrixWorldInverse.makeTranslation(-cx, -cy, 0);
+  };
   // Each optic's sky and final passes build the first time it shows.
   const quadOf = (node) => {
     // No blending keeps alpha: a hole's sky pass carries its stars' warmth there.
@@ -787,12 +795,18 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     uVolOn.value = opt === 0 && vol.draw(v) ? 1 : 0;
     uPearlF.value = v.band.pearl ?? 0;
     uVeilF.value = v.veil?.[0] > 0 ? 1 : 0;
-    film.frame(performance.now());
+    const now = performance.now();
+    flatView(v.view[0], v.view[1], v.view[2], v.view[3]);
+    // While Film is on, the final pass draws into Film's target.
+    const into = film.frame(now);
     if (opt === 0) { renderer.setRenderTarget(ldr); preQuad(v.band).render(renderer); }
     renderer.setRenderTarget(null);
     // A frame with a shader still building skips the screen: the old frame stays.
     if (waiting) return false;
+    renderer.setRenderTarget(into);
     finalQuad(opt).render(renderer);
+    renderer.setRenderTarget(null);
+    film.render(now);
     return !waiting;
   }
 

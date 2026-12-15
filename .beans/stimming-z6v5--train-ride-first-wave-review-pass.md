@@ -4,8 +4,11 @@ title: 'Train Ride and Border Run: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:trainride
+    - toy:benelux
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-14T03:01:38Z
+updated_at: 2026-12-15T02:48:34Z
 parent: stimming-e74b
 ---
 
@@ -46,3 +49,5 @@ Own bean, Tom's yes first
 - [ ] Slow TV notice (form not decided)
 
 - [x] Passing-train night glow: mast lamps light the side from 4 m up, so the body stays dark; warm saloon, shaded seats, passengers. QA: ?still&oppat=-60 holds both trains (Tom, 2026-12-13: "Commit it")
+
+- [ ] Wet pane trial (?pane=sim): tune the fog (Tom, 2026-12-14: 'this shader needs some fog tweaks still')

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-05T20:15:00Z
-updated_at: 2026-12-15T00:42:12Z
+updated_at: 2026-12-15T00:55:25Z
 parent: stimming-0cau
 ---
 
@@ -51,3 +51,11 @@ Tom, 2026-12-14: one last iteration pass on the intro, in the consolidated Signa
 - [x] Shutter is the base flash (BASE.flash); no icon flash bumps the logo as it settles (Tom, 2026-12-14)
 
 - [x] Line flashes Slam and Burst land at size with no bounce or overshoot (Tom, 2026-12-14: 'Yes, lines too')
+- [x] Grain trial (?intrograin, strip button Grain, N): still noise in the background's mask, so the ink's fade is grain (Tom: 'grain blending in the gradient itself'). Not committed
+- [x] Film trial (?introfilm, strip button Film, M): Shutter's bars blur along their path (SVG blur, down then across). Not committed
+- [x] A negative name is black and white only, in Crash, Straddle, Pillars and Overlap: grey copies (saturation, then burn and dodge twice) sit on the name (Tom: 'not monotone, b/w', 'everywhere'). Not committed
+- [ ] Tom judges Grain, Film and the black and white negative
+- [x] Keepers (Tom, 2026-12-14): plate, bleed, flood, foot, monument, crash, eave, counter, starboard, seal, plus the old column. They are the public roll (ROLL) and the tester's only layouts (KEEP); the rest are archived and open by address only
+- [x] Public pages roll a background: none, wash or corner alike, steps one load in ten (rollBg). Shutter stays the effect
+- [x] Tester: X cuts a layout, Copy cuts copies the list; L, Shift+L and P step and open the chosen control
+- [ ] Flood needs a tweak (Tom: 'flood (needs tweak)'); ask Tom what

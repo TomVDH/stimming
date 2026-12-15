@@ -1,4 +1,5 @@
 import { UI_FPS } from '../ui-motion.js';
+import '../footsteps.js';
 import type { MenuToy, ToyData, SeriesData, GradientStop } from './types.js';
 import { menuLoading, fontsReady, firstWiggle } from './loading.js';
 import { SHOWCASE_IDS, SPACE_TRIO_IDS, spaceTrioOpen, spaceTrioDue, createRerollLimiter } from './controls.js';
@@ -932,7 +933,7 @@ async function boot() {
     <header class="sm-top-wrap">
       <div class="sm-top">
         <div class="sm-brand" id="sm-brand">
-          <p class="sm-tagline">delightful and effective<br>ways to <span class="sm-tag-hot">deny<br>shareholder<br>value</span></p>
+          <p class="sm-tagline">delightful and effective ways to <span class="sm-tag-hot">deny shareholder value</span></p>
         </div>
         <nav class="bar sm-top-actions" aria-label="Menu actions">
           <span class="sm-reroll-wrap" id="sm-reroll-wrap">
@@ -980,7 +981,7 @@ async function boot() {
           <a class="w sm-attr" href="${rootUrl('credits/')}">Attributions</a>
         </div>
       </div>
-      <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-access>Access</button></div>
+      <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-access>Reduced UI Motion</button></div>
     </footer>
 
     <section class="sm-sheet" id="sm-sheet" hidden aria-label="All toys">
