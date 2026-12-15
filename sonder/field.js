@@ -43,6 +43,8 @@ const floorsAt = (visit, i, own) => {
 };
 /** The far field: how deep it runs, and the most towers it holds. */
 export const FIELD = { near: 290, far: 2300, most: 210 };
+/** The far ring is cut into this many slices, each its own mesh. */
+const SLICES = 16;
 /** The far field per tier: near towers shown, far towers shown. */
 export const TIERS = { high: [4, 210], medium: [4, 135], low: [2, 70] };
 
@@ -169,6 +171,15 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+// A geometry that shares another's buffers, so each slice holds its own instance data.
+function sharedGeometry(g) {
+  const o = new BufferGeometry();
+  o.setIndex(g.index);
+  for (const k of Object.keys(g.attributes)) o.setAttribute(k, g.attributes[k]);
+  for (const gr of g.groups) o.addGroup(gr.start, gr.count, gr.materialIndex);
+  return o;
+}
+
 function rng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -278,29 +289,40 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     // The far rank decides who stays on a lower tier.
     list.sort((a, b) => a.rank - b.rank);
     const model = vanTowerFar(keep, kind, 1);
-    const mesh = new InstancedMesh(model.geometry, farMat, list.length * 3);
-    const slots = new Float32Array(list.length * 12), towers = [];
-    list.forEach((s, i) => {
+    // One mesh per slice of the ring: a slice out of view draws nothing.
+    const slices = Array.from({ length: SLICES }, () => []);
+    for (const s of list) {
       const slot = book.alloc(model.cols, model.floors);
       life.add(slot, windowsOf(model.faces));
       // The copies share the rooms, so the ring costs no book space.
       for (let k = 0; k < 3; k++) {
-        const j = i * 3 + k, w = k * Math.PI * 2 / 3, dx = s.x - NEAR[0].x, dz = s.z - NEAR[0].z;
-        slots.set([slot.x0, slot.y0, slot.cols, slot.floors], j * 4);
+        const w = k * Math.PI * 2 / 3, dx = s.x - NEAR[0].x, dz = s.z - NEAR[0].z;
         P.set(NEAR[0].x + dx * Math.cos(w) + dz * Math.sin(w), 0, NEAR[0].z - dx * Math.sin(w) + dz * Math.cos(w));
         M.compose(P, Q.setFromAxisAngle(UP, s.turn + w), S);
-        mesh.setMatrixAt(j, M);
-        towers.push({ slot, faces: model.faces, rank: s.rank, at: P.clone() });
+        const at = P.clone(), turn = Math.atan2(at.x - NEAR[0].x, at.z - NEAR[0].z);
+        slices[Math.min(SLICES - 1, Math.floor((turn / (Math.PI * 2) + 0.5) * SLICES))].push({ m: M.clone(), slot, rank: s.rank, at });
         // Under half of the towers carry a light.
         if ((s.rank * 97 + k * 0.37) % 1 < 0.45) { beacons.pos.push(P.x, model.height + 6.5, P.z); beacons.beat.push(Math.hypot(dx, dz) * 0.0016 + s.rank * 0.5); }
       }
-    });
-    mesh.geometry.setAttribute('aSlot', new InstancedBufferAttribute(slots, 4));
-    mesh.computeBoundingSphere();
-    mesh.userData.kind = kind;
-    mesh.userData.far = far.length;
-    group.add(mesh);
-    far.push({ mesh, towers });
+    }
+    for (const items of slices) {
+      if (!items.length) continue;
+      // Rank order inside a slice: a lower tier keeps the first of them.
+      items.sort((a, b) => a.rank - b.rank);
+      const mesh = new InstancedMesh(keep(sharedGeometry(model.geometry)), farMat, items.length);
+      const slots = new Float32Array(items.length * 4), towers = [];
+      items.forEach((it, j) => {
+        mesh.setMatrixAt(j, it.m);
+        slots.set([it.slot.x0, it.slot.y0, it.slot.cols, it.slot.floors], j * 4);
+        towers.push({ slot: it.slot, faces: model.faces, rank: it.rank, at: it.at });
+      });
+      mesh.geometry.setAttribute('aSlot', new InstancedBufferAttribute(slots, 4));
+      mesh.computeBoundingSphere();
+      mesh.userData.kind = kind;
+      mesh.userData.far = far.length;
+      group.add(mesh);
+      far.push({ mesh, towers });
+    }
   }
 
   const lightG = keep(new BufferGeometry());
