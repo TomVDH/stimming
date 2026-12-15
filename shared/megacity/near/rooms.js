@@ -512,6 +512,8 @@ int rmNS;
 float rmX0, rmX1, rmZ0, rmF, rmCeil;
 // The back wall's doorway: left, right, and 0 none, 1 shut, 2 open.
 vec3 rmDr;
+// Blind back-wall ends: 0 none, 1 left, 2 right, 3 both.
+float rmDoor = 3.0;
 // How much a figure by the glass shades the cloth in front of it.
 float rmShade;
 // 1 when cloth hides the whole pixel: the room is not drawn.
@@ -630,6 +632,10 @@ void rmFurnish(float kind, float seed, float depth) {
   bool glassL = rmGl.x > 0.0, glassR = rmGl.y > 0.0;
   if (s < 0.0 && glassL && !glassR) s = 1.0;
   if (s > 0.0 && glassR && !glassL) s = -1.0;
+  // A one-sided blind wall moves the doorway to the blind end.
+  if (rmDoor > 0.5 && rmDoor < 1.5 && !glassR) s = 1.0;
+  if (rmDoor > 1.5 && rmDoor < 2.5 && !glassL) s = -1.0;
+  bool canDoor = rmDoor > 2.5 || (s > 0.0 ? rmDoor > 0.5 && rmDoor < 1.5 : rmDoor > 1.5 && rmDoor < 2.5);
   bool walls = !(glassL && glassR);
   float L = min(2.1, depth - 1.3), zc = clamp(-depth * 0.55, rmZ0 + L * 0.5 + 0.15, -L * 0.5 - 0.6);
   // The room's use picks the layout; living rooms vary.
@@ -637,7 +643,7 @@ void rmFurnish(float kind, float seed, float depth) {
   hs = rmUse < 1.5 ? (hs < 0.78 ? 0.4 : hs < 0.88 ? 0.6 : 0.8 + 0.2 * fract(hs * 37.0)) : rmUse < 2.5 ? 0.1 : rmUse < 4.5 ? 0.6 : 0.8 + 0.2 * fract(hs * 37.0);
   // The doorway stands on the back wall, away from the sofa or the bed.
   float kit = kind > 1.5 && kind < 2.5 ? 1.0 : 0.0;
-  if (kit < 0.5 && W > 2.6) {
+  if (kit < 0.5 && W > 2.6 && canDoor) {
     float dw = rmUse < 1.5 ? clamp(W - 2.6, 0.9, 2.0) : 0.9, e = s < 0.0 ? rmX1 - 0.3 : rmX0 + 0.3 + dw;
     float hd = rmHash(vec2(seed, 80.0));
     rmDr = vec3(e - dw, e, dw > 1.0 || hd < 0.62 ? 2.0 : 1.0);
@@ -1651,9 +1657,10 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   rmShop = sill;
   rmUse = floor(mod(pl.z, 256.0) / 32.0);
   pl.z = mod(pl.z, 32.0);
-  // The owner column, then how far glass runs along each side wall.
+  // The owner column, then side glass runs and blind doorway ends.
   float ow = mod(pl.w, 1024.0);
-  vec2 gs = vec2(mod(floor(pl.w / 1024.0), 64.0), floor(pl.w / 65536.0)) * 0.25;
+  vec2 gs = vec2(mod(floor(pl.w / 1024.0), 64.0), mod(floor(pl.w / 65536.0), 64.0)) * 0.25;
+  rmDoor = floor(pl.w / 4194304.0);
   vec4 room = rmFetch(vec4(0.0, slot.y, 0.0, 0.0), ow, f);
   vec4 own = rmFetch(slot, c, f);
   room.yz = own.yz;
@@ -1816,7 +1823,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-29';
+  mat.customProgramCacheKey = () => 'rooms-near-30';
 }
 
 /**
