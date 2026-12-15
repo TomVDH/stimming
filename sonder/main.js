@@ -22,13 +22,13 @@ import { moduleRows, readRows } from '../shared/devrows.js';
 import { makeFilm } from '../shared/film-gl.js';
 import { filmClock } from '../shared/film.js';
 import { filmRows } from '../shared/film-dev.js';
-import { makeRoomBook, GLASS, glassSync, DIM } from '../shared/megacity/near/rooms.js';
+import { makeRoomBook, roomParty, GLASS, glassSync, DIM } from '../shared/megacity/near/rooms.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
 import { pickWindow } from './pick.js';
-import { makeSky, hourOf } from './sky.js';
+import { makeSky } from './sky.js';
 import { makeSound, MIX } from './sound.js';
 import { dayAt } from '../shared/daytime.js';
 import { weather } from '../shared/weather.js';
@@ -43,10 +43,8 @@ const qs = new URLSearchParams(location.search);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- look ---------- */
-// The bar's night: dusk, evening, late, 3 a.m.
-const NIGHTS = { dusk: 0, evening: 0.3, late: 0.6, small: 1 };
 // Every live setting; each has a Dev row.
-const LOOK = { night: 'evening', busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2 };
+const LOOK = { busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2 };
 // The shared sky module's values: its Dev rows write here.
 const SKYV = { stars: 1, hazeD: 0.0013, hazeH: 180 };
 // A long lens faces the hero tower from across the street (Tom, 2026-12-13).
@@ -77,8 +75,6 @@ const HERO = NEAR[0];
 // Each visit starts on the next kind of tower; `?tower=` picks one.
 let VISIT = Number(qs.get('tower') ?? NaN);
 if (!(VISIT >= 0)) { VISIT = 0; try { VISIT = (Number(localStorage.getItem(`stimming.${ID}.visit`)) || 0) % 5; localStorage.setItem(`stimming.${ID}.visit`, String(VISIT + 1)); } catch { /* storage is off */ } }
-const NIGHT_KEY = `stimming.${ID}.night`;
-try { const v = localStorage.getItem(NIGHT_KEY); if (v && v in NIGHTS) LOOK.night = v; } catch { /* storage is off */ }
 
 const camRow = (id, label, min, max, step, group) => ({
   id: `cam.${id}`, label, type: 'slider', min, max, step, value: CAM[id], persist: true, ...(group ? { group } : {}),
@@ -89,7 +85,7 @@ const fallRows = (id, group, v) => [
   ...[['amount', 'Amount', 0, 1.6], ['light', 'Light on them', 0, 4]].map(([k, label, min, max]) => ({ id: `${id}.${k}`, label, type: 'slider', min, max, step: 0.01, value: v[k], persist: true, group, onInput: x => { v[k] = x; wake(); } })),
   ...moduleRows('precip', v, wake, { range: { radius: [0, 0.01, 0.0001] } }).map(r => ({ ...r, id: r.id.replace('precip', id), group })),
 ];
-const streetRow = (id, label, group = 'Street') => ({ id: `street.${id}`, label, type: 'slider', min: 0, max: id === 'traffic' ? 1 : 3, step: 0.01, value: STREET[id], persist: true, group, onInput: v => { STREET[id] = v; wake(); } });
+const streetRow = (id, label, group = 'Night light') => ({ id: `street.${id}`, label, type: 'slider', min: 0, max: 3, step: 0.01, value: STREET[id], persist: true, group, onInput: v => { STREET[id] = v; dirtyLook = true; wake(); } });
 const mixRow = (id, label, group = 'Sound') => ({ id: `mix.${id}`, label, type: 'slider', min: 0, max: 1.5, step: 0.01, value: MIX[id], persist: true, group, onInput: v => { MIX[id] = v; } });
 const glassRow = (id, label, min, max, step, group = 'Window glass') => ({
   id: `pane.${id}`, label, type: 'slider', min, max, step, value: GLASS[id], persist: true, ...(group ? { group } : {}),
@@ -165,7 +161,7 @@ function resetAll() {
   wake();
 }
 async function copyAll() {
-  const all = { toy: ID, night: LOOK.night, tower: VISIT };
+  const all = { toy: ID, tower: VISIT };
   for (const id of [...Object.keys(BAR_START), ...rowsWithValue().map(r => r.id)]) all[id] = ui.setting(id)?.value;
   const textOut = JSON.stringify(all, null, 1);
   try { await navigator.clipboard.writeText(textOut); } catch {
@@ -179,11 +175,6 @@ async function copyAll() {
 }
 
 const ui = initPage({ id: ID, bar: {
-  choice: {
-    label: 'Night', value: LOOK.night,
-    options: [{ value: 'dusk', label: 'Dusk' }, { value: 'evening', label: 'Evening' }, { value: 'late', label: 'Late' }, { value: 'small', label: '3 a.m.' }],
-    onPick: v => { LOOK.night = v; LOOK.hour = hourOf(NIGHTS[v]); try { localStorage.setItem(NIGHT_KEY, v); } catch { /* storage is off */ } dirtyLook = true; wake(); },
-  },
   settings: [focusRow(), { id: 'busy', label: 'Light changes', hint: 'How often windows turn on and off.', type: 'slider', min: 0, max: 1, step: 0.01, value: LOOK.busy, persist: true, onInput: v => { LOOK.busy = v; life?.busy(v); wake(); } }, { id: 'light', label: 'Window light', type: 'slider', min: 0.1, max: 1.5, step: 0.01, value: 1, persist: true, onInput: v => { GLASS.light = v; glassSync(); dirtyLook = true; wake(); } }],
   quality: true,
   performance: [filmRow()],
@@ -200,11 +191,8 @@ const ui = initPage({ id: ID, bar: {
     lookRow('fogK', 'Fog', 0, 1, 0.01, 'Time and weather'),
     ...fallRows('rain', 'Rain drops', RAIN),
     ...fallRows('snow', 'Snowflakes', SNOW),
-    streetRow('lamps', 'Street lamps', 'Street'),
-    streetRow('haze', 'Haze under them'),
-    streetRow('spill', 'Light on the building'),
-    streetRow('traffic', 'Traffic'),
     lookRow('glow', 'City glow', 0, 3, 0.01, 'Night light'),
+    streetRow('spill', 'Street glow'),
     lookRow('amb', 'Sky light', 0, 4, 0.01, 'Night light'),
     lookRow('sheen', 'Glass sheen', 0, 4, 0.01, 'Night light'),
     ...moduleRows('sky', SKYV, () => { dirtyLook = true; wake(); }, { only: ['stars', 'hazeD', 'hazeH'], range: { hazeD: [0, 0.004, 0.00005], hazeH: [20, 600, 1] } }),
@@ -249,8 +237,8 @@ const ui = initPage({ id: ID, bar: {
     mixRow('roof', 'Rooftop rumble'),
     mixRow('concert', 'Distant concert'),
   ],
-  keys: [['tap', 'light'], ['tap', 'twice: shutter'], ['drag', 'look'], ['scroll', 'zoom']],
-  help: [['tap', 'Tap: light. Twice: shutter. Three times: whole tower'], ['drag', 'Drag: move and turn'], ['drag', 'Right-drag: shift the view'], ['drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['keys', 'Arrows: pick a window. Space: tap']],
+  keys: [['tap', 'shutter'], ['hold', 'light'], ['drag', 'look'], ['scroll', 'zoom']],
+  help: [['tap', 'Tap: shutter. Hold: light'], ['tap', 'Twice: party. Three times: light show'], ['drag', 'Drag: move and turn'], ['drag', 'Right-drag: shift the view'], ['drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['keys', 'Arrows: move and turn']],
 } });
 for (const k of Object.keys(LOOK)) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 // Stored camera rows count only in Dev; a player gets the set view.
@@ -263,8 +251,8 @@ const air = makeSound();
 for (const k of Object.keys(GLASS)) GLASS[k] = ui.setting?.(`pane.${k}`)?.value ?? GLASS[k];
 GLASS.light = ui.setting?.('light')?.value ?? 1;
 FOCUS.on = ui.setting?.('focusOn')?.value ?? 'tower';
-// The bar's night sets the hour, unless the Dev sheet holds one.
-if (!qs.has('dev')) LOOK.hour = hourOf(NIGHTS[LOOK.night] ?? 0.3);
+// Only the Dev sheet changes the hour.
+if (!qs.has('dev')) LOOK.hour = 21.8;
 glassSync();
 const introDone = playIntro({ ready: pageReady() });
 
@@ -318,7 +306,7 @@ function build() {
   precip = makePrecip(keep, U);
   scene.add(precip.group);
   const pod = field.near[0].podium;
-  street = makeStreet(keep, U, { group: field.near[0].group, half: [pod.w / 2, pod.d / 2], mid: [pod.cx, pod.cz] });
+  street = makeStreet({ group: field.near[0].group, half: [pod.w / 2, pod.d / 2], mid: [pod.cx, pod.cz] });
   scene.add(street.group);
   composer.addPass(new RenderPass(scene, camera));
   dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera);
@@ -336,16 +324,19 @@ function seeded(seed) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+// The night runs 0 at dusk to 1 at 3 a.m.; a day hour counts as dusk.
+const nightAt = h => h > 5 && h < 19.6 ? 0 : Math.min(1, ((h - 19.6 + 24) % 24) / 7.4);
 // The night sets the sky, the lights, the haze and the lit share.
 function applyLook() {
   dirtyLook = false;
   const h = LOOK.hour % 24, D = dayAt(h), day = D.day, w = weather(LOOK.storm, { fog: LOOK.fogK });
   // The night runs 0 at dusk to 1 at 3 a.m.; a day hour counts as dusk.
-  const n = h > 5 && h < 19.6 ? 0 : Math.min(1, ((h - 19.6 + 24) % 24) / 7.4);
+  const n = nightAt(h);
   const s = sky.set(n, { glow: LOOK.glow, stars: SKYV.stars * (1 - w.clouds * Math.min(1, LOOK.storm * 3 + LOOK.snow)) }, h);
   // Daylight drowns the lamps behind the glass.
   DIM.day = 1 - 0.85 * day;
   glassSync();
+  street.set(day);
   life.night(n, day);
   // String lights and lamps go out as the day comes.
   const dusk = 1 - Math.min(1, day * 1.6);
@@ -390,9 +381,10 @@ const tall = (span, aspect) => Math.max(span / aspect, span * 0.65);
 const lensFor = aspect => LOOK.fov || 2 * Math.atan(tall(VIEW.span, aspect) / 2 / CAM.dist) * 180 / Math.PI;
 const scanTop = () => field ? field.near[0].top : 110;
 function aim() {
+  for (const [k, v] of [['y', 42], ['yaw', 0], ['mm', 250]]) if (!Number.isFinite(CAM[k])) CAM[k] = v;
   CAM.mm = clamp(CAM.mm, MM[0], MM[1]);
-  // The picture's lower edge stops just under the street.
-  const half = tall(spanOf(), W / H) / 2, low = half * 0.8, high = scanTop() + half * 0.1;
+  // The picture's lower edge stays above the podium: no street.
+  const half = tall(spanOf(), W / H) / 2, low = (field?.near[0].podiumH ?? 10) + half * 0.92, high = scanTop() + half * 0.1;
   CAM.y = low > high ? (low + high) / 2 : clamp(CAM.y, low, high);
   // The view goes all the way round; both angles wrap together.
   const lap = Math.round(CAM.yaw / 360) * 360;
@@ -432,10 +424,10 @@ function place(dt, snap) {
   camera.updateProjectionMatrix();
   const drop = CAM.rise * tall(VIEW.span, W / H) / 2, top = scanTop(), up = clamp((VIEW.y - top + 24) / 24, 0, 1),
     // At the top the eye climbs over the edge and looks down on the roof.
-    eye = Math.max(24, VIEW.y - drop * (1 - up) + 46 * up * up * (3 - 2 * up)), lean = VIEW.side * CAM.lean + VIEW.px * 0.3;
+    eye = Math.max(4, VIEW.y - drop * (1 - up) + 46 * up * up * (3 - 2 * up)), lean = VIEW.side * CAM.lean + VIEW.px * 0.3;
   const yaw = VIEW.yaw * DEG, w = reduced() ? 0 : CAM.wobble, t = clock;
   const hx = HERO.x + CAM.x + field.near[0].cx * Math.cos(field.near[0].group.rotation.y);
-  camera.position.set(hx + Math.sin(yaw) * CAM.dist + Math.cos(yaw) * lean, eye + VIEW.py * 0.3 + w * 0.2 * sway(t, 0.21, 0.47, 0.83), HERO.z + Math.cos(yaw) * CAM.dist - Math.sin(yaw) * lean);
+  camera.position.set(hx + Math.sin(yaw) * CAM.dist + Math.cos(yaw) * lean, Math.max(4, eye + VIEW.py * 0.3) + w * 0.2 * sway(t, 0.21, 0.47, 0.83), HERO.z + Math.cos(yaw) * CAM.dist - Math.sin(yaw) * lean);
   // The view pans with the swing from the first degree: the tower leaves the centre.
   // It comes back to the centre at the tower's far side.
   const arc = VIEW.yaw - Math.round(VIEW.yaw / 360) * 360, ramp = (p, q) => { const x = clamp((Math.abs(arc) - p) / (q - p), 0, 1); return x * x * (3 - 2 * x); };
@@ -511,7 +503,6 @@ function render() {
   if (envDirty && performance.now() - envAt > 400) { book.flush(renderer); captureCity(); envAt = performance.now(); }
   const still = reduced(), wet = weather(LOOK.storm), size = grade.uniforms.uRes.value;
   precip.step(still ? 0 : Math.min(0.1, Math.max(0, clock - fellAt)), still ? 3 : clock, { camera, dist: CAM.dist, hero: HERO, rain: wet.air, snow: LOOK.snow, wind: wet.wind * 1.6, w: size.x, h: size.y });
-  street.step(still ? 0 : Math.min(0.1, Math.max(0, clock - fellAt)), { camera, h: size.y, day: dayAt(LOOK.hour % 24).day, wet: Math.min(1, wet.air * 1.5), late: NIGHTS[LOOK.night] ?? 0.3 });
   fellAt = clock;
   book.flush(renderer);
   sky.u.uT.value = clock;
@@ -530,19 +521,24 @@ function frame(now) {
   // Film holds its own rate: a frame not due draws nothing.
   if (filmLive() ? (filmTick.fps = film.look.fps, !filmTick.due(now)) : gap && raw < gap - 0.003) { raf = requestAnimationFrame(frame); return; }
   last = now;
-  const dt = Math.min(raw, 1 / 15);
+  // A frame's stamp can come before the wake: time never runs back.
+  const dt = clamp(raw, 0, 1 / 15);
   clock += dt;
   // Reduced motion: the TV screens hold one picture.
   if (!reduced()) U.uRoomT.value = clock;
   tv.draw(now);
-  air.step(clock, { h: clamp(VIEW.y / scanTop(), 0, 1), late: NIGHTS[LOOK.night] ?? 0.3, yaw: VIEW.yaw * DEG });
+  air.step(clock, { h: clamp(VIEW.y / scanTop(), 0, 1), late: nightAt(LOOK.hour), yaw: VIEW.yaw * DEG });
   // Two rows of figures move on at a time.
   if (!reduced() && now - folkAt > 15) { folkAt = now; folk.step(clock); }
   life.tick(dt);
+  creep(dt);
+  hands(dt, now);
   const moving = place(dt);
   render();
   watch(raw, lively);
   // With reduced motion the page sleeps once nothing eases.
+  // A wake inside this frame already asked for the next one.
+  if (raf) return;
   if (!reduced() || !life.still || lively || moving) raf = requestAnimationFrame(frame);
   else setTimeout(wake, life.next * 1000);
 }
@@ -582,7 +578,7 @@ let stroke = null;
 stage.addEventListener('pointerdown', e => {
   if (!started || e.button === 1) return;
   const hit = windowAt(e.clientX, e.clientY);
-  stroke = { id: e.pointerId, hit, path: [[e.clientX, e.clientY]], kind: 'tap', x: e.clientX, y: e.clientY, last: hit };
+  stroke = { id: e.pointerId, hit, path: [[e.clientX, e.clientY]], kind: 'tap', t0: performance.now(), held: false, x: e.clientX, y: e.clientY, last: hit };
   // The right button shifts the picture; the next turn lets it drift back.
   // Shift draws a wave of lights.
   if (e.button === 2) { stroke.kind = 'shift'; HAND.home = false; }
@@ -608,11 +604,19 @@ stage.addEventListener('pointermove', e => {
   HAND.x = e.clientX; HAND.y = e.clientY;
   if (e.pointerType !== 'touch') { const r = stage.getBoundingClientRect(); HAND.side = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); if (started) wake(); }
   if (!stroke || e.pointerId !== stroke.id) return;
+  // A release outside the page sends no pointerup.
+  if (e.pointerType === 'mouse' && !e.buttons && e.isTrusted) { stroke = null; return; }
   stroke.path.push([e.clientX, e.clientY]);
   const [x0, y0] = stroke.path[0];
   if (stroke.kind === 'tap' && Math.hypot(e.clientX - x0, e.clientY - y0) > 4) { stroke.kind = 'look'; HAND.vy = HAND.vyaw = 0; HAND.at = performance.now(); }
   if (stroke.kind === 'look') {
-    const dy = (e.clientY - stroke.y) * perPixel() * CAM.dragK, dd = -(e.clientX - stroke.x) * TURN_PX * CAM.turnK;
+    const mx = e.clientX - stroke.x, my = e.clientY - stroke.y, way = stroke.way ??= { x: Math.abs(e.clientX - x0), y: Math.abs(e.clientY - y0) };
+    // The last 60 px or so say which way the hand goes.
+    const fade = Math.exp(-Math.hypot(mx, my) / 60);
+    way.x = way.x * fade + Math.abs(mx); way.y = way.y * fade + Math.abs(my);
+    // A climb ignores small side slips; a slant turns a little; a swing turns fully.
+    const part = clamp((way.x / (way.x + way.y + 0.01) - 0.28) / 0.34, 0, 1), side = part * part * (3 - 2 * part);
+    const dy = my * perPixel() * CAM.dragK, dd = -mx * side * TURN_PX * CAM.turnK;
     CAM.yaw += dd;
     if (dd) HAND.home = true;
     scan(dy);
@@ -625,7 +629,9 @@ stage.addEventListener('pointermove', e => {
   if (stroke.kind === 'shift') {
     const wide = VIEW.span * 0.45, high = tall(VIEW.span, W / H) * 0.35;
     HAND.px = clamp(HAND.px + (e.clientX - stroke.x) * perPixel(), -wide, wide);
-    HAND.py = clamp(HAND.py - (e.clientY - stroke.y) * perPixel(), -high, high);
+    // The shift never shows the ground.
+    const under = Math.min(0, (field.near[0].podiumH + tall(VIEW.span, W / H) * 0.42) - CAM.y);
+    HAND.py = clamp(HAND.py - (e.clientY - stroke.y) * perPixel(), Math.max(-high, under), high);
     wake();
   }
   stroke.x = e.clientX; stroke.y = e.clientY;
@@ -639,27 +645,50 @@ stage.addEventListener('pointermove', e => {
     poke();
   }
 });
-// One tap switches a room's light; two work its shutter; three put the tower to sleep.
+// A hand held still above or below its start keeps the view climbing, slowly.
+function creep(dt) {
+  if (stroke?.kind !== 'look' || performance.now() - HAND.at < 220) return;
+  const [x0, y0] = stroke.path[0], off = stroke.y - y0, far = Math.abs(off);
+  if (far < 8 || Math.abs(stroke.x - x0) > far) return;
+  // It runs inside a frame, so it never wakes the loop.
+  CAM.y += Math.sign(off) * Math.min(1, (far - 8) / 160) * VIEW.span * 0.14 * dt;
+  aim();
+  lastInput = performance.now();
+}
+// One tap works a room's shutter; two throw a party; three put on a tower's light show.
+// A hold switches the light.
+const HOLD_MS = 420, PARTY = { x: -1, y: -1, k: 0, end: 0 };
+function party(h) {
+  const x = h.slot.x0 + h.col, y = h.slot.y0 + h.floor;
+  PARTY.x = book.planOwner(x, y); PARTY.y = y; PARTY.end = clock + 9;
+}
+// The party fades in and out; a held tap switches the light.
+function hands(dt, now) {
+  const to = clock < PARTY.end ? 1 : 0;
+  if (PARTY.k !== to) { PARTY.k = clamp(PARTY.k + (to ? dt : -dt) / 0.5, 0, 1); roomParty(PARTY.x, PARTY.y, PARTY.k); }
+  if (stroke?.kind === 'tap' && stroke.hit && !stroke.held && now - stroke.t0 > HOLD_MS) { stroke.held = true; const h = stroke.hit; life.tap(h.slot, h.floor, h.col); lastInput = now; }
+}
 // Each tap acts at once, so a single tap never waits.
-const taps = { n: 0, at: 0, x: 0, y: 0, hit: null, was: 'dark' };
+const taps = { n: 0, at: 0, x: 0, y: 0, hit: null, was: false };
 function press(hit, e) {
   const now = performance.now(), again = now - taps.at < 380 && Math.hypot(e.clientX - taps.x, e.clientY - taps.y) < 24;
-  if (!again) Object.assign(taps, { n: 0, hit, was: life.state(hit.slot, hit.floor, hit.col) });
+  if (!again) Object.assign(taps, { n: 0, hit, was: life.shut(hit.slot, hit.floor, hit.col) });
   taps.n++; taps.at = now; taps.x = e.clientX; taps.y = e.clientY;
   const h = taps.hit;
-  if (taps.n === 1) life.tap(h.slot, h.floor, h.col);
-  else if (taps.n === 2) life.shutter(h.slot, h.floor, h.col, taps.was !== 'blind');
-  else if (taps.n === 3) life.sleep(h.slot, h.floor);
+  if (taps.n === 1) life.blind(h.slot, h.floor, h.col, !taps.was);
+  else if (taps.n === 2) { life.blind(h.slot, h.floor, h.col, false); party(h); }
+  else if (taps.n === 3) { PARTY.end = 0; life.show(h.slot, h.floor); }
 }
 const endStroke = e => {
   if (!stroke || e.pointerId !== stroke.id) return;
-  if (stroke.kind === 'tap' && stroke.hit) { press(stroke.hit, e); poke(); }
+  if (stroke.kind === 'tap' && stroke.hit && !stroke.held) { press(stroke.hit, e); poke(); }
   // A moving hand throws the view; a hand at rest leaves it there.
   if (stroke.kind === 'look' && !reduced() && performance.now() - HAND.at < 90) { CAM.yaw += clamp(HAND.vyaw * CAM.glide, -24, 24); scan(clamp(HAND.vy * CAM.glide, -25, 25)); }
   stroke = null;
 };
 stage.addEventListener('pointerup', endStroke);
-stage.addEventListener('pointercancel', e => { if (stroke?.id === e.pointerId) stroke = null; });
+for (const n of ['pointercancel', 'lostpointercapture']) stage.addEventListener(n, e => { if (stroke?.id === e.pointerId) stroke = null; });
+addEventListener('blur', () => { stroke = null; });
 stage.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0012 * CAM.zoomK)); }, { passive: false });
 addEventListener('keydown', e => {
   if (!started || e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -688,7 +717,7 @@ addEventListener('pagehide', () => {
   composer?.dispose();
   renderer?.dispose();
 }, { once: true });
-if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, SKYV, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, pick: windowAt, get started() { return started; } };
+if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, VIEW, HAND, get camera() { return camera; }, SKYV, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, pick: windowAt, get started() { return started; } };
 
 mark('build');
 try {
@@ -719,7 +748,7 @@ try {
     lw.step(note);
     const t = field.addNear();
     if (t) await renderer.compileAsync(t.group, camera, scene);
-    life.night(NIGHTS[LOOK.night] ?? 0.3);
+    life.night(nightAt(LOOK.hour));
     life.tick(0);
     render();
     stepDone();

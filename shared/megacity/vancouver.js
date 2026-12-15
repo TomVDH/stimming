@@ -778,7 +778,7 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       bulb(b, u, wall + 0.16, y, hex, 0.07);
       glint(b, u, wall + 0.2, y, hex, 1.6 * k);
       const c = new Color(hex);
-      for (let i = 0; i < 6; i++) box(B, b, u - 0.35 - i * 0.07, u + 0.35 + i * 0.07, wall + 0.04, wall + 0.05, y - 0.12 - (i + 1) * 0.3, y - 0.12 - i * 0.3, c, 0.2 * k * Math.pow(0.6, i));
+      for (let i = 0; i < 22; i++) box(B, b, u - 0.3 - i * 0.025, u + 0.3 + i * 0.025, wall + 0.04, wall + 0.05, y - 0.1 - (i + 1) * 0.1, y - 0.1 - i * 0.1, c, 0.13 * k * Math.pow(0.86, i));
       for (let i = 0; i < 5; i++) lathe(B, b, u, wall + 1.9 - i * 0.04, 0.02 + i * 0.015, [[0.001, 0.001], [1.8 - i * 0.34, 0]], c, 0.018 * k * Math.pow(1.6, i), 20);
     };
     if (b.main) {

@@ -30,6 +30,7 @@ An S tier toy may use the S tier size budget: up to 7.5 to 10 MB (`docs/standard
 | Jet hover | `jethover` | Slate |
 | Ten seconds | `launch` | Back to main |
 | Beer pour | `beer` | |
+| Sonder | `sonder` | "SS tier" (Tom, 2026-12-14); still in the Lab |
 
 ## A tier
 

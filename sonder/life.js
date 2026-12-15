@@ -75,6 +75,8 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
   /** @type {[number, number][]} */
   const close = [];
   let closeT = 2;
+  /** Towers in a show: the state each window goes back to, and when. */
+  const shows = new Map();
   let clock = 0, target = shareAt(0), rate = 0.5, lit = 0, budget = 0;
   const data = book.data;
 
@@ -142,6 +144,15 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       if (want) light(h); else for (const i of mem[h]) setOn(i, 0);
       return;
     }
+  };
+
+  // Sets a whole tower, floor by floor from one floor.
+  const sweep = (slot, from, want) => {
+    index.get(slot).forEach((i, k) => {
+      if (i < 0) return;
+      queue.push([clock + (reduced() ? 0 : Math.abs(Math.floor(k / slot.cols) - from) * 0.035 + (i % 7) * 0.02), i, want(i)]);
+    });
+    queue.sort((a, b) => a[0] - b[0]);
   };
 
   const life = {
@@ -221,12 +232,13 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
      */
     tick(dt) {
       clock += dt;
+      for (const [slot, s] of shows) if (clock >= s.end) { shows.delete(slot); sweep(slot, s.from, i => s.was.get(i)); }
       // Waves: the flips that are due.
       if (queue.length) {
         const due = queue.filter(([t]) => t <= clock);
         queue = queue.filter(([t]) => t > clock);
-        for (const [, i] of due) {
-          const v = on[i] ? 0 : 1;
+        for (const [, i, to] of due) {
+          const v = to ?? (on[i] ? 0 : 1);
           for (const k of whole.has(head[i]) ? mem[head[i]] : [i]) setOn(k, v);
         }
       }
@@ -291,6 +303,39 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
         if (reduced()) { blind[k] = blindT[k]; write(k); } else moving.add(k);
       }
       return life.state(slot, f, c);
+    },
+    /**
+     * Lowers or raises a room's shutters; its light stays as it is.
+     * @param {Slot} slot @param {number} f @param {number} c @param {boolean} close
+     */
+    blind(slot, f, c, close) {
+      for (const k of roomOf(slot, f, c)) {
+        hold[k] = clock + HOLD_S;
+        down[k] = close ? 1 : 0;
+        // A room whose blinds hang low by habit opens all the way.
+        blindT[k] = close ? 1 : Math.min(rest[k], 0.1);
+        if (reduced()) { blind[k] = blindT[k]; write(k); } else moving.add(k);
+      }
+    },
+    /** True while a room's shutters are down. @param {Slot} slot @param {number} f @param {number} c */
+    shut(slot, f, c) { const i = index.get(slot)?.[f * slot.cols + c] ?? -1; return i >= 0 && blindT[i] > 0.6; },
+    /**
+     * A tower's show: all off, all on, or a shuffle. After 10 s it goes back.
+     * @param {Slot} slot @param {number} from The floor it starts on.
+     * @returns {'off' | 'on' | 'shuffle' | 'none'}
+     */
+    show(slot, from) {
+      const map = index.get(slot);
+      if (!map) return 'none';
+      // A show on top of a show still goes back to the first state.
+      const was = shows.get(slot)?.was ?? new Map([...map].filter(i => i >= 0).map(i => [i, on[i]]));
+      queue = queue.filter(([, i]) => !was.has(i));
+      const v = rng(), kind = v < 0.25 ? 'off' : v < 0.5 ? 'on' : 'shuffle', coin = new Map();
+      const want = i => { if (kind !== 'shuffle') return kind === 'on' ? 1 : 0; const h = head[i]; if (!coin.has(h)) coin.set(h, rng() < 0.5 ? 1 : 0); return coin.get(h); };
+      for (const i of was.keys()) hold[i] = clock + 16;
+      shows.set(slot, { was, from, end: clock + 10 });
+      sweep(slot, from, want);
+      return kind;
     },
     /**
      * Sends a whole tower to sleep, floor by floor from one floor; a tower asleep wakes.

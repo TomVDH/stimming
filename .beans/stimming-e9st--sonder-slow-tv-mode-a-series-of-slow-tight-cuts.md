@@ -3,8 +3,9 @@
 title: 'Sonder: slow TV mode, a series of slow tight cuts'
 status: todo
 type: task
+priority: normal
 created_at: 2026-12-15T04:49:56Z
-updated_at: 2026-12-15T04:49:56Z
+updated_at: 2026-12-15T05:32:24Z
 parent: stimming-msj1
 ---
 
@@ -17,3 +18,12 @@ Tom, 2026-12-14: the next round.
 - [ ] Roof: use the whole roof, or other uses of the space
 - [ ] More motion in the figures
 Limit: no people having sex, not even as silhouettes.
+
+## Also for the next round (Tom, 2026-12-14)
+
+- [ ] Shared ACES tone mapping; today it is three's own, in the output pass
+- [ ] Shared clouds in the sky: clouds.js, clouddeck.ts
+- [ ] Daytime: shinier glass, more realistic distance, rooms by day
+- [ ] Street lamps with better posts and placement, light cones and cars; first version in commit c9cf6519d
+- [ ] A small light bounce per room, and room light on balconies and slabs
+- [ ] Time of day back in the bar, when the day look is ready

@@ -85,3 +85,26 @@ test('at busy 0 the field rests most of the time', () => {
   for (let i = 0; i < 100; i++) { life.tick(0.1); rests += life.still ? 1 : 0; }
   assert.ok(rests > 50, `${rests} of 100 ticks at rest`);
 });
+
+test('a shutter works alone: the light stays as it is', () => {
+  const { life, slots } = field(), s = slots[0];
+  const was = life.state(s, 2, 1) !== 'dark';
+  life.blind(s, 2, 1, true); run(life, 3);
+  assert.equal(life.shut(s, 2, 1), true);
+  assert.equal(life.state(s, 2, 1) !== 'dark', was);
+  life.blind(s, 2, 1, false); run(life, 3);
+  assert.equal(life.shut(s, 2, 1), false);
+});
+
+test('a light show changes the tower and then puts every window back', () => {
+  const { life, slots } = field(), s = slots[0];
+  const snap = () => { const a = []; for (let f = 0; f < s.floors; f++) for (let c = 0; c < s.cols; c++) a.push(life.state(s, f, c) === 'dark' ? 0 : 1); return a; };
+  const before = snap(), kind = life.show(s, 3);
+  run(life, 6);
+  const mid = snap(), lit = mid.reduce((a, b) => a + b, 0);
+  if (kind === 'off') assert.equal(lit, 0);
+  if (kind === 'on') assert.equal(lit, mid.length);
+  assert.notDeepEqual(mid, before);
+  run(life, 7);
+  assert.deepEqual(snap(), before);
+});

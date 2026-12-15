@@ -17,7 +17,14 @@ import { makeSets, SET_MAX } from './sets.js';
 export const GLASS = { shine: 1, fuzz: 0.12, ghost: 0.2, lean: 1, dust: 0.2, city: 1.2, fog: 0.22, wave: 0.12, light: 1 };
 // One table of sets serves every room.
 const setsU = { tSets: { value: makeSets() } };
-export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 } };
+export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 }, uFunk: { value: [-1, -1, 0] } };
+/**
+ * Throws a party in one room: a disco ball and turning colours.
+ * @param {number} x The room's owner column in the book.
+ * @param {number} y Its row in the book.
+ * @param {number} k 0 to 1.
+ */
+export const roomParty = (x, y, k) => { glassU.uFunk.value = [x, y, k]; };
 /** A second dimmer for the toy's clock: daylight drowns the lamps. */
 export const DIM = { day: 1 };
 /** Copies GLASS into the shader uniforms. Call after a change. */
@@ -109,6 +116,8 @@ export function makeRoomBook(size = 512) {
       }
       plan.needsUpdate = true;
     },
+    /** The column that owns a window's room. @param {number} x @param {number} y The window's texel. */
+    planOwner(x, y) { const i = (y * size + x) * 4; return plans[i + 2] > 0 ? plans[i + 3] % 1024 : x; },
     /**
      * Sets the fields given; the others keep their value.
      * @param {Slot} s
@@ -182,6 +191,9 @@ varying vec2 vRoomA;
 const ROOM_COMMON = /* glsl */`
 uniform sampler2D tRooms;
 uniform float uRoomK;
+// One room's party: its owner texel, and how far it is on.
+uniform vec3 uFunk;
+float rmFunk;
 uniform float uRoomT, uRoomSize;
 float rmHash(vec2 p) { return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }
 // The TV's light: soft cuts, 1.3 a second, 0.7 to 1.
@@ -596,7 +608,7 @@ void rmFurnish(float kind, float seed, float depth) {
   bool find = rmUse < 1.5 && kind < 1.5 && W > 2.4 && depth > 3.2 && !unicorn && rmHash(vec2(seed, 92.0)) < 0.025;
   float findId = min(floor(rmHash(vec2(seed, 93.0)) * 33.0), 32.0);
   if (kind < 1.5 && kind > 0.5 || kind > 2.5) {
-    if (!find && rmHash(vec2(seed, 91.0)) < 0.014) {
+    if (rmFunk > 0.0 || !find && rmHash(vec2(seed, 91.0)) < 0.014) {
       rmDisco = vec4(cx, rmCeil - 0.4, -depth * 0.5, 1.0);
       rmBall(rmDisco.xyz, 0.17, 12.0);
     }
@@ -1203,6 +1215,8 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
     if (rmUse > 5.5 && rmUse < 6.5) room.xw = vec2(1.0, uRoomK);
     else { room.x = 1.0 + step(0.5, rmHash(vec2(ow, 7.7))); room.w = max(room.w, rmHash(vec2(ow, slot.y + f + 0.9)) < 0.75 ? 0.8 * uRoomK : 0.12); }
   }
+  rmFunk = uFunk.z * step(abs(ow - uFunk.x) + abs(slot.y + f - uFunk.y), 0.5);
+  if (rmFunk > 0.0) room.xw = vec2(1.0, max(room.w * (1.0 - rmFunk * 0.6), rmFunk * 0.45 * uRoomK));
   float seed = rmHash(vec2(ow, slot.y + f)) * 97.0;
   // A blind from the top, or curtains drawn in from the sides.
   float v = (yIn - grid.w) / (top - grid.w), u = dx / (grid.y * 0.5);
@@ -1214,6 +1228,12 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   vec2 bend = (vec2(rmNoise(p.xy * 1.7 + hp * 9.0), rmNoise(p.xy * 1.3 + 5.0)) - 0.5) * 0.03 * uGlassB.w * step(0.5, rmUse) * step(rmUse, 5.5);
   d = normalize(d + vec3(bend, 0.0));
   vec3 col = rmRoom(vec3(p.x, p.y, 0.0), d, pl.x, pl.y, f * grid.z, grid.z - 0.25, room, seed, pl.z, gs, grid.x, slot.z * grid.x);
+  // The party's lamps step through four colours on the beat.
+  if (rmFunk > 0.0) {
+    float bt = uRoomT * 2.1, st = floor(bt), sn = smoothstep(0.0, 0.25, fract(bt));
+    vec3 h0 = 0.55 + 0.55 * cos(6.2832 * (st * 0.27 + vec3(0.0, 0.33, 0.67))), h1 = 0.55 + 0.55 * cos(6.2832 * ((st + 1.0) * 0.27 + vec3(0.0, 0.33, 0.67)));
+    col *= mix(vec3(1.0), mix(h0, h1, sn) * (1.25 + 0.6 * exp(-fract(bt) * 4.0)), rmFunk);
+  }
   // The fogged pane glows with the room's own light.
   vec3 hue = rmTint(room.x, seed) * (room.x > 0.5 ? room.w : 0.0);
   col = mix(col, hue * 0.17 * (0.7 + 0.6 * cloud) + 0.004, fog * 0.92);
@@ -1326,7 +1346,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-12';
+  mat.customProgramCacheKey = () => 'rooms-near-13';
 }
 
 /**

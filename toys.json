@@ -6633,7 +6633,7 @@
     "ipa": "ˈsɔndər",
     "tag": "Every lit window is a life as full as yours.",
     "tagNl": null,
-    "helpQuip": "Tap a window to turn its light on.",
+    "helpQuip": "Tap a window to work its shutters.",
     "number": 112,
     "series": "vistas",
     "stage": "alpha",
@@ -6659,7 +6659,7 @@
       "tier": "three",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "S",
     "sub": null
   }
 }
