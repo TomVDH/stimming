@@ -96,11 +96,13 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .sr-tv .tv-still { position: absolute; left: 30%; top: 18%; width: 70%; height: 88%; object-fit: cover; opacity: 0; transition: opacity 0.4s ease; }
 .sr-tv .tv-still.on { opacity: 1; }
 /* The toy's name and motto stand at the bottom right, over the footer. */
-.sr-tv .tv-cap { position: absolute; right: var(--pg, 24px); bottom: clamp(110px, 16vh, 160px); z-index: 1; max-width: 34ch; text-align: right; }
+.sr-tv .tv-cap { position: absolute; right: var(--pg, 24px); bottom: clamp(110px, 16vh, 160px); z-index: 1; display: grid; justify-items: end; text-align: right; }
 /* A soft dark pool keeps the words readable on a bright picture. */
-.sr-tv .tv-cap:not(:has(.tv-name:empty))::before { content: ""; position: absolute; inset: -40% -30% -50% -60%; z-index: -1; background: radial-gradient(closest-side, oklch(0.12 0.01 275 / 0.72), transparent); }
-.sr-tv .tv-name { margin: 0; font: 800 clamp(22px, 2.6vw, 38px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); text-shadow: var(--halo); }
-.sr-tv .tv-tag { margin: 10px 0 0; font: 400 14px/1.4 var(--sans); color: oklch(0.86 0.01 275); text-shadow: var(--halo); }
+.sr-tv .tv-cap:not(:has(.tv-name:empty))::before { content: ""; position: absolute; inset: -90% -40% -90% -50%; z-index: -1; background: radial-gradient(closest-side, oklch(0.12 0.01 275 / 0.6), oklch(0.12 0.01 275 / 0.42) 45%, transparent); }
+/* The name holds one line; its trailing tracking comes off the right edge. */
+.sr-tv .tv-name { margin: 0 calc(var(--track-label) * -1) 0 0; font: 800 clamp(22px, 2.6vw, 38px)/1 var(--slab); letter-spacing: var(--track-label); white-space: nowrap; text-transform: uppercase; color: var(--fg); text-shadow: var(--halo); }
+/* The motto balances its lines, so no word stands alone. */
+.sr-tv .tv-tag { margin: 12px 0 0; max-width: 30ch; font: 400 14px/1.4 var(--sans); text-wrap: balance; color: oklch(0.86 0.01 275); text-shadow: var(--halo); }
 /* A narrow screen has no TV: a tap opens the toy. */
 @media (max-width: 900px) { .sr-list { width: auto; } .sr-tv { display: none; } }
 /* A phone keeps the switch under the head, where it has room. */

@@ -24,3 +24,5 @@ Tom, 2026-12-14: 'we will display the prutswerk titlemark 1/8 times'; 'clean up 
 - [ ] Tom judges frost, ring and alignment
 - [x] Wordmark top centre with its cloud; tagline on one wide line, 'deny shareholder value' as plain text with the old 24 s colour sheen (Tom: 'retain old occasional colour oklch wave', 'integrate text as usual'; the flash box trial is out); the onnøzelaer chip bottom centre, a size down (Tom, 2026-12-14)
 - [ ] Tom judges the header and foot; phone width not checked
+- [x] Series page mock (`serieslab/series.html`): the screen's caption tidied. The name holds one line, the motto balances its lines, both end on one right edge, the dark pool is wider and softer (Tom, 2026-12-14: 'clean this part up')
+- [ ] Tom judges the caption
