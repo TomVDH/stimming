@@ -5,6 +5,8 @@
 import { audioKit, sound } from '../shared/stim.js';
 import { levelsAt } from './mix.js';
 
+// The whole mix stays low; the far night rises a little with the height.
+const QUIET = 0.4;
 /** Each layer's level. Every one has a Dev row. */
 export const MIX = { volume: 0.6, street: 0.7, road: 0.75, night: 0.8, roof: 0.9, concert: 0.55 };
 const LOOPS = /** @type {const} */ (['street', 'road', 'night', 'roof']);
@@ -56,7 +58,7 @@ export function makeSound() {
         if (!l) continue;
         // Each layer swells and thins on its own slow waves.
         const drift = 0.72 + 0.2 * Math.sin(t * 0.043 + l.seed) + 0.12 * Math.sin(t * 0.107 + l.seed * 2.3);
-        l.gain.gain.setTargetAtTime(lv[name] * MIX[name] * MIX.volume * drift, now, 1.4);
+        l.gain.gain.setTargetAtTime(lv[name] * MIX[name] * MIX.volume * QUIET * (name === 'night' ? 1 + 0.8 * Math.min(1, h) : 1) * drift, now, 1.4);
         l.pan.pan.setTargetAtTime(0.35 * Math.sin(yaw + l.seed), now, 0.6);
         // Height takes the edge off the near sounds.
         l.tone.frequency.setTargetAtTime(name === 'street' || name === 'road' ? 9000 - 6200 * Math.min(1, h) : 7500, now, 1);
@@ -64,7 +66,7 @@ export function makeSound() {
       const c = layers.concert;
       if (!c || !concert) return;
       // The concert stands at one place in the city for one show.
-      c.gain.gain.setTargetAtTime((0.45 + 0.55 * Math.min(1, h)) * MIX.concert * MIX.volume, now, 2);
+      c.gain.gain.setTargetAtTime((0.45 + 0.55 * Math.min(1, h)) * MIX.concert * MIX.volume * QUIET * (1 + 0.5 * Math.min(1, h)), now, 2);
       c.pan.pan.setTargetAtTime(0.8 * Math.sin(where + yaw), now, 0.6);
       c.tone.frequency.setTargetAtTime(1500 + 1800 * Math.min(1, h), now, 2);
       if (playing || (next -= dt) > 0) return;

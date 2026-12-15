@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-15T04:49:56Z
-updated_at: 2026-12-15T06:17:14Z
+updated_at: 2026-12-15T06:56:43Z
 parent: stimming-msj1
 ---
 
@@ -39,3 +39,11 @@ Limit: no people having sex, not even as silhouettes.
 - [x] Sky garden: one shared floor with trees and benches in towers of 30 floors or more, and a slow TV shot of it
 - [ ] More mid-building floors: gym or pool, plant floor, a flat under renovation, a window-cleaning cradle, double-height flats
 - [ ] Top-floor rare rooms: keep the slow TV camera level
+
+- [x] Small things by the windows: ten kinds on shelves and sills, paper stars, door clocks on real time, light switches, skirting boards
+- [x] Sky garden balconies cleared; softer leaves
+
+- [x] Opening shot: a dark window, its light comes on, a slow pull back to the tower (Tom's two frames, 2026-12-14); framing not yet judged
+- [x] Things that stay lit: grow-light shelf, aquarium, lava lamp, moon lamp
+- [x] Sound at 40% of its level; the far night rises with the height
+- Release plan: docs/plans/sonder-release.md

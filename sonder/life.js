@@ -317,6 +317,8 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
         if (reduced()) { blind[k] = blindT[k]; write(k); } else moving.add(k);
       }
     },
+    /** True when no cloth hides a window. @param {Slot} slot @param {number} f @param {number} c */
+    bare(slot, f, c) { const i = index.get(slot)?.[f * slot.cols + c] ?? -1; return i >= 0 && curtain[i] < 0.4 && blindT[i] < 0.3; },
     /** True while a room's shutters are down. @param {Slot} slot @param {number} f @param {number} c */
     shut(slot, f, c) { const i = index.get(slot)?.[f * slot.cols + c] ?? -1; return i >= 0 && blindT[i] > 0.6; },
     /**

@@ -215,7 +215,7 @@ export function dressTower(t, U, keep, book, life) {
  */
 export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false } = {}) {
   const group = new Group(), r = rng(seed);
-  /** @type {{ kind: string, slot: any, faces: any[], balconies: any[], group: Group, near: true }[]} */
+  /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true }[]} */
   const near = [];
   const kinds4 = kindsAt(visit);
   let shown = NEAR.length;
@@ -232,7 +232,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     group.add(t.group);
     // A tap finds its tower from the mesh it lands on.
     t.group.traverse(o => { o.userData.tower = i; });
-    const tower = { kind: kinds4[i], slot, faces: t.faces, balconies: t.balconies, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
+    const tower = { kind: kinds4[i], slot, faces: t.faces, plans: t.plans, balconies: t.balconies, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
     near.push(tower);
     return tower;
   };

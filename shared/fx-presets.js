@@ -19,7 +19,7 @@ export const FX_PRESETS = {
   flarestack: { film: {} },
   tarpwrap: { film: {} },
   // Sonder: Tom, 2026-12-14.
-  sonder: { sky: { stars: 1, hazeD: 0.0013, hazeH: 180 }, film: { fps: 40, blend: 0, shutter: 1.5, grain: 0.67, split: 1.11, hal: 0.44, dirt: 0, roll: 0 } },
+  sonder: { slowtv: { calm: 20, sleep: 10, settle: 20, gain: 0.2, notice: 1 }, sky: { stars: 1.6, hazeD: 0.0006, hazeH: 253 }, film: { fps: 60, blend: 0, shutter: 0.43, grain: 0.67, split: 0.79, hal: 0, dirt: 0, roll: 0 } },
   // Rushing fog: Whiteout is the module default.
   whiteout: { film: { fps: 30, blend: 0.1, shutter: 0, grain: 0.81, split: 0.76, hal: 0.21, dirt: 4, roll: 2.59 }, rushfog: {} },
   // Tom, 2026-12-13.

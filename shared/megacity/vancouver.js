@@ -1132,8 +1132,10 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
     if (name === 'rails' || name === 'screens') mesh.renderOrder = 2;
     group.add(mesh);
   }
+  // The sky garden's balconies stay clear.
+  const garden = L.stacks[0].floors < 30 ? -1 : gardenFloor(L.stacks[0].floors);
   // Life on the balconies: plants, chairs, bikes, laundry, string lights.
-  for (const m of balconyDecor(keep, balconies, seed, plans.shops, terrace ? roofs : [], terrace ? [] : gear)) group.add(m);
+  for (const m of balconyDecor(keep, balconies.filter(b => b.floor !== garden), seed, plans.shops, terrace ? roofs : [], terrace ? [] : gear)) group.add(m);
   return { group, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, podium: L.podium, cols: L.cols, floors: L.floors, materials: M, kind, plans, cx: L.stacks[0].cx };
 }
 

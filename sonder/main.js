@@ -20,7 +20,7 @@ import { bloomPass, bokehPass, filmGrade } from '../shared/three-post.js';
 import { moduleRows, readRows } from '../shared/devrows.js';
 import { makeFilm } from '../shared/film-gl.js';
 import { filmRows } from '../shared/film-dev.js';
-import { makeRoomBook, roomParty, GLASS, glassSync, DIM } from '../shared/megacity/near/rooms.js';
+import { makeRoomBook, roomParty, setClock, GLASS, glassSync, DIM } from '../shared/megacity/near/rooms.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
@@ -193,7 +193,9 @@ function startCuts() {
   if (!started || reduced() || SHOT.on) return;
   const t = field.near[0];
   t.group.updateMatrixWorld();
-  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rare: rareRooms(renderer, book.plan, t.slot) });
+  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: rareRooms(renderer, book.plan, t.slot), dist: CAM.dist, rise: CAM.rise,
+    // The picture's size in metres, for a lens of one millimetre.
+    frame: () => { const h = tall(36 * CAM.dist, W / H); return { w: h * W / H, h }; } });
   SHOT.on = true; SHOT.k = 1; SHOT.now = null; SHOT.focus = FOCUS.on;
   wake();
 }
@@ -211,7 +213,9 @@ function cuts(dt) {
   const pace = slow.state === 'settle' ? Math.max(0, 1 - slow.outMs / 15000) : 1;
   SHOT.t += dt * pace;
   if (!SHOT.now || SHOT.t >= SHOT.now.secs && pace === 1) { SHOT.now = SHOT.next(); SHOT.t = 0; SHOT.cut = true; }
-  const { from: a, to: b, secs, rack } = SHOT.now, u = Math.min(1, SHOT.t / secs), at = k => (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * u;
+  const { from: a, to: b, secs, rack, ease, light } = SHOT.now, u = Math.min(1, SHOT.t / secs), own = ease?.(SHOT.t);
+  if (light && !light.done && SHOT.t >= light.at) { light.done = true; light.on(); }
+  const at = k => k === 'mm' && own ? own.mm : (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * (own ? k === 'yaw' ? own.turn : own.aim : u);
   FOCUS.on = rack ? (u < 0.4 ? 'city' : 'tower') : 'tower';
   CAM.y = VIEW.y = at('y'); CAM.yaw = VIEW.yaw = at('yaw'); CAM.mm = at('mm'); VIEW.span = spanOf();
   HAND.px = VIEW.px = at('px'); HAND.py = VIEW.py = 0; VIEW.side = 0; SHOT.low = a.low ?? 0;
@@ -592,6 +596,7 @@ function frame(now) {
   clock += dt;
   // Reduced motion: the TV screens hold one picture.
   if (!reduced()) U.uRoomT.value = clock;
+  setClock();
   tv.draw(now);
   air.step(clock, { h: clamp(VIEW.y / scanTop(), 0, 1), late: nightAt(LOOK.hour), yaw: VIEW.yaw * DEG });
   // Two rows of figures move on at a time.

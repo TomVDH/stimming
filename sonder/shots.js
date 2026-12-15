@@ -19,14 +19,16 @@ void main() {
   float seed = h2(vec2(ow, at.y)) * 97.0;
   bool roomy = pl.z > 0.0 && use < 1.5 && pl.y - pl.x > 2.4 && deep > 3.2 && ow == at.x;
   float rare = h2(vec2(seed, 90.0)) < 0.0012 ? 1.0 : h2(vec2(seed, 92.0)) < 0.025 ? 0.6 : h2(vec2(seed, 91.0)) < 0.014 ? 0.4 : 0.0;
-  o = vec4(roomy ? rare : 0.0, 0.0, 0.0, 1.0);
+  // Someone is home, and is no lit fir; blue tells where they stand.
+  bool folk = pl.z > 0.0 && ow == at.x && use > 0.5 && use < 5.5 && h2(vec2(seed, 95.0)) < 0.44 && h2(vec2(seed, 94.5)) > 0.066;
+  o = vec4(roomy ? rare : 0.0, folk ? 1.0 : 0.0, h2(vec2(seed, 98.0)), 1.0);
 }`;
 /**
- * The windows of a slot whose rooms hold a rare find.
+ * The rooms of a slot that hold a rare find, and those with someone home.
  * @param {import('three').WebGLRenderer} renderer
  * @param {any} plan The book's plan texture.
  * @param {{ x0: number, y0: number, cols: number, floors: number }} slot
- * @returns {{ floor: number, col: number }[]}
+ * @returns {{ rare: { floor: number, col: number }[], folk: { floor: number, col: number, at: number }[] }}
  */
 export function rareRooms(renderer, plan, slot) {
   const rt = new WebGLRenderTarget(slot.cols, slot.floors, { minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
@@ -37,9 +39,13 @@ export function rareRooms(renderer, plan, slot) {
   renderer.readRenderTargetPixels(rt, 0, 0, slot.cols, slot.floors, px);
   renderer.setRenderTarget(was);
   quad.dispose(); mat.dispose(); rt.dispose();
-  const out = [];
-  for (let i = 0; i < slot.cols * slot.floors; i++) if (px[i * 4] > 50) out.push({ floor: Math.floor(i / slot.cols), col: i % slot.cols });
-  return out;
+  const found = [], folk = [];
+  for (let i = 0; i < slot.cols * slot.floors; i++) {
+    const floor = Math.floor(i / slot.cols), col = i % slot.cols;
+    if (px[i * 4] > 50) found.push({ floor, col });
+    if (px[i * 4 + 1] > 50) folk.push({ floor, col, at: px[i * 4 + 2] / 255 });
+  }
+  return { rare: found, folk };
 }
 
 /** Every shot runs this many times its own length. */
@@ -50,9 +56,10 @@ const DEG = 180 / Math.PI;
 /**
  * The cutter. Each call gives the next shot.
  * y: metres; yaw: degrees; mm: the lens; px: metres aside; low: 1 puts the eye at the street.
- * @param {{ tower: any, top: number, low: number, hx: number, hz: number, life: any, rare: { floor: number, col: number }[], rng?: () => number }} o
+ * @param {{ tower: any, top: number, low: number, hx: number, hz: number, life: any, rooms: ReturnType<typeof rareRooms>, frame: () => { w: number, h: number }, dist: number, rise: number, rng?: () => number }} o
  */
-export function makeCutter({ tower, top, low, hx, hz, life, rare, rng = Math.random }) {
+export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, rise, rng = Math.random }) {
+  const { rare, folk } = rooms;
   const slot = tower.slot, glass = tower.faces.filter(f => f.cols.length > 0 && !f.podium && f.width > 5);
   const V = new Vector3(), pick = a => a[Math.floor(rng() * a.length)], side = () => rng() < 0.5 ? -1 : 1;
   let at = Math.floor(rng() * ORDER.length), seen = [];
@@ -99,7 +106,41 @@ export function makeCutter({ tower, top, low, hx, hz, life, rare, rng = Math.ran
     crest: () => { const yaw = rng() * 360, s = side(); return { from: { y: top - 20, yaw, px: 0, mm: 270 }, to: { y: top - 2, yaw: yaw + s * 8, px: 0, mm: 250 }, secs: 18 }; },
     rack: () => { const r = litRoom(), s = side(); return { from: { y: r?.y ?? 80, yaw: (r?.yaw ?? 0) + 24 * s, px: -11 * s, mm: 300 }, to: { y: (r?.y ?? 80) + 1, yaw: (r?.yaw ?? 0) + 21 * s, px: -10 * s, mm: 310 }, secs: 14, rack: true }; },
   };
+  // The opening: a dark window with someone home, on the crossing of two thirds.
+  // The light comes on; then the view draws back to the whole tower.
+  const opening = () => {
+    const homes = folk.map(r => {
+      const f = faceOf(r.col), k = (r.floor * slot.cols + r.col) * 4, x0 = tower.plans[k], x1 = tower.plans[k + 1];
+      if (!f || f.nook || r.floor >= f.floors) return null;
+      const u = (x0 + x1) / 2 + (r.at - 0.5) * Math.max(x1 - x0 - 2, 0), c = Math.floor(u / f.pitch), off = Math.abs(u / f.pitch - c - 0.5);
+      if (!f.cols[c] || f.cols[c].kind === 'wall' || off > 0.36 || !life.bare(slot, r.floor, f.col0 + c)) return null;
+      const mid = Math.abs(r.floor / f.floors - 0.5), sill = f.cols[c].kind === 'win' ? 0 : 0.3;
+      return { f, r, u, score: mid + sill + (life.state(slot, r.floor, r.col) === 'dark' ? 0 : 0.15) + rng() * 0.25 };
+    }).filter(h => h && Math.abs(h.r.floor / h.f.floors - 0.5) < 0.36).sort((a, b) => a.score - b.score);
+    if (!homes.length) return null;
+    const { f, r, u } = homes[0], MM0 = 560, MM1 = 71, a = aimAt(f, r.floor, r.col);
+    life.tap(slot, r.floor, r.col, false);
+    // The face stands nearer than the aim point, so both offsets scale.
+    V.copy(f.origin).addScaledVector(f.tangent, u);
+    tower.group.localToWorld(V);
+    const yaw = a.yaw / DEG, near = (V.x - hx) * Math.sin(yaw) + (V.z - hz) * Math.cos(yaw), ux = (V.x - hx) * Math.cos(yaw) - (V.z - hz) * Math.sin(yaw);
+    const s = frame(), w = s.w / MM0, h = s.h / MM0, left = 1 - near / dist;
+    const px = (ux + 0.18 * w * left) / (0.3 + 0.7 * left), y = a.y - f.floorH / 2 + 1.2 + 0.1 * h * left + rise * h / 2 * near / dist;
+    const mid = f.floors < 30 ? (low + top) / 2 : aimAt(f, gardenFloor(f.floors), f.col0).y + 4;
+    const DARK = 5, HOLD = 5, PULL = 34, END = 7;
+    return {
+      from: { y, yaw: a.yaw, px, mm: MM0 }, to: { y: mid, yaw: a.yaw - 25, px: -6, mm: MM1 }, secs: DARK + HOLD + PULL + END,
+      light: { at: DARK, on: () => life.tap(slot, r.floor, r.col, true) },
+      // The lens opens by even steps; the aim follows the picture's width.
+      ease: t => {
+        const x = Math.min(1, Math.max(0, (t - DARK - HOLD) / PULL)), e = x * x * x * (x * (x * 6 - 15) + 10), mm = MM0 * (MM1 / MM0) ** e;
+        return { mm, aim: (1 / mm - 1 / MM0) / (1 / MM1 - 1 / MM0), turn: e };
+      },
+    };
+  };
+  let first = true;
   return () => {
+    if (first) { first = false; const shot = opening(); if (shot) return { kind: 'opening', ...shot }; }
     for (let k = 0; k < ORDER.length; k++) {
       const kind = ORDER[at++ % ORDER.length], shot = make[kind]();
       if (shot) return { kind, ...shot, secs: shot.secs * SLOW };
