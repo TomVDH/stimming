@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-15T02:33:25Z
-updated_at: 2026-12-15T03:00:13Z
+updated_at: 2026-12-15T03:05:55Z
 ---
 
 Tom, 2026-12-14: the intro emblem (luminosity mask) is weak for washer and many other toys; no process is standardized.
@@ -50,3 +50,5 @@ Redraws: Washer done 2026-12-14 (`docs/qa/stimming-66as/washer-redraw.png`): sol
 S tier done 2026-12-14 (`docs/qa/stimming-66as/stier-redraw.png`): deepfield (now a spiral, was edge-on), planetarium, railgun, windfarm, launch. All five meet the rule by numbers. Awaiting Tom.
 
 Tom rejected the S tier redraws: "omg they are so much worse". The five old emblems are restored. Tom asked why the emblems are not masks of the live icons.
+
+Deep Field redone from the live icon's own shapes, lane darkened on the negative (`docs/qa/stimming-66as/deepfield-from-icon.png`). Tom: "Yes, commit it". The rule in `icons/AGENTS.md` does not fit this emblem (gradients, small dots); not yet changed.
