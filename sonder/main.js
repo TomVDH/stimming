@@ -16,6 +16,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as rest, pixelRatio, onQuality, quality, reduced, onReducedChange } from '../shared/stim.js';
 import { loadWatch } from '../shared/loadwatch.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { bloomPass, bokehPass, filmGrade } from '../shared/three-post.js';
 import { moduleRows, readRows } from '../shared/devrows.js';
@@ -49,7 +50,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /* ---------- look ---------- */
 // Every live setting; each has a Dev row.
 const CURVES = ['aces', 'soft', 'agx'];
-// Edge smoothing on the finished picture: SMAA is the sharper, FXAA the softer, off leaves only the MSAA of the scene.
+// Edge smoothing on the finished picture: SMAA is the sharper, FXAA the softer, none leaves only the MSAA of the scene.
 const AA = { mode: 'smaa' };
 const aaRow = () => ({ id: 'aa', label: 'Edges', hint: 'How the finished picture is smoothed.', type: 'choice', value: AA.mode, persist: true,
   options: [{ value: 'smaa', label: 'SMAA' }, { value: 'fxaa', label: 'FXAA' }, { value: 'off', label: 'Off' }], onPick: v => { AA.mode = v; applyAA(); wake(); } });
@@ -58,9 +59,13 @@ const OUTPUT_FS = `uniform sampler2D tDiffuse; uniform float uExposure; uniform 
 ${OUTPUT}
 void main() {
   vec3 c = max(texture2D(tDiffuse, vUv).rgb, 0.0);
-  c = uCurve == 2 ? ouFilmAgx(c, uExposure, gl_FragCoord.xy) : uCurve == 1 ? ouFilm(c, uExposure, gl_FragCoord.xy) : ouFilmAces(c, uExposure, gl_FragCoord.xy);
+  // The dither waits for the last pass: edge smoothing would take its noise for edges.
+  c = uCurve == 2 ? ouSrgb(ouAgx(c * uExposure)) : uCurve == 1 ? ouSrgb(ouAces(c * uExposure)) : ouSrgb(ouAcesFit(c * uExposure / 0.6));
   gl_FragColor = vec4(c, 1.0);
 }`;
+const DITHER_FS = `uniform sampler2D tDiffuse; varying vec2 vUv;
+${OUTPUT}
+void main() { gl_FragColor = vec4(ouDither(texture2D(tDiffuse, vUv).rgb, gl_FragCoord.xy), 1.0); }`;
 const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, cloudGlow: 2, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, res: 0, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
 // The shared sky module's values: its Dev rows write here.
 const SKYV = { skCover: 0.6, stars: 1, hazeD: 0.0013, hazeH: 180 };
@@ -494,6 +499,8 @@ function build() {
   composer.addPass(new RenderPass(scene, camera));
   dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera);
   composer.addPass(dof);
+  // A pixel of Inf or NaN (half floats, some Windows drivers) must not reach the blur, the grade or the film: scrub it here, once.
+  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; ${FLASHGUARD} void main() { vec4 t = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fgSafe(t.rgb), t.a); }` }));
   bloom = bloomPass(THREE, UnrealBloomPass, { strength: LOOK.bloom, radius: 0.55, threshold: LOOK.threshold, renderer, dirt: 0.6 });
   composer.addPass(bloom);
   grade = filmGrade(THREE, ShaderPass, { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: LOOK.grain });
@@ -501,11 +508,12 @@ function build() {
   // The shared tone curve: ACES, then sRGB and a dither against bands.
   output = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uCurve: { value: LOOK.curve } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: OUTPUT_FS });
   composer.addPass(output);
-  // Room interiors are drawn in a shader, so MSAA misses their edges.
+  // Room interiors are drawn in a shader, so MSAA would miss their edges: FXAA smooths the finished picture.
   smaa = new SMAAPass(1, 1);
   composer.addPass(smaa);
   fxaa = new ShaderPass(FXAAShader);
   composer.addPass(fxaa);
+  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: DITHER_FS }));
   applyAA();
 }
 function seeded(seed) {
@@ -651,9 +659,11 @@ function place(dt, snap) {
   // A real lens: the blur circle at infinity, as a share of the frame's height.
   // Past 250 mm the blur stops growing, so a zoomed picture stays sharp.
   const f = Math.min(36 * CAM.dist / VIEW.span / 1000, 0.25), at = Math.max(20, FOCUS.at + CAM.focus);
-  dof.enabled = FOCUS.on !== 'all' && CAM.bokeh > 0;
+  const ap = CAM.bokeh * f * f / (CAM.stop * (at - f)) / (0.036 * H / W) / 2;
+  // A lens that blurs under a pixel (with room for what stands nearer than the focus) needs no pass.
+  dof.enabled = FOCUS.on !== 'all' && CAM.bokeh > 0 && ap * H * renderer.getPixelRatio() * 3 > 0.6;
   dof.look(Math.round(CAM.blades), CAM.punch);
-  dof.set(at, CAM.bokeh * f * f / (CAM.stop * (at - f)) / (0.036 * H / W) / 2);
+  dof.set(at, ap);
   return Math.abs(HAND.px - VIEW.px) + Math.abs(HAND.py - VIEW.py) > 0.01 || Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01 || Math.abs(spanOf() - VIEW.span) > 0.01;
 }
 // Slow-frame rungs: 1 and 2 take pixels, 3 takes detail. Film keeps its beat on all of them.

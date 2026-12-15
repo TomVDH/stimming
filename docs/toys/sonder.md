@@ -123,11 +123,11 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Scene | Composer target | Room shader (`rmWindow`, `rmRoom`), slab patch, far field shader, surface patch | Draws towers, rooms, far city, rain, street |
-| Bokeh | Composer target | `bokehPass` | Depth of field; blur stops growing past 250 mm |
+| Bokeh | Composer target | `bokehPass` | Depth of field; blur stops growing past 250 mm; the pass is off when the lens blurs under a pixel |
 | Bloom | Composer target | `UnrealBloomPass` | Lamps and red lights |
 | Grade | Composer target | `filmGrade` | Exposure, grade, grain |
 | Output | Screen | Output pass | Tone map and colour space |
-| SMAA | Screen | `SMAAPass` | Edges; the Edges setting switches to FXAA or off |
+| SMAA, FXAA | Screen | `SMAAPass`, `FXAAShader` | Edges; the Edges setting picks one or none; the dither is a last pass |
 | Film | Overlay | `makeFilm` | Film look on an even beat |
 
 ### Uniforms
