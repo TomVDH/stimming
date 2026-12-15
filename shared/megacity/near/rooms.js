@@ -1277,12 +1277,58 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       ao = rmAo(q.xz, lo.xz, hi.xz);
       // Ceiling fixtures: downlight discs, track heads, a flush dome.
       vec2 cq = q.xz - vec2(cx, -depth * 0.5);
+      // Ceilings: a cornice, beams, board-marked concrete, or a ceiling rose.
+      float cn = rmHash(vec2(seed, 43.7));
+      float cedge = min(min(q.x - lo.x, hi.x - q.x), min(q.z - lo.z, hi.z - q.z));
+      if (cn < 0.3) alb *= 1.06 - 0.12 * step(abs(cedge - 0.1), 0.008) + 0.04 * step(cedge, 0.1);
+      else if (cn < 0.5) alb = mix(alb, vec3(0.34, 0.23, 0.14), step(abs(fract(q.x / 1.1 + 0.5) - 0.5) * 1.1, 0.07));
+      else if (cn < 0.7) {
+        // Exposed concrete: a 1.2 by 2.4 m board grid and mottled grey.
+        vec2 cf = fract(q.xz / vec2(1.2, 2.4));
+        alb = vec3(0.5, 0.5, 0.48) * (0.88 + 0.2 * rmHash(floor(q.xz * 6.0))) * (1.0 - 0.25 * step(min(cf.x, cf.y), 0.012));
+      } else if (cn < 0.8) {
+        float rr = length(cq);
+        alb *= 1.0 + 0.1 * step(rr, 0.3) - 0.14 * step(abs(rr - 0.27), 0.012);
+      }
       if (fix > 6.5 && fix < 7.5) glow += tint * 3.0 * max(rmDisc(cq, vec2(-hw * 0.5, 0.0), 0.06), rmDisc(cq, vec2(hw * 0.5, 0.0), 0.06));
       if (fix > 7.5 && fix < 8.5) glow += tint * 2.0 * rmDisc(vec2(fract((q.x - cx) / 0.5 + 0.5) - 0.5, (q.z + depth * 0.35) / 0.5), vec2(0.0), 0.12) * step(abs(q.x - cx), hw * 0.7);
       if (fix > 8.5 && fix < 9.5) glow += tint * 1.6 * rmDisc(cq, vec2(0.0), 0.22);
     } else if (n.z > 0.5) {
       alb = rmSkirt(paint, q.y - floorY);
       ao = rmAo(q.xy, lo.xy, hi.xy) * rmContact(q, -1);
+      // A feature wall in one room of four: colour, slats, brick, tile, paper or panelling.
+      float fwH = rmHash(vec2(seed, 41.3)), fy = q.y - floorY;
+      if (fwH < 0.25 && rmUse > 0.5 && rmUse < 5.5 && fy > 0.12) {
+        float fk = floor(fwH * 24.0), fh = rmHash(vec2(seed, 41.9));
+        vec2 fp = vec2(q.x - cx, fy);
+        if (fk < 1.0) alb = rmAccent(fh) * 0.6;
+        else if (fk < 2.0) alb = vec3(0.42, 0.28, 0.17) * (0.8 + 0.2 * rmHash(vec2(floor(fp.x / 0.06), seed))) * (fract(fp.x / 0.06) < 0.12 ? 0.45 : 1.0);
+        else if (fk < 3.0) {
+          // Brick: rows 7.5 cm high, every other row shifted half a brick.
+          float row = floor(fp.y / 0.075), bx = fp.x / 0.22 + 0.5 * mod(row, 2.0);
+          vec2 bf = vec2(fract(bx), fract(fp.y / 0.075));
+          alb = mix(vec3(0.6, 0.3, 0.22) * (0.75 + 0.3 * rmHash(vec2(floor(bx), row + seed))), vec3(0.45, 0.43, 0.4), step(bf.y, 0.1) + step(bf.x, 0.04) > 0.5 ? 1.0 : 0.0);
+        } else if (fk < 4.0) {
+          // Tile: 15 cm squares with a thin grout line.
+          vec2 tf = fract(fp / 0.15);
+          alb = mix(rmAccent(fh) * 0.7 * (0.9 + 0.1 * rmHash(floor(fp / 0.15) + seed)), vec3(0.62), step(min(tf.x, tf.y), 0.05) > 0.5 ? 1.0 : 0.0);
+        } else if (fk < 5.0) {
+          // Paper in four patterns: stripes, dots, diamonds, a check.
+          float pt = floor(fh * 4.0);
+          vec2 pf = fract(fp / 0.18) - 0.5;
+          float mk = pt < 1.0 ? step(abs(pf.x), 0.12) : pt < 2.0 ? step(length(pf), 0.16) : pt < 3.0 ? step(abs(pf.x) + abs(pf.y), 0.3) : step(0.0, pf.x * pf.y);
+          alb = mix(paint * 0.9, rmAccent(fract(fh * 4.0)) * 0.55, mk * 0.8);
+        } else {
+          // Half-height panelling: sunk panels under a rail at 1.1 m.
+          if (fp.y < 1.1) {
+            vec2 pq = vec2(fract(fp.x / 0.6) - 0.5, fp.y - 0.65);
+            alb = paint * 0.7 * (1.0 - 0.25 * (1.0 - step(0.0, rmBox(pq, vec2(-0.24, -0.45), vec2(0.24, 0.4)) - 0.5)));
+          }
+          alb *= 1.0 - 0.4 * step(abs(fp.y - 1.1), 0.02);
+        }
+        // The skirting stays under it.
+        alb = fy < 0.12 ? rmSkirt(paint, fy) : alb;
+      }
       // The back wall: a doorway to the hall, and a framed picture.
       float pside = rmHash(vec2(seed, 2.2)) < 0.5 ? -1.0 : 1.0, pcx = rmDr.z > 0.5 ? (rmDr.x - lo.x > hi.x - rmDr.y ? (lo.x + rmDr.x) * 0.5 : (hi.x + rmDr.y) * 0.5) : cx;
       // Wall art: one picture, three in a row, a grid, a large canvas or a round mirror.
@@ -1711,7 +1757,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-23';
+  mat.customProgramCacheKey = () => 'rooms-near-24';
 }
 
 /**

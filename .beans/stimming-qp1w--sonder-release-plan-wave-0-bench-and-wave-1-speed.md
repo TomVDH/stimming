@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T07:52:34Z
+updated_at: 2026-12-15T07:56:43Z
 parent: stimming-msj1
 ---
 
@@ -43,3 +43,7 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 
 - [x] 4.2 Dimmer levels: lit rooms burn bright, at evening level (0.62) or on one lamp (0.32), lower later in the night; a tap lights a room at full; Dev row 'Room dimmer' (0 is all bright). Needs Tom's eye
+
+
+- [x] 2.2 Feature wall in one room of four (back wall): colour, wood slats, brick, tile, paper in four patterns, half-height panelling. Needs Tom's eye
+- [x] 2.5 Ceilings: cornice, beams, board-marked concrete, ceiling rose (cache key rooms-near-24). Needs Tom's eye
