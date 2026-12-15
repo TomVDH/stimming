@@ -1,4 +1,4 @@
-// Film: the frame cap, the frame blend and the shutter, as one look.
+// Film: the frame cap, the frame blend and the shutter, as one look, and the finish.
 // This file holds the maths and no renderer.
 // film-tsl.ts draws it on WebGPURenderer. film-gl.ts draws it on raw WebGL2.
 // Star Chart's Cinema is the source: 30 fps, blend 0.15, shutter 0.55.
@@ -6,7 +6,8 @@
 //
 // Use:
 //   const look = filmLook({ shutter: 0.4 });
-//   if (filmDue(now, lastDraw, look.fps)) draw();
+//   const clock = filmClock(look.fps);
+//   if (clock.due(now)) draw();   // filmDue still works, but it drifts
 
 /** One Film look. */
 export type FilmLook = {
@@ -38,7 +39,24 @@ export const FINISH = {
   dirtFall: 0.12,
   /** Highlight roll-off toward a warm white. */
   roll: 0.35,
+  /** Share of the frame height the halation's blur reaches (WebGL2 reads the frame's mips). */
+  halReach: 0.02,
+  /** Blurred luminance below this gives no halation; above it, times halGain. */
+  halKnee: 0.6,
+  halGain: 5,
 } as const;
+
+/** One toy's finish amounts: each 1 at Star Chart's look and 0 off. */
+export type FinishMul = { grain: number; split: number; hal: number; dirt: number; roll: number };
+
+/** The range of each amount, low then high. */
+export const FINISH_RANGE: readonly [number, number] = [0, 4];
+
+/** Fills the missing amounts with 1 and clamps each to FINISH_RANGE. */
+export function finishMul(o: Partial<FinishMul> = {}): FinishMul {
+  const v = (x: number | undefined) => Math.min(FINISH_RANGE[1], Math.max(FINISH_RANGE[0], Number.isFinite(x) ? (x as number) : 1));
+  return { grain: v(o.grain), split: v(o.split), hal: v(o.hal), dirt: v(o.dirt), roll: v(o.roll) };
+}
 
 /** NDC depth of a point dist along the view axis. proj is a column-major GL projection. */
 export function filmNdcZ(proj: ArrayLike<number>, dist: number): number {
@@ -69,6 +87,40 @@ export function filmLook(o: Partial<FilmLook> = {}): FilmLook {
 /** True when a new frame is due. now and last are ms; last 0 means no frame yet. 2 ms of slack keeps a 60 Hz screen on a 30 fps beat. */
 export function filmDue(now: number, last: number, fps: number): boolean {
   return !last || now - last >= 1000 / fps - 2;
+}
+
+/** A frame cap that keeps its phase. Its average is exact on any refresh rate. */
+export type FilmClock = {
+  /** Frames a second. Set it to change the rate. */
+  fps: number;
+  /** True when a new frame is due. Call it once per screen frame; now is in ms. */
+  due(now: number): boolean;
+  /** Forgets the phase: the next call draws. */
+  reset(): void;
+};
+
+/**
+ * A frame cap that adds up the elapsed time and takes one period off per drawn frame.
+ * A late frame does not push the next one later, so 30 fps holds on 60, 120, 144 or 165 Hz.
+ * A stall keeps at most one period owed: it never bursts.
+ */
+export function filmClock(fps: number): FilmClock {
+  let last = 0, owed = 0, rate = clamp(fps, FILM_RANGE.fps);
+  return {
+    get fps() { return rate; },
+    set fps(v: number) { rate = clamp(v, FILM_RANGE.fps); },
+    due(now) {
+      const period = 1000 / rate;
+      if (!last) { last = now; owed = 0; return true; }
+      owed += now - last;
+      last = now;
+      // Half a millisecond of slack stops a float shortfall from skipping a frame.
+      if (owed < period - 0.5) return false;
+      owed = Math.min(owed - period, period);
+      return true;
+    },
+    reset() { last = 0; owed = 0; },
+  };
 }
 
 /** True when the last frame is too old to blend or blur from. at 0 means no frame yet. */

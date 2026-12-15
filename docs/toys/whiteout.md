@@ -9,6 +9,7 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 | Input | Does |
 |---|---|
 | Click or tap the stage | Switches the door lamp on or off |
+| Click or tap the window | Switches the room light on or off |
 | Hold (260 ms) or drag | Calls up a gust and keeps it while you hold; let go and it passes |
 | Lamp (Space) | Switches the lamp; the button shows its state |
 | Gust (G) | Sends one gust across the set |
@@ -16,7 +17,7 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 
 - The first frame: the storm between gusts, the hut clear, the window warm, the lamp off.
 - Gusts come by themselves every 6 to 21 s, more often in a strong wind. A slow breath moves under them.
-- After 60 s with no input the storm eases to a stop over 2 s and the loop sleeps. The snow stands still as a photograph.
+- Slow TV (`shared/slowtv.js`): left alone, the storm runs on. At 20 s it goes calm and the sound drops. At 10 min it eases to a stop over a 20 s run-out and the loop sleeps. The snow stands still as a photograph.
 
 ## The storm
 
@@ -27,6 +28,7 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 | Gust fronts | The page keeps the last 8.5 s of the gust strength in a small texture. Each point reads it with a delay by its distance downwind, so a front crosses the set from the right. |
 | Snow | 11,000 flakes on Standard. Half fill the view; half gather round the lamp's cone and fade out away from it. Each flake's place is a function of its seed, the wind travel and the storm clock. Streaks are a 1/60 s exposure; near flakes blur to soft discs off the focus plane at 24 m. |
 | Lamp | A hooded bulkhead, about 60 degrees, aimed down and out. Light only falls in front of the door wall. The filament heats in about 60 ms and cools in about 220 ms; its light climbs as heat to the power 3.2 and turns from red to warm white. |
+| Room light | A bulb behind the window (bean `stimming-mnr3`). It warms in about 90 ms and dims in about 300 ms. The window glows; its light leaves the glass in a broad lobe (0.27 m2) into the haze, onto the snow in front and onto the flakes. A tap within about two window widths of the glass switches it. |
 
 ## How it is built
 
@@ -42,6 +44,7 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 - 3D, one fixed camera: a long lens (about 20 degrees) at eye height, 25 m from the hut. On a portrait stage the lens widens and the aim moves to the lamp.
 - The surfaces: one signed-distance march into a G-buffer (normal, depth, material, rime, occlusion, a soft moon shadow), once per size. The camera never moves, so each frame only lights it.
 - The ice: far swells, sastrugi that run with the wind, a skirt of snow round the hut, a lee drift, a scoured windward side. Far rays that graze past the ice meet a flat plane with an open shade.
+- The treeline: three bands of snowy spruce far behind the hut, at about 145, 225 and 330 m, each sparser and taller. Tiered, ragged cones in the surface march, with gaps. The haze hides them in a gust and gives them back as it eases.
 - Rime: white feathers on faces that meet the wind (the hut's windward side, the mast). The door and the lamp face the lee.
 - The haze: a half-size march, 34 fine steps to 42 m and 10 long ones to 170 m, then an even tail to the surface. Fire's smoke lighting (`shared/smoke.js`: Beer, multiple scatter, powder, an ambient floor; Whiteout's own look) shades the lamp's light after a three-tap self-shadow march; its Henyey-Greenstein phase gives the cone its forward glow and the moon its glow in the upper right. A five-tap blur on both axes hides the dither.
 - The guy wires: analytic segments in the light pass with pixel coverage, rimed white, fading into the haze.
@@ -53,9 +56,10 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 
 - Drifting at 30 fps while the storm moves (a timer gates each frame).
 - Lively at the display rate while a switch is in flight, a hand-made gust rises or falls, or the pointer is down.
-- Asleep 60 s after the last input: the storm eases to a stop over 2 s; the loop stops.
+- Asleep after Slow TV's run-out, 10 min after the last input; the loop stops. Any input wakes it.
 - Hidden tab: the loop and the storm clock stop at once.
 - Reduced motion: the storm stands still and no gust comes by itself. The lamp fades on and off with no flicker; Gust and a hold still swell the haze.
+- Look (Settings): Film is the default (Tom, 2026-12-14), from `shared/fx-presets.js`: 30 fps, a light frame blend, grain, dirt and a slow roll; no shutter blur, as the camera never moves. Lively runs at the display rate.
 - Slow frames step down up to three rungs (`shared/detail.js`): no supersampling and a lower pixel ratio, fewer bloom levels, fewer flakes.
 
 ## Sound

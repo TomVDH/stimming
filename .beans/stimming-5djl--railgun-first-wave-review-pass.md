@@ -69,6 +69,7 @@ parent: stimming-e74b
 ## Dev plan
 Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [ ] Remove Salvo: the Shot setting, the charge branch, QA hooks, `salvo.js` users, tests, doc lines | M | toy-only | no
+- [ ] Bar order (docs/plans/bar-v3.md Order row): Reset sits last before the //, as now; its label puts the arrow before RESET (now RESET, then arrow, setup.ts:215) | S | toy-only | yes
 - [ ] Bow shock fits the rock: scale and nose standoff from the rock's real size on screen | S | toy-only | yes
 - [ ] Bow shock stops at the mountains: depth against the far country | S | toy-only | yes
 - [ ] Trail stays behind the rock through the explosion | M | toy-only | yes

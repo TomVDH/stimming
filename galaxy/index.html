@@ -391,7 +391,7 @@ async function start() {
   ]);
   stage('build');
   // The build: the device, the compute compile, the draw compile, then two frames before the third shows.
-  const built = buildSteps(5);
+  const built = buildSteps(5, ['Starting the GPU', 'Setting the stars in orbit', 'Compiling the starlight', 'Drawing the first frame', 'Drawing the first frame']);
   const {
     Fn, If, uniform, instancedArray, instanceIndex, hash, vec3, vec4, float, uint, select, uv, smoothstep,
     mix, sqrt, cos, sin, log, exp, cross, inverseSqrt, varying, atomicAdd, atomicStore, atomicLoad, pass, max, atan,

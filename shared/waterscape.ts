@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import type { Group, PerspectiveCamera, Vector4, WebGLRenderer } from 'three';
 import { createOcean } from './ocean.js';
-import { createSeaSurface, SPILL, legSway, crestCap } from './ocean-surface.js';
+import { createSeaSurface, SPILL, legSway, crestCap, squareMesh, SQUARE_SNAP } from './ocean-surface.js';
 import { Spray as StormSpray, worldUniforms as stormWorld, N as STORM_N } from './stormspray.js';
 import type { Sea as StormSea } from './stormspray.js';
 import { sprayMask } from './spraymask.js';
@@ -38,7 +38,7 @@ type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 24;
+export const SEA_VERSION = 33;
 /** The sea's foam parts, each on (1) or off (0), in the shader's order. */
 export const FOAM_PARTS = ['rollerCaps', 'foldWash', 'oldFoam', 'fieldFoam', 'spume', 'headCaps', 'headFroth', 'headOld', 'laceHoles', 'veil'] as const;
 export type FoamPart = typeof FOAM_PARTS[number];
@@ -93,6 +93,19 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   empty.needsUpdate = true;
 
   const foamOn: number[] = FOAM_PARTS.map(k => (FOAM_OFF.has(k) ? 0 : 1));
+  let camX = 0, camZ = 0;
+  // The mesh: the disc round the origin, or the square that follows the eye.
+  let square = false, curve = false, squareGeo: THREE.BufferGeometry | null = null;
+  // Each surface keeps its own disc; the square is built once and shared.
+  const discs = new WeakMap<Surface, THREE.BufferGeometry>();
+  function meshFor(v: Surface) {
+    if (!discs.has(v)) discs.set(v, v.mesh.geometry);
+    if (square) squareGeo ??= squareMesh();
+    v.mesh.geometry = square ? squareGeo! : discs.get(v)!;
+    v.mesh.position.set(square ? Math.round(camX / SQUARE_SNAP) * SQUARE_SNAP : 0, 0, square ? Math.round(camZ / SQUARE_SNAP) * SQUARE_SNAP : 0);
+    // The earth's radius, so the far sea drops below the eye.
+    v.uniforms.uCurve.value = curve ? 1 / (2 * 6371000) : 0;
+  }
   let weather = 0.35, foam = 1, foamCrest = 1, foamLull = 1, foamLod = 1, waves = 1, chop = 1, clear = 0, calm = 1, swellRatio = 1, chopRatio = 1, t = 0;
   // The crest lean gain: 0 keeps the waves even, 1 is the sea state's own lean.
   let leanK = 0;
@@ -107,7 +120,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   const field_ = () => ({ t, red: cur.red, hero: cur.hero, brk: cur.break });
 
   // Time, code red and the rogue are one set of numbers for every surface, the fluid and the field.
-  const common = { uTime: { value: 0 }, uRed: { value: 0 }, uRogue: { value: new THREE.Vector4(0, 0, 1, 0) } };
+  const common = { uNoLulls: { value: 0 }, uTime: { value: 0 }, uRed: { value: 0 }, uRogue: { value: new THREE.Vector4(0, 0, 1, 0) } };
   const spillSrc = `uniform float uTime, uRed;\nuniform vec4 uRogue;\n${WATER}\n${SPILL}`;
 
   // A surface is compiled for its layers: the fluid's square and the field's squares are in the shader.
@@ -122,13 +135,14 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
       Object.assign(v.uniforms, common);
       v.uniforms.uFluid.value = empty;
       variants.set(key, v);
+      meshFor(v);
     }
     return v;
   }
   function dropVariants(keep: Surface) {
     for (const [k, v] of variants) {
       if (v === keep) continue;
-      v.mesh.geometry.dispose();
+      (discs.get(v) ?? v.mesh.geometry).dispose();
       (v.mesh.material as THREE.Material).dispose();
       variants.delete(k);
     }
@@ -415,7 +429,6 @@ void main() {
     common.uTime.value = t0;
   }
   // Warms the field up over its own life, so a still frame shows trails: the crests lay foam as the sea runs.
-  let camX = 0, camZ = 0;
   function warmField() {
     const life = simCfg.life, t0 = t, dt = 0.25, n = Math.round(Math.min(life * 1.2, 24) / dt);
     for (let i = n; i >= 1; i--) {
@@ -443,7 +456,7 @@ void main() {
     get layersOn() { return { fluid: fluidOn, legs: legsOn, sim: simOn, spray: sprayOn }; },
 
     /** Weather (0 to 1), the foam gain, its crest and lull parts and its detail distance, the waves' height and the chop as multiples of the weather's, how clear the sky is (0 to 1), the host's calm, swell and chop ratios (1 is none), and the crest lean gain (0 is none). */
-    set(v: { weather?: number; foam?: number; foamCrest?: number; foamLull?: number; foamLod?: number; foamOn?: Partial<Record<FoamPart, number>>; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
+    set(v: { weather?: number; foam?: number; foamCrest?: number; foamLull?: number; foamLod?: number; foamOn?: Partial<Record<FoamPart, number>>; square?: boolean; curve?: boolean; lulls?: boolean; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
       if (v.weather !== undefined) weather = v.weather;
       if (v.lean !== undefined) leanK = v.lean;
       if (v.foam !== undefined) foam = v.foam;
@@ -451,6 +464,10 @@ void main() {
       if (v.foamLull !== undefined) foamLull = v.foamLull;
       if (v.foamLod !== undefined) foamLod = v.foamLod;
       if (v.foamOn) FOAM_PARTS.forEach((k, i) => { const x = v.foamOn![k]; if (x !== undefined) foamOn[i] = x; });
+      if (v.square !== undefined) square = v.square;
+      if (v.curve !== undefined) curve = v.curve;
+      if (v.lulls !== undefined) common.uNoLulls.value = v.lulls ? 0 : 1;
+      meshFor(surface);
       if (v.waves !== undefined) waves = v.waves;
       if (v.chop !== undefined) chop = v.chop;
       if (v.clear !== undefined) clear = v.clear;
@@ -548,6 +565,7 @@ void main() {
       v.uChopK.value = s.chopK * chop;
       v.uChop.value = s.chop;
       if (camera) { camX = camera.position.x; camZ = camera.position.z; }
+      if (square) meshFor(surface);
       if (simOn && field) stepField(dt, camX, camZ);
       if (fluidOn && fluid) stepFluid(dt, t);
       if ((spray || (storm && sprayOn)) && camera) probe.read(camX, camZ, dt);
@@ -566,7 +584,7 @@ void main() {
     },
 
     /** Tells the field where the eye is, for a still frame. */
-    eye(x: number, z: number) { camX = x; camZ = z; },
+    eye(x: number, z: number) { camX = x; camZ = z; if (square) meshFor(surface); },
 
     /** Frees the layers; the host removes the group. */
     dispose() {
@@ -575,7 +593,8 @@ void main() {
       spray?.dispose();
       storm?.s.dispose();
       probe.dispose();
-      for (const v of variants.values()) { v.mesh.geometry.dispose(); (v.mesh.material as THREE.Material).dispose(); }
+      for (const v of variants.values()) { (discs.get(v) ?? v.mesh.geometry).dispose(); (v.mesh.material as THREE.Material).dispose(); }
+      squareGeo?.dispose();
       variants.clear();
       ocean.dispose?.();
     },

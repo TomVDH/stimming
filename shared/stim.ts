@@ -35,14 +35,20 @@ value?: string;
 display?: 'segments' | 'stepper' | 'tray';
 onPick?: (value: string) => void;
 ribbon?: boolean;
+// The name over this control in the label rail; false hides it.
+rail?: string | false;
 closeKey?: string; onTrayOpen?: (on: boolean) => void; onTrayPick?: (value: string, tile: HTMLElement) => void;
 }
 export interface ActionSpec {
 verb: string;
 noun?: string;
+// The name over this control in the label rail; false hides it.
+rail?: string | false;
 label?: string;
 key?: string;
 hold?: boolean;
+// Places the action after the main slider.
+afterSlider?: boolean;
 tray?: {
     title?: string;
     hint?: string;
@@ -107,7 +113,9 @@ export type ValueRow = SliderRow | ChoiceRow | ToggleRow;
 export type SettingRow = ValueRow | LinkRow | ButtonRow;
 export type KeyEntry = [
     word: string,
-    verb: string
+    verb: string,
+    // The thing the input acts on, such as Piece or View.
+    group?: string
 ];
 export type BarUI = ReturnType<typeof barCore>['ui'];
 export interface ControlHandle<T = unknown> {
@@ -130,6 +138,8 @@ quality?: Quality;
 import './motion.js';
 // The wheel scrolls slower and heavier, across the whole project (Tom, 2026-11-30).
 import './heavyscroll.js';
+// The Signal Stim cursor is on trial across the project (Tom, 2026-12-14).
+import './cursor.js';
 // Every audio context the page makes is kept in a list, so the annex can silence the toy.
 {
     const w =  window, AC = w.AudioContext;
@@ -142,7 +152,7 @@ import './heavyscroll.js';
 }
 import { converter, toGamut, formatRgb } from 'https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm';
 // The intro shows the load; stage() reports it. A page imports the intro by this same address.
-import { progress, loadNote } from './intro.js';
+import { progress, loadNote, intro as playIntro, type IntroOptions } from './intro.js';
 // Every toy page gets the S favicon.
 import { toyFavicon } from './favicon.js';
 // Signal Stim keeps the bar's state in its core; signal.js draws it.
@@ -538,6 +548,157 @@ export function pageReady(cap = 6000) {
 // Extras load after the first frame, in idle time: samples, spare maps, Tone.
 export function later<T>(fn: () => T | PromiseLike<T>) {
     return firstFrame.then(() => idle(2000)).then(() => { stage('extras'); return fn(); });
+}
+/* ---------- one load call ---------- */
+export interface ToyLoadOptions extends Omit<IntroOptions, 'ready'> {
+    // Each build step in the toy's own plain words, in order.
+    steps?: string[];
+    // Visible ms without a finished step before the intro lifts on the fail line.
+    stall?: number;
+    // The stage that holds the canvas and the fail line.
+    stageEl?: HTMLElement | null;
+    // false leaves the intro to the toy.
+    intro?: boolean;
+}
+export interface ToyLoad {
+    step(): undefined;
+    step<T>(value: T): T;
+    breathe(): Promise<void>;
+    ready(): void;
+    fail(err?: unknown, text?: string): void;
+    extras<T>(fn: () => T | PromiseLike<T>): Promise<T>;
+    busy<T>(work: PromiseLike<T>): Promise<T>;
+    // Resolves when the intro can lift: a picture, a failure or a stall.
+    readonly released: Promise<void>;
+    // Resolves when the intro has cleared.
+    readonly intro: Promise<unknown>;
+    readonly failed: boolean;
+}
+const STALL_MS = 10000;
+/**
+ * One call for a toy's whole load: the intro, the steps, the first picture, a failure, late work.
+ * The toy calls ready() after one drawn frame with its shaders compiled.
+ * @param {ToyLoadOptions} [opts] The intro's options, plus steps, stall and stageEl.
+ * @returns {ToyLoad}
+ */
+export function toyLoad(opts: ToyLoadOptions = {}): ToyLoad {
+    const { steps = [], stall = STALL_MS, stageEl = document.querySelector<HTMLElement>('.stage'), intro: play = true, ...introOpts } = opts;
+    let release!: () => void;
+    const released = new Promise<void>(r => { release = r; });
+    let open = true;
+    let failed = false;
+    let line: HTMLElement | null = null;
+
+    stage('libs');
+    let build: ReturnType<typeof buildSteps> | null = null;
+    // The first step call starts the build stage, after the libraries.
+    const begin = () => build ??= (stage('build'), buildSteps(Math.max(1, steps.length), steps));
+    if (steps.length)
+        loadNote(steps[0], 1, steps.length);
+
+    // The stall clock counts only time the visitor can see.
+    let quiet = 0;
+    let last = performance.now();
+    const TICK = 250;
+    const tick = setInterval(() => {
+        const now = performance.now();
+        // A long gap is a blocked thread or a sleeping tab, not a stall.
+        if (!document.hidden)
+            quiet += Math.min(now - last, TICK * 4);
+        last = now;
+        if (quiet >= stall)
+            fail(new Error(`load: no step ended in ${stall} ms`));
+    }, TICK);
+    const moved = () => { quiet = 0; };
+
+    // Until the picture shows, an uncaught error is a boot failure.
+    const onError = (e: ErrorEvent) => { e.preventDefault(); fail(e.error ?? e.message); };
+    const onRejection = (e: PromiseRejectionEvent) => { e.preventDefault(); fail(e.reason); };
+    addEventListener('error', onError);
+    addEventListener('unhandledrejection', onRejection);
+    function close() {
+        if (!open)
+            return;
+        open = false;
+        clearInterval(tick);
+        removeEventListener('error', onError);
+        removeEventListener('unhandledrejection', onRejection);
+        release();
+    }
+
+    function step(): undefined;
+    function step<T>(value: T): T;
+    function step<T>(value?: T) {
+        moved();
+        return begin()(value as T);
+    }
+    function ready() {
+        // A picture after a stall takes the fail line away.
+        if (line && failed) {
+            line.hidden = true;
+            failed = false;
+            delete document.documentElement.dataset.load;
+        }
+        stage('first-frame');
+        close();
+    }
+    function fail(err?: unknown, text?: string) {
+        if (failed)
+            return;
+        failed = true;
+        document.documentElement.dataset.load = 'failed';
+        // A toy with no fail line gets one.
+        line = stageEl?.querySelector<HTMLElement>('.fail') ?? null;
+        if (!line && stageEl) {
+            line = document.createElement('p');
+            line.className = 'fail';
+            line.textContent = 'This toy could not start.';
+            stageEl.append(line);
+        }
+        if (line) {
+            if (text)
+                line.textContent = text;
+            line.hidden = false;
+        }
+        if (err !== undefined)
+            console.error(err);
+        close();
+    }
+    // A build during play shows the progress cursor on the stage.
+    let busyCount = 0;
+    const held: [HTMLElement, string, string][] = [];
+    function busy<T>(work: PromiseLike<T>): Promise<T> {
+        if (busyCount++ === 0 && stageEl) {
+            for (const el of [stageEl, ...stageEl.querySelectorAll<HTMLElement>('canvas')]) {
+                held.push([el, el.style.getPropertyValue('cursor'), el.style.getPropertyPriority('cursor')]);
+                el.style.setProperty('cursor', 'progress', 'important');
+            }
+            document.documentElement.dataset.busy = '';
+        }
+        const end = () => {
+            if (--busyCount > 0)
+                return;
+            for (const [el, v, p] of held.splice(0))
+                v ? el.style.setProperty('cursor', v, p) : el.style.removeProperty('cursor');
+            delete document.documentElement.dataset.busy;
+        };
+        return Promise.resolve(work).then(v => { end(); return v; }, e => { end(); throw e; });
+    }
+
+    const loaded = new Promise<void>(r => (document.readyState === 'complete' ? r() : addEventListener('load', () => r(), { once: true })));
+    const hold = Promise.all([loaded, document.fonts.ready, released]);
+    const introDone = play ? playIntro({ ...introOpts, ready: hold }) : hold;
+    return {
+        step,
+        breathe: () => { moved(); return idle(); },
+        ready,
+        fail,
+        extras: later,
+        busy,
+        released,
+        intro: introDone,
+        get failed() { return failed; },
+    };
 }
 /* ---------- colour ---------- */
 // Colours are OKLCH, given as (L, C, h) or as one [L, C, h] array.

@@ -2,7 +2,21 @@
 // Film on WebGPURenderer, in TSL. The values and the maths live in film.ts.
 // The toy passes the three/tsl and three/webgpu namespaces; this file imports none.
 //
-// Use:
+// A toy calls makeToyFilm(): shutter and finish in one Film, as film-gl.ts.
+// makeFilm() and makeFinish() below are its two parts.
+//
+//   const film = makeToyFilm(TSL, GPU, renderer, { toy: 'deepfield', camera, dist: () => d });
+//   film.set(filmOn ? film.look : null);
+//   if (film.on && !clock.due(now)) return;          // clock = filmClock(film.look.fps)
+//   renderer.setRenderTarget(film.frame(now));       // null while Film is off: the screen
+//   pipe.render();                                   // the finished frame, in display colour
+//   film.render(now);
+//
+// finish 'show' (default) adds the finish after the shutter, only while Film is on.
+// finish 'frame': the toy builds film.finishNode() into its own frame.
+// That finish stays on with Film off, for a toy whose base look has it.
+//
+// The parts alone:
 //   const film = makeFilm(TSL, GPU, renderer, { camera, depth: scenePass.getTextureNode('depth') });
 //   film.set(filmLook({ shutter: 0.4 }));
 //   if (filmDue(now, last, film.look.fps)) {
@@ -18,7 +32,8 @@
 //   const fin = makeFinish(TSL, GPU, renderer);
 //   const out = Fn(() => fin.node(p => renderOutput(sceneTex.sample(p)), bloomLuma))();
 //   fin.prepare(performance.now(), reduced()); pipe.render();
-import { FILM, FILM_TAPS, FINISH, filmLook, filmStale, type FilmLook } from './film.js';
+import { FILM, FILM_TAPS, FINISH, filmLook, filmNdcZ, filmStale, finishMul, type FilmLook, type FinishMul } from './film.js';
+import { fxPreset, fxStored } from './fx-presets.js';
 
 export type Film = {
   /** The look now set. */
@@ -37,12 +52,18 @@ export type Film = {
 
 type Options = {
   camera: { matrixWorld; matrixWorldInverse; projectionMatrix; projectionMatrixInverse };
-  /** The scene pass's depth texture node. */
-  depth: { sample(uv: unknown): { r: unknown } };
+  /** The scene pass's depth texture node. Without it, dist gives the depth. */
+  depth?: { sample(uv: unknown): { r: unknown } } | null;
+  /** With no depth: the view distance of the subject. Without it, only camera turns blur. */
+  dist?: () => number;
   /** A render target to share, so two Films read one frame. */
   input?: unknown;
   /** A look on the colour in the show pass only, such as grain or halation; it never feeds back. */
   grade?: (rgb: unknown) => unknown;
+  /** Replaces the show pass: the colour from the blended frame's texture node. */
+  show?: (shown: unknown) => unknown;
+  /** Gives the blended frame mips, for a blurred read in the show pass. */
+  mips?: boolean;
 };
 
 export function makeFilm(T, G, renderer, opts: Options): Film {
@@ -50,15 +71,17 @@ export function makeFilm(T, G, renderer, opts: Options): Film {
   const { camera } = opts;
   const rt = () => new G.RenderTarget(1, 1, { depthBuffer: false, type: G.HalfFloatType });
   const input = opts.input ?? rt();
-  const hist = [rt(), rt()];
+  const histRT = () => new G.RenderTarget(1, 1, { depthBuffer: false, type: G.HalfFloatType,
+    ...(opts.mips ? { generateMipmaps: true, minFilter: G.LinearMipmapLinearFilter } : {}) });
+  const hist = [histRT(), histRT()];
   const buf = new G.Vector2();
   let look = filmLook(FILM), k = 0, on = false, at = 0;
   const src = texture(input.texture), prev = texture(hist[1].texture), shown = texture(hist[0].texture);
   const projInv = uniform(new G.Matrix4()), camWorld = uniform(new G.Matrix4()), prevView = uniform(new G.Matrix4()), prevProj = uniform(new G.Matrix4());
-  const blend = uniform(0), shutter = uniform(0);
+  const blend = uniform(0), shutter = uniform(0), flat = uniform(1);
   const node = Fn(() => {
     const u = uv();
-    const vp = getViewPosition(u, opts.depth.sample(u).r, projInv);
+    const vp = getViewPosition(u, opts.depth ? opts.depth.sample(u).r : flat, projInv);
     const was = getScreenPosition(prevView.mul(camWorld.mul(vec4(vp, 1))).xyz, prevProj);
     const move = u.sub(was).mul(shutter);
     // Interleaved gradient noise offsets each pixel's taps, so no ghost copies show.
@@ -70,7 +93,7 @@ export function makeFilm(T, G, renderer, opts: Options): Film {
   const pipe = new G.RenderPipeline(renderer, node);
   pipe.outputColorTransform = false;
   const rgb = shown.sample(uv()).rgb;
-  const out = new G.RenderPipeline(renderer, vec4(opts.grade ? opts.grade(rgb) : rgb, 1));
+  const out = new G.RenderPipeline(renderer, opts.show ? opts.show(shown) : vec4(opts.grade ? opts.grade(rgb) : rgb, 1));
   out.outputColorTransform = false;
   const keepCamera = () => { prevView.value.copy(camera.matrixWorldInverse); prevProj.value.copy(camera.projectionMatrix); };
 
@@ -93,6 +116,12 @@ export function makeFilm(T, G, renderer, opts: Options): Film {
       shutter.value = look.shutter;
       projInv.value.copy(camera.projectionMatrixInverse);
       camWorld.value.copy(camera.matrixWorld);
+      if (!opts.depth) {
+        // The depth value that stands for dist: WebGL maps NDC -1..1 to 0..1.
+        const d = opts.dist?.() ?? 0;
+        const z = d > 0 ? filmNdcZ(camera.projectionMatrix.elements, d) : 1;
+        flat.value = d > 0 && renderer.coordinateSystem !== G.WebGPUCoordinateSystem ? (z + 1) / 2 : z;
+      }
       prev.value = hist[k ^ 1].texture;
       renderer.setRenderTarget(hist[k]);
       pipe.render();
@@ -117,6 +146,9 @@ export type Finish = {
   grain: { value: number }; split: { value: number }; hal: { value: number }; dirt: { value: number }; roll: { value: number };
   /** The light that lights the dirt: its place in screen UV, its strength and its colour. */
   sunAt: { value: { set(x: number, y: number): unknown } }; sunK: { value: number }; sunCol: { value: { set(r: number, g: number, b: number): unknown } };
+  /** A disc source: its radius and falloff, shares of the frame height; halOut is the halation outside it. */
+  sunR: { value: number }; fall: { value: number }; halOut: { value: number };
+  halTint: { value: { set(r: number, g: number, b: number): unknown } };
   /** Builds the finished colour. Call it inside Fn(). */
   node(sample: (p: unknown) => unknown, bright?: unknown, mid?: (c: unknown) => unknown): unknown;
   /** Before each frame: bakes the dirt once, moves the grain on. still holds the grain, for reduced motion. */
@@ -134,6 +166,10 @@ export function makeFinish(T, G, renderer): Finish {
   const { Fn, uniform, uv, vec2, vec3, vec4, float, uint, fract, floor, dot, mix, smoothstep, exp, length, min, max, clamp, sqrt, log, cos, screenUV, screenSize, screenCoordinate, texture } = T;
   const grain = uniform(1), split = uniform(1), hal = uniform(1), dirt = uniform(1), roll = uniform(1), time = uniform(0), dpr = uniform(1);
   const sunAt = uniform(new G.Vector2(-9, -9)), sunK = uniform(0), sunCol = uniform(new G.Vector3());
+  // A disc source: its radius and the light's falloff, shares of the frame height.
+  const sunR = uniform(0), fall = uniform(FINISH.dirtFall);
+  // halOut is the halation's share outside the disc.
+  const halOut = uniform(1);
   const halTint = uniform(new G.Vector3(...FINISH.halTint));
   const LUMA = vec3(0.2126, 0.7152, 0.0722);
   // PCG3D (Jarzynski and Olano 2020): three independent 32-bit draws.
@@ -176,18 +212,22 @@ export function makeFinish(T, G, renderer): Finish {
   let baked = false;
 
   return {
-    grain, split, hal, dirt, roll, sunAt, sunK, sunCol,
+    grain, split, hal, dirt, roll, sunAt, sunK, sunCol, sunR, fall, halOut, halTint,
     node(sample, bright = float(0), mid = c => c) {
       // The lens splits colour toward the frame's edge: red out, blue in, 1.4 times as far.
       const u = uv();
       const ca = u.sub(0.5).mul(split.mul(FINISH.split));
       const r = sample(u.add(ca)), g = sample(u), b = sample(u.sub(ca.mul(1.4)));
       // Halation: the film's red glow round bright light.
-      const ch = vec3(r.r, g.g, b.b).add(halTint.mul(float(1).sub(exp(bright.mul(-0.8)))).mul(hal.mul(FINISH.hal)));
-      // Lens dirt: smudges on the glass catch the source's light near it.
       const s = screenUV, asp = screenSize.x.div(screenSize.y), d = texture(dirtRT.texture);
-      const smudge = d.sample(vec2(s.x.mul(min(asp, 2)).mul(0.5), s.y)).r.add(d.sample(s).g);
-      const sl = exp(length(s.sub(sunAt).mul(vec2(asp, 1))).div(-FINISH.dirtFall)).mul(0.8).add(0.05).mul(sunK);
+      const ds = length(s.sub(sunAt).mul(vec2(asp, 1)));
+      const out = mix(float(1), halOut, smoothstep(sunR.mul(0.97), sunR.mul(1.03), ds));
+      const ch = vec3(r.r, g.g, b.b).add(halTint.mul(float(1).sub(exp(bright.mul(-0.8)))).mul(hal.mul(FINISH.hal)).mul(out));
+      // Lens dirt: smudges on the glass catch the source's light near it.
+      // Over a disc source the smudges stay faint.
+      const over = sunR.greaterThan(0).select(smoothstep(sunR, sunR.mul(1.15), ds).mul(0.75).add(0.25), float(1));
+      const smudge = d.sample(vec2(s.x.mul(min(asp, 2)).mul(0.5), s.y)).r.add(d.sample(s).g).mul(over);
+      const sl = exp(max(ds.sub(sunR), 0).div(fall).negate()).mul(0.8).add(0.05).mul(sunK);
       const c = mid(ch.add(sunCol.mul(smudge).mul(float(1).sub(exp(sl.mul(-0.8)))).mul(dirt.mul(FINISH.dirt))));
       // Highlights roll off to white, as on film.
       const lum = dot(c, vec3(0.3, 0.55, 0.15));
@@ -212,5 +252,127 @@ export function makeFinish(T, G, renderer): Finish {
       dpr.value = renderer.getPixelRatio();
     },
     dispose() { dirtRT.dispose(); bake.dispose?.(); },
+  };
+}
+
+export type ToyFilmOptions = {
+  /** The toy's id: Film starts from FX_PRESETS[toy].film, then the Dev rows' stored values. */
+  toy?: string;
+  camera: Options['camera'];
+  depth?: Options['depth'];
+  dist?: Options['dist'];
+  /** The look; null starts Film off. */
+  look?: Partial<FilmLook> | null;
+  finish?: Partial<FinishMul>;
+  /** Where the finish runs: after the shutter, or in the toy's own frame. */
+  finishIn?: 'show' | 'frame';
+  /** Holds the grain still. Default: the prefers-reduced-motion query. */
+  reduced?: boolean | (() => boolean);
+};
+
+/** The light for the lens dirt, as film-gl.ts: at is screen UV, 0,0 bottom left. */
+/** r and fall are shares of the frame height; halOut is the halation outside r. */
+export type ToyFilmLight = { at: [number, number]; k: number; col?: [number, number, number]; r?: number; fall?: number; halOut?: number };
+
+export type ToyFilm = {
+  readonly look: FilmLook;
+  readonly on: boolean;
+  set(look: Partial<FilmLook> | null): void;
+  tune(next: Partial<FilmLook>): void;
+  readonly finish: FinishMul;
+  setFinish(next: Partial<FinishMul>): void;
+  setLight(light: ToyFilmLight | null): void;
+  /** Sets the halation's colour and the luminance it starts at; null gives the FINISH value. */
+  setHalation(tint: ArrayLike<number> | null, knee?: number | null): void;
+  /** finish 'frame': the finished colour, as Finish.node(). Call it inside Fn(). */
+  finishNode(sample: (p: unknown) => unknown, bright?: unknown, mid?: (c: unknown) => unknown): unknown;
+  /** finish 'frame': the finish's own uniforms, for a host that drives the dirt light itself. */
+  readonly fx: Finish;
+  /** The target for this frame; null while Film is off. */
+  frame(now: number): unknown;
+  /** Blurs, blends and shows the frame in frame(). No work while Film is off. */
+  render(now: number): void;
+  reset(): void;
+  /** Frames Film drew in the last second. */
+  readonly drawn: number;
+  dispose(): void;
+};
+
+/** One Film for a WebGPU toy: makeFilm() and makeFinish() behind film-gl.ts's calls. */
+export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
+  const { Fn, uniform, uv, vec3, float, max, dot } = T;
+  // A toy's own values: the central table, then the stored Dev rows.
+  const mine = opts.toy ? { ...fxPreset(opts.toy, 'film'), ...fxStored(opts.toy, 'film', [...Object.keys(FILM), ...Object.keys(finishMul())]) } : {};
+  let look = filmLook({ ...mine, ...(opts.look ?? {}) }), on = opts.look !== null;
+  let fin = finishMul({ ...mine, ...opts.finish });
+  const inFrame = opts.finishIn === 'frame';
+  const fx = makeFinish(T, G, renderer);
+  const apply = () => { for (const k of Object.keys(fin) as (keyof FinishMul)[]) fx[k].value = fin[k]; };
+  apply();
+  const query = opts.reduced === undefined && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const still = () => (typeof opts.reduced === 'function' ? opts.reduced() : opts.reduced ?? query?.matches ?? false);
+  // Halation's mip level: its blur reaches a share of the frame height.
+  const lod = uniform(0);
+  // The luminance the halation starts at, in the show pass.
+  const knee = uniform(FINISH.halKnee);
+  const show = (shown) => Fn(() => {
+    const u = uv();
+    const bl = shown.sample(u).level(lod).rgb.add(shown.sample(u).level(lod.add(1.5)).rgb).mul(0.5);
+    const bright = max(dot(bl, vec3(0.2126, 0.7152, 0.0722)).sub(knee), float(0)).mul(FINISH.halGain);
+    return fx.node(p => shown.sample(p), bright);
+  })();
+  const shutter = makeFilm(T, G, renderer, {
+    camera: opts.camera, depth: opts.depth, dist: opts.dist,
+    ...(inFrame ? {} : { show, mips: true }),
+  });
+  shutter.set(look);
+  const buf = new G.Vector2();
+  const stamps: number[] = [];
+  return {
+    fx,
+    get look() { return look; },
+    get on() { return on; },
+    get finish() { return fin; },
+    get drawn() { const t = performance.now(); while (stamps.length && t - stamps[0] > 1000) stamps.shift(); return stamps.length; },
+    set(next) {
+      if (next === null) { on = false; shutter.reset(); return; }
+      look = filmLook(next);
+      shutter.set(look);
+      on = true;
+    },
+    tune(next) { look = filmLook({ ...look, ...next }); shutter.set(look); },
+    setFinish(next) { fin = finishMul({ ...fin, ...next }); apply(); },
+    setLight(light) {
+      fx.sunK.value = light && light.k > 0 ? light.k : 0;
+      fx.sunR.value = light?.r ?? 0;
+      fx.fall.value = light?.fall || FINISH.dirtFall;
+      fx.halOut.value = light?.r ? light.halOut ?? 1 : 1;
+      if (!light) return;
+      // TSL's screen UV starts at the top.
+      fx.sunAt.value.set(light.at[0], 1 - light.at[1]);
+      fx.sunCol.value.set(...(light.col ?? [1, 1, 1]));
+    },
+    setHalation(tint, from) {
+      const t = tint ?? FINISH.halTint;
+      fx.halTint.value.set(t[0], t[1], t[2]);
+      knee.value = from ?? FINISH.halKnee;
+    },
+    finishNode(sample, bright, mid) { return fx.node(sample, bright, mid); },
+    frame(now) {
+      if (inFrame || on) fx.prepare(now, still());
+      if (!on) return null;
+      renderer.getDrawingBufferSize(buf);
+      lod.value = Math.log2(Math.max(buf.y * FINISH.halReach, 1));
+      return shutter.frame();
+    },
+    render(now) {
+      if (!on) return;
+      // The Dev counter reads these stamps.
+      stamps.push(performance.now());
+      if (stamps.length > 240) stamps.shift();
+      shutter.render(now);
+    },
+    reset() { shutter.reset(); },
+    dispose() { shutter.dispose(); fx.dispose(); },
   };
 }

@@ -12,12 +12,11 @@ import { TDE_STRIDE, MAX_TDE } from './tde.ts';
 import { MAX_INFALL } from './infall.ts';
 import { VOL_NOISE } from '../../shared/volnoise.js';
 // Each simulated swirl particle draws as this many dots.
-const SWIRL_COPIES = 6;
+export const SWIRL_COPIES = 6;
 import { fluidPrograms, makeFluid } from './fluid.ts';
 import type { FluidPrograms, FluidStep, FluidView } from './fluid.ts';
 import { FLARE } from '../../shared/flare.js';
 
-export interface RenderPost { mv: Float32Array | number[]; blur: number; blend: number; }
 export interface RenderOptions { step?: () => void; star?: string; portrait?: boolean; fluid?: boolean; }
 export interface RenderFrame {
   band: StarSpec;
@@ -45,7 +44,6 @@ export interface RenderFrame {
   jet: number;
   pulse: number;
   flashW: number;
-  post?: RenderPost | null;
   fluid?: (FluidView & { step: FluidStep }) | null;
   surfBake?: number;
   windBake?: number;
@@ -1636,7 +1634,7 @@ void main() {
 // Each entry: the uniform, its type, on in this frame's data, on for a star's data.
 // No flare: the hot spot's uniform when it is off.
 const HOT0 = new Float32Array(4);
-const SKY_FEATURES: [string, string, (v: RenderFrame) => boolean, (B: StarSpec) => boolean][] = [
+export const SKY_FEATURES: [string, string, (v: RenderFrame) => boolean, (B: StarSpec) => boolean][] = [
   ['uHole', 'vec4', v => v.hole[0] > 0, B => !!B.hole],
   ['uBeam', 'vec4', v => v.beam[3] > 0, B => B.beam > 0],
   ['uCloud', 'vec4', v => v.band.clouds[0] > 0, B => B.clouds?.[0] > 0],
@@ -1665,7 +1663,7 @@ function skySource(on: Set<string>) {
   return src;
 }
 // The features a star's data turns on.
-const starOn: (B: StarSpec) => Set<string> = B => new Set(SKY_FEATURES.filter(f => f[3](B)).map(f => f[0]));
+export const starOn: (B: StarSpec) => Set<string> = B => new Set(SKY_FEATURES.filter(f => f[3](B)).map(f => f[0]));
 const skyKey: (on: Set<string>) => string = on => SKY_FEATURES.filter(f => on.has(f[0])).map(f => f[0]).join(',');
 
 /* ---------- strands: one camera-facing ribbon per thread ---------- */
@@ -1940,7 +1938,7 @@ void main() {
 /* ---------- volume: raymarched dust and haze round the star ---------- */
 // Orthographic rays run toward the star from in front of it.
 // The march stops at the star's surface, or far behind it.
-const NOISE_N = 64;
+export const NOISE_N = 64;
 // The bake's grid: longitude, colatitude and radius in the star's frame.
 const BK_W = 384, BK_H = 192, BK_D = 96;
 // The haze and the corona in the star's frame, shared by the march and the bake.
@@ -2524,37 +2522,6 @@ in vec2 vUv;
 out vec4 o;
 void main() { o = mix(texture(uCur, vUv), texture(uHist, vUv), uW); }`;
 
-// Dev picture options (Tom, 2026-11-24): motion blur from the camera's move, then frame blending.
-// uMv maps this frame's uv to where that point stood last frame: uv * xy + zw.
-// uBlur: the shutter, 0 to 1 of the move. uBlend: the last frame's share.
-// The most motion blur taps; a long move takes all of them.
-const BLUR_N = 24;
-const POST = `${HEAD}
-uniform sampler2D uSrc, uPrev;
-uniform vec4 uMv;
-uniform float uBlur, uBlend;
-in vec2 vUv;
-out vec4 o;
-void main() {
-  vec2 back = (vUv * uMv.xy + uMv.zw - vUv) * uBlur;
-  // Taps stand at most 4 px apart across the move, so no copies show.
-  // A still frame takes one tap.
-  vec3 c = texture(uSrc, vUv).rgb;
-  float px = length(back * vec2(textureSize(uSrc, 0)));
-  if (uBlur > 0.0 && px > 0.5) {
-    int n = int(clamp(ceil(px / 4.0), 2.0, float(${BLUR_N})));
-    // Interleaved gradient noise offsets each pixel's taps; the steps dissolve.
-    float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    c = vec3(0.0);
-    for (int i = 0; i < ${BLUR_N}; i++) {
-      if (i >= n) break;
-      c += texture(uSrc, vUv + back * ((float(i) + j) / float(n) - 0.5)).rgb;
-    }
-    c /= float(n);
-  }
-  o = vec4(mix(c, texture(uPrev, vUv).rgb, uBlend), 1.0);
-}`;
-// Copies a texture to the screen.
 const COPY = `${HEAD}
 uniform sampler2D uSrc;
 in vec2 vUv;
@@ -2573,7 +2540,7 @@ void main() {
 }`;
 
 // A tiling value-noise volume, smoothed once so its cells do not show.
-function noiseVolume(n: number) {
+export function noiseVolume(n: number) {
   const raw = new Float32Array(n * n * n);
   let seed = 1234567;
   for (let i = 0; i < raw.length; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; raw[i] = seed / 4294967296; }
@@ -2796,22 +2763,11 @@ void main() {
   }
 }`;
 
-/* ---------- static lens dirt, baked once at load (512x512 RG8) ---------- */
-const DIRT_N = 512;
-const DIRT = `${HEAD}
-in vec2 vUv;
-out vec4 o;
-${NOISE}
-void main() {
-  float lo = smoothstep(0.5, 0.8, fbm(vec3(vUv * vec2(2.0, 1.0) * 3.0, 11.0))) * 0.7;
-  float hi = smoothstep(0.78, 0.95, fbm(vec3(vUv * 18.0, 13.0)));
-  o = vec4(lo, hi, 0.0, 1.0);
-}`;
-
-/* ---------- final: heat bend, grade, volume, bodies, lens, film ---------- */
+/* ---------- final: heat bend, grade, volume, bodies, lens ---------- */
+// The colour split, halation, dirt, roll-off and grain are shared Film: shared/film-gl.ts.
 const FINAL = `${HEAD}
 /*BOW_DEFINE*/
-uniform sampler2D uHdr, uBloom, uRays, uLut, uVol, uDirt;
+uniform sampler2D uHdr, uBloom, uRays, uLut, uVol;
 // A nebula's baked dust, or the noise when no nebula shows.
 uniform highp sampler3D uNeb;
 uniform vec4 uSat[${MAX_FLARES}];
@@ -4097,17 +4053,11 @@ void main() {
       uv += wob * shimK / uRes;
     }
   }
-  // The lens splits colour toward the frame's edge.
-  vec2 ca = (uv - 0.5) * (0.0025 + 0.0015 * uLens) * uFx1.z;
   float kx = kern(gl_FragCoord.xy);
   vec3 c;
-  c.r = grade(sig(uv + ca, kx)).r;
-  c.g = grade(sig(uv, kx)).g;
-  c.b = grade(sig(uv - ca * 1.4, kx)).b;
+  c = grade(sig(uv, kx));
   vec3 bl = texture(uBloom, uv).rgb;
   float bll = bl.r * uMix.y + bl.g * uMix.z;
-  // Halation: the film's red glow round bright light.
-  c += uHal * (1.0 - exp(-bll * 0.8)) * 0.45 * uFx1.w;
   // The disk's centre and radius on screen, in pixels.
   vec2 src = uC * uRes;
   float rp = R / uView.w * 0.5 * uRes.y;
@@ -4197,29 +4147,9 @@ void main() {
   c = compStar(c, fc, uComp, uCompR.x);
   c = compStar(c, fc, uComp2, uCompR.y);
   c = probe(c, fc);
-  float sl = starLight(P);
-  vec3 hc = grade(vec2(0.5 + 1.6 * sl + bll * 0.6, 0.1 + 0.3 * sl));
-  // Lens dirt: baked once into uDirt so no pixel runs 3D fbm per frame.
-  float dirt = texture(uDirt, vec2(vUv.x * min(uRes.x / uRes.y, 2.0) * 0.5, vUv.y)).r
-             + texture(uDirt, vUv).g;
-  // Over the disk the smudges stay faint: they sat in the same place on every star.
-  dirt *= 0.25 + 0.75 * smoothstep(R * 1.0, R * 1.15, r);
-  c += hc * dirt * (1.0 - exp(-(bll * 0.6 + sl * 0.8))) * 0.35 * uFilm.z * uFx2.y;
-  // Highlights roll off to white, as on film.
-  float lum = dot(c, vec3(0.3, 0.55, 0.15));
-  c = mix(c, vec3(1.0, 0.98, 0.94), smoothstep(0.75, 1.02, lum) * 0.35 * uFx2.z);
   vec2 v = vUv - 0.5;
   c *= clamp(1.0 - (0.6 + 0.25 * uLens) * uFx2.w * pow(length(v * vec2(1.0, 0.9)) * 1.35, 2.2), 0.15, 1.0);
   c = look(c);
-  // Film grain: even gaussian noise, one CSS pixel per grain, one strength over the whole frame (Tom, 2026-11-24).
-  // A new frame of it 24 times a second; it holds still while the toy sleeps.
-  vec2 gi = floor(gl_FragCoord.xy / max(1.0, uDpr));
-  // An integer hash per grain and frame keeps full precision, so no pattern repeats.
-  uvec3 gh = pcg3(uvec3(uvec2(gi), uint(floor(uTime * 24.0))));
-  // Box-Muller turns two uniform draws into one true gaussian of unit spread.
-  vec2 gu = (vec2(gh.xy >> 8u) + 0.5) / 16777216.0;
-  float gr = clamp(sqrt(-2.0 * log(gu.x)) * cos(6.2831853 * gu.y), -4.0, 4.0);
-  c += gr * uFilm.x * 0.9 * uFx3.x;
   o = vec4(clamp(c, 0.0, 1.0) * uDip, 1.0);
 }`;
 
@@ -4304,17 +4234,12 @@ export async function makeRender(gl: WebGL2RenderingContext, opts: RenderOptions
     qbake: program(gl, TRI_VS, QBAKE),
     nbake: program(gl, TRI_VS, NBAKE),
     vbake: program(gl, TRI_VS, VBAKE),
-    dirt: program(gl, TRI_VS, DIRT),
     blur: program(gl, TRI_VS, BLUR),
     acc: program(gl, TRI_VS, ACC),
     ...(opts.fluid ? fluidPrograms(gl) : {}),
   });
   step();
   const empty = gl.createVertexArray();
-  const dirtT = target(gl, DIRT_N, DIRT_N, { format: gl.RG8 });
-  gl.useProgram(P.dirt.p);
-  tri(gl, dirtT, empty);
-  gl.deleteProgram(P.dirt.p);
   const bloom = bloomChain(gl, { max: 5 });
   // A knee of 1 lifts the threshold by this share.
   const KNEE_LIFT = 0.12;
@@ -4626,23 +4551,11 @@ export async function makeRender(gl: WebGL2RenderingContext, opts: RenderOptions
   // The haze history is empty until a first frame fills it.
   let histOk = false;
   // The post targets: the final picture and two history frames, made only while a post option is on.
-  let post: { src: Target; h: [Target, Target]; i: number; fresh: boolean } | null = null;
-  // The post programs compile on first use: an option at 0 costs nothing, not even a compile.
-  let postP: { post: Prog; copy: Prog } | null = null;
-  function postProgs() {
-    if (!postP) {
-      postP = { post: program(gl, TRI_VS, POST), copy: program(gl, TRI_VS, COPY) };
-      uniforms(gl, postP.post); uniforms(gl, postP.copy);
-    }
-    return postP;
-  }
-  function freePost() { if (post) { free(gl, post.src); free(gl, post.h[0]); free(gl, post.h[1]); post = null; } }
-  function postTargets() {
-    if (!post) {
-      const mk = () => target(gl, W, H, { format: gl.RGBA8, clear: true });
-      post = { src: mk(), h: [mk(), mk()], i: 0, fresh: true };
-    }
-    return post;
+  // The copy program compiles on first use: only a hole's rays need it.
+  let copyP: Prog | null = null;
+  function copyProg() {
+    if (!copyP) { copyP = program(gl, TRI_VS, COPY); uniforms(gl, copyP); }
+    return copyP;
   }
   // shift: the volume's size as a power of two below the frame; 1 is half size.
   // hs: the holes' sky pass size against the frame; 1 draws straight to the frame.
@@ -4653,7 +4566,6 @@ export async function makeRender(gl: WebGL2RenderingContext, opts: RenderOptions
     holeT = null;
     freeHoleH();
     gl.canvas.width = W; gl.canvas.height = H;
-    freePost();
     free(gl, hdr); free(gl, rays); free(gl, volA); free(gl, volB); free(gl, volH); free(gl, volO);
     hdr = target(gl, W, H);
     rays = target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1));
@@ -4676,7 +4588,7 @@ export async function makeRender(gl: WebGL2RenderingContext, opts: RenderOptions
   }
   // v: view, rot, toSun, time, band (the star), regs, flares, sat, count, bloom, frame, centre, bodies, lens.
   function frame(v: RenderFrame) {
-    if (!hdr) return;
+    if (!hdr) return false;
     // A nebula's dust bakes once, the first time its star shows.
     if (v.band.discE[0] > 0 && !epsB) epsB = qbakeTex(32, 2);
     if (v.yso[3] > 0 && !ysoB) ysoB = qbakeTex(32, 3);
@@ -4805,7 +4717,7 @@ export async function makeRender(gl: WebGL2RenderingContext, opts: RenderOptions
     const holeRays = v.hole[0] > 0 && v.band.rays > 0;
     if (holeRays) {
       raySrc ??= target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1));
-      const cp = postProgs().copy;
+      const cp = copyProg();
       gl.useProgram(cp.p);
       bind(gl, cp, 'uSrc', 0, hdr);
       tri(gl, raySrc, empty);
@@ -4953,7 +4865,6 @@ export async function makeRender(gl: WebGL2RenderingContext, opts: RenderOptions
       gl.bindTexture(gl.TEXTURE_3D, nebT[nk] || noise);
       gl.uniform1i(f.u.uNeb, 5);
     }
-    bind(gl, f, 'uDirt', 6, dirtT);
     const B = v.band;
     gl.uniform4fv(f.u.uSat, v.sat);
     gl.uniform4fv(f.u.uView, v.view);
@@ -5014,27 +4925,8 @@ export async function makeRender(gl: WebGL2RenderingContext, opts: RenderOptions
     gl.uniform1f(f.u.uDpr, v.dpr);
     gl.uniform1f(f.u.uDip, v.dip ?? 1);
     gl.uniform1f(f.u.uRow, B.row);
-    // v.post: blur, blend and the move map; with both off the final pass draws to the screen.
-    // With both options at 0, main sends no post: no pass, no target, no program.
-    if (!v.post && post) freePost();
-    const pp = v.post ? postTargets() : null;
-    tri(gl, pp ? pp.src : null, empty);
-    if (!pp) return true;
-    const PP = postProgs(), q = PP.post, prev = pp.h[pp.i], next = pp.h[1 - pp.i];
-    gl.useProgram(q.p);
-    bind(gl, q, 'uSrc', 0, pp.src);
-    bind(gl, q, 'uPrev', 1, prev);
-    gl.uniform4fv(q.u.uMv, v.post!.mv);
-    gl.uniform1f(q.u.uBlur, v.post!.blur);
-    // The first frame has no history to blend.
-    gl.uniform1f(q.u.uBlend, pp.fresh ? 0 : v.post!.blend);
-    tri(gl, next, empty);
-    const c = PP.copy;
-    gl.useProgram(c.p);
-    bind(gl, c, 'uSrc', 0, next);
     tri(gl, null, empty);
-    pp.i = 1 - pp.i;
-    pp.fresh = false;
+    return true;
   }
   // The first star's sky and final versions link before the first frame, so the intro never lifts on black.
   while (!gl.isContextLost() && (!skyReady(first) || !finalReady(firstFinal) || !finalReady(baseFinal))) await nextFrame();

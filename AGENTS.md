@@ -45,6 +45,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | Beans, git, QA, sign-off | `docs/standards/process.md` |
 | Instruction files, skills, memory | `docs/standards/agents.md` |
 | Handing work to Kimi or Gemini | `docs/standards/delegation.md` |
+| A toy's nudges (`toys.json` `nudge`) | `docs/standards/nudges.md` |
 | A toy | `docs/toys/<id>.md` (when it exists) |
 | The menu (`index.html`, `shared/menu/`) | `docs/menu.md` |
 | `shared/`, `icons/`, a workbench | The `AGENTS.md` in that folder |

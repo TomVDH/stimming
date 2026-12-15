@@ -1,8 +1,9 @@
 // @ts-nocheck: initPage's bar options are plain JS in shared/stim.js.
-// The bar: the Object tray, Turn, the Motion setting and How to play.
+// The bar: the Object tray, Turn, the Look and Motion settings and How to play.
 import { initPage } from '../../../shared/stim.js';
 import { OBJECTS, type Obj } from '../objects.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
+import { filmRows, type DevFilm } from '../../../shared/film-dev.js';
 import { drawing, duo, hasDrawing } from '../drawings.ts';
 
 // Turn: each object's base rate times these; real time stands nearly still.
@@ -32,6 +33,11 @@ export function createBar(h: {
   cycleRate(): void;
   motion: string;
   onMotion(v: string): void;
+  look: string;
+  onLook(v: string): void;
+  // Shared Film, once the view stands.
+  film(): DevFilm | null;
+  poke(): void;
   // The probe camera's and the filter's rows, from shared/probeui.js.
   probe: { settings: object[]; dev: object[]; bind(ui: unknown): void };
   info(): void;
@@ -65,7 +71,13 @@ export function createBar(h: {
       ...h.probe.settings,
     ],
     quality: true,
-    dev: h.probe.dev,
+    // Settings > Performance: Look switches shared Film.
+    performance: [
+      { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blur and a film finish.', value: h.look, persist: true,
+        options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: (v: string) => h.onLook(v) },
+    ],
+    // Shared Film's rows; Copy FX gives them for fx-presets.js.
+    dev: [...filmRows(() => h.film(), 'deepfield', () => h.poke()), ...h.probe.dev],
     keys: [['scroll', 'zoom'], ['drag', 'tilt'], ['L', 'next stop'], ['[ ]', 'step objects'], ['I', 'card']],
     help: [['scroll', 'Zoom in and out'], ['pinch', 'Zoom in and out'], ['drag', 'Tilt the object'], ['- =', 'Zoom out and in'],
       ['L', 'Glide to the next stop'], ['O', 'Pick an object'], ['[ ]', 'Step through objects'], ['T', 'Change the turn speed'], ['I', 'Card, then article']],

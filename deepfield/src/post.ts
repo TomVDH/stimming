@@ -1,5 +1,7 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // The final image: bloom, grade, grain, the film curve and one sRGB step.
+// Look Film adds shared Film: shared/film-tsl.ts.
+// The grain here is a copy of shared grain: debt. Film's grain replaces it.
 // K: copied from cauldron/src/scene/post.ts, without the shimmer, the fire layer and the depth blur.
 // Sources: shared/glow.js (bloom), shared/grade.js (grade), shared/output.js (film curve).
 import { Fn, float, vec2, vec3, vec4, uvec2, uint, uniform, texture, uv, screenCoordinate, mix, smoothstep, clamp, max, min, dot, length, pow, step, fract } from 'three/tsl';
@@ -9,10 +11,12 @@ import { reduced } from '../../shared/stim.js';
 import * as TSL from 'three/tsl';
 import * as GPU from 'three/webgpu';
 import { makeBand, makeProbeCam } from '../../shared/probecam-tsl.js';
+import { makeToyFilm, type ToyFilm } from '../../shared/film-tsl.js';
 import type { BandNumbers, ProbeNumbers } from '../../shared/probecam.js';
 
 export type Post = {
   U: Record<string, { value: number }>;
+  film: ToyFilm;
   render(): void;
   setSize(): void;
   compile(): Promise<void>;
@@ -28,7 +32,9 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   const hdr = target();
   const mips = Array.from({ length: LEVELS }, () => target());
   const ups = Array.from({ length: LEVELS - 1 }, () => target());
-  const U = { bloomK: uniform(0.4), bloomT: uniform(0.55), exposure: uniform(1.1), seed: uniform(0), asp: uniform(1) };
+  const U = { bloomK: uniform(0.4), bloomT: uniform(0.55), exposure: uniform(1.1), seed: uniform(0), asp: uniform(1), grain: uniform(0.035) };
+  // The view's place() sets near to 1 % of the view distance.
+  const film = makeToyFilm(TSL, GPU, renderer, { toy: 'deepfield', camera, dist: () => camera.near * 100, reduced, look: null });
   const tColor = texture(hdr.texture), tBloom = texture(ups[0].texture);
   // The filter sits on the finished colour; the camera looks at the result.
   const band = makeBand(TSL, GPU);
@@ -95,7 +101,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
     const q = u0.sub(0.5).mul(vec2(U.asp, 1));
     const c2 = c0.mul(float(1).sub(float(0.35).mul(smoothstep(0.45, 1.15, length(q)))));
     const n = gdHash(px.add(vec2(U.seed.mul(37), U.seed.mul(91))));
-    const c3 = max(c2.mul(float(1).add(n.sub(0.5).mul(0.035).mul(mix(0.6, 1, smoothstep(0, 0.3, gdLuma(c2)))).mul(2))), 0);
+    const c3 = max(c2.mul(float(1).add(n.sub(0.5).mul(U.grain).mul(mix(0.6, 1, smoothstep(0, 0.3, gdLuma(c2)))).mul(2))), 0);
     // output.js ouFilm: exposure, the film curve, sRGB, then half a step of dither.
     const c4 = band.node(ouSrgb(ouAces(c3.mul(U.exposure))));
     return vec4(c4.add(ouHash(px).sub(0.5).div(255)), 1);
@@ -107,7 +113,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   const size = new Vector2();
   let seedN = 0;
   return {
-    U,
+    U, film,
     probe(n) {
       look = n;
       if (!n) return;
@@ -130,7 +136,17 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
       for (let i = LEVELS - 2; i >= 0; i--) draw(upQ[i], ups[i]);
       renderer.setRenderTarget(null);
       U.seed.value = reduced() ? 0 : (seedN = (seedN + 1) % 64);
-      if (!shoot) { pipe.render(); return; }
+      // A probe camera keeps its own frames: Film steps aside.
+      const filming = film.on && !shoot;
+      if (!filming) film.reset();
+      U.grain.value = filming ? 0 : 0.035;
+      if (!shoot) {
+        const ms = now * 1000, target = filming ? film.frame(ms) : null;
+        renderer.setRenderTarget(target);
+        pipe.render();
+        if (target) film.render(ms);
+        return;
+      }
       renderer.setRenderTarget(cam.input);
       pipe.render();
       renderer.setRenderTarget(null);

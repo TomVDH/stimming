@@ -2,7 +2,7 @@
 // Passes: the surfaces once per size, then each frame the haze, the light, the snow, bloom and grade.
 import { TRI_VS, program, linked, target, free, bind, tri, to } from '../shared/gl.js';
 import { bloomChain } from '../shared/glow.js';
-import { GBUF, VOL, BLUR, LIGHT, FLAKE_VS, FLAKE_FS, FINAL } from './shaders.js';
+import { GBUF, VOL, BLUR, LIGHT, FLAKE_VS, FLAKE_FS, FLAKE_SPEED_FS, FINAL } from './shaders.js';
 
 // The gust texture holds this many samples, newest first.
 export const GUST_N = 256;
@@ -65,6 +65,7 @@ export async function makeScene(gl) {
     blur: program(gl, TRI_VS, BLUR),
     light: program(gl, TRI_VS, LIGHT),
     flake: program(gl, FLAKE_VS, FLAKE_FS),
+    flakeSpeed: program(gl, FLAKE_VS, FLAKE_SPEED_FS),
     final: program(gl, TRI_VS, FINAL),
   });
   const empty = gl.createVertexArray();
@@ -87,7 +88,7 @@ export async function makeScene(gl) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-  let gA = null, gB = null, gFb = null, vol = null, volB = null, hdr = null;
+  let gA = null, gB = null, gFb = null, vol = null, volB = null, hdr = null, speed = null;
   let W = 0, H = 0, OW = 0, OH = 0, VW = 0, VH = 0, dirty = true;
   // ow, oh: the canvas. w, h: the surfaces and the light, up to 1.5 times larger.
   function resize(ow, oh, w, h) {
@@ -95,7 +96,8 @@ export async function makeScene(gl) {
     W = Math.max(2, w); H = Math.max(2, h);
     VW = Math.max(2, Math.round(OW / 2)); VH = Math.max(2, Math.round(OH / 2));
     gl.canvas.width = OW; gl.canvas.height = OH;
-    free(gl, gA); free(gl, gB); free(gl, vol); free(gl, volB); free(gl, hdr);
+    free(gl, gA); free(gl, gB); free(gl, vol); free(gl, volB); free(gl, hdr); free(gl, speed);
+    speed = null;
     if (gFb) gl.deleteFramebuffer(gFb);
     // The surfaces keep their texels exact: depth tests read them one to one.
     gA = target(gl, W, H, { filter: gl.NEAREST });
@@ -144,11 +146,13 @@ export async function makeScene(gl) {
     set('uAmb', 'uniform3fv', v.amb);
     set('uMoonCol', 'uniform3fv', v.moon);
     set('uLampCol', 'uniform3fv', v.lamp);
+    set('uRoomCol', 'uniform3fv', v.room);
     set('uSigNow', 'uniform1f', v.sigNow);
     set('uT', 'uniform1f', v.t);
   }
 
-  function frame(v, { frameNo = 0, bloomLevels = 5, flakes = 6000 } = {}) {
+  // speed: draw the flakes' speed map for Film's object blur.
+  function frame(v, { frameNo = 0, bloomLevels = 5, flakes = 6000, speed: wantSpeed = false } = {}) {
     if (!hdr) return;
     gl.disable(gl.BLEND);
     if (dirty) surfaces(v);
@@ -208,6 +212,21 @@ export async function makeScene(gl) {
       gl.bindVertexArray(empty);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, flakes);
       gl.disable(gl.BLEND);
+      if (wantSpeed) {
+        // The speed map is half size: Film reads it by UV.
+        if (!speed) speed = target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1), { format: gl.RG16F });
+        const sp = P.flakeSpeed;
+        gl.useProgram(sp.p);
+        camU(sp, v);
+        stormU(sp, v);
+        for (const [k, x] of [['uFallS', v.fallS], ['uVel', v.vel], ['uExpo', v.expo], ['uFocus', 24], ['uAper', 0.012], ['uCount', flakes]]) gl.uniform1f(sp.u[k], x);
+        gl.uniform2f(sp.u.uRes, W, H);
+        bind(gl, sp, 'uA', 0, gA);
+        to(gl, speed);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, flakes);
+      }
     }
 
     const bt = bloom.render(hdr.tex, W, H, { threshold: 0.9, cap: 10, levels: bloomLevels });
@@ -225,5 +244,5 @@ export async function makeScene(gl) {
     gl.viewport(0, 0, OW, OH);
     tri(gl, null, empty);
   }
-  return { resize, frame };
+  return { resize, frame, get speed() { return speed?.tex ?? null; } };
 }

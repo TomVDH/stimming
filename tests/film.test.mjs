@@ -1,7 +1,7 @@
 // Tests for the maths in shared/film.ts. Run `npm run build` first: the test reads the built shared/film.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FINISH, FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx, filmNdcZ } from '../shared/film.js';
+import { FINISH, finishMul, FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx, filmNdcZ } from '../shared/film.js';
 
 test('the default look is Star Chart Cinema', () => {
   assert.deepEqual({ ...FILM }, { fps: 30, blend: 0.15, shutter: 0.55 });
@@ -115,4 +115,9 @@ test('an ortho projection gives a depth that runs evenly with distance', () => {
   const n = 1, f = 11, proj = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1];
   assert.ok(Math.abs(filmNdcZ(proj, n) + 1) < 1e-9);
   assert.ok(Math.abs(filmNdcZ(proj, 6)) < 1e-9);
+});
+
+test('finishMul fills 1 and clamps each amount to 0 to 4', () => {
+  assert.deepEqual(finishMul(), { grain: 1, split: 1, hal: 1, dirt: 1, roll: 1 });
+  assert.deepEqual(finishMul({ grain: -2, roll: 9, hal: NaN, dirt: 0.5 }), { grain: 0, split: 1, hal: 1, dirt: 0.5, roll: 4 });
 });

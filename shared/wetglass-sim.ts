@@ -1,10 +1,14 @@
 // Shared: the Wet pane effect, Simulated model.
 // It runs drops that land, merge and run down a pane of glass.
 // It also keeps a fog that wipes clear and mists back over time.
+// Running drops leave a water film; big ones pour streams.
 // The host gives a WebGL2 context, two street views, colours and rates.
 // The host reads drips and wipe speeds through two callbacks, for sound.
 // Reference toy: Rain on glass.
 // The Analytic model is wetglass.js.
+// A grip map steers and pins running drops, after Kaneda et al.
+// Kaneda, Kagawa, Yamashita: Animation of Water Droplets on a Glass Plate.
+// Computer Animation 1993.
 //
 // Use:
 //   const pane = createWetGlassSim({ haze, onDrip, onWipe });
@@ -97,6 +101,16 @@ void main() {
   vec2 q = vec2(vOff.x / vR.x, vOff.y / (vOff.y < 0.0 ? vR.y : vR.z));
   // Mode 0 stamps the drop bitmap's middle, already premultiplied.
   if (uMode == 0) {
+    // A long tail above means a fast drop; it narrows to a teardrop.
+    float tear = clamp((vR.y / vR.z - 1.0) * 0.9, 0.0, 1.0);
+    // Le Grand et al. 2005: a fast drop's rear forms a corner.
+    // Faster still, the corner sharpens to a cusp (Podgorski et al. 2001).
+    // u runs from the centre (0) to the tail tip (1).
+    float u = clamp(-q.y / 0.87, 0.0, 0.999), cusp = smoothstep(0.55, 1.0, tear);
+    // The scale cancels the round mask, so sides run straight or concave.
+    float side = pow(1.0 - u, mix(1.0, 2.2, cusp) - 0.5) / sqrt(1.0 + u);
+    // The head stays round; the shape changes behind it.
+    q.x /= q.y < 0.0 ? max(0.04, mix(1.0, side, tear * smoothstep(0.0, 0.3, u))) : 1.0;
     vec4 t = texture(uDrop, 0.5 + q * 0.26);
     // The lens offset turns too: green holds x, red holds y.
     vec2 f = t.gr - 0.5 * t.a;
@@ -105,12 +119,22 @@ void main() {
     return;
   }
   if (uMode == 2) { o = vec4(0.0, 0.0, 0.0, uAmt); return; }
+  // Mode 3 is a soft capsule; vR.y is its half length.
+  if (uMode == 3) {
+    float cap = vR.y - vR.x;
+    vec2 c = vec2(vOff.x, vOff.y - clamp(vOff.y, -cap, cap)) / vR.x;
+    o = vec4(uAmt * smoothstep(1.0, 0.05, length(c)));
+    return;
+  }
+  // Mode 4 is a flat sheet, to dry the film.
+  if (uMode == 4) { o = vec4(uAmt); return; }
   o = vec4(0.0, 0.0, 0.0, smoothstep(1.0, 0.5, dot(q, q)));
 }`;
 const COMP_FS = `#version 300 es
 precision highp float;
 precision highp sampler2D;
-uniform sampler2D uSharp, uSoft, uWet, uMist, uFog;
+uniform sampler2D uSharp, uSoft, uWet, uMist, uFog, uFilm;
+uniform float uTime;
 uniform vec2 uRes;
 uniform float uPull, uPr, uLin;
 uniform vec3 uHaze;
@@ -130,6 +154,8 @@ vec3 srgb(vec3 c) {
   c = clamp(c, 0.0, 1.0);
   return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
+// Red holds smears; green holds the live streams.
+float film(vec2 uv) { vec2 t = texture(uFilm, uv).rg; return max(t.r, t.g); }
 void main() {
   vec2 fc = gl_FragCoord.xy, uv = fc / uRes, cp = fc / uPr;
   ivec2 ip = ivec2(fc);
@@ -137,7 +163,16 @@ void main() {
   float f = texture(uFog, vec2(uv.x, 1.0 - uv.y)).r;
   float patchy = 0.6 * vnoise(cp * 0.011) + 0.4 * vnoise(cp * 0.045);
   float fd = clamp(f * (0.84 + 0.26 * patchy), 0.0, 1.0);
-  vec3 sharp = textureLod(uSharp, uv, 0.0).rgb, soft = texture(uSoft, uv).rgb;
+  // Water film clears the fog; it is clear water, not a coat.
+  float th = film(uv);
+  fd *= 1.0 - 0.85 * smoothstep(0.03, 0.5, th);
+  // Film edges bend the view; slow waves scroll down it.
+  vec2 e = vec2(4.0 * uPr) / uRes;
+  vec2 grad = vec2(film(uv + vec2(e.x, 0.0)) - film(uv - vec2(e.x, 0.0)), film(uv + vec2(0.0, e.y)) - film(uv - vec2(0.0, e.y)));
+  vec2 wp = cp * vec2(0.075, 0.03) + vec2(0.0, uTime * 1.1);
+  vec2 wave = vec2(vnoise(wp) - 0.5, vnoise(wp * 1.3 + 17.0) - 0.5);
+  vec2 ruv = uv + (wave * 26.0 * smoothstep(0.02, 0.7, th) - grad * 12.0) * uPr / uRes;
+  vec3 sharp = textureLod(uSharp, ruv, 0.0).rgb, soft = texture(uSoft, ruv).rgb;
   vec3 col = mix(sharp, soft, smoothstep(0.0, 0.5, fd));
   // Fog lifts the darks toward a pale haze.
   col = mix(col, col * 0.62 + uHaze * (0.94 + 0.12 * hash(floor(cp * 0.8))), 0.85 * smoothstep(0.05, 1.0, fd));
@@ -147,16 +182,28 @@ void main() {
   // G and R hold the offset from the drop's centre.
   // B holds the drop's depth.
   vec2 off = (vec2(wv.g, wv.r) - 0.5) * 2.0 * step(0.004, w.a);
-  vec3 lens = texture(uSharp, uv + off * uPull * (1.0 + wv.b) / uRes).rgb * 1.4;
+  // A drop is a small ball lens: a fisheye of the scene.
+  // Halimeh and Roser 2009: its image is upside down and mirrored.
+  vec2 dl = vec2(-off.x, off.y) * uPull * (1.0 + wv.b) / uRes, luv = uv + dl;
+  // Red bends less than blue, so edges show a faint fringe.
+  vec3 lens = vec3(texture(uSharp, uv + dl * 0.97).r, texture(uSharp, luv).g, texture(uSharp, uv + dl * 1.03).b);
+  // We look from inside: the street lights each drop from behind.
+  lens = mix(lens, texture(uSoft, luv).rgb, 0.05) * 1.3;
+  // The pane's haze veils the drop too, so none turns black.
+  lens += uHaze * 0.25 * smoothstep(0.0, 0.6, fd);
   // In drop coordinates the rim sits near one.
   vec2 q = vec2(off.x, -off.y) * 5.0;
   float rho = length(q);
-  lens *= 1.0 + 0.6 * smoothstep(0.15, 0.85, -q.y) * (1.0 - smoothstep(0.8, 1.0, rho));
-  lens *= 1.0 - 0.6 * smoothstep(0.6, 1.02, rho);
-  // A small hot highlight sits up and to the left.
-  vec2 hq = q - vec2(-0.3, 0.42);
-  lens += exp(-dot(hq, hq) * 38.0) * vec3(1.0, 0.95, 0.88) * 1.1;
-  col = mix(col, lens, clamp(w.a * 4.0 - 1.0, 0.0, 1.0));
+  // The lens gathers light low down; the rim stays thin.
+  lens *= 1.0 + 0.5 * smoothstep(0.1, 0.85, -q.y) * (1.0 - smoothstep(0.8, 1.0, rho));
+  // A thin dark rim: edge light reflects away inside the drop.
+  lens *= 1.0 - 0.75 * smoothstep(0.8, 0.96, rho);
+  // A small hard glint near the top makes the drop read as glass-clear.
+  lens += 0.6 * smoothstep(0.11, 0.03, length(q - vec2(-0.28, 0.46)));
+  // The edge is crisp; only the top melts into the glass.
+  float cover = smoothstep(0.03, 0.22, w.a);
+  cover *= 1.0 - 0.1 * smoothstep(0.9, 1.05, rho) - 0.12 * smoothstep(0.0, 0.9, q.y);
+  col = mix(col, lens, clamp(cover, 0.0, 1.0));
   vec2 v = uv - 0.5;
   col *= 1.0 - 0.35 * dot(v, v);
   o = uLin > 0.5 ? vec4(knee(col), 1.0) : vec4(srgb(knee(col)) + (hash(fc + 7.0) - 0.5) / 255.0, 1.0);
@@ -170,8 +217,8 @@ function dropBitmap() {
     for (let x = 0; x < N; x++) {
       const dx = (x + 0.5 - c) / c;
       let dy = (y + 0.5 - c) / c;
-      // A slight teardrop bias, fuller above.
-      dy *= 1 + dy * 0.15;
+      // A resting drop sags: fuller below, flatter on top.
+      dy *= 1 - dy * 0.12;
       const d = Math.hypot(dx, dy);
       if (d > 1) continue;
       const a = Math.max(0, 1 - (d / 0.45) ** 6), i = (y * N + x) * 4;
@@ -184,6 +231,39 @@ function dropBitmap() {
   }
   return px;
 }
+
+// The speed map for Film's object blur: each moving drop as a capsule over its path.
+// RG is the drop's screen motion in UV per second, y up.
+const SPEED_VS = `#version 300 es
+layout(location = 0) in vec2 aCorner;
+layout(location = 1) in vec4 aSeg;
+layout(location = 2) in vec3 aRv;
+uniform vec2 uRes;
+out vec2 vLocal;
+flat out vec3 vShape;
+flat out vec2 vVel;
+void main() {
+  vec2 d = aSeg.zw - aSeg.xy;
+  float len = length(d), r = aRv.x;
+  vec2 dir = len > 1e-3 ? d / len : vec2(1.0, 0.0);
+  vec2 local = aCorner * vec2(0.5 * len + r, r);
+  vLocal = local;
+  vShape = vec3(0.5 * len, r, 0.0);
+  vVel = aRv.yz;
+  vec2 p = 0.5 * (aSeg.xy + aSeg.zw) + dir * local.x + vec2(-dir.y, dir.x) * local.y;
+  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, 0.0, 1.0);
+}`;
+const SPEED_FS = `#version 300 es
+precision highp float;
+in vec2 vLocal;
+flat in vec3 vShape;
+flat in vec2 vVel;
+out vec4 o;
+void main() {
+  vec2 c = vec2(vLocal.x - clamp(vLocal.x, -vShape.x, vShape.x), vLocal.y);
+  if (dot(c, c) > vShape.y * vShape.y) discard;
+  o = vec4(vVel, 0.0, 1.0);
+}`;
 
 export interface WetProgram {
   p: WebGLProgram;
@@ -221,6 +301,8 @@ export function createWetGlassSim(opts: WetOptions) {
     m: number; mx: number; last: number; next: number; parent: Drop | null;
     dead: boolean; shrink: number; ran: boolean; fresh: boolean;
     leg: number; jag: number; bias: number; rot: number; lean: number;
+    ha: number; brk: number; fly: boolean;
+    aim: number; halt: boolean; free: number;
   }
   let drops: Drop[] = [], born: Drop[] = [], rainAcc = 0, mistAcc = 0;
   // Wind runs from still air to a side window at speed.
@@ -229,14 +311,100 @@ export function createWetGlassSim(opts: WetOptions) {
   let wind = 0, windT = 0;
   // The airflow bends across the glass and shifts, so paths arc.
   const flowAt = (x: number, y: number) => wind * (WIND_TILT + 0.55 * (2 * vnoise(x / (260 * S), y / (260 * S) + windT * 0.22) - 1));
-  // Wind lowers the top speed, so paths stay watchable.
-  const topSpeed = () => (40 - 24 * wind) * S;
+  // Each drop has its own top speed: size, wind and a per-drop spread.
+  // No shared ceiling, so no two drops glide in step.
+  // The ceiling climbs steeply with the wind and breathes with each gust.
+  let gustNow = 0;
+  const topSpeed = (d: Drop) => {
+    const fat = clamp((d.r / RK - 25) / 30);
+    const push = wind * fat * (0.8 + 2.4 * wind) + 1.6 * gustNow * gustNow * (0.3 + 0.7 * fat);
+    return (22 + 45 * fat + 9 * d.bias) * (1 + push - 0.35 * wind * (1 - fat)) * S;
+  };
+  // A drop's tail length, in head lengths; render and shedding share it.
+  const tailOf = (d: Drop) => (d.fly ? 0.6 : Math.min(1.3, d.m / (14 * S))) + 0.8 * d.lean;
+  /* ---------- the grip map: how the glass holds water, per cell ---------- */
+  // Affinity is high on clean glass, low on grease and dirt.
+  // Each wet cell stores the time of the last pass.
+  const AC = 7, DRY_TIME = 30, seedX = rand(0, 500), seedY = rand(0, 500);
+  let AW = 0, AH = 0, aff = new Float32Array(0), wetAt = new Float32Array(0);
+  function buildAff() {
+    AW = Math.ceil(W / AC) + 1;
+    AH = Math.ceil(H / AC) + 1;
+    aff = new Float32Array(AW * AH);
+    wetAt = new Float32Array(AW * AH).fill(-1e9);
+    for (let j = 0; j < AH; j++) {
+      for (let i = 0; i < AW; i++) {
+        const x = i * AC + seedX, y = j * AC + seedY;
+        const clean = 0.6 * vnoise(x / 80, y / 80) + 0.4 * vnoise(x / 23, y / 23);
+        // Greasy smears lie slantwise, longer than they are wide.
+        const grease = sstep(0.52, 0.72, vnoise((x + 0.5 * y) / 36, (y - 0.5 * x) / 110));
+        const speck = hash2(i + (seedX | 0), j + (seedY | 0)) > 0.95 ? 0.35 : 0;
+        aff[j * AW + i] = clamp(0.2 + 0.85 * clean - 0.45 * grease - speck);
+      }
+    }
+  }
+  const cellAt = (x: number, y: number) => clamp(Math.floor(y / AC), 0, AH - 1) * AW + clamp(Math.floor(x / AC), 0, AW - 1);
+  const wetOf = (k: number) => clamp(1 - (windT - wetAt[k]) / DRY_TIME);
+  function soak(x: number, y: number, rad: number) {
+    for (let dx = -rad; dx <= rad; dx += AC) wetAt[cellAt(x + dx, y)] = windT;
+  }
+  // The drop looks at three cells ahead, about one radius out.
+  // It returns the turn from its heading, in radians.
+  const TURN = 0.6, odds = [0, 0, 0];
+  function pickTurn(d: Drop, heading: number, best: boolean) {
+    const far = Math.max(1.5 * AC, 0.75 * d.r);
+    let sum = 0, top = 0;
+    for (let i = 0; i < 3; i++) {
+      const a = heading + (i - 1) * TURN, k = cellAt(d.x + Math.sin(a) * far, d.y + Math.cos(a) * far);
+      odds[i] = (0.08 + aff[k] + 0.7 * wetOf(k)) ** 4 * (i === 1 ? 1.5 : 1);
+      sum += odds[i];
+      if (odds[i] > odds[top]) top = i;
+    }
+    if (!best) {
+      let u = Math.random() * sum;
+      for (top = 0; top < 2 && u >= odds[top]; top++) u -= odds[top];
+    }
+    return (top - 1) * TURN;
+  }
   // Queued instances, six floats each, in device pixels.
   const mistQ: number[] = [], eraseQ: number[] = [];
+  // Film capsules queue the same way: smears, pours, wipes.
+  const thinQ: number[] = [], thickQ: number[] = [], flowQ: number[] = [], dryQ: number[] = [];
+  function capsule(q: number[], x0: number, y0: number, x1: number, y1: number, w: number) {
+    if (q.length > 24000) q.splice(0, 6000);
+    const dx = x1 - x0, dy = y1 - y0, h = (Math.hypot(dx, dy) / 2 + w) * pr;
+    q.push(((x0 + x1) / 2) * pr, ((y0 + y1) / 2) * pr, w * pr, -Math.atan2(dx, dy), h, h);
+  }
+  // A stream is the channel behind a big, fast drop.
+  // It flows for a few seconds, and drains from its tail.
+  const MAX_STREAMS = 10, POUR_LIFE = 5;
+  interface Stream { lead: Drop; w: number; phase: number; pts: { x: number; y: number; at: number }[] }
+  let streams: Stream[] = [], filmT = 0;
+  function pourStep() {
+    flowQ.length = 0;
+    for (const s of streams) {
+      const d = s.lead, last = s.pts[s.pts.length - 1];
+      if (!d.dead && d.m > S) {
+        s.w = VIS * d.r;
+        if (!last || Math.hypot(d.x - last.x, d.y - last.y) > 9 * S) s.pts.push({ x: d.x, y: d.y, at: windT });
+      }
+      while (s.pts.length && windT - s.pts[0].at > POUR_LIFE) s.pts.shift();
+      let arc = 0;
+      for (let i = s.pts.length - 1; i > 0; i--) {
+        const a = s.pts[i], b = s.pts[i - 1];
+        arc += Math.hypot(a.x - b.x, a.y - b.y);
+        // Width bumps travel down; the head is thicker.
+        const left = 1 - (windT - a.at) / POUR_LIFE, head = 1 + 0.45 * clamp(1 - arc / (40 * S));
+        const wob = 1 + 0.28 * Math.sin(arc / (9 * S) + filmT * 7 + s.phase);
+        capsule(flowQ, b.x, b.y, a.x, a.y, s.w * (0.35 + 0.5 * left) * head * wob);
+      }
+    }
+    streams = streams.filter(s => s.pts.length > 1 || (!s.lead.dead && s.lead.m > S));
+  }
   // A new drop checks once for drops it lands on.
   function makeDrop(o: Partial<Drop>): Drop | null {
     if (drops.length + born.length >= MAX_DROPS) return null;
-    return Object.assign({ x: 0, y: 0, r: R_MIN, sx: 0, sy: 0, m: 0, mx: 0, last: 0, next: 0, parent: null, dead: false, shrink: 0, ran: false, fresh: true, leg: 0, jag: 0, bias: rand(-1, 1), rot: 0, lean: 0 }, o);
+    return Object.assign({ x: 0, y: 0, r: R_MIN, sx: 0, sy: 0, m: 0, mx: 0, last: 0, next: 0, parent: null, dead: false, shrink: 0, ran: false, fresh: true, leg: 0, jag: 0, bias: rand(-1, 1), rot: 0, lean: 0, ha: NaN, brk: 0, fly: false, aim: 0, halt: false, free: 0 }, o);
   }
   // Sprite quads cover the bitmap's middle, where the water is.
   function stamp(q: number[], x: number, y: number, r: number, sx = 0, sy = 0) {
@@ -267,7 +435,7 @@ export function createWetGlassSim(opts: WetOptions) {
     // It jogs toward the drop it swallows, and speeds up.
     a.mx += (b.x - a.x) * 0.1;
     a.sx = a.sy = 0;
-    a.m = Math.max(b.m, Math.min(topSpeed(), a.m + (a.r / RK) * 0.05 * S + S));
+    a.m = Math.max(b.m, Math.min(topSpeed(a), a.m + (a.r / RK) * 0.05 * S + S));
     b.dead = true;
     if (moving && a.r > R_MAX * 0.5 && Math.random() < 0.3) drip(a.x / W, (a.r - R_MIN) / (R_MAX - R_MIN));
   }
@@ -293,15 +461,17 @@ export function createWetGlassSim(opts: WetOptions) {
     windT += dt;
     wind += (rt.wind - wind) * (1 - 0.97 ** ts);
     const gust = wind * (0.7 + 0.6 * vnoise(windT * 0.4, 3.7)), loose = 20 - 11 * wind;
+    gustNow = gust;
     born.length = 0;
     // Rain also lands upwind, so the near edge stays wet.
     const reach = UPWIND * wind;
     rainAcc += rt.rain * area * (1 + reach) * dt;
     while (rainAcc >= 1) {
       rainAcc--;
-      // Fresh drops land splayed wide and already sliding a little.
+      // Fresh drops land a little splayed and already sliding.
+      // The impact spread lasts milliseconds, so a frame shows little of it.
       const r = R_MIN + (R_MAX - R_MIN) * Math.random() ** 3;
-      const d = makeDrop({ x: W * rand(-reach, 1), y: H * rand(-0.1, 0.95), r, m: S * (1 + (r / RK - 20) * 0.1 + rand(0, 2)), sx: 1.5, sy: 1.5 });
+      const d = makeDrop({ x: W * rand(-reach, 1), y: H * rand(-0.1, 0.95), r, m: S * (1 + (r / RK - 20) * 0.1 + rand(0, 2)), sx: 0.25, sy: 0.15 });
       if (d) born.push(d);
     }
     mistAcc += rt.mist * area * dt;
@@ -323,9 +493,15 @@ export function createWetGlassSim(opts: WetOptions) {
     buildGrid();
     for (const d of drops) {
       if (d.dead) continue;
-      const rr = d.r / RK;
+      const rr = d.r / RK, fat = clamp((rr - 25) / 30);
+      // High wind strips small drops off the glass; thick ones stay.
+      if (!d.fly && rr < 16 && gust > 0.45 && Math.random() < (gust - 0.45) * (1 - rr / 16) * 0.08 * ts) {
+        d.fly = true;
+        d.m = topSpeed(d) * rand(0.6, 1.3);
+        d.ha = NaN;
+      }
       // Bigger drops break loose more often, and harder; wind frees smaller ones.
-      if (rr > loose && Math.random() < (rr - loose) * (0.1 / 30) * ts * (1 + 2.5 * gust)) d.m = Math.max(d.m, Math.min(topSpeed(), d.m + rand(0, (rr / 50) * 4) * S * (1 + 1.2 * gust)));
+      if (rr > loose && Math.random() < (rr - loose) * (0.1 / 30) * ts * (1 + 2.5 * gust)) d.m = Math.max(d.m, Math.min(topSpeed(d), d.m + rand(0, (rr / 50) * 4) * S * (1 + 1.2 * gust)));
       // Small drops sometimes start to dry up, sooner in the wind.
       if (rr <= 20 && Math.random() < 0.05 * ts * (1 + 2 * wind)) d.shrink += 0.01 * RK;
       d.r -= d.shrink * ts;
@@ -333,12 +509,15 @@ export function createWetGlassSim(opts: WetOptions) {
       // A sliding drop sheds a smaller one, more often as it speeds up.
       d.last += d.m * ts;
       if (d.m > 0 && d.last > d.next) {
-        const t = makeDrop({ x: d.x + rand(-1, 1) * d.r * 0.1, y: d.y - d.r * 0.01, r: d.r * rand(0.25, 0.35), sy: (d.m / S) * 0.1, parent: d, rot: d.rot });
+        // A cusped drop sheds small pearls from its tail tip.
+        const cusp = sstep(0.55, 1, Math.min(1, tailOf(d) * 0.9)), back = cusp * 0.83 * 0.78 * d.r * (1 + d.sy) * (1 + tailOf(d));
+        const t = makeDrop({ x: d.x + rand(-1, 1) * d.r * 0.1 + Math.sin(d.rot) * back, y: d.y - d.r * 0.01 - Math.cos(d.rot) * back, r: d.r * lerp(rand(0.18, 0.28), rand(0.12, 0.18), cusp), sy: Math.min(0.5, (d.m / S) * 0.1), parent: d, rot: d.rot });
         if (t) {
           born.push(t);
           d.r *= 0.97 ** ts;
           d.last = 0;
-          d.next = S * (rand(20, 50) + 50 - d.r / RK) - 2 * d.m;
+          // Pearls come in quicker succession than plain beads.
+          d.next = (2 * S * (rand(20, 50) + 50 - d.r / RK) - 2 * d.m) * (1 - 0.45 * cusp);
         }
       }
       d.sx *= 0.4 ** ts;
@@ -346,20 +525,64 @@ export function createWetGlassSim(opts: WetOptions) {
       if (d.m > 0) {
         let a = 0;
         if (wind > 0.002) {
-          // Pinned by grit, the drop changes course in short jagged legs.
-          d.leg -= d.m * ts;
-          if (d.leg <= 0) {
-            d.leg = rand(14, 46) * S;
-            d.jag = rand(-0.6, 0.6);
-          }
           // Fast drops ride the wind; slow ones sag, so paths arc.
           const ride = 0.5 + 0.5 * Math.min(1, d.m / (9 * S));
-          a = (flowAt(d.x, d.y) + d.bias * 0.2 * wind) * ride + (d.jag * wind) / (1 + d.m / (30 * S));
+          a = (flowAt(d.x, d.y) + d.bias * 0.2 * wind) * ride;
+        }
+        // A blown-off droplet skims level and leaves the glass.
+        if (d.fly) a = WIND_TILT * 1.15;
+        // A running drop holds its old track after the wind turns.
+        // It breaks into the new course at a random moment.
+        if (Number.isNaN(d.ha) || d.fly) d.ha = a;
+        else {
+          const diff = a - d.ha;
+          if (d.brk > 0) {
+            d.brk -= ts;
+            d.ha += diff * (1 - 0.85 ** ts);
+          } else if (Math.abs(diff) > 0.2) {
+            if (Math.random() < Math.abs(diff) * 0.03 * ts * (1 + gust)) d.brk = rand(20, 50);
+            d.ha += diff * (1 - 0.997 ** ts);
+          } else d.ha += diff * (1 - 0.9 ** ts);
+          a = d.ha;
+        }
+        // The drop takes the path of least resistance.
+        let cell = -1;
+        if (!d.fly) {
+          const base = a;
+          // A freed drop takes the best way out, often a new angle.
+          if (d.halt) {
+            d.jag = d.aim = pickTurn(d, base, true);
+            d.free = 1.5 * d.r;
+            d.halt = false;
+          }
+          d.leg -= d.m * ts;
+          if (d.leg <= 0) {
+            d.leg = d.r * rand(0.3, 0.8);
+            // Gravity pulls the turn back toward downhill.
+            d.aim = clamp(0.55 * d.jag + pickTurn(d, base + d.jag, false), -0.8, 0.8);
+          }
+          d.jag += (d.aim - d.jag) * (1 - 0.82 ** ts);
+          // Steering never turns a path uphill.
+          a = clamp(base + d.jag / (1 + d.m / (30 * S)), -1.45, Math.max(1.45, base));
+          cell = cellAt(d.x, d.y);
+        }
+        // Grease and dirt drag water out of a dry-running drop.
+        const grip = cell < 0 || wetOf(cell) > 0.15 ? 0 : clamp((0.4 - aff[cell]) / 0.4);
+        d.free = Math.max(0, d.free - d.m * ts);
+        if (grip > 0 && d.free <= 0) {
+          d.last += 2 * d.m * ts * grip;
+          d.r *= (1 - 0.006 * grip) ** ts;
+          // Furmidge: grip grows with width, so small drops stop.
+          if (d.r / RK < 18 + 26 * grip - 10 * wind && Math.random() < 0.2 * grip * ts) {
+            d.m = 0;
+            continue;
+          }
         }
         const ds = d.m * ts * slow, sa = Math.sin(a), ca = Math.cos(a), dx = ds * sa + d.mx * ts * slow, dy = ds * ca;
         // The drop turns its head along the path and grows a tail.
         d.rot = lerp(d.rot, -a, 1 - 0.7 ** ts);
         d.lean = lerp(d.lean, wind * Math.min(1, d.m / (10 * S)), 1 - 0.8 ** ts);
+        const fromX = d.x, fromY = d.y;
         // Fast drops hop in short steps, and meet all in their path.
         const n = Math.max(1, Math.ceil(ds / Math.max(2, VIS * d.r)));
         for (let k = 0; k < n && !d.dead; k++) {
@@ -367,11 +590,18 @@ export function createWetGlassSim(opts: WetOptions) {
           d.x += dx / n;
           // Its lane is cleared of spray and fog.
           const v = VIS * d.r;
+          if (!d.fly) soak(d.x, d.y, v * 0.7);
           eraseQ.push(d.x * pr, d.y * pr, v * 0.85 * pr, d.rot, v * 1.4 * pr, v * 0.9 * pr);
           if (d.m > S) fogCut(d.x - sa * v * 0.4, d.y - ca * v * 0.4, v * 1.1, Math.min(0.4, (0.045 * d.m) / S) * ts);
           collide(d);
         }
         if (d.dead) continue;
+        // The run paints a smear as wide as the drop.
+        if (!d.fly && d.m > 0.4 * S) {
+          const big = d.r > R_MAX * 0.62;
+          capsule(big ? thickQ : thinQ, fromX, fromY, d.x, d.y, VIS * d.r * (big ? 1.1 : 0.95));
+          if (big && d.m > 2.5 * S && streams.length < MAX_STREAMS && !streams.some(s => s.lead === d)) streams.push({ lead: d, w: VIS * d.r, phase: rand(0, TAU), pts: [{ x: fromX, y: fromY, at: windT }] });
+        }
         // Drops upwind of the glass may still blow onto it.
         if (d.y > H + d.r || d.y < -0.2 * H || d.x < -W * UPWIND - d.r || d.x > W + d.r) { d.dead = true; continue; }
         if (!d.ran && d.m > 2.5 * S && d.r > R_MAX * 0.55) {
@@ -380,6 +610,8 @@ export function createWetGlassSim(opts: WetOptions) {
         }
       } else {
         d.ran = false;
+        d.ha = NaN;
+        d.halt = true;
         // A resting drop leans a little with the wind.
         d.rot = lerp(d.rot, -0.3 * WIND_TILT * wind, 1 - 0.9 ** ts);
         d.lean = lerp(d.lean, 0, 1 - 0.9 ** ts);
@@ -388,13 +620,22 @@ export function createWetGlassSim(opts: WetOptions) {
       d.fresh = false;
       // Momentum bleeds away, fastest while the drop is slow.
       // Wind brakes a fast drop harder, so it stops and starts.
-      d.m = Math.max(0, d.m - S * Math.max(1 + 1.5 * wind, 10 - d.m / S) * 0.1 * ts);
+      // Thick drops gain speed in the wind; the brake spares them.
+      const brake = d.fly ? 0.15 : 1 / (1 + 3 * wind * fat);
+      d.m = Math.max(0, d.m - S * Math.max(1 + 1.5 * wind, 10 - d.m / S) * 0.1 * ts * brake);
+      // The push grows with each gust, so hard wind keeps speeding drops up.
+      if (d.m > 0 && fat > 0) d.m = Math.min(topSpeed(d), d.m + S * (0.18 + 0.6 * gust) * wind * fat * ts);
+      // A strong gust shoves a running drop: it lurches, then settles.
+      if (d.m > S && !d.fly && gust > 0.6 && Math.random() < (gust - 0.6) * 0.05 * ts) d.m = Math.min(1.3 * topSpeed(d), d.m + rand(2, 7) * S * (0.4 + fat));
+      // Grit catches a running drop now and then; it stalls, then lurches on.
+      if (d.m > 2 * S && !d.fly && Math.random() < 0.012 * ts * (1 - 0.6 * fat)) d.m *= rand(0.15, 0.55);
       d.mx *= 0.7 ** ts;
     }
     let n = 0;
     for (const d of drops) if (!d.dead) drops[n++] = d;
     drops.length = n;
     for (const d of born) drops.push(d);
+    pourStep();
   }
 
   /* ---------- fog: one value per cell, misting back over time ---------- */
@@ -460,6 +701,8 @@ export function createWetGlassSim(opts: WetOptions) {
   function wipeAt(x: number, y: number, R: number) {
     fogCut(x, y, R, 0.55);
     eraseQ.push(x * pr, y * pr, R * pr, 0, R * pr, R * pr);
+    dryQ.push(x * pr, y * pr, R * pr, 0, R * pr, R * pr);
+    for (const s of streams) s.pts = s.pts.filter(p => Math.hypot(p.x - x, p.y - y) > R);
     for (const d of drops) {
       if (d.dead) continue;
       const v = VIS * d.r, dx = d.x - x, dy = d.y - y, dist = Math.hypot(dx, dy), edge = R + v * 0.6;
@@ -525,11 +768,14 @@ export function createWetGlassSim(opts: WetOptions) {
     G = 1.1 * R_MAX + 2;
     area = (w * h) / REF;
     // Drops keep their place on the glass, in proportion.
+    streams = [];
     if (oW) for (const d of drops) { d.x *= w / oW; d.y *= h / oH; d.r *= S / oS; }
     regridFog(w, h);
+    buildAff();
   }
   function seedGlass(rt: WetDrive) {
     drops = [];
+    streams = [];
     for (let n = Math.round(240 * area), i = 0; i < n; i++) {
       const r = R_MIN * 0.5 + (R_MAX * 0.75 - R_MIN * 0.5) * Math.random() ** 3;
       const d = makeDrop({ x: Math.random() * W, y: Math.random() * H, r });
@@ -551,8 +797,13 @@ export function createWetGlassSim(opts: WetOptions) {
   let emptyVao: WebGLVertexArrayObject | null = null, dropVao: WebGLVertexArrayObject | null = null;
   let quadBuf: WebGLBuffer | null = null, instBuf: WebGLBuffer | null = null, instCap = 0;
   let fogTex: WebGLTexture | null = null, dropTex: WebGLTexture | null = null;
-  let mist: Target, wet: Target;
+  let mist: Target, wet: Target, films: Target;
   let inst = new Float32Array(6 * 4096);
+  // Film's speed map: off until the host asks for it.
+  let speedOn = false, speedT: Target | null = null, speedP: WetProgram | null = null;
+  let speedVao: WebGLVertexArrayObject | null = null, speedBuf: WebGLBuffer | null = null;
+  let speedInst = new Float32Array(8 * 1024);
+  const speedWas = new WeakMap<Drop, [number, number]>();
 
   function compile(vs: string, fs: string): WetProgram {
     const sh = (type: number, src: string) => {
@@ -597,16 +848,19 @@ export function createWetGlassSim(opts: WetOptions) {
   // Compiles the pane's programs; the host waits for the link, then calls finish.
   function init(g: WebGL2RenderingContext): WetProgram[] {
     gl = g;
+    // A new context drops the old speed objects with the rest.
+    speedP = speedT = speedVao = speedBuf = null;
     P = { drop: compile(DROP_VS, DROP_FS), comp: compile(TRI, COMP_FS) };
     return [P.drop, P.comp];
   }
   // Sets uniforms, the drop bitmap, the vertex arrays and the fog texture.
   function finish() {
     uni(P.drop, ['uRes', 'uMode', 'uAmt', 'uDrop']);
-    uni(P.comp, ['uSharp', 'uSoft', 'uWet', 'uMist', 'uFog', 'uRes', 'uPull', 'uPr', 'uHaze', 'uLin']);
+    uni(P.comp, ['uSharp', 'uSoft', 'uWet', 'uMist', 'uFog', 'uFilm', 'uTime', 'uRes', 'uPull', 'uPr', 'uHaze', 'uLin']);
     gl.useProgram(P.comp.p);
     ['uSharp', 'uSoft', 'uWet', 'uMist', 'uFog'].forEach((n, i) => gl.uniform1i(P.comp.u[n], i));
     gl.uniform3fv(P.comp.u.uHaze, opts.haze);
+    gl.uniform1i(P.comp.u.uFilm, 6);
     gl.useProgram(P.drop.p);
     gl.uniform1i(P.drop.u.uDrop, 5);
     dropTex = gl.createTexture();
@@ -645,14 +899,17 @@ export function createWetGlassSim(opts: WetOptions) {
     texParams(gl.LINEAR);
     if (FW) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, FW, FH, 0, gl.RED, gl.UNSIGNED_BYTE, null);
     fogDirty = true;
+    if (speedOn) speedInit();
   }
   // A fresh canvas gets fresh targets and a fresh mist.
   function alloc(w: number, h: number) {
-    [mist, wet].forEach(freeTarget);
+    [mist, wet, films].forEach(freeTarget);
     cw = w;
     ch = h;
     mist = target(cw, ch, gl.RGBA8, gl.NEAREST);
     wet = target(cw, ch, gl.RGBA8, gl.NEAREST);
+    films = target(cw, ch, gl.RG8, gl.LINEAR);
+    speedAlloc();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     mistQ.length = 0;
     burst(Math.round(6000 * area));
@@ -669,13 +926,71 @@ export function createWetGlassSim(opts: WetOptions) {
     dropAttribs(base);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
   }
-  let decayAcc = 0;
+  let decayAcc = 0, dryAcc = 0;
+
+  // The speed map is half size and needs a float colour target.
+  function speedAlloc() {
+    freeTarget(speedT ?? undefined);
+    speedT = null;
+    if (!speedOn || !gl.getExtension('EXT_color_buffer_float')) return;
+    const t = target(Math.max(1, cw >> 1), Math.max(1, ch >> 1), gl.RG16F, gl.LINEAR);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) speedT = t;
+    else freeTarget(t);
+  }
+  function speedInit() {
+    speedP = compile(SPEED_VS, SPEED_FS);
+    uni(speedP, ['uRes']);
+    speedVao = gl.createVertexArray();
+    gl.bindVertexArray(speedVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    speedBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, speedBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, speedInst.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 0);
+    gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 32, 16);
+    gl.vertexAttribDivisor(2, 1);
+    gl.bindVertexArray(null);
+  }
+  // Each moving drop covers the path it ran since the last frame.
+  function drawSpeed(dt: number) {
+    if (!speedT || !speedP) return;
+    let n = 0;
+    for (const d of drops) {
+      if (d.dead) continue;
+      const was = speedWas.get(d);
+      speedWas.set(d, [d.x, d.y]);
+      if (!was || dt <= 0) continue;
+      const dx = d.x - was[0], dy = d.y - was[1];
+      if (dx * dx + dy * dy < 0.01) continue;
+      if (speedInst.length < (n + 1) * 8) { const grown = new Float32Array(speedInst.length * 2); grown.set(speedInst); speedInst = grown; }
+      const q = n++ * 8;
+      speedInst.set([was[0] * pr, was[1] * pr, d.x * pr, d.y * pr, 0.6 * d.r * pr, (dx * pr) / cw / dt, (-dy * pr) / ch / dt, 0], q);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, speedT.fb);
+    gl.viewport(0, 0, speedT.w, speedT.h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (!n) return;
+    gl.useProgram(speedP.p);
+    gl.uniform2f(speedP.u.uRes, cw, ch);
+    gl.bindVertexArray(speedVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, speedBuf);
+    if (speedInst.byteLength > (gl.getBufferParameter(gl.ARRAY_BUFFER, gl.BUFFER_SIZE) as number)) gl.bufferData(gl.ARRAY_BUFFER, speedInst.byteLength, gl.DYNAMIC_DRAW);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, speedInst, 0, n * 8);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+  }
 
   // Draws drops, mist and fog over the host's two street views.
   function render(sharpTex: WebGLTexture | null, softTex: WebGLTexture | null, dt = 0, out?: WetOut) {
-    // One buffer holds mist, erasers, the decay sheet and drops.
+    // One buffer holds mist, erasers, sheets, film and drops.
     const nm = mistQ.length / 6, ne = eraseQ.length / 6;
-    const need = (nm + ne + drops.length + 1) * 6;
+    const film = [thinQ, thickQ, flowQ, dryQ], nf = film.map(q => q.length / 6);
+    const need = (nm + ne + nf[0] + nf[1] + nf[2] + nf[3] + drops.length + 1) * 6;
     if (inst.length < need) inst = new Float32Array(Math.ceil(need * 1.5));
     inst.set(mistQ, 0);
     inst.set(eraseQ, nm * 6);
@@ -683,11 +998,11 @@ export function createWetGlassSim(opts: WetOptions) {
     decayAcc += dt;
     // Old mist slowly dries, so the glass never saturates.
     const decay = decayAcc >= 0.5;
-    if (decay) {
-      decayAcc = 0;
-      inst.set([cw / 2, ch / 2, cw, 0, ch, ch], o);
-      o += 6;
-    }
+    if (decay) decayAcc = 0;
+    inst.set([cw / 2, ch / 2, cw, 0, ch, ch], o);
+    o += 6;
+    // The film's parts follow, each from its own base.
+    const base = film.map(q => { const at = o / 6; inst.set(q, o); o += q.length; return at; });
     const db = o / 6;
     for (const d of drops) {
       if (d.dead) continue;
@@ -697,8 +1012,8 @@ export function createWetGlassSim(opts: WetOptions) {
       inst[o++] = d.y * pr;
       inst[o++] = 0.52 * d.r * (1 + d.sx) * pr;
       inst[o++] = d.rot;
-      // A drop in the wind draws a tail behind it.
-      inst[o++] = h * (1 + 0.8 * d.lean);
+      // Speed and wind draw a tail; a fast drop turns teardrop.
+      inst[o++] = h * (1 + tailOf(d));
       inst[o++] = h;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
@@ -707,6 +1022,7 @@ export function createWetGlassSim(opts: WetOptions) {
     const nd = o / 6 - db;
     mistQ.length = 0;
     eraseQ.length = 0;
+    thinQ.length = thickQ.length = dryQ.length = 0;
 
     gl.useProgram(P.drop.p);
     gl.uniform2f(P.drop.u.uRes, cw, ch);
@@ -727,8 +1043,36 @@ export function createWetGlassSim(opts: WetOptions) {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     drawRange(0, db, nd);
+    // The film keeps its water; streams draw fresh each frame.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, films.fb);
+    gl.colorMask(false, true, false, false);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.blendEquation(gl.MAX);
+    gl.uniform1f(P.drop.u.uAmt, 0.85 - 0.35 * wind);
+    drawRange(3, base[2], nf[2]);
+    gl.colorMask(true, false, false, false);
+    gl.uniform1f(P.drop.u.uAmt, 0.45 * (1 - 0.6 * wind));
+    drawRange(3, base[0], nf[0]);
+    gl.uniform1f(P.drop.u.uAmt, 0.75 * (1 - 0.55 * wind));
+    drawRange(3, base[1], nf[1]);
+    // Still air: smears last 11 to 19 s. Wind dries them sooner.
+    dryAcc += dt;
+    if (dryAcc >= 0.1 / (1 + 4 * wind)) {
+      dryAcc = 0;
+      gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.uniform1f(P.drop.u.uAmt, 1 / 255);
+      drawRange(4, nm + ne, 1);
+    }
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+    drawRange(1, base[3], nf[3]);
+    gl.colorMask(true, true, true, true);
     gl.disable(gl.BLEND);
+    drawSpeed(dt);
 
+    gl.activeTexture(gl.TEXTURE6);
+    gl.bindTexture(gl.TEXTURE_2D, films.tex);
     gl.activeTexture(gl.TEXTURE4);
     gl.bindTexture(gl.TEXTURE_2D, fogTex);
     if (fogDirty) {
@@ -747,6 +1091,7 @@ export function createWetGlassSim(opts: WetOptions) {
     gl.uniform1f(P.comp.u.uPull, 0.2 * cw);
     gl.uniform1f(P.comp.u.uPr, pr);
     gl.uniform1f(P.comp.u.uLin, out?.linear ? 1 : 0);
+    gl.uniform1f(P.comp.u.uTime, filmT);
     gl.bindVertexArray(emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -756,7 +1101,7 @@ export function createWetGlassSim(opts: WetOptions) {
     get height() { return H; },
     brush,
     layout: layoutGlass,
-    setPixelRatio(p: number) { pr = p; eraseQ.length = 0; },
+    setPixelRatio(p: number) { pr = p; eraseQ.length = thinQ.length = thickQ.length = flowQ.length = dryQ.length = 0; },
     init, finish, alloc, render,
     // Sets the haze colour, in linear sRGB; the host's view picks it.
     setHaze(rgb: number[]) {
@@ -767,6 +1112,8 @@ export function createWetGlassSim(opts: WetOptions) {
     },
     seed: seedGlass,
     advance(dt: number, rt: WetDrive) {
+      // Reduced motion stops the film's scroll and wobble.
+      if (!rt.reduce) filmT = (filmT + dt) % 1000;
       step(dt, rt);
       stepSweeps(dt);
       fogStep(dt);
@@ -774,8 +1121,22 @@ export function createWetGlassSim(opts: WetOptions) {
     wipe: wipeAt,
     stroke: wipeSeg,
     sweep,
+    // Film's speed map, or null: off, or no float target.
+    get speed() { return speedT?.tex ?? null; },
+    // Turns the speed map on or off; call it after finish().
+    trackSpeed(on: boolean) {
+      if (on === speedOn) return;
+      speedOn = on;
+      if (on && !speedP) speedInit();
+      if (cw > 1) speedAlloc();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    },
     dispose() {
-      [mist, wet].forEach(freeTarget);
+      [mist, wet, films].forEach(freeTarget);
+      freeTarget(speedT ?? undefined);
+      if (speedP) gl.deleteProgram(speedP.p);
+      gl.deleteBuffer(speedBuf);
+      gl.deleteVertexArray(speedVao);
       gl.deleteTexture(fogTex);
       gl.deleteTexture(dropTex);
       gl.deleteBuffer(quadBuf);

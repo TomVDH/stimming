@@ -81,6 +81,10 @@ import { pageReady } from '../shared/stim.js';
 playIntro({ ready: pageReady() });
 </script>
 <script type="module">
+import { slowTV } from '../shared/slowtv.js';
+import { FLARE } from '../shared/flare.js';
+import { moduleRows } from '../shared/devrows.js';
+import { fxPreset, fxStored } from '../shared/fx-presets.js';
 import { initPage, audioKit, sound, whenVisible, reduced, onReducedChange, fitCanvas, oklchRgb, onQuality, pixelRatio, stage as mark } from '../shared/stim.js';
 mark('libs');
 
@@ -190,11 +194,11 @@ function build(n) {
       phase: (pair / n) * TAU, flip: !!flip,
       z: (s - (count - 1) / 2) * DZ, near,
       J: solveLeg((pair / n) * TAU + theta, !!flip, new Float64Array(16)),
-      fx: 0, down: true, half: 0,
+      fx: 0, down: true,
       tube: css(mix(BODY_FAR, BODY, fade)), steel: css(mix(STEEL_FAR, STEEL, fade)), joint: css(mix(PAD_FAR, PAD, fade)),
     });
   }
-  legs.forEach(L => { L.fx = L.J[F]; L.half = Math.floor((theta + L.phase) / PI); });
+  legs.forEach(L => { L.fx = L.J[F]; });
   settle();
 }
 let theta = 0, u = 0, bodyX = 0, bodyY = 92, camX = 0;
@@ -213,6 +217,7 @@ function settle() {
 const WMAX = 200, DRAG = 2.36e-3, ROLL = 0.35, STICK = 6;
 // The breeze blows on its own; now and then it dies down for a while.
 let lullIn = 25 + Math.random() * 30, lullLeft = 0;
+const LULL = 0.5;
 let windUser = 0, keyWind = 0, breezeOn = true, breezeAmt = 0, wind = 0, rel = 0, simT = 0, puffT = 0;
 const gust = t => 0.55 + 0.22 * Math.sin(0.31 * t) + 0.15 * Math.sin(0.83 * t + 1.7) + 0.1 * Math.sin(2.3 * t + 0.4);
 
@@ -249,28 +254,18 @@ let prints = [];
 const PRINT_LIFE = 45, PRINT_MAX = 900;
 
 /* ---------- sound ---------- */
-// Clicks at crank dead centre, a crunch per footfall, a breathy wind bed.
+// A crunch per footfall and a layered wind bed.
 const kit = audioKit({ gain: 0.5, keys: new Set(['ArrowLeft', 'ArrowRight']), noiseSeconds: 4, sleepMs: 1200 });
-let voices = 0, clickAt = 0, crunchAt = 0, bed = null, bedLevel = -1;
+let voices = 0, crunchAt = 0, bed = null, bedLevel = -1;
+// Left alone for ten minutes, the breeze dies and the loop sleeps.
+const tv = slowTV({
+  toy: 'walker', calmMs: 0, notice: false, kit,
+  onSettle: () => surfLevel(0, 4),
+  onWake: () => { if (surf && sound.on) kit.wake(); surfLevel(1, 1); wake(); },
+});
+const surfLevel = (v, tau) => surf?.gain.setTargetAtTime(v, surf.context.currentTime, tau);
 const jit = x => 1 + (Math.random() * 2 - 1) * x;
 function track(src, ...nodes) { voices++; src.onended = () => { voices--; nodes.forEach(n => n.disconnect()); }; }
-function click(near) {
-  const ac = kit.live(), t0 = performance.now();
-  if (!ac || voices > 12 || t0 - clickAt < 45) return;
-  clickAt = t0;
-  const t = ac.currentTime + 0.005, v = 0.035 + 0.05 * near;
-  // A short falling tone reads as a plastic knock.
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = 'triangle';
-  o.frequency.setValueAtTime(1150 * jit(0.08), t);
-  o.frequency.exponentialRampToValueAtTime(620, t + 0.04);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(v, t + 0.003);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-  o.connect(g); g.connect(kit.out);
-  o.start(t); o.stop(t + 0.07);
-  track(o, o, g);
-}
 function crunch(near) {
   const ac = kit.live(), t0 = performance.now();
   if (!ac || !kit.noise || voices > 12 || t0 - crunchAt < 35) return;
@@ -289,25 +284,39 @@ function crunch(near) {
   src.start(t, Math.random() * 1.6, 0.14);
   track(src, src, f, g);
 }
-// The wind bed is one looped noise voice; its level follows the wind.
+// The wind bed has three looped noise layers.
+// Slow LFOs gust each layer; no frame code runs.
+// Each row: filter, Hz, Q, gain, Hz per wind, onset power, LFO Hz, pan.
+const WIND = [
+  ['lowpass', 140, 0.7, 0.16, 90, 1.2, 0.073, 0],
+  ['bandpass', 260, 0.6, 0.1, 520, 1.5, 0.19, -0.3],
+  ['bandpass', 750, 7, 0.07, 650, 3, 0.13, 0.35],
+];
 function windBed(level) {
   const ac = kit.live();
   if (!ac || !kit.noise) return;
-  if (!bed) {
-    const src = ac.createBufferSource(); src.buffer = kit.noise; src.loop = true;
-    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.6; f.frequency.value = 400;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300;
+  if (!bed) bed = WIND.map(([type, f0, q, , , , rate, pan], i) => {
+    const src = ac.createBufferSource(); src.buffer = kit.noise; src.loop = true; src.playbackRate.value = 1 - 0.07 * i;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = f0; f.Q.value = q;
     const g = ac.createGain(); g.gain.value = 0;
-    src.connect(f); f.connect(lp); lp.connect(g); g.connect(kit.out);
-    src.start();
-    bed = { f, g };
-  }
+    const sway = ac.createGain(); sway.gain.value = 1;
+    const p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+    src.connect(f); f.connect(g); g.connect(sway);
+    if (p) { p.pan.value = pan; sway.connect(p); p.connect(kit.out); } else sway.connect(kit.out);
+    // The gust moves loudness and pitch together.
+    const lfo = ac.createOscillator(), amp = ac.createGain(), bend = ac.createGain();
+    lfo.frequency.value = rate; amp.gain.value = 0.35; bend.gain.value = f0 * 0.18;
+    lfo.connect(amp); amp.connect(sway.gain); lfo.connect(bend); bend.connect(f.frequency);
+    src.start(ac.currentTime, i); lfo.start();
+    return { f, g };
+  });
   if (Math.abs(level - bedLevel) < 0.01) return;
   bedLevel = level;
   const t = ac.currentTime;
-  // The wind stays soft; it rises and brightens a little with strength.
-  bed.g.gain.setTargetAtTime(0.12 * level ** 1.5, t, 0.4);
-  bed.f.frequency.setTargetAtTime(260 + 520 * level, t, 0.5);
+  WIND.forEach(([, f0, , gain, span, power], i) => {
+    bed[i].g.gain.setTargetAtTime(gain * level ** power, t, 0.4);
+    bed[i].f.frequency.setTargetAtTime(f0 + span * level, t, 0.5);
+  });
 }
 
 /* ---------- sea sound ---------- */
@@ -564,6 +573,8 @@ vec4 deck(vec3 d, float a, float r, float disc, vec3 sun, bool withSun) {
   under *= 1.0 - 0.6 * ringShade((P.x * 0.22 - P.y * 0.06) * 1.6 + 0.35);
   // Thin cloud lets the disc shine through.
   if (withSun) under += sun * disc * (1.0 - smoothstep(0.42, 0.75, n)) * 0.85 * (1.0 - uHole);
+  // By day, cloud near the sun rolls off before it clips.
+  under /= 1.0 + under * 1.2 * uRay * (1.0 - smoothstep(r, r * 2.5, a));
   return vec4(under, cl);
 }
 // Full sky: the base, the sun disc and a stratus deck lit from below.
@@ -802,6 +813,8 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 /* ---------- lens and grade ---------- */
+// The flare's Dev values feed the post shader.
+const flareK = [1, 1, 1, 1];
 // The haze pass marches each pixel toward the hole at quarter size.
 // Pixels inside the shadow see only shadow, so the hole stays black.
 const HAZE_FS = `
@@ -822,7 +835,7 @@ void main() {
   gl_FragColor = vec4(sum / float(STEPS), 1.0);
 }`;
 // The post pass adds the sun flare, then grades the whole frame.
-// The flare follows Buoy Business: haze, orb, streak and warm ghosts.
+// The flare is shared/flare.js, with taller and harder streaks here.
 // Depth taps round the sun hide it where the walker covers it.
 const POST_FS = `
 uniform sampler2D tColor, tDepth, tHaze, tMask;
@@ -830,44 +843,31 @@ uniform vec2 uSun;
 uniform float uAspect, uGain, uBand, uHard;
 uniform vec2 uHazeR;
 uniform vec3 uFlareCol;
+// Flare Dev values: size, veil, streak, ghosts.
+uniform vec4 uFk;
 varying vec2 vUv;
-const float RING = 0.012;
-const vec3 ORANGE = vec3(1.0, 0.42, 0.1), CREAM = vec3(1.0, 0.86, 0.66);
+${FLARE}
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main() {
   vec3 base = texture2D(tColor, vUv).rgb;
   // The sky writes no depth; any nearer sample covers the sun.
   float seen = 0.0;
   for (int k = 0; k < 9; k++) {
-    float a = float(k) * 0.7854;
-    vec2 o = k == 0 ? vec2(0.0) : vec2(cos(a), sin(a)) * RING;
-    seen += texture2D(tDepth, clamp(uSun + o / vec2(uAspect, 1.0), 0.0, 1.0)).r > 0.9999 ? 1.0 : 0.0;
+    seen += texture2D(tDepth, flRingTap(uSun, uAspect, k)).r > 0.9999 ? 1.0 : 0.0;
   }
   float cover = seen / 9.0;
   vec3 col = uFlareCol;
-  vec2 d = vUv - uSun;
-  float ax = d.x * uAspect, ay = d.y;
-  // A wide veil of haze and a soft orb, squashed sideways.
-  float r = length(vec2(ax * 0.6, ay));
-  vec3 add = col * (0.025 * exp(-r * 1.5) + 0.08 * exp(-r * 5.0) + 0.4 * exp(-r * 22.0));
-  // The anamorphic streak spans the frame in wide hazy bands.
-  // Three nested bands: a soft core, a wide sheath and a broad haze.
-  // uBand makes the bands far taller and deeper for the end of the world.
+  vec2 d = flOffset(vUv, uSun, uAspect, uFk.x);
+  // A wide veil of haze and a soft orb.
+  vec3 add = col * flVeil(d, FL_VEIL) * uFk.y;
+  // uBand makes the streak far taller and deeper for the end of the world.
   float tall = 1.0 + 3.0 * uBand;
-  float line = mix(0.9, 0.45, uBand) * exp(-abs(ay) * 34.0 / tall) + 0.3 * exp(-abs(ay) * 9.0 / tall) + mix(0.07, 0.16, uBand) * exp(-abs(ay) * 2.6 / tall);
+  float line = flStreak(d, mix(vec3(0.9, 0.3, 0.07), vec3(0.45, 0.3, 0.16), uBand), vec3(34.0, 9.0, 2.6) / tall, 1.4);
   // A hard flare: a razor-thin, bright core instead of soft bands.
-  line = mix(line, 1.6 * exp(-abs(ay) * 220.0) + 0.12 * exp(-abs(ay) * 30.0), uHard);
-  vec3 streak = mix(mix(col, vec3(0.85, 0.8, 1.0), 0.25), col, uBand) * line * exp(-abs(ax) / 1.4);
-  // Ghosts sit on the line from the sun through the frame centre.
-  vec2 toC = vec2(0.5) - uSun;
-  vec3 gs[4];
-  gs[0] = vec3(0.7, 0.05, 0.9); gs[1] = vec3(1.4, 0.09, 0.6); gs[2] = vec3(2.2, 0.15, 0.4); gs[3] = vec3(-0.45, 0.03, 0.5);
-  for (int i = 0; i < 4; i++) {
-    vec2 g = (vUv - (uSun + toC * gs[i].x)) * vec2(uAspect, 1.0);
-    float gr = sqrt(dot(g, g)) / gs[i].y;
-    // The black hole has no glass ghosts; its light scatters as haze.
-    add += mix(col, col * ORANGE, 0.4) * exp(-gr * gr) * gs[i].z * 0.12 * (1.0 - uHard);
-  }
+  line = mix(line, flStreak(d, vec3(1.6, 0.12, 0.0), vec3(220.0, 30.0, 1.0), 1.4), uHard);
+  vec3 streak = mix(mix(col, FL_COOL, 0.25), col, uBand) * line * uFk.z;
+  // The black hole has no glass ghosts; its light scatters as haze.
+  add += mix(col, col * FL_ORANGE, 0.4) * flGhosts(vUv, uSun, uAspect, uFk.x, 1.0, 1.0) * 0.12 * uFk.w * (1.0 - uHard);
   add *= cover * uGain;
   // A ring of taps melts the haze pass's grain into fuzz.
   if (uHard > 0.01) {
@@ -884,8 +884,7 @@ void main() {
   add += streak * cover * uGain;
   // Haze sits lighter on the near walker than on the far sky.
   add *= texture2D(tDepth, vUv).r > 0.9999 ? 1.0 : 0.3;
-  // Screen blend: the flare washes the frame instead of clipping it.
-  vec3 c = 1.0 - (1.0 - base) * (1.0 - min(add, 1.0));
+  vec3 c = flScreen(base, add);
   // Deeper bands tint the frame like a filter, not just add light.
   float lum = clamp(dot(add, vec3(0.3, 0.5, 0.2)) * 2.2, 0.0, 1.0);
   c = mix(c, mix(base, uFlareCol * 0.55, lum), uBand * 0.6);
@@ -1299,7 +1298,7 @@ void main() {
   const hazeRt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   // The hole's alpha renders alone at quarter size, so flare light can stop at its edge.
   const maskRt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-  const postU = { tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, tHaze: { value: hazeRt.texture }, tMask: { value: maskRt.texture }, uHazeR: { value: new THREE.Vector2() }, uSun: { value: new THREE.Vector2(0.5, 0.5) }, uAspect: { value: 1 }, uGain: { value: 1 }, uFlareCol: { value: new THREE.Vector3(1, 0.73, 0.49) }, uBand: { value: 0 }, uHard: { value: 0 } };
+  const postU = { tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, tHaze: { value: hazeRt.texture }, tMask: { value: maskRt.texture }, uHazeR: { value: new THREE.Vector2() }, uFk: { value: flareK }, uSun: { value: new THREE.Vector2(0.5, 0.5) }, uAspect: { value: 1 }, uGain: { value: 1 }, uFlareCol: { value: new THREE.Vector3(1, 0.73, 0.49) }, uBand: { value: 0 }, uHard: { value: 0 } };
   // three's bloom spreads the sun, the horizon glow and the glitter.
   // It adds onto the scene target before the flare and grade pass.
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.7, 0.75, 0.86);
@@ -1521,10 +1520,14 @@ function step(dt) {
   windUser *= Math.exp(-dt / (mode === 'wind' ? 0.35 : 0.8));
   if (Math.abs(windUser) < 0.004) windUser = 0;
   // A lull lasts 6 to 15 s and comes every 25 to 55 s.
+  // The walker strolls through a lull.
   if (lullLeft > 0) { lullLeft -= dt; if (lullLeft <= 0) lullIn = 25 + Math.random() * 30; }
   else if ((lullIn -= dt) <= 0) lullLeft = 6 + Math.random() * 9;
   breezeOn = lullLeft <= 0;
-  breezeAmt = clamp(breezeAmt + (breezeOn ? dt / 4 : -dt / 2.5), 0, 1);
+  // Slow TV drops the breeze to nothing.
+  const out = tv.state === 'settle' || tv.state === 'sleep';
+  const aim = out ? 0 : breezeOn ? 1 : LULL;
+  breezeAmt = aim > breezeAmt ? Math.min(aim, breezeAmt + dt / 4) : Math.max(aim, breezeAmt - dt / 2.5);
   const target = clamp(windUser + keyWind * 1.1 + breezeAmt * gust(simT), -1.8, 1.8);
   wind += (target - wind) * (1 - Math.exp(-dt * 6));
   if (Math.abs(wind) < 0.003 && target === 0) wind = 0;
@@ -1576,10 +1579,6 @@ function step(dt) {
       crunch(L.near);
     }
     L.down = down;
-    if (!L.flip) {
-      const half = Math.floor((theta + L.phase) / PI);
-      if (half !== L.half) { L.half = half; click(L.near); }
-    }
   }
   for (const p of prints) p.life -= dt / PRINT_LIFE;
   if (prints.length > PRINT_MAX) prints.splice(0, prints.length - PRINT_MAX);
@@ -1849,7 +1848,7 @@ function draw() {
 }
 
 /* ---------- loop ---------- */
-// The loop runs while anything moves, then sleeps.
+// The loop runs while anything moves, until slow TV sleeps.
 let raf = 0, last = 0, visible = true;
 const busy = () => mode === 'crank' || u !== 0 || windUser !== 0 || keyWind !== 0 || breezeAmt > 0 || breezeOn
   || Math.abs(wind) > 0.003 || Math.abs(camX - bodyX) > 0.05 || vane !== 0 || viewK !== viewTo || (todCycle && !reduce) || moodMix < 1;
@@ -1859,16 +1858,9 @@ function frame(now) {
   last = now;
   step(dt);
   draw();
-  if (visible && busy()) raf = requestAnimationFrame(frame);
+  if (visible && busy() && tv.running()) raf = requestAnimationFrame(frame);
   // The surf keeps the context awake; without it, audio sleeps when idle.
-  else { windBed(0); if (!surf) kit.rest(() => !raf); lullWake(); }
-}
-// A lull lets the loop sleep; a timer brings the breeze back.
-let lullTimer = 0;
-function lullWake() {
-  clearTimeout(lullTimer);
-  if (!visible || lullLeft <= 0) return;
-  lullTimer = setTimeout(() => { lullLeft = 0; lullIn = 25 + Math.random() * 30; wake(); }, lullLeft * 1000);
+  else { windBed(0); if (!surf) kit.rest(() => !raf); }
 }
 function wake() {
   if (raf || !visible) return;
@@ -1940,6 +1932,12 @@ const TIMES = [['0', 'Noon'], ['0.3', 'Golden hour'], ['0.6', 'Sunset'], ['0.8',
 const lookOf = v => WORLDS[v] ?? todLook(Number(v));
 // The flat 2D scene has no time of day and no camera move.
 const savedTime = sea && TIMES.some(([v]) => v === store.get(TIME_KEY)) ? store.get(TIME_KEY) : '0.6';
+// Flare Dev rows scale the look's own flare; 1 keeps it.
+const FLARE_KEYS = ['size', 'veil', 'streak', 'ghost'];
+const flareCfg = { size: 1, veil: 1, streak: 1, ghost: 1, ...fxPreset('walker', 'flare'), ...fxStored('walker', 'flare', FLARE_KEYS) };
+const setFlare = () => FLARE_KEYS.forEach((k, i) => { flareK[i] = flareCfg[k]; });
+setFlare();
+const flareRows = moduleRows('flare', flareCfg, () => { setFlare(); draw(); wake(); }, { only: FLARE_KEYS });
 const ui = initPage({ id: 'walker', bar: {
   // The three worlds stand under their own heading in the list.
   choice: sea ? { label: 'Time of day', display: 'stepper', value: savedTime,
@@ -1953,6 +1951,7 @@ const ui = initPage({ id: 'walker', bar: {
   ],
   reset: () => reset(),
   quality: true,
+  dev: [...tv.devRows(), ...flareRows],
   keys: [['drag', 'blow a gust of wind'], ['drag the hub', 'turn the crank'], ['← →', 'blow a steady wind'],
     ...(sea ? [['V', 'switch the close-up on and off']] : [])],
   // Bar v3 lists every input in How to play: one instruction per row.

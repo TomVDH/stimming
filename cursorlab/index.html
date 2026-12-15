@@ -38,6 +38,7 @@ html.cl-on, html.cl-on * { cursor: none !important; }
 .w[aria-pressed="true"] { color: var(--bg); background: oklch(0.84 0.17 340); }
 #fps .w { flex: 1; text-align: center; padding: 0; }
 #gnd, #clk, .park-clk { display: grid; grid-template-columns: 1fr 1fr; }
+#morph, #entry, #exit { display: grid; grid-template-columns: 1fr 1fr; }
 .rail input[type="range"] { display: block; width: 100%; margin: 8px 0 0; accent-color: oklch(0.84 0.17 340); }
 .acc { display: flex; align-items: center; gap: 8px; }
 .acc i { width: 18px; height: 18px; flex: none; background: var(--acc, oklch(0.84 0.17 340)); box-shadow: 0 0 0 1px var(--line); }
@@ -354,15 +355,14 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 @keyframes cl-pf3 { 0%, 33.2% { visibility: visible; } 33.3%, 100% { visibility: hidden; } }
 
 /* Look 11, Split: three colour channels; they part as you move. */
+/* The split's back piece in the toy accent; under Split only the first copy carries it, so the screen blend keeps it true. */
+#cur .acc, #strip .acc { fill: var(--acc, oklch(0.84 0.17 340)); }
+#cur .ch:not(.c0) .acc, #strip .ch:not(.c0) .acc { fill: #000; }
 .ch { position: absolute; left: 0; top: 0; mix-blend-mode: screen; transition: transform var(--d67, 0.067s) steps(var(--n67, 2), end); }
-.burst .ch.c0 { animation: cl-sr var(--d133, 0.133s) steps(var(--n133, 4), end); }
-.burst .ch.c2 { animation: cl-sb var(--d133, 0.133s) steps(var(--n133, 4), end); }
 /* A morph puts the drawing in place, so it does not enter again. */
 .art.mo .fx.pop, .art.mo .fx.in, .art.mo .fx.out { animation: none; }
 .art.tw .ch { animation: none; }
 .art.drift .ch { transition: none; }
-@keyframes cl-sr { from { transform: translate(5px, -2px); } to { transform: none; } }
-@keyframes cl-sb { from { transform: translate(-5px, 2px); } to { transform: none; } }
 
 /* Look 12, Mark: the wordmark's eight colours. */
 @property --mk { syntax: "<color>"; inherits: true; initial-value: #fff; }
@@ -441,14 +441,25 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
   <section><span class="lbl" title="Click a pick again to leave it">Legacy <i>LG</i></span><div class="grp" id="legacy"></div></section>
   <section><span class="lbl">Style <i>ST</i></span><div class="grp" id="short"></div><p id="note"></p></section>
   <section><span class="lbl">Shape <i>SH</i></span><div class="grp" id="tog"></div></section>
+  <section><label class="lbl" for="width" title="The Shard's half width at its back">Shard width <i id="widthv"></i></label><input type="range" id="width" min="1.5" max="5" step="0.25"></section>
   <section><span class="lbl">Loading <i>LD</i></span><div class="grp" id="lod"></div></section>
+  <section><span class="lbl" title="Pick and hover; Split tip works on the Shard">Hover <i>HV</i></span><div class="grp" id="hover"></div></section>
+  <section><label class="lbl" for="cut" title="Where the chevron apex sits on the axis; higher is further down">Split at <i id="cutv"></i></label><input type="range" id="cut" min="10" max="28" step="0.5"></section>
+  <section><span class="lbl" title="The split's back piece; the toy comes from Accent, from a toy">Split accent <i>AT</i></span><div class="grp" id="tailacc"></div></section>
+  <section><span class="lbl" title="Nest works on the Shard">Fit <i>FT</i></span><div class="grp" id="fit"></div></section>
+  <section><label class="lbl" for="nest">Nested square <i id="nestv"></i></label><input type="range" id="nest" min="4" max="7" step="0.5"></section>
+  <section><label class="lbl" for="offset" title="One gap for the nested square and the split tip">Offset <i id="offsetv"></i></label><input type="range" id="offset" min="0" max="6" step="0.25"></section>
+  <section><span class="lbl">Grey <i>GY</i></span><div class="grp" id="grey"></div></section>
   <section><span class="lbl">Click <i>CL</i></span><div class="grp" id="clk"></div></section>
+  <section><span class="lbl">Morph <i>MO</i></span><div class="grp" id="morph"></div></section>
+  <section><span class="lbl" title="A click plays it">Entry <i>EN</i></span><div class="grp" id="entry"></div></section>
+  <section><span class="lbl" title="A click plays it">Exit <i>EX</i></span><div class="grp" id="exit"></div></section>
   <section class="set"><span class="lbl">Frames a second</span><div class="grp" id="fps"></div></section>
   <section><label class="lbl" for="size">Size <i id="sizev"></i></label><input type="range" id="size" min="100" max="300" step="10"></section>
   <section><label class="lbl" for="travel" title="Split parts its colours only above this speed">Split above <i id="travelv"></i></label><input type="range" id="travel" min="0" max="2000" step="25"></section>
   <section><span class="lbl">Ground <i>GR</i></span><div class="grp" id="gnd"></div></section>
   <section><label class="lbl" for="toy">Accent, from a toy</label><div class="acc"><i></i><select id="toy"><option value="">Signal pink</option></select></div></section>
-  <p class="keys">Keys: 1 to 9 and arrows for style, C shape, L loading, K click, F frames, G ground, B bar entry, 0 system cursor. Shift steps back.</p>
+  <p class="keys">Keys: 1 to 9 and arrows for style, C shape, L loading, K click, M morph, F frames, G ground, B bar entry, 0 system cursor. Shift steps back.</p>
 </aside>
 <main>
   <div id="strip"></div>

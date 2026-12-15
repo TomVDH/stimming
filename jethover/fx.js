@@ -165,5 +165,5 @@ export function makePost({ renderer, scene, camera, volScene, heatScene, planeSc
     // Milky blacks: the print never reaches full black.
     return vec4(out.mul(0.985).add(vec3(0.008, 0.01, 0.014)), 1.0);
   })();
-  return { pipe, U, sceneZ, glow, volPass, heatPass, planePass };
+  return { pipe, U, depth, sceneZ, glow, volPass, heatPass, planePass };
 }

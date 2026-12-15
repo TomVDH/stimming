@@ -1,6 +1,6 @@
 # Wave mode: light as waves, a shared 2D wave solver
 
-Status: planned, waits for Tom's yes on the shared module · Beans: `stimming-wl8s` (this plan, draft), `stimming-7nhw` (the spike, done), `stimming-mu4k` (Prism's pass)
+Status: module, card, Dev rows and Waves view built; tiers and guards open · Beans: `stimming-wl8s` (this plan, draft), `stimming-7nhw` (the spike, done), `stimming-mu4k` (Prism's pass)
 
 Tom, 2026-12-13: "lets do a mini spike first", then "Yes, plan it".
 The spike is `prism/wavespike.html`: a 2D FDTD of one prism in 9 wavelengths. It settles in 1.8 s at 640 x 400 cells.
@@ -17,7 +17,7 @@ Real light is too small to model on a table. The wavelength is 12 cells at 550 n
 Fringes and diffraction show at a large scale. The physics is correct in form, not in size. The annex says so in one plain sentence.
 Real dispersion is too small at this scale. The solver uses Prism's widened glass table (`NIG`), as the ray view does.
 
-## The shared module: `shared/wave2d.ts`
+## The shared module: `shared/photon2d.ts`
 
 A new shared effect (rule 3: its own bean, Tom's yes). It follows `fluid2d.ts`: raw WebGL2 on `gl.js`, no three.js.
 Chladni, Wave machine and Sonar could use it later. None is moved in this plan.
@@ -29,9 +29,9 @@ Chladni, Wave machine and Sonar could use it later. None is moved in this plan.
 | Sources | Line sources across a beam, Gaussian in width, with a soft start. Up to 4 at a time. |
 | Runs | One wavelength per run. Warm up, then average Ez squared over a few periods. Each run adds its intensity, times the wavelength's colour, to a colour texture. |
 | Output | The colour texture, the live field for the build animation, and a `settled` flag. |
-| API | `createWave2D(gl, { width, height })`, `.medium(canvas)`, `.sources([...])`, `.wavelengths([...])`, `.step(budgetMs)`, `.restart()`, `.colour`, `.field`, `.settled`, `.dispose()`. |
-| Card | FX lab `fxlab/?m=wave2d`: the spike scene, with prism, slit and double slit. |
-| Dev rows | A `Wave2D` group in `shared/devrows.js`: cells per wavelength, wavelength count, steps per frame, exposure, sponge width. Per-toy values in `shared/fx-presets.js`. |
+| API | `createPhoton2D(gl, { width, height })`, `.medium(canvas)`, `.sources([...])`, `.wavelengths([...])`, `.step(budgetMs)`, `.restart()`, `.colour`, `.field`, `.settled`, `.dispose()`. |
+| Card | FX lab `fxlab/?m=photon2d`: the spike scene, with prism, slit and double slit. |
+| Dev rows | A `Photon2D` group in `shared/devrows.js`: cells per wavelength, wavelength count, steps per frame, exposure, sponge width. Per-toy values in `shared/fx-presets.js`. |
 
 The solver runs on its own small WebGL2 canvas. Prism copies that canvas into its beam composite as a texture, only while the picture changes. Two contexts keep three.js state and raw GL state apart.
 
@@ -46,7 +46,7 @@ The solver runs on its own small WebGL2 canvas. Prism copies that canvas into it
 
 ## Steps
 
-1. Bean for `shared/wave2d.ts`; Tom's yes before the first edit (rule 3).
+1. Bean for `shared/photon2d.ts`; Tom's yes before the first edit (rule 3).
 2. The module and its FX lab card, from the spike. Check the card in the pane.
 3. Dev rows and the presets entry.
 4. Prism: the Waves view, the material canvas, the sources, the composite.

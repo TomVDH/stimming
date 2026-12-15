@@ -2,13 +2,14 @@
 // Loops rise and drain; giant prominences stand over the limb.
 // A tap flares a region or lifts a prominence off; a drag turns the sun.
 // Plan: docs/plans/starchart.md. Toy doc: docs/toys/starchart.md.
-import { initPage, whenVisible, pageReady, buildSteps, later, stage as mark, reduced, onReducedChange, audioKit, sound, pixelRatio } from '../../shared/stim.js';
+import { initPage, whenVisible, toyLoad, later, stage as mark, reduced, onReducedChange, audioKit, sound, pixelRatio } from '../../shared/stim.js';
 import type { SettingRow } from '../../shared/stim.js';
-import { intro as playIntro } from '../../shared/intro.js';
 import { onContextLoss } from '../../shared/gl.js';
 import { detail } from '../../shared/detail.js';
 import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, MAX_CME, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.ts';
 import type { FlareSite, Prominence, Region, StarSpec } from './sun.ts';
+import { filmRows, filmValues, type DevFilm } from '../../shared/film-dev.js';
+import { makeFilm, type FilmGl, type FilmMotion } from '../../shared/film-gl.js';
 import { makeRender } from './render.ts';
 import { makeGpuRender } from './gpu/render.ts';
 import { OPTICS_TRAY, opticOf, opticsLabel } from './optics.ts';
@@ -737,14 +738,9 @@ const FX: [string, string, string, number, number, number, number, string][] = [
   ['fxBloomFall', 'Post', 'Bloom falloff', 0, 1, 0.4, 1, 'Keeps the glow close: the wide, soft levels fade. 0 spreads it evenly.'],
   ['fxBloomKnee', 'Post', 'Bloom knee', 0, 1, 0.5, 1, 'Light eases into the glow, so bright specks do not pop. 0 is a hard edge.'],
   ['fxRays', 'Post', 'Light rays', 0, 3, 1, 2, 'Shafts of light streaming out from the star.'],
-  ['fxHal', 'Post', 'Halation', 0, 3, 1, 1, 'The red glow film gives round bright light.'],
-  ['fxSplit', 'Post', 'Colour split', 0, 4, 1, 3, 'Red and blue fringes toward the frame\'s edge, as a lens splits colour.'],
   ['fxShimmer', 'Post', 'Heat shimmer', 0, 4, 1, 3, 'Hot air above the limb bends what lies behind it. Stars only.'],
   ['fxWarble', 'Post', 'Heat warble', 0, 3, 1, 1, 'A faint, slow warble over the whole frame, at every zoom.'],
-  ['fxDirt', 'Post', 'Lens dirt', 0, 4, 1, 4, 'Smudges on the glass that catch the star\'s light.'],
-  ['fxRoll', 'Post', 'Highlight roll-off', 0, 2, 1, 1, 'The brightest parts fade to warm white, as on film.'],
   ['fxVig', 'Post', 'Vignette', 0, 2, 1, 1, 'The frame darkens toward its corners.'],
-  ['fxGrain', 'Post', 'Grain', 0, 5, 1, 1, 'Film grain, even over the whole frame, still while the toy sleeps.'],
   ['fxVol', 'Volume', 'Haze density', 0, 4, 1, 2, 'How thick the haze and dust round the star are.'],
   ['fxVolLight', 'Volume', 'Haze light', 0, 4, 1, 1, 'How much starlight the haze scatters.'],
   ['fxCorona', 'Volume', 'Corona (full view)', 0, 4, 1, 1, 'The star\'s outer atmosphere, seen on the full view.'],
@@ -775,6 +771,7 @@ const FX: [string, string, string, number, number, number, number, string][] = [
 const TONES = [['0', 'Film'], ['1', 'ACES'], ['2', 'AgX']];
 const LOOKS = [['0', 'None'], ['1', 'Furnace'], ['2', 'Viewing glass'], ['3', 'Bleach'], ['4', 'Gold haze']];
 const GRADE: [string, string, number, number, number][] = [['fxContrast', 'Contrast', 0.3, 2, 1], ['fxSat', 'Saturation', 0, 2, 1], ['fxWarm', 'Warmth', -1, 1, 0]];
+const FINISH_KEYS = ['grain', 'split', 'hal', 'dirt', 'roll'];
 const gradeRows = (): SettingRow[] => [
   { type: 'choice', id: 'fxTone', group: 'Grade', label: 'Tone map', value: '1', options: TONES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => poke() },
   { type: 'choice', id: 'fxLook', group: 'Grade', label: 'Look', value: '0', display: 'stepper', options: LOOKS.map(([value, label]) => ({ value, label })), persist: true, onPick: () => poke() },
@@ -786,10 +783,23 @@ const gradeRows = (): SettingRow[] => [
   } },
 ];
 const gv = <T extends string | number | boolean>(id: string, d: T): Wide<T> => (ui?.setting?.(id)?.value as Wide<T> | undefined) ?? d as Wide<T>;
-// Settings > Motion > Film: the frame cap, frame blending and motion blur it locks.
-const CINEMA: { fpsCap: string; frameBlend: number; motionBlur: number } = { fpsCap: '30', frameBlend: 0.15, motionBlur: 0.55 };
+// Shared Film's values for this toy; a Dev row overrides each.
+const FILM_OWN = filmValues(ID);
+const filmV = (k: string): number => Number(gv(`film.${k}`, FILM_OWN[k]));
+const filmOn = () => gv('motion', 'lively') === 'film';
+// The Film row that stands for each Frames row.
+const FRAMES = { fpsCap: 'fps', frameBlend: 'blend', motionBlur: 'shutter' } as const;
 // Reads a Frames row; Motion Film overrides it.
-const fv = <K extends keyof typeof CINEMA>(id: K, d: (typeof CINEMA)[K]): (typeof CINEMA)[K] => (gv('motion', 'lively') === 'film' ? CINEMA[id] : gv(id, d) as (typeof CINEMA)[K]);
+const fv = (id: keyof typeof FRAMES, d: string | number): string | number => (filmOn() ? filmV(FRAMES[id]) : gv(id, d));
+// Film's frames in the last second, for the Dev meter.
+const filmStamps: number[] = [];
+// The Dev rows' view of this toy's Film: its own WebGL2 passes draw it.
+const devFilm: DevFilm = {
+  get on() { return filmOn(); },
+  get drawn() { const t = performance.now(); while (filmStamps.length && t - filmStamps[0] > 1000) filmStamps.shift(); return filmStamps.length; },
+  // The frame reads the rows: nothing to tune here.
+  tune() {}, setFinish() {},
+};
 // A knob's value: its Dev row, else the default.
 // The Dev rows that act on the object in view; the others grey out.
 let devKind = '';
@@ -907,8 +917,9 @@ function barTint() {
   // The first colour lands at once; later picks ease.
   requestAnimationFrame(() => el.classList.add('sc-ease'));
 }
-// ?tsl draws with WebGPURenderer and TSL: the port in progress.
-const TSL = new URLSearchParams(location.search).has('tsl');
+// WebGPURenderer and TSL draw by default (Tom, 2026-12-14: "tsl default").
+// ?legacy opens the old GL renderer; the fluid probe runs only there.
+const TSL = !new URLSearchParams(location.search).has('legacy') && !FLUID;
 // The picked optic; only the TSL path draws the filters. Not stored.
 // ?optic=<id> opens on a filter, for QA.
 let optic = opticOf(new URLSearchParams(location.search).get('optic') ?? 'off').id, gpuRen: Awaited<ReturnType<typeof makeGpuRender>> | null = null;
@@ -959,7 +970,9 @@ const ui = initPage({ id: ID, bar: {
   // Tuning for the people who build the toy; the Dev button always shows here.
   dev: [
     ...FX.map(([id, group, label, min, max, value, , hint]): SettingRow => ({ type: 'slider', id, group, label, hint, min, max, step: 0.05, value, persist: true, onInput: () => poke() })),
-    { type: 'button', id: 'fxReset', group: 'Post', label: 'Defaults', text: 'Reset', onClick: () => { for (const [id, , , , , d] of FX) ui.setting?.(id)?.set(d, true); poke(); } },
+    { type: 'button', id: 'fxReset', group: 'Post', label: 'Defaults', text: 'Reset', onClick: () => { for (const [id, , , , , d] of FX) ui.setting?.(id)?.set(d, true); for (const k of FINISH_KEYS) ui.setting?.(`film.${k}`)?.set(1, true); poke(); } },
+    // Shared Film's rows; Copy FX gives them for fx-presets.js.
+    ...(filmRows(devFilm, ID, () => poke()) as SettingRow[]),
     ...gradeRows(),
     // Weight 2 is the house zoom: heavy, about 3.5 s a stop (Tom, 2026-11-24).
     // Frames (Tom, 2026-11-24): a frame cap, frame blending and motion blur.
@@ -1127,8 +1140,15 @@ addEventListener('keydown', e => {
   } else return;
   e.preventDefault();
 });
-// A slow machine compiles for many seconds; the intro holds for it.
-const introDone = playIntro({ ready: pageReady(15000) });
+// The load line names each step above it as the step starts.
+const firstName = st.star === 'sun' ? 'the Sun' : PICKS.find(x => x.value === st.star)?.name || 'the star';
+// The TSL path has no bakes: it names three steps.
+const LOAD_STEPS = TSL
+  ? ['Starting the renderer', `Compiling ${firstName}`, 'Drawing the first frame']
+  : ['Compiling shaders', 'Baking the haze', 'Baking the black holes', 'Baking the quasar', `Compiling ${firstName}`, 'Drawing the first frame'];
+// A slow machine compiles for many seconds; the intro holds while steps end.
+const load = toyLoad({ steps: LOAD_STEPS, stall: 15000, stageEl: stage });
+const introDone = load.intro;
 // Any key is a gesture here: I, L, S and the zoom keys wake the sound too.
 // The mix sits 30% under the shell's 0.55 (Tom, 2026-12-06).
 const kit = audioKit({ gain: 0.385, sleepMs: 3000 });
@@ -1495,25 +1515,48 @@ const frameState = {
   ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), cmeW: new Float32Array(MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, veil: new Float32Array(4), clump: new Float32Array(8), clump2: new Float32Array(8), acc: new Float32Array(4), acc2: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
   bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48), pathD: new Float32Array(48),
 } as unknown as MainFrame;
-// The view on the last frame: motion blur maps each pixel to where it stood then.
-const was = { cx: 0, cy: 0, hw: 1, hh: 1, ok: false };
-// The move map for a frame with no blur: each pixel stays where it is.
-const NO_MOVE = [1, 1, 0, 0];
+// The shared Film over the WebGL2 frame; null on the TSL path.
+let film: FilmGl | null = null;
+// The view as matrices for Film's blur: flat, so every pixel sits on one plane.
+const flat = (x: number, y: number, tx: number, ty: number) => new Float32Array([x, 0, 0, 0, 0, y, 0, 0, 0, 0, 1, 0, tx, ty, 0, 1]);
+const filmMotion = (): FilmMotion => ({
+  proj: flat(1 / view.hw, 1 / view.hh, 0, 0), projInv: flat(view.hw, view.hh, 0, 0),
+  view: flat(1, 1, -view.cx, -view.cy), world: flat(1, 1, view.cx, view.cy),
+});
+// The finish and the shutter for this frame. The finish shows in Lively too.
+function filmFrame() {
+  const star = STARS[shown], dip = dipLight(), h = 2 * view.hh;
+  // The TSL path: shared Film's finish runs in its final pass.
+  const tf = gpuRen?.film;
+  if (tf) {
+    tf.setFinish({ grain: filmV('grain') * dip, split: filmV('split'), hal: filmV('hal'), dirt: filmV('dirt'), roll: filmV('roll') });
+    // The star's own halation colour; the bloom gives the brightness.
+    tf.setHalation(star.hal);
+    tf.setLight({
+      at: [0.5 - view.cx / view.hw * 0.5, 0.5 - view.cy / h],
+      r: R / h, fall: (star.hole ? 3 * R : 240) / h, halOut: star.hole ? 1 : 0.1, k: (star.hole ? 0.6 : 1) * dip,
+      col: [(star.hal[0] + 1) / 2, (star.hal[1] + 1) / 2, (star.hal[2] + 1) / 2],
+    });
+    return;
+  }
+  if (!film) return;
+  // Dev frame blending and motion blur (Tom, 2026-11-24); both off by default in Lively.
+  film.tune({ blend: Number(fv('frameBlend', 0)), shutter: Number(fv('motionBlur', 0)) });
+  // The switch dip fades the grain and the dirt with the frame.
+  film.setFinish({ grain: filmV('grain') * dip, split: filmV('split'), hal: filmV('hal'), dirt: filmV('dirt'), roll: filmV('roll') });
+  // The halation starts low: a dim red disk glows too.
+  film.setHalation(star.hal, 0.2);
+  // The star lights the dirt: a disc at its place on screen.
+  film.setLight({
+    at: [0.5 - view.cx / view.hw * 0.5, 0.5 - view.cy / h],
+    // The low start would ring the limb: the corona keeps a small share.
+    r: R / h, fall: (star.hole ? 3 * R : 240) / h, halOut: star.hole ? 1 : 0.1, k: (star.hole ? 0.6 : 1) * dip,
+    col: [(star.hal[0] + 1) / 2, (star.hal[1] + 1) / 2, (star.hal[2] + 1) / 2],
+  });
+  film.render(performance.now(), filmMotion());
+}
 function makeFrame() {
   const f = frameState;
-  // Dev frame blending and motion blur (Tom, 2026-11-24); both off by default.
-  // At 0 an option is off: no post data, so no pass, and no move worked out (Tom, 2026-11-25).
-  const blur = Number(fv('motionBlur', 0)), blend = Number(fv('frameBlend', 0));
-  if (blur > 0) {
-    // The first blurred frame has no last view: it starts with none.
-    if (!was.ok) Object.assign(was, { cx: view.cx, cy: view.cy, hw: view.hw, hh: view.hh, ok: true });
-    const mv = [view.hw / was.hw, view.hh / was.hh, (view.cx - view.hw - was.cx) / (2 * was.hw) + 0.5, (view.cy - view.hh - was.cy) / (2 * was.hh) + 0.5];
-    Object.assign(was, { cx: view.cx, cy: view.cy, hw: view.hw, hh: view.hh });
-    f.post = { blur, blend, mv };
-  } else {
-    was.ok = false;
-    f.post = blend > 0 ? { blur: 0, blend, mv: NO_MOVE } : null;
-  }
   f.view.set([view.cx, view.cy, view.hw, view.hh]);
   setRot();
   // Column-major: the rot columns are M's columns; toSun is M transposed.
@@ -1846,13 +1889,13 @@ function makeFrame() {
   const hitRays = hit && STARS[shown].hole ? 1 - 0.85 * Math.exp(-hit.age / 1.1) : 1;
   // The bloom enters before the exposure, so the lift would grow it.
   // Divided by the lift, its share holds far out.
-  f.fx1.set([fxv('fxBloom') / lift, fxv('fxRays') * hitRays, fxv('fxSplit'), fxv('fxHal')]);
-  f.fx2.set([fxv('fxStreak'), fxv('fxDirt'), fxv('fxRoll'), fxv('fxVig')]);
+  f.fx1.set([fxv('fxBloom') / lift, fxv('fxRays') * hitRays, filmV('split'), filmV('hal')]);
+  f.fx2.set([fxv('fxStreak'), filmV('dirt'), filmV('roll'), fxv('fxVig')]);
   // Vega's primes egg pulses the exposure.
   if (egg?.kind === 'primes') f.lift *= 1 + (calm ? 0.25 : 0.45) * primes(egg);
   // Betelgeuse's supernova whites the frame out, then rewinds.
   if (egg?.kind === 'notyet') f.lift *= 1 + (calm ? 2 : 16) * notYet(egg).light;
-  f.fx3.set([fxv('fxGrain'), fxv('fxExpo'), fxv('fxShimmer'), f.lift]);
+  f.fx3.set([filmV('grain'), fxv('fxExpo'), fxv('fxShimmer'), f.lift]);
   f.fx4.set([Number(gv('fxTone', '1')), Number(gv('fxLook', '0')), gv('fxContrast', 1), gv('fxSat', 1)]);
   f.fx5.set([gv('fxWarm', 0), fxv('fxOrb'), fxv('fxGhost'), f.glare]);
   eggFrame(f.egg, f.dim);
@@ -1877,7 +1920,10 @@ function quakeAge() { const gap = STARS[shown].quake!.gap; return ((st.time - qu
 let infoView = '';
 function draw() {
   if (!ren) return;
-  ren.frame(makeFrame());
+  const drew: unknown = ren.frame(makeFrame());
+  // A renderer that still waits keeps the old canvas: Film leaves it alone.
+  if (drew !== false) filmFrame();
+  if (filmOn()) { filmStamps.push(performance.now()); if (filmStamps.length > 240) filmStamps.shift(); }
   // The card and the article stand in the open sky of the view in hand.
   const iv = cam.z > NOTCH + 0.3 ? 'far' : cam.mode;
   if (iv !== infoView) { infoView = iv; card.setView(iv); article.setView(iv); }
@@ -2285,34 +2331,42 @@ async function setup() {
     canvas = g.canvas;
     ren = gpuRen = g;
     g.setOptic(opticOf(optic).n);
-    // The TSL path has no bakes: its four build steps end at once.
-    for (let k = 0; k < 4; k++) built();
+    load.step();
     sizeKey = '';
     return;
   }
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
   // The renderer compiles the disk pass for the star on screen first.
-  ren = await makeRender(gl, { fluid: FLUID, star: st.star, step: built });
+  ren = await makeRender(gl, { fluid: FLUID, star: st.star, step: load.step });
+  film = makeFilm(gl);
+  await film.ready;
   sizeKey = '';
 }
 onContextLoss(canvas, {
-  lost: () => { halt(); gl = null; ren = null; },
+  lost: () => { halt(); gl = null; ren = null; film?.dispose(); film = null; },
   restored: async () => { await setup(); resize(true); poke(); },
   failed: () => fail.removeAttribute('hidden'),
 });
 
 mark('build');
-// The load line: programs, three bakes, the first star's pass, the first frame.
-// The intro names each step above the line as it starts.
-const firstName = st.star === 'sun' ? 'the Sun' : PICKS.find(x => x.value === st.star)?.name || 'the star';
-const built = buildSteps(6, ['Compiling shaders', 'Baking the haze', 'Baking the black holes', 'Baking the quasar', `Compiling ${firstName}`, 'Drawing the first frame']);
 try {
   await setup();
   // The first frame is a picture: loops at every stage of their lives.
   resize(true);
   draw();
   sync();
+  // The TSL shaders build in the background, and a draw that waits shows nothing.
+  // The load ends only after a draw that starts no build.
+  const tsl = TSL ? (ren as { ready?: () => boolean } | null) : null;
+  if (tsl?.ready) {
+    const settled = tsl.ready;
+    for (let n = 0; n < 8 && !settled(); n++) {
+      while (!settled()) await new Promise(r => setTimeout(r, 50));
+      draw();
+    }
+    load.step();
+  }
   // No stored rung: a second, timed frame guesses where this machine starts.
   if (!pinned && savedRung === null) {
     const t0 = performance.now();
@@ -2321,9 +2375,9 @@ try {
     const ms = performance.now() - t0;
     seedRung(ms > 150 ? 2 : ms > 60 ? 1 : 0);
   }
-  built();
+  load.step();
   canvas.classList.add('on');
-  mark('first-frame');
+  load.ready();
   await introDone;
   started = true;
   poke();
@@ -2335,7 +2389,7 @@ try {
   const order = ORDER.map((v, i): [string, number] => [v, Math.min(Math.abs(i - at), ORDER.length - Math.abs(i - at))]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   setTimeout(() => ren?.warm?.(order, () => busy || !visible), 400 + GLIDE_MS);
 } catch (err) {
-  console.error(err);
-  fail.removeAttribute('hidden');
+  // The intro lifts at once on the fail line.
+  load.fail(err);
   ui.hideControls?.();
 }

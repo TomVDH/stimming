@@ -30,6 +30,11 @@ const SWAP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h11M1
 // An open book: the way down to the annex.
 const BOOK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.6 3.4 4.6 3 2.5 3.2v8.6c2.1-.2 4.1.2 5.5 1.3 1.4-1.1 3.4-1.5 5.5-1.3V3.2C11.4 3 9.4 3.4 8 4.5zM8 4.5v8.6"/></svg>';
 const CLOSE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+const RESET_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6L3 6"/><path d="M3 2.5V6h3.5"/></svg>';
+const RESET = `${RESET_SVG}Reset`;
+// Reset looks the same on every toy: the arrow, then the word.
+// A toy's own arrow gives way to it.
+const resetHTML = (html: string) => (html.replace(/<svg[\s\S]*?<\/svg>|<[^>]+>/g, '').trim() === 'Reset' ? RESET : html);
 // An accent is one colour or a gradient; a fill needs an image, line work one colour.
 // Text on a held pick must reach 4.5:1 (measured on all 112 accents, 2026-11-17).
 // A gradient with a stop too dark for dark text gives way to its lightest stop.
@@ -154,8 +159,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
     css.rel = 'stylesheet';
     css.href = new URL('signal.css', import.meta.url).href;
     document.head.append(css);
-    // The keycap family has its own sheet, shared with the desk.
-    document.head.append(Object.assign(h('link'), { rel: 'stylesheet', href: new URL('keycaps.css', import.meta.url).href }));
+    // The keycap and nudge sheets load with the bar, before any nudge shows.
+    for (const name of ['keycaps.css', 'nudge.css'])
+        document.head.append(Object.assign(h('link'), { rel: 'stylesheet', href: new URL(name, import.meta.url).href }));
     document.documentElement.classList.add('stim-signal');
     const layer = h('div', 'sg-ui');
     const barParams = new URLSearchParams(location.search);
@@ -250,7 +256,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         return tray;
     };
     const actionParts = (sheetPart: SheetPart) => (spec.actions || []).map(a => {
-        const b = btn('sg-act', `<span>${actLabel(a)}</span>`);
+        // A chevron shows that the action opens a tray.
+        const b = btn('sg-act', `<span>${resetHTML(actLabel(a))}</span>${a.tray ? CARET : ''}`);
         const handle = ui.action(a.verb);
         const traySpec = a.tray;
         if (traySpec?.ribbon) {
@@ -331,7 +338,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             const lab = handle?.label;
             if (lab != null && lab !== shown) {
                 shown = lab;
-                b.firstElementChild!.innerHTML = lab;
+                b.firstElementChild!.innerHTML = resetHTML(lab);
             }
             const on = a.hold ? null : handle?.pressed;
             if (on == null)
@@ -477,7 +484,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             return api;
         };
         /* the bar's three groups: play, the main slider, the system */
-        const play = [];
+        const play: (HTMLElement | null)[] = [];
         if (options.length && spec.choice && ui.choice) {
             const choiceSpec = spec.choice;
             const choiceHandle = ui.choice;
@@ -512,7 +519,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             });
             play.push(seg, pick);
         }
-        play.push(...actionParts(sheetPart));
+        // An afterSlider action leaves the play group.
+        const tail: HTMLElement[] = [];
+        actionParts(sheetPart).forEach((b, i) => (spec.actions![i].afterSlider ? tail : play).push(b));
         const slider = spec.slider && ui.slider ? rangePart(spec.slider.label, spec.slider, ui.slider) : null;
         const sys = [];
         if (!ui.soundButton.hidden) {
@@ -529,7 +538,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             rows.append(rangePart(spec.slider.label, spec.slider, ui.slider, 'sg-row sg-row--main'));
         addRows(rows, spec.settings);
         if (spec.reset) {
-            const reset = btn('sg-word', 'Reset');
+            const reset = btn('sg-word', `<span>${RESET}</span>`);
             reset.addEventListener('click', () => { spec.reset?.(); sync(); sheet.open(false); });
             rows.append(box('sg-row', reset));
         }
@@ -784,7 +793,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         sys.sort((a, b) => RANK.indexOf(a.getAttribute('aria-label') ?? '') - RANK.indexOf(b.getAttribute('aria-label') ?? ''));
         const grp = (cls: string, kids: (HTMLElement | null)[]) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };
         const flash = h('i', 'sg-box');
-        const bar = box('sg-bar', grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), grp('sg-read', [about]), flash);
+        const bar = box('sg-bar', grp('', play), grp('sg-main', [slider]), grp('', tail), grp('sg-sys', sys), grp('sg-read', [about]), flash);
         // Clone bar icon shapes into a dark casing layer matching bar text stroke.
         const caseBarIcons = (root: HTMLElement) => {
             root.querySelectorAll<SVGSVGElement>(':scope > .sg-grp:not(.sg-read) .sg-btn svg:not(.sg-art)').forEach(svg => {
@@ -987,6 +996,10 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         };
         relayout();
         sync();
+        // Probe (stimming-bifv): ?row2 adds a row over the bar.
+        const row2Mode = barParams.get('row2');
+        if (row2Mode !== null)
+            import('./signal-row2.js').then(m => m.row2(layer, bar, spec, ui, row2Mode || 'mix'));
         // A new label after a pick can change the bar's width, so the bar measures itself again.
         barRO?.disconnect();
         barRO = new ResizeObserver(() => relayout());

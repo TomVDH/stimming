@@ -180,6 +180,22 @@
 .intro-badge.is-stamp::before { box-shadow: 0.5em 0.5em 0 oklch(1 0 0 / 0.28); }
 /* Punch: outline rings that close in on the box. */
 .intro-ring { position: absolute; inset: 0; border: 0.2em solid #fff; pointer-events: none; }
+/* Backgrounds (?introbg): the toy's ink behind the lines; a mask shapes it. */
+.intro.is-live[data-bg]::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: var(--ink, #fff); }
+.intro[data-bg="wash"]::after { opacity: 0.2; }
+.intro[data-bg="floor"]::after { opacity: 0.55; -webkit-mask: linear-gradient(to top, #000, transparent 62%); mask: linear-gradient(to top, #000, transparent 62%); }
+.intro[data-bg="spot"]::after { opacity: 0.4; -webkit-mask: radial-gradient(circle at 50% 46%, #000, transparent 62%); mask: radial-gradient(circle at 50% 46%, #000, transparent 62%); }
+.intro[data-bg="corner"]::after { opacity: 0.5; -webkit-mask: linear-gradient(135deg, #000, transparent 58%); mask: linear-gradient(135deg, #000, transparent 58%); }
+/* Steps: hard bands rise from the foot, each one fainter. */
+.intro[data-bg="steps"]::after { opacity: 0.55; -webkit-mask: linear-gradient(to top, #000 0 10%, rgb(0 0 0 / 0.62) 0 20%, rgb(0 0 0 / 0.36) 0 30%, rgb(0 0 0 / 0.18) 0 40%, rgb(0 0 0 / 0.07) 0 50%, transparent 0); mask: linear-gradient(to top, #000 0 10%, rgb(0 0 0 / 0.62) 0 20%, rgb(0 0 0 / 0.36) 0 30%, rgb(0 0 0 / 0.18) 0 40%, rgb(0 0 0 / 0.07) 0 50%, transparent 0); }
+/* Trial entry flashes (?introflash): parts sit under the lines. */
+.intro-fx { position: absolute; z-index: -1; pointer-events: none; background: #fff; }
+.intro-fx.is-ink { background: var(--ink, #fff); }
+.intro-fx-glass { inset: 0; }
+/* An outline in the toy's ink; the mask cuts its middle out, so a gradient ink holds. */
+.intro-fx-ring { padding: 0.22em; background: var(--ink, #fff); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.intro-fx-ray { transform-origin: 0 50%; }
+.intro-badge.is-inkbox::before { background: var(--ink, #fff); }
 /* Scan: the white bar at the open edge of a line. */
 .intro-scan { position: absolute; left: 0; right: 0; top: 0; height: 0.14em; background: #fff; pointer-events: none; }
 .intro-badge.is-flash { color: var(--intro-bg); }
@@ -216,7 +232,22 @@
 /* The text flash: a line is a white box with its text cut out, like the logo's. */
 .intro-text .is-wipe { background: #fff; box-shadow: 0 0 0 0.18em #fff; color: var(--intro-bg); opacity: 1; }
 .intro-text .is-wipe .ipa { opacity: 1; }
+/* A boxed line's glyphs go dark with its text. */
+.intro-text .is-wipe .g { color: var(--intro-bg); }
+/* Trial line flashes: an ink box, and a band as wide as the screen. */
+.intro-text .is-wipe.is-ink { background: var(--ink, #fff); box-shadow: none; }
+.intro-text .is-wipe.is-band { box-shadow: 0 0 0 100vmax #fff; }
 .intro-name { position: relative; }
+/* Arrive: a line's own white box while it lands; --split parts it. */
+/* Difference shows the line dark in the box; isolation keeps the blend inside. */
+.intro-text .is-arriving { position: relative; isolation: isolate; opacity: 1; transform-origin: 0 50%; }
+.intro-text .is-arriving::after {
+  content: ""; position: absolute; inset: -0.12em -0.3em; z-index: 1; pointer-events: none; mix-blend-mode: difference;
+  background: linear-gradient(90deg, #fff calc(50% - var(--split) * 1.02), transparent 0 calc(50% + var(--split) * 1.02), #fff 0);
+}
+.intro-text .is-arriving .ipa { opacity: 1; }
+.intro-text .is-arriving .acc-i.acc-snd { opacity: 1; }
+.intro-text .is-arriving .acc .g, .intro-text .acc.is-arriving .g { color: #fff; }
 /* Without an emblem, the name itself sits in the flash box. */
 .intro-name.is-flash { color: var(--intro-bg); background: #fff; padding: 0.06em 0.22em 0.2em; margin: -0.06em -0.22em -0.2em; }
 /* The subtitles sit at the foot; the number takes the left, the audio notice the centre. */
@@ -234,6 +265,397 @@
 .intro[data-layout="side"] .intro-text { height: auto; padding: 0; grid-template-columns: auto auto; column-gap: clamp(18px, 3cqw, 44px); justify-items: start; align-items: start; text-align: left; }
 .intro[data-layout="side"] .intro-text > * { grid-column: 2; }
 .intro[data-layout="side"] .intro-badge { grid-column: 1; grid-row: 1 / span 8; margin-bottom: 0; }
+/* Row: the logo left, the lines beside it, left-aligned. */
+/* sizeLayout() writes --row-logo: the logo is as tall as the lines. */
+.intro[data-layout="row"] .intro-text {
+  --logo: var(--row-logo, 120px); --pad: calc(var(--logo) * 0.1); --logo-box: calc(var(--logo) + 2 * var(--pad));
+  display: flex; align-items: center; justify-content: center; gap: clamp(10px, 2cqw, 30px); height: auto; text-align: left;
+}
+.intro[data-layout="row"] .intro-lines { display: grid; justify-items: start; min-width: 0; max-width: min(60cqw, 40em); }
+/* The name's capitals meet the column's top edge, level with the logo's top. */
+.intro[data-layout="row"] .intro-name { max-width: 100%; margin-top: -0.17em; }
+
+/* Trial layouts, ?introlayout=<name> (Tom, 2026-12-14). */
+.intro[data-layout] .intro-badge { flex: none; margin-bottom: 0; }
+.intro:is([data-layout="row"], [data-layout="plate"], [data-layout="bleed"], [data-layout="spine"]) .acc { justify-items: start; max-width: 100%; }
+.intro:is([data-layout="row"], [data-layout="plate"], [data-layout="bleed"], [data-layout="spine"]) .acc-flags { justify-content: flex-start; }
+
+/* Plate: the flash box stays. The logo sits dark in an ink square; the name sits dark in a white plate. */
+.intro[data-layout="plate"] .intro-text { --logo: var(--row-logo, 72px); --pad: calc(var(--logo) * 0.14); --logo-box: calc(var(--logo) + 2 * var(--pad)); }
+.intro[data-layout="plate"] .intro-lines { display: grid; grid-template-columns: auto auto; justify-content: start; justify-items: start; align-items: stretch; text-align: left; }
+.intro[data-layout="plate"] .intro-badge:not(.is-flash) { background: var(--ink); }
+.intro[data-layout="plate"][data-look="signal"] .intro-badge:not(.is-flash) .intro-emblem { background: var(--intro-bg); }
+.intro[data-layout="plate"] .intro-name { display: flex; align-items: center; padding: 0.08em 0.34em; background: #fff; color: var(--intro-bg); white-space: nowrap; }
+/* Every line but the logo and the name spans both columns. */
+.intro[data-layout="plate"] .intro-lines > :not(.intro-badge, .intro-name) { grid-column: 1 / -1; }
+
+/* Band: the name is a white band, edge to edge; the logo above, the lines under. */
+.intro[data-layout="band"] .intro-text { --name-k: 1.2; translate: none; padding-inline: 0; }
+.intro[data-layout="band"] .intro-lines { display: grid; justify-items: center; width: 100%; }
+.intro[data-layout="band"] .intro-badge { margin-bottom: var(--g-m); }
+.intro[data-layout="band"] .intro-name { width: 100%; max-width: none; box-sizing: border-box; padding: 0.16em 16px; background: #fff; color: var(--intro-bg); text-align: center; }
+.intro[data-layout="band"] .is-arriving { transform-origin: 50% 50%; }
+
+/* Bleed: the logo is huge and runs off the left edge; the lines stand right of it. */
+.intro[data-layout="bleed"] .intro-text { --logo: min(84cqh, 96cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="bleed"] .intro-badge { position: absolute; left: calc(var(--logo) * -0.34); top: calc(50% - var(--logo) / 2); }
+.intro[data-layout="bleed"] .intro-lines { position: absolute; left: calc(var(--logo) * 0.66 + 5cqw); right: 5cqw; top: 50%; translate: 0 -50%; display: grid; justify-items: start; }
+.intro[data-layout="bleed"] .intro-name { max-width: 100%; }
+@container (max-aspect-ratio: 4 / 5) {
+  .intro[data-layout="bleed"] .intro-badge { left: calc(50% - var(--logo) / 2); top: auto; bottom: calc(var(--logo) * -0.3); }
+  .intro[data-layout="bleed"] .intro-lines { left: 8cqw; right: 8cqw; top: 24cqh; }
+}
+
+/* Spine: the name runs up the left edge; logo and lines stand at its foot. */
+.intro[data-layout="spine"] .intro-text { position: absolute; inset: 6cqh 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="spine"] .intro-lines { width: 100%; height: 100%; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr repeat(4, auto); column-gap: clamp(16px, 3cqw, 44px); justify-items: start; }
+.intro[data-layout="spine"] .intro-name { grid-area: 1 / 1 / -1 / 2; align-self: end; writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; max-width: none; line-height: 1; }
+.intro[data-layout="spine"] .intro-badge { grid-area: 1 / 2; align-self: end; margin-left: calc(-1 * var(--pad)); }
+.intro[data-layout="spine"] .intro-nl { grid-area: 2 / 2; }
+.intro[data-layout="spine"] .intro-tag { grid-area: 3 / 2; }
+.intro[data-layout="spine"] .intro-tag--nl { grid-area: 4 / 2; }
+.intro[data-layout="spine"] .acc { grid-area: 5 / 2; }
+.intro[data-layout="spine"] .intro-name.is-arriving { transform-origin: 50% 50%; }
+
+/* Frame: one element a corner; the middle stays clear. */
+.intro[data-layout="frame"] .intro-text { --name-k: 1.3; position: absolute; inset: 6cqh 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="frame"] .intro-lines { width: 100%; height: 100%; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto auto; gap: 0 clamp(16px, 4cqw, 56px); }
+.intro[data-layout="frame"] .intro-badge { grid-area: 1 / 1; align-self: start; justify-self: start; margin: calc(-1 * var(--pad)) 0 0 calc(-1 * var(--pad)); }
+.intro[data-layout="frame"] .acc { grid-area: 1 / 2; align-self: start; justify-self: end; justify-items: end; margin: 0; }
+.intro[data-layout="frame"] .intro-name { grid-area: 2 / 1; align-self: end; max-width: 62cqw; line-height: 1; }
+.intro[data-layout="frame"] .intro-nl { grid-area: 3 / 1; }
+.intro[data-layout="frame"] .intro-tag--nl { grid-area: 3 / 2; margin-top: var(--g-xs); }
+.intro[data-layout="frame"] .intro-tag:not(.intro-tag--nl) { grid-area: 2 / 2; align-self: end; justify-self: end; margin: 0; max-width: 16em; text-align: right; }
+.intro[data-layout="frame"] :is(.intro-tag, .acc).is-arriving { transform-origin: 100% 50%; }
+/* Narrow: the motto stands over the name, left-aligned. */
+@container (max-width: 700px) {
+  .intro[data-layout="frame"] .intro-lines { grid-template-rows: 1fr repeat(4, auto); }
+  .intro[data-layout="frame"] .intro-tag--nl { grid-area: 3 / 1 / 4 / -1; justify-self: start; text-align: left; max-width: none; }
+  .intro[data-layout="frame"] .intro-nl { grid-area: 5 / 1 / 6 / -1; }
+  .intro[data-layout="frame"] .intro-tag:not(.intro-tag--nl) { grid-area: 2 / 1 / 3 / -1; justify-self: start; text-align: left; max-width: none; }
+  .intro[data-layout="frame"] .intro-name { grid-area: 4 / 1 / 5 / -1; max-width: none; }
+}
+
+/* Split: the left half is the flash box at rest; the logo sits dark in it. */
+.intro[data-layout="split"] .intro-text { --logo: min(46cqh, 34cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="split"] .intro-badge { position: absolute; left: 0; top: 0; width: 50cqw; height: 100cqh; padding: 0; display: grid; place-items: center; }
+.intro[data-layout="split"] .intro-badge::before { opacity: 1; }
+.intro[data-layout="split"][data-look="signal"] .intro-text .intro-badge .intro-emblem { background: var(--intro-bg); }
+.intro[data-layout="split"] .intro-lines { position: absolute; left: 55cqw; right: 5cqw; top: 50%; translate: 0 -50%; display: grid; justify-items: start; }
+.intro[data-layout="split"] .intro-name { max-width: 100%; }
+.intro[data-layout="split"] .acc { justify-items: start; }
+@container (max-aspect-ratio: 4 / 5) {
+  .intro[data-layout="split"] .intro-badge { width: 100cqw; height: 46cqh; }
+  .intro[data-layout="split"] .intro-lines { left: 8cqw; right: 8cqw; top: 70cqh; }
+}
+
+/* Seal: a large logo at the centre; the name's white plate crosses it. */
+.intro[data-layout="seal"] .intro-text { --logo: min(56cqh, 72cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; }
+.intro[data-layout="seal"] .intro-badge { position: absolute; left: calc(50% - var(--logo) / 2); top: calc(45cqh - var(--logo) / 2); }
+.intro[data-layout="seal"] .intro-lines { position: absolute; left: 0; right: 0; top: 45cqh; display: grid; justify-items: center; }
+.intro[data-layout="seal"] .intro-name { translate: 0 -50%; padding: 0.1em 0.4em; background: #fff; color: var(--intro-bg); white-space: nowrap; }
+.intro[data-layout="seal"] .intro-name + * { margin-top: calc(var(--logo) / 2 - var(--title) * 1.2); }
+
+/* Bookends: the name spans the top; the motto holds the foot; the logo stands between. */
+.intro[data-layout="bookends"] .intro-text { --logo: min(38cqh, 50cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 4cqh 4cqw calc(var(--foot-y) + 8cqh); display: block; height: auto; padding: 0; translate: none; }
+.intro[data-layout="bookends"] .intro-lines { width: 100%; height: 100%; display: grid; grid-template-rows: auto auto 1fr repeat(3, auto); justify-items: center; }
+.intro[data-layout="bookends"] .intro-name { grid-row: 1; white-space: nowrap; max-width: none; line-height: 1; }
+.intro[data-layout="bookends"] .intro-nl { grid-row: 2; }
+.intro[data-layout="bookends"] .intro-badge { grid-row: 3; place-self: center; }
+.intro[data-layout="bookends"] .intro-tag { grid-row: 4; }
+.intro[data-layout="bookends"] .intro-tag--nl { grid-row: 5; }
+.intro[data-layout="bookends"] .acc { grid-row: 6; }
+
+/* Two on the centred default: logo above, lines centred under it. */
+.intro:is([data-layout="crest"], [data-layout="monument"]) .intro-badge { margin-bottom: var(--g-l); }
+/* Crest: the name keeps its flash box as a white plate. */
+.intro[data-layout="crest"] .intro-name { padding: 0.08em 0.36em; background: #fff; color: var(--intro-bg); }
+/* Monument: a large logo; sizeLayout() sets the name to the logo's width. */
+.intro[data-layout="monument"] .intro-text { --logo: min(34cqh, 60cqw); --pad: calc(var(--logo) * 0.04); --logo-box: calc(var(--logo) + 2 * var(--pad)); }
+.intro[data-layout="monument"] .intro-name { white-space: nowrap; max-width: none; line-height: 1.05; }
+.intro:is([data-layout="seal"], [data-layout="bookends"], [data-layout="crest"], [data-layout="monument"]) .is-arriving { transform-origin: 50% 50%; }
+
+.intro:is([data-layout="echo"], [data-layout="crash"]) .is-arriving { transform-origin: 50% 50%; }
+
+/* Foot: all lines stand in the lower left corner. */
+.intro[data-layout="foot"] .intro-text { --name-k: 1.5; position: absolute; inset: 6cqh 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="foot"] .intro-lines { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; }
+.intro[data-layout="foot"] .intro-badge { margin: 0 0 var(--g-m) calc(-1 * var(--pad)); }
+.intro:is([data-layout="foot"], [data-layout="masthead"], [data-layout="flood"], [data-layout="brick"], [data-layout="eave"], [data-layout="straddle"], [data-layout="counter"], [data-layout="letterhead"]) .acc { justify-items: start; max-width: 100%; }
+.intro:is([data-layout="foot"], [data-layout="masthead"], [data-layout="flood"], [data-layout="brick"], [data-layout="eave"], [data-layout="straddle"], [data-layout="counter"], [data-layout="letterhead"]) .acc-flags { justify-content: flex-start; }
+.intro:is([data-layout="masthead"], [data-layout="flood"])[data-look="signal"] .intro-text .intro-badge:not(.is-flash) .intro-emblem { background: var(--intro-bg); }
+.intro:is([data-layout="flood"]) .intro-lines :is(.acc, .acc .g) { color: var(--intro-bg); }
+/* Masthead: logo and name sit dark in a white band at the top. */
+.intro[data-layout="masthead"] .intro-text { position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="masthead"] .intro-lines { box-sizing: border-box; width: 100%; margin-top: 6cqh; padding-inline: 5cqw; display: grid; grid-template-columns: auto 1fr; column-gap: clamp(12px, 2.4cqw, 32px); justify-items: start; }
+.intro[data-layout="masthead"] .intro-lines::before { content: ""; grid-area: 1 / 1 / 2 / -1; justify-self: stretch; margin-inline: -5cqw; background: #fff; }
+.intro[data-layout="masthead"] .intro-badge { grid-area: 1 / 1; margin-block: 1.6cqh; }
+.intro[data-layout="masthead"] .intro-name { grid-area: 1 / 2; align-self: center; color: var(--intro-bg); white-space: nowrap; }
+/* Every line but the logo and the name spans both columns. */
+.intro[data-layout="masthead"] .intro-lines > :not(.intro-badge, .intro-name) { grid-column: 1 / -1; }
+.intro[data-layout="masthead"] .intro-nl { margin-top: var(--g-m); }
+
+/* Fabled: four free readings of Signal Stim (Tom, 2026-12-14). */
+/* Echo: the name repeats up and down the screen, fading. */
+.intro[data-layout="echo"] .intro-text { --name-k: 1.3; }
+.intro[data-layout="echo"] .intro-name { line-height: 1; white-space: nowrap; max-width: none; text-shadow: 0 0.98em 0 rgb(255 255 255 / 0.16), 0 -0.98em 0 rgb(255 255 255 / 0.16), 0 1.96em 0 rgb(255 255 255 / 0.12), 0 -1.96em 0 rgb(255 255 255 / 0.12), 0 2.94em 0 rgb(255 255 255 / 0.08), 0 -2.94em 0 rgb(255 255 255 / 0.08), 0 3.92em 0 rgb(255 255 255 / 0.04), 0 -3.92em 0 rgb(255 255 255 / 0.04); }
+/* Crash: the name runs past both edges and inverts the logo it crosses. */
+.intro[data-layout="crash"] .intro-text { --logo: min(50cqh, 60cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; }
+.intro[data-layout="crash"] .intro-badge { position: absolute; left: calc(50% - var(--logo) / 2); top: calc(40cqh - var(--logo) / 2); }
+.intro[data-layout="crash"] .intro-lines { position: absolute; inset: 0 0 calc(var(--foot-y) + 9cqh); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.intro[data-layout="crash"] .intro-name { position: absolute; left: 50%; top: 40cqh; translate: -50% -50%; white-space: nowrap; max-width: none; line-height: 1; mix-blend-mode: difference; }
+/* Flood: the toy's ink fills the screen; every part is dark. */
+.intro[data-layout="flood"] .intro-text { --name-k: 1.6; --logo: min(70cqh, 60cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; overflow: hidden; background: var(--ink); color: var(--intro-bg); text-align: left; }
+.intro[data-layout="flood"] .intro-lines { position: absolute; inset: 6cqh 5cqw; display: flex; flex-direction: column; align-items: flex-start; }
+.intro[data-layout="flood"] .intro-badge { position: absolute; right: -8cqw; bottom: -12cqh; margin: 0; }
+.intro[data-layout="flood"] .intro-name { line-height: 1; max-width: 100%; }
+
+/* Trad: the centred column, refreshed (Tom, 2026-12-14). */
+/* Signoff: the lines lead; the logo signs below them. */
+.intro[data-layout="signoff"] .intro-text { --name-k: 1.3; --logo: clamp(64px, min(20cqw, 12cqh), 108px); --pad: calc(var(--logo) * 0.16); --logo-box: calc(var(--logo) + 2 * var(--pad)); }
+.intro[data-layout="signoff"] .intro-badge { order: 9; margin: var(--g-m) 0 0; }
+/* Watermark: a ghost of the logo fills the screen behind the column. */
+:is(.intro[data-layout="watermark"], .intro[data-layout="pattern"]) .intro-text { position: relative; }
+.intro[data-layout="watermark"] .intro-text::before { content: ""; position: absolute; left: 50%; top: var(--origin); width: min(150cqh, 150cqw); aspect-ratio: 1; translate: -50% -50%; background: var(--ink, #fff); opacity: 0.13; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; pointer-events: none; }
+/* Twin: the Dutch name is the name's outlined double, at the same size. */
+.intro[data-layout="twin"][data-look] .intro-nl { margin-top: 0.02em; max-width: 92cqw; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: calc(var(--title) * var(--copy-k, 1) * var(--name-k, 1)); font-weight: 800; line-height: 1.1; letter-spacing: var(--track-display, -0.02em); word-spacing: -0.22em; text-transform: uppercase; color: transparent; -webkit-text-stroke: max(1px, 0.016em) #fff; opacity: 1; }
+.intro[data-layout="twin"][data-look] .intro-nl .ipa { display: block; margin-top: var(--g-s); font: 400 calc(var(--copy) * var(--copy-k, 1)) / 1.3 var(--sans, "B612", sans-serif); letter-spacing: 0.01em; word-spacing: normal; text-transform: none; color: #fff; -webkit-text-stroke: 0; opacity: 0.6; }
+.intro:is([data-layout="signoff"], [data-layout="watermark"], [data-layout="twin"], [data-layout="flag"], [data-layout="pillars"], [data-layout="pattern"], [data-layout="coin"]) .is-arriving { transform-origin: 50% 50%; }
+
+/* Brick: every line is set to the name's width; intro.ts fits the sizes. */
+.intro[data-layout="brick"] .intro-lines { width: var(--brick, min(72cqw, 110cqh)); display: grid; justify-items: start; text-align: left; }
+.intro[data-layout="brick"] .intro-lines > :is(.intro-name, .intro-nl, .intro-tag) { max-width: none; white-space: nowrap; line-height: 1.12; }
+.intro[data-layout="brick"] .intro-nl { margin-top: 0.12em; opacity: 1; }
+.intro[data-layout="brick"] .intro-tag { margin-top: 0.3em; }
+.intro[data-layout="brick"] .intro-tag--nl { margin-top: 0.14em; }
+.intro[data-layout="brick"] .acc { margin-top: 0.9em; }
+/* Eave: the name spans the screen and hangs off the top edge. */
+.intro[data-layout="eave"] .intro-text { position: absolute; inset: 0 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="eave"] .intro-lines { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; }
+.intro[data-layout="eave"] .intro-name { order: -1; margin-top: -0.25em; max-width: none; white-space: nowrap; line-height: 1; }
+.intro[data-layout="eave"] .intro-badge { margin: auto 0 var(--g-m) calc(-1 * var(--pad)); }
+/* Straddle: the name crosses the edge of the white logo box and inverts on it. */
+.intro[data-layout="straddle"] .intro-text { --logo: min(38cqh, 28cqw); --pad: calc(var(--logo) * 0.2); --logo-box: calc(var(--logo) + 2 * var(--pad)); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="straddle"] .intro-badge { position: absolute; left: 7cqw; top: calc(46cqh - var(--logo-box) / 2); margin: 0; }
+.intro[data-layout="straddle"] .intro-badge::before { opacity: 1; }
+.intro[data-layout="straddle"] .intro-lines { position: absolute; left: calc(10cqw + var(--logo-box)); right: 5cqw; top: 46cqh; display: grid; justify-items: start; }
+.intro[data-layout="straddle"] .intro-name { margin: 0 0 -0.42em calc(var(--logo-box) * -0.16 - 3cqw); translate: 0 -50%; max-width: none; white-space: nowrap; line-height: 1; mix-blend-mode: difference; }
+/* Counter: the logo holds the upper right; the lines hold the lower left. */
+.intro[data-layout="counter"] .intro-text { --name-k: 1.4; --logo: min(44cqh, 40cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="counter"] .intro-badge { position: absolute; right: 6cqw; top: 7cqh; margin: 0; }
+.intro[data-layout="counter"] .intro-lines { position: absolute; left: 5cqw; right: 5cqw; bottom: calc(var(--foot-y) + 9cqh); display: flex; flex-direction: column; align-items: flex-start; }
+.intro[data-layout="counter"] .intro-name { max-width: 100%; line-height: 1; }
+/* Letterhead: the name sits dark in a white band at the top; the logo fills the lower right. */
+.intro[data-layout="letterhead"] .intro-text { --name-k: 1.3; --logo: min(74cqh, 60cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; overflow: hidden; text-align: left; }
+.intro[data-layout="letterhead"] .intro-badge { position: absolute; right: -7cqw; bottom: -12cqh; margin: 0; }
+.intro[data-layout="letterhead"] .intro-lines { position: absolute; inset: 7cqh 0 auto; display: grid; justify-items: start; }
+.intro[data-layout="letterhead"] .intro-name { justify-self: stretch; box-sizing: border-box; max-width: none; padding: 0.16em 5cqw; background: #fff; color: var(--intro-bg); }
+.intro[data-layout="letterhead"] .intro-lines > :not(.intro-name) { margin-left: 5cqw; }
+.intro[data-layout="letterhead"] .intro-nl { margin-top: var(--g-m); }
+
+/* Flag: three bands fill the screen: ink with the logo, white with the name, dark with the lines. */
+.intro[data-layout="flag"] .intro-text { --name-k: 1.3; --logo: min(26cqh, 40cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; }
+.intro[data-layout="flag"] .intro-lines { position: absolute; inset: 0; display: grid; grid-template-rows: 40cqh; grid-auto-rows: auto; align-content: start; justify-items: center; }
+.intro[data-layout="flag"] .intro-badge { place-self: stretch; margin: 0; background: var(--ink, #fff); }
+.intro[data-layout="flag"] .intro-name { justify-self: stretch; box-sizing: border-box; max-width: none; padding: 0.16em 16px; background: #fff; color: var(--intro-bg); text-align: center; }
+.intro[data-layout="flag"] .intro-nl { margin-top: var(--g-m); }
+.intro:is([data-layout="straddle"], [data-layout="flag"])[data-look="signal"] .intro-text .intro-badge:not(.is-flash) .intro-emblem { background: var(--intro-bg); }
+/* Pillars: the name stretches into tall columns and inverts the logo it crosses. */
+.intro[data-layout="pillars"] .intro-text { --logo: min(30cqh, 44cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; }
+.intro[data-layout="pillars"] .intro-badge { position: absolute; left: calc(50% - var(--logo) / 2); top: calc(33cqh - var(--logo) / 2); margin: 0; }
+.intro[data-layout="pillars"] .intro-lines { position: absolute; inset: 0 0 calc(var(--foot-y) + 9cqh); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.intro[data-layout="pillars"] .intro-name { position: absolute; left: 50%; top: 33cqh; translate: -50% -50%; scale: 1 var(--stretch, 4); max-width: none; white-space: nowrap; line-height: 0.74; mix-blend-mode: difference; }
+/* Pattern: the logo repeats as wallpaper round a clear centre. */
+.intro[data-layout="pattern"] .intro-text::before { content: ""; position: absolute; inset: 0; background: var(--ink, #fff); opacity: 0.5; mask: var(--emblem) 0 0 / 11cqh 11cqh round, radial-gradient(ellipse 50cqw 46cqh at 50% 46%, transparent 64%, #000 100%); mask-mode: luminance, alpha; mask-composite: intersect; pointer-events: none; }
+/* Coin: the two names run round the logo; intro.ts draws the ring. */
+.intro[data-layout="coin"] .intro-text { --coin: min(60cqh, 84cqw); --logo: calc(var(--coin) * 0.46); --pad: 0px; --logo-box: var(--logo); }
+.intro[data-layout="coin"] .intro-lines { display: grid; justify-items: center; }
+.intro[data-layout="coin"] .intro-badge { grid-area: 1 / 1; place-self: center; margin: 0; }
+.intro[data-layout="coin"] .intro-name { grid-area: 1 / 1; place-self: center; width: var(--coin); height: var(--coin); max-width: none; font-size: 0; line-height: 0; }
+.intro[data-layout="coin"] .intro-name svg { display: block; width: 100%; height: 100%; overflow: visible; fill: #fff; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-weight: 800; }
+.intro[data-layout="coin"] .intro-nl { margin-top: var(--g-s); font-size: 0; }
+.intro[data-layout="coin"] .intro-nl .ipa { font-size: calc(var(--copy) * var(--copy-k, 1)); }
+
+/* Batch 3 (Tom, 2026-12-14): open by ?introlayout only. */
+/* Podium: the logo's white box stands on the name's white plate. */
+.intro[data-layout="podium"] .intro-badge::before { opacity: 1; }
+.intro[data-layout="podium"] .intro-name { padding: 0.08em 0.5em; background: #fff; color: var(--intro-bg); }
+.intro[data-layout="podium"] .intro-nl { margin-top: var(--g-m); }
+.intro:is([data-layout="podium"])[data-look="signal"] .intro-text .intro-badge:not(.is-flash) .intro-emblem { background: var(--intro-bg); }
+/* Overlap: the name crosses the foot of a large logo and inverts it. */
+.intro[data-layout="overlap"] .intro-text { --name-k: 1.3; --logo: min(36cqh, 56cqw); --pad: 0px; --logo-box: var(--logo); }
+.intro[data-layout="overlap"] .intro-name { margin-top: calc(var(--logo) * -0.34); line-height: 1; mix-blend-mode: difference; }
+.intro[data-layout="overlap"] .intro-nl { margin-top: var(--g-m); }
+/* Swap: the name takes the toy's ink; the logo goes white. */
+.intro[data-layout="swap"] .intro-text { --name-k: 1.25; }
+.intro[data-layout="swap"] .intro-name { background: var(--ink, #fff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.intro:is([data-layout="swap"])[data-look="signal"] .intro-text .intro-badge:not(.is-flash) .intro-emblem { background: #fff; }
+.intro:is([data-layout="podium"], [data-layout="overlap"], [data-layout="swap"], [data-layout="board"], [data-layout="horizon"], [data-layout="spread"], [data-layout="tape"], [data-layout="flip"], [data-layout="raster"]) .is-arriving { transform-origin: 50% 50%; }
+
+/* Board: each letter of the name sits in its own white box; a word's first box takes the ink. */
+.intro[data-layout="board"] .intro-name { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.1em 0.36em; max-width: 94cqw; line-height: 1; letter-spacing: 0; }
+.intro[data-layout="board"] .intro-w { display: flex; gap: 0.07em; }
+.intro[data-layout="board"] .intro-ch { display: grid; place-items: center; width: 0.8em; height: 1.14em; background: #fff; color: var(--intro-bg); }
+.intro[data-layout="board"] .intro-w > .intro-ch:first-child { background: var(--ink, #fff); }
+/* Starboard: all lines stand in the lower right corner. */
+.intro[data-layout="starboard"] .intro-text { --name-k: 1.5; position: absolute; inset: 6cqh 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; text-align: right; }
+.intro[data-layout="starboard"] .intro-lines { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; }
+.intro[data-layout="starboard"] .intro-badge { margin: 0 calc(-1 * var(--pad)) var(--g-m) 0; }
+.intro[data-layout="starboard"] .acc { justify-items: end; max-width: 100%; }
+.intro[data-layout="starboard"] .acc-flags { justify-content: flex-end; }
+.intro[data-layout="starboard"] .is-arriving { transform-origin: 100% 50%; }
+/* Horizon: ink fills the top; the logo sits on its edge, dark above and ink below. */
+.intro[data-layout="horizon"] .intro-text { --name-k: 1.1; --logo: min(40cqh, 56cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; }
+.intro[data-layout="horizon"] .intro-text::before { content: ""; position: absolute; inset: 0 0 auto; height: 40cqh; background: var(--ink, #fff); }
+.intro[data-layout="horizon"] .intro-badge { position: absolute; left: calc(50% - var(--logo) / 2); top: calc(40cqh - var(--logo) / 2); margin: 0; }
+.intro:is([data-layout="horizon"])[data-look="signal"] .intro-text .intro-badge:not(.is-flash) .intro-emblem { background: linear-gradient(var(--intro-bg), var(--intro-bg)) top / 100% 50% no-repeat, var(--ink, #fff); }
+.intro[data-layout="horizon"] .intro-lines { position: absolute; left: 0; right: 0; top: calc(40cqh + var(--logo) / 2 + var(--g-m)); display: grid; justify-items: center; }
+/* Spread: the name's letters span the top edge to edge; the Dutch name spans the foot. */
+.intro[data-layout="spread"] .intro-text { --logo: min(40cqh, 50cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 5cqh 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; }
+.intro[data-layout="spread"] .intro-lines { width: 100%; height: 100%; display: grid; grid-template-rows: auto 1fr repeat(4, auto); justify-items: center; }
+.intro[data-layout="spread"] :is(.intro-name, .intro-nl) { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: space-between; max-width: none; line-height: 1; }
+.intro[data-layout="spread"] .intro-w { display: contents; }
+.intro[data-layout="spread"] .intro-w + .intro-w::before { content: ""; width: 0.35em; }
+.intro[data-layout="spread"] .intro-name { grid-row: 1; }
+.intro[data-layout="spread"] .intro-badge { grid-row: 2; place-self: center; margin: 0; }
+.intro[data-layout="spread"] .intro-tag { grid-row: 3; }
+.intro[data-layout="spread"] .intro-tag--nl { grid-row: 4; }
+.intro[data-layout="spread"][data-look] .intro-nl { grid-row: 5; margin-top: var(--g-m); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: calc(var(--title) * var(--copy-k, 1) * 0.5); font-weight: 800; text-transform: uppercase; opacity: 0.72; }
+.intro[data-layout="spread"][data-look] .intro-nl .ipa { flex: 0 0 100%; text-align: center; display: block; margin-top: var(--g-s); font: 400 calc(var(--copy) * var(--copy-k, 1)) / 1.3 var(--sans, "B612", sans-serif); letter-spacing: 0.01em; word-spacing: normal; text-transform: none; }
+.intro[data-layout="spread"] .acc { grid-row: 6; }
+/* Tab: the name sits dark in a white tab that runs in from the left edge. */
+.intro[data-layout="tab"] .intro-text { --name-k: 1.4; position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="tab"] .intro-lines { position: absolute; left: 0; right: 5cqw; top: 50%; translate: 0 -50%; display: grid; justify-items: start; }
+.intro[data-layout="tab"] .intro-badge { margin: 0 0 var(--g-m) calc(5cqw - var(--pad)); }
+.intro[data-layout="tab"] .intro-name { max-width: 100%; padding: 0.12em 0.5em 0.12em 5cqw; background: #fff; color: var(--intro-bg); }
+.intro[data-layout="tab"] .intro-lines > :not(.intro-name, .intro-badge) { margin-left: 5cqw; }
+.intro[data-layout="tab"] .intro-nl { margin-top: var(--g-m); }
+.intro:is([data-layout="tab"], [data-layout="quad"]) .acc { justify-items: start; max-width: 100%; }
+.intro:is([data-layout="tab"], [data-layout="quad"]) .acc-flags { justify-content: flex-start; }
+
+/* Tape: the two names run as full-width tapes, one character a step, in opposite ways. */
+.intro[data-layout="tape"] .intro-text { padding-inline: 0; }
+/* The column clips the tapes, so their length never shrinks the copy. */
+.intro[data-layout="tape"] .intro-lines { justify-self: stretch; display: grid; justify-items: center; }
+.intro[data-layout="tape"] .intro-badge { margin-bottom: var(--g-m); }
+.intro[data-layout="tape"] :is(.intro-name, .intro-nl) { justify-self: stretch; max-width: none; margin-top: 0; overflow: hidden; font-size: 0; line-height: 0; color: var(--intro-bg); opacity: 1; }
+.intro[data-layout="tape"] .intro-name { background: #fff; }
+.intro[data-layout="tape"] .intro-nl { background: var(--ink, #fff); }
+.intro[data-layout="tape"] :is(.intro-name, .intro-nl)::before { content: attr(data-tape); display: block; width: max-content; padding: 0.24em 0; font: 800 calc(var(--title) * 0.8) / 1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0; word-spacing: 0; white-space: pre; animation: intro-tape calc(var(--n) * 0.1s) steps(var(--n)) infinite; }
+.intro[data-layout="tape"] .intro-nl::before { font-size: calc(var(--title) * 0.5); animation-direction: reverse; }
+@keyframes intro-tape { to { translate: calc(var(--n) * -1ch) 0; } }
+/* Flip: one line holds both names and cuts from one to the other. */
+.intro[data-layout="flip"] .intro-lines { display: grid; justify-items: center; animation: intro-flip 1.6s linear infinite; }
+.intro[data-layout="flip"] .intro-name { grid-area: 1 / 1; visibility: var(--en, visible); }
+.intro[data-layout="flip"][data-look] .intro-nl { grid-area: 1 / 1; margin-top: 0; max-width: 92cqw; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: calc(var(--title) * var(--copy-k, 1) * var(--name-k, 1)); font-weight: 800; line-height: 1.12; letter-spacing: var(--track-display, -0.02em); word-spacing: -0.22em; text-transform: uppercase; opacity: 1; visibility: var(--nl, hidden); }
+.intro[data-layout="flip"][data-look] .intro-nl .ipa { display: block; margin-top: var(--g-s); font: 400 calc(var(--copy) * var(--copy-k, 1)) / 1.3 var(--sans, "B612", sans-serif); letter-spacing: 0.01em; word-spacing: normal; text-transform: none; opacity: 0.6; }
+/* An unregistered property cuts at the half of each span: no fade. */
+@keyframes intro-flip { 0%, 100% { --en: visible; --nl: hidden; } 50% { --en: hidden; --nl: visible; } }
+/* Quad: four logos in four colour sets fill one square. */
+.intro[data-layout="quad"] .intro-text { --logo: min(62cqh, 42cqw); --pad: 0px; --logo-box: var(--logo); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="quad"] .intro-badge { position: absolute; left: 6cqw; top: calc(47cqh - var(--logo) / 2); margin: 0; background: linear-gradient(#fff, #fff) 0 0 / 50% 50% no-repeat, linear-gradient(var(--intro-bg), var(--intro-bg)) 100% 100% / 50% 50% no-repeat, var(--ink, #fff); }
+.intro[data-layout="quad"] .intro-emblem { mask: var(--emblem) 10.94% 10.94% / 36% 36% no-repeat, var(--emblem) 89.06% 10.94% / 36% 36% no-repeat, var(--emblem) 10.94% 89.06% / 36% 36% no-repeat, var(--emblem) 89.06% 89.06% / 36% 36% no-repeat; mask-mode: luminance; }
+.intro:is([data-layout="quad"])[data-look="signal"] .intro-text .intro-badge:not(.is-flash) .intro-emblem { background: linear-gradient(var(--intro-bg), var(--intro-bg)) top / 100% 50% no-repeat, linear-gradient(var(--intro-bg), var(--intro-bg)) left / 50% 100% no-repeat, var(--ink, #fff); }
+.intro[data-layout="quad"] .intro-lines { position: absolute; left: calc(11cqw + var(--logo)); right: 5cqw; top: 47cqh; translate: 0 -50%; display: grid; justify-items: start; }
+.intro[data-layout="quad"] .intro-name { max-width: none; white-space: nowrap; line-height: 1.05; }
+/* Raster: scan lines cut the name and the logo; the name's lines step down. */
+.intro[data-layout="raster"] .intro-text { --name-k: 1.5; --logo: clamp(96px, min(34cqw, 24cqh), 220px); --pad: calc(var(--logo) * 0.16); --logo-box: calc(var(--logo) + 2 * var(--pad)); }
+.intro[data-layout="raster"] .intro-name { background: repeating-linear-gradient(#fff 0 0.05em, transparent 0 0.09em); -webkit-background-clip: text; background-clip: text; color: transparent; animation: intro-raster 0.4s steps(3) infinite; }
+.intro[data-layout="raster"] .intro-emblem { mask: var(--emblem) center / contain no-repeat, repeating-linear-gradient(#000 0 5px, transparent 0 9px); mask-mode: luminance, alpha; mask-composite: intersect; }
+@keyframes intro-raster { to { background-position: 0 0.09em; } }
+
+/* The test strip (?introlayout): toy, layout, Bare, Start. */
+.intro-test { pointer-events: auto; position: absolute; top: 10px; left: 50%; translate: -50% 0; z-index: 9; display: flex; align-items: center; gap: 18px; padding: 4px 8px; white-space: nowrap; background: oklch(0.14 0.01 275 / 0.92); border: 1px solid oklch(1 0 0 / 0.28); font: 800 11px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.04em; text-transform: uppercase; color: #fff; }
+.intro-test[hidden] { display: none; }
+/* A menu button keeps its name and arrow on one line. */
+.intro-test button span { display: inline; }
+/* The layout picker: thumbs by group, outside the intro. */
+.intro-pick { position: fixed; top: 44px; left: 50%; translate: -50% 0; z-index: 101; box-sizing: border-box; width: min(94vw, 780px); max-height: calc(100vh - 56px); overflow: auto; padding: 4px 10px 10px; background: oklch(0.14 0.01 275 / 0.96); border: 1px solid oklch(1 0 0 / 0.28); color: #fff; font: 800 10px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; }
+.intro-pick h6 { margin: 10px 0 6px; font: inherit; opacity: 0.55; }
+.intro-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, 120px); gap: 6px; }
+.intro-pick-cell { display: grid; gap: 4px; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; text-align: left; cursor: pointer; }
+.intro-pick-cell > span { position: relative; display: block; width: 120px; height: 75px; overflow: hidden; background: oklch(0.1 0.02 275); outline: 1px solid oklch(1 0 0 / 0.16); outline-offset: -1px; }
+.intro-pick-cell > b { justify-self: start; padding: 3px 4px; font-weight: 800; }
+.intro-pick-cell:hover > b, .intro-pick-cell[aria-current] > b { background: #fff; color: oklch(0.14 0.01 275); }
+.intro-pick-cell:hover > span, .intro-pick-cell[aria-current] > span, .intro-pick-cell:focus-visible > span { outline: 2px solid #fff; outline-offset: -2px; }
+.intro-pick-cell:focus-visible { outline: none; }
+/* A flash has no still to show. */
+.intro-pick-cell.is-plain > span { display: none; }
+/* A thumb: a still intro of its own size, with no glass. */
+.intro.intro-thumb { position: absolute; inset: 0 auto auto 0; z-index: 0; width: 960px; height: 600px; transform-origin: 0 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.intro-thumb::before, .intro-thumb::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* A thumb's motion jumps to its end, so it draws once. */
+.intro-thumb *, .intro-thumb *::before, .intro-thumb *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+.intro-test span { display: flex; align-items: center; gap: 4px; }
+.intro-test b { min-width: 9ch; text-align: center; font-weight: 800; }
+.intro-test i { font-style: normal; opacity: 0.55; }
+.intro-test button { padding: 5px 7px; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
+.intro-test button:hover, .intro-test button[aria-pressed="true"] { background: #fff; color: oklch(0.14 0.01 275); }
+.intro-test button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* Batch 4 (Tom, 2026-12-14): animated, open by ?introlayout only. */
+.intro:is([data-layout="live"], [data-layout="flap"], [data-layout="lens"], [data-layout="scanner"], [data-layout="slice"], [data-layout="trail"]) .is-arriving { transform-origin: 50% 50%; }
+/* Live: the toy's menu icon plays in full colour in place of the logo. */
+.intro[data-layout="live"] .intro-text { --name-k: 1.2; --logo: min(46cqh, 62cqw); --pad: 0px; --logo-box: var(--logo); }
+.intro-live { position: absolute; inset: 0; display: block; --bg: var(--intro-bg); }
+.intro-live .obj, .intro-live svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.intro-badge.is-flash .intro-live { visibility: hidden; }
+.intro.has-live .intro-badge:not(.is-flash) .intro-emblem { visibility: hidden; }
+/* Flap: a letter box turns to ink while its glyphs run. */
+.intro[data-layout="flap"] .intro-name { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.1em 0.36em; max-width: 94cqw; line-height: 1; letter-spacing: 0; }
+.intro[data-layout="flap"] .intro-w { display: flex; gap: 0.07em; }
+.intro[data-layout="flap"] .intro-ch { display: grid; place-items: center; width: 0.8em; height: 1.14em; background: #fff; color: var(--intro-bg); }
+.intro[data-layout="flap"] .intro-ch { pointer-events: auto; }
+.intro[data-layout="flap"] .intro-ch.is-spin { background: var(--ink, #fff); }
+/* Lens: the white box rests behind the logo until the pointer takes it. */
+.intro[data-layout="lens"] .intro-text { --name-k: 1.35; }
+.intro[data-layout="lens"]:not(.is-lens) .intro-badge::before { opacity: 1; }
+.intro[data-layout="lens"]:not(.is-lens)[data-look="signal"] .intro-text .intro-badge:not(.is-flash) .intro-emblem { background: var(--intro-bg); }
+.intro-lens { position: absolute; left: 0; top: 0; z-index: 2; width: min(24cqh, 32cqw); aspect-ratio: 1; background: #fff; mix-blend-mode: difference; pointer-events: none; visibility: hidden; }
+.intro.is-lens .intro-lens { visibility: visible; }
+/* Scanner: 27 steps a pass, 5 steps a second. */
+.intro[data-layout="scanner"] .intro-text { --name-k: 1.35; }
+.intro-sweep { position: absolute; left: 0; right: 0; top: 0; z-index: 2; height: 8cqh; background: #fff; mix-blend-mode: difference; pointer-events: none; translate: 0 -8cqh; animation: intro-sweep 5.4s steps(27) infinite; }
+@keyframes intro-sweep { to { translate: 0 100cqh; } }
+/* Slice: three cuts of the name stand apart; the middle cut takes the ink. */
+.intro:is([data-layout="slice"], [data-layout="trail"]) .intro-name { position: relative; isolation: isolate; color: transparent; }
+.intro-cut { position: absolute; inset: 0; color: #fff; pointer-events: none; }
+.intro[data-layout="slice"] .intro-text { --name-k: 1.6; }
+.intro[data-layout="slice"] .intro-name { --sx: 0.2em; line-height: 1; }
+.intro[data-layout="slice"] .intro-cut:nth-of-type(1) { clip-path: inset(0 -100vw 58% -100vw); translate: calc(var(--sx) * -1) 0; animation: intro-cut-a 0.5s steps(5) 0.25s backwards; }
+.intro[data-layout="slice"] .intro-cut:nth-of-type(2) { clip-path: inset(42% -100vw 40% -100vw); translate: var(--sx) 0; background: var(--ink, #fff); -webkit-background-clip: text; background-clip: text; color: transparent; animation: intro-cut-b 0.5s steps(5) 0.35s backwards; }
+.intro[data-layout="slice"] .intro-cut:nth-of-type(3) { clip-path: inset(60% -100vw 0 -100vw); translate: calc(var(--sx) * -0.5) 0; animation: intro-cut-a 0.5s steps(5) 0.45s backwards; }
+@keyframes intro-cut-a { from { translate: -60cqw 0; } }
+@keyframes intro-cut-b { from { translate: 60cqw 0; } }
+/* Trail: outlined copies of the name fan out behind the solid one. */
+.intro[data-layout="trail"] .intro-text { --name-k: 1.4; }
+.intro[data-layout="trail"] .intro-name { --ex: 6px; --ey: 6px; }
+.intro[data-layout="trail"] .intro-cut { z-index: calc(-1 * var(--k)); translate: calc(var(--ex) * var(--k)) calc(var(--ey) * var(--k)); color: transparent; -webkit-text-stroke: 1px rgb(255 255 255 / calc(0.85 - var(--k) * 0.16)); }
+.intro[data-layout="trail"] .intro-cut:nth-of-type(1) { color: #fff; -webkit-text-stroke: 0; }
+/* Teletype: the name types in, one key a step; each line then cuts in. */
+.intro[data-layout="teletype"] .intro-text { --name-k: 1.3; position: absolute; inset: 6cqh 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; text-align: left; }
+.intro[data-layout="teletype"] .intro-lines { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; }
+.intro[data-layout="teletype"] .intro-badge { margin: 0 0 var(--g-m) calc(-1 * var(--pad)); }
+.intro[data-layout="teletype"] .intro-name { max-width: 100%; line-height: 1.05; letter-spacing: 0; word-spacing: 0; }
+.intro[data-layout="teletype"] .intro-w { display: inline-block; margin-right: 0.5em; }
+/* The keys start when the intro opens its lines. */
+.intro[data-layout="teletype"] .intro-ch { opacity: 0; }
+.intro[data-layout="teletype"] .is-lines .intro-ch { animation: intro-key 0s linear calc(0.2s + var(--i) * 0.07s) forwards; }
+.intro[data-layout="teletype"] .is-lines .intro-name::after { content: ""; display: inline-block; width: 0.5em; height: 0.82em; margin-left: -0.42em; vertical-align: -0.04em; background: var(--ink, #fff); visibility: hidden; animation: intro-line 0s linear calc(0.2s + var(--n) * 0.07s) forwards, intro-blink 1s steps(1) infinite; }
+.intro[data-layout="teletype"] .intro-lines > :not(.intro-name, .intro-badge) { visibility: hidden; }
+.intro[data-layout="teletype"] .is-lines .intro-lines > :not(.intro-name, .intro-badge), .intro[data-layout="teletype"] .intro-lines.is-lines > :not(.intro-name, .intro-badge) { animation: intro-line 0s linear calc(0.4s + var(--n) * 0.07s + var(--k) * 0.18s) forwards; }
+.intro[data-layout="teletype"] .acc { justify-items: start; max-width: 100%; }
+.intro[data-layout="teletype"] .acc-flags { justify-content: flex-start; }
+@keyframes intro-key { to { opacity: 1; } }
+@keyframes intro-line { to { visibility: visible; } }
+@keyframes intro-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .intro[data-layout="teletype"] .intro-ch, .intro[data-layout="teletype"] .intro-name::after, .intro[data-layout="teletype"] .intro-lines > :not(.intro-name, .intro-badge), .intro[data-layout="slice"] .intro-cut { animation: none; opacity: 1; visibility: visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro[data-layout="tape"] :is(.intro-name, .intro-nl)::before, .intro[data-layout="flip"] .intro-lines, .intro[data-layout="raster"] .intro-name { animation: none; }
+  .intro[data-layout="flip"][data-look] .intro-nl { grid-area: auto; visibility: visible; }
+}
 
 @keyframes intro-failsafe { to { opacity: 0; visibility: hidden; } }
 

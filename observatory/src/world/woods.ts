@@ -410,7 +410,7 @@ function pineInTime(): Promise<Pine> {
 // The page then starts without them.
 async function grow(): Promise<Woods | null> {
   stage('build');
-  const step = buildSteps(2);
+  const step = buildSteps(2, ['Fetching the pines', 'Planting the woods']);
   try {
     const pine = step(await pineInTime());
     return step(buildWoods(pine));

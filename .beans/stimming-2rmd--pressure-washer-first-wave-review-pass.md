@@ -4,8 +4,10 @@ title: 'Pressure washer: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:washer
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-14T00:54:06Z
+updated_at: 2026-12-14T20:07:46Z
 parent: stimming-e74b
 ---
 
@@ -51,5 +53,17 @@ Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Trop
 - [ ] Reference photos: teak yacht decks
 - [x] PBR pass: planks, caulking, kingplank
 - [ ] Hidden picture: ask Tom
-- [ ] Grime that fits a deck
+- [x] Grime that fits a deck
 - [ ] Tom signs off Boat deck
+
+## Pool rebuild
+
+- [x] Reference photos: drained mosaic pools
+- [x] PBR pass: tile tilt glints, blend drifts, midday light
+- [x] Grime that fits a drained pool
+- [x] Tom signs off Pool (2026-12-14: 'Pool is good')
+
+## New menu icon
+
+- [x] Tom picks D of washer-3 (2026-12-14: "lets do D"); live module, emblem, picks.json
+- [ ] Static menu icon: Tom runs tools/iconstatic.mjs

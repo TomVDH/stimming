@@ -1,6 +1,6 @@
 // Whiteout GLSL: the static surface march, the haze, the light pass, the snow, the final grade.
 // Constants from world.js go into the source as literals.
-import { HUT, HUT_ANG, DOOR, WIN, LAMP_LOCAL, LAMP, LAMP_DIR, WALL_N, WALL_D, MAST, GUYS, WIND, MOON } from './world.js';
+import { HUT, HUT_ANG, DOOR, WIN, LAMP_LOCAL, LAMP, LAMP_DIR, WALL_N, WALL_D, WIN_C, MAST, GUYS, WIND, MOON } from './world.js';
 import { GRADE } from '../shared/grade.js';
 import { FLARE } from '../shared/flare.js';
 import { PRECIPFIELD, PF_SNOW, pfFloat } from '../shared/precipfield.js';
@@ -27,6 +27,7 @@ const float WX = ${f(WIN.x)}, WHW = ${f(WIN.hw)}, WY0 = ${f(WIN.y0)}, WY1 = ${f(
 const vec3 LAMPL = ${v3(LAMP_LOCAL)};
 const vec3 LAMP = ${v3(LAMP)};
 const vec3 LAMP_DIR = ${v3(LAMP_DIR)};
+const vec3 WINC = ${v3(WIN_C)};
 const vec3 WALL_N = ${v3(WALL_N)};
 const float WALL_D = ${f(WALL_D)};
 const vec3 MAST = vec3(${f(MAST.x)}, ${f(MAST.h)}, ${f(MAST.z)});
@@ -51,6 +52,8 @@ float lampBeam(vec3 l) {
 }
 // The lamp lights only the side in front of the door wall.
 float lampFront(vec3 p) { return smoothstep(0.0, 0.1, dot(p, WALL_N) + WALL_D); }
+// The room light leaves the window in a broad lobe; 0.27 m2 of glass.
+float winBeam(vec3 l) { float c = max(dot(l, WALL_N), 0.0); return c * c * 0.27; }
 // Henyey-Greenstein, normalised over the sphere.
 `;
 
@@ -95,9 +98,43 @@ float groundH(vec2 xz) {
   return h;
 }
 
-// Distance and material: 0 snow, 1 wall, 2 roof, 3 door, 4 window, 5 hood, 6 glass, 7 skid, 8 mast.
+// One spruce: a tiered cone on the ground, its trunk hidden in snow.
+float spruce(vec3 p, float h, float r) {
+  float y = clamp(p.y / h, 0.0, 1.0);
+  // Each tier flares out at its foot, like branches heavy with snow.
+  float u = fract(p.y / max(h * 0.13, 0.6));
+  float tier = 0.8 + 0.2 * u * u;
+  // Ragged edges: branches stick out by different lengths round the trunk.
+  float a = atan(p.z, p.x);
+  float rag = 0.85 + 0.15 * sin(a * 7.0 + p.y * 3.1) * sin(a * 3.0 - p.y * 1.7);
+  float rad = r * (1.0 - y) * tier * rag;
+  return max(length(p.xz) - rad, max(-p.y, p.y - h)) * 0.55;
+}
+// The treeline: three bands of spruce far behind the hut, each sparser and taller.
+float treeline(vec3 p, float z0, float cw, float hMin, float hVar, float seed) {
+  float d = 1e9;
+  float c0 = floor(p.x / cw);
+  for (int k = -1; k <= 1; k++) {
+    float c = c0 + float(k);
+    float h1 = hash3(vec3(c, seed, 1.7)), h2 = hash3(vec3(c, seed, 4.3)), h3 = hash3(vec3(c, seed, 8.9));
+    // Gaps in the line: about one cell in five stands empty.
+    if (h3 < 0.2) continue;
+    vec2 base = vec2((c + 0.2 + 0.6 * h1) * cw, z0 + (h2 - 0.5) * cw * 2.5);
+    float h = hMin + hVar * h2 * h3;
+    vec3 q = vec3(p.x - base.x, p.y - groundH(base) + 0.3, p.z - base.y);
+    d = min(d, spruce(q, h, h * (0.2 + 0.06 * h1)));
+  }
+  return d;
+}
+
+// Distance and material: 0 snow, 1 wall, 2 roof, 3 door, 4 window, 5 hood, 6 glass, 7 skid, 8 mast, 9 spruce.
 vec2 map(vec3 p) {
   vec2 r = vec2((p.y - groundH(p.xz)) * 0.75, 0.0);
+  // The trees only stand far behind the hut; a bound skips them elsewhere.
+  if (p.z < -120.0 && p.y < 32.0) {
+    float tr = min(treeline(p, -145.0, 4.6, 8.5, 8.0, 1.0), min(treeline(p, -225.0, 6.0, 11.0, 9.0, 2.0), treeline(p, -330.0, 7.6, 14.0, 11.0, 3.0)));
+    if (tr < r.x) r = vec2(tr, 9.0);
+  }
   vec2 lq = hutLocal(p.xz);
   vec3 q = vec3(lq.x, p.y, lq.y);
   // A bound skips the hut parts from afar.
@@ -216,7 +253,7 @@ export const VOL = `${HEAD}
 ${SET}
 ${DENS}
 uniform sampler2D uA;
-uniform vec3 uAmb, uMoonCol, uLampCol;
+uniform vec3 uAmb, uMoonCol, uLampCol, uRoomCol;
 uniform float uFrame;
 uniform int uZero;
 in vec2 vUv;
@@ -242,6 +279,7 @@ void main() {
   float T = 1.0;
   vec3 S = vec3(0.0);
   float lampOn = dot(uLampCol, vec3(1.0)) > 1e-4 ? 1.0 : 0.0;
+  float roomOn = dot(uRoomCol, vec3(1.0)) > 1e-4 ? 1.0 : 0.0;
   float gSum = 0.0;
   for (int i = uZero; i < NA + NB; i++) {
     float t0, dt;
@@ -262,6 +300,13 @@ void main() {
       vec3 l = dl * inversesqrt(d2);
       float E = lampBeam(l) * lampFront(p) / (d2 + 0.06);
       if (E > 2e-4) Li += uLampCol * E * lightT(p, -l, g) * smPhase(dot(l, -rd), smG) * 12.566;
+    }
+    if (roomOn > 0.0 && i < NA) {
+      vec3 dw = p - WINC;
+      float w2 = dot(dw, dw);
+      vec3 lw = dw * inversesqrt(w2);
+      float Ew = winBeam(lw) * lampFront(p) / (w2 + 0.1);
+      if (Ew > 2e-4) Li += uRoomCol * Ew * lightT(p, -lw, g) * smPhase(dot(lw, -rd), 0.35) * 12.566;
     }
     float al = 1.0 - exp(-d * dt);
     S += T * al * Li;
@@ -295,7 +340,7 @@ export const LIGHT = `${HEAD}
 ${SET}
 uniform sampler2D uA, uB, uVol;
 uniform sampler3D uNoise;
-uniform vec3 uAmb, uMoonCol, uLampCol;
+uniform vec3 uAmb, uMoonCol, uLampCol, uRoomCol;
 uniform float uWindS, uDrift, uSigNow, uPx, uT, uWinGlow;
 in vec2 vUv;
 out vec4 o;
@@ -316,6 +361,12 @@ vec3 lampAt(vec3 p, vec3 n) {
   vec3 l = dl * inversesqrt(d2);
   float E = lampBeam(l) * lampFront(p) / (d2 + 0.015);
   return uLampCol * E * max(dot(n, -l), 0.0) * exp(-uSigNow * sqrt(d2));
+}
+vec3 roomAt(vec3 p, vec3 n) {
+  vec3 dw = p - WINC;
+  float w2 = dot(dw, dw);
+  vec3 lw = dw * inversesqrt(w2);
+  return uRoomCol * winBeam(lw) * lampFront(p) / (w2 + 0.04) * max(dot(n, -lw), 0.0) * exp(-uSigNow * sqrt(w2));
 }
 void main() {
   vec3 ro = uCamPos, rd = camRay(vUv);
@@ -339,12 +390,13 @@ void main() {
       // Frost on the glass: brighter low down, where the warmth is.
       float frost = 0.55 + 0.45 * hash2(floor(p.xy * 90.0)) * smoothstep(0.3, -0.3, f.y);
       alb = vec3(0.03);
-      emit = bar > 0.0 ? vec3(0.0) : vec3(1.0, 0.5, 0.2) * uWinGlow * frost * edge;
+      emit = bar > 0.0 ? vec3(0.0) : (vec3(1.0, 0.5, 0.2) * uWinGlow + uRoomCol * 0.3) * frost * edge;
     }
     else if (m == 5.0) alb = vec3(0.05, 0.05, 0.055);
     else if (m == 6.0) { alb = vec3(0.3, 0.28, 0.25); emit = uLampCol * 9.0; }
     else if (m == 7.0) alb = vec3(0.08, 0.07, 0.06);
     else if (m == 8.0) alb = vec3(0.12, 0.12, 0.13);
+    else if (m == 9.0) alb = vec3(0.025, 0.04, 0.035);
     alb = mix(alb, vec3(0.78, 0.82, 0.88), cover);
     // Ground drift: snakes of snow stream over the surface.
     if (m == 0.0) {
@@ -357,7 +409,7 @@ void main() {
     }
     vec3 amb = uAmb * (0.62 + 0.38 * n.y) * ao * 2.4;
     vec3 moon = uMoonCol * max(dot(n, MOON), 0.0) * sh * 1.4;
-    vec3 lamp = lampAt(p, n);
+    vec3 lamp = lampAt(p, n) + roomAt(p, n);
     // The snow glitters where the lamp falls on it.
     if (m == 0.0 && dot(lamp, vec3(1.0)) > 1e-3) {
       vec2 cell = floor(p.xz * 70.0);
@@ -391,10 +443,11 @@ ${SET}
 ${PRECIPFIELD}
 uniform float uWindS, uFallS, uT, uVel, uExpo, uSigNow, uFocus, uAper, uCount;
 uniform vec2 uRes;
-uniform vec3 uAmb, uLampCol;
+uniform vec3 uAmb, uLampCol, uRoomCol;
 out vec2 vQ;
 out vec3 vCol;
 out float vLen, vW, vDist;
+flat out vec2 vSpd;
 vec4 project(vec3 p) {
   vec3 v = transpose(uCamRot) * (p - uCamPos);
   return vec4(v.x / uLens.x, v.y / uLens.y + uLens.z * -v.z, 0.0, -v.z);
@@ -414,6 +467,9 @@ void main() {
   vec3 vel = WIND * uVel * spd + vec3(0.0, -${pf(S.fall)} * (0.6 + 0.8 * r2.y), 0.0) + pfFlutterVel(uT, w1, ph, ${pf(S.flutter)});
   vec3 pp = p - vel * uExpo;
   vec4 c1 = project(p), c0 = project(pp);
+  // Film's speed map: screen motion in UV per second, from 50 ms of travel.
+  vec4 cs = project(p - vel * 0.05);
+  vSpd = cs.w > 0.3 ? (c1.xy / c1.w - cs.xy / cs.w) * 10.0 : vec2(0.0);
   float dist = length(p - uCamPos);
   vDist = dist;
   // Light: the sky everywhere, the lamp inside its cone.
@@ -423,6 +479,10 @@ void main() {
   vec3 v = normalize(uCamPos - p);
   float E = pfPoint(lampBeam(l) * lampFront(p), d2, 0.015, uSigNow);
   vec3 rad = (near ? uAmb * 9.0 : vec3(0.0)) + uLampCol * E * pfPhase(dot(l, v), ${pf(S.lobe)}) * 12.566 * 2.0;
+  vec3 dw = p - WINC;
+  float w2 = dot(dw, dw);
+  vec3 lw = dw * inversesqrt(w2);
+  rad += uRoomCol * pfPoint(winBeam(lw) * lampFront(p), w2, 0.04, uSigNow) * pfPhase(dot(lw, v), 0.3) * 12.566 * 2.0;
   float Tc = exp(-uSigNow * dist) * smoothstep(2.0, 5.0, dist);
   // The lamp crowd thins out away from the cone, so its box never shows.
   float wgt = near ? 1.0 : exp(-pow((dot(dl.xz, WIND.xz) - 1.2) / 3.6, 2.0)) * smoothstep(0.0, 0.5, p.y - lo.y) * smoothstep(0.0, 0.5, lo.y + size.y - p.y);
@@ -449,6 +509,21 @@ void main() {
   float a = pfCover(vQ, vLen, vW);
   if (a <= 0.0) discard;
   o = vec4(vCol * a, 1.0);
+}`;
+
+// Each flake's screen speed, where it covers, for Film's object blur.
+export const FLAKE_SPEED_FS = `${HEAD}
+${PRECIPFIELD}
+uniform sampler2D uA;
+in vec2 vQ;
+in float vLen, vW, vDist;
+flat in vec2 vSpd;
+out vec4 o;
+void main() {
+  // The map is half size: its texel covers two depth texels a side.
+  float t = texelFetch(uA, ivec2(gl_FragCoord.xy * 2.0), 0).w;
+  if (vDist > t || pfCover(vQ, vLen, vW) < 0.1) discard;
+  o = vec4(vSpd, 0.0, 1.0);
 }`;
 
 /* ---------- final: downsample, bloom, flare, tone, vignette, grain ---------- */

@@ -298,7 +298,7 @@ async function start() {
   ].map(lib => lib.then(got))) as Libs;
   stage('build');
   // Its load line: the device, three compiles, then two frames.
-  const built = buildSteps(6);
+  const built = buildSteps(6, ['Starting the GPU', 'Compiling the sparks', 'Compiling the hearth', 'Compiling the smoke', 'Drawing the first flames', 'Drawing the first flames']);
   const {
     vec3, vec4, float, Fn, uniform, texture3D, instanceIndex, pass, smoothstep, mix, min, max,
     mx_noise_float, If, positionWorld, positionLocal, saturation, cos, sin, abs, vec2, uint, hash, select, uv, instancedArray,

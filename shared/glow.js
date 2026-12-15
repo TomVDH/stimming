@@ -14,6 +14,7 @@
 //   knee 0 to 1, a share of threshold, eases light in past it.
 //   Both default to 0: the frame stays as before.
 //   then add texture(tBloom, uv).rgb * strength in the last pass.
+// mip(i) gives level i of the last render: { tex, w, h }. Level 0 is half size.
 // render() leaves its own program, framebuffer, viewport and texture units 0 and 1 bound.
 // It turns blending off and binds no vertex array. Set yours again after it.
 // Sources: Lichtenberg and Dijkstra (the chain), the night-scene kit (orbs).
@@ -182,6 +183,8 @@ export function bloomChain(gl, { max = 5 } = {}) {
       }
       return ups[0].tex;
     },
+    // One level of the last render, before the blur comes back up.
+    mip(i) { return mips[i]; },
     dispose() {
       for (const t of [...mips, ...ups]) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }
       gl.deleteProgram(down.p);

@@ -28,6 +28,52 @@ export function ringMesh() {
   return g;
 }
 
+// The square mode: nested square rings round the eye, each twice as coarse.
+// A level is SQ_N cells across; level 0 cells are SQ_S0 metres.
+const SQ_N = 128, SQ_S0 = 0.25, SQ_LEVELS = 12;
+/** The host snaps the square mesh to this step, so the near levels stay fixed on the water. */
+export const SQUARE_SNAP = 8;
+export function squareMesh() {
+  const pos: number[] = [], idx: number[] = [], at = new Map<string, number>();
+  // Vertices sit on a grid of SQ_S0 units, so neighbouring levels share them.
+  const v = (x: number, z: number) => {
+    const k = x + ',' + z;
+    let i = at.get(k);
+    if (i === undefined) { i = pos.length / 3; at.set(k, i); pos.push(x * SQ_S0, 0, z * SQ_S0); }
+    return i;
+  };
+  // Every triangle takes the disc's winding.
+  const tri = (a: number[], b: number[], c: number[]) => {
+    const cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (cr > 0) idx.push(v(a[0], a[1]), v(c[0], c[1]), v(b[0], b[1]));
+    else idx.push(v(a[0], a[1]), v(b[0], b[1]), v(c[0], c[1]));
+  };
+  for (let l = 0; l < SQ_LEVELS; l++) {
+    const s = 2 ** l, h = SQ_N / 2 * s, hi = l ? h / 2 : 0;
+    for (let x0 = -h; x0 < h; x0 += s) for (let z0 = -h; z0 < h; z0 += s) {
+      const x1 = x0 + s, z1 = z0 + s;
+      if (l && x0 >= -hi && x1 <= hi && z0 >= -hi && z1 <= hi) continue;
+      // Corners in turn round the cell; an edge on the finer level gets its midpoint.
+      const ring: number[][] = [];
+      const edges = [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]];
+      let mid = -1;
+      for (const [ax, az, bx, bz] of edges) {
+        ring.push([ax, az]);
+        const onX = ax === bx && Math.abs(ax) === hi && Math.min(az, bz) >= -hi && Math.max(az, bz) <= hi;
+        const onZ = az === bz && Math.abs(az) === hi && Math.min(ax, bx) >= -hi && Math.max(ax, bx) <= hi;
+        if (l && (onX || onZ)) { mid = ring.length; ring.push([(ax + bx) / 2, (az + bz) / 2]); }
+      }
+      if (mid < 0) { tri(ring[0], ring[1], ring[2]); tri(ring[0], ring[2], ring[3]); continue; }
+      // A fan from the midpoint closes the crack against the finer level.
+      for (let i = 1; i < ring.length - 1; i++) tri(ring[mid], ring[(mid + i) % ring.length], ring[(mid + i + 1) % ring.length]);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(new BufferAttribute(new Uint32Array(idx), 1));
+  return g;
+}
+
 // The sea's shift at a point: x and z sideways, y up.
 export const DISP = /* glsl */`
 uniform sampler2D uC0, uC1, uC2, uFoamMap;
@@ -48,13 +94,17 @@ const ALONG = /* glsl */`
 // Value noise for the lulls; rollerAlong() in TypeScript uses the same hash.
 float rlHash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float rlNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  // p - i, not fract(p): ANGLE's fract can disagree with floor on a lattice line.
+  vec2 i = floor(p), f = p - i, u = f * f * (3.0 - 2.0 * f);
   float a = rlHash(i), b = rlHash(i + vec2(1.0, 0.0)), c = rlHash(i + vec2(0.0, 1.0)), d = rlHash(i + 1.0);
   return a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y;
 }
 // How tall a roller stands along its crest: noise, so lulls fall at no fixed spacing.
 // The lulls drift down the wind at the group speed; code red cuts them shorter.
+// 1 takes the lulls out: every roller stands full height along its crest.
+uniform float uNoLulls;
 float rollerAlong(vec2 p, vec4 w, float k, float om) {
+  if (uNoLulls > 0.5) return 1.0;
   float s = k * dot(vec2(-w.y, w.x), p) / 6.2832 * mix(0.33, 0.8, uRed);
   float q = (k * dot(w.xy, p) - om * 0.5 * uTime) / 6.2832 * 0.25;
   return mix(mix(0.12, 0.08, uRed), 1.0, smoothstep(0.25, 0.7, rlNoise(vec2(s, q) + w.z)));
@@ -119,6 +169,8 @@ varying vec2 vP;
 ${DISP}
 ${HERO}
 ${host?.shore ?? ''}
+// The horizon curve: the water drops by distance squared over twice the radius.
+uniform float uCurve;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   // A cascade fades out of the mesh where the rings are too wide for it.
@@ -127,6 +179,8 @@ void main() {
   vP = w.xz;
   // The mesh height sets the water level.
   vW = vec3(w.x + s.x, w.y + s.y, w.z + s.z);
+  vec2 fromEye = vW.xz - cameraPosition.xz;
+  vW.y -= uCurve * dot(fromEye, fromEye);
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 }
@@ -442,7 +496,7 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
     uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uLean: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
     uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
     uSizes: { value: new Vector3(sizes[0], sizes[1], sizes[2]) },
-    uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 }, uFoamLod: { value: 1 }, uFoamOnA: { value: new Vector4(1, 1, 1, 1) }, uFoamOnB: { value: new Vector4(1, 1, 1, 1) }, uFoamOnC: { value: new Vector2(1, 1) },
+    uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 }, uFoamLod: { value: 1 }, uCurve: { value: 0 }, uFoamOnA: { value: new Vector4(1, 1, 1, 1) }, uFoamOnB: { value: new Vector4(1, 1, 1, 1) }, uFoamOnC: { value: new Vector2(1, 1) },
     uFogFar: { value: 15000 }, uRed: { value: 0 }, uRogue: { value: new Vector4() },
     ...skyU,
     uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),

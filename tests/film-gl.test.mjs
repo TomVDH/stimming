@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeFilm } from '../shared/film-gl.js';
-import { FILM, FILM_GAP, FILM_TAPS, filmNdcZ } from '../shared/film.js';
+import { FILM, FILM_GAP, FILM_TAPS, FINISH, filmNdcZ } from '../shared/film.js';
 
 // A context that records calls and answers the few queries Film makes.
 function stub({ alpha = true, width = 320, height = 180, enabled = [] } = {}) {
@@ -24,6 +24,8 @@ function stub({ alpha = true, width = 320, height = 180, enabled = [] } = {}) {
     getUniformLocation: (_, name) => name,
     uniform1f: (name, v) => { uniforms[name] = v; },
     uniform1i: (name, v) => { uniforms[name] = v; },
+    uniform2f: (name, ...v) => { uniforms[name] = v; },
+    uniform3f: (name, ...v) => { uniforms[name] = v; },
     uniformMatrix4fv: (name, _, v) => { uniforms[name] = Array.from(v); },
   };
   const names = () => [...new Set(sources.flatMap(s => [...s.matchAll(/^uniform \w+ ([^;]+);/gm)].flatMap(m => m[1].split(',').map(n => n.trim()))))];
@@ -70,7 +72,8 @@ test('the first frame has no blend; later frames take the look', async () => {
   f.render(1033);
   assert.equal(gl.uniforms.uBlend, FILM.blend);
   assert.equal(named(gl, 'copyTexSubImage2D').length, 2);
-  assert.equal(named(gl, 'drawArrays').length, 4);
+  // One dirt bake, then the film and show passes of each frame.
+  assert.equal(named(gl, 'drawArrays').length, 5);
 });
 
 test('a long gap and reset() both drop the last frame', async () => {
@@ -102,6 +105,30 @@ test('motion blurs from the last camera, and needs one frame with a camera first
   assert.equal(gl.uniforms.uBlend, FILM.blend);
 });
 
+test('a speed map blurs objects with no camera, over the frame time', async () => {
+  const { gl, f } = await film();
+  const speed = { kind: 'Texture', id: 'speed' };
+  f.render(1000, { speed });
+  // The first frame has no frame time: no object blur.
+  assert.equal(gl.uniforms.uSpeedK, 0);
+  f.render(1033, { speed, speedScale: 2 });
+  assert.ok(Math.abs(gl.uniforms.uSpeedK - 2 * 0.033 * FILM.shutter) < 1e-9);
+  assert.equal(gl.uniforms.uShutter, 0);
+  assert.equal(gl.uniforms.uSpeed, 3);
+  assert.ok(named(gl, 'bindTexture').some(c => c[2] === speed));
+  f.render(1066);
+  assert.equal(gl.uniforms.uSpeedK, 0);
+});
+
+test('a speed map adds to the camera blur', async () => {
+  const { gl, f } = await film();
+  const speed = { kind: 'Texture', id: 'speed' };
+  f.render(1000, cam());
+  f.render(1033, cam(1, { speed }));
+  assert.equal(gl.uniforms.uShutter, FILM.shutter);
+  assert.ok(gl.uniforms.uSpeedK > 0);
+});
+
 test('depth wins over distance; with neither the pixels sit at the far plane', async () => {
   const { gl, f } = await film();
   f.render(1000, cam());
@@ -120,10 +147,10 @@ test('a resize allocates new buffers and drops the last frame', async () => {
   const { gl, f } = await film();
   f.render(1000);
   f.render(1033);
-  assert.equal(named(gl, 'texStorage2D').length, 4);
+  const n = named(gl, 'texStorage2D').length;
   gl.drawingBufferWidth = 640;
   f.render(1066);
-  assert.equal(named(gl, 'texStorage2D').length, 7);
+  assert.equal(named(gl, 'texStorage2D').length, n + 3);
   assert.equal(named(gl, 'texStorage2D').at(-1)[4], 640);
   assert.equal(gl.uniforms.uBlend, 0);
 });
@@ -173,4 +200,120 @@ test('dispose frees every object, before and after the link', async () => {
   g.dispose();
   await g.ready;
   assert.deepEqual([...early.live], []);
+});
+
+const mul = { grain: 1, split: 1, hal: 1, dirt: 1, roll: 1 };
+
+test('the finish starts at Star Chart: every amount 1, the values from film.ts', async () => {
+  const { gl, f } = await film();
+  assert.deepEqual(f.finish, mul);
+  const show = gl.sources.find(s => s.includes('uGrain'));
+  assert.ok(show.includes(`* ${FINISH.grain.toFixed(7)} * uGrain`));
+  assert.ok(show.includes(`${FINISH.split.toFixed(7)} * uSplit`));
+  assert.ok(show.includes('pcg3') && show.includes('cos(6.2831853'));
+  f.render(1000);
+  for (const [name, v] of Object.entries({ uGrain: 1, uSplit: 1, uHal: 1, uDirtK: 1, uRoll: 1 })) assert.equal(gl.uniforms[name], v, name);
+  assert.deepEqual(gl.uniforms.uTint, [...FINISH.halTint]);
+  // A plain light has no disc.
+  assert.equal(gl.uniforms.uSunR, 0);
+  assert.equal(gl.uniforms.uKnee, FINISH.halKnee);
+  assert.equal(gl.uniforms.uFall, FINISH.dirtFall);
+});
+
+test('the multipliers come from the preset, setFinish and clamp', async () => {
+  const { gl, f } = await film({}, { finish: { grain: 0.5, dirt: 0 } });
+  assert.deepEqual(f.finish, { ...mul, grain: 0.5, dirt: 0 });
+  f.render(1000);
+  assert.equal(gl.uniforms.uGrain, 0.5);
+  assert.equal(gl.uniforms.uDirtK, 0);
+  f.setFinish({ hal: 2, roll: 99 });
+  assert.deepEqual(f.finish, { ...mul, grain: 0.5, dirt: 0, hal: 2, roll: 4 });
+  f.render(1033);
+  assert.equal(gl.uniforms.uHal, 2);
+  assert.equal(gl.uniforms.uGrain, 0.5);
+});
+
+test('the dirt is off without a light and lit by one', async () => {
+  const { gl, f } = await film();
+  f.render(1000);
+  assert.equal(gl.uniforms.uSunK, 0);
+  f.setLight({ at: [0.7, 0.4], k: 1.5, col: [1, 0.5, 0.25] });
+  f.render(1033);
+  assert.equal(gl.uniforms.uSunK, 1.5);
+  assert.deepEqual(gl.uniforms.uSunAt, [0.7, 0.4]);
+  assert.deepEqual(gl.uniforms.uSunCol, [1, 0.5, 0.25]);
+  f.setLight(null);
+  f.render(1066);
+  assert.equal(gl.uniforms.uSunK, 0);
+});
+
+test('the grain moves with the clock and holds still for reduced motion', async () => {
+  const { gl, f } = await film();
+  f.render(2500);
+  assert.equal(gl.uniforms.uTime, 2.5);
+  const still = await film({}, { reduced: true });
+  still.f.render(2500);
+  assert.equal(still.gl.uniforms.uTime, 0);
+});
+
+test('a grain is one CSS pixel: the dpr is given or read', async () => {
+  const given = await film({}, { dpr: 2 });
+  given.f.render(1000);
+  assert.equal(given.gl.uniforms.uDpr, 2);
+  const { gl, f } = await film();
+  gl.canvas.clientWidth = 160;
+  f.render(1000);
+  assert.equal(gl.uniforms.uDpr, 2);
+  assert.equal(gl.uniforms.uAsp, 320 / 180);
+});
+
+test('the finish draws in the show pass only, and the history gets none', async () => {
+  const { gl, f } = await film();
+  const src = gl.sources.find(s => s.includes('uSrc, uLast'));
+  for (const word of ['uGrain', 'uSplit', 'uHal', 'uDirt', 'uRoll', 'pcg3']) assert.ok(!src.includes(word), word);
+  f.render(1000);
+  // The mips build once per shown frame, after the film pass and before the show pass.
+  const order = gl.calls.filter(c => ['drawArrays', 'generateMipmap'].includes(c[0])).map(c => c[0]);
+  assert.deepEqual(order, ['drawArrays', 'drawArrays', 'generateMipmap', 'drawArrays']);
+});
+
+test('the dirt bakes once and its target is freed with the rest', async () => {
+  const { gl, f } = await film();
+  f.render(1000);
+  f.render(1033);
+  f.render(1066);
+  assert.equal(named(gl, 'drawArrays').length, 7);
+  f.dispose();
+  assert.deepEqual([...gl.live], []);
+});
+
+test('setHalation colours the halation; a light can be a disc with its own falloff', async () => {
+  const { gl, f } = await film();
+  f.setHalation([0.5, 0.25, 1], 0.2);
+  f.setLight({ at: [0.5, 0.5], k: 1, r: 0.2, fall: 0.3 });
+  f.render(1000);
+  assert.deepEqual(gl.uniforms.uTint, [0.5, 0.25, 1]);
+  assert.equal(gl.uniforms.uSunR, 0.2);
+  assert.equal(gl.uniforms.uKnee, 0.2);
+  // The halation keeps its full share outside the disc by default.
+  assert.equal(gl.uniforms.uHalOut, 1);
+  f.setLight({ at: [0.5, 0.5], k: 1, r: 0.2, fall: 0.3, halOut: 0.1 });
+  f.render(1010);
+  assert.equal(gl.uniforms.uHalOut, 0.1);
+  assert.equal(gl.uniforms.uFall, 0.3);
+  f.setHalation(null);
+  f.render(1033);
+  assert.deepEqual(gl.uniforms.uTint, [...FINISH.halTint]);
+});
+
+test('with no blend and no shutter the finish draws straight from the frame', async () => {
+  const { gl, f } = await film({}, { look: { blend: 0, shutter: 0 } });
+  f.render(1000);
+  f.render(1033);
+  // One dirt bake, then one show pass a frame: no film pass.
+  assert.equal(named(gl, 'drawArrays').length, 3);
+  // The first frame after the blend returns has no history.
+  f.tune({ blend: 0.3 });
+  f.render(1066);
+  assert.equal(gl.uniforms.uBlend, 0);
 });

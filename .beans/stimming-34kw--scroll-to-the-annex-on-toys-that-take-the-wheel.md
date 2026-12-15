@@ -1,12 +1,13 @@
 ---
 # stimming-34kw
 title: Scroll to the annex on toys that take the wheel
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-13T21:04:14Z
-updated_at: 2026-12-14T02:02:37Z
+updated_at: 2026-12-14T08:11:17Z
 ---
+
 
 Toys that use the wheel keep a visitor from scrolling down to the annex. One shared handler, pilot on one toy, then toy by toy on Tom's word.
 
@@ -31,8 +32,10 @@ shared/wheelpass.js: the toy reports whether it used the turn. At its limit, a n
 - [x] Shared handler shared/wheelpass.js, both behaviours
 - [x] Gas giant trial removed again on Tom's word (2026-12-13); it was never committed
 - [x] Pilot is Wafer (2026-12-13), both behaviours, checked in headless Edge (uncommitted)
-- [ ] Tom picks one behaviour; the Ctrl mode also needs new key hints
-- [ ] Roll out toy by toy on Tom's word
+- [x] Tom picks one behaviour: Shift + wheel scrolls the page over any toy (2026-12-13)
+- [x] One size fits all in shared/heavyscroll.js; no toy changes
+- [x] Hint through the shared nudge (shared/annex.js)
+- [x] Wafer trial reverted; shared/wheelpass.js stays local and unused
 
 Tom (2026-12-13): Wafer looks decent; asked for a subtle bottom-edge nudge. Added to shared/wheelpass.js: one on first pointer move, one when a scroll hits the zoom limit. Uncommitted.
 
@@ -49,3 +52,12 @@ Tom (2026-12-13): convex glow in the two bottom corners, with a dark bed for bri
 - No tier, main shelf: wafer (pilot), ferro, motorway, nvg, prism, stirbar; sometimes: pins
 - No version (Lab or concept): canal, crossroads, drone, eventhorizon, scramble, tesseract, wingscales
 Tom (2026-12-13): the glow looks nice but is not yet convinced the approach is easy; list first.
+
+## One size fits all (Tom, 2026-12-13)
+Too many toys to tune one by one. Shift + wheel now scrolls the page over any toy: a window capture listener in shared/heavyscroll.js stops the event before a toy hears it, then glides the page. Handles browsers that move Shift turns onto deltaX. Checked in the pane by script: Galaxy and Star Chart scroll to the annex and back. Uncommitted. Open: a visible hint for Shift + scroll; whether Wafer keeps wheelpass.js.
+
+Hint (Tom, 2026-12-13: 'Yes, add the hint'): shared/annex.js shows the shared nudge line [Shift][scroll] 'for more' when a plain turn at the top leaves the page still. Once per visitor; a Shift turn marks it learnt. Checked on Galaxy in the pane. Uncommitted.
+
+## Summary of Changes
+- shared/heavyscroll.js: Shift + wheel scrolls the page over every toy; the window catches it before the toy.
+- shared/annex.js: a plain turn that a toy keeps at the top shows the shared nudge [Shift][scroll] 'for more', once per visitor.

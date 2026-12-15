@@ -22,6 +22,8 @@ export const LAMP_DIR = dirWorld(0, -0.78, 0.62);
 export const WALL_N = dirWorld(0, 0, 1);
 // The front wall plane: the lamp lights only the side in front of it.
 export const WALL_D = -(WALL_N[0] * toWorld(0, 0, HUT.d)[0] + WALL_N[2] * toWorld(0, 0, HUT.d)[2]);
+// The window's centre on the front wall: the room light leaves here.
+export const WIN_C = toWorld(WIN.x, (WIN.y0 + WIN.y1) / 2, HUT.d + 0.02);
 
 // The mast behind the hut on the right, with three guy wires.
 export const MAST = { x: 4.6, z: -3.8, h: 6.3, r: 0.055, guy: 5.0, reach: 3.7 };

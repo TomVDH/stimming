@@ -46,13 +46,13 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 2 | `pop` | Scene, to **Shader** (last) | | | Fail line; bloom needs `bloomPass` (waits) |
 | 3 | `fidget` | Sketch | | `oklchLinear` | TypeScript in `src/` since 2026-11-30 (`stimming-tla0`) |
 | 4 | `domino` | Scene | Map | `oklchLinear` | |
-| 5 | `pins` | Scene | Map | `detail()`, `fitRenderer` | |
+| 5 | `pins` | Scene | Map | `detail()`, `fitRenderer` | TypeScript in `src/` since 2026-12-14 (`stimming-ch2t`) |
 | 6 | `galaxy` | Compute | | `audioKit()`, `whenVisible`, `pixelRatio`; `voices.js` and `pointer.js` wait | Still frame without WebGPU |
 | 7 | `prism` | Scene, to **Shader** (after a check) | | | Bug `stimming-68g3`. TypeScript in `src/` since 2026-12-07 (`stimming-1c21`) |
 | 8 | `kaleido` | Shader | | `gl.js`, `oklchLinear`, `output.js` | |
-| 9 | `ferro` | Scene | Map | `detail()` | |
+| 9 | `ferro` | Scene | Map | `detail()` | TypeScript in `src/` since 2026-12-14 (`stimming-4lld`) |
 | 10 | `neon` | Shader | | `gl.js`, `output.js` | |
-| 11 | `magnet` | Scene | Map | `detail()` | |
+| 11 | `magnet` | Scene | Map | `detail()` | TypeScript in `src/` since 2026-12-14 (`stimming-fxq6`) |
 | 12 | `soap` | Scene | Map | `detail()`, `oklchLinear` | TypeScript in `src/` since 2026-12-07 (`stimming-n7l4`) |
 | 13 | `glass` | Scene | | `detail()` | Bug `stimming-syu9`. TypeScript in `src/` since 2026-12-07 (`stimming-60ld`) |
 | 15 | `chladni` | Shader | | `gl.js`, `oklchLinear`, `output.js` | TypeScript in `src/` since 2026-12-07 (`stimming-85gn`) |

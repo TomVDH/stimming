@@ -150,7 +150,7 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Frietkot](https://tomvdh.github.io/stimming/frietkot/) | Frietkot | The sauce is a serious decision. |
 | [Railgun](https://tomvdh.github.io/stimming/railgun/) | Spoorkanon | A very persuasive way to move something. |
 | [Train Ride](https://tomvdh.github.io/stimming/trainride/) | Treinrit | Watching the world go by is the itinerary. |
-| [Soup cauldron](https://tomvdh.github.io/stimming/cauldron/) |  | If it fits, it's soup. |
+| [Soupe Nocturne](https://tomvdh.github.io/stimming/cauldron/) |  | The existence of Soup of the Day implies the existence of Soup of the Night. |
 | [Mesh ball](https://tomvdh.github.io/stimming/meshball/) |  | Holding it together, one line at a time. |
 | [Pressure washer](https://tomvdh.github.io/stimming/washer/) |  | The line between before and after is addictive. |
 | [Spark wheel](https://tomvdh.github.io/stimming/spark/) | Vonkwieltje | A little friction goes a long way. |

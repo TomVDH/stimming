@@ -10,7 +10,16 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
-| v24 | (next commit) | Head old foam off by default (Tom found the milk in it); card layout: on/off rows as checkboxes, two to a line, Foam parts with the foam groups | "we got him -- it was head old foam" |
+| v33 | (next commit) | Revert: v28 to v32 are out (spectrum long waves, slope-map normals, layered bands, turned shift). The sea is v27 with the dotted-line fix (4c620ab8c). The old seas stay in the card's version switch | "your latest switches have all objectively been worse -- revert back to where we found the cause and the first fix of the seams" |
+| v32 | 14e712b60 | Seam fix: the slope maps' mip came from screen derivatives, which step at each triangle edge of the displaced mesh, so the mesh showed (since v29). The footprint now comes from the view slope | "THE SEAM IS BACK" |
+| v31 | a84b64a3e | Spectrum mode turns the sideways shift: it ran off the crests, so crests were round and the fold (foam, spray) sat in the troughs. Crests now pinch and fold. Rollers mode keeps the old sign | "OK" (step 4, foam) |
+| v30 | 20da4050f | Spectrum mode layers its bands: the mid band reads the point the swell moved it to, and the short band the point after both; the slope maps and the spray's cells read the same points. The foam memory stays unlayered | "ok" |
+| v29 | 82d27b263 | Spectrum mode reads its normals and fold from slope maps the transform bakes, with the mip set by the pixel's footprint; nine wave reads a pixel become four. Rollers mode keeps the old normals | "ok" |
+| v28 | a34a884be | Long waves from the spectrum: a fourth wave system (long-crested, down the rollers' heading) carries the rollers' height, and no roller stands; the long cascade reads as a cubic B-spline; roller foam off in this mode. A card switch, Long waves: Spectrum or Rollers. Toys keep Rollers | "Give it a try for full fidelity" |
+| v27 | fd9218025 | Card only: foam parts become brightness sliders (0 to 2, 0 is off); a Top down view | "we also want intensity sliders for ALL foam types" |
+| v26 | d1d1f417c | Roller lulls switch (uNoLulls): off gives every roller full height along its crest; a test for the drifting seams | "seams are back stronger than ever" |
+| v25 | 1a2d0c1a6 | Sea mesh: a Square mode beside the Disc (nested squares that follow the eye, each twice as coarse); a Horizon curve switch drops the far water by the earth's curve | "why do we have a spherical sea -- can't it be a curved massive square" / "lets keep both modes" |
+| v24 | 28a146f5c | Head old foam off by default (Tom found the milk in it); card layout: on/off rows as checkboxes, two to a line, Foam parts with the foam groups | "we got him -- it was head old foam" |
 | v23 | fb52d3ca9 | Crest foam above 1 caps more crests white instead of brightening the faint foam round them; the far fold wash stops at 1 (no milk at max) | "crest foam seems to control two different textures ... the sea looks like milk" |
 | v22 | 5cd6e23e7 | Drawn foam off by default: roller caps, spume, lace holes; only foam from the simulated sea shows | "IF IT AINT A TEXTURE RESPONDING TO THE DYNAMICS OF THE OCEAN WE DONT WANT IT" |
 | v21 | 789290d3e | Foam parts: ten checkboxes on the card turn each foam source on or off | "GIVE ME CHECKBOXES SO I CAN DISABLE THEM MYSELF" |

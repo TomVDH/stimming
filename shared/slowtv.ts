@@ -22,9 +22,9 @@ export interface SlowTVOptions {
     armOnInput?: boolean;
     /** The sound factor in calm, and the fade time in seconds. */
     sound?: { calm?: number; fadeS?: number };
-    /** The visitor line at first calm; false shows none. */
+    /** The visitor lines before and at calm; false shows none. */
     notice?: boolean;
-    /** false: the notice shows at every calm (lab only). */
+    /** false: the notice shows past the stored mark (lab only). */
     once?: boolean;
     /** The element whose visibility freezes the clock. */
     el?: Element | null;
@@ -93,15 +93,26 @@ export function slowTV(o: SlowTVOptions): SlowTV {
     const target = (t: number): SlowState =>
         t >= endAt() ? 'sleep' : t >= sleepAt() ? 'settle' : calmAt() > 0 && t >= calmAt() ? 'calm' : 'active';
 
+    // The notice comes halfway to calm, ahead of the change.
+    const warnAt = () => calmAt() / 2;
+    let warned = false;
     function notice() {
+        warned = true;
         if (!cfg.notice)
             return;
-        const text = `Left alone, this keeps playing for ${Math.round(cfg.sleep)} minutes.`;
-        nudge('slowtv', text, { glyph: 'wait', when: 'event', box: 'hold', once: o.once ?? true }).show();
+        const text = 'Slow TV will start if left undisturbed, enjoy!';
+        nudge('slowtv', text, { glyph: 'slowtv', when: 'event', box: 'hold', once: o.once ?? true }).show();
+    }
+    // A soft line with no flash marks every start of calm.
+    function started() {
+        if (cfg.notice)
+            nudge('slowtv-on', 'Slow TV on', { glyph: 'slowtv', when: 'event', box: 'fade', once: false }).show();
     }
     // Sets the state from the clock, then fires each hook once.
     function step() {
-        const next = target(idle()), was = state;
+        const t = idle(), next = target(t), was = state;
+        if (!warned && next === 'active' && calmAt() > 0 && t >= warnAt())
+            notice();
         if (next === was)
             return;
         state = next;
@@ -112,7 +123,7 @@ export function slowTV(o: SlowTVOptions): SlowTV {
             return;
         }
         if (next === 'calm') {
-            notice();
+            started();
             o.onCalm?.();
         }
         if (from < 2 && to >= 2)
@@ -129,7 +140,7 @@ export function slowTV(o: SlowTVOptions): SlowTV {
         if (!armed || frozen || state === 'sleep')
             return;
         const t = idle();
-        const next = [calmAt(), sleepAt(), endAt()].find(at => at > t);
+        const next = [warned ? 0 : warnAt(), calmAt(), sleepAt(), endAt()].find(at => at > t);
         if (next === undefined)
             return;
         timer = window.setTimeout(() => { timer = 0; step(); plan(); }, (next - t) / speed + 4);

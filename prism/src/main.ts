@@ -7,6 +7,11 @@ import { OUTPUT } from '../../shared/output.js';
 import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { bloomPass, type Bloom } from '../../shared/three-post.js';
+import { createPhoton2D, PHOTON2D_DEFAULTS, type Photon2D, type Photon2DParams } from '../../shared/photon2d.js';
+import { moduleRows } from '../../shared/devrows.js';
+import { fxPreset, fxStored } from '../../shared/fx-presets.js';
+import { createHandles, onRing as onHandleRing, arcHit as handleArcHit, arcValue, type HandleArc, type HandleRing } from '../../shared/handles.js';
+import type { SettingRow } from '../../shared/stim.js';
 
 type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'drop' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
 type RGB = [number, number, number];
@@ -37,7 +42,7 @@ interface Strip {
 interface Carry { kind: Kind; id: number; x0: number; y0: number; p: Piece | null; seg: Float64Array; }
 interface Drag {
   i: number; id: number; turn: boolean; shift: boolean; ox: number; oy: number; raw: number; aPrev: number;
-  size: boolean; k0: number; d0: number;
+  size: boolean; k0: number; d0: number; lamp?: 'focus' | 'bright';
 }
 interface Twist {
   i: number; raw: number; aPrev: number; mx: number; my: number; px: number; py: number; d0: number; k0: number;
@@ -108,6 +113,8 @@ const LIGHTS = [
 const LOOKS = [
   { value: 'lit', label: 'Lit', about: 'The glass and the light in their natural colours.',
     preview: `${SV}<path d="M0.8 9.2l5.4-1.4" stroke-width="1.6"/><path d="M7.6 3.2l3.8 7.6H3.8z" fill="currentColor" fill-opacity="0.2"/>${RAY.map((c, i) => `<path d="M9.6 7.4l5.6 ${(i * 1.2 - 0.6).toFixed(1)}" stroke="${c}" stroke-width="1.2"/>`).join('')}</svg>` },
+  { value: 'waves', label: 'Waves', about: 'The light is shown as waves. The picture builds over a few seconds, one colour at a time, and shows where waves spread and overlap.',
+    preview: `${SV}<path d="M1 5c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0"/><path d="M1 10c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0" stroke-opacity="0.55"/></svg>` },
   { value: 'false', label: 'False colour', about: 'Each colour of the rainbow gets its own shade on a smooth scale, so neighbouring colours are easy to tell apart.',
     preview: `${SV}<path d="M2 12.5L8 3.5l6 9z"/>${['oklch(0.4 0.16 290)', 'oklch(0.58 0.14 230)', 'oklch(0.72 0.15 165)', 'oklch(0.85 0.16 110)', 'oklch(0.94 0.12 95)'].map((c, i) => `<path d="M${3 + i * 2.5} 14.5h2" stroke="${c}" stroke-width="2"/>`).join('')}</svg>` },
   { value: 'index', label: 'Refractive index', about: 'Each piece of glass is tinted by how strongly it bends light, and its value is written on it.',
@@ -196,7 +203,41 @@ function syncGlass() {
   const act = ui.action('glass');
   if (act) act.label = glassLabel();
 }
+// Photon2D values: the module's default, then the preset, then Dev.
+const phoVals: Record<string, number> = { ...PHOTON2D_DEFAULTS, ...fxPreset('prism', 'photon2d'), ...fxStored('prism', 'photon2d', Object.keys(PHOTON2D_DEFAULTS)) };
+// The Waves view's own choices; Dev keeps the solver's tuning.
+// Crests, pulses and the live drag stay in Dev for now (Tom, 2026-12-13).
+const WAVE_KEYS = ['pol'];
+const phoSet = { width: 1, live: false, sharp: 0.3 };
+let sharpT = 0;
+// Saved rows come back on load without their handlers, so read them here.
+try {
+  const got = (k: string) => localStorage.getItem(`stimming.prism.${k}`);
+  const num = (k: string, d: number) => { const v = Number(got(k)); return got(k) != null && Number.isFinite(v) ? v : d; };
+  phoSet.width = num('wavewidth', 1);
+  phoSet.sharp = num('wavesharp', 0.3);
+  phoSet.live = got('wavelive') === '1';
+  if (got('wavepol') === '0' || got('wavepol') === '1') phoVals.pol = Number(got('wavepol'));
+} catch { /* storage is optional */ }
+const waveRows: SettingRow[] = [
+  { id: 'wavepol', group: 'Waves', label: 'Polarisation', type: 'choice', persist: true, value: String(phoVals.pol),
+    hint: 'The direction the light vibrates in. Flat light hardly reflects at one exact angle.',
+    options: [{ value: '0', label: 'Upright' }, { value: '1', label: 'Flat' }], onPick: x => { phoVals.pol = +x; phoTune(); } },
+  { id: 'wavewidth', group: 'Waves', label: 'Beam width', type: 'slider', persist: true, min: 0.5, max: 4, step: 0.05, value: 1,
+    hint: 'A narrow beam spreads out more as it travels.', onInput: x => { phoSet.width = x; phoTune(); } },
+  // Sharper light has shorter waves on a finer grid, so it spreads less.
+  // The grid is built again only once the slider rests.
+  { id: 'wavesharp', group: 'Waves', label: 'Beam sharpness', type: 'slider', persist: true, min: 0, max: 1, step: 0.05, value: 0.3,
+    hint: 'A sharper beam spreads less, but the picture takes longer to build.',
+    onInput: x => { clearTimeout(sharpT); sharpT = window.setTimeout(() => { phoSet.sharp = x; phoTune(); }, 250); } },
+];
+const waveDev: SettingRow[] = [
+  { id: 'wavelive', group: 'Photon2D', label: 'Live drag', type: 'toggle', persist: true, value: false,
+    hint: 'A coarse grid runs live while a piece moves.', onToggle: on => { phoSet.live = on; phoTune(); } },
+];
 const ui = initPage({ id: 'prism', bar: {
+  settings: waveRows,
+  dev: [...waveDev, ...moduleRows('photon2d', phoVals, () => phoTune(), { only: Object.keys(PHOTON2D_DEFAULTS).filter(k => !WAVE_KEYS.includes(k)) }) as SettingRow[]],
   choice: { label: 'Light', display: 'stepper', ribbon: true, value: '-1', options: LIGHTS, onPick: v => setLight(v) },
   actions: [
     // A tile drops the piece into the light; a drag up places it.
@@ -667,7 +708,7 @@ function trace() {
   const s = pieces[0];
   const k0 = lightBin;
   pol = pushP = 0.5;
-  push(s.g.ex, s.g.ey, Math.cos(s.rot), Math.sin(s.rot), k0, 1, 0, 0, 1, k0 < 0 ? -1 : nFam++, 0);
+  push(s.g.ex, s.g.ey, Math.cos(s.rot), Math.sin(s.rot), k0, lampBright, 0, 0, 1, k0 < 0 ? -1 : nFam++, 0);
   while (sp > 0) {
     const o = --sp * SK;
     const ox = STK[o], oy = STK[o + 1], dx = STK[o + 2], dy = STK[o + 3], k = STK[o + 4], I = STK[o + 5];
@@ -834,6 +875,8 @@ const FCC = FCL.map(c => c.map(v => lerp(v, 1, 0.3)));
 const FSH = Array.from({ length: NK - 1 }, (_, k) => FCL[k].map((v, i) => (v + FCL[k + 1][i]) / 2));
 const RIMIN = css(0.72, 0.09, 215, 0.03);
 const FOC = (a: number) => `rgba(${rgb(0.84, 0.13, 205).join(',')},${a})`;
+// The shared handles, at mouse and touch sizes; Prism's ink fills the arcs.
+const HD = [createHandles({ ink: FOC }), createHandles({ ink: FOC, coarse: true })];
 const EDGE = rgb(0.95, 0.045, 205);
 const edge = (a: number) => `rgba(${EDGE.join(',')},${a})`;
 const LDX = -0.6, LDY = -0.8;
@@ -1859,6 +1902,75 @@ function pipHit(x: number, y: number) {
 }
 const ringR = (p: Piece) => p.r + Math.max(12, 0.045 * S);
 const knobA = (p: Piece) => (p.kind === 'source' ? p.rot + Math.PI : p.rot - Math.PI / 2);
+const ringOf = (p: Piece): HandleRing => ({ x: p.x, y: p.y, R: ringR(p) });
+/* ---------- the lamp's focus and brightness arcs ---------- */
+// Tom, 2026-12-13: arcs on the lamp's ring set brightness and focus.
+// Brightness sits on one side, focus on the other; the focus dot only shows.
+// Focus 0 is a straight beam; 1 brings the light to a point at the ring.
+const LAMP_KEY = 'stimming.prism.lamp', BR0 = 0.25, BR1 = 2, ARC = 0.9, FAR = 1.5;
+let lampF = 0, lampBright = 1;
+try {
+  const v = JSON.parse(localStorage.getItem(LAMP_KEY) || '{}');
+  lampF = clamp(+v.f || 0);
+  lampBright = clamp(+v.b || 1, BR0, BR1);
+} catch { /* storage is optional */ }
+const saveLamp = () => { try { localStorage.setItem(LAMP_KEY, JSON.stringify({ f: lampF, b: lampBright })); } catch { /* storage is optional */ } };
+// The focus distance from the lamp's centre, in units of S; 0 is none.
+const lampFocusAt = (p: Piece) => (lampF > 0 ? ringR(p) / S + (1 - lampF) * FAR : 0);
+let lampFocus = 0;
+function focusAt(p: Piece) {
+  const t = Math.max(ringR(p), lampFocus * S);
+  return [p.x + Math.cos(p.rot) * t, p.y + Math.sin(p.rot) * t];
+}
+// Each arc spans a side of the ring, centred square to the beam.
+// The focus arc fills the other way, so both grow toward the beam.
+const LAMP_MODES = ['bright', 'focus'] as const;
+const lampArcs = (p: Piece): HandleArc[] => [
+  { mid: p.rot - Math.PI / 2, span: ARC, dir: 1, v: (lampBright - BR0) / (BR1 - BR0), label: 'LIGHT' },
+  { mid: p.rot + Math.PI / 2, span: ARC, dir: -1, v: lampF, label: 'FOCUS' },
+];
+function lampHit(p: Piece, x: number, y: number, band: number): 'focus' | 'bright' | null {
+  if (p.kind !== 'source') return null;
+  return LAMP_MODES[handleArcHit(ringOf(p), lampArcs(p), x, y, band)] ?? null;
+}
+function lampDrag(p: Piece, mode: 'focus' | 'bright', x: number, y: number) {
+  const v = arcValue(ringOf(p), lampArcs(p)[LAMP_MODES.indexOf(mode)], x, y);
+  if (mode === 'bright') lampBright = BR0 + v * (BR1 - BR0);
+  else lampF = v < 0.02 ? 0 : v;
+  lampFocus = lampFocusAt(p);
+  saveLamp();
+  phoTune();
+  geomDirty = true;
+  wake();
+}
+function lampRing(p: Piece, A: number) {
+  const c = over, r = ringOf(p);
+  lampFocus = lampFocusAt(p);
+  for (const s of lampArcs(p)) HD[+coarse].arc(c, r, s, A);
+  if (lampF <= 0) return;
+  // The focus point shows where the light comes to a point.
+  const [fx, fy] = focusAt(p), h = HD[+coarse].box;
+  c.save();
+  c.lineWidth = 1;
+  c.strokeStyle = FOC(0.5 * A);
+  c.setLineDash([3, 4]);
+  c.beginPath();
+  c.moveTo(p.g.ex, p.g.ey);
+  c.lineTo(fx, fy);
+  c.stroke();
+  c.setLineDash([]);
+  c.lineCap = 'square';
+  c.beginPath();
+  c.moveTo(fx - h, fy); c.lineTo(fx + h, fy);
+  c.moveTo(fx, fy - h); c.lineTo(fx, fy + h);
+  c.lineWidth = 3.5;
+  c.strokeStyle = `rgba(7,6,12,${0.7 * A})`;
+  c.stroke();
+  c.lineWidth = 1.5;
+  c.strokeStyle = `rgba(255,255,255,${A})`;
+  c.stroke();
+  c.restore();
+}
 // The size grip rides the ring opposite the remove button.
 function gripAt(p: Piece) {
   if (p.kind === 'source') return null;
@@ -1870,50 +1982,18 @@ function gripAt(p: Piece) {
   return null;
 }
 function ring(p: Piece) {
-  const c = over, R = ringR(p), A = ringA;
+  const c = over, A = ringA, r = ringOf(p), ka = knobA(p), hd = HD[+coarse];
   c.setTransform(pr, 0, 0, pr, 0, 0);
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
-  c.lineWidth = 1;
-  c.strokeStyle = FOC(0.4 * A);
-  c.beginPath();
-  c.arc(p.x, p.y, R, 0, TAU);
-  c.stroke();
-  if (turnA > 0.01) {
-    for (let j = 0; j < 24; j++) {
-      const a = j * 15 * D2R, len = j % 6 ? 4 : 8, on = p.snap !== null && Math.abs(wrapA(knobA(p) - a)) < 1e-6;
-      c.strokeStyle = FOC((on ? 1 : 0.4) * turnA * A);
-      c.beginPath();
-      c.moveTo(p.x + Math.cos(a) * (R + 3), p.y + Math.sin(a) * (R + 3));
-      c.lineTo(p.x + Math.cos(a) * (R + 3 + len), p.y + Math.sin(a) * (R + 3 + len));
-      c.stroke();
-    }
-  }
-  const ka = knobA(p), kx = p.x + Math.cos(ka) * R, ky = p.y + Math.sin(ka) * R;
-  c.fillStyle = FOC(A);
-  c.beginPath();
-  c.arc(kx, ky, coarse ? 6 : 4.5, 0, TAU);
-  c.fill();
-  c.strokeStyle = FOC(0.45 * A);
-  c.beginPath();
-  c.arc(kx, ky, coarse ? 11 : 8.5, 0, TAU);
-  c.stroke();
-  // The grip is a square with an outward arrow on each side.
+  hd.ring(c, r, A);
+  // The readout gives the piece's turn in whole degrees.
+  const deg = Math.round(((p.rot / D2R) % 360 + 360) % 360) % 360;
+  hd.ticks(c, r, ka, p.snap !== null, turnA, A, `${deg}°`);
+  if (p.kind === 'source') lampRing(p, A);
+  hd.knob(c, r, ka, A, turnA > 0.01);
   const gp = gripAt(p);
-  if (!gp) return;
-  const [gx, gy, ga] = gp, h = coarse ? 6.5 : 5;
-  c.setTransform(pr * Math.cos(ga), pr * Math.sin(ga), -pr * Math.sin(ga), pr * Math.cos(ga), pr * gx, pr * gy);
-  c.fillStyle = FOC(A);
-  c.fillRect(-h, -h, 2 * h, 2 * h);
-  c.strokeStyle = FOC(0.6 * A);
-  c.lineWidth = 1.25;
-  c.beginPath();
-  for (const s of [1, -1]) {
-    const t = s * (h + 4), u = s * (h + 8);
-    c.moveTo(t, -3); c.lineTo(u, 0); c.lineTo(t, 3);
-  }
-  c.stroke();
-  c.setTransform(pr, 0, 0, pr, 0, 0);
+  if (gp) hd.grip(c, gp[0], gp[1], gp[2], A);
 }
 // Edge strips and small glints add onto the table under the light.
 function edgeLight() {
@@ -1990,6 +2070,7 @@ function render() {
     bleed();
     geomDirty = false;
     voiceTrack();
+    phoDirty = true;
   }
   const c = ctx, n = pieces.length;
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -2553,6 +2634,112 @@ function stepTween(dt: number) {
   if ((tween as Tween).t >= 1) { tween = null; baseMoved = false; sync(); }
 }
 
+/* ---------- waves: light as waves on a GPU grid ---------- */
+// The Waves view runs the shared Photon2D solver (stimming-wl8s).
+// A drag shows the rays; Dev's Live drag runs a coarse grid instead.
+// After it the fine grid builds again, three colours at a time.
+// Crests and pulses run on the fine grid, live, all the time.
+interface PhoRun { w: Photon2D | null; c: HTMLCanvasElement | null; spec: string; dirty: boolean }
+const phoFine: PhoRun = { w: null, c: null, spec: '', dirty: true }, phoLive: PhoRun = { w: null, c: null, spec: '', dirty: true };
+let phoDirty = true, phoFail = false, phoShown = false, phoSteps = 40, phoLast = 0;
+const medC = document.createElement('canvas'), medX = medC.getContext('2d')!;
+const phoMoving = () => !reduce && (phoVals.show > 0.5 || phoVals.pulse > 0.5);
+// Reduced motion shows no moving wave, crest or pulse.
+function phoParams(r: PhoRun) {
+  const w = r.w;
+  if (!w) return;
+  Object.assign(w.params, phoVals as unknown as Photon2DParams);
+  w.params.exposure = phoVals.exposure * lampBright;
+  if (reduce) Object.assign(w.params, { live: 0, show: 0, pulse: 0 });
+  // The drag grid is coarse and quick: longer waves, a shorter mean.
+  if (r === phoFine) w.params.cellsPerWave = phoVals.cellsPerWave * lerp(1, 0.75, phoSet.sharp);
+  if (r === phoLive) Object.assign(w.params, { cellsPerWave: Math.min(6, phoVals.cellsPerWave), average: 40, live: 0.15, show: 0, pulse: 0 });
+}
+// A setting or Dev row runs the waves again.
+function phoTune() {
+  phoParams(phoFine);
+  phoParams(phoLive);
+  phoDirty = true;
+  wake();
+}
+function phoEnsure(r: PhoRun, mp: number) {
+  if (phoFail) return null;
+  const gw = Math.round(Math.sqrt((mp * W) / H)), gh = Math.round((gw * H) / W);
+  if (r.w && r.w.width === gw && r.w.height === gh) return r.w;
+  r.w?.dispose();
+  if (!r.c) {
+    r.c = document.createElement('canvas');
+    r.c.className = 'wave on';
+    r.c.setAttribute('aria-hidden', 'true');
+    // A lost context falls back to the rays.
+    r.c.addEventListener('webglcontextlost', () => { phoFail = true; phoFine.w = phoLive.w = null; wake(); });
+    glc.before(r.c);
+  }
+  r.w = createPhoton2D(r.c, { width: gw, height: gh });
+  if (!r.w) { phoFail = true; return null; }
+  phoParams(r);
+  r.dirty = true;
+  r.spec = '';
+  return r.w;
+}
+// The medium map: glass by its id, mirrors reflect, pads and the lamp absorb.
+// Flow keeps the running waves; else the build starts from black.
+function phoLoad(r: PhoRun, group: number, flow: boolean) {
+  const w = r.w!, k = w.width / W, c = medX;
+  medC.width = w.width;
+  medC.height = w.height;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, w.width, w.height);
+  c.setTransform(k, 0, 0, k, 0, 0);
+  for (const p of pieces) {
+    if (p.dying) continue;
+    c.fillStyle = isGlass(p) ? `rgb(255,${50 * p.glass},0)` : p.kind === 'mirror' || curved(p) ? 'rgb(0,0,255)' : 'rgb(0,255,0)';
+    outline(c, p);
+    c.fill();
+  }
+  w.medium(medC);
+  w.glass(um => GLASSES.map((g, i) => NWG[i] + DX * (sellmeier(g.t, um) - NWG[i])));
+  // The beam fills the lamp's face; a narrow beam spreads more.
+  const s = pieces[0], dx = Math.cos(s.rot), dy = Math.sin(s.rot), lc = w.params.cellsPerWave;
+  const sig = Math.max(0.5 * lc, (s.g.hh / 2) * k * phoSet.width);
+  // The lamp's focus point, measured from the beam's start.
+  const fd = lampFocusAt(s), focus = fd > 0 ? Math.max(1, fd * S - s.g.hw) * k : 0;
+  w.sources([{ x: s.g.ex * k + dx * 4, y: s.g.ey * k + dy * 4, dx, dy, width: sig, focus }]);
+  const spec = JSON.stringify([elem?.id, lightBin, phoVals, reduce, group, w.params.cellsPerWave]);
+  if (flow && spec === r.spec) { w.change(); return; }
+  r.spec = spec;
+  // White light runs nine colours three at a time, or twelve four at a time.
+  const nw = group === 3 ? 9 : 12;
+  const lines = elem ? elem.ks.slice(0, 8).map(([b, wt]) => ({ um: LAM[b], weight: wt }))
+    : lightBin >= 0 ? [{ um: LAM[lightBin], weight: 1 }]
+    : Array.from({ length: nw }, (_, i) => ({ um: L0 + ((L1 - L0) * i) / (nw - 1), weight: 1 }));
+  w.spectrum(lines, { white: !elem && lightBin < 0, group });
+  w.restart();
+}
+// Returns true while the waves still run.
+function phoRun() {
+  const on = look === 'waves' && !phoFail, mov = phoMoving();
+  if (phoDirty) { phoFine.dirty = phoLive.dirty = true; phoDirty = false; }
+  const act = on && !mov && (ptrs.size > 0 || !!tween || !!carry);
+  const r = act ? phoLive : phoFine;
+  let w: Photon2D | null = null;
+  if (act && !phoSet.live) phoFine.dirty = true;
+  else if (on) {
+    w = phoEnsure(r, act ? 0.12e6 : lerp(0.25e6, 0.8e6, phoSet.sharp) * (lowDpr ? 0.6 : 1));
+    if (w && r.dirty) { phoLoad(r, act || mov ? 4 : 3, act || mov); r.dirty = false; }
+  }
+  phoShown = !!w;
+  for (const x of [phoFine, phoLive]) if (x.c) x.c.style.display = phoShown && x === r ? '' : 'none';
+  glc.style.visibility = phoShown ? 'hidden' : '';
+  if (!w || w.settled) { phoLast = 0; return false; }
+  // Steps per frame follow the frame time, so a drag stays smooth.
+  const now = performance.now(), gap = phoLast ? now - phoLast : 16;
+  phoLast = now;
+  // A slow frame cuts the steps at once; a quick one adds a few.
+  phoSteps = clamp(phoSteps * clamp(17 / gap, 0.4, 1.06), 8, 240);
+  return w.step(Math.round(phoSteps * (act ? 2 : 1)));
+}
+
 /* ---------- one loop, only while something moves ---------- */
 let raf = 0, last = 0, onScreen = true;
 function wake() {
@@ -2585,6 +2772,7 @@ function frame(ms: number) {
   if (turnA !== want) { turnA = reduce ? want : clamp(turnA + (want ? dt / 0.12 : -dt / 0.35)); busy = true; }
   if (turnA > 0 && want) busy = true;
   render();
+  if (phoRun()) busy = true;
   if (busy && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   else rest();
 }
@@ -2621,7 +2809,7 @@ function pick(x: number, y: number, pad: number) {
   for (let i = pieces.length - 1; i > 0; i--) if (!pieces[i].dying && inside(pieces[i], x, y, pad)) return i;
   return -1;
 }
-const onRing = (p: Piece, x: number, y: number, band: number) => Math.abs(Math.hypot(x - p.x, y - p.y) - ringR(p)) < band;
+const onRing = (p: Piece, x: number, y: number, band: number) => onHandleRing(ringOf(p), x, y, band);
 const ptrs = new Map<number, { x: number; y: number; x0: number; y0: number }>();
 let drag: Drag | null = null, twist: Twist | null = null, tapDown: Tap | null = null, pan: Pan | null = null, lastTap: LastTap | null = null;
 function startDrag(i: number, x: number, y: number, id: number, turn: boolean, shift: boolean) {
@@ -2677,6 +2865,8 @@ panel.addEventListener('pointerdown', e => {
   const pad = coarse ? 14 : 4;
   const gp = sel > 0 ? gripAt(pieces[sel]) : null;
   if (gp && ringA > 0.3 && Math.hypot(x - gp[0], y - gp[1]) < (coarse ? 22 : 12)) { startSize(sel, x, y, e.pointerId); return; }
+  const lh = sel === 0 && ringA > 0.3 ? lampHit(pieces[0], x, y, coarse ? 20 : 10) : null;
+  if (lh) { drag = { i: 0, id: e.pointerId, lamp: lh } as Drag; lampDrag(pieces[0], lh, x, y); return; }
   if (sel >= 0 && onRing(pieces[sel], x, y, coarse ? 20 : 10)) { startDrag(sel, x, y, e.pointerId, true, false); return; }
   const pq = pipHit(x, y);
   // An enlarged picture lets go of its pad, so the ring does not sit under it.
@@ -2698,6 +2888,7 @@ panel.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || !ready || e.target === dropB || dropB.contains(e.target as Node | null)) return;
     const [x, y] = at(e), gp = sel > 0 ? gripAt(pieces[sel]) : null;
     if (gp && Math.hypot(x - gp[0], y - gp[1]) < 12) { panel.style.cursor = 'nwse-resize'; return; }
+    if (sel === 0 && lampHit(pieces[0], x, y, 10)) { panel.style.cursor = 'pointer'; return; }
     const pq = pipHit(x, y);
     if (pq) { panel.style.cursor = pq.big ? 'zoom-out' : 'zoom-in'; return; }
     const hot = pick(x, y, 4) >= 0 || (sel >= 0 && onRing(pieces[sel], x, y, 10));
@@ -2731,6 +2922,7 @@ panel.addEventListener('pointermove', e => {
   if (!drag || drag.id !== e.pointerId) return;
   const p = pieces[drag.i];
   if (drag.size) { setSize(p, drag.k0 * Math.hypot(q.x - p.x, q.y - p.y) / drag.d0); return; }
+  if (drag.lamp) { lampDrag(p, drag.lamp, q.x, q.y); return; }
   // Shift held mid-drag swaps between moving and turning.
   if (drag.shift !== e.shiftKey && e.pointerType === 'mouse' && (drag.shift || !drag.turn)) {
     startDrag(drag.i, q.x, q.y, drag.id, e.shiftKey, e.shiftKey);
