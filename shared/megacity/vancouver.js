@@ -756,7 +756,8 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     for (let i = aRoom.length / 3; i < p0; i++) aRoom.push(-1, 0, 0), aLamp.push(0, 0, 0);
     const n = b.normal, t = new Vector3(n.z, 0, -n.x), all = G.size.length - g0, step = Math.max(1, Math.ceil(all / 10)), lamps = [];
     // A long string counts as ten lamps at most.
-    for (let j = g0 + (step >> 1); j < G.size.length; j += step) { const k = Math.min(1.2, G.size[j] * 1.6) * Math.min(step, 8) * 0.12; lamps.push([G.pos[j * 3], G.pos[j * 3 + 1], G.pos[j * 3 + 2], G.col[j * 3] * k, G.col[j * 3 + 1] * k, G.col[j * 3 + 2] * k]); }
+    // Wall and overhead lamps light the balcony; lamps lower down barely do.
+    for (let j = g0 + (step >> 1); j < G.size.length; j += step) { const k = Math.min(1.2, G.size[j] * 1.6) * Math.min(step, 8) * 0.12 * (G.pos[j * 3 + 1] - b.at.y > 1.85 ? 1 : 0.1); lamps.push([G.pos[j * 3], G.pos[j * 3 + 1], G.pos[j * 3 + 2], G.col[j * 3] * k, G.col[j * 3 + 1] * k, G.col[j * 3 + 2] * k]); }
     for (let i = p0; i < P.pos.length / 3; i++) {
       const x = P.pos[i * 3], y = P.pos[i * 3 + 1], z = P.pos[i * 3 + 2], nx = P.nor[i * 3], ny = P.nor[i * 3 + 1], nz = P.nor[i * 3 + 2];
       if (b.face >= 0) {
