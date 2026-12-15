@@ -201,7 +201,7 @@ async function copyAll() {
 const SHOT = { on: false, k: 0, low: 0, cut: false, t: 0, now: null, next: null, focus: 'tower' };
 // A press in slow TV works a window; the cuts go on.
 // Only a long, hard drag shakes the view loose: `pull` is that effort in pixels.
-const TUG = { pull: 0, x: 0, y: 0, loose: 900 };
+const TUG = { pull: 0, x: 0, y: 0, loose: 550 };
 const inCuts = e => SHOT.on && slow.state === 'calm' && (e.target === stage || e.target === renderer?.domElement);
 // These run before slow TV's own listeners, so it never sees the press.
 addEventListener('pointerdown', e => {
@@ -222,7 +222,7 @@ addEventListener('pointermove', e => {
   if (stroke.kind !== 'tug') return;
   TUG.pull += Math.hypot(dx, dy);
   // The picture gives a little under the hand.
-  TUG.x -= dx * perPixel() * 0.14; TUG.y += dy * perPixel() * 0.14;
+  TUG.x -= dx * perPixel() * 0.18; TUG.y += dy * perPixel() * 0.18;
   if (TUG.pull < TUG.loose) return;
   Object.assign(stroke, { kind: 'look', way: undefined });
   HAND.vy = HAND.vyaw = 0; HAND.at = performance.now();
@@ -320,9 +320,9 @@ function cuts(dt) {
   SHOT.t += dt * pace;
   if (!SHOT.now || SHOT.t >= SHOT.now.secs && pace === 1) { SHOT.now = SHOT.next(); SHOT.t = 0; SHOT.cut = true; }
   dip.classList.toggle('on', SHOT.now.kind === 'opening' && SHOT.t > SHOT.now.secs - DIP_S);
-  // A pull fades in about a second, and the picture springs back.
-  TUG.pull *= Math.exp(-dt / 0.9);
-  for (const k of ['x', 'y']) TUG[k] *= Math.exp(-dt / 0.35);
+  // A pull fades out over a second and a half, and the picture springs back.
+  TUG.pull *= Math.exp(-dt / 1.5);
+  for (const k of ['x', 'y']) TUG[k] *= Math.exp(-dt / 0.5);
   const { from: a, to: b, secs, rack, ease, light, mark } = SHOT.now, u = Math.min(1, SHOT.t / secs), own = ease?.(SHOT.t);
   if (light && !light.done && SHOT.t >= light.at) { light.done = true; light.on(); }
   const sparks = SHOT.now.sparks;
@@ -877,10 +877,11 @@ stage.addEventListener('pointermove', e => {
   }
   if (stroke.kind === 'shift') {
     const wide = VIEW.span * 0.45, high = tall(VIEW.span, W / H) * 0.35;
-    HAND.px = clamp(HAND.px + (e.clientX - stroke.x) * perPixel(), -wide, wide);
+    // The picture follows the hand: a drag right moves it right, a drag down moves it down.
+    HAND.px = clamp(HAND.px - (e.clientX - stroke.x) * perPixel(), -wide, wide);
     // The shift never shows the ground.
     const under = Math.min(0, (field.near[0].podiumH + tall(VIEW.span, W / H) * 0.42) - CAM.y);
-    HAND.py = clamp(HAND.py - (e.clientY - stroke.y) * perPixel(), Math.max(-high, under), high);
+    HAND.py = clamp(HAND.py + (e.clientY - stroke.y) * perPixel(), Math.max(-high, under), high);
     wake();
   }
   stroke.x = e.clientX; stroke.y = e.clientY;
