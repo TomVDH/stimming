@@ -106,8 +106,8 @@ Code every toy uses. A change here reaches every page.
 - The Accessibility group (Access, Calm) follows the toy's `a11y` flag in `toys.json`: `full` shows it in Settings, `partial` in the Dev sheet, `none` or no flag nowhere (Tom, 2026-12-13; `docs/plans/access.md`, section 3).
 - Settings holds what a player may want. Builder tuning goes in `dev: [...]` rows, shown with `?dev`.
 - `?dev` also skips the pre-play gate and the phone notice; `?phone` still forces the notice (Tom, 2026-12-06).
-- The pre-play gate opens only when `stimming.access` is `on` (`gatesOn()` in `access.js`); gates are off by default (Tom, 2026-12-06).
-- The footer's Access switch (`accessToggle()` in `motion.js`) writes that key. On, it also means reduced motion. Only a stored Calm skips the gate.
+- The pre-play gates are parked (Tom, 2026-12-14): `GATES_PARKED` in `access.js` makes `gatesOn()` false, so no gate shows. Unparked, a gate opens only when `stimming.access` is `on`.
+- The footer's switch reads "Reduced UI Motion" (`accessToggle()` in `motion.js`; Tom, 2026-12-14). It writes `stimming.access`; on, the site runs in reduced motion.
 - The bar has no workbench (the bar lab went on 2026-11-30). A change of look is tried on a small toy, such as Pop field.
 
 ## Intro

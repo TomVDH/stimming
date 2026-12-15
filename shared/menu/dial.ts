@@ -1,4 +1,5 @@
 import { UI_FPS } from '../ui-motion.js';
+import '../footsteps.js';
 import type { MenuToy, ToyData, SeriesData, GradientStop } from './types.js';
 import { menuLoading, fontsReady, firstWiggle } from './loading.js';
 import { SHOWCASE_IDS, SPACE_TRIO_IDS, spaceTrioOpen, spaceTrioDue, createRerollLimiter } from './controls.js';
@@ -980,7 +981,7 @@ async function boot() {
           <a class="w sm-attr" href="${rootUrl('credits/')}">Attributions</a>
         </div>
       </div>
-      <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-access>Access</button></div>
+      <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-access>Reduced UI Motion</button></div>
     </footer>
 
     <section class="sm-sheet" id="sm-sheet" hidden aria-label="All toys">

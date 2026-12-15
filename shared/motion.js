@@ -1,5 +1,6 @@
 // The site's Access switch.
-// On, it opens the pre-play gates and runs the site in reduced motion (Tom, 2026-12-06).
+// On, it runs the site in reduced motion (Tom, 2026-12-06).
+// Its label is "Reduced UI Motion"; the pre-play gates are parked (Tom, 2026-12-14; shared/access.js).
 // The system's reduced motion setting always counts too.
 // shared/motion-boot.js applies it: matchMedia, CSS and the shell's reduced() then all say "reduce".
 import './motion-boot.js';
@@ -38,11 +39,11 @@ export function accessToggle(btn) {
   // The glyph, one word and a 1/0 switch; the lit digit is the state.
   const dim = '<span style="opacity: 0.35">';
   const d1 = on ? '<span class="is-lit">' : dim, d0 = on ? dim : '<span class="is-lit">';
-  btn.innerHTML = `${ACCESS_GLYPH}<span>Access</span><span class="mo-sw" aria-hidden="true">${d1}1</span><span class="mo-sl">/</span>${d0}0</span></span>`;
+  btn.innerHTML = `${ACCESS_GLYPH}<span>Reduced UI Motion</span><span class="mo-sw" aria-hidden="true">${d1}1</span><span class="mo-sl">/</span>${d0}0</span></span>`;
   btn.querySelector('svg')?.setAttribute('style', 'width: 18px; height: 18px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round;');
   btn.style.gap = '0.6em';
   btn.setAttribute('aria-pressed', String(on));
-  btn.setAttribute('aria-label', 'Access');
-  btn.title = `Access is ${on ? 'on' : 'off'}.`;
+  btn.setAttribute('aria-label', 'Reduced UI Motion');
+  btn.title = `Reduced UI motion is ${on ? 'on' : 'off'}.`;
   btn.addEventListener('click', () => setAccess(!on));
 }

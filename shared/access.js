@@ -72,12 +72,17 @@ export const flagsHTML = access => flags(access).map(k => `<span class="acc-i">$
 /** The categories in words, for a screen reader. @param {any} access */
 export const flagsText = access => flags(access).map(k => WORD[k]).join(', ');
 
+/** True while no pre-play gate shows, whatever the switch says. */
+const GATES_PARKED = true;
+
 /**
  * Reports whether the visitor turned on the access switch.
  * Gates open only then.
  * @returns {boolean}
  */
 export function gatesOn() {
+  // The gates are parked (Tom, 2026-12-14: "we will park the access gates for now").
+  if (GATES_PARKED) return false;
   try { return localStorage.getItem('stimming.access') === 'on'; } catch { return false; }
 }
 
