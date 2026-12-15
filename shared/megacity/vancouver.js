@@ -26,6 +26,8 @@ export const VAN_TOWERS = Object.freeze({
   stepped: { label: 'Stepped', floors: 26, upper: 8, w: 25, d: 25, podium: 3, step: 0.78, notch: 3.2, notches: [0, 1, 1, 0] },
 });
 
+/** Glass tint per tower style: low-e green, blue, clear, bronze, grey-green. */
+export const VAN_GLASS = Object.freeze({ point: 0x1b3a3d, slim: 0x1a2c42, corner: 0x26302f, pair: 0x2f2a23, stepped: 0x22353a });
 /** The colours: glass, slab edge, rail glass, metal, podium stone, roof plant, planting, spandrel, wall. */
 export const VAN_PAINT = Object.freeze({
   glass: 0x1b3a3d, slab: 0xe2e0da, rail: 0xa8d0c8, metal: 0x7d868a, stone: 0x6b645c, roof: 0x2a2f33, plant: 0x2e3b2a,
@@ -138,7 +140,8 @@ function boxes() {
   let cur = [-1, -1];
   const quad = (a, b, c, d, n) => {
     const i = pos.length / 3;
-    for (const p of [a, b, c, d]) pos.push(p[0], p[1], p[2]), nor.push(n[0], n[1], n[2]), room.push(cur[0], cur[1]);
+    // A slab piece maps each corner to a smooth column place along its face.
+    for (const p of [a, b, c, d]) pos.push(p[0], p[1], p[2]), nor.push(n[0], n[1], n[2]), room.push(cur[2] ? cur[2](p[0], p[2]) : cur[0], cur[1]);
     idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
   };
   return {
@@ -177,10 +180,12 @@ function faceBox(b, f, u0, u1, y0, y1, o0, o1, at) {
 // The slab line split by column, so each piece knows the rooms by it.
 // Faces at right angles sit 4 mm apart, so corner overlaps never share a plane.
 function slabRun(b, f, fl, u0, u1, y, o0, o1) {
+  // The column place of a point, kept inside the face's columns.
+  const along = (x, z) => f.col0 + Math.min(f.cols.length, Math.max(0, ((x - f.origin.x) * f.tangent.x + (z - f.origin.z) * f.tangent.z) / f.pitch));
   y += (Math.round(f.rotY / (Math.PI / 2)) & 1) * 0.004;
   for (let c = 0; c < f.cols.length; c++) {
     const a = Math.max(u0, c === 0 ? -9 : c * f.pitch), z = Math.min(u1, c === f.cols.length - 1 ? f.width + 9 : (c + 1) * f.pitch);
-    if (z > a) faceBox(b, f, a, z, y - 0.12, y + 0.13, o0, o1, [f.col0 + c, fl]);
+    if (z > a) faceBox(b, f, a, z, y - 0.12, y + 0.13, o0, o1, [f.col0 + c, fl, along]);
   }
 }
 
@@ -213,7 +218,7 @@ export function makeVanTower(keep, kind, seed) {
     // The glass: one plane, its frame at the face's lower left.
     const h = f.floors * f.floorH, geo = keep(new PlaneGeometry(f.width, h));
     geo.translate(f.width / 2, h / 2, 0);
-    const glass = mat(f.podium ? VAN_PAINT.stone : VAN_PAINT.glass, f.podium ? { roughness: 0.85 } : { roughness: 0.18, metalness: 0.35 });
+    const glass = mat(f.podium ? VAN_PAINT.stone : VAN_GLASS[kind] ?? VAN_PAINT.glass, f.podium ? { roughness: 0.85 } : { roughness: 0.18, metalness: 0.35 });
     const mesh = new Mesh(geo, glass);
     mesh.name = `face${fi}`;
     mesh.position.copy(f.origin).addScaledVector(f.normal, f.podium ? 0.02 : 0);

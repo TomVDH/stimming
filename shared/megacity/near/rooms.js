@@ -300,6 +300,40 @@ vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room
   }
   return c;
 }
+// The night the glass mirrors, for a ray r in the face's frame (y up).
+// Sky above, the city's lit windows at the horizon, the street below.
+vec3 rmEnv(vec3 r, vec3 sky) {
+  float up = r.y, az = atan(r.x, r.z);
+  vec3 c = sky * mix(1.4, 0.35, smoothstep(0.0, 0.45, up));
+  // A band of towers: rows of lit windows up to about 12 degrees.
+  float band = smoothstep(0.22, 0.0, up) * step(-0.04, up);
+  vec2 g = vec2(az * 360.0, up * 200.0), id = floor(g), q = fract(g);
+  float tower = step(rmHash(vec2(floor(az * 9.0), 3.3)) * 0.2, up);
+  // Soft dots; where a dot is under a pixel, its average glow.
+  float px = max(fwidth(g.x), fwidth(g.y));
+  float dot1 = smoothstep(0.5, 0.2, length((q - 0.5) * vec2(1.4, 1.0)));
+  float lit = step(0.8, rmHash(id)) * mix(dot1, 0.15, smoothstep(0.3, 1.0, px));
+  float hue = rmHash(id + 7.1);
+  vec3 win = hue < 0.6 ? vec3(1.0, 0.55, 0.25) : hue < 0.85 ? vec3(1.0, 0.75, 0.5) : vec3(0.6, 0.75, 1.0);
+  c = mix(c, vec3(0.012, 0.014, 0.02), band * (1.0 - tower)) + win * lit * band * (1.0 - tower) * 1.6;
+  // The street: dark, with the sodium glow of its lamps.
+  if (up < -0.04) c = vec3(0.02, 0.018, 0.016) + vec3(1.0, 0.5, 0.2) * 0.25 * smoothstep(-0.3, -0.05, up);
+  return c;
+}
+// A pane of glass: its mirrored light (rgb) and its Fresnel share (a).
+// Each pane leans a little, so reflections break at every mullion.
+vec4 rmGlass(vec3 p, vec3 d, vec4 grid, vec3 sky) {
+  vec2 pane = vec2(floor(p.x / grid.x * 2.0), floor(p.y / grid.z));
+  vec3 n = normalize(vec3((rmHash(pane) - 0.5) * 0.03, (rmHash(pane + 17.3) - 0.5) * 0.02, 1.0));
+  float cosT = clamp(abs(dot(d, n)), 0.0, 1.0);
+  float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
+  vec3 r = reflect(d, n);
+  // The second pane of the unit throws a faint ghost.
+  vec3 m = rmEnv(r, sky) + 0.25 * rmEnv(reflect(d, normalize(n + vec3(0.004, 0.003, 0.0))), sky);
+  // Dust dulls the mirror near the frame.
+  float dust = 1.0 - 0.3 * rmHash(floor(p.xy * 3.0) + pane);
+  return vec4(m * F * dust, F);
+}
 vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   float c = floor(p.x / grid.x), f = floor(p.y / grid.z);
   if (c < 0.0 || f < 0.0 || c >= slot.z || f >= slot.w) return vec4(0.0);
@@ -395,17 +429,19 @@ export function roomPatch(mat, uniforms) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.1, rmW.a);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        // The glass mirrors the night sky's glow at a low glance.
-        float rmFres = pow(1.0 - abs(rmD.z), 4.0);
-        totalEmissiveRadiance += rmW.rgb * (1.0 - rmFres * 0.6) + uSheen * rmFres * (0.3 + 0.7 * rmW.a) * (1.0 - roughness);`);
+        vec4 rmG = rmGlass(vRoomP, rmD, uRoomGrid, uSheen);
+        // Fresnel splits the light: the room through, the night mirrored.
+        totalEmissiveRadiance += rmW.rgb * (1.0 - rmG.a) + rmG.rgb * rmW.a;
+        // The frames keep a faint sheen of the sky.
+        totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-1';
+  mat.customProgramCacheKey = () => 'rooms-near-2';
 }
 
 /**
  * Lets the rooms light the slabs round them.
  * A soffit takes the room under it; a balcony floor, the room on it.
- * The geometry carries `aRoom`: the column and floor line in the tower's slot, -1 for none.
+ * The geometry carries `aRoom`: the column place (smooth along a slab) and floor line in the tower's slot, -1 for none.
  * @param {import('three').MeshStandardMaterial} mat The slab material.
  * @param {Record<string, { value: any }>} uniforms `tRooms`, `uRoomT`, `uRoomSize`, `uRoomSlot` (the tower's whole slot).
  */
@@ -422,16 +458,22 @@ export function slabPatch(mat, uniforms) {
           // Under the slab: the room below. On it: the room above. The edge: a little of both.
           float fl = floor(vSlabRoom.y + 0.5) - (vSlabUp < -0.5 ? 1.0 : 0.0);
           float k = vSlabUp < -0.5 ? 0.32 : vSlabUp > 0.5 ? 0.22 : 0.06;
-          float c = floor(vSlabRoom.x + 0.5);
+          // The light eases from one room to the next along the slab.
+          float x = vSlabRoom.x - 0.5, c0 = floor(x), w = smoothstep(0.0, 1.0, fract(x));
           if (fl >= 0.0 && fl < uRoomSlot.w) {
-            vec4 room = rmFetch(uRoomSlot, c, fl);
-            float seed = rmHash(vec2(uRoomSlot.x + c, uRoomSlot.y + fl)) * 97.0;
-            float lit = room.x > 0.5 ? room.w : 0.0;
-            totalEmissiveRadiance += diffuseColor.rgb * rmTint(room.x, seed) * lit * k * (1.0 - 0.5 * room.y);
+            vec3 add = vec3(0.0);
+            for (int j = 0; j < 2; j++) {
+              float c = clamp(c0 + float(j), 0.0, uRoomSlot.z - 1.0);
+              vec4 room = rmFetch(uRoomSlot, c, fl);
+              float seed = rmHash(vec2(uRoomSlot.x + c, uRoomSlot.y + fl)) * 97.0;
+              float lit = room.x > 0.5 ? room.w : 0.0;
+              add += rmTint(room.x, seed) * lit * (1.0 - 0.5 * room.y) * (j == 0 ? 1.0 - w : w);
+            }
+            totalEmissiveRadiance += diffuseColor.rgb * add * k;
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'rooms-slab-1';
+  mat.customProgramCacheKey = () => 'rooms-slab-2';
 }
 
 /**
