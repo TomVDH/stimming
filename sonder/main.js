@@ -214,7 +214,8 @@ function aim() {
   if (!started) place(0, true);
 }
 // A handheld sway: three slow sines per axis, never a repeat in view.
-const sway = (t, a, b, c) => Math.sin(t * a) * 0.55 + Math.sin(t * b + 1.7) * 0.3 + Math.sin(t * c + 4.1) * 0.15;
+// Slow sines only: a long lens turns fast ones into a judder.
+const sway = (t, a, b, c) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.7) * 0.3 + Math.sin(t * c + 4.1) * 0.1;
 const DEG = Math.PI / 180;
 // Eases the view after CAM, adds the sway, and places the camera.
 // Returns true while the view still moves towards CAM.
@@ -223,11 +224,11 @@ function place(dt, snap) {
   VIEW.y += (CAM.y - VIEW.y) * k;
   VIEW.yaw += (CAM.yaw - VIEW.yaw) * k;
   const yaw = VIEW.yaw * DEG, w = reduced() ? 0 : CAM.wobble, t = clock;
-  camera.position.set(CAM.x + Math.sin(yaw) * CAM.dist, VIEW.y + w * 0.2 * sway(t, 0.41, 0.97, 2.3), HERO.z + Math.cos(yaw) * CAM.dist);
+  camera.position.set(CAM.x + Math.sin(yaw) * CAM.dist, VIEW.y + w * 0.2 * sway(t, 0.21, 0.47, 0.83), HERO.z + Math.cos(yaw) * CAM.dist);
   camera.lookAt(CAM.x, VIEW.y, HERO.z);
-  camera.rotateX(w * 0.06 * DEG * sway(t, 0.37, 1.13, 2.71));
-  camera.rotateY(w * 0.08 * DEG * sway(t, 0.29, 0.83, 1.9));
-  camera.rotateZ((CAM.roll + w * 0.12 * sway(t, 0.23, 0.71, 1.57)) * DEG);
+  camera.rotateX(w * 0.06 * DEG * sway(t, 0.17, 0.39, 0.71));
+  camera.rotateY(w * 0.08 * DEG * sway(t, 0.13, 0.31, 0.62));
+  camera.rotateZ((CAM.roll + w * 0.12 * sway(t, 0.11, 0.27, 0.53)) * DEG);
   camera.updateMatrixWorld();
   U.uCam.value.copy(camera.position);
   return Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01;
@@ -266,7 +267,8 @@ function frame(now) {
   const raw = (now - last) / 1000;
   // At rest the picture runs at the bar's frame rate; a hand gets every frame.
   const lively = now - lastInput < 3000;
-  const gap = lively ? 0 : 1 / LOOK.fps;
+  // A swaying camera needs every frame to stay smooth.
+  const gap = lively || (CAM.wobble > 0 && !reduced()) ? 0 : 1 / LOOK.fps;
   // Film holds its own rate: a frame not due draws nothing.
   if (filmLive() ? (filmTick.fps = film.look.fps, !filmTick.due(now)) : gap && raw < gap - 0.003) { raf = requestAnimationFrame(frame); return; }
   last = now;

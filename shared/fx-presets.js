@@ -18,7 +18,8 @@ export const FX_PRESETS = {
   // The five Film trials: Star Chart's values are the defaults.
   flarestack: { film: {} },
   tarpwrap: { film: {} },
-  sonder: { film: {} },
+  // Sonder: a full frame rate keeps the long lens's sway smooth (Tom, 2026-12-14).
+  sonder: { film: { fps: 60 } },
   // Rushing fog: Whiteout is the module default.
   whiteout: { film: { fps: 30, blend: 0.1, shutter: 0, grain: 0.81, split: 0.76, hal: 0.21, dirt: 4, roll: 2.59 }, rushfog: {} },
   // Tom, 2026-12-13.

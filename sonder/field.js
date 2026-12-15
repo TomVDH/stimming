@@ -66,6 +66,13 @@ void main() {
     // Bay kinds: 0 balcony glass, 1 punched window, 2 solid wall.
     float bay = tower ? vBay : 0.0;
     vec2 lo = bay > 0.5 ? vec2(0.16, 0.3) : vec2(0.05, 0.04), hi = bay > 0.5 ? vec2(0.84, 0.82) : vec2(0.95, 0.86);
+    // Windows of one room run on as one band of light.
+    vec2 cid = floor(vCell);
+    if (bay < 0.5 && cid.x >= 0.0 && cid.x < vSlot.z) {
+      vec3 sh = rmShape(vSlot, cid.x, cid.y);
+      if (sh.x > 0.5) lo.x = 0.0;
+      if (sh.x < sh.y - 1.5) hi.x = 1.0;
+    }
     float glass = bay > 1.5 ? 0.0 : fBox(q, lo, hi, e);
     vec4 w = rmFarWindow(vCell, foot, vSlot);
     // The lamp sits off-centre: the window is brightest round it.

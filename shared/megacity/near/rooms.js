@@ -66,7 +66,7 @@ export function makeRoomBook(size = 512) {
      */
     set(s, f, c, r) {
       const i = ((s.y0 + f) * size + s.x0 + c) * 4;
-      if (r.kind !== undefined) data[i] = r.kind * 64;
+      if (r.kind !== undefined) data[i] = r.kind * 64 | (data[i] & 63);
       if (r.blind !== undefined) data[i + 1] = Math.round(clamp01(r.blind) * 255);
       if (r.curtain !== undefined) data[i + 2] = Math.round(clamp01(r.curtain) * 255);
       if (r.level !== undefined) data[i + 3] = Math.round(clamp01(r.level) * 255);
@@ -136,15 +136,36 @@ float rmTv(float seed) {
   return 0.7 + 0.3 * mix(rmHash(vec2(cut, seed)), rmHash(vec2(cut + 1.0, seed)), smoothstep(0.6, 1.0, fract(s)));
 }
 // The light colour of a kind, at full level.
+// Lamp colour temperatures, 2200 K to 6500 K, in linear light.
+vec3 rmKelvin(float i) {
+  return i < 0.5 ? vec3(1.0, 0.42, 0.12) : i < 1.5 ? vec3(1.0, 0.53, 0.22) : i < 2.5 ? vec3(1.0, 0.6, 0.3) : i < 3.5 ? vec3(1.0, 0.68, 0.42) : i < 4.5 ? vec3(1.0, 0.77, 0.56) : i < 5.5 ? vec3(1.0, 0.88, 0.78) : vec3(0.86, 0.92, 1.0);
+}
+// Coloured strips, grow lights and neon: a few rooms in each tower.
+vec3 rmAccent(float h) {
+  return h < 0.18 ? vec3(0.2, 0.9, 0.85) : h < 0.34 ? vec3(0.9, 0.25, 0.85) : h < 0.5 ? vec3(0.55, 0.3, 1.0) : h < 0.62 ? vec3(1.0, 0.15, 0.12) : h < 0.74 ? vec3(0.3, 1.0, 0.35) : h < 0.87 ? vec3(1.0, 0.3, 0.6) : vec3(0.25, 0.45, 1.0);
+}
 vec3 rmTint(float kind, float seed) {
   if (kind > 2.5) return mix(vec3(0.25, 0.42, 0.9), vec3(0.6, 0.66, 0.9), rmHash(vec2(floor(uRoomT * 1.3 + seed * 7.0), 4.0))) * rmTv(seed);
-  if (kind > 1.5) return vec3(0.78, 0.88, 1.0);
-  return mix(vec3(1.0, 0.58, 0.26), vec3(1.0, 0.7, 0.4), rmHash(vec2(seed, 8.4)));
+  float h = rmHash(vec2(seed, 8.4));
+  // Cool rooms: kitchens and work lights, 3500 K to 6500 K.
+  if (kind > 1.5) return rmKelvin(h < 0.15 ? 3.0 : h < 0.5 ? 4.0 : h < 0.8 ? 5.0 : 6.0);
+  // Warm rooms: most at 2700 K and 3000 K, a few candle-warm or neutral.
+  vec3 c = rmKelvin(h < 0.1 ? 0.0 : h < 0.5 ? 1.0 : h < 0.8 ? 2.0 : h < 0.93 ? 3.0 : 4.0);
+  // One warm room in fourteen adds a coloured strip or a grow light.
+  float a = rmHash(vec2(seed, 31.7));
+  return a < 0.07 ? mix(c, rmAccent(rmHash(vec2(seed, 33.1))), 0.75) : c;
 }
 // One room's texel: kind, blind, curtain, level.
+// The low six bits of red hold the room's shape, not its kind.
 vec4 rmFetch(vec4 slot, float c, float f) {
   vec4 t = texelFetch(tRooms, ivec2(int(slot.x + c), int(slot.y + f)), 0);
-  return vec4(floor(t.r * 255.0 / 64.0 + 0.5), t.gba);
+  return vec4(floor(floor(t.r * 255.0 + 0.5) / 64.0), t.gba);
+}
+// A room's shape: its place in the room, its width in windows, its depth class.
+vec3 rmShape(vec4 slot, float c, float f) {
+  float r = floor(texelFetch(tRooms, ivec2(int(slot.x + c), int(slot.y + f)), 0).r * 255.0 + 0.5);
+  float s = mod(r, 64.0);
+  return vec3(mod(s, 4.0), mod(floor(s / 4.0), 4.0) + 1.0, floor(s / 16.0));
 }
 `;
 
@@ -197,9 +218,10 @@ float rmLamp(vec3 q, vec3 n, vec3 at, float reach) {
   return max(dot(n, l * inversesqrt(r2)), 0.0) * reach / (1.0 + r2 * 0.35);
 }
 // The light in one room, seen through the glass at p, along ray d.
-vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room, float seed) {
+// cx, hw: the room's centre and half width; fx: this window's centre.
+// fseed picks this window's furniture; seed picks the room's look.
+vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room, float seed, float depth, float fx, float fseed) {
   float kind = room.x, level = kind > 0.5 ? room.w : 0.0;
-  float depth = 3.4 + 2.2 * rmHash(vec2(seed, 1.7));
   vec3 lo = vec3(cx - hw, floorY, -depth), hi = vec3(cx + hw, floorY + h, 0.0);
   // The exit of the ray from the box: the face it meets first.
   vec3 tx = (mix(lo, hi, step(0.0, d)) - p) / d;
@@ -256,16 +278,16 @@ vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room
   light = mix(vec3(0.03, 0.035, 0.045) * (0.4 + 0.6 * exp(q.z * 0.7)) * ao, light, level);
   vec3 c = alb * light;
   // One piece of furniture stands between the glass and the back wall, lit from the room.
-  float zc = -depth * (0.32 + 0.14 * rmHash(vec2(seed, 7.9)));
+  float zc = -depth * (0.32 + 0.14 * rmHash(vec2(fseed, 7.9)));
   float tc = (zc - p.z) / d.z;
   if (tc < t) {
     vec3 f = p + d * tc;
-    vec2 fu = vec2(f.x - cx - (rmHash(vec2(seed, 9.1)) - 0.5) * 0.6, f.y - floorY);
-    float fk = kind > 1.5 && kind < 2.5 ? 0.7 : rmHash(vec2(seed, 6.6));
-    float m = rmFurniture(fu * vec2(sign(rmHash(vec2(seed, 2.2)) - 0.5), 1.0), fk);
+    vec2 fu = vec2(f.x - fx - (rmHash(vec2(fseed, 9.1)) - 0.5) * 0.6, f.y - floorY);
+    float fk = kind > 1.5 && kind < 2.5 ? 0.7 : rmHash(vec2(fseed, 6.6));
+    float m = rmFurniture(fu * vec2(sign(rmHash(vec2(fseed, 2.2)) - 0.5), 1.0), fk);
     // Fabric and wood in shadow: the side to the glass faces away from the lamp.
     vec3 fab = mix(vec3(0.22, 0.2, 0.19), vec3(0.32, 0.22, 0.16), rmHash(vec2(seed, 15.5)));
-    float rim = smoothstep(0.0, 0.08, m) * (1.0 - smoothstep(0.0, 0.08, rmFurniture((fu + vec2(0.0, 0.05)) * vec2(sign(rmHash(vec2(seed, 2.2)) - 0.5), 1.0), fk)));
+    float rim = smoothstep(0.0, 0.08, m) * (1.0 - smoothstep(0.0, 0.08, rmFurniture((fu + vec2(0.0, 0.05)) * vec2(sign(rmHash(vec2(fseed, 2.2)) - 0.5), 1.0), fk)));
     vec3 lit = mix(vec3(0.03, 0.035, 0.045), tint * 0.22, level) * fab + tint * level * rim * 0.35;
     c = mix(c, lit, m);
   }
@@ -285,8 +307,22 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   // The frame and the slab band keep the face's own colour.
   if (abs(dx) > grid.y * 0.5 || yIn < grid.w || yIn > top) return vec4(0.0);
   vec4 room = rmFetch(slot, c, f);
-  float seed = rmHash(vec2(slot.x + c, slot.y + f)) * 97.0;
-  vec3 col = rmRoom(vec3(p.x, p.y, 0.0), d, cx, grid.y * 0.5 + 0.6, f * grid.z, grid.z - 0.25, room, seed);
+  // A room spans one to four windows; the face's edges end it.
+  vec3 sh = rmShape(slot, c, f);
+  float c0 = max(c - sh.x, 0.0), c1 = min(c - sh.x + sh.y, slot.z);
+  // The room's light comes from its brightest window.
+  vec4 lit = room;
+  for (int k = 0; k < 4; k++) {
+    float cc = c0 + float(k);
+    if (cc >= c1) break;
+    vec4 o = rmFetch(slot, cc, f);
+    if (o.x > 0.5 && o.w > (lit.x > 0.5 ? lit.w : -1.0)) lit = o;
+  }
+  room.xw = lit.xw;
+  float seed = rmHash(vec2(slot.x + c0, slot.y + f)) * 97.0, fseed = rmHash(vec2(slot.x + c, slot.y + f)) * 97.0;
+  // Suites run 3 to 8 m deep, by the depth class.
+  float depth = 3.0 + sh.z * 1.4 + 0.9 * rmHash(vec2(seed, 1.7));
+  vec3 col = rmRoom(vec3(p.x, p.y, 0.0), d, (c0 + c1) * 0.5 * grid.x, (c1 - c0) * 0.5 * grid.x - 0.12, f * grid.z, grid.z - 0.25, room, seed, depth, cx, fseed);
   // A blind from the top, or curtains drawn in from the sides.
   float v = (yIn - grid.w) / (top - grid.w), u = dx / (grid.y * 0.5);
   float cover = max(step(1.0 - room.y, v), step(1.0 - room.z, abs(u)));

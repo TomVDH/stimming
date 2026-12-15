@@ -52,13 +52,15 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
   let head = new Int32Array(cap), span = new Uint8Array(cap);
   // A floor's pull: an empty floor stays dark, a busy one lights early.
   let lean = new Float32Array(cap);
+  // A room's shape in the book's spare bits: place, width, depth.
+  let shape = new Uint8Array(cap);
   const grow = () => {
     cap *= 2;
     const g = (A, a) => { const b = new A(cap); b.set(a); return b; };
     at = g(Uint32Array, at); kind = g(Uint8Array, kind); on = g(Uint8Array, on); rank = g(Float32Array, rank);
     level = g(Float32Array, level); blind = g(Float32Array, blind); blindT = g(Float32Array, blindT); rest = g(Float32Array, rest);
     curtain = g(Float32Array, curtain); hold = g(Float32Array, hold); down = g(Uint8Array, down);
-    head = g(Int32Array, head); span = g(Uint8Array, span); lean = g(Float32Array, lean);
+    head = g(Int32Array, head); span = g(Uint8Array, span); lean = g(Float32Array, lean); shape = g(Uint8Array, shape);
   };
   /** @type {Map<Slot, Int32Array>} */
   const index = new Map();
@@ -71,12 +73,14 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
 
   const write = i => {
     const p = at[i];
-    data[p] = on[i] || level[i] > 0 ? kind[i] * 64 : 0;
+    data[p] = (on[i] || level[i] > 0 ? kind[i] * 64 : 0) | shape[i];
     data[p + 1] = Math.round(blind[i] * 255);
     data[p + 2] = Math.round(curtain[i] * 255);
     data[p + 3] = Math.round(level[i] * 255);
     book.mark(p);
   };
+  // A suite's size in windows: studios to three bedrooms.
+  const suite = () => { const v = rng(); return v < 0.12 ? 1 : v < 0.42 ? 2 : v < 0.72 ? 3 : v < 0.9 ? 4 : 5; };
   const pickKind = () => { const v = rng(); return v < 0.6 ? KIND.warm : v < 0.85 ? KIND.cool : KIND.tv; };
   const setOn = (i, v) => {
     if (on[i] === v) return;
@@ -99,7 +103,7 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       const h = head[Math.floor(rng() * n)];
       if (homeOn(h) === want || homeHeld(h)) continue;
       // A quiet floor turns most lights down.
-      if (want ? rng() > lean[h] : rng() < lean[h] - 1) continue;
+      if (want ? rng() > lean[h] : rng() < (lean[h] - 1) * 0.4) continue;
       if (want) light(h); else for (let j = 0; j < span[h]; j++) setOn(h + j, 0);
       return true;
     }
@@ -116,14 +120,15 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       const map = new Int32Array(slot.cols * slot.floors).fill(-1);
       let left = 0, h = 0;
       let pull = 1;
+      const first = n;
       for (let f = 0; f < slot.floors; f++, left = 0) for (let c = 0; c < slot.cols; c++) {
-        // One floor in six is empty tonight; one in six is busy.
-        if (!c) { const v = rng(); pull = v < 0.17 ? 0.06 : v < 0.34 ? 1.7 : 1; }
+        // Lights gather in rows: a fifth of floors stay dark, a quarter run busy.
+        if (!c) { const v = rng(); pull = v < 0.2 ? 0.05 : v < 0.45 ? 2.2 : 0.75; }
         if (!exists(f, c)) { left = 0; continue; }
         if (n === cap) grow();
         const i = n++;
         // A new home starts when the last one is full.
-        if (!left) { h = i; left = rng() < 0.5 ? 2 : 3; span[h] = 0; }
+        if (!left) { h = i; left = suite(); span[h] = 0; }
         head[i] = h;
         lean[i] = pull;
         span[h]++;
@@ -142,6 +147,16 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
         level[i] = on[i];
         map[f * slot.cols + c] = i;
         write(i);
+      }
+      // Each home splits into rooms one to three windows wide.
+      for (let i = first; i < n; i++) {
+        if (head[i] !== i) continue;
+        const deep = Math.floor(rng() * 4);
+        for (let o = 0; o < span[i];) {
+          const w = Math.min(span[i] - o, [1, 1, 2, 2, 3][Math.floor(rng() * 5)]);
+          for (let j = 0; j < w; j++) { shape[i + o + j] = j | (w - 1) << 2 | deep << 4; write(i + o + j); }
+          o += w;
+        }
       }
       index.set(slot, map);
     },
