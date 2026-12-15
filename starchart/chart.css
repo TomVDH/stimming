@@ -32,3 +32,5 @@
   50%, 100% { clip-path: inset(0 0); filter: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sgt-tile:hover .sl-duo-c { animation: none; clip-path: inset(0 0); } }
+/* Trial (Tom, 2026-12-14): the colour drawing shows on every tile, always. */
+.sgt-tile .sl-duo > .sl-duo-c { clip-path: inset(0 0); animation: none !important; }

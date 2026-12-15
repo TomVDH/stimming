@@ -232,6 +232,101 @@ function host() {
     return document.querySelector('.sg-bar')?.parentElement || document.body;
 }
 
+/** A live line: the toy sets its words while it stands. */
+export interface LiveNudge {
+    /** Shows the line; it waits for a shown nudge to go. */
+    show(): void;
+    /** Sets the words; an equal text does no work. */
+    set(text: string): void;
+    /** Takes the line away in the leave beats. */
+    hide(): void;
+    /** True from show() until hide(). */
+    readonly on: boolean;
+}
+/** How a live line differs from the plain one. */
+export interface LiveOptions {
+    /** Shows at once, with no wait for a shown nudge. */
+    now?: boolean;
+    /** A class for its own place, such as is-rail. */
+    cls?: string;
+    /** The line takes a press and readers hear it. */
+    touch?: boolean;
+}
+/** Makes one live line. Its icon, if any, belongs to the caller. */
+// It is never stored or counted: the toy shows it on each press.
+export function nudgeLive(icon?: Element | null, opts: LiveOptions = {}): LiveNudge {
+    let el: HTMLElement | null = null, words: HTMLElement | null = null, text = '', want = false;
+    // The line that is in its leave beats.
+    let old: HTMLElement | null = null;
+    const hide = () => {
+        want = false;
+        if (!el)
+            return;
+        const line = el;
+        el = words = null;
+        old = line;
+        beats(line, LEAVE).then(() => { line.remove(); if (old === line) old = null; });
+    };
+    const make = () => {
+        // A new line replaces one that still leaves.
+        old?.remove();
+        old = null;
+        const line = el = Object.assign(document.createElement('p'), { className: `stim-nudge sg-key-outline is-live${opts.cls ? ` ${opts.cls}` : ''}` });
+        // Its words change each second: readers skip it.
+        if (!opts.touch)
+            line.setAttribute('aria-hidden', 'true');
+        if (still())
+            line.classList.add('is-still');
+        words = Object.assign(document.createElement('span'), { textContent: text });
+        if (icon)
+            line.append(icon);
+        line.append(words, Object.assign(document.createElement('i'), { className: 'sg-box' }));
+        host().append(line);
+        document.fonts.ready.then(() => inkFor(line)).then(light => {
+            line.classList.toggle('is-light', light);
+            line.classList.add('is-on');
+            beats(line, ARRIVE);
+        });
+        return line;
+    };
+    const show = () => {
+        // No line while a bar menu is open, as for a nudge.
+        if (want || document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)'))
+            return;
+        want = true;
+        if (opts.now) {
+            style().then(() => { if (want && !el)
+                make(); });
+            return;
+        }
+        busy = busy.then(style).then(() => new Promise<void>(free => {
+            if (!want)
+                return free();
+            const line = make();
+            // The next line waits until this one has gone.
+            const gone = new MutationObserver(() => {
+                if (line.isConnected)
+                    return;
+                gone.disconnect();
+                free();
+            });
+            gone.observe(line.parentElement || document.body, { childList: true });
+        }));
+    };
+    return {
+        show, hide,
+        set(t: string) {
+            text = t;
+            // A menu that opens takes the line away.
+            if (el && document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)'))
+                return hide();
+            if (words && words.textContent !== t)
+                words.textContent = t;
+        },
+        get on() { return want; },
+    };
+}
+
 /** Makes one nudge. It shows at most once. */
 export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge {
     const { glyph = null, when = 'start', once = true, learnt = [], learn = () => true, box = 'flash' } = opts;
@@ -265,6 +360,13 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
     const show = () => {
         if (state !== 'wait')
             return;
+        // A line waits while a bar menu is open (Tom, 2026-12-14).
+        // Dev is not counted: its Show rows play a line.
+        if (document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)')) {
+            clearTimeout(timer);
+            timer = window.setTimeout(show, when === 'idle' ? idleMs : 1000);
+            return;
+        }
         state = 'on';
         clearTimeout(timer);
         if (once)
