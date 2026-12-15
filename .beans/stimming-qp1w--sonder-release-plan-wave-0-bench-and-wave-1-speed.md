@@ -3,8 +3,9 @@
 title: 'Sonder: release plan, wave 0 bench and wave 1 speed (Sonnet tasks)'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T07:19:56Z
+updated_at: 2026-12-15T07:21:28Z
 parent: stimming-msj1
 ---
 
@@ -12,7 +13,7 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 - [x] 0.1 Bench page state (?bench)
 - [ ] 0.2 Load and compile time per tier, table in the plan
-- [ ] 1.2 Early out: blinds, curtains, dark rooms
+- [x] 1.2 Early out: blinds and shut curtains skip the room (identical output). Dark-room skip left out: it changes the faint fixture shape, needs Tom's look
 - [ ] 1.3 Cull the far field by sector
 - [ ] 1.4 Show only Megacity copies in view
 - [ ] 1.5 Hide decor on faces turned away, small decor
