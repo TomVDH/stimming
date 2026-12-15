@@ -508,7 +508,7 @@ function build() {
   // The shared tone curve: ACES, then sRGB and a dither against bands.
   output = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uCurve: { value: LOOK.curve } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: OUTPUT_FS });
   composer.addPass(output);
-  // Room interiors are drawn in a shader, so MSAA would miss their edges: FXAA smooths the finished picture.
+  // Room interiors are drawn in a shader, so MSAA misses their edges: SMAA or FXAA smooths the finished picture (the Edges setting), then the dither.
   smaa = new SMAAPass(1, 1);
   composer.addPass(smaa);
   fxaa = new ShaderPass(FXAAShader);
