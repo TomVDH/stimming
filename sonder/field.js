@@ -25,10 +25,11 @@ export const TIERS = { high: [3, 140], medium: [2, 90], low: [1, 50] };
 
 const FAR_VS = /* glsl */`
 attribute vec2 aCell;
-attribute float aGlass;
+attribute float aGlass, aBay;
 attribute vec4 aSlot;
 varying vec2 vCell;
 varying float vGlass;
+flat varying float vBay;
 flat varying vec4 vSlot;
 varying vec3 vW, vN;
 void main() {
@@ -37,33 +38,60 @@ void main() {
   vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
   vCell = aCell;
   vGlass = aGlass;
+  vBay = aBay;
   vSlot = aSlot;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FAR_FS = /* glsl */`
-uniform vec3 uFogC, uAmb, uGlass, uSlab, uStone, uRoof, uSheen;
+uniform vec3 uFogC, uAmb, uGlass, uSlab, uStone, uRoof, uSheen, uWall, uSpan;
 uniform float uHazeD, uHazeH;
 varying vec2 vCell;
 varying float vGlass;
+flat varying float vBay;
 flat varying vec4 vSlot;
 varying vec3 vW, vN;
 ${ROOM_FAR}
 ${SKY}
+// A soft box: 1 inside lo to hi, eased over e.
+float fBox(vec2 q, vec2 lo, vec2 hi, vec2 e) {
+  return smoothstep(lo.x - e.x, lo.x + e.x, q.x) * smoothstep(hi.x + e.x, hi.x - e.x, q.x) * smoothstep(lo.y - e.y, lo.y + e.y, q.y) * smoothstep(hi.y + e.y, hi.y - e.y, q.y);
+}
 void main() {
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
   vec3 c;
   if (vGlass > 0.25) {
-    vec2 foot = fwidth(vCell);
+    vec2 foot = fwidth(vCell), q = fract(vCell), e = max(foot, vec2(0.03));
+    float far = smoothstep(0.35, 0.9, max(foot.x, foot.y));
+    bool tower = vGlass > 0.75;
+    // Bay kinds: 0 balcony glass, 1 punched window, 2 solid wall.
+    float bay = tower ? vBay : 0.0;
+    vec2 lo = bay > 0.5 ? vec2(0.16, 0.3) : vec2(0.05, 0.04), hi = bay > 0.5 ? vec2(0.84, 0.82) : vec2(0.95, 0.86);
+    float glass = bay > 1.5 ? 0.0 : fBox(q, lo, hi, e);
     vec4 w = rmFarWindow(vCell, foot, vSlot);
-    // The white slab edge at the top of each floor.
-    float e = max(foot.y, 0.02), q = fract(vCell.y);
-    float slab = vGlass > 0.75 ? smoothstep(0.88 - e, 0.88 + e, q) : 0.0;
-    slab = mix(slab, vGlass > 0.75 ? 0.12 : 0.0, smoothstep(0.35, 0.9, max(foot.x, foot.y)));
-    vec3 base = mix(vGlass > 0.75 ? uGlass : uStone, uSlab, slab);
+    // The lamp sits off-centre: the window is brightest round it.
+    vec2 id = floor(vCell);
+    float h1 = rmHash(id + vSlot.xy * 1.7), h2 = rmHash(id.yx + vSlot.yx * 2.3);
+    vec2 lamp = vec2(mix(lo.x, hi.x, 0.25 + 0.5 * h1), mix(lo.y, hi.y, 0.55 + 0.35 * h2));
+    float spot = 0.45 + 1.1 * exp(-dot((q - lamp) * vec2(1.6, 2.2), (q - lamp) * vec2(1.6, 2.2)) * 6.0);
+    // The room's floor and lower wall sit darker than the ceiling.
+    spot *= 0.55 + 0.45 * smoothstep(lo.y, hi.y, q.y);
+    vec3 room = w.rgb * mix(spot * glass, 1.0, far);
+    // A balcony's frosted rail dims the lower third, with a bright top bar.
+    float rail = bay < 0.5 && tower ? 1.0 - smoothstep(0.33 - e.y, 0.33 + e.y, q.y) : 0.0;
+    float bar = bay < 0.5 && tower ? fBox(q, vec2(0.0, 0.33), vec2(1.0, 0.355), e) : 0.0;
+    room *= 1.0 - 0.6 * rail * (1.0 - far);
+    // The slab edge: deeper on a balcony floor.
+    float sT = bay < 0.5 ? 0.86 : 0.9;
+    float slab = tower ? smoothstep(sT - e.y, sT + e.y, q.y) : 0.0;
+    slab = mix(slab, tower ? 0.12 : 0.0, far);
+    vec3 skin = bay > 1.5 ? uWall : bay > 0.5 ? uSpan : uGlass;
+    vec3 base = tower ? mix(skin, uGlass, glass * (1.0 - step(1.5, bay))) : uStone;
+    base = mix(base, uSlab, max(slab, bar * 0.6 * (1.0 - far)));
     float fres = pow(1.0 - max(dot(n, v), 0.0), 4.0);
-    c = base * uAmb * (0.7 + 0.3 * n.y) * (1.0 - 0.7 * w.a) + w.rgb + uSheen * fres * (1.0 - slab) * 0.5;
-    // The room below lights the white slab edge from under it.
-    c += uSlab * rmFarLight(vCell, vSlot) * slab * 0.35;
+    float show = mix(glass, bay > 1.5 ? 0.0 : bay > 0.5 ? 0.35 : 0.7, far);
+    c = base * uAmb * (0.7 + 0.3 * n.y) * (1.0 - 0.7 * show * w.a) + room * (bay > 1.5 ? 0.0 : mix(1.0, bay > 0.5 ? 0.5 : 1.0, far)) + uSheen * fres * glass * (1.0 - slab) * 0.5;
+    // The room below lights the slab edge from under it.
+    c += uSlab * rmFarLight(vCell, vSlot) * slab * 0.35 * step(bay, 1.5);
   } else {
     c = uRoof * uAmb;
   }
@@ -144,6 +172,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
       uFogC: U.uFogC, uAmb: U.uAmb, uHazeD: U.uHazeD, uHazeH: U.uHazeH, uSheen: U.uSheen,
       uGlass: { value: new Color(VAN_PAINT.glass) }, uSlab: { value: new Color(VAN_PAINT.slab) },
       uStone: { value: new Color(VAN_PAINT.stone) }, uRoof: { value: new Color(VAN_PAINT.roof) },
+      uWall: { value: new Color(VAN_PAINT.wall) }, uSpan: { value: new Color(VAN_PAINT.spandrel) },
     },
   }));
   /** @type {{ mesh: InstancedMesh, towers: { slot: any, faces: any[], rank: number }[] }[]} */

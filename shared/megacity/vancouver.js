@@ -326,16 +326,24 @@ export function makeVanTower(keep, kind, seed) {
  * @param {number} seed
  */
 export function vanTowerFar(keep, kind, seed) {
-  const L = vanLayout(kind, seed), pos = [], nor = [], cell = [], kindA = [], idx = [];
-  const quad = (pts, n, cells, k) => {
+  const L = vanLayout(kind, seed), pos = [], nor = [], cell = [], kindA = [], bayA = [], idx = [];
+  const quad = (pts, n, cells, k, bay = 0) => {
     const i = pos.length / 3;
-    pts.forEach((p, j) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); cell.push(cells[j][0], cells[j][1]); kindA.push(k); });
+    pts.forEach((p, j) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); cell.push(cells[j][0], cells[j][1]); kindA.push(k); bayA.push(bay); });
     idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
   };
+  // One quad per run of columns of one kind: the shader draws each bay type.
+  const BAY = { glass: 0, win: 1, wall: 2 };
   for (const f of L.faces) {
-    const h = f.floors * f.floorH, a = f.origin, b = f.origin.clone().addScaledVector(f.tangent, f.width);
-    const up = new Vector3(0, h, 0), n = f.cols.length;
-    quad([a, b, b.clone().add(up), a.clone().add(up)], f.normal, [[f.col0, 0], [f.col0 + n, 0], [f.col0 + n, f.floors], [f.col0, f.floors]], f.podium ? 0.5 : 1);
+    const h = f.floors * f.floorH, up = new Vector3(0, h, 0), n = f.cols.length;
+    for (let c0 = 0; c0 < n;) {
+      const k = f.cols[c0].kind ?? 'glass';
+      let c1 = c0 + 1;
+      while (c1 < n && (f.cols[c1].kind ?? 'glass') === k) c1++;
+      const a = f.origin.clone().addScaledVector(f.tangent, c0 * f.pitch), b = f.origin.clone().addScaledVector(f.tangent, c1 * f.pitch);
+      quad([a, b, b.clone().add(up), a.clone().add(up)], f.normal, [[f.col0 + c0, 0], [f.col0 + c1, 0], [f.col0 + c1, f.floors], [f.col0 + c0, f.floors]], f.podium ? 0.5 : 1, f.podium ? 1 : BAY[k] ?? 0);
+      c0 = c1;
+    }
   }
   const UP = new Vector3(0, 1, 0), none = [[-1, -1], [-1, -1], [-1, -1], [-1, -1]];
   const lid = (x0, z0, x1, z1, y) => quad([new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), new Vector3(x0, y, z0)], UP, none, 0);
@@ -350,6 +358,7 @@ export function vanTowerFar(keep, kind, seed) {
   geometry.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
   geometry.setAttribute('aCell', new BufferAttribute(new Float32Array(cell), 2));
   geometry.setAttribute('aGlass', new BufferAttribute(new Float32Array(kindA), 1));
+  geometry.setAttribute('aBay', new BufferAttribute(new Float32Array(bayA), 1));
   geometry.setIndex(idx);
   geometry.computeBoundingSphere();
   return { geometry, faces: L.faces, cols: L.cols, floors: L.floors, height: L.height, podium: P };
