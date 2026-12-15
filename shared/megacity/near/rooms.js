@@ -207,6 +207,10 @@ uniform vec3 uFunk;
 float rmFunk;
 uniform float uRoomT, uRoomSize;
 float rmHash(vec2 p) { return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }
+// A room's place on the tower: neighbours sit far apart on this low-discrepancy lattice.
+float rmR2 = 0.0, rmTowerK = 0.0;
+// A choice for this room: it shifts with the room's place, so neighbours differ.
+float rmKey(float salt) { return fract(rmR2 + rmHash(vec2(rmTowerK, salt))); }
 // The TV's light: soft cuts, 1.3 a second, 0.7 to 1.
 float rmTv(float seed) {
   float s = uRoomT * 1.3 + seed * 7.0, cut = floor(s);
@@ -564,7 +568,9 @@ void rmPlace() {
 }
 // A slot's pick: one of eight on its shelf, from the room's seed; some stay empty.
 void rmSlot(vec3 at, float shelf, float seed) {
-  float h = rmHash(vec2(seed, 100.0 + shelf));
+  float h = rmKey(100.0 + shelf);
+  // A lava lamp stands in about one slot in ten.
+  if (rmHash(vec2(seed, 140.0 + shelf)) < 0.1) { rmAsk(at, 47.0); return; }
   if (h < 0.82) rmAsk(at, shelf * 8.0 + floor(h / 0.82 * 8.0));
 }
 // An open office: rows of desks over the whole floor.
@@ -1184,7 +1190,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     }
   }
   // The room's fixture, by its kind: kitchens get ceiling lights, TV rooms low lamps.
-  float hf = rmHash(vec2(seed, 41.3));
+  float hf = rmKey(41.3);
   float fix = kind > 2.5 ? (hf < 0.3 ? 12.0 : hf < 0.5 ? 14.0 : hf < 0.65 ? 10.0 : hf < 0.8 ? 16.0 : hf < 0.9 ? 18.0 : 13.0)
     : kind > 1.5 ? (hf < 0.3 ? 7.0 : hf < 0.5 ? 8.0 : hf < 0.65 ? 9.0 : hf < 0.85 ? 11.0 : 2.0)
     : floor(hf * 19.0);
@@ -1210,7 +1216,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
   if (fix > 17.5) tint = rmAccent(rmHash(vec2(seed, 33.1))) * 0.8;
   if (fix > 15.5 && fix < 16.5) tint = rmKelvin(0.0) * 0.8;
   // Paint: five muted tones; an oak floor in planks; a pale ceiling.
-  float tone = floor(rmHash(vec2(seed, 3.1)) * 5.0), fab = rmHash(vec2(seed, 15.5));
+  float tone = floor(rmKey(3.1) * 5.0), fab = rmHash(vec2(seed, 15.5));
   vec3 paint = tone < 1.0 ? vec3(0.62, 0.55, 0.45) : tone < 2.0 ? vec3(0.5, 0.54, 0.47) : tone < 3.0 ? vec3(0.47, 0.5, 0.55) : tone < 4.0 ? vec3(0.72, 0.7, 0.66) : vec3(0.58, 0.48, 0.46);
   vec3 alb, glow = vec3(0.0);
   float ao, thru = 0.0;
@@ -1280,7 +1286,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       // Ceiling fixtures: downlight discs, track heads, a flush dome.
       vec2 cq = q.xz - vec2(cx, -depth * 0.5);
       // Ceilings: a cornice, beams, board-marked concrete, or a ceiling rose.
-      float cn = rmHash(vec2(seed, 43.7));
+      float cn = rmKey(43.7);
       float cedge = min(min(q.x - lo.x, hi.x - q.x), min(q.z - lo.z, hi.z - q.z));
       if (cn < 0.3) alb *= 1.06 - 0.12 * step(abs(cedge - 0.1), 0.008) + 0.04 * step(cedge, 0.1);
       else if (cn < 0.5) alb = mix(alb, vec3(0.34, 0.23, 0.14), step(abs(fract(q.x / 1.1 + 0.5) - 0.5) * 1.1, 0.07));
@@ -1299,7 +1305,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       alb = rmSkirt(paint, q.y - floorY);
       ao = rmAo(q.xy, lo.xy, hi.xy) * rmContact(q, -1);
       // A feature wall in one room of four: colour, slats, brick, tile, paper or panelling.
-      float fwH = rmHash(vec2(seed, 41.3)), fy = q.y - floorY;
+      float fwH = rmKey(45.1), fy = q.y - floorY;
       if (fwH < 0.25 && rmUse > 0.5 && rmUse < 5.5 && fy > 0.12) {
         float fk = floor(fwH * 24.0), fh = rmHash(vec2(seed, 41.9));
         vec2 fp = vec2(q.x - cx, fy);
@@ -1334,19 +1340,28 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       // The back wall: a doorway to the hall, and a framed picture.
       float pside = rmHash(vec2(seed, 2.2)) < 0.5 ? -1.0 : 1.0, pcx = rmDr.z > 0.5 ? (rmDr.x - lo.x > hi.x - rmDr.y ? (lo.x + rmDr.x) * 0.5 : (hi.x + rmDr.y) * 0.5) : cx;
       // Wall art: one picture, three in a row, a grid, a large canvas or a round mirror.
-      float art = rmHash(vec2(seed, 11.9)), has = step(0.25, rmHash(vec2(seed, 11.3)));
+      float art = rmKey(11.9), has = step(0.25, rmHash(vec2(seed, 11.3)));
       vec2 aq = q.xy - vec2(pcx, floorY + 1.55), ai = vec2(0.0), phw = vec2(0.22, 0.2) + vec2(0.3, 0.16) * rmHash(vec2(seed, 11.7));
       if (art < 0.2) { ai.x = clamp(floor(aq.x / 0.5 + 0.5), -1.0, 1.0); aq.x -= ai.x * 0.5; phw = vec2(0.21, 0.32); }
       else if (art < 0.36) { ai = clamp(floor(aq / 0.4 + 0.5), vec2(-1.0, 0.0), vec2(1.0)); aq -= ai * 0.4; phw = vec2(0.15); }
       else if (art < 0.48) phw = vec2(0.72, 0.48);
+      else if (art < 0.58) phw = vec2(0.15, 0.4);
+      else if (art < 0.66) phw = vec2(0.85, 0.17);
       float ah = rmHash(ai + vec2(seed, 12.0)), pic = art > 0.9 ? rmDisc(aq, vec2(0.0), 0.36) * has : rmBox(aq, -phw, phw) * has;
       float mount = art > 0.9 ? pic * (1.0 - rmDisc(aq, vec2(0.0), 0.33)) : pic * (1.0 - rmBox(aq, -phw + 0.035, phw - 0.035));
       vec3 inkA = rmMat(0.0, ah), inkB = rmMat(0.0, fract(ah * 7.3 + 0.3)) * 1.4 + 0.12;
       vec2 an = aq / phw;
       // A sun over hills, colour bands, or overlapping discs.
-      vec3 paintIn = ah < 0.34 ? mix(mix(inkB, vec3(0.85, 0.5, 0.2), rmDisc(an, vec2(0.25, 0.3), 0.28)), inkA, step(an.y, -0.2 + 0.18 * sin(an.x * 3.0 + ah * 9.0)))
-        : ah < 0.67 ? mix(inkA, inkB, step(0.5, fract(an.y * 1.7 + an.x * pside * 0.6)))
-        : mix(mix(vec3(0.75, 0.72, 0.65), inkA, rmDisc(an, vec2(-0.2, 0.1), 0.5)), inkB, rmDisc(an, vec2(0.25, -0.15), 0.42));
+      // Eight styles; a row of frames takes a different one each.
+      float st = floor(fract(rmKey(12.4) + ai.x * 0.31 + ai.y * 0.17) * 8.0);
+      vec3 paintIn = st > 6.5 ? mix(inkB, inkA, rmDisc(vec2(an.x * 1.6, an.y - 0.1), vec2(0.0), 0.5))
+        : st > 5.5 ? mix(inkB, inkA, step(length(fract(an * 2.5) - 0.5), 0.28))
+        : st > 4.5 ? mix(inkB, vec3(0.8, 0.55, 0.4), max(rmDisc(an, vec2(0.0, 0.1), 0.45), rmBox(an, vec2(-0.45, -0.7), vec2(0.45, 0.1))))
+        : st > 3.5 ? mix(inkA, inkB, step(0.5, fract(an.x * 2.5 + ah * 3.0)))
+        : st > 2.5 ? mix(inkA, inkB, step(0.5, fract(length(an) * 3.0)))
+        : st > 1.5 ? mix(mix(vec3(0.75, 0.72, 0.65), inkA, rmDisc(an, vec2(-0.2, 0.1), 0.5)), inkB, rmDisc(an, vec2(0.25, -0.15), 0.42))
+        : st > 0.5 ? mix(inkA, inkB, step(0.5, fract(an.y * 1.7 + an.x * pside * 0.6)))
+        : mix(mix(inkB, vec3(0.85, 0.5, 0.2), rmDisc(an, vec2(0.25, 0.3), 0.28)), inkA, step(an.y, -0.2 + 0.18 * sin(an.x * 3.0 + ah * 9.0)));
       if (art > 0.9) paintIn = vec3(0.3, 0.33, 0.36) * (1.0 + 0.3 * an.y);
       alb = mix(alb, paintIn, pic);
       alb = mix(alb, ah < 0.5 ? vec3(0.06) : vec3(0.5, 0.36, 0.2), mount);
@@ -1629,6 +1644,8 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   rmFunk = uFunk.z * step(abs(ow - uFunk.x) + abs(slot.y + f - uFunk.y), 0.5);
   if (rmFunk > 0.0) room.xw = vec2(1.0, max(room.w * (1.0 - rmFunk * 0.6), rmFunk * 0.45 * uRoomK));
   float seed = rmHash(vec2(ow, slot.y + f)) * 97.0;
+  rmR2 = fract(ow * 0.7548776662 + (slot.y + f) * 0.5698402910);
+  rmTowerK = slot.x * 1.31 + slot.y * 0.77;
   // A blind from the top, or curtains drawn in from the sides.
   float v = (yIn - grid.w) / (top - grid.w), u = dx / (grid.y * 0.5);
   // Breath on the pane: thick at the foot and corners, steam in kitchens.
@@ -1759,7 +1776,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-24';
+  mat.customProgramCacheKey = () => 'rooms-near-25';
 }
 
 /**

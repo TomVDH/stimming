@@ -573,7 +573,8 @@ function place(dt, snap) {
   if (snap || reduced() || SHOT.cut) { FOCUS.at = FOCUS.aim; FOCUS.speed = 0; SHOT.cut = false; }
   else { FOCUS.speed = (FOCUS.speed - o * v) * e; FOCUS.at = Math.exp(to + (gap + v) * e); }
   // A real lens: the blur circle at infinity, as a share of the frame's height.
-  const f = 36 * CAM.dist / VIEW.span / 1000, at = Math.max(20, FOCUS.at + CAM.focus);
+  // Past 250 mm the blur stops growing, so a zoomed picture stays sharp.
+  const f = Math.min(36 * CAM.dist / VIEW.span / 1000, 0.25), at = Math.max(20, FOCUS.at + CAM.focus);
   dof.enabled = FOCUS.on !== 'all' && CAM.bokeh > 0;
   dof.look(Math.round(CAM.blades), CAM.punch);
   dof.set(at, CAM.bokeh * f * f / (CAM.stop * (at - f)) / (0.036 * H / W) / 2);

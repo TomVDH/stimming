@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T07:56:43Z
+updated_at: 2026-12-15T08:09:46Z
 parent: stimming-msj1
 ---
 
@@ -47,3 +47,9 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 - [x] 2.2 Feature wall in one room of four (back wall): colour, wood slats, brick, tile, paper in four patterns, half-height panelling. Needs Tom's eye
 - [x] 2.5 Ceilings: cornice, beams, board-marked concrete, ceiling rose (cache key rooms-near-24). Needs Tom's eye
+
+
+- [x] Spread: neighbouring rooms differ in paint, art, fixtures, shelf things, ceilings and feature walls (R2 lattice key, rooms-near-25); neighbouring balconies avoid each other's things
+- [x] Hanging plants retuned: one to three pots, uneven places and drops, one or two ropes, own trails
+- [x] Wall art: eight styles, tall and wide frames; a lava lamp in about one slot in ten
+- [x] Zoom stays sharp: bokeh blur stops growing past 250 mm

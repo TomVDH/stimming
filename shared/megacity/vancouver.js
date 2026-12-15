@@ -708,12 +708,18 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     },
     hanging(b, u) {
       // Plants that hang from the slab above, and trail.
-      for (const d of [-0.45, 0, 0.45]) {
-        const y = 1.75 + r() * 0.45;
-        rod(b, [u + d, 0.35, y], [u + d, 0.35, 2.74], 0.006, DECOR.iron);
-        box(P, b, u + d - 0.11, u + d + 0.11, 0.24, 0.46, y - 0.18, y, pick([DECOR.pot, DECOR.pot2]));
-        ball(b, u + d, 0.35, y + 0.05, 0.2, leaf());
-        for (let k = 0; k < 3; k++) rod(b, [u + d + (k - 1) * 0.1, 0.42, y], [u + d + (k - 1) * 0.15, 0.47, y - 0.3 - r() * 0.35], 0.018, leaf());
+      // One to three pots, at uneven places and drops, each with its own trail.
+      const n = 1 + (r() < 0.6 ? 1 : 0) + (r() < 0.3 ? 1 : 0);
+      for (let i = 0; i < n; i++) {
+        const d = (i - (n - 1) / 2) * 0.5 + (r() - 0.5) * 0.18, y = 1.45 + r() * 0.85, s = 0.8 + r() * 0.5, o = 0.3 + r() * 0.2;
+        // Two ropes hold a pot; one rope holds a small one.
+        rod(b, [u + d - 0.08 * s, o, y - 0.02], [u + d, o, 2.74], 0.006, DECOR.iron);
+        if (s > 1) rod(b, [u + d + 0.08 * s, o, y - 0.02], [u + d, o, 2.74], 0.006, DECOR.iron);
+        box(P, b, u + d - 0.1 * s, u + d + 0.1 * s, o - 0.11, o + 0.11, y - 0.17 * s, y, pick([DECOR.pot, DECOR.pot2]));
+        ball(b, u + d, o, y + 0.05, 0.14 + r() * 0.1, leaf());
+        // Some trail long, some barely.
+        const tr = 2 + Math.floor(r() * 4), len = 0.2 + r() * r() * 1.1;
+        for (let k = 0; k < tr; k++) rod(b, [u + d + (k - tr / 2) * 0.05, o + 0.07, y], [u + d + (k - tr / 2) * 0.09, o + 0.12, y - len * (0.5 + r() * 0.5)], 0.016, leaf());
       }
     },
     board(b, u) {
@@ -733,12 +739,12 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
   // The room each kind takes to its left and right, in metres.
   const SIZE = { plant: [0.46, 0.5], tree: [0.5, 0.52], planters: [0.55, 0.55], chairs: [0.75, 0.75], lounge: [0.82, 0.82], bike: [0.88, 0.88], egg: [0.48, 0.55], parasol: [0.78, 0.97], hanging: [0.62, 0.62], board: [0.3, 0.3], laundry: [0.62, 0.62], grill: [0.32, 0.32], bins: [0.32, 0.77], herbs: [0.52, 0.52] };
   // Places along a balcony: each thing gets its own width, and the rest is left as gaps.
-  const places = (kinds, lo, hi) => {
+  const places = (kinds, lo, hi, avoid = new Set()) => {
     const want = Math.min(3, Math.max(1, Math.floor((hi - lo) / 1.8))), got = [];
     let left = hi - lo;
     for (let k = 0; k < want * 4 && got.length < want; k++) {
       const name = pick(kinds), [a, z] = SIZE[name];
-      if (a + z > left || name !== 'hanging' && got.includes(name) && r() < 0.8) continue;
+      if (a + z > left || name !== 'hanging' && got.includes(name) && r() < 0.8 || avoid.has(name) && r() < 0.85) continue;
       got.push(name);
       left -= a + z;
     }
@@ -752,6 +758,8 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
   };
   // Light on what stands here: from the glass behind it, and from the lamps beside it.
   const aRoom = [], aLamp = [];
+  // What each balcony took, so the next ones differ.
+  const mem = [];
   const shine = (b, p0, g0) => {
     for (let i = aRoom.length / 3; i < p0; i++) aRoom.push(-1, 0, 0), aLamp.push(0, 0, 0);
     const n = b.normal, t = new Vector3(n.z, 0, -n.x), all = G.size.length - g0, step = Math.max(1, Math.ceil(all / 10)), lamps = [];
@@ -815,7 +823,11 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     // A corner nook takes a square frame, square to the tower.
     if (b.face < 0) b = { ...b, normal: new Vector3(Math.sign(b.normal.x) || 1, 0, 0) };
     const half = b.width / 2 - 0.2;
-    for (const { name, u } of places(b.face < 0 ? NOOK : KINDS, -half + (b.free ?? 0), half)) {
+    // Neighbours beside and below keep their things to themselves.
+    const near = new Set(mem.filter(m => m.face === b.face && (m.floor === b.floor && Math.abs(m.mid - b.mid) < b.width / 2 + 3 || m.floor === b.floor - 1 && Math.abs(m.mid - b.mid) < 2.5)).flatMap(m => m.names));
+    const set = places(b.face < 0 ? NOOK : KINDS, -half + (b.free ?? 0), half, near);
+    mem.push({ face: b.face, floor: b.floor, mid: b.mid ?? 0, names: set.map(x => x.name) });
+    for (const { name, u } of set) {
       if (name === 'planters') PROPS.planters(b, u, 1.1);
       else PROPS[name](b, u);
     }
