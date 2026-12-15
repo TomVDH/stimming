@@ -155,6 +155,8 @@ const USE = { LIV: 1, BED: 2, KIT: 3, DIN: 4, DEN: 5 };
  * @param {number} seed
  * @param {number} [variants] Plans per stack; each floor takes one.
  */
+/** The sky garden is parked: its floor reads as a normal floor until it is redone. */
+export const SKY_GARDEN = false;
 /** The floor of a tall tower that holds its sky garden. @param {number} floors */
 export const gardenFloor = floors => Math.round(floors * 0.46);
 export function vanPlans(L, seed, variants = 4) {
@@ -247,7 +249,7 @@ export function vanPlans(L, seed, variants = 4) {
   });
   // The sky garden: one shared floor, open from wall to wall on every face.
   L.stacks.forEach((st, si) => {
-    if (si || st.floors < 30) return;
+    if (!SKY_GARDEN || si || st.floors < 30) return;
     const y0 = L.podiumH + st.f0 * FLOOR_H, f = gardenFloor(st.floors);
     for (const face of L.faces) {
       if (face.podium || Math.abs(face.origin.y - y0) > 0.01 || f >= face.floors || Math.abs(face.origin.x - st.cx) > st.w / 2 + 0.01) continue;
@@ -308,6 +310,46 @@ function boxes() {
       quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
       quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]);
     },
+    /**
+     * A box whose four edges along one axis are rounded; its ends stay flat.
+     * The normals blend across each round, so light softens there.
+     * @param {number} axis 0, 1 or 2: the axis the long edges run along.
+     * @param {number} bv The round's size in metres.
+     */
+    bevelBox(x0, y0, z0, x1, y1, z1, at = [-1, -1], axis = 0, bv = 0.03) {
+      cur = at;
+      const lo = [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], hi = [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)];
+      const A = axis === 0 ? 1 : 0, C = axis === 2 ? 1 : 2;
+      const b = Math.min(bv, (hi[A] - lo[A]) * 0.45, (hi[C] - lo[C]) * 0.45);
+      // The section, counter-clockwise: place and normal in the two other axes.
+      const a0 = lo[A], a1 = hi[A], c0 = lo[C], c1 = hi[C];
+      const ring = [[a0 + b, c0, 0, -1], [a1 - b, c0, 0, -1], [a1, c0 + b, 1, 0], [a1, c1 - b, 1, 0], [a1 - b, c1, 0, 1], [a0 + b, c1, 0, 1], [a0, c1 - b, -1, 0], [a0, c0 + b, -1, 0]];
+      const vert = (r, e) => { const p = [0, 0, 0], n = [0, 0, 0]; p[A] = r[0]; p[C] = r[1]; p[axis] = e; n[A] = r[2]; n[C] = r[3]; return [p, n]; };
+      const tri = (u, v, w) => {
+        const e1 = [v[0][0] - u[0][0], v[0][1] - u[0][1], v[0][2] - u[0][2]], e2 = [w[0][0] - u[0][0], w[0][1] - u[0][1], w[0][2] - u[0][2]];
+        const cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+        const sum = [0, 1, 2].map(k => u[1][k] + v[1][k] + w[1][k]);
+        const t = cr[0] * sum[0] + cr[1] * sum[1] + cr[2] * sum[2] < 0 ? [u, w, v] : [u, v, w];
+        const i = pos.length / 3;
+        for (const q of t) pos.push(q[0][0], q[0][1], q[0][2]), nor.push(q[1][0], q[1][1], q[1][2]), room.push(cur[2] ? cur[2](q[0][0], q[0][2]) : cur[0], cur[1]);
+        idx.push(i, i + 1, i + 2);
+      };
+      const e0 = lo[axis], e1 = hi[axis];
+      for (let i = 0; i < 8; i++) {
+        const r = ring[i], q = ring[(i + 1) % 8];
+        tri(vert(r, e0), vert(q, e0), vert(q, e1));
+        tri(vert(r, e0), vert(q, e1), vert(r, e1));
+      }
+      // Flat ends: a fan across the section.
+      for (const [e, s] of [[e0, -1], [e1, 1]]) {
+        const mid = [0, 0, 0], n = [0, 0, 0];
+        mid[A] = (a0 + a1) / 2; mid[C] = (c0 + c1) / 2; mid[axis] = e; n[axis] = s;
+        for (let i = 0; i < 8; i++) {
+          const r = vert(ring[i], e), q = vert(ring[(i + 1) % 8], e);
+          tri([r[0], n], [q[0], n], [mid, n]);
+        }
+      }
+    },
     get count() { return idx.length / 36; },
     finish() {
       const g = new BufferGeometry();
@@ -322,10 +364,12 @@ function boxes() {
 }
 
 // A box in a face's frame: u along it, y up, o out of it.
-function faceBox(b, f, u0, u1, y0, y1, o0, o1, at) {
+function faceBox(b, f, u0, u1, y0, y1, o0, o1, at, round = 0) {
   const p = (u, o) => f.origin.clone().addScaledVector(f.tangent, u).addScaledVector(f.normal, o);
   const a = p(u0, o0), c = p(u1, o1);
-  b.box(a.x, y0, a.z, c.x, y1, c.z, at);
+  // A rounded box keeps its long edges along the face, so column joints show no groove.
+  if (round > 0) b.bevelBox(a.x, y0, a.z, c.x, y1, c.z, at, Math.abs(f.tangent.x) > 0.5 ? 0 : 2, round);
+  else b.box(a.x, y0, a.z, c.x, y1, c.z, at);
 }
 // The slab line split by column, so each piece knows the rooms by it.
 // Faces at right angles sit 4 mm apart, so corner overlaps never share a plane.
@@ -335,7 +379,7 @@ function slabRun(b, f, fl, u0, u1, y, o0, o1) {
   y += (Math.round(f.rotY / (Math.PI / 2)) & 1) * 0.004;
   for (let c = 0; c < f.cols.length; c++) {
     const a = Math.max(u0, c === 0 ? -9 : c * f.pitch), z = Math.min(u1, c === f.cols.length - 1 ? f.width + 9 : (c + 1) * f.pitch);
-    if (z > a) faceBox(b, f, a, z, y - 0.12, y + 0.13, o0, o1, [f.col0 + c, fl, along]);
+    if (z > a) faceBox(b, f, a, z, y - 0.12, y + 0.13, o0, o1, [f.col0 + c, fl, along], 0.035);
   }
 }
 
@@ -708,12 +752,18 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     },
     hanging(b, u) {
       // Plants that hang from the slab above, and trail.
-      for (const d of [-0.45, 0, 0.45]) {
-        const y = 1.75 + r() * 0.45;
-        rod(b, [u + d, 0.35, y], [u + d, 0.35, 2.74], 0.006, DECOR.iron);
-        box(P, b, u + d - 0.11, u + d + 0.11, 0.24, 0.46, y - 0.18, y, pick([DECOR.pot, DECOR.pot2]));
-        ball(b, u + d, 0.35, y + 0.05, 0.2, leaf());
-        for (let k = 0; k < 3; k++) rod(b, [u + d + (k - 1) * 0.1, 0.42, y], [u + d + (k - 1) * 0.15, 0.47, y - 0.3 - r() * 0.35], 0.018, leaf());
+      // One to three pots, at uneven places and drops, each with its own trail.
+      const n = 1 + (r() < 0.6 ? 1 : 0) + (r() < 0.3 ? 1 : 0);
+      for (let i = 0; i < n; i++) {
+        const d = (i - (n - 1) / 2) * 0.5 + (r() - 0.5) * 0.18, y = 1.45 + r() * 0.85, s = 0.8 + r() * 0.5, o = 0.3 + r() * 0.2;
+        // Two ropes hold a pot; one rope holds a small one.
+        rod(b, [u + d - 0.08 * s, o, y - 0.02], [u + d, o, 2.74], 0.006, DECOR.iron);
+        if (s > 1) rod(b, [u + d + 0.08 * s, o, y - 0.02], [u + d, o, 2.74], 0.006, DECOR.iron);
+        box(P, b, u + d - 0.1 * s, u + d + 0.1 * s, o - 0.11, o + 0.11, y - 0.17 * s, y, pick([DECOR.pot, DECOR.pot2]));
+        ball(b, u + d, o, y + 0.05, 0.14 + r() * 0.1, leaf());
+        // Some trail long, some barely.
+        const tr = 2 + Math.floor(r() * 4), len = 0.2 + r() * r() * 1.1;
+        for (let k = 0; k < tr; k++) rod(b, [u + d + (k - tr / 2) * 0.05, o + 0.07, y], [u + d + (k - tr / 2) * 0.09, o + 0.12, y - len * (0.5 + r() * 0.5)], 0.016, leaf());
       }
     },
     board(b, u) {
@@ -733,12 +783,12 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
   // The room each kind takes to its left and right, in metres.
   const SIZE = { plant: [0.46, 0.5], tree: [0.5, 0.52], planters: [0.55, 0.55], chairs: [0.75, 0.75], lounge: [0.82, 0.82], bike: [0.88, 0.88], egg: [0.48, 0.55], parasol: [0.78, 0.97], hanging: [0.62, 0.62], board: [0.3, 0.3], laundry: [0.62, 0.62], grill: [0.32, 0.32], bins: [0.32, 0.77], herbs: [0.52, 0.52] };
   // Places along a balcony: each thing gets its own width, and the rest is left as gaps.
-  const places = (kinds, lo, hi) => {
+  const places = (kinds, lo, hi, avoid = new Set()) => {
     const want = Math.min(3, Math.max(1, Math.floor((hi - lo) / 1.8))), got = [];
     let left = hi - lo;
     for (let k = 0; k < want * 4 && got.length < want; k++) {
       const name = pick(kinds), [a, z] = SIZE[name];
-      if (a + z > left || name !== 'hanging' && got.includes(name) && r() < 0.8) continue;
+      if (a + z > left || name !== 'hanging' && got.includes(name) && r() < 0.8 || avoid.has(name) && r() < 0.85) continue;
       got.push(name);
       left -= a + z;
     }
@@ -752,6 +802,8 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
   };
   // Light on what stands here: from the glass behind it, and from the lamps beside it.
   const aRoom = [], aLamp = [];
+  // What each balcony took, so the next ones differ.
+  const mem = [];
   const shine = (b, p0, g0) => {
     for (let i = aRoom.length / 3; i < p0; i++) aRoom.push(-1, 0, 0), aLamp.push(0, 0, 0);
     const n = b.normal, t = new Vector3(n.z, 0, -n.x), all = G.size.length - g0, step = Math.max(1, Math.ceil(all / 10)), lamps = [];
@@ -801,8 +853,8 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     const p0 = P.pos.length / 3, g0 = G.size.length;
     // A wall lamp by the door, on about one in eight.
     // No lamp hangs within three floors of another in its column.
-    const post = f => `${b.face}/${b.col}/${f}`, near = [-3, -2, -1, 1, 2, 3].some(d => lamped.has(post(b.floor + d)));
-    if (b.face >= 0 && lr() < 0.15 && !near) {
+    const post = f => `${b.face}/${b.col}/${f}`, close = [-3, -2, -1, 1, 2, 3].some(d => lamped.has(post(b.floor + d)));
+    if (b.face >= 0 && lr() < 0.15 && !close) {
       lamped.add(post(b.floor));
       const u = (b.width / 2 - 0.5 - lr() * 0.25) * (lr() < 0.5 ? -1 : 1), y = 1.88 + lr() * 0.16, kind = Math.floor(lr() * 3);
       const warm = [0xffb060, 0xffc27a, 0xffd9a0][Math.floor(lr() * 3)], lit = lr() < 0.6;
@@ -823,15 +875,19 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       }
     }
     // Figures pick from their own numbers, so the props keep their places.
-    const v = rng(Math.round(b.at.x * 31 + b.at.y * 57 + b.at.z * 91) + seed * 1009), many = b.face < 0 ? 1.6 : b.width - 1.2;
-    if (v() < 0.16) { const who = WHO[Math.floor(v() * WHO.length)]; folk(b, who, (v() - 0.5) * many, who === 'brood' ? 0.6 : 0.3); }
-    if (v() < 0.06) folk(b, PETS[Math.floor(v() * PETS.length)], (v() - 0.5) * many, 0.45);
+    const v = rng(Math.round(b.at.x * 31 + b.at.y * 57 + b.at.z * 91) + seed * 1009), gift = b.free ?? 0, many = b.face < 0 ? 1.6 : b.width - 1.2 - gift;
+    if (v() < 0.16) { const who = WHO[Math.floor(v() * WHO.length)]; folk(b, who, (v() - 0.5) * many + gift / 2, who === 'brood' ? 0.6 : 0.3); }
+    if (v() < 0.06) folk(b, PETS[Math.floor(v() * PETS.length)], (v() - 0.5) * many + gift / 2, 0.45);
     // About one balcony in five stands bare.
     if (r() < 0.2) { shine(b, p0, g0); continue; }
     // A corner nook takes a square frame, square to the tower.
     if (b.face < 0) b = { ...b, normal: new Vector3(Math.sign(b.normal.x) || 1, 0, 0) };
     const half = b.width / 2 - 0.2;
-    for (const { name, u } of places(b.face < 0 ? NOOK : KINDS, -half + (b.free ?? 0), half)) {
+    // Neighbours beside and below keep their things to themselves.
+    const near = new Set(mem.filter(m => m.face === b.face && (m.floor === b.floor && Math.abs(m.mid - b.mid) < b.width / 2 + 3 || m.floor === b.floor - 1 && Math.abs(m.mid - b.mid) < 2.5)).flatMap(m => m.names));
+    const set = places(b.face < 0 ? NOOK : KINDS, -half + (b.free ?? 0), half, near);
+    mem.push({ face: b.face, floor: b.floor, mid: b.mid ?? 0, names: set.map(x => x.name) });
+    for (const { name, u } of set) {
       if (name === 'planters') PROPS.planters(b, u, 1.1);
       else PROPS[name](b, u);
     }
@@ -875,9 +931,10 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     const lampAt = (u, y, hex, k) => {
       lathe(P, b, u, wall + 0.16, y + 0.07, [[0.1, 0], [0.09, 0.04], [0.03, 0.07]], DECOR.iron, 1, 10);
       bulb(b, u, wall + 0.16, y, hex, 0.07);
-      glint(b, u, wall + 0.2, y, hex, 1.6 * k);
+      glint(b, u, wall + 0.2, y, hex, 1.1 * k);
       const c = new Color(hex);
-      for (let i = 0; i < 22; i++) box(B, b, u - 0.3 - i * 0.025, u + 0.3 + i * 0.025, wall + 0.04, wall + 0.05, y - 0.1 - (i + 1) * 0.1, y - 0.1 - i * 0.1, c, 0.13 * k * Math.pow(0.86, i));
+      // The pool on the wall falls off in fine steps, so no bands show.
+      for (let i = 0; i < 44; i++) box(B, b, u - 0.3 - i * 0.0125, u + 0.3 + i * 0.0125, wall + 0.04, wall + 0.05, y - 0.1 - (i + 1) * 0.05, y - 0.1 - i * 0.05, c, 0.127 * k * Math.pow(0.93, i));
       for (let i = 0; i < 5; i++) lathe(B, b, u, wall + 1.9 - i * 0.04, 0.02 + i * 0.015, [[0.001, 0.001], [1.8 - i * 0.34, 0]], c, 0.018 * k * Math.pow(1.6, i), 20);
     };
     if (b.main) {
@@ -1048,17 +1105,17 @@ export function surfacePatch(m, kind, y0 = 0) {
         diffuseColor.rgb *= ${metal ? '0.9 + 0.2 * sfBlot' : '(0.91 + 0.16 * sfBlot) * (0.97 + 0.06 * sfTone) * (1.0 - 0.1 * sfWet) * (1.0 - 0.26 * sfJoint - 0.2 * sfTie)'};
         ${metal ? '' : 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.01, 0.98, 0.94), sfWet * 0.6);'}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + ${metal ? '(sfRun - 0.5) * 0.3 * sfFine' : '(sfBlot - 0.5) * 0.16 + (sfTone - 0.5) * 0.06 - 0.12 * sfWet'}, 0.04, 1.0);`)
+        roughnessFactor = clamp(roughnessFactor + ${metal ? '(sfRun - 0.5) * 0.3 * sfFine' : '(sfBlot - 0.5) * 0.34 + (sfTone - 0.5) * 0.1 + (sfNoise(vSfP * 0.17) - 0.5) * 0.3 - 0.14 * sfWet'}, 0.04, 1.0);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           // Pits and grain bend the normal: a bump from a height, by screen derivatives.
-          float sfH = (${metal ? 'sfNoise(vec3((vSfP.x + vSfP.z) * 90.0, vSfP.y * 2.0, 0.0)) * 0.3' : 'sfNoise(vSfP * 9.0) + 0.5 * sfNoise(vSfP * 23.0)'}) * sfFine * ${metal ? '0.001' : '0.002'} - 0.004 * max(sfJoint, sfTie);
+          float sfH = (${metal ? 'sfNoise(vec3((vSfP.x + vSfP.z) * 90.0, vSfP.y * 2.0, 0.0)) * 0.3' : 'sfNoise(vSfP * 9.0) + 0.5 * sfNoise(vSfP * 23.0) + 1.6 * sfNoise(vSfP * 2.6)'}) * sfFine * ${metal ? '0.001' : '0.0045'} - 0.004 * max(sfJoint, sfTie);
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dFdx(sfH) * r1 + dFdy(sfH) * r2));
         }`);
   };
-  m.customProgramCacheKey = () => `${prevKey()}|sf3-${kind}`;
+  m.customProgramCacheKey = () => `${prevKey()}|sf4-${kind}`;
   return m;
 }
 
@@ -1229,7 +1286,7 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
     group.add(mesh);
   }
   // The sky garden's balconies stay clear.
-  const garden = L.stacks[0].floors < 30 ? -1 : gardenFloor(L.stacks[0].floors);
+  const garden = !SKY_GARDEN || L.stacks[0].floors < 30 ? -1 : gardenFloor(L.stacks[0].floors);
   const glow = new Float32Array(L.cols * L.floors * 4);
   // Life on the balconies: plants, chairs, bikes, laundry, string lights.
   for (const m of balconyDecor(keep, balconies.filter(b => b.floor !== garden), seed, plans.shops, terrace ? roofs : [], terrace ? [] : gear, { cols: L.cols, floors: L.floors, lamps: glow })) group.add(m);

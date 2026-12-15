@@ -1,0 +1,197 @@
+# Sonder (`sonder/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | Sonder /ˈsɔndər/ |
+| Motto | Every lit window is a life as full as yours. / None |
+| Shelf | Main, number 112 |
+| Stage | alpha |
+| Series | Vistas |
+| Accent | `oklch(0.82 0.1 75)` |
+| Sound | Yes |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+A night view of a glass tower, close enough to see into its rooms.
+Each lit window is a room with furniture, a lamp and sometimes a person.
+A hand moves the camera along the tower, taps a window to work its shutters, and lets slow TV cut between shots.
+
+## Rules
+
+- Rooms are drawn in a shader, not as meshes. Keep new room things as set rows in `shared/megacity/near/sets.js` where possible.
+- Bump the shader cache key (`rooms-near-N`, `rooms-slab-N`) on every shader change.
+- A change in `shared/megacity/` needs its own bean and Tom's yes. Only Sonder imports `vancouver.js`, `near/rooms.js` and `near/sets.js` (checked 2026-12-14).
+- Keep Tom's stored Dev values and the tap, hold and drag controls.
+- The sky garden is parked (`SKY_GARDEN = false` in `shared/megacity/vancouver.js`). Do not bring it back without Tom.
+- The toy keeps a 5 MB size limit (about 3.8 MB now: sound 2.5 MB, scripts 0.3 MB, Megacity modules 0.6 MB, TV loops 0.45 MB).
+- Check in the Browser pane only. Agents never launch Playwright or headless capture.
+
+## Direction
+
+- Night, close, calm. The picture is a tower, not a city map.
+- Neighbouring rooms differ: paint, wall art, ceiling, fixtures, shelf things and balcony props never repeat beside or below each other.
+- Lit rooms burn at bright, evening or one-lamp level, lower later in the night.
+- Red aircraft lights swell slowly and never go out.
+- Slabs are rounded, and concrete is rough and uneven.
+- Day mode stays out of this release.
+- Out: brand names, quips in copy, a sky garden floor for now.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | None |
+| Slider | Light changes: how often windows turn on and off. Window light |
+| How to play | "Tap a window to work its shutters." |
+| Settings | Focus (tower, neighbour, far towers, city, point), Light changes, Window light, then Quality and Reset |
+| Dev (`?dev`) | Save and reset, Tower (roof, viewer, Darken the rest), Slow TV, Time and weather, Night light (City glow, Sky light, Glass sheen, Room dimmer), Lens and blur, Picture, Film, Sky, Rain, Snow, Street |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Tap works a window's shutters; hold lights the room at full; twice starts a party, three times a light show |
+| Drag | Moves and turns the view; right-drag shifts it; Shift-drag sends a wave of lights |
+| Keys | Up and Down move one floor, Page keys ten, Home and End to the ends, Left and Right turn 5 degrees, `I` twice opens the article |
+| Wheel, pinch, tilt | Scroll or pinch zooms |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | `three` 0.170.0; addons EffectComposer, RenderPass, UnrealBloomPass, SMAAPass, ShaderPass, Pass |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+Tower, rooms and far field are one scene with a post chain, so three.js is the right tier (`docs/stack.md`).
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `whenVisible`, `pageReady`, `stage`, `buildSteps`, `idle`, `pixelRatio`, `onQuality`, `quality`, `reduced`, `onReducedChange` |
+| `shared/loadwatch.js` | `loadWatch` |
+| `shared/intro.js` | `intro` |
+| `shared/three-post.js` | `bloomPass`, `bokehPass`, `filmGrade` |
+| `shared/devrows.js` | `moduleRows`, `readRows` |
+| `shared/film-gl.js`, `shared/film-dev.js` | `makeFilm`, `filmRows` |
+| `shared/megacity/near/rooms.js` | `makeRoomBook`, `roomParty`, `setClock`, `GLASS`, `glassSync`, `DIM` (and the room, slab and decor shader patches) |
+| `shared/megacity/near/folk.js`, `near/sets.js` | `makeFolk`, the room sets |
+| `shared/megacity/vancouver.js` | `makeVanTower`, `vanTowerFar`, `surfacePatch`, `VAN_TOWERS`, `VAN_PAINT` |
+| `shared/megacity/city.js` | `makeMegacity` |
+| `shared/output.js`, `shared/slowtv.js`, `shared/daytime.js`, `shared/weather.js` | `OUTPUT`, `slowTV`, `dayAt`, `weather` |
+| `shared/catalog/article.js` | `makeArticle` |
+| `shared/sky.js`, `shared/tarp.js`, `shared/glsl-prune.js`, `shared/flashguard-three.js` | sky, tarp, shader pruning, flash guard |
+<!-- /gen:shared -->
+
+Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/street.js` (wet street) are Sonder's own versions of weather effects. Candidates for `shared/weather.js`. See `docs/plans/modularize.md`.
+
+## Files
+
+<!-- gen:files -->
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | 90 | The page and importmap |
+| `main.js` | 951 | Controls, camera, look, loop, load, slow-frame rungs |
+| `field.js` | 457 | Near towers, far field in 16 frustum slices, culling, `inView` |
+| `life.js` | 439 | Window lights, dimmer, blinds, near and mid clocks |
+| `shots.js` | 153 | Slow-TV cuts and rare rooms |
+| `precip.js` | 142 | Rain and snow |
+| `sound.js`, `sound/` | 91 | Five ambience loops, concert on demand |
+| `viewer.js`, `viewer.html` | 144 | Tower model viewer |
+| `sky.js` | 75 | Sky |
+| `bench.js` | 68 | `?bench` timing table |
+| `pick.js` | 71 | Window picking |
+| `tv.js` | 53 | TV loops, armed after the first frame |
+| `street.js` | 27 | Wet street |
+| `mix.js`, `article.js` | 14, 8 | Sound mix; the article |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Scene | Composer target | Room shader (`rmWindow`, `rmRoom`), slab patch, far field shader, surface patch | Draws towers, rooms, far city, rain, street |
+| Bokeh | Composer target | `bokehPass` | Depth of field; blur stops growing past 250 mm |
+| Bloom | Composer target | `UnrealBloomPass` | Lamps and red lights |
+| Grade | Composer target | `filmGrade` | Exposure, grade, grain |
+| Output | Screen | Output pass | Tone map and colour space |
+| SMAA | Screen | `SMAAPass` | Edges |
+| Film | Overlay | `makeFilm` | Film look on an even beat |
+
+### Uniforms
+
+Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, sky light, glass sheen, room dimmer, bokeh size, stop, focus offset.
+
+## Sound
+
+| | |
+|---|---|
+| Graph | Own context in `sonder/sound.js` (drift) |
+| Engine | Samples (mp3, 48 to 64 kbps) |
+| Voices | night, road, street, roof loops by time and view; concert starts when its show is due |
+| Sleep | Context suspends with the page; muted by default |
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `pixelRatio()`; slow-frame rungs 1, 0.85, 0.7, 0.7 |
+| Slow-frame step | Own watch (`rung`), 4 rungs; rung 3 also drops detail |
+| Idle | The loop stops when nothing moves; `?bench` halts it |
+| Reduced motion | Window changes jump, focus snaps, TV cuts stop |
+| Start-up | Shaders compile behind the intro (`compileAsync`); TV loops arm after the first frame; the concert loads when near |
+| Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. High and low tier rows are open. |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.sonder.sound` | Sound on or off |
+| `stimming.sonder.visit` | Visit count, turns the tower layout (mod 5) |
+| `stimming.sonder.look` | Film look, lively or not |
+
+Dev values persist through `devrows`.
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| Five ambience loops, by freesound_community, davidgallie and others (`CREDITS.md`) | Audio | Pixabay Content License | Credits page |
+| three.js 0.170.0 | Library | MIT | Credits page |
+
+## Tests and QA
+
+- `tests/sonder-life.test.mjs`, `sonder-pick.test.mjs`, `sonder-plans.test.mjs`, `sonder-sound.test.mjs`, `sonder-units.test.mjs`, `rooms.test.mjs`, `vancouver.test.mjs`.
+- Run `node --test tests/sonder*.mjs tests/rooms*.mjs tests/vancouver.test.mjs` after each change.
+- Check `?dev` and `?bench` in the Browser pane.
+
+## Known issues
+
+- Walls, ceilings, dimmer levels, rounded slabs and roof lights wait for Tom's eye (bean `stimming-qp1w`).
+- Bench rows on high and low tier are missing.
+- Dark-room fixture skip and per-face decor hiding are not done.
+- Plant outlines (plan 3.3) and the 3.4 sky garden redo are open.
+
+## Legacy build
+
+None.
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-msj1` |
+| Plans | `docs/plans/sonder-release.md`, `sonder-fidelity.md`, `sonder-items.md` |
+| Version | 0.1 |

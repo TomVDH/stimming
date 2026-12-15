@@ -55,7 +55,7 @@ void main() {
   c = uCurve == 2 ? ouFilmAgx(c, uExposure, gl_FragCoord.xy) : uCurve == 1 ? ouFilm(c, uExposure, gl_FragCoord.xy) : ouFilmAces(c, uExposure, gl_FragCoord.xy);
   gl_FragColor = vec4(c, 1.0);
 }`;
-const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2 };
+const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
 // The shared sky module's values: its Dev rows write here.
 const SKYV = { stars: 1, hazeD: 0.0013, hazeH: 180 };
 // A long lens faces the hero tower from across the street (Tom, 2026-12-13).
@@ -193,13 +193,15 @@ const slow = slowTV({ toy: ID, el: stage,
   onSleep: () => { tv.play(false); air.show(false); } });
 // The toy's name shows once, halfway through the opening.
 const word = document.getElementById('word');
+// The rare rooms of a tower never change: the read-back runs once per tower.
+const RARE = new WeakMap();
 // Slow TV finds the impossible room as one more rare room.
-const withEgg = r => { if (eggs?.rare) r.rare.unshift(eggs.rare); return r; };
+const withEgg = r => eggs?.rare ? { ...r, rare: [eggs.rare, ...r.rare] } : r;
 function startCuts() {
   if (!started || reduced() || SHOT.on || NOTE.on) return;
   const t = field.near[0];
   t.group.updateMatrixWorld();
-  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: withEgg(rareRooms(renderer, book.plan, t.slot)), dist: CAM.dist, rise: CAM.rise,
+  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: withEgg(RARE.get(t) ?? (RARE.set(t, rareRooms(renderer, book.plan, t.slot)), RARE.get(t))), dist: CAM.dist, rise: CAM.rise,
     // The picture's size in metres, for a lens of one millimetre.
     frame: () => { const h = tall(36 * CAM.dist, W / H); return { w: h * W / H, h }; } });
   SHOT.on = true; SHOT.k = 1; SHOT.now = null; SHOT.focus = FOCUS.on;
@@ -295,6 +297,7 @@ const ui = initPage({ id: ID, bar: {
     { id: 'cutsNow', label: 'Slow TV', type: 'button', text: 'Start now', hint: 'Starts the cuts. A touch on the page ends them.', onClick: () => slow.jump('calm'), group: 'Slow TV' },
     ...slow.devRows(),
     lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
+    lookRow('dimmer', 'Room dimmer', 0, 1, 0.01, 'Night light'),
     lookRow('hour', 'Hour', 0, 24, 0.05, 'Time and weather'),
     lookRow('storm', 'Rain', 0, 1, 0.01, 'Time and weather'),
     lookRow('snow', 'Snow', 0, 1, 0.01, 'Time and weather'),
@@ -404,7 +407,7 @@ book.tvU.value = tv.texture;
 let dirtyLook = true, folk = null, dof = null, precip = null, street = null;
 // The city seen from the tower, for the glass to mirror.
 let veil = null;
-let cube = null, cubeCam = null, envDirty = true, envAt = 0;
+let cube = null, cubeCam = null, envDirty = true, envAt = 0, envSeen = '';
 
 function build() {
   renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -471,6 +474,7 @@ function applyLook() {
   glassSync();
   street.set(day);
   life.night(n, day);
+  life.dimmer(LOOK.dimmer);
   // String lights and lamps go out as the day comes.
   const dusk = 1 - Math.min(1, day * 1.6);
   for (const t of field.near) for (const o of t.group.children) {
@@ -493,7 +497,9 @@ function applyLook() {
   // The key light: the sun by day, brought round to the front; the moon by night.
   if (day > 0.02) { moon.color.setRGB(...D.light); moon.intensity = 2.4 * D.level * day * w.sunK; moon.position.set(D.sun[0] * 500, Math.max(0.15, D.sun[1]) * 500, 320); }
   else { moon.color.set(0xb8c8ff); moon.intensity = 0.1; moon.position.set(300, 400, -500); }
-  envDirty = true;
+  // The mirrored city shows the sky and the towers: only a change in them redraws it.
+  const envKey = JSON.stringify([LOOK.hour, LOOK.storm, LOOK.snow, LOOK.glow, LOOK.amb, LOOK.sheen, LOOK.fogK, LOOK.busy, GLASS.light, SKYV, STREET]);
+  if (envKey !== envSeen) { envSeen = envKey; envDirty = true; }
   output.uniforms.uExposure.value = LOOK.expo * (1 - 0.4 * day);
   output.uniforms.uCurve.value = LOOK.curve;
   bloom.strength = LOOK.bloom;
@@ -557,7 +563,9 @@ function place(dt, snap) {
   // Nothing stands between the eye and the hero: the lens cuts it away.
   camera.near = Math.max(10, CAM.dist - 62);
   camera.updateProjectionMatrix();
-  const drop = CAM.rise * tall(VIEW.span, W / H) / 2, top = scanTop(), up = clamp((VIEW.y - top + 24) / 24, 0, 1),
+  const top = scanTop(), up = clamp((VIEW.y - top + 24) / 24, 0, 1), lv = clamp((VIEW.y - top + 60) / 36, 0, 1),
+    // Near the roof the eye rises to the aim's height, so the rooms there are seen level.
+    drop = CAM.rise * tall(VIEW.span, W / H) / 2 * (1 - lv * lv * (3 - 2 * lv)),
     // At the top the eye climbs over the edge and looks down on the roof.
     own = Math.max(4, VIEW.y - drop * (1 - up) + 46 * up * up * (3 - 2 * up)), eye = own + (7 - own) * SHOT.low, lean = VIEW.side * CAM.lean + VIEW.px * 0.3;
   const yaw = VIEW.yaw * DEG, w = reduced() ? 0 : CAM.wobble, t = clock;
@@ -586,19 +594,22 @@ function place(dt, snap) {
   if (snap || reduced() || SHOT.cut) { FOCUS.at = FOCUS.aim; FOCUS.speed = 0; SHOT.cut = false; }
   else { FOCUS.speed = (FOCUS.speed - o * v) * e; FOCUS.at = Math.exp(to + (gap + v) * e); }
   // A real lens: the blur circle at infinity, as a share of the frame's height.
-  const f = 36 * CAM.dist / VIEW.span / 1000, at = Math.max(20, FOCUS.at + CAM.focus);
+  // Past 250 mm the blur stops growing, so a zoomed picture stays sharp.
+  const f = Math.min(36 * CAM.dist / VIEW.span / 1000, 0.25), at = Math.max(20, FOCUS.at + CAM.focus);
   dof.enabled = FOCUS.on !== 'all' && CAM.bokeh > 0;
   dof.look(Math.round(CAM.blades), CAM.punch);
   dof.set(at, CAM.bokeh * f * f / (CAM.stop * (at - f)) / (0.036 * H / W) / 2);
   return Math.abs(HAND.px - VIEW.px) + Math.abs(HAND.py - VIEW.py) > 0.01 || Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01 || Math.abs(spanOf() - VIEW.span) > 0.01;
 }
-function tierNow() { return quality() === 'high' ? 'high' : rung || Math.min(W, H) < 500 ? 'low' : 'medium'; }
+// Slow-frame rungs: 1 and 2 take pixels, 3 takes detail. Film keeps its beat on all of them.
+const RUNG_PR = [1, 0.85, 0.7, 0.7];
+function tierNow() { return quality() === 'high' ? 'high' : rung > 2 || Math.min(W, H) < 500 ? 'low' : 'medium'; }
 function resize() {
   if (!renderer) return;
   const r = stage.getBoundingClientRect();
   W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
   // A small plain screen draws at up to 1.5 times its size, for smooth edges.
-  const pr = rung ? pixelRatio(W, H) * 0.75 : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
+  const pr = rung ? pixelRatio(W, H) * RUNG_PR[rung] : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
   renderer.setPixelRatio(pr);
   renderer.setSize(W, H, false);
   composer.setPixelRatio(pr);
@@ -613,6 +624,10 @@ function resize() {
 
 /* ---------- frame loop ---------- */
 let folkAt = 0, fellAt = 0;
+// The bench draws its own frames; the loop stays halted.
+let benching = false;
+const LOAD = { compile: 0, first: 0 };
+const timed = async p => { const t = performance.now(); await p; LOAD.compile += performance.now() - t; };
 let raf = 0, last = 0, visible = true, started = false, clock = 0;
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
 // Draws the city round the hero into a cube, for every pane to mirror.
@@ -621,6 +636,8 @@ function captureCity() {
   envDirty = false;
   if (!cube) { cube = new THREE.WebGLCubeRenderTarget(tierNow() === 'low' ? 512 : 1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); cubeCam = new THREE.CubeCamera(5, 12000, cube); }
   const hero = field.near[0].group, shown = hero.visible, was = U.uCam.value.clone();
+  // The cube looks all round: nothing is culled for it.
+  field.cull(null);
   book.envK.value = 0;
   book.envU.value = book.blank;
   hero.visible = veil.visible = precip.group.visible = false;
@@ -643,6 +660,8 @@ function render() {
   precip.step(still ? 0 : Math.min(0.1, Math.max(0, clock - fellAt)), still ? 3 : clock, { camera, dist: CAM.dist, hero: HERO, rain: wet.air, snow: LOOK.snow, wind: wet.wind * 1.6, w: size.x, h: size.y });
   fellAt = clock;
   book.flush(renderer);
+  camera.updateMatrixWorld();
+  field.cull(camera, grade.uniforms.uRes.value.y);
   sky.u.uT.value = clock;
   grade.uniforms.uSeed.value = (clock * 24) % 1000;
   composer.render();
@@ -695,17 +714,19 @@ function frame(now) {
   if (!reduced() || !life.still || lively || moving) raf = requestAnimationFrame(frame);
   else setTimeout(wake, life.next * 1000);
 }
-// A slow device drops to the low tier once.
+// A slow device steps down one rung at a time: pixels first, then detail.
+// Film's frames come on a beat, so its limit is a share over its own gap.
 function watch(raw, lively) {
-  if (!lively || rung || raw > 0.25) return;
+  if (!lively || rung > 2 || raw > 0.25) return;
   upT += raw;
   if (upT < 4) return;
+  const limit = filmLive() ? 1.3 / film.look.fps : 1 / 36;
   slowAvg += (raw - slowAvg) * 0.1;
-  slowT = slowAvg > 1 / 36 ? slowT + raw : 0;
-  if (slowT > 2) { rung = 1; resize(); }
+  slowT = slowAvg > limit ? slowT + raw : 0;
+  if (slowT > 2) { rung++; slowT = slowAvg = upT = 0; resize(); }
 }
 function wake() {
-  if (raf || !visible || !renderer || !started) return;
+  if (benching || raf || !visible || !renderer || !started) return;
   last = performance.now();
   raf = requestAnimationFrame(frame);
 }
@@ -894,7 +915,7 @@ try {
   // The field starts at its night's share, at rest.
   life.tick(0);
   const lw = loadWatch(ID, renderer.domElement);
-  if (lw.crashed) { rung = 1; resize(); }
+  if (lw.crashed) { rung = 3; resize(); }
   // The sky and the city show first; the tower joins when its shaders are ready.
   const hero = field.near[0].group;
   const PARTS = [['The sky', [sky.mesh]], ['The city', field.city ? [field.city.group] : []], ['The far towers', field.far.map(f => f.mesh)], ['The tower', [hero]]];
@@ -904,7 +925,7 @@ try {
   for (const [note, objs] of PARTS) {
     lw.step(note);
     mark(note);
-    for (const o of objs) await renderer.compileAsync(o, camera, scene);
+    for (const o of objs) await timed(renderer.compileAsync(o, camera, scene));
     if (objs.includes(hero)) hero.visible = envDirty = true;
     if (note === 'The far towers' || objs.includes(hero)) { aim(); place(0, true); render(); renderer.domElement.classList.add('on'); }
     stepDone();
@@ -914,15 +935,17 @@ try {
   for (const note of NEXT) {
     lw.step(note);
     const t = field.addNear();
-    if (t) await renderer.compileAsync(t.group, camera, scene);
+    if (t) await timed(renderer.compileAsync(t.group, camera, scene));
     life.night(nightAt(LOOK.hour));
     life.tick(0);
     render();
     stepDone();
     await rest();
   }
-  // The new windows take the night's share at once.
-  dirtyLook = true;
+  // The veil, the fall and the street compile behind the intro too, not at the first frame.
+  for (const o of [veil, precip.group, street.group]) await timed(renderer.compileAsync(o, camera, scene));
+  // The new windows take the night's share at once; the towers changed, so the city redraws.
+  dirtyLook = envDirty = true;
   life.tick(0);
   lw.step('The picture');
   render();
@@ -930,11 +953,22 @@ try {
   lw.done();
   renderer.domElement.classList.add('on');
   mark('first-frame');
+  LOAD.first = performance.now();
+  // The TV loops load while the intro still shows.
+  tv.arm();
   await introDone;
   started = true;
   noteRow();
-  poke();
-  if (slow.state === 'calm') startCuts();
+  if (qs.has('bench')) {
+    benching = true;
+    halt();
+    const { runBench } = await import('./bench.js');
+    await runBench({ CAM, aim, place, render, renderer, load: LOAD, tier: tierNow() });
+  } else {
+    poke();
+    // Every visit opens on the first cut; a press, scroll or key ends it.
+    if (slow.state === 'calm') startCuts(); else if (!reduced()) slow.jump('calm');
+  }
 } catch (err) {
   console.error(err);
   fail.removeAttribute('hidden');

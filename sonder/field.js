@@ -4,7 +4,7 @@
 // Every tower has a slot in the room book, so every window lives.
 import {
   Group, Mesh, InstancedMesh, InstancedBufferAttribute, PlaneGeometry, MeshStandardMaterial, ShaderMaterial,
-  Matrix4, Quaternion, Vector3, Vector4, Color, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
+  Matrix4, Quaternion, Vector3, Vector4, Color, Frustum, Box3, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
 } from 'three';
 import { makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
 import { roomPatch, roomUniforms, slabPatch, decorPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
@@ -43,10 +43,14 @@ const floorsAt = (visit, i, own) => {
 };
 /** The far field: how deep it runs, and the most towers it holds. */
 export const FIELD = { near: 290, far: 2300, most: 210 };
+/** Balcony things a near tower hides under two pixels: name, and the metres one pixel spans where it vanishes. */
+const SMALL = [['decor', 0.15], ['folk', 0.6]];
+/** The far ring is cut into this many slices, each its own mesh. */
+const SLICES = 16;
 /** The far field per tier: near towers shown, far towers shown. */
 export const TIERS = { high: [4, 210], medium: [4, 135], low: [2, 70] };
 
-// Red aircraft lights: all swell and fade on one slow beat.
+// Red aircraft lights: a slow, deep swell with a wide halo; they never go out.
 const BEACON_VS = /* glsl */`
 attribute float aBeat;
 uniform float uRoomT, uHazeD;
@@ -54,16 +58,16 @@ varying float vK;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(5200.0 / -mv.z, 5.0, 34.0);
+  gl_PointSize = clamp(9000.0 / -mv.z, 8.0, 56.0);
   // The beat rolls outward, so the far city answers late.
-  float b = 0.5 + 0.5 * sin(uRoomT * 1.05 - aBeat);
-  vK = b * b * b * exp(mv.z * uHazeD * 0.6);
+  float b = 0.5 + 0.5 * sin(uRoomT * 0.42 - aBeat);
+  vK = (0.1 + 0.9 * b * b * b * b) * exp(mv.z * uHazeD * 0.6);
 }`;
 const BEACON_FS = /* glsl */`
 varying float vK;
 void main() {
   float r = length(gl_PointCoord - 0.5) * 2.0;
-  float a = (1.0 - smoothstep(0.12, 0.22, r)) * 4.0 + 0.35 * pow(max(1.0 - r, 0.0), 2.5);
+  float a = (1.0 - smoothstep(0.07, 0.15, r)) * 2.6 + 0.9 * pow(max(1.0 - r, 0.0), 2.2);
   gl_FragColor = vec4(vec3(1.0, 0.05, 0.025) * a * vK, 1.0);
 }`;
 const FAR_VS = /* glsl */`
@@ -169,6 +173,15 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+// A geometry that shares another's buffers, so each slice holds its own instance data.
+function sharedGeometry(g) {
+  const o = new BufferGeometry();
+  o.setIndex(g.index);
+  for (const k of Object.keys(g.attributes)) o.setAttribute(k, g.attributes[k]);
+  for (const gr of g.groups) o.addGroup(gr.start, gr.count, gr.materialIndex);
+  return o;
+}
+
 function rng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -186,7 +199,7 @@ export function dressTower(t, U, keep, book, life) {
   const slot = book.alloc(t.cols, t.floors);
   // The floor plans: each window looks into its room, and a room is one home.
   book.setPlan(slot, t.plans);
-  life.add(slot, windowsOf(t.faces), (f, c) => t.plans[(f * t.cols + c) * 4 + 3] % 1024);
+  life.add(slot, windowsOf(t.faces), (f, c) => t.plans[(f * t.cols + c) * 4 + 3] % 1024, (f, c) => Math.floor(t.plans[(f * t.cols + c) * 4 + 2] % 256 / 32));
   t.mains = { value: 1 };
   for (const f of t.faces) {
     roomPatch(f.mesh.material, { ...roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen, ((Math.round(f.rotY / (Math.PI / 2)) % 4) + 4) % 4), uMains: t.mains });
@@ -220,7 +233,7 @@ export function dressTower(t, U, keep, book, life) {
  */
 export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false } = {}) {
   const group = new Group(), r = rng(seed);
-  /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true }[]} */
+  /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true, small?: any }[]} */
   const near = [];
   const kinds4 = kindsAt(visit);
   let shown = NEAR.length;
@@ -283,29 +296,40 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     // The far rank decides who stays on a lower tier.
     list.sort((a, b) => a.rank - b.rank);
     const model = vanTowerFar(keep, kind, 1);
-    const mesh = new InstancedMesh(model.geometry, farMat, list.length * 3);
-    const slots = new Float32Array(list.length * 12), towers = [];
-    list.forEach((s, i) => {
+    // One mesh per slice of the ring: a slice out of view draws nothing.
+    const slices = Array.from({ length: SLICES }, () => []);
+    for (const s of list) {
       const slot = book.alloc(model.cols, model.floors);
       life.add(slot, windowsOf(model.faces));
       // The copies share the rooms, so the ring costs no book space.
       for (let k = 0; k < 3; k++) {
-        const j = i * 3 + k, w = k * Math.PI * 2 / 3, dx = s.x - NEAR[0].x, dz = s.z - NEAR[0].z;
-        slots.set([slot.x0, slot.y0, slot.cols, slot.floors], j * 4);
+        const w = k * Math.PI * 2 / 3, dx = s.x - NEAR[0].x, dz = s.z - NEAR[0].z;
         P.set(NEAR[0].x + dx * Math.cos(w) + dz * Math.sin(w), 0, NEAR[0].z - dx * Math.sin(w) + dz * Math.cos(w));
         M.compose(P, Q.setFromAxisAngle(UP, s.turn + w), S);
-        mesh.setMatrixAt(j, M);
-        towers.push({ slot, faces: model.faces, rank: s.rank, at: P.clone(), height: model.height });
+        const at = P.clone(), turn = Math.atan2(at.x - NEAR[0].x, at.z - NEAR[0].z);
+        slices[Math.min(SLICES - 1, Math.floor((turn / (Math.PI * 2) + 0.5) * SLICES))].push({ m: M.clone(), slot, rank: s.rank, at, height: model.height });
         // Under half of the towers carry a light.
         if ((s.rank * 97 + k * 0.37) % 1 < 0.45) { beacons.pos.push(P.x, model.height + 6.5, P.z); beacons.beat.push(Math.hypot(dx, dz) * 0.0016 + s.rank * 0.5); }
       }
-    });
-    mesh.geometry.setAttribute('aSlot', new InstancedBufferAttribute(slots, 4));
-    mesh.computeBoundingSphere();
-    mesh.userData.kind = kind;
-    mesh.userData.far = far.length;
-    group.add(mesh);
-    far.push({ mesh, towers });
+    }
+    for (const items of slices) {
+      if (!items.length) continue;
+      // Rank order inside a slice: a lower tier keeps the first of them.
+      items.sort((a, b) => a.rank - b.rank);
+      const mesh = new InstancedMesh(keep(sharedGeometry(model.geometry)), farMat, items.length);
+      const slots = new Float32Array(items.length * 4), towers = [];
+      items.forEach((it, j) => {
+        mesh.setMatrixAt(j, it.m);
+        slots.set([it.slot.x0, it.slot.y0, it.slot.cols, it.slot.floors], j * 4);
+        towers.push({ slot: it.slot, faces: model.faces, rank: it.rank, at: it.at, height: it.height });
+      });
+      mesh.geometry.setAttribute('aSlot', new InstancedBufferAttribute(slots, 4));
+      mesh.computeBoundingSphere();
+      mesh.userData.kind = kind;
+      mesh.userData.far = far.length;
+      group.add(mesh);
+      far.push({ mesh, towers });
+    }
   }
 
   const lightG = keep(new BufferGeometry());
@@ -321,6 +345,8 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   ground.position.z = NEAR[0].z;
   group.add(ground);
   let city = null;
+  // The Megacity and its two turned copies, each with the box it fills.
+  const copies = [];
   if (withCity) {
     // The Megacity's towers and downtown, past the field, soft in the haze.
     city = makeMegacity(U, keep, { districts: ['tower', 'down'], props: false, alive: U.uRoomT });
@@ -330,6 +356,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     city.u.uWinRows.value = 1;
     city.group.position.z = -500;
     group.add(city.group);
+    copies.push({ node: city.group, box: null });
     // Two turned copies close the horizon behind the viewer.
     for (const k of [1, 2]) {
       const pivot = new Group(), copy = city.group.clone();
@@ -338,9 +365,12 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
       copy.position.z -= NEAR[0].z;
       pivot.add(copy);
       group.add(pivot);
+      copies.push({ node: pivot, box: null });
     }
   }
 
+  const FRUSTUM = new Frustum(), PV = new Matrix4();
+  let share = 1;
   // A mid tower in the picture, with the floors it shows; nearer ones come up more.
   const E = new Vector3();
   const inView = camera => {
@@ -363,6 +393,31 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
 
   return {
     group, near, far, city, addNear, inView,
+    /**
+     * Hides what the camera cannot see: the Megacity copies out of the frustum,
+     * and a near tower's balcony things once they shrink under two pixels.
+     * Call it before each draw, and with no camera before a draw that looks all round.
+     * @param {import('three').PerspectiveCamera | null} camera
+     * @param {number} [px] The drawing buffer's height in pixels.
+     */
+    cull(camera, px = 1080) {
+      // Metres one pixel spans, at the distance of each near tower.
+      const per = camera ? 2 * Math.tan(camera.fov * Math.PI / 360) / px : 0;
+      for (const t of near) {
+        const d = camera ? Math.hypot(camera.position.x - t.group.position.x, camera.position.z - t.group.position.z) : 0;
+        for (const [name, size] of SMALL) {
+          const o = (t.small ??= {})[name] ??= t.group.getObjectByName(name);
+          // A band round the limit keeps a thing from flickering at it.
+          if (o) o.visible = !camera || d * per < size * (o.visible ? 1.1 : 0.9);
+        }
+      }
+      if (camera) FRUSTUM.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const c of copies) {
+        // The boxes stand still, so each is measured once.
+        c.box ??= (group.updateMatrixWorld(true), new Box3().setFromObject(c.node));
+        c.node.visible = !camera || FRUSTUM.intersectsBox(c.box);
+      }
+    },
     /**
      * Keeps the neighbours behind the hero as the view goes round it.
      * A neighbour crosses over while it is out of the frame.
@@ -393,7 +448,8 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
      * @param {keyof typeof TIERS} tier
      */
     tier(tier) {
-      const [nNear, nFar] = TIERS[tier], share = nFar / FIELD.most;
+      const [nNear, nFar] = TIERS[tier];
+      share = nFar / FIELD.most;
       shown = nNear;
       near.forEach((t, i) => { t.group.visible = i < nNear; });
       for (const f of far) f.mesh.count = f.towers.filter(t => t.rank < share).length;
