@@ -55,9 +55,9 @@ void main() {
   c = uCurve == 2 ? ouFilmAgx(c, uExposure, gl_FragCoord.xy) : uCurve == 1 ? ouFilm(c, uExposure, gl_FragCoord.xy) : ouFilmAces(c, uExposure, gl_FragCoord.xy);
   gl_FragColor = vec4(c, 1.0);
 }`;
-const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
+const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, cloudGlow: 2, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
 // The shared sky module's values: its Dev rows write here.
-const SKYV = { stars: 1, hazeD: 0.0013, hazeH: 180 };
+const SKYV = { skCover: 0.6, stars: 1, hazeD: 0.0013, hazeH: 180 };
 // A long lens faces the hero tower from across the street (Tom, 2026-12-13).
 // The hand scans it up and down: y is the scan height.
 // mm: the lens, as on a 36 mm wide frame; it sets the width seen at the hero.
@@ -344,9 +344,10 @@ const ui = initPage({ id: ID, bar: {
     ...fallRows('snow', 'Snowflakes', SNOW),
     lookRow('glow', 'City glow', 0, 3, 0.01, 'Night light'),
     streetRow('spill', 'Street glow'),
+    lookRow('cloudGlow', 'City glow on clouds', 0, 5, 0.05, 'Night light'),
     lookRow('amb', 'Sky light', 0, 4, 0.01, 'Night light'),
     lookRow('sheen', 'Glass sheen', 0, 4, 0.01, 'Night light'),
-    ...moduleRows('sky', SKYV, () => { dirtyLook = true; wake(); }, { only: ['stars', 'hazeD', 'hazeH'], range: { hazeD: [0, 0.004, 0.00005], hazeH: [20, 600, 1] } }),
+    ...moduleRows('sky', SKYV, () => { dirtyLook = true; wake(); }, { only: ['skCover', 'stars', 'hazeD', 'hazeH'], range: { hazeD: [0, 0.004, 0.00005], hazeH: [20, 600, 1] } }),
     glassRow('shine', 'Shine', 0, 4, 0.01, 'Window glass'),
     glassRow('city', 'Mirrored city', 0, 3, 0.01, 'Window glass'),
     glassRow('ghost', 'Double pane', 0, 1, 0.01, 'Window glass'),
@@ -506,7 +507,9 @@ function applyLook() {
   const h = LOOK.hour % 24, D = dayAt(h), day = D.day, w = weather(LOOK.storm, { fog: LOOK.fogK });
   // The night runs 0 at dusk to 1 at 3 a.m.; a day hour counts as dusk.
   const n = nightAt(h);
-  const s = sky.set(n, { glow: LOOK.glow, stars: SKYV.stars * (1 - w.clouds * Math.min(1, LOOK.storm * 3 + LOOK.snow)) }, h);
+  const wetSky = w.clouds * Math.min(1, LOOK.storm * 3 + LOOK.snow);
+  // Rain and snow bring more cloud than the slider's own.
+  const s = sky.set(n, { glow: LOOK.glow, stars: SKYV.stars * (1 - wetSky), cover: Math.max(SKYV.skCover, wetSky, LOOK.snow * 0.8), cloudGlow: LOOK.cloudGlow }, h);
   // Daylight drowns the lamps behind the glass.
   DIM.day = 1 - 0.85 * day;
   glassSync();
@@ -536,7 +539,7 @@ function applyLook() {
   if (day > 0.02) { moon.color.setRGB(...D.light); moon.intensity = 2.4 * D.level * day * w.sunK; moon.position.set(D.sun[0] * 500, Math.max(0.15, D.sun[1]) * 500, 320); }
   else { moon.color.set(0xb8c8ff); moon.intensity = 0.1; moon.position.set(300, 400, -500); }
   // The mirrored city shows the sky and the towers: only a change in them redraws it.
-  const envKey = JSON.stringify([LOOK.hour, LOOK.storm, LOOK.snow, LOOK.glow, LOOK.amb, LOOK.sheen, LOOK.fogK, LOOK.busy, GLASS.light, SKYV, STREET]);
+  const envKey = JSON.stringify([LOOK.hour, LOOK.storm, LOOK.snow, LOOK.glow, LOOK.cloudGlow, LOOK.amb, LOOK.sheen, LOOK.fogK, LOOK.busy, GLASS.light, SKYV, STREET]);
   if (envKey !== envSeen) { envSeen = envKey; envDirty = true; }
   output.uniforms.uExposure.value = LOOK.expo * (1 - 0.4 * day);
   output.uniforms.uCurve.value = LOOK.curve;
@@ -655,6 +658,7 @@ function resize() {
   grade.uniforms.uRes.value.set(W * pr, H * pr);
   camera.aspect = W / H;
   field.tier(tierNow());
+  sky.u.uClouds.value = tierNow() === 'low' ? 0 : 1;
   if (NOTE.on) noteView();
   aim();
   wake();
@@ -943,7 +947,7 @@ addEventListener('pagehide', () => {
   composer?.dispose();
   renderer?.dispose();
 }, { once: true });
-if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, get eggs() { return eggs; }, openNote, closeNote, pick: windowAt, get started() { return started; } };
+if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, get sky() { return sky; }, relook() { dirtyLook = true; wake(); }, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, get eggs() { return eggs; }, openNote, closeNote, pick: windowAt, get started() { return started; } };
 
 mark('build');
 try {
