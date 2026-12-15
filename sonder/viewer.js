@@ -8,6 +8,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeVanTower, VAN_TOWERS } from '../shared/megacity/vancouver.js';
 import { makeRoomBook } from '../shared/megacity/near/rooms.js';
+import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 
 const tv = makeTv('../shared/loops/');
@@ -20,6 +21,7 @@ const canvas = $('c');
 const renderer = new WebGLRenderer({ canvas, antialias: true });
 renderer.toneMapping = ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.5;
+const folk = makeFolk(renderer);
 const scene = new Scene();
 scene.background = new Color(0x0b0e14);
 const camera = new PerspectiveCamera(30, 1, 1, 4000);
@@ -51,6 +53,7 @@ function build() {
   book?.texture.dispose();
   book = makeRoomBook(256);
   book.tvU.value = tv.texture;
+  book.folkU.value = folk.texture;
   // A fixed seed: the same rooms each time, so a change shows plainly.
   let a = 7;
   const rng = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
@@ -87,6 +90,8 @@ function view(kind) {
     corner: [[0.7, 0.35, 0.7], h * 1.15, [0, h * 0.5, 0]],
     close: [[0.75, 0.2, 0.65], 18, [8, h * 0.6, 8]],
     top: [[0.5, 0.9, 0.6], 40, [0, h, 0]],
+    street: [[0.25, 0.12, 1], 26, [0, 4, 16]],
+    service: [[-0.35, 0.12, -1], 24, [-8, 3, -18]],
   }[kind];
   const [dir, span, target] = at;
   controls.target.fromArray(target);
@@ -112,7 +117,7 @@ const toggle = (id, key, then) => $(id).addEventListener('click', e => {
 toggle('wire', 'wire', setWire);
 toggle('lit', 'lit', build);
 toggle('spin', 'spin', () => {});
-for (const v of ['front', 'corner', 'close', 'top']) $(v).addEventListener('click', () => view(v));
+for (const v of ['front', 'corner', 'close', 'top', 'street', 'service']) $(v).addEventListener('click', () => view(v));
 
 function resize() {
   const w = innerWidth, h = innerHeight;

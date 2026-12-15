@@ -19,9 +19,9 @@ export const NEAR = [
   { kind: 'corner', x: 40, z: -205, turn: -0.03, seed: 37 },
 ];
 /** The far field: how deep it runs, and the most towers it holds. */
-export const FIELD = { near: 290, far: 2300, most: 140 };
+export const FIELD = { near: 290, far: 2300, most: 210 };
 /** The far field per tier: near towers shown, far towers shown. */
-export const TIERS = { high: [3, 140], medium: [2, 90], low: [1, 50] };
+export const TIERS = { high: [3, 210], medium: [2, 135], low: [1, 70] };
 
 const FAR_VS = /* glsl */`
 attribute vec2 aCell;
@@ -131,6 +131,9 @@ export function dressTower(t, U, keep, book, life) {
   // String-light halos twinkle on the scene's clock.
   const halo = t.group.getObjectByName('halos');
   if (halo) halo.material.uniforms.uRoomT = U.uRoomT;
+  // The figures on the balconies share the rooms' texture.
+  const folk = t.group.getObjectByName('folk');
+  if (folk) folk.material.uniforms.tFolk = book.folkU;
   const slabs = t.group.getObjectByName('slabs');
   slabs.material = keep(slabs.material.clone());
   slabPatch(slabs.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen));
@@ -159,7 +162,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     group.add(t.group);
     // A tap finds its tower from the mesh it lands on.
     t.group.traverse(o => { o.userData.tower = near.length; });
-    near.push({ kind: n.kind, slot, faces: t.faces, balconies: t.balconies, group: t.group, near: true, top: t.top });
+    near.push({ kind: n.kind, slot, faces: t.faces, balconies: t.balconies, group: t.group, near: true, top: t.top, podiumH: t.podiumH });
   }
 
   /* ---------- the far field ---------- */
@@ -168,9 +171,9 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   const spots = [], blob = (x, z) => Math.sin(x * 0.011 + 1.7) * Math.cos(z * 0.008 - 0.4) + 0.6 * Math.sin((x + z) * 0.019);
   const gridAt = (x, z) => 0.5 * Math.sin(x * 0.0045 + 0.8) * Math.cos(z * 0.0031 + 0.3) + 0.25 * Math.sin(z * 0.006);
   for (let tries = 0; tries < 9000 && spots.length < 400; tries++) {
-    // Depth picks lean near: the lens crowds the far rows anyway.
-    const z = -FIELD.near - (FIELD.far - FIELD.near) * Math.pow(r(), 1.25);
-    const half = -z * 0.3 + 90, x = (r() * 2 - 1) * half;
+    // The city wraps the hero: a fan round it, wide enough for every turn of the view.
+    const R = 235 + (FIELD.far - 235) * Math.pow(r(), 1.45), a = (r() * 2 - 1) * 0.96;
+    const x = NEAR[0].x + Math.sin(a) * R, z = NEAR[0].z - Math.cos(a) * R;
     // Dense blocks keep towers close; thin blocks leave plazas and parks.
     const dense = blob(x, z), gap = 60 + 44 * (1 - Math.min(1, Math.max(0, dense * 0.5 + 0.5)));
     if (dense < -0.9 && r() < 0.8) continue;
@@ -230,7 +233,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     city = makeMegacity(U, keep, { districts: ['tower', 'down'], props: false });
     // Its grid runs ahead along (0.6, -0.8); turn it to run along -z.
     city.group.rotation.y = Math.atan2(0.6, 0.8);
-    // Far blocks show their floors as rows of light.
+    // Far blocks show points of light.
     city.u.uWinRows.value = 1;
     city.group.position.z = -500;
     group.add(city.group);
@@ -241,7 +244,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     /** Every mesh a tap can land on. */
     get pickables() {
       // Glass, and the solid parts that hide it; rail glass lets a tap through.
-      return [...near.filter(t => t.group.visible).flatMap(t => t.group.children.filter(o => !['rails', 'screens', 'decor', 'bulbs', 'halos'].includes(o.name))), ...far.map(f => f.mesh)];
+      return [...near.filter(t => t.group.visible).flatMap(t => t.group.children.filter(o => !['rails', 'screens', 'decor', 'bulbs', 'halos', 'folk', 'lamps', 'awnings'].includes(o.name))), ...far.map(f => f.mesh)];
     },
     /**
      * Shows the towers a tier keeps.

@@ -36,6 +36,9 @@ export function shareAt(h) {
  * @typedef {ReturnType<import('../shared/megacity/near/rooms.js').makeRoomBook>} Book
  */
 
+// A number from a window's place, 0 to 1: the same each time.
+const fixed = (slot, f, c, k) => { const v = Math.sin((slot.x0 + c) * 12.9898 + (slot.y0 + f) * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+
 /**
  * The life of every window in the book.
  * @param {Book} book
@@ -150,9 +153,10 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
         kind[i] = pickKind();
         rank[i] = rng();
         // The cover: a blind, curtains, or bare glass.
-        const v = rng();
-        rest[i] = v < 0.5 ? 0.1 * rng() + (rng() < 0.3 ? 0.4 * rng() : 0) : 0;
-        curtain[i] = v >= 0.5 && v < 0.9 ? 0.1 + 0.28 * rng() : 0;
+        // The window's own place decides it, so it is the same on every visit.
+        const v = fixed(slot, f, room ? o : c, 1), w = fixed(slot, f, c, 2), z = fixed(slot, f, c, 3);
+        rest[i] = v < 0.4 ? (w < 0.6 ? 0.1 * z : w < 0.9 ? 0.15 + 0.4 * z : 0.8 + 0.2 * z) : 0;
+        curtain[i] = v >= 0.4 && v < 0.88 ? (w < 0.72 ? 0.1 + 0.28 * z : w < 0.9 ? 0.45 + 0.3 * z : 1) : 0;
         blind[i] = blindT[i] = rest[i];
         // A home is lit as a whole, its rooms most of the time.
         on[i] = rank[h] < target * lean[h] / 0.8 && (i === h || room || rng() < 0.7) ? 1 : 0;

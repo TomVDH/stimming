@@ -4,18 +4,23 @@
 // One texel is one room: R kind, G blind, B curtain, A lamp level.
 // A tower takes one slot: its faces lie side by side, floors run up.
 import { DataTexture, RGBAFormat, UnsignedByteType, FloatType, NearestFilter, LinearMipmapLinearFilter, Box2, Vector2 } from 'three';
+import { FOLK_GLSL } from './folk.js';
+import { makeSets, SET_MAX } from './sets.js';
 
 /**
  * The glass look, one set for every near tower. Dev rows write here.
  * shine: mirror strength; fuzz: blur of what it mirrors; ghost: the second pane;
  * lean: how far panes tilt; dust: dull spots; city: the mirrored windows' light.
+ * fog: breath and steam on the panes; wave: how far old glass bends the room.
  */
-export const GLASS = { shine: 1, fuzz: 0.2, ghost: 0.25, lean: 1, dust: 0.3, city: 1 };
-const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1] } };
+export const GLASS = { shine: 1, fuzz: 0.28, ghost: 0.35, lean: 1.61, dust: 0.49, city: 1.67, fog: 0.5, wave: 0.25 };
+// One table of sets serves every room.
+const setsU = { tSets: { value: makeSets() } };
+const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] } };
 /** Copies GLASS into the shader uniforms. Call after a change. */
 export function glassSync() {
   glassU.uGlassA.value = [GLASS.shine, GLASS.fuzz, GLASS.ghost, GLASS.lean];
-  glassU.uGlassB.value = [GLASS.dust, GLASS.city];
+  glassU.uGlassB.value = [GLASS.dust, GLASS.city, GLASS.fog, GLASS.wave];
 }
 
 /** The kinds of light in a room. */
@@ -47,10 +52,13 @@ export function makeRoomBook(size = 512) {
   // The TV picture: a dim blue until a toy gives its programmes.
   const tvU = { value: new DataTexture(new Uint8Array([40, 60, 120, 255]), 1, 1, RGBAFormat, UnsignedByteType) };
   tvU.value.needsUpdate = true;
+  // The figures: an empty texel until a toy gives `makeFolk`'s texture.
+  const folkU = { value: new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, RGBAFormat, UnsignedByteType) };
+  folkU.value.needsUpdate = true;
   let x = 0, y = 0, shelf = 0, lo = size, hi = -1, sent = false;
   const region = new Box2(new Vector2(), new Vector2()), to = new Vector2();
   const book = {
-    texture, data, size, dirty: false, plan, tvU,
+    texture, data, size, dirty: false, plan, tvU, folkU,
     /** The changed rows, lowest and highest; hi below lo when none. */
     get rows() { return [lo, hi]; },
     /**
@@ -179,7 +187,13 @@ vec3 rmKelvin(float i) {
 vec3 rmAccent(float h) {
   return h < 0.18 ? vec3(0.2, 0.9, 0.85) : h < 0.34 ? vec3(0.9, 0.25, 0.85) : h < 0.5 ? vec3(0.55, 0.3, 1.0) : h < 0.62 ? vec3(1.0, 0.15, 0.12) : h < 0.74 ? vec3(0.3, 1.0, 0.35) : h < 0.87 ? vec3(1.0, 0.3, 0.6) : vec3(0.25, 0.45, 1.0);
 }
+// The room's use: 0 a shop, 1 living, 2 bed, 3 kitchen, 4 dining, 5 study, 6 lobby, 7 office.
+float rmUse;
 vec3 rmTint(float kind, float seed) {
+  // Offices share one neutral white, a little dimmed.
+  if (rmUse > 6.5) return rmKelvin(4.0) * 0.9;
+  // The lobby is the brightest room on the street.
+  if (rmUse > 5.5) return rmKelvin(2.0) * 2.2;
   if (kind > 2.5) return mix(vec3(0.25, 0.42, 0.9), vec3(0.6, 0.66, 0.9), rmHash(vec2(floor(uRoomT * 1.3 + seed * 7.0), 4.0))) * rmTv(seed);
   float h = rmHash(vec2(seed, 8.4));
   // Cool rooms: kitchens and work lights, 3500 K to 6500 K.
@@ -216,7 +230,11 @@ uniform sampler2D tPlan;
 uniform sampler2D tTv;
 // The face's compass turn: quarter turns of its outward normal from +z.
 uniform float uRoomTurn;
+uniform sampler2D tSets;
+uniform vec4 uGlassA;
+uniform vec4 uGlassB;
 ${ROOM_COMMON}
+${FOLK_GLSL}
 varying vec3 vRoomP, vRoomV;
 // A box: 1 inside the rectangle lo to hi.
 float rmBox(vec2 p, vec2 lo, vec2 hi) { return step(lo.x, p.x) * step(p.x, hi.x) * step(lo.y, p.y) * step(p.y, hi.y); }
@@ -435,15 +453,19 @@ vec2 rmFixShape(vec2 g, float fx, float ceilDrop) {
   return vec2(rmBox(g, vec2(-0.08, -0.02), vec2(0.08, 0.04)), max(step(abs(g.x + g.y * 0.4), 0.012) * step(-0.3, g.y) * step(g.y, 0.0), 0.0));
 }
 // Furniture: boxes and balls in the room's box, built per pixel.
-#define RM_NB 16
+#define RM_NB 22
 vec3 rmB0[RM_NB];
 vec3 rmB1[RM_NB];
 float rmBM[RM_NB];
 int rmNB;
-vec4 rmS[4];
-float rmSM[4];
+vec4 rmS[6];
+float rmSM[6];
 int rmNS;
 float rmX0, rmX1, rmZ0, rmF, rmCeil;
+// The back wall's doorway: left, right, and 0 none, 1 shut, 2 open.
+vec3 rmDr;
+// How much a figure by the glass shades the cloth in front of it.
+float rmShade;
 // A disco ball: its centre, and 1 when the room has one.
 vec4 rmDisco;
 // How far glass runs along the left and right walls.
@@ -467,7 +489,7 @@ void rmSide(float s, float a, float b, float y0, float y1, float z0, float z1, f
   if (s < 0.0) rmBx(rmX0 + a, rmX0 + b, y0, y1, z0, z1, m);
   else rmBx(rmX1 - b, rmX1 - a, y0, y1, z0, z1, m);
 }
-void rmBall(vec3 c, float r, float m) { if (rmNS < 4) { rmS[rmNS] = vec4(c, r); rmSM[rmNS] = m; rmNS++; } }
+void rmBall(vec3 c, float r, float m) { if (rmNS < 6) { rmS[rmNS] = vec4(c, r); rmSM[rmNS] = m; rmNS++; } }
 // A colour round the hue wheel.
 vec3 rmHue(float h) { return 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67))); }
 // A statue of a unicorn in diamond, on a stone plinth; it faces along x by s.
@@ -487,324 +509,6 @@ void rmUnicorn(float ux, float uz, float s) {
 void rmBc(float x, float y, float z, float hx, float hy, float hz, float m) {
   rmBx(x - hx, x + hx, y, y + hy, z - hz, z + hz, m);
 }
-// One of 33 odd finds, by id, built round x = X and z = Z. hc is the ceiling height.
-void rmFind(float id, float X, float Z, float hc) {
-  float B = rmZ0 + 0.05;
-  if (id < 0.5) {
-    // Grand piano, lid up, with a stool.
-    rmBc(X, 0.72, Z, 0.62, 0.12, 0.85, 3.0);
-    rmBc(X - 0.5, 0.0, Z - 0.7, 0.05, 0.72, 0.05, 3.0);
-    rmBc(X + 0.5, 0.0, Z - 0.7, 0.05, 0.72, 0.05, 3.0);
-    rmBc(X, 0.0, Z + 0.75, 0.05, 0.72, 0.05, 3.0);
-    rmBc(X, 0.7, Z + 1.0, 0.5, 0.04, 0.15, 4.0);
-    rmBc(X - 0.5, 0.84, Z, 0.03, 0.45, 0.7, 3.0);
-    rmBc(X, 0.0, Z + 1.35, 0.2, 0.45, 0.15, 1.0);
-  } else if (id < 1.5) {
-    // Telescope on a tripod, aimed out of the glass.
-    float g = -0.7;
-    rmBc(X - 0.22, 0.0, g + 0.12, 0.02, 1.1, 0.02, 3.0);
-    rmBc(X + 0.22, 0.0, g + 0.12, 0.02, 1.1, 0.02, 3.0);
-    rmBc(X, 0.0, g - 0.2, 0.02, 1.1, 0.02, 3.0);
-    rmBc(X, 1.05, g, 0.04, 0.12, 0.04, 3.0);
-    rmBc(X, 1.14, g, 0.07, 0.12, 0.5, 20.0);
-  } else if (id < 2.5) {
-    // Aquarium with glowing water and two fish.
-    rmBc(X, 0.0, Z, 0.7, 0.6, 0.35, 1.0);
-    rmBc(X, 0.6, Z, 0.65, 0.8, 0.3, 14.0);
-    rmBc(X, 1.4, Z, 0.68, 0.05, 0.33, 3.0);
-    rmBc(X - 0.2, 1.0, Z + 0.31, 0.08, 0.05, 0.01, 19.0);
-    rmBc(X + 0.25, 0.8, Z + 0.31, 0.06, 0.04, 0.01, 17.0);
-  } else if (id < 3.5) {
-    // Suit of armour holding a spear.
-    rmBc(X - 0.1, 0.0, Z, 0.07, 0.12, 0.1, 20.0);
-    rmBc(X + 0.1, 0.0, Z, 0.07, 0.12, 0.1, 20.0);
-    rmBc(X - 0.1, 0.12, Z, 0.06, 0.6, 0.07, 20.0);
-    rmBc(X + 0.1, 0.12, Z, 0.06, 0.6, 0.07, 20.0);
-    rmBc(X, 0.72, Z, 0.22, 0.7, 0.13, 20.0);
-    rmBc(X - 0.3, 0.78, Z, 0.05, 0.55, 0.06, 20.0);
-    rmBc(X + 0.3, 0.78, Z, 0.05, 0.55, 0.06, 20.0);
-    rmBc(X, 1.66, Z, 0.02, 0.12, 0.06, 19.0);
-    rmBc(X + 0.45, 0.0, Z, 0.015, 1.9, 0.015, 1.0);
-    rmBc(X + 0.45, 1.9, Z, 0.03, 0.12, 0.03, 20.0);
-    rmBall(vec3(X, rmF + 1.55, Z), 0.13, 20.0);
-  } else if (id < 4.5) {
-    // Giant teddy bear in a bow.
-    rmBall(vec3(X, rmF + 0.45, Z), 0.45, 18.0);
-    rmBall(vec3(X, rmF + 1.05, Z + 0.05), 0.3, 18.0);
-    rmBall(vec3(X, rmF + 1.02, Z + 0.34), 0.07, 3.0);
-    rmBc(X - 0.2, 1.28, Z, 0.08, 0.12, 0.06, 18.0);
-    rmBc(X + 0.2, 1.28, Z, 0.08, 0.12, 0.06, 18.0);
-    rmBc(X - 0.5, 0.3, Z + 0.05, 0.1, 0.4, 0.12, 18.0);
-    rmBc(X + 0.5, 0.3, Z + 0.05, 0.1, 0.4, 0.12, 18.0);
-    rmBc(X - 0.25, 0.0, Z + 0.3, 0.14, 0.15, 0.2, 18.0);
-    rmBc(X + 0.25, 0.0, Z + 0.3, 0.14, 0.15, 0.2, 18.0);
-    rmBc(X, 0.7, Z + 0.38, 0.18, 0.08, 0.03, 19.0);
-  } else if (id < 5.5) {
-    // Arcade cabinet with a lit screen.
-    rmBc(X, 0.0, Z, 0.35, 1.75, 0.4, 3.0);
-    rmBc(X, 1.0, Z + 0.4, 0.27, 0.4, 0.02, 15.0);
-    rmBc(X, 0.85, Z + 0.4, 0.3, 0.05, 0.08, 19.0);
-    rmBc(X - 0.1, 0.9, Z + 0.42, 0.015, 0.1, 0.015, 3.0);
-    rmBc(X + 0.12, 0.9, Z + 0.42, 0.03, 0.02, 0.03, 17.0);
-    rmBc(X, 1.45, Z + 0.4, 0.3, 0.15, 0.02, 23.0);
-  } else if (id < 6.5) {
-    // Pinball machine with a lit field and back box.
-    rmBc(X, 0.7, Z, 0.35, 0.12, 0.7, 19.0);
-    rmBc(X, 0.82, Z, 0.32, 0.01, 0.65, 15.0);
-    rmBc(X, 0.82, Z - 0.65, 0.35, 0.7, 0.05, 15.0);
-    rmBc(X - 0.1, 0.83, Z + 0.45, 0.07, 0.03, 0.02, 13.0);
-    rmBc(X + 0.1, 0.83, Z + 0.45, 0.07, 0.03, 0.02, 13.0);
-    rmBc(X - 0.3, 0.0, Z - 0.6, 0.03, 0.7, 0.03, 20.0);
-    rmBc(X + 0.3, 0.0, Z - 0.6, 0.03, 0.7, 0.03, 20.0);
-    rmBc(X - 0.3, 0.0, Z + 0.6, 0.03, 0.7, 0.03, 20.0);
-    rmBc(X + 0.3, 0.0, Z + 0.6, 0.03, 0.7, 0.03, 20.0);
-  } else if (id < 7.5) {
-    // Drum kit: kick, snare, two toms, two gold cymbals, stool.
-    rmBc(X, 0.05, Z, 0.3, 0.55, 0.25, 19.0);
-    rmBc(X - 0.5, 0.55, Z + 0.5, 0.15, 0.2, 0.15, 4.0);
-    rmBc(X - 0.5, 0.0, Z + 0.5, 0.01, 0.55, 0.01, 20.0);
-    rmBc(X - 0.2, 0.6, Z - 0.2, 0.15, 0.18, 0.15, 19.0);
-    rmBc(X + 0.2, 0.6, Z - 0.2, 0.15, 0.18, 0.15, 19.0);
-    rmBc(X - 0.6, 1.1, Z - 0.2, 0.18, 0.015, 0.18, 13.0);
-    rmBc(X + 0.6, 1.15, Z - 0.1, 0.2, 0.015, 0.2, 13.0);
-    rmBc(X - 0.6, 0.0, Z - 0.2, 0.01, 1.1, 0.01, 20.0);
-    rmBc(X + 0.6, 0.0, Z - 0.1, 0.01, 1.15, 0.01, 20.0);
-    rmBc(X, 0.0, Z + 0.8, 0.15, 0.45, 0.15, 3.0);
-  } else if (id < 8.5) {
-    // Concert harp with five gold strings.
-    rmBc(X, 0.0, Z, 0.35, 0.08, 0.15, 1.0);
-    rmBc(X - 0.3, 0.08, Z, 0.03, 1.6, 0.03, 13.0);
-    rmBc(X + 0.3, 0.08, Z, 0.05, 1.0, 0.05, 1.0);
-    for (int k = 0; k < 5; k++) rmBc(X - 0.2 + 0.1 * float(k), 0.12, Z, 0.006, 1.4 - 0.2 * float(k), 0.006, 13.0);
-  } else if (id < 9.5) {
-    // Bonsai on a stone plinth.
-    rmBc(X, 0.0, Z, 0.25, 0.9, 0.25, 8.0);
-    rmBc(X, 0.9, Z, 0.15, 0.08, 0.15, 7.0);
-    rmBc(X, 0.98, Z, 0.025, 0.22, 0.025, 1.0);
-    rmBall(vec3(X, rmF + 1.3, Z), 0.2, 2.0);
-    rmBall(vec3(X + 0.15, rmF + 1.22, Z), 0.13, 2.0);
-    rmBall(vec3(X - 0.14, rmF + 1.2, Z + 0.04), 0.12, 2.0);
-  } else if (id < 10.5) {
-    // Totem of five stacked boxes with wings and a face.
-    rmBc(X, 0.0, Z, 0.3, 0.4, 0.3, 1.0);
-    rmBc(X, 0.4, Z, 0.26, 0.4, 0.26, 19.0);
-    rmBc(X, 0.8, Z, 0.3, 0.4, 0.3, 17.0);
-    rmBc(X, 1.2, Z, 0.26, 0.4, 0.26, 16.0);
-    rmBc(X, 1.6, Z, 0.3, 0.4, 0.3, 1.0);
-    rmBc(X, 0.95, Z, 0.6, 0.08, 0.08, 19.0);
-    rmBc(X - 0.12, 1.75, Z + 0.3, 0.05, 0.06, 0.01, 3.0);
-    rmBc(X + 0.12, 1.75, Z + 0.3, 0.05, 0.06, 0.01, 3.0);
-    rmBc(X, 1.62, Z + 0.3, 0.1, 0.03, 0.01, 19.0);
-  } else if (id < 11.5) {
-    // Pyramid of gold bars, two deep.
-    for (int j = 0; j < 2; j++) {
-      float zz = Z + (float(j) - 0.5) * 0.26;
-      for (int r = 0; r < 3; r++) {
-        float n = 3.0 - float(r);
-        for (int c = 0; c < 3; c++) {
-          if (float(c) >= n) continue;
-          rmBc(X + (float(c) - (n - 1.0) * 0.5) * 0.46, 0.13 * float(r), zz, 0.22, 0.12, 0.12, 13.0);
-        }
-      }
-    }
-  } else if (id < 12.5) {
-    // Life-size cardboard cut-out of a person.
-    rmBc(X, 0.8, Z, 0.22, 0.7, 0.015, 25.0);
-    rmBc(X, 0.0, Z, 0.15, 0.8, 0.015, 25.0);
-    rmBc(X, 1.5, Z, 0.1, 0.2, 0.015, 25.0);
-    rmBc(X - 0.31, 0.85, Z, 0.07, 0.55, 0.015, 25.0);
-    rmBc(X + 0.31, 0.85, Z, 0.07, 0.55, 0.015, 25.0);
-    rmBc(X, 0.0, Z - 0.2, 0.12, 0.9, 0.01, 25.0);
-  } else if (id < 13.5) {
-    // Giant rubber duck.
-    rmBall(vec3(X, rmF + 0.5, Z - 0.05), 0.5, 17.0);
-    rmBall(vec3(X, rmF + 1.15, Z + 0.2), 0.3, 17.0);
-    rmBc(X, 0.98, Z + 0.45, 0.14, 0.07, 0.12, 19.0);
-    rmBc(X, 0.55, Z - 0.55, 0.08, 0.25, 0.1, 17.0);
-    rmBc(X - 0.13, 1.2, Z + 0.47, 0.03, 0.05, 0.02, 3.0);
-    rmBc(X + 0.13, 1.2, Z + 0.47, 0.03, 0.05, 0.02, 3.0);
-  } else if (id < 14.5) {
-    // Neon flamingo sign on the back wall.
-    rmBc(X, 1.0, B, 0.28, 0.14, 0.03, 23.0);
-    rmBc(X + 0.22, 1.0, B, 0.03, 0.7, 0.03, 23.0);
-    rmBc(X + 0.27, 1.64, B, 0.09, 0.06, 0.03, 23.0);
-    rmBc(X + 0.38, 1.58, B, 0.04, 0.05, 0.03, 23.0);
-    rmBc(X - 0.05, 0.0, B, 0.015, 1.0, 0.03, 23.0);
-    rmBc(X + 0.1, 0.3, B, 0.015, 0.7, 0.03, 23.0);
-    rmBc(X - 0.35, 1.05, B, 0.1, 0.1, 0.03, 23.0);
-  } else if (id < 15.5) {
-    // Lava lamp as tall as a person.
-    rmBc(X, 0.0, Z, 0.3, 0.35, 0.3, 3.0);
-    rmBc(X, 0.35, Z, 0.2, 1.2, 0.2, 24.0);
-    rmBc(X, 1.55, Z, 0.12, 0.15, 0.12, 3.0);
-  } else if (id < 16.5) {
-    // Popcorn machine on wheels.
-    rmBc(X, 0.12, Z, 0.3, 0.7, 0.25, 19.0);
-    rmBc(X, 0.82, Z, 0.28, 0.55, 0.23, 28.0);
-    rmBc(X, 1.37, Z, 0.32, 0.12, 0.27, 19.0);
-    rmBc(X, 1.49, Z, 0.04, 0.1, 0.04, 13.0);
-    rmBc(X - 0.28, 0.0, Z + 0.2, 0.03, 0.12, 0.1, 3.0);
-    rmBc(X + 0.28, 0.0, Z + 0.2, 0.03, 0.12, 0.1, 3.0);
-  } else if (id < 17.5) {
-    // Jukebox with RGB stripes.
-    rmBc(X, 0.0, Z, 0.4, 1.5, 0.25, 1.0);
-    rmBc(X, 1.5, Z, 0.3, 0.15, 0.22, 1.0);
-    rmBc(X, 0.7, Z + 0.25, 0.3, 0.6, 0.02, 10.0);
-    rmBc(X, 1.45, Z + 0.25, 0.3, 0.15, 0.02, 10.0);
-    rmBc(X, 0.2, Z + 0.25, 0.25, 0.2, 0.02, 13.0);
-    rmBc(X - 0.4, 0.2, Z, 0.02, 1.2, 0.2, 10.0);
-    rmBc(X + 0.4, 0.2, Z, 0.02, 1.2, 0.2, 10.0);
-  } else if (id < 18.5) {
-    // Hot tub with glowing water and steps.
-    rmBc(X, 0.0, Z, 0.85, 0.65, 0.85, 1.0);
-    rmBc(X, 0.65, Z, 0.75, 0.05, 0.75, 14.0);
-    rmBc(X, 0.65, Z + 0.8, 0.85, 0.08, 0.05, 1.0);
-    rmBc(X, 0.65, Z - 0.8, 0.85, 0.08, 0.05, 1.0);
-    rmBc(X - 0.8, 0.65, Z, 0.05, 0.08, 0.85, 1.0);
-    rmBc(X + 0.8, 0.65, Z, 0.05, 0.08, 0.85, 1.0);
-    rmBc(X, 0.0, Z + 1.0, 0.4, 0.3, 0.15, 1.0);
-  } else if (id < 19.5) {
-    // Pool table with green felt and three balls.
-    rmBc(X, 0.75, Z, 0.55, 0.12, 1.0, 1.0);
-    rmBc(X, 0.87, Z, 0.47, 0.02, 0.92, 16.0);
-    rmBc(X - 0.51, 0.87, Z, 0.05, 0.07, 0.98, 1.0);
-    rmBc(X + 0.51, 0.87, Z, 0.05, 0.07, 0.98, 1.0);
-    rmBc(X, 0.87, Z - 0.95, 0.5, 0.07, 0.05, 1.0);
-    rmBc(X, 0.87, Z + 0.95, 0.5, 0.07, 0.05, 1.0);
-    rmBc(X - 0.42, 0.0, Z - 0.85, 0.07, 0.75, 0.07, 1.0);
-    rmBc(X + 0.42, 0.0, Z - 0.85, 0.07, 0.75, 0.07, 1.0);
-    rmBc(X - 0.42, 0.0, Z + 0.85, 0.07, 0.75, 0.07, 1.0);
-    rmBc(X + 0.42, 0.0, Z + 0.85, 0.07, 0.75, 0.07, 1.0);
-    rmBall(vec3(X - 0.1, rmF + 0.92, Z - 0.4), 0.045, 19.0);
-    rmBall(vec3(X + 0.05, rmF + 0.92, Z - 0.5), 0.045, 17.0);
-    rmBall(vec3(X, rmF + 0.92, Z + 0.4), 0.045, 4.0);
-  } else if (id < 20.5) {
-    // Ping-pong table with a net, ball and paddle.
-    rmBc(X, 0.72, Z, 0.6, 0.03, 0.9, 16.0);
-    rmBc(X, 0.75, Z, 0.65, 0.14, 0.008, 4.0);
-    rmBc(X - 0.5, 0.0, Z - 0.8, 0.03, 0.72, 0.03, 20.0);
-    rmBc(X + 0.5, 0.0, Z - 0.8, 0.03, 0.72, 0.03, 20.0);
-    rmBc(X - 0.5, 0.0, Z + 0.8, 0.03, 0.72, 0.03, 20.0);
-    rmBc(X + 0.5, 0.0, Z + 0.8, 0.03, 0.72, 0.03, 20.0);
-    rmBc(X - 0.3, 0.75, Z + 0.5, 0.08, 0.01, 0.08, 19.0);
-    rmBall(vec3(X + 0.2, rmF + 0.8, Z + 0.4), 0.03, 4.0);
-  } else if (id < 21.5) {
-    // Rowing machine with a lit display.
-    rmBc(X, 0.2, Z, 0.04, 0.05, 0.9, 20.0);
-    rmBc(X, 0.25, Z + 0.2, 0.1, 0.06, 0.1, 3.0);
-    rmBc(X, 0.0, Z - 0.8, 0.2, 0.4, 0.18, 3.0);
-    rmBc(X, 0.45, Z - 0.6, 0.18, 0.02, 0.02, 20.0);
-    rmBc(X - 0.12, 0.2, Z - 0.5, 0.07, 0.03, 0.12, 3.0);
-    rmBc(X + 0.12, 0.2, Z - 0.5, 0.07, 0.03, 0.12, 3.0);
-    rmBc(X, 0.0, Z - 0.8, 0.25, 0.1, 0.05, 3.0);
-    rmBc(X, 0.0, Z + 0.8, 0.25, 0.1, 0.05, 3.0);
-    rmBc(X, 0.7, Z - 0.85, 0.1, 0.1, 0.02, 6.0);
-  } else if (id < 22.5) {
-    // Canoe hung from the ceiling on two ropes, a paddle below.
-    float cz = rmZ0 + 0.2;
-    rmBc(X, 1.55, cz, 0.7, 0.06, 0.1, 1.0);
-    rmBc(X, 1.61, cz, 0.9, 0.06, 0.18, 19.0);
-    rmBc(X, 1.67, cz, 1.05, 0.06, 0.25, 19.0);
-    rmBc(X, 1.73, cz, 0.95, 0.03, 0.2, 1.0);
-    rmBc(X - 0.4, 1.76, cz, 0.01, hc - 1.76, 0.01, 3.0);
-    rmBc(X + 0.4, 1.76, cz, 0.01, hc - 1.76, 0.01, 3.0);
-    rmBc(X + 1.0, 0.0, rmZ0 + 0.1, 0.02, 1.5, 0.02, 1.0);
-    rmBc(X + 1.0, 0.0, rmZ0 + 0.1, 0.07, 0.4, 0.015, 1.0);
-  } else if (id < 23.5) {
-    // Vintage motorbike with a red tank and a lit lamp.
-    rmBc(X, 0.0, Z - 0.6, 0.06, 0.65, 0.33, 3.0);
-    rmBc(X, 0.0, Z + 0.6, 0.06, 0.65, 0.33, 3.0);
-    rmBc(X, 0.5, Z - 0.1, 0.12, 0.2, 0.3, 19.0);
-    rmBc(X, 0.65, Z - 0.5, 0.1, 0.08, 0.3, 3.0);
-    rmBc(X, 0.0, Z, 0.1, 0.25, 0.2, 20.0);
-    rmBc(X, 0.3, Z + 0.55, 0.03, 0.6, 0.03, 20.0);
-    rmBc(X, 0.95, Z + 0.5, 0.35, 0.03, 0.03, 20.0);
-    rmBc(X, 0.82, Z + 0.62, 0.07, 0.08, 0.03, 28.0);
-    rmBc(X + 0.14, 0.2, Z - 0.3, 0.03, 0.1, 0.5, 20.0);
-  } else if (id < 24.5) {
-    // Stuffed giraffe: the neck goes up through the ceiling.
-    rmBc(X, 0.85, Z, 0.28, 0.5, 0.6, 26.0);
-    rmBc(X - 0.2, 0.0, Z - 0.45, 0.05, 0.85, 0.05, 26.0);
-    rmBc(X + 0.2, 0.0, Z - 0.45, 0.05, 0.85, 0.05, 26.0);
-    rmBc(X - 0.2, 0.0, Z + 0.45, 0.05, 0.85, 0.05, 26.0);
-    rmBc(X + 0.2, 0.0, Z + 0.45, 0.05, 0.85, 0.05, 26.0);
-    rmBc(X, 1.2, Z + 0.5, 0.1, hc - 1.2, 0.1, 26.0);
-    rmBc(X, 0.9, Z - 0.65, 0.02, 0.4, 0.02, 3.0);
-  } else if (id < 25.5) {
-    // Robot with glowing eyes and a blinking chest.
-    rmBc(X - 0.15, 0.0, Z, 0.07, 0.6, 0.07, 20.0);
-    rmBc(X + 0.15, 0.0, Z, 0.07, 0.6, 0.07, 20.0);
-    rmBc(X, 0.6, Z, 0.3, 0.7, 0.2, 20.0);
-    rmBc(X, 1.3, Z, 0.2, 0.3, 0.15, 20.0);
-    rmBc(X - 0.1, 1.42, Z + 0.15, 0.04, 0.04, 0.01, 15.0);
-    rmBc(X + 0.1, 1.42, Z + 0.15, 0.04, 0.04, 0.01, 15.0);
-    rmBc(X, 0.9, Z + 0.2, 0.15, 0.2, 0.01, 22.0);
-    rmBc(X - 0.4, 0.7, Z, 0.06, 0.6, 0.07, 20.0);
-    rmBc(X + 0.4, 0.7, Z, 0.06, 0.6, 0.07, 20.0);
-    rmBc(X, 1.6, Z, 0.01, 0.2, 0.01, 3.0);
-    rmBall(vec3(X, rmF + 1.85, Z), 0.05, 21.0);
-  } else if (id < 26.5) {
-    // Pyramid of cans: four rows.
-    for (int r = 0; r < 4; r++) {
-      float n = 4.0 - float(r);
-      for (int c = 0; c < 4; c++) {
-        if (float(c) >= n) continue;
-        rmBc(X + (float(c) - (n - 1.0) * 0.5) * 0.27, 0.2 * float(r), Z, 0.12, 0.2, 0.12, mod(float(r), 2.0) < 0.5 ? 19.0 : 4.0);
-      }
-    }
-  } else if (id < 27.5) {
-    // Ball pit: a low tub of colour with three big balls.
-    rmBc(X - 0.8, 0.0, Z, 0.06, 0.4, 0.8, 19.0);
-    rmBc(X + 0.8, 0.0, Z, 0.06, 0.4, 0.8, 19.0);
-    rmBc(X, 0.0, Z - 0.8, 0.8, 0.4, 0.06, 19.0);
-    rmBc(X, 0.0, Z + 0.8, 0.8, 0.4, 0.06, 19.0);
-    rmBc(X, 0.0, Z, 0.75, 0.36, 0.75, 29.0);
-    rmBall(vec3(X - 0.3, rmF + 0.54, Z - 0.2), 0.2, 19.0);
-    rmBall(vec3(X + 0.3, rmF + 0.54, Z + 0.3), 0.2, 17.0);
-    rmBall(vec3(X + 0.1, rmF + 0.54, Z - 0.35), 0.2, 16.0);
-  } else if (id < 28.5) {
-    // Easel with a canvas and three patches of paint.
-    rmBc(X - 0.3, 0.0, Z, 0.02, 1.6, 0.02, 1.0);
-    rmBc(X + 0.3, 0.0, Z, 0.02, 1.6, 0.02, 1.0);
-    rmBc(X, 0.0, Z - 0.3, 0.02, 1.4, 0.02, 1.0);
-    rmBc(X, 0.7, Z + 0.03, 0.4, 0.7, 0.015, 4.0);
-    rmBc(X - 0.1, 1.1, Z + 0.05, 0.18, 0.2, 0.005, 19.0);
-    rmBc(X + 0.15, 0.9, Z + 0.05, 0.12, 0.15, 0.005, 17.0);
-    rmBc(X - 0.05, 0.8, Z + 0.05, 0.2, 0.08, 0.005, 16.0);
-    rmBc(X, 0.5, Z + 0.1, 0.35, 0.02, 0.08, 1.0);
-  } else if (id < 29.5) {
-    // Massive globe on a pole.
-    rmBc(X, 0.0, Z, 0.25, 0.06, 0.25, 1.0);
-    rmBc(X, 0.06, Z, 0.03, 0.9, 0.03, 1.0);
-    rmBall(vec3(X, rmF + 1.3, Z), 0.45, 27.0);
-  } else if (id < 30.5) {
-    // A glowing crystal cluster on a plinth.
-    rmBc(X, 0.0, Z, 0.3, 0.95, 0.3, 8.0);
-    rmBc(X, 0.95, Z, 0.13, 0.55, 0.13, 21.0);
-    rmBc(X - 0.17, 0.95, Z + 0.02, 0.07, 0.32, 0.07, 21.0);
-    rmBc(X + 0.17, 0.95, Z - 0.02, 0.07, 0.38, 0.07, 21.0);
-    rmBc(X, 1.5, Z, 0.07, 0.15, 0.07, 21.0);
-  } else if (id < 31.5) {
-    // Three server racks with blinking lights.
-    rmBc(X - 0.65, 0.0, Z, 0.3, 2.0, 0.4, 22.0);
-    rmBc(X, 0.0, Z, 0.3, 2.0, 0.4, 22.0);
-    rmBc(X + 0.65, 0.0, Z, 0.3, 2.0, 0.4, 22.0);
-  } else {
-    // A ginger cat asleep on a cushion.
-    rmBc(X, 0.0, Z, 0.4, 0.08, 0.35, 0.0);
-    rmBall(vec3(X, rmF + 0.2, Z), 0.2, 30.0);
-    rmBall(vec3(X + 0.24, rmF + 0.15, Z + 0.1), 0.11, 30.0);
-    rmBall(vec3(X - 0.2, rmF + 0.12, Z + 0.15), 0.08, 30.0);
-    rmBc(X + 0.2, 0.24, Z + 0.1, 0.02, 0.06, 0.02, 30.0);
-    rmBc(X + 0.29, 0.24, Z + 0.1, 0.02, 0.06, 0.02, 30.0);
-  }
-}
-// A plant: a pot and a crown of leaves.
-void rmPlant(float x, float z, float tall) {
-  rmBx(x - 0.18, x + 0.18, 0.0, 0.35 + tall * 0.15, z - 0.18, z + 0.18, 7.0);
-  rmBall(vec3(x, rmF + 0.75 + tall * 0.5, z), 0.3 + tall * 0.05, 2.0);
-  rmBall(vec3(x + 0.12, rmF + 1.05 + tall * 0.7, z - 0.05), 0.22 + tall * 0.06, 2.0);
-}
 void rmSofa(float s, float zc, float L) {
   float a = zc - L * 0.5, b = zc + L * 0.5;
   rmSide(s, 0.0, 0.9, 0.0, 0.42, a, b, 0.0);
@@ -812,14 +516,46 @@ void rmSofa(float s, float zc, float L) {
   rmSide(s, 0.0, 0.9, 0.42, 0.62, a, a + 0.2, 0.0);
   rmSide(s, 0.0, 0.9, 0.42, 0.62, b - 0.2, b, 0.0);
 }
-// Lays out a room's furniture by its kind and seed.
+// The sets this room asks for: where each stands, and its row.
+vec4 rmQ[6];
+int rmQN;
+void rmAsk(vec3 at, float row) { if (rmQN < 6) { rmQ[rmQN] = vec4(at, row); rmQN++; } }
+// Puts every asked set in the room, in one loop.
+void rmPlace() {
+  float W = rmX1 - rmX0;
+  for (int q = 0; q < 6; q++) {
+    if (q >= rmQN) break;
+    vec4 a = rmQ[q];
+    for (int i = 0; i < ${SET_MAX}; i++) {
+      vec4 m = texelFetch(tSets, ivec2(i * 3 + 1, int(a.w + 0.5)), 0);
+      if (m.z < -0.5) break;
+      vec4 b = texelFetch(tSets, ivec2(i * 3, int(a.w + 0.5)), 0);
+      vec2 f = texelFetch(tSets, ivec2(i * 3 + 2, int(a.w + 0.5)), 0).xy * W;
+      float z = m.w < 0.5 ? a.z : m.w < 1.5 ? rmZ0 : 0.0;
+      if (m.z > 99.0) rmBall(vec3(a.x + b.x + f.x, rmF + a.y + b.z, z + m.x), b.y, m.z - 100.0);
+      else rmBx(a.x + b.x + f.x, a.x + b.y + f.y, a.y + b.z, a.y + b.w, z + m.x, z + m.y, m.z);
+    }
+  }
+}
+// A slot's pick: one of eight on its shelf, from the room's seed; some stay empty.
+void rmSlot(vec3 at, float shelf, float seed) {
+  float h = rmHash(vec2(seed, 100.0 + shelf));
+  if (h < 0.82) rmAsk(at, shelf * 8.0 + floor(h / 0.82 * 8.0));
+}
+// Lays out a room's furniture by its use, kind and seed.
 // Materials: 0 fabric, 1 wood, 2 leaves, 3 black, 4 linen, 5 TV, 6 monitor, 7 pot, 8 stone, 9 books.
 // 10 RGB strip, 11 diamond, 12 mirror ball.
 // 13 gold, 14 lit water, 15 lit screen, 16 felt, 17 yellow, 18 plush, 19 red, 20 steel.
 // 21 crystal, 22 server lights, 23 neon, 24 lava glass, 25 cardboard, 26 giraffe.
 // 27 globe, 28 warm glow, 29 ball pit, 30 ginger fur.
 void rmFurnish(float kind, float seed, float depth) {
-  rmNB = 0; rmNS = 0; rmTvA = vec4(0.0); rmDisco = vec4(0.0);
+  rmNB = 0; rmNS = 0; rmTvA = vec4(0.0); rmDisco = vec4(0.0); rmDr = vec3(0.0); rmQN = 0;
+  // The street level: a lobby, an office, or one of four shops.
+  if (rmUse < 0.5 || rmUse > 5.5) {
+    float shop = rmHash(vec2(seed, 110.0));
+    rmAsk(vec3((rmX0 + rmX1) * 0.5, 0.0, 0.0), rmUse > 6.5 ? 66.0 : rmUse > 5.5 ? 65.0 : shop < 0.3 ? 67.0 : shop < 0.6 ? 68.0 : shop < 0.8 ? 69.0 : 70.0);
+    return;
+  }
   float W = rmX1 - rmX0, cx = (rmX0 + rmX1) * 0.5;
   float s = rmHash(vec2(seed, 2.2)) < 0.5 ? -1.0 : 1.0;
   // Wall pieces go on a wall with no glass.
@@ -828,11 +564,22 @@ void rmFurnish(float kind, float seed, float depth) {
   if (s > 0.0 && glassR && !glassL) s = -1.0;
   bool walls = !(glassL && glassR);
   float L = min(2.1, depth - 1.3), zc = clamp(-depth * 0.55, rmZ0 + L * 0.5 + 0.15, -L * 0.5 - 0.6);
+  // The room's use picks the layout; living rooms vary.
   float hs = rmHash(vec2(seed, 61.1));
+  hs = rmUse < 1.5 ? (hs < 0.78 ? 0.4 : hs < 0.88 ? 0.6 : 0.8 + 0.2 * fract(hs * 37.0)) : rmUse < 2.5 ? 0.1 : rmUse < 4.5 ? 0.6 : 0.8 + 0.2 * fract(hs * 37.0);
+  // The doorway stands on the back wall, away from the sofa or the bed.
+  float kit = kind > 1.5 && kind < 2.5 ? 1.0 : 0.0;
+  if (kit < 0.5 && W > 2.6) {
+    float dw = rmUse < 1.5 ? clamp(W - 2.6, 0.9, 2.0) : 0.9, e = s < 0.0 ? rmX1 - 0.3 : rmX0 + 0.3 + dw;
+    float hd = rmHash(vec2(seed, 80.0));
+    rmDr = vec3(e - dw, e, dw > 1.0 || hd < 0.62 ? 2.0 : 1.0);
+    // An open leaf stands square to the wall.
+    if (dw < 1.0 && rmDr.z > 1.5) rmBx(s < 0.0 ? rmDr.x - 0.04 : rmDr.y, s < 0.0 ? rmDr.x : rmDr.y + 0.04, 0.0, 2.03, rmZ0, rmZ0 + 0.85, 4.0);
+  }
   // Rare finds: about one room in seventy has a disco ball, one in eighty a unicorn.
-  bool unicorn = kind < 1.5 && W > 2.4 && depth > 3.2 && rmHash(vec2(seed, 90.0)) < 0.0125;
+  bool unicorn = rmUse < 1.5 && kind < 1.5 && W > 2.4 && depth > 3.2 && rmHash(vec2(seed, 90.0)) < 0.0125;
   // One room in forty has one of 33 odd finds; the unicorn room keeps its own.
-  bool find = kind < 1.5 && W > 2.4 && depth > 3.2 && !unicorn && rmHash(vec2(seed, 92.0)) < 0.025;
+  bool find = rmUse < 1.5 && kind < 1.5 && W > 2.4 && depth > 3.2 && !unicorn && rmHash(vec2(seed, 92.0)) < 0.025;
   float findId = min(floor(rmHash(vec2(seed, 93.0)) * 33.0), 32.0);
   if (kind < 1.5 && kind > 0.5 || kind > 2.5) {
     if (!find && rmHash(vec2(seed, 91.0)) < 0.014) {
@@ -846,7 +593,7 @@ void rmFurnish(float kind, float seed, float depth) {
     rmBx(cx - 0.3, cx + 0.3, 0.0, 0.4, zc - 0.45, zc + 0.45, 1.0);
     rmUnicorn(cx - s * min(W * 0.25, 0.6), -1.25, s);
   } else if (find) {
-    rmFind(findId, cx, clamp(-depth * 0.5, -2.2, -1.5), rmCeil - rmF);
+    rmAsk(vec3(cx, 0.0, clamp(-depth * 0.5, -2.2, -1.5)), 32.0 + findId);
   } else if (kind > 2.5) {
     // A TV room: the screen on one wall, the sofa facing it.
     if (W > 2.5 && walls) {
@@ -878,17 +625,16 @@ void rmFurnish(float kind, float seed, float depth) {
       rmBx(cx + iw * 0.6 - 0.18, cx + iw * 0.6 + 0.18, 0.6, 0.66, rmZ0 + 2.8, rmZ0 + 3.15, 3.0);
     }
   } else if (hs < 0.32) {
-    // A bedroom: the bed's head on the back wall, a stand each side.
-    float bw = clamp(W - 1.0, 0.9, 1.6), bx = cx + (rmHash(vec2(seed, 63.0)) - 0.5) * max(W - bw - 1.0, 0.0);
-    float bl = min(2.05, depth - 1.0);
-    rmBx(bx - bw * 0.5, bx + bw * 0.5, 0.0, 0.32, rmZ0, rmZ0 + bl, 1.0);
-    rmBx(bx - bw * 0.5 + 0.02, bx + bw * 0.5 - 0.02, 0.32, 0.56, rmZ0 + 0.55, rmZ0 + bl - 0.02, 0.0);
-    rmBx(bx - bw * 0.5, bx + bw * 0.5, 0.0, 1.1, rmZ0, rmZ0 + 0.08, 1.0);
-    rmBx(bx - bw * 0.5 + 0.08, bx - 0.04, 0.32, 0.5, rmZ0 + 0.12, rmZ0 + 0.5, 4.0);
-    rmBx(bx + 0.04, bx + bw * 0.5 - 0.08, 0.32, 0.5, rmZ0 + 0.12, rmZ0 + 0.5, 4.0);
-    rmBx(bx - bw * 0.5 - 0.5, bx - bw * 0.5 - 0.05, 0.0, 0.55, rmZ0, rmZ0 + 0.4, 1.0);
-    rmBx(bx + bw * 0.5 + 0.05, bx + bw * 0.5 + 0.5, 0.0, 0.55, rmZ0, rmZ0 + 0.4, 1.0);
-    if (depth > 4.2 && walls) rmSide(s, 0.0, 0.6, 0.0, 2.1, rmZ0 + bl + 0.4, rmZ0 + bl + 1.6, 1.0);
+    // A bedroom: the bed's head on a side wall, a stand each side, one lit.
+    float bw = min(1.6, depth - 1.6), bl = min(2.05, W - 0.8), bz = clamp(zc, rmZ0 + bw * 0.5 + 0.5, -bw * 0.5 - 0.7);
+    rmSide(s, 0.0, bl, 0.0, 0.32, bz - bw * 0.5, bz + bw * 0.5, 1.0);
+    rmSide(s, 0.55, bl - 0.02, 0.32, 0.56, bz - bw * 0.5 - 0.02, bz + bw * 0.5 + 0.02, 0.0);
+    rmSide(s, 0.0, 0.08, 0.0, 1.1, bz - bw * 0.5, bz + bw * 0.5, 1.0);
+    rmSide(s, 0.12, 0.5, 0.32, 0.5, bz - bw * 0.5 + 0.08, bz - 0.04, 4.0);
+    rmSide(s, 0.12, 0.5, 0.32, 0.5, bz + 0.04, bz + bw * 0.5 - 0.08, 4.0);
+    rmSide(s, 0.0, 0.4, 0.0, 0.5, bz + bw * 0.5 + 0.05, bz + bw * 0.5 + 0.45, 1.0);
+    rmSide(s, 0.12, 0.28, 0.6, 0.8, bz + bw * 0.5 + 0.17, bz + bw * 0.5 + 0.33, 28.0);
+    if (walls && W > 3.0) rmSlot(vec3(s < 0.0 ? rmX1 - 0.28 : rmX0 + 0.28, 0.0, clamp(bz + 0.5, rmZ0 + 1.6, -1.3)), 3.0, seed);
   } else if (hs < 0.56) {
     // A living room: a sofa, an armchair by the glass, a low table, books.
     rmSofa(s, zc, L);
@@ -897,10 +643,12 @@ void rmFurnish(float kind, float seed, float depth) {
       rmSide(-s, 0.0, 0.22, 0.42, 0.92, -1.8, -1.0, 0.0);
     }
     rmBx(cx - 0.3, cx + 0.3, 0.0, 0.4, zc - 0.45, zc + 0.45, 1.0);
-    if (rmHash(vec2(seed, 64.0)) < 0.6) rmBx(cx - 0.5, cx + 0.5, 0.0, 1.9, rmZ0, rmZ0 + 0.32, 9.0);
+    rmSlot(vec3(cx, 0.4, zc), 2.0, seed);
+    if (W > 4.2 && rmHash(vec2(seed, 64.0)) < 0.6) rmSide(s, 0.3, 1.3, 0.0, 1.9, rmZ0, rmZ0 + 0.32, 9.0);
   } else if (hs < 0.74) {
     // A dining room: a table and four chairs.
     float tw = min(0.8, W * 0.5 - 0.7);
+    rmSlot(vec3(cx, 0.76, zc), 2.0, seed);
     rmBx(cx - tw, cx + tw, 0.72, 0.76, zc - 0.5, zc + 0.5, 1.0);
     rmBx(cx - 0.06, cx + 0.06, 0.0, 0.72, zc - 0.3, zc + 0.3, 1.0);
     for (int k = 0; k < 2; k++) {
@@ -918,7 +666,7 @@ void rmFurnish(float kind, float seed, float depth) {
     rmSide(s, 0.1, 0.14, 0.95, 1.35, zc - 0.3, zc + 0.3, 6.0);
     rmSide(s, 0.85, 1.3, 0.44, 0.5, zc - 0.22, zc + 0.22, 3.0);
     rmSide(s, 1.26, 1.3, 0.5, 1.0, zc - 0.22, zc + 0.22, 3.0);
-    rmBx(cx - 0.5, cx + 0.5, 0.0, 1.9, rmZ0, rmZ0 + 0.32, 9.0);
+    rmSide(s, 0.05, 1.0, 0.0, 1.9, rmZ0, rmZ0 + 0.32, 9.0);
   } else {
     // A computer desk: two screens, a tower with RGB light, an office chair.
     float dl = 0.8;
@@ -934,10 +682,68 @@ void rmFurnish(float kind, float seed, float depth) {
     rmSide(s, 1.3, 1.36, 0.54, 1.25, zc - 0.22, zc + 0.22, 3.0);
     rmSide(s, 1.06, 1.14, 0.0, 0.46, zc - 0.04, zc + 0.04, 3.0);
   }
-  // Plants: one by the glass in most rooms, a tall one at the back in some.
-  float hp = rmHash(vec2(seed, 66.0));
-  if (hp < 0.6 && !unicorn && !find) rmPlant(s < 0.0 ? rmX1 - 0.35 : rmX0 + 0.35, -0.55, 0.0);
-  if (hp > 0.7 && kind < 1.5 && !find) rmPlant(s < 0.0 ? rmX1 - 0.35 : rmX0 + 0.35, rmZ0 + 0.35, 1.0);
+  // Two slots every room has: one by the window, one in the far back corner.
+  if (unicorn || find) return;
+  rmSlot(vec3(s < 0.0 ? rmX1 - 0.36 : rmX0 + 0.36, 0.0, -0.5), 0.0, seed);
+  if (kit < 0.5 && W > 2.6) rmSlot(vec3(s < 0.0 ? rmX0 + 0.3 : rmX1 - 0.3, 0.0, rmZ0 + 0.28), 1.0, seed);
+}
+// The space behind an open doorway: a kitchen, a bathroom or a hall.
+// q: the point in the doorway; d: the ray.
+vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
+  vec3 lo = vec3(rmDr.x - 0.9, rmF, rmZ0 - 2.3), hi = vec3(rmDr.y + 0.9, rmF + 2.5, rmZ0);
+  vec3 tx = (mix(lo, hi, step(0.0, d)) - q) / d;
+  tx.z = d.z < 0.0 ? tx.z : 1e3;
+  float t = min(min(tx.x, tx.y), tx.z);
+  vec3 h = q + d * t, n = t == tx.x ? vec3(-sign(d.x), 0.0, 0.0) : t == tx.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, 1.0);
+  bool kitchen = rmUse < 1.5 || rmUse > 3.5, bath = rmUse > 1.5 && rmUse < 2.5 && rmHash(vec2(seed, 82.0)) < 0.5;
+  vec3 alb = n.y > 0.5 ? vec3(0.3, 0.21, 0.14) : vec3(0.62, 0.6, 0.55), glow = vec3(0.0);
+  float y = h.y - rmF, x = h.x - (lo.x + hi.x) * 0.5, lit = step(rmHash(vec2(seed, 81.0)), on > 0.02 ? 0.6 : 0.2);
+  if (bath) {
+    // Tiles, a basin, a mirror with a light over it.
+    vec2 g = abs(fract((abs(n.x) > 0.5 ? h.zy : n.y > 0.5 ? h.xz : h.xy) / 0.2) - 0.5);
+    alb = mix(vec3(0.7, 0.74, 0.74), vec3(0.42), step(0.46, max(g.x, g.y)));
+    if (n.z > 0.5) {
+      alb = mix(alb, vec3(0.16, 0.19, 0.2), rmBox(vec2(x, y), vec2(-0.32, 1.1), vec2(0.32, 1.85)));
+      alb = mix(alb, vec3(0.85), rmBox(vec2(x, y), vec2(-0.36, 0.72), vec2(0.36, 0.9)));
+      glow += vec3(1.0, 0.85, 0.65) * 2.4 * rmBox(vec2(x, y), vec2(-0.3, 1.93), vec2(0.3, 1.98)) * lit;
+    }
+  } else if (n.z > 0.5 && kitchen) {
+    // Units, a counter, tiles with a strip light, wall cupboards, an oven.
+    vec3 unit = rmHash(vec2(seed, 83.0)) < 0.5 ? vec3(0.66, 0.65, 0.62) : vec3(0.13, 0.17, 0.2);
+    float seam = step(0.015, abs(fract(h.x / 0.6) - 0.5) * 0.6);
+    if (y < 0.88 || y > 1.45 && y < 2.15) alb = unit * mix(0.35, 1.0, seam);
+    else if (y < 0.93) alb = vec3(0.75);
+    else if (y < 1.45) glow += vec3(1.0, 0.75, 0.45) * 0.5 * smoothstep(0.93, 1.45, y) * lit;
+    alb = mix(alb, vec3(0.03), rmBox(vec2(x, y), vec2(-0.28, 0.15), vec2(0.28, 0.75)));
+    glow += vec3(0.2, 0.9, 0.6) * rmBox(vec2(x, y), vec2(0.08, 0.79), vec2(0.2, 0.82));
+  } else if (n.z > 0.5) {
+    // The flat's front door, with its peephole, and a row of coats.
+    float dr = rmBox(vec2(x, y), vec2(-0.45, 0.0), vec2(0.45, 2.05));
+    alb = mix(alb, vec3(0.2, 0.13, 0.09), dr);
+    alb = mix(alb, vec3(0.8, 0.65, 0.3), rmDisc(vec2(x, y), vec2(0.36, 1.0), 0.03));
+    float c = floor(x / 0.2);
+    alb = mix(alb, rmMat(0.0, rmHash(vec2(c, seed))), step(0.5, abs(x)) * step(0.8, y) * step(y, 1.65) * step(fract(x / 0.2), 0.8));
+  }
+  vec3 at = vec3((lo.x + hi.x) * 0.5, hi.y - 0.15, (lo.z + hi.z) * 0.5);
+  float k = rmLamp(h, n, at, 2.2) + 0.1;
+  vec3 lamp = rmKelvin(1.0 + floor(rmHash(vec2(seed, 84.0)) * 4.0)) * 0.75;
+  // An unlit hall takes only what spills through the doorway.
+  vec3 spill = tint * on * 0.3 * exp((h.z - rmZ0) * 0.9) + vec3(0.008, 0.009, 0.012);
+  return (alb * (lamp * k * lit + spill) + glow) * mix(0.25, 1.0, max(on, lit * 0.6));
+}
+// Who is home: a scene by the room's use, or -1.
+const int rmLiv[24] = int[24](0, 1, 28, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 24, 26, 27, 28, 30, 31);
+const int rmBed[8] = int[8](9, 14, 28, 27, 1, 8, 17, 13);
+const int rmKit[8] = int[8](3, 1, 25, 8, 10, 27, 0, 11);
+const int rmOut[8] = int[8](0, 1, 0, 3, 10, 4, 28, 1);
+float rmWho(float seed) {
+  float h = rmHash(vec2(seed, 95.0)), k = rmHash(vec2(seed, 96.0)), most = rmUse < 0.5 || rmUse > 5.5 ? 0.6 : 0.36;
+  if (h > most) return -1.0;
+  if (rmUse < 0.5 || rmUse > 5.5) return float(rmOut[int(k * 7.99)]);
+  if (rmUse < 1.5) return float(rmLiv[int(k * 23.99)]);
+  if (rmUse < 2.5) return float(rmBed[int(k * 7.99)]);
+  if (rmUse > 3.5 && rmUse < 4.5) return k < 0.6 ? 15.0 : k < 0.8 ? 31.0 : 11.0;
+  return float(rmKit[int(k * 7.99)]);
 }
 // The channel a TV shows: eight in one texture, four across, two down.
 // Each set changes channel now and then, at its own time.
@@ -1046,8 +852,11 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
   rmGl = vec2(cr[3], cr[1]);
   // A dark room keeps its furniture: the layout follows the seed, not the light.
   rmX0 = lo.x; rmX1 = hi.x; rmZ0 = lo.z; rmF = floorY; rmCeil = floorY + h;
-  float fk = room.x > 0.5 ? room.x : 1.0 + floor(rmHash(vec2(seed, 72.0)) * 3.0);
+  // A kitchen stays a kitchen under any light; a TV belongs to a living room.
+  float fk = rmUse > 2.5 && rmUse < 3.5 ? 2.0 : rmUse < 1.5 && (kind > 2.5 || kind < 0.5 && rmHash(vec2(seed, 72.0)) < 0.2) ? 3.0 : 1.0;
+  rmShade = 0.0;
   rmFurnish(fk, seed, depth);
+  rmPlace();
   // The nearest piece of furniture in front of the walls.
   float tf = t, mf = -1.0;
   vec3 nf = n;
@@ -1061,7 +870,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       nf = tn == mn.x ? vec3(-sign(d.x), 0.0, 0.0) : tn == mn.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, -sign(d.z));
     }
   }
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 6; i++) {
     if (i >= rmNS) break;
     vec3 o = p - rmS[i].xyz;
     float b = dot(o, d), disc = b * b - dot(o, o) + rmS[i].w * rmS[i].w;
@@ -1076,6 +885,8 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     : kind > 1.5 ? (hf < 0.3 ? 7.0 : hf < 0.5 ? 8.0 : hf < 0.65 ? 9.0 : hf < 0.85 ? 11.0 : 2.0)
     : floor(hf * 19.0);
   if (fix > 10.5 && fix < 11.5 && kind < 1.5) fix = 0.0;
+  // Shops, offices and the lobby take ceiling lights.
+  if (rmUse < 0.5 || rmUse > 5.5) fix = hf < 0.5 ? 7.0 : hf < 0.75 ? 8.0 : 9.0;
   float lx = cx + (rmHash(vec2(seed, 5.3)) - 0.5) * hw;
   float drop = fix < 0.5 ? 0.45 : fix < 1.5 ? 0.6 : fix < 2.5 ? 0.55 : fix < 3.5 ? 0.5 : fix < 4.5 ? 0.7 : fix < 5.5 ? 0.6 : 0.5;
   vec3 L = fix < 6.5 ? vec3(lx, ceilY - drop, -depth * 0.62)
@@ -1095,7 +906,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
   float tone = floor(rmHash(vec2(seed, 3.1)) * 5.0), fab = rmHash(vec2(seed, 15.5));
   vec3 paint = tone < 1.0 ? vec3(0.62, 0.55, 0.45) : tone < 2.0 ? vec3(0.5, 0.54, 0.47) : tone < 3.0 ? vec3(0.47, 0.5, 0.55) : tone < 4.0 ? vec3(0.72, 0.7, 0.66) : vec3(0.58, 0.48, 0.46);
   vec3 alb, glow = vec3(0.0);
-  float ao;
+  float ao, thru = 0.0;
   float on = level;
   // The programme's light: the mean colour of its picture.
   vec2 cell = rmTvCell(seed);
@@ -1136,8 +947,8 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     if (mf > 20.5 && mf < 21.5) glow = rmHue(uRoomT * 0.1 + q.y * 0.7) * 2.0 * (0.7 + 0.3 * sin(uRoomT * 2.0 + q.x * 8.0));
     if (mf > 21.5 && mf < 22.5) {
       // Server lights: green or red cells, each blinking on its own.
-      float rk = floor(q.y * 14.0);
-      glow = (rmHash(vec2(rk, 1.0)) < 0.5 ? vec3(0.1, 1.0, 0.2) : vec3(1.0, 0.2, 0.1)) * 2.0 * step(0.5, rmHash(vec2(rk + floor((q.x + q.z) * 10.0) * 13.0, floor(uRoomT * 2.0)))) * step(0.5, n.z);
+      float rk = floor(q.y * 30.0);
+      glow = (rmHash(vec2(rk, 1.0)) < 0.5 ? vec3(0.1, 1.0, 0.2) : vec3(1.0, 0.2, 0.1)) * 2.0 * step(0.5, rmHash(vec2(rk + floor((q.x + q.z) * 26.0) * 13.0, floor(uRoomT * 2.0)))) * step(0.5, n.z) * step(0.3, fract(q.y * 30.0)) * step(0.45, fract((q.x + q.z) * 26.0));
     }
     // Neon buzzes off for a moment now and then.
     if (mf > 22.5 && mf < 23.5) glow = vec3(1.0, 0.2, 0.55) * 3.0 * step(0.03, rmHash(vec2(floor(uRoomT * 9.0), seed)));
@@ -1147,9 +958,11 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
   } else if (n.y > 0.5) {
     float plank = floor((q.x - lo.x) / 0.19 + floor(q.z / 1.4) * 0.5);
     alb = vec3(0.36, 0.24, 0.15) * (0.75 + 0.35 * rmHash(vec2(plank, seed)));
+    // Stone tiles in the lobby and the shops.
+    if (rmUse < 0.5 || rmUse > 5.5) { vec2 tl = abs(fract(q.xz / 0.8) - 0.5); alb = vec3(0.5, 0.48, 0.45) * (0.85 + 0.15 * rmHash(floor(q.xz / 0.8))) * (max(tl.x, tl.y) > 0.49 ? 0.6 : 1.0); }
     // A rug under the middle of the room.
     vec2 rug = abs(vec2(q.x - cx, q.z + depth * 0.5)) - vec2(hw * 0.6, depth * 0.22);
-    if (max(rug.x, rug.y) < 0.0) alb = mix(paint, vec3(0.5, 0.3, 0.25), 0.5) * 0.6;
+    if (rmUse > 0.5 && rmUse < 5.5 && max(rug.x, rug.y) < 0.0) alb = mix(paint, vec3(0.5, 0.3, 0.25), 0.5) * 0.6;
     ao = rmAo(q.xz, lo.xz, hi.xz) * rmContact(q, -1);
   } else if (n.y < -0.5) {
     alb = vec3(0.78, 0.76, 0.72);
@@ -1163,11 +976,24 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     alb = paint;
     ao = rmAo(q.xy, lo.xy, hi.xy) * rmContact(q, -1);
     // The back wall: a doorway to the hall, and a framed picture.
-    float door = rmBox(q.xy, vec2(cx + hw - 1.25, floorY), vec2(cx + hw - 0.35, floorY + 2.05));
-    float pic = rmBox(q.xy, vec2(cx - 0.55, floorY + 1.25), vec2(cx + 0.25, floorY + 1.8)) * step(0.4, rmHash(vec2(seed, 11.3)));
-    alb = mix(alb, vec3(0.25, 0.2, 0.17) + 0.4 * vec3(rmHash(vec2(seed, 12.0)), rmHash(vec2(seed, 13.0)), rmHash(vec2(seed, 14.0))), pic);
-    alb = mix(alb, vec3(0.08), door);
-    ao = mix(ao, 1.0, door);
+    float pside = rmHash(vec2(seed, 2.2)) < 0.5 ? -1.0 : 1.0, pcx = rmDr.z > 0.5 ? (rmDr.x - lo.x > hi.x - rmDr.y ? (lo.x + rmDr.x) * 0.5 : (hi.x + rmDr.y) * 0.5) : cx;
+    vec2 phw = vec2(0.22, 0.2) + vec2(0.3, 0.16) * vec2(rmHash(vec2(seed, 11.7)), rmHash(vec2(seed, 11.9)));
+    float pic = rmBox(q.xy, vec2(pcx, floorY + 1.55) - phw, vec2(pcx, floorY + 1.55) + phw) * step(0.4, rmHash(vec2(seed, 11.3)));
+    float mount = pic * (1.0 - rmBox(q.xy, vec2(pcx, floorY + 1.55) - phw + 0.05, vec2(pcx, floorY + 1.55) + phw - 0.05));
+    alb = mix(alb, vec3(0.25, 0.2, 0.17) + 0.4 * vec3(rmHash(vec2(seed, 12.0)), rmHash(vec2(seed, 13.0)), rmHash(vec2(seed, 14.0))) * (0.7 + 0.5 * step(0.5, fract((q.x + q.y * pside) * 2.3))), pic);
+    alb = mix(alb, vec3(0.7), mount);
+    if (rmDr.z > 0.5) {
+      float trim = rmBox(q.xy, vec2(rmDr.x - 0.08, floorY), vec2(rmDr.y + 0.08, floorY + 2.13)), door = rmBox(q.xy, vec2(rmDr.x, floorY), vec2(rmDr.y, floorY + 2.05));
+      alb = mix(alb, vec3(0.76, 0.75, 0.72), trim);
+      if (rmDr.z > 1.5) thru = door;
+      else {
+        // A shut door: two sunk panels and a brass handle.
+        vec2 dp = vec2(abs(q.x - (rmDr.x + rmDr.y) * 0.5), q.y - floorY);
+        float panel = max(rmBox(dp, vec2(0.0, 0.2), vec2(0.28, 0.9)), rmBox(dp, vec2(0.0, 1.05), vec2(0.28, 1.85)));
+        alb = mix(alb, vec3(0.6, 0.59, 0.56) * (1.0 - 0.14 * panel), door);
+        alb = mix(alb, vec3(0.8, 0.6, 0.25), rmBox(q.xy, vec2(rmDr.x + 0.06, floorY + 0.98), vec2(rmDr.x + 0.17, floorY + 1.02)));
+      }
+    }
     // Wall fixtures: the cove line, the cabinet strip, fairy lights, a neon ring.
     if (fix > 9.5 && fix < 10.5) glow += tint * 2.5 * step(ceilY - 0.06, q.y);
     if (fix > 10.5 && fix < 11.5) glow += tint * 2.0 * rmBox(q.xy, vec2(cx - hw * 0.8, ceilY - 1.12), vec2(cx + hw * 0.8, ceilY - 1.09));
@@ -1206,6 +1032,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     glow += rmHue(hs2) * 1.4 * step(0.6, hs2) * rmDisc(fract(g) - 0.5, vec2(0.0), 0.16);
   }
   vec3 c = alb * light + glow * on;
+  if (thru > 0.5 && mf < -0.5) c = rmBehind(q, d, seed, tint, on);
   // A side wall on the building's edge is the next face's glass: the night shows.
   float side = q.x < cx ? cr[3] : cr[1];
   if (mf < -0.5 && (abs(n.x) > 0.5 && -q.z < side || n.z < -0.5)) {
@@ -1238,6 +1065,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       continue;
     }
     // Odd pieces stand by a free back wall: piano, bike, easel, aquarium, drums, plant rack.
+    if (rmDr.z > 0.5 || rmUse < 0.5 || rmUse > 2.5) continue;
     if (fk < 0.5 || fk > 1.5 && fk < 2.5) continue;
     float hr = rmHash(vec2(seed, 61.1));
     if (fk < 1.5 && (hr < 0.35 || hr > 0.62 && hr < 0.82 || hr > 0.82)) continue;
@@ -1251,13 +1079,35 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     vec3 lit = mix(vec3(0.02, 0.022, 0.03), (tint * rmFixLight(f, vec3(0.0, 0.0, 1.0), fix, L, cx, hw, ceilY, depth) * 0.6 + tint * 0.1), on) * rmMat(pr.y, fab);
     if (pr.z > 2.5) lit += vec3(0.15, 0.55, 1.0) * 1.1 * on;
     c = lit;
+    t = tc;
+  }
+  // Someone at home: a figure near the glass, dark against the room.
+  float who = on > 0.02 ? rmWho(seed) : -1.0;
+  if (who > -0.5 && rmDisco.w < 0.5) {
+    float side = rmHash(vec2(seed, 97.0)) < 0.5 ? -1.0 : 1.0;
+    vec3 at = vec3(cx + (rmHash(vec2(seed, 98.0)) - 0.5) * max(hw * 2.0 - 2.0, 0.0), floorY + 0.005, rmUse < 0.5 || rmUse > 5.5 ? -2.4 : -0.95);
+    vec2 dh = normalize(d.xz);
+    float tc = dot(at.xz - p.xz, dh) / dot(d.xz, dh);
+    if (tc > 0.0) {
+      vec3 f = p + d * tc;
+      // They breathe: a slow sway, most at the head.
+      float u = dot(f.xz - at.xz, vec2(-dh.y, dh.x)) * side + sin(uRoomT * 0.9 + seed) * 0.012 * (f.y - floorY), px = length(vRoomV) * 0.0007 + 0.002;
+      vec2 fd = rmFolk(who, vec2(u, f.y - floorY), px);
+      rmShade = smoothstep(0.07, -0.05, fd.x) * on;
+      if (tc < t) {
+        vec3 cloth = rmMat(0.0, rmHash(vec2(seed, 99.0))) * 0.35 + 0.01;
+        vec3 fl = tint * (rmFixLight(f, vec3(0.0, 0.0, 1.0), fix, L, cx, hw, ceilY, depth) * 0.5 + 0.1);
+        // The room's light catches the edge of the body.
+        vec3 fc = cloth * fl + tint * 0.3 * smoothstep(-0.028, 0.0, fd.x) * on;
+        c = mix(c, fc, smoothstep(px, -px, fd.x));
+        c += vec3(1.0, 0.78, 0.5) * 2.2 * fd.y * on;
+      }
+    }
   }
   return c;
 }
 // The night the glass mirrors, for a ray r in the face's frame (y up).
 // Sky above, the city's lit windows at the horizon, the street below.
-uniform vec4 uGlassA;
-uniform vec2 uGlassB;
 vec3 rmEnv(vec3 r, vec3 sky) {
   float up = r.y, az = atan(r.x, r.z);
   vec3 c = sky * mix(1.4, 0.35, smoothstep(0.0, 0.45, up));
@@ -1291,6 +1141,12 @@ vec4 rmGlass(vec3 p, vec3 d, vec4 grid, vec3 sky) {
   float dust = 1.0 - uGlassB.x * rmHash(floor(p.xy * 3.0) + pane);
   return vec4(m * F * dust, min(F, 1.0));
 }
+// Soft value noise.
+float rmNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rmHash(i), rmHash(i + vec2(1.0, 0.0)), f.x), mix(rmHash(i + vec2(0.0, 1.0)), rmHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   float c = floor(p.x / grid.x), f = floor(p.y / grid.z);
   if (c < 0.0 || f < 0.0 || c >= slot.z || f >= slot.w) return vec4(0.0);
@@ -1300,21 +1156,57 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   // The floor plan gives the room's box and the window that owns its light.
   vec4 pl = texelFetch(tPlan, ivec2(int(slot.x + c), int(slot.y + f)), 0);
   if (pl.z <= 0.0) pl = vec4(cx - grid.x * 0.5, cx + grid.x * 0.5, 4.0, slot.x + c);
+  // The depth packs with the room's use and the window's sill.
+  float sill = floor(pl.z / 256.0);
+  rmUse = floor(mod(pl.z, 256.0) / 32.0);
+  pl.z = mod(pl.z, 32.0);
   // The owner column, then how far glass runs along each side wall.
   float ow = mod(pl.w, 1024.0);
   vec2 gs = vec2(mod(floor(pl.w / 1024.0), 64.0), floor(pl.w / 65536.0)) * 0.25;
   vec4 room = rmFetch(vec4(0.0, slot.y, 0.0, 0.0), ow, f);
   vec4 own = rmFetch(slot, c, f);
   room.yz = own.yz;
+  // The lobby never sleeps; shops and offices keep a night light; none draw curtains.
+  if (rmUse < 0.5 || rmUse > 5.5) {
+    room.yz = vec2(0.0);
+    if (rmUse > 5.5 && rmUse < 6.5) room.xw = vec2(1.0);
+    else { room.x = 1.0 + step(0.5, rmHash(vec2(ow, 7.7))); room.w = max(room.w, rmHash(vec2(ow, slot.y + f + 0.9)) < 0.6 ? 0.8 : 0.12); }
+  }
   float seed = rmHash(vec2(ow, slot.y + f)) * 97.0;
-  vec3 col = rmRoom(vec3(p.x, p.y, 0.0), d, pl.x, pl.y, f * grid.z, grid.z - 0.25, room, seed, pl.z, gs, grid.x, slot.z * grid.x);
   // A blind from the top, or curtains drawn in from the sides.
   float v = (yIn - grid.w) / (top - grid.w), u = dx / (grid.y * 0.5);
+  // Breath on the pane: thick at the foot and corners, steam in kitchens.
+  float hp = rmHash(vec2(slot.x + c + 0.37, slot.y + f)), cloud = rmNoise(p.xy * 2.1 + hp * 40.0) * 0.6 + rmNoise(p.xy * 6.3) * 0.4;
+  float wet = (hp > 0.5 ? 0.35 + (hp - 0.5) * 1.3 : 0.1) + (rmUse > 2.5 && rmUse < 3.5 ? 0.3 : 0.0);
+  float fog = clamp(smoothstep(0.55, -0.35, v - u * u * 0.3 + (cloud - 0.5) * 0.7) * wet * uGlassB.z * 2.0, 0.0, 0.92) * step(0.02, room.w) * step(0.5, rmUse) * step(rmUse, 5.5);
+  // Old glass bends the room a little; fog scatters it.
+  vec2 bend = (vec2(rmNoise(p.xy * 1.7 + hp * 9.0), rmNoise(p.xy * 1.3 + 5.0)) - 0.5) * 0.03 * uGlassB.w * step(0.5, rmUse) * step(rmUse, 5.5);
+  vec2 grain = (vec2(rmNoise(p.xy * 110.0), rmNoise(p.yx * 127.0)) - 0.5) * 0.035 * fog;
+  d = normalize(d + vec3(bend + grain, 0.0));
+  vec3 col = rmRoom(vec3(p.x, p.y, 0.0), d, pl.x, pl.y, f * grid.z, grid.z - 0.25, room, seed, pl.z, gs, grid.x, slot.z * grid.x);
+  // The fogged pane glows with the room's own light.
+  vec3 hue = rmTint(room.x, seed) * (room.x > 0.5 ? room.w : 0.0);
+  col = mix(col, hue * 0.17 * (0.7 + 0.6 * cloud) + 0.004, fog * 0.92);
   float cover = max(step(1.0 - room.y, v), step(1.0 - room.z, abs(u)));
-  // Cloth glows with the room's light behind it.
-  vec3 glow = rmTint(room.x, seed) * (room.x > 0.5 ? room.w : 0.0) * 0.22 + 0.006;
-  float fold = room.y > room.z ? 0.85 + 0.15 * step(0.5, fract(yIn * 30.0)) : 0.75 + 0.25 * sin(u * 38.0);
-  col = mix(col, glow * fold, cover);
+  // Cloth glows with the room's light behind it; a third are sheer.
+  float sheer = room.z > 0.0 && rmHash(vec2(ow, slot.y + f + 0.53)) < 0.35 ? 0.62 : 1.0;
+  float fold = room.y > room.z ? 0.85 + 0.15 * step(0.5, fract(yIn * 30.0)) : 0.72 + 0.2 * sin(u * 38.0 + sin(yIn * 1.7) * 0.6) + 0.08 * sin(u * 91.0);
+  // A cat on the sill or the floor, in this face's frame.
+  float oc = ow - slot.x, hc = rmHash(vec2(ow + 0.3, slot.y + f + 0.61)), shade = rmShade, catA = 0.0;
+  if (hc < 0.06 && oc > -0.5 && oc < slot.z && rmUse > 0.5 && rmUse < 5.5) {
+    float os = floor(texelFetch(tPlan, ivec2(int(ow), int(slot.y + f)), 0).z / 256.0);
+    vec3 cp = p + d * (-0.16 / min(d.z, -0.05));
+    float px = length(vRoomV) * 0.0007 + 0.002;
+    vec2 cq = vec2((cp.x - (oc + 0.5 + (hc / 0.06 - 0.5) * 0.4) * grid.x) * (hc < 0.03 ? 1.0 : -1.0), cp.y - f * grid.z - (os > 0.5 ? 0.97 : 0.14));
+    float cd = rmFolk(20.0 + floor(hc / 0.06 * 2.99), cq, px).x;
+    // Half of them sit behind the cloth: only a shadow shows.
+    if (fract(hc * 731.0) < 0.5) shade = max(shade, smoothstep(0.03, -0.02, cd));
+    else catA = smoothstep(px, -px, cd);
+  }
+  vec3 glow = hue * 0.24 * (1.0 - 0.8 * shade) + 0.006;
+  col = mix(col, glow * fold, cover * sheer);
+  float coat = fract(hc * 317.0);
+  col = mix(col, (coat < 0.4 ? vec3(0.008) : coat < 0.7 ? vec3(0.05, 0.022, 0.008) : vec3(0.03)) + hue * 0.03, catA);
   // A thin mullion splits each pane.
   float mull = 1.0 - step(abs(dx), 0.025);
   return vec4(col * mull, mull);
@@ -1386,7 +1278,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-2';
+  mat.customProgramCacheKey = () => 'rooms-near-3';
 }
 
 /**
@@ -1429,7 +1321,7 @@ export function slabPatch(mat, uniforms) {
 
 /**
  * The uniforms for one face of glass.
- * @param {{ texture: DataTexture, size: number }} book
+ * @param {any} book From `makeRoomBook`.
  * @param {{ value: number }} clock The rooms' time in seconds.
  * @param {import('three').Vector4} slot First texel x, y; columns; floors.
  * @param {import('three').Vector4} grid Column pitch, glass width, floor height, sill.
@@ -1437,5 +1329,5 @@ export function slabPatch(mat, uniforms) {
  * @param {number} [turn] The face's compass turn, 0 to 3: quarter turns of its normal from +z.
  */
 export function roomUniforms(book, clock, slot, grid, sheen, turn = 0) {
-  return { tRooms: { value: book.texture }, tPlan: { value: book.plan }, tTv: book.tvU, uRoomTurn: { value: turn }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen, ...glassU };
+  return { tRooms: { value: book.texture }, tPlan: { value: book.plan }, tTv: book.tvU, tFolk: book.folkU, uRoomTurn: { value: turn }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen, ...glassU, ...setsU };
 }

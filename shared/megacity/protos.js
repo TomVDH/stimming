@@ -213,11 +213,21 @@ void main() {
       // Far off, the grid goes to its mean light.
       float fine = clamp(1.6 - max(fw.x, fw.y) * 2.4, 0.0, 1.0);
       vec3 tone = mix(vec3(1.0, 0.66, 0.34), vec3(0.62, 0.8, 1.0), step(0.8, fract(r * 7.3)));
-      // With uWinRows, far floors read as rows: whole floors lit or dark.
-      float rowH = h2(vec2(cell.y, vCol.g * 17.0)), rows = clamp(1.4 - fw.y * 1.6, 0.0, 1.0);
-      float band = mix(0.55, step(0.25, f.y) * step(f.y, 0.8), rows);
-      float far = mix(0.04, (0.03 + 2.2 * step(0.62, rowH) * (0.6 + 0.4 * fract(rowH * 9.1))) * band, uWinRows);
-      em = tone * 0.3 * uWinK * mix(far, lit, fine);
+      em = tone * 0.3 * uWinK * mix(mix(0.04, 0.012, uWinRows), lit, fine);
+      // With uWinRows, far walls hold points of light, each with its own hash.
+      // Cells double in size with distance, so a point stays a few pixels wide.
+      if (uWinRows > 0.5 && fine < 0.999) {
+        float lod = max(log2(max(fw.x, fw.y) * 3.2), 0.0), l0 = floor(lod), side = floor(vN.x * 2.0 + 0.5) * 7.0 + floor(vN.z * 2.0 + 0.5) * 13.0;
+        for (int i = 0; i < 2; i++) {
+          float l = l0 + float(i), sc = exp2(l);
+          vec2 q = g / sc, ci = floor(q), cf = fract(q);
+          float k = h2(ci + vCol.g * 131.0 + side + l * 17.0), j = fract(k * 57.3), w = fract(k * 911.7);
+          vec2 o = (cf - vec2(0.3 + 0.4 * j, 0.3 + 0.4 * w)) / max(fw / sc, vec2(0.02));
+          float on = step(0.8, k) * exp(-dot(o, o) * 1.1) * (i == 0 ? 1.0 - fract(lod) : fract(lod));
+          vec3 hue = j < 0.55 ? vec3(1.0, 0.6, 0.27) : j < 0.8 ? vec3(1.0, 0.82, 0.56) : vec3(0.6, 0.8, 1.0);
+          em += hue * on * (0.7 + 3.4 * w * w * w) * uWinK * (1.0 - fine);
+        }
+      }
       c += uSky * 0.25 * f.y * fine;
     }
   }

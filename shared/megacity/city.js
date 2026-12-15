@@ -33,7 +33,7 @@ function rng(seed) {
 /**
  * Builds a city, all at once: about a quarter of a second.
  * It returns `group` (add it to the scene), `u` (the city's uniforms: `uCityFog`,
- * `uLampK`, `uWinK`, `uWinRows` (0 or 1: far floors as rows), `uWrapK`, `uCloud`), `update(t)` (call it each frame with the
+ * `uLampK`, `uWinK`, `uWinRows` (0 or 1: far walls as points of light), `uWrapK`, `uCloud`), `update(t)` (call it each frame with the
  * page's clock: it drives the traffic and the props) and `count`.
  * @param {Record<string, { value: any }>} U The scene's uniforms: `uFogC`, `uSky`, `uCam`, and `uKeyD`, `uKeyC` when the scene has a key light.
  * @param {(o: any) => any} keep Marks a geometry or material for disposal.

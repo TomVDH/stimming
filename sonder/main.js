@@ -12,19 +12,21 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as rest, pixelRatio, onQuality, quality, reduced, onReducedChange } from '../shared/stim.js';
 import { loadWatch } from '../shared/loadwatch.js';
 import { intro as playIntro } from '../shared/intro.js';
-import { bloomPass, filmGrade } from '../shared/three-post.js';
+import { bloomPass, dofPass, filmGrade } from '../shared/three-post.js';
 import { moduleRows, readRows } from '../shared/devrows.js';
 import { makeFilm } from '../shared/film-gl.js';
 import { filmClock } from '../shared/film.js';
 import { filmRows } from '../shared/film-dev.js';
 import { makeRoomBook, GLASS, glassSync } from '../shared/megacity/near/rooms.js';
+import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
-import { pickWindow, gestureOf } from './pick.js';
+import { pickWindow } from './pick.js';
 import { makeSky } from './sky.js';
 mark('libs');
 
@@ -43,13 +45,20 @@ const LOOK = { night: 'evening', busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1
 const SKYV = { stars: 1, hazeD: 0.0013, hazeH: 180 };
 // A long lens faces the hero tower from across the street (Tom, 2026-12-13).
 // The hand scans it up and down: y is the scan height.
-// span: metres seen across at the hero's face, on any screen.
+// mm: the lens, as on a 36 mm wide frame; it sets the width seen at the hero.
+// stop: the f-number; focus: metres past the hero's face.
 // yaw: degrees round the look point; the hand turns it a little.
 // ease: seconds the view takes to settle; wobble: the handheld sway.
-const CAM = { x: 0, y: 42, dist: 190, span: 46, roll: 0, yaw: 0, ease: 0.35, wobble: 0.4 };
-const YAW_MAX = 30;
+// rise: how far the eye drops under its aim; at 1 the horizon leaves the picture.
+// lean: metres the eye shifts as the mouse crosses the page.
+const CAM = { x: 0, y: 42, dist: 190, mm: 150, stop: 1, focus: 0, roll: 0, yaw: 0, ease: 0.35, wobble: 0.4, rise: 0.88, lean: 5 };
+const YAW_MAX = 30, MM = [85, 760];
+// Metres seen across at the hero's face.
+const spanOf = () => 36 * CAM.dist / CAM.mm;
 // The view the camera shows: it eases after CAM.
-const VIEW = { y: CAM.y, yaw: CAM.yaw };
+// swing: degrees a held drag adds; it springs back. side: the mouse's place, -1 to 1.
+const VIEW = { y: CAM.y, yaw: CAM.yaw, span: spanOf(), swing: 0, speed: 0, side: 0 };
+const HAND = { swing: 0, side: 0 };
 const HERO = NEAR[0];
 const NIGHT_KEY = `stimming.${ID}.night`;
 try { const v = localStorage.getItem(NIGHT_KEY); if (v && v in NIGHTS) LOOK.night = v; } catch { /* storage is off */ }
@@ -108,12 +117,16 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('glow', 'City glow', 0, 3, 0.01, 'Night'),
     lookRow('amb', 'Sky light', 0, 4, 0.01),
     lookRow('sheen', 'Glass sheen', 0, 4, 0.01),
+    camRow('mm', 'Lens (mm)', MM[0], MM[1], 1, 'Lens'),
+    camRow('dist', 'Distance (m)', 80, 400, 1),
+    camRow('stop', 'Aperture (f)', 0.3, 16, 0.1),
+    camRow('focus', 'Focus past tower (m)', -120, 600, 1),
     camRow('x', 'Across', -60, 60, 0.5, 'Camera'),
     camRow('y', 'Height', 2, 130, 0.5),
-    camRow('dist', 'Distance', 40, 600, 1),
-    camRow('span', 'Width seen (m)', 12, 200, 1),
-    camRow('roll', 'Tilt', -15, 15, 0.5),
     camRow('yaw', 'Angle', -YAW_MAX, YAW_MAX, 0.5),
+    camRow('roll', 'Tilt', -15, 15, 0.5),
+    camRow('rise', 'Street hidden', 0, 1.2, 0.01),
+    camRow('lean', 'Mouse lean (m)', 0, 20, 0.1),
     camRow('ease', 'Ease (s)', 0.05, 1.5, 0.01),
     camRow('wobble', 'Wobble', 0, 2, 0.01),
     glassRow('shine', 'Shine', 0, 4, 0.01, 'Glass'),
@@ -122,10 +135,12 @@ const ui = initPage({ id: ID, silent: true, bar: {
     glassRow('lean', 'Pane lean', 0, 4, 0.01),
     glassRow('dust', 'Dust', 0, 1, 0.01),
     glassRow('city', 'Mirrored city', 0, 3, 0.01),
+    glassRow('fog', 'Fogged panes', 0, 1, 0.01),
+    glassRow('wave', 'Uneven glass', 0, 3, 0.01),
     ...moduleRows('sky', SKYV, () => { dirtyLook = true; wake(); }, { only: ['stars', 'hazeD', 'hazeH'], range: { hazeD: [0, 0.004, 0.00005], hazeH: [20, 600, 1] } }),
   ],
-  keys: [['tap', 'light'], ['drag', 'wave']],
-  help: [['tap', 'Tap a window: light on, blind down, light off'], ['drag', 'Drag along a floor: a wave of lights'], ['drag', 'Shift-drag or right-drag: turn round the tower'], ['keys', 'Arrows move the window cursor; Space taps']],
+  keys: [['tap', 'light'], ['drag', 'look'], ['scroll', 'zoom']],
+  help: [['tap', 'Tap a window: light on, blind down, light off'], ['drag', 'Drag up or down: move along the tower. Drag sideways: swing the view'], ['scroll', 'Scroll or pinch: zoom'], ['drag', 'Shift-drag along a floor: a wave of lights. Right-drag: turn round the tower'], ['keys', 'Arrows move the window cursor; Space taps']],
 } });
 for (const k of Object.keys(LOOK)) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 // Stored camera rows count only in Dev; a player gets the set view.
@@ -150,12 +165,14 @@ const book = makeRoomBook(1024);
 // The TVs play four of our toys' loops.
 const tv = makeTv('../shared/loops/');
 book.tvU.value = tv.texture;
-let dirtyLook = true;
+let dirtyLook = true, folk = null, dof = null;
 
 function build() {
   renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.domElement.addEventListener('webglcontextrestored', () => { filmMake(); wake(); });
+  folk = makeFolk(renderer);
+  book.folkU.value = folk.texture;
+  renderer.domElement.addEventListener('webglcontextrestored', () => { filmMake(); folk?.dispose(); folk = makeFolk(renderer); book.folkU.value = folk.texture; wake(); });
   filmMake();
   stage.appendChild(renderer.domElement);
   scene = new Scene();
@@ -171,8 +188,10 @@ function build() {
   life.busy(LOOK.busy);
   field = makeField(U, keep, book, life);
   scene.add(field.group);
-  composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: 4 }));
+  composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(2, 2) }));
   composer.addPass(new RenderPass(scene, camera));
+  dof = dofPass(THREE, { Pass, FullScreenQuad }, camera);
+  composer.addPass(dof);
   bloom = bloomPass(THREE, UnrealBloomPass, { strength: LOOK.bloom, radius: 0.55, threshold: LOOK.threshold, renderer, dirt: 0.6 });
   composer.addPass(bloom);
   grade = filmGrade(THREE, ShaderPass, { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: LOOK.grain });
@@ -219,14 +238,15 @@ function applyLook() {
 let W = 1, H = 1, rung = 0;
 // The lens by shape: a tall phone sees more sky, a wide one less.
 // The lens fits the span across; a wide screen still sees ten floors.
-const lensFor = aspect => LOOK.fov || 2 * Math.atan(Math.max(CAM.span / aspect, 30) / 2 / CAM.dist) * 180 / Math.PI;
-// The scan stops at the street and at the roof.
+const tall = (span, aspect) => Math.max(span / aspect, span * 0.65);
+const lensFor = aspect => LOOK.fov || 2 * Math.atan(tall(VIEW.span, aspect) / 2 / CAM.dist) * 180 / Math.PI;
 const scanTop = () => field ? field.near[0].top : 110;
 function aim() {
-  CAM.y = Math.min(scanTop(), Math.max(2, CAM.y));
+  CAM.mm = clamp(CAM.mm, MM[0], MM[1]);
+  // The picture's lower edge stays above the podium: no street.
+  const half = tall(spanOf(), W / H) / 2, low = (field?.near[0].podiumH ?? 10) + half * 0.92, high = scanTop() - half * 0.35;
+  CAM.y = low > high ? (low + high) / 2 : clamp(CAM.y, low, high);
   CAM.yaw = Math.min(YAW_MAX, Math.max(-YAW_MAX, CAM.yaw));
-  camera.fov = lensFor(W / H);
-  camera.updateProjectionMatrix();
   if (!started) place(0, true);
 }
 // A handheld sway: three slow sines per axis, never a repeat in view.
@@ -239,15 +259,26 @@ function place(dt, snap) {
   const k = snap ? 1 : 1 - Math.exp(-dt / Math.max(0.01, CAM.ease));
   VIEW.y += (CAM.y - VIEW.y) * k;
   VIEW.yaw += (CAM.yaw - VIEW.yaw) * k;
-  const yaw = VIEW.yaw * DEG, w = reduced() ? 0 : CAM.wobble, t = clock;
-  camera.position.set(CAM.x + Math.sin(yaw) * CAM.dist, VIEW.y + w * 0.2 * sway(t, 0.21, 0.47, 0.83), HERO.z + Math.cos(yaw) * CAM.dist);
-  camera.lookAt(CAM.x, VIEW.y, HERO.z);
+  VIEW.span += (spanOf() - VIEW.span) * k;
+  VIEW.side += ((reduced() ? 0 : HAND.side) - VIEW.side) * (snap ? 1 : 1 - Math.exp(-dt / 0.6));
+  // The swing is a soft spring: it follows the hand, then rocks back.
+  if (reduced()) { VIEW.swing += (HAND.swing - VIEW.swing) * k; VIEW.speed = 0; }
+  else for (let i = 0; i < 4; i++) { const h = dt / 4; VIEW.speed += ((HAND.swing - VIEW.swing) * 42 - VIEW.speed * 6) * h; VIEW.swing += VIEW.speed * h; }
+  camera.fov = lensFor(W / H);
+  camera.updateProjectionMatrix();
+  const drop = CAM.rise * tall(VIEW.span, W / H) / 2, eye = Math.max(4, VIEW.y - drop), lean = VIEW.side * CAM.lean;
+  const yaw = (VIEW.yaw + VIEW.swing) * DEG, w = reduced() ? 0 : CAM.wobble, t = clock;
+  camera.position.set(CAM.x + Math.sin(yaw) * CAM.dist + Math.cos(yaw) * lean, eye + w * 0.2 * sway(t, 0.21, 0.47, 0.83), HERO.z + Math.cos(yaw) * CAM.dist - Math.sin(yaw) * lean);
+  camera.lookAt(CAM.x + Math.cos(yaw) * lean * 0.25, VIEW.y, HERO.z - Math.sin(yaw) * lean * 0.25);
   camera.rotateX(w * 0.06 * DEG * sway(t, 0.17, 0.39, 0.71));
   camera.rotateY(w * 0.08 * DEG * sway(t, 0.13, 0.31, 0.62));
   camera.rotateZ((CAM.roll + w * 0.12 * sway(t, 0.11, 0.27, 0.53)) * DEG);
   camera.updateMatrixWorld();
   U.uCam.value.copy(camera.position);
-  return Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01;
+  // A real lens: the blur circle at infinity, as a share of the frame's height.
+  const f = 36 * CAM.dist / VIEW.span / 1000, at = Math.max(20, CAM.dist + CAM.focus);
+  dof.set(at, f * f / (CAM.stop * (at - f)) / (0.036 * H / W));
+  return Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01 || Math.abs(spanOf() - VIEW.span) > 0.01 || Math.abs(HAND.swing - VIEW.swing) > 0.01;
 }
 function tierNow() { return quality() === 'high' ? 'high' : rung || Math.min(W, H) < 500 ? 'low' : 'medium'; }
 function resize() {
@@ -338,19 +369,39 @@ stage.addEventListener('pointerdown', e => {
   if (!started || e.button === 1) return;
   const hit = windowAt(e.clientX, e.clientY);
   stroke = { id: e.pointerId, hit, path: [[e.clientX, e.clientY]], kind: 'tap', x: e.clientX, y: e.clientY, last: hit };
-  // Shift, or the right button, turns the view round the tower.
-  if (e.shiftKey || e.button === 2) stroke.kind = 'turn';
+  // The right button turns the view for good; Shift draws a wave of lights.
+  if (e.button === 2) stroke.kind = 'turn';
+  else if (e.shiftKey && hit) stroke.kind = 'wave';
   try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer has no capture */ }
 });
+// Two fingers zoom: their last gap in pixels.
+const touches = new Map();
+let pinch = 0;
+const zoom = k => { CAM.mm /= k; aim(); poke(); };
+stage.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touches.set(e.pointerId, e); if (touches.size === 2) { stroke = null; HAND.swing = 0; pinch = 0; } });
+for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => { touches.delete(e.pointerId); pinch = 0; });
+stage.addEventListener('pointerleave', () => { HAND.side = 0; });
 stage.addEventListener('pointermove', e => {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, e);
+  if (touches.size === 2) {
+    const [a, b] = [...touches.values()], gap = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (pinch) zoom(pinch / Math.max(1, gap));
+    pinch = gap;
+    return;
+  }
+  // The mouse's place on the page leans the eye a little.
+  if (e.pointerType !== 'touch') { const r = stage.getBoundingClientRect(); HAND.side = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); if (started) wake(); }
   if (!stroke || e.pointerId !== stroke.id) return;
   stroke.path.push([e.clientX, e.clientY]);
-  if (stroke.kind === 'tap') stroke.kind = gestureOf(!!stroke.hit, stroke.path);
-  if (stroke.kind === 'scan' || stroke.kind === 'turn') {
-    if (stroke.kind === 'turn' || Math.abs(e.clientX - stroke.path[0][0]) > Math.abs(e.clientY - stroke.path[0][1])) turn(-(e.clientX - stroke.x) * TURN_PX);
-    if (stroke.kind === 'scan') scan((e.clientY - stroke.y) * perPixel());
-    stroke.x = e.clientX; stroke.y = e.clientY;
+  const [x0, y0] = stroke.path[0];
+  if (stroke.kind === 'tap' && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) stroke.kind = 'look';
+  if (stroke.kind === 'look') {
+    scan((e.clientY - stroke.y) * perPixel());
+    // Sideways pull meets more and more resistance.
+    HAND.swing = clamp(-22 * Math.tanh((e.clientX - x0) / W * 2.2), -YAW_MAX - CAM.yaw, YAW_MAX - CAM.yaw);
   }
+  if (stroke.kind === 'turn') turn(-(e.clientX - stroke.x) * TURN_PX);
+  stroke.x = e.clientX; stroke.y = e.clientY;
   if (stroke.kind === 'wave') {
     // A wave runs along the floor it started on, from window to window.
     const h = windowAt(e.clientX, e.clientY), a = stroke.last;
@@ -362,13 +413,14 @@ stage.addEventListener('pointermove', e => {
   }
 });
 const endStroke = e => {
+  HAND.swing = 0;
   if (!stroke || e.pointerId !== stroke.id) return;
   if (stroke.kind === 'tap' && stroke.hit) { life.tap(stroke.hit.slot, stroke.hit.floor, stroke.hit.col); poke(); }
   stroke = null;
 };
 stage.addEventListener('pointerup', endStroke);
-stage.addEventListener('pointercancel', e => { if (stroke?.id === e.pointerId) stroke = null; });
-stage.addEventListener('wheel', e => { e.preventDefault(); scan(-e.deltaY * perPixel() * 0.5); }, { passive: false });
+stage.addEventListener('pointercancel', e => { HAND.swing = 0; if (stroke?.id === e.pointerId) stroke = null; });
+stage.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0012)); }, { passive: false });
 addEventListener('keydown', e => {
   if (!started || e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
   // One floor per press; Page keys move ten.
@@ -391,6 +443,7 @@ addEventListener('pagehide', () => {
   halt();
   trash.forEach(o => o.dispose?.());
   book.texture.dispose();
+  folk?.dispose();
   composer?.dispose();
   renderer?.dispose();
 }, { once: true });
