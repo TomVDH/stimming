@@ -1,5 +1,5 @@
 // @ts-nocheck: initPage's bar options are plain JS in shared/stim.js.
-// The bar: the Object tray, Turn, the Look and Motion settings and How to play.
+// The bar: the Object tray, Turn, the Performance settings and How to play.
 import { initPage } from '../../../shared/stim.js';
 import { OBJECTS, type Obj } from '../objects.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
@@ -31,10 +31,12 @@ export function createBar(h: {
   pick(id: string): void;
   rate(): string;
   cycleRate(): void;
-  motion: string;
-  onMotion(v: string): void;
   look: string;
   onLook(v: string): void;
+  saver: boolean;
+  onSaver(on: boolean): void;
+  detail: string;
+  onDetail(v: string): void;
   // Shared Film, once the view stands.
   film(): DevFilm | null;
   poke(): void;
@@ -61,8 +63,6 @@ export function createBar(h: {
       { verb: 'info', label: 'Info', key: 'I', onPress: () => h.info() },
     ],
     settings: [
-      { type: 'choice', id: 'motion', label: 'Motion', value: h.motion, persist: true,
-        options: [{ value: 'lively', label: 'Lively' }, { value: 'calm', label: 'Calm' }], onPick: (v: string) => h.onMotion(v) },
       { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
         options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => h.card() },
       // Tom, 2026-12-07: optional darkening under the card and the article, with a blur.
@@ -70,11 +70,16 @@ export function createBar(h: {
         options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'Dim + blur' }] },
       ...h.probe.settings,
     ],
-    quality: true,
-    // Settings > Performance: Look switches shared Film.
+    // Settings > Detail replaces the site's Quality row here.
+    quality: false,
+    // Tom, 2026-12-14: the space trio shares this Performance group.
     performance: [
-      { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blur and a film finish.', value: h.look, persist: true,
+      { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blend, a touch of blur and a film finish.', value: h.look, persist: true,
         options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: (v: string) => h.onLook(v) },
+      { type: 'toggle', id: 'saver', label: 'Battery saver', hint: 'A slower drift, gentler motion, and 30 frames a second at most.', value: h.saver, persist: true,
+        onToggle: (on: boolean) => h.onSaver(on) },
+      { type: 'choice', id: 'detail', label: 'Detail', hint: 'How many pixels the sky draws with.', value: h.detail, persist: true,
+        options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: (v: string) => h.onDetail(v) },
     ],
     // Shared Film's rows; Copy FX gives them for fx-presets.js.
     dev: [...filmRows(() => h.film(), 'deepfield', () => h.poke()), ...h.probe.dev],

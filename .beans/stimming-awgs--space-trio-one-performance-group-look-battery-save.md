@@ -1,7 +1,7 @@
 ---
 # stimming-awgs
 title: 'Space trio: one Performance group (Look, Battery saver, Detail); no Frame rate row'
-status: in-progress
+status: completed
 type: task
 created_at: 2026-12-15T01:42:36Z
 updated_at: 2026-12-15T01:42:36Z
@@ -18,7 +18,16 @@ No Frame rate row. Without Film or saver the toy runs at the screen rate.
 
 - [x] Star Chart: Motion (Lively/Film/Slow) becomes Look + Battery saver; Detail moves to Performance; drop Dev Frames group (fpsCap, frameBlend, motionBlur): shared Film rows cover it
 - [x] Planetarium: drop the Frame rate row
-- [ ] Deep field: Motion Calm becomes Battery saver; Detail replaces quality: true; Look hint
-- [ ] Old stored values map to the new rows (motion=film -> look=film, motion=slow/calm -> saver on)
-- [ ] Docs: docs/toys/starchart.md, planetarium.md, deepfield.md
-- [ ] Build, type check, tests; check each in the Browser pane
+- [x] Deep field: Motion Calm becomes Battery saver; Detail replaces quality: true; Look hint
+- [x] Old stored values map to the new rows (motion=film -> look=film, motion=slow/calm -> saver on)
+- [x] Docs: docs/toys/starchart.md, planetarium.md, deepfield.md
+- [x] Build, type check, tests; check each in the Browser pane
+
+## Summary of Changes
+
+- One Performance group in all three: Look, Battery saver, Detail. No Frame rate row.
+- Old Motion picks move to Look or Battery saver.
+- Deep field: lively follows the screen rate; the saver draws 30, and 15 adrift.
+- Open: Star Chart's default TSL renderer has no frame blend or shutter yet, so Film there sets rate and finish only.
+- Open: `npm run check` fails in `shared/photon2d.js` (169,36), outside this bean.
+- Open: Deep field's slow-frame watch counts its own 30 fps drift as slow (older than this bean).

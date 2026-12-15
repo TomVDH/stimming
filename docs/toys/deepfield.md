@@ -60,7 +60,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | `Object` (O): the object tray, a ribbon in groups. `Turn` (T): real time, ×5, ×10, ×25, ×100. `Info` (I): the card; a second I opens the article; a third I or Escape shuts it |
 | Slider | None |
 | How to play | Zoom, tilt, L, O, [ ], T, I |
-| Settings | Performance > Look: Lively (the default) or Film (shared Film, `shared/film-tsl.ts`: 30 frames a second, frame blend, camera blur and the film finish; the toy's own grain stops; off under a probe camera). Then Motion (Lively, Calm), Card style (Intro, Stamp, Caption), Card backdrop (Off, the default, or Dim + blur: a dim and an 8 px blur over the stage under the card and the article, `shared/catalog/veil.ts`; stored; Tom, 2026-12-07), Camera (Off or a space probe's camera, as Planetarium's), Filter (Off or one wavelength band), then Quality |
+| Settings | Performance (Tom, 2026-12-14: one group for Star Chart, Planetarium and Deep field): Look: Lively (the default) or Film (shared Film, `shared/film-tsl.ts`: 30 frames a second, frame blend, camera blur and the film finish; the toy's own grain stops; off under a probe camera). Battery saver: off by default; on, the ambient motion runs at 0.4, the drift draws at 15 frames a second and no frame rate passes 30; an old stored Motion Calm turns it on. Detail: Low, Standard (the default) or High, the pixel ratio; it replaces the site Quality row, and a stored site Quality High reads High. All stored. Then Card style (Intro, Stamp, Caption), Card backdrop (Off, the default, or Dim + blur: a dim and an 8 px blur over the stage under the card and the article, `shared/catalog/veil.ts`; stored; Tom, 2026-12-07), Camera (Off or a space probe's camera, as Planetarium's), Filter (Off or one wavelength band) |
 | Dev (`?dev`) | Film: shared Film's rows, values in `FX_PRESETS.deepfield.film`. Then the probe camera's and the filter's rows from `shared/probeui.js`: Probe camera, Probe tone, Probe film and scan, Probe faults, Probe filter; each camera and band keeps its own values (`probe.presets`, `probe.bands`). `?dev` sets `globalThis.deepfield` for checks; `?beyond=<id>` holds one threshold; `beyond.scene(id)` gives one threshold's uniforms; `globalThis.deepfieldSound` gives the sound's state |
 <!-- /gen:bar -->
 
@@ -194,9 +194,9 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 
 | | |
 |---|---|
-| Pixel ratio | `detail()`: cap 2, budget 2.2 million pixels |
-| Slow-frame step | `detail()` |
-| Idle | The loop draws at 60 fps while the zoom, a drag or a tilt moves, else 30. It sleeps 60 s after the last input, the turn easing to a stop over 2 s. A hidden stage stops it |
+| Pixel ratio | Detail: Low is 1; Standard caps at 2 and 2.2 million pixels; High follows the screen, to 3 |
+| Slow-frame step | `detail()`; off under the battery saver |
+| Idle | The loop draws at the screen's rate while the zoom, a drag or a tilt moves, else 30; under the battery saver 30 and 15. It sleeps 60 s after the last input, the turn easing to a stop over 2 s. A hidden stage stops it |
 | Reduced motion | The zoom jumps, the glide and the sway stop |
 | Start-up | `buildSteps(6)`: four slices of the noise bake, the galaxies, the shader compile. Each galaxy bakes its dust on its first pick and shows when the bake lands. The web's field bakes in a worker, about 8 s, and shows when it lands |
 | Measured | First frame about 2 to 3 s on Tom's Mac, 2026-12-06. No fps figure yet |
@@ -207,7 +207,9 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 |---|---|
 | `stimming.deepfield.object` | The last object |
 | `stimming.deepfield.rate` | The turn speed |
-| `stimming.deepfield.motion` | Lively or Calm |
+| `stimming.deepfield.look` | Lively or Film |
+| `stimming.deepfield.saver` | Battery saver, 1 or 0 |
+| `stimming.deepfield.detail` | Low, Standard or High |
 | `stimming.deepfield.cardStyle` | The card style |
 | `stimming.deepfield.beyond` | The thresholds not yet seen |
 | `stimming.deepfield.sound` | Sound on or off (the shell's button) |
