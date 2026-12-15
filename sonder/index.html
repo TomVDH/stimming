@@ -43,28 +43,23 @@
   opacity: 0; transition: opacity 0.9s ease; touch-action: none;
 }
 .stage--sonder canvas.on { opacity: 1; }
-/* The name in the opening shot: the intro's lockup, left of the tower. */
-.word {
-  --u: clamp(26px, 4.1cqw, 76px);
-  position: absolute; left: 7%; top: 50%; z-index: 2; pointer-events: none;
-  opacity: 0; transform: translateY(-50%); transition: opacity 2.2s ease;
-}
+/* The name in the opening shot: plain type, left of the tower. */
 .stage--sonder { container-type: inline-size; }
-.word.on { opacity: 1; transition-duration: 0.5s; }
-.word div { position: relative; display: flex; align-items: stretch; height: calc(var(--u) * 1.5); }
-.word i { display: grid; place-items: center; width: calc(var(--u) * 1.5); background: oklch(0.82 0.1 75); }
-.word img { width: var(--u); height: var(--u); filter: brightness(0); }
-.word b { display: grid; place-items: center; padding: 0 calc(var(--u) * 0.42); background: #fff; color: oklch(0.13 0.025 250); font: 700 var(--u)/1 var(--slab, ui-monospace, monospace); text-transform: uppercase; }
-.word small { display: block; margin-top: 0.5em; color: #fff; font: 400 max(11px, calc(var(--u) * 0.26))/1.3 var(--sans, sans-serif); }
-/* One soft flash as it lands: a light behind it swells and sinks. */
-.word div::before { content: ""; position: absolute; inset: calc(var(--u) * -1.6); background: radial-gradient(closest-side, oklch(0.93 0.07 80 / 0.5), transparent); opacity: 0; z-index: -1; }
-.word div::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; }
-.word.on div::before { animation: word-glow 2.6s ease-out; }
-.word.on div::after { animation: word-flash 1.3s ease-out; }
-@keyframes word-glow { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes word-flash { 0%, 12% { opacity: 1; } 100% { opacity: 0; } }
-@media (max-width: 640px) { .word { left: 50%; top: 26%; transform: translate(-50%, -50%); } }
-@media (prefers-reduced-motion: reduce) { .stage--sonder canvas { transition: none; } .word.on div::before, .word.on div::after { animation: none; } }
+.word {
+  position: absolute; left: 8%; top: 50%; z-index: 2; pointer-events: none; transform: translateY(-50%);
+  color: #fff; font: 700 clamp(26px, 6cqw, 110px)/1 var(--slab, ui-monospace, monospace); letter-spacing: -0.02em;
+  opacity: 0; transition: opacity 2.4s ease;
+}
+.word.on { opacity: 0.95; animation: word-flash 3.2s ease-out; }
+/* The type lights up, then its glow sinks. */
+@keyframes word-flash {
+  0% { text-shadow: 0 0 0 transparent; }
+  35% { text-shadow: 0 0 0.12em oklch(0.96 0.05 80 / 0.9), 0 0 0.7em oklch(0.88 0.1 75 / 0.6); }
+  100% { text-shadow: 0 0 0.3em transparent, 0 0 1em transparent; }
+}
+/* A narrow screen has no room beside the tower. */
+@media (max-width: 640px) { .word { left: 50%; top: 16%; transform: translate(-50%, -50%); } }
+@media (prefers-reduced-motion: reduce) { .stage--sonder canvas { transition: none; } .word.on { animation: none; } }
 </style>
 </head>
 <body>
@@ -75,7 +70,7 @@
 <div class="wrap">
   <main>
     <div class="stage stage--sonder" id="stage" tabindex="0" role="application" aria-label="A glass residential tower at night, seen across the street through a long lens, with more towers behind it. Each window is a lit or dark home. Drag or use the arrow keys to move along the tower and turn round it. Scroll to zoom. Tap a window to work its shutters; hold it to switch its light. Tap twice for a party in the room, three times for a light show on the whole tower. Hold Shift and drag along a floor to send a wave of lights along it.">
-      <div class="word" id="word" aria-hidden="true"><div><i><img src="../shared/emblems/sonder.svg" alt=""></i><b>Sonder</b></div><small>/ˈsɔndər/</small></div>
+      <div class="word" id="word" aria-hidden="true">Sonder</div>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
