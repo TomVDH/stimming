@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-15T02:33:25Z
-updated_at: 2026-12-15T02:48:43Z
+updated_at: 2026-12-15T02:53:11Z
 ---
 
 Tom, 2026-12-14: the intro emblem (luminosity mask) is weak for washer and many other toys; no process is standardized.
@@ -43,3 +43,6 @@ An intro emblem is a luminance mask: white shows the toy's accent, grey shows it
 5. One subject that reads as a silhouette. Check it in accent on dark at 150 and 56 px, and inverted on white.
 
 By numbers, 64 of 137 files fail at least one of: solid under 50%, over 8% thin, over 10% faint, cover outside 18 to 62%, long side under 75%.
+
+
+Redraws: Washer done 2026-12-14 (`docs/qa/stimming-66as/washer-redraw.png`): solid 51%, faint 5%, cover 33%. Awaiting Tom.
