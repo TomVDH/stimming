@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-15T02:33:25Z
-updated_at: 2026-12-15T02:56:56Z
+updated_at: 2026-12-15T03:00:13Z
 ---
 
 Tom, 2026-12-14: the intro emblem (luminosity mask) is weak for washer and many other toys; no process is standardized.
@@ -48,3 +48,5 @@ By numbers, 64 of 137 files fail at least one of: solid under 50%, over 8% thin,
 Redraws: Washer done 2026-12-14 (`docs/qa/stimming-66as/washer-redraw.png`): solid 51%, faint 5%, cover 33%. Awaiting Tom.
 
 S tier done 2026-12-14 (`docs/qa/stimming-66as/stier-redraw.png`): deepfield (now a spiral, was edge-on), planetarium, railgun, windfarm, launch. All five meet the rule by numbers. Awaiting Tom.
+
+Tom rejected the S tier redraws: "omg they are so much worse". The five old emblems are restored. Tom asked why the emblems are not masks of the live icons.
