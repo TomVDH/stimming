@@ -21,7 +21,7 @@ void main() {
 }`;
 const FS = /* glsl */`
 uniform vec3 uSun, uMoon, uZen, uMid, uBand, uAnti, uGlow, uFogC;
-uniform float uStars, uNight, uT;
+uniform float uStars, uNight, uT, uSolid;
 varying vec3 vD;
 ${SKY}
 void main() {
@@ -33,7 +33,8 @@ void main() {
   c += uGlow * (exp(-up * 9.0) * 0.8 + exp(-up * 2.5) * 0.2);
   // Below the horizon the haze takes over.
   c = mix(uFogC, c, smoothstep(-0.03, 0.04, d.y));
-  gl_FragColor = vec4(c, 1.0);
+  // In the mirrored city, alpha 0 marks open sky.
+  gl_FragColor = vec4(c, d.y > 0.0 ? uSolid : 1.0);
 }`;
 
 /**
@@ -45,7 +46,7 @@ export function makeSky(keep, U) {
   const v = () => ({ value: new Vector3() });
   const u = {
     uSun: v(), uMoon: { value: new Vector3(0.55, 0.32, -0.77).normalize() }, uZen: v(), uMid: v(), uBand: v(), uAnti: v(), uGlow: v(),
-    uFogC: U.uFogC, uStars: { value: 1 }, uNight: { value: 0 }, uT: { value: 0 },
+    uFogC: U.uFogC, uStars: { value: 1 }, uNight: { value: 0 }, uT: { value: 0 }, uSolid: { value: 1 },
   };
   const mesh = new Mesh(keep(new SphereGeometry(1, 32, 16)), keep(new ShaderMaterial({ vertexShader: VS, fragmentShader: pruneGLSL(FS), uniforms: u, side: BackSide, depthWrite: false, fog: false })));
   mesh.frustumCulled = false;

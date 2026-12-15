@@ -150,6 +150,8 @@ export const SETUP = {
   // Key 5 picks the Coral bar; the default bar is random.
   // Tom: not the three-colour Layers bar.
   soap: { first: [['key', '5'], ['wait', 600]] },
+  // Sonder: the Corner tower, square to the lens.
+  sonder: { query: '?tower=2' },
   // The putty slab is a little smaller than its stage.
   putty: { crop: 0.9 },
   // The wide view: the walker stands small, left of the sun.

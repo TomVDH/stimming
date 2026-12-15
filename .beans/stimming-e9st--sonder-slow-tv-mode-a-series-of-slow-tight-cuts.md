@@ -1,11 +1,11 @@
 ---
 # stimming-e9st
 title: 'Sonder: slow TV mode, a series of slow tight cuts'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T04:49:56Z
-updated_at: 2026-12-15T05:32:24Z
+updated_at: 2026-12-15T05:55:48Z
 parent: stimming-msj1
 ---
 
@@ -27,3 +27,9 @@ Limit: no people having sex, not even as silhouettes.
 - [ ] Street lamps with better posts and placement, light cones and cars; first version in commit c9cf6519d
 - [ ] A small light bounce per room, and room light on balconies and slabs
 - [ ] Time of day back in the bar, when the day look is ready
+
+## Done 2026-12-14
+
+- [x] First cuts: sonder/shots.js, through the shared slow TV; rare rooms found and lit; a touch keeps the view
+- [x] Shared ACES curve (output.js), with Soft and AgX in Dev
+- [x] Mirrored city: 1024 cube and crisp panes under a long lens

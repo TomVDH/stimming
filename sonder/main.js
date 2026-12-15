@@ -3,7 +3,7 @@
 // three.js 0.170: interior-mapped rooms, one room book, a slow window life.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Vector2, Vector3,
-  HemisphereLight, DirectionalLight, ACESFilmicToneMapping, HalfFloatType, WebGLRenderTarget,
+  HemisphereLight, DirectionalLight, HalfFloatType, WebGLRenderTarget,
 } from 'three';
 import * as THREE from 'three';
 import '../shared/flashguard-three.js';
@@ -11,7 +11,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as rest, pixelRatio, onQuality, quality, reduced, onReducedChange } from '../shared/stim.js';
@@ -20,7 +19,6 @@ import { intro as playIntro } from '../shared/intro.js';
 import { bloomPass, bokehPass, filmGrade } from '../shared/three-post.js';
 import { moduleRows, readRows } from '../shared/devrows.js';
 import { makeFilm } from '../shared/film-gl.js';
-import { filmClock } from '../shared/film.js';
 import { filmRows } from '../shared/film-dev.js';
 import { makeRoomBook, roomParty, GLASS, glassSync, DIM } from '../shared/megacity/near/rooms.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
@@ -29,6 +27,9 @@ import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
 import { pickWindow } from './pick.js';
 import { makeSky } from './sky.js';
+import { OUTPUT } from '../shared/output.js';
+import { slowTV } from '../shared/slowtv.js';
+import { makeCutter, rareRooms } from './shots.js';
 import { makeSound, MIX } from './sound.js';
 import { dayAt } from '../shared/daytime.js';
 import { weather } from '../shared/weather.js';
@@ -44,7 +45,15 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- look ---------- */
 // Every live setting; each has a Dev row.
-const LOOK = { busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2 };
+const CURVES = ['aces', 'soft', 'agx'];
+const OUTPUT_FS = `uniform sampler2D tDiffuse; uniform float uExposure; uniform int uCurve; varying vec2 vUv;
+${OUTPUT}
+void main() {
+  vec3 c = max(texture2D(tDiffuse, vUv).rgb, 0.0);
+  c = uCurve == 2 ? ouFilmAgx(c, uExposure, gl_FragCoord.xy) : uCurve == 1 ? ouFilm(c, uExposure, gl_FragCoord.xy) : ouFilmAces(c, uExposure, gl_FragCoord.xy);
+  gl_FragColor = vec4(c, 1.0);
+}`;
+const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2 };
 // The shared sky module's values: its Dev rows write here.
 const SKYV = { stars: 1, hazeD: 0.0013, hazeH: 180 };
 // A long lens faces the hero tower from across the street (Tom, 2026-12-13).
@@ -125,10 +134,9 @@ function focusAim(now) {
 
 /* ---------- Film: the shared look, on by default (Tom, 2026-12-14) ---------- */
 let film = null, filmOn = true;
-const filmTick = filmClock(30);
 try { filmOn = localStorage.getItem(`stimming.${ID}.look`) !== 'lively'; } catch { /* storage is off */ }
 const filmRow = () => ({ type: 'choice', id: 'look', label: 'Look', hint: '30 frames a second, with grain.', value: filmOn ? 'film' : 'lively', persist: true,
-  options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: v => { filmOn = v === 'film'; film?.set(filmOn ? film.look : null); filmTick.reset(); dirtyLook = true; wake(); } });
+  options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: v => { filmOn = v === 'film'; film?.set(filmOn ? film.look : null); dirtyLook = true; wake(); } });
 // A new context needs a new Film; a lost one is already dead.
 function filmMake() {
   try { film?.dispose(); } catch { /* the context is gone */ }
@@ -174,6 +182,42 @@ async function copyAll() {
   }
 }
 
+/* ---------- slow TV ---------- */
+// Left alone, the toy cuts from shot to shot; a touch gives the view back where it is.
+// k: 1 in a shot, falling to 0 after it; low: 1 with the eye at the street.
+const SHOT = { on: false, k: 0, low: 0, cut: false, t: 0, now: null, next: null, focus: 'tower' };
+const slow = slowTV({ toy: ID, el: stage,
+  onCalm: () => startCuts(), onWake: () => { endCuts(); tv.play(visible && !reduced()); air.show(visible); poke(); },
+  onSleep: () => { tv.play(false); air.show(false); } });
+function startCuts() {
+  if (!started || reduced() || SHOT.on) return;
+  const t = field.near[0];
+  t.group.updateMatrixWorld();
+  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rare: rareRooms(renderer, book.plan, t.slot) });
+  SHOT.on = true; SHOT.k = 1; SHOT.now = null; SHOT.focus = FOCUS.on;
+  wake();
+}
+function endCuts() {
+  if (!SHOT.on) return;
+  SHOT.on = false;
+  FOCUS.on = SHOT.focus;
+  HAND.home = true;
+  aim();
+}
+// Moves the shot on. The end of one is a straight cut to the next.
+function cuts(dt) {
+  if (!SHOT.on) { if (SHOT.k) { SHOT.k *= Math.exp(-dt / 0.7); SHOT.low *= Math.exp(-dt / 0.7); if (SHOT.k < 0.002) SHOT.k = SHOT.low = 0; } return; }
+  // In the run-out before sleep the last shot slows to a stop.
+  const pace = slow.state === 'settle' ? Math.max(0, 1 - slow.outMs / 15000) : 1;
+  SHOT.t += dt * pace;
+  if (!SHOT.now || SHOT.t >= SHOT.now.secs && pace === 1) { SHOT.now = SHOT.next(); SHOT.t = 0; SHOT.cut = true; }
+  const { from: a, to: b, secs, rack } = SHOT.now, u = Math.min(1, SHOT.t / secs), at = k => (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * u;
+  FOCUS.on = rack ? (u < 0.4 ? 'city' : 'tower') : 'tower';
+  CAM.y = VIEW.y = at('y'); CAM.yaw = VIEW.yaw = at('yaw'); CAM.mm = at('mm'); VIEW.span = spanOf();
+  HAND.px = VIEW.px = at('px'); HAND.py = VIEW.py = 0; VIEW.side = 0; SHOT.low = a.low ?? 0;
+  for (const k of Object.keys(SPEED)) SPEED[k] = 0;
+}
+const heroX = () => HERO.x + CAM.x + field.near[0].cx * Math.cos(field.near[0].group.rotation.y);
 const ui = initPage({ id: ID, bar: {
   settings: [focusRow(), { id: 'busy', label: 'Light changes', hint: 'How often windows turn on and off.', type: 'slider', min: 0, max: 1, step: 0.01, value: LOOK.busy, persist: true, onInput: v => { LOOK.busy = v; life?.busy(v); wake(); } }, { id: 'light', label: 'Window light', type: 'slider', min: 0.1, max: 1.5, step: 0.01, value: 1, persist: true, onInput: v => { GLASS.light = v; glassSync(); dirtyLook = true; wake(); } }],
   quality: true,
@@ -184,6 +228,8 @@ const ui = initPage({ id: ID, bar: {
     // Groups: the world, what lights it, the lens, the hand, the picture, the sound.
     { id: 'viewer', label: 'Tower model viewer', type: 'link', href: './viewer.html', group: 'Tower' },
     { id: 'roof', label: 'Roof terrace (reloads)', type: 'toggle', group: 'Tower', value: false, persist: true, onToggle: () => location.reload() },
+    { id: 'cutsNow', label: 'Slow TV', type: 'button', text: 'Start now', hint: 'Starts the cuts. A touch on the page ends them.', onClick: () => slow.jump('calm'), group: 'Slow TV' },
+    ...slow.devRows(),
     lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
     lookRow('hour', 'Hour', 0, 24, 0.05, 'Time and weather'),
     lookRow('storm', 'Rain', 0, 1, 0.01, 'Time and weather'),
@@ -225,6 +271,7 @@ const ui = initPage({ id: ID, bar: {
     camRow('pan', 'Off centre', -0.5, 0.5, 0.01, 'Hand and weight'),
     camRow('lean', 'Mouse lean (m)', 0, 20, 0.1, 'Hand and weight'),
     camRow('wobble', 'Handheld sway', 0, 2, 0.01, 'Hand and weight'),
+    { id: 'curve', label: 'Tone curve', type: 'choice', display: 'segments', value: 'aces', persist: true, group: 'Picture', options: [{ value: 'aces', label: 'ACES' }, { value: 'soft', label: 'Soft' }, { value: 'agx', label: 'AgX' }], onPick: v => { LOOK.curve = CURVES.indexOf(v); dirtyLook = true; wake(); } },
     lookRow('expo', 'Exposure', 0.3, 4, 0.01, 'Picture'),
     lookRow('bloom', 'Bloom', 0, 1.5, 0.01, 'Picture'),
     lookRow('threshold', 'Bloom threshold', 0, 4, 0.01, 'Picture'),
@@ -240,7 +287,8 @@ const ui = initPage({ id: ID, bar: {
   keys: [['tap', 'shutter'], ['hold', 'light'], ['drag', 'look'], ['scroll', 'zoom']],
   help: [['tap', 'Tap: shutter. Hold: light'], ['tap', 'Twice: party. Three times: light show'], ['drag', 'Drag: move and turn'], ['drag', 'Right-drag: shift the view'], ['drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['keys', 'Arrows: move and turn']],
 } });
-for (const k of Object.keys(LOOK)) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
+for (const k of Object.keys(LOOK)) if (k !== 'curve') LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
+LOOK.curve = Math.max(0, CURVES.indexOf(ui.setting?.('curve')?.value ?? 'aces'));
 // Stored camera rows count only in Dev; a player gets the set view.
 if (qs.has('dev')) for (const k of Object.keys(CAM)) CAM[k] = ui.setting?.(`cam.${k}`)?.value ?? CAM[k];
 readRows(ui, 'sky', SKYV);
@@ -257,6 +305,7 @@ glassSync();
 const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- three ---------- */
+let output = null;
 let renderer = null, composer = null, bloom = null, grade = null, scene = null, camera = null, sky = null, field = null, hemi = null, moon = null;
 /** @type {ReturnType<typeof makeLife> | null} */
 let life = null;
@@ -278,7 +327,6 @@ let cube = null, cubeCam = null, envDirty = true, envAt = 0;
 
 function build() {
   renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = ACESFilmicToneMapping;
   folk = makeFolk(renderer);
   book.folkU.value = folk.texture;
   renderer.domElement.addEventListener('webglcontextrestored', () => { filmMake(); folk?.dispose(); folk = makeFolk(renderer); book.folkU.value = folk.texture; envDirty = true; wake(); });
@@ -315,7 +363,9 @@ function build() {
   composer.addPass(bloom);
   grade = filmGrade(THREE, ShaderPass, { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: LOOK.grain });
   composer.addPass(grade);
-  composer.addPass(new OutputPass());
+  // The shared tone curve: ACES, then sRGB and a dither against bands.
+  output = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uCurve: { value: LOOK.curve } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: OUTPUT_FS });
+  composer.addPass(output);
   // Room interiors are drawn in a shader, so MSAA misses their edges.
   composer.addPass(new SMAAPass(1, 1));
 }
@@ -361,7 +411,8 @@ function applyLook() {
   if (day > 0.02) { moon.color.setRGB(...D.light); moon.intensity = 2.4 * D.level * day * w.sunK; moon.position.set(D.sun[0] * 500, Math.max(0.15, D.sun[1]) * 500, 320); }
   else { moon.color.set(0xb8c8ff); moon.intensity = 0.1; moon.position.set(300, 400, -500); }
   envDirty = true;
-  renderer.toneMappingExposure = LOOK.expo * (1 - 0.4 * day);
+  output.uniforms.uExposure.value = LOOK.expo * (1 - 0.4 * day);
+  output.uniforms.uCurve.value = LOOK.curve;
   bloom.strength = LOOK.bloom;
   bloom.threshold = LOOK.threshold;
   // Film brings its own grain, so the grade's grain stops.
@@ -417,21 +468,21 @@ function place(dt, snap) {
   }
   pull('px', HAND.px, CAM.ease * 0.6);
   pull('py', HAND.py, CAM.ease * 0.6);
-  pull('side', reduced() ? 0 : HAND.side, 2.2);
+  pull('side', reduced() || SHOT.on ? 0 : HAND.side, 2.2);
   camera.fov = lensFor(W / H);
   // Nothing stands between the eye and the hero: the lens cuts it away.
   camera.near = Math.max(10, CAM.dist - 62);
   camera.updateProjectionMatrix();
   const drop = CAM.rise * tall(VIEW.span, W / H) / 2, top = scanTop(), up = clamp((VIEW.y - top + 24) / 24, 0, 1),
     // At the top the eye climbs over the edge and looks down on the roof.
-    eye = Math.max(4, VIEW.y - drop * (1 - up) + 46 * up * up * (3 - 2 * up)), lean = VIEW.side * CAM.lean + VIEW.px * 0.3;
+    own = Math.max(4, VIEW.y - drop * (1 - up) + 46 * up * up * (3 - 2 * up)), eye = own + (7 - own) * SHOT.low, lean = VIEW.side * CAM.lean + VIEW.px * 0.3;
   const yaw = VIEW.yaw * DEG, w = reduced() ? 0 : CAM.wobble, t = clock;
-  const hx = HERO.x + CAM.x + field.near[0].cx * Math.cos(field.near[0].group.rotation.y);
+  const hx = heroX();
   camera.position.set(hx + Math.sin(yaw) * CAM.dist + Math.cos(yaw) * lean, Math.max(4, eye + VIEW.py * 0.3) + w * 0.2 * sway(t, 0.21, 0.47, 0.83), HERO.z + Math.cos(yaw) * CAM.dist - Math.sin(yaw) * lean);
   // The view pans with the swing from the first degree: the tower leaves the centre.
   // It comes back to the centre at the tower's far side.
   const arc = VIEW.yaw - Math.round(VIEW.yaw / 360) * 360, ramp = (p, q) => { const x = clamp((Math.abs(arc) - p) / (q - p), 0, 1); return x * x * (3 - 2 * x); };
-  const pan = Math.sign(arc) * Math.sin(Math.min(1, Math.abs(arc) / PAN[0]) * Math.PI / 2) * (1 - ramp(PAN[1], PAN[2])) * CAM.pan * VIEW.span * Math.min(1, W / H);
+  const pan = Math.sign(arc) * Math.sin(Math.min(1, Math.abs(arc) / PAN[0]) * Math.PI / 2) * (1 - ramp(PAN[1], PAN[2])) * CAM.pan * VIEW.span * Math.min(1, W / H) * (1 - SHOT.k);
   if (field.face(yaw)) envDirty = true;
   const aside = VIEW.side * CAM.lean * 0.25 + pan + VIEW.px;
   camera.lookAt(hx + Math.cos(yaw) * aside, VIEW.y + VIEW.py, HERO.z - Math.sin(yaw) * aside);
@@ -448,7 +499,7 @@ function place(dt, snap) {
   // A focus puller's hand: the plane glides in the log of the distance.
   FOCUS.aim = Math.max(20, focusAim(performance.now()));
   const to = Math.log(FOCUS.aim), from = Math.log(FOCUS.at), o = 2 / 0.7, gap = from - to, e = Math.exp(-o * dt), v = (FOCUS.speed + o * gap) * dt;
-  if (snap || reduced()) { FOCUS.at = FOCUS.aim; FOCUS.speed = 0; }
+  if (snap || reduced() || SHOT.cut) { FOCUS.at = FOCUS.aim; FOCUS.speed = 0; SHOT.cut = false; }
   else { FOCUS.speed = (FOCUS.speed - o * v) * e; FOCUS.at = Math.exp(to + (gap + v) * e); }
   // A real lens: the blur circle at infinity, as a share of the frame's height.
   const f = 36 * CAM.dist / VIEW.span / 1000, at = Math.max(20, FOCUS.at + CAM.focus);
@@ -483,14 +534,16 @@ let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
 // It runs once after a change of light, never per frame.
 function captureCity() {
   envDirty = false;
-  if (!cube) { cube = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); cubeCam = new THREE.CubeCamera(5, 12000, cube); }
+  if (!cube) { cube = new THREE.WebGLCubeRenderTarget(tierNow() === 'low' ? 512 : 1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); cubeCam = new THREE.CubeCamera(5, 12000, cube); }
   const hero = field.near[0].group, shown = hero.visible, was = U.uCam.value.clone();
   book.envK.value = 0;
   book.envU.value = book.blank;
   hero.visible = veil.visible = precip.group.visible = false;
   cubeCam.position.set(HERO.x, 55, HERO.z);
   U.uCam.value.copy(cubeCam.position);
+  sky.u.uSolid.value = 0;
   cubeCam.update(renderer, scene);
+  sky.u.uSolid.value = 1;
   U.uCam.value.copy(was);
   hero.visible = shown;
   veil.visible = precip.group.visible = true;
@@ -510,6 +563,18 @@ function render() {
   composer.render();
   filmPass();
 }
+// Film on an even beat: every second, third or fourth screen refresh.
+// A rate between two of those would hold some frames longer than others.
+const BEAT = { last: 0, gaps: [], n: 0 };
+function beat(now, fps) {
+  const gap = now - BEAT.last;
+  BEAT.last = now;
+  if (gap > 3 && gap < 60) { BEAT.gaps.push(gap); if (BEAT.gaps.length > 40) BEAT.gaps.shift(); }
+  const own = [...BEAT.gaps].sort((a, b) => a - b)[BEAT.gaps.length >> 2] ?? 16.7;
+  if (++BEAT.n < Math.max(1, Math.round(1000 / fps / own))) return false;
+  BEAT.n = 0;
+  return true;
+}
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || !started) return;
@@ -519,7 +584,7 @@ function frame(now) {
   // A swaying camera needs every frame to stay smooth.
   const gap = lively || (CAM.wobble > 0 && !reduced()) ? 0 : 1 / LOOK.fps;
   // Film holds its own rate: a frame not due draws nothing.
-  if (filmLive() ? (filmTick.fps = film.look.fps, !filmTick.due(now)) : gap && raw < gap - 0.003) { raf = requestAnimationFrame(frame); return; }
+  if (filmLive() ? !beat(now, film.look.fps) : gap && raw < gap - 0.003) { raf = requestAnimationFrame(frame); return; }
   last = now;
   // A frame's stamp can come before the wake: time never runs back.
   const dt = clamp(raw, 0, 1 / 15);
@@ -533,12 +598,13 @@ function frame(now) {
   life.tick(dt);
   creep(dt);
   hands(dt, now);
+  cuts(dt);
   const moving = place(dt);
   render();
   watch(raw, lively);
   // With reduced motion the page sleeps once nothing eases.
   // A wake inside this frame already asked for the next one.
-  if (raf) return;
+  if (raf || slow.state === 'sleep') return;
   if (!reduced() || !life.still || lively || moving) raf = requestAnimationFrame(frame);
   else setTimeout(wake, life.next * 1000);
 }
@@ -704,7 +770,7 @@ addEventListener('keydown', e => {
 
 /* ---------- life cycle ---------- */
 stage.addEventListener('contextmenu', e => e.preventDefault());
-whenVisible(stage, on => { visible = on; air.show(on); tv.play(on && !reduced()); if (on) wake(); else halt(); });
+whenVisible(stage, on => { visible = on; const live = on && slow.state !== 'sleep'; air.show(live); tv.play(live && !reduced()); if (on) wake(); else halt(); });
 onReducedChange(() => { tv.play(visible && !reduced()); poke(); });
 onQuality(() => resize());
 new ResizeObserver(() => resize()).observe(stage);
@@ -717,7 +783,7 @@ addEventListener('pagehide', () => {
   composer?.dispose();
   renderer?.dispose();
 }, { once: true });
-if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, VIEW, HAND, get camera() { return camera; }, SKYV, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, pick: windowAt, get started() { return started; } };
+if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, pick: windowAt, get started() { return started; } };
 
 mark('build');
 try {
@@ -766,6 +832,7 @@ try {
   await introDone;
   started = true;
   poke();
+  if (slow.state === 'calm') startCuts();
 } catch (err) {
   console.error(err);
   fail.removeAttribute('hidden');

@@ -815,6 +815,31 @@ vec3 rmToWorld(vec3 r) {
   w.xz = vec2(w.x * vRoomA.x - w.z * vRoomA.y, w.x * vRoomA.y + w.z * vRoomA.x);
   return w;
 }
+// The city in world direction w, sharp under a long lens.
+// The cube gives the towers, their colour and glow; alpha is 0 in open sky.
+// Where a window is wider than a pixel, a grid of panes draws it crisp.
+vec3 rmCity(vec3 w, float blur) {
+  // Radians a pixel covers.
+  float px = length(fwidth(vRoomV)) / max(length(vRoomV), 1.0);
+  float face = float(textureSize(tEnv, 0).x) * 0.64, lod = log2(max(px * face, 1.0)) + blur;
+  vec3 base = textureLod(tEnv, w, lod).rgb;
+  float fine = 1.0 - smoothstep(0.0012, 0.003, px + blur * 0.0007);
+  if (fine <= 0.0) return base;
+  vec4 wide = textureLod(tEnv, w, max(lod, 2.0));
+  float solid = smoothstep(0.45, 0.8, textureLod(tEnv, w, max(lod, 0.5)).a) * step(-0.12, w.y);
+  if (solid <= 0.0) return base;
+  vec2 g = vec2(atan(w.x, w.z), w.y / max(length(w.xz), 0.001));
+  // Each strip of city has its own floor lines and window width.
+  float strip = floor(g.x * 34.0), k = rmHash(vec2(strip, 2.7));
+  g = g / vec2(mix(0.0026, 0.0042, k), mix(0.0030, 0.0044, rmHash(vec2(strip, 5.1)))) + vec2(0.0, k * 7.0);
+  vec2 id = floor(g), q = abs(fract(g) - 0.5), aa = vec2(px / 0.0034) + 0.04 + blur * 0.15;
+  float pane = smoothstep(0.40 + aa.x, 0.40 - aa.x, q.x) * smoothstep(0.30 + aa.y, 0.30 - aa.y, q.y);
+  float h = rmHash(id + strip * 3.1), lit = step(0.66, h) * (0.5 + 1.5 * rmHash(id + 9.7));
+  vec3 tone = mix(vec3(1.12, 0.96, 0.78), vec3(0.85, 1.0, 1.25), step(0.75, rmHash(id + 4.3)));
+  // The panes hold the light the blur spread out, so the mean stays.
+  vec3 crisp = wide.rgb * (0.4 + pane * (0.25 + lit * tone * 3.4));
+  return mix(base, crisp, fine * solid);
+}
 vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room, float seed, float depth, vec2 gs, float pitch, float faceW) {
   float kind = room.x, level = kind > 0.5 ? room.w : 0.0;
   // Glass round the room, by turn from this face: front, right, back, left.
@@ -1066,7 +1091,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
   if (mf < -0.5 && (abs(n.x) > 0.5 && -q.z < side || n.z < -0.5)) {
     float yy = q.y - floorY, mull = step(0.06, abs(fract(-q.z / pitch + 0.5) - 0.5) * pitch);
     // Both corner panes are clear: the city shows straight through.
-    vec3 night = (uEnvK > 0.5 ? textureLod(tEnv, rmToWorld(d), 1.2).rgb * 0.85 : vec3(0.012, 0.016, 0.03) * (1.0 + yy * 0.3)) + alb * light * 0.05;
+    vec3 night = (uEnvK > 0.5 ? rmCity(rmToWorld(d), 0.0) * 0.85 : vec3(0.012, 0.016, 0.03) * (1.0 + yy * 0.3)) + alb * light * 0.05;
     c = mix(vec3(0.02), night, mull * step(0.12, yy) * step(yy, h - 0.1));
   }
   t = min(t, tf);
@@ -1152,10 +1177,8 @@ float rmNoise(vec2 p) {
 // Sky above, the city's lit windows at the horizon, the street below.
 vec3 rmEnv(vec3 r, vec3 sky) {
   if (uEnvK > 0.5) {
-    vec3 w = rmToWorld(r);
-    // One smooth blur for the whole pane, so no light flickers at an edge.
-    float foot = length(fwidth(vRoomV)) / max(length(vRoomV), 1.0) * 320.0;
-    return textureLod(tEnv, w, log2(max(foot, 1.0)) + 0.6 + uGlassA.y * 6.0).rgb * uGlassB.y;
+    // Fuzz is one blur for the whole pane, so no light flickers at an edge.
+    return rmCity(rmToWorld(r), uGlassA.y * 4.0) * uGlassB.y;
   }
   float up = r.y, az = atan(r.x, r.z);
   vec3 c = sky * mix(1.4, 0.35, smoothstep(0.0, 0.45, up));
@@ -1346,7 +1369,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-13';
+  mat.customProgramCacheKey = () => 'rooms-near-14';
 }
 
 /**
@@ -1370,21 +1393,26 @@ export function slabPatch(mat, uniforms) {
           float fl = floor(vSlabRoom.y + 0.5) - (vSlabUp < -0.5 ? 1.0 : 0.0);
           float k = vSlabUp < -0.5 ? 0.32 : vSlabUp > 0.5 ? 0.22 : 0.06;
           // The light eases from one room to the next along the slab.
-          float x = vSlabRoom.x - 0.5, c0 = floor(x), w = smoothstep(0.0, 1.0, fract(x));
+          // It mixes over several rooms, and round the corner too.
+          float x = vSlabRoom.x - 0.5, c0 = floor(x), sum = 0.0;
           if (fl >= 0.0 && fl < uRoomSlot.w) {
             vec3 add = vec3(0.0);
-            for (int j = 0; j < 2; j++) {
-              float c = clamp(c0 + float(j), 0.0, uRoomSlot.z - 1.0);
+            for (int j = -2; j < 4; j++) {
+              float c = clamp(c0 + float(j), 0.0, uRoomSlot.z - 1.0), far = c0 + float(j) - x, w = exp(-far * far * 0.55);
+              sum += w;
               vec4 room = rmFetch(uRoomSlot, c, fl);
               float seed = rmHash(vec2(uRoomSlot.x + c, uRoomSlot.y + fl)) * 97.0;
               float lit = room.x > 0.5 ? room.w : 0.0;
-              add += rmTint(room.x, seed) * lit * (1.0 - 0.5 * room.y) * (j == 0 ? 1.0 - w : w);
+              add += rmTint(room.x, seed) * lit * (1.0 - 0.5 * room.y) * w;
             }
-            totalEmissiveRadiance += diffuseColor.rgb * add * k;
+            add /= sum;
+            // Bounced light loses some of its colour.
+            add = mix(add, vec3(dot(add, vec3(0.3, 0.55, 0.15))) * vec3(1.1, 0.98, 0.84), 0.35);
+            totalEmissiveRadiance += diffuseColor.rgb * add * k * 0.8;
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'rooms-slab-3';
+  mat.customProgramCacheKey = () => 'rooms-slab-4';
 }
 
 /**
