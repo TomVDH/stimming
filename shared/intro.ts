@@ -555,14 +555,25 @@ function blockBox(text: HTMLElement, R: DOMRect) {
 // The layouts that wrap the lines in one column; INNER keeps the logo inside it.
 const WRAPS = ['row', 'plate', 'band', 'bleed', 'spine', 'frame', 'split', 'seal', 'bookends', 'foot', 'masthead', 'crash', 'flood', 'brick', 'eave', 'straddle', 'counter', 'letterhead', 'flag', 'pillars', 'coin', 'starboard', 'horizon', 'spread', 'tab', 'flip', 'quad', 'tape', 'teletype'], INNER = ['plate', 'spine', 'frame', 'bookends', 'foot', 'masthead', 'flood', 'eave', 'flag', 'coin', 'starboard', 'spread', 'tab', 'tape', 'teletype'];
 // ROLL is the one public rotation; a new layout joins it only on Tom's word.
-// The layout roll (Tom, 2026-12-14): five days, to the end of 19 December, local time.
+// One layout a day, in this order, from 14 December, local time; every toy shows the same one.
 // The keepers (Tom, 2026-12-14): "plate is a favourite", "archive the rest for now".
-const ROLL = ['plate', 'bleed', 'flood', 'foot', 'monument', 'crash', 'eave', 'counter', 'starboard', 'seal'];
-// The tester shows the keepers only; an archived layout still opens by address.
+const ROLL = ['plate', 'bleed', 'foot', 'monument', 'crash', 'eave', 'counter', 'starboard', 'seal'];
+// The tester steps the keepers only; its menu lists the archive apart.
 const KEEP = ['stack', ...ROLL];
+// Off for now (Tom, 2026-12-14): out of the rotation, apart from the archive in the tester.
+const OFF = ['flood'];
+const ROLL_START = Date.UTC(2026, 11, 14);
+// The day's layout: the visitor's own date picks it.
+const dayLayout = (d = new Date()) => {
+    const days = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - ROLL_START) / 864e5);
+    return ROLL[((days % ROLL.length) + ROLL.length) % ROLL.length];
+};
+// The shortlists for the flash and the background (Tom, 2026-12-14).
+const FX_SHORT = ['shutter'], BG_SHORT = ['none', 'wash', 'corner'], BG_RARE = ['steps'];
 // The background roll: none, wash or corner alike; steps one load in ten.
 const rollBg = () => (Math.random() < 0.1 ? 'steps' : ['', 'wash', 'corner'][Math.floor(Math.random() * 3)]);
-const ROLL_UNTIL = new Date(2026, 11, 20).getTime();
+// The rotation has no end date; a date here brings the old column back after it.
+const ROLL_UNTIL = Infinity;
 // The layout groups (Tom, 2026-12-14); a highlight layout also sits in one of the other two.
 const GROUPS: Record<string, string[]> = {
     highlight: ['band', 'bleed', 'split', 'seal', 'spine', 'masthead', 'crash', 'flood', 'eave', 'straddle', 'letterhead', 'flag', 'pillars', 'board', 'horizon', 'tab', 'tape', 'quad'],
@@ -973,7 +984,7 @@ const ENTRY: Record<string, (c: Entry) => Promise<void>> = {
 };
 function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean) {
     const fab = GROUPS.fabled, order = ['stack', ...new Set([...GROUPS.trad, ...GROUPS.centre.filter(n => !fab.includes(n)), ...GROUPS.off.filter(n => !fab.includes(n)), ...fab])].filter(n => KEEP.includes(n));
-    const group = fab.includes(layout) ? 'fabled' : GROUPS.trad.includes(layout) ? 'trad' : GROUPS.off.includes(layout) ? 'off centre' : GROUPS.centre.includes(layout) ? 'centre' : 'old column';
+    const group = OFF.includes(layout) ? 'off for now' : !KEEP.includes(layout || 'stack') ? 'archive' : fab.includes(layout) ? 'fabled' : GROUPS.trad.includes(layout) ? 'trad' : GROUPS.off.includes(layout) ? 'off centre' : GROUPS.centre.includes(layout) ? 'centre' : 'old column';
     const bar = Object.assign(document.createElement('div'), { className: 'intro-test' });
     bar.innerHTML = '<span><button data-t="-1" aria-label="Previous toy">&#9666;</button><b data-toy></b><button data-t="1" aria-label="Next toy">&#9656;</button></span>'
         + '<button data-pick aria-expanded="false" aria-label="Pick a layout"><span data-lay></span> <i></i> &#9662;</button>'
@@ -995,7 +1006,7 @@ function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean)
     put('i', group);
     const fx = entryFlash() || 'pop', fxs = ['pop', ...FLASHES];
     put('[data-fx]', `flash ${fx}`);
-    const bgNow = introBg() || 'none', bgs = ['none', ...BGS];
+    const bgNow = introBg() || 'none', bgs = [...BG_SHORT, ...BG_RARE, ...BGS.filter(n => !BG_SHORT.includes(n) && !BG_RARE.includes(n))];
     put('[data-bg]', `bg ${bgNow}`);
     // Text: the lines match the icon flash.
     const matched = new URLSearchParams(location.search).get('introtext') !== 'base';
@@ -1031,9 +1042,13 @@ function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean)
     const step = (list: string[], cur: string, d: number) => list[(Math.max(list.indexOf(cur), d > 0 ? -1 : 0) + d + list.length) % list.length] || cur;
     // The picker: every layout as a thumb, by group; it sits outside the intro.
     // A thumb is an intro of its own, so the page's layout rules must not reach it.
-    const only = (n: string) => !fab.includes(n) && !GROUPS.trad.includes(n);
-    const laySets = ([['Old column', ['stack']], ['Trad', GROUPS.trad], ['Centre', GROUPS.centre.filter(only)], ['Off centre', GROUPS.off.filter(only)], ['Fabled', fab]] as [string, string[]][])
-        .map(([label, names]): [string, string[]] => [label, names.filter(n => KEEP.includes(n))]).filter(([, names]) => names.length);
+    // Each menu shows Tom's shortlist first, then the archive.
+    const archive = (all: string[], ...lists: string[][]) => [...new Set(all)].filter(n => !lists.flat().includes(n));
+    const menus: Record<string, [string, string[]][]> = {
+        lay: [['Shortlist', KEEP], ['Off for now', OFF], ['Archive', archive([...GROUPS.trad, ...GROUPS.centre, ...GROUPS.off, ...fab], KEEP, OFF)]],
+        fx: [['Shortlist', FX_SHORT], ['Archive', archive(fxs, FX_SHORT)]],
+        bg: [['Shortlist', BG_SHORT], ['Rare, one load in ten', BG_RARE], ['Archive', archive(bgs, BG_SHORT, BG_RARE)]],
+    };
     let panel: HTMLElement | null = null, kind = '';
     const pickBtn = bar.querySelector<HTMLElement>('[data-pick]')!;
     // lay: layouts as thumbs. bg: this layout on each background. fx: names only.
@@ -1045,7 +1060,7 @@ function testStrip(root: HTMLElement, id: string, layout: string, bare: boolean)
         pickBtn.setAttribute('aria-expanded', String(kind === 'lay'));
         if (!open)
             return;
-        const sets: [string, string[]][] = want === 'lay' ? laySets : want === 'fx' ? [['Flash', fxs]] : [['Background', bgs]];
+        const sets = menus[want];
         const cur = want === 'lay' ? layout || 'stack' : want === 'fx' ? fx : bgNow;
         const box = panel = Object.assign(document.createElement('div'), { className: 'intro-pick' });
         const todo: [string, HTMLElement][] = [];
@@ -1389,11 +1404,11 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     const tryLayout = pool ? pool[Math.floor(Math.random() * pool.length)] : asked;
     // ?introbare drops the translation lines: the Dutch name, its IPA, the Dutch motto.
     const bare = new URLSearchParams(location.search).has('introbare');
-    // Signal rolls one layout a load until ROLL_UNTIL; then the old column returns.
+    // Signal shows the day's layout until ROLL_UNTIL; then the old column returns.
     const rolls = variety === 'signal' && Date.now() < ROLL_UNTIL;
     if (variety === 'signal' && !rolls && !tryLayout)
         V.reveal = undefined;
-    const rolled = rolls ? ROLL[Math.floor(Math.random() * ROLL.length)] : '';
+    const rolled = rolls ? dayLayout() : '';
     const layout = tryLayout === 'stack' ? '' : (tryLayout || rolled || V.layout || '');
     if (layout)
         root.dataset.layout = layout;
