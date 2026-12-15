@@ -119,8 +119,8 @@ const lookRow = (id, label, min, max, step, group) => ({
 });
 /* ---------- focus ---------- */
 // What the lens holds sharp; the focus travels there.
-const FOCUS = { on: 'tower', at: CAM.dist, speed: 0, aim: CAM.dist, next: 0 };
-const focusRow = () => ({ type: 'choice', id: 'focusOn', label: 'Focus', value: 'tower', persist: true,
+const FOCUS = { on: 'tower', at: CAM.dist, speed: 0, aim: CAM.dist, next: 0, centre: null, centreAt: 0 };
+const focusRow = () => ({ type: 'choice', id: 'focusOn', label: 'Focus', value: 'tower',
   options: [{ value: 'tower', label: 'Tower' }, { value: 'near', label: 'Neighbour' }, { value: 'far', label: 'Far towers' }, { value: 'city', label: 'City' }, { value: 'point', label: 'Pointer' }, { value: 'all', label: 'All sharp' }],
   onPick: v => { FOCUS.on = v; poke(); } });
 const depthOf = v => (v.x - camera.position.x) * AHEAD.x + (v.y - camera.position.y) * AHEAD.y + (v.z - camera.position.z) * AHEAD.z;
@@ -142,7 +142,14 @@ function focusAim(now) {
     const hit = ray.intersectObjects(field.pickables, false)[0];
     return hit ? depthOf(hit.point) : CAM.dist + 1500;
   }
-  return depthOf(field.near[0].group.position) - 10;
+  // The tower: the face at the middle of the picture, read five times a second; the tower's own middle if the ray misses.
+  if (now >= FOCUS.centreAt) {
+    FOCUS.centreAt = now + 200;
+    ray.setFromCamera(CENTRE, camera);
+    const hit = ray.intersectObjects(field.pickables, false)[0];
+    FOCUS.centre = hit ? depthOf(hit.point) : null;
+  }
+  return FOCUS.centre ?? depthOf(field.near[0].group.position) - 10;
 }
 
 /* ---------- Film: the shared look, off by default (Tom, 2026-12-15: it brought moire) ---------- */
@@ -201,6 +208,7 @@ async function copyAll() {
 const SHOT = { on: false, k: 0, low: 0, cut: false, t: 0, now: null, next: null, focus: 'tower' };
 // A press in slow TV works a window; the cuts go on.
 // Only a long, hard drag shakes the view loose: `pull` is that effort in pixels.
+const HANDOVER = { until: 0 };
 const TUG = { pull: 0, x: 0, y: 0, loose: 550 };
 const inCuts = e => SHOT.on && slow.state === 'calm' && (e.target === stage || e.target === renderer?.domElement);
 // These run before slow TV's own listeners, so it never sees the press.
@@ -229,8 +237,19 @@ addEventListener('pointermove', e => {
   slow.touch();
 }, { capture: true, passive: true });
 addEventListener('wheel', e => { if (inCuts(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true, passive: false });
+// The bar and its sheets never break off the opening: a visitor can open Settings while it plays.
+// These run before slow TV's own listeners; they only note the moment, so the bar still gets its click.
+let chromeAt = -1e9;
+const onChrome = e => {
+  const el = e.target;
+  if (!(el instanceof Element)) return false;
+  return e.type === 'keydown' ? !!el.closest('.stim-bar, .sg-bar, .sg-sheet, input, select, textarea, button, [role="dialog"]') : !stage.contains(el);
+};
+for (const t of ['pointerdown', 'keydown', 'wheel', 'pointermove']) addEventListener(t, e => { if (onChrome(e)) chromeAt = performance.now(); }, { capture: true, passive: true });
 const slow = slowTV({ toy: ID, el: stage,
-  onCalm: () => startCuts(), onWake: () => { endCuts(); tv.play(visible && !reduced()); air.show(visible); poke(); },
+  onCalm: () => startCuts(), onWake: () => {
+    if (SHOT.on && SHOT.now?.kind === 'opening' && performance.now() - chromeAt < 40) { queueMicrotask(() => slow.jump('calm')); return; }
+    endCuts(); tv.play(visible && !reduced()); air.show(visible); poke(); },
   onSleep: () => { tv.play(false); air.show(false); } });
 // The toy's name shows once, halfway through the opening.
 const word = document.getElementById('word');
@@ -254,6 +273,10 @@ function endCuts() {
   if (!SHOT.on) return;
   SHOT.on = false;
   SHOT.now?.restore?.();
+  // The name leaves quickly, and the view takes its time giving itself over to the hand.
+  word.style.transition = 'opacity 0.35s ease';
+  setTimeout(() => { word.style.transition = ''; }, 500);
+  HANDOVER.until = performance.now() + 2400;
   word.classList.remove('on');
   dip.classList.remove('on');
   TUG.x = TUG.y = TUG.pull = 0;
@@ -408,8 +431,8 @@ const ui = initPage({ id: ID, bar: {
     mixRow('roof', 'Rooftop rumble'),
     mixRow('concert', 'Distant concert'),
   ],
-  keys: [['tap', 'shutter'], ['hold', 'light'], ['drag', 'look'], ['scroll', 'zoom']],
-  help: [['tap', 'Tap: shutter. Hold: light'], ['tap', 'Twice: party. Three times: light show'], ['drag', 'Drag: move and turn'], ['drag', 'Right-drag: shift the view'], ['drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['keys', 'Arrows: move and turn'], [matchMedia('(pointer: coarse)').matches ? 'tap' : 'i i', 'Read the article']],
+  keys: [['click', 'shutter'], ['hold', 'light'], ['double-click', 'party'], ['drag', 'look'], ['right-drag', 'shift'], ['scroll', 'zoom']],
+  help: [['click', 'Click: shutter'], ['hold', 'Hold: light'], ['double-click', 'Twice: party. Three times: light show'], ['drag', 'Drag: move and turn'], ['right-drag', 'Right-drag: shift the view'], ['shift + drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['arrows', 'Arrows: move and turn'], [matchMedia('(pointer: coarse)').matches ? 'tap' : 'i i', 'Read the article']],
 } });
 for (const k of Object.keys(LOOK)) if (k !== 'curve') LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 LOOK.curve = Math.max(0, CURVES.indexOf(ui.setting?.('curve')?.value ?? 'aces'));
@@ -613,7 +636,7 @@ function place(dt, snap) {
     SPEED[key] = (SPEED[key] - o * v) * e;
     VIEW[key] = to + (off + v) * e;
   };
-  const slowly = NOTE.on ? NOTE.ease : CAM.ease;
+  const slowly = NOTE.on ? NOTE.ease : performance.now() < HANDOVER.until ? Math.max(CAM.ease, 1.5) : CAM.ease;
   pull('y', CAM.y, slowly);
   // Under the hand the swing follows closely; let go, it settles with weight.
   pull('yaw', CAM.yaw, slowly * (stroke && stroke.kind !== 'tap' ? 0.35 : 0.75));
@@ -812,7 +835,7 @@ function poke() { lastInput = performance.now(); wake(); }
 function halt() { cancelAnimationFrame(raf); raf = 0; }
 
 /* ---------- input ---------- */
-const ray = new THREE.Raycaster(), NDC = new THREE.Vector2();
+const ray = new THREE.Raycaster(), NDC = new THREE.Vector2(), CENTRE = new THREE.Vector2(0, 0);
 // Metres of tower per screen pixel at the hero's face.
 const perPixel = () => 2 * CAM.dist * Math.tan(camera.fov * Math.PI / 360) / H;
 function windowAt(x, y) {

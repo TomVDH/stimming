@@ -59,6 +59,8 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Gesture | Does |
 |---|---|
 | Click or tap | Tap works a window's shutters; hold lights the room at full; twice starts a party, three times a light show |
+| Bar | Opening Settings or any bar control does not break off the opening cut; a drag, a key or the wheel on the picture does, and the view then eases over to the hand for about two seconds while the name fades out in a third of a second |
+| Focus | Tower by default, not stored between visits; it reads the face at the middle of the picture five times a second |
 | Drag | Moves and turns the view; right-drag shifts it, the picture following the hand; Shift-drag sends a wave of lights; in slow TV a drag of about 550 px takes the view |
 | Nudge | One line, with the hold glyph: "Long press on an apartment to turn the lights on" (`toys.json`) |
 | Keys | Up and Down move one floor, Page keys ten, Home and End to the ends, Left and Right turn 5 degrees, `I` twice opens the article |
