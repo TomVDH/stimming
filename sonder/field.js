@@ -125,7 +125,7 @@ export function dressTower(t, U, keep, book, life) {
   book.setPlan(slot, t.plans);
   life.add(slot, windowsOf(t.faces), (f, c) => t.plans[(f * t.cols + c) * 4 + 3] % 1024);
   for (const f of t.faces) {
-    roomPatch(f.mesh.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen));
+    roomPatch(f.mesh.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen, ((Math.round(f.rotY / (Math.PI / 2)) % 4) + 4) % 4));
   }
   // Each tower's slabs take light from its own rooms.
   const slabs = t.group.getObjectByName('slabs');

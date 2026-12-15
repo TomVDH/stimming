@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T07:57:49Z
-updated_at: 2026-12-15T02:57:53Z
+updated_at: 2026-12-15T03:03:06Z
 parent: stimming-msj1
 ---
 
@@ -23,3 +23,5 @@ After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder
 - [x] 3D furniture sets in each room box: TV rooms, kitchens, bedrooms, living, dining, study; plants; contact shadows
 - [x] TVs play eight toy loops, hop channels, crop and mirror per set, and light the room
 - [x] Side walls on the building edge render as the next face's glass
+
+- [x] Each room has its own frame: every face sees the same layout; wall pieces (TV, wardrobe, armchair) never stand on a glass side
