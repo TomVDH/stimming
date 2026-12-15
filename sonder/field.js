@@ -50,7 +50,7 @@ const SLICES = 16;
 /** The far field per tier: near towers shown, far towers shown. */
 export const TIERS = { high: [4, 210], medium: [4, 135], low: [2, 70] };
 
-// Red aircraft lights: all swell and fade on one slow beat.
+// Red aircraft lights: a slow, deep swell with a wide halo; they never go out.
 const BEACON_VS = /* glsl */`
 attribute float aBeat;
 uniform float uRoomT, uHazeD;
@@ -58,16 +58,16 @@ varying float vK;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(5200.0 / -mv.z, 5.0, 34.0);
+  gl_PointSize = clamp(9000.0 / -mv.z, 8.0, 56.0);
   // The beat rolls outward, so the far city answers late.
-  float b = 0.5 + 0.5 * sin(uRoomT * 1.05 - aBeat);
-  vK = b * b * b * exp(mv.z * uHazeD * 0.6);
+  float b = 0.5 + 0.5 * sin(uRoomT * 0.42 - aBeat);
+  vK = (0.1 + 0.9 * b * b * b * b) * exp(mv.z * uHazeD * 0.6);
 }`;
 const BEACON_FS = /* glsl */`
 varying float vK;
 void main() {
   float r = length(gl_PointCoord - 0.5) * 2.0;
-  float a = (1.0 - smoothstep(0.12, 0.22, r)) * 4.0 + 0.35 * pow(max(1.0 - r, 0.0), 2.5);
+  float a = (1.0 - smoothstep(0.07, 0.15, r)) * 2.6 + 0.9 * pow(max(1.0 - r, 0.0), 2.2);
   gl_FragColor = vec4(vec3(1.0, 0.05, 0.025) * a * vK, 1.0);
 }`;
 const FAR_VS = /* glsl */`

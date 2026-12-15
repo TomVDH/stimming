@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T08:10:47Z
+updated_at: 2026-12-15T08:12:43Z
 parent: stimming-msj1
 ---
 
@@ -56,3 +56,6 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 
 - [x] Outside PBR: concrete roughness spread about twice as wide, a broad wear term, and a stronger bump with a slow undulation on slabs and walls (surfacePatch sf4). Needs Tom's eye; no real edge bevel (no edge data in the mesh)
+
+
+- [x] Roof lamps: the light pool on the wall falls off in 44 fine steps (no bands), softer glint. Red aircraft lights: beat slowed to about 15 s, deeper swell that never goes out, wider halo. Not seen in the pane; needs Tom's eye
