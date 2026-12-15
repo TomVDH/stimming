@@ -20,7 +20,7 @@ import { moduleRows, readRows } from '../shared/devrows.js';
 import { makeFilm } from '../shared/film-gl.js';
 import { filmClock } from '../shared/film.js';
 import { filmRows } from '../shared/film-dev.js';
-import { makeRoomBook } from '../shared/megacity/near/rooms.js';
+import { makeRoomBook, GLASS, glassSync } from '../shared/megacity/near/rooms.js';
 import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
 import { pickWindow, gestureOf } from './pick.js';
@@ -56,6 +56,10 @@ try { const v = localStorage.getItem(NIGHT_KEY); if (v && v in NIGHTS) LOOK.nigh
 const camRow = (id, label, min, max, step, group) => ({
   id: `cam.${id}`, label, type: 'slider', min, max, step, value: CAM[id], persist: true, ...(group ? { group } : {}),
   onInput: v => { CAM[id] = v; aim(); wake(); },
+});
+const glassRow = (id, label, min, max, step, group) => ({
+  id: `glass.${id}`, label, type: 'slider', min, max, step, value: GLASS[id], persist: true, ...(group ? { group } : {}),
+  onInput: v => { GLASS[id] = v; glassSync(); wake(); },
 });
 const lookRow = (id, label, min, max, step, group) => ({
   id, label, type: 'slider', min, max, step, value: LOOK[id], persist: true, ...(group ? { group } : {}),
@@ -111,15 +115,23 @@ const ui = initPage({ id: ID, silent: true, bar: {
     camRow('yaw', 'Angle', -YAW_MAX, YAW_MAX, 0.5),
     camRow('ease', 'Ease (s)', 0.05, 1.5, 0.01),
     camRow('wobble', 'Wobble', 0, 2, 0.01),
+    glassRow('shine', 'Shine', 0, 4, 0.01, 'Glass'),
+    glassRow('fuzz', 'Fuzziness', 0, 1, 0.01),
+    glassRow('ghost', 'Double pane', 0, 1, 0.01),
+    glassRow('lean', 'Pane lean', 0, 4, 0.01),
+    glassRow('dust', 'Dust', 0, 1, 0.01),
+    glassRow('city', 'Mirrored city', 0, 3, 0.01),
     ...moduleRows('sky', SKYV, () => { dirtyLook = true; wake(); }, { only: ['stars', 'hazeD', 'hazeH'], range: { hazeD: [0, 0.004, 0.00005], hazeH: [20, 600, 1] } }),
   ],
   keys: [['tap', 'light'], ['drag', 'wave']],
-  help: [['tap', 'Tap a window: light on, blind down, light off'], ['drag', 'Drag along a floor: a wave of lights'], ['drag', 'Drag the sky: turn the view a little'], ['keys', 'Arrows move the window cursor; Space taps']],
+  help: [['tap', 'Tap a window: light on, blind down, light off'], ['drag', 'Drag along a floor: a wave of lights'], ['drag', 'Shift-drag or right-drag: turn round the tower'], ['keys', 'Arrows move the window cursor; Space taps']],
 } });
 for (const k of Object.keys(LOOK)) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 // Stored camera rows count only in Dev; a player gets the set view.
 if (qs.has('dev')) for (const k of Object.keys(CAM)) CAM[k] = ui.setting?.(`cam.${k}`)?.value ?? CAM[k];
 readRows(ui, 'sky', SKYV);
+for (const k of Object.keys(GLASS)) GLASS[k] = ui.setting?.(`glass.${k}`)?.value ?? GLASS[k];
+glassSync();
 const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- three ---------- */

@@ -5,6 +5,19 @@
 // A tower takes one slot: its faces lie side by side, floors run up.
 import { DataTexture, RGBAFormat, UnsignedByteType, NearestFilter, LinearMipmapLinearFilter, Box2, Vector2 } from 'three';
 
+/**
+ * The glass look, one set for every near tower. Dev rows write here.
+ * shine: mirror strength; fuzz: blur of what it mirrors; ghost: the second pane;
+ * lean: how far panes tilt; dust: dull spots; city: the mirrored windows' light.
+ */
+export const GLASS = { shine: 1, fuzz: 0.2, ghost: 0.25, lean: 1, dust: 0.3, city: 1 };
+const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1] } };
+/** Copies GLASS into the shader uniforms. Call after a change. */
+export function glassSync() {
+  glassU.uGlassA.value = [GLASS.shine, GLASS.fuzz, GLASS.ghost, GLASS.lean];
+  glassU.uGlassB.value = [GLASS.dust, GLASS.city];
+}
+
 /** The kinds of light in a room. */
 export const KIND = Object.freeze({ dark: 0, warm: 1, cool: 2, tv: 3 });
 
@@ -181,30 +194,142 @@ ${ROOM_COMMON}
 varying vec3 vRoomP, vRoomV;
 // A box: 1 inside the rectangle lo to hi.
 float rmBox(vec2 p, vec2 lo, vec2 hi) { return step(lo.x, p.x) * step(p.x, hi.x) * step(lo.y, p.y) * step(p.y, hi.y); }
-// One furniture shape, in the room's own metres: u across, v up.
-float rmFurniture(vec2 p, float kind) {
-  if (kind < 0.2) {
-    // A sofa: the back, and an arm at each end.
-    return max(rmBox(p, vec2(-0.75, 0.0), vec2(0.75, 0.85)), rmBox(vec2(abs(p.x), p.y), vec2(0.75, 0.0), vec2(0.95, 0.62)));
+float rmDisc(vec2 p, vec2 c, float r) { return step(length(p - c), r); }
+// Paints a part over the prop: mask, material, glow.
+void rmPut(inout vec3 r, float m, float mat, float g) { if (m > 0.5) r = vec3(1.0, mat, g); }
+// One prop's silhouette, in metres: u across, v up from the floor.
+// Materials: 0 fabric, 1 wood, 2 leaves, 3 dark metal, 4 white, 5 books and paint.
+// Glow: 1 a screen, 2 a TV, 3 an aquarium.
+vec3 rmProp(vec2 p, float id) {
+  vec3 r = vec3(0.0);
+  vec2 a = vec2(abs(p.x), p.y);
+  if (id < 0.5) {
+    // Sofa.
+    rmPut(r, rmBox(p, vec2(-0.85, 0.0), vec2(0.85, 0.82)), 0.0, 0.0);
+    rmPut(r, rmBox(a, vec2(0.85, 0.0), vec2(1.0, 0.6)), 0.0, 0.0);
+  } else if (id < 1.5) {
+    // Sectional with a low chaise end.
+    rmPut(r, rmBox(p, vec2(-1.4, 0.0), vec2(1.1, 0.42)), 0.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.4, 0.42), vec2(1.1, 0.8)), 0.0, 0.0);
+    rmPut(r, rmBox(p, vec2(1.1, 0.0), vec2(1.25, 0.6)), 0.0, 0.0);
+  } else if (id < 2.5) {
+    // Armchair and a side table.
+    rmPut(r, rmBox(p, vec2(-0.6, 0.0), vec2(0.1, 0.5)), 0.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.55, 0.5), vec2(0.05, 1.0)), 0.0, 0.0);
+    rmPut(r, rmBox(p, vec2(0.35, 0.5), vec2(0.8, 0.56)), 1.0, 0.0);
+    rmPut(r, rmBox(p, vec2(0.55, 0.0), vec2(0.6, 0.5)), 1.0, 0.0);
+  } else if (id < 3.5) {
+    // Bed: white bedding, a wooden headboard.
+    rmPut(r, rmBox(p, vec2(-1.0, 0.0), vec2(1.0, 0.55)), 4.0, 0.0);
+    rmPut(r, rmBox(p, vec2(0.9, 0.0), vec2(1.05, 1.1)), 1.0, 0.0);
+  } else if (id < 4.5) {
+    // Bunk bed with a ladder.
+    rmPut(r, rmBox(a, vec2(0.95, 0.0), vec2(1.02, 1.75)), 1.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-1.0, 0.25), vec2(1.0, 0.45)), 0.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-1.0, 1.2), vec2(1.0, 1.4)), 0.0, 0.0);
+    rmPut(r, rmBox(vec2(p.x, fract(p.y / 0.3) * 0.3), vec2(-0.75, 0.0), vec2(-0.45, 0.04)) * step(p.y, 1.5), 1.0, 0.0);
+  } else if (id < 5.5) {
+    // Desk and a lit screen.
+    rmPut(r, rmBox(p, vec2(-0.7, 0.72), vec2(0.7, 0.76)), 1.0, 0.0);
+    rmPut(r, rmBox(a, vec2(0.65, 0.0), vec2(0.7, 0.72)), 1.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.03, 0.76), vec2(0.03, 0.95)), 3.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.3, 0.95), vec2(0.3, 1.3)), 3.0, 1.0);
+  } else if (id < 6.5) {
+    // Dining table and two chairs.
+    rmPut(r, rmBox(p, vec2(-0.8, 0.72), vec2(0.8, 0.77)), 1.0, 0.0);
+    rmPut(r, rmBox(a, vec2(0.7, 0.0), vec2(0.75, 0.72)), 1.0, 0.0);
+    rmPut(r, rmBox(a, vec2(0.85, 0.45), vec2(1.25, 0.5)), 1.0, 0.0);
+    rmPut(r, rmBox(a, vec2(1.2, 0.0), vec2(1.25, 0.95)), 1.0, 0.0);
+    rmPut(r, rmBox(a, vec2(0.88, 0.0), vec2(0.91, 0.45)), 1.0, 0.0);
+  } else if (id < 7.5) {
+    // Kitchen island and two stools.
+    rmPut(r, rmBox(p, vec2(-1.0, 0.0), vec2(1.0, 0.92)), 1.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-1.05, 0.92), vec2(1.05, 0.97)), 4.0, 0.0);
+    rmPut(r, rmBox(vec2(abs(a.x - 0.5), p.y), vec2(0.0, 0.68), vec2(0.18, 0.74)), 3.0, 0.0);
+    rmPut(r, rmBox(vec2(abs(a.x - 0.5), p.y), vec2(0.0, 0.0), vec2(0.02, 0.68)), 3.0, 0.0);
+  } else if (id < 8.5) {
+    // Bookshelf: books of many colours, some rows half full.
+    rmPut(r, rmBox(p, vec2(-0.5, 0.0), vec2(0.5, 1.9)), 1.0, 0.0);
+    float row = floor(p.y / 0.38), fy = fract(p.y / 0.38), bk = floor(p.x / 0.06);
+    float hb = rmHash(vec2(bk, row));
+    if (abs(p.x) < 0.45 && fy > 0.1 && p.y < 1.85) r = fy < 0.35 + 0.55 * hb && hb > 0.15 ? vec3(1.0, 5.0 + hb * 0.9, 0.0) : vec3(0.0);
+  } else if (id < 9.5) {
+    // Plant rack: metal shelves full of plants.
+    rmPut(r, rmBox(a, vec2(0.56, 0.0), vec2(0.6, 1.6)), 3.0, 0.0);
+    for (int k = 0; k < 3; k++) {
+      float y = 0.4 + 0.45 * float(k);
+      rmPut(r, rmBox(p, vec2(-0.6, y - 0.03), vec2(0.6, y)), 3.0, 0.0);
+      rmPut(r, max(max(rmDisc(p, vec2(-0.35, y + 0.14), 0.14), rmDisc(p, vec2(0.02, y + 0.17), 0.16)), rmDisc(p, vec2(0.36, y + 0.12), 0.12)), 2.0, 0.0);
+    }
+  } else if (id < 10.5) {
+    // A tall plant in a pot.
+    rmPut(r, rmBox(p, vec2(-0.02, 0.4), vec2(0.02, 1.0)), 1.0, 0.0);
+    rmPut(r, max(max(rmDisc(p, vec2(-0.2, 1.1), 0.22), rmDisc(p, vec2(0.15, 1.3), 0.25)), max(rmDisc(p, vec2(0.0, 1.6), 0.2), rmDisc(p, vec2(0.25, 0.95), 0.15))), 2.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.2, 0.0), vec2(0.2, 0.4)), 1.0, 0.0);
+  } else if (id < 11.5) {
+    // Wardrobe with two doors.
+    rmPut(r, rmBox(p, vec2(-0.8, 0.0), vec2(0.8, 2.1)), 1.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.01, 0.05), vec2(0.01, 2.05)), 3.0, 0.0);
+    rmPut(r, rmBox(a, vec2(0.05, 1.0), vec2(0.07, 1.2)), 3.0, 0.0);
+  } else if (id < 12.5) {
+    // TV console and the screen.
+    rmPut(r, rmBox(p, vec2(-0.9, 0.0), vec2(0.9, 0.45)), 1.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.65, 0.75), vec2(0.65, 1.48)), 3.0, 2.0);
+    rmPut(r, rmBox(p, vec2(-0.04, 0.45), vec2(0.04, 0.75)), 3.0, 0.0);
+  } else if (id < 13.5) {
+    // Upright piano and its bench.
+    rmPut(r, rmBox(p, vec2(-0.75, 0.0), vec2(0.75, 1.25)), 3.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.7, 0.7), vec2(0.7, 0.76)), 4.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.35, 0.0), vec2(0.35, 0.48)), 3.0, 0.0);
+  } else if (id < 14.5) {
+    // Exercise bike.
+    rmPut(r, rmBox(p, vec2(-0.5, 0.0), vec2(0.5, 0.06)), 3.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.2, 0.0), vec2(-0.14, 0.9)), 3.0, 0.0);
+    rmPut(r, rmBox(p, vec2(0.28, 0.3), vec2(0.32, 1.0)), 3.0, 0.0);
+    rmPut(r, step(abs(length(p - vec2(0.3, 0.35)) - 0.22), 0.04), 3.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.3, 0.9), vec2(-0.05, 0.96)), 3.0, 0.0);
+    rmPut(r, rmBox(p, vec2(0.25, 1.0), vec2(0.45, 1.05)), 3.0, 0.0);
+  } else if (id < 15.5) {
+    // Easel with a painting.
+    float w = 0.3 * (1.0 - p.y / 1.8);
+    rmPut(r, step(abs(a.x - w), 0.02) * step(p.y, 1.8), 1.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.4, 0.8), vec2(0.4, 1.5)), 5.0 + rmHash(floor(p * 4.0)) * 0.9, 0.0);
+  } else if (id < 16.5) {
+    // Aquarium on a stand.
+    rmPut(r, rmBox(p, vec2(-0.6, 0.0), vec2(0.6, 0.7)), 1.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.6, 0.7), vec2(0.6, 1.2)), 3.0, 3.0);
+  } else if (id < 17.5) {
+    // Crib with bars.
+    rmPut(r, rmBox(a, vec2(0.68, 0.0), vec2(0.72, 0.95)), 4.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.7, 0.9), vec2(0.7, 0.95)), 4.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.7, 0.3), vec2(0.7, 0.35)), 4.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.7, 0.35), vec2(0.7, 0.9)) * step(fract(p.x / 0.1), 0.25), 4.0, 0.0);
+  } else if (id < 18.5) {
+    // Drum kit.
+    rmPut(r, rmBox(p, vec2(-0.52, 0.0), vec2(-0.49, 1.1)), 3.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-0.75, 1.1), vec2(-0.25, 1.12)), 3.0, 0.0);
+    rmPut(r, rmDisc(p, vec2(0.55, 0.55), 0.15), 3.0, 0.0);
+    rmPut(r, max(rmDisc(p, vec2(-0.22, 0.75), 0.12), rmDisc(p, vec2(0.2, 0.78), 0.12)), 3.0, 0.0);
+    rmPut(r, rmDisc(p, vec2(0.0, 0.3), 0.3), 4.0, 0.0);
+  } else {
+    // Kitchen counter, cupboards above.
+    rmPut(r, rmBox(p, vec2(-1.3, 0.0), vec2(1.3, 0.9)), 4.0, 0.0);
+    rmPut(r, rmBox(p, vec2(-1.3, 1.45), vec2(1.3, 2.1)), 4.0, 0.0);
+    rmPut(r, rmBox(vec2(fract(p.x / 0.6 + 0.5), p.y), vec2(0.49, 0.05), vec2(0.51, 0.85)) * rmBox(p, vec2(-1.3, 0.0), vec2(1.3, 0.9)), 3.0, 0.0);
   }
-  if (kind < 0.4) {
-    // A shelf with gaps between its boards.
-    float s = rmBox(p, vec2(0.2, 0.0), vec2(1.0, 1.9));
-    float gap = rmBox(vec2(p.x, fract(p.y / 0.42)), vec2(0.26, 0.1), vec2(0.94, 0.85));
-    return s * (1.0 - gap * 0.75);
+  return r;
+}
+// A prop material's colour; f picks a fabric or a book colour.
+vec3 rmMat(float mat, float f) {
+  if (mat > 4.5) {
+    float h = fract(mat);
+    return h < 0.2 ? vec3(0.4, 0.1, 0.08) : h < 0.4 ? vec3(0.1, 0.15, 0.3) : h < 0.6 ? vec3(0.45, 0.4, 0.3) : h < 0.8 ? vec3(0.12, 0.25, 0.15) : vec3(0.5, 0.45, 0.42);
   }
-  if (kind < 0.6) {
-    // A bed: a low mattress and a headboard.
-    return max(rmBox(p, vec2(-0.8, 0.0), vec2(0.8, 0.5)), rmBox(p, vec2(0.7, 0.0), vec2(0.82, 1.05)));
-  }
-  if (kind < 0.8) {
-    // A kitchen: a counter, and cupboards above it.
-    return max(rmBox(p, vec2(-1.2, 0.0), vec2(1.2, 0.9)), rmBox(p, vec2(-1.2, 1.45), vec2(1.2, 2.1)));
-  }
-  // A floor lamp and a chair.
-  float lamp = max(rmBox(p, vec2(-0.72, 0.0), vec2(-0.69, 1.45)), rmBox(p, vec2(-0.86 + (p.y - 1.45) * 0.3, 1.45), vec2(-0.55 - (p.y - 1.45) * 0.3, 1.72)));
-  float chair = max(rmBox(p, vec2(-0.3, 0.0), vec2(0.35, 0.48)), rmBox(p, vec2(0.22, 0.0), vec2(0.35, 0.95)));
-  return max(lamp, chair);
+  if (mat > 3.5) return vec3(0.68, 0.67, 0.64);
+  if (mat > 2.5) return vec3(0.04, 0.04, 0.05);
+  if (mat > 1.5) return vec3(0.09, 0.2, 0.07);
+  if (mat > 0.5) return vec3(0.3, 0.19, 0.11) * (0.8 + 0.4 * f);
+  return f < 0.17 ? vec3(0.22, 0.2, 0.19) : f < 0.34 ? vec3(0.3, 0.22, 0.16) : f < 0.5 ? vec3(0.13, 0.17, 0.27) : f < 0.67 ? vec3(0.3, 0.12, 0.09) : f < 0.84 ? vec3(0.19, 0.24, 0.19) : vec3(0.36, 0.34, 0.3);
 }
 // Soft corners: 1 in the open, darker where two surfaces meet.
 float rmAo(vec2 a, vec2 lo, vec2 hi) {
@@ -217,22 +342,111 @@ float rmLamp(vec3 q, vec3 n, vec3 at, float reach) {
   float r2 = dot(l, l);
   return max(dot(n, l * inversesqrt(r2)), 0.0) * reach / (1.0 + r2 * 0.35);
 }
+// A cone's share: 1 inside the beam round axis, soft at its edge.
+float rmCone(vec3 q, vec3 at, vec3 axis, float w) {
+  return mix(0.15, 1.6, smoothstep(1.0 - w, 1.0 - w * 0.4, dot(normalize(q - at), axis)));
+}
+// The fixture's light on a point q with normal n, before its colour.
+// The fixtures: 0 globe, 1 drum, 2 cluster, 3 chandelier, 4 cone, 5 lantern, 6 bare bulb,
+// 7 downlights, 8 track, 9 flush, 10 cove, 11 under-cabinet, 12 arc lamp, 13 tripod lamp,
+// 14 table lamp, 15 desk lamp, 16 fairy lights, 17 grow light, 18 neon sign.
+float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float ceilY, float depth) {
+  vec3 down = vec3(0.0, -1.0, 0.0);
+  float ceilDim = n.y < -0.5 ? 1.0 : 0.0;
+  if (fx < 6.5) {
+    // Pendants: the shade decides how much light reaches the ceiling.
+    float up = fx < 0.5 ? 0.8 : fx < 1.5 ? 0.3 : fx < 2.5 ? 0.6 : fx < 3.5 ? 0.9 : fx < 4.5 ? 0.12 : fx < 5.5 ? 0.85 : 0.9;
+    float reach = fx < 2.5 ? 3.0 : fx < 3.5 ? 3.6 : fx < 4.5 ? 3.4 : fx < 5.5 ? 2.6 : 2.2;
+    float k = rmLamp(q, n, L, reach) * mix(1.0, up, ceilDim);
+    return fx > 3.5 && fx < 4.5 ? k * rmCone(q, L, down, 0.5) : k;
+  }
+  if (fx < 7.5) {
+    // Two downlights throw pools on the floor and scallops on the walls.
+    vec3 a = vec3(cx - hw * 0.5, ceilY - 0.02, -depth * 0.5), b = vec3(cx + hw * 0.5, ceilY - 0.02, -depth * 0.5);
+    return (rmLamp(q, n, a, 1.6) * rmCone(q, a, down, 0.35) + rmLamp(q, n, b, 1.6) * rmCone(q, b, down, 0.35)) * (1.0 - 0.8 * ceilDim);
+  }
+  if (fx < 8.5) {
+    // Track spots aim at the back wall.
+    vec3 axis = normalize(vec3(0.0, -0.6, -0.8)), at = vec3(cx, ceilY - 0.1, -depth * 0.35);
+    return rmLamp(q, n, at, 2.6) * rmCone(q, at, axis, 0.45) * (1.0 - 0.8 * ceilDim);
+  }
+  if (fx < 9.5) return rmLamp(q, n, vec3(cx, ceilY - 0.05, -depth * 0.5), 2.6) * mix(1.0, 0.25, ceilDim);
+  if (fx < 10.5) {
+    // A cove strip washes the ceiling from the back wall.
+    float wash = ceilDim * 1.4 * exp(-(q.z + depth) * 1.1);
+    return rmLamp(q, n, vec3(cx, ceilY - 0.1, -depth + 0.15), 1.6) * 0.6 + wash;
+  }
+  if (fx < 11.5) {
+    vec3 at = vec3(cx, ceilY - 1.1, -depth + 0.3);
+    return rmLamp(q, n, at, 1.4) * step(q.y, at.y) + 0.25 * rmLamp(q, n, vec3(cx, ceilY - 0.05, -depth * 0.5), 1.0);
+  }
+  if (fx < 15.5) {
+    // Floor, table and desk lamps sit low: the ceiling gets little.
+    float reach = fx < 12.5 ? 2.4 : fx < 13.5 ? 2.2 : fx < 14.5 ? 1.8 : 1.4;
+    float k = rmLamp(q, n, L, reach) * mix(1.0, 0.35, ceilDim);
+    return fx > 14.5 ? k * rmCone(q, L, down, 0.5) : k;
+  }
+  if (fx < 16.5) return rmLamp(q, n, L, 1.1);
+  if (fx < 17.5) return rmLamp(q, n, L, 1.6) * rmCone(q, L, down, 0.55);
+  return rmLamp(q, n, L, 1.2);
+}
+// The fixture's shape seen at g, metres from its centre L, on a plane facing the glass.
+// Returns its glow (x) and its dark parts (y).
+vec2 rmFixShape(vec2 g, float fx, float ceilDrop) {
+  float cord = step(abs(g.x), 0.008) * step(0.0, g.y) * step(g.y, ceilDrop);
+  if (fx < 0.5) return vec2(rmDisc(g, vec2(0.0), 0.17), cord);
+  if (fx < 1.5) return vec2(rmBox(g, vec2(-0.28, -0.14), vec2(0.28, 0.14)) * 0.6 + rmBox(g, vec2(-0.27, -0.15), vec2(0.27, -0.12)) * 0.6, cord);
+  if (fx < 2.5) return vec2(max(max(rmDisc(g, vec2(-0.2, -0.05), 0.09), rmDisc(g, vec2(0.0, -0.2), 0.09)), rmDisc(g, vec2(0.2, 0.0), 0.09)), max(cord, step(abs(g.y), 0.006) * step(abs(g.x), 0.2)));
+  if (fx < 3.5) return vec2(max(rmDisc(vec2(fract(g.x / 0.2 + 0.5) * 0.2 - 0.1, g.y - 0.06), vec2(0.0), 0.045) * step(abs(g.x), 0.42), 0.0), max(cord, rmBox(g, vec2(-0.42, -0.02), vec2(0.42, 0.02))));
+  if (fx < 4.5) return vec2(rmBox(g, vec2(-0.2, -0.32), vec2(0.2, -0.29)), max(cord, step(abs(g.x), 0.05 + (-g.y) * 0.6) * step(-0.3, g.y) * step(g.y, 0.0)));
+  if (fx < 5.5) return vec2(rmDisc(g, vec2(0.0), 0.3) * 0.7, cord);
+  if (fx < 6.5) return vec2(rmDisc(g, vec2(0.0), 0.05) * 2.0, cord);
+  // Lamps that stand: a stem to the floor under a shade.
+  float stem = step(abs(g.x), 0.012) * step(g.y, 0.0);
+  if (fx < 12.5) return vec2(rmBox(g, vec2(-0.2, -0.12), vec2(0.2, 0.08)) * 0.8, max(stem, step(abs(g.y - 0.08 - g.x * 0.0), 0.012) * step(-0.6, g.x) * step(g.x, 0.0)));
+  if (fx < 13.5) return vec2(rmBox(g, vec2(-0.18, -0.1), vec2(0.18, 0.14)) * 0.8, step(abs(abs(g.x) - (-g.y) * 0.25), 0.015) * step(g.y, -0.1));
+  if (fx < 14.5) return vec2(rmBox(g, vec2(-0.15, -0.08), vec2(0.15, 0.12)) * 0.8, max(stem * step(-0.35, g.y), rmBox(g, vec2(-0.3, -1.05), vec2(0.3, -0.35))));
+  return vec2(rmBox(g, vec2(-0.08, -0.02), vec2(0.08, 0.04)), max(step(abs(g.x + g.y * 0.4), 0.012) * step(-0.3, g.y) * step(g.y, 0.0), 0.0));
+}
 // The light in one room, seen through the glass at p, along ray d.
 // cx, hw: the room's centre and half width; fx: this window's centre.
 // fseed picks this window's furniture; seed picks the room's look.
 vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room, float seed, float depth, float fx, float fseed) {
   float kind = room.x, level = kind > 0.5 ? room.w : 0.0;
   vec3 lo = vec3(cx - hw, floorY, -depth), hi = vec3(cx + hw, floorY + h, 0.0);
+  float ceilY = floorY + h;
   // The exit of the ray from the box: the face it meets first.
   vec3 tx = (mix(lo, hi, step(0.0, d)) - p) / d;
   float t = min(min(tx.x, tx.y), tx.z);
   vec3 q = p + d * t;
   vec3 n = t == tx.x ? vec3(-sign(d.x), 0.0, 0.0) : t == tx.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, 1.0);
+  // The room's fixture, by its kind: kitchens get ceiling lights, TV rooms low lamps.
+  float hf = rmHash(vec2(seed, 41.3));
+  float fix = kind > 2.5 ? (hf < 0.3 ? 12.0 : hf < 0.5 ? 14.0 : hf < 0.65 ? 10.0 : hf < 0.8 ? 16.0 : hf < 0.9 ? 18.0 : 13.0)
+    : kind > 1.5 ? (hf < 0.3 ? 7.0 : hf < 0.5 ? 8.0 : hf < 0.65 ? 9.0 : hf < 0.85 ? 11.0 : 2.0)
+    : floor(hf * 19.0);
+  if (fix > 10.5 && fix < 11.5 && kind < 1.5) fix = 0.0;
+  float lx = cx + (rmHash(vec2(seed, 5.3)) - 0.5) * hw;
+  float drop = fix < 0.5 ? 0.45 : fix < 1.5 ? 0.6 : fix < 2.5 ? 0.55 : fix < 3.5 ? 0.5 : fix < 4.5 ? 0.7 : fix < 5.5 ? 0.6 : 0.5;
+  vec3 L = fix < 6.5 ? vec3(lx, ceilY - drop, -depth * 0.62)
+    : fix < 12.5 ? vec3(cx + hw * 0.3, floorY + 1.85, -depth * 0.55)
+    : fix < 13.5 ? vec3(lx, floorY + 1.45, -depth * 0.75)
+    : fix < 14.5 ? vec3(lx, floorY + 1.05, -depth * 0.8)
+    : fix < 15.5 ? vec3(lx, floorY + 1.05, -depth * 0.45)
+    : fix < 16.5 ? vec3(cx, ceilY - 0.4, -depth + 0.25)
+    : fix < 17.5 ? vec3(lx, floorY + 1.85, -depth + 0.4)
+    : vec3(cx, floorY + 1.5, -depth + 0.1);
+  // The fixture's colour: the room's lamp, or its own for grow lights, neon and fairy lights.
+  vec3 tint = rmTint(kind > 2.5 ? 1.0 : kind, seed) * (0.55 + 0.45 * rmHash(vec2(seed, 21.7)));
+  if (fix > 16.5 && fix < 17.5) tint = vec3(0.85, 0.25, 0.9);
+  if (fix > 17.5) tint = rmAccent(rmHash(vec2(seed, 33.1))) * 0.8;
+  if (fix > 15.5 && fix < 16.5) tint = rmKelvin(0.0) * 0.8;
   // Paint: five muted tones; an oak floor in planks; a pale ceiling.
   float tone = floor(rmHash(vec2(seed, 3.1)) * 5.0);
   vec3 paint = tone < 1.0 ? vec3(0.62, 0.55, 0.45) : tone < 2.0 ? vec3(0.5, 0.54, 0.47) : tone < 3.0 ? vec3(0.47, 0.5, 0.55) : tone < 4.0 ? vec3(0.72, 0.7, 0.66) : vec3(0.58, 0.48, 0.46);
-  vec3 alb;
+  vec3 alb, glow = vec3(0.0);
   float ao;
+  float on = level;
   if (n.y > 0.5) {
     float plank = floor(q.x / 0.19 + floor(q.z / 1.4) * 0.5);
     alb = vec3(0.36, 0.24, 0.15) * (0.75 + 0.35 * rmHash(vec2(plank, seed)));
@@ -243,6 +457,11 @@ vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room
   } else if (n.y < -0.5) {
     alb = vec3(0.78, 0.76, 0.72);
     ao = rmAo(q.xz, lo.xz, hi.xz);
+    // Ceiling fixtures: downlight discs, track heads, a flush dome.
+    vec2 cq = q.xz - vec2(cx, -depth * 0.5);
+    if (fix > 6.5 && fix < 7.5) glow += tint * 3.0 * max(rmDisc(cq, vec2(-hw * 0.5, 0.0), 0.06), rmDisc(cq, vec2(hw * 0.5, 0.0), 0.06));
+    if (fix > 7.5 && fix < 8.5) glow += tint * 2.0 * rmDisc(vec2(fract((q.x - cx) / 0.5 + 0.5) - 0.5, (q.z + depth * 0.35) / 0.5), vec2(0.0), 0.12) * step(abs(q.x - cx), hw * 0.7);
+    if (fix > 8.5 && fix < 9.5) glow += tint * 1.6 * rmDisc(cq, vec2(0.0), 0.22);
   } else if (n.z > 0.5) {
     alb = paint;
     ao = rmAo(q.xy, lo.xy, hi.xy);
@@ -252,56 +471,83 @@ vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room
     alb = mix(alb, vec3(0.25, 0.2, 0.17) + 0.4 * vec3(rmHash(vec2(seed, 12.0)), rmHash(vec2(seed, 13.0)), rmHash(vec2(seed, 14.0))), pic);
     alb = mix(alb, vec3(0.08), door);
     ao = mix(ao, 1.0, door);
+    // Wall fixtures: the cove line, the cabinet strip, fairy lights, a neon ring.
+    if (fix > 9.5 && fix < 10.5) glow += tint * 2.5 * step(ceilY - 0.06, q.y);
+    if (fix > 10.5 && fix < 11.5) glow += tint * 2.0 * rmBox(q.xy, vec2(cx - hw * 0.8, ceilY - 1.12), vec2(cx + hw * 0.8, ceilY - 1.09));
+    if (fix > 15.5 && fix < 16.5) {
+      float u = (q.x - cx) / 0.22, i = floor(u + 0.5);
+      float y = ceilY - 0.3 - 0.12 * cos((q.x - cx) / hw * 3.1416 * 0.5);
+      // Each bulb twinkles on its own.
+      glow += tint * 2.6 * rmDisc(vec2((u - i) * 0.22, q.y - y), vec2(0.0), 0.025) * step(abs(q.x - cx), hw * 0.9) * (0.6 + 0.4 * sin(uRoomT * 2.3 + i * 1.7));
+    }
+    if (fix > 17.5) {
+      // A neon ring; now and then it buzzes off for a moment.
+      float buzz = step(0.03, rmHash(vec2(floor(uRoomT * 9.0), seed)));
+      glow += tint * 3.0 * step(abs(length(q.xy - vec2(cx, floorY + 1.5)) - 0.25), 0.025) * buzz;
+    }
   } else {
     alb = paint * 0.92;
     ao = rmAo(q.zy, lo.zy, hi.zy);
   }
-  vec3 tint = rmTint(kind, seed) * (0.55 + 0.45 * rmHash(vec2(seed, 21.7)));
-  vec3 lampP = vec3(cx + (rmHash(vec2(seed, 5.3)) - 0.5) * hw, floorY + h - 0.45, -depth * 0.62);
-  vec3 light;
+  vec3 light = tint * rmFixLight(q, n, fix, L, cx, hw, ceilY, depth);
   if (kind > 2.5) {
     // The screen sits low by a side wall and throws its light across the room.
     vec3 tv = vec3(cx + hw * 0.55, floorY + 0.9, -depth * 0.6);
-    light = tint * (rmLamp(q, n, tv, 1.6) + 0.1);
-  } else if (kind > 1.5) {
-    // A kitchen strip: even, cool, from the ceiling.
-    light = tint * (rmLamp(q, n, vec3(cx, floorY + h - 0.05, -depth * 0.5), 1.2) * 1.3 + 0.35);
-  } else {
-    // A lamp under its shade: down and out strongly, a soft wash on the ceiling.
-    float up = n.y < -0.5 ? 0.5 : 1.0;
-    light = tint * (rmLamp(q, n, lampP, 3.2) * up + 0.18);
+    light = light * 0.35 + rmTint(3.0, seed) * (rmLamp(q, n, tv, 1.6) + 0.1);
   }
   // The light that bounces off every wall fills the room a little.
   light += tint * 0.08;
   light *= ao;
   // A dark room still shows the street's faint light near the glass.
-  light = mix(vec3(0.03, 0.035, 0.045) * (0.4 + 0.6 * exp(q.z * 0.7)) * ao, light, level);
-  vec3 c = alb * light;
-  // One piece of furniture stands between the glass and the back wall, lit from the room.
-  float zc = -depth * (0.32 + 0.14 * rmHash(vec2(fseed, 7.9)));
-  float tc = (zc - p.z) / d.z;
-  if (tc < t) {
+  vec3 dark = vec3(0.03, 0.035, 0.045) * (0.4 + 0.6 * exp(q.z * 0.7)) * ao;
+  light = mix(dark, light, on);
+  vec3 c = alb * light + glow * on;
+  // A prop by the back wall, then the fixture, then a prop mid-room: far to near.
+  float fsign = sign(rmHash(vec2(fseed, 2.2)) - 0.5), fab = rmHash(vec2(seed, 15.5));
+  for (int k = 0; k < 3; k++) {
+    float zc = k == 0 ? -depth + 0.35 : k == 1 ? L.z : -depth * (0.32 + 0.14 * rmHash(vec2(fseed, 7.9)));
+    float tc = (zc - p.z) / d.z;
+    if (tc >= t || tc <= 0.0) continue;
     vec3 f = p + d * tc;
-    vec2 fu = vec2(f.x - fx - (rmHash(vec2(fseed, 9.1)) - 0.5) * 0.6, f.y - floorY);
-    float fk = kind > 1.5 && kind < 2.5 ? 0.7 : rmHash(vec2(fseed, 6.6));
-    float m = rmFurniture(fu * vec2(sign(rmHash(vec2(fseed, 2.2)) - 0.5), 1.0), fk);
-    // Fabric and wood in shadow: the side to the glass faces away from the lamp.
-    vec3 fab = mix(vec3(0.22, 0.2, 0.19), vec3(0.32, 0.22, 0.16), rmHash(vec2(seed, 15.5)));
-    float rim = smoothstep(0.0, 0.08, m) * (1.0 - smoothstep(0.0, 0.08, rmFurniture((fu + vec2(0.0, 0.05)) * vec2(sign(rmHash(vec2(fseed, 2.2)) - 0.5), 1.0), fk)));
-    vec3 lit = mix(vec3(0.03, 0.035, 0.045), tint * 0.22, level) * fab + tint * level * rim * 0.35;
-    c = mix(c, lit, m);
-  }
-  // A warm room's pendant shade: a glowing ball, with a soft halo round it.
-  if (kind > 0.5 && kind < 1.5 && level > 0.01) {
-    vec3 o = p - lampP;
-    float b = dot(o, d), dd = dot(o, o) - b * b, disc = 0.17 * 0.17 - dd;
-    if (disc > 0.0 && -b - sqrt(disc) < t) c = mix(c, tint * 2.2, level);
-    else if (-b < t) c += tint * level * 0.012 / max(dd, 0.004);
+    if (k == 1) {
+      // The fixture itself: its lit shade, its cord, stem or frame.
+      if (fix > 6.5 && fix < 11.5 || fix > 15.5 && fix < 16.5 || fix > 17.5) continue;
+      if (fix > 16.5) {
+        float bar = rmBox(f.xy - L.xy, vec2(-0.5, -0.02), vec2(0.5, 0.02));
+        c = mix(c, tint * 3.0 * on + vec3(0.03), bar);
+        continue;
+      }
+      vec2 sh = rmFixShape(f.xy - L.xy, fix, drop);
+      c = mix(c, vec3(0.03, 0.03, 0.035) + tint * 0.05 * on, sh.y);
+      c = mix(c, tint * (fix > 5.5 && fix < 6.5 ? 4.0 : 2.2) * on + vec3(0.04) * (1.0 - on), min(sh.x, 1.0));
+      // A soft halo round a bare or open shade.
+      if (fix < 0.5 || fix > 4.5 && fix < 6.5) c += tint * on * 0.01 / max(dot(f.xy - L.xy, f.xy - L.xy), 0.006);
+      continue;
+    }
+    // A prop: tall pieces by the back wall, any piece mid-room.
+    float hp = rmHash(vec2(k == 0 ? seed : fseed, k == 0 ? 19.3 : 6.6));
+    float id = k == 0 ? (hp < 0.18 ? 8.0 : hp < 0.3 ? 9.0 : hp < 0.42 ? 10.0 : hp < 0.54 ? 11.0 : hp < 0.62 ? 13.0 : hp < 0.7 ? 16.0 : hp < 0.76 ? 15.0 : hp < 0.82 ? 18.0 : -1.0)
+      : kind > 2.5 ? (hp < 0.35 ? 0.0 : hp < 0.6 ? 1.0 : hp < 0.85 ? 12.0 : 2.0)
+      : kind > 1.5 ? (hp < 0.4 ? 19.0 : hp < 0.7 ? 7.0 : hp < 0.9 ? 6.0 : 5.0)
+      : floor(hp * 18.0);
+    if (fix > 16.5 && fix < 17.5 && k == 0) id = 9.0;
+    if (id < -0.5) continue;
+    vec2 fu = vec2(f.x - (k == 0 ? cx + (rmHash(vec2(seed, 9.7)) - 0.5) * hw : fx + (rmHash(vec2(fseed, 9.1)) - 0.5) * 0.6), f.y - floorY);
+    vec3 pr = rmProp(fu * vec2(fsign, 1.0), id);
+    if (pr.x < 0.5) continue;
+    vec3 al = rmMat(pr.y, fab);
+    // A prop faces the glass: lit from the room, darker on its glass side.
+    vec3 lit = mix(vec3(0.02, 0.022, 0.03), (tint * rmFixLight(f, vec3(0.0, 0.0, 1.0), fix, L, cx, hw, ceilY, depth) * 0.6 + tint * 0.1), on) * al;
+    // Screens, TVs and tanks glow.
+    if (pr.z > 0.5) lit += (pr.z < 1.5 ? vec3(0.55, 0.7, 1.0) * 0.9 : pr.z < 2.5 ? (kind > 2.5 ? rmTint(3.0, seed) * 1.4 : vec3(0.0)) : vec3(0.15, 0.55, 1.0) * 1.1) * on;
+    c = lit;
   }
   return c;
 }
 // The night the glass mirrors, for a ray r in the face's frame (y up).
 // Sky above, the city's lit windows at the horizon, the street below.
+uniform vec4 uGlassA;
+uniform vec2 uGlassB;
 vec3 rmEnv(vec3 r, vec3 sky) {
   float up = r.y, az = atan(r.x, r.z);
   vec3 c = sky * mix(1.4, 0.35, smoothstep(0.0, 0.45, up));
@@ -310,12 +556,13 @@ vec3 rmEnv(vec3 r, vec3 sky) {
   vec2 g = vec2(az * 360.0, up * 200.0), id = floor(g), q = fract(g);
   float tower = step(rmHash(vec2(floor(az * 9.0), 3.3)) * 0.2, up);
   // Soft dots; where a dot is under a pixel, its average glow.
-  float px = max(fwidth(g.x), fwidth(g.y));
+  // Fuzz widens the blur: the dots melt into a glow.
+  float px = max(fwidth(g.x), fwidth(g.y)) + uGlassA.y * 1.5;
   float dot1 = smoothstep(0.5, 0.2, length((q - 0.5) * vec2(1.4, 1.0)));
-  float lit = step(0.8, rmHash(id)) * mix(dot1, 0.15, smoothstep(0.3, 1.0, px));
+  float lit = step(0.9, rmHash(id)) * mix(dot1, 0.08, smoothstep(0.3, 1.0, px));
   float hue = rmHash(id + 7.1);
   vec3 win = hue < 0.6 ? vec3(1.0, 0.55, 0.25) : hue < 0.85 ? vec3(1.0, 0.75, 0.5) : vec3(0.6, 0.75, 1.0);
-  c = mix(c, vec3(0.012, 0.014, 0.02), band * (1.0 - tower)) + win * lit * band * (1.0 - tower) * 1.6;
+  c = mix(c, vec3(0.012, 0.014, 0.02), band * (1.0 - tower)) + win * lit * band * (1.0 - tower) * 1.2 * uGlassB.y;
   // The street: dark, with the sodium glow of its lamps.
   if (up < -0.04) c = vec3(0.02, 0.018, 0.016) + vec3(1.0, 0.5, 0.2) * 0.25 * smoothstep(-0.3, -0.05, up);
   return c;
@@ -324,15 +571,15 @@ vec3 rmEnv(vec3 r, vec3 sky) {
 // Each pane leans a little, so reflections break at every mullion.
 vec4 rmGlass(vec3 p, vec3 d, vec4 grid, vec3 sky) {
   vec2 pane = vec2(floor(p.x / grid.x * 2.0), floor(p.y / grid.z));
-  vec3 n = normalize(vec3((rmHash(pane) - 0.5) * 0.03, (rmHash(pane + 17.3) - 0.5) * 0.02, 1.0));
+  vec3 n = normalize(vec3(vec2((rmHash(pane) - 0.5) * 0.03, (rmHash(pane + 17.3) - 0.5) * 0.02) * uGlassA.w, 1.0));
   float cosT = clamp(abs(dot(d, n)), 0.0, 1.0);
-  float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
+  float F = (0.04 + 0.96 * pow(1.0 - cosT, 5.0)) * uGlassA.x;
   vec3 r = reflect(d, n);
   // The second pane of the unit throws a faint ghost.
-  vec3 m = rmEnv(r, sky) + 0.25 * rmEnv(reflect(d, normalize(n + vec3(0.004, 0.003, 0.0))), sky);
+  vec3 m = rmEnv(r, sky) + uGlassA.z * rmEnv(reflect(d, normalize(n + vec3(0.004, 0.003, 0.0))), sky);
   // Dust dulls the mirror near the frame.
-  float dust = 1.0 - 0.3 * rmHash(floor(p.xy * 3.0) + pane);
-  return vec4(m * F * dust, F);
+  float dust = 1.0 - uGlassB.x * rmHash(floor(p.xy * 3.0) + pane);
+  return vec4(m * F * dust, min(F, 1.0));
 }
 vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   float c = floor(p.x / grid.x), f = floor(p.y / grid.z);
@@ -485,5 +732,5 @@ export function slabPatch(mat, uniforms) {
  * @param {{ value: import('three').Color }} sheen The sky colour the glass mirrors.
  */
 export function roomUniforms(book, clock, slot, grid, sheen) {
-  return { tRooms: { value: book.texture }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen };
+  return { tRooms: { value: book.texture }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen, ...glassU };
 }
