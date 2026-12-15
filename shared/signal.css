@@ -435,3 +435,285 @@
 @media (prefers-reduced-motion: reduce) {
   .sg-ui *, .sg-ui *::before, .sg-ui *::after { transition: none !important; animation: none !important; }
 }
+
+/* ================= Bar v5 (Tom, 2026-12-14; bean stimming-gvm4) =================
+   The layer always carries data-v5 (signal.ts). These rules stand over the rules above.
+   Where one of them replaces a rule above, the older rule is still to be removed.
+   Script: signal-doors.js (doors, group doors, sheet columns, the narrow corner). */
+
+/* Ink: the flash takes the toy's accent in place of white. */
+@media (hover: hover) and (pointer: fine) {
+  .sg-ui[data-v5] .sg-bar .sg-grp:not(.sg-sys, .sg-read) .sg-btn:not(.sg-ico)::after { background: var(--acc-fill); mix-blend-mode: normal; }
+  .sg-ui[data-v5] .sg-bar .sg-grp:not(.sg-sys, .sg-read) .sg-btn:not(.sg-ico) > :is(span, svg) { position: relative; z-index: 2; }
+  .sg-ui[data-v5] .sg-bar .sg-grp:not(.sg-sys, .sg-read) .sg-btn:not(.sg-ico):is(:hover, [aria-expanded="true"], .is-on, .is-cut) :is(span, svg) { color: var(--acc-on) !important; -webkit-text-stroke: 0; }
+}
+.sg-ui[data-v5] .sg-grp ~ .sg-grp::before { color: var(--acc-ink); opacity: 1; }
+.sg-ui[data-v5] .sg-dia svg :not(.case) { stroke: var(--acc-ink); }
+
+/* Fine: lighter type on the intro's label values (0.14em, glyph stroke 1.3). */
+.sg-ui[data-v5] { --edge: 2.5px; font-weight: 600; font-size: 12px; letter-spacing: var(--track-label, 0.14em); font-variant-numeric: tabular-nums; }
+.sg-ui[data-v5] .sg-bar .sg-btn svg:not(.sg-art) { stroke-width: 1.3; }
+.sg-ui[data-v5] :is(.sg-sys, .sg-read) .sg-btn svg, .sg-ui[data-v5] .sg-cap { border-radius: 2.5px; }
+.sg-ui[data-v5] .sg-dia { width: 14px; height: 14px; }
+.sg-ui[data-v5] .sg-dia svg { stroke-width: 1.3; }
+.sg-ui[data-v5] .sg-dia .case { stroke-width: 3.8; }
+
+/* Motion off: the end state lands at once, as in the intro. */
+@media (prefers-reduced-motion: reduce) {
+  .sg-ui[data-v5] .sg-btn, .sg-ui[data-v5] .sg-btn::after, .sg-ui[data-v5] :is(.sg-bar, .sg-home)::before { transition: none; }
+}
+
+.sg-ui[data-v5] .sg-bar :is(.sg-btn, .sg-slider) { transition: opacity 0.1s steps(3, end), --sg-split 0.1s steps(3, end); }
+/* Open, the bar reads as a row of doors. */
+/* With a tray open the bar fades: the open door stays, other doors wait at 45 %. */
+.sg-ui[data-v5-open] .sg-bar :is(.sg-btn:not(.v5-door), .sg-slider) { opacity: 0.18; }
+.sg-ui[data-v5-open] .sg-bar .v5-door:not(.v5-on) { opacity: 0.45; }
+.sg-ui[data-v5-open] .sg-bar .v5-door:is(:hover, :focus-visible) { opacity: 1; }
+.sg-ui[data-v5-open] .sg-bar .sg-grp::before { opacity: 0.25; }
+/* The open door is a held pick: the toy's ink, full (Tom, 2026-12-14). */
+.sg-ui[data-v5] .v5-door.v5-on::before { content: ""; position: absolute; inset: 0 2px; z-index: -1; background: var(--acc-fill); }
+.sg-ui[data-v5] .v5-door.v5-on :is(span, svg, .sg-caret) { position: relative; z-index: 2; color: var(--acc-on) !important; -webkit-text-stroke: 0; }
+/* Every tray of a toy takes the tallest one's height, so the heading holds its line. */
+.sg-ui[data-v5] .sg-sheet.sgt-tray:not([hidden]) { min-height: var(--v5-h, 0px); display: flex; flex-direction: column; justify-content: space-between; }
+
+/* ---- the tray: the about line is writing, so it reads as a sentence ---- */
+.sg-ui[data-v5] .sgt-about { max-width: 58ch; font-size: 15px; line-height: 1.4; letter-spacing: 0; text-transform: none; text-wrap: balance; }
+.sg-ui[data-v5] .sgt-hd.has-about { gap: 8px; padding-bottom: 20px; }
+/* A tile with no line (Off) keeps the line's room, so the name does not jump. */
+.sg-ui[data-v5] .sgt-hd.has-about .sgt-about { display: block; min-height: 1lh; }
+
+/* ---- Dev: the panel look (Tom, 2026-12-14). Settings stays the blurred sheet over the bar. ---- */
+.sg-ui[data-v5] .sg-sheet.sg-dev {
+  width: min(384px, calc(100% - 2 * var(--pad)));
+  background: oklch(0.11 0.012 275 / 0.78); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+  box-shadow: inset 0 0 0 1px oklch(0.95 0.008 275 / 0.12);
+}
+/* The title takes the tray heading's voice, on a line of its own. */
+.sg-ui[data-v5] .sg-dev .sg-sheet-hd { height: 48px; padding: 0 6px 0 16px; font: 800 18px/1 var(--slab); letter-spacing: var(--track-display, -0.02em); box-shadow: inset 0 -1px 0 oklch(0.95 0.008 275 / 0.12); }
+.sg-ui[data-v5] .sg-dev .sg-dev-body { padding: 4px 16px 12px; }
+.sg-ui[data-v5] .sg-dev .sg-dev-gh { width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px; height: 36px; }
+/* A row's name is writing; its control and value are machine labels. */
+.sg-ui[data-v5] .sg-dev .sg-dev-row { grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) 6ch; min-height: 34px; }
+.sg-ui[data-v5] .sg-dev .sg-dev-lb { font: 400 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; opacity: 1; }
+.sg-ui[data-v5] .sg-dev .sg-dev-v { font-weight: 600; opacity: 0.8; }
+.sg-ui[data-v5] .sg-dev .sg-dev-row:is(:hover, :focus-within) .sg-dev-v { opacity: 1; color: var(--acc-ink); }
+/* Options not picked step back, so the pick reads first. */
+.sg-ui[data-v5] .sg-dev .sg-seg .sg-btn:not([aria-pressed="true"]) { opacity: 0.7; }
+.sg-ui[data-v5] .sg-dev .sg-seg .sg-btn:not([aria-pressed="true"]):is(:hover, :focus-visible) { opacity: 1; }
+
+/* ---- Settings: the sheet fits its content (Tom, 2026-12-14) ---- */
+/* Still the blurred sheet over the bar. The names take the width they need; */
+/* every control starts on one line beside them, so no row has a dead middle. */
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) { width: min(540px, calc(100% - 2 * var(--pad))); }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows { grid-template-columns: max-content minmax(0, 1fr); column-gap: 22px; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows > * { grid-column: 1 / -1; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows > .sg-row { display: grid; grid-template-columns: subgrid; justify-content: normal; row-gap: 0; column-gap: 22px; min-height: 40px; padding: 0; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows > .sg-row > :nth-child(2) { justify-self: start; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows > label.sg-slider.sg-row > input { justify-self: stretch; width: 100%; min-width: 0; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows > .sg-row > .sg-seg { margin-left: -9px; }
+/* A row with one word button, such as Reset, starts on the names' line. */
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows > .sg-row > .sg-word:first-child { justify-self: start; margin-left: -11px; }
+@media (pointer: coarse) { .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows > .sg-row { min-height: 46px; } }
+
+/* ---- an open tray: the bar gives up its accent; only the open door keeps colour ---- */
+/* Settings and How to play leave the bar as it is. */
+.sg-ui[data-v5][data-v5-open] .sg-bar { --acc-ink: oklch(0.78 0.008 275); }
+.sg-ui[data-v5][data-v5-open] .sg-bar .sg-btn svg.sg-art { filter: saturate(0); }
+
+/* ---- room for the label rail: trays and sheets stand 16 px higher ---- */
+.sg-ui[data-v5] .sg-sheet:not(.sg-dev) { bottom: calc(var(--pad) + var(--barh, var(--h)) + 30px); }
+
+/* ---- the system group, right of the // (Tom, 2026-12-14: re-explore) ---- */
+/* The plate is a square. It opens from its centre line. */
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico::after {
+  width: 32px; height: 32px; background: var(--acc-fill); mix-blend-mode: normal; pointer-events: none;
+  clip-path: inset(0 50%);
+  transition: clip-path 0.1s steps(3, end);
+}
+/* An open menu's button holds the toy's ink, as an open door. */
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is([aria-expanded="true"], .is-on, .is-cut)::after { clip-path: inset(0); }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is([aria-expanded="true"], .is-on, .is-cut) svg { color: var(--acc-on) !important; opacity: 1; }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is([aria-expanded="true"], .is-on, .is-cut) svg .sg-case * { stroke: transparent; }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:focus-visible::after { clip-path: inset(0); }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:focus-visible svg { color: var(--acc-on) !important; opacity: 1; }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:focus-visible svg .sg-case * { stroke: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover::after { clip-path: inset(0); }
+  .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover svg { color: var(--acc-on) !important; opacity: 1; }
+  .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover svg .sg-case * { stroke: transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico::after { transition: none; } }
+/* One drawn set: 1.5 strokes, square ends, 20 px. */
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn svg { z-index: 2; padding: 3px; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
+/* The three menus sit close; Sound is a switch, so a gap sets it apart. */
+@media (hover: hover) and (pointer: fine) {
+  .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico { width: 38px; min-width: 38px; }
+}
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-snd { margin-left: 10px; }
+/* The first plate clears the //. */
+.sg-ui[data-v5]:not([data-v5-narrow]) .sg-bar .sg-sys::before { margin-right: 10px; }
+/* Sound off reads as off: grey and faint. */
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-snd[aria-pressed="false"]:not(:hover, :focus-visible) svg { color: oklch(0.78 0.008 275); opacity: 0.6; }
+
+/* ---- the menu chip: its links wear the same square plate ---- */
+.sg-ui[data-v5] .sg-mm .sg-go { padding: 0 14px; }
+.sg-ui[data-v5] .sg-mm .sg-go > span { position: relative; z-index: 2; }
+.sg-ui[data-v5] .sg-go::after {
+  background: var(--acc-fill); mix-blend-mode: normal;
+  clip-path: inset(0 50%);
+  transition: clip-path 0.1s steps(3, end);
+}
+.sg-ui[data-v5] .sg-home[data-landed] .sg-go:is(:hover, :active, :focus-visible, .is-here)::after { clip-path: inset(0); }
+.sg-ui[data-v5] .sg-home[data-landed] .sg-go:is(:hover, :active, :focus-visible, .is-here) > span { color: var(--acc-on); -webkit-text-stroke: 0; }
+/* The plate shows focus, so the foot bar goes. */
+.sg-ui[data-v5] .sg-go:focus-visible { box-shadow: none; }
+.sg-ui[data-v5] .sg-pipe { color: var(--acc-ink); }
+.sg-ui[data-v5] .sg-pipe span { --o: 1; }
+.sg-ui[data-v5] .sg-mm .sg-pipe + .sg-go::before { left: -9px; }
+.sg-ui[data-v5] .sg-mm .sg-go:has(+ .sg-pipe)::before { right: -9px; }
+/* On a narrow stage the corner icons clear the open links. */
+.sg-ui[data-v5][data-v5-narrow]:has(.sg-home:is([data-phase="mark"], [data-phase="menu"])) .sg-sys { visibility: hidden; }
+
+/* ---- neighbour trays: a soft wipe in, the way the hand moves ---- */
+/* The classic box beat stays for a first open and for every close. */
+/* The real flash box, on its own frames: --sg-split steps 0, 0, 0, 16, 34, 50. */
+/* Only its cut moves: the white leaves from one side, not from the middle. */
+.sg-ui[data-v5][data-v5-wipe="r"] .sgt-tray:not(.is-closing) > .sg-box--sheet { background: linear-gradient(90deg, transparent calc(var(--sg-split) * 2), #fff 0); }
+.sg-ui[data-v5][data-v5-wipe="l"] .sgt-tray:not(.is-closing) > .sg-box--sheet { background: linear-gradient(270deg, transparent calc(var(--sg-split) * 2), #fff 0); }
+
+/* ---- the hand on the bar's main part: every control there is white ---- */
+/* The fade holds only while the hand is off that part. */
+.sg-ui[data-v5] .sg-bar:has(.sg-grp:not(.sg-sys):hover) .sg-grp:not(.sg-sys) :is(.sg-btn, .sg-slider) { opacity: 1 !important; }
+
+/* ---- Settings: the v5 type voice (Tom, 2026-12-14) ---- */
+/* Title in Slab 800; heads small in the toy's ink; names in B612; controls fine. */
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-sheet-hd { display: flex; align-items: center; height: 44px; padding: 0 16px; font: 800 16px/1 var(--slab); letter-spacing: var(--track-bar, 0.06em); box-shadow: inset 0 -1px 0 oklch(0.95 0.008 275 / 0.12); }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows { padding: 6px 16px 12px; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-group, .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-dev-gh, .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-dev-gh span { font: 600 11px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); color: var(--acc-ink); }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-group { padding: 14px 0 4px; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-row > span:first-child { font: 400 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: oklch(0.94 0.008 275 / 0.86); }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-row .sg-btn { font: 600 12px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); }
+/* Reset acts on the whole sheet, so it stands in the title line, at the right. */
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows > .sg-row:has(> .sg-word:only-child) { position: absolute; top: 0; right: 6px; display: block; min-height: 0; height: 44px; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows > .sg-row > .sg-word:only-child { margin: 0; height: 44px; }
+
+/* ---- How to play: the same voice as Settings ---- */
+.sg-ui[data-v5] .sg-sheet--how .sg-quip { padding: 12px 16px 14px; max-width: 52ch; font: 400 15px/1.45 var(--sans); text-wrap: pretty; }
+.sg-ui[data-v5] .sg-sheet--how .sg-how { padding: 8px 16px 12px; }
+.sg-ui[data-v5] .sg-sheet--how .sg-how-row { min-height: 40px; }
+.sg-ui[data-v5] .sg-sheet--how .sg-how-row > span:not([class]) { font: 400 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: oklch(0.94 0.008 275 / 0.86); }
+.sg-ui[data-v5] .sg-sheet--how .sg-how-row .sg-input svg { stroke-width: 1.3; }
+/* The inputs stand in groups by device, side by side; the strip scrolls sideways. */
+.sg-ui[data-v5] .sg-sheet--how .sg-how[data-v5g] { display: flex; gap: 36px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: oklch(0.95 0.008 275 / 0.3) transparent; }
+.sg-ui[data-v5] .sg-sheet--how .v5-hg { flex: none; scroll-snap-align: start; }
+.sg-ui[data-v5] .sg-sheet--how .v5-hg-hd { padding: 8px 0 6px; font: 600 11px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); color: var(--acc-ink); }
+.sg-ui[data-v5] .sg-sheet--how .v5-hg-rows { display: grid; grid-auto-flow: column; grid-template-rows: repeat(6, auto); grid-auto-columns: 264px; column-gap: 28px; }
+
+/* ---- wide, low sheets (Tom, 2026-12-14) ---- */
+/* Settings: one column per group, side by side; the strip scrolls sideways when short of room. */
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev):not(.sg-sheet--how) { width: fit-content; max-width: calc(100% - 2 * var(--pad)); }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows[data-v5g] { display: flex; align-items: flex-start; gap: 44px; }
+/* The strip scrolls only on a stage too narrow for its columns. */
+@container stim (max-width: 900px) { .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows[data-v5g] { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: oklch(0.95 0.008 275 / 0.3) transparent; } }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg { flex: none; width: 300px; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 22px; align-content: start; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > * { grid-column: 1 / -1; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > :is(.sg-group, .sg-dev-gh) { display: flex; align-items: center; min-height: 34px; padding: 0; margin: 0; border: 0; box-shadow: none; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > .sg-row:not([hidden]) { display: grid; grid-template-columns: subgrid; justify-content: normal; row-gap: 0; column-gap: 22px; min-height: 40px; padding: 0; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > .sg-row > :nth-child(2) { justify-self: start; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > label.sg-slider.sg-row > input { justify-self: stretch; width: 100%; min-width: 0; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > .sg-row > .sg-seg { margin-left: -9px; }
+/* A head in a column keeps the base head rules, which match direct children only. */
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > .sg-group--access { width: 100%; gap: 0.6em; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > .sg-group--access .sg-caret { margin-left: auto; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > .sg-group--access[aria-expanded="true"] { --sg-split: 50%; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > .sg-group--access[aria-expanded="true"]:hover { --sg-split: 0%; }
+@media (hover: hover) and (pointer: fine) { .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > .sg-group--access[aria-expanded="true"]:not(:hover)::after { clip-path: inset(0 50%); } }
+/* How to play: four rows a column, so the strip is low. */
+.sg-ui[data-v5] .sg-sheet--how .v5-hg-rows { grid-template-rows: repeat(4, auto); }
+/* How to play is one page: the toy's line, then the inputs. One press opens, one closes. */
+.sg-ui[data-v5] .sg-sheet--rows.sg-sheet--how:not(.sg-dev) { width: fit-content; min-width: min(420px, calc(100% - 2 * var(--pad))); max-width: min(900px, calc(100% - 2 * var(--pad))); }
+.sg-ui[data-v5] .sg-sheet--how .sg-pips { display: none; }
+.sg-ui[data-v5] .sg-sheet--how .sg-quip { display: block !important; width: 0; min-width: 100%; max-width: none; box-sizing: border-box; padding: 12px 16px 10px; }
+.sg-ui[data-v5] .sg-sheet--how .sg-quip:empty { display: none !important; }
+.sg-ui[data-v5] .sg-sheet--how .sg-how[data-v5g] { display: flex !important; }
+
+/* ---- Settings and How to play: one width; the content sets the height (Tom, 2026-12-14) ---- */
+.sg-ui[data-v5] .sg-sheet.sg-sheet--rows:not(.sg-dev) { width: min(680px, calc(100% - 2 * var(--pad))); min-width: 0; max-width: none; }
+.sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg { flex: 1 1 0; width: auto; min-width: 260px; }
+.sg-ui[data-v5] .sg-sheet--how .sg-how-row { min-height: 34px; }
+.sg-ui[data-v5] .sg-sheet--how .v5-hg { flex: 1 1 0; }
+.sg-ui[data-v5] .sg-sheet--how .v5-hg-rows { grid-auto-columns: minmax(264px, 1fr); }
+
+/* ---- trays size by the stage, as the bar and the sheets do ---- */
+/* The shell's steps key on the window; a stage narrower than its window needs these. */
+@container stim (max-width: 1100px) {
+  .sg-ui[data-v5] .sgt-tile { --cell: 96px; --well: 84px; --small: 22px; }
+  .sg-ui[data-v5] .sgt-tile--child { --cell: 76px; --well: 60px; --small: 16px; }
+  .sg-ui[data-v5] .sgt-page--prev { left: -6px; }
+  .sg-ui[data-v5] .sgt-page--next { right: -6px; }
+}
+@container stim (max-width: 640px) {
+  .sg-ui[data-v5] .sgt-tile { --cell: 80px; --well: 68px; --small: 18px; }
+  .sg-ui[data-v5] .sgt-tile--child { --cell: 64px; --well: 52px; --small: 14px; }
+  .sg-ui[data-v5] .sgt-ladder { padding: 0 8px; }
+  .sg-ui[data-v5] .sgt-about { font-size: 13px; }
+}
+/* The name line scales with the stage, not the window. */
+.sg-ui[data-v5] .sgt-info { font-size: clamp(24px, 3.5cqi, 36px); }
+
+/* ---- narrow stages (a phone, a watch): columns stack, nothing holds a fixed height ---- */
+@container stim (max-width: 720px) {
+  .sg-ui[data-v5] .sg-sheet.sg-sheet--rows:not(.sg-dev) { max-height: calc(100% - var(--barh, var(--h)) - 3 * var(--pad)); overflow-y: auto; }
+  .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .sg-rows[data-v5g] { flex-direction: column; gap: 4px; overflow-x: visible; }
+  .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg { flex: none; width: 100%; min-width: 0; }
+  .sg-ui[data-v5] .sg-sheet--how .sg-how[data-v5g] { flex-direction: column; gap: 4px; overflow-x: visible; }
+  .sg-ui[data-v5] .sg-sheet--how .v5-hg-rows { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: 1fr; }
+  .sg-ui[data-v5] .sg-sheet.sgt-tray:not([hidden]) { min-height: 0; }
+}
+
+/* ---- narrow stages: the system icons stand in the top right corner ---- */
+/* They stay in the bar's markup, so they land and leave with it. */
+.sg-ui[data-v5][data-v5-narrow] .sg-bar { --h: 38px; }
+.sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys { position: absolute; top: calc(-1 * var(--v5-up, 0px)); right: calc(-1 * var(--v5-rt, 0px)); display: flex; }
+.sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys::before { display: none; }
+.sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys .sg-btn.sg-ico { width: 34px; min-width: 34px; height: 34px; min-height: 34px; margin: 0; }
+.sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys .sg-btn.sg-ico::after { width: 28px; height: 28px; }
+.sg-ui[data-v5][data-v5-narrow="watch"] .sg-bar .sg-sys { flex-direction: column; }
+
+/* ---- a tray with groups: the groups are doors inside the tray ---- */
+/* One group shows at a time, so a ribbon fits its band. */
+.sg-ui[data-v5] .v5-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px; padding: 0 16px 12px; }
+.sg-ui[data-v5] .v5-tab { appearance: none; position: relative; isolation: isolate; height: 30px; padding: 0 12px; border: 0; background: none; color: var(--fg); cursor: pointer; font: 600 12px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; opacity: 0.6; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+.sg-ui[data-v5] .v5-tab::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; mix-blend-mode: difference; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+@media (hover: hover) { .sg-ui[data-v5] .v5-tab:hover { opacity: 1; } .sg-ui[data-v5] .v5-tab:hover::after { clip-path: inset(0); } }
+.sg-ui[data-v5] .v5-tab:focus-visible { opacity: 1; outline: none; box-shadow: inset 0 -3px 0 var(--fg); }
+/* The shown group is a held pick: the toy's ink. */
+.sg-ui[data-v5] .v5-tab[aria-pressed="true"] { opacity: 1; color: var(--acc-on); -webkit-text-stroke: 0; background: var(--acc-fill); }
+.sg-ui[data-v5] .v5-tab[aria-pressed="true"]::after { display: none; }
+.sg-ui[data-v5] .sgt-tray[data-v5-tabs] .sgt-seg:not(.v5-seg-on, .v5-seg-pin) { display: none; }
+.sg-ui[data-v5] .sgt-tray[data-v5-tabs] .v5-seg-pin ~ .v5-seg-on { margin-left: 26px; }
+.sg-ui[data-v5] .sgt-tray[data-v5-tabs] .sgt-seg { margin-left: 0; }
+.sg-ui[data-v5] .sgt-tray[data-v5-tabs] .sgt-seg-name { display: none; }
+/* A change of group runs the tray's flash once, from the side the hand moves to. */
+.sg-ui[data-v5] .sgt-tray[data-v5-swap] > .sg-box--sheet { animation: v5-swap 0.2s steps(1, end) both; }
+.sg-ui[data-v5] .sgt-tray[data-v5-swap="r"] > .sg-box--sheet { background: linear-gradient(90deg, transparent var(--v5-cut, 0%), #fff 0); }
+.sg-ui[data-v5] .sgt-tray[data-v5-swap="l"] > .sg-box--sheet { background: linear-gradient(270deg, transparent var(--v5-cut, 0%), #fff 0); }
+@keyframes v5-swap { 0% { --v5-cut: 0%; } 34% { --v5-cut: 0%; } 50% { --v5-cut: 32%; } 67% { --v5-cut: 68%; } 84%, 100% { --v5-cut: 100%; } }
+
+/* ---- the dropdown mark: a thin open chevron, over the hover plate ---- */
+/* It points up while shut, to where the menu opens; down while open. */
+.sg-ui[data-v5] :is(.sg-bar, .sg-sheet) .sg-caret { position: relative; z-index: 2; box-sizing: border-box; width: 7px; height: 7px; border: 0; border-top: 1.5px solid currentColor; border-left: 1.5px solid currentColor; rotate: 45deg; translate: 0 2px; margin-left: 2px; }
+.sg-ui[data-v5] .sg-bar :is(.sg-pick, .sg-act)[aria-expanded="true"] .sg-caret,
+.sg-ui[data-v5] .sg-bar .v5-door.v5-on .sg-caret { rotate: 225deg; translate: 0 -2px; border-color: currentColor; }
+/* Under the hand the mark takes the plate's ink, as the label does. */
+@media (hover: hover) and (pointer: fine) { .sg-ui[data-v5] .sg-bar .sg-btn:is(:hover, [aria-expanded="true"]) .sg-caret { color: var(--acc-on); } }
+/* A group head: the mark points right while shut, down while open. */
+.sg-ui[data-v5] .sg-dev-gh .sg-caret { rotate: 135deg; translate: -2px 0; }
+.sg-ui[data-v5] .sg-dev-gh[aria-expanded="true"] .sg-caret { rotate: 225deg; translate: 0 -2px; }
+
+/* ---- inside a tray every highlight is white (Tom, 2026-12-14) ---- */
+/* The toy's ink stays on the bar; the tray's pictures keep their own colours. */
+.sg-ui[data-v5] .sgt-tile[aria-pressed="true"] .sgt-name { height: 16px; padding: 0 4px; margin: 0 1px -2px; font-size: 10.5px; line-height: 16px; color: var(--ink); background: var(--fg); }
+.sg-ui[data-v5] .sgt-tile[aria-pressed="true"]:focus-visible .sgt-name { box-shadow: inset 0 -3px 0 var(--ink); }
+.sg-ui[data-v5] .v5-tab[aria-pressed="true"] { color: var(--ink); background: var(--fg); }
+@media (prefers-reduced-motion: reduce) { .sg-ui[data-v5] .sg-bar :is(.sg-btn, .sg-slider) { transition: none; } }

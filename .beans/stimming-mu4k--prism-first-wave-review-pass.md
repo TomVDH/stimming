@@ -4,8 +4,10 @@ title: 'Prism: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-12-13T20:49:35Z
-updated_at: 2026-12-14T09:20:56Z
+updated_at: 2026-12-15T00:46:02Z
 parent: stimming-e74b
 ---
 
@@ -37,3 +39,9 @@ Shared FX (AGENTS.md Direction, 2026-12-13): the composite uses shared/output.js
 ## Final slate
 
 Tom, 2026-12-14: 'This toy is now fully complete and is locked from further iterations unless it is user-facing / controls or copy / annex related'. Sealed once the annex is furnished.
+
+Tom, 2026-12-14 (Bar v4 chat): tray icons redrawn 'a bit thinner and more stylised like we have in planetarium'. prism/src/main.ts, uncommitted: one drawing kit (LINE 0.5, HAIR 0.3 in a 16 box; poly, arc, hatch, ticks, hair, block, rayFan). Glass bodies carry a 45 degree hatch on the shade side; mirrors a heavy face with back ticks; lamps a solid block; spectrum fans are hairs; flame lamps a ring with a dotted inner ring. All 29 tiles in the five trays use it. Build and prism type check pass; seen in the pane at 1501 px. Not checked: phone tile sizes, the drag-out ghost of a piece tile.
+
+Tom, 2026-12-14 (Bar v4 chat; Tom: 'a direct override to it not being a dedicated toy chat'): the Piece door has a prism icon in place of the plus (PIECE, label on the add action), and Piece leads the bar ahead of Light (a DOM move after the bar mounts; the shell has no order option). Uncommitted in prism/src/main.ts. Tom: 'then this toy was closed and is closed again -- well done on the icons'. Follow-ups have their own beans: hot keys W and R (stimming-85n8), zoom out for more pieces (stimming-pvpy).
+
+Tom, 2026-12-14: 'move glass second -- close out'. Bar order is Piece, Glass, Light, View, Experiment, Reset. Prism is closed again.
