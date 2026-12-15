@@ -6636,7 +6636,7 @@
     "helpQuip": "Tap a window to work its shutters.",
     "number": 112,
     "series": "vistas",
-    "stage": "alpha",
+    "stage": null,
     "version": "0.1",
     "emblem": "shared/emblems/sonder.svg",
     "accent": "oklch(0.82 0.1 75)",

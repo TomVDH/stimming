@@ -6,7 +6,7 @@
 | Dutch | Sonder /ˈsɔndər/ |
 | Motto | Every lit window is a life as full as yours. / None |
 | Shelf | Main, number 112 |
-| Stage | alpha |
+| Stage | none |
 | Series | Vistas |
 | Accent | `oklch(0.82 0.1 75)` |
 | Sound | Yes |
