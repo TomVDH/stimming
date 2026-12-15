@@ -7,7 +7,7 @@ import {
   Matrix4, Quaternion, Vector3, Vector4, Color, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
 } from 'three';
 import { makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
-import { roomPatch, roomUniforms, slabPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
+import { roomPatch, roomUniforms, slabPatch, decorPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
 import { SKY } from '../shared/sky.js';
 import { TARP } from '../shared/tarp.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
@@ -199,7 +199,11 @@ export function dressTower(t, U, keep, book, life) {
   if (folk) folk.material.uniforms.tFolk = book.folkU;
   const slabs = t.group.getObjectByName('slabs');
   slabs.material = keep(slabs.material.clone());
-  slabPatch(slabs.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen));
+  const whole = roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen);
+  slabPatch(slabs.material, { ...whole, tLamp: { value: t.porch } });
+  // The room behind and the lamps beside light what stands on a balcony.
+  const decor = t.group.getObjectByName('decor');
+  if (decor) decorPatch(decor.material, whole);
   // The room light replaces the concrete patch: put it back on top.
   surfacePatch(slabs.material, 'concrete');
   return slot;
@@ -290,7 +294,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
         P.set(NEAR[0].x + dx * Math.cos(w) + dz * Math.sin(w), 0, NEAR[0].z - dx * Math.sin(w) + dz * Math.cos(w));
         M.compose(P, Q.setFromAxisAngle(UP, s.turn + w), S);
         mesh.setMatrixAt(j, M);
-        towers.push({ slot, faces: model.faces, rank: s.rank, at: P.clone() });
+        towers.push({ slot, faces: model.faces, rank: s.rank, at: P.clone(), height: model.height });
         // Under half of the towers carry a light.
         if ((s.rank * 97 + k * 0.37) % 1 < 0.45) { beacons.pos.push(P.x, model.height + 6.5, P.z); beacons.beat.push(Math.hypot(dx, dz) * 0.0016 + s.rank * 0.5); }
       }
@@ -336,8 +340,28 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     }
   }
 
+  // A mid tower in the picture, with the floors it shows; nearer ones come up more.
+  const E = new Vector3();
+  const inView = camera => {
+    const seen = [];
+    for (const f of far) for (let i = 0; i < f.mesh.count; i++) {
+      const t = f.towers[i], d = Math.hypot(t.at.x - camera.position.x, t.at.z - camera.position.z);
+      if (d > 1300) continue;
+      E.set(t.at.x, t.height / 2, t.at.z).applyMatrix4(camera.matrixWorldInverse);
+      if (E.z > -camera.near) continue;
+      E.applyMatrix4(camera.projectionMatrix);
+      if (Math.abs(E.x) > 1.02) continue;
+      const foot = E.set(t.at.x, 0, t.at.z).project(camera).y, head = E.set(t.at.x, t.height, t.at.z).project(camera).y;
+      const a = Math.max(0, (-1 - foot) / (head - foot)), b = Math.min(1, (1 - foot) / (head - foot));
+      if (b > a) seen.push({ d, slot: t.slot, f0: Math.floor(a * (t.slot.floors - 1)), f1: Math.floor(b * (t.slot.floors - 1)) });
+    }
+    if (!seen.length) return null;
+    seen.sort((a, b) => a.d - b.d);
+    return seen[Math.floor(Math.random() ** 1.4 * Math.min(seen.length, 16))];
+  };
+
   return {
-    group, near, far, city, addNear,
+    group, near, far, city, addNear, inView,
     /**
      * Keeps the neighbours behind the hero as the view goes round it.
      * A neighbour crosses over while it is out of the frame.

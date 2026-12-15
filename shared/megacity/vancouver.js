@@ -4,7 +4,7 @@
 // White slab edges, glass balcony rails, green-blue glass.
 // The near model is real boxes; the far model is a few lean boxes.
 // Both share one layout, so a tower keeps its rooms at any range.
-import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, Points, AdditiveBlending, DoubleSide, Vector3, Color } from 'three';
+import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, Points, DataTexture, LinearFilter, AdditiveBlending, DoubleSide, Vector3, Color } from 'three';
 import { rng } from './models.js';
 import { GLOW } from '../glow.js';
 import { vanUnits } from './vanunits.js';
@@ -406,8 +406,10 @@ void main() {
  * @param {(o: any) => any} keep
  * @param {any[]} balconies From the tower: at (slab top, mid-depth), normal, width.
  * @param {number} seed
+ * @param {any[]} [shops] @param {any[]} [roofs] @param {any[]} [gear]
+ * @param {{ cols: number, floors: number, lamps: Float32Array } | null} [grid] Takes each balcony's lamp light, a cell a window.
  */
-export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear = []) {
+export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear = [], grid = null) {
   const r = rng(seed * 13 + 5);
   const P = { pos: [], nor: [], col: [], idx: [] }, B = { pos: [], nor: [], col: [], idx: [] };
   const C = new Color();
@@ -495,6 +497,28 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
         if (j) { const p = i + (j - 1) * N + s, q = i + (j - 1) * N + (s + 1) % N; T.idx.push(p, p + N, q + N, p, q + N, q); }
       }
     });
+  };
+  // A furled canopy: soft folds that hang slim from the top, tied low, loose at the hem.
+  const furl = (b, u, o, hex) => {
+    const n = b.normal, t = new Vector3(n.z, 0, -n.x), at = b.at.clone().addScaledVector(t, u).addScaledVector(n, o), N = 32, i0 = P.pos.length / 3, turn = r() * 6.28;
+    // Height, radius, depth of the folds.
+    const rows = [[0.98, 0.085, 0.34], [1.0, 0.1, 0.32], [1.14, 0.098, 0.26], [1.27, 0.082, 0.16], [1.33, 0.062, 0.06], [1.37, 0.062, 0.06], [1.44, 0.08, 0.14], [1.6, 0.08, 0.2], [1.8, 0.066, 0.18], [2.0, 0.047, 0.12], [2.13, 0.031, 0.05], [2.17, 0.02, 0]];
+    const R = (j, a) => { const [h, q, k] = rows[j], s = a * 8 + turn + h * 1.3; return q * (1 + k * (0.75 * Math.cos(s) + 0.25 * Math.cos(a * 3 + turn * 2))); };
+    const put = (j, a) => [Math.cos(a) * R(j, a), rows[j][0] - (j ? 0 : 0.045 * Math.cos(a * 8 + turn)), Math.sin(a) * R(j, a)];
+    rows.forEach((row, j) => {
+      for (let s = 0; s < N; s++) {
+        const a = s / N * Math.PI * 2, e = 0.05, p = put(j, a), q = put(j, a + e), m = put(j, a - e), hi = put(Math.min(rows.length - 1, j + 1), a), lo = put(Math.max(0, j - 1), a);
+        const nn = new Vector3(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]).cross(new Vector3(q[0] - m[0], q[1] - m[1], q[2] - m[2])).normalize();
+        // The valleys between the folds lie in their own shade.
+        const dark = 1 - row[2] * 1.5 * (0.5 - 0.5 * Math.cos(a * 8 + turn + row[0] * 1.3));
+        C.set(hex).multiplyScalar(dark);
+        P.pos.push(at.x + p[0], at.y + p[1], at.z + p[2]); P.nor.push(nn.x, nn.y, nn.z); P.col.push(C.r, C.g, C.b);
+        if (j) { const c = i0 + (j - 1) * N + s, d = i0 + (j - 1) * N + (s + 1) % N; P.idx.push(c, c + N, d + N, c, d + N, d); }
+      }
+    });
+    // The tie, the crown, the finial.
+    lathe(P, b, u, o, 1.335, [[0.066, 0], [0.069, 0.015], [0.066, 0.03]], 0xe8e2d4, 0.8, 16);
+    lathe(P, b, u, o, 2.15, [[0.032, 0], [0.026, 0.03], [0.012, 0.045], [0.022, 0.065], [0.018, 0.09], [0.003, 0.105]], DECOR.teak, 1, 10);
   };
   // A ring that stands along the balcony: a wheel, or the rim of a chair.
   const ring = (b, u, o, y, R, rad, hex, n = 14) => {
@@ -651,7 +675,6 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       box(P, b, u - 0.8, u + 0.8, -0.68, -0.55, 0.38, 0.8, DECOR.teak);
       box(P, b, u - 0.4, u + 0.4, 0.15, 0.55, 0, 0.32, DECOR.teak);
       lantern(b, u + 0.2, 0.35, 0.32);
-      if (r() < 0.5) ball(b, u + 0.95, 0.4, 0.5, 0.3, leaf());
     },
     bike(b, u) {
       // A bicycle against the rail: wheels, frame, bars, saddle, cranks.
@@ -673,16 +696,11 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     },
     parasol(b, u) {
       // A parasol, folded or open, over a small table with a bottle and two glasses.
-      box(P, b, u - 0.22, u + 0.22, -0.12, 0.32, 0, 0.07, DECOR.iron);
-      rod(b, [u, 0.1, 0.05], [u, 0.1, 2.15], 0.022, DECOR.teak);
+      lathe(P, b, u, 0, 0, [[0.25, 0], [0.25, 0.05], [0.06, 0.075], [0.035, 0.3]], DECOR.iron, 1, 14);
+      rod(b, [u, 0, 0.05], [u, 0, 2.2], 0.022, DECOR.teak);
       const hex = pick(DECOR.cloth);
-      if (r() < 0.7) canopy(b, u, 0.1, 1.95, 0.92, 0.4, hex, r() < 0.6 ? 0xe8e2d4 : hex);
-      else {
-        // Folded: loose pleats, a strap round the waist, a wooden finial.
-        lathe(P, b, u, 0.1, 1.0, [[0.05, 0], [0.11, 0.03], [0.125, 0.16], [0.1, 0.34], [0.062, 0.44], [0.085, 0.54], [0.07, 0.8], [0.04, 1.06], [0.016, 1.14]], hex, 1, 16, 0.34);
-        lathe(P, b, u, 0.1, 1.42, [[0.066, 0], [0.07, 0.02], [0.066, 0.04]], 0xe8e2d4, 0.8, 10);
-        lathe(P, b, u, 0.1, 2.13, [[0.012, 0], [0.026, 0.03], [0.02, 0.06], [0.004, 0.08]], DECOR.teak, 1, 7);
-      }
+      if (r() < 0.7) canopy(b, u, 0, 1.95, 0.76, 0.34, hex, r() < 0.6 ? 0xe8e2d4 : hex);
+      else furl(b, u, 0, hex);
       box(P, b, u - 0.32, u + 0.32, -0.2, 0.42, 0.68, 0.72, DECOR.teak);
       rod(b, [u + 0.12, 0.2, 0.72], [u + 0.12, 0.2, 0.98], 0.035, 0x1d3a24);
       for (const d of [-0.2, -0.06]) rod(b, [u + d, 0.3, 0.72], [u + d, 0.3, 0.86], 0.022, 0xb8c4c8);
@@ -712,6 +730,53 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       for (let x = u - 0.4; x <= u + 0.4; x += 0.2) ball(b, x, 0.65, 1.05, 0.1, leaf());
     },
   };
+  // The room each kind takes to its left and right, in metres.
+  const SIZE = { plant: [0.46, 0.5], tree: [0.5, 0.52], planters: [0.55, 0.55], chairs: [0.75, 0.75], lounge: [0.82, 0.82], bike: [0.88, 0.88], egg: [0.48, 0.55], parasol: [0.78, 0.97], hanging: [0.62, 0.62], board: [0.3, 0.3], laundry: [0.62, 0.62], grill: [0.32, 0.32], bins: [0.32, 0.77], herbs: [0.52, 0.52] };
+  // Places along a balcony: each thing gets its own width, and the rest is left as gaps.
+  const places = (kinds, lo, hi) => {
+    const want = Math.min(3, Math.max(1, Math.floor((hi - lo) / 1.8))), got = [];
+    let left = hi - lo;
+    for (let k = 0; k < want * 4 && got.length < want; k++) {
+      const name = pick(kinds), [a, z] = SIZE[name];
+      if (a + z > left || name !== 'hanging' && got.includes(name) && r() < 0.8) continue;
+      got.push(name);
+      left -= a + z;
+    }
+    const gaps = got.map(() => 0.2 + r()), sum = gaps.reduce((a, g) => a + g, 0.2 + r());
+    let x = lo;
+    return got.map((name, i) => {
+      const gap = gaps[i] / sum * left, [a, z] = SIZE[name], u = x + gap + a;
+      x = u + z;
+      return { name, u };
+    });
+  };
+  // Light on what stands here: from the glass behind it, and from the lamps beside it.
+  const aRoom = [], aLamp = [];
+  const shine = (b, p0, g0) => {
+    for (let i = aRoom.length / 3; i < p0; i++) aRoom.push(-1, 0, 0), aLamp.push(0, 0, 0);
+    const n = b.normal, t = new Vector3(n.z, 0, -n.x), all = G.size.length - g0, step = Math.max(1, Math.ceil(all / 10)), lamps = [];
+    // A long string counts as ten lamps at most.
+    for (let j = g0 + (step >> 1); j < G.size.length; j += step) { const k = Math.min(1.2, G.size[j] * 1.6) * Math.min(step, 8) * 0.12; lamps.push([G.pos[j * 3], G.pos[j * 3 + 1], G.pos[j * 3 + 2], G.col[j * 3] * k, G.col[j * 3 + 1] * k, G.col[j * 3 + 2] * k]); }
+    for (let i = p0; i < P.pos.length / 3; i++) {
+      const x = P.pos[i * 3], y = P.pos[i * 3 + 1], z = P.pos[i * 3 + 2], nx = P.nor[i * 3], ny = P.nor[i * 3 + 1], nz = P.nor[i * 3 + 2];
+      if (b.face >= 0) {
+        const u = (x - b.at.x) * t.x + (z - b.at.z) * t.z, o = (x - b.at.x) * n.x + (z - b.at.z) * n.z, w = Math.max(0, 0.42 - 0.58 * (nx * n.x + nz * n.z));
+        aRoom.push(b.col0 + Math.min(b.cols - 0.5, Math.max(0.5, (b.mid + u) / b.pitch)), b.floor, 0.5 * w * Math.exp(-Math.max(0, o + 0.7) * 0.45));
+      } else aRoom.push(-1, 0, 0);
+      let R = 0, g = 0, B2 = 0;
+      for (const l of lamps) {
+        const dx = l[0] - x, dy = l[1] - y, dz = l[2] - z, d2 = dx * dx + dy * dy + dz * dz, k = Math.max(0, 0.35 + 0.65 * (dx * nx + dy * ny + dz * nz) / Math.sqrt(d2 + 1e-4)) / (d2 + 0.12);
+        R += l[3] * k; g += l[4] * k; B2 += l[5] * k;
+      }
+      const m = 1 / (1 + Math.max(R, g, B2) * 0.6);
+      aLamp.push(R * m, g * m, B2 * m);
+    }
+    // The slabs take the same lamps, a cell a window.
+    if (grid && b.face >= 0) for (const l of lamps) {
+      const c = b.col0 + Math.min(b.cols - 1, Math.max(0, Math.floor((b.mid + (l[0] - b.at.x) * t.x + (l[2] - b.at.z) * t.z) / b.pitch)));
+      for (let k = 0; k < 3; k++) grid.lamps[(b.floor * grid.cols + c) * 4 + k] += l[3 + k];
+    }
+  };
   const KINDS = ['plant', 'plant', 'tree', 'planters', 'chairs', 'chairs', 'lounge', 'herbs', 'bike', 'bike', 'laundry', 'grill', 'bins', 'egg', 'parasol', 'hanging', 'hanging', 'board'];
   // Who stands out here: most look at the city; the sad and the glad too.
   const WHO = ['stand', 'phone', 'brood', 'brood', 'brood', 'brood', 'drink', 'drink', 'drink', 'smoke', 'smoke', 'smoke', 'smoke', 'old', 'embrace', 'kiss', 'fries', 'parent', 'baby', 'guitar', 'scroll', 'grief', 'dance', 'propose', 'read', 'argue'];
@@ -730,6 +795,7 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     }
   }
   for (let b of balconies) {
+    const p0 = P.pos.length / 3, g0 = G.size.length;
     // A wall lamp by the door, on about one in three.
     if (b.face >= 0 && r() < 0.34) {
       const u = b.width / 2 - 0.5, warm = pick([0xffb060, 0xffc27a, 0xffd9a0]);
@@ -744,18 +810,17 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     if (v() < 0.16) { const who = WHO[Math.floor(v() * WHO.length)]; folk(b, who, (v() - 0.5) * many, who === 'brood' ? 0.6 : 0.3); }
     if (v() < 0.06) folk(b, PETS[Math.floor(v() * PETS.length)], (v() - 0.5) * many, 0.45);
     // About one balcony in five stands bare.
-    if (r() < 0.2) continue;
+    if (r() < 0.2) { shine(b, p0, g0); continue; }
     // A corner nook takes a square frame, square to the tower.
     if (b.face < 0) b = { ...b, normal: new Vector3(Math.sign(b.normal.x) || 1, 0, 0) };
-    const w = b.face < 0 ? 2.2 : b.width - 0.5, n = Math.min(3, Math.max(1, Math.floor(w / 1.8)));
-    for (let i = 0; i < n; i++) {
-      const u = -w / 2 + (i + 0.5) * w / n + (r() - 0.5) * 0.3;
-      const k = pick(b.face < 0 ? NOOK : KINDS);
-      if (k === 'planters') PROPS.planters(b, u, Math.min(1.6, w / n - 0.2));
-      else PROPS[k](b, u);
+    const half = b.width / 2 - 0.2;
+    for (const { name, u } of places(b.face < 0 ? NOOK : KINDS, -half + (b.free ?? 0), half)) {
+      if (name === 'planters') PROPS.planters(b, u, 1.1);
+      else PROPS[name](b, u);
     }
     // Lights on about two balconies in five.
     if (b.face >= 0 && r() < 0.4) LIGHTS[pick(HANG)](b, b.width);
+    shine(b, p0, g0);
   }
   // The roof terrace: trees, seats, a canopy of lights, and people at the rail.
   for (const b of roofs) {
@@ -855,6 +920,11 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
   }
   const make = (T, mat, name) => {
     const g = keep(new BufferGeometry());
+    if (T === P) {
+      for (let i = aRoom.length / 3; i < P.pos.length / 3; i++) aRoom.push(-1, 0, 0), aLamp.push(0, 0, 0);
+      g.setAttribute('aRoom', new BufferAttribute(new Float32Array(aRoom), 3));
+      g.setAttribute('aLamp', new BufferAttribute(new Float32Array(aLamp), 3));
+    }
     g.setAttribute('position', new BufferAttribute(new Float32Array(T.pos), 3));
     g.setAttribute('normal', new BufferAttribute(new Float32Array(T.nor), 3));
     g.setAttribute('color', new BufferAttribute(new Float32Array(T.col), 3));
@@ -1053,6 +1123,10 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
         const mid = (u0 + u1) / 2;
         balconies.push({
           face: fi, floor: fl, col: a, n: b - a, width: u1 - u0, normal: f.normal.clone(),
+          // Where its middle lies on the face, and the face's columns in the slot.
+          mid, pitch: f.pitch, col0: f.col0, cols: f.cols.length,
+          // Two faces share a wrapped corner: the face on its right leaves it free.
+          free: a === 0 && L.wrap ? 1.9 : 0,
           at: f.origin.clone().addScaledVector(f.tangent, mid).addScaledVector(f.normal, 1.1).setY(y + 0.13),
         });
       }
@@ -1139,9 +1213,14 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
   }
   // The sky garden's balconies stay clear.
   const garden = L.stacks[0].floors < 30 ? -1 : gardenFloor(L.stacks[0].floors);
+  const glow = new Float32Array(L.cols * L.floors * 4);
   // Life on the balconies: plants, chairs, bikes, laundry, string lights.
-  for (const m of balconyDecor(keep, balconies.filter(b => b.floor !== garden), seed, plans.shops, terrace ? roofs : [], terrace ? [] : gear)) group.add(m);
-  return { group, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, podium: L.podium, cols: L.cols, floors: L.floors, materials: M, kind, plans, cx: L.stacks[0].cx };
+  for (const m of balconyDecor(keep, balconies.filter(b => b.floor !== garden), seed, plans.shops, terrace ? roofs : [], terrace ? [] : gear, { cols: L.cols, floors: L.floors, lamps: glow })) group.add(m);
+  // Each balcony's lamp light, for the slabs: a texel a window.
+  const porch = keep(new DataTexture(Uint8Array.from(glow, v => Math.min(255, v / (1 + v * 0.5) * 128)), L.cols, L.floors));
+  porch.magFilter = porch.minFilter = LinearFilter;
+  porch.needsUpdate = true;
+  return { group, porch, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, podium: L.podium, cols: L.cols, floors: L.floors, materials: M, kind, plans, cx: L.stacks[0].cx };
 }
 
 /**
