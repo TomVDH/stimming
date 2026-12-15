@@ -232,6 +232,73 @@ function host() {
     return document.querySelector('.sg-bar')?.parentElement || document.body;
 }
 
+/** A live line: the toy sets its words while it stands. */
+export interface LiveNudge {
+    /** Shows the line; it waits for a shown nudge to go. */
+    show(): void;
+    /** Sets the words; an equal text does no work. */
+    set(text: string): void;
+    /** Takes the line away in the leave beats. */
+    hide(): void;
+    /** True from show() until hide(). */
+    readonly on: boolean;
+}
+/** Makes one live line. Its icon, if any, belongs to the caller. */
+// It is never stored or counted: the toy shows it on each press.
+export function nudgeLive(icon?: Element | null): LiveNudge {
+    let el: HTMLElement | null = null, words: HTMLElement | null = null, text = '', want = false;
+    const hide = () => {
+        want = false;
+        if (!el)
+            return;
+        const line = el;
+        el = words = null;
+        beats(line, LEAVE).then(() => line.remove());
+    };
+    const show = () => {
+        // No line while a bar menu is open, as for a nudge.
+        if (want || document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)'))
+            return;
+        want = true;
+        busy = busy.then(style).then(() => new Promise<void>(free => {
+            if (!want)
+                return free();
+            const line = el = Object.assign(document.createElement('p'), { className: 'stim-nudge sg-key-outline is-live' });
+            // Its words change each second: readers skip it.
+            line.setAttribute('aria-hidden', 'true');
+            if (still())
+                line.classList.add('is-still');
+            words = Object.assign(document.createElement('span'), { textContent: text });
+            if (icon)
+                line.append(icon);
+            line.append(words, Object.assign(document.createElement('i'), { className: 'sg-box' }));
+            host().append(line);
+            document.fonts.ready.then(() => inkFor(line)).then(light => {
+                line.classList.toggle('is-light', light);
+                line.classList.add('is-on');
+                beats(line, ARRIVE);
+            });
+            // The next line waits until this one has gone.
+            const gone = new MutationObserver(() => {
+                if (line.isConnected)
+                    return;
+                gone.disconnect();
+                free();
+            });
+            gone.observe(line.parentElement || document.body, { childList: true });
+        }));
+    };
+    return {
+        show, hide,
+        set(t: string) {
+            text = t;
+            if (words && words.textContent !== t)
+                words.textContent = t;
+        },
+        get on() { return want; },
+    };
+}
+
 /** Makes one nudge. It shows at most once. */
 export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge {
     const { glyph = null, when = 'start', once = true, learnt = [], learn = () => true, box = 'flash' } = opts;
@@ -265,6 +332,13 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
     const show = () => {
         if (state !== 'wait')
             return;
+        // A line waits while a bar menu is open (Tom, 2026-12-14).
+        // Dev is not counted: its Show rows play a line.
+        if (document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)')) {
+            clearTimeout(timer);
+            timer = window.setTimeout(show, when === 'idle' ? idleMs : 1000);
+            return;
+        }
         state = 'on';
         clearTimeout(timer);
         if (once)

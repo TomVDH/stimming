@@ -164,6 +164,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         document.head.append(Object.assign(h('link'), { rel: 'stylesheet', href: new URL(name, import.meta.url).href }));
     document.documentElement.classList.add('stim-signal');
     const layer = h('div', 'sg-ui');
+    // Bar v5: signal.css keys its rules on this mark.
+    layer.dataset.v5 = '';
     const barParams = new URLSearchParams(location.search);
     layer.toggleAttribute('data-hover-entry', barParams.has('hoverentry'));
     if (barParams.has('diamond') || barParams.get('barshape') === 'diamond')
@@ -252,6 +254,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             ribbons.set(key, tray);
         }
         tray.attach(b);
+        // The door carries its tray, so a probe can swap trays (stimming-gvm4).
+        Object.assign(b, { sgTray: tray });
         b.addEventListener('click', () => tray.toggle());
         return tray;
     };
@@ -709,19 +713,23 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             // One row: the drawing of the input, then what it does. The words name it for a screen reader.
             // Pointer and touch rows list first; the rows of keycaps alone follow, after a gap (Tom, 2026-12-08).
             const gestures: HTMLElement[] = [], keycaps: HTMLElement[] = [];
-            const row = (word: string, verb: string) => {
+            const row = (word: string, verb: string, group?: string) => {
                 const html = inputHTML(word, touch());
                 const input = h('span', 'sg-input', html);
                 input.setAttribute('role', 'img');
                 input.setAttribute('aria-label', keyWord(word, touch()).toLowerCase());
-                (html.includes('<svg') ? gestures : keycaps).push(box('sg-how-row', input, text('span', '', verb)));
+                const el = box('sg-how-row', input, text('span', '', verb));
+                // A toy may name the thing a row acts on; a bar style can group by it.
+                if (group)
+                    el.dataset.group = group;
+                (html.includes('<svg') ? gestures : keycaps).push(el);
             };
             // A toy may give help rows: one instruction per row, as many as it needs.
             // Without them the key strip's entries and the action keys make the list.
             // A key row leaves on a touch screen; a touch-only gesture shows there alone.
             const fits = (word: string) => (touch() ? onTouch(word) : !/^(pinch|tap|double-tap|long-press|two-finger|three-finger|swipe)\b/i.test(word));
-            (spec.help || spec.keys || []).forEach(([word, verb]) => { if (fits(word))
-                row(word, verb); });
+            (spec.help || spec.keys || []).forEach(([word, verb, group]) => { if (fits(word))
+                row(word, verb, group); });
             if (!touch() && !spec.help) {
                 // An action's label may hold an icon; the row shows its words. No key shows twice.
                 const listed = new Set((spec.keys || []).map(([word]) => String(word).toLowerCase()));
@@ -857,9 +865,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 set({ off: true });
         };
         // The bar stays while you play. It leaves after 8 s with no input.
-        // It never leaves under the pointer, under focus, or with a sheet open.
+        // It never leaves under the pointer, under focus, or with a sheet or tray open.
         // A mouse click also leaves focus on a button; only keyboard focus counts.
-        const busy = () => !!open || bar.matches(':hover') || notch.matches(':hover') || !!layer.querySelector<HTMLElement>(':focus-visible');
+        const busy = () => !!open || !!layer.querySelector('.sgt-tray:not([hidden])') || bar.matches(':hover') || notch.matches(':hover') || !!layer.querySelector<HTMLElement>(':focus-visible');
         const arm = () => {
             clearTimeout(idleTimer);
             idleTimer = setTimeout(() => { if (busy())
@@ -996,10 +1004,10 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         };
         relayout();
         sync();
-        // Probe (stimming-bifv): ?row2 adds a row over the bar.
-        const row2Mode = barParams.get('row2');
-        if (row2Mode !== null)
-            import('./signal-row2.js').then(m => m.row2(layer, bar, spec, ui, row2Mode || 'mix'));
+        // The name rail stands over the bar; ?row2 picks its trial mode (stimming-bifv).
+        import('./signal-row2.js').then(m => m.row2(layer, bar, spec));
+        // The doors: trays as one tray, group doors, sheet columns (stimming-gvm4).
+        import('./signal-doors.js').then(m => { m.doorsBar(layer, bar); relayout(); });
         // A new label after a pick can change the bar's width, so the bar measures itself again.
         barRO?.disconnect();
         barRO = new ResizeObserver(() => relayout());

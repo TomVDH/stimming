@@ -1,0 +1,250 @@
+// Bar v5: the doors (stimming-gvm4). signal.ts loads it for every bar; the rules are in signal.css.
+// The trays are one tray with doors: with one open, pointing at another door swaps the ribbon.
+// A tray with many groups gets group doors; Settings and How to play get columns.
+// On a narrow stage the system icons stand in the top right corner.
+
+const DWELL = 100;
+
+// One state per layer: a bar draw replaces the bar and keeps the layer.
+const state = new WeakMap();
+
+// Chip glyph trials (stimming-gvm4): ?glyph=1..5. All on the 16 unit grid.
+const GLYPHS = [
+  // 1 Dial: a ring and its pointer.
+  'M8 2.6A5.4 5.4 0 1 0 8 13.4A5.4 5.4 0 1 0 8 2.6M8 8L11.2 4.4',
+  // 2 Pulse: one beat on a line.
+  'M1.8 8.6H4.8L6.4 3.6L9.4 12.6L11 8.6H14.2',
+  // 3 Gem: a diamond with its core.
+  'M8 2.2L13.8 8L8 13.8L2.2 8ZM8 6.4L9.6 8L8 9.6L6.4 8Z',
+  // 4 Shelf: three tiles and one turned.
+  'M2.8 2.8H6.8V6.8H2.8ZM9.2 2.8H13.2V6.8H9.2ZM2.8 9.2H6.8V13.2H2.8ZM11.2 8.6L13.8 11.2L11.2 13.8L8.6 11.2Z',
+  // 5 Box: the flash box parted, a point between.
+  'M6 3H2.8V13H6M10 3H13.2V13H10M8 7.9V8.1',
+];
+function glyph(layer, n) {
+  const d = GLYPHS[n - 1];
+  if (!d) return;
+  for (const p of layer.querySelectorAll('.sg-home .sg-dia path')) p.setAttribute('d', d);
+}
+
+// How to play: one group per subject or device, side by side (Tom, 2026-12-14).
+function helpGroups(layer) {
+  const how = layer.querySelector('.sg-sheet--how .sg-how');
+  if (!how || how.dataset.v5g != null) return;
+  const rows = [...how.querySelectorAll('.sg-how-row')];
+  const point = matchMedia('(pointer: coarse)').matches ? 'Touch' : 'Mouse';
+  const sets = new Map();
+  for (const r of rows) {
+    // A toy's own subject wins; without one the device names the group.
+    const name = r.dataset.group || (r.querySelector('kbd') ? 'Keyboard' : point);
+    if (!sets.has(name)) sets.set(name, []);
+    sets.get(name).push(r);
+  }
+  how.replaceChildren();
+  for (const [name, list] of sets) {
+    const g = document.createElement('div');
+    g.className = 'v5-hg';
+    const hd = document.createElement('div');
+    hd.className = 'v5-hg-hd';
+    hd.textContent = name;
+    const box = document.createElement('div');
+    box.className = 'v5-hg-rows';
+    box.append(...list);
+    g.append(hd, box);
+    how.append(g);
+  }
+  how.dataset.v5g = '';
+  // The shell opens on page one and turns on a second press.
+  // Here both pages show at once, so the sheet starts on its last page.
+  const sheet = how.closest('.sg-sheet--how');
+  new MutationObserver(() => { if (sheet.dataset.step === '1') sheet.dataset.step = '2'; })
+    .observe(sheet, { attributes: true, attributeFilter: ['data-step'] });
+  // A wheel has one axis; here it moves the strip sideways.
+  how.addEventListener('wheel', e => {
+    if (how.scrollWidth <= how.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    how.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }, { passive: false });
+}
+
+// Settings: one column per group, so the sheet is wide and low (Tom, 2026-12-14).
+function settingsGroups(layer) {
+  for (const rows of layer.querySelectorAll('.sg-sheet--rows:not(.sg-dev):not(.sg-sheet--how) .sg-rows')) {
+    if (rows.dataset.v5g != null) continue;
+    let col = null;
+    for (const el of [...rows.children]) {
+      // Reset stands in the title line; it stays out of the columns.
+      if (el.matches('.sg-row') && el.querySelector(':scope > .sg-word:only-child')) continue;
+      if (!col || el.matches('.sg-group, .sg-dev-gh')) {
+        col = document.createElement('div');
+        col.className = 'v5-sg';
+        rows.insertBefore(col, el);
+      }
+      col.append(el);
+    }
+    rows.dataset.v5g = '';
+    rows.addEventListener('wheel', e => {
+      if (rows.scrollWidth <= rows.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      rows.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }, { passive: false });
+  }
+}
+
+// Narrow stages (a phone, a watch): the system group moves to the top right corner.
+// It stays a child of the bar; two lengths place it against the stage.
+function corner(layer, bar) {
+  const fit = () => {
+    const w = layer.clientWidth;
+    const kind = w < 300 ? 'watch' : w < 560 ? 'phone' : '';
+    if (!kind) { delete layer.dataset.v5Narrow; return; }
+    layer.dataset.v5Narrow = kind;
+    const L = layer.getBoundingClientRect(), B = bar.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(bar).bottom) || 12;
+    bar.style.setProperty('--v5-up', `${Math.round(B.top - L.top - pad)}px`);
+    bar.style.setProperty('--v5-rt', `${Math.round(L.right - B.right - pad)}px`);
+  };
+  const ro = new ResizeObserver(fit);
+  ro.observe(layer);
+  ro.observe(bar);
+  fit();
+}
+
+// A tray with two or more groups gets a row of group doors (Tom, 2026-12-14: try on Prism).
+function trayTabs(tray) {
+  const all = [...tray.querySelectorAll('.sgt-seg')];
+  // A group with no name (an Off tile) is no door: it always shows, first.
+  const named = g => !!g.querySelector('.sgt-seg-name')?.textContent.trim();
+  const segs = all.filter(named);
+  if (segs.length < 2) return;
+  let row = tray.querySelector(':scope > .v5-tabs');
+  // A ribbon that fits its band needs no doors.
+  const band = tray.querySelector('.sgt-ladder');
+  if (!row && !(band && band.scrollWidth > band.clientWidth + 2)) return;
+  const pick = (i, flash) => {
+    const was = segs.findIndex(g => g.classList.contains('v5-seg-on'));
+    segs.forEach((g, k) => g.classList.toggle('v5-seg-on', k === i));
+    [...row.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    const ladder = tray.querySelector('.sgt-ladder');
+    if (ladder) { ladder.scrollLeft = 0; ladder.dispatchEvent(new Event('scroll')); }
+    if (!flash || was === i || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    tray.dataset.v5Swap = i > was ? 'r' : 'l';
+    clearTimeout(tray.v5SwapT);
+    tray.v5SwapT = setTimeout(() => delete tray.dataset.v5Swap, 260);
+  };
+  if (!row) {
+    row = document.createElement('div');
+    row.className = 'v5-tabs';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Groups');
+    segs.forEach((g, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'v5-tab';
+      b.textContent = g.querySelector('.sgt-seg-name')?.textContent || String(i + 1);
+      b.addEventListener('click', e => { e.stopPropagation(); pick(i, true); });
+      row.append(b);
+    });
+    tray.querySelector('.sgt-ribbon')?.before(row);
+    for (const g of all) if (!named(g)) g.classList.add('v5-seg-pin');
+    tray.dataset.v5Tabs = '';
+    tray.v5Shown = false;
+  }
+  // Each open starts on the group that holds the current pick.
+  if (!tray.v5Shown) {
+    tray.v5Shown = true;
+    const cur = segs.findIndex(g => g.querySelector('.sgt-tile[aria-pressed="true"]'));
+    pick(cur < 0 ? 0 : cur, false);
+  }
+}
+
+export function doorsBar(layer, bar) {
+  // A tray that opens is read at once, so its groups never show all together.
+  new MutationObserver(() => refresh(layer)).observe(layer, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  helpGroups(layer);
+  corner(layer, bar);
+  settingsGroups(layer);
+  const gn = +new URLSearchParams(location.search).get('glyph');
+  if (gn) glyph(layer, gn);
+  // For stills in the pane: swap the trial glyph without a reload.
+  /** @type {any} */ (window).__v5Glyph = n => glyph(layer, n);
+  let s = state.get(layer);
+  if (!s) {
+    s = { bar, busy: false, dwell: 0, tick: 0, h: 0 };
+    state.set(layer, s);
+    // A close can come from the stage, a tile or a key, so the bar reads the trays after any input.
+    for (const type of ['pointerup', 'keyup'])
+      document.addEventListener(type, () => { setTimeout(() => refresh(layer), 120); setTimeout(() => refresh(layer), 400); }, true);
+  }
+  s.bar = bar;
+  for (const d of doors(bar)) d.classList.add('v5-door');
+
+  bar.addEventListener('pointerover', e => {
+    const d = e.target.closest?.('.v5-door');
+    clearTimeout(s.dwell);
+    if (!d || e.pointerType !== 'mouse' || d.sgTray.isOpen || !anyOpen(bar)) return;
+    // A short hold, so a pointer that only crosses a door swaps nothing.
+    s.dwell = setTimeout(() => go(layer, d.sgTray), DWELL);
+  });
+  bar.addEventListener('pointerleave', () => clearTimeout(s.dwell));
+  // One menu at a time (Tom, 2026-12-14): a door shuts Settings or How to play.
+  // The button of either sheet shuts the trays. Dev stays apart.
+  bar.addEventListener('click', e => {
+    const d = e.target.closest?.('.v5-door'), y = e.target.closest?.('.sg-sys .sg-btn:not([aria-label="Dev"])');
+    if (d) for (const b of bar.querySelectorAll('.sg-sys .sg-btn[aria-expanded="true"]:not([aria-label="Dev"])')) b.click();
+    if (y && y.getAttribute('aria-expanded') !== 'true') for (const t of doors(bar)) if (t.sgTray.isOpen) t.sgTray.open(false);
+  }, true);
+  // A press that would leave two trays open swaps them one after the other.
+  bar.addEventListener('click', e => {
+    const d = e.target.closest?.('.v5-door');
+    if (!d || d.sgTray.isOpen || !anyOpen(bar)) return;
+    e.stopPropagation();
+    go(layer, d.sgTray);
+  }, true);
+  refresh(layer);
+}
+
+const doors = bar => [...bar.querySelectorAll('.sg-btn')].filter(b => b.sgTray);
+const anyOpen = bar => doors(bar).some(d => d.sgTray.isOpen);
+
+async function go(layer, tray) {
+  const s = state.get(layer);
+  if (s.busy) return;
+  s.busy = true;
+  try {
+    const ds = doors(s.bar);
+    const from = ds.findIndex(d => d.sgTray !== tray && d.sgTray.isOpen);
+    const to = ds.findIndex(d => d.sgTray === tray);
+    for (const d of ds) if (d.sgTray !== tray && d.sgTray.isOpen) await d.sgTray.open(false);
+    // A move to a neighbour door wipes the next tray in, the way the hand moves.
+    if (from >= 0 && Math.abs(to - from) === 1) {
+      layer.dataset.v5Wipe = to > from ? 'r' : 'l';
+      clearTimeout(s.wipe);
+      s.wipe = setTimeout(() => delete layer.dataset.v5Wipe, 500);
+    }
+    if (!tray.isOpen) await tray.open(true);
+  } finally { s.busy = false; }
+  refresh(layer);
+}
+
+function refresh(layer) {
+  const s = state.get(layer);
+  if (!s?.bar.isConnected) return;
+  let open = false;
+  for (const d of doors(s.bar)) {
+    const on = d.sgTray.isOpen;
+    d.classList.toggle('v5-on', on);
+    open ||= on;
+  }
+  layer.toggleAttribute('data-v5-open', open);
+  // The tallest tray seen sets the height for the rest.
+  for (const el of layer.querySelectorAll('.sgt-tray[hidden]')) el.v5Shown = false;
+  for (const el of layer.querySelectorAll('.sgt-tray:not([hidden])')) {
+    trayTabs(el);
+    const h = Math.ceil(el.scrollHeight);
+    if (h > s.h) { s.h = h; layer.style.setProperty('--v5-h', `${h}px`); }
+  }
+  // While a tray is open the bar keeps reading it; shut, it does no work.
+  clearInterval(s.tick);
+  if (open) s.tick = setInterval(() => refresh(layer), 250);
+}
