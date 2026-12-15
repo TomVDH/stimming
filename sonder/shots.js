@@ -120,14 +120,15 @@ export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, 
     }).filter(h => h && Math.abs(h.r.floor / h.f.floors - 0.5) < 0.36).sort((a, b) => a.score - b.score);
     if (!homes.length) return null;
     const { f, r, u } = homes[0], MM0 = 560, MM1 = 71, a = aimAt(f, r.floor, r.col);
+    const dimmed = [], dimWas = [[r.floor, r.col, life.state(slot, r.floor, r.col) !== 'dark']];
     life.tap(slot, r.floor, r.col, false);
-    const dimmed = [];
     // The rooms round it start dark, a few of them lit; the share rises to the night's with the distance, so the pull back shows no hole.
     for (let fl = Math.max(0, r.floor - 16); fl <= Math.min(slot.floors - 1, r.floor + 16); fl++) {
       const near = Math.min(1, Math.max(0, (Math.abs(fl - r.floor) - 2) / 14));
       for (let c = 0; c < slot.cols; c++) {
         if (fl === r.floor && c === r.col) continue;
         if (life.state(slot, fl, c) === 'none' || rng() < 0.05 + 0.3 * near * near) continue;
+        dimWas.push([fl, c, life.state(slot, fl, c) !== 'dark']);
         life.tap(slot, fl, c, false);
         if (c >= f.col0 && c < f.col0 + f.cols.length) dimmed.push([fl, c]);
       }
@@ -147,6 +148,8 @@ export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, 
       // The name waits until the tower clears the left side.
       mark: [DARK + HOLD + PULL * 0.75, DARK + HOLD + PULL + END - 0.2],
       light: { at: DARK, on: () => life.tap(slot, r.floor, r.col, true) },
+      // The dark rooms belong to this shot alone: when it ends or is broken off, the tower's own lighting returns.
+      restore: () => { for (const [fl, c, on] of dimWas.splice(0)) life.release(slot, fl, c, on); },
       // As the view draws back, more rooms on this face light up, a few at first and then faster.
       sparks: dimmed.filter(() => rng() < 0.5).map(([fl, c]) => ({ at: DARK + HOLD + (PULL + END - 1) * Math.sqrt(rng()), on: () => life.tap(slot, fl, c, true) })).sort((a, b) => a.at - b.at),
       // The lens opens by even steps; the aim follows the picture's width.

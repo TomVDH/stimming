@@ -145,9 +145,9 @@ function focusAim(now) {
   return depthOf(field.near[0].group.position) - 10;
 }
 
-/* ---------- Film: the shared look, on by default (Tom, 2026-12-14) ---------- */
-let film = null, filmOn = true;
-try { filmOn = localStorage.getItem(`stimming.${ID}.look`) !== 'lively'; } catch { /* storage is off */ }
+/* ---------- Film: the shared look, off by default (Tom, 2026-12-15: it brought moire) ---------- */
+let film = null, filmOn = false;
+try { filmOn = localStorage.getItem(`stimming.${ID}.look`) === 'film'; } catch { /* storage is off */ }
 const filmRow = () => ({ type: 'choice', id: 'look', label: 'Look', hint: '30 frames a second, with grain.', value: filmOn ? 'film' : 'lively', persist: true,
   options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: v => { filmOn = v === 'film'; film?.set(filmOn ? film.look : null); dirtyLook = true; wake(); } });
 // A new context needs a new Film; a lost one is already dead.
@@ -253,6 +253,7 @@ function startCuts() {
 function endCuts() {
   if (!SHOT.on) return;
   SHOT.on = false;
+  SHOT.now?.restore?.();
   word.classList.remove('on');
   dip.classList.remove('on');
   TUG.x = TUG.y = TUG.pull = 0;
@@ -318,7 +319,7 @@ function cuts(dt) {
   // In the run-out before sleep the last shot slows to a stop.
   const pace = slow.state === 'settle' ? Math.max(0, 1 - slow.outMs / 15000) : 1;
   SHOT.t += dt * pace;
-  if (!SHOT.now || SHOT.t >= SHOT.now.secs && pace === 1) { SHOT.now = SHOT.next(); SHOT.t = 0; SHOT.cut = true; }
+  if (!SHOT.now || SHOT.t >= SHOT.now.secs && pace === 1) { SHOT.now?.restore?.(); SHOT.now = SHOT.next(); SHOT.t = 0; SHOT.cut = true; }
   dip.classList.toggle('on', SHOT.now.kind === 'opening' && SHOT.t > SHOT.now.secs - DIP_S);
   // A pull fades out over a second and a half, and the picture springs back.
   TUG.pull *= Math.exp(-dt / 1.5);
@@ -420,6 +421,8 @@ for (const k of Object.keys(MIX)) MIX[k] = ui.setting?.(`mix.${k}`)?.value ?? MI
 for (const [id, v] of [['rain', RAIN], ['snow', SNOW]]) for (const k of Object.keys(v)) v[k] = ui.setting?.(`${id}.${k}`)?.value ?? v[k];
 for (const k of Object.keys(STREET)) STREET[k] = ui.setting?.(`street.${k}`)?.value ?? STREET[k];
 const air = makeSound();
+// The sound plays by default, quietly, from the intro on (Tom, 2026-12-15); a stored choice wins.
+try { if (localStorage.getItem(`stimming.${ID}.sound`) === null) ui.sound.set(true); } catch { /* storage is optional */ }
 for (const k of Object.keys(GLASS)) GLASS[k] = ui.setting?.(`pane.${k}`)?.value ?? GLASS[k];
 GLASS.light = ui.setting?.('light')?.value ?? 1;
 FOCUS.on = ui.setting?.('focusOn')?.value ?? 'tower';
@@ -1035,7 +1038,10 @@ try {
   LOAD.first = performance.now();
   // The TV loops load while the intro still shows.
   tv.arm();
+  // The sound starts with the intro: the frame loop has not begun, so a timer steps it.
+  const pre = setInterval(() => air.step(performance.now() / 1000 - 1e4, { h: clamp(VIEW.y / scanTop(), 0, 1), late: nightAt(LOOK.hour), yaw: VIEW.yaw * DEG }), 250);
   await introDone;
+  clearInterval(pre);
   started = true;
   noteRow();
   if (qs.has('bench')) {

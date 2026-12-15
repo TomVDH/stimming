@@ -331,6 +331,13 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       }
       return !life.still;
     },
+    /**
+     * Gives a room back to the life loop: its hold ends and its light goes to the state it had.
+     * @param {Slot} slot @param {number} f @param {number} c @param {boolean} to On or off.
+     */
+    release(slot, f, c, to) {
+      for (const k of roomOf(slot, f, c)) { hold[k] = 0; setOn(k, to ? 1 : 0); }
+    },
     /** Ends every ease at once: what was told to go dark or come on is there at the next frame. */
     snap() {
       for (const i of moving) { level[i] = on[i] ? lvl[i] : 0; blind[i] = blindT[i]; write(i); }

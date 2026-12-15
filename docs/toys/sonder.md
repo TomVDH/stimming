@@ -130,7 +130,7 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 | Grade | Composer target | `filmGrade` | Exposure, grade, grain |
 | Output | Screen | Output pass | Tone map and colour space |
 | SMAA, FXAA | Screen | `SMAAPass`, `FXAAShader` | Edges; the Edges setting picks one or none; the dither is a last pass |
-| Film | Overlay | `makeFilm` | Film look on an even beat |
+| Film | Overlay | `makeFilm` | Film look on an even beat; off by default (Tom, 2026-12-15), the Look setting turns it on |
 
 ### Uniforms
 
@@ -144,7 +144,8 @@ Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, clou
 | Engine | Samples (mp3, 48 to 64 kbps) |
 | Voices | night, road, street, roof loops by time and view; concert starts when its show is due |
 | Load | Every file fetches and decodes in an offline context once the opening starts, with the sound off, so the switch finds them ready |
-| Sleep | Context suspends with the page; muted by default |
+| Default | On from the intro, 25% quieter than before (the mix is 0.3 of full); a stored choice wins; a browser may hold the audio until the first click |
+| Sleep | Context suspends with the page |
 
 ## Quality and performance
 

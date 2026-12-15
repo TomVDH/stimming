@@ -6,7 +6,7 @@ import { audioKit, sound } from '../shared/stim.js';
 import { levelsAt } from './mix.js';
 
 // The whole mix stays low; the far night rises a little with the height.
-const QUIET = 0.4;
+const QUIET = 0.3;
 /** Each layer's level. Every one has a Dev row. */
 export const MIX = { volume: 0.6, street: 0.7, road: 0.75, night: 0.8, roof: 0.9, concert: 0.55 };
 const LOOPS = /** @type {const} */ (['street', 'road', 'night', 'roof']);
