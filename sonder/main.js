@@ -858,6 +858,8 @@ try {
   renderer.domElement.classList.add('on');
   mark('first-frame');
   LOAD.first = performance.now();
+  // The TV loops load while the intro still shows.
+  tv.arm();
   await introDone;
   started = true;
   if (qs.has('bench')) {

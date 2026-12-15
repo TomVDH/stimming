@@ -17,7 +17,7 @@ export function makeSound() {
   const layers = {};
   /** @type {AudioBuffer | null} */
   let concert = null;
-  let begun = false, at = 0, next = 45 + Math.random() * 80, where = 0, playing = null;
+  let begun = false, asked = false, at = 0, next = 45 + Math.random() * 80, where = 0, playing = null;
   const load = (ac, name) => fetch(new URL(`./sound/${name}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b));
   const layer = (ac, name) => {
     const gain = ac.createGain(), pan = ac.createStereoPanner(), tone = ac.createBiquadFilter();
@@ -38,6 +38,10 @@ export function makeSound() {
       s.connect(layer(ac, name).tone);
       s.start(0, Math.random() * buffer.duration);
     }).catch(() => {});
+  };
+  // The concert file loads when its show draws near.
+  const askConcert = ac => {
+    asked = true;
     load(ac, 'concert').then(b => { concert = b; layer(ac, 'concert'); }).catch(() => {});
   };
   return {
@@ -63,13 +67,15 @@ export function makeSound() {
         // Height takes the edge off the near sounds.
         l.tone.frequency.setTargetAtTime(name === 'street' || name === 'road' ? 9000 - 6200 * Math.min(1, h) : 7500, now, 1);
       }
+      if (!playing) next -= dt;
+      if (!asked && next < 20) askConcert(ac);
       const c = layers.concert;
       if (!c || !concert) return;
       // The concert stands at one place in the city for one show.
       c.gain.gain.setTargetAtTime((0.45 + 0.55 * Math.min(1, h)) * MIX.concert * MIX.volume * QUIET * (1 + 0.5 * Math.min(1, h)), now, 2);
       c.pan.pan.setTargetAtTime(0.8 * Math.sin(where + yaw), now, 0.6);
       c.tone.frequency.setTargetAtTime(1500 + 1800 * Math.min(1, h), now, 2);
-      if (playing || (next -= dt) > 0) return;
+      if (playing || next > 0) return;
       // No band plays at 3 a.m.
       if (late > 0.85) { next = 60; return; }
       where = Math.random() * Math.PI * 2;

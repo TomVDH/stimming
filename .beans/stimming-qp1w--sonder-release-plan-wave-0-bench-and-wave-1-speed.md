@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T07:25:40Z
+updated_at: 2026-12-15T07:26:25Z
 parent: stimming-msj1
 ---
 
@@ -21,4 +21,5 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 - [x] 1.7 Rare rooms read once per tower (WeakMap)
 - [x] 1.8 Refresh the mirrored city only when sky, light or towers change (key of the inputs)
 - [x] 1.9 Three rungs: 0.85x, 0.7x pixels, then the low tier; slow limit follows film's beat
-- [ ] 1.12 TV loops and sounds load on first need
+- [x] 1.12 TV loops load behind the intro (arm after the first frame); the concert file loads when its show is near; the four loops already waited for sound on
+- [ ] Check in the pane: ?dev and ?bench (the dev server serves the main checkout, so Tom or the lead serves this branch)
