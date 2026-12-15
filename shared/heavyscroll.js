@@ -64,9 +64,10 @@
     const dy = raw * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
     // Until the annex has played, a turn on the page stops at its top (`data-ax-stop`, shared/annex.js).
     // So nothing runs past it and has to jump back.
-    // The top is read at each turn, since the page's size changes as it loads.
+    // The annex gives the stop: its own trigger point, measured in the layout it opens in.
+    // A top read here mid-transition lies a few pixels short, and the entry then never plays.
     const annex = el === root && 'axStop' in root.dataset ? document.querySelector('section.about') : null;
-    const stop = annex ? Math.ceil(annex.getBoundingClientRect().top + scrollY) : 0;
+    const stop = annex ? Number(root.dataset.axStop) || Math.ceil(annex.getBoundingClientRect().top + scrollY) : 0;
     const end = here < stop ? Math.min(stop, maxOf(el)) : maxOf(el);
     const to = Math.min(Math.max(0, end), Math.max(0, base + dy));
     // At an end the turn goes to the browser, so an outer scroller can take it.
@@ -111,4 +112,21 @@
   // Keys, a press and a touch take the scroll back at once.
   const release = () => glides.clear();
   for (const type of ['keydown', 'pointerdown', 'touchstart']) addEventListener(type, release, { passive: true });
+
+  // Each part that can keep the wheel is noted from here on.
+  // The annex reads the list, to show the Shift + scroll line early (shared/annex.js).
+  /** @type {EventTarget[]} */
+  const keepers = (/** @type {any} */ (window).__stimWheel = []);
+  const add = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (/** @type {string} */ type, /** @type {any} */ fn, /** @type {any} */ opts) {
+    if (type === 'wheel') {
+      // A bare call has no `this`: it means the window.
+      const on = this ?? window;
+      const passive = opts && typeof opts === 'object' ? opts.passive : undefined;
+      // The window, document and body listen passive unless told; an element does not.
+      const page = on === window || on === document || on === document.body || on === root;
+      if (passive === false || (passive === undefined && !page)) keepers.push(on);
+    }
+    return add.call(this, type, fn, opts);
+  };
 })();

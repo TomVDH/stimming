@@ -143,6 +143,27 @@ export function mountAnnex(id, toy, home) {
     }, 450);
   }, { passive: true });
 
+  // A toy that keeps the wheel shows the hint 2 s after the intro (Tom, 2026-12-14).
+  // The list comes from shared/heavyscroll.js; a part of the bar or a sheet does not count.
+  const keeps = () => (/** @type {EventTarget[]} */ (/** @type {any} */ (window).__stimWheel || [])).some(t => t === window || t === document || t === document.body
+    || (t instanceof Element && !!t.closest('.stage') && !t.closest('.sg-bar, .sg-sheet')));
+  const early = async () => {
+    if (shifted || scrollY > 1 || !keeps()) return;
+    hint ??= import('./nudge.js').then(m => m.nudge('scroll-shift', 'for more', { glyph: 'shift + scroll', when: 'event', learnt: ['wheel'], learn: w => /** @type {WheelEvent} */ (w).shiftKey }));
+    (await hint).show();
+  };
+  setTimeout(() => {
+    const intro = document.querySelector('.intro');
+    if (!intro) { early(); return; }
+    // The intro is clear when its root leaves the page.
+    const watch = new MutationObserver(() => {
+      if (intro.isConnected) return;
+      watch.disconnect();
+      setTimeout(early, 2000);
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+  }, 2000);
+
   const stops = String(toy.accent || '').match(/oklch\([^)]*\)/g) || [];
   const ink = stops[0] || 'oklch(0.94 0.008 275)';
   const emblem = toy.emblem ? new URL(`../${toy.emblem}`, import.meta.url).href : '';
@@ -528,7 +549,8 @@ export function mountAnnex(id, toy, home) {
     const mainTop = main.getBoundingClientRect().top + scrollY;
     travel = Math.max(1, about.getBoundingClientRect().top + scrollY);
     // The first scroll down stops at the annex's top while the entry has yet to play.
-    if (!once && !RM.matches) root.dataset.axStop = '';
+    // The stop is the entry's own trigger point, so the scroll never rests short of it.
+    if (!once && !RM.matches) root.dataset.axStop = String(Math.ceil(travel));
     root.classList.toggle('ax-read', wasRead);
     root.style.setProperty('--ax-top', `${Math.round(mainTop)}px`);
     wave = null;
