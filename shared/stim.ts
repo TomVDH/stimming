@@ -35,11 +35,15 @@ value?: string;
 display?: 'segments' | 'stepper' | 'tray';
 onPick?: (value: string) => void;
 ribbon?: boolean;
+// The name over this control in the label rail; false hides it.
+rail?: string | false;
 closeKey?: string; onTrayOpen?: (on: boolean) => void; onTrayPick?: (value: string, tile: HTMLElement) => void;
 }
 export interface ActionSpec {
 verb: string;
 noun?: string;
+// The name over this control in the label rail; false hides it.
+rail?: string | false;
 label?: string;
 key?: string;
 hold?: boolean;
@@ -109,7 +113,9 @@ export type ValueRow = SliderRow | ChoiceRow | ToggleRow;
 export type SettingRow = ValueRow | LinkRow | ButtonRow;
 export type KeyEntry = [
     word: string,
-    verb: string
+    verb: string,
+    // The thing the input acts on, such as Piece or View.
+    group?: string
 ];
 export type BarUI = ReturnType<typeof barCore>['ui'];
 export interface ControlHandle<T = unknown> {

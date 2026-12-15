@@ -33,21 +33,22 @@ export function row2(layer, bar, spec) {
   if (!STYLES.includes(at))
     at = STYLES[0];
 
-  // Each named control: the choice, then every action but Reset.
+  // Each control left of the slashes: the choice, then every action.
+  // A toy sets `rail` on the choice or an action: a name, or false to hide.
   const named = () => {
     const out = [];
     const pick = [...bar.querySelectorAll('.sg-pick, .sg-seg')].find(el => el.offsetWidth);
     if (pick && spec.choice)
-      out.push({ el: pick, name: spec.choice.label || 'Pick' });
+      out.push({ el: pick, tag: null, name: spec.choice.rail ?? (spec.choice.label || 'Pick') });
     const acts = bar.querySelectorAll('.sg-act');
     (spec.actions || []).forEach((a, i) => {
       const el = acts[i];
       if (el?.offsetWidth)
-        out.push({ el, name: a.tray?.title || a.noun || a.verb });
+        out.push({ el, tag: null, name: a.rail ?? (a.tray?.title || a.noun || a.verb) });
     });
-    // A control whose own words already say its name takes no label.
-    const stem = w => w.toLowerCase().replace(/s$/, '');
-    return out.filter(p => !plain(p.el.textContent).toLowerCase().includes(stem(plain(p.name))));
+    // A control whose own words equal its name takes no label.
+    const key = w => plain(w).toLowerCase().replace(/\s+/g, ' ').replace(/s$/, '');
+    return out.filter(p => p.name !== false && key(p.el.textContent) !== key(p.name));
   };
 
   // The rail takes its places from the bar's own boxes, on events only.
@@ -91,28 +92,36 @@ export function row2(layer, bar, spec) {
 
   // In: the rail wipes out of the slashes, leftward, in four frames.
   // Out: it goes back into them in two. A newer run stops the old one.
+  // A step is a wipe value, or a list of wipe and opacity.
   let run = 0, shown = false;
   const go = async list => {
     const me = ++run;
     for (const v of list) {
       if (me !== run)
         return;
-      rail.style.setProperty('--k', v);
+      const [k, o] = Array.isArray(v) ? v : [v, 1];
+      rail.style.setProperty('--k', k);
+      rail.style.opacity = o;
       await new Promise(r => setTimeout(r, F));
     }
   };
-  const show = on => {
+  // `how`: 'cut' shows it whole at once; 'fade' takes it away in steps.
+  const show = (on, how) => {
     if (on === shown)
       return;
     shown = on;
     if (on)
       layout();
-    go(RM.matches ? [on ? 1 : 0] : on ? [0.12, 0.4, 0.78, 1] : [0.35, 0]);
+    if (RM.matches || how === 'cut')
+      return go([on ? 1 : 0]);
+    go(on ? [0.12, 0.4, 0.78, 1] : how === 'fade' ? [[1, 0.66], [1, 0.4], [1, 0.4], [1, 0.15], [0, 1]] : [0.35, 0]);
   };
 
   // Only the controls left of the slashes call the rail: pointed, focused, or with a tray open.
   const PLAY = ':scope > .sg-grp:not(.sg-sys, .sg-read)';
-  const inUse = () => !bar.hasAttribute('data-off') && [...bar.querySelectorAll(PLAY)].some(g => g.matches(':hover') || !!g.querySelector(':focus-visible, [aria-expanded="true"]'));
+  // The bar's arrival flash runs about nine frames; the rail waits it out.
+  let landed = 0;
+  const inUse = () => !bar.hasAttribute('data-off') && performance.now() >= landed && [...bar.querySelectorAll(PLAY)].some(g => g.matches(':hover') || !!g.querySelector(':focus-visible, [aria-expanded="true"]'));
   let leaveTimer = 0, teaching = false;
   const check = () => {
     clearTimeout(leaveTimer);
@@ -142,15 +151,31 @@ export function row2(layer, bar, spec) {
   new MutationObserver(() => { check(); mark(); }).observe(bar, { attributes: true, subtree: true, attributeFilter: ['data-off', 'aria-expanded'] });
   new ResizeObserver(() => { if (shown) layout(); }).observe(bar);
 
-  // The first arrival shows the rail for three seconds, so the names are learnt.
-  const teach = new MutationObserver(() => {
-    if (bar.hasAttribute('data-off'))
+  // Each arrival holds the rail back until the bar has landed.
+  // The first arrival then shows it whole for three seconds, so the names are learnt.
+  const LAND = 14 * F;
+  let taught = false, wasOff = bar.hasAttribute('data-off');
+  new MutationObserver(() => {
+    const off = bar.hasAttribute('data-off');
+    if (off === wasOff)
       return;
-    teach.disconnect();
-    teaching = true;
-    setTimeout(() => { show(true); setTimeout(() => { teaching = false; check(); }, 3000); }, 6 * F);
-  });
-  teach.observe(bar, { attributes: true, attributeFilter: ['data-off'] });
+    wasOff = off;
+    if (off)
+      return;
+    landed = performance.now() + LAND;
+    setTimeout(check, LAND);
+    if (taught)
+      return;
+    taught = teaching = true;
+    setTimeout(() => {
+      show(true, 'cut');
+      setTimeout(() => {
+        teaching = false;
+        if (!inUse())
+          show(false, 'fade');
+      }, 3000);
+    }, LAND);
+  }).observe(bar, { attributes: true, attributeFilter: ['data-off'] });
 
   addEventListener('keydown', e => {
     if (e.key !== '\\' || !bar.isConnected)
