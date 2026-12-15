@@ -1,7 +1,6 @@
-// Bar v5: the doors (stimming-gvm4). signal.ts loads it for every bar; the rules are in signal.css.
-// The trays are one tray with doors: with one open, pointing at another door swaps the ribbon.
-// A tray with many groups gets group doors; Settings and How to play get columns.
-// On a narrow stage the system icons stand in the top right corner.
+// Bar v5: the doors (stimming-gvm4).
+// signal.ts loads it for every bar.
+// Its rules are the Bar v5 section of signal.css.
 
 const DWELL = 100;
 
@@ -108,6 +107,7 @@ function corner(layer, bar) {
   ro.observe(layer);
   ro.observe(bar);
   fit();
+  return ro;
 }
 
 // A tray with two or more groups gets a row of group doors (Tom, 2026-12-14: try on Prism).
@@ -159,10 +159,7 @@ function trayTabs(tray) {
 }
 
 export function doorsBar(layer, bar) {
-  // A tray that opens is read at once, so its groups never show all together.
-  new MutationObserver(() => refresh(layer)).observe(layer, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
   helpGroups(layer);
-  corner(layer, bar);
   settingsGroups(layer);
   const gn = +new URLSearchParams(location.search).get('glyph');
   if (gn) glyph(layer, gn);
@@ -177,6 +174,13 @@ export function doorsBar(layer, bar) {
       document.addEventListener(type, () => { setTimeout(() => refresh(layer), 120); setTimeout(() => refresh(layer), 400); }, true);
   }
   s.bar = bar;
+  // A new bar draw replaces the observers of the last one.
+  s.mo?.disconnect();
+  s.ro?.disconnect();
+  // A tray that opens is read at once, so its groups never show all together.
+  s.mo = new MutationObserver(() => refresh(layer));
+  s.mo.observe(layer, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  s.ro = corner(layer, bar);
   for (const d of doors(bar)) d.classList.add('v5-door');
 
   bar.addEventListener('pointerover', e => {
@@ -189,15 +193,19 @@ export function doorsBar(layer, bar) {
   bar.addEventListener('pointerleave', () => clearTimeout(s.dwell));
   // One menu at a time (Tom, 2026-12-14): a door shuts Settings or How to play.
   // The button of either sheet shuts the trays. Dev stays apart.
+  // Sound owns no sheet, so it shuts nothing.
   bar.addEventListener('click', e => {
-    const d = e.target.closest?.('.v5-door'), y = e.target.closest?.('.sg-sys .sg-btn:not([aria-label="Dev"])');
+    const d = e.target.closest?.('.v5-door'), y = e.target.closest?.('.sg-sys .sg-btn[aria-expanded]:not([aria-label="Dev"])');
     if (d) for (const b of bar.querySelectorAll('.sg-sys .sg-btn[aria-expanded="true"]:not([aria-label="Dev"])')) b.click();
     if (y && y.getAttribute('aria-expanded') !== 'true') for (const t of doors(bar)) if (t.sgTray.isOpen) t.sgTray.open(false);
   }, true);
   // A press that would leave two trays open swaps them one after the other.
   bar.addEventListener('click', e => {
     const d = e.target.closest?.('.v5-door');
-    if (!d || d.sgTray.isOpen || !anyOpen(bar)) return;
+    if (!d) return;
+    // A press during a swap waits for the swap, then opens its tray.
+    if (s.busy) { e.stopPropagation(); s.next = d.sgTray; return; }
+    if (d.sgTray.isOpen || !anyOpen(bar)) return;
     e.stopPropagation();
     go(layer, d.sgTray);
   }, true);
@@ -225,11 +233,16 @@ async function go(layer, tray) {
     if (!tray.isOpen) await tray.open(true);
   } finally { s.busy = false; }
   refresh(layer);
+  const next = s.next;
+  s.next = null;
+  if (next && !next.isOpen) go(layer, next);
 }
 
 function refresh(layer) {
   const s = state.get(layer);
-  if (!s?.bar.isConnected) return;
+  if (!s) return;
+  // A bar that has left the page stops its timer.
+  if (!s.bar.isConnected) { clearInterval(s.tick); return; }
   let open = false;
   for (const d of doors(s.bar)) {
     const on = d.sgTray.isOpen;

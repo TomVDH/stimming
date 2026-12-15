@@ -254,7 +254,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             ribbons.set(key, tray);
         }
         tray.attach(b);
-        // The door carries its tray, so a probe can swap trays (stimming-gvm4).
+        // The door carries its tray; signal-doors.js swaps trays through it.
         Object.assign(b, { sgTray: tray });
         b.addEventListener('click', () => tray.toggle());
         return tray;
@@ -1004,7 +1004,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         };
         relayout();
         sync();
-        // The name rail stands over the bar; ?row2 picks its trial mode (stimming-bifv).
+        // The name rail stands over the bar (stimming-bifv).
         import('./signal-row2.js').then(m => m.row2(layer, bar, spec));
         // The doors: trays as one tray, group doors, sheet columns (stimming-gvm4).
         import('./signal-doors.js').then(m => { m.doorsBar(layer, bar); relayout(); });

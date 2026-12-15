@@ -469,9 +469,7 @@
 .sg-ui[data-v5-open] .sg-bar :is(.sg-btn:not(.v5-door), .sg-slider) { opacity: 0.18; }
 .sg-ui[data-v5-open] .sg-bar .v5-door:not(.v5-on) { opacity: 0.45; }
 .sg-ui[data-v5-open] .sg-bar .v5-door:is(:hover, :focus-visible) { opacity: 1; }
-.sg-ui[data-v5-open] .sg-bar .sg-grp::before { opacity: 0.18; }
 .sg-ui[data-v5-open] .sg-bar .sg-grp::before { opacity: 0.25; }
-.sg-ui[data-v5-open] .sg-bar .v5-door:is(:hover, :focus-visible) { opacity: 1; }
 /* The open door is a held pick: the toy's ink, full (Tom, 2026-12-14). */
 .sg-ui[data-v5] .v5-door.v5-on::before { content: ""; position: absolute; inset: 0 2px; z-index: -1; background: var(--acc-fill); }
 .sg-ui[data-v5] .v5-door.v5-on :is(span, svg, .sg-caret) { position: relative; z-index: 2; color: var(--acc-on) !important; -webkit-text-stroke: 0; }

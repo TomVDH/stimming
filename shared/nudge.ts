@@ -292,6 +292,9 @@ export function nudgeLive(icon?: Element | null): LiveNudge {
         show, hide,
         set(t: string) {
             text = t;
+            // A menu that opens takes the line away.
+            if (el && document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)'))
+                return hide();
             if (words && words.textContent !== t)
                 words.textContent = t;
         },
