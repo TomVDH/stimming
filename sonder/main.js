@@ -43,7 +43,12 @@ const SKYV = { stars: 1, hazeD: 0.0013, hazeH: 180 };
 // A long lens faces the hero tower from across the street (Tom, 2026-12-13).
 // The hand scans it up and down: y is the scan height.
 // span: metres seen across at the hero's face, on any screen.
-const CAM = { x: 0, y: 42, dist: 190, span: 46, roll: 0 };
+// yaw: degrees round the look point; the hand turns it a little.
+// ease: seconds the view takes to settle; wobble: the handheld sway.
+const CAM = { x: 0, y: 42, dist: 190, span: 46, roll: 0, yaw: 0, ease: 0.35, wobble: 0.4 };
+const YAW_MAX = 30;
+// The view the camera shows: it eases after CAM.
+const VIEW = { y: CAM.y, yaw: CAM.yaw };
 const HERO = NEAR[0];
 const NIGHT_KEY = `stimming.${ID}.night`;
 try { const v = localStorage.getItem(NIGHT_KEY); if (v && v in NIGHTS) LOOK.night = v; } catch { /* storage is off */ }
@@ -103,6 +108,9 @@ const ui = initPage({ id: ID, silent: true, bar: {
     camRow('dist', 'Distance', 40, 600, 1),
     camRow('span', 'Width seen (m)', 12, 200, 1),
     camRow('roll', 'Tilt', -15, 15, 0.5),
+    camRow('yaw', 'Angle', -YAW_MAX, YAW_MAX, 0.5),
+    camRow('ease', 'Ease (s)', 0.05, 1.5, 0.01),
+    camRow('wobble', 'Wobble', 0, 2, 0.01),
     ...moduleRows('sky', SKYV, () => { dirtyLook = true; wake(); }, { only: ['stars', 'hazeD', 'hazeH'], range: { hazeD: [0, 0.004, 0.00005], hazeH: [20, 600, 1] } }),
   ],
   keys: [['tap', 'light'], ['drag', 'wave']],
@@ -200,12 +208,29 @@ const lensFor = aspect => LOOK.fov || 2 * Math.atan(Math.max(CAM.span / aspect, 
 const scanTop = () => field ? field.near[0].top : 110;
 function aim() {
   CAM.y = Math.min(scanTop(), Math.max(2, CAM.y));
+  CAM.yaw = Math.min(YAW_MAX, Math.max(-YAW_MAX, CAM.yaw));
   camera.fov = lensFor(W / H);
-  camera.position.set(CAM.x, CAM.y, HERO.z + CAM.dist);
-  camera.lookAt(CAM.x, CAM.y, HERO.z);
-  camera.rotateZ(CAM.roll * Math.PI / 180);
   camera.updateProjectionMatrix();
+  if (!started) place(0, true);
+}
+// A handheld sway: three slow sines per axis, never a repeat in view.
+const sway = (t, a, b, c) => Math.sin(t * a) * 0.55 + Math.sin(t * b + 1.7) * 0.3 + Math.sin(t * c + 4.1) * 0.15;
+const DEG = Math.PI / 180;
+// Eases the view after CAM, adds the sway, and places the camera.
+// Returns true while the view still moves towards CAM.
+function place(dt, snap) {
+  const k = snap ? 1 : 1 - Math.exp(-dt / Math.max(0.01, CAM.ease));
+  VIEW.y += (CAM.y - VIEW.y) * k;
+  VIEW.yaw += (CAM.yaw - VIEW.yaw) * k;
+  const yaw = VIEW.yaw * DEG, w = reduced() ? 0 : CAM.wobble, t = clock;
+  camera.position.set(CAM.x + Math.sin(yaw) * CAM.dist, VIEW.y + w * 0.2 * sway(t, 0.41, 0.97, 2.3), HERO.z + Math.cos(yaw) * CAM.dist);
+  camera.lookAt(CAM.x, VIEW.y, HERO.z);
+  camera.rotateX(w * 0.06 * DEG * sway(t, 0.37, 1.13, 2.71));
+  camera.rotateY(w * 0.08 * DEG * sway(t, 0.29, 0.83, 1.9));
+  camera.rotateZ((CAM.roll + w * 0.12 * sway(t, 0.23, 0.71, 1.57)) * DEG);
+  camera.updateMatrixWorld();
   U.uCam.value.copy(camera.position);
+  return Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01;
 }
 function tierNow() { return quality() === 'high' ? 'high' : rung || Math.min(W, H) < 500 ? 'low' : 'medium'; }
 function resize() {
@@ -250,10 +275,11 @@ function frame(now) {
   // Reduced motion: the TV screens hold one picture.
   if (!reduced()) U.uRoomT.value = clock;
   life.tick(dt);
+  const moving = place(dt);
   render();
   watch(raw, lively);
   // With reduced motion the page sleeps once nothing eases.
-  if (!reduced() || !life.still || lively) raf = requestAnimationFrame(frame);
+  if (!reduced() || !life.still || lively || moving) raf = requestAnimationFrame(frame);
   else setTimeout(wake, life.next * 1000);
 }
 // A slow device drops to the low tier once.
@@ -284,18 +310,28 @@ function windowAt(x, y) {
   return pickWindow(ray, field);
 }
 function scan(dy) { CAM.y += dy; aim(); poke(); }
+// Turns the view round the look point, in degrees.
+function turn(dd) { CAM.yaw += dd; aim(); poke(); }
+// Degrees of turn per screen pixel of drag.
+const TURN_PX = 0.06;
 let stroke = null;
 stage.addEventListener('pointerdown', e => {
-  if (!started || e.button > 0) return;
+  if (!started || e.button === 1) return;
   const hit = windowAt(e.clientX, e.clientY);
-  stroke = { id: e.pointerId, hit, path: [[e.clientX, e.clientY]], kind: 'tap', y: e.clientY, last: hit };
+  stroke = { id: e.pointerId, hit, path: [[e.clientX, e.clientY]], kind: 'tap', x: e.clientX, y: e.clientY, last: hit };
+  // Shift, or the right button, turns the view round the tower.
+  if (e.shiftKey || e.button === 2) stroke.kind = 'turn';
   try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer has no capture */ }
 });
 stage.addEventListener('pointermove', e => {
   if (!stroke || e.pointerId !== stroke.id) return;
   stroke.path.push([e.clientX, e.clientY]);
   if (stroke.kind === 'tap') stroke.kind = gestureOf(!!stroke.hit, stroke.path);
-  if (stroke.kind === 'scan') { scan((e.clientY - stroke.y) * perPixel()); stroke.y = e.clientY; }
+  if (stroke.kind === 'scan' || stroke.kind === 'turn') {
+    if (stroke.kind === 'turn' || Math.abs(e.clientX - stroke.path[0][0]) > Math.abs(e.clientY - stroke.path[0][1])) turn(-(e.clientX - stroke.x) * TURN_PX);
+    if (stroke.kind === 'scan') scan((e.clientY - stroke.y) * perPixel());
+    stroke.x = e.clientX; stroke.y = e.clientY;
+  }
   if (stroke.kind === 'wave') {
     // A wave runs along the floor it started on, from window to window.
     const h = windowAt(e.clientX, e.clientY), a = stroke.last;
@@ -319,11 +355,15 @@ addEventListener('keydown', e => {
   // One floor per press; Page keys move ten.
   const step = { ArrowUp: 3, ArrowDown: -3, PageUp: 30, PageDown: -30 }[e.key];
   if (step) { e.preventDefault(); scan(step); }
+  // Left and right turn the view 5 degrees round the tower.
+  const side = { ArrowLeft: 5, ArrowRight: -5 }[e.key];
+  if (side) { e.preventDefault(); turn(side); }
   if (e.key === 'Home') scan(-999);
   if (e.key === 'End') scan(999);
 });
 
 /* ---------- life cycle ---------- */
+stage.addEventListener('contextmenu', e => e.preventDefault());
 whenVisible(stage, on => { visible = on; if (on) wake(); else halt(); });
 onReducedChange(() => poke());
 onQuality(() => resize());
