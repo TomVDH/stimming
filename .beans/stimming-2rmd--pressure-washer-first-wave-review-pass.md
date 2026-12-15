@@ -62,3 +62,8 @@ Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Trop
 - [x] PBR pass: tile tilt glints, blend drifts, midday light
 - [x] Grime that fits a drained pool
 - [x] Tom signs off Pool (2026-12-14: 'Pool is good')
+
+## New menu icon
+
+- [x] Tom picks D of washer-3 (2026-12-14: "lets do D"); live module, emblem, picks.json
+- [ ] Static menu icon: Tom runs tools/iconstatic.mjs
