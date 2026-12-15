@@ -3,7 +3,7 @@
 // One data texture, the room book, holds the state of every window.
 // One texel is one room: R kind, G blind, B curtain, A lamp level.
 // A tower takes one slot: its faces lie side by side, floors run up.
-import { DataTexture, RGBAFormat, UnsignedByteType, NearestFilter, LinearMipmapLinearFilter, Box2, Vector2 } from 'three';
+import { DataTexture, RGBAFormat, UnsignedByteType, FloatType, NearestFilter, LinearMipmapLinearFilter, Box2, Vector2 } from 'three';
 
 /**
  * The glass look, one set for every near tower. Dev rows write here.
@@ -39,10 +39,15 @@ export function makeRoomBook(size = 512) {
   texture.minFilter = LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
+  // The floor plans: per window, its room's left and right edge, depth, owner.
+  const plans = new Float32Array(size * size * 4);
+  const plan = new DataTexture(plans, size, size, RGBAFormat, FloatType);
+  plan.magFilter = plan.minFilter = NearestFilter;
+  plan.needsUpdate = true;
   let x = 0, y = 0, shelf = 0, lo = size, hi = -1, sent = false;
   const region = new Box2(new Vector2(), new Vector2()), to = new Vector2();
   const book = {
-    texture, data, size, dirty: false,
+    texture, data, size, dirty: false, plan,
     /** The changed rows, lowest and highest; hi below lo when none. */
     get rows() { return [lo, hi]; },
     /**
@@ -69,6 +74,20 @@ export function makeRoomBook(size = 512) {
       x += cols;
       shelf = Math.max(shelf, floors);
       return slot;
+    },
+    /**
+     * Writes a tower's floor plans into its slot.
+     * @param {Slot} s
+     * @param {Float32Array} p Per floor and column: left, right, depth, owner column.
+     */
+    setPlan(s, p) {
+      for (let f = 0; f < s.floors; f++) for (let c = 0; c < s.cols; c++) {
+        const i = (f * s.cols + c) * 4, o = ((s.y0 + f) * size + s.x0 + c) * 4;
+        plans.set(p.subarray(i, i + 4), o);
+        // The owner becomes a column of the book.
+        if (p[i + 3] >= 0) plans[o + 3] += s.x0;
+      }
+      plan.needsUpdate = true;
     },
     /**
      * Sets the fields given; the others keep their value.
@@ -190,6 +209,7 @@ vec3 rmShape(vec4 slot, float c, float f) {
  * grid: column pitch, glass width, floor height, sill height.
  */
 export const ROOM_FS = /* glsl */`
+uniform sampler2D tPlan;
 ${ROOM_COMMON}
 varying vec3 vRoomP, vRoomV;
 // A box: 1 inside the rectangle lo to hi.
@@ -587,23 +607,14 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   float cx = (c + 0.5) * grid.x, dx = p.x - cx, yIn = p.y - f * grid.z, top = grid.z - 0.32;
   // The frame and the slab band keep the face's own colour.
   if (abs(dx) > grid.y * 0.5 || yIn < grid.w || yIn > top) return vec4(0.0);
-  vec4 room = rmFetch(slot, c, f);
-  // A room spans one to four windows; the face's edges end it.
-  vec3 sh = rmShape(slot, c, f);
-  float c0 = max(c - sh.x, 0.0), c1 = min(c - sh.x + sh.y, slot.z);
-  // The room's light comes from its brightest window.
-  vec4 lit = room;
-  for (int k = 0; k < 4; k++) {
-    float cc = c0 + float(k);
-    if (cc >= c1) break;
-    vec4 o = rmFetch(slot, cc, f);
-    if (o.x > 0.5 && o.w > (lit.x > 0.5 ? lit.w : -1.0)) lit = o;
-  }
-  room.xw = lit.xw;
-  float seed = rmHash(vec2(slot.x + c0, slot.y + f)) * 97.0, fseed = rmHash(vec2(slot.x + c, slot.y + f)) * 97.0;
-  // Suites run 3 to 8 m deep, by the depth class.
-  float depth = 3.0 + sh.z * 1.4 + 0.9 * rmHash(vec2(seed, 1.7));
-  vec3 col = rmRoom(vec3(p.x, p.y, 0.0), d, (c0 + c1) * 0.5 * grid.x, (c1 - c0) * 0.5 * grid.x - 0.12, f * grid.z, grid.z - 0.25, room, seed, depth, cx, fseed);
+  // The floor plan gives the room's box and the window that owns its light.
+  vec4 pl = texelFetch(tPlan, ivec2(int(slot.x + c), int(slot.y + f)), 0);
+  if (pl.z <= 0.0) pl = vec4(cx - grid.x * 0.5, cx + grid.x * 0.5, 4.0, slot.x + c);
+  vec4 room = rmFetch(vec4(0.0, slot.y, 0.0, 0.0), pl.w, f);
+  vec4 own = rmFetch(slot, c, f);
+  room.yz = own.yz;
+  float seed = rmHash(vec2(pl.w, slot.y + f)) * 97.0, fseed = rmHash(vec2(slot.x + c, slot.y + f)) * 97.0;
+  vec3 col = rmRoom(vec3(p.x, p.y, 0.0), d, (pl.x + pl.y) * 0.5, (pl.y - pl.x) * 0.5 - 0.12, f * grid.z, grid.z - 0.25, room, seed, pl.z - 0.12, cx, fseed);
   // A blind from the top, or curtains drawn in from the sides.
   float v = (yIn - grid.w) / (top - grid.w), u = dx / (grid.y * 0.5);
   float cover = max(step(1.0 - room.y, v), step(1.0 - room.z, abs(u)));
@@ -732,5 +743,5 @@ export function slabPatch(mat, uniforms) {
  * @param {{ value: import('three').Color }} sheen The sky colour the glass mirrors.
  */
 export function roomUniforms(book, clock, slot, grid, sheen) {
-  return { tRooms: { value: book.texture }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen, ...glassU };
+  return { tRooms: { value: book.texture }, tPlan: { value: book.plan }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen, ...glassU };
 }

@@ -121,7 +121,9 @@ const windowsOf = faces => (f, c) => faces.some(fc => c >= fc.col0 && c < fc.col
  */
 export function dressTower(t, U, keep, book, life) {
   const slot = book.alloc(t.cols, t.floors);
-  life.add(slot, windowsOf(t.faces));
+  // The floor plans: each window looks into its room, and a room is one home.
+  book.setPlan(slot, t.plans);
+  life.add(slot, windowsOf(t.faces), (f, c) => t.plans[(f * t.cols + c) * 4 + 3]);
   for (const f of t.faces) {
     roomPatch(f.mesh.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen));
   }

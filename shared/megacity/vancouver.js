@@ -133,6 +133,115 @@ export function vanLayout(kind, seed) {
   return { spec: s, stacks, podium, podiumH, faces, nooks, cols: col0, floors, height, wrap: !!s.wrap };
 }
 
+/**
+ * Floor plans: rooms as boxes that tile each floor round a core.
+ * A room seen through two faces is one box in both.
+ * Returns, per column and floor of the tower: the room's left and right
+ * edge and its depth in the face's metres, and the column that owns it.
+ * @param {ReturnType<typeof vanLayout>} L
+ * @param {number} seed
+ * @param {number} [variants] Plans per stack; each floor takes one.
+ */
+export function vanPlans(L, seed, variants = 4) {
+  const out = new Float32Array(L.cols * L.floors * 4).fill(-1), r = rng(seed * 31 + 7);
+  const s = L.spec;
+  // Assigns each window of a floor's faces to the room that holds its glass.
+  // The owner is the room's first window that is no wall bay.
+  const assign = (faces, rects, f) => {
+    const rows = [], owners = {};
+    for (const face of faces) if (f < face.floors) face.cols.forEach((col, i) => {
+      const g = face.col0 + i, k = (f * L.cols + g) * 4;
+      const px = face.origin.x + face.tangent.x * col.at - face.normal.x * 0.05;
+      const pz = face.origin.z + face.tangent.z * col.at - face.normal.z * 0.05;
+      const j = rects.findIndex(q => px > q[0] && px < q[2] && pz > q[1] && pz < q[3]);
+      if (j < 0) { out.set([col.at - face.pitch / 2, col.at + face.pitch / 2, 4, g], k); return; }
+      const q = rects[j];
+      let u0 = Infinity, u1 = -Infinity, v0 = 0;
+      for (const [x, z] of [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]]) {
+        const u = (x - face.origin.x) * face.tangent.x + (z - face.origin.z) * face.tangent.z;
+        const v = (x - face.origin.x) * face.normal.x + (z - face.origin.z) * face.normal.z;
+        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v);
+      }
+      const wall = col.kind === 'wall';
+      if (!(j in owners) || (owners[j].wall && !wall) || (owners[j].wall === wall && g < owners[j].g)) owners[j] = { g, wall };
+      rows.push([k, u0, u1, -v0, j]);
+    });
+    for (const [k, u0, u1, d, j] of rows) out.set([u0, u1, d, owners[j].g], k);
+  };
+  L.stacks.forEach((st, si) => {
+    const y0 = L.podiumH + st.f0 * FLOOR_H;
+    const X0 = st.cx - st.w / 2, X1 = st.cx + st.w / 2, Z0 = st.cz - st.d / 2, Z1 = st.cz + st.d / 2;
+    const on = (f, x, z) => Math.abs(f.origin.y - y0) < 0.01 && !f.podium && f.origin.x > X0 - 0.01 && f.origin.x < X1 + 0.01 && f.origin.z > Z0 - 0.01 && f.origin.z < Z1 + 0.01;
+    const faces = L.faces.filter(f => on(f));
+    const n = st.f0 ? 0 : s.notch ?? 0, cut = n ? s.notches : [0, 0, 0, 0];
+    // The ring of rooms is this deep; the core fills the middle.
+    const D = Math.min(7.5, Math.min(st.w, st.d) * 0.32);
+    // Window edges along one side: x for front and back, z for the sides.
+    const edges = (axis, line) => {
+      const f = faces.find(q => !q.nook && Math.abs((axis === 'x' ? q.origin.z : q.origin.x) - line) < 0.01 && Math.abs(axis === 'x' ? q.tangent.x : q.tangent.z) > 0.99);
+      if (!f) return [];
+      const e = [];
+      for (let k = 0; k <= f.cols.length; k++) e.push(axis === 'x' ? f.origin.x + f.tangent.x * k * f.pitch : f.origin.z + f.tangent.z * k * f.pitch);
+      return e.sort((a, b) => a - b);
+    };
+    const front = edges('x', Z1), back = edges('x', Z0), left = edges('z', X0), right = edges('z', X1);
+    // Corners: front left, front right, back right, back left.
+    const C = [[X0, Z1, 1, -1, front, left], [X1, Z1, -1, -1, front, right], [X1, Z0, -1, 1, back, right], [X0, Z0, 1, 1, back, left]];
+    for (let v = 0; v < variants; v++) {
+      const rects = [], reach = [];
+      C.forEach(([cx, cz, sx, sz, ex, ez], k) => {
+        const nk = cut[k] ? n : 0, need = Math.max(D, nk + 2);
+        // The corner room ends on a window edge, at least the ring deep.
+        const pick = (list, c0, sg) => {
+          const ok = list.filter(b => sg * (b - c0) >= need - 0.01).sort((a, b) => sg * (a - b));
+          return ok.length ? ok[r() < 0.35 && ok.length > 1 ? 1 : 0] : c0 + sg * need;
+        };
+        reach.push([pick(ex, cx, sx), pick(ez, cz, sz)]);
+      });
+      // Two corners on one side never cross: both stop at the middle edge.
+      const meet = (a, b, i, list) => {
+        if ((reach[b][i] - reach[a][i]) * (C[b][i] - C[a][i]) >= 0) return;
+        const mid = (C[a][i] + C[b][i]) / 2, m = list.length ? list.reduce((p, q) => Math.abs(q - mid) < Math.abs(p - mid) ? q : p) : mid;
+        reach[a][i] = reach[b][i] = m;
+      };
+      meet(0, 1, 0, front); meet(3, 2, 0, back); meet(0, 3, 1, left); meet(1, 2, 1, right);
+      const box = (ax, az, bx, bz) => rects.push([Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz)]);
+      C.forEach(([cx, cz, sx, sz], k) => {
+        const [ex, ez] = reach[k], nk = cut[k] ? n : 0;
+        if (!nk) { box(cx, cz, ex, ez); return; }
+        // A notched corner: an L of two rooms behind the recess.
+        box(cx + sx * nk, cz, ex, ez);
+        box(cx, cz + sz * nk, cx + sx * nk, ez);
+      });
+      // Each side between its corners: rooms of one to three windows, shallower.
+      const side = (list, a, b, line, sg, axis) => {
+        const lo = Math.min(a, b), hi = Math.max(a, b), e = list.filter(x => x > lo + 0.01 && x < hi - 0.01);
+        const stops = [lo, ...e, hi];
+        for (let i = 0; i < stops.length - 1;) {
+          const w = Math.min(stops.length - 1 - i, 1 + Math.floor(r() * 3)), d = D * (0.55 + 0.45 * r());
+          if (axis === 'x') box(stops[i], line, stops[i + w], line + sg * d);
+          else box(line, stops[i], line + sg * d, stops[i + w]);
+          i += w;
+        }
+      };
+      side(front, reach[0][0], reach[1][0], Z1, -1, 'x');
+      side(back, reach[3][0], reach[2][0], Z0, 1, 'x');
+      side(left, reach[0][1], reach[3][1], X0, 1, 'z');
+      side(right, reach[1][1], reach[2][1], X1, -1, 'z');
+      // Floors take this plan by a hash of their number.
+      for (let f = 0; f < st.floors; f++) {
+        if (Math.floor(rng(seed * 977 + si * 131 + f * 17)() * variants) !== v) continue;
+        assign(faces, rects, f);
+      }
+    }
+  });
+  // The podium: one shop room per window, 6 m deep.
+  for (const face of L.faces) if (face.podium) for (let f = 0; f < face.floors; f++) face.cols.forEach((col, i) => {
+    out.set([col.at - face.pitch / 2 + 0.1, col.at + face.pitch / 2 - 0.1, 6, face.col0 + i], (f * L.cols + face.col0 + i) * 4);
+  });
+  return out;
+}
+
 // Collects boxes into one indexed geometry.
 // Each box may carry its room: the column and floor of the slab line it belongs to.
 function boxes() {
@@ -410,7 +519,7 @@ export function makeVanTower(keep, kind, seed) {
   }
   // Life on the balconies: plants, chairs, bikes, laundry, string lights.
   for (const m of balconyDecor(keep, balconies, seed)) group.add(m);
-  return { group, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, cols: L.cols, floors: L.floors, materials: M, kind };
+  return { group, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, cols: L.cols, floors: L.floors, materials: M, kind, plans: vanPlans(L, seed) };
 }
 
 /**

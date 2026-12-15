@@ -92,11 +92,19 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
     if (!v) { down[i] = 0; blindT[i] = rest[i]; }
     if (reduced()) { level[i] = v; blind[i] = blindT[i]; write(i); } else moving.add(i);
   };
+  // A home's windows; a room of a floor plan may span two faces.
+  /** @type {number[][]} */
+  const mem = [];
+  // Homes that are one room: all their windows switch together.
+  const whole = new Set();
   // A home's state: 1 when any of its windows is lit.
-  const homeOn = h => { for (let j = 0; j < span[h]; j++) if (on[h + j]) return 1; return 0; };
-  const homeHeld = h => { for (let j = 0; j < span[h]; j++) if (hold[h + j] > clock) return true; return false; };
+  const homeOn = h => { for (const i of mem[h]) if (on[i]) return 1; return 0; };
+  const homeHeld = h => { for (const i of mem[h]) if (hold[i] > clock) return true; return false; };
   // A home comes home: most of its rooms light up, never none.
-  const light = h => { const first = Math.floor(rng() * span[h]); for (let j = 0; j < span[h]; j++) setOn(h + j, j === first || rng() < 0.6 ? 1 : 0); };
+  const light = h => {
+    const m = mem[h], first = Math.floor(rng() * m.length);
+    m.forEach((i, j) => setOn(i, whole.has(h) || j === first || rng() < 0.6 ? 1 : 0));
+  };
   const flipOne = want => {
     // A random home in the other state that no hand holds.
     for (let k = 0; k < 64; k++) {
@@ -104,7 +112,7 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       if (homeOn(h) === want || homeHeld(h)) continue;
       // A quiet floor turns most lights down.
       if (want ? rng() > lean[h] : rng() < (lean[h] - 1) * 0.4) continue;
-      if (want) light(h); else for (let j = 0; j < span[h]; j++) setOn(h + j, 0);
+      if (want) light(h); else for (const i of mem[h]) setOn(i, 0);
       return true;
     }
     return false;
@@ -115,8 +123,9 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
      * Adds every window of a slot.
      * @param {Slot} slot
      * @param {(f: number, c: number) => boolean} [exists] False for a texel that is no window.
+     * @param {(f: number, c: number) => number} [room] The column that owns a window's room; a room is one home.
      */
-    add(slot, exists = () => true) {
+    add(slot, exists = () => true, room) {
       const map = new Int32Array(slot.cols * slot.floors).fill(-1);
       let left = 0, h = 0;
       let pull = 1;
@@ -128,7 +137,11 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
         if (n === cap) grow();
         const i = n++;
         // A new home starts when the last one is full.
-        if (!left) { h = i; left = suite(); span[h] = 0; }
+        const o = room ? room(f, c) : -1, oi = o >= 0 && o !== c ? map[f * slot.cols + o] : -1;
+        if (room) { h = oi >= 0 ? oi : i; if (h === i) whole.add(i); left = 1; }
+        else if (!left) { h = i; left = suite(); }
+        if (h === i) { span[h] = 0; mem[h] = []; }
+        mem[h].push(i);
         head[i] = h;
         lean[i] = pull;
         span[h]++;
@@ -142,7 +155,7 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
         curtain[i] = v >= 0.5 && v < 0.9 ? 0.1 + 0.28 * rng() : 0;
         blind[i] = blindT[i] = rest[i];
         // A home is lit as a whole, its rooms most of the time.
-        on[i] = rank[h] < target * lean[h] / 0.8 && (i === h || rng() < 0.7) ? 1 : 0;
+        on[i] = rank[h] < target * lean[h] / 0.8 && (i === h || room || rng() < 0.7) ? 1 : 0;
         lit += on[i];
         level[i] = on[i];
         map[f * slot.cols + c] = i;
@@ -154,7 +167,7 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
         const deep = Math.floor(rng() * 4);
         for (let o = 0; o < span[i];) {
           const w = Math.min(span[i] - o, [1, 1, 2, 2, 3][Math.floor(rng() * 5)]);
-          for (let j = 0; j < w; j++) { shape[i + o + j] = j | (w - 1) << 2 | deep << 4; write(i + o + j); }
+          for (let j = 0; j < w; j++) { const k = mem[i][o + j]; shape[k] = j | (w - 1) << 2 | deep << 4; write(k); }
           o += w;
         }
       }
@@ -181,7 +194,10 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       if (queue.length) {
         const due = queue.filter(([t]) => t <= clock);
         queue = queue.filter(([t]) => t > clock);
-        for (const [, i] of due) setOn(i, on[i] ? 0 : 1);
+        for (const [, i] of due) {
+          const v = on[i] ? 0 : 1;
+          for (const k of whole.has(head[i]) ? mem[head[i]] : [i]) setOn(k, v);
+        }
       }
       if (n) {
         // The field moves toward the night's share within SETTLE_S.
@@ -224,13 +240,18 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
     tap(slot, f, c) {
       const i = index.get(slot)?.[f * slot.cols + c] ?? -1;
       if (i < 0) return 'none';
-      hold[i] = clock + HOLD_S;
-      if (!on[i]) setOn(i, 1);
-      else if (!down[i]) {
-        down[i] = 1;
-        blindT[i] = 1;
-        if (reduced()) { blind[i] = 1; write(i); } else moving.add(i);
-      } else setOn(i, 0);
+      const was = life.state(slot, f, c);
+      // A tap on a room switches all its windows.
+      for (const k of whole.has(head[i]) ? mem[head[i]] : [i]) {
+        hold[k] = clock + HOLD_S;
+        if (was === 'dark') setOn(k, 1);
+        else if (was === 'lit') {
+          if (!on[k]) setOn(k, 1);
+          down[k] = 1;
+          blindT[k] = 1;
+          if (reduced()) { blind[k] = 1; write(k); } else moving.add(k);
+        } else setOn(k, 0);
+      }
       return life.state(slot, f, c);
     },
     /**
@@ -240,10 +261,12 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
     wave(slot, f, c0, c1) {
       const map = index.get(slot);
       if (!map || f < 0 || f >= slot.floors) return;
-      const step = c1 >= c0 ? 1 : -1;
+      const step = c1 >= c0 ? 1 : -1, seen = new Set();
       for (let c = c0, k = 0; step > 0 ? c <= c1 : c >= c1; c += step, k++) {
         const i = c >= 0 && c < slot.cols ? map[f * slot.cols + c] : -1;
         if (i < 0) continue;
+        // A room flips once, at its first window.
+        if (whole.has(head[i])) { if (seen.has(head[i])) continue; seen.add(head[i]); }
         hold[i] = clock + HOLD_S;
         queue.push([clock + (reduced() ? 0 : k * WAVE_S), i]);
       }
