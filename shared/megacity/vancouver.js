@@ -192,8 +192,9 @@ export function vanPlans(L, seed, variants = 4) {
     const on = (f, x, z) => Math.abs(f.origin.y - y0) < 0.01 && !f.podium && f.origin.x > X0 - 0.01 && f.origin.x < X1 + 0.01 && f.origin.z > Z0 - 0.01 && f.origin.z < Z1 + 0.01;
     const faces = L.faces.filter(f => on(f));
     const n = st.f0 ? 0 : s.notch ?? 0, cut = n ? s.notches : [0, 0, 0, 0];
-    // The ring of rooms is this deep; the core fills the middle.
-    const D = Math.min(7.5, Math.min(st.w, st.d) * 0.32);
+    // The ring of rooms is this deep; halls and the core fill the middle.
+    // Penthouses on the top two floors run deeper and wider.
+    const DEEP = Math.min(7.5, Math.min(st.w, st.d) * 0.32), SNUG = Math.min(5, DEEP);
     // Window edges along one side: x for front and back, z for the sides.
     const edges = (axis, line) => {
       const f = faces.find(q => !q.nook && Math.abs((axis === 'x' ? q.origin.z : q.origin.x) - line) < 0.01 && Math.abs(axis === 'x' ? q.tangent.x : q.tangent.z) > 0.99);
@@ -205,14 +206,15 @@ export function vanPlans(L, seed, variants = 4) {
     const front = edges('x', Z1), back = edges('x', Z0), left = edges('z', X0), right = edges('z', X1);
     // Corners: front left, front right, back right, back left.
     const C = [[X0, Z1, 1, -1, front, left], [X1, Z1, -1, -1, front, right], [X1, Z0, -1, 1, back, right], [X0, Z0, 1, 1, back, left]];
-    for (let v = 0; v < variants; v++) {
+    for (let v = 0; v <= variants; v++) {
+      const pent = v === variants, D = pent ? DEEP : SNUG, most = pent ? 3 : 2;
       const rects = [], reach = [];
       C.forEach(([cx, cz, sx, sz, ex, ez], k) => {
         const nk = cut[k] ? n : 0, need = Math.max(D, nk + 2);
         // The corner room ends on a window edge, at least the ring deep.
         const pick = (list, c0, sg) => {
           const ok = list.filter(b => sg * (b - c0) >= need - 0.01).sort((a, b) => sg * (a - b));
-          return ok.length ? ok[r() < 0.35 && ok.length > 1 ? 1 : 0] : c0 + sg * need;
+          return ok.length ? ok[pent && r() < 0.35 && ok.length > 1 ? 1 : 0] : c0 + sg * need;
         };
         reach.push([pick(ex, cx, sx), pick(ez, cz, sz)]);
       });
@@ -236,7 +238,7 @@ export function vanPlans(L, seed, variants = 4) {
         const lo = Math.min(a, b), hi = Math.max(a, b), e = list.filter(x => x > lo + 0.01 && x < hi - 0.01);
         const stops = [lo, ...e, hi];
         for (let i = 0; i < stops.length - 1;) {
-          const w = Math.min(stops.length - 1 - i, 1 + Math.floor(r() * 3)), d = D * (0.55 + 0.45 * r());
+          const w = Math.min(stops.length - 1 - i, 1 + Math.floor(r() * most)), d = D * (0.65 + 0.35 * r());
           if (axis === 'x') box(stops[i], line, stops[i + w], line + sg * d);
           else box(line, stops[i], line + sg * d, stops[i + w]);
           i += w;
@@ -248,7 +250,8 @@ export function vanPlans(L, seed, variants = 4) {
       side(right, reach[1][1], reach[2][1], X1, -1, 'z');
       // Floors take this plan by a hash of their number.
       for (let f = 0; f < st.floors; f++) {
-        if (Math.floor(rng(seed * 977 + si * 131 + f * 17)() * variants) !== v) continue;
+        const top = f >= st.floors - 2 && !L.stacks.some(o => o !== st && o.f0 >= st.f0 + st.floors);
+        if (top !== pent || !pent && Math.floor(rng(seed * 977 + si * 131 + f * 17)() * variants) !== v) continue;
         assign(faces, rects, f);
       }
     }
