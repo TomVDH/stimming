@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T07:57:49Z
-updated_at: 2026-12-14T08:06:01Z
+updated_at: 2026-12-15T03:26:49Z
 parent: stimming-msj1
 ---
 
@@ -16,3 +16,5 @@ After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder
 - [x] Bay rhythm per face: full glass, punched windows with spandrels, solid wall bays, a core wall on the back
 - [x] Top two floors full glass
 - [ ] Tom's look in the viewer
+
+- [x] Far field: towers cluster with gaps on bent street grids; far mega blocks show floors as rows of light (city uWinRows, opt-in)

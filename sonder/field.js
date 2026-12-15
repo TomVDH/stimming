@@ -161,16 +161,20 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   }
 
   /* ---------- the far field ---------- */
-  // Rows of towers to the far edge, behind the hero.
-  const spots = [];
-  for (let z = -FIELD.near; z > -FIELD.far; z -= 72 + r() * 28) {
-    // The long lens sees a narrow wedge: the towers crowd into it.
-    const half = -z * 0.3 + 90;
-    for (let x = -half + r() * 60; x < half; x += 78 + r() * 30) {
-      if (r() < 0.22) continue;
-      if (NEAR.some(n => Math.hypot(n.x - x, n.z - z) < 80)) continue;
-      spots.push({ x: x + (r() - 0.5) * 20, z: z + (r() - 0.5) * 16, rank: r() });
-    }
+  // Towers scatter in clusters with gaps, not in rows.
+  // Each district has its own street grid; the grids bend across the city.
+  const spots = [], blob = (x, z) => Math.sin(x * 0.011 + 1.7) * Math.cos(z * 0.008 - 0.4) + 0.6 * Math.sin((x + z) * 0.019);
+  const gridAt = (x, z) => 0.5 * Math.sin(x * 0.0045 + 0.8) * Math.cos(z * 0.0031 + 0.3) + 0.25 * Math.sin(z * 0.006);
+  for (let tries = 0; tries < 9000 && spots.length < 400; tries++) {
+    // Depth picks lean near: the lens crowds the far rows anyway.
+    const z = -FIELD.near - (FIELD.far - FIELD.near) * Math.pow(r(), 1.25);
+    const half = -z * 0.3 + 90, x = (r() * 2 - 1) * half;
+    // Dense blocks keep towers close; thin blocks leave plazas and parks.
+    const dense = blob(x, z), gap = 60 + 44 * (1 - Math.min(1, Math.max(0, dense * 0.5 + 0.5)));
+    if (dense < -0.9 && r() < 0.8) continue;
+    if (NEAR.some(n => Math.hypot(n.x - x, n.z - z) < 80)) continue;
+    if (spots.some(o => Math.hypot(o.x - x, o.z - z) < gap)) continue;
+    spots.push({ x, z, rank: r(), turn: gridAt(x, z) + Math.floor(r() * 4) * Math.PI / 2 + (r() - 0.5) * 0.3 });
   }
   // The nearest spots first, then the most the field holds.
   spots.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
@@ -201,7 +205,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
       const slot = book.alloc(model.cols, model.floors);
       life.add(slot, windowsOf(model.faces));
       slots.set([slot.x0, slot.y0, slot.cols, slot.floors], i * 4);
-      M.compose(P.set(s.x, 0, s.z), Q.setFromAxisAngle(UP, Math.floor(r() * 4) * Math.PI / 2 + (r() - 0.5) * 0.25), S);
+      M.compose(P.set(s.x, 0, s.z), Q.setFromAxisAngle(UP, s.turn), S);
       mesh.setMatrixAt(i, M);
       towers.push({ slot, faces: model.faces, rank: s.rank, at: P.clone() });
     });
@@ -224,6 +228,8 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     city = makeMegacity(U, keep, { districts: ['tower', 'down'], props: false });
     // Its grid runs ahead along (0.6, -0.8); turn it to run along -z.
     city.group.rotation.y = Math.atan2(0.6, 0.8);
+    // Far blocks show their floors as rows of light.
+    city.u.uWinRows.value = 1;
     city.group.position.z = -500;
     group.add(city.group);
   }

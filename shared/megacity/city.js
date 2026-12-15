@@ -33,7 +33,7 @@ function rng(seed) {
 /**
  * Builds a city, all at once: about a quarter of a second.
  * It returns `group` (add it to the scene), `u` (the city's uniforms: `uCityFog`,
- * `uLampK`, `uWinK`, `uWrapK`, `uCloud`), `update(t)` (call it each frame with the
+ * `uLampK`, `uWinK`, `uWinRows` (0 or 1: far floors as rows), `uWrapK`, `uCloud`), `update(t)` (call it each frame with the
  * page's clock: it drives the traffic and the props) and `count`.
  * @param {Record<string, { value: any }>} U The scene's uniforms: `uFogC`, `uSky`, `uCam`, and `uKeyD`, `uKeyC` when the scene has a key light.
  * @param {(o: any) => any} keep Marks a geometry or material for disposal.
@@ -48,7 +48,7 @@ export function makeMegacity(U, keep, { districts = DISTRICTS.map(d => d.id), pr
   const r = rng(seed), group = new Group(), grid = makeGrid({ districts: DISTRICTS.filter(d => districts.includes(d.id)), land }), kinds = PROTOS.filter(p => districts.includes(p.d));
   const u = {
     uFogC: U.uFogC, uSky: U.uSky, uCam: U.uCam, uKeyD: U.uKeyD ?? { value: new Vector3(0, 1, 0) }, uKeyC: U.uKeyC ?? { value: new Vector3() },
-    uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1300 }, uPx: { value: 0.001 }, uT: { value: 0 },
+    uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWinRows: { value: 0 }, uWrapK: { value: 1 }, uCloud: { value: 1300 }, uPx: { value: 0.001 }, uT: { value: 0 },
   };
   const mat = cityMaterial(u, keep);
   const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(), UP = new Vector3(0, 1, 0), size = new Vector2();

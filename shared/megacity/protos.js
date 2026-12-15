@@ -176,7 +176,7 @@ void main() {
 
 const FS = /* glsl */`
 uniform vec3 uFogC, uSky, uCam, uKeyD, uKeyC;
-uniform float uCityFog, uLampK, uWinK, uWrapK, uCloud;
+uniform float uCityFog, uLampK, uWinK, uWrapK, uCloud, uWinRows;
 varying vec3 vP;
 varying vec3 vN;
 varying float vUp;
@@ -213,7 +213,11 @@ void main() {
       // Far off, the grid goes to its mean light.
       float fine = clamp(1.6 - max(fw.x, fw.y) * 2.4, 0.0, 1.0);
       vec3 tone = mix(vec3(1.0, 0.66, 0.34), vec3(0.62, 0.8, 1.0), step(0.8, fract(r * 7.3)));
-      em = tone * 0.3 * uWinK * mix(0.04, lit, fine);
+      // With uWinRows, far floors read as rows: whole floors lit or dark.
+      float rowH = h2(vec2(cell.y, vCol.g * 17.0)), rows = clamp(1.4 - fw.y * 1.6, 0.0, 1.0);
+      float band = mix(0.55, step(0.25, f.y) * step(f.y, 0.8), rows);
+      float far = mix(0.04, (0.03 + 2.2 * step(0.62, rowH) * (0.6 + 0.4 * fract(rowH * 9.1))) * band, uWinRows);
+      em = tone * 0.3 * uWinK * mix(far, lit, fine);
       c += uSky * 0.25 * f.y * fine;
     }
   }
