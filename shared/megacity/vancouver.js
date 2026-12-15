@@ -29,7 +29,7 @@ export const VAN_TOWERS = Object.freeze({
 /** The colours: glass, slab edge, rail glass, metal, podium stone, roof plant, planting, spandrel, wall. */
 export const VAN_PAINT = Object.freeze({
   glass: 0x1b3a3d, slab: 0xe2e0da, rail: 0xa8d0c8, metal: 0x7d868a, stone: 0x6b645c, roof: 0x2a2f33, plant: 0x2e3b2a,
-  spandrel: 0x34474a, wall: 0xc4c0b7,
+  spandrel: 0x34474a, wall: 0xc4c0b7, mullion: 0x30373a, screen: 0xdfe6e4,
 });
 
 /**
@@ -201,8 +201,10 @@ export function makeVanTower(keep, kind, seed) {
     plant: mat(VAN_PAINT.plant, { roughness: 0.95 }),
     spandrel: mat(VAN_PAINT.spandrel, { roughness: 0.3, metalness: 0.3 }),
     wall: mat(VAN_PAINT.wall, { roughness: 0.8 }),
+    mullion: mat(VAN_PAINT.mullion, { roughness: 0.35, metalness: 0.8 }),
+    screen: mat(VAN_PAINT.screen, { roughness: 0.4, transparent: true, opacity: 0.55, depthWrite: false }),
   };
-  const slabs = boxes(), rails = boxes(), metal = boxes(), stone = boxes(), roof = boxes(), plant = boxes(), span = boxes(), walls = boxes();
+  const slabs = boxes(), rails = boxes(), metal = boxes(), stone = boxes(), roof = boxes(), plant = boxes(), span = boxes(), walls = boxes(), mull = boxes(), screens = boxes();
   /** @type {Balcony[]} */
   const balconies = [];
   L.faces.forEach((f, fi) => {
@@ -218,6 +220,14 @@ export function makeVanTower(keep, kind, seed) {
     group.add(mesh);
     f.mesh = mesh;
     if (f.podium) return;
+    // Window wall frames: a mullion at each bay edge, a transom where a door meets its fixed light.
+    for (let fl = 0; fl < f.floors; fl++) {
+      const y = f.origin.y + fl * FLOOR_H;
+      for (let ci = 0; ci <= f.cols.length; ci++) faceBox(mull, f, ci * f.pitch - 0.05, ci * f.pitch + 0.05, y + 0.13, y + FLOOR_H - 0.12, 0, 0.14);
+      f.cols.forEach((c, ci) => {
+        if (c.kind === 'glass') faceBox(mull, f, ci * f.pitch, (ci + 1) * f.pitch, y + 2.34, y + 2.42, 0, 0.1);
+      });
+    }
     // Opaque parts in front of the glass: spandrels under punched windows, solid wall bays.
     f.cols.forEach((c, ci) => {
       const u0 = ci * f.pitch + 0.03, u1 = (ci + 1) * f.pitch - 0.03;
@@ -241,10 +251,9 @@ export function makeVanTower(keep, kind, seed) {
         slabRun(slabs, f, fl, u0, u1, y, 0.4, 1.8);
         faceBox(rails, f, u0, u1, y + 0.13, y + 1.07, 1.76, 1.8);
         faceBox(metal, f, u0, u1, y + 1.05, y + 1.1, 1.74, 1.82);
-        for (const u of [u0, u1]) {
-          faceBox(rails, f, u - 0.01, u + 0.01, y + 0.13, y + 1.07, 0.4, 1.8);
-          faceBox(metal, f, u - 0.025, u + 0.025, y + 1.05, y + 1.1, 0.4, 1.8);
-        }
+        // Frosted privacy screens close each end; posts carry the rail.
+        for (const u of [u0, u1]) faceBox(screens, f, u - 0.02, u + 0.02, y + 0.13, y + 2.2, 0.4, 1.8);
+        for (let u = u0 + 0.05; u <= u1 - 0.04; u += Math.max(0.9, (u1 - u0 - 0.1) / Math.ceil((u1 - u0) / 1.4))) faceBox(metal, f, u - 0.025, u + 0.025, y + 0.13, y + 1.08, 1.72, 1.8);
         const mid = (u0 + u1) / 2;
         balconies.push({
           face: fi, floor: fl, col: a, n: b - a, width: u1 - u0, normal: f.normal.clone(),
@@ -263,6 +272,7 @@ export function makeVanTower(keep, kind, seed) {
       rails.box(k.x, y + 0.13, oz - 0.01, ox, y + 1.07, oz + 0.01);
       metal.box(ox - 0.03, y + 1.05, k.z, ox + 0.03, y + 1.1, oz);
       metal.box(k.x, y + 1.05, oz - 0.03, ox, y + 1.1, oz + 0.03);
+      metal.box(ox - 0.04, y + 0.13, oz - 0.04, ox + 0.04, y + 1.08, oz + 0.04);
       balconies.push({ face: -1, floor: fl, col: -1, n: 1, width: k.n, normal: new Vector3(-k.sx, 0, -k.sz).normalize(), at: new Vector3((k.x + ox) / 2, y + 0.13, (k.z + oz) / 2) });
     }
   }
@@ -272,6 +282,9 @@ export function makeVanTower(keep, kind, seed) {
     roof.box(st.cx - st.w / 2, top, st.cz - st.d / 2, st.cx + st.w / 2, top + 0.9, st.cz + st.d / 2);
     const pw = st.w * (0.4 + 0.2 * r()), pd = st.d * (0.35 + 0.15 * r());
     roof.box(st.cx - pw / 2, top + 0.9, st.cz - pd / 2, st.cx + pw / 2, top + 4.4, st.cz + pd / 2);
+    // Louvres round the plant room, and a glass parapet round the roof.
+    for (let y = top + 1.4; y < top + 4.2; y += 0.35) metal.box(st.cx - pw / 2 - 0.08, y, st.cz - pd / 2 - 0.08, st.cx + pw / 2 + 0.08, y + 0.12, st.cz + pd / 2 + 0.08);
+    for (const [x0, z0, x1, z1] of [[-1, 1, 1, 1], [-1, -1, 1, -1], [-1, -1, -1, 1], [1, -1, 1, 1]]) rails.box(st.cx + x0 * st.w / 2 - 0.02, top + 0.9, st.cz + z0 * st.d / 2 - 0.02, st.cx + x1 * st.w / 2 + 0.02, top + 2.0, st.cz + z1 * st.d / 2 + 0.02);
     const fw = st.w * 0.46, fd = st.d * 0.46, fy = top + 5.6;
     for (const sx of [-1, 1]) slabs.box(st.cx + sx * fw - 0.15, fy - 0.3, st.cz - fd, st.cx + sx * fw + 0.15, fy, st.cz + fd);
     for (const sz of [-1, 1]) slabs.box(st.cx - fw, fy - 0.3, st.cz + sz * fd - 0.15, st.cx + fw, fy, st.cz + sz * fd + 0.15);
@@ -285,11 +298,20 @@ export function makeVanTower(keep, kind, seed) {
     const x = px0 + 2 + r() * (P.w - 6), z = pz0 + 2 + r() * (P.d - 6), w = 1 + r() * 3, d = 0.8 + r();
     plant.box(x, P.h + 0.6, z, x + w, P.h + 1.1 + r() * 0.5, z + d);
   }
-  for (const [b, m, name] of /** @type {[any, MeshStandardMaterial, string][]} */ ([[slabs, M.slab, 'slabs'], [span, M.spandrel, 'spandrel'], [walls, M.wall, 'walls'], [metal, M.metal, 'metal'], [stone, M.stone, 'podium'], [roof, M.roof, 'roof'], [plant, M.plant, 'plant'], [rails, M.rail, 'rails']])) {
+  // The street front: a lobby canopy, townhouse stoops, and planters between them.
+  slabs.box(P.cx - 5, 3.1, pz1, P.cx + 5, 3.35, pz1 + 3.2);
+  for (const sx of [-4.6, 4.6]) metal.box(P.cx + sx - 0.06, 0, pz1 + 3.0, P.cx + sx + 0.06, 3.1, pz1 + 3.12);
+  for (let x = px0 + 2.5; x < px1 - 2.5; x += 5) {
+    if (Math.abs(x - P.cx) < 6) continue;
+    stone.box(x - 0.9, 0, pz1, x + 0.9, 0.18, pz1 + 1.5);
+    stone.box(x - 0.9, 0.18, pz1, x + 0.9, 0.36, pz1 + 0.9);
+    plant.box(x + 1.3, 0, pz1 + 0.2, x + 3.6, 0.7, pz1 + 1.2);
+  }
+  for (const [b, m, name] of /** @type {[any, MeshStandardMaterial, string][]} */ ([[slabs, M.slab, 'slabs'], [span, M.spandrel, 'spandrel'], [walls, M.wall, 'walls'], [mull, M.mullion, 'mullions'], [screens, M.screen, 'screens'], [metal, M.metal, 'metal'], [stone, M.stone, 'podium'], [roof, M.roof, 'roof'], [plant, M.plant, 'plant'], [rails, M.rail, 'rails']])) {
     const mesh = new Mesh(keep(b.finish()), m);
     mesh.name = name;
     // Rails draw after the glass behind them.
-    if (name === 'rails') mesh.renderOrder = 2;
+    if (name === 'rails' || name === 'screens') mesh.renderOrder = 2;
     group.add(mesh);
   }
   return { group, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, cols: L.cols, floors: L.floors, materials: M, kind };

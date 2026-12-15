@@ -192,7 +192,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     /** Every mesh a tap can land on. */
     get pickables() {
       // Glass, and the solid parts that hide it; rail glass lets a tap through.
-      return [...near.filter(t => t.group.visible).flatMap(t => t.group.children.filter(o => o.name !== 'rails')), ...far.map(f => f.mesh)];
+      return [...near.filter(t => t.group.visible).flatMap(t => t.group.children.filter(o => o.name !== 'rails' && o.name !== 'screens')), ...far.map(f => f.mesh)];
     },
     /**
      * Shows the towers a tier keeps.
