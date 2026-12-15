@@ -1525,6 +1525,8 @@ function filmFrame() {
   // The TSL path: shared Film's finish runs in its final pass.
   const tf = gpuRen?.film;
   if (tf) {
+    // Only Look Film blends frames and opens the shutter.
+    tf.set(filmOn() ? { ...tf.look, blend: filmV('blend'), shutter: filmV('shutter') } : null);
     tf.setFinish({ grain: filmV('grain') * dip, split: filmV('split'), hal: filmV('hal'), dirt: filmV('dirt'), roll: filmV('roll') });
     // The star's own halation colour; the bloom gives the brightness.
     tf.setHalation(star.hal);
