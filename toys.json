@@ -6631,14 +6631,14 @@
     "name": "Sonder",
     "nl": "Sonder",
     "ipa": "ˈsɔndər",
-    "tag": null,
+    "tag": "Every lit window is a life as full as yours.",
     "tagNl": null,
     "helpQuip": "Tap a window to turn its light on.",
-    "number": null,
+    "number": 112,
     "series": "vistas",
-    "stage": "concept",
-    "version": null,
-    "emblem": null,
+    "stage": "alpha",
+    "version": "0.1",
+    "emblem": "shared/emblems/sonder.svg",
     "accent": "oklch(0.82 0.1 75)",
     "sound": false,
     "access": {
@@ -6660,7 +6660,6 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   }
 }
