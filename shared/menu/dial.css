@@ -730,21 +730,22 @@
   position: absolute;
   bottom: 100%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% + var(--lab-ls) / 2));
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  /* The name stands on the middle's axis; the hex hangs to its left. */
-  gap: 0;
+  /* The hex and the name centre as one, a size up. */
+  gap: 0.5em;
+  scale: 1.2;
+  transform-origin: 50% 100%;
   margin: 0 0 var(--mid-gap);
-  padding-left: var(--lab-ls);
   font: var(--tag);
   letter-spacing: var(--lab-ls);
   text-transform: uppercase;
   color: color-mix(in oklch, var(--c) 82%, #fff);
 }
 .sm-ser-tag[hidden] { display: none; }
-.sm-ser-tag .sm-hex-chip { position: absolute; right: 100%; top: 50%; translate: 0 -50%; margin-right: 0.5em; width: 1.9em; height: 1.9em; filter: none; opacity: 1; }
+.sm-ser-tag .sm-hex-chip { position: relative; flex: none; width: 1.9em; height: 1.9em; filter: none; opacity: 1; }
 .sm-title-box { height: auto; width: 100%; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: visible; }
 .sm-title {
   margin: 0;
