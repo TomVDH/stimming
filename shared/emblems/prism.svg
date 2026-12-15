@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <path d="M64 16L110.77 97L17.23 97Z" fill="#fff" transform="translate(-6.6000000000000005 0)"/>
-  <path d="M64 16L110.77 97L17.23 97Z" fill="#fff" transform="translate(0 0)"/>
-  <path d="M64 16L110.77 97L17.23 97Z" fill="#fff" transform="translate(6.6000000000000005 0)"/>
-  <path d="M64 16L110.77 97L17.23 97Z" fill="none" stroke="#000" stroke-width="2.6" stroke-linejoin="round" transform="translate(-4.4 0)"/>
-  <path d="M64 16L110.77 97L17.23 97Z" fill="none" stroke="#000" stroke-width="2.6" stroke-linejoin="round" transform="translate(4.4 0)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6.09 -1.41 115.83 115.83" width="128" height="128" color="#fff"><g style="isolation: isolate"><path d="M64 16L110.77 97L17.23 97Z" style="fill: rgb(198, 198, 198); mix-blend-mode: screen;" transform="translate(-3 0)"></path><path d="M64 16L110.77 97L17.23 97Z" style="fill: rgb(236, 236, 236); mix-blend-mode: screen;" transform="translate(0 0)"></path><path d="M64 16L110.77 97L17.23 97Z" style="fill: rgb(188, 188, 188); mix-blend-mode: screen;" transform="translate(3 0)"></path></g></svg>
