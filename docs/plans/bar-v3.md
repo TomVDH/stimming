@@ -1,6 +1,7 @@
 # Signal Stim: Signal Stim
 
 Status: active. Bean: `stimming-hvtr`; the pull-out of Bar v2: `stimming-9x7u`; the last v1 pages: `stimming-x2mg`. Every toy page is on it.
+Bar v5 (Tom, 2026-12-14; bean `stimming-gvm4`) is the standard look and behaviour over this plan: `DESIGN.md`, Bar and Tray. Code: the Bar v5 section of `shared/signal.css`, and `shared/signal-doors.js`. The probes `signal-v4.js` and `signal-v5.js` and the `?bar=` switch are gone.
 Tom's rulings: `DESIGN.md`, Rulings, 2026-11-16 and 2026-11-17. The bar lab (`barlab/`) is gone (Tom, 2026-11-30: "take barlab off altogether"); a change of look is tried on a small toy, such as Pop field.
 
 Signal Stim replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Classic page went on 2026-11-30 (Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Signal Stim"; bean `stimming-9x7u`).

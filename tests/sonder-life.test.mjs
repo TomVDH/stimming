@@ -108,3 +108,14 @@ test('a light show changes the tower and then puts every window back', () => {
   run(life, 7);
   assert.deepEqual(snap(), before);
 });
+
+test('a mid tower in view changes on its own clock, on the floors in view', () => {
+  const { book, life, slots } = field(40);
+  life.night(0.3); life.busy(0.5); run(life, 60);
+  const s = slots[3], seen = () => Array.from({ length: 4 * 32 }, (_, k) => life.state(s, 10 + Math.floor(k / 32), k % 32)).join();
+  life.watch(() => ({ slot: s, f0: 10, f1: 13 }));
+  let changes = 0, was = seen();
+  for (let i = 0; i < 30; i++) { run(life, 1); const now = seen(); if (now !== was) changes++; was = now; }
+  assert.ok(changes > 8, `${changes} changes in 30 s`);
+  assert.ok(book.data.length > 0);
+});

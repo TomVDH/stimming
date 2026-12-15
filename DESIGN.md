@@ -387,6 +387,24 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 - **Presence:** the bar leaves after 8 s with no input and returns on the next one.
 - **Behind it:** the stage is blurred under the bar's own box, 14 px, with no darkening and no tint (Tom, 2026-11-30). It is still no box: no fill, no border.
 
+**Bar v5 (Tom, 2026-12-14; bean `stimming-gvm4`).** The standard for every bar. Code: `shared/signal.css` (the Bar v5 section), `shared/signal-doors.js`; the layer carries `data-v5`. Where a line here and a line above differ, this one wins.
+
+- **Type:** Iosevka Term Slab SemiBold, 12 px, caps, tracking 0.14em; glyph stroke 1.3.
+- **Hover and held, left of the `//`:** the plate is the toy's ink (`--acc-fill`), not white; the label, icon and chevron take `--acc-on`. The slashes and the chip glyph take `--acc-ink`.
+- **Doors:** a control that owns a tray is a door. With one tray open, the pointer on another door swaps the ribbon after 100 ms. The open door holds the ink plate, 32 px tall, as a hover does.
+- **One menu at a time:** a door shuts Settings or How to play; the button of either sheet shuts the trays. Dev stays apart.
+- **Open tray:** the other controls step back (0.18; other doors 0.45) and the accent turns grey. With the hand on the left group every control is at full ink. The bar does not leave while a tray is open.
+- **Chevron:** a thin open chevron, 7 px, 1.5 px stroke. Up while shut, down while open. A group head: right while shut, down while open.
+- **System icons (Tom, 2026-12-14):** one drawn set, 20 px, 1.5 strokes, square ends. The plate is a 32 px square in the toy's ink; it opens from its centre line in 3 steps. Hover, focus and an open sheet wear the same plate. 38 px pitch on a fine pointer.
+- **Menu chip (Tom, 2026-12-14):** its two links wear the same square-cut plate, with `//` between them in the ink. The wordmark plays on the first hover of a page; later hovers land the links in about 0.4 s. On a narrow stage the corner icons hide while the links are open.
+- **Settings and How to play:** 680 px wide at most; the content sets the height. One column per group; under a 720 px stage the columns stack. Title: Slab 800, 16 px. Group heads: Slab 600, 11 px, `--acc-ink`. Row names: B612, 13 px, sentence case. Reset stands top right.
+- **How to play:** one page. Rows group by subject (`KeyEntry`'s third field, such as Piece or View), else by device. A touch or mouse toy lists no keyboard rows.
+- **Narrow stages:** under 560 px the system icons stand in the top right corner at 34 px and the bar's controls are 38 px; under 300 px the icons stand in a column.
+- **Name rail:** `shared/signal-row2.js` names the controls left of the `//`. Sheets and trays stand 30 px higher to clear it.
+- **Nudges:** no nudge or live line shows while a tray or sheet is open (Dev excepted).
+
+**How the flash is built.** The flash box (`.sg-box`, `.sg-box--sheet`) is one element with `mix-blend-mode: difference` and this background: `linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.02), transparent 0 calc(50% + var(--sg-split) * 1.02), #fff 0)`. Script steps `--sg-split` once per 30 fps frame: 0 is a full white box, 50% is open. A sheet opens on `SHEET_OPEN` (`[0, 0.06], [0, 1], [0, 1], [16, 1], [34, 1]`, then 50; the second number is the box's `scaleY`) and shuts on `SHEET_CLOSE` (`shared/signal-tray.ts`). A new entry effect changes this gradient or these steps; it never adds a second element.
+
 **The Lab Voice Rule.** A workbench control that sits over a stage or a preview uses Signal Stim's own parts and sheet (`shared/signal.css`). It never gets its own box or backing; it has only the bar's own blur. It stands at the top, because the toy's bar holds the foot. A held pick wears the toy's ink. It leaves so the thing under judgement is clear, and the pointer at the top edge calls it back. Control rows on a desk page are slab caps with hairlines between rows and no box round them. Lab and desk controls are 44 px tall, as in the bar (Tom, 2026-12-06). The judging bench is the toy desk's Signal tab (`accesslab/signal.html`).
 
 ### Choice: segments, stepper, tray
@@ -628,4 +646,7 @@ One ribbon of tiles, group by group, on a band of soft glass. Star Chart's star 
 - **Groups, ends:** a wider gap parts the groups. Page arrows and edge fades show only where more lies.
 - **Motion:** one spring for the wheel, a drag and its throw, touch, keys and arrows. Every move settles on a tile.
 - **Keys:** caught at the window while open. **Beats:** the flash beat, as a sheet: the white box lands from the tray's foot in 5 frames and folds away in 2; a pick flashes its tile first (Tom, 2026-12-07). Stepped at 30 fps from JS, never a CSS keyframe. Every tray gets it from the shared tray: no toy sets it.
+- **Bar v5 (Tom, 2026-12-14):** tile steps, arrow place, padding and the name line key on the stage (`@container stim`), not the window. Every highlight inside a tray is white with ink text: the picked tile's name bar (16 px, 16 px line) and the shown group door. The toy's ink stays on the bar. A tray is at least as tall as the tallest tray opened in the visit; on a stage under 720 px it has no minimum.
+- **Group doors (Tom, 2026-12-14):** a tray whose ribbon overflows its band, with two or more named groups, shows a row of group doors over the ribbon; one group shows at a time. It opens on the group of the current pick. A group with no name (an Off tile) is no door: it is pinned first and always shows.
+- **Neighbour wipe:** a move to a door on the right opens the flash from the left edge (`linear-gradient(90deg, transparent calc(var(--sg-split) * 2), #fff 0)`); a move left mirrors it. A change of group door runs the same box once.
 - **Children:** a row of pips under the parent's name, one per child; pressing it opens the children inline, with the same flash beat.

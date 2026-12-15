@@ -29,6 +29,7 @@ import { pickWindow } from './pick.js';
 import { makeSky } from './sky.js';
 import { OUTPUT } from '../shared/output.js';
 import { slowTV } from '../shared/slowtv.js';
+import { makeArticle } from '../shared/catalog/article.js';
 import { makeCutter, rareRooms } from './shots.js';
 import { makeSound, MIX } from './sound.js';
 import { dayAt } from '../shared/daytime.js';
@@ -194,7 +195,7 @@ const word = document.getElementById('word');
 // The rare rooms of a tower never change: the read-back runs once per tower.
 const RARE = new WeakMap();
 function startCuts() {
-  if (!started || reduced() || SHOT.on) return;
+  if (!started || reduced() || SHOT.on || NOTE.on) return;
   const t = field.near[0];
   t.group.updateMatrixWorld();
   SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: RARE.get(t) ?? (RARE.set(t, rareRooms(renderer, book.plan, t.slot)), RARE.get(t)), dist: CAM.dist, rise: CAM.rise,
@@ -211,6 +212,58 @@ function endCuts() {
   HAND.home = true;
   aim();
 }
+/* ---------- the article ---------- */
+// The i key twice: the view glides to the roof and the article opens beside it.
+const NOTE = { on: false, at: -1e9, was: null, ease: 1.5 };
+/** @type {ReturnType<typeof makeArticle> | null} */
+let article = null;
+function openNote() {
+  if (!started || NOTE.on) return;
+  endCuts();
+  article ??= makeArticle({ stage, toy: 'Sonder', base: new URL('./', import.meta.url).href, load: () => import('./article.js') });
+  NOTE.was = { y: CAM.y, yaw: CAM.yaw, mm: CAM.mm, px: HAND.px, py: HAND.py, focus: FOCUS.on };
+  NOTE.on = true;
+  noteView();
+  article.setView('wide');
+  article.open({ id: 'sonder', name: 'Sonder', type: '', place: null, latin: null, rows: [], wiki: null, colour: null, compare: null });
+}
+// The roof at the upper left, open sky on the right; a phone holds it in the middle, high up.
+function noteView() {
+  const slim = W <= 640;
+  FOCUS.on = 'tower';
+  CAM.mm = MM[0]; CAM.yaw = 28;
+  const span = spanOf(), high = tall(span, W / H), own = Math.sin(CAM.yaw / PAN[0] * Math.PI / 2) * CAM.pan * span * Math.min(1, W / H);
+  CAM.y = scanTop() - high * (slim ? 0.36 : 0.22);
+  HAND.home = false; HAND.py = 0;
+  HAND.px = (slim ? 0 : 0.265) * span - own;
+  aim();
+  poke();
+}
+// back: the view returns to where it was; a drag keeps it where it is.
+function closeNote(back = true) {
+  if (!NOTE.on) return;
+  NOTE.on = false;
+  article?.close();
+  const { focus, px, py, ...cam } = NOTE.was;
+  FOCUS.on = focus;
+  if (back) { Object.assign(CAM, cam); HAND.px = px; HAND.py = py; NOTE.at = -1e9; }
+  aim();
+  poke();
+}
+stage.addEventListener('click', e => { if (e.target?.closest?.('.a-hint')) closeNote(); });
+// The article's line in the ? sheet opens it too; a phone has no i key.
+const READ = 'Read the article';
+// The bar builds its sheets late, so this runs once the page has started.
+const noteRow = () => { for (const row of document.querySelectorAll('.sg-how-row')) {
+  if (row.lastElementChild?.textContent !== READ) continue;
+  row.classList.add('note-row');
+  row.setAttribute('role', 'button');
+  row.tabIndex = 0;
+  const go = () => { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); openNote(); };
+  row.addEventListener('click', go);
+  row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+} };
+
 // Moves the shot on. The end of one is a straight cut to the next.
 function cuts(dt) {
   if (!SHOT.on) { if (SHOT.k) { SHOT.k *= Math.exp(-dt / 0.7); SHOT.low *= Math.exp(-dt / 0.7); if (SHOT.k < 0.002) SHOT.k = SHOT.low = 0; } return; }
@@ -262,6 +315,7 @@ const ui = initPage({ id: ID, bar: {
     glassRow('dust', 'Dust', 0, 1, 0.01, 'Window glass'),
     glassRow('fog', 'Fogged panes', 0, 1, 0.01, 'Window glass'),
     glassRow('bounce', 'Light bounce in rooms', 0, 3, 0.01, 'Night light'),
+    glassRow('porch', 'Balcony light', 0, 3, 0.01, 'Night light'),
     camRow('mm', 'Lens (mm)', MM[0], MM[1], 1, 'Lens and blur'),
     camRow('stop', 'Aperture (f)', 0.3, 16, 0.1, 'Lens and blur'),
     camRow('focus', 'Focus offset (m)', -60, 400, 0.5, 'Lens and blur'),
@@ -297,7 +351,7 @@ const ui = initPage({ id: ID, bar: {
     mixRow('concert', 'Distant concert'),
   ],
   keys: [['tap', 'shutter'], ['hold', 'light'], ['drag', 'look'], ['scroll', 'zoom']],
-  help: [['tap', 'Tap: shutter. Hold: light'], ['tap', 'Twice: party. Three times: light show'], ['drag', 'Drag: move and turn'], ['drag', 'Right-drag: shift the view'], ['drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['keys', 'Arrows: move and turn']],
+  help: [['tap', 'Tap: shutter. Hold: light'], ['tap', 'Twice: party. Three times: light show'], ['drag', 'Drag: move and turn'], ['drag', 'Right-drag: shift the view'], ['drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['keys', 'Arrows: move and turn'], [matchMedia('(pointer: coarse)').matches ? 'tap' : 'i i', 'Read the article']],
 } });
 for (const k of Object.keys(LOOK)) if (k !== 'curve') LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 LOOK.curve = Math.max(0, CURVES.indexOf(ui.setting?.('curve')?.value ?? 'aces'));
@@ -357,6 +411,7 @@ function build() {
   life.busy(LOOK.busy);
   field = makeField(U, keep, book, life, { visit: VISIT, terrace: ui.setting?.('roof')?.value === true });
   scene.add(field.group);
+  life.watch(() => field.inView(camera));
   // A thin veil behind the hero: everything past it darkens a little.
   veil = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, fog: false, toneMapped: false })));
   veil.renderOrder = 5;
@@ -472,18 +527,19 @@ function place(dt, snap) {
     SPEED[key] = (SPEED[key] - o * v) * e;
     VIEW[key] = to + (off + v) * e;
   };
-  pull('y', CAM.y, CAM.ease);
+  const slowly = NOTE.on ? NOTE.ease : CAM.ease;
+  pull('y', CAM.y, slowly);
   // Under the hand the swing follows closely; let go, it settles with weight.
-  pull('yaw', CAM.yaw, CAM.ease * (stroke && stroke.kind !== 'tap' ? 0.35 : 0.75));
-  pull('span', spanOf(), CAM.ease);
+  pull('yaw', CAM.yaw, slowly * (stroke && stroke.kind !== 'tap' ? 0.35 : 0.75));
+  pull('span', spanOf(), slowly);
   if (HAND.home) {
     const left = Math.exp(-dt / 2.6);
     HAND.px *= left; HAND.py *= left;
     if (Math.abs(HAND.px) + Math.abs(HAND.py) < 0.02) { HAND.px = HAND.py = 0; HAND.home = false; }
   }
-  pull('px', HAND.px, CAM.ease * 0.6);
+  pull('px', HAND.px, slowly * 0.6);
   pull('py', HAND.py, CAM.ease * 0.6);
-  pull('side', reduced() || SHOT.on ? 0 : HAND.side, 2.2);
+  pull('side', reduced() || SHOT.on || NOTE.on ? 0 : HAND.side, 2.2);
   camera.fov = lensFor(W / H);
   // Nothing stands between the eye and the hero: the lens cuts it away.
   camera.near = Math.max(10, CAM.dist - 62);
@@ -539,6 +595,7 @@ function resize() {
   grade.uniforms.uRes.value.set(W * pr, H * pr);
   camera.aspect = W / H;
   field.tier(tierNow());
+  if (NOTE.on) noteView();
   aim();
   wake();
 }
@@ -583,7 +640,6 @@ function render() {
   book.flush(renderer);
   camera.updateMatrixWorld();
   field.cull(camera, grade.uniforms.uRes.value.y);
-  life.watch(field.mids);
   sky.u.uT.value = clock;
   grade.uniforms.uSeed.value = (clock * 24) % 1000;
   composer.render();
@@ -676,14 +732,14 @@ stage.addEventListener('pointerdown', e => {
   stroke = { id: e.pointerId, hit, path: [[e.clientX, e.clientY]], kind: 'tap', t0: performance.now(), held: false, x: e.clientX, y: e.clientY, last: hit };
   // The right button shifts the picture; the next turn lets it drift back.
   // Shift draws a wave of lights.
-  if (e.button === 2) { stroke.kind = 'shift'; HAND.home = false; }
+  if (e.button === 2) { closeNote(false); stroke.kind = 'shift'; HAND.home = false; }
   else if (e.shiftKey && hit) stroke.kind = 'wave';
   try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer has no capture */ }
 });
 // Two fingers zoom: their last gap in pixels.
 const touches = new Map();
 let pinch = 0;
-const zoom = k => { CAM.mm /= k; aim(); poke(); };
+const zoom = k => { closeNote(false); CAM.mm /= k; aim(); poke(); };
 stage.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touches.set(e.pointerId, e); if (touches.size === 2) { stroke = null; pinch = 0; } });
 for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => { touches.delete(e.pointerId); pinch = 0; });
 stage.addEventListener('pointerleave', () => { HAND.side = 0; });
@@ -703,7 +759,7 @@ stage.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse' && !e.buttons && e.isTrusted) { stroke = null; return; }
   stroke.path.push([e.clientX, e.clientY]);
   const [x0, y0] = stroke.path[0];
-  if (stroke.kind === 'tap' && Math.hypot(e.clientX - x0, e.clientY - y0) > 4) { stroke.kind = 'look'; HAND.vy = HAND.vyaw = 0; HAND.at = performance.now(); }
+  if (stroke.kind === 'tap' && Math.hypot(e.clientX - x0, e.clientY - y0) > 4) { stroke.kind = 'look'; closeNote(false); HAND.vy = HAND.vyaw = 0; HAND.at = performance.now(); }
   if (stroke.kind === 'look') {
     const mx = e.clientX - stroke.x, my = e.clientY - stroke.y, way = stroke.way ??= { x: Math.abs(e.clientX - x0), y: Math.abs(e.clientY - y0) };
     // The last 60 px or so say which way the hand goes.
@@ -787,6 +843,18 @@ addEventListener('blur', () => { stroke = null; });
 stage.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0012 * CAM.zoomK)); }, { passive: false });
 addEventListener('keydown', e => {
   if (!started || e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (NOTE.on) {
+    const page = stage.querySelector('.cat-art .a-body'), by = { ArrowUp: -60, ArrowDown: 60, PageUp: -300, PageDown: 300, Home: -1e5, End: 1e5 }[e.key];
+    if (by) { e.preventDefault(); page?.scrollBy({ top: by, behavior: reduced() ? 'auto' : 'smooth' }); return; }
+    if (e.key === 'Escape') { closeNote(); return; }
+  }
+  if (e.key.toLowerCase() === 'i' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const now = performance.now();
+    if (NOTE.on) closeNote();
+    else if (now - NOTE.at < 500) openNote();
+    else NOTE.at = now;
+    return;
+  }
   // One floor per press; Page keys move ten.
   const step = { ArrowUp: 3, ArrowDown: -3, PageUp: 30, PageDown: -30 }[e.key];
   if (step) { e.preventDefault(); scan(step); }
@@ -812,7 +880,7 @@ addEventListener('pagehide', () => {
   composer?.dispose();
   renderer?.dispose();
 }, { once: true });
-if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, pick: windowAt, get started() { return started; } };
+if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, openNote, closeNote, pick: windowAt, get started() { return started; } };
 
 mark('build');
 try {
@@ -865,6 +933,7 @@ try {
   tv.arm();
   await introDone;
   started = true;
+  noteRow();
   if (qs.has('bench')) {
     benching = true;
     halt();

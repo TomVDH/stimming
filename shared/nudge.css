@@ -10,6 +10,8 @@
   pointer-events: none; user-select: none; visibility: hidden;
 }
 .sg-ui .stim-nudge.is-on { visibility: visible; }
+/* A rail line stands just over the bar and takes a press. */
+.sg-ui .stim-nudge.is-rail { bottom: calc(var(--pad, 12px) + var(--h, 44px) + 36px); gap: 14px; pointer-events: auto; }
 /* A soft line fades in and out, with no box. */
 .sg-ui .stim-nudge.is-soft { opacity: 0; transition: opacity 900ms ease, visibility 900ms; }
 .sg-ui .stim-nudge.is-soft.is-on { opacity: 1; }

@@ -4,10 +4,10 @@
 // Every tower has a slot in the room book, so every window lives.
 import {
   Group, Mesh, InstancedMesh, InstancedBufferAttribute, PlaneGeometry, MeshStandardMaterial, ShaderMaterial,
-  Matrix4, Quaternion, Vector3, Vector4, Color, Frustum, Box3, Sphere, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
+  Matrix4, Quaternion, Vector3, Vector4, Color, Frustum, Box3, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
 } from 'three';
 import { makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
-import { roomPatch, roomUniforms, slabPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
+import { roomPatch, roomUniforms, slabPatch, decorPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
 import { SKY } from '../shared/sky.js';
 import { TARP } from '../shared/tarp.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
@@ -212,7 +212,11 @@ export function dressTower(t, U, keep, book, life) {
   if (folk) folk.material.uniforms.tFolk = book.folkU;
   const slabs = t.group.getObjectByName('slabs');
   slabs.material = keep(slabs.material.clone());
-  slabPatch(slabs.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen));
+  const whole = roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen);
+  slabPatch(slabs.material, { ...whole, tLamp: { value: t.porch } });
+  // The room behind and the lamps beside light what stands on a balcony.
+  const decor = t.group.getObjectByName('decor');
+  if (decor) decorPatch(decor.material, whole);
   // The room light replaces the concrete patch: put it back on top.
   surfacePatch(slabs.material, 'concrete');
   return slot;
@@ -302,7 +306,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
         P.set(NEAR[0].x + dx * Math.cos(w) + dz * Math.sin(w), 0, NEAR[0].z - dx * Math.sin(w) + dz * Math.cos(w));
         M.compose(P, Q.setFromAxisAngle(UP, s.turn + w), S);
         const at = P.clone(), turn = Math.atan2(at.x - NEAR[0].x, at.z - NEAR[0].z);
-        slices[Math.min(SLICES - 1, Math.floor((turn / (Math.PI * 2) + 0.5) * SLICES))].push({ m: M.clone(), slot, rank: s.rank, at });
+        slices[Math.min(SLICES - 1, Math.floor((turn / (Math.PI * 2) + 0.5) * SLICES))].push({ m: M.clone(), slot, rank: s.rank, at, height: model.height });
         // Under half of the towers carry a light.
         if ((s.rank * 97 + k * 0.37) % 1 < 0.45) { beacons.pos.push(P.x, model.height + 6.5, P.z); beacons.beat.push(Math.hypot(dx, dz) * 0.0016 + s.rank * 0.5); }
       }
@@ -316,7 +320,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
       items.forEach((it, j) => {
         mesh.setMatrixAt(j, it.m);
         slots.set([it.slot.x0, it.slot.y0, it.slot.cols, it.slot.floors], j * 4);
-        towers.push({ slot: it.slot, faces: model.faces, rank: it.rank, at: it.at });
+        towers.push({ slot: it.slot, faces: model.faces, rank: it.rank, at: it.at, height: it.height });
       });
       mesh.geometry.setAttribute('aSlot', new InstancedBufferAttribute(slots, 4));
       mesh.computeBoundingSphere();
@@ -365,11 +369,29 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   }
 
   const FRUSTUM = new Frustum(), PV = new Matrix4();
-  // The slots of the far towers in view and under MID metres off; the life gives them a clock.
-  const mids = [], MID = 1100;
   let share = 1;
+  // A mid tower in the picture, with the floors it shows; nearer ones come up more.
+  const E = new Vector3();
+  const inView = camera => {
+    const seen = [];
+    for (const f of far) for (let i = 0; i < f.mesh.count; i++) {
+      const t = f.towers[i], d = Math.hypot(t.at.x - camera.position.x, t.at.z - camera.position.z);
+      if (d > 1300) continue;
+      E.set(t.at.x, t.height / 2, t.at.z).applyMatrix4(camera.matrixWorldInverse);
+      if (E.z > -camera.near) continue;
+      E.applyMatrix4(camera.projectionMatrix);
+      if (Math.abs(E.x) > 1.02) continue;
+      const foot = E.set(t.at.x, 0, t.at.z).project(camera).y, head = E.set(t.at.x, t.height, t.at.z).project(camera).y;
+      const a = Math.max(0, (-1 - foot) / (head - foot)), b = Math.min(1, (1 - foot) / (head - foot));
+      if (b > a) seen.push({ d, slot: t.slot, f0: Math.floor(a * (t.slot.floors - 1)), f1: Math.floor(b * (t.slot.floors - 1)) });
+    }
+    if (!seen.length) return null;
+    seen.sort((a, b) => a.d - b.d);
+    return seen[Math.floor(Math.random() ** 1.4 * Math.min(seen.length, 16))];
+  };
+
   return {
-    group, near, far, city, addNear, mids,
+    group, near, far, city, addNear, inView,
     /**
      * Hides what the camera cannot see: the Megacity copies out of the frustum,
      * and a near tower's balcony things once they shrink under two pixels.
@@ -389,14 +411,6 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
         }
       }
       if (camera) FRUSTUM.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      if (camera) {
-        mids.length = 0;
-        for (const f of far) for (const t of f.towers) {
-          // A tower stands about 80 m tall on average: the ball takes in most of it.
-          t.ball ??= new Sphere(new Vector3(t.at.x, 80, t.at.z), 110);
-          if (t.rank < share && !mids.includes(t.slot) && camera.position.distanceToSquared(t.at) < MID * MID && FRUSTUM.intersectsSphere(t.ball)) mids.push(t.slot);
-        }
-      }
       for (const c of copies) {
         // The boxes stand still, so each is measured once.
         c.box ??= (group.updateMatrixWorld(true), new Box3().setFromObject(c.node));

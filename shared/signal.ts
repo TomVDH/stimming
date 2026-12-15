@@ -25,7 +25,8 @@ const fr = (n = 1) => new Promise(r => setTimeout(r, n * FRAME));
 const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
 // Performance: a gauge, in the Access glyph's 16 px hairline idiom.
 const PERF_GLYPH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0"/><path d="M8 11.5l3-4"/><circle cx="8" cy="11.5" r="1" fill="currentColor" stroke="none"/></svg>';
-const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13"/></svg>';
+const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.8 4.6 1.8 8l3 3.4M11.2 4.6l3 3.4-3 3.4M9.3 3 6.7 13"/></svg>';
+const HOW_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.8 5.6V4l1.5-1.5h3.4L11.2 4v2.2L8 8.6v1.8M8 13.3v.01"/></svg>';
 const SWAP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg>';
 // An open book: the way down to the annex.
 const BOOK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.6 3.4 4.6 3 2.5 3.2v8.6c2.1-.2 4.1.2 5.5 1.3 1.4-1.1 3.4-1.5 5.5-1.3V3.2C11.4 3 9.4 3.4 8 4.5zM8 4.5v8.6"/></svg>';
@@ -164,6 +165,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         document.head.append(Object.assign(h('link'), { rel: 'stylesheet', href: new URL(name, import.meta.url).href }));
     document.documentElement.classList.add('stim-signal');
     const layer = h('div', 'sg-ui');
+    // Bar v5: signal.css keys its rules on this mark.
+    layer.dataset.v5 = '';
     const barParams = new URLSearchParams(location.search);
     layer.toggleAttribute('data-hover-entry', barParams.has('hoverentry'));
     if (barParams.has('diamond') || barParams.get('barshape') === 'diamond')
@@ -252,6 +255,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             ribbons.set(key, tray);
         }
         tray.attach(b);
+        // The door carries its tray; signal-doors.js swaps trays through it.
+        Object.assign(b, { sgTray: tray });
         b.addEventListener('click', () => tray.toggle());
         return tray;
     };
@@ -703,25 +708,29 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         // (i) opens How to play: every gesture and every key. Keycaps show nowhere else.
         if (spec.help?.length || spec.keys?.length) {
             // How to play is a keycap with a question mark.
-            const info = btn('sg-ico', '<span class="sg-cap">?</span>', 'How to play');
+            const info = btn('sg-ico', HOW_SVG, 'How to play');
             const sheet = sheetPart('sg-sheet--rows sg-sheet--how', 'How to play', info);
             const how = h('div', 'sg-how');
             // One row: the drawing of the input, then what it does. The words name it for a screen reader.
             // Pointer and touch rows list first; the rows of keycaps alone follow, after a gap (Tom, 2026-12-08).
             const gestures: HTMLElement[] = [], keycaps: HTMLElement[] = [];
-            const row = (word: string, verb: string) => {
+            const row = (word: string, verb: string, group?: string) => {
                 const html = inputHTML(word, touch());
                 const input = h('span', 'sg-input', html);
                 input.setAttribute('role', 'img');
                 input.setAttribute('aria-label', keyWord(word, touch()).toLowerCase());
-                (html.includes('<svg') ? gestures : keycaps).push(box('sg-how-row', input, text('span', '', verb)));
+                const el = box('sg-how-row', input, text('span', '', verb));
+                // A toy may name the thing a row acts on; a bar style can group by it.
+                if (group)
+                    el.dataset.group = group;
+                (html.includes('<svg') ? gestures : keycaps).push(el);
             };
             // A toy may give help rows: one instruction per row, as many as it needs.
             // Without them the key strip's entries and the action keys make the list.
             // A key row leaves on a touch screen; a touch-only gesture shows there alone.
             const fits = (word: string) => (touch() ? onTouch(word) : !/^(pinch|tap|double-tap|long-press|two-finger|three-finger|swipe)\b/i.test(word));
-            (spec.help || spec.keys || []).forEach(([word, verb]) => { if (fits(word))
-                row(word, verb); });
+            (spec.help || spec.keys || []).forEach(([word, verb, group]) => { if (fits(word))
+                row(word, verb, group); });
             if (!touch() && !spec.help) {
                 // An action's label may hold an icon; the row shows its words. No key shows twice.
                 const listed = new Set((spec.keys || []).map(([word]) => String(word).toLowerCase()));
@@ -857,9 +866,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 set({ off: true });
         };
         // The bar stays while you play. It leaves after 8 s with no input.
-        // It never leaves under the pointer, under focus, or with a sheet open.
+        // It never leaves under the pointer, under focus, or with a sheet or tray open.
         // A mouse click also leaves focus on a button; only keyboard focus counts.
-        const busy = () => !!open || bar.matches(':hover') || notch.matches(':hover') || !!layer.querySelector<HTMLElement>(':focus-visible');
+        const busy = () => !!open || !!layer.querySelector('.sgt-tray:not([hidden])') || bar.matches(':hover') || notch.matches(':hover') || !!layer.querySelector<HTMLElement>(':focus-visible');
         const arm = () => {
             clearTimeout(idleTimer);
             idleTimer = setTimeout(() => { if (busy())
@@ -996,10 +1005,10 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         };
         relayout();
         sync();
-        // Probe (stimming-bifv): ?row2 adds a row over the bar.
-        const row2Mode = barParams.get('row2');
-        if (row2Mode !== null)
-            import('./signal-row2.js').then(m => m.row2(layer, bar, spec, ui, row2Mode || 'mix'));
+        // The name rail stands over the bar (stimming-bifv).
+        import('./signal-row2.js').then(m => m.row2(layer, bar, spec));
+        // The doors: trays as one tray, group doors, sheet columns (stimming-gvm4).
+        import('./signal-doors.js').then(m => { m.doorsBar(layer, bar); relayout(); });
         // A new label after a pick can change the bar's width, so the bar measures itself again.
         barRO?.disconnect();
         barRO = new ResizeObserver(() => relayout());

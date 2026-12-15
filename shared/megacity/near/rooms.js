@@ -14,10 +14,10 @@ import { makeSets, SET_MAX } from './sets.js';
  * light: the windows' own light.
  * fog: breath and steam on the panes; wave: how far old glass bends the room.
  */
-export const GLASS = { shine: 1, fuzz: 0.12, ghost: 0.2, lean: 1, dust: 0.2, city: 1.2, fog: 0.22, wave: 0.12, light: 1, bounce: 1 };
+export const GLASS = { shine: 1, fuzz: 0.12, ghost: 0.2, lean: 1, dust: 0.2, city: 1.2, fog: 0.22, wave: 0.12, light: 1, bounce: 1, porch: 1 };
 // One table of sets serves every room.
 const setsU = { tSets: { value: makeSets() } };
-export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 }, uFunk: { value: [-1, -1, 0] }, uBounce: { value: 1 }, uClock: { value: [0, 0] } };
+export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 }, uFunk: { value: [-1, -1, 0] }, uBounce: { value: 1 }, uPorch: { value: [1, 1] }, uClock: { value: [0, 0] } };
 /** Sets the rooms' wall clocks to the real time. */
 export function setClock(now = new Date()) {
   const m = now.getMinutes() + now.getSeconds() / 60;
@@ -38,6 +38,8 @@ export function glassSync() {
   glassU.uGlassB.value = [GLASS.dust, GLASS.city, GLASS.fog, GLASS.wave];
   glassU.uRoomK.value = GLASS.light * DIM.day;
   glassU.uBounce.value = GLASS.bounce;
+  // Balcony light: the rooms' share, then the lamps', which go out by day.
+  glassU.uPorch.value = [GLASS.porch, GLASS.porch * Math.max(0, DIM.day * 1.18 - 0.18)];
 }
 
 /** The kinds of light in a room. */
@@ -1774,7 +1776,7 @@ export function slabPatch(mat, uniforms) {
       .replace('void main() {', 'attribute vec2 aRoom;\nvarying vec2 vSlabRoom;\nvarying float vSlabUp;\nvoid main() {')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSlabRoom = aRoom;\n  vSlabUp = normal.y;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `${ROOM_COMMON}\nuniform vec4 uRoomSlot;\nvarying vec2 vSlabRoom;\nvarying float vSlabUp;\nvoid main() {`)
+      .replace('void main() {', `${ROOM_COMMON}\nuniform vec4 uRoomSlot;\nuniform sampler2D tLamp;\nuniform vec2 uPorch;\nvarying vec2 vSlabRoom;\nvarying float vSlabUp;\nvoid main() {`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (vSlabRoom.x > -0.5) {
           // Under the slab: the room below. On it: the room above. The edge: a little of both.
@@ -1796,11 +1798,50 @@ export function slabPatch(mat, uniforms) {
             add /= sum;
             // Bounced light loses some of its colour.
             add = mix(add, vec3(dot(add, vec3(0.3, 0.55, 0.15))) * vec3(1.1, 0.98, 0.84), 0.35);
-            totalEmissiveRadiance += diffuseColor.rgb * add * k * 0.8;
+            // The balcony's own lamps: strong on the slab above them, soft on the floor.
+            vec3 lamp = texture2D(tLamp, vec2(clamp(vSlabRoom.x, 0.5, uRoomSlot.z - 0.5) / uRoomSlot.z, (fl + 0.5) / uRoomSlot.w)).rgb;
+            totalEmissiveRadiance += diffuseColor.rgb * (add * k * 0.8 + lamp * uPorch.y * (abs(vSlabUp) > 0.5 ? 0.5 : 0.1));
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'rooms-slab-4';
+  mat.customProgramCacheKey = () => 'rooms-slab-5';
+}
+
+/**
+ * Lights balcony props from the room behind them and the lamps beside them.
+ * Attributes: `aRoom` is column, floor and the share the glass reaches; `aLamp` is baked lamp light.
+ * @param {any} mat A standard material with vertex colours.
+ * @param {Record<string, { value: any }>} uniforms From `roomUniforms`, for the whole slot.
+ */
+export function decorPatch(mat, uniforms) {
+  mat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', `${ROOM_COMMON}
+uniform vec4 uRoomSlot;
+uniform vec2 uPorch;
+attribute vec3 aRoom, aLamp;
+varying vec3 vPorch;
+void main() {`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  vPorch = aLamp * uPorch.y;
+  if (aRoom.x > -0.5) {
+    rmUse = 1.0; rmShop = 0.0;
+    // Two rooms share a prop that stands between their windows.
+    float x = aRoom.x - 0.5, c0 = floor(x);
+    vec3 add = vec3(0.0);
+    for (int j = 0; j < 2; j++) {
+      float c = clamp(c0 + float(j), 0.0, uRoomSlot.z - 1.0);
+      vec4 room = rmFetch(uRoomSlot, c, aRoom.y);
+      add += rmTint(room.x, rmHash(vec2(uRoomSlot.x + c, uRoomSlot.y + aRoom.y)) * 97.0) * (room.x > 0.5 ? room.w : 0.0) * (1.0 - 0.7 * room.y) * (j == 0 ? 1.0 - fract(x) : fract(x));
+    }
+    vPorch += add * aRoom.z * uPorch.x;
+  }`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'varying vec3 vPorch;\nvoid main() {')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vPorch;');
+  };
+  mat.customProgramCacheKey = () => 'rooms-decor-1';
 }
 
 /**
