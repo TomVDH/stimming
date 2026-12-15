@@ -130,6 +130,8 @@ export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, 
     const DARK = 5, HOLD = 5, PULL = 34, END = 7;
     return {
       from: { y, yaw: a.yaw, px, mm: MM0 }, to: { y: mid, yaw: a.yaw - 25, px: -6, mm: MM1 }, secs: DARK + HOLD + PULL + END,
+      // The name shows from the middle of the pull, and leaves before its end.
+      mark: [DARK + HOLD + PULL * 0.5, DARK + HOLD + PULL * 0.5 + 8],
       light: { at: DARK, on: () => life.tap(slot, r.floor, r.col, true) },
       // The lens opens by even steps; the aim follows the picture's width.
       ease: t => {

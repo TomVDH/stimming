@@ -114,6 +114,11 @@ export function vanLayout(kind, seed, extra = 0) {
       else if (rhythm === 'core') kind = Math.abs(i - (n - 1) / 2) < 1 ? 'wall' : 'win';
       return { at: (i + 0.5) * pitch, w: glassW, door, kind: isPodium ? 'glass' : kind };
     });
+    // Between balconies a wide face closes: columns, lifts and stairs stand there.
+    if (!isPodium && !nook && n >= 6 && !cols.some(c => c.kind === 'wall')) {
+      const free = cols.map((_, i) => i).filter(i => !cols[i].door && i > 0 && i < n - 1), k = (seed * 5 + col0) % 5;
+      if (free.length) for (const i of k < 2 && free.length < 4 ? free : [free[k % free.length]]) cols[i].kind = 'wall';
+    }
     faces.push({ ...f, ...frame(f.rotY), floors, floorH, col0, cols, pitch, glassW, sill: isPodium ? 0.4 : 0.1, podium: isPodium, runs, nook, pent: isPodium ? 0 : 2 });
     col0 += n;
   };

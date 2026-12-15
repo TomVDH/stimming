@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-15T04:49:56Z
-updated_at: 2026-12-15T06:56:43Z
+updated_at: 2026-12-15T07:02:27Z
 parent: stimming-msj1
 ---
 
@@ -47,3 +47,6 @@ Limit: no people having sex, not even as silhouettes.
 - [x] Things that stay lit: grow-light shelf, aquarium, lava lamp, moon lamp
 - [x] Sound at 40% of its level; the far night rises with the height
 - Release plan: docs/plans/sonder-release.md
+
+- [x] Solid bays for columns and lifts between balconies on wide faces
+- [x] Word mark halfway through the opening shot

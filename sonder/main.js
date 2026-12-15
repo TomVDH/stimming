@@ -189,6 +189,8 @@ const SHOT = { on: false, k: 0, low: 0, cut: false, t: 0, now: null, next: null,
 const slow = slowTV({ toy: ID, el: stage,
   onCalm: () => startCuts(), onWake: () => { endCuts(); tv.play(visible && !reduced()); air.show(visible); poke(); },
   onSleep: () => { tv.play(false); air.show(false); } });
+// The toy's name shows once, halfway through the opening.
+const word = document.getElementById('word');
 function startCuts() {
   if (!started || reduced() || SHOT.on) return;
   const t = field.near[0];
@@ -202,6 +204,7 @@ function startCuts() {
 function endCuts() {
   if (!SHOT.on) return;
   SHOT.on = false;
+  word.classList.remove('on');
   FOCUS.on = SHOT.focus;
   HAND.home = true;
   aim();
@@ -213,8 +216,9 @@ function cuts(dt) {
   const pace = slow.state === 'settle' ? Math.max(0, 1 - slow.outMs / 15000) : 1;
   SHOT.t += dt * pace;
   if (!SHOT.now || SHOT.t >= SHOT.now.secs && pace === 1) { SHOT.now = SHOT.next(); SHOT.t = 0; SHOT.cut = true; }
-  const { from: a, to: b, secs, rack, ease, light } = SHOT.now, u = Math.min(1, SHOT.t / secs), own = ease?.(SHOT.t);
+  const { from: a, to: b, secs, rack, ease, light, mark } = SHOT.now, u = Math.min(1, SHOT.t / secs), own = ease?.(SHOT.t);
   if (light && !light.done && SHOT.t >= light.at) { light.done = true; light.on(); }
+  word.classList.toggle('on', !!mark && SHOT.t > mark[0] && SHOT.t < mark[1]);
   const at = k => k === 'mm' && own ? own.mm : (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * (own ? k === 'yaw' ? own.turn : own.aim : u);
   FOCUS.on = rack ? (u < 0.4 ? 'city' : 'tower') : 'tower';
   CAM.y = VIEW.y = at('y'); CAM.yaw = VIEW.yaw = at('yaw'); CAM.mm = at('mm'); VIEW.span = spanOf();

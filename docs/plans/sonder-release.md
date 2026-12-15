@@ -40,6 +40,27 @@ No speed number exists yet. The budgets are targets: 60 fps at the wide view and
 | 1.8 | Refresh the mirrored city only when the sky or the towers change | `main.js` | S |
 | 1.9 | Resolution steps down under load before any detail goes; film keeps its even beat | `main.js` | S |
 
+### Graceful loading
+
+| # | Task | Who |
+|---|---|---|
+| 1.10 | Load in rings: the hero first, then neighbours, mid field, far city, decor. Each ring fades in; none blocks a frame for over 8 ms | L then S |
+| 1.11 | The opening shot starts tight on one window, so only the hero must be ready. Load the rest during its first ten seconds, before the pull back | L |
+| 1.12 | TV loops and sounds load only when first needed | S |
+
+## Wave 1b: the building itself
+
+Tom, 2026-12-14: real gaps where no suite is, for columns and lifts. Vancouver is the model. Open reference photos first.
+
+| # | Task | Who |
+|---|---|---|
+| 1b.1 | First step, done: wide faces close one or two bays between their balconies with solid wall, floor to roof | done |
+| 1b.2 | The core: one face with a blank lift shaft, a thin stair window strip with dim light on every floor, vents | L |
+| 1b.3 | Columns: round or square concrete columns that run past the slabs at corners and balcony ends | S |
+| 1b.4 | Corner tower: its own plan. Two-bay corner suites in full glass, a solid spine beside them, bedrooms in punched windows | L |
+| 1b.5 | Balconies that stack in strips and change every ten floors or so; a few floors with none | S |
+| 1b.6 | Plant floors, louvres, and a podium that steps back | S |
+
 ## Wave 2: walls
 
 | # | Task | Who |
@@ -60,6 +81,17 @@ No speed number exists yet. The budgets are targets: 60 fps at the wide view and
 | 3.4 | Balcony plants and the sky garden: replace round balls with branches and leaf clumps; three tree kinds | L then S |
 | 3.5 | Lamps: arc lamp, paper globe, tripod, pleated shade, pendant row | S |
 
+Tom, 2026-12-14: better texture and look on most objects, above all chairs, sofas, TVs and lamps; more variety in placement.
+
+| # | Task | Who |
+|---|---|---|
+| 3.6 | Surface by type: woven cloth, velvet, leather, oiled wood, brass, glass. A grain, an edge highlight and a soft sheen each | L sets six, S applies |
+| 3.7 | TVs: a thin frame, a stand or wall mount, a soundbar, a standby light, a reflection when off | S |
+| 3.8 | Sofas: seat and back cushions with seams, piping, arm shapes; a chaise, a two-seater, a sagging old one | S |
+| 3.9 | Chairs: spindle, bent ply, shell, upholstered, stool; a set can have one odd chair | S |
+| 3.10 | Placement: ten room layouts, not four. Sofas face the view, the TV or each other; rugs sit off centre; pieces turn by a few degrees | L then S |
+| 3.11 | Clutter by household: a family, a student, a couple, an older person, someone who has just moved in. It sets the amount and kind of things | L then S |
+
 ## Wave 4: light
 
 | # | Task | Who |
@@ -70,6 +102,27 @@ No speed number exists yet. The budgets are targets: 60 fps at the wide view and
 | 4.4 | Lit things tint their room: TV, aquarium, grow light, neon | S |
 | 4.5 | Balcony undersides: check the blend at every corner and bay | S |
 | 4.6 | Lights change as homes do: the hall first, then the room; bedrooms go dark last | S |
+
+## Wave 4b: shared effects and the haze
+
+Tom, 2026-12-14: a raymarched distance haze, and one clean way to use the shared effects. Prism is the pattern.
+
+**The pattern** (`prism/src/main.ts`): values are the module's defaults, then `fxPreset(toy, card)`, then `fxStored(toy, card, keys)`.
+Dev rows come from `moduleRows(card, values, onChange)`. The toy holds no slider, default or copy of its own for a shared effect.
+
+| # | Task | Who |
+|---|---|---|
+| 4b.1 | Distance haze from `shared/fogvolume.js` (`FOG_VOLUME`, `fvSigma`, `fvMarch`): thick near the ground, thin by the crowns, lit by the street and the windows. March at a quarter of the pixels with the depth buffer, then upsample on depth edges. Start at 0.45 MP and 24 steps: a 1 MP march once lost the GPU in the pane | L |
+| 4b.2 | The march replaces `hazeD` and `hazeH` on the towers, far field and city, so all three fade by one rule. The low tier keeps the simple haze | L |
+| 4b.3 | A `fogvolume` row set in `shared/devrows.js` and an FX lab card if it has none | S |
+| 4b.4 | Output (ACES): use the `output` card's rows, not Sonder's own "Tone curve" row | S |
+| 4b.5 | Sky, film, precip and slow TV: the same three-step values, one Dev group for each card, the card's own names | S |
+| 4b.6 | Bokeh, glow and grade: compare Sonder's lens blur and bloom with the shared cards. Move to the card if the picture holds; if not, extend the card | L, then S |
+| 4b.7 | Window glass and room light: one row set for the `megacity/near` module, so any toy with these towers gets the same controls | S |
+| 4b.8 | One start-up test: every shared module in Sonder has its Dev group and its preset entry | S |
+
+Tom's stored Dev values must survive the move: map old keys to new ones once.
+Changes in `shared/` need their own bean. Tom asked for this round; the haze look waits for his eye.
 
 ## Wave 5: lived-in details
 
@@ -150,7 +203,7 @@ Day mode stays out of this release. It waits in `stimming-e9st`.
 
 ## Order
 
-0, 1, 2, then 3 and 4 in turn, since both edit `rooms.js`. Wave 6 edits `field.js` and can run beside 2 to 5.
+0, 1, 1b, 2, then 3 and 4 in turn, since both edit `rooms.js`. Wave 6 edits `field.js` and can run beside 2 to 5.
 Wave 5 fills the gaps. Waves 7 and 8 close it.
 
 ## Tom decides

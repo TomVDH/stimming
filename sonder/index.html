@@ -43,6 +43,15 @@
   opacity: 0; transition: opacity 0.9s ease; touch-action: none;
 }
 .stage--sonder canvas.on { opacity: 1; }
+/* The name in the opening shot: the intro's lockup, small and slow. */
+.word {
+  position: absolute; left: 50%; bottom: 17%; z-index: 2; display: flex; align-items: stretch; pointer-events: none;
+  opacity: 0; transform: translate(-50%, 6px); transition: opacity 2.4s ease, transform 3.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.word.on { opacity: 0.94; transform: translate(-50%, 0); }
+.word i { display: grid; place-items: center; width: 44px; background: oklch(0.82 0.1 75); }
+.word img { width: 28px; height: 28px; filter: brightness(0); }
+.word b { padding: 8px 14px 7px; background: #fff; color: oklch(0.13 0.025 250); font: 700 27px/1.1 var(--slab, ui-monospace, monospace); letter-spacing: 0.02em; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { .stage--sonder canvas { transition: none; } }
 </style>
 </head>
@@ -54,6 +63,7 @@
 <div class="wrap">
   <main>
     <div class="stage stage--sonder" id="stage" tabindex="0" role="application" aria-label="A glass residential tower at night, seen across the street through a long lens, with more towers behind it. Each window is a lit or dark home. Drag or use the arrow keys to move along the tower and turn round it. Scroll to zoom. Tap a window to work its shutters; hold it to switch its light. Tap twice for a party in the room, three times for a light show on the whole tower. Hold Shift and drag along a floor to send a wave of lights along it.">
+      <div class="word" id="word" aria-hidden="true"><i><img src="../shared/emblems/sonder.svg" alt=""></i><b>Sonder</b></div>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
