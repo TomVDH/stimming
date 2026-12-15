@@ -79,7 +79,9 @@ export function makeRoomBook(size = 512) {
   const blank = new CubeTexture([black(), black(), black(), black(), black(), black()]);
   blank.needsUpdate = true;
   const envU = { value: /** @type {any} */ (blank) }, envK = { value: 0 };
-  let x = 0, y = 0, shelf = 0, lo = size, hi = -1;
+  let x = 0, y = 0, shelf = 0, lo = size, hi = -1, sent = false;
+  // Which rows changed since the last send: windows flip all over a tower, so the rows lie far apart.
+  const changed = new Uint8Array(size);
   const book = {
     texture, data, size, dirty: false, plan, tvU, folkU, envU, envK, blank,
     /** The changed rows, lowest and highest; hi below lo when none. */
@@ -92,6 +94,7 @@ export function makeRoomBook(size = 512) {
       const row = Math.floor(offset / (size * 4));
       if (row < lo) lo = row;
       if (row > hi) hi = row;
+      changed[row] = 1;
       book.dirty = true;
     },
     /**
@@ -151,13 +154,39 @@ export function makeRoomBook(size = 512) {
       return { kind: data[i] >> 6, blind: data[i + 1] / 255, curtain: data[i + 2] / 255, level: data[i + 3] / 255 };
     },
     /**
-     * Sends the book to the GPU when anything changed.
-     * The whole 1 MB goes up with `needsUpdate`: a row copy with `copyTextureToTexture` made the main thread wait on the GPU every frame (profiled on Metal, 2026-12-15: 20 s of 22 s in `getParameter`).
-     * @param {import('three').WebGLRenderer} [renderer] Unused; kept for the callers.
+     * Sends the changed rows to the GPU.
+     * The first send, or one with no renderer, uploads the whole book.
+     * Later ones write the rows straight into the texture. `copyTextureToTexture` read the GL state on each call
+     * and made the main thread wait on the GPU every frame (Metal, 2026-12-15); a whole upload needs 4 MB a frame.
+     * @param {import('three').WebGLRenderer} [renderer]
      */
     flush(renderer) {
       if (!book.dirty) return;
-      texture.needsUpdate = true;
+      const handle = renderer && sent ? renderer.properties.get(texture).__webglTexture : null;
+      if (handle) {
+        const gl = /** @type {WebGL2RenderingContext} */ (renderer.getContext());
+        renderer.state.bindTexture(gl.TEXTURE_2D, handle);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        // One write for each run of changed rows; a scatter of many runs goes up as one block.
+        let runs = 0;
+        for (let r = lo; r <= hi; r++) if (changed[r] && !changed[r - 1]) runs++;
+        if (runs > 32) changed.fill(1, lo, hi + 1);
+        for (let r = lo; r <= hi; r++) {
+          if (!changed[r]) continue;
+          let e = r;
+          while (e < hi && changed[e + 1]) e++;
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r, size, e - r + 1, gl.RGBA, gl.UNSIGNED_BYTE, data.subarray(r * size * 4, (e + 1) * size * 4));
+          r = e;
+        }
+        gl.generateMipmap(gl.TEXTURE_2D);
+      } else {
+        texture.needsUpdate = true;
+        sent = !!renderer;
+      }
+      changed.fill(0);
       lo = size; hi = -1;
       book.dirty = false;
     },
