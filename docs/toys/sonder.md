@@ -152,7 +152,7 @@ Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, clou
 | Pixel ratio | `pixelRatio()`; slow-frame rungs 1, 0.85, 0.7, 0.7 |
 | Slow-frame step | Own watch (`rung`), 4 rungs; rung 3 also drops detail |
 | Idle | The loop stops when nothing moves; `?bench` halts it |
-| Reduced motion | Window changes jump, focus snaps, TV cuts stop |
+| Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. Mac pane, 2026-12-15, CPU profile: the room book went up by row copy and the main thread waited on the GPU (20 of 22 s in `getParameter`); whole uploads brought frames from 69 to about 35 ms with the thread 91% idle. High and low tier rows are still to measure |
 | Start-up | Shaders compile behind the intro (`compileAsync`), the bokeh pass runs until the page starts, and both edge passes draw once; the rare rooms are read back there too; TV loops arm after the first frame; the sound files decode ahead and the article loads once the opening starts, with no sound switched on; egg cards compile when an event fires |
 | Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. High and low tier rows are open. |
 

@@ -3,7 +3,7 @@
 // One data texture, the room book, holds the state of every window.
 // One texel is one room: R kind, G blind, B curtain, A lamp level.
 // A tower takes one slot: its faces lie side by side, floors run up.
-import { CubeTexture, DataTexture, RGBAFormat, UnsignedByteType, FloatType, NearestFilter, LinearMipmapLinearFilter, Box2, Vector2 } from 'three';
+import { CubeTexture, DataTexture, RGBAFormat, UnsignedByteType, FloatType, NearestFilter, LinearMipmapLinearFilter } from 'three';
 import { FOLK_GLSL } from './folk.js';
 import { makeSets, SET_MAX } from './sets.js';
 
@@ -79,8 +79,7 @@ export function makeRoomBook(size = 512) {
   const blank = new CubeTexture([black(), black(), black(), black(), black(), black()]);
   blank.needsUpdate = true;
   const envU = { value: /** @type {any} */ (blank) }, envK = { value: 0 };
-  let x = 0, y = 0, shelf = 0, lo = size, hi = -1, sent = false;
-  const region = new Box2(new Vector2(), new Vector2()), to = new Vector2();
+  let x = 0, y = 0, shelf = 0, lo = size, hi = -1;
   const book = {
     texture, data, size, dirty: false, plan, tvU, folkU, envU, envK, blank,
     /** The changed rows, lowest and highest; hi below lo when none. */
@@ -152,20 +151,13 @@ export function makeRoomBook(size = 512) {
       return { kind: data[i] >> 6, blind: data[i + 1] / 255, curtain: data[i + 2] / 255, level: data[i + 3] / 255 };
     },
     /**
-     * Sends the changed rows to the GPU.
-     * Without a renderer, or before the first upload, it sends the whole book.
-     * @param {import('three').WebGLRenderer} [renderer]
+     * Sends the book to the GPU when anything changed.
+     * The whole 1 MB goes up with `needsUpdate`: a row copy with `copyTextureToTexture` made the main thread wait on the GPU every frame (profiled on Metal, 2026-12-15: 20 s of 22 s in `getParameter`).
+     * @param {import('three').WebGLRenderer} [renderer] Unused; kept for the callers.
      */
     flush(renderer) {
       if (!book.dirty) return;
-      if (renderer && sent) {
-        region.min.set(0, lo);
-        region.max.set(size, hi + 1);
-        renderer.copyTextureToTexture(texture, texture, region, to.set(0, lo));
-      } else {
-        texture.needsUpdate = true;
-        sent = !!renderer;
-      }
+      texture.needsUpdate = true;
       lo = size; hi = -1;
       book.dirty = false;
     },
