@@ -334,7 +334,7 @@ book.tvU.value = tv.texture;
 let dirtyLook = true, folk = null, dof = null, precip = null, street = null;
 // The city seen from the tower, for the glass to mirror.
 let veil = null;
-let cube = null, cubeCam = null, envDirty = true, envAt = 0;
+let cube = null, cubeCam = null, envDirty = true, envAt = 0, envSeen = '';
 
 function build() {
   renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -421,7 +421,9 @@ function applyLook() {
   // The key light: the sun by day, brought round to the front; the moon by night.
   if (day > 0.02) { moon.color.setRGB(...D.light); moon.intensity = 2.4 * D.level * day * w.sunK; moon.position.set(D.sun[0] * 500, Math.max(0.15, D.sun[1]) * 500, 320); }
   else { moon.color.set(0xb8c8ff); moon.intensity = 0.1; moon.position.set(300, 400, -500); }
-  envDirty = true;
+  // The mirrored city shows the sky and the towers: only a change in them redraws it.
+  const envKey = JSON.stringify([LOOK.hour, LOOK.storm, LOOK.snow, LOOK.glow, LOOK.amb, LOOK.sheen, LOOK.fogK, LOOK.busy, GLASS.light, SKYV, STREET]);
+  if (envKey !== envSeen) { envSeen = envKey; envDirty = true; }
   output.uniforms.uExposure.value = LOOK.expo * (1 - 0.4 * day);
   output.uniforms.uCurve.value = LOOK.curve;
   bloom.strength = LOOK.bloom;
@@ -842,8 +844,8 @@ try {
   }
   // The veil, the fall and the street compile behind the intro too, not at the first frame.
   for (const o of [veil, precip.group, street.group]) await timed(renderer.compileAsync(o, camera, scene));
-  // The new windows take the night's share at once.
-  dirtyLook = true;
+  // The new windows take the night's share at once; the towers changed, so the city redraws.
+  dirtyLook = envDirty = true;
   life.tick(0);
   lw.step('The picture');
   render();
