@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-15T02:33:25Z
-updated_at: 2026-12-15T02:43:57Z
+updated_at: 2026-12-15T02:48:43Z
 ---
 
 Tom, 2026-12-14: the intro emblem (luminosity mask) is weak for washer and many other toys; no process is standardized.
@@ -16,7 +16,7 @@ Needs Tom's yes (rule 3: shared/ and icons standard).
 
 - [x] Audit every shared/emblems/*.svg in the intro; list the weak ones with a screenshot sheet
 - [x] Draft the rule: grey levels per part, minimum solid share, detail floor at intro size
-- [ ] Tom approves the rule; add it to icons/AGENTS.md
+- [x] Tom approves the rule; add it to icons/AGENTS.md
 - [ ] Redraw weak emblems, one toy at a time, Tom checks each batch
 
 ## Audit (2026-12-14)
@@ -32,7 +32,7 @@ Weak by eye, off the main shelf (7): windfarm, launch, desirepaths, musicbox, hu
 Washer's five-grey redraw is still dim: 23% of its lit area is solid.
 Trainride's accent (oklch 0.52) is dark on the glass; that is the accent, not the emblem.
 
-## Draft rule (needs Tom's yes; not in `icons/AGENTS.md` yet)
+## Rule (Tom: 'Approve rule', 2026-12-14; in `icons/AGENTS.md`)
 
 An intro emblem is a luminance mask: white shows the toy's accent, grey shows it faded, black is a hole. On the white flash the same file shows dark, inverted.
 
