@@ -11,9 +11,9 @@ function storage() {
   };
 }
 
-test('the showcase fills exactly two dials without repetition', () => {
-  assert.equal(SHOWCASE_IDS.length, 24);
-  assert.equal(new Set(SHOWCASE_IDS).size, 24);
+test('the showcase fills two dials without repetition, plus the rare Sonder', () => {
+  assert.equal(SHOWCASE_IDS.length, 25);
+  assert.equal(new Set(SHOWCASE_IDS).size, 25);
   const toys = JSON.parse(readFileSync(new URL('../toys.json', import.meta.url), 'utf8'));
   for (const id of SHOWCASE_IDS) {
     assert.ok(toys[id], `${id} exists`);

@@ -3,6 +3,7 @@ export const SHOWCASE_IDS = [
   'prism', 'kaleido', 'glass', 'chladni', 'pendulum', 'pool',
   'scope', 'fire', 'rain', 'bubbles', 'eyes', 'window',
   'fireworks', 'trainride', 'cauldron', 'windtunnel', 'starchart', 'whiteout',
+  'sonder',
 ];
 
 // The Out there trio shares one deal, 60% of the time (Tom, 2026-12-07).

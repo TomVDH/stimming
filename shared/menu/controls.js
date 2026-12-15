@@ -22,7 +22,8 @@ const SHOWCASE_IDS = [
   "cauldron",
   "windtunnel",
   "starchart",
-  "whiteout"
+  "whiteout",
+  "sonder"
 ];
 const SPACE_TRIO_IDS = ["starchart", "planetarium", "deepfield"];
 const SPACE_TRIO_UNTIL = "2026-12-21";
