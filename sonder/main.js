@@ -661,7 +661,8 @@ function place(dt, snap) {
   const f = Math.min(36 * CAM.dist / VIEW.span / 1000, 0.25), at = Math.max(20, FOCUS.at + CAM.focus);
   const ap = CAM.bokeh * f * f / (CAM.stop * (at - f)) / (0.036 * H / W) / 2;
   // A lens that blurs under a pixel (with room for what stands nearer than the focus) needs no pass.
-  dof.enabled = FOCUS.on !== 'all' && CAM.bokeh > 0 && ap * H * renderer.getPixelRatio() * 3 > 0.6;
+  // Until the page starts the pass always runs, so its shaders compile behind the intro and no cut waits for them.
+  dof.enabled = FOCUS.on !== 'all' && CAM.bokeh > 0 && (!started || ap * H * renderer.getPixelRatio() * 3 > 0.6);
   dof.look(Math.round(CAM.blades), CAM.punch);
   dof.set(at, ap);
   return Math.abs(HAND.px - VIEW.px) + Math.abs(HAND.py - VIEW.py) > 0.01 || Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01 || Math.abs(spanOf() - VIEW.span) > 0.01;
@@ -1021,7 +1022,11 @@ try {
   dirtyLook = envDirty = true;
   life.tick(0);
   lw.step('The picture');
+  // Both edge passes draw once, so switching the Edges setting later never stalls on a compile.
+  if (smaa && fxaa) { smaa.enabled = fxaa.enabled = true; render(); applyAA(); }
   render();
+  // The rare rooms are read back from the GPU once; do it here, not on the first cut.
+  try { const t = field.near[0]; t.group.updateMatrixWorld(); RARE.set(t, rareRooms(renderer, book.plan, t.slot)); } catch (err) { console.warn('sonder: rare rooms wait for the first cut', err); }
   stepDone();
   lw.done();
   mark('first-frame');
@@ -1040,6 +1045,11 @@ try {
     await runBench({ CAM, aim, place, render, renderer, load: LOAD, tier: tierNow() });
   } else {
     poke();
+    // The sound files and the article come over while the opening plays, so the sound switch and the i key find them ready.
+    (globalThis.requestIdleCallback ?? (f => setTimeout(f, 2000)))(() => {
+      import('./article.js').catch(() => {});
+      for (const name of ['street', 'road', 'night', 'roof', 'concert']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'fetch'; l.href = new URL(`./sound/${name}.mp3`, import.meta.url).href; document.head.append(l); }
+    });
     // Every visit opens on the first cut; a press, scroll or key ends it.
     if (slow.state === 'calm') startCuts(); else if (!reduced()) slow.jump('calm');
   }
