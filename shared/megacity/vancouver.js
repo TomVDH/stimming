@@ -166,31 +166,86 @@ export function vanPlans(L, seed, variants = 4) {
   // The plans as rooms, for a plan sheet: stack, penthouse or not, the boxes.
   /** @type {{ stack: number, pent: boolean, rects: number[][] }[]} */
   const layouts = [];
+  const ZC = [[0, 1], [1, 0], [0, -1], [-1, 0]];
   // Assigns each window of a floor's faces to the room that holds its glass.
   // The owner is the room's first window that is no wall bay.
-  const assign = (faces, rooms, group, f) => {
-    const rows = [], owners = {};
-    for (const face of faces) if (f < face.floors) face.cols.forEach((col, i) => {
-      const g = face.col0 + i, k = (f * L.cols + g) * 4;
-      const px = face.origin.x + face.tangent.x * col.at - face.normal.x * 0.05;
-      const pz = face.origin.z + face.tangent.z * col.at - face.normal.z * 0.05;
-      const j = rooms.findIndex(({ rect: q }) => px > q[0] && px < q[2] && pz > q[1] && pz < q[3]);
-      if (j < 0) { out.set([col.at - face.pitch / 2, col.at + face.pitch / 2, 4, g], k); return; }
-      const q = rooms[j].rect, o = group[j];
-      let u0 = Infinity, u1 = -Infinity, v0 = 0;
-      for (const [x, z] of [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]]) {
-        const u = (x - face.origin.x) * face.tangent.x + (z - face.origin.z) * face.tangent.z;
-        const v = (x - face.origin.x) * face.normal.x + (z - face.origin.z) * face.normal.z;
-        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v);
+  const assign = (faces, rooms, group, f, unit) => {
+    /** @type {Record<number, { g: number, wall: boolean }>} */
+    const owners = {};
+    /** @type {Set<number>} */
+    const glazed = new Set();
+    /** @type {Map<number, number[]>} */
+    const turns = new Map();
+    const rows = [];
+    for (const face of faces) if (f < face.floors) {
+      const turn = ((Math.round(face.rotY / (Math.PI / 2)) % 4) + 4) % 4, faceW = face.cols.length * face.pitch;
+      face.cols.forEach((col, i) => {
+        const g = face.col0 + i, k = (f * L.cols + g) * 4;
+        const px = face.origin.x + face.tangent.x * col.at - face.normal.x * 0.05;
+        const pz = face.origin.z + face.tangent.z * col.at - face.normal.z * 0.05;
+        const j = rooms.findIndex(({ rect: q }) => px > q[0] && px < q[2] && pz > q[1] && pz < q[3]);
+        if (j < 0) { out.set([col.at - face.pitch / 2, col.at + face.pitch / 2, 4, g], k); return; }
+        const q = rooms[j].rect, o = group[j];
+        let u0 = Infinity, u1 = -Infinity, v0 = 0;
+        for (const [x, z] of [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]]) {
+          const u = (x - face.origin.x) * face.tangent.x + (z - face.origin.z) * face.tangent.z;
+          const v = (x - face.origin.x) * face.normal.x + (z - face.origin.z) * face.normal.z;
+          u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v);
+        }
+        const wall = col.kind === 'wall';
+        if (!(o in owners) || (owners[o].wall && !wall) || (owners[o].wall === wall && g < owners[o].g)) owners[o] = { g, wall };
+        const gl = glassOn(faces, face, f, u0, -v0, -1), gr = glassOn(faces, face, f, u1, -v0, 1);
+        glazed.add(j);
+        if (!turns.has(j)) {
+          const wr = [0, 0, 0, 0];
+          wr[turn] = Math.floor((Math.min(u1, faceW) - Math.max(u0, 0)) * 4 + 0.5);
+          wr[(turn + 1) % 4] = Math.round(gr * 4);
+          wr[(turn + 3) % 4] = Math.round(gl * 4);
+          turns.set(j, wr);
+        }
+        // The depth packs with the room's use, and 1 for a window over a spandrel.
+        const code = 32 * (USE[rooms[j].name] ?? 5) + (col.kind === 'win' && f < face.floors - face.pent ? 256 : 0);
+        rows.push([k, u0, u1, -v0, o, code, gl, gr, j]);
+      });
+    }
+    // A doorway needs a blind inboard wall behind its whole span.
+    const blindAt = (wx, wz, self) => {
+      const p = unit.plate;
+      if (wx <= p[0] + 0.05 || wx >= p[2] - 0.05 || wz <= p[1] + 0.05 || wz >= p[3] - 0.05) return false;
+      if (unit.notches.some(n => wx >= n[0] - 0.05 && wx <= n[2] + 0.05 && wz >= n[1] - 0.05 && wz <= n[3] + 0.05)) return false;
+      for (const m of glazed) if (m !== self) {
+        const r = rooms[m].rect;
+        if (wx >= r[0] - 0.05 && wx <= r[2] + 0.05 && wz >= r[1] - 0.05 && wz <= r[3] + 0.05) return false;
       }
-      const wall = col.kind === 'wall';
-      if (!(o in owners) || (owners[o].wall && !wall) || (owners[o].wall === wall && g < owners[o].g)) owners[o] = { g, wall };
-      // The depth packs with the room's use, and 1 for a window over a spandrel.
-      const code = 32 * (USE[rooms[j].name] ?? 5) + (col.kind === 'win' && f < face.floors - face.pent ? 256 : 0);
-      rows.push([k, u0, u1, -v0, o, code, glassOn(faces, face, f, u0, -v0, -1), glassOn(faces, face, f, u1, -v0, 1)]);
-    });
-    // The owner packs with how far glass runs along each side wall, in quarter metres.
-    for (const [k, u0, u1, d, j, code, gl, gr] of rows) out.set([u0, u1, d + code, owners[j].g + 1024 * Math.round(gl * 4) + 65536 * Math.round(gr * 4)], k);
+      return true;
+    };
+    /** @type {Map<number, number>} */
+    const doors = new Map();
+    for (const [j, wr] of turns) {
+      let best = -1, F = 0;
+      for (let t = 0; t < 4; t++) {
+        const sc = wr[t] > 0 ? wr[t] * 4 + 3 - t : -1;
+        if (sc > best) { best = sc; F = t; }
+      }
+      const q = rooms[j].rect, zc = ZC[F], xc = [zc[1], -zc[0]];
+      const ua = q[0] * xc[0] + q[1] * xc[1], ub = q[2] * xc[0] + q[3] * xc[1];
+      const va = q[0] * zc[0] + q[1] * zc[1], vb = q[2] * zc[0] + q[3] * zc[1];
+      const uMin = Math.min(ua, ub), uMax = Math.max(ua, ub), vMin = Math.min(va, vb);
+      const use = USE[rooms[j].name] ?? 5, w = uMax - uMin - 0.24, dw = use === 1 ? Math.min(2, Math.max(0.9, w - 2.6)) : 0.9;
+      const span = (a, b) => {
+        for (let s = 0; s <= 8; s++) {
+          const u = a + (b - a) * s / 8;
+          for (const dv of [0.15, 0.75, 1.35]) if (!blindAt(xc[0] * u + zc[0] * (vMin - dv), xc[1] * u + zc[1] * (vMin - dv), j)) return false;
+        }
+        return true;
+      };
+      let dr = use === 3 || w <= 2.6 ? 0 : (span(uMin + 0.05, uMin + 0.7 + dw) ? 1 : 0) | (span(uMax - 0.7 - dw, uMax - 0.05) ? 2 : 0);
+      if (wr[(F + 1) % 4] > 0 && !wr[(F + 3) % 4]) dr &= 2;
+      if (wr[(F + 3) % 4] > 0 && !wr[(F + 1) % 4]) dr &= 1;
+      doors.set(j, dr);
+    }
+    // The owner packs with side glass runs and the blind doorway ends.
+    for (const [k, u0, u1, d, o, code, gl, gr, j] of rows) out.set([u0, u1, d + code, owners[o].g + 1024 * Math.round(gl * 4) + 65536 * Math.round(gr * 4) + 4194304 * (doors.get(j) ?? 0)], k);
   };
   // How deep the glass of a side face runs along a room's side wall at u.
   // sg: -1 for the left side, 1 for the right.
@@ -243,7 +298,7 @@ export function vanPlans(L, seed, variants = 4) {
       for (let f = 0; f < st.floors; f++) {
         const top = f >= st.floors - 2 && !L.stacks.some(o => o !== st && o.f0 >= st.f0 + st.floors);
         if (top !== pent || !pent && Math.floor(rng(seed * 977 + si * 131 + f * 17)() * variants) !== v) continue;
-        assign(faces, rooms, group, f);
+        assign(faces, rooms, group, f, unit);
       }
     }
   });
