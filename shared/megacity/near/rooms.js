@@ -1649,8 +1649,6 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   rmShop = sill;
   rmUse = floor(mod(pl.z, 256.0) / 32.0);
   pl.z = mod(pl.z, 32.0);
-  // One living room or bedroom in eighty runs far deeper than the tower is wide.
-  if (rmUse > 0.5 && rmUse < 2.5 && rmHash(vec2(mod(pl.w, 1024.0), slot.y + f + 5.5)) < 0.0125) pl.z = pl.z * 2.4 + 8.0;
   // The owner column, then how far glass runs along each side wall.
   float ow = mod(pl.w, 1024.0);
   vec2 gs = vec2(mod(floor(pl.w / 1024.0), 64.0), floor(pl.w / 65536.0)) * 0.25;
@@ -1799,7 +1797,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-28';
+  mat.customProgramCacheKey = () => 'rooms-near-29';
 }
 
 /**
