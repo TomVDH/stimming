@@ -4,7 +4,7 @@
 // Every tower has a slot in the room book, so every window lives.
 import {
   Group, Mesh, InstancedMesh, InstancedBufferAttribute, PlaneGeometry, MeshStandardMaterial, ShaderMaterial,
-  Matrix4, Quaternion, Vector3, Vector4, Color, Frustum, Box3, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
+  Matrix4, Quaternion, Vector3, Vector4, Color, Frustum, Box3, Sphere, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
 } from 'three';
 import { makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
 import { roomPatch, roomUniforms, slabPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
@@ -365,8 +365,11 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   }
 
   const FRUSTUM = new Frustum(), PV = new Matrix4();
+  // The slots of the far towers in view and under MID metres off; the life gives them a clock.
+  const mids = [], MID = 1100;
+  let share = 1;
   return {
-    group, near, far, city, addNear,
+    group, near, far, city, addNear, mids,
     /**
      * Hides what the camera cannot see: the Megacity copies out of the frustum,
      * and a near tower's balcony things once they shrink under two pixels.
@@ -386,6 +389,14 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
         }
       }
       if (camera) FRUSTUM.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      if (camera) {
+        mids.length = 0;
+        for (const f of far) for (const t of f.towers) {
+          // A tower stands about 80 m tall on average: the ball takes in most of it.
+          t.ball ??= new Sphere(new Vector3(t.at.x, 80, t.at.z), 110);
+          if (t.rank < share && !mids.includes(t.slot) && camera.position.distanceToSquared(t.at) < MID * MID && FRUSTUM.intersectsSphere(t.ball)) mids.push(t.slot);
+        }
+      }
       for (const c of copies) {
         // The boxes stand still, so each is measured once.
         c.box ??= (group.updateMatrixWorld(true), new Box3().setFromObject(c.node));
@@ -422,7 +433,8 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
      * @param {keyof typeof TIERS} tier
      */
     tier(tier) {
-      const [nNear, nFar] = TIERS[tier], share = nFar / FIELD.most;
+      const [nNear, nFar] = TIERS[tier];
+      share = nFar / FIELD.most;
       shown = nNear;
       near.forEach((t, i) => { t.group.visible = i < nNear; });
       for (const f of far) f.mesh.count = f.towers.filter(t => t.rank < share).length;

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T07:39:48Z
+updated_at: 2026-12-15T07:44:18Z
 parent: stimming-msj1
 ---
 
@@ -24,3 +24,12 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 - [x] 1.12 TV loops load behind the intro (arm after the first frame); the concert file loads when its show is near; the four loops already waited for sound on
 - [x] Checked in the pane on a static server for this worktree: ?dev runs clean, ?bench prints a table (pane medians 1.7 to 3.2 ms, worst 65 to 140 ms, 218 to 277 calls, 7.2 M triangles, medium tier, first frame 3.0 s warm)
 - [ ] 0.2 table on high, medium and low, and on Tom's machine
+
+
+## Plan of 2026-12-14 (speed, sharpness, mood, article)
+
+- [x] 6: mid towers in view (far field, in frustum, under 1.1 km) change a room every 0.7 to 2 s on their own clock; each flip keeps its tower at the night's share
+- [ ] 4: list what spawns indoors and show Tom what is doubtful
+- [ ] 4: tag items indoor, balcony or both
+- [ ] 4: fixed balcony places, one item each
+- [ ] 4: one face owns a wrapped corner

@@ -75,6 +75,13 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
   /** @type {[number, number][]} */
   const close = [];
   let closeT = 2;
+  // Each slot's windows, first and end.
+  /** @type {Map<Slot, [number, number]>} */
+  const ranges = new Map();
+  // The mid towers in view: they change a room every second or two.
+  /** @type {[number, number][]} */
+  let mid = [];
+  let midT = 1;
   /** Towers in a show: the state each window goes back to, and when. */
   const shows = new Map();
   let clock = 0, target = shareAt(0), rate = 0.5, lit = 0, budget = 0;
@@ -133,8 +140,9 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
   };
 
   // One room of a near tower changes, and keeps its tower near the night's share.
-  const closeFlip = () => {
-    const [a, b] = close[rng() < 0.6 ? 0 : Math.floor(rng() * close.length)];
+  const closeFlip = () => flipIn(...close[rng() < 0.6 ? 0 : Math.floor(rng() * close.length)]);
+  // One home of the windows a to b changes, and keeps the tower near the night's share.
+  const flipIn = (a, b) => {
     let sum = 0;
     for (let i = a; i < b; i++) sum += on[i];
     const want = rng() < 0.5 + (target - sum / (b - a)) * 4 ? 1 : 0;
@@ -211,12 +219,18 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       }
       index.set(slot, map);
       if (room && n > first) close.push([first, n]);
+      if (n > first) ranges.set(slot, [first, n]);
     },
     /**
      * @param {number} h The night: 0 dusk, 1 at 3 a.m.
      * @param {number} day 1 in full daylight, when few lamps burn.
      */
     night(h, day = 0) { target = shareAt(h) * (1 - 0.8 * day); },
+    /**
+     * Sets the mid towers in view; each gets a flip on a clock of its own.
+     * @param {Slot[]} slots
+     */
+    watch(slots) { mid = slots.map(s => ranges.get(s)).filter(r => r && !close.includes(r)); },
     /** @param {number} k How busy the field is, 0 to 1. */
     busy(k) { rate = 0.5 + 4 * Math.min(1, Math.max(0, k)); },
     get share() { return n ? lit / n : 0; },
@@ -258,6 +272,8 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       }
       // Near at hand a room changes every few seconds, at no fixed beat.
       if (close.length && (closeT -= dt) <= 0) { closeFlip(); closeT = (1.2 + rng() * 5) / Math.max(0.6, rate * 0.5); }
+      // The mid towers change a room every second or two, at no fixed beat.
+      if (mid.length && (midT -= dt) <= 0) { flipIn(...mid[Math.floor(rng() * mid.length)]); midT = (0.7 + rng() * 1.3) / Math.max(0.6, rate * 0.5); }
       // Each moving window eases toward its state.
       // A tap acts at once; left alone, near lamps take their time.
       const kL = dt / LAMP_S, kB = dt / BLIND_S;
