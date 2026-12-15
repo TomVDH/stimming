@@ -544,7 +544,9 @@ function place(dt, snap) {
   // Nothing stands between the eye and the hero: the lens cuts it away.
   camera.near = Math.max(10, CAM.dist - 62);
   camera.updateProjectionMatrix();
-  const drop = CAM.rise * tall(VIEW.span, W / H) / 2, top = scanTop(), up = clamp((VIEW.y - top + 24) / 24, 0, 1),
+  const top = scanTop(), up = clamp((VIEW.y - top + 24) / 24, 0, 1), lv = clamp((VIEW.y - top + 60) / 36, 0, 1),
+    // Near the roof the eye rises to the aim's height, so the rooms there are seen level.
+    drop = CAM.rise * tall(VIEW.span, W / H) / 2 * (1 - lv * lv * (3 - 2 * lv)),
     // At the top the eye climbs over the edge and looks down on the roof.
     own = Math.max(4, VIEW.y - drop * (1 - up) + 46 * up * up * (3 - 2 * up)), eye = own + (7 - own) * SHOT.low, lean = VIEW.side * CAM.lean + VIEW.px * 0.3;
   const yaw = VIEW.yaw * DEG, w = reduced() ? 0 : CAM.wobble, t = clock;
