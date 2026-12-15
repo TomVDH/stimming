@@ -53,6 +53,8 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
   let at = new Uint32Array(cap), kind = new Uint8Array(cap), on = new Uint8Array(cap), rank = new Float32Array(cap);
   // dr: a window's draw for its dimmer; lvl: the level it burns at when on.
   let dr = new Float32Array(cap), lvl = new Float32Array(cap);
+  // 1 for a bedroom window: bedrooms light late and go dark last.
+  let bed = new Uint8Array(cap);
   let level = new Float32Array(cap), blind = new Float32Array(cap), blindT = new Float32Array(cap), rest = new Float32Array(cap);
   let curtain = new Float32Array(cap), hold = new Float32Array(cap), down = new Uint8Array(cap);
   // A home spans two or three windows of a floor: head is its first window.
@@ -65,7 +67,7 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
     cap *= 2;
     const g = (A, a) => { const b = new A(cap); b.set(a); return b; };
     at = g(Uint32Array, at); kind = g(Uint8Array, kind); on = g(Uint8Array, on); rank = g(Float32Array, rank);
-    dr = g(Float32Array, dr); lvl = g(Float32Array, lvl); level = g(Float32Array, level); blind = g(Float32Array, blind); blindT = g(Float32Array, blindT); rest = g(Float32Array, rest);
+    bed = g(Uint8Array, bed); dr = g(Float32Array, dr); lvl = g(Float32Array, lvl); level = g(Float32Array, level); blind = g(Float32Array, blind); blindT = g(Float32Array, blindT); rest = g(Float32Array, rest);
     curtain = g(Float32Array, curtain); hold = g(Float32Array, hold); down = g(Uint8Array, down);
     head = g(Int32Array, head); span = g(Uint8Array, span); lean = g(Float32Array, lean); shape = g(Uint8Array, shape);
   };
@@ -139,12 +141,15 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       if (homeOn(h) === want || homeHeld(h)) continue;
       // A quiet floor turns most lights down.
       if (want ? rng() > lean[h] : rng() < (lean[h] - 1) * 0.4) continue;
+      if (bedSkip(h, want)) continue;
       if (want) light(h); else for (const i of mem[h]) setOn(i, 0);
       return true;
     }
     return false;
   };
 
+  // A bedroom home sits out most turns: it lights late and goes dark last.
+  const bedSkip = (h, want) => mem[h].some(i => bed[i]) && rng() < (want ? 0.5 : 0.75);
   // One room of a near tower changes, and keeps its tower near the night's share.
   const closeFlip = () => flipIn(...close[rng() < 0.6 ? 0 : Math.floor(rng() * close.length)]);
   // One home of the windows a to b changes, and keeps the tower near the night's share.
@@ -154,7 +159,7 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
     const want = rng() < 0.5 + (target - sum / (b - a)) * 4 ? 1 : 0;
     for (let k = 0; k < 40; k++) {
       const h = head[a + Math.floor(rng() * (b - a))];
-      if (homeOn(h) === want || homeHeld(h) || (want && rng() > lean[h])) continue;
+      if (homeOn(h) === want || homeHeld(h) || (want && rng() > lean[h]) || bedSkip(h, want)) continue;
       if (want) light(h); else for (const i of mem[h]) setOn(i, 0);
       return;
     }
@@ -172,7 +177,7 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       const i = map[(f0 + Math.floor(rng() * (f1 - f0 + 1))) * slot.cols + Math.floor(rng() * slot.cols)] ?? -1;
       if (i < 0) continue;
       const h = head[i];
-      if (homeOn(h) === want || homeHeld(h) || (want && rng() > lean[h])) continue;
+      if (homeOn(h) === want || homeHeld(h) || (want && rng() > lean[h]) || bedSkip(h, want)) continue;
       if (want) light(h); else for (const j of mem[h]) setOn(j, 0);
       return;
     }
@@ -193,8 +198,9 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
      * @param {Slot} slot
      * @param {(f: number, c: number) => boolean} [exists] False for a texel that is no window.
      * @param {(f: number, c: number) => number} [room] The column that owns a window's room; a room is one home.
+     * @param {(f: number, c: number) => number} [use] The room's use: 2 is a bedroom.
      */
-    add(slot, exists = () => true, room) {
+    add(slot, exists = () => true, room, use) {
       const map = new Int32Array(slot.cols * slot.floors).fill(-1);
       let left = 0, h = 0;
       let pull = 1;
@@ -217,6 +223,7 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
         left--;
         at[i] = ((slot.y0 + f) * book.size + slot.x0 + c) * 4;
         kind[i] = pickKind();
+        bed[i] = use && use(f, c) === 2 ? 1 : 0;
         rank[i] = rng();
         // The window's own place decides its dimmer, so rng stays as it was.
         dr[i] = fixed(slot, f, c, 4);

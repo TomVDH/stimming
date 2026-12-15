@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T08:19:11Z
+updated_at: 2026-12-15T08:25:30Z
 parent: stimming-msj1
 ---
 
@@ -65,3 +65,7 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 
 - [x] Sky garden parked: SKY_GARDEN = false in vancouver.js (its floor reads as a normal floor, balconies return on it); the 'garden' slow-TV cut is out of the order. Set the flag true to bring it back
+
+
+- [x] 4.4 Checked: a TV, a grow light and a neon fixture already tint their room (the fixture tint and the TV colour in rooms.js). The aquarium is a flat silhouette with no room light; no change made
+- [x] 4.6 Bedrooms light late and go dark last (they skip most flips; the room use comes from the plans). The hall-first step is not done: the hall behind the door is a shader cycle with no per-window state
