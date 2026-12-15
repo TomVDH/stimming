@@ -175,7 +175,9 @@ function faceBox(b, f, u0, u1, y0, y1, o0, o1, at) {
   b.box(a.x, y0, a.z, c.x, y1, c.z, at);
 }
 // The slab line split by column, so each piece knows the rooms by it.
+// Faces at right angles sit 4 mm apart, so corner overlaps never share a plane.
 function slabRun(b, f, fl, u0, u1, y, o0, o1) {
+  y += (Math.round(f.rotY / (Math.PI / 2)) & 1) * 0.004;
   for (let c = 0; c < f.cols.length; c++) {
     const a = Math.max(u0, c === 0 ? -9 : c * f.pitch), z = Math.min(u1, c === f.cols.length - 1 ? f.width + 9 : (c + 1) * f.pitch);
     if (z > a) faceBox(b, f, a, z, y - 0.12, y + 0.13, o0, o1, [f.col0 + c, fl]);
@@ -243,11 +245,12 @@ export function makeVanTower(keep, kind, seed) {
     for (let fl = 0; fl <= f.floors; fl++) {
       const y = f.origin.y + fl * FLOOR_H;
       // The slab edge runs the whole face, round the corners.
-      slabRun(slabs, f, fl, -0.4, f.width + 0.4, y, 0, 0.4);
+      // The ends stop 2 mm inside the next face's edge: no shared plane.
+      slabRun(slabs, f, fl, -0.398, f.width + 0.398, y, 0, 0.4);
       if (fl === 0 || fl === f.floors) continue;
       for (const [a, b] of f.runs) {
         // A corner run wraps past the corner when the kind asks.
-        const u0 = a === 0 && L.wrap ? -1.8 : a * f.pitch + 0.1, u1 = b === f.cols.length && L.wrap ? f.width + 1.8 : b * f.pitch - 0.1;
+        const u0 = a === 0 && L.wrap ? -1.795 : a * f.pitch + 0.1, u1 = b === f.cols.length && L.wrap ? f.width + 1.795 : b * f.pitch - 0.1;
         slabRun(slabs, f, fl, u0, u1, y, 0.4, 1.8);
         faceBox(rails, f, u0, u1, y + 0.13, y + 1.07, 1.76, 1.8);
         faceBox(metal, f, u0, u1, y + 1.05, y + 1.1, 1.74, 1.82);
