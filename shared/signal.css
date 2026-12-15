@@ -479,6 +479,8 @@
 /* ---- the tray: the about line is writing, so it reads as a sentence ---- */
 .sg-ui[data-v5] .sgt-about { max-width: 58ch; font-size: 15px; line-height: 1.4; letter-spacing: 0; text-transform: none; text-wrap: balance; }
 .sg-ui[data-v5] .sgt-hd.has-about { gap: 8px; padding-bottom: 20px; }
+/* A tile with no line (Off) keeps the line's room, so the name does not jump. */
+.sg-ui[data-v5] .sgt-hd.has-about .sgt-about { display: block; min-height: 1lh; }
 
 /* ---- Dev: the panel look (Tom, 2026-12-14). Settings stays the blurred sheet over the bar. ---- */
 .sg-ui[data-v5] .sg-sheet.sg-dev {
