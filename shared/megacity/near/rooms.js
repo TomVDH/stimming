@@ -653,6 +653,10 @@ void rmFurnish(float kind, float seed, float depth) {
       rmBall(rmDisco.xyz, 0.17, 12.0);
     }
   }
+  // One room in 55 holds a wall of monitors; one in 55 lies under dust sheets.
+  float oddH = rmHash(vec2(seed, 170.0));
+  bool plain = rmUse < 1.5 && kind < 1.5 && W > 2.8 && depth > 3.2 && !unicorn && !find;
+  bool monitors = plain && oddH < 0.018, sheets = plain && oddH >= 0.018 && oddH < 0.036;
   if (unicorn) {
     // A living room built round the statue, by the glass where it shows.
     rmWall(s, zc, 75.0);
@@ -660,6 +664,10 @@ void rmFurnish(float kind, float seed, float depth) {
     rmAsk(vec3(cx - s * min(W * 0.25, 0.6), 0.0, -1.25), s > 0.0 ? 89.0 : 289.0);
   } else if (find) {
     rmAsk(vec3(cx, 0.0, clamp(-depth * 0.5, -2.2, -1.5)), 32.0 + findId);
+  } else if (monitors) {
+    rmWall(s, zc, 91.0);
+  } else if (sheets) {
+    rmAsk(vec3(cx, 0.0, zc), 92.0);
   } else if (kind > 2.5) {
     // A TV room: the screen on one wall, the sofa facing it.
     if (W > 2.5 && walls) {
@@ -702,7 +710,7 @@ void rmFurnish(float kind, float seed, float depth) {
     rmWall(s, zc, 88.0);
   }
   // Two slots every room has: one by the window, one in the far back corner.
-  if (unicorn || find) return;
+  if (unicorn || find || monitors || sheets) return;
   rmSlot(vec3(s < 0.0 ? rmX1 - 0.36 : rmX0 + 0.36, 0.0, -0.5), 0.0, seed);
   if (kit < 0.5 && W > 2.6) rmSlot(vec3(s < 0.0 ? rmX0 + 0.3 : rmX1 - 0.3, 0.0, rmZ0 + 0.28), 1.0, seed);
 }
@@ -1198,6 +1206,8 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     : kind > 1.5 ? (hf < 0.3 ? 7.0 : hf < 0.5 ? 8.0 : hf < 0.65 ? 9.0 : hf < 0.85 ? 11.0 : 2.0)
     : floor(hf * 19.0);
   if (fix > 10.5 && fix < 11.5 && kind < 1.5) fix = 0.0;
+  // A room under dust sheets has one bare globe.
+  { float oh = rmHash(vec2(seed, 170.0)); if (oh >= 0.018 && oh < 0.036 && rmUse < 1.5 && kind < 1.5 && hw > 1.4 && depth > 3.2) fix = 0.0; }
   // Shops, offices and the lobby take ceiling lights.
   if (rmUse < 0.5 || rmUse > 5.5) fix = hf < 0.5 ? 7.0 : hf < 0.75 ? 8.0 : 9.0;
   float lx = cx + (rmHash(vec2(seed, 5.3)) - 0.5) * hw;
@@ -1639,6 +1649,8 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   rmShop = sill;
   rmUse = floor(mod(pl.z, 256.0) / 32.0);
   pl.z = mod(pl.z, 32.0);
+  // One living room or bedroom in eighty runs far deeper than the tower is wide.
+  if (rmUse > 0.5 && rmUse < 2.5 && rmHash(vec2(mod(pl.w, 1024.0), slot.y + f + 5.5)) < 0.0125) pl.z = pl.z * 2.4 + 8.0;
   // The owner column, then how far glass runs along each side wall.
   float ow = mod(pl.w, 1024.0);
   vec2 gs = vec2(mod(floor(pl.w / 1024.0), 64.0), floor(pl.w / 65536.0)) * 0.25;
@@ -1787,7 +1799,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-27';
+  mat.customProgramCacheKey = () => 'rooms-near-28';
 }
 
 /**
