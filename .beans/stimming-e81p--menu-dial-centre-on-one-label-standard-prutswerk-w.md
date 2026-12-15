@@ -22,3 +22,5 @@ Tom, 2026-12-14: 'we will display the prutswerk titlemark 1/8 times'; 'clean up 
 - [x] A faint hairline ring round the middle's content (`.sm-dial-mid::before`)
 - [x] Series name, Beta box, title, motto and Play on one axis: the hex hangs left of the name; trailing tracking comes off the right pad. Pane, Planetarium: all within 0.1 px of the axis
 - [ ] Tom judges frost, ring and alignment
+- [x] Wordmark top centre with its cloud; tagline on one wide line, 'deny shareholder value' as plain text with the old 24 s colour sheen (Tom: 'retain old occasional colour oklch wave', 'integrate text as usual'; the flash box trial is out); the onnøzelaer chip bottom centre, a size down (Tom, 2026-12-14)
+- [ ] Tom judges the header and foot; phone width not checked
