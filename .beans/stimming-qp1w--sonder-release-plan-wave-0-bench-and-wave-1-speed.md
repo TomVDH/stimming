@@ -1,0 +1,23 @@
+---
+# stimming-qp1w
+title: 'Sonder: release plan, wave 0 bench and wave 1 speed (Sonnet tasks)'
+status: in-progress
+type: task
+created_at: 2026-12-15T07:19:56Z
+updated_at: 2026-12-15T07:19:56Z
+parent: stimming-msj1
+---
+
+Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local only (Tom decides the merge).
+
+- [x] 0.1 Bench page state (?bench)
+- [ ] 0.2 Load and compile time per tier, table in the plan
+- [ ] 1.2 Early out: blinds, curtains, dark rooms
+- [ ] 1.3 Cull the far field by sector
+- [ ] 1.4 Show only Megacity copies in view
+- [ ] 1.5 Hide decor on faces turned away, small decor
+- [ ] 1.6 Compile behind the intro
+- [ ] 1.7 Rare rooms once per tower
+- [ ] 1.8 Refresh the mirrored city only on change
+- [ ] 1.9 Resolution steps down before detail
+- [ ] 1.12 TV loops and sounds load on first need

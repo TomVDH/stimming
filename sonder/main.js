@@ -537,6 +537,10 @@ function resize() {
 
 /* ---------- frame loop ---------- */
 let folkAt = 0, fellAt = 0;
+// The bench draws its own frames; the loop stays halted.
+let benching = false;
+const LOAD = { compile: 0, first: 0 };
+const timed = async p => { const t = performance.now(); await p; LOAD.compile += performance.now() - t; };
 let raf = 0, last = 0, visible = true, started = false, clock = 0;
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
 // Draws the city round the hero into a cube, for every pane to mirror.
@@ -628,7 +632,7 @@ function watch(raw, lively) {
   if (slowT > 2) { rung = 1; resize(); }
 }
 function wake() {
-  if (raf || !visible || !renderer || !started) return;
+  if (benching || raf || !visible || !renderer || !started) return;
   last = performance.now();
   raf = requestAnimationFrame(frame);
 }
@@ -813,7 +817,7 @@ try {
   for (const [note, objs] of PARTS) {
     lw.step(note);
     mark(note);
-    for (const o of objs) await renderer.compileAsync(o, camera, scene);
+    for (const o of objs) await timed(renderer.compileAsync(o, camera, scene));
     if (objs.includes(hero)) hero.visible = envDirty = true;
     if (note === 'The far towers' || objs.includes(hero)) { aim(); place(0, true); render(); renderer.domElement.classList.add('on'); }
     stepDone();
@@ -823,7 +827,7 @@ try {
   for (const note of NEXT) {
     lw.step(note);
     const t = field.addNear();
-    if (t) await renderer.compileAsync(t.group, camera, scene);
+    if (t) await timed(renderer.compileAsync(t.group, camera, scene));
     life.night(nightAt(LOOK.hour));
     life.tick(0);
     render();
@@ -839,10 +843,18 @@ try {
   lw.done();
   renderer.domElement.classList.add('on');
   mark('first-frame');
+  LOAD.first = performance.now();
   await introDone;
   started = true;
-  poke();
-  if (slow.state === 'calm') startCuts();
+  if (qs.has('bench')) {
+    benching = true;
+    halt();
+    const { runBench } = await import('./bench.js');
+    await runBench({ CAM, aim, place, render, renderer, load: LOAD, tier: tierNow() });
+  } else {
+    poke();
+    if (slow.state === 'calm') startCuts();
+  }
 } catch (err) {
   console.error(err);
   fail.removeAttribute('hidden');
