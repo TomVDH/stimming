@@ -25,7 +25,7 @@ When nothing is selected (after load, on Re-roll, after the pointer leaves the d
 
 - The deal uses 24 curated main-shelf toys: two dials with no repeated toy. A trio deal adds Planetarium and Deep Field (below). The selection balances simple, early and science toys with larger toys that have meaningful context or annex content.
 - The Out there trio (Star Chart, Planetarium, Deep Field) shares one deal 60% of the time, each at a random slot, until 2026-12-21 local time (Tom, 2026-12-07). In a trio deal its members show no rare glow, and a real rare can still be drawn. Deep Field deals from its Lab tile; after the window, `?toy=deepfield` no longer pins it. A toy with no still shows standby grain on the CRT, and its still is asked for once. The rule is `spaceTrioDue()` in `shared/menu/controls.ts`.
-- The first deal is free. Re-roll works once per local calendar day, then its button and `R` shortcut wait until the next day. `stimming.reroll.day` stores the last used local date.
+- The first deal is free. Re-roll works five times per local calendar day (Tom, 2026-12-15), then its button and `R` shortcut wait until the next day. `stimming.reroll.day` stores the local date and the count.
 - `?godmode` restores the All Toys button and `A` shortcut, and permits unlimited Re-rolls. Direct `?all` and `?lab` addresses still work.
 
 - Readout: the name, the motto, then Play. The motto always holds two lines, so Play keeps one height (Tom, 2026-11-30). Play is a plain word: no line and no glow under it (Tom, 2026-11-30).

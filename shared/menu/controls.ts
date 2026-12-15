@@ -24,7 +24,9 @@ interface DayStorage {
   setItem(key: string, value: string): void;
 }
 
+// The store holds the day and its count: "2026-12-15 3".
 const REROLL_KEY = 'stimming.reroll.day';
+export const REROLLS_PER_DAY = 5;
 
 export function localDay(date: Date): string {
   const year = date.getFullYear();
@@ -34,17 +36,21 @@ export function localDay(date: Date): string {
 }
 
 export function createRerollLimiter(storage: DayStorage | null, unlimited = false, now = () => new Date()) {
-  const available = () => {
-    if (unlimited) return true;
-    try { return storage?.getItem(REROLL_KEY) !== localDay(now()); }
-    catch { return true; }
+  const used = () => {
+    try {
+      const [day, count] = (storage?.getItem(REROLL_KEY) ?? '').split(' ');
+      // A bare date comes from the one-a-day rule: one used.
+      return day === localDay(now()) ? Number(count ?? 1) || 0 : 0;
+    }
+    catch { return 0; }
   };
+  const available = () => unlimited || used() < REROLLS_PER_DAY;
   return {
     available,
     consume() {
       if (!available()) return false;
       if (!unlimited) {
-        try { storage?.setItem(REROLL_KEY, localDay(now())); }
+        try { storage?.setItem(REROLL_KEY, `${localDay(now())} ${used() + 1}`); }
         catch { }
       }
       return true;

@@ -17,7 +17,7 @@ const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; 
 
 // The toy's tokens: night glass, white slab edges, warm and cool rooms.
 const SLAB = 'oklch(0.88 0.012 250)', SLAB_SIDE = 'oklch(0.62 0.015 250)';
-const WARM = 'oklch(0.86 0.13 75)', AMBER = 'oklch(0.76 0.14 60)', COOL = 'oklch(0.84 0.05 230)';
+const WARM = 'oklch(0.89 0.14 80)', AMBER = 'oklch(0.79 0.16 58)', COOL = 'oklch(0.84 0.05 230)';
 const DARK = 'oklch(0.17 0.03 255)';
 const lamp = () => { const v = r(); return v < 0.6 ? WARM : v < 0.82 ? AMBER : COOL; };
 
@@ -32,13 +32,13 @@ let win = '', slabs = '', bal = '';
 for (let fl = 0; fl < FL; fl++) {
   const y = Y1 - (fl + 1) * FH;
   for (let k = 0; k < 3; k++) {
-    const x = 40.5 + k * 11.6, on = r() < 0.42;
+    const x = 40.5 + k * 11.6, on = r() < 0.58;
     win += `<rect x="${f(x)}" y="${f(y + 2.2)}" width="9.4" height="${f(FH - 3.4)}" fill="${DARK}"/>`;
-    win += `<rect class="w" data-fl="${fl}" data-k="${k}" data-on="${on ? 1 : 0}" x="${f(x)}" y="${f(y + 2.2)}" width="9.4" height="${f(FH - 3.4)}" fill="${lamp()}" opacity="${on ? 1 : 0}"/>`;
+    win += `<rect class="sn-w" data-fl="${fl}" data-k="${k}" data-on="${on ? 1 : 0}" x="${f(x)}" y="${f(y + 2.2)}" width="9.4" height="${f(FH - 3.4)}" fill="${lamp()}" opacity="${on ? 1 : 0}"/>`;
   }
-  const on = r() < 0.35, y0 = y + 2.2, y1 = y + FH - 1.2;
+  const on = r() < 0.5, y0 = y + 2.2, y1 = y + FH - 1.2;
   const sd = `M78.5 ${f(y0 - 0.8)}L89.5 ${f(y0 - 4.2)}V${f(y1 - 4.2)}L78.5 ${f(y1 - 0.8)}Z`;
-  win += `<path d="${sd}" fill="${DARK}"/><path class="w" data-fl="${fl}" data-k="3" data-on="${on ? 1 : 0}" d="${sd}" fill="${lamp()}" opacity="${on ? 0.8 : 0}"/>`;
+  win += `<path d="${sd}" fill="${DARK}"/><path class="sn-w" data-fl="${fl}" data-k="3" data-on="${on ? 1 : 0}" d="${sd}" fill="${lamp()}" opacity="${on ? 0.8 : 0}"/>`;
 }
 for (let fl = 0; fl <= FL; fl++) {
   const y = Y1 - fl * FH;
@@ -51,14 +51,17 @@ for (let fl = 1; fl < FL; fl += 2) {
 }
 
 export const markup = `
-              <defs>${lg(`${U}rim`, [[0, '#fff', 0.62], [0.5, '#fff', 0]], 'x1="0" y1="0" x2="1" y2="1"')}${rg(`${U}lit`, [[0, '#fff', 0.38], [1, '#fff', 0]], 'cx="0.32" cy="0.26" r="0.7"')}<filter id="${U}b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>
-              ${lg(`${U}glass`, [[0, 'oklch(0.36 0.05 240)'], [1, 'oklch(0.2 0.04 255)']], 'x1="0" y1="0" x2="0.4" y2="1"')}${lg(`${U}side`, [[0, 'oklch(0.26 0.04 245)'], [1, 'oklch(0.15 0.03 260)']])}${lg(`${U}pod`, [[0, 'oklch(0.5 0.02 250)'], [1, 'oklch(0.3 0.02 255)']])}${lg(`${U}top`, [[0, 'oklch(0.62 0.03 240)'], [1, 'oklch(0.44 0.03 245)']])}</defs>
+              <defs>${lg(`${U}rim`, [[0, '#fff', 0.62], [0.5, '#fff', 0]], 'x1="0" y1="0" x2="1" y2="1"')}${rg(`${U}lit`, [[0, '#fff', 0.38], [1, '#fff', 0]], 'cx="0.32" cy="0.26" r="0.7"')}<filter id="${U}b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter><filter id="${U}h" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+              ${lg(`${U}glass`, [[0, 'oklch(0.44 0.07 235)'], [1, 'oklch(0.25 0.06 255)']], 'x1="0" y1="0" x2="0.4" y2="1"')}${lg(`${U}side`, [[0, 'oklch(0.26 0.04 245)'], [1, 'oklch(0.15 0.03 260)']])}${lg(`${U}pod`, [[0, 'oklch(0.5 0.02 250)'], [1, 'oklch(0.3 0.02 255)']])}${lg(`${U}top`, [[0, 'oklch(0.62 0.03 240)'], [1, 'oklch(0.44 0.03 245)']])}</defs>
+              <ellipse cx="62" cy="66" rx="40" ry="50" fill="${AMBER}" opacity="0.22" filter="url(#${U}h)"/>
               <ellipse cx="64" cy="120" rx="40" ry="3.4" fill="oklch(0.05 0.01 275)" opacity="0.55" filter="url(#${U}b)"/>
               ${body(CROWN, 'top')}
               <path d="M44 ${Y0 - 9}V${Y0}M55 ${Y0 - 9}V${Y0}M66 ${Y0 - 9}V${Y0}" stroke="oklch(0.3 0.03 250)" stroke-width="2"/>
               ${body(FRONT, 'glass')}
               <path d="${SIDE}" fill="url(#${U}side)"/>
-              ${win}${slabs}${bal}
+              ${win}
+              <g style="mix-blend-mode: screen" opacity="0.5" filter="url(#${U}b)">${win.replace(/<(rect|path) [^>]*fill="oklch\(0\.17[^>]*\/>/g, '').replace(/class="sn-w" /g, '')}</g>
+              ${slabs}${bal}
               ${body(PODIUM, 'pod')}
               <path d="M36 110H56V120H36ZM72 110H92V120H72Z" fill="${WARM}" opacity="0.85"/>
             `;
@@ -67,7 +70,7 @@ export function draw(svg) {
   const { gsap, toys, kit } = context(svg, 'sonder');
   // Sonder: the floor under the pointer flips its lights in a wave along it.
   {
-    const W = [...svg.querySelectorAll('.w')].map(e => ({ e, fl: +e.dataset.fl, k: +e.dataset.k, on: e.dataset.on === '1', cur: e.dataset.on === '1' }));
+    const W = [...svg.querySelectorAll('.sn-w')].map(e => ({ e, fl: +e.dataset.fl, k: +e.dataset.k, on: e.dataset.on === '1', cur: e.dataset.on === '1' }));
     const set = (w, v, t = 0) => gsap.to(w.e, { opacity: v ? 1 : 0, duration: 0.18, delay: t, overwrite: 'auto' });
     const floorAt = p => (p ? Math.max(0, Math.min(FL - 1, Math.floor((Y1 - p[1]) / FH))) : -1);
     let tl = null, last = -1;

@@ -27,11 +27,11 @@ test('localDay uses the local calendar date', () => {
   assert.equal(localDay(new Date(2026, 11, 31)), '2026-12-31');
 });
 
-test('one re-roll is available per local day', () => {
+test('five re-rolls are available per local day', () => {
   let now = new Date(2026, 11, 1, 12);
   const limiter = createRerollLimiter(storage(), false, () => now);
   assert.equal(limiter.available(), true);
-  assert.equal(limiter.consume(), true);
+  for (let i = 0; i < 5; i++) assert.equal(limiter.consume(), true);
   assert.equal(limiter.available(), false);
   assert.equal(limiter.consume(), false);
   now = new Date(2026, 11, 2, 0);
