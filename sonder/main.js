@@ -17,6 +17,9 @@ import { loadWatch } from '../shared/loadwatch.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { bloomPass, filmGrade } from '../shared/three-post.js';
 import { moduleRows, readRows } from '../shared/devrows.js';
+import { makeFilm } from '../shared/film-gl.js';
+import { filmClock } from '../shared/film.js';
+import { filmRows } from '../shared/film-dev.js';
 import { makeRoomBook } from '../shared/megacity/near/rooms.js';
 import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
@@ -53,6 +56,30 @@ const lookRow = (id, label, min, max, step, group) => ({
   id, label, type: 'slider', min, max, step, value: LOOK[id], persist: true, ...(group ? { group } : {}),
   onInput: v => { LOOK[id] = v; dirtyLook = true; wake(); },
 });
+/* ---------- Film: the shared look, on by default (Tom, 2026-12-14) ---------- */
+let film = null, filmOn = true;
+const filmTick = filmClock(30);
+try { filmOn = localStorage.getItem(`stimming.${ID}.look`) !== 'lively'; } catch { /* storage is off */ }
+const filmRow = () => ({ type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blend between frames and film grain.', value: filmOn ? 'film' : 'lively', persist: true,
+  options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: v => { filmOn = v === 'film'; film?.set(filmOn ? film.look : null); filmTick.reset(); dirtyLook = true; wake(); } });
+// A new context needs a new Film; a lost one is already dead.
+function filmMake() {
+  try { film?.dispose(); } catch { /* the context is gone */ }
+  film = makeFilm(renderer.getContext(), { look: null, toy: ID });
+  film.set(filmOn ? film.look : null);
+}
+// Reduced motion draws no Film.
+const filmLive = () => !!film?.on && !reduced();
+const filmV = new THREE.Vector3();
+// Film filters the screen in place; the eye is CAM.dist from the hero's face.
+function filmPass() {
+  if (!filmLive()) return;
+  const e = camera.matrixWorld.elements;
+  filmV.set(-e[8], -e[9], -e[10]);
+  film.render(performance.now(), { proj: camera.projectionMatrix.elements, projInv: camera.projectionMatrixInverse.elements, view: camera.matrixWorldInverse.elements, world: e, dist: CAM.dist });
+  renderer.resetState();
+}
+
 const ui = initPage({ id: ID, silent: true, bar: {
   choice: {
     label: 'Night', value: LOOK.night,
@@ -61,7 +88,9 @@ const ui = initPage({ id: ID, silent: true, bar: {
   },
   settings: [{ id: 'busy', label: 'Busy', type: 'slider', min: 0, max: 1, step: 0.01, value: LOOK.busy, persist: true, onInput: v => { LOOK.busy = v; life?.busy(v); wake(); } }],
   quality: true,
+  performance: [filmRow()],
   dev: [
+    ...filmRows(() => film, ID),
     lookRow('expo', 'Exposure', 0.3, 4, 0.01, 'Picture'),
     lookRow('bloom', 'Bloom', 0, 1.5, 0.01),
     lookRow('threshold', 'Bloom threshold', 0, 4, 0.01),
@@ -102,6 +131,8 @@ let dirtyLook = true;
 function build() {
   renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.domElement.addEventListener('webglcontextrestored', () => { filmMake(); wake(); });
+  filmMake();
   stage.appendChild(renderer.domElement);
   scene = new Scene();
   scene.fog = new FogExp2(0x000000, 0.0012);
@@ -151,7 +182,8 @@ function applyLook() {
   renderer.toneMappingExposure = LOOK.expo;
   bloom.strength = LOOK.bloom;
   bloom.threshold = LOOK.threshold;
-  grade.uniforms.uGrain.value = LOOK.grain;
+  // Film brings its own grain, so the grade's grain stops.
+  grade.uniforms.uGrain.value = filmLive() ? 0 : LOOK.grain;
   if (field.city) {
     field.city.u.uCityFog.value = SKYV.hazeD * 1.2;
     field.city.u.uWinK.value = 1 - 0.5 * n;
@@ -201,6 +233,7 @@ function render() {
   sky.u.uT.value = clock;
   grade.uniforms.uSeed.value = (clock * 24) % 1000;
   composer.render();
+  filmPass();
 }
 function frame(now) {
   raf = 0;
@@ -209,7 +242,8 @@ function frame(now) {
   // At rest the picture runs at the bar's frame rate; a hand gets every frame.
   const lively = now - lastInput < 3000;
   const gap = lively ? 0 : 1 / LOOK.fps;
-  if (gap && raw < gap - 0.003) { raf = requestAnimationFrame(frame); return; }
+  // Film holds its own rate: a frame not due draws nothing.
+  if (filmLive() ? (filmTick.fps = film.look.fps, !filmTick.due(now)) : gap && raw < gap - 0.003) { raf = requestAnimationFrame(frame); return; }
   last = now;
   const dt = Math.min(raw, 1 / 15);
   clock += dt;
