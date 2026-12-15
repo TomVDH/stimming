@@ -6,6 +6,7 @@
 // Both share one layout, so a tower keeps its rooms at any range.
 import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, Points, AdditiveBlending, Vector3, Color } from 'three';
 import { rng } from './models.js';
+import { GLOW } from '../glow.js';
 
 /** One residential floor, slab to slab, in metres. */
 export const FLOOR_H = 3.0;
@@ -345,11 +346,13 @@ void main() {
   float tw = aPhase < 0.0 ? 1.0 : 0.55 + 0.45 * sin(uRoomT * (1.2 + aPhase) + aPhase * 17.0);
   vC = aColor * tw;
 }`;
+// The halo is the shared glow orb (glow.js), drawn round on a point.
 const HALO_FS = /* glsl */`
 varying vec3 vC;
+${GLOW}
 void main() {
   float r = length(gl_PointCoord - 0.5) * 2.0;
-  float a = exp(-r * r * 6.0) * (1.0 - smoothstep(0.7, 1.0, r));
+  float a = gwOrb(gl_PointCoord, vec2(0.5), 1.0 / 0.6, 4.0) * (1.0 - smoothstep(0.8, 1.0, r));
   gl_FragColor = vec4(vC * a, 1.0);
 }`;
 
@@ -419,7 +422,7 @@ export function balconyDecor(keep, balconies, seed) {
     box(B, b, u - rad * 0.6, u + rad * 0.6, o - rad * 0.6, o + rad * 0.6, y - rad * 0.6, y + rad * 0.6, hex, 3);
     const n = b.normal, t = new Vector3(n.z, 0, -n.x), at = b.at.clone().addScaledVector(t, u).addScaledVector(n, o).setY(b.at.y + y);
     C.set(hex).multiplyScalar(1.4);
-    G.pos.push(at.x, at.y, at.z); G.col.push(C.r, C.g, C.b); G.size.push(rad * 9); G.phase.push(phase);
+    G.pos.push(at.x, at.y, at.z); G.col.push(C.r, C.g, C.b); G.size.push(rad * 14); G.phase.push(phase);
   };
   // A string between two points of a balcony, sagging, with bulbs every step.
   const swag = (b, a, z, sag, step, rad, colour, twinkle) => {
@@ -429,23 +432,20 @@ export function balconyDecor(keep, balconies, seed) {
       bulb(b, a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t, a[2] + (z[2] - a[2]) * t - dip, colour(i), rad, twinkle ? r() * 2 : -1);
     }
   };
-  // String-light styles: fairy, festoon, party, globe, icicle, canopy.
+  // String-light styles, all along the rail top: fairy, cool fairy, festoon, party, globe, double.
   const strand = (b, w) => {
-    const u0 = -w / 2 + 0.1, u1 = w / 2 - 0.1, style = pick(['fairy', 'festoon', 'festoon', 'party', 'globe', 'icicle', 'canopy']);
+    const u0 = -w / 2 + 0.1, u1 = w / 2 - 0.1, A = [u0, 0.68, 1.16], Z = [u1, 0.68, 1.16];
+    const style = pick(['fairy', 'cool', 'festoon', 'festoon', 'party', 'globe', 'double']);
     const warm = pick(BULBS), one = () => warm;
-    if (style === 'fairy') swag(b, [u0, 0.68, 1.15], [u1, 0.68, 1.15], 0.1, 0.13, 0.012, r() < 0.7 ? one : () => 0xbfe0ff, true);
-    else if (style === 'festoon') swag(b, [u0, 0.68, 1.2], [u1, 0.68, 1.2], 0.25, 0.36, 0.04, one, false);
-    else if (style === 'party') swag(b, [u0, 0.68, 1.2], [u1, 0.68, 1.2], 0.22, 0.32, 0.035, i => PARTY[i % PARTY.length], false);
-    else if (style === 'globe') swag(b, [u0, 0.68, 1.25], [u1, 0.68, 1.25], 0.12, 0.55, 0.065, () => 0xfff0d0, false);
-    else if (style === 'icicle') {
-      // Short drops hang from the rail, each a column of tiny bulbs.
-      for (let u = u0; u <= u1; u += 0.12) {
-        const drop = 0.08 + r() * 0.3;
-        for (let y = 0; y <= drop; y += 0.08) bulb(b, u, 0.68, 1.12 - y, 0xdfefff, 0.01, r() * 2);
-      }
-    } else {
-      // A canopy: strands run from the glass to the rail under the balcony above.
-      for (let u = u0 + 0.3; u < u1; u += 0.7) swag(b, [u, -0.65, 2.45], [u, 0.68, 2.3], 0.2, 0.2, 0.018, one, r() < 0.5);
+    if (style === 'fairy') swag(b, A, Z, 0.05, 0.13, 0.012, one, true);
+    else if (style === 'cool') swag(b, A, Z, 0.05, 0.13, 0.012, () => 0xbfe0ff, true);
+    else if (style === 'festoon') swag(b, A, Z, 0.18, 0.36, 0.035, one, false);
+    else if (style === 'party') swag(b, A, Z, 0.16, 0.32, 0.03, i => PARTY[i % PARTY.length], false);
+    else if (style === 'globe') swag(b, A, Z, 0.1, 0.55, 0.055, () => 0xfff0d0, false);
+    else {
+      // Two strands: one taut on the rail, one in a looser swag below it.
+      swag(b, A, Z, 0.03, 0.16, 0.012, one, true);
+      swag(b, A, Z, 0.22, 0.16, 0.012, one, true);
     }
   };
   // Each prop sits at a place u along the balcony; o runs -0.7 (glass) to 0.7 (rail).
@@ -511,7 +511,7 @@ export function balconyDecor(keep, balconies, seed) {
       else PROPS[k](b, u);
     }
     // String lights on about a third of balconies, in one of six styles.
-    if (r() < (b.face >= 0 ? 0.32 : 0.2)) strand(b, b.face < 0 ? 2.2 : b.width);
+    if (b.face >= 0 && r() < 0.32) strand(b, b.width);
   }
   const make = (T, mat, name) => {
     const g = keep(new BufferGeometry());

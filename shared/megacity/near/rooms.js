@@ -441,8 +441,11 @@ vec3 rmB1[RM_NB];
 float rmBM[RM_NB];
 int rmNB;
 vec4 rmS[4];
+float rmSM[4];
 int rmNS;
-float rmX0, rmX1, rmZ0, rmF;
+float rmX0, rmX1, rmZ0, rmF, rmCeil;
+// A disco ball: its centre, and 1 when the room has one.
+vec4 rmDisco;
 // How far glass runs along the left and right walls.
 vec2 rmGl;
 // The TV: its screen's centre z, bottom y, wall side, and 1 when present.
@@ -464,12 +467,27 @@ void rmSide(float s, float a, float b, float y0, float y1, float z0, float z1, f
   if (s < 0.0) rmBx(rmX0 + a, rmX0 + b, y0, y1, z0, z1, m);
   else rmBx(rmX1 - b, rmX1 - a, y0, y1, z0, z1, m);
 }
-void rmBall(vec3 c, float r) { if (rmNS < 4) { rmS[rmNS] = vec4(c, r); rmNS++; } }
+void rmBall(vec3 c, float r, float m) { if (rmNS < 4) { rmS[rmNS] = vec4(c, r); rmSM[rmNS] = m; rmNS++; } }
+// A colour round the hue wheel.
+vec3 rmHue(float h) { return 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67))); }
+// A statue of a unicorn in diamond, on a stone plinth; it faces along x by s.
+void rmUnicorn(float ux, float uz, float s) {
+  rmBx(ux - 0.65, ux + 0.65, 0.0, 0.4, uz - 0.32, uz + 0.32, 8.0);
+  rmBx(ux - s * 0.45, ux + s * 0.35, 0.95, 1.35, uz - 0.16, uz + 0.16, 11.0);
+  for (int k = 0; k < 4; k++) {
+    float lx = k < 2 ? 0.23 : -0.35, lz = mod(float(k), 2.0) < 0.5 ? 0.1 : -0.1;
+    rmBx(ux + s * (lx - 0.05), ux + s * (lx + 0.05), 0.4, 0.97, uz + lz - 0.05, uz + lz + 0.05, 11.0);
+  }
+  rmBx(ux + s * 0.25, ux + s * 0.45, 1.25, 1.7, uz - 0.1, uz + 0.1, 11.0);
+  rmBx(ux + s * 0.3, ux + s * 0.68, 1.6, 1.82, uz - 0.09, uz + 0.09, 11.0);
+  rmBx(ux + s * 0.5, ux + s * 0.54, 1.82, 2.14, uz - 0.02, uz + 0.02, 11.0);
+  rmBx(ux - s * 0.55, ux - s * 0.45, 0.85, 1.3, uz - 0.04, uz + 0.04, 11.0);
+}
 // A plant: a pot and a crown of leaves.
 void rmPlant(float x, float z, float tall) {
   rmBx(x - 0.18, x + 0.18, 0.0, 0.35 + tall * 0.15, z - 0.18, z + 0.18, 7.0);
-  rmBall(vec3(x, rmF + 0.75 + tall * 0.5, z), 0.3 + tall * 0.05);
-  rmBall(vec3(x + 0.12, rmF + 1.05 + tall * 0.7, z - 0.05), 0.22 + tall * 0.06);
+  rmBall(vec3(x, rmF + 0.75 + tall * 0.5, z), 0.3 + tall * 0.05, 2.0);
+  rmBall(vec3(x + 0.12, rmF + 1.05 + tall * 0.7, z - 0.05), 0.22 + tall * 0.06, 2.0);
 }
 void rmSofa(float s, float zc, float L) {
   float a = zc - L * 0.5, b = zc + L * 0.5;
@@ -480,8 +498,9 @@ void rmSofa(float s, float zc, float L) {
 }
 // Lays out a room's furniture by its kind and seed.
 // Materials: 0 fabric, 1 wood, 2 leaves, 3 black, 4 linen, 5 TV, 6 monitor, 7 pot, 8 stone, 9 books.
+// 10 RGB strip, 11 diamond, 12 mirror ball.
 void rmFurnish(float kind, float seed, float depth) {
-  rmNB = 0; rmNS = 0; rmTvA = vec4(0.0);
+  rmNB = 0; rmNS = 0; rmTvA = vec4(0.0); rmDisco = vec4(0.0);
   float W = rmX1 - rmX0, cx = (rmX0 + rmX1) * 0.5;
   float s = rmHash(vec2(seed, 2.2)) < 0.5 ? -1.0 : 1.0;
   // Wall pieces go on a wall with no glass.
@@ -491,7 +510,20 @@ void rmFurnish(float kind, float seed, float depth) {
   bool walls = !(glassL && glassR);
   float L = min(2.1, depth - 1.3), zc = clamp(-depth * 0.55, rmZ0 + L * 0.5 + 0.15, -L * 0.5 - 0.6);
   float hs = rmHash(vec2(seed, 61.1));
-  if (kind > 2.5) {
+  // Rare finds: about one room in seventy has a disco ball, one in eighty a unicorn.
+  bool unicorn = kind < 1.5 && W > 2.4 && depth > 3.2 && rmHash(vec2(seed, 90.0)) < 0.0125;
+  if (kind < 1.5 && kind > 0.5 || kind > 2.5) {
+    if (rmHash(vec2(seed, 91.0)) < 0.014) {
+      rmDisco = vec4(cx, rmCeil - 0.4, -depth * 0.5, 1.0);
+      rmBall(rmDisco.xyz, 0.17, 12.0);
+    }
+  }
+  if (unicorn) {
+    // A living room built round the statue, by the glass where it shows.
+    rmSofa(s, zc, L);
+    rmBx(cx - 0.3, cx + 0.3, 0.0, 0.4, zc - 0.45, zc + 0.45, 1.0);
+    rmUnicorn(cx - s * min(W * 0.25, 0.6), -1.25, s);
+  } else if (kind > 2.5) {
     // A TV room: the screen on one wall, the sofa facing it.
     if (W > 2.5 && walls) {
       rmSide(s, 0.0, 0.42, 0.0, 0.45, zc - 0.9, zc + 0.9, 1.0);
@@ -521,7 +553,7 @@ void rmFurnish(float kind, float seed, float depth) {
       rmBx(cx - iw * 0.6 - 0.18, cx - iw * 0.6 + 0.18, 0.6, 0.66, rmZ0 + 2.8, rmZ0 + 3.15, 3.0);
       rmBx(cx + iw * 0.6 - 0.18, cx + iw * 0.6 + 0.18, 0.6, 0.66, rmZ0 + 2.8, rmZ0 + 3.15, 3.0);
     }
-  } else if (hs < 0.35) {
+  } else if (hs < 0.32) {
     // A bedroom: the bed's head on the back wall, a stand each side.
     float bw = clamp(W - 1.0, 0.9, 1.6), bx = cx + (rmHash(vec2(seed, 63.0)) - 0.5) * max(W - bw - 1.0, 0.0);
     float bl = min(2.05, depth - 1.0);
@@ -533,7 +565,7 @@ void rmFurnish(float kind, float seed, float depth) {
     rmBx(bx - bw * 0.5 - 0.5, bx - bw * 0.5 - 0.05, 0.0, 0.55, rmZ0, rmZ0 + 0.4, 1.0);
     rmBx(bx + bw * 0.5 + 0.05, bx + bw * 0.5 + 0.5, 0.0, 0.55, rmZ0, rmZ0 + 0.4, 1.0);
     if (depth > 4.2 && walls) rmSide(s, 0.0, 0.6, 0.0, 2.1, rmZ0 + bl + 0.4, rmZ0 + bl + 1.6, 1.0);
-  } else if (hs < 0.62) {
+  } else if (hs < 0.56) {
     // A living room: a sofa, an armchair by the glass, a low table, books.
     rmSofa(s, zc, L);
     if (walls) {
@@ -542,7 +574,7 @@ void rmFurnish(float kind, float seed, float depth) {
     }
     rmBx(cx - 0.3, cx + 0.3, 0.0, 0.4, zc - 0.45, zc + 0.45, 1.0);
     if (rmHash(vec2(seed, 64.0)) < 0.6) rmBx(cx - 0.5, cx + 0.5, 0.0, 1.9, rmZ0, rmZ0 + 0.32, 9.0);
-  } else if (hs < 0.82) {
+  } else if (hs < 0.74) {
     // A dining room: a table and four chairs.
     float tw = min(0.8, W * 0.5 - 0.7);
     rmBx(cx - tw, cx + tw, 0.72, 0.76, zc - 0.5, zc + 0.5, 1.0);
@@ -554,7 +586,7 @@ void rmFurnish(float kind, float seed, float depth) {
       rmBx(x - 0.2, x + 0.2, 0.0, 0.46, zc + 0.55, zc + 0.95, 1.0);
       rmBx(x - 0.2, x + 0.2, 0.46, 0.95, zc + 0.9, zc + 0.95, 1.0);
     }
-  } else {
+  } else if (hs < 0.86 || !walls) {
     // A study: a desk with a lit screen on a side wall, a chair, books.
     rmSide(s, 0.0, 0.65, 0.72, 0.76, zc - 0.7, zc + 0.7, 1.0);
     rmSide(s, 0.0, 0.65, 0.0, 0.72, zc - 0.7, zc - 0.66, 1.0);
@@ -563,10 +595,24 @@ void rmFurnish(float kind, float seed, float depth) {
     rmSide(s, 0.85, 1.3, 0.44, 0.5, zc - 0.22, zc + 0.22, 3.0);
     rmSide(s, 1.26, 1.3, 0.5, 1.0, zc - 0.22, zc + 0.22, 3.0);
     rmBx(cx - 0.5, cx + 0.5, 0.0, 1.9, rmZ0, rmZ0 + 0.32, 9.0);
+  } else {
+    // A computer desk: two screens, a tower with RGB light, an office chair.
+    float dl = 0.8;
+    rmSide(s, 0.0, 0.75, 0.72, 0.76, zc - dl, zc + dl, 3.0);
+    rmSide(s, 0.0, 0.75, 0.0, 0.72, zc - dl, zc - dl + 0.04, 3.0);
+    rmSide(s, 0.0, 0.75, 0.0, 0.72, zc + dl - 0.04, zc + dl, 3.0);
+    rmSide(s, 0.12, 0.15, 0.9, 1.3, zc - 0.62, zc - 0.02, 6.0);
+    rmSide(s, 0.12, 0.15, 0.9, 1.3, zc + 0.02, zc + 0.62, 6.0);
+    rmSide(s, 0.05, 0.5, 0.0, 0.48, zc + dl - 0.3, zc + dl - 0.08, 3.0);
+    rmSide(s, 0.5, 0.52, 0.04, 0.44, zc + dl - 0.28, zc + dl - 0.1, 10.0);
+    rmSide(s, 0.0, 0.02, 0.7, 0.72, zc - dl, zc + dl, 10.0);
+    rmSide(s, 0.85, 1.35, 0.46, 0.54, zc - 0.25, zc + 0.25, 3.0);
+    rmSide(s, 1.3, 1.36, 0.54, 1.25, zc - 0.22, zc + 0.22, 3.0);
+    rmSide(s, 1.06, 1.14, 0.0, 0.46, zc - 0.04, zc + 0.04, 3.0);
   }
   // Plants: one by the glass in most rooms, a tall one at the back in some.
   float hp = rmHash(vec2(seed, 66.0));
-  if (hp < 0.6) rmPlant(s < 0.0 ? rmX1 - 0.35 : rmX0 + 0.35, -0.55, 0.0);
+  if (hp < 0.6 && !unicorn) rmPlant(s < 0.0 ? rmX1 - 0.35 : rmX0 + 0.35, -0.55, 0.0);
   if (hp > 0.7 && kind < 1.5) rmPlant(s < 0.0 ? rmX1 - 0.35 : rmX0 + 0.35, rmZ0 + 0.35, 1.0);
 }
 // The channel a TV shows: eight in one texture, four across, two down.
@@ -592,6 +638,9 @@ vec3 rmFurn(float m, vec3 q, float f, float seed) {
   if (m < 4.5) return vec3(0.7, 0.68, 0.64);
   if (m < 7.5) return rmHash(vec2(seed, 71.0)) < 0.5 ? vec3(0.42, 0.2, 0.12) : vec3(0.65, 0.64, 0.6);
   if (m < 8.5) return vec3(0.55, 0.55, 0.53);
+  if (m < 10.5) return vec3(0.03);
+  if (m < 11.5) return vec3(0.8, 0.86, 0.95);
+  if (m < 12.5) return vec3(0.5);
   // Books: rows of spines in many colours.
   float row = floor((q.y - rmF) / 0.38), fy = fract((q.y - rmF) / 0.38), bk = floor((q.x - rmX0) / 0.06), hb = rmHash(vec2(bk, row));
   return fy > 0.1 && fy < 0.35 + 0.55 * hb && hb > 0.15 ? rmMat(5.0 + hb * 0.9, 0.0) : vec3(0.25, 0.16, 0.09);
@@ -652,7 +701,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
   vec3 n = t == tx.x ? vec3(-sign(d.x), 0.0, 0.0) : t == tx.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, -sign(d.z));
   rmGl = vec2(cr[3], cr[1]);
   // A dark room keeps its furniture: the layout follows the seed, not the light.
-  rmX0 = lo.x; rmX1 = hi.x; rmZ0 = lo.z; rmF = floorY;
+  rmX0 = lo.x; rmX1 = hi.x; rmZ0 = lo.z; rmF = floorY; rmCeil = floorY + h;
   float fk = room.x > 0.5 ? room.x : 1.0 + floor(rmHash(vec2(seed, 72.0)) * 3.0);
   rmFurnish(fk, seed, depth);
   // The nearest piece of furniture in front of the walls.
@@ -674,7 +723,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     float b = dot(o, d), disc = b * b - dot(o, o) + rmS[i].w * rmS[i].w;
     if (disc > 0.0) {
       float tn = -b - sqrt(disc);
-      if (tn > 0.0 && tn < tf) { tf = tn; mf = 2.0; hit = -1; nf = normalize(p + d * tn - rmS[i].xyz); }
+      if (tn > 0.0 && tn < tf) { tf = tn; mf = rmSM[i]; hit = -1; nf = normalize(p + d * tn - rmS[i].xyz); }
     }
   }
   // The room's fixture, by its kind: kitchens get ceiling lights, TV rooms low lamps.
@@ -720,6 +769,20 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       glow = texture(tTv, uv).rgb * 2.2 * step(0.01, dot(n, -d));
     }
     if (mf > 5.5 && mf < 6.5) glow = vec3(0.55, 0.7, 1.0) * 1.2;
+    // An RGB strip runs slowly round the hue wheel.
+    if (mf > 9.5 && mf < 10.5) glow = rmHue(uRoomT * 0.12 + (q.x + q.z) * 0.6) * 1.6;
+    if (mf > 10.5 && mf < 11.5) {
+      // Diamond: each facet throws its own fire, and now and then a glint.
+      vec3 fq = floor(q * 5.0 + n * 0.5);
+      float hd = rmHash(fq.xy + fq.z * 7.1);
+      glow = mix(vec3(0.7, 0.82, 1.0), rmHue(hd + dot(n, d)), 0.2) * (0.25 + 0.55 * hd) + vec3(2.5) * step(0.96, fract(hd * 13.0 + uRoomT * 0.2));
+    }
+    if (mf > 11.5) {
+      // Mirror tiles: they catch the light as the ball turns.
+      vec3 bd = normalize(q - rmDisco.xyz);
+      vec2 tc = floor(vec2((atan(bd.z, bd.x) + uRoomT * 0.5) * 6.0, bd.y * 8.0));
+      glow = vec3(1.6) * step(0.75, rmHash(tc));
+    }
   } else if (n.y > 0.5) {
     float plank = floor((q.x - lo.x) / 0.19 + floor(q.z / 1.4) * 0.5);
     alb = vec3(0.36, 0.24, 0.15) * (0.75 + 0.35 * rmHash(vec2(plank, seed)));
@@ -774,6 +837,13 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
   // A dark room still shows the street's faint light near the glass.
   vec3 dark = vec3(0.03, 0.035, 0.045) * (0.4 + 0.6 * exp(q.z * 0.7)) * ao;
   light = mix(dark, light, on);
+  if (rmDisco.w > 0.5 && mf < 11.5) {
+    // The disco ball throws turning specks of colour on every surface.
+    vec3 bd = normalize(q - rmDisco.xyz);
+    vec2 g = vec2((atan(bd.z, bd.x) + uRoomT * 0.5) * 6.0, bd.y * 8.0), gc = floor(g);
+    float hs2 = rmHash(gc + 3.3);
+    glow += rmHue(hs2) * 1.4 * step(0.6, hs2) * rmDisc(fract(g) - 0.5, vec2(0.0), 0.16);
+  }
   vec3 c = alb * light + glow * on;
   // A side wall on the building's edge is the next face's glass: the night shows.
   float side = q.x < cx ? cr[3] : cr[1];
