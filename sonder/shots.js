@@ -141,11 +141,11 @@ export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, 
     const s = frame(), w = s.w / MM0, h = s.h / MM0, left = 1 - near / dist;
     const px = (ux + 0.18 * w * left) / (0.3 + 0.7 * left), y = a.y - f.floorH / 2 + 1.2 + 0.1 * h * left + rise * h / 2 * near / dist;
     const mid = f.floors < 30 ? (low + top) / 2 : aimAt(f, gardenFloor(f.floors), f.col0).y + 4;
-    const DARK = 2.5, HOLD = 3, PULL = 10, END = 4;
+    const DARK = 2.5, HOLD = 3, PULL = 10, END = 1.5;
     return {
       from: { y, yaw: a.yaw, px, mm: MM0 }, to: { y: mid, yaw: a.yaw - 25, px: -6, mm: MM1 }, secs: DARK + HOLD + PULL + END,
       // The name waits until the tower clears the left side.
-      mark: [DARK + HOLD + PULL * 0.85, DARK + HOLD + PULL + END - 0.2],
+      mark: [DARK + HOLD + PULL * 0.75, DARK + HOLD + PULL + END - 0.2],
       light: { at: DARK, on: () => life.tap(slot, r.floor, r.col, true) },
       // As the view draws back, more rooms on this face light up, a few at first and then faster.
       sparks: dimmed.filter(() => rng() < 0.5).map(([fl, c]) => ({ at: DARK + HOLD + (PULL + END - 1) * Math.sqrt(rng()), on: () => life.tap(slot, fl, c, true) })).sort((a, b) => a.at - b.at),

@@ -29,8 +29,8 @@ export const turnAt = (visit, i) => {
   if (i === 0 && visit % 3 === 0) return 0;
   return (h(1) < 0.5 ? -1 : 1) * NEAR[i].turn * (0.35 + 0.65 * h(2));
 };
-/** The near towers' kinds on a visit: each visit moves one kind on. */
-export const kindsAt = visit => { const k = Object.keys(VAN_TOWERS); return NEAR.map((_, i) => k[(visit + i) % k.length]); };
+/** The near towers' kinds on a visit: each visit moves one kind on. The hero is never a pair (two stacks on one podium; Tom, 2026-12-15). */
+export const kindsAt = visit => { const k = Object.keys(VAN_TOWERS), hero = k.filter(x => x !== 'pair'); return NEAR.map((_, i) => i ? k[(visit + i) % k.length] : hero[visit % hero.length]); };
 /** The hero's floors: it stands over its neighbours on every visit. */
 export const heroFloors = visit => 46 + (visit * 3) % 7;
 /**

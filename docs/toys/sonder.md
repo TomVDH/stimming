@@ -26,6 +26,7 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 - Bump the shader cache key (`rooms-near-N`, `rooms-slab-N`) on every shader change.
 - A change in `shared/megacity/` needs its own bean and Tom's yes. Only Sonder imports `vancouver.js`, `near/rooms.js` and `near/sets.js` (checked 2026-12-14).
 - Keep Tom's stored Dev values and the tap, hold and drag controls.
+- The hero tower is never the pair kind (two stacks on one podium; Tom, 2026-12-15). A neighbour may be.
 - The sky garden is parked (`SKY_GARDEN = false` in `shared/megacity/vancouver.js`). Do not bring it back without Tom.
 - The toy keeps a 5 MB size limit (about 3.8 MB now: sound 2.5 MB, scripts 0.3 MB, Megacity modules 0.6 MB, TV loops 0.45 MB).
 - Check in the Browser pane only. Agents never launch Playwright or headless capture.
@@ -141,6 +142,7 @@ Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, clou
 | Graph | Own context in `sonder/sound.js` (drift) |
 | Engine | Samples (mp3, 48 to 64 kbps) |
 | Voices | night, road, street, roof loops by time and view; concert starts when its show is due |
+| Load | Every file fetches and decodes in an offline context once the opening starts, with the sound off, so the switch finds them ready |
 | Sleep | Context suspends with the page; muted by default |
 
 ## Quality and performance
@@ -151,7 +153,7 @@ Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, clou
 | Slow-frame step | Own watch (`rung`), 4 rungs; rung 3 also drops detail |
 | Idle | The loop stops when nothing moves; `?bench` halts it |
 | Reduced motion | Window changes jump, focus snaps, TV cuts stop |
-| Start-up | Shaders compile behind the intro (`compileAsync`), the bokeh pass runs until the page starts, and both edge passes draw once; the rare rooms are read back there too; TV loops arm after the first frame; the sound files and the article are prefetched once the opening starts (the sound still decodes when switched on); egg cards compile when an event fires |
+| Start-up | Shaders compile behind the intro (`compileAsync`), the bokeh pass runs until the page starts, and both edge passes draw once; the rare rooms are read back there too; TV loops arm after the first frame; the sound files decode ahead and the article loads once the opening starts, with no sound switched on; egg cards compile when an event fires |
 | Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. High and low tier rows are open. |
 
 ## State and storage

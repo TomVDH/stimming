@@ -66,7 +66,7 @@ void main() {
 const DITHER_FS = `uniform sampler2D tDiffuse; varying vec2 vUv;
 ${OUTPUT}
 void main() { gl_FragColor = vec4(ouDither(texture2D(tDiffuse, vUv).rgb, gl_FragCoord.xy), 1.0); }`;
-const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, cloudGlow: 2, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, res: 0, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
+const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, cloudGlow: 2, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, res: 0, folkMs: 60, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
 // The shared sky module's values: its Dev rows write here.
 const SKYV = { skCover: 0.6, stars: 1, hazeD: 0.0013, hazeH: 180 };
 // A long lens faces the hero tower from across the street (Tom, 2026-12-13).
@@ -348,6 +348,7 @@ const ui = initPage({ id: ID, bar: {
     { id: 'cutsNow', label: 'Slow TV', type: 'button', text: 'Start now', hint: 'Starts the cuts. A long, hard drag or a key ends them.', onClick: () => slow.jump('calm'), group: 'Slow TV' },
     ...slow.devRows(),
     { id: 'res', label: 'Render scale (%)', hint: '0 is automatic. 100 draws one pixel for each pixel of the screen.', type: 'slider', min: 0, max: 200, step: 5, value: LOOK.res, persist: true, group: 'Picture', onInput: v => { LOOK.res = v; resize(); } },
+    lookRow('folkMs', 'Figures redraw (ms)', 15, 250, 5, 'Picture'),
     lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
     lookRow('dimmer', 'Room dimmer', 0, 1, 0.01, 'Night light'),
     lookRow('hour', 'Hour', 0, 24, 0.05, 'Time and weather'),
@@ -771,7 +772,7 @@ function frame(now) {
   tv.draw(now);
   air.step(clock, { h: clamp(VIEW.y / scanTop(), 0, 1), late: nightAt(LOOK.hour), yaw: VIEW.yaw * DEG });
   // Two rows of figures move on at a time.
-  if (!reduced() && now - folkAt > 15) { folkAt = now; folk.step(clock); }
+  if (!reduced() && now - folkAt > LOOK.folkMs) { folkAt = now; folk.step(clock); }
   life.tick(dt);
   eggs.tick(dt, clock);
   creep(dt);
@@ -1045,10 +1046,10 @@ try {
     await runBench({ CAM, aim, place, render, renderer, load: LOAD, tier: tierNow() });
   } else {
     poke();
-    // The sound files and the article come over while the opening plays, so the sound switch and the i key find them ready.
+    // The sound files decode and the article loads while the opening plays, so the sound switch and the i key find them ready.
     (globalThis.requestIdleCallback ?? (f => setTimeout(f, 2000)))(() => {
       import('./article.js').catch(() => {});
-      for (const name of ['street', 'road', 'night', 'roof', 'concert']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'fetch'; l.href = new URL(`./sound/${name}.mp3`, import.meta.url).href; document.head.append(l); }
+      air.preload();
     });
     // Every visit opens on the first cut; a press, scroll or key ends it.
     if (slow.state === 'calm') startCuts(); else if (!reduced()) slow.jump('calm');

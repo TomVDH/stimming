@@ -1,7 +1,7 @@
 // @ts-check
 // Sonder: the city's sound, mixed by the height of the view.
 // Four recordings loop and cross over; a distant concert drifts in now and then.
-// The files load when the sound first goes on.
+// The files decode ahead, once the page is up, so the sound switch finds them ready.
 import { audioKit, sound } from '../shared/stim.js';
 import { levelsAt } from './mix.js';
 
@@ -18,7 +18,18 @@ export function makeSound() {
   /** @type {AudioBuffer | null} */
   let concert = null;
   let begun = false, asked = false, at = 0, next = 45 + Math.random() * 80, where = 0, playing = null;
-  const load = (ac, name) => fetch(new URL(`./sound/${name}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b));
+  /** @type {Map<string, Promise<AudioBuffer>>} */
+  const bank = new Map();
+  // An offline context decodes with no sound switched on and no gesture; a buffer plays in any context.
+  let offline = null;
+  const load = (ac, name) => {
+    if (!bank.has(name)) {
+      const p = fetch(new URL(`./sound/${name}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); }).then(b => (ac ?? (offline ??= new OfflineAudioContext(2, 1, 48000))).decodeAudioData(b));
+      bank.set(name, p);
+      p.catch(() => bank.delete(name));
+    }
+    return bank.get(name);
+  };
   const layer = (ac, name) => {
     const gain = ac.createGain(), pan = ac.createStereoPanner(), tone = ac.createBiquadFilter();
     gain.gain.value = 0;
@@ -45,6 +56,10 @@ export function makeSound() {
     load(ac, 'concert').then(b => { concert = b; layer(ac, 'concert'); }).catch(() => {});
   };
   return {
+    /** Fetches and decodes every file now, in the background, one after another. */
+    async preload() {
+      for (const name of [...LOOPS, 'concert']) { try { await load(null, name); } catch { /* the sound will try again when it goes on */ } }
+    },
     /**
      * @param {number} t The toy's clock, in seconds.
      * @param {{ h: number, late: number, yaw: number }} v Height 0 to 1, night 0 to 1, the view's turn in radians.
