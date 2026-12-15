@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T08:15:38Z
+updated_at: 2026-12-15T08:16:53Z
 parent: stimming-msj1
 ---
 
@@ -62,3 +62,6 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 
 
 - [x] Slab edges rounded: boxes() gets bevelBox (long edges along the face, 3.5 cm, normals blend across the round, ends flat so column joints show no groove). Slabs only; rails, nooks and props stay flat. Run ?bench for the triangle cost
+
+
+- [x] Sky garden parked: SKY_GARDEN = false in vancouver.js (its floor reads as a normal floor, balconies return on it); the 'garden' slow-TV cut is out of the order. Set the flag true to bring it back

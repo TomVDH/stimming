@@ -155,6 +155,8 @@ const USE = { LIV: 1, BED: 2, KIT: 3, DIN: 4, DEN: 5 };
  * @param {number} seed
  * @param {number} [variants] Plans per stack; each floor takes one.
  */
+/** The sky garden is parked: its floor reads as a normal floor until it is redone. */
+export const SKY_GARDEN = false;
 /** The floor of a tall tower that holds its sky garden. @param {number} floors */
 export const gardenFloor = floors => Math.round(floors * 0.46);
 export function vanPlans(L, seed, variants = 4) {
@@ -247,7 +249,7 @@ export function vanPlans(L, seed, variants = 4) {
   });
   // The sky garden: one shared floor, open from wall to wall on every face.
   L.stacks.forEach((st, si) => {
-    if (si || st.floors < 30) return;
+    if (!SKY_GARDEN || si || st.floors < 30) return;
     const y0 = L.podiumH + st.f0 * FLOOR_H, f = gardenFloor(st.floors);
     for (const face of L.faces) {
       if (face.podium || Math.abs(face.origin.y - y0) > 0.01 || f >= face.floors || Math.abs(face.origin.x - st.cx) > st.w / 2 + 0.01) continue;
@@ -1268,7 +1270,7 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
     group.add(mesh);
   }
   // The sky garden's balconies stay clear.
-  const garden = L.stacks[0].floors < 30 ? -1 : gardenFloor(L.stacks[0].floors);
+  const garden = !SKY_GARDEN || L.stacks[0].floors < 30 ? -1 : gardenFloor(L.stacks[0].floors);
   const glow = new Float32Array(L.cols * L.floors * 4);
   // Life on the balconies: plants, chairs, bikes, laundry, string lights.
   for (const m of balconyDecor(keep, balconies.filter(b => b.floor !== garden), seed, plans.shops, terrace ? roofs : [], terrace ? [] : gear, { cols: L.cols, floors: L.floors, lamps: glow })) group.add(m);
