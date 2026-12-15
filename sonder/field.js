@@ -128,6 +128,9 @@ export function dressTower(t, U, keep, book, life) {
     roomPatch(f.mesh.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen, ((Math.round(f.rotY / (Math.PI / 2)) % 4) + 4) % 4));
   }
   // Each tower's slabs take light from its own rooms.
+  // String-light halos twinkle on the scene's clock.
+  const halo = t.group.getObjectByName('halos');
+  if (halo) halo.material.uniforms.uRoomT = U.uRoomT;
   const slabs = t.group.getObjectByName('slabs');
   slabs.material = keep(slabs.material.clone());
   slabPatch(slabs.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen));
@@ -230,7 +233,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     /** Every mesh a tap can land on. */
     get pickables() {
       // Glass, and the solid parts that hide it; rail glass lets a tap through.
-      return [...near.filter(t => t.group.visible).flatMap(t => t.group.children.filter(o => !['rails', 'screens', 'decor', 'bulbs'].includes(o.name))), ...far.map(f => f.mesh)];
+      return [...near.filter(t => t.group.visible).flatMap(t => t.group.children.filter(o => !['rails', 'screens', 'decor', 'bulbs', 'halos'].includes(o.name))), ...far.map(f => f.mesh)];
     },
     /**
      * Shows the towers a tier keeps.

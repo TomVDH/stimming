@@ -4,7 +4,7 @@
 // White slab edges, glass balcony rails, green-blue glass.
 // The near model is real boxes; the far model is a few lean boxes.
 // Both share one layout, so a tower keeps its rooms at any range.
-import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, Vector3, Color } from 'three';
+import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, Points, AdditiveBlending, Vector3, Color } from 'three';
 import { rng } from './models.js';
 
 /** One residential floor, slab to slab, in metres. */
@@ -144,6 +144,9 @@ export function vanLayout(kind, seed) {
  */
 export function vanPlans(L, seed, variants = 4) {
   const out = new Float32Array(L.cols * L.floors * 4).fill(-1), r = rng(seed * 31 + 7);
+  // The plans as rooms, for a plan sheet: stack, penthouse or not, the boxes.
+  /** @type {{ stack: number, pent: boolean, rects: number[][] }[]} */
+  const layouts = [];
   const s = L.spec;
   // Assigns each window of a floor's faces to the room that holds its glass.
   // The owner is the room's first window that is no wall bay.
@@ -248,6 +251,7 @@ export function vanPlans(L, seed, variants = 4) {
       side(back, reach[3][0], reach[2][0], Z0, 1, 'x');
       side(left, reach[0][1], reach[3][1], X0, 1, 'z');
       side(right, reach[1][1], reach[2][1], X1, -1, 'z');
+      layouts.push({ stack: si, pent, rects: rects.map(q => q.slice()) });
       // Floors take this plan by a hash of their number.
       for (let f = 0; f < st.floors; f++) {
         const top = f >= st.floors - 2 && !L.stacks.some(o => o !== st && o.f0 >= st.f0 + st.floors);
@@ -260,7 +264,7 @@ export function vanPlans(L, seed, variants = 4) {
   for (const face of L.faces) if (face.podium) for (let f = 0; f < face.floors; f++) face.cols.forEach((col, i) => {
     out.set([col.at - face.pitch / 2 + 0.1, col.at + face.pitch / 2 - 0.1, 6, face.col0 + i], (f * L.cols + face.col0 + i) * 4);
   });
-  return out;
+  return Object.assign(out, { layouts });
 }
 
 // Collects boxes into one indexed geometry.
@@ -323,6 +327,31 @@ function slabRun(b, f, fl, u0, u1, y, o0, o1) {
 const DECOR = { pot: 0x8a4a32, pot2: 0xc9c4ba, leaf: 0x35502c, leaf2: 0x24391f, leaf3: 0x4a6a30, bark: 0x4a3a2a, teak: 0x8a6440, wood: 0x6b4a30, iron: 0x1c1e20, white: 0xd8d6d0, bin: 0x3b4a5a, cloth: [0xb84a3a, 0x3a5a8a, 0xd8c48a, 0x6a8a5a, 0xe0e0dc] };
 // String-light colours: warm white most, now and then coloured.
 const BULBS = [0xffc27a, 0xffc27a, 0xffd9a0, 0xff9a5a, 0x9ad0ff, 0xff7ab0];
+// Party strings cycle through these.
+const PARTY = [0xff4a3a, 0x4aff6a, 0x4a7aff, 0xffd84a, 0xff6ad0];
+// The halo round each bulb: a soft disc, added to the light behind it.
+const HALO_VS = /* glsl */`
+attribute vec3 aColor;
+attribute float aSize, aPhase;
+uniform float uRoomT, uPx;
+varying vec3 vC;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  // The halo sits in front of its own bulb, so the bulb never hides it.
+  mv.z += aSize * 0.15;
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = clamp(aSize * uPx / -mv.z, 2.0, 96.0);
+  // A twinkling string breathes, each bulb at its own pace.
+  float tw = aPhase < 0.0 ? 1.0 : 0.55 + 0.45 * sin(uRoomT * (1.2 + aPhase) + aPhase * 17.0);
+  vC = aColor * tw;
+}`;
+const HALO_FS = /* glsl */`
+varying vec3 vC;
+void main() {
+  float r = length(gl_PointCoord - 0.5) * 2.0;
+  float a = exp(-r * r * 6.0) * (1.0 - smoothstep(0.7, 1.0, r));
+  gl_FragColor = vec4(vC * a, 1.0);
+}`;
 
 /**
  * Props on the balconies, chosen per balcony by seed.
@@ -384,6 +413,41 @@ export function balconyDecor(keep, balconies, seed) {
     box(B, b, u - 0.035, u + 0.035, o - 0.035, o + 0.035, y + 0.04, y + 0.17, pick([0xffb060, 0xffc27a]), 2.2);
   };
   const pick = a => a[Math.floor(r() * a.length)];
+  // A bulb: a small lit box, and a halo point that blooms.
+  const G = { pos: [], col: [], size: [], phase: [] };
+  const bulb = (b, u, o, y, hex, rad, phase = -1) => {
+    box(B, b, u - rad * 0.6, u + rad * 0.6, o - rad * 0.6, o + rad * 0.6, y - rad * 0.6, y + rad * 0.6, hex, 3);
+    const n = b.normal, t = new Vector3(n.z, 0, -n.x), at = b.at.clone().addScaledVector(t, u).addScaledVector(n, o).setY(b.at.y + y);
+    C.set(hex).multiplyScalar(1.4);
+    G.pos.push(at.x, at.y, at.z); G.col.push(C.r, C.g, C.b); G.size.push(rad * 9); G.phase.push(phase);
+  };
+  // A string between two points of a balcony, sagging, with bulbs every step.
+  const swag = (b, a, z, sag, step, rad, colour, twinkle) => {
+    const len = Math.hypot(z[0] - a[0], z[1] - a[1]), n = Math.max(2, Math.round(len / step));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, dip = sag * 4 * t * (1 - t);
+      bulb(b, a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t, a[2] + (z[2] - a[2]) * t - dip, colour(i), rad, twinkle ? r() * 2 : -1);
+    }
+  };
+  // String-light styles: fairy, festoon, party, globe, icicle, canopy.
+  const strand = (b, w) => {
+    const u0 = -w / 2 + 0.1, u1 = w / 2 - 0.1, style = pick(['fairy', 'festoon', 'festoon', 'party', 'globe', 'icicle', 'canopy']);
+    const warm = pick(BULBS), one = () => warm;
+    if (style === 'fairy') swag(b, [u0, 0.68, 1.15], [u1, 0.68, 1.15], 0.1, 0.13, 0.012, r() < 0.7 ? one : () => 0xbfe0ff, true);
+    else if (style === 'festoon') swag(b, [u0, 0.68, 1.2], [u1, 0.68, 1.2], 0.25, 0.36, 0.04, one, false);
+    else if (style === 'party') swag(b, [u0, 0.68, 1.2], [u1, 0.68, 1.2], 0.22, 0.32, 0.035, i => PARTY[i % PARTY.length], false);
+    else if (style === 'globe') swag(b, [u0, 0.68, 1.25], [u1, 0.68, 1.25], 0.12, 0.55, 0.065, () => 0xfff0d0, false);
+    else if (style === 'icicle') {
+      // Short drops hang from the rail, each a column of tiny bulbs.
+      for (let u = u0; u <= u1; u += 0.12) {
+        const drop = 0.08 + r() * 0.3;
+        for (let y = 0; y <= drop; y += 0.08) bulb(b, u, 0.68, 1.12 - y, 0xdfefff, 0.01, r() * 2);
+      }
+    } else {
+      // A canopy: strands run from the glass to the rail under the balcony above.
+      for (let u = u0 + 0.3; u < u1; u += 0.7) swag(b, [u, -0.65, 2.45], [u, 0.68, 2.3], 0.2, 0.2, 0.018, one, r() < 0.5);
+    }
+  };
   // Each prop sits at a place u along the balcony; o runs -0.7 (glass) to 0.7 (rail).
   const PROPS = {
     plant(b, u) {
@@ -446,14 +510,8 @@ export function balconyDecor(keep, balconies, seed) {
       if (k === 'planters') PROPS.planters(b, u, Math.min(1.6, w / n - 0.2));
       else PROPS[k](b, u);
     }
-    // String lights along the rail on one balcony in five.
-    if (b.face >= 0 && r() < 0.2) {
-      const hex = pick(BULBS), u0 = -b.width / 2 + 0.1, u1 = b.width / 2 - 0.1;
-      for (let u = u0; u <= u1; u += 0.28) {
-        const t = (u - u0) / (u1 - u0), sag = 0.18 * 4 * t * (1 - t);
-        box(B, b, u - 0.025, u + 0.025, 0.66, 0.7, 1.12 - sag, 1.17 - sag, hex, 2.4);
-      }
-    }
+    // String lights on about a third of balconies, in one of six styles.
+    if (r() < (b.face >= 0 ? 0.32 : 0.2)) strand(b, b.face < 0 ? 2.2 : b.width);
   }
   const make = (T, mat, name) => {
     const g = keep(new BufferGeometry());
@@ -468,7 +526,22 @@ export function balconyDecor(keep, balconies, seed) {
   };
   const out = [];
   if (P.idx.length) out.push(make(P, keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })), 'decor'));
-  if (B.idx.length) out.push(make(B, keep(new MeshBasicMaterial({ vertexColors: true })), 'bulbs'));
+  if (B.idx.length) out.push(make(B, keep(new MeshBasicMaterial({ vertexColors: true, toneMapped: false })), 'bulbs'));
+  if (G.pos.length) {
+    const g = keep(new BufferGeometry());
+    g.setAttribute('position', new BufferAttribute(new Float32Array(G.pos), 3));
+    g.setAttribute('aColor', new BufferAttribute(new Float32Array(G.col), 3));
+    g.setAttribute('aSize', new BufferAttribute(new Float32Array(G.size), 1));
+    g.setAttribute('aPhase', new BufferAttribute(new Float32Array(G.phase), 1));
+    g.computeBoundingSphere();
+    // uRoomT drives the twinkle; a toy may share its own clock here.
+    const halo = new Points(g, keep(new ShaderMaterial({
+      vertexShader: HALO_VS, fragmentShader: HALO_FS, uniforms: { uRoomT: { value: 0 }, uPx: { value: 2400 } },
+      transparent: true, depthWrite: false, blending: AdditiveBlending,
+    })));
+    halo.name = 'halos';
+    out.push(halo);
+  }
   return out;
 }
 
