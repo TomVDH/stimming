@@ -331,6 +331,11 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       }
       return !life.still;
     },
+    /** Ends every ease at once: what was told to go dark or come on is there at the next frame. */
+    snap() {
+      for (const i of moving) { level[i] = on[i] ? lvl[i] : 0; blind[i] = blindT[i]; write(i); }
+      moving.clear();
+    },
     /**
      * The state of one window: 'dark', 'lit' or 'blind'; 'none' off the grid.
      * @param {Slot} slot @param {number} f @param {number} c

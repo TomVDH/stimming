@@ -10,12 +10,12 @@ import '../shared/flashguard-three.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as rest, pixelRatio, onQuality, quality, reduced, onReducedChange } from '../shared/stim.js';
 import { loadWatch } from '../shared/loadwatch.js';
-import { FLASHGUARD } from '../shared/flashguard.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { bloomPass, bokehPass, filmGrade } from '../shared/three-post.js';
 import { moduleRows, readRows } from '../shared/devrows.js';
@@ -49,6 +49,11 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /* ---------- look ---------- */
 // Every live setting; each has a Dev row.
 const CURVES = ['aces', 'soft', 'agx'];
+// Edge smoothing on the finished picture: SMAA is the sharper, FXAA the softer, off leaves only the MSAA of the scene.
+const AA = { mode: 'smaa' };
+const aaRow = () => ({ id: 'aa', label: 'Edges', hint: 'How the finished picture is smoothed.', type: 'choice', value: AA.mode, persist: true,
+  options: [{ value: 'smaa', label: 'SMAA' }, { value: 'fxaa', label: 'FXAA' }, { value: 'off', label: 'Off' }], onPick: v => { AA.mode = v; applyAA(); wake(); } });
+function applyAA() { if (smaa) smaa.enabled = AA.mode === 'smaa'; if (fxaa) fxaa.enabled = AA.mode === 'fxaa'; }
 const OUTPUT_FS = `uniform sampler2D tDiffuse; uniform float uExposure; uniform int uCurve; varying vec2 vUv;
 ${OUTPUT}
 void main() {
@@ -56,7 +61,7 @@ void main() {
   c = uCurve == 2 ? ouFilmAgx(c, uExposure, gl_FragCoord.xy) : uCurve == 1 ? ouFilm(c, uExposure, gl_FragCoord.xy) : ouFilmAces(c, uExposure, gl_FragCoord.xy);
   gl_FragColor = vec4(c, 1.0);
 }`;
-const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, cloudGlow: 2, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
+const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, cloudGlow: 2, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, res: 0, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
 // The shared sky module's values: its Dev rows write here.
 const SKYV = { skCover: 0.6, stars: 1, hazeD: 0.0013, hazeH: 180 };
 // A long lens faces the hero tower from across the street (Tom, 2026-12-13).
@@ -328,7 +333,7 @@ const heroX = () => HERO.x + CAM.x + field.near[0].cx * Math.cos(field.near[0].g
 const ui = initPage({ id: ID, bar: {
   settings: [focusRow(), { id: 'busy', label: 'Light changes', hint: 'How often windows turn on and off.', type: 'slider', min: 0, max: 1, step: 0.01, value: LOOK.busy, persist: true, onInput: v => { LOOK.busy = v; life?.busy(v); wake(); } }, { id: 'light', label: 'Window light', type: 'slider', min: 0.1, max: 1.5, step: 0.01, value: 1, persist: true, onInput: v => { GLASS.light = v; glassSync(); dirtyLook = true; wake(); } }],
   quality: true,
-  performance: [filmRow()],
+  performance: [filmRow(), aaRow()],
   dev: DEV_LIST = [
     { id: 'copyAll', label: 'All settings', type: 'button', text: 'Copy JSON', hint: 'Copies every setting.', onClick: copyAll, group: 'Save and reset' },
     { id: 'resetAll', label: 'Start values', type: 'button', text: 'Reset all', hint: 'Puts every setting back.', onClick: resetAll, group: 'Save and reset' },
@@ -337,6 +342,7 @@ const ui = initPage({ id: ID, bar: {
     { id: 'roof', label: 'Roof terrace (reloads)', type: 'toggle', group: 'Tower', value: false, persist: true, onToggle: () => location.reload() },
     { id: 'cutsNow', label: 'Slow TV', type: 'button', text: 'Start now', hint: 'Starts the cuts. A long, hard drag or a key ends them.', onClick: () => slow.jump('calm'), group: 'Slow TV' },
     ...slow.devRows(),
+    { id: 'res', label: 'Render scale (%)', hint: '0 is automatic. 100 draws one pixel for each pixel of the screen.', type: 'slider', min: 0, max: 200, step: 5, value: LOOK.res, persist: true, group: 'Picture', onInput: v => { LOOK.res = v; resize(); } },
     lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
     lookRow('dimmer', 'Room dimmer', 0, 1, 0.01, 'Night light'),
     lookRow('hour', 'Hour', 0, 24, 0.05, 'Time and weather'),
@@ -400,6 +406,7 @@ const ui = initPage({ id: ID, bar: {
 } });
 for (const k of Object.keys(LOOK)) if (k !== 'curve') LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 LOOK.curve = Math.max(0, CURVES.indexOf(ui.setting?.('curve')?.value ?? 'aces'));
+AA.mode = ui.setting?.('aa')?.value ?? AA.mode;
 // Stored camera rows count only in Dev; a player gets the set view.
 if (qs.has('dev')) for (const k of Object.keys(CAM)) CAM[k] = ui.setting?.(`cam.${k}`)?.value ?? CAM[k];
 readRows(ui, 'sky', SKYV);
@@ -417,7 +424,7 @@ const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- three ---------- */
 let output = null;
-let renderer = null, composer = null, bloom = null, grade = null, fxaa = null, scene = null, camera = null, sky = null, field = null, hemi = null, moon = null;
+let renderer = null, composer = null, bloom = null, grade = null, fxaa = null, smaa = null, scene = null, camera = null, sky = null, field = null, hemi = null, moon = null;
 /** @type {ReturnType<typeof makeLife> | null} */
 let life = null;
 /** @type {ReturnType<typeof makeEggs> | null} */
@@ -485,10 +492,8 @@ function build() {
   street = makeStreet({ group: field.near[0].group, half: [pod.w / 2, pod.d / 2], mid: [pod.cx, pod.cz] });
   scene.add(street.group);
   composer.addPass(new RenderPass(scene, camera));
-  dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera, { samples: 64 });
+  dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera);
   composer.addPass(dof);
-  // A pixel of Inf or NaN (half floats, some Windows drivers) must not reach the blur, the grade or the film: scrub it here, once.
-  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; ${FLASHGUARD} void main() { vec4 t = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fgSafe(t.rgb), t.a); }` }));
   bloom = bloomPass(THREE, UnrealBloomPass, { strength: LOOK.bloom, radius: 0.55, threshold: LOOK.threshold, renderer, dirt: 0.6 });
   composer.addPass(bloom);
   grade = filmGrade(THREE, ShaderPass, { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: LOOK.grain });
@@ -496,9 +501,12 @@ function build() {
   // The shared tone curve: ACES, then sRGB and a dither against bands.
   output = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uCurve: { value: LOOK.curve } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: OUTPUT_FS });
   composer.addPass(output);
-  // Room interiors are drawn in a shader, so MSAA would miss their edges: FXAA smooths the finished picture.
+  // Room interiors are drawn in a shader, so MSAA misses their edges.
+  smaa = new SMAAPass(1, 1);
+  composer.addPass(smaa);
   fxaa = new ShaderPass(FXAAShader);
   composer.addPass(fxaa);
+  applyAA();
 }
 function seeded(seed) {
   let a = seed >>> 0;
@@ -643,11 +651,9 @@ function place(dt, snap) {
   // A real lens: the blur circle at infinity, as a share of the frame's height.
   // Past 250 mm the blur stops growing, so a zoomed picture stays sharp.
   const f = Math.min(36 * CAM.dist / VIEW.span / 1000, 0.25), at = Math.max(20, FOCUS.at + CAM.focus);
-  const ap = CAM.bokeh * f * f / (CAM.stop * (at - f)) / (0.036 * H / W) / 2;
-  // A lens that blurs under a pixel (with room for what stands nearer than the focus) needs no pass.
-  dof.enabled = FOCUS.on !== 'all' && CAM.bokeh > 0 && ap * H * renderer.getPixelRatio() * 3 > 0.6;
+  dof.enabled = FOCUS.on !== 'all' && CAM.bokeh > 0;
   dof.look(Math.round(CAM.blades), CAM.punch);
-  dof.set(at, ap);
+  dof.set(at, CAM.bokeh * f * f / (CAM.stop * (at - f)) / (0.036 * H / W) / 2);
   return Math.abs(HAND.px - VIEW.px) + Math.abs(HAND.py - VIEW.py) > 0.01 || Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01 || Math.abs(spanOf() - VIEW.span) > 0.01;
 }
 // Slow-frame rungs: 1 and 2 take pixels, 3 takes detail. Film keeps its beat on all of them.
@@ -658,7 +664,9 @@ function resize() {
   const r = stage.getBoundingClientRect();
   W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
   // A small plain screen draws at up to 1.5 times its size, for smooth edges.
-  const pr = rung ? pixelRatio(W, H) * RUNG_PR[rung] : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
+  // Automatic keeps to a pixel budget; a render scale in Dev sets a share of the screen's own pixels instead.
+  const base = LOOK.res > 0 ? Math.min(3, (window.devicePixelRatio || 1) * LOOK.res / 100) : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
+  const pr = rung ? (LOOK.res > 0 ? base : pixelRatio(W, H)) * RUNG_PR[rung] : base;
   renderer.setPixelRatio(pr);
   renderer.setSize(W, H, false);
   composer.setPixelRatio(pr);

@@ -69,7 +69,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Stack type | Scene |
 | Tier | three.js |
-| Libraries | `three` 0.170.0; addons EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, Pass; FXAAShader |
+| Libraries | `three` 0.170.0; addons EffectComposer, RenderPass, UnrealBloomPass, SMAAPass, ShaderPass, Pass; FXAAShader |
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
@@ -123,11 +123,11 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Scene | Composer target | Room shader (`rmWindow`, `rmRoom`), slab patch, far field shader, surface patch | Draws towers, rooms, far city, rain, street |
-| Bokeh | Composer target | `bokehPass` | Depth of field, 64 samples; blur stops growing past 250 mm; the pass is off when the lens blurs under a pixel |
+| Bokeh | Composer target | `bokehPass` | Depth of field; blur stops growing past 250 mm |
 | Bloom | Composer target | `UnrealBloomPass` | Lamps and red lights |
 | Grade | Composer target | `filmGrade` | Exposure, grade, grain |
 | Output | Screen | Output pass | Tone map and colour space |
-| FXAA | Screen | `FXAAShader` through `ShaderPass` | Edges; the render target has no MSAA |
+| SMAA | Screen | `SMAAPass` | Edges; the Edges setting switches to FXAA or off |
 | Film | Overlay | `makeFilm` | Film look on an even beat |
 
 ### Uniforms

@@ -132,6 +132,8 @@ export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, 
         if (c >= f.col0 && c < f.col0 + f.cols.length) dimmed.push([fl, c]);
       }
     }
+    // The first frame shows them dark: no lamp fades out in view.
+    life.snap();
     // The face stands nearer than the aim point, so both offsets scale.
     V.copy(f.origin).addScaledVector(f.tangent, u);
     tower.group.localToWorld(V);
