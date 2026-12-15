@@ -209,6 +209,8 @@ uniform float uRoomT, uRoomSize;
 float rmHash(vec2 p) { return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }
 // A room's place on the tower: neighbours sit far apart on this low-discrepancy lattice.
 float rmR2 = 0.0, rmTowerK = 0.0;
+// The room's light level: a dim or dark room is moody.
+float rmMood = 1.0;
 // A choice for this room: it shifts with the room's place, so neighbours differ.
 float rmKey(float salt) { return fract(rmR2 + rmHash(vec2(rmTowerK, salt))); }
 // The TV's light: soft cuts, 1.3 a second, 0.7 to 1.
@@ -570,7 +572,7 @@ void rmPlace() {
 void rmSlot(vec3 at, float shelf, float seed) {
   float h = rmKey(100.0 + shelf);
   // A lava lamp stands in about one slot in ten.
-  if (shelf < 1.5 && rmHash(vec2(seed, 140.0 + shelf)) < 0.1) { rmAsk(at, 90.0); return; }
+  if (shelf < 1.5 && rmMood < 0.7 && rmHash(vec2(seed, 140.0 + shelf)) < 0.3) { rmAsk(at, 90.0); return; }
   if (h < 0.82) rmAsk(at, shelf * 8.0 + floor(h / 0.82 * 8.0));
 }
 // An open office: rows of desks over the whole floor.
@@ -1127,6 +1129,7 @@ vec3 rmCity(vec3 w, float blur) {
 }
 vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room, float seed, float depth, vec2 gs, float pitch, float faceW) {
   float kind = room.x, level = kind > 0.5 ? room.w : 0.0;
+  rmMood = level;
   // Glass round the room, by turn from this face: front, right, back, left.
   float runs[4];
   runs[0] = floor((min(x1, faceW) - max(x0, 0.0)) * 4.0 + 0.5) * 0.25;
@@ -1272,7 +1275,11 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       if (mf > 23.5 && mf < 24.5) {
         // Material 24.3 is the small lamp on its side table: its glass is 30 cm tall.
         float sm = step(24.2, mf), cy = mix(0.9, 0.75, sm), am = mix(0.4, 0.11, sm), th = mix(1.0, 0.36, sm);
-        glow = mix(vec3(0.7, 0.1, 0.35), vec3(1.0, 0.45, 0.1), max(step(abs(q.y - rmF - cy - am * sin(uRoomT * 0.4)), 0.14 * th), step(abs(q.y - rmF - cy - am * 1.12 * sin(uRoomT * 0.27 + 2.0)), 0.1 * th))) * 1.6;
+        // Six wax and liquid pairs, one to a lamp.
+        float lh = floor(rmHash(vec2(seed, 150.0)) * 6.0);
+        vec3 wax = lh < 1.0 ? vec3(1.0, 0.45, 0.1) : lh < 2.0 ? vec3(0.95, 0.9, 0.25) : lh < 3.0 ? vec3(1.0, 0.2, 0.3) : lh < 4.0 ? vec3(0.4, 1.0, 0.5) : lh < 5.0 ? vec3(0.8, 0.4, 1.0) : vec3(0.3, 0.8, 1.0);
+        vec3 liq = lh < 1.0 ? vec3(0.7, 0.1, 0.35) : lh < 2.0 ? vec3(0.1, 0.4, 0.9) : lh < 3.0 ? vec3(0.9, 0.3, 0.05) : lh < 4.0 ? vec3(0.1, 0.5, 0.35) : lh < 5.0 ? vec3(0.25, 0.1, 0.7) : vec3(0.1, 0.25, 0.6);
+        glow = mix(liq, wax, max(step(abs(q.y - rmF - cy - am * sin(uRoomT * 0.4)), 0.14 * th), step(abs(q.y - rmF - cy - am * 1.12 * sin(uRoomT * 0.27 + 2.0)), 0.1 * th))) * 1.6;
       }
       if (mf > 27.5 && mf < 28.5) glow = vec3(1.0, 0.8, 0.4) * 1.5;
     } else if (n.y > 0.5) {
@@ -1780,7 +1787,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-26';
+  mat.customProgramCacheKey = () => 'rooms-near-27';
 }
 
 /**
