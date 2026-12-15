@@ -524,22 +524,21 @@
 .sg-ui[data-v5] .sg-sheet:not(.sg-dev) { bottom: calc(var(--pad) + var(--barh, var(--h)) + 30px); }
 
 /* ---- the system group, right of the // (Tom, 2026-12-14: re-explore) ---- */
-/* The plate leans as the // leans. Shut, it is one closed slash. */
+/* The plate is a square. It opens from its centre line. */
 .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico::after {
-  --lean: 8px;
-  width: 42px; height: 32px; background: var(--acc-fill); mix-blend-mode: normal; pointer-events: none;
-  clip-path: polygon(calc(50% + var(--lean) / 2) 0, calc(50% + var(--lean) / 2) 0, calc(50% - var(--lean) / 2) 100%, calc(50% - var(--lean) / 2) 100%);
+  width: 32px; height: 32px; background: var(--acc-fill); mix-blend-mode: normal; pointer-events: none;
+  clip-path: inset(0 50%);
   transition: clip-path 0.1s steps(3, end);
 }
 /* An open menu's button holds the toy's ink, as an open door. */
-.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is([aria-expanded="true"], .is-on, .is-cut)::after { clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is([aria-expanded="true"], .is-on, .is-cut)::after { clip-path: inset(0); }
 .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is([aria-expanded="true"], .is-on, .is-cut) svg { color: var(--acc-on) !important; opacity: 1; }
 .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:is([aria-expanded="true"], .is-on, .is-cut) svg .sg-case * { stroke: transparent; }
-.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:focus-visible::after { clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+.sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:focus-visible::after { clip-path: inset(0); }
 .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:focus-visible svg { color: var(--acc-on) !important; opacity: 1; }
 .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:focus-visible svg .sg-case * { stroke: transparent; }
 @media (hover: hover) and (pointer: fine) {
-  .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover::after { clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+  .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover::after { clip-path: inset(0); }
   .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover svg { color: var(--acc-on) !important; opacity: 1; }
   .sg-ui[data-v5] .sg-bar .sg-sys .sg-btn.sg-ico:hover svg .sg-case * { stroke: transparent; }
 }
@@ -556,16 +555,15 @@
 /* Sound off reads as off: grey and faint. */
 .sg-ui[data-v5] .sg-bar .sg-sys .sg-snd[aria-pressed="false"]:not(:hover, :focus-visible) svg { color: oklch(0.78 0.008 275); opacity: 0.6; }
 
-/* ---- the menu chip: its links wear the same leaning plate ---- */
+/* ---- the menu chip: its links wear the same square plate ---- */
 .sg-ui[data-v5] .sg-mm .sg-go { padding: 0 14px; }
 .sg-ui[data-v5] .sg-mm .sg-go > span { position: relative; z-index: 2; }
 .sg-ui[data-v5] .sg-go::after {
-  --lean: 9px;
   background: var(--acc-fill); mix-blend-mode: normal;
-  clip-path: polygon(calc(50% + var(--lean) / 2) 0, calc(50% + var(--lean) / 2) 0, calc(50% - var(--lean) / 2) 100%, calc(50% - var(--lean) / 2) 100%);
+  clip-path: inset(0 50%);
   transition: clip-path 0.1s steps(3, end);
 }
-.sg-ui[data-v5] .sg-home[data-landed] .sg-go:is(:hover, :active, :focus-visible, .is-here)::after { clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+.sg-ui[data-v5] .sg-home[data-landed] .sg-go:is(:hover, :active, :focus-visible, .is-here)::after { clip-path: inset(0); }
 .sg-ui[data-v5] .sg-home[data-landed] .sg-go:is(:hover, :active, :focus-visible, .is-here) > span { color: var(--acc-on); -webkit-text-stroke: 0; }
 /* The plate shows focus, so the foot bar goes. */
 .sg-ui[data-v5] .sg-go:focus-visible { box-shadow: none; }
@@ -679,7 +677,7 @@
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys { position: absolute; top: calc(-1 * var(--v5-up, 0px)); right: calc(-1 * var(--v5-rt, 0px)); display: flex; }
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys::before { display: none; }
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys .sg-btn.sg-ico { width: 34px; min-width: 34px; height: 34px; min-height: 34px; margin: 0; }
-.sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys .sg-btn.sg-ico::after { width: 36px; height: 28px; --lean: 7px; }
+.sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys .sg-btn.sg-ico::after { width: 28px; height: 28px; }
 .sg-ui[data-v5][data-v5-narrow="watch"] .sg-bar .sg-sys { flex-direction: column; }
 
 /* ---- a tray with groups: the groups are doors inside the tray ---- */
