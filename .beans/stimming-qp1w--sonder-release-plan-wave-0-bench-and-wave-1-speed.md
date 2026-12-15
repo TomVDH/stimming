@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T07:50:29Z
+updated_at: 2026-12-15T07:52:34Z
 parent: stimming-msj1
 ---
 
@@ -40,3 +40,6 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 - [x] 8.2 Size: sonder/ 2.63 MB (sound 2.5 MB of it), shared/megacity 0.63 MB, TV loops 0.45 MB: about 3.8 MB, under the 5 MB limit
 - [x] 8.3 GPU loss: loseContext then restoreContext in the pane; the picture redraws and the share holds. loadWatch prints its 'GPU reset' line. Hidden tab and reduced motion read from code only (wake is guarded, the TV and life respect reduced, the bench halts the loop); not run in the pane
 - [ ] 8.4 docs/toys/sonder.md, credits, help copy
+
+
+- [x] 4.2 Dimmer levels: lit rooms burn bright, at evening level (0.62) or on one lamp (0.32), lower later in the night; a tap lights a room at full; Dev row 'Room dimmer' (0 is all bright). Needs Tom's eye

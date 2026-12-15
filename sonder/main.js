@@ -53,7 +53,7 @@ void main() {
   c = uCurve == 2 ? ouFilmAgx(c, uExposure, gl_FragCoord.xy) : uCurve == 1 ? ouFilm(c, uExposure, gl_FragCoord.xy) : ouFilmAces(c, uExposure, gl_FragCoord.xy);
   gl_FragColor = vec4(c, 1.0);
 }`;
-const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2 };
+const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
 // The shared sky module's values: its Dev rows write here.
 const SKYV = { stars: 1, hazeD: 0.0013, hazeH: 180 };
 // A long lens faces the hero tower from across the street (Tom, 2026-12-13).
@@ -241,6 +241,7 @@ const ui = initPage({ id: ID, bar: {
     { id: 'cutsNow', label: 'Slow TV', type: 'button', text: 'Start now', hint: 'Starts the cuts. A touch on the page ends them.', onClick: () => slow.jump('calm'), group: 'Slow TV' },
     ...slow.devRows(),
     lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
+    lookRow('dimmer', 'Room dimmer', 0, 1, 0.01, 'Night light'),
     lookRow('hour', 'Hour', 0, 24, 0.05, 'Time and weather'),
     lookRow('storm', 'Rain', 0, 1, 0.01, 'Time and weather'),
     lookRow('snow', 'Snow', 0, 1, 0.01, 'Time and weather'),
@@ -399,6 +400,7 @@ function applyLook() {
   glassSync();
   street.set(day);
   life.night(n, day);
+  life.dimmer(LOOK.dimmer);
   // String lights and lamps go out as the day comes.
   const dusk = 1 - Math.min(1, day * 1.6);
   for (const t of field.near) for (const o of t.group.children) {
