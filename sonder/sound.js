@@ -18,13 +18,15 @@ export function makeSound() {
   /** @type {AudioBuffer | null} */
   let concert = null;
   let begun = false, asked = false, at = 0, next = 45 + Math.random() * 80, where = 0, playing = null;
+  // The files decode at the speakers' own rate, so a buffer is never resampled a second time when it plays.
+  const deviceRate = () => { try { const c = new AudioContext(); const r = c.sampleRate; c.close(); return r; } catch { return 48000; } };
   /** @type {Map<string, Promise<AudioBuffer>>} */
   const bank = new Map();
   // An offline context decodes with no sound switched on and no gesture; a buffer plays in any context.
   let offline = null;
   const load = (ac, name) => {
     if (!bank.has(name)) {
-      const p = fetch(new URL(`./sound/${name}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); }).then(b => (ac ?? (offline ??= new OfflineAudioContext(2, 1, 48000))).decodeAudioData(b));
+      const p = fetch(new URL(`./sound/${name}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); }).then(b => (ac ?? (offline ??= new OfflineAudioContext(2, 1, deviceRate()))).decodeAudioData(b));
       bank.set(name, p);
       p.catch(() => bank.delete(name));
     }
