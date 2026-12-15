@@ -43,6 +43,8 @@ const floorsAt = (visit, i, own) => {
 };
 /** The far field: how deep it runs, and the most towers it holds. */
 export const FIELD = { near: 290, far: 2300, most: 210 };
+/** Balcony things a near tower hides under two pixels: name, and the metres one pixel spans where it vanishes. */
+const SMALL = [['decor', 0.15], ['folk', 0.6]];
 /** The far ring is cut into this many slices, each its own mesh. */
 const SLICES = 16;
 /** The far field per tier: near towers shown, far towers shown. */
@@ -226,7 +228,7 @@ export function dressTower(t, U, keep, book, life) {
  */
 export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false } = {}) {
   const group = new Group(), r = rng(seed);
-  /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true }[]} */
+  /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true, small?: any }[]} */
   const near = [];
   const kinds4 = kindsAt(visit);
   let shown = NEAR.length;
@@ -366,11 +368,23 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   return {
     group, near, far, city, addNear,
     /**
-     * Hides what the camera cannot see: the Megacity copies out of the frustum.
+     * Hides what the camera cannot see: the Megacity copies out of the frustum,
+     * and a near tower's balcony things once they shrink under two pixels.
      * Call it before each draw, and with no camera before a draw that looks all round.
      * @param {import('three').PerspectiveCamera | null} camera
+     * @param {number} [px] The drawing buffer's height in pixels.
      */
-    cull(camera) {
+    cull(camera, px = 1080) {
+      // Metres one pixel spans, at the distance of each near tower.
+      const per = camera ? 2 * Math.tan(camera.fov * Math.PI / 360) / px : 0;
+      for (const t of near) {
+        const d = camera ? Math.hypot(camera.position.x - t.group.position.x, camera.position.z - t.group.position.z) : 0;
+        for (const [name, size] of SMALL) {
+          const o = (t.small ??= {})[name] ??= t.group.getObjectByName(name);
+          // A band round the limit keeps a thing from flickering at it.
+          if (o) o.visible = !camera || d * per < size * (o.visible ? 1.1 : 0.9);
+        }
+      }
       if (camera) FRUSTUM.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       for (const c of copies) {
         // The boxes stand still, so each is measured once.

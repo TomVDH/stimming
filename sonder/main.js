@@ -574,7 +574,7 @@ function render() {
   fellAt = clock;
   book.flush(renderer);
   camera.updateMatrixWorld();
-  field.cull(camera);
+  field.cull(camera, grade.uniforms.uRes.value.y);
   sky.u.uT.value = clock;
   grade.uniforms.uSeed.value = (clock * 24) % 1000;
   composer.render();
