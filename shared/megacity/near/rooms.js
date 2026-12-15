@@ -185,9 +185,20 @@ float rmFurniture(vec2 p, float kind) {
   float chair = max(rmBox(p, vec2(-0.3, 0.0), vec2(0.35, 0.48)), rmBox(p, vec2(0.22, 0.0), vec2(0.35, 0.95)));
   return max(lamp, chair);
 }
+// Soft corners: 1 in the open, darker where two surfaces meet.
+float rmAo(vec2 a, vec2 lo, vec2 hi) {
+  vec2 e = min(a - lo, hi - a);
+  return 0.55 + 0.45 * smoothstep(0.0, 0.55, min(e.x, e.y));
+}
+// One light's share at q on a surface with normal n: Lambert with a soft fall-off.
+float rmLamp(vec3 q, vec3 n, vec3 at, float reach) {
+  vec3 l = at - q;
+  float r2 = dot(l, l);
+  return max(dot(n, l * inversesqrt(r2)), 0.0) * reach / (1.0 + r2 * 0.35);
+}
 // The light in one room, seen through the glass at p, along ray d.
 vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room, float seed) {
-  float kind = room.x, level = room.w;
+  float kind = room.x, level = kind > 0.5 ? room.w : 0.0;
   float depth = 3.4 + 2.2 * rmHash(vec2(seed, 1.7));
   vec3 lo = vec3(cx - hw, floorY, -depth), hi = vec3(cx + hw, floorY + h, 0.0);
   // The exit of the ray from the box: the face it meets first.
@@ -195,28 +206,56 @@ vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room
   float t = min(min(tx.x, tx.y), tx.z);
   vec3 q = p + d * t;
   vec3 n = t == tx.x ? vec3(-sign(d.x), 0.0, 0.0) : t == tx.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, 1.0);
-  // Paint: five muted tones; a dark floor; a pale ceiling.
+  // Paint: five muted tones; an oak floor in planks; a pale ceiling.
   float tone = floor(rmHash(vec2(seed, 3.1)) * 5.0);
-  vec3 paint = tone < 1.0 ? vec3(0.42, 0.36, 0.27) : tone < 2.0 ? vec3(0.30, 0.34, 0.28) : tone < 3.0 ? vec3(0.27, 0.30, 0.34) : tone < 4.0 ? vec3(0.5, 0.48, 0.44) : vec3(0.38, 0.3, 0.3);
-  vec3 alb = n.y > 0.5 ? vec3(0.16, 0.10, 0.06) : n.y < -0.5 ? vec3(0.5, 0.48, 0.45) : paint * (n.z > 0.5 ? 1.0 : 0.8);
-  vec3 tint = rmTint(kind, seed) * (0.45 + 0.55 * rmHash(vec2(seed, 21.7)));
+  vec3 paint = tone < 1.0 ? vec3(0.62, 0.55, 0.45) : tone < 2.0 ? vec3(0.5, 0.54, 0.47) : tone < 3.0 ? vec3(0.47, 0.5, 0.55) : tone < 4.0 ? vec3(0.72, 0.7, 0.66) : vec3(0.58, 0.48, 0.46);
+  vec3 alb;
+  float ao;
+  if (n.y > 0.5) {
+    float plank = floor(q.x / 0.19 + floor(q.z / 1.4) * 0.5);
+    alb = vec3(0.36, 0.24, 0.15) * (0.75 + 0.35 * rmHash(vec2(plank, seed)));
+    // A rug under the middle of the room.
+    vec2 rug = abs(vec2(q.x - cx, q.z + depth * 0.45)) - vec2(hw * 0.6, depth * 0.22);
+    if (max(rug.x, rug.y) < 0.0) alb = mix(paint, vec3(0.5, 0.3, 0.25), 0.5) * 0.6;
+    ao = rmAo(q.xz, lo.xz, hi.xz);
+  } else if (n.y < -0.5) {
+    alb = vec3(0.78, 0.76, 0.72);
+    ao = rmAo(q.xz, lo.xz, hi.xz);
+  } else if (n.z > 0.5) {
+    alb = paint;
+    ao = rmAo(q.xy, lo.xy, hi.xy);
+    // The back wall: a doorway to the hall, and a framed picture.
+    float door = rmBox(q.xy, vec2(cx + hw - 1.25, floorY), vec2(cx + hw - 0.35, floorY + 2.05));
+    float pic = rmBox(q.xy, vec2(cx - 0.55, floorY + 1.25), vec2(cx + 0.25, floorY + 1.8)) * step(0.4, rmHash(vec2(seed, 11.3)));
+    alb = mix(alb, vec3(0.25, 0.2, 0.17) + 0.4 * vec3(rmHash(vec2(seed, 12.0)), rmHash(vec2(seed, 13.0)), rmHash(vec2(seed, 14.0))), pic);
+    alb = mix(alb, vec3(0.08), door);
+    ao = mix(ao, 1.0, door);
+  } else {
+    alb = paint * 0.92;
+    ao = rmAo(q.zy, lo.zy, hi.zy);
+  }
+  vec3 tint = rmTint(kind, seed) * (0.55 + 0.45 * rmHash(vec2(seed, 21.7)));
   vec3 lampP = vec3(cx + (rmHash(vec2(seed, 5.3)) - 0.5) * hw, floorY + h - 0.45, -depth * 0.62);
   vec3 light;
   if (kind > 2.5) {
-    // The screen sits low by a side wall.
-    float r = length(q - vec3(cx + hw * 0.55, floorY + 0.9, -depth * 0.6));
-    light = tint * 1.1 / (1.0 + r * r * 0.9);
+    // The screen sits low by a side wall and throws its light across the room.
+    vec3 tv = vec3(cx + hw * 0.55, floorY + 0.9, -depth * 0.6);
+    light = tint * (rmLamp(q, n, tv, 1.6) + 0.1);
   } else if (kind > 1.5) {
     // A kitchen strip: even, cool, from the ceiling.
-    light = tint * 1.6 / (1.0 + 0.25 * abs(q.y - floorY - h));
+    light = tint * (rmLamp(q, n, vec3(cx, floorY + h - 0.05, -depth * 0.5), 1.2) * 1.3 + 0.35);
   } else {
-    float r = length(q - lampP);
-    light = tint * 2.4 / (1.0 + r * r * 0.45);
+    // A lamp under its shade: down and out strongly, a soft wash on the ceiling.
+    float up = n.y < -0.5 ? 0.5 : 1.0;
+    light = tint * (rmLamp(q, n, lampP, 3.2) * up + 0.18);
   }
-  // A dark room still shows the street's faint light.
-  light = mix(vec3(0.05, 0.055, 0.06) * exp(q.z * 0.7), light, kind > 0.5 ? level : 0.0);
+  // The light that bounces off every wall fills the room a little.
+  light += tint * 0.08;
+  light *= ao;
+  // A dark room still shows the street's faint light near the glass.
+  light = mix(vec3(0.03, 0.035, 0.045) * (0.4 + 0.6 * exp(q.z * 0.7)) * ao, light, level);
   vec3 c = alb * light;
-  // One furniture card stands between the glass and the back wall.
+  // One piece of furniture stands between the glass and the back wall, lit from the room.
   float zc = -depth * (0.32 + 0.14 * rmHash(vec2(seed, 7.9)));
   float tc = (zc - p.z) / d.z;
   if (tc < t) {
@@ -224,13 +263,18 @@ vec3 rmRoom(vec3 p, vec3 d, float cx, float hw, float floorY, float h, vec4 room
     vec2 fu = vec2(f.x - cx - (rmHash(vec2(seed, 9.1)) - 0.5) * 0.6, f.y - floorY);
     float fk = kind > 1.5 && kind < 2.5 ? 0.7 : rmHash(vec2(seed, 6.6));
     float m = rmFurniture(fu * vec2(sign(rmHash(vec2(seed, 2.2)) - 0.5), 1.0), fk);
-    c = mix(c, c * 0.12 + light * 0.015, m);
+    // Fabric and wood in shadow: the side to the glass faces away from the lamp.
+    vec3 fab = mix(vec3(0.22, 0.2, 0.19), vec3(0.32, 0.22, 0.16), rmHash(vec2(seed, 15.5)));
+    float rim = smoothstep(0.0, 0.08, m) * (1.0 - smoothstep(0.0, 0.08, rmFurniture((fu + vec2(0.0, 0.05)) * vec2(sign(rmHash(vec2(seed, 2.2)) - 0.5), 1.0), fk)));
+    vec3 lit = mix(vec3(0.03, 0.035, 0.045), tint * 0.22, level) * fab + tint * level * rim * 0.35;
+    c = mix(c, lit, m);
   }
-  // A warm room's pendant shade: a small glowing ball.
+  // A warm room's pendant shade: a glowing ball, with a soft halo round it.
   if (kind > 0.5 && kind < 1.5 && level > 0.01) {
     vec3 o = p - lampP;
-    float b = dot(o, d), disc = b * b - dot(o, o) + 0.17 * 0.17;
-    if (disc > 0.0 && -b - sqrt(disc) < t) c = mix(c, tint * 1.7, level);
+    float b = dot(o, d), dd = dot(o, o) - b * b, disc = 0.17 * 0.17 - dd;
+    if (disc > 0.0 && -b - sqrt(disc) < t) c = mix(c, tint * 2.2, level);
+    else if (-b < t) c += tint * level * 0.012 / max(dd, 0.004);
   }
   return c;
 }
