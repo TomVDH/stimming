@@ -1,0 +1,84 @@
+// Sonder floor plan sheet: real apartments per tower kind. Run: node tools/sonder-unitsheet.mjs
+import { writeFileSync } from 'node:fs';
+import { VAN_TOWERS, vanLayout } from '../shared/megacity/vancouver.js';
+import { vanUnits } from '../shared/megacity/vanunits.js';
+
+const SEED = 3, S = 15, GAP = 36, PAD = 24;
+const OUT = new URL('../docs/plans/sonder-floorplans-real.svg', import.meta.url);
+const HUES = { studio: 48, '1bed': 150, '1bed+den': 190, '2bed': 18, penthouse: 275 };
+const LABEL = { studio: 'STUDIO', '1bed': '1-BED', '1bed+den': '1-BED + DEN', '2bed': '2-BED', penthouse: 'PENTHOUSE' };
+const f1 = v => +v.toFixed(2);
+
+// One plan, drawn with +x to the right and +z down the page.
+function drawPlan(f, ox, oy) {
+  const [X0, Z0, X1, Z1] = f.plate;
+  const px = x => f1(ox + (x - X0) * S), py = z => f1(oy + (z - Z0) * S);
+  const box = (q, a = '') => `<rect x="${px(q[0])}" y="${py(q[1])}" width="${f1((q[2] - q[0]) * S)}" height="${f1((q[3] - q[1]) * S)}" ${a}/>`;
+  let g = '';
+  g += box(f.plate, 'fill="#fbfaf7"');
+  for (const n of f.notches) g += box(n, 'fill="#fff" stroke="#9db7c9" stroke-dasharray="3 2" stroke-width="0.8"');
+  for (const q of f.corridor) g += box(q, 'fill="#f1efe8"');
+  for (const q of f.core) g += box(q, 'fill="url(#hatch)" stroke="#555" stroke-width="1"');
+  f.suites.forEach(s => {
+    const fill = `hsl(${HUES[s.type]} 38% 88%)`;
+    g += s.rooms.map(r => box(r.rect, 'fill="none" stroke="#111" stroke-width="3.4" stroke-linejoin="miter"')).join('');
+    g += s.rooms.map(r => box(r.rect, `fill="${fill}"`)).join('');
+    g += s.rooms.map(r => box(r.rect, 'fill="none" stroke="#666" stroke-width="0.6"')).join('');
+    const big = s.rooms.reduce((a, r) => ((r.rect[2] - r.rect[0]) * (r.rect[3] - r.rect[1]) > (a.rect[2] - a.rect[0]) * (a.rect[3] - a.rect[1]) ? r : a));
+    for (const r of s.rooms) {
+      if (r.cont) continue;
+      const w = (r.rect[2] - r.rect[0]) * S, h = (r.rect[3] - r.rect[1]) * S, cx = px((r.rect[0] + r.rect[2]) / 2), cy = py((r.rect[1] + r.rect[3]) / 2);
+      const fs = Math.min(9, Math.max(5.5, Math.min(w / (r.name.length * 0.72), h * 0.5)));
+      if (r === big) {
+        g += `<text x="${cx}" y="${f1(cy - 2)}" text-anchor="middle" font-size="${fs}" fill="#222">${r.name}</text>`;
+        g += `<text x="${cx}" y="${f1(cy + 8)}" text-anchor="middle" font-size="6.5" font-weight="700" fill="hsl(${HUES[s.type]} 55% 28%)">${LABEL[s.type]} ${Math.round(s.area)} m²</text>`;
+      } else g += `<text x="${cx}" y="${f1(cy + fs * 0.35)}" text-anchor="middle" font-size="${fs}" fill="#333">${r.name}</text>`;
+    }
+  });
+  // Glass: the plate outline with its notches cut in.
+  const [nx0, nz0] = [X0, Z0], W = X1 - X0, D = Z1 - Z0;
+  const cut = f.notches, n = cut.length ? cut[0][2] - cut[0][0] : 0;
+  const has = (cx, cz) => cut.some(q => Math.abs(q[0] - cx) < 1e-6 && Math.abs(q[1] - cz) < 1e-6 || Math.abs(q[2] - cx) < 1e-6 && Math.abs(q[1] - cz) < 1e-6 || Math.abs(q[0] - cx) < 1e-6 && Math.abs(q[3] - cz) < 1e-6 || Math.abs(q[2] - cx) < 1e-6 && Math.abs(q[3] - cz) < 1e-6);
+  const pts = [];
+  const corner = (cx, cz, sx, sz, first) => {
+    if (!has(cx, cz) || !n) { pts.push([cx, cz]); return; }
+    const a = first === 'x' ? [cx, cz + sz * n] : [cx + sx * n, cz], c = first === 'x' ? [cx + sx * n, cz] : [cx, cz + sz * n];
+    pts.push(a, [cx + sx * n, cz + sz * n], c);
+  };
+  corner(nx0, Z1, 1, -1, 'x'); corner(X1, Z1, -1, -1, 'z'); corner(X1, nz0, -1, 1, 'x'); corner(nx0, nz0, 1, 1, 'z');
+  g += `<polygon points="${pts.map(p => `${px(p[0])},${py(p[1])}`).join(' ')}" fill="none" stroke="#2b7fd0" stroke-width="2.6"/>`;
+  return { g, w: W * S, h: D * S };
+}
+
+let y = 70, maxW = 0, body = '';
+for (const kind of Object.keys(VAN_TOWERS)) {
+  const spec = VAN_TOWERS[kind], L = vanLayout(kind, SEED), floors = vanUnits(L, SEED);
+  const rowH = Math.max(...L.stacks.map(s => s.d)) * S;
+  body += `<text x="${PAD}" y="${y}" font-size="17" font-weight="700">${spec.label}</text>`;
+  body += `<text x="${PAD + 90}" y="${y}" font-size="11" fill="#666">${L.stacks.length} stack${L.stacks.length > 1 ? 's' : ''}, ${spec.floors} floors, plate ${spec.w} x ${spec.d} m</text>`;
+  let x = PAD;
+  floors.forEach(f => {
+    const typ = f.suites.length;
+    body += `<text x="${x}" y="${y + 20}" font-size="11" fill="#444">${f.pent ? 'Penthouse' : 'Typical'}, stack ${f.stack + 1}: ${typ} suites</text>`;
+    const p = drawPlan(f, x, y + 28);
+    body += p.g;
+    x += p.w + GAP;
+  });
+  maxW = Math.max(maxW, x);
+  y += rowH + 100;
+}
+const H = y + 30, Wd = Math.ceil(maxW + PAD);
+const sb = { x: PAD, y: H - 24 };
+const bar = `<g><rect x="${sb.x}" y="${sb.y}" width="${5 * S}" height="5" fill="#111"/><rect x="${sb.x + 5 * S}" y="${sb.y}" width="${5 * S}" height="5" fill="#fff" stroke="#111"/>`
+  + `<text x="${sb.x}" y="${sb.y - 3}" font-size="9">0</text><text x="${sb.x + 5 * S - 3}" y="${sb.y - 3}" font-size="9">5</text><text x="${sb.x + 10 * S - 6}" y="${sb.y - 3}" font-size="9">10 m</text></g>`;
+const key = `<g font-size="10" fill="#444"><rect x="${PAD + 200}" y="${H - 28}" width="22" height="9" fill="url(#hatch)" stroke="#555"/><text x="${PAD + 228}" y="${H - 20}">core: 2 lifts, 2 stairs</text>`
+  + `<rect x="${PAD + 360}" y="${H - 28}" width="22" height="9" fill="#f1efe8" stroke="#bbb"/><text x="${PAD + 388}" y="${H - 20}">corridor</text>`
+  + `<line x1="${PAD + 460}" y1="${H - 23}" x2="${PAD + 482}" y2="${H - 23}" stroke="#2b7fd0" stroke-width="2.6"/><text x="${PAD + 488}" y="${H - 20}">glass</text>`
+  + `<rect x="${PAD + 540}" y="${H - 28}" width="22" height="9" fill="#fff" stroke="#9db7c9" stroke-dasharray="3 2"/><text x="${PAD + 568}" y="${H - 20}">recessed balcony</text>`
+  + `<text x="${PAD + 690}" y="${H - 20}">thick line: suite. front (+z) at the bottom.</text></g>`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" font-family="system-ui, sans-serif">`
+  + `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d6d6d6"/><line x1="0" y1="0" x2="0" y2="6" stroke="#8c8c8c" stroke-width="1.4"/></pattern></defs>`
+  + `<rect width="100%" height="100%" fill="#fff"/><text x="${PAD}" y="34" font-size="22" font-weight="700">Sonder floor plans, real apartments: typical and penthouse floor of each tower kind (seed ${SEED})</text>`
+  + body + bar + key + `</svg>\n`;
+writeFileSync(OUT, svg);
+console.log(`wrote docs/plans/sonder-floorplans-real.svg (${Wd} x ${H})`);

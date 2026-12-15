@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T07:57:49Z
-updated_at: 2026-12-15T03:31:06Z
+updated_at: 2026-12-15T03:33:01Z
 parent: stimming-msj1
 ---
 
@@ -29,3 +29,6 @@ After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder
 - [x] Computer desk layout (two screens, RGB tower, office chair); rare finds: diamond unicorn statue, disco ball with turning specks
 
 - [x] 35 rare finds in all (33 more: piano, telescope, aquarium, armour, arcade, hot tub, giraffe, robot, server racks, cat and more), 1 room in 40 holds one
+
+- [x] Realistic floor plans as a sheet (docs/plans/sonder-floorplans-real.svg, vanunits.js), not wired into the toy
+- [ ] Tom reviews the realistic plans; then wire them in
