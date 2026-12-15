@@ -56,17 +56,18 @@ export function makeSky(keep, U) {
      * Sets the sky for a point in the night.
      * @param {number} n 0 dusk to 1 at 3 a.m.
      * @param {{ glow: number, stars: number }} look
+     * @param {number} [hour] The clock hour, when it is not the night's own.
      * @returns {ReturnType<typeof skyAt>} The palette, for the lights.
      */
-    set(n, look) {
-      const s = skyAt(hourOf(n));
+    set(n, look, hour = hourOf(n)) {
+      const s = skyAt(hour);
       u.uSun.value.fromArray(s.sun);
       u.uZen.value.fromArray(s.zen); u.uMid.value.fromArray(s.mid); u.uBand.value.fromArray(s.band); u.uAnti.value.fromArray(s.anti);
       u.uStars.value = s.stars * look.stars;
       // The navy night comes in once the blue hour has gone.
       u.uNight.value = Math.min(1, Math.max(0, (n - 0.1) / 0.4)) * 0.6;
       // Fewer lights late at night: a dimmer glow.
-      u.uGlow.value.set(0.05, 0.022, 0.008).multiplyScalar(look.glow * (1 - 0.45 * n));
+      u.uGlow.value.set(0.05, 0.022, 0.008).multiplyScalar(look.glow * (1 - 0.45 * n) * (1 - s.day));
       return s;
     },
   };

@@ -32,17 +32,28 @@ test('busy moves the rate, never the share', () => {
   assert.ok(most < 0.03, `share moved ${most}`);
 });
 
-test('a tap runs dark, lit, blind, dark', () => {
+test('a tap switches the light; the shutter closes and opens', () => {
   const { life, slots } = field(1);
   life.night(1); run(life, 30);
-  // Find a dark window and tap it three times.
   let f = 0, c = 0;
   while (life.state(slots[0], f, c) !== 'dark') { c++; if (c === 32) { c = 0; f++; } }
   assert.equal(life.tap(slots[0], f, c), 'lit');
   run(life, 2);
-  assert.equal(life.tap(slots[0], f, c), 'blind');
-  run(life, 2);
   assert.equal(life.tap(slots[0], f, c), 'dark');
+  assert.equal(life.shutter(slots[0], f, c, true), 'blind');
+  run(life, 2);
+  assert.equal(life.shutter(slots[0], f, c, false), 'lit');
+});
+
+test('a tower goes to sleep, then wakes', () => {
+  const { life, slots } = field(1), s = slots[0];
+  const lit = () => { let n = 0; for (let f = 0; f < s.floors; f++) for (let c = 0; c < s.cols; c++) n += life.state(s, f, c) !== 'dark' && life.state(s, f, c) !== 'none' ? 1 : 0; return n; };
+  life.night(0.3); run(life, 30);
+  const before = lit();
+  assert.equal(life.sleep(s, 3), 'asleep'); run(life, 12);
+  assert.ok(lit() < before * 0.1, `${lit()} of ${before} stay lit`);
+  assert.equal(life.sleep(s, 3), 'awake'); run(life, 12);
+  assert.ok(lit() > before * 0.3);
 });
 
 test('a tap holds against the life loop', () => {

@@ -71,6 +71,10 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
   const moving = new Set();
   /** Timed flips from waves: [time, window]. */
   let queue = [];
+  // The near towers' windows: first and end. They get a clock of their own.
+  /** @type {[number, number][]} */
+  const close = [];
+  let closeT = 2;
   let clock = 0, target = shareAt(0), rate = 0.5, lit = 0, budget = 0;
   const data = book.data;
 
@@ -85,6 +89,11 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
   // A suite's size in windows: studios to three bedrooms.
   const suite = () => { const v = rng(); return v < 0.12 ? 1 : v < 0.42 ? 2 : v < 0.72 ? 3 : v < 0.9 ? 4 : 5; };
   const pickKind = () => { const v = rng(); return v < 0.6 ? KIND.warm : v < 0.85 ? KIND.cool : KIND.tv; };
+  // Every window of the room a window belongs to.
+  const roomOf = (slot, f, c) => {
+    const i = index.get(slot)?.[f * slot.cols + c] ?? -1;
+    return i < 0 ? [] : whole.has(head[i]) ? mem[head[i]] : [i];
+  };
   const setOn = (i, v) => {
     if (on[i] === v) return;
     on[i] = v;
@@ -119,6 +128,20 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       return true;
     }
     return false;
+  };
+
+  // One room of a near tower changes, and keeps its tower near the night's share.
+  const closeFlip = () => {
+    const [a, b] = close[rng() < 0.6 ? 0 : Math.floor(rng() * close.length)];
+    let sum = 0;
+    for (let i = a; i < b; i++) sum += on[i];
+    const want = rng() < 0.5 + (target - sum / (b - a)) * 4 ? 1 : 0;
+    for (let k = 0; k < 40; k++) {
+      const h = head[a + Math.floor(rng() * (b - a))];
+      if (homeOn(h) === want || homeHeld(h) || (want && rng() > lean[h])) continue;
+      if (want) light(h); else for (const i of mem[h]) setOn(i, 0);
+      return;
+    }
   };
 
   const life = {
@@ -176,6 +199,7 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
         }
       }
       index.set(slot, map);
+      if (room && n > first) close.push([first, n]);
     },
     /** @param {number} h The night: 0 dusk, 1 at 3 a.m. */
     night(h) { target = shareAt(h); },
@@ -217,10 +241,14 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
           else if (flipOne(0)) flipOne(1);
         }
       }
+      // Near at hand a room changes every few seconds, at no fixed beat.
+      if (close.length && (closeT -= dt) <= 0) { closeFlip(); closeT = (1.2 + rng() * 5) / Math.max(0.6, rate * 0.5); }
       // Each moving window eases toward its state.
+      // A tap acts at once; left alone, near lamps take their time.
       const kL = dt / LAMP_S, kB = dt / BLIND_S;
       for (const i of moving) {
-        level[i] += Math.max(-kL, Math.min(kL, on[i] - level[i]));
+        const kS = hold[i] > clock || !whole.has(head[i]) ? kL : kL / (1 + 7 * rank[i] * rank[i]);
+        level[i] += Math.max(-kS, Math.min(kS, on[i] - level[i]));
         blind[i] += Math.max(-kB, Math.min(kB, blindT[i] - blind[i]));
         if (level[i] === on[i] && blind[i] === blindT[i]) moving.delete(i);
         write(i);
@@ -237,26 +265,51 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       return !on[i] ? 'dark' : down[i] ? 'blind' : 'lit';
     },
     /**
-     * A tap: dark, then lit, then the blind down, then dark.
+     * Switches a room's light, all its windows at once.
      * @param {Slot} slot @param {number} f @param {number} c
+     * @param {boolean} [to] On or off; without it, the other way.
      * @returns {string} The new state.
      */
-    tap(slot, f, c) {
-      const i = index.get(slot)?.[f * slot.cols + c] ?? -1;
-      if (i < 0) return 'none';
-      const was = life.state(slot, f, c);
-      // A tap on a room switches all its windows.
-      for (const k of whole.has(head[i]) ? mem[head[i]] : [i]) {
+    tap(slot, f, c, to = life.state(slot, f, c) === 'dark') {
+      for (const k of roomOf(slot, f, c)) { hold[k] = clock + HOLD_S; setOn(k, to ? 1 : 0); }
+      return life.state(slot, f, c);
+    },
+    /**
+     * Lowers or raises a room's shutters; its light comes on.
+     * @param {Slot} slot @param {number} f @param {number} c @param {boolean} close
+     * @returns {string} The new state.
+     */
+    shutter(slot, f, c, close) {
+      for (const k of roomOf(slot, f, c)) {
         hold[k] = clock + HOLD_S;
-        if (was === 'dark') setOn(k, 1);
-        else if (was === 'lit') {
-          if (!on[k]) setOn(k, 1);
-          down[k] = 1;
-          blindT[k] = 1;
-          if (reduced()) { blind[k] = 1; write(k); } else moving.add(k);
-        } else setOn(k, 0);
+        setOn(k, 1);
+        down[k] = close ? 1 : 0;
+        blindT[k] = close ? 1 : rest[k];
+        if (reduced()) { blind[k] = blindT[k]; write(k); } else moving.add(k);
       }
       return life.state(slot, f, c);
+    },
+    /**
+     * Sends a whole tower to sleep, floor by floor from one floor; a tower asleep wakes.
+     * @param {Slot} slot @param {number} from
+     * @returns {'asleep' | 'awake' | 'none'}
+     */
+    sleep(slot, from) {
+      const map = index.get(slot);
+      if (!map) return 'none';
+      // Each window, with its floor.
+      const floorOf = new Map();
+      map.forEach((i, k) => { if (i >= 0 && !floorOf.has(i)) floorOf.set(i, Math.floor(k / slot.cols)); });
+      const all = [...floorOf.keys()], lights = all.filter(i => on[i]);
+      const wake = lights.length < all.length * 0.04, seen = new Set();
+      // The life loop leaves the whole tower alone for a while.
+      for (const i of all) hold[i] = clock + HOLD_S * 4;
+      for (const i of wake ? all.filter(i => rank[i] < 0.45) : lights) {
+        if (whole.has(head[i])) { if (seen.has(head[i])) continue; seen.add(head[i]); }
+        queue.push([clock + (reduced() ? 0 : Math.abs(floorOf.get(i) - from) * 0.09 + (i % 7) * 0.03), i]);
+      }
+      queue.sort((a, b) => a[0] - b[0]);
+      return wake ? 'awake' : 'asleep';
     },
     /**
      * A wave along a floor: each window from c0 to c1 flips in turn.

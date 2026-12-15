@@ -76,9 +76,10 @@ function plan(cx, cz, w, d, n = 0, cut = [0, 0, 0, 0]) {
  * The layout every model of a kind shares: stacks, podium and faces.
  * @param {string} kind A key of `VAN_TOWERS`.
  * @param {number} seed
+ * @param {number} [extra] Floors on top of the kind's own.
  */
-export function vanLayout(kind, seed) {
-  const s = VAN_TOWERS[kind] ?? VAN_TOWERS.point, r = rng(seed * 7 + 3);
+export function vanLayout(kind, seed, extra = 0) {
+  const base = VAN_TOWERS[kind] ?? VAN_TOWERS.point, s = { ...base, floors: base.floors + extra }, r = rng(seed * 7 + 3);
   const podiumH = s.podium * PODIUM_H;
   // Stacks: x, z, plate, first floor, floors.
   const stacks = s.pair
@@ -237,23 +238,32 @@ export function vanPlans(L, seed, variants = 4) {
       }
     }
   });
-  // The podium: a lobby at the front, shops and offices round it, offices above.
+  // The podium: a lobby at the front, shops round it, offices above.
+  /** @type {{ at: Vector3, normal: Vector3, type: number }[]} */
+  const shops = [];
   for (const face of L.faces) if (face.podium) for (let f = 0; f < face.floors; f++) {
     const n = face.cols.length, r = rng(seed * 61 + face.col0 * 7 + f), front = face.normal.z > 0.5;
-    const isLobby = i => front && f === 0 && Math.abs(face.origin.x + face.tangent.x * face.cols[i].at - L.podium.cx) < Math.max(7.5, face.pitch * 1.6);
+    if (f > 0) {
+      // An upper floor is one open office, wall to wall.
+      for (let c = 0; c < n; c++) out.set([0.1, n * face.pitch - 0.1, 12 + 32 * 7, face.col0], (f * L.cols + face.col0 + c) * 4);
+      continue;
+    }
+    const isLobby = i => front && Math.abs(face.origin.x + face.tangent.x * face.cols[i].at - L.podium.cx) < Math.max(7.5, face.pitch * 1.6);
     for (let i = 0; i < n;) {
       const lobby = isLobby(i);
       let j = i + 1;
-      // A unit takes two to four windows; the lobby takes all of its own.
+      // A shop takes two or three windows; the lobby takes all of its own.
       for (const most = lobby ? n : i + 2 + Math.floor(r() * 2); j < Math.min(n, most) && isLobby(j) === lobby; j++);
-      // One window left over joins the unit.
+      // One window left over joins the shop.
       if (!lobby && n - j === 1) j++;
-      const use = lobby ? 6 : f === 0 && r() < 0.7 ? 0 : 7;
-      for (let c = i; c < j; c++) out.set([i * face.pitch + 0.1, j * face.pitch - 0.1, (lobby ? 13 : 6) + 32 * use, face.col0 + i], (f * L.cols + face.col0 + c) * 4);
+      // Coffee and donuts are the most common shops.
+      const v = r(), type = lobby ? 0 : v < 0.32 ? 1 : v < 0.54 ? 4 : v < 0.7 ? 0 : v < 0.85 ? 2 : 3;
+      if (!lobby) shops.push({ at: face.origin.clone().addScaledVector(face.tangent, (i + j) / 2 * face.pitch), normal: face.normal.clone(), type });
+      for (let c = i; c < j; c++) out.set([i * face.pitch + 0.1, j * face.pitch - 0.1, (lobby ? 13 + 32 * 6 : 7) + 256 * type, face.col0 + i], (face.col0 + c) * 4);
       i = j;
     }
   }
-  return Object.assign(out, { layouts });
+  return Object.assign(out, { layouts, shops });
 }
 
 // Collects boxes into one indexed geometry.
@@ -314,8 +324,6 @@ function slabRun(b, f, fl, u0, u1, y, o0, o1) {
 
 // Prop colours: terracotta, leaf, dark leaf, wood, black metal, white, fabrics.
 const DECOR = { pot: 0x8a4a32, pot2: 0xc9c4ba, leaf: 0x35502c, leaf2: 0x24391f, leaf3: 0x4a6a30, bark: 0x4a3a2a, teak: 0x8a6440, wood: 0x6b4a30, iron: 0x1c1e20, white: 0xd8d6d0, bin: 0x3b4a5a, cloth: [0xb84a3a, 0x3a5a8a, 0xd8c48a, 0x6a8a5a, 0xe0e0dc] };
-// String-light colours: warm white most, now and then coloured.
-const BULBS = [0xffc27a, 0xffc27a, 0xffd9a0, 0xff9a5a, 0x9ad0ff, 0xff7ab0];
 // Party strings cycle through these.
 const PARTY = [0xff4a3a, 0x4aff6a, 0x4a7aff, 0xffd84a, 0xff6ad0];
 // The halo round each bulb: a soft disc, added to the light behind it.
@@ -331,7 +339,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
   gl_PointSize = clamp(aSize * uPx / -mv.z, 2.0, 96.0);
   // A twinkling string breathes, each bulb at its own pace.
-  float tw = aPhase < 0.0 ? 1.0 : 0.55 + 0.45 * sin(uRoomT * (1.2 + aPhase) + aPhase * 17.0);
+  float tw = aPhase < 0.0 ? 1.0 : 0.68 + 0.32 * sin(uRoomT * 0.9 + aPhase * 17.0);
   vC = aColor * tw;
 }`;
 // The halo is the shared glow orb (glow.js), drawn round on a point.
@@ -350,27 +358,27 @@ attribute vec2 aOff;
 attribute vec3 aCell;
 varying vec2 vOff;
 varying vec3 vFc;
-varying float vPx;
 void main() {
   vec3 w = (modelMatrix * vec4(position, 1.0)).xyz, to = cameraPosition - w;
   vec3 right = normalize(vec3(to.z, 0.0, -to.x));
   vOff = aOff;
   vFc = aCell;
-  vPx = length(to) * 0.0007 + 0.002;
   gl_Position = projectionMatrix * viewMatrix * vec4(w + right * aOff.x + vec3(0.0, aOff.y, 0.0), 1.0);
 }`;
 // Dark against the lit room, with its light caught along the edge.
 const FOLK_FS = /* glsl */`
 varying vec2 vOff;
 varying vec3 vFc;
-varying float vPx;
 ${FOLK_GLSL}
 void main() {
-  vec2 f = rmFolk(floor(vFc.x + 0.5), vec2(vOff.x * vFc.y, vOff.y), vPx);
-  if (f.x > 0.0 && f.y < 0.15) discard;
-  vec3 cloth = mix(vec3(0.02, 0.022, 0.03), vec3(0.05, 0.035, 0.028), vFc.z);
-  vec3 c = cloth + vec3(0.04, 0.026, 0.015) * smoothstep(-0.12, 0.0, f.x) + vec3(2.4, 1.5, 0.7) * f.y;
-  gl_FragColor = vec4(c, 1.0);
+  float px = max(length(fwidth(vOff)) * 0.5, 0.0015);
+  vec2 f = rmFolk(floor(vFc.x + 0.5), vec2(vOff.x * vFc.y, vOff.y), px);
+  float a = max(smoothstep(px, -px, f.x), smoothstep(0.1, 0.4, f.y));
+  if (a < 0.02) discard;
+  // Near black, with one thin lit edge, stronger at the head and shoulders.
+  vec3 c = mix(vec3(0.004, 0.0045, 0.006), vec3(0.01, 0.007, 0.006), vFc.z);
+  c += vec3(0.075, 0.045, 0.022) * smoothstep(-0.02, -0.006, f.x) * smoothstep(0.5, 1.7, vOff.y) + vec3(2.4, 1.5, 0.7) * f.y;
+  gl_FragColor = vec4(c, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -382,7 +390,7 @@ void main() {
  * @param {any[]} balconies From the tower: at (slab top, mid-depth), normal, width.
  * @param {number} seed
  */
-export function balconyDecor(keep, balconies, seed) {
+export function balconyDecor(keep, balconies, seed, shops = [], roofs = []) {
   const r = rng(seed * 13 + 5);
   const P = { pos: [], nor: [], col: [], idx: [] }, B = { pos: [], nor: [], col: [], idx: [] };
   const C = new Color();
@@ -433,6 +441,44 @@ export function balconyDecor(keep, balconies, seed) {
       P.idx.push(a0, b0, b0 + 1, a0, b0 + 1, a0 + 1);
     }
   };
+  // A cloth canopy: ten panels that sag between their ribs, with a short valance.
+  const canopy = (b, u, o, y, R, rise, hexA, hexB) => {
+    const n = b.normal, t = new Vector3(n.z, 0, -n.x), N = 10;
+    const at = (a, k, dy) => b.at.clone().addScaledVector(t, u + Math.cos(a) * R * k).addScaledVector(n, o + Math.sin(a) * R * k).setY(b.at.y + y + dy);
+    const tri = (p, q, w, hex, k) => {
+      const nn = q.clone().sub(p).cross(w.clone().sub(p)).normalize();
+      if (nn.y < 0) nn.negate();
+      C.set(hex).multiplyScalar(k);
+      const i = P.pos.length / 3;
+      for (const v of [p, q, w]) P.pos.push(v.x, v.y, v.z), P.nor.push(nn.x, nn.y, nn.z), P.col.push(C.r, C.g, C.b);
+      P.idx.push(i, i + 1, i + 2, i, i + 2, i + 1);
+    };
+    const tone = Math.PI / N;
+    for (let i = 0; i < N; i++) {
+      const a = i / N * Math.PI * 2, z = (i + 1) / N * Math.PI * 2, m = a + tone, hex = i & 1 ? hexA : hexB, k = 0.82 + 0.18 * Math.sin(m);
+      const top = at(0, 0, rise), a1 = at(a, 0.55, rise * 0.52), z1 = at(z, 0.55, rise * 0.52), a2 = at(a, 1, 0), z2 = at(z, 1, 0), m2 = at(m, 0.93, 0.035);
+      tri(top, a1, z1, hex, k); tri(a1, a2, m2, hex, k); tri(a1, m2, z1, hex, k); tri(z1, m2, z2, hex, k);
+      // The valance hangs from the rim.
+      const a3 = at(a, 0.99, -0.1), z3 = at(z, 0.99, -0.1), m3 = at(m, 0.92, -0.08);
+      tri(a2, a3, m2, hex, k * 0.8); tri(a3, m3, m2, hex, k * 0.8); tri(m2, m3, z3, hex, k * 0.8); tri(m2, z3, z2, hex, k * 0.8);
+      rod(b, [u, o, y + rise * 0.55], [u + Math.cos(a) * R * 0.97, o + Math.sin(a) * R * 0.97, y - 0.01], 0.007, DECOR.teak);
+    }
+    rod(b, [u, o, y + rise - 0.02], [u, o, y + rise + 0.08], 0.018, DECOR.teak);
+  };
+  // A turned shape on an upright axis: [radius, height] from foot to top.
+  // pleat folds its wall into ridges.
+  const lathe = (T, b, u, o, y, profile, hex, k = 1, N = 8, pleat = 0) => {
+    const n = b.normal, t = new Vector3(n.z, 0, -n.x), at = b.at.clone().addScaledVector(t, u).addScaledVector(n, o).setY(b.at.y + y), i = T.pos.length / 3, M = profile.length;
+    profile.forEach(([R, h], j) => {
+      const [r0, h0] = profile[Math.max(0, j - 1)], [r1, h1] = profile[Math.min(M - 1, j + 1)], len = Math.hypot(r1 - r0, h1 - h0) || 1;
+      for (let s = 0; s < N; s++) {
+        const a = s / N * Math.PI * 2, out = s & 1 ? 1 - pleat : 1, x = Math.cos(a), z = Math.sin(a);
+        C.set(hex).multiplyScalar(k * (s & 1 ? 1 - pleat * 0.9 : 1));
+        T.pos.push(at.x + x * R * out, at.y + h, at.z + z * R * out); T.nor.push(x * (h1 - h0) / len, (r0 - r1) / len, z * (h1 - h0) / len); T.col.push(C.r, C.g, C.b);
+        if (j) { const p = i + (j - 1) * N + s, q = i + (j - 1) * N + (s + 1) % N; T.idx.push(p, p + N, q + N, p, q + N, q); }
+      }
+    });
+  };
   // A ring that stands along the balcony: a wheel, or the rim of a chair.
   const ring = (b, u, o, y, R, rad, hex, n = 14) => {
     for (let i = 0; i < n; i++) {
@@ -460,41 +506,98 @@ export function balconyDecor(keep, balconies, seed) {
   const lantern = (b, u, o, y) => {
     box(P, b, u - 0.06, u + 0.06, o - 0.06, o + 0.06, y, y + 0.03, DECOR.iron);
     box(P, b, u - 0.06, u + 0.06, o - 0.06, o + 0.06, y + 0.2, y + 0.23, DECOR.iron);
-    box(B, b, u - 0.035, u + 0.035, o - 0.035, o + 0.035, y + 0.04, y + 0.17, pick([0xffb060, 0xffc27a]), 2.2);
+    // Four thin posts, a peaked lid, a candle with its flame.
+    for (const a of [-0.052, 0.052]) for (const d of [-0.052, 0.052]) rod(b, [u + a, o + d, y + 0.03], [u + a, o + d, y + 0.2], 0.005, DECOR.iron);
+    lathe(P, b, u, o, y + 0.23, [[0.062, 0], [0.03, 0.035], [0.012, 0.05]], DECOR.iron, 1, 8);
+    lathe(P, b, u, o, y + 0.03, [[0.026, 0], [0.026, 0.07], [0.002, 0.072]], 0xe8dcc4, 0.9, 8);
+    const hex = pick([0xffb060, 0xffc27a]);
+    lathe(B, b, u, o, y + 0.1, [[0.003, 0], [0.013, 0.016], [0.009, 0.036], [0.001, 0.06]], hex, 4, 6);
+    glint(b, u, o, y + 0.13, hex, 0.3);
   };
   const pick = a => a[Math.floor(r() * a.length)];
   // A bulb: a small lit box, and a halo point that blooms.
   const G = { pos: [], col: [], size: [], phase: [] };
   const bulb = (b, u, o, y, hex, rad, phase = -1) => {
-    box(B, b, u - rad * 0.6, u + rad * 0.6, o - rad * 0.6, o + rad * 0.6, y - rad * 0.6, y + rad * 0.6, hex, 3);
+    // A round lamp with a neck; the smallest are plain beads.
+    if (rad < 0.015) lathe(B, b, u, o, y, [[0.001, -rad * 0.7], [rad * 0.7, 0], [0.001, rad * 0.7]], hex, 3, 5);
+    else lathe(B, b, u, o, y, [[0.001, -rad * 0.75], [rad * 0.52, -rad * 0.52], [rad * 0.74, 0], [rad * 0.5, rad * 0.55], [rad * 0.2, rad * 0.85]], hex, 3, 8);
+    glint(b, u, o, y, hex, rad * 9, phase);
+  };
+  // The soft light round a lamp.
+  const glint = (b, u, o, y, hex, size, phase = -1) => {
     const n = b.normal, t = new Vector3(n.z, 0, -n.x), at = b.at.clone().addScaledVector(t, u).addScaledVector(n, o).setY(b.at.y + y);
     C.set(hex).multiplyScalar(1.4);
-    G.pos.push(at.x, at.y, at.z); G.col.push(C.r, C.g, C.b); G.size.push(rad * 14); G.phase.push(phase);
+    G.pos.push(at.x, at.y, at.z); G.col.push(C.r, C.g, C.b); G.size.push(size); G.phase.push(phase);
   };
-  // A string between two points of a balcony, sagging, with bulbs every step.
-  const swag = (b, a, z, sag, step, rad, colour, twinkle) => {
-    const len = Math.hypot(z[0] - a[0], z[1] - a[1]), n = Math.max(2, Math.round(len / step));
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, dip = sag * 4 * t * (1 - t);
-      bulb(b, a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t, a[2] + (z[2] - a[2]) * t - dip, colour(i), rad, twinkle ? r() * 2 : -1);
-    }
+  // A wire between two points, hanging by its own weight, with a lamp every step.
+  // sag is its drop at the middle; phase(i) lets lamps breathe.
+  const swag = (b, a, z, sag, step, rad, colour, phase = () => -1, wire = true) => {
+    const len = Math.hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]) + sag * sag * 2, n = Math.max(3, Math.round(len / step));
+    // A slack wire hangs steeper near its ends.
+    const c = 1 + sag * 2, dip = t => sag * (Math.cosh(c) - Math.cosh(c * (2 * t - 1))) / (Math.cosh(c) - 1);
+    const at = t => [a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t, a[2] + (z[2] - a[2]) * t - dip(t)];
+    for (let i = 0; i <= n; i++) { const q = at(i / n); bulb(b, q[0], q[1], q[2] - rad, colour(i), rad, phase(i)); }
+    if (wire) for (let i = 0; i < 8; i++) rod(b, at(i / 8), at((i + 1) / 8), 0.004, DECOR.iron);
   };
-  // String-light styles, all along the rail top: fairy, cool fairy, festoon, party, globe, double.
-  const strand = (b, w) => {
-    const u0 = -w / 2 + 0.1, u1 = w / 2 - 0.1, A = [u0, 0.68, 1.16], Z = [u1, 0.68, 1.16];
-    const style = pick(['fairy', 'cool', 'festoon', 'festoon', 'party', 'globe', 'double']);
-    const warm = pick(BULBS), one = () => warm;
-    if (style === 'fairy') swag(b, A, Z, 0.05, 0.13, 0.012, one, true);
-    else if (style === 'cool') swag(b, A, Z, 0.05, 0.13, 0.012, () => 0xbfe0ff, true);
-    else if (style === 'festoon') swag(b, A, Z, 0.18, 0.36, 0.035, one, false);
-    else if (style === 'party') swag(b, A, Z, 0.16, 0.32, 0.03, i => PARTY[i % PARTY.length], false);
-    else if (style === 'globe') swag(b, A, Z, 0.1, 0.55, 0.055, () => 0xfff0d0, false);
-    else {
-      // Two strands: one taut on the rail, one in a looser swag below it.
-      swag(b, A, Z, 0.03, 0.16, 0.012, one, true);
-      swag(b, A, Z, 0.22, 0.16, 0.012, one, true);
-    }
+  // What a home hangs out: its colours, then its way of breathing.
+  const hues = () => {
+    const pickHue = hueOf();
+    return i => pickHue(Math.abs(i));
   };
+  const hueOf = () => {
+    const v = r(), one = h => () => h;
+    if (v < 0.58) return one(pick([0xffc27a, 0xffb060, 0xffd9a0, 0xffa050]));
+    if (v < 0.7) return one(pick([0xe8f0ff, 0xbfe0ff]));
+    if (v < 0.8) return one(pick([0xff5a6a, 0xff7ab0, 0x5ad0ff, 0x7aff9a, 0xb07aff]));
+    if (v < 0.9) return i => PARTY[i % PARTY.length];
+    const two = pick([[0xff4a3a, 0x3adf6a], [0xffc27a, 0xff7ab0], [0x5ad0ff, 0xe8f0ff]]);
+    return i => two[i % 2];
+  };
+  const breath = () => { const v = r(), p = r() * 2; return v < 0.5 ? () => -1 : v < 0.75 ? () => r() * 2 : i => p + i * 0.02; };
+  const LIGHTS = {
+    // One to four spans between hooks, each with its own slack, over part of the width.
+    swags(b, w) {
+      const part = 0.45 + r() * 0.55, u0 = -w / 2 + 0.1 + r() * (1 - part) * w, u1 = Math.min(w / 2 - 0.1, u0 + part * w);
+      const high = r() < 0.6 ? 2.5 : 1.12, spans = 1 + Math.floor(r() * Math.min(4, (u1 - u0) / 0.9)), big = r() < 0.55, c = hues(), ph = breath(), tight = r();
+      const o = 0.55 + r() * 0.13, step = big ? 0.3 + r() * 0.3 : 0.1 + r() * 0.08, rad = big ? 0.026 + r() * 0.03 : 0.011;
+      for (let k = 0; k < spans; k++) {
+        const a = u0 + (u1 - u0) * k / spans, z = u0 + (u1 - u0) * (k + 1) / spans;
+        swag(b, [a, o, high], [z, o, high], (0.03 + tight * 0.42) * (0.6 + r() * 0.8) * Math.min(1, (z - a) / 1.6), step, rad, c, ph);
+      }
+    },
+    // From the ceiling by the door down to the rail.
+    cross(b, w) {
+      const c = hues(), ph = breath(), s = r() < 0.5 ? -1 : 1, n = 1 + Math.floor(r() * 3);
+      for (let k = 0; k < n; k++) swag(b, [s * (w / 2 - 0.15 - k * 0.5), -0.6, 2.5], [-s * (w / 2 - 0.2) * (1 - k * 0.45), 0.68, 1.12 + k * 0.1], 0.08 + r() * 0.3, 0.26 + r() * 0.15, 0.022 + r() * 0.02, c, ph);
+    },
+    // Wound round the rail, loop after loop.
+    wound(b, w) {
+      const c = hues(), ph = breath(), part = 0.4 + r() * 0.6, s = r() < 0.5 ? -1 : 1, n = Math.round(part * w / 0.07);
+      for (let i = 0; i < n; i++) bulb(b, s * (w / 2 - 0.1 - i * 0.07), 0.7 + 0.045 * Math.cos(i * 0.75), 1.1 + 0.05 * Math.sin(i * 0.75), c(i), 0.01, ph(i));
+    },
+    // Threads of different length down from the slab above.
+    icicles(b, w) {
+      const c = hues(), ph = breath(), part = 0.35 + r() * 0.6, u0 = -w / 2 + 0.1 + r() * (1 - part) * w;
+      for (let u = u0; u < u0 + part * w - 0.15; u += 0.16 + r() * 0.1) { const len = 0.12 + r() * r() * 1.1; for (let y = 0; y < len; y += 0.09) bulb(b, u, 0.66, 2.5 - y, c(Math.round(u * 9)), 0.01, ph(Math.round(u * 7 + y * 9))); }
+    },
+    // An LED strip: under the rail, along the slab above, or up one side.
+    strip(b, w) {
+      const hex = pick([0xffb060, 0xffd9a0, 0xe8f0ff, 0xff3ac0, 0x3a6aff, 0x9a4aff, 0x2affd0, 0xff3a2a]), v = r(), p = r() < 0.4 ? r() * 2 : -1;
+      const part = 0.5 + r() * 0.5, u0 = -w / 2 + 0.08, u1 = u0 + (w - 0.16) * part;
+      if (v < 0.4) box(B, b, u0, u1, 0.66, 0.68, 1.0, 1.02, hex, 1.6);
+      else if (v < 0.8) box(B, b, u0, u1, 0.6, 0.63, 2.5, 2.52, hex, 1.6);
+      else box(B, b, u0, u0 + 0.02, 0.5, 0.52, 0.1, 2.4, hex, 1.6);
+      // Its soft light on the edge it runs along.
+      if (v < 0.8) for (let u = u0 + 0.2; u < u1; u += 0.4) { const n = G.size.length; bulb(b, u, 0.66, v < 0.4 ? 1.01 : 2.51, hex, 0.008, p); G.size[n] = 0.55; for (let k = 0; k < 3; k++) G.col[n * 3 + k] *= 0.12; }
+    },
+    // Fixtures the building fitted: bowls under the slab, or a bulkhead by the door.
+    fixture(b, w) {
+      const hex = pick([0xffc27a, 0xffd9a0, 0xfff0d8]), n = Math.max(1, Math.round(w / 2.4));
+      for (let k = 0; k < n; k++) { const u = -w / 2 + (k + 0.5) * w / n; lathe(P, b, u, 0, 2.47, [[0.115, 0], [0.12, 0.03], [0.1, 0.06]], DECOR.iron, 1, 14); lathe(B, b, u, 0, 2.43, [[0.001, 0], [0.05, 0.008], [0.085, 0.025], [0.1, 0.045]], hex, 2.2, 14); glint(b, u, 0, 2.43, hex, 0.5); }
+    },
+  };
+  // How often each kind hangs out there.
+  const HANG = ['swags', 'swags', 'swags', 'swags', 'cross', 'cross', 'wound', 'icicles', 'strip', 'strip', 'fixture', 'fixture', 'fixture'];
   // Each prop sits at a place u along the balcony; o runs -0.7 (glass) to 0.7 (rail).
   const PROPS = {
     plant(b, u) {
@@ -556,8 +659,13 @@ export function balconyDecor(keep, balconies, seed) {
       box(P, b, u - 0.22, u + 0.22, -0.12, 0.32, 0, 0.07, DECOR.iron);
       rod(b, [u, 0.1, 0.05], [u, 0.1, 2.15], 0.022, DECOR.teak);
       const hex = pick(DECOR.cloth);
-      if (r() < 0.5) for (let i = 0; i < 4; i++) box(P, b, u - 0.95 + i * 0.23, u + 0.95 - i * 0.23, -0.55 + i * 0.16, 0.7 - i * 0.16, 1.86 + i * 0.08, 1.95 + i * 0.08, hex);
-      else rod(b, [u, 0.1, 1.15], [u, 0.1, 2.05], 0.07, hex);
+      if (r() < 0.7) canopy(b, u, 0.1, 1.95, 0.92, 0.4, hex, r() < 0.6 ? 0xe8e2d4 : hex);
+      else {
+        // Folded: loose pleats, a strap round the waist, a wooden finial.
+        lathe(P, b, u, 0.1, 1.0, [[0.05, 0], [0.11, 0.03], [0.125, 0.16], [0.1, 0.34], [0.062, 0.44], [0.085, 0.54], [0.07, 0.8], [0.04, 1.06], [0.016, 1.14]], hex, 1, 16, 0.34);
+        lathe(P, b, u, 0.1, 1.42, [[0.066, 0], [0.07, 0.02], [0.066, 0.04]], 0xe8e2d4, 0.8, 10);
+        lathe(P, b, u, 0.1, 2.13, [[0.012, 0], [0.026, 0.03], [0.02, 0.06], [0.004, 0.08]], DECOR.teak, 1, 7);
+      }
       box(P, b, u - 0.32, u + 0.32, -0.2, 0.42, 0.68, 0.72, DECOR.teak);
       rod(b, [u + 0.12, 0.2, 0.72], [u + 0.12, 0.2, 0.98], 0.035, 0x1d3a24);
       for (const d of [-0.2, -0.06]) rod(b, [u + d, 0.3, 0.72], [u + d, 0.3, 0.86], 0.022, 0xb8c4c8);
@@ -592,12 +700,27 @@ export function balconyDecor(keep, balconies, seed) {
   const WHO = ['stand', 'phone', 'brood', 'brood', 'brood', 'brood', 'drink', 'drink', 'drink', 'smoke', 'smoke', 'smoke', 'smoke', 'old', 'embrace', 'kiss', 'fries', 'parent', 'baby', 'guitar', 'scroll', 'grief', 'dance', 'propose', 'read', 'argue'];
   const PETS = ['catSit', 'catWalk', 'catLoaf', 'catLoaf', 'dog'];
   const NOOK = ['plant', 'tree', 'chairs', 'lounge', 'grill', 'bins', 'bike'];
+  // Shop signs in small tubes of light: a cup, or a ring with sprinkles.
+  for (const b of shops) {
+    if (b.type === 4) {
+      for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; bulb(b, Math.cos(a) * 0.4, 0.3, 2.95 + Math.sin(a) * 0.4, 0xff6aa8, 0.035); }
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; bulb(b, Math.cos(a) * 0.19, 0.3, 2.95 + Math.sin(a) * 0.19, 0xffd0a0, 0.028); }
+    } else if (b.type === 1) {
+      const line = (x0, y0, x1, y1) => { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 0.07)); for (let i = 0; i <= n; i++) bulb(b, x0 + (x1 - x0) * i / n, 0.3, y0 + (y1 - y0) * i / n, 0xffc27a, 0.03); };
+      line(-0.3, 3.05, 0.3, 3.05); line(-0.3, 3.05, -0.22, 2.62); line(0.3, 3.05, 0.22, 2.62); line(-0.22, 2.62, 0.22, 2.62);
+      line(0.3, 2.98, 0.44, 2.92); line(0.44, 2.92, 0.42, 2.8); line(0.42, 2.8, 0.27, 2.76);
+      for (const x of [-0.13, 0.1]) line(x, 3.15, x + 0.04, 3.32);
+    }
+  }
   for (let b of balconies) {
     // A wall lamp by the door, on about one in three.
     if (b.face >= 0 && r() < 0.34) {
       const u = b.width / 2 - 0.5, warm = pick([0xffb060, 0xffc27a, 0xffd9a0]);
-      box(P, b, u - 0.06, u + 0.06, -0.69, -0.6, 1.8, 2.06, DECOR.iron);
-      bulb(b, u, -0.56, 1.93, warm, 0.05);
+      // An iron arm, a bell shade, and the lamp under it.
+      box(P, b, u - 0.035, u + 0.035, -0.69, -0.675, 1.96, 2.1, DECOR.iron);
+      rod(b, [u, -0.68, 2.05], [u, -0.53, 2.07], 0.01, DECOR.iron);
+      lathe(P, b, u, -0.53, 1.92, [[0.1, 0], [0.085, 0.04], [0.045, 0.1], [0.018, 0.15]], DECOR.iron, 1, 12);
+      bulb(b, u, -0.53, 1.92, warm, 0.05);
     }
     // Figures pick from their own numbers, so the props keep their places.
     const v = rng(Math.round(b.at.x * 31 + b.at.y * 57 + b.at.z * 91) + seed * 1009), many = b.face < 0 ? 1.6 : b.width - 1.2;
@@ -614,8 +737,37 @@ export function balconyDecor(keep, balconies, seed) {
       if (k === 'planters') PROPS.planters(b, u, Math.min(1.6, w / n - 0.2));
       else PROPS[k](b, u);
     }
-    // String lights on about a third of balconies, in one of six styles.
-    if (b.face >= 0 && r() < 0.32) strand(b, b.width);
+    // Lights on about two balconies in five.
+    if (b.face >= 0 && r() < 0.4) LIGHTS[pick(HANG)](b, b.width);
+  }
+  // The roof terrace: trees, seats, a canopy of lights, and people at the rail.
+  for (const b of roofs) {
+    const w = b.width, tree = (u, o, k) => {
+      box(P, b, u - 0.45 * k, u + 0.45 * k, o - 0.45 * k, o + 0.45 * k, 0, 0.7 * k, pick([DECOR.pot2, DECOR.wood]));
+      rod(b, [u, o, 0.6 * k], [u + 0.1, o, 2.3 * k], 0.05 * k, DECOR.bark);
+      for (let i = 0; i < 6; i++) { const a = i * 2.4, q = i ? 0.5 * k : 0; ball(b, u + 0.1 + Math.cos(a) * q, o + Math.sin(a) * q, (2.5 + (i % 3) * 0.28) * k, (0.5 + r() * 0.2) * k, leaf()); }
+      // Small lights up the crown of some.
+      if (r() < 0.6) { const c = hues(); for (let i = 0; i < 26; i++) { const a = r() * 6.28, q = 0.85 * k * Math.sqrt(r()); bulb(b, u + 0.1 + Math.cos(a) * q, o + 0.5 * k + r() * 0.4, (2.1 + r() * 1.1) * k, c(i), 0.012, r() * 2); } }
+    };
+    for (let u = -w / 2 + 1; u < w / 2 - 0.5; u += 2.6 + r() * 2) tree(u, 0.1 - r() * 0.5, 0.85 + r() * 0.45);
+    for (const u of [-w * 0.3, w * 0.05, w * 0.33]) PROPS[pick(['lounge', 'chairs', 'parasol', 'parasol', 'grill'])]({ ...b, at: b.at.clone().addScaledVector(b.normal, -1.6) }, u + r() - 0.5);
+    for (let u = -w / 2 + 0.8; u < w / 2 - 1.6; u += 2.2) if (r() < 0.6) PROPS.planters(b, u + 0.6, 1.5);
+    // A timber screen behind them, lit from its top: people stand dark on it.
+    const teak = new Color(0xc98a4c);
+    for (let u = -b.wall / 2; u < b.wall / 2 - 0.1; u += 0.2) {
+      const near_ = 0.75 + 0.25 * Math.cos(u * 1.9), v = near_ * (0.85 + r() * 0.3);
+      for (let k = 0; k < 8; k++) box(B, b, u, u + 0.15, -b.back + 0.1, -b.back + 0.16, k * 0.39, (k + 1) * 0.39, teak, v * (0.05 + 0.3 * Math.pow((k + 1) / 8, 2.2)));
+    }
+    // Poles at the rail carry the strings to the plant room.
+    const n = Math.max(3, Math.round(w / 3.2)), c = hues(), ph = breath(), top = i => 2.9 + (i % 2) * 0.35;
+    for (let i = 0; i <= n; i++) {
+      const u = -w / 2 + 0.4 + (w - 0.8) * i / n;
+      rod(b, [u, 0.5, 0], [u, 0.5, top(i)], 0.03, DECOR.iron);
+      if (i < n) swag(b, [u, 0.5, top(i)], [-w / 2 + 0.4 + (w - 0.8) * (i + 1) / n, 0.5, top(i + 1)], 0.25 + r() * 0.45, 0.34, 0.035, c, ph);
+      swag(b, [u, 0.5, top(i)], [u * 0.6, -b.back, 3.3], 0.3 + r() * 0.4, 0.42, 0.035, c, ph);
+    }
+    const crowd = ['drink', 'drink', 'brood', 'embrace', 'phone', 'smoke', 'party', 'stand', 'argue', 'guitar', 'dance', 'kiss', 'stargazer', 'sax'];
+    for (let i = 0, m = 5 + Math.floor(r() * 5); i < m; i++) folk(b, pick(crowd), (i + 0.5) / m * (w - 2) - w / 2 + 1 + (r() - 0.5), 0.35 - r() * 0.5);
   }
   const make = (T, mat, name) => {
     const g = keep(new BufferGeometry());
@@ -654,7 +806,7 @@ export function balconyDecor(keep, balconies, seed) {
     g.setIndex(F.idx);
     g.computeBoundingSphere();
     // The toy gives the figures' texture; without it the cards stay empty.
-    const m = new Mesh(g, keep(new ShaderMaterial({ vertexShader: FOLK_VS, fragmentShader: FOLK_FS, uniforms: { tFolk: { value: null } }, side: DoubleSide })));
+    const m = new Mesh(g, keep(new ShaderMaterial({ vertexShader: FOLK_VS, fragmentShader: FOLK_FS, uniforms: { tFolk: { value: null } }, side: DoubleSide, transparent: true })));
     m.name = 'folk';
     out.push(m);
   }
@@ -722,20 +874,20 @@ export function surfacePatch(m, kind, y0 = 0) {
           // Dirt gathers along the lower edge of a joint.
           sfWet = max(sfWet, 0.5 * smoothstep(0.82, 1.0, pf.y) * sfNoise(vec3(sfU * 5.0, floor(pc.y) * 3.7, 1.0)));
         }` : ''}
-        diffuseColor.rgb *= ${metal ? '0.9 + 0.2 * sfBlot' : '(0.78 + 0.38 * sfBlot) * (0.9 + 0.2 * sfTone) * (1.0 - 0.22 * sfWet) * (1.0 - 0.55 * max(sfJoint, sfTie))'};
-        ${metal ? '' : 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.02, 0.95, 0.86), sfWet * 0.7);'}`)
+        diffuseColor.rgb *= ${metal ? '0.9 + 0.2 * sfBlot' : '(0.91 + 0.16 * sfBlot) * (0.97 + 0.06 * sfTone) * (1.0 - 0.1 * sfWet) * (1.0 - 0.26 * sfJoint - 0.2 * sfTie)'};
+        ${metal ? '' : 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.01, 0.98, 0.94), sfWet * 0.6);'}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + ${metal ? '(sfRun - 0.5) * 0.3 * sfFine' : '(sfBlot - 0.5) * 0.3 + (sfTone - 0.5) * 0.16 - 0.22 * sfWet'}, 0.04, 1.0);`)
+        roughnessFactor = clamp(roughnessFactor + ${metal ? '(sfRun - 0.5) * 0.3 * sfFine' : '(sfBlot - 0.5) * 0.16 + (sfTone - 0.5) * 0.06 - 0.12 * sfWet'}, 0.04, 1.0);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           // Pits and grain bend the normal: a bump from a height, by screen derivatives.
-          float sfH = (${metal ? 'sfNoise(vec3((vSfP.x + vSfP.z) * 90.0, vSfP.y * 2.0, 0.0)) * 0.3' : 'sfNoise(vSfP * 9.0) + 0.5 * sfNoise(vSfP * 23.0)'}) * sfFine * ${metal ? '0.002' : '0.006'} - 0.012 * max(sfJoint, sfTie);
+          float sfH = (${metal ? 'sfNoise(vec3((vSfP.x + vSfP.z) * 90.0, vSfP.y * 2.0, 0.0)) * 0.3' : 'sfNoise(vSfP * 9.0) + 0.5 * sfNoise(vSfP * 23.0)'}) * sfFine * ${metal ? '0.001' : '0.002'} - 0.004 * max(sfJoint, sfTie);
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dFdx(sfH) * r1 + dFdy(sfH) * r2));
         }`);
   };
-  m.customProgramCacheKey = () => `${prevKey()}|sf2-${kind}`;
+  m.customProgramCacheKey = () => `${prevKey()}|sf3-${kind}`;
   return m;
 }
 
@@ -745,9 +897,10 @@ export function surfacePatch(m, kind, y0 = 0) {
  * @param {(o: any) => any} keep Marks a geometry or material for disposal.
  * @param {string} kind A key of `VAN_TOWERS`.
  * @param {number} seed
+ * @param {{ extra?: number, terrace?: boolean }} [o] Floors to add; a furnished roof.
  */
-export function makeVanTower(keep, kind, seed) {
-  const L = vanLayout(kind, seed), r = rng(seed * 13 + 1), group = new Group();
+export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = {}) {
+  const L = vanLayout(kind, seed, extra), r = rng(seed * 13 + 1), group = new Group(), plans = vanPlans(L, seed);
   const mat = (color, o = {}) => keep(new MeshStandardMaterial({ color: new Color(color), ...o }));
   const M = {
     slab: surfacePatch(mat(VAN_PAINT.slab, { roughness: 0.7 }), 'concrete'),
@@ -811,8 +964,7 @@ export function makeVanTower(keep, kind, seed) {
         slabRun(slabs, f, fl, u0, u1, y, 0.4, 1.8);
         faceBox(rails, f, u0, u1, y + 0.13, y + 1.07, 1.76, 1.8);
         faceBox(metal, f, u0, u1, y + 1.05, y + 1.1, 1.74, 1.82);
-        // Frosted privacy screens close each end; posts carry the rail.
-        for (const u of [u0, u1]) faceBox(screens, f, u - 0.02, u + 0.02, y + 0.13, y + 2.2, 0.4, 1.8);
+        // Posts carry the rail; the ends stay open.
         for (let u = u0 + 0.05; u <= u1 - 0.04; u += Math.max(0.9, (u1 - u0 - 0.1) / Math.ceil((u1 - u0) / 1.4))) faceBox(metal, f, u - 0.025, u + 0.025, y + 0.13, y + 1.08, 1.72, 1.8);
         const mid = (u0 + u1) / 2;
         balconies.push({
@@ -837,11 +989,14 @@ export function makeVanTower(keep, kind, seed) {
     }
   }
   // The roofs: a parapet slab, a plant room, a white frame on top.
+  const roofs = [];
   for (const st of L.stacks) {
     const top = L.podiumH + (st.f0 + st.floors) * FLOOR_H;
     roof.box(st.cx - st.w / 2, top, st.cz - st.d / 2, st.cx + st.w / 2, top + 0.9, st.cz + st.d / 2);
     const pw = st.w * (0.4 + 0.2 * r()), pd = st.d * (0.35 + 0.15 * r());
     roof.box(st.cx - pw / 2, top + 0.9, st.cz - pd / 2, st.cx + pw / 2, top + 4.4, st.cz + pd / 2);
+    // The terrace lies in front of the plant room, on the highest roof.
+    if (!L.stacks.some(o => o !== st && o.f0 + o.floors > st.f0 + st.floors || o !== st && o.f0 + o.floors === st.f0 + st.floors && o.cz > st.cz)) roofs.push({ at: new Vector3(st.cx, top + 0.9, st.cz + st.d / 2 - 0.95), normal: new Vector3(0, 0, 1), width: st.w - 0.6, back: (st.d - pd) / 2 - 1, wall: pw, face: 0 });
     // Louvres round the plant room, and a glass parapet round the roof.
     for (let y = top + 1.4; y < top + 4.2; y += 0.35) metal.box(st.cx - pw / 2 - 0.08, y, st.cz - pd / 2 - 0.08, st.cx + pw / 2 + 0.08, y + 0.12, st.cz + pd / 2 + 0.08);
     for (const [x0, z0, x1, z1] of [[-1, 1, 1, 1], [-1, -1, 1, -1], [-1, -1, -1, 1], [1, -1, 1, 1]]) rails.box(st.cx + x0 * st.w / 2 - 0.02, top + 0.9, st.cz + z0 * st.d / 2 - 0.02, st.cx + x1 * st.w / 2 + 0.02, top + 2.0, st.cz + z1 * st.d / 2 + 0.02);
@@ -870,7 +1025,7 @@ export function makeVanTower(keep, kind, seed) {
   for (const x of [-3.4, 3.4]) plant.box(P.cx + x - 0.5, 0, pz1 + 0.4, P.cx + x + 0.5, 1.1, pz1 + 1.2);
   // Shop fronts: awnings, a lit sign band, a door frame; planters between them.
   for (let x = px0 + 2.5; x < px1 - 2.5; x += 5) {
-    if (Math.abs(x - P.cx) < 6) continue;
+    if (Math.abs(x - P.cx) < 8.5) continue;
     const a = r();
     if (a < 0.5) for (let k = 0; k < 4; k++) awn.box(x - 1.7, 2.75 - k * 0.09, pz1 + k * 0.3, x + 1.7, 2.81 - k * 0.09, pz1 + (k + 1) * 0.3 + 0.02);
     else lamps.box(x - 1.3, 2.95, pz1 + 0.06, x + 1.3, 3.05, pz1 + 0.12);
@@ -896,8 +1051,8 @@ export function makeVanTower(keep, kind, seed) {
     group.add(mesh);
   }
   // Life on the balconies: plants, chairs, bikes, laundry, string lights.
-  for (const m of balconyDecor(keep, balconies, seed)) group.add(m);
-  return { group, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, cols: L.cols, floors: L.floors, materials: M, kind, plans: vanPlans(L, seed) };
+  for (const m of balconyDecor(keep, balconies, seed, plans.shops, terrace ? roofs : [])) group.add(m);
+  return { group, faces: L.faces, balconies, height: L.height, top: L.height + 5.6, podiumH: L.podiumH, cols: L.cols, floors: L.floors, materials: M, kind, plans, cx: L.stacks[0].cx };
 }
 
 /**

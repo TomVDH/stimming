@@ -4,25 +4,68 @@
 // Every tower has a slot in the room book, so every window lives.
 import {
   Group, Mesh, InstancedMesh, InstancedBufferAttribute, PlaneGeometry, MeshStandardMaterial, ShaderMaterial,
-  Matrix4, Quaternion, Vector3, Vector4, Color,
+  Matrix4, Quaternion, Vector3, Vector4, Color, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
 } from 'three';
 import { makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
 import { roomPatch, roomUniforms, slabPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
 import { SKY } from '../shared/sky.js';
+import { TARP } from '../shared/tarp.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
 import { makeMegacity } from '../shared/megacity/city.js';
 
-/** The near towers: kind, place, turn. The first is the hero; the long lens faces it. */
+/** The near towers' places. The first is the hero; turn is the most each one turns. */
 export const NEAR = [
-  { kind: 'point', x: 0, z: -60, turn: 0, seed: 11 },
-  { kind: 'slim', x: -36, z: -150, turn: 0.04, seed: 23 },
-  { kind: 'corner', x: 40, z: -205, turn: -0.03, seed: 37 },
+  { x: 0, z: -60, turn: 0.6, seed: 11 },
+  { x: -42, z: -155, turn: 0.75, seed: 23 },
+  { x: 44, z: -205, turn: 0.75, seed: 37 },
+  { x: 92, z: -140, turn: 0.75, seed: 51 },
 ];
+/**
+ * A near tower's turn on a visit, in radians.
+ * The hero stands square on one visit in three; the others always stand at an angle.
+ */
+export const turnAt = (visit, i) => {
+  const h = k => { const v = Math.sin(visit * 91.7 + i * 47.3 + k * 12.9) * 43758.5453; return v - Math.floor(v); };
+  if (i === 0 && visit % 3 === 0) return 0;
+  return (h(1) < 0.5 ? -1 : 1) * NEAR[i].turn * (0.35 + 0.65 * h(2));
+};
+/** The near towers' kinds on a visit: each visit moves one kind on. */
+export const kindsAt = visit => { const k = Object.keys(VAN_TOWERS); return NEAR.map((_, i) => k[(visit + i) % k.length]); };
+/** The hero's floors: it stands over its neighbours on every visit. */
+export const heroFloors = visit => 46 + (visit * 3) % 7;
+/**
+ * Floors to add to a near tower's own.
+ * The second tower stands at about 60% of the hero in the picture; the others stay lower.
+ */
+const floorsAt = (visit, i, own) => {
+  const hero = heroFloors(visit);
+  return (i === 0 ? hero : i === 1 ? Math.round(hero * 0.7) : Math.min(own, Math.round(hero * 0.5))) - own;
+};
 /** The far field: how deep it runs, and the most towers it holds. */
 export const FIELD = { near: 290, far: 2300, most: 210 };
 /** The far field per tier: near towers shown, far towers shown. */
-export const TIERS = { high: [3, 210], medium: [2, 135], low: [1, 70] };
+export const TIERS = { high: [4, 210], medium: [4, 135], low: [2, 70] };
 
+// Red aircraft lights: all swell and fade on one slow beat.
+const BEACON_VS = /* glsl */`
+attribute float aBeat;
+uniform float uRoomT, uHazeD;
+varying float vK;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = clamp(5200.0 / -mv.z, 5.0, 34.0);
+  // The beat rolls outward, so the far city answers late.
+  float b = 0.5 + 0.5 * sin(uRoomT * 1.05 - aBeat);
+  vK = b * b * b * exp(mv.z * uHazeD * 0.6);
+}`;
+const BEACON_FS = /* glsl */`
+varying float vK;
+void main() {
+  float r = length(gl_PointCoord - 0.5) * 2.0;
+  float a = (1.0 - smoothstep(0.12, 0.22, r)) * 4.0 + 0.35 * pow(max(1.0 - r, 0.0), 2.5);
+  gl_FragColor = vec4(vec3(1.0, 0.05, 0.025) * a * vK, 1.0);
+}`;
 const FAR_VS = /* glsl */`
 attribute vec2 aCell;
 attribute float aGlass, aBay;
@@ -52,6 +95,7 @@ flat varying vec4 vSlot;
 varying vec3 vW, vN;
 ${ROOM_FAR}
 ${SKY}
+${TARP}
 // A soft box: 1 inside lo to hi, eased over e.
 float fBox(vec2 q, vec2 lo, vec2 hi, vec2 e) {
   return smoothstep(lo.x - e.x, lo.x + e.x, q.x) * smoothstep(hi.x + e.x, hi.x - e.x, q.x) * smoothstep(lo.y - e.y, lo.y + e.y, q.y) * smoothstep(hi.y + e.y, hi.y - e.y, q.y);
@@ -99,6 +143,25 @@ void main() {
     c = base * uAmb * (0.7 + 0.3 * n.y) * (1.0 - 0.7 * show * w.a) + room * (bay > 1.5 ? 0.0 : mix(1.0, bay > 0.5 ? 0.5 : 1.0, far)) + uSheen * fres * glass * (1.0 - slab) * 0.5;
     // The room below lights the slab edge from under it.
     c += uSlab * rmFarLight(vCell, vSlot) * slab * 0.35 * step(bay, 1.5);
+    // One tower in six has a run of floors under a scaffold sheet.
+    float wh = rmHash(vSlot.xy * 0.37 + 5.0);
+    if (tower && wh < 0.17) {
+      float a = floor(vSlot.w * (0.1 + 0.5 * fract(wh * 71.0))), b = min(a + 6.0 + floor(11.0 * fract(wh * 171.0)), vSlot.w);
+      float in1 = smoothstep(a - e.y, a + e.y, vCell.y) * smoothstep(b + e.y, b - e.y, vCell.y);
+      vec2 m = vCell * vec2(3.2, 2.9), uv = vec2(vCell.x / 12.0, (vCell.y - a) / (b - a));
+      float grime = tpGrime(uv), thick = tpThick(uv, grime, 3.0, vec2(280.0, 190.0));
+      // The sheet bellies between its ties and creases down from them.
+      vec2 by = fract(m / vec2(2.5, 2.0)), bw = fwidth(m / vec2(2.5, 2.0));
+      float belly = sin(by.x * 3.14159) * sin(by.y * 3.14159), crease = tpNoise(vec2(m.x * 2.6 + tpNoise(m * 0.5) * 3.0, m.y * 0.35 + wh * 90.0));
+      vec2 tb = min(by, 1.0 - by) * vec2(2.5, 2.0);
+      float tube = 1.0 - 0.3 * (1.0 - min(smoothstep(0.03, 0.12 + bw.x * 2.5, tb.x), smoothstep(0.03, 0.12 + bw.y * 2.0, tb.y)));
+      // Work lamps stand behind it here and there.
+      vec2 lc = m / vec2(7.5, 6.0), lq = fract(lc) - 0.5;
+      float lamp = step(0.62, rmHash(floor(lc) + wh * 50.0)) * exp(-dot(lq * vec2(1.5, 1.9), lq * vec2(1.5, 1.9)) * 9.0);
+      vec3 sheet = vec3(0.5, 0.52, 0.5) * (uAmb * (0.55 + 0.5 * crease + 0.25 * belly) + uSheen * 0.25 * crease) * (1.0 - 0.35 * grime) * tube;
+      sheet += TP_TINT * (vec3(1.0, 0.74, 0.42) * lamp * 0.55 + room * 0.12) * thick * tube;
+      c = mix(c, sheet, in1);
+    }
   } else {
     c = uRoof * uAmb;
   }
@@ -148,22 +211,32 @@ export function dressTower(t, U, keep, book, life) {
  * @param {(o: any) => any} keep
  * @param {ReturnType<import('../shared/megacity/near/rooms.js').makeRoomBook>} book
  * @param {ReturnType<import('./life.js').makeLife>} life
- * @param {{ seed?: number, city?: boolean }} [o]
+ * @param {{ seed?: number, city?: boolean, visit?: number, terrace?: boolean }} [o]
  */
-export function makeField(U, keep, book, life, { seed = 604, city: withCity = true } = {}) {
+export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false } = {}) {
   const group = new Group(), r = rng(seed);
   /** @type {{ kind: string, slot: any, faces: any[], balconies: any[], group: Group, near: true }[]} */
   const near = [];
-  for (const n of NEAR) {
-    const t = makeVanTower(keep, n.kind, n.seed);
+  const kinds4 = kindsAt(visit);
+  let shown = NEAR.length;
+  // Builds the next near tower; the page calls it between frames as it loads.
+  const addNear = () => {
+    const i = near.length, n = NEAR[i];
+    if (!n) return null;
+    const spec = VAN_TOWERS[kinds4[i]];
+    const t = makeVanTower(keep, kinds4[i], n.seed + visit * 7, { extra: floorsAt(visit, i, spec.floors + (spec.upper ?? 0)), terrace: !i && terrace });
     const slot = dressTower(t, U, keep, book, life);
     t.group.position.set(n.x, 0, n.z);
-    t.group.rotation.y = n.turn;
+    t.group.rotation.y = turnAt(visit, i);
+    t.group.visible = i < shown;
     group.add(t.group);
     // A tap finds its tower from the mesh it lands on.
-    t.group.traverse(o => { o.userData.tower = near.length; });
-    near.push({ kind: n.kind, slot, faces: t.faces, balconies: t.balconies, group: t.group, near: true, top: t.top, podiumH: t.podiumH });
-  }
+    t.group.traverse(o => { o.userData.tower = i; });
+    const tower = { kind: kinds4[i], slot, faces: t.faces, balconies: t.balconies, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, cx: t.cx };
+    near.push(tower);
+    return tower;
+  };
+  addNear();
 
   /* ---------- the far field ---------- */
   // Towers scatter in clusters with gaps, not in rows.
@@ -171,15 +244,15 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   const spots = [], blob = (x, z) => Math.sin(x * 0.011 + 1.7) * Math.cos(z * 0.008 - 0.4) + 0.6 * Math.sin((x + z) * 0.019);
   const gridAt = (x, z) => 0.5 * Math.sin(x * 0.0045 + 0.8) * Math.cos(z * 0.0031 + 0.3) + 0.25 * Math.sin(z * 0.006);
   for (let tries = 0; tries < 9000 && spots.length < 400; tries++) {
-    // The city wraps the hero: a fan round it, wide enough for every turn of the view.
-    const R = 235 + (FIELD.far - 235) * Math.pow(r(), 1.45), a = (r() * 2 - 1) * 0.96;
+    // One third of a ring round the hero; two turned copies close it.
+    const R = 235 + (FIELD.far - 235) * Math.pow(r(), 1.45), a = (r() * 2 - 1) * 1.03;
     const x = NEAR[0].x + Math.sin(a) * R, z = NEAR[0].z - Math.cos(a) * R;
     // Dense blocks keep towers close; thin blocks leave plazas and parks.
     const dense = blob(x, z), gap = 60 + 44 * (1 - Math.min(1, Math.max(0, dense * 0.5 + 0.5)));
     if (dense < -0.9 && r() < 0.8) continue;
     if (NEAR.some(n => Math.hypot(n.x - x, n.z - z) < 80)) continue;
     if (spots.some(o => Math.hypot(o.x - x, o.z - z) < gap)) continue;
-    spots.push({ x, z, rank: r(), turn: gridAt(x, z) + Math.floor(r() * 4) * Math.PI / 2 + (r() - 0.5) * 0.3 });
+    spots.push({ x, z, rank: r(), turn: gridAt(x, z) + Math.floor(r() * 4) * Math.PI / 2 + (r() - 0.5) * 1.1 });
   }
   // The nearest spots first, then the most the field holds.
   spots.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
@@ -199,20 +272,28 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   /** @type {{ mesh: InstancedMesh, towers: { slot: any, faces: any[], rank: number }[] }[]} */
   const far = [];
   const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(1, 1, 1), UP = new Vector3(0, 1, 0);
+  const beacons = { pos: [], beat: [] };
   for (const [kind, list] of byKind) {
     if (!list.length) continue;
     // The far rank decides who stays on a lower tier.
     list.sort((a, b) => a.rank - b.rank);
     const model = vanTowerFar(keep, kind, 1);
-    const mesh = new InstancedMesh(model.geometry, farMat, list.length);
-    const slots = new Float32Array(list.length * 4), towers = [];
+    const mesh = new InstancedMesh(model.geometry, farMat, list.length * 3);
+    const slots = new Float32Array(list.length * 12), towers = [];
     list.forEach((s, i) => {
       const slot = book.alloc(model.cols, model.floors);
       life.add(slot, windowsOf(model.faces));
-      slots.set([slot.x0, slot.y0, slot.cols, slot.floors], i * 4);
-      M.compose(P.set(s.x, 0, s.z), Q.setFromAxisAngle(UP, s.turn), S);
-      mesh.setMatrixAt(i, M);
-      towers.push({ slot, faces: model.faces, rank: s.rank, at: P.clone() });
+      // The copies share the rooms, so the ring costs no book space.
+      for (let k = 0; k < 3; k++) {
+        const j = i * 3 + k, w = k * Math.PI * 2 / 3, dx = s.x - NEAR[0].x, dz = s.z - NEAR[0].z;
+        slots.set([slot.x0, slot.y0, slot.cols, slot.floors], j * 4);
+        P.set(NEAR[0].x + dx * Math.cos(w) + dz * Math.sin(w), 0, NEAR[0].z - dx * Math.sin(w) + dz * Math.cos(w));
+        M.compose(P, Q.setFromAxisAngle(UP, s.turn + w), S);
+        mesh.setMatrixAt(j, M);
+        towers.push({ slot, faces: model.faces, rank: s.rank, at: P.clone() });
+        // Under half of the towers carry a light.
+        if ((s.rank * 97 + k * 0.37) % 1 < 0.45) { beacons.pos.push(P.x, model.height + 6.5, P.z); beacons.beat.push(Math.hypot(dx, dz) * 0.0016 + s.rank * 0.5); }
+      }
     });
     mesh.geometry.setAttribute('aSlot', new InstancedBufferAttribute(slots, 4));
     mesh.computeBoundingSphere();
@@ -222,10 +303,17 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     far.push({ mesh, towers });
   }
 
+  const lightG = keep(new BufferGeometry());
+  lightG.setAttribute('position', new BufferAttribute(new Float32Array(beacons.pos), 3));
+  lightG.setAttribute('aBeat', new BufferAttribute(new Float32Array(beacons.beat), 1));
+  const lights = new Points(lightG, keep(new ShaderMaterial({ vertexShader: BEACON_VS, fragmentShader: BEACON_FS, uniforms: { uRoomT: U.uRoomT, uHazeD: U.uHazeD }, transparent: true, depthWrite: false, blending: AdditiveBlending })));
+  lights.name = 'beacons';
+  group.add(lights);
+
   /* ---------- the ground and the far city ---------- */
-  const ground = new Mesh(keep(new PlaneGeometry(9000, 9000)), keep(new MeshStandardMaterial({ color: 0x0a0c0f, roughness: 0.95 })));
+  const ground = new Mesh(keep(new PlaneGeometry(14000, 14000)), keep(new MeshStandardMaterial({ color: 0x0a0c0f, roughness: 0.95 })));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.z = -2500;
+  ground.position.z = NEAR[0].z;
   group.add(ground);
   let city = null;
   if (withCity) {
@@ -237,10 +325,39 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     city.u.uWinRows.value = 1;
     city.group.position.z = -500;
     group.add(city.group);
+    // Two turned copies close the horizon behind the viewer.
+    for (const k of [1, 2]) {
+      const pivot = new Group(), copy = city.group.clone();
+      pivot.position.copy(group.position).setZ(NEAR[0].z);
+      pivot.rotation.y = k * Math.PI * 2 / 3;
+      copy.position.z -= NEAR[0].z;
+      pivot.add(copy);
+      group.add(pivot);
+    }
   }
 
   return {
-    group, near, far, city,
+    group, near, far, city, addNear,
+    /**
+     * Keeps the neighbours behind the hero as the view goes round it.
+     * A neighbour crosses over while it is out of the frame.
+     * @param {number} yaw The view's turn, in radians.
+     * @returns {boolean} True when one moved.
+     */
+    face(yaw) {
+      let moved = false;
+      for (let i = 1; i < near.length; i++) {
+        const n = NEAR[i], dx = n.x - NEAR[0].x, dz = n.z - NEAR[0].z, at = near[i].half ?? 0, rel = (Math.atan2(dx, -dz) + yaw) / Math.PI - at;
+        if (Math.abs(rel) < 0.52 && near[i].half !== undefined) continue;
+        const half = at + Math.round(rel), w = half * Math.PI;
+        if (half === near[i].half) continue;
+        near[i].half = half;
+        near[i].group.position.set(NEAR[0].x + dx * Math.cos(w), 0, NEAR[0].z + dz * Math.cos(w));
+        near[i].group.rotation.y = turnAt(visit, i) + w;
+        moved = true;
+      }
+      return moved;
+    },
     /** Every mesh a tap can land on. */
     get pickables() {
       // Glass, and the solid parts that hide it; rail glass lets a tap through.
@@ -252,6 +369,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
      */
     tier(tier) {
       const [nNear, nFar] = TIERS[tier], share = nFar / FIELD.most;
+      shown = nNear;
       near.forEach((t, i) => { t.group.visible = i < nNear; });
       for (const f of far) f.mesh.count = f.towers.filter(t => t.rank < share).length;
     },

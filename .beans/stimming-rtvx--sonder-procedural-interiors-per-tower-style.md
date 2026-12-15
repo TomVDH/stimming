@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T07:57:49Z
-updated_at: 2026-12-15T03:33:01Z
+updated_at: 2026-12-15T04:49:54Z
 parent: stimming-msj1
 ---
 
@@ -31,4 +31,11 @@ After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder
 - [x] 35 rare finds in all (33 more: piano, telescope, aquarium, armour, arcade, hot tub, giraffe, robot, server racks, cat and more), 1 room in 40 holds one
 
 - [x] Realistic floor plans as a sheet (docs/plans/sonder-floorplans-real.svg, vanunits.js), not wired into the toy
-- [ ] Tom reviews the realistic plans; then wire them in
+- [x] Tom reviews the realistic plans; then wire them in
+
+## Round of 2026-12-14
+- [x] Offices, coffee and donut shops, instruments, rarity tiers, lit firs in one living room in fifteen
+- [x] Cloth and slats let light through: spread, hot spot, dye; slats fade to their mean when fine
+- [x] Figures at four times the texture size, dark, with idle motion; smokers draw and lower the hand
+- [x] Hall lights burn behind dark rooms and change over minutes
+- [x] Corner rooms show the city through both panes

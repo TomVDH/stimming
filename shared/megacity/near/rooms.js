@@ -3,7 +3,7 @@
 // One data texture, the room book, holds the state of every window.
 // One texel is one room: R kind, G blind, B curtain, A lamp level.
 // A tower takes one slot: its faces lie side by side, floors run up.
-import { DataTexture, RGBAFormat, UnsignedByteType, FloatType, NearestFilter, LinearMipmapLinearFilter, Box2, Vector2 } from 'three';
+import { CubeTexture, DataTexture, RGBAFormat, UnsignedByteType, FloatType, NearestFilter, LinearMipmapLinearFilter, Box2, Vector2 } from 'three';
 import { FOLK_GLSL } from './folk.js';
 import { makeSets, SET_MAX } from './sets.js';
 
@@ -11,16 +11,20 @@ import { makeSets, SET_MAX } from './sets.js';
  * The glass look, one set for every near tower. Dev rows write here.
  * shine: mirror strength; fuzz: blur of what it mirrors; ghost: the second pane;
  * lean: how far panes tilt; dust: dull spots; city: the mirrored windows' light.
+ * light: the windows' own light.
  * fog: breath and steam on the panes; wave: how far old glass bends the room.
  */
-export const GLASS = { shine: 1, fuzz: 0.28, ghost: 0.35, lean: 1.61, dust: 0.49, city: 1.67, fog: 0.5, wave: 0.25 };
+export const GLASS = { shine: 1, fuzz: 0.12, ghost: 0.2, lean: 1, dust: 0.2, city: 1.2, fog: 0.22, wave: 0.12, light: 1 };
 // One table of sets serves every room.
 const setsU = { tSets: { value: makeSets() } };
-const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] } };
+export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 } };
+/** A second dimmer for the toy's clock: daylight drowns the lamps. */
+export const DIM = { day: 1 };
 /** Copies GLASS into the shader uniforms. Call after a change. */
 export function glassSync() {
   glassU.uGlassA.value = [GLASS.shine, GLASS.fuzz, GLASS.ghost, GLASS.lean];
   glassU.uGlassB.value = [GLASS.dust, GLASS.city, GLASS.fog, GLASS.wave];
+  glassU.uRoomK.value = GLASS.light * DIM.day;
 }
 
 /** The kinds of light in a room. */
@@ -55,10 +59,15 @@ export function makeRoomBook(size = 512) {
   // The figures: an empty texel until a toy gives `makeFolk`'s texture.
   const folkU = { value: new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, RGBAFormat, UnsignedByteType) };
   folkU.value.needsUpdate = true;
+  // The city as a cube map: black until a toy captures it; `envK` turns it on.
+  const black = () => { const t = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, RGBAFormat, UnsignedByteType); t.needsUpdate = true; return t; };
+  const blank = new CubeTexture([black(), black(), black(), black(), black(), black()]);
+  blank.needsUpdate = true;
+  const envU = { value: /** @type {any} */ (blank) }, envK = { value: 0 };
   let x = 0, y = 0, shelf = 0, lo = size, hi = -1, sent = false;
   const region = new Box2(new Vector2(), new Vector2()), to = new Vector2();
   const book = {
-    texture, data, size, dirty: false, plan, tvU, folkU,
+    texture, data, size, dirty: false, plan, tvU, folkU, envU, envK, blank,
     /** The changed rows, lowest and highest; hi below lo when none. */
     get rows() { return [lo, hi]; },
     /**
@@ -166,11 +175,13 @@ export function tvLevel(t, seed) {
 /** The vertex part: the plane's own position and the view ray, in the plane's frame. */
 export const ROOM_VS = /* glsl */`
 varying vec3 vRoomP, vRoomV;
+varying vec2 vRoomA;
 `;
 
 // Shared by the near rooms and the far windows.
 const ROOM_COMMON = /* glsl */`
 uniform sampler2D tRooms;
+uniform float uRoomK;
 uniform float uRoomT, uRoomSize;
 float rmHash(vec2 p) { return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }
 // The TV's light: soft cuts, 1.3 a second, 0.7 to 1.
@@ -208,7 +219,7 @@ vec3 rmTint(float kind, float seed) {
 // The low six bits of red hold the room's shape, not its kind.
 vec4 rmFetch(vec4 slot, float c, float f) {
   vec4 t = texelFetch(tRooms, ivec2(int(slot.x + c), int(slot.y + f)), 0);
-  return vec4(floor(floor(t.r * 255.0 + 0.5) / 64.0), t.gba);
+  return vec4(floor(floor(t.r * 255.0 + 0.5) / 64.0), t.gb, t.a * uRoomK);
 }
 // A room's shape: its place in the room, its width in windows, its depth class.
 vec3 rmShape(vec4 slot, float c, float f) {
@@ -231,11 +242,14 @@ uniform sampler2D tTv;
 // The face's compass turn: quarter turns of its outward normal from +z.
 uniform float uRoomTurn;
 uniform sampler2D tSets;
+uniform samplerCube tEnv;
+uniform float uEnvK;
 uniform vec4 uGlassA;
 uniform vec4 uGlassB;
 ${ROOM_COMMON}
 ${FOLK_GLSL}
 varying vec3 vRoomP, vRoomV;
+varying vec2 vRoomA;
 // A box: 1 inside the rectangle lo to hi.
 float rmBox(vec2 p, vec2 lo, vec2 hi) { return step(lo.x, p.x) * step(p.x, hi.x) * step(lo.y, p.y) * step(p.y, hi.y); }
 float rmDisc(vec2 p, vec2 c, float r) { return step(length(p - c), r); }
@@ -453,7 +467,7 @@ vec2 rmFixShape(vec2 g, float fx, float ceilDrop) {
   return vec2(rmBox(g, vec2(-0.08, -0.02), vec2(0.08, 0.04)), max(step(abs(g.x + g.y * 0.4), 0.012) * step(-0.3, g.y) * step(g.y, 0.0), 0.0));
 }
 // Furniture: boxes and balls in the room's box, built per pixel.
-#define RM_NB 22
+#define RM_NB 30
 vec3 rmB0[RM_NB];
 vec3 rmB1[RM_NB];
 float rmBM[RM_NB];
@@ -466,6 +480,14 @@ float rmX0, rmX1, rmZ0, rmF, rmCeil;
 vec3 rmDr;
 // How much a figure by the glass shades the cloth in front of it.
 float rmShade;
+// One pixel in metres at the glass: a long lens keeps edges sharp.
+float rmPx;
+// The lamp's light on the back of the cloth: spread, and straight through.
+vec2 rmHot;
+// The view ray, for rooms that repeat their furniture.
+vec3 rmP, rmV;
+// The shop: 0 grocer, 1 cafe, 2 clothes, 3 flowers, 4 donuts.
+float rmShop;
 // A disco ball: its centre, and 1 when the room has one.
 vec4 rmDisco;
 // How far glass runs along the left and right walls.
@@ -485,55 +507,32 @@ void rmBx(float x0, float x1, float y0, float y1, float z0, float z1, float m) {
   rmNB++;
 }
 // A piece against a side wall, a to b metres out from it.
-void rmSide(float s, float a, float b, float y0, float y1, float z0, float z1, float m) {
-  if (s < 0.0) rmBx(rmX0 + a, rmX0 + b, y0, y1, z0, z1, m);
-  else rmBx(rmX1 - b, rmX1 - a, y0, y1, z0, z1, m);
-}
 void rmBall(vec3 c, float r, float m) { if (rmNS < 6) { rmS[rmNS] = vec4(c, r); rmSM[rmNS] = m; rmNS++; } }
 // A colour round the hue wheel.
 vec3 rmHue(float h) { return 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67))); }
-// A statue of a unicorn in diamond, on a stone plinth; it faces along x by s.
-void rmUnicorn(float ux, float uz, float s) {
-  rmBx(ux - 0.65, ux + 0.65, 0.0, 0.4, uz - 0.32, uz + 0.32, 8.0);
-  rmBx(ux - s * 0.45, ux + s * 0.35, 0.95, 1.35, uz - 0.16, uz + 0.16, 11.0);
-  for (int k = 0; k < 4; k++) {
-    float lx = k < 2 ? 0.23 : -0.35, lz = mod(float(k), 2.0) < 0.5 ? 0.1 : -0.1;
-    rmBx(ux + s * (lx - 0.05), ux + s * (lx + 0.05), 0.4, 0.97, uz + lz - 0.05, uz + lz + 0.05, 11.0);
-  }
-  rmBx(ux + s * 0.25, ux + s * 0.45, 1.25, 1.7, uz - 0.1, uz + 0.1, 11.0);
-  rmBx(ux + s * 0.3, ux + s * 0.68, 1.6, 1.82, uz - 0.09, uz + 0.09, 11.0);
-  rmBx(ux + s * 0.5, ux + s * 0.54, 1.82, 2.14, uz - 0.02, uz + 0.02, 11.0);
-  rmBx(ux - s * 0.55, ux - s * 0.45, 0.85, 1.3, uz - 0.04, uz + 0.04, 11.0);
-}
-// A box by its foot centre: half widths hx and hz, height hy.
-void rmBc(float x, float y, float z, float hx, float hy, float hz, float m) {
-  rmBx(x - hx, x + hx, y, y + hy, z - hz, z + hz, m);
-}
-void rmSofa(float s, float zc, float L) {
-  float a = zc - L * 0.5, b = zc + L * 0.5;
-  rmSide(s, 0.0, 0.9, 0.0, 0.42, a, b, 0.0);
-  rmSide(s, 0.0, 0.24, 0.42, 0.85, a, b, 0.0);
-  rmSide(s, 0.0, 0.9, 0.42, 0.62, a, a + 0.2, 0.0);
-  rmSide(s, 0.0, 0.9, 0.42, 0.62, b - 0.2, b, 0.0);
-}
 // The sets this room asks for: where each stands, and its row.
-vec4 rmQ[6];
+vec4 rmQ[8];
 int rmQN;
-void rmAsk(vec3 at, float row) { if (rmQN < 6) { rmQ[rmQN] = vec4(at, row); rmQN++; } }
+void rmAsk(vec3 at, float row) { if (rmQN < 8) { rmQ[rmQN] = vec4(at, row); rmQN++; } }
+// A set on a side wall, s -1 left or 1 right; it faces into the room.
+void rmWall(float s, float z, float row) { rmAsk(vec3(s < 0.0 ? rmX0 : rmX1, 0.0, z), s < 0.0 ? row : row + 200.0); }
 // Puts every asked set in the room, in one loop.
+// A row past 200 is mirrored.
 void rmPlace() {
   float W = rmX1 - rmX0;
-  for (int q = 0; q < 6; q++) {
+  for (int q = 0; q < 8; q++) {
     if (q >= rmQN) break;
     vec4 a = rmQ[q];
+    float mir = a.w > 199.0 ? -1.0 : 1.0;
+    a.w = mod(a.w, 200.0);
     for (int i = 0; i < ${SET_MAX}; i++) {
       vec4 m = texelFetch(tSets, ivec2(i * 3 + 1, int(a.w + 0.5)), 0);
       if (m.z < -0.5) break;
       vec4 b = texelFetch(tSets, ivec2(i * 3, int(a.w + 0.5)), 0);
       vec2 f = texelFetch(tSets, ivec2(i * 3 + 2, int(a.w + 0.5)), 0).xy * W;
       float z = m.w < 0.5 ? a.z : m.w < 1.5 ? rmZ0 : 0.0;
-      if (m.z > 99.0) rmBall(vec3(a.x + b.x + f.x, rmF + a.y + b.z, z + m.x), b.y, m.z - 100.0);
-      else rmBx(a.x + b.x + f.x, a.x + b.y + f.y, a.y + b.z, a.y + b.w, z + m.x, z + m.y, m.z);
+      if (m.z > 99.0) rmBall(vec3(a.x + mir * (b.x + f.x), rmF + a.y + b.z, z + m.x), b.y, m.z - 100.0);
+      else rmBx(a.x + mir * (b.x + f.x), a.x + mir * (b.y + f.y), a.y + b.z, a.y + b.w, z + m.x, z + m.y, m.z);
     }
   }
 }
@@ -541,6 +540,21 @@ void rmPlace() {
 void rmSlot(vec3 at, float shelf, float seed) {
   float h = rmHash(vec2(seed, 100.0 + shelf));
   if (h < 0.82) rmAsk(at, shelf * 8.0 + floor(h / 0.82 * 8.0));
+}
+// An open office: rows of desks over the whole floor.
+// Each row takes only the two desks the ray passes.
+void rmOffice(float seed) {
+  for (int r = 0; r < 3; r++) {
+    float z = -2.3 - 3.1 * float(r), x = rmP.x + rmV.x * (z - rmP.z) / rmV.z, c0 = floor(x / 1.9);
+    for (int k = 0; k < 2; k++) {
+      float c = c0 + (k == 0 ? 0.0 : fract(x / 1.9) > 0.5 ? 1.0 : -1.0), m = (c + 0.5) * 1.9, h = rmHash(vec2(c + 31.0 * float(r), seed));
+      // Every sixth place is an aisle.
+      if (m < rmX0 + 1.0 || m > rmX1 - 1.0 || mod(c, 6.0) > 4.5) continue;
+      rmAsk(vec3(m, 0.0, z), (h < 0.3 ? 73.0 : 72.0) + (h > 0.6 ? 200.0 : 0.0));
+    }
+  }
+  // Low cupboards and a glazed meeting room along the back.
+  rmAsk(vec3((rmX0 + rmX1) * 0.5, 0.0, 0.0), 74.0);
 }
 // Lays out a room's furniture by its use, kind and seed.
 // Materials: 0 fabric, 1 wood, 2 leaves, 3 black, 4 linen, 5 TV, 6 monitor, 7 pot, 8 stone, 9 books.
@@ -552,8 +566,8 @@ void rmFurnish(float kind, float seed, float depth) {
   rmNB = 0; rmNS = 0; rmTvA = vec4(0.0); rmDisco = vec4(0.0); rmDr = vec3(0.0); rmQN = 0;
   // The street level: a lobby, an office, or one of four shops.
   if (rmUse < 0.5 || rmUse > 5.5) {
-    float shop = rmHash(vec2(seed, 110.0));
-    rmAsk(vec3((rmX0 + rmX1) * 0.5, 0.0, 0.0), rmUse > 6.5 ? 66.0 : rmUse > 5.5 ? 65.0 : shop < 0.3 ? 67.0 : shop < 0.6 ? 68.0 : shop < 0.8 ? 69.0 : 70.0);
+    if (rmUse > 6.5) { rmOffice(seed); return; }
+    rmAsk(vec3((rmX0 + rmX1) * 0.5, 0.0, 0.0), rmUse > 5.5 ? 65.0 : 67.0 + rmShop);
     return;
   }
   float W = rmX1 - rmX0, cx = (rmX0 + rmX1) * 0.5;
@@ -576,8 +590,8 @@ void rmFurnish(float kind, float seed, float depth) {
     // An open leaf stands square to the wall.
     if (dw < 1.0 && rmDr.z > 1.5) rmBx(s < 0.0 ? rmDr.x - 0.04 : rmDr.y, s < 0.0 ? rmDr.x : rmDr.y + 0.04, 0.0, 2.03, rmZ0, rmZ0 + 0.85, 4.0);
   }
-  // Rare finds: about one room in seventy has a disco ball, one in eighty a unicorn.
-  bool unicorn = rmUse < 1.5 && kind < 1.5 && W > 2.4 && depth > 3.2 && rmHash(vec2(seed, 90.0)) < 0.0125;
+  // Rare finds: one room in seventy has a disco ball, one in 800 a unicorn.
+  bool unicorn = rmUse < 1.5 && kind < 1.5 && W > 2.4 && depth > 3.2 && rmHash(vec2(seed, 90.0)) < 0.0012;
   // One room in forty has one of 33 odd finds; the unicorn room keeps its own.
   bool find = rmUse < 1.5 && kind < 1.5 && W > 2.4 && depth > 3.2 && !unicorn && rmHash(vec2(seed, 92.0)) < 0.025;
   float findId = min(floor(rmHash(vec2(seed, 93.0)) * 33.0), 32.0);
@@ -589,98 +603,51 @@ void rmFurnish(float kind, float seed, float depth) {
   }
   if (unicorn) {
     // A living room built round the statue, by the glass where it shows.
-    rmSofa(s, zc, L);
-    rmBx(cx - 0.3, cx + 0.3, 0.0, 0.4, zc - 0.45, zc + 0.45, 1.0);
-    rmUnicorn(cx - s * min(W * 0.25, 0.6), -1.25, s);
+    rmWall(s, zc, 75.0);
+    rmAsk(vec3(cx, 0.0, zc), 76.0);
+    rmAsk(vec3(cx - s * min(W * 0.25, 0.6), 0.0, -1.25), s > 0.0 ? 89.0 : 289.0);
   } else if (find) {
     rmAsk(vec3(cx, 0.0, clamp(-depth * 0.5, -2.2, -1.5)), 32.0 + findId);
   } else if (kind > 2.5) {
     // A TV room: the screen on one wall, the sofa facing it.
     if (W > 2.5 && walls) {
-      rmSide(s, 0.0, 0.42, 0.0, 0.45, zc - 0.9, zc + 0.9, 1.0);
-      rmSide(s, 0.06, 0.1, 0.75, 1.45, zc - 0.62, zc + 0.62, 5.0);
+      rmWall(s, zc, 77.0);
       rmTvA = vec4(zc, 0.75, s, 1.0);
-      rmSofa(-s, zc, L);
-      rmBx(cx - 0.3, cx + 0.3, 0.0, 0.4, zc - 0.45, zc + 0.45, 1.0);
+      rmWall(-s, zc, 75.0);
+      rmAsk(vec3(cx, 0.0, zc), 76.0);
     } else {
       // A narrow room: the screen on the back wall.
-      rmBx(cx - 0.8, cx + 0.8, 0.0, 0.45, rmZ0, rmZ0 + 0.42, 1.0);
-      rmBx(cx - 0.62, cx + 0.62, 0.75, 1.45, rmZ0 + 0.06, rmZ0 + 0.1, 5.0);
+      rmAsk(vec3(cx, 0.0, 0.0), 78.0);
       rmTvA = vec4(cx, 0.75, 0.0, 1.0);
-      rmBx(cx - 0.9, cx + 0.9, 0.0, 0.42, rmZ0 + 2.2, rmZ0 + 3.1, 0.0);
-      rmBx(cx - 0.9, cx + 0.9, 0.42, 0.85, rmZ0 + 2.86, rmZ0 + 3.1, 0.0);
     }
   } else if (kind > 1.5) {
     // A kitchen: a counter and cupboards on the back wall, a fridge, an island.
-    float body = hs < 0.5 ? 4.0 : 1.0;
-    rmBx(rmX0, rmX1 - 0.75, 0.0, 0.88, rmZ0, rmZ0 + 0.62, body);
-    rmBx(rmX0, rmX1 - 0.75, 0.88, 0.92, rmZ0, rmZ0 + 0.64, 8.0);
-    rmBx(rmX0, rmX1 - 0.75, 1.45, 2.1, rmZ0, rmZ0 + 0.35, body);
-    rmBx(rmX1 - 0.72, rmX1, 0.0, 2.0, rmZ0, rmZ0 + 0.7, 8.0);
-    if (depth > 4.2 && W > 2.2) {
-      float iw = min(1.1, W * 0.5 - 0.8);
-      rmBx(cx - iw, cx + iw, 0.0, 0.92, rmZ0 + 1.7, rmZ0 + 2.6, body);
-      rmBx(cx - iw - 0.05, cx + iw + 0.05, 0.92, 0.96, rmZ0 + 1.65, rmZ0 + 2.65, 8.0);
-      rmBx(cx - iw * 0.6 - 0.18, cx - iw * 0.6 + 0.18, 0.6, 0.66, rmZ0 + 2.8, rmZ0 + 3.15, 3.0);
-      rmBx(cx + iw * 0.6 - 0.18, cx + iw * 0.6 + 0.18, 0.6, 0.66, rmZ0 + 2.8, rmZ0 + 3.15, 3.0);
-    }
+    float body = hs < 0.5 ? 1.0 : 0.0;
+    rmAsk(vec3(cx, 0.0, 0.0), 79.0 + body);
+    if (depth > 4.2 && W > 3.0) rmAsk(vec3(cx, 0.0, 0.0), 81.0 + body);
   } else if (hs < 0.32) {
-    // A bedroom: the bed's head on a side wall, a stand each side, one lit.
-    float bw = min(1.6, depth - 1.6), bl = min(2.05, W - 0.8), bz = clamp(zc, rmZ0 + bw * 0.5 + 0.5, -bw * 0.5 - 0.7);
-    rmSide(s, 0.0, bl, 0.0, 0.32, bz - bw * 0.5, bz + bw * 0.5, 1.0);
-    rmSide(s, 0.55, bl - 0.02, 0.32, 0.56, bz - bw * 0.5 - 0.02, bz + bw * 0.5 + 0.02, 0.0);
-    rmSide(s, 0.0, 0.08, 0.0, 1.1, bz - bw * 0.5, bz + bw * 0.5, 1.0);
-    rmSide(s, 0.12, 0.5, 0.32, 0.5, bz - bw * 0.5 + 0.08, bz - 0.04, 4.0);
-    rmSide(s, 0.12, 0.5, 0.32, 0.5, bz + 0.04, bz + bw * 0.5 - 0.08, 4.0);
-    rmSide(s, 0.0, 0.4, 0.0, 0.5, bz + bw * 0.5 + 0.05, bz + bw * 0.5 + 0.45, 1.0);
-    rmSide(s, 0.12, 0.28, 0.6, 0.8, bz + bw * 0.5 + 0.17, bz + bw * 0.5 + 0.33, 28.0);
+    // A bedroom: the bed's head on a side wall, a stand with a lamp.
+    float bz = clamp(zc, rmZ0 + 1.3, -1.5);
+    rmWall(s, bz, 83.0);
     if (walls && W > 3.0) rmSlot(vec3(s < 0.0 ? rmX1 - 0.28 : rmX0 + 0.28, 0.0, clamp(bz + 0.5, rmZ0 + 1.6, -1.3)), 3.0, seed);
   } else if (hs < 0.56) {
     // A living room: a sofa, an armchair by the glass, a low table, books.
-    rmSofa(s, zc, L);
-    if (walls) {
-      rmSide(-s, 0.0, 0.8, 0.0, 0.42, -1.8, -1.0, 0.0);
-      rmSide(-s, 0.0, 0.22, 0.42, 0.92, -1.8, -1.0, 0.0);
-    }
-    rmBx(cx - 0.3, cx + 0.3, 0.0, 0.4, zc - 0.45, zc + 0.45, 1.0);
+    rmWall(s, zc, 75.0);
+    if (walls) rmWall(-s, -1.4, 84.0);
+    rmAsk(vec3(cx, 0.0, zc), 76.0);
     rmSlot(vec3(cx, 0.4, zc), 2.0, seed);
-    if (W > 4.2 && rmHash(vec2(seed, 64.0)) < 0.6) rmSide(s, 0.3, 1.3, 0.0, 1.9, rmZ0, rmZ0 + 0.32, 9.0);
+    if (W > 4.2 && rmHash(vec2(seed, 64.0)) < 0.6) rmWall(s, 0.0, 85.0);
   } else if (hs < 0.74) {
     // A dining room: a table and four chairs.
-    float tw = min(0.8, W * 0.5 - 0.7);
+    rmAsk(vec3(cx, 0.0, zc), 86.0);
     rmSlot(vec3(cx, 0.76, zc), 2.0, seed);
-    rmBx(cx - tw, cx + tw, 0.72, 0.76, zc - 0.5, zc + 0.5, 1.0);
-    rmBx(cx - 0.06, cx + 0.06, 0.0, 0.72, zc - 0.3, zc + 0.3, 1.0);
-    for (int k = 0; k < 2; k++) {
-      float x = cx + (float(k) - 0.5) * tw;
-      rmBx(x - 0.2, x + 0.2, 0.0, 0.46, zc - 0.95, zc - 0.55, 1.0);
-      rmBx(x - 0.2, x + 0.2, 0.46, 0.95, zc - 0.95, zc - 0.9, 1.0);
-      rmBx(x - 0.2, x + 0.2, 0.0, 0.46, zc + 0.55, zc + 0.95, 1.0);
-      rmBx(x - 0.2, x + 0.2, 0.46, 0.95, zc + 0.9, zc + 0.95, 1.0);
-    }
   } else if (hs < 0.86 || !walls) {
     // A study: a desk with a lit screen on a side wall, a chair, books.
-    rmSide(s, 0.0, 0.65, 0.72, 0.76, zc - 0.7, zc + 0.7, 1.0);
-    rmSide(s, 0.0, 0.65, 0.0, 0.72, zc - 0.7, zc - 0.66, 1.0);
-    rmSide(s, 0.0, 0.65, 0.0, 0.72, zc + 0.66, zc + 0.7, 1.0);
-    rmSide(s, 0.1, 0.14, 0.95, 1.35, zc - 0.3, zc + 0.3, 6.0);
-    rmSide(s, 0.85, 1.3, 0.44, 0.5, zc - 0.22, zc + 0.22, 3.0);
-    rmSide(s, 1.26, 1.3, 0.5, 1.0, zc - 0.22, zc + 0.22, 3.0);
-    rmSide(s, 0.05, 1.0, 0.0, 1.9, rmZ0, rmZ0 + 0.32, 9.0);
+    rmWall(s, zc, 87.0);
+    rmWall(s, 0.0, 85.0);
   } else {
     // A computer desk: two screens, a tower with RGB light, an office chair.
-    float dl = 0.8;
-    rmSide(s, 0.0, 0.75, 0.72, 0.76, zc - dl, zc + dl, 3.0);
-    rmSide(s, 0.0, 0.75, 0.0, 0.72, zc - dl, zc - dl + 0.04, 3.0);
-    rmSide(s, 0.0, 0.75, 0.0, 0.72, zc + dl - 0.04, zc + dl, 3.0);
-    rmSide(s, 0.12, 0.15, 0.9, 1.3, zc - 0.62, zc - 0.02, 6.0);
-    rmSide(s, 0.12, 0.15, 0.9, 1.3, zc + 0.02, zc + 0.62, 6.0);
-    rmSide(s, 0.05, 0.5, 0.0, 0.48, zc + dl - 0.3, zc + dl - 0.08, 3.0);
-    rmSide(s, 0.5, 0.52, 0.04, 0.44, zc + dl - 0.28, zc + dl - 0.1, 10.0);
-    rmSide(s, 0.0, 0.02, 0.7, 0.72, zc - dl, zc + dl, 10.0);
-    rmSide(s, 0.85, 1.35, 0.46, 0.54, zc - 0.25, zc + 0.25, 3.0);
-    rmSide(s, 1.3, 1.36, 0.54, 1.25, zc - 0.22, zc + 0.22, 3.0);
-    rmSide(s, 1.06, 1.14, 0.0, 0.46, zc - 0.04, zc + 0.04, 3.0);
+    rmWall(s, zc, 88.0);
   }
   // Two slots every room has: one by the window, one in the far back corner.
   if (unicorn || find) return;
@@ -689,6 +656,12 @@ void rmFurnish(float kind, float seed, float depth) {
 }
 // The space behind an open doorway: a kitchen, a bathroom or a hall.
 // q: the point in the doorway; d: the ray.
+// The light in the room behind: it comes and goes on its own, over minutes.
+// Behind a dark room it burns about two times in five.
+float rmHall(float seed, float on) {
+  float h = rmHash(vec2(seed, 81.0)), w = sin(uRoomT * (0.012 + 0.02 * fract(h * 37.0)) + h * 6.2832);
+  return smoothstep(0.0, 0.03, w + mix(-0.3, 0.25, step(0.02, on)));
+}
 vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
   vec3 lo = vec3(rmDr.x - 0.9, rmF, rmZ0 - 2.3), hi = vec3(rmDr.y + 0.9, rmF + 2.5, rmZ0);
   vec3 tx = (mix(lo, hi, step(0.0, d)) - q) / d;
@@ -697,7 +670,7 @@ vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
   vec3 h = q + d * t, n = t == tx.x ? vec3(-sign(d.x), 0.0, 0.0) : t == tx.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, 1.0);
   bool kitchen = rmUse < 1.5 || rmUse > 3.5, bath = rmUse > 1.5 && rmUse < 2.5 && rmHash(vec2(seed, 82.0)) < 0.5;
   vec3 alb = n.y > 0.5 ? vec3(0.3, 0.21, 0.14) : vec3(0.62, 0.6, 0.55), glow = vec3(0.0);
-  float y = h.y - rmF, x = h.x - (lo.x + hi.x) * 0.5, lit = step(rmHash(vec2(seed, 81.0)), on > 0.02 ? 0.6 : 0.2);
+  float y = h.y - rmF, x = h.x - (lo.x + hi.x) * 0.5, lit = rmHall(seed, on);
   if (bath) {
     // Tiles, a basin, a mirror with a light over it.
     vec2 g = abs(fract((abs(n.x) > 0.5 ? h.zy : n.y > 0.5 ? h.xz : h.xy) / 0.2) - 0.5);
@@ -729,21 +702,24 @@ vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
   vec3 lamp = rmKelvin(1.0 + floor(rmHash(vec2(seed, 84.0)) * 4.0)) * 0.75;
   // An unlit hall takes only what spills through the doorway.
   vec3 spill = tint * on * 0.3 * exp((h.z - rmZ0) * 0.9) + vec3(0.008, 0.009, 0.012);
-  return (alb * (lamp * k * lit + spill) + glow) * mix(0.25, 1.0, max(on, lit * 0.6));
+  return (alb * (lamp * k * lit + spill) + glow) * mix(0.25, 1.0, max(on, lit * 0.9));
 }
 // Who is home: a scene by the room's use, or -1.
-const int rmLiv[24] = int[24](0, 1, 28, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 24, 26, 27, 28, 30, 31);
-const int rmBed[8] = int[8](9, 14, 28, 27, 1, 8, 17, 13);
+// Three tiers: 78 in 100 are everyday, 19 uncommon, 3 rare.
+const int rmLiv[32] = int[32](0, 1, 28, 3, 26, 27, 36, 18, 4, 5, 10, 28,  6, 8, 9, 11, 12, 13, 14, 17, 19, 30, 32, 38,  16, 24, 31, 33, 34, 35, 37, 39);
+const int rmBed[16] = int[16](28, 27, 1, 17, 14, 28, 27, 0,  9, 8, 13, 39,  35, 33, 32, 16);
 const int rmKit[8] = int[8](3, 1, 25, 8, 10, 27, 0, 11);
 const int rmOut[8] = int[8](0, 1, 0, 3, 10, 4, 28, 1);
 float rmWho(float seed) {
-  float h = rmHash(vec2(seed, 95.0)), k = rmHash(vec2(seed, 96.0)), most = rmUse < 0.5 || rmUse > 5.5 ? 0.6 : 0.36;
-  if (h > most) return -1.0;
-  if (rmUse < 0.5 || rmUse > 5.5) return float(rmOut[int(k * 7.99)]);
-  if (rmUse < 1.5) return float(rmLiv[int(k * 23.99)]);
-  if (rmUse < 2.5) return float(rmBed[int(k * 7.99)]);
-  if (rmUse > 3.5 && rmUse < 4.5) return k < 0.6 ? 15.0 : k < 0.8 ? 31.0 : 11.0;
-  return float(rmKit[int(k * 7.99)]);
+  float h = rmHash(vec2(seed, 95.0)), k = rmHash(vec2(seed, 96.0)) * 0.999, tier = rmHash(vec2(seed, 94.0));
+  // One living room in fifteen has a lit fir.
+  if (rmUse > 0.5 && rmUse < 1.5 && rmHash(vec2(seed, 94.5)) < 0.066) return 40.0;
+  if (h > (rmUse < 0.5 || rmUse > 5.5 ? 0.6 : 0.44)) return -1.0;
+  if (rmUse < 0.5 || rmUse > 5.5) return float(rmOut[int(k * 8.0)]);
+  if (rmUse < 1.5) return float(rmLiv[tier < 0.78 ? int(k * 12.0) : tier < 0.97 ? 12 + int(k * 12.0) : 24 + int(k * 8.0)]);
+  if (rmUse < 2.5) return float(rmBed[tier < 0.78 ? int(k * 8.0) : tier < 0.97 ? 8 + int(k * 4.0) : 12 + int(k * 4.0)]);
+  if (rmUse > 3.5 && rmUse < 4.5) return k < 0.7 ? 15.0 : k < 0.9 ? 11.0 : 31.0;
+  return float(rmKit[int(k * 8.0)]);
 }
 // The channel a TV shows: eight in one texture, four across, two down.
 // Each set changes channel now and then, at its own time.
@@ -760,7 +736,13 @@ vec2 rmTvUv(float seed, vec2 cell, vec2 uv) {
   return cell + clamp(o + uv * z, 0.02, 0.98) * vec2(0.25, 0.5);
 }
 // A furniture colour at q; f picks the room's fabric.
+// Books: rows of spines in many colours.
+vec3 rmBooks(vec3 q) {
+  float row = floor((q.y - rmF) / 0.38), fy = fract((q.y - rmF) / 0.38), bk = floor((q.x - rmX0) / 0.06), hb = rmHash(vec2(bk, row));
+  return fy > 0.1 && fy < 0.35 + 0.55 * hb && hb > 0.15 ? rmMat(5.0 + hb * 0.9, 0.0) : vec3(0.25, 0.16, 0.09);
+}
 vec3 rmFurn(float m, vec3 q, float f, float seed) {
+  if (m > 8.5 && m < 9.5) return rmBooks(q);
   if (m < 0.5) return rmMat(0.0, f);
   if (m < 1.5) return vec3(0.3, 0.19, 0.11) * (0.8 + 0.3 * rmHash(vec2(seed, 70.0)));
   if (m < 2.5) return vec3(0.09, 0.22, 0.06) * (0.6 + 0.8 * rmHash(floor(vec2(q.x - rmX0, q.y) * 14.0) + floor(q.z * 14.0)));
@@ -791,9 +773,7 @@ vec3 rmFurn(float m, vec3 q, float f, float seed) {
   if (m < 28.5) return vec3(0.9, 0.8, 0.5);
   if (m < 29.5) return rmHue(rmHash(floor(q.xz * 7.0))) * 0.7;
   if (m < 30.5) return vec3(0.7, 0.4, 0.15);
-  // Books: rows of spines in many colours.
-  float row = floor((q.y - rmF) / 0.38), fy = fract((q.y - rmF) / 0.38), bk = floor((q.x - rmX0) / 0.06), hb = rmHash(vec2(bk, row));
-  return fy > 0.1 && fy < 0.35 + 0.55 * hb && hb > 0.15 ? rmMat(5.0 + hb * 0.9, 0.0) : vec3(0.25, 0.16, 0.09);
+  return vec3(0.3);
 }
 // Soft shadow under and beside furniture: 1 in the open.
 float rmContact(vec3 q, int skip) {
@@ -816,6 +796,13 @@ vec2 rmDir(float r) {
 // x0, x1, depth: the room's box in this face's frame, glass at z 0.
 // gs: how far glass runs along its left and right walls.
 // Every face sees the room in one frame of its own: its longest glass is its front.
+// A face's ray in the world: the face's side, then the tower's own turn.
+vec3 rmToWorld(vec3 r) {
+  float an = uRoomTurn * 1.5707963, ca = cos(an), sa = sin(an);
+  vec3 w = vec3(r.z * sa + r.x * ca, r.y, r.z * ca - r.x * sa);
+  w.xz = vec2(w.x * vRoomA.x - w.z * vRoomA.y, w.x * vRoomA.y + w.z * vRoomA.x);
+  return w;
+}
 vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room, float seed, float depth, vec2 gs, float pitch, float faceW) {
   float kind = room.x, level = kind > 0.5 ? room.w : 0.0;
   // Glass round the room, by turn from this face: front, right, back, left.
@@ -855,6 +842,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
   // A kitchen stays a kitchen under any light; a TV belongs to a living room.
   float fk = rmUse > 2.5 && rmUse < 3.5 ? 2.0 : rmUse < 1.5 && (kind > 2.5 || kind < 0.5 && rmHash(vec2(seed, 72.0)) < 0.2) ? 3.0 : 1.0;
   rmShade = 0.0;
+  rmP = p; rmV = d;
   rmFurnish(fk, seed, depth);
   rmPlace();
   // The nearest piece of furniture in front of the walls.
@@ -897,6 +885,9 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     : fix < 16.5 ? vec3(cx, ceilY - 0.4, -depth + 0.25)
     : fix < 17.5 ? vec3(lx, floorY + 1.85, -depth + 0.4)
     : vec3(cx, floorY + 1.5, -depth + 0.1);
+  vec3 toL = L - p;
+  float farL = dot(toL, toL);
+  rmHot = vec2(1.9 / (1.0 + farL * 0.16), pow(max(dot(d, toL * inversesqrt(farL)), 0.0), 90.0));
   // The fixture's colour: the room's lamp, or its own for grow lights, neon and fairy lights.
   vec3 tint = rmTint(kind > 2.5 ? 1.0 : kind, seed) * (0.55 + 0.45 * rmHash(vec2(seed, 21.7)));
   if (fix > 16.5 && fix < 17.5) tint = vec3(0.85, 0.25, 0.9);
@@ -977,11 +968,23 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     ao = rmAo(q.xy, lo.xy, hi.xy) * rmContact(q, -1);
     // The back wall: a doorway to the hall, and a framed picture.
     float pside = rmHash(vec2(seed, 2.2)) < 0.5 ? -1.0 : 1.0, pcx = rmDr.z > 0.5 ? (rmDr.x - lo.x > hi.x - rmDr.y ? (lo.x + rmDr.x) * 0.5 : (hi.x + rmDr.y) * 0.5) : cx;
-    vec2 phw = vec2(0.22, 0.2) + vec2(0.3, 0.16) * vec2(rmHash(vec2(seed, 11.7)), rmHash(vec2(seed, 11.9)));
-    float pic = rmBox(q.xy, vec2(pcx, floorY + 1.55) - phw, vec2(pcx, floorY + 1.55) + phw) * step(0.4, rmHash(vec2(seed, 11.3)));
-    float mount = pic * (1.0 - rmBox(q.xy, vec2(pcx, floorY + 1.55) - phw + 0.05, vec2(pcx, floorY + 1.55) + phw - 0.05));
-    alb = mix(alb, vec3(0.25, 0.2, 0.17) + 0.4 * vec3(rmHash(vec2(seed, 12.0)), rmHash(vec2(seed, 13.0)), rmHash(vec2(seed, 14.0))) * (0.7 + 0.5 * step(0.5, fract((q.x + q.y * pside) * 2.3))), pic);
-    alb = mix(alb, vec3(0.7), mount);
+    // Wall art: one picture, three in a row, a grid, a large canvas or a round mirror.
+    float art = rmHash(vec2(seed, 11.9)), has = step(0.25, rmHash(vec2(seed, 11.3)));
+    vec2 aq = q.xy - vec2(pcx, floorY + 1.55), ai = vec2(0.0), phw = vec2(0.22, 0.2) + vec2(0.3, 0.16) * rmHash(vec2(seed, 11.7));
+    if (art < 0.2) { ai.x = clamp(floor(aq.x / 0.5 + 0.5), -1.0, 1.0); aq.x -= ai.x * 0.5; phw = vec2(0.21, 0.32); }
+    else if (art < 0.36) { ai = clamp(floor(aq / 0.4 + 0.5), vec2(-1.0, 0.0), vec2(1.0)); aq -= ai * 0.4; phw = vec2(0.15); }
+    else if (art < 0.48) phw = vec2(0.72, 0.48);
+    float ah = rmHash(ai + vec2(seed, 12.0)), pic = art > 0.9 ? rmDisc(aq, vec2(0.0), 0.36) * has : rmBox(aq, -phw, phw) * has;
+    float mount = art > 0.9 ? pic * (1.0 - rmDisc(aq, vec2(0.0), 0.33)) : pic * (1.0 - rmBox(aq, -phw + 0.035, phw - 0.035));
+    vec3 inkA = rmMat(0.0, ah), inkB = rmMat(0.0, fract(ah * 7.3 + 0.3)) * 1.4 + 0.12;
+    vec2 an = aq / phw;
+    // A sun over hills, colour bands, or overlapping discs.
+    vec3 paintIn = ah < 0.34 ? mix(mix(inkB, vec3(0.85, 0.5, 0.2), rmDisc(an, vec2(0.25, 0.3), 0.28)), inkA, step(an.y, -0.2 + 0.18 * sin(an.x * 3.0 + ah * 9.0)))
+      : ah < 0.67 ? mix(inkA, inkB, step(0.5, fract(an.y * 1.7 + an.x * pside * 0.6)))
+      : mix(mix(vec3(0.75, 0.72, 0.65), inkA, rmDisc(an, vec2(-0.2, 0.1), 0.5)), inkB, rmDisc(an, vec2(0.25, -0.15), 0.42));
+    if (art > 0.9) paintIn = vec3(0.3, 0.33, 0.36) * (1.0 + 0.3 * an.y);
+    alb = mix(alb, paintIn, pic);
+    alb = mix(alb, ah < 0.5 ? vec3(0.06) : vec3(0.5, 0.36, 0.2), mount);
     if (rmDr.z > 0.5) {
       float trim = rmBox(q.xy, vec2(rmDr.x - 0.08, floorY), vec2(rmDr.y + 0.08, floorY + 2.13)), door = rmBox(q.xy, vec2(rmDr.x, floorY), vec2(rmDr.y, floorY + 2.05));
       alb = mix(alb, vec3(0.76, 0.75, 0.72), trim);
@@ -1029,15 +1032,29 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     vec3 bd = normalize(q - rmDisco.xyz);
     vec2 g = vec2((atan(bd.z, bd.x) + uRoomT * 0.5) * 6.0, bd.y * 8.0), gc = floor(g);
     float hs2 = rmHash(gc + 3.3);
-    glow += rmHue(hs2) * 1.4 * step(0.6, hs2) * rmDisc(fract(g) - 0.5, vec2(0.0), 0.16);
+    // Each speck is a soft blur, wider the farther it lands.
+    vec2 gp = fract(g) - 0.5;
+    float soft = clamp(length(q - rmDisco.xyz) * 0.045, 0.06, 0.16), spot = exp(-dot(gp, gp) / (soft * soft)) * smoothstep(0.5, 0.3, max(abs(gp.x), abs(gp.y)));
+    glow += mix(rmHue(hs2), vec3(1.0), 0.25) * 0.75 * smoothstep(0.5, 0.75, hs2) * spot;
+  }
+  // An open doorway spills the hall's light into a dark room.
+  if (rmDr.z > 1.5 && on < 0.5) {
+    vec3 dv = vec3((rmDr.x + rmDr.y) * 0.5, floorY + 1.3, -depth) - q;
+    light += rmKelvin(1.0 + floor(rmHash(vec2(seed, 84.0)) * 4.0)) * rmHall(seed, on) * (1.0 - 2.0 * on) * 0.16 * ao / (0.6 + dot(dv, dv));
   }
   vec3 c = alb * light + glow * on;
+  if (rmUse > 6.5) {
+    // Rows of flush panels light an office evenly.
+    c = alb * tint * on * (0.42 + 0.3 * max(nf.y, n.y)) * (0.4 + 0.6 * ao) + glow * on;
+    if (mf < -0.5 && n.y < -0.5) { vec2 cp = abs(fract(q.xz / vec2(2.4, 2.2)) - 0.5); c += tint * on * 1.5 * step(cp.x, 0.26) * step(cp.y, 0.07); }
+  }
   if (thru > 0.5 && mf < -0.5) c = rmBehind(q, d, seed, tint, on);
   // A side wall on the building's edge is the next face's glass: the night shows.
   float side = q.x < cx ? cr[3] : cr[1];
   if (mf < -0.5 && (abs(n.x) > 0.5 && -q.z < side || n.z < -0.5)) {
     float yy = q.y - floorY, mull = step(0.06, abs(fract(-q.z / pitch + 0.5) - 0.5) * pitch);
-    vec3 night = vec3(0.012, 0.016, 0.03) * (1.0 + yy * 0.3) + alb * light * 0.06;
+    // Both corner panes are clear: the city shows straight through.
+    vec3 night = (uEnvK > 0.5 ? textureLod(tEnv, rmToWorld(d), 1.2).rgb * 0.85 : vec3(0.012, 0.016, 0.03) * (1.0 + yy * 0.3)) + alb * light * 0.05;
     c = mix(vec3(0.02), night, mull * step(0.12, yy) * step(yy, h - 0.1));
   }
   t = min(t, tf);
@@ -1082,33 +1099,52 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
     t = tc;
   }
   // Someone at home: a figure near the glass, dark against the room.
-  float who = on > 0.02 ? rmWho(seed) : -1.0;
+  // An office holds one person in each seven metres.
+  float bay = rmUse > 6.5 ? floor((p.x - d.x * 2.4 / d.z) / 7.0) : 0.0, who = on > 0.02 ? rmWho(seed + bay * 3.1) : -1.0;
   if (who > -0.5 && rmDisco.w < 0.5) {
     float side = rmHash(vec2(seed, 97.0)) < 0.5 ? -1.0 : 1.0;
-    vec3 at = vec3(cx + (rmHash(vec2(seed, 98.0)) - 0.5) * max(hw * 2.0 - 2.0, 0.0), floorY + 0.005, rmUse < 0.5 || rmUse > 5.5 ? -2.4 : -0.95);
+    vec3 at = vec3(cx + (rmHash(vec2(seed, 98.0)) - 0.5) * max(hw * 2.0 - 2.0, 0.0), floorY + 0.005, rmUse < 0.5 || rmUse > 5.5 ? -2.4 : who > 32.5 && who < 34.5 ? -1.4 : -0.95);
+    if (rmUse > 6.5) at.x = (bay + 0.2 + 0.6 * rmHash(vec2(seed + bay, 98.0))) * 7.0;
+    // The cross stands by the back wall.
+    if (who > 34.5 && who < 35.5) at.z = -depth + 0.4;
     vec2 dh = normalize(d.xz);
     float tc = dot(at.xz - p.xz, dh) / dot(d.xz, dh);
     if (tc > 0.0) {
       vec3 f = p + d * tc;
       // They breathe: a slow sway, most at the head.
-      float u = dot(f.xz - at.xz, vec2(-dh.y, dh.x)) * side + sin(uRoomT * 0.9 + seed) * 0.012 * (f.y - floorY), px = length(vRoomV) * 0.0007 + 0.002;
+      float u = dot(f.xz - at.xz, vec2(-dh.y, dh.x)) * side + sin(uRoomT * 0.9 + seed) * 0.012 * (f.y - floorY), px = rmPx;
       vec2 fd = rmFolk(who, vec2(u, f.y - floorY), px);
-      rmShade = smoothstep(0.07, -0.05, fd.x) * on;
+      rmShade = smoothstep(0.035, -0.03, fd.x) * on;
       if (tc < t) {
-        vec3 cloth = rmMat(0.0, rmHash(vec2(seed, 99.0))) * 0.35 + 0.01;
+        bool fir = who > 39.5;
+        vec3 cloth = fir ? vec3(0.03, 0.1, 0.035) : rmMat(0.0, rmHash(vec2(seed, 99.0))) * 0.35 + 0.01;
         vec3 fl = tint * (rmFixLight(f, vec3(0.0, 0.0, 1.0), fix, L, cx, hw, ceilY, depth) * 0.5 + 0.1);
         // The room's light catches the edge of the body.
-        vec3 fc = cloth * fl + tint * 0.3 * smoothstep(-0.028, 0.0, fd.x) * on;
+        vec3 fc = cloth * fl + tint * 0.45 * smoothstep(-0.02, 0.0, fd.x) * on;
         c = mix(c, fc, smoothstep(px, -px, fd.x));
-        c += vec3(1.0, 0.78, 0.5) * 2.2 * fd.y * on;
+        // The fir's lights: one warm white, or many colours.
+        vec3 lamp = fir && rmHash(vec2(seed, 99.5)) < 0.6 && f.y - floorY < 1.74 ? rmHue(rmHash(floor(vec2(u, f.y - floorY) * 8.0))) : vec3(1.0, 0.78, 0.5);
+        c += lamp * 2.2 * fd.y * max(on, fir ? 0.5 : 0.0);
       }
     }
   }
   return c;
 }
+// Soft value noise.
+float rmNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rmHash(i), rmHash(i + vec2(1.0, 0.0)), f.x), mix(rmHash(i + vec2(0.0, 1.0)), rmHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 // The night the glass mirrors, for a ray r in the face's frame (y up).
 // Sky above, the city's lit windows at the horizon, the street below.
 vec3 rmEnv(vec3 r, vec3 sky) {
+  if (uEnvK > 0.5) {
+    vec3 w = rmToWorld(r);
+    // One smooth blur for the whole pane, so no light flickers at an edge.
+    float foot = length(fwidth(vRoomV)) / max(length(vRoomV), 1.0) * 320.0;
+    return textureLod(tEnv, w, log2(max(foot, 1.0)) + 0.6 + uGlassA.y * 6.0).rgb * uGlassB.y;
+  }
   float up = r.y, az = atan(r.x, r.z);
   vec3 c = sky * mix(1.4, 0.35, smoothstep(0.0, 0.45, up));
   // A band of towers: rows of lit windows up to about 12 degrees.
@@ -1138,14 +1174,8 @@ vec4 rmGlass(vec3 p, vec3 d, vec4 grid, vec3 sky) {
   // The second pane of the unit throws a faint ghost.
   vec3 m = rmEnv(r, sky) + uGlassA.z * rmEnv(reflect(d, normalize(n + vec3(0.004, 0.003, 0.0))), sky);
   // Dust dulls the mirror near the frame.
-  float dust = 1.0 - uGlassB.x * rmHash(floor(p.xy * 3.0) + pane);
+  float dust = 1.0 - uGlassB.x * smoothstep(0.25, 0.85, rmNoise(p.xy * 0.9 + pane * 3.7) * 0.7 + rmNoise(p.xy * 4.3) * 0.3);
   return vec4(m * F * dust, min(F, 1.0));
-}
-// Soft value noise.
-float rmNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(rmHash(i), rmHash(i + vec2(1.0, 0.0)), f.x), mix(rmHash(i + vec2(0.0, 1.0)), rmHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   float c = floor(p.x / grid.x), f = floor(p.y / grid.z);
@@ -1158,6 +1188,7 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   if (pl.z <= 0.0) pl = vec4(cx - grid.x * 0.5, cx + grid.x * 0.5, 4.0, slot.x + c);
   // The depth packs with the room's use and the window's sill.
   float sill = floor(pl.z / 256.0);
+  rmShop = sill;
   rmUse = floor(mod(pl.z, 256.0) / 32.0);
   pl.z = mod(pl.z, 32.0);
   // The owner column, then how far glass runs along each side wall.
@@ -1169,8 +1200,8 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   // The lobby never sleeps; shops and offices keep a night light; none draw curtains.
   if (rmUse < 0.5 || rmUse > 5.5) {
     room.yz = vec2(0.0);
-    if (rmUse > 5.5 && rmUse < 6.5) room.xw = vec2(1.0);
-    else { room.x = 1.0 + step(0.5, rmHash(vec2(ow, 7.7))); room.w = max(room.w, rmHash(vec2(ow, slot.y + f + 0.9)) < 0.6 ? 0.8 : 0.12); }
+    if (rmUse > 5.5 && rmUse < 6.5) room.xw = vec2(1.0, uRoomK);
+    else { room.x = 1.0 + step(0.5, rmHash(vec2(ow, 7.7))); room.w = max(room.w, rmHash(vec2(ow, slot.y + f + 0.9)) < 0.75 ? 0.8 * uRoomK : 0.12); }
   }
   float seed = rmHash(vec2(ow, slot.y + f)) * 97.0;
   // A blind from the top, or curtains drawn in from the sides.
@@ -1181,8 +1212,7 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   float fog = clamp(smoothstep(0.55, -0.35, v - u * u * 0.3 + (cloud - 0.5) * 0.7) * wet * uGlassB.z * 2.0, 0.0, 0.92) * step(0.02, room.w) * step(0.5, rmUse) * step(rmUse, 5.5);
   // Old glass bends the room a little; fog scatters it.
   vec2 bend = (vec2(rmNoise(p.xy * 1.7 + hp * 9.0), rmNoise(p.xy * 1.3 + 5.0)) - 0.5) * 0.03 * uGlassB.w * step(0.5, rmUse) * step(rmUse, 5.5);
-  vec2 grain = (vec2(rmNoise(p.xy * 110.0), rmNoise(p.yx * 127.0)) - 0.5) * 0.035 * fog;
-  d = normalize(d + vec3(bend + grain, 0.0));
+  d = normalize(d + vec3(bend, 0.0));
   vec3 col = rmRoom(vec3(p.x, p.y, 0.0), d, pl.x, pl.y, f * grid.z, grid.z - 0.25, room, seed, pl.z, gs, grid.x, slot.z * grid.x);
   // The fogged pane glows with the room's own light.
   vec3 hue = rmTint(room.x, seed) * (room.x > 0.5 ? room.w : 0.0);
@@ -1190,26 +1220,42 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   float cover = max(step(1.0 - room.y, v), step(1.0 - room.z, abs(u)));
   // Cloth glows with the room's light behind it; a third are sheer.
   float sheer = room.z > 0.0 && rmHash(vec2(ow, slot.y + f + 0.53)) < 0.35 ? 0.62 : 1.0;
-  float fold = room.y > room.z ? 0.85 + 0.15 * step(0.5, fract(yIn * 30.0)) : 0.72 + 0.2 * sin(u * 38.0 + sin(yIn * 1.7) * 0.6) + 0.08 * sin(u * 91.0);
+  bool slats = room.y > room.z;
+  // How thick the cloth is here: folds double it, and slats shade each other.
+  // Slats thinner than a pixel melt into their mean, so they never beat.
+  float sw = clamp(rmPx * 31.0, 0.02, 40.0), sy = yIn * 22.0, fine = 1.0 - smoothstep(0.25, 0.7, sw);
+  float sl = mix(0.5, fract(sy), fine), thick = slats ? 0.75 + 0.5 * sl : 1.0 - 0.55 * sin(u * 38.0 + sin(yIn * 1.7) * 0.6) - 0.2 * sin(u * 91.0);
   // A cat on the sill or the floor, in this face's frame.
   float oc = ow - slot.x, hc = rmHash(vec2(ow + 0.3, slot.y + f + 0.61)), shade = rmShade, catA = 0.0;
   if (hc < 0.06 && oc > -0.5 && oc < slot.z && rmUse > 0.5 && rmUse < 5.5) {
     float os = floor(texelFetch(tPlan, ivec2(int(ow), int(slot.y + f)), 0).z / 256.0);
     vec3 cp = p + d * (-0.16 / min(d.z, -0.05));
-    float px = length(vRoomV) * 0.0007 + 0.002;
+    float px = rmPx;
     vec2 cq = vec2((cp.x - (oc + 0.5 + (hc / 0.06 - 0.5) * 0.4) * grid.x) * (hc < 0.03 ? 1.0 : -1.0), cp.y - f * grid.z - (os > 0.5 ? 0.97 : 0.14));
     float cd = rmFolk(20.0 + floor(hc / 0.06 * 2.99), cq, px).x;
     // Half of them sit behind the cloth: only a shadow shows.
     if (fract(hc * 731.0) < 0.5) shade = max(shade, smoothstep(0.03, -0.02, cd));
     else catA = smoothstep(px, -px, cd);
   }
-  vec3 glow = hue * 0.24 * (1.0 - 0.8 * shade) + 0.006;
-  col = mix(col, glow * fold, cover * sheer);
-  float coat = fract(hc * 317.0);
-  col = mix(col, (coat < 0.4 ? vec3(0.008) : coat < 0.7 ? vec3(0.05, 0.022, 0.008) : vec3(0.03)) + hue * 0.03, catA);
+  // Light sinks into the cloth, scatters, and leaves with its colour.
+  float dye = rmHash(vec2(ow, slot.y + f + 0.71));
+  vec3 cloth = dye < 0.5 ? vec3(0.86, 0.8, 0.68) : dye < 0.7 ? vec3(0.82, 0.62, 0.4) : dye < 0.85 ? vec3(0.62, 0.72, 0.78) : vec3(0.8, 0.5, 0.46);
+  if (slats) cloth = mix(cloth, vec3(0.88, 0.84, 0.76), 0.7);
+  float weave = 0.94 + 0.06 * rmNoise(p.xy * vec2(90.0, 260.0));
+  vec3 through = hue * pow(cloth, vec3(1.0 + 1.5 * max(thick, 0.0))) * exp(-0.45 * max(thick, 0.0)) * weave * (0.36 * rmHot.x + 0.5 * rmHot.y);
+  // Between two slats a thin line of the bare lamp gets out.
+  if (slats) {
+    vec2 ga = vec2(sy - sw * 0.5, sy + sw * 0.5), gi = floor(ga) * 0.06 + max(fract(ga) - 0.94, 0.0);
+    through += hue * 0.45 * (gi.y - gi.x) / sw * rmHot.x;
+  }
+  vec3 glow = through * (1.0 - 0.85 * shade) + 0.006;
+  col = mix(col, glow, cover * sheer);
+  // A cat is always a dark shape.
+  col = mix(col, vec3(0.004), catA);
   // A thin mullion splits each pane.
   float mull = 1.0 - step(abs(dx), 0.025);
-  return vec4(col * mull, mull);
+  // A hot pixel would flood the bloom: keep the light in range.
+  return vec4(clamp(col * mull, 0.0, 12.0), mull);
 }
 `;
 
@@ -1243,7 +1289,7 @@ vec4 rmFarWindow(vec2 cell, vec2 foot, vec4 slot) {
   // Small on the screen, a window blurs into its neighbours' average.
   vec2 uv = (slot.xy + cell) / uRoomSize;
   vec4 avg = textureLod(tRooms, uv, log2(max(w, 1.0)));
-  vec3 far = vec3(1.0, 0.64, 0.33) * avg.a * (1.0 - 0.5 * avg.g) * 0.3;
+  vec3 far = vec3(1.0, 0.64, 0.33) * avg.a * uRoomK * (1.0 - 0.5 * avg.g) * 0.3;
   float k = smoothstep(0.35, 0.9, w);
   return vec4(mix(near * glass, far, k), mix(glass, 0.7, k));
 }
@@ -1262,11 +1308,13 @@ export function roomPatch(mat, uniforms) {
       .replace('void main() {', `${ROOM_VS}\nvoid main() {`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vRoomP = position;
-        vRoomV = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;`);
+        vRoomV = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+        vRoomA = modelMatrix[0].xz;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `${ROOM_FS}\nuniform vec4 uRoomSlot, uRoomGrid;\nuniform vec3 uSheen;\nvoid main() {`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 rmD = normalize(vRoomV);
+        rmPx = max(length(fwidth(vRoomP)) * 0.5, 0.0015);
         vec4 rmW = rmWindow(vRoomP, rmD, uRoomSlot, uRoomGrid);
         diffuseColor.rgb *= 1.0 - 0.8 * rmW.a;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -1278,7 +1326,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-3';
+  mat.customProgramCacheKey = () => 'rooms-near-12';
 }
 
 /**
@@ -1316,7 +1364,7 @@ export function slabPatch(mat, uniforms) {
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'rooms-slab-2';
+  mat.customProgramCacheKey = () => 'rooms-slab-3';
 }
 
 /**
@@ -1329,5 +1377,5 @@ export function slabPatch(mat, uniforms) {
  * @param {number} [turn] The face's compass turn, 0 to 3: quarter turns of its normal from +z.
  */
 export function roomUniforms(book, clock, slot, grid, sheen, turn = 0) {
-  return { tRooms: { value: book.texture }, tPlan: { value: book.plan }, tTv: book.tvU, tFolk: book.folkU, uRoomTurn: { value: turn }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen, ...glassU, ...setsU };
+  return { tRooms: { value: book.texture }, tPlan: { value: book.plan }, tTv: book.tvU, tFolk: book.folkU, tEnv: book.envU, uEnvK: book.envK, uRoomTurn: { value: turn }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen, ...glassU, ...setsU };
 }

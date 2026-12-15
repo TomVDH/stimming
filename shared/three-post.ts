@@ -327,3 +327,136 @@ export function dofPass(three: DofThree, addons: DofAddons, camera: PerspectiveC
   }
   return new DofPass();
 }
+
+/* ---------- bokeh: round, clean discs without noise ---------- */
+// The frame halves, each texel with its signed blur circle.
+// A coarse map keeps the largest circle near each tile.
+// Each texel gathers a sunflower of samples; mips fill the gaps.
+// No random turn, so the blur carries no grain.
+
+/** The three.js classes that bokehPass() needs. Pass the three.js namespace. */
+export type BokehThree = DofThree & Pick<Three, 'LinearMipmapLinearFilter' | 'NearestFilter'>;
+
+export type Bokeh = Pass & {
+  /** focus: metres from the eye. aperture: the blur at infinity, a share of the frame's height. */
+  set(focus: number, aperture: number): void;
+  /** blades: 0 is a round opening, 5 to 9 a polygon. punch: how far highlights open. */
+  look(blades: number, punch: number): void;
+};
+
+export interface BokehOptions {
+  /** The largest circle's radius, a share of the frame's height. Default 0.045. */
+  max?: number;
+  /** Samples per texel of the half frame. Default 110. */
+  samples?: number;
+}
+
+/**
+ * Depth of field with real discs: it reads the composer's read target and its depth texture.
+ * Costs about the same as dofPass: more samples, on a quarter of the pixels.
+ */
+export function bokehPass(three: BokehThree, addons: DofAddons, camera: PerspectiveCamera, { max = 0.045, samples = 110 }: BokehOptions = {}): Bokeh {
+  const N = Math.round(samples);
+  const uni = {
+    tColor: { value: null } as IUniform, tDepth: { value: null } as IUniform, tHalf: { value: null } as IUniform, tTile: { value: null } as IUniform, tBlur: { value: null } as IUniform,
+    uRes: { value: new three.Vector2(1, 1) }, uHalf: { value: new three.Vector2(1, 1) }, uTile: { value: new three.Vector2(1, 1) },
+    uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 10 }, uAperture: { value: 0.01 }, uMaxR: { value: 14 },
+    uBlades: { value: 0 }, uPunch: { value: 4 },
+  };
+  const head = /* glsl */`
+  uniform sampler2D tColor, tDepth, tHalf, tTile, tBlur;
+  uniform vec2 uRes, uHalf, uTile;
+  uniform float uNear, uFar, uFocus, uAperture, uMaxR, uBlades, uPunch;
+  varying vec2 vUv;
+  // The signed circle in full pixels: negative in front of the focus.
+  float coc(float d) {
+    float z = uNear * uFar / (uFar - d * (uFar - uNear));
+    return clamp(uAperture * uRes.y * (1.0 - uFocus / z), -uMaxR, uMaxR);
+  }`;
+  const mk = (body: string) => new three.ShaderMaterial({ uniforms: uni, vertexShader: dofVert, fragmentShader: head + body, depthTest: false, depthWrite: false });
+  const halve = mk(/* glsl */`
+  void main() {
+    vec4 acc = vec4(0.0);
+    float best = 0.0;
+    for (int i = 0; i < 4; i++) {
+      vec2 uv = vUv + (vec2(i & 1, i >> 1) - 0.5) / uRes;
+      float c = coc(texture2D(tDepth, uv).x), w = 0.02 + abs(c);
+      // A broken pixel must not spread: hold each one in range.
+      acc += vec4(clamp(texture2D(tColor, uv).rgb, vec3(0.0), vec3(24.0)), 1.0) * w;
+      if (abs(c) > abs(best)) best = c;
+    }
+    gl_FragColor = vec4(acc.rgb / acc.a, best);
+  }`);
+  const tile = mk(/* glsl */`
+  void main() {
+    float m = 0.0;
+    for (int i = 0; i < 64; i++) m = max(m, abs(textureLod(tHalf, vUv + (vec2(i & 7, i >> 3) - 3.5) * 2.0 / uHalf, 0.0).a));
+    gl_FragColor = vec4(m);
+  }`);
+  const gather = mk(/* glsl */`
+  void main() {
+    vec4 c0 = textureLod(tHalf, vUv, 0.0);
+    float R = 0.0;
+    for (int i = 0; i < 9; i++) R = max(R, texture2D(tTile, vUv + vec2(i % 3 - 1, i / 3 - 1) / uTile).r);
+    if (R < 0.6) { gl_FragColor = vec4(c0.rgb, 0.0); return; }
+    // The gap between two samples picks the mip that covers it.
+    float gap = R * sqrt(3.14159 / float(${N})), lod = clamp(log2(max(gap * 0.6, 1.0)), 0.0, 2.5), soft = max(0.7, gap * 0.6), own = abs(c0.a);
+    vec3 acc = c0.rgb;
+    float sum = 1.0, front = 0.0;
+    for (int i = 0; i < ${N}; i++) {
+      float f = sqrt((float(i) + 0.5) / float(${N})), a = float(i) * 2.399963;
+      vec2 dir = vec2(cos(a), sin(a));
+      // Blades flatten the round opening into a polygon.
+      if (uBlades > 2.5) { float s = 6.283185 / uBlades; f *= cos(s * 0.5) / cos(mod(a, s) - s * 0.5); }
+      float r = f * R;
+      vec2 uv = vUv + dir * r / uRes;
+      float sc = textureLod(tHalf, uv, 0.0).a;
+      vec3 c = textureLod(tHalf, uv, lod).rgb;
+      // A sample behind this texel spreads no wider than its own blur.
+      float as = sc > c0.a ? min(abs(sc), own) : abs(sc);
+      float w = smoothstep(r - soft, r + soft, as);
+      if (sc < -1.0) front += w;
+      w *= 1.0 + uPunch * max(0.0, dot(c, vec3(0.2126, 0.7152, 0.0722)) - 0.6);
+      acc += c * w;
+      sum += w;
+    }
+    gl_FragColor = vec4(acc / sum, clamp(front / float(${N}) * 2.0, 0.0, 1.0));
+  }`);
+  const mend = mk(/* glsl */`
+  void main() {
+    vec4 c = texture2D(tColor, vUv), b = vec4(0.0);
+    // A small tent smooths the half frame on the way up.
+    for (int i = 0; i < 9; i++) { vec2 o = vec2(i % 3 - 1, i / 3 - 1); b += texture2D(tBlur, vUv + o * 0.75 / uHalf) * (2.0 - abs(o.x)) * (2.0 - abs(o.y)); }
+    b /= 16.0;
+    float k = max(smoothstep(0.7, 2.6, abs(coc(texture2D(tDepth, vUv).x))), b.a);
+    gl_FragColor = vec4(mix(c.rgb, b.rgb, k), c.a);
+  }`);
+  const half = new three.WebGLRenderTarget(1, 1, { type: three.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: three.LinearMipmapLinearFilter });
+  const small = new three.WebGLRenderTarget(1, 1, { type: three.HalfFloatType, depthBuffer: false, minFilter: three.NearestFilter, magFilter: three.NearestFilter });
+  const blur = new three.WebGLRenderTarget(1, 1, { type: three.HalfFloatType, depthBuffer: false });
+  const quad = new addons.FullScreenQuad(halve);
+
+  class BokehPass extends addons.Pass {
+    set(focus: number, aperture: number): void { uni.uFocus.value = focus; uni.uAperture.value = aperture; }
+    look(blades: number, punch: number): void { uni.uBlades.value = blades; uni.uPunch.value = punch; }
+    setSize(w: number, h: number): void {
+      const hw = Math.max(1, Math.ceil(w / 2)), hh = Math.max(1, Math.ceil(h / 2)), tw = Math.ceil(hw / 16), th = Math.ceil(hh / 16);
+      uni.uRes.value.set(w, h); uni.uHalf.value.set(hw, hh); uni.uTile.value.set(tw, th);
+      uni.uMaxR.value = max * h;
+      half.setSize(hw, hh); blur.setSize(hw, hh); small.setSize(tw, th);
+    }
+    render(r: WebGLRenderer, write: WebGLRenderTarget, read: WebGLRenderTarget): void {
+      uni.tColor.value = read.texture; uni.tDepth.value = read.depthTexture;
+      uni.uNear.value = camera.near; uni.uFar.value = camera.far;
+      const step = (m: typeof halve, to: WebGLRenderTarget | null) => { quad.material = m; r.setRenderTarget(to); quad.render(r); };
+      // A pass never reads the target it writes.
+      uni.tHalf.value = uni.tTile.value = uni.tBlur.value = null;
+      step(halve, half); uni.tHalf.value = half.texture;
+      step(tile, small); uni.tTile.value = small.texture;
+      step(gather, blur); uni.tBlur.value = blur.texture;
+      step(mend, this.renderToScreen ? null : write);
+    }
+    dispose(): void { for (const x of [halve, tile, gather, mend, half, small, blur, quad]) x.dispose(); }
+  }
+  return new BokehPass();
+}

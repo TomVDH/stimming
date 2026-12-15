@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T07:57:50Z
-updated_at: 2026-12-15T03:15:55Z
+updated_at: 2026-12-15T04:49:55Z
 parent: stimming-msj1
 ---
 
@@ -20,3 +20,9 @@ After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder
 - [x] String lights in six styles (fairy, festoon, party, globe, icicle, canopy) with glowing halos; fairy and icicle strings twinkle
 
 - [x] String lights: all on the rail top (no ceiling or vertical strands), halos use the shared glow orb from glow.js
+
+## Round of 2026-12-14
+- [x] Lights: swags, crossings, wound rails, icicles, LED strips, fixtures; own slack, length, colour, breath
+- [x] Round lamps, lanterns with candles, pleated folded parasols, cloth canopies
+- [x] No frosted screens at the balcony ends
+- [x] Roof terrace behind a Dev toggle, off by default (Tom: take it off for now)

@@ -9,7 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
-import { bloomPass, dofPass, filmGrade } from '../shared/three-post.js';
+import { bloomPass, bokehPass, dofPass, filmGrade } from '../shared/three-post.js';
 import { oklchRgb } from '../shared/stim.js';
 import { standardStage } from './stages.js';
 
@@ -86,6 +86,8 @@ export async function postBench(after) {
   const renderPass = composer.passes[0];
   const dof = dofPass(THREE, { Pass, FullScreenQuad }, camera);
   composer.addPass(dof);
+  const bokeh = bokehPass(THREE, { Pass, FullScreenQuad }, camera);
+  composer.addPass(bokeh);
   const bloom = bloomPass(THREE, UnrealBloomPass, { strength: 0.5, radius: 0.5, threshold: 2, renderer });
   composer.addPass(bloom);
   const grade = filmGrade(THREE, ShaderPass, LOOK);
@@ -145,7 +147,9 @@ export async function postBench(after) {
       bloom.compositeMaterial.uniforms.uDirtK.value = v.dirt;
       grade.uniforms.uVig.value = v.vig;
       grade.uniforms.uGrain.value = v.grain;
-      dof.enabled = v.aperture > 0;
+      bokeh.enabled = v.aperture > 0 && v.bokeh > 0;
+      bokeh.set(v.focus, v.aperture);
+      dof.enabled = v.aperture > 0 && !bokeh.enabled;
       dof.set(v.focus, v.aperture);
       renderer.toneMappingExposure = v.exposure;
       if (shown) draw();
