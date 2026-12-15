@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T08:09:46Z
+updated_at: 2026-12-15T08:10:47Z
 parent: stimming-msj1
 ---
 
@@ -53,3 +53,6 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 - [x] Hanging plants retuned: one to three pots, uneven places and drops, one or two ropes, own trails
 - [x] Wall art: eight styles, tall and wide frames; a lava lamp in about one slot in ten
 - [x] Zoom stays sharp: bokeh blur stops growing past 250 mm
+
+
+- [x] Outside PBR: concrete roughness spread about twice as wide, a broad wear term, and a stronger bump with a slow undulation on slabs and walls (surfacePatch sf4). Needs Tom's eye; no real edge bevel (no edge data in the mesh)

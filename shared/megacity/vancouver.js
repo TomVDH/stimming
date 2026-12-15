@@ -1044,17 +1044,17 @@ export function surfacePatch(m, kind, y0 = 0) {
         diffuseColor.rgb *= ${metal ? '0.9 + 0.2 * sfBlot' : '(0.91 + 0.16 * sfBlot) * (0.97 + 0.06 * sfTone) * (1.0 - 0.1 * sfWet) * (1.0 - 0.26 * sfJoint - 0.2 * sfTie)'};
         ${metal ? '' : 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.01, 0.98, 0.94), sfWet * 0.6);'}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + ${metal ? '(sfRun - 0.5) * 0.3 * sfFine' : '(sfBlot - 0.5) * 0.16 + (sfTone - 0.5) * 0.06 - 0.12 * sfWet'}, 0.04, 1.0);`)
+        roughnessFactor = clamp(roughnessFactor + ${metal ? '(sfRun - 0.5) * 0.3 * sfFine' : '(sfBlot - 0.5) * 0.34 + (sfTone - 0.5) * 0.1 + (sfNoise(vSfP * 0.17) - 0.5) * 0.3 - 0.14 * sfWet'}, 0.04, 1.0);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           // Pits and grain bend the normal: a bump from a height, by screen derivatives.
-          float sfH = (${metal ? 'sfNoise(vec3((vSfP.x + vSfP.z) * 90.0, vSfP.y * 2.0, 0.0)) * 0.3' : 'sfNoise(vSfP * 9.0) + 0.5 * sfNoise(vSfP * 23.0)'}) * sfFine * ${metal ? '0.001' : '0.002'} - 0.004 * max(sfJoint, sfTie);
+          float sfH = (${metal ? 'sfNoise(vec3((vSfP.x + vSfP.z) * 90.0, vSfP.y * 2.0, 0.0)) * 0.3' : 'sfNoise(vSfP * 9.0) + 0.5 * sfNoise(vSfP * 23.0) + 1.6 * sfNoise(vSfP * 2.6)'}) * sfFine * ${metal ? '0.001' : '0.0045'} - 0.004 * max(sfJoint, sfTie);
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dFdx(sfH) * r1 + dFdy(sfH) * r2));
         }`);
   };
-  m.customProgramCacheKey = () => `${prevKey()}|sf3-${kind}`;
+  m.customProgramCacheKey = () => `${prevKey()}|sf4-${kind}`;
   return m;
 }
 
