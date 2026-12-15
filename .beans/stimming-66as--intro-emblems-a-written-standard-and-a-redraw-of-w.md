@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-15T02:33:25Z
-updated_at: 2026-12-15T03:11:38Z
+updated_at: 2026-12-15T03:31:26Z
 ---
 
 Tom, 2026-12-14: the intro emblem (luminosity mask) is weak for washer and many other toys; no process is standardized.
@@ -17,7 +17,7 @@ Needs Tom's yes (rule 3: shared/ and icons standard).
 - [x] Audit every shared/emblems/*.svg in the intro; list the weak ones with a screenshot sheet
 - [x] Draft the rule: grey levels per part, minimum solid share, detail floor at intro size
 - [x] Tom approves the rule; add it to icons/AGENTS.md
-- [ ] Redraw weak emblems, one toy at a time, Tom checks each batch
+- [x] Redraw weak emblems, one toy at a time, Tom checks each batch
 
 ## Audit (2026-12-14)
 
@@ -56,3 +56,11 @@ Deep Field redone from the live icon's own shapes, lane darkened on the negative
 Washer redraw dropped, the earlier emblem restored. Tom: "Yes, restore it".
 
 Pushed to main at 1b8e05390. Tom asked the cost of doing all emblems from the icons; 18-toy automatic trial in `docs/qa/stimming-66as/auto-from-icon-sample.png`. Not yet applied.
+
+Tom: "Yes, run all". Every emblem regenerated from its live icon into the working tree (not committed). Kept the old one for: deepfield, drone, forge, harmono, icebreach, launch, lavacoast, motorway, railgun, rupert, schlieren, sonar, steelworks, trainride, volcano, vortex, walker, wavemachine, windfarm, windtunnel. Sheets: `docs/qa/stimming-66as/all-from-icon-1..4.jpg`.
+
+Tom: "I like the flatter ones without the glow that gets translated -- or without too many gradients -- lets' keep both varieties". Working tree, not committed: `shared/emblems/<toy>.svg` is the flat set (95 from the live icon, flattened; 42 keep the old hand emblem where flattening lost detail), `shared/emblems/glow/<toy>.svg` is the glow and gradient set. Sheets: `docs/qa/stimming-66as/three-varieties-1..4.jpg` (old, from icon, flat).
+
+Tom: "the old ones were so much ncier in a lot of ways ---- after you're done gimme a small config sheet where I select the icons per toy and it outputs json -- we'll then reconcile". This replaces the note above: the live emblems are the old ones again (no change against HEAD). Variants, not committed: `shared/emblems/glow/`, `shared/emblems/flat/`. Pick sheet: `docs/qa/stimming-66as/pick.html` (old, glow, flat per toy; JSON out).
+
+Tom picked each toy's emblem on the sheet and pasted the JSON (`docs/qa/stimming-66as/emblem-picks.json`). Applied: the live emblem is the picked set; all three sets stay in `shared/emblems/{old,glow,flat}/`. Open: the rule in `icons/AGENTS.md` still bans gradients and glow, which some picks use. An edit to that file was blocked by the permission check, so it is unchanged.

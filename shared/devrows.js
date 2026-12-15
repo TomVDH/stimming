@@ -372,10 +372,10 @@ export const DEV_ROWS = {
     ['range', 'Range', 0.5, 60, 0.1, 10, 'Metres off focus where the disc reaches full size.'],
     ['blades', 'Blades', 0, 9, 1, 0, '0 to 2 keep the disc round. 3 to 9 give an aperture polygon.'],
     ['hotT', 'Hot point', 0, 4, 0.01, 1, 'The brightness where a pixel counts as a light.'],
-    ['hotW', 'Hot weight', 0, 20, 0.1, 2, 'Extra weight for lights, so they open into clean discs.'],
+    ['hotW', 'Hot weight', 0, 20, 0.1, 2, 'Brightens lights before the blur, so they open into bright discs.'],
     ['rim', 'Rim', 0, 1, 0.01, 0.3, '0 gives an even disc. 1 gives a bright ring at the edge.'],
-    ['edge', 'Edges', 0, 1, 0.01, 1, 'Keeps sharp near things out of the blur behind them.'],
-    ['res', 'Resolution', 0.25, 1, 0.25, 0.5, 'The blur buffer’s size, as a share of the frame.'],
+    ['edge', 'Edges', 0, 1, 0.01, 0, 'Keeps sharp things out of the blur. Above 0 frays half-sharp lamps.'],
+    ['res', 'Resolution', 0.25, 1, 0.25, 1, 'The blur buffer’s size, as a share of the frame.'],
   ] },
 };
 

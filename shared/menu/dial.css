@@ -787,8 +787,6 @@
   text-shadow: none;
 }
 .sm-acc:empty { display: none; }
-/* The access flags are parked (Tom, 2026-12-14): the sound note stands alone. */
-#sm-acc { display: none; }
 /* The access flags and the sound note stand at the dial's foot, under Play. */
 .sm-acc-foot {
   position: absolute;

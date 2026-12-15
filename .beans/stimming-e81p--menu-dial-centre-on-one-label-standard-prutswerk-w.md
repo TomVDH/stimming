@@ -28,3 +28,5 @@ Tom, 2026-12-14: 'we will display the prutswerk titlemark 1/8 times'; 'clean up 
 - [ ] Tom judges the caption
 - [x] Series page caption: the blur rise is out. The name and motto unfurl from the right edge in steps (0.24 s, the motto 0.1 s after) and fold back in steps before the words clear (Tom, 2026-12-14: 'entry and outro sloppy, not in line with Signal Stim')
 - [ ] Tom judges the caption's entry and exit
+- [x] Access icons (Light, Motion, Hands, Colour, Sound) parked in the intro and the dial through `FLAGS_PARKED` in `shared/access.js` (Tom, 2026-12-14: 'can we just park these for now out of the UI'). Best with sound, the hidden screen reader line and the desk keep theirs
+- [ ] Redraw and rethink the access icons before they return (Tom)

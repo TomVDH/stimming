@@ -59,3 +59,5 @@ Tom, 2026-12-14: one last iteration pass on the intro, in the consolidated Signa
 - [x] Public pages roll a background: none, wash or corner alike, steps one load in ten (rollBg). Shutter stays the effect
 - [x] Tester: X cuts a layout, Copy cuts copies the list; L, Shift+L and P step and open the chosen control
 - [ ] Flood needs a tweak (Tom: 'flood (needs tweak)'); ask Tom what
+- [x] Test strip menus split into Shortlist and Archive for layout, flash and background; steps stands under Rare (Tom, 2026-12-14: 'segment our shortlist in the dropdowns')
+- [x] Flood is off for now; the other nine rotate one a day by the visitor's date, plate on 14 December, no end date (Tom, 2026-12-14: 'take flood off for now, then rotate through the other variants once per day')

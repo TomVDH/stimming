@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-15T02:22:26Z
-updated_at: 2026-12-15T02:27:41Z
+updated_at: 2026-12-15T04:26:07Z
 ---
 
 Tom, 2026-12-15: 'do it' (a lens bokeh card in the FX lab, taken from Buoy Business, which had a good implementation). Goes with stimming-ulkz (a test card per shared module).
@@ -23,3 +23,9 @@ Tom, 2026-12-15: 'do it' (a lens bokeh card in the FX lab, taken from Buoy Busin
 - DEV_ROWS.bokeh: Disc size, Focus, Range, Blades, Hot point, Hot weight, Rim, Edges, Resolution.
 - fxlab/bokehbench.js and the Bokeh card (Post group): the dockyard at Hour 21; Hour, Lamps, View, Show; Compare Without.
 - Checked in the pane on WebGPU and on ?gl: it draws, no console errors.
+
+## Grain pass (Tom, 2026-12-15: 'the bokeh is grainy -- BB had beautiful bokeh')
+
+- The gather reads a half-size, box-filtered, mipmapped frame; the mip widens with the tap gap, and the tap pattern holds still: no grain.
+- Hot point and Hot weight brighten lights in that frame; a heavy tap weight frayed the disc edges.
+- Edges starts at 0; Resolution starts at 1; a tent hides the blur buffer's pixels.
