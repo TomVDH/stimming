@@ -2,9 +2,8 @@
 // Loops rise and drain; giant prominences stand over the limb.
 // A tap flares a region or lifts a prominence off; a drag turns the sun.
 // Plan: docs/plans/starchart.md. Toy doc: docs/toys/starchart.md.
-import { initPage, whenVisible, pageReady, buildSteps, later, stage as mark, reduced, onReducedChange, audioKit, sound, pixelRatio } from '../../shared/stim.js';
+import { initPage, whenVisible, toyLoad, later, stage as mark, reduced, onReducedChange, audioKit, sound, pixelRatio } from '../../shared/stim.js';
 import type { SettingRow } from '../../shared/stim.js';
-import { intro as playIntro } from '../../shared/intro.js';
 import { onContextLoss } from '../../shared/gl.js';
 import { detail } from '../../shared/detail.js';
 import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, MAX_CME, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.ts';
@@ -1141,8 +1140,15 @@ addEventListener('keydown', e => {
   } else return;
   e.preventDefault();
 });
-// A slow machine compiles for many seconds; the intro holds for it.
-const introDone = playIntro({ ready: pageReady(15000) });
+// The load line names each step above it as the step starts.
+const firstName = st.star === 'sun' ? 'the Sun' : PICKS.find(x => x.value === st.star)?.name || 'the star';
+// The TSL path has no bakes: it names three steps.
+const LOAD_STEPS = TSL
+  ? ['Starting the renderer', `Compiling ${firstName}`, 'Drawing the first frame']
+  : ['Compiling shaders', 'Baking the haze', 'Baking the black holes', 'Baking the quasar', `Compiling ${firstName}`, 'Drawing the first frame'];
+// A slow machine compiles for many seconds; the intro holds while steps end.
+const load = toyLoad({ steps: LOAD_STEPS, stall: 15000, stageEl: stage });
+const introDone = load.intro;
 // Any key is a gesture here: I, L, S and the zoom keys wake the sound too.
 // The mix sits 30% under the shell's 0.55 (Tom, 2026-12-06).
 const kit = audioKit({ gain: 0.385, sleepMs: 3000 });
@@ -2325,15 +2331,14 @@ async function setup() {
     canvas = g.canvas;
     ren = gpuRen = g;
     g.setOptic(opticOf(optic).n);
-    // The TSL path has no bakes: its four build steps end at once.
-    for (let k = 0; k < 4; k++) built();
+    load.step();
     sizeKey = '';
     return;
   }
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
   // The renderer compiles the disk pass for the star on screen first.
-  ren = await makeRender(gl, { fluid: FLUID, star: st.star, step: built });
+  ren = await makeRender(gl, { fluid: FLUID, star: st.star, step: load.step });
   film = makeFilm(gl);
   await film.ready;
   sizeKey = '';
@@ -2345,16 +2350,23 @@ onContextLoss(canvas, {
 });
 
 mark('build');
-// The load line: programs, three bakes, the first star's pass, the first frame.
-// The intro names each step above the line as it starts.
-const firstName = st.star === 'sun' ? 'the Sun' : PICKS.find(x => x.value === st.star)?.name || 'the star';
-const built = buildSteps(6, ['Compiling shaders', 'Baking the haze', 'Baking the black holes', 'Baking the quasar', `Compiling ${firstName}`, 'Drawing the first frame']);
 try {
   await setup();
   // The first frame is a picture: loops at every stage of their lives.
   resize(true);
   draw();
   sync();
+  // The TSL shaders build in the background, and a draw that waits shows nothing.
+  // The load ends only after a draw that starts no build.
+  const tsl = TSL ? (ren as { ready?: () => boolean } | null) : null;
+  if (tsl?.ready) {
+    const settled = tsl.ready;
+    for (let n = 0; n < 8 && !settled(); n++) {
+      while (!settled()) await new Promise(r => setTimeout(r, 50));
+      draw();
+    }
+    load.step();
+  }
   // No stored rung: a second, timed frame guesses where this machine starts.
   if (!pinned && savedRung === null) {
     const t0 = performance.now();
@@ -2363,9 +2375,9 @@ try {
     const ms = performance.now() - t0;
     seedRung(ms > 150 ? 2 : ms > 60 ? 1 : 0);
   }
-  built();
+  load.step();
   canvas.classList.add('on');
-  mark('first-frame');
+  load.ready();
   await introDone;
   started = true;
   poke();
@@ -2377,7 +2389,7 @@ try {
   const order = ORDER.map((v, i): [string, number] => [v, Math.min(Math.abs(i - at), ORDER.length - Math.abs(i - at))]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   setTimeout(() => ren?.warm?.(order, () => busy || !visible), 400 + GLIDE_MS);
 } catch (err) {
-  console.error(err);
-  fail.removeAttribute('hidden');
+  // The intro lifts at once on the fail line.
+  load.fail(err);
   ui.hideControls?.();
 }
