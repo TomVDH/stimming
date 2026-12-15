@@ -251,7 +251,8 @@ function closeNote(back = true) {
 stage.addEventListener('click', e => { if (e.target?.closest?.('.a-hint')) closeNote(); });
 // The article's line in the ? sheet opens it too; a phone has no i key.
 const READ = 'Read the article';
-for (const row of document.querySelectorAll('.sg-how-row')) {
+// The bar builds its sheets late, so this runs once the page has started.
+const noteRow = () => { for (const row of document.querySelectorAll('.sg-how-row')) {
   if (row.lastElementChild?.textContent !== READ) continue;
   row.classList.add('note-row');
   row.setAttribute('role', 'button');
@@ -259,7 +260,7 @@ for (const row of document.querySelectorAll('.sg-how-row')) {
   const go = () => { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); openNote(); };
   row.addEventListener('click', go);
   row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-}
+} };
 
 // Moves the shot on. The end of one is a straight cut to the next.
 function cuts(dt) {
@@ -909,6 +910,7 @@ try {
   mark('first-frame');
   await introDone;
   started = true;
+  noteRow();
   poke();
   if (slow.state === 'calm') startCuts();
 } catch (err) {
