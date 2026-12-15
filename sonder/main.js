@@ -26,6 +26,7 @@ import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
 import { pickWindow } from './pick.js';
+import { makeEggs } from './eggs.js';
 import { makeSky } from './sky.js';
 import { OUTPUT } from '../shared/output.js';
 import { slowTV } from '../shared/slowtv.js';
@@ -192,11 +193,13 @@ const slow = slowTV({ toy: ID, el: stage,
   onSleep: () => { tv.play(false); air.show(false); } });
 // The toy's name shows once, halfway through the opening.
 const word = document.getElementById('word');
+// Slow TV finds the impossible room as one more rare room.
+const withEgg = r => { if (eggs?.rare) r.rare.unshift(eggs.rare); return r; };
 function startCuts() {
   if (!started || reduced() || SHOT.on || NOTE.on) return;
   const t = field.near[0];
   t.group.updateMatrixWorld();
-  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: rareRooms(renderer, book.plan, t.slot), dist: CAM.dist, rise: CAM.rise,
+  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: withEgg(rareRooms(renderer, book.plan, t.slot)), dist: CAM.dist, rise: CAM.rise,
     // The picture's size in metres, for a lens of one millimetre.
     frame: () => { const h = tall(36 * CAM.dist, W / H); return { w: h * W / H, h }; } });
   SHOT.on = true; SHOT.k = 1; SHOT.now = null; SHOT.focus = FOCUS.on;
@@ -372,6 +375,21 @@ let output = null;
 let renderer = null, composer = null, bloom = null, grade = null, scene = null, camera = null, sky = null, field = null, hemi = null, moon = null;
 /** @type {ReturnType<typeof makeLife> | null} */
 let life = null;
+/** @type {ReturnType<typeof makeEggs> | null} */
+let eggs = null;
+// A window in the picture, at a random place.
+function anyWindow() {
+  const r = stage.getBoundingClientRect();
+  for (let k = 0; k < 24; k++) { const h = windowAt(r.left + r.width * (0.2 + 0.6 * Math.random()), r.top + r.height * (0.2 + 0.6 * Math.random())); if (h?.slot === field.near[0].slot && h.floor > 3) return h; }
+  return null;
+}
+function hatch() {
+  let storage = null;
+  try { storage = localStorage; } catch { /* storage is off */ }
+  eggs = makeEggs({ tower: field.near[0], life, book, folk: book.folkU, keep, rng: Math.random, storage, force: qs.get('egg'), seen: anyWindow,
+    // An event needs the tower in the picture, and no opening shot.
+    calm: () => !reduced() && !NOTE.on && VIEW.span > 26 && !SHOT.now?.mark && clock > PARTY.end });
+}
 const trash = [];
 const keep = o => { trash.push(o); return o; };
 const U = {
@@ -409,6 +427,7 @@ function build() {
   field = makeField(U, keep, book, life, { visit: VISIT, terrace: ui.setting?.('roof')?.value === true });
   scene.add(field.group);
   life.watch(() => field.inView(camera));
+  hatch();
   // A thin veil behind the hero: everything past it darkens a little.
   veil = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, fog: false, toneMapped: false })));
   veil.renderOrder = 5;
@@ -663,6 +682,7 @@ function frame(now) {
   // Two rows of figures move on at a time.
   if (!reduced() && now - folkAt > 15) { folkAt = now; folk.step(clock); }
   life.tick(dt);
+  eggs.tick(dt, clock);
   creep(dt);
   hands(dt, now);
   cuts(dt);
@@ -799,6 +819,8 @@ function party(h) {
 function hands(dt, now) {
   const to = clock < PARTY.end ? 1 : 0;
   if (PARTY.k !== to) { PARTY.k = clamp(PARTY.k + (to ? dt : -dt) / 0.5, 0, 1); roomParty(PARTY.x, PARTY.y, PARTY.k); }
+  // With no party by hand, the one on the 16th floor goes on.
+  else if (!PARTY.k) roomParty(eggs.party.x, eggs.party.y, eggs.party.k);
   if (stroke?.kind === 'tap' && stroke.hit && !stroke.held && now - stroke.t0 > HOLD_MS) { stroke.held = true; const h = stroke.hit; life.tap(h.slot, h.floor, h.col); lastInput = now; }
 }
 // Each tap acts at once, so a single tap never waits.
@@ -862,7 +884,7 @@ addEventListener('pagehide', () => {
   composer?.dispose();
   renderer?.dispose();
 }, { once: true });
-if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, openNote, closeNote, pick: windowAt, get started() { return started; } };
+if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, get eggs() { return eggs; }, openNote, closeNote, pick: windowAt, get started() { return started; } };
 
 mark('build');
 try {

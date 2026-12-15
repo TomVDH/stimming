@@ -42,13 +42,14 @@ function rng(seed) {
  * @param {boolean} [o.props] True stands the props for the air in the city.
  * @param {number} [o.seed] The city is the same for the same seed.
  * @param {number[][]} [o.clear] Circles to keep free of buildings, each [u, v, radius] in metres.
+ * @param {{ value: number }} [o.alive] A clock in seconds: cranes slew and red lamps pulse by it. Still when left out.
  * @param {(u: number, v: number) => boolean} [o.land] Says if a point is on land; off land, no block, street or vehicle. All land when left out.
  */
-export function makeMegacity(U, keep, { districts = DISTRICTS.map(d => d.id), props: withProps = false, seed = 90210, clear = [], land = undefined } = {}) {
+export function makeMegacity(U, keep, { districts = DISTRICTS.map(d => d.id), props: withProps = false, seed = 90210, clear = [], land = undefined, alive = undefined } = {}) {
   const r = rng(seed), group = new Group(), grid = makeGrid({ districts: DISTRICTS.filter(d => districts.includes(d.id)), land }), kinds = PROTOS.filter(p => districts.includes(p.d));
   const u = {
     uFogC: U.uFogC, uSky: U.uSky, uCam: U.uCam, uKeyD: U.uKeyD ?? { value: new Vector3(0, 1, 0) }, uKeyC: U.uKeyC ?? { value: new Vector3() },
-    uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWinRows: { value: 0 }, uWrapK: { value: 1 }, uCloud: { value: 1300 }, uPx: { value: 0.001 }, uT: { value: 0 },
+    uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWinRows: { value: 0 }, uWrapK: { value: 1 }, uCloud: { value: 1300 }, uPx: { value: 0.001 }, uT: { value: 0 }, uAlive: { value: alive ? 1 : 0 }, uAliveT: alive ?? { value: 0 },
   };
   const mat = cityMaterial(u, keep);
   const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(), UP = new Vector3(0, 1, 0), size = new Vector2();

@@ -795,16 +795,32 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       for (const x of [-0.13, 0.1]) line(x, 3.15, x + 0.04, 3.32);
     }
   }
+  // Wall lamps draw from their own numbers.
+  const lr = rng(seed * 29 + 3), lamped = new Set();
   for (let b of balconies) {
     const p0 = P.pos.length / 3, g0 = G.size.length;
-    // A wall lamp by the door, on about one in three.
-    if (b.face >= 0 && r() < 0.34) {
-      const u = b.width / 2 - 0.5, warm = pick([0xffb060, 0xffc27a, 0xffd9a0]);
-      // An iron arm, a bell shade, and the lamp under it.
-      box(P, b, u - 0.035, u + 0.035, -0.69, -0.675, 1.96, 2.1, DECOR.iron);
-      rod(b, [u, -0.68, 2.05], [u, -0.53, 2.07], 0.01, DECOR.iron);
-      lathe(P, b, u, -0.53, 1.92, [[0.1, 0], [0.085, 0.04], [0.045, 0.1], [0.018, 0.15]], DECOR.iron, 1, 12);
-      bulb(b, u, -0.53, 1.92, warm, 0.05);
+    // A wall lamp by the door, on about one in eight.
+    // No lamp hangs within three floors of another in its column.
+    const post = f => `${b.face}/${b.col}/${f}`, near = [-3, -2, -1, 1, 2, 3].some(d => lamped.has(post(b.floor + d)));
+    if (b.face >= 0 && lr() < 0.15 && !near) {
+      lamped.add(post(b.floor));
+      const u = (b.width / 2 - 0.5 - lr() * 0.25) * (lr() < 0.5 ? -1 : 1), y = 1.88 + lr() * 0.16, kind = Math.floor(lr() * 3);
+      const warm = [0xffb060, 0xffc27a, 0xffd9a0][Math.floor(lr() * 3)], lit = lr() < 0.6;
+      if (kind === 0) {
+        // An iron arm, a bell shade, and the lamp under it.
+        box(P, b, u - 0.035, u + 0.035, -0.69, -0.675, y + 0.04, y + 0.18, DECOR.iron);
+        rod(b, [u, -0.68, y + 0.13], [u, -0.53, y + 0.15], 0.01, DECOR.iron);
+        lathe(P, b, u, -0.53, y, [[0.1, 0], [0.085, 0.04], [0.045, 0.1], [0.018, 0.15]], DECOR.iron, 1, 12);
+        if (lit) bulb(b, u, -0.53, y, warm, 0.05);
+      } else if (kind === 1) {
+        // A slim tube that shines up and down the wall.
+        lathe(P, b, u, -0.62, y - 0.1, [[0.045, 0], [0.045, 0.24]], DECOR.iron, 1, 12);
+        if (lit) { bulb(b, u, -0.62, y - 0.1, warm, 0.035); bulb(b, u, -0.62, y + 0.14, warm, 0.035); }
+      } else {
+        // A small box lamp flat on the wall.
+        box(P, b, u - 0.11, u + 0.11, -0.69, -0.62, y - 0.05, y + 0.05, DECOR.iron);
+        if (lit) for (const d of [-0.05, 0.05]) bulb(b, u + d, -0.61, y - 0.02, warm, 0.03);
+      }
     }
     // Figures pick from their own numbers, so the props keep their places.
     const v = rng(Math.round(b.at.x * 31 + b.at.y * 57 + b.at.z * 91) + seed * 1009), many = b.face < 0 ? 1.6 : b.width - 1.2;

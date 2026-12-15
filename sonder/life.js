@@ -369,6 +369,37 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
       return kind;
     },
     /**
+     * Sets a whole tower for a scene; the loop leaves it alone meanwhile.
+     * @param {Slot} slot
+     * @param {(on: number, f: number, c: number) => number} want Asked once a home, at its first window.
+     * @param {{ spread?: number, pace?: number, hold?: number }} [o] spread: the changes fall within these seconds; pace: seconds a floor, from the foot.
+     * @returns {Map<number, number>} Each window's state before, for `unstage`.
+     */
+    stage(slot, want, { spread = 0, pace = 0, hold: keep = 60 } = {}) {
+      const was = new Map(), to = new Map();
+      const own = new Set(index.get(slot));
+      queue = queue.filter(([, i]) => !own.has(i));
+      index.get(slot)?.forEach((i, k) => {
+        if (i < 0 || was.has(i)) return;
+        was.set(i, on[i]);
+        const h = head[i], f = Math.floor(k / slot.cols);
+        if (!to.has(h)) to.set(h, [want(on[i], f, k % slot.cols), rng()]);
+        hold[i] = clock + keep;
+        const [v, when] = to.get(h);
+        if (v !== on[i]) queue.push([clock + (reduced() ? 0 : when * spread + f * pace), i, v]);
+      });
+      return was;
+    },
+    /** Puts back what `stage` changed. @param {Slot} slot @param {Map<number, number>} was @param {{ spread?: number, pace?: number, hold?: number }} [o] */
+    unstage(slot, was, o) {
+      const map = index.get(slot);
+      life.stage(slot, (_, f, c) => was.get(map?.[f * slot.cols + c] ?? -1) ?? 0, o);
+    },
+    /** Keeps one room lit and open for the whole visit; a hand still works it. @param {Slot} slot @param {number} f @param {number} c */
+    keep(slot, f, c) {
+      for (const k of roomOf(slot, f, c)) { setOn(k, 1); hold[k] = Infinity; down[k] = 0; rest[k] = Math.min(rest[k], 0.05); blindT[k] = rest[k]; curtain[k] = Math.min(curtain[k], 0.12); if (reduced()) blind[k] = blindT[k]; write(k); moving.add(k); }
+    },
+    /**
      * Sends a whole tower to sleep, floor by floor from one floor; a tower asleep wakes.
      * @param {Slot} slot @param {number} from
      * @returns {'asleep' | 'awake' | 'none'}

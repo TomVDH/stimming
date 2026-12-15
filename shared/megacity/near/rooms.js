@@ -17,7 +17,7 @@ import { makeSets, SET_MAX } from './sets.js';
 export const GLASS = { shine: 1, fuzz: 0.12, ghost: 0.2, lean: 1, dust: 0.2, city: 1.2, fog: 0.22, wave: 0.12, light: 1, bounce: 1, porch: 1 };
 // One table of sets serves every room.
 const setsU = { tSets: { value: makeSets() } };
-export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 }, uFunk: { value: [-1, -1, 0] }, uBounce: { value: 1 }, uPorch: { value: [1, 1] }, uClock: { value: [0, 0] } };
+export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 }, uFunk: { value: [-1, -1, 0] }, uBounce: { value: 1 }, uPorch: { value: [1, 1] }, uMains: { value: 1 }, uClock: { value: [0, 0] } };
 /** Sets the rooms' wall clocks to the real time. */
 export function setClock(now = new Date()) {
   const m = now.getMinutes() + now.getSeconds() / 60;
@@ -200,6 +200,8 @@ const ROOM_COMMON = /* glsl */`
 uniform sampler2D tRooms;
 uniform float uRoomK;
 uniform float uBounce;
+// The tower's current: 0 in a power cut.
+uniform float uMains;
 // The real time: the hour hand's turn, the minute hand's turn.
 uniform vec2 uClock;
 // One room's party: its owner texel, and how far it is on.
@@ -1483,7 +1485,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       }
       vec4 b = own ? rmGlows(lq, floor(sqrt(h3) * -3.999 + 3.999), h2, gl) : rmLittle(lq, floor(h3 * 9.999), h2, gl);
       // Its light also falls on the shelf it stands on.
-      float lk = own ? mix(0.75, 1.0, on) * uRoomK : on;
+      float lk = own ? mix(0.75, 1.0, on) * uRoomK * uMains : on;
       a = vec4(mix(a.rgb, b.rgb, b.a), max(a.a, b.a));
       vec3 ll = tint * (rmFixLight(f, vec3(0.0, 0.0, 1.0), fix, L, cx, hw, ceilY, depth) * 0.8 + 0.42) * on + vec3(0.02, 0.023, 0.03);
       c = mix(c, a.rgb * ll + gl * a.a * lk, a.a) + gl * (1.0 - a.a) * lk;
@@ -1722,7 +1724,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-22';
+  mat.customProgramCacheKey = () => 'rooms-near-23';
 }
 
 /**
@@ -1763,11 +1765,11 @@ export function slabPatch(mat, uniforms) {
             add = mix(add, vec3(dot(add, vec3(0.3, 0.55, 0.15))) * vec3(1.1, 0.98, 0.84), 0.35);
             // The balcony's own lamps: strong on the slab above them, soft on the floor.
             vec3 lamp = texture2D(tLamp, vec2(clamp(vSlabRoom.x, 0.5, uRoomSlot.z - 0.5) / uRoomSlot.z, (fl + 0.5) / uRoomSlot.w)).rgb;
-            totalEmissiveRadiance += diffuseColor.rgb * (add * k * 0.8 + lamp * uPorch.y * (abs(vSlabUp) > 0.5 ? 0.5 : 0.1));
+            totalEmissiveRadiance += diffuseColor.rgb * (add * k * 0.8 + lamp * uPorch.y * uMains * (abs(vSlabUp) > 0.5 ? 0.5 : 0.1));
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'rooms-slab-5';
+  mat.customProgramCacheKey = () => 'rooms-slab-6';
 }
 
 /**
@@ -1787,7 +1789,7 @@ attribute vec3 aRoom, aLamp;
 varying vec3 vPorch;
 void main() {`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-  vPorch = aLamp * uPorch.y;
+  vPorch = aLamp * uPorch.y * uMains;
   if (aRoom.x > -0.5) {
     rmUse = 1.0; rmShop = 0.0;
     // Two rooms share a prop that stands between their windows.
@@ -1804,7 +1806,7 @@ void main() {`)
       .replace('void main() {', 'varying vec3 vPorch;\nvoid main() {')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vPorch;');
   };
-  mat.customProgramCacheKey = () => 'rooms-decor-1';
+  mat.customProgramCacheKey = () => 'rooms-decor-2';
 }
 
 /**

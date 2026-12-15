@@ -187,8 +187,9 @@ export function dressTower(t, U, keep, book, life) {
   // The floor plans: each window looks into its room, and a room is one home.
   book.setPlan(slot, t.plans);
   life.add(slot, windowsOf(t.faces), (f, c) => t.plans[(f * t.cols + c) * 4 + 3] % 1024);
+  t.mains = { value: 1 };
   for (const f of t.faces) {
-    roomPatch(f.mesh.material, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen, ((Math.round(f.rotY / (Math.PI / 2)) % 4) + 4) % 4));
+    roomPatch(f.mesh.material, { ...roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen, ((Math.round(f.rotY / (Math.PI / 2)) % 4) + 4) % 4), uMains: t.mains });
   }
   // Each tower's slabs take light from its own rooms.
   // String-light halos twinkle on the scene's clock.
@@ -199,7 +200,7 @@ export function dressTower(t, U, keep, book, life) {
   if (folk) folk.material.uniforms.tFolk = book.folkU;
   const slabs = t.group.getObjectByName('slabs');
   slabs.material = keep(slabs.material.clone());
-  const whole = roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen);
+  const whole = { ...roomUniforms(book, U.uRoomT, new Vector4(slot.x0, slot.y0, slot.cols, slot.floors), new Vector4(), U.uSheen), uMains: t.mains };
   slabPatch(slabs.material, { ...whole, tLamp: { value: t.porch } });
   // The room behind and the lamps beside light what stands on a balcony.
   const decor = t.group.getObjectByName('decor');
@@ -236,7 +237,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     group.add(t.group);
     // A tap finds its tower from the mesh it lands on.
     t.group.traverse(o => { o.userData.tower = i; });
-    const tower = { kind: kinds4[i], slot, faces: t.faces, plans: t.plans, balconies: t.balconies, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
+    const tower = { kind: kinds4[i], slot, faces: t.faces, plans: t.plans, balconies: t.balconies, mains: t.mains, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
     near.push(tower);
     return tower;
   };
@@ -322,7 +323,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   let city = null;
   if (withCity) {
     // The Megacity's towers and downtown, past the field, soft in the haze.
-    city = makeMegacity(U, keep, { districts: ['tower', 'down'], props: false });
+    city = makeMegacity(U, keep, { districts: ['tower', 'down'], props: false, alive: U.uRoomT });
     // Its grid runs ahead along (0.6, -0.8); turn it to run along -z.
     city.group.rotation.y = Math.atan2(0.6, 0.8);
     // Far blocks show points of light.
@@ -385,7 +386,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     /** Every mesh a tap can land on. */
     get pickables() {
       // Glass, and the solid parts that hide it; rail glass lets a tap through.
-      return [...near.filter(t => t.group.visible).flatMap(t => t.group.children.filter(o => !['rails', 'screens', 'decor', 'bulbs', 'halos', 'folk', 'lamps', 'awnings'].includes(o.name))), ...far.map(f => f.mesh)];
+      return [...near.filter(t => t.group.visible).flatMap(t => t.group.children.filter(o => !['egg', 'rails', 'screens', 'decor', 'bulbs', 'halos', 'folk', 'lamps', 'awnings'].includes(o.name))), ...far.map(f => f.mesh)];
     },
     /**
      * Shows the towers a tier keeps.
