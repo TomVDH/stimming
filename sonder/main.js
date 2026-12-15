@@ -314,6 +314,8 @@ function cuts(dt) {
   for (const k of ['x', 'y']) TUG[k] *= Math.exp(-dt / 0.35);
   const { from: a, to: b, secs, rack, ease, light, mark } = SHOT.now, u = Math.min(1, SHOT.t / secs), own = ease?.(SHOT.t);
   if (light && !light.done && SHOT.t >= light.at) { light.done = true; light.on(); }
+  const sparks = SHOT.now.sparks;
+  while (sparks?.length && SHOT.t >= sparks[0].at) sparks.shift().on();
   word.classList.toggle('on', !!mark && SHOT.t > mark[0] && SHOT.t < mark[1]);
   const at = k => k === 'mm' && own ? own.mm : (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * (own ? k === 'yaw' ? own.turn : own.aim : u);
   FOCUS.on = rack ? (u < 0.4 ? 'city' : 'tower') : 'tower';
@@ -671,6 +673,8 @@ let benching = false;
 const LOAD = { compile: 0, first: 0 };
 const timed = async p => { const t = performance.now(); await p; LOAD.compile += performance.now() - t; };
 let raf = 0, last = 0, visible = true, started = false, clock = 0;
+// The picture stays hidden until the first shot holds its place, so no other view flashes before it.
+let shown = false, warm = 0;
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
 // Draws the city round the hero into a cube, for every pane to mirror.
 // It runs once after a change of light, never per frame.
@@ -747,8 +751,10 @@ function frame(now) {
   creep(dt);
   hands(dt, now);
   cuts(dt);
-  const moving = place(dt);
+  const snap = !shown && (SHOT.now ? ++warm > 1 : ++warm > 6);
+  const moving = place(dt, snap);
   render();
+  if (snap) { shown = true; renderer.domElement.classList.add('on'); }
   watch(raw, lively);
   // With reduced motion the page sleeps once nothing eases.
   // A wake inside this frame already asked for the next one.
@@ -969,7 +975,7 @@ try {
     mark(note);
     for (const o of objs) await timed(renderer.compileAsync(o, camera, scene));
     if (objs.includes(hero)) hero.visible = envDirty = true;
-    if (note === 'The far towers' || objs.includes(hero)) { aim(); place(0, true); render(); renderer.domElement.classList.add('on'); }
+    if (note === 'The far towers' || objs.includes(hero)) { aim(); place(0, true); render(); }
     stepDone();
     await rest();
   }
@@ -993,7 +999,6 @@ try {
   render();
   stepDone();
   lw.done();
-  renderer.domElement.classList.add('on');
   mark('first-frame');
   LOAD.first = performance.now();
   // The TV loops load while the intro still shows.
@@ -1003,6 +1008,8 @@ try {
   noteRow();
   if (qs.has('bench')) {
     benching = true;
+    shown = true;
+    renderer.domElement.classList.add('on');
     halt();
     const { runBench } = await import('./bench.js');
     await runBench({ CAM, aim, place, render, renderer, load: LOAD, tier: tierNow() });

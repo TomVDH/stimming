@@ -121,6 +121,17 @@ export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, 
     if (!homes.length) return null;
     const { f, r, u } = homes[0], MM0 = 560, MM1 = 71, a = aimAt(f, r.floor, r.col);
     life.tap(slot, r.floor, r.col, false);
+    const dimmed = [];
+    // The rooms round it start dark, a few of them lit; the share rises to the night's with the distance, so the pull back shows no hole.
+    for (let fl = Math.max(0, r.floor - 16); fl <= Math.min(slot.floors - 1, r.floor + 16); fl++) {
+      const near = Math.min(1, Math.max(0, (Math.abs(fl - r.floor) - 2) / 14));
+      for (let c = 0; c < slot.cols; c++) {
+        if (fl === r.floor && c === r.col) continue;
+        if (life.state(slot, fl, c) === 'none' || rng() < 0.05 + 0.3 * near * near) continue;
+        life.tap(slot, fl, c, false);
+        if (c >= f.col0 && c < f.col0 + f.cols.length) dimmed.push([fl, c]);
+      }
+    }
     // The face stands nearer than the aim point, so both offsets scale.
     V.copy(f.origin).addScaledVector(f.tangent, u);
     tower.group.localToWorld(V);
@@ -128,12 +139,14 @@ export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, 
     const s = frame(), w = s.w / MM0, h = s.h / MM0, left = 1 - near / dist;
     const px = (ux + 0.18 * w * left) / (0.3 + 0.7 * left), y = a.y - f.floorH / 2 + 1.2 + 0.1 * h * left + rise * h / 2 * near / dist;
     const mid = f.floors < 30 ? (low + top) / 2 : aimAt(f, gardenFloor(f.floors), f.col0).y + 4;
-    const DARK = 5, HOLD = 5, PULL = 34, END = 7;
+    const DARK = 2.5, HOLD = 3, PULL = 10, END = 4;
     return {
       from: { y, yaw: a.yaw, px, mm: MM0 }, to: { y: mid, yaw: a.yaw - 25, px: -6, mm: MM1 }, secs: DARK + HOLD + PULL + END,
       // The name waits until the tower clears the left side.
-      mark: [DARK + HOLD + PULL * 0.9, DARK + HOLD + PULL + 6],
+      mark: [DARK + HOLD + PULL * 0.85, DARK + HOLD + PULL + END - 0.2],
       light: { at: DARK, on: () => life.tap(slot, r.floor, r.col, true) },
+      // As the view draws back, more rooms on this face light up, a few at first and then faster.
+      sparks: dimmed.filter(() => rng() < 0.5).map(([fl, c]) => ({ at: DARK + HOLD + (PULL + END - 1) * Math.sqrt(rng()), on: () => life.tap(slot, fl, c, true) })).sort((a, b) => a.at - b.at),
       // The lens opens by even steps; the aim follows the picture's width.
       ease: t => {
         const x = Math.min(1, Math.max(0, (t - DARK - HOLD) / PULL)), e = x * x * x * (x * (x * 6 - 15) + 10), mm = MM0 * (MM1 / MM0) ** e;
