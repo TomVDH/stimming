@@ -62,6 +62,9 @@ A toy's maturity mark in `toys.json`: alpha, beta or none.
 The control bar style at the foot of the stage, formerly Bar v3 (renamed by Tom, 2026-11-30), built from the toy's `bar` spec (`shared/signal-core.js`, `shared/signal.js`). Bar v2, the corners shell before it, is gone (2026-11-30).
 _Avoid_: Bar v3 (old name), v3 (alone), Signal (alone, in prose to visitors)
 
+**Signal Stim Lite**:
+The look of the intro's test strip and its menus: one dark row of small caps buttons with white pressed states. A dev-only style, named for dev talk (Tom, 2026-12-14). No public page uses it.
+
 **Old bar**:
 The earlier control bar under the stage. Gone since 2026-11-30: every page uses Signal Stim.
 _Avoid_: v1, skeleton v1
