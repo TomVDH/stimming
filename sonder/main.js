@@ -191,11 +191,13 @@ const slow = slowTV({ toy: ID, el: stage,
   onSleep: () => { tv.play(false); air.show(false); } });
 // The toy's name shows once, halfway through the opening.
 const word = document.getElementById('word');
+// The rare rooms of a tower never change: the read-back runs once per tower.
+const RARE = new WeakMap();
 function startCuts() {
   if (!started || reduced() || SHOT.on) return;
   const t = field.near[0];
   t.group.updateMatrixWorld();
-  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: rareRooms(renderer, book.plan, t.slot), dist: CAM.dist, rise: CAM.rise,
+  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: RARE.get(t) ?? (RARE.set(t, rareRooms(renderer, book.plan, t.slot)), RARE.get(t)), dist: CAM.dist, rise: CAM.rise,
     // The picture's size in metres, for a lens of one millimetre.
     frame: () => { const h = tall(36 * CAM.dist, W / H); return { w: h * W / H, h }; } });
   SHOT.on = true; SHOT.k = 1; SHOT.now = null; SHOT.focus = FOCUS.on;

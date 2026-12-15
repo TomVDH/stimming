@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-15T07:19:56Z
-updated_at: 2026-12-15T07:24:26Z
+updated_at: 2026-12-15T07:24:39Z
 parent: stimming-msj1
 ---
 
@@ -18,7 +18,7 @@ Plan: docs/plans/sonder-release.md. Branch feature/sonder-release, commits local
 - [x] 1.4 Show only Megacity copies in view (box vs frustum; the cube capture shows all)
 - [x] 1.5 Small decor and balcony folk hidden under 2 px (per tower). Per-face hiding not done: decor, rails, bulbs and folk are one merged mesh per tower in shared/megacity/vancouver.js; needs a shared bean and Tom's yes
 - [x] 1.6 Compile behind the intro (the tower, sky, city and neighbours already did; the veil, fall and street join them)
-- [ ] 1.7 Rare rooms once per tower
+- [x] 1.7 Rare rooms read once per tower (WeakMap)
 - [ ] 1.8 Refresh the mirrored city only on change
 - [ ] 1.9 Resolution steps down before detail
 - [ ] 1.12 TV loops and sounds load on first need
