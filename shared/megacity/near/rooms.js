@@ -271,8 +271,6 @@ vec3 rmShape(vec4 slot, float c, float f) {
  * grid: column pitch, glass width, floor height, sill height.
  */
 export const ROOM_FS = /* glsl */`
-// Loop bounds that change at run time are uniforms, so the shader compiler cannot unroll them (D3D11 does).
-uniform int uRmLQ, uRmLSet, uRmLNB, uRmLS;
 uniform sampler2D tPlan;
 uniform sampler2D tTv;
 // The face's compass turn: quarter turns of its outward normal from +z.
@@ -558,12 +556,12 @@ void rmWall(float s, float z, float row) { rmAsk(vec3(s < 0.0 ? rmX0 : rmX1, 0.0
 // A row past 200 is mirrored.
 void rmPlace() {
   float W = rmX1 - rmX0;
-  for (int q = 0; q < uRmLQ; q++) {
+  for (int q = 0; q < 8; q++) {
     if (q >= rmQN) break;
     vec4 a = rmQ[q];
     float mir = a.w > 199.0 ? -1.0 : 1.0;
     a.w = mod(a.w, 200.0);
-    for (int i = 0; i < uRmLSet; i++) {
+    for (int i = 0; i < ${SET_MAX}; i++) {
       vec4 m = texelFetch(tSets, ivec2(i * 3 + 1, int(a.w + 0.5)), 0);
       if (m.z < -0.5) break;
       vec4 b = texelFetch(tSets, ivec2(i * 3, int(a.w + 0.5)), 0);
@@ -1092,7 +1090,7 @@ vec3 rmFurn(float m, vec3 q, float f, float seed) {
 // Soft shadow under and beside furniture: 1 in the open.
 float rmContact(vec3 q, int skip) {
   float ao = 1.0;
-  for (int i = 0; i < uRmLNB; i++) {
+  for (int i = 0; i < RM_NB; i++) {
     if (i >= rmNB) break;
     if (i == skip) continue;
     vec3 c = (rmB0[i] + rmB1[i]) * 0.5, e = (rmB1[i] - rmB0[i]) * 0.5;
@@ -1192,7 +1190,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
   float tf = t, mf = -1.0;
   vec3 nf = n;
   int hit = -1;
-  for (int i = 0; i < uRmLNB; i++) {
+  for (int i = 0; i < RM_NB; i++) {
     if (i >= rmNB || rmSkip > 0.5) break;
     vec3 ia = (rmB0[i] - p) / d, ib = (rmB1[i] - p) / d, mn = min(ia, ib), mx = max(ia, ib);
     float tn = max(max(mn.x, mn.y), mn.z), tm = min(min(mx.x, mx.y), mx.z);
@@ -1201,7 +1199,7 @@ vec3 rmRoom(vec3 p, vec3 d, float x0, float x1, float floorY, float h, vec4 room
       nf = tn == mn.x ? vec3(-sign(d.x), 0.0, 0.0) : tn == mn.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, -sign(d.z));
     }
   }
-  for (int i = 0; i < uRmLS; i++) {
+  for (int i = 0; i < 6; i++) {
     if (i >= rmNS || rmSkip > 0.5) break;
     vec3 o = p - rmS[i].xyz;
     float b = dot(o, d), disc = b * b - dot(o, o) + rmS[i].w * rmS[i].w;
@@ -1794,9 +1792,6 @@ vec4 rmFarWindow(vec2 cell, vec2 foot, vec4 slot) {
 }
 `;
 
-/** The room shader's loop bounds: the most each loop can run. They are uniforms, so no compiler unrolls the loops. */
-const ROOM_LOOPS = { uRmLQ: { value: 8 }, uRmLSet: { value: SET_MAX }, uRmLNB: { value: 30 }, uRmLS: { value: 6 } };
-
 /**
  * Puts rooms behind a face's glass.
  * The mesh's own frame is the face's: x across from its left edge, y up from its first floor, z out.
@@ -1805,7 +1800,7 @@ const ROOM_LOOPS = { uRmLQ: { value: 8 }, uRmLSet: { value: SET_MAX }, uRmLNB: {
  */
 export function roomPatch(mat, uniforms) {
   mat.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, ROOM_LOOPS, uniforms);
+    Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('void main() {', `${ROOM_VS}\nvoid main() {`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -1828,7 +1823,7 @@ export function roomPatch(mat, uniforms) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => 'rooms-near-31';
+  mat.customProgramCacheKey = () => 'rooms-near-30';
 }
 
 /**
