@@ -895,9 +895,17 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     if (b.face >= 0 && r() < 0.4) LIGHTS[pick(HANG)](b, b.width);
     shine(b, p0, g0);
   }
+  // The roofs: every lamp goes on this list, and lights the deck, the walls and the gear.
+  const pRoof = P.pos.length / 3, roofLamps = [];
+  for (let i = aRoom.length / 3; i < pRoof; i++) aRoom.push(-1, 0, 0), aLamp.push(0, 0, 0);
+  // up: the share of light that leaves the lamp upward.
+  const roofLamp = (b, u, o, y, hex, k, up = 0.25) => {
+    const n = b.normal, c = new Color(hex);
+    roofLamps.push({ x: b.at.x + n.z * u + n.x * o, y: b.at.y + y, z: b.at.z - n.x * u + n.z * o, r: c.r * k, g: c.g * k, b: c.b * k, up });
+  };
   // The roof terrace: trees, seats, a canopy of lights, and people at the rail.
   for (const b of roofs) {
-    const w = b.width, tree = (u, o, k) => {
+    const gT = G.size.length, w = b.width, tree = (u, o, k) => {
       box(P, b, u - 0.45 * k, u + 0.45 * k, o - 0.45 * k, o + 0.45 * k, 0, 0.7 * k, pick([DECOR.pot2, DECOR.wood]));
       rod(b, [u, o, 0.6 * k], [u + 0.1, o, 2.3 * k], 0.05 * k, DECOR.bark);
       for (let i = 0; i < 6; i++) { const a = i * 2.4, q = i ? 0.5 * k : 0; ball(b, u + 0.1 + Math.cos(a) * q, o + Math.sin(a) * q, (2.5 + (i % 3) * 0.28) * k, (0.5 + r() * 0.2) * k, leaf()); }
@@ -921,6 +929,8 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       if (i < n) swag(b, [u, 0.5, top(i)], [-w / 2 + 0.4 + (w - 0.8) * (i + 1) / n, 0.5, top(i + 1)], 0.25 + r() * 0.45, 0.34, 0.035, c, ph);
       swag(b, [u, 0.5, top(i)], [u * 0.6, -b.back, 3.3], 0.3 + r() * 0.4, 0.42, 0.035, c, ph);
     }
+    // One string lamp in eight lights the deck for its neighbours.
+    for (let j = gT + 4; j < G.size.length; j += 8) roofLamps.push({ x: G.pos[j * 3], y: G.pos[j * 3 + 1], z: G.pos[j * 3 + 2], r: G.col[j * 3] * 0.35, g: G.col[j * 3 + 1] * 0.35, b: G.col[j * 3 + 2] * 0.35, up: 1 });
     const crowd = ['drink', 'drink', 'brood', 'embrace', 'phone', 'smoke', 'party', 'stand', 'argue', 'guitar', 'dance', 'kiss', 'stargazer', 'sax'];
     for (let i = 0, m = 5 + Math.floor(r() * 5); i < m; i++) folk(b, pick(crowd), (i + 0.5) / m * (w - 2) - w / 2 + 1 + (r() - 0.5), 0.35 - r() * 0.5);
   }
@@ -931,12 +941,17 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     const lampAt = (u, y, hex, k) => {
       lathe(P, b, u, wall + 0.16, y + 0.07, [[0.1, 0], [0.09, 0.04], [0.03, 0.07]], DECOR.iron, 1, 10);
       bulb(b, u, wall + 0.16, y, hex, 0.07);
-      glint(b, u, wall + 0.2, y, hex, 1.1 * k);
-      const c = new Color(hex);
-      // The pool on the wall falls off in fine steps, so no bands show.
-      for (let i = 0; i < 44; i++) box(B, b, u - 0.3 - i * 0.0125, u + 0.3 + i * 0.0125, wall + 0.04, wall + 0.05, y - 0.1 - (i + 1) * 0.05, y - 0.1 - i * 0.05, c, 0.127 * k * Math.pow(0.93, i));
-      for (let i = 0; i < 5; i++) lathe(B, b, u, wall + 1.9 - i * 0.04, 0.02 + i * 0.015, [[0.001, 0.001], [1.8 - i * 0.34, 0]], c, 0.018 * k * Math.pow(1.6, i), 20);
+      glint(b, u, wall + 0.2, y, hex, 0.8 * k);
+      roofLamp(b, u, wall + 0.34, y - 0.05, hex, 2.6 * k);
     };
+    // Low path lights stand inside the rail.
+    for (let u = -w / 2 + 1.2, i = 0; u < w / 2 - 0.8; u += 3.6, i++) {
+      box(P, b, u - 0.045, u + 0.045, 0.36, 0.45, 0, 0.62, DECOR.iron);
+      if (r() < 0.12) continue;
+      box(B, b, u - 0.035, u + 0.035, 0.35, 0.36, 0.5, 0.57, new Color(warm), 1.5);
+      glint(b, u, 0.33, 0.53, warm, 0.3);
+      roofLamp(b, u, 0.2, 0.54, warm, 0.42, 0.05);
+    }
     if (b.main) {
       // The exit: a frame, a door ajar with light behind it, a step, a rail.
       const u = (r() - 0.5) * b.wall * 0.4;
@@ -946,6 +961,8 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       box(P, b, u - 0.8, u + 0.8, wall + 0.1, wall + 1.1, -0.02, 0.1, STEEL);
       for (const s of [-0.8, 0.8]) { rod(b, [u + s, wall + 1.05, 0], [u + s, wall + 1.05, 1.1], 0.025, STEEL); rod(b, [u + s, wall + 0.1, 1.1], [u + s, wall + 1.05, 1.1], 0.025, STEEL); }
       lampAt(u, 2.65, warm, 1.3);
+      // Light from the stair falls out of the open door.
+      roofLamp(b, u + 0.35, wall + 0.6, 1.3, 0xffd9a0, 0.9, 0.6);
       if (r() < 0.75) folk(b, pick(['smoke', 'phone', 'stand', 'brood']), u + 1.5, wall + 1.6);
       for (const s of [-1, 1]) if (Math.abs(u + s * b.wall * 0.36) < b.wall / 2) lampAt(u + s * b.wall * 0.36, 2.5, 0xdfe8ff, 0.7);
     } else lampAt(0, 2.5, warm, 0.9);
@@ -975,6 +992,10 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       bulb(b, 0, mid, 8.7, 0xff2a1a, 0.09);
       glint(b, 0, mid, 8.7, 0xff2a1a, 1.8, 0.2);
       const lu = -b.wall * 0.44;
+      // A work lamp on a short pole lights the fans.
+      rod(b, [lu + 0.9, wall - 0.4, 3.5], [lu + 0.9, wall - 0.4, 5.6], 0.03, STEEL);
+      bulb(b, lu + 0.9, wall - 0.5, 5.55, 0xdfe8ff, 0.05);
+      roofLamp(b, lu + 0.9, wall - 0.7, 5.5, 0xdfe8ff, 2.2, 0.1);
       for (const s of [0, 0.42]) rod(b, [lu + s, wall + 0.2, 0], [lu + s, wall + 0.2, 4.4], 0.022, STEEL);
       for (let y = 0.3; y < 4.3; y += 0.32) rod(b, [lu, wall + 0.2, y], [lu + 0.42, wall + 0.2, y], 0.014, STEEL);
       // The cleaner's crane: a carriage on two tracks, an arm over the edge, a cradle below.
@@ -991,6 +1012,58 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       bulb(b, cu, -0.65, 2.58, 0xffa030, 0.05);
       glint(b, cu, -0.65, 2.6, 0xffa030, 0.9, 0.7);
     }
+  }
+  // The roof's own surfaces, in small tiles, so lamplight falls off softly over them.
+  const tile = (q, nn, hex, k) => {
+    const i = P.pos.length / 3;
+    C.set(hex).multiplyScalar(k);
+    for (const v of q) P.pos.push(v[0], v[1], v[2]), P.nor.push(nn[0], nn[1], nn[2]), P.col.push(C.r, C.g, C.b);
+    P.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  };
+  for (const { cx, cz, w, d, pw, pd, y, high } of new Set([...roofs, ...gear].map(b => b.deck).filter(Boolean))) {
+    if (high && r() < 0.6) {
+      // A thin line of light runs inside the white crown.
+      const f = { at: new Vector3(cx, y, cz), normal: new Vector3(0, 0, 1) }, led = new Color(r() < 0.6 ? 0xffc890 : 0xe8eeff), a = w * 0.46 - 0.17, c = d * 0.46 - 0.17;
+      for (const q of [-1, 1]) {
+        box(B, f, q * a - 0.015, q * a + 0.015, -c, c, 4.43, 4.48, led, 0.8);
+        box(B, f, -a, a, q * c - 0.015, q * c + 0.015, 4.43, 4.48, led, 0.8);
+        for (const v of [-0.66, 0, 0.66]) roofLamp(f, q * (a - 0.1), v * c, 4.4, led, 0.8, 0.4), roofLamp(f, v * a, q * (c - 0.1), 4.4, led, 0.8, 0.4);
+      }
+    }
+    // Pavers on the deck and on the plant room.
+    const floor = (x0, z0, x1, z1, h, skip) => {
+      const nx = Math.round((x1 - x0) / 0.6), nz = Math.round((z1 - z0) / 0.6), sx = (x1 - x0) / nx, sz = (z1 - z0) / nz;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+        const x = x0 + i * sx, z = z0 + j * sz;
+        if (skip && Math.abs(x + sx / 2 - cx) < pw / 2 - sx / 2 && Math.abs(z + sz / 2 - cz) < pd / 2 - sz / 2) continue;
+        const g = 0.012;
+        tile([[x + g, h, z + sz - g], [x + sx - g, h, z + sz - g], [x + sx - g, h, z + g], [x + g, h, z + g]], [0, 1, 0], 0x66686a, 0.75 + r() * 0.4);
+      }
+    };
+    floor(cx - w / 2 + 0.1, cz - d / 2 + 0.1, cx + w / 2 - 0.1, cz + d / 2 - 0.1, y + 0.012, true);
+    floor(cx - pw / 2, cz - pd / 2, cx + pw / 2, cz + pd / 2, y + 3.512, false);
+    // Ribbed metal round the plant room.
+    for (const [nx, nz, half, len] of [[0, 1, pd / 2, pw], [0, -1, pd / 2, pw], [1, 0, pw / 2, pd], [-1, 0, pw / 2, pd]]) {
+      const n = Math.max(2, Math.round(len / 0.5)), e = half + 0.1;
+      for (let i = 0; i < n; i++) for (let j = 0; j < 20; j++) {
+        const u0 = -len / 2 - 0.1 + (len + 0.2) * i / n, u1 = -len / 2 - 0.1 + (len + 0.2) * (i + 1) / n, h0 = y + j * 0.175, at = (u, h) => [cx + nz * u + nx * e, h, cz - nx * u + nz * e];
+        tile([at(u0, h0), at(u1, h0), at(u1, h0 + 0.175), at(u0, h0 + 0.175)], [nx, 0, nz], 0x7a8184, j & 1 ? 0.95 : 0.5);
+      }
+    }
+  }
+  for (let i = pRoof; i < P.pos.length / 3; i++) {
+    const x = P.pos[i * 3], y = P.pos[i * 3 + 1], z = P.pos[i * 3 + 2], nx = P.nor[i * 3], ny = P.nor[i * 3 + 1], nz = P.nor[i * 3 + 2];
+    let R = 0, g = 0, B2 = 0;
+    for (const l of roofLamps) {
+      const dx = l.x - x, dy = l.y - y, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > 144) continue;
+      // The light reaches zero at twelve metres.
+      const fade = 1 - d2 / 144, k = Math.max(0, 0.06 + 0.94 * (dx * nx + dy * ny + dz * nz) / Math.sqrt(d2 + 1e-4)) / (d2 + 0.3) * fade * fade * (dy < 0 ? l.up : 1);
+      R += l.r * k; g += l.g * k; B2 += l.b * k;
+    }
+    const m = 1 / (1 + Math.max(R, g, B2) * 0.6);
+    aRoom.push(-1, 0, 0);
+    aLamp.push(R * m, g * m, B2 * m);
   }
   const make = (T, mat, name) => {
     const g = keep(new BufferGeometry());
@@ -1227,11 +1300,13 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
     roof.box(st.cx - st.w / 2, top, st.cz - st.d / 2, st.cx + st.w / 2, top + 0.9, st.cz + st.d / 2);
     const pw = st.w * (0.4 + 0.2 * r()), pd = st.d * (0.35 + 0.15 * r());
     roof.box(st.cx - pw / 2, top + 0.9, st.cz - pd / 2, st.cx + pw / 2, top + 4.4, st.cz + pd / 2);
+    const high = !L.stacks.some(o => o !== st && o.f0 + o.floors > st.f0 + st.floors);
+    const deck = { cx: st.cx, cz: st.cz, w: st.w, d: st.d, pw, pd, y: top + 0.9, high };
     // The terrace lies in front of the plant room, on the highest roof.
-    if (!L.stacks.some(o => o !== st && o.f0 + o.floors > st.f0 + st.floors || o !== st && o.f0 + o.floors === st.f0 + st.floors && o.cz > st.cz)) roofs.push({ at: new Vector3(st.cx, top + 0.9, st.cz + st.d / 2 - 0.95), normal: new Vector3(0, 0, 1), width: st.w - 0.6, back: (st.d - pd) / 2 - 1, wall: pw, face: 0 });
+    if (!L.stacks.some(o => o !== st && o.f0 + o.floors > st.f0 + st.floors || o !== st && o.f0 + o.floors === st.f0 + st.floors && o.cz > st.cz)) roofs.push({ at: new Vector3(st.cx, top + 0.9, st.cz + st.d / 2 - 0.95), normal: new Vector3(0, 0, 1), width: st.w - 0.6, back: (st.d - pd) / 2 - 1, wall: pw, face: 0, deck });
     // The service roof: gear on all four sides of each plant room.
     for (const [nx, nz, half, wide, deep, wall] of [[0, 1, st.d / 2, st.w - 1, (st.d - pd) / 2 - 1, pw], [0, -1, st.d / 2, st.w - 1, (st.d - pd) / 2 - 1, pw], [1, 0, st.w / 2, pd, (st.w - pw) / 2 - 1, pd], [-1, 0, st.w / 2, pd, (st.w - pw) / 2 - 1, pd]])
-      gear.push({ at: new Vector3(st.cx + nx * (half - 0.95), top + 0.9, st.cz + nz * (half - 0.95)), normal: new Vector3(nx, 0, nz), width: wide, back: deep, wall, face: 0, deep: nz ? pd : pw, main: nz !== 0 });
+      gear.push({ at: new Vector3(st.cx + nx * (half - 0.95), top + 0.9, st.cz + nz * (half - 0.95)), normal: new Vector3(nx, 0, nz), width: wide, back: deep, wall, face: 0, deep: nz ? pd : pw, main: nz !== 0, deck });
     // Louvres round the plant room, and a glass parapet round the roof.
     for (let y = top + 1.4; y < top + 4.2; y += 0.35) metal.box(st.cx - pw / 2 - 0.08, y, st.cz - pd / 2 - 0.08, st.cx + pw / 2 + 0.08, y + 0.12, st.cz + pd / 2 + 0.08);
     for (const [x0, z0, x1, z1] of [[-1, 1, 1, 1], [-1, -1, 1, -1], [-1, -1, -1, 1], [1, -1, 1, 1]]) rails.box(st.cx + x0 * st.w / 2 - 0.02, top + 0.9, st.cz + z0 * st.d / 2 - 0.02, st.cx + x1 * st.w / 2 + 0.02, top + 2.0, st.cz + z1 * st.d / 2 + 0.02);

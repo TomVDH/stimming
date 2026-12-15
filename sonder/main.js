@@ -188,11 +188,43 @@ async function copyAll() {
 // Left alone, the toy cuts from shot to shot; a touch gives the view back where it is.
 // k: 1 in a shot, falling to 0 after it; low: 1 with the eye at the street.
 const SHOT = { on: false, k: 0, low: 0, cut: false, t: 0, now: null, next: null, focus: 'tower' };
+// A press in slow TV works a window; the cuts go on.
+// Only a long, hard drag shakes the view loose: `pull` is that effort in pixels.
+const TUG = { pull: 0, x: 0, y: 0, loose: 900 };
+const inCuts = e => SHOT.on && slow.state === 'calm' && (e.target === stage || e.target === renderer?.domElement);
+// These run before slow TV's own listeners, so it never sees the press.
+addEventListener('pointerdown', e => {
+  if (!inCuts(e)) return;
+  e.stopImmediatePropagation();
+  if (stroke || e.button) return;
+  const hit = windowAt(e.clientX, e.clientY);
+  stroke = { id: e.pointerId, hit, path: [[e.clientX, e.clientY]], kind: 'tap', t0: performance.now(), held: false, x: e.clientX, y: e.clientY, last: hit };
+  TUG.pull = 0;
+  try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer has no capture */ }
+}, { capture: true });
+addEventListener('pointermove', e => {
+  if (!stroke || stroke.id !== e.pointerId || !e.buttons || !inCuts(e)) return;
+  e.stopImmediatePropagation();
+  const dx = e.clientX - stroke.x, dy = e.clientY - stroke.y, [x0, y0] = stroke.path[0];
+  stroke.x = e.clientX; stroke.y = e.clientY;
+  if (stroke.kind === 'tap' && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) stroke.kind = 'tug';
+  if (stroke.kind !== 'tug') return;
+  TUG.pull += Math.hypot(dx, dy);
+  // The picture gives a little under the hand.
+  TUG.x -= dx * perPixel() * 0.14; TUG.y += dy * perPixel() * 0.14;
+  if (TUG.pull < TUG.loose) return;
+  Object.assign(stroke, { kind: 'look', way: undefined });
+  HAND.vy = HAND.vyaw = 0; HAND.at = performance.now();
+  slow.touch();
+}, { capture: true, passive: true });
+addEventListener('wheel', e => { if (inCuts(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true, passive: false });
 const slow = slowTV({ toy: ID, el: stage,
   onCalm: () => startCuts(), onWake: () => { endCuts(); tv.play(visible && !reduced()); air.show(visible); poke(); },
   onSleep: () => { tv.play(false); air.show(false); } });
 // The toy's name shows once, halfway through the opening.
 const word = document.getElementById('word');
+// The opening fades to black, then the next shot fades in from it.
+const dip = document.getElementById('dip'), DIP_S = 1.05;
 // The rare rooms of a tower never change: the read-back runs once per tower.
 const RARE = new WeakMap();
 // Slow TV finds the impossible room as one more rare room.
@@ -211,6 +243,8 @@ function endCuts() {
   if (!SHOT.on) return;
   SHOT.on = false;
   word.classList.remove('on');
+  dip.classList.remove('on');
+  TUG.x = TUG.y = TUG.pull = 0;
   FOCUS.on = SHOT.focus;
   HAND.home = true;
   aim();
@@ -274,13 +308,17 @@ function cuts(dt) {
   const pace = slow.state === 'settle' ? Math.max(0, 1 - slow.outMs / 15000) : 1;
   SHOT.t += dt * pace;
   if (!SHOT.now || SHOT.t >= SHOT.now.secs && pace === 1) { SHOT.now = SHOT.next(); SHOT.t = 0; SHOT.cut = true; }
+  dip.classList.toggle('on', SHOT.now.kind === 'opening' && SHOT.t > SHOT.now.secs - DIP_S);
+  // A pull fades in about a second, and the picture springs back.
+  TUG.pull *= Math.exp(-dt / 0.9);
+  for (const k of ['x', 'y']) TUG[k] *= Math.exp(-dt / 0.35);
   const { from: a, to: b, secs, rack, ease, light, mark } = SHOT.now, u = Math.min(1, SHOT.t / secs), own = ease?.(SHOT.t);
   if (light && !light.done && SHOT.t >= light.at) { light.done = true; light.on(); }
   word.classList.toggle('on', !!mark && SHOT.t > mark[0] && SHOT.t < mark[1]);
   const at = k => k === 'mm' && own ? own.mm : (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * (own ? k === 'yaw' ? own.turn : own.aim : u);
   FOCUS.on = rack ? (u < 0.4 ? 'city' : 'tower') : 'tower';
   CAM.y = VIEW.y = at('y'); CAM.yaw = VIEW.yaw = at('yaw'); CAM.mm = at('mm'); VIEW.span = spanOf();
-  HAND.px = VIEW.px = at('px'); HAND.py = VIEW.py = 0; VIEW.side = 0; SHOT.low = a.low ?? 0;
+  HAND.px = VIEW.px = at('px') + TUG.x; HAND.py = VIEW.py = TUG.y; VIEW.side = 0; SHOT.low = a.low ?? 0;
   for (const k of Object.keys(SPEED)) SPEED[k] = 0;
 }
 const heroX = () => HERO.x + CAM.x + field.near[0].cx * Math.cos(field.near[0].group.rotation.y);
@@ -294,7 +332,7 @@ const ui = initPage({ id: ID, bar: {
     // Groups: the world, what lights it, the lens, the hand, the picture, the sound.
     { id: 'viewer', label: 'Tower model viewer', type: 'link', href: './viewer.html', group: 'Tower' },
     { id: 'roof', label: 'Roof terrace (reloads)', type: 'toggle', group: 'Tower', value: false, persist: true, onToggle: () => location.reload() },
-    { id: 'cutsNow', label: 'Slow TV', type: 'button', text: 'Start now', hint: 'Starts the cuts. A touch on the page ends them.', onClick: () => slow.jump('calm'), group: 'Slow TV' },
+    { id: 'cutsNow', label: 'Slow TV', type: 'button', text: 'Start now', hint: 'Starts the cuts. A long, hard drag or a key ends them.', onClick: () => slow.jump('calm'), group: 'Slow TV' },
     ...slow.devRows(),
     lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
     lookRow('dimmer', 'Room dimmer', 0, 1, 0.01, 'Night light'),
