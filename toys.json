@@ -6634,6 +6634,12 @@
     "tag": "Every lit window is a life as full as yours.",
     "tagNl": null,
     "helpQuip": "Tap a window to work its shutters.",
+    "nudge": [
+      {
+        "input": "hold",
+        "text": "Long press on an apartment to turn the lights on"
+      }
+    ],
     "number": 112,
     "series": "vistas",
     "stage": null,

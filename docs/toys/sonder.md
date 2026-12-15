@@ -60,6 +60,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Click or tap | Tap works a window's shutters; hold lights the room at full; twice starts a party, three times a light show |
 | Drag | Moves and turns the view; right-drag shifts it, the picture following the hand; Shift-drag sends a wave of lights; in slow TV a drag of about 550 px takes the view |
+| Nudge | One line, with the hold glyph: "Long press on an apartment to turn the lights on" (`toys.json`) |
 | Keys | Up and Down move one floor, Page keys ten, Home and End to the ends, Left and Right turn 5 degrees, `I` twice opens the article |
 | Wheel, pinch, tilt | Scroll or pinch zooms |
 
