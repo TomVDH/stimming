@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T18:53:50Z
-updated_at: 2026-12-17T19:50:02Z
+updated_at: 2026-12-17T19:54:29Z
 parent: stimming-msj1
 ---
 
@@ -21,7 +21,8 @@ Tom, 2026-12-17: 'I want to redo all the light fixtures -- 2 by 2'. Each fixture
 - [x] Table lamp, desk lamp
 - [x] Fairy lights, grow light
 - [x] Neon ring
-- [ ] Check in the tower: frame time and load time
+- [x] Check in the tower: frame time and load time
+- [ ] Cut the full room's compile time
 
 Tom, 2026-12-17: check on the contact sheet only, until the whole light category is done. Then check in the tower: frame time and load time against c361a6bab.
 
@@ -36,3 +37,5 @@ With twelve fixtures the sheet is ready in 16.0 and 18.6 s from a cold shader. C
 With fourteen fixtures the sheet is ready in 13.8 and 13.7 s from a cold shader: the fixture light compiles once, and figures and cards take a plain lamp light.
 
 With sixteen fixtures the sheet is ready in 20.6 and 13.1 s from a cold shader. The flat lamp code is gone.
+
+Tower, corner, 1524x984, old lights against new (median ms): tight room 7.9 and 7.5, 560 mm 10.5 and 10.4, 250 mm 11.3 and 10.9, wide 12.1 and 12.0, street 10.3 and 10.2. First picture 5.1 and 5.3 s. Bench done at 28.9 and 41.1 s from a cold shader, one run each: the full room arrives later.
