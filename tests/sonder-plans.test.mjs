@@ -23,7 +23,7 @@ test('no doorway backs onto another windowed room or exterior air', () => {
       const X0 = st.cx - st.w / 2, X1 = st.cx + st.w / 2, Z0 = st.cz - st.d / 2, Z1 = st.cz + st.d / 2;
       const faces = L.faces.filter(f => !f.podium && Math.abs(f.origin.y - y0) < 0.01 && f.origin.x > X0 - 0.01 && f.origin.x < X1 + 0.01 && f.origin.z > Z0 - 0.01 && f.origin.z < Z1 + 0.01);
       const nooks = L.nooks.filter(n => Math.abs(n.y0 - y0) < 0.01 && n.x > X0 - 0.01 && n.x < X1 + 0.01 && n.z > Z0 - 0.01 && n.z < Z1 + 0.01)
-        .map(n => [Math.min(n.x, n.x - n.sx * n.n), Math.min(n.z, n.z - n.sz * n.n), Math.max(n.x, n.x - n.sx * n.n), Math.max(n.z, n.z - n.sz * n.n)]);
+        .map(n => [Math.min(n.x, n.x + n.sx * n.n), Math.min(n.z, n.z + n.sz * n.n), Math.max(n.x, n.x + n.sx * n.n), Math.max(n.z, n.z + n.sz * n.n)]);
       for (let f = 0; f < st.floors; f++) {
         // World room boxes seen through every window on this floor.
         const boxes = [];

@@ -377,9 +377,11 @@ export function vanUnits(L, seed, dense = 0.5) {
               const nb = i1 - i0;
               if (nb <= 0) continue;
               const specs = [];
+              // A den is one bay, as in real plans; dining may take two.
               for (let b = 0; b < nb;) {
-                const w = nb - b >= 3 ? 2 : nb - b;
-                specs.push({ name: front ? (b === 0 ? 'DIN' : 'DEN') : 'BED', bays: w, ent: false, entHigh: high });
+                const name = !front ? 'BED' : b === 0 ? 'DIN' : specs.some(sp => sp.name === 'DEN') ? 'BED' : 'DEN';
+                const w = name === 'DEN' ? 1 : nb - b >= 3 ? 2 : nb - b;
+                specs.push({ name, bays: w, ent: false, entHigh: high });
                 b += w;
               }
               if (high) specs.reverse();
@@ -400,11 +402,92 @@ export function vanUnits(L, seed, dense = 0.5) {
         corridor.push([dL, dF + COR, dL + COR, D - dF - COR], [W - dL - COR, dF + COR, W - dL, D - dF - COR]);
       }
 
-      // A bedroom never outgrows the living room: a large one becomes a den.
+      const area = q => (q[2] - q[0]) * (q[3] - q[1]);
+      // An edge is glass when any point just past it is outside.
+      const glassEdge = (q, j) => {
+        const e = 0.06, n = 12;
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) / n, u = q[0] + (q[2] - q[0]) * t, v = q[1] + (q[3] - q[1]) * t;
+          if (j === 0 ? outside(q[0] - e, v) : j === 1 ? outside(u, q[1] - e) : j === 2 ? outside(q[2] + e, v) : outside(u, q[3] + e)) return true;
+        }
+        return false;
+      };
+      // A large bedroom gives an inner strip to an ensuite and a walk-in closet.
+      // The bedroom keeps this much of a strip's glass end as its wing.
+      const NICHE = 1.2;
+      // A large bedroom gives an inner strip to an ensuite or a dressing room.
+      // wing: the bedroom's wing; a cut never takes the side the wing is on.
+      const ensuite = (q, cap, second, wing) => {
+        let best = null;
+        for (let j = 0; j < 4; j++) {
+          if (glassEdge(q, j)) continue;
+          const along = j % 2 ? q[2] - q[0] : q[3] - q[1], across = j % 2 ? q[3] - q[1] : q[2] - q[0];
+          const s = j === 0 ? [q[0], q[1], q[0], q[3]] : j === 1 ? [q[0], q[1], q[2], q[1]] : j === 2 ? [q[2], q[1], q[2], q[3]] : [q[0], q[3], q[2], q[3]];
+          if (wing && Math.min(wing[2], s[2]) - Math.max(wing[0], s[0]) > -E && Math.min(wing[3], s[3]) - Math.max(wing[1], s[1]) > -E) continue;
+          const area0 = area(q) + (wing ? area(wing) : 0);
+          const cutAt = d => j === 0 ? [q[0], q[1], q[0] + d, q[3]] : j === 1 ? [q[0], q[1], q[2], q[1] + d] : j === 2 ? [q[2] - d, q[1], q[2], q[3]] : [q[0], q[3] - d, q[2], q[3]];
+          // The cut wall snaps to a 5 cm grid, so every window reads it alike.
+          const edge = q[j], sign = j < 2 ? 1 : -1;
+          const snap = v => sign * (Math.round((edge + sign * v) * 20) / 20 - edge);
+          let d = snap(clamp((area0 - cap) / along, 1.5, 2.6)), strip = cutAt(d);
+          let lo = glassEdge(strip, j % 2 ? 0 : 1), hi = glassEdge(strip, j % 2 ? 2 : 3), den = false;
+          // A second cut that meets the glass is a small den with a window.
+          if (second && (lo || hi)) { den = true; d = snap(clamp((area0 - cap) / along, 2.8, 3.2)); strip = cutAt(d); lo = hi = false; }
+          if (across - d < 2.8) continue;
+          // Each glass end of the strip stays with the bedroom as a niche.
+          if ((lo && hi) || ((lo || hi) && wing)) continue;
+          const len = along - (lo || hi ? NICHE : 0);
+          if (len < 1.5) continue;
+          const left = area0 - d * len, score = Math.abs(left - cap);
+          if (!best || score < best.score) best = { j, d, len, strip, lo, hi, den, score };
+        }
+        if (!best) return null;
+        const { j, d, len, strip: s, lo, hi, den } = best;
+        const bed = [...q];
+        if (j === 0) bed[0] += d; else if (j === 1) bed[1] += d; else if (j === 2) bed[2] -= d; else bed[3] -= d;
+        let a0 = j % 2 ? s[0] : s[1], a1 = j % 2 ? s[2] : s[3], niche = null;
+        if (lo) { niche = j % 2 ? [a0, s[1], a0 + NICHE, s[3]] : [s[0], a0, s[2], a0 + NICHE]; a0 += NICHE; }
+        if (hi) { niche = j % 2 ? [a1 - NICHE, s[1], a1, s[3]] : [s[0], a1 - NICHE, s[2], a1]; a1 -= NICHE; }
+        // The first cut is the ensuite; a second cut is a dressing room.
+        const items = second ? [{ name: den ? 'DEN' : 'CL', w: len }]
+          : len >= 6 ? [{ name: 'BA', w: 2.6, flex: 0.3 }, { name: 'CL', w: 2.0, flex: 1 }, { name: 'W/D', w: 1.0, flex: 0.2 }]
+          : len >= 3.0 ? [{ name: 'BA', w: 1.8, flex: 1 }, { name: 'CL', w: 1.2, flex: 0.4 }] : [{ name: 'BA', w: len }];
+        const ws = widths(items, len), strip = [];
+        let at = a0;
+        items.forEach((it, i) => {
+          const e = at + ws[i];
+          strip.push({ name: it.name, rect: j % 2 ? [at, s[1], e, s[3]] : [s[0], at, s[2], e] });
+          at = e;
+        });
+        return { bed, niche, strip };
+      };
+
+      // A bedroom never outgrows the living room: it gives space to an ensuite.
       const suites = homes.map(h => {
-        const area = q => (q[2] - q[0]) * (q[3] - q[1]);
         const sum = name => h.rooms.filter(q => q.name === name).reduce((a, q) => a + area(q.rect), 0);
         const liv = sum('LIV');
+        // Real plans keep a bedroom near 10 to 15 m2.
+        const cap = Math.max(10, Math.min(0.8 * liv, h.pent ? 22 : 15));
+        // A large bedroom by a notch gives its wing up as a small den.
+        h.rooms.forEach((q, i) => {
+          const w = h.rooms[i + 1];
+          if (q.name === 'BED' && !q.cont && w?.cont && area(q.rect) + area(w.rect) > cap) { w.cont = false; w.name = 'DEN'; }
+        });
+        for (const second of [false, true]) {
+          const out = [];
+          for (let i = 0; i < h.rooms.length; i++) {
+            const q = h.rooms[i], w = h.rooms[i + 1]?.cont ? h.rooms[i + 1] : null;
+            if (q.cont) continue;
+            const whole = area(q.rect) + (w ? area(w.rect) : 0);
+            const cut = q.name === 'BED' && whole > cap * (second ? 1.15 : 1) ? ensuite(q.rect, cap, second, w?.rect) : null;
+            if (!cut) { out.push(q); if (w) out.push(w); continue; }
+            out.push({ ...q, rect: cut.bed });
+            if (w) out.push(w);
+            if (cut.niche) out.push({ name: 'BED', rect: cut.niche, cont: true });
+            out.push(...cut.strip);
+          }
+          h.rooms = out;
+        }
         // A room's area includes its wing, which follows it in the list.
         const whole = i => area(h.rooms[i].rect) + (h.rooms[i + 1]?.cont ? area(h.rooms[i + 1].rect) : 0);
         h.rooms.forEach((q, i) => { if (q.name === 'BED' && !q.cont && whole(i) >= liv) q.name = 'DEN'; });

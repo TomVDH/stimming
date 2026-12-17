@@ -5,11 +5,12 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-17T09:04:24Z
-updated_at: 2026-12-17T10:41:33Z
+updated_at: 2026-12-17T18:09:13Z
 parent: stimming-msj1
 blocked_by:
     - stimming-nfs1
 ---
+
 
 
 Tom, 2026-12-17: look at the floor plans and the geometry of the building. Shared change: needs Tom's yes.
@@ -41,3 +42,11 @@ Likely cause, not yet proven: walls snap to the nearest mullion on each face on 
 Halls, 2026-12-17 (Tom: add short halls): two or more bedrooms side by side share a 1.2 m hall where the band is 6.4 m deep or more. Doorways into it show a hall with doors (behind type 4). Bedrooms reached only through a bedroom: 13587 to 8434 plans.
 
 Merged with the light rooms on feature/sonder-next: the open kitchen uses the fixed furniture places `rmQ6` (counter) and `rmQ4` (island), so an open room has no back-corner piece and no bookcase. All five tower kinds looked at in the pane; medium tier costs the same per pixel as before.
+
+## Dead squares and dens (2026-12-17)
+
+- [x] Sheets draw a room and its wing as one; the wing is no blank box
+- [x] Recessed balcony slab, rails and props sit in the notch, not inside the living room (sign fix in vanBuild)
+- [x] Oversized bedrooms cut an ensuite, walk-in and laundry strip; the glass end stays a bedroom niche
+- [x] Dens one bay, 8 to 13 m2, never a corner; penthouse masters up to 22 m2
+- [x] No bath, closet or laundry has a window

@@ -27,6 +27,14 @@ function drawPlan(f, ox, oy) {
     g += s.rooms.map(r => box(r.rect, 'fill="none" stroke="#111" stroke-width="3.4" stroke-linejoin="miter"')).join('');
     g += s.rooms.map(r => box(r.rect, `fill="${fill}"`)).join('');
     g += s.rooms.map(r => box(r.rect, 'fill="none" stroke="#666" stroke-width="0.6"')).join('');
+    // A wing and its room are one space: no line between them.
+    s.rooms.forEach((r, i) => {
+      if (!r.cont) return;
+      const a = s.rooms[i - 1].rect, b = r.rect, e = 0.01;
+      const x0 = Math.max(a[0], b[0]), x1 = Math.min(a[2], b[2]), z0 = Math.max(a[1], b[1]), z1 = Math.min(a[3], b[3]);
+      if (x1 - x0 > e && Math.abs(z1 - z0) < e) g += `<line x1="${px(x0)}" y1="${py(z0)}" x2="${px(x1)}" y2="${py(z0)}" stroke="${fill}" stroke-width="1.4"/>`;
+      if (z1 - z0 > e && Math.abs(x1 - x0) < e) g += `<line x1="${px(x0)}" y1="${py(z0)}" x2="${px(x0)}" y2="${py(z1)}" stroke="${fill}" stroke-width="1.4"/>`;
+    });
     const big = s.rooms.reduce((a, r) => ((r.rect[2] - r.rect[0]) * (r.rect[3] - r.rect[1]) > (a.rect[2] - a.rect[0]) * (a.rect[3] - a.rect[1]) ? r : a));
     for (const r of s.rooms) {
       if (r.cont) continue;

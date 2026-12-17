@@ -425,6 +425,14 @@ function sheet(kind) {
     for (const q of u.corridor) g += rect(q, 'fill="#f0ede4"');
     for (const q of u.core) g += rect(q, 'fill="url(#hatch)" stroke="#555"');
     for (const r of plan.rooms) for (const q of [r.rect, r.wing].filter(Boolean)) g += rect(q, `fill="hsl(${HUE[r.name]} 45% 90%)" stroke="#777" stroke-width="1"`);
+    // A wing and its room are one space: no line between them, and the wing shows the name.
+    for (const r of plan.rooms.filter(q => q.wing)) {
+      const a = r.rect, b = r.wing, e = 0.01, fill = `hsl(${HUE[r.name]} 45% 90%)`;
+      const x0 = Math.max(a[0], b[0]), x1 = Math.min(a[2], b[2]), z0 = Math.max(a[1], b[1]), z1 = Math.min(a[3], b[3]);
+      if (x1 - x0 > e && Math.abs(z1 - z0) < e) g += `<line x1="${px(x0 + 0.05)}" y1="${py(z0)}" x2="${px(x1 - 0.05)}" y2="${py(z0)}" stroke="${fill}" stroke-width="2"/>`;
+      if (z1 - z0 > e && Math.abs(x1 - x0) < e) g += `<line x1="${px(x0)}" y1="${py(z0 + 0.05)}" x2="${px(x0)}" y2="${py(z1 - 0.05)}" stroke="${fill}" stroke-width="2"/>`;
+      g += text((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, `${r.name} wing`, 'fill="#777"', 9);
+    }
     for (let home = 0; home < u.suites.length; home++) for (const r of plan.rooms.filter(q => q.home === home)) {
       for (const q of [r.rect, r.wing].filter(Boolean)) {
         // A thick edge where this home meets another or the corridor.
