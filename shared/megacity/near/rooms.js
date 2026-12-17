@@ -474,7 +474,6 @@ float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float cei
 // Returns its glow (x) and its dark parts (y).
 vec2 rmFixShape(vec2 g, float fx, float ceilDrop) {
   float cord = step(abs(g.x), 0.008) * step(0.0, g.y) * step(g.y, ceilDrop);
-  if (fx < 6.5) return vec2(rmDisc(g, vec2(0.0), 0.05) * 2.0, cord);
   // Lamps that stand: a stem to the floor under a shade.
   float stem = step(abs(g.x), 0.012) * step(g.y, 0.0);
   if (fx < 12.5) return vec2(rmBox(g, vec2(-0.2, -0.12), vec2(0.2, 0.08)) * 0.8, max(stem, step(abs(g.y - 0.08 - g.x * 0.0), 0.012) * step(-0.6, g.x) * step(g.x, 0.0)));
@@ -650,9 +649,27 @@ float rmLantern(inout vec3 c, vec3 o, vec3 d, vec3 lit, float t) {
   c = mix(c, e, k);
   return k > 0.5 ? q : t;
 }
+// A clear bulb: thin glass, a brass holder, and a cage of glowing wire.
+float rmBulb(inout vec3 c, vec3 o, vec3 d, vec3 lit, float t) {
+  float a = length(d.xz), s = (o.x * d.z - o.z * d.x) / a, y = o.y - d.y * dot(o.xz, d.xz) / (a * a), b2 = s * s + y * y;
+  // Round below, drawn in to a neck above.
+  float w = y < 0.0 ? sqrt(max(0.0036 - y * y, 0.0)) : mix(0.06, 0.019, smoothstep(0.0, 0.085, y));
+  float k = smoothstep(-rmPx, rmPx, w - abs(s)) * step(-0.06, y) * step(y, 0.09), u = min(abs(s) / max(w, 0.001), 1.0);
+  c += lit * rmFade * 0.007 / max(b2, 0.004) * (1.0 - 0.85 * k);
+  // Glass shows at its edge, and in one window high on the side.
+  c *= 1.0 - k * (0.12 + 0.5 * u * u * u * u);
+  c += k * ((lit * 0.22 + 0.03) * u * u * u * u * u * u * u * u + (lit * 0.25 + 0.04) * (1.0 - smoothstep(0.006, 0.012 + rmPx, length(vec2(s + 0.028, (y - 0.016) * 0.5)))));
+  // Four wires stand in a ring, wide in the middle and tied at both ends.
+  vec4 x = 0.031 * cos(atan(d.x, d.z) + vec4(0.4, 1.97, 3.54, 5.11)) * cos(clamp(y * 34.0, -1.4, 1.4)), g = abs(vec4(s) - x);
+  float m = min(min(g.x, g.y), min(g.z, g.w)), run = smoothstep(0.044 + rmPx, 0.044, abs(y));
+  c = mix(c, lit * 7.0 + vec3(0.06, 0.045, 0.03), smoothstep(0.0012 + rmPx, 0.0012, m) * run * min(1.0, 0.005 / rmPx));
+  c += lit * run * 0.00005 / (m * m + 0.00004) * k;
+  rmRod(c, o, d, 0.022, 0.078, 0.125, RM_BRASS, lit);
+  return k > 0.5 ? min(t, -dot(o, d)) : t;
+}
 // Draws a pendant and gives the distance to it, or t when the ray misses.
 float rmPendant(inout vec3 c, vec3 o, vec3 d, float fx, float drop, vec3 tint, float on, float t) {
-  float near = -dot(o, d), top = fx < 0.5 ? 0.17 : fx < 1.5 ? 0.12 : fx < 3.5 ? 0.28 : fx < 4.5 ? 0.04 : 0.29, hit = t;
+  float near = -dot(o, d), top = fx < 0.5 ? 0.17 : fx < 1.5 ? 0.12 : fx < 3.5 ? 0.28 : fx < 4.5 ? 0.04 : fx < 5.5 ? 0.29 : 0.12, hit = t;
   float wide = length(o.xz + d.xz * near);
   if (near > t || near < 0.0 || wide > 0.5) return t;
   rmFade = 1.0 - smoothstep(0.3, 0.5, wide);
@@ -664,6 +681,7 @@ float rmPendant(inout vec3 c, vec3 o, vec3 d, float fx, float drop, vec3 tint, f
     rmRod(c, o, d, 0.042, 0.158, 0.215, RM_BRASS, lit);
     return rmGlobe(c, o, d, 0.17, lit, t);
   }
+  if (fx > 5.5) return rmBulb(c, o, d, lit, t);
   if (fx > 4.5) return rmLantern(c, o, d, lit, t);
   if (fx > 3.5) {
     rmRod(c, o, d, 0.03, -0.012, 0.05, RM_BRASS, lit * 0.6);
@@ -1440,7 +1458,18 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
         float rr = length(cq);
         alb *= 1.0 + 0.1 * step(rr, 0.3) - 0.14 * step(abs(rr - 0.27), 0.012);
       }
-      if (fix > 6.5 && fix < 7.5) glow += tint * 3.0 * max(rmDisc(cq, vec2(-hw * 0.5, 0.0), 0.06), rmDisc(cq, vec2(hw * 0.5, 0.0), 0.06));
+      if (fix > 6.5 && fix < 7.5) {
+        // Two cans set into the ceiling: one is drawn, and its mirror gives the other.
+        vec2 rel = vec2(abs(cq.x) - hw * 0.5, cq.y), dr = vec2(d.x * (cq.x < 0.0 ? -1.0 : 1.0), d.z);
+        float r = length(rel), open = smoothstep(0.062 + rmPx, 0.062 - rmPx, r), ring = smoothstep(0.08 + rmPx, 0.08 - rmPx, r);
+        // The ray goes on up the can to its wall or to the lamp at the top.
+        float dd = dot(dr, dr), rd = dot(rel, dr), wall = (-rd + sqrt(max(rd * rd + dd * (0.00385 - r * r), 0.0))) / max(dd, 1e-4), top = 0.075 / max(d.y, 0.01);
+        float up = min(wall, top) * d.y / 0.075, rt = length(rel + dr * top);
+        vec3 can = wall < top ? tint * (0.22 + 1.5 * up * up) : tint * (2.2 + 3.5 * exp(-rt * rt * 1400.0));
+        // A white trim ring, and a faint halo on the ceiling round it.
+        alb = mix(mix(alb, vec3(0.78), ring), vec3(0.05), open);
+        glow += mix(tint * (0.3 * ring * (1.0 - smoothstep(0.062, 0.08, r)) + 0.05 * exp(-r * 9.0)), can, open);
+      }
       if (fix > 7.5 && fix < 8.5) glow += tint * 2.0 * rmDisc(vec2(fract((q.x - cx) / 0.5 + 0.5) - 0.5, (q.z + depth * 0.35) / 0.5), vec2(0.0), 0.12) * step(abs(q.x - cx), hw * 0.7);
       if (fix > 8.5 && fix < 9.5) glow += tint * 1.6 * rmDisc(cq, vec2(0.0), 0.22);
     } else if (n.z > 0.5 && !atWing) {
@@ -1621,7 +1650,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     // A lamp is round: its card turns to the eye, so no side sees it thin.
     vec2 dh = normalize(d.xz);
     bool turns = k == 1 && fix < 15.5;
-    if (k == 1 && fix < 5.5) break;
+    if (k == 1 && fix < 6.5) break;
     if (turns) tc = dot(L.xz - p.xz, dh) / dot(d.xz, dh);
     if (tc >= t || tc <= 0.0) continue;
     vec3 f = p + d * tc;
@@ -1637,9 +1666,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       }
       vec2 sh = rmFixShape(f.xy - L.xy, fix, drop);
       c = mix(c, vec3(0.03, 0.03, 0.035) + tint * 0.05 * on, sh.y);
-      c = mix(c, tint * (fix > 5.5 && fix < 6.5 ? 4.0 : 2.2) * on + vec3(0.04) * (1.0 - on), min(sh.x, 1.0));
-      // A soft halo round a bare or open shade.
-      if (fix > 5.5 && fix < 6.5) c += tint * on * 0.01 / max(dot(f.xy - L.xy, f.xy - L.xy), 0.006);
+      c = mix(c, tint * 2.2 * on + vec3(0.04) * (1.0 - on), min(sh.x, 1.0));
       continue;
     }
     // Odd pieces stand by a free back wall: piano, bike, easel, aquarium, drums, plant rack.
@@ -1654,7 +1681,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     t = tc;
   }
   // Outside the loop, so the compiler copies it once.
-  if (fix < 5.5) t = rmPendant(c, p - L, d, fix, ceilY - L.y, tint, on, t);
+  if (fix < 6.5) t = rmPendant(c, p - L, d, fix, ceilY - L.y, tint, on, t);
   // Someone at home: a figure near the glass, dark against the room.
   // An office holds one person in each seven metres.
   // A street room still picks its own people.
@@ -1987,7 +2014,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-43';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-45';
 }
 
 /**
