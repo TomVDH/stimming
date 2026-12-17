@@ -5,8 +5,10 @@ import { vanUnits } from '../shared/megacity/vanunits.js';
 
 const SEED = 3, S = 15, GAP = 36, PAD = 24;
 const OUT = new URL('../docs/plans/sonder-floorplans-real.svg', import.meta.url);
-const HUES = { studio: 48, '1bed': 150, '1bed+den': 190, '2bed': 18, penthouse: 275 };
-const LABEL = { studio: 'STUDIO', '1bed': '1-BED', '1bed+den': '1-BED + DEN', '2bed': '2-BED', penthouse: 'PENTHOUSE' };
+const HUES = { studio: 48, '1bed': 150, '1bed+den': 190, '2bed': 18, '3bed': 330, penthouse: 275 };
+const LABEL = { studio: 'STUDIO', '1bed': '1-BED', '1bed+den': '1-BED + DEN', '2bed': '2-BED', '3bed': '3-BED', penthouse: 'PENTHOUSE' };
+// Lower floors are dense, upper floors spacious; vanPlans blends them by height.
+const DENSE = [['Low floors', 0.9], ['Middle floors', 0.5], ['Upper floors', 0.1]];
 const f1 = v => +v.toFixed(2);
 
 // One plan, drawn with +x to the right and +z down the page.
@@ -21,6 +23,7 @@ function drawPlan(f, ox, oy) {
   for (const q of f.core) g += box(q, 'fill="url(#hatch)" stroke="#555" stroke-width="1"');
   f.suites.forEach(s => {
     const fill = `hsl(${HUES[s.type]} 38% 88%)`;
+    // An open living room shows its kitchen counter on the back wall.
     g += s.rooms.map(r => box(r.rect, 'fill="none" stroke="#111" stroke-width="3.4" stroke-linejoin="miter"')).join('');
     g += s.rooms.map(r => box(r.rect, `fill="${fill}"`)).join('');
     g += s.rooms.map(r => box(r.rect, 'fill="none" stroke="#666" stroke-width="0.6"')).join('');
@@ -52,14 +55,15 @@ function drawPlan(f, ox, oy) {
 
 let y = 70, maxW = 0, body = '';
 for (const kind of Object.keys(VAN_TOWERS)) {
-  const spec = VAN_TOWERS[kind], L = vanLayout(kind, SEED), floors = vanUnits(L, SEED);
+  const spec = VAN_TOWERS[kind], L = vanLayout(kind, SEED);
+  const floors = [...DENSE.flatMap(([name, d]) => vanUnits(L, SEED, d).filter(f => !f.pent).map(f => ({ ...f, name }))), ...vanUnits(L, SEED).filter(f => f.pent).map(f => ({ ...f, name: 'Penthouse' }))];
   const rowH = Math.max(...L.stacks.map(s => s.d)) * S;
   body += `<text x="${PAD}" y="${y}" font-size="17" font-weight="700">${spec.label}</text>`;
   body += `<text x="${PAD + 90}" y="${y}" font-size="11" fill="#666">${L.stacks.length} stack${L.stacks.length > 1 ? 's' : ''}, ${spec.floors} floors, plate ${spec.w} x ${spec.d} m</text>`;
   let x = PAD;
   floors.forEach(f => {
     const typ = f.suites.length;
-    body += `<text x="${x}" y="${y + 20}" font-size="11" fill="#444">${f.pent ? 'Penthouse' : 'Typical'}, stack ${f.stack + 1}: ${typ} suites</text>`;
+    body += `<text x="${x}" y="${y + 20}" font-size="11" fill="#444">${f.name}, stack ${f.stack + 1}: ${typ} suites</text>`;
     const p = drawPlan(f, x, y + 28);
     body += p.g;
     x += p.w + GAP;
@@ -78,7 +82,7 @@ const key = `<g font-size="10" fill="#444"><rect x="${PAD + 200}" y="${H - 28}" 
   + `<text x="${PAD + 690}" y="${H - 20}">thick line: suite. front (+z) at the bottom.</text></g>`;
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" font-family="system-ui, sans-serif">`
   + `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d6d6d6"/><line x1="0" y1="0" x2="0" y2="6" stroke="#8c8c8c" stroke-width="1.4"/></pattern></defs>`
-  + `<rect width="100%" height="100%" fill="#fff"/><text x="${PAD}" y="34" font-size="22" font-weight="700">Sonder floor plans, real apartments: typical and penthouse floor of each tower kind (seed ${SEED})</text>`
+  + `<rect width="100%" height="100%" fill="#fff"/><text x="${PAD}" y="34" font-size="22" font-weight="700">Sonder floor plans, open living rooms with the kitchen on the back wall, low to upper floors and penthouse (seed ${SEED})</text>`
   + body + bar + key + `</svg>\n`;
 writeFileSync(OUT, svg);
 console.log(`wrote docs/plans/sonder-floorplans-real.svg (${Wd} x ${H})`);

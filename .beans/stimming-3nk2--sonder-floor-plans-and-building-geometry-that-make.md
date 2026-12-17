@@ -1,15 +1,16 @@
 ---
 # stimming-3nk2
 title: 'Sonder: floor plans and building geometry that make sense'
-status: todo
+status: in-progress
 type: task
 priority: high
 created_at: 2026-12-17T09:04:24Z
-updated_at: 2026-12-17T09:04:24Z
+updated_at: 2026-12-17T10:30:52Z
 parent: stimming-msj1
 blocked_by:
     - stimming-nfs1
 ---
+
 
 Tom, 2026-12-17: look at the floor plans and the geometry of the building. Shared change: needs Tom's yes.
 
@@ -25,9 +26,14 @@ Measured 2026-12-17 (12 seeds, 14 extra floors). Rooms of different homes overla
 
 Likely cause, not yet proven: walls snap to the nearest mullion on each face on its own.
 
-- [ ] Test: no two rooms on a floor overlap
-- [ ] One snap per wall, shared by both sides
+- [x] Test: no two rooms on a floor overlap
+- [x] No snap: plans cut glass rooms on the mullions from the start
 - [ ] Blank walls: a run of three solid bays leaves a large dead area on the point tower's sides (seen at yaw -45)
 - [ ] The core, lifts, stairs and columns line up from podium to roof
 - [ ] Balcony doors open from living rooms and bedrooms, never from a solid bay
-- [ ] A plan sheet per tower, for Tom to read
+- [x] A plan sheet per tower, for Tom to read
+- [x] Tom, 2026-12-17: living larger than bedrooms, open kitchens, no inner halls, dense low floors and spacious upper floors, doorways that lead to a hall, bath or closet
+
+## Progress 2026-12-17
+
+`vanUnits` rebuilt on the mullion grid; `vanPlans` drops the snap, picks a plan variant by height, and packs the open-kitchen bit and each doorway end's room behind into the shell flags. The room shader draws the open kitchen and a closet behind a doorway. Overlaps: 0% on every tower (were 92 to 100%). Open: blank walls, core alignment, balcony doors from solid bays.
