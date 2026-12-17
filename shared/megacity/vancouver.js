@@ -1379,7 +1379,8 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
   });
   // Recessed balconies: a slab across each notch, glass rails on its two open sides.
   for (const k of L.nooks) {
-    const ox = k.x - k.sx * k.n, oz = k.z - k.sz * k.n;
+    // The notch runs from the inner corner the two ways out.
+    const ox = k.x + k.sx * k.n, oz = k.z + k.sz * k.n;
     for (let fl = 1; fl < k.floors; fl++) {
       const y = k.y0 + fl * FLOOR_H;
       slabs.box(k.x, y - 0.12, k.z, ox, y + 0.13, oz);
