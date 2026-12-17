@@ -24,6 +24,9 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 
 - Rooms are drawn in a shader, not as meshes. Keep new room things as set rows in `shared/megacity/near/sets.js` where possible.
 - Bump the shader cache key (`rooms-near-N`, `rooms-slab-N`) on every shader change.
+- A room has one record for all its windows: `plans.shell` from `vanPlans`, read as `tShell`. It holds the wing, the front, the glass runs and the front's pitch. Never derive these per face.
+- Style choices take the room's seed or the tower's key (`uRoomShell.z`). `uRoomSlot.x` belongs to one face.
+- Compile with `compileFor`: it sets the composer's target, so each shader compiles once.
 - A change in `shared/megacity/` needs its own bean and Tom's yes. Only Sonder imports `vancouver.js`, `near/rooms.js` and `near/sets.js` (checked 2026-12-14).
 - Keep Tom's stored Dev values and the tap, hold and drag controls.
 - The hero tower is never the pair kind (two stacks on one podium; Tom, 2026-12-15). A neighbour may be.
@@ -156,7 +159,7 @@ Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, clou
 | Pixel ratio | `pixelRatio()`; slow-frame rungs 1, 0.85, 0.7, 0.7 |
 | Slow-frame step | Own watch (`rung`), 4 rungs; rung 3 also drops detail |
 | Idle | The loop stops when nothing moves; `?bench` halts it |
-| Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. Mac pane, 2026-12-15, CPU profile: the room book went up by row copy and the main thread waited on the GPU (20 of 22 s in `getParameter`); whole uploads brought frames from 69 to about 35 ms with the thread 91% idle. High and low tier rows are still to measure |
+| Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. Mac pane, 2026-12-15, CPU profile: the room book went up by row copy and the main thread waited on the GPU (20 of 22 s in `getParameter`); whole uploads brought frames from 69 to about 35 ms with the thread 91% idle. High and low tier rows are still to measure Tom's machine, 2026-12-17, RTX 3070, D3D11: cold first frame 40.8 s before one compile per shader, 26.1 to 26.5 s after; warm 3.1 s. |
 | Start-up | Shaders compile behind the intro (`compileAsync`), the bokeh pass runs until the page starts, and both edge passes draw once; the rare rooms are read back there too; TV loops arm after the first frame; the sound files decode ahead and the article loads once the opening starts, with no sound switched on; egg cards compile when an event fires |
 | Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. High and low tier rows are open. |
 

@@ -5,9 +5,10 @@ status: todo
 type: task
 priority: high
 created_at: 2026-12-15T20:31:08Z
-updated_at: 2026-12-15T20:31:08Z
+updated_at: 2026-12-17T09:04:25Z
 parent: stimming-msj1
 ---
+
 
 Tom, 2026-12-15: make Sonder the S-tier showpiece, smooth and without a hitch on Mac and Windows. Plan from the day's profiles; nothing here is done unless ticked.
 
@@ -30,3 +31,9 @@ Tom, 2026-12-15: make Sonder the S-tier showpiece, smooth and without a hitch on
 - [ ] Sound: re-encode from the originals at 44.1 kHz, about 96 kbps (size budget 5 MB; today 2.5 MB of sound); give the lowpass at height more headroom
 - [ ] Frame pacing: a steady 60 fps on lively, an even film beat on film; no spike over 50 ms in a 60 s run (record rAF gaps in ?bench)
 - [ ] Type check: six tsc errors in vancouver.js (and photon2d.js, Prism's)
+
+## Windows, measured 2026-12-17
+RTX 3070, D3D11, medium tier, 1407x1065: medians 10.7 to 15.1 ms, 212 to 280 calls, 6.9 to 7.4 M triangles. Low tier, 695x526: 6.0 to 7.1 ms. A quarter of the pixels only halves the time, so geometry is a large share.
+- [ ] Cut balcony decor and string-light bulbs: together about 72% of the point tower's 570,000 triangles (decor 249,000, bulbs 163,000)
+- [ ] Find where the other 4 to 5 M triangles go (far field, Megacity copies)
+Load time: stimming-r8fn, then stimming-nb95.

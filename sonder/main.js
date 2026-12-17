@@ -1002,13 +1002,22 @@ addEventListener('pagehide', () => {
   halt();
   trash.forEach(o => o.dispose?.());
   book.texture.dispose();
+  book.plan.dispose();
+  book.shell.dispose();
   folk?.dispose();
   cube?.dispose();
   composer?.dispose();
   renderer?.dispose();
 }, { once: true });
-if (qs.has('qa')) globalThis.__sonder = { LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, get sky() { return sky; }, relook() { dirtyLook = true; wake(); }, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, get eggs() { return eggs; }, openNote, closeNote, pick: windowAt, get started() { return started; } };
+if (qs.has('qa')) globalThis.__sonder = { get renderer() { return renderer; }, LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, get sky() { return sky; }, relook() { dirtyLook = true; wake(); }, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, get eggs() { return eggs; }, openNote, closeNote, pick: windowAt, get started() { return started; } };
 
+// The output colour space is part of a program's key.
+// Compile for the composer's target, or the first frame compiles again.
+const compileFor = o => {
+  const was = renderer.getRenderTarget();
+  renderer.setRenderTarget(composer.renderTarget1);
+  try { return renderer.compileAsync(o, camera, scene); } finally { renderer.setRenderTarget(was); }
+};
 mark('build');
 try {
   build();
@@ -1027,7 +1036,7 @@ try {
   for (const [note, objs] of PARTS) {
     lw.step(note);
     mark(note);
-    for (const o of objs) await timed(renderer.compileAsync(o, camera, scene));
+    for (const o of objs) await timed(compileFor(o));
     if (objs.includes(hero)) hero.visible = envDirty = true;
     if (note === 'The far towers' || objs.includes(hero)) { aim(); place(0, true); render(); }
     stepDone();
@@ -1037,7 +1046,7 @@ try {
   for (const note of NEXT) {
     lw.step(note);
     const t = field.addNear();
-    if (t) await timed(renderer.compileAsync(t.group, camera, scene));
+    if (t) await timed(compileFor(t.group));
     life.night(nightAt(LOOK.hour));
     life.tick(0);
     render();
@@ -1045,7 +1054,7 @@ try {
     await rest();
   }
   // The veil, the fall and the street compile behind the intro too, not at the first frame.
-  for (const o of [veil, precip.group, street.group]) await timed(renderer.compileAsync(o, camera, scene));
+  for (const o of [veil, precip.group, street.group]) await timed(compileFor(o));
   // The new windows take the night's share at once; the towers changed, so the city redraws.
   dirtyLook = envDirty = true;
   life.tick(0);

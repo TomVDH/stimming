@@ -5,9 +5,10 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T07:57:50Z
-updated_at: 2026-12-15T04:49:55Z
+updated_at: 2026-12-17T09:04:27Z
 parent: stimming-msj1
 ---
+
 
 After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder towers.
 
@@ -26,3 +27,7 @@ After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder
 - [x] Round lamps, lanterns with candles, pleated folded parasols, cloth canopies
 - [x] No frosted screens at the balcony ends
 - [x] Roof terrace behind a Dev toggle, off by default (Tom: take it off for now)
+
+## Next round (Tom, 2026-12-17: better balconies)
+- [ ] Lighter meshes first (stimming-guov), then finer plants, rails and furniture
+- [ ] Balconies that show who lives behind them

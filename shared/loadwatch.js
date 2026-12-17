@@ -73,6 +73,8 @@ export function loadWatch(id, canvas) {
     end();
     note(`${name || 'Load'} failed: ${why.slice(0, 160)}`, 'fail');
   };
+  // A page the visitor leaves is no crash; a killed page never gets here.
+  addEventListener('pagehide', () => { if (!over) try { localStorage.removeItem(key); } catch { /* no storage */ } });
   canvas?.addEventListener('webglcontextlost', () => fail('the GPU reset (WebGL context lost)'));
   if (crashed) console.warn(`${id}: the last open stopped at "${crashed.step}" after ${Math.round(crashed.ms / 1000)} s`);
   return {
