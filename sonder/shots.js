@@ -31,7 +31,7 @@ const DEG = 180 / Math.PI;
  */
 export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, rise, rng = Math.random }) {
   const { rare, folk } = rooms;
-  const slot = tower.slot, glass = tower.faces.filter(f => f.cols.length > 0 && !f.podium && f.width > 5);
+  const slot = tower.slot, glass = tower.faces.filter(f => f.cols.length > 0 && !f.podium && (f.lone || f.width > 5));
   const V = new Vector3(), pick = a => a[Math.floor(rng() * a.length)], side = () => rng() < 0.5 ? -1 : 1;
   let at = Math.floor(rng() * ORDER.length), seen = [];
   // A window, as the camera's own numbers: turn, height, metres aside.

@@ -29,7 +29,13 @@ Open: one corner pane shows a white strip; rooms on faceted bends use each pane'
 - [ ] Pack the model data
 - [ ] Balcony furniture
 - [ ] Written approval from Smilies, CREDITS.md and the credits page
-- [ ] Place the tower in Sonder
+- [x] The tower stands in Sonder as the one main tower, our own towers round it (Tom: 'our vancouver tower as sole main tower and retain our own made ones as the other primary towers'); local only, `?main=own` shows ours, and a machine without the data falls back to ours
+- [x] One pair of curtains a room, not one a pane (Tom: 'a lot of slats')
+- [x] Hallways and rooms behind doors differ (Tom: 'every hallway now has the same wall art')
+- [x] The bedside lamp has a shade, not a white box (Tom: 'so many white squares everywhere')
+- [x] The building takes our concrete and metal (Tom: 'the PBR of the building is different')
+- [x] The wall and the night no longer fight at a corner window
+- [ ] The impossible rooms, moving day and the balcony party do not show on this tower yet
 
 ## Floor plan, second version (2026-12-17)
 

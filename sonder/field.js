@@ -11,6 +11,7 @@ import { roomPatch, roomUniforms, slabPatch, decorPatch, ROOM_FAR } from '../sha
 import { SKY } from '../shared/sky.js';
 import { TARP } from '../shared/tarp.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
+import { makeBuildTower } from './van-build-tower.js';
 import { makeMegacity } from '../shared/megacity/city.js';
 
 /** The near towers' places. The first is the hero; turn is the most each one turns. */
@@ -33,12 +34,14 @@ export const turnAt = (visit, i) => {
 export const kindsAt = visit => { const k = Object.keys(VAN_TOWERS), hero = k.filter(x => x !== 'pair'); return NEAR.map((_, i) => i ? k[(visit + i) % k.length] : hero[visit % hero.length]); };
 /** The hero's floors: it stands over its neighbours on every visit. */
 export const heroFloors = visit => 46 + (visit * 3) % 7;
+/** The model hero is 106 m tall; its neighbours size themselves to this many floors. */
+const MAIN_FLOORS = 38;
 /**
  * Floors to add to a near tower's own.
  * The second tower stands at about 60% of the hero in the picture; the others stay lower.
+ * `hero`: the hero's own floors, for a hero that brings them.
  */
-const floorsAt = (visit, i, own) => {
-  const hero = heroFloors(visit);
+const floorsAt = (visit, i, own, hero = heroFloors(visit)) => {
   return (i === 0 ? hero : i === 1 ? Math.round(hero * 0.7) : Math.min(own, Math.round(hero * 0.5))) - own;
 };
 /** The far field: how deep it runs, and the most towers it holds. */
@@ -236,9 +239,9 @@ export function dressTower(t, U, keep, book, life) {
  * @param {(o: any) => any} keep
  * @param {ReturnType<import('../shared/megacity/near/rooms.js').makeRoomBook>} book
  * @param {ReturnType<import('./life.js').makeLife>} life
- * @param {{ seed?: number, city?: boolean, visit?: number, terrace?: boolean }} [o]
+ * @param {{ seed?: number, city?: boolean, visit?: number, terrace?: boolean, main?: any }} [o] `main`: a loaded model that stands as the hero (van-build-tower.js).
  */
-export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false } = {}) {
+export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false, main = null } = {}) {
   const group = new Group(), r = rng(seed);
   /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true, small?: any, held?: boolean }[]} */
   const near = [];
@@ -249,16 +252,17 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   const addNear = () => {
     const i = near.length, n = NEAR[i];
     if (!n) return null;
-    const spec = VAN_TOWERS[kinds4[i]];
-    const t = makeVanTower(keep, kinds4[i], n.seed + visit * 7, { extra: floorsAt(visit, i, spec.floors + (spec.upper ?? 0)), terrace: !i && terrace });
-    const slot = dressTower(t, U, keep, book, life);
+    const spec = VAN_TOWERS[kinds4[i]], own = !i && main;
+    const t = own ? makeBuildTower(keep, U, book, life, main)
+      : makeVanTower(keep, kinds4[i], n.seed + visit * 7, { extra: floorsAt(visit, i, spec.floors + (spec.upper ?? 0), main ? MAIN_FLOORS : undefined), terrace: !i && terrace });
+    const slot = own ? t.slot : dressTower(t, U, keep, book, life);
     t.group.position.set(n.x, 0, n.z);
     t.group.rotation.y = turnAt(visit, i);
     t.group.visible = i < shown;
     group.add(t.group);
     // A tap finds its tower from the mesh it lands on.
     t.group.traverse(o => { o.userData.tower = i; });
-    const tower = { kind: kinds4[i], slot, homes: t.homes, faces: t.faces, plans: t.plans, balconies: t.balconies, mains: t.mains, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
+    const tower = { kind: own ? t.kind : kinds4[i], slot, homes: t.homes, faces: t.faces, plans: t.plans, balconies: t.balconies, mains: t.mains, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
     near.push(tower);
     glaze(tower);
     return tower;
