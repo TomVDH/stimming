@@ -7,7 +7,7 @@ import {
 } from 'three';
 import { ROOM_FS, makeRoomBook, roomUniforms, setClock } from '../shared/megacity/near/rooms.js';
 import { SETS, SET_MAX } from '../shared/megacity/near/sets.js';
-import { packRoom, REC } from '../shared/megacity/near/layout.js';
+import { packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { rng } from '../shared/megacity/models.js';
 import { makeTv } from './tv.js';
@@ -182,8 +182,10 @@ void main() {
   // Outside the room's box there is nothing to see.
   vec3 a = (vec3(0.12, 0.0, 0.12 - uRoom.y) - uEye) / d, b = (vec3(uRoom.x - 0.12, uRoom.z, 0.0) - uEye) / d, lo = min(a, b), hi = max(a, b);
   if (min(min(hi.x, hi.y), hi.z) <= max(max(lo.x, lo.y), max(lo.z, 0.0))) discard;
+  // The room moves a start outside it, so the ray starts at its box.
+  vec3 from = uEye + d * (max(max(lo.x, lo.y), max(lo.z, 0.0)) + 1e-4);
   rmUse = uRoom.w; rmShop = 0.0; rmFunk = 0.0; rmPx = uPxM; rmR2 = 0.37; rmTowerK = 1.0;
-  vec3 c = rmRoom(uEye, d, vec4(0.0, uRoom.x, 0.0, uRoom.y), vec4(0.0), vec4(1.5, 0.0, 0.0, 0.0), 0.0, uRoom.z, vec4(uKind, 0.0, 0.0, 1.0), uSeed);
+  vec3 c = rmRoom(from, d, vec4(0.0, uRoom.x, 0.0, uRoom.y), vec4(0.0), vec4(1.5, 0.0, 0.0, 0.0), 0.0, uRoom.z, vec4(uKind, 0.0, 0.0, 1.0), uSeed);
   gl_FragColor = vec4(clamp(c, 0.0, 12.0), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -212,7 +214,7 @@ function setRecord(it, p) {
     : f === 13 ? [cx, 1.45, -deep * 0.75] : f === 14 ? [cx, 1.05, -deep * 0.8] : f === 15 ? [0.54, 1.06, -D / 2 - 0.6] : f === 17 ? [cx, 1.85, z0 + 0.4] : f === 18 ? [cx, 1.5, z0 + 0.1] : f > 9 ? [cx, H - 0.4, z0 + 0.25] : [cx, H, -deep / 2];
   const who = it.who ?? -1, whoZ = who === 35 ? z0 + 0.4 : who === 33 || who === 34 ? -1.4 : -0.95;
   packRoom({
-    items: p.set[3] < 0 ? [] : [{ row: p.set[3], x: p.set[0], y: p.set[1], z: p.set[2], span: W - 0.24, mir: false, turn: false }],
+    items: p.set[3] < 0 ? [] : [{ row: p.set[3], x: p.set[0], y: p.set[1], z: p.set[2], span: p.span, mir: p.side, turn: p.side }],
     door: p.door, tv: p.tv, lamp: [f, ...lamp], art: [it.art?.[0] ?? -1, cx], prop: [it.odd ?? (f === 17 ? 9 : -1), cx], who: [who, cx, whoZ, 1],
     sill: [0, on[0] === 0 ? 1 + on[1] : on[0] === 1 ? 11 + on[1] : on[0] === 2 ? 32 : 0, 0, 0, 0, 0, 0, 0], cat: 0, counter: W / 2 - 0.12, disco: !!it.disco, rare: '', claims: [],
   }, rec, 0);
@@ -224,16 +226,20 @@ function roomPlace(it) {
   const shop = it.use === 0 || it.use === 6 || it.row === 74;
   const W = shop ? 7.5 : it.sill ? 4.5 : it.at ? 4.4 : 5, D = it.at === 'back' && it.row === 78 ? 4 : it.row === 56 ? 5 : it.sill ? 4 : 5, H = 2.65;
   const x0 = 0.12, x1 = W - 0.12, z0 = 0.12 - D, cx = W / 2, zc = -D / 2;
-  const p = { W, D, H, use: it.use ?? 1, set: [0, 0, 0, -1], tv: [0, 0, 0, 0], door: [0, 0, 0, 0], at: new Vector3(cx, 1.2, zc), r: 1.4, yaw: 0, swing: 0.95, el: 14 };
+  // A side-wall kitchen turns onto its wall, as the homes place it.
+  const side = it.at === 'left' || it.at === 'right';
+  const p = { W, D, H, side, span: side ? 3.2 : W - 0.24, use: it.use ?? 1, set: [0, 0, 0, -1], tv: [0, 0, 0, 0], door: [0, 0, 0, 0], at: new Vector3(cx, 1.2, zc), r: 1.4, yaw: 0, swing: 0.95, el: 14 };
   if (it.row !== undefined) {
     const at = it.at === 'wall' ? [x0, 0, zc] : [cx, 0, it.at === 'back' ? 0 : zc];
+    if (side) at[0] = it.at === 'left' ? x0 : x1;
     // The bookcase hangs off its side wall.
     if (it.row === 85) at[0] = cx - 0.7;
     p.set = [at[0], at[1], at[2], it.row];
     if (it.row === 77) p.tv = [zc, 0.75, -1, 1];
     if (it.row === 78) p.tv = [cx, 0.75, 0, 1];
     const box = new Box3(), v = new Vector3(), w = x1 - x0;
-    for (const [a, b, y, y1, z, z1, m, anchor = 0, fa = 0, fb = 0] of SETS[it.row]) {
+    if (side) for (const b of itemBoxes({ row: it.row, x: at[0], y: 0, z: at[2], span: p.span, mir: true, turn: true }, D - 0.12)) { box.expandByPoint(v.set(b[0], b[2], b[4])); box.expandByPoint(v.set(b[1], b[3], b[5])); }
+    else for (const [a, b, y, y1, z, z1, m, anchor = 0, fa = 0, fb = 0] of SETS[it.row]) {
       const base = anchor === 1 ? z0 : anchor === 2 ? 0 : at[2];
       if (m > 99) { box.expandByPoint(v.set(at[0] + a - b, y - b, base + z - b)); box.expandByPoint(v.set(at[0] + a + b, y + b, base + z + b)); } else {
         box.expandByPoint(v.set(at[0] + a + fa * w, y, base + z));
@@ -244,7 +250,8 @@ function roomPlace(it) {
     box.max.clamp(v.set(x0, 0, z0), new Vector3(x1, H, 0));
     box.getCenter(p.at);
     p.r = Math.max(0.16, box.getSize(v).length() / 2);
-    if (it.at === 'wall') p.yaw = Math.PI / 2;
+    if (it.at === 'wall' || it.at === 'left') p.yaw = Math.PI / 2;
+    if (it.at === 'right') p.yaw = -Math.PI / 2;
     if (!it.at) p.swing = 0;
     if (shop) p.swing = 0.5;
   } else if (it.disco) { p.at.set(cx, 1.5, zc); p.r = 2; p.swing = 0; } else if (it.odd) { p.at.set(cx, 0.85, z0 + 0.35); p.r = 1.15; } else if (it.who !== undefined) { p.at.set(cx, 1, it.who === 35 ? z0 + 0.4 : it.who === 33 || it.who === 34 ? -1.4 : -0.95); p.r = it.who > 19 && it.who < 24 ? 0.7 : 1.2; p.at.y = it.who > 19 && it.who < 24 ? 0.35 : 1; p.el = 6; p.swing = 0.7; } else if (it.sill) {

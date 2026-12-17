@@ -9,7 +9,7 @@
  * @property {string} how How Sonder draws it.
  * @property {string} [note] Where it shows, or a fault found.
  * @property {number} [row] Its row in SETS.
- * @property {'wall' | 'back'} [at] The wall it needs; without one it stands free.
+ * @property {'wall' | 'back' | 'left' | 'right'} [at] The wall it needs; without one it stands free.
  * @property {number} [fix] The light fixture.
  * @property {number} [odd] The flat piece by the back wall.
  * @property {number} [who] The figure's cell.
@@ -42,7 +42,7 @@ export const GROUPS = [
     [87, 'Study desk', { at: 'wall' }], [88, 'Computer desk', { at: 'wall' }],
     [79, 'Kitchen wall, wood', { at: 'back' }], [80, 'Kitchen wall, white', { at: 'back' }],
     [81, 'Kitchen island, wood', { at: 'back' }], [82, 'Kitchen island, white', { at: 'back' }],
-    [93, 'Kitchen, left wall, wood'], [94, 'Kitchen, left wall, white'], [95, 'Kitchen, right wall, wood'], [96, 'Kitchen, right wall, white'],
+    [93, 'Kitchen, left wall, wood', { at: 'left' }], [94, 'Kitchen, left wall, white', { at: 'left' }], [95, 'Kitchen, right wall, wood', { at: 'right' }], [96, 'Kitchen, right wall, white', { at: 'right' }],
   ]) },
   { key: 'small', name: 'Corners, bedside and table tops', items: sets(BOX, [
     [0, 'Small potted plant', { note: 'Window corner' }], [1, 'Potted plant', { note: 'Window corner' }], [2, 'Tall potted plant', { note: 'Window corner' }],
