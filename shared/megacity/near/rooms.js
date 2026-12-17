@@ -432,6 +432,12 @@ float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float cei
     float up = fx < 0.5 ? 0.8 : fx < 1.5 ? 0.3 : fx < 2.5 ? 0.6 : fx < 3.5 ? 0.9 : fx < 4.5 ? 0.12 : fx < 5.5 ? 0.85 : 0.9;
     float reach = fx < 2.5 ? 3.0 : fx < 3.5 ? 3.6 : fx < 4.5 ? 3.4 : fx < 5.5 ? 2.6 : 2.2;
     float k = rmLamp(q, n, L, reach) * mix(1.0, up, ceilDim);
+    if (fx > 0.5 && fx < 1.5) {
+      // A drum is open above and below; its cloth dims what passes the side.
+      vec3 v = q - L;
+      float rise = abs(v.y) / max(length(v.xz), 0.01);
+      return rmLamp(q, n, L, 3.4) * mix(0.42, 1.0, smoothstep(0.36, 0.56, rise)) * mix(1.0, 0.7, ceilDim);
+    }
     return fx > 3.5 && fx < 4.5 ? k * rmCone(q, L, down, 0.5) : k;
   }
   if (fx < 7.5) {
@@ -505,6 +511,75 @@ float rmShade;
 float rmSkip = 0.0;
 // One pixel in metres at the glass: a long lens keeps edges sharp.
 float rmPx;
+// The fixtures in three dimensions: the ray starts at o, measured from the lamp.
+// An upright tube of radius r: the near and the far hit; x is above y when it misses.
+vec2 rmTube(vec3 o, vec3 d, float r) {
+  float a = dot(d.xz, d.xz), b = dot(o.xz, d.xz), k = b * b - a * (dot(o.xz, o.xz) - r * r);
+  return k < 0.0 ? vec2(1.0, -1.0) : (vec2(-b) + vec2(-1.0, 1.0) * sqrt(k)) / a;
+}
+// Lays a small upright metal part over the picture.
+void rmRod(inout vec3 c, vec3 o, vec3 d, float r, float y0, float y1, vec3 metal, vec3 lit) {
+  float a = length(d.xz), s = (o.x * d.z - o.z * d.x) / a, y = o.y - d.y * dot(o.xz, d.xz) / (a * a);
+  float k = smoothstep(rmPx, -rmPx, abs(s) - r) * smoothstep(-rmPx, rmPx, min(y - y0, y1 - y)) * min(1.0, r * 2.0 / rmPx);
+  // Round metal: one bright line, dark edges.
+  float u = s / r;
+  c = mix(c, metal * (lit * (0.16 + 0.9 * exp(-(u + 0.3) * (u + 0.3) * 9.0)) + 0.02) * (1.0 - 0.5 * u * u), k);
+}
+const vec3 RM_BRASS = vec3(0.85, 0.56, 0.24);
+// Draws a pendant and gives the distance to it, or t when the ray misses.
+float rmPendant(inout vec3 c, vec3 o, vec3 d, float fx, float drop, vec3 tint, float on, float t) {
+  float near = -dot(o, d), top = fx < 0.5 ? 0.17 : 0.12, hit = t;
+  if (near > t || near < 0.0 || length(o.xz + d.xz * near) > 0.5) return t;
+  vec3 lit = tint * on;
+  // The cord and the rose on the ceiling.
+  rmRod(c, o, d, 0.005, top, drop, vec3(0.1), lit);
+  rmRod(c, o, d, 0.06, drop - 0.028, drop, RM_BRASS, lit * 0.5);
+  if (fx < 0.5) {
+    // Opal glass: the bulb glows through the middle, and the edge falls off.
+    float r = 0.17, b = length(o + d * near), k = smoothstep(rmPx, -rmPx, b - r);
+    rmRod(c, o, d, 0.042, r - 0.012, r + 0.045, RM_BRASS, lit);
+    // Its glow hangs in the air round it.
+    c += lit * 0.012 / max(b * b, 0.012) * (1.0 - k);
+    if (k > 0.0) {
+      float face = sqrt(max(1.0 - b * b / (r * r), 0.0));
+      vec3 n = (o + d * (near - face * r)) / r;
+      // The glass dims under its cap, and the pale floor lifts its lower half.
+      vec3 opal = lit * (0.42 + 0.85 * face + 2.6 * exp(-b * b / (r * r) * 4.0)) * (1.0 - 0.3 * smoothstep(0.55, 1.0, n.y)) * (1.0 - 0.08 * n.y);
+      // Unlit, it is a pale ball with one soft window in it.
+      opal += vec3(0.05, 0.054, 0.062) * (0.35 + 0.65 * face) + vec3(0.05) * (1.0 - smoothstep(0.1, 0.3, length(n.xy - vec2(-0.4, 0.42))));
+      c = mix(c, opal, k);
+      hit = near - face * r;
+    }
+    return hit;
+  }
+  // A drum of cloth: two brass rims, an inside, and a diffuser above the lower rim.
+  float r = 0.27, h = 0.12;
+  vec2 q = rmTube(o, d, r);
+  if (q.x > q.y) return t;
+  float yf = o.y + d.y * q.y, yn = o.y + d.y * q.x;
+  // The far wall shows its lit inside through either opening.
+  float kf = smoothstep(-rmPx, rmPx, h - abs(yf));
+  vec3 inside = lit * (1.5 + 0.9 * exp(-yf * yf * 60.0)) + vec3(0.03);
+  c = mix(c, mix(RM_BRASS * (lit * 0.5 + 0.02), inside, smoothstep(0.006, 0.009, h - abs(yf))), kf);
+  if (kf > 0.5) hit = q.y;
+  float td = (-h + 0.02 - o.y) / d.y, rd = length(o.xz + d.xz * td);
+  if (td > 0.0 && rd < r - 0.004 && d.y > 0.0) { c = lit * (1.5 + 1.4 * exp(-rd * rd * 45.0)) + vec3(0.035); hit = td; }
+  float kn = smoothstep(-rmPx, rmPx, h - abs(yn));
+  if (kn > 0.0) {
+    vec3 n = vec3(o.xz + d.xz * q.x, 0.0).xzy / r;
+    float face = max(-dot(n, d) / length(d.xz), 0.0), ang = atan(n.x, n.z);
+    // The weave: fine threads, gone when they fall under a pixel.
+    float fine = 1.0 - smoothstep(0.0012, 0.004, rmPx), weave = 1.0 + fine * 0.09 * (sin(ang * 420.0) * sin(yn * 1500.0) + 0.6 * (rmHash(vec2(floor(yn * 240.0), 3.0)) - 0.5));
+    // One seam runs down the cloth.
+    weave *= 1.0 - 0.14 * (1.0 - smoothstep(0.004, 0.012, abs(ang - 0.9)));
+    vec3 cloth = lit * vec3(1.0, 0.9, 0.78) * (0.26 + 1.35 * pow(face, 3.0) * exp(-yn * yn * 70.0) + 0.2 * face) * weave;
+    cloth += vec3(0.045, 0.043, 0.04) * (0.4 + 0.6 * face);
+    vec3 rim = RM_BRASS * (lit * (0.2 + 0.7 * exp(-(n.x + 0.3) * (n.x + 0.3) * 6.0)) + 0.02);
+    c = mix(c, mix(rim, cloth, smoothstep(0.006, 0.009, h - abs(yn))), kn);
+    if (kn > 0.5) hit = q.x;
+  }
+  return hit;
+}
 // The lamp's light on the back of the cloth: spread, and straight through.
 vec2 rmHot;
 // The view ray, for rooms that repeat their furniture.
@@ -1415,6 +1490,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     // A lamp is round: its card turns to the eye, so no side sees it thin.
     vec2 dh = normalize(d.xz);
     bool turns = k == 1 && fix < 15.5;
+    if (k == 1 && fix < 1.5) { t = rmPendant(c, p - L, d, fix, ceilY - L.y, tint, on, t); continue; }
     if (turns) tc = dot(L.xz - p.xz, dh) / dot(d.xz, dh);
     if (tc >= t || tc <= 0.0) continue;
     vec3 f = p + d * tc;
@@ -1778,7 +1854,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-40';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-41';
 }
 
 /**
