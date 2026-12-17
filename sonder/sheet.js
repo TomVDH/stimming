@@ -254,7 +254,7 @@ function roomPlace(it) {
     p.el = 5;
   } else if (it.fix !== undefined) {
     const f = it.fix, drop = [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f];
-    if (f < 7) { p.at.set(cx, H - drop * (f < 4 ? 0.62 : 1), -(D - 0.12) * 0.62); p.r = f < 2 ? 0.5 : f < 4 ? 0.6 : 0.8; p.el = -4; p.swing = 0; } else if (f < 10) { p.at.set(cx, H - 0.1, zc); p.r = 1.9; p.el = -32; } else if (f === 12) { p.at.set(cx + (cx - 0.12) * 0.3, 1.1, -(D - 0.12) * 0.55); p.r = 1.3; p.swing = 0; } else if (f < 16 && f > 12) { p.at.set(cx, 0.8, -(D - 0.12) * (f === 13 ? 0.75 : f === 14 ? 0.8 : 0.45)); p.r = 1.05; p.swing = 0; } else { p.at.set(cx, f === 18 ? 1.5 : 1.7, z0 + 0.2); p.r = f === 18 ? 1 : 1.7; p.el = 0; }
+    if (f < 7) { p.at.set(cx, H - drop * (f < 4 ? 0.62 : f < 6 ? 0.8 : 1), -(D - 0.12) * 0.62); p.r = f < 2 ? 0.5 : f < 6 ? 0.6 : 0.8; p.el = -4; p.swing = 0; } else if (f < 10) { p.at.set(cx, H - 0.1, zc); p.r = 1.9; p.el = -32; } else if (f === 12) { p.at.set(cx + (cx - 0.12) * 0.3, 1.1, -(D - 0.12) * 0.55); p.r = 1.3; p.swing = 0; } else if (f < 16 && f > 12) { p.at.set(cx, 0.8, -(D - 0.12) * (f === 13 ? 0.75 : f === 14 ? 0.8 : 0.45)); p.r = 1.05; p.swing = 0; } else { p.at.set(cx, f === 18 ? 1.5 : 1.7, z0 + 0.2); p.r = f === 18 ? 1 : 1.7; p.el = 0; }
   } else if (it.art) {
     if (it.art[3] < 0.95 || it.id === 'ceiling 4') { p.at.set(cx, H - 0.2, zc); p.r = 2.2; p.el = -35; } else if (it.art[0] < 0) { p.at.set(cx, 1.3, z0); p.r = 1.7; } else { p.at.set(cx, it.id === 'hang 1' ? 1.75 : 1.55, z0); p.r = it.art[0] > 0.9 ? 0.6 : 1; p.el = 4; }
   } else if (it.door) { p.door = [cx - 0.45, cx + 0.45, it.door[0], it.door[1]]; p.at.set(cx, 1.2, z0); p.r = 1.35; p.el = 2; p.swing = 0.6; }

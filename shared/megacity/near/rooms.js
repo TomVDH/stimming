@@ -474,8 +474,6 @@ float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float cei
 // Returns its glow (x) and its dark parts (y).
 vec2 rmFixShape(vec2 g, float fx, float ceilDrop) {
   float cord = step(abs(g.x), 0.008) * step(0.0, g.y) * step(g.y, ceilDrop);
-  if (fx < 4.5) return vec2(rmBox(g, vec2(-0.2, -0.32), vec2(0.2, -0.29)), max(cord, step(abs(g.x), 0.05 + (-g.y) * 0.6) * step(-0.3, g.y) * step(g.y, 0.0)));
-  if (fx < 5.5) return vec2(rmDisc(g, vec2(0.0), 0.3) * 0.7, cord);
   if (fx < 6.5) return vec2(rmDisc(g, vec2(0.0), 0.05) * 2.0, cord);
   // Lamps that stand: a stem to the floor under a shade.
   float stem = step(abs(g.x), 0.012) * step(g.y, 0.0);
@@ -539,12 +537,14 @@ void rmWire(inout vec3 c, vec3 o, vec3 d, vec3 a, vec3 b, float r, vec3 metal, v
   float s = length(q - d * dot(q, d));
   c = mix(c, metal * (lit * 0.45 + 0.02), smoothstep(rmPx, -rmPx, s - r) * min(1.0, r * 2.0 / rmPx));
 }
+// The glow in the air fades before the lamp's bounds cut it.
+float rmFade;
 // Opal glass: the bulb glows through the middle, and the edge falls off.
 float rmGlobe(inout vec3 c, vec3 o, vec3 d, float r, vec3 lit, float t) {
   float near = -dot(o, d), b = length(o + d * near), k = smoothstep(rmPx, -rmPx, b - r);
   if (near > t) return t;
   // Its glow hangs in the air round it.
-  c += lit * 0.42 * r * r / max(b * b, 0.42 * r * r) * (1.0 - k);
+  c += lit * rmFade * 0.42 * r * r / max(b * b, 0.42 * r * r) * (1.0 - k);
   if (k <= 0.0) return t;
   float face = sqrt(max(1.0 - b * b / (r * r), 0.0));
   vec3 n = (o + d * (near - face * r)) / r;
@@ -594,17 +594,80 @@ float rmRing(inout vec3 c, vec3 o, vec3 d, vec3 lit, float t) {
   }
   return hit;
 }
+// An enamel cone: dark outside, white inside, with its bulb in view from below.
+float rmConeShade(inout vec3 c, vec3 o, vec3 d, vec3 lit, float t) {
+  // The radius grows by S for each metre down from the tip at Y.
+  const float S = 0.62, Y = 0.08, LOW = -0.28;
+  vec3 v = vec3(o.x, o.y - Y, o.z);
+  float a = dot(d.xz, d.xz) - S * S * d.y * d.y, b = dot(v.xz, d.xz) - S * S * v.y * d.y, k = b * b - a * (dot(v.xz, v.xz) - S * S * v.y * v.y);
+  if (k < 0.0 || abs(a) < 1e-5) return t;
+  float w = sqrt(k) / abs(a), hit = t;
+  // No glow above the closed top.
+  rmFade *= step(o.y - dot(o, d) * d.y, 0.0);
+  for (int i = 0; i < 2; i++) {
+    float q = -b / a + (i == 0 ? w : -w);
+    vec3 f = o + d * q;
+    float edge = smoothstep(-rmPx, rmPx, min(f.y - LOW, -f.y));
+    if (edge > 0.0 && q > 0.0) {
+      vec3 n = normalize(vec3(f.xz / max(length(f.xz), 0.001), S).xzy);
+      float face = -dot(n, d);
+      // White enamel catches the bulb; it is brightest level with it.
+      vec3 e = lit * (0.9 + 1.5 * exp(-(f.y + 0.2) * (f.y + 0.2) * 90.0)) + 0.03;
+      if (face > 0.0) {
+        // Green enamel: light from the floor, one soft streak, a pale rolled lip.
+        e = vec3(0.07, 0.16, 0.12) * (lit * (0.3 + 0.35 * face) + 0.06) + (lit * 0.3 + 0.012) * exp(-pow((n.x + 0.38) * 7.0, 2.0));
+        e = mix(e, vec3(0.8, 0.76, 0.68) * (lit * 0.5 + 0.02), smoothstep(LOW + 0.011, LOW + 0.007, f.y));
+      }
+      c = mix(c, e, edge);
+      if (edge > 0.5) hit = q;
+    }
+    // The bulb hangs between the far wall and the near one.
+    if (i == 0) rmGlobe(c, o - vec3(0.0, -0.225, 0.0), d, 0.045, lit * 1.5, hit);
+  }
+  return hit;
+}
+// A paper lantern: thin paper on bamboo hoops, open above and below.
+float rmLantern(inout vec3 c, vec3 o, vec3 d, vec3 lit, float t) {
+  const float R = 0.3;
+  float near = -dot(o, d), b = length(o + d * near), k = smoothstep(rmPx, -rmPx, b - R);
+  c += lit * rmFade * 0.03 / max(b * b, 0.05) * (1.0 - k);
+  if (k <= 0.0) return t;
+  float face = sqrt(max(1.0 - b * b / (R * R), 0.0)), q = near - face * R;
+  vec3 n = (o + d * q) / R;
+  // The hoops wander a little, as hand-tied bamboo does.
+  float turn = atan(n.x, n.z), row = n.y * 9.5 + 0.09 * sin(turn * 3.0 + n.y * 5.0), off = abs(fract(row) - 0.5), px = rmPx / R * 9.5 / max(sqrt(1.0 - n.y * n.y), 0.2);
+  float fine = clamp(0.16 / px, 0.0, 1.0), hoop = smoothstep(0.045 + px, 0.045, off) * fine;
+  // The bulb shows through as a soft hot middle; the paper dulls at the edge.
+  vec3 e = lit * vec3(1.0, 0.93, 0.82) * (0.5 + 0.62 * face + 1.5 * exp(-b * b / (R * R) * 5.5));
+  // Paper sags between its hoops, and creases where the sheets meet.
+  e *= 1.0 + 0.1 * fine * (off - 0.25) * 4.0 * (0.4 + abs(n.y)) - 0.07 * fine * smoothstep(0.03, 0.0, abs(fract(turn * 1.2732) - 0.5) * 0.7854);
+  e = mix(e, e * vec3(0.66, 0.54, 0.4), hoop * 0.75) + vec3(0.05, 0.049, 0.046) * (0.35 + 0.65 * face);
+  // Through the lower mouth the bulb is bare.
+  float mouth = length(n.xz);
+  if (n.y < 0.0) e = mix(e, lit * (2.2 + 2.0 * exp(-mouth * mouth * 40.0)) + 0.02, smoothstep(0.3 + rmPx / R, 0.3, mouth));
+  else e = mix(e, lit * 0.35 + 0.01, smoothstep(0.24 + rmPx / R, 0.24, mouth));
+  e = mix(e, vec3(0.1, 0.07, 0.04) * (lit + 0.1), smoothstep(0.02 + rmPx / R, 0.02, abs(mouth - (n.y < 0.0 ? 0.31 : 0.25))) * step(0.5, abs(n.y)) * fine);
+  c = mix(c, e, k);
+  return k > 0.5 ? q : t;
+}
 // Draws a pendant and gives the distance to it, or t when the ray misses.
 float rmPendant(inout vec3 c, vec3 o, vec3 d, float fx, float drop, vec3 tint, float on, float t) {
-  float near = -dot(o, d), top = fx < 0.5 ? 0.17 : fx < 1.5 ? 0.12 : 0.28, hit = t;
-  if (near > t || near < 0.0 || length(o.xz + d.xz * near) > 0.5) return t;
+  float near = -dot(o, d), top = fx < 0.5 ? 0.17 : fx < 1.5 ? 0.12 : fx < 3.5 ? 0.28 : fx < 4.5 ? 0.04 : 0.29, hit = t;
+  float wide = length(o.xz + d.xz * near);
+  if (near > t || near < 0.0 || wide > 0.5) return t;
+  rmFade = 1.0 - smoothstep(0.3, 0.5, wide);
   vec3 lit = tint * on;
   // The cord and the rose on the ceiling.
   if (fx < 1.5 || fx > 2.5) rmPlate(c, o, d, 0.06, drop, lit);
-  if (fx < 1.5 || fx > 2.5) rmRod(c, o, d, 0.005, top, drop - 0.028, fx > 2.5 ? RM_BRASS : vec3(0.1), lit);
+  if (fx < 1.5 || fx > 2.5) rmRod(c, o, d, 0.005, top, drop - 0.028, fx > 2.5 && fx < 3.5 ? RM_BRASS : vec3(0.1), lit);
   if (fx < 0.5) {
     rmRod(c, o, d, 0.042, 0.158, 0.215, RM_BRASS, lit);
     return rmGlobe(c, o, d, 0.17, lit, t);
+  }
+  if (fx > 4.5) return rmLantern(c, o, d, lit, t);
+  if (fx > 3.5) {
+    rmRod(c, o, d, 0.03, -0.012, 0.05, RM_BRASS, lit * 0.6);
+    return rmConeShade(c, o, d, lit, t);
   }
   if (fx > 2.5) return rmRing(c, o, d, lit, t);
   if (fx > 1.5) {
@@ -1558,7 +1621,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     // A lamp is round: its card turns to the eye, so no side sees it thin.
     vec2 dh = normalize(d.xz);
     bool turns = k == 1 && fix < 15.5;
-    if (k == 1 && fix < 3.5) { t = rmPendant(c, p - L, d, fix, ceilY - L.y, tint, on, t); continue; }
+    if (k == 1 && fix < 5.5) break;
     if (turns) tc = dot(L.xz - p.xz, dh) / dot(d.xz, dh);
     if (tc >= t || tc <= 0.0) continue;
     vec3 f = p + d * tc;
@@ -1576,7 +1639,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       c = mix(c, vec3(0.03, 0.03, 0.035) + tint * 0.05 * on, sh.y);
       c = mix(c, tint * (fix > 5.5 && fix < 6.5 ? 4.0 : 2.2) * on + vec3(0.04) * (1.0 - on), min(sh.x, 1.0));
       // A soft halo round a bare or open shade.
-      if (fix > 4.5 && fix < 6.5) c += tint * on * 0.01 / max(dot(f.xy - L.xy, f.xy - L.xy), 0.006);
+      if (fix > 5.5 && fix < 6.5) c += tint * on * 0.01 / max(dot(f.xy - L.xy, f.xy - L.xy), 0.006);
       continue;
     }
     // Odd pieces stand by a free back wall: piano, bike, easel, aquarium, drums, plant rack.
@@ -1590,6 +1653,8 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     c = lit;
     t = tc;
   }
+  // Outside the loop, so the compiler copies it once.
+  if (fix < 5.5) t = rmPendant(c, p - L, d, fix, ceilY - L.y, tint, on, t);
   // Someone at home: a figure near the glass, dark against the room.
   // An office holds one person in each seven metres.
   // A street room still picks its own people.
@@ -1922,7 +1987,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-42';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-43';
 }
 
 /**

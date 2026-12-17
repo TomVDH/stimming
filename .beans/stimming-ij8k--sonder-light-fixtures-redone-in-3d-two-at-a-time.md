@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T18:53:50Z
-updated_at: 2026-12-17T19:02:01Z
+updated_at: 2026-12-17T19:07:40Z
 parent: stimming-msj1
 ---
 
@@ -13,7 +13,7 @@ Tom, 2026-12-17: 'I want to redo all the light fixtures -- 2 by 2'. Each fixture
 
 - [x] Globe pendant, drum pendant
 - [x] Cluster of three, chandelier
-- [ ] Cone pendant, paper lantern
+- [x] Cone pendant, paper lantern
 - [ ] Bare bulb, downlights
 - [ ] Track spots, flush ceiling light
 - [ ] Cove strip, under-cabinet strip
@@ -23,3 +23,5 @@ Tom, 2026-12-17: 'I want to redo all the light fixtures -- 2 by 2'. Each fixture
 - [ ] Neon ring
 
 Tom, 2026-12-17: check on the contact sheet only, until the whole light category is done. Then check in the tower: frame time and load time against c361a6bab.
+
+Sheet ready from a cold shader: 9.9 s before the 3D lamps (one run), 14.3 and 13.3 s with six lamps. The pendant call sits outside the card loop; inside it, the same six took 28 s.
