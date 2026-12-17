@@ -431,6 +431,8 @@ float rmHead(float x, float hw) {
   float most = floor(hw * 0.7 / 0.8);
   return clamp(floor(x / 0.8 + 0.5), -most, most) * 0.8;
 }
+// Half the kitchen's width, for its strip light.
+float rmCounter;
 float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float ceilY, float depth) {
   vec3 down = vec3(0.0, -1.0, 0.0);
   float ceilDim = n.y < -0.5 ? 1.0 : 0.0;
@@ -464,12 +466,17 @@ float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float cei
   if (fx < 9.5) return rmLamp(q, n, vec3(cx, ceilY - 0.05, -depth * 0.5), 2.6) * mix(1.0, 0.25, ceilDim);
   if (fx < 10.5) {
     // A cove strip washes the ceiling from the back wall.
-    float wash = ceilDim * 1.4 * exp(-(q.z + depth) * 1.1);
-    return rmLamp(q, n, vec3(cx, ceilY - 0.1, -depth + 0.15), 1.6) * 0.6 + wash;
+    float off = q.z + depth;
+    if (ceilDim > 0.5) return 0.1 + 2.7 * exp(-max(off - 0.1, 0.0) * 1.35);
+    // The wall above the ledge is lit straight on; below it, only by the ceiling.
+    if (n.z > 0.5 && off < 0.05 && q.y > ceilY - 0.13) return 2.9;
+    return rmLamp(q, n, vec3(q.x, ceilY - 0.05, -depth + 0.75), 0.85) + 0.05;
   }
   if (fx < 11.5) {
-    vec3 at = L;
-    return rmLamp(q, n, at, 1.4) * step(q.y, at.y) + 0.25 * rmLamp(q, n, vec3(cx, ceilY - 0.05, -depth * 0.5), 1.0);
+    // The strip runs the length of the cabinets, short of the fridge.
+    vec3 v = vec3(clamp(q.x, L.x - rmCounter + 0.06, L.x + rmCounter - 0.81), L.y, L.z) - q;
+    float r2 = dot(v, v);
+    return max(dot(n, v * inversesqrt(r2)), 0.0) * 1.5 / (0.3 + r2 * 2.2) * step(q.y, L.y) + 0.14 + 0.3 * rmLamp(q, n, vec3(cx, ceilY - 0.05, -depth * 0.5), 1.0);
   }
   if (fx < 15.5) {
     // Floor, table and desk lamps sit low: the ceiling gets little.
@@ -677,6 +684,21 @@ float rmBulb(inout vec3 c, vec3 o, vec3 d, vec3 lit, float t) {
   c += lit * run * 0.00005 / (m * m + 0.00004) * k;
   rmRod(c, o, d, 0.022, 0.078, 0.125, RM_BRASS, lit);
   return k > 0.5 ? min(t, -dot(o, d)) : t;
+}
+// Built-in strips. Cove: a plaster ledge that hides its light. Cabinet: a slim metal channel.
+float rmStrip(inout vec3 c, vec3 o, vec3 d, vec3 e, bool cove, vec3 lit, float t) {
+  vec3 m = -o / d, w = e / abs(d);
+  float a = max(max(m.x - w.x, m.y - w.y), m.z - w.z), b = min(min(m.x + w.x, m.y + w.y), m.z + w.z);
+  if (a >= b || a <= 0.0 || a >= t) return t;
+  float y = (o.y + d.y * a) / e.y;
+  bool under = m.y - w.y >= a;
+  vec3 s;
+  // Light spills over the ledge's top edge; its underside keeps the dark.
+  if (cove) s = under ? (d.y > 0.0 ? lit * 0.075 + 0.008 : lit * 2.4) : lit * (0.17 + 0.06 * y + 0.9 * smoothstep(0.8, 1.0, y)) + 0.015;
+  // The channel: frosted below, brushed metal above.
+  else s = under && d.y > 0.0 ? lit * 4.5 : mix(lit * 3.2, vec3(0.5, 0.51, 0.53) * (lit * 0.22 + 0.03), smoothstep(-0.25, 0.0, y));
+  c = mix(c, s, min(1.0, e.y * 2.0 / rmPx));
+  return a;
 }
 // Track spots: a black rail under the ceiling, and heads that aim at the back wall.
 float rmTrack(inout vec3 c, vec3 o, vec3 d, float hw, vec3 lit, float t) {
@@ -1416,6 +1438,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   // Shops, offices and the lobby take ceiling lights.
   if (rmUse < 0.5 || rmUse > 5.5) fix = hf < 0.5 ? 7.0 : hf < 0.75 ? 8.0 : 9.0;
   vec4 lr = rmRec(2), art4 = rmRec(3), rec5 = rmRec(5);
+  rmCounter = rec5.w;
   if (rmUse > 0.5 && rmUse < 5.5) fix = lr.x;
   float drop = fix < 0.5 ? 0.45 : fix < 1.5 ? 0.6 : fix < 2.5 ? 0.55 : fix < 3.5 ? 0.5 : fix < 4.5 ? 0.7 : fix < 5.5 ? 0.6 : 0.5;
   vec3 L = rmUse > 0.5 && rmUse < 5.5 ? vec3(lr.y, floorY + lr.z, lr.w) : vec3(cx, ceilY - 0.05, -depth * 0.5);
@@ -1623,9 +1646,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
           alb = mix(alb, mix(vec3(0.85, 0.83, 0.78), vec3(0.03), max(max(tick, hand), step(0.1, r))), smoothstep(0.112 + rmPx, 0.112 - rmPx, r));
         }
       }
-      // Wall fixtures: the cove line, the cabinet strip, fairy lights, a neon ring.
-      if (fix > 9.5 && fix < 10.5) glow += tint * 2.5 * step(ceilY - 0.06, q.y);
-      if (fix > 10.5 && fix < 11.5) glow += tint * 2.0 * rmBox(q.xy, vec2(L.x - rec5.w * 0.8, L.y - 0.01), vec2(L.x + rec5.w * 0.8, L.y + 0.02));
+      // Wall fixtures: fairy lights, a neon ring.
       if (fix > 15.5 && fix < 16.5) {
         float u = (q.x - cx) / 0.22, i = floor(u + 0.5);
         float y = ceilY - 0.3 - 0.12 * cos((q.x - cx) / hw * 3.1416 * 0.5);
@@ -1742,6 +1763,10 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   // Outside the loop, so the compiler copies it once.
   if (fix < 6.5) t = rmPendant(c, p - L, d, fix, ceilY - L.y, tint, on, t);
   else if (fix > 7.5 && fix < 8.5) t = rmTrack(c, p - vec3(cx, ceilY, -depth * 0.35), d, hw, tint * on, t);
+  else if (fix > 9.5 && fix < 11.5) {
+    bool cove = fix < 10.5;
+    t = rmStrip(c, p - (cove ? vec3(cx, ceilY - 0.16, -depth + 0.1) : vec3(L.x - 0.375, L.y + 0.018, L.z)), d, cove ? vec3(hw, 0.035, 0.1) : vec3(rec5.w - 0.435, 0.011, 0.02), cove, tint * on, t);
+  }
   // The flush light, or a large room's second light: the one nearer the ray.
   vec4 far2 = street ? vec4(0.0) : rmRec(${REC - 1});
   bool flush = fix > 8.5 && fix < 9.5;
@@ -2084,7 +2109,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-49';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-51';
 }
 
 /**
