@@ -21,11 +21,12 @@ export const PODIUM_H = 3.4;
  */
 // `notch`: depth of the corner notches that hold recessed balconies.
 // `notches`: which corners have one, front left, front right, back right, back left.
+// `strip`: the lifts and stairs show as a concrete strip up the back face.
 // `follow`: the shell takes its windows, solid bays and balconies from the rooms behind it.
 export const VAN_TOWERS = Object.freeze({
   point: { label: 'Point', floors: 32, w: 29, d: 28, podium: 3, wrap: true, notch: 3.2, notches: [1, 0, 1, 0], follow: true },
   slim: { label: 'Slim', floors: 38, w: 26, d: 26, podium: 2, wrap: true, notch: 3.0, notches: [1, 0, 0, 0], follow: true },
-  corner: { label: 'Corner', floors: 28, w: 31, d: 27, podium: 2, wrap: true, follow: true },
+  corner: { label: 'Corner', floors: 28, w: 31, d: 27, podium: 2, wrap: true, follow: true, strip: true },
   pair: { label: 'Pair', floors: 24, w: 26, d: 26, podium: 3, wrap: true, pair: true, notch: 3.0, notches: [1, 0, 0, 1], follow: true },
   stepped: { label: 'Stepped', floors: 26, upper: 8, w: 29, d: 28, podium: 3, wrap: true, step: 0.78, notch: 3.2, notches: [0, 1, 1, 0], follow: true },
 });
@@ -142,6 +143,11 @@ export function vanLayout(kind, seed, extra = 0) {
   const floors = Math.max(...stacks.map(st => st.floors), s.podium);
   const height = podiumH + Math.max(...stacks.map(st => st.f0 + st.floors)) * FLOOR_H;
   const L = { spec: s, stacks, podium, podiumH, faces, nooks, cols: col0, floors, height, wrap: !!s.wrap };
+  // The strip takes the middle bays of the back face: two, or one of an odd count.
+  if (s.strip) for (const st of stacks) {
+    const face = facesOf(L, st).find(f => !f.nook && f.normal.z < -0.5), n = face.cols.length, wide = n % 2 ? 1 : 2;
+    Object.assign(st, { strip: [(n - wide) / 2, (n + wide) / 2], stripFace: face });
+  }
   if (s.follow) followRooms(L, seed);
   return L;
 }
@@ -1390,11 +1396,13 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
     spandrel: surfacePatch(mat(VAN_PAINT.spandrel, { roughness: 0.3, metalness: 0.3 }), 'metal'),
     wall: surfacePatch(mat(VAN_PAINT.wall, { roughness: 0.8 }), 'wall', L.podiumH),
     mullion: surfacePatch(mat(VAN_PAINT.mullion, { roughness: 0.35, metalness: 0.8 }), 'metal'),
+    // A stair burns low all night, whatever the homes do.
+    stair: mat(0x14150f, { roughness: 0.5, emissive: new Color(0xffe2b0), emissiveIntensity: 0.1 }),
     lamp: mat(0x201a12, { emissive: new Color(0xffc98a), emissiveIntensity: 2.2 }),
     awning: mat([0x5a2a24, 0x2c4436, 0x2a3550, 0x6a5a3c][Math.floor(r() * 4)], { roughness: 0.9 }),
     screen: mat(VAN_PAINT.screen, { roughness: 0.4, transparent: true, opacity: 0.55, depthWrite: false }),
   };
-  const slabs = boxes(), rails = boxes(), metal = boxes(), stone = boxes(), roof = boxes(), plant = boxes(), span = boxes(), walls = boxes(), mull = boxes(), screens = boxes(), lamps = boxes(), awn = boxes();
+  const slabs = boxes(), rails = boxes(), metal = boxes(), stone = boxes(), roof = boxes(), plant = boxes(), span = boxes(), walls = boxes(), mull = boxes(), screens = boxes(), lamps = boxes(), awn = boxes(), stair = boxes();
   /** @type {Balcony[]} */
   const balconies = [];
   L.faces.forEach((f, fi) => {
@@ -1428,6 +1436,8 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
       const u0 = ci * f.pitch + 0.03, u1 = (ci + 1) * f.pitch - 0.03;
       for (let fl = 0; fl < f.floors; fl++) {
         const y = f.origin.y + fl * FLOOR_H, c = baysAt(f, fl)[ci];
+        // The strip brings its own concrete, with the stair slot open.
+        if (c.kind === 'wall' && L.stacks.some(st => st.stripFace === f && ci >= st.strip[0] && ci < st.strip[1])) continue;
         if (c.kind === 'wall') faceBox(walls, f, u0 - 0.03, u1 + 0.03, y + 0.13, y + FLOOR_H - 0.12, 0.02, 0.22);
         else if (c.kind === 'win' && fl < f.floors - f.pent) {
           faceBox(span, f, u0, u1, y + 0.13, y + 0.95, 0.02, 0.07);
@@ -1461,6 +1471,25 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
       }
     }
   });
+  // The lifts and stairs: one concrete strip over the slab edges, past the roof.
+  for (const st of L.stacks) if (st.strip) {
+    const f = st.stripFace, [u0, u1] = st.strip.map(k => k * f.pitch), y1 = f.origin.y + f.floors * FLOOR_H + 2.2, out = 0.52;
+    // The stair slot stands off the middle; the lift shaft beside it is blank.
+    const s0 = u0 + (u1 - u0) * 0.24 - 0.3, s1 = s0 + 0.6;
+    faceBox(walls, f, u0 - 0.1, s0, f.origin.y, y1, 0.02, out);
+    faceBox(walls, f, s1, u1 + 0.1, f.origin.y, y1, 0.02, out);
+    for (let fl = 0; fl <= f.floors; fl++) {
+      const y = f.origin.y + fl * FLOOR_H;
+      // Concrete between two windows, at the floor line.
+      faceBox(walls, f, s0, s1, fl ? y - 0.45 : y, fl === f.floors ? y1 : y + 0.35, 0.02, out - 0.04);
+      if (fl === f.floors) continue;
+      // A lamp is out on one landing in six.
+      faceBox(rng(seed * 41 + fl * 13)() < 0.17 ? mull : stair, f, s0, s1, y + 0.35, y + FLOOR_H - 0.45, 0.02, 0.2);
+      // The half landing and its rail cross the window.
+      faceBox(metal, f, s0, s1, y + 1.5, y + 1.62, 0.2, 0.24);
+      faceBox(metal, f, s0, s1, y + 2.45, y + 2.49, 0.2, 0.23);
+    }
+  }
   // Recessed balconies: a slab across each notch, glass rails on its two open sides.
   for (const k of L.nooks) {
     // The notch runs from the inner corner the two ways out.
@@ -1536,7 +1565,7 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
   lamps.box(bx - 1.6, 3.07, pz0 - 0.36, bx - 1.0, 3.13, pz0 - 0.14);
   for (const x of [-3.45, 0.85]) metal.box(bx + x - 0.08, 0, pz0 - 0.9, bx + x + 0.08, 1.0, pz0 - 0.74);
   for (const x of [2.7, 3.5]) { roof.box(bx + x, 0.1, pz0 - 1.1, bx + x + 0.65, 1.1, pz0 - 0.3); metal.box(bx + x - 0.02, 1.1, pz0 - 1.13, bx + x + 0.67, 1.17, pz0 - 0.28); }
-  for (const [b, m, name] of /** @type {[any, MeshStandardMaterial, string][]} */ ([[slabs, M.slab, 'slabs'], [span, M.spandrel, 'spandrel'], [walls, M.wall, 'walls'], [mull, M.mullion, 'mullions'], [screens, M.screen, 'screens'], [metal, M.metal, 'metal'], [stone, M.stone, 'podium'], [roof, M.roof, 'roof'], [plant, M.plant, 'plant'], [rails, M.rail, 'rails'], [lamps, M.lamp, 'lamps'], [awn, M.awning, 'awnings']])) {
+  for (const [b, m, name] of /** @type {[any, MeshStandardMaterial, string][]} */ ([[slabs, M.slab, 'slabs'], [span, M.spandrel, 'spandrel'], [walls, M.wall, 'walls'], [stair, M.stair, 'stair'], [mull, M.mullion, 'mullions'], [screens, M.screen, 'screens'], [metal, M.metal, 'metal'], [stone, M.stone, 'podium'], [roof, M.roof, 'roof'], [plant, M.plant, 'plant'], [rails, M.rail, 'rails'], [lamps, M.lamp, 'lamps'], [awn, M.awning, 'awnings']])) {
     const mesh = new Mesh(keep(b.finish()), m);
     mesh.name = name;
     // Rails draw after the glass behind them.

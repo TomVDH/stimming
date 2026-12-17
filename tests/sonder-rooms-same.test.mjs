@@ -65,7 +65,8 @@ test('a wall that is solid outside is solid inside', () => {
   let glass = 0, missed = 0;
   each((homes, at) => {
     for (const ws of homes.values()) for (const { w, face, col } of ws) {
-      if (w.tail) continue;
+      // The lift strip has no room behind it.
+      if (w.tail || !w.use) continue;
       const rel = (w.turn - w.F + 4) % 4;
       if (rel === 2) continue;
       const zc = ZC[w.F], xc = [zc[1], -zc[0]], b = w.main, x = face.origin.x + face.tangent.x * col.at, z = face.origin.z + face.tangent.z * col.at;

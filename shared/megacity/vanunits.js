@@ -102,6 +102,8 @@ export function vanUnits(L, seed, dense = 0.5) {
       return e.sort((a, b) => a - b);
     };
     const M = { front: mulls(true, D), back: mulls(true, 0), left: mulls(false, 0), right: mulls(false, W) };
+    // The lifts and stairs reach the back wall in the same bays on every floor.
+    const strip = st.strip ? [M.back[st.strip[0]], M.back[st.strip[1]]] : null;
     const pitchOf = list => list.length > 1 ? (list[list.length - 1] - list[0]) / (list.length - 1) : 3.2;
 
     /**
@@ -153,7 +155,8 @@ export function vanUnits(L, seed, dense = 0.5) {
         return m < E ? 0 : m < ROOM_MIN ? 3 + c.w * c.h : 0;
       };
       // A penthouse corner leaves the side run free: its entry faces the lobby.
-      const allowed = c => !pent || (c.sL <= W / 2 + E && c.tL <= dT + E);
+      const allowed = c => (!pent || (c.sL <= W / 2 + E && c.tL <= dT + E))
+        && (!strip || c.k < 2 || c.sL <= (c.k === 3 ? strip[0] : W - strip[1]) + E);
       const pick = (k, want, ok = c => true) => {
         // A penthouse half keeps its living room to its own half.
         const list = corners[k].filter(c => ok(c) && allowed(c));
@@ -172,12 +175,14 @@ export function vanUnits(L, seed, dense = 0.5) {
       // Runs: along each face between two corner rooms. x runs along, y from the glass inward.
       const runs = [
         { a: 0, b: 1, list: M.front, dep: dT, x0: cs[0].sL, x1: W - cs[1].sL, at: (x, y) => [x, D - y], sAxis: true },
-        { a: 3, b: 2, list: M.back, dep: dT, x0: cs[3].sL, x1: W - cs[2].sL, at: (x, y) => [x, y], sAxis: true },
+        // The strip cuts the back run in two; each half belongs to one corner.
+        ...(strip ? [{ a: 3, b: -1 }, { a: -1, b: 2 }] : [{ a: 3, b: 2 }]).map(q => ({ ...q, list: M.back, dep: dT, x0: 0, x1: 0, at: (x, y) => [x, y], sAxis: true })),
         { a: 3, b: 0, list: M.left, dep: dS, x0: cs[3].tL, x1: D - cs[0].tL, at: (x, y) => [y, x], sAxis: false },
         { a: 2, b: 1, list: M.right, dep: dS, x0: cs[2].tL, x1: D - cs[1].tL, at: (x, y) => [W - y, x], sAxis: false },
       ];
       // Two corner rooms that would cross: the longer one steps back a bay.
       for (const run of runs) {
+        if (run.a < 0 || run.b < 0) continue;
         const len = c => run.sAxis ? c.sL : c.tL, span = run.sAxis ? W : D;
         for (let i = 0; i < 8 && len(cs[run.a]) + len(cs[run.b]) > span + E; i++) {
           const k = len(cs[run.a]) >= len(cs[run.b]) ? run.a : run.b, cap = len(cs[k]) - E;
@@ -186,8 +191,8 @@ export function vanUnits(L, seed, dense = 0.5) {
         }
       }
       for (const run of runs) {
-        run.x0 = run.sAxis ? cs[run.a].sL : cs[run.a].tL;
-        run.x1 = run.sAxis ? W - cs[run.b].sL : D - cs[run.b].tL;
+        run.x0 = run.a < 0 ? strip[1] : run.sAxis ? cs[run.a].sL : cs[run.a].tL;
+        run.x1 = run.b < 0 ? strip[0] : run.sAxis ? W - cs[run.b].sL : D - cs[run.b].tL;
         run.m = run.list.filter(v => v > run.x0 - E && v < run.x1 + E);
         run.K = Math.max(0, run.m.length - 1);
         run.rect = (x0, x1, a, b) => box(run.at(x0, a), run.at(x1, b));
@@ -358,7 +363,7 @@ export function vanUnits(L, seed, dense = 0.5) {
         // A single bay left between corners joins the nearer corner's claim.
         for (const run of runs) {
           const c = claim.get(run);
-          if (run.K - c.a - c.b === 1) c[c.a <= c.b ? 'a' : 'b']++;
+          if (run.K - c.a - c.b === 1) c[run.b < 0 || run.a >= 0 && c.a <= c.b ? 'a' : 'b']++;
         }
         // Corner claims first, near end before far end.
         for (const run of runs) {
@@ -385,7 +390,7 @@ export function vanUnits(L, seed, dense = 0.5) {
           while (count > 1 && rest / count < 2) count--;
           if (rest < 2) {
             // One bay left: the corner beside it takes it as a bedroom.
-            const k = c.a <= c.b ? run.a : run.b, low = k === run.a;
+            const k = run.b < 0 || run.a >= 0 && c.a <= c.b ? run.a : run.b, low = k === run.a;
             lay(ch[k], run, at, [{ name: 'BED', bays: 1, ent: true, entHigh: !low }], low ? 'low' : 'high');
             continue;
           }
@@ -427,6 +432,8 @@ export function vanUnits(L, seed, dense = 0.5) {
             let mid = 0;
             run.m.forEach((v, i) => { if (Math.abs(v - W / 2) < Math.abs(run.m[mid] - W / 2)) mid = i; });
             const front = run === runs[0];
+            if (run.b < 0) mid = run.K;
+            if (run.a < 0) mid = 0;
             const halves = [[0, mid, hs[0], false], [mid, run.K, hs[1], true]];
             for (const [i0, i1, h, high] of halves) {
               const nb = i1 - i0;
@@ -614,7 +621,7 @@ export function vanUnits(L, seed, dense = 0.5) {
         const rooms = h.rooms.map(q => ({ name: q.name, rect: toWorld(q.rect), glass: touchesGlass(q.rect), cont: !!q.cont, open: !!q.open }));
         return { type, area: h.rooms.reduce((a, q) => a + area(q.rect), 0), rooms };
       });
-      return { stack: si, plate: toWorld([0, 0, W, D]), notches: notches.map(toWorld), core: [toWorld(core)], pent, corridor: corridor.map(toWorld), suites };
+      return { stack: si, plate: toWorld([0, 0, W, D]), notches: notches.map(toWorld), core: [core, ...(strip ? [[strip[0], 0, strip[1], dT]] : [])].map(toWorld), pent, corridor: corridor.map(toWorld), suites };
     };
     floors.push(floorPlan(false, dense), floorPlan(true, 0));
   });
