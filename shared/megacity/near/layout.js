@@ -374,6 +374,14 @@ export function layRoom(room, kind, seed) {
     for (const z of [back + r + 0.06, mid - 1.3, mid + 1.3, -1]) for (const x of [X1 - r - 0.05, X0 + r + 0.05, cx]) {
       const b = [x - r, x + r, 0, y + 0.16, z - r, z + r];
       if (!free([b])) continue;
+      if (fx === 12) {
+        // An arc lamp's base takes the corner; its shade reaches into the room.
+        const sx = x + (x > cx ? -0.85 : 0.85), s = [sx - r, sx + r, y - 0.16, y + 0.2, z - r, z + r];
+        if (x === cx || x > cx !== sx > cx || !free([s], [], false)) continue;
+        claim('lamp', [b]);
+        claim('lamp shade', [s]);
+        return [fx, sx, y, z];
+      }
       claim('lamp', [b]);
       return [fx, x, y, z];
     }
