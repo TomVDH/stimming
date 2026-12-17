@@ -484,9 +484,16 @@ float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float cei
     float k = rmLamp(q, n, L, reach) * mix(1.0, 0.35, ceilDim);
     return fx > 14.5 || fx < 12.5 ? k * rmCone(q, L, down, fx < 12.5 ? 0.6 : 0.5) : k;
   }
-  if (fx < 16.5) return rmLamp(q, n, L, 1.1);
+  if (fx < 16.5) {
+    // Fairy lights light the wall along their whole length.
+    vec3 v = vec3(clamp(q.x, cx - hw * 0.9, cx + hw * 0.9), ceilY - 0.42, -depth + 0.3) - q;
+    float r2 = dot(v, v);
+    return (0.25 + max(dot(n, v * inversesqrt(r2)), 0.0)) * 0.2 / (0.3 + r2 * 0.9);
+  }
   if (fx < 17.5) return rmLamp(q, n, L, 1.6) * rmCone(q, L, down, 0.55);
-  return rmLamp(q, n, L, 1.2);
+  // A neon ring lights the wall in a ring too, and the room from a little way out.
+  if (n.z > 0.5 && q.z + depth < 0.05) { float r = length(q.xy - L.xy); return 1.5 * exp(-abs(r - 0.25) * 8.0) + 0.5 * exp(-r * 1.3); }
+  return rmLamp(q, n, L + vec3(0.0, 0.0, 0.35), 1.3);
 }
 // Furniture: boxes and balls in the room's box, built per pixel.
 #define RM_NB ${MAX_BOXES}
@@ -692,6 +699,47 @@ float rmStrip(inout vec3 c, vec3 o, vec3 d, vec3 e, bool cove, vec3 lit, float t
   else s = under && d.y > 0.0 ? lit * 4.5 : mix(lit * 3.2, vec3(0.5, 0.51, 0.53) * (lit * 0.22 + 0.03), smoothstep(-0.25, 0.0, y));
   c = mix(c, s, min(1.0, e.y * 2.0 / rmPx));
   return a;
+}
+// Fairy lights: a dark wire in swags between pins, with small warm bulbs under it.
+void rmFairy(inout vec3 c, vec3 o, vec3 d, float hw, vec3 lit, float t) {
+  // o is measured from the middle of the string, at the height of its pins.
+  float tc = -o.z / d.z, run = hw * 0.9;
+  vec2 f = o.xy + d.xy * tc;
+  if (tc > t || tc < 0.0 || abs(f.x) > run || abs(f.y + 0.12) > 0.5) return;
+  float span = 2.0 * run / max(floor(2.0 * run / 1.15 + 0.5), 1.0), s = fract((f.x + run) / span) * 2.0 - 1.0;
+  float y = -0.2 * (1.0 - s * s), slope = 0.8 * s / span, off = abs(f.y - y) / sqrt(1.0 + slope * slope);
+  // The wall behind takes a soft line of light.
+  c += lit * 0.1 * exp(-off * 9.0);
+  c = mix(c, vec3(0.02, 0.025, 0.02), smoothstep(0.0025 + rmPx, 0.0025, off) * min(1.0, 0.005 / rmPx) * 0.85);
+  // A pin holds each end of a swag.
+  c = mix(c, RM_BRASS * (lit * 0.4 + 0.02), smoothstep(0.006 + rmPx, 0.006, length(vec2((1.0 - abs(s)) * span * 0.5, f.y))));
+  float i = floor(f.x / 0.105 + 0.5), bx = i * 0.105, bs = fract((bx + run) / span) * 2.0 - 1.0;
+  vec2 g = f - vec2(bx, -0.2 * (1.0 - bs * bs) - 0.017);
+  // Each bulb drifts a little in brightness on its own.
+  float b = length(g * vec2(1.35, 1.0)), glow = 0.75 + 0.25 * sin(uRoomT * (0.5 + 0.4 * fract(i * 0.37)) + i * 1.7);
+  c += lit * glow * 0.0009 / max(b * b, 0.0002);
+  c = mix(c, lit * glow * 5.0 + 0.05, smoothstep(0.0105 + rmPx, 0.0105 - rmPx, b) * min(1.0, 0.021 / rmPx));
+}
+// A neon ring: a glass tube held off the wall, open at the bottom, with its cable.
+void rmNeon(inout vec3 c, vec3 o, vec3 d, float low, float seed, vec3 lit, float t) {
+  // The room behind the ring is the wall, so the cable hangs there.
+  float tc = -o.z / d.z;
+  vec2 f = o.xy + d.xy * tc;
+  if (tc > t || tc < 0.0 || abs(f.x) > 0.6 || f.y > 0.6) return;
+  // Now and then it buzzes off for a moment.
+  lit *= step(0.03, rmHash(vec2(floor(uRoomT * 9.0), seed)));
+  c = mix(c, vec3(0.015), smoothstep(0.003 + rmPx, 0.003, abs(f.x - 0.012 * sin(f.y * 5.0))) * step(f.y, -0.25) * step(low, f.y) * min(1.0, 0.006 / rmPx));
+  float r = length(f), off = abs(r - 0.25), ang = abs(atan(f.x, -f.y));
+  // The two ends stop short of each other, in black caps.
+  float tube = smoothstep(0.011 + rmPx, 0.011 - rmPx, off) * min(1.0, 0.022 / rmPx), gap = smoothstep(0.075, 0.085, ang), cap = step(ang, 0.17) * gap;
+  float u = min(off / 0.011, 1.0);
+  c += lit * 0.0011 / max(off * off, 0.0006) * smoothstep(0.1, 0.3, ang);
+  vec3 gas = mix(lit * 3.0 + dot(lit, vec3(0.333)) * 3.4, lit * 2.6, u * u) + vec3(0.06) * (1.0 - u * u);
+  c = mix(c, mix(gas, vec3(0.02) + lit * 0.03, cap), tube * gap);
+  // Three clear clips hold it.
+  vec2 k = vec2(abs(f.x) - 0.2165, f.y + 0.125);
+  float clip = min(length(k), length(f - vec2(0.0, 0.25)));
+  c = mix(c, vec3(0.3) * (lit + 0.06), 0.6 * smoothstep(0.017 + rmPx, 0.017, clip) * smoothstep(0.009, 0.012, off));
 }
 // Track spots: a black rail under the ceiling, and heads that aim at the back wall.
 float rmTrack(inout vec3 c, vec3 o, vec3 d, float hw, vec3 lit, float t) {
@@ -1683,18 +1731,6 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
           alb = mix(alb, mix(vec3(0.85, 0.83, 0.78), vec3(0.03), max(max(tick, hand), step(0.1, r))), smoothstep(0.112 + rmPx, 0.112 - rmPx, r));
         }
       }
-      // Wall fixtures: fairy lights, a neon ring.
-      if (fix > 15.5 && fix < 16.5) {
-        float u = (q.x - cx) / 0.22, i = floor(u + 0.5);
-        float y = ceilY - 0.3 - 0.12 * cos((q.x - cx) / hw * 3.1416 * 0.5);
-        // Each bulb twinkles on its own.
-        glow += tint * 2.6 * rmDisc(vec2((u - i) * 0.22, q.y - y), vec2(0.0), 0.025) * step(abs(q.x - cx), hw * 0.9) * (0.6 + 0.4 * sin(uRoomT * 2.3 + i * 1.7));
-      }
-      if (fix > 17.5) {
-        // A neon ring; now and then it buzzes off for a moment.
-        float buzz = step(0.03, rmHash(vec2(floor(uRoomT * 9.0), seed)));
-        glow += tint * 3.0 * step(abs(length(q.xy - L.xy) - 0.25), 0.025) * buzz;
-      }
     } else {
       alb = rmSkirt(paint * 0.92, q.y - floorY);
       ao = (abs(n.x) > 0.5 ? rmAo(q.zy, wlo.zy, whi.zy) : rmAo(q.xy, wlo.xy, whi.xy)) * touch;
@@ -1759,27 +1795,21 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     }
   }
   t = min(t, tf);
-  // Cards, far to near: one odd piece by the back wall, then the fixture.
+  // A card by the back wall: one odd piece. The loop runs once, so continue can leave it.
   float fsign = sign(rmHash(vec2(seed, 2.2)) - 0.5);
-  for (int k = 0; k < 2; k++) {
-    float zc = k == 0 ? -depth + 0.35 : L.z;
+  for (int k = 0; k < 1; k++) {
+    float zc = -depth + 0.35;
     float tc = (zc - p.z) / d.z;
-    if (k == 1 && (fix < 16.5 || fix > 17.5)) break;
     if (tc >= t || tc <= 0.0) continue;
     vec3 f = p + d * tc;
     if (f.x < lo.x || f.x > hi.x) continue;
-    if (k == 1) {
-      // The grow light's bar.
-      c = mix(c, tint * 3.0 * on + vec3(0.03), rmBox(f.xy - L.xy, vec2(-0.5, -0.02), vec2(0.5, 0.02)));
-      continue;
-    }
     // Odd pieces stand by a free back wall: piano, bike, easel, aquarium, drums, plant rack.
     float id = art4.z;
     if (id < -0.5) continue;
     vec2 fu = vec2(f.x - art4.w, f.y - floorY);
     vec3 pr = rmProp(fu * vec2(fsign, 1.0), id);
     if (pr.x < 0.5) continue;
-    vec3 lit = mix(vec3(0.02, 0.022, 0.03), (tint * rmLamp(f, vec3(0.0, 0.0, 1.0), L, 2.4) * 0.6 + tint * 0.1), on) * rmMat(pr.y, fab);
+    vec3 lit = mix(vec3(0.02, 0.022, 0.03), (tint * rmLamp(f, vec3(0.0, 0.0, 1.0), L + vec3(0.0, 0.0, 0.8), 2.4) * 0.8 + tint * 0.15), on) * rmMat(pr.y, fab);
     if (pr.z > 2.5) lit += vec3(0.15, 0.55, 1.0) * 1.1 * on;
     c = lit;
     t = tc;
@@ -1787,10 +1817,16 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   // Outside the loop, so the compiler copies it once.
   if (fix < 6.5 || fix > 11.5 && fix < 15.5) t = rmPendant(c, p - L, d, fix, fix < 6.5 ? ceilY - L.y : L.y - floorY, L.x > cx ? 0.85 : -0.85, tint, on, t);
   else if (fix > 7.5 && fix < 8.5) t = rmTrack(c, p - vec3(cx, ceilY, -depth * 0.35), d, hw, tint * on, t);
-  else if (fix > 9.5 && fix < 11.5) {
-    bool cove = fix < 10.5;
-    t = rmStrip(c, p - (cove ? vec3(cx, ceilY - 0.16, -depth + 0.1) : vec3(L.x - 0.375, L.y + 0.018, L.z)), d, cove ? vec3(hw, 0.035, 0.1) : vec3(rec5.w - 0.435, 0.011, 0.02), cove, tint * on, t);
-  }
+  else if (fix > 9.5 && fix < 11.5 || fix > 16.5 && fix < 17.5) {
+    // The grow light is the same channel, wider, on two wires from the ceiling.
+    bool cove = fix < 10.5, grow = fix > 16.5;
+    if (grow) {
+      rmT = t;
+      for (int i = 0; i < 2; i++) { float x = i == 0 ? -0.36 : 0.36; rmWire(c, p - L, d, vec3(x, 0.01, 0.0), vec3(x, ceilY - L.y, 0.0), 0.0025, vec3(0.5), tint * on * 0.6); }
+    }
+    t = rmStrip(c, p - (cove ? vec3(cx, ceilY - 0.16, -depth + 0.1) : grow ? L : vec3(L.x - 0.375, L.y + 0.018, L.z)), d, cove ? vec3(hw, 0.035, 0.1) : grow ? vec3(0.5, 0.016, 0.05) : vec3(rec5.w - 0.435, 0.011, 0.02), cove, tint * on, t);
+  } else if (fix > 15.5 && fix < 16.5) rmFairy(c, p - vec3(cx, ceilY - 0.28, -depth + 0.04), d, hw, tint * on, t);
+  else if (fix > 17.5) rmNeon(c, p - vec3(L.xy, -depth + 0.06), d, floorY - L.y, seed, tint * on, t);
   // The flush light, or a large room's second light: the one nearer the ray.
   vec4 far2 = street ? vec4(0.0) : rmRec(${REC - 1});
   bool flush = fix > 8.5 && fix < 9.5;
@@ -2133,7 +2169,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-55';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-57';
 }
 
 /**

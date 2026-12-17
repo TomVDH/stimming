@@ -283,7 +283,7 @@ One fixture per room. Its set follows the **colour of the light**, not the room 
 | Desk lamp | On a study desk by a side wall | True 3D shape | none |
 | Downlights, track, flush | Ceiling | True 3D shape | none |
 | Cove, under-cabinet | Back wall | True 3D shape | none |
-| Fairy lights, neon ring | Back wall | Painted on the wall | hidden by tall furniture |
+| Fairy lights, neon ring | Back wall | True 3D shape | hidden by tall furniture |
 | Grow light | z back + 0.4, y 1.85 | Flat bar, does not turn | 1.0 wide |
 
 There is one light per room and no second lamp. The fidelity plan asked for two light sources.

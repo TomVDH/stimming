@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T18:53:50Z
-updated_at: 2026-12-17T19:46:32Z
+updated_at: 2026-12-17T19:50:02Z
 parent: stimming-msj1
 ---
 
@@ -19,8 +19,9 @@ Tom, 2026-12-17: 'I want to redo all the light fixtures -- 2 by 2'. Each fixture
 - [x] Cove strip, under-cabinet strip
 - [x] Arc lamp, tripod lamp
 - [x] Table lamp, desk lamp
-- [ ] Fairy lights, grow light
-- [ ] Neon ring
+- [x] Fairy lights, grow light
+- [x] Neon ring
+- [ ] Check in the tower: frame time and load time
 
 Tom, 2026-12-17: check on the contact sheet only, until the whole light category is done. Then check in the tower: frame time and load time against c361a6bab.
 
