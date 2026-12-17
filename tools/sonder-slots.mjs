@@ -2,7 +2,7 @@
 // Run: node tools/sonder-slots.mjs        prints the tables of docs/plans/sonder-slots.md
 // Run: node tools/sonder-slots.mjs --svg  writes docs/plans/sonder-slots-<kind>.svg
 import { writeFileSync } from 'node:fs';
-import { VAN_TOWERS, vanLayout, vanPlans, makeVanTower } from '../shared/megacity/vancouver.js';
+import { VAN_TOWERS, VAN_DENSE, vanLayout, vanPlans, makeVanTower } from '../shared/megacity/vancouver.js';
 import { vanUnits } from '../shared/megacity/vanunits.js';
 import { SETS } from '../shared/megacity/near/sets.js';
 import { rng } from '../shared/megacity/models.js';
@@ -34,7 +34,8 @@ const median = a => [...a].sort((p, q) => p - q)[a.length >> 1];
 // Every floor plan of every stack, with its rooms and the windows that look into each.
 function tower(kind, seed) {
   const L = vanLayout(kind, seed), out = vanPlans(L, seed), shell = out.shell;
-  const units = Array.from({ length: VARIANTS }, (_, v) => vanUnits(L, seed + v * 101));
+  // The same variants as vanPlans: dense plans first.
+  const units = Array.from({ length: VARIANTS }, (_, v) => vanUnits(L, seed + v * 101, VAN_DENSE[Math.round(v * (VAN_DENSE.length - 1) / (VARIANTS - 1))]));
   const plans = [], holes = [];
   L.stacks.forEach((st, si) => {
     const y0 = L.podiumH + st.f0 * 3;
@@ -54,7 +55,8 @@ function tower(kind, seed) {
       const plan = { kind, seed, stack: si, v, pent: lay.pent, unit, rooms, rects: lay.rects, flat, faces, floors: [] };
       for (let f = 0; f < st.floors; f++) {
         const top = f >= st.floors - 2 && !L.stacks.some(o => o !== st && o.f0 >= st.f0 + st.floors);
-        if (top === lay.pent && (lay.pent || Math.floor(rng(seed * 977 + si * 131 + f * 17)() * VARIANTS) === v)) plan.floors.push(f);
+        const h = (st.f0 + f) / Math.max(1, L.floors - 1), pickV = Math.round(Math.min(1, Math.max(0, h + (rng(seed * 977 + si * 131 + f * 17)() - 0.5) * 0.6)) * (VARIANTS - 1));
+        if (top === lay.pent && (lay.pent || pickV === v)) plan.floors.push(f);
       }
       plans.push(plan);
       // Windows are the same on every floor of a plan, so one floor stands for all.
@@ -236,7 +238,7 @@ function measure() {
           const flaw = k => { bad(k); flawed = true; };
           if (!ent.some(e => corridor.some(c => shared(e.raw, c) > 0.8))) flaw('home whose entry does not meet the corridor');
           if (!rs.some(r => r.name === 'BA')) flaw('home with no bathroom');
-          if (!rs.some(r => r.name === 'KIT')) flaw('home with no kitchen');
+          if (!rs.some(r => r.name === 'KIT' || r.name === 'LIV' && r.suite.rooms.some(q => q.name === 'LIV' && q.open))) flaw('home with no kitchen');
           if (rs.some(r => r.name === 'KIT' && !day.some(d => touch(r, d) > 0.8))) flaw('kitchen with no open edge to a living or dining room');
           // Walk from the entry without passing through a bedroom or a bathroom.
           const seen = new Set(ent), queue = [...ent];
@@ -247,7 +249,7 @@ function measure() {
           }
           for (const r of rs) if (!seen.has(r)) flaw(`${r.name} reached only through a bedroom or bathroom`);
           if (flawed) M.homesBad++;
-          if (type === 'penthouse' && rs.filter(r => r.name === 'DIN').length === 0) bad('penthouse home with no dining room');
+          if (type === 'penthouse' && !rs.some(r => r.name === 'DIN' || r.name === 'LIV' && r.suite.rooms.some(q => q.open))) bad('penthouse home with no dining room');
         }
         for (const r of plan.rooms) {
           const parts = [r.rect, r.wing].filter(Boolean), area = parts.reduce((a, q) => a + areaOf(q), 0);
@@ -258,12 +260,13 @@ function measure() {
           if (r.wing) R.wing++;
           if (fr) R.glass++;
           const min = { LIV: 10, BED: 7, BA: 3, KIT: 4, DIN: 7, DEN: 3 }[r.name];
-          if (short < 0.3) bad(`${r.name} snapped to nothing (under 0.3 m wide)`);
-          else if (short < 1.5 && ['LIV', 'BED', 'KIT', 'DIN', 'BA'].includes(r.name)) bad(`${r.name} snapped under 1.5 m wide`);
+          if (short < 0.3) bad(`${r.name} under 0.3 m wide`);
+          else if (short < 1.5 && ['LIV', 'BED', 'KIT', 'DIN', 'BA'].includes(r.name)) bad(`${r.name} under 1.5 m wide`);
           if (min && area < min) bad(`${r.name} under ${min} m²`);
           if ((r.name === 'LIV' || r.name === 'BED') && short < 2.4) bad(`${r.name} narrower than 2.4 m`);
           if ((r.name === 'LIV' || r.name === 'BED') && long / short > 2.5) bad(`${r.name} longer than 2.5 times its width`);
-          if (r.name === 'BED') bad('BED rooms (all have no closet)');
+          // A closet counts when it shares a wall with the bedroom.
+          if (r.name === 'BED' && !plan.rooms.some(c => c.home === r.home && c.name === 'CL' && shared(c.raw, r.raw) > 0.8)) bad('BED with no closet beside it');
           if (r.name === 'BED' && !fr) bad('BED with no window');
           if (r.name === 'LIV' && !fr) bad('LIV with no window');
           if (r.name === 'BA' && fr) bad('BA behind glass');
