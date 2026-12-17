@@ -23,7 +23,7 @@ import { SETS } from './sets.js';
  * @property {number[] | null} wing The room's other part: x0, x1, z0, z1.
  * @property {boolean} ahead The owner window looks in through the front.
  * @property {number} at0 The room's left wall in the owner face's metres.
- * @property {{ frame: number[], kit: Wall | null, ways: (Wall & { open: boolean, behind: number })[] }} [fit] A drawn plan's kitchen wall, doorways and place: its turn, left wall and front.
+ * @property {{ frame: number[], out?: { side: string, from: number, to: number } | null, kit: Wall | null, ways: (Wall & { open: boolean, behind: number })[] }} [fit] A drawn plan's kitchen wall, doorways and place: its turn, left wall and front. `out` is the balcony door.
  * @property {number} ownerAt The owner window's middle, metres from that wall.
  *
  * @typedef {{ side: Side, from: number, to: number }} Wall A stretch of wall: x on the back wall, z on a side wall.
@@ -151,7 +151,7 @@ export function layRoom(room, kind, seed) {
     const it = { x: cx, y: 0, z: 0, span: W, mir: false, turn: false, ...o }, bs = itemBoxes(it, depth);
     const nBall = SETS[it.row].filter(b => b[6] > 99).length, nBox = bs.length - nBall;
     if (out.items.length >= MAX_ITEMS || boxes + nBox > MAX_BOXES || balls + nBall > MAX_BALLS) return false;
-    if (!free(bs, [], how.way) || (how.lane && !free([how.lane]))) return false;
+    if (!free(bs, [], how.way) || (how.lane && !free([how.lane], [], !room.fit))) return false;
     out.items.push(it);
     boxes += nBox; balls += nBall;
     claim(name, bs, how.on);
@@ -192,6 +192,12 @@ export function layRoom(room, kind, seed) {
   const fit = room.fit;
   if (fit) {
     out.ways = [];
+    // The way to the balcony stays free.
+    if (fit.out) {
+      const { side, from, to } = fit.out;
+      if (side !== 'f') ways[/** @type {Side} */ (side)].push([from, to]);
+      clear.push(side === 'f' ? [from, to, 0, 2.05, -0.9, 0] : side === 'b' ? [from, to, 0, 2.05, Z0, Z0 + 0.9] : side === 'l' ? [X0, X0 + 0.9, 0, 2.05, from, to] : [X1 - 0.9, X1, 0, 2.05, from, to]);
+    }
     for (const w of fit.ways) {
       // A bedroom door stands open as often as shut; a bath door stays shut.
       const state = w.open ? 1 : w.behind === 2 || w.behind === 3 ? 0 : h(80 + out.ways.length) < 0.5 ? 1 : 0, back = w.side === 'b';

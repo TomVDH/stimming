@@ -16,6 +16,7 @@ export const SERVICE = [3.82, 1.5, 6.29, 4.9];
 // The rules come from a real floor of the same shape: Ethos, Burnaby, floors 11 to 33.
 // The kitchen keeps a wall at the inner end; then the table, the sofa, the glass.
 // Bedrooms open off the living room or a short hall; baths stand by the entry.
+// `out` is the way to the balcony: the wall, and the leaf that opens, from x to x.
 // `kit` is the kitchen's wall. ENS is a bath that opens from its bedroom.
 export const FLATS = [
   // South west: the corner living room, the bedroom in the west bay, a den.
@@ -26,13 +27,13 @@ export const FLATS = [
     ['DEN', -4.22, 1.6, -1.24, 3.5],
   ] },
   // South: one living room and kitchen takes the whole curve and its balcony (Tom, 2026-12-17).
-  { name: 'B', kit: [3.05, 4.9, 6.2, 4.9], rooms: [
+  { name: 'B', out: ['s', -0.2, 0.81], kit: [3.05, 4.9, 6.2, 4.9], rooms: [
     ['LIV', -1.24, 4.9, 6.29, 9.1], ['cont', 6.29, 5.67, 9.06, 7.9],
     ['ENT', -1.24, 1.5, 0.6, 4.9], ['BA', 0.6, 1.5, 3.82, 3.3], ['W/D', 0.6, 3.3, 1.7, 4.9], ['DEN', 1.7, 3.3, 3.82, 4.9],
     ['BED', -4.22, 5.6, -1.24, 10.95], ['ENS', -4.22, 3.5, -2.4, 5.6], ['CL', -2.4, 3.5, -1.24, 5.6],
   ] },
   // South east: one long living room out to the corner and its balcony, two bedrooms to the east.
-  { name: 'C', kit: [6.29, 2.4, 6.29, 5.6], rooms: [
+  { name: 'C', out: ['s', 10.2, 11.31], kit: [6.29, 2.4, 6.29, 5.6], rooms: [
     ['LIV', 6.29, 2.3, 14.82, 5.67], ['cont', 11.42, 5.67, 14.82, 6.77],
     ['ENT', 6.29, 0, 9.06, 2.3], ['HAL', 7.96, -4.0, 9.06, 0], ['BA', 6.29, -2.0, 7.96, 0], ['W/D', 6.29, -4.0, 7.96, -2.0],
     ['BED', 9.06, -0.71, 13.05, 2.3], ['BED', 9.06, -4.0, 13.05, -0.71],
@@ -48,7 +49,7 @@ export const FLATS = [
     ['BED', 1.22, -10.8, 4.05, -7.2], ['W/D', 1.22, -7.2, 2.2, -5.9], ['CL', 2.2, -7.2, 4.05, -5.9],
   ] },
   // North west: the corner living room and its balcony.
-  { name: 'F', kit: [-5.0, -9.3, -5.0, -6.1], rooms: [
+  { name: 'F', out: ['n', -6.3, -5.33], kit: [-5.0, -9.3, -5.0, -6.1], rooms: [
     ['LIV', -9.32, -10.66, -5.0, -4.1], ['ENT', -5.0, -5.9, -3.1, -4.1], ['BED', -9.32, -4.1, -5.6, -0.5],
     ['BA', -5.6, -4.1, -4.1, -1.7], ['W/D', -4.1, -4.1, -3.1, -1.7], ['CL', -5.6, -1.7, -3.1, -0.5],
   ] },
@@ -124,10 +125,32 @@ export function flatRooms(high) {
       group.push(cont ? rooms.length - 1 : rooms.length);
       // The planner knows an ensuite as a bath.
       const ways = doors.filter(d => d.from >= 0 && (d.room === at || d.from === at)).map(d => ({ seg: d.seg, open: d.open, behind: flat.rooms[d.room === at ? d.from : d.room][0].replace('ENS', 'BA') }));
-      rooms.push({ suite, name: cont ? 'LIV' : name === 'ENS' ? 'BA' : name, cont, open: false, rect: [x0, z0, x1, back], ...(cont ? {} : { fit: { ways, kit: name === 'LIV' ? flat.kit : null } }) });
+      const z = flat.out?.[0] === 's' ? back : z0, out = flat.out && name === 'LIV' ? [flat.out[1], z, flat.out[2], z] : null;
+      rooms.push({ suite, name: cont ? 'LIV' : name === 'ENS' ? 'BA' : name, cont, open: false, rect: [x0, z0, x1, back], ...(cont ? {} : { fit: { ways, out, kit: name === 'LIV' ? flat.kit : null } }) });
     }
   }
   return { rooms, group };
+}
+
+// The glass between each living room and its balcony: where its middle is, the way out, the leaf that opens.
+const SLIDERS = [
+  { x: -0.22, z: [7.5, 9.5], out: 1, leaf: [1.0, 2.14] },
+  { x: 10.24, z: [5.4, 5.9], out: 1, leaf: [1.0, 2.14] },
+  { x: -6.35, z: [-10.9, -10.4], out: -1, leaf: [0, 1.0] },
+];
+/**
+ * The balcony doors among the model's windows.
+ * @param {{ o: number[], r: number, w: number, h: number }[]} panes
+ * @returns {{ pane: any, f: number, out: number, leaf: number[], id: number }[]} `out` is 1 when the pane's normal points outside.
+ */
+export function slidersOf(panes) {
+  return panes.flatMap(p => {
+    const f = Math.floor((p.o[1] - BASE + 0.1) / FLOOR), x = p.o[0] + Math.cos(p.r) * p.w / 2, z = p.o[2] - Math.sin(p.r) * p.w / 2;
+    const id = SLIDERS.findIndex(s => p.w > 1.9 && Math.abs(x - s.x) < 0.3 && z > s.z[0] && z < s.z[1]);
+    if (f < 0 || f >= FLOORS || id < 0) return [];
+    const s = SLIDERS[id];
+    return [{ pane: p, f, id, leaf: s.leaf, out: Math.sign(Math.cos(p.r) * s.out) }];
+  });
 }
 
 const AXES = [[0, 1], [1, 0], [0, -1], [-1, 0]];

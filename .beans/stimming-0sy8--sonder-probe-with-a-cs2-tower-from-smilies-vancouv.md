@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-17T22:08:03Z
+updated_at: 2026-12-17T22:54:16Z
 parent: stimming-msj1
 ---
 
@@ -40,4 +40,4 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 - [x] The plan sets the kitchen's wall and every doorway; the room shader draws doors on all three walls
 - [x] Every living room has a kitchen, a table and a sofa (tested)
 - [ ] The top four floors: the south flat has no table or sofa behind the step
-- [ ] The sliding balcony doors do not read as doors yet
+- [x] Sliding balcony doors: a leaf proud of the glass, a head, a track, a pull; some stand open, and furniture keeps the way out free

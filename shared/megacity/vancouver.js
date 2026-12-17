@@ -360,10 +360,10 @@ export function planRooms({ out, shell, homes, cols }, faces, rooms, group, f) {
     // A drawn plan fixes the kitchen's wall and each doorway, in the room's frame.
     const onWall = seg => {
       const us = [0, 2].map(i => seg[i] * xc[0] + seg[i + 1] * xc[1] - uMin).sort((a, b) => a - b), vs = [0, 2].map(i => seg[i] * zc[0] + seg[i + 1] * zc[1] - vMax).sort((a, b) => a - b);
-      if (us[1] - us[0] > 0.1) return Math.abs(vs[0] - vMin + vMax) < 0.05 ? { side: 'b', from: us[0], to: us[1] } : null;
+      if (us[1] - us[0] > 0.1) return { side: Math.abs(vs[0] - vMin + vMax) < 0.05 ? 'b' : 'f', from: us[0], to: us[1] };
       return us[0] < 0.05 ? { side: 'l', from: vs[0], to: vs[1] } : us[0] > uMax - uMin - 0.05 ? { side: 'r', from: vs[0], to: vs[1] } : null;
     };
-    const drawn = rooms[j].fit, fit = drawn ? { frame: [F, uMin, vMax], kit: drawn.kit ? onWall(drawn.kit) : null, ways: drawn.ways.flatMap(w => { const at = onWall(w.seg); return at ? [{ ...at, open: w.open, behind: BEHIND[w.behind] ?? (w.behind === 'LIV' ? 4 : 5) }] : []; }) } : undefined;
+    const drawn = rooms[j].fit, fit = drawn ? { frame: [F, uMin, vMax], out: drawn.out ? onWall(drawn.out) : null, kit: drawn.kit ? onWall(drawn.kit) : null, ways: drawn.ways.flatMap(w => { const at = onWall(w.seg); return at && at.side !== 'f' ? [{ ...at, open: w.open, behind: BEHIND[w.behind] ?? (w.behind === 'LIV' ? 4 : 5) }] : []; }) } : undefined;
     homes.push({
       f, col: owners[o].g, use, width: uMax - uMin, depth: vMax - vMin - 0.12, pitch: ahead.face.pitch, sills, open: !!open, behind: [bL, bR], wing: tail, ...(fit ? { fit } : {}),
       gL: left.map(v => v / 8), gR: right.map(v => v / 8), gF: [front[0] / 8, front[1] > 126 ? 999 : front[1] / 8], ahead: own?.turn === F, at0: own?.u0 ?? 0, ownerAt: own ? own.col.at - own.u0 : 0,

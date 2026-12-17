@@ -5,14 +5,14 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Color, Vector3, Vector4, Group,
   ACESFilmicToneMapping, PlaneGeometry, BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial,
-  TextureLoader, SRGBColorSpace, DoubleSide,
+  TextureLoader, SRGBColorSpace, DoubleSide, BoxGeometry, InstancedMesh, Matrix4,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeRoomBook, roomPatch, roomUniforms } from '../shared/megacity/near/rooms.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
-import { planTower, BASE, FLOOR, FLOORS } from './van-build-plan.js';
+import { planTower, slidersOf, BASE, FLOOR, FLOORS } from './van-build-plan.js';
 
 const DATA = './bake/raw/cs2/';
 const $ = id => /** @type {any} */ (document.getElementById(id));
@@ -103,6 +103,34 @@ const quadOf = (p, mat) => {
 };
 const frosted = new MeshStandardMaterial({ color: 0x3a444c, roughness: 0.9, side: DoubleSide });
 for (const i of flats.screens) quadOf(T.panes[i], frosted);
+// Sliding balcony doors: one leaf stands proud of the glass and runs over the fixed one.
+const bars = [], leaves = [];
+for (const { pane: p, f, id, out, leaf: [u0, u1] } of slidersOf(T.panes)) {
+  const at = new Matrix4().makeRotationY(p.r).setPosition(p.o[0], p.o[1], p.o[2]);
+  const bar = (list, a, b, y0, y1, n0, n1) => list.push(at.clone().multiply(new Matrix4().makeTranslation((a + b) / 2, (y0 + y1) / 2, out * (n0 + n1) / 2)).multiply(new Matrix4().makeScale(b - a, y1 - y0, n1 - n0)));
+  const top = Math.min(p.h - 0.02, 2.12), w = u1 - u0, way = u0 < 0.5 ? 1 : -1, h = Math.abs(Math.sin(f * 127.1 + id * 311.7) * 43758.5453) % 1;
+  // A quarter stand open, a fifth are ajar.
+  const slid = h < 0.25 ? w * (0.55 + h) : h < 0.45 ? 0.14 : 0, a = u0 + way * slid, b = u1 + way * slid;
+  // The head and the track run the full width.
+  bar(bars, 0, p.w, top, top + 0.09, 0.03, 0.14);
+  bar(bars, 0, p.w, 0, 0.05, 0.03, 0.17);
+  bar(bars, a, a + 0.08, 0.05, top, 0.08, 0.13);
+  bar(bars, b - 0.08, b, 0.05, top, 0.08, 0.13);
+  bar(bars, a, b, top - 0.08, top, 0.08, 0.13);
+  bar(bars, a, b, 0.05, 0.2, 0.08, 0.13);
+  // The pull handle is on the stile that leads.
+  const grip = way > 0 ? a + 0.04 : b - 0.04;
+  bar(bars, grip - 0.015, grip + 0.015, 0.85, 1.25, 0.13, 0.18);
+  bar(leaves, a + 0.08, b - 0.08, 0.2, top - 0.08, 0.1, 0.11);
+}
+const metal = new MeshStandardMaterial({ color: 0xb4bcc4, roughness: 0.45, metalness: 0.2 });
+const film = new MeshStandardMaterial({ color: 0x8fa6b8, roughness: 0.1, transparent: true, opacity: 0.12, depthWrite: false });
+for (const [list, mat] of /** @type {[Matrix4[], any][]} */ ([[bars, metal], [leaves, film]])) {
+  const m = new InstancedMesh(new BoxGeometry(1, 1, 1), mat, list.length);
+  list.forEach((x, i) => m.setMatrixAt(i, x));
+  m.computeBoundingSphere();
+  tower.add(m);
+}
 const rest = new Set(flats.rest);
 for (const run of T.runs) {
   if (!run.panes.some(i => rest.has(i))) continue;

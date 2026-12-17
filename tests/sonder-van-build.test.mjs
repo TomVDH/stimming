@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE, FLOOR, planTower, CORE, CORRIDOR, SERVICE, FLATS, flatRooms, doorsOf } from '../sonder/van-build-plan.js';
-import { layRoom } from '../shared/megacity/near/layout.js';
+import { layRoom, meets } from '../shared/megacity/near/layout.js';
 
 const over = (a, b) => [Math.min(a[2], b[2]) - Math.max(a[0], b[0]), Math.min(a[3], b[3]) - Math.max(a[1], b[1])];
 
@@ -43,10 +43,16 @@ test('the rooms follow the drawn plan: a kitchen, a table, a sofa, and free door
   run(1.1, -12.62, -4.9, -12.62); run(3.3, -10.8, 1.3, -10.8); run(-5.3, -10.66, -8.6, -10.66); run(-9.32, -3.4, -9.32, -1.7);
   const homes = planTower(panes).plan.homes, living = homes.filter(h => h.use === 1);
   assert.equal(living.length, 6);
+  assert.equal(living.filter(r => r.fit.out).length, 3);
   for (const room of homes) for (let s = 1; s < 40; s++) {
     const l = layRoom(room, 1, s), has = n => l.claims.some(c => c.name === n);
     if (room.use === 1 && !l.rare) for (const n of ['kitchen', 'dining table', 'sofa']) assert.ok(has(n), `room ${room.col}, seed ${s}: no ${n}`);
     if (room.use === 2) assert.ok(has('bed'), `room ${room.col}, seed ${s}: no bed`);
+    const way = room.fit.out;
+    if (way) {
+      const W = room.width, q = way.side === 'f' ? [way.from, way.to, 0, 2, -0.9, 0] : way.side === 'b' ? [way.from, way.to, 0, 2, -room.depth, 0.9 - room.depth] : way.side === 'l' ? [0.12, 1.02, 0, 2, way.from, way.to] : [W - 1.02, W - 0.12, 0, 2, way.from, way.to];
+      for (const c of l.claims) if (!['window thing', 'paper star', 'pendant', 'lamp shade', 'disco ball'].includes(c.name)) assert.ok(!c.boxes.some(b => meets(b, q)), `room ${room.col}, seed ${s}: the ${c.name} blocks the balcony door`);
+    }
     const drawn = (l.door[2] ? 1 : 0) + l.ways.length;
     assert.equal(drawn, room.fit.ways.length, `room ${room.col}: a doorway is missing`);
   }
