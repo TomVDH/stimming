@@ -276,8 +276,8 @@ One fixture per room. Its set follows the **colour of the light**, not the room 
 
 | Fixture group | Where | Drawn as | Clear space |
 |---|---|---|---|
-| Pendants (globe, drum) | Ceiling, 0.45 to 0.7 m drop, x random, z -0.62 depth | True 3D shape | 0.6 round |
-| Pendants (cluster, chandelier, cone, lantern, bulb) | Ceiling, 0.45 to 0.7 m drop, x random, z -0.62 depth | Card that turns to the eye | 0.6 round |
+| Pendants (globe, drum, cluster, chandelier) | Ceiling, 0.45 to 0.7 m drop, x random, z -0.62 depth | True 3D shape | 0.6 round |
+| Pendants (cone, lantern, bulb) | Ceiling, 0.45 to 0.7 m drop, x random, z -0.62 depth | Card that turns to the eye | 0.6 round |
 | Standing lamps (arc, tripod, table, desk) | Fixed height, z -0.45 to -0.8 depth | Card that turns to the eye | 0.4 round; ignores furniture |
 | Downlights, track, flush | Ceiling | Painted discs on the ceiling | none |
 | Cove, under-cabinet, fairy lights, neon ring | Back wall | Painted on the wall | hidden by tall furniture |
