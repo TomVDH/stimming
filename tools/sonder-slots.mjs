@@ -395,7 +395,7 @@ function report() {
 
 /* ---------- plan sheets ---------- */
 const S = 34, PAD = 30, GAP = 46;
-const HUE = { LIV: 40, DIN: 25, BED: 215, KIT: 120, DEN: 280, BA: 190, ENT: 60, 'W/D': 330 };
+const HUE = { LIV: 40, DIN: 25, BED: 215, KIT: 120, DEN: 280, BA: 190, ENT: 60, HAL: 75, CL: 160, 'W/D': 330 };
 const MARKS = [
   ['F', 'floor furniture (footprint)', '#7a4a1e'], ['S', 'slot pick, one of eight', '#1e6b4a'], ['L', 'light fixture place', '#d08a00'],
   ['A', 'wall art or feature wall', '#8a2d8a'], ['O', 'odd piece card by the back wall', '#444'], ['D', 'doorway', '#c0392b'],

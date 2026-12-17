@@ -21,6 +21,8 @@ const COR = 1.5;
 const E = 0.05;
 // A filler under this size in either axis becomes corridor.
 const ROOM_MIN = 1.2;
+// The depth of a hall behind a row of bedrooms.
+const HALL = 1.2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // Widths along a run of length len: fixed items, spare to the flex items.
@@ -265,23 +267,35 @@ export function vanUnits(L, seed, dense = 0.5) {
 
       // Glass rooms along a run between bays i0 and i1, with the strip behind.
       // order: room specs from the low end, each { name, bays, full, ent }.
+      // Two or more bedrooms side by side share a short hall behind them.
       const lay = (h, run, i0, specs) => {
-        let i = i0;
-        const g = bandOf(run.dep);
-        for (const sp of specs) {
-          const x0 = run.m[i], x1 = run.m[i + sp.bays];
-          i += sp.bays;
-          if (sp.full) { room(h, sp.name, run.rect(x0, x1, 0, run.dep), { open: sp.name === 'LIV' }); if (sp.name === 'LIV') h.liv = (x1 - x0) * run.dep; continue; }
-          room(h, sp.name, run.rect(x0, x1, 0, g), { open: sp.name === 'LIV' });
-          if (sp.name === 'LIV') h.liv = (x1 - x0) * g;
+        const g = bandOf(run.dep), gH = clamp(run.dep - HALL - 2.2, 3.0, 5.4);
+        const sleeps = sp => !sp.full && (sp.name === 'BED' || sp.name === 'DEN');
+        // Each spec's first bay, and the group of bedrooms it belongs to.
+        const at0 = [];
+        specs.reduce((i, sp) => { at0.push(i); return i + sp.bays; }, i0);
+        const hall = specs.map(() => false);
+        if (run.dep - gH >= HALL + 2.2 - E) for (let a = 0; a < specs.length;) {
+          let b = a;
+          while (b < specs.length && sleeps(specs[b])) b++;
+          if (b - a >= 2) {
+            for (let k = a; k < b; k++) hall[k] = true;
+            room(h, 'HAL', run.rect(run.m[at0[a]], run.m[at0[b - 1] + specs[b - 1].bays], gH, gH + HALL));
+          }
+          a = Math.max(b, a + 1);
+        }
+        specs.forEach((sp, k) => {
+          const x0 = run.m[at0[k]], x1 = run.m[at0[k] + sp.bays], band = hall[k] ? gH : g, back = hall[k] ? gH + HALL : g;
+          if (sp.full) { room(h, sp.name, run.rect(x0, x1, 0, run.dep), { open: sp.name === 'LIV' }); return; }
+          room(h, sp.name, run.rect(x0, x1, 0, band), { open: sp.name === 'LIV' });
           if (sp.name === 'BED') h.beds++;
           if (sp.name === 'DEN') h.den = true;
           let items = stripItems(x1 - x0, sp.ent && !h.ent, sp.extra ?? (h.beds % 2 ? 'CL' : 'W/D'));
           if (sp.entHigh) items = items.reverse();
           const ws = widths(items, x1 - x0);
           let at = x0;
-          items.forEach((it, j) => { room(h, it.name, run.rect(at, at + ws[j], g, run.dep)); at += ws[j]; });
-        }
+          items.forEach((it, j) => { room(h, it.name, run.rect(at, at + ws[j], back, run.dep)); at += ws[j]; });
+        });
       };
       // Bedroom specs for a corner home's claim, outward from the living room.
       const bedSpecs = (bays, first) => {

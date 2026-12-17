@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-17T09:04:24Z
-updated_at: 2026-12-17T10:30:52Z
+updated_at: 2026-12-17T10:41:33Z
 parent: stimming-msj1
 blocked_by:
     - stimming-nfs1
@@ -37,3 +37,5 @@ Likely cause, not yet proven: walls snap to the nearest mullion on each face on 
 ## Progress 2026-12-17
 
 `vanUnits` rebuilt on the mullion grid; `vanPlans` drops the snap, picks a plan variant by height, and packs the open-kitchen bit and each doorway end's room behind into the shell flags. The room shader draws the open kitchen and a closet behind a doorway. Overlaps: 0% on every tower (were 92 to 100%). Open: blank walls, core alignment, balcony doors from solid bays.
+
+Halls, 2026-12-17 (Tom: add short halls): two or more bedrooms side by side share a 1.2 m hall where the band is 6.4 m deep or more. Doorways into it show a hall with doors (behind type 4). Bedrooms reached only through a bedroom: 13587 to 8434 plans.
