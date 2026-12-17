@@ -27,58 +27,119 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(marks)); } c
 
 /* ---------- the cells ---------- */
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-// Cells stand still. The cell under the pointer moves; a button turns all.
-let turning = false, hover = null;
-/** @type {{ item: Item, card: HTMLElement, view: HTMLCanvasElement, ink: CanvasRenderingContext2D, seen: boolean, stale: boolean, yaw: number, t: number, live: number, place: any }[]} */
+/** @typedef {{ item: Item, card: HTMLElement, view: HTMLCanvasElement, ink: CanvasRenderingContext2D, seen: boolean, stale: boolean, yaw: number, t: number, live: number, place: any }} Cell */
+/** @type {Cell[]} */
 const cells = [];
+const inkOf = view => /** @type {CanvasRenderingContext2D} */ (view.getContext('2d'));
+// Tiles stand still. Only the large view moves: under the pointer, or with Turn on.
+/** @type {Cell} */
+const big = { item: GROUPS[0].items[0], card: $('big'), view: $('big'), ink: inkOf($('big')), seen: true, stale: true, yaw: 0, t: 0.8, live: 0, place: null };
+let turning = false, over = false, group = GROUPS[0].key, chosen = /** @type {Cell | null} */ (null);
 const seen = new IntersectionObserver(list => { for (const e of list) { const c = cells.find(x => x.view === e.target); if (!c) continue; c.seen = c.stale = e.isIntersecting; if (!c.seen) c.view.width = c.view.height = 1; } }, { rootMargin: '300px' });
 const el = (tag, text = '', props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
+const LABEL = { keep: 'Keep', redo: 'Redo', cut: 'Cut' };
 
+/** Writes an item's mark on its tile and, when chosen, on the panel. @param {Cell} c */
+function showMark(c) {
+  const m = marks[c.item.id] ?? {}, tag = m.mark ?? (m.note ? 'note' : '');
+  if (tag) { c.card.dataset.mark = tag; c.card.dataset.label = `${LABEL[m.mark] ?? ''}${m.mark && m.note ? ', ' : ''}${m.note ? (m.mark ? 'note' : 'Note') : ''}`; } else { delete c.card.dataset.mark; delete c.card.dataset.label; }
+  if (c === chosen) for (const b of $('marks').children) b.setAttribute('aria-pressed', String(m.mark === b.dataset.m));
+}
+/** Puts an item in the large view. @param {Cell} c */
+function choose(c) {
+  chosen?.card.setAttribute('aria-pressed', 'false');
+  chosen = c;
+  c.card.setAttribute('aria-pressed', 'true');
+  Object.assign(big, { item: c.item, place: null, yaw: 0, t: 0.8, live: 0, stale: true });
+  $('name').textContent = c.item.name;
+  big.view.setAttribute('aria-label', c.item.name);
+  $('about').textContent = `${c.item.id}. ${c.item.how}.${c.item.note ? ` ${c.item.note}.` : ''}`;
+  $('note').value = marks[c.item.id]?.note ?? '';
+  showMark(c);
+}
+const shown = () => cells.filter(c => !c.card.hidden && !c.card.closest('section')?.hidden);
 function filter() {
   const want = $('show').value;
   for (const c of cells) c.card.hidden = want !== 'all' && (marks[c.item.id]?.mark ?? 'none') !== want;
-  for (const s of document.querySelectorAll('section')) s.hidden = !s.querySelector('article:not([hidden])');
+  for (const s of document.querySelectorAll('section')) s.hidden = group !== 'all' && s.id !== group || !s.querySelector('.tile:not([hidden])');
+  for (const b of $('nav').children) b.setAttribute('aria-current', String(b.dataset.g === group));
+  const list = shown();
+  $('none').hidden = list.length > 0;
+  if (list.length && (!chosen || !list.includes(chosen))) choose(list[0]);
 }
-for (const g of GROUPS) {
+/** @param {string} key */
+function openGroup(key) {
+  group = key;
+  history.replaceState(null, '', `#${key}`);
+  scrollTo(0, 0);
+  filter();
+}
+for (const g of [...GROUPS, { key: 'all', name: 'All groups', items: [] }]) {
+  const b = el('button', g.name, { onclick: () => openGroup(g.key) });
+  b.dataset.g = g.key;
+  $('nav').append(b);
+  if (!g.items.length) continue;
   const section = el('section', '', { id: g.key }), grid = el('div', '', { className: 'grid' });
-  $('nav').append(el('a', g.name, { href: `#${g.key}` }));
   section.append(el('h2', g.name), grid);
   for (const item of g.items) {
-    const card = el('article'), view = /** @type {HTMLCanvasElement} */ (/** @type {any} */ (el('canvas', '', { className: 'view', width: 1, height: 1 }))), row = el('div', '', { className: 'marks' });
-    const cell = { item, card, view, ink: /** @type {CanvasRenderingContext2D} */ (view.getContext('2d')), seen: false, stale: true, yaw: 0, t: 0.8, live: 0, place: null };
-    view.setAttribute('role', 'img');
-    view.setAttribute('aria-label', item.name);
-    const drawMarks = () => { for (const b of row.children) b.setAttribute('aria-pressed', String(marks[item.id]?.mark === /** @type {HTMLElement} */ (b).dataset.m)); };
-    for (const m of ['keep', 'redo', 'cut']) {
-      const b = el('button', m[0].toUpperCase() + m.slice(1));
-      b.dataset.m = m;
-      b.setAttribute('aria-label', `${b.textContent}: ${item.name}`);
-      b.onclick = () => { const was = marks[item.id] ?? {}; marks[item.id] = { ...was, mark: was.mark === m ? undefined : m }; save(); drawMarks(); };
-      row.append(b);
-    }
-    drawMarks();
-    const note = /** @type {HTMLInputElement} */ (el('input', '', { placeholder: 'Note', value: marks[item.id]?.note ?? '' }));
-    note.setAttribute('aria-label', `Note: ${item.name}`);
-    note.oninput = () => { marks[item.id] = { ...marks[item.id], note: note.value.trim() || undefined }; save(); };
-    // A drag turns the item; a click makes its cell larger.
-    let from = 0, moved = 0, down = false;
-    view.onpointerdown = e => { down = true; from = e.clientX; moved = 0; view.setPointerCapture(e.pointerId); };
-    view.onpointermove = e => { if (!down) return; cell.yaw -= (e.clientX - from) * 0.012; moved += Math.abs(e.clientX - from); from = e.clientX; cell.stale = true; };
-    view.onpointerenter = e => { if (e.pointerType === 'mouse' && !still.matches) hover = cell; };
-    view.onpointerleave = () => { if (hover === cell) hover = null; };
-    view.onpointercancel = () => { down = false; };
-    view.onpointerup = () => { down = false; if (moved < 4) { card.classList.toggle('big'); cell.stale = true; } };
-    card.append(view, el('h3', item.name), el('p', `${item.id}. ${item.how}.`), ...(item.note ? [el('p', `${item.note}.`)] : []), row, note);
+    const card = el('button', '', { className: 'tile', type: 'button' }), view = /** @type {HTMLCanvasElement} */ (/** @type {any} */ (el('canvas', '', { width: 1, height: 1 })));
+    view.setAttribute('aria-hidden', 'true');
+    card.setAttribute('aria-pressed', 'false');
+    const cell = { item, card, view, ink: inkOf(view), seen: false, stale: true, yaw: 0, t: 0.8, live: 0, place: null };
+    card.onclick = () => choose(cell);
+    card.append(view, el('span', item.name));
     grid.append(card);
     cells.push(cell);
+    showMark(cell);
     seen.observe(view);
   }
   $('main').append(section);
 }
 $('show').onchange = filter;
-const turnText = () => { $('turn').setAttribute('aria-pressed', String(turning)); $('turn').textContent = turning ? 'Stop turning' : 'Turn all'; };
-turnText();
-$('turn').onclick = () => { turning = !turning; turnText(); };
+addEventListener('hashchange', () => { if (location.hash.slice(1) !== group && [...$('nav').children].some(b => b.dataset.g === location.hash.slice(1))) openGroup(location.hash.slice(1)); });
+
+/* ---------- the panel ---------- */
+/** @param {string} m */
+function mark(m) {
+  if (!chosen) return;
+  const id = chosen.item.id, was = marks[id] ?? {};
+  marks[id] = { ...was, mark: was.mark === m ? undefined : m };
+  save();
+  showMark(chosen);
+}
+for (const b of $('marks').children) b.onclick = () => mark(b.dataset.m);
+$('note').oninput = () => { if (!chosen) return; const id = chosen.item.id; marks[id] = { ...marks[id], note: $('note').value.trim() || undefined }; save(); showMark(chosen); };
+$('turn').onclick = () => { turning = !turning; $('turn').setAttribute('aria-pressed', String(turning)); $('turn').textContent = turning ? 'Stop' : 'Turn'; };
+{
+  let from = 0, down = false;
+  const v = big.view;
+  v.onpointerdown = e => { down = true; from = e.clientX; v.setPointerCapture(e.pointerId); };
+  v.onpointermove = e => { if (!down) return; big.yaw -= (e.clientX - from) * 0.012; from = e.clientX; big.stale = true; };
+  v.onpointerup = v.onpointercancel = () => { down = false; };
+  v.onpointerenter = e => { over = e.pointerType === 'mouse' && !still.matches; };
+  v.onpointerleave = () => { over = false; };
+}
+// K, R and C mark the item; the arrows step through the tiles.
+addEventListener('keydown', e => {
+  const at = /** @type {HTMLElement} */ (e.target);
+  if (e.ctrlKey || e.metaKey || e.altKey || at.matches('textarea, select, input')) return;
+  const m = { k: 'keep', r: 'redo', c: 'cut' }[e.key.toLowerCase()];
+  if (m) return mark(m);
+  const list = shown(), i = chosen ? list.indexOf(chosen) : -1;
+  if (i < 0 || !/^Arrow/.test(e.key)) return;
+  const top = list[i].card.offsetTop;
+  // Up and down go to the nearest tile of the next row.
+  const next = e.key === 'ArrowRight' ? list[i + 1] : e.key === 'ArrowLeft' ? list[i - 1] : (() => {
+    const x = list[i].card.offsetLeft, way = e.key === 'ArrowDown' ? 1 : -1, rest = way > 0 ? list.slice(i + 1) : list.slice(0, i).reverse();
+    const line = rest.find(c => c.card.offsetTop !== top)?.card.offsetTop;
+    return rest.filter(c => c.card.offsetTop === line).sort((a, b) => Math.abs(a.card.offsetLeft - x) - Math.abs(b.card.offsetLeft - x))[0];
+  })();
+  e.preventDefault();
+  if (!next) return;
+  choose(next);
+  next.card.focus({ preventScroll: true });
+  next.card.scrollIntoView({ block: 'nearest' });
+});
 $('copy').onclick = async () => {
   const lines = cells.filter(c => marks[c.item.id]?.mark || marks[c.item.id]?.note).map(c => { const m = marks[c.item.id]; return `${m.mark ?? 'note'} | ${c.item.id} | ${c.item.name}${m.note ? ` | ${m.note}` : ''}`; });
   if (!lines.length) return say('No marks yet.');
@@ -91,7 +152,7 @@ renderer.toneMapping = ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.5;
 // The room shader has no edge smoothing of its own, so the cells draw at 1.5 or finer.
 const ratio = Math.min(Math.max(devicePixelRatio, 1.5), 2);
-addEventListener('resize', () => { for (const c of cells) c.stale = true; });
+addEventListener('resize', () => { for (const c of [...cells, big]) c.stale = true; });
 const book = makeRoomBook(16), folk = makeFolk(renderer), tv = makeTv('../shared/loops/');
 book.folkU.value = folk.texture;
 book.tvU.value = tv.texture;
@@ -139,7 +200,7 @@ void main() {
     renderer.render(roomScene, camera);
     if (failed) return say('The room shader does not compile. The console has the error.', true);
     roomsReady = true;
-    say('Drag an item to turn it. Click it to enlarge it.');
+    say('Drag the large view to turn it. Keys: arrows to step, K keep, R redo, C cut.');
   });
 } catch (err) { console.error(err); say(String(/** @type {Error} */ (err).message), true); }
 
@@ -283,23 +344,20 @@ function copy(c, px) {
   return true;
 }
 // The still of a TV needs one frame of its loop.
-setTimeout(() => { tv.draw(); for (const c of cells) c.stale = true; }, 4000);
-let last = 0, playing = null;
+setTimeout(() => { tv.draw(); for (const c of [...cells, big]) c.stale = true; }, 4000);
+let last = 0, playing = false;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000), tick = now - last > 30;
+  const dt = Math.min(0.1, (now - last) / 1000), tick = now - last > 30, live = turning || over;
   if (tick) last = now;
-  if (hover !== playing) { playing = hover; tv.play(!!hover); }
-  if (tick && hover) { folk.step(20 + hover.live); tv.draw(now); }
-  // New cells draw a few per frame, so a scroll never waits.
+  if (live !== playing) { playing = live; tv.play(live); }
+  if (tick && live) { big.live += dt; big.t += dt; big.stale = true; folk.step(20 + big.live); tv.draw(now); }
+  if (big.stale && draw(big)) big.stale = false;
+  // New tiles draw a few per frame, so a scroll never waits.
   let left = 6;
-  for (const c of cells) {
-    if (!c.seen || c.card.hidden) continue;
-    if (tick && c === hover) { c.live += dt; c.t += dt; c.stale = true; } else if (tick && turning) { c.t += dt; c.stale = true; }
-    if (!c.stale || (!turning && left <= 0)) continue;
-    if (draw(c)) { c.stale = false; left--; }
-  }
+  for (const c of cells) if (left && c.stale && c.seen && !c.card.hidden && draw(c)) { c.stale = false; left--; }
 }
+{ const key = location.hash.slice(1); if ([...$('nav').children].some(b => b.dataset.g === key)) group = key; }
 filter();
 requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __sheet: { cells, renderer, roomPlace, get ready() { return roomsReady; }, redraw() { for (const c of cells) c.stale = true; } } });
