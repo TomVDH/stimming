@@ -424,6 +424,13 @@ float rmCone(vec3 q, vec3 at, vec3 axis, float w) {
 // The fixtures: 0 globe, 1 drum, 2 cluster, 3 chandelier, 4 cone, 5 lantern, 6 bare bulb,
 // 7 downlights, 8 track, 9 flush, 10 cove, 11 under-cabinet, 12 arc lamp, 13 tripod lamp,
 // 14 table lamp, 15 desk lamp, 16 fairy lights, 17 grow light, 18 neon sign.
+// Track heads aim at picture height on the back wall.
+const vec3 RM_AIM = vec3(0.0, -0.316, -0.949);
+// The track head nearest to x, measured from the middle of the room.
+float rmHead(float x, float hw) {
+  float most = floor(hw * 0.7 / 0.8);
+  return clamp(floor(x / 0.8 + 0.5), -most, most) * 0.8;
+}
 float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float ceilY, float depth) {
   vec3 down = vec3(0.0, -1.0, 0.0);
   float ceilDim = n.y < -0.5 ? 1.0 : 0.0;
@@ -447,8 +454,12 @@ float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float cei
   }
   if (fx < 8.5) {
     // Track spots aim at the back wall.
-    vec3 axis = normalize(vec3(0.0, -0.6, -0.8)), at = vec3(cx, ceilY - 0.1, -depth * 0.35);
-    return rmLamp(q, n, at, 2.6) * rmCone(q, at, axis, 0.45) * (1.0 - 0.8 * ceilDim);
+    vec3 axis = RM_AIM, at = vec3(cx, ceilY - 0.1, -depth * 0.35);
+    float wash = rmLamp(q, n, at, 2.6) * rmCone(q, at, axis, 0.45) * (1.0 - ceilDim) + 0.07 * ceilDim;
+    // Each head throws its own pool; a point takes the nearest one.
+    vec3 v = q - vec3(cx + rmHead(q.x - cx, hw), at.y - 0.09, at.z);
+    float far = length(v);
+    return wash * 0.55 + 1.7 * smoothstep(0.978, 0.997, dot(v / far, axis)) * max(-dot(n, v / far), 0.0) / (0.4 + far * far * 0.16);
   }
   if (fx < 9.5) return rmLamp(q, n, vec3(cx, ceilY - 0.05, -depth * 0.5), 2.6) * mix(1.0, 0.25, ceilDim);
   if (fx < 10.5) {
@@ -666,6 +677,57 @@ float rmBulb(inout vec3 c, vec3 o, vec3 d, vec3 lit, float t) {
   c += lit * run * 0.00005 / (m * m + 0.00004) * k;
   rmRod(c, o, d, 0.022, 0.078, 0.125, RM_BRASS, lit);
   return k > 0.5 ? min(t, -dot(o, d)) : t;
+}
+// Track spots: a black rail under the ceiling, and heads that aim at the back wall.
+float rmTrack(inout vec3 c, vec3 o, vec3 d, float hw, vec3 lit, float t) {
+  // o is measured from the ceiling, over the middle of the rail.
+  vec3 e = vec3(hw * 0.7 + 0.1, 0.014, 0.017), m = -(o + vec3(0.0, 0.014, 0.0)) / d, w = e / abs(d);
+  float a = max(max(m.x - w.x, m.y - w.y), m.z - w.z), b = min(min(m.x + w.x, m.y + w.y), m.z + w.z), hit = t;
+  if (a < b && a > 0.0 && a < t) { c = vec3(0.022) + lit * (m.y - w.y >= a ? 0.05 : 0.018); hit = a; }
+  // One head is worked out: the one nearest to the ray.
+  float near = -o.z / d.z;
+  vec3 v = o - vec3(rmHead(o.x + d.x * near, hw), -0.105, 0.0);
+  if (near > t || near < 0.0) return hit;
+  rmRod(c, v, d, 0.007, 0.02, 0.08, vec3(0.1), lit);
+  // A capped tube along the aim: side first, then the end that faces the eye.
+  const vec3 axis = RM_AIM;
+  const float R = 0.037, H = 0.062;
+  float da = dot(d, axis), va = dot(v, axis), A = 1.0 - da * da, B = dot(v, d) - va * da, k = B * B - A * (dot(v, v) - va * va - R * R);
+  if (k <= 0.0) return hit;
+  float q = (-B - sqrt(k)) / A, y = va + da * q, cap = da > 0.0 ? -1.0 : 1.0;
+  if (abs(y) > H) {
+    q = (cap * H - va) / da;
+    vec3 f = v + d * q;
+    float r = length(f - axis * cap * H);
+    if (r > R) return hit;
+    // The front end is the lens; the back end is plain, with a pale edge.
+    c = cap > 0.0 ? lit * (0.5 + 5.0 * smoothstep(R * 0.8, R * 0.5, r)) : vec3(0.03) + lit * (0.07 + 0.12 * smoothstep(R * 0.8, R, r));
+  } else {
+    vec3 n = (v + d * q - axis * y) / R;
+    c = vec3(0.028) + lit * (0.03 + 0.22 * exp(-(n.x + 0.45) * (n.x + 0.45) * 14.0) + 0.5 * smoothstep(H - 0.008, H, y));
+  }
+  return min(hit, q);
+}
+// A flush light: an opal dish held to the ceiling by a brass ring.
+float rmDish(inout vec3 c, vec3 o, vec3 d, vec3 lit, float t) {
+  const float R = 0.19, DROP = 0.08;
+  // The dish is half a ball pressed flat, so the ray is stretched to meet it.
+  vec3 s = vec3(1.0 / R, 1.0 / DROP, 1.0 / R), v = (o + vec3(0.0, 0.02, 0.0)) * s, w = d * s;
+  float a = dot(w, w), b = dot(v, w), k = b * b - a * (dot(v, v) - 1.0), hit = t, near = -b / a;
+  if (near - 0.25 > t || near < 0.0) return t;
+  // The ceiling round the dish catches its light.
+  float top = -o.y / d.y, r = length(o.xz + d.xz * top);
+  if (top <= t + 0.02) c += lit * 0.05 * exp(-r * 3.5);
+  if (k > 0.0 && near < t + 0.02) {
+    float q = near - sqrt(k) / a;
+    vec3 n = v + w * q;
+    float face = max(-dot(normalize(n * s), d), 0.0);
+    if (n.y < 0.0) { c = lit * (0.4 + 2.1 * face * face) + vec3(0.05, 0.052, 0.056) * (0.4 + 0.6 * face); hit = q; }
+  }
+  vec2 g = rmTube(o, d, R + 0.012);
+  float y = o.y + d.y * g.x, u = (o.x + d.x * g.x) / R;
+  if (g.x < g.y) c = mix(c, RM_BRASS * (lit * (0.05 + 1.1 * exp(-(u + 0.35) * (u + 0.35) * 40.0) + 0.6 * (1.0 - smoothstep(-0.033, -0.028, y))) + 0.015), smoothstep(-rmPx, rmPx, min(-y, y + 0.036)));
+  return hit;
 }
 // Draws a pendant and gives the distance to it, or t when the ray misses.
 float rmPendant(inout vec3 c, vec3 o, vec3 d, float fx, float drop, vec3 tint, float on, float t) {
@@ -1470,8 +1532,6 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
         alb = mix(mix(alb, vec3(0.78), ring), vec3(0.05), open);
         glow += mix(tint * (0.3 * ring * (1.0 - smoothstep(0.062, 0.08, r)) + 0.05 * exp(-r * 9.0)), can, open);
       }
-      if (fix > 7.5 && fix < 8.5) glow += tint * 2.0 * rmDisc(vec2(fract((q.x - cx) / 0.5 + 0.5) - 0.5, (q.z + depth * 0.35) / 0.5), vec2(0.0), 0.12) * step(abs(q.x - cx), hw * 0.7);
-      if (fix > 8.5 && fix < 9.5) glow += tint * 1.6 * rmDisc(cq, vec2(0.0), 0.22);
     } else if (n.z > 0.5 && !atWing) {
       alb = rmSkirt(paint, q.y - floorY);
       ao = rmAo(q.xy, lo.xy, hi.xy) * touch;
@@ -1587,7 +1647,6 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     if (sp.z > 0.0) {
       vec3 warm = rmKelvin(1.0) * sp.z;
       light += warm * rmLamp(q, n, vec3(sp.x, ceilY - 0.12, sp.y), 2.4);
-      if (mf < -0.5 && n.y < -0.5) glow += warm * 5.0 * smoothstep(0.1, 0.085, length(q.xz - sp.xy));
     }
     if (kind > 2.5) {
       // The screen fills the room with the programme's light.
@@ -1682,6 +1741,17 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   }
   // Outside the loop, so the compiler copies it once.
   if (fix < 6.5) t = rmPendant(c, p - L, d, fix, ceilY - L.y, tint, on, t);
+  else if (fix > 7.5 && fix < 8.5) t = rmTrack(c, p - vec3(cx, ceilY, -depth * 0.35), d, hw, tint * on, t);
+  // The flush light, or a large room's second light: the one nearer the ray.
+  vec4 far2 = street ? vec4(0.0) : rmRec(${REC - 1});
+  bool flush = fix > 8.5 && fix < 9.5;
+  if (flush || far2.z > 0.0) {
+    float up = (ceilY - p.y) / d.y;
+    vec2 at = p.xz + d.xz * up, own = vec2(cx, -depth * 0.5);
+    bool two = !flush || far2.z > 0.0 && length(at - far2.xy) < length(at - own);
+    own = two ? far2.xy : own;
+    if (length(at - own) < 1.6) t = rmDish(c, p - vec3(own.x, ceilY, own.y), d, two ? rmKelvin(1.0) * far2.z * on : tint * on, t);
+  }
   // Someone at home: a figure near the glass, dark against the room.
   // An office holds one person in each seven metres.
   // A street room still picks its own people.
@@ -2014,7 +2084,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-45';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-49';
 }
 
 /**

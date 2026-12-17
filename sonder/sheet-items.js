@@ -70,7 +70,7 @@ export const GROUPS = [
     [13, 'Upright piano'], [14, 'Exercise bike'], [15, 'Easel with a painting'], [16, 'Aquarium on a stand'], [18, 'Drum kit'], [9, 'Plant rack', 17],
   ]).map(([odd, name, fix]) => ({ id: `card ${odd}`, name, how: CARD, odd, ...(fix ? { fix, note: 'Comes with the grow light' } : {}) })) },
   { key: 'light', name: 'Light fixtures', items: ['Globe pendant', 'Drum pendant', 'Cluster of three', 'Chandelier', 'Cone pendant', 'Paper lantern', 'Bare bulb', 'Downlights', 'Track spots', 'Flush ceiling light', 'Cove strip', 'Under-cabinet strip', 'Arc lamp', 'Tripod lamp', 'Table lamp', 'Desk lamp', 'Fairy lights', 'Grow light', 'Neon ring']
-    .map((name, fix) => ({ id: `light ${fix}`, name, how: fix < 8 ? 'True 3D shape' : fix === 17 ? CARD : fix < 7 || fix > 11 && fix < 16 ? TURN : PAINT, fix })) },
+    .map((name, fix) => ({ id: `light ${fix}`, name, how: fix < 10 ? 'True 3D shape' : fix === 17 ? CARD : fix < 7 || fix > 11 && fix < 16 ? TURN : PAINT, fix })) },
   { key: 'art', name: 'Wall art, walls and doorways', items: [
     ...['Sun over hills', 'Colour bands', 'Overlapping discs', 'Rings', 'Stripes', 'Portrait', 'Dots', 'One disc'].map((name, i) => ({ id: `art ${i}`, name, how: PAINT, art: [0.4, i, 0.9, 0.95], note: 'Picture style, shown on the large canvas' })),
     ...[[0.1, 'Three in a row'], [0.3, 'Grid of six'], [0.4, 'Large canvas'], [0.5, 'Tall picture'], [0.6, 'Wide picture'], [0.7, 'Single picture'], [0.95, 'Round mirror']].map(([a, name], i) => ({ id: `hang ${i}`, name: String(name), how: PAINT, art: [Number(a), 2, 0.9, 0.95], note: 'Way to hang' })),
