@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T06:29:46Z
-updated_at: 2026-12-17T10:44:40Z
+updated_at: 2026-12-17T10:46:30Z
 ---
 
 
@@ -35,3 +35,14 @@ Open, collected from the other chats:
 - Speed (`stimming-guov`, `stimming-nb95`): bench rows on high and low; dark rooms skip fixtures; hide decor per face.
 - Light: the aquarium tints its room; hall lights come on first.
 - Contact sheet: broken dog, repeated plants and dressers, flat back-wall pieces, box grill and bins.
+
+Reported by the other chats after the hand-over (their findings, not checked here):
+
+- Tom decides: the wall colour list (release plan 2.1), the skyline landmarks (6.4), whether day mode stays out (`stimming-e9st`).
+- Tom's yes first: hide decor per face (1.5; own bean, `shared/megacity/vancouver.js`). The dark-room fixture skip (1.2) waits for Tom's look.
+- Tom, 2026-12-15: "weird building stacking that doesn't make sense". No place given, not traced.
+- Tom, 2026-12-15: "bake near towers". Not built. Plan: draw the hero's glass to a full-size target, a quarter per frame. Measure on `main` first.
+- Frame time before PR 176 (pane, 1440x1233, 250 mm): 11 ms; 5.1 ms without the near towers' glass. The hero's glass costs about 5.2 ms, each neighbour's about 0.2 ms.
+- Not seen on screen yet: the lit roof (pavers, path lights, crown line), the dial's series label, the even deal.
+- Clouds: `skClouds()` in `shared/sky.js`, about 0.5 ms (noisy). Rejected: the `clouddeck.ts` march, 3 to 5 ms, lit from above, and its smoothing resets under the camera sway.
+- Haze: keep `skHaze`. Tarp wrap's lamp glow is not shared; moving it to `shared/` needs Tom's yes.
