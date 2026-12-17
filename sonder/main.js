@@ -260,7 +260,8 @@ const RARE = new WeakMap();
 // Slow TV finds the impossible room as one more rare room.
 const withEgg = r => eggs?.rare ? { ...r, rare: [eggs.rare, ...r.rare] } : r;
 function startCuts() {
-  if (!started || reduced() || SHOT.on || NOTE.on) return;
+  // The cuts look into rooms, so they wait for the full ones.
+  if (!started || reduced() || SHOT.on || NOTE.on || field.lite) return;
   const t = field.near[0];
   t.group.updateMatrixWorld();
   SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: withEgg(RARE.get(t) ?? (RARE.set(t, rareRooms(renderer, book.plan, t.slot)), RARE.get(t))), dist: CAM.dist, rise: CAM.rise,
@@ -1018,6 +1019,20 @@ const compileFor = o => {
   renderer.setRenderTarget(composer.renderTarget1);
   try { return renderer.compileAsync(o, camera, scene); } finally { renderer.setRenderTarget(was); }
 };
+// The last picture stays on top and fades, so the full rooms come in as a dissolve.
+const dissolve = () => {
+  const from = renderer.domElement, still = document.createElement('canvas');
+  render();
+  still.width = from.width; still.height = from.height;
+  still.getContext('2d').drawImage(from, 0, 0);
+  still.className = 'still on';
+  from.after(still);
+  still.getBoundingClientRect();
+  still.style.opacity = '0';
+  setTimeout(() => still.remove(), 2000);
+};
+/** How long the full rooms may take before the light ones show. */
+const LITE_MS = 1200;
 mark('build');
 try {
   build();
@@ -1030,14 +1045,23 @@ try {
   // The sky and the city show first; the tower joins when its shaders are ready.
   const hero = field.near[0].group;
   const PARTS = [['The sky', [sky.mesh]], ['The city', field.city ? [field.city.group] : []], ['The far towers', field.far.map(f => f.mesh)], ['The tower', [hero]]];
+  // Held: a resize during the load must not show it, or the page freezes for the compile.
+  field.near[0].held = true;
   hero.visible = false;
   const NEXT = NEAR.slice(1).map((_, i) => `Neighbour ${i + 1}`);
   const stepDone = buildSteps(PARTS.length + NEXT.length + 1, [...PARTS.map(p => p[0]), ...NEXT, 'The picture']);
+  let full = Promise.resolve();
   for (const [note, objs] of PARTS) {
     lw.step(note);
     mark(note);
+    if (objs.includes(hero)) {
+      // The full rooms compile on their own thread; a warm cache has them at once.
+      full = compileFor(field.fullGlass(field.near[0]));
+      field.lite = !await Promise.race([full.then(() => true), new Promise(r => setTimeout(r, LITE_MS, false))]);
+      if (field.lite) mark('light rooms');
+    }
     for (const o of objs) await timed(compileFor(o));
-    if (objs.includes(hero)) hero.visible = envDirty = true;
+    if (objs.includes(hero)) { field.near[0].held = false; hero.visible = envDirty = true; }
     if (note === 'The far towers' || objs.includes(hero)) { aim(); place(0, true); render(); }
     stepDone();
     await rest();
@@ -1068,6 +1092,17 @@ try {
   lw.done();
   mark('first-frame');
   LOAD.first = performance.now();
+  if (field.lite) {
+    full = full.then(async () => {
+      for (const t of field.near) { await compileFor(field.fullGlass(t)); await rest(); }
+      mark('full rooms');
+      if (shown) dissolve();
+      field.lite = false;
+      render();
+      if (started && slow.state === 'calm') startCuts(); else if (started) poke();
+    });
+    full.catch(err => console.error('sonder: the full rooms failed, the light ones stay', err));
+  }
   // The TV loops load while the intro still shows.
   tv.arm();
   // The sound starts with the intro: the frame loop has not begun, so a timer steps it.
@@ -1077,6 +1112,7 @@ try {
   started = true;
   noteRow();
   if (qs.has('bench')) {
+    await full;
     benching = true;
     shown = true;
     renderer.domElement.classList.add('on');
