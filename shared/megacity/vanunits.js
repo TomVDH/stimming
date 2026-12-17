@@ -9,11 +9,11 @@ import { FLOOR_H } from './vancouver.js';
 
 /** Area range in m2 for each suite type. */
 export const UNIT_AREA = Object.freeze({
-  studio: [26, 62],
-  '1bed': [40, 100],
-  '1bed+den': [55, 115],
-  '2bed': [55, 150],
-  '3bed': [80, 200],
+  studio: [26, 65],
+  '1bed': [40, 122],
+  '1bed+den': [55, 146],
+  '2bed': [55, 176],
+  '3bed': [80, 205],
   penthouse: [150, Infinity],
 });
 
@@ -139,7 +139,7 @@ export function vanUnits(L, seed, dense = 0.5) {
           // Case c: the room takes part of the corridor's corner square.
           const c = !pent && !a && !b && sL > dS && tL > dT && sL <= dS + COR + E && tL <= dT + COR + E;
           if (!a && !b && !c) continue;
-          if (sL > dS + 3.2 * ps + E || tL > dT + 3.2 * pt + E || sL < dS - 1.6 * ps || tL < dT - 1.6 * pt) continue;
+          if (sL > dS + 3.2 * ps + E || tL > dT + 3.2 * pt + E || sL < dS - 2.2 * ps || tL < dT - 2.2 * pt) continue;
           const kind = a ? 'a' : b ? 'b' : 'c', w = c ? 0 : Math.abs(dS - sL), h = c ? 0 : Math.abs(tL - dT);
           out.push({ k, nn, sL, tL, kind, w, h, area: sL * tL - nn * nn });
         }
@@ -159,12 +159,12 @@ export function vanUnits(L, seed, dense = 0.5) {
         for (const c of list) {
           // A long thin room is a corridor, not a living room.
           const thin = Math.max(0, 4.2 - Math.min(c.sL - c.nn * 0.5, c.tL - c.nn * 0.5)) * 3 + Math.max(0, Math.max(c.sL, c.tL) / Math.min(c.sL, c.tL) - 1.9) * 4;
-          const s = fillCost(c) + thin + Math.abs(c.area - want) / 12 + r() * 0.4;
+          const s = fillCost(c) + thin + Math.abs(c.area - want) / 5 + r() * 0.4;
           if (s < bs) { bs = s; best = c; }
         }
         return best;
       };
-      const wantLiv = pent ? 95 : 30 + (1 - rho) * 22;
+      const wantLiv = pent ? 95 : 32 + (1 - rho) * 18;
       const want = k => pent && (k === 2 || k === 3) ? 26 : wantLiv;
       const cs = [0, 1, 2, 3].map(k => pick(k, want(k)));
       // Runs: along each face between two corner rooms. x runs along, y from the glass inward.

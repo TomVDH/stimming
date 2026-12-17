@@ -34,6 +34,7 @@ import { SETS } from './sets.js';
  * @property {number[]} door Left, right, state (0 none, 1 shut, 2 open), the room behind.
  * @property {number[]} tv The screen's centre, its foot, its side (-1, 1, 0 the back wall), 1 when present.
  * @property {number[]} lamp The fixture and its place.
+ * @property {number[]} [spot] A large room's second light on the ceiling: x, z, strength.
  * @property {number[]} art The hang and its centre; -1 is bare.
  * @property {number[]} prop The flat piece by the back wall and its centre; -1 is none.
  * @property {number[]} who The figure, its place and the way it faces; -1 is nobody.
@@ -447,6 +448,14 @@ export function layRoom(room, kind, seed) {
       break;
     }
   }
+  // One lamp cannot light a large room: the part farthest from it gets a ceiling light.
+  const floorArea = areas.reduce((a, [x0, x1, z0, z1]) => a + (x1 - x0) * (z1 - z0), 0);
+  if (floorArea > 20 && !out.disco) {
+    const [, lx, , lz] = out.lamp, far = (/** @type {number[]} */ p) => Math.hypot(p[0] - lx, p[1] - lz);
+    const spots = areas.flatMap(([x0, x1, z0, z1]) => [0.25, 0.5, 0.75].flatMap(u => [0.25, 0.5, 0.75].map(v => [x0 + (x1 - x0) * u, z0 + (z1 - z0) * v])));
+    const [x, z] = spots.reduce((a, b) => far(b) > far(a) ? b : a);
+    out.spot = [x, z, 0.45 + 0.3 * h(133)];
+  }
   // Each window may have a small thing, one that stays lit, or a paper star.
   const panes = Math.min(8, Math.ceil(width / room.pitch - 0.01));
   if (h(611) < 0.06 && room.ahead) out.cat = 1 + Math.floor(h(612) * 3);
@@ -473,13 +482,14 @@ const codeOf = it => it.row + (it.mir ? 200 : 0) + (it.turn ? 400 : 0) + 800 * M
 
 /**
  * Writes one layout as the room shader reads it.
- * 0 doorway, 1 TV, 2 lamp, 3 art and flat piece, 4 figure, 5 windows, flags and kitchen, 6 on the sets.
+ * 0 doorway, 1 TV, 2 lamp, 3 art and flat piece, 4 figure, 5 windows, flags and kitchen, 6 on the sets, 15 second light.
  * @param {Layout} l @param {Float32Array} data @param {number} at The first number of the record.
  */
 export function packRoom(l, data, at) {
   const four = (/** @type {number} */ i) => l.sill.slice(i, i + 4).reduce((a, v, k) => a + v * 64 ** k, 0);
   data.set([...l.door, ...l.tv, ...l.lamp, ...l.art, ...l.prop, ...l.who, four(0), four(4), (l.disco ? 1 : 0) + 2 * l.cat, l.counter], at);
   for (let i = 0; i < REC - 6; i++) { const it = l.items[i]; data.set(it ? [it.x, it.span, it.z, codeOf(it)] : [0, 0, 0, -1], at + (6 + i) * 4); }
+  data.set([...(l.spot ?? [0, 0, 0]), 0], at + (REC - 1) * 4);
 }
 
 /** The texture that holds every near room's layout. @param {number} [rooms] The most rooms it holds. */

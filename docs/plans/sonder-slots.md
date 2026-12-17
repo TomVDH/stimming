@@ -1,6 +1,6 @@
 # Sonder: floor plans and procedural slots
 
-Status: draft, for Tom · Bean: `stimming-qpup` · Plans rebuilt by `stimming-3nk2` (2026-12-17) · Feeds: `stimming-3nk2`, `stimming-rtvx`, `stimming-jl5z`, `stimming-1d7i`, `stimming-6jzj`
+Status: draft, for Tom · Bean: `stimming-qpup` · Plans rebuilt by `stimming-3nk2` (2026-12-17); plates made about 4 m wider after that, so the tables show the smaller plates and the sheets the new ones · Feeds: `stimming-3nk2`, `stimming-rtvx`, `stimming-jl5z`, `stimming-1d7i`, `stimming-6jzj`
 
 Every count comes from `node tools/sonder-slots.mjs` (seeds 1 to 200 per tower kind, balconies seeds 1 to 20, each kind's own floor count). The sheets come from the same tool with `--svg` (seed 3). The tables show the plans after the rebuild in `stimming-3nk2`. Counts in the prose of sections 2 to 4 are from before it, unless a line says otherwise.
 

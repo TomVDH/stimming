@@ -22,11 +22,11 @@ export const PODIUM_H = 3.4;
 // `notch`: depth of the corner notches that hold recessed balconies.
 // `notches`: which corners have one, front left, front right, back right, back left.
 export const VAN_TOWERS = Object.freeze({
-  point: { label: 'Point', floors: 32, w: 25, d: 25, podium: 3, wrap: true, notch: 3.2, notches: [1, 0, 1, 0] },
-  slim: { label: 'Slim', floors: 38, w: 21, d: 23, podium: 2, wrap: true, notch: 3.0, notches: [1, 0, 0, 0] },
-  corner: { label: 'Corner', floors: 28, w: 27, d: 22, podium: 2, wrap: true },
-  pair: { label: 'Pair', floors: 24, w: 22, d: 22, podium: 3, wrap: true, pair: true, notch: 3.0, notches: [1, 0, 0, 1] },
-  stepped: { label: 'Stepped', floors: 26, upper: 8, w: 25, d: 25, podium: 3, wrap: true, step: 0.78, notch: 3.2, notches: [0, 1, 1, 0] },
+  point: { label: 'Point', floors: 32, w: 29, d: 28, podium: 3, wrap: true, notch: 3.2, notches: [1, 0, 1, 0] },
+  slim: { label: 'Slim', floors: 38, w: 26, d: 26, podium: 2, wrap: true, notch: 3.0, notches: [1, 0, 0, 0] },
+  corner: { label: 'Corner', floors: 28, w: 31, d: 27, podium: 2, wrap: true },
+  pair: { label: 'Pair', floors: 24, w: 26, d: 26, podium: 3, wrap: true, pair: true, notch: 3.0, notches: [1, 0, 0, 1] },
+  stepped: { label: 'Stepped', floors: 26, upper: 8, w: 29, d: 28, podium: 3, wrap: true, step: 0.78, notch: 3.2, notches: [0, 1, 1, 0] },
 });
 
 /** Glass tint per tower style: low-e green, blue, clear, bronze, grey-green. */

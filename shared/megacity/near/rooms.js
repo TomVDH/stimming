@@ -1147,6 +1147,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   vec3 alb, glow = vec3(0.0);
   float ao, thru = 0.0;
   float on = level;
+  bool street = rmUse < 0.5 || rmUse > 5.5;
   // The programme's light: the mean colour of its picture.
   vec3 c = vec3(0.0);
   // Cloth hides the pixel: skip the surface, keep the figure's shade.
@@ -1346,6 +1347,13 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       ao = (abs(n.x) > 0.5 ? rmAo(q.zy, wlo.zy, whi.zy) : rmAo(q.xy, wlo.xy, whi.xy)) * touch;
     }
     vec3 light = tint * rmFixLight(q, n, fix, L, cx, hw, ceilY, depth);
+    // A large room's second light, flush in the ceiling.
+    vec4 sp = street ? vec4(0.0) : rmRec(${REC - 1});
+    if (sp.z > 0.0) {
+      vec3 warm = rmKelvin(1.0) * sp.z;
+      light += warm * rmLamp(q, n, vec3(sp.x, ceilY - 0.12, sp.y), 2.4);
+      if (mf < -0.5 && n.y < -0.5) glow += warm * 5.0 * smoothstep(0.1, 0.085, length(q.xz - sp.xy));
+    }
     if (kind > 2.5) {
       // The screen fills the room with the programme's light.
       vec3 sc = rmTvA.w > 0.5 ? (rmTvA.z == 0.0 ? vec3(rmTvA.x, floorY + 1.1, -depth + 0.3) : vec3(rmTvA.z < 0.0 ? lo.x + 0.3 : hi.x - 0.3, floorY + 1.1, rmTvA.x)) : vec3(cx, floorY + 1.0, -depth * 0.6);
@@ -1441,7 +1449,6 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   // Someone at home: a figure near the glass, dark against the room.
   // An office holds one person in each seven metres.
   // A street room still picks its own people.
-  bool street = rmUse < 0.5 || rmUse > 5.5;
   vec4 wr = rmRec(4);
   float bay = rmUse > 6.5 ? floor((p.x - d.x * 2.4 / d.z) / 7.0) : 0.0, who = on > 0.02 ? (street ? rmWho(seed + bay * 3.1) : wr.x) : -1.0;
   if (who > -0.5 && rmDisco.w < 0.5) {
@@ -1458,10 +1465,10 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       rmShade = smoothstep(0.035, -0.03, fd.x) * on;
       if (tc < t) {
         bool fir = who > 39.5;
-        vec3 cloth = fir ? vec3(0.03, 0.1, 0.035) : rmMat(0.0, rmHash(vec2(seed, 99.0))) * 0.35 + 0.01;
+        vec3 cloth = fir ? vec3(0.03, 0.1, 0.035) : rmMat(0.0, rmHash(vec2(seed, 99.0))) * 0.7 + 0.015;
         vec3 fl = tint * (rmFixLight(f, vec3(0.0, 0.0, 1.0), fix, L, cx, hw, ceilY, depth) * 0.5 + 0.1);
         // The room's light catches the edge of the body.
-        vec3 fc = cloth * fl + tint * 0.45 * smoothstep(-0.02, 0.0, fd.x) * on;
+        vec3 fc = cloth * fl + tint * 0.1 * smoothstep(-0.03, 0.0, fd.x) * on;
         c = mix(c, fc, smoothstep(px, -px, fd.x));
         // The fir's lights: one warm white, or many colours.
         vec3 lamp = fir && rmHash(vec2(seed, 99.5)) < 0.6 && f.y - floorY < 1.74 ? rmHue(rmHash(floor(vec2(u, f.y - floorY) * 8.0))) : vec3(1.0, 0.78, 0.5);
@@ -1771,7 +1778,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-39';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-40';
 }
 
 /**

@@ -11,7 +11,7 @@ const read = (L, P, face, f, i) => {
   const world = ([u0, u1, v0, v1]) => {
     const at = (u, v) => [face.origin.x + face.tangent.x * u - face.normal.x * v, face.origin.z + face.tangent.z * u - face.normal.z * v];
     const a = at(u0, v0), b = at(u1, v1);
-    return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])].map(v => r2(v) + 0);
+    return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])].map(v => r2(v + 1e-4) + 0);
   };
   const oth = [...s.subarray(0, 4)], [pitch, pa, pb, fl] = s.subarray(4), tail = Math.floor(fl / 4) % 2 === 1, two = oth[1] > oth[0];
   const turn = ((Math.round(face.rotY / (Math.PI / 2)) % 4) + 4) % 4;
