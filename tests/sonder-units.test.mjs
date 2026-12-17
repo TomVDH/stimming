@@ -57,7 +57,8 @@ test('suites, core and corridor tile the plate with no gaps', () => {
 
 test('every living room and bedroom touches the exterior', () => {
   each((f, tag) => f.suites.forEach(s => s.rooms.forEach(r => {
-    if (r.name === 'LIV' || r.name === 'BED') assert.ok(r.glass, `${tag} ${r.name} has no glass`);
+    // A wing may be the bedroom's passage to its hall, away from the glass.
+    if ((r.name === 'LIV' || r.name === 'BED') && !r.cont) assert.ok(r.glass, `${tag} ${r.name} has no glass`);
   })));
 });
 
