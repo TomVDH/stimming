@@ -10,7 +10,7 @@ updated_at: 2026-12-17T21:06:03Z
 parent: stimming-msj1
 ---
 
-A local probe page (sonder/probe-cs2.html) shows the High001 L5 5x4 tower from Smilies' Vancouver Condos Pack (Paradox Mods 140938) with Sonder's room shader behind its 1,324 panes.
+A local probe page (sonder/van-build-probe.html) shows the High001 L5 5x4 tower from Smilies' Vancouver Condos Pack (Paradox Mods 140938) with Sonder's room shader behind its 1,324 panes.
 
 Tom says Smilies gave approval for the use.
 The tower data is baked locally by sonder/bake/cs2/probe.py into sonder/bake/raw/cs2/, which git ignores. Nothing of the pack is committed.
