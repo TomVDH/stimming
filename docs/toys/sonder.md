@@ -40,7 +40,7 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 - The corner tower has a lift and stair strip up its back face (`strip` in `VAN_TOWERS`; Tom, 2026-12-17). The plans keep those bays free on every floor. The other kinds wait for Tom's yes.
 - Through a corner room the real city shows: the glass leaves a hole where a ray crosses both windows (Tom, 2026-12-17).
 - The sky garden is parked (`SKY_GARDEN = false` in `shared/megacity/vancouver.js`). Do not bring it back without Tom.
-- The toy keeps a 5 MB size limit (about 3.8 MB now: sound 2.5 MB, scripts 0.3 MB, Megacity modules 0.6 MB, TV loops 0.45 MB).
+- The toy has a 15 MB size limit (Tom, 2026-12-17; about 3.8 MB now: sound 2.5 MB, scripts 0.3 MB, Megacity modules 0.6 MB, TV loops 0.45 MB).
 - Check in the Browser pane only. Agents never launch Playwright or headless capture.
 
 ## Direction
