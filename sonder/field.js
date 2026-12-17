@@ -200,6 +200,8 @@ export function dressTower(t, U, keep, book, life) {
   // The floor plans: each window looks into its room, and a room is one home.
   const shell = book.setPlan(slot, t.plans);
   life.add(slot, windowsOf(t.faces), (f, c) => t.plans[(f * t.cols + c) * 4 + 3] % 1024, (f, c) => Math.floor(t.plans[(f * t.cols + c) * 4 + 2] % 256 / 32));
+  // The furniture follows each room's light, so it comes after the lights.
+  t.homes = book.furnish(slot, t.plans);
   t.mains = { value: 1 };
   for (const f of t.faces) {
     const glass = { ...roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen, ((Math.round(f.rotY / (Math.PI / 2)) % 4) + 4) % 4, new Vector3(shell.x + f.col0 * 2, shell.y, slot.x0)), uMains: t.mains };
@@ -256,7 +258,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     group.add(t.group);
     // A tap finds its tower from the mesh it lands on.
     t.group.traverse(o => { o.userData.tower = i; });
-    const tower = { kind: kinds4[i], slot, faces: t.faces, plans: t.plans, balconies: t.balconies, mains: t.mains, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
+    const tower = { kind: kinds4[i], slot, homes: t.homes, faces: t.faces, plans: t.plans, balconies: t.balconies, mains: t.mains, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
     near.push(tower);
     glaze(tower);
     return tower;

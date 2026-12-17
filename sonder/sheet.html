@@ -23,7 +23,6 @@
 * { box-sizing: border-box; }
 html { background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; scroll-padding-top: 104px; }
 body { margin: 0; }
-#c { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; }
 header { position: sticky; top: 0; z-index: 3; display: grid; gap: 8px; padding: 10px 20px; background: var(--bg); border-bottom: 1px solid var(--line); }
 header div, nav { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 h1 { margin: 0; font-size: 18px; } h2 { margin: 0 0 12px; font-size: 18px; }
@@ -34,7 +33,7 @@ button { cursor: pointer; } button:hover { background: #ffffff1f; }
 main { position: relative; z-index: 1; padding: 24px 20px 80px; }
 section { margin-bottom: 44px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px 14px; }
-.view { aspect-ratio: 1; border: 1px solid var(--line); cursor: grab; touch-action: pan-y; }
+.view { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--line); cursor: grab; touch-action: pan-y; }
 .view:active { cursor: grabbing; }
 article.big { grid-column: span 2; grid-row: span 2; }
 article h3 { margin: 8px 0 0; font-size: 14px; }
@@ -49,12 +48,11 @@ article input { width: 100%; }
 </style>
 </head>
 <body>
-<canvas id="c" aria-hidden="true"></canvas>
 <header>
   <div>
     <h1>Sonder contact sheet</h1>
     <label>Show <select id="show"><option value="all">All items</option><option value="none">Not marked</option><option value="keep">Keep</option><option value="redo">Redo</option><option value="cut">Cut</option></select></label>
-    <button id="turn" aria-pressed="true">Stop turning</button>
+    <button id="turn" aria-pressed="false">Turn all</button>
     <button id="copy">Copy marks</button>
     <p id="say" role="status">Preparing the rooms. The first visit takes about 15 seconds.</p>
   </div>

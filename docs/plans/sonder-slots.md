@@ -109,6 +109,8 @@ Left as known faults:
 
 ## 2. Slots
 
+This section describes the placement before `stimming-zx6i` (2026-12-17). `shared/megacity/near/layout.js` now places the furniture, and its test finds no overlaps.
+
 The room frame: x runs from the left wall, z is 0 at the front glass and negative inward, y up. `W` is the inside width (room width minus 0.24 m). `s` is the chosen side, -1 left or 1 right; it moves off a glass wall when only one side is glass.
 
 A room asks for at most 8 sets (`rmAsk`) and draws at most 30 boxes and 6 balls. A set is at most 22 boxes (`SET_MAX`). 93 set rows exist in `sets.js`.

@@ -179,6 +179,9 @@ export function vanPlans(L, seed, variants = 4) {
   // The plans as rooms, for a plan sheet: stack, penthouse or not, the boxes.
   /** @type {{ stack: number, pent: boolean, rects: number[][] }[]} */
   const layouts = [];
+  // Every room with glass, once a floor, in its own frame: its furniture starts from here.
+  /** @type {import('./near/layout.js').RoomPlan[]} */
+  const homes = [];
   const ZC = [[0, 1], [1, 0], [0, -1], [-1, 0]];
   // Assigns each window of a floor's faces to the room that holds its glass.
   // The owner is the room's first window that is no wall bay.
@@ -286,6 +289,17 @@ export function vanPlans(L, seed, variants = 4) {
       }
       const wing = rooms.findIndex((r, i) => i !== j && group[i] === o);
       frames.set(o, { F, main: j, wing, door: dr, pitch: ahead.face.pitch, sills, flags: 32768 * open + 65536 * bL + 524288 * bR, packA: left[0] + 128 * left[1] + 16384 * right[0], packB: right[1] + 128 * front[0] + 16384 * front[1] });
+      // The wing in the room's frame: x from the left wall, z from the front glass.
+      let tail = null;
+      if (wing >= 0) {
+        const b = rooms[wing].rect, ends = [[b[0], b[1]], [b[2], b[3]]], xs = ends.map(([x, z]) => x * xc[0] + z * xc[1] - uMin), zs = ends.map(([x, z]) => x * zc[0] + z * zc[1] - vMax);
+        tail = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+      }
+      const own = mine.find(w => w.k === (f * L.cols + owners[o].g) * 4);
+      homes.push({
+        f, col: owners[o].g, use, width: uMax - uMin, depth: vMax - vMin - 0.12, pitch: ahead.face.pitch, sills, open: !!open, behind: [bL, bR], wing: tail,
+        gL: left.map(v => v / 8), gR: right.map(v => v / 8), gF: [front[0] / 8, front[1] > 126 ? 999 : front[1] / 8], ahead: own?.turn === F, at0: own?.u0 ?? 0, ownerAt: own ? own.col.at - own.u0 : 0,
+      });
     }
     for (const { k, u0, u1, d, o, code, j, face, turn } of rows) {
       const m = frames.get(o), rel = (m.F - turn + 4) % 4, part = j === m.main ? m.wing : m.main;
@@ -366,7 +380,7 @@ export function vanPlans(L, seed, variants = 4) {
       i = j;
     }
   }
-  return Object.assign(out, { layouts, shops, shell });
+  return Object.assign(out, { layouts, shops, shell, homes, seed });
 }
 
 // Collects boxes into one indexed geometry.

@@ -37,7 +37,7 @@ const sets = (how, list) => list.map(([row, name, o = {}]) => ({ id: `set ${row}
 export const GROUPS = [
   { key: 'main', name: 'Main furniture', items: sets(BOX, [
     [75, 'Sofa', { at: 'wall' }], [84, 'Armchair', { at: 'wall' }], [76, 'Low table'], [77, 'TV unit', { at: 'wall' }],
-    [78, 'TV and sofa, narrow room', { at: 'back', note: 'Never shows at the room sizes of today' }],
+    [78, 'TV and sofa, narrow room', { at: 'back', note: 'No room asks for this set' }],
     [83, 'Bed and bedside lamp', { at: 'wall' }], [86, 'Dining table and four chairs'], [85, 'Bookcase', { at: 'back' }],
     [87, 'Study desk', { at: 'wall' }], [88, 'Computer desk', { at: 'wall' }],
     [79, 'Kitchen wall, wood', { at: 'back' }], [80, 'Kitchen wall, white', { at: 'back' }],
@@ -81,10 +81,10 @@ export const GROUPS = [
     ...[[0.1, 'Cornice'], [0.4, 'Beams'], [0.6, 'Board-marked concrete'], [0.75, 'Ceiling rose'], [0.95, 'Plain']].map(([c, name], i) => ({ id: `ceiling ${i}`, name: `Ceiling: ${String(name).toLowerCase()}`, how: PAINT, art: [-1, 0, 0.9, Number(c)] })),
     { id: 'door 0', name: 'Shut door, switch and clock', how: PAINT, door: [1, 0, 1], note: 'The clock tells the real time' },
     { id: 'door 1', name: 'Open doorway: kitchen', how: PAINT, door: [2, 0, 0] },
-    { id: 'door 2', name: 'Open doorway: bathroom', how: PAINT, door: [2, 1, 0], use: 2 },
-    { id: 'door 3', name: 'Open doorway: front door and coats', how: PAINT, door: [2, 0, 0], use: 2 },
-    { id: 'door 4', name: 'Open doorway: closet', how: PAINT, door: [2, 2, 0], use: 2 },
-    { id: 'door 5', name: 'Open doorway: hall', how: PAINT, door: [2, 3, 0], use: 2 },
+    { id: 'door 2', name: 'Open doorway: bathroom', how: PAINT, door: [2, 2, 0], use: 2 },
+    { id: 'door 3', name: 'Open doorway: front door and coats', how: PAINT, door: [2, 1, 0], use: 2 },
+    { id: 'door 4', name: 'Open doorway: closet', how: PAINT, door: [2, 3, 0], use: 2 },
+    { id: 'door 5', name: 'Open doorway: hall', how: PAINT, door: [2, 4, 0], use: 2 },
   ] },
   { key: 'sill', name: 'Things by the glass', items: [
     ...['Three potted plants', 'Books and a mug', 'Bottle and two glasses', 'Three candles', 'Small lamp', 'Old radio', 'Photographs and tulips', 'Books on end', 'Fish bowl', 'Toy bear'].map((name, i) => ({ id: `sill ${i}`, name, how: CARD, sill: [0, i] })),

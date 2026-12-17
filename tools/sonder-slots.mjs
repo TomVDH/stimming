@@ -105,7 +105,7 @@ function frameOf(room) {
   };
 }
 
-/* ---------- the furniture, as rmFurnish places it ---------- */
+/* ---------- the furniture, as placed before near/layout.js ---------- */
 // Boxes of one set, unclipped: [x0, x1, y0, y1, z0, z1].
 function setBoxes(row, at, W, depth, mirror) {
   const mir = mirror ? -1 : 1, out = [];

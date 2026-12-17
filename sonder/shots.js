@@ -1,51 +1,21 @@
 // @ts-check
 // Sonder: the slow TV cuts. Each shot is a start, an end and a length.
-// The rare rooms come from the room shader's own hash, read back once.
+// The rare rooms come from the furniture layouts.
 import { gardenFloor } from '../shared/megacity/vancouver.js';
-import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { ShaderMaterial, WebGLRenderTarget, Vector2, Vector3, GLSL3, NearestFilter } from 'three';
+import { Vector3 } from 'three';
 
-// The same tests as rmRoom in shared/megacity/near/rooms.js.
-const FS = /* glsl */`
-precision highp float;
-uniform sampler2D tPlan;
-uniform vec2 uAt;
-out vec4 o;
-float h2(vec2 p) { return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }
-void main() {
-  vec2 at = floor(gl_FragCoord.xy) + uAt;
-  vec4 pl = texelFetch(tPlan, ivec2(at), 0);
-  float ow = mod(pl.w, 1024.0), use = floor(mod(pl.z, 256.0) / 32.0), deep = mod(pl.z, 32.0);
-  float seed = h2(vec2(ow, at.y)) * 97.0;
-  bool roomy = pl.z > 0.0 && use < 1.5 && pl.y - pl.x > 2.4 && deep > 3.2 && ow == at.x;
-  float rare = h2(vec2(seed, 90.0)) < 0.0012 ? 1.0 : h2(vec2(seed, 92.0)) < 0.025 ? 0.6 : h2(vec2(seed, 91.0)) < 0.014 ? 0.4 : 0.0;
-  // Someone is home, and is no lit fir; blue tells where they stand.
-  bool folk = pl.z > 0.0 && ow == at.x && use > 0.5 && use < 5.5 && h2(vec2(seed, 95.0)) < 0.44 && h2(vec2(seed, 94.5)) > 0.066;
-  o = vec4(roomy ? rare : 0.0, folk ? 1.0 : 0.0, h2(vec2(seed, 98.0)), 1.0);
-}`;
 /**
- * The rooms of a slot that hold a rare find, and those with someone home.
- * @param {import('three').WebGLRenderer} renderer
- * @param {any} plan The book's plan texture.
- * @param {{ x0: number, y0: number, cols: number, floors: number }} slot
- * @returns {{ rare: { floor: number, col: number }[], folk: { floor: number, col: number, at: number }[] }}
+ * The rooms of a tower that hold a rare find, and those with someone to see.
+ * @param {{ room: import('../shared/megacity/near/layout.js').RoomPlan, layout: import('../shared/megacity/near/layout.js').Layout }[]} homes
+ * @returns {{ rare: { floor: number, col: number }[], folk: { floor: number, col: number, u: number }[] }} `u`: metres along the face to the figure.
  */
-export function rareRooms(renderer, plan, slot) {
-  const rt = new WebGLRenderTarget(slot.cols, slot.floors, { minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
-  const mat = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FS, uniforms: { tPlan: { value: plan }, uAt: { value: new Vector2(slot.x0, slot.y0) } }, depthTest: false });
-  const quad = new FullScreenQuad(mat), px = new Uint8Array(slot.cols * slot.floors * 4), was = renderer.getRenderTarget();
-  renderer.setRenderTarget(rt);
-  quad.render(renderer);
-  renderer.readRenderTargetPixels(rt, 0, 0, slot.cols, slot.floors, px);
-  renderer.setRenderTarget(was);
-  quad.dispose(); mat.dispose(); rt.dispose();
-  const found = [], folk = [];
-  for (let i = 0; i < slot.cols * slot.floors; i++) {
-    const floor = Math.floor(i / slot.cols), col = i % slot.cols;
-    if (px[i * 4] > 50) found.push({ floor, col });
-    if (px[i * 4 + 1] > 50) folk.push({ floor, col, at: px[i * 4 + 2] / 255 });
-  }
-  return { rare: found, folk };
+export function rareRooms(homes) {
+  const at = ({ room }) => ({ floor: room.f, col: room.col });
+  return {
+    rare: homes.filter(h => h.layout.rare).map(at),
+    // The lit fir is nobody, and a figure deep in the room does not read.
+    folk: homes.filter(({ room, layout }) => room.ahead && layout.who[0] >= 0 && layout.who[0] !== 40 && layout.who[2] > -1.8).map(h => ({ ...at(h), u: h.room.at0 + h.layout.who[1] })),
+  };
 }
 
 /** Every shot runs this many times its own length. */
@@ -111,9 +81,9 @@ export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, 
   // The light comes on; then the view draws back to the whole tower.
   const opening = () => {
     const homes = folk.map(r => {
-      const f = faceOf(r.col), k = (r.floor * slot.cols + r.col) * 4, x0 = tower.plans[k], x1 = tower.plans[k + 1];
+      const f = faceOf(r.col);
       if (!f || f.nook || r.floor >= f.floors) return null;
-      const u = (x0 + x1) / 2 + (r.at - 0.5) * Math.max(x1 - x0 - 2, 0), c = Math.floor(u / f.pitch), off = Math.abs(u / f.pitch - c - 0.5);
+      const u = r.u, c = Math.floor(u / f.pitch), off = Math.abs(u / f.pitch - c - 0.5);
       if (!f.cols[c] || f.cols[c].kind === 'wall' || off > 0.36 || !life.bare(slot, r.floor, f.col0 + c)) return null;
       const mid = Math.abs(r.floor / f.floors - 0.5), sill = f.cols[c].kind === 'win' ? 0 : 0.3;
       return { f, r, u, score: mid + sill + (life.state(slot, r.floor, r.col) === 'dark' ? 0 : 0.15) + rng() * 0.25 };

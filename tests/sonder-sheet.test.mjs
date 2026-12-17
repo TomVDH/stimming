@@ -10,7 +10,7 @@ import { patchRoom, patchTower } from '../sonder/sheet-patch.js';
 const items = GROUPS.flatMap(g => g.items), tower = readFileSync(new URL('../shared/megacity/vancouver.js', import.meta.url), 'utf8');
 
 test('the sheet still fits the room shader and the balcony builder', () => {
-  assert.ok(patchRoom(ROOM_FS).includes('sheetSet(seed, depth);'));
+  assert.ok(patchRoom(ROOM_FS).includes('return uRec[i];'));
   assert.ok(patchTower(tower).includes('b.lamp ??'));
 });
 
