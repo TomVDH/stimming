@@ -3,10 +3,11 @@
 title: 'Sonder: probe with a CS2 tower from Smilies'' Vancouver Condos Pack and Sonder''s rooms'
 status: in-progress
 type: task
+priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-17T21:06:03Z
+updated_at: 2026-12-17T21:40:23Z
 parent: stimming-msj1
 ---
 
@@ -18,3 +19,14 @@ The bake chains panes on one floor that meet edge to edge, then splits each chai
 
 Before it ships: a credits row and the credits page (what, by Smilies, the permission, link), the baked data in the repo, and three from the importmap CDN, not node_modules.
 Open: one corner pane shows a white strip; rooms on faceted bends use each pane's own frame.
+
+## Progress, 2026-12-17
+
+- [x] Floor plan (Tom: 'Start with the floor plan'): seven hand-drawn flats round a core in `sonder/van-build-plan.js`, 34 floors, a step back from floor 30
+- [x] One mesh per window column: about 110 meshes in place of 1,324; 3 to 5 ms a frame at 1024x768
+- [x] White strip gone at the corner pane where it stood
+- [ ] Street floor and the north windows of the roof floor still use the chained rooms
+- [ ] Pack the model data
+- [ ] Balcony furniture
+- [ ] Written approval from Smilies, CREDITS.md and the credits page
+- [ ] Place the tower in Sonder

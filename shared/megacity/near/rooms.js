@@ -2011,7 +2011,9 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   // Cloth glows with the room's light behind it; a third are sheer.
   float sheer = room.z > 0.0 && rmHash(vec2(ow, slot.y + f + 0.53)) < 0.35 ? 0.62 : 1.0;
   rmSkip = step(0.999, cover * sheer);
-  vec3 col = rmRoom(vec3(p.x, p.y, 0.0), d, vec4(pl.xy, 0.0, pl.z), oth, shl, f * grid.z, grid.z - 0.25, room, seed);
+  // A pane off the room's front plane: the ray runs back to that plane.
+  vec2 at = p.xy - d.xy * (p.z / min(d.z, -0.02));
+  vec3 col = rmRoom(vec3(at, 0.0), d, vec4(pl.xy, 0.0, pl.z), oth, shl, f * grid.z, grid.z - 0.25, room, seed);
   rmSkip = 0.0;
   // The party's lamps step through four colours on the beat.
   if (rmFunk > 0.0) {
@@ -2179,7 +2181,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-58';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-59';
 }
 
 /**

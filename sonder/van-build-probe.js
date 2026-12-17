@@ -5,13 +5,14 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Color, Vector3, Vector4, Group,
   ACESFilmicToneMapping, PlaneGeometry, BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial,
-  TextureLoader, SRGBColorSpace,
+  TextureLoader, SRGBColorSpace, DoubleSide,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeRoomBook, roomPatch, roomUniforms } from '../shared/megacity/near/rooms.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
+import { planTower, BASE, FLOOR, FLOORS } from './van-build-plan.js';
 
 const DATA = './bake/raw/cs2/';
 const $ = id => /** @type {any} */ (document.getElementById(id));
@@ -59,9 +60,8 @@ const part = (m, mat) => {
 for (const m of T.body) tower.add(part(m, solid));
 for (const m of T.glass) tower.add(part(m, clear));
 
-// A run is one row of panes on one floor; the bake splits it into rooms.
-// Each run takes one book row, so a room's panes share its owner's light.
-// Each pane is one window with its own frame: x across from its left edge, y up, z out.
+// The flats: each window column is one mesh over all its floors.
+// The street and the roof floor keep the rooms that the bake chained.
 const book = makeRoomBook(256);
 book.tvU.value = tv.texture;
 book.folkU.value = folk.texture;
@@ -69,21 +69,51 @@ let seed = 7;
 const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const life = makeLife(book, rng, { reduced: () => true });
 const glass = new MeshStandardMaterial({ color: 0x5a6470, roughness: 0.3, metalness: 0.1 });
+const flats = planTower(T.panes), P = flats.plan, N = flats.cols;
+const slot = book.alloc(N, FLOORS), shell = book.setPlan(slot, P);
+life.add(slot, (f, c) => P[(f * N + c) * 4 + 3] >= 0, (f, c) => Math.max(P[(f * N + c) * 4 + 3], 0) % 1024, (f, c) => Math.floor(Math.max(P[(f * N + c) * 4 + 2], 0) % 256 / 32));
+book.furnish(slot, P);
+for (const c of flats.columns) {
+  const pos = [], uv = [], nor = [], idx = [];
+  for (const q of c.quads) {
+    const i = pos.length / 3, [n0, n1] = c.offs, len = Math.hypot(c.span, n1 - n0);
+    // A pane on the curve stands a little off the room's straight front.
+    pos.push(0, q.y, n0, c.span, q.y, n1, c.span, q.y + q.h, n1, 0, q.y + q.h, n0);
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    for (let k = 0; k < 4; k++) nor.push((n0 - n1) / len, 0, c.span / len);
+    idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  const mat = glass.clone();
+  roomPatch(mat, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + c.col0, slot.y0, 1, FLOORS), new Vector4(c.span, c.span, FLOOR, 0), U.uSheen, c.turn, new Vector3(shell.x + c.col0 * 2, shell.y, slot.x0)), S.lite);
+  const m = new Mesh(g, mat);
+  m.position.set(c.x, BASE, c.z);
+  m.rotation.y = c.turn * Math.PI / 2;
+  tower.add(m);
+}
+const quadOf = (p, mat) => {
+  const m = new Mesh(new PlaneGeometry(p.w, p.h).translate(p.w / 2, p.h / 2, 0), mat);
+  m.position.fromArray(p.o);
+  m.rotation.y = p.r;
+  tower.add(m);
+};
+const frosted = new MeshStandardMaterial({ color: 0x3a444c, roughness: 0.9, side: DoubleSide });
+for (const i of flats.screens) quadOf(T.panes[i], frosted);
+const rest = new Set(flats.rest);
 for (const run of T.runs) {
-  const n = run.panes.length, slot = book.alloc(n, 1);
-  const plan = new Float32Array(run.plan.flat());
-  const shell = book.setPlan(slot, plan);
+  if (!run.panes.some(i => rest.has(i))) continue;
+  const n = run.panes.length, slot = book.alloc(n, 1), shell = book.setPlan(slot, new Float32Array(run.plan.flat()));
   life.add(slot, undefined, (f, c) => run.plan[c][3], (f, c) => Math.floor(run.plan[c][2] / 32));
   run.panes.forEach((pi, c) => {
-    const p = T.panes[pi];
-    const turn = ((Math.round(p.r / (Math.PI / 2)) % 4) + 4) % 4;
-    const mat = glass.clone();
-    // The shader keeps a 0.32 m slab band above the pane; the floor height makes room for it.
-    roomPatch(mat, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + c, slot.y0, 1, 1), new Vector4(p.w, p.w, p.h + 0.32, 0), U.uSheen, turn, new Vector3(shell.x + c * 2, shell.y, slot.x0)), S.lite);
-    const m = new Mesh(new PlaneGeometry(p.w, p.h).translate(p.w / 2, p.h / 2, 0), mat);
-    m.position.fromArray(p.o);
-    m.rotation.y = p.r;
-    tower.add(m);
+    if (!rest.has(pi)) return;
+    const p = T.panes[pi], mat = glass.clone();
+    // The shader keeps a 0.32 m slab band over the pane.
+    roomPatch(mat, roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + c, slot.y0, 1, 1), new Vector4(p.w, p.w, p.h + 0.32, 0), U.uSheen, ((Math.round(p.r / (Math.PI / 2)) % 4) + 4) % 4, new Vector3(shell.x + c * 2, shell.y, slot.x0)), S.lite);
+    quadOf(p, mat);
   });
 }
 function settle() {
@@ -123,7 +153,7 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 view('close');
-Object.assign(globalThis, { __probe: { camera, controls, view, life, book } });
+Object.assign(globalThis, { __probe: { camera, controls, view, life, book, renderer, flats, scene } });
 
 let t0 = performance.now();
 renderer.setAnimationLoop(now => {

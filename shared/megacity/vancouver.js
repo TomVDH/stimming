@@ -237,6 +237,149 @@ function followRooms(L, seed) {
 const USE = { LIV: 1, BED: 2, KIT: 3, DIN: 4, DEN: 5 };
 /** What a doorway shows behind it: 1 the entry, 2 a bathroom, 3 a closet, 4 a hall. */
 const BEHIND = { ENT: 1, BA: 2, CL: 3, 'W/D': 3, HAL: 4 };
+// A face's turn to its axis.
+const ZC = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+// Assigns each window of a floor's faces to the room that holds its glass.
+// The owner is the room's first window that is no wall bay.
+// A tower from elsewhere brings its own faces and rooms.
+/**
+ * @param {{ out: Float32Array, shell: Float32Array, homes: any[], cols: number }} to
+ * @param {Face[]} faces @param {any[]} rooms @param {number[]} group The main room of each part. @param {number} f
+ */
+export function planRooms({ out, shell, homes, cols }, faces, rooms, group, f) {
+  /** @type {Record<number, { g: number, wall: boolean }>} */
+  const owners = {};
+  /** @type {Set<number>} */
+  const glazed = new Set();
+  const rows = [];
+  for (const face of faces) if (f < face.floors) {
+    const turn = ((Math.round(face.rotY / (Math.PI / 2)) % 4) + 4) % 4;
+    baysAt(face, f).forEach((col, i) => {
+      const g = face.col0 + i, k = (f * cols + g) * 4;
+      const px = face.origin.x + face.tangent.x * col.at - face.normal.x * 0.05;
+      const pz = face.origin.z + face.tangent.z * col.at - face.normal.z * 0.05;
+      const j = rooms.findIndex(({ rect: q }) => px > q[0] && px < q[2] && pz > q[1] && pz < q[3]);
+      if (j < 0) { out.set([col.at - face.pitch / 2, col.at + face.pitch / 2, 4, g], k); return; }
+      const q = rooms[j].rect, o = group[j];
+      let u0 = Infinity, u1 = -Infinity, v0 = 0;
+      for (const [x, z] of [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]]) {
+        const u = (x - face.origin.x) * face.tangent.x + (z - face.origin.z) * face.tangent.z;
+        const v = (x - face.origin.x) * face.normal.x + (z - face.origin.z) * face.normal.z;
+        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v);
+      }
+      const wall = col.kind === 'wall';
+      if (!(o in owners) || (owners[o].wall && !wall) || (owners[o].wall === wall && g < owners[o].g)) owners[o] = { g, wall };
+      glazed.add(j);
+      // The depth packs with the room's use, and 1 for a window over a spandrel.
+      const code = 32 * (USE[rooms[j].name] ?? 5) + (col.kind === 'win' && f < face.floors - face.pent ? 256 : 0);
+      rows.push({ k, u0, u1, d: -v0, o, code, j, face, col, turn });
+    });
+  }
+  // The room without glass that holds a point, well inside its walls.
+  const innerAt = (wx, wz) => {
+    for (let m = 0; m < rooms.length; m++) if (!glazed.has(m)) {
+      const r = rooms[m].rect;
+      if (wx > r[0] + 0.05 && wx < r[2] - 0.05 && wz > r[1] + 0.05 && wz < r[3] - 0.05) return m;
+    }
+    return -1;
+  };
+  // Each room has one front and one set of glass runs, whatever the window.
+  /** @type {Map<number, { F: number, door: number, pitch: number, packA: number, packB: number, sills: number, flags: number, main: number, wing: number }>} */
+  const frames = new Map();
+  for (const o of new Set(rows.map(w => w.o))) {
+    // The main part sets the frame; a wing on its own stands for itself.
+    const j = rows.some(w => w.j === o) ? o : rows.find(w => w.o === o).j;
+    const mine = rows.filter(w => w.j === j);
+    // The front has the most glass; a tie goes to the lowest turn.
+    const score = [0, 0, 0, 0];
+    for (const { turn, col, face, j: part } of mine) if (part === j) score[turn] += col.kind === 'wall' ? 0.001 : face.pitch;
+    const F = score.reduce((p, v, t) => v > score[p] + 0.01 ? t : p, score.findIndex(v => v > 0));
+    const q = rooms[j].rect, zc = ZC[F], xc = [zc[1], -zc[0]];
+    const ua = q[0] * xc[0] + q[1] * xc[1], ub = q[2] * xc[0] + q[3] * xc[1];
+    const va = q[0] * zc[0] + q[1] * zc[1], vb = q[2] * zc[0] + q[3] * zc[1];
+    const uMin = Math.min(ua, ub), uMax = Math.max(ua, ub), vMin = Math.min(va, vb), vMax = Math.max(va, vb);
+    const use = USE[rooms[j].name] ?? 5, w = uMax - uMin - 0.24, dw = use === 1 ? Math.min(2, Math.max(0.9, w - 2.6)) : 0.9;
+    // A doorway opens into one room of the same home: a hall, a bath or a closet.
+    const span = (a, b) => {
+      let hit = -2;
+      for (let s = 0; s <= 8; s++) {
+        const u = a + (b - a) * s / 8;
+        for (const dv of [0.15, 0.55, 1.05]) {
+          const m = innerAt(xc[0] * u + zc[0] * (vMin - dv), xc[1] * u + zc[1] * (vMin - dv));
+          if (m < 0 || (hit !== -2 && m !== hit)) return 0;
+          hit = m;
+        }
+      }
+      return rooms[hit].suite === rooms[j].suite ? BEHIND[rooms[hit].name] ?? 0 : 0;
+    };
+    // An open living room keeps its back wall for the kitchen.
+    const open = rooms[j].open ? 1 : 0;
+    let bL = 0, bR = 0;
+    // The shader's doorway runs from 0.42 m off the corner; the span adds 0.1 each side.
+    if (!open && use !== 3 && w > 2.6) { bL = span(uMin + 0.3, uMin + 0.52 + dw); bR = span(uMax - 0.52 - dw, uMax - 0.3); }
+    let dr = (bL ? 1 : 0) | (bR ? 2 : 0);
+    // The longest unbroken glass of one side, in eighths of a metre.
+    const run = side => {
+      const len = side ? vMax - vMin : uMax - uMin, bits = [];
+      for (const { face, col, turn } of mine) if (col.kind !== 'wall' && turn === (F + side) % 4) {
+        const [a, b] = [-0.5, 0.5].map(h => {
+          const x = face.origin.x + face.tangent.x * (col.at + h * face.pitch), z = face.origin.z + face.tangent.z * (col.at + h * face.pitch);
+          return side ? vMax - x * zc[0] - z * zc[1] : x * xc[0] + z * xc[1] - uMin;
+        }).sort((p, q) => p - q);
+        bits.push([Math.max(a, 0), Math.min(b, len)]);
+      }
+      bits.sort((p, q) => p[0] - q[0]);
+      let best = [0, 0], cur = null;
+      for (const b of bits) {
+        if (cur && b[0] < cur[1] + 0.05) cur[1] = Math.max(cur[1], b[1]); else cur = b.slice();
+        if (cur[1] - cur[0] > best[1] - best[0]) best = cur.slice();
+      }
+      return best.map(v => Math.min(127, Math.round(v * 8)));
+    };
+    const front = run(0), right = run(1), left = run(3);
+    if (right[1] && !left[1]) dr &= 2;
+    if (left[1] && !right[1]) dr &= 1;
+    if (!(dr & 1)) bL = 0;
+    if (!(dr & 2)) bR = 0;
+    // One bit per front window that stands over a spandrel.
+    const ahead = mine.find(w => w.turn === F);
+    let sills = 0;
+    for (const { turn, col, face, code } of mine) if (turn === F && code > 255) {
+      const n = Math.floor(((face.origin.x + face.tangent.x * col.at) * xc[0] + (face.origin.z + face.tangent.z * col.at) * xc[1] - uMin) / face.pitch);
+      if (n >= 0 && n < 8) sills |= 1 << n;
+    }
+    const wing = rooms.findIndex((r, i) => i !== j && group[i] === o);
+    frames.set(o, { F, main: j, wing, door: dr, pitch: ahead.face.pitch, sills, flags: 32768 * open + 65536 * bL + 524288 * bR, packA: left[0] + 128 * left[1] + 16384 * right[0], packB: right[1] + 128 * front[0] + 16384 * front[1] });
+    // The wing in the room's frame: x from the left wall, z from the front glass.
+    let tail = null;
+    if (wing >= 0) {
+      const b = rooms[wing].rect, ends = [[b[0], b[1]], [b[2], b[3]]], xs = ends.map(([x, z]) => x * xc[0] + z * xc[1] - uMin), zs = ends.map(([x, z]) => x * zc[0] + z * zc[1] - vMax);
+      tail = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    }
+    const own = mine.find(w => w.k === (f * cols + owners[o].g) * 4);
+    homes.push({
+      f, col: owners[o].g, use, width: uMax - uMin, depth: vMax - vMin - 0.12, pitch: ahead.face.pitch, sills, open: !!open, behind: [bL, bR], wing: tail,
+      gL: left.map(v => v / 8), gR: right.map(v => v / 8), gF: [front[0] / 8, front[1] > 126 ? 999 : front[1] / 8], ahead: own?.turn === F, at0: own?.u0 ?? 0, ownerAt: own ? own.col.at - own.u0 : 0,
+    });
+  }
+  for (const { k, u0, u1, d, o, code, j, face, turn } of rows) {
+    const m = frames.get(o), rel = (m.F - turn + 4) % 4, part = j === m.main ? m.wing : m.main;
+    // The owner packs with the blind doorway ends.
+    out.set([u0, u1, d + code, owners[o].g + 4194304 * m.door], k);
+    let other = [0, 0, 0, 0], glass = 0;
+    if (part >= 0) {
+      const q = rooms[part].rect, us = [], vs = [];
+      for (const [x, z] of [[q[0], q[1]], [q[2], q[3]]]) {
+        us.push((x - face.origin.x) * face.tangent.x + (z - face.origin.z) * face.tangent.z);
+        vs.push(-(x - face.origin.x) * face.normal.x - (z - face.origin.z) * face.normal.z);
+      }
+      other = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+      // The wing's glass: one bit per side, by turn from the front.
+      for (const w of rows) if (w.j === m.wing && w.col.kind !== 'wall') glass |= 1 << (w.turn - m.F + 4) % 4;
+    }
+    shell.set([...other, m.pitch, m.packA, m.packB, rel + 4 * (j === m.wing ? 1 : 0) + 8 * glass + 128 * m.sills + m.flags], k * 2);
+  }
+}
 /** How dense each plan variant is: lower floors take the dense ones. */
 export const VAN_DENSE = Object.freeze([0.9, 0.6, 0.35, 0.1]);
 
@@ -271,143 +414,6 @@ export function vanPlans(L, seed, variants = 4) {
   // Every room with glass, once a floor, in its own frame: its furniture starts from here.
   /** @type {import('./near/layout.js').RoomPlan[]} */
   const homes = [];
-  const ZC = [[0, 1], [1, 0], [0, -1], [-1, 0]];
-  // Assigns each window of a floor's faces to the room that holds its glass.
-  // The owner is the room's first window that is no wall bay.
-  const assign = (faces, rooms, group, f, unit) => {
-    /** @type {Record<number, { g: number, wall: boolean }>} */
-    const owners = {};
-    /** @type {Set<number>} */
-    const glazed = new Set();
-    const rows = [];
-    for (const face of faces) if (f < face.floors) {
-      const turn = ((Math.round(face.rotY / (Math.PI / 2)) % 4) + 4) % 4;
-      baysAt(face, f).forEach((col, i) => {
-        const g = face.col0 + i, k = (f * L.cols + g) * 4;
-        const px = face.origin.x + face.tangent.x * col.at - face.normal.x * 0.05;
-        const pz = face.origin.z + face.tangent.z * col.at - face.normal.z * 0.05;
-        const j = rooms.findIndex(({ rect: q }) => px > q[0] && px < q[2] && pz > q[1] && pz < q[3]);
-        if (j < 0) { out.set([col.at - face.pitch / 2, col.at + face.pitch / 2, 4, g], k); return; }
-        const q = rooms[j].rect, o = group[j];
-        let u0 = Infinity, u1 = -Infinity, v0 = 0;
-        for (const [x, z] of [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]]) {
-          const u = (x - face.origin.x) * face.tangent.x + (z - face.origin.z) * face.tangent.z;
-          const v = (x - face.origin.x) * face.normal.x + (z - face.origin.z) * face.normal.z;
-          u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v);
-        }
-        const wall = col.kind === 'wall';
-        if (!(o in owners) || (owners[o].wall && !wall) || (owners[o].wall === wall && g < owners[o].g)) owners[o] = { g, wall };
-        glazed.add(j);
-        // The depth packs with the room's use, and 1 for a window over a spandrel.
-        const code = 32 * (USE[rooms[j].name] ?? 5) + (col.kind === 'win' && f < face.floors - face.pent ? 256 : 0);
-        rows.push({ k, u0, u1, d: -v0, o, code, j, face, col, turn });
-      });
-    }
-    // The room without glass that holds a point, well inside its walls.
-    const innerAt = (wx, wz) => {
-      for (let m = 0; m < rooms.length; m++) if (!glazed.has(m)) {
-        const r = rooms[m].rect;
-        if (wx > r[0] + 0.05 && wx < r[2] - 0.05 && wz > r[1] + 0.05 && wz < r[3] - 0.05) return m;
-      }
-      return -1;
-    };
-    // Each room has one front and one set of glass runs, whatever the window.
-    /** @type {Map<number, { F: number, door: number, pitch: number, packA: number, packB: number, sills: number, flags: number, main: number, wing: number }>} */
-    const frames = new Map();
-    for (const o of new Set(rows.map(w => w.o))) {
-      // The main part sets the frame; a wing on its own stands for itself.
-      const j = rows.some(w => w.j === o) ? o : rows.find(w => w.o === o).j;
-      const mine = rows.filter(w => w.j === j);
-      // The front has the most glass; a tie goes to the lowest turn.
-      const score = [0, 0, 0, 0];
-      for (const { turn, col, face, j: part } of mine) if (part === j) score[turn] += col.kind === 'wall' ? 0.001 : face.pitch;
-      const F = score.reduce((p, v, t) => v > score[p] + 0.01 ? t : p, score.findIndex(v => v > 0));
-      const q = rooms[j].rect, zc = ZC[F], xc = [zc[1], -zc[0]];
-      const ua = q[0] * xc[0] + q[1] * xc[1], ub = q[2] * xc[0] + q[3] * xc[1];
-      const va = q[0] * zc[0] + q[1] * zc[1], vb = q[2] * zc[0] + q[3] * zc[1];
-      const uMin = Math.min(ua, ub), uMax = Math.max(ua, ub), vMin = Math.min(va, vb), vMax = Math.max(va, vb);
-      const use = USE[rooms[j].name] ?? 5, w = uMax - uMin - 0.24, dw = use === 1 ? Math.min(2, Math.max(0.9, w - 2.6)) : 0.9;
-      // A doorway opens into one room of the same home: a hall, a bath or a closet.
-      const span = (a, b) => {
-        let hit = -2;
-        for (let s = 0; s <= 8; s++) {
-          const u = a + (b - a) * s / 8;
-          for (const dv of [0.15, 0.55, 1.05]) {
-            const m = innerAt(xc[0] * u + zc[0] * (vMin - dv), xc[1] * u + zc[1] * (vMin - dv));
-            if (m < 0 || (hit !== -2 && m !== hit)) return 0;
-            hit = m;
-          }
-        }
-        return rooms[hit].suite === rooms[j].suite ? BEHIND[rooms[hit].name] ?? 0 : 0;
-      };
-      // An open living room keeps its back wall for the kitchen.
-      const open = rooms[j].open ? 1 : 0;
-      let bL = 0, bR = 0;
-      // The shader's doorway runs from 0.42 m off the corner; the span adds 0.1 each side.
-      if (!open && use !== 3 && w > 2.6) { bL = span(uMin + 0.3, uMin + 0.52 + dw); bR = span(uMax - 0.52 - dw, uMax - 0.3); }
-      let dr = (bL ? 1 : 0) | (bR ? 2 : 0);
-      // The longest unbroken glass of one side, in eighths of a metre.
-      const run = side => {
-        const len = side ? vMax - vMin : uMax - uMin, bits = [];
-        for (const { face, col, turn } of mine) if (col.kind !== 'wall' && turn === (F + side) % 4) {
-          const [a, b] = [-0.5, 0.5].map(h => {
-            const x = face.origin.x + face.tangent.x * (col.at + h * face.pitch), z = face.origin.z + face.tangent.z * (col.at + h * face.pitch);
-            return side ? vMax - x * zc[0] - z * zc[1] : x * xc[0] + z * xc[1] - uMin;
-          }).sort((p, q) => p - q);
-          bits.push([Math.max(a, 0), Math.min(b, len)]);
-        }
-        bits.sort((p, q) => p[0] - q[0]);
-        let best = [0, 0], cur = null;
-        for (const b of bits) {
-          if (cur && b[0] < cur[1] + 0.05) cur[1] = Math.max(cur[1], b[1]); else cur = b.slice();
-          if (cur[1] - cur[0] > best[1] - best[0]) best = cur.slice();
-        }
-        return best.map(v => Math.min(127, Math.round(v * 8)));
-      };
-      const front = run(0), right = run(1), left = run(3);
-      if (right[1] && !left[1]) dr &= 2;
-      if (left[1] && !right[1]) dr &= 1;
-      if (!(dr & 1)) bL = 0;
-      if (!(dr & 2)) bR = 0;
-      // One bit per front window that stands over a spandrel.
-      const ahead = mine.find(w => w.turn === F);
-      let sills = 0;
-      for (const { turn, col, face, code } of mine) if (turn === F && code > 255) {
-        const n = Math.floor(((face.origin.x + face.tangent.x * col.at) * xc[0] + (face.origin.z + face.tangent.z * col.at) * xc[1] - uMin) / face.pitch);
-        if (n >= 0 && n < 8) sills |= 1 << n;
-      }
-      const wing = rooms.findIndex((r, i) => i !== j && group[i] === o);
-      frames.set(o, { F, main: j, wing, door: dr, pitch: ahead.face.pitch, sills, flags: 32768 * open + 65536 * bL + 524288 * bR, packA: left[0] + 128 * left[1] + 16384 * right[0], packB: right[1] + 128 * front[0] + 16384 * front[1] });
-      // The wing in the room's frame: x from the left wall, z from the front glass.
-      let tail = null;
-      if (wing >= 0) {
-        const b = rooms[wing].rect, ends = [[b[0], b[1]], [b[2], b[3]]], xs = ends.map(([x, z]) => x * xc[0] + z * xc[1] - uMin), zs = ends.map(([x, z]) => x * zc[0] + z * zc[1] - vMax);
-        tail = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-      }
-      const own = mine.find(w => w.k === (f * L.cols + owners[o].g) * 4);
-      homes.push({
-        f, col: owners[o].g, use, width: uMax - uMin, depth: vMax - vMin - 0.12, pitch: ahead.face.pitch, sills, open: !!open, behind: [bL, bR], wing: tail,
-        gL: left.map(v => v / 8), gR: right.map(v => v / 8), gF: [front[0] / 8, front[1] > 126 ? 999 : front[1] / 8], ahead: own?.turn === F, at0: own?.u0 ?? 0, ownerAt: own ? own.col.at - own.u0 : 0,
-      });
-    }
-    for (const { k, u0, u1, d, o, code, j, face, turn } of rows) {
-      const m = frames.get(o), rel = (m.F - turn + 4) % 4, part = j === m.main ? m.wing : m.main;
-      // The owner packs with the blind doorway ends.
-      out.set([u0, u1, d + code, owners[o].g + 4194304 * m.door], k);
-      let other = [0, 0, 0, 0], glass = 0;
-      if (part >= 0) {
-        const q = rooms[part].rect, us = [], vs = [];
-        for (const [x, z] of [[q[0], q[1]], [q[2], q[3]]]) {
-          us.push((x - face.origin.x) * face.tangent.x + (z - face.origin.z) * face.tangent.z);
-          vs.push(-(x - face.origin.x) * face.normal.x - (z - face.origin.z) * face.normal.z);
-        }
-        other = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
-        // The wing's glass: one bit per side, by turn from the front.
-        for (const w of rows) if (w.j === m.wing && w.col.kind !== 'wall') glass |= 1 << (w.turn - m.F + 4) % 4;
-      }
-      shell.set([...other, m.pitch, m.packA, m.packB, rel + 4 * (j === m.wing ? 1 : 0) + 8 * glass + 128 * m.sills + m.flags], k * 2);
-    }
-  };
   L.stacks.forEach((st, si) => {
     const faces = facesOf(L, st);
     // The plans put every wall that meets the glass on a mullion.
@@ -426,7 +432,7 @@ export function vanPlans(L, seed, variants = 4) {
       for (let f = 0; f < st.floors; f++) {
         const at = planAt(L, si, f, seed, variants);
         if (at.pent !== pent || !pent && at.v !== v) continue;
-        assign(faces, rooms, group, f, unit);
+        planRooms({ out, shell, homes, cols: L.cols }, faces, rooms, group, f);
       }
     }
   });
