@@ -145,8 +145,8 @@ export function vanLayout(kind, seed, extra = 0) {
 
 /** A room's use, as the room shader reads it: 0 is a shop, 6 a lobby, 7 an office. */
 const USE = { LIV: 1, BED: 2, KIT: 3, DIN: 4, DEN: 5 };
-/** What a doorway shows behind it: 1 a hall with the front door, 2 a bathroom, 3 a closet. */
-const BEHIND = { ENT: 1, BA: 2, CL: 3, 'W/D': 3 };
+/** What a doorway shows behind it: 1 the entry, 2 a bathroom, 3 a closet, 4 a hall. */
+const BEHIND = { ENT: 1, BA: 2, CL: 3, 'W/D': 3, HAL: 4 };
 /** How dense each plan variant is: lower floors take the dense ones. */
 export const VAN_DENSE = Object.freeze([0.9, 0.6, 0.35, 0.1]);
 
@@ -240,7 +240,7 @@ export function vanPlans(L, seed, variants = 4) {
         let hit = -2;
         for (let s = 0; s <= 8; s++) {
           const u = a + (b - a) * s / 8;
-          for (const dv of [0.15, 0.6, 1.1]) {
+          for (const dv of [0.15, 0.55, 1.05]) {
             const m = innerAt(xc[0] * u + zc[0] * (vMin - dv), xc[1] * u + zc[1] * (vMin - dv));
             if (m < 0 || (hit !== -2 && m !== hit)) return 0;
             hit = m;
@@ -285,7 +285,7 @@ export function vanPlans(L, seed, variants = 4) {
         if (n >= 0 && n < 8) sills |= 1 << n;
       }
       const wing = rooms.findIndex((r, i) => i !== j && group[i] === o);
-      frames.set(o, { F, main: j, wing, door: dr, pitch: ahead.face.pitch, sills, flags: 32768 * open + 65536 * bL + 262144 * bR, packA: left[0] + 128 * left[1] + 16384 * right[0], packB: right[1] + 128 * front[0] + 16384 * front[1] });
+      frames.set(o, { F, main: j, wing, door: dr, pitch: ahead.face.pitch, sills, flags: 32768 * open + 65536 * bL + 524288 * bR, packA: left[0] + 128 * left[1] + 16384 * right[0], packB: right[1] + 128 * front[0] + 16384 * front[1] });
     }
     for (const { k, u0, u1, d, o, code, j, face, turn } of rows) {
       const m = frames.get(o), rel = (m.F - turn + 4) % 4, part = j === m.main ? m.wing : m.main;
