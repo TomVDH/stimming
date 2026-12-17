@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-17T09:04:24Z
-updated_at: 2026-12-17T18:09:13Z
+updated_at: 2026-12-17T18:45:58Z
 parent: stimming-msj1
 blocked_by:
     - stimming-nfs1
@@ -50,3 +50,12 @@ Merged with the light rooms on feature/sonder-next: the open kitchen uses the fi
 - [x] Oversized bedrooms cut an ensuite, walk-in and laundry strip; the glass end stays a bedroom niche
 - [x] Dens one bay, 8 to 13 m2, never a corner; penthouse masters up to 22 m2
 - [x] No bath, closet or laundry has a window
+
+## Real suites and wall slots (2026-12-17)
+
+- [x] Nine real suite plans read; program: one foyer, laundry, main bath, master ensuite and walk-in
+- [x] Circulation first: bedrooms flank the great room or open onto a hall; vanWalls places doorways
+- [x] vanWalls: every solid wall run per room, what fits, the run each main piece takes
+- [x] Plan sheet draws doorways and wall slots; tools/sonder-walls.mjs prints the tables
+- [ ] Room shader places furniture by the wall slots
+- [ ] Penthouse master over 22 m2 when no side can be cut
