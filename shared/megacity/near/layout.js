@@ -226,7 +226,8 @@ export function layRoom(room, kind, seed) {
     if (side === 'b' ? put('kitchen', { row: 79 + body, x: at, span }, { way: false }) : put('kitchen', { row: (left ? 93 : 95) + body, x: left ? X0 : X1, z: at, span, turn: true, mir: true }, { way: false })) {
       out.counter = span / 2;
       if (side === 'b') { out.lamp[1] = at; back = Z0 + 1.5; } else aside = true;
-      clear.push(side === 'b' ? [from, to, 0, 2, Z0 + 0.72, Z0 + 1.5] : left ? [X0 + 0.72, X0 + 1.5, 0, 2, from, to] : [X1 - 1.5, X1 - 0.72, 0, 2, from, to]);
+      // In a shallow room the cook's lane gives way to the table.
+      clear.push(side === 'b' ? [from, to, 0, 2, Z0 + 0.72, Z0 + (depth < 3 ? 1.33 : 1.5)] : left ? [X0 + 0.72, X0 + 1.5, 0, 2, from, to] : [X1 - 1.5, X1 - 0.72, 0, 2, from, to]);
     }
   } else if (open || use === 3) {
     const cuts = [X0, ...gaps.b.flat().map(v => clamp(v, X0, X1)).sort((a, b) => a - b), X1];
@@ -258,7 +259,7 @@ export function layRoom(room, kind, seed) {
   };
   const lounge = () => {
     // In a drawn plan the sofa may stand before tall glass.
-    const s = against('sofa', 75, along(walls, 2, mid, back), 0.35) ?? (fit ? against('sofa', 75, along([first, other], 2, mid, back), 0.35, 0, true) : null);
+    const s = against('sofa', 75, along(walls, 2, mid, back), 0.35) ?? (fit ? against('sofa', 75, along([first, other], 2, mid, back), 0.35, 0, true) ?? against('sofa', 75, along(['b'], 2, 0), 0.35) : null);
     if (!s) return false;
     if (s.side === 'b') {
       lowTable(s.at, Z0 + 1.6, true);
@@ -291,7 +292,7 @@ export function layRoom(room, kind, seed) {
     if (!fit?.kit) return;
     const { side, from, to } = fit.kit, at = (from + to) / 2, w = room.wing;
     /** @type {number[][]} */
-    const spots = side === 'b' ? [...(w ? [[(w[0] + w[1]) / 2, (w[2] + w[3]) / 2]] : []), [at, Z0 + 2.5], [at, Z0 + 2.9]] : [0, 0.4, -0.4, 0.8, -0.8].flatMap(dz => [2.3, 2.6].map(dx => [side === 'l' ? X0 + dx : X1 - dx, at + dz]));
+    const spots = side === 'b' ? [...(w ? [[(w[0] + w[1]) / 2, (w[2] + w[3]) / 2]] : []), [at, Z0 + 2.5], [at, Z0 + 2.9], [at, -0.74], [at - 0.4, -0.74], [at + 0.4, -0.74]] : [0, 0.4, -0.4, 0.8, -0.8].flatMap(dz => [2.3, 2.6].map(dx => [side === 'l' ? X0 + dx : X1 - dx, at + dz]));
     for (const [x, z] of spots) for (const turn of [false, true]) if (put('dining table', { row: 86, x, z, turn })) { table = { x, y: 0.76, z, on: 'dining table' }; return; }
   };
   const living = () => { if (!lounge() && !dining()) against('armchair', 84, along(walls, 0.82, mid, back)); };

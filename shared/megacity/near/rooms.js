@@ -345,6 +345,13 @@ varying vec2 vRoomA;
 // A box: 1 inside the rectangle lo to hi.
 float rmBox(vec2 p, vec2 lo, vec2 hi) { return step(lo.x, p.x) * step(p.x, hi.x) * step(lo.y, p.y) * step(p.y, hi.y); }
 float rmDisc(vec2 p, vec2 c, float r) { return step(length(p - c), r); }
+// Bars, one per unit: the share of a pixel they cover, so thin lines never flicker.
+// duty: a bar's width; w: the pixel's width, in the same units.
+float rmBars(float x, float duty, float w) {
+  w = max(w, 1e-3);
+  float a = x - w * 0.5, b = x + w * 0.5;
+  return (floor(b) * duty + min(fract(b), duty) - floor(a) * duty - min(fract(a), duty)) / w;
+}
 // Paints a part over the prop: mask, material, glow.
 void rmPut(inout vec3 r, float m, float mat, float g) { if (m > 0.5) r = vec3(1.0, mat, g); }
 // One back-wall prop's silhouette: ids 9, 13 to 16 and 18. In metres: u across, v up from the floor.
@@ -1481,6 +1488,10 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   vec2 ca = vec2(dot(vec2(mb.x, -mb.w), xc), dot(vec2(mb.x, -mb.w), zc)), cb = vec2(dot(vec2(mb.y, -mb.z), xc), dot(vec2(mb.y, -mb.z), zc));
   vec2 bmin = min(ca, cb), bmax = max(ca, cb), org = vec2(bmin.x, bmax.y);
   vec3 dFace = d;
+  // A pane reaches over the wall's end: the ray starts inside the room, or its wall lines flicker.
+  // Where the other part joins, the room goes on.
+  bool onL = wing && abs(oth.y - own.x) < 0.05 && oth.z < 0.15, onR = wing && abs(oth.x - own.y) < 0.05 && oth.z < 0.15;
+  p.x = clamp(p.x, onL ? p.x : own.x + 0.122, onR ? p.x : max(own.y - 0.122, own.x + 0.123));
   // The room's own frame: x from its left wall, z 0 at its front glass.
   p = vec3(dot(p.xz, xc) - org.x, p.y, dot(p.xz, zc) - org.y);
   d = vec3(dot(d.xz, xc), d.y, dot(d.xz, zc));
@@ -1671,22 +1682,30 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       if (fwH < 0.25 && rmUse > 0.5 && rmUse < 5.5 && fy > 0.12) {
         float fk = floor(fwH * 24.0), fh = rmHash(vec2(seed, 41.9));
         vec2 fp = vec2(q.x - cx, fy);
+        // A pixel's width and height on this wall.
+        vec2 fw = rmPx * 1.6 * sqrt(1.0 + (d.xy * d.xy) / max(d.z * d.z, 1e-3));
         if (fk < 1.0) alb = rmAccent(fh) * 0.6;
-        else if (fk < 2.0) alb = vec3(0.42, 0.28, 0.17) * (0.8 + 0.2 * rmHash(vec2(floor(fp.x / 0.06), seed))) * (fract(fp.x / 0.06) < 0.12 ? 0.45 : 1.0);
+        else if (fk < 2.0) alb = vec3(0.42, 0.28, 0.17) * (0.8 + 0.2 * mix(rmHash(vec2(floor(fp.x / 0.06), seed)), 0.5, smoothstep(0.3, 1.0, fw.x / 0.06))) * (1.0 - 0.55 * rmBars(fp.x / 0.06, 0.12, fw.x / 0.06));
         else if (fk < 3.0) {
           // Brick: rows 7.5 cm high, every other row shifted half a brick.
           float row = floor(fp.y / 0.075), bx = fp.x / 0.22 + 0.5 * mod(row, 2.0);
-          vec2 bf = vec2(fract(bx), fract(fp.y / 0.075));
-          alb = mix(vec3(0.6, 0.3, 0.22) * (0.75 + 0.3 * rmHash(vec2(floor(bx), row + seed))), vec3(0.45, 0.43, 0.4), step(bf.y, 0.1) + step(bf.x, 0.04) > 0.5 ? 1.0 : 0.0);
+          float mortar = 1.0 - (1.0 - rmBars(fp.y / 0.075, 0.1, fw.y / 0.075)) * (1.0 - rmBars(bx, 0.04, fw.x / 0.22));
+          alb = mix(vec3(0.6, 0.3, 0.22) * (0.75 + 0.3 * mix(rmHash(vec2(floor(bx), row + seed)), 0.5, smoothstep(0.3, 1.0, fw.y / 0.075))), vec3(0.45, 0.43, 0.4), mortar);
         } else if (fk < 4.0) {
           // Tile: 15 cm squares with a thin grout line.
-          vec2 tf = fract(fp / 0.15);
-          alb = mix(rmAccent(fh) * 0.7 * (0.9 + 0.1 * rmHash(floor(fp / 0.15) + seed)), vec3(0.62), step(min(tf.x, tf.y), 0.05) > 0.5 ? 1.0 : 0.0);
+          vec2 tw = fw / 0.15;
+          float grout = 1.0 - (1.0 - rmBars(fp.x / 0.15, 0.05, tw.x)) * (1.0 - rmBars(fp.y / 0.15, 0.05, tw.y));
+          alb = mix(rmAccent(fh) * 0.7 * (0.9 + 0.1 * rmHash(floor(fp / 0.15) + seed)), vec3(0.62), grout);
         } else if (fk < 5.0) {
           // Paper in four patterns: stripes, dots, diamonds, a check.
           float pt = floor(fh * 4.0);
-          vec2 pf = fract(fp / 0.18) - 0.5;
-          float mk = pt < 1.0 ? step(abs(pf.x), 0.12) : pt < 2.0 ? step(length(pf), 0.16) : pt < 3.0 ? step(abs(pf.x) + abs(pf.y), 0.3) : step(0.0, pf.x * pf.y);
+          vec2 pf = fract(fp / 0.18) - 0.5, pw = fw / 0.18;
+          float px = max(pw.x, pw.y), far = smoothstep(0.35, 1.0, px), ca = rmBars(fp.x / 0.18 - 0.5, 0.5, pw.x), cb = rmBars(fp.y / 0.18 - 0.5, 0.5, pw.y);
+          // Far off, dots and diamonds melt into their mean tone.
+          float mk = pt < 1.0 ? rmBars(fp.x / 0.18 - 0.38, 0.24, pw.x)
+            : pt < 2.0 ? mix(smoothstep(px * 0.5, -px * 0.5, length(pf) - 0.16), 0.08, far)
+            : pt < 3.0 ? mix(smoothstep(px * 0.7, -px * 0.7, abs(pf.x) + abs(pf.y) - 0.3), 0.18, far)
+            : ca * cb + (1.0 - ca) * (1.0 - cb);
           alb = mix(paint * 0.9, rmAccent(fract(fh * 4.0)) * 0.55, mk * 0.8);
         } else {
           // Half-height panelling: sunk panels under a rail at 1.1 m.
@@ -2058,9 +2077,10 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   // Cloth glows with the room's light behind it; a third are sheer.
   float sheer = room.z > 0.0 && rmHash(vec2(ow, slot.y + f + 0.53)) < 0.35 ? 0.62 : 1.0;
   rmSkip = step(0.999, cover * sheer);
-  // A pane off the room's front plane: the ray runs back to that plane.
-  vec2 at = p.xy - d.xy * (p.z / min(d.z, -0.02));
-  vec3 col = rmRoom(vec3(at, 0.0), d, vec4(pl.xy, 0.0, pl.z), oth, shl, f * grid.z, grid.z - 0.25, room, seed);
+  // A pane before the room's front plane: the ray runs on to that plane.
+  // A pane behind it starts where it stands.
+  vec2 at = p.xy - d.xy * (max(p.z, 0.0) / min(d.z, -0.02));
+  vec3 col = rmRoom(vec3(at, min(p.z, 0.0)), d, vec4(pl.xy, 0.0, pl.z), oth, shl, f * grid.z, grid.z - 0.25, room, seed);
   rmSkip = 0.0;
   // The party's lamps step through four colours on the beat.
   if (rmFunk > 0.0) {
@@ -2228,7 +2248,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-60';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-62';
 }
 
 /**

@@ -39,5 +39,8 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 - [x] Each flat walks from its front door to every room; no main room opens from a bedroom or a bath
 - [x] The plan sets the kitchen's wall and every doorway; the room shader draws doors on all three walls
 - [x] Every living room has a kitchen, a table and a sofa (tested)
-- [ ] The top four floors: the south flat has no table or sofa behind the step
+- [x] The top four floors: the south flat has a table and a sofa behind the step
+- [x] The last floor has its own plan: four flats and a lounge by the lifts
+- [x] The last curve window on the high floors faces out
+- [x] Flicker (Tom: 'serious z fighting on some of the wallpaper'): a ray starts inside its own room; wall patterns fade at pixel size
 - [x] Sliding balcony doors: a leaf proud of the glass, a head, a track, a pull; some stand open, and furniture keeps the way out free

@@ -5,7 +5,7 @@ import { Vector3 } from 'three';
 import { planRooms } from '../shared/megacity/vancouver.js';
 
 /** Floor height of the model, and the first floor line over the street. */
-export const FLOOR = 2.8341, BASE = 3.63, FLOORS = 34, SETBACK = 30;
+export const FLOOR = 2.8341, BASE = 3.63, FLOORS = 35, SETBACK = 30, CROWN_AT = 34;
 
 // Rooms are [name, x0, z0, x1, z1] in metres, x east and z south.
 // 'cont' is a second part of the room before it.
@@ -54,8 +54,25 @@ export const FLATS = [
     ['BA', -5.6, -4.1, -4.1, -1.7], ['W/D', -4.1, -4.1, -3.1, -1.7], ['CL', -5.6, -1.7, -3.1, -0.5],
   ] },
 ];
-// One wide pane lights two bedrooms: it parts at the wall between them.
-const PARTS = [{ x: 13.03, z: -0.71 }];
+// The top floors step back on the south side, and flat B loses 1.29 m.
+// Its den becomes storage, so the sofa takes the back wall and faces the view.
+export const TOP = FLATS.map(f => f.name !== 'B' ? f : { ...f, rooms: f.rooms.filter(r => r[0] !== 'DEN').map(r => r[0] === 'W/D' ? ['W/D', 0.6, 3.3, 3.82, 4.9] : r) });
+// The last floor also steps in by 3 m on the north side.
+// Flat C takes the north east; a lounge for the house stands before the lifts.
+export const CROWN = [...TOP.filter(f => f.name === 'A' || f.name === 'B'),
+  { ...FLATS[2], rooms: [
+    ...FLATS[2].rooms.map(r => r[0] === 'HAL' ? ['HAL', 7.96, -5.0, 9.06, 0] : r),
+    ['BED', 9.06, -7.55, 13.53, -4.0], ['DEN', 6.29, -7.55, 9.06, -5.0], ['CL', 6.29, -5.0, 7.96, -4.0],
+  ] },
+  { name: 'F', kit: [-3.1, -7.4, -3.1, -4.4], rooms: [
+    ['LIV', -9.32, -7.55, -3.1, -4.1], ['ENT', -4.6, -4.1, -3.1, -2.7], ['W/D', -5.6, -4.1, -4.6, -2.7], ['BA', -5.6, -2.7, -3.1, -1.3],
+    ['BED', -9.32, -4.1, -5.6, -0.5], ['CL', -5.6, -1.3, -3.1, -0.5],
+  ] },
+];
+export const CROWN_CORRIDOR = [[-3.1, -4.4, -1.6, 1.5], [-1.6, 0, 6.29, 1.5]];
+export const LOUNGE = [-3.1, -7.55, 6.29, -4.4];
+// Some wide panes pass a wall: they part there.
+const PARTS = [{ x: 13.03, z: -0.71 }, { x: -3.1, z: -7.64 }, { x: 6.29, z: -7.64 }, { x: 9.06, z: -7.64 }];
 
 /** The wall that two rooms share, as a segment. */
 export function sharedWall(a, b) {
@@ -74,7 +91,7 @@ const FROM = {
  * @param {{ rooms: any[], kit?: number[] }} flat
  * @returns {{ room: number, from: number, seg: number[], along: string, open: boolean }[]} `from` is -1 for the corridor; `seg` is the doorway.
  */
-export function doorsOf(flat) {
+export function doorsOf(flat, corridor = CORRIDOR) {
   const list = flat.rooms.map((r, i) => ({ i, name: r[0], q: r.slice(1) })), doors = [], done = new Set();
   const entry = list.find(r => r.name === 'ENT'), k = flat.kit;
   let home = [0, 0];
@@ -86,7 +103,7 @@ export function doorsOf(flat) {
     const size = Math.min(hi - lo, open ? 1.8 : 0.85), a = Math.abs(lo - home[i]) < Math.abs(hi - home[i]) ? lo : hi - size;
     return i ? [cross, a, cross, a + size] : [a, cross, a + size, cross];
   };
-  const front = CORRIDOR.map(c => sharedWall(entry.q, c)).sort((a, b) => b.length - a.length)[0];
+  const front = corridor.map(c => sharedWall(entry.q, c)).sort((a, b) => b.length - a.length)[0];
   if (front.length >= 0.9) {
     const m = front.seg, c = [(m[0] + m[2]) / 2, (m[1] + m[3]) / 2], x = front.along === 'x';
     doors.push({ room: entry.i, from: -1, seg: x ? [c[0] - 0.45, c[1], c[0] + 0.45, c[1]] : [c[0], c[1] - 0.45, c[0], c[1] + 0.45], along: front.along, open: false });
@@ -109,11 +126,16 @@ export function doorsOf(flat) {
   return doors;
 }
 
-/** The flats as the planner reads them. @param {boolean} high The top floors step back on the south side. */
+/** The flats as the planner reads them. @param {number} high 0 a typical floor, 1 a floor over the step, 2 the last floor. */
 export function flatRooms(high) {
   const rooms = [], group = [];
-  for (const flat of FLATS) {
-    const suite = { name: flat.name }, doors = doorsOf(flat);
+  if (high > 1) {
+    // Three lift doors stand on the lounge's back wall.
+    group.push(0);
+    rooms.push({ suite: { name: 'lounge' }, name: 'LIV', cont: false, open: false, rect: LOUNGE, fit: { out: null, kit: null, ways: [-0.3, 2.25, 4.8].map(x => ({ seg: [x, -4.4, x + 1.05, -4.4], open: false, behind: 'CL' })) } });
+  }
+  for (const flat of [FLATS, TOP, CROWN][high]) {
+    const suite = { name: flat.name }, doors = doorsOf(flat, high > 1 ? CROWN_CORRIDOR : CORRIDOR);
     let at = -1;
     for (const [name, x0, z0, x1, z1] of /** @type {any[]} */ (flat.rooms)) {
       at++;
@@ -156,27 +178,33 @@ export function slidersOf(panes) {
 const AXES = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const inside = (q, x, z) => x > q[0] - 0.06 && x < q[2] + 0.06 && z > q[1] - 0.06 && z < q[3] + 0.06;
 
+/** @param {number} f */
+const levelOf = f => f >= CROWN_AT ? 2 : f >= SETBACK ? 1 : 0;
+
 /**
  * Puts the model's windows into the flats.
  * @param {{ o: number[], r: number, w: number, h: number }[]} panes
  * @returns {{ columns: any[], screens: number[], rest: number[], plan: any, cols: number }}
  */
 export function planTower(panes) {
-  const zones = [flatRooms(false), flatRooms(true)];
+  const zones = [0, 1, 2].map(flatRooms);
   /** @type {Map<string, any>} */
   const columns = new Map();
   const screens = [], rest = [];
   const parts = panes.flatMap((p, i) => {
-    const tx = Math.cos(p.r), tz = -Math.sin(p.r), cut = PARTS.find(c => Math.abs(p.o[0] - c.x) < 0.1 && Math.abs(tz) > 0.99 && (c.z - p.o[2]) / tz > 0.5 && (c.z - p.o[2]) / tz < p.w - 0.5);
+    const tx = Math.cos(p.r), tz = -Math.sin(p.r), far = c => (c.x - p.o[0]) * tx + (c.z - p.o[2]) * tz;
+    const cut = PARTS.find(c => Math.hypot(p.o[0] + tx * far(c) - c.x, p.o[2] + tz * far(c) - c.z) < 0.1 && far(c) > 0.5 && far(c) < p.w - 0.5);
     if (!cut) return [{ p, i }];
-    const a = (cut.z - p.o[2]) / tz;
+    const a = far(cut);
     return [{ p: { ...p, w: a }, i }, { p: { ...p, o: [p.o[0] + tx * a, p.o[1], p.o[2] + tz * a], w: p.w - a }, i }];
   });
   parts.forEach(({ p, i }) => {
     const f = Math.floor((p.o[1] - BASE + 0.1) / FLOOR);
     if (f < 0 || f >= FLOORS) { rest.push(i); return; }
-    const high = f >= SETBACK, { rooms, group } = zones[+high];
+    const high = levelOf(f), { rooms, group } = zones[high];
     const tx = Math.cos(p.r), tz = -Math.sin(p.r), mx = p.o[0] + tx * p.w / 2, mz = p.o[2] + tz * p.w / 2;
+    // Over the step this pane stands outside the curve: it screens the balcony.
+    if (high && Math.abs(mx - 9.06) < 0.1 && mz > 5.6 && mz < 6.8) { screens.push(i); return; }
     // The room lies behind the pane; a pane that looks in turns round.
     // Curved panes stand up to 0.8 m off their room's front, so the test steps in.
     const find = (nx, nz) => { for (const s of [0.1, 0.45, 0.8]) { const j = rooms.findIndex(r => inside(r.rect, mx - nx * s, mz - nz * s)); if (j >= 0) return j; } return -1; };
@@ -186,13 +214,14 @@ export function planTower(panes) {
     const main = k => k < 0 ? -1 : group[k];
     if (main(other) === main(j) && Math.abs(Math.sin(p.r)) > 0.9 && Math.abs(Math.sin(2 * p.r)) > 0.3) { screens.push(i); return; }
     const gap = (k, s) => { const q = rooms[k].rect; return Math.abs(nx * s) > 0.7 ? Math.abs((nx * s > 0 ? q[2] : q[0]) - mx) : Math.abs((nz * s > 0 ? q[3] : q[1]) - mz); };
-    if (other >= 0 && (j < 0 || gap(other, -1) < gap(j, 1) - 0.3)) { j = other; r += Math.PI; nx = -nx; nz = -nz; }
+    // A slanted pane with a room behind it already faces out.
+    if (other >= 0 && (j < 0 || Math.abs(Math.sin(2 * r)) < 0.3 && gap(other, -1) < gap(j, 1) - 0.3)) { j = other; r += Math.PI; nx = -nx; nz = -nz; }
     if (j < 0) { rest.push(i); return; }
     const turn = ((Math.round(r / (Math.PI / 2)) % 4) + 4) % 4, [ax, az] = AXES[turn], q = rooms[j].rect;
     // The pane in the frame of its room's wall: u along it, n out of it.
     const ux = az, uz = -ax, ends = [[p.o[0], p.o[2]], [p.o[0] + tx * p.w, p.o[2] + tz * p.w]].map(([x, z]) => ({ u: x * ux + z * uz, n: x * ax + z * az })).sort((a, b) => a.u - b.u);
     const front = Math.max(q[0] * ax + q[1] * az, q[2] * ax + q[3] * az), u0 = ends[0].u, span = ends[1].u - u0;
-    const key = [turn, u0.toFixed(1), front.toFixed(1), +high].join();
+    const key = [turn, u0.toFixed(1), front.toFixed(1), high].join();
     let c = columns.get(key);
     if (!c) columns.set(key, c = { col0: columns.size, turn, high, span, offs: ends.map(e => e.n - front), x: ux * u0 + ax * front, z: uz * u0 + az * front, quads: [] });
     c.quads.push({ f, y: p.o[1] - BASE, h: p.h, pane: i });
@@ -204,7 +233,7 @@ export function planTower(panes) {
       const [ax, az] = AXES[c.turn];
       return { rotY: c.turn * Math.PI / 2, origin: new Vector3(c.x, 0, c.z), normal: new Vector3(ax, 0, az), tangent: new Vector3(az, 0, -ax), floors: FLOORS, pent: 0, pitch: c.span, col0: c.col0, cols: [{ at: c.span / 2, w: c.span, door: false, kind: 'glass' }] };
     });
-    const { rooms, group } = zones[+(f >= SETBACK)];
+    const { rooms, group } = zones[levelOf(f)];
     planRooms({ out, shell, homes, cols }, /** @type {any} */ (faces), rooms, group, f);
   }
   return { columns: list, screens, rest, plan: Object.assign(out, { shell, homes, seed: 5 }), cols };
