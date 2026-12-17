@@ -29,6 +29,7 @@ import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
 import { pickWindow } from './pick.js';
 import { makeEggs } from './eggs.js';
+import { makeLives } from './lives.js';
 import { makeSky } from './sky.js';
 import { OUTPUT } from '../shared/output.js';
 import { slowTV } from '../shared/slowtv.js';
@@ -361,6 +362,7 @@ function cuts(dt) {
 }
 const heroX = () => HERO.x + CAM.x + field.near[0].cx * Math.cos(field.near[0].group.rotation.y);
 const ui = initPage({ id: ID, bar: {
+  actions: [{ verb: 'lives', key: 'L', onPress: () => { ui.action('lives').pressed = lives.toggle(); poke(); } }],
   settings: [focusRow(), { id: 'busy', label: 'Light changes', hint: 'How often windows turn on and off.', type: 'slider', min: 0, max: 1, step: 0.01, value: LOOK.busy, persist: true, onInput: v => { LOOK.busy = v; life?.busy(v); wake(); } }, { id: 'light', label: 'Window light', type: 'slider', min: 0.1, max: 1.5, step: 0.01, value: 1, persist: true, onInput: v => { GLASS.light = v; glassSync(); dirtyLook = true; wake(); } }],
   quality: true,
   performance: [filmRow(), aaRow()],
@@ -433,7 +435,7 @@ const ui = initPage({ id: ID, bar: {
     mixRow('concert', 'Distant concert'),
   ],
   keys: [['click', 'shutter'], ['hold', 'light'], ['double-click', 'party'], ['drag', 'look'], ['right-drag', 'shift'], ['scroll', 'zoom']],
-  help: [['click', 'Click: shutter'], ['hold', 'Hold: light'], ['double-click', 'Twice: party. Three times: light show'], ['drag', 'Drag: move and turn'], ['right-drag', 'Right-drag: shift the view'], ['shift + drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['arrows', 'Arrows: move and turn'], [matchMedia('(pointer: coarse)').matches ? 'tap' : 'i i', 'Read the article']],
+  help: [['click', 'Click: shutter'], ['hold', 'Hold: light'], ['double-click', 'Twice: party. Three times: light show'], ['drag', 'Drag: move and turn'], ['right-drag', 'Right-drag: shift the view'], ['shift + drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['arrows', 'Arrows: move and turn'], ['L', 'Show names and lives'], [matchMedia('(pointer: coarse)').matches ? 'tap' : 'i i', 'Read the article']],
 } });
 for (const k of Object.keys(LOOK)) if (k !== 'curve') LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 LOOK.curve = Math.max(0, CURVES.indexOf(ui.setting?.('curve')?.value ?? 'aces'));
@@ -454,6 +456,28 @@ FOCUS.on = ui.setting?.('focusOn')?.value ?? 'tower';
 if (!qs.has('dev')) LOOK.hour = 21.8;
 glassSync();
 const introDone = playIntro({ ready: pageReady() });
+
+/* ---------- the lives layer ---------- */
+const lives = makeLives({ stage, reduced, wake: () => wake(), cover: () => ui.cover(), pick: (x, y) => windowAt(x, y), state: (s, f, c) => life.state(s, f, c), bare: (s, f, c) => life.bare(s, f, c), go: lookIn });
+ui.action('lives').pressed = false;
+// Moves the view to one window, and with null back to where it was.
+let lookWas = null;
+function lookIn(at) {
+  endCuts();
+  if (!at) { if (lookWas) { const { px, py, ...cam } = lookWas; Object.assign(CAM, cam); HAND.px = px; HAND.py = py; } lookWas = null; }
+  else {
+    lookWas ??= { y: CAM.y, yaw: CAM.yaw, mm: CAM.mm, px: HAND.px, py: HAND.py };
+    CAM.mm = 620; CAM.y = at.y;
+    CAM.yaw = at.yaw + Math.round((CAM.yaw - at.yaw) / 360) * 360;
+    aim();
+    // The swing's own pan comes off, so the window lands in the middle.
+    const a = CAM.yaw * DEG, arc = Math.abs(CAM.yaw), k = clamp((arc - PAN[1]) / (PAN[2] - PAN[1]), 0, 1), own = Math.sign(CAM.yaw) * Math.sin(Math.min(1, arc / PAN[0]) * Math.PI / 2) * (1 - k * k * (3 - 2 * k)) * CAM.pan * spanOf() * Math.min(1, W / H);
+    HAND.px = (at.x - heroX()) * Math.cos(a) - (at.z - HERO.z) * Math.sin(a) - own; HAND.py = 0;
+  }
+  HAND.home = false;
+  aim();
+  poke();
+}
 
 /* ---------- three ---------- */
 let output = null;
@@ -716,6 +740,7 @@ function resize() {
   field.tier(tierNow());
   sky.u.uClouds.value = tierNow() === 'low' ? 0 : 1;
   if (NOTE.on) noteView();
+  lives.resize();
   aim();
   wake();
 }
@@ -807,6 +832,7 @@ function frame(now) {
   cuts(dt);
   const snap = !shown && (SHOT.now ? ++warm > 1 : ++warm > 6);
   const moving = place(dt, snap);
+  lives.step(dt, { camera, W, H, span: VIEW.span, tower: field.near[0], quiet: NOTE.on || word.classList.contains('on') });
   render();
   if (snap) { shown = true; renderer.domElement.classList.add('on'); }
   watch(raw, lively);
@@ -1011,7 +1037,7 @@ addEventListener('pagehide', () => {
   composer?.dispose();
   renderer?.dispose();
 }, { once: true });
-if (qs.has('qa')) globalThis.__sonder = { get renderer() { return renderer; }, LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, get sky() { return sky; }, relook() { dirtyLook = true; wake(); }, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, get eggs() { return eggs; }, openNote, closeNote, pick: windowAt, get started() { return started; } };
+if (qs.has('qa')) globalThis.__sonder = { get renderer() { return renderer; }, LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, get sky() { return sky; }, relook() { dirtyLook = true; wake(); }, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, get eggs() { return eggs; }, openNote, closeNote, lives, pick: windowAt, get started() { return started; } };
 
 // The output colour space is part of a program's key.
 // Compile for the composer's target, or the first frame compiles again.

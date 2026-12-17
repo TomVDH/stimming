@@ -9,6 +9,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
+<link rel="stylesheet" href="../shared/type.css">
 <!-- Staged loading: the importmap comes first, then every module downloads in parallel. -->
 <script type="importmap">
 {
@@ -69,9 +70,35 @@
 .stage--sonder .cat-art :is(.a-label, .a-type) { display: none; }
 .note-row { cursor: pointer; }
 .note-row:is(:hover, :focus-visible) > :last-child { outline: none; text-decoration: underline; text-underline-offset: 4px; }
+/* Names and lives: labels by the windows, and one card close up. */
+.lives { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.lives-list { margin: 0; padding: 0; list-style: none; }
+.lives-label, .lives-card { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.9s ease; }
+.lives :is(.lives-label, .lives-card).on { opacity: 1; }
+.lives-label { width: max-content; max-width: 210px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-shadow: inherit; cursor: pointer; }
+.lives-label.on { pointer-events: auto; }
+.lives-label[data-side="left"] { text-align: right; }
+.lives-label > * { display: block; text-wrap: balance; }
+/* A soft shade holds the words over lit windows. */
+.lives :is(.lives-label, .lives-card)::before { content: ""; position: absolute; inset: -10px -14px; z-index: -1; border-radius: 24px; background: oklch(0.1 0.02 250 / 0.66); filter: blur(14px); }
+/* Far off the words are small and stand in columns, each with a line to its window. */
+.lives[data-view="far"] .lives-label { max-width: 170px; font-size: 0.88em; }
+.lives .lives-label.on.is-dark { opacity: 0.62; }
+.lives-lead { position: absolute; left: 0; top: 0; height: 1px; background: var(--fg); opacity: 0; transform-origin: 0 50%; transition: opacity 0.9s ease; }
+.lives-lead.on { opacity: 0.38; }
+.lives-lead[hidden] { display: none; }
+.lives :is(button, .lives-card):focus-visible { outline: none; }
+.lives :is(button, .lives-card):focus-visible > :first-child, .lives-back:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.lives-card { width: min(300px, calc(100% - 32px)); }
+.lives-line { font: 400 1em/1.4 var(--sans); text-wrap: balance; }
+.lives .lives-card .lives-line { margin-top: 4px; }
+.lives .lives-people { margin-top: 16px; }
+.lives .lives-people dd { margin: 2px 0 12px; }
+.lives-back { padding: 8px 0; border: 0; background: none; text-shadow: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.lives-card.on .lives-back { pointer-events: auto; }
 /* A narrow screen has no room beside the tower. */
 @media (max-width: 640px) { .word { left: 50%; top: 16%; transform: translate(-50%, -50%); } }
-@media (prefers-reduced-motion: reduce) { .stage--sonder canvas { transition: none; } .word.on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .stage--sonder canvas, .lives-label, .lives-card, .lives-lead { transition: none; } .word.on { animation: none; } }
 </style>
 </head>
 <body>

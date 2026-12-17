@@ -41,6 +41,9 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 - Through a corner room the real city shows: the glass leaves a hole where a ray crosses both windows (Tom, 2026-12-17).
 - The sky garden is parked (`SKY_GARDEN = false` in `shared/megacity/vancouver.js`). Do not bring it back without Tom.
 - The toy has a 15 MB size limit (Tom, 2026-12-17; about 3.8 MB now: sound 2.5 MB, scripts 0.3 MB, Megacity modules 0.6 MB, TV loops 0.45 MB).
+- A home's people come from its number and its tower's seed, so they are the same from every side and on every light change. A story holds for lit and dark: it has one line for each.
+- The lives labels change their alignment with the zoom (Tom, 2026-12-17: "more displayed and aligned differently depending on zoom levels always"). Far: columns beside the tower, with a line to each window. Middle: under or level with the window. Close: a caption for each home in view, and a card for the one in the middle.
+- A story states plain facts about an ordinary life. No jokes, reassurance, brand names or real people. Avoid he and she: names do not carry a gender.
 - Check in the Browser pane only. Agents never launch Playwright or headless capture.
 
 ## Direction
@@ -61,7 +64,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | None |
+| Actions | Lives (`L`): names and lives beside the windows, off by default |
 | Slider | Light changes: how often windows turn on and off. Window light |
 | How to play | "Tap a window to work its shutters." |
 | Settings | Focus (tower, neighbour, far towers, city, point), Light changes, Window light, then Quality and Reset |
@@ -75,7 +78,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Focus | Tower by default, not stored between visits; it reads the face at the middle of the picture five times a second |
 | Drag | Moves and turns the view; right-drag shifts it, the picture following the hand; Shift-drag sends a wave of lights; in slow TV a drag of about 550 px takes the view |
 | Nudge | One line, with the hold glyph: "Long press on an apartment to turn the lights on" (`toys.json`) |
-| Keys | Up and Down move one floor, Page keys ten, Home and End to the ends, Left and Right turn 5 degrees, `I` twice opens the article |
+| Keys | Up and Down move one floor, Page keys ten, Home and End to the ends, Left and Right turn 5 degrees, `I` twice opens the article, `L` shows names and lives |
 | Wheel, pinch, tilt | Scroll or pinch zooms |
 
 ## Renderer and libraries
@@ -123,6 +126,8 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 | `main.js` | 951 | Controls, camera, look, loop, load, slow-frame rungs |
 | `field.js` | 457 | Near towers, far field in 16 frustum slices, culling, `inView` |
 | `life.js` | 439 | Window lights, dimmer, blinds, near and mid clocks |
+| `lives.js` | 404 | The lives layer: households, labels by zoom, the card |
+| `lives-text.js` | 176 | First names and the stories |
 | `shots.js` | 153 | Slow-TV cuts and rare rooms |
 | `precip.js` | 142 | Rain and snow |
 | `sound.js`, `sound/` | 91 | Five ambience loops, concert on demand |
@@ -192,7 +197,7 @@ Dev values persist through `devrows`.
 
 ## Tests and QA
 
-- `tests/sonder-life.test.mjs`, `sonder-pick.test.mjs`, `sonder-plans.test.mjs`, `sonder-sound.test.mjs`, `sonder-units.test.mjs`, `rooms.test.mjs`, `vancouver.test.mjs`.
+- `tests/sonder-life.test.mjs`, `sonder-lives.test.mjs`, `sonder-pick.test.mjs`, `sonder-plans.test.mjs`, `sonder-sound.test.mjs`, `sonder-units.test.mjs`, `rooms.test.mjs`, `vancouver.test.mjs`.
 - Run `node --test tests/sonder*.mjs tests/rooms*.mjs tests/vancouver.test.mjs` after each change.
 - Check `?dev` and `?bench` in the Browser pane.
 
