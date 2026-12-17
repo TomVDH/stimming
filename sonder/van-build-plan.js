@@ -1,5 +1,5 @@
 // @ts-check
-// The floor plan of the borrowed tower: seven flats round a lift core.
+// The floor plan of the borrowed tower: six flats round a lift core.
 // Every wall that meets the glass stands between two windows of the model.
 import { Vector3 } from 'three';
 import { planRooms } from '../shared/megacity/vancouver.js';
@@ -9,57 +9,122 @@ export const FLOOR = 2.8341, BASE = 3.63, FLOORS = 34, SETBACK = 30;
 
 // Rooms are [name, x0, z0, x1, z1] in metres, x east and z south.
 // 'cont' is a second part of the room before it.
-export const CORE = [-1.2, -4.2, 4.8, 1.0];
-export const CORRIDOR = [[-2.6, -5.6, 6.2, -4.2], [-2.6, 1.0, 6.2, 2.4], [-2.6, -4.2, -1.2, 1.0], [4.8, -4.2, 6.2, 1.0]];
+export const CORE = [-1.6, -4.4, 6.29, 0];
+export const CORRIDOR = [[-3.1, -5.9, -1.6, 1.5], [-1.6, -5.9, 6.29, -4.4], [-1.6, 0, 6.29, 1.5]];
+// Garbage, power and water, with a door on the corridor.
+export const SERVICE = [3.82, 1.5, 6.29, 4.9];
+// The rules come from a real floor of the same shape: Ethos, Burnaby, floors 11 to 33.
+// The kitchen keeps a wall at the inner end; then the table, the sofa, the glass.
+// Bedrooms open off the living room or a short hall; baths stand by the entry.
+// `kit` is the kitchen's wall. ENS is a bath that opens from its bedroom.
 export const FLATS = [
-  // South west: the corner living room, two bedrooms.
-  { name: 'A', rooms: [
+  // South west: the corner living room, the bedroom in the west bay, a den.
+  { name: 'A', kit: [-4.22, 5.65, -4.22, 8.65], rooms: [
     ['LIV', -9.54, 5.5, -4.22, 9.87], ['cont', -6.92, 9.87, -4.22, 11.16],
-    ['BED', -11.62, -0.5, -8.2, 5.5], ['BA', -8.2, -0.5, -6.0, 2.4], ['W/D', -6.0, -0.5, -4.4, 2.4], ['ENT', -4.4, -0.5, -2.6, 2.4],
-    ['KIT', -8.2, 2.4, -4.22, 5.5], ['HAL', -4.22, 2.4, -1.24, 4.2], ['BA', -4.22, 4.2, -1.24, 6.4], ['BED', -4.22, 6.4, -1.24, 10.95],
+    ['ENT', -5.2, -0.5, -3.1, 1.6], ['HAL', -5.6, 1.6, -4.22, 5.5], ['BA', -8.2, -0.5, -5.2, 1.6],
+    ['BED', -11.62, -0.5, -8.2, 5.5], ['CL', -8.2, 1.6, -6.6, 3.2], ['ENS', -8.2, 3.2, -5.6, 5.5], ['W/D', -6.6, 1.6, -5.6, 3.2],
+    ['DEN', -4.22, 1.6, -1.24, 3.5],
   ] },
-  // South: the living room opens on the recessed balcony.
-  { name: 'B', rooms: [
-    ['LIV', -1.24, 4.3, 3.82, 9.5], ['ENT', -1.24, 2.4, 0.6, 4.3], ['BA', 0.6, 2.4, 3.0, 4.3], ['W/D', 3.0, 2.4, 3.82, 4.3],
-    ['BED', 3.82, 4.5, 6.29, 8.85], ['CL', 3.82, 2.4, 6.29, 4.5],
+  // South: one living room and kitchen takes the whole curve and its balcony (Tom, 2026-12-17).
+  { name: 'B', kit: [3.05, 4.9, 6.2, 4.9], rooms: [
+    ['LIV', -1.24, 4.9, 6.29, 9.1], ['cont', 6.29, 5.67, 9.06, 7.9],
+    ['ENT', -1.24, 1.5, 0.6, 4.9], ['BA', 0.6, 1.5, 3.82, 3.3], ['W/D', 0.6, 3.3, 1.7, 4.9], ['DEN', 1.7, 3.3, 3.82, 4.9],
+    ['BED', -4.22, 5.6, -1.24, 10.95], ['ENS', -4.22, 3.5, -2.4, 5.6], ['CL', -2.4, 3.5, -1.24, 5.6],
   ] },
-  // South east: the corner living room and its balcony.
-  { name: 'C', rooms: [
-    ['LIV', 9.06, 2.3, 14.82, 5.67], ['cont', 11.42, 5.67, 14.82, 6.77],
-    ['ENT', 6.2, 1.0, 9.06, 2.4], ['BA', 6.29, 2.4, 9.06, 4.2], ['BED', 6.29, 4.2, 9.06, 7.6],
+  // South east: one long living room out to the corner and its balcony, two bedrooms to the east.
+  { name: 'C', kit: [6.29, 2.4, 6.29, 5.6], rooms: [
+    ['LIV', 6.29, 2.3, 14.82, 5.67], ['cont', 11.42, 5.67, 14.82, 6.77],
+    ['ENT', 6.29, 0, 9.06, 2.3], ['HAL', 7.96, -4.0, 9.06, 0], ['BA', 6.29, -2.0, 7.96, 0], ['W/D', 6.29, -4.0, 7.96, -2.0],
+    ['BED', 9.06, -0.71, 13.05, 2.3], ['BED', 9.06, -4.0, 13.05, -0.71],
   ] },
-  // East: a studio.
-  { name: 'D', rooms: [['LIV', 9.06, -4.0, 13.05, 2.0], ['ENT', 6.2, -4.0, 9.06, -2.2], ['BA', 6.2, -2.2, 9.06, 0.0], ['W/D', 6.2, 0.0, 9.06, 1.0]] },
   // North east: the corner living room between two bedrooms.
-  { name: 'E', rooms: [
-    ['LIV', 7.06, -10.6, 13.53, -7.24], ['BED', 3.9, -10.6, 7.06, -7.24], ['BED', 9.9, -7.24, 13.53, -4.0],
-    ['ENT', 6.2, -7.24, 8.0, -4.0], ['BA', 8.0, -7.24, 9.9, -4.0], ['BA', 3.9, -7.24, 6.2, -5.6],
+  { name: 'D', kit: [7.06, -10.5, 7.06, -7.5], rooms: [
+    ['LIV', 7.06, -10.6, 13.53, -7.2], ['ENT', 6.29, -7.2, 8.0, -4.0], ['BED', 4.05, -10.6, 7.06, -7.2], ['BA', 4.05, -7.2, 6.29, -5.9],
+    ['BED', 9.9, -7.2, 13.53, -4.0], ['ENS', 8.0, -7.2, 9.9, -4.0],
   ] },
   // North: the living room fills the bay.
-  { name: 'F', rooms: [
-    ['LIV', -5.0, -12.62, 1.22, -7.6], ['BED', 1.22, -10.8, 3.9, -7.24], ['ENT', -0.4, -7.6, 1.22, -5.6], ['BA', -2.9, -7.6, -0.4, -5.6],
-    ['W/D', -5.0, -7.6, -2.9, -5.6], ['CL', 1.22, -7.24, 3.9, -5.6],
+  { name: 'E', kit: [-3.5, -8.0, -0.6, -8.0], rooms: [
+    ['LIV', -5.0, -12.62, 1.22, -8.0], ['ENT', -0.5, -8.0, 1.22, -5.9], ['BA', -2.9, -8.0, -0.5, -5.9], ['DEN', -5.0, -8.0, -2.9, -5.9],
+    ['BED', 1.22, -10.8, 4.05, -7.2], ['W/D', 1.22, -7.2, 2.2, -5.9], ['CL', 2.2, -7.2, 4.05, -5.9],
   ] },
   // North west: the corner living room and its balcony.
-  { name: 'G', rooms: [
-    ['LIV', -9.32, -10.66, -5.0, -4.1], ['BED', -9.32, -4.1, -5.6, -0.5], ['ENT', -5.0, -5.6, -2.6, -4.1],
-    ['BA', -5.6, -4.1, -2.6, -2.2], ['W/D', -5.6, -2.2, -2.6, -0.5],
+  { name: 'F', kit: [-5.0, -9.3, -5.0, -6.1], rooms: [
+    ['LIV', -9.32, -10.66, -5.0, -4.1], ['ENT', -5.0, -5.9, -3.1, -4.1], ['BED', -9.32, -4.1, -5.6, -0.5],
+    ['BA', -5.6, -4.1, -4.1, -1.7], ['W/D', -4.1, -4.1, -3.1, -1.7], ['CL', -5.6, -1.7, -3.1, -0.5],
   ] },
 ];
+// One wide pane lights two bedrooms: it parts at the wall between them.
+const PARTS = [{ x: 13.03, z: -0.71 }];
+
+/** The wall that two rooms share, as a segment. */
+export function sharedWall(a, b) {
+  const x0 = Math.max(a[0], b[0]), x1 = Math.min(a[2], b[2]), z0 = Math.max(a[1], b[1]), z1 = Math.min(a[3], b[3]), u = x1 - x0, v = z1 - z0;
+  if (Math.min(u, v) < -0.02 || Math.min(u, v) > 0.02) return { length: 0, seg: [0, 0, 0, 0], along: 'x' };
+  return u > v ? { length: u, seg: [x0, z0, x1, z0], along: 'x' } : { length: v, seg: [x0, z0, x0, z1], along: 'z' };
+}
+
+// What a room may open from, best first. No main room opens from a bedroom or a bath.
+const FROM = {
+  LIV: ['ENT', 'HAL'], HAL: ['ENT', 'LIV'], BED: ['HAL', 'ENT', 'LIV'], DEN: ['HAL', 'LIV'],
+  BA: ['ENT', 'HAL'], ENS: ['BED'], 'W/D': ['ENT', 'HAL'], CL: ['BED', 'ENT', 'HAL'],
+};
+/**
+ * The way through a flat from its front door: one door for each room.
+ * @param {{ rooms: any[], kit?: number[] }} flat
+ * @returns {{ room: number, from: number, seg: number[], along: string, open: boolean }[]} `from` is -1 for the corridor; `seg` is the doorway.
+ */
+export function doorsOf(flat) {
+  const list = flat.rooms.map((r, i) => ({ i, name: r[0], q: r.slice(1) })), doors = [], done = new Set();
+  const entry = list.find(r => r.name === 'ENT'), k = flat.kit;
+  let home = [0, 0];
+  // The doorway takes the end of the wall nearest the front door, clear of the kitchen.
+  const place = (w, open) => {
+    const i = w.along === 'x' ? 0 : 1, cross = w.seg[1 - i];
+    let lo = w.seg[i] + 0.1, hi = w.seg[i + 2] - 0.1;
+    if (k && Math.abs(k[1 - i] - cross) < 0.02 && Math.abs(k[3 - i] - cross) < 0.02) { if (k[i] - lo > hi - k[i + 2]) hi = Math.min(hi, k[i] - 0.1); else lo = Math.max(lo, k[i + 2] + 0.1); }
+    const size = Math.min(hi - lo, open ? 1.8 : 0.85), a = Math.abs(lo - home[i]) < Math.abs(hi - home[i]) ? lo : hi - size;
+    return i ? [cross, a, cross, a + size] : [a, cross, a + size, cross];
+  };
+  const front = CORRIDOR.map(c => sharedWall(entry.q, c)).sort((a, b) => b.length - a.length)[0];
+  if (front.length >= 0.9) {
+    const m = front.seg, c = [(m[0] + m[2]) / 2, (m[1] + m[3]) / 2], x = front.along === 'x';
+    doors.push({ room: entry.i, from: -1, seg: x ? [c[0] - 0.45, c[1], c[0] + 0.45, c[1]] : [c[0], c[1] - 0.45, c[0], c[1] + 0.45], along: front.along, open: false });
+    home = c;
+    done.add(entry.i);
+  }
+  for (let more = true; more;) {
+    more = false;
+    for (const r of list) if (!done.has(r.i) && r.name !== 'cont') {
+      const ways = list.filter(o => done.has(o.i) && FROM[r.name].includes(o.name)).map(o => ({ o, w: sharedWall(r.q, o.q) })).filter(x => x.w.length >= 0.75)
+        .sort((a, b) => FROM[r.name].indexOf(a.o.name) - FROM[r.name].indexOf(b.o.name));
+      if (!ways.length) continue;
+      const { o, w } = ways[0], open = ['LIV', 'HAL'].includes(r.name), seg = place(w, open);
+      if (Math.max(seg[2] - seg[0], seg[3] - seg[1]) < 0.55) continue;
+      doors.push({ room: r.i, from: o.i, seg, along: w.along, open });
+      done.add(r.i);
+      more = true;
+    }
+  }
+  return doors;
+}
 
 /** The flats as the planner reads them. @param {boolean} high The top floors step back on the south side. */
 export function flatRooms(high) {
   const rooms = [], group = [];
   for (const flat of FLATS) {
-    const suite = { name: flat.name };
+    const suite = { name: flat.name }, doors = doorsOf(flat);
+    let at = -1;
     for (const [name, x0, z0, x1, z1] of /** @type {any[]} */ (flat.rooms)) {
-      const cont = name === 'cont', south = z1 > 7.5;
+      at++;
+      const cont = name === 'cont', south = z1 > 7.3;
       // The step takes the south bay of flat A and 1.29 m of the curved front.
       if (high && cont && z0 > 9) continue;
       const own = flat.name === 'A' && name === 'LIV';
       const back = high && south && !own ? z1 - 1.29 : z1;
       group.push(cont ? rooms.length - 1 : rooms.length);
-      rooms.push({ suite, name: cont ? rooms[rooms.length - 1].name : name, cont, open: name === 'LIV', rect: [x0, z0, x1, back] });
+      // The planner knows an ensuite as a bath.
+      const ways = doors.filter(d => d.from >= 0 && (d.room === at || d.from === at)).map(d => ({ seg: d.seg, open: d.open, behind: flat.rooms[d.room === at ? d.from : d.room][0].replace('ENS', 'BA') }));
+      rooms.push({ suite, name: cont ? 'LIV' : name === 'ENS' ? 'BA' : name, cont, open: false, rect: [x0, z0, x1, back], ...(cont ? {} : { fit: { ways, kit: name === 'LIV' ? flat.kit : null } }) });
     }
   }
   return { rooms, group };
@@ -78,7 +143,13 @@ export function planTower(panes) {
   /** @type {Map<string, any>} */
   const columns = new Map();
   const screens = [], rest = [];
-  panes.forEach((p, i) => {
+  const parts = panes.flatMap((p, i) => {
+    const tx = Math.cos(p.r), tz = -Math.sin(p.r), cut = PARTS.find(c => Math.abs(p.o[0] - c.x) < 0.1 && Math.abs(tz) > 0.99 && (c.z - p.o[2]) / tz > 0.5 && (c.z - p.o[2]) / tz < p.w - 0.5);
+    if (!cut) return [{ p, i }];
+    const a = (cut.z - p.o[2]) / tz;
+    return [{ p: { ...p, w: a }, i }, { p: { ...p, o: [p.o[0] + tx * a, p.o[1], p.o[2] + tz * a], w: p.w - a }, i }];
+  });
+  parts.forEach(({ p, i }) => {
     const f = Math.floor((p.o[1] - BASE + 0.1) / FLOOR);
     if (f < 0 || f >= FLOORS) { rest.push(i); return; }
     const high = f >= SETBACK, { rooms, group } = zones[+high];
@@ -88,9 +159,9 @@ export function planTower(panes) {
     const find = (nx, nz) => { for (const s of [0.1, 0.45, 0.8]) { const j = rooms.findIndex(r => inside(r.rect, mx - nx * s, mz - nz * s)); if (j >= 0) return j; } return -1; };
     let r = p.r, nx = Math.sin(r), nz = Math.cos(r), j = find(nx, nz);
     const other = find(-nx, -nz);
-    // A pane with one room on both sides screens the balcony.
+    // A slanted pane with the same on both sides screens the balcony.
     const main = k => k < 0 ? -1 : group[k];
-    if (j >= 0 && main(other) === main(j) && Math.abs(Math.sin(p.r)) > 0.9 && Math.abs(Math.sin(2 * p.r)) > 0.3) { screens.push(i); return; }
+    if (main(other) === main(j) && Math.abs(Math.sin(p.r)) > 0.9 && Math.abs(Math.sin(2 * p.r)) > 0.3) { screens.push(i); return; }
     const gap = (k, s) => { const q = rooms[k].rect; return Math.abs(nx * s) > 0.7 ? Math.abs((nx * s > 0 ? q[2] : q[0]) - mx) : Math.abs((nz * s > 0 ? q[3] : q[1]) - mz); };
     if (other >= 0 && (j < 0 || gap(other, -1) < gap(j, 1) - 0.3)) { j = other; r += Math.PI; nx = -nx; nz = -nz; }
     if (j < 0) { rest.push(i); return; }

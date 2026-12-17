@@ -1053,6 +1053,13 @@ vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
       alb = mix(alb, rmMat(0.0, rmHash(vec2(c, seed + 5.0))) * 0.75, step(0.72, y) * step(y, 1.7) * step(0.15, fract((abs(n.x) > 0.5 ? h.z : h.x) / 0.11)));
       alb = mix(alb, vec3(0.72, 0.68, 0.6), step(1.76, y) * step(y, 1.81));
     }
+  } else if (rmBkUse > 4.5) {
+    // A small room: a bed's end or a desk against the far wall.
+    if (n.z > 0.5) {
+      alb = mix(alb, rmMat(0.0, rmHash(vec2(seed, 87.0))) * 0.8, rmBox(vec2(x, y), vec2(-0.8, 0.0), vec2(0.8, 0.95)));
+      alb = mix(alb, vec3(0.8, 0.78, 0.74), rmBox(vec2(x, y), vec2(-0.7, 0.45), vec2(0.7, 0.68)));
+      alb = mix(alb, rmMat(0.0, rmHash(vec2(seed, 88.0))), rmBox(vec2(x, y), vec2(-0.35, 1.3), vec2(0.35, 1.8)));
+    }
   } else if (n.z > 0.5 && kitchen) {
     // Units, a counter, tiles with a strip light, wall cupboards, an oven.
     vec3 unit = rmHash(vec2(seed, 83.0)) < 0.5 ? vec3(0.66, 0.65, 0.62) : vec3(0.13, 0.17, 0.2);
@@ -1083,6 +1090,19 @@ vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
   // An unlit hall takes only what spills through the doorway.
   vec3 spill = tint * on * 0.3 * exp((h.z - rmZ0) * 0.9) + vec3(0.008, 0.009, 0.012);
   return (alb * (lamp * k * lit + spill) + glow) * mix(0.25, 1.0, max(on, lit * 0.9));
+}
+// The doorway of the plan at a point on a wall: start, end, state, what is behind.
+// The wall's own axis runs along x on the back wall and from the glass on a side wall.
+vec4 rmWay(vec3 q, vec3 n, float edge) {
+  vec4 all = rmRec(${REC - 2});
+  float side = n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : 2.0, u = side > 1.5 ? q.x : -q.z;
+  for (int i = 0; i < 4; i++) {
+    float c = all[i] - 1.0;
+    if (c < 0.0 || mod(c, 3.0) != side) continue;
+    float a = mod(floor(c / 48.0), 512.0) * 0.05, b = a + floor(c / 24576.0) * 0.15;
+    if (u > a - edge && u < b + edge) return vec4(a, b, 1.0 + mod(floor(c / 3.0), 2.0), mod(floor(c / 6.0), 8.0));
+  }
+  return vec4(0.0);
 }
 // A white skirting board with a dark line on top.
 vec3 rmSkirt(vec3 wall, float y) { return mix(wall, vec3(0.76, 0.75, 0.72), step(y, 0.11)) * (1.0 - 0.4 * step(abs(y - 0.115), 0.006)); }
@@ -1541,7 +1561,8 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   float tone = floor(rmKey(3.1) * 5.0), fab = rmHash(vec2(seed, 15.5));
   vec3 paint = tone < 1.0 ? vec3(0.62, 0.55, 0.45) : tone < 2.0 ? vec3(0.5, 0.54, 0.47) : tone < 3.0 ? vec3(0.47, 0.5, 0.55) : tone < 4.0 ? vec3(0.72, 0.7, 0.66) : vec3(0.58, 0.48, 0.46);
   vec3 alb, glow = vec3(0.0);
-  float ao, thru = 0.0;
+  float ao, thru = 0.0, thruW = 0.0;
+  vec4 way = vec4(0.0);
   float on = level;
   bool street = rmUse < 0.5 || rmUse > 5.5;
   // The programme's light: the mean colour of its picture.
@@ -1737,6 +1758,22 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       alb = rmSkirt(paint * 0.92, q.y - floorY);
       ao = (abs(n.x) > 0.5 ? rmAo(q.zy, wlo.zy, whi.zy) : rmAo(q.xy, wlo.xy, whi.xy)) * touch;
     }
+    // The plan's other doorways, on any wall of the main part.
+    if (!street && !atWing && mf < -0.5 && abs(n.y) < 0.5 && n.z > -0.5) {
+      way = rmWay(q, n, 0.08);
+      if (way.z > 0.5) {
+        vec2 wp = vec2(abs(n.z) > 0.5 ? q.x : -q.z, q.y);
+        float in0 = rmBox(wp, vec2(way.x, floorY), vec2(way.y, floorY + 2.05));
+        alb = mix(alb, vec3(0.76, 0.75, 0.72), rmBox(wp, vec2(way.x - 0.08, floorY), vec2(way.y + 0.08, floorY + 2.13)));
+        if (way.z > 1.5) thruW = in0;
+        else {
+          vec2 dp = vec2(abs(wp.x - (way.x + way.y) * 0.5), q.y - floorY);
+          float panel = max(rmBox(dp, vec2(0.0, 0.2), vec2(0.28, 0.9)), rmBox(dp, vec2(0.0, 1.05), vec2(0.28, 1.85)));
+          alb = mix(alb, vec3(0.6, 0.59, 0.56) * (1.0 - 0.14 * panel), in0);
+          alb = mix(alb, vec3(0.8, 0.6, 0.25), rmBox(wp, vec2(way.x + 0.06, floorY + 0.98), vec2(way.x + 0.17, floorY + 1.02)));
+        }
+      }
+    }
     vec3 light = tint * rmFixLight(q, n, fix, L, cx, hw, ceilY, depth);
     // A large room's second light, flush in the ceiling.
     vec4 sp = street ? vec4(0.0) : rmRec(${REC - 1});
@@ -1784,6 +1821,16 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       else if (mf < -0.5 && n.y < -0.5) { vec2 cp = abs(fract(q.xz / vec2(2.4, 2.2)) - 0.5); c += tint * on * 1.5 * step(cp.x, 0.26) * step(cp.y, 0.07); }
     }
     if (thru > 0.5 && mf < -0.5) c = rmBehind(q, d, seed, tint, on);
+    if (thruW > 0.5) {
+      // The wall turns to face front, so one function draws every doorway.
+      vec3 keep = rmDr;
+      float z0 = rmZ0, use0 = rmBkUse, s = n.x > 0.5 ? 1.0 : -1.0;
+      bool rear = n.z > 0.5;
+      rmDr = vec3(way.xy, 2.0); rmBkUse = way.w;
+      rmZ0 = rear ? q.z : q.x * s;
+      c = rmBehind(rear ? q : vec3(-q.z, q.y, q.x * s), rear ? d : vec3(-d.z, d.y, d.x * s), seed + way.x, tint, on);
+      rmDr = keep; rmZ0 = z0; rmBkUse = use0;
+    }
     // A wall on the building's edge is the next face's glass: the night shows.
     // A solid bay stays a wall.
     vec2 side = q.x < cx ? gL : gR;
@@ -2181,7 +2228,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-59';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-60';
 }
 
 /**

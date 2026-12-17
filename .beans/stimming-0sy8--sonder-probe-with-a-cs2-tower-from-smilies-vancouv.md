@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-17T21:40:23Z
+updated_at: 2026-12-17T22:08:03Z
 parent: stimming-msj1
 ---
 
@@ -30,3 +30,14 @@ Open: one corner pane shows a white strip; rooms on faceted bends use each pane'
 - [ ] Balcony furniture
 - [ ] Written approval from Smilies, CREDITS.md and the credits page
 - [ ] Place the tower in Sonder
+
+## Floor plan, second version (2026-12-17)
+
+Six flats replace the seven. Reference: the published floor plate of Ethos Metrotown, Burnaby, floors 11 to 33 (mikestewart.ca/presale/ethos-metrotown-presale-condos). It has the same stepped outline.
+Tom: one living room and kitchen on the whole south curve; kitchens must not split the room; interior doors must make sense.
+
+- [x] Each flat walks from its front door to every room; no main room opens from a bedroom or a bath
+- [x] The plan sets the kitchen's wall and every doorway; the room shader draws doors on all three walls
+- [x] Every living room has a kitchen, a table and a sofa (tested)
+- [ ] The top four floors: the south flat has no table or sofa behind the step
+- [ ] The sliding balcony doors do not read as doors yet

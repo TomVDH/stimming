@@ -42,6 +42,7 @@ export const GROUPS = [
     [87, 'Study desk', { at: 'wall' }], [88, 'Computer desk', { at: 'wall' }],
     [79, 'Kitchen wall, wood', { at: 'back' }], [80, 'Kitchen wall, white', { at: 'back' }],
     [81, 'Kitchen island, wood', { at: 'back' }], [82, 'Kitchen island, white', { at: 'back' }],
+    [93, 'Kitchen, left wall, wood'], [94, 'Kitchen, left wall, white'], [95, 'Kitchen, right wall, wood'], [96, 'Kitchen, right wall, white'],
   ]) },
   { key: 'small', name: 'Corners, bedside and table tops', items: sets(BOX, [
     [0, 'Small potted plant', { note: 'Window corner' }], [1, 'Potted plant', { note: 'Window corner' }], [2, 'Tall potted plant', { note: 'Window corner' }],
