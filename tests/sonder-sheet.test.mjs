@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { ROOM_FS } from '../shared/megacity/near/rooms.js';
 import { SETS } from '../shared/megacity/near/sets.js';
 import { FOLK } from '../shared/megacity/near/folk.js';
+import { ART_N, FRAMES, PRINTS } from '../shared/megacity/near/art.js';
 import { GROUPS } from '../sonder/sheet-items.js';
 import { patchRoom, patchTower } from '../sonder/sheet-patch.js';
 
@@ -27,3 +28,10 @@ test('every balcony prop and string light has a cell', () => {
 });
 
 test('no two items share an id', () => assert.equal(new Set(items.map(i => i.id)).size, items.length));
+
+test('every picture and every frame has a cell, and each still exists', () => {
+  assert.ok(ART_N >= 25);
+  assert.equal(items.filter(i => i.id.startsWith('picture ')).length, ART_N);
+  assert.equal(items.filter(i => i.id.startsWith('frame ')).length, FRAMES.length);
+  for (const id of PRINTS) assert.ok(existsSync(new URL(`../shared/stills/${id}.webp`, import.meta.url)), id);
+});

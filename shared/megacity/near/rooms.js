@@ -5,6 +5,7 @@
 // A tower takes one slot: its faces lie side by side, floors run up.
 import { CubeTexture, DataTexture, RGBAFormat, UnsignedByteType, FloatType, NearestFilter, LinearMipmapLinearFilter, Vector3 } from 'three';
 import { FOLK_GLSL } from './folk.js';
+import { ART_GLSL, artU, drawArt } from './art.js';
 import { makeSets, SET_MAX } from './sets.js';
 import { makeLayouts, layRoom, MAX_BOXES, MAX_BALLS, MAX_ITEMS, REC, REC_ROW } from './layout.js';
 
@@ -57,6 +58,8 @@ export const KIND = Object.freeze({ dark: 0, warm: 1, cool: 2, tv: 3 });
  * @param {number} [size]
  */
 export function makeRoomBook(size = 512) {
+  // The pictures wait, so the first frame does not.
+  if (typeof document !== 'undefined') setTimeout(drawArt, 200);
   const data = new Uint8Array(size * size * 4);
   const texture = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
   // Near rooms read texels; far towers read the mips for an average.
@@ -525,6 +528,7 @@ float rmShade;
 float rmSkip = 0.0;
 // One pixel in metres at the glass: a long lens keeps edges sharp.
 float rmPx;
+${ART_GLSL}
 // The fixtures in three dimensions: the ray starts at o, measured from the lamp.
 // An upright tube of radius r: the near and the far hit; x is above y when it misses.
 vec2 rmTube(vec3 o, vec3 d, float r) {
@@ -1719,33 +1723,8 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
         alb = fy < 0.12 ? rmSkirt(paint, fy) : alb;
       }
       // The back wall: a doorway to the hall, and a framed picture.
-      float pside = rmHash(vec2(seed, 2.2)) < 0.5 ? -1.0 : 1.0, pcx = art4.y;
       // Wall art: one picture, three in a row, a grid, a large canvas or a round mirror.
-      float art = art4.x, has = step(0.0, art4.x);
-      vec2 aq = q.xy - vec2(pcx, floorY + 1.55), ai = vec2(0.0), phw = vec2(0.22, 0.2) + vec2(0.3, 0.16) * clamp((art - 0.66) / 0.24, 0.0, 1.0);
-      if (art < 0.2) { ai.x = clamp(floor(aq.x / 0.5 + 0.5), -1.0, 1.0); aq.x -= ai.x * 0.5; phw = vec2(0.21, 0.32); }
-      else if (art < 0.36) { ai = clamp(floor(aq / 0.4 + 0.5), vec2(-1.0, 0.0), vec2(1.0)); aq -= ai * 0.4; phw = vec2(0.15); }
-      else if (art < 0.48) phw = vec2(0.72, 0.48);
-      else if (art < 0.58) phw = vec2(0.15, 0.4);
-      else if (art < 0.66) phw = vec2(0.85, 0.17);
-      float ah = rmHash(ai + vec2(seed, 12.0)), pic = art > 0.9 ? rmDisc(aq, vec2(0.0), 0.36) * has : rmBox(aq, -phw, phw) * has;
-      float mount = art > 0.9 ? pic * (1.0 - rmDisc(aq, vec2(0.0), 0.33)) : pic * (1.0 - rmBox(aq, -phw + 0.035, phw - 0.035));
-      vec3 inkA = rmMat(0.0, ah), inkB = rmMat(0.0, fract(ah * 7.3 + 0.3)) * 1.4 + 0.12;
-      vec2 an = aq / phw;
-      // A sun over hills, colour bands, or overlapping discs.
-      // Eight styles; a row of frames takes a different one each.
-      float st = floor(fract(rmKey(12.4) + ai.x * 0.31 + ai.y * 0.17) * 8.0);
-      vec3 paintIn = st > 6.5 ? mix(inkB, inkA, rmDisc(vec2(an.x * 1.6, an.y - 0.1), vec2(0.0), 0.5))
-        : st > 5.5 ? mix(inkB, inkA, step(length(fract(an * 2.5) - 0.5), 0.28))
-        : st > 4.5 ? mix(inkB, vec3(0.8, 0.55, 0.4), max(rmDisc(an, vec2(0.0, 0.1), 0.45), rmBox(an, vec2(-0.45, -0.7), vec2(0.45, 0.1))))
-        : st > 3.5 ? mix(inkA, inkB, step(0.5, fract(an.x * 2.5 + ah * 3.0)))
-        : st > 2.5 ? mix(inkA, inkB, step(0.5, fract(length(an) * 3.0)))
-        : st > 1.5 ? mix(mix(vec3(0.75, 0.72, 0.65), inkA, rmDisc(an, vec2(-0.2, 0.1), 0.5)), inkB, rmDisc(an, vec2(0.25, -0.15), 0.42))
-        : st > 0.5 ? mix(inkA, inkB, step(0.5, fract(an.y * 1.7 + an.x * pside * 0.6)))
-        : mix(mix(inkB, vec3(0.85, 0.5, 0.2), rmDisc(an, vec2(0.25, 0.3), 0.28)), inkA, step(an.y, -0.2 + 0.18 * sin(an.x * 3.0 + ah * 9.0)));
-      if (art > 0.9) paintIn = vec3(0.3, 0.33, 0.36) * (1.0 + 0.3 * an.y);
-      alb = mix(alb, paintIn, pic);
-      alb = mix(alb, ah < 0.5 ? vec3(0.06) : vec3(0.5, 0.36, 0.2), mount);
+      alb = rmHang(q.xy - vec2(art4.y, floorY + 1.55), d, art4.x, seed, alb);
       if (rmDr.z > 0.5) {
         float trim = rmBox(q.xy, vec2(rmDr.x - 0.08, floorY), vec2(rmDr.y + 0.08, floorY + 2.13)), door = rmBox(q.xy, vec2(rmDr.x, floorY), vec2(rmDr.y, floorY + 2.05));
         alb = mix(alb, vec3(0.76, 0.75, 0.72), trim);
@@ -2248,7 +2227,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-62';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-63';
 }
 
 /**
@@ -2344,5 +2323,5 @@ void main() {`)
  * @param {Vector3} [shell] The face's first texel in the shell texture, and the tower's first book column.
  */
 export function roomUniforms(book, clock, slot, grid, sheen, turn = 0, shell = new Vector3()) {
-  return { tRooms: { value: book.texture }, tPlan: { value: book.plan }, tShell: { value: book.shell }, tLayout: { value: book.layouts }, uRoomShell: { value: shell }, tTv: book.tvU, tFolk: book.folkU, tEnv: book.envU, uEnvK: book.envK, uRoomTurn: { value: turn }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen, ...glassU, ...setsU };
+  return { tRooms: { value: book.texture }, tPlan: { value: book.plan }, tShell: { value: book.shell }, tLayout: { value: book.layouts }, uRoomShell: { value: shell }, tTv: book.tvU, tFolk: book.folkU, tEnv: book.envU, uEnvK: book.envK, uRoomTurn: { value: turn }, uRoomT: clock, uRoomSize: { value: book.size }, uRoomSlot: { value: slot }, uRoomGrid: { value: grid }, uSheen: sheen, ...glassU, ...setsU, ...artU };
 }
