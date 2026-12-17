@@ -126,7 +126,7 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 | `main.js` | 951 | Controls, camera, look, loop, load, slow-frame rungs |
 | `field.js` | 457 | Near towers, far field in 16 frustum slices, culling, `inView` |
 | `life.js` | 439 | Window lights, dimmer, blinds, near and mid clocks |
-| `lives.js` | 404 | The lives layer: households, labels by zoom, the card |
+| `lives.js` | 406 | The lives layer: households, labels by zoom, the card |
 | `lives-text.js` | 176 | First names and the stories |
 | `shots.js` | 153 | Slow-TV cuts and rare rooms |
 | `precip.js` | 142 | Rain and snow |

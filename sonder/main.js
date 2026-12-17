@@ -458,7 +458,7 @@ glassSync();
 const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- the lives layer ---------- */
-const lives = makeLives({ stage, reduced, wake: () => wake(), cover: () => ui.cover(), pick: (x, y) => windowAt(x, y), state: (s, f, c) => life.state(s, f, c), bare: (s, f, c) => life.bare(s, f, c), go: lookIn });
+const lives = makeLives({ stage, reduced, wake: () => wake(), cover: () => ui.cover(), state: (s, f, c) => life.state(s, f, c), bare: (s, f, c) => life.bare(s, f, c), go: lookIn });
 ui.action('lives').pressed = false;
 // Moves the view to one window, and with null back to where it was.
 let lookWas = null;

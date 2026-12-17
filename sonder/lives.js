@@ -3,7 +3,7 @@
 // Far off, labels stand in columns beside the tower, each with a line to its window.
 // Nearer, they sit under the windows; close up, one card tells of the home in the middle.
 // A home's people come from its number and its tower's seed, never from chance.
-import { Vector3 } from 'three';
+import { Raycaster, Vector2, Vector3 } from 'three';
 import { NAMES, STORIES } from './lives-text.js';
 
 /** Metres across the picture where the close view begins and ends, and the far view. */
@@ -82,7 +82,7 @@ export function households(tower) {
   return homes;
 }
 
-const V = new Vector3(), N = new Vector3(), E = new Vector3();
+const V = new Vector3(), N = new Vector3(), E = new Vector3(), ray = new Raycaster(), DOT = new Vector2();
 const apart = (a, b) => a.x1 + AIR < b.x0 || b.x1 + AIR < a.x0 || a.y1 + AIR < b.y0 || b.y1 + AIR < a.y0;
 const el = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 
@@ -91,14 +91,13 @@ const el = (tag, cls, text = '') => Object.assign(document.createElement(tag), {
  * @param {object} o
  * @param {HTMLElement} o.stage
  * @param {() => boolean} o.reduced
- * @param {(x: number, y: number) => any} o.pick The window under a point of the page.
  * @param {(slot: any, f: number, c: number) => string} o.state
  * @param {(slot: any, f: number, c: number) => boolean} o.bare True when no cloth hides a window.
  * @param {() => { top: number, bottom: number }} o.cover The strips the bar takes.
  * @param {(at: { yaw: number, x: number, y: number, z: number } | null) => void} o.go Moves the view to a window; null moves it back.
  * @param {() => void} o.wake
  */
-export function makeLives({ stage, reduced, pick: windowAt, state, bare, cover, go, wake }) {
+export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
   let on = false, t = 0, next = 0, check = 0, came = false, byKey = false;
   let strips = { top: 0, bottom: 0 }, stripsAt = -9;
   /** @type {'far' | 'near' | 'close'} */
@@ -147,10 +146,13 @@ export function makeLives({ stage, reduced, pick: windowAt, state, bare, cover, 
     if (a[2] > 1 || b[2] > 1) return null;
     return { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y: (a[1] + b[1]) / 2, half: Math.abs(dot(0, 0)[1] - dot(0, 1)[1]) / 2, mx: m[0], my: m[1], face: best, d: most, u: mid };
   };
-  // True when the glass itself shows, not a slab or a nearer tower.
-  const open = (tower, h, p) => {
-    const r = stage.getBoundingClientRect();
-    return [[p.mx - 3, p.my], [p.mx + 6, p.my + p.half * 0.3]].some(([x, y]) => { const w = windowAt(r.left + x, r.top + y); return w?.slot === tower.slot && w.floor === h.f && h.windows.some(q => q.col === w.col); });
+  // True when no other face of the tower stands before this one.
+  // It tests the flat faces only: a ray at the whole city costs 14 ms.
+  const open = (tower, p, { camera, W, H }) => {
+    if (!p.face.mesh) return true;
+    ray.setFromCamera(DOT.set(p.mx / W * 2 - 1, 1 - p.my / H * 2), camera);
+    const hit = ray.intersectObjects(tower.faces.flatMap(q => q.mesh ? [q.mesh] : []), false)[0];
+    return !hit || hit.object === p.face.mesh;
   };
   const glassOf = p => ({ x0: p.x0, x1: p.x1, y0: p.y - p.half * 0.6, y1: p.y + p.half * 0.6 });
   const seen = (p, f) => p.mx > 8 && p.mx < f.W - 8 && p.my > f.top && p.my < f.H - f.bottom;
@@ -241,7 +243,7 @@ export function makeLives({ stage, reduced, pick: windowAt, state, bare, cover, 
     for (const { h, p } of some) {
       const side = mode === 'far' ? sideOf(p, e) : 1;
       if (mode === 'far' && !room(side, f)) continue;
-      if (!close && !open(tower, h, p)) { told.add(h.id); continue; }
+      if (!close && !open(tower, p, f)) { told.add(h.id); continue; }
       const item = el('li', 'lives-item'), node = /** @type {HTMLButtonElement} */ (el('button', 'lives-label')), line = el('i', 'lives-lead');
       node.type = 'button';
       line.setAttribute('aria-hidden', 'true');
@@ -398,7 +400,7 @@ export function makeLives({ stage, reduced, pick: windowAt, state, bare, cover, 
       if (reduced()) { let k = 0; while (k++ < 20 && add(tower, homes, f, e)) { if (mode === 'far') { column(-1, e, f); column(1, e, f); } draw(labels.at(-1), dt); } for (const l of labels) draw(l, dt); return; }
       if (t >= next) next = t + (add(tower, homes, f, e) ? EVERY : 1);
       // One label a second is tested for a tower or a slab in its way.
-      if (mode !== 'close' && t >= check && labels.length) { check = t + 1; const l = labels[Math.floor(t) % labels.length]; if (!l.gone && !open(tower, l.home, l.at)) retire(l); }
+      if (mode !== 'close' && t >= check && labels.length) { check = t + 1; const l = labels[Math.floor(t) % labels.length]; if (!l.gone && !open(tower, l.at, f)) retire(l); }
     },
   };
 }
