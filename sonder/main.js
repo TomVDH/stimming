@@ -27,6 +27,7 @@ import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
+import { loadBuild } from './van-build-tower.js';
 import { pickWindow } from './pick.js';
 import { makeEggs } from './eggs.js';
 import { makeLives } from './lives.js';
@@ -515,6 +516,8 @@ let dirtyLook = true, folk = null, dof = null, precip = null, street = null;
 let veil = null;
 let cube = null, cubeCam = null, envDirty = true, envAt = 0, envSeen = '';
 
+// The model that stands as the main tower, or null for our own.
+let MAIN = null;
 function build() {
   renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   folk = makeFolk(renderer);
@@ -533,7 +536,7 @@ function build() {
   scene.add(sky.mesh);
   life = makeLife(book, seeded(7), { reduced });
   life.busy(LOOK.busy);
-  field = makeField(U, keep, book, life, { visit: VISIT, terrace: ui.setting?.('roof')?.value === true });
+  field = makeField(U, keep, book, life, { visit: VISIT, main: MAIN, terrace: ui.setting?.('roof')?.value === true });
   scene.add(field.group);
   life.watch(() => field.inView(camera));
   hatch();
@@ -1062,6 +1065,8 @@ const dissolve = () => {
 const LITE_MS = 1200;
 mark('build');
 try {
+  // `?main=own` keeps our own tower in the middle.
+  MAIN = qs.get('main') === 'own' ? null : await loadBuild();
   build();
   resize();
   applyLook();

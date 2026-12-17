@@ -31,7 +31,7 @@ const DEG = 180 / Math.PI;
  */
 export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, rise, rng = Math.random }) {
   const { rare, folk } = rooms;
-  const slot = tower.slot, glass = tower.faces.filter(f => f.cols.length > 0 && !f.podium && f.width > 5);
+  const slot = tower.slot, glass = tower.faces.filter(f => f.cols.length > 0 && !f.podium && (f.lone || f.width > 5));
   const V = new Vector3(), pick = a => a[Math.floor(rng() * a.length)], side = () => rng() < 0.5 ? -1 : 1;
   let at = Math.floor(rng() * ORDER.length), seen = [];
   // A window, as the camera's own numbers: turn, height, metres aside.
@@ -90,17 +90,21 @@ export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, 
     }).filter(h => h && Math.abs(h.r.floor / h.f.floors - 0.5) < 0.36).sort((a, b) => a.score - b.score);
     if (!homes.length) return null;
     const { f, r, u } = homes[0], MM0 = 560, MM1 = 71, a = aimAt(f, r.floor, r.col);
+    const ownerOf = (fl, c) => { const w = tower.plans?.[(fl * slot.cols + c) * 4 + 3] ?? c; return w < 0 ? -1 : w % 1024; };
+    // Lone faces share one wall: all that look the same way light up.
+    const home = ownerOf(r.floor, r.col), front = f.lone ? glass.filter(g => g.normal.dot(f.normal) > 0.9) : [f];
     const dimmed = [], dimWas = [[r.floor, r.col, life.state(slot, r.floor, r.col) !== 'dark']];
     life.tap(slot, r.floor, r.col, false);
     // The rooms round it start dark, a few of them lit; the share rises to the night's with the distance, so the pull back shows no hole.
     for (let fl = Math.max(0, r.floor - 16); fl <= Math.min(slot.floors - 1, r.floor + 16); fl++) {
       const near = Math.min(1, Math.max(0, (Math.abs(fl - r.floor) - 2) / 14));
       for (let c = 0; c < slot.cols; c++) {
-        if (fl === r.floor && c === r.col) continue;
+        // A room counts once, at the window that owns it, or its own light is lost.
+        if (ownerOf(fl, c) !== c || (fl === r.floor && c === home)) continue;
         if (life.state(slot, fl, c) === 'none' || rng() < 0.05 + 0.3 * near * near) continue;
         dimWas.push([fl, c, life.state(slot, fl, c) !== 'dark']);
         life.tap(slot, fl, c, false);
-        if (c >= f.col0 && c < f.col0 + f.cols.length) dimmed.push([fl, c]);
+        if (front.some(g => c >= g.col0 && c < g.col0 + g.cols.length)) dimmed.push([fl, c]);
       }
     }
     // The first frame shows them dark: no lamp fades out in view.
