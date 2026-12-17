@@ -27,6 +27,7 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 - A room has one record for all its windows: `plans.shell` from `vanPlans`, read as `tShell`. It holds the wing, the front, the glass runs and the front's pitch. Never derive these per face.
 - Style choices take the room's seed or the tower's key (`uRoomShell.z`). `uRoomSlot.x` belongs to one face.
 - Compile with `compileFor`: it sets the composer's target, so each shader compiles once.
+- Contact sheet: `sonder/sheet.html`. A new set, figure or balcony piece needs a line in `sonder/sheet-items.js`; `tests/sonder-sheet.test.mjs` fails without it. `sheet-patch.js` replaces exact lines of the room shader and `balconyDecor`: change them there too when the test says so.
 - Two room shaders: `rooms-lite-N` (box, paint, lamp, glass; no furniture) and `rooms-near-N` (full). A cold load shows the light one after 1.2 s, and the full one dissolves in when it is ready. The cuts wait for the full one (`field.lite`).
 - Bump both keys when the window code they share changes.
 - Never write to a shader array at a running index from many places: D3D11 took 10 s more over it. Give each item a fixed place (`rmQ0` to `rmQ6`).

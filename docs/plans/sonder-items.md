@@ -9,6 +9,8 @@ Two lists make every item. They never meet, so a room cannot pick a balcony item
 | Indoor sets | `SETS` in `shared/megacity/near/sets.js` (rows 0 to 71) | The room shader, per pixel | Everything seen through glass |
 | Balcony props | `PROPS`, `KINDS`, `NOOK` in `shared/megacity/vancouver.js` | Merged meshes per tower | Everything on a balcony or roof terrace |
 
+See each item: `sonder/sheet.html` draws them all with Sonder's own code, to mark keep, redo or cut.
+
 ## Tags
 
 Rule for the next edit: a prop carries one tag, `indoor`, `balcony` or `both`. A room picks `indoor` and `both`. A balcony picks `balcony` and `both`.
