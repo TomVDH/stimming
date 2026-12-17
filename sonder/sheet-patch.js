@@ -53,7 +53,9 @@ export const patchRoom = src => patch(src, [
   ['floor(h3 * 9.999)', 'uSill.y'],
   ['fract(h1 * 41.0) < 0.035', 'uSill.x > 1.5 && wi == 1.0'],
   ['float rmHall(float seed, float on) {', 'uniform float uBath;\nfloat rmHall(float seed, float on) {\n  if (seed > -1.0) return 1.0;'],
-  ['bath = rmUse > 1.5 && rmUse < 2.5 && rmHash(vec2(seed, 82.0)) < 0.5;', 'bath = uBath > 0.5;'],
+  ['bool inner = rmBkUse > 3.5;', 'bool inner = uBath > 2.5;'],
+  ['bool guess = rmBkUse < 0.5, closet = rmBkUse > 2.5 && rmBkUse < 3.5;', 'bool guess = uBath < 0.5, closet = uBath > 1.5 && uBath < 2.5;'],
+  ['bath = rmBkUse > 1.5 && rmBkUse < 2.5 || guess && rmUse > 1.5 && rmUse < 2.5 && rmHash(vec2(seed, 82.0)) < 0.5;', 'bath = uBath > 0.5 && uBath < 1.5;'],
 ], 'the room shader');
 
 /** The balcony builder: a balcony with `show` or `lamp` holds that piece only. @param {string} src */

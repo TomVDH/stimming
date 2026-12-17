@@ -2,92 +2,70 @@
 // Megacity: Vancouver tower floors as real apartments.
 // A core and a corridor ring sit mid-plate; suites take the ring.
 // Plans are rectangles in world metres, [x0, z0, x1, z1].
+// Every wall that meets the glass stands on a mullion.
+// The living room is open: its kitchen stands on its back wall.
 import { rng } from './models.js';
+import { FLOOR_H } from './vancouver.js';
 
 /** Area range in m2 for each suite type. */
 export const UNIT_AREA = Object.freeze({
-  studio: [26, 52],
-  '1bed': [44, 72],
-  '1bed+den': [58, 90],
-  '2bed': [62, 120],
+  studio: [26, 62],
+  '1bed': [40, 100],
+  '1bed+den': [55, 115],
+  '2bed': [55, 150],
+  '3bed': [80, 200],
   penthouse: [150, Infinity],
 });
 
 const COR = 1.5;
-const MIN_MID = 4.9;
+const E = 0.05;
+// A filler under this size in either axis becomes corridor.
+const ROOM_MIN = 1.2;
+// The depth of a hall behind a row of bedrooms.
+const HALL = 1.2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const item = (name, w, flex = 0) => ({ name, w, flex });
 
-// Widths of items along a run; spare length goes to the flex items.
+// Widths along a run of length len: fixed items, spare to the flex items.
 function widths(items, len) {
   const sum = items.reduce((a, it) => a + it.w, 0);
   if (len < sum) return items.map(it => it.w * len / sum);
-  const wt = items.map(it => it.flex);
-  if (!wt.some(Boolean)) wt[0] = 1;
+  const wt = items.map(it => it.flex ?? 0);
+  if (!wt.some(Boolean)) wt[wt.length - 1] = 1;
   const tot = wt.reduce((a, b) => a + b, 0);
   return items.map((it, i) => it.w + (len - sum) * wt[i] / tot);
 }
 
-// One lobe: a strip of suite along a face, in a frame of s (along) and t (inward).
-// Rows: a glass band at the face and an inboard strip behind it.
-function lobe(o) {
-  const { org, es, et, len, dep, nn = 0, rows } = o;
-  const out = [];
-  const to = (s, t) => [org[0] + es[0] * s + et[0] * t, org[1] + es[1] * s + et[1] * t];
-  const add = (name, s0, t0, s1, t1, cont = false) => {
-    const a = to(s0, t0), b = to(s1, t1);
-    out.push({ name, cont, rect: [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] });
-  };
-  for (const row of rows) {
-    const s0 = row.s0 ?? 0, s1 = row.s1 ?? len, w = widths(row.items, s1 - s0);
-    let s = s0;
-    row.items.forEach((it, i) => {
-      const e = s + w[i];
-      // The first band room wraps a notch: its tail runs inboard past the recess.
-      if (row.notch && nn > 0 && i === 0) { add(it.name, nn, row.t0, e, row.t1); add(it.name, 0, row.t0 + nn, nn, dep, true); }
-      else add(it.name, s, row.t0, e, row.t1);
-      s = e;
-    });
-  }
-  return out;
-}
+// The glass band of a bedroom: the rest of the depth holds bath and closets.
+const bandOf = dep => clamp(dep - (dep > 8.2 ? 3.2 : 2.5), 3.0, 5.4);
 
-const stripDepth = dep => clamp(dep - 3.3, 2.1, 2.4);
-
-// A straight suite between two corner suites.
-function midRows(len, dep, area, flip, den) {
-  const g = dep - stripDepth(dep), sd = stripDepth(dep);
-  let type, band, strip;
-  if (area < 46) {
-    type = 'studio';
-    band = [item('LIV', 3.6, 1)];
-    strip = [item('ENT', 1.3), item('BA', 1.7), ...(len >= 6.2 ? [item('W/D', 0.8)] : []), item('KIT', 2.2, 1)];
-  } else if (area < 62 || !den) {
-    type = '1bed';
-    band = [item('LIV', 3.3, 1), item('BED', 3.1, 0.35)];
-    strip = [item('ENT', 1.2), item('KIT', 2.2, 1), item('W/D', 0.8), item('BA', 1.6)];
-  } else {
-    type = '1bed+den';
-    band = [item('LIV', 3.5, 1), item('BED', 3.2, 0.35)];
-    strip = [item('ENT', 1.2), item('KIT', 2.2, 1), item('W/D', 0.8), item('DEN', 2.1, 0.3), item('BA', 1.6)];
-  }
-  if (flip) { band = band.slice().reverse(); strip = strip.slice().reverse(); }
-  return { type, rows: [{ t0: 0, t1: g, items: band }, { t0: g, t1: dep, items: strip }] };
+// The service rooms behind a bedroom, from the end that meets the living room.
+// A doorway needs 1.5 m of one room behind it, so each end room is at least that.
+function stripItems(w, ent, extra) {
+  const it = [];
+  const e = clamp(w / 2, 1.5, 1.6);
+  if (ent) it.push({ name: 'ENT', w: e });
+  const rest = w - (ent ? e : 0);
+  if (rest >= 4.4) it.push({ name: 'BA', w: 2.2, flex: 1 }, { name: extra, w: 0.9, flex: 0.3 }, { name: 'CL', w: 1.5 });
+  else if (rest >= 3.0 && !ent) it.push({ name: 'BA', w: 1.6, flex: 1 }, { name: extra === 'W/D' ? 'CL' : extra, w: 1.5 });
+  else if (rest >= 1.4) it.push({ name: 'BA', w: rest, flex: 1 });
+  if (!it.length) it.push({ name: ent ? 'ENT' : 'CL', w });
+  return it;
 }
 
 /**
  * Real floor plans for every stack: a typical floor and a penthouse floor.
  * @param {ReturnType<typeof import('./vancouver.js').vanLayout>} L
  * @param {number} seed
+ * @param {number} [dense] 0 gives few large homes; 1 gives many small ones.
  */
-export function vanUnits(L, seed) {
+export function vanUnits(L, seed, dense = 0.5) {
   const spec = L.spec;
   const floors = [];
   L.stacks.forEach((st, si) => {
     const r = rng(seed * 53 + si * 17 + 11);
     const W = st.w, D = st.d, X0 = st.cx - W / 2, Z0 = st.cz - D / 2;
     const n = st.f0 ? 0 : spec.notch ?? 0, cut = n ? spec.notches : [0, 0, 0, 0];
-    // Corners: front left, front right, back right, back left. u runs right, v runs to the front.
+    // Corners: front left, front right, back right, back left. s runs along front and back, t along the sides.
     const CORN = [[0, D, 1, -1], [W, D, -1, -1], [W, 0, -1, 1], [0, 0, 1, 1]];
     const nnOf = k => (cut[k] ? n : 0);
     const notches = CORN.map(([cu, cv, sx, sz], k) => nnOf(k) ? [Math.min(cu, cu + sx * n), Math.min(cv, cv + sz * n), Math.max(cu, cu + sx * n), Math.max(cv, cv + sz * n)] : null).filter(Boolean);
@@ -95,7 +73,7 @@ export function vanUnits(L, seed) {
     const dL = (W - cw - 2 * COR) / 2, dF = (D - cd - 2 * COR) / 2;
     const core = [dL + COR, dF + COR, W - dL - COR, D - dF - COR];
     const toWorld = q => [X0 + q[0], Z0 + q[1], X0 + q[2], Z0 + q[3]];
-    // True when a point lies outside the plate or inside a notch.
+    const box = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
     const outside = (u, v) => u < 0 || u > W || v < 0 || v > D || notches.some(q => u > q[0] && u < q[2] && v > q[1] && v < q[3]);
     // Glass: a room edge runs along the exterior for at least one metre.
     const touchesGlass = q => {
@@ -111,141 +89,335 @@ export function vanUnits(L, seed) {
       }
       return len >= 1;
     };
-    const suiteOf = (type, parts) => {
-      const rooms = parts.flat().map(p => ({ name: p.name, rect: toWorld(p.rect), glass: touchesGlass(p.rect), cont: p.cont }));
-      const area = parts.flat().reduce((a, p) => a + (p.rect[2] - p.rect[0]) * (p.rect[3] - p.rect[1]), 0);
-      return { type, area, rooms };
+
+    // The mullions of each side, in plate metres: front and back in u, the sides in v.
+    const y0 = L.podiumH + st.f0 * FLOOR_H;
+    const own = L.faces.filter(f => !f.podium && !f.nook && Math.abs(f.origin.y - y0) < 0.01
+      && f.origin.x > X0 - 0.01 && f.origin.x < X0 + W + 0.01 && f.origin.z > Z0 - 0.01 && f.origin.z < Z0 + D + 0.01);
+    const mulls = (alongX, line) => {
+      const f = own.find(q => Math.abs(alongX ? q.tangent.x : q.tangent.z) > 0.99 && Math.abs((alongX ? q.origin.z - Z0 : q.origin.x - X0) - line) < 0.01);
+      if (!f) return [];
+      const e = [];
+      for (let k = 0; k <= f.cols.length; k++) e.push(alongX ? f.origin.x + f.tangent.x * k * f.pitch - X0 : f.origin.z + f.tangent.z * k * f.pitch - Z0);
+      return e.sort((a, b) => a - b);
     };
-    const base = { stack: si, plate: toWorld([0, 0, W, D]), notches: notches.map(toWorld), core: [toWorld(core)] };
+    const M = { front: mulls(true, D), back: mulls(true, 0), left: mulls(false, 0), right: mulls(false, W) };
+    const pitchOf = list => list.length > 1 ? (list[list.length - 1] - list[0]) / (list.length - 1) : 3.2;
 
-    // Typical floor.
-    {
-      const cor = [
-        [dL, dF, dL + COR, D - dF], [W - dL - COR, dF, W - dL, D - dF],
-        [dL + COR, dF, W - dL - COR, dF + COR], [dL + COR, D - dF - COR, W - dL - COR, D - dF],
-      ];
-      // Corner suites, minimal first: a is the long lobe, b the short return.
-      const diag = r() < 0.5 ? 0 : 1;
-      const cs = CORN.map((_, k) => {
-        const nn = nnOf(k), mode = r() < 0.5 ? 'x' : 'z', sq = mode === 'x' ? dL : dF, dep = mode === 'x' ? dF : dL;
-        const Lw = Math.max(4.2, nn + 3), want1 = (k + diag) % 2 === 1 && r() < 0.75;
-        const a2 = Math.max(sq, Lw + 3.4, nn + 5.9), a1 = Math.max(sq + 3.7, Lw + 3.2, nn + 5.5);
-        const one = want1 && a1 * dep - nn * nn <= 66;
-        return { k, nn, mode, sq, dep, Lw, type: one ? '1bed' : '2bed', a: one ? a1 : a2, b: one ? 0 : 3.4 };
-      });
-      const extX = c => (c.mode === 'x' ? c.a - c.sq : c.b);
-      const extZ = c => (c.mode === 'z' ? c.a - c.sq : c.b);
-      const setX = (c, v) => { if (c.mode === 'x') c.a = c.sq + v; else c.b = v; };
-      const setZ = (c, v) => { if (c.mode === 'z') c.a = c.sq + v; else c.b = v; };
-      // Sides: the two corners on a side, the free length between their squares, and the accessors.
-      const sides = [
-        { c: [0, 1], free: W - 2 * dL, get: extX, set: setX },
-        { c: [3, 2], free: W - 2 * dL, get: extX, set: setX },
-        { c: [0, 3], free: D - 2 * dF, get: extZ, set: setZ },
-        { c: [1, 2], free: D - 2 * dF, get: extZ, set: setZ },
-      ];
-      // A one-bed corner has no return: it grows one into a two-bed there.
-      for (const sd of sides) {
-        const m = sd.free - sd.c.reduce((a, k) => a + sd.get(cs[k]), 0);
-        if (m < MIN_MID) for (const k of sd.c) if (cs[k].type === '1bed' && sd.get(cs[k]) < cs[k].a - cs[k].sq - 0.01 && cs[k].b === 0) { cs[k].type = '2bed'; cs[k].b = 3.4; cs[k].a = Math.max(cs[k].sq, cs[k].Lw + 3.4, cs[k].nn + 5.9); }
-      }
-      // A leftover too short for a suite goes to both corners.
-      for (const sd of sides) {
-        const m = sd.free - sd.c.reduce((a, k) => a + sd.get(cs[k]), 0);
-        if (m < MIN_MID) for (const k of sd.c) sd.set(cs[k], sd.get(cs[k]) + m / 2);
-      }
-      const suites = [];
-      const flipB = () => r() < 0.5;
-      cs.forEach((c, k) => {
+    /**
+     * One floor plan. dS: side band depth; dT: front and back band depth.
+     * pent: two homes, one per half; otherwise corner homes and homes between them.
+     */
+    const floorPlan = (pent, rho) => {
+      const dS = dL, dT = pent ? dF + COR : dF;
+      const corridor = [];
+      /** @type {{ rooms: any[], liv: number, ent: boolean, beds: number, den: boolean, pent: boolean }[]} */
+      const homes = [];
+      const home = () => { const h = { rooms: [], liv: 0, ent: false, beds: 0, den: false, pent }; homes.push(h); return h; };
+      const room = (h, name, rect, extra = {}) => {
+        if ((rect[2] - rect[0]) < 0.01 || (rect[3] - rect[1]) < 0.01) return;
+        h.rooms.push({ name, rect, ...extra });
+        if (name === 'ENT') h.ent = true;
+      };
+
+      // Corner frames: s-mullions from the front or back, t-mullions from the side.
+      const sList = k => (k < 2 ? M.front : M.back).map(u => (u - CORN[k][0]) * CORN[k][2]).filter(v => v > 0.01).sort((a, b) => a - b);
+      const tList = k => (k === 0 || k === 3 ? M.left : M.right).map(v => (v - CORN[k][1]) * CORN[k][3]).filter(v => v > 0.01).sort((a, b) => a - b);
+      const cRect = (k, s0, t0, s1, t1) => {
         const [cu, cv, sx, sz] = CORN[k];
-        const dB = c.mode === 'x' ? dL : dF, sdA = stripDepth(c.dep), gA = c.dep - sdA, sdB = stripDepth(dB), gB = dB - sdB;
-        const A = c.mode === 'x'
-          ? { org: [cu, cv], es: [sx, 0], et: [0, sz] }
-          : { org: [cu, cv], es: [0, sz], et: [sx, 0] };
-        const B = c.mode === 'x'
-          ? { org: [cu, cv + sz * dF], es: [0, sz], et: [sx, 0] }
-          : { org: [cu + sx * dL, cv], es: [sx, 0], et: [0, sz] };
-        const bandA = { t0: 0, t1: gA, notch: true, items: [item('LIV', c.Lw, 0.6), item('BED', 3.4, 0.4)] };
-        let stripA;
-        if (c.type === '2bed') stripA = [{ t0: gA, t1: c.dep, s0: c.nn, items: [item('KIT', 2.4, 1), item('W/D', 0.8), item('BA', 1.7)] }];
-        else {
-          // A long one-bed gains a den behind the entry.
-          const den = c.a * c.dep - c.nn * c.nn > 66 && c.a - c.sq >= 5.4;
-          if (den) c.type = '1bed+den';
-          stripA = [
-            { t0: gA, t1: c.dep, s0: c.nn, s1: c.sq, items: [item('KIT', 2.4, 1)] },
-            { t0: gA, t1: c.dep, s0: c.sq, items: [item('ENT', 1.3, 1), ...(den ? [item('DEN', 2.1, 0.5)] : []), item('W/D', 0.8), item('BA', 1.6)] },
-          ];
+        return box([cu + sx * s0, cv + sz * t0], [cu + sx * s1, cv + sz * t1]);
+      };
+
+      // Corner living rooms: [0, sL] x [0, tL], never past both ring depths.
+      // big: how far the room may reach past the ring, in bays.
+      const corners = [0, 1, 2, 3].map(k => {
+        const nn = nnOf(k), sm = sList(k).filter(v => v > nn + 2.4), tm = tList(k).filter(v => v > nn + 1.4);
+        const ps = pitchOf(sList(k)), pt = pitchOf(tList(k));
+        const out = [];
+        for (const sL of sm) for (const tL of tm) {
+          const a = sL <= dS && tL >= dT, b = !a && sL >= dS && tL <= dT;
+          // Case c: the room takes part of the corridor's corner square.
+          const c = !pent && !a && !b && sL > dS && tL > dT && sL <= dS + COR + E && tL <= dT + COR + E;
+          if (!a && !b && !c) continue;
+          if (sL > dS + 3.2 * ps + E || tL > dT + 3.2 * pt + E || sL < dS - 1.6 * ps || tL < dT - 1.6 * pt) continue;
+          const kind = a ? 'a' : b ? 'b' : 'c', w = c ? 0 : Math.abs(dS - sL), h = c ? 0 : Math.abs(tL - dT);
+          out.push({ k, nn, sL, tL, kind, w, h, area: sL * tL - nn * nn });
         }
-        const parts = [lobe({ ...A, len: c.a, dep: c.dep, nn: c.nn, rows: [bandA, ...stripA] })];
-        if (c.type === '2bed') {
-          let strip = [item('ENT', 1.4, 1), item('BA', 1.8)];
-          if (flipB()) strip = strip.reverse();
-          parts.push(lobe({ ...B, len: c.b, dep: dB, rows: [{ t0: 0, t1: gB, items: [item('BED', 3.4, 1)] }, { t0: gB, t1: dB, items: strip }] }));
-        }
-        suites.push(suiteOf(c.type, parts));
+        return out;
       });
-      // Straight suites between the corners.
-      const mids = [
-        { from: dL + extX(cs[0]), to: W - dL - extX(cs[1]), dep: dF, org: v => [v, D], es: [1, 0], et: [0, -1] },
-        { from: dL + extX(cs[3]), to: W - dL - extX(cs[2]), dep: dF, org: v => [v, 0], es: [1, 0], et: [0, 1] },
-        { from: D - dF - extZ(cs[0]), to: dF + extZ(cs[3]), dep: dL, org: v => [0, v], es: [0, -1], et: [1, 0] },
-        { from: D - dF - extZ(cs[1]), to: dF + extZ(cs[2]), dep: dL, org: v => [W, v], es: [0, -1], et: [-1, 0] },
+      // A filler room is good when it is a real room or nothing.
+      const fillCost = c => {
+        const m = Math.min(c.w, c.h);
+        return m < E ? 0 : m < ROOM_MIN ? 3 + c.w * c.h : 0;
+      };
+      // A penthouse corner leaves the side run free: its entry faces the lobby.
+      const allowed = c => !pent || (c.sL <= W / 2 + E && c.tL <= dT + E);
+      const pick = (k, want, ok = c => true) => {
+        // A penthouse half keeps its living room to its own half.
+        const list = corners[k].filter(c => ok(c) && allowed(c));
+        let best = list[0] ?? corners[k][0], bs = Infinity;
+        for (const c of list) {
+          // A long thin room is a corridor, not a living room.
+          const thin = Math.max(0, 4.2 - Math.min(c.sL - c.nn * 0.5, c.tL - c.nn * 0.5)) * 3 + Math.max(0, Math.max(c.sL, c.tL) / Math.min(c.sL, c.tL) - 1.9) * 4;
+          const s = fillCost(c) + thin + Math.abs(c.area - want) / 12 + r() * 0.4;
+          if (s < bs) { bs = s; best = c; }
+        }
+        return best;
+      };
+      const wantLiv = pent ? 95 : 30 + (1 - rho) * 22;
+      const want = k => pent && (k === 2 || k === 3) ? 26 : wantLiv;
+      const cs = [0, 1, 2, 3].map(k => pick(k, want(k)));
+      // Runs: along each face between two corner rooms. x runs along, y from the glass inward.
+      const runs = [
+        { a: 0, b: 1, list: M.front, dep: dT, x0: cs[0].sL, x1: W - cs[1].sL, at: (x, y) => [x, D - y], sAxis: true },
+        { a: 3, b: 2, list: M.back, dep: dT, x0: cs[3].sL, x1: W - cs[2].sL, at: (x, y) => [x, y], sAxis: true },
+        { a: 3, b: 0, list: M.left, dep: dS, x0: cs[3].tL, x1: D - cs[0].tL, at: (x, y) => [y, x], sAxis: false },
+        { a: 2, b: 1, list: M.right, dep: dS, x0: cs[2].tL, x1: D - cs[1].tL, at: (x, y) => [W - y, x], sAxis: false },
       ];
-      for (const m of mids) {
-        const len = Math.abs(m.to - m.from);
-        if (len < MIN_MID - 0.01) continue;
-        let pieces = Math.max(1, Math.ceil(len * m.dep / 80));
-        if (pieces === 1 && len / 2 >= MIN_MID && len * m.dep > 70 && r() < 0.4) pieces = 2;
-        while (pieces > 1 && len / pieces < MIN_MID) pieces--;
-        const step = len / pieces, dir = m.es[0] + m.es[1];
-        for (let p = 0; p < pieces; p++) {
-          const at = m.from + dir * step * p, area = step * m.dep;
-          const { type, rows } = midRows(step, m.dep, area, r() < 0.5, r() < 0.8);
-          suites.push(suiteOf(type, [lobe({ org: m.org(at), es: m.es, et: m.et, len: step, dep: m.dep, rows })]));
+      // Two corner rooms that would cross: the longer one steps back a bay.
+      for (const run of runs) {
+        const len = c => run.sAxis ? c.sL : c.tL, span = run.sAxis ? W : D;
+        for (let i = 0; i < 8 && len(cs[run.a]) + len(cs[run.b]) > span + E; i++) {
+          const k = len(cs[run.a]) >= len(cs[run.b]) ? run.a : run.b, cap = len(cs[k]) - E;
+          if (!corners[k].some(c => len(c) < cap)) break;
+          cs[k] = pick(k, want(k), c => len(c) < cap);
         }
       }
-      floors.push({ ...base, pent: false, corridor: cor.map(toWorld), suites });
-    }
+      for (const run of runs) {
+        run.x0 = run.sAxis ? cs[run.a].sL : cs[run.a].tL;
+        run.x1 = run.sAxis ? W - cs[run.b].sL : D - cs[run.b].tL;
+        run.m = run.list.filter(v => v > run.x0 - E && v < run.x1 + E);
+        run.K = Math.max(0, run.m.length - 1);
+        run.rect = (x0, x1, a, b) => box(run.at(x0, a), run.at(x1, b));
+      }
+      // A run may leave a corner home no bays only where the corner reaches the corridor.
+      const zeroOk = (k, run) => run.sAxis ? cs[k].sL >= dS - E : cs[k].tL >= dT - E;
 
-    // Penthouse floor: two suites split down the middle, a lobby each side of the core.
-    {
-      const depF = dF + COR, depS = dL, sdP = depF > 8 ? 3 : 2.6, gP = depF - sdP;
-      const cor = [[dL, dF + COR, dL + COR, D - dF - COR], [W - dL - COR, dF + COR, W - dL, D - dF - COR]];
-      const lenZ = D - 2 * depF;
-      const suites = [];
-      [0, 1].forEach(side => {
-        const sx = side ? -1 : 1, u0 = side ? W : 0, kF = side ? 1 : 0, kB = side ? 2 : 3;
-        const nnF = nnOf(kF), nnB = nnOf(kB), len = W / 2;
-        const front = lobe({
-          org: [u0, D], es: [sx, 0], et: [0, -1], len, dep: depF, nn: nnF,
-          rows: [
-            { t0: 0, t1: gP, notch: true, items: [item('LIV', Math.max(5.5, nnF + 3.3), 0.4), item('LIV', 3.5, 1)] },
-            { t0: gP, t1: depF, s0: nnF, items: [item('KIT', 3.5, 1), item('BA', 1.8)] },
-          ],
-        });
-        // The second room of the band is a dining room.
-        const fl = front.filter(q => q.name === 'LIV' && !q.cont);
-        if (fl.length > 1) fl[fl.length - 1].name = 'DIN';
-        const gS = depS - stripDepth(depS), two = lenZ >= 6.6;
-        const side2 = lobe({
-          org: [u0, D - depF], es: [0, -1], et: [sx, 0], len: lenZ, dep: depS,
-          rows: [
-            { t0: 0, t1: gS, items: two ? [item('BED', 3.2, 1), item('BED', 3.2, 1)] : [item('BED', 3.2, 1)] },
-            { t0: gS, t1: depS, items: [item('ENT', 2, 1), item('BA', 1.8), item('W/D', 1.4)] },
-          ],
-        });
-        const back = lobe({
-          org: [u0, 0], es: [sx, 0], et: [0, 1], len, dep: depF, nn: nnB,
-          rows: [
-            { t0: 0, t1: gP, notch: true, items: [item('BED', Math.max(5.5, nnB + 3.3), 0.4), item('BED', 3.4, 1)] },
-            { t0: gP, t1: depF, s0: nnB, items: [item('BA', 3), item('BA', 1.8), item('DEN', 2.4, 1)] },
-          ],
-        });
-        suites.push(suiteOf('penthouse', [front, side2, back]));
+      // Bays each corner home takes on each of its runs.
+      const claim = new Map();
+      for (const run of runs) claim.set(run, { a: 0, b: 0 });
+      const runsOf = k => runs.filter(q => q.a === k || q.b === k);
+      [0, 1, 2, 3].forEach(k => {
+        const total = pent ? 0 : rho > 0.75 ? 1 : rho > 0.5 ? (r() < 0.5 ? 1 : 2) : rho > 0.25 ? 2 : 3;
+        const rs = runsOf(k), first = r() < 0.5 ? 0 : 1;
+        for (const run of rs) claim.get(run)[run.a === k ? 'a' : 'b'] = zeroOk(k, run) ? 0 : 1;
+        let have = rs.reduce((acc, run) => acc + claim.get(run)[run.a === k ? 'a' : 'b'], 0);
+        for (let i = 0; have < total && i < 6; i++) {
+          const run = rs[(first + i) % 2], c = claim.get(run), key = run.a === k ? 'a' : 'b';
+          if (c.a + c.b < run.K) { c[key]++; have++; }
+        }
       });
-      floors.push({ ...base, pent: true, corridor: cor.map(toWorld), suites });
-    }
+      for (const run of runs) {
+        const c = claim.get(run);
+        // Too many claims: the corner that may go without loses first.
+        while (c.a + c.b > run.K) {
+          if (c.a > 0 && (zeroOk(run.a, run) || c.a > 1) && c.a >= c.b) c.a--;
+          else if (c.b > 0) c.b--;
+          else c.a--;
+        }
+      }
+
+      // A corner home with no bay takes a spare bay, or one from its neighbour.
+      [0, 1, 2, 3].forEach(k => {
+        const rs = runsOf(k), mine = run => claim.get(run)[run.a === k ? 'a' : 'b'];
+        if (pent || rs.some(run => mine(run) > 0)) return;
+        for (const run of rs) {
+          const c = claim.get(run), key = run.a === k ? 'a' : 'b', other = key === 'a' ? 'b' : 'a';
+          if (c.a + c.b < run.K) { c[key]++; return; }
+          if (c[other] > 1) { c[other]--; c[key]++; return; }
+        }
+      });
+
+      // Corner homes: the living room, its filler, then the bays it claims.
+      const cornerHome = (k, h, name) => {
+        const c = cs[k], nn = c.nn;
+        const opts = { open: name === 'LIV' };
+        if (nn > 0) { room(h, name, cRect(k, nn, 0, c.sL, c.tL), opts); room(h, name, cRect(k, 0, nn, nn, c.tL), { ...opts, cont: true }); }
+        else room(h, name, cRect(k, 0, 0, c.sL, c.tL), opts);
+        if (name === 'LIV') h.liv = c.sL * c.tL - nn * nn;
+        // Case c: what is left of the corridor's corner square.
+        if (c.kind === 'c') {
+          const pieces = [[c.sL, dT, dS + COR, dT + COR], [dS, c.tL, c.sL, dT + COR]];
+          for (const q of pieces) {
+            const m = Math.min(q[2] - q[0], q[3] - q[1]);
+            if (m < 1e-4) continue;
+            if (m >= ROOM_MIN && name === 'LIV' && !h.ent) room(h, 'ENT', cRect(k, ...q));
+            else if (m >= 0.9) room(h, name === 'LIV' ? 'CL' : 'BA', cRect(k, ...q));
+            else corridor.push(cRect(k, ...q));
+          }
+        }
+        // The filler between the room and the corridor ring.
+        if (c.kind !== 'c' && Math.min(c.w, c.h) > 1e-4) {
+          const f = c.kind === 'a' ? [c.sL, dT, dS, c.tL] : [dS, c.tL, c.sL, dT];
+          if (Math.min(c.w, c.h) < ROOM_MIN) { corridor.push(cRect(k, f[0], f[1], f[2], f[3])); return; }
+          // Pieces cut across the corridor edge, so each one meets it.
+          const along = c.kind === 'a' ? [f[1], f[3]] : [f[0], f[2]], len = along[1] - along[0];
+          const names = name === 'LIV' ? (len < 2.8 ? ['ENT'] : len < 4.6 ? ['ENT', 'BA'] : ['ENT', 'BA', 'W/D']) : (len < 2.8 ? ['BA'] : ['BA', 'CL']);
+          const items = names.map((nm, i) => ({ name: nm, w: nm === 'ENT' ? 1.5 : nm === 'BA' ? 1.8 : 1.0, flex: nm === 'BA' ? 1 : i === 0 ? 0.3 : 0.5 }));
+          // In case b the corridor runs from s = dS: the entry sits there.
+          const ws = widths(items, len);
+          let at = along[0];
+          items.forEach((it, i) => {
+            const e = at + ws[i];
+            room(h, it.name, c.kind === 'a' ? cRect(k, f[0], at, f[2], e) : cRect(k, at, f[1], e, f[3]));
+            at = e;
+          });
+        }
+      };
+
+      // Glass rooms along a run between bays i0 and i1, with the strip behind.
+      // order: room specs from the low end, each { name, bays, full, ent }.
+      // Two or more bedrooms side by side share a short hall behind them.
+      const lay = (h, run, i0, specs) => {
+        const g = bandOf(run.dep), gH = clamp(run.dep - HALL - 2.2, 3.0, 5.4);
+        const sleeps = sp => !sp.full && (sp.name === 'BED' || sp.name === 'DEN');
+        // Each spec's first bay, and the group of bedrooms it belongs to.
+        const at0 = [];
+        specs.reduce((i, sp) => { at0.push(i); return i + sp.bays; }, i0);
+        const hall = specs.map(() => false);
+        if (run.dep - gH >= HALL + 2.2 - E) for (let a = 0; a < specs.length;) {
+          let b = a;
+          while (b < specs.length && sleeps(specs[b])) b++;
+          if (b - a >= 2) {
+            for (let k = a; k < b; k++) hall[k] = true;
+            room(h, 'HAL', run.rect(run.m[at0[a]], run.m[at0[b - 1] + specs[b - 1].bays], gH, gH + HALL));
+          }
+          a = Math.max(b, a + 1);
+        }
+        specs.forEach((sp, k) => {
+          const x0 = run.m[at0[k]], x1 = run.m[at0[k] + sp.bays], band = hall[k] ? gH : g, back = hall[k] ? gH + HALL : g;
+          if (sp.full) { room(h, sp.name, run.rect(x0, x1, 0, run.dep), { open: sp.name === 'LIV' }); return; }
+          room(h, sp.name, run.rect(x0, x1, 0, band), { open: sp.name === 'LIV' });
+          if (sp.name === 'BED') h.beds++;
+          if (sp.name === 'DEN') h.den = true;
+          let items = stripItems(x1 - x0, sp.ent && !h.ent, sp.extra ?? (h.beds % 2 ? 'CL' : 'W/D'));
+          if (sp.entHigh) items = items.reverse();
+          const ws = widths(items, x1 - x0);
+          let at = x0;
+          items.forEach((it, j) => { room(h, it.name, run.rect(at, at + ws[j], back, run.dep)); at += ws[j]; });
+        });
+      };
+      // Bedroom specs for a corner home's claim, outward from the living room.
+      const bedSpecs = (bays, first) => {
+        const out = [];
+        const sizes = bays === 1 ? [1] : bays === 2 ? (rho < 0.4 && r() < 0.6 ? [2] : [1, 1]) : bays === 3 ? [1, 2] : [2, 2];
+        sizes.forEach((b, i) => out.push({ name: 'BED', bays: b, ent: first && i === 0 }));
+        return out;
+      };
+
+      if (!pent) {
+        const ch = [0, 1, 2, 3].map(k => { const h = home(); cornerHome(k, h, 'LIV'); return h; });
+        // Corner claims first, near end before far end.
+        for (const run of runs) {
+          const c = claim.get(run);
+          if (c.a) {
+            const specs = bedSpecs(c.a, true);
+            for (const sp of specs) sp.entHigh = false;
+            // From the low end the living room lies below: entry at the low side.
+            lay(ch[run.a], run, 0, specs);
+          }
+          if (c.b) {
+            const specs = bedSpecs(c.b, true).reverse();
+            for (const sp of specs) sp.entHigh = true;
+            lay(ch[run.b], run, run.K - c.b, specs);
+          }
+        }
+        // Homes between the corners.
+        for (const run of runs) {
+          const c = claim.get(run);
+          let rest = run.K - c.a - c.b, at = c.a;
+          if (rest <= 0) continue;
+          const size = rho > 0.7 ? 2 : rho > 0.4 ? 3 : 4;
+          let count = Math.max(1, Math.round(rest / size));
+          while (count > 1 && rest / count < 2) count--;
+          if (rest < 2) {
+            // One bay left: the corner beside it takes it as a bedroom.
+            const k = c.a <= c.b ? run.a : run.b, low = k === run.a;
+            lay(ch[k], run, at, [{ name: 'BED', bays: 1, ent: true, entHigh: !low }]);
+            continue;
+          }
+          const sizes = Array.from({ length: count }, (_, i) => Math.floor(rest / count) + (i < rest % count ? 1 : 0));
+          for (const nb of sizes) {
+            const h = home(), flip = r() < 0.5;
+            /** @type {any[]} */
+            let specs;
+            if (nb === 2) specs = rho > 0.55 || r() < 0.6
+              ? [{ name: 'LIV', bays: 2, ent: true, extra: 'W/D' }]
+              : [{ name: 'LIV', bays: 1, full: true }, { name: 'BED', bays: 1, ent: true }];
+            else if (nb === 3) specs = rho < 0.6 || r() < 0.5
+              ? [{ name: 'LIV', bays: 2, full: true }, { name: 'BED', bays: 1, ent: true }]
+              : [{ name: 'LIV', bays: 1, full: true }, { name: 'BED', bays: 1, ent: true }, { name: r() < 0.5 ? 'DEN' : 'BED', bays: 1 }];
+            else if (nb === 4) specs = [{ name: 'LIV', bays: 2, full: true }, { name: 'BED', bays: 1, ent: true }, { name: 'BED', bays: 1 }];
+            else specs = [{ name: 'LIV', bays: 2, full: true }, { name: 'BED', bays: 1, ent: true }, { name: 'BED', bays: nb - 3 }];
+            // A studio keeps its entry by the corridor whichever way it turns.
+            if (flip) { specs = specs.reverse(); for (const sp of specs) sp.entHigh = true; }
+            lay(h, run, at, specs);
+            at += nb;
+          }
+        }
+        // The corridor ring.
+        corridor.push([dL, dF + COR, dL + COR, D - dF - COR], [W - dL - COR, dF + COR, W - dL, D - dF - COR], [dL + COR, dF, W - dL - COR, dF + COR], [dL + COR, D - dF - COR, W - dL - COR, D - dF]);
+        // The corner squares of the ring, unless a living room took one.
+        for (const k of [0, 1, 2, 3]) if (cs[k].kind !== 'c') corridor.push(cRect(k, dS, dT, dS + COR, dT + COR));
+      } else {
+        // Penthouse: two homes, left half and right half, a lobby each side of the core.
+        const hs = [home(), home()];
+        cornerHome(0, hs[0], 'LIV'); cornerHome(1, hs[1], 'LIV');
+        cornerHome(3, hs[0], 'BED'); cornerHome(2, hs[1], 'BED');
+        hs[0].beds++; hs[1].beds++;
+        for (const run of runs) {
+          if (!run.K) continue;
+          if (run.sAxis) {
+            // Front and back split at the mullion nearest the middle.
+            let mid = 0;
+            run.m.forEach((v, i) => { if (Math.abs(v - W / 2) < Math.abs(run.m[mid] - W / 2)) mid = i; });
+            const front = run === runs[0];
+            const halves = [[0, mid, hs[0], false], [mid, run.K, hs[1], true]];
+            for (const [i0, i1, h, high] of halves) {
+              const nb = i1 - i0;
+              if (nb <= 0) continue;
+              const specs = [];
+              for (let b = 0; b < nb;) {
+                const w = nb - b >= 3 ? 2 : nb - b;
+                specs.push({ name: front ? (b === 0 ? 'DIN' : 'DEN') : 'BED', bays: w, ent: false, entHigh: high });
+                b += w;
+              }
+              if (high) specs.reverse();
+              lay(h, run, i0, specs);
+            }
+          } else {
+            const h = run.a === 3 ? hs[0] : hs[1], specs = [];
+            for (let b = 0; b < run.K;) {
+              const w = run.K - b >= 3 && r() < 0.5 ? 2 : 1;
+              specs.push({ name: 'BED', bays: w, ent: false, at: (run.m[b] + run.m[b + w]) / 2 });
+              b += w;
+            }
+            // The entry goes behind the bedroom nearest the lobby's middle.
+            specs.reduce((p, sp) => Math.abs(sp.at - D / 2) < Math.abs(p.at - D / 2) ? sp : p).ent = true;
+            lay(h, run, 0, specs);
+          }
+        }
+        corridor.push([dL, dF + COR, dL + COR, D - dF - COR], [W - dL - COR, dF + COR, W - dL, D - dF - COR]);
+      }
+
+      // A bedroom never outgrows the living room: a large one becomes a den.
+      const suites = homes.map(h => {
+        const area = q => (q[2] - q[0]) * (q[3] - q[1]);
+        const sum = name => h.rooms.filter(q => q.name === name).reduce((a, q) => a + area(q.rect), 0);
+        const liv = sum('LIV');
+        // A room's area includes its wing, which follows it in the list.
+        const whole = i => area(h.rooms[i].rect) + (h.rooms[i + 1]?.cont ? area(h.rooms[i + 1].rect) : 0);
+        h.rooms.forEach((q, i) => { if (q.name === 'BED' && !q.cont && whole(i) >= liv) q.name = 'DEN'; });
+        h.rooms.forEach((q, i) => { if (q.cont) q.name = h.rooms[i - 1].name; });
+        const beds = h.rooms.filter(q => q.name === 'BED' && !q.cont).length;
+        const den = h.rooms.some(q => q.name === 'DEN');
+        const type = h.pent ? 'penthouse' : beds === 0 ? 'studio' : beds === 1 ? (den ? '1bed+den' : '1bed') : beds === 2 ? '2bed' : '3bed';
+        const rooms = h.rooms.map(q => ({ name: q.name, rect: toWorld(q.rect), glass: touchesGlass(q.rect), cont: !!q.cont, open: !!q.open }));
+        return { type, area: h.rooms.reduce((a, q) => a + area(q.rect), 0), rooms };
+      });
+      return { stack: si, plate: toWorld([0, 0, W, D]), notches: notches.map(toWorld), core: [toWorld(core)], pent, corridor: corridor.map(toWorld), suites };
+    };
+    floors.push(floorPlan(false, dense), floorPlan(true, 0));
   });
   return floors;
 }

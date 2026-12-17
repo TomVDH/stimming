@@ -1,8 +1,8 @@
 # Sonder: floor plans and procedural slots
 
-Status: draft, for Tom · Bean: `stimming-qpup` · Feeds: `stimming-3nk2`, `stimming-rtvx`, `stimming-jl5z`, `stimming-1d7i`, `stimming-6jzj`
+Status: draft, for Tom · Bean: `stimming-qpup` · Plans rebuilt by `stimming-3nk2` (2026-12-17) · Feeds: `stimming-3nk2`, `stimming-rtvx`, `stimming-jl5z`, `stimming-1d7i`, `stimming-6jzj`
 
-Every count comes from `node tools/sonder-slots.mjs` (seeds 1 to 200 per tower kind, balconies seeds 1 to 20, each kind's own floor count). The sheets come from the same tool with `--svg` (seed 3). Nothing in the toy changed.
+Every count comes from `node tools/sonder-slots.mjs` (seeds 1 to 200 per tower kind, balconies seeds 1 to 20, each kind's own floor count). The sheets come from the same tool with `--svg` (seed 3). The tables show the plans after the rebuild in `stimming-3nk2`. Counts in the prose of sections 2 to 4 are from before it, unless a line says otherwise.
 
 How to read the counts:
 
@@ -19,87 +19,93 @@ Sheets: [point](sonder-slots-point.svg), [slim](sonder-slots-slim.svg), [corner]
 
 | Tower | Plans | Floors | Homes per plan | Homes with a layout fault | Floors with any two rooms overlapping | Largest | Floors with two homes overlapping | Largest | Floors that overlap before the snap |
 |---|---|---|---|---|---|---|---|---|---|
-| Point | 999 | 6400 | 5.2 | 53% | 100% | 2.0 m² | 0% | 0.0 m² | 0% |
-| Slim | 999 | 7600 | 5.4 | 33% | 100% | 3.8 m² | 59% | 0.4 m² | 0% |
-| Corner | 999 | 5600 | 5.4 | 51% | 92% | 3.6 m² | 0% | 0.0 m² | 0% |
-| Pair | 1997 | 10200 | 5.0 | 28% | 100% | 3.6 m² | 55% | 0.3 m² | 0% |
-| Stepped | 1655 | 6800 | 5.3 | 40% | 100% | 2.5 m² | 17% | 2.5 m² | 0% |
+| Point | 999 | 6400 | 5.0 | 56% | 0% | 0.0 m² | 0% | 0.0 m² | 0% |
+| Slim | 1000 | 7600 | 4.6 | 64% | 0% | 0.0 m² | 0% | 0.0 m² | 0% |
+| Corner | 998 | 5600 | 4.3 | 58% | 0% | 0.0 m² | 0% | 0.0 m² | 0% |
+| Pair | 1976 | 10200 | 4.4 | 55% | 0% | 0.0 m² | 0% | 0.0 m² | 0% |
+| Stepped | 1249 | 6800 | 4.8 | 63% | 0% | 0.0 m² | 0% | 0.0 m² | 0% |
 
 ### Suite types
 
 | Tower | Type | Count | Share | Area m² (least, median, most) | Room sets (share) |
 |---|---|---|---|---|---|
-| Point | 2bed | 3196 | 62% | 84.9, 98.0, 115.8 | BA BA BED BED ENT KIT LIV W/D (100%) |
-| Point | 1bed | 1598 | 31% | 47.1, 56.5, 58.5 | BA BED ENT KIT LIV W/D (100%) |
-| Point | penthouse | 400 | 7.7% | 265.5, 265.5, 265.5 | BA BA BA BA BED BED BED BED DEN DIN ENT KIT LIV W/D (100%) |
-| Slim | 2bed | 1968 | 37% | 67.5, 78.3, 95.9 | BA BA BED BED ENT KIT LIV W/D (100%) |
-| Slim | 1bed | 1480 | 28% | 50.4, 61.3, 72.2 | BA BED ENT KIT LIV W/D (100%) |
-| Slim | studio | 1316 | 25% | 28.8, 35.3, 45.6 | BA ENT KIT LIV (91%); BA ENT KIT LIV W/D (8.7%) |
-| Slim | penthouse | 400 | 7.5% | 202.6, 211.6, 211.6 | BA BA BA BA BED BED BED DEN DIN ENT KIT LIV W/D (100%) |
-| Slim | 1bed+den | 199 | 3.7% | 68.8, 77.8, 77.8 | BA BED DEN ENT KIT LIV W/D (100%) |
-| Corner | 2bed | 3196 | 59% | 82.2, 96.1, 114.3 | BA BA BED BED ENT KIT LIV W/D (100%) |
-| Corner | 1bed | 1318 | 24% | 49.4, 49.4, 71.3 | BA BED ENT KIT LIV W/D (100%) |
-| Corner | penthouse | 400 | 7.4% | 262.8, 262.8, 262.8 | BA BA BA BA BED BED BED DEN DIN ENT KIT LIV W/D (100%) |
-| Corner | studio | 328 | 6.1% | 35.6, 35.6, 35.6 | BA ENT KIT LIV (100%) |
-| Corner | 1bed+den | 153 | 2.8% | 71.3, 71.3, 71.3 | BA BED DEN ENT KIT LIV W/D (100%) |
-| Pair | 2bed | 3934 | 40% | 68.9, 82.2, 99.5 | BA BA BED BED ENT KIT LIV W/D (100%) |
-| Pair | 1bed | 2488 | 25% | 49.5, 61.4, 72.2 | BA BED ENT KIT LIV W/D (100%) |
-| Pair | studio | 2075 | 21% | 32.1, 38.3, 42.2 | BA ENT KIT LIV (53%); BA ENT KIT LIV W/D (47%) |
-| Pair | penthouse | 800 | 8.1% | 194.4, 212.4, 212.4 | BA BA BA BA BED BED BED DEN DIN ENT KIT LIV W/D (100%) |
-| Pair | 1bed+den | 603 | 6.1% | 69.0, 76.0, 76.0 | BA BED DEN ENT KIT LIV W/D (100%) |
-| Stepped | 2bed | 4802 | 54% | 59.0, 93.3, 120.5 | BA BA BED BED ENT KIT LIV W/D (100%) |
-| Stepped | 1bed | 2226 | 25% | 47.1, 54.0, 71.0 | BA BED ENT KIT LIV W/D (100%) |
-| Stepped | studio | 1226 | 14% | 27.7, 34.3, 42.1 | BA ENT KIT LIV (59%); BA ENT KIT LIV W/D (41%) |
-| Stepped | penthouse | 400 | 4.5% | 165.3, 165.3, 165.3 | BA BA BA BA BED BED BED DEN DIN ENT KIT LIV W/D (100%) |
-| Stepped | 1bed+den | 162 | 1.8% | 71.0, 71.0, 71.0 | BA BED DEN ENT KIT LIV W/D (100%) |
+| Point | studio | 1369 | 27% | 45.2, 45.2, 46.7 | BA CL ENT LIV W/D (100%) |
+| Point | 2bed | 1277 | 25% | 95.2, 106.8, 129.4 | BA BA BED BED CL CL CL ENT LIV (28%); BA BA BED BED CL CL ENT LIV W/D (19%); BA BA BED BED CL CL ENT LIV (19%) |
+| Point | 1bed | 1266 | 25% | 45.2, 83.4, 106.0 | BA BED ENT LIV (49%); BA BED CL ENT LIV (42%); BA BED CL CL ENT LIV (9.6%) |
+| Point | 3bed | 732 | 15% | 117.8, 118.6, 152.7 | BA BA BA BED BED BED CL CL CL ENT HAL LIV (31%); BA BA BA BED BED BED CL CL ENT HAL LIV (30%); BA BA BA BED BED BED CL CL ENT LIV (21%) |
+| Point | penthouse | 400 | 7.9% | 265.5, 265.5, 265.5 | BA BA BA BA BA BA BED BED BED BED BED CL CL CL CL CL ENT HAL LIV W/D (47%); BA BA BA BA BA BA BA BED BED BED BED BED BED CL CL CL CL CL ENT HAL LIV W/D (30%); BA BA BA BA BA BA BED BED BED BED BED CL CL CL CL ENT HAL LIV W/D W/D (24%) |
+| Slim | 2bed | 1943 | 42% | 61.0, 79.0, 107.3 | BA BA BED BED CL ENT LIV (76%); BA BA BED BED CL ENT LIV W/D (12%); BA BA BED BED CL ENT HAL LIV (6.6%) |
+| Slim | 1bed | 1283 | 28% | 40.7, 58.7, 79.0 | BA BED ENT LIV (86%); BA BED CL CL ENT LIV (14%) |
+| Slim | 3bed | 551 | 12% | 89.2, 99.3, 119.7 | BA BA BA BED BED BED CL CL ENT LIV (72%); BA BA BA BED BED BED CL CL ENT HAL LIV (16%); BA BA BA BA BED BED BED BED CL CL CL ENT LIV (11%) |
+| Slim | penthouse | 400 | 8.7% | 177.7, 236.4, 236.4 | BA BA BA BA BA BA BA BED BED BED BED CL CL CL CL CL CL DEN DIN ENT LIV (27%); BA BA BA BA BED BED CL CL CL DEN ENT LIV W/D (26%); BA BA BA BA BA BED BED BED CL CL CL CL DEN ENT LIV (24%) |
+| Slim | studio | 268 | 5.8% | 40.7, 40.7, 40.7 | BA CL ENT LIV W/D (100%) |
+| Slim | 1bed+den | 169 | 3.7% | 61.0, 61.0, 61.0 | BA BA BED CL DEN ENT HAL LIV (100%) |
+| Corner | 2bed | 1790 | 42% | 65.0, 113.6, 135.3 | BA BA BED BED CL ENT LIV (56%); BA BA BED BED CL ENT LIV W/D (14%); BA BA BED BED CL CL CL ENT LIV (12%) |
+| Corner | 1bed | 969 | 23% | 43.3, 88.6, 113.6 | BA BED ENT LIV (90%); BA BED CL CL ENT LIV (8.9%); BA BA BED CL ENT LIV (1.5%) |
+| Corner | studio | 565 | 13% | 43.3, 43.3, 43.3 | BA CL ENT LIV W/D (100%) |
+| Corner | 3bed | 548 | 13% | 132.0, 135.3, 135.3 | BA BA BA BED BED BED CL CL ENT HAL LIV (61%); BA BA BA BED BED BED CL CL ENT LIV (39%) |
+| Corner | penthouse | 400 | 9.3% | 262.8, 262.8, 262.8 | BA BA BA BA BA BED BED BED BED CL CL CL CL ENT HAL LIV W/D (52%); BA BA BA BA BA BA BED BED BED BED BED CL CL CL CL ENT HAL LIV W/D (48%) |
+| Corner | 1bed+den | 23 | 0.5% | 65.0, 65.0, 65.0 | BA BA BED CL DEN ENT HAL LIV (100%) |
+| Pair | 2bed | 3004 | 35% | 61.0, 89.1, 109.5 | BA BA BED BED CL ENT LIV (61%); BA BA BED BED CL CL CL ENT LIV (16%); BA BA BED BED CL ENT HAL LIV (15%) |
+| Pair | 1bed | 2643 | 31% | 40.7, 68.8, 89.6 | BA BED ENT LIV (86%); BA BED CL CL ENT LIV (14%) |
+| Pair | 3bed | 1039 | 12% | 99.1, 100.0, 109.5 | BA BA BA BED BED BED CL CL ENT LIV (71%); BA BA BA BED BED BED CL CL ENT HAL LIV (29%) |
+| Pair | studio | 1037 | 12% | 40.7, 40.7, 40.7 | BA CL ENT LIV W/D (100%) |
+| Pair | penthouse | 800 | 9.3% | 188.7, 218.2, 218.2 | BA BA BA BA BA BA BA BED BED BED BED CL CL CL CL CL CL DEN DIN ENT LIV (26%); BA BA BA BA BA BED BED BED CL CL CL CL DEN ENT LIV (26%); BA BA BA BA BED BED CL CL CL DEN ENT LIV W/D (24%) |
+| Pair | 1bed+den | 92 | 1.1% | 61.0, 61.0, 61.0 | BA BA BED CL DEN ENT HAL LIV (100%) |
+| Stepped | 2bed | 1735 | 29% | 76.9, 106.3, 129.7 | BA BA BED BED CL ENT LIV (22%); BA BA BED BED CL CL ENT LIV (21%); BA BA BED BED CL CL ENT LIV W/D (20%) |
+| Stepped | 1bed | 1687 | 28% | 45.0, 74.2, 106.3 | BA BED CL ENT LIV (47%); BA BED ENT LIV (39%); BA BED CL CL ENT LIV (14%) |
+| Stepped | studio | 1364 | 23% | 45.0, 46.7, 46.7 | BA CL ENT LIV W/D (100%) |
+| Stepped | 3bed | 858 | 14% | 94.6, 120.1, 153.0 | BA BA BA BED BED BED CL CL CL ENT HAL LIV (39%); BA BA BA BED BED BED CL CL ENT LIV (25%); BA BA BA BED BED BED CL CL CL ENT LIV (19%) |
+| Stepped | penthouse | 400 | 6.6% | 162.8, 162.8, 164.3 | BA BA BA BED BED BED BED CL CL ENT LIV (96%); BA BA BA BA BED BED BED CL CL CL DEN DIN ENT LIV (4.5%) |
 
 ### Rooms (all towers)
 
 | Room | Count | Short side m | Long side m | Area m² (least, median, most) | Has a window | Wraps a notch | Lit windows share |
 |---|---|---|---|---|---|---|---|
-| LIV | 34668 | 3.0 to 6.3 | 3.2 to 9.9 | 9.9, 21.7, 42.4 | 100% | 23% | 51% |
-| BED | 52019 | 3.0 to 6.3 | 3.3 to 6.8 | 10.5, 15.9, 42.4 | 100% | 1.2% | 40% |
-| KIT | 34668 | 0.0 to 3.3 | 2.2 to 11.7 | 0.0, 10.1, 36.8 | 33% | 0% | 5.9% |
-| W/D | 31322 | 0.8 to 1.4 | 2.1 to 2.4 | 1.7, 1.9, 3.4 | 0% | 0% | 0% |
-| BA | 58964 | 0.0 to 3.0 | 2.1 to 3.3 | 0.0, 4.1, 9.9 | 2.7% | 0% | 0.8% |
-| ENT | 34668 | 1.2 to 2.4 | 2.1 to 4.0 | 2.7, 5.0, 9.6 | 0% | 0% | 0% |
-| DIN | 2400 | 3.0 to 6.0 | 4.3 to 6.8 | 14.1, 33.7, 37.4 | 100% | 0% | 2.0% |
-| DEN | 3517 | 2.0 to 3.0 | 2.4 to 8.7 | 4.9, 12.9, 23.1 | 0% | 0% | 0% |
+| LIV | 28612 | 3.0 to 6.6 | 6.0 to 13.5 | 20.3, 49.0, 84.9 | 100% | 28% | 65% |
+| BED | 48053 | 3.0 to 6.5 | 3.2 to 10.1 | 9.6, 12.8, 63.6 | 100% | 0.4% | 32% |
+| ENT | 28612 | 1.2 to 1.7 | 1.6 to 4.6 | 2.4, 4.0, 6.3 | 0% | 0% | 0% |
+| BA | 56508 | 1.5 to 2.6 | 1.7 to 4.6 | 2.9, 4.1, 9.5 | 0% | 0% | 0% |
+| CL | 41013 | 0.9 to 1.5 | 1.6 to 3.6 | 1.8, 3.8, 5.4 | 0% | 0% | 0% |
+| W/D | 7213 | 0.9 to 1.4 | 1.6 to 2.8 | 2.2, 2.3, 3.5 | 0% | 0% | 0% |
+| HAL | 3928 | 1.2 to 1.2 | 6.0 to 12.5 | 7.2, 7.5, 14.9 | 0% | 0% | 0% |
+| DEN | 1502 | 3.0 to 6.7 | 3.2 to 9.5 | 9.6, 59.1, 60.0 | 100% | 27% | 3.5% |
+| DIN | 618 | 3.0 to 3.3 | 4.4 to 5.4 | 14.5, 17.1, 17.1 | 100% | 0% | 0.3% |
 
 ### Faults (counts over all plans)
 
 | Fault | Point | Slim | Corner | Pair | Stepped | All |
 |---|---|---|---|---|---|---|
-| BA behind glass | 200 | 200 | 400 | 400 | 400 | 1600 |
-| BA reached only through a bedroom or bathroom | 2344 | 1767 | 2344 | 3525 | 3121 | 13101 |
-| BA snapped to nothing (under 0.3 m wide) | 0 | 200 | 0 | 0 | 0 | 200 |
-| BA under 3 m² | 0 | 200 | 0 | 0 | 0 | 200 |
-| BED reached only through a bedroom or bathroom | 3575 | 2150 | 3164 | 3525 | 3953 | 16367 |
-| BED rooms (all have no closet) | 9590 | 6815 | 9063 | 13359 | 13192 | 52019 |
-| DEN reached only through a bedroom or bathroom | 400 | 400 | 400 | 800 | 400 | 2400 |
-| KIT reached only through a bedroom or bathroom | 2375 | 1350 | 2364 | 1925 | 3153 | 11167 |
-| KIT snapped to nothing (under 0.3 m wide) | 1598 | 0 | 1626 | 0 | 1598 | 4822 |
-| KIT under 4 m² | 1598 | 0 | 1626 | 0 | 1598 | 4822 |
-| LIV longer than 2.5 times its width | 0 | 45 | 0 | 0 | 0 | 45 |
-| LIV reached only through a bedroom or bathroom | 2375 | 1350 | 2364 | 1925 | 3153 | 11167 |
-| LIV under 10 m² | 0 | 713 | 0 | 976 | 0 | 1689 |
-| W/D reached only through a bedroom or bathroom | 2775 | 1750 | 2764 | 2725 | 3553 | 13567 |
+| BA reached only through a bedroom or bathroom | 955 | 2581 | 1533 | 3913 | 1375 | 10357 |
+| BA under 3 m² | 0 | 200 | 0 | 800 | 0 | 1000 |
+| BED reached only through a bedroom or bathroom | 767 | 2181 | 1016 | 3113 | 1357 | 8434 |
+| BED with no closet beside it | 4038 | 3873 | 4973 | 6682 | 3481 | 23047 |
+| CL reached only through a bedroom or bathroom | 4608 | 4762 | 3207 | 8635 | 6434 | 27646 |
+| DEN reached only through a bedroom or bathroom | 0 | 400 | 0 | 800 | 0 | 1200 |
+| DIN reached only through a bedroom or bathroom | 0 | 0 | 0 | 0 | 18 | 18 |
+| LIV longer than 2.5 times its width | 1598 | 0 | 132 | 3152 | 800 | 5682 |
+| LIV reached only through a bedroom or bathroom | 0 | 0 | 0 | 0 | 400 | 400 |
+| W/D reached only through a bedroom or bathroom | 243 | 348 | 246 | 414 | 465 | 1716 |
+| home whose entry does not meet the corridor | 0 | 0 | 16 | 0 | 0 | 16 |
 | windows that hit no room (drawn as a shop) | 0 | 0 | 0 | 0 | 0 | 0 |
-| homes in all | 5194 | 5363 | 5395 | 9900 | 8816 | 34668 |
+| homes in all | 5044 | 4614 | 4295 | 8615 | 6044 | 28612 |
 
-### What makes no sense in a real Vancouver flat
+### How the plans work now (`stimming-3nk2`)
 
-1. **Walls move after the plan is made.** Each wall that meets the glass snaps to the nearest mullion, room by room and face by face. Before the snap no plan has an overlap. After it, rooms overlap on almost every floor, and some rooms shrink to nothing. In the point, corner and stepped towers, 4822 one-bed kitchens end up under 0.3 m wide. In the slim tower, 200 baths do.
-2. **Two homes overlap** on slim, pair and stepped floors. Point and corner overlaps are between rooms of one home. The figures in `stimming-3nk2` (84 to 96%) count any two rooms, so they read higher than homes alone.
-3. **Living rooms behind a bathroom or bedroom.** In 11167 of 34668 homes the walk from the entry to the kitchen and living room goes through a bedroom or a bath. A common cause: in two-bed corner suites the entry sits in the short return, cut off by its bath.
-4. **No bedroom has a closet.** The plans have no closet room, and no layout places a wardrobe. All 52019 bedrooms.
-5. **No room has a real door.** The plans hold no doors. The shader paints one doorway on the back wall where a size rule allows it (about 61% of rooms), with a made-up hall behind it.
-6. **Dens are never seen.** No den of the 3517 touches the glass.
-7. **Baths by the glass.** 1600 baths have a window. The shader knows no bath, so it draws each as a study with a computer desk. The same code would do this to any entry or washer room with glass (`USE` in `vancouver.js` maps every unknown name to 5).
-8. **Small kitchens and living rooms.** 713 slim and 976 pair living rooms are under 10 m². Two thirds of kitchens have no window.
-9. **Penthouse** plans repeat: one layout per tower kind, apart from the slim and pair ones which have a few sizes.
+1. **Walls start on the mullions.** The generator reads each face's mullions and cuts every glass room there. Nothing snaps afterwards. No two rooms overlap, on any floor.
+2. **Corner great rooms.** Each corner home opens with a living room that wraps the corner, often 40 to 65 m². Where it reaches past the ring, the space it leaves becomes the entry and a powder room, or corridor.
+3. **Open kitchens.** Every living room is open: its kitchen counter stands on its back wall, with an island when the room is deeper than 5.4 m. There is no kitchen room.
+4. **A living room is larger than every bedroom of its home.** A bedroom that would be larger becomes a den.
+5. **Bedrooms sit in the bays.** Each takes one or two bays of glass. Behind it: the entry, an ensuite bath, a closet or the laundry. Two or more bedrooms side by side share a 1.2 m hall behind them, where the band is 6.4 m deep or more (Tom, 2026-12-17).
+6. **Dense low, spacious high.** Four plan variants run from dense (about 6.5 homes a floor, studios and one-beds) to spacious (4 homes, two- and three-beds). A floor takes its variant by height, with some spread.
+7. **Doorways lead somewhere real.** A doorway shows only where one room of the same home lies behind its whole span: the entry with the front door, a hall with doors on its far wall, a bath or a closet. Living rooms show none.
 
-Not found: no window looks into empty space, no plan leaves a home without a bathroom or kitchen, no bedroom lacks a window.
+Left as known faults:
+
+1. **Shallow bands have no hall.** Under 6.4 m deep (slim and pair sides, the stepped upper stack), a second bedroom can open off the first. Ensuites and closets open off bedrooms by design.
+2. **Thin baths** on the slim and pair towers: 1000 plans have a bath under 3 m².
+3. **Stepped penthouse.** Its entry faces the lobby behind a bedroom, so the walk to the living room passes one.
+4. **Notched corners.** The main part of a living room that wraps a notch can be 3 m wide; the wing makes the room whole.
 
 ## 2. Slots
 
@@ -124,27 +130,26 @@ Rare layouts replace these: disco ball 1.4%, unicorn 0.12%, one of 33 finds 2.5%
 
 | Use | Rooms | Width inside m | Depth m | Plan rooms in it |
 |---|---|---|---|---|
-| living (1) | 34668 | 2.8 to 9.6 | 2.9 to 6.2 | LIV 100% |
-| bed (2) | 52019 | 2.8 to 6.5 | 3.0 to 6.2 | BED 100% |
-| kitchen (3) | 11385 | 2.8 to 3.1 | 5.0 to 11.6 | KIT 100% |
-| dining (4) | 2400 | 2.8 to 6.5 | 4.2 to 5.9 | DIN 100% |
-| study (5) | 1600 | 2.9 to 3.0 | 2.9 to 2.9 | BA 100% |
+| living (1) | 28612 | 2.8 to 13.3 | 2.9 to 9.3 | LIV 100% |
+| bed (2) | 48053 | 2.8 to 9.9 | 2.9 to 6.4 | BED 100% |
+| kitchen (3) | 0 |  |  |  |
+| dining (4) | 618 | 2.8 to 3.0 | 4.3 to 5.3 | DIN 100% |
+| study (5) | 1502 | 2.8 to 9.3 | 2.9 to 8.9 | DEN 100% |
 
 ### Slot gates (share of rooms where the size and glass rules allow the slot)
 
 | Gate | Point | Slim | Corner | Pair | Stepped | All |
 |---|---|---|---|---|---|---|
-| one side wall glass | 23% | 24% | 23% | 26% | 24% | 25% of 102072 |
-| both side walls glass | 0% | 0% | 0% | 0% | 0% | 0% of 102072 |
-| a doorway can show | 62% | 61% | 61% | 60% | 60% | 61% of 90687 |
-| TV on a side wall | 100% | 100% | 100% | 100% | 100% | 100% of 34668 |
-| armchair | 100% | 100% | 100% | 100% | 100% | 100% of 34668 |
-| bookcase beside the sofa | 92% | 57% | 71% | 52% | 86% | 70% of 34668 |
-| rare finds | 35% | 58% | 55% | 62% | 18% | 45% of 34668 |
-| monitor wall or dust sheets | 35% | 44% | 55% | 62% | 18% | 43% of 34668 |
-| back corner piece | 100% | 100% | 100% | 100% | 100% | 100% of 90687 |
-| bedside piece | 46% | 74% | 68% | 36% | 69% | 57% of 52019 |
-| island | 0% | 53% | 0% | 0% | 100% | 39% of 11385 |
+| one side wall glass | 29% | 28% | 32% | 31% | 32% | 31% of 78785 |
+| both side walls glass | 0% | 0% | 0% | 0% | 0% | 0% of 78785 |
+| a doorway can show | 59% | 63% | 62% | 61% | 58% | 61% of 78785 |
+| TV on a side wall | 100% | 100% | 100% | 100% | 100% | 100% of 28612 |
+| armchair | 100% | 100% | 100% | 100% | 100% | 100% of 28612 |
+| bookcase beside the sofa | 98% | 81% | 98% | 64% | 99% | 85% of 28612 |
+| rare finds | 68% | 97% | 100% | 96% | 87% | 90% of 28612 |
+| monitor wall or dust sheets | 68% | 79% | 100% | 96% | 87% | 87% of 28612 |
+| back corner piece | 100% | 100% | 100% | 100% | 100% | 100% of 78785 |
+| bedside piece | 17% | 67% | 43% | 10% | 43% | 33% of 48053 |
 
 ### Floor furniture (boxes and balls from `tSets`)
 
@@ -261,22 +266,24 @@ The person takes no notice of furniture: it can stand inside a table or a bed.
 
 | Layout | Collision | Share | Rooms (expected) |
 |---|---|---|---|
-| tv | back corner tall at the back wall | 62% | 3250 |
-| tv | sofa into window corner | 32% | 1674 |
-| tv | TV into back corner | 7.0% | 366 |
-| living | bookcase into back corner | 70% | 16157 |
-| living | bookcase tall at the back wall | 70% | 16157 |
-| living | back corner tall at the back wall | 63% | 14366 |
-| living | sofa into back corner | 39% | 8899 |
-| living | low table into table top | 13% | 2873 |
-| dining | back corner tall at the back wall | 62% | 3342 |
-| dining | dining table into table top | 13% | 668 |
-| study | bookcase into back corner | 100% | 1541 |
-| study | bookcase tall at the back wall | 100% | 1541 |
-| study | back corner tall at the back wall | 62% | 963 |
-| computer | back corner tall at the back wall | 62% | 2247 |
-| bed | back corner tall at the back wall | 63% | 32512 |
-| bed | bedside into window corner | 3.2% | 1658 |
+| tv | back corner tall at the back wall | 62% | 2682 |
+| tv | sofa into window corner | 7.3% | 313 |
+| living | bookcase into back corner | 85% | 16179 |
+| living | bookcase tall at the back wall | 85% | 16179 |
+| living | back corner tall at the back wall | 63% | 11856 |
+| living | low table into table top | 13% | 2371 |
+| living | sofa into back corner | 7.4% | 1411 |
+| dining | back corner tall at the back wall | 62% | 1906 |
+| dining | dining table into table top | 13% | 381 |
+| study | bookcase into back corner | 100% | 1326 |
+| study | bookcase tall at the back wall | 100% | 1326 |
+| study | back corner tall at the back wall | 62% | 829 |
+| computer | back corner tall at the back wall | 62% | 1934 |
+| bed | back corner tall at the back wall | 63% | 30033 |
+| bed | bedside into window corner | 4.6% | 2189 |
+| bed | bed into back corner | 2.3% | 1088 |
+
+The tool does not model the open kitchen yet: an open living room skips the back-corner slot and stands its sofa group in front of the counter, so its living rows read high.
 
 Read "bookcase into back corner" as: the corner pick and the bookcase ask for the same floor. "Tall at the back wall" means a piece over 1.4 m within 0.6 m of the back wall, where it can cover wide art, the cove strip and the fairy lights.
 
@@ -328,8 +335,5 @@ Towers and rooms keep following the plan, so Blender stays with balcony pieces, 
 
 ## 5. Decisions for Tom
 
-1. May `shared/megacity` change so the floor plans are fixed (`stimming-3nk2`)? It means one snap per shared wall, and an entry that reaches the living room.
-2. Windowed baths: a real bathroom window, or move the bath off the glass?
-3. Dens and closets: give the den a window, turn it into a closet, or leave both unseen?
-4. Should the fixture follow the room use (kitchen lights in kitchens) instead of the light colour?
-5. Blender for balcony pieces, rooftop equipment and people: yes or no?
+1. Should the fixture follow the room use (kitchen lights in kitchens) instead of the light colour?
+2. Blender for balcony pieces, rooftop equipment and people: yes or no?

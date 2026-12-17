@@ -476,6 +476,11 @@ float rmX0, rmX1, rmZ0, rmF, rmCeil;
 vec3 rmDr;
 // Blind back-wall ends: 0 none, 1 left, 2 right, 3 both.
 float rmDoor = 3.0;
+// An open living room: its kitchen stands on the back wall.
+float rmOpen = 0.0;
+// What each doorway end shows: 0 a guess, 1 the entry, 2 a bath, 3 a closet, 4 a hall.
+vec2 rmBk = vec2(0.0);
+float rmBkUse = 0.0;
 // How much a figure by the glass shades the cloth in front of it.
 float rmShade;
 // 1 when cloth hides the whole pixel: the room is not drawn.
@@ -603,9 +608,12 @@ void rmFurnish(float kind, float seed, float depth) {
   // A one-sided blind wall moves the doorway to the blind end.
   if (rmDoor > 0.5 && rmDoor < 1.5 && !glassR) s = 1.0;
   if (rmDoor > 1.5 && rmDoor < 2.5 && !glassL) s = -1.0;
-  bool canDoor = rmDoor > 2.5 || (s > 0.0 ? rmDoor > 0.5 && rmDoor < 1.5 : rmDoor > 1.5 && rmDoor < 2.5);
+  bool canDoor = rmOpen < 0.5 && (rmDoor > 2.5 || (s > 0.0 ? rmDoor > 0.5 && rmDoor < 1.5 : rmDoor > 1.5 && rmDoor < 2.5));
+  rmBkUse = s > 0.0 ? rmBk.x : rmBk.y;
   bool walls = !(glassL && glassR);
-  float L = min(2.1, depth - 1.3), zc = clamp(-depth * 0.55, rmZ0 + L * 0.5 + 0.15, -L * 0.5 - 0.6);
+  // The open kitchen keeps the back of the room: a counter, and an island when deep.
+  float back = rmOpen > 0.5 ? (depth > 5.4 && W > 3.0 ? 3.1 : 1.1) : 0.0, dep = depth - back;
+  float L = min(2.1, dep - 1.3), zc = clamp(-dep * 0.55, rmZ0 + back + L * 0.5 + 0.15, -L * 0.5 - 0.6);
   // The room's use picks the layout; living rooms vary.
   float hs = rmHash(vec2(seed, 61.1));
   hs = rmUse < 1.5 ? (hs < 0.78 ? 0.4 : hs < 0.88 ? 0.6 : 0.8 + 0.2 * fract(hs * 37.0)) : rmUse < 2.5 ? 0.1 : rmUse < 4.5 ? 0.6 : 0.8 + 0.2 * fract(hs * 37.0);
@@ -617,6 +625,12 @@ void rmFurnish(float kind, float seed, float depth) {
     rmDr = vec3(e - dw, e, dw > 1.0 || hd < 0.62 ? 2.0 : 1.0);
     // An open leaf stands square to the wall.
     if (dw < 1.0 && rmDr.z > 1.5) rmBx(s < 0.0 ? rmDr.x - 0.04 : rmDr.y, s < 0.0 ? rmDr.x : rmDr.y + 0.04, 0.0, 2.03, rmZ0, rmZ0 + 0.85, 4.0);
+  }
+  if (rmOpen > 0.5) {
+    float body = rmHash(vec2(seed, 61.7)) < 0.5 ? 1.0 : 0.0;
+    // An open room has no back corner or bookcase: the kitchen takes their places.
+    rmQ6 = vec4(vec3(cx, 0.0, 0.0), 79.0 + body);
+    if (back > 2.0) rmQ4 = vec4(vec3(cx, 0.0, 0.0), 81.0 + body);
   }
   // Rare finds: one room in seventy has a disco ball, one in 800 a unicorn.
   bool unicorn = rmUse < 1.5 && kind < 1.5 && W > 2.4 && depth > 3.2 && rmHash(vec2(seed, 90.0)) < 0.0012;
@@ -672,7 +686,7 @@ void rmFurnish(float kind, float seed, float depth) {
     if (walls) rmQ1 = rmWall(-s, -1.4, 84.0);
     rmQ2 = vec4(vec3(cx, 0.0, zc), 76.0);
     rmQ3 = rmSlot(vec3(cx, 0.4, zc), 2.0, seed);
-    if (W > 4.2 && rmHash(vec2(seed, 64.0)) < 0.6) rmQ4 = rmWall(s, 0.0, 85.0);
+    if (rmOpen < 0.5 && W > 4.2 && rmHash(vec2(seed, 64.0)) < 0.6) rmQ4 = rmWall(s, 0.0, 85.0);
   } else if (hs < 0.74) {
     // A dining room: a table and four chairs.
     rmQ0 = vec4(vec3(cx, 0.0, zc), 86.0);
@@ -680,7 +694,7 @@ void rmFurnish(float kind, float seed, float depth) {
   } else if (hs < 0.86 || !walls) {
     // A study: a desk with a lit screen on a side wall, a chair, books.
     rmQ0 = rmWall(s, zc, 87.0);
-    rmQ1 = rmWall(s, 0.0, 85.0);
+    if (rmOpen < 0.5) rmQ1 = rmWall(s, 0.0, 85.0);
   } else {
     // A computer desk: two screens, a tower with RGB light, an office chair.
     rmQ0 = rmWall(s, zc, 88.0);
@@ -688,7 +702,7 @@ void rmFurnish(float kind, float seed, float depth) {
   // Two slots every room has: one by the window, one in the far back corner.
   if (unicorn || find || monitors || sheets) return;
   rmQ5 = rmSlot(vec3(s < 0.0 ? rmX1 - 0.36 : rmX0 + 0.36, 0.0, -0.5), 0.0, seed);
-  if (kit < 0.5 && W > 2.6) rmQ6 = rmSlot(vec3(s < 0.0 ? rmX0 + 0.3 : rmX1 - 0.3, 0.0, rmZ0 + 0.28), 1.0, seed);
+  if (kit < 0.5 && rmOpen < 0.5 && W > 2.6) rmQ6 = rmSlot(vec3(s < 0.0 ? rmX0 + 0.3 : rmX1 - 0.3, 0.0, rmZ0 + 0.28), 1.0, seed);
 }
 // The space behind an open doorway: a kitchen, a bathroom or a hall.
 // q: the point in the doorway; d: the ray.
@@ -699,12 +713,17 @@ float rmHall(float seed, float on) {
   return smoothstep(0.0, 0.03, w + mix(-0.3, 0.25, step(0.02, on)));
 }
 vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
-  vec3 lo = vec3(rmDr.x - 0.9, rmF, rmZ0 - 2.3), hi = vec3(rmDr.y + 0.9, rmF + 2.5, rmZ0);
+  // A hall is shallow and long: doors on its far wall.
+  bool inner = rmBkUse > 3.5;
+  vec3 lo = vec3(rmDr.x - (inner ? 2.4 : 0.9), rmF, rmZ0 - (inner ? 1.15 : 2.3)), hi = vec3(rmDr.y + (inner ? 2.4 : 0.9), rmF + 2.5, rmZ0);
   vec3 tx = (mix(lo, hi, step(0.0, d)) - q) / d;
   tx.z = d.z < 0.0 ? tx.z : 1e3;
   float t = min(min(tx.x, tx.y), tx.z);
   vec3 h = q + d * t, n = t == tx.x ? vec3(-sign(d.x), 0.0, 0.0) : t == tx.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, 1.0);
-  bool kitchen = rmUse < 1.5 || rmUse > 3.5, bath = rmUse > 1.5 && rmUse < 2.5 && rmHash(vec2(seed, 82.0)) < 0.5;
+  // The plan says what lies behind; old plans guess from the room's use.
+  bool guess = rmBkUse < 0.5, closet = rmBkUse > 2.5 && rmBkUse < 3.5;
+  bool kitchen = guess && (rmUse < 1.5 || rmUse > 3.5);
+  bool bath = rmBkUse > 1.5 && rmBkUse < 2.5 || guess && rmUse > 1.5 && rmUse < 2.5 && rmHash(vec2(seed, 82.0)) < 0.5;
   vec3 alb = n.y > 0.5 ? vec3(0.3, 0.21, 0.14) : vec3(0.62, 0.6, 0.55), glow = vec3(0.0);
   float y = h.y - rmF, x = h.x - (lo.x + hi.x) * 0.5, lit = rmHall(seed, on);
   if (bath) {
@@ -716,6 +735,13 @@ vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
       alb = mix(alb, vec3(0.85), rmBox(vec2(x, y), vec2(-0.36, 0.72), vec2(0.36, 0.9)));
       glow += vec3(1.0, 0.85, 0.65) * 2.4 * rmBox(vec2(x, y), vec2(-0.3, 1.93), vec2(0.3, 1.98)) * lit;
     }
+  } else if (closet) {
+    // A rail of clothes under a shelf, on the back and side walls.
+    float c = floor((abs(n.x) > 0.5 ? h.z : h.x) / 0.11);
+    if (n.y < 0.5) {
+      alb = mix(alb, rmMat(0.0, rmHash(vec2(c, seed + 5.0))) * 0.75, step(0.72, y) * step(y, 1.7) * step(0.15, fract((abs(n.x) > 0.5 ? h.z : h.x) / 0.11)));
+      alb = mix(alb, vec3(0.72, 0.68, 0.6), step(1.76, y) * step(y, 1.81));
+    }
   } else if (n.z > 0.5 && kitchen) {
     // Units, a counter, tiles with a strip light, wall cupboards, an oven.
     vec3 unit = rmHash(vec2(seed, 83.0)) < 0.5 ? vec3(0.66, 0.65, 0.62) : vec3(0.13, 0.17, 0.2);
@@ -725,6 +751,13 @@ vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
     else if (y < 1.45) glow += vec3(1.0, 0.75, 0.45) * 0.5 * smoothstep(0.93, 1.45, y) * lit;
     alb = mix(alb, vec3(0.03), rmBox(vec2(x, y), vec2(-0.28, 0.15), vec2(0.28, 0.75)));
     glow += vec3(0.2, 0.9, 0.6) * rmBox(vec2(x, y), vec2(0.08, 0.79), vec2(0.2, 0.82));
+  } else if (inner) {
+    // A hall: plain doors on the far wall, a framed print between them.
+    if (n.z > 0.5) {
+      float dx = x - (rmHash(vec2(seed, 85.0)) - 0.5) * 1.2;
+      alb = mix(alb, vec3(0.86, 0.85, 0.82), rmBox(vec2(abs(dx) - 1.3, y), vec2(-0.42, 0.0), vec2(0.42, 2.03)));
+      alb = mix(alb, rmMat(0.0, rmHash(vec2(seed, 86.0))) * 0.7, rmBox(vec2(dx, y), vec2(-0.3, 1.25), vec2(0.3, 1.7)));
+    }
   } else if (n.z > 0.5) {
     // The flat's front door, with its peephole, and a row of coats.
     float dr = rmBox(vec2(x, y), vec2(-0.45, 0.0), vec2(0.45, 2.05));
@@ -1123,6 +1156,8 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   float kind = room.x, level = kind > 0.5 ? room.w : 0.0;
   // The room's front, by turn from this face.
   float rel = mod(sh.w, 4.0), pitch = sh.x;
+  rmOpen = mod(floor(sh.w / 32768.0), 2.0);
+  rmBk = vec2(mod(floor(sh.w / 65536.0), 8.0), floor(sh.w / 524288.0));
   bool inWing = rmBit(sh.w, 4.0), wing = oth.y > oth.x;
   vec4 mb = inWing ? oth : own, wb = inWing ? own : oth;
   vec2 zc = rmDir(rel), xc = rmDir(rel + 1.0);
@@ -1852,7 +1887,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-35';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-37';
 }
 
 /**
@@ -1897,7 +1932,7 @@ export function slabPatch(mat, uniforms) {
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'rooms-slab-6';
+  mat.customProgramCacheKey = () => 'rooms-slab-8';
 }
 
 /**

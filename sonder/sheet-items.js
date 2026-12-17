@@ -83,6 +83,8 @@ export const GROUPS = [
     { id: 'door 1', name: 'Open doorway: kitchen', how: PAINT, door: [2, 0, 0] },
     { id: 'door 2', name: 'Open doorway: bathroom', how: PAINT, door: [2, 1, 0], use: 2 },
     { id: 'door 3', name: 'Open doorway: front door and coats', how: PAINT, door: [2, 0, 0], use: 2 },
+    { id: 'door 4', name: 'Open doorway: closet', how: PAINT, door: [2, 2, 0], use: 2 },
+    { id: 'door 5', name: 'Open doorway: hall', how: PAINT, door: [2, 3, 0], use: 2 },
   ] },
   { key: 'sill', name: 'Things by the glass', items: [
     ...['Three potted plants', 'Books and a mug', 'Bottle and two glasses', 'Three candles', 'Small lamp', 'Old radio', 'Photographs and tulips', 'Books on end', 'Fish bowl', 'Toy bear'].map((name, i) => ({ id: `sill ${i}`, name, how: CARD, sill: [0, i] })),

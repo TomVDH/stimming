@@ -61,12 +61,14 @@ test('every living room and bedroom touches the exterior', () => {
   })));
 });
 
-test('every suite touches the corridor and has a living room, kitchen and bath', () => {
+test('every suite touches the corridor and has a living room with a kitchen, and a bath', () => {
   each((f, tag) => f.suites.forEach((s, i) => {
     const len = s.rooms.reduce((a, r) => a + Math.max(0, ...f.corridor.map(q => shared(r.rect, q))), 0);
     assert.ok(len >= 1, `${tag} suite ${i} (${s.type}) has no door to the corridor`);
     const names = s.rooms.map(r => r.name);
-    for (const need of ['LIV', 'KIT', 'BA', 'ENT']) assert.ok(names.includes(need), `${tag} suite ${i} lacks ${need}`);
+    for (const need of ['LIV', 'BA', 'ENT']) assert.ok(names.includes(need), `${tag} suite ${i} lacks ${need}`);
+    // The kitchen is open: it stands in the living room.
+    assert.ok(names.includes('KIT') || s.rooms.some(r => r.name === 'LIV' && r.open), `${tag} suite ${i} has no kitchen`);
   }));
 });
 
