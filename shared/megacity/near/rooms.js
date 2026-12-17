@@ -908,6 +908,8 @@ float rmSeed;
 vec4 rmDisco;
 // How far glass runs along the left and right walls.
 vec2 rmGl;
+// 1 where the ray leaves through the room's other window, with nothing before it.
+float rmOpen = 0.0;
 // The TV: its screen's centre z, bottom y, wall side, and 1 when present.
 vec4 rmTvA;
 void rmBx(float x0, float x1, float y0, float y1, float z0, float z1, float m) {
@@ -1791,10 +1793,12 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       float yy = q.y - floorY, mull = step(0.06, abs(fract(-q.z / pitch + 0.5) - 0.5) * pitch);
       // Both corner panes are clear: the city shows straight through.
       vec3 night = (uEnvK > 0.5 ? rmCity(rmToWorld(dFace), 0.0) * 0.85 : vec3(0.012, 0.016, 0.03) * (1.0 + yy * 0.3)) + alb * light * 0.05;
-      c = mix(vec3(0.02), night, mull * step(0.12, yy) * step(yy, h - 0.1));
+      rmOpen = mull * step(0.12, yy) * step(yy, h - 0.1);
+      c = mix(vec3(0.02), night, rmOpen);
     }
   }
   t = min(t, tf);
+  vec3 bare = c;
   // A card by the back wall: one odd piece. The loop runs once, so continue can leave it.
   float fsign = sign(rmHash(vec2(seed, 2.2)) - 0.5);
   for (int k = 0; k < 1; k++) {
@@ -1907,6 +1911,9 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       c += sc * rmHalo(sq, 0.36) * 0.16 * (1.0 - star);
     }
   }
+  // A lamp, a person or a thing on the sill closes the view.
+  vec3 over = abs(c - bare);
+  rmOpen *= step(max(over.r, max(over.g, over.b)), 0.02);
   return c;
 }
 //#after-room
@@ -2049,6 +2056,7 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   col = mix(col, vec3(0.004), catA);
   // A thin mullion splits each pane.
   float mull = 1.0 - step(abs(dx), 0.025);
+  rmOpen *= mull * step(cover, 0.5) * step(catA, 0.5);
   // A hot pixel would flood the bloom: keep the light in range.
   return vec4(clamp(col * mull, 0.0, 12.0), mull);
 }
@@ -2163,13 +2171,15 @@ export function roomPatch(mat, uniforms, lite = false) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.1, rmW.a);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        // Through both windows stands the real city, so the glass leaves a hole.
+        ${lite ? '' : 'if (rmOpen > 0.5) discard;'}
         vec4 rmG = rmGlass(vRoomP, rmD, uRoomGrid, uSheen);
         // Fresnel splits the light: the room through, the night mirrored.
         totalEmissiveRadiance += rmW.rgb * (1.0 - rmG.a) + rmG.rgb * rmW.a;
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-57';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-58';
 }
 
 /**

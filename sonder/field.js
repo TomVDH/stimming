@@ -6,7 +6,7 @@ import {
   Group, Mesh, InstancedMesh, InstancedBufferAttribute, PlaneGeometry, MeshStandardMaterial, ShaderMaterial,
   Matrix4, Quaternion, Vector3, Vector4, Color, Frustum, Box3, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
 } from 'three';
-import { makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
+import { baysAt, makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
 import { roomPatch, roomUniforms, slabPatch, decorPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
 import { SKY } from '../shared/sky.js';
 import { TARP } from '../shared/tarp.js';
@@ -189,7 +189,7 @@ function rng(seed) {
 
 // True where a slot's texel is a real window of one of the faces.
 // A wall bay is no window.
-const windowsOf = faces => (f, c) => faces.some(fc => c >= fc.col0 && c < fc.col0 + fc.cols.length && f < fc.floors && fc.cols[c - fc.col0].kind !== 'wall');
+const windowsOf = faces => (f, c) => faces.some(fc => c >= fc.col0 && c < fc.col0 + fc.cols.length && f < fc.floors && baysAt(fc, f)[c - fc.col0].kind !== 'wall');
 
 /**
  * Gives one near tower its rooms: a book slot, lit glass, lit slabs.

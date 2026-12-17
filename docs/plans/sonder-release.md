@@ -57,7 +57,7 @@ Tom, 2026-12-14: real gaps where no suite is, for columns and lifts. Vancouver i
 | 1b.1 | First step, done: wide faces close one or two bays between their balconies with solid wall, floor to roof | done |
 | 1b.2 | The core: one face with a blank lift shaft, a thin stair window strip with dim light on every floor, vents | L |
 | 1b.3 | Columns: round or square concrete columns that run past the slabs at corners and balcony ends | S |
-| 1b.4 | Corner tower: its own plan. Two-bay corner suites in full glass, a solid spine beside them, bedrooms in punched windows | L |
+| 1b.4 | Corner tower: its own plan. Two-bay corner suites in full glass, a solid spine beside them, bedrooms in punched windows. Done 2026-12-17 from the floor plans, without the spine | done |
 | 1b.5 | Balconies that stack in strips and change every ten floors or so; a few floors with none | S |
 | 1b.6 | Plant floors, louvres, and a podium that steps back | S |
 

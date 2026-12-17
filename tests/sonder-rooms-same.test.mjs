@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vanLayout, vanPlans, VAN_TOWERS } from '../shared/megacity/vancouver.js';
+import { baysAt, vanLayout, vanPlans, VAN_TOWERS } from '../shared/megacity/vancouver.js';
 import { makeRoomBook, KIND, ROOM_FS } from '../shared/megacity/near/rooms.js';
 import { makeLife } from '../sonder/life.js';
 
@@ -27,7 +27,7 @@ const each = (fn, seeds = 6) => {
     const L = vanLayout(kind, seed, extra), P = vanPlans(L, seed);
     for (let f = 0; f < L.floors; f++) {
       const homes = new Map();
-      for (const face of L.faces) if (!face.podium && f < face.floors) face.cols.forEach((col, i) => {
+      for (const face of L.faces) if (!face.podium && f < face.floors) baysAt(face, f).forEach((col, i) => {
         const w = read(L, P, face, f, i);
         if (!homes.has(w.owner)) homes.set(w.owner, []);
         homes.get(w.owner).push({ w, face, col });

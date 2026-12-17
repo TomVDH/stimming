@@ -36,6 +36,8 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 - A change in `shared/megacity/` needs its own bean and Tom's yes. Only Sonder imports `vancouver.js`, `near/rooms.js`, `near/layout.js` and `near/sets.js` (checked 2026-12-14).
 - Keep Tom's stored Dev values and the tap, hold and drag controls.
 - The hero tower is never the pair kind (two stacks on one podium; Tom, 2026-12-15). A neighbour may be.
+- The corner tower's shell follows its rooms (`follow` in `VAN_TOWERS`; Tom, 2026-12-17). Read a floor's bays with `baysAt(face, floor)`, not `face.cols`. The other kinds wait for Tom's yes.
+- Through a corner room the real city shows: the glass leaves a hole where a ray crosses both windows (Tom, 2026-12-17).
 - The sky garden is parked (`SKY_GARDEN = false` in `shared/megacity/vancouver.js`). Do not bring it back without Tom.
 - The toy keeps a 5 MB size limit (about 3.8 MB now: sound 2.5 MB, scripts 0.3 MB, Megacity modules 0.6 MB, TV loops 0.45 MB).
 - Check in the Browser pane only. Agents never launch Playwright or headless capture.

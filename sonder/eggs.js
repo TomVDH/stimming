@@ -3,6 +3,7 @@
 // Two act on the whole tower: the last one awake, and a power cut.
 // Three live behind one window: a house party, a moving day, an impossible room.
 import { BufferGeometry, BufferAttribute, Mesh, Points, PlaneGeometry, ShaderMaterial, AdditiveBlending, Vector2 } from 'three';
+import { baysAt } from '../shared/megacity/vancouver.js';
 import { FOLK, FOLK_GLSL } from '../shared/megacity/near/folk.js';
 
 /** The kinds of room behind one window. */
@@ -236,7 +237,7 @@ export function makeEggs({ tower, life, book, folk, keep, rng, storage = null, f
       const who = owner(f, face.col0 + c); let n = 1;
       while (c + n < face.cols.length && owner(f, face.col0 + c + n) === who) n++;
       let solid = false;
-      for (let k = c; k < c + n; k++) solid ||= face.cols[k].kind !== 'glass';
+      for (let k = c; k < c + n; k++) solid ||= baysAt(face, f)[k].kind !== 'glass';
       if (!solid && n * face.pitch >= 2.6 && n * face.pitch < 8) rooms.push({ face, floor: f, col: face.col0 + c, n });
       c += n;
     }

@@ -2,10 +2,9 @@
 // Run: node tools/sonder-slots.mjs        prints the tables of docs/plans/sonder-slots.md
 // Run: node tools/sonder-slots.mjs --svg  writes docs/plans/sonder-slots-<kind>.svg
 import { writeFileSync } from 'node:fs';
-import { VAN_TOWERS, VAN_DENSE, vanLayout, vanPlans, makeVanTower } from '../shared/megacity/vancouver.js';
+import { VAN_TOWERS, VAN_DENSE, baysAt, planAt, vanLayout, vanPlans, makeVanTower } from '../shared/megacity/vancouver.js';
 import { vanUnits } from '../shared/megacity/vanunits.js';
 import { SETS } from '../shared/megacity/near/sets.js';
-import { rng } from '../shared/megacity/models.js';
 
 const SEEDS = 200, BALCONY_SEEDS = 20, SHEET_SEED = 3, VARIANTS = 4;
 const KINDS = Object.keys(VAN_TOWERS);
@@ -54,15 +53,14 @@ function tower(kind, seed) {
       }));
       const plan = { kind, seed, stack: si, v, pent: lay.pent, unit, rooms, rects: lay.rects, flat, faces, floors: [] };
       for (let f = 0; f < st.floors; f++) {
-        const top = f >= st.floors - 2 && !L.stacks.some(o => o !== st && o.f0 >= st.f0 + st.floors);
-        const h = (st.f0 + f) / Math.max(1, L.floors - 1), pickV = Math.round(Math.min(1, Math.max(0, h + (rng(seed * 977 + si * 131 + f * 17)() - 0.5) * 0.6)) * (VARIANTS - 1));
-        if (top === lay.pent && (lay.pent || pickV === v)) plan.floors.push(f);
+        const at = planAt(L, si, f, seed, VARIANTS);
+        if (at.pent === lay.pent && (lay.pent || at.v === v)) plan.floors.push(f);
       }
       plans.push(plan);
       // Windows are the same on every floor of a plan, so one floor stands for all.
       const f = plan.floors[0];
       if (f === undefined) return;
-      for (const face of faces) if (f < face.floors) face.cols.forEach((col, i) => {
+      for (const face of faces) if (f < face.floors) baysAt(face, f).forEach((col, i) => {
         const g = face.col0 + i, k = (f * L.cols + g) * 4, turn = ((Math.round(face.rotY / (Math.PI / 2)) % 4) + 4) % 4;
         const px = face.origin.x + face.tangent.x * col.at - face.normal.x * 0.05, pz = face.origin.z + face.tangent.z * col.at - face.normal.z * 0.05;
         const j = lay.rects.findIndex(q => px > q[0] && px < q[2] && pz > q[1] && pz < q[3]);

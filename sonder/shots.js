@@ -1,7 +1,7 @@
 // @ts-check
 // Sonder: the slow TV cuts. Each shot is a start, an end and a length.
 // The rare rooms come from the furniture layouts.
-import { gardenFloor } from '../shared/megacity/vancouver.js';
+import { baysAt, gardenFloor } from '../shared/megacity/vancouver.js';
 import { Vector3 } from 'three';
 
 /**
@@ -84,8 +84,8 @@ export function makeCutter({ tower, top, low, hx, hz, life, rooms, frame, dist, 
       const f = faceOf(r.col);
       if (!f || f.nook || r.floor >= f.floors) return null;
       const u = r.u, c = Math.floor(u / f.pitch), off = Math.abs(u / f.pitch - c - 0.5);
-      if (!f.cols[c] || f.cols[c].kind === 'wall' || off > 0.36 || !life.bare(slot, r.floor, f.col0 + c)) return null;
-      const mid = Math.abs(r.floor / f.floors - 0.5), sill = f.cols[c].kind === 'win' ? 0 : 0.3;
+      if (!f.cols[c] || baysAt(f, r.floor)[c].kind === 'wall' || off > 0.36 || !life.bare(slot, r.floor, f.col0 + c)) return null;
+      const mid = Math.abs(r.floor / f.floors - 0.5), sill = baysAt(f, r.floor)[c].kind === 'win' ? 0 : 0.3;
       return { f, r, u, score: mid + sill + (life.state(slot, r.floor, r.col) === 'dark' ? 0 : 0.15) + rng() * 0.25 };
     }).filter(h => h && Math.abs(h.r.floor / h.f.floors - 0.5) < 0.36).sort((a, b) => a.score - b.score);
     if (!homes.length) return null;
