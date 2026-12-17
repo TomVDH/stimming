@@ -5,9 +5,10 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T07:57:49Z
-updated_at: 2026-12-15T04:49:54Z
+updated_at: 2026-12-17T09:04:26Z
 parent: stimming-msj1
 ---
+
 
 After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder towers.
 
@@ -39,3 +40,8 @@ After the MVP (Tom, 2026-12-13): the next upgrade pass on the look of the Sonder
 - [x] Figures at four times the texture size, dark, with idle motion; smokers draw and lower the hand
 - [x] Hall lights burn behind dark rooms and change over minutes
 - [x] Corner rooms show the city through both panes
+
+## Next round (Tom, 2026-12-17: better interior fidelity)
+After stimming-nfs1.
+- [ ] Plants: ball-shaped leaves become real outlines
+- [ ] Softer, rounder sofas, beds and chairs; more than one shape each

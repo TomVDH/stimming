@@ -96,7 +96,8 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
 
   const write = i => {
     const p = at[i];
-    data[p] = (on[i] || level[i] > 0 ? kind[i] * 64 : 0) | shape[i];
+    // A near room names its kind in the dark too: its furniture follows it.
+    data[p] = (on[i] || level[i] > 0 || whole.has(head[i]) ? kind[i] * 64 : 0) | shape[i];
     data[p + 1] = Math.round(blind[i] * 255);
     data[p + 2] = Math.round(curtain[i] * 255);
     data[p + 3] = Math.round(level[i] * 255);
@@ -114,8 +115,9 @@ export function makeLife(book, rng, { reduced = () => false } = {}) {
     if (on[i] === v) return;
     on[i] = v;
     lit += v ? 1 : -1;
-    // A light that comes on picks its kind for the evening.
-    if (v && rng() < 0.3) kind[i] = pickKind();
+    // A far light that comes on picks its kind for the evening.
+    // A near room keeps its kind, or its furniture would change.
+    if (v && rng() < 0.3 && !whole.has(head[i])) kind[i] = pickKind();
     if (v) { dr[i] = rng(); lvl[i] = dimOf(dr[i]); }
     // The blind goes back to its habit when the light goes off.
     if (!v) { down[i] = 0; blindT[i] = rest[i]; }

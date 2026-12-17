@@ -198,11 +198,16 @@ const windowsOf = faces => (f, c) => faces.some(fc => c >= fc.col0 && c < fc.col
 export function dressTower(t, U, keep, book, life) {
   const slot = book.alloc(t.cols, t.floors);
   // The floor plans: each window looks into its room, and a room is one home.
-  book.setPlan(slot, t.plans);
+  const shell = book.setPlan(slot, t.plans);
   life.add(slot, windowsOf(t.faces), (f, c) => t.plans[(f * t.cols + c) * 4 + 3] % 1024, (f, c) => Math.floor(t.plans[(f * t.cols + c) * 4 + 2] % 256 / 32));
   t.mains = { value: 1 };
   for (const f of t.faces) {
-    roomPatch(f.mesh.material, { ...roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen, ((Math.round(f.rotY / (Math.PI / 2)) % 4) + 4) % 4), uMains: t.mains });
+    const glass = { ...roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen, ((Math.round(f.rotY / (Math.PI / 2)) % 4) + 4) % 4, new Vector3(shell.x + f.col0 * 2, shell.y, slot.x0)), uMains: t.mains };
+    // The light glass shows first; the full one waits beside it.
+    f.lite = keep(f.mesh.material.clone());
+    f.full = f.mesh.material;
+    roomPatch(f.lite, glass, true);
+    roomPatch(f.full, glass);
   }
   // Each tower's slabs take light from its own rooms.
   // String-light halos twinkle on the scene's clock.
@@ -233,10 +238,11 @@ export function dressTower(t, U, keep, book, life) {
  */
 export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false } = {}) {
   const group = new Group(), r = rng(seed);
-  /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true, small?: any }[]} */
+  /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true, small?: any, held?: boolean }[]} */
   const near = [];
   const kinds4 = kindsAt(visit);
-  let shown = NEAR.length;
+  let shown = NEAR.length, lite = false;
+  const glaze = t => { for (const f of t.faces) f.mesh.material = lite ? f.lite : f.full; };
   // Builds the next near tower; the page calls it between frames as it loads.
   const addNear = () => {
     const i = near.length, n = NEAR[i];
@@ -252,6 +258,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     t.group.traverse(o => { o.userData.tower = i; });
     const tower = { kind: kinds4[i], slot, faces: t.faces, plans: t.plans, balconies: t.balconies, mains: t.mains, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
     near.push(tower);
+    glaze(tower);
     return tower;
   };
   addNear();
@@ -393,6 +400,11 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
 
   return {
     group, near, far, city, addNear, inView,
+    /** Light rooms (true) or full rooms (false), for every near tower. @param {boolean} on */
+    set lite(on) { lite = on; near.forEach(glaze); },
+    get lite() { return lite; },
+    /** A near tower's glass with its full rooms, out of the scene, for a compile ahead. @param {any} t */
+    fullGlass(t) { const g = new Group(); for (const f of t.faces) g.add(new Mesh(f.mesh.geometry, f.full)); return g; },
     /**
      * Hides what the camera cannot see: the Megacity copies out of the frustum,
      * and a near tower's balcony things once they shrink under two pixels.
@@ -451,7 +463,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
       const [nNear, nFar] = TIERS[tier];
       share = nFar / FIELD.most;
       shown = nNear;
-      near.forEach((t, i) => { t.group.visible = i < nNear; });
+      near.forEach((t, i) => { t.group.visible = i < nNear && !t.held; });
       for (const f of far) f.mesh.count = f.towers.filter(t => t.rank < share).length;
     },
   };

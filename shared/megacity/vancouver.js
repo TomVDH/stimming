@@ -151,6 +151,10 @@ const USE = { LIV: 1, BED: 2, KIT: 3, DIN: 4, DEN: 5 };
  * A room seen through two faces is one box in both.
  * Returns, per column and floor of the tower: the room's left and right
  * edge and its depth in the face's metres, and the column that owns it.
+ * `shell` adds what every window of a room must agree on, 8 numbers each:
+ * the room's other part (left, right, near, far; empty when it has none),
+ * the front's window pitch, two packs of glass runs, and a pack of flags.
+ * A room that wraps a notch has two parts: the main one and its wing.
  * @param {ReturnType<typeof vanLayout>} L
  * @param {number} seed
  * @param {number} [variants] Plans per stack; each floor takes one.
@@ -161,6 +165,9 @@ export const SKY_GARDEN = false;
 export const gardenFloor = floors => Math.round(floors * 0.46);
 export function vanPlans(L, seed, variants = 4) {
   const out = new Float32Array(L.cols * L.floors * 4).fill(-1);
+  // A plain window: no wing, and glass along the whole front.
+  const shell = new Float32Array(L.cols * L.floors * 8);
+  for (const face of L.faces) for (let f = 0; f < face.floors; f++) face.cols.forEach((_, i) => shell.set([0, 0, 0, 0, face.pitch, 0, 127 * 16384, 0], (f * L.cols + face.col0 + i) * 8));
   // Real apartments: one set of plans per variant.
   const units = Array.from({ length: variants }, (_, v) => vanUnits(L, seed + v * 101));
   // The plans as rooms, for a plan sheet: stack, penthouse or not, the boxes.
@@ -174,11 +181,9 @@ export function vanPlans(L, seed, variants = 4) {
     const owners = {};
     /** @type {Set<number>} */
     const glazed = new Set();
-    /** @type {Map<number, number[]>} */
-    const turns = new Map();
     const rows = [];
     for (const face of faces) if (f < face.floors) {
-      const turn = ((Math.round(face.rotY / (Math.PI / 2)) % 4) + 4) % 4, faceW = face.cols.length * face.pitch;
+      const turn = ((Math.round(face.rotY / (Math.PI / 2)) % 4) + 4) % 4;
       face.cols.forEach((col, i) => {
         const g = face.col0 + i, k = (f * L.cols + g) * 4;
         const px = face.origin.x + face.tangent.x * col.at - face.normal.x * 0.05;
@@ -194,18 +199,10 @@ export function vanPlans(L, seed, variants = 4) {
         }
         const wall = col.kind === 'wall';
         if (!(o in owners) || (owners[o].wall && !wall) || (owners[o].wall === wall && g < owners[o].g)) owners[o] = { g, wall };
-        const gl = glassOn(faces, face, f, u0, -v0, -1), gr = glassOn(faces, face, f, u1, -v0, 1);
         glazed.add(j);
-        if (!turns.has(j)) {
-          const wr = [0, 0, 0, 0];
-          wr[turn] = Math.floor((Math.min(u1, faceW) - Math.max(u0, 0)) * 4 + 0.5);
-          wr[(turn + 1) % 4] = Math.round(gr * 4);
-          wr[(turn + 3) % 4] = Math.round(gl * 4);
-          turns.set(j, wr);
-        }
         // The depth packs with the room's use, and 1 for a window over a spandrel.
         const code = 32 * (USE[rooms[j].name] ?? 5) + (col.kind === 'win' && f < face.floors - face.pent ? 256 : 0);
-        rows.push([k, u0, u1, -v0, o, code, gl, gr, j]);
+        rows.push({ k, u0, u1, d: -v0, o, code, j, face, col, turn });
       });
     }
     // A doorway needs a blind inboard wall behind its whole span.
@@ -219,18 +216,21 @@ export function vanPlans(L, seed, variants = 4) {
       }
       return true;
     };
-    /** @type {Map<number, number>} */
-    const doors = new Map();
-    for (const [j, wr] of turns) {
-      let best = -1, F = 0;
-      for (let t = 0; t < 4; t++) {
-        const sc = wr[t] > 0 ? wr[t] * 4 + 3 - t : -1;
-        if (sc > best) { best = sc; F = t; }
-      }
+    // Each room has one front and one set of glass runs, whatever the window.
+    /** @type {Map<number, { F: number, door: number, pitch: number, packA: number, packB: number, sills: number, main: number, wing: number }>} */
+    const frames = new Map();
+    for (const o of new Set(rows.map(w => w.o))) {
+      // The main part sets the frame; a wing on its own stands for itself.
+      const j = rows.some(w => w.j === o) ? o : rows.find(w => w.o === o).j;
+      const mine = rows.filter(w => w.j === j);
+      // The front has the most glass; a tie goes to the lowest turn.
+      const score = [0, 0, 0, 0];
+      for (const { turn, col, face, j: part } of mine) if (part === j) score[turn] += col.kind === 'wall' ? 0.001 : face.pitch;
+      const F = score.reduce((p, v, t) => v > score[p] + 0.01 ? t : p, score.findIndex(v => v > 0));
       const q = rooms[j].rect, zc = ZC[F], xc = [zc[1], -zc[0]];
       const ua = q[0] * xc[0] + q[1] * xc[1], ub = q[2] * xc[0] + q[3] * xc[1];
       const va = q[0] * zc[0] + q[1] * zc[1], vb = q[2] * zc[0] + q[3] * zc[1];
-      const uMin = Math.min(ua, ub), uMax = Math.max(ua, ub), vMin = Math.min(va, vb);
+      const uMin = Math.min(ua, ub), uMax = Math.max(ua, ub), vMin = Math.min(va, vb), vMax = Math.max(va, vb);
       const use = USE[rooms[j].name] ?? 5, w = uMax - uMin - 0.24, dw = use === 1 ? Math.min(2, Math.max(0.9, w - 2.6)) : 0.9;
       const span = (a, b) => {
         for (let s = 0; s <= 8; s++) {
@@ -240,29 +240,54 @@ export function vanPlans(L, seed, variants = 4) {
         return true;
       };
       let dr = use === 3 || w <= 2.6 ? 0 : (span(uMin + 0.05, uMin + 0.7 + dw) ? 1 : 0) | (span(uMax - 0.7 - dw, uMax - 0.05) ? 2 : 0);
-      if (wr[(F + 1) % 4] > 0 && !wr[(F + 3) % 4]) dr &= 2;
-      if (wr[(F + 3) % 4] > 0 && !wr[(F + 1) % 4]) dr &= 1;
-      doors.set(j, dr);
+      // The longest unbroken glass of one side, in eighths of a metre.
+      const run = side => {
+        const len = side ? vMax - vMin : uMax - uMin, bits = [];
+        for (const { face, col, turn } of mine) if (col.kind !== 'wall' && turn === (F + side) % 4) {
+          const [a, b] = [-0.5, 0.5].map(h => {
+            const x = face.origin.x + face.tangent.x * (col.at + h * face.pitch), z = face.origin.z + face.tangent.z * (col.at + h * face.pitch);
+            return side ? vMax - x * zc[0] - z * zc[1] : x * xc[0] + z * xc[1] - uMin;
+          }).sort((p, q) => p - q);
+          bits.push([Math.max(a, 0), Math.min(b, len)]);
+        }
+        bits.sort((p, q) => p[0] - q[0]);
+        let best = [0, 0], cur = null;
+        for (const b of bits) {
+          if (cur && b[0] < cur[1] + 0.05) cur[1] = Math.max(cur[1], b[1]); else cur = b.slice();
+          if (cur[1] - cur[0] > best[1] - best[0]) best = cur.slice();
+        }
+        return best.map(v => Math.min(127, Math.round(v * 8)));
+      };
+      const front = run(0), right = run(1), left = run(3);
+      if (right[1] && !left[1]) dr &= 2;
+      if (left[1] && !right[1]) dr &= 1;
+      // One bit per front window that stands over a spandrel.
+      const ahead = mine.find(w => w.turn === F);
+      let sills = 0;
+      for (const { turn, col, face, code } of mine) if (turn === F && code > 255) {
+        const n = Math.floor(((face.origin.x + face.tangent.x * col.at) * xc[0] + (face.origin.z + face.tangent.z * col.at) * xc[1] - uMin) / face.pitch);
+        if (n >= 0 && n < 8) sills |= 1 << n;
+      }
+      const wing = rooms.findIndex((r, i) => i !== j && group[i] === o);
+      frames.set(o, { F, main: j, wing, door: dr, pitch: ahead.face.pitch, sills, packA: left[0] + 128 * left[1] + 16384 * right[0], packB: right[1] + 128 * front[0] + 16384 * front[1] });
     }
-    // The owner packs with side glass runs and the blind doorway ends.
-    for (const [k, u0, u1, d, o, code, gl, gr, j] of rows) out.set([u0, u1, d + code, owners[o].g + 1024 * Math.round(gl * 4) + 65536 * Math.round(gr * 4) + 4194304 * (doors.get(j) ?? 0)], k);
-  };
-  // How deep the glass of a side face runs along a room's side wall at u.
-  // sg: -1 for the left side, 1 for the right.
-  const glassOn = (faces, face, f, u, depth, sg) => {
-    const px = face.origin.x + face.tangent.x * u, pz = face.origin.z + face.tangent.z * u;
-    let run = 0;
-    for (const o of faces) {
-      if (o === face || f >= o.floors) continue;
-      if ((o.normal.x * face.tangent.x + o.normal.z * face.tangent.z) * sg < 0.99) continue;
-      if (Math.abs((o.origin.x - px) * face.tangent.x + (o.origin.z - pz) * face.tangent.z) > 0.02) continue;
-      const va = (o.origin.x - face.origin.x) * face.normal.x + (o.origin.z - face.origin.z) * face.normal.z;
-      const vb = va + (o.tangent.x * face.normal.x + o.tangent.z * face.normal.z) * o.width;
-      const near = Math.max(va, vb), far = Math.min(va, vb);
-      // Glass counts when it starts at the front of the room.
-      if (near > -0.05 && far < 0) run = Math.max(run, Math.min(depth, -far));
+    for (const { k, u0, u1, d, o, code, j, face, turn } of rows) {
+      const m = frames.get(o), rel = (m.F - turn + 4) % 4, part = j === m.main ? m.wing : m.main;
+      // The owner packs with the blind doorway ends.
+      out.set([u0, u1, d + code, owners[o].g + 4194304 * m.door], k);
+      let other = [0, 0, 0, 0], glass = 0;
+      if (part >= 0) {
+        const q = rooms[part].rect, us = [], vs = [];
+        for (const [x, z] of [[q[0], q[1]], [q[2], q[3]]]) {
+          us.push((x - face.origin.x) * face.tangent.x + (z - face.origin.z) * face.tangent.z);
+          vs.push(-(x - face.origin.x) * face.normal.x - (z - face.origin.z) * face.normal.z);
+        }
+        other = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+        // The wing's glass: one bit per side, by turn from the front.
+        for (const w of rows) if (w.j === m.wing && w.col.kind !== 'wall') glass |= 1 << (w.turn - m.F + 4) % 4;
+      }
+      shell.set([...other, m.pitch, m.packA, m.packB, rel + 4 * (j === m.wing ? 1 : 0) + 8 * glass + 128 * m.sills], k * 2);
     }
-    return Math.min(run, 15.75);
   };
   L.stacks.forEach((st, si) => {
     const y0 = L.podiumH + st.f0 * FLOOR_H;
@@ -289,7 +314,8 @@ export function vanPlans(L, seed, variants = 4) {
         if (at(z1, Z1)) { x0 = snap(x0, front); x1 = snap(x1, front); } else if (at(z0, Z0)) { x0 = snap(x0, back); x1 = snap(x1, back); }
         if (at(x0, X0)) { z0 = snap(z0, left); z1 = snap(z1, left); } else if (at(x1, X1)) { z0 = snap(z0, right); z1 = snap(z1, right); }
         // The tail of a room that wraps a notch shares that room's light.
-        const main = q.cont ? rooms.findIndex((o, i) => o.suite === suite && o.name === q.name && !o.cont && i >= 0) : -1;
+        // It follows that room in the list.
+        const main = q.cont ? rooms.length - 1 : -1;
         group.push(main < 0 ? rooms.length : main);
         rooms.push({ suite, name: q.name, cont: q.cont, rect: [x0, z0, x1, z1] });
       }
@@ -337,7 +363,7 @@ export function vanPlans(L, seed, variants = 4) {
       i = j;
     }
   }
-  return Object.assign(out, { layouts, shops });
+  return Object.assign(out, { layouts, shops, shell });
 }
 
 // Collects boxes into one indexed geometry.
