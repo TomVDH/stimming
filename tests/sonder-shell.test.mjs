@@ -6,7 +6,7 @@ import { VAN_TOWERS, baysAt, vanLayout, vanPlans } from '../shared/megacity/vanc
 const LIVING = 1, BED = 2;
 test('the shell follows the rooms', () => {
   const kinds = Object.keys(VAN_TOWERS).filter(k => VAN_TOWERS[k].follow);
-  assert.ok(kinds.includes('corner'));
+  assert.equal(kinds.length, 5);
   for (const kind of kinds) for (const extra of [0, 14]) for (let seed = 1; seed <= 10; seed++) {
     const L = vanLayout(kind, seed, extra), P = vanPlans(L, seed);
     for (const face of L.faces) if (!face.podium && !face.nook) for (let f = 0; f < face.floors; f++) {

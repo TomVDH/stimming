@@ -23,11 +23,11 @@ export const PODIUM_H = 3.4;
 // `notches`: which corners have one, front left, front right, back right, back left.
 // `follow`: the shell takes its windows, solid bays and balconies from the rooms behind it.
 export const VAN_TOWERS = Object.freeze({
-  point: { label: 'Point', floors: 32, w: 29, d: 28, podium: 3, wrap: true, notch: 3.2, notches: [1, 0, 1, 0] },
-  slim: { label: 'Slim', floors: 38, w: 26, d: 26, podium: 2, wrap: true, notch: 3.0, notches: [1, 0, 0, 0] },
+  point: { label: 'Point', floors: 32, w: 29, d: 28, podium: 3, wrap: true, notch: 3.2, notches: [1, 0, 1, 0], follow: true },
+  slim: { label: 'Slim', floors: 38, w: 26, d: 26, podium: 2, wrap: true, notch: 3.0, notches: [1, 0, 0, 0], follow: true },
   corner: { label: 'Corner', floors: 28, w: 31, d: 27, podium: 2, wrap: true, follow: true },
-  pair: { label: 'Pair', floors: 24, w: 26, d: 26, podium: 3, wrap: true, pair: true, notch: 3.0, notches: [1, 0, 0, 1] },
-  stepped: { label: 'Stepped', floors: 26, upper: 8, w: 29, d: 28, podium: 3, wrap: true, step: 0.78, notch: 3.2, notches: [0, 1, 1, 0] },
+  pair: { label: 'Pair', floors: 24, w: 26, d: 26, podium: 3, wrap: true, pair: true, notch: 3.0, notches: [1, 0, 0, 1], follow: true },
+  stepped: { label: 'Stepped', floors: 26, upper: 8, w: 29, d: 28, podium: 3, wrap: true, step: 0.78, notch: 3.2, notches: [0, 1, 1, 0], follow: true },
 });
 
 /** Glass tint per tower style: low-e green, blue, clear, bronze, grey-green. */
@@ -153,7 +153,11 @@ export const baysAt = (face, f) => face.zones?.find(z => f < z.to)?.cols ?? face
 export function planAt(L, si, f, seed, variants = 4) {
   const st = L.stacks[si], pent = f >= st.floors - 2 && !L.stacks.some(o => o !== st && o.f0 >= st.f0 + st.floors);
   // Three bands of floors, each with one plan: dense low, spacious high.
-  if (L.spec.follow) { const u = f / Math.max(1, st.floors - 2); return { pent, v: pent ? 0 : u < 0.38 ? 0 : u < 0.72 ? Math.round((variants - 1) / 2) : variants - 1 }; }
+  if (L.spec.follow) {
+    // A setback stack counts on from the floors under it.
+    const top = Math.max(...L.stacks.filter(o => o === st || o.f0 >= st.f0 + st.floors || st.f0 >= o.f0 + o.floors).map(o => o.f0 + o.floors)), u = (st.f0 + f) / Math.max(1, top - 2);
+    return { pent, v: pent ? 0 : u < 0.38 ? 0 : u < 0.72 ? Math.round((variants - 1) / 2) : variants - 1 };
+  }
   const h = (st.f0 + f) / Math.max(1, L.floors - 1);
   return { pent, v: Math.round(Math.min(1, Math.max(0, h + (rng(seed * 977 + si * 131 + f * 17)() - 0.5) * 0.6)) * (variants - 1)) };
 }
@@ -168,18 +172,21 @@ const facesOf = (L, st) => L.faces.filter(f => !f.podium && Math.abs(f.origin.y 
 function followRooms(L, seed) {
   const units = unitsOf(L, seed, 4);
   L.stacks.forEach((st, si) => {
-    const faces = facesOf(L, st).filter(f => !f.nook);
+    const all = facesOf(L, st), faces = all.filter(f => !f.nook);
     for (let from = 0; from < st.floors;) {
       const { pent, v } = planAt(L, si, from, seed);
       let to = from + 1;
       while (to < st.floors) { const p = planAt(L, si, to, seed); if (p.pent !== pent || p.v !== v) break; to++; }
       const unit = units[pent ? 0 : v].find(u => u.stack === si && u.pent === pent);
       const rooms = unit.suites.flatMap((suite, s) => suite.rooms.map(q => ({ s, name: q.name, rect: q.rect })));
+      const roomAt = (face, col) => {
+        const x = face.origin.x + face.tangent.x * col.at - face.normal.x * 0.05, z = face.origin.z + face.tangent.z * col.at - face.normal.z * 0.05;
+        return rooms.find(({ rect: q }) => x > q[0] && x < q[2] && z > q[1] && z < q[3]) ?? null;
+      };
+      // The notch is the balcony of the living room that opens on it.
+      const notched = new Set(all.filter(f => f.nook).map(f => roomAt(f, f.cols[0])).filter(q => q?.name === 'LIV').map(q => q.s));
       const zones = faces.map(face => {
-        const behind = face.cols.map(col => {
-          const x = face.origin.x + face.tangent.x * col.at - face.normal.x * 0.05, z = face.origin.z + face.tangent.z * col.at - face.normal.z * 0.05;
-          return rooms.find(({ rect: q }) => x > q[0] && x < q[2] && z > q[1] && z < q[3]) ?? null;
-        });
+        const behind = face.cols.map(col => roomAt(face, col));
         const cols = /** @type {Col[]} */ (face.cols.map((col, i) => ({ ...col, door: false, kind: !behind[i] ? 'wall' : behind[i].name === 'LIV' || behind[i].name === 'DIN' ? 'glass' : behind[i].name === 'BED' || behind[i].name === 'DEN' ? 'win' : 'wall' })));
         const piers = [];
         for (let i = 1; i < cols.length; i++) if (behind[i - 1]?.s !== behind[i]?.s) piers.push(i);
@@ -187,6 +194,7 @@ function followRooms(L, seed) {
       });
       const living = (z, i, s) => z.behind[i]?.s === s && z.behind[i].name === 'LIV';
       unit.suites.forEach((_, s) => {
+        if (notched.has(s)) return;
         // A corner living room: its balcony wraps the corner.
         for (let a = 0; a < faces.length; a++) {
           const A = faces[a], za = zones[a], n = za.cols.length, end = A.origin.clone().addScaledVector(A.tangent, A.width), b = faces.findIndex(f => f.origin.distanceTo(end) < 0.05), zb = zones[b];

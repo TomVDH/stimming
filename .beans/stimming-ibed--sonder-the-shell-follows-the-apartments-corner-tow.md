@@ -1,11 +1,11 @@
 ---
 # stimming-ibed
 title: 'Sonder: the shell follows the apartments, corner tower first'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-17T20:03:25Z
-updated_at: 2026-12-17T20:22:04Z
+updated_at: 2026-12-17T20:32:34Z
 parent: stimming-msj1
 ---
 
@@ -15,6 +15,10 @@ Tom, 2026-12-17: 'Mis match between apartments and outershell of buildimg', then
 - [x] Plans repeat in bands of floors
 - [x] Clash counts before and after (corner, 10 seeds: shared balconies 18% to 0, solid-only bedrooms 20% to 0, living rooms with a solid bay 41% to 0)
 - [x] Corner rooms show the real city through both windows (Tom, 2026-12-17)
-- [ ] Frame time of the see-through glass against the old glass
-- [ ] Before and after pictures for Tom
-- [ ] The other four towers, after Tom's yes
+- [x] Frame time, slim, 1389x1248, see-through against old glass, one run each: wide 11.8 / 11.5 ms, close 13.2 / 11.6 ms
+- [x] Pictures for Tom
+- [x] The other four towers (Tom, 2026-12-17: 'Rebuild all four')
+
+## Summary of Changes
+
+The shell of all five towers comes from the floor plans: `followRooms`, `planAt` and `baysAt` in `vancouver.js`. Plans repeat in three bands. Corner rooms show the real city. No solid bays remain.

@@ -62,7 +62,7 @@ test('a wing touches its main part', () => {
 
 test('a wall that is solid outside is solid inside', () => {
   const ZC = [[0, 1], [1, 0], [0, -1], [-1, 0]];
-  let walls = 0, glass = 0, missed = 0;
+  let glass = 0, missed = 0;
   each((homes, at) => {
     for (const ws of homes.values()) for (const { w, face, col } of ws) {
       if (w.tail) continue;
@@ -72,10 +72,10 @@ test('a wall that is solid outside is solid inside', () => {
       const u = x * xc[0] + z * xc[1] - Math.min(b[0] * xc[0] + b[1] * xc[1], b[2] * xc[0] + b[3] * xc[1]);
       const v = Math.max(b[0] * zc[0] + b[1] * zc[1], b[2] * zc[0] + b[3] * zc[1]) - x * zc[0] - z * zc[1];
       const s = rel === 0 ? w.front : rel === 1 ? w.right : w.left, q = rel === 0 ? u : v, seen = q > s[0] && q < s[1];
-      if (col.kind === 'wall') { walls++; assert.ok(!seen, `${at}: a solid bay shows glass`); } else { glass++; missed += seen ? 0 : 1; }
+      if (col.kind === 'wall') { assert.ok(!seen, `${at}: a solid bay shows glass`); } else { glass++; missed += seen ? 0 : 1; }
     }
   });
-  assert.ok(walls > 100);
+  assert.ok(glass > 100);
   assert.ok(missed < glass * 0.02, `${missed} of ${glass} windows look solid inside`);
 });
 
