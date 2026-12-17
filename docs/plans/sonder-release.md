@@ -193,7 +193,7 @@ Each is small, well lit, and stands where a person would leave it. Sonnet builds
 | # | Task | Who |
 |---|---|---|
 | 8.1 | Run the bench on high, medium and low, and on a phone | S, Tom on the phone |
-| 8.2 | Size under 5 MB. The folders are 3.2 MB on disk today; the five sounds are 2.4 MB of it | S |
+| 8.2 | Size under 15 MB (Tom, 2026-12-17). The folders are 3.2 MB on disk today; the five sounds are 2.4 MB of it | S |
 | 8.3 | Reduced motion, lost GPU context, tab hidden for an hour | S |
 | 8.4 | Credits, help copy, the annex, `docs/toys/sonder.md` | S |
 | 8.5 | New still, favicon and share card; Tom runs the commands | Tom |
