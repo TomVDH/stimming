@@ -488,15 +488,6 @@ float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float cei
   if (fx < 17.5) return rmLamp(q, n, L, 1.6) * rmCone(q, L, down, 0.55);
   return rmLamp(q, n, L, 1.2);
 }
-// The fixture's shape seen at g, metres from its centre L, on a plane facing the glass.
-// Returns its glow (x) and its dark parts (y).
-vec2 rmFixShape(vec2 g, float fx, float ceilDrop) {
-  float cord = step(abs(g.x), 0.008) * step(0.0, g.y) * step(g.y, ceilDrop);
-  // Lamps that stand: a stem to the floor under a shade.
-  float stem = step(abs(g.x), 0.012) * step(g.y, 0.0);
-  if (fx < 14.5) return vec2(rmBox(g, vec2(-0.15, -0.08), vec2(0.15, 0.12)) * 0.8, max(stem * step(-0.35, g.y), rmBox(g, vec2(-0.3, -1.05), vec2(0.3, -0.35))));
-  return vec2(rmBox(g, vec2(-0.08, -0.02), vec2(0.08, 0.04)), max(step(abs(g.x + g.y * 0.4), 0.012) * step(-0.3, g.y) * step(g.y, 0.0), 0.0));
-}
 // Furniture: boxes and balls in the room's box, built per pixel.
 #define RM_NB ${MAX_BOXES}
 vec3 rmB0[RM_NB];
@@ -535,17 +526,18 @@ void rmRod(inout vec3 c, vec3 o, vec3 d, float r, float y0, float y1, vec3 metal
   c = mix(c, metal * (lit * (0.16 + 0.9 * exp(-(u + 0.3) * (u + 0.3) * 9.0)) + 0.02) * (1.0 - 0.5 * u * u), k);
 }
 const vec3 RM_BRASS = vec3(0.85, 0.56, 0.24);
+// What stands nearer than this hides a lamp's wires.
+float rmT;
 // A round plate, on the ceiling or the floor: its side, and the face the eye sees.
-void rmPlate(inout vec3 c, vec3 o, vec3 d, float r, float drop, vec3 lit) {
+void rmPlate(inout vec3 c, vec3 o, vec3 d, float r, float drop, vec3 metal, vec3 lit) {
   float y = drop - 0.028;
   vec2 q = rmTube(o, d, r + rmPx);
   if (q.x > q.y) return;
   float ys = o.y + d.y * q.x, tb = ((d.y > 0.0 ? y : drop) - o.y) / d.y, rb = length(o.xz + d.xz * tb), u = (o.x + d.x * q.x) / r;
-  c = mix(c, RM_BRASS * (lit * (0.1 + 0.5 * exp(-(u + 0.3) * (u + 0.3) * 9.0)) + 0.02), smoothstep(-rmPx, rmPx, min(ys - y, drop - ys)));
-  if (tb > 0.0) c = mix(c, RM_BRASS * (lit * (0.32 + 0.2 * smoothstep(0.9, 1.0, rb / r)) + 0.02), smoothstep(rmPx, -rmPx, rb - r));
+  c = mix(c, metal * (lit * (0.1 + 0.5 * exp(-(u + 0.3) * (u + 0.3) * 9.0)) + 0.02), smoothstep(-rmPx, rmPx, min(ys - y, drop - ys)));
+  if (tb > 0.0 && rb < r) rmT = min(rmT, tb);
+  if (tb > 0.0) c = mix(c, metal * (lit * (0.32 + 0.2 * smoothstep(0.9, 1.0, rb / r)) + 0.02), smoothstep(rmPx, -rmPx, rb - r));
 }
-// What stands nearer than this hides a lamp's wires.
-float rmT;
 // Lays a thin wire from a to b over the picture.
 void rmWire(inout vec3 c, vec3 o, vec3 d, vec3 a, vec3 b, float r, vec3 metal, vec3 lit) {
   vec3 u = b - a, w = a - o;
@@ -612,7 +604,7 @@ float rmRing(inout vec3 c, vec3 o, vec3 d, vec3 lit, float t) {
   return hit;
 }
 // An enamel cone: dark outside, white inside, with its bulb in view from below.
-float rmConeShade(inout vec3 c, vec3 o, vec3 d, bool steel, vec3 lit, float t) {
+float rmConeShade(inout vec3 c, vec3 o, vec3 d, bool steel, float tip, vec3 lit, float t) {
   // The radius grows by S for each metre down from the tip at Y.
   const float S = 0.62, Y = 0.08, LOW = -0.28;
   vec3 v = vec3(o.x, o.y - Y, o.z);
@@ -624,7 +616,7 @@ float rmConeShade(inout vec3 c, vec3 o, vec3 d, bool steel, vec3 lit, float t) {
   for (int i = 0; i < 2; i++) {
     float q = -b / a + (i == 0 ? w : -w);
     vec3 f = o + d * q;
-    float edge = smoothstep(-rmPx, rmPx, min(f.y - LOW, -f.y));
+    float edge = smoothstep(-rmPx, rmPx, min(f.y - LOW, tip - f.y));
     if (edge > 0.0 && q > 0.0) {
       vec3 n = normalize(vec3(f.xz / max(length(f.xz), 0.001), S).xzy);
       float face = -dot(n, d);
@@ -764,19 +756,37 @@ float rmPendant(inout vec3 c, vec3 o, vec3 d, float fx, float drop, float side, 
   rmFade = 1.0 - smoothstep(0.3, 0.5, wide);
   vec3 lit = tint * on;
   // The cord and the rose on the ceiling.
-  if (!stands || arc) rmPlate(c, o - vec3(arc ? side : 0.0, 0.0, 0.0), d, arc ? 0.16 : fx > 1.5 && fx < 2.5 ? 0.19 : 0.06, arc ? 0.028 - drop : drop, arc ? lit * 0.4 : lit);
+  bool table = fx > 13.5 && fx < 14.5, desk = fx > 14.5;
+  // x: where the plate stands; y: its radius; z: its top.
+  vec3 pl = arc ? vec3(side, 0.16, 0.028 - drop) : table ? vec3(0.0, 0.26, -0.5) : desk ? vec3(0.07, 0.055, -0.262) : vec3(0.0, fx > 1.5 && fx < 2.5 ? 0.19 : 0.06, drop);
+  if (fx < 12.5 || fx > 13.5) rmPlate(c, o - vec3(pl.x, 0.0, 0.0), d, pl.y, pl.z, table ? vec3(0.62, 0.4, 0.22) : RM_BRASS, arc ? lit * 0.4 : table ? lit * 1.6 : lit);
   if (stands) {
-    // Sixteen short lengths make the steel arc; three oak legs make the tripod.
-    for (int i = 0; i < (arc ? 16 : 3); i++) {
+    // Sixteen short lengths make the steel arc; three oak legs hold a tripod or a table.
+    // A desk lamp has two arms.
+    for (int i = 0; i < (arc ? 16 : desk ? 2 : 3); i++) {
       float u = float(i) / 16.0, v = u + 0.0625, g = float(i) * 2.0944 + 0.6;
       vec3 a = vec3(cos(g) * 0.035, -0.16, sin(g) * 0.035), b = vec3(cos(g) * 0.32, -drop, sin(g) * 0.32);
+      if (table) { a = vec3(cos(g) * 0.19, -0.528, sin(g) * 0.19); b.xz *= 0.78; }
+      if (desk) { a = i == 0 ? vec3(0.07, -0.27, 0.0) : vec3(0.13, -0.08, 0.0); b = i == 0 ? vec3(0.13, -0.08, 0.0) : vec3(0.015, 0.045, 0.0); }
       if (arc) {
         a = vec3(side * (1.0 - pow(u, 2.2)), mix(0.028 - drop, 0.17, 1.0 - pow(1.0 - u, 2.4)) + 0.26 * sin(3.1416 * u), 0.0);
         b = vec3(side * (1.0 - pow(v, 2.2)), mix(0.028 - drop, 0.17, 1.0 - pow(1.0 - v, 2.4)) + 0.26 * sin(3.1416 * v), 0.0);
       }
-      rmWire(c, o, d, a, b, arc ? 0.011 : 0.014, arc ? vec3(0.62, 0.6, 0.57) : vec3(0.6, 0.37, 0.19), lit);
+      rmWire(c, o, d, a, b, arc ? 0.011 : desk ? 0.0055 : 0.014, arc ? vec3(0.62, 0.6, 0.57) : desk ? RM_BRASS : vec3(0.6, 0.37, 0.19), lit);
     }
     if (near > t || wide > 0.6) return t;
+    if (table) {
+      // A glazed jar stands on the table and carries the shade.
+      rmRod(c, o, d, 0.012, -0.3, -0.08, RM_BRASS, lit);
+      const vec3 k = vec3(11.0, 8.5, 11.0);
+      vec3 v = (o + vec3(0.0, 0.383, 0.0)) * k, w = d * k;
+      float a = dot(w, w), b = dot(v, w), m = b * b - a * (dot(v, v) - 1.0);
+      if (m > 0.0) {
+        vec3 n = normalize((v + w * ((-b - sqrt(m)) / a)) * k);
+        float face = max(-dot(n, d), 0.0);
+        c = vec3(0.1, 0.24, 0.29) * (lit * (0.22 + 0.75 * max(n.y, 0.0) + 0.25 * max(-n.y, 0.0)) + 0.03) + (lit * 0.5 + 0.015) * exp(-dot(n.xy - vec2(-0.35, 0.5), n.xy - vec2(-0.35, 0.5)) * 22.0) + lit * 0.05 * pow(1.0 - face, 3.0);
+      }
+    }
   } else if (fx < 1.5 || fx > 2.5) rmRod(c, o, d, 0.005, top, drop - 0.028, fx > 2.5 && fx < 3.5 ? RM_BRASS : vec3(0.1), lit);
   if (fx < 0.5) {
     rmRod(c, o, d, 0.042, 0.158, 0.215, RM_BRASS, lit);
@@ -784,10 +794,21 @@ float rmPendant(inout vec3 c, vec3 o, vec3 d, float fx, float drop, float side, 
   }
   if (fx > 5.5 && !stands) return rmBulb(c, o, d, lit, t);
   if (fx > 4.5 && !stands) return rmLantern(c, o, d, lit, t);
-  if (fx > 3.5 && fx < 12.5) {
+  if (fx > 3.5 && fx < 12.5 || desk) {
     if (arc) o.y -= 0.12;
+    // A desk lamp has the same shade, small and tipped: the ray is turned and stretched.
+    float big = 1.0;
+    if (desk) {
+      big = 2.5;
+      const mat2 tip = mat2(0.921, 0.389, -0.389, 0.921);
+      o.y -= 0.04;
+      o.xy = tip * o.xy * big; o.z *= big; d.xy = tip * d.xy;
+      rmPx *= big;
+    }
     rmRod(c, o, d, 0.03, -0.012, 0.05, RM_BRASS, lit * 0.6);
-    return rmConeShade(c, o, d, arc, lit, t);
+    hit = rmConeShade(c, o, d, arc, desk ? 0.07 : 0.0, lit, t * big) / big;
+    rmPx /= big;
+    return hit;
   }
   if (fx > 2.5 && !stands) return rmRing(c, o, d, lit, t);
   if (fx > 1.5 && !stands) {
@@ -803,7 +824,7 @@ float rmPendant(inout vec3 c, vec3 o, vec3 d, float fx, float drop, float side, 
     return hit;
   }
   // A drum of cloth: two brass rims, an inside, and a diffuser above the lower rim.
-  float r = stands ? 0.2 : 0.27, h = stands ? 0.13 : 0.12;
+  float r = table ? 0.165 : stands ? 0.2 : 0.27, h = table ? 0.1 : stands ? 0.13 : 0.12;
   vec2 q = rmTube(o, d, r);
   if (q.x > q.y) return t;
   float yf = o.y + d.y * q.y, yn = o.y + d.y * q.x;
@@ -1457,7 +1478,6 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   vec4 lr = rmRec(2), art4 = rmRec(3), rec5 = rmRec(5);
   rmCounter = rec5.w;
   if (rmUse > 0.5 && rmUse < 5.5) fix = lr.x;
-  float drop = fix < 0.5 ? 0.45 : fix < 1.5 ? 0.6 : fix < 2.5 ? 0.55 : fix < 3.5 ? 0.5 : fix < 4.5 ? 0.7 : fix < 5.5 ? 0.6 : 0.5;
   vec3 L = rmUse > 0.5 && rmUse < 5.5 ? vec3(lr.y, floorY + lr.z, lr.w) : vec3(cx, ceilY - 0.05, -depth * 0.5);
   vec3 toL = L - p;
   float farL = dot(toL, toL);
@@ -1744,26 +1764,13 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   for (int k = 0; k < 2; k++) {
     float zc = k == 0 ? -depth + 0.35 : L.z;
     float tc = (zc - p.z) / d.z;
-    // A lamp is round: its card turns to the eye, so no side sees it thin.
-    vec2 dh = normalize(d.xz);
-    bool turns = k == 1 && fix < 15.5;
-    if (k == 1 && (fix < 6.5 || fix > 11.5 && fix < 13.5)) break;
-    if (turns) tc = dot(L.xz - p.xz, dh) / dot(d.xz, dh);
+    if (k == 1 && (fix < 16.5 || fix > 17.5)) break;
     if (tc >= t || tc <= 0.0) continue;
     vec3 f = p + d * tc;
-    if (turns) f = vec3(L.x + dot(f.xz - L.xz, vec2(-dh.y, dh.x)), f.y, L.z);
     if (f.x < lo.x || f.x > hi.x) continue;
     if (k == 1) {
-      // The fixture itself: its lit shade, its cord, stem or frame.
-      if (fix > 6.5 && fix < 11.5 || fix > 15.5 && fix < 16.5 || fix > 17.5) continue;
-      if (fix > 16.5) {
-        float bar = rmBox(f.xy - L.xy, vec2(-0.5, -0.02), vec2(0.5, 0.02));
-        c = mix(c, tint * 3.0 * on + vec3(0.03), bar);
-        continue;
-      }
-      vec2 sh = rmFixShape(f.xy - L.xy, fix, drop);
-      c = mix(c, vec3(0.03, 0.03, 0.035) + tint * 0.05 * on, sh.y);
-      c = mix(c, tint * 2.2 * on + vec3(0.04) * (1.0 - on), min(sh.x, 1.0));
+      // The grow light's bar.
+      c = mix(c, tint * 3.0 * on + vec3(0.03), rmBox(f.xy - L.xy, vec2(-0.5, -0.02), vec2(0.5, 0.02)));
       continue;
     }
     // Odd pieces stand by a free back wall: piano, bike, easel, aquarium, drums, plant rack.
@@ -1778,7 +1785,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     t = tc;
   }
   // Outside the loop, so the compiler copies it once.
-  if (fix < 6.5 || fix > 11.5 && fix < 13.5) t = rmPendant(c, p - L, d, fix, fix < 6.5 ? ceilY - L.y : L.y - floorY, L.x > cx ? 0.85 : -0.85, tint, on, t);
+  if (fix < 6.5 || fix > 11.5 && fix < 15.5) t = rmPendant(c, p - L, d, fix, fix < 6.5 ? ceilY - L.y : L.y - floorY, L.x > cx ? 0.85 : -0.85, tint, on, t);
   else if (fix > 7.5 && fix < 8.5) t = rmTrack(c, p - vec3(cx, ceilY, -depth * 0.35), d, hw, tint * on, t);
   else if (fix > 9.5 && fix < 11.5) {
     bool cove = fix < 10.5;
@@ -2126,7 +2133,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-53';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-55';
 }
 
 /**

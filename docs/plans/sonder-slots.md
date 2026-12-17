@@ -279,7 +279,8 @@ One fixture per room. Its set follows the **colour of the light**, not the room 
 | Pendants (globe, drum, cluster, chandelier, cone, lantern, bulb) | Ceiling, 0.45 to 0.7 m drop, x random, z -0.62 depth | True 3D shape | 0.6 round |
 | Arc lamp | Base in a corner, shade 0.85 m into the room at 1.85 m | True 3D shape | 0.44 round base; shade overhead |
 | Tripod lamp | A corner, or beside the seats | True 3D shape | 0.72 round |
-| Standing lamps (table, desk) | Fixed height, z -0.45 to -0.8 depth | Card that turns to the eye | 0.4 round; ignores furniture |
+| Table lamp | A corner, or beside the seats; it brings its own round table | True 3D shape | 0.62 round |
+| Desk lamp | On a study desk by a side wall | True 3D shape | none |
 | Downlights, track, flush | Ceiling | True 3D shape | none |
 | Cove, under-cabinet | Back wall | True 3D shape | none |
 | Fairy lights, neon ring | Back wall | Painted on the wall | hidden by tall furniture |

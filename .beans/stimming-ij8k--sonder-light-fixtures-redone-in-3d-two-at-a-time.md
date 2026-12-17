@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T18:53:50Z
-updated_at: 2026-12-17T19:37:28Z
+updated_at: 2026-12-17T19:46:32Z
 parent: stimming-msj1
 ---
 
@@ -18,7 +18,7 @@ Tom, 2026-12-17: 'I want to redo all the light fixtures -- 2 by 2'. Each fixture
 - [x] Track spots, flush ceiling light
 - [x] Cove strip, under-cabinet strip
 - [x] Arc lamp, tripod lamp
-- [ ] Table lamp, desk lamp
+- [x] Table lamp, desk lamp
 - [ ] Fairy lights, grow light
 - [ ] Neon ring
 
@@ -33,3 +33,5 @@ With ten fixtures the sheet is ready in 15.1 to 15.2 s from a cold shader. A lar
 With twelve fixtures the sheet is ready in 16.0 and 18.6 s from a cold shader. Cut the compile time before the tower check.
 
 With fourteen fixtures the sheet is ready in 13.8 and 13.7 s from a cold shader: the fixture light compiles once, and figures and cards take a plain lamp light.
+
+With sixteen fixtures the sheet is ready in 20.6 and 13.1 s from a cold shader. The flat lamp code is gone.
