@@ -37,7 +37,7 @@ const sets = (how, list) => list.map(([row, name, o = {}]) => ({ id: `set ${row}
 export const GROUPS = [
   { key: 'main', name: 'Main furniture', items: sets(BOX, [
     [75, 'Sofa', { at: 'wall' }], [84, 'Armchair', { at: 'wall' }], [76, 'Low table'], [77, 'TV unit', { at: 'wall' }],
-    [78, 'TV and sofa, narrow room', { at: 'back', note: 'Never shows at the room sizes of today' }],
+    [78, 'TV and sofa, narrow room', { at: 'back', note: 'No room asks for this set' }],
     [83, 'Bed and bedside lamp', { at: 'wall' }], [86, 'Dining table and four chairs'], [85, 'Bookcase', { at: 'back' }],
     [87, 'Study desk', { at: 'wall' }], [88, 'Computer desk', { at: 'wall' }],
     [79, 'Kitchen wall, wood', { at: 'back' }], [80, 'Kitchen wall, white', { at: 'back' }],
@@ -70,7 +70,7 @@ export const GROUPS = [
     [13, 'Upright piano'], [14, 'Exercise bike'], [15, 'Easel with a painting'], [16, 'Aquarium on a stand'], [18, 'Drum kit'], [9, 'Plant rack', 17],
   ]).map(([odd, name, fix]) => ({ id: `card ${odd}`, name, how: CARD, odd, ...(fix ? { fix, note: 'Comes with the grow light' } : {}) })) },
   { key: 'light', name: 'Light fixtures', items: ['Globe pendant', 'Drum pendant', 'Cluster of three', 'Chandelier', 'Cone pendant', 'Paper lantern', 'Bare bulb', 'Downlights', 'Track spots', 'Flush ceiling light', 'Cove strip', 'Under-cabinet strip', 'Arc lamp', 'Tripod lamp', 'Table lamp', 'Desk lamp', 'Fairy lights', 'Grow light', 'Neon ring']
-    .map((name, fix) => ({ id: `light ${fix}`, name, how: fix === 17 ? CARD : fix < 7 || fix > 11 && fix < 16 ? TURN : PAINT, fix })) },
+    .map((name, fix) => ({ id: `light ${fix}`, name, how: 'True 3D shape', fix })) },
   { key: 'art', name: 'Wall art, walls and doorways', items: [
     ...['Sun over hills', 'Colour bands', 'Overlapping discs', 'Rings', 'Stripes', 'Portrait', 'Dots', 'One disc'].map((name, i) => ({ id: `art ${i}`, name, how: PAINT, art: [0.4, i, 0.9, 0.95], note: 'Picture style, shown on the large canvas' })),
     ...[[0.1, 'Three in a row'], [0.3, 'Grid of six'], [0.4, 'Large canvas'], [0.5, 'Tall picture'], [0.6, 'Wide picture'], [0.7, 'Single picture'], [0.95, 'Round mirror']].map(([a, name], i) => ({ id: `hang ${i}`, name: String(name), how: PAINT, art: [Number(a), 2, 0.9, 0.95], note: 'Way to hang' })),
@@ -81,10 +81,10 @@ export const GROUPS = [
     ...[[0.1, 'Cornice'], [0.4, 'Beams'], [0.6, 'Board-marked concrete'], [0.75, 'Ceiling rose'], [0.95, 'Plain']].map(([c, name], i) => ({ id: `ceiling ${i}`, name: `Ceiling: ${String(name).toLowerCase()}`, how: PAINT, art: [-1, 0, 0.9, Number(c)] })),
     { id: 'door 0', name: 'Shut door, switch and clock', how: PAINT, door: [1, 0, 1], note: 'The clock tells the real time' },
     { id: 'door 1', name: 'Open doorway: kitchen', how: PAINT, door: [2, 0, 0] },
-    { id: 'door 2', name: 'Open doorway: bathroom', how: PAINT, door: [2, 1, 0], use: 2 },
-    { id: 'door 3', name: 'Open doorway: front door and coats', how: PAINT, door: [2, 0, 0], use: 2 },
-    { id: 'door 4', name: 'Open doorway: closet', how: PAINT, door: [2, 2, 0], use: 2 },
-    { id: 'door 5', name: 'Open doorway: hall', how: PAINT, door: [2, 3, 0], use: 2 },
+    { id: 'door 2', name: 'Open doorway: bathroom', how: PAINT, door: [2, 2, 0], use: 2 },
+    { id: 'door 3', name: 'Open doorway: front door and coats', how: PAINT, door: [2, 1, 0], use: 2 },
+    { id: 'door 4', name: 'Open doorway: closet', how: PAINT, door: [2, 3, 0], use: 2 },
+    { id: 'door 5', name: 'Open doorway: hall', how: PAINT, door: [2, 4, 0], use: 2 },
   ] },
   { key: 'sill', name: 'Things by the glass', items: [
     ...['Three potted plants', 'Books and a mug', 'Bottle and two glasses', 'Three candles', 'Small lamp', 'Old radio', 'Photographs and tulips', 'Books on end', 'Fish bowl', 'Toy bear'].map((name, i) => ({ id: `sill ${i}`, name, how: CARD, sill: [0, i] })),

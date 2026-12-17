@@ -23,6 +23,7 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 ## Rules
 
 - Rooms are drawn in a shader, not as meshes. Keep new room things as set rows in `shared/megacity/near/sets.js` where possible.
+- `near/layout.js` furnishes each room once, before drawing. Each piece claims its space, so no two overlap. The shader reads the result and picks no furniture. A new piece needs a set row and a rule there; `tests/sonder-layout.test.mjs` checks the rules.
 - Bump the shader cache key (`rooms-near-N`, `rooms-slab-N`) on every shader change.
 - A room has one record for all its windows: `plans.shell` from `vanPlans`, read as `tShell`. It holds the wing, the front, the glass runs and the front's pitch. Never derive these per face.
 - Style choices take the room's seed or the tower's key (`uRoomShell.z`). `uRoomSlot.x` belongs to one face.
@@ -30,13 +31,16 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 - Contact sheet: `sonder/sheet.html`. A new set, figure or balcony piece needs a line in `sonder/sheet-items.js`; `tests/sonder-sheet.test.mjs` fails without it. `sheet-patch.js` replaces exact lines of the room shader and `balconyDecor`: change them there too when the test says so.
 - Two room shaders: `rooms-lite-N` (box, paint, lamp, glass; no furniture) and `rooms-near-N` (full). A cold load shows the light one after 1.2 s, and the full one dissolves in when it is ready. The cuts wait for the full one (`field.lite`).
 - Bump both keys when the window code they share changes.
-- Never write to a shader array at a running index from many places: D3D11 took 10 s more over it. Give each item a fixed place (`rmQ0` to `rmQ6`).
+- Never write to a shader array at a running index from many places: D3D11 took 10 s more over it. Read the list from a texture instead (`tLayout`).
 - A tower stays `held` until its shader is ready. Drawing it earlier freezes the page for the whole compile.
-- A change in `shared/megacity/` needs its own bean and Tom's yes. Only Sonder imports `vancouver.js`, `near/rooms.js` and `near/sets.js` (checked 2026-12-14).
+- A change in `shared/megacity/` needs its own bean and Tom's yes. Only Sonder imports `vancouver.js`, `near/rooms.js`, `near/layout.js` and `near/sets.js` (checked 2026-12-14).
 - Keep Tom's stored Dev values and the tap, hold and drag controls.
 - The hero tower is never the pair kind (two stacks on one podium; Tom, 2026-12-15). A neighbour may be.
+- Every tower's shell follows its rooms (`follow` in `VAN_TOWERS`; Tom, 2026-12-17). Read a floor's bays with `baysAt(face, floor)`, not `face.cols`.
+- The corner tower has a lift and stair strip up its back face (`strip` in `VAN_TOWERS`; Tom, 2026-12-17). The plans keep those bays free on every floor. The other kinds wait for Tom's yes.
+- Through a corner room the real city shows: the glass leaves a hole where a ray crosses both windows (Tom, 2026-12-17).
 - The sky garden is parked (`SKY_GARDEN = false` in `shared/megacity/vancouver.js`). Do not bring it back without Tom.
-- The toy keeps a 5 MB size limit (about 3.8 MB now: sound 2.5 MB, scripts 0.3 MB, Megacity modules 0.6 MB, TV loops 0.45 MB).
+- The toy has a 15 MB size limit (Tom, 2026-12-17; about 3.8 MB now: sound 2.5 MB, scripts 0.3 MB, Megacity modules 0.6 MB, TV loops 0.45 MB).
 - Check in the Browser pane only. Agents never launch Playwright or headless capture.
 
 ## Direction
@@ -100,6 +104,7 @@ Tower, rooms and far field are one scene with a post chain, so three.js is the r
 | `shared/film-gl.js`, `shared/film-dev.js` | `makeFilm`, `filmRows` |
 | `shared/megacity/near/rooms.js` | `makeRoomBook`, `roomParty`, `setClock`, `GLASS`, `glassSync`, `DIM` (and the room, slab and decor shader patches) |
 | `shared/megacity/near/folk.js`, `near/sets.js` | `makeFolk`, the room sets |
+| `shared/megacity/near/layout.js` | `layRoom`, `makeLayouts` (through `makeRoomBook().furnish`) |
 | `shared/megacity/vancouver.js` | `makeVanTower`, `vanTowerFar`, `surfacePatch`, `VAN_TOWERS`, `VAN_PAINT` |
 | `shared/megacity/city.js` | `makeMegacity` |
 | `shared/output.js`, `shared/slowtv.js`, `shared/daytime.js`, `shared/weather.js` | `OUTPUT`, `slowTV`, `dayAt`, `weather` |
@@ -165,7 +170,7 @@ Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, clou
 | Slow-frame step | Own watch (`rung`), 4 rungs; rung 3 also drops detail |
 | Idle | The loop stops when nothing moves; `?bench` halts it |
 | Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. Mac pane, 2026-12-15, CPU profile: the room book went up by row copy and the main thread waited on the GPU (20 of 22 s in `getParameter`); whole uploads brought frames from 69 to about 35 ms with the thread 91% idle. High and low tier rows are still to measure Tom's machine, 2026-12-17, RTX 3070, D3D11: cold first frame 40.8 s before one compile per shader, 26.1 to 26.5 s after; with the light rooms 3.8 to 4.5 s, full rooms at 16.6 to 17.5 s; warm 3.2 s. Bench, medium, 1291x1161: medians 8.4 to 11.2 ms. |
-| Start-up | Shaders compile behind the intro (`compileAsync`), the bokeh pass runs until the page starts, and both edge passes draw once; the rare rooms are read back there too; TV loops arm after the first frame; the sound files decode ahead and the article loads once the opening starts, with no sound switched on; egg cards compile when an event fires |
+| Start-up | Shaders compile behind the intro (`compileAsync`), the bokeh pass runs until the page starts, and both edge passes draw once; the furniture layouts name the rare rooms, with no GPU read; TV loops arm after the first frame; the sound files decode ahead and the article loads once the opening starts, with no sound switched on; egg cards compile when an event fires |
 | Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. High and low tier rows are open. |
 
 ## State and storage

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vanLayout, vanPlans, VAN_TOWERS } from '../shared/megacity/vancouver.js';
+import { baysAt, vanLayout, vanPlans, VAN_TOWERS } from '../shared/megacity/vancouver.js';
 import { makeRoomBook, KIND, ROOM_FS } from '../shared/megacity/near/rooms.js';
 import { makeLife } from '../sonder/life.js';
 
@@ -11,7 +11,7 @@ const read = (L, P, face, f, i) => {
   const world = ([u0, u1, v0, v1]) => {
     const at = (u, v) => [face.origin.x + face.tangent.x * u - face.normal.x * v, face.origin.z + face.tangent.z * u - face.normal.z * v];
     const a = at(u0, v0), b = at(u1, v1);
-    return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])].map(v => r2(v) + 0);
+    return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])].map(v => r2(v + 1e-4) + 0);
   };
   const oth = [...s.subarray(0, 4)], [pitch, pa, pb, fl] = s.subarray(4), tail = Math.floor(fl / 4) % 2 === 1, two = oth[1] > oth[0];
   const turn = ((Math.round(face.rotY / (Math.PI / 2)) % 4) + 4) % 4;
@@ -27,7 +27,7 @@ const each = (fn, seeds = 6) => {
     const L = vanLayout(kind, seed, extra), P = vanPlans(L, seed);
     for (let f = 0; f < L.floors; f++) {
       const homes = new Map();
-      for (const face of L.faces) if (!face.podium && f < face.floors) face.cols.forEach((col, i) => {
+      for (const face of L.faces) if (!face.podium && f < face.floors) baysAt(face, f).forEach((col, i) => {
         const w = read(L, P, face, f, i);
         if (!homes.has(w.owner)) homes.set(w.owner, []);
         homes.get(w.owner).push({ w, face, col });
@@ -62,20 +62,21 @@ test('a wing touches its main part', () => {
 
 test('a wall that is solid outside is solid inside', () => {
   const ZC = [[0, 1], [1, 0], [0, -1], [-1, 0]];
-  let walls = 0, glass = 0, missed = 0;
+  let glass = 0, missed = 0;
   each((homes, at) => {
     for (const ws of homes.values()) for (const { w, face, col } of ws) {
-      if (w.tail) continue;
+      // The lift strip has no room behind it.
+      if (w.tail || !w.use) continue;
       const rel = (w.turn - w.F + 4) % 4;
       if (rel === 2) continue;
       const zc = ZC[w.F], xc = [zc[1], -zc[0]], b = w.main, x = face.origin.x + face.tangent.x * col.at, z = face.origin.z + face.tangent.z * col.at;
       const u = x * xc[0] + z * xc[1] - Math.min(b[0] * xc[0] + b[1] * xc[1], b[2] * xc[0] + b[3] * xc[1]);
       const v = Math.max(b[0] * zc[0] + b[1] * zc[1], b[2] * zc[0] + b[3] * zc[1]) - x * zc[0] - z * zc[1];
       const s = rel === 0 ? w.front : rel === 1 ? w.right : w.left, q = rel === 0 ? u : v, seen = q > s[0] && q < s[1];
-      if (col.kind === 'wall') { walls++; assert.ok(!seen, `${at}: a solid bay shows glass`); } else { glass++; missed += seen ? 0 : 1; }
+      if (col.kind === 'wall') { assert.ok(!seen, `${at}: a solid bay shows glass`); } else { glass++; missed += seen ? 0 : 1; }
     }
   });
-  assert.ok(walls > 100);
+  assert.ok(glass > 100);
   assert.ok(missed < glass * 0.02, `${missed} of ${glass} windows look solid inside`);
 });
 

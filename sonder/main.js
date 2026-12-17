@@ -255,7 +255,7 @@ const slow = slowTV({ toy: ID, el: stage,
 const word = document.getElementById('word');
 // The opening fades to black, then the next shot fades in from it.
 const dip = document.getElementById('dip'), DIP_S = 1.05;
-// The rare rooms of a tower never change: the read-back runs once per tower.
+// The rare rooms of a tower never change: one look per tower.
 const RARE = new WeakMap();
 // Slow TV finds the impossible room as one more rare room.
 const withEgg = r => eggs?.rare ? { ...r, rare: [eggs.rare, ...r.rare] } : r;
@@ -264,7 +264,7 @@ function startCuts() {
   if (!started || reduced() || SHOT.on || NOTE.on || field.lite) return;
   const t = field.near[0];
   t.group.updateMatrixWorld();
-  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: withEgg(RARE.get(t) ?? (RARE.set(t, rareRooms(renderer, book.plan, t.slot)), RARE.get(t))), dist: CAM.dist, rise: CAM.rise,
+  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: withEgg(RARE.get(t) ?? (RARE.set(t, rareRooms(t.homes)), RARE.get(t))), dist: CAM.dist, rise: CAM.rise,
     // The picture's size in metres, for a lens of one millimetre.
     frame: () => { const h = tall(36 * CAM.dist, W / H); return { w: h * W / H, h }; } });
   SHOT.on = true; SHOT.k = 1; SHOT.now = null; SHOT.focus = FOCUS.on;
@@ -1005,6 +1005,7 @@ addEventListener('pagehide', () => {
   book.texture.dispose();
   book.plan.dispose();
   book.shell.dispose();
+  book.layouts.dispose();
   folk?.dispose();
   cube?.dispose();
   composer?.dispose();
@@ -1086,8 +1087,6 @@ try {
   // Both edge passes draw once, so switching the Edges setting later never stalls on a compile.
   if (smaa && fxaa) { smaa.enabled = fxaa.enabled = true; render(); applyAA(); }
   render();
-  // The rare rooms are read back from the GPU once; do it here, not on the first cut.
-  try { const t = field.near[0]; t.group.updateMatrixWorld(); RARE.set(t, rareRooms(renderer, book.plan, t.slot)); } catch (err) { console.warn('sonder: rare rooms wait for the first cut', err); }
   stepDone();
   lw.done();
   mark('first-frame');

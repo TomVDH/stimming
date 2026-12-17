@@ -54,11 +54,11 @@ Tom, 2026-12-14: real gaps where no suite is, for columns and lifts. Vancouver i
 
 | # | Task | Who |
 |---|---|---|
-| 1b.1 | First step, done: wide faces close one or two bays between their balconies with solid wall, floor to roof | done |
-| 1b.2 | The core: one face with a blank lift shaft, a thin stair window strip with dim light on every floor, vents | L |
+| 1b.1 | Wide faces close one or two bays with solid wall. Undone 2026-12-17: the shell follows the rooms, and every bay has a room | undone |
+| 1b.2 | The core: one face with a blank lift shaft and a thin stair window strip with dim light. Corner tower done 2026-12-17; left: the other four, vents | M |
 | 1b.3 | Columns: round or square concrete columns that run past the slabs at corners and balcony ends | S |
-| 1b.4 | Corner tower: its own plan. Two-bay corner suites in full glass, a solid spine beside them, bedrooms in punched windows | L |
-| 1b.5 | Balconies that stack in strips and change every ten floors or so; a few floors with none | S |
+| 1b.4 | Corner tower: its own plan. Two-bay corner suites in full glass, a solid spine beside them, bedrooms in punched windows. Done 2026-12-17 from the floor plans, without the spine | done |
+| 1b.5 | Balconies that stack in strips and change with each band of floors. Done 2026-12-17; no floors without any | done |
 | 1b.6 | Plant floors, louvres, and a podium that steps back | S |
 
 ## Wave 2: walls
@@ -193,7 +193,7 @@ Each is small, well lit, and stands where a person would leave it. Sonnet builds
 | # | Task | Who |
 |---|---|---|
 | 8.1 | Run the bench on high, medium and low, and on a phone | S, Tom on the phone |
-| 8.2 | Size under 5 MB. The folders are 3.2 MB on disk today; the five sounds are 2.4 MB of it | S |
+| 8.2 | Size under 15 MB (Tom, 2026-12-17). The folders are 3.2 MB on disk today; the five sounds are 2.4 MB of it | S |
 | 8.3 | Reduced motion, lost GPU context, tab hidden for an hour | S |
 | 8.4 | Credits, help copy, the annex, `docs/toys/sonder.md` | S |
 | 8.5 | New still, favicon and share card; Tom runs the commands | Tom |

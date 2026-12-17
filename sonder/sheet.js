@@ -1,5 +1,5 @@
 // @ts-check
-// Sonder: the contact sheet. One canvas draws every cell on screen.
+// Sonder: the contact sheet. One renderer draws each cell into its own still picture.
 // The room items run the toy's room shader; the balcony items are its real geometry.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, PointLight, Color, Vector3, Vector4, Box3,
@@ -7,6 +7,7 @@ import {
 } from 'three';
 import { ROOM_FS, makeRoomBook, roomUniforms, setClock } from '../shared/megacity/near/rooms.js';
 import { SETS, SET_MAX } from '../shared/megacity/near/sets.js';
+import { packRoom, REC } from '../shared/megacity/near/layout.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { rng } from '../shared/megacity/models.js';
 import { makeTv } from './tv.js';
@@ -26,54 +27,119 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(marks)); } c
 
 /* ---------- the cells ---------- */
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let turning = !still.matches, dirty = true;
-/** @type {{ item: Item, card: HTMLElement, view: HTMLElement, seen: boolean, yaw: number, t: number, place: any }[]} */
+/** @typedef {{ item: Item, card: HTMLElement, view: HTMLCanvasElement, ink: CanvasRenderingContext2D, seen: boolean, stale: boolean, yaw: number, t: number, live: number, place: any }} Cell */
+/** @type {Cell[]} */
 const cells = [];
-const seen = new IntersectionObserver(list => { for (const e of list) { const c = cells.find(x => x.view === e.target); if (c) c.seen = e.isIntersecting; } dirty = true; });
+const inkOf = view => /** @type {CanvasRenderingContext2D} */ (view.getContext('2d'));
+// Tiles stand still. Only the large view moves: under the pointer, or with Turn on.
+/** @type {Cell} */
+const big = { item: GROUPS[0].items[0], card: $('big'), view: $('big'), ink: inkOf($('big')), seen: true, stale: true, yaw: 0, t: 0.8, live: 0, place: null };
+let turning = false, over = false, group = GROUPS[0].key, chosen = /** @type {Cell | null} */ (null);
+const seen = new IntersectionObserver(list => { for (const e of list) { const c = cells.find(x => x.view === e.target); if (!c) continue; c.seen = c.stale = e.isIntersecting; if (!c.seen) c.view.width = c.view.height = 1; } }, { rootMargin: '300px' });
 const el = (tag, text = '', props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
+const LABEL = { keep: 'Keep', redo: 'Redo', cut: 'Cut' };
 
+/** Writes an item's mark on its tile and, when chosen, on the panel. @param {Cell} c */
+function showMark(c) {
+  const m = marks[c.item.id] ?? {}, tag = m.mark ?? (m.note ? 'note' : '');
+  if (tag) { c.card.dataset.mark = tag; c.card.dataset.label = `${LABEL[m.mark] ?? ''}${m.mark && m.note ? ', ' : ''}${m.note ? (m.mark ? 'note' : 'Note') : ''}`; } else { delete c.card.dataset.mark; delete c.card.dataset.label; }
+  if (c === chosen) for (const b of $('marks').children) b.setAttribute('aria-pressed', String(m.mark === b.dataset.m));
+}
+/** Puts an item in the large view. @param {Cell} c */
+function choose(c) {
+  chosen?.card.setAttribute('aria-pressed', 'false');
+  chosen = c;
+  c.card.setAttribute('aria-pressed', 'true');
+  Object.assign(big, { item: c.item, place: null, yaw: 0, t: 0.8, live: 0, stale: true });
+  $('name').textContent = c.item.name;
+  big.view.setAttribute('aria-label', c.item.name);
+  $('about').textContent = `${c.item.id}. ${c.item.how}.${c.item.note ? ` ${c.item.note}.` : ''}`;
+  $('note').value = marks[c.item.id]?.note ?? '';
+  showMark(c);
+}
+const shown = () => cells.filter(c => !c.card.hidden && !c.card.closest('section')?.hidden);
 function filter() {
   const want = $('show').value;
   for (const c of cells) c.card.hidden = want !== 'all' && (marks[c.item.id]?.mark ?? 'none') !== want;
-  for (const s of document.querySelectorAll('section')) s.hidden = !s.querySelector('article:not([hidden])');
-  dirty = true;
+  for (const s of document.querySelectorAll('section')) s.hidden = group !== 'all' && s.id !== group || !s.querySelector('.tile:not([hidden])');
+  for (const b of $('nav').children) b.setAttribute('aria-current', String(b.dataset.g === group));
+  const list = shown();
+  $('none').hidden = list.length > 0;
+  if (list.length && (!chosen || !list.includes(chosen))) choose(list[0]);
 }
-for (const g of GROUPS) {
+/** @param {string} key */
+function openGroup(key) {
+  group = key;
+  history.replaceState(null, '', `#${key}`);
+  scrollTo(0, 0);
+  filter();
+}
+for (const g of [...GROUPS, { key: 'all', name: 'All groups', items: [] }]) {
+  const b = el('button', g.name, { onclick: () => openGroup(g.key) });
+  b.dataset.g = g.key;
+  $('nav').append(b);
+  if (!g.items.length) continue;
   const section = el('section', '', { id: g.key }), grid = el('div', '', { className: 'grid' });
-  $('nav').append(el('a', g.name, { href: `#${g.key}` }));
   section.append(el('h2', g.name), grid);
   for (const item of g.items) {
-    const card = el('article'), view = el('div', '', { className: 'view' }), row = el('div', '', { className: 'marks' });
-    const cell = { item, card, view, seen: false, yaw: 0, t: cells.length * 0.37, place: null };
-    const drawMarks = () => { for (const b of row.children) b.setAttribute('aria-pressed', String(marks[item.id]?.mark === /** @type {HTMLElement} */ (b).dataset.m)); };
-    for (const m of ['keep', 'redo', 'cut']) {
-      const b = el('button', m[0].toUpperCase() + m.slice(1));
-      b.dataset.m = m;
-      b.setAttribute('aria-label', `${b.textContent}: ${item.name}`);
-      b.onclick = () => { const was = marks[item.id] ?? {}; marks[item.id] = { ...was, mark: was.mark === m ? undefined : m }; save(); drawMarks(); };
-      row.append(b);
-    }
-    drawMarks();
-    const note = /** @type {HTMLInputElement} */ (el('input', '', { placeholder: 'Note', value: marks[item.id]?.note ?? '' }));
-    note.setAttribute('aria-label', `Note: ${item.name}`);
-    note.oninput = () => { marks[item.id] = { ...marks[item.id], note: note.value.trim() || undefined }; save(); };
-    // A drag turns the item; a click makes its cell larger.
-    let from = 0, moved = 0, down = false;
-    view.onpointerdown = e => { down = true; from = e.clientX; moved = 0; view.setPointerCapture(e.pointerId); };
-    view.onpointermove = e => { if (!down) return; cell.yaw -= (e.clientX - from) * 0.012; moved += Math.abs(e.clientX - from); from = e.clientX; dirty = true; };
-    view.onpointercancel = () => { down = false; };
-    view.onpointerup = () => { down = false; if (moved < 4) { card.classList.toggle('big'); dirty = true; } };
-    card.append(view, el('h3', item.name), el('p', `${item.id}. ${item.how}.`), ...(item.note ? [el('p', `${item.note}.`)] : []), row, note);
+    const card = el('button', '', { className: 'tile', type: 'button' }), view = /** @type {HTMLCanvasElement} */ (/** @type {any} */ (el('canvas', '', { width: 1, height: 1 })));
+    view.setAttribute('aria-hidden', 'true');
+    card.setAttribute('aria-pressed', 'false');
+    const cell = { item, card, view, ink: inkOf(view), seen: false, stale: true, yaw: 0, t: 0.8, live: 0, place: null };
+    card.onclick = () => choose(cell);
+    card.append(view, el('span', item.name));
     grid.append(card);
     cells.push(cell);
+    showMark(cell);
     seen.observe(view);
   }
   $('main').append(section);
 }
 $('show').onchange = filter;
-const turnText = () => { $('turn').setAttribute('aria-pressed', String(turning)); $('turn').textContent = turning ? 'Stop turning' : 'Start turning'; };
-turnText();
-$('turn').onclick = () => { turning = !turning; turnText(); };
+addEventListener('hashchange', () => { if (location.hash.slice(1) !== group && [...$('nav').children].some(b => b.dataset.g === location.hash.slice(1))) openGroup(location.hash.slice(1)); });
+
+/* ---------- the panel ---------- */
+/** @param {string} m */
+function mark(m) {
+  if (!chosen) return;
+  const id = chosen.item.id, was = marks[id] ?? {};
+  marks[id] = { ...was, mark: was.mark === m ? undefined : m };
+  save();
+  showMark(chosen);
+}
+for (const b of $('marks').children) b.onclick = () => mark(b.dataset.m);
+$('note').oninput = () => { if (!chosen) return; const id = chosen.item.id; marks[id] = { ...marks[id], note: $('note').value.trim() || undefined }; save(); showMark(chosen); };
+$('turn').onclick = () => { turning = !turning; $('turn').setAttribute('aria-pressed', String(turning)); $('turn').textContent = turning ? 'Stop' : 'Turn'; };
+{
+  let from = 0, down = false;
+  const v = big.view;
+  v.onpointerdown = e => { down = true; from = e.clientX; v.setPointerCapture(e.pointerId); };
+  v.onpointermove = e => { if (!down) return; big.yaw -= (e.clientX - from) * 0.012; from = e.clientX; big.stale = true; };
+  v.onpointerup = v.onpointercancel = () => { down = false; };
+  v.onpointerenter = e => { over = e.pointerType === 'mouse' && !still.matches; };
+  v.onpointerleave = () => { over = false; };
+}
+// K, R and C mark the item; the arrows step through the tiles.
+addEventListener('keydown', e => {
+  const at = /** @type {HTMLElement} */ (e.target);
+  if (e.ctrlKey || e.metaKey || e.altKey || at.matches('textarea, select, input')) return;
+  const m = { k: 'keep', r: 'redo', c: 'cut' }[e.key.toLowerCase()];
+  if (m) return mark(m);
+  const list = shown(), i = chosen ? list.indexOf(chosen) : -1;
+  if (i < 0 || !/^Arrow/.test(e.key)) return;
+  const top = list[i].card.offsetTop;
+  // Up and down go to the nearest tile of the next row.
+  const next = e.key === 'ArrowRight' ? list[i + 1] : e.key === 'ArrowLeft' ? list[i - 1] : (() => {
+    const x = list[i].card.offsetLeft, way = e.key === 'ArrowDown' ? 1 : -1, rest = way > 0 ? list.slice(i + 1) : list.slice(0, i).reverse();
+    const line = rest.find(c => c.card.offsetTop !== top)?.card.offsetTop;
+    return rest.filter(c => c.card.offsetTop === line).sort((a, b) => Math.abs(a.card.offsetLeft - x) - Math.abs(b.card.offsetLeft - x))[0];
+  })();
+  e.preventDefault();
+  if (!next) return;
+  choose(next);
+  next.card.focus({ preventScroll: true });
+  next.card.scrollIntoView({ block: 'nearest' });
+});
 $('copy').onclick = async () => {
   const lines = cells.filter(c => marks[c.item.id]?.mark || marks[c.item.id]?.note).map(c => { const m = marks[c.item.id]; return `${m.mark ?? 'note'} | ${c.item.id} | ${c.item.name}${m.note ? ` | ${m.note}` : ''}`; });
   if (!lines.length) return say('No marks yet.');
@@ -81,28 +147,24 @@ $('copy').onclick = async () => {
 };
 
 /* ---------- the renderer ---------- */
-const canvas = $('c');
-const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.toneMapping = ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.5;
 // The room shader has no edge smoothing of its own, so the cells draw at 1.5 or finer.
-renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.5), 2));
-renderer.setScissorTest(true);
-const size = () => { renderer.setSize(document.documentElement.clientWidth, innerHeight); dirty = true; };
-addEventListener('resize', size);
-addEventListener('scroll', () => { dirty = true; }, { passive: true });
-size();
+const ratio = Math.min(Math.max(devicePixelRatio, 1.5), 2);
+addEventListener('resize', () => { for (const c of [...cells, big]) c.stale = true; });
 const book = makeRoomBook(16), folk = makeFolk(renderer), tv = makeTv('../shared/loops/');
 book.folkU.value = folk.texture;
 book.tvU.value = tv.texture;
+folk.step(20);
+// The TV loops run only while the pointer is on a cell.
 tv.arm();
-tv.play(true);
 setClock();
 const clock = { value: 20 }, camera = new PerspectiveCamera(26, 1, 0.05, 400);
 
 /* ---------- the rooms ---------- */
 const V4 = () => ({ value: new Vector4() }), V3 = () => ({ value: new Vector3() }), F = v => ({ value: v });
-const R = { uSet: V4(), uArt: V4(), uPick: V4(), uSill: V4(), uDoor: V4(), uTvAt: V4(), uRoom: V4(), uFix: F(9), uBath: F(0), uDisco: F(0), uSeed: F(12), uKind: F(2), uPxM: F(0.002), uEye: V3(), uAim: V3(), uRight: V3(), uUp: V3() };
+const R = { uRec: F(Array.from({ length: REC }, () => new Vector4())), uArt: V4(), uPick: V4(), uRoom: V4(), uSeed: F(12), uKind: F(2), uPxM: F(0.002), uEye: V3(), uAim: V3(), uRight: V3(), uUp: V3() };
 let roomMat = null, roomsReady = false;
 const roomScene = new Scene();
 try {
@@ -137,10 +199,25 @@ void main() {
   renderer.compileAsync(roomScene, camera).then(() => {
     renderer.render(roomScene, camera);
     if (failed) return say('The room shader does not compile. The console has the error.', true);
-    roomsReady = dirty = true;
-    say('Drag an item to turn it. Click it to enlarge it.');
+    roomsReady = true;
+    say('Drag the large view to turn it. Keys: arrows to step, K keep, R redo, C cut.');
   });
 } catch (err) { console.error(err); say(String(/** @type {Error} */ (err).message), true); }
+
+const rec = new Float32Array(REC * 4);
+/** One item as the room's whole layout. @param {Item} it @param {any} p Its place. */
+function setRecord(it, p) {
+  const { W, D, H } = p, cx = W / 2, z0 = 0.12 - D, deep = D - 0.12, f = it.fix ?? 9, on = it.sill ?? [-1, 0];
+  const lamp = f < 7 ? [cx, H - [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f], -deep * 0.62] : f === 11 ? [cx, 1.42, z0 + 0.3] : f === 12 ? [cx + (cx - 0.12) * 0.3, 1.85, -deep * 0.55]
+    : f === 13 ? [cx, 1.45, -deep * 0.75] : f === 14 ? [cx, 1.05, -deep * 0.8] : f === 15 ? [0.54, 1.06, -D / 2 - 0.6] : f === 17 ? [cx, 1.85, z0 + 0.4] : f === 18 ? [cx, 1.5, z0 + 0.1] : f > 9 ? [cx, H - 0.4, z0 + 0.25] : [cx, H, -deep / 2];
+  const who = it.who ?? -1, whoZ = who === 35 ? z0 + 0.4 : who === 33 || who === 34 ? -1.4 : -0.95;
+  packRoom({
+    items: p.set[3] < 0 ? [] : [{ row: p.set[3], x: p.set[0], y: p.set[1], z: p.set[2], span: W - 0.24, mir: false, turn: false }],
+    door: p.door, tv: p.tv, lamp: [f, ...lamp], art: [it.art?.[0] ?? -1, cx], prop: [it.odd ?? (f === 17 ? 9 : -1), cx], who: [who, cx, whoZ, 1],
+    sill: [0, on[0] === 0 ? 1 + on[1] : on[0] === 1 ? 11 + on[1] : on[0] === 2 ? 32 : 0, 0, 0, 0, 0, 0, 0], cat: 0, counter: W / 2 - 0.12, disco: !!it.disco, rare: '', claims: [],
+  }, rec, 0);
+  R.uRec.value.forEach((v, i) => v.fromArray(rec, i * 4));
+}
 
 /** Where a room item stands, and how the eye goes round it. @param {Item} it */
 function roomPlace(it) {
@@ -177,10 +254,10 @@ function roomPlace(it) {
     p.el = 5;
   } else if (it.fix !== undefined) {
     const f = it.fix, drop = [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f];
-    if (f < 7) { p.at.set(cx, H - drop, -(D - 0.12) * 0.62); p.r = 0.8; p.el = -4; p.swing = 0; } else if (f < 10) { p.at.set(cx, H - 0.1, zc); p.r = 1.9; p.el = -32; } else if (f === 12) { p.at.set(cx + (cx - 0.12) * 0.3, 1.1, -(D - 0.12) * 0.55); p.r = 1.3; p.swing = 0; } else if (f < 16 && f > 12) { p.at.set(cx, 0.8, -(D - 0.12) * (f === 13 ? 0.75 : f === 14 ? 0.8 : 0.45)); p.r = 1.05; p.swing = 0; } else { p.at.set(cx, f === 18 ? 1.5 : 1.7, z0 + 0.2); p.r = f === 18 ? 1 : 1.7; p.el = 0; }
+    if (f < 7) { p.at.set(cx, H - drop * (f < 4 ? 0.62 : f < 6 ? 0.8 : 0.85), -(D - 0.12) * 0.62); p.r = f < 2 ? 0.5 : f < 6 ? 0.6 : 0.4; p.el = -4; p.swing = 0; } else if (f === 7) { p.at.set(cx - (x1 - x0) / 4, H - 0.02, -(D - 0.12) / 2); p.r = 0.32; p.el = -32; } else if (f === 10) { p.at.set(cx, H - 0.6, z0 + 0.2); p.r = 1.75; p.el = -5; p.swing = 0.6; } else if (f === 11) { p.set = [cx, 0, 0, 79]; p.at.set(cx, 1.15, z0 + 0.3); p.r = 1.75; p.el = 4; p.swing = 0.6; } else if (f === 8) { p.at.set(cx, H - 0.5, -(D - 0.12) * 0.35); p.r = 1.35; p.el = -7; } else if (f === 9) { p.at.set(cx, H - 0.06, -(D - 0.12) / 2); p.r = 0.5; p.el = -12; } else if (f === 15) { p.set = [x0, 0, zc, 87]; p.at.set(0.6, 0.95, zc - 0.55); p.r = 0.42; p.el = 10; p.yaw = 0.95; p.swing = 0.5; } else if (f === 14) { p.at.set(cx, 0.62, -(D - 0.12) * 0.8); p.r = 0.72; p.el = 10; p.swing = 0; } else if (f === 12) { p.at.set(cx + (cx - 0.12) * 0.3 + 0.42, 1.08, -(D - 0.12) * 0.55); p.r = 1.3; p.swing = 0; } else if (f < 16 && f > 12) { p.at.set(cx, 0.8, -(D - 0.12) * (f === 13 ? 0.75 : f === 14 ? 0.8 : 0.45)); p.r = 1.05; p.swing = 0; } else if (f === 16) { p.at.set(cx, H - 0.4, z0); p.r = 0.95; p.el = -3; } else { p.at.set(cx, f === 18 ? 1.45 : 1.3, z0 + 0.2); p.r = f === 18 ? 0.55 : 1.15; p.el = f === 18 ? 0 : -2; }
   } else if (it.art) {
     if (it.art[3] < 0.95 || it.id === 'ceiling 4') { p.at.set(cx, H - 0.2, zc); p.r = 2.2; p.el = -35; } else if (it.art[0] < 0) { p.at.set(cx, 1.3, z0); p.r = 1.7; } else { p.at.set(cx, it.id === 'hang 1' ? 1.75 : 1.55, z0); p.r = it.art[0] > 0.9 ? 0.6 : 1; p.el = 4; }
-  } else if (it.door) { p.door = [cx - 0.45, cx + 0.45, it.door[0], it.door[2]]; p.at.set(cx, 1.2, z0); p.r = 1.35; p.el = 2; p.swing = 0.6; }
+  } else if (it.door) { p.door = [cx - 0.45, cx + 0.45, it.door[0], it.door[1]]; p.at.set(cx, 1.2, z0); p.r = 1.35; p.el = 2; p.swing = 0.6; }
   return p;
 }
 
@@ -190,7 +267,7 @@ const url = new URL('../shared/megacity/vancouver.js', import.meta.url);
 fetch(url).then(r => { if (!r.ok) throw new Error(`The balcony code did not load (${r.status}).`); return r.text(); }).then(text => {
   const src = patchTower(text).replace(/from '(\.[^']+)'/g, (_, p) => `from '${new URL(p, url).href}'`);
   return import(/* @vite-ignore */ URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-}).then(m => { tower = m; dirty = true; }).catch(err => { console.error(err); say(String(err.message), true); });
+}).then(m => { tower = m; }).catch(err => { console.error(err); say(String(err.message), true); });
 const part = (scene, w, h, d, x, y, z, hex, o = {}) => { const m = new Mesh(new BoxGeometry(w, h, d), new MeshStandardMaterial({ color: hex, roughness: 0.9, ...o })); m.position.set(x, y, z); scene.add(m); };
 
 /** Builds one balcony item on its own stage. @param {Item} it */
@@ -230,61 +307,57 @@ function balconyPlace(it) {
 
 /* ---------- the frames ---------- */
 const aim = new Vector3(), right = new Vector3(), up = new Vector3(), eye = new Vector3(), UP = new Vector3(0, 1, 0);
-function draw(c, rect) {
-  const it = c.item, real = it.show || it.lamp !== undefined || it.roof;
-  if (real ? !tower : !roomsReady) return;
+// Draws one cell, then copies it to the cell's own canvas.
+function draw(c) {
+  const it = c.item, real = it.show || it.lamp !== undefined || it.roof, px = Math.round(c.view.clientWidth * ratio);
+  if (!px || (real ? !tower : !roomsReady)) return false;
+  if (renderer.domElement.width !== px) renderer.setSize(px, px, false);
+  clock.value = 20 + c.live;
   const p = c.place ??= real ? balconyPlace(it) : roomPlace(it);
   const yaw = p.yaw + c.yaw + (p.swing ? p.swing * Math.sin(c.t * 0.55) : c.t * 0.45), el = p.el * DEG, dist = p.r / Math.sin(13 * DEG) * 1.06;
   eye.set(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)).multiplyScalar(dist).add(p.at);
-  const H = innerHeight, x = rect.left, y = H - rect.bottom;
-  renderer.setViewport(x, y, rect.width, rect.height);
-  // The header covers the top of the page.
-  const top = Math.max(rect.top, bar), h = rect.bottom - top;
-  if (h <= 0) return;
-  renderer.setScissor(x, y, rect.width, h);
   if (real) {
     camera.position.copy(eye);
     camera.lookAt(p.at);
-    for (const m of p.scene.children) if (m.name === 'halos') m.material.uniforms.uPx.value = rect.height * renderer.getPixelRatio() / (2 * TAN);
+    for (const m of p.scene.children) if (m.name === 'halos') m.material.uniforms.uPx.value = px / (2 * TAN);
     renderer.render(p.scene, camera);
-    return;
+    return copy(c, px);
   }
   aim.copy(p.at).sub(eye).normalize();
   right.crossVectors(aim, UP).normalize();
   up.crossVectors(right, aim);
   R.uEye.value.copy(eye); R.uAim.value.copy(aim); R.uRight.value.copy(right).multiplyScalar(TAN); R.uUp.value.copy(up).multiplyScalar(TAN);
   R.uRoom.value.set(p.W, p.D, p.H, p.use);
-  R.uSet.value.fromArray(p.set); R.uTvAt.value.fromArray(p.tv); R.uDoor.value.fromArray(p.door);
-  R.uArt.value.fromArray(it.art ?? [-1, 0, 0.9, 0.95]);
-  R.uPick.value.set(it.paint ?? 3, it.pattern ?? 0.1, it.odd ?? -1, it.who ?? -1);
-  R.uSill.value.set(it.sill?.[0] ?? -1, it.sill?.[1] ?? 0, 0, 0);
-  R.uFix.value = it.fix ?? 9;
+  setRecord(it, p);
+  R.uArt.value.set(it.art?.[1] ?? 0, it.art?.[2] ?? 0.9, it.art?.[3] ?? 0.95, 0);
+  R.uPick.value.set(it.paint ?? 3, it.pattern ?? 0.1, it.door?.[2] ?? 0, it.sill?.[1] ?? 0);
   // Neutral light shows the colours; lamps and figures keep a warm room.
   R.uKind.value = it.fix !== undefined || it.who !== undefined ? 1 : 2;
-  R.uBath.value = it.door?.[1] ?? 0;
-  R.uDisco.value = it.disco ? 1 : 0;
-  R.uPxM.value = Math.max(dist * TAN / (rect.height * renderer.getPixelRatio()), 0.0008);
+  R.uPxM.value = Math.max(dist * TAN / px, 0.0008);
   renderer.render(roomScene, camera);
+  return copy(c, px);
 }
-let last = 0, bar = 0;
+function copy(c, px) {
+  if (c.view.width !== px) c.view.width = c.view.height = px;
+  c.ink.clearRect(0, 0, px, px);
+  c.ink.drawImage(renderer.domElement, 0, 0);
+  return true;
+}
+// The still of a TV needs one frame of its loop.
+setTimeout(() => { tv.draw(); for (const c of [...cells, big]) c.stale = true; }, 4000);
+let last = 0, playing = false;
 function frame(now) {
   requestAnimationFrame(frame);
-  // Thirty frames a second while things turn; none while they stand still.
-  if (!dirty && (!turning || now - last < 32)) return;
-  const dt = Math.min(0.1, (now - last) / 1000);
-  last = now;
-  dirty = false;
-  canvas.style.transform = `translateY(${scrollY}px)`;
-  bar = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
-  if (turning) { clock.value += dt; folk.step(clock.value); tv.draw(now); }
-  renderer.setScissor(0, 0, innerWidth, innerHeight);
-  renderer.clear();
-  for (const c of cells) {
-    if (!c.seen || c.card.hidden) continue;
-    if (turning) c.t += dt;
-    draw(c, c.view.getBoundingClientRect());
-  }
+  const dt = Math.min(0.1, (now - last) / 1000), tick = now - last > 30, live = turning || over;
+  if (tick) last = now;
+  if (live !== playing) { playing = live; tv.play(live); }
+  if (tick && live) { big.live += dt; big.t += dt; big.stale = true; folk.step(20 + big.live); tv.draw(now); }
+  if (big.stale && draw(big)) big.stale = false;
+  // New tiles draw a few per frame, so a scroll never waits.
+  let left = 6;
+  for (const c of cells) if (left && c.stale && c.seen && !c.card.hidden && draw(c)) { c.stale = false; left--; }
 }
+{ const key = location.hash.slice(1); if ([...$('nav').children].some(b => b.dataset.g === key)) group = key; }
 filter();
 requestAnimationFrame(frame);
-if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __sheet: { cells, renderer, roomPlace, get ready() { return roomsReady; }, redraw() { dirty = true; } } });
+if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __sheet: { cells, renderer, roomPlace, get ready() { return roomsReady; }, redraw() { for (const c of cells) c.stale = true; } } });
