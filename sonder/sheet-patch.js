@@ -3,6 +3,7 @@
 // Each change must find its line once, or the sheet stops with that line's text.
 
 import { REC } from '../shared/megacity/near/layout.js';
+import { ART_N } from '../shared/megacity/near/art.js';
 
 /** @param {string} s @param {[string, string][]} edits @param {string} file */
 function patch(s, edits, file) {
@@ -17,7 +18,7 @@ function patch(s, edits, file) {
 const UNIFORMS = /* glsl */`
 // One room's record, as the layout module packs it.
 uniform vec4 uRec[${REC}];
-// Picture style, feature wall, ceiling; paint, pattern, clock, star colour.
+// Picture, feature wall, ceiling, frame; paint, pattern, clock, star colour.
 uniform vec4 uArt, uPick;
 `;
 
@@ -29,7 +30,8 @@ export const patchRoom = src => patch(src, [
   ['float cn = rmKey(43.7);', 'float cn = uArt.z;'],
   ['float fwH = rmKey(45.1)', 'float fwH = uArt.y'],
   ['fh = rmHash(vec2(seed, 41.9))', 'fh = uPick.y'],
-  ['rmKey(12.4) + ai.x', '(uArt.x + 0.5) / 8.0 + ai.x'],
+  ['rmKey(12.4) + ai.x', `(uArt.x + 0.5) / ${ART_N}.0 + ai.x`],
+  ['fk = rmHash(vec2(seed, 12.8))', 'fk = uArt.w'],
   ['if (rmHash(vec2(seed, 12.6)) < 0.45 && dot', 'if (uPick.z > 0.5 && dot'],
   ['h2 = rmHash(vec2(wi + 3.7, seed)), h3 = rmHash(vec2(seed, wi + 8.3));', 'h2 = 0.3, h3 = uPick.w;'],
   ['float rmHall(float seed, float on) {', 'float rmHall(float seed, float on) {\n  if (seed > -1.0) return 1.0;'],
