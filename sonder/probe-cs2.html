@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonder: CS2 tower probe</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/addons/": "/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+<style>
+html, body { margin: 0; height: 100%; background: #0b0e14; color: #d8dde6; font: 13px/1.4 ui-monospace, monospace; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#panel { position: fixed; top: 10px; left: 10px; display: grid; gap: 6px; padding: 10px; background: #000a; border: 1px solid #fff2; border-radius: 6px; min-width: 220px; }
+#panel label { display: grid; grid-template-columns: 70px 1fr 42px; align-items: center; gap: 6px; }
+#panel .row { display: flex; gap: 6px; }
+#panel button { font: inherit; color: inherit; background: #ffffff14; border: 1px solid #fff3; border-radius: 4px; padding: 3px 8px; }
+#info { white-space: pre; opacity: 0.75; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A borrowed CS2 tower with Sonder rooms in its windows, turned with the mouse"></canvas>
+<div id="panel">
+  <label>Night <input id="share" type="range" min="0" max="1" step="0.05" value="0.3"><output id="shareV">0.3</output></label>
+  <div class="row"><button id="whole">Whole</button><button id="close">Close</button><button id="street">Street</button></div>
+  <div id="info"></div>
+</div>
+<script type="module" src="./probe-cs2.js"></script>
+</body>
+</html>
