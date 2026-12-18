@@ -210,3 +210,24 @@ test('rivulets cap at 40', () => {
   for (let i = 0; i < 100; i++) r.spawn(10, 20, 0.5);
   assert.equal(r.heads.length, 40);
 });
+
+import { createPatch } from '../drone/zd1000/wash/patch.js';
+
+test('patch maps wall to uv and back', () => {
+  const p = createPatch();
+  p.follow(12, 9);
+  const [u, v] = p.toUV(13, 10);
+  const [x, y] = p.fromUV(u, v);
+  assert.ok(near(x, 13, 1e-9) && near(y, 10, 1e-9));
+  const r = p.rect();
+  assert.ok(near(r[0], p.x0 / WALL.w) && near(r[3], (p.y0 + p.size) / WALL.h));
+});
+
+test('patch recentres with hysteresis and snaps to texels', () => {
+  const p = createPatch();
+  assert.equal(p.follow(15, 15), true);
+  assert.equal(p.follow(16, 15), false);
+  assert.equal(p.follow(17.5, 15), true);
+  const k = p.x0 / (WALL.w / 2048);
+  assert.ok(Math.abs(k - Math.round(k)) < 1e-9, String(k));
+});
