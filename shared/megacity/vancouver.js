@@ -577,7 +577,7 @@ function boxes() {
      * A slab edge round a building: the band, its top and its underside.
      * @param {{ p: number[], q: number[] }[]} ring `p` runs along the edge, `q` along the wall.
      * @param {(x: number, z: number) => number} col The column place of a point on the wall.
-     * @param {() => boolean} [skip] True leaves out the piece that `col` just placed.
+     * @param {(depth: number) => boolean} [skip] True leaves out the piece that `col` just placed; `depth` is its reach.
      */
     plate(ring, y0, y1, fl, col, skip) {
       ring.forEach((a, i) => {
@@ -587,7 +587,7 @@ function boxes() {
         for (let s = 0; s < n; s++) {
           const [P, R, Q, S] = [['p', s], ['p', s + 1], ['q', s], ['q', s + 1]].map(([e, t]) => [m(e, 0, t), m(e, 1, t)]);
           cur = [col((Q[0] + S[0]) / 2, (Q[1] + S[1]) / 2), fl];
-          if (skip?.()) continue;
+          if (skip?.(Math.hypot(P[0] - Q[0], P[1] - Q[1]))) continue;
           if (len > 0.01) quad([P[0], y0, P[1]], [R[0], y0, R[1]], [R[0], y1, R[1]], [P[0], y1, P[1]], [-dz / len, 0, dx / len]);
           quad([P[0], y1, P[1]], [R[0], y1, R[1]], [S[0], y1, S[1]], [Q[0], y1, Q[1]], [0, 1, 0]);
           quad([Q[0], y0, Q[1]], [S[0], y0, S[1]], [R[0], y0, R[1]], [P[0], y0, P[1]], [0, -1, 0]);
@@ -1616,13 +1616,13 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
       });
     }
     for (let fl = 0; fl <= st.floors; fl++) {
-      // The stack above starts on this one's last slab.
-      if (!fl && si) continue;
+      // Each stack draws its own first floor; only the top stack draws a roof.
+      if (fl === st.floors && si < L.stacks.length - 1) continue;
       const y = y0 + fl * FLOOR_H, last = fl === st.floors;
       // No slab edge crosses a room two floors high.
-      slabs.plate(st.ring, y - 0.12, y + (last ? 0.5 : 0.13), Math.min(fl, st.floors - 1), col, () => fl === 1 && !last && !!near?.tall);
+      slabs.plate(st.ring, y - 0.12, y + (last ? 0.5 : 0.13), Math.min(fl, st.floors - 1), col, depth => fl === 1 && !last && st.faces.some(f => f.tall) && (!!near?.tall || depth > 0.75));
       if (last) for (const [x0, z0, x1, z1] of st.solid) roof.box(x0, y - 0.1, z0, x1, y + 0.12, z1);
-      if (!fl || last) continue;
+      if ((!fl && !si) || last) continue;
       // The upper floor of a two-floor home has no balcony of its own.
       if (fl === 1 && st.faces.some(f => f.tall)) continue;
       for (const line of st.rails) for (let i = 1; i < line.length; i++) {

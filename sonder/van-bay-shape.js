@@ -352,10 +352,11 @@ function band({ high, floors, tall = false }, f0, front) {
 /**
  * The tower as vanLayout reads it.
  * `cx`, `cz`, `w` and `d` are the part of the top roof that takes gear.
- * @param {{ front?: 'facet' | 'sweep' | 'turn' | 'steps' }} [o]
+ * @param {{ front?: 'facet' | 'sweep' | 'turn' | 'steps', floors?: number }} [o]
  */
-export function bayShape({ front = 'facet' } = {}) {
+export function bayShape({ front = 'facet', floors = BANDS[0].floors } = {}) {
   let f0 = 0;
-  const stacks = BANDS.map(b => { const st = band(b, f0, front); f0 += b.floors; return { ...st, cx: 3.3, cz: -1, w: 22, d: 11 }; });
+  // `floors` is the count of plain floors under the penthouses.
+  const stacks = BANDS.map((b, i) => (i ? b : { ...b, floors })).map(b => { const st = band(b, f0, front); f0 += b.floors; return { ...st, cx: 3.3, cz: -1, w: 22, d: 11 }; });
   return { kind: 'bay', podium: 4, w: 27 + WIDE, d: 24, at: [1.6 + WIDE / 2, -2], stacks };
 }

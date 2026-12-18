@@ -33,6 +33,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 <canvas id="c" aria-label="One residential tower model, turned with the mouse"></canvas>
 <div id="panel">
   <label>Kind <select id="kind"></select><span></span></label>
+  <label>Storeys <input id="floors" type="range" min="6" max="60" value="30"><output id="floorsV">30</output></label>
   <label>Seed <input id="seed" type="range" min="1" max="99" value="11"><output id="seedV">11</output></label>
   <label>Night <input id="share" type="range" min="0" max="1" step="0.05" value="0"><output id="shareV">0</output></label>
   <label>Ambient <input id="amb" type="range" min="0" max="4" step="0.05" value="1"><output id="ambV">1</output></label>
