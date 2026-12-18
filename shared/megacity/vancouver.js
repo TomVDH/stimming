@@ -1772,33 +1772,53 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
  * @param {number} seed
  */
 export function vanTowerFar(keep, kind, seed) {
-  const L = vanLayout(kind, seed), pos = [], nor = [], cell = [], kindA = [], bayA = [], idx = [];
+  const L = vanLayout(kind, seed), pos = [], nor = [], cell = [], kindA = [], bayA = [], idx = [], r = rng(seed * 13 + 5);
+  const vert = (p, n, c, k, bay) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); cell.push(c[0], c[1]); kindA.push(k); bayA.push(bay); return pos.length / 3 - 1; };
   const quad = (pts, n, cells, k, bay = 0) => {
-    const i = pos.length / 3;
-    pts.forEach((p, j) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); cell.push(cells[j][0], cells[j][1]); kindA.push(k); bayA.push(bay); });
-    idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    const i = pts.map((p, j) => vert(p, n, cells[j], k, bay));
+    idx.push(i[0], i[1], i[2], i[0], i[2], i[3]);
   };
-  // One quad per run of columns of one kind: the shader draws each bay type.
   const BAY = { glass: 0, win: 1, wall: 2 };
+  // One wide face per tower bows out: a curved glass front.
+  const wide = L.faces.filter(f => !f.podium && !f.nook && f.cols.length >= 6);
+  const bowF = wide.length ? wide[Math.floor(r() * wide.length)] : null, bowD = bowF ? bowF.width * (0.09 + 0.05 * r()) : 0;
+  const bow = (f, u) => f === bowF ? bowD * Math.sin(Math.PI * Math.min(1, Math.max(0, u / f.width))) : 0;
+  const at = (f, u, y) => f.origin.clone().addScaledVector(f.tangent, u).addScaledVector(f.normal, bow(f, u)).setY(f.origin.y + y);
   for (const f of L.faces) {
-    const n = f.cols.length;
+    const n = f.cols.length, k = f.podium ? 0.5 : 1;
     for (const { from, to, cols } of f.zones ?? [{ from: 0, to: f.floors, cols: f.cols }]) for (let c0 = 0; c0 < n;) {
-      const k = cols[c0].kind ?? 'glass', foot = new Vector3(0, from * f.floorH, 0), up = new Vector3(0, (to - from) * f.floorH, 0);
+      const kk = cols[c0].kind ?? 'glass', y0 = from * f.floorH, y1 = to * f.floorH, bay = f.podium ? 1 : BAY[kk] ?? 0;
       let c1 = c0 + 1;
-      while (c1 < n && (cols[c1].kind ?? 'glass') === k) c1++;
-      const a = f.origin.clone().addScaledVector(f.tangent, c0 * f.pitch).add(foot), b = f.origin.clone().addScaledVector(f.tangent, c1 * f.pitch).add(foot);
-      quad([a, b, b.clone().add(up), a.clone().add(up)], f.normal, [[f.col0 + c0, from], [f.col0 + c1, from], [f.col0 + c1, to], [f.col0 + c0, to]], f.podium ? 0.5 : 1, f.podium ? 1 : BAY[k] ?? 0);
+      // A bowed face keeps one quad per column, so it curves.
+      if (f !== bowF) while (c1 < n && (cols[c1].kind ?? 'glass') === kk) c1++;
+      const u0 = c0 * f.pitch, u1 = c1 * f.pitch;
+      const t0 = f.tangent.clone().addScaledVector(f.normal, -(bow(f, u0 + 0.01) - bow(f, u0)) / 0.01).normalize();
+      const t1 = f.tangent.clone().addScaledVector(f.normal, -(bow(f, u1) - bow(f, u1 - 0.01)) / 0.01).normalize();
+      const n0 = f === bowF ? new Vector3(-t0.z, 0, t0.x).multiplyScalar(Math.sign(f.normal.dot(new Vector3(-f.tangent.z, 0, f.tangent.x))) || 1) : f.normal;
+      const n1 = f === bowF ? new Vector3(-t1.z, 0, t1.x).multiplyScalar(Math.sign(f.normal.dot(new Vector3(-f.tangent.z, 0, f.tangent.x))) || 1) : f.normal;
+      const a = vert(at(f, u0, y0), n0, [f.col0 + c0, from], k, bay), b = vert(at(f, u1, y0), n1, [f.col0 + c1, from], k, bay);
+      const c = vert(at(f, u1, y1), n1, [f.col0 + c1, to], k, bay), d = vert(at(f, u0, y1), n0, [f.col0 + c0, to], k, bay);
+      idx.push(a, b, c, a, c, d);
       c0 = c1;
     }
   }
   const UP = new Vector3(0, 1, 0), none = [[-1, -1], [-1, -1], [-1, -1], [-1, -1]];
-  const lid = (x0, z0, x1, z1, y) => quad([new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), new Vector3(x0, y, z0)], UP, none, 0);
+  // A roof follows its stack's faces: a fan from the middle, then a low parapet.
   for (const st of L.stacks) {
-    const top = L.podiumH + (st.f0 + st.floors) * FLOOR_H;
-    lid(st.cx - st.w / 2, st.cz - st.d / 2, st.cx + st.w / 2, st.cz + st.d / 2, top);
+    const top = L.podiumH + (st.f0 + st.floors) * FLOOR_H, fs = L.faces.filter(f => !f.podium && Math.abs(f.origin.y - (L.podiumH + st.f0 * FLOOR_H)) < 0.01 && st.faces ? st.faces.includes(f) : !f.podium && Math.abs(f.origin.y - (L.podiumH + st.f0 * FLOOR_H)) < 0.01 && Math.abs(f.origin.x - st.cx) <= st.w / 2 + 0.01 && Math.abs(f.origin.z - st.cz) <= st.d / 2 + 0.01);
+    const ring = [];
+    for (const f of fs) { const m = f === bowF ? f.cols.length : 1; for (let j = 0; j < m; j++) ring.push(at(f, j * f.width / m, top - f.origin.y)); }
+    const mid = vert(new Vector3(st.cx, top, st.cz), UP, [-1, -1], 0, 0), rim = ring.map(p => vert(p, UP, [-1, -1], 0, 0));
+    // Faces run anticlockwise from above.
+    rim.forEach((v, j) => idx.push(mid, v, rim[(j + 1) % rim.length]));
+    const PAR = 1.1;
+    ring.forEach((p, j) => {
+      const q = ring[(j + 1) % ring.length], t = q.clone().sub(p), nn = new Vector3(t.z, 0, -t.x).normalize();
+      quad([p, q, q.clone().setY(top + PAR), p.clone().setY(top + PAR)], nn, none, 0.15);
+    });
   }
   const P = L.podium;
-  lid(P.cx - P.w / 2, P.cz - P.d / 2, P.cx + P.w / 2, P.cz + P.d / 2, P.h);
+  quad([new Vector3(P.cx - P.w / 2, P.h, P.cz + P.d / 2), new Vector3(P.cx + P.w / 2, P.h, P.cz + P.d / 2), new Vector3(P.cx + P.w / 2, P.h, P.cz - P.d / 2), new Vector3(P.cx - P.w / 2, P.h, P.cz - P.d / 2)], UP, none, 0);
   const geometry = keep(new BufferGeometry());
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   geometry.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
@@ -1807,5 +1827,7 @@ export function vanTowerFar(keep, kind, seed) {
   geometry.setAttribute('aBay', new BufferAttribute(new Float32Array(bayA), 1));
   geometry.setIndex(idx);
   geometry.computeBoundingSphere();
-  return { geometry, faces: L.faces, cols: L.cols, floors: L.floors, height: L.height, podium: P };
+  // The most floors an instance may drop and keep its shape.
+  const cut = Math.floor(Math.min(...L.stacks.filter(st => !st.f0).map(st => st.floors)) * 0.4);
+  return { geometry, faces: L.faces, cols: L.cols, floors: L.floors, height: L.height, podium: P, podiumH: L.podiumH, cut };
 }

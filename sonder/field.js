@@ -6,7 +6,7 @@ import {
   Group, Mesh, InstancedMesh, InstancedBufferAttribute, PlaneGeometry, MeshStandardMaterial, ShaderMaterial,
   Matrix4, Quaternion, Vector3, Vector4, Color, Frustum, Box3, Points, BufferGeometry, BufferAttribute, AdditiveBlending,
 } from 'three';
-import { baysAt, makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT } from '../shared/megacity/vancouver.js';
+import { baysAt, makeVanTower, vanTowerFar, surfacePatch, VAN_TOWERS, VAN_PAINT, FLOOR_H } from '../shared/megacity/vancouver.js';
 import { roomPatch, roomUniforms, slabPatch, decorPatch, ROOM_FAR } from '../shared/megacity/near/rooms.js';
 import { SKY } from '../shared/sky.js';
 import { TARP } from '../shared/tarp.js';
@@ -78,16 +78,27 @@ const FAR_VS = /* glsl */`
 attribute vec2 aCell;
 attribute float aGlass, aBay;
 attribute vec4 aSlot;
+attribute vec3 aShape;
 varying vec2 vCell;
-varying float vGlass;
+varying float vGlass, vTint;
 flat varying float vBay;
 flat varying vec4 vSlot;
 varying vec3 vW, vN;
 void main() {
-  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  // aShape: floors cut from the middle, podium height, glass tint.
+  vec3 p = position;
+  vec2 cell = aCell;
+  float g = (p.y - aShape.y) / 3.0;
+  if (g > 2.01) {
+    p.y -= aShape.x * 3.0;
+    // Only a face that starts on the podium loses cells; a top stack drops whole.
+    if (cell.y >= 0.0 && g - cell.y < 1.0) cell.y -= aShape.x;
+  }
+  vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0);
   vW = w.xyz;
   vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
-  vCell = aCell;
+  vCell = cell;
+  vTint = aShape.z;
   vGlass = aGlass;
   vBay = aBay;
   vSlot = aSlot;
@@ -97,7 +108,7 @@ const FAR_FS = /* glsl */`
 uniform vec3 uFogC, uAmb, uGlass, uSlab, uStone, uRoof, uSheen, uWall, uSpan;
 uniform float uHazeD, uHazeH;
 varying vec2 vCell;
-varying float vGlass;
+varying float vGlass, vTint;
 flat varying float vBay;
 flat varying vec4 vSlot;
 varying vec3 vW, vN;
@@ -134,7 +145,9 @@ void main() {
     float spot = 0.45 + 1.1 * exp(-dot((q - lamp) * vec2(1.6, 2.2), (q - lamp) * vec2(1.6, 2.2)) * 6.0);
     // The room's floor and lower wall sit darker than the ceiling.
     spot *= 0.55 + 0.45 * smoothstep(lo.y, hi.y, q.y);
-    vec3 room = w.rgb * mix(spot * glass, 1.0, far);
+    // Most homes glow warm white; strong colours are rare.
+    float lum = dot(w.rgb, vec3(0.3, 0.55, 0.15));
+    vec3 room = mix(w.rgb, lum * vec3(1.15, 0.92, 0.7), 0.65) * mix(spot * glass, 1.0, far);
     // A balcony's frosted rail dims the lower third, with a bright top bar.
     float rail = bay < 0.5 && tower ? 1.0 - smoothstep(0.33 - e.y, 0.33 + e.y, q.y) : 0.0;
     float bar = bay < 0.5 && tower ? fBox(q, vec2(0.0, 0.33), vec2(1.0, 0.355), e) : 0.0;
@@ -142,13 +155,22 @@ void main() {
     // The slab edge: deeper on a balcony floor.
     float sT = bay < 0.5 ? 0.86 : 0.9;
     float slab = tower ? smoothstep(sT - e.y, sT + e.y, q.y) : 0.0;
-    slab = mix(slab, tower ? 0.12 : 0.0, far);
-    vec3 skin = bay > 1.5 ? uWall : bay > 0.5 ? uSpan : uGlass;
-    vec3 base = tower ? mix(skin, uGlass, glass * (1.0 - step(1.5, bay))) : uStone;
-    base = mix(base, uSlab, max(slab, bar * 0.6 * (1.0 - far)));
+    slab = mix(slab, tower ? 0.3 : 0.0, far);
+    // Glass tint per tower: green, blue-green, blue, grey.
+    vec3 tint = vTint < 0.55 ? vec3(0.08, 0.15, 0.15) : vTint < 0.8 ? vec3(0.1, 0.13, 0.14) : vTint < 0.93 ? vec3(0.07, 0.13, 0.16) : vec3(0.06, 0.11, 0.16);
+    vec3 skin = bay > 1.5 ? uWall : bay > 0.5 ? uSpan : tint;
+    vec3 base = tower ? mix(skin, tint, glass * (1.0 - step(1.5, bay))) : uStone;
+    // Thin dark mullions part the window wall.
+    float mul = tower && bay < 1.5 ? (1.0 - smoothstep(0.0, 2.0 * e.x, min(q.x, 1.0 - q.x))) * (1.0 - far) : 0.0;
+    base *= 1.0 - 0.5 * mul;
+    // White slab edges catch the city glow.
+    base = mix(base, uSlab * 3.0, max(slab, bar * 0.6 * (1.0 - far)));
     float fres = pow(1.0 - max(dot(n, v), 0.0), 4.0);
     float show = mix(glass, bay > 1.5 ? 0.0 : bay > 0.5 ? 0.35 : 0.7, far);
     c = base * uAmb * (0.7 + 0.3 * n.y) * (1.0 - 0.7 * show * w.a) + room * (bay > 1.5 ? 0.0 : mix(1.0, bay > 0.5 ? 0.5 : 1.0, far)) + uSheen * fres * glass * (1.0 - slab) * 0.5;
+    // The glass shows the sky; the slab edges catch the city's glow.
+    c += uFogC * (0.6 + 2.5 * fres) * glass * step(bay, 0.5) * (1.0 - slab) * (1.0 - w.a * 0.5);
+    c += uSlab * slab * 0.014 * step(bay, 1.5);
     // The room below lights the slab edge from under it.
     c += uSlab * rmFarLight(vCell, vSlot) * slab * 0.35 * step(bay, 1.5);
     // One tower in six has a run of floors under a scaffold sheet.
@@ -170,6 +192,9 @@ void main() {
       sheet += TP_TINT * (vec3(1.0, 0.74, 0.42) * lamp * 0.55 + room * 0.12) * thick * tube;
       c = mix(c, sheet, in1);
     }
+  } else if (vGlass > 0.1) {
+    // The parapet: the white slab edge round the roof.
+    c = uSlab * uAmb * 2.0 * (0.7 + 0.3 * n.y);
   } else {
     c = uRoof * uAmb;
   }
@@ -314,17 +339,23 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     // One mesh per slice of the ring: a slice out of view draws nothing.
     const slices = Array.from({ length: SLICES }, () => []);
     for (const s of list) {
-      const slot = book.alloc(model.cols, model.floors);
-      life.add(slot, windowsOf(model.faces));
+      // A quarter of the towers grow; the rest drop some floors.
+      const h1 = (s.rank * 7.31) % 1, h2 = (s.rank * 3.17) % 1;
+      const cut = h2 < 0.25 ? -Math.round(4 + h1 * 14) : Math.floor(h1 * (model.cut + 1)), grow = Math.max(0, -cut);
+      const slot = book.alloc(model.cols, model.floors + grow);
+      // Each tower drops some floors and takes its own glass.
+      const tint = (s.rank * 13.7) % 1, height = model.height - cut * FLOOR_H, win = windowsOf(model.faces);
+      // Added floors repeat the plan of the floors under them.
+      life.add(slot, (f, c) => win(f >= 3 + grow ? f - grow : Math.min(f, 2), c));
       // The copies share the rooms, so the ring costs no book space.
       for (let k = 0; k < 3; k++) {
         const w = k * Math.PI * 2 / 3, dx = s.x - NEAR[0].x, dz = s.z - NEAR[0].z;
         P.set(NEAR[0].x + dx * Math.cos(w) + dz * Math.sin(w), 0, NEAR[0].z - dx * Math.sin(w) + dz * Math.cos(w));
         M.compose(P, Q.setFromAxisAngle(UP, s.turn + w), S);
         const at = P.clone(), turn = Math.atan2(at.x - NEAR[0].x, at.z - NEAR[0].z);
-        slices[Math.min(SLICES - 1, Math.floor((turn / (Math.PI * 2) + 0.5) * SLICES))].push({ m: M.clone(), slot, rank: s.rank, at, height: model.height });
+        slices[Math.min(SLICES - 1, Math.floor((turn / (Math.PI * 2) + 0.5) * SLICES))].push({ m: M.clone(), slot, rank: s.rank, at, height, cut, tint });
         // Under half of the towers carry a light.
-        if ((s.rank * 97 + k * 0.37) % 1 < 0.45) { beacons.pos.push(P.x, model.height + 6.5, P.z); beacons.beat.push(Math.hypot(dx, dz) * 0.0016 + s.rank * 0.5); }
+        if ((s.rank * 97 + k * 0.37) % 1 < 0.45) { beacons.pos.push(P.x, height + 6.5, P.z); beacons.beat.push(Math.hypot(dx, dz) * 0.0016 + s.rank * 0.5); }
       }
     }
     for (const items of slices) {
@@ -332,13 +363,15 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
       // Rank order inside a slice: a lower tier keeps the first of them.
       items.sort((a, b) => a.rank - b.rank);
       const mesh = new InstancedMesh(keep(sharedGeometry(model.geometry)), farMat, items.length);
-      const slots = new Float32Array(items.length * 4), towers = [];
+      const slots = new Float32Array(items.length * 4), shapes = new Float32Array(items.length * 3), towers = [];
       items.forEach((it, j) => {
         mesh.setMatrixAt(j, it.m);
         slots.set([it.slot.x0, it.slot.y0, it.slot.cols, it.slot.floors], j * 4);
+        shapes.set([it.cut, model.podiumH, it.tint], j * 3);
         towers.push({ slot: it.slot, faces: model.faces, rank: it.rank, at: it.at, height: it.height });
       });
       mesh.geometry.setAttribute('aSlot', new InstancedBufferAttribute(slots, 4));
+      mesh.geometry.setAttribute('aShape', new InstancedBufferAttribute(shapes, 3));
       mesh.computeBoundingSphere();
       mesh.userData.kind = kind;
       mesh.userData.far = far.length;
