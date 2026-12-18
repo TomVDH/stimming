@@ -45,3 +45,33 @@ export function dragToWall(dxPx, dyPx, fovDeg, dist, heightPx) {
   const m = 2 * Math.tan(fovDeg * Math.PI / 360) * dist / heightPx;
   return [dxPx * m, -dyPx * m];
 }
+
+/** The window ledge at or below y, or null (blank bay, or under the first ledge). */
+export function ledgeBelow(x, y) {
+  if (x >= WALL.blank) return null;
+  const k = Math.floor((y - WALL.sill) / WALL.floor);
+  return k < 0 ? null : k * WALL.floor + WALL.sill;
+}
+
+/** Ledge water pours off at the nearest mullion line. */
+export const nearestDrip = x => Math.round(x / WALL.bay) * WALL.bay;
+
+const f = n => Number.isInteger(n) ? n.toFixed(1) : String(n);
+
+// The same parts and ledges in GLSL, from the same numbers.
+// wallPart: 0 glass, 1 mullion, 2 spandrel, 3 blank.
+// ledgeDist: metres above the ledge below, or 99.0 with none.
+export const PART_GLSL = /* glsl */`
+const float W_FLOOR = ${f(WALL.floor)}, W_BAY = ${f(WALL.bay)}, W_SILL = ${f(WALL.sill)}, W_BLANK = ${f(WALL.blank)}, W_MUL = ${f(MUL)};
+float wallPart(vec2 p) {
+  if (p.x >= W_BLANK) return 3.0;
+  float fy = p.y - floor(p.y / W_FLOOR) * W_FLOOR;
+  if (fy < W_SILL) return 2.0;
+  float bx = p.x - floor(p.x / W_BAY + 0.5) * W_BAY;
+  return abs(bx) < W_MUL ? 1.0 : 0.0;
+}
+float ledgeDist(vec2 p) {
+  if (p.x >= W_BLANK) return 99.0;
+  float k = floor((p.y - W_SILL) / W_FLOOR);
+  return k < 0.0 ? 99.0 : p.y - (k * W_FLOOR + W_SILL);
+}`;

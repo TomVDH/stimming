@@ -152,3 +152,26 @@ test('easeAngle turns the fan the short way, as a line', () => {
   assert.ok(sameLine(easeAngle(1, 1.4, 1), 1.4));
   assert.equal(easeAngle(1, 1.4, 0), 1);
 });
+
+import { ledgeBelow, nearestDrip, PART_GLSL } from '../drone/zd1000/wash/layout.js';
+
+test('ledge below a window', () => {
+  assert.ok(near(ledgeBelow(0.75, 3.0), 1.2));
+  assert.ok(near(ledgeBelow(0.75, 5.0), 4.8));
+  assert.equal(ledgeBelow(0.75, 1.0), null);
+});
+
+test('blank bay has no ledge', () => {
+  assert.equal(ledgeBelow(25, 10), null);
+});
+
+test('nearestDrip picks the closest mullion line', () => {
+  assert.equal(nearestDrip(0.7), 0);
+  assert.equal(nearestDrip(0.8), 1.5);
+});
+
+test('PART_GLSL carries the wall numbers', () => {
+  for (const n of ['3.6', '1.5', '1.2', '24.0']) assert.ok(PART_GLSL.includes(n), n);
+  assert.match(PART_GLSL, /float wallPart\(vec2 p\)/);
+  assert.match(PART_GLSL, /float ledgeDist\(vec2 p\)/);
+});
