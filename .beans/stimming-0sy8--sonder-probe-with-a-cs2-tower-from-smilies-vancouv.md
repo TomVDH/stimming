@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-18T08:07:51Z
+updated_at: 2026-12-18T08:13:08Z
 parent: stimming-msj1
 ---
 
@@ -65,3 +65,6 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 - [x] The borrowed tower's panes cover the bars between them, so its glass reads as sheets (Tom: 'less vertical cross bars on the vancouver tower')
 
 - [x] The plan is 2.4 m wider: a stair shaft in the north wall with a concrete strip and lit landings; the podium has four floors (shops, three office floors); the tower no longer steps back near the top (Tom: 'widen the building slightly', 'concrete strip, fire escape / stairhouse', '1-2 more floors of offices', 'lets not make it stepped')
+
+- [x] A live top-down plan page, sonder/plan.html, one floor at a time, with wall numbers and a metre grid; the tower is named Vancouver combo MOD (Tom, 2026-12-18)
+- [ ] Gaffes the plan shows: south room rectangles cross the slanted glass; the widening left an empty strip 2.4 m wide from the core to the north wall; corner glass is drawn as a chord
