@@ -12,7 +12,7 @@ export const KINDS = 4;
 
 // What a part is made of. `rmTurned` holds the colours.
 const GLAZE = 1, RIBBED = 2, CLAY = 3, BRASS = 4, IRON = 5, SHADE = 6, BOTTLE = 7, LABEL = 8, FOIL = 9, GLASS = 10, CORE = 10.4, WINE = 11, GOLD = 12, WAX = 13, FLAME = 14, WOOD = 15,
-  ORANGE = 16, LEMON = 17, APPLE = 18, GREEN = 19, STEM = 20, PETAL = 21, BUTTON = 22, PAMPAS = 23, LAVA = 24, STEEL = 25, PAPER = 26, FUR = 27, MOON = 28, SALT = 29, GLOBE = 30, SAND = 31, MEAT = 32, CHICKEN = 33;
+  ORANGE = 16, LEMON = 17, APPLE = 18, GREEN = 19, STEM = 20, PETAL = 21, BUTTON = 22, PAMPAS = 23, LAVA = 24, STEEL = 25, PAPER = 26, FUR = 27, MOON = 28, SALT = 29, GLOBE = 30, SAND = 31, MEAT = 32, CHICKEN = 33, PLASMA = 34, BROTH = 35, COAL = 36;
 
 /**
  * A part: an outline piece from [r0, y0] to [r1, y1] with a normal angle at each end, or a stick from a to b.
@@ -68,6 +68,10 @@ const doner = (p, k, top) => [...spin(STEEL, [[0.42, 0], [0.44, 0.04], [0.44, 0.
   ...spin(p, [[0.1 * k, 0.3], [0.2 * k, 0.42], [0.32 * k, top - 0.2], [0.26 * k, top - 0.04], [0.06, top]]), stick(ORANGE, 0.07, [0, top + 0.07, 0]), stick(PAPER, 0.055, [0, top + 0.17, 0]),
   ...[-0.12, 0, 0.12].map(x => stick(FLAME, 0.03, [x, 0.35, -0.4], [x, 1.5, -0.4])), ...[-0.2, 0.2].map(x => stick(IRON, 0.02, [x, 0.12, -0.4], [x, 1.6, -0.4])),
   stick(p, 0.04, [0.25, 0.15, 0.2]), stick(p, 0.035, [0.3, 0.14, 0.1]), stick(p, 0.03, [0.2, 0.14, 0.28])];
+const PLASMA_GLOBE = [...spin(IRON, [[0.3, 0], [0.32, 0.05], [0.22, 0.2], [0.12, 0.3]]), stick(PLASMA, 0.42, [0, 0.72, 0])];
+const CAULDRON = [...round(3, (c, s) => stick(IRON, 0.03, [c * 0.3, 0.03, s * 0.3], [c * 0.26, 0.32, s * 0.26]), 0.5), ...spin(IRON, [[0.15, 0.25], [0.36, 0.36], [0.44, 0.6], [0.4, 0.82], [0.43, 0.86]]), ...spin(BROTH, [[0, 0.78], [0.4, 0.78]]),
+  ...round(5, (c, s) => stick(COAL, 0.06, [c * 0.18, 0.06, s * 0.18])), ...round(3, (c, s) => stick(FLAME, 0.025, [c * 0.12, 0.1, s * 0.12], [c * 0.06, 0.24, s * 0.06]), 1.3),
+  stick(WOOD, 0.014, [0.1, 0.8, -0.2], [0.3, 1.12, -0.38]), stick(ORANGE, 0.03, [-0.12, 0.79, 0.1], [-0.02, 0.8, 0.16]), stick(PAPER, 0.05, [0.15, 0.79, 0.12])];
 /** A taper candle with its wick and flame, from y up to the top. @param {number} r @param {number} y @param {number} top */
 const candle = (r, y, top) => [...spin(WAX, [[r, y], [r * 0.9, top - 0.036], [0, top - 0.038]]), stick(FLAME, 0.0052, [0, top - 0.024, 0], [0, top - 0.012, 0])];
 
@@ -297,6 +301,9 @@ export const TURNED = [
   ] },
   // 30: a toy of the site as a rare find. A döner spit before its heater: beef, chicken, half carved, a tall one.
   { name: 'doner', R: 0.48, H: 1.95, kinds: [doner(MEAT, 1, 1.5), doner(CHICKEN, 1.05, 1.42), doner(MEAT, 0.62, 1.5), doner(MEAT, 0.9, 1.68)] },
+  // 31: four toys of the site, one a kind. A set names its kind; see `eggBox`.
+  // A plasma globe a metre across; the Soupe Nocturne pot over its coals.
+  { name: 'egg one', R: 0.5, H: 1.2, kinds: [PLASMA_GLOBE, CAULDRON, PLASMA_GLOBE, CAULDRON] },
 ];
 
 /** A group's material number. @param {string} name */
@@ -307,6 +314,9 @@ export function turnedBox(name, x, y, z, k = 1, tall = k) {
   const g = TURNED[turned(name) - 50];
   return [x - g.R * k, x + g.R * k, y, y + g.H * tall, z - g.R * k, z + g.R * k, turned(name)];
 }
+
+/** The box of a turned shape whose kind the set names, 0 to 3. @param {string} name @param {number} kind @param {number} x @param {number} y @param {number} z @param {number} [k] */
+export function eggBox(name, kind, x, y, z, k = 1) { const b = turnedBox(name, x, y, z, k); b[6] += 0.5 + kind * 0.1; return b; }
 
 /** Packs one shape: three texels a part, lengths as shares of its box. @param {Float32Array} data @param {number} at @param {number} group @param {number} kind */
 export function packTurned(data, at, group, kind) {
@@ -350,20 +360,20 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, ivec2 tb, float seed) {
       R = min(e.x, e.z);
       H = e.y * 2.0;
       at = vec3(rmB0[b].x + e.x, rmB0[b].y, rmB0[b].z + e.z);
-      float g = floor(rmBM[b] - 49.5);
+      float g = floor(rmBM[b] + 0.05) - 50.0, fc = fract(rmBM[b]);
       // A glass follows its bottle, and a cup its teapot.
       gs = g == 2.0 || g == 6.0 ? g - 1.0 : g;
       // A window's things pick by their window; succulents in a row each pick their own.
       sd = b >= rmSillFrom && b < rmSillTo ? rmSillSeed : seed;
       if (g == ${turned('succulent') - 50}.0) sd += floor(at.x * 9.0) * 1.7 + floor(at.y * 5.0);
-      row = ${first} + int(g) * ${KINDS} + int(rmPick(sd, 80.0 + gs) * ${KINDS}.0);
+      row = ${first} + int(g) * ${KINDS} + (fc > 0.45 ? int(fc * 10.0 - 4.5) : int(rmPick(sd, 80.0 + gs) * ${KINDS}.0));
       // Each piece stands turned its own way.
       float an = 6.2832 * fract(at.x * 3.7 + at.z * 5.3 + seed * 0.31);
       // A kitchen piece faces out from the nearest wall.
       if (g > 12.5 && g < 16.5) an = at.z - rmZ0 < min(at.x - rmX0, rmX1 - at.x) ? 0.0 : at.x - rmX0 < rmX1 - at.x ? -1.5708 : 1.5708;
       // A piece with a set way keeps it: +z, +x, -z or -x.
-      float fc = fract(rmBM[b]);
-      if (fc > 0.05) an = fc < 0.15 ? 0.0 : fc < 0.25 ? -1.5708 : fc < 0.35 ? 3.1416 : 1.5708;
+      // A set may also name the kind: 0.5 to 0.8. Such a piece faces the glass.
+      if (fc > 0.05) an = fc < 0.15 || fc > 0.45 ? 0.0 : fc < 0.25 ? -1.5708 : fc < 0.35 ? 3.1416 : 1.5708;
       ca = cos(an); sa = sin(an);
       o = p - at;
       o.xz = vec2(ca * o.x + sa * o.z, ca * o.z - sa * o.x);
@@ -509,11 +519,28 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, ivec2 tb, float seed) {
     col = mix(col, vec3(0.6), 0.25 * fine * smoothstep(0.9, 1.0, abs(fract(nn.y * 4.0) * 2.0 - 1.0)));
     gloss = 0.6;
   } else if (m < 31.5) col = vec3(0.62, 0.5, 0.3);
-  else {
+  else if (m < 33.5) {
     // Meat pressed in thin layers, charred in patches where the heat is.
     float layer = 0.8 + 0.25 * fine * sin(hq.y * 260.0 + 2.0 * rmNoise(vec2(an * 3.0, hq.y * 9.0))), charred = smoothstep(0.45, 0.8, rmNoise(vec2(an * 5.0, hq.y * 14.0)));
     col = (m < 32.5 ? mix(vec3(0.42, 0.2, 0.09), vec3(0.14, 0.06, 0.03), charred) : mix(vec3(0.62, 0.42, 0.18), vec3(0.4, 0.2, 0.07), charred)) * layer;
     gloss = 0.5;
+  } else if (m < 34.5) {
+    // A plasma globe: thin bolts wander over dark glass; the middle burns pink.
+    float a1 = atan(nn.z, nn.x), tt = uRoomT * 0.6;
+    float f1 = rmNoise(vec2(a1 * 2.0 + tt, nn.y * 3.0 - tt * 0.7)), f2 = rmNoise(vec2(a1 * 3.0 - tt * 0.8, nn.y * 4.0 + 5.0));
+    col = vec3(0.03, 0.01, 0.06);
+    glow = vec3(0.75, 0.3, 1.0) * 1.6 * (pow(1.0 - abs(f1 - 0.5) * 2.0, 14.0) + 0.7 * pow(1.0 - abs(f2 - 0.5) * 2.0, 18.0)) + vec3(1.0, 0.45, 0.8) * 0.9 * pow(abs(dot(nn, d)), 6.0) + vec3(0.05, 0.02, 0.09);
+    gloss = 1.2;
+  } else if (m < 35.5) {
+    // Broth: amber, slowly turning, with fat on top.
+    float sw = rmNoise(hq.xz * 9.0 + vec2(sin(uRoomT * 0.2), cos(uRoomT * 0.2)) * 0.6);
+    col = mix(vec3(0.42, 0.2, 0.05), vec3(0.62, 0.4, 0.12), sw);
+    glow = vec3(0.5, 0.24, 0.06) * 0.2;
+    gloss = 0.9;
+  } else {
+    // Coals: black lumps with a slow red heart.
+    col = vec3(0.03);
+    glow = vec3(1.0, 0.28, 0.04) * (0.25 + 1.3 * rmNoise(hq.xz * 40.0 + hq.y * 23.0 + uRoomT * 0.3));
   }
   // The inside of a bowl or a cup is in its own shade.
   if (own.w > 0.5 && m < 5.5) col *= 0.6 + 0.4 * smoothstep(0.2, 1.0, y);

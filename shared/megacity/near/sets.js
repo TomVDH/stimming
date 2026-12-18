@@ -5,7 +5,7 @@ import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
 import { kitchenSet } from './kitchen.js';
 import { SILL_SETS } from './sill.js';
 import { ARMCHAIR_SETS, BED_SETS, BOOKCASE_SET, DESK_SETS, DINING_SETS, LOW_TABLE_SETS, SOFA_SETS, TV_SET, TV_SOFA_SET } from './furniture.js';
-import { KINDS, packTurned, TURNED, turnedBox as T } from './turned.js';
+import { eggBox, KINDS, packTurned, TURNED, turnedBox as T } from './turned.js';
 
 /** The most boxes in one set. */
 export const SET_MAX = 22;
@@ -162,6 +162,10 @@ export const EGGS = {};
 for (const [id, set] of /** @type {[string, number[][]][]} */ ([
   // A döner spit on a counter; the heater stands behind it.
   ['doner', [[-0.5, 0.5, 0, 0.8, -0.4, 0.4, 93], [-0.52, 0.52, 0.8, 0.83, -0.42, 0.42, 92], (b => { b[6] += 0.1; return b; })(T('doner', 0, 0.83, 0, 0.75))]],
+  // A plasma globe a metre across, on the floor.
+  ['plasma', [eggBox('egg one', 0, 0, 0, 0)]],
+  // The Soupe Nocturne pot over its coals, with its ladle.
+  ['cauldron', [eggBox('egg one', 1, 0, 0, 0)]],
 ])) { EGGS[id] = SETS.length; FINDS.push(SETS.length); SETS.push(set); }
 /** The first row of the things by the glass: `sill.js`. */
 export const SILL_ROW = SETS.length;

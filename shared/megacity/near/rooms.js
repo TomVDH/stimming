@@ -998,7 +998,7 @@ void rmPlace() {
       if (mir < 0.0 && (m.z > 30.5 && m.z < 34.5 || m.z > 89.5 && m.z < 95.5)) m.z += 0.4;
       // A piece that faces a set way turns with its set.
       float fc = fract(m.z);
-      if (m.z > 49.5 && m.z < 89.5 && fc > 0.05) {
+      if (m.z > 49.5 && m.z < 89.5 && fc > 0.05 && fc < 0.45) {
         vec2 fd = fc < 0.15 ? vec2(0.0, 1.0) : fc < 0.25 ? vec2(1.0, 0.0) : fc < 0.35 ? vec2(0.0, -1.0) : vec2(-1.0, 0.0);
         fd = turn ? vec2(fd.y, mir * fd.x) : vec2(mir * fd.x, fd.y);
         m.z = floor(m.z) + (fd.y > 0.5 ? 0.1 : fd.x > 0.5 ? 0.2 : fd.y < -0.5 ? 0.3 : 0.4);
@@ -2136,7 +2136,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-73';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-74';
 }
 
 /**
