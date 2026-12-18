@@ -42,7 +42,7 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 - The sky garden is parked (`SKY_GARDEN = false` in `shared/megacity/vancouver.js`). Do not bring it back without Tom.
 - The toy has a 15 MB size limit (Tom, 2026-12-17; about 3.8 MB now: sound 2.5 MB, scripts 0.3 MB, Megacity modules 0.6 MB, TV loops 0.45 MB).
 - A home's people come from its number and its tower's seed, so they are the same from every side and on every light change. A story holds for lit and dark: it has one line for each.
-- The lives labels change their alignment with the zoom (Tom, 2026-12-17: "more displayed and aligned differently depending on zoom levels always"). Far: columns beside the tower, with a line to each window. Middle: under or level with the window. Close: a caption for each home in view, and a card for the one in the middle.
+- The lives labels change their alignment with the zoom (Tom, 2026-12-17: "more displayed and aligned differently depending on zoom levels always"). Far: columns beside the tower, with a line to each window. Middle: under or level with the window. Close: a caption for the homes in view, and a card for the one in the middle. At most five homes show at once; the next five follow until each in view has had a turn (Tom, 2026-12-17: "no more than 5 at the same time").
 - A story states plain facts about an ordinary life. No jokes, reassurance, brand names or real people. Avoid he and she: names do not carry a gender.
 - Check in the Browser pane only. Agents never launch Playwright or headless capture.
 
@@ -127,8 +127,8 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 | `main.js` | 951 | Controls, camera, look, loop, load, slow-frame rungs |
 | `field.js` | 457 | Near towers, far field in 16 frustum slices, culling, `inView` |
 | `life.js` | 439 | Window lights, dimmer, blinds, near and mid clocks |
-| `lives.js` | 432 | The lives layer: households, labels by zoom, the card |
-| `lives-text.js` | 176 | First names and the stories |
+| `lives.js` | 450 | The lives layer: households, labels by zoom, the card |
+| `lives-text.js` | 176 | First names and the stories; placeholders until `docs/toys/sonder-lives/lives.csv` is filled |
 | `shots.js` | 153 | Slow-TV cuts and rare rooms |
 | `precip.js` | 142 | Rain and snow |
 | `sound.js`, `sound/` | 91 | Five ambience loops, concert on demand |
