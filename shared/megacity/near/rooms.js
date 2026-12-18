@@ -9,6 +9,7 @@ import { ART_GLSL, artU, drawArt } from './art.js';
 import { PROPS_GLSL, MAX_LEAVES } from './props.js';
 import { makeSets, SET_MAX, SETS } from './sets.js';
 import { MAX_PARTS, turnedGlsl } from './turned.js';
+import { KITCHEN_GLSL } from './kitchen.js';
 import { makeLayouts, layRoom, MAX_BOXES, MAX_BALLS, MAX_ITEMS, REC, REC_ROW } from './layout.js';
 
 /**
@@ -534,6 +535,7 @@ float rmSkip = 0.0;
 float rmPx;
 ${ART_GLSL}
 float rmNoise(vec2 p);
+${KITCHEN_GLSL}
 ${PROPS_GLSL}
 ${turnedGlsl(SETS.length)}
 // The fixtures in three dimensions: the ray starts at o, measured from the lamp.
@@ -977,6 +979,8 @@ void rmPlace() {
       vec4 m = texelFetch(tSets, ivec2(i * 3 + 1, row), 0);
       if (m.z < -0.5) break;
       vec4 b = texelFetch(tSets, ivec2(i * 3, row), 0);
+      // A mirrored kitchen says so, to keep its sink under its tap.
+      if (mir < 0.0 && m.z > 30.5 && m.z < 34.5) m.z += 0.4;
       vec2 f = texelFetch(tSets, ivec2(i * 3 + 2, row), 0).xy * W;
       float z = m.w < 0.5 ? a.z : m.w < 1.5 ? rmZ0 : 0.0, u0 = mir * (b.x + f.x), u1 = mir * (b.y + f.y);
       if (m.z > 99.0) rmBall(turn ? vec3(a.x + m.x, rmF + high + b.z, z + u0) : vec3(a.x + u0, rmF + high + b.z, z + m.x), b.y, m.z - 100.0);
@@ -1683,6 +1687,10 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       if (mf > 34.5 && mf < 36.5) alb = rmDrawers(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed);
       if (mf > 36.5) alb = rmPrC;
       if (mf > 49.5) glow = rmPrG;
+      if (mf > 30.5 && mf < 34.45) {
+        vec4 kc = rmKitchen(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed, (rmX0 + rmX1) * 0.5);
+        alb = kc.rgb; glow = rmKitG; rmPrS = kc.a; rmPrN = n;
+      }
       // Low parts sit in the shade of the floor.
       ao = (0.55 + 0.45 * smoothstep(0.0, 0.3, q.y - floorY)) * touch;
       if (mf > 4.5 && mf < 5.5) {
@@ -1946,7 +1954,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   }
   t = min(t, tf);
   // Glaze, metal and glass catch the lamp.
-  if (mf > 49.5 && rmPrS > 0.0) c += tint * on * rmPrS * 0.6 * pow(max(dot(reflect(d, rmPrN), normalize(L - p - d * t)), 0.0), 40.0);
+  if (rmPrS > 0.0) c += tint * on * rmPrS * 0.6 * pow(max(dot(reflect(d, rmPrN), normalize(L - p - d * t)), 0.0), 40.0);
   if (rmGlassT.x < t) {
     float edge = rmGlassT.y * rmGlassT.y * rmGlassT.y;
     c = c * (0.9 - 0.5 * edge) + tint * on * (0.03 + 0.34 * edge + 1.2 * pow(max(dot(reflect(d, rmGlassN), normalize(L - p - d * rmGlassT.x)), 0.0), 60.0));
@@ -2341,7 +2349,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-68';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-69';
 }
 
 /**

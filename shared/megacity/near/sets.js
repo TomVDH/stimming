@@ -2,6 +2,7 @@
 // Megacity near kit: what stands in a room's slots, as data.
 // The room shader reads one row a set, so a new item costs no shader code.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
+import { kitchenSet } from './kitchen.js';
 import { KINDS, packTurned, TURNED, turnedBox as T } from './turned.js';
 
 /** The most boxes in one set. */
@@ -10,6 +11,7 @@ export const SET_MAX = 22;
 // Anchor 0 is the slot, 1 the back wall, 2 the glass.
 // A material of 100 and more is a ball: x, radius, y, 0, z.
 // Materials 35 to 44 are traced inside their box: `props.js`.
+// Materials 31 to 34 are kitchen fronts: `kitchen.js`.
 // Materials 50 and more are turned shapes: `turned.js`.
 /** The sets: 0 to 31 fill four slot shelves of eight, 32 to 64 are rare finds, 65 to 71 the street level. */
 export const SETS = [
@@ -108,11 +110,12 @@ export const SETS = [
   // A TV on a side wall; then on the back wall, with a sofa.
   [[0, 0.42, 0, 0.45, -0.9, 0.9, 1], [0.06, 0.1, 0.75, 1.45, -0.62, 0.62, 5]],
   [[-0.8, 0.8, 0, 0.45, 0, 0.42, 1, 1], [-0.62, 0.62, 0.75, 1.45, 0.06, 0.1, 5, 1], [-0.9, 0.9, 0, 0.42, 2.2, 3.1, 0, 1], [-0.9, 0.9, 0.42, 0.85, 2.86, 3.1, 0, 1]],
-  // Kitchens, wood and white; then their islands.
-  [[0, -0.75, 0, 0.88, 0, 0.62, 1, 1, -0.5, 0.5], [0, -0.75, 0.88, 0.92, 0, 0.64, 8, 1, -0.5, 0.5], [0, -0.75, 1.45, 2.1, 0, 0.35, 1, 1, -0.5, 0.5], [-0.72, 0, 0, 2, 0, 0.7, 8, 1, 0.5, 0.5]],
-  [[0, -0.75, 0, 0.88, 0, 0.62, 4, 1, -0.5, 0.5], [0, -0.75, 0.88, 0.92, 0, 0.64, 8, 1, -0.5, 0.5], [0, -0.75, 1.45, 2.1, 0, 0.35, 4, 1, -0.5, 0.5], [-0.72, 0, 0, 2, 0, 0.7, 8, 1, 0.5, 0.5]],
-  [[-0.8, 0.8, 0, 0.92, 1.7, 2.6, 1, 1], [-0.85, 0.85, 0.92, 0.96, 1.65, 2.65, 8, 1], [-0.66, -0.3, 0.6, 0.66, 2.8, 3.15, 3, 1], [0.3, 0.66, 0.6, 0.66, 2.8, 3.15, 3, 1]],
-  [[-0.8, 0.8, 0, 0.92, 1.7, 2.6, 4, 1], [-0.85, 0.85, 0.92, 0.96, 1.65, 2.65, 8, 1], [-0.66, -0.3, 0.6, 0.66, 2.8, 3.15, 3, 1], [0.3, 0.66, 0.6, 0.66, 2.8, 3.15, 3, 1]],
+  // Rows 79 to 82: two kitchens on the back wall, then two islands.
+  kitchenSet(0, 'b'), kitchenSet(1, 'b'),
+  [[-0.8, 0.8, 0, 0.88, 1.7, 2.6, 31, 1], [-0.85, 0.85, 0.88, 0.92, 1.65, 2.65, 32, 1], [...T('bar stool', -0.48, 0, 2.97), 1], [...T('bar stool', 0.48, 0, 2.97), 1], [...T('fruit bowl', 0.3, 0.92, 2.15), 1]],
+  // A table island: a thick top on four legs over a low shelf.
+  [[-0.85, 0.85, 0.84, 0.92, 1.72, 2.58, 32, 1], [-0.8, -0.72, 0, 0.84, 1.77, 1.85, 31, 1], [0.72, 0.8, 0, 0.84, 1.77, 1.85, 31, 1], [-0.8, -0.72, 0, 0.84, 2.45, 2.53, 31, 1], [0.72, 0.8, 0, 0.84, 2.45, 2.53, 31, 1],
+    [-0.74, 0.74, 0.2, 0.23, 1.83, 2.47, 31, 1], [...T('crockery', -0.3, 0.23, 2.15), 1], [...T('bar stool', -0.48, 0, 2.9), 1], [...T('bar stool', 0.48, 0, 2.9), 1], [...T('flowers', 0.35, 0.92, 2.15, 0.9), 1]],
   // Bed, armchair, bookcase, dining table.
   [[0, 2.05, 0, 0.32, -0.8, 0.8, 1], [0.55, 2.03, 0.32, 0.56, -0.82, 0.82, 0], [0, 0.08, 0, 1.1, -0.8, 0.8, 1], [0.12, 0.5, 0.32, 0.5, -0.72, -0.04, 4], [0.12, 0.5, 0.32, 0.5, 0.04, 0.72, 4], [0, 0.4, 0, 0.5, 0.85, 1.25, 1], [0.12, 0.28, 0.6, 0.8, 0.97, 1.13, 28]],
   [[0, 0.8, 0, 0.42, -0.4, 0.4, 0], [0, 0.22, 0.42, 0.92, -0.4, 0.4, 0]],
@@ -137,16 +140,17 @@ export const SETS = [
     [-1.9, -1.4, 0, 0.48, -0.26, 0.26, 4], [-1.9, -1.72, 0.48, 0.95, -0.26, 0.26, 4],
     [-0.02, 0.02, 0, 1.6, 0.9, 0.94, 20], [0.28, 0.32, 0, 1.6, 0.9, 0.94, 20], [-0.02, 0.32, 0.9, 0.94, 0.9, 0.94, 20],
     [0.45, 0.58, 0, 0.19, 0.7, 0.83, 19], [-1.3, 1.3, 0, 0.012, -0.8, 0.8, 4]],
-  // Kitchens on a left wall, wood and white; then on a right wall.
-  [[0, -0.75, 0, 0.88, 0, 0.62, 1, 0, -0.5, 0.5], [0, -0.75, 0.88, 0.92, 0, 0.64, 8, 0, -0.5, 0.5], [0, -0.75, 1.45, 2.1, 0, 0.35, 1, 0, -0.5, 0.5], [-0.72, 0, 0, 2, 0, 0.7, 8, 0, 0.5, 0.5]],
-  [[0, -0.75, 0, 0.88, 0, 0.62, 4, 0, -0.5, 0.5], [0, -0.75, 0.88, 0.92, 0, 0.64, 8, 0, -0.5, 0.5], [0, -0.75, 1.45, 2.1, 0, 0.35, 4, 0, -0.5, 0.5], [-0.72, 0, 0, 2, 0, 0.7, 8, 0, 0.5, 0.5]],
-  [[0, -0.75, 0, 0.88, -0.62, 0, 1, 0, -0.5, 0.5], [0, -0.75, 0.88, 0.92, -0.64, 0, 8, 0, -0.5, 0.5], [0, -0.75, 1.45, 2.1, -0.35, 0, 1, 0, -0.5, 0.5], [-0.72, 0, 0, 2, -0.7, 0, 8, 0, 0.5, 0.5]],
-  [[0, -0.75, 0, 0.88, -0.62, 0, 4, 0, -0.5, 0.5], [0, -0.75, 0.88, 0.92, -0.64, 0, 8, 0, -0.5, 0.5], [0, -0.75, 1.45, 2.1, -0.35, 0, 4, 0, -0.5, 0.5], [-0.72, 0, 0, 2, -0.7, 0, 8, 0, 0.5, 0.5]],
+  // Rows 93 to 96: two kitchens on a left wall, then on a right wall.
+  kitchenSet(0, 'l'), kitchenSet(1, 'l'), kitchenSet(0, 'r'), kitchenSet(1, 'r'),
   // Rows 97 to 99: a teapot with two cups, flowers in a vase, a floor vase.
   [T('teapot', 0, 0, -0.09), T('cup', 0.07, 0, 0.11), T('cup', -0.07, 0, 0.14)],
   [T('flowers', 0, 0, 0)],
   [T('floor vase', 0, 0, 0)],
+  // Rows 100 to 105: two more kitchens for each wall.
+  kitchenSet(2, 'b'), kitchenSet(3, 'b'), kitchenSet(2, 'l'), kitchenSet(3, 'l'), kitchenSet(2, 'r'), kitchenSet(3, 'r'),
 ];
+/** The kitchens by wall: back, left, right. */
+export const KITCHENS = { b: [79, 80, 100, 101], l: [93, 94, 102, 103], r: [95, 96, 104, 105] };
 /** What each place picks from, by row: the window corner, the back corner, the table top. */
 export const PICKS = [[0, 1, 2, 3, 4, 5, 6, 7, 99], [8, 9, 10, 11, 12, 13, 14, 15, 99], [16, 17, 18, 19, 20, 21, 22, 23, 97, 98]];
 

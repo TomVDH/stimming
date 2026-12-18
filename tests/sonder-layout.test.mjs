@@ -57,7 +57,7 @@ test('tall pieces and screens stand against a wall, not glass', () => {
 
 test('rooms are furnished, and most homes keep what they are for', () => {
   const share = (use, rows, pick = () => true) => { const of = all.filter(r => r.room.use === use && pick(r)); return of.filter(r => r.lay.rare || r.lay.items.some(i => rows.includes(i.row))).length / Math.max(1, of.length); };
-  const got = { bed: share(2, [83]), seat: share(1, [75, 84, 86, 87, 88]), kitchen: share(1, [79, 80], r => r.room.open), tv: share(1, [77], r => r.light === 3), desk: share(5, [87, 88]) };
+  const got = { bed: share(2, [83]), seat: share(1, [75, 84, 86, 87, 88]), kitchen: share(1, [79, 80, 100, 101], r => r.room.open), tv: share(1, [77], r => r.light === 3), desk: share(5, [87, 88]) };
   const bare = all.filter(r => !r.lay.items.length).length / all.length, home = all.filter(r => r.lay.who[0] >= 0).length / all.length;
   if (process.env.SHOW) {
     const n = {}; for (const r of all) for (const c of r.lay.claims) n[c.name] = (n[c.name] ?? 0) + 1;

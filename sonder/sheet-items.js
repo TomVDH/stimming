@@ -63,9 +63,10 @@ export const GROUPS = [
     [78, 'TV and sofa, narrow room', { at: 'back', note: 'No room asks for this set' }],
     [83, 'Bed and bedside lamp', { at: 'wall' }], [86, 'Dining table and four chairs'], [85, 'Bookcase', { at: 'back' }],
     [87, 'Study desk', { at: 'wall' }], [88, 'Computer desk', { at: 'wall' }],
-    [79, 'Kitchen wall, wood', { at: 'back' }], [80, 'Kitchen wall, white', { at: 'back' }],
-    [81, 'Kitchen island, wood', { at: 'back' }], [82, 'Kitchen island, white', { at: 'back' }],
-    [93, 'Kitchen, left wall, wood', { at: 'left' }], [94, 'Kitchen, left wall, white', { at: 'left' }], [95, 'Kitchen, right wall, wood', { at: 'right' }], [96, 'Kitchen, right wall, white', { at: 'right' }],
+    [79, 'Kitchen: wall units', { at: 'back' }], [80, 'Kitchen: open shelves and a hood', { at: 'back' }], [100, 'Kitchen: tall pantry', { at: 'back' }], [101, 'Kitchen: units and shelves', { at: 'back' }],
+    [81, 'Kitchen island', { at: 'back' }], [82, 'Table island', { at: 'back' }],
+    [93, 'Left wall: wall units', { at: 'left' }], [94, 'Left wall: open shelves', { at: 'left' }], [102, 'Left wall: tall pantry', { at: 'left' }], [103, 'Left wall: units and shelves', { at: 'left' }],
+    [95, 'Right wall: wall units', { at: 'right' }], [96, 'Right wall: open shelves', { at: 'right' }], [104, 'Right wall: tall pantry', { at: 'right' }], [105, 'Right wall: units and shelves', { at: 'right' }],
   ]) },
   { key: 'small', name: 'Corners, bedside and table tops', items: sets(BOX, [
     [0, 'Snake plant', { how: TRACED, note: 'Window corner' }], [1, 'Monstera', { how: TRACED, note: 'Window corner' }], [2, 'Fiddle leaf fig', { how: TRACED, note: 'Window corner' }],
@@ -82,6 +83,7 @@ export const GROUPS = [
     [29, 'Desk with a screen', { at: 'wall', note: 'Bedside' }], [30, 'Low bookcase', { at: 'wall', note: 'Bedside' }], [31, 'Plant shelf', { at: 'wall', note: 'Bedside' }],
     [90, 'Lava lamp on a side table', { how: TRACED, note: 'Either corner' }], [99, 'Floor vase', { how: TRACED, note: 'Either corner' }],
   ]) },
+  { key: 'kitchens', name: 'Kitchens, other rooms', items: Array.from({ length: 16 }, (_, i) => ({ id: `kitchen ${i}`, name: `Room ${21 + i * 7}`, how: PAINT, row: [79, 80, 100, 101, 81, 82, 93, 104][i % 8], at: /** @type {'back' | 'left' | 'right'} */ (i % 8 === 6 ? 'left' : i % 8 === 7 ? 'right' : 'back'), kind: i, seed: 21 + i * 7 })) },
   { key: 'turned', name: 'Turned shapes, every kind', items: SHAPES.flatMap(([row, shape, names]) => names.map((name, kind) => ({ id: `${shape} ${kind}`, name, how: TRACED, row, kind, seed: seedFor(shape, kind) }))) },
   { key: 'rare', name: 'Rare finds', items: [...sets(BOX, [
     [32, 'Grand piano'], [33, 'Telescope'], [34, 'Aquarium'], [35, 'Suit of armour'], [36, 'Giant teddy bear'], [37, 'Arcade cabinet'], [38, 'Pinball machine'],

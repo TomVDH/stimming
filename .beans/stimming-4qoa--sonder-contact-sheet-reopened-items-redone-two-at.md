@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T23:30:13Z
-updated_at: 2026-12-18T00:24:32Z
+updated_at: 2026-12-18T07:35:48Z
 parent: stimming-msj1
 ---
 
@@ -37,7 +37,10 @@ Tom: 'just focus on improving objects in contact sheet'.
 - [ ] Tom looks at the plants and dressers
 - [x] Turned shapes as data (turned.js): lamps, bottles, glasses, candles, fruit bowls, teapots, flowers, stools, side tables, lava lamps, floor vases, four kinds each
 - [ ] Tom looks at the turned shapes
-- [ ] Main furniture, kitchens first (Tom: 'need much more varieties of kitchen esp')
+- [x] Kitchens (kitchen.js): four layouts a wall, fronts, worktops, tiles, oven, hob, sink, fridge and hood by the room's number; two islands with bar stools
+- [ ] Tom looks at the kitchens in the sheet ('Well done' on the first sight, 2026-12-17)
+- [ ] Things by the glass: redo and expand (Tom, 2026-12-17)
+- [ ] The rest of the main furniture
 - [ ] Next pairs: dog, box grill and bins, flat back-wall pieces, corner and table-top boxes
 
 Cold shader on the busy machine: 31.3 s before the plants, 32.5 s with them (one run each).

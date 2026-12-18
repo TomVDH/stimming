@@ -3,7 +3,7 @@
 // Each piece claims its space in turn; what does not fit stays out.
 // The room shader reads the result from one texture and picks nothing itself.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
-import { PICKS, SETS } from './sets.js';
+import { KITCHENS, PICKS, SETS } from './sets.js';
 
 /**
  * A room in its own frame: x from its left wall, z 0 at its front glass, back to -depth.
@@ -51,7 +51,7 @@ import { PICKS, SETS } from './sets.js';
  */
 
 /** The room shader's limits. */
-export const MAX_ITEMS = 8, MAX_BOXES = 30, MAX_BALLS = 6;
+export const MAX_ITEMS = 8, MAX_BOXES = 40, MAX_BALLS = 6;
 /** Texels per room, and rooms per row of the texture. */
 export const REC = 16, REC_ROW = 64;
 const WALL = 0.12, CEIL = 2.75, GAP = 0.02;
@@ -223,8 +223,8 @@ export function layRoom(room, kind, seed) {
   // A kitchen keeps the back wall, on its longest solid stretch, no wider than a real one.
   let back = Z0, aside = false;
   if (fit?.kit) {
-    const { side } = fit.kit, from = side === 'b' ? Math.max(fit.kit.from, X0 + 0.02) : Math.max(fit.kit.from, Z0 + 0.02), to = side === 'b' ? Math.min(fit.kit.to, X1 - 0.02) : Math.min(fit.kit.to, -0.05), at = (from + to) / 2, span = to - from, body = h(61) < 0.5 ? 1 : 0, left = side === 'l';
-    if (side === 'b' ? put('kitchen', { row: 79 + body, x: at, span }, { way: false }) : put('kitchen', { row: (left ? 93 : 95) + body, x: left ? X0 : X1, z: at, span, turn: true, mir: true }, { way: false })) {
+    const { side } = fit.kit, from = side === 'b' ? Math.max(fit.kit.from, X0 + 0.02) : Math.max(fit.kit.from, Z0 + 0.02), to = side === 'b' ? Math.min(fit.kit.to, X1 - 0.02) : Math.min(fit.kit.to, -0.05), at = (from + to) / 2, span = to - from, body = Math.floor(h(61) * 4), left = side === 'l';
+    if (side === 'b' ? put('kitchen', { row: KITCHENS.b[body], x: at, span }, { way: false }) : put('kitchen', { row: KITCHENS[left ? 'l' : 'r'][body], x: left ? X0 : X1, z: at, span, turn: true, mir: true }, { way: false })) {
       out.counter = span / 2;
       if (side === 'b') { out.lamp[1] = at; back = Z0 + 1.5; } else aside = true;
       // In a shallow room the cook's lane gives way to the table.
@@ -234,12 +234,12 @@ export function layRoom(room, kind, seed) {
     const cuts = [X0, ...gaps.b.flat().map(v => clamp(v, X0, X1)).sort((a, b) => a - b), X1];
     let run = [X0, X0];
     for (let i = 0; i < cuts.length; i += 2) if (cuts[i + 1] - cuts[i] > run[1] - run[0]) run = [cuts[i], cuts[i + 1]];
-    const wide = Math.min(run[1] - run[0], 4.4), x = h(4) < 0.5 ? run[0] + wide / 2 : run[1] - wide / 2, body = h(61) < 0.5 ? 1 : 0;
-    if (wide > 1.8 && put('kitchen', { row: 79 + body, x, span: wide }, { way: false })) {
+    const wide = Math.min(run[1] - run[0], 4.4), x = h(4) < 0.5 ? run[0] + wide / 2 : run[1] - wide / 2, body = Math.floor(h(61) * 4);
+    if (wide > 1.8 && put('kitchen', { row: KITCHENS.b[body], x, span: wide }, { way: false })) {
       out.counter = wide / 2;
       out.lamp[1] = x;
       back = Z0 + 1.5;
-      if (depth > (open ? 5.4 : 4.2) && W > 3 && put('island', { row: 81 + body, x: clamp(x, X0 + 1.3, X1 - 1.3) })) back = Z0 + 3.2;
+      if (depth > (open ? 5.4 : 4.2) && W > 3 && put('island', { row: 81 + body % 2, x: clamp(x, X0 + 1.3, X1 - 1.3) })) back = Z0 + 3.2;
       clear.push([x - wide / 2, x + wide / 2, 0, 2, Z0 + 0.72, Z0 + 1.5]);
     }
   }

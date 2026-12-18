@@ -171,7 +171,7 @@ let roomMat = null, roomsReady = false;
 const roomScene = new Scene();
 try {
   roomMat = new ShaderMaterial({
-    uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(30), uRmLS: F(6), uRmLP: F(MAX_LEAVES), uRmLT: F(MAX_PARTS), ...R },
+    uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(40), uRmLS: F(6), uRmLP: F(MAX_LEAVES), uRmLT: F(MAX_PARTS), ...R },
     vertexShader: 'varying vec2 vAt; varying vec3 vRoomP, vRoomV; varying vec2 vRoomA; void main() { vAt = position.xy; vRoomP = vRoomV = vec3(0.0); vRoomA = vec2(1.0, 0.0); gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `${patchRoom(ROOM_FS)}
 varying vec2 vAt;
