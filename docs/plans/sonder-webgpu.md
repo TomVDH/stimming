@@ -50,5 +50,27 @@ export function makeSky(THREE, TSL, opts) { return { material, uniforms, update(
 
 ## Open questions
 
-- Rooms: three's GLSL transpiler (`three/addons/transpiler/`) or a hand port. Slice B decides after a spike.
 - Frame time: WebGPU must not be slower than WebGL at a close view. Slice A measures.
+
+## Rooms: the port method (slice B spike, 2026-12-18)
+
+Choice: three's transpiler reads the GLSL; our own encoder writes the TSL. No hand port of the whole shader.
+The spike ran offline in Node, on three 0.186.1. No browser has compiled or drawn the result yet.
+
+| Fact | Result |
+|---|---|
+| Size of `ROOM_FS`, with every part it pulls in | 3,032 lines, 186 KB |
+| Top-level items that `GLSLDecoder` reads | 162 of 164; `rmPendant` and the parked `RM_GARDEN` block fail |
+| `TSLEncoder` output | Not safe as it is: see the faults |
+
+`TSLEncoder` faults that our encoder must correct:
+
+1. A bare `return;` becomes a JavaScript return, so the shader does not stop there. Write `Return()`.
+2. A local that is not reassigned becomes a plain node, read late. It sees later changes to a global. Write `.toVar()`.
+3. `out` and `inout` parameters do not write back through a function with a layout. Pass them through globals.
+
+Rules for the shared state (`rmB0`, `rmPx`, `rmOpen` and the rest):
+
+- A TSL `property()` used inside a function with a layout becomes a local of that function. It does not share.
+- A small node that declares through the builder's own `getVar` gives one global on WebGPU and on WebGL2.
+- three keeps the code of a function with a layout per backend. Make the functions anew in each material build.
