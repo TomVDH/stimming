@@ -243,6 +243,32 @@ export function dressTower(t, U, keep, book, life) {
  * @param {ReturnType<import('./life.js').makeLife>} life
  * @param {{ seed?: number, city?: boolean, visit?: number, terrace?: boolean, main?: any }} [o] `main`: the hero: 'bay' (van-bay-shape.js) or a loaded model (van-build-tower.js).
  */
+/** The far city's tallest tower, in metres; Vancouver's tallest is about 200 m. */
+const CITY_CAP = 230;
+/**
+ * Shrinks each tall Megacity instance to Vancouver scale, keeping its foot in place.
+ * A soft cap keeps the skyline ragged, not flat.
+ * @param {Group} g
+ */
+function capCity(g) {
+  const M = new Matrix4(), P = new Vector3(), Q = new Quaternion(), S = new Vector3();
+  g.traverse(o => {
+    if (!(o instanceof InstancedMesh)) return;
+    o.geometry.boundingBox ?? o.geometry.computeBoundingBox();
+    const top = o.geometry.boundingBox.max.y;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, M);
+      M.decompose(P, Q, S);
+      const h = top * S.y, cap = CITY_CAP * (0.62 + 0.38 * ((Math.sin(P.x * 0.37 + P.z * 0.11) * 43758.5) % 1 + 1) % 1);
+      if (h < cap * 0.5) continue;
+      // tanh eases tall towers toward the cap; short ones barely change.
+      const f = cap * Math.tanh(h / cap) / h;
+      o.setMatrixAt(i, M.compose(P, Q, S.multiplyScalar(f)));
+    }
+    o.instanceMatrix.needsUpdate = true;
+  });
+}
+
 /**
  * The city ground: near black, with a faint warm grid of streets far out.
  * @param {Record<string, { value: any }>} U The scene's uniforms.
@@ -410,6 +436,8 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     // Far blocks show points of light.
     city.u.uWinRows.value = 1;
     city.group.position.z = -500;
+    // Vancouver scale: each tower shrinks to under about 230 m.
+    capCity(city.group);
     group.add(city.group);
     copies.push({ node: city.group, box: null });
     // Two turned copies close the horizon behind the viewer.
