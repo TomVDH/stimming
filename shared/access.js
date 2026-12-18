@@ -237,13 +237,16 @@ export function rememberGate(id, choice) {
 
 /**
  * Tech tags. Outline: supported. Filled: runs now. A WebGPU toy without WebGPU runs GL.
- * @param {{ tier: string, webgpu: boolean } | null | undefined} tech
+ * `now: 'webgl2'`: WebGPU is on trial, and the toy's own page still runs WebGL2.
+ * @param {{ tier: string, webgpu: boolean, now?: string } | null | undefined} tech
  * @param {boolean} [noGpu]
  */
 export function techHTML(tech, noGpu = false) {
   if (!tech || !TAG[tech.tier]) return '';
   const tag = (/** @type {string} */ k, /** @type {string} */ cls) => `<span class="tag ${cls}" title="${TAG_NAME[k]}">${TAG[k]}</span>`;
   if (!tech.webgpu) return `<span class="tags">${tag(tech.tier, 'now')}</span>`;
+  // A trial page says so with `data-gpu` on its html element.
+  if (tech.now === 'webgl2' && !(typeof document !== 'undefined' && document.documentElement.hasAttribute('data-gpu'))) return `<span class="tags">${tag(tech.tier, '')}${tag('webgpu', '')}${tag('webgl2', 'now')}</span>`;
   const hasGpu = typeof navigator !== 'undefined' && Boolean(/** @type {any} */ (navigator).gpu);
   return hasGpu && !noGpu ? `<span class="tags">${tag(tech.tier, '')}${tag('webgpu', 'now')}</span>`
     : `<span class="tags">${tag(tech.tier, '')}${tag('webgpu', 'off')}${tag('webgl2', 'now')}</span>`;

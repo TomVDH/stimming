@@ -6663,7 +6663,8 @@
     },
     "tech": {
       "tier": "three",
-      "webgpu": false
+      "webgpu": true,
+      "now": "webgl2"
     },
     "tier": "S",
     "sub": null

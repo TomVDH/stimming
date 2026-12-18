@@ -37,17 +37,17 @@ const U = {
 const LOOK = { hour: 21.8, amb: 4, glow: 1, sheen: 1, expo: 1.5, veil: 0.2, busy: 0.3 };
 
 /* ---------- camera state: the values of sonder/main.js ---------- */
-const CAM = { x: 0, y: 42, dist: 190, mm: 250, yaw: 0, ease: 0.8, wobble: 0.6, rise: 0.88, lean: 5, zoomK: 1, dragK: 1, turnK: 1, glide: 0.35, pan: 0.38 };
+const CAM = { x: 0, y: 42, dist: 190, mm: 250, yaw: 0, ease: 0.26, wobble: 0.6, rise: 0.88, lean: 5, zoomK: 1, dragK: 1, turnK: 1, glide: 0.32, pan: 0.38 };
 // The side pan: degrees where it is full, starts back, and is gone.
-const PAN = [34, 120, 180], MM = [70, 1200];
+const PAN = [34, 45, 180], MM = [70, 1200];
 // Metres seen across at the hero's face.
 const spanOf = () => 36 * CAM.dist / CAM.mm;
 // The view the camera shows: it has weight, and follows CAM.
 const VIEW = { y: CAM.y, yaw: CAM.yaw, span: spanOf(), side: 0, px: 0, py: 0 };
 const SPEED = { y: 0, yaw: 0, span: 0, side: 0, px: 0, py: 0 };
-// The hand: its place, and its speed in metres and degrees a second.
+// The hand: its place, and its speed in metres and degrees a second; the speed outlives a throw.
 // home: true while the picture's shift drifts back.
-const HAND = { side: 0, px: 0, py: 0, home: false, vy: 0, vyaw: 0, at: 0 };
+const HAND = { side: 0, px: 0, py: 0, home: false, vy: 0, vyaw: 0, at: 0, ease: CAM.ease };
 const HERO = NEAR[0];
 let VISIT = Number(qs.get('tower') ?? NaN);
 if (!(VISIT >= 0)) { VISIT = 0; try { VISIT = (Number(localStorage.getItem(`stimming.${ID}.visit`)) || 0) % 5; } catch { /* storage is off */ } }
@@ -153,6 +153,8 @@ async function build() {
   const lost = renderer.onDeviceLost;
   renderer.onDeviceLost = info => { lost.call(renderer, info); halt(); renderer = /** @type {any} */ (null); fail.removeAttribute('hidden'); };
   stage.appendChild(renderer.domElement);
+  // Goes when one renderer is left.
+  /** @type {HTMLElement} */ (document.getElementById('flag')).textContent = backend === 'webgpu' ? 'WebGPU' : 'WebGL2';
   scene.fog = fog;
   scene.background = new THREE.Color();
   scene.add(hemi, moon);
@@ -178,8 +180,10 @@ async function build() {
 // k: 1 in a shot, falling to 0 after it; low: 1 with the eye at the street.
 /** @type {{ on: boolean, k: number, low: number, t: number, now: any, next: any }} */
 const SHOT = { on: false, k: 0, low: 0, t: 0, now: null, next: null };
+// How much of the last shot is left: it goes softly, over 2.5 s.
+const soft = v => v * v * (3 - 2 * v), left = () => SHOT.on ? 1 : soft(SHOT.k);
+let lowFrom = 0;
 const DIP_S = 1.05;
-let handover = 0;
 /** @type {any} */
 let rare = null;
 const slow = slowTV({ toy: ID, el: stage, onCalm: () => startCuts(), onWake: () => { endCuts(); poke(); }, onSleep: () => {} });
@@ -191,14 +195,14 @@ function startCuts() {
   SHOT.next = makeCutter({ tower: t, top: t.top, low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: rare, dist: CAM.dist, rise: CAM.rise,
     // The picture's size in metres, for a lens of one millimetre.
     frame: () => { const h = tall(36 * CAM.dist, W / H); return { w: h * W / H, h }; } });
-  SHOT.on = true; SHOT.k = 1; SHOT.now = null;
+  SHOT.on = true; SHOT.k = 1; SHOT.now = null; HAND.vy = HAND.vyaw = 0;
   wake();
 }
 function endCuts() {
   if (!SHOT.on) return;
   SHOT.on = false;
   SHOT.now?.restore?.();
-  handover = performance.now() + 2400;
+  lowFrom = SHOT.low;
   word.classList.remove('on');
   dip.classList.remove('on');
   HAND.home = true;
@@ -206,7 +210,7 @@ function endCuts() {
 }
 // Moves the shot on. The end of one is a straight cut to the next.
 function cuts(dt) {
-  if (!SHOT.on) { if (SHOT.k) { const e = Math.exp(-dt / 0.7); SHOT.k *= e; SHOT.low *= e; if (SHOT.k < 0.002) SHOT.k = SHOT.low = 0; } return; }
+  if (!SHOT.on) { if (SHOT.k) { SHOT.k = Math.max(0, SHOT.k - dt / 2.5); SHOT.low = lowFrom * left(); } return; }
   // In the run-out before sleep the last shot slows to a stop.
   const pace = slow.state === 'settle' ? Math.max(0, 1 - slow.outMs / 15000) : 1;
   SHOT.t += dt * pace;
@@ -238,6 +242,11 @@ function aim() {
   VIEW.yaw -= lap;
   if (!started) place(0, true);
 }
+// The side pan in metres at a yaw, for the span in view.
+function panAt(yaw) {
+  const arc = yaw - Math.round(yaw / 360) * 360, x = clamp((Math.abs(arc) - PAN[1]) / (PAN[2] - PAN[1]), 0, 1);
+  return Math.sign(arc) * Math.sin(Math.min(1, Math.abs(arc) / PAN[0]) * Math.PI / 2) * (1 - soft(x)) * CAM.pan * VIEW.span * Math.min(1, W / H);
+}
 // Slow sines only: a long lens turns fast ones into a judder.
 const sway = (t, a, b, c) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.7) * 0.3 + Math.sin(t * c + 4.1) * 0.1;
 // Eases the view after CAM, adds the sway, and places the camera.
@@ -250,18 +259,18 @@ function place(dt, snap) {
     SPEED[key] = (SPEED[key] - o * v) * e;
     VIEW[key] = to + (off + v) * e;
   };
-  const slowly = performance.now() < handover ? Math.max(CAM.ease, 1.5) : CAM.ease;
+  // Under the hand the picture keeps to the hand; keys and the wheel ease.
+  const held = stroke && stroke.kind !== 'tap' || HAND.vy || HAND.vyaw, slowly = (held ? 0.05 : HAND.ease) + (SHOT.on ? 0 : 0.5 * left());
   pull('y', CAM.y, slowly);
-  // Under the hand the swing follows closely; let go, it settles with weight.
-  pull('yaw', CAM.yaw, slowly * (stroke ? 0.35 : 0.75));
-  pull('span', spanOf(), slowly);
+  pull('yaw', CAM.yaw, slowly);
+  pull('span', spanOf(), Math.max(0.2, slowly));
   if (HAND.home) {
-    const left = Math.exp(-dt / 2.6);
-    HAND.px *= left; HAND.py *= left;
+    const k = Math.exp(-dt / 2.6);
+    HAND.px *= k; HAND.py *= k;
     if (Math.abs(HAND.px) + Math.abs(HAND.py) < 0.02) { HAND.px = HAND.py = 0; HAND.home = false; }
   }
-  pull('px', HAND.px, slowly * 0.6);
-  pull('py', HAND.py, CAM.ease * 0.6);
+  pull('px', HAND.px, slowly);
+  pull('py', HAND.py, slowly);
   pull('side', reduced() || SHOT.on ? 0 : HAND.side, 2.2);
   camera.fov = 2 * Math.atan(tall(VIEW.span, W / H) / 2 / CAM.dist) / DEG;
   // Nothing stands between the eye and the hero: the lens cuts it away.
@@ -276,8 +285,7 @@ function place(dt, snap) {
   camera.position.set(hx + Math.sin(yaw) * CAM.dist + Math.cos(yaw) * lean, Math.max(4, eye + VIEW.py * 0.3) + w * 0.2 * sway(t, 0.21, 0.47, 0.83), HERO.z + Math.cos(yaw) * CAM.dist - Math.sin(yaw) * lean);
   // The view pans with the swing: the tower leaves the centre.
   // It comes back to the centre at the tower's far side.
-  const arc = VIEW.yaw - Math.round(VIEW.yaw / 360) * 360, x = clamp((Math.abs(arc) - PAN[1]) / (PAN[2] - PAN[1]), 0, 1);
-  const pan = Math.sign(arc) * Math.sin(Math.min(1, Math.abs(arc) / PAN[0]) * Math.PI / 2) * (1 - x * x * (3 - 2 * x)) * CAM.pan * VIEW.span * Math.min(1, W / H) * (1 - SHOT.k);
+  const pan = panAt(VIEW.yaw) * (1 - left());
   face(yaw);
   const aside = VIEW.side * CAM.lean * 0.25 + pan + VIEW.px;
   camera.lookAt(hx + Math.cos(yaw) * aside, VIEW.y + VIEW.py, HERO.z - Math.sin(yaw) * aside);
@@ -323,7 +331,7 @@ function frame(now) {
   clock += dt;
   if (!reduced()) U.uRoomT.value = clock;
   life.tick(dt);
-  creep(dt);
+  coast(dt);
   cuts(dt);
   const snap = !shown && (SHOT.now ? ++warm > 1 : ++warm > 6), moving = place(dt, snap);
   const t0 = performance.now();
@@ -373,17 +381,21 @@ function makeStats() {
 // Metres of tower per screen pixel at the hero's face.
 const perPixel = () => 2 * CAM.dist * Math.tan(camera.fov * Math.PI / 360) / H;
 const scan = dy => { CAM.y += dy; aim(); poke(); };
-// Degrees of turn per screen pixel of drag.
-const TURN_PX = 0.084;
+// Degrees of turn per screen pixel: the hero's face keeps under the hand.
+// A degree moves the face by the pan and by the turn of a 12 m radius.
+const turnPx = () => perPixel() / Math.max(0.15, panAt(CAM.yaw + 0.5) - panAt(CAM.yaw - 0.5) + 12 * DEG) * CAM.turnK;
 /** @type {any} */
 let stroke = null;
 const touches = new Map();
 let pinch = 0;
-const zoom = k => { CAM.mm /= k; aim(); poke(); };
+const zoom = k => { HAND.ease = CAM.ease; CAM.mm /= k; aim(); poke(); };
 stage.addEventListener('pointerdown', e => {
   if (!started || e.button === 1) return;
   stroke = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, kind: e.button === 2 ? 'shift' : 'tap' };
   if (e.button === 2) HAND.home = false;
+  // A press catches the picture where it is.
+  if (!SHOT.on) { CAM.y = VIEW.y; CAM.yaw = VIEW.yaw; }
+  HAND.vy = HAND.vyaw = 0;
   try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer has no capture */ }
   // Two fingers zoom.
   if (e.pointerType === 'touch') touches.set(e.pointerId, e);
@@ -399,20 +411,16 @@ stage.addEventListener('pointermove', e => {
     return;
   }
   // The mouse's place on the page leans the eye a little.
-  if (e.pointerType !== 'touch') { const r = stage.getBoundingClientRect(); HAND.side = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); wake(); }
+  if (e.pointerType !== 'touch' && !stroke) { const r = stage.getBoundingClientRect(); HAND.side = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); wake(); }
   if (!stroke || e.pointerId !== stroke.id) return;
   // A release outside the page sends no pointerup.
   if (e.pointerType === 'mouse' && !e.buttons && e.isTrusted) { stroke = null; return; }
   if (stroke.kind === 'tap' && Math.hypot(e.clientX - stroke.x0, e.clientY - stroke.y0) > 4) { stroke.kind = 'look'; HAND.vy = HAND.vyaw = 0; HAND.at = performance.now(); }
   const mx = e.clientX - stroke.x, my = e.clientY - stroke.y;
   if (stroke.kind === 'look') {
-    const way = stroke.way ??= { x: Math.abs(e.clientX - stroke.x0), y: Math.abs(e.clientY - stroke.y0) };
-    // The last 60 px or so say which way the hand goes.
-    const fade = Math.exp(-Math.hypot(mx, my) / 60);
-    way.x = way.x * fade + Math.abs(mx); way.y = way.y * fade + Math.abs(my);
-    // A climb ignores small side slips; a slant turns a little; a swing turns fully.
-    const part = clamp((way.x / (way.x + way.y + 0.01) - 0.28) / 0.34, 0, 1), side = part * part * (3 - 2 * part);
-    const dy = my * perPixel() * CAM.dragK, dd = -mx * side * TURN_PX * CAM.turnK;
+    // The first 12 px sideways do not turn, so a climb stays straight.
+    stroke.turns ||= Math.abs(e.clientX - stroke.x0) > 12;
+    const dy = my * perPixel() * CAM.dragK, dd = stroke.turns ? -mx * turnPx() : 0;
     CAM.yaw += dd;
     if (dd) HAND.home = true;
     scan(dy);
@@ -431,30 +439,40 @@ stage.addEventListener('pointermove', e => {
   }
   stroke.x = e.clientX; stroke.y = e.clientY;
 });
-// A hand held still above or below its start keeps the view climbing, slowly.
-function creep(dt) {
-  if (stroke?.kind !== 'look' || performance.now() - HAND.at < 220) return;
-  const off = stroke.y - stroke.y0, far = Math.abs(off);
-  if (far < 8 || Math.abs(stroke.x - stroke.x0) > far) return;
-  CAM.y += Math.sign(off) * Math.min(1, (far - 8) / 160) * VIEW.span * 0.14 * dt;
+// A thrown view runs on at the hand's speed and slows to a stop.
+function coast(dt) {
+  if (stroke || !HAND.vy && !HAND.vyaw) return;
+  const run = CAM.glide * (1 - Math.exp(-dt / CAM.glide)), to = CAM.y + HAND.vy * run;
+  CAM.y = to;
+  CAM.yaw += HAND.vyaw * run;
   aim();
+  const k = Math.exp(-dt / CAM.glide);
+  // The foot and the roof stop it.
+  HAND.vy = Math.abs(CAM.y - to) > 1e-4 || Math.abs(HAND.vy) < 0.004 * VIEW.span ? 0 : HAND.vy * k;
+  HAND.vyaw = Math.abs(HAND.vyaw) < 0.1 ? 0 : HAND.vyaw * k;
   lastInput = performance.now();
 }
 stage.addEventListener('pointerup', e => {
-  // A moving hand throws the view; a hand at rest leaves it there.
-  if (stroke?.id === e.pointerId && stroke.kind === 'look' && !reduced() && performance.now() - HAND.at < 90) { CAM.yaw += clamp(HAND.vyaw * CAM.glide, -24, 24); scan(clamp(HAND.vy * CAM.glide, -25, 25)); }
+  if (stroke?.id !== e.pointerId || stroke.kind !== 'look') return;
+  // A hand at rest leaves the view there.
+  if (reduced() || performance.now() - HAND.at > 70) HAND.vy = HAND.vyaw = 0;
+  HAND.vy = clamp(HAND.vy, -1.5 * VIEW.span, 1.5 * VIEW.span);
+  HAND.vyaw = clamp(HAND.vyaw, -70, 70);
+  poke();
 });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(n, e => { touches.delete(/** @type {PointerEvent} */ (e).pointerId); pinch = 0; if (stroke?.id === /** @type {PointerEvent} */ (e).pointerId) stroke = null; });
-addEventListener('blur', () => { stroke = null; });
+stage.addEventListener('pointercancel', () => { HAND.vy = HAND.vyaw = 0; });
+addEventListener('blur', () => { stroke = null; HAND.vy = HAND.vyaw = 0; });
 stage.addEventListener('contextmenu', e => e.preventDefault());
 stage.addEventListener('wheel', e => { e.preventDefault(); if (started) zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0012 * CAM.zoomK)); }, { passive: false });
 addEventListener('keydown', e => {
   if (!started || e.ctrlKey || e.metaKey || e.altKey || /** @type {Element} */ (e.target)?.closest?.('input, textarea, select, [contenteditable], [role="dialog"]')) return;
   // One floor per press; Page keys move ten.
   const step = { ArrowUp: 3, ArrowDown: -3, PageUp: 30, PageDown: -30, Home: -999, End: 999 }[e.key];
-  if (step) { e.preventDefault(); scan(step); }
+  // A long way takes longer.
+  if (step) { e.preventDefault(); HAND.vy = HAND.vyaw = 0; HAND.ease = Math.abs(step) > 30 ? 0.9 : CAM.ease; scan(step); }
   const side = { ArrowLeft: 5, ArrowRight: -5 }[e.key];
-  if (side) { e.preventDefault(); CAM.yaw += side; HAND.home = true; scan(0); }
+  if (side) { e.preventDefault(); HAND.vy = HAND.vyaw = 0; HAND.ease = CAM.ease; CAM.yaw += side; HAND.home = true; scan(0); }
 });
 
 /* ---------- life cycle ---------- */

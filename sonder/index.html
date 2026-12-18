@@ -99,6 +99,8 @@
 /* A narrow screen has no room beside the tower. */
 @media (max-width: 640px) { .word { left: 50%; top: 16%; transform: translate(-50%, -50%); } }
 @media (prefers-reduced-motion: reduce) { .stage--sonder canvas, .lives-label, .lives-card, .lives-lead { transition: none; } .word.on { animation: none; } }
+/* The debug flag: the renderer, while the toy has two. */
+.flag { position: absolute; right: 12px; top: 12px; z-index: 3; margin: 0; pointer-events: none; color: #fff; opacity: 0.6; font: 400 11px/1.4 var(--slab, monospace); }
 </style>
 </head>
 <body>
@@ -111,6 +113,7 @@
     <div class="stage stage--sonder" id="stage" tabindex="0" role="application" aria-label="A glass residential tower at night, seen across the street through a long lens, with more towers behind it. Each window is a lit or dark home. Drag or use the arrow keys to move along the tower and turn round it. Scroll to zoom. Tap a window to work its shutters; hold it to switch its light. Tap twice for a party in the room, three times for a light show on the whole tower. Hold Shift and drag along a floor to send a wave of lights along it.">
       <div class="dip" id="dip" aria-hidden="true"></div>
       <div class="word" id="word" aria-hidden="true">Sonder</div>
+      <p class="flag" id="flag" aria-hidden="true">WebGL2</p>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>

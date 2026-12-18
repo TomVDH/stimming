@@ -41,6 +41,7 @@ export function techHTML(id, noGpu = false, toy = null) {
   if (!t || !TAG[t.tier]) return '';
   const tag = (/** @type {string} */ k, /** @type {string} */ cls) => `<span class="tag ${cls}" title="${TAG_NAME[k]}">${TAG[k]}</span>`;
   if (!t.webgpu) return `<span class="tags">${tag(t.tier, 'now')}</span>`;
+  if (t.now === 'webgl2') return `<span class="tags">${tag(t.tier, '')}${tag('webgpu', '')}${tag('webgl2', 'now')}</span>`;
   const hasGpu = typeof navigator !== 'undefined' && Boolean(/** @type {any} */ (navigator).gpu);
   return hasGpu && !noGpu ? `<span class="tags">${tag(t.tier, '')}${tag('webgpu', 'now')}</span>`
     : `<span class="tags">${tag(t.tier, '')}${tag('webgpu', 'off')}${tag('webgl2', 'now')}</span>`;
