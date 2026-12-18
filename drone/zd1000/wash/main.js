@@ -21,7 +21,9 @@ import { createWater } from './water.js';
 import { createTether } from './tether.js';
 import { createJet } from './jet.js';
 import { createMist } from './mist.js';
-import { envCity } from './city.js';
+import { envCity, canyon } from './city.js';
+import { followRing, startRing } from './ring.js';
+import { createRooms } from './interior.js';
 
 const stageEl = document.getElementById('stage');
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -137,12 +139,20 @@ sun.shadow.bias = -0.0004;
 scene.add(sun, sun.target);
 
 /* ---------- the place ---------- */
-const facade = createFacade(renderer);
+// The offices behind the glass: Sonder's rooms, baked after the first frame.
+const rooms = createRooms();
+const facade = createFacade(renderer, { rooms: rooms.rooms, mirror: !touch });
 scene.add(facade.mesh);
+const city = canyon(true, MeshStandardNodeMaterial);
+scene.add(city);
+// ?dev hands the scene to the console.
+if (q.has('dev')) Object.assign(window, { wash: { scene, renderer, facade, rooms, city } });
 // ?dev&clean starts the wall clean.
 const FU = facade.U;
 // The detail patch: a 10 m square round the drone with fine maps.
 const patch = createPatch();
+// The full maps hold eight floors round the drone's start.
+startRing(WALL.h / 2);
 const grime = createGrime(renderer, { size: touch ? 1024 : 2048, patchSize: touch ? 1024 : 2048, clean: q.has('dev') && q.has('clean') });
 FU.dirt.value = grime.texture;
 FU.dirtHi.value = grime.hi;
@@ -165,6 +175,8 @@ onQuality(() => { makeWater(); wake(); });
 FU.still.value = reduced() ? 1 : 0;
 /** Keep the patch round the jet; carry both maps over when it moves. */
 function follow() {
+  // The ring steps a floor as the drone climbs; freed rows take a fresh floor.
+  if (followRing(pose.y)) { grime.renew(); water.renew(); }
   if (!patch.follow(pose.x, pose.y + NOZZLE.dy)) return;
   grime.setPatch(patch);
   water.setPatch(patch);
@@ -175,11 +187,6 @@ function follow() {
 const WATER_S = 25;
 // Clocks of capped steps: a hidden tab neither skips drying nor jumps the ripples.
 let sinceSpray = 1e9, wclock = 0, jclock = 0;
-const ground = new Mesh(new PlaneGeometry(600, 600), new MeshStandardNodeMaterial({ color: 0x8a847c, roughness: 0.95 }));
-ground.rotation.x = -Math.PI / 2;
-ground.position.set(WALL.w / 2, 0, 0);
-ground.receiveShadow = true;
-scene.add(ground);
 
 /* ---------- the drone ---------- */
 const pilot = createPilot({ still: reduced() });
@@ -335,6 +342,9 @@ function updateCam(dt) {
   camera.position.copy(camPos);
   camera.lookAt(camAim);
   sky.position.copy(camera.position);
+  // The tower and the city step a floor at a time with the camera.
+  facade.follow(camera.position.y);
+  city.position.y = Math.round(camera.position.y / WALL.floor) * WALL.floor;
 }
 
 /* ---------- loop ---------- */
@@ -386,13 +396,29 @@ function frame(now, g) {
   hoseEnd.x = fitW.x; hoseEnd.y = fitW.y; hoseEnd.z = fitW.z; hoseEnd.vx = pose.vx;
   tether.update(dt, hoseEnd);
   pipe.render();
-  if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); }
+  if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); setTimeout(bakeRooms, 300); }
   // Asleep: untouched for 30 s, with no dirt growing back.
   const busy = grime.update(dt) || input.busy() || spraying || wet || flying || misty;
   idle = busy ? 0 : idle + dt;
   if (idle > 30) { running = false; rotorSound.stop(); return; }
   requestAnimationFrame(n => frame(n, g));
 }
+// The rooms bake once with WebGL, then fade in behind the glass.
+async function bakeRooms() {
+  try {
+    const { bakeOffices } = await import('./bake-rooms.js');
+    rooms.set(await bakeOffices({ count: 8, size: touch ? 384 : 768 }));
+    const t0 = performance.now();
+    const fade = () => {
+      rooms.level.value = Math.min(1, (performance.now() - t0) / 1200) * ROOM_LIGHT;
+      wake();
+      if (rooms.level.value < ROOM_LIGHT) requestAnimationFrame(fade);
+    };
+    fade();
+  } catch (e) { console.warn('wash: rooms did not bake', e); }
+}
+// The rooms' light against the day outside.
+const ROOM_LIGHT = 0.6;
 function wake() {
   idle = 0;
   if (running || !visible) return;

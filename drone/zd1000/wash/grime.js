@@ -7,8 +7,9 @@ import { Fn, uv, vec2, vec4, float, uniform, texture, mix, max, min, select, smo
 import { WALL } from './layout.js';
 import { createPass, fanUniforms, fanHit, setFan, mapUV } from './pass.js';
 import { dirtAt } from './nodes.js';
+import { ringP, renewed, unwrapV, ringBoxes, inRing } from './ring.js';
 
-const { Vector2, Vector4, DataTexture } = THREE;
+const { Vector2, Vector4, DataTexture, RepeatWrapping } = THREE;
 const REGROW_S = 2.4;
 const WM = vec2(WALL.w, WALL.h);
 const inside = h => h.x.greaterThanEqual(0).and(h.y.greaterThanEqual(0)).and(h.x.lessThanEqual(1)).and(h.y.lessThanEqual(1));
@@ -21,6 +22,8 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
   const P = createPass(renderer);
   // src always holds the current dirt; dst is scratch.
   const src = P.rt(size), dst = P.rt(size), hiSrc = P.rt(patchSize), hiDst = P.rt(patchSize);
+  // The full map is a ring in v: reads wrap round it.
+  for (const t of [src, dst]) t.texture.wrapT = RepeatWrapping;
   const none = new DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
   none.needsUpdate = true;
   const U = {
@@ -33,19 +36,22 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
   const wallUV = p => mix(U.rect.xy, U.rect.zw, p);
   const dirt = (p, fine) => dirtAt(p, fine).mul(float(1).sub(U.clean));
 
-  const init = P.mat(Fn(() => vec4(dirt(mapUV().mul(WM), 0), 0, 0, 1))());
+  const init = P.mat(Fn(() => vec4(dirt(ringP(mapUV()), 0), 0, 0, 1))());
+  // Rows that took a new floor start dirty; the rest keep their dirt.
+  const renewM = P.mat(Fn(() => select(renewed(mapUV().y), vec4(dirt(ringP(mapUV()), 0), 0, 0, 1), T.lo.sample(mapUV())))());
   // A new patch: the old patch where they overlap, else the full map with fresh grain.
   const fillM = P.mat(Fn(() => {
     const w = wallUV(mapUV());
     const o = w.sub(U.old.xy).div(U.old.zw.sub(U.old.xy));
     const p = w.mul(WM);
-    const f = T.lo.sample(w.clamp(0, 1));
-    const fresh = vec4(f.r.add(dirt(p, 1)).sub(dirt(p, 0)).clamp(0, 1), f.g, f.b, 1);
+    const f = T.lo.sample(vec2(w.x.clamp(0, 1), w.y));
+    const fresh = select(inRing(p.y), vec4(f.r.add(dirt(p, 1)).sub(dirt(p, 0)).clamp(0, 1), f.g, f.b, 1), vec4(dirt(p, 1), 0, 0, 1));
     return select(U.haveOld.greaterThan(0.5).and(inside(o)), T.hi.sample(o), fresh);
   })());
   // The full map under the patch takes the patch's mean.
   const backM = P.mat(Fn(() => {
-    const h = mapUV().sub(U.rect.xy).div(U.rect.zw.sub(U.rect.xy));
+    const q = mapUV(), mid = U.rect.y.add(U.rect.w).mul(0.5);
+    const h = vec2(q.x, unwrapV(q.y, mid)).sub(U.rect.xy).div(U.rect.zw.sub(U.rect.xy));
     const m = T.hi.sample(h.add(U.o)).add(T.hi.sample(h.sub(U.o)))
       .add(T.hi.sample(h.add(vec2(U.o.x, U.o.y.negate())))).add(T.hi.sample(h.sub(vec2(U.o.x, U.o.y.negate())))).mul(0.25);
     return select(inside(h), m, T.lo.sample(mapUV()));
@@ -59,7 +65,7 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
   // Regrow: the dirt comes back toward its start, never above it.
   const regrowLo = P.mat(Fn(() => {
     const s = T.lo.sample(mapUV());
-    return vec4(max(s.r, dirt(mapUV().mul(WM), 0).mul(U.s)), s.g, s.b, s.a);
+    return vec4(max(s.r, dirt(ringP(mapUV()), 0).mul(U.s)), s.g, s.b, s.a);
   })());
   const regrowHi = P.mat(Fn(() => {
     const s = T.hi.sample(mapUV());
@@ -78,7 +84,7 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
   const hiPass = (m, box) => { P.draw(m, hiDst, box); P.draw(copyHi, hiSrc, box); };
   const loPass = (m, box) => { P.draw(m, dst, box); P.draw(copyLo, src, box); };
   const r = U.rect.value;
-  const rectBox = () => P.box([Math.max(0, r.x), Math.max(0, r.y), Math.min(1, r.z), Math.min(1, r.w)], size);
+  const rectBoxes = () => ringBoxes([r.x, r.y, r.z, r.w]).map(b => P.box(b, size)).filter(Boolean);
 
   return {
     texture: src.texture,
@@ -99,9 +105,10 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
     },
     /** The full map under the patch takes the patch's dirt. */
     writeBack() {
-      const box = rectBox();
-      if (box) loPass(backM, box);
+      for (const box of rectBoxes()) loPass(backM, box);
     },
+    /** The ring stepped: its freed rows take a fresh floor of dirt. */
+    renew() { loPass(renewM); },
     /**
      * Stamp the fan along a stroke, in patch UV.
      * @param {{ pts: [number, number][], angle: number, fp: { half: number, sig: number, rate: number } }} stroke
@@ -137,7 +144,7 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
       for (const t of [src, dst, hiSrc, hiDst]) t.dispose();
       none.dispose();
       P.dispose();
-      for (const m of [init, fillM, backM, stampM, copyLo, copyHi, regrowLo, regrowHi, depLo, depHi]) m.dispose();
+      for (const m of [init, renewM, fillM, backM, stampM, copyLo, copyHi, regrowLo, regrowHi, depLo, depHi]) m.dispose();
     }
   };
 }

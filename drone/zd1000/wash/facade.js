@@ -1,17 +1,22 @@
-// The office facade on WebGPU: one plane with baked maps, the frame caps, and the block behind.
-// Node materials carry the PBR: coated glass F0, pane normals, concrete aggregate.
+// The office facade on WebGPU: an endless face, the frame caps, and the block behind.
+// The meshes span sixteen floors and step a floor at a time with the camera.
+// The face's maps hold one floor; every floor repeats it.
+// Node materials carry the PBR: coated glass, a mirror of the scene, pane normals, concrete aggregate.
 import * as THREE from 'three/webgpu';
 import {
-  Fn, texture, uv, vec2, vec3, vec4, float, uniform, mix, step, floor, fract, sin, exp, max, min, length, normalize, select,
-  smoothstep, transformNormalToView, hash as thash
+  Fn, texture, vec2, vec3, vec4, float, uniform, mix, step, floor, fract, sin, exp, max, min, length, normalize, select,
+  smoothstep, transformNormalToView, hash as thash, positionWorld, cameraPosition, dFdx, dFdy, reflector, pow
 } from 'three/tsl';
 import { WALL, partAt, frameBoxes } from './layout.js';
 import { gn } from './nodes.js';
 
 const { Group, Mesh, PlaneGeometry, BoxGeometry, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial,
-  CanvasTexture, SRGBColorSpace, NoColorSpace, BufferGeometry, Float32BufferAttribute, DataTexture, Vector4 } = THREE;
+  CanvasTexture, SRGBColorSpace, NoColorSpace, BufferGeometry, Float32BufferAttribute, DataTexture, Vector4, RepeatWrapping } = THREE;
 
-const N = 2048;
+// The bake: 2048 texels across the wall, one floor high at the same pitch.
+const N = 2048, NY = 256;
+// Floors in the moving meshes, half above and half below their centre.
+const SPAN = 16;
 
 // A cheap hash for per-pixel and per-pane noise.
 const hash = (x, y) => {
@@ -21,33 +26,32 @@ const hash = (x, y) => {
 };
 
 // Base colours in sRGB, 0 to 255.
+// Spandrels are back-painted glass, a shade darker than the vision glass.
 const COL = {
-  glass: [22, 30, 38], mullion: [150, 156, 164], spandrel: [168, 158, 142], blank: [176, 166, 150]
+  glass: [22, 30, 38], mullion: [62, 66, 72], spandrel: [26, 31, 37], blank: [96, 98, 102]
 };
 // Roughness and metalness per part.
 // Float glass is a smooth dielectric; its reflectance comes from F0 in the shader.
 const SURF = {
-  glass: [0.02, 0], mullion: [0.38, 1], spandrel: [0.88, 0], blank: [0.88, 0]
+  glass: [0.02, 0], mullion: [0.32, 1], spandrel: [0.05, 0], blank: [0.7, 0]
 };
 
 // Albedo in one canvas; roughness (G), metalness (B) and a glass flag (R) in another.
+// One floor: the shader adds each pane's tint.
 function bake() {
   const ca = document.createElement('canvas'), co = document.createElement('canvas');
-  ca.width = ca.height = co.width = co.height = N;
+  ca.width = co.width = N;
+  ca.height = co.height = NY;
   const xa = ca.getContext('2d'), xo = co.getContext('2d');
-  const A = xa.createImageData(N, N), O = xo.createImageData(N, N);
-  for (let j = 0; j < N; j++) {
+  const A = xa.createImageData(N, NY), O = xo.createImageData(N, NY);
+  for (let j = 0; j < NY; j++) {
     // Canvas rows run top down; v runs bottom up.
-    const y = (1 - (j + 0.5) / N) * WALL.h;
+    const y = (1 - (j + 0.5) / NY) * WALL.floor;
     for (let i = 0; i < N; i++) {
       const x = (i + 0.5) / N * WALL.w, part = partAt(x, y), k = (j * N + i) * 4;
       const c = COL[part];
       let n = 1;
-      if (part === 'glass') {
-        // Each pane has its own slight tint.
-        const pane = hash(Math.floor(x / WALL.bay), Math.floor(y / WALL.floor));
-        n = 0.85 + 0.3 * pane;
-      } else if (part !== 'mullion') {
+      if (part === 'blank') {
         n = 0.92 + 0.1 * hash(i, j) + 0.06 * hash(i >> 4, j >> 4);
         // The blank bay is precast panels: 3 m by one floor, with sealed joints.
         if (part === 'blank') {
@@ -60,7 +64,8 @@ function bake() {
       A.data[k + 2] = Math.min(255, c[2] * n);
       A.data[k + 3] = 255;
       const s = SURF[part];
-      O.data[k] = part === 'glass' ? 255 : 0;
+      // R: 255 vision glass, 200 spandrel glass, 0 else.
+      O.data[k] = part === 'glass' ? 255 : part === 'spandrel' ? 200 : 0;
       O.data[k + 1] = s[0] * 255;
       O.data[k + 2] = s[1] * 255;
       O.data[k + 3] = 255;
@@ -107,7 +112,13 @@ function surface(U, t = {}) {
   const wat = q => { const { h, k } = hiW(q); return mix(U.water.sample(q), U.waterHi.sample(h), k); };
   const drt = q => { const { h, k } = hiW(q); return mix(U.dirt.sample(q), U.dirtHi.sample(h), k); };
   const tt = U.time.mul(float(1).sub(U.still));
-  const zuv = uv(), zp = zuv.mul(WM);
+  // Wall metres from the world: the meshes move, the wall does not.
+  const zp = positionWorld.xy, zuv = zp.div(WM);
+  // The one-floor maps, with the unwrapped slope so no seam shows at a floor line.
+  const tile = (m, q) => {
+    const tq = vec2(q.x, q.y.mul(WALL.h / WALL.floor));
+    return texture(m, vec2(tq.x, fract(tq.y))).grad(dFdx(tq), dFdy(tq));
+  };
   // The slope step is 1 cm at every quality, as the washer's texel.
   const ox = vec2(0.01 / WALL.w, 0), oy = vec2(0, 0.01 / WALL.h);
   const zw = wat(zuv);
@@ -115,10 +126,13 @@ function surface(U, t = {}) {
   const wfilm = smoothstep(0.03, 0.25, zw.x);
   // Flowing water bends the wall seen through it.
   const ruv = zuv.sub(vec2(zwx, zwy).mul(0.025).mul(wfilm).div(WM));
-  const onGlass = frame ? float(0) : texture(t.orm, ruv).r;
-  const base = frame ? vec3(0.80, 0.81, 0.83) : texture(t.map, ruv).rgb;
-  const baseR = frame ? float(0.38) : texture(t.orm, zuv).g;
-  const baseM = frame ? float(1) : texture(t.orm, zuv).b;
+  const glassR = frame ? float(0) : tile(t.orm, ruv).r;
+  const onGlass = smoothstep(0.55, 0.75, glassR), vision = smoothstep(0.85, 0.95, glassR);
+  // Each pane has its own slight tint.
+  const pane = thash(floor(zp.x.div(WALL.bay)).mul(17.0).add(floor(zp.y.div(WALL.floor)).mul(131.0)).add(5.0));
+  const base = frame ? vec3(0.16, 0.17, 0.19) : tile(t.map, ruv).rgb.mul(mix(1, pane.mul(0.3).add(0.85), onGlass));
+  const baseR = frame ? float(0.38) : tile(t.orm, zuv).g;
+  const baseM = frame ? float(1) : tile(t.orm, zuv).b;
   const f = drt(ruv).x;
   // Dirty glass: a milky traffic film, mottled; it scatters light and kills the reflection.
   const mott = gn(zp.mul(21)).mul(0.3).add(0.85).mul(gn(zp.mul(120)).mul(0.2).add(0.9));
@@ -175,7 +189,7 @@ function surface(U, t = {}) {
   const al = float(1).sub(smoothstep(0.7, 1, jt.mul(2).sub(1).abs()));
   const fl = gn(vec2(jt.mul(70), tt.mul(50))).add(0.5);
   const jetE = vec3(1, 0.99, 0.97).mul(1.4).mul(exp(jd.mul(jd).div(-3.0e-5)).mul(al).mul(2.2).add(exp(jd.div(-0.025)).mul(al.mul(0.7).add(0.3)).mul(0.3))).mul(fl).mul(U.jetOn);
-  return { color, rough, metal, coat, coatR: mix(0.24, 0.06, wfilm), wN, emissive: jetE, onGlass, specK, zp };
+  return { color, rough, metal, coat, coatR: mix(0.24, 0.06, wfilm), wN, emissive: jetE, onGlass, vision, specK, zp, gFilm, wfilm, foam };
 }
 
 const makeU = () => {
@@ -186,22 +200,29 @@ const makeU = () => {
     none,
     dirt: texture(none), dirtHi: texture(none), water: texture(none), waterHi: texture(none),
     patch: uniform(new Vector4(0, 0, 0, 0)), patchM: uniform(10), time: uniform(0), still: uniform(0),
-    J: uniform(new Vector4()), jetOn: uniform(0)
+    J: uniform(new Vector4()), jetOn: uniform(0),
+    // The mirror's strength, for the look.
+    mirrorK: uniform(1)
   };
 };
 
 /**
  * @param {import('three/webgpu').WebGPURenderer} renderer
+ * @param {{ rooms?: ((p: any, d: any) => any) | null, mirror?: boolean }} [o]
+ *   rooms: the light from the room behind a pane point, along a view ray into the wall.
+ *   mirror: the glass mirrors the scene itself, not only the sky.
  */
-export function createFacade(renderer) {
+export function createFacade(renderer, { rooms = null, mirror = true } = {}) {
   const { ca, co } = bake();
   const aniso = renderer.getMaxAnisotropy();
   const map = new CanvasTexture(ca);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = aniso;
+  map.wrapT = RepeatWrapping;
   const orm = new CanvasTexture(co);
   orm.colorSpace = NoColorSpace;
   orm.anisotropy = aniso;
+  orm.wrapT = RepeatWrapping;
   const U = makeU();
 
   // The face: albedo, then glass F0 and the pane or concrete normal.
@@ -212,16 +233,46 @@ export function createFacade(renderer) {
   material.metalnessNode = S.metal;
   material.clearcoatNode = S.coat;
   material.clearcoatRoughnessNode = S.coatR;
-  material.emissiveNode = S.emissive;
-  // F0: coated glass reflects about 14%, cool grey-blue; concrete 4%. IOR 1.5 gives 0.04.
+  // The sky's lobe stays soft on glass; the mirror gives the sharp image.
   material.iorNode = float(1.5);
-  material.specularColorNode = mix(vec3(1.0), vec3(3.1, 3.5, 3.9), S.onGlass).mul(S.specK);
-  const wOff = mix(concreteBump(S.zp), paneTilt(S.zp), step(0.5, S.onGlass));
+  material.specularColorNode = mix(vec3(1.0), vec3(1.3, 1.45, 1.6), S.onGlass).mul(S.specK);
+  const tilt = paneTilt(S.zp);
+  const wOff = mix(concreteBump(S.zp), tilt, step(0.5, S.onGlass));
   // The face's normal is +z; the offsets lie in the wall.
   material.normalNode = transformNormalToView(normalize(vec3(wOff, 1.0)));
   material.clearcoatNormalNode = transformNormalToView(S.wN);
+  // Low-e coating: a thin film gives the glass a faint sheen of colour at an angle.
+  const clear = S.onGlass.mul(float(1).sub(S.gFilm));
+  material.iridescenceNode = clear.mul(0.55);
+  material.iridescenceIORNode = float(1.4);
+  material.iridescenceThicknessNode = float(420);
 
-  // The frame: clear anodised aluminium caps with planar uvs.
+  // The glass's own light: the mirrored scene by Fresnel, the room through the rest.
+  const V = normalize(cameraPosition.sub(positionWorld));
+  const Ng = normalize(vec3(tilt, 1));
+  const cosV = Ng.dot(V).clamp(0.02, 1);
+  // Reflective coated glass: about a third of the light mirrors head on.
+  const fres = float(0.32).add(float(0.68).mul(pow(float(1).sub(cosV), 5)));
+  // Coated glass mirrors a cool, slightly green grey.
+  const coatTint = vec3(0.82, 0.92, 0.98);
+  let glassLight = vec3(0);
+  /** @type {any} */
+  let refl = null;
+  if (mirror) {
+    refl = reflector({ resolutionScale: 0.5, bounces: false });
+    // Pane tilts break the mirror into the pane-by-pane jumps of a real curtain wall.
+    refl.uvNode = refl.uvNode.add(tilt.mul(vec2(-1.6, 1.6)));
+    glassLight = glassLight.add(refl.rgb.mul(coatTint).mul(fres).mul(U.mirrorK).mul(clear.mul(float(1).sub(S.wfilm.mul(0.5)))));
+  }
+  if (rooms) {
+    // The rooms show where the glass does not mirror; film and foam hide them.
+    const through = float(1).sub(fres).mul(float(1).sub(S.gFilm.mul(0.92))).mul(float(1).sub(S.foam.mul(0.7)));
+    // Coated glass passes about half the light, tinted green-grey.
+    glassLight = glassLight.add(rooms(S.zp, V.negate()).mul(through).mul(S.vision).mul(vec3(0.5, 0.58, 0.57)));
+  }
+  material.emissiveNode = S.emissive.add(glassLight);
+
+  // The frame: clear anodised aluminium caps.
   const frameMat = new MeshPhysicalNodeMaterial();
   const SF = surface(U);
   frameMat.colorNode = SF.color;
@@ -231,15 +282,18 @@ export function createFacade(renderer) {
   frameMat.clearcoatRoughnessNode = SF.coatR;
   frameMat.emissiveNode = SF.emissive;
 
-  const face = new Mesh(new PlaneGeometry(WALL.w, WALL.h), material);
-  face.position.set(WALL.w / 2, WALL.h / 2, 0);
+  const H = SPAN * WALL.floor;
+  const face = new Mesh(new PlaneGeometry(WALL.w, H), material);
+  face.position.set(WALL.w / 2, 0, 0);
   face.receiveShadow = true;
+  // The mirror's plane is the face's own: local +z faces out.
+  if (refl) face.add(refl.target);
 
-  const fp = [], fn = [], fu = [];
+  const fp = [], fn = [];
   const quad = (a, b, c, d, n) => {
-    for (const v of [a, b, c, a, c, d]) { fp.push(...v); fn.push(...n); fu.push(v[0] / WALL.w, v[1] / WALL.h); }
+    for (const v of [a, b, c, a, c, d]) { fp.push(...v); fn.push(...n); }
   };
-  for (const { x0, y0, x1, y1, d } of frameBoxes()) {
+  for (const { x0, y0, x1, y1, d } of frameBoxes(-SPAN / 2, SPAN / 2)) {
     quad([x0, y0, d], [x1, y0, d], [x1, y1, d], [x0, y1, d], [0, 0, 1]);
     quad([x0, y1, 0], [x0, y1, d], [x1, y1, d], [x1, y1, 0], [0, 1, 0]);
     quad([x0, y0, 0], [x1, y0, 0], [x1, y0, d], [x0, y0, d], [0, -1, 0]);
@@ -249,20 +303,21 @@ export function createFacade(renderer) {
   const frameGeo = new BufferGeometry();
   frameGeo.setAttribute('position', new Float32BufferAttribute(fp, 3));
   frameGeo.setAttribute('normal', new Float32BufferAttribute(fn, 3));
-  frameGeo.setAttribute('uv', new Float32BufferAttribute(fu, 2));
   const frameMesh = new Mesh(frameGeo, frameMat);
   frameMesh.castShadow = frameMesh.receiveShadow = true;
 
-  // The block behind the face: plain concrete sides and roof.
+  // The block behind the face: plain concrete sides.
   const blockM = new MeshStandardNodeMaterial({ color: 0x9c958a, roughness: 0.9 });
-  const block = new Mesh(new BoxGeometry(WALL.w + 0.2, WALL.h + 0.4, 18), blockM);
-  block.position.set(WALL.w / 2, (WALL.h + 0.4) / 2, -9.05);
+  const block = new Mesh(new BoxGeometry(WALL.w + 0.2, H, 18), blockM);
+  block.position.set(WALL.w / 2, 0, -9.05);
   block.castShadow = block.receiveShadow = true;
 
   const mesh = new Group();
   mesh.add(face, frameMesh, block);
   return {
-    mesh, material, frameMat, U,
+    mesh, material, frameMat, U, refl,
+    /** Centres the meshes on the floor nearest a height. */
+    follow(y) { mesh.position.y = Math.round(y / WALL.floor) * WALL.floor; },
     dispose() {
       map.dispose(); orm.dispose(); U.none.dispose();
       face.geometry.dispose(); block.geometry.dispose(); frameGeo.dispose();

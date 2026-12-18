@@ -11,8 +11,9 @@ import { WALL } from './layout.js';
 import { createPass, fanUniforms, fanHit, setFan, mapUV } from './pass.js';
 import { gn, wallPart, ledgeDist, row, dripAt } from './nodes.js';
 import { createRivulets } from './rivulets.js';
+import { ringY, inRing, renewed, unwrapV, ringBoxes } from './ring.js';
 
-const { Vector2, Vector4 } = THREE;
+const { Vector2, Vector4, RepeatWrapping } = THREE;
 const MAX_RIV = 40;
 const inside = h => h.x.greaterThanEqual(0).and(h.y.greaterThanEqual(0)).and(h.x.lessThanEqual(1)).and(h.y.lessThanEqual(1));
 
@@ -23,6 +24,8 @@ const inside = h => h.x.greaterThanEqual(0).and(h.y.greaterThanEqual(0)).and(h.x
 export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = false }) {
   const P = createPass(renderer);
   const lo = P.rt(size), loDst = P.rt(size), hi = P.rt(patchSize), hiDst = P.rt(patchSize);
+  // The full map is a ring in v, as the dirt's.
+  for (const t of [lo, loDst]) t.texture.wrapT = RepeatWrapping;
   const S = {
     rect: uniform(new Vector4(0, 0, 1, 1)), old: uniform(new Vector4(0, 0, 1, 1)), haveOld: uniform(0),
     o: uniform(new Vector2()), dt: uniform(0), t: uniform(0), rate: uniform(0), still: uniform(still ? 1 : 0),
@@ -34,22 +37,26 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
   const T = { lo: texture(lo.texture), hi: texture(hi.texture), loDst: texture(loDst.texture), hiDst: texture(hiDst.texture) };
   const hiOrigin = uniform(new Vector2()), hiSpan = uniform(new Vector2(10, 10));
 
-  /** The water step for one map. */
+  /** The water step for one map; the full map (no patch origin) is the ring. */
   const waterMat = (W, D, n, origin, span, hasLo) => P.mat(Fn(() => {
     const tn = 1 / n, tx = vec2(tn, tn);
+    const vUv = mapUV();
+    const ring = !hasLo, y0 = ring ? ringY(vUv.y) : null;
+    // Wall metres of a map point near this texel.
+    const wp = q => ring ? vec2(q.x.mul(WALL.w), y0.add(q.y.sub(vUv.y).mul(WALL.h))) : origin.add(q.mul(span));
     const at = q => {
+      if (ring) return select(q.x.greaterThanEqual(0).and(q.x.lessThanEqual(1)).and(inRing(wp(q).y)), W.sample(q), vec4(0));
       const w = mix(S.rect.xy, S.rect.zw, q);
-      const off = hasLo ? select(inside(w), T.lo.sample(w), vec4(0)) : vec4(0);
+      const off = select(w.x.greaterThanEqual(0).and(w.x.lessThanEqual(1)).and(inRing(w.y.mul(WALL.h))), T.lo.sample(w), vec4(0));
       return select(inside(q), W.sample(q), off);
     };
     // Water from above a ledge never reaches below it, except where it pours.
     const take = (q, p) => {
-      const qq = origin.add(q.mul(span));
+      const qq = wp(q);
       const blocked = p.x.lessThan(WALL.blank).and(row(qq.y).greaterThan(row(p.y))).and(dripAt(p.x).not());
       return select(blocked, vec4(0), at(q));
     };
-    const vUv = mapUV();
-    const p = origin.add(vUv.mul(span));
+    const p = wp(vUv);
     const w = W.sample(vUv);
     const part = wallPart(p);
     const glass = select(part.lessThan(0.5), float(1), float(0));
@@ -132,11 +139,15 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
   const shiftM = P.mat(Fn(() => {
     const w = mix(S.rect.xy, S.rect.zw, mapUV());
     const o = w.sub(S.old.xy).div(S.old.zw.sub(S.old.xy));
-    return select(S.haveOld.greaterThan(0.5).and(inside(o)), T.hi.sample(o), select(inside(w), T.lo.sample(w), vec4(0)));
+    const inLo = w.x.greaterThanEqual(0).and(w.x.lessThanEqual(1)).and(inRing(w.y.mul(WALL.h)));
+    return select(S.haveOld.greaterThan(0.5).and(inside(o)), T.hi.sample(o), select(inLo, T.lo.sample(w), vec4(0)));
   })());
+  // Rows that took a new floor start dry.
+  const renewM = P.mat(Fn(() => select(renewed(mapUV().y), vec4(0), T.lo.sample(mapUV())))());
   // The full map under the patch takes the patch's mean.
   const backM = P.mat(Fn(() => {
-    const h = mapUV().sub(S.rect.xy).div(S.rect.zw.sub(S.rect.xy));
+    const q = mapUV(), mid = S.rect.y.add(S.rect.w).mul(0.5);
+    const h = vec2(q.x, unwrapV(q.y, mid)).sub(S.rect.xy).div(S.rect.zw.sub(S.rect.xy));
     const m = T.hi.sample(h.add(S.o)).add(T.hi.sample(h.sub(S.o)))
       .add(T.hi.sample(h.add(vec2(S.o.x, S.o.y.negate())))).add(T.hi.sample(h.sub(vec2(S.o.x, S.o.y.negate())))).mul(0.25);
     return select(inside(h), m, T.lo.sample(mapUV()));
@@ -193,14 +204,18 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
       F.n.value = 0;
       loPass(loM);
       F.n.value = keep;
-      const box = P.box([Math.max(0, rect.x), Math.max(0, rect.y), Math.min(1, rect.z), Math.min(1, rect.w)], size);
-      if (box) loPass(backM, box);
+      for (const b of ringBoxes([rect.x, rect.y, rect.z, rect.w])) {
+        const box = P.box(b, size);
+        if (box) loPass(backM, box);
+      }
     },
+    /** The ring stepped: its freed rows take a dry floor. */
+    renew() { loPass(renewM); },
     clear,
     dispose() {
       for (const r of [lo, loDst, hi, hiDst]) r.dispose();
       P.dispose();
-      for (const m of [hiM, loM, copyLo, copyHi, zeroM, shiftM, backM]) m.dispose();
+      for (const m of [hiM, loM, copyLo, copyHi, zeroM, shiftM, renewM, backM]) m.dispose();
     }
   };
 }

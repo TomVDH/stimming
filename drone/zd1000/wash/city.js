@@ -1,20 +1,22 @@
-// The street the glass reflects: pavement, road and the buildings across it.
-// It lives only in the reflection capture, which sits at the street's middle.
-import { Group, Mesh, BoxGeometry, PlaneGeometry, MeshBasicMaterial, CanvasTexture, RepeatWrapping, SRGBColorSpace, Color } from 'three';
+// The city round the wall: towers across the street and beside the wall.
+// They have no top and no foot, as the wall.
+import { Group, Mesh, BoxGeometry, MeshBasicMaterial, CanvasTexture, RepeatWrapping, SRGBColorSpace, Color } from 'three';
 
 // The capture point in world metres; content is placed relative to it.
-export const CAPTURE = [15, 12, 10];
+export const CAPTURE = [15, 0, 10];
+// Floor height of the windows texture, in metres.
+const FLOOR = 3.8;
 
 /** A window grid: light frame, dark panes with a little sky in them. */
 function windows() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const x = c.getContext('2d');
-  x.fillStyle = '#b9b4aa';
+  x.fillStyle = '#a7abb1';
   x.fillRect(0, 0, 64, 64);
-  x.fillStyle = '#2c3640';
-  x.fillRect(6, 14, 52, 40);
-  x.fillStyle = 'rgba(160,185,210,0.25)';
+  x.fillStyle = '#1c2632';
+  x.fillRect(4, 10, 56, 48);
+  x.fillStyle = 'rgba(150,180,215,0.35)';
   x.fillRect(6, 14, 52, 14);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
@@ -22,42 +24,46 @@ function windows() {
   return t;
 }
 
-/** @returns {Group} pre-lit, for PMREM only */
-export function envCity() {
+/**
+ * The towers round the street: across it and on each side of the wall.
+ * They run 120 m tall about their group's centre; move the group with the camera, a floor at a time.
+ * @param {boolean} lit standard materials for the scene; else pre-lit for PMREM
+ * @param {any} [Std] the scene's standard material class
+ * @returns {Group}
+ */
+export function canyon(lit, Std) {
   const g = new Group();
-  const [cx, cy, cz] = CAPTURE;
-  const plane = (w, d, col, x, z) => {
-    const m = new Mesh(new PlaneGeometry(w, d), new MeshBasicMaterial({ color: col }));
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(x - cx, -cy + 0.01, z - cz);
-    g.add(m);
-  };
-  plane(600, 600, 0x6b6964, 15, 0);
-  // The road between the pavements.
-  plane(600, 12, 0x34363a, 15, 16);
   const tex = windows();
   // A seeded row so the street is the same on every load.
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const tones = [0xc7c0b4, 0xa9a59d, 0x8e939a, 0xd2cbbf, 0x7f8790];
-  const block = (x0, x1, z0, z1, h) => {
+  const tones = [0xb8bcc2, 0x9aa3ad, 0x7d8894, 0xc9c4ba, 0x6b7785, 0x8e9aa6];
+  const H = 120;
+  const block = (x0, x1, z0, z1) => {
     const w = x1 - x0, d = z1 - z0;
     const t = tex.clone();
-    t.repeat.set(Math.max(1, Math.round(w / 3)), Math.max(1, Math.round(h / 3.6)));
+    t.repeat.set(Math.max(1, Math.round(w / 3)), Math.round(H / FLOOR));
     t.needsUpdate = true;
     const tint = new Color(tones[Math.floor(rnd() * tones.length)]);
-    const m = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ map: t, color: tint }));
-    m.position.set((x0 + x1) / 2 - cx, h / 2 - cy, (z0 + z1) / 2 - cz);
+    const m = new Mesh(new BoxGeometry(w, H, d), lit ? new Std({ map: t, color: tint, roughness: 0.55, metalness: 0.1 }) : new MeshBasicMaterial({ map: t, color: tint }));
+    m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
     g.add(m);
   };
-  // Across the street: a broken row of offices and flats.
-  for (let x = -80; x < 110;) {
-    const w = 10 + rnd() * 18;
-    block(x, x + w - 1.5, 24, 40, 12 + rnd() * 40);
+  // Across the street: a broken row of towers, with alleys of sky between.
+  for (let x = -90; x < 120;) {
+    const w = 12 + rnd() * 20, z = 26 + rnd() * 10;
+    block(x, x + w - 2 - rnd() * 6, z, z + 18);
     x += w;
   }
-  // Neighbours on the wall's own side, seen at a glancing angle.
-  block(-40, -1, -20, -1, 26);
-  block(31, 70, -20, -1, 38);
+  // Neighbours on the wall's own side, set back a little.
+  block(-44, -4, -22, -2);
+  block(34, 74, -22, -1.5);
+  return g;
+}
+
+/** @returns {Group} pre-lit, for PMREM only; capture at its origin's height */
+export function envCity() {
+  const g = canyon(false);
+  g.position.set(-CAPTURE[0], 0, -CAPTURE[2]);
   return g;
 }

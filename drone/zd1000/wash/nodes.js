@@ -3,7 +3,7 @@ import { Fn, float, vec2, floor, fract, abs, mix, select, sin, dot } from 'three
 import { WALL } from './layout.js';
 
 // A mullion is this wide on each side of a bay line; as layout.js.
-const MUL = 0.05;
+const MUL = 0.04;
 const F = WALL.floor, BAY = WALL.bay, SILL = WALL.sill, BLANK = WALL.blank;
 
 /** Hash of a 2D cell, 0 to 1. */
@@ -28,7 +28,7 @@ export const wallPart = Fn(([p]) => {
 /** Height above the ledge below, in metres; 99 off the glazed bays. */
 export const ledgeDist = Fn(([p]) => {
   const k = floor(p.y.sub(SILL).div(F));
-  return select(p.x.greaterThanEqual(BLANK).or(k.lessThan(0)), float(99), p.y.sub(k.mul(F).add(SILL)));
+  return select(p.x.greaterThanEqual(BLANK), float(99), p.y.sub(k.mul(F).add(SILL)));
 });
 /** The ledge row a height falls in; a row change means a ledge between. */
 export const row = y => floor(y.sub(SILL).div(F));

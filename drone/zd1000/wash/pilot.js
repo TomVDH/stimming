@@ -51,10 +51,10 @@ export function createPilot({ still = false } = {}) {
   };
 
   return {
-    // The margins let the jet reach every edge of the wall.
+    // The margins let the jet reach each side of the wall; the tower has no top or foot.
     aim(x, y) {
       tg.x = clamp(x, 0.3, WALL.w - 0.3);
-      tg.y = clamp(y, 0.8, WALL.h - 0.4);
+      tg.y = y;
     },
     nudge(dx, dy) { this.aim(tg.x + dx, tg.y + dy); },
     /** A flicked release: the target coasts on at this speed, in m/s. */

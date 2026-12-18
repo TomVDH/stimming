@@ -95,14 +95,14 @@ export function createJet(scene, { renderer, sunDir, sunCol, sky, touch = false 
       A.element(i).assign(0);
     });
   })().compute(SPAWN);
-  // Gravity and air drag; a drop dies at its age, on the ground, or back on the wall.
+  // Gravity and air drag; a drop dies at its age or back on the wall.
   const stepC = Fn(() => {
     const p = P.element(instanceIndex), v = V.element(instanceIndex), a = A.element(instanceIndex);
     If(v.w.greaterThan(0), () => {
       a.addAssign(S.dt);
       const nv = vec3(v.x.mul(S.drag), v.y.mul(S.drag).sub(S.dt.mul(G)), v.z.mul(S.drag)).toVar();
       const np = p.xyz.add(nv.mul(S.dt)).toVar();
-      const dead = a.greaterThan(v.w).or(np.y.lessThan(0)).or(np.z.lessThan(0));
+      const dead = a.greaterThan(v.w).or(np.z.lessThan(0));
       p.assign(vec4(np, p.w));
       v.assign(vec4(nv, dead.select(float(0), v.w)));
     });
