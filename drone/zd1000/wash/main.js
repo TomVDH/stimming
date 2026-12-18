@@ -27,6 +27,7 @@ import { createPatch } from './patch.js';
 import { createJet } from './jet.js';
 import { createTether } from './tether.js';
 import { createMist } from './mist.js';
+import { envCity } from './city.js';
 
 const stageEl = document.getElementById('stage');
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -123,13 +124,13 @@ function skyMesh() {
 const sky = skyMesh();
 sky.renderOrder = -1;
 scene.add(sky);
-// Reflections in the glass come from the sky itself.
+// The glass reflects the sky and the street, captured from the street's middle.
 {
   const pm = new PMREMGenerator(renderer), env = new Scene();
-  env.add(skyMesh());
+  env.add(skyMesh(), envCity());
   scene.environment = pm.fromScene(env, 0.04, 1, 4000).texture;
   scene.environmentIntensity = 0.8;
-  env.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+  env.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
   pm.dispose();
 }
 const sun = new DirectionalLight(new Color(1, 0.88, 0.74), 3.2);

@@ -2,9 +2,9 @@
 // The material reads a dirt map: R is film, 0 clean and 1 dirty.
 import {
   Group, Mesh, PlaneGeometry, BoxGeometry, MeshPhysicalMaterial, MeshStandardMaterial,
-  CanvasTexture, DataTexture, SRGBColorSpace, NoColorSpace, Vector4
+  CanvasTexture, DataTexture, SRGBColorSpace, NoColorSpace, Vector4, BufferGeometry, Float32BufferAttribute
 } from 'three';
-import { WALL, partAt } from './layout.js';
+import { WALL, partAt, frameBoxes } from './layout.js';
 
 const N = 2048;
 
@@ -20,8 +20,9 @@ const COL = {
   glass: [22, 30, 38], mullion: [150, 156, 164], spandrel: [168, 158, 142], blank: [176, 166, 150]
 };
 // Roughness and metalness per part.
+// Float glass is a smooth dielectric; its reflectance comes from F0 in the shader.
 const SURF = {
-  glass: [0.05, 0.5], mullion: [0.32, 1], spandrel: [0.85, 0], blank: [0.88, 0]
+  glass: [0.02, 0], mullion: [0.38, 1], spandrel: [0.88, 0], blank: [0.88, 0]
 };
 
 // Albedo in one canvas; roughness (G), metalness (B) and a glass flag (R) in another.
@@ -43,6 +44,11 @@ function bake() {
         n = 0.85 + 0.3 * pane;
       } else if (part !== 'mullion') {
         n = 0.92 + 0.1 * hash(i, j) + 0.06 * hash(i >> 4, j >> 4);
+        // The blank bay is precast panels: 3 m by one floor, with sealed joints.
+        if (part === 'blank') {
+          const jx = (x - WALL.blank) % 3, jy = y % WALL.floor;
+          if (Math.min(jx, 3 - jx) < 0.012 || Math.min(jy, WALL.floor - jy) < 0.012) n *= 0.55;
+        }
       }
       A.data[k] = Math.min(255, c[0] * n);
       A.data[k + 1] = Math.min(255, c[1] * n);
@@ -78,11 +84,8 @@ export function createFacade(renderer) {
   const none = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   none.needsUpdate = true;
 
-  // The clear coat is the water film: the shader sets it per pixel.
-  const material = new MeshPhysicalMaterial({
-    map, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.06
-  });
-  const U = material.userData;
+  // One set of uniforms for the face and the frame.
+  const U = {};
   U.uDirt = { value: none };
   U.uWater = { value: none };
   U.uDirtHi = { value: none };
@@ -95,6 +98,14 @@ export function createFacade(renderer) {
   // The jet's line on the wall, in metres: a, b; and how strong it is.
   U.uJ = { value: new Vector4() };
   U.uJetOn = { value: 0 };
+  // The face, or with FRAME the aluminium caps: the same dirt, water and jet.
+  const makeMat = frame => {
+  // The clear coat is the water film: the shader sets it per pixel.
+  const material = new MeshPhysicalMaterial({
+    map, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.06
+  });
+  material.userData = U;
+  if (frame) material.defines = { FRAME: '' };
   material.onBeforeCompile = sh => {
     for (const k of ['uDirt', 'uWater', 'uDirtHi', 'uWaterHi', 'uPatch', 'uPatchM', 'uTime', 'uStill', 'uJ', 'uJetOn']) sh.uniforms[k] = U[k];
     sh.fragmentShader = sh.fragmentShader
@@ -105,11 +116,27 @@ export function createFacade(renderer) {
         const vec2 WALLM = vec2(${WALL.w.toFixed(2)}, ${WALL.h.toFixed(2)});
         const vec3 MUD = vec3(0.10, 0.072, 0.040);
         float film, wfilm, wwet, wfoam, wmudA, onGlass;
+        vec2 wOff;
         vec3 wN;
         float wh(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float wn(vec2 p) {
           vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
           return mix(mix(wh(i), wh(i + vec2(1, 0)), u.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), u.x), u.y);
+        }
+        // No pane is optically flat: each pillows, tilts, and carries roller wave from tempering.
+        vec2 paneTilt(vec2 p) {
+          float bx = floor(p.x / ${WALL.bay.toFixed(3)}), lx = fract(p.x / ${WALL.bay.toFixed(3)});
+          float fk = floor(p.y / ${WALL.floor.toFixed(3)}), fy = p.y - fk * ${WALL.floor.toFixed(3)};
+          float ly = (fy - ${WALL.sill.toFixed(3)}) / ${(WALL.floor - WALL.sill).toFixed(3)};
+          float h1 = wh(vec2(bx, fk)), h2 = wh(vec2(bx + 31.0, fk)), h3 = wh(vec2(bx, fk + 57.0));
+          vec2 o = (h1 - 0.5) * 0.016 * (vec2(lx, ly) - 0.5) * 2.0;
+          o += (vec2(h2, h3) - 0.5) * 0.006;
+          o.y += 0.0012 * sin(6.2832 * fy / 0.32 + h1 * 20.0);
+          return o;
+        }
+        // Precast concrete: fine aggregate in the surface.
+        vec2 concreteBump(vec2 p) {
+          return (vec2(wn(p * 45.0), wn(p * 45.0 + 17.3)) - 0.5) * 0.12 + (vec2(wn(p * 160.0), wn(p * 160.0 + 5.1)) - 0.5) * 0.06;
         }
         // Inside the patch, the fine maps; they fade to the full maps over the last 0.5 m.
         float hiW(vec2 uv, out vec2 h) {
@@ -137,9 +164,17 @@ export function createFacade(renderer) {
         wfilm = smoothstep(0.03, 0.25, zw.r);
         // Flowing water bends the wall seen through it.
         vec2 zruv = zuv - vec2(zwx, zwy) * 0.025 * wfilm / WALLM;
-        vec4 sampledDiffuseColor = texture2D(map, zruv);
+        #ifdef FRAME
+          // Clear anodised aluminium.
+          vec4 sampledDiffuseColor = vec4(0.80, 0.81, 0.83, 1.0);
+          onGlass = 0.0;
+          wOff = vec2(0.0);
+        #else
+          vec4 sampledDiffuseColor = texture2D(map, zruv);
+          onGlass = texture2D(roughnessMap, vRoughnessMapUv).r;
+          wOff = onGlass > 0.5 ? paneTilt(zp) : concreteBump(zp);
+        #endif
         diffuseColor *= sampledDiffuseColor;
-        onGlass = texture2D(roughnessMap, vRoughnessMapUv).r;
         vec4 zdt = drt(zruv);
         // Grime: a dark film, mottled at two scales, darker where thick.
         float zaf = 1.0 - exp(-5.0 * zdt.r);
@@ -182,12 +217,21 @@ export function createFacade(renderer) {
         vec3 zfoamC = mix(vec3(0.85), zmudC * 1.6, clamp(zw.g / max(zw.r, 0.05), 0.0, 0.75));
         diffuseColor.rgb = mix(diffuseColor.rgb, zfoamC, wfoam * 0.7);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        #ifdef FRAME
+          roughnessFactor = 0.38;
+        #endif
         float zbareR = 1.0 - film;
         roughnessFactor = mix(0.9, roughnessFactor, zbareR);
         roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.24), wwet);
         roughnessFactor = mix(roughnessFactor, 0.85, wfoam * 0.7);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        #ifdef FRAME
+          metalnessFactor = 1.0;
+        #endif
         metalnessFactor *= 1.0 - film;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        // The face's normal is +z; the pane and concrete offsets lie in the wall.
+        normal = normalize(normal + mat3(viewMatrix) * vec3(wOff, 0.0));`)
       .replace('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
         // The wall faces +z, so its tangent frame is the world frame.
         clearcoatNormal = normalize(mat3(viewMatrix) * wN);`)
@@ -205,13 +249,39 @@ export function createFacade(renderer) {
         // The coat is the water: a film shines fully, a wet wall a little.
         float zshine = max(wfilm, wwet * 0.55 * (1.0 - roughnessFactor));
         material.clearcoat = clamp(zshine, 0.0, 1.0) * (1.0 - wfoam * 0.7) * (1.0 - 0.75 * wmudA);
-        material.clearcoatRoughness = mix(0.24, 0.06, wfilm);`);
+        material.clearcoatRoughness = mix(0.24, 0.06, wfilm);
+        // F0: coated glass reflects about 14%, cool grey-blue; concrete 4%; metal its colour.
+        vec3 zF0 = mix(vec3(0.04), vec3(0.125, 0.14, 0.155), onGlass);
+        material.specularColor = mix(zF0, diffuseColor.rgb, metalnessFactor);
+        material.specularF90 = 1.0;`);
   };
-  material.customProgramCacheKey = () => 'zd1000-facade-3';
+  material.customProgramCacheKey = () => frame ? 'zd1000-frame-4' : 'zd1000-facade-4';
+  return material;
+  };
+  const material = makeMat(false), frameMat = makeMat(true);
 
   const face = new Mesh(new PlaneGeometry(WALL.w, WALL.h), material);
   face.position.set(WALL.w / 2, WALL.h / 2, 0);
   face.receiveShadow = true;
+
+  // The frame: caps with planar UVs, so dirt and water run across them.
+  const fp = [], fn = [], fu = [];
+  const quad = (a, b, c, d, n) => {
+    for (const v of [a, b, c, a, c, d]) { fp.push(...v); fn.push(...n); fu.push(v[0] / WALL.w, v[1] / WALL.h); }
+  };
+  for (const { x0, y0, x1, y1, d } of frameBoxes()) {
+    quad([x0, y0, d], [x1, y0, d], [x1, y1, d], [x0, y1, d], [0, 0, 1]);
+    quad([x0, y1, 0], [x0, y1, d], [x1, y1, d], [x1, y1, 0], [0, 1, 0]);
+    quad([x0, y0, 0], [x1, y0, 0], [x1, y0, d], [x0, y0, d], [0, -1, 0]);
+    quad([x0, y0, 0], [x0, y0, d], [x0, y1, d], [x0, y1, 0], [-1, 0, 0]);
+    quad([x1, y0, 0], [x1, y1, 0], [x1, y1, d], [x1, y0, d], [1, 0, 0]);
+  }
+  const frameGeo = new BufferGeometry();
+  frameGeo.setAttribute('position', new Float32BufferAttribute(fp, 3));
+  frameGeo.setAttribute('normal', new Float32BufferAttribute(fn, 3));
+  frameGeo.setAttribute('uv', new Float32BufferAttribute(fu, 2));
+  const frameMesh = new Mesh(frameGeo, frameMat);
+  frameMesh.castShadow = frameMesh.receiveShadow = true;
 
   // The block behind the face: plain concrete sides and roof.
   const blockM = new MeshStandardMaterial({ color: 0x9c958a, roughness: 0.9 });
@@ -220,13 +290,13 @@ export function createFacade(renderer) {
   block.castShadow = block.receiveShadow = true;
 
   const mesh = new Group();
-  mesh.add(face, block);
+  mesh.add(face, frameMesh, block);
   return {
     mesh, material,
     dispose() {
       map.dispose(); orm.dispose(); none.dispose();
       face.geometry.dispose(); block.geometry.dispose();
-      material.dispose(); blockM.dispose();
+      material.dispose(); frameMat.dispose(); frameGeo.dispose(); blockM.dispose();
     }
   };
 }
