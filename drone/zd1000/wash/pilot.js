@@ -3,14 +3,18 @@
 import { WALL } from './layout.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const OMEGA = 4;
+// A quick spring with a hint of overshoot: it feels alive, not dragged.
+const OMEGA = 6, ZETA = 0.85;
 const CAP = 2.5;
 const DIST = { min: 1.2, max: 5, start: 2.5 };
 const KICK = { back: 0.12, omega: 6 };
 const BOB = { amp: 0.04, hz: 0.35 };
 // A small smooth vibration toward the wall while the jet runs.
 const SHAKE = { amp: 0.003, hz: 11 };
-const TILT = { k: 0.08, max: 0.2 };
+// The craft leans into its acceleration and a little into its speed.
+const TILT = { acc: 0.06, vel: 0.04, max: 0.28 };
+// A flicked release coasts on; this friction stops it in about a second.
+const FRICTION = 2.5;
 
 /**
  * A speed limit with no kink: speeds under 70% of the cap pass unchanged.
@@ -28,12 +32,14 @@ export function createPilot({ still = false } = {}) {
   const tg = { x: WALL.w / 2, y: WALL.h / 2, d: DIST.start };
   const p = { x: tg.x, y: tg.y, d: tg.d };
   const v = { x: 0, y: 0, d: 0 };
+  // The target's own coast after a flick, and the smoothed acceleration.
+  const glide = { x: 0, y: 0 }, acc = { x: 0, y: 0 };
   // The kick is a spring offset away from the wall.
   let k = 0, kv = 0;
 
   const spring = (a, dt) => {
-    const acc = OMEGA * OMEGA * (tg[a] - p[a]) - 2 * OMEGA * v[a];
-    v[a] += acc * dt;
+    const f = OMEGA * OMEGA * (tg[a] - p[a]) - 2 * ZETA * OMEGA * v[a];
+    v[a] += f * dt;
   };
 
   return {
@@ -43,6 +49,13 @@ export function createPilot({ still = false } = {}) {
       tg.y = clamp(y, 0.8, WALL.h - 0.4);
     },
     nudge(dx, dy) { this.aim(tg.x + dx, tg.y + dy); },
+    /** A flicked release: the target coasts on at this speed, in m/s. */
+    fling(vx, vy) {
+      const s = Math.hypot(vx, vy), c = s > 6 ? 6 / s : 1;
+      glide.x = vx * c; glide.y = vy * c;
+    },
+    /** A press stops the coast. */
+    hold() { glide.x = glide.y = 0; },
     setDist(m) { tg.d = clamp(m, DIST.min, DIST.max); },
     get dist() { return tg.d; },
     get target() { return { x: tg.x, y: tg.y }; },
@@ -51,14 +64,26 @@ export function createPilot({ still = false } = {}) {
     // The peak of an impulse on a damped spring is v0 / (omega * e).
     kick() { kv = KICK.back * KICK.omega * Math.E; },
     /**
-     * @returns {{ x: number, y: number, z: number, roll: number, pitch: number, speed: number, vx: number, vy: number }}
+     * @returns {{ x: number, y: number, z: number, roll: number, pitch: number, speed: number, vx: number, vy: number, ax: number, ay: number }}
      */
     step(dt, t, spraying) {
+      if (glide.x || glide.y) {
+        this.aim(tg.x + glide.x * dt, tg.y + glide.y * dt);
+        const k = Math.exp(-FRICTION * dt);
+        glide.x *= k; glide.y *= k;
+        if (Math.hypot(glide.x, glide.y) < 0.02) glide.x = glide.y = 0;
+      }
+      const ox = v.x, oy = v.y;
       spring('x', dt); spring('y', dt); spring('d', dt);
       const sp = Math.hypot(v.x, v.y);
       if (sp > 0.7 * CAP) { const c = softCap(sp, CAP) / sp; v.x *= c; v.y *= c; }
       if (Math.abs(v.d) > CAP) v.d = Math.sign(v.d) * CAP;
       p.x += v.x * dt; p.y += v.y * dt; p.d += v.d * dt;
+      if (dt > 0) {
+        const k = 1 - Math.exp(-12 * dt);
+        acc.x += ((v.x - ox) / dt - acc.x) * k;
+        acc.y += ((v.y - oy) / dt - acc.y) * k;
+      }
 
       kv += (-KICK.omega * KICK.omega * k - 2 * KICK.omega * kv) * dt;
       k += kv * dt;
@@ -70,10 +95,10 @@ export function createPilot({ still = false } = {}) {
       }
       return {
         x: p.x, y, z,
-        roll: clamp(-v.x * TILT.k, -TILT.max, TILT.max),
-        pitch: clamp(v.y * TILT.k, -TILT.max, TILT.max),
+        roll: clamp(-(acc.x * TILT.acc + v.x * TILT.vel), -TILT.max, TILT.max),
+        pitch: clamp(acc.y * TILT.acc * 0.5 + v.y * TILT.vel, -TILT.max, TILT.max),
         speed: Math.hypot(v.x, v.y),
-        vx: v.x, vy: v.y
+        vx: v.x, vy: v.y, ax: acc.x, ay: acc.y
       };
     }
   };

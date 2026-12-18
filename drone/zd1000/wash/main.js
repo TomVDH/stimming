@@ -235,7 +235,7 @@ let angle = 0, lastUV = null;
 
 /** @returns the stroke this frame, or null */
 function spray(dt, on) {
-  if (on && !spraying) pilot.kick();
+  if (on && !spraying) { pilot.kick(); if (touch) navigator.vibrate?.(8); }
   spraying = on;
   nozzle[0] = pose.x; nozzle[1] = pose.y + NOZZLE.dy; nozzle[2] = pose.z + NOZZLE.dz;
   const hit = on ? rayToWall(nozzle, ahead) : null;
@@ -284,6 +284,11 @@ const input = createInput(canvas, camera, {
     pilot.nudge(mx, my);
   },
   dist: dm => pilot.setDist(pilot.dist + dm),
+  hold: () => pilot.hold(),
+  fling: (vx, vy) => {
+    const [mx, my] = dragToWall(vx, vy, camera.fov, camera.position.z, canvas.clientHeight || 1);
+    pilot.fling(mx, my);
+  },
   wake: () => wake()
 });
 const kit = audioKit({ gain: 0.6 });
@@ -292,23 +297,33 @@ const rps = U.props.map(() => HOVER_RPS);
 const proj = new Vector3();
 function hear(dt, t) {
   proj.copy(rig.position).project(camera);
-  rotorSound.update({ rps, load: 1, dist: camera.position.distanceTo(rig.position), pan: proj.z < 1 ? proj.x : 0,
+  // The rotors work harder as the craft speeds up or brakes.
+  rotorSound.update({ rps, load: 1 + Math.min(0.8, Math.hypot(pose.ax, pose.ay) * 0.12), dist: camera.position.distanceTo(rig.position), pan: proj.z < 1 ? proj.x : 0,
     closing: 0, onboard: false, near: clamp(1 - pose.y / 3, 0, 1) }, dt, t);
 }
 
 /* ---------- camera ---------- */
 // Chase: back and to one side, looking at the wall ahead of the drone.
-const CHASE = { side: 2, up: 0.8, back: 6, lag: 3 };
+const CHASE = { side: 2, up: 0.8, back: 6 };
 const camPos = new Vector3(), camAim = new Vector3(), want = new Vector3(), wantAim = new Vector3();
 function chaseWant() {
   want.set(pose.x + CHASE.side, pose.y + CHASE.up, pose.z + CHASE.back);
   wantAim.set(pose.x, pose.y - 0.3, 0);
 }
 function snapCam() { chaseWant(); camPos.copy(want); camAim.copy(wantAim); }
+// The camera rides a soft spring and leads the drone a little, so moves glide.
+const camV = new Vector3(), aimV = new Vector3(), CAM_W = 3.2, LEAD = 0.35;
+function springTo(x, xv, goal, dt) {
+  // Critically damped: no wobble, no lag at the start.
+  const f = CAM_W * CAM_W, d = 2 * CAM_W;
+  xv.x += (f * (goal.x - x.x) - d * xv.x) * dt; xv.y += (f * (goal.y - x.y) - d * xv.y) * dt; xv.z += (f * (goal.z - x.z) - d * xv.z) * dt;
+  x.addScaledVector(xv, dt);
+}
 function updateCam(dt) {
   chaseWant();
-  const k = 1 - Math.exp(-CHASE.lag * dt);
-  camPos.lerp(want, k); camAim.lerp(wantAim, k);
+  want.x += pose.vx * LEAD; want.y += pose.vy * LEAD;
+  wantAim.x += pose.vx * LEAD; wantAim.y += pose.vy * LEAD;
+  springTo(camPos, camV, want, dt); springTo(camAim, aimV, wantAim, dt);
   camera.position.copy(camPos);
   camera.lookAt(camAim);
   sky.position.copy(camera.position);

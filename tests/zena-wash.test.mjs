@@ -284,3 +284,49 @@ test('fan sheet spans the footprint at the wall', () => {
   assert.ok(near(c[3], 4.7) && near(c[6], 5.3) && near(c[5], 0.01) && near(c[8], 0.01));
   assert.ok(near(c[0], 4.99) && near(c[9], 5.01));
 });
+
+import { frameBoxes } from '../drone/zd1000/wash/layout.js';
+
+test('frame has a mullion per bay line and none past the blank bay', () => {
+  const f = frameBoxes();
+  const vert = f.filter(b => b.y1 - b.y0 > 5);
+  assert.equal(vert.length, WALL.blank / WALL.bay + 1);
+  assert.ok(f.every(b => b.x1 <= WALL.blank + 0.05 + 1e-9 && b.d > 0 && b.d <= 0.1));
+});
+
+test('frame transoms sit on the sills', () => {
+  const hor = frameBoxes().filter(b => b.x1 - b.x0 > 5);
+  for (let y = WALL.sill + 0.5; y < WALL.h; y += WALL.floor) {
+    const s = ledgeBelow(1, y);
+    assert.ok(hor.some(b => Math.abs((b.y0 + b.y1) / 2 - s) < 1e-9), `sill ${s}`);
+  }
+});
+
+test('a flick coasts the drone on and it settles', () => {
+  const p = createPilot({ still: true });
+  run(p, 3);
+  const x0 = p.target.x;
+  p.fling(3, 0);
+  run(p, 0.5);
+  const mid = p.target.x;
+  assert.ok(mid - x0 > 0.5, `coasting: ${mid - x0}`);
+  run(p, 4);
+  const end = p.target.x;
+  run(p, 2);
+  assert.ok(Math.abs(p.target.x - end) < 1e-3, 'the coast stops');
+  assert.ok(end - x0 < 3, `friction: ${end - x0}`);
+  p.fling(3, 0);
+  p.hold();
+  const held = p.target.x;
+  run(p, 1);
+  assert.equal(p.target.x, held, 'a press holds the coast');
+});
+
+test('the drone banks into a sideways start', () => {
+  const p = createPilot({ still: true });
+  run(p, 2);
+  p.aim(p.target.x + 5, p.target.y);
+  const { pose } = run(p, 0.15);
+  assert.ok(pose.roll < -0.03, String(pose.roll));
+  assert.ok(Number.isFinite(pose.ax), 'pose carries acceleration');
+});

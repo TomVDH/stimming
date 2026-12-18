@@ -86,3 +86,21 @@ export function edgeDrift(px, py, w, h) {
   const ease = d => { const t = Math.min(1, Math.max(0, (band - d) / band)); return t * t * (3 - 2 * t); };
   return [ease(w - px) - ease(px), ease(py) - ease(h - py)];
 }
+
+/**
+ * The curtain wall's frame: aluminium caps that stand out from the glass.
+ * Mullions run full height on every bay line; transoms run along each sill and floor line.
+ * @returns {{ x0: number, y0: number, x1: number, y1: number, d: number }[]} metres; d is depth out of the wall
+ */
+export function frameBoxes() {
+  const out = [];
+  for (let x = 0; x <= WALL.blank + 1e-9; x += WALL.bay) {
+    out.push({ x0: Math.max(0, x - MUL), y0: 0, x1: Math.min(WALL.blank + MUL, x + MUL), y1: WALL.h, d: 0.07 });
+  }
+  const bar = (y) => out.push({ x0: 0, y0: y - 0.04, x1: WALL.blank, y1: y + 0.04, d: 0.06 });
+  for (let k = 0; k * WALL.floor < WALL.h; k++) {
+    if (k > 0) bar(k * WALL.floor);
+    if (k * WALL.floor + WALL.sill < WALL.h) bar(k * WALL.floor + WALL.sill);
+  }
+  return out;
+}

@@ -23,6 +23,8 @@ export function createInput(canvas, camera, on) {
   const held = new Set();
   // The last pointer centre: a drag moves by its change, not by re-aiming.
   let last = null;
+  // Drag speed in px/s, smoothed; a fast release flicks the drone on.
+  let fv = [0, 0], fT = 0;
   let mode = null, pinch = 0, padSpray = false, padBtn = [false, false], padLive = false;
   const v = new Vector3();
 
@@ -55,8 +57,9 @@ export function createInput(canvas, camera, on) {
     if (ptrs.size >= 2) { mode = 'move'; pinch = spread(); }
     else mode = e.button === 2 ? 'move' : 'spray';
     last = mid();
-    // The first press aims at the wall under the pointer.
-    if (ptrs.size === 1) aimAt(last[0], last[1]);
+    fv = [0, 0]; fT = performance.now();
+    // The first press stops any coast and aims at the wall under the pointer.
+    if (ptrs.size === 1) { on.hold?.(); aimAt(last[0], last[1]); }
     on.wake();
   });
   canvas.addEventListener('pointermove', e => {
@@ -70,12 +73,21 @@ export function createInput(canvas, camera, on) {
     }
     // The camera trails the drone: re-aiming each move made the target jump.
     const m = mid();
-    if (last) on.drag(m[0] - last[0], m[1] - last[1]);
+    if (last) {
+      on.drag(m[0] - last[0], m[1] - last[1]);
+      const now = performance.now(), dt = Math.max(1, now - fT) / 1000;
+      const k = Math.min(1, dt / 0.05);
+      fv = [fv[0] + ((m[0] - last[0]) / dt - fv[0]) * k, fv[1] + ((m[1] - last[1]) / dt - fv[1]) * k];
+      fT = now;
+    }
     last = m;
     on.wake();
   });
   const up = e => {
+    if (!ptrs.has(e.pointerId)) return;
     ptrs.delete(e.pointerId);
+    // A release mid-swipe flicks the drone on; a stopped finger does not.
+    if (!ptrs.size && performance.now() - fT < 60 && Math.hypot(fv[0], fv[1]) > 500) on.fling?.(fv[0], fv[1]);
     last = ptrs.size ? mid() : null;
     if (!ptrs.size) mode = null;
     on.wake();
