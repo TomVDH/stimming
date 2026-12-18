@@ -28,12 +28,13 @@
  * @property {number} [kind] Which shape of a turned piece the seed picks.
  * @property {number} [draw] A balcony piece's first or second random number must be below (positive) or above (negative) this.
  * @property {boolean} [up] The view looks at the ceiling.
+ * @property {any} [home] A whole furnished room: its plan, as the layout module takes it.
  * @property {number} [nth] Which random number `draw` tests, from 0.
  */
 
 import { PICTURES, FRAMES } from '../shared/megacity/near/art.js';
 import { KINDS, turned } from '../shared/megacity/near/turned.js';
-import { EGGS, MAIN, OFFICE_ROW } from '../shared/megacity/near/sets.js';
+import { BEDROOM, EGGS, MAIN, OFFICE_ROW } from '../shared/megacity/near/sets.js';
 import { OFFICE_CEILINGS, TV_FRAMES } from '../shared/megacity/near/tech.js';
 import { CEILINGS, DOORS, FEATURES, PAINTS, PAPERS } from '../shared/megacity/near/surfaces.js';
 
@@ -62,16 +63,31 @@ const SHAPES = [
   [99, 'floor vase', ['Pampas grass', 'Long stems', 'Tall peonies', 'Two-tone jar']],
 ];
 
+/** One plan on many floors; only the floor's number differs. @param {string} name @param {number} use @param {number} width @param {number} depth @param {number} n @param {boolean} [open] @returns {Item[]} */
+const homes = (name, use, width, depth, n, open = false) => Array.from({ length: n }, (_, i) => ({
+  id: `home ${use} ${width} ${i}`, name: `${name}, floor ${i + 3}`, how: PAINT, seed: 17 + i * 7, use,
+  art: [0, (i * 11) % 40, 0.9, ((i * 3) % 10 + 0.5) / 10, (i * 0.37) % 1], paint: (i * 5) % 12, pattern: (i * 0.29) % 1,
+  home: { f: i + 3, col: 2, use, width, depth, pitch: 1.5, gL: [0, 0], gR: [0, 0], gF: [0, width], sills: 0, open, behind: [2, 0], wing: null, ahead: true, at0: 0, ownerAt: width / 2 },
+}));
+
 /** @type {{ key: string, name: string, items: Item[] }[]} */
 export const GROUPS = [
+  { key: 'homes', name: 'Whole rooms: one plan, many floors', items: [...homes('Bedroom', 2, 4.2, 4.2, 12), ...homes('Small bedroom', 2, 3.2, 3.4, 6), ...homes('Living room', 1, 5.4, 5.6, 9)] },
+  { key: 'bedroom', name: 'Bedroom pieces', items: sets(BOX, /** @type {[number, string, any?][]} */ ([
+    ...['Bed with a padded head', 'Platform bed', 'Black metal bed', 'Four-poster bed', 'Bed with drawers and a shelf head', 'Low slatted bed with a throw', 'Padded bed'].map((n, i) => [BEDROOM.double[i], n]),
+    ...['Single bed in wood', 'Daybed', 'White metal bed over a drawer'].map((n, i) => [BEDROOM.single[i], n]), ...['Bunk beds', 'High bed over a desk'].map((n, i) => [BEDROOM.kids[i], n]),
+    ...['Drawers and a lamp', 'Round table and a night light', 'Wall shelf and a lamp', 'Stool, books and candles', 'Pile of books and a night light', 'Cabinet, photograph and a plant'].map((n, i) => [BEDROOM.bedside[i], n]),
+    ...['Padded bench', 'Blanket chest'].map((n, i) => [BEDROOM.foot[i], n]),
+    ...['Wardrobe', 'Wardrobe with a mirror', 'Clothes rail', 'Open wardrobe', 'Sliding mirror doors'].map((n, i) => [BEDROOM.wardrobe[i], n]),
+    ...['Dressing table', 'Tall mirror and a laundry basket', 'Reading chair', 'Toy chest', 'Play tent', 'Beanbag and books', 'Rocking horse', 'Child\'s desk'].map((n, i) => [BEDROOM.wall[i], n]),
+    ...[0, 1, 2, 3, 4, 5].map(i => [BEDROOM.double[0], `Bedding ${i + 1}`, { kind: i, seed: seedAt(106, i, 6) }]),
+  ]).map(([row, name, o = {}]) => [row, name, { at: 'wall', ...o }])) },
   { key: 'main', name: 'Main furniture', items: sets(BOX, [
     // The room's number picks cloth, wood, bedding and fronts; a second and third cell show other numbers.
     [75, 'Sofa', { at: 'wall' }], [75, 'Sofa, other cloth', { at: 'wall', kind: 1, seed: 31 }], [106, 'Low sofa', { at: 'wall' }], [106, 'Low sofa, other cloth', { at: 'wall', kind: 1, seed: 47 }],
     [107, 'High-armed sofa', { at: 'wall' }], [107, 'High-armed sofa, other cloth', { at: 'wall', kind: 1, seed: 58 }],
     [84, 'Armchair', { at: 'wall' }], [84, 'Armchair, other cloth', { at: 'wall', kind: 1, seed: 47 }], [108, 'Armchair in a wood frame', { at: 'wall' }], [108, 'Armchair in a wood frame, other cloth', { at: 'wall', kind: 1, seed: 31 }],
     [76, 'Low table'], [110, 'Round low tables'], [110, 'Round low tables, other kind', { kind: 1, seed: 31 }],
-    [83, 'Bed and bedside lamp', { at: 'wall' }], [83, 'Bed, other bedding', { at: 'wall', kind: 1, seed: 31 }], [83, 'Bed, third bedding', { at: 'wall', kind: 1, seed: 58 }],
-    [109, 'Platform bed', { at: 'wall' }], [109, 'Platform bed, other bedding', { at: 'wall', kind: 1, seed: 47 }],
     [86, 'Dining table and four chairs'], [86, 'Dining table, other chairs', { kind: 1, seed: 31 }], [111, 'Round dining table'], [111, 'Round dining table, other kind', { kind: 1, seed: 47 }],
     [85, 'Bookcase', { at: 'back' }], [85, 'Bookcase, other shelves', { at: 'back', kind: 1, seed: 31 }],
     [79, 'Kitchen: wall units', { at: 'back' }], [80, 'Kitchen: open shelves and a hood', { at: 'back' }], [100, 'Kitchen: tall pantry', { at: 'back' }], [101, 'Kitchen: units and shelves', { at: 'back' }],
@@ -106,7 +122,7 @@ export const GROUPS = [
     [22, 'Fruit bowl', { how: TRACED, note: 'Table top' }], [97, 'Teapot and two cups', { how: TRACED, note: 'Table top' }], [98, 'Flowers in a vase', { how: TRACED, note: 'Table top' }], [23, 'Console and controllers', { note: 'Table top' }],
     [24, 'Low dresser, round mirror', { how: TRACED, at: 'wall', note: 'Bedside' }], [25, 'Tall chest, arched mirror', { how: TRACED, at: 'wall', note: 'Bedside' }],
     [26, 'Cot', { at: 'wall', note: 'Bedside' }], [27, 'Record player', { at: 'wall', note: 'Bedside' }], [28, 'Red trunk', { at: 'wall', note: 'Bedside' }],
-    [29, 'Desk with a screen', { at: 'wall', note: 'Bedside' }], [30, 'Low bookcase', { at: 'wall', note: 'Bedside' }], [31, 'Plant shelf', { at: 'wall', note: 'Bedside' }],
+    [29, 'Desk with a screen', { at: 'wall', note: 'Bedside' }], [30, 'Low bookcase with flowers', { at: 'wall', note: 'Bedside' }], [31, 'Plant shelf', { at: 'wall', note: 'Bedside' }],
     [90, 'Lava lamp on a side table', { how: TRACED, note: 'Either corner' }], [99, 'Floor vase', { how: TRACED, note: 'Either corner' }],
   ]) },
   { key: 'kitchens', name: 'Kitchens, other rooms', items: Array.from({ length: 16 }, (_, i) => ({ id: `kitchen ${i}`, name: `Room ${21 + i * 7}`, how: PAINT, row: [79, 80, 100, 101, 81, 82, 93, 104][i % 8], at: /** @type {'back' | 'left' | 'right'} */ (i % 8 === 6 ? 'left' : i % 8 === 7 ? 'right' : 'back'), kind: i, seed: 21 + i * 7 })) },

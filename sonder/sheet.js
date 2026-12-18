@@ -7,7 +7,7 @@ import {
 } from 'three';
 import { ROOM_FS, makeRoomBook, roomUniforms, setClock } from '../shared/megacity/near/rooms.js';
 import { MAIN, SETS, SET_MAX } from '../shared/megacity/near/sets.js';
-import { packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
+import { layRoom, packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
 import { MAX_LEAVES } from '../shared/megacity/near/props.js';
 import { MAX_PARTS } from '../shared/megacity/near/turned.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
@@ -211,6 +211,7 @@ void main() {
 const rec = new Float32Array(REC * 4);
 /** One item as the room's whole layout. @param {Item} it @param {any} p Its place. */
 function setRecord(it, p) {
+  if (p.lay) { packRoom(p.lay, rec, 0); R.uRec.value.forEach((v, i) => v.fromArray(rec, i * 4)); return; }
   const { W, D, H } = p, cx = W / 2, z0 = 0.12 - D, deep = D - 0.12, f = it.fix ?? 9, on = it.sill ?? [-1, 0];
   const lamp = f < 7 ? [cx, H - [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f], -deep * 0.62] : f === 11 ? [cx, 1.42, z0 + 0.3] : f === 12 ? [cx + (cx - 0.12) * 0.3, 1.85, -deep * 0.55]
     : f === 13 ? [cx, 1.45, -deep * 0.75] : f === 14 ? [cx, 1.05, -deep * 0.8] : f === 15 ? [0.54, 1.06, -D / 2 - 0.6] : f === 17 ? [cx, 1.85, z0 + 0.4] : f === 18 ? [cx, 1.5, z0 + 0.1] : f > 9 ? [cx, H - 0.4, z0 + 0.25] : [cx, H, -deep / 2];
@@ -226,6 +227,11 @@ function setRecord(it, p) {
 /** Where a room item stands, and how the eye goes round it. @param {Item} it */
 function roomPlace(it) {
   const shop = it.use === 0 || it.use === 6 || it.row === 74;
+  // A furnished room: Sonder's own layout places every piece.
+  if (it.home) {
+    const { width: W, depth: D } = it.home;
+    return { W, D: D + 0.12, H: 2.75, side: false, span: W - 0.24, use: it.use, lay: layRoom(it.home, 1, 3), at: new Vector3(W / 2, 0.95, -D * 0.5), r: Math.hypot(W, D) * 0.36, yaw: 0, swing: 0.4, el: 17 };
+  }
   // A whole office floor: the ray picks its desks.
   if (it.use === 7) return { W: 11, D: 9.5, H: 2.9, side: false, span: 10.76, use: 7, set: [0, 0, 0, -1], tv: [0, 0, 0, 0], door: [0, 0, 0, 0], at: new Vector3(5.5, it.up ? 2.2 : 1.15, -4.2), r: it.up ? 1.9 : 2.1, yaw: 0, swing: 0.35, el: it.up ? -7 : 7 };
   const W = shop ? 7.5 : it.sill ? 4.5 : it.at ? 4.4 : 5, D = it.at === 'back' && it.row === 78 ? 4 : it.row === 56 ? 5 : it.sill ? 4 : 5, H = 2.65;
@@ -341,14 +347,14 @@ function draw(c) {
   up.crossVectors(right, aim);
   R.uEye.value.copy(eye); R.uAim.value.copy(aim); R.uRight.value.copy(right).multiplyScalar(TAN); R.uUp.value.copy(up).multiplyScalar(TAN);
   R.uRoom.value.set(p.W, p.D, p.H, p.use);
-  // An office floor holds seven sets; every other cell holds one.
-  roomMat.uniforms.uRmLQ.value = p.use === 7 ? 8 : 1;
+  // An office floor and a furnished room hold many sets; every other cell holds one.
+  roomMat.uniforms.uRmLQ.value = p.use === 7 || p.lay ? 8 : 1;
   setRecord(it, p);
   R.uArt.value.set(it.art?.[1] ?? 0, it.art?.[2] ?? 0.9, it.art?.[3] ?? 0.95, it.art?.[4] ?? 0.05);
   R.uPick.value.set(it.paint ?? 3, it.pattern ?? 0.1, it.door?.[2] ?? 0, it.sill?.[1] ?? it.style ?? 0);
   // Neutral light shows the colours; lamps and figures keep a warm room.
-  R.uKind.value = it.fix !== undefined || it.who !== undefined ? 1 : 2;
-  R.uSeed.value = it.kind === undefined && it.use !== 7 ? 12 : it.seed ?? 12;
+  R.uKind.value = it.fix !== undefined || it.who !== undefined || it.home ? 1 : 2;
+  R.uSeed.value = it.kind === undefined && it.use !== 7 && !it.home ? 12 : it.seed ?? 12;
   R.uPxM.value = Math.max(dist * TAN / px, 0.0008);
   renderer.render(roomScene, camera);
   return copy(c, px);

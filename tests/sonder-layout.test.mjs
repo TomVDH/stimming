@@ -79,3 +79,26 @@ test('the same room always gets the same layout, and it survives the texture', (
     lay.sill.forEach((v, i) => assert.equal(Math.floor(d[20 + (i >> 2)] / 64 ** (i % 4)) % 64, v));
   }
 });
+
+test('few bedrooms hold the same pieces, and no bedroom is bare', () => {
+  const beds = all.filter(r => r.room.use === 2), seen = new Map();
+  for (const { lay, at } of beds) {
+    const tower = at.split(' floor')[0], key = tower + lay.items.map(i => i.row).sort((a, b) => a - b).join();
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+    assert.ok(lay.items.length > 1, at);
+  }
+  const twins = [...seen.values()].reduce((a, n) => a + (n > 1 ? n : 0), 0);
+  assert.ok(twins < beds.length * 0.05, `${twins} of ${beds.length} bedrooms match another in their tower`);
+});
+
+test('a rug lies inside its room, and its number says where', () => {
+  for (const { room, lay, at } of all) {
+    const d = new Float32Array(REC * 4);
+    packRoom(lay, d, 0);
+    const code = d[REC * 4 - 1] - 1;
+    if (!lay.rug) { assert.equal(code, -1); continue; }
+    const [x, z, w, h] = [code % 128, -(Math.floor(code / 128) % 128), Math.floor(code / 16384) % 16 + 5, Math.floor(code / 262144) + 5].map(v => v / 10);
+    for (const [a, b] of [[x, lay.rug[0]], [z, lay.rug[1]], [w, lay.rug[2]], [h, lay.rug[3]]]) assert.ok(Math.abs(a - b) < 0.0501, `${at}: ${a} for ${b}`);
+    assert.ok(x - w > 0.02 && x + w < room.width - 0.02 && z + h < 0 && z - h > -room.depth - 0.06, `${at}: rug ${[x, z, w, h]}`);
+  }
+});

@@ -4,7 +4,8 @@
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
 import { kitchenSet } from './kitchen.js';
 import { SILL_SETS } from './sill.js';
-import { ARMCHAIR_SETS, BED_SETS, BOOKCASE_SET, DINING_SETS, LOW_TABLE_SETS, SOFA_SETS } from './furniture.js';
+import { ARMCHAIR_SETS, BOOKCASE_SET, DINING_SETS, LOW_TABLE_SETS, SOFA_SETS } from './furniture.js';
+import { BEDROOM_SETS, BEDSIDE_SETS, COT_SET, DOUBLE_BEDS, FOOT_SETS, KIDS_BEDS, SINGLE_BEDS, WARDROBE_SETS } from './bedroom.js';
 import { DESK_SETS, OFFICE_SETS, OFFICE_WALL, TV_SETS, TV_SOFA_SET } from './tech.js';
 import { eggBox, KINDS, packTurned, TURNED, turnedBox as T } from './turned.js';
 
@@ -16,6 +17,7 @@ export const SET_MAX = 22;
 // Materials 35 to 44 are traced inside their box: `props.js`.
 // Materials 31 to 34 are kitchen fronts: `kitchen.js`.
 // Materials 45 to 49 are small painted boxes: `sill.js`.
+// Materials 98.6 to 98.9 are bedroom pieces: `bedroom.js`.
 // Materials 97 and 98 are screens, computers and office pieces: `tech.js`.
 // Materials 90 to 95 are main furniture: `furniture.js`.
 // Materials 50 and more are turned shapes: `turned.js`.
@@ -53,11 +55,11 @@ export const SETS = [
     [-0.2, -0.17, 0.785, 1.545, -0.28, 0.48, 37], [-0.06, 0.1, 0.785, 0.85, 0.2, 0.42, 9], [-0.13, 0.13, 0.785, 1.14, -0.52, -0.26, 40]],
   [[-0.22, 0.22, 0.1, 1.12, -0.4, 0.4, 36], [-0.23, 0.23, 1.12, 1.145, -0.42, 0.42, 36], [-0.2, -0.16, 0, 0.1, -0.37, -0.33, 3], [-0.2, -0.16, 0, 0.1, 0.33, 0.37, 3], [0.16, 0.2, 0, 0.1, -0.37, -0.33, 3], [0.16, 0.2, 0, 0.1, 0.33, 0.37, 3],
     [-0.2, -0.17, 1.145, 1.745, -0.02, 0.36, 38], T('table lamp', 0, 1.145, -0.24, 0.85)],
-  [[-0.28, 0.28, 0, 0.35, -0.5, 0.5, 4], [-0.28, 0.28, 0.35, 0.85, -0.52, -0.48, 4], [-0.28, 0.28, 0.35, 0.85, 0.48, 0.52, 4], [-0.2, 0.2, 0.35, 0.43, -0.1, 0.4, 17]],
+  COT_SET,
   [[-0.2, 0.2, 0, 0.6, -0.5, 0.5, 1], [-0.18, 0.18, 0.6, 0.7, -0.22, 0.22, 3], [-0.12, 0.12, 0.7, 0.71, -0.15, 0.15, 19]],
   [[-0.2, 0.2, 0, 0.28, -0.32, 0.32, 19], [-0.21, 0.21, 0.28, 0.3, -0.33, 0.33, 3]],
   [[-0.28, 0.28, 0.72, 0.76, -0.55, 0.55, 1], [-0.26, 0.26, 0, 0.72, -0.52, -0.48, 1], [-0.26, 0.26, 0, 0.72, 0.48, 0.52, 1], [-0.02, 0.02, 0.95, 1.3, -0.28, 0.28, 97.1]],
-  [[-0.2, 0.2, 0, 0.75, -0.6, 0.6, 9]],
+  [[-0.18, 0.18, 0, 0.82, -0.6, 0.6, 94], T('flowers', 0, 0.82, -0.4, 0.8), T('fruit bowl', 0, 0.82, 0.25, 0.8)],
   [[-0.17, 0.17, 0.42, 0.45, -0.5, 0.5, 1], [-0.17, 0.17, 0.95, 0.98, -0.5, 0.5, 1], [-0.17, 0.17, 1.48, 1.51, -0.5, 0.5, 1], [-0.17, 0.17, 0, 1.9, -0.53, -0.5, 3], [-0.17, 0.17, 0, 1.9, 0.5, 0.53, 3], [-0.1, 0.1, 0.45, 0.56, -0.4, -0.2, 7], [-0.15, 0.15, 0.56, 0.82, -0.44, -0.14, 2], [-0.08, 0.08, 0.45, 0.54, 0.15, 0.31, 7], [-0.12, 0.12, 0.54, 0.74, 0.1, 0.37, 2], [-0.08, 0.08, 0.98, 1.08, -0.1, 0.06, 7], [-0.14, 0.14, 1.08, 1.38, -0.17, 0.14, 2], [-0.07, 0.07, 1.51, 1.6, -0.36, -0.22, 7], [0.02, 0.2, 1.1, 1.74, -0.42, -0.16, 2], [-0.07, 0.07, 1.51, 1.6, 0.2, 0.34, 7], [-0.14, 0.14, 1.6, 1.88, 0.14, 0.4, 2]],
   // Rare finds.
   [[-0.62, 0.62, 0.72, 0.84, -0.85, 0.85, 3], [-0.55, -0.45, 0, 0.72, -0.75, -0.65, 3], [0.45, 0.55, 0, 0.72, -0.75, -0.65, 3], [-0.05, 0.05, 0, 0.72, 0.7, 0.8, 3], [-0.5, 0.5, 0.7, 0.74, 0.85, 1.15, 4], [-0.53, -0.47, 0.84, 1.29, -0.7, 0.7, 3], [-0.2, 0.2, 0, 0.45, 1.2, 1.5, 1]],
@@ -118,7 +120,7 @@ export const SETS = [
   [[-0.85, 0.85, 0.84, 0.92, 1.72, 2.58, 32, 1], [-0.8, -0.72, 0, 0.84, 1.77, 1.85, 31, 1], [0.72, 0.8, 0, 0.84, 1.77, 1.85, 31, 1], [-0.8, -0.72, 0, 0.84, 2.45, 2.53, 31, 1], [0.72, 0.8, 0, 0.84, 2.45, 2.53, 31, 1],
     [-0.74, 0.74, 0.2, 0.23, 1.83, 2.47, 31, 1], [...T('crockery', -0.3, 0.23, 2.15), 1], [...T('bar stool', -0.48, 0, 2.9), 1], [...T('bar stool', 0.48, 0, 2.9), 1], [...T('flowers', 0.35, 0.92, 2.15, 0.9), 1]],
   // Bed, armchair, bookcase, dining table.
-  BED_SETS[0],
+  DOUBLE_BEDS[0],
   ARMCHAIR_SETS[0],
   BOOKCASE_SET,
   DINING_SETS[0],
@@ -152,13 +154,19 @@ export const SETS = [
 ];
 /** Main furniture by kind: each list holds the rows that fit the same place. `furniture.js`. */
 export const MAIN = { sofa: [75], armchair: [84], bed: [83], low: [76], dining: [86], tv: [77], desk: [87, 88] };
-for (const [k, sets] of /** @type {[keyof typeof MAIN, number[][][]][]} */ ([['sofa', SOFA_SETS], ['armchair', ARMCHAIR_SETS], ['bed', BED_SETS], ['low', LOW_TABLE_SETS], ['dining', DINING_SETS], ['tv', TV_SETS]])) {
+for (const [k, sets] of /** @type {[keyof typeof MAIN, number[][][]][]} */ ([['sofa', SOFA_SETS], ['armchair', ARMCHAIR_SETS], ['bed', DOUBLE_BEDS.slice(0, 2)], ['low', LOW_TABLE_SETS], ['dining', DINING_SETS], ['tv', TV_SETS]])) {
   for (const set of sets.slice(1)) { MAIN[k].push(SETS.length); SETS.push(set); }
 }
 for (const set of DESK_SETS.slice(2)) { MAIN.desk.push(SETS.length); SETS.push(set); }
 /** The office desks: rows 72 and 73, then one run from here. */
 export const OFFICE_ROW = SETS.length;
 SETS.push(...OFFICE_SETS.slice(2));
+/** The bedroom pieces by kind: each list holds the rows that fit the same place. `bedroom.js`. */
+export const BEDROOM = { double: [...MAIN.bed], single: /** @type {number[]} */ ([]), kids: /** @type {number[]} */ ([]), bedside: /** @type {number[]} */ ([]), foot: /** @type {number[]} */ ([]), wardrobe: /** @type {number[]} */ ([]), wall: /** @type {number[]} */ ([]) };
+for (const [k, sets] of /** @type {[keyof typeof BEDROOM, number[][][]][]} */ ([['double', DOUBLE_BEDS.slice(2)], ['single', SINGLE_BEDS], ['kids', KIDS_BEDS], ['bedside', BEDSIDE_SETS], ['foot', FOOT_SETS], ['wardrobe', WARDROBE_SETS], ['wall', BEDROOM_SETS]])) {
+  for (const set of sets) { BEDROOM[k].push(SETS.length); SETS.push(set); }
+}
+MAIN.bed = [...BEDROOM.double, ...BEDROOM.single, ...BEDROOM.kids];
 /** The rare finds a living room may hold. Each toy of the site joins as its own find. */
 export const FINDS = Array.from({ length: 33 }, (_, i) => 32 + i);
 /** The toys' own finds, by toy id. @type {Record<string, number>} */

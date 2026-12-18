@@ -10,6 +10,7 @@ import { PROPS_GLSL, MAX_LEAVES } from './props.js';
 import { makeSets, SET_MAX, SETS, SILL_ROW, OFFICE_ROW } from './sets.js';
 import { MAX_PARTS, turnedGlsl } from './turned.js';
 import { TECH_GLSL } from './tech.js';
+import { BEDROOM_GLSL } from './bedroom.js';
 import { KITCHEN_GLSL } from './kitchen.js';
 import { GADGET_GLSL, SILL_ALTS } from './sill.js';
 import { FURNITURE_GLSL } from './furniture.js';
@@ -1247,6 +1248,7 @@ vec2 rmTvUv(float seed, vec2 cell, vec2 uv) {
   return cell + clamp(o + uv * z, 0.02, 0.98) * vec2(0.25, 0.5);
 }
 ${TECH_GLSL}
+${BEDROOM_GLSL}
 // A furniture colour at q; f picks the room's fabric.
 // Books: rows of spines in many colours.
 vec3 rmBooks(vec3 q) {
@@ -1532,7 +1534,8 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       if (mf > 36.5 && (mf < 44.5 || mf > 49.5) && mf < 89.5) alb = rmPrC;
       if (mf > 96.5) {
         vec3 tb = (rmB0[hit] + rmB1[hit]) * 0.5, te = (rmB1[hit] - rmB0[hit]) * 0.5;
-        vec4 tc = mf < 97.95 ? rmTech(q, n, tb, te, mf, seed, cell) : rmOfficeKit(q, n, tb, te, mf, seed);
+        vec4 tc = mf > 98.55 ? rmBedKit(q, n, tb, te, mf, seed) : mf < 97.95 ? rmTech(q, n, tb, te, mf, seed, cell) : rmOfficeKit(q, n, tb, te, mf, seed);
+        if (mf > 98.55) rmKitG = vec3(0.0);
         alb = tc.rgb; glow = rmKitG; rmPrS = tc.a; rmPrN = n;
       } else if (mf > 95.5) {
         // An open door's leaf: its faces take the flat's door.
@@ -1608,9 +1611,8 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       alb = vec3(0.36, 0.24, 0.15) * (0.75 + 0.35 * rmHash(vec2(plank, seed)));
       // Stone tiles in the lobby and the shops.
       if (rmUse < 0.5 || rmUse > 5.5) { vec2 tl = abs(fract(q.xz / 0.8) - 0.5); alb = vec3(0.5, 0.48, 0.45) * (0.85 + 0.15 * rmHash(floor(q.xz / 0.8))) * (max(tl.x, tl.y) > 0.49 ? 0.6 : 1.0); }
-      // A rug under the middle of the room.
-      vec2 rug = abs(vec2(q.x - cx, q.z + depth * 0.5)) - vec2(hw * 0.6, depth * 0.22);
-      if (rmUse > 0.5 && rmUse < 5.5 && max(rug.x, rug.y) < 0.0) alb = mix(paint, vec3(0.5, 0.3, 0.25), 0.5) * 0.6;
+      // The layout lays the rug under the table, the seats or the bed.
+      if (rmUse > 0.5 && rmUse < 5.5) { vec4 rug = rmRug(q.xz, rmRec(${REC - 1}).w, seed); alb = mix(alb, rug.rgb, rug.a); }
       ao = rmAo(q.xz, wlo.xz, whi.xz) * touch;
     } else if (n.y < -0.5) {
       alb = vec3(0.78, 0.76, 0.72);
@@ -2143,7 +2145,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-77';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-78';
 }
 
 /**

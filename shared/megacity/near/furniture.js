@@ -26,14 +26,6 @@ export const ARMCHAIR_SETS = [
   [[0.05, 0.75, 0, 0.1, -0.36, 0.36, 3], [0, 0.8, 0.1, 0.44, -0.4, 0.4, U], [0, 0.2, 0.44, 0.92, -0.4, 0.4, U], [0.2, 0.8, 0.44, 0.6, -0.4, -0.26, U], [0.2, 0.8, 0.44, 0.6, 0.26, 0.4, U], [0.2, 0.3, 0.44, 0.7, -0.2, 0.2, BED]],
   [[0.04, 0.76, 0, 0.56, -0.4, -0.35, WOOD], [0.04, 0.76, 0, 0.56, 0.35, 0.4, WOOD], [0.06, 0.78, 0.26, 0.4, -0.35, 0.35, U], [0.04, 0.2, 0.4, 0.86, -0.35, 0.35, U], [0.2, 0.3, 0.4, 0.66, -0.22, 0.14, BED]],
 ];
-// A bed stands with its head to x = 0; a bedside table stands at +z.
-/** Beds: a frame with a tall padded headboard; a low platform with a wide board. */
-export const BED_SETS = [
-  [[0, 2.05, 0, 0.3, -0.8, 0.8, WOOD], [0.08, 2.03, 0.3, 0.5, -0.78, 0.78, 4], [0.55, 2.04, 0.5, 0.57, -0.81, 0.81, BED], [0, 0.08, 0, 1.15, -0.82, 0.82, U],
-    [0.1, 0.5, 0.5, 0.64, -0.72, -0.05, BED], [0.1, 0.5, 0.5, 0.64, 0.05, 0.72, BED], [0, 0.4, 0, 0.5, 0.85, 1.25, FRONT], T('table lamp', 0.2, 0.5, 1.05, 0.8)],
-  [[0, 2.12, 0, 0.22, -0.86, 0.86, WOOD], [0.1, 2.05, 0.22, 0.42, -0.78, 0.78, 4], [0.6, 2.06, 0.42, 0.49, -0.81, 0.81, BED], [0, 0.06, 0, 0.95, -0.86, 1.25, WOOD],
-    [0.12, 0.5, 0.42, 0.56, -0.72, -0.05, BED], [0.12, 0.5, 0.42, 0.56, 0.05, 0.72, BED], [0.06, 0.4, 0.3, 0.34, 0.86, 1.25, WOOD], T('table lamp', 0.22, 0.34, 1.06, 0.7)],
-];
 /** Low tables: a top on two ends over a shelf; a round one with a smaller beside it. */
 export const LOW_TABLE_SETS = [
   [[-0.3, 0.3, 0.36, 0.4, -0.45, 0.45, WOOD], [-0.28, 0.28, 0, 0.36, -0.43, -0.39, WOOD], [-0.28, 0.28, 0, 0.36, 0.39, 0.43, WOOD], [-0.27, 0.27, 0.1, 0.12, -0.39, 0.39, WOOD], [-0.16, 0.12, 0.12, 0.2, -0.3, 0, 48]],
@@ -118,7 +110,9 @@ vec4 rmFurnPaint(vec3 v, vec3 q, vec3 n, vec3 c, vec3 e, float m, float s) {
     // A duvet: plain white, plain colour, stripes, a check, dots, or two colours; turned back at the head.
     float bk = floor(rmPick(s, 106.0) * 6.0), hb = rmPick(s, 107.0);
     vec3 white = vec3(0.68, 0.67, 0.64), tone = rmCloth(hb, false), col = white;
-    u *= flip;
+    // A double cover is a little wider than long; a single one is longer.
+    bool headX = abs(e.x - e.z) < 0.15 * max(e.x, e.z) ? e.x < e.z : e.x > e.z;
+    u = headX ? f.x * flip : f.z; d0 = headX ? f.z : f.x; len = headX ? e.x : e.z;
     vec2 t = vec2(u, abs(n.y) > 0.5 ? d0 : f.y - e.y);
     if (bk < 1.0) col = white;
     else if (bk < 2.0) col = tone;
