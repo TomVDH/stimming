@@ -8,6 +8,7 @@ import {
 import { ROOM_FS, makeRoomBook, roomUniforms, setClock } from '../shared/megacity/near/rooms.js';
 import { SETS, SET_MAX } from '../shared/megacity/near/sets.js';
 import { packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
+import { MAX_LEAVES } from '../shared/megacity/near/props.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { rng } from '../shared/megacity/models.js';
 import { makeTv } from './tv.js';
@@ -169,7 +170,7 @@ let roomMat = null, roomsReady = false;
 const roomScene = new Scene();
 try {
   roomMat = new ShaderMaterial({
-    uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(30), uRmLS: F(6), ...R },
+    uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(30), uRmLS: F(6), uRmLP: F(MAX_LEAVES), ...R },
     vertexShader: 'varying vec2 vAt; varying vec3 vRoomP, vRoomV; varying vec2 vRoomA; void main() { vAt = position.xy; vRoomP = vRoomV = vec3(0.0); vRoomA = vec2(1.0, 0.0); gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `${patchRoom(ROOM_FS)}
 varying vec2 vAt;
@@ -231,6 +232,8 @@ function roomPlace(it) {
   const p = { W, D, H, side, span: side ? 3.2 : W - 0.24, use: it.use ?? 1, set: [0, 0, 0, -1], tv: [0, 0, 0, 0], door: [0, 0, 0, 0], at: new Vector3(cx, 1.2, zc), r: 1.4, yaw: 0, swing: 0.95, el: 14 };
   if (it.row !== undefined) {
     const at = it.at === 'wall' ? [x0, 0, zc] : [cx, 0, it.at === 'back' ? 0 : zc];
+    // A piece that stands clear of its slot's middle steps off the wall.
+    if (it.at === 'wall') at[0] += 0.02 - Math.min(0.02, ...SETS[it.row].map(b => b[0]));
     if (side) at[0] = it.at === 'left' ? x0 : x1;
     // The bookcase hangs off its side wall.
     if (it.row === 85) at[0] = cx - 0.7;

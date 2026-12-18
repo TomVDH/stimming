@@ -6,6 +6,7 @@
 import { CubeTexture, DataTexture, RGBAFormat, UnsignedByteType, FloatType, NearestFilter, LinearMipmapLinearFilter, Vector3 } from 'three';
 import { FOLK_GLSL } from './folk.js';
 import { ART_GLSL, artU, drawArt } from './art.js';
+import { PROPS_GLSL, MAX_LEAVES } from './props.js';
 import { makeSets, SET_MAX } from './sets.js';
 import { makeLayouts, layRoom, MAX_BOXES, MAX_BALLS, MAX_ITEMS, REC, REC_ROW } from './layout.js';
 
@@ -269,6 +270,8 @@ uniform vec3 uFunk;
 float rmFunk;
 uniform float uRoomT, uRoomSize;
 float rmHash(vec2 p) { return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }
+// A room's pick by salt. It holds still when a driver rounds its sines another way.
+float rmPick(float seed, float salt) { return fract(seed * 1.3717 + salt * 0.6180340); }
 // A room's place on the tower: neighbours sit far apart on this low-discrepancy lattice.
 float rmR2 = 0.0, rmTowerK = 0.0;
 // A choice for this room: it shifts with the room's place, so neighbours differ.
@@ -529,6 +532,8 @@ float rmSkip = 0.0;
 // One pixel in metres at the glass: a long lens keeps edges sharp.
 float rmPx;
 ${ART_GLSL}
+float rmNoise(vec2 p);
+${PROPS_GLSL}
 // The fixtures in three dimensions: the ray starts at o, measured from the lamp.
 // An upright tube of radius r: the near and the far hit; x is above y when it misses.
 vec2 rmTube(vec3 o, vec3 d, float r) {
@@ -1306,7 +1311,6 @@ vec4 rmLittle(vec2 q, float id, float h, inout vec3 glow) {
   }
   return a;
 }
-float rmNoise(vec2 p);
 // Things that stay lit at night, in a dark room too. They bring their own light.
 // id: 0 a plant shelf under grow light, 1 an aquarium, 2 a lava lamp, 3 a moon lamp.
 vec4 rmGlows(vec2 q, float id, float h, inout vec3 glow) {
@@ -1469,8 +1473,11 @@ float rmContact(vec3 q, int skip) {
   float ao = 1.0;
   for (int i = 0; i < uRmLNB; i++) {
     if (i >= rmNB) break;
-    if (i == skip) continue;
+    // A mirror is no box, so it casts no boxed shade.
+    if (i == skip || rmBM[i] > 36.5 && rmBM[i] < 39.5) continue;
     vec3 c = (rmB0[i] + rmB1[i]) * 0.5, e = (rmB1[i] - rmB0[i]) * 0.5;
+    // Of a plant, only the pot shades the floor.
+    if (rmBM[i] > 39.5) { c.y = rmB0[i].y + 0.14; e = vec3(min(0.46 * e.x, 0.17), 0.14, min(0.46 * e.z, 0.17)); }
     float dd = length(max(abs(q - c) - e, 0.0));
     // A thin thing casts less shade than a broad one.
     float big = smoothstep(0.02, 0.3, min(e.x, e.z) + e.y * 0.2);
@@ -1586,11 +1593,22 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   float tf = t, mf = -1.0;
   vec3 nf = n;
   int hit = -1;
+  // The plants the ray may meet. They wait: a leaf loop in this loop triples the compile.
+  ivec2 pa = ivec2(-1);
   for (int i = 0; i < uRmLNB; i++) {
     if (i >= rmNB || rmSkip > 0.5) break;
     vec3 ia = (rmB0[i] - p) / d, ib = (rmB1[i] - p) / d, mn = min(ia, ib), mx = max(ia, ib);
     float tn = max(max(mn.x, mn.y), mn.z), tm = min(min(mx.x, mx.y), mx.z);
     if (tm > tn && tn > 0.0 && tn < tf) {
+      if (rmBM[i] > 36.5) {
+        // A traced piece: its box only says where to look.
+        if (rmBM[i] < 39.5) {
+          float tp = rmMirror(p, d, (rmB0[i] + rmB1[i]) * 0.5, (rmB1[i] - rmB0[i]) * 0.5, rmBM[i], seed);
+          if (tp > 0.0 && tp < tf) { tf = tp; mf = rmBM[i]; hit = i; nf = rmPrN; }
+        } else if (pa.y < 0) pa.y = i;
+        else if (pa.x < 0) pa.x = i;
+        continue;
+      }
       tf = tn; mf = rmBM[i]; hit = i;
       nf = tn == mn.x ? vec3(-sign(d.x), 0.0, 0.0) : tn == mn.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, -sign(d.z));
     }
@@ -1603,6 +1621,11 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       float tn = -b - sqrt(disc);
       if (tn > 0.0 && tn < tf) { tf = tn; mf = rmSM[i]; hit = -1; nf = normalize(p + d * tn - rmS[i].xyz); }
     }
+  }
+  if (pa.y >= 0) {
+    vec3 was = rmPrC;
+    float tp = rmPlants(p, d, tf, pa, seed);
+    if (tp > 0.0) { tf = tp; hit = rmPrHit; mf = rmBM[hit]; nf = rmPrN; } else rmPrC = was;
   }
   // The room's fixture comes with its layout.
   float hf = rmKey(41.3), fix = 9.0;
@@ -1639,6 +1662,8 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     float touch = n.y < -0.5 && mf < -0.5 ? 1.0 : rmContact(q, mf > -0.5 ? hit : -1);
     if (mf > -0.5) {
       alb = rmFurn(mf, q, fab, seed);
+      if (mf > 34.5 && mf < 36.5) alb = rmDrawers(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed);
+      if (mf > 36.5) alb = rmPrC;
       // Low parts sit in the shade of the floor.
       ao = (0.55 + 0.45 * smoothstep(0.0, 0.3, q.y - floorY)) * touch;
       if (mf > 4.5 && mf < 5.5) {
@@ -2255,7 +2280,7 @@ const ROOM_LITE = /* glsl */`
 export const ROOM_FS_LITE = ROOM_FS.slice(0, ROOM_FS.indexOf('//#furnish')) + ROOM_LITE + ROOM_FS.slice(ROOM_FS.indexOf('//#after-room'));
 
 /** The room shader's loop bounds: the most each loop can run. They are uniforms, so no compiler unrolls the loops. */
-const ROOM_LOOPS = { uRmLQ: { value: MAX_ITEMS }, uRmLSet: { value: SET_MAX }, uRmLNB: { value: MAX_BOXES }, uRmLS: { value: MAX_BALLS } };
+const ROOM_LOOPS = { uRmLQ: { value: MAX_ITEMS }, uRmLSet: { value: SET_MAX }, uRmLNB: { value: MAX_BOXES }, uRmLS: { value: MAX_BALLS }, uRmLP: { value: MAX_LEAVES } };
 
 /**
  * Puts rooms behind a face's glass.
@@ -2291,7 +2316,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-65';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-66';
 }
 
 /**

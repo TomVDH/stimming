@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T23:30:13Z
-updated_at: 2026-12-17T23:47:23Z
+updated_at: 2026-12-18T00:10:41Z
 parent: stimming-msj1
 ---
 
@@ -18,7 +18,7 @@ Tom, 2026-12-17: reopen the contact sheet. Items are redone two at a time, shown
 - [x] Wall art: at least 25 styles, drawn pictures and toy stills
 - [x] Wall art: frame types with real depth
 - [x] The sheet shows every style and every frame
-- [ ] Tom looks at the wall art
+- [x] Tom looks at the wall art: 'Art is good' (2026-12-17)
 - [ ] Look and frame time in the tower, after Tom's yes
 
 ## Notes
@@ -27,3 +27,14 @@ Tom, 2026-12-17: reopen the contact sheet. Items are redone two at a time, shown
 - The room picks its frame and picture from its own key; the layout and the sizes of the hangs did not change.
 - The sheet was ready in 10.3 s on a new shader text (one run).
 - `npm run check` does not run in this worktree: it has no node_modules.
+
+## Objects, from 2026-12-17
+
+Tom: 'just focus on improving objects in contact sheet'.
+
+- [x] Potted plants: snake plant, monstera, fiddle leaf fig, areca palm, bird of paradise; none repeats
+- [x] Dressers: a low one with a round mirror, a tall chest with an arched one
+- [ ] Tom looks at the plants and dressers
+- [ ] Next pairs: dog, box grill and bins, flat back-wall pieces, corner and table-top boxes
+
+Cold shader on the busy machine: 31.3 s before the plants, 32.5 s with them (one run each).

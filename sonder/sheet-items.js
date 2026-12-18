@@ -31,7 +31,7 @@
 
 import { PICTURES, FRAMES } from '../shared/megacity/near/art.js';
 
-const BOX = 'Boxes and balls', CARD = 'Flat card', TURN = 'Card that turns to the eye', PAINT = 'Painted on the surface', RELIEF = 'Stands off the wall', MESH = 'Real 3D';
+const BOX = 'Boxes and balls', CARD = 'Flat card', TURN = 'Card that turns to the eye', PAINT = 'Painted on the surface', RELIEF = 'Stands off the wall', TRACED = 'True 3D shape', MESH = 'Real 3D';
 /** @param {string} how @param {[number, string, any?][]} list */
 const sets = (how, list) => list.map(([row, name, o = {}]) => ({ id: `set ${row}`, name, how, row, ...o }));
 
@@ -47,18 +47,18 @@ export const GROUPS = [
     [93, 'Kitchen, left wall, wood', { at: 'left' }], [94, 'Kitchen, left wall, white', { at: 'left' }], [95, 'Kitchen, right wall, wood', { at: 'right' }], [96, 'Kitchen, right wall, white', { at: 'right' }],
   ]) },
   { key: 'small', name: 'Corners, bedside and table tops', items: sets(BOX, [
-    [0, 'Small potted plant', { note: 'Window corner' }], [1, 'Potted plant', { note: 'Window corner' }], [2, 'Tall potted plant', { note: 'Window corner' }],
+    [0, 'Snake plant', { how: TRACED, note: 'Window corner' }], [1, 'Monstera', { how: TRACED, note: 'Window corner' }], [2, 'Fiddle leaf fig', { how: TRACED, note: 'Window corner' }],
     [3, 'Cat tree', { note: 'Window corner' }], [4, 'Pouf', { note: 'Window corner' }], [5, 'Stool with books', { note: 'Window corner' }],
     [6, 'Bar on a stand', { note: 'Window corner' }], [7, 'Red suitcase', { note: 'Window corner' }],
-    [8, 'Tall potted plant', { note: 'Back corner. The same model as set 2' }], [9, 'Tall potted plant', { note: 'Back corner. The same model as set 2' }],
+    [8, 'Areca palm', { how: TRACED, note: 'Back corner' }], [9, 'Bird of paradise', { how: TRACED, note: 'Back corner' }],
     [10, 'Floor lamp', { note: 'Back corner' }], [11, 'Guitar', { note: 'Back corner' }], [12, 'Cardboard boxes', { note: 'Back corner' }],
     [13, 'Speaker', { note: 'Back corner' }], [14, 'Coat stand', { note: 'Back corner' }], [15, 'Tall book tower', { note: 'Back corner' }],
     [16, 'Laptop', { note: 'Table top' }], [17, 'Red table lamp', { note: 'Table top' }], [18, 'Bottle and two glasses', { note: 'Table top' }],
     [19, 'Three candles', { note: 'Table top' }], [20, 'Pizza box', { note: 'Table top' }], [21, 'Books', { note: 'Table top' }],
     [22, 'Yellow ball', { note: 'Table top' }], [23, 'Console and controllers', { note: 'Table top' }],
-    [24, 'Dresser and mirror', { note: 'Bedside' }], [25, 'Dresser and mirror', { note: 'Bedside. The same model as set 24' }],
-    [26, 'Cot', { note: 'Bedside' }], [27, 'Record player', { note: 'Bedside' }], [28, 'Red trunk', { note: 'Bedside' }],
-    [29, 'Desk with a screen', { note: 'Bedside' }], [30, 'Low bookcase', { note: 'Bedside' }], [31, 'Plant shelf', { note: 'Bedside' }],
+    [24, 'Low dresser, round mirror', { how: TRACED, at: 'wall', note: 'Bedside' }], [25, 'Tall chest, arched mirror', { how: TRACED, at: 'wall', note: 'Bedside' }],
+    [26, 'Cot', { at: 'wall', note: 'Bedside' }], [27, 'Record player', { at: 'wall', note: 'Bedside' }], [28, 'Red trunk', { at: 'wall', note: 'Bedside' }],
+    [29, 'Desk with a screen', { at: 'wall', note: 'Bedside' }], [30, 'Low bookcase', { at: 'wall', note: 'Bedside' }], [31, 'Plant shelf', { at: 'wall', note: 'Bedside' }],
     [90, 'Lava lamp on a side table', { note: 'Either corner' }],
   ]) },
   { key: 'rare', name: 'Rare finds', items: [...sets(BOX, [
