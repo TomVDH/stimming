@@ -270,38 +270,46 @@ function resize() {
 new ResizeObserver(resize).observe(stageEl);
 onQuality(resize);
 
-function frame(now) {
-  if (!running) return;
-  const dt = Math.min(0.05, (now - last) / 1000);
+// One loop at a time: a stale frame from before a hide sees an old generation.
+let gen = 0, blurred = false;
+function frame(now, g) {
+  if (!running || g !== gen) return;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   const t = now / 1000;
   const inp = input.read(dt);
   pose = pilot.step(dt, t, spraying);
   place();
-  spray(dt, inp.spray);
+  // A press flies dry to its point, then the jet opens.
+  spray(dt, inp.spray && (spraying || pilot.near(0.35)));
   look(dt, t);
   updateCam(dt);
-  hear(dt, t);
+  if (!blurred) hear(dt, t);
   renderer.render(scene, camera);
   if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); }
   // Asleep: untouched for 30 s, with no dirt growing back.
   const busy = grime.update(dt) || input.busy() || spraying;
   idle = busy ? 0 : idle + dt;
   if (idle > 30) { running = false; rotorSound.stop(); return; }
-  requestAnimationFrame(frame);
+  requestAnimationFrame(n => frame(n, g));
 }
 function wake() {
   idle = 0;
   if (running || !visible) return;
   running = true;
   last = performance.now();
-  requestAnimationFrame(frame);
+  const g = ++gen;
+  requestAnimationFrame(n => frame(n, g));
 }
+function hush() { input.releaseAll(); spray(0, false); rotorSound.stop(); }
 whenVisible(stageEl, v => {
   visible = v;
   if (v) wake();
-  else { running = false; input.releaseAll(); spray(0, false); rotorSound.stop(); }
+  else { running = false; hush(); }
 });
+// A blurred window stops the jet and the sound; the loop sleeps as usual.
+addEventListener('blur', () => { blurred = true; hush(); });
+addEventListener('focus', () => { blurred = false; wake(); });
 place();
 snapCam();
 resize();

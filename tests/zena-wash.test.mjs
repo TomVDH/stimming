@@ -57,7 +57,19 @@ test('pilot clamps targets to the wall', () => {
   const p = createPilot({ still: true });
   p.aim(-5, 99);
   const { pose } = run(p, 20);
-  assert.ok(Math.abs(pose.x - 0.6) < 0.01 && Math.abs(pose.y - (WALL.h - 1)) < 0.01, `${pose.x}, ${pose.y}`);
+  // The jet must reach every edge of the wall (review, 2026-12-18).
+  assert.ok(Math.abs(pose.x - 0.3) < 0.01 && Math.abs(pose.y - (WALL.h - 0.4)) < 0.01, `${pose.x}, ${pose.y}`);
+  p.aim(99, -5);
+  const b = run(p, 20).pose;
+  assert.ok(Math.abs(b.x - (WALL.w - 0.3)) < 0.01 && Math.abs(b.y - 0.8) < 0.01, `${b.x}, ${b.y}`);
+});
+
+test('pilot says when it has reached its target', () => {
+  const p = createPilot({ still: true });
+  p.aim(5, 15);
+  assert.equal(p.near(0.3), false);
+  run(p, 8);
+  assert.equal(p.near(0.3), true);
 });
 
 test('pilot clamps distance', () => {

@@ -31,7 +31,7 @@ float initDirt(vec2 uv) {
   float col = floor(p.x / 0.22), fx = fract(p.x / 0.22);
   float on = step(0.5, gh(vec2(col, k)));
   float len = 0.8 + 1.6 * gh(vec2(col, k + 7.0));
-  float streak = on * (1.0 - smoothstep(0.0, len, below)) * smoothstep(0.0, 0.35, fx) * smoothstep(1.0, 0.65, fx);
+  float streak = on * (1.0 - smoothstep(0.0, len, below)) * smoothstep(0.0, 0.35, fx) * (1.0 - smoothstep(0.65, 1.0, fx));
   d += 0.35 * streak;
   d += 0.25 * (1.0 - smoothstep(0.0, 3.0, p.y));
   d += 0.1 * (gn(p * 1.3) - 0.5) + 0.06 * (gn(p * 7.0) - 0.5);

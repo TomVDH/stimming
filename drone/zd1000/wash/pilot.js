@@ -28,14 +28,17 @@ export function createPilot({ still = false } = {}) {
   };
 
   return {
+    // The margins let the jet reach every edge of the wall.
     aim(x, y) {
-      tg.x = clamp(x, 0.6, WALL.w - 0.6);
-      tg.y = clamp(y, 1.5, WALL.h - 1);
+      tg.x = clamp(x, 0.3, WALL.w - 0.3);
+      tg.y = clamp(y, 0.8, WALL.h - 0.4);
     },
     nudge(dx, dy) { this.aim(tg.x + dx, tg.y + dy); },
     setDist(m) { tg.d = clamp(m, DIST.min, DIST.max); },
     get dist() { return tg.d; },
     get target() { return { x: tg.x, y: tg.y }; },
+    /** True when the craft is within r metres of its target on the wall. */
+    near(r) { return Math.hypot(tg.x - p.x, tg.y - p.y) < r; },
     // The peak of an impulse on a damped spring is v0 / (omega * e).
     kick() { kv = KICK.back * KICK.omega * Math.E; },
     /**
