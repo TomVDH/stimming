@@ -11,6 +11,7 @@ import { PICKS, SETS } from './sets.js';
  * @property {number} f The floor.
  * @property {number} col The column that owns the room.
  * @property {number} use 1 living, 2 bed, 3 kitchen, 4 dining, 5 study.
+ * @property {any} [suite] The flat; rooms of one flat on a floor share it.
  * @property {number} width Wall to wall, with the 0.12 m walls.
  * @property {number} depth Glass to back wall.
  * @property {number} pitch The front's window pitch.

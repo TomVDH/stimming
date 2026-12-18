@@ -2216,8 +2216,8 @@ vec4 rmWindow(vec3 p, vec3 d, vec4 slot, vec4 grid) {
   col = mix(col, glow, cover * sheer);
   // A cat is always a dark shape.
   col = mix(col, vec3(0.004), catA);
-  // A thin mullion splits each pane.
-  float mull = 1.0 - step(abs(dx), 0.025);
+  // The frame stands in the model; the pane itself is one sheet.
+  float mull = 1.0;
   rmOpen *= mull * step(cover, 0.5) * step(catA, 0.5);
   // A hot pixel would flood the bloom: keep the light in range.
   return vec4(clamp(col * mull, 0.0, 12.0), mull);
@@ -2341,7 +2341,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-67';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-68';
 }
 
 /**
