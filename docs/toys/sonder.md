@@ -139,7 +139,7 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 | `pick.js` | 71 | Window picking |
 | `tv.js` | 53 | TV loops, armed after the first frame |
 | `street.js` | 27 | Wet street |
-| `northshore.js`, `northshore-dem.js` | 186, 7 | The North Shore mountains and the inlet, from real elevations (`tools/sonder-dem.mjs`) |
+| `northshore.js`, `northshore-dem.js` | 198, 7 | The North Shore mountains and the inlet, from real elevations (`tools/sonder-dem.mjs`) |
 | `mix.js`, `article.js` | 14, 8 | Sound mix; the article |
 <!-- /gen:files -->
 
