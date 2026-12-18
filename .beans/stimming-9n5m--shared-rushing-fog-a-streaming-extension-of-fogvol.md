@@ -5,8 +5,10 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T09:31:13Z
-updated_at: 2026-12-14T09:56:48Z
+updated_at: 2026-12-18T07:42:03Z
+parent: stimming-vqjw
 ---
+
 
 Tom's yes, 2026-12-14 (Whiteout chat). Extend shared/fogvolume.js; no new module.
 

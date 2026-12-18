@@ -5,9 +5,10 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-11-30T07:20:12Z
-updated_at: 2026-12-06T07:23:56Z
-parent: stimming-3s8z
+updated_at: 2026-12-18T07:41:58Z
+parent: stimming-vqjw
 ---
+
 
 Tom, 2026-11-30: "make this one the test bed where we finally clean up our time of day module across apps -- we are going for a full Rayleigh scattering atmosphere, sun moon position (moon also has its periods)"; "Yes, start it". Tarp wrap (stimming-w7to) is the test bed. Earlier module: shared/daytime.js (stimming-5dol, docs/plans/daytime.md).
 
