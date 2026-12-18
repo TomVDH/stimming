@@ -10,7 +10,7 @@ import { skyAt } from '../../../shared/sky.js';
 import { skyNode } from './sky.js';
 import { airframe } from '../../airframe.js';
 import { createRotorSound } from '../../sound.js';
-import { WALL, SIDE, rayToWall, dragToWall } from './layout.js';
+import { WALL, SIDE, rayToWall, dragToWall, aimDir, deadZone } from './layout.js';
 import { footprint, fanAngle, easeAngle, substeps } from './fan.js';
 import { createInput } from './input.js';
 import { createPilot } from './pilot.js';
@@ -37,12 +37,12 @@ mark('build');
 /* ---------- bar ---------- */
 const act = { reset() {} };
 const help = touch ? [
-  ['drag', 'Spray the wall; the drone follows your finger'],
+  ['hold', 'Spray where your finger is; the drone follows it'],
   ['drag', 'Two fingers: move the drone without spraying'],
   ['scroll', 'Closer to the wall or further away']
 ] : [
-  ['drag', 'Spray the wall; the drone follows the pointer'],
-  ['right-drag', 'Move the drone without spraying'],
+  ['left hold', 'Spray where the pointer is; the drone follows it'],
+  ['right hold', 'Fly to the pointer without spraying'],
   ['WASD', 'Move along the wall'],
   ['space', 'Spray where the drone is'],
   ['Q', 'Closer to the wall'],
@@ -57,7 +57,7 @@ const ui = initPage({ id: 'drone', home: location.href, signal: true, bar: {
     // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
     { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() }
   ],
-  keys: touch ? [['drag', 'spray'], ['drag', 'two fingers: move']] : [['drag', 'spray'], ['right-drag', 'move'], ['scroll', 'distance']],
+  keys: touch ? [['hold', 'spray'], ['drag', 'two fingers: move']] : [['left', 'spray'], ['right', 'fly'], ['scroll', 'distance']],
   help,
   quality: true,
   reset: () => act.reset()
@@ -266,23 +266,36 @@ let shot = null;
 const shotNozzle = [0, 0, 0], shotHit = [0, 0];
 const nozzle = [0, 0, 0], ahead = [0, 0, -1];
 let angle = 0, lastUV = null;
+// The nozzle swings this far off straight, in radians, toward the pointer.
+const CONE = 0.6;
+// The wall point the jet aims at this frame, or null for straight ahead.
+let target = null, hoverAt = null;
+const dir = [0, 0, -1], hoverDir = [0, 0, -1];
+// The jet's hit last frame, for the fan's line across its travel.
+const prevHit = [NaN, NaN];
 
 /** @returns the stroke this frame, or null */
 function spray(dt, on) {
   if (on && !spraying) { pilot.kick(); if (touch) navigator.vibrate?.(8); }
   spraying = on;
   nozzle[0] = pose.x; nozzle[1] = pose.y + NOZZLE.dy; nozzle[2] = pose.z + NOZZLE.dz;
-  const hit = on ? rayToWall(nozzle, ahead) : null;
+  const d = target ? aimDir(nozzle, target, CONE) : ahead;
+  dir[0] = d[0]; dir[1] = d[1]; dir[2] = d[2];
+  const hit = on ? rayToWall(nozzle, dir) : null;
   FU.jetOn.value = hit ? 1 : 0;
-  // Dry, the ring shows where the jet would land; it fades in once the drone settles.
-  const dry = hit || rayToWall(nozzle, ahead), aim = FU.aim.value;
-  const show = hit || !dry ? 0 : clamp(1 - pose.speed / 2, 0.25, 1);
+  // Dry, the ring shows where the jet would land: under the mouse, or ahead.
+  const hd = hoverAt ? aimDir(nozzle, hoverAt, CONE) : ahead;
+  hoverDir[0] = hd[0]; hoverDir[1] = hd[1]; hoverDir[2] = hd[2];
+  const dry = hit || rayToWall(nozzle, hoverDir), aim = FU.aim.value;
+  const show = hit || !dry ? 0 : hoverAt ? 1 : clamp(1 - pose.speed / 2, 0.25, 1);
   if (dry) aim.set(dry.x, dry.y, aim.z + (show - aim.z) * (1 - Math.exp(-8 * dt)));
-  if (!hit) { lastUV = null; shot = null; return null; }
+  if (!hit) { lastUV = null; shot = null; prevHit[0] = NaN; return null; }
   const fp = footprint(hit.t), uv = [hit.u, hit.v];
   const from = lastUV || uv;
-  // The fan follows the drone's smooth velocity, not the hit's wobble.
-  if (pose.speed > 0.05) angle = easeAngle(angle, fanAngle(angle, pose.vx, pose.vy), 1 - Math.exp(-10 * dt));
+  // The fan lies across the hit's travel; a slow ease hides the pointer's wobble.
+  const hvx = (hit.x - prevHit[0]) / Math.max(dt, 1e-3), hvy = (hit.y - prevHit[1]) / Math.max(dt, 1e-3);
+  if (Math.hypot(hvx, hvy) > 0.08) angle = easeAngle(angle, fanAngle(angle, hvx, hvy), 1 - Math.exp(-8 * dt));
+  prevHit[0] = hit.x; prevHit[1] = hit.y;
   // The stroke goes to the maps in patch UV.
   const pts = substeps(from, uv, fp.sig / WALL.w).map(([u, v]) => patch.toUV(u * WALL.w, v * WALL.h));
   const stroke = { pts, angle, fp };
@@ -314,19 +327,12 @@ act.reset = () => { grime.regrow(); water.clear(); jet.clear(); mist.clear(); si
 
 /* ---------- input and sound ---------- */
 const input = createInput(canvas, camera, {
-  // The jet lands under the pointer: the drone sits a little above it.
-  aim: (x, y) => pilot.aim(x, y - NOZZLE.dy),
   nudge: (dx, dy) => pilot.nudge(dx, dy),
   drag: (dx, dy) => {
     const [mx, my] = dragToWall(dx, dy, camera.fov, camera.position.z, canvas.clientHeight || 1);
     pilot.nudge(mx, my);
   },
   dist: dm => pilot.setDist(pilot.dist + dm),
-  hold: () => pilot.hold(),
-  fling: (vx, vy) => {
-    const [mx, my] = dragToWall(vx, vy, camera.fov, camera.position.z, canvas.clientHeight || 1);
-    pilot.fling(mx, my);
-  },
   wake: () => wake()
 });
 const kit = audioKit({ gain: 0.6 });
@@ -344,14 +350,20 @@ function hear(dt, t) {
 // Chase: back and to one side, looking at the wall ahead of the drone.
 // The view is oblique: glass mirrors most at an angle, and the rooms show their depth.
 const CHASE = { side: 3.6, up: 0.5, back: 6.2 };
+// The frame holds still while the drone works near its middle, so the pointer's spot holds still.
+// Past this many metres off centre, the frame pans after the drone.
+const ZONE = { x: 2.6, y: 1.4 };
+const frameC = { x: 0, y: 0 };
 const camPos = new Vector3(), camAim = new Vector3(), want = new Vector3(), wantAim = new Vector3();
 function chaseWant() {
-  want.set(pose.x + CHASE.side, pose.y + CHASE.up, pose.z + CHASE.back);
-  wantAim.set(pose.x, pose.y - 0.3, 0);
+  frameC.x = deadZone(frameC.x, pose.x, ZONE.x);
+  frameC.y = deadZone(frameC.y, pose.y, ZONE.y);
+  want.set(frameC.x + CHASE.side, frameC.y + CHASE.up, pose.z + CHASE.back);
+  wantAim.set(frameC.x, frameC.y - 0.3, 0);
 }
-function snapCam() { chaseWant(); camPos.copy(want); camAim.copy(wantAim); }
-// The camera rides a soft spring and leads the drone a little, so moves glide.
-const camV = new Vector3(), aimV = new Vector3(), CAM_W = 2.4, LEAD = 0.25;
+function snapCam() { frameC.x = pose.x; frameC.y = pose.y; chaseWant(); camPos.copy(want); camAim.copy(wantAim); }
+// The camera rides a soft spring, so its pans glide.
+const camV = new Vector3(), aimV = new Vector3(), CAM_W = 2.4;
 function springTo(x, xv, goal, dt) {
   // Critically damped: no wobble, no lag at the start.
   const f = CAM_W * CAM_W, d = 2 * CAM_W;
@@ -380,8 +392,6 @@ function keepOnWall() {
 }
 function updateCam(dt) {
   chaseWant();
-  want.x += pose.vx * LEAD; want.y += pose.vy * LEAD;
-  wantAim.x += pose.vx * LEAD; wantAim.y += pose.vy * LEAD;
   springTo(camPos, camV, want, dt); springTo(camAim, aimV, wantAim, dt);
   camera.position.copy(camPos);
   camera.lookAt(camAim);
@@ -428,11 +438,15 @@ function frame(now, g) {
   last = now;
   const t = now / 1000;
   const inp = input.read(dt);
+  // A held pointer steers: the drone glides to face its spot, the nozzle swings to it now.
+  target = inp.at;
+  hoverAt = inp.hover;
+  if (target) pilot.aim(target[0], target[1] - NOZZLE.dy);
   pose = pilot.step(dt, t, spraying);
   place();
   // A press flies dry to its point, then the jet opens.
   follow();
-  const wet = wash(dt, spray(dt, inp.spray && (spraying || pilot.near(0.35))));
+  const wet = wash(dt, spray(dt, inp.spray));
   look(dt, t);
   updateCam(dt);
   if (!blurred) hear(dt, t);

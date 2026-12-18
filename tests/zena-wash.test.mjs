@@ -409,3 +409,26 @@ test('the drone hovers back from the glass and eases in while it sprays', () => 
   const back = run(p, 5).pose.z;
   assert.ok(Math.abs(back - idle) < 0.1, `rests at ${back.toFixed(2)} m`);
 });
+
+import { aimDir, deadZone } from '../drone/zd1000/wash/layout.js';
+
+test('aimDir points the nozzle at the wall point inside the cone', () => {
+  const d = aimDir([10, 10, 4], [11, 9, 0], 0.7);
+  assert.ok(near(Math.hypot(...d), 1, 1e-9));
+  // The ray from the nozzle meets the wall at the point.
+  const t = -4 / d[2];
+  assert.ok(near(10 + d[0] * t, 11, 1e-9) && near(10 + d[1] * t, 9, 1e-9));
+});
+
+test('aimDir clamps a far point to the cone edge', () => {
+  const d = aimDir([10, 10, 4], [40, 10, 0], 0.7);
+  assert.ok(near(Math.acos(-d[2]), 0.7, 1e-9));
+  assert.ok(d[0] > 0 && near(d[1], 0, 1e-9));
+  assert.deepEqual(aimDir([10, 10, 4], [10, 10, 0], 0.7), [0, 0, -1]);
+});
+
+test('deadZone keeps the frame still until the drone nears its edge', () => {
+  assert.equal(deadZone(5, 6, 2), 5);
+  assert.equal(deadZone(5, 8, 2), 6);
+  assert.equal(deadZone(5, 1, 2), 3);
+});

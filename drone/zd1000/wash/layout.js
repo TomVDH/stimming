@@ -95,6 +95,25 @@ export function edgeDrift(px, py, w, h) {
 }
 
 /**
+ * The jet's unit direction from the nozzle to a wall point (z = 0).
+ * The nozzle swings at most cone radians off straight at the wall.
+ * @returns {[number, number, number]}
+ */
+export function aimDir(o, p, cone) {
+  const dx = p[0] - o[0], dy = p[1] - o[1], dz = -o[2];
+  const side = Math.hypot(dx, dy);
+  if (side < 1e-9) return [0, 0, -1];
+  const a = Math.min(Math.atan2(side, -dz), cone);
+  const s = Math.sin(a) / side;
+  return [dx * s, dy * s, -Math.cos(a)];
+}
+
+/** A frame centre that moves only when the point strays past half from it. */
+export function deadZone(frame, p, half) {
+  return p > frame + half ? p - half : p < frame - half ? p + half : frame;
+}
+
+/**
  * The curtain wall's frame for floors k0 to k1.
  * Fins stand on every bay line. A thin transom runs along each floor line.
  * A deep ledge runs along each sill: its top is the line water holds at, and it shades the spandrel below.
