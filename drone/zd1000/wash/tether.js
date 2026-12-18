@@ -2,7 +2,7 @@
 // A hanging curve that sways a little with the drone's moves. It never pulls the drone.
 import { Group, Mesh, MeshStandardMaterial, BufferGeometry, BufferAttribute } from 'three';
 
-const N = 64, SIDES = 8, R = 0.028;
+const N = 64, SIDES = 6, R = 0.014;
 // The hose hangs this far below the drone, into the haze.
 const DROP = 28;
 
@@ -38,23 +38,30 @@ export function createTether(scene) {
   const geo = new BufferGeometry();
   geo.setAttribute('position', pos);
   geo.setIndex(idx);
-  // Safety-yellow rubber hose.
-  const hose = new Mesh(geo, new MeshStandardMaterial({ color: 0xf2c200, roughness: 0.5, metalness: 0 }));
+  // A light, pale yellow line: a thin hose.
+  const hose = new Mesh(geo, new MeshStandardMaterial({ color: 0xffe27a, roughness: 0.45, metalness: 0 }));
   hose.castShadow = true;
   hose.frustumCulled = false;
   group.add(hose);
   scene.add(group);
 
   // The sway lags the drone's sideways speed.
-  let sway = 0;
+  let sway = 0, t = 0;
   return {
     /** @param {{ x: number, y: number, z: number, vx: number }} d the hose's end at the drone's belly fitting */
     update(dt, d) {
       // A loose hose: deep sag, and a slow, wide swing behind the craft.
       sway += (-0.6 * d.vx - sway) * (1 - Math.exp(-1.2 * dt));
+      t += dt;
       const b = [d.x, d.y, d.z];
       // The hose trails its swing: the low end lags the drone's moves.
       const pts = hoseCurve([d.x - 3 * sway, d.y - DROP, d.z + 1.6], b, 0, sway, N);
+      // The wind moves the line: slow waves run down it, zero at the drone.
+      for (let i = 0; i < N; i++) {
+        const s = i / (N - 1), e = Math.sin(Math.PI * s) * (0.35 + 0.65 * (1 - s));
+        pts[i][0] += e * (0.32 * Math.sin(5.1 * s - 1.3 * t) + 0.12 * Math.sin(13 * s - 2.9 * t + 1));
+        pts[i][2] += e * (0.22 * Math.sin(4.3 * s - 1.1 * t + 2) + 0.08 * Math.sin(11 * s - 2.3 * t));
+      }
       for (let i = 0; i < N; i++) {
         const p = pts[i], q = pts[Math.min(N - 1, i + 1)], o = pts[Math.max(0, i - 1)];
         // A ring square to the hose: two axes from the tangent.

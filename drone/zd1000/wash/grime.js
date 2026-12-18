@@ -7,7 +7,7 @@ import { Fn, uv, vec2, vec4, float, uniform, texture, mix, max, min, select, smo
 import { WALL } from './layout.js';
 import { createPass, fanUniforms, fanHit, setFan, mapUV } from './pass.js';
 import { dirtAt } from './nodes.js';
-import { ringP, renewed, unwrapV, ringBoxes, inRing } from './ring.js';
+import { ringP, renewed, unwrapV, inRing } from './ring.js';
 
 const { Vector2, Vector4, DataTexture, RepeatWrapping } = THREE;
 const REGROW_S = 2.4;
@@ -81,10 +81,9 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
   P.draw(init, src);
 
   let regrowT = -1, havePatch = false, patchM = 10;
-  const hiPass = (m, box) => { P.draw(m, hiDst, box); P.draw(copyHi, hiSrc, box); };
-  const loPass = (m, box) => { P.draw(m, dst, box); P.draw(copyLo, src, box); };
+  const hiPass = m => { P.draw(m, hiDst); P.draw(copyHi, hiSrc); };
+  const loPass = m => { P.draw(m, dst); P.draw(copyLo, src); };
   const r = U.rect.value;
-  const rectBoxes = () => ringBoxes([r.x, r.y, r.z, r.w]).map(b => P.box(b, size)).filter(Boolean);
 
   return {
     texture: src.texture,
@@ -104,9 +103,7 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
       U.o.value.set(0.25 / size / (r.z - r.x), 0.25 / size / (r.w - r.y));
     },
     /** The full map under the patch takes the patch's dirt. */
-    writeBack() {
-      for (const box of rectBoxes()) loPass(backM, box);
-    },
+    writeBack() { loPass(backM); },
     /** The ring stepped: its freed rows take a fresh floor of dirt. */
     renew() { loPass(renewM); },
     /**
@@ -115,11 +112,9 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
      * @param {number} dt seconds this frame
      */
     stamp(stroke, dt) {
-      const box0 = setFan(F, stroke, patchM);
-      const box = box0 && P.box(box0, patchSize);
-      if (!box) return;
+      if (!setFan(F, stroke, patchM)) return;
       U.amt.value = stroke.fp.rate * dt / stroke.pts.length;
-      hiPass(stampM, box);
+      hiPass(stampM);
     },
     /** Thin muddy water leaves silt as it dries, at both levels. */
     deposit(waterHi, waterLo, dt) {

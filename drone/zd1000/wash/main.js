@@ -159,7 +159,7 @@ scene.add(facade.mesh);
 const city = canyon(true, MeshStandardNodeMaterial);
 scene.add(city);
 // ?dev hands the scene to the console.
-if (q.has('dev')) Object.assign(window, { wash: { scene, renderer, facade, rooms, city } });
+if (q.has('dev')) Object.assign(window, { wash: { scene, renderer, camera, get patch() { return patch; }, facade, rooms, city, get water() { return water; }, get grime() { return grime; } } });
 // ?dev&clean starts the wall clean.
 const FU = facade.U;
 // The detail patch: a 10 m square round the drone with fine maps.

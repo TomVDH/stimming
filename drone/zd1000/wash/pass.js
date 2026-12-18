@@ -1,4 +1,4 @@
-// Full-screen passes into half-float maps on WebGPU, with an optional scissor box.
+// Full-screen passes into half-float maps on WebGPU.
 import * as THREE from 'three/webgpu';
 import { Fn, float, vec2, int, uniform, uniformArray, smoothstep, exp, abs, Loop, If, Break, uv } from 'three/tsl';
 
@@ -78,12 +78,11 @@ export function createPass(renderer) {
       const x1 = Math.min(size, Math.ceil(uv[2] * size)), y1 = Math.min(size, Math.ceil(uv[3] * size));
       return x1 > x0 && y1 > y0 ? [x0, y0, x1 - x0, y1 - y0] : null;
     },
-    draw(m, target, box) {
+    // Every pass covers the whole map; each shader leaves texels outside its box as they were.
+    // A scissor box cut the passes on the wrong rows, so the box is not used.
+    draw(m, target) {
       const prev = renderer.getRenderTarget(), st = renderer.getScissorTest(), ac = renderer.autoClear;
-      // A WebGPU clear wipes the whole target, scissor or not; the quad covers every texel.
-      // WebGPU rows run top down; map v runs bottom up.
-      if (box) target.scissor.set(box[0], target.height - box[1] - box[3], box[2], box[3]);
-      renderer.setScissorTest(!!box);
+      renderer.setScissorTest(false);
       renderer.autoClear = false;
       quad.material = m;
       renderer.setRenderTarget(target);

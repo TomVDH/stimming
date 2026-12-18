@@ -11,7 +11,7 @@ import { WALL } from './layout.js';
 import { createPass, fanUniforms, fanHit, setFan, mapUV } from './pass.js';
 import { gn, wallPart, ledgeDist, row, dripAt } from './nodes.js';
 import { createRivulets } from './rivulets.js';
-import { ringY, inRing, renewed, unwrapV, ringBoxes } from './ring.js';
+import { ringY, inRing, renewed, unwrapV } from './ring.js';
 
 const { Vector2, Vector4, RepeatWrapping } = THREE;
 const MAX_RIV = 40;
@@ -157,7 +157,7 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
   let havePatch = false;
   const rect = S.rect.value;
   const hiPass = m => { P.draw(m, hiDst); P.draw(copyHi, hi); };
-  const loPass = (m, box) => { P.draw(m, loDst, box); P.draw(copyLo, lo, box); };
+  const loPass = m => { P.draw(m, loDst); P.draw(copyLo, lo); };
   const clear = () => { P.draw(zeroM, lo); P.draw(zeroM, hi); riv.heads.length = 0; S.nHeads.value = 0; };
   clear();
 
@@ -204,10 +204,8 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
       F.n.value = 0;
       loPass(loM);
       F.n.value = keep;
-      for (const b of ringBoxes([rect.x, rect.y, rect.z, rect.w])) {
-        const box = P.box(b, size);
-        if (box) loPass(backM, box);
-      }
+      // The full map under the patch takes the patch's water.
+      loPass(backM);
     },
     /** The ring stepped: its freed rows take a dry floor. */
     renew() { loPass(renewM); },

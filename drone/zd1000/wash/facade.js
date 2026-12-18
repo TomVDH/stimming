@@ -202,7 +202,7 @@ function surface(U, t = {}) {
   const ad = length(zp.sub(U.aim.xy));
   const ring = float(1).sub(smoothstep(0.006, 0.016, ad.sub(0.17).abs())).add(float(1).sub(smoothstep(0.01, 0.025, ad)));
   const aimE = vec3(0.75, 0.9, 1).mul(ring).mul(U.aim.z).mul(0.55);
-  return { color, rough, metal, coat, coatR: mix(0.24, 0.06, wfilm), wN, emissive: jetE.add(aimE), onGlass, vision, specK, zp, gFilm, wfilm, foam };
+  return { color, rough, metal, coat, coatR: mix(0.24, 0.06, wfilm), wN, emissive: jetE.add(aimE), onGlass, vision, specK, zp, gFilm, wfilm, foam, f };
 }
 
 const makeU = () => {
@@ -221,7 +221,9 @@ const makeU = () => {
     // The mirror's strength, for the look.
     mirrorK: uniform(0.85),
     // The street cube's strength: a soft backdrop, behind the rooms and the drone.
-    streetK: uniform(0.45)
+    streetK: uniform(0.45),
+    // The soft sky sheen on clean glass: it makes a washed pane shine.
+    skyK: uniform(0.75)
   };
 };
 
@@ -286,6 +288,13 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
     const keep = float(1).sub(S.gFilm.mul(0.75)).mul(float(1).sub(S.wfilm.mul(0.3)));
     glassLight = glassLight.add(env.lookup(positionWorld, R, rough).mul(coatTint).mul(fres).mul(U.streetK).mul(S.onGlass).mul(keep));
   }
+  // Clean glass mirrors a soft sky: bright above, street haze below.
+  // Each pane's tilt shifts it, so washed panes catch the light one by one.
+  const Rs = Ng.mul(Ng.dot(V).mul(2)).sub(V);
+  const skyC = mix(vec3(0.36, 0.42, 0.47), vec3(0.66, 0.78, 0.9), smoothstep(-0.2, 0.3, Rs.y));
+  // Only washed glass takes it: the first dirt never drops this low.
+  const polish = S.onGlass.mul(float(1).sub(smoothstep(0.05, 0.2, S.f)));
+  glassLight = glassLight.add(skyC.mul(fres).mul(U.skyK).mul(polish).mul(float(1).sub(S.wfilm.mul(0.3))));
   /** @type {any} */
   let refl = null;
   if (mirror) {
