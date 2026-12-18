@@ -1,14 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeVanTower } from '../shared/megacity/vancouver.js';
+import { makeVanTower, bendAt, bendSpan } from '../shared/megacity/vancouver.js';
 import { bayShape } from '../sonder/van-bay-shape.js';
 
 const shape = bayShape(), t = makeVanTower(o => o, 'bay', 11, { shape });
 
 test('bay tower: the walls close round each plan', () => {
   for (const st of shape.stacks) st.faces.forEach((f, i) => {
-    const g = st.faces[(i + 1) % st.faces.length], T = [[1, 0], [0, -1], [-1, 0], [0, 1]][f.turn];
-    assert.ok(Math.hypot(f.a[0] + T[0] * f.width - g.a[0], f.a[1] + T[1] * f.width - g.a[1]) < 0.01, `gap after wall ${i}`);
+    const g = st.faces[(i + 1) % st.faces.length];
+    const end = (w, u) => { const n = [[0, 1], [1, 0], [0, -1], [-1, 0]][w.turn], t = [[1, 0], [0, -1], [-1, 0], [0, 1]][w.turn], o = bendAt(w, u); return [w.a[0] + t[0] * u + n[0] * o, w.a[1] + t[1] * u + n[1] * o]; };
+    const p = end(f, bendSpan(f)[1]), q = end(g, bendSpan(g)[0]);
+    assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.02, `gap after wall ${i}: ${p} to ${q}`);
   });
 });
 

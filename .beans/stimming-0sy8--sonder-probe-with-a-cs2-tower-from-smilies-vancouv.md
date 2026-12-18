@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-18T00:00:58Z
+updated_at: 2026-12-18T00:23:04Z
 parent: stimming-msj1
 ---
 
@@ -53,3 +53,6 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 
 - [x] Our own tower stands round this floor plan: sonder/van-bay-shape.js makes walls, slabs and balconies from the flats, vancouver.js draws it (Tom: 'Merge, then build'); it is the hero now, `?main=model` shows the borrowed one
 - [ ] Check the bay tower close up: street, roof, doors, balconies
+
+- [x] The south front is a flat wall, one smooth turn inward, flat again; round glass at three corners and on the north bay (Tom: 'curved glass paneling', then 'a flat wall with a curved slant inwards which will continue straight again')
+- [x] Wider panes, no bar down the middle of a pane, on every near tower (Tom: 'less vertical slats in the windows')

@@ -232,7 +232,7 @@ export function makeEggs({ tower, life, book, folk, keep, rng, storage = null, f
   // Every room with a balcony or a wide window, on the tower's main faces.
   const rooms = [];
   for (const face of tower.faces) {
-    if (face.podium || face.nook || (face.lone ? !face.flat : face.width < 6)) continue;
+    if (face.podium || face.nook || face.bend || (face.lone ? !face.flat : face.width < 6)) continue;
     for (let f = 4; f < face.floors - 3; f++) for (let c = 0; c < face.cols.length;) {
       const who = owner(f, face.col0 + c); let n = 1;
       while (c + n < face.cols.length && owner(f, face.col0 + c + n) === who) n++;

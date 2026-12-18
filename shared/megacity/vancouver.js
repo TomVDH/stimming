@@ -603,8 +603,35 @@ function boxes() {
   };
 }
 
+/**
+ * A face of curved glass: how far the glass stands off the flat wall line.
+ * `bow` is the swell at the middle; `ra` and `rb` round the two ends by an eighth turn.
+ * `at` gives any other curve; `lo` starts the glass late.
+ * @param {{ width: number, bend?: { bow?: number, ra?: number, rb?: number, lo?: number, at?: (u: number) => number } }} f @param {number} u
+ */
+export function bendAt(f, u) {
+  const { bow = 0, ra = 0, rb = 0 } = f.bend ?? {}, t = u / f.width, v = f.width - u;
+  const round = (r, d) => d < r ? Math.sqrt(Math.max(0, r * r - (r - d) ** 2)) - r : 0;
+  return (f.bend?.at?.(u) ?? 0) + bow * 4 * t * (1 - t) + round(ra, u) + round(rb, v);
+}
+/** The stretch of a face that has glass: a rounded end stops where the next face takes over. */
+export const bendSpan = f => [f.bend?.lo ?? (f.bend?.ra ?? 0) * (1 - Math.SQRT1_2), f.width - (f.bend?.rb ?? 0) * (1 - Math.SQRT1_2)];
+
 // A box in a face's frame: u along it, y up, o out of it.
 function faceBox(b, f, u0, u1, y0, y1, o0, o1, at, round = 0) {
+  if (f.bend && !at) {
+    const [lo, hi] = bendSpan(f), wide = u1 - u0;
+    // A part at a rounded end moves in to where the glass stops.
+    const a = Math.min(Math.max(u0, lo), hi - Math.min(wide, 0.1)), z = Math.max(Math.min(u1, hi), a + Math.min(wide, 0.1));
+    if (u1 < lo - 0.2 || u0 > hi + 0.2 || z - a < 0.02) return;
+    const n = Math.max(1, Math.ceil((z - a) / 0.25)), mid = (o0 + o1) / 2, half = Math.abs(o1 - o0) / 2;
+    const p = u => {
+      const k = (bendAt(f, u + 0.01) - bendAt(f, u - 0.01)) / 0.02, l = Math.hypot(1, k), o = bendAt(f, u) + mid / l, s = u - mid * k / l;
+      return [f.origin.x + f.tangent.x * s + f.normal.x * o, f.origin.z + f.tangent.z * s + f.normal.z * o];
+    };
+    for (let i = 0; i < n; i++) { const q = p(a + (z - a) * i / n), r = p(a + (z - a) * (i + 1) / n); b.beam(q[0], q[1], r[0], r[1], y0, y1, half); }
+    return;
+  }
   const p = (u, o) => f.origin.clone().addScaledVector(f.tangent, u).addScaledVector(f.normal, o);
   const a = p(u0, o0), c = p(u1, o1);
   // A rounded box keeps its long edges along the face, so column joints show no groove.
@@ -1440,6 +1467,20 @@ export function surfacePatch(m, kind, y0 = 0) {
  * @param {number} seed
  * @param {{ extra?: number, terrace?: boolean }} [o] Floors to add; a furnished roof.
  */
+// Turns a face's flat glass into a curved sheet; the texture place stays on the wall line.
+function bendGlass(geo, f, h) {
+  const [lo, hi] = bendSpan(f), n = Math.max(8, Math.ceil((hi - lo) / 0.2)), pos = [], nor = [], uv = [], idx = [];
+  for (let i = 0; i <= n; i++) {
+    const u = lo + (hi - lo) * i / n, k = (bendAt(f, Math.min(hi, u + 0.01)) - bendAt(f, Math.max(lo, u - 0.01))) / (Math.min(hi, u + 0.01) - Math.max(lo, u - 0.01)), l = Math.hypot(1, k);
+    for (const y of [0, h]) { pos.push(u, y, bendAt(f, u)); nor.push(-k / l, 0, 1 / l); uv.push(u / f.width, y / h); }
+    if (i < n) idx.push(i * 2, i * 2 + 2, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 1);
+  }
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+  geo.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+  geo.setIndex(idx);
+}
+
 export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, shape = null } = {}) {
   const L = vanLayout(kind, seed, extra, shape), r = rng(seed * 13 + 1), group = new Group(), plans = vanPlans(L, seed);
   const mat = (color, o = {}) => keep(new MeshStandardMaterial({ color: new Color(color), ...o }));
@@ -1466,6 +1507,7 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
     // The glass: one plane, its frame at the face's lower left.
     const h = f.floors * f.floorH, geo = keep(new PlaneGeometry(f.width, h));
     geo.translate(f.width / 2, h / 2, 0);
+    if (f.bend) bendGlass(geo, f, h);
     const glass = mat(f.podium ? VAN_PAINT.stone : VAN_GLASS[kind] ?? VAN_PAINT.glass, f.podium ? { roughness: 0.85 } : { roughness: 0.18, metalness: 0.35 });
     const mesh = new Mesh(geo, glass);
     mesh.name = `face${fi}`;
@@ -1559,7 +1601,7 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
       for (const [a, b] of st.screens) screens.beam(a[0], a[1], b[0], b[1], y + 0.13, y + 2.3, 0.025);
       for (const { face, u0, u1 } of st.balconies) {
         const f = st.faces[face], mid = (u0 + u1) / 2;
-        balconies.push({ face: L.faces.indexOf(f), floor: fl, col: 0, n: f.cols.length, width: u1 - u0, normal: f.normal.clone(), mid, pitch: f.pitch, col0: f.col0, cols: f.cols.length, free: 0, at: f.origin.clone().addScaledVector(f.tangent, mid).addScaledVector(f.normal, 1.1).setY(y + 0.13) });
+        balconies.push({ face: L.faces.indexOf(f), floor: fl, col: 0, n: f.cols.length, width: u1 - u0, normal: f.normal.clone(), mid, pitch: f.pitch, col0: f.col0, cols: f.cols.length, free: 0, at: f.origin.clone().addScaledVector(f.tangent, mid).addScaledVector(f.normal, 1.1 + bendAt(f, mid) * 0.6).setY(y + 0.13) });
       }
       // A sliding door: two stiles, a head, a track and a pull.
       for (const { face, col: c } of st.doors) {

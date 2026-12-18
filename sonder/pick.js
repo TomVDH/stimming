@@ -18,7 +18,7 @@ export function cellAt(faces, p) {
   for (let i = 0; i < faces.length; i++) {
     const f = faces[i];
     D.subVectors(p, f.origin);
-    if (Math.abs(D.dot(f.normal)) > (f.reach ?? 0.6)) continue;
+    if (Math.abs(D.dot(f.normal)) > (f.reach ?? (f.bend ? 1.2 : 0.6))) continue;
     const u = D.dot(f.tangent), y = p.y - f.origin.y;
     if (u < 0 || u > f.width || y < 0 || y > f.floors * f.floorH) continue;
     const c = Math.floor(u / f.pitch), fl = Math.floor(y / f.floorH);
