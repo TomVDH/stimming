@@ -310,7 +310,7 @@ function chaseWant() {
 }
 function snapCam() { chaseWant(); camPos.copy(want); camAim.copy(wantAim); }
 // The camera rides a soft spring and leads the drone a little, so moves glide.
-const camV = new Vector3(), aimV = new Vector3(), CAM_W = 3.2, LEAD = 0.35;
+const camV = new Vector3(), aimV = new Vector3(), CAM_W = 2.4, LEAD = 0.25;
 function springTo(x, xv, goal, dt) {
   // Critically damped: no wobble, no lag at the start.
   const f = CAM_W * CAM_W, d = 2 * CAM_W;

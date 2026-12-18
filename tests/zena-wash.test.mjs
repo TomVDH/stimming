@@ -330,3 +330,25 @@ test('the drone banks into a sideways start', () => {
   assert.ok(pose.roll < -0.03, String(pose.roll));
   assert.ok(Number.isFinite(pose.ax), 'pose carries acceleration');
 });
+
+test('an uneven stream of drag events gives a smooth flight', () => {
+  // A steady 1.8 m/s drag whose events land 0, 1 or 2 per frame, as a real mouse does.
+  const p = createPilot({ still: true });
+  run(p, 2);
+  const dt = 1 / 60, pattern = [2, 0, 1, 2, 0, 0, 2, 1, 1, 0, 2, 1];
+  const xs = [], rolls = [];
+  for (let i = 0; i < 180; i++) {
+    for (let k = 0; k < pattern[i % pattern.length]; k++) p.nudge(1.8 * dt / 1, 0);
+    const pose = p.step(dt, i * dt, false);
+    xs.push(pose.x); rolls.push(pose.roll);
+  }
+  // Second differences of position are acceleration per frame; a jitter shows as spikes.
+  let jerk = 0, wob = 0;
+  for (let i = 60; i < 178; i++) {
+    const a0 = xs[i] - 2 * xs[i - 1] + xs[i - 2], a1 = xs[i + 1] - 2 * xs[i] + xs[i - 1];
+    jerk = Math.max(jerk, Math.abs(a1 - a0) / (dt * dt * dt));
+    wob = Math.max(wob, Math.abs(rolls[i] - rolls[i - 1]));
+  }
+  assert.ok(jerk < 25, `jerk ${jerk.toFixed(1)} m/s^3`);
+  assert.ok(wob < 0.002, `roll step ${wob.toFixed(4)} rad`);
+});

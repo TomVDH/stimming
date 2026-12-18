@@ -3,8 +3,10 @@
 import { WALL } from './layout.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-// A quick spring with a hint of overshoot: it feels alive, not dragged.
-const OMEGA = 6, ZETA = 0.85;
+// A heavy, critically damped spring: the craft moves with intent and never wobbles.
+const OMEGA = 3.6, ZETA = 1;
+// Input arrives in uneven bursts; the target glides through them first.
+const TARGET_TAU = 0.09;
 const CAP = 2.5;
 const DIST = { min: 1.2, max: 5, start: 2.5 };
 const KICK = { back: 0.12, omega: 6 };
@@ -30,6 +32,8 @@ export function softCap(s, cap) {
  */
 export function createPilot({ still = false } = {}) {
   const tg = { x: WALL.w / 2, y: WALL.h / 2, d: DIST.start };
+  // The smoothed target the spring follows.
+  const ts = { x: tg.x, y: tg.y, d: tg.d };
   const p = { x: tg.x, y: tg.y, d: tg.d };
   const v = { x: 0, y: 0, d: 0 };
   // The target's own coast after a flick, and the smoothed acceleration.
@@ -38,7 +42,7 @@ export function createPilot({ still = false } = {}) {
   let k = 0, kv = 0;
 
   const spring = (a, dt) => {
-    const f = OMEGA * OMEGA * (tg[a] - p[a]) - 2 * ZETA * OMEGA * v[a];
+    const f = OMEGA * OMEGA * (ts[a] - p[a]) - 2 * ZETA * OMEGA * v[a];
     v[a] += f * dt;
   };
 
@@ -74,13 +78,16 @@ export function createPilot({ still = false } = {}) {
         if (Math.hypot(glide.x, glide.y) < 0.02) glide.x = glide.y = 0;
       }
       const ox = v.x, oy = v.y;
+      const kt = 1 - Math.exp(-dt / TARGET_TAU);
+      ts.x += (tg.x - ts.x) * kt; ts.y += (tg.y - ts.y) * kt; ts.d += (tg.d - ts.d) * kt;
       spring('x', dt); spring('y', dt); spring('d', dt);
       const sp = Math.hypot(v.x, v.y);
       if (sp > 0.7 * CAP) { const c = softCap(sp, CAP) / sp; v.x *= c; v.y *= c; }
       if (Math.abs(v.d) > CAP) v.d = Math.sign(v.d) * CAP;
       p.x += v.x * dt; p.y += v.y * dt; p.d += v.d * dt;
       if (dt > 0) {
-        const k = 1 - Math.exp(-12 * dt);
+        // Banking reads a slow acceleration, so the craft leans, it does not twitch.
+        const k = 1 - Math.exp(-dt / 0.25);
         acc.x += ((v.x - ox) / dt - acc.x) * k;
         acc.y += ((v.y - oy) / dt - acc.y) * k;
       }
