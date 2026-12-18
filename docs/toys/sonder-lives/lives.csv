@@ -1,54 +1,54 @@
 id,batch,household,age_band,names_from,window_shows,theme,mood,a_name,a_age,b_name,b_age,c_name,c_age,light_on,light_off,a_more,b_more,c_more
-0001,1,a,young,Coast Salish or another First Nation,anything,"sport, a team or training",sad,,,-,-,-,-,,,,-,-
-0002,1,ab,mid,Ukrainian or Russian,anything,a trade or craft at work,stubborn,,,,,-,-,,,,,-
-0003,1,a,mid,Ukrainian or Russian,anything,a friendship that faded or came back,hopeful,,,-,-,-,-,,,,-,-
-0004,1,a,mid,Punjabi,anything,an illness or a test result,restless,,,-,-,-,-,,,,-,-
-0005,1,a,young,Cantonese,anything,a friendship that faded or came back,worried,,,-,-,-,-,,,,-,-
-0006,1,ac,mid,"English, Scottish or Irish Canadian",someone with a guitar,"two homes, shared custody",calm,,,-,-,,,,,,-,
-0007,1,a,young,French Canadian,someone reading,a birthday or an anniversary,worried,,,-,-,-,-,,,,-,-
-0008,1,a,young,Cantonese,anything,a neighbour in this tower,funny by accident,,,-,-,-,-,,,,-,-
-0009,1,a,mid,"German, Dutch or Nordic",anything,a secret kept from someone,tired,,,-,-,-,-,,,,-,-
-0010,1,a,mid,Brazilian,anything,a separation or divorce,stubborn,,,-,-,-,-,,,,-,-
-0011,1,ab,mid,"English, Scottish or Irish Canadian",anything,money is tight,proud,,,,,-,-,,,,,-
-0012,1,a,old,Persian,anything,making something by hand,tender,,,-,-,-,-,,,,-,-
-0013,1,a,mid,Latin American,anything,"not drinking, or another habit stopped",stubborn,,,-,-,-,-,,,,-,-
-0014,1,a,young,Hindi or Gujarati,anything,a neighbour in this tower,stubborn,,,-,-,-,-,,,,-,-
-0015,1,a,mid,French Canadian,anything,office work brought home,funny by accident,,,-,-,-,-,,,,-,-
-0016,1,ab,young,"Italian, Greek or Portuguese",anything,"papers, permits or citizenship",restless,,,,,-,-,,,,,-
-0017,1,ab,old,Brazilian,dinner for two,"a game, a screen or an online friend",tired,,,,,-,-,,,,,-
-0018,1,ab,young,Persian,anything,"living with a friend or sibling, no romance",worried,,,,,-,-,,,,,-
-0019,1,ab,young,"English, Scottish or Irish Canadian",anything,"rent, lease or eviction",relieved,,,,,-,-,,,,,-
-0020,1,a,old,Korean,anything,cooking or a family recipe,busy,,,-,-,-,-,,,,-,-
-0021,1,a,young,Mandarin,someone with a telescope,family in another time zone,busy,,,-,-,-,-,,,,-,-
-0022,1,ab,young,mixed: the household has two backgrounds,anything,a secret kept from someone,lonely,,,,,-,-,,,,,-
-0023,1,ab,young,Mandarin,anything,recovery from an injury,relieved,,,,,-,-,,,,,-
-0024,1,a,mid,"German, Dutch or Nordic",anything,"weather, mountains or the sea",relieved,,,-,-,-,-,,,,-,-
-0025,1,a,old,Latin American,anything,a language being learned or lost,stubborn,,,-,-,-,-,,,,-,-
-0026,1,a,young,Punjabi,an exercise bike,running a small business,worried,,,-,-,-,-,,,,-,-
-0027,1,abc,young,Vietnamese,anything,a trade or craft at work,lonely,,,,,,,,,,,
-0028,1,a,mid,Mandarin,anything,"weather, mountains or the sea",busy,,,-,-,-,-,,,,-,-
-0029,1,ab,old,"English, Scottish or Irish Canadian",anything,"living with a friend or sibling, no romance",tired,,,,,-,-,,,,,-
-0030,1,abc,young,Persian,anything,a new baby,tired,,,,,,,,,,,
-0031,1,abc,mid,Nigerian or Ghanaian,anything,a long marriage,lonely,,,,,,,,,,,
-0032,1,a,mid,Korean,anything,a secret kept from someone,tender,,,-,-,-,-,,,,-,-
-0033,1,ab,mid,Punjabi,anything,family in another time zone,tired,,,,,-,-,,,,,-
-0034,1,a,mid,Ukrainian or Russian,anything,care for an ageing parent,stubborn,,,-,-,-,-,,,,-,-
-0035,1,a,mid,Arabic,anything,"a game, a screen or an online friend",lonely,,,-,-,-,-,,,,-,-
-0036,1,abc,mid,Cantonese,someone doing yoga,a step-parent,restless,,,,,,,,,,,
-0037,1,a,old,Nigerian or Ghanaian,someone smoking,"waiting for a call, a letter or a person",tender,,,-,-,-,-,,,,-,-
-0038,1,abc,young,Cantonese,anything,money is tight,calm,,,,,,,,,,,
-0039,1,ab,old,Mandarin,anything,"driving, port, rail or ferry work",content,,,,,-,-,,,,,-
-0040,1,ab,mid,Cantonese,two people arguing,"restaurant, kitchen or bar work",tender,,,,,-,-,,,,,-
-0041,1,abc,mid,Brazilian,anything,a step-parent,busy,,,,,,,,,,,
-0042,1,abc,young,Punjabi,anything,a new baby,worried,,,,,,,,,,,
-0043,1,abc,mid,"Polish, Czech or Balkan",anything,"grief, this week",worried,,,,,,,,,,,
-0044,1,a,mid,Punjabi,anything,a language being learned or lost,sad,,,-,-,-,-,,,,-,-
-0045,1,ab,mid,Vietnamese,anything,a long marriage,hopeful,,,,,-,-,,,,,-
-0046,1,ab,young,Arabic,anything,"the building at night: lift, laundry, parking, fire alarm",stubborn,,,,,-,-,,,,,-
-0047,1,ac,mid,"Polish, Czech or Balkan",anything,"two homes, shared custody",tender,,,-,-,,,,,,-,
-0048,1,ac,mid,"Ethiopian, Eritrean or Somali",anything,"two homes, shared custody",busy,,,-,-,,,,,,-,
-0049,1,a,mid,"English, Scottish or Irish Canadian",a cat,retirement,hopeful,,,-,-,-,-,,,,-,-
-0050,1,a,old,Tamil or Sinhala,anything,a move in or a move out,content,,,-,-,-,-,,,,-,-
+0001,1,a,young,Coast Salish or another First Nation,anything,"sport, a team or training",sad,Tegan,27,-,-,-,-,"Knee brace drying on the shower rod, season is over.","Ice pack on the nightstand, phone face down.",Coaches bantam lacrosse on Tuesdays and still forgets his whistle.,-,-
+0002,1,ab,mid,Ukrainian or Russian,anything,a trade or craft at work,stubborn,Oleg,48,Iryna,45,-,-,Sharpening three chisels on the kitchen counter again.,Sawdust still under the fridge; both in bed early.,Refuses to buy a new belt sander while the 1994 one still turns.,Keeps a roll of masking tape in her purse for crooked hems.,-
+0003,1,a,mid,Ukrainian or Russian,anything,a friendship that faded or came back,hopeful,Nadia,44,-,-,-,-,Bought two mugs instead of one at the thrift store.,Texted her old neighbour back after three quiet weeks.,Still has the sourdough starter her sister mailed from Winnipeg.,-,-
+0004,1,a,mid,Punjabi,anything,an illness or a test result,restless,Gurpreet,51,-,-,-,-,Pacing between the kettle and the hallway thermostat.,TV left on mute for the blue light against the wall.,Has not told his brothers about the Tuesday clinic visit.,-,-
+0005,1,a,young,Cantonese,anything,a friendship that faded or came back,worried,Kaitlyn,25,-,-,-,-,Sorting old concert stubs into a shoebox by the door.,Awake at midnight checking if the read receipt changed.,Swears she does not miss the old group chat.,-,-
+0006,1,ac,mid,"English, Scottish or Irish Canadian",someone with a guitar,"two homes, shared custody",calm,Graham,42,-,-,Owen,10,Tuning the acoustic while the hallway boots dry.,Both asleep; the guitar case propped behind the door.,Still keeps the spare bike helmet by the radiator every Friday.,-,Draws maps of the neighbourhood skytrain stations in pencil.
+0007,1,a,young,French Canadian,someone reading,a birthday or an anniversary,worried,Camille,29,-,-,-,-,"Halfway through a novel, cake receipt tucked as marker.",Lamp off early; the bakery pickup slip on the counter.,Forgot her mother's birthday falls on a Monday this year.,-,-
+0008,1,a,young,Cantonese,anything,a neighbour in this tower,funny by accident,Derek,31,-,-,-,-,Rehearsing how to return a misdelivered tub of kimchi.,Out on the stairs leaving it by 404 with a sticky note.,Thought the guy on the third floor was a dentist for two years.,-,-
+0009,1,a,mid,"German, Dutch or Nordic",anything,a secret kept from someone,tired,Anja,46,-,-,-,-,Closing the laptop whenever the hallway door creaks.,Gone to the night shift at the bakery on Hastings.,Rented a storage locker in Burnaby her brother knows nothing about.,-,-
+0010,1,a,mid,Brazilian,anything,a separation or divorce,stubborn,Thiago,49,-,-,-,-,Repainting the bookshelf a slightly different white.,Smell of primer in the hall; sleeping on the sofa.,Keeps the blender because he paid for the replacement blade.,-,-
+0011,1,ab,mid,"English, Scottish or Irish Canadian",anything,money is tight,proud,Malcolm,54,Brenda,52,-,-,Dividing a tray of baked pasta into six foil tins.,Fridge humming loud; both out before seven tomorrow.,Brags that he has not bought a winter coat since 2016.,Fixes zippers for the neighbours and charges five dollars.,-
+0012,1,a,old,Persian,anything,making something by hand,tender,Parvin,74,-,-,-,-,Hemming a blue tablecloth with tiny crooked stitches.,Reading glasses folded on the spool of navy thread.,Learned to mend from her aunt before moving to North Van.,-,-
+0013,1,a,mid,Latin American,anything,"not drinking, or another habit stopped",stubborn,Mateo,41,-,-,-,-,Pouring soda water into the tall glass he used for gin.,Kitchen clean; awake counting cars on the bridge.,Walks forty blocks every Sunday just to stay out of bars.,-,-
+0014,1,a,young,Hindi or Gujarati,anything,a neighbour in this tower,stubborn,Rohan,28,-,-,-,-,Taping a polite note about the laundry lint trap again.,Washing machine still spinning in the basement below.,Knows every floor number by the sound of the elevator bell.,-,-
+0015,1,a,mid,French Canadian,anything,office work brought home,funny by accident,Benoit,45,-,-,-,-,Spreadsheet projected onto the blank kitchen wall.,Laptop closed on the oven mitt; lights out by ten.,Accidentally joined a morning call wearing a bike helmet.,-,-
+0016,1,ab,young,"Italian, Greek or Portuguese",anything,"papers, permits or citizenship",restless,Lorenzo,32,Sofia,30,-,-,Passport scans spread across every cushion on the couch.,"Folder zipped tight on the dining chair, both awake.",Checks the application portal twice before brushing his teeth.,Studies the citizenship booklet during her bus ride to Metrotown.,-
+0017,1,ab,old,Brazilian,dinner for two,"a game, a screen or an online friend",tired,Carlos,71,Lucia,68,-,-,Soup for two cooling while he finishes a chess match.,Plates stacked in the sink; the tablet still charging.,Plays three games a night with a retired baker in Lisbon.,Still writes down her grocery list on the backs of envelopes.,-
+0018,1,ab,young,Persian,anything,"living with a friend or sibling, no romance",worried,Sina,24,Darya,26,-,-,Arguing gently over whose turn it is to buy rice.,Bathroom light off; both doors shut for the night.,Wants to move out before his sister finishes her degree.,Lends him her transit card and pretends she does not notice.,-
+0019,1,ab,young,"English, Scottish or Irish Canadian",anything,"rent, lease or eviction",relieved,Hannah,29,Trevor,31,-,-,Lease signed on the table next to two cheap beers.,Both asleep before nine for the first time all month.,Kept every rent receipt in a biscuit tin since 2019.,Already measured the balcony for two tomato buckets.,-
+0020,1,a,old,Korean,anything,cooking or a family recipe,busy,Sunhee,76,-,-,-,-,Glass jars of radishes lined up along the radiator.,Kitchen floor wiped dry; asleep with the window cracked.,Will not share her broth ratio with anyone under fifty.,-,-
+0021,1,a,young,Mandarin,someone with a telescope,family in another time zone,busy,Mei,26,-,-,-,-,Adjusting the tripod before the morning call to Chengdu.,Telescope aimed at the fog; lamp clicked off at one.,Watches Jupiter from the balcony while her tea goes cold.,-,-
+0022,1,ab,young,mixed: the household has two backgrounds,anything,a secret kept from someone,lonely,Jordan,28,Priya,27,-,-,One of them eating cereal alone at eleven o'clock.,Both in bed facing opposite walls of the narrow room.,Hides a credit card statement inside an old textbook.,Wonders why he stopped talking about his sister's wedding.,-
+0023,1,ab,young,Mandarin,anything,recovery from an injury,relieved,Kevin,33,Xiao,31,-,-,Crutches finally leaned behind the recycling bin.,Heating pad rolled up; both watching the rain outside.,Walked to the corner store alone for the first time in weeks.,Still holds his elbow whenever they cross on wet pavement.,-
+0024,1,a,mid,"German, Dutch or Nordic",anything,"weather, mountains or the sea",relieved,Henrik,47,-,-,-,-,Checking the ferry wind chart one more time tonight.,Boots by the door; sleeping with the sea breeze coming in.,Keeps a tide table magnet on the side of the toaster.,-,-
+0025,1,a,old,Latin American,anything,a language being learned or lost,stubborn,Rosa,78,-,-,-,-,Copying English idioms into a ruled school notebook.,Notebook open on the table; radio left low.,Corrects the announcer on the evening news every Tuesday.,-,-
+0026,1,a,young,Punjabi,an exercise bike,running a small business,worried,Simran,30,-,-,-,-,Pedalling hard while staring at a supplier invoice.,"Bike draped with a towel; lights out, phone buzzing.",Runs a tiny embroidery shop out of the hall closet.,-,-
+0027,1,abc,young,Vietnamese,anything,a trade or craft at work,lonely,Minh,32,Linh,30,Bao,5,Cutting leather straps on a board while the house sleeps.,Work lamp out; toy truck left in the hallway.,Fixes shoe heels at a kiosk near Granville Station.,Works mornings at a clinic and misses Sunday dinners.,Likes lining up green peas by size before eating them.
+0028,1,a,mid,Mandarin,anything,"weather, mountains or the sea",busy,Wei,49,-,-,-,-,Waxing rain shells over the edge of the bathtub.,Gear hung across three chairs to dry overnight.,Has hiked every trail north of Lynn Canyon twice.,-,-
+0029,1,ab,old,"English, Scottish or Irish Canadian",anything,"living with a friend or sibling, no romance",tired,Arthur,72,Eleanor,75,-,-,Both reading different papers under one floor lamp.,Teacups rinsed; hallway nightlight left humming.,Shared this two-bedroom with his sister since she retired.,Still forgets which burner boils water the fastest.,-
+0030,1,abc,young,Persian,anything,a new baby,tired,Arash,31,Nazanin,29,Kian,11 weeks,Pacing the living room rug with a burp cloth.,All three down; the nightlight glowing pale orange.,Learned to fold a stroller with one hand in the elevator.,Hums the same folk tune at three in the morning.,Already hates the sound of the blender.
+0031,1,abc,mid,Nigerian or Ghanaian,anything,a long marriage,lonely,Chidi,46,Amaka,44,Tobi,14,Sitting at the table with cold tea after everyone left.,TV off; only the hallway router blinking green.,Still buys her favourite mangoes even when they are sour.,Takes the late shift at the pharmacy on Thursdays.,Practises bass guitar in the closet with headphones on.
+0032,1,a,mid,Korean,anything,a secret kept from someone,tender,Jiyeon,43,-,-,-,-,Wrapping a tiny brass bell in tissue paper.,Gift bag hidden on the top shelf behind the oats.,Sends money anonymously to a cousin's art school fund.,-,-
+0033,1,ab,mid,Punjabi,anything,family in another time zone,tired,Jaspreet,50,Kuldeep,48,-,-,Waiting for Amritsar to wake up before calling.,Laptop shut; both half asleep on the sofa cushions.,Answers work emails at five so his evenings stay quiet.,"Keeps two clocks on the microwave, twelve hours apart.",-
+0034,1,a,mid,Ukrainian or Russian,anything,care for an ageing parent,stubborn,Viktor,53,-,-,-,-,Sorting a week of tiny blue pills into seven slots.,Pillbox snapped shut; lying awake listening to sirens.,Refuses to hire a nurse for his father on weekdays.,-,-
+0035,1,a,mid,Arabic,anything,"a game, a screen or an online friend",lonely,Tariq,44,-,-,-,-,"Headset on, laughing softly at a joke from Cairo.",Monitor asleep; the room dark except for a charger.,Works night security and knows every pigeon on the roof.,-,-
+0036,1,abc,mid,Cantonese,someone doing yoga,a step-parent,restless,Raymond,45,Winnie,42,Chloe,13,Stretching on a mat while the laundry timer ticks.,Mat rolled by the window; dishwasher still running.,Only started yoga because his lower back hurt at work.,"Packs two lunches every morning, never mixes the notes.",Stays in her room whenever her stepdad mentions math.
+0037,1,a,old,Nigerian or Ghanaian,someone smoking,"waiting for a call, a letter or a person",tender,Bola,70,-,-,-,-,Standing by the cracked window watching the bus stop.,"Ashtray rinsed clean; lamp out, front chain latched.",Only smokes after nine when the street goes quiet.,-,-
+0038,1,abc,young,Cantonese,anything,money is tight,calm,Jason,34,Emily,32,Lucas,4,Coupon stack clipped beside a pot of plain congee.,Both parents awake budgeting; the boy asleep sideways.,Repairs old bicycles in the parking stall on weekends.,Works reception and borrows novels from the branch library.,Calls the garbage truck his morning alarm clock.
+0039,1,ab,old,Mandarin,anything,"driving, port, rail or ferry work",content,Guo,69,Yan,66,-,-,Checking the morning ferry schedule for no real reason.,Thermos washed and upside down on the drying rack.,Retired after thirty years driving the morning shuttle.,Grows mint in three chipped teacups on the sill.,-
+0040,1,ab,mid,Cantonese,two people arguing,"restaurant, kitchen or bar work",tender,Dennis,47,Fion,45,-,-,"Both loud about who forgot the garlic, then quiet.",Kitchen scrubbed; aprons hung neatly on one hook.,Worked the fry station on Main Street since he was twenty.,Always slips an extra dumpling into the late regulars' bags.,-
+0041,1,abc,mid,Brazilian,anything,a step-parent,busy,Marcelo,43,Renata,40,Pedro,12,Signing a field trip form against the fridge door.,Kitchen dark; three backpacks lined up by the mat.,Learned to braid hair from a video two winters ago.,Teaches piano on Saturdays to pay for the car lease.,Brags that his stepdad makes the best fried plantains.
+0042,1,abc,young,Punjabi,anything,a new baby,worried,Harman,29,Navjot,28,Aveer,6 weeks,Checking the baby's forehead under the hallway lamp.,Silent except for the white noise machine ticking.,Wrote down every feeding time on a taped yellow pad.,Misses drinking hot tea without rocking the crib.,Sleeps best when the vacuum is running in the hall.
+0043,1,abc,mid,"Polish, Czech or Balkan",anything,"grief, this week",worried,Marek,49,Kasia,46,Zofia,15,Sorting dark coats on the bed without speaking.,Kettle left on the stove; everyone in bed early.,Drove to the coast twice this week just to think.,Cannot remember where she put the spare car keys.,Stopped practising violin on Monday without saying why.
+0044,1,a,mid,Punjabi,anything,a language being learned or lost,sad,Manjit,52,-,-,-,-,Reading an old Punjabi newspaper very slowly aloud.,"Glasses off, paper folded flat beside the lamp.",Wishes he still spoke the way his grandmother did.,-,-
+0045,1,ab,mid,Vietnamese,anything,a long marriage,hopeful,Tuan,55,Hoa,53,-,-,Planning a weekend train trip on a crumpled map.,Shoes side by side by the door; lights off early.,Still brings her a single plum from the market.,Saves every postcard they have ever sent each other.,-
+0046,1,ab,young,Arabic,anything,"the building at night: lift, laundry, parking, fire alarm",stubborn,Omar,28,Leila,26,-,-,Refusing to take the stairs after the elevator stalled.,Holding the laundry basket down by the basement door.,Timed the elevator wait at four minutes and wrote it down.,Says the fire alarm only goes off when she makes toast.,-
+0047,1,ac,mid,"Polish, Czech or Balkan",anything,"two homes, shared custody",tender,Piotr,41,-,-,Mila,9,Packing two mismatched socks into a canvas tote.,Her room dark; his bedside lamp left on low.,Always puts an apple slice in her Sunday bag.,-,Keeps a separate toothbrush at both apartments.
+0048,1,ac,mid,"Ethiopian, Eritrean or Somali",anything,"two homes, shared custody",busy,Amina,39,-,-,Yusuf,8,Ironing a school shirt before the seven o'clock pickup.,Hallway quiet; the iron unplugged on the counter.,Works double shifts on Wednesdays so Fridays are free.,-,Hates missing the bus because he likes the front seat.
+0049,1,a,mid,"English, Scottish or Irish Canadian",a cat,retirement,hopeful,Douglas,59,-,-,-,-,Brushing the orange cat while checking pension dates.,Cat curled on the radiator; TV clicked off early.,Already signed up for a woodworking class in September.,-,-
+0050,1,a,old,Tamil or Sinhala,anything,a move in or a move out,content,Suresh,71,-,-,-,-,Taping the last kitchen box with neat brown corners.,Sitting in the armchair listening to the empty floor.,Moving closer to the park so he can walk after supper.,-,-
 0051,2,ab,mid,"English, Scottish or Irish Canadian",someone on the sofa,a trip planned or just over,worried,,,,,-,-,,,,,-
 0052,2,ab,mid,mixed: the household has two backgrounds,anything,a long marriage,tender,,,,,-,-,,,,,-
 0053,2,abc,young,Nigerian or Ghanaian,an exercise bike,a faith or its calendar,calm,,,,,,,,,,,

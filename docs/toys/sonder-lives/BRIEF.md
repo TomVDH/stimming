@@ -44,6 +44,7 @@ Each row is one household. The left columns are set; do not change them. Fill th
 ## What to avoid
 
 - The two-beat punchline: "Bought the ring. Has not asked." One in a whole batch at most.
+- One opening for most rows. Batch 1 began 36 of 50 `light_on` lines with an -ing verb ("Sorting...", "Checking..."), and many `light_off` lines with an object and "both asleep" or "lights out". At most one row in five may open either way.
 - Greeting-card wisdom, quips, whimsy, morals, and lines that comment on loneliness or the city.
 - Stock details: unopened letters, unsent messages, an empty chair, a late father's watch, one unpacked box, a phone that does not ring.
 - Round, writerly counts in every row ("eleven years", "nineteen days").
@@ -69,6 +70,7 @@ These show the level of detail. Do not reuse them.
 
 - Return CSV in the same columns and order, with the header, 50 rows per batch. Put every text cell in double quotes; write a double quote inside a cell as `""`.
 - Keep `id` and all set columns exactly as they were.
+- When a batch is back: `node tools/sonder-lives.mjs <batch.csv>` checks it, puts it in `lives.csv` and writes the toy's texts.
 - Before you return a batch, read the 50 `light_on` lines as one list. Rewrite any two with the same shape, object or opening word pattern. Within a batch, no first name appears twice.
 - Check the character limits. A line that is too long is cut off on screen.
 

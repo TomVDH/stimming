@@ -2,9 +2,9 @@
 // Sonder: names and lives beside the windows.
 // Far off, labels stand in columns beside the tower, each with a line to its window.
 // Nearer, they sit under the windows; close up, one card tells of the home in the middle.
-// A home's people come from its number and its tower's seed, never from chance.
+// A home's story comes from its number and its tower's seed, never from chance.
 import { Raycaster, Vector2, Vector3 } from 'three';
-import { NAMES, STORIES } from './lives-text.js';
+import { STORIES } from './lives-text.js';
 
 /** Metres across the picture where the close view begins and ends, and the far view. */
 const CLOSE = [14, 16], FAR = [44, 40];
@@ -27,15 +27,13 @@ const hash = (/** @type {number[]} */ ...n) => {
   for (const v of n) { a = Math.imul(a ^ (v | 0), 0x85EBCA6B); a ^= a >>> 13; a = Math.imul(a, 0xC2B2AE35); a ^= a >>> 16; }
   return (a >>> 0) / 4294967296;
 };
-const pick = (list, v) => list[Math.min(list.length - 1, Math.floor(v * list.length))];
 
 // What a figure in the window asks of the household.
-const PAIR = new Set([8, 9, 11, 15, 16, 26]), CHILD = new Set([5, 10, 31]);
-const BANDS = { young: [23, 34], mid: [37, 58], old: [69, 86] };
-/** @param {import('./lives-text.js').Story} s @param {number} use @param {number} who */
-export const fits = (s, use, who) => (!s.use || s.use.includes(use)) && (!s.see || s.see.includes(who)) && holds(s, who);
+const PAIR = new Set([8, 9, 11, 15, 16, 26]), CHILD = new Set([5, 10, 17, 31]);
 /** True when the household can have this figure. @param {import('./lives-text.js').Story} s @param {number} who */
 export const holds = (s, who) => (!PAIR.has(who) || s.home.includes('b')) && (!CHILD.has(who) || s.home.includes('c'));
+/** True when the story suits a room with this figure. @param {import('./lives-text.js').Story} s @param {number} who */
+export const fits = (s, who) => s.see ? s.see.includes(who) : holds(s, who);
 
 /**
  * @typedef {{ name: string, age: string, more: string }} Person
@@ -61,7 +59,7 @@ export function households(tower) {
   for (const flat of [...flats.values()].flatMap(floor => [...floor.values()])) {
     const main = flat.reduce((a, b) => b.room.use < a.room.use ? b : a);
     const { room, layout } = main, { f, col } = room, who = layout.who[0], h = k => hash(seed, f, col, k);
-    let fit = STORIES.map((s, i) => i).filter(i => fits(STORIES[i], room.use, who));
+    let fit = STORIES.map((s, i) => i).filter(i => fits(STORIES[i], who));
     // A story about the figure in the window comes first.
     const seen = fit.filter(i => STORIES[i].see);
     if (seen.length) fit = seen;
@@ -73,17 +71,7 @@ export function households(tower) {
     const least = Math.min(...fit.map(i => used[i]));
     const i = fit.filter(j => used[j] === least).sort((a, b) => h(a + 100) - h(b + 100))[0], s = STORIES[i];
     used[i]++;
-    const kin = pick(NAMES, h(1)), other = h(2) < 0.55 ? kin : pick(NAMES, h(3)), age = s.band === 'old' ? 'old' : 'young';
-    const [low, top] = BANDS[s.band], kid = s.home.includes('c'), lo = kid ? Math.max(low, 29) : low, hi = kid ? Math.min(top, 47) : top, first = lo + Math.floor(h(4) * (hi - lo + 1)), taken = [];
-    const people = [...s.home].map((p, k) => {
-      const list = (p === 'b' ? other : kin)[p === 'c' ? 'young' : age].filter(n => !taken.includes(n)), name = pick(list, h(10 + k));
-      taken.push(name);
-      const years = p === 'a' ? first : p === 'b' ? Math.max(lo, first + Math.floor(h(5) * 9) - 4) : 6 + Math.floor(h(6) * (s.band === 'young' ? 2 : 5));
-      return { name, age: s.age?.[p] ?? String(years), more: s.more[p] ?? '' };
-    });
-    // A line may name the others in the home: {b} is the second adult.
-    const named = Object.fromEntries([...s.home].map((p, k) => [`{${p}}`, taken[k]]));
-    for (const p of people) p.more = p.more.replace(/\{[abc]\}/g, m => named[m]);
+    const people = s.people.map(([name, age, more]) => ({ name, age, more })), taken = people.map(p => p.name);
     const names = taken.length < 3 ? taken.join(' and ') : `${taken.slice(0, -1).join(', ')} and ${taken.at(-1)}`;
     for (const o of flat) homeOf.set(f * 1024 + o.room.col, f * 1024 + col);
     homes.set(f * 1024 + col, { id: f * 1024 + col, f, col, names, people, lit: s.lit, dark: s.dark, story: i, windows: [] });
@@ -256,7 +244,7 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
     const live = labels.filter(l => !l.gone), close = mode === 'close';
     // A set fills in its first half, so each label has time to be read.
     if (live.length >= most(f) || live.length && !reduced() && t - since > STAY / 2) return false;
-    const stories = new Set(live.map(l => l.home.story)), here = new Set(labels.map(l => l.home));
+    const stories = new Set([...live.map(l => l.home.story), C.home?.story]), here = new Set(labels.map(l => l.home));
     let some = [...homes.values()].filter(h => !here.has(h) && h !== C.home && h !== C.want && !told.has(h.id) && !stories.has(h.story) && (mode !== 'far' || shines(tower, h)))
       .map(h => ({ h, p: place(tower, h, f), s: 0 })).filter(({ p }) => p && p.d > 0.45 && p.x1 - p.x0 > 8 && seen(p, f));
     if (!some.length) { told.clear(); return false; }

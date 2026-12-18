@@ -44,7 +44,7 @@ test('a flat has one household, and its story fits the main room', () => {
       const h = by.get(room.f * 1024 + room.col);
       assert.ok(room.suite, `${kind}: a room has no flat`);
       if (!h) { assert.ok(room.use > 5 || room.use < 1, `${kind}: nobody lives in a room of use ${room.use}`); continue; }
-      if (h.col === room.col) assert.ok(fits(STORIES[h.story], room.use, layout.who[0]));
+      if (h.col === room.col) assert.ok(fits(STORIES[h.story], layout.who[0]));
       const floor = flats.get(room.f) ?? flats.set(room.f, new Map()).get(room.f);
       if (floor.has(room.suite)) { assert.equal(floor.get(room.suite), h); shared++; }
       floor.set(room.suite, h);
@@ -58,8 +58,7 @@ test('a flat has one household, and its story fits the main room', () => {
 test('each story has a line for light, for dark, and for each person', () => {
   for (const s of STORIES) {
     assert.ok(s.lit && s.dark && s.lit !== s.dark);
-    assert.deepEqual(Object.keys(s.more), [...s.home]);
-    for (const line of [s.lit, s.dark, ...Object.values(s.more)]) assert.doesNotMatch(line, /[—!]/);
-    for (const line of Object.values(s.more)) for (const m of line.match(/\{.*?\}/g) ?? []) assert.ok(s.home.includes(m[1]) && m.length === 3, line);
+    assert.equal(s.people.length, s.home.length);
+    for (const line of [s.lit, s.dark, ...s.people.flat()]) { assert.ok(line && line !== '-'); assert.doesNotMatch(line, /[—!]/); }
   }
 });
