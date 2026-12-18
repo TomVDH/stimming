@@ -24,6 +24,7 @@ import { createMist } from './mist.js';
 import { envCity, canyon } from './city.js';
 import { followRing, startRing } from './ring.js';
 import { createRooms } from './interior.js';
+import { createCityEnv } from './env.js';
 
 const stageEl = document.getElementById('stage');
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -141,7 +142,14 @@ scene.add(sun, sun.target);
 /* ---------- the place ---------- */
 // The offices behind the glass: Sonder's rooms, baked after the first frame.
 const rooms = createRooms();
-const facade = createFacade(renderer, { rooms: rooms.rooms, mirror: !touch });
+// The street in a cube, drawn once: every pane mirrors it.
+const cityEnv = createCityEnv(renderer, {
+  size: touch ? 512 : 1024,
+  objects: [Object.assign(skyMesh(), { renderOrder: -1 }), canyon(true, MeshStandardNodeMaterial)],
+  environment: scene.environment, envK: scene.environmentIntensity, fogNode: scene.fogNode,
+  sun: { dir: sunDir, color: new Color(1, 0.88, 0.74), intensity: 3.2 }
+});
+const facade = createFacade(renderer, { rooms: rooms.rooms, mirror: !touch, env: cityEnv });
 scene.add(facade.mesh);
 const city = canyon(true, MeshStandardNodeMaterial);
 scene.add(city);
@@ -224,6 +232,8 @@ function look(dt, t) {
 }
 
 /* ---------- the jet and the tether ---------- */
+// Layer 1 holds what moves: the drone, the jet and the hose. The glass's planar mirror draws only it.
+const beforeJet = new Set(scene.children);
 const jet = createJet(scene, { renderer, sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), touch });
 // The mist draws in a scene of its own, at half size, as in Jet hover.
 const mistScene = new Scene();
@@ -242,6 +252,9 @@ const fitting = new Mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.12, 12), new
 fitting.position.copy(FIT).add(new Vector3(0, 0.06, 0));
 fitting.castShadow = true;
 rig.add(fitting);
+rig.traverse(o => o.layers.enable(1));
+for (const o of scene.children) if (!beforeJet.has(o)) o.traverse(c => c.layers.enable(1));
+facade.refl?.reflector.getVirtualCamera(camera).layers.set(1);
 // The jet's look this frame: null while it is off.
 let shot = null;
 const shotNozzle = [0, 0, 0], shotHit = [0, 0];

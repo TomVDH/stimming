@@ -27,7 +27,7 @@ function windows() {
 
 /**
  * The towers round the street: across it and on each side of the wall.
- * They run 120 m tall about their group's centre; move the group with the camera, a floor at a time.
+ * They run 600 m tall about their group's centre; move the group with the camera, a floor at a time.
  * @param {boolean} lit standard materials for the scene; else pre-lit for PMREM
  * @param {any} [Std] the scene's standard material class
  * @returns {Group}
@@ -39,21 +39,31 @@ export function canyon(lit, Std) {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const tones = [0xb8bcc2, 0x9aa3ad, 0x7d8894, 0xc9c4ba, 0x6b7785, 0x8e9aa6];
-  const H = 120;
+  // So tall that no top shows from a pane.
+  const H = 600;
   const block = (x0, x1, z0, z1) => {
     const w = x1 - x0, d = z1 - z0;
-    const t = tex.clone();
-    t.repeat.set(Math.max(1, Math.round(w / 3)), Math.round(H / FLOOR));
-    t.needsUpdate = true;
+    const geo = new BoxGeometry(w, H, d);
+    // One window texture serves every block: each side's uv scales to its size.
+    const uv = geo.attributes.uv, side = [d, d, 0, 0, w, w];
+    for (let i = 0; i < uv.count; i++) {
+      const f = Math.floor(i / 4);
+      uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(side[f] / 3)), uv.getY(i) * Math.round(H / FLOOR));
+    }
     const tint = new Color(tones[Math.floor(rnd() * tones.length)]);
-    const m = new Mesh(new BoxGeometry(w, H, d), lit ? new Std({ map: t, color: tint, roughness: 0.55, metalness: 0.1 }) : new MeshBasicMaterial({ map: t, color: tint }));
+    const m = new Mesh(geo, lit ? new Std({ map: tex, color: tint, roughness: 0.55, metalness: 0.1 }) : new MeshBasicMaterial({ map: tex, color: tint }));
     m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
     g.add(m);
   };
-  // Across the street: a broken row of towers, with alleys of sky between.
-  for (let x = -90; x < 120;) {
+  // Across the street: two rows with narrow alleys, so the glass finds a tower in every direction.
+  for (let x = -420; x < 520;) {
     const w = 12 + rnd() * 20, z = 26 + rnd() * 10;
-    block(x, x + w - 2 - rnd() * 6, z, z + 18);
+    block(x, x + w - 1.5 - rnd() * 2.5, z, z + 18);
+    x += w;
+  }
+  for (let x = -460; x < 560;) {
+    const w = 18 + rnd() * 24, z = 62 + rnd() * 14;
+    block(x, x + w - 3 - rnd() * 5, z, z + 30);
     x += w;
   }
   // Neighbours on the wall's own side, set back a little.

@@ -208,11 +208,12 @@ const makeU = () => {
 
 /**
  * @param {import('three/webgpu').WebGPURenderer} renderer
- * @param {{ rooms?: ((p: any, d: any) => any) | null, mirror?: boolean }} [o]
+ * @param {{ rooms?: ((p: any, d: any) => any) | null, mirror?: boolean, env?: { lookup: (p: any, r: any, rough: any) => any } | null }} [o]
  *   rooms: the light from the room behind a pane point, along a view ray into the wall.
- *   mirror: the glass mirrors the scene itself, not only the sky.
+ *   env: the street in a cube; the glass mirrors it, blurred by its dirt.
+ *   mirror: a planar mirror too, for what moves: the drone, the hose and the spray (layer 1).
  */
-export function createFacade(renderer, { rooms = null, mirror = true } = {}) {
+export function createFacade(renderer, { rooms = null, mirror = true, env = null } = {}) {
   const { ca, co } = bake();
   const aniso = renderer.getMaxAnisotropy();
   const map = new CanvasTexture(ca);
@@ -256,9 +257,17 @@ export function createFacade(renderer, { rooms = null, mirror = true } = {}) {
   // Coated glass mirrors a cool, slightly green grey.
   const coatTint = vec3(0.82, 0.92, 0.98);
   let glassLight = vec3(0);
+  if (env) {
+    // The reflected ray off the tilted pane; dirt blurs it and wet glass sharpens it.
+    const R = Ng.mul(Ng.dot(V).mul(2)).sub(V);
+    const rough = S.gFilm.mul(0.6).mul(float(1).sub(S.wfilm.mul(0.7)));
+    const keep = float(1).sub(S.gFilm.mul(0.75)).mul(float(1).sub(S.wfilm.mul(0.3)));
+    glassLight = glassLight.add(env.lookup(positionWorld, R, rough).mul(coatTint).mul(fres).mul(U.mirrorK).mul(S.onGlass).mul(keep));
+  }
   /** @type {any} */
   let refl = null;
   if (mirror) {
+    // Only layer 1 draws in it, so it holds the drone and its spray, not the street.
     refl = reflector({ resolutionScale: 0.5, bounces: false });
     // Pane tilts break the mirror into the pane-by-pane jumps of a real curtain wall.
     refl.uvNode = refl.uvNode.add(tilt.mul(vec2(-1.6, 1.6)));
