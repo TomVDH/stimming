@@ -1,8 +1,11 @@
 // Input: pointer, touch, keys and gamepad turn into aim, nudge, distance and spray.
 // Press and drag sprays; right drag or two fingers move the drone dry.
 import { Vector3 } from 'three';
+import { edgeDrift } from './layout.js';
 
 const NUDGE = 2;
+// Metres per second at the very edge.
+const EDGE = 2.2;
 const DIST_STEP = 0.25;
 const DEAD = 0.15;
 const KEYS = { KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1],
@@ -121,6 +124,12 @@ export function createInput(canvas, camera, on) {
         padLive = !!(ax || ay || padSpray || padBtn[0] || padBtn[1]);
       }
       if (dx || dy) on.nudge(dx * NUDGE * dt, dy * NUDGE * dt);
+      // One finger held near the edge glides the drone on past it.
+      if (ptrs.size === 1) {
+        const r = canvas.getBoundingClientRect(), [p] = ptrs.values();
+        const [ex, ey] = edgeDrift(p.x - r.left, p.y - r.top, r.width, r.height);
+        if (ex || ey) on.nudge(ex * EDGE * dt, ey * EDGE * dt);
+      }
       return { spray: mode === 'spray' || held.has('Space') || padSpray };
     },
     releaseAll,

@@ -234,3 +234,26 @@ test('patch recentres with hysteresis and snaps to texels', () => {
     assert.ok(Math.abs(k - Math.round(k)) < 1e-9, `${n}: ${k}`);
   }
 });
+
+import { edgeDrift } from '../drone/zd1000/wash/layout.js';
+import { softCap } from '../drone/zd1000/wash/pilot.js';
+
+test('a held pointer near an edge drifts the drone that way', () => {
+  assert.deepEqual(edgeDrift(500, 400, 1000, 800), [0, 0]);
+  const [r] = edgeDrift(1000, 400, 1000, 800);
+  assert.ok(near(r, 1), String(r));
+  const [, up] = edgeDrift(500, 0, 1000, 800);
+  assert.ok(near(up, 1), 'top edge drifts up');
+  const [l, dn] = edgeDrift(-50, 900, 1000, 800);
+  assert.ok(near(l, -1) && near(dn, -1), 'past the edge clamps');
+  const [half] = edgeDrift(1000 - 60, 400, 1000, 800);
+  assert.ok(half > 0 && half < 1, String(half));
+});
+
+test('speed eases into the cap with no kink', () => {
+  assert.equal(softCap(1, 2.5), 1);
+  assert.ok(softCap(2.4, 2.5) < 2.4);
+  assert.ok(softCap(50, 2.5) <= 2.5);
+  let prev = 0;
+  for (let s = 0; s < 6; s += 0.01) { const c = softCap(s, 2.5); assert.ok(c >= prev - 1e-12); prev = c; }
+});

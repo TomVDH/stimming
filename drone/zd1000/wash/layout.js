@@ -75,3 +75,14 @@ float ledgeDist(vec2 p) {
   float k = floor((p.y - W_SILL) / W_FLOOR);
   return k < 0.0 ? 99.0 : p.y - (k * W_FLOOR + W_SILL);
 }`;
+
+/**
+ * Drift from a pointer held near the canvas edge, in -1..1 per axis.
+ * x right, y up the wall; it eases in across a band 12% of the short side.
+ * @returns {[number, number]}
+ */
+export function edgeDrift(px, py, w, h) {
+  const band = 0.12 * Math.min(w, h);
+  const ease = d => { const t = Math.min(1, Math.max(0, (band - d) / band)); return t * t * (3 - 2 * t); };
+  return [ease(w - px) - ease(px), ease(py) - ease(h - py)];
+}

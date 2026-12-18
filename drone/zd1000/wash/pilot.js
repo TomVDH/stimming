@@ -13,6 +13,15 @@ const SHAKE = { amp: 0.003, hz: 11 };
 const TILT = { k: 0.08, max: 0.2 };
 
 /**
+ * A speed limit with no kink: speeds under 70% of the cap pass unchanged.
+ * Above that, speed bends smoothly toward the cap.
+ */
+export function softCap(s, cap) {
+  const k = 0.7 * cap;
+  return s <= k ? s : k + (cap - k) * Math.tanh((s - k) / (cap - k));
+}
+
+/**
  * @param {{ still?: boolean }} [o] still: no bob, no shake (reduced motion)
  */
 export function createPilot({ still = false } = {}) {
@@ -47,7 +56,7 @@ export function createPilot({ still = false } = {}) {
     step(dt, t, spraying) {
       spring('x', dt); spring('y', dt); spring('d', dt);
       const sp = Math.hypot(v.x, v.y);
-      if (sp > CAP) { v.x *= CAP / sp; v.y *= CAP / sp; }
+      if (sp > 0.7 * CAP) { const c = softCap(sp, CAP) / sp; v.x *= c; v.y *= c; }
       if (Math.abs(v.d) > CAP) v.d = Math.sign(v.d) * CAP;
       p.x += v.x * dt; p.y += v.y * dt; p.d += v.d * dt;
 
