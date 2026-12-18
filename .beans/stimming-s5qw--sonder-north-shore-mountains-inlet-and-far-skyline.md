@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T00:03:11Z
-updated_at: 2026-12-18T07:22:49Z
+updated_at: 2026-12-18T07:30:40Z
 parent: stimming-msj1
 ---
 
@@ -13,6 +13,6 @@ Redo Sonder's far background: North Shore mountains from open elevation data, th
 
 - [x] Mountains from DEM, night look, ski runs, house lights
 - [x] Show mountains to Tom
-- [ ] Inlet and ground
+- [x] Inlet and ground
 - [ ] Far skyline: tarps, cranes, scale cap
 - [ ] CREDITS, tests, commit

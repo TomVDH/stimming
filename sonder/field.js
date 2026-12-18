@@ -243,6 +243,40 @@ export function dressTower(t, U, keep, book, life) {
  * @param {ReturnType<import('./life.js').makeLife>} life
  * @param {{ seed?: number, city?: boolean, visit?: number, terrace?: boolean, main?: any }} [o] `main`: the hero: 'bay' (van-bay-shape.js) or a loaded model (van-build-tower.js).
  */
+/**
+ * The city ground: near black, with a faint warm grid of streets far out.
+ * @param {Record<string, { value: any }>} U The scene's uniforms.
+ * @param {<T>(x: T) => T} keep
+ */
+const groundMat = (U, keep) => keep(new ShaderMaterial({
+  fog: false,
+  uniforms: { uFogC: U.uFogC, uAmb: U.uAmb, uHazeD: U.uHazeD, uHazeH: U.uHazeH },
+  vertexShader: /* glsl */`
+varying vec3 vW;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+  fragmentShader: pruneGLSL(/* glsl */`
+uniform vec3 uFogC, uAmb;
+uniform float uHazeD, uHazeH;
+varying vec3 vW;
+${SKY}
+void main() {
+  vec3 c = vec3(0.012, 0.013, 0.015) + uAmb * 0.08;
+  // Streets every 90 m; a line under a pixel fades, so it never shimmers.
+  vec2 q = vW.xz / 90.0, fw = fwidth(q);
+  vec2 g = 1.0 - smoothstep(vec2(0.0), fw * 3.0 + 0.04, 1.0 - abs(fract(q) - 0.5) * 2.0);
+  float street = max(g.x, g.y) * clamp(0.06 / max(fw.x, fw.y), 0.0, 1.0);
+  // The streets show only past the field, under the far city.
+  street *= smoothstep(400.0, 900.0, length(vW.xz - cameraPosition.xz));
+  c += vec3(1.0, 0.62, 0.3) * street * 0.05;
+  c = mix(c, uFogC, skHaze(cameraPosition, vW, uHazeD, uHazeH));
+  gl_FragColor = vec4(c, 1.0);
+}`),
+}));
+
 export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false, main = null } = {}) {
   const group = new Group(), r = rng(seed);
   /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true, small?: any, held?: boolean }[]} */
@@ -361,7 +395,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   group.add(shore.land, shore.lights);
   // The ground runs south from the shore, so the inlet shows past it.
   const reach = 7000, edge = shore.shoreZ - NEAR[0].z;
-  const ground = new Mesh(keep(new PlaneGeometry(14000, reach - edge)), keep(new MeshStandardMaterial({ color: 0x0a0c0f, roughness: 0.95 })));
+  const ground = new Mesh(keep(new PlaneGeometry(14000, reach - edge)), groundMat(U, keep));
   ground.rotation.x = -Math.PI / 2;
   ground.position.z = NEAR[0].z + (reach + edge) / 2;
   group.add(ground);
