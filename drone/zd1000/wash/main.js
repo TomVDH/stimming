@@ -2,10 +2,10 @@
 // Wall: layout.js. Moves: pilot.js. Jet: fan.js. Building: facade.js.
 // WebGPU only (three 0.186.1, TSL), as Jet hover: the jet's mist is the shared volume fluid.
 import * as THREE from 'three/webgpu';
-import { pass, normalize, positionLocal, fog, rangeFogFactor, color as tslColor, densityFogFactor } from 'three/tsl';
+import { pass, normalize, positionLocal, fog, rangeFogFactor, color as tslColor, densityFogFactor, screenUV, perspectiveDepthToViewZ, cameraNear, cameraFar, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { initPage, whenVisible, reduced, stage as mark, pageReady, pixelRatio, onQuality, quality, audioKit } from '../../../shared/stim.js';
-import { intro as playIntro } from '../../../shared/intro.js';
+import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
+import { initPage, whenVisible, reduced, stage as mark, pixelRatio, onQuality, quality, audioKit } from '../../../shared/stim.js';
 import { skyAt } from '../../../shared/sky.js';
 import { skyNode } from './sky.js';
 import { airframe } from '../../airframe.js';
@@ -20,6 +20,7 @@ import { createGrime } from './grime.js';
 import { createWater } from './water.js';
 import { createTether } from './tether.js';
 import { createJet } from './jet.js';
+import { createMist } from './mist.js';
 import { envCity } from './city.js';
 
 const stageEl = document.getElementById('stage');
@@ -28,7 +29,6 @@ const touch = matchMedia('(pointer: coarse)').matches;
 const q = new URLSearchParams(location.search);
 // Loop state comes first: setup calls wake().
 let running = false, visible = true, last = 0, idle = 0, first = true;
-playIntro({ ready: pageReady(9000) });
 mark('build');
 
 /* ---------- bar ---------- */
@@ -47,7 +47,9 @@ const help = touch ? [
   ['scroll', 'Closer or further'],
   ['gamepad', 'Left stick moves, right trigger sprays, bumpers set the distance']
 ];
-const ui = initPage({ id: 'drone', home: '../../../index.html', signal: true, bar: {
+// A shared link shows no site notice on phones.
+try { sessionStorage.setItem('stimming.mobile.continue', '1'); } catch {}
+const ui = initPage({ id: 'drone', home: location.href, signal: true, bar: {
   actions: [
     // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
     { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() }
@@ -57,6 +59,13 @@ const ui = initPage({ id: 'drone', home: '../../../index.html', signal: true, ba
   quality: true,
   reset: () => act.reset()
 } });
+// The page keeps its own drop icon; the shared shell draws a site mark.
+const icon = /** @type {HTMLLinkElement | null} */ (document.getElementById('wash-icon'));
+if (icon) {
+  const own = icon.dataset.own ?? icon.href, keep = () => { if (icon.href !== own) { icon.type = 'image/svg+xml'; icon.href = own; } };
+  new MutationObserver(keep).observe(icon, { attributes: true, attributeFilter: ['href'] });
+  keep();
+}
 
 /* ---------- renderer ---------- */
 const {
@@ -208,7 +217,16 @@ function look(dt, t) {
 }
 
 /* ---------- the jet and the tether ---------- */
-const jet = createJet(scene, { sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), touch });
+const jet = createJet(scene, { renderer, sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), touch });
+// The mist draws in a scene of its own, at half size, as in Jet hover.
+const mistScene = new Scene();
+// The volume model runs only with a light in its scene; this one gives none.
+mistScene.add(new THREE.PointLight(0x000000, 0, 1, 2));
+const scenePass = pass(scene, camera);
+const sceneDepth = scenePass.getTextureNode('depth');
+// The mist hides behind the wall and the drone by the scene's depth.
+const sceneZ = () => perspectiveDepthToViewZ(sceneDepth.sample(screenUV).x, cameraNear, cameraFar);
+const mist = await createMist(renderer, mistScene, { sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), touch, sceneZ });
 const tether = createTether(scene);
 const hoseEnd = { x: 0, y: 0, z: 0, vx: 0 };
 // The hose plugs into a fitting under the belly; the fitting rides the rig.
@@ -262,7 +280,7 @@ function wash(dt, stroke) {
   return true;
 }
 
-act.reset = () => { grime.regrow(); water.clear(); jet.clear(); sinceSpray = 1e9; wake(); };
+act.reset = () => { grime.regrow(); water.clear(); jet.clear(); mist.clear(); sinceSpray = 1e9; wake(); };
 
 /* ---------- input and sound ---------- */
 const input = createInput(canvas, camera, {
@@ -323,9 +341,14 @@ function updateCam(dt) {
 let W = 1, H = 1, dpr = 1;
 // Bloom: only the sun's glints in the spray and on wet glass glow.
 const pipe = new RenderPipeline(renderer);
-const scenePass = pass(scene, camera);
 const sceneCol = scenePass.getTextureNode('output');
-pipe.outputNode = sceneCol.add(bloom(sceneCol, 0.35, 0.5, 1.0));
+const mistPass = pass(mistScene, camera);
+mistPass.setResolutionScale(0.5);
+// The blur hides the march's per-pixel dither.
+const mistCol = gaussianBlur(mistPass, 1, 3).getTextureNode();
+// The mist lifts the scene behind it toward white.
+const lit = vec4(sceneCol.rgb.add(mistCol.rgb.mul(5)), 1);
+pipe.outputNode = lit.add(bloom(lit, 0.35, 0.5, 1.0));
 function resize() {
   W = Math.max(1, stageEl.clientWidth); H = Math.max(1, stageEl.clientHeight);
   dpr = pixelRatio(W, H);
@@ -357,6 +380,7 @@ function frame(now, g) {
   // The jet and the hose draw on their own clock of capped steps.
   jclock += dt;
   const flying = jet.update(dt, jclock, shot);
+  const misty = mist.update(dt, shot);
   rig.updateMatrixWorld();
   fitW.copy(FIT).applyMatrix4(rig.matrixWorld);
   hoseEnd.x = fitW.x; hoseEnd.y = fitW.y; hoseEnd.z = fitW.z; hoseEnd.vx = pose.vx;
@@ -364,7 +388,7 @@ function frame(now, g) {
   pipe.render();
   if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); }
   // Asleep: untouched for 30 s, with no dirt growing back.
-  const busy = grime.update(dt) || input.busy() || spraying || wet || flying;
+  const busy = grime.update(dt) || input.busy() || spraying || wet || flying || misty;
   idle = busy ? 0 : idle + dt;
   if (idle > 30) { running = false; rotorSound.stop(); return; }
   requestAnimationFrame(n => frame(n, g));
