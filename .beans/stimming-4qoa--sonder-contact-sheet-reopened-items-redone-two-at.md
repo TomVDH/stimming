@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T23:30:13Z
-updated_at: 2026-12-18T08:28:16Z
+updated_at: 2026-12-18T08:40:19Z
 parent: stimming-msj1
 ---
 
@@ -51,3 +51,7 @@ Cold shader on the busy machine: 31.3 s before the plants, 32.5 s with them (one
 
 - [x] Walls, ceilings, paints, doors and halls (surfaces.js): twelve paints, twelve feature walls, eight wallpapers, ten ceilings, ten door styles in four colour families, architraves, skirting, two-leaf doors, a painted leaf on an open door; halls with the flat's doors, a front door with a peephole, an entry phone, floors and a runner (Tom, 2026-12-18)
 - [ ] Tom looks at the walls, ceilings and doors
+
+- [x] Rare finds, first pair (Tom, 2026-12-18: '2 by 2', 'spicy', 'all toy easter eggs'): the lava lamp as a real turned shape 1.5 m tall; a döner spit on a counter. Main furniture materials move to 90 to 95, so turned shapes have forty numbers
+- [ ] Rare finds, the next pairs: redo the 33 old ones and add a find for each toy
+- [ ] TV frames; desktops and computers; office desks; office ceilings and lights

@@ -15,7 +15,7 @@ export const SET_MAX = 22;
 // Materials 35 to 44 are traced inside their box: `props.js`.
 // Materials 31 to 34 are kitchen fronts: `kitchen.js`.
 // Materials 45 to 49 are small painted boxes: `sill.js`.
-// Materials 80 to 85 are main furniture: `furniture.js`.
+// Materials 90 to 95 are main furniture: `furniture.js`.
 // Materials 50 and more are turned shapes: `turned.js`.
 /** The sets: 0 to 31 fill four slot shelves of eight, 32 to 64 are rare finds, 65 to 71 the street level. */
 export const SETS = [
@@ -73,11 +73,8 @@ export const SETS = [
   [[-0.22, 0.22, 0.8, 1.5, -0.015, 0.015, 25], [-0.15, 0.15, 0, 0.8, -0.015, 0.015, 25], [-0.1, 0.1, 1.5, 1.7, -0.015, 0.015, 25], [-0.38, -0.24, 0.85, 1.4, -0.015, 0.015, 25], [0.24, 0.38, 0.85, 1.4, -0.015, 0.015, 25], [-0.12, 0.12, 0, 0.9, -0.21, -0.19, 25]],
   [[0, 0.5, 0.5, 0, -0.05, 0, 117], [0, 0.3, 1.15, 0, 0.2, 0, 117], [-0.14, 0.14, 0.98, 1.05, 0.33, 0.57, 19], [-0.08, 0.08, 0.55, 0.8, -0.65, -0.45, 17], [-0.16, -0.1, 1.2, 1.25, 0.45, 0.49, 3], [0.1, 0.16, 1.2, 1.25, 0.45, 0.49, 3]],
   [[-0.28, 0.28, 1, 1.14, 0.02, 0.08, 23, 1], [0.19, 0.25, 1, 1.7, 0.02, 0.08, 23, 1], [0.18, 0.36, 1.64, 1.7, 0.02, 0.08, 23, 1], [0.34, 0.42, 1.58, 1.63, 0.02, 0.08, 23, 1], [-0.065, -0.035, 0, 1, 0.02, 0.08, 23, 1], [0.085, 0.115, 0.3, 1, 0.02, 0.08, 23, 1], [-0.45, -0.25, 1.05, 1.15, 0.02, 0.08, 23, 1]],
-  // A tall lava lamp: a stepped base, a tapered glass in six slices, a ball cap.
-  [[-0.3, 0.3, 0, 0.12, -0.3, 0.3, 3], [-0.22, 0.22, 0.12, 0.24, -0.22, 0.22, 3], [-0.15, 0.15, 0.24, 0.35, -0.15, 0.15, 3],
-    [-0.11, 0.11, 0.35, 0.55, -0.11, 0.11, 24], [-0.14, 0.14, 0.55, 0.78, -0.14, 0.14, 24], [-0.165, 0.165, 0.78, 1.01, -0.165, 0.165, 24],
-    [-0.15, 0.15, 1.01, 1.2, -0.15, 0.15, 24], [-0.11, 0.11, 1.2, 1.37, -0.11, 0.11, 24], [-0.075, 0.075, 1.37, 1.5, -0.075, 0.075, 24],
-    [0, 0.1, 1.6, 0, 0, 0, 103]],
+  // A lava lamp as tall as a child: the small lamp, three and a half times its size.
+  [T('lava lamp', 0, 0, 0, 3.4)],
   [[-0.3, 0.3, 0.12, 0.82, -0.25, 0.25, 19], [-0.28, 0.28, 0.82, 1.37, -0.23, 0.23, 28], [-0.32, 0.32, 1.37, 1.49, -0.27, 0.27, 19], [-0.04, 0.04, 1.49, 1.59, -0.04, 0.04, 13], [-0.31, -0.25, 0, 0.12, 0.1, 0.3, 3], [0.25, 0.31, 0, 0.12, 0.1, 0.3, 3]],
   [[-0.4, 0.4, 0, 1.5, -0.25, 0.25, 1], [-0.3, 0.3, 1.5, 1.65, -0.22, 0.22, 1], [-0.3, 0.3, 0.7, 1.3, 0.23, 0.27, 10], [-0.3, 0.3, 1.45, 1.6, 0.23, 0.27, 10], [-0.25, 0.25, 0.2, 0.4, 0.23, 0.27, 13], [-0.42, -0.38, 0.2, 1.4, -0.2, 0.2, 10], [0.38, 0.42, 0.2, 1.4, -0.2, 0.2, 10]],
   [[-0.85, 0.85, 0, 0.65, -0.85, 0.85, 1], [-0.75, 0.75, 0.65, 0.7, -0.75, 0.75, 14], [-0.85, 0.85, 0.65, 0.73, 0.75, 0.85, 1], [-0.85, 0.85, 0.65, 0.73, -0.85, -0.75, 1], [-0.85, -0.75, 0.65, 0.73, -0.85, 0.85, 1], [0.75, 0.85, 0.65, 0.73, -0.85, 0.85, 1], [-0.4, 0.4, 0, 0.3, 0.85, 1.15, 1]],
@@ -158,6 +155,14 @@ export const MAIN = { sofa: [75], armchair: [84], bed: [83], low: [76], dining: 
 for (const [k, sets] of /** @type {[keyof typeof MAIN, number[][][]][]} */ ([['sofa', SOFA_SETS], ['armchair', ARMCHAIR_SETS], ['bed', BED_SETS], ['low', LOW_TABLE_SETS], ['dining', DINING_SETS]])) {
   for (const set of sets.slice(1)) { MAIN[k].push(SETS.length); SETS.push(set); }
 }
+/** The rare finds a living room may hold. Each toy of the site joins as its own find. */
+export const FINDS = Array.from({ length: 33 }, (_, i) => 32 + i);
+/** The toys' own finds, by toy id. @type {Record<string, number>} */
+export const EGGS = {};
+for (const [id, set] of /** @type {[string, number[][]][]} */ ([
+  // A döner spit on a counter; the heater stands behind it.
+  ['doner', [[-0.5, 0.5, 0, 0.8, -0.4, 0.4, 93], [-0.52, 0.52, 0.8, 0.83, -0.42, 0.42, 92], (b => { b[6] += 0.1; return b; })(T('doner', 0, 0.83, 0, 0.75))]],
+])) { EGGS[id] = SETS.length; FINDS.push(SETS.length); SETS.push(set); }
 /** The first row of the things by the glass: `sill.js`. */
 export const SILL_ROW = SETS.length;
 SETS.push(...SILL_SETS);

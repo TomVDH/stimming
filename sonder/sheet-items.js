@@ -32,6 +32,7 @@
 
 import { PICTURES, FRAMES } from '../shared/megacity/near/art.js';
 import { KINDS, turned } from '../shared/megacity/near/turned.js';
+import { EGGS } from '../shared/megacity/near/sets.js';
 import { CEILINGS, DOORS, FEATURES, PAINTS, PAPERS } from '../shared/megacity/near/surfaces.js';
 
 const BOX = 'Boxes and balls', CARD = 'Flat card', TURN = 'Card that turns to the eye', PAINT = 'Painted on the surface', RELIEF = 'Stands off the wall', TRACED = 'True 3D shape', MESH = 'Real 3D';
@@ -96,7 +97,7 @@ export const GROUPS = [
   { key: 'rare', name: 'Rare finds', items: [...sets(BOX, [
     [32, 'Grand piano'], [33, 'Telescope'], [34, 'Aquarium'], [35, 'Suit of armour'], [36, 'Giant teddy bear'], [37, 'Arcade cabinet'], [38, 'Pinball machine'],
     [39, 'Drum kit'], [40, 'Concert harp'], [41, 'Bonsai on a plinth'], [42, 'Totem'], [43, 'Gold bars'], [44, 'Cardboard cut-out'], [45, 'Giant rubber duck'],
-    [46, 'Neon flamingo', { at: 'back' }], [47, 'Tall lava lamp'], [48, 'Popcorn machine'], [49, 'Jukebox'], [50, 'Hot tub'], [51, 'Pool table'],
+    [46, 'Neon flamingo', { at: 'back' }], [47, 'Lava lamp, 1.5 m tall', { note: 'The Lava lamp toy' }], [47, 'Lava lamp, other kind', { kind: 1, seed: 31, note: 'The Lava lamp toy' }], [EGGS.doner, 'Döner spit, chicken', { note: 'The Döner toy' }], [EGGS.doner, 'Döner spit, beef', { kind: 1, seed: 14, note: 'The Döner toy' }], [EGGS.doner, 'Döner spit, half carved', { kind: 1, seed: 31, note: 'The Döner toy' }], [48, 'Popcorn machine'], [49, 'Jukebox'], [50, 'Hot tub'], [51, 'Pool table'],
     [52, 'Ping-pong table'], [53, 'Rowing machine'], [54, 'Canoe on ropes', { at: 'back' }], [55, 'Motorbike'], [56, 'Stuffed giraffe'], [57, 'Robot'],
     [58, 'Pyramid of cans'], [59, 'Ball pit'], [60, 'Easel'], [61, 'Giant globe'], [62, 'Crystal cluster'], [63, 'Server racks'], [64, 'Ginger cat on a cushion'],
     [89, 'Unicorn in diamond'], [91, 'Wall of monitors', { at: 'wall' }], [92, 'Dust sheets'],

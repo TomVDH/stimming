@@ -3,7 +3,7 @@
 // Each piece claims its space in turn; what does not fit stays out.
 // The room shader reads the result from one texture and picks nothing itself.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
-import { KITCHENS, PICKS, SETS, MAIN } from './sets.js';
+import { FINDS, KITCHENS, PICKS, SETS, MAIN } from './sets.js';
 
 /**
  * A room in its own frame: x from its left wall, z 0 at its front glass, back to -depth.
@@ -306,7 +306,7 @@ export function layRoom(room, kind, seed) {
   meal();
   if (use === 1 && kind !== 3 && W > 2.4 && depth > 3.2 && luck < 0.0375) {
     // One unicorn in 800 rooms, then 33 odd finds, a wall of monitors, dust sheets.
-    const row = luck < 0.0012 ? 89 : luck < 0.0262 ? 32 + Math.floor(h(93) * 33) : luck < 0.032 ? 91 : 92;
+    const row = luck < 0.0012 ? 89 : luck < 0.0262 ? FINDS[Math.floor(h(93) * FINDS.length)] : luck < 0.032 ? 91 : 92;
     const name = row === 89 ? 'unicorn' : row === 91 ? 'monitors' : row === 92 ? 'dust sheets' : 'find';
     let ok = false;
     if (row === 91) ok = deskAt(91);

@@ -12,7 +12,7 @@ export const KINDS = 4;
 
 // What a part is made of. `rmTurned` holds the colours.
 const GLAZE = 1, RIBBED = 2, CLAY = 3, BRASS = 4, IRON = 5, SHADE = 6, BOTTLE = 7, LABEL = 8, FOIL = 9, GLASS = 10, CORE = 10.4, WINE = 11, GOLD = 12, WAX = 13, FLAME = 14, WOOD = 15,
-  ORANGE = 16, LEMON = 17, APPLE = 18, GREEN = 19, STEM = 20, PETAL = 21, BUTTON = 22, PAMPAS = 23, LAVA = 24, STEEL = 25, PAPER = 26, FUR = 27, MOON = 28, SALT = 29, GLOBE = 30, SAND = 31;
+  ORANGE = 16, LEMON = 17, APPLE = 18, GREEN = 19, STEM = 20, PETAL = 21, BUTTON = 22, PAMPAS = 23, LAVA = 24, STEEL = 25, PAPER = 26, FUR = 27, MOON = 28, SALT = 29, GLOBE = 30, SAND = 31, MEAT = 32, CHICKEN = 33;
 
 /**
  * A part: an outline piece from [r0, y0] to [r1, y1] with a normal angle at each end, or a stick from a to b.
@@ -63,6 +63,11 @@ const swivel = (p, arms, pads) => [...round(5, (c, s) => [stick(IRON, 0.014, [0,
   ...spin(p, [[0.2, 0.42], [0.23, 0.47], [0, 0.5]]), stick(IRON, 0.014, [0, 0.44, -0.2], [0, 0.7, -0.24]),
   ...Array.from({ length: pads }, (_, i) => stick(p, 0.065, [-0.13, 0.68 + i * 0.14, -0.2], [0.13, 0.68 + i * 0.14, -0.2])),
   ...(arms ? [-1, 1].flatMap(k => [stick(IRON, 0.012, [k * 0.22, 0.47, -0.05], [k * 0.22, 0.62, -0.05]), stick(IRON, 0.018, [k * 0.22, 0.63, -0.1], [k * 0.22, 0.63, 0.08])]) : [])];
+/** A döner spit on its tray, with three glowing bars behind. @param {number} p The meat. @param {number} k Its width. @param {number} top Its height. */
+const doner = (p, k, top) => [...spin(STEEL, [[0.42, 0], [0.44, 0.04], [0.44, 0.1], [0.4, 0.12], [0, 0.12]]), stick(STEEL, 0.015, [0, 0.12, 0], [0, 1.84, 0]),
+  ...spin(p, [[0.1 * k, 0.3], [0.2 * k, 0.42], [0.32 * k, top - 0.2], [0.26 * k, top - 0.04], [0.06, top]]), stick(ORANGE, 0.07, [0, top + 0.07, 0]), stick(PAPER, 0.055, [0, top + 0.17, 0]),
+  ...[-0.12, 0, 0.12].map(x => stick(FLAME, 0.03, [x, 0.35, -0.4], [x, 1.5, -0.4])), ...[-0.2, 0.2].map(x => stick(IRON, 0.02, [x, 0.12, -0.4], [x, 1.6, -0.4])),
+  stick(p, 0.04, [0.25, 0.15, 0.2]), stick(p, 0.035, [0.3, 0.14, 0.1]), stick(p, 0.03, [0.2, 0.14, 0.28])];
 /** A taper candle with its wick and flame, from y up to the top. @param {number} r @param {number} y @param {number} top */
 const candle = (r, y, top) => [...spin(WAX, [[r, y], [r * 0.9, top - 0.036], [0, top - 0.038]]), stick(FLAME, 0.0052, [0, top - 0.024, 0], [0, top - 0.012, 0])];
 
@@ -290,6 +295,8 @@ export const TURNED = [
     [...round(3, (c, s) => stick(WOOD, 0.018, [c * 0.32, 0.018, s * 0.32], [c * 0.24, 0.35, s * 0.24])), ...spin(WOOD, [[0.03, 0.34], [0.43, 0.345], [0.45, 0.365], [0, 0.38]])],
     [...round(4, (c, s) => stick(BRASS, 0.012, [c * 0.36, 0.012, s * 0.36], [c * 0.36, 0.34, s * 0.36])), ...arc(BRASS, 0.01, [[0.255, 0.12, 0.255], [-0.255, 0.12, 0.255], [-0.255, 0.12, -0.255], [0.255, 0.12, -0.255], [0.255, 0.12, 0.255]]), ...spin(STEEL, [[0, 0.345], [0.43, 0.35], [0.44, 0.37], [0, 0.375]])],
   ] },
+  // 30: a toy of the site as a rare find. A döner spit before its heater: beef, chicken, half carved, a tall one.
+  { name: 'doner', R: 0.48, H: 1.95, kinds: [doner(MEAT, 1, 1.5), doner(CHICKEN, 1.05, 1.42), doner(MEAT, 0.62, 1.5), doner(MEAT, 0.9, 1.68)] },
 ];
 
 /** A group's material number. @param {string} name */
@@ -501,7 +508,13 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, ivec2 tb, float seed) {
     col = mix(vec3(0.06, 0.2, 0.42), mix(vec3(0.3, 0.38, 0.14), vec3(0.5, 0.4, 0.22), rmNoise(nn.xy * 5.0)), smoothstep(0.72, 0.8, land));
     col = mix(col, vec3(0.6), 0.25 * fine * smoothstep(0.9, 1.0, abs(fract(nn.y * 4.0) * 2.0 - 1.0)));
     gloss = 0.6;
-  } else col = vec3(0.62, 0.5, 0.3);
+  } else if (m < 31.5) col = vec3(0.62, 0.5, 0.3);
+  else {
+    // Meat pressed in thin layers, charred in patches where the heat is.
+    float layer = 0.8 + 0.25 * fine * sin(hq.y * 260.0 + 2.0 * rmNoise(vec2(an * 3.0, hq.y * 9.0))), charred = smoothstep(0.45, 0.8, rmNoise(vec2(an * 5.0, hq.y * 14.0)));
+    col = (m < 32.5 ? mix(vec3(0.42, 0.2, 0.09), vec3(0.14, 0.06, 0.03), charred) : mix(vec3(0.62, 0.42, 0.18), vec3(0.4, 0.2, 0.07), charred)) * layer;
+    gloss = 0.5;
+  }
   // The inside of a bowl or a cup is in its own shade.
   if (own.w > 0.5 && m < 5.5) col *= 0.6 + 0.4 * smoothstep(0.2, 1.0, y);
   rmPrC = col;

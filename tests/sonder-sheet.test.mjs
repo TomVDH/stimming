@@ -42,7 +42,7 @@ test('every turned shape fits its box, its part budget and its texture row', () 
       }
     });
   }
-  for (const b of SETS.flat()) if (b[6] > 49.5 && b[6] < 79.5) assert.ok(TURNED[Math.floor(b[6]) - 50], `material ${b[6]}`);
+  for (const b of SETS.flat()) if (b[6] > 49.5 && b[6] < 89.5) assert.ok(TURNED[Math.floor(b[6]) - 50], `material ${b[6]}`);
   assert.equal(turned('table lamp'), 50);
 });
 

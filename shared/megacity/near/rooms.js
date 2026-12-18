@@ -995,10 +995,10 @@ void rmPlace() {
       if (m.z < -0.5) break;
       vec4 b = texelFetch(tSets, ivec2(i * 3, row), 0);
       // A mirrored kitchen says so, to keep its sink under its tap.
-      if (mir < 0.0 && (m.z > 30.5 && m.z < 34.5 || m.z > 79.5 && m.z < 85.5)) m.z += 0.4;
+      if (mir < 0.0 && (m.z > 30.5 && m.z < 34.5 || m.z > 89.5 && m.z < 95.5)) m.z += 0.4;
       // A piece that faces a set way turns with its set.
       float fc = fract(m.z);
-      if (m.z > 49.5 && m.z < 79.5 && fc > 0.05) {
+      if (m.z > 49.5 && m.z < 89.5 && fc > 0.05) {
         vec2 fd = fc < 0.15 ? vec2(0.0, 1.0) : fc < 0.25 ? vec2(1.0, 0.0) : fc < 0.35 ? vec2(0.0, -1.0) : vec2(-1.0, 0.0);
         fd = turn ? vec2(fd.y, mir * fd.x) : vec2(mir * fd.x, fd.y);
         m.z = floor(m.z) + (fd.y > 0.5 ? 0.1 : fd.x > 0.5 ? 0.2 : fd.y < -0.5 ? 0.3 : 0.4);
@@ -1054,7 +1054,7 @@ void rmFurnish(float seed, float depth) {
   rmDr = dr.xyz; rmBkUse = dr.w;
   rmTvA = rmRec(1);
   // An open leaf stands square to the wall, on the jamb nearest the corner.
-  if (rmDr.y - rmDr.x < 1.001 && rmDr.z > 1.5) { float x = rmDr.x + rmDr.y > rmX0 + rmX1 ? rmDr.y : rmDr.x - 0.04; rmBx(x, x + 0.04, 0.0, 2.03, rmZ0, rmZ0 + 0.85, 86.0); }
+  if (rmDr.y - rmDr.x < 1.001 && rmDr.z > 1.5) { float x = rmDr.x + rmDr.y > rmX0 + rmX1 ? rmDr.y : rmDr.x - 0.04; rmBx(x, x + 0.04, 0.0, 2.03, rmZ0, rmZ0 + 0.85, 96.0); }
   if (rmFunk > 0.0 || mod(rmRec(5).z, 2.0) > 0.5) {
     rmDisco = vec4((rmX0 + rmX1) * 0.5, rmCeil - 0.4, -depth * 0.5, 1.0);
     rmBall(rmDisco.xyz, 0.17, 12.0);
@@ -1292,7 +1292,7 @@ float rmContact(vec3 q, int skip) {
     if (i == skip || rmBM[i] > 36.5 && rmBM[i] < 39.5) continue;
     vec3 c = (rmB0[i] + rmB1[i]) * 0.5, e = (rmB1[i] - rmB0[i]) * 0.5;
     // A round thing fills less than its box.
-    if (rmBM[i] > 49.5 && rmBM[i] < 79.5) e.xz *= 0.6;
+    if (rmBM[i] > 49.5 && rmBM[i] < 89.5) e.xz *= 0.6;
     // Of a plant, only the pot shades the floor.
     else if (rmBM[i] > 39.5 && rmBM[i] < 44.5) { c.y = rmB0[i].y + 0.14; e = vec3(min(0.46 * e.x, 0.17), 0.14, min(0.46 * e.z, 0.17)); }
     float dd = length(max(abs(q - c) - e, 0.0));
@@ -1446,7 +1446,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     vec3 ia = (rmB0[i] - p) / d, ib = (rmB1[i] - p) / d, mn = min(ia, ib), mx = max(ia, ib);
     float tn = max(max(mn.x, mn.y), mn.z), tm = min(min(mx.x, mx.y), mx.z);
     if (tm > tn && tn > 0.0 && tn < tf) {
-      if (rmBM[i] > 36.5 && (rmBM[i] < 44.5 || rmBM[i] > 49.5) && rmBM[i] < 79.5) {
+      if (rmBM[i] > 36.5 && (rmBM[i] < 44.5 || rmBM[i] > 49.5) && rmBM[i] < 89.5) {
         // A traced piece: its box only says where to look.
         if (rmBM[i] < 39.5) {
           float tp = rmMirror(p, d, (rmB0[i] + rmB1[i]) * 0.5, (rmB1[i] - rmB0[i]) * 0.5, rmBM[i], seed);
@@ -1523,12 +1523,12 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     if (mf > -0.5) {
       alb = rmFurn(mf, q, fab, seed);
       if (mf > 34.5 && mf < 36.5) alb = rmDrawers(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed);
-      if (mf > 36.5 && (mf < 44.5 || mf > 49.5) && mf < 79.5) alb = rmPrC;
-      if (mf > 85.5) {
+      if (mf > 36.5 && (mf < 44.5 || mf > 49.5) && mf < 89.5) alb = rmPrC;
+      if (mf > 95.5) {
         // An open door's leaf: its faces take the flat's door.
         vec4 dc = abs(n.x) > 0.5 ? rmDoor(vec2(q.z - rmB0[hit].z - 0.425, q.y - floorY), 0.85, dStyle, dCol, seed) : vec4(rmDoor(vec2(0.2, 1.95), 0.85, 5.5 / 10.0, dCol, seed).rgb, 0.0);
         alb = dc.rgb; rmPrS = dc.a; rmPrN = n;
-      } else if (mf > 79.5) {
+      } else if (mf > 89.5) {
         vec4 fc = rmFurnPaint(d, q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed);
         alb = fc.rgb; rmPrS = fc.a; rmPrN = n;
       }
@@ -1536,7 +1536,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
         vec4 gc = rmGadget(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, hit >= rmSillFrom && hit < rmSillTo ? rmSillSeed : seed);
         alb = gc.rgb; glow = rmKitG; rmPrS = gc.a; rmPrN = n;
       }
-      if (mf > 49.5 && mf < 79.5) glow = rmPrG;
+      if (mf > 49.5 && mf < 89.5) glow = rmPrG;
       if (mf > 30.5 && mf < 34.45) {
         vec4 kc = rmKitchen(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed, (rmX0 + rmX1) * 0.5);
         alb = kc.rgb; glow = rmKitG; rmPrS = kc.a; rmPrN = n;
@@ -2136,7 +2136,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-72';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-73';
 }
 
 /**

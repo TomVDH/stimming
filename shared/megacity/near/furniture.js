@@ -2,13 +2,13 @@
 // Megacity near kit: the main furniture.
 // Each piece is a few boxes; one function paints cloth, bedding, wood, cabinet fronts and bookshelves on them.
 // The room's number picks the cloth, its colour, the wood, the bedding and the fronts.
-// Materials: 80 upholstery, 81 bedding, 82 wood, 83 cabinet fronts, 84 bookcase, 85 throw.
+// Materials: 90 upholstery, 91 bedding, 92 wood, 93 cabinet fronts, 94 bookcase, 95 throw.
 // Chairs are turned shapes that face a set way: `turned.js`.
 import { turnedBox as T } from './turned.js';
 
 /** A turned piece that faces a set way: 0 to +z, 1 to +x, 2 to -z, 3 to -x. @param {number[]} box @param {number} q */
 const face = (box, q) => { box[6] += (q + 1) * 0.1; return box; };
-const U = 80, BED = 81, WOOD = 82, FRONT = 83, BOOKS = 84, THROW = 85;
+const U = 90, BED = 91, WOOD = 92, FRONT = 93, BOOKS = 94, THROW = 95;
 
 // A room holds 40 boxes, so each piece stays small.
 // A sofa stands with its back to x = 0; it is 2 m long and 0.9 m deep.
@@ -89,11 +89,11 @@ vec4 rmFurnPaint(vec3 v, vec3 q, vec3 n, vec3 c, vec3 e, float m, float s) {
   vec2 fp = abs(n.y) > 0.5 ? vec2(u, d0) : (onX ? abs(n.x) : abs(n.z)) > 0.5 ? vec2(u, f.y) : vec2(d0, f.y);
   vec2 fh = abs(n.y) > 0.5 ? vec2(len, dep) : (onX ? abs(n.x) : abs(n.z)) > 0.5 ? vec2(len, e.y) : vec2(dep, e.y);
   float edge = min(fh.x - abs(fp.x), fh.y - abs(fp.y));
-  if (m < 80.5 || m > 84.5) {
+  if (m < 90.5 || m > 94.5) {
     // Upholstery: weave, velvet, leather, boucle or cord. A throw is always a weave.
-    float tp = m > 84.5 ? 0.0 : floor(rmPick(s, 101.0) * 5.0), hc = rmPick(s, m > 84.5 ? 103.0 : 102.0);
+    float tp = m > 94.5 ? 0.0 : floor(rmPick(s, 101.0) * 5.0), hc = rmPick(s, m > 94.5 ? 103.0 : 102.0);
     vec3 col = rmCloth(hc, tp > 1.5 && tp < 2.5);
-    if (m > 84.5) {
+    if (m > 94.5) {
       // A throw: bands of a second colour across it.
       vec2 t = vec2(u, abs(n.y) > 0.5 ? d0 : f.y);
       col = mix(col, rmCloth(fract(hc * 7.0 + 0.3), false), rmPick(s, 104.0) < 0.5 ? step(0.5, fract(t.x / 0.09)) : step(0.5, fract(t.x / 0.07)) * step(0.5, fract(t.y / 0.07)) * 0.8 + 0.2 * step(0.5, fract(t.x / 0.07)));
@@ -120,7 +120,7 @@ vec4 rmFurnPaint(vec3 v, vec3 q, vec3 n, vec3 c, vec3 e, float m, float s) {
     else col *= 1.0 - 0.17 * fine * smoothstep(0.5, 1.0, abs(fract((lay ? d0 : fp.x) / 0.016) * 2.0 - 1.0));
     return vec4(col, tp > 1.5 && tp < 2.5 ? 0.45 : 0.0);
   }
-  if (m < 81.5) {
+  if (m < 91.5) {
     // A pillow is small and domed; white, or in the room's second cloth.
     if (max(len, dep) < 0.45) {
       vec3 col = rmHash(vec2(floor(c.z * 13.0 + c.x * 7.0), s)) < 0.45 ? vec3(0.68, 0.67, 0.64) : rmCloth(fract(rmPick(s, 105.0) + c.z * 0.37), false);
@@ -145,13 +145,13 @@ vec4 rmFurnPaint(vec3 v, vec3 q, vec3 n, vec3 c, vec3 e, float m, float s) {
     col *= 0.84 + 0.2 * rmNoise(vec2(u * 3.0 + s, d0 * 7.0)) + 0.06 * rmNoise(vec2(u * 17.0, d0 * 23.0));
     return vec4(col * (0.8 + 0.2 * smoothstep(0.0, 0.06, edge)), 0.0);
   }
-  if (m < 82.5) {
+  if (m < 92.5) {
     vec2 g = len > dep ? vec2(u, abs(n.y) > 0.5 ? d0 : f.y) : vec2(abs(n.y) > 0.5 ? d0 : f.y, u);
     // A leg's grain runs up it.
     if (e.y > max(len, dep)) g = vec2(f.y, u + d0);
     return vec4(rmTimber(rmPick(s, 108.0), g, s) * (0.86 + 0.14 * smoothstep(0.0, 0.012, edge)), 0.3);
   }
-  if (m < 83.5) {
+  if (m < 93.5) {
     // A cabinet: doors, drawers and open bays along its front.
     float hw = rmPick(s, 109.0);
     vec3 body = hw < 0.6 ? rmTimber(hw / 0.6, vec2(u, f.y), s) : rmKitPaint(fract(hw * 9.0));
