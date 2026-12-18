@@ -519,7 +519,7 @@ export function layRoom(room, kind, seed) {
       const glass = i * room.pitch > room.gF[0] - 0.1 && (i + 1) * room.pitch < room.gF[1] + 0.1;
       const own = h(220 + i) < 0.11, side = h(240 + i) < 0.5 ? 0 : 1, at = (i + (side ? 0.71 : 0.29)) * room.pitch, sill = room.sills >> i & 1, y = sill ? 0.83 : 0.44;
       // The cat has its window to itself.
-      const b = [at - 0.33, at + 0.33, sill ? y : 0, y + (own ? 0.95 : 0.42), -0.28, -0.12], cat = out.cat && i === Math.floor(room.ownerAt / room.pitch);
+      const b = [at - 0.33, at + 0.33, sill ? y : 0, y + (own ? 0.95 : 0.42), -0.32, -0.06], cat = out.cat && i === Math.floor(room.ownerAt / room.pitch);
       if ((own || h(200 + i) < 0.55) && glass && !cat && free([b])) { claim('window thing', [b]); code = own ? 11 + Math.floor(3.999 - Math.sqrt(h(280 + i)) * 3.999) : 1 + Math.floor(h(280 + i) * 10); }
       const sx = (i + (side ? 0.28 : 0.72)) * room.pitch, s = [sx - 0.21, sx + 0.21, CEIL - 0.84, CEIL - 0.4, -0.22, -0.18];
       code += 16 * side;

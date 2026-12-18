@@ -3,6 +3,7 @@
 // The room shader reads one row a set, so a new item costs no shader code.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
 import { kitchenSet } from './kitchen.js';
+import { SILL_SETS } from './sill.js';
 import { KINDS, packTurned, TURNED, turnedBox as T } from './turned.js';
 
 /** The most boxes in one set. */
@@ -12,6 +13,7 @@ export const SET_MAX = 22;
 // A material of 100 and more is a ball: x, radius, y, 0, z.
 // Materials 35 to 44 are traced inside their box: `props.js`.
 // Materials 31 to 34 are kitchen fronts: `kitchen.js`.
+// Materials 45 to 49 are small painted boxes: `sill.js`.
 // Materials 50 and more are turned shapes: `turned.js`.
 /** The sets: 0 to 31 fill four slot shelves of eight, 32 to 64 are rare finds, 65 to 71 the street level. */
 export const SETS = [
@@ -149,6 +151,9 @@ export const SETS = [
   // Rows 100 to 105: two more kitchens for each wall.
   kitchenSet(2, 'b'), kitchenSet(3, 'b'), kitchenSet(2, 'l'), kitchenSet(3, 'l'), kitchenSet(2, 'r'), kitchenSet(3, 'r'),
 ];
+/** The first row of the things by the glass: `sill.js`. */
+export const SILL_ROW = SETS.length;
+SETS.push(...SILL_SETS);
 /** The kitchens by wall: back, left, right. */
 export const KITCHENS = { b: [79, 80, 100, 101], l: [93, 94, 102, 103], r: [95, 96, 104, 105] };
 /** What each place picks from, by row: the window corner, the back corner, the table top. */

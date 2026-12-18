@@ -7,9 +7,10 @@ import { CubeTexture, DataTexture, RGBAFormat, UnsignedByteType, FloatType, Near
 import { FOLK_GLSL } from './folk.js';
 import { ART_GLSL, artU, drawArt } from './art.js';
 import { PROPS_GLSL, MAX_LEAVES } from './props.js';
-import { makeSets, SET_MAX, SETS } from './sets.js';
+import { makeSets, SET_MAX, SETS, SILL_ROW } from './sets.js';
 import { MAX_PARTS, turnedGlsl } from './turned.js';
 import { KITCHEN_GLSL } from './kitchen.js';
+import { GADGET_GLSL, SILL_ALTS } from './sill.js';
 import { makeLayouts, layRoom, MAX_BOXES, MAX_BALLS, MAX_ITEMS, REC, REC_ROW } from './layout.js';
 
 /**
@@ -536,6 +537,7 @@ float rmPx;
 ${ART_GLSL}
 float rmNoise(vec2 p);
 ${KITCHEN_GLSL}
+${GADGET_GLSL}
 ${PROPS_GLSL}
 ${turnedGlsl(SETS.length)}
 // The fixtures in three dimensions: the ray starts at o, measured from the lamp.
@@ -951,6 +953,8 @@ vec3 rmHue(float h) { return 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)
 const vec4 RM_NONE = vec4(0.0, 0.0, 0.0, -1.0);
 // A street room's one set.
 vec4 rmQ;
+// The set by the window, as a layout gives a set: x, width, z, row and height.
+vec4 rmSillSet;
 // An open office: rows of desks over the whole floor.
 // Each row takes only the two desks the ray passes; the seventh set is the back wall.
 vec4 rmOffice(int q) {
@@ -968,9 +972,16 @@ vec4 rmOffice(int q) {
 // A turned set has its back to the back wall: its own x runs to the front.
 void rmPlace() {
   bool street = rmUse < 0.5 || rmUse > 5.5;
-  for (int q = 0; q < uRmLQ; q++) {
-    vec4 a = rmUse > 6.5 ? rmOffice(q) : street ? (q < 1 ? rmQ : RM_NONE) : rmRec(6 + q);
-    if (a.w < -0.5) { if (street) continue; break; }
+  bool last = false;
+  rmSillFrom = 99; rmSillTo = 99;
+  for (int q = 0; q <= uRmLQ; q++) {
+    vec4 a = q == uRmLQ ? RM_NONE : rmUse > 6.5 ? rmOffice(q) : street ? (q < 1 ? rmQ : RM_NONE) : rmRec(6 + q);
+    if (a.w < -0.5) {
+      if (street && q < uRmLQ) continue;
+      // After a home's own sets comes the thing by the window the ray uses.
+      if (last || street || rmSillSet.w < -0.5) break;
+      a = rmSillSet; last = true; rmSillFrom = rmNB;
+    }
     float W = street ? rmX1 - rmX0 : a.y, high = street ? a.y : floor(a.w / 800.0) * 0.01, way = mod(a.w, 800.0);
     float mir = mod(way, 400.0) > 199.0 ? -1.0 : 1.0;
     bool turn = way > 399.0;
@@ -987,6 +998,7 @@ void rmPlace() {
       else if (turn) rmBx(a.x + m.x, a.x + m.y, high + b.z, high + b.w, z + u0, z + u1, m.z);
       else rmBx(a.x + u0, a.x + u1, high + b.z, high + b.w, z + m.x, z + m.y, m.z);
     }
+    if (last) rmSillTo = rmNB;
   }
 }
 // The sky garden is parked: RM_GARDEN brings its code back.
@@ -1184,237 +1196,6 @@ void rmLay(inout vec4 a, float sd, vec3 col) {
 }
 // A soft light round a small flame or lamp.
 float rmHalo(vec2 p, float r) { float k = dot(p, p) / (r * r); return exp(-k * 3.0) * 0.5 + 0.12 / (1.0 + k * 9.0) * smoothstep(4.0, 0.0, k); }
-// Small things by the window: q from the middle of their foot, y up.
-// glow: the light they give off themselves.
-vec4 rmLittle(vec2 q, float id, float h, inout vec3 glow) {
-  vec4 a = vec4(0.0);
-  vec3 wood = vec3(0.34, 0.2, 0.11), pale = vec3(0.72, 0.68, 0.6), warm = vec3(1.0, 0.56, 0.2);
-  vec3 dye = rmMat(0.0, h), dye2 = rmMat(0.0, fract(h * 7.3 + 0.3));
-  if (id < 0.5) {
-    // Three potted plants: a cactus, a trailing one, a leafy one.
-    for (int i = 0; i < 3; i++) {
-      float x = q.x - (float(i) - 1.0) * 0.2, w = 0.045 + 0.012 * float(i);
-      rmLay(a, rmSd(vec2(x / (0.8 + 2.0 * clamp(q.y, 0.0, 0.1)), q.y), vec2(0.0, 0.05), vec2(w, 0.05), 0.008), i == 1 ? pale : vec3(0.5, 0.25, 0.14));
-      vec3 leaf = vec3(0.1, 0.26, 0.09) * (0.8 + 0.3 * float(i));
-      if (i == 0) {
-        rmLay(a, rmSd(vec2(x, q.y), vec2(0.0, 0.17), vec2(0.028, 0.09), 0.028), leaf);
-        rmLay(a, rmSd(vec2(x, q.y), vec2(0.045, 0.18), vec2(0.014, 0.04), 0.014), leaf);
-      } else for (int j = 0; j < 7; j++) {
-        // Each leaf is a thin ellipse on its own stalk.
-        float an = (float(j) - 3.0) * (i == 1 ? 0.5 : 0.34), ln = (i == 1 ? 0.1 : 0.17) * (0.8 + 0.4 * rmHash(vec2(h, float(j))));
-        vec2 e = vec2(x, q.y - 0.1), ax = vec2(sin(an), cos(an));
-        vec2 l = vec2(dot(e, vec2(ax.y, -ax.x)), dot(e, ax) - ln * 0.55);
-        rmLay(a, (length(l / vec2(0.016, ln * 0.5)) - 1.0) * 0.016, leaf * (0.8 + 0.5 * rmHash(vec2(float(j), h))));
-      }
-    }
-  } else if (id < 1.5) {
-    // A pile of books with a mug on top; the mug steams.
-    for (int j = 0; j < 4; j++) {
-      float r1 = rmHash(vec2(h, float(j))), y = 0.018 + 0.037 * float(j);
-      rmLay(a, rmSd(q, vec2((r1 - 0.5) * 0.04, y), vec2(0.12 - 0.02 * r1, 0.017), 0.003), rmMat(0.0, fract(r1 * 5.0)));
-      rmLay(a, rmSd(q, vec2((r1 - 0.5) * 0.04 + 0.1, y), vec2(0.018, 0.012), 0.001), pale);
-    }
-    vec2 m = q - vec2(-0.03, 0.148);
-    rmLay(a, abs(length(m - vec2(0.045, 0.045)) - 0.024) - 0.005, dye2);
-    rmLay(a, rmSd(m, vec2(0.0, 0.045), vec2(0.038, 0.045), 0.008), dye2);
-    float up = m.y - 0.1, wv = 0.014 * sin(up * 34.0 - uRoomT * 1.3 + h * 9.0) * smoothstep(0.0, 0.1, up);
-    glow += vec3(0.1, 0.085, 0.07) * exp(-pow((m.x - wv) / (0.008 + 0.05 * max(up, 0.0)), 2.0)) * smoothstep(0.0, 0.03, up) * smoothstep(0.2, 0.04, up);
-  } else if (id < 2.5) {
-    // A bottle and two glasses, each with a little left.
-    vec3 gl = vec3(0.035, 0.09, 0.045), wine = vec3(0.3, 0.02, 0.04);
-    rmLay(a, rmSd(q, vec2(-0.13, 0.1), vec2(0.036, 0.1), 0.02), gl);
-    rmLay(a, rmSd(q, vec2(-0.13, 0.24), vec2(0.012, 0.06), 0.004), gl);
-    rmLay(a, rmSd(q, vec2(-0.13, 0.1), vec2(0.037, 0.035), 0.002), pale);
-    for (int i = 0; i < 2; i++) {
-      vec2 g = q - vec2(0.02 + 0.13 * float(i), 0.0);
-      rmLay(a, rmSd(g, vec2(0.0, 0.003), vec2(0.03, 0.003), 0.002), pale * 0.6);
-      rmLay(a, rmSd(g, vec2(0.0, 0.05), vec2(0.003, 0.05), 0.001), pale * 0.6);
-      float bowl = max(length((g - vec2(0.0, 0.145)) / vec2(1.0, 1.35)) - 0.036, g.y - 0.178);
-      rmLay(a, abs(bowl) - 0.002, pale * 0.8);
-      rmLay(a, max(bowl + 0.004, g.y - 0.13 - 0.012 * float(i)), wine);
-    }
-  } else if (id < 3.5) {
-    // Three candles on a dish; each flame leans on its own.
-    rmLay(a, rmSd(q, vec2(0.0, 0.008), vec2(0.16, 0.008), 0.006), vec3(0.4, 0.36, 0.3));
-    for (int i = 0; i < 3; i++) {
-      float tall = 0.07 + 0.07 * rmHash(vec2(h, float(i))), fl = sin(uRoomT * (2.1 + float(i)) + h * 20.0) * 0.5 + sin(uRoomT * 5.3 + float(i) * 2.0) * 0.5;
-      vec2 k = q - vec2((float(i) - 1.0) * 0.09, 0.016);
-      rmLay(a, rmSd(k, vec2(0.0, tall * 0.5), vec2(0.022, tall * 0.5), 0.004), vec3(0.85, 0.78, 0.62));
-      // Wax near the flame glows through.
-      glow += warm * 0.7 * step(abs(k.x), 0.021) * step(k.y, tall) * smoothstep(tall - 0.06, tall, k.y);
-      vec2 f = k - vec2(0.004 * fl * smoothstep(0.0, 0.03, k.y - tall), tall + 0.022);
-      glow += vec3(1.0, 0.74, 0.36) * 4.0 * smoothstep(1.0 + rmPx * 90.0, 1.0 - rmPx * 90.0, length(f / vec2(0.0075, 0.02 + 0.002 * fl)));
-      glow += warm * rmHalo(f, 0.13) * (0.34 + 0.04 * fl);
-    }
-  } else if (id < 4.5) {
-    // A small lamp: a turned foot and a lit shade.
-    rmLay(a, rmSd(q, vec2(0.0, 0.008), vec2(0.055, 0.008), 0.004), dye);
-    rmLay(a, length((q - vec2(0.0, 0.07)) / vec2(0.9, 1.3)) - 0.042, dye);
-    rmLay(a, rmSd(q, vec2(0.0, 0.14), vec2(0.006, 0.03), 0.002), wood);
-    float sh = rmSd(vec2(q.x / (1.0 - 1.9 * (q.y - 0.16)), q.y), vec2(0.0, 0.225), vec2(0.105, 0.062), 0.004);
-    rmLay(a, sh, pale * 0.4);
-    vec3 lampC = mix(warm, vec3(1.0, 0.78, 0.5), h);
-    glow += lampC * smoothstep(rmPx, -rmPx, sh) * (0.55 + 1.1 * exp(-dot(q - vec2(0.0, 0.215), q - vec2(0.0, 0.215)) * 260.0));
-    glow += lampC * (rmHalo(q - vec2(0.0, 0.2), 0.24) * 0.3 + 0.4 * exp(-pow(q.x / 0.12, 2.0)) * smoothstep(0.02, 0.0, abs(q.y - 0.006)));
-  } else if (id < 5.5) {
-    // An old radio: a cloth speaker, a lit dial, two knobs, its aerial.
-    rmLay(a, rmSd(vec2(q.x - 0.13 - (q.y - 0.17) * 0.45, q.y), vec2(0.0, 0.26), vec2(0.0025, 0.09), 0.001), vec3(0.6));
-    rmLay(a, rmSd(q, vec2(0.0, 0.088), vec2(0.16, 0.085), 0.022), wood * 1.3);
-    rmLay(a, length(q - vec2(-0.075, 0.09)) - 0.056, vec3(0.42, 0.34, 0.22) * (0.8 + 0.2 * sin(q.x * 900.0) * step(rmPx, 0.002)));
-    rmLay(a, length(q - vec2(0.045, 0.05)) - 0.015, pale);
-    rmLay(a, length(q - vec2(0.105, 0.05)) - 0.015, pale);
-    float dial = smoothstep(rmPx, -rmPx, rmSd(q, vec2(0.075, 0.115), vec2(0.06, 0.022), 0.004));
-    glow += vec3(1.0, 0.62, 0.22) * dial * (0.9 - 0.7 * smoothstep(0.003, 0.0, abs(q.x - 0.05 - 0.05 * h)));
-  } else if (id < 6.5) {
-    // Two framed photographs and tulips in a vase.
-    for (int i = 0; i < 2; i++) {
-      vec2 c = vec2(-0.14 + 0.12 * float(i), i == 0 ? 0.09 : 0.065), hs = i == 0 ? vec2(0.06, 0.088) : vec2(0.048, 0.064);
-      rmLay(a, rmSd(q, c, hs, 0.003), i == 0 ? wood : vec3(0.75, 0.6, 0.3));
-      rmLay(a, rmSd(q, c, hs - 0.011, 0.001), pale);
-      rmLay(a, max(length((q - c + vec2(0.0, 0.035)) / vec2(1.0, 1.3)) - 0.03, rmSd(q, c, hs - 0.014, 0.001)), dye * 0.6);
-      rmLay(a, length(q - c - vec2(0.0, 0.018)) - 0.014, vec3(0.5, 0.34, 0.25));
-    }
-    vec2 v = q - vec2(0.14, 0.0);
-    for (int j = 0; j < 5; j++) {
-      float b = (float(j) - 2.0) * 0.036, ty = 0.23 - abs(b) * 0.7 + 0.02 * rmHash(vec2(h, float(j))), sx = b * pow(clamp((v.y - 0.08) / (ty - 0.08), 0.0, 1.0), 1.6);
-      rmLay(a, max(abs(v.x - sx) - 0.0028, abs(v.y - ty * 0.5 - 0.03) - ty * 0.5 + 0.03), vec3(0.12, 0.3, 0.1));
-      rmLay(a, length((v - vec2(b, ty)) / vec2(0.8, 1.25)) - 0.017, h < 0.5 ? vec3(0.8, 0.14, 0.1) : vec3(0.88, 0.55, 0.12));
-    }
-    rmLay(a, rmSd(v, vec2(0.0, 0.055), vec2(0.03 + 0.012 * sin(v.y * 34.0), 0.055), 0.008), dye2 * 1.2);
-  } else if (id < 7.5) {
-    // Books on end between two stops, one of them leaning.
-    for (int j = 0; j < 8; j++) {
-      float r1 = rmHash(vec2(float(j), h)), x = -0.14 + 0.034 * float(j), th = 0.08 + 0.035 * r1;
-      vec2 b = q; if (j == 7) b.x -= (q.y) * 0.22;
-      rmLay(a, rmSd(b, vec2(x, th), vec2(0.015, th), 0.002), rmMat(0.0, fract(r1 * 9.0)));
-      rmLay(a, rmSd(b, vec2(x, th * 1.55), vec2(0.015, 0.004), 0.0), vec3(0.75, 0.6, 0.3));
-    }
-  } else if (id < 8.5) {
-    // A fish bowl: one goldfish swims a slow loop.
-    vec2 b = q - vec2(0.0, 0.11);
-    float bowl = max(length(b) - 0.115, b.y - 0.085), wt = uRoomT * 0.35 + h * 20.0;
-    rmLay(a, max(bowl + 0.004, b.y - 0.05), vec3(0.1, 0.2, 0.22));
-    rmLay(a, max(bowl + 0.006, b.y + 0.075 - 0.006 * sin(b.x * 90.0)), vec3(0.6, 0.5, 0.36));
-    float dir = cos(wt) >= 0.0 ? 1.0 : -1.0;
-    // It turns round by narrowing, as a flat fish seen end on.
-    vec2 f = (b - vec2(sin(wt) * 0.055, 0.012 * sin(wt * 2.3) - 0.01)) / vec2(dir * (0.35 + 0.65 * abs(cos(wt))), 1.0);
-    rmLay(a, (length(f / vec2(0.024, 0.0125)) - 1.0) * 0.0125, vec3(1.0, 0.36, 0.06));
-    rmLay(a, max(abs(f.y) - 0.4 * (-0.018 - f.x) - 0.003, abs(f.x + 0.029) - 0.011), vec3(1.0, 0.42, 0.1));
-    rmLay(a, abs(bowl) - 0.002, vec3(0.5, 0.56, 0.58));
-  } else {
-    // A toy bear, sat against the frame.
-    vec3 fur = mix(vec3(0.42, 0.26, 0.13), vec3(0.66, 0.5, 0.34), h), pad = fur * 1.5;
-    vec2 m = vec2(abs(q.x), q.y);
-    rmLay(a, length((m - vec2(0.06, 0.11)) / vec2(0.8, 1.4)) - 0.026, fur);
-    rmLay(a, length((q - vec2(0.0, 0.08)) / vec2(0.9, 1.1)) - 0.068, fur);
-    rmLay(a, length(m - vec2(0.044, 0.232)) - 0.02, fur);
-    rmLay(a, length(q - vec2(0.0, 0.19)) - 0.054, fur);
-    rmLay(a, length((m - vec2(0.065, 0.03))) - 0.032, fur);
-    rmLay(a, length((m - vec2(0.067, 0.03))) - 0.018, pad);
-    rmLay(a, length((q - vec2(0.0, 0.175)) / vec2(1.2, 0.9)) - 0.02, pad);
-    rmLay(a, min(length(m - vec2(0.019, 0.2)) - 0.005, length(q - vec2(0.0, 0.183)) - 0.007), vec3(0.01));
-    rmLay(a, max(abs(q.x) - 0.034, abs(abs(q.y - 0.14) - abs(q.x) * 0.3) - 0.007), vec3(0.6, 0.06, 0.06));
-  }
-  return a;
-}
-// Things that stay lit at night, in a dark room too. They bring their own light.
-// id: 0 a plant shelf under grow light, 1 an aquarium, 2 a lava lamp, 3 a moon lamp.
-vec4 rmGlows(vec2 q, float id, float h, inout vec3 glow) {
-  vec4 a = vec4(0.0);
-  if (id < 0.5) {
-    // Two tiers of seedlings; each has a white-pink strip over it.
-    vec3 grow = mix(vec3(1.0, 0.36, 0.78), vec3(1.0, 0.62, 0.86), h), bar = vec3(0.1, 0.1, 0.11);
-    rmLay(a, rmSd(vec2(abs(q.x), q.y), vec2(0.31, 0.45), vec2(0.007, 0.45), 0.002), bar);
-    for (int i = 0; i < 2; i++) {
-      vec2 s = q - vec2(0.0, 0.44 * float(i));
-      rmLay(a, rmSd(s, vec2(0.0, 0.447), vec2(0.315, 0.008), 0.002), bar);
-      float in1 = step(abs(s.x), 0.303) * step(0.0, s.y) * step(s.y, 0.44), fall = exp(-(0.43 - s.y) * 3.2);
-      // The strip itself: single lamps up close, one line from afar.
-      float lamp = smoothstep(rmPx, -rmPx, rmSd(s, vec2(0.0, 0.43), vec2(0.28, 0.005), 0.002));
-      glow += mix(grow, vec3(1.0, 0.9, 0.97), 0.6) * lamp * (2.2 + 1.2 * cos(s.x * 260.0) * step(rmPx, 0.004));
-      // Its light fills the tier.
-      glow += grow * in1 * (0.05 + 0.24 * fall);
-      for (int j = 0; j < 5; j++) {
-        float r1 = rmHash(vec2(float(j) + 5.0 * float(i), h)), x = s.x - (float(j) - 2.0) * 0.118;
-        float lit = 0.0, pot = rmSd(vec2(x / (0.85 + 1.6 * clamp(s.y, 0.0, 0.08)), s.y), vec2(0.0, 0.037), vec2(0.036, 0.037), 0.005);
-        rmLay(a, pot, vec3(0.42, 0.22, 0.13));
-        glow += grow * vec3(0.4, 0.2, 0.12) * smoothstep(rmPx, -rmPx, pot) * 0.35;
-        for (int k = 0; k < 5; k++) {
-          float an = (float(k) - 2.0) * (0.36 + 0.2 * r1), ln = (0.1 + 0.13 * r1) * (0.8 + 0.35 * rmHash(vec2(r1, float(k))));
-          vec2 e = vec2(x, s.y - 0.07), ax = vec2(sin(an), cos(an)), l = vec2(dot(e, vec2(ax.y, -ax.x)), dot(e, ax) - ln * 0.55);
-          float sd = (length(l / vec2(0.013 + 0.008 * r1, ln * 0.5)) - 1.0) * 0.013;
-          rmLay(a, sd, vec3(0.07, 0.2, 0.07));
-          lit = max(lit, smoothstep(rmPx, -rmPx, sd) * (0.7 + 0.3 * step(0.0, l.x)));
-        }
-        // Leaves go dusky green under pink light, brightest at the top.
-        glow += vec3(0.3, 0.42, 0.24) * grow * lit * (0.3 + 1.5 * fall);
-      }
-    }
-    glow += grow * rmHalo(q - vec2(0.0, 0.45), 0.48) * 0.3;
-  } else if (id < 1.5) {
-    // The tank: lit from its lid, darker and bluer with the depth.
-    vec2 b = q - vec2(0.0, 0.19);
-    float tank = rmSd(b, vec2(0.0), vec2(0.31, 0.175), 0.006), in1 = smoothstep(rmPx, -rmPx, tank + 0.006), dp = clamp((0.15 - b.y) / 0.32, 0.0, 1.0), t = uRoomT;
-    rmLay(a, tank, vec3(0.02, 0.05, 0.06));
-    float ray = 0.8 + 0.2 * sin(b.x * 34.0 + b.y * 9.0 + t * 0.5) * sin(b.x * 21.0 - t * 0.37);
-    vec3 wat = mix(vec3(0.42, 0.85, 0.95), vec3(0.03, 0.2, 0.42), pow(dp, 0.6)) * 0.62 * ray;
-    // Weed sways from the gravel.
-    for (int j = 0; j < 7; j++) {
-      float r1 = rmHash(vec2(float(j), h + 2.0)), x = -0.27 + 0.09 * float(j) + 0.03 * r1, tall = 0.08 + 0.17 * r1, y = b.y + 0.15, k = clamp(y / tall, 0.0, 1.0);
-      float sx = x + 0.018 * sin(t * 0.8 + float(j) * 1.7 + k * 3.0) * k + 0.007 * sin(y * 70.0);
-      wat = mix(wat, mix(vec3(0.03, 0.2, 0.08), vec3(0.22, 0.6, 0.16), k) * (0.5 + 0.5 * ray), smoothstep(rmPx, -rmPx, max(abs(b.x - sx) - 0.009 * (1.0 - 0.6 * k), y - tall)));
-    }
-    // Five fish, each on its own path; they turn at the ends.
-    for (int j = 0; j < 5; j++) {
-      float r1 = rmHash(vec2(float(j) + 9.0, h)), w = t * (0.16 + 0.14 * r1) + r1 * 20.0, c1 = cos(w), sz = 0.7 + 0.5 * r1;
-      vec2 f = (b - vec2(sin(w) * 0.23, -0.06 + 0.17 * rmHash(vec2(r1, 3.0)) + 0.014 * sin(w * 3.1))) / sz;
-      f.x /= (c1 >= 0.0 ? 1.0 : -1.0) * (0.3 + 0.7 * sqrt(abs(c1)));
-      float body = min((length(f / vec2(0.023, 0.0105)) - 1.0) * 0.0105, max(abs(f.y) - 0.45 * (-0.017 - f.x) - 0.002, abs(f.x + 0.027) - 0.009));
-      vec3 fc = r1 < 0.4 ? vec3(1.0, 0.4, 0.08) : r1 < 0.7 ? vec3(0.95, 0.8, 0.2) : vec3(0.35, 0.6, 1.0);
-      wat = mix(wat, fc * (0.9 - 0.4 * dp) * (0.75 + 0.5 * step(0.0, f.y)), smoothstep(rmPx, -rmPx, body));
-    }
-    float bed = b.y + 0.145 - 0.012 * sin(b.x * 13.0 + h * 9.0);
-    wat = mix(wat, vec3(0.5, 0.4, 0.27) * (0.35 + 0.25 * rmHash(floor(b * 150.0))), smoothstep(rmPx, -rmPx, bed));
-    // Bubbles climb from one stone.
-    for (int j = 0; j < 4; j++) {
-      float k = fract(t * 0.22 + float(j) * 0.25), r1 = length(b - vec2(0.2 + 0.006 * sin(k * 20.0 + float(j)), -0.13 + 0.27 * k)) - 0.0045 * (0.6 + 0.6 * k);
-      wat += vec3(0.3, 0.45, 0.5) * smoothstep(rmPx, -rmPx, abs(r1) - 0.001);
-    }
-    wat += vec3(0.8, 1.0, 1.0) * 0.7 * smoothstep(0.006, 0.0, abs(b.y - 0.146 - 0.002 * sin(b.x * 50.0 + t)));
-    glow += wat * in1 * step(b.y, 0.15);
-    rmLay(a, rmSd(q, vec2(0.0, 0.357), vec2(0.318, 0.016), 0.004), vec3(0.03));
-    rmLay(a, rmSd(q, vec2(0.0, 0.008), vec2(0.318, 0.01), 0.003), vec3(0.03));
-    glow += vec3(0.16, 0.55, 0.75) * rmHalo(b, 0.46) * 0.26 * (1.0 - in1);
-  } else if (id < 2.5) {
-    // Warm wax rises, parts and sinks in a tapered glass.
-    vec2 b = q - vec2(0.0, 0.1);
-    float w = 0.05 - 0.085 * b.y, gls = max(abs(b.x) - w, abs(b.y - 0.13) - 0.13), f = 0.0, t = uRoomT * 0.22 + h * 30.0;
-    for (int j = 0; j < 5; j++) {
-      float r1 = rmHash(vec2(float(j), h)), yy = 0.125 + 0.115 * sin(t * (0.6 + 0.7 * r1) + r1 * 6.28);
-      vec2 e = b - vec2(0.012 * sin(t + r1 * 9.0), yy);
-      f += (0.011 + 0.009 * r1) * (0.011 + 0.009 * r1) / dot(e, e);
-    }
-    f += 0.0003 / max(b.y * b.y, 0.0001);
-    vec3 liq = h < 0.5 ? vec3(0.75, 0.12, 0.3) : vec3(0.28, 0.16, 0.75), wax = h < 0.5 ? vec3(1.0, 0.5, 0.12) : vec3(1.0, 0.25, 0.55);
-    float in1 = smoothstep(rmPx, -rmPx, gls), hot = 0.55 + 0.9 * exp(-b.y * 8.0);
-    rmLay(a, gls, vec3(0.02));
-    glow += mix(liq * 0.38, wax * 1.15, smoothstep(0.85, 1.15, f)) * hot * in1 * (0.75 + 0.25 * sqrt(max(0.0, 1.0 - b.x * b.x / (w * w))));
-    rmLay(a, rmSd(vec2(q.x / (1.0 + 4.0 * abs(q.y - 0.055)), q.y), vec2(0.0, 0.05), vec2(0.036, 0.05), 0.003), vec3(0.4, 0.38, 0.36));
-    rmLay(a, rmSd(q, vec2(0.0, 0.378), vec2(0.026 - 0.2 * (q.y - 0.378), 0.02), 0.004), vec3(0.4, 0.38, 0.36));
-    glow += mix(liq, wax, 0.5) * rmHalo(q - vec2(0.0, 0.2), 0.36) * 0.28 * (1.0 - in1);
-  } else {
-    // A globe lamp with the moon's dark seas on it.
-    vec2 b = q - vec2(0.0, 0.17);
-    float r = length(b) / 0.125, in1 = smoothstep(0.125 + rmPx, 0.125 - rmPx, length(b)), z = sqrt(max(0.0, 1.0 - r * r));
-    rmLay(a, rmSd(vec2(abs(q.x) - 0.35 * q.y, q.y), vec2(0.03, 0.035), vec2(0.007, 0.035), 0.002), vec3(0.3, 0.19, 0.11));
-    rmLay(a, length(b) - 0.125, vec3(0.02));
-    vec2 m = b / 0.125 / (0.5 + 0.5 * z) * 2.2 + h * 20.0;
-    float sea = smoothstep(0.42, 0.68, rmNoise(m) * 0.65 + rmNoise(m * 2.7) * 0.35), pit = rmNoise(m * 8.0);
-    glow += vec3(1.0, 0.82, 0.56) * in1 * (0.4 + 0.75 * z) * (1.0 - 0.38 * sea) * (0.88 + 0.2 * pit);
-    glow += vec3(1.0, 0.75, 0.45) * rmHalo(b, 0.42) * 0.34 * (1.0 - in1);
-  }
-  return a;
-}
 // Who stands at street level: a scene, or -1.
 const int rmOut[8] = int[8](0, 1, 0, 3, 10, 4, 28, 1);
 float rmWho(float seed) {
@@ -1485,7 +1266,7 @@ float rmContact(vec3 q, int skip) {
     // A round thing fills less than its box.
     if (rmBM[i] > 49.5) e.xz *= 0.6;
     // Of a plant, only the pot shades the floor.
-    else if (rmBM[i] > 39.5) { c.y = rmB0[i].y + 0.14; e = vec3(min(0.46 * e.x, 0.17), 0.14, min(0.46 * e.z, 0.17)); }
+    else if (rmBM[i] > 39.5 && rmBM[i] < 44.5) { c.y = rmB0[i].y + 0.14; e = vec3(min(0.46 * e.x, 0.17), 0.14, min(0.46 * e.z, 0.17)); }
     float dd = length(max(abs(q - c) - e, 0.0));
     // A thin thing casts less shade than a broad one.
     float big = smoothstep(0.02, 0.3, min(e.x, e.z) + e.y * 0.2);
@@ -1596,7 +1377,30 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   rmShade = 0.0;
   rmP = p; rmV = d;
   rmFurnish(seed, depth);
+  // Small things stand by the glass: on the sill, or on a low shelf.
+  // The ray meets the plane of the things in one window; that window's thing is built.
+  float sT = (-0.2 - p.z) / (abs(d.z) < 0.02 ? -0.02 : d.z);
+  vec3 sF = p + d * sT;
+  vec4 rec5s = rmUse > 0.5 && rmUse < 5.5 ? rmRec(5) : vec4(0.0);
+  float wi = floor(sF.x / pitch), h2 = rmHash(vec2(wi + 3.7, seed)), h3 = rmHash(vec2(seed, wi + 8.3));
+  // Six bits a window: the thing, its half of the pane, a star.
+  float wc = wi < -0.5 || wi > 7.5 ? 0.0 : mod(floor((wi < 3.5 ? rec5s.x : rec5s.y) / exp2(6.0 * mod(wi, 4.0)) + 0.001), 64.0);
+  float thing = mod(wc, 16.0), right = mod(floor(wc / 16.0), 2.0), star1 = floor(wc / 32.0);
+  float sAt = (wi + (right < 0.5 ? 0.29 : 0.71)) * pitch, sill = wi > -0.5 && wi < 7.5 && rmBit(sh.w, 128.0 * exp2(wi)) ? 1.0 : 0.0, sHigh = sill > 0.5 ? 0.83 : 0.44;
+  // From 11 on, the thing stays lit.
+  bool sOwn = thing > 10.5;
+  rmSillSeed = seed + wi * 3.71 + 0.5;
+  rmSillOwn = sOwn ? 1.0 : 0.0;
+  rmSillSet = thing > 0.5 && rmSkip < 0.5 ? vec4(sAt, 1.0, -0.19, ${SILL_ROW}.0 + (thing - 1.0) * ${SILL_ALTS}.0 + floor(h2 * ${SILL_ALTS}.0) + 800.0 * floor(sHigh * 100.0 + 0.5)) : RM_NONE;
   rmPlace();
+  if (rmSillSet.w > -0.5 && sill < 0.5) {
+    // Without a sill it stands on a low shelf: a top, two ends, books below.
+    rmBx(sAt - 0.34, sAt + 0.34, 0.415, 0.44, -0.32, -0.06, 1.0);
+    rmBx(sAt - 0.33, sAt - 0.31, 0.0, 0.415, -0.31, -0.07, 1.0);
+    rmBx(sAt + 0.31, sAt + 0.33, 0.0, 0.415, -0.31, -0.07, 1.0);
+    rmBx(sAt - 0.31, sAt + 0.31, 0.1, 0.12, -0.31, -0.07, 1.0);
+    rmBx(sAt - 0.28, sAt + 0.12, 0.12, 0.33, -0.28, -0.1, 9.0);
+  }
   // The nearest piece of furniture in front of the walls.
   float tf = t, mf = -1.0;
   vec3 nf = n;
@@ -1613,7 +1417,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     vec3 ia = (rmB0[i] - p) / d, ib = (rmB1[i] - p) / d, mn = min(ia, ib), mx = max(ia, ib);
     float tn = max(max(mn.x, mn.y), mn.z), tm = min(min(mx.x, mx.y), mx.z);
     if (tm > tn && tn > 0.0 && tn < tf) {
-      if (rmBM[i] > 36.5) {
+      if (rmBM[i] > 36.5 && (rmBM[i] < 44.5 || rmBM[i] > 49.5)) {
         // A traced piece: its box only says where to look.
         if (rmBM[i] < 39.5) {
           float tp = rmMirror(p, d, (rmB0[i] + rmB1[i]) * 0.5, (rmB1[i] - rmB0[i]) * 0.5, rmBM[i], seed);
@@ -1685,7 +1489,11 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     if (mf > -0.5) {
       alb = rmFurn(mf, q, fab, seed);
       if (mf > 34.5 && mf < 36.5) alb = rmDrawers(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed);
-      if (mf > 36.5) alb = rmPrC;
+      if (mf > 36.5 && (mf < 44.5 || mf > 49.5)) alb = rmPrC;
+      if (mf > 44.5 && mf < 49.5) {
+        vec4 gc = rmGadget(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, hit >= rmSillFrom && hit < rmSillTo ? rmSillSeed : seed);
+        alb = gc.rgb; glow = rmKitG; rmPrS = gc.a; rmPrN = n;
+      }
       if (mf > 49.5) glow = rmPrG;
       if (mf > 30.5 && mf < 34.45) {
         vec4 kc = rmKitchen(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed, (rmX0 + rmX1) * 0.5);
@@ -1920,7 +1728,8 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       vec3 dv = vec3((rmDr.x + rmDr.y) * 0.5, floorY + 1.3, -depth) - q;
       light += rmKelvin(1.0 + floor(rmHash(vec2(seed, 84.0)) * 4.0)) * rmHall(seed, on) * (1.0 - 2.0 * on) * 0.16 * ao / (0.6 + dot(dv, dv));
     }
-    c = alb * light + glow * on;
+    // A window thing that stays lit shines in a dark room too.
+    c = alb * light + glow * (hit >= rmSillFrom && hit < rmSillTo && rmSillOwn > 0.5 ? max(on, mix(0.75, 1.0, on) * uRoomK * uMains) : on);
     if (rmUse > 6.5) {
       // Rows of flush panels light an office evenly.
       c = alb * tint * on * (0.42 + 0.3 * max(nf.y, n.y)) * (0.4 + 0.6 * ao) + glow * on;
@@ -2034,32 +1843,12 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     }
   }
   if (rmSkip < 0.5 && rmUse > 0.5 && rmUse < 5.5) {
-    // Small things stand by the glass: on the sill, or on a low shelf.
-    float ts = (-0.2 - p.z) / (abs(d.z) < 0.02 ? -0.02 : d.z);
-    vec3 f = p + d * ts;
-    float wi = floor(f.x / pitch), h2 = rmHash(vec2(wi + 3.7, seed)), h3 = rmHash(vec2(seed, wi + 8.3));
-    // Six bits a window: the thing, its half of the pane, a star.
-    float wc = wi < -0.5 || wi > 7.5 ? 0.0 : mod(floor((wi < 3.5 ? rec5.x : rec5.y) / exp2(6.0 * mod(wi, 4.0)) + 0.001), 64.0);
-    float thing = mod(wc, 16.0), right = mod(floor(wc / 16.0), 2.0), star1 = floor(wc / 32.0);
-    float at = (wi + (right < 0.5 ? 0.29 : 0.71)) * pitch, sill = wi > -0.5 && wi < 7.5 && rmBit(sh.w, 128.0 * exp2(wi)) ? 1.0 : 0.0, base = floorY + (sill > 0.5 ? 0.83 : 0.44);
-    vec2 lq = vec2(f.x - at, f.y - base);
-    // From 11 on, the thing stays lit.
-    bool own = thing > 10.5;
-    if (ts > 0.0 && ts < t && thing > 0.5 && abs(lq.x) < 1.0 && lq.y > -0.5 && lq.y < 1.4) {
-      vec3 gl = vec3(0.0);
-      vec4 a = vec4(0.0);
-      if (sill < 0.5) {
-        // The shelf: a thin top on four slim legs, books below.
-        rmLay(a, rmSd(vec2(abs(lq.x), lq.y), vec2(0.3, -0.23), vec2(0.011, 0.21), 0.002), vec3(0.3, 0.19, 0.11));
-        rmLay(a, rmSd(lq, vec2(0.0, -0.3), vec2(0.3, 0.008), 0.002), vec3(0.3, 0.19, 0.11));
-        rmLay(a, rmSd(lq, vec2(0.0, -0.014), vec2(0.33, 0.014), 0.004), vec3(0.36, 0.23, 0.13));
-      }
-      vec4 b = own ? rmGlows(lq, thing - 11.0, h2, gl) : rmLittle(lq, thing - 1.0, h2, gl);
-      // Its light also falls on the shelf it stands on.
-      float lk = own ? mix(0.75, 1.0, on) * uRoomK * uMains : on;
-      a = vec4(mix(a.rgb, b.rgb, b.a), max(a.a, b.a));
-      vec3 ll = tint * (rmLamp(f, vec3(0.0, 0.0, 1.0), L, 2.4) * 0.8 + 0.42) * on + vec3(0.02, 0.023, 0.03);
-      c = mix(c, a.rgb * ll + gl * a.a * lk, a.a) + gl * (1.0 - a.a) * lk;
+    float ts = sT;
+    vec3 f = sF;
+    if (sOwn && ts > 0.0 && ts < t) {
+      // The light of a lit thing spreads on the glass round it.
+      vec3 hc = thing < 11.5 ? vec3(1.0, 0.45, 0.8) : thing < 12.5 ? vec3(0.1, 0.6, 0.7) : thing < 13.5 ? vec3(0.9, 0.3, 0.5) : vec3(1.0, 0.78, 0.5);
+      c += hc * rmHalo(vec2(f.x - sAt, f.y - floorY - sHigh - 0.2), 0.34) * 0.22 * mix(0.75, 1.0, on) * uRoomK * uMains;
     }
     // A paper star hangs in one window in thirty.
     vec2 sq = vec2(f.x - (wi + (right < 0.5 ? 0.72 : 0.28)) * pitch, f.y - ceilY + 0.62);
@@ -2349,7 +2138,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-69';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-70';
 }
 
 /**

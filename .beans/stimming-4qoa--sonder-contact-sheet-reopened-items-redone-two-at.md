@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T23:30:13Z
-updated_at: 2026-12-18T07:35:48Z
+updated_at: 2026-12-18T07:48:09Z
 parent: stimming-msj1
 ---
 
@@ -39,7 +39,8 @@ Tom: 'just focus on improving objects in contact sheet'.
 - [ ] Tom looks at the turned shapes
 - [x] Kitchens (kitchen.js): four layouts a wall, fronts, worktops, tiles, oven, hob, sink, fridge and hood by the room's number; two islands with bar stools
 - [ ] Tom looks at the kitchens in the sheet ('Well done' on the first sight, 2026-12-17)
-- [ ] Things by the glass: redo and expand (Tom, 2026-12-17)
+- [x] Things by the glass (sill.js): 28 sets of real shapes in place of 14 cards, on a shelf of boxes; seven new shape groups; radios, photographs, aquariums and book piles painted on boxes
+- [ ] Tom looks at the things by the glass
 - [ ] The rest of the main furniture
 - [ ] Next pairs: dog, box grill and bins, flat back-wall pieces, corner and table-top boxes
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ROOM_FS } from '../shared/megacity/near/rooms.js';
-import { SETS, SET_MAX } from '../shared/megacity/near/sets.js';
+import { SETS, SET_MAX, SILL_ROW } from '../shared/megacity/near/sets.js';
 import { FOLK } from '../shared/megacity/near/folk.js';
 import { ART_N, FRAMES, PRINTS } from '../shared/megacity/near/art.js';
 import { KINDS, MAX_PARTS, TURNED, turned } from '../shared/megacity/near/turned.js';
@@ -17,7 +17,7 @@ test('the sheet still fits the room shader and the balcony builder', () => {
 });
 
 test('every set and every figure has one cell', () => {
-  assert.deepEqual(items.filter(i => i.row !== undefined && i.kind === undefined).map(i => i.row).sort((a, b) => a - b), SETS.map((_, i) => i));
+  assert.deepEqual(items.filter(i => i.row !== undefined && i.kind === undefined).map(i => i.row).sort((a, b) => a - b), SETS.map((_, i) => i).filter(i => i < SILL_ROW));
   assert.deepEqual(items.filter(i => i.who !== undefined).map(i => i.who), Object.values(FOLK));
 });
 

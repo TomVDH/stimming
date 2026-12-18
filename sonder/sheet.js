@@ -260,8 +260,8 @@ function roomPlace(it) {
     if (shop) p.swing = 0.5;
   } else if (it.disco) { p.at.set(cx, 1.5, zc); p.r = 2; p.swing = 0; } else if (it.odd) { p.at.set(cx, 0.85, z0 + 0.35); p.r = 1.15; } else if (it.who !== undefined) { p.at.set(cx, 1, it.who === 35 ? z0 + 0.4 : it.who === 33 || it.who === 34 ? -1.4 : -0.95); p.r = it.who > 19 && it.who < 24 ? 0.7 : 1.2; p.at.y = it.who > 19 && it.who < 24 ? 0.35 : 1; p.el = 6; p.swing = 0.7; } else if (it.sill) {
     const star = it.sill[0] === 2;
-    p.at.set((1 + (star ? 0.72 : 0.29)) * 1.5, star ? H - 0.45 : 0.55, -0.2);
-    p.r = star ? 0.5 : 0.62;
+    p.at.set((1 + (star ? 0.72 : 0.29)) * 1.5, star ? H - 0.45 : it.sill[0] === 1 ? 0.78 : 0.6, -0.2);
+    p.r = star ? 0.5 : it.sill[0] === 1 ? 0.62 : 0.42;
     p.el = 5;
   } else if (it.fix !== undefined) {
     const f = it.fix, drop = [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f];

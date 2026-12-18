@@ -115,8 +115,11 @@ export const GROUPS = [
   ] },
   { key: 'picture', name: 'Pictures', items: PICTURES.map((name, i) => ({ id: `picture ${i}`, name, how: RELIEF, art: [0.895, i, 0.9, 0.95, [0.05, 0.15, 0.35, 0.65][i % 4]] })) },
   { key: 'sill', name: 'Things by the glass', items: [
-    ...['Three potted plants', 'Books and a mug', 'Bottle and two glasses', 'Three candles', 'Small lamp', 'Old radio', 'Photographs and tulips', 'Books on end', 'Fish bowl', 'Toy bear'].map((name, i) => ({ id: `sill ${i}`, name, how: CARD, sill: [0, i] })),
-    ...['Seedlings under grow light', 'Small aquarium', 'Lava lamp', 'Moon lamp'].map((name, i) => ({ id: `glow ${i}`, name, how: CARD, sill: [1, i], note: 'Stays lit at night' })),
+    // Each code has two sets; the room's number picks the set and each piece's kind.
+    ...['Succulents', 'Plants and a curio', 'Books and a cup', 'Books and tea', 'Bottle and glasses', 'Fruit and a bottle', 'Three candles', 'Candles and a curio', 'Small lamp', 'Lamp, books and a curio',
+      'Radio', 'Curio and a small radio', 'Photographs and flowers', 'Flowers and a photograph', 'Books on end', 'Books and a curio', 'Fish bowl', 'Fish bowl and a succulent', 'Soft toy', 'Soft toy and blocks',
+      'Plants under grow light', 'Herb trough under a strip', 'Aquarium', 'Tall aquarium', 'Lava lamp', 'Two lava lamps', 'Night light', 'Night light and a succulent']
+      .flatMap((name, i) => [0, 1].map(v => ({ id: `sill ${i} ${v}`, name: v ? `${name}, other kinds` : name, how: TRACED, sill: [i < 20 ? 0 : 1, i < 20 ? i >> 1 : (i - 20) >> 1], kind: v, seed: (i % 2 ? 17 : 12) + 20 * v + 40 * (i >> 1), ...(i < 20 ? {} : { note: 'Stays lit at night' }) }))),
     { id: 'star 0', name: 'Paper star, amber', how: CARD, sill: [2, 0] }, { id: 'star 1', name: 'Paper star, red', how: CARD, sill: [2, 1] },
   ] },
   { key: 'folk', name: 'People and animals', items: ['Standing', 'On the phone', 'Leaning on a rail', 'With a drink', 'Older person', 'Child', 'Dancing', 'Smoking', 'Embrace', 'Kiss', 'Parent and child', 'Argument', 'Party', 'Grief', 'On their knees', 'Dinner', 'Proposal', 'With a baby', 'Guitar', 'Yoga', 'Cat, sitting', 'Cat, walking', 'Cat, loafing', 'Dog', 'Ring light', 'Eating fries', 'On the sofa', 'Reading', 'Scrolling', 'Exercise bike', 'Moving in', 'Birthday', 'Saxophone', 'Harp', 'Drums', 'Cross', 'Gamer', 'Cello', 'Painter', 'Stargazer', 'Lit fir tree']

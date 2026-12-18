@@ -12,7 +12,7 @@ export const KINDS = 4;
 
 // What a part is made of. `rmTurned` holds the colours.
 const GLAZE = 1, RIBBED = 2, CLAY = 3, BRASS = 4, IRON = 5, SHADE = 6, BOTTLE = 7, LABEL = 8, FOIL = 9, GLASS = 10, CORE = 10.4, WINE = 11, GOLD = 12, WAX = 13, FLAME = 14, WOOD = 15,
-  ORANGE = 16, LEMON = 17, APPLE = 18, GREEN = 19, STEM = 20, PETAL = 21, BUTTON = 22, PAMPAS = 23, LAVA = 24, STEEL = 25, PAPER = 26;
+  ORANGE = 16, LEMON = 17, APPLE = 18, GREEN = 19, STEM = 20, PETAL = 21, BUTTON = 22, PAMPAS = 23, LAVA = 24, STEEL = 25, PAPER = 26, FUR = 27, MOON = 28, SALT = 29, GLOBE = 30, SAND = 31;
 
 /**
  * A part: an outline piece from [r0, y0] to [r1, y1] with a normal angle at each end, or a stick from a to b.
@@ -38,6 +38,14 @@ const bunch = (n, neck, top, wide, paint, r, long = 0) => Array.from({ length: n
 const leaves = (n, y, out, up, r) => round(n, (c, s, i) => stick(STEM, r, [c * 0.01, y, s * 0.01], [c * out, y + up * (1 - 0.2 * (i % 2)), s * out]), 1.1);
 /** Sticks end to end through some points. @param {number} paint @param {number} r @param {number[][]} pts */
 const arc = (paint, r, pts) => pts.slice(1).map((p, i) => stick(paint, r, pts[i], p));
+/** A small pot with its soil. @param {number} r @param {number} h */
+const pot = (r, h) => [...spin(GLAZE, [[r * 0.72, 0], [r, h], [r * 1.06, h + 0.005]]), ...spin(IRON, [[r * 0.94, h - 0.008], [0, h - 0.006]])];
+/** A sitting soft toy without its ears: body, head, snout, eyes, arms, legs. @param {number} b @param {number} hd Body and head radius. */
+const plush = (b, hd) => [stick(FUR, b, [0, b + 0.012, 0]), stick(FUR, hd, [0, 2 * b + hd * 0.9, 0.004]), stick(PAPER, hd * 0.42, [0, 2 * b + hd * 0.72, hd * 0.82]),
+  ...[-1, 1].flatMap(k => [stick(IRON, 0.006, [k * hd * 0.36, 2 * b + hd * 1.12, hd * 0.86]), stick(FUR, b * 0.3, [k * b * 0.92, b * 1.7, 0.01], [k * b * 1.1, b * 1.05, 0.04]), stick(FUR, b * 0.36, [k * b * 0.62, b * 0.4, b * 0.5], [k * b * 0.76, b * 0.38, b * 1.15])])];
+/** Gravel is the caller's; this adds weed and two fish at height y, within r. @param {number} y @param {number} r */
+const fish = (y, r) => [stick(ORANGE, 0.013, [-r * 0.5, y, 0.01], [-r * 0.1, y + 0.006, 0.02]), stick(ORANGE, 0.009, [-r * 0.62, y - 0.002, 0.008], [-r * 0.74, y + 0.008, 0.004]), stick(LEMON, 0.01, [r * 0.2, y - 0.03, -0.02], [r * 0.52, y - 0.026, -0.01]),
+  stick(STEM, 0.008, [r * 0.5, y - 0.06, 0.02], [r * 0.58, y + 0.03, 0.01]), stick(STEM, 0.008, [-r * 0.2, y - 0.06, -0.03], [-r * 0.3, y + 0.01, -0.03])];
 /** A taper candle with its wick and flame, from y up to the top. @param {number} r @param {number} y @param {number} top */
 const candle = (r, y, top) => [...spin(WAX, [[r, y], [r * 0.9, top - 0.036], [0, top - 0.038]]), stick(FLAME, 0.0052, [0, top - 0.024, 0], [0, top - 0.012, 0])];
 
@@ -185,6 +193,56 @@ export const TURNED = [
     [...spin(STEEL, [[0.18, 0], [0.18, 0.012], [0.03, 0.03], [0.02, 0.05], [0.02, 0.6]]), ...spin(STEEL, [[0.13, 0.22], [0.13, 0.232], [0.02, 0.232]]), ...spin(IRON, [[0.12, 0.6], [0.16, 0.615], [0.165, 0.655], [0.15, 0.68], [0, 0.68]])],
     [...spin(WOOD, [[0.12, 0.62], [0.17, 0.64], [0.175, 0.668], [0.16, 0.68], [0, 0.672]]), ...round(4, (c, s) => [stick(IRON, 0.011, [c * 0.185, 0.011, s * 0.185], [c * 0.13, 0.64, s * 0.13]), stick(IRON, 0.006, [c * 0.168, 0.22, s * 0.168], [-s * 0.168, 0.22, c * 0.168])], 0.785)],
   ] },
+  // 68 to 73: small things for the window.
+  // Succulents: a column cactus, a barrel cactus, an aloe, a rosette. Each pot in a row takes its own kind.
+  { name: 'succulent', R: 0.07, H: 0.3, kinds: [
+    [...pot(0.052, 0.08), stick(GREEN, 0.026, [0, 0.1, 0], [0, 0.25, 0]), ...arc(GREEN, 0.014, [[0.02, 0.15, 0], [0.05, 0.16, 0], [0.05, 0.21, 0]])],
+    [...pot(0.056, 0.07), stick(GREEN, 0.05, [0, 0.115, 0]), stick(PETAL, 0.014, [0.01, 0.168, 0.01])],
+    [...pot(0.05, 0.075), ...round(7, (c, s, i) => stick(STEM, 0.014, [c * 0.008, 0.07, s * 0.008], [c * 0.05 * (i % 2 ? 1 : 0.5), 0.2 + 0.07 * (i % 2 ? 0 : 1), s * 0.05 * (i % 2 ? 1 : 0.5)]))],
+    [...pot(0.056, 0.06), ...round(6, (c, s) => stick(GREEN, 0.024, [c * 0.036, 0.085, s * 0.036])), stick(GREEN, 0.022, [0, 0.105, 0])],
+  ] },
+  // An orchid, a pot of herbs, a bonsai, a bulb in a glass.
+  { name: 'sill plant', R: 0.12, H: 0.4, kinds: [
+    [...pot(0.05, 0.09), ...round(3, (c, s) => stick(STEM, 0.018, [c * 0.01, 0.085, s * 0.01], [c * 0.095, 0.115, s * 0.095])), ...arc(STEM, 0.003, [[0, 0.09, 0], [0.01, 0.26, 0], [0.04, 0.34, 0], [0.085, 0.36, 0]]), ...[[0.012, 0.25], [0.035, 0.325], [0.065, 0.36], [0.094, 0.352]].map(([x, y], i) => stick(PETAL, 0.023, [x, y, i % 2 ? 0.014 : -0.014]))],
+    [...pot(0.06, 0.1), ...round(6, (c, s, i) => stick(GREEN, 0.04, [c * 0.045, 0.15 + 0.03 * (i % 2), s * 0.045])), stick(GREEN, 0.042, [0, 0.21, 0])],
+    [...spin(IRON, [[0.09, 0], [0.1, 0.01], [0.1, 0.04], [0, 0.036]]), ...arc(WOOD, 0.012, [[0.01, 0.03, 0], [-0.02, 0.1, 0], [0.02, 0.16, 0], [0.05, 0.2, 0]]), stick(WOOD, 0.008, [-0.02, 0.1, 0], [-0.06, 0.16, 0]), stick(GREEN, 0.045, [0.055, 0.23, 0], [0.03, 0.235, 0.02]), stick(GREEN, 0.04, [-0.065, 0.185, 0], [-0.05, 0.19, -0.02]), stick(GREEN, 0.032, [0.0, 0.3, 0])],
+    [...spin(GLASS, [[0.03, 0], [0.045, 0.02], [0.03, 0.09], [0.04, 0.11], [0.045, 0.13]]), stick(CLAY, 0.036, [0, 0.14, 0]), ...round(4, (c, s) => stick(STEM, 0.012, [c * 0.006, 0.16, s * 0.006], [c * 0.04, 0.3, s * 0.04])), stick(PETAL, 0.028, [0, 0.27, 0], [0, 0.36, 0])],
+  ] },
+  // A bear, a rabbit, a duck, a penguin.
+  { name: 'toy', R: 0.12, H: 0.31, kinds: [
+    [...plush(0.065, 0.05), ...[-1, 1].map(k => stick(FUR, 0.019, [k * 0.04, 0.225, 0]))],
+    [...plush(0.06, 0.047), ...[-1, 1].map(k => stick(FUR, 0.014, [k * 0.024, 0.21, 0], [k * 0.032, 0.292, 0]))],
+    [stick(LEMON, 0.062, [0, 0.062, -0.01], [0, 0.062, 0.015]), stick(LEMON, 0.042, [0, 0.14, 0.03]), stick(ORANGE, 0.013, [0, 0.135, 0.066], [0, 0.132, 0.09]), stick(LEMON, 0.02, [0, 0.085, -0.07], [0, 0.11, -0.085]), ...[-1, 1].map(k => stick(IRON, 0.006, [k * 0.018, 0.155, 0.064]))],
+    [stick(IRON, 0.058, [0, 0.06, 0], [0, 0.13, 0]), stick(PAPER, 0.046, [0, 0.07, 0.02], [0, 0.115, 0.022]), stick(IRON, 0.044, [0, 0.2, 0]), stick(ORANGE, 0.011, [0, 0.195, 0.04], [0, 0.19, 0.06]), ...[-1, 1].flatMap(k => [stick(ORANGE, 0.016, [k * 0.03, 0.016, 0.03], [k * 0.035, 0.016, 0.07]), stick(IRON, 0.014, [k * 0.062, 0.14, 0], [k * 0.075, 0.07, 0.01]), stick(PAPER, 0.007, [k * 0.017, 0.21, 0.038])])],
+  ] },
+  // A globe, a snow globe, an hourglass, a cup won at something.
+  { name: 'curio', R: 0.1, H: 0.34, kinds: [
+    [...spin(WOOD, [[0.05, 0], [0.05, 0.012], [0.012, 0.022], [0.01, 0.045]]), stick(GLOBE, 0.076, [0, 0.13, 0]), ...arc(BRASS, 0.004, [[0, 0.046, 0], [0.058, 0.07, 0], [0.084, 0.13, 0], [0.058, 0.19, 0], [0, 0.214, 0]])],
+    [...spin(WOOD, [[0.07, 0], [0.074, 0.03], [0.06, 0.05], [0, 0.05]]), ...spin(PAPER, [[0.05, 0.05], [0.03, 0.066], [0, 0.07]]), ...spin(GREEN, [[0.03, 0.062], [0.004, 0.15]]), stick(GLASS, 0.07, [0, 0.11, 0])],
+    [...spin(WOOD, [[0.05, 0], [0.05, 0.015], [0, 0.015]]), ...spin(WOOD, [[0.05, 0.215], [0.05, 0.23], [0, 0.23]]), ...round(3, (c, s) => stick(WOOD, 0.005, [c * 0.042, 0.015, s * 0.042], [c * 0.042, 0.215, s * 0.042])), ...spin(SAND, [[0.036, 0.017], [0.026, 0.05], [0, 0.07]]), ...spin(GLASS, [[0.04, 0.015], [0.04, 0.05], [0.005, 0.115], [0.04, 0.18], [0.04, 0.215]])],
+    [...spin(IRON, [[0.045, 0], [0.045, 0.035], [0.02, 0.04]]), ...spin(BRASS, [[0.014, 0.04], [0.01, 0.09], [0.028, 0.115], [0.052, 0.17], [0.056, 0.24]]), ...[-1, 1].flatMap(k => arc(BRASS, 0.005, [[k * 0.054, 0.22, 0], [k * 0.088, 0.2, 0], [k * 0.08, 0.15, 0], [k * 0.042, 0.135, 0]]))],
+  ] },
+  // A watering can, a desk fan, a money pig, a pile of smooth stones.
+  { name: 'curio two', R: 0.12, H: 0.3, kinds: [
+    [...spin(STEEL, [[0.058, 0], [0.06, 0.006], [0.06, 0.12]]), ...spin(IRON, [[0.057, 0.02], [0, 0.02]]), stick(STEEL, 0.009, [0, 0.03, 0.055], [0, 0.135, 0.105]), stick(STEEL, 0.014, [0, 0.135, 0.105]), ...arc(STEEL, 0.006, [[0, 0.11, -0.058], [0, 0.15, -0.105], [0, 0.07, -0.108], [0, 0.03, -0.06]])],
+    [...spin(IRON, [[0.06, 0], [0.06, 0.012], [0.012, 0.022], [0.01, 0.08]]), ...round(8, (c, s) => stick(STEEL, 0.004, [c * 0.085, 0.17 + s * 0.085, 0.02], [c * 0.085 * 0.707 - s * 0.085 * 0.707, 0.17 + s * 0.085 * 0.707 + c * 0.085 * 0.707, 0.02]), 0), stick(IRON, 0.02, [0, 0.17, -0.02], [0, 0.17, 0.02]), ...round(3, (c, s) => stick(STEEL, 0.016, [c * 0.02, 0.17 + s * 0.02, 0.015], [c * 0.062, 0.17 + s * 0.062, 0.015]), 0.5)],
+    [stick(FUR, 0.056, [0, 0.085, -0.03], [0, 0.085, 0.03]), stick(FUR, 0.024, [0, 0.085, 0.07], [0, 0.085, 0.092]), ...[-1, 1].flatMap(k => [stick(FUR, 0.015, [k * 0.03, 0.015, -0.035], [k * 0.03, 0.05, -0.035]), stick(FUR, 0.015, [k * 0.03, 0.015, 0.035], [k * 0.03, 0.05, 0.035]), stick(FUR, 0.014, [k * 0.03, 0.138, 0.035], [k * 0.038, 0.155, 0.04]), stick(IRON, 0.005, [k * 0.022, 0.108, 0.078])])],
+    [stick(CLAY, 0.056, [-0.015, 0.056, 0], [0.015, 0.056, 0]), stick(CLAY, 0.044, [-0.008, 0.135, 0.004], [0.01, 0.135, 0]), stick(CLAY, 0.032, [0.002, 0.198, -0.004], [0.01, 0.198, 0]), stick(CLAY, 0.022, [0.004, 0.244, 0])],
+  ] },
+  // Fish bowls: a round one, a tall jar, one on a foot, a wide low one.
+  { name: 'fish bowl', R: 0.12, H: 0.26, kinds: [
+    [...spin(CLAY, [[0.05, 0.004], [0.086, 0.03], [0, 0.036]]), ...fish(0.1, 0.07), ...spin(GLASS, [[0.05, 0], [0.09, 0.03], [0.108, 0.09], [0.094, 0.15], [0.066, 0.186], [0.072, 0.196]])],
+    [...spin(CLAY, [[0.074, 0.004], [0.074, 0.03], [0, 0.036]]), ...fish(0.12, 0.05), ...spin(GLASS, [[0.078, 0], [0.08, 0.008], [0.08, 0.25]])],
+    [...spin(CLAY, [[0.03, 0.074], [0.07, 0.1], [0, 0.104]]), ...fish(0.15, 0.06), ...spin(GLASS, [[0.05, 0], [0.045, 0.006], [0.008, 0.016], [0.008, 0.06], [0.06, 0.09], [0.1, 0.14], [0.104, 0.19], [0.086, 0.24]])],
+    [...spin(CLAY, [[0.07, 0.004], [0.1, 0.022], [0, 0.03]]), ...fish(0.075, 0.075), ...spin(GLASS, [[0.07, 0], [0.108, 0.025], [0.116, 0.07], [0.1, 0.13], [0.105, 0.14]])],
+  ] },
+  // They stay lit: a moon, a mushroom lamp, a salt lamp, a candle lantern.
+  { name: 'night light', R: 0.12, H: 0.34, kinds: [
+    [...spin(WOOD, [[0.05, 0], [0.052, 0.014], [0.03, 0.032]]), stick(MOON, 0.088, [0, 0.118, 0])],
+    [...spin(GLAZE, [[0.05, 0], [0.032, 0.02], [0.034, 0.15]]), ...spin(SHADE, [[0.112, 0.14], [0.104, 0.19], [0.072, 0.232], [0.03, 0.252], [0, 0.255]])],
+    [...spin(WOOD, [[0.07, 0], [0.07, 0.022], [0, 0.022]]), stick(SALT, 0.062, [0, 0.08, 0], [0.008, 0.17, 0]), stick(SALT, 0.045, [-0.02, 0.11, 0.02], [0.012, 0.24, 0])],
+    [...spin(IRON, [[0.07, 0], [0.07, 0.014], [0, 0.014]]), ...spin(WAX, [[0.022, 0.014], [0.02, 0.1], [0, 0.102]]), stick(FLAME, 0.0075, [0, 0.118, 0], [0, 0.134, 0]), ...round(4, (c, s) => stick(IRON, 0.004, [c * 0.064, 0.014, s * 0.064], [c * 0.064, 0.22, s * 0.064]), 0.785), ...spin(IRON, [[0.074, 0.22], [0.03, 0.27], [0, 0.272]]), ...arc(IRON, 0.004, [[-0.03, 0.27, 0], [-0.03, 0.31, 0], [0.03, 0.31, 0], [0.03, 0.27, 0]])],
+  ] },
 ];
 
 /** A group's material number. @param {string} name */
@@ -209,9 +267,12 @@ export function packTurned(data, at, group, kind) {
   });
 }
 
-/** GLSL: goes after `PROPS_GLSL`. @param {number} first The first shape's row in `tSets`. */
+/** GLSL: goes after `PROPS_GLSL`. Pieces from rmSillFrom on belong to a window. @param {number} first The first shape's row in `tSets`. */
 export const turnedGlsl = first => /* glsl */`
 uniform int uRmLT;
+// The window thing's boxes: the first, one past the last; its own number; 1 when it stays lit.
+int rmSillFrom, rmSillTo;
+float rmSillSeed, rmSillOwn;
 // The turned piece's own light and its gloss.
 vec3 rmPrG;
 float rmPrS;
@@ -221,7 +282,7 @@ vec3 rmGlassN;
 // Up to four turned pieces in their boxes ta. One flat loop draws every part.
 // Gives the distance to the nearest part, or -1 when nothing is nearer than far.
 float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, float seed) {
-  float best = far, R = 1.0, H = 1.0, gs = 0.0;
+  float best = far, R = 1.0, H = 1.0, gs = 0.0, sd = seed, hs = seed;
   // The nearest part: paint, height share, the group's pick, 1 on the inside.
   vec4 own = vec4(0.0);
   vec3 nn = vec3(0.0, 1.0, 0.0), at = vec3(0.0), o = p, hq = vec3(0.0);
@@ -238,7 +299,10 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, float seed) {
       float g = floor(rmBM[b] - 49.5);
       // A glass follows its bottle, and a cup its teapot.
       gs = g == 2.0 || g == 6.0 ? g - 1.0 : g;
-      row = ${first} + int(g) * ${KINDS} + int(rmPick(seed, 80.0 + gs) * ${KINDS}.0);
+      // A window's things pick by their window; succulents in a row each pick their own.
+      sd = b >= rmSillFrom && b < rmSillTo ? rmSillSeed : seed;
+      if (g == ${turned('succulent') - 50}.0) sd += floor(at.x * 9.0) * 1.7 + floor(at.y * 5.0);
+      row = ${first} + int(g) * ${KINDS} + int(rmPick(sd, 80.0 + gs) * ${KINDS}.0);
       // Each piece stands turned its own way.
       float an = 6.2832 * fract(at.x * 3.7 + at.z * 5.3 + seed * 0.31);
       // A kitchen piece faces out from the nearest wall.
@@ -307,10 +371,11 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, float seed) {
     own = vec4(M.x, hq.y / H, gs, in0);
     nn = nw;
     hR = R;
+    hs = sd;
     rmPrHit = b;
   }
   if (best >= far) return -1.0;
-  float m = own.x, an = atan(hq.z, hq.x), y = own.y, fine = 1.0 - smoothstep(0.002, 0.008, rmPx), h = rmPick(seed, own.z * 3.0 + 120.0);
+  float m = own.x, an = atan(hq.z, hq.x), y = own.y, fine = 1.0 - smoothstep(0.002, 0.008, rmPx), h = rmPick(hs, own.z * 3.0 + 120.0);
   vec3 col = vec3(0.5), glow = vec3(0.0);
   float gloss = 0.0;
   if (m < 2.5) {
@@ -347,7 +412,7 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, float seed) {
   else if (m < 16.5) { col = vec3(0.72, 0.24, 0.02) * (0.94 + 0.12 * fine * rmHash(floor(hq.xy * 700.0))); gloss = 0.3; }
   else if (m < 17.5) { col = vec3(0.74, 0.52, 0.05); gloss = 0.25; }
   else if (m < 18.5) { col = mix(vec3(0.42, 0.035, 0.025), vec3(0.5, 0.36, 0.06), smoothstep(0.35, 0.8, rmNoise(vec2(an * 9.0, hq.y * 30.0 + hq.x * 20.0)))); gloss = 0.6; }
-  else if (m < 19.5) { col = vec3(0.27, 0.42, 0.06); gloss = 0.6; }
+  else if (m < 19.5) { col = (hR < 0.1 ? vec3(0.1, 0.26, 0.09) * (0.8 + 0.4 * abs(sin(an * 7.0))) : vec3(0.27, 0.42, 0.06)); gloss = hR < 0.1 ? 0.15 : 0.6; }
   else if (m < 20.5) col = vec3(0.07, 0.15, 0.04);
   else if (m < 21.5) {
     // Petals fold over each other; the folds are darker.
@@ -369,7 +434,24 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, float seed) {
     glow = mix(liq * 0.75, wax * 1.35, smoothstep(0.8, 1.15, f)) * (0.55 + 0.45 * abs(dot(nn, d)));
     gloss = 0.8;
   } else if (m < 25.5) { col = vec3(0.4, 0.41, 0.43) * (0.6 + 0.5 * nn.y * nn.y); gloss = 1.2; }
-  else col = vec3(0.7, 0.69, 0.66) * (0.9 + 0.1 * fine * step(0.5, fract(hq.y * 9.0)));
+  else if (m < 26.5) col = vec3(0.7, 0.69, 0.66) * (0.9 + 0.1 * fine * step(0.5, fract(hq.y * 9.0)));
+  else if (m < 27.5) col = (h < 0.3 ? vec3(0.4, 0.25, 0.13) : h < 0.55 ? vec3(0.62, 0.5, 0.36) : h < 0.75 ? vec3(0.42, 0.42, 0.44) : h < 0.9 ? vec3(0.62, 0.36, 0.38) : vec3(0.66, 0.64, 0.6)) * (0.8 + 0.35 * rmNoise(hq.xy * 300.0 + hq.z * 170.0));
+  else if (m < 28.5) {
+    // The moon: grey seas on a lit ball.
+    float sea = rmNoise(vec2(atan(nn.z, nn.x) * 2.2, nn.y * 3.0) + 3.0) + 0.5 * rmNoise(vec2(atan(nn.z, nn.x) * 7.0, nn.y * 9.0));
+    col = vec3(0.6);
+    glow = vec3(1.0, 0.9, 0.72) * (0.55 + 0.75 * smoothstep(0.5, 1.0, sea)) * (0.5 + 0.5 * abs(dot(nn, d)));
+  } else if (m < 29.5) {
+    // Rock salt, lit from inside: hot at the heart, rough outside.
+    col = vec3(0.5, 0.28, 0.2);
+    glow = vec3(1.0, 0.42, 0.14) * (0.35 + 1.1 * pow(abs(dot(nn, d)), 1.5)) * (0.75 + 0.5 * rmNoise(hq.xy * 90.0 + hq.z * 60.0));
+  } else if (m < 30.5) {
+    // A globe: land on blue sea, with pale lines of latitude.
+    float land = rmNoise(vec2(atan(nn.z, nn.x) * 1.6 + hs, nn.y * 3.2)) + 0.4 * rmNoise(vec2(atan(nn.z, nn.x) * 6.0, nn.y * 9.0));
+    col = mix(vec3(0.06, 0.2, 0.42), mix(vec3(0.3, 0.38, 0.14), vec3(0.5, 0.4, 0.22), rmNoise(nn.xy * 5.0)), smoothstep(0.72, 0.8, land));
+    col = mix(col, vec3(0.6), 0.25 * fine * smoothstep(0.9, 1.0, abs(fract(nn.y * 4.0) * 2.0 - 1.0)));
+    gloss = 0.6;
+  } else col = vec3(0.62, 0.5, 0.3);
   // The inside of a bowl or a cup is in its own shade.
   if (own.w > 0.5 && m < 5.5) col *= 0.6 + 0.4 * smoothstep(0.2, 1.0, y);
   rmPrC = col;

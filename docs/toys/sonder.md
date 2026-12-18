@@ -108,6 +108,7 @@ Tower, rooms and far field are one scene with a post chain, so three.js is the r
 | `shared/megacity/near/rooms.js` | `makeRoomBook`, `roomParty`, `setClock`, `GLASS`, `glassSync`, `DIM` (and the room, slab and decor shader patches) |
 | `shared/megacity/near/folk.js`, `near/sets.js` | `makeFolk`, the room sets |
 | `shared/megacity/near/kitchen.js` | Kitchens: four layouts a wall as boxes, and one function that paints fronts, worktops, tiles, oven, hob, sink, fridge and hood (materials 31 to 34) |
+| `shared/megacity/near/sill.js` | The things by the glass: 28 sets of real shapes, two a window code, and the painter for radios, photographs, aquariums and book piles (materials 45 to 49) |
 | `shared/megacity/near/turned.js` | Turned shapes as data: lamps, bottles, glasses, candles, bowls, teapots, vases, stools (materials 50 and up, four shapes a group) |
 | `shared/megacity/near/props.js` | Pieces a box cannot draw, traced inside their box: plants, standing mirrors, drawer fronts (materials 35 to 44) |
 | `shared/megacity/near/art.js` | `PICTURES`, `FRAMES`, `drawArt`: the wall pictures in one texture (drawn ones, then toy stills), and the frames |
