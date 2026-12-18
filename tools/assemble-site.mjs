@@ -9,6 +9,7 @@ export const PUBLIC_NESTED_HTML = [
   'drone/zd1000/wash/index.html',
   'eastvan/postcard/index.html',
   'observatory/sim.html',
+  'sonder/next.html',
   'sonder/plan.html',
   'sonder/viewer.html',
   'tvtree/channels.html',
