@@ -2,7 +2,7 @@
 // The material reads a dirt map: R is film, 0 clean and 1 dirty.
 import {
   Group, Mesh, PlaneGeometry, BoxGeometry, MeshPhysicalMaterial, MeshStandardMaterial,
-  CanvasTexture, DataTexture, RGBAFormat, FloatType, SRGBColorSpace, NoColorSpace, LinearFilter
+  CanvasTexture, DataTexture, SRGBColorSpace, NoColorSpace
 } from 'three';
 import { WALL, partAt } from './layout.js';
 
@@ -74,31 +74,67 @@ export function createFacade(renderer) {
   orm.colorSpace = NoColorSpace;
   orm.anisotropy = aniso;
 
-  // Clean until grime.js gives its map.
-  const none = new DataTexture(new Float32Array([0, 0, 0, 1]), 1, 1, RGBAFormat, FloatType);
-  none.magFilter = none.minFilter = LinearFilter;
+  // Clean and dry until grime.js and water.js give their maps.
+  const none = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   none.needsUpdate = true;
 
+  // The clear coat is the water film: the shader sets it per pixel.
   const material = new MeshPhysicalMaterial({
-    map, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1
+    map, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.06
   });
-  material.userData.uDirt = { value: none };
+  const U = material.userData;
+  U.uDirt = { value: none };
+  U.uWater = { value: none };
+  U.uTime = { value: 0 };
+  U.uStill = { value: 0 };
   material.onBeforeCompile = sh => {
-    sh.uniforms.uDirt = material.userData.uDirt;
+    Object.assign(sh.uniforms, { uDirt: U.uDirt, uWater: U.uWater, uTime: U.uTime, uStill: U.uStill });
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDirt;\nfloat film;')
+      .replace('#include <common>', `#include <common>
+        uniform sampler2D uDirt, uWater;
+        uniform float uTime, uStill;
+        float film, wfilm, wwet, wfoam;
+        vec2 wslope;
+        float wh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float wn(vec2 p) {
+          vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(wh(i), wh(i + vec2(1, 0)), u.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), u.x), u.y);
+        }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         film = clamp(texture2D(uDirt, vMapUv).r, 0.0, 1.0);
         float onGlass = texture2D(roughnessMap, vRoughnessMapUv).r;
         // Grime is warm grey-brown; it reads darker on glass.
         vec3 grime = mix(vec3(0.20, 0.17, 0.13), vec3(0.12, 0.105, 0.085), onGlass);
-        diffuseColor.rgb = mix(diffuseColor.rgb, grime, film * 0.9);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, grime, film * 0.9);
+        vec4 wt = texture2D(uWater, vMapUv);
+        wfilm = smoothstep(0.03, 0.25, wt.r);
+        wwet = max(wt.b, wfilm);
+        wfoam = smoothstep(0.2, 0.8, wt.a);
+        // Wet concrete darkens; glass does not.
+        diffuseColor.rgb *= mix(1.0, 0.6, wwet * (1.0 - onGlass));
+        // Muddy water tints what is under it; foam rides on top.
+        float mudA = (1.0 - exp(-2.6 * wt.g)) * smoothstep(0.0, 0.12, wt.r);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.19, 0.13), mudA * 0.85);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92), wfoam * 0.8);
+        // Running water: streaky ripples that slide down the wall.
+        vec2 wp = vMapUv * ${WALL.w.toFixed(1)} * vec2(6.0, 1.5) + vec2(0.0, uTime * 0.8 * 1.5 * (1.0 - uStill));
+        float h0 = wn(wp), hx = wn(wp + vec2(0.1, 0.0)), hy = wn(wp + vec2(0.0, 0.1));
+        wslope = vec2(hx - h0, hy - h0) * 0.6 * wfilm;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.9, film);`)
+        roughnessFactor = mix(roughnessFactor, 0.9, film);
+        roughnessFactor = mix(roughnessFactor, min(roughnessFactor, mix(0.3, 0.12, onGlass)), wwet);
+        roughnessFactor = mix(roughnessFactor, 0.8, wfoam);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = normalize(normal - mat3(viewMatrix) * vec3(wslope, 0.0));`)
+      .replace('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
+        clearcoatNormal = normalize(clearcoatNormal - mat3(viewMatrix) * vec3(wslope, 0.0));`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        // The coat is the water: it shows only where the wall is wet.
+        material.clearcoat = clamp(wwet * 0.8 + wfilm * 0.2, 0.0, 1.0) * (1.0 - wfoam);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         metalnessFactor *= 1.0 - 0.9 * film;`);
   };
-  material.customProgramCacheKey = () => 'zd1000-facade-1';
+  material.customProgramCacheKey = () => 'zd1000-facade-2';
 
   const face = new Mesh(new PlaneGeometry(WALL.w, WALL.h), material);
   face.position.set(WALL.w / 2, WALL.h / 2, 0);
