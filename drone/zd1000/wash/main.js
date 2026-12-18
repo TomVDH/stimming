@@ -10,7 +10,7 @@ import { skyAt } from '../../../shared/sky.js';
 import { skyNode } from './sky.js';
 import { airframe } from '../../airframe.js';
 import { createRotorSound } from '../../sound.js';
-import { WALL, rayToWall, dragToWall } from './layout.js';
+import { WALL, SIDE, rayToWall, dragToWall } from './layout.js';
 import { footprint, fanAngle, easeAngle, substeps } from './fan.js';
 import { createInput } from './input.js';
 import { createPilot } from './pilot.js';
@@ -167,6 +167,7 @@ const patch = createPatch();
 // The full maps hold eight floors round the drone's start.
 startRing(WALL.h / 2);
 const grime = createGrime(renderer, { size: touch ? 1024 : 2048, patchSize: touch ? 1024 : 2048, clean: q.has('dev') && q.has('clean') });
+FU.clean.value = q.has('dev') && q.has('clean') ? 1 : 0;
 FU.dirt.value = grime.texture;
 FU.dirtHi.value = grime.hi;
 // The water maps' sizes follow quality; touch devices get the light ones.
@@ -357,6 +358,26 @@ function springTo(x, xv, goal, dt) {
   xv.x += (f * (goal.x - x.x) - d * xv.x) * dt; xv.y += (f * (goal.y - x.y) - d * xv.y) * dt; xv.z += (f * (goal.z - x.z) - d * xv.z) * dt;
   x.addScaledVector(xv, dt);
 }
+// The view never runs off the tower's sides: the frame's corners stay on the glass.
+const corner = new Vector3();
+function keepOnWall() {
+  camera.updateMatrixWorld();
+  let lo = Infinity, hi = -Infinity;
+  for (const [nx, ny] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    corner.set(nx, ny, 0.5).unproject(camera).sub(camera.position);
+    if (corner.z >= -1e-6) continue;
+    const x = camera.position.x - corner.x * camera.position.z / corner.z;
+    lo = Math.min(lo, x); hi = Math.max(hi, x);
+  }
+  if (!(hi > lo)) return;
+  const a = -SIDE, b = WALL.w + SIDE;
+  const dx = hi - lo > b - a ? (a + b) / 2 - (lo + hi) / 2 : lo < a ? a - lo : hi > b ? b - hi : 0;
+  if (!dx) return;
+  camPos.x += dx; camAim.x += dx;
+  camera.position.copy(camPos);
+  camera.lookAt(camAim);
+  camera.updateMatrixWorld();
+}
 function updateCam(dt) {
   chaseWant();
   want.x += pose.vx * LEAD; want.y += pose.vy * LEAD;
@@ -364,6 +385,7 @@ function updateCam(dt) {
   springTo(camPos, camV, want, dt); springTo(camAim, aimV, wantAim, dt);
   camera.position.copy(camPos);
   camera.lookAt(camAim);
+  keepOnWall();
   sky.position.copy(camera.position);
   // The tower and the city step a floor at a time with the camera.
   facade.follow(camera.position.y);

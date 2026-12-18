@@ -4,7 +4,9 @@
 // h is the height the full maps hold: eight floors round the drone.
 // A floor is 4.4 m: a 1.4 m spandrel band above the slab, then a 3 m by 3 m pane.
 
-export const WALL = { w: 30, h: 35.2, floor: 4.4, bay: 3, sill: 1.4, blank: 24 };
+export const WALL = { w: 30, h: 35.2, floor: 4.4, bay: 3, sill: 1.4, blank: 1e6 };
+// The glass runs on this far past each side of the washable wall, so no edge shows.
+export const SIDE = 24;
 
 // The offices behind the glass, as bake-rooms.js draws them and interior.js reads them, in metres.
 // The glazed front is the floor less its sill and the head under the next slab.
@@ -98,12 +100,12 @@ export function edgeDrift(px, py, w, h) {
  * A deep ledge runs along each sill: its top is the line water holds at, and it shades the spandrel below.
  * @returns {{ x0: number, y0: number, x1: number, y1: number, d: number }[]} metres; d is depth out of the wall
  */
-export function frameBoxes(k0 = 0, k1 = Math.round(WALL.h / WALL.floor)) {
+export function frameBoxes(k0 = 0, k1 = Math.round(WALL.h / WALL.floor), xa = 0, xb = WALL.w) {
   const out = [], y0 = k0 * WALL.floor, y1 = k1 * WALL.floor;
-  for (let x = 0; x <= WALL.blank + 1e-9; x += WALL.bay) {
-    out.push({ x0: Math.max(0, x - MUL), y0, x1: Math.min(WALL.blank + MUL, x + MUL), y1, d: 0.1 });
+  for (let x = xa; x <= xb + 1e-9; x += WALL.bay) {
+    out.push({ x0: Math.max(xa, x - MUL), y0, x1: Math.min(xb, x + MUL), y1, d: 0.1 });
   }
-  const bar = (ya, yb, d) => out.push({ x0: 0, y0: ya, x1: WALL.blank, y1: yb, d });
+  const bar = (ya, yb, d) => out.push({ x0: xa, y0: ya, x1: xb, y1: yb, d });
   for (let k = k0; k < k1; k++) {
     const f = k * WALL.floor;
     bar(f - 0.04, f + 0.04, 0.07);

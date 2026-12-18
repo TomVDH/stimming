@@ -15,7 +15,8 @@ test('partAt names the parts', () => {
   assert.equal(partAt(1.5, 2), 'glass');
   assert.equal(partAt(1.5, WALL.floor + 0.5), 'spandrel');
   assert.equal(partAt(3, 2), 'mullion');
-  assert.equal(partAt(25, 10), 'blank');
+  // Glass runs the whole width: no plain bay.
+  assert.equal(partAt(25.5, WALL.sill + 1), 'glass');
 });
 
 test('panes are 3 m square under a 1.4 m spandrel, and every floor repeats on both sides of zero', () => {
@@ -170,8 +171,8 @@ test('ledge below a window, above and under zero', () => {
   assert.ok(near(ledgeBelow(1.5, 0.5), sill - floor));
 });
 
-test('blank bay has no ledge', () => {
-  assert.equal(ledgeBelow(25, 10), null);
+test('every bay has its ledge, the last one too', () => {
+  assert.ok(near(ledgeBelow(28.5, WALL.sill + 1), WALL.sill));
 });
 
 test('nearestDrip picks the closest mullion line', () => {
@@ -180,7 +181,7 @@ test('nearestDrip picks the closest mullion line', () => {
 });
 
 test('PART_GLSL carries the wall numbers', () => {
-  for (const n of ['4.4', '3.0', '1.4', '24.0']) assert.ok(PART_GLSL.includes(n), n);
+  for (const n of ['4.4', '3.0', '1.4']) assert.ok(PART_GLSL.includes(n), n);
   assert.match(PART_GLSL, /float wallPart\(vec2 p\)/);
   assert.match(PART_GLSL, /float ledgeDist\(vec2 p\)/);
 });
@@ -318,11 +319,13 @@ test('fan sheet spans the footprint at the wall', () => {
 
 import { frameBoxes } from '../drone/zd1000/wash/layout.js';
 
-test('frame has a mullion per bay line and none past the blank bay', () => {
+test('frame has a mullion per bay line across the range it is asked for', () => {
   const f = frameBoxes();
   const vert = f.filter(b => b.y1 - b.y0 > 5);
-  assert.equal(vert.length, WALL.blank / WALL.bay + 1);
-  assert.ok(f.every(b => b.x1 <= WALL.blank + 0.05 + 1e-9 && b.d > 0 && b.d <= 0.25));
+  assert.equal(vert.length, WALL.w / WALL.bay + 1);
+  assert.ok(f.every(b => b.x1 <= WALL.w + 1e-9 && b.d > 0 && b.d <= 0.25));
+  const wide = frameBoxes(0, 1, -6, WALL.w + 6).filter(b => b.y1 - b.y0 > 1);
+  assert.equal(wide.length, (WALL.w + 12) / WALL.bay + 1);
 });
 
 test('a deep ledge tops each sill, and a thin transom runs on each floor line', () => {

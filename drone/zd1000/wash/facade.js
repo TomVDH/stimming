@@ -7,8 +7,8 @@ import {
   Fn, texture, vec2, vec3, vec4, float, uniform, mix, step, floor, fract, sin, exp, max, min, length, normalize, select,
   smoothstep, transformNormalToView, hash as thash, positionWorld, cameraPosition, dFdx, dFdy, reflector, pow
 } from 'three/tsl';
-import { WALL, partAt, frameBoxes } from './layout.js';
-import { gn } from './nodes.js';
+import { WALL, SIDE, partAt, frameBoxes } from './layout.js';
+import { gn, dirtAt } from './nodes.js';
 
 const { Group, Mesh, PlaneGeometry, BoxGeometry, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial,
   CanvasTexture, SRGBColorSpace, NoColorSpace, BufferGeometry, Float32BufferAttribute, DataTexture, Vector4, RepeatWrapping } = THREE;
@@ -109,8 +109,10 @@ function surface(U, t = {}) {
     return { h, k: smoothstep(0, 0.5, min(e.x, e.y)) };
   };
   // Inside the patch, the fine maps; they fade to the full maps over the last 0.5 m.
-  const wat = q => { const { h, k } = hiW(q); return mix(U.water.sample(q), U.waterHi.sample(h), k); };
-  const drt = q => { const { h, k } = hiW(q); return mix(U.dirt.sample(q), U.dirtHi.sample(h), k); };
+  // Past the washable wall the glass keeps its first dirt and stays dry.
+  const onMap = q => q.x.greaterThanEqual(0).and(q.x.lessThanEqual(1));
+  const wat = q => { const { h, k } = hiW(q); return select(onMap(q), mix(U.water.sample(q), U.waterHi.sample(h), k), vec4(0)); };
+  const drt = q => { const { h, k } = hiW(q); return select(onMap(q), mix(U.dirt.sample(q), U.dirtHi.sample(h), k), vec4(dirtAt(q.mul(WM), 0).mul(float(1).sub(U.clean)))); };
   const tt = U.time.mul(float(1).sub(U.still));
   // Wall metres from the world: the meshes move, the wall does not.
   const zp = positionWorld.xy, zuv = zp.div(WM);
@@ -211,11 +213,15 @@ const makeU = () => {
     none,
     dirt: texture(none), dirtHi: texture(none), water: texture(none), waterHi: texture(none),
     patch: uniform(new Vector4(0, 0, 0, 0)), patchM: uniform(10), time: uniform(0), still: uniform(0),
+    // 1 starts the glass past the washable wall clean too (?dev&clean).
+    clean: uniform(0),
     J: uniform(new Vector4()), jetOn: uniform(0),
     // The aim ring: x, y in wall metres, and how much it shows.
     aim: uniform(new THREE.Vector3()),
     // The mirror's strength, for the look.
-    mirrorK: uniform(0.85)
+    mirrorK: uniform(0.85),
+    // The street cube's strength: a soft backdrop, behind the rooms and the drone.
+    streetK: uniform(0.45)
   };
 };
 
@@ -232,11 +238,11 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   const map = new CanvasTexture(ca);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = aniso;
-  map.wrapT = RepeatWrapping;
+  map.wrapS = map.wrapT = RepeatWrapping;
   const orm = new CanvasTexture(co);
   orm.colorSpace = NoColorSpace;
   orm.anisotropy = aniso;
-  orm.wrapT = RepeatWrapping;
+  orm.wrapS = orm.wrapT = RepeatWrapping;
   const U = makeU();
 
   // The face: albedo, then glass F0 and the pane or concrete normal.
@@ -275,10 +281,10 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   if (env) {
     // The reflected ray off the tilted pane; dirt blurs it and wet glass sharpens it.
     const R = Ng.mul(Ng.dot(V).mul(2)).sub(V);
-    // Even clean glass reads a touch soft, so the street blends into the pane instead of cutting it.
-    const rough = float(0.03).add(S.gFilm.mul(0.6)).mul(float(1).sub(S.wfilm.mul(0.7)));
+    // Even clean glass reads soft, so the street blends into the pane instead of cutting it.
+    const rough = float(0.14).add(S.gFilm.mul(0.6)).mul(float(1).sub(S.wfilm.mul(0.5)));
     const keep = float(1).sub(S.gFilm.mul(0.75)).mul(float(1).sub(S.wfilm.mul(0.3)));
-    glassLight = glassLight.add(env.lookup(positionWorld, R, rough).mul(coatTint).mul(fres).mul(U.mirrorK).mul(S.onGlass).mul(keep));
+    glassLight = glassLight.add(env.lookup(positionWorld, R, rough).mul(coatTint).mul(fres).mul(U.streetK).mul(S.onGlass).mul(keep));
   }
   /** @type {any} */
   let refl = null;
@@ -308,7 +314,7 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   frameMat.emissiveNode = SF.emissive;
 
   const H = SPAN * WALL.floor;
-  const face = new Mesh(new PlaneGeometry(WALL.w, H), material);
+  const face = new Mesh(new PlaneGeometry(WALL.w + 2 * SIDE, H), material);
   face.position.set(WALL.w / 2, 0, 0);
   face.receiveShadow = true;
   // The mirror's plane is the face's own: local +z faces out.
@@ -318,7 +324,7 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   const quad = (a, b, c, d, n) => {
     for (const v of [a, b, c, a, c, d]) { fp.push(...v); fn.push(...n); }
   };
-  for (const { x0, y0, x1, y1, d } of frameBoxes(-SPAN / 2, SPAN / 2)) {
+  for (const { x0, y0, x1, y1, d } of frameBoxes(-SPAN / 2, SPAN / 2, -SIDE, WALL.w + SIDE)) {
     quad([x0, y0, d], [x1, y0, d], [x1, y1, d], [x0, y1, d], [0, 0, 1]);
     quad([x0, y1, 0], [x0, y1, d], [x1, y1, d], [x1, y1, 0], [0, 1, 0]);
     quad([x0, y0, 0], [x1, y0, 0], [x1, y0, d], [x0, y0, d], [0, -1, 0]);
@@ -333,7 +339,7 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
 
   // The block behind the face: plain concrete sides.
   const blockM = new MeshStandardNodeMaterial({ color: 0x9c958a, roughness: 0.9 });
-  const block = new Mesh(new BoxGeometry(WALL.w + 0.2, H, 18), blockM);
+  const block = new Mesh(new BoxGeometry(WALL.w + 2 * SIDE + 0.2, H, 18), blockM);
   block.position.set(WALL.w / 2, 0, -9.05);
   block.castShadow = block.receiveShadow = true;
 
