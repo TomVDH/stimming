@@ -26,7 +26,6 @@ import { createWater } from './water.js';
 import { createPatch } from './patch.js';
 import { createJet } from './jet.js';
 import { createTether } from './tether.js';
-import { createMist } from './mist.js';
 import { envCity } from './city.js';
 
 const stageEl = document.getElementById('stage');
@@ -225,8 +224,6 @@ const jet = createJet(scene, {
   sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), fog: new Color().fromArray(SKYP.mid), fogL: 1 / 0.0035, touch
 });
 const tether = createTether(scene);
-const mist = createMist(renderer, scene, { sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), touch });
-let misty = false;
 const hoseEnd = { x: 0, y: 0, z: 0, vx: 0 };
 // The jet's look this frame: null while it is off.
 let shot = null;
@@ -273,7 +270,7 @@ function wash(dt, stroke) {
   return true;
 }
 
-act.reset = () => { grime.regrow(); water.clear(); mist.clear(); sinceSpray = 1e9; wake(); };
+act.reset = () => { grime.regrow(); water.clear(); sinceSpray = 1e9; wake(); };
 
 /* ---------- input and sound ---------- */
 const input = createInput(canvas, camera, {
@@ -373,13 +370,12 @@ function frame(now, g) {
   // The jet and the hose draw on their own clock of capped steps.
   jclock += dt;
   jet.update(dt, jclock, shot);
-  misty = mist.update(dt, shot);
   hoseEnd.x = pose.x; hoseEnd.y = pose.y - 0.25; hoseEnd.z = pose.z; hoseEnd.vx = pose.vx;
   tether.update(dt, hoseEnd);
   composer.render();
   if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); }
   // Asleep: untouched for 30 s, with no dirt growing back.
-  const busy = grime.update(dt) || input.busy() || spraying || wet || misty;
+  const busy = grime.update(dt) || input.busy() || spraying || wet;
   idle = busy ? 0 : idle + dt;
   if (idle > 30) { running = false; rotorSound.stop(); return; }
   requestAnimationFrame(n => frame(n, g));

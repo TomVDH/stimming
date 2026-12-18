@@ -7,7 +7,7 @@ priority: normal
 tags:
     - lane:claude
 created_at: 2026-12-18T19:15:29Z
-updated_at: 2026-12-18T19:52:55Z
+updated_at: 2026-12-18T19:57:00Z
 parent: stimming-vk1p
 ---
 
@@ -27,3 +27,6 @@ Needs Tom's yes on the module change before the edit (AGENTS.md rule 3). Worktre
 
 
 Tom, 2026-12-18: yes, get on it. Done without a shared change: Wash runs createSmoke2D on three's WebGL2 context, wraps its dye and mark textures as three textures, and draws SMOKE2D_GLSL on a sheet 12 cm before the wall (drone/zd1000/wash/mist.js). One wall metre is 20 smoke units. Splash stays for the drops.
+
+
+Tom, 2026-12-18: the smoke2d mist is thick, hovers and looks wrong. Removed from Wash. smoke2d is a 2D tower-plume fluid; the wanted look is Spark wheel's ice smoke, a 3D volume fluid (shared/fire.js family, WebGPU only). Open: how a WebGL toy gets that volume.
