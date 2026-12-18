@@ -63,12 +63,24 @@ const OUT = [[0, 1], [1, 0], [0, -1], [-1, 0]], ALONG = [[1, 0], [0, -1], [-1, 0
 // Curved glass: a round corner's radius, and the swell of a wide front.
 const ROUND = 2.2, BOW = 0.85;
 
-// The south glass is one long sweep, from the south west corner to the south east one.
-const EAST = 14.82, WEST = -9.54, TIP = 7.6;
+// The south front, three ways (the viewer shows all):
+// 'sweep': the glass on one long curve, a wider slab crescent before it.
+// 'turn': a flat wall, one smooth turn inward, flat again.
+// 'steps': the plan's own stepped walls behind one long slab arc.
+const EAST = 14.82, WEST = -9.54, TURN = [3.5, 9.06];
+const tipOf = front => front === 'turn' ? 7.9 : 7.6;
 const startOf = high => high ? 9.87 : 11.16;
-const curveOf = high => { const z0 = startOf(high); return x => z0 - (z0 - TIP) * Math.pow(Math.min(1, Math.max(0, (x - WEST) / (EAST - WEST))), 3); };
-// The slab sweeps wider than the glass: a crescent from flat B's wall to the corner.
-const edgeOf = high => { const G = curveOf(high); return x => G(x) + LIP + 1.5 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, (x + 1.24) / (EAST + 1.24)))), 0.7); };
+const cubic = (z0, z1) => x => z0 - (z0 - z1) * Math.pow(Math.min(1, Math.max(0, (x - WEST) / (EAST - WEST))), 3);
+const curveOf = (high, front) => {
+  const z0 = startOf(high), TIP = tipOf(front);
+  if (front !== 'turn') return cubic(z0, TIP);
+  return x => { const t = Math.min(1, Math.max(0, (x - TURN[0]) / (TURN[1] - TURN[0]))); return z0 - (z0 - TIP) * t * t * (3 - 2 * t); };
+};
+const edgeOf = (high, front) => {
+  const G = curveOf(high, front), arc = cubic(startOf(high) + LIP, tipOf(front) + LIP);
+  if (front === 'turn') return x => Math.max(G(x) + LIP, arc(x));
+  return x => G(x) + LIP + 1.5 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, (x + 1.24) / (EAST + 1.24)))), 0.7);
+};
 
 // A flat's other plans. A studio joins the living room and a bedroom.
 // An office or a dining room takes a bedroom; a home with two bedrooms draws for each.
@@ -105,8 +117,10 @@ function variantOf(flat, f) {
 }
 
 // The plan's rooms, with the south rooms drawn out to the curve.
-function roomsOf(high, flats) {
-  const from = flatRooms(high, flats), G = curveOf(high), mid = (a, b) => +((G(a) + G(b)) / 2).toFixed(3), rooms = [], group = [], at = new Map();
+function roomsOf(high, flats, front) {
+  const from = flatRooms(high, flats), G = curveOf(high, front), TIP = tipOf(front), turn = front === 'turn', mid = (a, b) => +((G(a) + G(b)) / 2).toFixed(3), rooms = [], group = [], at = new Map();
+  // The stepped front keeps the plan as it is drawn.
+  if (front === 'steps') return { ...from, G, edge: G, TIP };
   from.rooms.forEach((r, i) => {
     const name = r.suite.name, q = r.rect.slice(), long = r.name === 'LIV' && name === 'C' && r.cont;
     // Flat A's corner is one room now.
@@ -114,20 +128,20 @@ function roomsOf(high, flats) {
     if (long) q[0] = 9.06;
     const south = q[3] > 6.5 && (r.name === 'LIV' || r.name === 'BED' || r.name === 'DEN') && !(name === 'C' && !r.cont);
     // The flat wall line lies inside the sweep, or halfway where it runs steep.
-    if (south) q[3] = long ? mid(q[0], q[2]) : name === 'A' ? G(q[0]) : +G(q[2]).toFixed(3);
+    if (south) q[3] = long || (turn && name === 'B' && r.name === 'LIV') ? mid(q[0], q[2]) : name === 'A' || turn ? G(q[0]) : +G(q[2]).toFixed(3);
     at.set(i, rooms.length);
     group.push(at.get(from.group[i]));
     // Both south homes step out where the slab is deep.
-    const z = name === 'C' ? mid(9.06, EAST) : +G(6.29).toFixed(3), x = name === 'C' ? 10.2 : 2.6;
+    const z = name === 'C' ? mid(9.06, EAST) : turn ? mid(6.29, 9.06) : +G(6.29).toFixed(3), x = name === 'C' ? 10.2 : turn ? 7.2 : 2.6;
     const out = r.fit?.out?.[1] > 0 ? [x, z, x + 1.1, z] : r.fit?.out;
     rooms.push({ ...r, rect: q, ...(r.fit ? { fit: { ...r.fit, out } } : {}) });
   });
-  return { rooms, group, G, edge: edgeOf(high) };
+  return { rooms, group, G, edge: edgeOf(high, front), TIP };
 }
 
-/** One band of floors with one plan. @param {number} high */
-function band(high) {
-  const { rooms, group, G, edge } = roomsOf(high, LEVELS[high]), deep = x => edge(x) - G(x), { walls, solid } = wallsOf(rooms, [CORE, ...(high > 1 ? CROWN_CORRIDOR : [...CORRIDOR, SERVICE])]);
+/** One band of floors with one plan. @param {number} high @param {string} front */
+function band(high, front) {
+  const steps = front === 'steps', { rooms, group, G, edge, TIP } = roomsOf(high, LEVELS[high], front), deep = x => edge(x) - G(x), { walls, solid } = wallsOf(rooms, [CORE, ...(high > 1 ? CROWN_CORRIDOR : [...CORRIDOR, SERVICE])]);
   const suiteOf = w => w.room < 0 ? null : rooms[w.room].suite;
   const faces = walls.map((w, i) => {
     const width = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), n = Math.max(1, Math.round(width / (KIND[rooms[w.room]?.name] === 'glass' ? 2.4 : 1.9))), pitch = width / n;
@@ -160,16 +174,18 @@ function band(high) {
   // The widest living room fronts swell out.
   faces.forEach((f, i) => { if (living(i) && !f.bend && f.width > 6 && f.turn === 2) f.bend = { bow: BOW }; });
   // South fronts follow the curve; the returns between them vanish.
-  const south = walls.map((w, i) => ({ w, i })).filter(o => o.w.turn === 0 && o.w.a[1] > 6.5), s0 = south[0], s1 = south.at(-1);
+  const south = walls.map((w, i) => ({ w, i })).filter(o => o.w.turn === 0 && o.w.a[1] > 6.5);
+  // The stepped front starts its arc at the wall that stands out most.
+  const s0 = steps ? south.reduce((m, o) => o.w.a[1] > m.w.a[1] + 0.01 ? o : m) : south[0], s1 = south.at(-1);
   const gone = new Set();
   faces.forEach((f, i) => {
-    if (i < s0.i || i > s1.i) return;
+    if (steps || i < s0.i || i > s1.i) return;
     if (f.turn) { gone.add(i); return; }
     const { ra = 0 } = f.bend ?? {}, x = f.a[0], z = f.a[1];
     f.bend = { ra, at: u => G(x + u) - z };
   });
   // The south east corner stays sharp; the east wall starts where the sweep ends.
-  faces[s1.i + 1].bend = walls[s1.i + 1].a[1] > TIP + 0.01 ? { lo: walls[s1.i + 1].a[1] - TIP } : undefined;
+  if (!steps) faces[s1.i + 1].bend = walls[s1.i + 1].a[1] > TIP + 0.01 ? { lo: walls[s1.i + 1].a[1] - TIP } : undefined;
   // The way out takes the window nearest to the plan's door.
   const doors = [];
   rooms.forEach((r, j) => {
@@ -197,8 +213,9 @@ function band(high) {
     }
     return pts;
   };
-  const front = Array.from({ length: 49 }, (_, i) => WEST + (EAST - WEST) * i / 48).map(x => ({ p: /** @type {P2} */ ([x, edge(x)]), q: /** @type {P2} */ ([x, G(x) - 0.25]) }));
-  front.push({ p: [EAST + LIP, TIP + LIP], q: [EAST - 0.25, TIP - 0.25] });
+  const sweep = Array.from({ length: 49 }, (_, i) => WEST + (EAST - WEST) * i / 48).map(x => ({ p: /** @type {P2} */ ([x, edge(x)]), q: /** @type {P2} */ ([x, G(x) - 0.25]) }));
+  sweep.push({ p: [EAST + LIP, TIP + LIP], q: [EAST - 0.25, TIP - 0.25] });
+  const stepped = steps ? arc(s0.w.a[0] - LIP, s0.w.a[1] + LIP, s1.w.b[0] + LIP, s1.w.b[1] + LIP, 1) : [];
   // The north balcony runs from the bay to the corner.
   const nd = doors.find(d => d.turn === 2), n1 = nd?.face ?? -1, n0 = n1 < 0 ? -1 : (n1 + walls.length - 2) % walls.length;
   const back = nd ? arc(walls[n0].b[0], walls[n0].b[1] - LIP, walls[n1].b[0] - LIP, walls[n1].b[1] - LIP, -1) : [];
@@ -218,7 +235,7 @@ function band(high) {
   };
   const skip = (i, from, to) => from <= to ? i > from && i <= to : i > from || i <= to;
   for (let i = 0; i < walls.length; i++) {
-    if (i === s0.i) ring.push(...bent(i, 0, ROUND), ...front.filter(o => o.p[0] > WEST + ROUND + 0.1));
+    if (i === s0.i) ring.push(...(steps ? stepped : [...bent(i, 0, ROUND), ...sweep.filter(o => o.p[0] > WEST + ROUND + 0.1)]));
     else if (skip(i, s0.i, s1.i) || i === (s1.i + 1) % walls.length) continue;
     else if (nd && i === (n0 + 1) % walls.length) ring.push(...back);
     else if (nd && (i === n1 || i === (n1 + 1) % walls.length)) continue;
@@ -238,8 +255,15 @@ function band(high) {
   for (const d of doors) {
     const f = faces[d.face], w = walls[d.face], suite = rooms[w.room].suite;
     if (d.turn === 2) { railOf(back, w.a[0], w.b[0] - 0.2, -1, [w.b[0], w.a[0]]); balconies.push({ face: d.face, u0: 0.15, u1: f.width - 0.5 }); continue; }
-    const mine = walls.filter(o => o.turn === 0 && o.room >= 0 && rooms[o.room].suite === suite && rooms[o.room].name === 'LIV' && o.a[1] > 6.5), x0 = Math.min(...mine.map(o => o.a[0])), x1 = Math.max(...mine.map(o => o.b[0]));
-    const on = front.filter(o => o.p[0] > x0 && o.p[0] < x1 && deep(o.p[0]) > 0.75).map(o => [o.p[0], o.p[1] - 0.1]), a = on[0], b = on.at(-1);
+    const mine = walls.filter(o => o.turn === 0 && o.room >= 0 && rooms[o.room].suite === suite && rooms[o.room].name === 'LIV' && o.a[1] > 6.5 - (steps ? 2 : 0)), x0 = Math.min(...mine.map(o => o.a[0])), x1 = Math.max(...mine.map(o => o.b[0]));
+    if (steps) {
+      railOf(stepped, x0, x1 + LIP, 1, [x0, x1]);
+      const end = stepped.find(o => Math.abs(o.p[0] - x1) < 0.01);
+      if (end) screens.push([[x1, wallZ(x1 - 0.01, 1)], [x1, end.p[1] - 0.12]]);
+      balconies.push({ face: d.face, u0: 0.15, u1: Math.min(f.width - 0.15, 6.2) });
+      continue;
+    }
+    const on = sweep.filter(o => o.p[0] > x0 && o.p[0] < x1 && deep(o.p[0]) > 0.75).map(o => [o.p[0], o.p[1] - 0.1]), a = on[0], b = on.at(-1);
     rails.push([[a[0], G(a[0])], ...on, [b[0], G(b[0])]]);
     // A frosted screen parts two homes on one slab.
     if (x1 < EAST - 1) screens.push([[x1, G(x1)], [x1, G(x1) + deep(x1) - 0.12]]);
@@ -248,14 +272,14 @@ function band(high) {
   }
   // The top roof ends on the curve too.
   const top = solid.flatMap(q => {
-    if (!south.some(o => Math.abs(o.w.a[1] - q[3]) < 0.01)) return [q];
+    if (steps || !south.some(o => Math.abs(o.w.a[1] - q[3]) < 0.01)) return [q];
     const n = Math.ceil((q[2] - q[0]) / 0.5);
     return Array.from({ length: n }, (_, k) => { const x = q[0] + (q[2] - q[0]) * k / n, x1 = q[0] + (q[2] - q[0]) * (k + 1) / n; return [x, q[1], x1, Math.max(q[1] + 0.01, G((x + x1) / 2))]; });
   });
   // Each floor has its own mix of flats behind the same walls.
   const f0 = FLOORS.slice(0, high).reduce((a, b) => a + b, 0), at = (f, u) => [f.a[0] + ALONG[f.turn][0] * u - OUT[f.turn][0] * 0.05, f.a[1] + ALONG[f.turn][1] * u - OUT[f.turn][1] * 0.05];
   const plans = Array.from({ length: FLOORS[high] }, (_, fl) => {
-    const P = roomsOf(high, LEVELS[high].map(flat => variantOf(flat, f0 + fl)));
+    const P = roomsOf(high, LEVELS[high].map(flat => variantOf(flat, f0 + fl)), front);
     // The way out stays at the door that the walls have.
     for (const r of P.rooms) { const base = r.fit?.out && rooms.find(o => o.suite.name === r.suite.name && o.fit?.out); if (base) r.fit = { ...r.fit, out: base.fit.out }; }
     const kinds = faces.map(f => {
@@ -272,8 +296,9 @@ function band(high) {
 /**
  * The tower as vanLayout reads it.
  * `cx`, `cz`, `w` and `d` are the part of the top roof that takes gear.
+ * @param {{ front?: 'sweep' | 'turn' | 'steps' }} [o]
  */
-export function bayShape() {
-  const stacks = [0, 1, 2].map(band).map(b => ({ ...b, cx: 2.1, cz: -1, w: 20, d: 11 }));
+export function bayShape({ front = 'sweep' } = {}) {
+  const stacks = [0, 1, 2].map(h => band(h, front)).map(b => ({ ...b, cx: 2.1, cz: -1, w: 20, d: 11 }));
   return { kind: 'bay', podium: 2, w: 27, d: 24, at: [1.6, -2], stacks };
 }

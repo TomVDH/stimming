@@ -14,6 +14,8 @@ import { makeTv } from './tv.js';
 const tv = makeTv('../shared/loops/');
 tv.play(true);
 import { makeLife } from './life.js';
+import { bayShape } from './van-bay-shape.js';
+import { loadBuild, makeBuildTower } from './van-build-tower.js';
 import { dressTower } from './field.js';
 
 const $ = id => /** @type {any} */ (document.getElementById(id));
@@ -42,24 +44,35 @@ const holder = new Group();
 scene.add(holder);
 let trash = [], book = null, life = null, tower = null, slot = null;
 const keep = o => { trash.push(o); return o; };
-const S = { kind: 'point', seed: 11, share: 0, wire: false, lit: false, spin: false };
+const S = { kind: 'bay-sweep', seed: 11, share: 0, wire: false, lit: false, spin: false };
 
-for (const k of Object.keys(VAN_TOWERS)) $('kind').add(new Option(k, k));
+// Our own tower's three fronts, newest first, then the five older kinds.
+const BAYS = { 'bay-sweep': ['sweep', 'ours: sweeping glass'], 'bay-turn': ['turn', 'ours: flat, turn, flat'], 'bay-steps': ['steps', 'ours: stepped, first version'] };
+for (const [k, [, label]] of Object.entries(BAYS)) $('kind').add(new Option(label, k));
+// The borrowed model shows only on a machine that has its data.
+const MODEL = await loadBuild();
+if (MODEL) $('kind').add(new Option('Vancouver model (borrowed)', 'model'));
+for (const k of Object.keys(VAN_TOWERS)) $('kind').add(new Option(`${k} (older)`, k));
+// `?kind=` opens one of them.
+const asked = new URLSearchParams(location.search).get('kind');
+if (asked && (BAYS[asked] || VAN_TOWERS[asked] || (asked === 'model' && MODEL))) S.kind = asked;
+$('kind').value = S.kind;
 
 function build() {
   holder.clear();
   trash.forEach(o => o.dispose?.());
   trash = [];
   book?.texture.dispose();
-  book = makeRoomBook(256);
+  book = makeRoomBook(512);
   book.tvU.value = tv.texture;
   book.folkU.value = folk.texture;
   // A fixed seed: the same rooms each time, so a change shows plainly.
   let a = 7;
   const rng = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
   life = makeLife(book, rng, { reduced: () => true });
-  tower = makeVanTower(keep, S.kind, S.seed);
-  slot = dressTower(tower, U, keep, book, life);
+  tower = BAYS[S.kind] ? makeVanTower(keep, 'bay', S.seed, { shape: bayShape({ front: BAYS[S.kind][0] }) }) : makeVanTower(keep, S.kind, S.seed);
+  if (S.kind === 'model') { tower = makeBuildTower(keep, U, book, life, MODEL); Object.assign(tower, { floors: tower.slot.floors, cols: tower.slot.cols }); }
+  slot = tower.slot ?? dressTower(tower, U, keep, book, life);
   holder.add(tower.group);
   applyShare();
   setWire();
