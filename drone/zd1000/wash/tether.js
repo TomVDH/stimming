@@ -4,7 +4,7 @@ import {
   Group, Mesh, BoxGeometry, CylinderGeometry, MeshStandardMaterial, BufferGeometry, BufferAttribute
 } from 'three';
 
-const N = 48, SIDES = 6, R = 0.025;
+const N = 64, SIDES = 8, R = 0.028;
 // The cart stands on the pavement, 5 m out from the wall's middle.
 const CART = [15, 0, 5];
 // The hose leaves the reel's top.
@@ -37,7 +37,7 @@ export function createTether(scene) {
   const body = new MeshStandardMaterial({ color: 0x3b4450, roughness: 0.6, metalness: 0.3 });
   const cart = new Mesh(new BoxGeometry(1.1, 0.7, 0.7), body);
   cart.position.set(CART[0], 0.45, CART[2]);
-  const reel = new Mesh(new CylinderGeometry(0.32, 0.32, 0.6, 24), new MeshStandardMaterial({ color: 0xc9a227, roughness: 0.5 }));
+  const reel = new Mesh(new CylinderGeometry(0.32, 0.32, 0.6, 24), new MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.5, metalness: 0.4 }));
   reel.rotation.z = Math.PI / 2;
   reel.position.set(REEL[0], 1.05 - 0.32 + 0.1, REEL[2]);
   const wheels = new Mesh(new CylinderGeometry(0.12, 0.12, 0.9, 12), body);
@@ -55,7 +55,8 @@ export function createTether(scene) {
   const geo = new BufferGeometry();
   geo.setAttribute('position', pos);
   geo.setIndex(idx);
-  const hose = new Mesh(geo, new MeshStandardMaterial({ color: 0x1d2a3a, roughness: 0.45, metalness: 0.1 }));
+  // Safety-yellow rubber hose.
+  const hose = new Mesh(geo, new MeshStandardMaterial({ color: 0xf2c200, roughness: 0.5, metalness: 0 }));
   hose.castShadow = true;
   hose.frustumCulled = false;
   group.add(hose);
@@ -64,12 +65,13 @@ export function createTether(scene) {
   // The sway lags the drone's sideways speed.
   let sway = 0;
   return {
-    /** @param {{ x: number, y: number, z: number, vx: number }} d the hose's end under the drone */
+    /** @param {{ x: number, y: number, z: number, vx: number }} d the hose's end at the drone's belly fitting */
     update(dt, d) {
-      sway += (-0.35 * d.vx - sway) * (1 - Math.exp(-2 * dt));
+      // A loose hose: deep sag, and a slow, wide swing behind the craft.
+      sway += (-0.6 * d.vx - sway) * (1 - Math.exp(-1.2 * dt));
       const b = [d.x, d.y, d.z];
       const chord = Math.hypot(b[0] - REEL[0], b[1] - REEL[1], b[2] - REEL[2]);
-      const pts = hoseCurve(REEL, b, 0.3 + 0.08 * chord, sway, N);
+      const pts = hoseCurve(REEL, b, 0.9 + 0.22 * chord, sway, N);
       for (let i = 0; i < N; i++) {
         const p = pts[i], q = pts[Math.min(N - 1, i + 1)], o = pts[Math.max(0, i - 1)];
         // A ring square to the hose: two axes from the tangent.

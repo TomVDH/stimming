@@ -8,7 +8,8 @@ const MAX_STEPS = 40;
  * @returns {{ half: number, sig: number, rate: number }} rate: film removed per second
  */
 export function footprint(dist) {
-  const half = 0.12 * dist, sig = 0.015 * dist;
+  // The cut is a hand-width stripe from the 4 m spraying stand-off.
+  const half = 0.1 * dist, sig = 0.035 * dist;
   // The Pressure washer's rate law: thinner fans cut faster.
   const rate = Math.min(1500, 300 * Math.sqrt(0.09 / half));
   return { half, sig, rate };
@@ -46,4 +47,19 @@ export function easeAngle(prev, next, k) {
   if (Math.hypot(x, y) < 1e-9) return prev;
   const r = Math.atan2(y, x) / 2;
   return ((r % Math.PI) + Math.PI) % Math.PI;
+}
+
+/**
+ * The sheet's quad: nozzle left, wall left, wall right, nozzle right.
+ * The nozzle edge is 2 cm wide; the wall edge spans the footprint, 1 cm off the wall.
+ * @returns {number[]}
+ */
+export function fanCorners(nozzle, hit, angle, half) {
+  const c = Math.cos(angle), s = Math.sin(angle), n = 0.01, z = 0.01;
+  return [
+    nozzle[0] - c * n, nozzle[1] - s * n, nozzle[2],
+    hit[0] - c * half, hit[1] - s * half, z,
+    hit[0] + c * half, hit[1] + s * half, z,
+    nozzle[0] + c * n, nozzle[1] + s * n, nozzle[2]
+  ];
 }

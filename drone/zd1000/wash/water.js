@@ -2,212 +2,152 @@
 // Pressure washer's water pass, turned for a wall: gravity pulls down the face.
 // The patch map round the drone takes the jet; the full map carries the run-off.
 // Window ledges catch the water and pour it off at the mullions.
+import * as THREE from 'three/webgpu';
 import {
-  BufferGeometry, BufferAttribute, Points, ShaderMaterial, Scene, OrthographicCamera,
-  CustomBlending, AddEquation, OneFactor, Vector2, Vector4
-} from 'three';
-import { WALL, PART_GLSL } from './layout.js';
-import { createPass, FAN_GLSL, fanUniforms, setFan } from './pass.js';
+  Fn, uv, vec2, vec4, float, int, uniform, uniformArray, texture, mix, max, min, exp, smoothstep, select, floor,
+  sign, length, If, Loop, Break
+} from 'three/tsl';
+import { WALL } from './layout.js';
+import { createPass, fanUniforms, fanHit, setFan, mapUV } from './pass.js';
+import { gn, wallPart, ledgeDist, row, dripAt } from './nodes.js';
 import { createRivulets } from './rivulets.js';
 
-const WATER_FS = /* glsl */`varying vec2 vUv;
-uniform sampler2D uW, uDirt, uLo;
-uniform vec2 uTx, uOrigin, uSpan;
-uniform vec4 uRect;
-uniform float uDt, uT, uRate, uStill, uHasLo;
-uniform vec2 uC0, uC1;
-${FAN_GLSL}
-${PART_GLSL}
-float wh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float wn(vec2 p) {
-  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(wh(i), wh(i + vec2(1, 0)), u.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), u.x), u.y);
-}
-// Off this map, the patch reads the full map; the full map reads nothing.
-vec4 at(vec2 uv) {
-  if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) return texture2D(uW, uv);
-  if (uHasLo < 0.5) return vec4(0.0);
-  vec2 w = mix(uRect.xy, uRect.zw, uv);
-  if (w.x < 0.0 || w.y < 0.0 || w.x > 1.0 || w.y > 1.0) return vec4(0.0);
-  return texture2D(uLo, w);
-}
-// The ledge row a height falls in; a row change means a ledge between.
-float row(float y) { return floor((y - W_SILL) / W_FLOOR); }
-bool dripAt(float x) { return abs(floor(x / W_BAY + 0.5) * W_BAY - x) < 0.06; }
-// Water from above a ledge never reaches below it, except where it pours.
-vec4 take(vec2 uv, vec2 p) {
-  vec2 q = uOrigin + uv * uSpan;
-  if (p.x < W_BLANK && row(q.y) > row(p.y) && !dripAt(p.x)) return vec4(0.0);
-  return at(uv);
-}
-// The blast drives water away from the fan line, in metres.
-vec2 push(vec2 p) {
-  if (uN < 1) return vec2(0.0);
-  vec2 c = uOrigin + uPts[uN - 1] * uSpan, h = uDir * uHalf * uSpan.x;
-  vec2 a = c - h, ab = 2.0 * h;
-  float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
-  vec2 d = p - a - ab * t;
-  float l = length(d);
-  return l > 1e-5 ? d / l * 1.1 * exp(-l / 0.05) : vec2(0.0);
-}
-void main() {
-  vec2 p = uOrigin + vUv * uSpan;
-  vec4 w = texture2D(uW, vUv);
-  float part = wallPart(p);
-  float glass = part < 0.5 ? 1.0 : 0.0;
-  // Glass sheds water fastest; concrete holds it back.
-  float shed = part < 0.5 ? 1.0 : part < 1.5 ? 0.8 : 0.55;
-  float deep = smoothstep(0.02, 0.45, w.r);
-  // A dry texel under a wet one pulls the front down.
-  float deepUp = max(deep, smoothstep(0.02, 0.45, take(vUv + vec2(0.0, 2.0 * uTx.y), p).r));
-  vec2 v = vec2(0.0, -1.2) * deepUp * shed + push(p);
-  float drip = floor(p.x / W_BAY + 0.5) * W_BAY;
-  // On a ledge the water runs to the nearest mullion; the band is at least 1.5 texels.
-  float band = max(0.03, 1.5 * uTx.y * uSpan.y);
-  if (ledgeDist(p) < band && !dripAt(p.x)) v = vec2(sign(drip - p.x) * 0.4 * deepUp, -0.6 * deepUp);
-  // Running water meanders a little.
-  v.x += (wn(p * 9.0 + vec2(0.0, uT * 0.5 * (1.0 - uStill))) - 0.5) * 0.14 * deep;
-  vec2 back = vUv - v * uDt / uSpan;
-  vec4 s = take(back, p);
-  // Piled water evens out with its neighbours; a blur keeps the amount.
-  vec4 nb = 0.25 * (take(back + vec2(uTx.x, 0.0), p) + take(back - vec2(uTx.x, 0.0), p)
-    + take(back + vec2(0.0, uTx.y), p) + take(back - vec2(0.0, uTx.y), p));
-  s.rga = mix(s.rga, nb.rga, clamp(uDt * 5.0, 0.0, 0.5));
-  float wet = w.b;
-  vec4 dt = texture2D(uDirt, vUv);
-  // The jet brings water and foam, and lifts grime into the water as mud.
-  if (uN > 0) {
-    float e = fanHit(vUv) / float(uN) * uDt;
-    if (e > 1e-5) {
-      float lift = dt.r * (1.0 - exp(-uRate * e));
-      s.r += e * 30.0;
-      s.g += lift * 2.0;
-      s.a += e * 6.0 + lift * 0.35;
-      wet = max(wet, smoothstep(0.0, 0.006, e));
-    }
-    // Overspray wets a band round the jet's path.
-    vec2 c0 = uOrigin + uC0 * uSpan, cc = uOrigin + uC1 * uSpan - c0;
-    float t = clamp(dot(p - c0, cc) / max(dot(cc, cc), 1e-8), 0.0, 1.0);
-    float hl = uHalf * uSpan.x;
-    wet = max(wet, 0.75 * (1.0 - smoothstep(hl, hl + 0.06, length(p - c0 - cc * t))));
-  }
-  // Concrete drinks the water; glass hardly does. The rest evaporates.
-  float bare = exp(-5.0 * dt.r);
-  float drink = mix(0.22, 0.02, glass);
-  s.r = min(max(0.0, s.r - (0.04 + drink * mix(0.3, 1.0, bare)) * uDt) * exp(-0.3 * uDt), 2.5);
-  s.g = min(s.g * exp(-0.35 * uDt), s.r * 1.6);
-  s.a = min(s.a * exp(-4.0 * uDt), 1.4);
-  // Wet surfaces dry: glass first, concrete slower; standing water keeps them wet.
-  float rate = mix(0.12, 0.22, glass) * (0.75 + 0.5 * wn(p * 6.0));
-  wet = max(wet - rate * uDt, smoothstep(0.0, 0.08, s.r));
-  gl_FragColor = vec4(s.r, s.g, clamp(wet, 0.0, 1.0), s.a);
-}`;
-
-const COPY_FS = /* glsl */`varying vec2 vUv; uniform sampler2D uSrc;
-void main() { gl_FragColor = texture2D(uSrc, vUv); }`;
-const ZERO_FS = /* glsl */`void main() { gl_FragColor = vec4(0.0); }`;
-
-// A moved patch: the old patch where they overlap, else the full map.
-const SHIFT_FS = /* glsl */`varying vec2 vUv;
-uniform sampler2D uOldHi, uLo;
-uniform vec4 uRect, uOld;
-uniform float uHaveOld;
-void main() {
-  vec2 w = mix(uRect.xy, uRect.zw, vUv);
-  vec2 o = (w - uOld.xy) / (uOld.zw - uOld.xy);
-  if (uHaveOld > 0.5 && o.x >= 0.0 && o.y >= 0.0 && o.x <= 1.0 && o.y <= 1.0) { gl_FragColor = texture2D(uOldHi, o); return; }
-  gl_FragColor = w.x < 0.0 || w.y < 0.0 || w.x > 1.0 || w.y > 1.0 ? vec4(0.0) : texture2D(uLo, w);
-}`;
-
-// The full map under the patch takes the patch's mean.
-const BACK_FS = /* glsl */`varying vec2 vUv;
-uniform sampler2D uHi, uLo;
-uniform vec4 uRect;
-uniform vec2 uO;
-void main() {
-  vec2 h = (vUv - uRect.xy) / (uRect.zw - uRect.xy);
-  if (h.x < 0.0 || h.y < 0.0 || h.x > 1.0 || h.y > 1.0) { gl_FragColor = texture2D(uLo, vUv); return; }
-  gl_FragColor = 0.25 * (texture2D(uHi, h + uO) + texture2D(uHi, h - uO)
-    + texture2D(uHi, h + vec2(uO.x, -uO.y)) + texture2D(uHi, h - vec2(uO.x, -uO.y)));
-}`;
-
-// Rivulet heads as points, in wall metres: each pours water and mud into a map.
-const RIV_VS = /* glsl */`attribute vec2 aVM;
-uniform vec4 uView;
-uniform float uPx;
-varying vec2 vVM, vP;
-void main() {
-  vP = position.xy;
-  gl_Position = vec4((position.xy - uView.xy) / uView.zw * 2.0 - 1.0, 0.0, 1.0);
-  gl_PointSize = max(2.0, (0.02 + 0.02 * aVM.x) * uPx);
-  vVM = aVM;
-}`;
-const RIV_FS = /* glsl */`varying vec2 vVM, vP; uniform float uAmt;
-// The full map skips heads inside the patch: x0, y0, x1, y1 in metres.
-uniform vec4 uSkip;
-void main() {
-  if (vP.x > uSkip.x && vP.y > uSkip.y && vP.x < uSkip.z && vP.y < uSkip.w) discard;
-  vec2 q = gl_PointCoord * 2.0 - 1.0;
-  float a = max(0.0, 1.0 - dot(q, q)) * uAmt * (0.5 + 0.5 * vVM.x);
-  gl_FragColor = vec4(a, a * vVM.y, 0.0, 0.0);
-}`;
-
+const { Vector2, Vector4 } = THREE;
 const MAX_RIV = 40;
+const inside = h => h.x.greaterThanEqual(0).and(h.y.greaterThanEqual(0)).and(h.x.lessThanEqual(1)).and(h.y.lessThanEqual(1));
 
 /**
- * @param {import('three').WebGLRenderer} renderer
+ * @param {import('three/webgpu').WebGPURenderer} renderer
  * @param {{ size: number, patchSize: number, dirt: import('three').Texture, dirtHi: import('three').Texture, still?: boolean }} o
  */
 export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = false }) {
   const P = createPass(renderer);
   const lo = P.rt(size), loDst = P.rt(size), hi = P.rt(patchSize), hiDst = P.rt(patchSize);
-  const rect = new Vector4(0, 0, 1, 1), old = new Vector4(0, 0, 1, 1);
-  const waterMat = (src, dirtTex, n, origin, span, hasLo) => P.mat(WATER_FS, {
-    uW: { value: src.texture }, uDirt: { value: dirtTex }, uLo: { value: lo.texture },
-    uTx: { value: new Vector2(1 / n, 1 / n) }, uOrigin: { value: origin }, uSpan: { value: span },
-    uRect: { value: rect }, uHasLo: { value: hasLo },
-    uDt: { value: 0 }, uT: { value: 0 }, uRate: { value: 0 }, uStill: { value: still ? 1 : 0 },
-    uC0: { value: new Vector2() }, uC1: { value: new Vector2() }, ...fanUniforms()
-  });
-  const hiOrigin = new Vector2(), hiSpan = new Vector2(10, 10);
-  const hiM = waterMat(hi, dirtHi, patchSize, hiOrigin, hiSpan, 1);
-  const loM = waterMat(lo, dirt, size, new Vector2(0, 0), new Vector2(WALL.w, WALL.h), 0);
-  const copyLo = P.mat(COPY_FS, { uSrc: { value: loDst.texture } });
-  const copyHi = P.mat(COPY_FS, { uSrc: { value: hiDst.texture } });
-  const zeroM = P.mat(ZERO_FS, {});
-  const shiftM = P.mat(SHIFT_FS, { uOldHi: { value: hi.texture }, uLo: { value: lo.texture },
-    uRect: { value: rect }, uOld: { value: old }, uHaveOld: { value: 0 } });
-  const backM = P.mat(BACK_FS, { uHi: { value: hi.texture }, uLo: { value: lo.texture }, uRect: { value: rect },
-    uO: { value: new Vector2() } });
+  const S = {
+    rect: uniform(new Vector4(0, 0, 1, 1)), old: uniform(new Vector4(0, 0, 1, 1)), haveOld: uniform(0),
+    o: uniform(new Vector2()), dt: uniform(0), t: uniform(0), rate: uniform(0), still: uniform(still ? 1 : 0),
+    c0: uniform(new Vector2()), c1: uniform(new Vector2()),
+    // Rivulet heads: x, y in metres, volume, mud.
+    heads: uniformArray(Array.from({ length: MAX_RIV }, () => new Vector4()), 'vec4'), nHeads: uniform(0, 'int'), pourAmt: uniform(0)
+  };
+  const F = fanUniforms();
+  const T = { lo: texture(lo.texture), hi: texture(hi.texture), loDst: texture(loDst.texture), hiDst: texture(hiDst.texture) };
+  const hiOrigin = uniform(new Vector2()), hiSpan = uniform(new Vector2(10, 10));
+
+  /** The water step for one map. */
+  const waterMat = (W, D, n, origin, span, hasLo) => P.mat(Fn(() => {
+    const tn = 1 / n, tx = vec2(tn, tn);
+    const at = q => {
+      const w = mix(S.rect.xy, S.rect.zw, q);
+      const off = hasLo ? select(inside(w), T.lo.sample(w), vec4(0)) : vec4(0);
+      return select(inside(q), W.sample(q), off);
+    };
+    // Water from above a ledge never reaches below it, except where it pours.
+    const take = (q, p) => {
+      const qq = origin.add(q.mul(span));
+      const blocked = p.x.lessThan(WALL.blank).and(row(qq.y).greaterThan(row(p.y))).and(dripAt(p.x).not());
+      return select(blocked, vec4(0), at(q));
+    };
+    const vUv = mapUV();
+    const p = origin.add(vUv.mul(span));
+    const w = W.sample(vUv);
+    const part = wallPart(p);
+    const glass = select(part.lessThan(0.5), float(1), float(0));
+    // Glass sheds water fastest; concrete holds it back.
+    const shed = select(part.lessThan(0.5), float(1), select(part.lessThan(1.5), float(0.8), float(0.55)));
+    const deep = smoothstep(0.02, 0.45, w.x);
+    // A dry texel under a wet one pulls the front down.
+    const deepUp = max(deep, smoothstep(0.02, 0.45, take(vUv.add(vec2(0, tn * 2)), p).x));
+    // The blast drives water away from the fan line, in metres.
+    const c = origin.add(F.pts.element(F.n.sub(1).max(0)).xy.mul(span)), hh = F.dir.mul(F.half).mul(span.x);
+    const a = c.sub(hh), ab = hh.mul(2);
+    const pt = p.sub(a).dot(ab).div(max(ab.dot(ab), 1e-8)).clamp(0, 1);
+    const pd = p.sub(a).sub(ab.mul(pt)), pl = length(pd);
+    const push = select(F.n.greaterThan(0).and(pl.greaterThan(1e-5)), pd.div(max(pl, 1e-5)).mul(exp(pl.div(-0.05))).mul(1.1), vec2(0));
+    const v = vec2(0, -1.2).mul(deepUp).mul(shed).add(push).toVar();
+    const drip = floor(p.x.div(WALL.bay).add(0.5)).mul(WALL.bay);
+    // On a ledge the water runs to the nearest mullion; the band is at least 1.5 texels.
+    const band = max(0.03, span.y.mul(1.5 * tn));
+    If(ledgeDist(p).lessThan(band).and(dripAt(p.x).not()), () => {
+      v.assign(vec2(sign(drip.sub(p.x)).mul(0.4).mul(deepUp), deepUp.mul(-0.6)));
+    });
+    // Running water meanders a little.
+    v.x.addAssign(gn(p.mul(9).add(vec2(0, S.t.mul(0.5).mul(float(1).sub(S.still))))).sub(0.5).mul(0.14).mul(deep));
+    const back = vUv.sub(v.mul(S.dt).div(span));
+    const s = take(back, p).toVar();
+    // Piled water evens out with its neighbours; a blur keeps the amount.
+    const nb = take(back.add(vec2(tx.x, 0)), p).add(take(back.sub(vec2(tx.x, 0)), p))
+      .add(take(back.add(vec2(0, tx.y)), p)).add(take(back.sub(vec2(0, tx.y)), p)).mul(0.25);
+    const k = S.dt.mul(5).clamp(0, 0.5);
+    s.assign(vec4(mix(s.x, nb.x, k), mix(s.y, nb.y, k), s.z, mix(s.w, nb.w, k)));
+    const wet = w.z.toVar();
+    const dtx = D.sample(vUv);
+    // The jet brings water and foam, and lifts grime into the water as mud.
+    If(F.n.greaterThan(0), () => {
+      const e = fanHit(F)(vUv).div(float(F.n)).mul(S.dt);
+      If(e.greaterThan(1e-5), () => {
+        const lift = dtx.x.mul(float(1).sub(exp(S.rate.mul(e).negate())));
+        s.x.addAssign(e.mul(30));
+        s.y.addAssign(lift.mul(2));
+        s.w.addAssign(e.mul(6).add(lift.mul(0.35)));
+        wet.assign(max(wet, smoothstep(0, 0.006, e)));
+      });
+      // Overspray wets a band round the jet's path.
+      const c0 = origin.add(S.c0.mul(span)), cc = origin.add(S.c1.mul(span)).sub(c0);
+      const tt = p.sub(c0).dot(cc).div(max(cc.dot(cc), 1e-8)).clamp(0, 1);
+      const hl = F.half.mul(span.x);
+      wet.assign(max(wet, float(1).sub(smoothstep(hl, hl.add(0.06), length(p.sub(c0).sub(cc.mul(tt))))).mul(0.75)));
+    });
+    // Rivulet heads pour water and mud; the full map skips heads inside the patch.
+    Loop({ start: int(0), end: int(MAX_RIV) }, ({ i }) => {
+      If(i.greaterThanEqual(S.nHeads), () => { Break(); });
+      const h = S.heads.element(i);
+      const r = h.z.mul(0.01).add(0.01);
+      const d = length(p.sub(h.xy)).div(r);
+      const inPatch = h.x.greaterThan(hiOrigin.x).and(h.y.greaterThan(hiOrigin.y))
+        .and(h.x.lessThan(hiOrigin.x.add(hiSpan.x))).and(h.y.lessThan(hiOrigin.y.add(hiSpan.y)));
+      const skip = hasLo ? inPatch.not() : inPatch;
+      const amt = max(0, float(1).sub(d.mul(d))).mul(S.pourAmt).mul(h.z.mul(0.5).add(0.5));
+      If(skip.not(), () => { s.x.addAssign(amt); s.y.addAssign(amt.mul(h.w)); });
+    });
+    // Concrete drinks the water; glass hardly does. The rest evaporates.
+    const bare = exp(dtx.x.mul(-5));
+    const drink = mix(0.22, 0.02, glass);
+    s.x.assign(min(max(0, s.x.sub(drink.mul(mix(0.3, 1, bare)).add(0.04).mul(S.dt))).mul(exp(S.dt.mul(-0.3))), 2.5));
+    s.y.assign(min(s.y.mul(exp(S.dt.mul(-0.35))), s.x.mul(1.6)));
+    s.w.assign(min(s.w.mul(exp(S.dt.mul(-4))), 1.4));
+    // Wet surfaces dry: glass first, concrete slower; standing water keeps them wet.
+    const rate = mix(0.12, 0.22, glass).mul(gn(p.mul(6)).mul(0.5).add(0.75));
+    wet.assign(max(wet.sub(rate.mul(S.dt)), smoothstep(0, 0.08, s.x)));
+    return vec4(s.x, s.y, wet.clamp(0, 1), s.w);
+  })());
+
+  const dHi = texture(dirtHi), dLo = texture(dirt);
+  const hiM = waterMat(T.hi, dHi, patchSize, hiOrigin, hiSpan, true);
+  const loM = waterMat(T.lo, dLo, size, vec2(0, 0), vec2(WALL.w, WALL.h), false);
+  const copyLo = P.mat(Fn(() => T.loDst.sample(mapUV()))());
+  const copyHi = P.mat(Fn(() => T.hiDst.sample(mapUV()))());
+  const zeroM = P.mat(vec4(0));
+  // A moved patch: the old patch where they overlap, else the full map.
+  const shiftM = P.mat(Fn(() => {
+    const w = mix(S.rect.xy, S.rect.zw, mapUV());
+    const o = w.sub(S.old.xy).div(S.old.zw.sub(S.old.xy));
+    return select(S.haveOld.greaterThan(0.5).and(inside(o)), T.hi.sample(o), select(inside(w), T.lo.sample(w), vec4(0)));
+  })());
+  // The full map under the patch takes the patch's mean.
+  const backM = P.mat(Fn(() => {
+    const h = mapUV().sub(S.rect.xy).div(S.rect.zw.sub(S.rect.xy));
+    const m = T.hi.sample(h.add(S.o)).add(T.hi.sample(h.sub(S.o)))
+      .add(T.hi.sample(h.add(vec2(S.o.x, S.o.y.negate())))).add(T.hi.sample(h.sub(vec2(S.o.x, S.o.y.negate())))).mul(0.25);
+    return select(inside(h), m, T.lo.sample(mapUV()));
+  })());
 
   const riv = createRivulets({ max: MAX_RIV });
-  const rPos = new BufferAttribute(new Float32Array(MAX_RIV * 3), 3), rVM = new BufferAttribute(new Float32Array(MAX_RIV * 2), 2);
-  const rGeo = new BufferGeometry();
-  rGeo.setAttribute('position', rPos);
-  rGeo.setAttribute('aVM', rVM);
-  const rMat = new ShaderMaterial({
-    vertexShader: RIV_VS, fragmentShader: RIV_FS,
-    uniforms: { uView: { value: new Vector4() }, uPx: { value: 1 }, uAmt: { value: 0 }, uSkip: { value: new Vector4(1, 1, 0, 0) } },
-    depthTest: false, depthWrite: false, transparent: true,
-    blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor
-  });
-  const rPts = new Points(rGeo, rMat);
-  rPts.frustumCulled = false;
-  const rScene = new Scene();
-  rScene.add(rPts);
-  const rCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const pour = (target, x0, y0, w, h, px, skip) => {
-    rMat.uniforms.uView.value.set(x0, y0, w, h);
-    if (skip) rMat.uniforms.uSkip.value.set(hiOrigin.x, hiOrigin.y, hiOrigin.x + hiSpan.x, hiOrigin.y + hiSpan.y);
-    else rMat.uniforms.uSkip.value.set(1, 1, 0, 0);
-    rMat.uniforms.uPx.value = px;
-    P.add(rScene, rCam, target);
-  };
-
   let havePatch = false;
+  const rect = S.rect.value;
   const hiPass = m => { P.draw(m, hiDst); P.draw(copyHi, hi); };
   const loPass = (m, box) => { P.draw(m, loDst, box); P.draw(copyLo, lo, box); };
-  const clear = () => { P.draw(zeroM, lo); P.draw(zeroM, hi); riv.heads.length = 0; };
+  const clear = () => { P.draw(zeroM, lo); P.draw(zeroM, hi); riv.heads.length = 0; S.nHeads.value = 0; };
   clear();
 
   return {
@@ -219,14 +159,14 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
      * @param {{ rect: () => number[], x0: number, y0: number, size: number }} patch
      */
     setPatch(patch) {
-      old.copy(rect);
+      S.old.value.copy(rect);
       rect.fromArray(patch.rect());
-      hiOrigin.set(patch.x0, patch.y0);
-      hiSpan.set(patch.size, patch.size);
-      shiftM.uniforms.uHaveOld.value = havePatch ? 1 : 0;
+      hiOrigin.value.set(patch.x0, patch.y0);
+      hiSpan.value.set(patch.size, patch.size);
+      S.haveOld.value = havePatch ? 1 : 0;
       hiPass(shiftM);
       havePatch = true;
-      backM.uniforms.uO.value.set(0.25 / size / (rect.z - rect.x), 0.25 / size / (rect.w - rect.y));
+      S.o.value.set(0.25 / size / (rect.z - rect.x), 0.25 / size / (rect.w - rect.y));
     },
     /**
      * @param {number} dt
@@ -235,39 +175,32 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
      */
     step(dt, t, stroke) {
       if (dt <= 0) return;
-      const U = hiM.uniforms;
-      const n = setFan(U, stroke, hiSpan.x) ? U.uN.value : 0;
+      const n = setFan(F, stroke, hiSpan.value.x) ? F.n.value : 0;
       if (n) {
-        U.uC0.value.fromArray(stroke.pts[0]);
-        U.uC1.value.fromArray(stroke.pts[n - 1]);
+        S.c0.value.fromArray(stroke.pts[0]);
+        S.c1.value.fromArray(stroke.pts[n - 1]);
       }
-      U.uRate.value = stroke ? stroke.fp.rate : 0;
-      for (const m of [hiM, loM]) { m.uniforms.uDt.value = dt; m.uniforms.uT.value = t; }
+      S.rate.value = stroke ? stroke.fp.rate : 0;
+      S.dt.value = dt; S.t.value = t;
+      riv.step(dt);
+      riv.heads.forEach((h, i) => S.heads.array[i].set(h.x, h.y, Math.min(1, h.vol), h.mud));
+      S.nHeads.value = riv.heads.length;
+      S.pourAmt.value = dt * 20;
       // The patch reads last frame's full map at its edges.
       hiPass(hiM);
+      // The full map never sees the jet: the fan count is the patch's.
+      const keep = F.n.value;
+      F.n.value = 0;
       loPass(loM);
+      F.n.value = keep;
       const box = P.box([Math.max(0, rect.x), Math.max(0, rect.y), Math.min(1, rect.z), Math.min(1, rect.w)], size);
       if (box) loPass(backM, box);
-      riv.step(dt);
-      const k = riv.heads.length;
-      if (!k) return;
-      riv.heads.forEach((h, i) => {
-        rPos.setXYZ(i, h.x, h.y, 0);
-        rVM.setXY(i, Math.min(1, h.vol), h.mud);
-      });
-      rPos.needsUpdate = rVM.needsUpdate = true;
-      rGeo.setDrawRange(0, k);
-      rMat.uniforms.uAmt.value = dt * 20;
-      // Each head pours into one map: the patch inside it, the full map outside.
-      pour(hi, hiOrigin.x, hiOrigin.y, hiSpan.x, hiSpan.y, patchSize / hiSpan.x, false);
-      pour(lo, 0, 0, WALL.w, WALL.h, size / WALL.w, true);
     },
     clear,
     dispose() {
       for (const r of [lo, loDst, hi, hiDst]) r.dispose();
       P.dispose();
-      for (const m of [hiM, loM, copyLo, copyHi, zeroM, shiftM, backM, rMat]) m.dispose();
-      rGeo.dispose();
+      for (const m of [hiM, loM, copyLo, copyHi, zeroM, shiftM, backM]) m.dispose();
     }
   };
 }

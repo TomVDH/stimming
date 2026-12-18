@@ -1,75 +1,77 @@
-// Full-screen passes into half-float maps, with an optional scissor box.
-import {
-  WebGLRenderTarget, HalfFloatType, RGBAFormat, LinearFilter, ShaderMaterial, Mesh, PlaneGeometry,
-  OrthographicCamera, Scene, Vector2
-} from 'three';
+// Full-screen passes into half-float maps on WebGPU, with an optional scissor box.
+import * as THREE from 'three/webgpu';
+import { Fn, float, vec2, int, uniform, uniformArray, smoothstep, exp, abs, Loop, If, Break, uv } from 'three/tsl';
 
-const VS = /* glsl */`varying vec2 vUv;
-void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const { RenderTarget, HalfFloatType, RGBAFormat, LinearFilter, NodeMaterial, QuadMesh, Vector2, Vector4 } = THREE;
 
 export const MAX_PTS = 40;
 
-// The jet's footprint: a line across the stroke, a soft tip and a gaussian across.
-// fanHit sums the footprint over the stroke's points, in UV units.
-export const FAN_GLSL = /* glsl */`
-uniform vec2 uPts[${MAX_PTS}];
-uniform int uN;
-uniform vec2 uDir;
-uniform float uHalf, uSig;
-float fanHit(vec2 uv) {
-  float hit = 0.0;
-  for (int i = 0; i < ${MAX_PTS}; i++) {
-    if (i >= uN) break;
-    vec2 d = uv - uPts[i];
-    float a = dot(d, uDir), b = dot(d, vec2(-uDir.y, uDir.x));
-    float wa = 1.0 - smoothstep(uHalf * 0.8, uHalf, abs(a));
-    hit += wa * exp(-b * b / (2.0 * uSig * uSig));
-  }
-  return hit;
-}`;
+// A pass texel's map coordinate, v bottom up as the maps are sampled.
+// The quad's own uv runs top down on WebGPU; sampling a target flips to bottom up.
+export const mapUV = () => vec2(uv().x, uv().y.oneMinus());
 
-/** The uniforms FAN_GLSL reads. */
+/** The uniforms fanHit reads, as TSL uniform nodes. */
 export const fanUniforms = () => ({
-  uPts: { value: Array.from({ length: MAX_PTS }, () => new Vector2()) },
-  uN: { value: 0 }, uDir: { value: new Vector2(1, 0) }, uHalf: { value: 0 }, uSig: { value: 0 }
+  // vec4 per point: WebGPU pads uniform arrays to 16 bytes; xy hold the point.
+  pts: uniformArray(Array.from({ length: MAX_PTS }, () => new Vector4()), 'vec4'),
+  n: uniform(0, 'int'), dir: uniform(new Vector2(1, 0)), half: uniform(0), sig: uniform(0)
+});
+
+/**
+ * The jet's footprint summed over the stroke's points, in UV units.
+ * A line across the stroke with a soft tip, and a gaussian across.
+ * @param {ReturnType<typeof fanUniforms>} F
+ */
+export const fanHit = F => Fn(([p]) => {
+  const hit = float(0).toVar();
+  Loop({ start: int(0), end: int(MAX_PTS) }, ({ i }) => {
+    If(i.greaterThanEqual(F.n), () => { Break(); });
+    const d = p.sub(F.pts.element(i).xy);
+    const a = d.dot(F.dir), b = d.dot(vec2(F.dir.y.negate(), F.dir.x));
+    const wa = float(1).sub(smoothstep(F.half.mul(0.8), F.half, abs(a)));
+    hit.addAssign(wa.mul(exp(b.mul(b).negate().div(F.sig.mul(F.sig).mul(2)))));
+  });
+  return hit;
 });
 
 /**
  * Load a stroke into fan uniforms.
- * @param {Record<string, { value: any }>} U uniforms from fanUniforms()
+ * @param {ReturnType<typeof fanUniforms>} F
  * @param {{ pts: [number, number][], angle: number, fp: { half: number, sig: number } } | null} stroke
  * @param {number} wallW metres across the map
  * @returns {number[] | null} the swept box in UV (u0, v0, u1, v1), or null with no stroke
  */
-export function setFan(U, stroke, wallW) {
+export function setFan(F, stroke, wallW) {
   const n = stroke ? Math.min(MAX_PTS, stroke.pts.length) : 0;
-  U.uN.value = n;
+  F.n.value = n;
   if (!n) return null;
   const half = stroke.fp.half / wallW, sig = stroke.fp.sig / wallW, pad = half + 3 * sig;
   let u0 = 1, v0 = 1, u1 = 0, v1 = 0;
   for (let i = 0; i < n; i++) {
     const [u, v] = stroke.pts[i];
-    U.uPts.value[i].set(u, v);
+    F.pts.array[i].set(u, v, 0, 0);
     u0 = Math.min(u0, u - pad); v0 = Math.min(v0, v - pad);
     u1 = Math.max(u1, u + pad); v1 = Math.max(v1, v + pad);
   }
-  U.uDir.value.set(Math.cos(stroke.angle), Math.sin(stroke.angle));
-  U.uHalf.value = half; U.uSig.value = sig;
+  F.dir.value.set(Math.cos(stroke.angle), Math.sin(stroke.angle));
+  F.half.value = half; F.sig.value = sig;
   return [u0, v0, u1, v1];
 }
 
-/** @param {import('three').WebGLRenderer} renderer */
+/** @param {import('three/webgpu').WebGPURenderer} renderer */
 export function createPass(renderer) {
-  const cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const quad = new Mesh(new PlaneGeometry(2, 2));
-  quad.frustumCulled = false;
-  const sc = new Scene();
-  sc.add(quad);
+  const quad = new QuadMesh();
   return {
-    rt: size => new WebGLRenderTarget(size, size, {
-      type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false
+    rt: size => new RenderTarget(size, size, {
+      type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, generateMipmaps: false
     }),
-    mat: (fs, uniforms) => new ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false }),
+    /** A pass material from a TSL colour node. */
+    mat(node) {
+      const m = new NodeMaterial();
+      m.fragmentNode = node;
+      m.depthTest = m.depthWrite = false;
+      return m;
+    },
     /** The UV box as a pixel box in a map of this size, or null when empty. */
     box(uv, size) {
       const x0 = Math.max(0, Math.floor(uv[0] * size)), y0 = Math.max(0, Math.floor(uv[1] * size));
@@ -77,24 +79,28 @@ export function createPass(renderer) {
       return x1 > x0 && y1 > y0 ? [x0, y0, x1 - x0, y1 - y0] : null;
     },
     draw(m, target, box) {
-      const prev = renderer.getRenderTarget();
-      target.scissorTest = !!box;
-      if (box) target.scissor.set(box[0], box[1], box[2], box[3]);
+      const prev = renderer.getRenderTarget(), st = renderer.getScissorTest(), ac = renderer.autoClear;
+      // A WebGPU clear wipes the whole target, scissor or not; the quad covers every texel.
+      // WebGPU rows run top down; map v runs bottom up.
+      if (box) target.scissor.set(box[0], target.height - box[1] - box[3], box[2], box[3]);
+      renderer.setScissorTest(!!box);
+      renderer.autoClear = false;
       quad.material = m;
       renderer.setRenderTarget(target);
-      renderer.render(sc, cam);
+      quad.render(renderer);
       renderer.setRenderTarget(prev);
+      renderer.setScissorTest(st);
+      renderer.autoClear = ac;
     },
     /** Draw any scene into a target with no clear first. */
     add(scene, camera, target) {
       const prev = renderer.getRenderTarget(), ac = renderer.autoClear;
       renderer.autoClear = false;
-      target.scissorTest = false;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       renderer.setRenderTarget(prev);
       renderer.autoClear = ac;
     },
-    dispose() { quad.geometry.dispose(); }
+    dispose() { quad.geometry?.dispose(); }
   };
 }

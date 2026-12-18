@@ -8,7 +8,9 @@ const OMEGA = 3.6, ZETA = 1;
 // Input arrives in uneven bursts; the target glides through them first.
 const TARGET_TAU = 0.09;
 const CAP = 2.5;
-const DIST = { min: 1.2, max: 5, start: 2.5 };
+const DIST = { min: 1.5, max: 7, start: 5 };
+// Spraying, the craft eases in this far toward the glass, slowly.
+const WORK = { in: 1.2, tau: 0.9 };
 const KICK = { back: 0.12, omega: 6 };
 const BOB = { amp: 0.04, hz: 0.35 };
 // A small smooth vibration toward the wall while the jet runs.
@@ -40,6 +42,8 @@ export function createPilot({ still = false } = {}) {
   const glide = { x: 0, y: 0 }, acc = { x: 0, y: 0 };
   // The kick is a spring offset away from the wall.
   let k = 0, kv = 0;
+  // 0 hovering back, 1 in close to spray; it eases both ways.
+  let work = 0;
 
   const spring = (a, dt) => {
     const f = OMEGA * OMEGA * (ts[a] - p[a]) - 2 * ZETA * OMEGA * v[a];
@@ -79,7 +83,11 @@ export function createPilot({ still = false } = {}) {
       }
       const ox = v.x, oy = v.y;
       const kt = 1 - Math.exp(-dt / TARGET_TAU);
-      ts.x += (tg.x - ts.x) * kt; ts.y += (tg.y - ts.y) * kt; ts.d += (tg.d - ts.d) * kt;
+      work += ((spraying ? 1 : 0) - work) * (1 - Math.exp(-dt / WORK.tau));
+      // Smoothstep on the blend: the approach starts and ends gently.
+      const w = work * work * (3 - 2 * work);
+      const want = tg.d - Math.min(WORK.in, tg.d - DIST.min) * w;
+      ts.x += (tg.x - ts.x) * kt; ts.y += (tg.y - ts.y) * kt; ts.d += (want - ts.d) * kt;
       spring('x', dt); spring('y', dt); spring('d', dt);
       const sp = Math.hypot(v.x, v.y);
       if (sp > 0.7 * CAP) { const c = softCap(sp, CAP) / sp; v.x *= c; v.y *= c; }

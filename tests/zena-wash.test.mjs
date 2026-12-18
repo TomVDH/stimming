@@ -75,9 +75,9 @@ test('pilot says when it has reached its target', () => {
 test('pilot clamps distance', () => {
   const p = createPilot({ still: true });
   p.setDist(0.2);
-  assert.ok(Math.abs(run(p, 5).pose.z - 1.2) < 0.01);
+  assert.ok(Math.abs(run(p, 5).pose.z - 1.5) < 0.01);
   p.setDist(9);
-  assert.ok(Math.abs(run(p, 5).pose.z - 5) < 0.01);
+  assert.ok(Math.abs(run(p, 5).pose.z - 7) < 0.01);
 });
 
 test('kick pushes back and returns', () => {
@@ -85,13 +85,14 @@ test('kick pushes back and returns', () => {
   run(p, 2);
   p.kick();
   const early = run(p, 0.3).pose.z;
-  assert.ok(early > 2.55, String(early));
-  assert.ok(Math.abs(run(p, 2).pose.z - 2.5) < 0.01);
+  assert.ok(early > 5.05, String(early));
+  assert.ok(Math.abs(run(p, 2).pose.z - 5) < 0.01);
 });
 
 test('reduced motion holds still at rest', () => {
   const p = createPilot({ still: true });
-  const a = run(p, 3, { spraying: true }).pose, b = run(p, 1.3, { spraying: true, t0: 3 }).pose;
+  // The spray approach settles first; then nothing moves.
+  const a = run(p, 10, { spraying: true }).pose, b = run(p, 1.3, { spraying: true, t0: 10 }).pose;
   assert.ok(Math.abs(a.y - b.y) < 1e-6 && Math.abs(a.z - b.z) < 1e-6);
 });
 
@@ -259,7 +260,7 @@ test('speed eases into the cap with no kink', () => {
 });
 
 import { hoseCurve } from '../drone/zd1000/wash/tether.js';
-import { fanCorners } from '../drone/zd1000/wash/jet.js';
+import { fanCorners } from '../drone/zd1000/wash/fan.js';
 
 test('hose ends at the cart and the drone', () => {
   const pts = hoseCurve([15, 1, 5], [10, 12, 2.5], 1.5, 0, 32);
@@ -351,4 +352,18 @@ test('an uneven stream of drag events gives a smooth flight', () => {
   }
   assert.ok(jerk < 25, `jerk ${jerk.toFixed(1)} m/s^3`);
   assert.ok(wob < 0.002, `roll step ${wob.toFixed(4)} rad`);
+});
+
+test('the drone hovers back from the glass and eases in while it sprays', () => {
+  const p = createPilot({ still: true });
+  const idle = run(p, 3).pose.z;
+  assert.ok(idle >= 4.8, `idle at ${idle.toFixed(2)} m`);
+  // The approach is slow: a quarter second in, it has barely moved.
+  const early = run(p, 0.25, { spraying: true }).pose.z;
+  assert.ok(idle - early < 0.15, `moved ${(idle - early).toFixed(2)} m in 0.25 s`);
+  const close = run(p, 4, { spraying: true }).pose.z;
+  assert.ok(idle - close > 1.0, `only ${(idle - close).toFixed(2)} m closer`);
+  // It backs off again once the jet stops.
+  const back = run(p, 5).pose.z;
+  assert.ok(Math.abs(back - idle) < 0.1, `rests at ${back.toFixed(2)} m`);
 });
