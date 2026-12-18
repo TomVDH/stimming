@@ -46,22 +46,21 @@ export const dirtAt = Fn(([p, fine]) => {
   const ly = fy.sub(SILL).div(F - SILL).clamp(0, 1);
   const bx = floor(p.x.div(BAY)), lx = fract(p.x.div(BAY));
   const pane = gh(vec2(bx, fk));
-  // Run-off hangs from the transom above in lanes of uneven width and length.
-  const lw = 0.11, col = floor(p.x.div(lw)), cx = fract(p.x.div(lw));
-  const len = gh(vec2(col, fk.add(3))).mul(1.9).add(0.3);
-  const tear = gh(vec2(col, fk)).greaterThan(0.62).select(float(1), float(0))
-    .mul(float(1).sub(ly).mul(F - SILL).lessThan(len).select(float(1).sub(float(1).sub(ly).mul(F - SILL).div(len)).pow(0.6), float(0)))
-    .mul(smoothstep(0, 0.5, sin(cx.mul(3.1416))));
-  // Dried drops: hard-edged spots.
-  const spot = gn(p.mul(70)).sub(0.74).mul(14).clamp(0, 1).mul(gn(p.mul(9)).add(0.3));
-  // Grime collects along the frame.
-  const edge = float(1).sub(lx.min(float(1).sub(lx)).mul(BAY).div(0.07).clamp(0, 1)).add(float(1).sub(ly.mul(F - SILL).div(0.08).clamp(0, 1)));
-  // Panes differ: some are nearly clean, some caked. Dirt gathers low in the pane, in its corners and along its ledge.
-  // Rain lanes from the transom wash the film thinner.
-  const low = float(1).sub(ly).pow(1.5);
-  const glass = float(0.08).add(pane.mul(pane).mul(0.5)).add(low.mul(0.2)).add(float(1).sub(ly.mul(5).clamp(0, 1)).mul(0.14))
-    .sub(tear.mul(0.2)).add(spot.mul(0.22)).add(edge.mul(0.22))
-    .add(gn(p.mul(1.7)).sub(0.5).mul(0.3)).add(gn(p.mul(9)).sub(0.5).mul(0.12));
+  // Run-off: streaks hang from the ledge above and fade down the pane.
+  // Narrow in x, long in y; two scales so they do not repeat.
+  const st = gn(vec2(p.x.mul(26), p.y.mul(0.8).add(fk.mul(7.3)))).mul(0.65).add(gn(vec2(p.x.mul(71), p.y.mul(2.1))).mul(0.35));
+  const streak = smoothstep(0.5, 0.82, st).mul(ly.mul(0.7).add(0.3));
+  // Rain lanes wash some streaks clean.
+  const lane = smoothstep(0.62, 0.8, gn(vec2(p.x.mul(9), fk.mul(3.1))));
+  // Dried drops: a few soft spots, not a grain.
+  const spot = smoothstep(0.72, 0.86, gn(p.mul(16).add(fk.mul(1.7)))).mul(0.6);
+  // Grime collects along the frame and on the pane's foot.
+  const edge = float(1).sub(lx.min(float(1).sub(lx)).mul(BAY).div(0.12).clamp(0, 1)).add(float(1).sub(ly.mul(F - SILL).div(0.25).clamp(0, 1)).mul(1.4));
+  // Panes differ: some are nearly clean, some caked. Dirt gathers low in the pane.
+  const low = float(1).sub(ly).pow(1.6);
+  const glass = float(0.36).add(pane.mul(0.34)).add(low.mul(0.22))
+    .add(streak.mul(0.24)).sub(lane.mul(0.14)).add(spot.mul(0.14)).add(edge.mul(0.12))
+    .add(gn(p.mul(0.9)).sub(0.5).mul(0.22));
   // Concrete: streaks under the sill above, and street grime low down.
   const k = p.y.sub(SILL).div(F).ceil();
   const below = k.mul(F).add(SILL).sub(p.y);
@@ -75,6 +74,6 @@ export const dirtAt = Fn(([p, fine]) => {
   // The spandrel is back-painted glass: it dirties as glass does, and a little less.
   const d = select(part.lessThan(0.5), glass, select(part.lessThan(1.5), frame, select(part.lessThan(2.5), glass.mul(0.6), conc)));
   // The patch adds grain the full map cannot hold.
-  const g = gn(p.mul(60)).sub(0.5).mul(0.08).add(gn(p.mul(180)).sub(0.5).mul(0.05)).mul(fine);
+  const g = gn(vec2(p.x.mul(90), p.y.mul(14))).sub(0.5).mul(0.06).mul(fine);
   return d.add(g).clamp(0, 1);
 });

@@ -2,7 +2,7 @@
 // Wall: layout.js. Moves: pilot.js. Jet: fan.js. Building: facade.js.
 // WebGPU only (three 0.186.1, TSL), as Jet hover: the jet's mist is the shared volume fluid.
 import * as THREE from 'three/webgpu';
-import { pass, normalize, positionLocal, fog, rangeFogFactor, color as tslColor, densityFogFactor, screenUV, perspectiveDepthToViewZ, cameraNear, cameraFar, vec4 } from 'three/tsl';
+import { pass, normalize, positionLocal, fog, rangeFogFactor, color as tslColor, densityFogFactor, screenUV, perspectiveDepthToViewZ, cameraNear, cameraFar, vec4, vec3, vec2, float, mix, smoothstep } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
 import { initPage, whenVisible, reduced, stage as mark, pixelRatio, onQuality, quality, audioKit } from '../../../shared/stim.js';
@@ -124,12 +124,17 @@ const sky = skyMesh();
 sky.renderOrder = -1;
 scene.add(sky);
 // The glass reflects the sky and the street, captured from the street's middle.
+let skyEnv = null;
 {
   const pm = new PMREMGenerator(renderer), env = new Scene();
   env.add(skyMesh(), envCity());
   scene.environment = pm.fromScene(env, 0.04, 1, 4000).texture;
   scene.environmentIntensity = 0.8;
   env.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+  // The street's own glass mirrors the open sky, as real towers do.
+  const open = new Scene().add(skyMesh(skyDisc));
+  skyEnv = pm.fromScene(open, 0.02, 1, 4000).texture;
+  open.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
   pm.dispose();
 }
 const sun = new DirectionalLight(new Color(1, 0.88, 0.74), 3.2);
@@ -146,7 +151,7 @@ const rooms = createRooms();
 const cityEnv = createCityEnv(renderer, {
   size: touch ? 512 : 1024,
   objects: [Object.assign(skyMesh(skyDisc), { renderOrder: -1 }), canyon(true, MeshStandardNodeMaterial)],
-  environment: scene.environment, envK: scene.environmentIntensity, fogNode: scene.fogNode,
+  environment: skyEnv, envK: 1, fogNode: scene.fogNode,
   sun: { dir: sunDir, color: new Color(1, 0.88, 0.74), intensity: 3.2 }
 });
 const facade = createFacade(renderer, { rooms: rooms.rooms, mirror: !touch, env: cityEnv });
@@ -268,6 +273,10 @@ function spray(dt, on) {
   nozzle[0] = pose.x; nozzle[1] = pose.y + NOZZLE.dy; nozzle[2] = pose.z + NOZZLE.dz;
   const hit = on ? rayToWall(nozzle, ahead) : null;
   FU.jetOn.value = hit ? 1 : 0;
+  // Dry, the ring shows where the jet would land; it fades in once the drone settles.
+  const dry = hit || rayToWall(nozzle, ahead), aim = FU.aim.value;
+  const show = hit || !dry ? 0 : clamp(1 - pose.speed / 2, 0.25, 1);
+  if (dry) aim.set(dry.x, dry.y, aim.z + (show - aim.z) * (1 - Math.exp(-8 * dt)));
   if (!hit) { lastUV = null; shot = null; return null; }
   const fp = footprint(hit.t), uv = [hit.u, hit.v];
   const from = lastUV || uv;
@@ -332,7 +341,8 @@ function hear(dt, t) {
 
 /* ---------- camera ---------- */
 // Chase: back and to one side, looking at the wall ahead of the drone.
-const CHASE = { side: 2, up: 0.8, back: 6 };
+// The view is oblique: glass mirrors most at an angle, and the rooms show their depth.
+const CHASE = { side: 3.6, up: 0.5, back: 6.2 };
 const camPos = new Vector3(), camAim = new Vector3(), want = new Vector3(), wantAim = new Vector3();
 function chaseWant() {
   want.set(pose.x + CHASE.side, pose.y + CHASE.up, pose.z + CHASE.back);
@@ -371,7 +381,11 @@ mistPass.setResolutionScale(0.5);
 const mistCol = gaussianBlur(mistPass, 1, 3).getTextureNode();
 // The mist lifts the scene behind it toward white.
 const lit = vec4(sceneCol.rgb.add(mistCol.rgb.mul(5)), 1);
-pipe.outputNode = lit.add(bloom(lit, 0.35, 0.5, 1.0));
+// The grade: a touch more colour, and a soft vignette that holds the eye on the drone.
+const glow = lit.add(bloom(lit, 0.35, 0.5, 1.0));
+const luma = glow.rgb.dot(vec3(0.2126, 0.7152, 0.0722));
+const vig = float(1).sub(smoothstep(0.45, 1.05, screenUV.sub(0.5).mul(vec2(1.25, 1)).length().mul(1.5)).mul(0.32));
+pipe.outputNode = vec4(mix(vec3(luma), glow.rgb, 1.12).max(0).mul(vig), 1);
 function resize() {
   W = Math.max(1, stageEl.clientWidth); H = Math.max(1, stageEl.clientHeight);
   dpr = pixelRatio(W, H);

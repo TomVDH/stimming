@@ -24,3 +24,12 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 - Look items for Tom's eye: how faint the street should be (`mirrorK`, `fres` F0 in `facade.js`), grime strength (`dirtAt` base and `gFilm` cap), blind share, the blank bay (flat precast).
 - Not done: a neighbour tower that casts a sun shadow across the wall; bird droppings; the sun glint needs a view that looks along the sun's mirror line (move the drone right and up the wall).
 - Not done: the dev sheet rows for the cube and grime values (`?dev` shows none for Wash yet).
+
+## Second look pass (Opus, after the handoff)
+
+- Grime on glass: a haze, run-off streaks from the ledge above, rain lanes, a few soft spots. No grain. The base load is higher, so washed glass stands out.
+- Street towers: their glass mirrors a sky-only map in the cube capture. Stone towers are rarer.
+- Blinds: grey and backlit, darker than the room.
+- Grade: a touch more colour and a soft vignette.
+- Camera: the chase sits further to the side, so the glass mirrors more and the rooms show depth.
+- Aim: a faint ring on the wall shows where the jet lands while it is off.

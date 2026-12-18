@@ -136,14 +136,14 @@ function surface(U, t = {}) {
   const f = drt(ruv).x;
   // Dirty glass: a film that scatters. Thin film is a pale haze, thick film browns, dried deposits turn dark.
   // The mottle and each pane's own load keep it from reading as one grey.
-  const hz = gn(zp.mul(3.1)).mul(0.5).add(gn(zp.mul(17)).mul(0.3)).add(gn(zp.mul(95)).mul(0.2));
+  const hz = gn(zp.mul(2.3)).mul(0.6).add(gn(vec2(zp.x.mul(14), zp.y.mul(3))).mul(0.4));
   const mott = gn(zp.mul(21)).mul(0.3).add(0.85).mul(gn(zp.mul(120)).mul(0.2).add(0.9));
   const load = f.add(hz.sub(0.5).mul(0.12));
   const thick = smoothstep(0.8, 1.05, load);
   // Back-painted spandrel glass shows less of it.
   const spand = onGlass.sub(vision).clamp(0, 1);
   const gFilm = smoothstep(0.12, 1.05, load).mul(mix(0.62, 0.4, spand));
-  const dirtC = mix(vec3(0.46, 0.46, 0.45), vec3(0.22, 0.17, 0.12), thick).mul(hz.mul(0.3).add(0.85)).mul(pane.mul(0.2).add(0.9)).mul(mix(1, 0.5, spand));
+  const dirtC = mix(vec3(0.40, 0.385, 0.36), vec3(0.2, 0.16, 0.12), thick).mul(hz.mul(0.3).add(0.85)).mul(pane.mul(0.2).add(0.9)).mul(mix(1, 0.5, spand));
   const glassC = mix(base, dirtC, gFilm);
   // Concrete darkens and browns in streaks; the frame dulls to grey-brown.
   const concC = base.mul(mix(vec3(1), vec3(0.50, 0.45, 0.38).mul(mott), f.mul(0.9)));
@@ -196,7 +196,11 @@ function surface(U, t = {}) {
   const al = float(1).sub(smoothstep(0.7, 1, jt.mul(2).sub(1).abs()));
   const fl = gn(vec2(jt.mul(70), tt.mul(50))).add(0.5);
   const jetE = vec3(1, 0.99, 0.97).mul(1.4).mul(exp(jd.mul(jd).div(-3.0e-5)).mul(al).mul(2.2).add(exp(jd.div(-0.025)).mul(al.mul(0.7).add(0.3)).mul(0.3))).mul(fl).mul(U.jetOn);
-  return { color, rough, metal, coat, coatR: mix(0.24, 0.06, wfilm), wN, emissive: jetE, onGlass, vision, specK, zp, gFilm, wfilm, foam };
+  // The aim: a faint ring where the jet will land, shown while it is off.
+  const ad = length(zp.sub(U.aim.xy));
+  const ring = float(1).sub(smoothstep(0.006, 0.016, ad.sub(0.17).abs())).add(float(1).sub(smoothstep(0.01, 0.025, ad)));
+  const aimE = vec3(0.75, 0.9, 1).mul(ring).mul(U.aim.z).mul(0.55);
+  return { color, rough, metal, coat, coatR: mix(0.24, 0.06, wfilm), wN, emissive: jetE.add(aimE), onGlass, vision, specK, zp, gFilm, wfilm, foam };
 }
 
 const makeU = () => {
@@ -208,6 +212,8 @@ const makeU = () => {
     dirt: texture(none), dirtHi: texture(none), water: texture(none), waterHi: texture(none),
     patch: uniform(new Vector4(0, 0, 0, 0)), patchM: uniform(10), time: uniform(0), still: uniform(0),
     J: uniform(new Vector4()), jetOn: uniform(0),
+    // The aim ring: x, y in wall metres, and how much it shows.
+    aim: uniform(new THREE.Vector3()),
     // The mirror's strength, for the look.
     mirrorK: uniform(0.85)
   };

@@ -92,7 +92,7 @@ export function canyon(lit) {
   const block = (x0, x1, z0, z1, force = null) => {
     const w = x1 - x0, d = z1 - z0;
     const geo = new BoxGeometry(w, H, d);
-    const kind = force ?? (rnd() < 0.68 ? 'glass' : 'stone');
+    const kind = force ?? (rnd() < 0.84 ? 'glass' : 'stone');
     const id = rnd(), bay = kind === 'glass' ? [1.5, 3, 3, 4.5][Math.floor(rnd() * 4)] : 3.6;
     const floorH = 3.8 + rnd() * 0.9, span = 1 + rnd() * 0.7;
     // The uv runs in metres along each side; a random shift keeps neighbours from lining up.

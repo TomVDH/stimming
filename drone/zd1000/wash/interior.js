@@ -60,7 +60,8 @@ export function createRooms() {
     const gy = p.y.sub(fk.mul(WALL.floor)).sub(WALL.sill).div(gh);
     const drop = select(pane.greaterThan(0.55), pane.sub(0.55).div(0.45).mul(0.85).add(0.1), float(0));
     const slat = fract(gy.mul(gh / 0.045)).sub(0.5).abs().mul(2);
-    const blind = vec3(0.66, 0.62, 0.55).mul(float(1).sub(slat.mul(slat).mul(0.35))).mul(level).mul(lamp).mul(0.7);
+    // Seen from out of doors, a blind is a grey backlit screen, darker than the room.
+    const blind = vec3(0.36, 0.36, 0.35).mul(float(1).sub(slat.mul(slat).mul(0.45))).mul(level).mul(lamp).mul(0.55);
     return mix(room, blind, step(float(1).sub(drop), gy).mul(step(0.001, drop)));
   });
 
