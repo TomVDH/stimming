@@ -85,12 +85,20 @@ export function makeBuildTower(keep, U, book, life, { T, tex }, look = { color: 
     roomPatch(lite, uniforms, true);
     return { full, lite };
   };
-  for (const c of flats.columns) {
-    const pos = [], uv = [], nor = [], idx = [], [n0, n1] = c.offs, len = Math.hypot(c.span, n1 - n0);
+  // The model has a bar between every two panes. A pane that has a neighbour
+  // stands just proud of its frame and reaches halfway over that bar, so the glass reads as one sheet.
+  const PROUD = 0.09, endsOf = c => { const r = c.turn * Math.PI / 2, t = [Math.cos(r), -Math.sin(r)], n = [Math.sin(r), Math.cos(r)]; return [0, 1].map(k => [c.x + t[0] * c.span * k + n[0] * c.offs[k], c.z + t[1] * c.span * k + n[1] * c.offs[k]]); };
+  const ends = flats.columns.map(endsOf), near = (ci, k) => {
+    let d = Infinity;
+    ends.forEach((o, j) => { if (j !== ci && flats.columns[j].high === flats.columns[ci].high) for (const p of o) d = Math.min(d, Math.hypot(p[0] - ends[ci][k][0], p[1] - ends[ci][k][1])); });
+    return d < 0.25 ? d / 2 + 0.005 : 0;
+  };
+  flats.columns.forEach((c, ci) => {
+    const pos = [], uv = [], nor = [], idx = [], [n0, n1] = c.offs, len = Math.hypot(c.span, n1 - n0), e0 = near(ci, 0), e1 = near(ci, 1), out = e0 || e1 ? PROUD : 0;
     for (const q of c.quads) {
       const i = pos.length / 3;
       // A pane on the curve stands a little off the room's straight front.
-      pos.push(0, q.y, n0, c.span, q.y, n1, c.span, q.y + q.h, n1, 0, q.y + q.h, n0);
+      pos.push(-e0, q.y, n0 + out, c.span + e1, q.y, n1 + out, c.span + e1, q.y + q.h, n1 + out, -e0, q.y + q.h, n0 + out);
       uv.push(0, 0, 1, 0, 1, 1, 0, 1);
       for (let k = 0; k < 4; k++) nor.push((n0 - n1) / len, 0, c.span / len);
       idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
@@ -113,7 +121,7 @@ export function makeBuildTower(keep, U, book, life, { T, tex }, look = { color: 
       sill: Math.min(...c.quads.map(q => q.y - q.f * FLOOR)), cols: bay('glass'),
       zones: [[0, from, 'wall'], [from, to, 'glass'], [to, FLOORS + 1, 'wall']].map(([a, b, kind]) => ({ from: a, to: b, cols: bay(kind), runs: [], piers: [] })),
     });
-  }
+  });
   const quadOf = (p, m) => {
     const o = add(new PlaneGeometry(p.w, p.h).translate(p.w / 2, p.h / 2, 0), m, 'pane');
     o.position.fromArray(p.o);

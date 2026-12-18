@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-18T07:51:38Z
+updated_at: 2026-12-18T07:52:32Z
 parent: stimming-msj1
 ---
 
@@ -61,3 +61,5 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 - [x] Each floor has its own mix of flats: studios, offices, dining rooms (stimming-yl9h)
 
 - [x] The front Tom picked: the first stepped version, its steps drawn as slanted flat panes on the borrowed tower's line (flat, then 5 degrees more a pane, flat again), the sweeping slab arc in front (Tom: 'the first stepped version of ours is the geometry I'd like to improve on', 'have that slanted curved geometry inform our own procedural tower'); the viewer keeps all four fronts and the model
+
+- [x] The borrowed tower's panes cover the bars between them, so its glass reads as sheets (Tom: 'less vertical cross bars on the vancouver tower')
