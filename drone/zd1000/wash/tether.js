@@ -1,8 +1,8 @@
 // The tether: water hose and power line from a pump far below to the drone.
 // A hanging curve that sways a little with the drone's moves. It never pulls the drone.
-import { Group, Mesh, MeshStandardMaterial, BufferGeometry, BufferAttribute } from 'three';
+import { Group, Mesh, BufferGeometry, BufferAttribute } from 'three';
 
-const N = 64, SIDES = 6, R = 0.014;
+const N = 64, SIDES = 10, R = 0.016;
 // The hose hangs this far below the drone, into the haze.
 const DROP = 28;
 
@@ -26,8 +26,11 @@ export function hoseCurve(a, b, sag, sway, n) {
   return pts;
 }
 
-/** @param {import('three').Scene} scene */
-export function createTether(scene) {
+/**
+ * @param {import('three').Scene} scene
+ * @param {import('three').Material} material the hose's skin; uv has u round it, v along it in metres
+ */
+export function createTether(scene, material) {
   const group = new Group();
   const pos = new BufferAttribute(new Float32Array(N * SIDES * 3), 3);
   const idx = [];
@@ -37,9 +40,15 @@ export function createTether(scene) {
   }
   const geo = new BufferGeometry();
   geo.setAttribute('position', pos);
+  // u runs round the hose, v along it in metres.
+  const uvs = new Float32Array(N * SIDES * 2);
+  for (let i = 0; i < N; i++) for (let j = 0; j < SIDES; j++) {
+    uvs[(i * SIDES + j) * 2] = j / SIDES;
+    uvs[(i * SIDES + j) * 2 + 1] = i / (N - 1) * DROP;
+  }
+  geo.setAttribute('uv', new BufferAttribute(uvs, 2));
   geo.setIndex(idx);
-  // A light, pale yellow line: a thin hose.
-  const hose = new Mesh(geo, new MeshStandardMaterial({ color: 0xffe27a, roughness: 0.45, metalness: 0 }));
+  const hose = new Mesh(geo, material);
   hose.castShadow = true;
   hose.frustumCulled = false;
   group.add(hose);

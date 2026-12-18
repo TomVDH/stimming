@@ -26,9 +26,9 @@ const hash = (x, y) => {
 };
 
 // Base colours in sRGB, 0 to 255.
-// Spandrels are back-painted glass, a shade darker than the vision glass.
+// The glass is a deep Vancouver teal; spandrels are back-painted, a shade darker.
 const COL = {
-  glass: [22, 30, 38], mullion: [62, 66, 72], spandrel: [26, 31, 37], blank: [96, 98, 102]
+  glass: [3, 15, 17], mullion: [62, 66, 72], spandrel: [3, 11, 13], blank: [96, 98, 102]
 };
 // Roughness and metalness per part.
 // Float glass is a smooth dielectric; its reflectance comes from F0 in the shader.
@@ -148,7 +148,7 @@ function surface(U, t = {}) {
   const edge = smoothstep(0.04, 0.1, f).mul(float(1).sub(smoothstep(0.16, 0.3, f)));
   // The film stays thin: dirty glass still reads as glass.
   const gFilm = max(smoothstep(0.12, 1.05, load).mul(mix(0.46, 0.32, spand)), edge.mul(0.22));
-  const dirtC = mix(vec3(0.34, 0.335, 0.32), vec3(0.2, 0.16, 0.12), thick).mul(hz.mul(0.3).add(0.85)).mul(pane.mul(0.2).add(0.9)).mul(mix(1, 0.5, spand));
+  const dirtC = mix(vec3(0.24, 0.245, 0.235), vec3(0.15, 0.12, 0.09), thick).mul(hz.mul(0.3).add(0.85)).mul(pane.mul(0.2).add(0.9)).mul(mix(1, 0.5, spand));
   const glassC = mix(base, dirtC, gFilm);
   // Concrete darkens and browns in streaks; the frame dulls to grey-brown.
   const concC = base.mul(mix(vec3(1), vec3(0.50, 0.45, 0.38).mul(mott), f.mul(0.9)));
@@ -156,7 +156,8 @@ function surface(U, t = {}) {
   const col0 = frame ? frameC : mix(concC, glassC, onGlass);
   const rough0 = frame ? mix(baseR, 0.8, f) : mix(mix(baseR, 0.95, f.mul(0.5)), mix(baseR, mix(0.3, 0.6, hz), gFilm), onGlass);
   const metal = frame ? float(1).sub(f.mul(0.75)) : baseM.mul(float(1).sub(f));
-  const specK = mix(1, 0.55, gFilm.mul(onGlass));
+  // The film kills the sun's sharp glint on dirty glass.
+  const specK = mix(1, 0.15, smoothstep(0.05, 0.3, gFilm).mul(onGlass));
   // Wet surfaces darken and deepen in colour; glass is not porous.
   const wwet = max(zw.z, wfilm);
   const por = mix(mix(0.6, 0.1, onGlass), 0.6, f);
@@ -165,7 +166,10 @@ function surface(U, t = {}) {
   const col1 = mix(col0, max(mix(vec3(wl), walb0, 1.2), 0), wwet);
   // The water skin takes its slope from the depth; small ripples run down it.
   const rp = vec2(gn(zp.mul(70).add(vec2(0, tt.mul(0.9)))), gn(zp.mul(70).add(vec2(5.2, tt.mul(0.9).add(1.3))))).sub(0.5);
-  const wN = normalize(vec3(vec2(zwx, zwy).mul(-0.9).add(rp.mul(0.35)), 1));
+  // Fine wavelets run fast down a thin film.
+  const rq = vec2(gn(zp.mul(vec2(150, 60)).add(vec2(0, tt.mul(2.4)))), gn(zp.mul(vec2(150, 60)).add(vec2(3.7, tt.mul(2.4).add(0.6))))).sub(0.5);
+  const thin = wfilm.mul(float(1).sub(smoothstep(0.25, 0.7, zw.x)));
+  const wN = normalize(vec3(vec2(zwx, zwy).mul(-1.2).add(rp.mul(0.35)).add(rq.mul(thin.mul(0.3))), 1));
   // Mud per unit of depth sets how murky the water is.
   const conc = zw.y.div(max(zw.x, 0.03)).clamp(0, 1.5);
   // Silt streaks stretch along the flow; still water flows down the wall.
@@ -183,16 +187,24 @@ function surface(U, t = {}) {
   const col3 = mix(col2, mudC, mudA);
   // Silt settles where the water runs thin: a dark tide line.
   const rim = smoothstep(0.01, 0.05, zw.x).mul(float(1).sub(smoothstep(0.05, 0.18, zw.x)));
-  const col4 = mix(col3, mudC.mul(0.7), rim.mul(conc.clamp(0, 1)).mul(0.45));
+  const col4a = mix(col3, mudC.mul(0.7), rim.mul(conc.clamp(0, 1)).mul(0.45));
+  // Sheets overlap: faint silt lines follow the depth contours.
+  const band = fract(zw.x.mul(7).add(silt.mul(0.35)));
+  const layer = smoothstep(0, 0.06, band).mul(float(1).sub(smoothstep(0.1, 0.2, band))).mul(wfilm);
+  const col4 = mix(col4a, mudC.mul(0.85), layer.mul(conc.clamp(0, 1)).mul(0.3));
   // Foam: soft clumps of bubbles that shrink as it thins; mud turns it tan.
-  const fb = gn(zp.mul(55).add(vec2(tt.mul(0.7), 0))).mul(0.6).add(gn(zp.mul(130).sub(vec2(0, tt.mul(0.9)))).mul(0.4));
+  const fbR = gn(zp.mul(55).add(vec2(tt.mul(0.7), 0))).mul(0.6).add(gn(zp.mul(130).sub(vec2(0, tt.mul(0.9)))).mul(0.4));
+  // Moving suds stretch into trails along the flow.
+  const fbS = gn(vec2(sq.x.mul(150), sq.y.mul(22).add(tt.mul(1.1)))).mul(0.55).add(gn(vec2(sq.x.mul(320), sq.y.mul(60).add(tt.mul(1.6)))).mul(0.45));
+  const fb = mix(fbR, fbS, smoothstep(0, 0.003, fl2.sqrt()));
   const fa = zw.w.clamp(0, 1);
   const foam = smoothstep(float(1).sub(fa.mul(0.6)), float(1.05).sub(fa.mul(0.45)), fb.add(0.25)).mul(zw.w.mul(1.5).clamp(0, 1));
   const foamC = mix(vec3(0.85), mudC.mul(1.6), zw.y.div(max(zw.x, 0.05)).clamp(0, 0.75));
-  const color = mix(col4, foamC, foam.mul(0.7));
+  const lace = smoothstep(0.62, 0.8, gn(zp.mul(420).add(vec2(0, tt.mul(1.3))))).mul(zw.w.mul(3).clamp(0, 1)).mul(float(1).sub(foam));
+  const color = mix(col4, foamC, foam.mul(0.7).add(lace.mul(0.35)));
   const rough = mix(mix(rough0, min(rough0, 0.24), wwet), 0.85, foam.mul(0.7));
   // The coat is the water: a film shines fully, a wet wall a little.
-  const shine = max(wfilm, wwet.mul(0.55).mul(float(1).sub(rough)));
+  const shine = max(max(wfilm, rim.mul(0.9)), wwet.mul(0.55).mul(float(1).sub(rough)));
   const coat = shine.clamp(0, 1).mul(float(1).sub(foam.mul(0.7))).mul(float(1).sub(mudA.mul(0.75)));
   // The jet's line on the wall: white water, flickering.
   const ja = U.J.xy, jb = U.J.zw.sub(ja);
@@ -224,7 +236,7 @@ const makeU = () => {
     // The mirror's strength, for the look.
     mirrorK: uniform(0.85),
     // The street cube's strength: a soft backdrop, behind the rooms and the drone.
-    streetK: uniform(0.45),
+    streetK: uniform(0.3),
     // The soft sky sheen on clean glass: it makes a washed pane shine.
     skyK: uniform(0.75)
   };
@@ -262,7 +274,8 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   material.clearcoatRoughnessNode = S.coatR;
   // The sky's lobe stays soft on glass; the mirror gives the sharp image.
   material.iorNode = float(1.5);
-  material.specularColorNode = mix(vec3(1.0), vec3(1.3, 1.45, 1.6), S.onGlass).mul(S.specK);
+  // Teal coated glass: its glint takes the coating's colour.
+  material.specularColorNode = mix(vec3(1.0), vec3(0.8, 1.15, 1.1), S.onGlass).mul(S.specK);
   const tilt = paneTilt(S.zp);
   // Dried deposit roughens the glass's surface under the sun.
   const grit = vec2(gn(S.zp.mul(140)), gn(S.zp.mul(140).add(7.7))).sub(0.5).mul(0.3).mul(S.gFilm);
@@ -282,24 +295,27 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   const cosV = Ng.dot(V).clamp(0.02, 1);
   // Coated glass: about a sixth of the light mirrors head on, and most of it at a graze.
   const fres = float(0.17).add(float(0.83).mul(pow(float(1).sub(cosV), 5)));
-  // The coating mirrors a cool, slightly green grey.
-  const coatTint = vec3(0.86, 0.93, 0.97);
+  // The teal coating darkens what it mirrors and greens it.
+  const coatTint = vec3(0.26, 0.44, 0.43);
   let glassLight = vec3(0);
+  // 1 on washed glass, 0 under the first dirt: it splits the two looks.
+  const washed = float(1).sub(smoothstep(0.05, 0.2, S.f));
   if (env) {
     // The reflected ray off the tilted pane; dirt blurs it and wet glass sharpens it.
     const R = Ng.mul(Ng.dot(V).mul(2)).sub(V);
     // Even clean glass reads soft, so the street blends into the pane instead of cutting it.
-    const rough = float(0.14).add(S.gFilm.mul(0.6)).mul(float(1).sub(S.wfilm.mul(0.5)));
-    const keep = float(1).sub(S.gFilm.mul(0.55)).mul(float(1).sub(S.wfilm.mul(0.3)));
+    // The street stays a soft blur, as in Sonder; the dirt film smears it more.
+    const rough = mix(float(0.7).add(S.gFilm.mul(0.3)), float(0.4), washed).mul(float(1).sub(S.wfilm.mul(0.25)));
+    // Dirty glass keeps a quarter of the street; washed glass most of it.
+    const keep = mix(0.25, 0.9, washed).mul(float(1).sub(S.wfilm.mul(0.3)));
     glassLight = glassLight.add(env.lookup(positionWorld, R, rough).mul(coatTint).mul(fres).mul(U.streetK).mul(S.onGlass).mul(keep));
   }
   // Clean glass mirrors a soft sky: bright above, street haze below.
   // Each pane's tilt shifts it, so washed panes catch the light one by one.
   const Rs = Ng.mul(Ng.dot(V).mul(2)).sub(V);
-  const skyC = mix(vec3(0.36, 0.42, 0.47), vec3(0.66, 0.78, 0.9), smoothstep(-0.2, 0.3, Rs.y));
-  // Washed glass takes it fully; dirty glass keeps a dull fifth of it.
-  const washed = float(1).sub(smoothstep(0.05, 0.2, S.f));
-  const polish = S.onGlass.mul(mix(0.2, 1, washed));
+  const skyC = mix(vec3(0.05, 0.1, 0.11), vec3(0.17, 0.29, 0.3), smoothstep(-0.2, 0.3, Rs.y));
+  // Washed glass takes it fully; dirty glass keeps a dull trace of it.
+  const polish = S.onGlass.mul(mix(0.06, 1.2, washed));
   // Broad sky patches vary it across the wall, as real panes do.
   const patchy = gn(S.zp.mul(0.22)).mul(0.5).add(0.75);
   glassLight = glassLight.add(skyC.mul(fres).mul(U.skyK).mul(polish).mul(patchy).mul(float(1).sub(S.wfilm.mul(0.3))));
@@ -310,17 +326,17 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
     refl = reflector({ resolutionScale: 0.5, bounces: false });
     // Pane tilts break the mirror into the pane-by-pane jumps of a real curtain wall.
     refl.uvNode = refl.uvNode.add(tilt.mul(vec2(-1.6, 1.6)));
-    glassLight = glassLight.add(refl.rgb.mul(coatTint).mul(fres).mul(U.mirrorK).mul(clear.mul(float(1).sub(S.wfilm.mul(0.5)))));
+    glassLight = glassLight.add(refl.rgb.mul(coatTint).mul(fres).mul(U.mirrorK).mul(S.onGlass.mul(mix(0.12, 1, washed)).mul(float(1).sub(S.wfilm.mul(0.5)))));
   }
   if (rooms) {
     // The rooms show where the glass does not mirror; film and foam hide them.
     const through = float(1).sub(fres).mul(float(1).sub(S.gFilm.mul(0.7))).mul(float(1).sub(S.foam.mul(0.7)));
-    // Coated glass passes about half the light, tinted green-grey.
     const room0 = rooms(S.zp, V.negate());
     // The face shows only through washed glass: dirt keeps the secret.
     const room = egg ? mix(room0, egg(S.zp, V.negate(), room0), washed) : room0;
     // Washed glass shows the rooms a touch brighter.
-    glassLight = glassLight.add(room.mul(through).mul(S.vision).mul(vec3(0.5, 0.58, 0.57)).mul(mix(1, 1.25, washed)));
+    // By day the rooms read dark: coated glass and a dim inside against the sky.
+    glassLight = glassLight.add(room.mul(through).mul(S.vision).mul(vec3(0.045, 0.085, 0.08)).mul(mix(1, 1.25, washed)));
   }
   material.emissiveNode = S.emissive.add(glassLight);
 
