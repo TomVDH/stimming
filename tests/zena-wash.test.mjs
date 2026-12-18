@@ -257,3 +257,30 @@ test('speed eases into the cap with no kink', () => {
   let prev = 0;
   for (let s = 0; s < 6; s += 0.01) { const c = softCap(s, 2.5); assert.ok(c >= prev - 1e-12); prev = c; }
 });
+
+import { hoseCurve } from '../drone/zd1000/wash/tether.js';
+import { fanCorners } from '../drone/zd1000/wash/jet.js';
+
+test('hose ends at the cart and the drone', () => {
+  const pts = hoseCurve([15, 1, 5], [10, 12, 2.5], 1.5, 0, 32);
+  assert.equal(pts.length, 32);
+  assert.deepEqual(pts[0], [15, 1, 5]);
+  assert.deepEqual(pts[31], [10, 12, 2.5]);
+});
+
+test('hose sags below its chord and stays above the pavement', () => {
+  const a = [15, 1, 5], b = [10, 12, 2.5];
+  const pts = hoseCurve(a, b, 1.5, 0, 33);
+  const m = pts[16];
+  assert.ok(m[1] < (a[1] + b[1]) / 2 - 1.4, String(m[1]));
+  const low = hoseCurve([15, 1, 5], [14, 1.2, 4], 5, 0, 33);
+  assert.ok(low.every(p => p[1] >= 0.03), 'never under the pavement');
+});
+
+test('fan sheet spans the footprint at the wall', () => {
+  const c = fanCorners([5, 5, 2.5], [5, 4.7, 0], 0, 0.3);
+  assert.equal(c.length, 12);
+  // Wall corners: indices 1 and 2, half each way along the fan.
+  assert.ok(near(c[3], 4.7) && near(c[6], 5.3) && near(c[5], 0.01) && near(c[8], 0.01));
+  assert.ok(near(c[0], 4.99) && near(c[9], 5.01));
+});

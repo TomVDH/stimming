@@ -8,7 +8,7 @@ tags:
     - lane:claude
     - shelf:link
 created_at: 2026-11-17T22:40:05Z
-updated_at: 2026-12-18T19:41:47Z
+updated_at: 2026-12-18T19:46:41Z
 parent: stimming-vk1p
 ---
 
@@ -29,7 +29,7 @@ Plan: docs/plans/zena-wash.md (Tom's yes, 2026-12-18). Rooms behind the glass (p
 - [x] Design talk with Tom
 - [ ] Facade and office rooms
 - [ ] Water reads the surface's height, porosity and joints, as in Pressure washer (phase 6)
-- [ ] Jet, nozzle and tether
+- [x] Jet, nozzle and tether (phase 3, docs/plans/zena-wash-p3.md; fluid-smoke mist waits on stimming-y5dy)
 - [x] Grime, wet and dry on the facade (phase 2, docs/plans/zena-wash-p2.md)
 - [ ] Hidden picture
 - [ ] Progress or score

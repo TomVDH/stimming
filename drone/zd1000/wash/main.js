@@ -2,9 +2,15 @@
 // Wall: layout.js. Moves: pilot.js. Jet: fan.js. Building: facade.js.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Mesh, Group, SphereGeometry, PlaneGeometry,
-  ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial, BackSide, DirectionalLight, Vector3, PMREMGenerator,
-  BufferGeometry, BufferAttribute, DoubleSide, AdditiveBlending, ACESFilmicToneMapping, PCFSoftShadowMap
+  ShaderMaterial, MeshStandardMaterial, BackSide, DirectionalLight, Vector3, PMREMGenerator,
+  ACESFilmicToneMapping, PCFSoftShadowMap, WebGLRenderTarget, HalfFloatType, Vector2
 } from 'three';
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { bloomPass } from '../../../shared/three-post.js';
 import { initPage, whenVisible, reduced, stage as mark, pageReady, pixelRatio, onQuality, quality, audioKit } from '../../../shared/stim.js';
 import { intro as playIntro } from '../../../shared/intro.js';
 import { SKY, skyAt } from '../../../shared/sky.js';
@@ -18,6 +24,8 @@ import { createFacade } from './facade.js';
 import { createGrime } from './grime.js';
 import { createWater } from './water.js';
 import { createPatch } from './patch.js';
+import { createJet } from './jet.js';
+import { createTether } from './tether.js';
 
 const stageEl = document.getElementById('stage');
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -168,7 +176,7 @@ function follow() {
 // Water runs and dries this long after the last spray; then the loop may sleep.
 const WATER_S = 25;
 // Clocks of capped steps: a hidden tab neither skips drying nor jumps the ripples.
-let sinceSpray = 1e9, wclock = 0;
+let sinceSpray = 1e9, wclock = 0, jclock = 0;
 const ground = new Mesh(new PlaneGeometry(600, 600), new MeshStandardMaterial({ color: 0x8a847c, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(WALL.w / 2, 0, 0);
@@ -210,18 +218,15 @@ function look(dt, t) {
   sun.target.position.copy(rig.position);
 }
 
-/* ---------- the jet ---------- */
-// A placeholder look: a thin bright fan from the nozzle to the wall.
-const jetPos = new BufferAttribute(new Float32Array(12), 3);
-const jetGeo = new BufferGeometry();
-jetGeo.setAttribute('position', jetPos);
-jetGeo.setIndex([0, 1, 2, 0, 2, 3]);
-const jet = new Mesh(jetGeo, new MeshBasicMaterial({
-  color: 0xe8f2ff, transparent: true, opacity: 0.35, blending: AdditiveBlending, depthWrite: false, side: DoubleSide
-}));
-jet.frustumCulled = false;
-jet.visible = false;
-scene.add(jet);
+/* ---------- the jet and the tether ---------- */
+const jet = createJet(scene, {
+  sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), fog: new Color().fromArray(SKYP.mid), fogL: 1 / 0.0035, touch
+});
+const tether = createTether(scene);
+const hoseEnd = { x: 0, y: 0, z: 0, vx: 0 };
+// The jet's look this frame: null while it is off.
+let shot = null;
+const shotNozzle = [0, 0, 0], shotHit = [0, 0];
 const nozzle = [0, 0, 0], ahead = [0, 0, -1];
 let angle = 0, lastUV = null;
 
@@ -231,9 +236,8 @@ function spray(dt, on) {
   spraying = on;
   nozzle[0] = pose.x; nozzle[1] = pose.y + NOZZLE.dy; nozzle[2] = pose.z + NOZZLE.dz;
   const hit = on ? rayToWall(nozzle, ahead) : null;
-  jet.visible = !!hit;
   FU.uJetOn.value = hit ? 1 : 0;
-  if (!hit) { lastUV = null; return null; }
+  if (!hit) { lastUV = null; shot = null; return null; }
   const fp = footprint(hit.t), uv = [hit.u, hit.v];
   const from = lastUV || uv;
   // The fan follows the drone's smooth velocity, not the hit's wobble.
@@ -244,15 +248,10 @@ function spray(dt, on) {
   lastUV = uv;
   // Grime under the jet sends muddy rivulets down; about 0.6 dirt is assumed.
   if (Math.random() < dt * (5 + 12 * 0.6)) water.rivulets.spawn(hit.x + (Math.random() - 0.5) * fp.half, hit.y - 2 * fp.sig, 0.6);
-  // The fan: narrow at the nozzle, half wide each way at the wall.
-  const cx = Math.cos(angle), cy = Math.sin(angle), n = 0.02, z = 0.01;
-  jetPos.array.set([
-    nozzle[0] - cx * n, nozzle[1] - cy * n, nozzle[2],
-    hit.x - cx * fp.half, hit.y - cy * fp.half, z,
-    hit.x + cx * fp.half, hit.y + cy * fp.half, z,
-    nozzle[0] + cx * n, nozzle[1] + cy * n, nozzle[2]
-  ]);
-  jetPos.needsUpdate = true;
+  const cx = Math.cos(angle), cy = Math.sin(angle);
+  shotNozzle[0] = nozzle[0]; shotNozzle[1] = nozzle[1]; shotNozzle[2] = nozzle[2];
+  shotHit[0] = hit.x; shotHit[1] = hit.y;
+  shot = { nozzle: shotNozzle, hit: shotHit, angle, half: fp.half };
   FU.uJ.value.set(hit.x - cx * fp.half, hit.y - cy * fp.half, hit.x + cx * fp.half, hit.y + cy * fp.half);
   return stroke;
 }
@@ -314,11 +313,21 @@ function updateCam(dt) {
 
 /* ---------- loop ---------- */
 let W = 1, H = 1, dpr = 1;
+// Bloom: only the sun's glints in the spray and on wet glass glow.
+const composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(bloomPass(THREE, UnrealBloomPass, { strength: 0.35, radius: 0.5, threshold: 1.0, renderer, dirt: 0.4 }));
+composer.addPass(new OutputPass());
+const buf = new Vector2();
 function resize() {
   W = Math.max(1, stageEl.clientWidth); H = Math.max(1, stageEl.clientHeight);
   dpr = pixelRatio(W, H);
   renderer.setPixelRatio(dpr);
   renderer.setSize(W, H, false);
+  composer.setPixelRatio(dpr);
+  composer.setSize(W, H);
+  renderer.getDrawingBufferSize(buf);
+  jet.resize(buf.x, buf.y);
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
   wake();
@@ -342,7 +351,12 @@ function frame(now, g) {
   look(dt, t);
   updateCam(dt);
   if (!blurred) hear(dt, t);
-  renderer.render(scene, camera);
+  // The jet and the hose draw on their own clock of capped steps.
+  jclock += dt;
+  jet.update(dt, jclock, shot);
+  hoseEnd.x = pose.x; hoseEnd.y = pose.y - 0.25; hoseEnd.z = pose.z; hoseEnd.vx = pose.vx;
+  tether.update(dt, hoseEnd);
+  composer.render();
   if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); }
   // Asleep: untouched for 30 s, with no dirt growing back.
   const busy = grime.update(dt) || input.busy() || spraying || wet;
