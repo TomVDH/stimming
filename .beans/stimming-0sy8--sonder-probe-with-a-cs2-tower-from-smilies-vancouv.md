@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-18T08:22:07Z
+updated_at: 2026-12-18T08:29:15Z
 parent: stimming-msj1
 ---
 
@@ -70,3 +70,6 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 - [ ] Gaffes the plan shows: south room rectangles cross the slanted glass; the widening left an empty strip 2.4 m wide from the core to the north wall; corner glass is drawn as a chord
 
 - [x] Deeper balconies (north west 1.5 m more, south 0.9 m more at the middle); wider concrete between two homes on every side, a concrete blade between homes on the south front; the plan page draws the stair and the walls between homes (Tom: 'more generous balconies', 'structural concrete separating and making the apartments breathe')
+
+- [x] Concrete between homes up to 2.6 m wide and 1.4 m between rooms on the north, east and west sides; the north west balcony wraps the corner as an L (1.7 m deep, 4.6 m down the west side); flat A's bedroom block has windows set in concrete (Tom: 'thicker concrete separators', 'corner balconies wrap around like an L', 'just windows on concrete')
+- [ ] Tom reports z fighting inside the flats; a two-frame check in the viewer with time stopped found none; with time running the only change is TV light on board-marked ceilings and beams, in blocks. Needs Tom's wall number and floor, or a change to the shared room shader

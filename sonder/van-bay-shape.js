@@ -18,6 +18,8 @@ const wider = q => [q[0] >= CUT ? q[0] + WIDE : q[0], q[1], sx(q[2]), q[3]];
 export const STAIR = [CUT, -10.6, CUT + WIDE, -5.9];
 // How far the balcony slabs swell past their first line, in metres (Tom: 'more generous balconies').
 const SWELL = { north: 1.5, south: 0.9 };
+// The corner balcony's depth and the length of its west leg, in metres.
+const WRAP = 1.7, LEG = 4.6;
 const KIND = { LIV: 'glass', BED: 'win', DEN: 'win', DIN: 'win' };
 
 /**
@@ -174,12 +176,15 @@ function band({ high, floors, tall = false }, f0, front) {
     // The south sweep stays all glass. Each is [from, to] along the wall.
     const fins = [], glassy = w.turn === 0 && w.a[1] > 6.5, sharp = (p, q) => (p.turn + 1) % 4 === q.turn;
     if (!glassy && width > 1.6) {
-      if (before.turn === w.turn && before.room !== w.room && before.room >= 0 && w.room >= 0) fins.push(suiteOf(before) !== suiteOf(w) ? [-0.95, 0.95] : [-0.5, 0.5]);
+      if (before.turn === w.turn && before.room !== w.room && before.room >= 0 && w.room >= 0) { const half = Math.min(suiteOf(before) !== suiteOf(w) ? 1.3 : 0.7, width * 0.3); fins.push([-half, half]); }
       // A corner between two homes takes more concrete.
       const part = (p, q) => p.room >= 0 && q.room >= 0 && suiteOf(p) !== suiteOf(q);
       if (sharp(before, w) && Math.hypot(before.b[0] - before.a[0], before.b[1] - before.a[1]) > 1.6) fins.push([-0.4, part(before, w) ? 1.1 : 0.5]);
       if (sharp(w, after) && Math.hypot(after.b[0] - after.a[0], after.b[1] - after.a[1]) > 1.6) fins.push([width - (part(w, after) ? 1.1 : 0.5), width + 0.4]);
     }
+    // One bedroom block has windows set in concrete, as on one corner of the borrowed tower.
+    const punched = w.room >= 0 && rooms[w.room].name === 'BED' && rooms[w.room].suite.name === 'A' && w.turn !== 0;
+    if (punched) for (let k = 0; k <= n; k++) fins.push([k * pitch - 0.42, k * pitch + 0.42]);
     return { rotY: w.turn === 3 ? -Math.PI / 2 : w.turn * Math.PI / 2, a: w.a, width, pitch, piers, fins, tall: tall && kind === 'glass', room: w.room, turn: w.turn, cols: Array.from({ length: n }, (_, c) => ({ at: (c + 0.5) * pitch, w: pitch - 0.28, door: false, kind })) };
   });
   // Two living room walls that meet at an outer corner share one round of glass.
@@ -249,7 +254,15 @@ function band({ high, floors, tall = false }, f0, front) {
   const stepped = steps ? arc(s0.w.a[0] - LIP, s0.w.a[1] + LIP, s1.w.b[0] + LIP, s1.w.b[1] + LIP, 1) : [];
   // The north balcony runs from the bay to the corner.
   const nd = doors.find(d => d.turn === 2), n1 = nd?.face ?? -1, n0 = n1 < 0 ? -1 : (n1 + walls.length - 2) % walls.length;
-  const back = nd ? arc(walls[n0].b[0], walls[n0].b[1] - LIP, walls[n1].b[0] - LIP, walls[n1].b[1] - LIP, -1, SWELL.north) : [];
+  const back = nd ? arc(walls[n0].b[0], walls[n0].b[1] - LIP, walls[n1].b[0], walls[n1].b[1] - WRAP, -1, SWELL.north) : [];
+  // The north west balcony turns the corner and runs down the west side: an L.
+  const wrap = [];
+  if (nd) {
+    const [xw, zn] = walls[n1].b, q = /** @type {P2} */ ([xw + 0.2, zn + 0.2]);
+    for (let k = 1; k <= 8; k++) { const a = k / 8 * Math.PI / 2; wrap.push({ p: /** @type {P2} */ ([xw - WRAP * Math.sin(a), zn - WRAP * Math.cos(a)]), q }); }
+    wrap.push({ p: [xw - WRAP, zn + LEG - 0.9], q: [xw + 0.2, zn + LEG - 0.9] }, { p: [xw - LIP, zn + LEG], q: [xw + 0.2, zn + LEG] });
+    back.push(...wrap);
+  }
   const corner = i => {
     const w = walls[i], v = walls[(i + walls.length - 1) % walls.length], a = OUT[w.turn], b = OUT[v.turn], same = w.turn === v.turn;
     const mx = same ? a[0] : a[0] + b[0], mz = same ? a[1] : a[1] + b[1];
@@ -285,7 +298,14 @@ function band({ high, floors, tall = false }, f0, front) {
   };
   for (const d of doors) {
     const f = faces[d.face], w = walls[d.face], suite = rooms[w.room].suite;
-    if (d.turn === 2) { railOf(back, w.a[0], w.b[0] - 0.2, -1, [w.b[0], w.a[0]]); balconies.push({ face: d.face, u0: 0.15, u1: f.width - 0.5 }); continue; }
+    if (d.turn === 2) {
+      railOf(back, w.a[0], w.b[0] + 0.05, -1, [w.b[0], w.a[0]]);
+      // The rail goes on round the corner to the end of the west leg.
+      const r = rails.at(-1), [xw, zn] = w.b;
+      if (r && wrap.length) { r.pop(); r.push(...wrap.slice(0, -1).map(o => { const dx = o.p[0] - xw, dz = Math.min(0, o.p[1] - zn), l = Math.hypot(dx, dz) || 1; return dz < -0.01 ? [o.p[0] - dx / l * 0.1, o.p[1] - dz / l * 0.1] : [o.p[0] + 0.1, o.p[1]]; }), [xw - WRAP + 0.1, zn + LEG - 0.15], [xw, zn + LEG - 0.15]); }
+      balconies.push({ face: d.face, u0: 0.15, u1: f.width - 0.5 });
+      continue;
+    }
     const mine = walls.filter(o => o.turn === 0 && o.room >= 0 && rooms[o.room].suite === suite && rooms[o.room].name === 'LIV' && o.a[1] > 6.5 - (steps ? 2 : 0)), x0 = Math.min(...mine.map(o => o.a[0])), x1 = Math.max(...mine.map(o => o.b[0]));
     if (steps) {
       railOf(stepped, x0, x1 + LIP, 1, [x0, x1]);
