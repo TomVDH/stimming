@@ -1,0 +1,120 @@
+// Zena Wash: the wall, the drone's moves and the jet footprint.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { WALL, toUV, toXY, partAt, rayToWall } from '../drone/zd1000/wash/layout.js';
+
+const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
+
+test('toUV and toXY round-trip', () => {
+  const [x, y] = toXY(...toUV(7.5, 12));
+  assert.ok(near(x, 7.5) && near(y, 12));
+  assert.deepEqual(toUV(WALL.w, WALL.h), [1, 1]);
+});
+
+test('partAt names the parts', () => {
+  assert.equal(partAt(0.75, 2), 'glass');
+  assert.equal(partAt(0.75, 3.6 + 0.6), 'spandrel');
+  assert.equal(partAt(1.5, 2), 'mullion');
+  assert.equal(partAt(25, 10), 'blank');
+});
+
+test('rayToWall hits and misses', () => {
+  const h = rayToWall([5, 5, 2.5], [0, 0, -1]);
+  assert.ok(h && near(h.x, 5) && near(h.y, 5) && near(h.t, 2.5));
+  assert.equal(rayToWall([5, 5, 2.5], [0, 0, 1]), null);
+  assert.equal(rayToWall([5, 5, 2.5], [-1, 0, -0.01]), null);
+});
+
+import { createPilot } from '../drone/zd1000/wash/pilot.js';
+
+// Steps a pilot for a time; returns the last pose and the top speed.
+function run(p, secs, { spraying = false, t0 = 0 } = {}) {
+  const dt = 1 / 60;
+  let pose, top = 0;
+  for (let i = 0; i < Math.round(secs / dt); i++) {
+    pose = p.step(dt, t0 + i * dt, spraying);
+    top = Math.max(top, pose.speed);
+  }
+  return { pose, top };
+}
+
+test('pilot reaches its target', () => {
+  const p = createPilot({ still: true });
+  p.aim(10, 10);
+  const { pose } = run(p, 5);
+  assert.ok(Math.abs(pose.x - 10) < 0.01 && Math.abs(pose.y - 10) < 0.01, `${pose.x}, ${pose.y}`);
+});
+
+test('pilot caps its speed', () => {
+  const p = createPilot({ still: true });
+  p.aim(0, 0);
+  const { top } = run(p, 4);
+  assert.ok(top <= 2.5 + 1e-6, String(top));
+  assert.ok(top > 2.4, 'it reaches the cap on a long move');
+});
+
+test('pilot clamps targets to the wall', () => {
+  const p = createPilot({ still: true });
+  p.aim(-5, 99);
+  const { pose } = run(p, 20);
+  assert.ok(Math.abs(pose.x - 0.6) < 0.01 && Math.abs(pose.y - (WALL.h - 1)) < 0.01, `${pose.x}, ${pose.y}`);
+});
+
+test('pilot clamps distance', () => {
+  const p = createPilot({ still: true });
+  p.setDist(0.2);
+  assert.ok(Math.abs(run(p, 5).pose.z - 1.2) < 0.01);
+  p.setDist(9);
+  assert.ok(Math.abs(run(p, 5).pose.z - 5) < 0.01);
+});
+
+test('kick pushes back and returns', () => {
+  const p = createPilot({ still: true });
+  run(p, 2);
+  p.kick();
+  const early = run(p, 0.3).pose.z;
+  assert.ok(early > 2.55, String(early));
+  assert.ok(Math.abs(run(p, 2).pose.z - 2.5) < 0.01);
+});
+
+test('reduced motion holds still at rest', () => {
+  const p = createPilot({ still: true });
+  const a = run(p, 3, { spraying: true }).pose, b = run(p, 1.3, { spraying: true, t0: 3 }).pose;
+  assert.ok(Math.abs(a.y - b.y) < 1e-6 && Math.abs(a.z - b.z) < 1e-6);
+});
+
+import { footprint, fanAngle, substeps } from '../drone/zd1000/wash/fan.js';
+
+// Angles of a line: a and a + PI are the same.
+const sameLine = (a, b) => Math.abs(Math.sin(a - b)) < 1e-9;
+
+test('footprint widens and weakens with distance', () => {
+  const a = footprint(1.2), b = footprint(5);
+  assert.ok(b.half > a.half && b.sig > a.sig);
+  assert.ok(b.rate < a.rate);
+  for (const d of [0.1, 1.2, 2.5, 5]) assert.ok(footprint(d).rate <= 1500);
+});
+
+test('fan lies across travel', () => {
+  assert.ok(sameLine(fanAngle(0, 1, 0), Math.PI / 2));
+  assert.ok(sameLine(fanAngle(0, 0, 1), 0));
+  const a = fanAngle(0, -1, 0);
+  assert.ok(a >= 0 && a < Math.PI);
+});
+
+test('fan angle holds when still', () => {
+  assert.equal(fanAngle(1.1, 0, 0), 1.1);
+  assert.equal(fanAngle(1.1, 5e-5, 0), 1.1);
+});
+
+test('substeps cover a fast move', () => {
+  const pts = substeps([0, 0], [0.1, 0], 0.005);
+  let prev = [0, 0];
+  for (const q of pts) {
+    assert.ok(Math.hypot(q[0] - prev[0], q[1] - prev[1]) <= 0.005 + 1e-12);
+    prev = q;
+  }
+  assert.deepEqual(pts.at(-1), [0.1, 0]);
+  assert.equal(substeps([0, 0], [1, 0], 0.005).length, 40);
+  assert.equal(substeps([0.3, 0.3], [0.3, 0.3], 0.005).length, 1);
+});

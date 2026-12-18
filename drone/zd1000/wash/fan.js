@@ -1,0 +1,37 @@
+// The jet's footprint on the wall, and how a stroke is cut into stamps.
+
+const MAX_STEPS = 40;
+
+/**
+ * The fan at a distance from the wall, in metres.
+ * A close jet is narrow and strong; a far jet is wide and weak.
+ * @returns {{ half: number, sig: number, rate: number }} rate: film removed per second
+ */
+export function footprint(dist) {
+  const half = 0.12 * dist, sig = 0.015 * dist;
+  // The Pressure washer's rate law: thinner fans cut faster.
+  const rate = Math.min(1500, 300 * Math.sqrt(0.09 / half));
+  return { half, sig, rate };
+}
+
+/**
+ * The fan lies across the travel; a line has no head, so angles run 0 to PI.
+ * A still jet keeps its last angle.
+ */
+export function fanAngle(prev, dx, dy) {
+  if (Math.hypot(dx, dy) < 1e-4) return prev;
+  const a = Math.atan2(dy, dx) + Math.PI / 2;
+  return ((a % Math.PI) + Math.PI) % Math.PI;
+}
+
+/**
+ * Points from a to b, no further apart than step; b is in, a is out.
+ * @returns {[number, number][]}
+ */
+export function substeps(a, b, step) {
+  const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const n = Math.min(MAX_STEPS, Math.max(1, Math.ceil(d / step)));
+  const out = [];
+  for (let i = 1; i <= n; i++) out.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+  return out;
+}
