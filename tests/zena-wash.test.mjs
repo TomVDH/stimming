@@ -82,3 +82,39 @@ test('reduced motion holds still at rest', () => {
   const a = run(p, 3, { spraying: true }).pose, b = run(p, 1.3, { spraying: true, t0: 3 }).pose;
   assert.ok(Math.abs(a.y - b.y) < 1e-6 && Math.abs(a.z - b.z) < 1e-6);
 });
+
+import { footprint, fanAngle, substeps } from '../drone/zd1000/wash/fan.js';
+
+// Angles of a line: a and a + PI are the same.
+const sameLine = (a, b) => Math.abs(Math.sin(a - b)) < 1e-9;
+
+test('footprint widens and weakens with distance', () => {
+  const a = footprint(1.2), b = footprint(5);
+  assert.ok(b.half > a.half && b.sig > a.sig);
+  assert.ok(b.rate < a.rate);
+  for (const d of [0.1, 1.2, 2.5, 5]) assert.ok(footprint(d).rate <= 1500);
+});
+
+test('fan lies across travel', () => {
+  assert.ok(sameLine(fanAngle(0, 1, 0), Math.PI / 2));
+  assert.ok(sameLine(fanAngle(0, 0, 1), 0));
+  const a = fanAngle(0, -1, 0);
+  assert.ok(a >= 0 && a < Math.PI);
+});
+
+test('fan angle holds when still', () => {
+  assert.equal(fanAngle(1.1, 0, 0), 1.1);
+  assert.equal(fanAngle(1.1, 5e-5, 0), 1.1);
+});
+
+test('substeps cover a fast move', () => {
+  const pts = substeps([0, 0], [0.1, 0], 0.005);
+  let prev = [0, 0];
+  for (const q of pts) {
+    assert.ok(Math.hypot(q[0] - prev[0], q[1] - prev[1]) <= 0.005 + 1e-12);
+    prev = q;
+  }
+  assert.deepEqual(pts.at(-1), [0.1, 0]);
+  assert.equal(substeps([0, 0], [1, 0], 0.005).length, 40);
+  assert.equal(substeps([0.3, 0.3], [0.3, 0.3], 0.005).length, 1);
+});
