@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-18T07:33:04Z
+updated_at: 2026-12-18T07:51:38Z
 parent: stimming-msj1
 ---
 
@@ -59,3 +59,5 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 
 - [x] South glass on one long sweep with a wider slab crescent in front; concrete strips up the tower between rooms and at sharp corners, placed as on the borrowed model (13 solid stretches of 1.1 to 2.9 m a floor there), built as our own boxes (Tom: 'the sweeping arc was better', 'stretches of concrete strips in between apartments')
 - [x] Each floor has its own mix of flats: studios, offices, dining rooms (stimming-yl9h)
+
+- [x] The front Tom picked: the first stepped version, its steps drawn as slanted flat panes on the borrowed tower's line (flat, then 5 degrees more a pane, flat again), the sweeping slab arc in front (Tom: 'the first stepped version of ours is the geometry I'd like to improve on', 'have that slanted curved geometry inform our own procedural tower'); the viewer keeps all four fronts and the model

@@ -44,10 +44,10 @@ const holder = new Group();
 scene.add(holder);
 let trash = [], book = null, life = null, tower = null, slot = null;
 const keep = o => { trash.push(o); return o; };
-const S = { kind: 'bay-sweep', seed: 11, share: 0, wire: false, lit: false, spin: false };
+const S = { kind: 'bay-facet', seed: 11, share: 0, wire: false, lit: false, spin: false };
 
 // Our own tower's three fronts, newest first, then the five older kinds.
-const BAYS = { 'bay-sweep': ['sweep', 'ours: sweeping glass'], 'bay-turn': ['turn', 'ours: flat, turn, flat'], 'bay-steps': ['steps', 'ours: stepped, first version'] };
+const BAYS = { 'bay-facet': ['facet', 'ours: stepped, slanted panes (new)'], 'bay-sweep': ['sweep', 'ours: sweeping glass'], 'bay-turn': ['turn', 'ours: flat, turn, flat'], 'bay-steps': ['steps', 'ours: stepped, first version'] };
 for (const [k, [, label]] of Object.entries(BAYS)) $('kind').add(new Option(label, k));
 // The borrowed model shows only on a machine that has its data.
 const MODEL = await loadBuild();
