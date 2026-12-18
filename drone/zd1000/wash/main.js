@@ -17,6 +17,7 @@ import { createPilot } from './pilot.js';
 import { createFacade } from './facade.js';
 import { createGrime } from './grime.js';
 import { createWater } from './water.js';
+import { createPatch } from './patch.js';
 
 const stageEl = document.getElementById('stage');
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -133,22 +134,42 @@ scene.add(sun, sun.target);
 const facade = createFacade(renderer);
 scene.add(facade.mesh);
 // ?dev&clean starts the wall clean.
-const grime = createGrime(renderer, { clean: q.has('dev') && q.has('clean') });
-facade.material.userData.uDirt.value = grime.texture;
-// The water map's size follows quality; touch devices get the light one.
-const waterSize = () => touch ? 512 : quality() === 'high' ? 2048 : 1024;
-let water = null;
+const FU = facade.material.userData;
+// The detail patch: a 10 m square round the drone with fine maps.
+const patch = createPatch();
+const grime = createGrime(renderer, { size: touch ? 1024 : 2048, patchSize: touch ? 1024 : 2048, clean: q.has('dev') && q.has('clean') });
+FU.uDirt.value = grime.texture;
+FU.uDirtHi.value = grime.hi;
+// The water maps' sizes follow quality; touch devices get the light ones.
+const waterSizes = () => touch ? [512, 512] : quality() === 'high' ? [1024, 2048] : [1024, 1024];
+let water = null, waterKey = '';
 function makeWater() {
+  const [size, patchSize] = waterSizes();
+  if (water && waterKey === `${size}/${patchSize}`) return;
+  waterKey = `${size}/${patchSize}`;
   water?.dispose();
-  water = createWater(renderer, { size: waterSize(), dirt: grime.texture, still: reduced() });
-  facade.material.userData.uWater.value = water.texture;
+  water = createWater(renderer, { size, patchSize, dirt: grime.texture, dirtHi: grime.hi, still: reduced() });
+  FU.uWater.value = water.texture;
+  FU.uWaterHi.value = water.hi;
+  FU.uTxW.value.set(1 / patchSize, 1 / patchSize);
+  if (patchSet) water.setPatch(patch);
 }
+let patchSet = false;
 makeWater();
 onQuality(() => { makeWater(); wake(); });
-facade.material.userData.uStill.value = reduced() ? 1 : 0;
+FU.uStill.value = reduced() ? 1 : 0;
+/** Keep the patch round the jet; carry both maps over when it moves. */
+function follow() {
+  if (!patch.follow(pose.x, pose.y + NOZZLE.dy)) return;
+  grime.setPatch(patch);
+  water.setPatch(patch);
+  FU.uPatch.value.fromArray(patch.rect());
+  patchSet = true;
+}
 // Water runs and dries this long after the last spray; then the loop may sleep.
 const WATER_S = 25;
-let lastSpray = -1e9;
+// Clocks of capped steps: a hidden tab neither skips drying nor jumps the ripples.
+let sinceSpray = 1e9, wclock = 0;
 const ground = new Mesh(new PlaneGeometry(600, 600), new MeshStandardMaterial({ color: 0x8a847c, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(WALL.w / 2, 0, 0);
@@ -212,12 +233,15 @@ function spray(dt, on) {
   nozzle[0] = pose.x; nozzle[1] = pose.y + NOZZLE.dy; nozzle[2] = pose.z + NOZZLE.dz;
   const hit = on ? rayToWall(nozzle, ahead) : null;
   jet.visible = !!hit;
+  FU.uJetOn.value = hit ? 1 : 0;
   if (!hit) { lastUV = null; return null; }
   const fp = footprint(hit.t), uv = [hit.u, hit.v];
   const from = lastUV || uv;
   // The fan follows the drone's smooth velocity, not the hit's wobble.
   if (pose.speed > 0.05) angle = easeAngle(angle, fanAngle(angle, pose.vx, pose.vy), 1 - Math.exp(-10 * dt));
-  const stroke = { pts: substeps(from, uv, fp.sig / WALL.w), angle, fp };
+  // The stroke goes to the maps in patch UV.
+  const pts = substeps(from, uv, fp.sig / WALL.w).map(([u, v]) => patch.toUV(u * WALL.w, v * WALL.h));
+  const stroke = { pts, angle, fp };
   lastUV = uv;
   // Grime under the jet sends muddy rivulets down; about 0.6 dirt is assumed.
   if (Math.random() < dt * (5 + 12 * 0.6)) water.rivulets.spawn(hit.x + (Math.random() - 0.5) * fp.half, hit.y - 2 * fp.sig, 0.6);
@@ -230,20 +254,24 @@ function spray(dt, on) {
     nozzle[0] + cx * n, nozzle[1] + cy * n, nozzle[2]
   ]);
   jetPos.needsUpdate = true;
+  FU.uJ.value.set(hit.x - cx * fp.half, hit.y - cy * fp.half, hit.x + cx * fp.half, hit.y + cy * fp.half);
   return stroke;
 }
 
 // Water reads the dirt before the stamp lifts it; drying mud leaves streaks.
-function wash(dt, t, stroke) {
-  if (stroke) lastSpray = t;
-  if (t - lastSpray > WATER_S) return false;
-  water.step(dt, t, stroke);
+function wash(dt, stroke) {
+  sinceSpray = stroke ? 0 : sinceSpray + dt;
+  if (sinceSpray > WATER_S) return false;
+  wclock += dt;
+  FU.uTime.value = wclock;
+  water.step(dt, wclock, stroke);
   if (stroke) grime.stamp(stroke, dt);
-  grime.deposit(water.texture, dt);
+  grime.deposit(water.hi, water.texture, dt);
+  grime.writeBack();
   return true;
 }
 
-act.reset = () => { grime.regrow(); water.clear(); lastSpray = -1e9; wake(); };
+act.reset = () => { grime.regrow(); water.clear(); sinceSpray = 1e9; wake(); };
 
 /* ---------- input and sound ---------- */
 const input = createInput(canvas, camera, {
@@ -310,8 +338,8 @@ function frame(now, g) {
   pose = pilot.step(dt, t, spraying);
   place();
   // A press flies dry to its point, then the jet opens.
-  const wet = wash(dt, t, spray(dt, inp.spray && (spraying || pilot.near(0.35))));
-  facade.material.userData.uTime.value = t;
+  follow();
+  const wet = wash(dt, spray(dt, inp.spray && (spraying || pilot.near(0.35))));
   look(dt, t);
   updateCam(dt);
   if (!blurred) hear(dt, t);
