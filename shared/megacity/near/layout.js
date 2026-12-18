@@ -3,7 +3,7 @@
 // Each piece claims its space in turn; what does not fit stays out.
 // The room shader reads the result from one texture and picks nothing itself.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
-import { KITCHENS, PICKS, SETS } from './sets.js';
+import { KITCHENS, PICKS, SETS, MAIN } from './sets.js';
 
 /**
  * A room in its own frame: x from its left wall, z 0 at its front glass, back to -depth.
@@ -116,6 +116,9 @@ export function layRoom(room, kind, seed) {
   const spread = (room.col * 0.7548776662 + room.f * 0.569840291) % 1;
   const h = (/** @type {number} */ salt) => hash(seed, room.f, room.col, salt);
   const key = (/** @type {number} */ salt) => (spread + hash(seed, salt)) % 1;
+  // The room's own kind of each main piece.
+  const own = (/** @type {number[]} */ rows, /** @type {number} */ salt) => rows[Math.floor(h(salt) * rows.length)];
+  const SOFA = own(MAIN.sofa, 71), ARM = own(MAIN.armchair, 72), BED = own(MAIN.bed, 73), LOW = own(MAIN.low, 74), DINE = own(MAIN.dining, 75);
   const pick = (/** @type {any[]} */ list, /** @type {number} */ v) => list[Math.min(list.length - 1, Math.floor(v * list.length))];
   const X0 = WALL, X1 = width - WALL, W = X1 - X0, cx = width / 2, Z0 = -depth;
 
@@ -256,11 +259,11 @@ export function layRoom(room, kind, seed) {
   /** @type {{ side: Side, at: number } | null} */
   let desk = null;
   const lowTable = (/** @type {number} */ x, /** @type {number} */ z, turn = false) => {
-    if (put('low table', { row: 76, x, z, turn })) table = { x, y: 0.4, z, on: 'low table' };
+    if (put('low table', { row: LOW, x, z, turn })) table = { x, y: 0.4, z, on: 'low table' };
   };
   const lounge = () => {
     // In a drawn plan the sofa may stand before tall glass.
-    const s = against('sofa', 75, along(walls, 2, mid, back), 0.35) ?? (fit ? against('sofa', 75, along([first, other], 2, mid, back), 0.35, 0, true) ?? against('sofa', 75, along(['b'], 2, 0), 0.35) : null);
+    const s = against('sofa', SOFA, along(walls, 2, mid, back), 0.35) ?? (fit ? against('sofa', SOFA, along([first, other], 2, mid, back), 0.35, 0, true) ?? against('sofa', SOFA, along(['b'], 2, 0), 0.35) : null);
     if (!s) return false;
     if (s.side === 'b') {
       lowTable(s.at, Z0 + 1.6, true);
@@ -273,14 +276,14 @@ export function layRoom(room, kind, seed) {
     // An armchair faces the sofa over the table; in a narrow room its back is to the wall.
     const far = left ? Math.min(wall + 3.4, X1) : Math.max(wall - 3.4, X0);
     if (W > 3.2) for (const dz of [0, 0.35, 0.7, -0.5, -0.8]) {
-      if (!put('armchair', { row: 84, x: far, z: s.at + dz, mir: left })) continue;
+      if (!put('armchair', { row: ARM, x: far, z: s.at + dz, mir: left })) continue;
       seats.push({ x: far - way * 0.42, z: s.at + dz, way: -way, on: 'armchair' });
       break;
     }
     return true;
   };
   const dining = () => {
-    for (const z of [mid, mid + 0.4, mid - 0.4, -1.5]) for (const x of [cx, cx - 0.5, cx + 0.5]) if (put('dining table', { row: 86, x, z })) { table = { x, y: 0.76, z, on: 'dining table' }; return true; }
+    for (const z of [mid, mid + 0.4, mid - 0.4, -1.5]) for (const x of [cx, cx - 0.5, cx + 0.5]) if (put('dining table', { row: DINE, x, z })) { table = { x, y: 0.76, z, on: 'dining table' }; return true; }
     return false;
   };
   const deskAt = (/** @type {number} */ row) => {
@@ -294,9 +297,9 @@ export function layRoom(room, kind, seed) {
     const { side, from, to } = fit.kit, at = (from + to) / 2, w = room.wing;
     /** @type {number[][]} */
     const spots = side === 'b' ? [...(w ? [[(w[0] + w[1]) / 2, (w[2] + w[3]) / 2]] : []), [at, Z0 + 2.5], [at, Z0 + 2.9], [at, -0.74], [at - 0.4, -0.74], [at + 0.4, -0.74]] : [0, 0.4, -0.4, 0.8, -0.8].flatMap(dz => [2.3, 2.6].map(dx => [side === 'l' ? X0 + dx : X1 - dx, at + dz]));
-    for (const [x, z] of spots) for (const turn of [false, true]) if (put('dining table', { row: 86, x, z, turn })) { table = { x, y: 0.76, z, on: 'dining table' }; return; }
+    for (const [x, z] of spots) for (const turn of [false, true]) if (put('dining table', { row: DINE, x, z, turn })) { table = { x, y: 0.76, z, on: 'dining table' }; return; }
   };
-  const living = () => { if (!lounge() && !dining()) against('armchair', 84, along(walls, 0.82, mid, back)); };
+  const living = () => { if (!lounge() && !dining()) against('armchair', ARM, along(walls, 0.82, mid, back)); };
 
   /* ---------- the main pieces ---------- */
   const luck = h(92);
@@ -320,7 +323,7 @@ export function layRoom(room, kind, seed) {
       const was = [out.items.length, out.claims.length, boxes, balls];
       if (!against('TV', 77, [[side, at]], 0.5)) continue;
       const left = side === 'l', way = left ? -1 : 1, wall = left ? X0 : X1, x = left ? Math.min(wall + 3.9, X1) : Math.max(wall - 3.9, X0);
-      const seat = side === 'b' ? { row: 75, x: at, z: Math.min(Z0 + 3.6, -0.5), mir: true, turn: true } : { row: 75, x, z: at, mir: left };
+      const seat = side === 'b' ? { row: SOFA, x: at, z: Math.min(Z0 + 3.6, -0.5), mir: true, turn: true } : { row: SOFA, x, z: at, mir: left };
       seen = (side === 'b' || Math.abs(x - wall) < 3.8 && solid(left ? 'r' : 'l', at - 1, at + 1) || Math.abs(x - wall) >= 3.8) && put('sofa', seat);
       if (seen) {
         out.tv = [at, 0.75, side === 'b' ? 0 : left ? -1 : 1, 1];
@@ -341,7 +344,7 @@ export function layRoom(room, kind, seed) {
   } else if (use === 2) {
     // The head stands on a side wall or the back wall, with room to walk round the foot.
     const order = /** @type {Side[]} */ (h(5) < 0.35 ? ['b', first, other] : [first, other, 'b']), places = along(order, 2.1, Math.max(mid, Z0 + 1.3));
-    const bed = against('bed', 83, places, 0.45) ?? against('bed', 83, [...places, ...along(order, 2.1, mid, Z0, -0.06)]);
+    const bed = against('bed', BED, places, 0.45) ?? against('bed', BED, [...places, ...along(order, 2.1, mid, Z0, -0.06)]);
     if (bed && W > 2.8 && key(103) < 0.9) against('bedside', 24 + Math.floor(h(6) * 8), along(/** @type {Side[]} */ ([other, first, 'b']).filter(q => q !== bed.side), 1.22, mid), 0.3, 0.3);
   } else if (use === 4) dining();
   else if (use === 5) deskAt(h(7) < 0.35 ? 87 : 88);
@@ -358,15 +361,15 @@ export function layRoom(room, kind, seed) {
       // A seat out on the floor faces its table, with 0.35 m to walk behind it.
       for (const [x, z] of spots) for (const way of h(9) < 0.5 ? [1, -1] : [-1, 1]) {
         const bx = x - way * 0.9, lane = [Math.min(bx - way * 0.35, bx + way * 1.95), Math.max(bx - way * 0.35, bx + way * 1.95), 0, 1, z - 1, z + 1];
-        if (!put('sofa', { row: 75, x: bx, z, mir: way < 0 }, { lane })) continue;
+        if (!put('sofa', { row: SOFA, x: bx, z, mir: way < 0 }, { lane })) continue;
         for (const dz of [0.4, -0.4]) seats.push({ x: bx + way * 0.42, z: z + dz, way, on: 'sofa' });
-        if (put('low table', { row: 76, x: bx + way * 1.6, z }) && !table) table = { x: bx + way * 1.6, y: 0.4, z, on: 'low table' };
+        if (put('low table', { row: LOW, x: bx + way * 1.6, z }) && !table) table = { x: bx + way * 1.6, y: 0.4, z, on: 'low table' };
         return;
       }
     };
     if (!had) sofaOut();
     if (!ate) for (const [x, z] of spots) {
-      if (!put('dining table', { row: 86, x, z }, { lane: [x - 0.9, x + 0.9, 0, 1, z - 1.2, z + 1.2] })) continue;
+      if (!put('dining table', { row: DINE, x, z }, { lane: [x - 0.9, x + 0.9, 0, 1, z - 1.2, z + 1.2] })) continue;
       table = { x, y: 0.76, z, on: 'dining table' };
       break;
     }

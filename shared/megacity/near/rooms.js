@@ -11,6 +11,7 @@ import { makeSets, SET_MAX, SETS, SILL_ROW } from './sets.js';
 import { MAX_PARTS, turnedGlsl } from './turned.js';
 import { KITCHEN_GLSL } from './kitchen.js';
 import { GADGET_GLSL, SILL_ALTS } from './sill.js';
+import { FURNITURE_GLSL } from './furniture.js';
 import { makeLayouts, layRoom, MAX_BOXES, MAX_BALLS, MAX_ITEMS, REC, REC_ROW } from './layout.js';
 
 /**
@@ -538,6 +539,7 @@ ${ART_GLSL}
 float rmNoise(vec2 p);
 ${KITCHEN_GLSL}
 ${GADGET_GLSL}
+${FURNITURE_GLSL}
 ${PROPS_GLSL}
 ${turnedGlsl(SETS.length)}
 // The fixtures in three dimensions: the ray starts at o, measured from the lamp.
@@ -991,7 +993,14 @@ void rmPlace() {
       if (m.z < -0.5) break;
       vec4 b = texelFetch(tSets, ivec2(i * 3, row), 0);
       // A mirrored kitchen says so, to keep its sink under its tap.
-      if (mir < 0.0 && m.z > 30.5 && m.z < 34.5) m.z += 0.4;
+      if (mir < 0.0 && (m.z > 30.5 && m.z < 34.5 || m.z > 79.5 && m.z < 85.5)) m.z += 0.4;
+      // A piece that faces a set way turns with its set.
+      float fc = fract(m.z);
+      if (m.z > 49.5 && m.z < 79.5 && fc > 0.05) {
+        vec2 fd = fc < 0.15 ? vec2(0.0, 1.0) : fc < 0.25 ? vec2(1.0, 0.0) : fc < 0.35 ? vec2(0.0, -1.0) : vec2(-1.0, 0.0);
+        fd = turn ? vec2(fd.y, mir * fd.x) : vec2(mir * fd.x, fd.y);
+        m.z = floor(m.z) + (fd.y > 0.5 ? 0.1 : fd.x > 0.5 ? 0.2 : fd.y < -0.5 ? 0.3 : 0.4);
+      }
       vec2 f = texelFetch(tSets, ivec2(i * 3 + 2, row), 0).xy * W;
       float z = m.w < 0.5 ? a.z : m.w < 1.5 ? rmZ0 : 0.0, u0 = mir * (b.x + f.x), u1 = mir * (b.y + f.y);
       if (m.z > 99.0) rmBall(turn ? vec3(a.x + m.x, rmF + high + b.z, z + u0) : vec3(a.x + u0, rmF + high + b.z, z + m.x), b.y, m.z - 100.0);
@@ -1264,7 +1273,7 @@ float rmContact(vec3 q, int skip) {
     if (i == skip || rmBM[i] > 36.5 && rmBM[i] < 39.5) continue;
     vec3 c = (rmB0[i] + rmB1[i]) * 0.5, e = (rmB1[i] - rmB0[i]) * 0.5;
     // A round thing fills less than its box.
-    if (rmBM[i] > 49.5) e.xz *= 0.6;
+    if (rmBM[i] > 49.5 && rmBM[i] < 79.5) e.xz *= 0.6;
     // Of a plant, only the pot shades the floor.
     else if (rmBM[i] > 39.5 && rmBM[i] < 44.5) { c.y = rmB0[i].y + 0.14; e = vec3(min(0.46 * e.x, 0.17), 0.14, min(0.46 * e.z, 0.17)); }
     float dd = length(max(abs(q - c) - e, 0.0));
@@ -1408,6 +1417,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   // The plants the ray may meet. They wait: a leaf loop in this loop triples the compile.
   ivec2 pa = ivec2(-1);
   ivec4 ta = ivec4(-1);
+  ivec2 tb = ivec2(-1);
   rmPrG = vec3(0.0);
   rmPrS = 0.0;
   rmGlassT = vec2(1e5, 0.0);
@@ -1417,7 +1427,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     vec3 ia = (rmB0[i] - p) / d, ib = (rmB1[i] - p) / d, mn = min(ia, ib), mx = max(ia, ib);
     float tn = max(max(mn.x, mn.y), mn.z), tm = min(min(mx.x, mx.y), mx.z);
     if (tm > tn && tn > 0.0 && tn < tf) {
-      if (rmBM[i] > 36.5 && (rmBM[i] < 44.5 || rmBM[i] > 49.5)) {
+      if (rmBM[i] > 36.5 && (rmBM[i] < 44.5 || rmBM[i] > 49.5) && rmBM[i] < 79.5) {
         // A traced piece: its box only says where to look.
         if (rmBM[i] < 39.5) {
           float tp = rmMirror(p, d, (rmB0[i] + rmB1[i]) * 0.5, (rmB1[i] - rmB0[i]) * 0.5, rmBM[i], seed);
@@ -1427,6 +1437,8 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
           else if (ta.y < 0) ta.y = i;
           else if (ta.z < 0) ta.z = i;
           else if (ta.w < 0) ta.w = i;
+          else if (tb.x < 0) tb.x = i;
+          else if (tb.y < 0) tb.y = i;
         } else if (pa.y < 0) pa.y = i;
         else if (pa.x < 0) pa.x = i;
         continue;
@@ -1450,7 +1462,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     if (tp > 0.0) { tf = tp; hit = rmPrHit; mf = rmBM[hit]; nf = rmPrN; } else rmPrC = was;
   }
   if (ta.x >= 0) {
-    float tp = rmTurned(p, d, tf, ta, seed);
+    float tp = rmTurned(p, d, tf, ta, tb, seed);
     if (tp > 0.0) { tf = tp; hit = rmPrHit; mf = rmBM[hit]; nf = rmPrN; }
   }
   // The room's fixture comes with its layout.
@@ -1489,12 +1501,16 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     if (mf > -0.5) {
       alb = rmFurn(mf, q, fab, seed);
       if (mf > 34.5 && mf < 36.5) alb = rmDrawers(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed);
-      if (mf > 36.5 && (mf < 44.5 || mf > 49.5)) alb = rmPrC;
+      if (mf > 36.5 && (mf < 44.5 || mf > 49.5) && mf < 79.5) alb = rmPrC;
+      if (mf > 79.5) {
+        vec4 fc = rmFurnPaint(d, q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed);
+        alb = fc.rgb; rmPrS = fc.a; rmPrN = n;
+      }
       if (mf > 44.5 && mf < 49.5) {
         vec4 gc = rmGadget(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, hit >= rmSillFrom && hit < rmSillTo ? rmSillSeed : seed);
         alb = gc.rgb; glow = rmKitG; rmPrS = gc.a; rmPrN = n;
       }
-      if (mf > 49.5) glow = rmPrG;
+      if (mf > 49.5 && mf < 79.5) glow = rmPrG;
       if (mf > 30.5 && mf < 34.45) {
         vec4 kc = rmKitchen(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed, (rmX0 + rmX1) * 0.5);
         alb = kc.rgb; glow = rmKitG; rmPrS = kc.a; rmPrN = n;
@@ -2138,7 +2154,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-70';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-71';
 }
 
 /**

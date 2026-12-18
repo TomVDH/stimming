@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T23:30:13Z
-updated_at: 2026-12-18T07:55:59Z
+updated_at: 2026-12-18T08:08:01Z
 parent: stimming-msj1
 ---
 
@@ -41,7 +41,8 @@ Tom: 'just focus on improving objects in contact sheet'.
 - [ ] Tom looks at the kitchens in the sheet ('Well done' on the first sight, 2026-12-17)
 - [x] Things by the glass (sill.js): 28 sets of real shapes in place of 14 cards, on a shelf of boxes; seven new shape groups; radios, photographs, aquariums and book piles painted on boxes
 - [ ] Tom looks at the things by the glass
-- [ ] The rest of the main furniture
+- [x] The rest of the main furniture (furniture.js): sofas in three kinds, armchairs, beds, low tables and dining tables in two; TV unit, bookcase, desks; chairs, swivel chairs, round tables as turned shapes that face a set way; cloth, bedding, wood and fronts by the room's number
+- [ ] Tom looks at the main furniture
 - [ ] Next pairs: dog, box grill and bins, flat back-wall pieces, corner and table-top boxes
 
 Cold shader on the busy machine: 31.3 s before the plants, 32.5 s with them (one run each).

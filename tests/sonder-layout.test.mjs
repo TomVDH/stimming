@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { vanLayout, vanPlans, VAN_TOWERS } from '../shared/megacity/vancouver.js';
 import { layRoom, packRoom, itemBoxes, meets, MAX_ITEMS, MAX_BOXES, MAX_BALLS, REC } from '../shared/megacity/near/layout.js';
-import { SETS } from '../shared/megacity/near/sets.js';
+import { MAIN, SETS } from '../shared/megacity/near/sets.js';
 
 // Every room of every tower kind, under each kind of light.
 const SEEDS = Number(process.env.SEEDS ?? 8), RAYS = [];
@@ -47,7 +47,7 @@ test('a doorway stays open, and so does the mouth of a wing', () => {
 
 test('tall pieces and screens stand against a wall, not glass', () => {
   for (const { room, lay, at } of all) for (const it of lay.items) {
-    if (it.turn || ![75, 77, 83, 87, 88, 91].includes(it.row)) continue;
+    if (it.turn || ![...MAIN.sofa, 77, ...MAIN.bed, 87, 88, 91].includes(it.row)) continue;
     const g = it.x < 0.2 ? room.gL : it.x > room.width - 0.2 ? room.gR : null;
     if (!g || g[1] <= g[0]) continue;
     const b = itemBoxes(it, room.depth);
@@ -57,7 +57,7 @@ test('tall pieces and screens stand against a wall, not glass', () => {
 
 test('rooms are furnished, and most homes keep what they are for', () => {
   const share = (use, rows, pick = () => true) => { const of = all.filter(r => r.room.use === use && pick(r)); return of.filter(r => r.lay.rare || r.lay.items.some(i => rows.includes(i.row))).length / Math.max(1, of.length); };
-  const got = { bed: share(2, [83]), seat: share(1, [75, 84, 86, 87, 88]), kitchen: share(1, [79, 80, 100, 101], r => r.room.open), tv: share(1, [77], r => r.light === 3), desk: share(5, [87, 88]) };
+  const got = { bed: share(2, MAIN.bed), seat: share(1, [...MAIN.sofa, ...MAIN.armchair, ...MAIN.dining, 87, 88]), kitchen: share(1, [79, 80, 100, 101], r => r.room.open), tv: share(1, [77], r => r.light === 3), desk: share(5, [87, 88]) };
   const bare = all.filter(r => !r.lay.items.length).length / all.length, home = all.filter(r => r.lay.who[0] >= 0).length / all.length;
   if (process.env.SHOW) {
     const n = {}; for (const r of all) for (const c of r.lay.claims) n[c.name] = (n[c.name] ?? 0) + 1;

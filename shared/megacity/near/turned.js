@@ -52,6 +52,17 @@ const fan = (y, an, L) => [-2, -1, 0, 1, 2].map(i => {
   const a = i * 0.64, l = L * (1 - 0.17 * Math.abs(i)), ox = Math.cos(an), oz = Math.sin(an), out = Math.cos(a) * l, side = Math.sin(a) * l;
   return stick(STEM, 0.0115, [ox * 0.02, y, oz * 0.02], [ox * (0.02 + out) - oz * side * 0.6, y - 0.012 + side * 0.75, oz * (0.02 + out) + ox * side * 0.6]);
 });
+/** Four splayed chair legs. @param {number} p */
+const legs = p => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => stick(p, 0.013, [a * 0.15, 0.013, b * 0.15], [a * 0.12, 0.44, b * 0.12]));
+/** A round chair seat. @param {number} p */
+const seat = p => spin(p, [[0.2, 0.43], [0.205, 0.455], [0, 0.465]]);
+/** A round table top at 0.76 m. @param {number} p */
+const top = p => spin(p, [[0.14, 0.72], [0.58, 0.725], [0.6, 0.745], [0, 0.76]]);
+/** A swivel chair on five castors. @param {number} p Its cloth. @param {boolean} arms @param {number} pads How many back pads. */
+const swivel = (p, arms, pads) => [...round(5, (c, s) => [stick(IRON, 0.014, [0, 0.07, 0], [c * 0.26, 0.045, s * 0.26]), stick(IRON, 0.022, [c * 0.26, 0.024, s * 0.26])]), stick(STEEL, 0.018, [0, 0.07, 0], [0, 0.42, 0]),
+  ...spin(p, [[0.2, 0.42], [0.23, 0.47], [0, 0.5]]), stick(IRON, 0.014, [0, 0.44, -0.2], [0, 0.7, -0.24]),
+  ...Array.from({ length: pads }, (_, i) => stick(p, 0.065, [-0.13, 0.68 + i * 0.14, -0.2], [0.13, 0.68 + i * 0.14, -0.2])),
+  ...(arms ? [-1, 1].flatMap(k => [stick(IRON, 0.012, [k * 0.22, 0.47, -0.05], [k * 0.22, 0.62, -0.05]), stick(IRON, 0.018, [k * 0.22, 0.63, -0.1], [k * 0.22, 0.63, 0.08])]) : [])];
 /** A taper candle with its wick and flame, from y up to the top. @param {number} r @param {number} y @param {number} top */
 const candle = (r, y, top) => [...spin(WAX, [[r, y], [r * 0.9, top - 0.036], [0, top - 0.038]]), stick(FLAME, 0.0052, [0, top - 0.024, 0], [0, top - 0.012, 0])];
 
@@ -259,6 +270,26 @@ export const TURNED = [
     [...pot(0.06, 0.1), stick(WOOD, 0.004, [0.01, 0.09, 0.01], [0.01, 0.41, 0.01]), stick(STEM, 0.005, [0, 0.09, 0], [0, 0.36, 0]), ...round(5, (c, s, i) => stick(GREEN, 0.032, [c * 0.045, 0.16 + 0.045 * i, s * 0.045]), 0.7),
       ...round(4, (c, s, i) => stick(APPLE, 0.017, [c * 0.07, 0.15 + 0.04 * i, s * 0.07]), 2.3)],
   ] },
+  // 26 to 29: main furniture. Chairs face +z; a set says which way each one turns.
+  { name: 'chair', R: 0.27, H: 0.9, kinds: [
+    [...legs(WOOD), ...seat(WOOD), ...arc(WOOD, 0.012, [[-0.16, 0.45, -0.1], [-0.15, 0.78, -0.19], [0, 0.87, -0.22], [0.15, 0.78, -0.19], [0.16, 0.45, -0.1]]), ...arc(WOOD, 0.009, [[-0.08, 0.46, -0.16], [-0.07, 0.7, -0.2], [0.07, 0.7, -0.2], [0.08, 0.46, -0.16]])],
+    [...legs(WOOD), ...seat(WOOD), ...[-1, 1].map(k => stick(WOOD, 0.013, [k * 0.15, 0.45, -0.14], [k * 0.14, 0.84, -0.19])), stick(WOOD, 0.02, [-0.15, 0.85, -0.19], [0.15, 0.85, -0.19]), ...[-0.07, 0, 0.07].map(x => stick(WOOD, 0.007, [x, 0.46, -0.15], [x, 0.83, -0.19]))],
+    [...spin(GLAZE, [[0.2, 0], [0.04, 0.03], [0.03, 0.38], [0.1, 0.42]]), ...spin(GLAZE, [[0.1, 0.42], [0.2, 0.45], [0.22, 0.52]]), ...spin(FUR, [[0.19, 0.46], [0, 0.47]]), ...arc(GLAZE, 0.035, [[-0.19, 0.52, -0.05], [-0.15, 0.74, -0.16], [0, 0.8, -0.2], [0.15, 0.74, -0.16], [0.19, 0.52, -0.05]])],
+    [...legs(IRON), ...seat(FUR), ...[-1, 1].map(k => stick(IRON, 0.011, [k * 0.15, 0.45, -0.14], [k * 0.15, 0.82, -0.19])), stick(WOOD, 0.024, [-0.14, 0.62, -0.165], [0.14, 0.62, -0.165]), stick(WOOD, 0.024, [-0.14, 0.78, -0.185], [0.14, 0.78, -0.185])],
+  ] },
+  { name: 'desk chair', R: 0.34, H: 1.05, kinds: [swivel(IRON, true, 2), swivel(FUR, false, 2), swivel(IRON, true, 3), swivel(GLAZE, false, 2)] },
+  { name: 'round table', R: 0.6, H: 0.76, kinds: [
+    [...spin(GLAZE, [[0.3, 0], [0.06, 0.04], [0.045, 0.66], [0.14, 0.72]]), ...top(GLAZE)],
+    [...spin(WOOD, [[0.28, 0], [0.28, 0.03], [0.08, 0.06], [0.06, 0.4], [0.09, 0.68], [0.2, 0.72]]), ...top(WOOD)],
+    [...round(4, (c, s) => stick(WOOD, 0.022, [c * 0.42, 0.022, s * 0.42], [c * 0.3, 0.72, s * 0.3]), 0.785), ...top(WOOD)],
+    [...spin(IRON, [[0.26, 0], [0.26, 0.02], [0.03, 0.04], [0.03, 0.7], [0.2, 0.72]]), ...top(WOOD)],
+  ] },
+  { name: 'low table', R: 0.45, H: 0.4, kinds: [
+    [...spin(WOOD, [[0.4, 0], [0.42, 0.02], [0.42, 0.36], [0.4, 0.38], [0, 0.385]])],
+    [...spin(IRON, [[0.22, 0], [0.22, 0.015], [0.025, 0.03], [0.025, 0.34]]), ...spin(WOOD, [[0.03, 0.34], [0.43, 0.345], [0.45, 0.365], [0, 0.38]])],
+    [...round(3, (c, s) => stick(WOOD, 0.018, [c * 0.32, 0.018, s * 0.32], [c * 0.24, 0.35, s * 0.24])), ...spin(WOOD, [[0.03, 0.34], [0.43, 0.345], [0.45, 0.365], [0, 0.38]])],
+    [...round(4, (c, s) => stick(BRASS, 0.012, [c * 0.36, 0.012, s * 0.36], [c * 0.36, 0.34, s * 0.36])), ...arc(BRASS, 0.01, [[0.255, 0.12, 0.255], [-0.255, 0.12, 0.255], [-0.255, 0.12, -0.255], [0.255, 0.12, -0.255], [0.255, 0.12, 0.255]]), ...spin(STEEL, [[0, 0.345], [0.43, 0.35], [0.44, 0.37], [0, 0.375]])],
+  ] },
 ];
 
 /** A group's material number. @param {string} name */
@@ -295,18 +326,18 @@ float rmPrS;
 // Clear glass before the hit: its distance, how edge-on it is, and its normal.
 vec2 rmGlassT;
 vec3 rmGlassN;
-// Up to four turned pieces in their boxes ta. One flat loop draws every part.
+// Up to six turned pieces in their boxes ta and tb. One flat loop draws every part.
 // Gives the distance to the nearest part, or -1 when nothing is nearer than far.
-float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, float seed) {
+float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, ivec2 tb, float seed) {
   float best = far, R = 1.0, H = 1.0, gs = 0.0, sd = seed, hs = seed;
   // The nearest part: paint, height share, the group's pick, 1 on the inside.
   vec4 own = vec4(0.0);
   vec3 nn = vec3(0.0, 1.0, 0.0), at = vec3(0.0), o = p, hq = vec3(0.0);
   float hR = 1.0, ca = 1.0, sa = 0.0;
   int k = 0, j = 0, row = 0, b = 0;
-  for (int i = 0; i < 4 * uRmLT; i++) {
+  for (int i = 0; i < 6 * uRmLT; i++) {
     if (j == 0) {
-      b = k == 0 ? ta.x : k == 1 ? ta.y : k == 2 ? ta.z : k == 3 ? ta.w : -1;
+      b = k == 0 ? ta.x : k == 1 ? ta.y : k == 2 ? ta.z : k == 3 ? ta.w : k == 4 ? tb.x : k == 5 ? tb.y : -1;
       if (b < 0) break;
       vec3 e = (rmB1[b] - rmB0[b]) * 0.5;
       R = min(e.x, e.z);
@@ -323,6 +354,9 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, float seed) {
       float an = 6.2832 * fract(at.x * 3.7 + at.z * 5.3 + seed * 0.31);
       // A kitchen piece faces out from the nearest wall.
       if (g > 12.5 && g < 16.5) an = at.z - rmZ0 < min(at.x - rmX0, rmX1 - at.x) ? 0.0 : at.x - rmX0 < rmX1 - at.x ? -1.5708 : 1.5708;
+      // A piece with a set way keeps it: +z, +x, -z or -x.
+      float fc = fract(rmBM[b]);
+      if (fc > 0.05) an = fc < 0.15 ? 0.0 : fc < 0.25 ? -1.5708 : fc < 0.35 ? 3.1416 : 1.5708;
       ca = cos(an); sa = sin(an);
       o = p - at;
       o.xz = vec2(ca * o.x + sa * o.z, ca * o.z - sa * o.x);

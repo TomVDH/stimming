@@ -35,7 +35,7 @@ import { KINDS, turned } from '../shared/megacity/near/turned.js';
 
 const BOX = 'Boxes and balls', CARD = 'Flat card', TURN = 'Card that turns to the eye', PAINT = 'Painted on the surface', RELIEF = 'Stands off the wall', TRACED = 'True 3D shape', MESH = 'Real 3D';
 /** @param {string} how @param {[number, string, any?][]} list */
-const sets = (how, list) => list.map(([row, name, o = {}]) => ({ id: `set ${row}`, name, how, row, ...o }));
+const sets = (how, list) => list.map(([row, name, o = {}]) => ({ id: `set ${row}${o.kind ? ` ${o.seed}` : ''}`, name, how, row, ...o }));
 
 /** The room number that picks one kind of a turned shape, as `rmPick` does. @param {string} name @param {number} kind */
 const seedFor = (name, kind) => {
@@ -59,10 +59,17 @@ const SHAPES = [
 /** @type {{ key: string, name: string, items: Item[] }[]} */
 export const GROUPS = [
   { key: 'main', name: 'Main furniture', items: sets(BOX, [
-    [75, 'Sofa', { at: 'wall' }], [84, 'Armchair', { at: 'wall' }], [76, 'Low table'], [77, 'TV unit', { at: 'wall' }],
+    // The room's number picks cloth, wood, bedding and fronts; a second and third cell show other numbers.
+    [75, 'Sofa', { at: 'wall' }], [75, 'Sofa, other cloth', { at: 'wall', kind: 1, seed: 31 }], [106, 'Low sofa', { at: 'wall' }], [106, 'Low sofa, other cloth', { at: 'wall', kind: 1, seed: 47 }],
+    [107, 'High-armed sofa', { at: 'wall' }], [107, 'High-armed sofa, other cloth', { at: 'wall', kind: 1, seed: 58 }],
+    [84, 'Armchair', { at: 'wall' }], [84, 'Armchair, other cloth', { at: 'wall', kind: 1, seed: 47 }], [108, 'Armchair in a wood frame', { at: 'wall' }], [108, 'Armchair in a wood frame, other cloth', { at: 'wall', kind: 1, seed: 31 }],
+    [76, 'Low table'], [110, 'Round low tables'], [110, 'Round low tables, other kind', { kind: 1, seed: 31 }], [77, 'TV unit', { at: 'wall' }], [77, 'TV unit, other fronts', { at: 'wall', kind: 1, seed: 47 }],
     [78, 'TV and sofa, narrow room', { at: 'back', note: 'No room asks for this set' }],
-    [83, 'Bed and bedside lamp', { at: 'wall' }], [86, 'Dining table and four chairs'], [85, 'Bookcase', { at: 'back' }],
-    [87, 'Study desk', { at: 'wall' }], [88, 'Computer desk', { at: 'wall' }],
+    [83, 'Bed and bedside lamp', { at: 'wall' }], [83, 'Bed, other bedding', { at: 'wall', kind: 1, seed: 31 }], [83, 'Bed, third bedding', { at: 'wall', kind: 1, seed: 58 }],
+    [109, 'Platform bed', { at: 'wall' }], [109, 'Platform bed, other bedding', { at: 'wall', kind: 1, seed: 47 }],
+    [86, 'Dining table and four chairs'], [86, 'Dining table, other chairs', { kind: 1, seed: 31 }], [111, 'Round dining table'], [111, 'Round dining table, other kind', { kind: 1, seed: 47 }],
+    [85, 'Bookcase', { at: 'back' }], [85, 'Bookcase, other shelves', { at: 'back', kind: 1, seed: 31 }],
+    [87, 'Study desk', { at: 'wall' }], [87, 'Study desk, other wood', { at: 'wall', kind: 1, seed: 47 }], [88, 'Computer desk', { at: 'wall' }],
     [79, 'Kitchen: wall units', { at: 'back' }], [80, 'Kitchen: open shelves and a hood', { at: 'back' }], [100, 'Kitchen: tall pantry', { at: 'back' }], [101, 'Kitchen: units and shelves', { at: 'back' }],
     [81, 'Kitchen island', { at: 'back' }], [82, 'Table island', { at: 'back' }],
     [93, 'Left wall: wall units', { at: 'left' }], [94, 'Left wall: open shelves', { at: 'left' }], [102, 'Left wall: tall pantry', { at: 'left' }], [103, 'Left wall: units and shelves', { at: 'left' }],

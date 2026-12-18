@@ -4,6 +4,7 @@
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
 import { kitchenSet } from './kitchen.js';
 import { SILL_SETS } from './sill.js';
+import { ARMCHAIR_SETS, BED_SETS, BOOKCASE_SET, DESK_SETS, DINING_SETS, LOW_TABLE_SETS, SOFA_SETS, TV_SET, TV_SOFA_SET } from './furniture.js';
 import { KINDS, packTurned, TURNED, turnedBox as T } from './turned.js';
 
 /** The most boxes in one set. */
@@ -14,6 +15,7 @@ export const SET_MAX = 22;
 // Materials 35 to 44 are traced inside their box: `props.js`.
 // Materials 31 to 34 are kitchen fronts: `kitchen.js`.
 // Materials 45 to 49 are small painted boxes: `sill.js`.
+// Materials 80 to 85 are main furniture: `furniture.js`.
 // Materials 50 and more are turned shapes: `turned.js`.
 /** The sets: 0 to 31 fill four slot shelves of eight, 32 to 64 are rare finds, 65 to 71 the street level. */
 export const SETS = [
@@ -106,12 +108,12 @@ export const SETS = [
   [[-0.86, 0.86, 0.7, 0.74, -0.4, 0.4, 4], [-0.8, 0.8, 0, 0.7, -0.32, -0.28, 20], [-0.16, 0.4, 0.86, 1.2, -0.14, -0.1, 6], [0.02, 0.46, 0.42, 0.92, 0.57, 0.67, 3], [0.5, 0.74, 0.74, 0.8, -0.1, 0.2, 9]],
   [[0, 0, 0, 1.1, 0, 0.4, 9, 1, -0.5, 0.05], [-4.5, -4.44, 0, 2.5, 0, 3, 20, 1, 0.5, 0.5]],
   // On a side wall, x out from it: sofa.
-  [[0, 0.9, 0, 0.42, -1, 1, 0], [0, 0.24, 0.42, 0.85, -1, 1, 0], [0, 0.9, 0.42, 0.62, -1, -0.8, 0], [0, 0.9, 0.42, 0.62, 0.8, 1, 0]],
+  SOFA_SETS[0],
   // Low table.
-  [[-0.3, 0.3, 0, 0.4, -0.45, 0.45, 1]],
+  LOW_TABLE_SETS[0],
   // A TV on a side wall; then on the back wall, with a sofa.
-  [[0, 0.42, 0, 0.45, -0.9, 0.9, 1], [0.06, 0.1, 0.75, 1.45, -0.62, 0.62, 5]],
-  [[-0.8, 0.8, 0, 0.45, 0, 0.42, 1, 1], [-0.62, 0.62, 0.75, 1.45, 0.06, 0.1, 5, 1], [-0.9, 0.9, 0, 0.42, 2.2, 3.1, 0, 1], [-0.9, 0.9, 0.42, 0.85, 2.86, 3.1, 0, 1]],
+  TV_SET,
+  TV_SOFA_SET,
   // Rows 79 to 82: two kitchens on the back wall, then two islands.
   kitchenSet(0, 'b'), kitchenSet(1, 'b'),
   [[-0.8, 0.8, 0, 0.88, 1.7, 2.6, 31, 1], [-0.85, 0.85, 0.88, 0.92, 1.65, 2.65, 32, 1], [...T('bar stool', -0.48, 0, 2.97), 1], [...T('bar stool', 0.48, 0, 2.97), 1], [...T('fruit bowl', 0.3, 0.92, 2.15), 1]],
@@ -119,13 +121,13 @@ export const SETS = [
   [[-0.85, 0.85, 0.84, 0.92, 1.72, 2.58, 32, 1], [-0.8, -0.72, 0, 0.84, 1.77, 1.85, 31, 1], [0.72, 0.8, 0, 0.84, 1.77, 1.85, 31, 1], [-0.8, -0.72, 0, 0.84, 2.45, 2.53, 31, 1], [0.72, 0.8, 0, 0.84, 2.45, 2.53, 31, 1],
     [-0.74, 0.74, 0.2, 0.23, 1.83, 2.47, 31, 1], [...T('crockery', -0.3, 0.23, 2.15), 1], [...T('bar stool', -0.48, 0, 2.9), 1], [...T('bar stool', 0.48, 0, 2.9), 1], [...T('flowers', 0.35, 0.92, 2.15, 0.9), 1]],
   // Bed, armchair, bookcase, dining table.
-  [[0, 2.05, 0, 0.32, -0.8, 0.8, 1], [0.55, 2.03, 0.32, 0.56, -0.82, 0.82, 0], [0, 0.08, 0, 1.1, -0.8, 0.8, 1], [0.12, 0.5, 0.32, 0.5, -0.72, -0.04, 4], [0.12, 0.5, 0.32, 0.5, 0.04, 0.72, 4], [0, 0.4, 0, 0.5, 0.85, 1.25, 1], [0.12, 0.28, 0.6, 0.8, 0.97, 1.13, 28]],
-  [[0, 0.8, 0, 0.42, -0.4, 0.4, 0], [0, 0.22, 0.42, 0.92, -0.4, 0.4, 0]],
-  [[0.2, 1.2, 0, 1.9, 0, 0.32, 9, 1]],
-  [[-0.7, 0.7, 0.72, 0.76, -0.5, 0.5, 1], [-0.06, 0.06, 0, 0.72, -0.3, 0.3, 1], [-0.55, -0.15, 0, 0.46, -0.95, -0.55, 1], [-0.55, -0.15, 0.46, 0.95, -0.95, -0.9, 1], [-0.55, -0.15, 0, 0.46, 0.55, 0.95, 1], [-0.55, -0.15, 0.46, 0.95, 0.9, 0.95, 1], [0.15, 0.55, 0, 0.46, -0.95, -0.55, 1], [0.15, 0.55, 0.46, 0.95, -0.95, -0.9, 1], [0.15, 0.55, 0, 0.46, 0.55, 0.95, 1], [0.15, 0.55, 0.46, 0.95, 0.9, 0.95, 1]],
+  BED_SETS[0],
+  ARMCHAIR_SETS[0],
+  BOOKCASE_SET,
+  DINING_SETS[0],
   // Study desk; computer desk.
-  [[0, 0.65, 0.72, 0.76, -0.7, 0.7, 1], [0, 0.65, 0, 0.72, -0.7, -0.66, 1], [0, 0.65, 0, 0.72, 0.66, 0.7, 1], [0.1, 0.14, 0.95, 1.35, -0.3, 0.3, 6], [0.85, 1.3, 0.44, 0.5, -0.22, 0.22, 3], [1.26, 1.3, 0.5, 1, -0.22, 0.22, 3]],
-  [[0, 0.75, 0.72, 0.76, -0.8, 0.8, 3], [0, 0.75, 0, 0.72, -0.8, -0.76, 3], [0, 0.75, 0, 0.72, 0.76, 0.8, 3], [0.12, 0.15, 0.9, 1.3, -0.62, -0.02, 6], [0.12, 0.15, 0.9, 1.3, 0.02, 0.62, 6], [0.05, 0.5, 0, 0.48, 0.5, 0.72, 3], [0.5, 0.52, 0.04, 0.44, 0.52, 0.7, 10], [0, 0.02, 0.7, 0.72, -0.8, 0.8, 10], [0.85, 1.35, 0.46, 0.54, -0.25, 0.25, 3], [1.3, 1.36, 0.54, 1.25, -0.22, 0.22, 3], [1.06, 1.14, 0, 0.46, -0.04, 0.04, 3]],
+  DESK_SETS[0],
+  DESK_SETS[1],
   // A unicorn in diamond on a plinth.
   [[-0.65, 0.65, 0, 0.4, -0.32, 0.32, 8], [-0.45, 0.35, 0.95, 1.35, -0.16, 0.16, 11], [0.18, 0.28, 0.4, 0.97, 0.05, 0.15, 11], [0.18, 0.28, 0.4, 0.97, -0.15, -0.05, 11], [-0.4, -0.3, 0.4, 0.97, 0.05, 0.15, 11], [-0.4, -0.3, 0.4, 0.97, -0.15, -0.05, 11], [0.25, 0.45, 1.25, 1.7, -0.1, 0.1, 11], [0.3, 0.68, 1.6, 1.82, -0.09, 0.09, 11], [0.5, 0.54, 1.82, 2.14, -0.02, 0.02, 11], [-0.53, -0.45, 0.7, 1.3, -0.05, 0.05, 11]],
   // Row 90: a lava lamp on a small side table.
@@ -151,6 +153,11 @@ export const SETS = [
   // Rows 100 to 105: two more kitchens for each wall.
   kitchenSet(2, 'b'), kitchenSet(3, 'b'), kitchenSet(2, 'l'), kitchenSet(3, 'l'), kitchenSet(2, 'r'), kitchenSet(3, 'r'),
 ];
+/** Main furniture by kind: each list holds the rows that fit the same place. `furniture.js`. */
+export const MAIN = { sofa: [75], armchair: [84], bed: [83], low: [76], dining: [86] };
+for (const [k, sets] of /** @type {[keyof typeof MAIN, number[][][]][]} */ ([['sofa', SOFA_SETS], ['armchair', ARMCHAIR_SETS], ['bed', BED_SETS], ['low', LOW_TABLE_SETS], ['dining', DINING_SETS]])) {
+  for (const set of sets.slice(1)) { MAIN[k].push(SETS.length); SETS.push(set); }
+}
 /** The first row of the things by the glass: `sill.js`. */
 export const SILL_ROW = SETS.length;
 SETS.push(...SILL_SETS);
