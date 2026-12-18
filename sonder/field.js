@@ -145,7 +145,9 @@ void main() {
     float spot = 0.45 + 1.1 * exp(-dot((q - lamp) * vec2(1.6, 2.2), (q - lamp) * vec2(1.6, 2.2)) * 6.0);
     // The room's floor and lower wall sit darker than the ceiling.
     spot *= 0.55 + 0.45 * smoothstep(lo.y, hi.y, q.y);
-    vec3 room = w.rgb * mix(spot * glass, 1.0, far);
+    // Most homes glow warm white; strong colours are rare.
+    float lum = dot(w.rgb, vec3(0.3, 0.55, 0.15));
+    vec3 room = mix(w.rgb, lum * vec3(1.15, 0.92, 0.7), 0.65) * mix(spot * glass, 1.0, far);
     // A balcony's frosted rail dims the lower third, with a bright top bar.
     float rail = bay < 0.5 && tower ? 1.0 - smoothstep(0.33 - e.y, 0.33 + e.y, q.y) : 0.0;
     float bar = bay < 0.5 && tower ? fBox(q, vec2(0.0, 0.33), vec2(1.0, 0.355), e) : 0.0;
@@ -155,7 +157,7 @@ void main() {
     float slab = tower ? smoothstep(sT - e.y, sT + e.y, q.y) : 0.0;
     slab = mix(slab, tower ? 0.3 : 0.0, far);
     // Glass tint per tower: green, blue-green, blue, grey.
-    vec3 tint = vTint < 0.33 ? vec3(0.07, 0.2, 0.19) : vTint < 0.6 ? vec3(0.06, 0.15, 0.2) : vTint < 0.85 ? vec3(0.06, 0.1, 0.19) : vec3(0.11, 0.13, 0.14);
+    vec3 tint = vTint < 0.55 ? vec3(0.08, 0.15, 0.15) : vTint < 0.8 ? vec3(0.1, 0.13, 0.14) : vTint < 0.93 ? vec3(0.07, 0.13, 0.16) : vec3(0.06, 0.11, 0.16);
     vec3 skin = bay > 1.5 ? uWall : bay > 0.5 ? uSpan : tint;
     vec3 base = tower ? mix(skin, tint, glass * (1.0 - step(1.5, bay))) : uStone;
     // Thin dark mullions part the window wall.
@@ -337,10 +339,14 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     // One mesh per slice of the ring: a slice out of view draws nothing.
     const slices = Array.from({ length: SLICES }, () => []);
     for (const s of list) {
-      const slot = book.alloc(model.cols, model.floors);
+      // A quarter of the towers grow; the rest drop some floors.
+      const h1 = (s.rank * 7.31) % 1, h2 = (s.rank * 3.17) % 1;
+      const cut = h2 < 0.25 ? -Math.round(4 + h1 * 14) : Math.floor(h1 * (model.cut + 1)), grow = Math.max(0, -cut);
+      const slot = book.alloc(model.cols, model.floors + grow);
       // Each tower drops some floors and takes its own glass.
-      const cut = Math.floor(((s.rank * 7.31) % 1) * (model.cut + 1)), tint = (s.rank * 13.7) % 1, height = model.height - cut * FLOOR_H;
-      life.add(slot, windowsOf(model.faces));
+      const tint = (s.rank * 13.7) % 1, height = model.height - cut * FLOOR_H, win = windowsOf(model.faces);
+      // Added floors repeat the plan of the floors under them.
+      life.add(slot, (f, c) => win(f >= 3 + grow ? f - grow : Math.min(f, 2), c));
       // The copies share the rooms, so the ring costs no book space.
       for (let k = 0; k < 3; k++) {
         const w = k * Math.PI * 2 / 3, dx = s.x - NEAR[0].x, dz = s.z - NEAR[0].z;
