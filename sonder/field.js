@@ -149,7 +149,7 @@ void main() {
     base = mix(base, uSlab, max(slab, bar * 0.6 * (1.0 - far)));
     float fres = pow(1.0 - max(dot(n, v), 0.0), 4.0);
     float show = mix(glass, bay > 1.5 ? 0.0 : bay > 0.5 ? 0.35 : 0.7, far);
-    c = base * uAmb * (0.7 + 0.3 * n.y) * (1.0 - 0.7 * show * w.a) + room * (bay > 1.5 ? 0.0 : mix(1.0, bay > 0.5 ? 0.5 : 1.0, far)) + uSheen * fres * glass * (1.0 - slab) * 0.5;
+    c = base * uAmb * (0.7 + 0.3 * n.y) * (1.0 - 0.7 * show * w.a) + room * (bay > 1.5 ? 0.0 : mix(1.0, bay > 0.5 ? 0.5 : 1.0, far)) + uSheen * uGlassR * fres * glass * (1.0 - slab) * 0.5;
     // The room below lights the slab edge from under it.
     c += uSlab * rmFarLight(vCell, vSlot) * slab * 0.35 * step(bay, 1.5);
     // One tower in six has a run of floors under a scaffold sheet.

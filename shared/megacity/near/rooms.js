@@ -15,11 +15,12 @@ import { makeLayouts, layRoom, MAX_BOXES, MAX_BALLS, MAX_ITEMS, REC, REC_ROW } f
  * lean: how far panes tilt; dust: dull spots; city: the mirrored windows' light.
  * light: the windows' own light.
  * fog: breath and steam on the panes; wave: how far old glass bends the room.
+ * teal: low-e glass tints the light through it; far: far windows' light against near rooms'.
  */
-export const GLASS = { shine: 1, fuzz: 0.12, ghost: 0.2, lean: 1, dust: 0.2, city: 1.2, fog: 0.22, wave: 0.12, light: 1, bounce: 1, porch: 1 };
+export const GLASS = { shine: 1, fuzz: 0.12, ghost: 0.2, lean: 1, dust: 0.2, city: 1.2, fog: 0.22, wave: 0.12, light: 1, bounce: 1, porch: 1, teal: 0, far: 1 };
 // One table of sets serves every room.
 const setsU = { tSets: { value: makeSets() } };
-export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 }, uFunk: { value: [-1, -1, 0] }, uBounce: { value: 1 }, uPorch: { value: [1, 1] }, uMains: { value: 1 }, uClock: { value: [0, 0] }, tWet: { value: null }, uWet: { value: [0, 2, 1, 0] }, uWetWind: { value: [1, 0, 0, 1] } };
+export const glassU = { uGlassA: { value: [1, 0.2, 0.25, 1] }, uGlassB: { value: [0.3, 1, 0.5, 0.4] }, uRoomK: { value: 1 }, uFunk: { value: [-1, -1, 0] }, uBounce: { value: 1 }, uPorch: { value: [1, 1] }, uMains: { value: 1 }, uClock: { value: [0, 0] }, tWet: { value: null }, uWet: { value: [0, 2, 1, 0] }, uWetWind: { value: [1, 0, 0, 1] }, uGlassT: { value: [1, 1, 1] }, uGlassR: { value: [1, 1, 1] }, uFarK: { value: 1 } };
 // tWet: a toy's rain tile, from shared/wetglass-sim. uWet: strength 0 to 1, tile metres, bend, unused.
 // uWetWind: the wind's heading (x, z), its strength 0 to 1, and the slant gain.
 /** Sets the rooms' wall clocks to the real time. */
@@ -42,6 +43,11 @@ export function glassSync() {
   glassU.uGlassB.value = [GLASS.dust, GLASS.city, GLASS.fog, GLASS.wave];
   glassU.uRoomK.value = GLASS.light * DIM.day;
   glassU.uBounce.value = GLASS.bounce;
+  // Low-e glass passes green and blue more than red.
+  glassU.uGlassT.value = [1 - 0.22 * GLASS.teal, 1 - 0.03 * GLASS.teal, 1];
+  // Its mirror throws back a stronger teal.
+  glassU.uGlassR.value = [1 - 0.5 * GLASS.teal, 1 - 0.1 * GLASS.teal, 1 - 0.06 * GLASS.teal];
+  glassU.uFarK.value = GLASS.far;
   // Balcony light: the rooms' share, then the lamps', which go out by day.
   glassU.uPorch.value = [GLASS.porch, GLASS.porch * Math.max(0, DIM.day * 1.18 - 0.18)];
 }
@@ -260,7 +266,8 @@ varying vec2 vRoomA;
 // Shared by the near rooms and the far windows.
 const ROOM_COMMON = /* glsl */`
 uniform sampler2D tRooms;
-uniform float uRoomK;
+uniform float uRoomK, uFarK;
+uniform vec3 uGlassT, uGlassR;
 uniform float uBounce;
 // The tower's current: 0 in a power cut.
 uniform float uMains;
@@ -2218,14 +2225,15 @@ vec4 rmFarWindow(vec2 cell, vec2 foot, vec4 slot) {
   float seed = rmFarSeed(slot, id);
   float lit = room.x > 0.5 ? room.w : 0.0;
   // Blinds and curtains dim a window, not black it.
-  vec3 near = rmFarTint(room.x, seed) * lit * (1.0 - 0.6 * max(room.y, room.z * 0.7)) * (0.15 + 0.6 * rmHash(vec2(seed, 21.7)));
+  vec3 near = rmFarTint(room.x, seed) * lit * (1.0 - 0.6 * max(room.y, room.z * 0.7)) * (0.15 + 0.6 * rmHash(vec2(seed, 21.7))) * uRoomK;
   // Small on the screen, a window blurs into its neighbours' average.
   vec2 uv = (slot.xy + cell) / uRoomSize;
   vec4 avg = textureLod(tRooms, uv, log2(max(w, 1.0)));
   // Each tower leans a little warmer or cooler.
   vec3 far = mix(vec3(1.0, 0.56, 0.25), vec3(0.92, 0.74, 0.52), rmHash(slot.xy)) * avg.a * uRoomK * (1.0 - 0.5 * avg.g) * 0.3;
   float k = smoothstep(0.35, 0.9, w);
-  return vec4(mix(near * glass, far, k), mix(glass, 0.7, k));
+  // The same glass and the same gain as the near rooms.
+  return vec4(mix(near * glass, far, k) * uGlassT * uFarK, mix(glass, 0.7, k));
 }
 `;
 
@@ -2321,7 +2329,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         ${lite ? '' : 'if (rmOpen > 0.5) discard;'}
         vec4 rmG = rmGlass(vRoomP, rmD, uRoomGrid, uSheen);
         // Fresnel splits the light: the room through, the night mirrored.
-        totalEmissiveRadiance += rmW.rgb * rmWt.z * (1.0 - rmG.a) + rmG.rgb * rmW.a;
+        totalEmissiveRadiance += rmW.rgb * uGlassT * rmWt.z * (1.0 - rmG.a) + rmG.rgb * uGlassR * rmW.a;
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };

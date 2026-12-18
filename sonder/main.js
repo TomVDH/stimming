@@ -113,6 +113,8 @@ const fallRows = (id, group, v) => [
 ];
 const streetRow = (id, label, group = 'Night light') => ({ id: `street.${id}`, label, type: 'slider', min: 0, max: 3, step: 0.01, value: STREET[id], persist: true, group, onInput: v => { STREET[id] = v; dirtyLook = true; wake(); } });
 const mixRow = (id, label, group = 'Sound') => ({ id: `mix.${id}`, label, type: 'slider', min: 0, max: 1.5, step: 0.01, value: MIX[id], persist: true, group, onInput: v => { MIX[id] = v; } });
+// Vancouver's towers wear low-e glass with a teal cast.
+GLASS.teal = 0.6;
 const glassRow = (id, label, min, max, step, group = 'Window glass') => ({
   id: `pane.${id}`, label, type: 'slider', min, max, step, value: GLASS[id], persist: true, ...(group ? { group } : {}),
   onInput: v => { GLASS[id] = v; glassSync(); wake(); },
@@ -405,6 +407,8 @@ const ui = initPage({ id: ID, bar: {
     glassRow('fuzz', 'Fuzziness', 0, 1, 0.01, 'Window glass'),
     glassRow('dust', 'Dust', 0, 1, 0.01, 'Window glass'),
     glassRow('fog', 'Fogged panes', 0, 1, 0.01, 'Window glass'),
+    glassRow('teal', 'Teal glass', 0, 1, 0.01, 'Window glass'),
+    glassRow('far', 'Far window light', 0, 3, 0.01, 'Window glass'),
     glassRow('bounce', 'Light bounce in rooms', 0, 3, 0.01, 'Night light'),
     glassRow('porch', 'Balcony light', 0, 3, 0.01, 'Night light'),
     camRow('mm', 'Lens (mm)', MM[0], MM[1], 1, 'Lens and blur'),
