@@ -154,8 +154,7 @@ if (twin) {
     await renderer.init();
     renderer.setSize(size, size, false);
     const U = { uRoomT: TSL.uniform(s.U.uRoomT.value), uSheen: TSL.uniform(s.U.uSheen.value) };
-    const glass = s.tower.faces[0].full;
-    const rooms = makeRooms(THREE, TSL, U, { book: s.book, swap: q.has('hash') ? { rmHash: ([p]) => { const h = TSL.fract(p.xyx.mul(0.1031)).toVar(); h.addAssign(TSL.dot(h, h.yzx.add(33.33))); return TSL.fract(h.x.add(h.y).mul(h.z)); } } : {}, look: { color: glass.color, roughness: glass.roughness, metalness: glass.metalness, side: glass.side, envMapIntensity: glass.envMapIntensity } });
+    const rooms = makeRooms(THREE, TSL, U, { book: s.book, swap: q.has('hash') ? { rmHash: ([p]) => { const h = TSL.fract(p.xyx.mul(0.1031)).toVar(); h.addAssign(TSL.dot(h, h.yzx.add(33.33))); return TSL.fract(h.x.add(h.y).mul(h.z)); } } : {} });
     rooms.dress(s.tower, lite);
     rooms.update();
     const backend = /** @type {any} */ (renderer.backend).isWebGPUBackend ? 'WebGPU' : 'WebGL2';

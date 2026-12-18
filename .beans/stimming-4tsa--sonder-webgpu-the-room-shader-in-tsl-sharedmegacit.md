@@ -5,20 +5,24 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:16Z
-updated_at: 2026-12-18T23:27:50Z
+updated_at: 2026-12-18T23:40:54Z
 parent: stimming-46nv
 ---
 
 
 Slice B of docs/plans/sonder-webgpu.md. Opus. The hardest piece.
 - [x] Spike: three's GLSL transpiler on ROOM_FS against a hand port; the choice written in the plan
-- [ ] Shell: walls, floor, ceiling, wings, doorways
-- [ ] Furniture boxes and turned shapes
+- [x] Shell: walls, floor, ceiling, wings, doorways
+- [x] Furniture boxes and turned shapes
 - [ ] Lights, TV, people, curtains
-- [ ] Surfaces (surfaces.js) and art
-- [ ] Glass sheen and the lite room
+- [x] Surfaces (surfaces.js) and art
+- [x] Glass sheen and the lite room
 - [x] A lab page shows one room beside its WebGL twin
 
 ## Notes
 
 - 2026-12-18: the spike's offline half is done; the method is in docs/plans/sonder-webgpu.md. The pixel check against the GLSL twin waits for the browser pane.
+
+- 2026-12-18: the rooms match the GLSL twin in the lab, five views, on WebGPU and WebGL2. TV, people and curtains match with test pictures (`?mix`); the real figure and TV textures still need a WebGPU bake.
+- `sonder/next.html?gpu` shows the rooms, for Tom's test. The page without the flag keeps plain glass.
+- Open: `flush()` uploads the whole room texture on WebGPU; room light on the slabs and decor.

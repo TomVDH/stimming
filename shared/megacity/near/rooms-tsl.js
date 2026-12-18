@@ -13,7 +13,7 @@ import { SET_MAX } from './sets.js';
 // The most that each loop runs. Uniforms keep the compiler from unrolling.
 const LOOPS = { uRmLQ: MAX_ITEMS, uRmLSet: SET_MAX, uRmLNB: MAX_BOXES, uRmLS: MAX_BALLS, uRmLP: MAX_LEAVES, uRmLT: MAX_PARTS };
 // What each mesh of glass has for itself.
-const FACE = { uRoomSlot: 'vec4', uRoomGrid: 'vec4', uRoomShell: 'vec3', uRoomTurn: 'float', uMains: 'float' };
+const FACE = { uRoomSlot: 'vec4', uRoomGrid: 'vec4', uRoomShell: 'vec3', uRoomTurn: 'float', uMains: 'float', uPaint: 'color', uRough: 'float', uMetal: 'float' };
 
 /**
  * Reads the room uniforms that `roomPatch` gave a WebGL glass material.
@@ -87,13 +87,13 @@ function parts(THREE, T) {
  * @param {any} THREE three/webgpu
  * @param {any} TSL three/tsl
  * @param {Record<string, any>} U The scene's uniform nodes: uRoomT and uSheen.
- * @param {{ book: any, look?: object, swap?: Record<string, any> }} o book: from `makeRoomBook`; look: the glass, as standard material parameters.
+ * @param {{ book: any, look?: object, swap?: Record<string, any> }} o book: from `makeRoomBook`; look: standard material parameters; the paint comes from each tower's own glass.
  * swap: other bodies for shader functions, by name; a lab page uses it.
  */
 export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
   const T = TSL, { global, ret, call, pick } = parts(THREE, T);
   const records = roomUniforms(book, U.uRoomT, new THREE.Vector4(), new THREE.Vector4(), U.uSheen);
-  const blank = { float: () => 0, int: () => 0, vec2: () => new THREE.Vector2(), vec3: () => new THREE.Vector3(), vec4: () => new THREE.Vector4() };
+  const blank = { color: () => new THREE.Color(), float: () => 0, int: () => 0, vec2: () => new THREE.Vector2(), vec3: () => new THREE.Vector3(), vec4: () => new THREE.Vector4() };
   // A map that has not loaded yet reads as this one.
   const none = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   none.needsUpdate = true;
@@ -150,10 +150,11 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
       // Fresnel splits the light: the room through, the night mirrored.
       out.glow.assign(w.rgb.mul(R.uGlassT).mul(wet.z).mul(T.float(1).sub(g.a)).add(g.rgb.mul(R.uGlassR).mul(w.a)));
       // The frames keep a faint sheen of the sky.
-      out.glow.addAssign(T.vec3(U.uSheen).mul(T.pow(T.float(1).sub(T.abs(d.z)), 4)).mul(0.3).mul(T.float(1).sub(w.a)).mul(T.float(1).sub(T.materialRoughness)));
-      return T.vec4(T.materialColor.rgb.mul(T.float(1).sub(w.a.mul(0.8))), 1);
+      out.glow.addAssign(T.vec3(U.uSheen).mul(T.pow(T.float(1).sub(T.abs(d.z)), 4)).mul(0.3).mul(T.float(1).sub(w.a)).mul(T.float(1).sub(R.uRough)));
+      return T.vec4(T.vec3(R.uPaint).mul(T.float(1).sub(w.a.mul(0.8))), 1);
     })();
-    m.roughnessNode = T.mix(T.materialRoughness, 0.1, out.window.a);
+    m.roughnessNode = T.mix(R.uRough, 0.1, out.window.a);
+    m.metalnessNode = R.uMetal;
     m.emissiveNode = out.glow;
     return m;
   }
@@ -176,7 +177,7 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
      * @param {boolean} [light] True takes the light rooms.
      */
     dress(tower, light = false) {
-      for (const f of tower.faces) { f.mesh.userData.rooms ??= roomsOf(f.full); f.mesh.material = light ? lite : full; }
+      for (const f of tower.faces) { f.mesh.userData.rooms ??= { uMains: { value: 1 }, ...roomsOf(f.full), uPaint: { value: f.full.color }, uRough: { value: f.full.roughness }, uMetal: { value: f.full.metalness } }; f.mesh.material = light ? lite : full; }
     },
     dispose() { full.dispose(); lite.dispose(); none.dispose(); },
   };

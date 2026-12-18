@@ -73,6 +73,9 @@ const book = makeRoomBook(1024);
 const near = [];
 /** @type {any} */
 let life = null, veil = null;
+// ?gpu shows the rooms, on trial; ?gpu&lite shows the light ones.
+/** @type {any} */
+let rooms = null;
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -91,7 +94,8 @@ function addNear() {
   // WebGPURenderer ignores the GLSL patches this adds, so the glass stays plain.
   const slot = dressTower(t, U, keep, book, life);
   // A faint glow lets the plain glass read; the rooms module replaces it.
-  for (const f of t.faces) if (!f.podium) { f.mesh.material.emissive.copy(f.mesh.material.color); f.mesh.material.emissiveIntensity = 0.5; }
+  if (rooms) rooms.dress(t, qs.has('lite'));
+  else for (const f of t.faces) if (!f.podium) { f.mesh.material.emissive.copy(f.mesh.material.color); f.mesh.material.emissiveIntensity = 0.5; }
   for (const o of t.group.children) if (PARKED.includes(o.name)) o.visible = false;
   t.group.position.set(n.x, 0, n.z);
   t.group.rotation.y = turnAt(VISIT, i);
@@ -162,6 +166,11 @@ async function build() {
   veil.renderOrder = 5;
   veil.frustumCulled = false;
   scene.add(veil);
+  if (qs.has('gpu')) {
+    const { makeRooms } = await import('../../shared/megacity/near/rooms-tsl.js');
+    rooms = makeRooms(THREE, TSL, U, { book });
+    LOOK.amb = 1;
+  }
   addNear();
 }
 
@@ -305,7 +314,7 @@ function resize() {
 /* ---------- frame loop ---------- */
 let raf = 0, last = 0, visible = true, started = false, clock = 0, shown = false, warm = 0;
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
-function draw() { cull(); renderer.render(scene, camera); }
+function draw() { cull(); if (rooms) { book.flush(); rooms.update(); } renderer.render(scene, camera); }
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || !started) return;
