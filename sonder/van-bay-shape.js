@@ -183,7 +183,7 @@ function band({ high, floors, tall = false }, f0, front) {
       if (sharp(w, after) && Math.hypot(after.b[0] - after.a[0], after.b[1] - after.a[1]) > 1.6) fins.push([width - (part(w, after) ? 1.1 : 0.5), width + 0.4]);
     }
     // Bedroom walls are flush concrete with one window hole a bay, as on the borrowed tower.
-    const punched = w.room >= 0 && rooms[w.room].name === 'BED' && !glassy && width > 1.2;
+    const punched = w.room >= 0 && rooms[w.room].name === 'BED' && !glassy;
     return { rotY: w.turn === 3 ? -Math.PI / 2 : w.turn * Math.PI / 2, a: w.a, width, pitch, piers, fins, punched, tall: tall && kind === 'glass', room: w.room, turn: w.turn, cols: Array.from({ length: n }, (_, c) => ({ at: (c + 0.5) * pitch, w: pitch - 0.28, door: false, kind })) };
   });
   // Two living room walls that meet at an outer corner share one round of glass.
