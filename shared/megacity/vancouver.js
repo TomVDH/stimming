@@ -365,7 +365,7 @@ export function planRooms({ out, shell, homes, cols }, faces, rooms, group, f) {
     };
     const drawn = rooms[j].fit, fit = drawn ? { frame: [F, uMin, vMax], out: drawn.out ? onWall(drawn.out) : null, kit: drawn.kit ? onWall(drawn.kit) : null, ways: drawn.ways.flatMap(w => { const at = onWall(w.seg); return at && at.side !== 'f' ? [{ ...at, open: w.open, behind: BEHIND[w.behind] ?? (w.behind === 'LIV' ? 4 : 5) }] : []; }) } : undefined;
     homes.push({
-      f, col: owners[o].g, use, width: uMax - uMin, depth: vMax - vMin - 0.12, pitch: ahead.face.pitch, sills, open: !!open, behind: [bL, bR], wing: tail, ...(fit ? { fit } : {}),
+      f, col: owners[o].g, use, suite: rooms[j].suite, width: uMax - uMin, depth: vMax - vMin - 0.12, pitch: ahead.face.pitch, sills, open: !!open, behind: [bL, bR], wing: tail, ...(fit ? { fit } : {}),
       gL: left.map(v => v / 8), gR: right.map(v => v / 8), gF: [front[0] / 8, front[1] > 126 ? 999 : front[1] / 8], ahead: own?.turn === F, at0: own?.u0 ?? 0, ownerAt: own ? own.col.at - own.u0 : 0,
     });
   }

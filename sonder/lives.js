@@ -33,29 +33,42 @@ const pick = (list, v) => list[Math.min(list.length - 1, Math.floor(v * list.len
 const PAIR = new Set([8, 9, 11, 15, 16, 26]), CHILD = new Set([5, 10, 31]);
 const BANDS = { young: [23, 34], mid: [37, 58], old: [69, 86] };
 /** @param {import('./lives-text.js').Story} s @param {number} use @param {number} who */
-export const fits = (s, use, who) => (!s.use || s.use.includes(use)) && (!s.see || s.see.includes(who))
-  && (!PAIR.has(who) || s.home.includes('b')) && (!CHILD.has(who) || s.home.includes('c'));
+export const fits = (s, use, who) => (!s.use || s.use.includes(use)) && (!s.see || s.see.includes(who)) && holds(s, who);
+/** True when the household can have this figure. @param {import('./lives-text.js').Story} s @param {number} who */
+export const holds = (s, who) => (!PAIR.has(who) || s.home.includes('b')) && (!CHILD.has(who) || s.home.includes('c'));
 
 /**
  * @typedef {{ name: string, age: string, more: string }} Person
- * @typedef {{ id: number, f: number, col: number, names: string, people: Person[], lit: string, dark: string, story: number, windows: { face: any, col: number }[] }} Home
+ * @typedef {{ id: number, f: number, col: number, names: string, people: Person[], lit: string, dark: string, story: number, windows: { face: any, col: number, room: number }[] }} Home
  */
 
 /**
- * The household of every room of a tower.
+ * The household of every flat of a tower; its living room picks the story.
  * @param {{ slot: { cols: number }, faces: any[], plans: any, homes: { room: any, layout: any }[] }} tower
- * @returns {Map<number, Home>} By number: the floor times 1024, plus the column that owns the room.
+ * @returns {Map<number, Home>} By number: the floor times 1024, plus the column that owns the flat's main room.
  */
 export function households(tower) {
   const seed = tower.plans.seed ?? 0, used = STORIES.map(() => 0), homes = new Map();
-  const rooms = tower.homes.filter(h => h.room.use >= 1 && h.room.use <= 5).sort((a, b) => a.room.f - b.room.f || a.room.col - b.room.col);
-  for (const { room, layout } of rooms) {
-    const { f, col } = room, who = layout.who[0], h = k => hash(seed, f, col, k);
+  const rooms = tower.homes.filter(h => h.room.use >= 1 && h.room.use <= 5 && h.room.suite?.name !== 'lounge').sort((a, b) => a.room.f - b.room.f || a.room.col - b.room.col);
+  // Rooms of one flat share their suite; floors may share it too.
+  const flats = new Map(), homeOf = new Map();
+  for (const h of rooms) {
+    const { f, col, suite } = h.room, key = suite ?? h.room;
+    if (!flats.has(f)) flats.set(f, new Map());
+    const floor = flats.get(f);
+    floor.set(key, [...(floor.get(key) ?? []), h]);
+  }
+  for (const flat of [...flats.values()].flatMap(floor => [...floor.values()])) {
+    const main = flat.reduce((a, b) => b.room.use < a.room.use ? b : a);
+    const { room, layout } = main, { f, col } = room, who = layout.who[0], h = k => hash(seed, f, col, k);
     let fit = STORIES.map((s, i) => i).filter(i => fits(STORIES[i], room.use, who));
     // A story about the figure in the window comes first.
     const seen = fit.filter(i => STORIES[i].see);
     if (seen.length) fit = seen;
     if (!fit.length) continue;
+    // The figures in the other rooms belong to the same people.
+    const whole = fit.filter(i => flat.every(o => holds(STORIES[i], o.layout.who[0])));
+    if (whole.length) fit = whole;
     // The least told story goes next, so repeats lie far apart.
     const least = Math.min(...fit.map(i => used[i]));
     const i = fit.filter(j => used[j] === least).sort((a, b) => h(a + 100) - h(b + 100))[0], s = STORIES[i];
@@ -72,12 +85,13 @@ export function households(tower) {
     const named = Object.fromEntries([...s.home].map((p, k) => [`{${p}}`, taken[k]]));
     for (const p of people) p.more = p.more.replace(/\{[abc]\}/g, m => named[m]);
     const names = taken.length < 3 ? taken.join(' and ') : `${taken.slice(0, -1).join(', ')} and ${taken.at(-1)}`;
+    for (const o of flat) homeOf.set(f * 1024 + o.room.col, f * 1024 + col);
     homes.set(f * 1024 + col, { id: f * 1024 + col, f, col, names, people, lit: s.lit, dark: s.dark, story: i, windows: [] });
   }
-  // Every window of a room leads to its one home.
+  // Every window of a flat leads to its one home.
   for (const face of tower.faces) for (let f = 0; f < face.floors; f++) face.cols.forEach((_, c) => {
     const o = tower.plans[(f * tower.slot.cols + face.col0 + c) * 4 + 3];
-    if (o >= 0) homes.get(f * 1024 + o % 1024)?.windows.push({ face, col: face.col0 + c });
+    if (o >= 0) homes.get(homeOf.get(f * 1024 + o % 1024))?.windows.push({ face, col: face.col0 + c, room: o % 1024 });
   });
   return homes;
 }
@@ -122,23 +136,31 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
   // A press on a label is not a press on the window behind it.
   for (const n of ['pointerdown', 'pointerup', 'click']) root.addEventListener(n, e => e.stopPropagation());
 
-  const lit = (tower, h) => h.windows.some(w => !['dark', 'none'].includes(state(tower.slot, h.f, w.col)));
+  const lit = (tower, h) => h.windows.some(w => shone(tower, h, w));
   // A point of a face in the world: u in windows from its left, y in floors.
   const spot = (tower, y, face, u) => tower.group.localToWorld(V.copy(face.origin).addScaledVector(face.tangent, u * face.pitch).setY(face.origin.y + y * face.floorH));
-  /** Where a home stands in the picture, through the face that shows it best; null when none does. */
-  const place = (tower, h, { camera, W, H }) => {
-    let best = null, most = 0.28, last = null;
-    for (const { face } of h.windows) {
-      if (face === last) continue;
-      last = face;
-      N.copy(face.normal).transformDirection(tower.group.matrixWorld);
-      tower.group.localToWorld(V.copy(face.origin));
-      const d = N.dot(E.subVectors(camera.position, V).normalize());
-      if (d > most) { most = d; best = face; }
+  const shone = (tower, h, w) => !['dark', 'none'].includes(state(tower.slot, h.f, w.col));
+  /**
+   * Where a home stands in the picture, through the face and room that show it best; null when none does.
+   * A lit room goes first. `only` asks for one room of the flat.
+   */
+  const place = (tower, h, { camera, W, H }, only = -1) => {
+    let best = null, at = -1, most = 0, top = 0, last = null, d = 0;
+    for (const w of h.windows) {
+      if (only >= 0 && w.room !== only) continue;
+      const { face } = w;
+      if (face !== last) {
+        last = face;
+        N.copy(face.normal).transformDirection(tower.group.matrixWorld);
+        tower.group.localToWorld(V.copy(face.origin));
+        d = N.dot(E.subVectors(camera.position, V).normalize());
+      }
+      const s = d + (shone(tower, h, w) ? 2 : 0);
+      if (d > 0.28 && s > top + 0.001) { top = s; most = d; best = face; at = w.room; }
     }
     if (!best) return null;
     // A lone face holds one window, so a room's front is every lone face on that side.
-    const own = h.windows.filter(w => (w.face === best || best.lone && w.face.lone && w.face.rotY === best.rotY) && state(tower.slot, h.f, w.col) !== 'none');
+    const own = h.windows.filter(w => w.room === at && (w.face === best || best.lone && w.face.lone && w.face.rotY === best.rotY) && state(tower.slot, h.f, w.col) !== 'none');
     if (!own.length) return null;
     const dot = (face, u, y) => {
       spot(tower, h.f + y, face, u).project(camera);
@@ -147,7 +169,7 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
     const ends = own.flatMap(w => [0.1, 0.9].map(u => dot(w.face, w.col - w.face.col0 + u, 0.5))).sort((a, b) => a[0] - b[0]), a = ends[0], b = ends[ends.length - 1];
     if (ends.some(q => q[2] > 1)) return null;
     const mid = own[own.length >> 1], u = mid.col - mid.face.col0 + 0.5, m = dot(mid.face, u, 0.5);
-    return { x0: a[0], x1: b[0], y: (a[1] + b[1]) / 2, half: Math.abs(dot(best, 0, 0)[1] - dot(best, 0, 1)[1]) / 2, mx: m[0], my: m[1], face: mid.face, d: most, u, f: h.f };
+    return { x0: a[0], x1: b[0], y: (a[1] + b[1]) / 2, half: Math.abs(dot(best, 0, 0)[1] - dot(best, 0, 1)[1]) / 2, mx: m[0], my: m[1], face: mid.face, d: most, u, f: h.f, room: at };
   };
   // True when no other face of the tower stands before this one.
   // It tests the flat faces only: a ray at the whole city costs 14 ms.
@@ -227,7 +249,7 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
     came = true;
     go({ yaw: Math.atan2(N.x, N.z) * 180 / Math.PI, x: V.x, y: V.y, z: V.z });
   };
-  const shines = (tower, h) => lit(tower, h) && h.windows.some(w => bare(tower.slot, h.f, w.col));
+  const shines = (tower, h) => h.windows.some(w => shone(tower, h, w) && bare(tower.slot, h.f, w.col));
   const most = f => MOST[mode][f.W < 640 ? 0 : f.W < 1100 ? 1 : 2];
   // Adds one label; false when the picture has no place for another.
   const add = (tower, homes, f, e) => {
@@ -243,7 +265,7 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
     if (mode === 'near') for (const c of some) if (!shines(tower, c.h)) c.s -= f.H * 2;
     some = some.sort((a, b) => b.s - a.s).slice(0, 10);
     // The lit windows in the picture: no caption covers one.
-    const glow = mode === 'far' ? [] : [...homes.values()].filter(h => lit(tower, h)).map(h => ({ h, p: place(tower, h, f) })).filter(c => c.p && seen(c.p, f)).map(c => ({ h: c.h, b: glassOf(c.p) }));
+    const glow = mode === 'far' ? [] : [...homes.values()].flatMap(h => [...new Set(h.windows.filter(w => shone(tower, h, w)).map(w => w.room))].map(room => ({ h, p: place(tower, h, f, room) }))).filter(c => c.p && seen(c.p, f)).map(c => ({ h: c.h, room: c.p.room, b: glassOf(c.p) }));
     for (const { h, p } of some) {
       const side = mode === 'far' ? sideOf(p, e) : 1;
       if (mode === 'far' && !room(side, f)) continue;
@@ -257,7 +279,7 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
       const l = { home: h, at: p, node, line, lit: true, w: 0, h: 0, side, how: 'under', rx: 0, ry: 0, fresh: true, born: t, gone: 0, box: null };
       write(l, lit(tower, h));
       if (mode !== 'far') {
-        const others = [...live.map(o => o.box), ...(C.home && C.box ? [C.box] : [])], clear = glow.filter(g => g.h !== h).map(g => g.b);
+        const others = [...live.map(o => o.box), ...(C.home && C.box ? [C.box] : [])], clear = glow.filter(g => g.h !== h || g.room !== p.room).map(g => g.b);
         // A full house leaves no dark wall: then a caption may stand on a lit window.
         if (!(settle(l, f, [...others, ...clear]) || settle(l, f, others)) || !live.every(o => apart(o.box, glassOf(p)))) { item.remove(); if (!l.lit) told.add(h.id); continue; }
       }
@@ -292,7 +314,7 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
   };
 
   /* ---------- the card: the home in the middle of the picture ---------- */
-  const C = { home: /** @type {Home | null} */ (null), want: /** @type {Home | null} */ (null), box: /** @type {any} */ (null), since: 0, off: -9, look: -9, lit: false, side: -1, w: 0, h: 0 };
+  const C = { home: /** @type {Home | null} */ (null), want: /** @type {Home | null} */ (null), box: /** @type {any} */ (null), room: -1, since: 0, off: -9, look: -9, lit: false, side: -1, w: 0, h: 0 };
   const back = /** @type {HTMLButtonElement} */ (el('button', 'lives-back tx-label', 'Whole tower'));
   back.type = 'button';
   back.addEventListener('click', () => { came = false; stage.focus({ preventScroll: true }); go(null); });
@@ -312,16 +334,16 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
     if (t >= C.look || !C.want) {
       C.look = t + 0.2;
       // The home nearest the middle; the one on show wins a close call.
-      let best = null, near = f.H * 0.2;
-      for (const h of homes.values()) {
-        const p = place(tower, h, f);
+      let best = null, room = -1, near = f.H * 0.2;
+      for (const h of homes.values()) for (const own of new Set(h.windows.map(w => w.room))) {
+        const p = place(tower, h, f, own);
         if (!p) continue;
-        const d = Math.hypot(Math.max(p.x0 - f.W / 2, 0, f.W / 2 - p.x1), Math.max(Math.abs(p.y - f.H / 2) - p.half, 0)) - (h === C.home ? p.half * 0.5 : 0);
-        if (d < near) { near = d; best = h; }
+        const d = Math.hypot(Math.max(p.x0 - f.W / 2, 0, f.W / 2 - p.x1), Math.max(Math.abs(p.y - f.H / 2) - p.half, 0)) - (h === C.home && own === C.room ? p.half * 0.5 : 0);
+        if (d < near) { near = d; best = h; room = own; }
       }
-      if (best !== C.want) { if (C.home) cardOff(); C.want = best; C.since = t; }
+      if (best !== C.want || room !== C.room) { if (C.home) cardOff(); C.want = best; C.room = room; C.since = t; }
     }
-    const h = C.want, at = h && place(tower, h, f);
+    const h = C.want, at = h && place(tower, h, f, C.room);
     if (!h || !at) { cardOff(); return; }
     if (!C.home && (reduced() || (t - C.since > SETTLE && t - C.off > FADE * 0.6))) {
       C.home = h;
@@ -381,7 +403,7 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
       const now = labels.filter(l => !l.gone || t - l.gone < FADE);
       for (const l of labels) if (!now.includes(l)) drop(l);
       labels = now;
-      for (const l of labels) { const p = place(tower, l.home, f); if (p) l.at = p; if (!p || quiet || !seen(l.at, f) || l.home === C.home) retire(l); }
+      for (const l of labels) { const p = place(tower, l.home, f); if (p) { if (p.room !== l.at.room) { l.rx += l.at.mx - p.mx; l.ry += l.at.my - p.my; } l.at = p; } if (!p || quiet || !seen(l.at, f) || l.home === C.home) retire(l); }
       if (mode === 'far') {
         for (const l of labels) if (!l.gone) l.side = sideOf(l.at, e);
         column(-1, e, f);

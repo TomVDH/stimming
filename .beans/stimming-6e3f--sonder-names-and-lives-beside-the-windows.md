@@ -34,4 +34,4 @@ After the first commit: labels no longer cast rays at the whole city (14 ms each
 
 On the main tower (bc1b7af26): a room's front is every lone face on its side, so one label spans the whole room. Checked in the Browser pane with the model, all four sides far and near, two sides close; the longest step was 13 ms.
 
-- [ ] One household per flat: `planRooms` in shared/megacity/vancouver.js does not put the flat on a home. It needs `suite: rooms[j].suite` in `homes.push` (shared, Tom's yes); then `households` groups by floor and flat.
+- [x] One household per flat (stimming-y5mx)

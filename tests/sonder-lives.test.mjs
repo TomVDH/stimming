@@ -22,27 +22,36 @@ test('a home keeps its people and its story', () => {
   }
 });
 
-test('every window of a room leads to one home, from each side', () => {
+test('every window of a flat leads to one home, from each side', () => {
   for (const kind of Object.keys(VAN_TOWERS)) {
     const t = towerOf(kind, 23), homes = households(t);
     let sides = 0;
     for (const h of homes.values()) {
       assert.ok(h.windows.length, `${kind} ${h.id} has no window`);
-      for (const w of h.windows) assert.equal(t.plans[(h.f * t.slot.cols + w.col) * 4 + 3] % 1024, h.col);
+      for (const w of h.windows) assert.equal(t.plans[(h.f * t.slot.cols + w.col) * 4 + 3] % 1024, w.room);
       if (new Set(h.windows.map(w => w.face)).size > 1) sides++;
     }
     assert.ok(sides, `${kind} has no corner home`);
   }
 });
 
-test('a story fits its room and the figure in it', () => {
+test('a flat has one household, and its story fits the main room', () => {
   for (const kind of Object.keys(VAN_TOWERS)) {
-    const t = towerOf(kind, 37), homes = households(t);
+    const t = towerOf(kind, 37), homes = households(t), by = new Map(), flats = new Map();
+    for (const h of homes.values()) for (const w of h.windows) by.set(h.f * 1024 + w.room, h);
+    let shared = 0;
     for (const { room, layout } of t.homes) {
-      const h = homes.get(room.f * 1024 + room.col);
-      if (h) assert.ok(fits(STORIES[h.story], room.use, layout.who[0]));
-      else assert.ok(room.use > 5 || room.use < 1, `${kind}: nobody lives in a room of use ${room.use}, figure ${layout.who[0]}`);
+      const h = by.get(room.f * 1024 + room.col);
+      assert.ok(room.suite, `${kind}: a room has no flat`);
+      if (!h) { assert.ok(room.use > 5 || room.use < 1, `${kind}: nobody lives in a room of use ${room.use}`); continue; }
+      if (h.col === room.col) assert.ok(fits(STORIES[h.story], room.use, layout.who[0]));
+      const floor = flats.get(room.f) ?? flats.set(room.f, new Map()).get(room.f);
+      if (floor.has(room.suite)) { assert.equal(floor.get(room.suite), h); shared++; }
+      floor.set(room.suite, h);
     }
+    assert.ok(shared, `${kind} has no flat with two rooms`);
+    // Two flats of a floor never share their people.
+    for (const floor of flats.values()) assert.equal(new Set(floor.values()).size, floor.size);
   }
 });
 
