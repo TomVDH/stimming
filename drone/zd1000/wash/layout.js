@@ -108,6 +108,23 @@ export function aimDir(o, p, cone) {
   return [dx * s, dy * s, -Math.cos(a)];
 }
 
+// The jet's aim is heavy: a spring a little under critical, with a speed cap.
+const HEAVY = { omega: 5.5, zeta: 0.72, cap: 14 };
+
+/**
+ * One step of the jet's aim spring toward a wall point, in place.
+ * @param {{ x: number, y: number, vx: number, vy: number }} s
+ * @param {number[]} goal
+ */
+export function heavyStep(s, goal, dt) {
+  const { omega: w, zeta: z, cap } = HEAVY;
+  s.vx += (w * w * (goal[0] - s.x) - 2 * z * w * s.vx) * dt;
+  s.vy += (w * w * (goal[1] - s.y) - 2 * z * w * s.vy) * dt;
+  const v = Math.hypot(s.vx, s.vy);
+  if (v > cap) { s.vx *= cap / v; s.vy *= cap / v; }
+  s.x += s.vx * dt; s.y += s.vy * dt;
+}
+
 /** A frame centre that moves only when the point strays past half from it. */
 export function deadZone(frame, p, half) {
   return p > frame + half ? p - half : p < frame - half ? p + half : frame;

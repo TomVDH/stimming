@@ -10,7 +10,7 @@ import { skyAt } from '../../../shared/sky.js';
 import { skyNode } from './sky.js';
 import { airframe } from '../../airframe.js';
 import { createRotorSound } from '../../sound.js';
-import { WALL, SIDE, rayToWall, dragToWall, aimDir, deadZone } from './layout.js';
+import { WALL, SIDE, rayToWall, dragToWall, aimDir, deadZone, heavyStep } from './layout.js';
 import { footprint, fanAngle, easeAngle, substeps } from './fan.js';
 import { createInput } from './input.js';
 import { createPilot } from './pilot.js';
@@ -223,7 +223,9 @@ const NOZZLE = { dy: -0.3, dz: -0.45 };
 function place() {
   rig.position.set(pose.x, pose.y, pose.z);
   // Roll banks into side moves; pitch nods on climbs.
-  rig.rotation.set(pose.pitch, 0, pose.roll);
+  // The jet's swing pushes back: the craft leans a little against it.
+  const kick = spraying ? 1 : 0;
+  rig.rotation.set(pose.pitch - jetAim.vy * 0.006 * kick, 0, pose.roll + jetAim.vx * 0.009 * kick);
 }
 
 function look(dt, t) {
@@ -280,7 +282,7 @@ const lanceDir = new Vector3(0, 0, -1), lanceTo = new Vector3(), lanceAt = new V
 function aimLance(dt) {
   const d = spraying ? dir : hoverDir;
   lanceTo.set(d[0], d[1], d[2]);
-  lanceDir.lerp(lanceTo, 1 - Math.exp(-14 * dt)).normalize();
+  lanceDir.lerp(lanceTo, 1 - Math.exp(-(spraying ? 40 : 10) * dt)).normalize();
   lance.getWorldPosition(lanceAt);
   lance.lookAt(lanceAt.add(lanceDir));
 }
@@ -297,6 +299,9 @@ const CONE = 0.6;
 // The wall point the jet aims at this frame, or null for straight ahead.
 let target = null, hoverAt = null;
 const dir = [0, 0, -1], hoverDir = [0, 0, -1];
+// The jet's aim on the wall: heavy, it trails the pointer and swings past a little.
+const jetAim = { x: WALL.w / 2, y: WALL.h / 2, vx: 0, vy: 0 };
+const jetGoal = [0, 0];
 // The jet's hit last frame, for the fan's line across its travel.
 const prevHit = [NaN, NaN];
 
@@ -305,7 +310,12 @@ function spray(dt, on) {
   if (on && !spraying) { pilot.kick(); if (touch) navigator.vibrate?.(8); }
   spraying = on;
   nozzle[0] = pose.x; nozzle[1] = pose.y + NOZZLE.dy; nozzle[2] = pose.z + NOZZLE.dz;
-  const d = target ? aimDir(nozzle, target, CONE) : ahead;
+  // With no pointer, the aim swings back to straight ahead.
+  jetGoal[0] = target ? target[0] : nozzle[0];
+  jetGoal[1] = target ? target[1] : nozzle[1];
+  heavyStep(jetAim, jetGoal, dt);
+  jetGoal[0] = jetAim.x; jetGoal[1] = jetAim.y;
+  const d = aimDir(nozzle, jetGoal, CONE);
   dir[0] = d[0]; dir[1] = d[1]; dir[2] = d[2];
   const hit = on ? rayToWall(nozzle, dir) : null;
   FU.jetOn.value = hit ? 1 : 0;

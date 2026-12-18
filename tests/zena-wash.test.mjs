@@ -432,3 +432,22 @@ test('deadZone keeps the frame still until the drone nears its edge', () => {
   assert.equal(deadZone(5, 8, 2), 6);
   assert.equal(deadZone(5, 1, 2), 3);
 });
+
+import { heavyStep } from '../drone/zd1000/wash/layout.js';
+
+test('heavyStep lags a jump, overshoots a little, then settles on the goal', () => {
+  const s = { x: 0, y: 0, vx: 0, vy: 0 };
+  heavyStep(s, [2, 0], 1 / 60);
+  assert.ok(s.x < 0.1, 'it lags at the start');
+  let peak = 0;
+  for (let i = 0; i < 240; i++) { heavyStep(s, [2, 0], 1 / 60); peak = Math.max(peak, s.x); }
+  assert.ok(peak > 2.02 && peak < 2.3, `overshoot ${peak.toFixed(3)}`);
+  assert.ok(near(s.x, 2, 0.01) && near(s.y, 0, 1e-9));
+});
+
+test('heavyStep caps the swing speed', () => {
+  const s = { x: 0, y: 0, vx: 0, vy: 0 };
+  let top = 0;
+  for (let i = 0; i < 120; i++) { heavyStep(s, [100, 0], 1 / 60); top = Math.max(top, Math.hypot(s.vx, s.vy)); }
+  assert.ok(top <= 14 + 1e-9, `top ${top}`);
+});
