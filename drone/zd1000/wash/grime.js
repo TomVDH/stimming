@@ -48,7 +48,7 @@ ${INIT}
 void main() { gl_FragColor = vec4(initLo(vUv * uWall), 0.0, 0.0, 1.0); }`;
 
 // A new patch: the old patch where they overlap, else the full map with fresh grain.
-// Untouched dirt keeps its grain: the fine start scaled by the full map's ratio to the coarse start.
+// The full map gains the fine grain; silt in it survives.
 const FILL_FS = /* glsl */`varying vec2 vUv;
 uniform sampler2D uOldHi, uFull;
 uniform vec4 uOld;
@@ -64,8 +64,7 @@ void main() {
   }
   vec2 p = w * uWall;
   vec4 f = texture2D(uFull, clamp(w, 0.0, 1.0));
-  float k = clamp(f.r / max(initLo(p), 0.05), 0.0, 1.2);
-  gl_FragColor = vec4(initHi(p) * k, f.g, f.b, 1.0);
+  gl_FragColor = vec4(clamp(f.r + initHi(p) - initLo(p), 0.0, 1.0), f.g, f.b, 1.0);
 }`;
 
 // The full map under the patch takes the patch's mean.

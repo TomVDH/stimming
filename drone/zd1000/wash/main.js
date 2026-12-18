@@ -151,7 +151,6 @@ function makeWater() {
   water = createWater(renderer, { size, patchSize, dirt: grime.texture, dirtHi: grime.hi, still: reduced() });
   FU.uWater.value = water.texture;
   FU.uWaterHi.value = water.hi;
-  FU.uTxW.value.set(1 / patchSize, 1 / patchSize);
   if (patchSet) water.setPatch(patch);
 }
 let patchSet = false;

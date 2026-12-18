@@ -2,7 +2,7 @@
 // The material reads a dirt map: R is film, 0 clean and 1 dirty.
 import {
   Group, Mesh, PlaneGeometry, BoxGeometry, MeshPhysicalMaterial, MeshStandardMaterial,
-  CanvasTexture, DataTexture, SRGBColorSpace, NoColorSpace, Vector2, Vector4
+  CanvasTexture, DataTexture, SRGBColorSpace, NoColorSpace, Vector4
 } from 'three';
 import { WALL, partAt } from './layout.js';
 
@@ -90,19 +90,17 @@ export function createFacade(renderer) {
   // The detail patch in wall UV; empty until main points it.
   U.uPatch = { value: new Vector4(2, 2, 3, 3) };
   U.uPatchM = { value: 10 };
-  U.uTxW = { value: new Vector2(1 / 1024, 1 / 1024) };
   U.uTime = { value: 0 };
   U.uStill = { value: 0 };
   // The jet's line on the wall, in metres: a, b; and how strong it is.
   U.uJ = { value: new Vector4() };
   U.uJetOn = { value: 0 };
   material.onBeforeCompile = sh => {
-    for (const k of ['uDirt', 'uWater', 'uDirtHi', 'uWaterHi', 'uPatch', 'uPatchM', 'uTxW', 'uTime', 'uStill', 'uJ', 'uJetOn']) sh.uniforms[k] = U[k];
+    for (const k of ['uDirt', 'uWater', 'uDirtHi', 'uWaterHi', 'uPatch', 'uPatchM', 'uTime', 'uStill', 'uJ', 'uJetOn']) sh.uniforms[k] = U[k];
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform sampler2D uDirt, uWater, uDirtHi, uWaterHi;
         uniform vec4 uPatch, uJ;
-        uniform vec2 uTxW;
         uniform float uPatchM, uTime, uStill, uJetOn;
         const vec2 WALLM = vec2(${WALL.w.toFixed(2)}, ${WALL.h.toFixed(2)});
         const vec3 MUD = vec3(0.10, 0.072, 0.040);
@@ -132,13 +130,13 @@ export function createFacade(renderer) {
       .replace('#include <map_fragment>', `
         float ztt = uTime * (1.0 - uStill);
         vec2 zuv = vMapUv, zp = zuv * WALLM;
-        // One fine water texel, in wall UV.
-        vec2 zox = vec2(uTxW.x * uPatchM / WALLM.x, 0.0), zoy = vec2(0.0, uTxW.y * uPatchM / WALLM.y);
+        // The slope step is 1 cm at every quality, as the washer's texel.
+        vec2 zox = vec2(0.01 / WALLM.x, 0.0), zoy = vec2(0.0, 0.01 / WALLM.y);
         vec4 zw = wat(zuv);
         float zwx = wat(zuv + zox).r - wat(zuv - zox).r, zwy = wat(zuv + zoy).r - wat(zuv - zoy).r;
         wfilm = smoothstep(0.03, 0.25, zw.r);
         // Flowing water bends the wall seen through it.
-        vec2 zruv = zuv - vec2(zwx, zwy) * 0.006 * wfilm / WALLM;
+        vec2 zruv = zuv - vec2(zwx, zwy) * 0.025 * wfilm / WALLM;
         vec4 sampledDiffuseColor = texture2D(map, zruv);
         diffuseColor *= sampledDiffuseColor;
         onGlass = texture2D(roughnessMap, vRoughnessMapUv).r;
@@ -164,7 +162,9 @@ export function createFacade(renderer) {
         // Silt streaks stretch along the flow; still water flows down the wall.
         vec2 zfd = vec2(zwx, zwy);
         float zfl2 = dot(zfd, zfd);
-        vec2 zax = zfl2 > 1e-8 ? zfd * inversesqrt(zfl2) : vec2(0.0, 1.0);
+        vec2 zax = zfl2 > 1e-8 ? zfd * inversesqrt(zfl2) : vec2(1.0, 0.0);
+        // The slope flips across a rivulet; one sign keeps the silt moving down.
+        if (zax.x < 0.0) zax = -zax;
         vec2 zsq = vec2(dot(zp, zax), dot(zp, vec2(-zax.y, zax.x)));
         float zsilt = wn(vec2(zsq.x * 90.0, zsq.y * 14.0) + ztt * vec2(0.0, 0.6));
         float zswirl = 0.75 + 0.5 * mix(wn(zp * 30.0 + ztt * 0.3), zsilt, smoothstep(0.0, 0.002, sqrt(zfl2)));

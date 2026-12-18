@@ -1,11 +1,12 @@
 // The detail patch: a square of wall round the drone with fine maps.
-// It moves only when the drone strays from its centre, snapped to full-map texels.
+// It moves only when the drone strays from its centre.
+// A move is whole texels of every patch map, 512 to 2048: no resampling blur.
 import { WALL } from './layout.js';
 
 /**
  * @param {{ size?: number, recentre?: number, snap?: number }} [o] metres
  */
-export function createPatch({ size = 10, recentre = 2, snap = WALL.w / 2048 } = {}) {
+export function createPatch({ size = 10, recentre = 2, snap = size / 512 } = {}) {
   let cx = NaN, cy = NaN;
   const p = {
     x0: 0, y0: 0, size,

@@ -135,14 +135,18 @@ void main() {
 const RIV_VS = /* glsl */`attribute vec2 aVM;
 uniform vec4 uView;
 uniform float uPx;
-varying vec2 vVM;
+varying vec2 vVM, vP;
 void main() {
+  vP = position.xy;
   gl_Position = vec4((position.xy - uView.xy) / uView.zw * 2.0 - 1.0, 0.0, 1.0);
   gl_PointSize = max(2.0, (0.02 + 0.02 * aVM.x) * uPx);
   vVM = aVM;
 }`;
-const RIV_FS = /* glsl */`varying vec2 vVM; uniform float uAmt;
+const RIV_FS = /* glsl */`varying vec2 vVM, vP; uniform float uAmt;
+// The full map skips heads inside the patch: x0, y0, x1, y1 in metres.
+uniform vec4 uSkip;
 void main() {
+  if (vP.x > uSkip.x && vP.y > uSkip.y && vP.x < uSkip.z && vP.y < uSkip.w) discard;
   vec2 q = gl_PointCoord * 2.0 - 1.0;
   float a = max(0.0, 1.0 - dot(q, q)) * uAmt * (0.5 + 0.5 * vVM.x);
   gl_FragColor = vec4(a, a * vVM.y, 0.0, 0.0);
@@ -183,7 +187,7 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
   rGeo.setAttribute('aVM', rVM);
   const rMat = new ShaderMaterial({
     vertexShader: RIV_VS, fragmentShader: RIV_FS,
-    uniforms: { uView: { value: new Vector4() }, uPx: { value: 1 }, uAmt: { value: 0 } },
+    uniforms: { uView: { value: new Vector4() }, uPx: { value: 1 }, uAmt: { value: 0 }, uSkip: { value: new Vector4(1, 1, 0, 0) } },
     depthTest: false, depthWrite: false, transparent: true,
     blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor
   });
@@ -192,8 +196,10 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
   const rScene = new Scene();
   rScene.add(rPts);
   const rCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const pour = (target, x0, y0, w, h, px) => {
+  const pour = (target, x0, y0, w, h, px, skip) => {
     rMat.uniforms.uView.value.set(x0, y0, w, h);
+    if (skip) rMat.uniforms.uSkip.value.set(hiOrigin.x, hiOrigin.y, hiOrigin.x + hiSpan.x, hiOrigin.y + hiSpan.y);
+    else rMat.uniforms.uSkip.value.set(1, 1, 0, 0);
     rMat.uniforms.uPx.value = px;
     P.add(rScene, rCam, target);
   };
@@ -252,9 +258,9 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
       rPos.needsUpdate = rVM.needsUpdate = true;
       rGeo.setDrawRange(0, k);
       rMat.uniforms.uAmt.value = dt * 20;
-      // Heads pour into both maps; inside the patch, write-back keeps the fine one.
-      pour(hi, hiOrigin.x, hiOrigin.y, hiSpan.x, hiSpan.y, patchSize / hiSpan.x);
-      pour(lo, 0, 0, WALL.w, WALL.h, size / WALL.w);
+      // Each head pours into one map: the patch inside it, the full map outside.
+      pour(hi, hiOrigin.x, hiOrigin.y, hiSpan.x, hiSpan.y, patchSize / hiSpan.x, false);
+      pour(lo, 0, 0, WALL.w, WALL.h, size / WALL.w, true);
     },
     clear,
     dispose() {

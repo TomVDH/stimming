@@ -228,6 +228,9 @@ test('patch recentres with hysteresis and snaps to texels', () => {
   assert.equal(p.follow(15, 15), true);
   assert.equal(p.follow(16, 15), false);
   assert.equal(p.follow(17.5, 15), true);
-  const k = p.x0 / (WALL.w / 2048);
-  assert.ok(Math.abs(k - Math.round(k)) < 1e-9, String(k));
+  // A move is whole texels of every patch map, 512 to 2048: no resampling blur.
+  for (const n of [512, 1024, 2048]) {
+    const k = p.x0 / (p.size / n);
+    assert.ok(Math.abs(k - Math.round(k)) < 1e-9, `${n}: ${k}`);
+  }
 });
