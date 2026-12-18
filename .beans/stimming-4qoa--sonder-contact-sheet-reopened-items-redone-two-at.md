@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T23:30:13Z
-updated_at: 2026-12-18T08:46:00Z
+updated_at: 2026-12-18T09:13:25Z
 parent: stimming-msj1
 ---
 
@@ -57,3 +57,5 @@ Cold shader on the busy machine: 31.3 s before the plants, 32.5 s with them (one
 - [ ] TV frames; desktops and computers; office desks; office ceilings and lights
 
 - [x] Rare finds, second pair: a plasma globe a metre across, and the Soupe Nocturne pot over coals. A set can now name a turned shape's kind, so one group holds four toys
+
+- [x] Rare finds, third pair: a snow globe a metre tall, and a tulip glass of golden beer

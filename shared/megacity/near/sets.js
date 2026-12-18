@@ -166,6 +166,10 @@ for (const [id, set] of /** @type {[string, number[][]][]} */ ([
   ['plasma', [eggBox('egg one', 0, 0, 0, 0)]],
   // The Soupe Nocturne pot over its coals, with its ladle.
   ['cauldron', [eggBox('egg one', 1, 0, 0, 0)]],
+  // A snow globe a metre tall: a fir, a snowman, flakes in the air.
+  ['snow', [eggBox('egg one', 2, 0, 0, 0)]],
+  // A tulip glass of golden beer under a tall head.
+  ['beer', [eggBox('egg one', 3, 0, 0, 0)]],
 ])) { EGGS[id] = SETS.length; FINDS.push(SETS.length); SETS.push(set); }
 /** The first row of the things by the glass: `sill.js`. */
 export const SILL_ROW = SETS.length;

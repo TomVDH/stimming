@@ -12,7 +12,7 @@ export const KINDS = 4;
 
 // What a part is made of. `rmTurned` holds the colours.
 const GLAZE = 1, RIBBED = 2, CLAY = 3, BRASS = 4, IRON = 5, SHADE = 6, BOTTLE = 7, LABEL = 8, FOIL = 9, GLASS = 10, CORE = 10.4, WINE = 11, GOLD = 12, WAX = 13, FLAME = 14, WOOD = 15,
-  ORANGE = 16, LEMON = 17, APPLE = 18, GREEN = 19, STEM = 20, PETAL = 21, BUTTON = 22, PAMPAS = 23, LAVA = 24, STEEL = 25, PAPER = 26, FUR = 27, MOON = 28, SALT = 29, GLOBE = 30, SAND = 31, MEAT = 32, CHICKEN = 33, PLASMA = 34, BROTH = 35, COAL = 36;
+  ORANGE = 16, LEMON = 17, APPLE = 18, GREEN = 19, STEM = 20, PETAL = 21, BUTTON = 22, PAMPAS = 23, LAVA = 24, STEEL = 25, PAPER = 26, FUR = 27, MOON = 28, SALT = 29, GLOBE = 30, SAND = 31, MEAT = 32, CHICKEN = 33, PLASMA = 34, BROTH = 35, COAL = 36, BEER = 37, FOAM = 38;
 
 /**
  * A part: an outline piece from [r0, y0] to [r1, y1] with a normal angle at each end, or a stick from a to b.
@@ -72,6 +72,12 @@ const PLASMA_GLOBE = [...spin(IRON, [[0.3, 0], [0.32, 0.05], [0.22, 0.2], [0.12,
 const CAULDRON = [...round(3, (c, s) => stick(IRON, 0.03, [c * 0.3, 0.03, s * 0.3], [c * 0.26, 0.32, s * 0.26]), 0.5), ...spin(IRON, [[0.15, 0.25], [0.36, 0.36], [0.44, 0.6], [0.4, 0.82], [0.43, 0.86]]), ...spin(BROTH, [[0, 0.78], [0.4, 0.78]]),
   ...round(5, (c, s) => stick(COAL, 0.06, [c * 0.18, 0.06, s * 0.18])), ...round(3, (c, s) => stick(FLAME, 0.025, [c * 0.12, 0.1, s * 0.12], [c * 0.06, 0.24, s * 0.06]), 1.3),
   stick(WOOD, 0.014, [0.1, 0.8, -0.2], [0.3, 1.12, -0.38]), stick(ORANGE, 0.03, [-0.12, 0.79, 0.1], [-0.02, 0.8, 0.16]), stick(PAPER, 0.05, [0.15, 0.79, 0.12])];
+const SNOW_GLOBE = [...spin(WOOD, [[0.4, 0], [0.42, 0.16], [0.34, 0.26], [0, 0.26]]), ...spin(FOAM, [[0.3, 0.26], [0.18, 0.34], [0, 0.36]]), stick(WOOD, 0.02, [-0.06, 0.34, 0], [-0.06, 0.42, 0]),
+  stick(STEM, 0.1, [-0.06, 0.4, 0], [-0.06, 0.58, 0]), stick(STEM, 0.075, [-0.06, 0.52, 0], [-0.06, 0.68, 0]), stick(STEM, 0.05, [-0.06, 0.63, 0], [-0.06, 0.8, 0]),
+  stick(FOAM, 0.075, [0.16, 0.42, 0.06]), stick(FOAM, 0.055, [0.16, 0.52, 0.06]), stick(FOAM, 0.038, [0.16, 0.6, 0.06]), stick(ORANGE, 0.008, [0.16, 0.6, 0.095], [0.16, 0.6, 0.13]),
+  ...[[0.1, 0.85, -0.1], [-0.2, 0.7, 0.12], [0.22, 0.78, 0.15], [-0.05, 0.92, 0.2], [-0.24, 0.56, -0.1]].map(p => stick(FOAM, 0.012, p)), stick(GLASS, 0.4, [0, 0.66, 0])];
+const BEER_GLASS = [...spin(CORE, [[0.2, 0], [0.2, 0.015], [0.03, 0.04]]), stick(CORE, 0.025, [0, 0.04, 0], [0, 0.22, 0]), ...spin(BEER, [[0.03, 0.22], [0.2, 0.3], [0.27, 0.5], [0.24, 0.72], [0.2, 0.86]]),
+  ...spin(FOAM, [[0.2, 0.86], [0.215, 0.95], [0.25, 1.04], [0.2, 1.1], [0, 1.14]]), ...spin(GLASS, [[0.04, 0.21], [0.215, 0.29], [0.285, 0.5], [0.255, 0.72], [0.215, 0.9], [0.26, 1.05]])];
 /** A taper candle with its wick and flame, from y up to the top. @param {number} r @param {number} y @param {number} top */
 const candle = (r, y, top) => [...spin(WAX, [[r, y], [r * 0.9, top - 0.036], [0, top - 0.038]]), stick(FLAME, 0.0052, [0, top - 0.024, 0], [0, top - 0.012, 0])];
 
@@ -302,8 +308,8 @@ export const TURNED = [
   // 30: a toy of the site as a rare find. A döner spit before its heater: beef, chicken, half carved, a tall one.
   { name: 'doner', R: 0.48, H: 1.95, kinds: [doner(MEAT, 1, 1.5), doner(CHICKEN, 1.05, 1.42), doner(MEAT, 0.62, 1.5), doner(MEAT, 0.9, 1.68)] },
   // 31: four toys of the site, one a kind. A set names its kind; see `eggBox`.
-  // A plasma globe a metre across; the Soupe Nocturne pot over its coals.
-  { name: 'egg one', R: 0.5, H: 1.2, kinds: [PLASMA_GLOBE, CAULDRON, PLASMA_GLOBE, CAULDRON] },
+  // A plasma globe a metre across; the Soupe Nocturne pot over its coals; a snow globe; a tulip glass of golden beer.
+  { name: 'egg one', R: 0.5, H: 1.2, kinds: [PLASMA_GLOBE, CAULDRON, SNOW_GLOBE, BEER_GLASS] },
 ];
 
 /** A group's material number. @param {string} name */
@@ -537,11 +543,16 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, ivec2 tb, float seed) {
     col = mix(vec3(0.42, 0.2, 0.05), vec3(0.62, 0.4, 0.12), sw);
     glow = vec3(0.5, 0.24, 0.06) * 0.2;
     gloss = 0.9;
-  } else {
+  } else if (m < 36.5) {
     // Coals: black lumps with a slow red heart.
     col = vec3(0.03);
     glow = vec3(1.0, 0.28, 0.04) * (0.25 + 1.3 * rmNoise(hq.xz * 40.0 + hq.y * 23.0 + uRoomT * 0.3));
-  }
+  } else if (m < 37.5) {
+    // Golden beer: the light comes through it, and bubbles rise in lines.
+    col = vec3(0.6, 0.4, 0.06) + 0.3 * fine * step(0.9, rmNoise(vec2(an * 16.0, hq.y * 46.0 - uRoomT * 1.6)));
+    glow = vec3(0.6, 0.36, 0.04) * 0.4 * (0.4 + 0.6 * abs(dot(nn, d)));
+    gloss = 0.8;
+  } else col = vec3(0.74, 0.72, 0.66) * (0.8 + 0.28 * rmNoise(hq.xy * 60.0 + hq.z * 45.0));
   // The inside of a bowl or a cup is in its own shade.
   if (own.w > 0.5 && m < 5.5) col *= 0.6 + 0.4 * smoothstep(0.2, 1.0, y);
   rmPrC = col;
