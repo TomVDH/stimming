@@ -1,12 +1,13 @@
 ---
 # stimming-f8nt
 title: 'Shared: grime mask, spray-clean a surface (from Pressure washer)'
-status: todo
+status: scrapped
 type: task
+priority: normal
 tags:
     - shelf:link
 created_at: 2026-12-18T18:47:59Z
-updated_at: 2026-12-18T18:47:59Z
+updated_at: 2026-12-18T19:02:47Z
 parent: stimming-vk1p
 ---
 
@@ -21,3 +22,9 @@ Move Pressure washer's grime logic out of `washer/index.html` into one shared mo
 - [ ] Dev-sheet rows from `shared/devrows.js`
 - [ ] Row in the Files table of `shared/AGENTS.md`
 - [ ] `/code-review` before merge
+
+
+
+## Reasons for Scrapping
+
+Tom, 2026-12-18: Pressure washer is not rewritten; Zena Wash is a new page. The grime code lives in `drone/zd1000/wash/grime.js`: only that page uses it. Plan: docs/plans/zena-wash.md.

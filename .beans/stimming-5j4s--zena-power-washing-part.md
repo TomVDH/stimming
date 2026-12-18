@@ -8,11 +8,8 @@ tags:
     - lane:claude
     - shelf:link
 created_at: 2026-11-17T22:40:05Z
-updated_at: 2026-12-18T18:48:09Z
+updated_at: 2026-12-18T19:02:48Z
 parent: stimming-vk1p
-blocked_by:
-    - stimming-f8nt
-    - stimming-af4l
 ---
 
 Design with Tom before building.
@@ -25,11 +22,11 @@ Tom, 2026-11-17: one of the four parts. Tom, 2026-12-18: now a link-only mode un
 - A raycast from the nozzle to the facade UV paints the shared grime mask
 - Hover hold near the wall matters: wind and the jet's recoil push the craft
 
-Blocked by the shared grime mask (stimming-f8nt) and the shared office rooms (stimming-af4l).
+Plan: docs/plans/zena-wash.md (Tom's yes, 2026-12-18). Rooms behind the glass (phase 5) wait for stimming-af4l. The grime code lives in this page; Pressure washer stays as it is.
 
 ## Checklist
 
-- [ ] Design talk with Tom
+- [x] Design talk with Tom
 - [ ] Facade and office rooms
 - [ ] Jet, nozzle and tether
 - [ ] Grime, wet and dry on the facade
