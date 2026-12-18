@@ -5,7 +5,7 @@ import {
   ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial, BackSide, DirectionalLight, Vector3, PMREMGenerator,
   BufferGeometry, BufferAttribute, DoubleSide, AdditiveBlending, ACESFilmicToneMapping, PCFSoftShadowMap
 } from 'three';
-import { initPage, whenVisible, reduced, stage as mark, pageReady, pixelRatio, onQuality, audioKit } from '../../../shared/stim.js';
+import { initPage, whenVisible, reduced, stage as mark, pageReady, pixelRatio, onQuality, quality, audioKit } from '../../../shared/stim.js';
 import { intro as playIntro } from '../../../shared/intro.js';
 import { SKY, skyAt } from '../../../shared/sky.js';
 import { airframe } from '../../airframe.js';
@@ -16,6 +16,7 @@ import { createInput } from './input.js';
 import { createPilot } from './pilot.js';
 import { createFacade } from './facade.js';
 import { createGrime } from './grime.js';
+import { createWater } from './water.js';
 
 const stageEl = document.getElementById('stage');
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -134,6 +135,20 @@ scene.add(facade.mesh);
 // ?dev&clean starts the wall clean.
 const grime = createGrime(renderer, { clean: q.has('dev') && q.has('clean') });
 facade.material.userData.uDirt.value = grime.texture;
+// The water map's size follows quality; touch devices get the light one.
+const waterSize = () => touch ? 512 : quality() === 'high' ? 2048 : 1024;
+let water = null;
+function makeWater() {
+  water?.dispose();
+  water = createWater(renderer, { size: waterSize(), dirt: grime.texture, still: reduced() });
+  facade.material.userData.uWater.value = water.texture;
+}
+makeWater();
+onQuality(() => { makeWater(); wake(); });
+facade.material.userData.uStill.value = reduced() ? 1 : 0;
+// Water runs and dries this long after the last spray; then the loop may sleep.
+const WATER_S = 25;
+let lastSpray = -1e9;
 const ground = new Mesh(new PlaneGeometry(600, 600), new MeshStandardMaterial({ color: 0x8a847c, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(WALL.w / 2, 0, 0);
@@ -190,19 +205,22 @@ scene.add(jet);
 const nozzle = [0, 0, 0], ahead = [0, 0, -1];
 let angle = 0, lastUV = null;
 
+/** @returns the stroke this frame, or null */
 function spray(dt, on) {
   if (on && !spraying) pilot.kick();
   spraying = on;
   nozzle[0] = pose.x; nozzle[1] = pose.y + NOZZLE.dy; nozzle[2] = pose.z + NOZZLE.dz;
   const hit = on ? rayToWall(nozzle, ahead) : null;
   jet.visible = !!hit;
-  if (!hit) { lastUV = null; return; }
+  if (!hit) { lastUV = null; return null; }
   const fp = footprint(hit.t), uv = [hit.u, hit.v];
   const from = lastUV || uv;
   // The fan follows the drone's smooth velocity, not the hit's wobble.
   if (pose.speed > 0.05) angle = easeAngle(angle, fanAngle(angle, pose.vx, pose.vy), 1 - Math.exp(-10 * dt));
-  grime.stamp({ pts: substeps(from, uv, fp.sig / WALL.w), angle, fp }, dt);
+  const stroke = { pts: substeps(from, uv, fp.sig / WALL.w), angle, fp };
   lastUV = uv;
+  // Grime under the jet sends muddy rivulets down; about 0.6 dirt is assumed.
+  if (Math.random() < dt * (5 + 12 * 0.6)) water.rivulets.spawn(hit.x + (Math.random() - 0.5) * fp.half, hit.y - 2 * fp.sig, 0.6);
   // The fan: narrow at the nozzle, half wide each way at the wall.
   const cx = Math.cos(angle), cy = Math.sin(angle), n = 0.02, z = 0.01;
   jetPos.array.set([
@@ -212,9 +230,20 @@ function spray(dt, on) {
     nozzle[0] + cx * n, nozzle[1] + cy * n, nozzle[2]
   ]);
   jetPos.needsUpdate = true;
+  return stroke;
 }
 
-act.reset = () => { grime.regrow(); wake(); };
+// Water reads the dirt before the stamp lifts it; drying mud leaves streaks.
+function wash(dt, t, stroke) {
+  if (stroke) lastSpray = t;
+  if (t - lastSpray > WATER_S) return false;
+  water.step(dt, t, stroke);
+  if (stroke) grime.stamp(stroke, dt);
+  grime.deposit(water.texture, dt);
+  return true;
+}
+
+act.reset = () => { grime.regrow(); water.clear(); lastSpray = -1e9; wake(); };
 
 /* ---------- input and sound ---------- */
 const input = createInput(canvas, camera, {
@@ -281,14 +310,15 @@ function frame(now, g) {
   pose = pilot.step(dt, t, spraying);
   place();
   // A press flies dry to its point, then the jet opens.
-  spray(dt, inp.spray && (spraying || pilot.near(0.35)));
+  const wet = wash(dt, t, spray(dt, inp.spray && (spraying || pilot.near(0.35))));
+  facade.material.userData.uTime.value = t;
   look(dt, t);
   updateCam(dt);
   if (!blurred) hear(dt, t);
   renderer.render(scene, camera);
   if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); }
   // Asleep: untouched for 30 s, with no dirt growing back.
-  const busy = grime.update(dt) || input.busy() || spraying;
+  const busy = grime.update(dt) || input.busy() || spraying || wet;
   idle = busy ? 0 : idle + dt;
   if (idle > 30) { running = false; rotorSound.stop(); return; }
   requestAnimationFrame(n => frame(n, g));

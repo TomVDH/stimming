@@ -8,7 +8,7 @@ tags:
     - lane:claude
     - shelf:link
 created_at: 2026-11-17T22:40:05Z
-updated_at: 2026-12-18T19:13:40Z
+updated_at: 2026-12-18T19:23:36Z
 parent: stimming-vk1p
 ---
 
@@ -29,7 +29,7 @@ Plan: docs/plans/zena-wash.md (Tom's yes, 2026-12-18). Rooms behind the glass (p
 - [x] Design talk with Tom
 - [ ] Facade and office rooms
 - [ ] Jet, nozzle and tether
-- [ ] Grime, wet and dry on the facade
+- [x] Grime, wet and dry on the facade (phase 2, docs/plans/zena-wash-p2.md)
 - [ ] Hidden picture
 - [ ] Progress or score
 - [ ] Sound: jet, splash, rotors near a wall
