@@ -2,14 +2,14 @@
 // Our own condo tower: its walls, slabs and balconies come from the floor plan.
 // The flats are in van-build-plan.js; shared/megacity/vancouver.js draws the shape.
 import { bendAt, bendSpan } from '../shared/megacity/vancouver.js';
-import { flatRooms, CORE, CORRIDOR, CROWN_CORRIDOR, SERVICE } from './van-build-plan.js';
+import { flatRooms, LEVELS, CORE, CORRIDOR, CROWN_CORRIDOR, SERVICE } from './van-build-plan.js';
 
 /** @typedef {[number, number]} P2 */
 // How far a slab edge stands out of the wall.
 const LIP = 0.35;
 // Floors of each plan: typical, stepped back, the last floor.
 const FLOORS = [30, 4, 1];
-const KIND = { LIV: 'glass', BED: 'win', DEN: 'win' };
+const KIND = { LIV: 'glass', BED: 'win', DEN: 'win', DIN: 'win' };
 
 /**
  * The outer walls of a set of rooms, in order round the building.
@@ -63,28 +63,62 @@ const OUT = [[0, 1], [1, 0], [0, -1], [-1, 0]], ALONG = [[1, 0], [0, -1], [-1, 0
 // Curved glass: a round corner's radius, and the swell of a wide front.
 const ROUND = 2.2, BOW = 0.85;
 
-// The south front: a flat wall, one smooth turn inward, then flat again.
-const EAST = 14.82, WEST = -9.54, TIP = 7.9, TURN = [3.5, 9.06];
+// The south glass is one long sweep, from the south west corner to the south east one.
+const EAST = 14.82, WEST = -9.54, TIP = 7.6;
 const startOf = high => high ? 9.87 : 11.16;
-const curveOf = high => { const z0 = startOf(high); return x => { const t = Math.min(1, Math.max(0, (x - TURN[0]) / (TURN[1] - TURN[0]))); return z0 - (z0 - TIP) * t * t * (3 - 2 * t); }; };
-// The slab edge is one long arc over it; where the wall turns in, a balcony opens.
-const edgeOf = high => { const z0 = startOf(high), G = curveOf(high); return x => Math.max(G(x) + LIP, z0 + LIP - (z0 - TIP) * Math.pow(Math.min(1, Math.max(0, (x - WEST) / (EAST - WEST))), 3)); };
+const curveOf = high => { const z0 = startOf(high); return x => z0 - (z0 - TIP) * Math.pow(Math.min(1, Math.max(0, (x - WEST) / (EAST - WEST))), 3); };
+// The slab sweeps wider than the glass: a crescent from flat B's wall to the corner.
+const edgeOf = high => { const G = curveOf(high); return x => G(x) + LIP + 1.5 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, (x + 1.24) / (EAST + 1.24)))), 0.7); };
+
+// A flat's other plans. A studio joins the living room and a bedroom.
+// An office or a dining room takes a bedroom; a home with two bedrooms draws for each.
+const hashOf = (a, b) => { let h = Math.imul(a + 1, 0x9E3779B1) ^ Math.imul(b + 7, 0x85EBCA77); h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D); h = Math.imul(h ^ (h >>> 12), 0x297A2D39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
+const CHANCE = { A: [0, 0.2], B: [0, 0.25], C: [0, 0.3], D: [0.22, 0.3], E: [0.28, 0.15], F: [0.28, 0.15] };
+/** @param {any} flat @param {number} f The floor, counted from the street. */
+function variantOf(flat, f) {
+  const [studio, office] = CHANCE[flat.name] ?? [0, 0], v = hashOf(f + 1, flat.name.charCodeAt(0)), rooms = flat.rooms.map(r => r.slice());
+  const liv = rooms.findIndex(r => r[0] === 'LIV'), free = rooms[liv + 1]?.[0] !== 'cont', L = rooms[liv];
+  const beds = rooms.map((r, i) => r[0] === 'BED' ? i : -1).filter(i => i >= 0);
+  if (v < studio && free) {
+    // The bedroom that shares the most wall with the living room.
+    const wall = i => { const r = rooms[i]; return Math.max(0, Math.min(r[3], L[3]) - Math.max(r[1], L[1])) * (Math.abs(r[1] - L[3]) < 0.02 || Math.abs(r[3] - L[1]) < 0.02 ? 1 : 0) + Math.max(0, Math.min(r[4], L[4]) - Math.max(r[2], L[2])) * (Math.abs(r[1] - L[3]) < 0.02 || Math.abs(r[3] - L[1]) < 0.02 ? 1 : 0) + Math.max(0, Math.min(r[3], L[3]) - Math.max(r[1], L[1])) * (Math.abs(r[2] - L[4]) < 0.02 || Math.abs(r[4] - L[2]) < 0.02 ? 1 : 0); };
+    const b = beds.filter(i => wall(i) > 1.5).sort((p, q) => wall(q) - wall(p))[0];
+    if (b !== undefined) {
+      const B = rooms[b], rest = rooms.filter((_, i) => i !== b && i !== liv);
+      // Side by side at one depth, the two make one wide room, and the kitchen moves to its end.
+      if (B[2] === L[2] && B[4] === L[4]) {
+        const k = flat.kit, x = B[1] < L[1] ? B[1] : B[3];
+        return { ...flat, kit: k && k[0] === k[2] && (k[0] === L[1] || k[0] === L[3]) ? [x, k[1], x, k[3]] : k, rooms: [['LIV', Math.min(B[1], L[1]), L[2], Math.max(B[3], L[3]), L[4]], ...rest], plan: 'studio' };
+      }
+      return { ...flat, rooms: [L, ['cont', ...B.slice(1)], ...rest], plan: 'studio' };
+    }
+  }
+  // One bedroom always stays.
+  let used = false;
+  beds.forEach((b, k) => {
+    const w = hashOf(f * 7 + k + 3, flat.name.charCodeAt(0));
+    if (w > office * (beds.length > 1 ? 1.4 : 1) || (k === beds.length - 1 && beds.length > 1 && used && beds.length === 2)) return;
+    if (beds.length === 1 || !used || k < beds.length - 1) { rooms[b][0] = w < office * 0.4 ? 'DIN' : 'DEN'; used = true; }
+  });
+  if (beds.length > 1 && beds.every(b => rooms[b][0] !== 'BED')) rooms[beds[0]][0] = 'BED';
+  return { ...flat, rooms, plan: used ? 'office' : 'plain' };
+}
 
 // The plan's rooms, with the south rooms drawn out to the curve.
-function roomsOf(high) {
-  const from = flatRooms(high), G = curveOf(high), mid = (a, b) => +((G(a) + G(b)) / 2).toFixed(3), rooms = [], group = [], at = new Map();
+function roomsOf(high, flats) {
+  const from = flatRooms(high, flats), G = curveOf(high), mid = (a, b) => +((G(a) + G(b)) / 2).toFixed(3), rooms = [], group = [], at = new Map();
   from.rooms.forEach((r, i) => {
-    const name = r.suite.name, q = r.rect.slice(), long = r.name === 'LIV' && name === 'C' && r.cont, turn = name === 'B' && r.name === 'LIV';
+    const name = r.suite.name, q = r.rect.slice(), long = r.name === 'LIV' && name === 'C' && r.cont;
     // Flat A's corner is one room now.
     if (name === 'A' && r.cont) return;
     if (long) q[0] = 9.06;
-    const south = q[3] > 6.5 && (r.name === 'LIV' || r.name === 'BED') && !(name === 'C' && !r.cont);
-    // The flat wall line runs halfway through the turn.
-    if (south) q[3] = long || turn ? mid(q[0], q[2]) : G(q[0]);
+    const south = q[3] > 6.5 && (r.name === 'LIV' || r.name === 'BED' || r.name === 'DEN') && !(name === 'C' && !r.cont);
+    // The flat wall line lies inside the sweep, or halfway where it runs steep.
+    if (south) q[3] = long ? mid(q[0], q[2]) : name === 'A' ? G(q[0]) : +G(q[2]).toFixed(3);
     at.set(i, rooms.length);
     group.push(at.get(from.group[i]));
     // Both south homes step out where the slab is deep.
-    const z = name === 'C' ? mid(9.06, EAST) : mid(6.29, 9.06), x = name === 'C' ? 10.2 : 7.2;
+    const z = name === 'C' ? mid(9.06, EAST) : +G(6.29).toFixed(3), x = name === 'C' ? 10.2 : 2.6;
     const out = r.fit?.out?.[1] > 0 ? [x, z, x + 1.1, z] : r.fit?.out;
     rooms.push({ ...r, rect: q, ...(r.fit ? { fit: { ...r.fit, out } } : {}) });
   });
@@ -93,7 +127,7 @@ function roomsOf(high) {
 
 /** One band of floors with one plan. @param {number} high */
 function band(high) {
-  const { rooms, group, G, edge } = roomsOf(high), deep = x => edge(x) - G(x), { walls, solid } = wallsOf(rooms, [CORE, ...(high > 1 ? CROWN_CORRIDOR : [...CORRIDOR, SERVICE])]);
+  const { rooms, group, G, edge } = roomsOf(high, LEVELS[high]), deep = x => edge(x) - G(x), { walls, solid } = wallsOf(rooms, [CORE, ...(high > 1 ? CROWN_CORRIDOR : [...CORRIDOR, SERVICE])]);
   const suiteOf = w => w.room < 0 ? null : rooms[w.room].suite;
   const faces = walls.map((w, i) => {
     const width = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), n = Math.max(1, Math.round(width / (KIND[rooms[w.room]?.name] === 'glass' ? 2.4 : 1.9))), pitch = width / n;
@@ -103,15 +137,25 @@ function band(high) {
     const piers = [];
     if (before.turn === w.turn && suiteOf(before) !== suiteOf(w)) piers.push(0);
     if (after.turn === w.turn && suiteOf(after) !== suiteOf(w)) piers.push(n);
-    return { rotY: w.turn === 3 ? -Math.PI / 2 : w.turn * Math.PI / 2, a: w.a, width, pitch, piers, room: w.room, turn: w.turn, cols: Array.from({ length: n }, (_, c) => ({ at: (c + 0.5) * pitch, w: pitch - 0.28, door: false, kind })) };
+    // Concrete runs up the tower between rooms and at sharp corners, as on the real towers.
+    // The south sweep stays all glass. Each is [from, to] along the wall.
+    const fins = [], glassy = w.turn === 0 && w.a[1] > 6.5, sharp = (p, q) => (p.turn + 1) % 4 === q.turn;
+    if (!glassy && width > 1.6) {
+      if (before.turn === w.turn && before.room !== w.room && before.room >= 0 && w.room >= 0) fins.push(suiteOf(before) !== suiteOf(w) ? [-0.7, 0.7] : [-0.5, 0.5]);
+      if (sharp(before, w) && Math.hypot(before.b[0] - before.a[0], before.b[1] - before.a[1]) > 1.6) fins.push([-0.4, 0.5]);
+      if (sharp(w, after) && Math.hypot(after.b[0] - after.a[0], after.b[1] - after.a[1]) > 1.6) fins.push([width - 0.5, width + 0.4]);
+    }
+    return { rotY: w.turn === 3 ? -Math.PI / 2 : w.turn * Math.PI / 2, a: w.a, width, pitch, piers, fins, room: w.room, turn: w.turn, cols: Array.from({ length: n }, (_, c) => ({ at: (c + 0.5) * pitch, w: pitch - 0.28, door: false, kind })) };
   });
   // Two living room walls that meet at an outer corner share one round of glass.
   const living = i => rooms[walls[i].room]?.name === 'LIV', next = i => (i + 1) % walls.length;
   faces.forEach((f, i) => {
     const g = faces[next(i)];
+    if (f.fins.length) f.fins = f.fins.filter(([a]) => a < 0 || !(living(i) && f.room === g.room && (f.turn + 1) % 4 === g.turn && Math.min(f.width, g.width) >= ROUND));
     if (!living(i) || f.room !== g.room || (f.turn + 1) % 4 !== g.turn || Math.min(f.width, g.width) < ROUND) return;
     f.bend = { ...f.bend, rb: ROUND };
     g.bend = { ...g.bend, ra: ROUND };
+    g.fins = g.fins.filter(([a, b]) => b > 1);
   });
   // The widest living room fronts swell out.
   faces.forEach((f, i) => { if (living(i) && !f.bend && f.width > 6 && f.turn === 2) f.bend = { bow: BOW }; });
@@ -124,8 +168,8 @@ function band(high) {
     const { ra = 0 } = f.bend ?? {}, x = f.a[0], z = f.a[1];
     f.bend = { ra, at: u => G(x + u) - z };
   });
-  // The south east corner stays sharp: the balcony ends there.
-  delete faces[s1.i + 1].bend;
+  // The south east corner stays sharp; the east wall starts where the sweep ends.
+  faces[s1.i + 1].bend = walls[s1.i + 1].a[1] > TIP + 0.01 ? { lo: walls[s1.i + 1].a[1] - TIP } : undefined;
   // The way out takes the window nearest to the plan's door.
   const doors = [];
   rooms.forEach((r, j) => {
@@ -208,9 +252,21 @@ function band(high) {
     const n = Math.ceil((q[2] - q[0]) / 0.5);
     return Array.from({ length: n }, (_, k) => { const x = q[0] + (q[2] - q[0]) * k / n, x1 = q[0] + (q[2] - q[0]) * (k + 1) / n; return [x, q[1], x1, Math.max(q[1] + 0.01, G((x + x1) / 2))]; });
   });
+  // Each floor has its own mix of flats behind the same walls.
+  const f0 = FLOORS.slice(0, high).reduce((a, b) => a + b, 0), at = (f, u) => [f.a[0] + ALONG[f.turn][0] * u - OUT[f.turn][0] * 0.05, f.a[1] + ALONG[f.turn][1] * u - OUT[f.turn][1] * 0.05];
+  const plans = Array.from({ length: FLOORS[high] }, (_, fl) => {
+    const P = roomsOf(high, LEVELS[high].map(flat => variantOf(flat, f0 + fl)));
+    // The way out stays at the door that the walls have.
+    for (const r of P.rooms) { const base = r.fit?.out && rooms.find(o => o.suite.name === r.suite.name && o.fit?.out); if (base) r.fit = { ...r.fit, out: base.fit.out }; }
+    const kinds = faces.map(f => {
+      const [x, z] = at(f, f.width / 2), j = P.rooms.findIndex(({ rect: q }) => x > q[0] && x < q[2] && z > q[1] && z < q[3]);
+      return f.width < 0.8 ? 'wall' : KIND[P.rooms[j]?.name] ?? 'wall';
+    });
+    return { rooms: P.rooms, group: P.group, kinds };
+  });
   // Doors and balconies keep their faces when the returns go.
   const kept = faces.map((_, i) => i).filter(i => !gone.has(i)), to = o => ({ ...o, face: kept.indexOf(o.face) });
-  return { f0: FLOORS.slice(0, high).reduce((a, b) => a + b, 0), floors: FLOORS[high], rooms, group, faces: kept.map(i => faces[i]), ring, solid: top, rails, screens, balconies: balconies.map(to), doors: doors.map(to) };
+  return { f0, floors: FLOORS[high], rooms, group, plans: plans.map(p => ({ ...p, kinds: kept.map(i => p.kinds[i]) })), faces: kept.map(i => faces[i]), ring, solid: top, rails, screens, balconies: balconies.map(to), doors: doors.map(to) };
 }
 
 /**

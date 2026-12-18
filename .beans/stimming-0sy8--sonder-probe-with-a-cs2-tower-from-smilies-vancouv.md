@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-18T00:23:04Z
+updated_at: 2026-12-18T07:33:04Z
 parent: stimming-msj1
 ---
 
@@ -56,3 +56,6 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 
 - [x] The south front is a flat wall, one smooth turn inward, flat again; round glass at three corners and on the north bay (Tom: 'curved glass paneling', then 'a flat wall with a curved slant inwards which will continue straight again')
 - [x] Wider panes, no bar down the middle of a pane, on every near tower (Tom: 'less vertical slats in the windows')
+
+- [x] South glass on one long sweep with a wider slab crescent in front; concrete strips up the tower between rooms and at sharp corners, placed as on the borrowed model (13 solid stretches of 1.1 to 2.9 m a floor there), built as our own boxes (Tom: 'the sweeping arc was better', 'stretches of concrete strips in between apartments')
+- [x] Each floor has its own mix of flats: studios, offices, dining rooms (stimming-yl9h)

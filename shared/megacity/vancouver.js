@@ -127,8 +127,8 @@ export function vanLayout(kind, seed, extra = 0, shape = null) {
   };
   /** Notches that hold recessed balconies: inner corner, the two ways out, the floors. */
   const nooks = [];
-  if (shape) for (const st of stacks) st.faces = st.faces.map(w => {
-    const f = { ...w, ...frame(w.rotY), origin: new Vector3(w.a[0], podiumH + st.f0 * FLOOR_H, w.a[1]), floors: st.floors, floorH: FLOOR_H, col0, glassW: w.pitch - 0.28, sill: 0.1, podium: false, runs: [], nook: false, pent: 0, zones: [{ from: 0, to: st.floors, cols: w.cols, runs: [], piers: w.piers }] };
+  if (shape) for (const st of stacks) st.faces = st.faces.map((w, k) => {
+    const f = { ...w, ...frame(w.rotY), origin: new Vector3(w.a[0], podiumH + st.f0 * FLOOR_H, w.a[1]), floors: st.floors, floorH: FLOOR_H, col0, glassW: w.pitch - 0.28, sill: 0.1, podium: false, runs: [], nook: false, pent: 0, zones: Array.from({ length: st.floors }, (_, fl) => ({ from: fl, to: fl + 1, cols: w.cols.map(c => c.door ? c : { ...c, kind: st.plans?.[fl].kinds[k] ?? c.kind }), runs: [], piers: w.piers })) };
     col0 += w.cols.length;
     faces.push(f);
     return f;
@@ -433,7 +433,7 @@ export function vanPlans(L, seed, variants = 4) {
     // A drawn tower brings the rooms of each stack.
     if (st.rooms) {
       layouts.push({ stack: si, pent: false, rects: st.rooms.map(q => q.rect.slice()) });
-      for (let f = 0; f < st.floors; f++) planRooms({ out, shell, homes, cols: L.cols }, faces, st.rooms, st.group, f);
+      for (let f = 0; f < st.floors; f++) { const p = st.plans?.[f] ?? st; planRooms({ out, shell, homes, cols: L.cols }, faces, p.rooms, p.group, f); }
       return;
     }
     // The plans put every wall that meets the glass on a mullion.
@@ -1583,6 +1583,8 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
       }
       return c;
     };
+    // Concrete strips run the whole height, in front of the slab edges.
+    for (const f of st.faces) for (const [a, b] of f.fins ?? []) faceBox(walls, f, a, b, y0 - (si ? 0.12 : 0), y0 + st.floors * FLOOR_H + 0.5, 0.02, 0.46);
     for (let fl = 0; fl <= st.floors; fl++) {
       // The stack above starts on this one's last slab.
       if (!fl && si) continue;

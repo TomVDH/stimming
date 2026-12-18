@@ -83,7 +83,7 @@ export function sharedWall(a, b) {
 
 // What a room may open from, best first. No main room opens from a bedroom or a bath.
 const FROM = {
-  LIV: ['ENT', 'HAL'], HAL: ['ENT', 'LIV'], BED: ['HAL', 'ENT', 'LIV'], DEN: ['HAL', 'LIV'],
+  LIV: ['ENT', 'HAL'], HAL: ['ENT', 'LIV'], BED: ['HAL', 'ENT', 'LIV'], DEN: ['HAL', 'LIV', 'ENT'], DIN: ['LIV', 'HAL', 'ENT'],
   BA: ['ENT', 'HAL'], ENS: ['BED'], 'W/D': ['ENT', 'HAL'], CL: ['BED', 'ENT', 'HAL'],
 };
 /**
@@ -126,15 +126,21 @@ export function doorsOf(flat, corridor = CORRIDOR) {
   return doors;
 }
 
-/** The flats as the planner reads them. @param {number} high 0 a typical floor, 1 a floor over the step, 2 the last floor. */
-export function flatRooms(high) {
+/** The plans of the three levels. */
+export const LEVELS = [FLATS, TOP, CROWN];
+/**
+ * The flats as the planner reads them.
+ * @param {number} high 0 a typical floor, 1 a floor over the step, 2 the last floor.
+ * @param {any[]} [flats] Other flats for this level.
+ */
+export function flatRooms(high, flats = LEVELS[high]) {
   const rooms = [], group = [];
   if (high > 1) {
     // Three lift doors stand on the lounge's back wall.
     group.push(0);
     rooms.push({ suite: { name: 'lounge' }, name: 'LIV', cont: false, open: false, rect: LOUNGE, fit: { out: null, kit: null, ways: [-0.3, 2.25, 4.8].map(x => ({ seg: [x, -4.4, x + 1.05, -4.4], open: false, behind: 'CL' })) } });
   }
-  for (const flat of [FLATS, TOP, CROWN][high]) {
+  for (const flat of flats) {
     const suite = { name: flat.name }, doors = doorsOf(flat, high > 1 ? CROWN_CORRIDOR : CORRIDOR);
     let at = -1;
     for (const [name, x0, z0, x1, z1] of /** @type {any[]} */ (flat.rooms)) {
@@ -187,7 +193,7 @@ const levelOf = f => f >= CROWN_AT ? 2 : f >= SETBACK ? 1 : 0;
  * @returns {{ columns: any[], screens: number[], rest: number[], plan: any, cols: number }}
  */
 export function planTower(panes) {
-  const zones = [0, 1, 2].map(flatRooms);
+  const zones = [0, 1, 2].map(h => flatRooms(h));
   /** @type {Map<string, any>} */
   const columns = new Map();
   const screens = [], rest = [];
