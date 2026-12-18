@@ -22,12 +22,13 @@ import { bloomPass, bokehPass, filmGrade } from '../shared/three-post.js';
 import { moduleRows, readRows } from '../shared/devrows.js';
 import { makeFilm } from '../shared/film-gl.js';
 import { filmRows } from '../shared/film-dev.js';
-import { makeRoomBook, roomParty, setClock, GLASS, glassSync, DIM } from '../shared/megacity/near/rooms.js';
+import { makeRoomBook, roomParty, setClock, GLASS, glassSync, DIM, glassU } from '../shared/megacity/near/rooms.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
 import { WATERV } from './northshore.js';
+import { WET_PANE, WET_GLASS, PANE, wetPanePass, wetTile } from './wetpane.js';
 import { loadBuild } from './van-build-tower.js';
 import { pickWindow } from './pick.js';
 import { makeEggs } from './eggs.js';
@@ -388,6 +389,8 @@ const ui = initPage({ id: ID, bar: {
     ...fallRows('snow', 'Snowflakes', SNOW),
     // The inlet past the city: calm values; the storm adds to them.
     ...moduleRows('water', WATERV, () => { dirtyLook = true; wake(); }),
+    // The wet glass trial's own rows, with ?pane=sim or ?pane=lens.
+    ...(WET_PANE || WET_GLASS ? [['grow', 'Drop scale', 0.5, 6], ['rain', 'Rain on glass', 0, 3], ...(WET_PANE ? [['fog', 'Fog on glass', 0, 1]] : [['tile', 'Tile size, m', 0.5, 8], ['bend', 'Bend', 0, 4]])].map(([k, label, min, max]) => ({ id: `pane.sim.${k}`, label, type: 'slider', min, max, step: 0.01, value: PANE[k], persist: true, group: 'Wet window', onInput: v => { PANE[k] = v; wake(); } })) : []),
     lookRow('glow', 'City glow', 0, 3, 0.01, 'Night light'),
     streetRow('spill', 'Street glow'),
     lookRow('cloudGlow', 'City glow on clouds', 0, 5, 0.05, 'Night light'),
@@ -455,6 +458,7 @@ const air = makeSound();
 // The sound plays by default, quietly, from the intro on (Tom, 2026-12-15); a stored choice wins.
 try { if (localStorage.getItem(`stimming.${ID}.sound`) === null) ui.sound.set(true); } catch { /* storage is optional */ }
 for (const k of Object.keys(GLASS)) GLASS[k] = ui.setting?.(`pane.${k}`)?.value ?? GLASS[k];
+if (WET_PANE || WET_GLASS) for (const k of Object.keys(PANE)) PANE[k] = ui.setting?.(`pane.sim.${k}`)?.value ?? PANE[k];
 GLASS.light = ui.setting?.('light')?.value ?? 1;
 FOCUS.on = ui.setting?.('focusOn')?.value ?? 'tower';
 // Only the Dev sheet changes the hour.
@@ -564,6 +568,8 @@ function build() {
   composer.addPass(bloom);
   grade = filmGrade(THREE, ShaderPass, { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: LOOK.grain });
   composer.addPass(grade);
+  // Trial, ?pane=lens: the view through a wet lens, Rain on glass's pane.
+  if (WET_PANE) composer.addPass(wetPanePass(() => { const w = weather(LOOK.storm, { fog: LOOK.fogK }); return { rain: Math.max(w.air, LOOK.snow * 0.3), wind: w.wind, fog: LOOK.fogK }; }));
   // The shared tone curve: ACES, then sRGB and a dither against bands.
   output = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uCurve: { value: LOOK.curve } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: OUTPUT_FS });
   composer.addPass(output);
@@ -785,6 +791,7 @@ function captureCity() {
   book.envU.value = cube.texture;
   book.envK.value = 1;
 }
+let wetGlass = null;
 function render() {
   if (dirtyLook) applyLook();
   // A dragged slider waits for a quiet moment.
@@ -797,6 +804,14 @@ function render() {
   field.cull(camera, grade.uniforms.uRes.value.y);
   sky.u.uT.value = clock;
   grade.uniforms.uSeed.value = (clock * 24) % 1000;
+  // Trial, ?pane=sim: rain on the tower's windows.
+  // Only a close view runs the pane: from afar no drop shows.
+  const mpp = 2 * Math.tan(camera.fov * Math.PI / 360) * CAM.dist / size.y, wetK = WET_GLASS ? clamp((0.02 - mpp) / 0.008, 0, 1) : 0;
+  if (wetK > 0) {
+    wetGlass ??= wetTile(t => { glassU.tWet.value = t; });
+    wetGlass(renderer, { rain: Math.max(wet.air, LOOK.snow * 0.3), wind: wet.wind, fog: LOOK.fogK });
+  }
+  glassU.uWet.value = [glassU.tWet.value ? wetK : 0, PANE.tile, PANE.bend, 0];
   composer.render();
   filmPass();
 }
