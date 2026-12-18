@@ -40,3 +40,4 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 - Washed glass: broad patches vary its sheen, its rooms show a touch brighter, and a thin residue line marks where the jet stopped. The face shows only through washed glass.
 - A gimballed lance under the nose swings with the jet, and with the aim while you hover.
 - The jet is heavy: its aim rides a spring a little under critical (`heavyStep`, omega 5.5, zeta 0.72, 14 m/s at most). It trails the pointer, swings past a little, and the craft leans against it.
+- Dirty against washed: dirty glass keeps a quarter of the street, a trace of the sky, an eighth of the drone's mirror and little sun glint, all smeared. Washed glass mirrors crisp and full.

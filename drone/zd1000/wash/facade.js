@@ -156,7 +156,8 @@ function surface(U, t = {}) {
   const col0 = frame ? frameC : mix(concC, glassC, onGlass);
   const rough0 = frame ? mix(baseR, 0.8, f) : mix(mix(baseR, 0.95, f.mul(0.5)), mix(baseR, mix(0.3, 0.6, hz), gFilm), onGlass);
   const metal = frame ? float(1).sub(f.mul(0.75)) : baseM.mul(float(1).sub(f));
-  const specK = mix(1, 0.55, gFilm.mul(onGlass));
+  // The film kills the sun's sharp glint on dirty glass.
+  const specK = mix(1, 0.15, smoothstep(0.05, 0.3, gFilm).mul(onGlass));
   // Wet surfaces darken and deepen in colour; glass is not porous.
   const wwet = max(zw.z, wfilm);
   const por = mix(mix(0.6, 0.1, onGlass), 0.6, f);
@@ -285,21 +286,24 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   // The coating mirrors a cool, slightly green grey.
   const coatTint = vec3(0.86, 0.93, 0.97);
   let glassLight = vec3(0);
+  // 1 on washed glass, 0 under the first dirt: it splits the two looks.
+  const washed = float(1).sub(smoothstep(0.05, 0.2, S.f));
   if (env) {
     // The reflected ray off the tilted pane; dirt blurs it and wet glass sharpens it.
     const R = Ng.mul(Ng.dot(V).mul(2)).sub(V);
     // Even clean glass reads soft, so the street blends into the pane instead of cutting it.
-    const rough = float(0.14).add(S.gFilm.mul(0.6)).mul(float(1).sub(S.wfilm.mul(0.5)));
-    const keep = float(1).sub(S.gFilm.mul(0.55)).mul(float(1).sub(S.wfilm.mul(0.3)));
+    // Washed glass mirrors crisp; the dirt film smears it.
+    const rough = mix(float(0.3).add(S.gFilm.mul(0.5)), float(0.08), washed).mul(float(1).sub(S.wfilm.mul(0.5)));
+    // Dirty glass keeps only a quarter of the street; washed glass all of it.
+    const keep = mix(0.25, 1.15, washed).mul(float(1).sub(S.wfilm.mul(0.3)));
     glassLight = glassLight.add(env.lookup(positionWorld, R, rough).mul(coatTint).mul(fres).mul(U.streetK).mul(S.onGlass).mul(keep));
   }
   // Clean glass mirrors a soft sky: bright above, street haze below.
   // Each pane's tilt shifts it, so washed panes catch the light one by one.
   const Rs = Ng.mul(Ng.dot(V).mul(2)).sub(V);
   const skyC = mix(vec3(0.36, 0.42, 0.47), vec3(0.66, 0.78, 0.9), smoothstep(-0.2, 0.3, Rs.y));
-  // Washed glass takes it fully; dirty glass keeps a dull fifth of it.
-  const washed = float(1).sub(smoothstep(0.05, 0.2, S.f));
-  const polish = S.onGlass.mul(mix(0.2, 1, washed));
+  // Washed glass takes it fully; dirty glass keeps a dull trace of it.
+  const polish = S.onGlass.mul(mix(0.06, 1.2, washed));
   // Broad sky patches vary it across the wall, as real panes do.
   const patchy = gn(S.zp.mul(0.22)).mul(0.5).add(0.75);
   glassLight = glassLight.add(skyC.mul(fres).mul(U.skyK).mul(polish).mul(patchy).mul(float(1).sub(S.wfilm.mul(0.3))));
@@ -310,7 +314,7 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
     refl = reflector({ resolutionScale: 0.5, bounces: false });
     // Pane tilts break the mirror into the pane-by-pane jumps of a real curtain wall.
     refl.uvNode = refl.uvNode.add(tilt.mul(vec2(-1.6, 1.6)));
-    glassLight = glassLight.add(refl.rgb.mul(coatTint).mul(fres).mul(U.mirrorK).mul(clear.mul(float(1).sub(S.wfilm.mul(0.5)))));
+    glassLight = glassLight.add(refl.rgb.mul(coatTint).mul(fres).mul(U.mirrorK).mul(S.onGlass.mul(mix(0.12, 1, washed)).mul(float(1).sub(S.wfilm.mul(0.5)))));
   }
   if (rooms) {
     // The rooms show where the glass does not mirror; film and foam hide them.
