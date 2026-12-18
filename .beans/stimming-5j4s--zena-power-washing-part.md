@@ -8,7 +8,7 @@ tags:
     - lane:claude
     - shelf:link
 created_at: 2026-11-17T22:40:05Z
-updated_at: 2026-12-18T19:02:48Z
+updated_at: 2026-12-18T19:13:40Z
 parent: stimming-vk1p
 ---
 
@@ -35,3 +35,5 @@ Plan: docs/plans/zena-wash.md (Tom's yes, 2026-12-18). Rooms behind the glass (p
 - [ ] Sound: jet, splash, rotors near a wall
 - [ ] Reduced motion; 1280 x 800, 375 x 812, 812 x 375; clean console
 - [ ] Tom looks
+
+- [x] Phase 1 spike built (docs/plans/zena-wash-p1.md): facade, drone moves, dirt and stamp, controls, placeholder jet, rotor sound. Tom looks next.

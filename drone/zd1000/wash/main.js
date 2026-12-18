@@ -2,14 +2,17 @@
 // Wall: layout.js. Moves: pilot.js. Jet: fan.js. Building: facade.js.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Mesh, Group, SphereGeometry, PlaneGeometry,
-  ShaderMaterial, MeshStandardMaterial, BackSide, DirectionalLight, Vector3, PMREMGenerator,
-  ACESFilmicToneMapping, PCFSoftShadowMap
+  ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial, BackSide, DirectionalLight, Vector3, PMREMGenerator,
+  BufferGeometry, BufferAttribute, DoubleSide, AdditiveBlending, ACESFilmicToneMapping, PCFSoftShadowMap
 } from 'three';
-import { initPage, whenVisible, reduced, stage as mark, pageReady, pixelRatio, onQuality } from '../../../shared/stim.js';
+import { initPage, whenVisible, reduced, stage as mark, pageReady, pixelRatio, onQuality, audioKit } from '../../../shared/stim.js';
 import { intro as playIntro } from '../../../shared/intro.js';
 import { SKY, skyAt } from '../../../shared/sky.js';
 import { airframe } from '../../airframe.js';
-import { WALL } from './layout.js';
+import { createRotorSound } from '../../sound.js';
+import { WALL, toUV, rayToWall } from './layout.js';
+import { footprint, fanAngle, substeps } from './fan.js';
+import { createInput } from './input.js';
 import { createPilot } from './pilot.js';
 import { createFacade } from './facade.js';
 import { createGrime } from './grime.js';
@@ -24,10 +27,30 @@ playIntro({ ready: pageReady(9000) });
 mark('build');
 
 /* ---------- bar ---------- */
+const act = { reset() {} };
+const help = touch ? [
+  ['drag', 'Spray the wall; the drone follows your finger'],
+  ['drag', 'Two fingers: move the drone without spraying'],
+  ['scroll', 'Closer to the wall or further away']
+] : [
+  ['drag', 'Spray the wall; the drone follows the pointer'],
+  ['right-drag', 'Move the drone without spraying'],
+  ['WASD', 'Move along the wall'],
+  ['space', 'Spray where the drone is'],
+  ['Q', 'Closer to the wall'],
+  ['E', 'Further from the wall'],
+  ['scroll', 'Closer or further'],
+  ['gamepad', 'Left stick moves, right trigger sprays, bumpers set the distance']
+];
 const ui = initPage({ id: 'drone', home: '../../../index.html', signal: true, bar: {
-  keys: touch ? [['drag', 'spray']] : [['drag', 'spray'], ['right-drag', 'move'], ['scroll', 'distance']],
-  help: [['drag', 'Spray the wall; the drone follows']],
-  quality: true
+  actions: [
+    // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
+    { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() }
+  ],
+  keys: touch ? [['drag', 'spray'], ['drag', 'two fingers: move']] : [['drag', 'spray'], ['right-drag', 'move'], ['scroll', 'distance']],
+  help,
+  quality: true,
+  reset: () => act.reset()
 } });
 
 /* ---------- renderer ---------- */
@@ -129,6 +152,8 @@ scene.add(rig);
 const U = craft.userData;
 const HOVER_RPS = 70;
 let spraying = false, pose = pilot.step(0, 0, false);
+// The nozzle hangs under the craft, ahead toward the wall.
+const NOZZLE = { dy: -0.3, dz: -0.45 };
 
 function place() {
   rig.position.set(pose.x, pose.y, pose.z);
@@ -148,6 +173,64 @@ function look(dt, t) {
   sp.strobe.opacity = ph < 0.05 || (ph > 0.14 && ph < 0.19) ? 1 : 0;
   sun.position.copy(rig.position).addScaledVector(sunDir, 45);
   sun.target.position.copy(rig.position);
+}
+
+/* ---------- the jet ---------- */
+// A placeholder look: a thin bright fan from the nozzle to the wall.
+const jetPos = new BufferAttribute(new Float32Array(12), 3);
+const jetGeo = new BufferGeometry();
+jetGeo.setAttribute('position', jetPos);
+jetGeo.setIndex([0, 1, 2, 0, 2, 3]);
+const jet = new Mesh(jetGeo, new MeshBasicMaterial({
+  color: 0xe8f2ff, transparent: true, opacity: 0.35, blending: AdditiveBlending, depthWrite: false, side: DoubleSide
+}));
+jet.frustumCulled = false;
+jet.visible = false;
+scene.add(jet);
+const nozzle = [0, 0, 0], ahead = [0, 0, -1];
+let angle = 0, lastUV = null;
+
+function spray(dt, on) {
+  if (on && !spraying) pilot.kick();
+  spraying = on;
+  nozzle[0] = pose.x; nozzle[1] = pose.y + NOZZLE.dy; nozzle[2] = pose.z + NOZZLE.dz;
+  const hit = on ? rayToWall(nozzle, ahead) : null;
+  jet.visible = !!hit;
+  if (!hit) { lastUV = null; return; }
+  const fp = footprint(hit.t), uv = [hit.u, hit.v];
+  const from = lastUV || uv;
+  angle = fanAngle(angle, uv[0] - from[0], uv[1] - from[1]);
+  grime.stamp(substeps(from, uv, fp.sig / WALL.w), angle, fp, dt);
+  lastUV = uv;
+  // The fan: narrow at the nozzle, half wide each way at the wall.
+  const cx = Math.cos(angle), cy = Math.sin(angle), n = 0.02, z = 0.01;
+  jetPos.array.set([
+    nozzle[0] - cx * n, nozzle[1] - cy * n, nozzle[2],
+    hit.x - cx * fp.half, hit.y - cy * fp.half, z,
+    hit.x + cx * fp.half, hit.y + cy * fp.half, z,
+    nozzle[0] + cx * n, nozzle[1] + cy * n, nozzle[2]
+  ]);
+  jetPos.needsUpdate = true;
+}
+
+act.reset = () => { grime.regrow(); wake(); };
+
+/* ---------- input and sound ---------- */
+const input = createInput(canvas, camera, {
+  // The jet lands under the pointer: the drone sits a little above it.
+  aim: (x, y) => pilot.aim(x, y - NOZZLE.dy),
+  nudge: (dx, dy) => pilot.nudge(dx, dy),
+  dist: dm => pilot.setDist(pilot.dist + dm),
+  wake: () => wake()
+});
+const kit = audioKit({ gain: 0.6 });
+const rotorSound = createRotorSound(kit, U.props.length);
+const rps = U.props.map(() => HOVER_RPS);
+const proj = new Vector3();
+function hear(dt, t) {
+  proj.copy(rig.position).project(camera);
+  rotorSound.update({ rps, load: 1, dist: camera.position.distanceTo(rig.position), pan: proj.z < 1 ? proj.x : 0,
+    closing: 0, onboard: false, near: clamp(1 - pose.y / 3, 0, 1) }, dt, t);
 }
 
 /* ---------- camera ---------- */
@@ -187,15 +270,19 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   const t = now / 1000;
+  const inp = input.read(dt);
   pose = pilot.step(dt, t, spraying);
   place();
+  spray(dt, inp.spray);
   look(dt, t);
   updateCam(dt);
+  hear(dt, t);
   renderer.render(scene, camera);
   if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); }
   // Asleep: untouched for 30 s, with no dirt growing back.
-  idle = grime.update(dt) ? 0 : idle + dt;
-  if (idle > 30) { running = false; return; }
+  const busy = grime.update(dt) || input.busy() || spraying;
+  idle = busy ? 0 : idle + dt;
+  if (idle > 30) { running = false; rotorSound.stop(); return; }
   requestAnimationFrame(frame);
 }
 function wake() {
@@ -208,7 +295,7 @@ function wake() {
 whenVisible(stageEl, v => {
   visible = v;
   if (v) wake();
-  else running = false;
+  else { running = false; input.releaseAll(); spray(0, false); rotorSound.stop(); }
 });
 place();
 snapCam();
