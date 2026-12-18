@@ -47,6 +47,8 @@ const ID = 'sonder';
 const stage = document.getElementById('stage');
 const fail = stage.querySelector('.fail');
 const qs = new URLSearchParams(location.search);
+// `?psx`: the console look, loaded only with the flag.
+const psx = qs.has('psx') ? (await import('./psx.js')).makePsx(THREE, { ShaderPass }) : null;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- look ---------- */
@@ -166,7 +168,7 @@ function filmMake() {
   film.set(filmOn ? film.look : null);
 }
 // Reduced motion draws no Film.
-const filmLive = () => !!film?.on && !reduced();
+const filmLive = () => !!film?.on && !reduced() && !psx;
 const filmV = new THREE.Vector3();
 // Film filters the screen in place; the eye is CAM.dist from the hero's face.
 function filmPass() {
@@ -375,6 +377,7 @@ const ui = initPage({ id: ID, bar: {
     { id: 'roof', label: 'Roof terrace (reloads)', type: 'toggle', group: 'Tower', value: false, persist: true, onToggle: () => location.reload() },
     { id: 'cutsNow', label: 'Slow TV', type: 'button', text: 'Start now', hint: 'Starts the cuts. A long, hard drag or a key ends them.', onClick: () => slow.jump('calm'), group: 'Slow TV' },
     ...slow.devRows(),
+    ...(psx?.rows(() => wake()) ?? []),
     { id: 'res', label: 'Render scale (%)', hint: '0 is automatic. 100 draws one pixel for each pixel of the screen.', type: 'slider', min: 0, max: 200, step: 5, value: LOOK.res, persist: true, group: 'Picture', onInput: v => { LOOK.res = v; resize(); } },
     lookRow('folkMs', 'Figures redraw (ms)', 15, 250, 5, 'Picture'),
     lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
@@ -545,7 +548,7 @@ function build() {
   veil.renderOrder = 5;
   veil.frustumCulled = false;
   scene.add(veil);
-  composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(2, 2) }));
+  composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: psx ? 0 : 4, depthTexture: new THREE.DepthTexture(2, 2) }));
   precip = makePrecip(keep, U);
   scene.add(precip.group);
   const pod = field.near[0].podium;
@@ -570,6 +573,7 @@ function build() {
   composer.addPass(fxaa);
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: DITHER_FS }));
   applyAA();
+  psx?.build({ composer, renderer, bloom, grade, off: [dof, output, smaa, fxaa] });
 }
 function seeded(seed) {
   let a = seed >>> 0;
@@ -732,7 +736,7 @@ function resize() {
   // A small plain screen draws at up to 1.5 times its size, for smooth edges.
   // Automatic keeps to a pixel budget; a render scale in Dev sets a share of the screen's own pixels instead.
   const base = LOOK.res > 0 ? Math.min(3, (window.devicePixelRatio || 1) * LOOK.res / 100) : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
-  const pr = rung ? (LOOK.res > 0 ? base : pixelRatio(W, H)) * RUNG_PR[rung] : base;
+  const pr = psx ? psx.ratio(H) : rung ? (LOOK.res > 0 ? base : pixelRatio(W, H)) * RUNG_PR[rung] : base;
   renderer.setPixelRatio(pr);
   renderer.setSize(W, H, false);
   composer.setPixelRatio(pr);
@@ -792,6 +796,7 @@ function render() {
   field.cull(camera, grade.uniforms.uRes.value.y);
   sky.u.uT.value = clock;
   grade.uniforms.uSeed.value = (clock * 24) % 1000;
+  psx?.frame(output.uniforms.uExposure.value);
   composer.render();
   filmPass();
 }
@@ -1045,6 +1050,7 @@ if (qs.has('qa')) globalThis.__sonder = { get renderer() { return renderer; }, L
 // The output colour space is part of a program's key.
 // Compile for the composer's target, or the first frame compiles again.
 const compileFor = o => {
+  psx?.patch(o);
   const was = renderer.getRenderTarget();
   renderer.setRenderTarget(composer.renderTarget1);
   try { return renderer.compileAsync(o, camera, scene); } finally { renderer.setRenderTarget(was); }
