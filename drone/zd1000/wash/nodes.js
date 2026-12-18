@@ -1,5 +1,5 @@
 // TSL helpers for the wall: hash, value noise, the wall's parts and ledges.
-import { Fn, float, vec2, floor, fract, abs, mix, select, sin, dot } from 'three/tsl';
+import { Fn, float, vec2, floor, fract, abs, mix, select, sin, dot, smoothstep } from 'three/tsl';
 import { WALL } from './layout.js';
 
 // A mullion is this wide on each side of a bay line; as layout.js.
@@ -46,19 +46,22 @@ export const dirtAt = Fn(([p, fine]) => {
   const ly = fy.sub(SILL).div(F - SILL).clamp(0, 1);
   const bx = floor(p.x.div(BAY)), lx = fract(p.x.div(BAY));
   const pane = gh(vec2(bx, fk));
-  // Run-off hangs from the transom above in narrow tear streaks.
-  const col = floor(p.x.div(0.05)), cx = fract(p.x.div(0.05));
-  const len = gh(vec2(col, fk.add(3))).mul(1.3).add(0.2);
-  const tear = gh(vec2(col, fk)).greaterThan(0.45).select(float(1), float(0))
-    .mul(float(1).sub(ly).mul(F - SILL).lessThan(len).select(float(1).sub(float(1).sub(ly).mul(F - SILL).div(len)), float(0)))
-    .mul(sin(cx.mul(3.1416)));
+  // Run-off hangs from the transom above in lanes of uneven width and length.
+  const lw = 0.11, col = floor(p.x.div(lw)), cx = fract(p.x.div(lw));
+  const len = gh(vec2(col, fk.add(3))).mul(1.9).add(0.3);
+  const tear = gh(vec2(col, fk)).greaterThan(0.62).select(float(1), float(0))
+    .mul(float(1).sub(ly).mul(F - SILL).lessThan(len).select(float(1).sub(float(1).sub(ly).mul(F - SILL).div(len)).pow(0.6), float(0)))
+    .mul(smoothstep(0, 0.5, sin(cx.mul(3.1416))));
   // Dried drops: hard-edged spots.
   const spot = gn(p.mul(70)).sub(0.74).mul(14).clamp(0, 1).mul(gn(p.mul(9)).add(0.3));
   // Grime collects along the frame.
   const edge = float(1).sub(lx.min(float(1).sub(lx)).mul(BAY).div(0.07).clamp(0, 1)).add(float(1).sub(ly.mul(F - SILL).div(0.08).clamp(0, 1)));
-  const glass = float(0.58).add(pane.mul(0.16)).add(float(1).sub(ly).pow(2).mul(0.18))
-    .add(tear.mul(0.22)).add(spot.mul(0.2)).add(edge.mul(0.1))
-    .add(gn(p.mul(3)).sub(0.5).mul(0.12));
+  // Panes differ: some are nearly clean, some caked. Dirt gathers low in the pane, in its corners and along its ledge.
+  // Rain lanes from the transom wash the film thinner.
+  const low = float(1).sub(ly).pow(1.5);
+  const glass = float(0.08).add(pane.mul(pane).mul(0.5)).add(low.mul(0.2)).add(float(1).sub(ly.mul(5).clamp(0, 1)).mul(0.14))
+    .sub(tear.mul(0.2)).add(spot.mul(0.22)).add(edge.mul(0.22))
+    .add(gn(p.mul(1.7)).sub(0.5).mul(0.3)).add(gn(p.mul(9)).sub(0.5).mul(0.12));
   // Concrete: streaks under the sill above, and street grime low down.
   const k = p.y.sub(SILL).div(F).ceil();
   const below = k.mul(F).add(SILL).sub(p.y);
@@ -69,7 +72,8 @@ export const dirtAt = Fn(([p, fine]) => {
   const conc = float(0.32).add(soot.mul(0.38)).add(float(1).sub(p.y.div(4).clamp(0, 1)).mul(0.3))
     .add(gn(p.mul(1.3)).sub(0.5).mul(0.16)).add(gn(p.mul(7)).sub(0.5).mul(0.08));
   const frame = float(0.3).add(gn(p.mul(4)).sub(0.5).mul(0.2)).add(float(1).sub(p.y.div(4).clamp(0, 1)).mul(0.2));
-  const d = select(part.lessThan(0.5), glass, select(part.lessThan(1.5), frame, conc));
+  // The spandrel is back-painted glass: it dirties as glass does, and a little less.
+  const d = select(part.lessThan(0.5), glass, select(part.lessThan(1.5), frame, select(part.lessThan(2.5), glass.mul(0.6), conc)));
   // The patch adds grain the full map cannot hold.
   const g = gn(p.mul(60)).sub(0.5).mul(0.08).add(gn(p.mul(180)).sub(0.5).mul(0.05)).mul(fine);
   return d.add(g).clamp(0, 1);

@@ -114,10 +114,10 @@ const SKYP = skyAt(16.5);
 const sunDir = new Vector3(-0.75, 0.42, 0.52).normalize();
 scene.fogNode = fog(tslColor(new Color().fromArray(SKYP.mid)), densityFogFactor(0.0035));
 
-const skyCol = skyNode(SKYP, sunDir);
-function skyMesh() {
+const skyCol = skyNode(SKYP, sunDir), skyDisc = skyNode(SKYP, sunDir, { disc: true });
+function skyMesh(col = skyCol) {
   const m = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
-  m.colorNode = skyCol(normalize(positionLocal));
+  m.colorNode = col(normalize(positionLocal));
   return new Mesh(new SphereGeometry(2000, 48, 24), m);
 }
 const sky = skyMesh();
@@ -145,7 +145,7 @@ const rooms = createRooms();
 // The street in a cube, drawn once: every pane mirrors it.
 const cityEnv = createCityEnv(renderer, {
   size: touch ? 512 : 1024,
-  objects: [Object.assign(skyMesh(), { renderOrder: -1 }), canyon(true, MeshStandardNodeMaterial)],
+  objects: [Object.assign(skyMesh(skyDisc), { renderOrder: -1 }), canyon(true, MeshStandardNodeMaterial)],
   environment: scene.environment, envK: scene.environmentIntensity, fogNode: scene.fogNode,
   sun: { dir: sunDir, color: new Color(1, 0.88, 0.74), intensity: 3.2 }
 });

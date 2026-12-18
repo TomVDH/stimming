@@ -134,15 +134,22 @@ function surface(U, t = {}) {
   const baseR = frame ? float(0.38) : tile(t.orm, zuv).g;
   const baseM = frame ? float(1) : tile(t.orm, zuv).b;
   const f = drt(ruv).x;
-  // Dirty glass: a milky traffic film, mottled; it scatters light and kills the reflection.
+  // Dirty glass: a film that scatters. Thin film is a pale haze, thick film browns, dried deposits turn dark.
+  // The mottle and each pane's own load keep it from reading as one grey.
+  const hz = gn(zp.mul(3.1)).mul(0.5).add(gn(zp.mul(17)).mul(0.3)).add(gn(zp.mul(95)).mul(0.2));
   const mott = gn(zp.mul(21)).mul(0.3).add(0.85).mul(gn(zp.mul(120)).mul(0.2).add(0.9));
-  const gFilm = f.pow(1.2).mul(0.92);
-  const glassC = mix(base, vec3(0.30, 0.285, 0.26).mul(mott), gFilm);
+  const load = f.add(hz.sub(0.5).mul(0.12));
+  const thick = smoothstep(0.8, 1.05, load);
+  // Back-painted spandrel glass shows less of it.
+  const spand = onGlass.sub(vision).clamp(0, 1);
+  const gFilm = smoothstep(0.12, 1.05, load).mul(mix(0.62, 0.4, spand));
+  const dirtC = mix(vec3(0.46, 0.46, 0.45), vec3(0.22, 0.17, 0.12), thick).mul(hz.mul(0.3).add(0.85)).mul(pane.mul(0.2).add(0.9)).mul(mix(1, 0.5, spand));
+  const glassC = mix(base, dirtC, gFilm);
   // Concrete darkens and browns in streaks; the frame dulls to grey-brown.
   const concC = base.mul(mix(vec3(1), vec3(0.50, 0.45, 0.38).mul(mott), f.mul(0.9)));
   const frameC = mix(base, vec3(0.40, 0.38, 0.34).mul(mott), f.mul(0.8));
   const col0 = frame ? frameC : mix(concC, glassC, onGlass);
-  const rough0 = frame ? mix(baseR, 0.8, f) : mix(mix(baseR, 0.95, f.mul(0.5)), mix(baseR, 0.55, smoothstep(0, 0.6, f)), onGlass);
+  const rough0 = frame ? mix(baseR, 0.8, f) : mix(mix(baseR, 0.95, f.mul(0.5)), mix(baseR, mix(0.4, 0.85, hz), gFilm), onGlass);
   const metal = frame ? float(1).sub(f.mul(0.75)) : baseM.mul(float(1).sub(f));
   const specK = mix(1, 0.35, gFilm.mul(onGlass));
   // Wet surfaces darken and deepen in colour; glass is not porous.
@@ -238,7 +245,9 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   material.iorNode = float(1.5);
   material.specularColorNode = mix(vec3(1.0), vec3(1.3, 1.45, 1.6), S.onGlass).mul(S.specK);
   const tilt = paneTilt(S.zp);
-  const wOff = mix(concreteBump(S.zp), tilt, step(0.5, S.onGlass));
+  // Dried deposit roughens the glass's surface under the sun.
+  const grit = vec2(gn(S.zp.mul(140)), gn(S.zp.mul(140).add(7.7))).sub(0.5).mul(0.3).mul(S.gFilm);
+  const wOff = mix(concreteBump(S.zp), tilt.add(grit), step(0.5, S.onGlass));
   // The face's normal is +z; the offsets lie in the wall.
   material.normalNode = transformNormalToView(normalize(vec3(wOff, 1.0)));
   material.clearcoatNormalNode = transformNormalToView(S.wN);
