@@ -27,6 +27,7 @@ import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
+import { WATERV } from './northshore.js';
 import { loadBuild } from './van-build-tower.js';
 import { pickWindow } from './pick.js';
 import { makeEggs } from './eggs.js';
@@ -385,6 +386,8 @@ const ui = initPage({ id: ID, bar: {
     lookRow('fogK', 'Fog', 0, 1, 0.01, 'Time and weather'),
     ...fallRows('rain', 'Rain drops', RAIN),
     ...fallRows('snow', 'Snowflakes', SNOW),
+    // The inlet past the city: calm values; the storm adds to them.
+    ...moduleRows('water', WATERV, () => { dirtyLook = true; wake(); }),
     lookRow('glow', 'City glow', 0, 3, 0.01, 'Night light'),
     streetRow('spill', 'Street glow'),
     lookRow('cloudGlow', 'City glow on clouds', 0, 5, 0.05, 'Night light'),
@@ -444,6 +447,7 @@ AA.mode = ui.setting?.('aa')?.value ?? AA.mode;
 // Stored camera rows count only in Dev; a player gets the set view.
 if (qs.has('dev')) for (const k of Object.keys(CAM)) CAM[k] = ui.setting?.(`cam.${k}`)?.value ?? CAM[k];
 readRows(ui, 'sky', SKYV);
+readRows(ui, 'water', WATERV);
 for (const k of Object.keys(MIX)) MIX[k] = ui.setting?.(`mix.${k}`)?.value ?? MIX[k];
 for (const [id, v] of [['rain', RAIN], ['snow', SNOW]]) for (const k of Object.keys(v)) v[k] = ui.setting?.(`${id}.${k}`)?.value ?? v[k];
 for (const k of Object.keys(STREET)) STREET[k] = ui.setting?.(`street.${k}`)?.value ?? STREET[k];
@@ -605,6 +609,7 @@ function applyLook() {
   scene.fog.color.setRGB(U.uFogC.value.x, U.uFogC.value.y, U.uFogC.value.z);
   U.uHazeD.value = SKYV.hazeD + w.fogD * 0.5 + 0.0012 * Math.max(LOOK.storm, LOOK.snow * 0.8);
   U.uHazeH.value = SKYV.hazeH;
+  field.shore.water(w);
   // Sky light on the towers: the zenith, and the city glow from below.
   U.uAmb.value.fromArray(s.zen).multiplyScalar((2.2 - 1.3 * day) * LOOK.amb).add(glow.clone().multiplyScalar(1.4 * LOOK.amb));
   U.uSky.value.copy(U.uAmb.value);

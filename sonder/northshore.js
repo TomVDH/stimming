@@ -7,6 +7,7 @@ import {
 } from 'three';
 import { SKY } from '../shared/sky.js';
 import { WATER } from '../shared/water.js';
+import { weather } from '../shared/weather.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
 import { DEM } from './northshore-dem.js';
 
@@ -45,6 +46,13 @@ export function mapToScene(lat, lon, h, hero) {
   return [hero.x + e * k, h * k * LIFT, hero.z - n * k];
 }
 
+/**
+ * The inlet's water at calm, as the Dev sheet's Water rows set it.
+ * The storm adds what weather() adds over its own calm values.
+ */
+export const WATERV = { swell: 0.006, chop: 0.08, sets: 0.4, rain: 0, ringSize: 0.6 };
+const CALM = weather(0);
+
 /** The south shore runs about here; land south of it lies flat under the city. */
 const SHORE = [49.284, 49.298];
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -71,7 +79,7 @@ void main() {
 }`;
 const LAND_FS = /* glsl */`
 uniform vec3 uFogC, uAmb;
-uniform float uHazeD, uHazeH, uLandHaze, uSnow, uT;
+uniform float uHazeD, uHazeH, uLandHaze, uSnow, uT, uSwell, uChop, uSets, uRings, uRingSize;
 varying vec3 vW, vN;
 varying float vH, vWet;
 ${SKY}
@@ -97,7 +105,9 @@ void main() {
     vec3 d = normalize(vW - cameraPosition);
     float sig2;
     float foot = wtFoot(length(vW - cameraPosition), -d.y, 1500.0);
-    vec3 wn = wtNormal(wtWaves(vW.xz, uT, foot, 0.006, 0.08, 0.4, sig2));
+    vec2 slope = wtWaves(vW.xz, uT, foot, uSwell, uChop, uSets, sig2);
+    slope += wtRings(vW.xz, uT, foot, uRings, uRingSize, sig2);
+    vec3 wn = wtNormal(slope);
     vec3 r = reflect(d, wn);
     r.y = abs(r.y);
     float F = wtFresnel(d, wn);
@@ -160,7 +170,8 @@ export function makeNorthShore(U, keep, hero) {
   g.computeVertexNormals();
   const land = new Mesh(g, keep(new ShaderMaterial({
     vertexShader: LAND_VS, fragmentShader: pruneGLSL(LAND_FS), fog: false,
-    uniforms: { uFogC: U.uFogC, uAmb: U.uAmb, uHazeD: U.uHazeD, uHazeH: U.uHazeH, uLandHaze: { value: 0.3 }, uSnow: { value: 1050 }, uT: U.uRoomT },
+    uniforms: { uFogC: U.uFogC, uAmb: U.uAmb, uHazeD: U.uHazeD, uHazeH: U.uHazeH, uLandHaze: { value: 0.3 }, uSnow: { value: 1050 }, uT: U.uRoomT,
+      uSwell: { value: 0 }, uChop: { value: 0 }, uSets: { value: 0 }, uRings: { value: 0 }, uRingSize: { value: 0 } },
   })));
   land.name = 'northshore';
   land.matrixAutoUpdate = false;
@@ -194,5 +205,18 @@ export function makeNorthShore(U, keep, hero) {
   lights.matrixAutoUpdate = false;
   // The flat city ground ends where the south shore begins.
   const shoreZ = mapToScene(SHORE[0], HOME[1], 0, hero)[2];
-  return { land, lights, shoreZ };
+  const wu = land.material.uniforms;
+  /**
+   * Sets the water from the Water rows and the weather.
+   * @param {ReturnType<typeof weather>} w
+   */
+  const water = w => {
+    wu.uSwell.value = WATERV.swell + w.swell - CALM.swell;
+    wu.uChop.value = WATERV.chop + w.chop - CALM.chop;
+    wu.uSets.value = Math.min(1, WATERV.sets + w.sets - CALM.sets);
+    wu.uRings.value = Math.min(1, WATERV.rain + w.rings);
+    wu.uRingSize.value = WATERV.ringSize;
+  };
+  water(CALM);
+  return { land, lights, shoreZ, water };
 }
