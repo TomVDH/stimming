@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T23:30:13Z
-updated_at: 2026-12-18T07:48:09Z
+updated_at: 2026-12-18T07:55:59Z
 parent: stimming-msj1
 ---
 
@@ -45,3 +45,5 @@ Tom: 'just focus on improving objects in contact sheet'.
 - [ ] Next pairs: dog, box grill and bins, flat back-wall pieces, corner and table-top boxes
 
 Cold shader on the busy machine: 31.3 s before the plants, 32.5 s with them (one run each).
+
+- [x] Grow stations: one plant in four is a hemp plant, beside herbs, chilli and tomato (Tom, 2026-12-17: 'a cheeky easter egg')

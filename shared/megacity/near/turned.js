@@ -46,6 +46,12 @@ const plush = (b, hd) => [stick(FUR, b, [0, b + 0.012, 0]), stick(FUR, hd, [0, 2
 /** Gravel is the caller's; this adds weed and two fish at height y, within r. @param {number} y @param {number} r */
 const fish = (y, r) => [stick(ORANGE, 0.013, [-r * 0.5, y, 0.01], [-r * 0.1, y + 0.006, 0.02]), stick(ORANGE, 0.009, [-r * 0.62, y - 0.002, 0.008], [-r * 0.74, y + 0.008, 0.004]), stick(LEMON, 0.01, [r * 0.2, y - 0.03, -0.02], [r * 0.52, y - 0.026, -0.01]),
   stick(STEM, 0.008, [r * 0.5, y - 0.06, 0.02], [r * 0.58, y + 0.03, 0.01]), stick(STEM, 0.008, [-r * 0.2, y - 0.06, -0.03], [-r * 0.3, y + 0.01, -0.03])];
+/** A fan leaf at height y that points the way an: five leaflets, the middle one longest. @param {number} y @param {number} an @param {number} L */
+const fan = (y, an, L) => [-2, -1, 0, 1, 2].map(i => {
+  // The fan tilts up, so it shows its face from the side.
+  const a = i * 0.64, l = L * (1 - 0.17 * Math.abs(i)), ox = Math.cos(an), oz = Math.sin(an), out = Math.cos(a) * l, side = Math.sin(a) * l;
+  return stick(STEM, 0.0115, [ox * 0.02, y, oz * 0.02], [ox * (0.02 + out) - oz * side * 0.6, y - 0.012 + side * 0.75, oz * (0.02 + out) + ox * side * 0.6]);
+});
 /** A taper candle with its wick and flame, from y up to the top. @param {number} r @param {number} y @param {number} top */
 const candle = (r, y, top) => [...spin(WAX, [[r, y], [r * 0.9, top - 0.036], [0, top - 0.038]]), stick(FLAME, 0.0052, [0, top - 0.024, 0], [0, top - 0.012, 0])];
 
@@ -243,6 +249,16 @@ export const TURNED = [
     [...spin(WOOD, [[0.07, 0], [0.07, 0.022], [0, 0.022]]), stick(SALT, 0.062, [0, 0.08, 0], [0.008, 0.17, 0]), stick(SALT, 0.045, [-0.02, 0.11, 0.02], [0.012, 0.24, 0])],
     [...spin(IRON, [[0.07, 0], [0.07, 0.014], [0, 0.014]]), ...spin(WAX, [[0.022, 0.014], [0.02, 0.1], [0, 0.102]]), stick(FLAME, 0.0075, [0, 0.118, 0], [0, 0.134, 0]), ...round(4, (c, s) => stick(IRON, 0.004, [c * 0.064, 0.014, s * 0.064], [c * 0.064, 0.22, s * 0.064]), 0.785), ...spin(IRON, [[0.074, 0.22], [0.03, 0.27], [0, 0.272]]), ...arc(IRON, 0.004, [[-0.03, 0.27, 0], [-0.03, 0.31, 0], [0.03, 0.31, 0], [0.03, 0.27, 0]])],
   ] },
+  // Under a grow light: herbs, a hemp plant, a chilli, a tomato on a cane.
+  { name: 'grow plant', R: 0.13, H: 0.42, kinds: [
+    [...pot(0.06, 0.1), ...round(6, (c, s, i) => stick(GREEN, 0.04, [c * 0.045, 0.15 + 0.03 * (i % 2), s * 0.045])), stick(GREEN, 0.042, [0, 0.21, 0])],
+    [...pot(0.06, 0.09), stick(STEM, 0.005, [0, 0.085, 0], [0, 0.36, 0]), ...fan(0.19, 0.5, 0.096), ...fan(0.25, 3.3, 0.09), ...fan(0.31, 1.9, 0.075), stick(GREEN, 0.014, [0, 0.36, 0], [0, 0.4, 0]),
+      stick(STEM, 0.011, [0, 0.34, 0], [-0.03, 0.39, 0.045]), stick(STEM, 0.011, [0, 0.34, 0], [0.04, 0.385, -0.03])],
+    [...pot(0.058, 0.09), stick(STEM, 0.005, [0, 0.085, 0], [0, 0.2, 0]), ...round(5, (c, s, i) => stick(GREEN, 0.036, [c * 0.045, 0.2 + 0.03 * (i % 2), s * 0.045])), stick(GREEN, 0.036, [0, 0.26, 0]),
+      ...round(6, (c, s, i) => stick(ORANGE, 0.007, [c * 0.075, 0.2 + 0.02 * (i % 3), s * 0.075], [c * 0.085, 0.15 + 0.02 * (i % 3), s * 0.085]), 0.9)],
+    [...pot(0.06, 0.1), stick(WOOD, 0.004, [0.01, 0.09, 0.01], [0.01, 0.41, 0.01]), stick(STEM, 0.005, [0, 0.09, 0], [0, 0.36, 0]), ...round(5, (c, s, i) => stick(GREEN, 0.032, [c * 0.045, 0.16 + 0.045 * i, s * 0.045]), 0.7),
+      ...round(4, (c, s, i) => stick(APPLE, 0.017, [c * 0.07, 0.15 + 0.04 * i, s * 0.07]), 2.3)],
+  ] },
 ];
 
 /** A group's material number. @param {string} name */
@@ -306,7 +322,7 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, float seed) {
       // Each piece stands turned its own way.
       float an = 6.2832 * fract(at.x * 3.7 + at.z * 5.3 + seed * 0.31);
       // A kitchen piece faces out from the nearest wall.
-      if (g > 12.5) an = at.z - rmZ0 < min(at.x - rmX0, rmX1 - at.x) ? 0.0 : at.x - rmX0 < rmX1 - at.x ? -1.5708 : 1.5708;
+      if (g > 12.5 && g < 16.5) an = at.z - rmZ0 < min(at.x - rmX0, rmX1 - at.x) ? 0.0 : at.x - rmX0 < rmX1 - at.x ? -1.5708 : 1.5708;
       ca = cos(an); sa = sin(an);
       o = p - at;
       o.xz = vec2(ca * o.x + sa * o.z, ca * o.z - sa * o.x);
