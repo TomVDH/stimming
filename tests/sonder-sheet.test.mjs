@@ -1,21 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { ROOM_FS } from '../shared/megacity/near/rooms.js';
-import { SETS } from '../shared/megacity/near/sets.js';
+import { SETS, SET_MAX, SILL_ROW } from '../shared/megacity/near/sets.js';
 import { FOLK } from '../shared/megacity/near/folk.js';
+import { ART_N, FRAMES, PRINTS } from '../shared/megacity/near/art.js';
+import { KINDS, MAX_PARTS, TURNED, turned } from '../shared/megacity/near/turned.js';
 import { GROUPS } from '../sonder/sheet-items.js';
 import { patchRoom, patchTower } from '../sonder/sheet-patch.js';
 
 const items = GROUPS.flatMap(g => g.items), tower = readFileSync(new URL('../shared/megacity/vancouver.js', import.meta.url), 'utf8');
 
 test('the sheet still fits the room shader and the balcony builder', () => {
-  assert.ok(patchRoom(ROOM_FS).includes('sheetSet(seed, depth);'));
+  assert.ok(patchRoom(ROOM_FS).includes('return uRec[i];'));
   assert.ok(patchTower(tower).includes('b.lamp ??'));
 });
 
 test('every set and every figure has one cell', () => {
-  assert.deepEqual(items.filter(i => i.row !== undefined).map(i => i.row).sort((a, b) => a - b), SETS.map((_, i) => i));
+  assert.deepEqual(items.filter(i => i.row !== undefined && i.kind === undefined).map(i => i.row).sort((a, b) => a - b), SETS.map((_, i) => i).filter(i => i < SILL_ROW));
   assert.deepEqual(items.filter(i => i.who !== undefined).map(i => i.who), Object.values(FOLK));
 });
 
@@ -26,4 +28,29 @@ test('every balcony prop and string light has a cell', () => {
   assert.deepEqual(names.filter(n => !items.some(i => i.show === n)), []);
 });
 
+test('every turned shape fits its box, its part budget and its texture row', () => {
+  assert.ok(MAX_PARTS <= SET_MAX);
+  for (const g of TURNED) {
+    assert.equal(g.kinds.length, KINDS, g.name);
+    g.kinds.forEach((parts, i) => {
+      const at = `${g.name} ${i}`;
+      assert.ok(parts.length > 0 && parts.length <= MAX_PARTS, `${at}: ${parts.length} parts`);
+      for (const p of parts) {
+        const ends = p.line ? [[p.line[0], p.line[1], 0, 0], [p.line[2], p.line[3], 0, 0]] : [[...p.a, p.r], [...p.b, p.r]];
+        for (const [x, y, z, r] of ends) assert.ok(Math.hypot(x, z) + r <= g.R + 1e-6 && y - r >= -1e-6 && y + r <= g.H + 1e-6, `${at} leaves its box: ${[x, y, z, r]}`);
+        if (p.line) assert.ok(p.line[3] >= p.line[1] - 0.0101, `${at} runs down`);
+      }
+    });
+  }
+  for (const b of SETS.flat()) if (b[6] > 49.5 && b[6] < 89.5) assert.ok(TURNED[Math.floor(b[6]) - 50], `material ${b[6]}`);
+  assert.equal(turned('table lamp'), 50);
+});
+
 test('no two items share an id', () => assert.equal(new Set(items.map(i => i.id)).size, items.length));
+
+test('every picture and every frame has a cell, and each still exists', () => {
+  assert.ok(ART_N >= 25);
+  assert.equal(items.filter(i => i.id.startsWith('picture ')).length, ART_N);
+  assert.equal(items.filter(i => i.id.startsWith('frame ')).length, FRAMES.length);
+  for (const id of PRINTS) assert.ok(existsSync(new URL(`../shared/stills/${id}.webp`, import.meta.url)), id);
+});

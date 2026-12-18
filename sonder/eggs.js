@@ -3,6 +3,7 @@
 // Two act on the whole tower: the last one awake, and a power cut.
 // Three live behind one window: a house party, a moving day, an impossible room.
 import { BufferGeometry, BufferAttribute, Mesh, Points, PlaneGeometry, ShaderMaterial, AdditiveBlending, Vector2 } from 'three';
+import { baysAt } from '../shared/megacity/vancouver.js';
 import { FOLK, FOLK_GLSL } from '../shared/megacity/near/folk.js';
 
 /** The kinds of room behind one window. */
@@ -231,16 +232,18 @@ export function makeEggs({ tower, life, book, folk, keep, rng, storage = null, f
   // Every room with a balcony or a wide window, on the tower's main faces.
   const rooms = [];
   for (const face of tower.faces) {
-    if (face.podium || face.nook || face.width < 6) continue;
+    if (face.podium || face.nook || face.bend || (face.lone ? !face.flat : face.width < 6)) continue;
     for (let f = 4; f < face.floors - 3; f++) for (let c = 0; c < face.cols.length;) {
       const who = owner(f, face.col0 + c); let n = 1;
       while (c + n < face.cols.length && owner(f, face.col0 + c + n) === who) n++;
       let solid = false;
-      for (let k = c; k < c + n; k++) solid ||= face.cols[k].kind !== 'glass';
+      for (let k = c; k < c + n; k++) solid ||= baysAt(face, f)[k].kind !== 'glass';
       if (!solid && n * face.pitch >= 2.6 && n * face.pitch < 8) rooms.push({ face, floor: f, col: face.col0 + c, n });
       c += n;
     }
   }
+  // A painted room fills a whole bay; the model's windows are smaller.
+  const whole = rooms.filter(r => !r.face.lone);
   const high = r => r.face.origin.y + r.floor * r.face.floorH;
   // The front faces come first: a visit starts on them.
   const pick = (list, v) => list[Math.min(list.length - 1, Math.floor(v * list.length))] ?? null;
@@ -270,14 +273,14 @@ export function makeEggs({ tower, life, book, folk, keep, rng, storage = null, f
   let moved = [];
   try { moved = JSON.parse(storage?.getItem('stimming.sonder.moved') ?? '[]'); } catch { /* a broken list starts again */ }
   if (!Array.isArray(moved)) moved = [];
-  const home = take(pick(rooms.filter(r => high(r) > 30 && high(r) < 70), 0.37));
+  const home = take(pick(whole.filter(r => high(r) > 30 && high(r) < 70), 0.37));
   if (force === 'moving' || !moved.includes(tower.kind)) {
     pane('moving', home);
     try { storage?.setItem('stimming.sonder.moved', JSON.stringify([...new Set([...moved, tower.kind])])); } catch { /* storage is off */ }
   }
   // An impossible room, rarely.
   const odd = ROOMS.slice(1).includes(force ?? '') ? force : rng() < 1 / ODDS ? pick(ROOMS.slice(1), rng()) : null;
-  const strange = odd && pane(odd, take(pick(rooms.filter(r => !used.has(r) && high(r) > 25), rng())));
+  const strange = odd && pane(odd, take(pick(whole.filter(r => !used.has(r) && high(r) > 25), rng())));
 
   /* ---------- the party on the 16th floor ---------- */
   const at16 = tower.balconies.filter(b => b.face >= 0 && Math.round((b.at.y - 0.13) / FLOOR) === 15 && b.width > 3);

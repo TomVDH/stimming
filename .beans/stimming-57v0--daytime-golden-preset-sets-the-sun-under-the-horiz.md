@@ -3,10 +3,12 @@
 title: 'Daytime: golden preset sets the sun under the horizon'
 status: todo
 type: bug
+priority: normal
 created_at: 2026-11-29T06:57:58Z
-updated_at: 2026-12-05T20:15:00Z
-parent: stimming-3s8z
+updated_at: 2026-12-18T07:42:00Z
+parent: stimming-vqjw
 ---
+
 
 Found in modlab (stimming-eard), Daytime tab.
 

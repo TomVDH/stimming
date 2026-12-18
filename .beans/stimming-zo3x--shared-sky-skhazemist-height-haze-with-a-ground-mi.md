@@ -5,8 +5,10 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-14T00:34:41Z
-updated_at: 2026-12-14T00:36:33Z
+updated_at: 2026-12-18T07:42:01Z
+parent: stimming-vqjw
 ---
+
 
 Tom, 2026-12-13: 'bring it in shared fx and fix it'. Add skHazeMist(cam, P, density, height, mist, mistH) to shared/sky.js: the skHaze integral plus a thin low layer, so tower bases and shorelines fade into the haze gradually. skHaze stays as is; no caller changes. First user: Fireworks' city.
 

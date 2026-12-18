@@ -22,13 +22,17 @@ import { bloomPass, bokehPass, filmGrade } from '../shared/three-post.js';
 import { moduleRows, readRows } from '../shared/devrows.js';
 import { makeFilm } from '../shared/film-gl.js';
 import { filmRows } from '../shared/film-dev.js';
-import { makeRoomBook, roomParty, setClock, GLASS, glassSync, DIM } from '../shared/megacity/near/rooms.js';
+import { makeRoomBook, roomParty, setClock, GLASS, glassSync, DIM, glassU } from '../shared/megacity/near/rooms.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
 import { makeField, NEAR } from './field.js';
+import { WATERV } from './northshore.js';
+import { WET_PANE, WET_GLASS, PANE, wetPanePass, wetTile } from './wetpane.js';
+import { loadBuild } from './van-build-tower.js';
 import { pickWindow } from './pick.js';
 import { makeEggs } from './eggs.js';
+import { makeLives } from './lives.js';
 import { makeSky } from './sky.js';
 import { OUTPUT } from '../shared/output.js';
 import { slowTV } from '../shared/slowtv.js';
@@ -45,6 +49,8 @@ const ID = 'sonder';
 const stage = document.getElementById('stage');
 const fail = stage.querySelector('.fail');
 const qs = new URLSearchParams(location.search);
+// `?psx`: the console look, loaded only with the flag.
+const psx = qs.has('psx') ? (await import('./psx.js')).makePsx(THREE, { ShaderPass }) : null;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- look ---------- */
@@ -109,6 +115,8 @@ const fallRows = (id, group, v) => [
 ];
 const streetRow = (id, label, group = 'Night light') => ({ id: `street.${id}`, label, type: 'slider', min: 0, max: 3, step: 0.01, value: STREET[id], persist: true, group, onInput: v => { STREET[id] = v; dirtyLook = true; wake(); } });
 const mixRow = (id, label, group = 'Sound') => ({ id: `mix.${id}`, label, type: 'slider', min: 0, max: 1.5, step: 0.01, value: MIX[id], persist: true, group, onInput: v => { MIX[id] = v; } });
+// Vancouver's towers wear low-e glass with a teal cast.
+GLASS.teal = 0.6;
 const glassRow = (id, label, min, max, step, group = 'Window glass') => ({
   id: `pane.${id}`, label, type: 'slider', min, max, step, value: GLASS[id], persist: true, ...(group ? { group } : {}),
   onInput: v => { GLASS[id] = v; glassSync(); wake(); },
@@ -164,7 +172,7 @@ function filmMake() {
   film.set(filmOn ? film.look : null);
 }
 // Reduced motion draws no Film.
-const filmLive = () => !!film?.on && !reduced();
+const filmLive = () => !!film?.on && !reduced() && !psx;
 const filmV = new THREE.Vector3();
 // Film filters the screen in place; the eye is CAM.dist from the hero's face.
 function filmPass() {
@@ -255,7 +263,7 @@ const slow = slowTV({ toy: ID, el: stage,
 const word = document.getElementById('word');
 // The opening fades to black, then the next shot fades in from it.
 const dip = document.getElementById('dip'), DIP_S = 1.05;
-// The rare rooms of a tower never change: the read-back runs once per tower.
+// The rare rooms of a tower never change: one look per tower.
 const RARE = new WeakMap();
 // Slow TV finds the impossible room as one more rare room.
 const withEgg = r => eggs?.rare ? { ...r, rare: [eggs.rare, ...r.rare] } : r;
@@ -264,7 +272,7 @@ function startCuts() {
   if (!started || reduced() || SHOT.on || NOTE.on || field.lite) return;
   const t = field.near[0];
   t.group.updateMatrixWorld();
-  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: withEgg(RARE.get(t) ?? (RARE.set(t, rareRooms(renderer, book.plan, t.slot)), RARE.get(t))), dist: CAM.dist, rise: CAM.rise,
+  SHOT.next = makeCutter({ tower: t, top: scanTop(), low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: withEgg(RARE.get(t) ?? (RARE.set(t, rareRooms(t.homes)), RARE.get(t))), dist: CAM.dist, rise: CAM.rise,
     // The picture's size in metres, for a lens of one millimetre.
     frame: () => { const h = tall(36 * CAM.dist, W / H); return { w: h * W / H, h }; } });
   SHOT.on = true; SHOT.k = 1; SHOT.now = null; SHOT.focus = FOCUS.on;
@@ -361,6 +369,7 @@ function cuts(dt) {
 }
 const heroX = () => HERO.x + CAM.x + field.near[0].cx * Math.cos(field.near[0].group.rotation.y);
 const ui = initPage({ id: ID, bar: {
+  actions: [{ verb: 'lives', key: 'L', onPress: () => { ui.action('lives').pressed = lives.toggle(); poke(); } }],
   settings: [focusRow(), { id: 'busy', label: 'Light changes', hint: 'How often windows turn on and off.', type: 'slider', min: 0, max: 1, step: 0.01, value: LOOK.busy, persist: true, onInput: v => { LOOK.busy = v; life?.busy(v); wake(); } }, { id: 'light', label: 'Window light', type: 'slider', min: 0.1, max: 1.5, step: 0.01, value: 1, persist: true, onInput: v => { GLASS.light = v; glassSync(); dirtyLook = true; wake(); } }],
   quality: true,
   performance: [filmRow(), aaRow()],
@@ -372,6 +381,7 @@ const ui = initPage({ id: ID, bar: {
     { id: 'roof', label: 'Roof terrace (reloads)', type: 'toggle', group: 'Tower', value: false, persist: true, onToggle: () => location.reload() },
     { id: 'cutsNow', label: 'Slow TV', type: 'button', text: 'Start now', hint: 'Starts the cuts. A long, hard drag or a key ends them.', onClick: () => slow.jump('calm'), group: 'Slow TV' },
     ...slow.devRows(),
+    ...(psx?.rows(() => wake()) ?? []),
     { id: 'res', label: 'Render scale (%)', hint: '0 is automatic. 100 draws one pixel for each pixel of the screen.', type: 'slider', min: 0, max: 200, step: 5, value: LOOK.res, persist: true, group: 'Picture', onInput: v => { LOOK.res = v; resize(); } },
     lookRow('folkMs', 'Figures redraw (ms)', 15, 250, 5, 'Picture'),
     lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
@@ -382,6 +392,10 @@ const ui = initPage({ id: ID, bar: {
     lookRow('fogK', 'Fog', 0, 1, 0.01, 'Time and weather'),
     ...fallRows('rain', 'Rain drops', RAIN),
     ...fallRows('snow', 'Snowflakes', SNOW),
+    // The inlet past the city: calm values; the storm adds to them.
+    ...moduleRows('water', WATERV, () => { dirtyLook = true; wake(); }),
+    // The wet glass trial's own rows, with ?pane=sim or ?pane=lens.
+    ...(WET_PANE || WET_GLASS ? [['grow', 'Drop scale', 0.5, 6], ['rain', 'Rain on glass', 0, 3], ...(WET_PANE ? [['fog', 'Fog on glass', 0, 1]] : [['tile', 'Tile size, m', 0.5, 8], ['bend', 'Bend', 0, 4], ['slant', 'Wind slant', 0, 4]])].map(([k, label, min, max]) => ({ id: `pane.sim.${k}`, label, type: 'slider', min, max, step: 0.01, value: PANE[k], persist: true, group: 'Wet window', onInput: v => { PANE[k] = v; wake(); } })) : []),
     lookRow('glow', 'City glow', 0, 3, 0.01, 'Night light'),
     streetRow('spill', 'Street glow'),
     lookRow('cloudGlow', 'City glow on clouds', 0, 5, 0.05, 'Night light'),
@@ -396,6 +410,8 @@ const ui = initPage({ id: ID, bar: {
     glassRow('fuzz', 'Fuzziness', 0, 1, 0.01, 'Window glass'),
     glassRow('dust', 'Dust', 0, 1, 0.01, 'Window glass'),
     glassRow('fog', 'Fogged panes', 0, 1, 0.01, 'Window glass'),
+    glassRow('teal', 'Teal glass', 0, 1, 0.01, 'Window glass'),
+    glassRow('far', 'Far window light', 0, 3, 0.01, 'Window glass'),
     glassRow('bounce', 'Light bounce in rooms', 0, 3, 0.01, 'Night light'),
     glassRow('porch', 'Balcony light', 0, 3, 0.01, 'Night light'),
     camRow('mm', 'Lens (mm)', MM[0], MM[1], 1, 'Lens and blur'),
@@ -433,7 +449,7 @@ const ui = initPage({ id: ID, bar: {
     mixRow('concert', 'Distant concert'),
   ],
   keys: [['click', 'shutter'], ['hold', 'light'], ['double-click', 'party'], ['drag', 'look'], ['right-drag', 'shift'], ['scroll', 'zoom']],
-  help: [['click', 'Click: shutter'], ['hold', 'Hold: light'], ['double-click', 'Twice: party. Three times: light show'], ['drag', 'Drag: move and turn'], ['right-drag', 'Right-drag: shift the view'], ['shift + drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['arrows', 'Arrows: move and turn'], [matchMedia('(pointer: coarse)').matches ? 'tap' : 'i i', 'Read the article']],
+  help: [['click', 'Click: shutter'], ['hold', 'Hold: light'], ['double-click', 'Twice: party. Three times: light show'], ['drag', 'Drag: move and turn'], ['right-drag', 'Right-drag: shift the view'], ['shift + drag', 'Shift-drag: a wave of lights'], ['scroll', 'Scroll or pinch: zoom'], ['arrows', 'Arrows: move and turn'], ['L', 'Show names and lives'], [matchMedia('(pointer: coarse)').matches ? 'tap' : 'i i', 'Read the article']],
 } });
 for (const k of Object.keys(LOOK)) if (k !== 'curve') LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 LOOK.curve = Math.max(0, CURVES.indexOf(ui.setting?.('curve')?.value ?? 'aces'));
@@ -441,6 +457,7 @@ AA.mode = ui.setting?.('aa')?.value ?? AA.mode;
 // Stored camera rows count only in Dev; a player gets the set view.
 if (qs.has('dev')) for (const k of Object.keys(CAM)) CAM[k] = ui.setting?.(`cam.${k}`)?.value ?? CAM[k];
 readRows(ui, 'sky', SKYV);
+readRows(ui, 'water', WATERV);
 for (const k of Object.keys(MIX)) MIX[k] = ui.setting?.(`mix.${k}`)?.value ?? MIX[k];
 for (const [id, v] of [['rain', RAIN], ['snow', SNOW]]) for (const k of Object.keys(v)) v[k] = ui.setting?.(`${id}.${k}`)?.value ?? v[k];
 for (const k of Object.keys(STREET)) STREET[k] = ui.setting?.(`street.${k}`)?.value ?? STREET[k];
@@ -448,12 +465,35 @@ const air = makeSound();
 // The sound plays by default, quietly, from the intro on (Tom, 2026-12-15); a stored choice wins.
 try { if (localStorage.getItem(`stimming.${ID}.sound`) === null) ui.sound.set(true); } catch { /* storage is optional */ }
 for (const k of Object.keys(GLASS)) GLASS[k] = ui.setting?.(`pane.${k}`)?.value ?? GLASS[k];
+if (WET_PANE || WET_GLASS) for (const k of Object.keys(PANE)) PANE[k] = ui.setting?.(`pane.sim.${k}`)?.value ?? PANE[k];
 GLASS.light = ui.setting?.('light')?.value ?? 1;
 FOCUS.on = ui.setting?.('focusOn')?.value ?? 'tower';
 // Only the Dev sheet changes the hour.
 if (!qs.has('dev')) LOOK.hour = 21.8;
 glassSync();
 const introDone = playIntro({ ready: pageReady() });
+
+/* ---------- the lives layer ---------- */
+const lives = makeLives({ stage, reduced, wake: () => wake(), cover: () => ui.cover(), state: (s, f, c) => life.state(s, f, c), bare: (s, f, c) => life.bare(s, f, c), go: lookIn });
+ui.action('lives').pressed = false;
+// Moves the view to one window, and with null back to where it was.
+let lookWas = null;
+function lookIn(at) {
+  endCuts();
+  if (!at) { if (lookWas) { const { px, py, ...cam } = lookWas; Object.assign(CAM, cam); HAND.px = px; HAND.py = py; } lookWas = null; }
+  else {
+    lookWas ??= { y: CAM.y, yaw: CAM.yaw, mm: CAM.mm, px: HAND.px, py: HAND.py };
+    CAM.mm = 620; CAM.y = at.y;
+    CAM.yaw = at.yaw + Math.round((CAM.yaw - at.yaw) / 360) * 360;
+    aim();
+    // The swing's own pan comes off, so the window lands in the middle.
+    const a = CAM.yaw * DEG, arc = Math.abs(CAM.yaw), k = clamp((arc - PAN[1]) / (PAN[2] - PAN[1]), 0, 1), own = Math.sign(CAM.yaw) * Math.sin(Math.min(1, arc / PAN[0]) * Math.PI / 2) * (1 - k * k * (3 - 2 * k)) * CAM.pan * spanOf() * Math.min(1, W / H);
+    HAND.px = (at.x - heroX()) * Math.cos(a) - (at.z - HERO.z) * Math.sin(a) - own; HAND.py = 0;
+  }
+  HAND.home = false;
+  aim();
+  poke();
+}
 
 /* ---------- three ---------- */
 let output = null;
@@ -491,6 +531,8 @@ let dirtyLook = true, folk = null, dof = null, precip = null, street = null;
 let veil = null;
 let cube = null, cubeCam = null, envDirty = true, envAt = 0, envSeen = '';
 
+// The model that stands as the main tower, or null for our own.
+let MAIN = null;
 function build() {
   renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   folk = makeFolk(renderer);
@@ -509,7 +551,7 @@ function build() {
   scene.add(sky.mesh);
   life = makeLife(book, seeded(7), { reduced });
   life.busy(LOOK.busy);
-  field = makeField(U, keep, book, life, { visit: VISIT, terrace: ui.setting?.('roof')?.value === true });
+  field = makeField(U, keep, book, life, { visit: VISIT, main: MAIN, terrace: ui.setting?.('roof')?.value === true });
   scene.add(field.group);
   life.watch(() => field.inView(camera));
   hatch();
@@ -518,7 +560,7 @@ function build() {
   veil.renderOrder = 5;
   veil.frustumCulled = false;
   scene.add(veil);
-  composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(2, 2) }));
+  composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: psx ? 0 : 4, depthTexture: new THREE.DepthTexture(2, 2) }));
   precip = makePrecip(keep, U);
   scene.add(precip.group);
   const pod = field.near[0].podium;
@@ -533,6 +575,8 @@ function build() {
   composer.addPass(bloom);
   grade = filmGrade(THREE, ShaderPass, { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: LOOK.grain });
   composer.addPass(grade);
+  // Trial, ?pane=lens: the view through a wet lens, Rain on glass's pane.
+  if (WET_PANE) composer.addPass(wetPanePass(() => { const w = weather(LOOK.storm, { fog: LOOK.fogK }); return { rain: Math.max(w.air, LOOK.snow * 0.3), wind: w.wind, fog: LOOK.fogK }; }));
   // The shared tone curve: ACES, then sRGB and a dither against bands.
   output = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uCurve: { value: LOOK.curve } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: OUTPUT_FS });
   composer.addPass(output);
@@ -543,6 +587,7 @@ function build() {
   composer.addPass(fxaa);
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: DITHER_FS }));
   applyAA();
+  psx?.build({ composer, renderer, bloom, grade, off: [dof, output, smaa, fxaa] });
 }
 function seeded(seed) {
   let a = seed >>> 0;
@@ -578,6 +623,7 @@ function applyLook() {
   scene.fog.color.setRGB(U.uFogC.value.x, U.uFogC.value.y, U.uFogC.value.z);
   U.uHazeD.value = SKYV.hazeD + w.fogD * 0.5 + 0.0012 * Math.max(LOOK.storm, LOOK.snow * 0.8);
   U.uHazeH.value = SKYV.hazeH;
+  field.shore.water(w);
   // Sky light on the towers: the zenith, and the city glow from below.
   U.uAmb.value.fromArray(s.zen).multiplyScalar((2.2 - 1.3 * day) * LOOK.amb).add(glow.clone().multiplyScalar(1.4 * LOOK.amb));
   U.uSky.value.copy(U.uAmb.value);
@@ -705,7 +751,7 @@ function resize() {
   // A small plain screen draws at up to 1.5 times its size, for smooth edges.
   // Automatic keeps to a pixel budget; a render scale in Dev sets a share of the screen's own pixels instead.
   const base = LOOK.res > 0 ? Math.min(3, (window.devicePixelRatio || 1) * LOOK.res / 100) : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
-  const pr = rung ? (LOOK.res > 0 ? base : pixelRatio(W, H)) * RUNG_PR[rung] : base;
+  const pr = psx ? psx.ratio(H) : rung ? (LOOK.res > 0 ? base : pixelRatio(W, H)) * RUNG_PR[rung] : base;
   renderer.setPixelRatio(pr);
   renderer.setSize(W, H, false);
   composer.setPixelRatio(pr);
@@ -716,6 +762,7 @@ function resize() {
   field.tier(tierNow());
   sky.u.uClouds.value = tierNow() === 'low' ? 0 : 1;
   if (NOTE.on) noteView();
+  lives.resize();
   aim();
   wake();
 }
@@ -752,6 +799,7 @@ function captureCity() {
   book.envU.value = cube.texture;
   book.envK.value = 1;
 }
+let wetGlass = null;
 function render() {
   if (dirtyLook) applyLook();
   // A dragged slider waits for a quiet moment.
@@ -764,6 +812,17 @@ function render() {
   field.cull(camera, grade.uniforms.uRes.value.y);
   sky.u.uT.value = clock;
   grade.uniforms.uSeed.value = (clock * 24) % 1000;
+  psx?.frame(output.uniforms.uExposure.value);
+  // Trial, ?pane=sim: rain on the tower's windows.
+  // Only a close view runs the pane: from afar no drop shows.
+  const mpp = 2 * Math.tan(camera.fov * Math.PI / 360) * CAM.dist / size.y, wetK = WET_GLASS ? clamp((0.02 - mpp) / 0.008, 0, 1) : 0;
+  if (wetK > 0) {
+    wetGlass ??= wetTile(t => { glassU.tWet.value = t; });
+    wetGlass(renderer, { rain: Math.max(wet.air, LOOK.snow * 0.3), wind: wet.wind, fog: LOOK.fogK });
+  }
+  glassU.uWet.value = [glassU.tWet.value ? wetK : 0, PANE.tile, PANE.bend, 0];
+  // The rain's own wind: it blows along x, a quarter of it along z.
+  glassU.uWetWind.value = [0.97, 0.243, clamp(wet.wind / 15, 0, 1), PANE.slant];
   composer.render();
   filmPass();
 }
@@ -807,6 +866,7 @@ function frame(now) {
   cuts(dt);
   const snap = !shown && (SHOT.now ? ++warm > 1 : ++warm > 6);
   const moving = place(dt, snap);
+  lives.step(dt, { camera, W, H, span: VIEW.span, tower: field.near[0], quiet: NOTE.on || word.classList.contains('on') });
   render();
   if (snap) { shown = true; renderer.domElement.classList.add('on'); }
   watch(raw, lively);
@@ -1005,16 +1065,18 @@ addEventListener('pagehide', () => {
   book.texture.dispose();
   book.plan.dispose();
   book.shell.dispose();
+  book.layouts.dispose();
   folk?.dispose();
   cube?.dispose();
   composer?.dispose();
   renderer?.dispose();
 }, { once: true });
-if (qs.has('qa')) globalThis.__sonder = { get renderer() { return renderer; }, LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, get sky() { return sky; }, relook() { dirtyLook = true; wake(); }, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, get eggs() { return eggs; }, openNote, closeNote, pick: windowAt, get started() { return started; } };
+if (qs.has('qa')) globalThis.__sonder = { get renderer() { return renderer; }, LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, get sky() { return sky; }, relook() { dirtyLook = true; wake(); }, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, get eggs() { return eggs; }, openNote, closeNote, lives, pick: windowAt, get started() { return started; } };
 
 // The output colour space is part of a program's key.
 // Compile for the composer's target, or the first frame compiles again.
 const compileFor = o => {
+  psx?.patch(o);
   const was = renderer.getRenderTarget();
   renderer.setRenderTarget(composer.renderTarget1);
   try { return renderer.compileAsync(o, camera, scene); } finally { renderer.setRenderTarget(was); }
@@ -1035,6 +1097,9 @@ const dissolve = () => {
 const LITE_MS = 1200;
 mark('build');
 try {
+  // `?main=own` keeps our own tower in the middle.
+  // `?main=model` shows the borrowed tower, `?main=own` one of the older kinds.
+  MAIN = qs.get('main') === 'own' ? null : qs.get('main') === 'model' ? await loadBuild() : 'bay';
   build();
   resize();
   applyLook();
@@ -1086,8 +1151,6 @@ try {
   // Both edge passes draw once, so switching the Edges setting later never stalls on a compile.
   if (smaa && fxaa) { smaa.enabled = fxaa.enabled = true; render(); applyAA(); }
   render();
-  // The rare rooms are read back from the GPU once; do it here, not on the first cut.
-  try { const t = field.near[0]; t.group.updateMatrixWorld(); RARE.set(t, rareRooms(renderer, book.plan, t.slot)); } catch (err) { console.warn('sonder: rare rooms wait for the first cut', err); }
   stepDone();
   lw.done();
   mark('first-frame');

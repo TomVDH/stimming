@@ -2,6 +2,7 @@
 // Sonder: from a pointer to a window.
 // A ray finds a tower; the tower's faces give the floor and the column.
 import { Matrix4, Vector3 } from 'three';
+import { baysAt } from '../shared/megacity/vancouver.js';
 
 /** Pixels a pointer moves before a tap becomes a drag. */
 export const SLOP = 8;
@@ -17,10 +18,12 @@ export function cellAt(faces, p) {
   for (let i = 0; i < faces.length; i++) {
     const f = faces[i];
     D.subVectors(p, f.origin);
-    if (Math.abs(D.dot(f.normal)) > 0.6) continue;
+    if (Math.abs(D.dot(f.normal)) > (f.reach ?? (f.bend ? 1.2 : 0.6))) continue;
     const u = D.dot(f.tangent), y = p.y - f.origin.y;
     if (u < 0 || u > f.width || y < 0 || y > f.floors * f.floorH) continue;
     const c = Math.floor(u / f.pitch), fl = Math.floor(y / f.floorH);
+    // Columns of other floors can stand in the same place.
+    if (f.lone && baysAt(f, fl)[c].kind === 'wall') continue;
     const dx = u - (c + 0.5) * f.pitch, yIn = y - fl * f.floorH;
     // The frame, the mullion and the slab band are no window.
     if (Math.abs(dx) > f.glassW / 2 || Math.abs(dx) < 0.025 || yIn < f.sill || yIn > f.floorH - 0.32) return null;

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonder: Vancouver combo MOD, floor plan</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<style>
+html, body { margin: 0; height: 100%; background: #0b0e14; color: #d8dde6; font: 13px/1.4 ui-monospace, monospace; }
+#bar { display: flex; gap: 14px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #fff2; flex-wrap: wrap; }
+#bar input { width: 260px; }
+#bar i { display: inline-block; width: 18px; height: 4px; vertical-align: middle; margin: 0 4px 0 10px; }
+svg { display: block; width: 100%; height: calc(100% - 42px); }
+text { font: 0.42px ui-monospace, monospace; fill: #111; text-anchor: middle; }
+text.n { font-size: 0.5px; fill: #8a93a3; }
+text.f { font-size: 0.36px; fill: #e8b86a; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>Vancouver combo MOD</b>
+  <label>Floor <input id="fl" type="range" min="0" max="34" value="10"> <output id="flV"></output></label>
+  <span><i style="background:#3b82f6"></i>glass<i style="background:#a855f7"></i>window<i style="background:#22c55e"></i>door<i style="background:#fff"></i>solid wall<i style="background:#f59e0b"></i>concrete strip<i style="background:#ef4444"></i>rail<i style="background:#ec4899"></i>screen</span>
+  <span>Grid 1 m, bold 5 m. Orange numbers are wall numbers. North is up.</span>
+</div>
+<svg id="s" xmlns="http://www.w3.org/2000/svg" viewBox="-17 -17 40 34" preserveAspectRatio="xMidYMid meet"></svg>
+<script type="module" src="./plan.js"></script>
+</body>
+</html>
