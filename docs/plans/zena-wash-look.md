@@ -42,3 +42,7 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 - The jet is heavy: its aim rides a spring a little under critical (`heavyStep`, omega 5.5, zeta 0.72, 14 m/s at most). It trails the pointer, swings past a little, and the craft leans against it.
 - Dirty against washed: dirty glass keeps a quarter of the street, a trace of the sky, an eighth of the drone's mirror and little sun glint, all smeared. Washed glass mirrors crisp and full.
 - The rooms read dark by day: the glass passes about a sixth of their light (0.16, 0.19, 0.19). The face stands in daylight by the glass, so it stays bright.
+- Glass is a deep Vancouver teal; the rooms behind it read near black by day.
+- The street reflection is soft and faint (strength 0.3, blur 0.4 to 1).
+- The drone has a clear-coated paint; the hose is coated rubber with a spiral.
+- Water: fine wavelets on thin film, silt lines on depth contours, suds trail along the flow, bubble lace, a bright meniscus at rivulet edges.

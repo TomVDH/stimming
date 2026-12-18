@@ -2,7 +2,7 @@
 // Wall: layout.js. Moves: pilot.js. Jet: fan.js. Building: facade.js.
 // WebGPU only (three 0.186.1, TSL), as Jet hover: the jet's mist is the shared volume fluid.
 import * as THREE from 'three/webgpu';
-import { pass, normalize, positionLocal, fog, rangeFogFactor, color as tslColor, densityFogFactor, screenUV, perspectiveDepthToViewZ, cameraNear, cameraFar, vec4, vec3, vec2, float, mix, smoothstep } from 'three/tsl';
+import { pass, normalize, positionLocal, fog, rangeFogFactor, color as tslColor, densityFogFactor, screenUV, perspectiveDepthToViewZ, cameraNear, cameraFar, vec4, vec3, vec2, float, mix, smoothstep, fract, uv } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
 import { initPage, whenVisible, reduced, stage as mark, pixelRatio, onQuality, quality, audioKit } from '../../../shared/stim.js';
@@ -210,6 +210,13 @@ const pilot = createPilot({ still: reduced() });
 // The rig takes tilts in world axes; the craft inside faces the wall.
 const rig = new Group();
 const craft = airframe({ livery: 'indigo', tone: 'b', det: 2, scale: 1.5 });
+// Wash's own finish on the shared airframe: deep clear-coated paint, coated carbon booms.
+craft.traverse(o => {
+  const m = o.material;
+  if (!m?.isMeshPhysicalMaterial) return;
+  if (m.metalness === 0.33) Object.assign(m, { metalness: 0.12, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0, specularIntensity: 0.7, envMapIntensity: 1.2 });
+  else if (m.metalness === 0.36) Object.assign(m, { metalness: 0.25, roughness: 0.38, clearcoat: 0.85, clearcoatRoughness: 0.12, sheen: 0, envMapIntensity: 1.1 });
+});
 // Nose at +x; a quarter turn points it at -z, the wall.
 craft.rotation.y = Math.PI / 2;
 rig.add(craft);
@@ -234,7 +241,8 @@ function look(dt, t) {
   U.carbon.opacity = clamp(1.15 - HOVER_RPS / 45, 0.16, 1);
   U.discM.opacity = clamp((HOVER_RPS - 10) / 60, 0, 0.16);
   const sp = U.sprites;
-  sp.core.opacity = 0.85; sp.bloom.opacity = 0.12; sp.flare.opacity = 0.1;
+  // A tight light at each motor; the wide halo stays faint by day.
+  sp.core.opacity = 0.7; sp.bloom.opacity = 0.04; sp.flare.opacity = 0.05;
   // Front strobes: a double blink every 1.2 s.
   const ph = t % 1.2;
   sp.strobe.opacity = ph < 0.05 || (ph > 0.14 && ph < 0.19) ? 1 : 0;
@@ -255,7 +263,13 @@ const sceneDepth = scenePass.getTextureNode('depth');
 // The mist hides behind the wall and the drone by the scene's depth.
 const sceneZ = () => perspectiveDepthToViewZ(sceneDepth.sample(screenUV).x, cameraNear, cameraFar);
 const mist = await createMist(renderer, mistScene, { sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), touch, sceneZ });
-const tether = createTether(scene);
+// A pale yellow rubber hose, lightly coated, with a darker reinforcing spiral.
+const hoseM = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.3, sheen: 0.4, sheenRoughness: 0.5 });
+const turn = fract(uv().y.mul(3).add(uv().x));
+const stripe = smoothstep(0, 0.03, turn).mul(float(1).sub(smoothstep(0.07, 0.1, turn)));
+hoseM.colorNode = mix(vec3(0.95, 0.74, 0.22), vec3(0.55, 0.4, 0.1), stripe);
+hoseM.sheenColor.set(0xfff2c0);
+const tether = createTether(scene, hoseM);
 const hoseEnd = { x: 0, y: 0, z: 0, vx: 0 };
 // The hose plugs into a fitting under the belly; the fitting rides the rig.
 const FIT = new Vector3(0, -0.24, 0.12), fitW = new Vector3();
