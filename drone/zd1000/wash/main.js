@@ -431,7 +431,7 @@ async function bakeRooms() {
   } catch (e) { console.warn('wash: rooms did not bake', e); }
 }
 // The rooms' light against the day outside.
-const ROOM_LIGHT = 0.6;
+const ROOM_LIGHT = 0.85;
 function wake() {
   idle = 0;
   if (running || !visible) return;

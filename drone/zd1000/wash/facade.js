@@ -209,7 +209,7 @@ const makeU = () => {
     patch: uniform(new Vector4(0, 0, 0, 0)), patchM: uniform(10), time: uniform(0), still: uniform(0),
     J: uniform(new Vector4()), jetOn: uniform(0),
     // The mirror's strength, for the look.
-    mirrorK: uniform(1)
+    mirrorK: uniform(0.85)
   };
 };
 
@@ -261,15 +261,16 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   const V = normalize(cameraPosition.sub(positionWorld));
   const Ng = normalize(vec3(tilt, 1));
   const cosV = Ng.dot(V).clamp(0.02, 1);
-  // Reflective coated glass: about a third of the light mirrors head on.
-  const fres = float(0.32).add(float(0.68).mul(pow(float(1).sub(cosV), 5)));
-  // Coated glass mirrors a cool, slightly green grey.
-  const coatTint = vec3(0.82, 0.92, 0.98);
+  // Coated glass: about a sixth of the light mirrors head on, and most of it at a graze.
+  const fres = float(0.17).add(float(0.83).mul(pow(float(1).sub(cosV), 5)));
+  // The coating mirrors a cool, slightly green grey.
+  const coatTint = vec3(0.86, 0.93, 0.97);
   let glassLight = vec3(0);
   if (env) {
     // The reflected ray off the tilted pane; dirt blurs it and wet glass sharpens it.
     const R = Ng.mul(Ng.dot(V).mul(2)).sub(V);
-    const rough = S.gFilm.mul(0.6).mul(float(1).sub(S.wfilm.mul(0.7)));
+    // Even clean glass reads a touch soft, so the street blends into the pane instead of cutting it.
+    const rough = float(0.03).add(S.gFilm.mul(0.6)).mul(float(1).sub(S.wfilm.mul(0.7)));
     const keep = float(1).sub(S.gFilm.mul(0.75)).mul(float(1).sub(S.wfilm.mul(0.3)));
     glassLight = glassLight.add(env.lookup(positionWorld, R, rough).mul(coatTint).mul(fres).mul(U.mirrorK).mul(S.onGlass).mul(keep));
   }

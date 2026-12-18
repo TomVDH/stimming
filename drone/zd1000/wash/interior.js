@@ -4,7 +4,7 @@
 // The tile holds the room's whole front, so every ray lands inside the photo.
 // The room's surfaces then sit at their depth; its furniture lies on them.
 import * as THREE from 'three/webgpu';
-import { Fn, texture, uniform, vec2, vec3, float, floor, fract, min, max, select, hash as thash } from 'three/tsl';
+import { Fn, texture, uniform, vec2, vec3, float, floor, fract, min, max, select, step, mix, hash as thash } from 'three/tsl';
 import { WALL, ROOM } from './layout.js';
 
 const { DataTexture, CanvasTexture, SRGBColorSpace } = THREE;
@@ -53,7 +53,15 @@ export function createRooms() {
     const a = vec2(col.add(uv.x).div(grid.x), float(1).sub(row.add(float(1).sub(uv.y)).div(grid.y)));
     // Some rooms stand brighter, a few dim.
     const lamp = fract(r2.mul(7.3)).mul(0.6).add(0.7);
-    return atlas.sample(a).rgb.mul(level).mul(lamp);
+    const room = atlas.sample(a).rgb.mul(level).mul(lamp);
+    // Blinds: nearly half the panes have one, drawn down from the head by its own amount, in slats.
+    const pane = thash(floor(p.x.div(WALL.bay)).mul(23.0).add(fk.mul(59.0)).add(4.0));
+    const gh = WALL.floor - WALL.sill;
+    const gy = p.y.sub(fk.mul(WALL.floor)).sub(WALL.sill).div(gh);
+    const drop = select(pane.greaterThan(0.55), pane.sub(0.55).div(0.45).mul(0.85).add(0.1), float(0));
+    const slat = fract(gy.mul(gh / 0.045)).sub(0.5).abs().mul(2);
+    const blind = vec3(0.66, 0.62, 0.55).mul(float(1).sub(slat.mul(slat).mul(0.35))).mul(level).mul(lamp).mul(0.7);
+    return mix(room, blind, step(float(1).sub(drop), gy).mul(step(0.001, drop)));
   });
 
   return {
