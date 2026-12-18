@@ -201,7 +201,7 @@ function spray(dt, on) {
   const from = lastUV || uv;
   // The fan follows the drone's smooth velocity, not the hit's wobble.
   if (pose.speed > 0.05) angle = easeAngle(angle, fanAngle(angle, pose.vx, pose.vy), 1 - Math.exp(-10 * dt));
-  grime.stamp(substeps(from, uv, fp.sig / WALL.w), angle, fp, dt);
+  grime.stamp({ pts: substeps(from, uv, fp.sig / WALL.w), angle, fp }, dt);
   lastUV = uv;
   // The fan: narrow at the nozzle, half wide each way at the wall.
   const cx = Math.cos(angle), cy = Math.sin(angle), n = 0.02, z = 0.01;
