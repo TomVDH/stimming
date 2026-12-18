@@ -26,7 +26,8 @@ uniform vec4 uArt, uPick;
 export const patchRoom = src => patch(src, [
   ['vec4 rmRec(int i) { return texelFetch(tLayout, rmAt + ivec2(i, 0), 0); }', `${UNIFORMS}vec4 rmRec(int i) { return uRec[i]; }`],
   ['rmUse > 5.5 ? 65.0 : 67.0 + rmShop);', 'uRec[6].w);'],
-  ['float tone = floor(rmKey(3.1) * 5.0)', 'float tone = uPick.x'],
+  ['float tone = floor(rmKey(3.1) * 12.0)', 'float tone = uPick.x'],
+  ['float dStyle = rmKey(48.9), dCol = rmKey(49.3);', 'float dStyle = uPick.w, dCol = uPick.y;'],
   ['float cn = rmKey(43.7);', 'float cn = uArt.z;'],
   ['float fwH = rmKey(45.1)', 'float fwH = uArt.y'],
   ['fh = rmHash(vec2(seed, 41.9))', 'fh = uPick.y'],

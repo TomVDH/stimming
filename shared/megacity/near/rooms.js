@@ -12,6 +12,7 @@ import { MAX_PARTS, turnedGlsl } from './turned.js';
 import { KITCHEN_GLSL } from './kitchen.js';
 import { GADGET_GLSL, SILL_ALTS } from './sill.js';
 import { FURNITURE_GLSL } from './furniture.js';
+import { SURFACES_GLSL } from './surfaces.js';
 import { makeLayouts, layRoom, MAX_BOXES, MAX_BALLS, MAX_ITEMS, REC, REC_ROW } from './layout.js';
 
 /**
@@ -540,6 +541,7 @@ float rmNoise(vec2 p);
 ${KITCHEN_GLSL}
 ${GADGET_GLSL}
 ${FURNITURE_GLSL}
+${SURFACES_GLSL}
 ${PROPS_GLSL}
 ${turnedGlsl(SETS.length)}
 // The fixtures in three dimensions: the ray starts at o, measured from the lamp.
@@ -1052,7 +1054,7 @@ void rmFurnish(float seed, float depth) {
   rmDr = dr.xyz; rmBkUse = dr.w;
   rmTvA = rmRec(1);
   // An open leaf stands square to the wall, on the jamb nearest the corner.
-  if (rmDr.y - rmDr.x < 1.001 && rmDr.z > 1.5) { float x = rmDr.x + rmDr.y > rmX0 + rmX1 ? rmDr.y : rmDr.x - 0.04; rmBx(x, x + 0.04, 0.0, 2.03, rmZ0, rmZ0 + 0.85, 4.0); }
+  if (rmDr.y - rmDr.x < 1.001 && rmDr.z > 1.5) { float x = rmDr.x + rmDr.y > rmX0 + rmX1 ? rmDr.y : rmDr.x - 0.04; rmBx(x, x + 0.04, 0.0, 2.03, rmZ0, rmZ0 + 0.85, 86.0); }
   if (rmFunk > 0.0 || mod(rmRec(5).z, 2.0) > 0.5) {
     rmDisco = vec4((rmX0 + rmX1) * 0.5, rmCeil - 0.4, -depth * 0.5, 1.0);
     rmBall(rmDisco.xyz, 0.17, 12.0);
@@ -1114,8 +1116,15 @@ vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
   bool guess = rmBkUse < 0.5, closet = rmBkUse > 2.5 && rmBkUse < 3.5;
   bool kitchen = guess && (rmUse < 1.5 || rmUse > 3.5);
   bool bath = rmBkUse > 1.5 && rmBkUse < 2.5 || guess && rmUse > 1.5 && rmUse < 2.5 && rmHash(vec2(seed, 82.0)) < 0.5;
-  vec3 alb = n.y > 0.5 ? vec3(0.3, 0.21, 0.14) : vec3(0.62, 0.6, 0.55), glow = vec3(0.0);
-  float y = h.y - rmF, x = h.x - (lo.x + hi.x) * 0.5, lit = rmHall(seed, on);
+  float y = h.y - rmF, x = h.x - (lo.x + hi.x) * 0.5, lit = rmHall(seed, on), hf = rmHash(vec2(seed, 86.3));
+  // The hall's own paint, a skirting board, and a floor of planks or of two-tone tiles.
+  vec3 alb = rmSkirt(mix(vec3(0.62, 0.6, 0.55), rmWallPaint(floor(hf * 12.0)), 0.5), y), glow = vec3(0.0);
+  if (n.y > 0.5) {
+    vec2 tl = floor(h.xz / 0.3);
+    alb = hf < 0.6 ? vec3(0.32, 0.22, 0.14) * (0.8 + 0.3 * rmHash(vec2(floor(h.x / 0.14), seed))) : mix(vec3(0.6, 0.58, 0.54), vec3(0.14, 0.14, 0.15), mod(tl.x + tl.y, 2.0));
+    // A runner lies along a hall.
+    if (inner && abs(h.z - (lo.z + hi.z) * 0.5) < 0.32) alb = mix(rmDeep(fract(hf * 9.0)), vec3(0.6, 0.55, 0.45), step(0.26, abs(h.z - (lo.z + hi.z) * 0.5)) + 0.25 * step(0.5, fract(h.x / 0.24)));
+  } else if (n.y < -0.5) alb = vec3(0.74, 0.73, 0.7);
   if (bath) {
     // Tiles, a basin, a mirror with a light over it.
     vec2 g = abs(fract((abs(n.x) > 0.5 ? h.zy : n.y > 0.5 ? h.xz : h.xy) / 0.2) - 0.5);
@@ -1162,16 +1171,28 @@ vec3 rmBehind(vec3 q, vec3 d, float seed, vec3 tint, float on) {
     // A hall: plain doors on the far wall, a framed print between them.
     if (n.z > 0.5) {
       float dx = x - (rmHash(vec2(seed, 85.0)) - 0.5) * 1.2;
-      alb = mix(alb, vec3(0.86, 0.85, 0.82), rmBox(vec2(abs(dx) - 1.3, y), vec2(-0.42, 0.0), vec2(0.42, 2.03)));
+      // Two shut doors in the flat's style, each in its frame.
+      vec2 hd = vec2(abs(dx) - 1.3, y);
+      alb = mix(alb, rmArchitrave(vec2(abs(hd.x) - 0.42, y - 2.03)), rmBox(hd, vec2(-0.5, 0.0), vec2(0.5, 2.11)));
+      if (abs(hd.x) < 0.42 && y < 2.03) alb = rmDoor(vec2(hd.x * sign(dx), y), 0.84, rmDoorK.x, rmDoorK.y, seed).rgb;
       rmHallWall(alb, vec2(dx, y), seed);
     }
   } else if (n.z > 0.5) {
     // The flat's front door, with its peephole; one side of it holds something.
-    float dr = rmBox(vec2(x, y), vec2(-0.45, 0.0), vec2(0.45, 2.05));
-    alb = mix(alb, vec3(0.2, 0.13, 0.09), dr);
-    alb = mix(alb, vec3(0.8, 0.65, 0.3), rmDisc(vec2(x, y), vec2(0.36, 1.0), 0.03));
+    // It is solid, in timber or a dark colour, with a peephole and a lock.
+    float dr = rmBox(vec2(x, y), vec2(-0.45, 0.0), vec2(0.45, 2.05)), fd = rmHash(vec2(seed, 90.5));
+    alb = mix(alb, rmArchitrave(vec2(abs(x) - 0.45, y - 2.05)), rmBox(vec2(x, y), vec2(-0.53, 0.0), vec2(0.53, 2.13)));
+    if (dr > 0.5) {
+      alb = rmDoor(vec2(x, y), 0.9, fd < 0.5 ? 0.45 : fd < 0.75 ? 0.25 : 0.95, 0.46 + 0.5 * fract(fd * 7.0), seed).rgb;
+      alb = mix(alb, vec3(0.8, 0.65, 0.3), rmDisc(vec2(x, y), vec2(0.0, 1.52), 0.014));
+      alb = mix(alb, vec3(0.62, 0.63, 0.65), rmDisc(vec2(x, y), vec2(-0.375, 1.16), 0.02));
+    }
     float ws = rmHash(vec2(seed, 90.0)) < 0.5 ? -1.0 : 1.0;
     if (x * ws > 0.5) rmHallWall(alb, vec2(x - ws * 0.92, y), seed);
+    // The entry phone hangs on the other side.
+    vec2 ip = vec2(x + ws * 0.66, y - 1.42);
+    alb = mix(alb, vec3(0.8, 0.8, 0.78), rmBox(ip, vec2(-0.06, -0.1), vec2(0.06, 0.1)));
+    alb = mix(alb, vec3(0.05, 0.07, 0.09), rmBox(ip, vec2(-0.045, 0.0), vec2(0.045, 0.08)));
   }
   vec3 at = vec3((lo.x + hi.x) * 0.5, hi.y - 0.15, (lo.z + hi.z) * 0.5);
   float k = rmLamp(h, n, at, 2.2) + 0.1;
@@ -1193,8 +1214,6 @@ vec4 rmWay(vec3 q, vec3 n, float edge) {
   }
   return vec4(0.0);
 }
-// A white skirting board with a dark line on top.
-vec3 rmSkirt(vec3 wall, float y) { return mix(wall, vec3(0.76, 0.75, 0.72), step(y, 0.11)) * (1.0 - 0.4 * step(abs(y - 0.115), 0.006)); }
 // A rounded box's distance: centre, half size, corner radius.
 float rmSd(vec2 p, vec2 c, vec2 h, float r) { vec2 q = abs(p - c) - h + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 // Lays one shape on a card; the room's light catches its edge.
@@ -1481,9 +1500,12 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   if (fix > 16.5 && fix < 17.5) tint = vec3(0.85, 0.25, 0.9);
   if (fix > 17.5) tint = rmAccent(rmHash(vec2(seed, 33.1))) * 0.8;
   if (fix > 15.5 && fix < 16.5) tint = rmKelvin(0.0) * 0.8;
-  // Paint: five muted tones; an oak floor in planks; a pale ceiling.
-  float tone = floor(rmKey(3.1) * 5.0), fab = rmHash(vec2(seed, 15.5));
-  vec3 paint = tone < 1.0 ? vec3(0.62, 0.55, 0.45) : tone < 2.0 ? vec3(0.5, 0.54, 0.47) : tone < 3.0 ? vec3(0.47, 0.5, 0.55) : tone < 4.0 ? vec3(0.72, 0.7, 0.66) : vec3(0.58, 0.48, 0.46);
+  // Paint: twelve tones; an oak floor in planks; a pale ceiling.
+  float tone = floor(rmKey(3.1) * 12.0), fab = rmHash(vec2(seed, 15.5));
+  // One door style and one door colour a flat.
+  float dStyle = rmKey(48.9), dCol = rmKey(49.3);
+  rmDoorK = vec2(dStyle, dCol);
+  vec3 paint = rmWallPaint(tone);
   vec3 alb, glow = vec3(0.0);
   float ao, thru = 0.0, thruW = 0.0;
   vec4 way = vec4(0.0);
@@ -1502,7 +1524,11 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       alb = rmFurn(mf, q, fab, seed);
       if (mf > 34.5 && mf < 36.5) alb = rmDrawers(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed);
       if (mf > 36.5 && (mf < 44.5 || mf > 49.5) && mf < 79.5) alb = rmPrC;
-      if (mf > 79.5) {
+      if (mf > 85.5) {
+        // An open door's leaf: its faces take the flat's door.
+        vec4 dc = abs(n.x) > 0.5 ? rmDoor(vec2(q.z - rmB0[hit].z - 0.425, q.y - floorY), 0.85, dStyle, dCol, seed) : vec4(rmDoor(vec2(0.2, 1.95), 0.85, 5.5 / 10.0, dCol, seed).rgb, 0.0);
+        alb = dc.rgb; rmPrS = dc.a; rmPrN = n;
+      } else if (mf > 79.5) {
         vec4 fc = rmFurnPaint(d, q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed);
         alb = fc.rgb; rmPrS = fc.a; rmPrN = n;
       }
@@ -1587,19 +1613,10 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       ao = rmAo(q.xz, lo.xz, hi.xz);
       // Ceiling fixtures: downlight discs, track heads, a flush dome.
       vec2 cq = q.xz - vec2(cx, -depth * 0.5);
-      // Ceilings: a cornice, beams, board-marked concrete, or a ceiling rose.
+      // Ceilings: ten kinds, from a plain one to coffers and pressed tin.
       float cn = rmKey(43.7);
       float cedge = min(min(q.x - wlo.x, whi.x - q.x), min(q.z - wlo.z, whi.z - q.z));
-      if (cn < 0.3) alb *= 1.06 - 0.12 * step(abs(cedge - 0.1), 0.008) + 0.04 * step(cedge, 0.1);
-      else if (cn < 0.5) alb = mix(alb, vec3(0.34, 0.23, 0.14), step(abs(fract(q.x / 1.1 + 0.5) - 0.5) * 1.1, 0.07));
-      else if (cn < 0.7) {
-        // Exposed concrete: a 1.2 by 2.4 m board grid and mottled grey.
-        vec2 cf = fract(q.xz / vec2(1.2, 2.4));
-        alb = vec3(0.5, 0.5, 0.48) * (0.88 + 0.2 * rmHash(floor(q.xz * 6.0))) * (1.0 - 0.25 * step(min(cf.x, cf.y), 0.012));
-      } else if (cn < 0.8) {
-        float rr = length(cq);
-        alb *= 1.0 + 0.1 * step(rr, 0.3) - 0.14 * step(abs(rr - 0.27), 0.012);
-      }
+      alb = rmCeiling(q, cq, cedge, cn, seed);
       if (fix > 6.5 && fix < 7.5) {
         // Two cans set into the ceiling: one is drawn, and its mirror gives the other.
         vec2 rel = vec2(abs(cq.x) - hw * 0.5, cq.y), dr = vec2(d.x * (cq.x < 0.0 ? -1.0 : 1.0), d.z);
@@ -1615,60 +1632,27 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     } else if (n.z > 0.5 && !atWing) {
       alb = rmSkirt(paint, q.y - floorY);
       ao = rmAo(q.xy, lo.xy, hi.xy) * touch;
-      // A feature wall in one room of four: colour, slats, brick, tile, paper or panelling.
+      // A feature wall in two rooms of five: twelve finishes.
       float fwH = rmKey(45.1), fy = q.y - floorY;
-      if (fwH < 0.25 && rmUse > 0.5 && rmUse < 5.5 && fy > 0.12) {
-        float fk = floor(fwH * 24.0), fh = rmHash(vec2(seed, 41.9));
-        vec2 fp = vec2(q.x - cx, fy);
+      if (fwH < 0.4 && rmUse > 0.5 && rmUse < 5.5 && fy > 0.122) {
+        float fh = rmHash(vec2(seed, 41.9));
         // A pixel's width and height on this wall.
         vec2 fw = rmPx * 1.6 * sqrt(1.0 + (d.xy * d.xy) / max(d.z * d.z, 1e-3));
-        if (fk < 1.0) alb = rmAccent(fh) * 0.6;
-        else if (fk < 2.0) alb = vec3(0.42, 0.28, 0.17) * (0.8 + 0.2 * mix(rmHash(vec2(floor(fp.x / 0.06), seed)), 0.5, smoothstep(0.3, 1.0, fw.x / 0.06))) * (1.0 - 0.55 * rmBars(fp.x / 0.06, 0.12, fw.x / 0.06));
-        else if (fk < 3.0) {
-          // Brick: rows 7.5 cm high, every other row shifted half a brick.
-          float row = floor(fp.y / 0.075), bx = fp.x / 0.22 + 0.5 * mod(row, 2.0);
-          float mortar = 1.0 - (1.0 - rmBars(fp.y / 0.075, 0.1, fw.y / 0.075)) * (1.0 - rmBars(bx, 0.04, fw.x / 0.22));
-          alb = mix(vec3(0.6, 0.3, 0.22) * (0.75 + 0.3 * mix(rmHash(vec2(floor(bx), row + seed)), 0.5, smoothstep(0.3, 1.0, fw.y / 0.075))), vec3(0.45, 0.43, 0.4), mortar);
-        } else if (fk < 4.0) {
-          // Tile: 15 cm squares with a thin grout line.
-          vec2 tw = fw / 0.15;
-          float grout = 1.0 - (1.0 - rmBars(fp.x / 0.15, 0.05, tw.x)) * (1.0 - rmBars(fp.y / 0.15, 0.05, tw.y));
-          alb = mix(rmAccent(fh) * 0.7 * (0.9 + 0.1 * rmHash(floor(fp / 0.15) + seed)), vec3(0.62), grout);
-        } else if (fk < 5.0) {
-          // Paper in four patterns: stripes, dots, diamonds, a check.
-          float pt = floor(fh * 4.0);
-          vec2 pf = fract(fp / 0.18) - 0.5, pw = fw / 0.18;
-          float px = max(pw.x, pw.y), far = smoothstep(0.35, 1.0, px), ca = rmBars(fp.x / 0.18 - 0.5, 0.5, pw.x), cb = rmBars(fp.y / 0.18 - 0.5, 0.5, pw.y);
-          // Far off, dots and diamonds melt into their mean tone.
-          float mk = pt < 1.0 ? rmBars(fp.x / 0.18 - 0.38, 0.24, pw.x)
-            : pt < 2.0 ? mix(smoothstep(px * 0.5, -px * 0.5, length(pf) - 0.16), 0.08, far)
-            : pt < 3.0 ? mix(smoothstep(px * 0.7, -px * 0.7, abs(pf.x) + abs(pf.y) - 0.3), 0.18, far)
-            : ca * cb + (1.0 - ca) * (1.0 - cb);
-          alb = mix(paint * 0.9, rmAccent(fract(fh * 4.0)) * 0.55, mk * 0.8);
-        } else {
-          // Half-height panelling: sunk panels under a rail at 1.1 m.
-          if (fp.y < 1.1) {
-            vec2 pq = vec2(fract(fp.x / 0.6) - 0.5, fp.y - 0.65);
-            alb = paint * 0.7 * (1.0 - 0.25 * (1.0 - step(0.0, rmBox(pq, vec2(-0.24, -0.45), vec2(0.24, 0.4)) - 0.5)));
-          }
-          alb *= 1.0 - 0.4 * step(abs(fp.y - 1.1), 0.02);
-        }
-        // The skirting stays under it.
-        alb = fy < 0.12 ? rmSkirt(paint, fy) : alb;
+        vec4 fc = rmFeature(paint, vec2(q.x - cx, fy), fw, floor(fwH * 30.0), fh, seed);
+        alb = fc.rgb;
+        if (fc.a > 0.0) { rmPrS = fc.a; rmPrN = n; }
       }
       // The back wall: a doorway to the hall, and a framed picture.
       // Wall art: one picture, three in a row, a grid, a large canvas or a round mirror.
       alb = rmHang(q.xy - vec2(art4.y, floorY + 1.55), d, art4.x, seed, alb);
       if (rmDr.z > 0.5) {
         float trim = rmBox(q.xy, vec2(rmDr.x - 0.08, floorY), vec2(rmDr.y + 0.08, floorY + 2.13)), door = rmBox(q.xy, vec2(rmDr.x, floorY), vec2(rmDr.y, floorY + 2.05));
-        alb = mix(alb, vec3(0.76, 0.75, 0.72), trim);
+        alb = mix(alb, rmArchitrave(vec2(max(rmDr.x - q.x, q.x - rmDr.y), q.y - floorY - 2.05)), trim);
         if (rmDr.z > 1.5) thru = door;
-        else {
-          // A shut door: two sunk panels and a brass handle.
-          vec2 dp = vec2(abs(q.x - (rmDr.x + rmDr.y) * 0.5), q.y - floorY);
-          float panel = max(rmBox(dp, vec2(0.0, 0.2), vec2(0.28, 0.9)), rmBox(dp, vec2(0.0, 1.05), vec2(0.28, 1.85)));
-          alb = mix(alb, vec3(0.6, 0.59, 0.56) * (1.0 - 0.14 * panel), door);
-          alb = mix(alb, vec3(0.8, 0.6, 0.25), rmBox(q.xy, vec2(rmDr.x + 0.06, floorY + 0.98), vec2(rmDr.x + 0.17, floorY + 1.02)));
+        else if (door > 0.5) {
+          // A shut door, in the flat's own style.
+          vec4 dc = rmDoor(vec2(q.x - (rmDr.x + rmDr.y) * 0.5, q.y - floorY), rmDr.y - rmDr.x, dStyle, dCol, seed);
+          alb = dc.rgb; rmPrS = dc.a; rmPrN = n;
         }
       }
       if (rmDr.z > 0.5) {
@@ -1696,13 +1680,11 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       if (way.z > 0.5) {
         vec2 wp = vec2(abs(n.z) > 0.5 ? q.x : -q.z, q.y);
         float in0 = rmBox(wp, vec2(way.x, floorY), vec2(way.y, floorY + 2.05));
-        alb = mix(alb, vec3(0.76, 0.75, 0.72), rmBox(wp, vec2(way.x - 0.08, floorY), vec2(way.y + 0.08, floorY + 2.13)));
+        alb = mix(alb, rmArchitrave(vec2(max(way.x - wp.x, wp.x - way.y), q.y - floorY - 2.05)), rmBox(wp, vec2(way.x - 0.08, floorY), vec2(way.y + 0.08, floorY + 2.13)));
         if (way.z > 1.5) thruW = in0;
-        else {
-          vec2 dp = vec2(abs(wp.x - (way.x + way.y) * 0.5), q.y - floorY);
-          float panel = max(rmBox(dp, vec2(0.0, 0.2), vec2(0.28, 0.9)), rmBox(dp, vec2(0.0, 1.05), vec2(0.28, 1.85)));
-          alb = mix(alb, vec3(0.6, 0.59, 0.56) * (1.0 - 0.14 * panel), in0);
-          alb = mix(alb, vec3(0.8, 0.6, 0.25), rmBox(wp, vec2(way.x + 0.06, floorY + 0.98), vec2(way.x + 0.17, floorY + 1.02)));
+        else if (in0 > 0.5) {
+          vec4 dc = rmDoor(vec2(wp.x - (way.x + way.y) * 0.5, q.y - floorY), way.y - way.x, dStyle, dCol, seed);
+          alb = dc.rgb; rmPrS = dc.a; rmPrN = n;
         }
       }
     }
@@ -2100,8 +2082,8 @@ const ROOM_LITE = /* glsl */`
   rmShade = 0.0;
   vec3 tint = rmTint(kind > 2.5 ? 1.0 : kind, seed) * (0.55 + 0.45 * rmHash(vec2(seed, 21.7)));
   if (rmSkip > 0.5) return vec3(0.0);
-  float tone = floor(rmKey(3.1) * 5.0);
-  vec3 alb = tone < 1.0 ? vec3(0.62, 0.55, 0.45) : tone < 2.0 ? vec3(0.5, 0.54, 0.47) : tone < 3.0 ? vec3(0.47, 0.5, 0.55) : tone < 4.0 ? vec3(0.72, 0.7, 0.66) : vec3(0.58, 0.48, 0.46);
+  float tone = floor(rmKey(3.1) * 12.0 + 0.0);
+  vec3 alb = rmWallPaint(tone);
   float ao = n.x != 0.0 ? rmAo(q.zy, wlo.zy, whi.zy) : n.y != 0.0 ? rmAo(q.xz, wlo.xz, whi.xz) : rmAo(q.xy, wlo.xy, whi.xy);
   if (n.y > 0.5) alb = vec3(0.3, 0.2, 0.125);
   else if (n.y < -0.5) alb = vec3(0.75, 0.74, 0.7);
@@ -2154,7 +2136,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-71';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-72';
 }
 
 /**

@@ -32,6 +32,7 @@
 
 import { PICTURES, FRAMES } from '../shared/megacity/near/art.js';
 import { KINDS, turned } from '../shared/megacity/near/turned.js';
+import { CEILINGS, DOORS, FEATURES, PAINTS, PAPERS } from '../shared/megacity/near/surfaces.js';
 
 const BOX = 'Boxes and balls', CARD = 'Flat card', TURN = 'Card that turns to the eye', PAINT = 'Painted on the surface', RELIEF = 'Stands off the wall', TRACED = 'True 3D shape', MESH = 'Real 3D';
 /** @param {string} how @param {[number, string, any?][]} list */
@@ -108,11 +109,17 @@ export const GROUPS = [
   { key: 'art', name: 'Frames, walls and doorways', items: [
     ...FRAMES.map((name, i) => ({ id: `frame ${i}`, name: `Frame: ${name.toLowerCase()}`, how: RELIEF, art: [0.895, [5, 19, 18, 24, 26, 23, 4, 27, 25, 0][i], 0.9, 0.95, (i + 0.5) / 10] })),
     ...[[0.1, 'Three in a row'], [0.3, 'Grid of six'], [0.4, 'Large canvas'], [0.5, 'Tall picture'], [0.6, 'Wide picture'], [0.7, 'Single picture'], [0.95, 'Round mirror']].map(([a, name], i) => ({ id: `hang ${i}`, name: String(name), how: RELIEF, art: [Number(a), [16, 20, 6, 14, 13, 18, 0][i], 0.9, 0.95, [0.1, 0.4, 0.75, 0.05, 0.45, 0.25, 0][i]], note: 'Way to hang' })),
-    ...['Colour', 'Wood slats', 'Brick', 'Tile'].map((name, i) => ({ id: `wall ${i}`, name: `Feature wall: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, (i + 0.5) / 24, 0.95], pattern: 0.1 })),
-    ...['stripes', 'dots', 'diamonds', 'check'].map((name, i) => ({ id: `paper ${i}`, name: `Wallpaper: ${name}`, how: PAINT, art: [-1, 0, 4.5 / 24, 0.95], pattern: (i + 0.15) / 4 })),
-    { id: 'wall 5', name: 'Feature wall: panelling', how: PAINT, art: [-1, 0, 5.5 / 24, 0.95] },
-    ...['Sand', 'Sage', 'Grey blue', 'Off-white', 'Clay'].map((name, i) => ({ id: `paint ${i}`, name: `Paint: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, 0.9, 0.95], paint: i })),
-    ...[[0.1, 'Cornice'], [0.4, 'Beams'], [0.6, 'Board-marked concrete'], [0.75, 'Ceiling rose'], [0.95, 'Plain']].map(([c, name], i) => ({ id: `ceiling ${i}`, name: `Ceiling: ${String(name).toLowerCase()}`, how: PAINT, art: [-1, 0, 0.9, Number(c)] })),
+    ...FEATURES.map((name, i) => ({ id: `wall ${i}`, name: `Feature wall: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, (i + 0.5) / 30, 0.95], pattern: i === 4 ? 0.06 : 0.1 })),
+    ...[[2, 0.6, 'Brick, painted'], [2, 0.9, 'Brick, dark'], [3, 0.5, 'Tile, laid as bricks'], [3, 0.8, 'Tile, tall and thin'], [5, 0.7, 'Wainscot, in a darker tone'], [7, 0.7, 'Board and batten, deep colour'], [9, 0.7, 'Two tones, high rail'], [1, 0.45, 'Wood slats, walnut'], [11, 0.5, 'Veneer panels, walnut']]
+      .map(([k, pattern, name], i) => ({ id: `wall alt ${i}`, name: `Feature wall: ${String(name).toLowerCase()}`, how: PAINT, art: [-1, 0, (Number(k) + 0.5) / 30, 0.95], pattern: Number(pattern) })),
+    ...PAPERS.slice(1).map((name, i) => ({ id: `paper ${i + 1}`, name: `Wallpaper: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, 4.5 / 30, 0.95], pattern: (i + 1.5) / 8 })),
+    ...PAINTS.map((name, i) => ({ id: `paint ${i}`, name: `Paint: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, 0.9, 0.95], paint: i })),
+    ...CEILINGS.map((name, i) => ({ id: `ceiling ${i}`, name: `Ceiling: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, 0.9, (i + 0.5) / 10] })),
+    // A shut door in each style; then the same in other colours.
+    ...DOORS.map((name, i) => ({ id: `door style ${i}`, name: `Door: ${name.toLowerCase()}`, how: PAINT, door: [1, 0, 0], style: (i + 0.5) / 10, pattern: [0.1, 0.1, 0.1, 0.1, 0.5, 0.9, 0.1, 0.55, 0.62, 0.75][i] })),
+    ...[[0.05, 0.5, 'Two panels, oak'], [0.25, 0.75, 'Six panels, black'], [0.37, 0.86, 'One panel, in colour'], [0.87, 0.3, 'Five panels, white'], [0.65, 0.93, 'Glazed top, in colour']]
+      .map(([style, pattern, name], i) => ({ id: `door alt ${i}`, name: `Door: ${String(name).toLowerCase()}`, how: PAINT, door: [1, 0, 0], style: Number(style), pattern: Number(pattern) })),
+    { id: 'door wide', name: 'Door: two leaves in a wide opening', how: PAINT, door: [1, 0, 0], wide: true, style: 0.15, pattern: 0.1 },
     { id: 'door 0', name: 'Shut door, switch and clock', how: PAINT, door: [1, 0, 1], note: 'The clock tells the real time' },
     { id: 'door 1', name: 'Open doorway: kitchen', how: PAINT, door: [2, 0, 0] },
     { id: 'door 2', name: 'Open doorway: bathroom', how: PAINT, door: [2, 2, 0], use: 2 },

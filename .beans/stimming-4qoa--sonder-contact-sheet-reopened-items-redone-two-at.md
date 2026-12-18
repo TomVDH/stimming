@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T23:30:13Z
-updated_at: 2026-12-18T08:08:01Z
+updated_at: 2026-12-18T08:28:16Z
 parent: stimming-msj1
 ---
 
@@ -48,3 +48,6 @@ Tom: 'just focus on improving objects in contact sheet'.
 Cold shader on the busy machine: 31.3 s before the plants, 32.5 s with them (one run each).
 
 - [x] Grow stations: one plant in four is a hemp plant, beside herbs, chilli and tomato (Tom, 2026-12-17: 'a cheeky easter egg')
+
+- [x] Walls, ceilings, paints, doors and halls (surfaces.js): twelve paints, twelve feature walls, eight wallpapers, ten ceilings, ten door styles in four colour families, architraves, skirting, two-leaf doors, a painted leaf on an open door; halls with the flat's doors, a front door with a peephole, an entry phone, floors and a runner (Tom, 2026-12-18)
+- [ ] Tom looks at the walls, ceilings and doors
