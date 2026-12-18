@@ -24,3 +24,61 @@ test('rayToWall hits and misses', () => {
   assert.equal(rayToWall([5, 5, 2.5], [0, 0, 1]), null);
   assert.equal(rayToWall([5, 5, 2.5], [-1, 0, -0.01]), null);
 });
+
+import { createPilot } from '../drone/zd1000/wash/pilot.js';
+
+// Steps a pilot for a time; returns the last pose and the top speed.
+function run(p, secs, { spraying = false, t0 = 0 } = {}) {
+  const dt = 1 / 60;
+  let pose, top = 0;
+  for (let i = 0; i < Math.round(secs / dt); i++) {
+    pose = p.step(dt, t0 + i * dt, spraying);
+    top = Math.max(top, pose.speed);
+  }
+  return { pose, top };
+}
+
+test('pilot reaches its target', () => {
+  const p = createPilot({ still: true });
+  p.aim(10, 10);
+  const { pose } = run(p, 5);
+  assert.ok(Math.abs(pose.x - 10) < 0.01 && Math.abs(pose.y - 10) < 0.01, `${pose.x}, ${pose.y}`);
+});
+
+test('pilot caps its speed', () => {
+  const p = createPilot({ still: true });
+  p.aim(0, 0);
+  const { top } = run(p, 4);
+  assert.ok(top <= 2.5 + 1e-6, String(top));
+  assert.ok(top > 2.4, 'it reaches the cap on a long move');
+});
+
+test('pilot clamps targets to the wall', () => {
+  const p = createPilot({ still: true });
+  p.aim(-5, 99);
+  const { pose } = run(p, 20);
+  assert.ok(Math.abs(pose.x - 0.6) < 0.01 && Math.abs(pose.y - (WALL.h - 1)) < 0.01, `${pose.x}, ${pose.y}`);
+});
+
+test('pilot clamps distance', () => {
+  const p = createPilot({ still: true });
+  p.setDist(0.2);
+  assert.ok(Math.abs(run(p, 5).pose.z - 1.2) < 0.01);
+  p.setDist(9);
+  assert.ok(Math.abs(run(p, 5).pose.z - 5) < 0.01);
+});
+
+test('kick pushes back and returns', () => {
+  const p = createPilot({ still: true });
+  run(p, 2);
+  p.kick();
+  const early = run(p, 0.3).pose.z;
+  assert.ok(early > 2.55, String(early));
+  assert.ok(Math.abs(run(p, 2).pose.z - 2.5) < 0.01);
+});
+
+test('reduced motion holds still at rest', () => {
+  const p = createPilot({ still: true });
+  const a = run(p, 3, { spraying: true }).pose, b = run(p, 1.3, { spraying: true, t0: 3 }).pose;
+  assert.ok(Math.abs(a.y - b.y) < 1e-6 && Math.abs(a.z - b.z) < 1e-6);
+});
