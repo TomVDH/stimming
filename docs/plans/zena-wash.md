@@ -157,6 +157,10 @@ Each phase ends with Tom's look at `http://localhost:8000/drone/zd1000/wash/?dev
 4. Grime by place, and the mural.
 5. Rooms behind clean glass, after `stimming-af4l` (Tom's yes).
 6. Facade realism: the wall must read as a real office building (Tom, 2026-12-18: not convincing yet). Depth in the curtain wall, reflections, the block's edges and roof, the street.
+   - Water reads the surface, as in Pressure washer (Tom, 2026-12-18). Each surface gets a material map like the washer's `uB1`: R height, G porosity, B joint.
+   - The water map uses it: water slides into mullion grooves and panel joints; porous concrete drinks; joints dry last.
+   - The shade uses it: relief normals, parallax depth, a height-map sun shadow, and water filling the joints flat.
+   - Per-surface gloss and metal: anodised mullions, glass, concrete, the spandrel panels.
 7. Sound, the Bar, reduced motion, sizes 1280 x 800, 375 x 812 and 812 x 375 (phones on the lighter quality), idle sleep, the toy doc section.
 
 ## Left to the builder
