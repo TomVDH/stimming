@@ -175,3 +175,38 @@ test('PART_GLSL carries the wall numbers', () => {
   assert.match(PART_GLSL, /float wallPart\(vec2 p\)/);
   assert.match(PART_GLSL, /float ledgeDist\(vec2 p\)/);
 });
+
+import { createRivulets } from '../drone/zd1000/wash/rivulets.js';
+
+// A seeded random, so each run is the same.
+const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const steps = (r, secs, each) => { for (let i = 0; i < Math.round(secs * 60); i++) { r.step(1 / 60); each?.(); } };
+
+test('rivulet runs down', () => {
+  const r = createRivulets({ rnd: seeded() });
+  r.spawn(0.75, 2.5, 0.5);
+  steps(r, 0.5);
+  assert.ok(r.heads[0].y < 2.5);
+});
+
+test('rivulet holds at a ledge, then pours at a mullion', () => {
+  const r = createRivulets({ rnd: seeded() });
+  r.spawn(0.6, 1.5, 0.5);
+  let left = null;
+  steps(r, 3, () => { const h = r.heads[0]; if (!left && h && h.y < 1.2) left = { x: h.x }; });
+  assert.ok(left, 'it left the ledge');
+  assert.ok(Math.abs(left.x) < 0.05 || Math.abs(left.x - 1.5) < 0.05, String(left.x));
+});
+
+test('rivulet dies at the ground', () => {
+  const r = createRivulets({ rnd: seeded() });
+  r.spawn(25, 0.5, 0.5);
+  steps(r, 3);
+  assert.equal(r.heads.length, 0);
+});
+
+test('rivulets cap at 40', () => {
+  const r = createRivulets({ rnd: seeded() });
+  for (let i = 0; i < 100; i++) r.spawn(10, 20, 0.5);
+  assert.equal(r.heads.length, 40);
+});
