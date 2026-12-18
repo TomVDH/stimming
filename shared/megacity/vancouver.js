@@ -1600,7 +1600,7 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
       // The concrete stands past the slab's corner, which reaches 0.5 m out.
       const PROUD = 0.54, top = y0 + st.floors * FLOOR_H + 0.5, half = Math.min(0.8, Math.max(0.55, f.pitch / 2 - 0.55), f.pitch / 2 - 0.2);
       // A short return between two such walls is solid.
-      if (f.width < 2) { faceBox(walls, f, -PROUD, f.width + PROUD, y0 - (si ? 0.12 : 0), top, 0.02, PROUD); continue; }
+      if (f.width < 2 || f.blank) { faceBox(walls, f, -PROUD, f.width + PROUD, y0 - (si ? 0.12 : 0), top, 0.02, PROUD); continue; }
       f.cols.forEach((c, ci) => {
         const mid = (ci + 0.5) * f.pitch;
         faceBox(walls, f, ci ? ci * f.pitch - 0.02 : -PROUD, mid - half, y0 - (si ? 0.12 : 0), top, 0.02, PROUD);

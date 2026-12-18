@@ -41,7 +41,8 @@ function draw() {
       const kind = c.kind === 'wall' ? 'wall' : kinds ?? c.kind, col = c.door ? '#22c55e' : { glass: '#3b82f6', win: '#a855f7', wall: '#fff' }[kind];
       g += `<path d="M${p(i * f.pitch + 0.05)}L${p((i + 1) * f.pitch - 0.05)}" stroke="${col}" stroke-width="0.16"/>`;
       // A punched wall: concrete with one hole a bay.
-      if (f.punched) { const h = Math.min(0.8, Math.max(0.55, f.pitch / 2 - 0.55), f.pitch / 2 - 0.2), m = (i + 0.5) * f.pitch; g += `<path d="M${p(i * f.pitch, 0.25)}L${p(m - h, 0.25)}M${p(m + h, 0.25)}L${p((i + 1) * f.pitch, 0.25)}" stroke="#f59e0b" stroke-width="0.3"/>`; }
+      if (f.blank) g += `<path d="M${p(0, 0.25)}L${p(f.width, 0.25)}" stroke="#f59e0b" stroke-width="0.3"/>`;
+      else if (f.punched) { const h = Math.min(0.8, Math.max(0.55, f.pitch / 2 - 0.55), f.pitch / 2 - 0.2), m = (i + 0.5) * f.pitch; g += `<path d="M${p(i * f.pitch, 0.25)}L${p(m - h, 0.25)}M${p(m + h, 0.25)}L${p((i + 1) * f.pitch, 0.25)}" stroke="#f59e0b" stroke-width="0.3"/>`; }
     });
     for (const [a, b] of f.fins ?? []) g += `<path d="M${p(a, 0.25)}L${p(b, 0.25)}" stroke="#f59e0b" stroke-width="0.3"/>`;
     g += `<text class="f" x="${p(f.width / 2, 0.75).split(',')[0]}" y="${+p(f.width / 2, 0.75).split(',')[1] + 0.12}">${fi}</text>`;

@@ -186,6 +186,14 @@ function band({ high, floors, tall = false }, f0, front) {
     const punched = w.room >= 0 && rooms[w.room].name === 'BED' && !glassy;
     return { rotY: w.turn === 3 ? -Math.PI / 2 : w.turn * Math.PI / 2, a: w.a, width, pitch, piers, fins, punched, tall: tall && kind === 'glass', room: w.room, turn: w.turn, cols: Array.from({ length: n }, (_, c) => ({ at: (c + 0.5) * pitch, w: pitch - 0.28, door: false, kind })) };
   });
+  // A concrete wall one window wide is solid when its bedroom has a wider wall with windows (Tom).
+  // `living` reads `walls`, so this runs on the full list.
+  faces.forEach((f, i) => {
+    if (!f.punched || f.cols.length !== 1) return;
+    const glass = j => { const g = faces[(j + faces.length) % faces.length]; return !g.punched && rooms[g.room]?.name === 'LIV'; };
+    // So is one beside living room glass, though its bedroom then has no window.
+    if (glass(i - 1) || glass(i + 1) || faces.some((g, j) => j !== i && g.punched && g.room === f.room && g.cols.length > 1)) f.blank = true;
+  });
   // Two living room walls that meet at an outer corner share one round of glass.
   const living = i => rooms[walls[i].room]?.name === 'LIV', next = i => (i + 1) % walls.length;
   faces.forEach((f, i) => {
