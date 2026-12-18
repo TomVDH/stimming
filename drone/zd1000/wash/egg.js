@@ -66,8 +66,8 @@ export function createEgg({ near = WALL.h / 2, every = false } = {}) {
       col = mix(col, GLINT, glint.mul(inWhite));
     }
     const a = select(pick.and(inside), s.a, float(0));
-    // The cut-out is lit by the room: a little under the room's own light.
-    return mix(c, col.mul(0.8), a);
+    // The cut-out stands close to the glass, in daylight: brighter than the dim room.
+    return mix(c, col.mul(2.4), a);
   }
 
   return { U, over, dispose: () => tex.dispose() };

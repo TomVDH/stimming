@@ -319,12 +319,12 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   if (rooms) {
     // The rooms show where the glass does not mirror; film and foam hide them.
     const through = float(1).sub(fres).mul(float(1).sub(S.gFilm.mul(0.7))).mul(float(1).sub(S.foam.mul(0.7)));
-    // Coated glass passes about half the light, tinted green-grey.
     const room0 = rooms(S.zp, V.negate());
     // The face shows only through washed glass: dirt keeps the secret.
     const room = egg ? mix(room0, egg(S.zp, V.negate(), room0), washed) : room0;
     // Washed glass shows the rooms a touch brighter.
-    glassLight = glassLight.add(room.mul(through).mul(S.vision).mul(vec3(0.5, 0.58, 0.57)).mul(mix(1, 1.25, washed)));
+    // By day the rooms read dark: coated glass and a dim inside against the sky.
+    glassLight = glassLight.add(room.mul(through).mul(S.vision).mul(vec3(0.16, 0.19, 0.19)).mul(mix(1, 1.25, washed)));
   }
   material.emissiveNode = S.emissive.add(glassLight);
 
