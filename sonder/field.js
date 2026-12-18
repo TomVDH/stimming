@@ -356,13 +356,15 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   group.add(lights);
 
   /* ---------- the ground and the far city ---------- */
-  const ground = new Mesh(keep(new PlaneGeometry(14000, 14000)), keep(new MeshStandardMaterial({ color: 0x0a0c0f, roughness: 0.95 })));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.z = NEAR[0].z;
-  group.add(ground);
   // The North Shore mountains face the opening view, past the far city.
   const shore = makeNorthShore(U, keep, NEAR[0]);
   group.add(shore.land, shore.lights);
+  // The ground runs south from the shore, so the inlet shows past it.
+  const reach = 7000, edge = shore.shoreZ - NEAR[0].z;
+  const ground = new Mesh(keep(new PlaneGeometry(14000, reach - edge)), keep(new MeshStandardMaterial({ color: 0x0a0c0f, roughness: 0.95 })));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.z = NEAR[0].z + (reach + edge) / 2;
+  group.add(ground);
   let city = null;
   // The Megacity and its two turned copies, each with the box it fills.
   const copies = [];

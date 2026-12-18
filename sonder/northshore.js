@@ -6,6 +6,7 @@ import {
   Mesh, Points, BufferGeometry, BufferAttribute, ShaderMaterial, AdditiveBlending,
 } from 'three';
 import { SKY } from '../shared/sky.js';
+import { WATER } from '../shared/water.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
 import { DEM } from './northshore-dem.js';
 
@@ -57,22 +58,24 @@ const RUNS = [
 ];
 
 const LAND_VS = /* glsl */`
-attribute float aH;
+attribute float aH, aWet;
 varying vec3 vW, vN;
-varying float vH;
+varying float vH, vWet;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vW = w.xyz;
   vN = normalize(mat3(modelMatrix) * normal);
   vH = aH;
+  vWet = aWet;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const LAND_FS = /* glsl */`
 uniform vec3 uFogC, uAmb;
-uniform float uHazeD, uHazeH, uLandHaze, uSnow;
+uniform float uHazeD, uHazeH, uLandHaze, uSnow, uT;
 varying vec3 vW, vN;
-varying float vH;
+varying float vH, vWet;
 ${SKY}
+${WATER}
 float lnHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float lnNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -89,6 +92,22 @@ void main() {
   snow *= 0.55 + 0.45 * lnNoise(vW.xz * 0.03);
   // The city glow lights the snow a pale, warm grey.
   c = mix(c, uFogC * 2.6 + uAmb * 0.7, snow * 0.7);
+  // The inlet: calm water that mirrors the haze and the shore lights.
+  if (vWet > 0.01) {
+    vec3 d = normalize(vW - cameraPosition);
+    float sig2;
+    float foot = wtFoot(length(vW - cameraPosition), -d.y, 1500.0);
+    vec3 wn = wtNormal(wtWaves(vW.xz, uT, foot, 0.006, 0.08, 0.4, sig2));
+    vec3 r = reflect(d, wn);
+    r.y = abs(r.y);
+    float F = wtFresnel(d, wn);
+    // Shore lights stand in columns; rough water draws each into a streak.
+    float az = atan(r.x, -r.z) * 500.0, col = floor(az);
+    float lamp = step(0.9, lnHash(vec2(col, 3.0))) * smoothstep(0.35, 0.0, abs(fract(az) - 0.5)) * lnHash(vec2(col, 7.0));
+    float streak = lamp * exp(-r.y * r.y / (sig2 * 6.0 + 0.0002));
+    vec3 w = mix(vec3(0.004, 0.006, 0.008), uFogC * 1.3, F) + vec3(1.0, 0.7, 0.42) * streak * 0.25 * (0.3 + F);
+    c = mix(c, w, smoothstep(0.0, 0.6, vWet));
+  }
   // Less haze than the city: the land shows as layers, not one wall.
   c = mix(c, uFogC, skHaze(cameraPosition, vW, uHazeD * uLandHaze, uHazeH));
   gl_FragColor = vec4(c, 1.0);
@@ -118,13 +137,15 @@ void main() {
  * @param {{ x: number, z: number }} hero The hero's place in the scene.
  */
 export function makeNorthShore(U, keep, hero) {
-  const { nx, nz } = DEM, pos = new Float32Array(nx * nz * 3), hs = new Float32Array(nx * nz);
+  const { nx, nz } = DEM, pos = new Float32Array(nx * nz * 3), hs = new Float32Array(nx * nz), wets = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const lat = DEM.lat0 + j * DEM.dlat, lon = DEM.lon0 + i * DEM.dlon, k = j * nx + i;
     // South of the shore the land lies flat; the water sits a little low.
     const h = DEM.e[k] * smooth(SHORE[0], SHORE[1], lat), wet = DEM.e[k] < 2 && lat > SHORE[0];
     hs[k] = h;
-    pos.set(mapToScene(lat, lon, wet ? -3 : Math.max(h, 0.5), hero), k * 3);
+    wets[k] = wet ? 1 : 0;
+    // South of the shore the city ground covers the land.
+    pos.set(mapToScene(lat, lon, wet ? -3 : lat < SHORE[0] ? -2 : Math.max(h, 0.5), hero), k * 3);
   }
   const idx = [];
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
@@ -134,11 +155,12 @@ export function makeNorthShore(U, keep, hero) {
   const g = keep(new BufferGeometry());
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setAttribute('aH', new BufferAttribute(hs, 1));
+  g.setAttribute('aWet', new BufferAttribute(wets, 1));
   g.setIndex(idx);
   g.computeVertexNormals();
   const land = new Mesh(g, keep(new ShaderMaterial({
     vertexShader: LAND_VS, fragmentShader: pruneGLSL(LAND_FS), fog: false,
-    uniforms: { uFogC: U.uFogC, uAmb: U.uAmb, uHazeD: U.uHazeD, uHazeH: U.uHazeH, uLandHaze: { value: 0.3 }, uSnow: { value: 1050 } },
+    uniforms: { uFogC: U.uFogC, uAmb: U.uAmb, uHazeD: U.uHazeD, uHazeH: U.uHazeH, uLandHaze: { value: 0.3 }, uSnow: { value: 1050 }, uT: U.uRoomT },
   })));
   land.name = 'northshore';
   land.matrixAutoUpdate = false;
@@ -170,5 +192,7 @@ export function makeNorthShore(U, keep, hero) {
   })));
   lights.name = 'northshore-lights';
   lights.matrixAutoUpdate = false;
-  return { land, lights };
+  // The flat city ground ends where the south shore begins.
+  const shoreZ = mapToScene(SHORE[0], HOME[1], 0, hero)[2];
+  return { land, lights, shoreZ };
 }
