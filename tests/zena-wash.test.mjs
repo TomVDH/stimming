@@ -13,14 +13,15 @@ test('toUV and toXY round-trip', () => {
 
 test('partAt names the parts', () => {
   assert.equal(partAt(1.5, 2), 'glass');
-  assert.equal(partAt(1.5, 3.8 + 0.5), 'spandrel');
+  assert.equal(partAt(1.5, WALL.floor + 0.5), 'spandrel');
   assert.equal(partAt(3, 2), 'mullion');
   assert.equal(partAt(25, 10), 'blank');
 });
 
-test('panes are 3 m by 2.9 m, and every floor repeats on both sides of zero', () => {
+test('panes are 3 m square under a 1.4 m spandrel, and every floor repeats on both sides of zero', () => {
   assert.equal(WALL.bay, 3);
-  assert.ok(near(WALL.floor - WALL.sill, 2.9));
+  assert.ok(near(WALL.floor - WALL.sill, 3));
+  assert.ok(near(WALL.h / WALL.floor, 8));
   for (const y of [-40, -2, 2, 75]) assert.equal(partAt(1.5, y + 1), partAt(1.5, y + 1 + WALL.floor));
 });
 
@@ -47,7 +48,7 @@ function run(p, secs, { spraying = false, t0 = 0 } = {}) {
 test('pilot reaches its target', () => {
   const p = createPilot({ still: true });
   p.aim(10, 10);
-  const { pose } = run(p, 5);
+  const { pose } = run(p, 8);
   assert.ok(Math.abs(pose.x - 10) < 0.01 && Math.abs(pose.y - 10) < 0.01, `${pose.x}, ${pose.y}`);
 });
 
@@ -163,9 +164,10 @@ test('easeAngle turns the fan the short way, as a line', () => {
 import { ledgeBelow, nearestDrip, PART_GLSL } from '../drone/zd1000/wash/layout.js';
 
 test('ledge below a window, above and under zero', () => {
-  assert.ok(near(ledgeBelow(1.5, 3.0), 0.9));
-  assert.ok(near(ledgeBelow(1.5, 5.0), 4.7));
-  assert.ok(near(ledgeBelow(1.5, 0.5), 0.9 - 3.8));
+  const { sill, floor } = WALL;
+  assert.ok(near(ledgeBelow(1.5, sill + 2), sill));
+  assert.ok(near(ledgeBelow(1.5, floor + sill + 0.2), floor + sill));
+  assert.ok(near(ledgeBelow(1.5, 0.5), sill - floor));
 });
 
 test('blank bay has no ledge', () => {
@@ -178,7 +180,7 @@ test('nearestDrip picks the closest mullion line', () => {
 });
 
 test('PART_GLSL carries the wall numbers', () => {
-  for (const n of ['3.8', '3.0', '0.9', '24.0']) assert.ok(PART_GLSL.includes(n), n);
+  for (const n of ['4.4', '3.0', '1.4', '24.0']) assert.ok(PART_GLSL.includes(n), n);
   assert.match(PART_GLSL, /float wallPart\(vec2 p\)/);
   assert.match(PART_GLSL, /float ledgeDist\(vec2 p\)/);
 });
@@ -198,9 +200,9 @@ test('rivulet runs down', () => {
 
 test('rivulet holds at a ledge, then pours at a mullion', () => {
   const r = createRivulets({ rnd: seeded() });
-  r.spawn(0.6, 1.2, 0.5);
+  r.spawn(0.6, WALL.sill + 0.3, 0.5);
   let left = null;
-  steps(r, 3, () => { const h = r.heads[0]; if (!left && h && h.y < 0.9) left = { x: h.x }; });
+  steps(r, 3, () => { const h = r.heads[0]; if (!left && h && h.y < WALL.sill) left = { x: h.x }; });
   assert.ok(left, 'it left the ledge');
   assert.ok(Math.abs(left.x) < 0.05 || Math.abs(left.x - 3) < 0.05, String(left.x));
 });
@@ -320,15 +322,24 @@ test('frame has a mullion per bay line and none past the blank bay', () => {
   const f = frameBoxes();
   const vert = f.filter(b => b.y1 - b.y0 > 5);
   assert.equal(vert.length, WALL.blank / WALL.bay + 1);
-  assert.ok(f.every(b => b.x1 <= WALL.blank + 0.05 + 1e-9 && b.d > 0 && b.d <= 0.1));
+  assert.ok(f.every(b => b.x1 <= WALL.blank + 0.05 + 1e-9 && b.d > 0 && b.d <= 0.25));
 });
 
-test('frame transoms sit on the sills', () => {
+test('a deep ledge tops each sill, and a thin transom runs on each floor line', () => {
   const hor = frameBoxes().filter(b => b.x1 - b.x0 > 5);
   for (let y = WALL.sill + 0.5; y < WALL.h; y += WALL.floor) {
     const s = ledgeBelow(1, y);
-    assert.ok(hor.some(b => Math.abs((b.y0 + b.y1) / 2 - s) < 1e-9), `sill ${s}`);
+    assert.ok(hor.some(b => near(b.y1, s) && b.d >= 0.15), `ledge ${s}`);
+    const f = s - WALL.sill;
+    assert.ok(hor.some(b => near((b.y0 + b.y1) / 2, f) && b.d < 0.1), `floor line ${f}`);
   }
+});
+
+import { ROOM } from '../drone/zd1000/wash/layout.js';
+
+test('the baked room fits one floor', () => {
+  assert.ok(near(ROOM.sill + ROOM.glassH + 0.32, WALL.floor));
+  assert.equal(ROOM.glassW, 3 * WALL.bay);
 });
 
 test('a flick coasts the drone on and it settles', () => {

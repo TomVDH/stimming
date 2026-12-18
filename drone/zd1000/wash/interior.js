@@ -5,16 +5,17 @@
 // The room's surfaces then sit at their depth; its furniture lies on them.
 import * as THREE from 'three/webgpu';
 import { Fn, texture, uniform, vec2, vec3, float, floor, fract, min, max, select, hash as thash } from 'three/tsl';
-import { WALL } from './layout.js';
+import { WALL, ROOM } from './layout.js';
 
 const { DataTexture, CanvasTexture, SRGBColorSpace } = THREE;
 
-// The bake's numbers, as bake-rooms.js: glazed front, room depth and eye, in metres.
-const BW = 9, ROOM_D = 8, EYE = 3.5;
+// The bake's numbers, from layout.js: glazed front, room depth and eye, in metres.
+const BW = ROOM.glassW, ROOM_D = ROOM.d, EYE = ROOM.eye;
 // One room spans this many bays; partitions stand on its mullion lines.
 const SPAN = 3;
 // The box in room metres: x from the room's left wall, y from its slab, z into the room.
-const Y0 = 0, Y1 = WALL.floor, CX = BW / 2, CY = WALL.floor / 2, BH = WALL.floor;
+// The tile holds the glazed front only: it centres on the eye, a little under the box's middle.
+const Y0 = 0, Y1 = WALL.floor, CX = BW / 2, CY = ROOM.sill + ROOM.glassH / 2, BH = ROOM.glassH;
 
 /**
  * @returns {{ rooms: (p: any, d: any) => any, set: (bake: { canvas: HTMLCanvasElement, cols: number, rows: number, count: number }) => void, level: any, dispose: () => void }}

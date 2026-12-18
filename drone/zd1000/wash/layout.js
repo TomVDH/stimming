@@ -2,11 +2,17 @@
 // The wall lies in the plane z = 0 and faces +z.
 // x runs 0 to w in metres; y runs without end, up and down.
 // h is the height the full maps hold: eight floors round the drone.
+// A floor is 4.4 m: a 1.4 m spandrel band above the slab, then a 3 m by 3 m pane.
 
-export const WALL = { w: 30, h: 30.4, floor: 3.8, bay: 3, sill: 0.9, blank: 24 };
+export const WALL = { w: 30, h: 35.2, floor: 4.4, bay: 3, sill: 1.4, blank: 24 };
+
+// The offices behind the glass, as bake-rooms.js draws them and interior.js reads them, in metres.
+// The glazed front is the floor less its sill and the head under the next slab.
+const ROOM_SILL = 0.05, ROOM_HEAD = 0.32;
+export const ROOM = { w: 9.2, glassW: 9, d: 8, eye: 3.5, sill: ROOM_SILL, glassH: WALL.floor - ROOM_SILL - ROOM_HEAD };
 
 // A mullion is this wide on each side of a bay line.
-const MUL = 0.04;
+const MUL = 0.045;
 
 /** @returns {[number, number]} */
 export const toUV = (x, y) => [x / WALL.w, y / WALL.h];
@@ -87,19 +93,21 @@ export function edgeDrift(px, py, w, h) {
 }
 
 /**
- * The curtain wall's frame for floors k0 to k1: slim caps that stand off the glass.
- * Mullions sit on every bay line; a transom runs along each sill and floor line.
+ * The curtain wall's frame for floors k0 to k1.
+ * Fins stand on every bay line. A thin transom runs along each floor line.
+ * A deep ledge runs along each sill: its top is the line water holds at, and it shades the spandrel below.
  * @returns {{ x0: number, y0: number, x1: number, y1: number, d: number }[]} metres; d is depth out of the wall
  */
 export function frameBoxes(k0 = 0, k1 = Math.round(WALL.h / WALL.floor)) {
   const out = [], y0 = k0 * WALL.floor, y1 = k1 * WALL.floor;
   for (let x = 0; x <= WALL.blank + 1e-9; x += WALL.bay) {
-    out.push({ x0: Math.max(0, x - MUL), y0, x1: Math.min(WALL.blank + MUL, x + MUL), y1, d: 0.045 });
+    out.push({ x0: Math.max(0, x - MUL), y0, x1: Math.min(WALL.blank + MUL, x + MUL), y1, d: 0.1 });
   }
-  const bar = (y, h) => out.push({ x0: 0, y0: y - h, x1: WALL.blank, y1: y + h, d: 0.06 });
+  const bar = (ya, yb, d) => out.push({ x0: 0, y0: ya, x1: WALL.blank, y1: yb, d });
   for (let k = k0; k < k1; k++) {
-    bar(k * WALL.floor, 0.05);
-    bar(k * WALL.floor + WALL.sill, 0.035);
+    const f = k * WALL.floor;
+    bar(f - 0.04, f + 0.04, 0.07);
+    bar(f + WALL.sill - 0.14, f + WALL.sill, 0.2);
   }
   return out;
 }

@@ -1,11 +1,12 @@
 // The city round the wall: towers across the street and beside the wall.
 // They have no top and no foot, as the wall.
+import { WALL } from './layout.js';
 import { Group, Mesh, BoxGeometry, MeshBasicMaterial, CanvasTexture, RepeatWrapping, SRGBColorSpace, Color } from 'three';
 
 // The capture point in world metres; content is placed relative to it.
 export const CAPTURE = [15, 0, 10];
 // Floor height of the windows texture, in metres.
-const FLOOR = 3.8;
+const FLOOR = WALL.floor;
 
 /** A window grid: light frame, dark panes with a little sky in them. */
 function windows() {

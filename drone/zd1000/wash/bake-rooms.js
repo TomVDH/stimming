@@ -7,14 +7,15 @@ import { WebGLRenderer } from 'https://cdn.jsdelivr.net/npm/three@0.186.1/build/
 import { ShaderMaterial, Mesh, PlaneGeometry, Scene, OrthographicCamera, Vector3, Vector4 } from 'three';
 import { makeRoomBook, roomUniforms, roomPatch, ROOM_FS, ROOM_VS, KIND } from '../../../shared/megacity/near/rooms.js';
 import { makeFolk } from '../../../shared/megacity/near/folk.js';
+import { ROOM } from './layout.js';
 
 // The room: three Wash bays wide, room for rows of desks.
-const ROOM_W = 9.2, ROOM_D = 8;
+const ROOM_W = ROOM.w, ROOM_D = ROOM.d;
 // The bake glazes the whole front, wall to wall and floor to ceiling.
 // Any ray through a Wash pane then meets a surface the tile holds.
-const GLASS_W = ROOM_W - 0.2, GLASS_H = 3.5, SILL = 0.05;
+const GLASS_W = ROOM.glassW, GLASS_H = ROOM.glassH, SILL = ROOM.sill;
 // The eye stands on the pane's axis, this far out from the glass.
-const EYE = 3.5;
+const EYE = ROOM.eye;
 // The room shader puts the head of the glass 0.32 m under the next floor.
 const FLOOR_H = SILL + GLASS_H + 0.32;
 // The plan packs the room's use in steps of 32: 7 is an office.

@@ -14,7 +14,7 @@ const { Group, Mesh, PlaneGeometry, BoxGeometry, MeshPhysicalNodeMaterial, MeshS
   CanvasTexture, SRGBColorSpace, NoColorSpace, BufferGeometry, Float32BufferAttribute, DataTexture, Vector4, RepeatWrapping } = THREE;
 
 // The bake: 2048 texels across the wall, one floor high at the same pitch.
-const N = 2048, NY = 256;
+const N = 2048, NY = Math.round(N / WALL.w * WALL.floor);
 // Floors in the moving meshes, half above and half below their centre.
 const SPAN = 16;
 
