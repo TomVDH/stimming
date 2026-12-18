@@ -37,6 +37,7 @@ function fixture() {
   write('observatory/sim.html', 'Simulator');
   write('observatory/scope.html', 'private');
   write('sonder/index.html', 'Sonder');
+  write('sonder/next.html', 'Next');
   write('sonder/plan.html', 'Plan');
   write('sonder/viewer.html', 'Viewer');
   write('tvtree/index.html', 'TV tree');

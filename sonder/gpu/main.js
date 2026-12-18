@@ -1,0 +1,489 @@
+// @ts-check
+// Sonder on WebGPURenderer: the page, the towers, the camera, the cuts.
+// The looks come from the modules beside this file: README.md has the contract.
+// The camera and the cuts follow sonder/main.js, the WebGL toy.
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { startRenderer } from '../../shared/backend.js';
+import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as rest, pixelRatio, onQuality, quality, reduced, onReducedChange } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { slowTV } from '../../shared/slowtv.js';
+import { skyAt } from '../../shared/sky.js';
+import { makeVanTower, VAN_TOWERS } from '../../shared/megacity/vancouver.js';
+import { makeRoomBook } from '../../shared/megacity/near/rooms.js';
+import { NEAR, TIERS, dressTower, kindsAt, turnAt } from '../field.js';
+import { bayShape } from '../van-bay-shape.js';
+import { makeLife } from '../life.js';
+import { makeCutter, rareRooms } from '../shots.js';
+mark('libs');
+
+const ID = 'sonder';
+const stage = /** @type {HTMLElement} */ (document.getElementById('stage'));
+const fail = /** @type {HTMLElement} */ (stage.querySelector('.fail'));
+const word = /** @type {HTMLElement} */ (document.getElementById('word')), dip = /** @type {HTMLElement} */ (document.getElementById('dip'));
+const qs = new URLSearchParams(location.search);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const DEG = Math.PI / 180;
+
+/* ---------- the scene's uniforms ---------- */
+// The WebGL toy's names, as TSL uniform nodes; `.value` works for both.
+const { uniform } = TSL;
+const U = {
+  uFogC: uniform(new THREE.Vector3()), uSky: uniform(new THREE.Vector3()), uCam: uniform(new THREE.Vector3()),
+  uAmb: uniform(new THREE.Vector3()), uSheen: uniform(new THREE.Color()),
+  uHazeD: uniform(0.0013), uHazeH: uniform(180), uRoomT: uniform(0),
+};
+// The sky light stands at four times the toy's until the rooms give light.
+const LOOK = { hour: 21.8, amb: 4, glow: 1, sheen: 1, expo: 1.5, veil: 0.2, busy: 0.3 };
+
+/* ---------- camera state: the values of sonder/main.js ---------- */
+const CAM = { x: 0, y: 42, dist: 190, mm: 250, yaw: 0, ease: 0.8, wobble: 0.6, rise: 0.88, lean: 5, zoomK: 1, dragK: 1, turnK: 1, glide: 0.35, pan: 0.38 };
+// The side pan: degrees where it is full, starts back, and is gone.
+const PAN = [34, 120, 180], MM = [70, 1200];
+// Metres seen across at the hero's face.
+const spanOf = () => 36 * CAM.dist / CAM.mm;
+// The view the camera shows: it has weight, and follows CAM.
+const VIEW = { y: CAM.y, yaw: CAM.yaw, span: spanOf(), side: 0, px: 0, py: 0 };
+const SPEED = { y: 0, yaw: 0, span: 0, side: 0, px: 0, py: 0 };
+// The hand: its place, and its speed in metres and degrees a second.
+// home: true while the picture's shift drifts back.
+const HAND = { side: 0, px: 0, py: 0, home: false, vy: 0, vyaw: 0, at: 0 };
+const HERO = NEAR[0];
+let VISIT = Number(qs.get('tower') ?? NaN);
+if (!(VISIT >= 0)) { VISIT = 0; try { VISIT = (Number(localStorage.getItem(`stimming.${ID}.visit`)) || 0) % 5; } catch { /* storage is off */ } }
+
+const ui = initPage({ id: ID, bar: {
+  actions: [], settings: [], quality: true,
+  keys: [['drag', 'look'], ['right-drag', 'shift'], ['scroll', 'zoom']],
+  help: [['drag', 'Drag: move and turn'], ['right-drag', 'Right-drag: shift the view'], ['scroll', 'Scroll or pinch: zoom'], ['↑ ↓', 'Move one floor'], ['← →', 'Turn round the tower'], ['Home End', 'Go to the foot or the roof']],
+} });
+const introDone = playIntro({ ready: pageReady() });
+
+/* ---------- three ---------- */
+/** @type {THREE.WebGPURenderer} */
+let renderer;
+let backend = '';
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 10, 12000);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x101010, 1), moon = new THREE.DirectionalLight(0xb8c8ff, 0.1);
+const fog = new THREE.FogExp2(0x000000, 0.0012), trash = [];
+const keep = o => { trash.push(o); return o; };
+// The book's data drives the shots; slice B sends it to the GPU.
+const book = makeRoomBook(1024);
+/** @type {any[]} */
+const near = [];
+/** @type {any} */
+let life = null, veil = null;
+
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// These use ShaderMaterial, which WebGPURenderer cannot draw; slice D replaces them.
+const PARKED = ['halos', 'folk'];
+// The model hero is this many floors tall; the neighbours size themselves to it.
+const MAIN_FLOORS = 38;
+function addNear() {
+  const i = near.length, n = NEAR[i];
+  if (!n) return null;
+  const kind = kindsAt(VISIT)[i], spec = VAN_TOWERS[kind], own = spec.floors + (spec.upper ?? 0);
+  const t = i === 0 ? makeVanTower(keep, 'bay', n.seed, { shape: bayShape() })
+    : makeVanTower(keep, kind, n.seed + VISIT * 7, { extra: (i === 1 ? Math.round(MAIN_FLOORS * 0.7) : Math.min(own, MAIN_FLOORS / 2)) - own });
+  // WebGPURenderer ignores the GLSL patches this adds, so the glass stays plain.
+  const slot = dressTower(t, U, keep, book, life);
+  // A faint glow lets the plain glass read; the rooms module replaces it.
+  for (const f of t.faces) if (!f.podium) { f.mesh.material.emissive.copy(f.mesh.material.color); f.mesh.material.emissiveIntensity = 0.5; }
+  for (const o of t.group.children) if (PARKED.includes(o.name)) o.visible = false;
+  t.group.position.set(n.x, 0, n.z);
+  t.group.rotation.y = turnAt(VISIT, i);
+  scene.add(t.group);
+  const tower = Object.assign(t, { slot, decor: t.group.getObjectByName('decor'), half: undefined });
+  near.push(tower);
+  return tower;
+}
+// Keeps the neighbours behind the hero as the view goes round it.
+// A neighbour crosses over while it is out of the frame.
+function face(yaw) {
+  for (let i = 1; i < near.length; i++) {
+    const n = NEAR[i], dx = n.x - HERO.x, dz = n.z - HERO.z, at = near[i].half ?? 0, rel = (Math.atan2(dx, -dz) + yaw) / Math.PI - at;
+    if (Math.abs(rel) < 0.52 && near[i].half !== undefined) continue;
+    const half = at + Math.round(rel), w = half * Math.PI;
+    if (half === near[i].half) continue;
+    near[i].half = half;
+    near[i].group.position.set(HERO.x + dx * Math.cos(w), 0, HERO.z + dz * Math.cos(w));
+    near[i].group.rotation.y = turnAt(VISIT, i) + w;
+  }
+}
+// Balcony things go once they shrink under two pixels.
+function cull() {
+  const per = 2 * Math.tan(camera.fov * Math.PI / 360) / (H * renderer.getPixelRatio());
+  for (const t of near) if (t.decor) {
+    const d = Math.hypot(camera.position.x - t.group.position.x, camera.position.z - t.group.position.z);
+    t.decor.visible = d * per < 0.15 * (t.decor.visible ? 1.1 : 0.9);
+  }
+}
+
+// The night runs 0 at dusk to 1 at 3 a.m.; a day hour counts as dusk.
+const nightAt = h => h > 5 && h < 19.6 ? 0 : Math.min(1, ((h - 19.6 + 24) % 24) / 7.4);
+// The hour sets the haze and the two lights.
+function applyLook() {
+  const n = nightAt(LOOK.hour), s = skyAt(LOOK.hour), day = s.day;
+  const glow = new THREE.Vector3(0.05, 0.022, 0.008).multiplyScalar(LOOK.glow * (1 - 0.45 * n) * (1 - day));
+  const hazeC = U.uFogC.value.fromArray(s.anti).multiplyScalar(0.9).addScaledVector(glow, 0.7);
+  fog.color.setRGB(hazeC.x, hazeC.y, hazeC.z);
+  /** @type {THREE.Color} */ (scene.background).copy(fog.color);
+  U.uAmb.value.fromArray(s.zen).multiplyScalar((2.2 - 1.3 * day) * LOOK.amb).addScaledVector(glow, 1.4 * LOOK.amb);
+  U.uSky.value.copy(U.uAmb.value);
+  U.uSheen.value.setRGB(s.anti[0] + glow.x * 2, s.anti[1] + glow.y * 2, s.anti[2] + glow.z * 2).multiplyScalar(LOOK.sheen);
+  hemi.color.setRGB(s.zen[0], s.zen[1], s.zen[2]).multiplyScalar((10 - 8.2 * day) * LOOK.amb);
+  hemi.groundColor.setRGB(glow.x, glow.y, glow.z).multiplyScalar(5 * LOOK.amb);
+  moon.position.set(300, 400, -500);
+  life.night(n, day);
+  renderer.toneMappingExposure = LOOK.expo * (1 - 0.4 * day);
+}
+
+async function build() {
+  // trackTimestamp costs a query each frame, so only ?stats asks for it.
+  ({ renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: true, powerPreference: 'high-performance', trackTimestamp: qs.has('stats') }));
+  // K: shared/output.js ouAcesFit at exposure / 0.6 is three's own ACES curve.
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const lost = renderer.onDeviceLost;
+  renderer.onDeviceLost = info => { lost.call(renderer, info); halt(); renderer = /** @type {any} */ (null); fail.removeAttribute('hidden'); };
+  stage.appendChild(renderer.domElement);
+  scene.fog = fog;
+  scene.background = new THREE.Color();
+  scene.add(hemi, moon);
+  life = makeLife(book, seeded(7), { reduced });
+  life.busy(LOOK.busy);
+  const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(14000, 14000)), keep(new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 1 })));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+  // A thin veil behind the hero: everything past it darkens a little.
+  veil = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: LOOK.veil, depthWrite: false, fog: false, toneMapped: false })));
+  veil.renderOrder = 5;
+  veil.frustumCulled = false;
+  scene.add(veil);
+  addNear();
+}
+
+/* ---------- slow TV and the cuts ---------- */
+// k: 1 in a shot, falling to 0 after it; low: 1 with the eye at the street.
+/** @type {{ on: boolean, k: number, low: number, t: number, now: any, next: any }} */
+const SHOT = { on: false, k: 0, low: 0, t: 0, now: null, next: null };
+const DIP_S = 1.05;
+let handover = 0;
+/** @type {any} */
+let rare = null;
+const slow = slowTV({ toy: ID, el: stage, onCalm: () => startCuts(), onWake: () => { endCuts(); poke(); }, onSleep: () => {} });
+function startCuts() {
+  if (!started || reduced() || SHOT.on) return;
+  const t = near[0];
+  t.group.updateMatrixWorld();
+  rare ??= rareRooms(t.homes);
+  SHOT.next = makeCutter({ tower: t, top: t.top, low: t.podiumH + 12, hx: heroX(), hz: HERO.z, life, rooms: rare, dist: CAM.dist, rise: CAM.rise,
+    // The picture's size in metres, for a lens of one millimetre.
+    frame: () => { const h = tall(36 * CAM.dist, W / H); return { w: h * W / H, h }; } });
+  SHOT.on = true; SHOT.k = 1; SHOT.now = null;
+  wake();
+}
+function endCuts() {
+  if (!SHOT.on) return;
+  SHOT.on = false;
+  SHOT.now?.restore?.();
+  handover = performance.now() + 2400;
+  word.classList.remove('on');
+  dip.classList.remove('on');
+  HAND.home = true;
+  aim();
+}
+// Moves the shot on. The end of one is a straight cut to the next.
+function cuts(dt) {
+  if (!SHOT.on) { if (SHOT.k) { const e = Math.exp(-dt / 0.7); SHOT.k *= e; SHOT.low *= e; if (SHOT.k < 0.002) SHOT.k = SHOT.low = 0; } return; }
+  // In the run-out before sleep the last shot slows to a stop.
+  const pace = slow.state === 'settle' ? Math.max(0, 1 - slow.outMs / 15000) : 1;
+  SHOT.t += dt * pace;
+  if (!SHOT.now || SHOT.t >= SHOT.now.secs && pace === 1) { SHOT.now?.restore?.(); SHOT.now = SHOT.next(); SHOT.t = 0; }
+  dip.classList.toggle('on', SHOT.now.kind === 'opening' && SHOT.t > SHOT.now.secs - DIP_S);
+  const { from: a, to: b, secs, ease, light, mark: name, sparks } = SHOT.now, u = Math.min(1, SHOT.t / secs), own = ease?.(SHOT.t);
+  if (light && !light.done && SHOT.t >= light.at) { light.done = true; light.on(); }
+  while (sparks?.length && SHOT.t >= sparks[0].at) sparks.shift().on();
+  word.classList.toggle('on', !!name && SHOT.t > name[0] && SHOT.t < name[1]);
+  const at = k => k === 'mm' && own ? own.mm : (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * (own ? k === 'yaw' ? own.turn : own.aim : u);
+  CAM.y = VIEW.y = at('y'); CAM.yaw = VIEW.yaw = at('yaw'); CAM.mm = at('mm'); VIEW.span = spanOf();
+  HAND.px = VIEW.px = at('px'); HAND.py = VIEW.py = 0; VIEW.side = 0; SHOT.low = a.low ?? 0;
+  for (const k of Object.keys(SPEED)) SPEED[k] = 0;
+}
+
+/* ---------- camera ---------- */
+let W = 1, H = 1, rung = 0;
+const heroX = () => HERO.x + CAM.x + near[0].cx * Math.cos(near[0].group.rotation.y);
+// The lens fits the span across; a wide screen still sees ten floors.
+const tall = (span, aspect) => Math.max(span / aspect, span * 0.65);
+function aim() {
+  CAM.mm = clamp(CAM.mm, MM[0], MM[1]);
+  // The picture's lower edge stays above the podium: no street.
+  const half = tall(spanOf(), W / H) / 2, low = near[0].podiumH + half * 0.92, high = near[0].top + half * 0.1;
+  CAM.y = low > high ? (low + high) / 2 : clamp(CAM.y, low, high);
+  // The view goes all the way round; both angles wrap together.
+  const lap = Math.round(CAM.yaw / 360) * 360;
+  CAM.yaw -= lap;
+  VIEW.yaw -= lap;
+  if (!started) place(0, true);
+}
+// Slow sines only: a long lens turns fast ones into a judder.
+const sway = (t, a, b, c) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.7) * 0.3 + Math.sin(t * c + 4.1) * 0.1;
+// Eases the view after CAM, adds the sway, and places the camera.
+// Returns true while the view still moves towards CAM.
+function place(dt, snap) {
+  // A critically damped pull: it starts slowly, lands softly, never overshoots.
+  const pull = (key, to, ease) => {
+    if (snap || reduced()) { VIEW[key] = to; SPEED[key] = 0; return; }
+    const o = 2 / Math.max(0.03, ease), off = VIEW[key] - to, e = Math.exp(-o * dt), v = (SPEED[key] + o * off) * dt;
+    SPEED[key] = (SPEED[key] - o * v) * e;
+    VIEW[key] = to + (off + v) * e;
+  };
+  const slowly = performance.now() < handover ? Math.max(CAM.ease, 1.5) : CAM.ease;
+  pull('y', CAM.y, slowly);
+  // Under the hand the swing follows closely; let go, it settles with weight.
+  pull('yaw', CAM.yaw, slowly * (stroke ? 0.35 : 0.75));
+  pull('span', spanOf(), slowly);
+  if (HAND.home) {
+    const left = Math.exp(-dt / 2.6);
+    HAND.px *= left; HAND.py *= left;
+    if (Math.abs(HAND.px) + Math.abs(HAND.py) < 0.02) { HAND.px = HAND.py = 0; HAND.home = false; }
+  }
+  pull('px', HAND.px, slowly * 0.6);
+  pull('py', HAND.py, CAM.ease * 0.6);
+  pull('side', reduced() || SHOT.on ? 0 : HAND.side, 2.2);
+  camera.fov = 2 * Math.atan(tall(VIEW.span, W / H) / 2 / CAM.dist) / DEG;
+  // Nothing stands between the eye and the hero: the lens cuts it away.
+  camera.near = Math.max(10, CAM.dist - 62);
+  camera.updateProjectionMatrix();
+  const top = near[0].top, up = clamp((VIEW.y - top + 24) / 24, 0, 1), lv = clamp((VIEW.y - top + 60) / 36, 0, 1),
+    // Near the roof the eye rises to the aim's height, so the rooms there are seen level.
+    drop = CAM.rise * tall(VIEW.span, W / H) / 2 * (1 - lv * lv * (3 - 2 * lv)),
+    // At the top the eye climbs over the edge and looks down on the roof.
+    own = Math.max(4, VIEW.y - drop * (1 - up) + 46 * up * up * (3 - 2 * up)), eye = own + (7 - own) * SHOT.low, lean = VIEW.side * CAM.lean + VIEW.px * 0.3;
+  const yaw = VIEW.yaw * DEG, w = reduced() ? 0 : CAM.wobble, t = clock, hx = heroX();
+  camera.position.set(hx + Math.sin(yaw) * CAM.dist + Math.cos(yaw) * lean, Math.max(4, eye + VIEW.py * 0.3) + w * 0.2 * sway(t, 0.21, 0.47, 0.83), HERO.z + Math.cos(yaw) * CAM.dist - Math.sin(yaw) * lean);
+  // The view pans with the swing: the tower leaves the centre.
+  // It comes back to the centre at the tower's far side.
+  const arc = VIEW.yaw - Math.round(VIEW.yaw / 360) * 360, x = clamp((Math.abs(arc) - PAN[1]) / (PAN[2] - PAN[1]), 0, 1);
+  const pan = Math.sign(arc) * Math.sin(Math.min(1, Math.abs(arc) / PAN[0]) * Math.PI / 2) * (1 - x * x * (3 - 2 * x)) * CAM.pan * VIEW.span * Math.min(1, W / H) * (1 - SHOT.k);
+  face(yaw);
+  const aside = VIEW.side * CAM.lean * 0.25 + pan + VIEW.px;
+  camera.lookAt(hx + Math.cos(yaw) * aside, VIEW.y + VIEW.py, HERO.z - Math.sin(yaw) * aside);
+  camera.rotateX(w * 0.06 * DEG * sway(t, 0.17, 0.39, 0.71));
+  camera.rotateY(w * 0.08 * DEG * sway(t, 0.13, 0.31, 0.62));
+  camera.rotateZ(w * 0.12 * sway(t, 0.11, 0.27, 0.53) * DEG);
+  camera.updateMatrixWorld();
+  U.uCam.value.copy(camera.position);
+  // The veil faces the eye, just behind the hero.
+  camera.getWorldDirection(veil.position).multiplyScalar(CAM.dist + 44).add(camera.position);
+  veil.quaternion.copy(camera.quaternion);
+  veil.scale.setScalar(VIEW.span * 6);
+  return Math.abs(HAND.px - VIEW.px) + Math.abs(HAND.py - VIEW.py) > 0.01 || Math.abs(CAM.y - VIEW.y) > 0.01 || Math.abs(CAM.yaw - VIEW.yaw) > 0.01 || Math.abs(spanOf() - VIEW.span) > 0.01;
+}
+// Slow-frame rungs take pixels.
+const RUNG_PR = [1, 0.85, 0.7];
+function resize() {
+  if (!renderer || !near.length) return;
+  const r = stage.getBoundingClientRect();
+  W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+  // A small plain screen draws at up to 1.5 times its size, for smooth edges.
+  const pr = rung ? pixelRatio(W, H) * RUNG_PR[rung] : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
+  renderer.setPixelRatio(pr);
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  const shown = TIERS[quality() === 'high' ? 'high' : Math.min(W, H) < 500 ? 'low' : 'medium'][0];
+  near.forEach((t, i) => { t.group.visible = i < shown; });
+  aim();
+  // A new size clears the canvas, so a sleeping page draws once.
+  if (started && !raf) draw();
+  wake();
+}
+
+/* ---------- frame loop ---------- */
+let raf = 0, last = 0, visible = true, started = false, clock = 0, shown = false, warm = 0;
+let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
+function draw() { cull(); renderer.render(scene, camera); }
+function frame(now) {
+  raf = 0;
+  if (!visible || !renderer || !started) return;
+  const raw = (now - last) / 1000, lively = now - lastInput < 3000, dt = clamp(raw, 0, 1 / 15);
+  last = now;
+  clock += dt;
+  if (!reduced()) U.uRoomT.value = clock;
+  life.tick(dt);
+  creep(dt);
+  cuts(dt);
+  const snap = !shown && (SHOT.now ? ++warm > 1 : ++warm > 6), moving = place(dt, snap);
+  const t0 = performance.now();
+  draw();
+  stats?.(raw * 1000, performance.now() - t0);
+  if (snap) { shown = true; renderer.domElement.classList.add('on'); }
+  watch(raw, lively);
+  if (raf || slow.state === 'sleep') return;
+  if (!reduced() || !life.still || lively || moving) raf = requestAnimationFrame(frame);
+  else setTimeout(wake, life.next * 1000);
+}
+// A slow device steps down one rung at a time.
+function watch(raw, lively) {
+  if (!lively || rung > 1 || raw > 0.25) return;
+  upT += raw;
+  if (upT < 4) return;
+  slowAvg += (raw - slowAvg) * 0.1;
+  slowT = slowAvg > 1 / 36 ? slowT + raw : 0;
+  if (slowT > 2) { rung++; slowT = slowAvg = upT = 0; resize(); }
+}
+function wake() { if (raf || !visible || !renderer || !started) return; last = performance.now(); raf = requestAnimationFrame(frame); }
+function poke() { lastInput = performance.now(); wake(); }
+function halt() { cancelAnimationFrame(raf); raf = 0; }
+
+// ?stats: the backend, and the medians of the last 120 frames.
+/** @type {((gap: number, cpu: number) => void) | null} */
+let stats = null;
+const FRAMES = { gap: /** @type {number[]} */ ([]), cpu: /** @type {number[]} */ ([]), gpu: /** @type {number[]} */ ([]) };
+const median = a => a.length ? [...a].sort((p, q) => p - q)[a.length >> 1] : NaN;
+function makeStats() {
+  const el = Object.assign(document.createElement('p'), { className: 'stats' });
+  stage.append(el);
+  let n = 0, busy = false;
+  const add = (a, v) => { a.push(v); if (a.length > 120) a.shift(); };
+  return (gap, cpu) => {
+    // A wake's first gap can be negative.
+    if (gap > 0) add(FRAMES.gap, gap);
+    add(FRAMES.cpu, cpu);
+    if (!busy) { busy = true; renderer.resolveTimestampsAsync('render').then(ms => { if (ms) add(FRAMES.gpu, ms); }).catch(() => {}).finally(() => { busy = false; }); }
+    if (n++ % 30) return;
+    const i = renderer.info.render, c = renderer.domElement;
+    el.textContent = `${backend}  ${c.width} x ${c.height}\nframe ${median(FRAMES.gap).toFixed(1)} ms  cpu ${median(FRAMES.cpu).toFixed(1)} ms  gpu ${median(FRAMES.gpu).toFixed(2)} ms\n${i.drawCalls} draws  ${i.triangles} triangles`;
+  };
+}
+
+/* ---------- input ---------- */
+// Metres of tower per screen pixel at the hero's face.
+const perPixel = () => 2 * CAM.dist * Math.tan(camera.fov * Math.PI / 360) / H;
+const scan = dy => { CAM.y += dy; aim(); poke(); };
+// Degrees of turn per screen pixel of drag.
+const TURN_PX = 0.084;
+/** @type {any} */
+let stroke = null;
+const touches = new Map();
+let pinch = 0;
+const zoom = k => { CAM.mm /= k; aim(); poke(); };
+stage.addEventListener('pointerdown', e => {
+  if (!started || e.button === 1) return;
+  stroke = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, kind: e.button === 2 ? 'shift' : 'tap' };
+  if (e.button === 2) HAND.home = false;
+  try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer has no capture */ }
+  // Two fingers zoom.
+  if (e.pointerType === 'touch') touches.set(e.pointerId, e);
+  if (touches.size === 2) { stroke = null; pinch = 0; }
+});
+stage.addEventListener('pointerleave', () => { HAND.side = 0; });
+stage.addEventListener('pointermove', e => {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, e);
+  if (touches.size === 2) {
+    const [a, b] = [...touches.values()], gap = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (pinch) zoom(pinch / Math.max(1, gap));
+    pinch = gap;
+    return;
+  }
+  // The mouse's place on the page leans the eye a little.
+  if (e.pointerType !== 'touch') { const r = stage.getBoundingClientRect(); HAND.side = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); wake(); }
+  if (!stroke || e.pointerId !== stroke.id) return;
+  // A release outside the page sends no pointerup.
+  if (e.pointerType === 'mouse' && !e.buttons && e.isTrusted) { stroke = null; return; }
+  if (stroke.kind === 'tap' && Math.hypot(e.clientX - stroke.x0, e.clientY - stroke.y0) > 4) { stroke.kind = 'look'; HAND.vy = HAND.vyaw = 0; HAND.at = performance.now(); }
+  const mx = e.clientX - stroke.x, my = e.clientY - stroke.y;
+  if (stroke.kind === 'look') {
+    const way = stroke.way ??= { x: Math.abs(e.clientX - stroke.x0), y: Math.abs(e.clientY - stroke.y0) };
+    // The last 60 px or so say which way the hand goes.
+    const fade = Math.exp(-Math.hypot(mx, my) / 60);
+    way.x = way.x * fade + Math.abs(mx); way.y = way.y * fade + Math.abs(my);
+    // A climb ignores small side slips; a slant turns a little; a swing turns fully.
+    const part = clamp((way.x / (way.x + way.y + 0.01) - 0.28) / 0.34, 0, 1), side = part * part * (3 - 2 * part);
+    const dy = my * perPixel() * CAM.dragK, dd = -mx * side * TURN_PX * CAM.turnK;
+    CAM.yaw += dd;
+    if (dd) HAND.home = true;
+    scan(dy);
+    // The hand's speed, smoothed: a release carries on with it.
+    const t = performance.now(), s = Math.max(0.004, (t - HAND.at) / 1000), m = Math.min(1, s / 0.06);
+    HAND.vy += (dy / s - HAND.vy) * m;
+    HAND.vyaw += (dd / s - HAND.vyaw) * m;
+    HAND.at = t;
+  }
+  if (stroke.kind === 'shift') {
+    const high = tall(VIEW.span, W / H), wide = VIEW.span * 0.45;
+    HAND.px = clamp(HAND.px - mx * perPixel(), -wide, wide);
+    // The shift never shows the ground.
+    HAND.py = clamp(HAND.py + my * perPixel(), Math.max(-high * 0.35, Math.min(0, near[0].podiumH + high * 0.42 - CAM.y)), high * 0.35);
+    poke();
+  }
+  stroke.x = e.clientX; stroke.y = e.clientY;
+});
+// A hand held still above or below its start keeps the view climbing, slowly.
+function creep(dt) {
+  if (stroke?.kind !== 'look' || performance.now() - HAND.at < 220) return;
+  const off = stroke.y - stroke.y0, far = Math.abs(off);
+  if (far < 8 || Math.abs(stroke.x - stroke.x0) > far) return;
+  CAM.y += Math.sign(off) * Math.min(1, (far - 8) / 160) * VIEW.span * 0.14 * dt;
+  aim();
+  lastInput = performance.now();
+}
+stage.addEventListener('pointerup', e => {
+  // A moving hand throws the view; a hand at rest leaves it there.
+  if (stroke?.id === e.pointerId && stroke.kind === 'look' && !reduced() && performance.now() - HAND.at < 90) { CAM.yaw += clamp(HAND.vyaw * CAM.glide, -24, 24); scan(clamp(HAND.vy * CAM.glide, -25, 25)); }
+});
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(n, e => { touches.delete(/** @type {PointerEvent} */ (e).pointerId); pinch = 0; if (stroke?.id === /** @type {PointerEvent} */ (e).pointerId) stroke = null; });
+addEventListener('blur', () => { stroke = null; });
+stage.addEventListener('contextmenu', e => e.preventDefault());
+stage.addEventListener('wheel', e => { e.preventDefault(); if (started) zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0012 * CAM.zoomK)); }, { passive: false });
+addEventListener('keydown', e => {
+  if (!started || e.ctrlKey || e.metaKey || e.altKey || /** @type {Element} */ (e.target)?.closest?.('input, textarea, select, [contenteditable], [role="dialog"]')) return;
+  // One floor per press; Page keys move ten.
+  const step = { ArrowUp: 3, ArrowDown: -3, PageUp: 30, PageDown: -30, Home: -999, End: 999 }[e.key];
+  if (step) { e.preventDefault(); scan(step); }
+  const side = { ArrowLeft: 5, ArrowRight: -5 }[e.key];
+  if (side) { e.preventDefault(); CAM.yaw += side; HAND.home = true; scan(0); }
+});
+
+/* ---------- life cycle ---------- */
+whenVisible(stage, on => { visible = on; if (on) wake(); else halt(); });
+onReducedChange(() => poke());
+onQuality(() => resize());
+new ResizeObserver(() => resize()).observe(stage);
+addEventListener('pagehide', () => { halt(); trash.forEach(o => o.dispose?.()); renderer?.dispose(); }, { once: true });
+
+mark('build');
+try {
+  await build();
+  const NEXT = NEAR.slice(1).map((_, i) => `Neighbour ${i + 1}`), stepDone = buildSteps(NEXT.length + 1, ['The tower', ...NEXT]);
+  resize();
+  applyLook();
+  life.tick(0);
+  await renderer.compileAsync(scene, camera);
+  stepDone();
+  // Each neighbour builds in its own step, so the page never freezes.
+  for (const _ of NEXT) {
+    await rest();
+    addNear();
+    life.night(nightAt(LOOK.hour));
+    life.tick(0);
+    resize();
+    await renderer.compileAsync(scene, camera);
+    stepDone();
+  }
+  draw();
+  mark('first-frame');
+  if (qs.has('stats')) stats = makeStats();
+  if (qs.has('qa')) Object.assign(globalThis, { __sonder: { THREE, TSL, renderer, backend, scene, camera, CAM, VIEW, HAND, SHOT, LOOK, U, near, book, life, slow, FRAMES, median, aim, place, draw, applyLook, halt, poke, ui } });
+  await introDone;
+  started = true;
+  poke();
+  // Every visit opens on the first cut; a press, scroll or key ends it.
+  if (slow.state === 'calm') startCuts(); else if (!reduced()) slow.jump('calm');
+} catch (err) {
+  console.error(err);
+  fail.removeAttribute('hidden');
+}

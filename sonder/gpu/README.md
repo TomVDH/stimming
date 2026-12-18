@@ -1,0 +1,86 @@
+# Sonder on WebGPU: the module contract
+
+`../next.html` is the page. `main.js` builds the towers, holds the camera and the cuts, and joins the modules.
+Plan and file owners: `docs/plans/sonder-webgpu.md`.
+
+## Open it
+
+| Query | Effect |
+|---|---|
+| none | WebGPU; Firefox and browsers with no WebGPU take WebGL2 |
+| `?gl`, `?gpu` | Forces one backend |
+| `?stats` | Shows the backend, the medians of 120 frames, the draws and the triangles |
+| `?qa` | Puts the scene on `globalThis.__sonder` |
+| `?tower=0` to `4` | Picks the neighbours' kinds |
+
+## A module
+
+```js
+// No three.js import: the page passes the namespaces.
+export function makeSky(THREE, TSL, U, opts) {
+  return { object, uniforms, update(dt, look) {}, dispose() {} };
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `object` | What `main.js` adds to the scene. A module that only dresses meshes gives `material` or `dress(tower)` instead. |
+| `uniforms` | The module's own TSL uniform nodes, by name |
+| `update(dt, look)` | Optional. Runs before each drawn frame. `dt` is seconds; `look` is the `LOOK` object of `main.js`. |
+| `dispose()` | Frees the geometry, materials and textures the module made |
+
+1. `THREE` is `three/webgpu`; `TSL` is `three/tsl`, 0.186.1.
+2. Write shaders as TSL `Fn` on node materials. `ShaderMaterial`, `onBeforeCompile`, `glslFn` and `wgslFn` do not run on both backends.
+3. A module never reads the page, the query or the renderer. Pass a renderer in `opts` when the module bakes a texture.
+4. Build nodes once. Change a look through `.value`, never through a new node.
+5. No per-frame allocation in `update`.
+
+## The shared uniforms: `U`
+
+`main.js` makes `U` with the WebGL toy's names. Each entry is a TSL uniform node, so it has `.value` too.
+CPU code that takes the old `{ value }` records works with `U` as it is. A lab page makes its own `U` the same way.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `uFogC` | vec3 | Haze colour |
+| `uAmb`, `uSky` | vec3 | Sky light on the towers |
+| `uSheen` | color | The sky colour that glass mirrors |
+| `uCam` | vec3 | The eye, in world metres |
+| `uHazeD`, `uHazeH` | float | Haze density; haze height in metres |
+| `uRoomT` | float | Scene seconds; it stops with reduced motion |
+
+## Units and output
+
+- World space is metres, y up. The hero stands at x 0, z -60; the opening view looks along -z.
+- A material gives linear light with no tone mapping and no sRGB step. The renderer maps tones (ACES, exposure 1.5) until `post.js` takes over.
+- A material that does its own haze sets `fog = false`. Other materials take the scene's `FogExp2`.
+- The depth range is 10 to 12000 m, and `near` follows the camera.
+
+## Towers
+
+`near[i]` is what `makeVanTower` returns, with `slot` (its place in the room book), `homes` and `mains` from `dressTower` in `../field.js`.
+
+| Part | Where | Now | Replaced by |
+|---|---|---|---|
+| Glass | `faces[k].mesh`, `faces[k].podium` false | Plain glass with a faint glow | B, `rooms-tsl.js` |
+| Slabs, balcony things | children `slabs`, `decor`; attributes `aRoom`, `aLamp` | No room light | B |
+| String lights | child `halos` (`aColor`, `aSize`, `aPhase`) | Hidden | D |
+| Balcony figures | child `folk` (`aOff`, `aCell`) | Hidden | D, `folk.js` |
+| Concrete and metal grain | `surfacePatch` in `vancouver.js` | Missing | Open: no slice owns it yet |
+
+## The room book
+
+- `book.texture`, `plan`, `shell` and `layouts` are plain `DataTexture`s: sample them with `TSL.texture` and `textureLoad`.
+- Never call `book.flush(renderer)`: it makes raw WebGL calls. `book.flush()` with no renderer uploads the whole book (4 MB).
+- Slice B picks the upload of changed rows. `book.rows` gives their range.
+- `life.js` changes the book each frame, on the CPU. The cuts read it there, so they work with no rooms.
+
+## Known gaps
+
+- A press always ends slow TV. The WebGL toy lets a press work a window during the cuts.
+- No taps on windows, sound, names, article, eggs, Film or Dev rows yet (slice F).
+- `LOOK.amb` is 4, not 1, so the towers read with no room light. Set it to 1 when the rooms land.
+
+## Haze
+
+The GLSL haze is `skHaze` in `shared/sky.js`. Slice C writes its one TSL twin and exports it from `sky.js` here; D imports that one.
