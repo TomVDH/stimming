@@ -12,7 +12,7 @@ export const KINDS = 4;
 
 // What a part is made of. `rmTurned` holds the colours.
 const GLAZE = 1, RIBBED = 2, CLAY = 3, BRASS = 4, IRON = 5, SHADE = 6, BOTTLE = 7, LABEL = 8, FOIL = 9, GLASS = 10, CORE = 10.4, WINE = 11, GOLD = 12, WAX = 13, FLAME = 14, WOOD = 15,
-  ORANGE = 16, LEMON = 17, APPLE = 18, GREEN = 19, STEM = 20, PETAL = 21, BUTTON = 22, PAMPAS = 23, LAVA = 24, STEEL = 25, PAPER = 26, FUR = 27, MOON = 28, SALT = 29, GLOBE = 30, SAND = 31, MEAT = 32, CHICKEN = 33, PLASMA = 34, BROTH = 35, COAL = 36, BEER = 37, FOAM = 38;
+  ORANGE = 16, LEMON = 17, APPLE = 18, GREEN = 19, STEM = 20, PETAL = 21, BUTTON = 22, PAMPAS = 23, LAVA = 24, STEEL = 25, PAPER = 26, FUR = 27, MOON = 28, SALT = 29, GLOBE = 30, SAND = 31, MEAT = 32, CHICKEN = 33, PLASMA = 34, BROTH = 35, COAL = 36, BEER = 37, FOAM = 38, JELLY = 39;
 
 /**
  * A part: an outline piece from [r0, y0] to [r1, y1] with a normal angle at each end, or a stick from a to b.
@@ -78,6 +78,12 @@ const SNOW_GLOBE = [...spin(WOOD, [[0.4, 0], [0.42, 0.16], [0.34, 0.26], [0, 0.2
   ...[[0.1, 0.85, -0.1], [-0.2, 0.7, 0.12], [0.22, 0.78, 0.15], [-0.05, 0.92, 0.2], [-0.24, 0.56, -0.1]].map(p => stick(FOAM, 0.012, p)), stick(GLASS, 0.4, [0, 0.66, 0])];
 const BEER_GLASS = [...spin(CORE, [[0.2, 0], [0.2, 0.015], [0.03, 0.04]]), stick(CORE, 0.025, [0, 0.04, 0], [0, 0.22, 0]), ...spin(BEER, [[0.03, 0.22], [0.2, 0.3], [0.27, 0.5], [0.24, 0.72], [0.2, 0.86]]),
   ...spin(FOAM, [[0.2, 0.86], [0.215, 0.95], [0.25, 1.04], [0.2, 1.1], [0, 1.14]]), ...spin(GLASS, [[0.04, 0.21], [0.215, 0.29], [0.285, 0.5], [0.255, 0.72], [0.215, 0.9], [0.26, 1.05]])];
+/** One jellyfish: a bell and three trailing arms. @param {number} x @param {number} y @param {number} z */
+const jelly = (x, y, z) => [stick(JELLY, 0.075, [x, y, z], [x, y + 0.03, z]), ...[-1, 0, 1].map(i => stick(JELLY, 0.009, [x + i * 0.035, y - 0.05, z], [x + i * 0.05, y - 0.3 + 0.05 * Math.abs(i), z + i * 0.02]))];
+const JELLY_TANK = [...spin(IRON, [[0.36, 0], [0.36, 0.14], [0, 0.14]]), ...spin(IRON, [[0.36, 1.06], [0.36, 1.14], [0, 1.15]]), ...jelly(-0.15, 0.82, 0.04), ...jelly(0.02, 0.56, -0.08), ...jelly(0.17, 0.9, 0.1),
+  ...spin(GLASS, [[0.34, 0.14], [0.34, 1.06]])];
+const SINGING_BOWL = [...spin(FUR, [[0.3, 0], [0.44, 0.06], [0.44, 0.16], [0.3, 0.22], [0, 0.225]]), ...spin(BRASS, [[0.14, 0.225], [0.3, 0.26], [0.4, 0.42], [0.43, 0.62], [0.41, 0.64]]),
+  stick(WOOD, 0.022, [0.2, 0.66, 0.36], [-0.25, 0.86, -0.1]), stick(FUR, 0.05, [0.2, 0.66, 0.36], [0.12, 0.7, 0.28])];
 /** A taper candle with its wick and flame, from y up to the top. @param {number} r @param {number} y @param {number} top */
 const candle = (r, y, top) => [...spin(WAX, [[r, y], [r * 0.9, top - 0.036], [0, top - 0.038]]), stick(FLAME, 0.0052, [0, top - 0.024, 0], [0, top - 0.012, 0])];
 
@@ -310,6 +316,8 @@ export const TURNED = [
   // 31: four toys of the site, one a kind. A set names its kind; see `eggBox`.
   // A plasma globe a metre across; the Soupe Nocturne pot over its coals; a snow globe; a tulip glass of golden beer.
   { name: 'egg one', R: 0.5, H: 1.2, kinds: [PLASMA_GLOBE, CAULDRON, SNOW_GLOBE, BEER_GLASS] },
+  // 32: a tank of glowing jellyfish; a singing bowl on its cushion, with the mallet.
+  { name: 'egg two', R: 0.5, H: 1.2, kinds: [JELLY_TANK, SINGING_BOWL, JELLY_TANK, SINGING_BOWL] },
 ];
 
 /** A group's material number. @param {string} name */
@@ -552,7 +560,13 @@ float rmTurned(vec3 p, vec3 d, float far, ivec4 ta, ivec2 tb, float seed) {
     col = vec3(0.6, 0.4, 0.06) + 0.3 * fine * step(0.9, rmNoise(vec2(an * 16.0, hq.y * 46.0 - uRoomT * 1.6)));
     glow = vec3(0.6, 0.36, 0.04) * 0.4 * (0.4 + 0.6 * abs(dot(nn, d)));
     gloss = 0.8;
-  } else col = vec3(0.74, 0.72, 0.66) * (0.8 + 0.28 * rmNoise(hq.xy * 60.0 + hq.z * 45.0));
+  } else if (m < 38.5) col = vec3(0.74, 0.72, 0.66) * (0.8 + 0.28 * rmNoise(hq.xy * 60.0 + hq.z * 45.0));
+  else {
+    // Jellyfish glow from inside, brightest at the rim; each has its own colour and pulse.
+    vec3 hue = hq.x < -0.06 ? vec3(1.0, 0.35, 0.75) : hq.x < 0.09 ? vec3(0.25, 0.8, 1.0) : vec3(0.6, 0.45, 1.0);
+    col = hue * 0.15;
+    glow = hue * (0.45 + 1.1 * pow(1.0 - abs(dot(nn, d)), 2.0)) * (0.75 + 0.25 * sin(uRoomT * 1.3 + hq.x * 20.0));
+  }
   // The inside of a bowl or a cup is in its own shade.
   if (own.w > 0.5 && m < 5.5) col *= 0.6 + 0.4 * smoothstep(0.2, 1.0, y);
   rmPrC = col;
