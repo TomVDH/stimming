@@ -1597,7 +1597,7 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
     for (const f of st.faces) for (const [a, b] of f.fins ?? []) faceBox(walls, f, a, b, y0 - (si ? 0.12 : 0), y0 + st.floors * FLOOR_H + 0.5, 0.02, 0.46);
     // A punched wall: flush concrete over the slab edges, one window hole a bay.
     for (const f of st.faces) if (f.punched) {
-      const top = y0 + st.floors * FLOOR_H + 0.5, half = Math.min(0.72, f.pitch / 2 - 0.28);
+      const top = y0 + st.floors * FLOOR_H + 0.5, half = Math.min(0.8, Math.max(0.55, f.pitch / 2 - 0.55), f.pitch / 2 - 0.2);
       f.cols.forEach((c, ci) => {
         const mid = (ci + 0.5) * f.pitch;
         faceBox(walls, f, ci * f.pitch - 0.02, mid - half, y0 - (si ? 0.12 : 0), top, 0.02, 0.44);

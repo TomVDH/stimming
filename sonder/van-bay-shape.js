@@ -165,7 +165,7 @@ function band({ high, floors, tall = false }, f0, front) {
   const steps = front === 'steps', facet = front === 'facet', { rooms, group, G, edge, TIP } = roomsOf(high, LEVELS[high], front), deep = x => edge(x) - G(x), { walls, solid } = wallsOf(rooms, [STAIR, ...[CORE, ...(high > 1 ? CROWN_CORRIDOR : [...CORRIDOR, SERVICE])].map(wider)]);
   const suiteOf = w => w.room < 0 ? null : rooms[w.room].suite;
   const faces = walls.map((w, i) => {
-    const width = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), n = Math.max(1, Math.round(width / (KIND[rooms[w.room]?.name] === 'glass' ? 2.4 : 1.9))), pitch = width / n;
+    const width = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), n = Math.max(1, Math.round(width / (KIND[rooms[w.room]?.name] === 'glass' ? 2.4 : w.turn === 0 && w.a[1] > 6.5 ? 1.9 : 3.1))), pitch = width / n;
     // A short return is a solid corner.
     const kind = width < 0.8 ? 'wall' : KIND[rooms[w.room]?.name] ?? 'wall';
     const before = walls[(i + walls.length - 1) % walls.length], after = walls[(i + 1) % walls.length];
@@ -176,7 +176,7 @@ function band({ high, floors, tall = false }, f0, front) {
     // The south sweep stays all glass. Each is [from, to] along the wall.
     const fins = [], glassy = w.turn === 0 && w.a[1] > 6.5, sharp = (p, q) => (p.turn + 1) % 4 === q.turn;
     if (!glassy && width > 1.6) {
-      if (before.turn === w.turn && before.room !== w.room && before.room >= 0 && w.room >= 0) { const half = Math.min(1.3, width * 0.3); if (suiteOf(before) !== suiteOf(w)) fins.push([-half, half]); }
+      if (before.turn === w.turn && before.room !== w.room && before.room >= 0 && w.room >= 0) { const half = Math.min(suiteOf(before) !== suiteOf(w) ? 1.3 : 0.75, width * 0.3); fins.push([-half, half]); }
       // A corner between two homes takes more concrete.
       const part = (p, q) => p.room >= 0 && q.room >= 0 && suiteOf(p) !== suiteOf(q);
       if (sharp(before, w) && Math.hypot(before.b[0] - before.a[0], before.b[1] - before.a[1]) > 1.6) fins.push([-0.4, part(before, w) ? 1.1 : 0.5]);
@@ -184,7 +184,6 @@ function band({ high, floors, tall = false }, f0, front) {
     }
     // Bedroom walls are flush concrete with one window hole a bay, as on the borrowed tower.
     const punched = w.room >= 0 && rooms[w.room].name === 'BED' && !glassy && width > 1.2;
-    if (punched) fins.length = 0;
     return { rotY: w.turn === 3 ? -Math.PI / 2 : w.turn * Math.PI / 2, a: w.a, width, pitch, piers, fins, punched, tall: tall && kind === 'glass', room: w.room, turn: w.turn, cols: Array.from({ length: n }, (_, c) => ({ at: (c + 0.5) * pitch, w: pitch - 0.28, door: false, kind })) };
   });
   // Two living room walls that meet at an outer corner share one round of glass.
