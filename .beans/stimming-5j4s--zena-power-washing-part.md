@@ -1,14 +1,14 @@
 ---
 # stimming-5j4s
 title: 'Zena: Wash mode, clean an office facade'
-status: todo
+status: in-progress
 type: feature
 priority: normal
 tags:
     - lane:claude
     - shelf:link
 created_at: 2026-11-17T22:40:05Z
-updated_at: 2026-12-18T19:46:41Z
+updated_at: 2026-12-18T21:42:34Z
 parent: stimming-vk1p
 ---
 
@@ -38,3 +38,23 @@ Plan: docs/plans/zena-wash.md (Tom's yes, 2026-12-18). Rooms behind the glass (p
 - [ ] Tom looks
 
 - [x] Phase 1 spike built (docs/plans/zena-wash-p1.md): facade, drone moves, dirt and stamp, controls, placeholder jet, rotor sound. Tom looks next.
+
+
+## Look pass, 2026-12-18 (handoff)
+
+Plan and state: `docs/plans/zena-wash-look.md`. Commits on main from `3798dee9f` (restore point) on.
+
+- [x] Restore point committed and pushed
+- [x] Taller floors: 4.4 m, 1.4 m spandrel band, 3 m square panes, deep sill ledges, fins; rooms and tests follow
+- [x] Street cube with parallax lookup; planar mirror only for layer 1 (drone, hose, spray); no reflection gaps
+- [x] Towers as curtain-wall glass and punched stone
+- [x] Grime as a scattering film; spandrel dirtier less
+- [x] Cube fainter and softer; blinds; brighter offices
+- [ ] Tom looks: street strength (`fres` F0, `mirrorK`), grime strength, blank bay, blind share
+- [ ] Controls and presentation (not started)
+- [ ] Dev sheet rows for the cube and grime values
+- [ ] Optional: neighbour sun shadow across the wall, bird droppings
+
+NEXT: Tom looks at `http://localhost:8000/drone/zd1000/wash/?dev` (add `&clean` for a clean wall) and sets the strengths above.
+Tests: `node --test tests/zena-wash.test.mjs` 41 pass. Full `npm test` has 3 failures outside Wash (devwires, leaf tree, query-flags doc); none touch these files.
+Left alone on purpose: `drone/zd1000/wash/bake-test.html`, `shared/stormsea.js`, and source-map comments in `shared/menu/controls.js` and `shared/slowtv.js`.
