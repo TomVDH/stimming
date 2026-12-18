@@ -2,24 +2,24 @@
 // Sonder: names and lives beside the windows.
 // Far off, labels stand in columns beside the tower, each with a line to its window.
 // Nearer, they sit under the windows; close up, one card tells of the home in the middle.
-// A home's people come from its number and its tower's seed, never from chance.
+// A home's story comes from its number and its tower's seed, never from chance.
 import { Raycaster, Vector2, Vector3 } from 'three';
-import { NAMES, STORIES } from './lives-text.js';
+import { STORIES } from './lives-text.js';
 
 /** Metres across the picture where the close view begins and ends, and the far view. */
 const CLOSE = [14, 16], FAR = [44, 40];
 /** Pixels a column of labels needs beside the tower. */
 const MARGIN = 170;
-/** Seconds a label stays, and seconds between two new ones. */
-const STAY = 26, EVERY = 0.22;
+/** Seconds a set of labels stays, and seconds between two new ones. */
+const STAY = 14, EVERY = 0.22;
 /** Seconds a home holds the middle before its card shows. */
 const SETTLE = 0.35;
 /** Seconds a fade takes, and a label's move to a new alignment. */
 const FADE = 0.9, SHIFT = 0.22;
 /** Pixels between a window and its card, and round each label. */
 const GAP = 34, AIR = 8;
-/** The most labels at once in each view, on a phone, a tablet and a desk. */
-const MOST = { far: [5, 12, 16], near: [4, 8, 11], close: [3, 6, 9] };
+/** The most labels at once in each view, on a phone and on a wider screen. The close view's card is the fifth. */
+const MOST = { far: [5, 5], near: [4, 5], close: [2, 4] };
 
 /** The same numbers always give the same choice, 0 to 1. */
 const hash = (/** @type {number[]} */ ...n) => {
@@ -27,15 +27,13 @@ const hash = (/** @type {number[]} */ ...n) => {
   for (const v of n) { a = Math.imul(a ^ (v | 0), 0x85EBCA6B); a ^= a >>> 13; a = Math.imul(a, 0xC2B2AE35); a ^= a >>> 16; }
   return (a >>> 0) / 4294967296;
 };
-const pick = (list, v) => list[Math.min(list.length - 1, Math.floor(v * list.length))];
 
 // What a figure in the window asks of the household.
-const PAIR = new Set([8, 9, 11, 15, 16, 26]), CHILD = new Set([5, 10, 31]);
-const BANDS = { young: [23, 34], mid: [37, 58], old: [69, 86] };
-/** @param {import('./lives-text.js').Story} s @param {number} use @param {number} who */
-export const fits = (s, use, who) => (!s.use || s.use.includes(use)) && (!s.see || s.see.includes(who)) && holds(s, who);
+const PAIR = new Set([8, 9, 11, 15, 16, 26]), CHILD = new Set([5, 10, 17, 31]);
 /** True when the household can have this figure. @param {import('./lives-text.js').Story} s @param {number} who */
 export const holds = (s, who) => (!PAIR.has(who) || s.home.includes('b')) && (!CHILD.has(who) || s.home.includes('c'));
+/** True when the story suits a room with this figure. @param {import('./lives-text.js').Story} s @param {number} who */
+export const fits = (s, who) => s.see ? s.see.includes(who) : holds(s, who);
 
 /**
  * @typedef {{ name: string, age: string, more: string }} Person
@@ -61,7 +59,7 @@ export function households(tower) {
   for (const flat of [...flats.values()].flatMap(floor => [...floor.values()])) {
     const main = flat.reduce((a, b) => b.room.use < a.room.use ? b : a);
     const { room, layout } = main, { f, col } = room, who = layout.who[0], h = k => hash(seed, f, col, k);
-    let fit = STORIES.map((s, i) => i).filter(i => fits(STORIES[i], room.use, who));
+    let fit = STORIES.map((s, i) => i).filter(i => fits(STORIES[i], who));
     // A story about the figure in the window comes first.
     const seen = fit.filter(i => STORIES[i].see);
     if (seen.length) fit = seen;
@@ -73,17 +71,7 @@ export function households(tower) {
     const least = Math.min(...fit.map(i => used[i]));
     const i = fit.filter(j => used[j] === least).sort((a, b) => h(a + 100) - h(b + 100))[0], s = STORIES[i];
     used[i]++;
-    const kin = pick(NAMES, h(1)), other = h(2) < 0.55 ? kin : pick(NAMES, h(3)), age = s.band === 'old' ? 'old' : 'young';
-    const [low, top] = BANDS[s.band], kid = s.home.includes('c'), lo = kid ? Math.max(low, 29) : low, hi = kid ? Math.min(top, 47) : top, first = lo + Math.floor(h(4) * (hi - lo + 1)), taken = [];
-    const people = [...s.home].map((p, k) => {
-      const list = (p === 'b' ? other : kin)[p === 'c' ? 'young' : age].filter(n => !taken.includes(n)), name = pick(list, h(10 + k));
-      taken.push(name);
-      const years = p === 'a' ? first : p === 'b' ? Math.max(lo, first + Math.floor(h(5) * 9) - 4) : 6 + Math.floor(h(6) * (s.band === 'young' ? 2 : 5));
-      return { name, age: s.age?.[p] ?? String(years), more: s.more[p] ?? '' };
-    });
-    // A line may name the others in the home: {b} is the second adult.
-    const named = Object.fromEntries([...s.home].map((p, k) => [`{${p}}`, taken[k]]));
-    for (const p of people) p.more = p.more.replace(/\{[abc]\}/g, m => named[m]);
+    const people = s.people.map(([name, age, more]) => ({ name, age, more })), taken = people.map(p => p.name);
     const names = taken.length < 3 ? taken.join(' and ') : `${taken.slice(0, -1).join(', ')} and ${taken.at(-1)}`;
     for (const o of flat) homeOf.set(f * 1024 + o.room.col, f * 1024 + col);
     homes.set(f * 1024 + col, { id: f * 1024 + col, f, col, names, people, lit: s.lit, dark: s.dark, story: i, windows: [] });
@@ -112,7 +100,7 @@ const el = (tag, cls, text = '') => Object.assign(document.createElement(tag), {
  * @param {() => void} o.wake
  */
 export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
-  let on = false, t = 0, next = 0, check = 0, came = false, byKey = false;
+  let on = false, t = 0, next = 0, check = 0, since = 0, came = false, byKey = false;
   let strips = { top: 0, bottom: 0 }, stripsAt = -9;
   /** @type {'far' | 'near' | 'close'} */
   let mode = 'near';
@@ -250,15 +238,16 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
     go({ yaw: Math.atan2(N.x, N.z) * 180 / Math.PI, x: V.x, y: V.y, z: V.z });
   };
   const shines = (tower, h) => h.windows.some(w => shone(tower, h, w) && bare(tower.slot, h.f, w.col));
-  const most = f => MOST[mode][f.W < 640 ? 0 : f.W < 1100 ? 1 : 2];
+  const most = f => MOST[mode][f.W < 640 ? 0 : 1];
   // Adds one label; false when the picture has no place for another.
   const add = (tower, homes, f, e) => {
     const live = labels.filter(l => !l.gone), close = mode === 'close';
-    if (live.length >= most(f)) return false;
-    const stories = new Set(live.map(l => l.home.story)), here = new Set(labels.map(l => l.home));
-    let some = [...homes.values()].filter(h => !here.has(h) && h !== C.home && h !== C.want && (close || !told.has(h.id) && !stories.has(h.story) && (mode === 'near' || shines(tower, h))))
+    // A set fills in its first half, so each label has time to be read.
+    if (live.length >= most(f) || live.length && !reduced() && t - since > STAY / 2) return false;
+    const stories = new Set([...live.map(l => l.home.story), C.home?.story]), here = new Set(labels.map(l => l.home));
+    let some = [...homes.values()].filter(h => !here.has(h) && h !== C.home && h !== C.want && !told.has(h.id) && !stories.has(h.story) && (mode !== 'far' || shines(tower, h)))
       .map(h => ({ h, p: place(tower, h, f), s: 0 })).filter(({ p }) => p && p.d > 0.45 && p.x1 - p.x0 > 8 && seen(p, f));
-    if (!some.length) { if (!close) told.clear(); return false; }
+    if (!some.length) { told.clear(); return false; }
     // Even over the picture: the home farthest from the other labels.
     for (const c of some) c.s = Math.min(f.H, ...live.map(l => Math.hypot((l.at.mx - c.p.mx) * 0.6, l.at.my - c.p.my))) + 120 * hash(Math.floor(t * 10), c.p.mx, c.p.my);
     // Nearer, the dark homes come after the lit ones.
@@ -285,13 +274,25 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
       }
       node.addEventListener('click', ev => { visit(tower, l); byKey = !ev.detail; });
       told.add(h.id);
+      if (!live.length) since = t;
       labels.push(l);
       node.getBoundingClientRect();
       node.classList.add('on');
       line.classList.add('on');
       return true;
     }
+    // No place for those left: the round starts again.
+    if (!live.length) told.clear();
     return false;
+  };
+  // True when the picture holds a home that has no label now.
+  const others = (tower, homes, f) => {
+    const here = new Set(labels.map(l => l.home));
+    return [...homes.values()].some(h => {
+      if (here.has(h) || h === C.home || mode === 'far' && !shines(tower, h)) return false;
+      const p = place(tower, h, f);
+      return p && p.d > 0.45 && p.x1 - p.x0 > 8 && seen(p, f);
+    });
   };
   const drop = l => l.node.parentElement?.remove();
   // Draws a label at its window, with the rest of the way to its place eased.
@@ -412,14 +413,19 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
       const taken = mode === 'close' && C.box ? [C.box] : [];
       for (const l of labels) {
         if (l.gone) continue;
-        const light = lit(tower, l.home), held = l.node === document.activeElement || l.node.matches(':hover');
+        const light = lit(tower, l.home);
         if (mode !== 'far') { if (!moved || !settle(l, f, taken)) l.box = beside(l, f); l.side = l.box.side; }
         // A caption may hang over the edge a little before it leaves.
         const out = mode === 'far' ? l.box.y0 < f.top : !inside(l.box, f) || !taken.every(o => apart(o, l.box));
-        const old = mode !== 'close' && !held && !reduced() && t - l.born > STAY * (0.7 + 0.6 * hash(l.home.id));
-        if (out || old || (!light && mode === 'far')) { retire(l); continue; }
+        if (out || (!light && mode === 'far')) { retire(l); continue; }
         if (light !== l.lit) write(l, light);
         taken.push(l.box);
+      }
+      // The whole set makes way for the next; a label in use holds it.
+      const live = labels.filter(l => !l.gone);
+      if (live.length && t - since > STAY && t >= next && !reduced() && !quiet) {
+        next = t + 1;
+        if (!live.some(l => l.node === document.activeElement || l.node.matches(':hover')) && others(tower, homes, f)) live.forEach(retire);
       }
       for (const l of labels) draw(l, dt);
       if (quiet) return;

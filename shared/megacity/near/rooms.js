@@ -1566,11 +1566,19 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     vec2 w0 = min(wa, wc), w1 = max(wa, wc);
     bool west = w0.x + w1.x < size.x;
     vec3 lo2 = vec3(west ? w0.x + 0.12 : w0.x - 0.14, floorY, w0.y + 0.12), hi2 = vec3(west ? w1.x + 0.14 : w1.x - 0.12, ceilY, w1.y);
-    // The ray leaves its own part; when that spot is inside the other, it goes on.
-    t = inWing ? rmExit(p, d, lo2, hi2, n) : rmExit(p, d, lo, hi, n);
-    vec3 e = p + d * t, a = inWing ? lo : lo2, b = inWing ? hi : hi2;
+    // A pane can reach past the join: its ray then starts in the other part.
+    // From outside its box the exit lies behind, and the light blows up.
+    // The margin holds a pane that stands on the front plane itself.
+    vec3 o0 = inWing ? lo2 : lo, o1 = inWing ? hi2 : hi, a = inWing ? lo : lo2, b = inWing ? hi : hi2;
     atWing = inWing;
-    if (abs(n.y) < 0.5 && all(greaterThan(e.xz, a.xz + 0.005)) && all(lessThan(e.xz, b.xz - 0.005))) { t = rmExit(p, d, a, b, n); atWing = !inWing; }
+    if ((any(lessThan(p.xz, o0.xz)) || any(greaterThan(p.xz, o1.xz))) && all(greaterThan(p.xz, a.xz - 0.005)) && all(lessThan(p.xz, b.xz + 0.005))) {
+      vec3 s0 = o0, s1 = o1;
+      o0 = a; o1 = b; a = s0; b = s1; atWing = !inWing;
+    }
+    // The ray leaves its own part; when that spot is inside the other, it goes on.
+    t = rmExit(p, d, o0, o1, n);
+    vec3 e = p + d * t;
+    if (abs(n.y) < 0.5 && all(greaterThan(e.xz, a.xz + 0.005)) && all(lessThan(e.xz, b.xz - 0.005))) { t = rmExit(p, d, a, b, n); atWing = !atWing; }
     if (atWing) { wlo = lo2; whi = hi2; }
   } else t = rmExit(p, d, lo, hi, n);
   vec3 q = p + d * t;
@@ -2291,7 +2299,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-66';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-3' : 'rooms-near-80';
 }
 
 /**

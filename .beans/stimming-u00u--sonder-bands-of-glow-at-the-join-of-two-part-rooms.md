@@ -1,11 +1,11 @@
 ---
 # stimming-u00u
 title: 'Sonder: bands of glow at the join of two-part rooms'
-status: todo
+status: in-progress
 type: bug
 priority: high
 created_at: 2026-12-17T23:56:08Z
-updated_at: 2026-12-17T23:56:08Z
+updated_at: 2026-12-18T00:16:28Z
 parent: stimming-msj1
 ---
 
@@ -27,8 +27,11 @@ atWing = inW;
 // then the old test, with: t = rmExit(p, d, a, b, n); atWing = !inW;
 ```
 
-- [ ] Tom's yes for the shared edit
-- [ ] Edit rooms.js; bump `rooms-near-N` and `rooms-lite-N`; check sonder/sheet-patch.js
-- [ ] Check all five tower kinds and the imported tower from each side
+- [x] Tom's yes for the shared edit (2026-12-17: "Yes, fix it")
+- [x] Edit rooms.js; keys rooms-near-66 and rooms-lite-2; the sheet tests pass
+- [x] Check the five tower kinds and the drawn hero from eight sides
+- [ ] Check the imported model (`?main=model`), which needs the data in the lead checkout
 
 Load, measured the same day (cold full shader, hidden pane, RTX 3070): 22.8 and 24.3 s; stimming-nb95 recorded 14.8 s. The main thread kept running through it (longest gap 63 ms). The first draw of the full rooms took 302 ms. `focusAim` in sonder/main.js casts a ray five times a second; one ray costs about 14 ms. Tom's freeze or crash was not reproduced.
+
+The first fix missed panes that stand on the front plane itself: rounding puts them a hair outside. The test on the other part now has a 5 mm margin. Pixels lit by a backward ray, light shader: up to 208924 before, 5 at most after.

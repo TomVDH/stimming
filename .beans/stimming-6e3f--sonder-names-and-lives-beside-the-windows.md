@@ -35,3 +35,10 @@ After the first commit: labels no longer cast rays at the whole city (14 ms each
 On the main tower (bc1b7af26): a room's front is every lone face on its side, so one label spans the whole room. Checked in the Browser pane with the model, all four sides far and near, two sides close; the longest step was 13 ms.
 
 - [x] One household per flat (stimming-y5mx)
+
+Tom, 2026-12-17: "too many show up at once", "your dummy texts are pretty bad", "no more than 5 at the same time".
+
+- [x] At most five homes show; the next five follow after 14 s
+- [x] docs/toys/sonder-lives/: BRIEF.md and lives.csv, 2500 set combinations with empty text cells
+- [ ] Another model fills lives.csv (batch 1 of 50 is in, from Gemini)
+- [x] The filled table replaces lives-text.js: tools/sonder-lives.mjs checks a batch and writes it
