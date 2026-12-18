@@ -229,12 +229,14 @@ const makeU = () => {
 
 /**
  * @param {import('three/webgpu').WebGPURenderer} renderer
- * @param {{ rooms?: ((p: any, d: any) => any) | null, mirror?: boolean, env?: { lookup: (p: any, r: any, rough: any) => any } | null }} [o]
+ * @param {{ rooms?: ((p: any, d: any) => any) | null, mirror?: boolean, env?: { lookup: (p: any, r: any, rough: any) => any } | null,
+ *   egg?: ((p: any, d: any, c: any) => any) | null }} [o]
+ *   egg: lays the easter egg over the room light.
  *   rooms: the light from the room behind a pane point, along a view ray into the wall.
  *   env: the street in a cube; the glass mirrors it, blurred by its dirt.
  *   mirror: a planar mirror too, for what moves: the drone, the hose and the spray (layer 1).
  */
-export function createFacade(renderer, { rooms = null, mirror = true, env = null } = {}) {
+export function createFacade(renderer, { rooms = null, mirror = true, env = null, egg = null } = {}) {
   const { ca, co } = bake();
   const aniso = renderer.getMaxAnisotropy();
   const map = new CanvasTexture(ca);
@@ -308,7 +310,8 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
     // The rooms show where the glass does not mirror; film and foam hide them.
     const through = float(1).sub(fres).mul(float(1).sub(S.gFilm.mul(0.92))).mul(float(1).sub(S.foam.mul(0.7)));
     // Coated glass passes about half the light, tinted green-grey.
-    glassLight = glassLight.add(rooms(S.zp, V.negate()).mul(through).mul(S.vision).mul(vec3(0.5, 0.58, 0.57)));
+    const room = egg ? egg(S.zp, V.negate(), rooms(S.zp, V.negate())) : rooms(S.zp, V.negate());
+    glassLight = glassLight.add(room.mul(through).mul(S.vision).mul(vec3(0.5, 0.58, 0.57)));
   }
   material.emissiveNode = S.emissive.add(glassLight);
 

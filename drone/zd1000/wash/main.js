@@ -15,6 +15,7 @@ import { footprint, fanAngle, easeAngle, substeps } from './fan.js';
 import { createInput } from './input.js';
 import { createPilot } from './pilot.js';
 import { createFacade } from './facade.js';
+import { createEgg } from './egg.js';
 import { createPatch } from './patch.js';
 import { createGrime } from './grime.js';
 import { createWater } from './water.js';
@@ -154,7 +155,9 @@ const cityEnv = createCityEnv(renderer, {
   environment: skyEnv, envK: 1, fogNode: scene.fogNode,
   sun: { dir: sunDir, color: new Color(1, 0.88, 0.74), intensity: 3.2 }
 });
-const facade = createFacade(renderer, { rooms: rooms.rooms, mirror: !touch, env: cityEnv });
+// ?dev&egg puts a face behind every pane.
+const egg = createEgg({ chance: q.has('dev') && q.has('egg') ? 1 : 0.04 });
+const facade = createFacade(renderer, { rooms: rooms.rooms, mirror: !touch, env: cityEnv, egg: egg.over });
 scene.add(facade.mesh);
 const city = canyon(true, MeshStandardNodeMaterial);
 scene.add(city);
@@ -441,6 +444,9 @@ function frame(now, g) {
   // A held pointer steers: the drone glides to face its spot, the nozzle swings to it now.
   target = inp.at;
   hoverAt = inp.hover;
+  // The face's eyes glide after the pointer, or the drone with no pointer.
+  const lk = hoverAt || target || [pose.x, pose.y], ev = egg.U.look.value, ek = 1 - Math.exp(-6 * dt);
+  ev.set(ev.x + (lk[0] - ev.x) * ek, ev.y + (lk[1] - ev.y) * ek);
   if (target) pilot.aim(target[0], target[1] - NOZZLE.dy);
   pose = pilot.step(dt, t, spraying);
   place();
