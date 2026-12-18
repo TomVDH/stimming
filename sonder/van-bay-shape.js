@@ -15,7 +15,9 @@ const BANDS = [{ high: 0, floors: 30 }, { high: 0, floors: 2, tall: true }, { hi
 // Everything east of the cut moves out; a room across it grows.
 const CUT = 4.05, WIDE = 2.4, sx = x => x > CUT ? x + WIDE : x;
 const wider = q => [q[0] >= CUT ? q[0] + WIDE : q[0], q[1], sx(q[2]), q[3]];
-const STAIR = [CUT, -10.6, CUT + WIDE, -5.9];
+export const STAIR = [CUT, -10.6, CUT + WIDE, -5.9];
+// How far the balcony slabs swell past their first line, in metres (Tom: 'more generous balconies').
+const SWELL = { north: 1.5, south: 0.9 };
 const KIND = { LIV: 'glass', BED: 'win', DEN: 'win', DIN: 'win' };
 
 /**
@@ -93,7 +95,7 @@ const edgeOf = (high, front) => {
   const G = curveOf(high, front), arc = cubic(startOf(high) + LIP, tipOf(front) + LIP);
   if (front === 'turn') return x => Math.max(G(x) + LIP, arc(x));
   // The first version's arc starts at the south west bay.
-  if (front === 'facet') { const z0 = startOf(high) + LIP, x0 = (high ? WEST : -6.92) - LIP; return x => Math.max(G(x) + LIP, z0 - (z0 - tipOf(front) - LIP) * Math.pow(Math.min(1, Math.max(0, (x - x0) / (EAST + LIP - x0))), 3)); }
+  if (front === 'facet') { const z0 = startOf(high) + LIP, x0 = (high ? WEST : -6.92) - LIP; return x => { const t = Math.min(1, Math.max(0, (x - x0) / (EAST + LIP - x0))); return Math.max(G(x) + LIP, z0 - (z0 - tipOf(front) - LIP) * t * t * t) + SWELL.south * Math.pow(Math.sin(Math.PI * t), 0.7); }; }
   return x => G(x) + LIP + 1.5 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, (x + 1.24) / (EAST + 1.24)))), 0.7);
 };
 
@@ -172,9 +174,11 @@ function band({ high, floors, tall = false }, f0, front) {
     // The south sweep stays all glass. Each is [from, to] along the wall.
     const fins = [], glassy = w.turn === 0 && w.a[1] > 6.5, sharp = (p, q) => (p.turn + 1) % 4 === q.turn;
     if (!glassy && width > 1.6) {
-      if (before.turn === w.turn && before.room !== w.room && before.room >= 0 && w.room >= 0) fins.push(suiteOf(before) !== suiteOf(w) ? [-0.7, 0.7] : [-0.5, 0.5]);
-      if (sharp(before, w) && Math.hypot(before.b[0] - before.a[0], before.b[1] - before.a[1]) > 1.6) fins.push([-0.4, 0.5]);
-      if (sharp(w, after) && Math.hypot(after.b[0] - after.a[0], after.b[1] - after.a[1]) > 1.6) fins.push([width - 0.5, width + 0.4]);
+      if (before.turn === w.turn && before.room !== w.room && before.room >= 0 && w.room >= 0) fins.push(suiteOf(before) !== suiteOf(w) ? [-0.95, 0.95] : [-0.5, 0.5]);
+      // A corner between two homes takes more concrete.
+      const part = (p, q) => p.room >= 0 && q.room >= 0 && suiteOf(p) !== suiteOf(q);
+      if (sharp(before, w) && Math.hypot(before.b[0] - before.a[0], before.b[1] - before.a[1]) > 1.6) fins.push([-0.4, part(before, w) ? 1.1 : 0.5]);
+      if (sharp(w, after) && Math.hypot(after.b[0] - after.a[0], after.b[1] - after.a[1]) > 1.6) fins.push([width - (part(w, after) ? 1.1 : 0.5), width + 0.4]);
     }
     return { rotY: w.turn === 3 ? -Math.PI / 2 : w.turn * Math.PI / 2, a: w.a, width, pitch, piers, fins, tall: tall && kind === 'glass', room: w.room, turn: w.turn, cols: Array.from({ length: n }, (_, c) => ({ at: (c + 0.5) * pitch, w: pitch - 0.28, door: false, kind })) };
   });
@@ -203,6 +207,14 @@ function band({ high, floors, tall = false }, f0, front) {
     const line = u => G(x + u) - z, n = f.cols.length;
     f.bend = { ra, at: facet ? u => { const c = Math.min(n - 1, Math.max(0, Math.floor(u / f.pitch))), a = c * f.pitch; return line(a) + (line(a + f.pitch) - line(a)) * (u - a) / f.pitch; } : line };
   });
+  // A concrete blade stands between two homes on the south front.
+  let last = null;
+  faces.forEach((f, i) => {
+    if (steps || i < s0.i || i > s1.i || gone.has(i) || walls[i].room < 0) return;
+    const suite = rooms[walls[i].room].suite.name;
+    if (last && last !== suite) f.fins.push([0, 0.8]);
+    last = suite;
+  });
   // The south east corner stays sharp; the east wall starts where the sweep ends.
   if (!steps) faces[s1.i + 1].bend = walls[s1.i + 1].a[1] > TIP + 0.01 ? { lo: walls[s1.i + 1].a[1] - TIP } : undefined;
   // The way out takes the window nearest to the plan's door.
@@ -223,11 +235,11 @@ function band({ high, floors, tall = false }, f0, front) {
   /** @type {{ p: P2, q: P2 }[]} `p` is the edge; `q` lies under the floor behind it. */
   const ring = [];
   const wallZ = (x, s) => { let z = -Infinity; for (const w of walls) if (w.turn === (s > 0 ? 0 : 2) && x > Math.min(w.a[0], w.b[0]) && x < Math.max(w.a[0], w.b[0])) z = Math.max(z, w.a[1] * s); return z * s; };
-  const arc = (xa, za, xb, zb, s) => {
+  const arc = (xa, za, xb, zb, s, out = 0) => {
     const pts = [], d = Math.sign(xb - xa), steps = [...new Set(walls.filter(w => w.turn % 2).map(w => w.a[0]))].filter(x => (x - xa) * d > 0.4 && (xb - x) * d > 0.4);
     const xs = [...steps.flatMap(x => [x - 1e-3 * d, x + 1e-3 * d]), ...Array.from({ length: 33 }, (_, i) => xa + (xb - xa) * i / 32).filter(x => !steps.some(k => Math.abs(k - x) < 0.2))].sort((a, b) => (a - b) * d);
     for (const x of xs) {
-      const z = za + (zb - za) * Math.pow((x - xa) / (xb - xa), 3), w = wallZ(Math.min(Math.max(x, Math.min(xa, xb) + LIP + 0.01), Math.max(xa, xb) - LIP - 0.01), s);
+      const t = (x - xa) / (xb - xa), z = za + (zb - za) * t * t * t + s * out * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.7), w = wallZ(Math.min(Math.max(x, Math.min(xa, xb) + LIP + 0.01), Math.max(xa, xb) - LIP - 0.01), s);
       pts.push({ p: /** @type {P2} */ ([x, z]), q: /** @type {P2} */ ([x, (Number.isFinite(w) ? w : z) - 0.2 * s]) });
     }
     return pts;
@@ -237,7 +249,7 @@ function band({ high, floors, tall = false }, f0, front) {
   const stepped = steps ? arc(s0.w.a[0] - LIP, s0.w.a[1] + LIP, s1.w.b[0] + LIP, s1.w.b[1] + LIP, 1) : [];
   // The north balcony runs from the bay to the corner.
   const nd = doors.find(d => d.turn === 2), n1 = nd?.face ?? -1, n0 = n1 < 0 ? -1 : (n1 + walls.length - 2) % walls.length;
-  const back = nd ? arc(walls[n0].b[0], walls[n0].b[1] - LIP, walls[n1].b[0] - LIP, walls[n1].b[1] - LIP, -1) : [];
+  const back = nd ? arc(walls[n0].b[0], walls[n0].b[1] - LIP, walls[n1].b[0] - LIP, walls[n1].b[1] - LIP, -1, SWELL.north) : [];
   const corner = i => {
     const w = walls[i], v = walls[(i + walls.length - 1) % walls.length], a = OUT[w.turn], b = OUT[v.turn], same = w.turn === v.turn;
     const mx = same ? a[0] : a[0] + b[0], mz = same ? a[1] : a[1] + b[1];

@@ -1,7 +1,7 @@
 // @ts-check
 // Sonder: the top-down plan of our tower, one floor at a time.
 // It reads the same shape that the tower is built from.
-import { bayShape } from './van-bay-shape.js';
+import { bayShape, STAIR } from './van-bay-shape.js';
 import { bendAt } from '../shared/megacity/vancouver.js';
 
 const S = bayShape();
@@ -24,6 +24,15 @@ function draw() {
     const q = r.rect;
     g += `<rect x="${q[0]}" y="${q[1]}" width="${q[2] - q[0]}" height="${q[3] - q[1]}" fill="${FILL[r.name] ?? '#eee'}" stroke="#555" stroke-width="0.04"/>`;
     if (!r.cont && q[2] - q[0] > 1.3) g += `<text x="${(q[0] + q[2]) / 2}" y="${(q[1] + q[3]) / 2 + 0.15}">${r.suite?.name ?? ''} ${r.name}</text>`;
+  }
+  // The stair shaft, and the concrete walls between two homes.
+  g += `<rect x="${STAIR[0]}" y="${STAIR[1]}" width="${STAIR[2] - STAIR[0]}" height="${STAIR[3] - STAIR[1]}" fill="#8a8f99" stroke="#f59e0b" stroke-width="0.08"/><text x="${(STAIR[0] + STAIR[2]) / 2}" y="${(STAIR[1] + STAIR[3]) / 2}">STAIR</text>`;
+  const R = plan.rooms, near = (a, b) => Math.abs(a - b) < 0.02;
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+    const a = R[i].rect, b = R[j].rect;
+    if (R[i].suite?.name === R[j].suite?.name) continue;
+    for (const [x, k] of [[a[2], b[0]], [a[0], b[2]]]) if (near(x, k)) { const lo = Math.max(a[1], b[1]), hi = Math.min(a[3], b[3]); if (hi - lo > 0.1) g += `<path d="M${x} ${lo}V${hi}" stroke="#f59e0b" stroke-width="0.22"/>`; }
+    for (const [z, k] of [[a[3], b[1]], [a[1], b[3]]]) if (near(z, k)) { const lo = Math.max(a[0], b[0]), hi = Math.min(a[2], b[2]); if (hi - lo > 0.1) g += `<path d="M${lo} ${z}H${hi}" stroke="#f59e0b" stroke-width="0.22"/>`; }
   }
   st.faces.forEach((f, fi) => {
     const t = ALONG[f.turn], n = OUT[f.turn], p = (u, off = 0) => { const d = bendAt(f, u) + off; return [f.a[0] + t[0] * u + n[0] * d, f.a[1] + t[1] * u + n[1] * d].map(v => v.toFixed(2)).join(); };

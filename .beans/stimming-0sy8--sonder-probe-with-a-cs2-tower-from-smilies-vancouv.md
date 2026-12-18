@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-18T08:13:08Z
+updated_at: 2026-12-18T08:22:07Z
 parent: stimming-msj1
 ---
 
@@ -68,3 +68,5 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 
 - [x] A live top-down plan page, sonder/plan.html, one floor at a time, with wall numbers and a metre grid; the tower is named Vancouver combo MOD (Tom, 2026-12-18)
 - [ ] Gaffes the plan shows: south room rectangles cross the slanted glass; the widening left an empty strip 2.4 m wide from the core to the north wall; corner glass is drawn as a chord
+
+- [x] Deeper balconies (north west 1.5 m more, south 0.9 m more at the middle); wider concrete between two homes on every side, a concrete blade between homes on the south front; the plan page draws the stair and the walls between homes (Tom: 'more generous balconies', 'structural concrete separating and making the apartments breathe')
