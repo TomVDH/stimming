@@ -1,11 +1,40 @@
 ---
 # stimming-5j4s
-title: 'Zena: power washing part'
+title: 'Zena: Wash mode, clean an office facade'
 status: todo
 type: feature
+priority: normal
+tags:
+    - lane:claude
+    - shelf:link
 created_at: 2026-11-17T22:40:05Z
-updated_at: 2026-11-17T22:40:05Z
+updated_at: 2026-12-18T18:48:09Z
 parent: stimming-vk1p
+blocked_by:
+    - stimming-f8nt
+    - stimming-af4l
 ---
 
-Tom, 2026-11-17: one of four parts. The craft cleans surfaces with a spray. Not designed: a design talk with Tom comes first.
+Design with Tom before building.
+
+Tom, 2026-11-17: one of the four parts. Tom, 2026-12-18: now a link-only mode under the hub (`drone/zd1000/`). Fly the drone up to an office facade and clean it with the Pressure washer's gameplay. The facade's rooms use Sonder's interior shading.
+
+- Gameplay from Pressure washer (`washer/`): the fan jet cuts a crisp stripe; grime runs off; clean stone and glass show wet, then dry back; a picture hides under the dirt (a mural or a faded sign)
+- Dirty glass hides the rooms. Clean glass shows interior-mapped offices from `shared/megacity/near/rooms.js` (Sonder's method)
+- ZenaTech markets power washing on the IQ Square, tethered to ground water and power. A ground hose and tether reads true for the ZD1000 too
+- A raycast from the nozzle to the facade UV paints the shared grime mask
+- Hover hold near the wall matters: wind and the jet's recoil push the craft
+
+Blocked by the shared grime mask (stimming-f8nt) and the shared office rooms (stimming-af4l).
+
+## Checklist
+
+- [ ] Design talk with Tom
+- [ ] Facade and office rooms
+- [ ] Jet, nozzle and tether
+- [ ] Grime, wet and dry on the facade
+- [ ] Hidden picture
+- [ ] Progress or score
+- [ ] Sound: jet, splash, rotors near a wall
+- [ ] Reduced motion; 1280 x 800, 375 x 812, 812 x 375; clean console
+- [ ] Tom looks
