@@ -79,17 +79,18 @@ function plan(cx, cz, w, d, n = 0, cut = [0, 0, 0, 0]) {
  * @param {string} kind A key of `VAN_TOWERS`.
  * @param {number} seed
  * @param {number} [extra] Floors on top of the kind's own.
+ * @param {any} [shape] A tower drawn from its own flats: stacks with walls, rooms, a slab edge and balconies (sonder/van-bay-shape.js).
  */
-export function vanLayout(kind, seed, extra = 0) {
-  const base = VAN_TOWERS[kind] ?? VAN_TOWERS.point, s = { ...base, floors: base.floors + extra }, r = rng(seed * 7 + 3);
+export function vanLayout(kind, seed, extra = 0, shape = null) {
+  const base = shape ?? VAN_TOWERS[kind] ?? VAN_TOWERS.point, s = { ...base, floors: (base.floors ?? 0) + extra }, r = rng(seed * 7 + 3);
   const podiumH = s.podium * PODIUM_H;
   // Stacks: x, z, plate, first floor, floors.
-  const stacks = s.pair
+  const stacks = shape ? shape.stacks.map(st => ({ ...st })) : s.pair
     ? [-1, 1].map(k => ({ cx: k * (s.w / 2 + 8), cz: 0, w: s.w, d: s.d, f0: 0, floors: s.floors + (k > 0 ? 3 : 0) }))
     : [{ cx: 0, cz: 0, w: s.w, d: s.d, f0: 0, floors: s.floors }];
   if (s.upper) stacks.push({ cx: 0, cz: -s.d * (1 - s.step) / 2, w: s.w * s.step, d: s.d * s.step, f0: s.floors, floors: s.upper });
   const span = s.pair ? 2 * s.w + 16 : s.w;
-  const podium = { cx: 0, cz: 3, w: span + 10, d: s.d + 12, h: podiumH };
+  const podium = { cx: shape?.at[0] ?? 0, cz: 3 + (shape?.at[1] ?? 0), w: span + 10, d: s.d + 12, h: podiumH };
   /** @type {Face[]} */
   const faces = [];
   let col0 = 0;
@@ -126,7 +127,13 @@ export function vanLayout(kind, seed, extra = 0) {
   };
   /** Notches that hold recessed balconies: inner corner, the two ways out, the floors. */
   const nooks = [];
-  for (const st of stacks) {
+  if (shape) for (const st of stacks) st.faces = st.faces.map(w => {
+    const f = { ...w, ...frame(w.rotY), origin: new Vector3(w.a[0], podiumH + st.f0 * FLOOR_H, w.a[1]), floors: st.floors, floorH: FLOOR_H, col0, glassW: w.pitch - 0.28, sill: 0.1, podium: false, runs: [], nook: false, pent: 0, zones: [{ from: 0, to: st.floors, cols: w.cols, runs: [], piers: w.piers }] };
+    col0 += w.cols.length;
+    faces.push(f);
+    return f;
+  });
+  else for (const st of stacks) {
     const n = st.f0 ? 0 : s.notch ?? 0, cut = n ? s.notches : [0, 0, 0, 0];
     const pts = plan(st.cx, st.cz, st.w, st.d, n, cut), fs = outline(pts, podiumH + st.f0 * FLOOR_H);
     // A face is a nook face when it is as short as the notch.
@@ -142,7 +149,7 @@ export function vanLayout(kind, seed, extra = 0) {
   for (const f of outline(plan(podium.cx, podium.cz, podium.w, podium.d), 0)) addFace(f, s.podium, PODIUM_H, true);
   const floors = Math.max(...stacks.map(st => st.floors), s.podium);
   const height = podiumH + Math.max(...stacks.map(st => st.f0 + st.floors)) * FLOOR_H;
-  const L = { spec: s, stacks, podium, podiumH, faces, nooks, cols: col0, floors, height, wrap: !!s.wrap };
+  const L = { shape, spec: s, stacks, podium, podiumH, faces, nooks, cols: col0, floors, height, wrap: !!s.wrap };
   // The strip takes the middle bays of the back face: two, or one of an odd count.
   if (s.strip) for (const st of stacks) {
     const face = facesOf(L, st).find(f => !f.nook && f.normal.z < -0.5), n = face.cols.length, wide = n % 2 ? 1 : 2;
@@ -170,7 +177,7 @@ export function planAt(L, si, f, seed, variants = 4) {
 /** One set of plans per variant. @param {any} L @param {number} seed @param {number} variants */
 const unitsOf = (L, seed, variants) => Array.from({ length: variants }, (_, v) => vanUnits(L, seed + v * 101, VAN_DENSE[Math.round(v * (VAN_DENSE.length - 1) / Math.max(1, variants - 1))]));
 /** The faces of a stack. @param {any} L @param {any} st @returns {Face[]} */
-const facesOf = (L, st) => L.faces.filter(f => !f.podium && Math.abs(f.origin.y - L.podiumH - st.f0 * FLOOR_H) < 0.01 && Math.abs(f.origin.x - st.cx) < st.w / 2 + 0.01 && Math.abs(f.origin.z - st.cz) < st.d / 2 + 0.01);
+const facesOf = (L, st) => st.faces ?? L.faces.filter(f => !f.podium && Math.abs(f.origin.y - L.podiumH - st.f0 * FLOOR_H) < 0.01 && Math.abs(f.origin.x - st.cx) < st.w / 2 + 0.01 && Math.abs(f.origin.z - st.cz) < st.d / 2 + 0.01);
 
 // Draws the shell from the plans, one zone of floors at a time.
 // A living room gets full glass and the home's balcony; a bedroom gets a window over a panel.
@@ -414,7 +421,7 @@ export function vanPlans(L, seed, variants = 4) {
   const shell = new Float32Array(L.cols * L.floors * 8);
   for (const face of L.faces) for (let f = 0; f < face.floors; f++) face.cols.forEach((_, i) => shell.set([0, 0, 0, 0, face.pitch, 0, 127 * 16384, 0], (f * L.cols + face.col0 + i) * 8));
   // Real apartments: one set of plans per variant.
-  const units = unitsOf(L, seed, variants);
+  const units = L.shape ? [] : unitsOf(L, seed, variants);
   // The plans as rooms, for a plan sheet: stack, penthouse or not, the boxes.
   /** @type {{ stack: number, pent: boolean, rects: number[][] }[]} */
   const layouts = [];
@@ -423,6 +430,12 @@ export function vanPlans(L, seed, variants = 4) {
   const homes = [];
   L.stacks.forEach((st, si) => {
     const faces = facesOf(L, st);
+    // A drawn tower brings the rooms of each stack.
+    if (st.rooms) {
+      layouts.push({ stack: si, pent: false, rects: st.rooms.map(q => q.rect.slice()) });
+      for (let f = 0; f < st.floors; f++) planRooms({ out, shell, homes, cols: L.cols }, faces, st.rooms, st.group, f);
+      return;
+    }
     // The plans put every wall that meets the glass on a mullion.
     for (let v = 0; v <= variants; v++) {
       const pent = v === variants, unit = units[pent ? 0 : v].find(u => u.stack === si && u.pent === pent);
@@ -545,6 +558,37 @@ function boxes() {
           tri([r[0], n], [q[0], n], [mid, n]);
         }
       }
+    },
+    /** An upright slab between two points, `half` thick each side. */
+    beam(ax, az, bx, bz, y0, y1, half) {
+      cur = [-1, -1];
+      const l = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / l, tz = (bz - az) / l, nx = -tz * half, nz = tx * half;
+      const p = (e, s, y) => [(e ? bx : ax) + nx * s, y, (e ? bz : az) + nz * s];
+      quad(p(0, 1, y0), p(1, 1, y0), p(1, 1, y1), p(0, 1, y1), [-tz, 0, tx]);
+      quad(p(1, -1, y0), p(0, -1, y0), p(0, -1, y1), p(1, -1, y1), [tz, 0, -tx]);
+      quad(p(1, 1, y0), p(1, -1, y0), p(1, -1, y1), p(1, 1, y1), [tx, 0, tz]);
+      quad(p(0, -1, y0), p(0, 1, y0), p(0, 1, y1), p(0, -1, y1), [-tx, 0, -tz]);
+      quad(p(0, 1, y1), p(1, 1, y1), p(1, -1, y1), p(0, -1, y1), [0, 1, 0]);
+      quad(p(0, -1, y0), p(1, -1, y0), p(1, 1, y0), p(0, 1, y0), [0, -1, 0]);
+    },
+    /**
+     * A slab edge round a building: the band, its top and its underside.
+     * @param {{ p: number[], q: number[] }[]} ring `p` runs along the edge, `q` along the wall.
+     * @param {(x: number, z: number) => number} col The column place of a point on the wall.
+     */
+    plate(ring, y0, y1, fl, col) {
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length], dx = b.p[0] - a.p[0], dz = b.p[1] - a.p[1], len = Math.hypot(dx, dz);
+        // Short steps keep each piece with the room beside it.
+        const n = Math.max(1, Math.ceil(len / 1.2)), m = (e, k, s) => a[e][k] + (b[e][k] - a[e][k]) * s / n;
+        for (let s = 0; s < n; s++) {
+          const [P, R, Q, S] = [['p', s], ['p', s + 1], ['q', s], ['q', s + 1]].map(([e, t]) => [m(e, 0, t), m(e, 1, t)]);
+          cur = [col((Q[0] + S[0]) / 2, (Q[1] + S[1]) / 2), fl];
+          if (len > 0.01) quad([P[0], y0, P[1]], [R[0], y0, R[1]], [R[0], y1, R[1]], [P[0], y1, P[1]], [-dz / len, 0, dx / len]);
+          quad([P[0], y1, P[1]], [R[0], y1, R[1]], [S[0], y1, S[1]], [Q[0], y1, Q[1]], [0, 1, 0]);
+          quad([Q[0], y0, Q[1]], [S[0], y0, S[1]], [R[0], y0, R[1]], [P[0], y0, P[1]], [0, -1, 0]);
+        }
+      });
     },
     get count() { return idx.length / 36; },
     finish() {
@@ -1396,8 +1440,8 @@ export function surfacePatch(m, kind, y0 = 0) {
  * @param {number} seed
  * @param {{ extra?: number, terrace?: boolean }} [o] Floors to add; a furnished roof.
  */
-export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = {}) {
-  const L = vanLayout(kind, seed, extra), r = rng(seed * 13 + 1), group = new Group(), plans = vanPlans(L, seed);
+export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, shape = null } = {}) {
+  const L = vanLayout(kind, seed, extra, shape), r = rng(seed * 13 + 1), group = new Group(), plans = vanPlans(L, seed);
   const mat = (color, o = {}) => keep(new MeshStandardMaterial({ color: new Color(color), ...o }));
   const M = {
     slab: surfacePatch(mat(VAN_PAINT.slab, { roughness: 0.7 }), 'concrete'),
@@ -1458,6 +1502,8 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
         }
       }
     });
+    // A drawn tower has one slab edge round the whole floor.
+    if (L.shape) return;
     for (let fl = 0; fl <= f.floors; fl++) {
       const y = f.origin.y + fl * FLOOR_H;
       // The slab edge runs the whole face, round the corners.
@@ -1481,6 +1527,47 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
           free: wrapA ? 1.9 : 0,
           at: f.origin.clone().addScaledVector(f.tangent, mid).addScaledVector(f.normal, 1.1).setY(y + 0.13),
         });
+      }
+    }
+  });
+  if (L.shape) L.stacks.forEach((st, si) => {
+    const y0 = L.podiumH + st.f0 * FLOOR_H;
+    // The column in front of a point: the nearest bay of this stack.
+    const col = (x, z) => {
+      let best = Infinity, c = 0;
+      for (const f of st.faces) {
+        const u = Math.min(f.width - 0.01, Math.max(0.01, (x - f.origin.x) * f.tangent.x + (z - f.origin.z) * f.tangent.z)), d = Math.hypot(x - f.origin.x - f.tangent.x * u, z - f.origin.z - f.tangent.z * u);
+        if (d < best) { best = d; c = f.col0 + u / f.pitch; }
+      }
+      return c;
+    };
+    for (let fl = 0; fl <= st.floors; fl++) {
+      // The stack above starts on this one's last slab.
+      if (!fl && si) continue;
+      const y = y0 + fl * FLOOR_H, last = fl === st.floors;
+      slabs.plate(st.ring, y - 0.12, y + (last ? 0.5 : 0.13), Math.min(fl, st.floors - 1), col);
+      if (last) for (const [x0, z0, x1, z1] of st.solid) roof.box(x0, y - 0.1, z0, x1, y + 0.12, z1);
+      if (!fl || last) continue;
+      for (const line of st.rails) for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1], line[i]];
+        if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.05) continue;
+        rails.beam(a[0], a[1], b[0], b[1], y + 0.16, y + 1.03, 0.012);
+        metal.beam(a[0], a[1], b[0], b[1], y + 1.03, y + 1.09, 0.035);
+        metal.beam(a[0], a[1], b[0], b[1], y + 0.13, y + 0.17, 0.03);
+        if (i % 2 || i === line.length - 1) metal.box(b[0] - 0.025, y + 0.13, b[1] - 0.025, b[0] + 0.025, y + 1.03, b[1] + 0.025);
+      }
+      for (const [a, b] of st.screens) screens.beam(a[0], a[1], b[0], b[1], y + 0.13, y + 2.3, 0.025);
+      for (const { face, u0, u1 } of st.balconies) {
+        const f = st.faces[face], mid = (u0 + u1) / 2;
+        balconies.push({ face: L.faces.indexOf(f), floor: fl, col: 0, n: f.cols.length, width: u1 - u0, normal: f.normal.clone(), mid, pitch: f.pitch, col0: f.col0, cols: f.cols.length, free: 0, at: f.origin.clone().addScaledVector(f.tangent, mid).addScaledVector(f.normal, 1.1).setY(y + 0.13) });
+      }
+      // A sliding door: two stiles, a head, a track and a pull.
+      for (const { face, col: c } of st.doors) {
+        const f = st.faces[face], a = c * f.pitch + 0.06, b = a + f.pitch - 0.12;
+        for (const u of [a, b - 0.07]) faceBox(metal, f, u, u + 0.07, y + 0.18, y + 2.32, 0.11, 0.17);
+        faceBox(metal, f, a, b, y + 2.25, y + 2.34, 0.11, 0.17);
+        faceBox(metal, f, a, b, y + 0.13, y + 0.26, 0.11, 0.17);
+        faceBox(metal, f, b - 0.05, b - 0.02, y + 0.95, y + 1.35, 0.17, 0.22);
       }
     }
   });
@@ -1521,6 +1608,8 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false } = 
   // The roofs: a parapet slab, a plant room, a white frame on top.
   const roofs = [], gear = [];
   for (const st of L.stacks) {
+    // Only the top floor of a drawn tower carries gear.
+    if (L.shape && st !== L.stacks.at(-1)) continue;
     const top = L.podiumH + (st.f0 + st.floors) * FLOOR_H;
     roof.box(st.cx - st.w / 2, top, st.cz - st.d / 2, st.cx + st.w / 2, top + 0.9, st.cz + st.d / 2);
     const pw = st.w * (0.4 + 0.2 * r()), pd = st.d * (0.35 + 0.15 * r());

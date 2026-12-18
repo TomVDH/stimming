@@ -1066,7 +1066,8 @@ const LITE_MS = 1200;
 mark('build');
 try {
   // `?main=own` keeps our own tower in the middle.
-  MAIN = qs.get('main') === 'own' ? null : await loadBuild();
+  // `?main=model` shows the borrowed tower, `?main=own` one of the older kinds.
+  MAIN = qs.get('main') === 'own' ? null : qs.get('main') === 'model' ? await loadBuild() : 'bay';
   build();
   resize();
   applyLook();

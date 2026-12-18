@@ -12,6 +12,7 @@ import { SKY } from '../shared/sky.js';
 import { TARP } from '../shared/tarp.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
 import { makeBuildTower } from './van-build-tower.js';
+import { bayShape } from './van-bay-shape.js';
 import { makeMegacity } from '../shared/megacity/city.js';
 
 /** The near towers' places. The first is the hero; turn is the most each one turns. */
@@ -239,7 +240,7 @@ export function dressTower(t, U, keep, book, life) {
  * @param {(o: any) => any} keep
  * @param {ReturnType<import('../shared/megacity/near/rooms.js').makeRoomBook>} book
  * @param {ReturnType<import('./life.js').makeLife>} life
- * @param {{ seed?: number, city?: boolean, visit?: number, terrace?: boolean, main?: any }} [o] `main`: a loaded model that stands as the hero (van-build-tower.js).
+ * @param {{ seed?: number, city?: boolean, visit?: number, terrace?: boolean, main?: any }} [o] `main`: the hero: 'bay' (van-bay-shape.js) or a loaded model (van-build-tower.js).
  */
 export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false, main = null } = {}) {
   const group = new Group(), r = rng(seed);
@@ -253,9 +254,10 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     const i = near.length, n = NEAR[i];
     if (!n) return null;
     const spec = VAN_TOWERS[kinds4[i]], own = !i && main;
-    const t = own ? makeBuildTower(keep, U, book, life, main)
+    const t = own && main !== 'bay' ? makeBuildTower(keep, U, book, life, main)
+      : own ? makeVanTower(keep, 'bay', n.seed, { terrace, shape: bayShape() })
       : makeVanTower(keep, kinds4[i], n.seed + visit * 7, { extra: floorsAt(visit, i, spec.floors + (spec.upper ?? 0), main ? MAIN_FLOORS : undefined), terrace: !i && terrace });
-    const slot = own ? t.slot : dressTower(t, U, keep, book, life);
+    const slot = t.slot ?? dressTower(t, U, keep, book, life);
     t.group.position.set(n.x, 0, n.z);
     t.group.rotation.y = turnAt(visit, i);
     t.group.visible = i < shown;
