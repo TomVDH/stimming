@@ -111,6 +111,7 @@ The blank concrete end bay hides a faded painted mural under heavy grime. It is 
 - The hit point is a raycast from the nozzle to the facade. Its UV, the fan's angle and the jet's power go to the stamp pass.
 - Distance sets the footprint: close gives a narrow, strong stripe; far gives a wide, weak one. The fan lies across the direction of travel, as in the washer.
 - Look: a thin bright fan sheet near the nozzle, which breaks into drops, plus a mist cloud at the wall. The mist drifts with the wind and catches the sun. The washer's bloom carries over through `bloomChain`.
+- Mist: the shared fluid smoke (`shared/smoke2d.ts`) as water mist in the plane of the wall (Tom, 2026-12-18; `stimming-y5dy`, Tom's yes on the module change first). Drops: check `shared/spray.ts` and `shared/splash.ts` first.
 - The jet kicks the drone back a little when it starts, and the drone shakes slightly while it sprays.
 
 ### Pilot (`pilot.js`)
@@ -155,7 +156,8 @@ Each phase ends with Tom's look at `http://localhost:8000/drone/zd1000/wash/?dev
 3. Jet look: fan sheet, drops, mist, bloom; the tether.
 4. Grime by place, and the mural.
 5. Rooms behind clean glass, after `stimming-af4l` (Tom's yes).
-6. Sound, the Bar, reduced motion, sizes 1280 x 800, 375 x 812 and 812 x 375 (phones on the lighter quality), idle sleep, the toy doc section.
+6. Facade realism: the wall must read as a real office building (Tom, 2026-12-18: not convincing yet). Depth in the curtain wall, reflections, the block's edges and roof, the street.
+7. Sound, the Bar, reduced motion, sizes 1280 x 800, 375 x 812 and 812 x 375 (phones on the lighter quality), idle sleep, the toy doc section.
 
 ## Left to the builder
 
