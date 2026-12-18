@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-18T09:16:11Z
+updated_at: 2026-12-18T09:43:19Z
 parent: stimming-msj1
 ---
 
@@ -81,3 +81,5 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 - [x] White nibs: the concrete now stands past the slab corners and wraps each outer corner; a wall under 2 m between two bedroom walls is solid (Tom: 'white nibs')
 
 - [x] A concrete wall one window wide is solid: walls 4, 5, 7, 19, 22, 25, 28 (Tom chose 'Solid strip, no windows'). Bedrooms behind walls 4, 22 and 25 and the room behind wall 19 now have no window
+
+- [x] Windows back on walls 4, 19, 22, 25 and 28; only walls 5 and 7 stay solid, because that bedroom has wall 6 (Tom: 'Give windows back')

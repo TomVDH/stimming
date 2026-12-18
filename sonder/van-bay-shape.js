@@ -190,9 +190,7 @@ function band({ high, floors, tall = false }, f0, front) {
   // `living` reads `walls`, so this runs on the full list.
   faces.forEach((f, i) => {
     if (!f.punched || f.cols.length !== 1) return;
-    const glass = j => { const g = faces[(j + faces.length) % faces.length]; return !g.punched && rooms[g.room]?.name === 'LIV'; };
-    // So is one beside living room glass, though its bedroom then has no window.
-    if (glass(i - 1) || glass(i + 1) || faces.some((g, j) => j !== i && g.punched && g.room === f.room && g.cols.length > 1)) f.blank = true;
+    if (faces.some((g, j) => j !== i && g.punched && g.room === f.room && g.cols.length > 1)) f.blank = true;
   });
   // Two living room walls that meet at an outer corner share one round of glass.
   const living = i => rooms[walls[i].room]?.name === 'LIV', next = i => (i + 1) % walls.length;
