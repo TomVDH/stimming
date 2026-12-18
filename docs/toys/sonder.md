@@ -114,6 +114,7 @@ Tower, rooms and far field are one scene with a post chain, so three.js is the r
 | `shared/output.js`, `shared/slowtv.js`, `shared/daytime.js`, `shared/weather.js` | `OUTPUT`, `slowTV`, `dayAt`, `weather` |
 | `shared/catalog/article.js` | `makeArticle` |
 | `shared/sky.js`, `shared/tarp.js`, `shared/glsl-prune.js`, `shared/flashguard-three.js` | sky, tarp, shader pruning, flash guard |
+| `shared/water.js` | `WATER` (the inlet) |
 <!-- /gen:shared -->
 
 Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/street.js` (wet street) are Sonder's own versions of weather effects. Candidates for `shared/weather.js`. See `docs/plans/modularize.md`.
@@ -138,6 +139,7 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 | `pick.js` | 71 | Window picking |
 | `tv.js` | 53 | TV loops, armed after the first frame |
 | `street.js` | 27 | Wet street |
+| `northshore.js`, `northshore-dem.js` | 198, 7 | The North Shore mountains and the inlet, from real elevations (`tools/sonder-dem.mjs`) |
 | `mix.js`, `article.js` | 14, 8 | Sound mix; the article |
 <!-- /gen:files -->
 

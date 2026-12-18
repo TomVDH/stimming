@@ -12,6 +12,8 @@ export const SNOW = { ...PF_KINDS.snow, radius: 0.004, light: 1, amount: 1 };
 // How far each box stands from the eye, as a share of the hero's distance.
 const AT = [0.07, 0.13, 0.22, 0.36, 0.55, 0.78, 1.0, 1.35];
 const EACH = 2600;
+// The lens the crowd sizes were tuned at: the opening view's field, in degrees.
+const REF_FOV = 6;
 
 const VS = /* glsl */`
 ${PRECIPFIELD}
@@ -79,9 +81,9 @@ export function makePrecip(keep, U) {
   geo.setAttribute('aSeed2', new THREE.InstancedBufferAttribute(b, 2));
   const all = { uEye: { value: new THREE.Vector3() }, uSky: { value: new THREE.Vector3() }, uLampC: { value: new THREE.Vector3(1, 0.72, 0.42) }, uLampP: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2(1, 1) }, uT: { value: 0 }, uFocus: { value: 190 }, uFogD: U.uHazeD };
   const make = kind => {
-    const own = { uVel: { value: new THREE.Vector3() }, uGain: { value: 0 }, uKind: { value: new THREE.Vector4() }, uFlut: { value: new THREE.Vector3() } };
+    const own = { uVel: { value: new THREE.Vector3() }, uKind: { value: new THREE.Vector4() }, uFlut: { value: new THREE.Vector3() } };
     const boxes = AT.map(at => {
-      const u = { ...all, ...own, uBox: { value: new THREE.Vector3() }, uPhase: { value: new THREE.Vector3(Math.random(), Math.random(), Math.random()) }, uSize: { value: 1 } };
+      const u = { ...all, ...own, uGain: { value: 0 }, uBox: { value: new THREE.Vector3() }, uPhase: { value: new THREE.Vector3(Math.random(), Math.random(), Math.random()) }, uSize: { value: 1 } };
       const g = keep(geo.clone());
       const mesh = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: u, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
       mesh.frustumCulled = false;
@@ -110,20 +112,24 @@ export function makePrecip(keep, U) {
       all.uLampP.value.set(hero.x, 0, hero.z);
       all.uSky.value.copy(U.uFogC.value).multiplyScalar(0.5).addScalar(0.004);
       camera.getWorldDirection(ahead);
-      const tan = Math.tan(camera.fov * Math.PI / 360), wide = Math.hypot(1, camera.aspect);
+      const tan = Math.tan(camera.fov * Math.PI / 360), tanRef = Math.tan(REF_FOV * Math.PI / 360), wide = Math.hypot(1, camera.aspect);
       [rain, snow].forEach((amount, i) => {
         const { kind: K, own, boxes } = falls[i], on = amount > 0 && K.amount > 0;
-        // A wide view speeds the fall up, so it crosses the picture at one pace.
-        const pace = Math.max(1, 2 * tan * dist / 24);
-        own.uVel.value.set(wind * (i ? 0.6 : 1), -K.fall, wind * 0.25).multiplyScalar(pace);
-        own.uKind.value.set(K.radius, K.radiusVar, K.expo, K.lobe);
+        // Drops fall at their true speed, so every lens shows the same rain.
+        own.uVel.value.set(wind * (i ? 0.6 : 1), -K.fall, wind * 0.25);
+        // A long lens takes a faster shutter, so near streaks stay short.
+        own.uKind.value.set(K.radius, K.radiusVar, K.expo * Math.min(1, Math.max(0.2, tan / tanRef)), K.lobe);
         own.uFlut.value.set(K.flutter, K.rate, K.rateVar);
-        own.uGain.value = K.light * K.gain * (i ? 260 : 1500);
+        const gain = K.light * K.gain * (i ? 260 : 1500);
         for (const x of boxes) {
           x.mesh.visible = on;
           if (!on) { x.set = false; continue; }
-          x.g.instanceCount = Math.min(EACH, Math.round(EACH * (0.12 + 0.88 * amount) * K.amount * (i ? 0.5 : 0.6)));
-          const d = dist * x.at, size = Math.max(6, 2 * tan * d * wide * 1.5);
+          const d = dist * x.at, size = Math.max(6, 2 * tan * d * wide * 1.5), ref = Math.max(6, 2 * tanRef * d * wide * 1.5);
+          // The box holds one density of drops in the world, so its count follows its volume.
+          const want = EACH * (0.12 + 0.88 * amount) * K.amount * (i ? 0.5 : 0.6) * (size / ref) ** 3;
+          x.g.instanceCount = Math.min(EACH, Math.max(1, Math.round(want)));
+          // Past the budget the rest is haze: the storm's haze already holds it.
+          x.u.uGain.value = gain;
           now.copy(camera.position).addScaledVector(ahead, d);
           // The box follows the eye; the drops hold their place in the world.
           const p = x.u.uPhase.value;

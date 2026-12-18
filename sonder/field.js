@@ -14,6 +14,7 @@ import { pruneGLSL } from '../shared/glsl-prune.js';
 import { makeBuildTower } from './van-build-tower.js';
 import { bayShape } from './van-bay-shape.js';
 import { makeMegacity } from '../shared/megacity/city.js';
+import { makeNorthShore } from './northshore.js';
 
 /** The near towers' places. The first is the hero; turn is the most each one turns. */
 export const NEAR = [
@@ -167,7 +168,7 @@ void main() {
     base = mix(base, uSlab * 3.0, max(slab, bar * 0.6 * (1.0 - far)));
     float fres = pow(1.0 - max(dot(n, v), 0.0), 4.0);
     float show = mix(glass, bay > 1.5 ? 0.0 : bay > 0.5 ? 0.35 : 0.7, far);
-    c = base * uAmb * (0.7 + 0.3 * n.y) * (1.0 - 0.7 * show * w.a) + room * (bay > 1.5 ? 0.0 : mix(1.0, bay > 0.5 ? 0.5 : 1.0, far)) + uSheen * fres * glass * (1.0 - slab) * 0.5;
+    c = base * uAmb * (0.7 + 0.3 * n.y) * (1.0 - 0.7 * show * w.a) + room * (bay > 1.5 ? 0.0 : mix(1.0, bay > 0.5 ? 0.5 : 1.0, far)) + uSheen * uGlassR * fres * glass * (1.0 - slab) * 0.5;
     // The glass shows the sky; the slab edges catch the city's glow.
     c += uFogC * (0.6 + 2.5 * fres) * glass * step(bay, 0.5) * (1.0 - slab) * (1.0 - w.a * 0.5);
     c += uSlab * slab * 0.014 * step(bay, 1.5);
@@ -267,6 +268,66 @@ export function dressTower(t, U, keep, book, life) {
  * @param {ReturnType<import('./life.js').makeLife>} life
  * @param {{ seed?: number, city?: boolean, visit?: number, terrace?: boolean, main?: any }} [o] `main`: the hero: 'bay' (van-bay-shape.js) or a loaded model (van-build-tower.js).
  */
+/** The far city's tallest tower, in metres; Vancouver's tallest is about 200 m. */
+const CITY_CAP = 230;
+/**
+ * Shrinks each tall Megacity instance to Vancouver scale, keeping its foot in place.
+ * A soft cap keeps the skyline ragged, not flat.
+ * @param {Group} g
+ */
+function capCity(g) {
+  const M = new Matrix4(), P = new Vector3(), Q = new Quaternion(), S = new Vector3();
+  g.traverse(o => {
+    if (!(o instanceof InstancedMesh)) return;
+    o.geometry.boundingBox ?? o.geometry.computeBoundingBox();
+    const top = o.geometry.boundingBox.max.y;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, M);
+      M.decompose(P, Q, S);
+      const h = top * S.y, cap = CITY_CAP * (0.62 + 0.38 * ((Math.sin(P.x * 0.37 + P.z * 0.11) * 43758.5) % 1 + 1) % 1);
+      if (h < cap * 0.5) continue;
+      // tanh eases tall towers toward the cap; short ones barely change.
+      const f = cap * Math.tanh(h / cap) / h;
+      o.setMatrixAt(i, M.compose(P, Q, S.multiplyScalar(f)));
+    }
+    o.instanceMatrix.needsUpdate = true;
+  });
+}
+
+/**
+ * The city ground: near black, with a faint warm grid of streets far out.
+ * @param {Record<string, { value: any }>} U The scene's uniforms.
+ * @param {<T>(x: T) => T} keep
+ */
+const groundMat = (U, keep) => keep(new ShaderMaterial({
+  fog: false,
+  uniforms: { uFogC: U.uFogC, uAmb: U.uAmb, uHazeD: U.uHazeD, uHazeH: U.uHazeH },
+  vertexShader: /* glsl */`
+varying vec3 vW;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+  fragmentShader: pruneGLSL(/* glsl */`
+uniform vec3 uFogC, uAmb;
+uniform float uHazeD, uHazeH;
+varying vec3 vW;
+${SKY}
+void main() {
+  vec3 c = vec3(0.012, 0.013, 0.015) + uAmb * 0.08;
+  // Streets every 90 m; a line under a pixel fades, so it never shimmers.
+  vec2 q = vW.xz / 90.0, fw = fwidth(q);
+  vec2 g = 1.0 - smoothstep(vec2(0.0), fw * 3.0 + 0.04, 1.0 - abs(fract(q) - 0.5) * 2.0);
+  float street = max(g.x, g.y) * clamp(0.06 / max(fw.x, fw.y), 0.0, 1.0);
+  // The streets show only past the field, under the far city.
+  street *= smoothstep(400.0, 900.0, length(vW.xz - cameraPosition.xz));
+  c += vec3(1.0, 0.62, 0.3) * street * 0.05;
+  c = mix(c, uFogC, skHaze(cameraPosition, vW, uHazeD, uHazeH));
+  gl_FragColor = vec4(c, 1.0);
+}`),
+}));
+
 export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false, main = null } = {}) {
   const group = new Group(), r = rng(seed);
   /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true, small?: any, held?: boolean }[]} */
@@ -388,9 +449,14 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   group.add(lights);
 
   /* ---------- the ground and the far city ---------- */
-  const ground = new Mesh(keep(new PlaneGeometry(14000, 14000)), keep(new MeshStandardMaterial({ color: 0x0a0c0f, roughness: 0.95 })));
+  // The North Shore mountains face the opening view, past the far city.
+  const shore = makeNorthShore(U, keep, NEAR[0]);
+  group.add(shore.land, shore.lights);
+  // The ground runs south from the shore, so the inlet shows past it.
+  const reach = 7000, edge = shore.shoreZ - NEAR[0].z;
+  const ground = new Mesh(keep(new PlaneGeometry(14000, reach - edge)), groundMat(U, keep));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.z = NEAR[0].z;
+  ground.position.z = NEAR[0].z + (reach + edge) / 2;
   group.add(ground);
   let city = null;
   // The Megacity and its two turned copies, each with the box it fills.
@@ -403,6 +469,8 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     // Far blocks show points of light.
     city.u.uWinRows.value = 1;
     city.group.position.z = -500;
+    // Vancouver scale: each tower shrinks to under about 230 m.
+    capCity(city.group);
     group.add(city.group);
     copies.push({ node: city.group, box: null });
     // Two turned copies close the horizon behind the viewer.
@@ -440,7 +508,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   };
 
   return {
-    group, near, far, city, addNear, inView,
+    group, near, far, city, shore, addNear, inView,
     /** Light rooms (true) or full rooms (false), for every near tower. @param {boolean} on */
     set lite(on) { lite = on; near.forEach(glaze); },
     get lite() { return lite; },
