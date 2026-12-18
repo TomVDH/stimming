@@ -8,7 +8,7 @@ tags:
     - lane:claude
     - shelf:link
 created_at: 2026-11-17T22:40:05Z
-updated_at: 2026-12-18T21:42:34Z
+updated_at: 2026-12-18T22:32:17Z
 parent: stimming-vk1p
 ---
 
@@ -58,3 +58,10 @@ Plan and state: `docs/plans/zena-wash-look.md`. Commits on main from `3798dee9f`
 NEXT: Tom looks at `http://localhost:8000/drone/zd1000/wash/?dev` (add `&clean` for a clean wall) and sets the strengths above.
 Tests: `node --test tests/zena-wash.test.mjs` 41 pass. Full `npm test` has 3 failures outside Wash (devwires, leaf tree, query-flags doc); none touch these files.
 Left alone on purpose: `drone/zd1000/wash/bake-test.html`, `shared/stormsea.js`, and source-map comments in `shared/menu/controls.js` and `shared/slowtv.js`.
+
+
+Tom, 2026-12-18, end of day:
+- Live by link: https://tomvdh.github.io/stimming/drone/zd1000/wash/ (noindex, not in the menus).
+- Done: endless tower, Sonder rooms, street cube, glass look, point-and-paint controls, the cleaning fix (no scissor), the face easter egg in one pane.
+- Next, as tasks: stimming-iqy8 (pane glint and chime), stimming-rcph (first-run hint), stimming-udta (jet sound), stimming-4n1c (face life), stimming-8vfr (phone pass), stimming-pena (hidden picture).
+- Triage: stimming-j9ti (boxed map passes for phones).
