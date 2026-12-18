@@ -118,3 +118,25 @@ test('substeps cover a fast move', () => {
   assert.equal(substeps([0, 0], [1, 0], 0.005).length, 40);
   assert.equal(substeps([0.3, 0.3], [0.3, 0.3], 0.005).length, 1);
 });
+
+import { dragToWall } from '../drone/zd1000/wash/layout.js';
+
+test('dragToWall turns pointer pixels into wall metres', () => {
+  // fov 50, 8.5 m to the wall, 800 px tall: 100 px is about 0.991 m.
+  const [dx, dy] = dragToWall(100, -50, 50, 8.5, 800);
+  const m = 2 * Math.tan(25 * Math.PI / 180) * 8.5 / 800;
+  assert.ok(Math.abs(dx - 100 * m) < 1e-9);
+  // Screen y runs down; wall y runs up.
+  assert.ok(Math.abs(dy - 50 * m) < 1e-9);
+});
+
+import { easeAngle } from '../drone/zd1000/wash/fan.js';
+
+test('easeAngle turns the fan the short way, as a line', () => {
+  // 0.1 and PI - 0.1 are 0.2 apart as lines: the ease crosses 0, not PI / 2.
+  const a = easeAngle(0.1, Math.PI - 0.1, 0.5);
+  assert.ok(sameLine(a, 0), String(a));
+  assert.ok(a >= 0 && a < Math.PI);
+  assert.ok(sameLine(easeAngle(1, 1.4, 1), 1.4));
+  assert.equal(easeAngle(1, 1.4, 0), 1);
+});

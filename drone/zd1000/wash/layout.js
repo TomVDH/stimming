@@ -36,3 +36,12 @@ export function rayToWall(o, d) {
   const [u, v] = toUV(x, y);
   return { x, y, u, v, t };
 }
+
+/**
+ * Pointer pixels to wall metres, for a camera at a distance from the wall.
+ * @returns {[number, number]} screen y runs down; wall y runs up
+ */
+export function dragToWall(dxPx, dyPx, fovDeg, dist, heightPx) {
+  const m = 2 * Math.tan(fovDeg * Math.PI / 360) * dist / heightPx;
+  return [dxPx * m, -dyPx * m];
+}

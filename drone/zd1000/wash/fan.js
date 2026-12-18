@@ -35,3 +35,15 @@ export function substeps(a, b, step) {
   for (let i = 1; i <= n; i++) out.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
   return out;
 }
+
+/**
+ * Ease the fan's line angle toward a new one by k, 0 to 1.
+ * Lines repeat every PI, so the ease works on doubled angles.
+ */
+export function easeAngle(prev, next, k) {
+  const a = 2 * prev, b = 2 * next;
+  const x = Math.cos(a) + (Math.cos(b) - Math.cos(a)) * k, y = Math.sin(a) + (Math.sin(b) - Math.sin(a)) * k;
+  if (Math.hypot(x, y) < 1e-9) return prev;
+  const r = Math.atan2(y, x) / 2;
+  return ((r % Math.PI) + Math.PI) % Math.PI;
+}

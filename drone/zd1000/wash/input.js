@@ -12,11 +12,14 @@ const KEYS = { KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1],
  * @param {HTMLCanvasElement} canvas
  * @param {import('three').PerspectiveCamera} camera
  * @param {{ aim: (x: number, y: number) => void, nudge: (dx: number, dy: number) => void,
+ *   drag: (dxPx: number, dyPx: number) => void,
  *   dist: (dm: number) => void, wake: () => void }} on
  */
 export function createInput(canvas, camera, on) {
   const ptrs = new Map();
   const held = new Set();
+  // The last pointer centre: a drag moves by its change, not by re-aiming.
+  let last = null;
   let mode = null, pinch = 0, padSpray = false, padBtn = [false, false], padLive = false;
   const v = new Vector3();
 
@@ -48,8 +51,9 @@ export function createInput(canvas, camera, on) {
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size >= 2) { mode = 'move'; pinch = spread(); }
     else mode = e.button === 2 ? 'move' : 'spray';
-    const [x, y] = mid();
-    aimAt(x, y);
+    last = mid();
+    // The first press aims at the wall under the pointer.
+    if (ptrs.size === 1) aimAt(last[0], last[1]);
     on.wake();
   });
   canvas.addEventListener('pointermove', e => {
@@ -61,12 +65,15 @@ export function createInput(canvas, camera, on) {
       const s = spread();
       if (Math.abs(s - pinch) > 40) { on.dist(s > pinch ? -DIST_STEP : DIST_STEP); pinch = s; }
     }
-    const [x, y] = mid();
-    aimAt(x, y);
+    // The camera trails the drone: re-aiming each move made the target jump.
+    const m = mid();
+    if (last) on.drag(m[0] - last[0], m[1] - last[1]);
+    last = m;
     on.wake();
   });
   const up = e => {
     ptrs.delete(e.pointerId);
+    last = ptrs.size ? mid() : null;
     if (!ptrs.size) mode = null;
     on.wake();
   };
@@ -89,7 +96,7 @@ export function createInput(canvas, camera, on) {
   addEventListener('keyup', e => { held.delete(e.code); });
 
   function releaseAll() {
-    ptrs.clear(); held.clear();
+    ptrs.clear(); held.clear(); last = null;
     mode = null; padSpray = false;
   }
   addEventListener('blur', releaseAll);

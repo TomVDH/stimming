@@ -8,7 +8,8 @@ const CAP = 2.5;
 const DIST = { min: 1.2, max: 5, start: 2.5 };
 const KICK = { back: 0.12, omega: 6 };
 const BOB = { amp: 0.04, hz: 0.35 };
-const SHAKE = 0.01;
+// A small smooth vibration toward the wall while the jet runs.
+const SHAKE = { amp: 0.003, hz: 11 };
 const TILT = { k: 0.08, max: 0.2 };
 
 /**
@@ -38,7 +39,7 @@ export function createPilot({ still = false } = {}) {
     // The peak of an impulse on a damped spring is v0 / (omega * e).
     kick() { kv = KICK.back * KICK.omega * Math.E; },
     /**
-     * @returns {{ x: number, y: number, z: number, roll: number, pitch: number, speed: number }}
+     * @returns {{ x: number, y: number, z: number, roll: number, pitch: number, speed: number, vx: number, vy: number }}
      */
     step(dt, t, spraying) {
       spring('x', dt); spring('y', dt); spring('d', dt);
@@ -53,16 +54,14 @@ export function createPilot({ still = false } = {}) {
       let y = p.y, z = p.d + k;
       if (!still) {
         y += BOB.amp * Math.sin(2 * Math.PI * BOB.hz * t);
-        if (spraying) {
-          y += SHAKE * Math.sin(t * 71.3) * Math.sin(t * 13.1);
-          z += SHAKE * Math.sin(t * 53.7 + 1.3);
-        }
+        if (spraying) z += SHAKE.amp * Math.sin(2 * Math.PI * SHAKE.hz * t);
       }
       return {
         x: p.x, y, z,
         roll: clamp(-v.x * TILT.k, -TILT.max, TILT.max),
         pitch: clamp(v.y * TILT.k, -TILT.max, TILT.max),
-        speed: Math.hypot(v.x, v.y)
+        speed: Math.hypot(v.x, v.y),
+        vx: v.x, vy: v.y
       };
     }
   };

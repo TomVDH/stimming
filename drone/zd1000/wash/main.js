@@ -10,8 +10,8 @@ import { intro as playIntro } from '../../../shared/intro.js';
 import { SKY, skyAt } from '../../../shared/sky.js';
 import { airframe } from '../../airframe.js';
 import { createRotorSound } from '../../sound.js';
-import { WALL, toUV, rayToWall } from './layout.js';
-import { footprint, fanAngle, substeps } from './fan.js';
+import { WALL, rayToWall, dragToWall } from './layout.js';
+import { footprint, fanAngle, easeAngle, substeps } from './fan.js';
 import { createInput } from './input.js';
 import { createPilot } from './pilot.js';
 import { createFacade } from './facade.js';
@@ -199,7 +199,8 @@ function spray(dt, on) {
   if (!hit) { lastUV = null; return; }
   const fp = footprint(hit.t), uv = [hit.u, hit.v];
   const from = lastUV || uv;
-  angle = fanAngle(angle, uv[0] - from[0], uv[1] - from[1]);
+  // The fan follows the drone's smooth velocity, not the hit's wobble.
+  if (pose.speed > 0.05) angle = easeAngle(angle, fanAngle(angle, pose.vx, pose.vy), 1 - Math.exp(-10 * dt));
   grime.stamp(substeps(from, uv, fp.sig / WALL.w), angle, fp, dt);
   lastUV = uv;
   // The fan: narrow at the nozzle, half wide each way at the wall.
@@ -220,6 +221,10 @@ const input = createInput(canvas, camera, {
   // The jet lands under the pointer: the drone sits a little above it.
   aim: (x, y) => pilot.aim(x, y - NOZZLE.dy),
   nudge: (dx, dy) => pilot.nudge(dx, dy),
+  drag: (dx, dy) => {
+    const [mx, my] = dragToWall(dx, dy, camera.fov, camera.position.z, canvas.clientHeight || 1);
+    pilot.nudge(mx, my);
+  },
   dist: dm => pilot.setDist(pilot.dist + dm),
   wake: () => wake()
 });
