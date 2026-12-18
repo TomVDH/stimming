@@ -14,6 +14,7 @@ import { pruneGLSL } from '../shared/glsl-prune.js';
 import { makeBuildTower } from './van-build-tower.js';
 import { bayShape } from './van-bay-shape.js';
 import { makeMegacity } from '../shared/megacity/city.js';
+import { makeNorthShore } from './northshore.js';
 
 /** The near towers' places. The first is the hero; turn is the most each one turns. */
 export const NEAR = [
@@ -359,6 +360,9 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   ground.rotation.x = -Math.PI / 2;
   ground.position.z = NEAR[0].z;
   group.add(ground);
+  // The North Shore mountains face the opening view, past the far city.
+  const shore = makeNorthShore(U, keep, NEAR[0]);
+  group.add(shore.land, shore.lights);
   let city = null;
   // The Megacity and its two turned copies, each with the box it fills.
   const copies = [];
@@ -407,7 +411,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   };
 
   return {
-    group, near, far, city, addNear, inView,
+    group, near, far, city, shore, addNear, inView,
     /** Light rooms (true) or full rooms (false), for every near tower. @param {boolean} on */
     set lite(on) { lite = on; near.forEach(glaze); },
     get lite() { return lite; },
