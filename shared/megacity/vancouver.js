@@ -1595,6 +1595,23 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
     };
     // Concrete strips run the whole height, in front of the slab edges.
     for (const f of st.faces) for (const [a, b] of f.fins ?? []) faceBox(walls, f, a, b, y0 - (si ? 0.12 : 0), y0 + st.floors * FLOOR_H + 0.5, 0.02, 0.46);
+    // A punched wall: flush concrete over the slab edges, one window hole a bay.
+    for (const f of st.faces) if (f.punched) {
+      const top = y0 + st.floors * FLOOR_H + 0.5, half = Math.min(0.72, f.pitch / 2 - 0.28);
+      f.cols.forEach((c, ci) => {
+        const mid = (ci + 0.5) * f.pitch;
+        faceBox(walls, f, ci * f.pitch - 0.02, mid - half, y0 - (si ? 0.12 : 0), top, 0.02, 0.44);
+        faceBox(walls, f, mid + half, (ci + 1) * f.pitch + 0.02, y0 - (si ? 0.12 : 0), top, 0.02, 0.44);
+        // The concrete between two windows, one above the other.
+        for (let fl = 0; fl <= st.floors; fl++) faceBox(walls, f, mid - half, mid + half, fl ? y0 + fl * FLOOR_H - 0.3 : y0 - (si ? 0.12 : 0), fl === st.floors ? top : y0 + fl * FLOOR_H + 0.72, 0.02, 0.44);
+        // The window's frame: a side light and a low transom.
+        for (let fl = 0; fl < st.floors; fl++) {
+          const b = y0 + fl * FLOOR_H + 0.72, h = y0 + (fl + 1) * FLOOR_H - 0.3;
+          faceBox(mull, f, mid - half + half * 0.62, mid - half + half * 0.62 + 0.05, b, h, 0.02, 0.2);
+          faceBox(mull, f, mid - half, mid + half, b + 0.5, b + 0.55, 0.02, 0.2);
+        }
+      });
+    }
     for (let fl = 0; fl <= st.floors; fl++) {
       // The stack above starts on this one's last slab.
       if (!fl && si) continue;

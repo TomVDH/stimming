@@ -176,16 +176,16 @@ function band({ high, floors, tall = false }, f0, front) {
     // The south sweep stays all glass. Each is [from, to] along the wall.
     const fins = [], glassy = w.turn === 0 && w.a[1] > 6.5, sharp = (p, q) => (p.turn + 1) % 4 === q.turn;
     if (!glassy && width > 1.6) {
-      if (before.turn === w.turn && before.room !== w.room && before.room >= 0 && w.room >= 0) { const half = Math.min(suiteOf(before) !== suiteOf(w) ? 1.3 : 0.7, width * 0.3); fins.push([-half, half]); }
+      if (before.turn === w.turn && before.room !== w.room && before.room >= 0 && w.room >= 0) { const half = Math.min(1.3, width * 0.3); if (suiteOf(before) !== suiteOf(w)) fins.push([-half, half]); }
       // A corner between two homes takes more concrete.
       const part = (p, q) => p.room >= 0 && q.room >= 0 && suiteOf(p) !== suiteOf(q);
       if (sharp(before, w) && Math.hypot(before.b[0] - before.a[0], before.b[1] - before.a[1]) > 1.6) fins.push([-0.4, part(before, w) ? 1.1 : 0.5]);
       if (sharp(w, after) && Math.hypot(after.b[0] - after.a[0], after.b[1] - after.a[1]) > 1.6) fins.push([width - (part(w, after) ? 1.1 : 0.5), width + 0.4]);
     }
-    // One bedroom block has windows set in concrete, as on one corner of the borrowed tower.
-    const punched = w.room >= 0 && rooms[w.room].name === 'BED' && rooms[w.room].suite.name === 'A' && w.turn !== 0;
-    if (punched) for (let k = 0; k <= n; k++) fins.push([k * pitch - 0.42, k * pitch + 0.42]);
-    return { rotY: w.turn === 3 ? -Math.PI / 2 : w.turn * Math.PI / 2, a: w.a, width, pitch, piers, fins, tall: tall && kind === 'glass', room: w.room, turn: w.turn, cols: Array.from({ length: n }, (_, c) => ({ at: (c + 0.5) * pitch, w: pitch - 0.28, door: false, kind })) };
+    // Bedroom walls are flush concrete with one window hole a bay, as on the borrowed tower.
+    const punched = w.room >= 0 && rooms[w.room].name === 'BED' && !glassy && width > 1.2;
+    if (punched) fins.length = 0;
+    return { rotY: w.turn === 3 ? -Math.PI / 2 : w.turn * Math.PI / 2, a: w.a, width, pitch, piers, fins, punched, tall: tall && kind === 'glass', room: w.room, turn: w.turn, cols: Array.from({ length: n }, (_, c) => ({ at: (c + 0.5) * pitch, w: pitch - 0.28, door: false, kind })) };
   });
   // Two living room walls that meet at an outer corner share one round of glass.
   const living = i => rooms[walls[i].room]?.name === 'LIV', next = i => (i + 1) % walls.length;
