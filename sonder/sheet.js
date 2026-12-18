@@ -8,6 +8,8 @@ import {
 import { ROOM_FS, makeRoomBook, roomUniforms, setClock } from '../shared/megacity/near/rooms.js';
 import { SETS, SET_MAX } from '../shared/megacity/near/sets.js';
 import { packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
+import { MAX_LEAVES } from '../shared/megacity/near/props.js';
+import { MAX_PARTS } from '../shared/megacity/near/turned.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { rng } from '../shared/megacity/models.js';
 import { makeTv } from './tv.js';
@@ -169,7 +171,7 @@ let roomMat = null, roomsReady = false;
 const roomScene = new Scene();
 try {
   roomMat = new ShaderMaterial({
-    uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(30), uRmLS: F(6), ...R },
+    uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(40), uRmLS: F(6), uRmLP: F(MAX_LEAVES), uRmLT: F(MAX_PARTS), ...R },
     vertexShader: 'varying vec2 vAt; varying vec3 vRoomP, vRoomV; varying vec2 vRoomA; void main() { vAt = position.xy; vRoomP = vRoomV = vec3(0.0); vRoomA = vec2(1.0, 0.0); gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `${patchRoom(ROOM_FS)}
 varying vec2 vAt;
@@ -231,6 +233,8 @@ function roomPlace(it) {
   const p = { W, D, H, side, span: side ? 3.2 : W - 0.24, use: it.use ?? 1, set: [0, 0, 0, -1], tv: [0, 0, 0, 0], door: [0, 0, 0, 0], at: new Vector3(cx, 1.2, zc), r: 1.4, yaw: 0, swing: 0.95, el: 14 };
   if (it.row !== undefined) {
     const at = it.at === 'wall' ? [x0, 0, zc] : [cx, 0, it.at === 'back' ? 0 : zc];
+    // A piece that stands clear of its slot's middle steps off the wall.
+    if (it.at === 'wall') at[0] += 0.02 - Math.min(0.02, ...SETS[it.row].map(b => b[0]));
     if (side) at[0] = it.at === 'left' ? x0 : x1;
     // The bookcase hangs off its side wall.
     if (it.row === 85) at[0] = cx - 0.7;
@@ -256,15 +260,15 @@ function roomPlace(it) {
     if (shop) p.swing = 0.5;
   } else if (it.disco) { p.at.set(cx, 1.5, zc); p.r = 2; p.swing = 0; } else if (it.odd) { p.at.set(cx, 0.85, z0 + 0.35); p.r = 1.15; } else if (it.who !== undefined) { p.at.set(cx, 1, it.who === 35 ? z0 + 0.4 : it.who === 33 || it.who === 34 ? -1.4 : -0.95); p.r = it.who > 19 && it.who < 24 ? 0.7 : 1.2; p.at.y = it.who > 19 && it.who < 24 ? 0.35 : 1; p.el = 6; p.swing = 0.7; } else if (it.sill) {
     const star = it.sill[0] === 2;
-    p.at.set((1 + (star ? 0.72 : 0.29)) * 1.5, star ? H - 0.45 : 0.55, -0.2);
-    p.r = star ? 0.5 : 0.62;
+    p.at.set((1 + (star ? 0.72 : 0.29)) * 1.5, star ? H - 0.45 : it.sill[0] === 1 ? 0.78 : 0.6, -0.2);
+    p.r = star ? 0.5 : it.sill[0] === 1 ? 0.62 : 0.42;
     p.el = 5;
   } else if (it.fix !== undefined) {
     const f = it.fix, drop = [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f];
     if (f < 7) { p.at.set(cx, H - drop * (f < 4 ? 0.62 : f < 6 ? 0.8 : 0.85), -(D - 0.12) * 0.62); p.r = f < 2 ? 0.5 : f < 6 ? 0.6 : 0.4; p.el = -4; p.swing = 0; } else if (f === 7) { p.at.set(cx - (x1 - x0) / 4, H - 0.02, -(D - 0.12) / 2); p.r = 0.32; p.el = -32; } else if (f === 10) { p.at.set(cx, H - 0.6, z0 + 0.2); p.r = 1.75; p.el = -5; p.swing = 0.6; } else if (f === 11) { p.set = [cx, 0, 0, 79]; p.at.set(cx, 1.15, z0 + 0.3); p.r = 1.75; p.el = 4; p.swing = 0.6; } else if (f === 8) { p.at.set(cx, H - 0.5, -(D - 0.12) * 0.35); p.r = 1.35; p.el = -7; } else if (f === 9) { p.at.set(cx, H - 0.06, -(D - 0.12) / 2); p.r = 0.5; p.el = -12; } else if (f === 15) { p.set = [x0, 0, zc, 87]; p.at.set(0.6, 0.95, zc - 0.55); p.r = 0.42; p.el = 10; p.yaw = 0.95; p.swing = 0.5; } else if (f === 14) { p.at.set(cx, 0.62, -(D - 0.12) * 0.8); p.r = 0.72; p.el = 10; p.swing = 0; } else if (f === 12) { p.at.set(cx + (cx - 0.12) * 0.3 + 0.42, 1.08, -(D - 0.12) * 0.55); p.r = 1.3; p.swing = 0; } else if (f < 16 && f > 12) { p.at.set(cx, 0.8, -(D - 0.12) * (f === 13 ? 0.75 : f === 14 ? 0.8 : 0.45)); p.r = 1.05; p.swing = 0; } else if (f === 16) { p.at.set(cx, H - 0.4, z0); p.r = 0.95; p.el = -3; } else { p.at.set(cx, f === 18 ? 1.45 : 1.3, z0 + 0.2); p.r = f === 18 ? 0.55 : 1.15; p.el = f === 18 ? 0 : -2; }
   } else if (it.art) {
-    if (it.art[3] < 0.95 || it.id === 'ceiling 4') { p.at.set(cx, H - 0.2, zc); p.r = 2.2; p.el = -35; } else if (it.art[0] < 0) { p.at.set(cx, 1.3, z0); p.r = 1.7; } else { p.at.set(cx, it.id === 'hang 1' ? 1.75 : 1.55, z0); p.r = it.art[0] > 0.9 ? 0.5 : it.art[0] > 0.66 ? 0.56 : 0.9; p.el = 4; p.swing = 0.7; }
-  } else if (it.door) { p.door = [cx - 0.45, cx + 0.45, it.door[0], it.door[1]]; p.at.set(cx, 1.2, z0); p.r = 1.35; p.el = 2; p.swing = 0.6; }
+    if (it.id.startsWith('ceiling')) { p.at.set(cx, H - 0.2, zc); p.r = 2.2; p.el = -35; } else if (it.art[0] < 0) { p.at.set(cx, 1.3, z0); p.r = 1.7; } else { p.at.set(cx, it.id === 'hang 1' ? 1.75 : 1.55, z0); p.r = it.art[0] > 0.9 ? 0.5 : it.art[0] > 0.66 ? 0.56 : 0.9; p.el = 4; p.swing = 0.7; }
+  } else if (it.door) { p.door = [cx - (it.wide ? 0.7 : 0.45), cx + (it.wide ? 0.7 : 0.45), it.door[0], it.door[1]]; p.at.set(cx, 1.2, z0); p.r = 1.35; p.el = 2; p.swing = 0.6; }
   return p;
 }
 
@@ -337,9 +341,10 @@ function draw(c) {
   R.uRoom.value.set(p.W, p.D, p.H, p.use);
   setRecord(it, p);
   R.uArt.value.set(it.art?.[1] ?? 0, it.art?.[2] ?? 0.9, it.art?.[3] ?? 0.95, it.art?.[4] ?? 0.05);
-  R.uPick.value.set(it.paint ?? 3, it.pattern ?? 0.1, it.door?.[2] ?? 0, it.sill?.[1] ?? 0);
+  R.uPick.value.set(it.paint ?? 3, it.pattern ?? 0.1, it.door?.[2] ?? 0, it.sill?.[1] ?? it.style ?? 0);
   // Neutral light shows the colours; lamps and figures keep a warm room.
   R.uKind.value = it.fix !== undefined || it.who !== undefined ? 1 : 2;
+  R.uSeed.value = it.kind === undefined ? 12 : it.seed ?? 12;
   R.uPxM.value = Math.max(dist * TAN / px, 0.0008);
   renderer.render(roomScene, camera);
   return copy(c, px);

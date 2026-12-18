@@ -365,7 +365,7 @@ vec3 rmHang(vec2 p, vec3 d, float art, float seed, vec3 wall) {
   float small = min(h.x, h.y);
   bool slim = small < 0.18;
   // A small or long picture takes no rails and no rod.
-  float fk = rmHash(vec2(seed, 12.8)), fr = floor(fk * (row || grid ? 6.0 : slim ? 8.0 : 10.0));
+  float fk = rmPick(seed, 12.8), fr = floor(fk * (row || grid ? 6.0 : slim ? 8.0 : 10.0));
   float deep = fr < 1.5 ? 0.022 : fr < 2.5 ? 0.045 : fr < 4.5 ? 0.03 : fr < 5.5 ? 0.002 : fr < 6.5 ? 0.038 : fr < 7.5 ? 0.05 : 0.012;
   // The front stands off the wall: the ray meets it before the wall.
   vec2 v = d.xy * deep / max(-d.z, 0.05) + 1e-5, f = p - v, ai = vec2(0.0);
@@ -374,7 +374,7 @@ vec3 rmHang(vec2 p, vec3 d, float art, float seed, vec3 wall) {
   vec2 at = ai * (row ? 0.5 : 0.4);
   f -= at;
   p -= at;
-  float pk = fract(rmKey(12.4) + ai.x * 0.31 + ai.y * 0.17), ah = rmHash(ai + vec2(seed, 12.0));
+  float pk = fract(rmKey(12.4) + ai.x * 0.31 + ai.y * 0.17), ah = rmPick(seed + ai.x * 0.37 + ai.y * 0.23, 12.0);
   // Cloth hangs on the rod; a strip takes pictures that crop well.
   float i = floor(pk * ${ART_N}.0);
   if (fr > 8.5) i = floor(pk * 4.0);

@@ -25,46 +25,79 @@
  * @property {number} [lamp] The balcony wall lamp.
  * @property {'terrace' | 'service'} [roof]
  * @property {number} [seed]
+ * @property {number} [kind] Which shape of a turned piece the seed picks.
  * @property {number} [draw] A balcony piece's first or second random number must be below (positive) or above (negative) this.
  * @property {number} [nth] Which random number `draw` tests, from 0.
  */
 
 import { PICTURES, FRAMES } from '../shared/megacity/near/art.js';
+import { KINDS, turned } from '../shared/megacity/near/turned.js';
+import { EGGS } from '../shared/megacity/near/sets.js';
+import { CEILINGS, DOORS, FEATURES, PAINTS, PAPERS } from '../shared/megacity/near/surfaces.js';
 
-const BOX = 'Boxes and balls', CARD = 'Flat card', TURN = 'Card that turns to the eye', PAINT = 'Painted on the surface', RELIEF = 'Stands off the wall', MESH = 'Real 3D';
+const BOX = 'Boxes and balls', CARD = 'Flat card', TURN = 'Card that turns to the eye', PAINT = 'Painted on the surface', RELIEF = 'Stands off the wall', TRACED = 'True 3D shape', MESH = 'Real 3D';
 /** @param {string} how @param {[number, string, any?][]} list */
-const sets = (how, list) => list.map(([row, name, o = {}]) => ({ id: `set ${row}`, name, how, row, ...o }));
+const sets = (how, list) => list.map(([row, name, o = {}]) => ({ id: `set ${row}${o.kind ? ` ${o.seed}` : ''}`, name, how, row, ...o }));
+
+/** The room number that picks one kind of a turned shape, as `rmPick` does. @param {string} name @param {number} kind */
+const seedFor = (name, kind) => {
+  const salt = 30 + turned(name === 'cup' ? 'teapot' : name);
+  for (let s = 3 + kind * 2; ; s++) { const v = (s * 1.3717 + salt * 0.618034) % 1 * KINDS; if (Math.floor(v) === kind && v % 1 > 0.05 && v % 1 < 0.95) return s; }
+};
+/** Every turned shape in all its kinds: the set's row, the shape, its kinds. @type {[number, string, string[]][]} */
+const SHAPES = [
+  [17, 'table lamp', ['Gourd lamp', 'Ribbed urn lamp', 'Brass stick lamp', 'Stacked stone lamp']],
+  [18, 'bottle', ['Red wine', 'Burgundy', 'Champagne', 'Decanter and tumblers']],
+  [19, 'candle', ['Brass candlesticks', 'Iron candlesticks', 'Pillar candles', 'Candles in jars']],
+  [22, 'fruit bowl', ['Mixed fruit', 'Lemons in wood', 'Apples on a foot', 'Bananas and oranges']],
+  [97, 'teapot', ['Round teapot', 'Tall enamel pot', 'Cast iron pot', 'Clay pot']],
+  [98, 'flowers', ['Peonies', 'Tulips', 'Yellow buttons', 'Dried grass']],
+  [5, 'stool', ['Three-legged stool', 'Steel stool', 'Ceramic stool', 'Turned block']],
+  [10, 'floor lamp', ['Brass floor lamp', 'Tripod lamp', 'Turned post lamp', 'Paper column']],
+  [90, 'side table', ['Pedestal table', 'Steel tray table', 'Clay table', 'Four-legged table']],
+  [99, 'floor vase', ['Pampas grass', 'Long stems', 'Tall peonies', 'Two-tone jar']],
+];
 
 /** @type {{ key: string, name: string, items: Item[] }[]} */
 export const GROUPS = [
   { key: 'main', name: 'Main furniture', items: sets(BOX, [
-    [75, 'Sofa', { at: 'wall' }], [84, 'Armchair', { at: 'wall' }], [76, 'Low table'], [77, 'TV unit', { at: 'wall' }],
+    // The room's number picks cloth, wood, bedding and fronts; a second and third cell show other numbers.
+    [75, 'Sofa', { at: 'wall' }], [75, 'Sofa, other cloth', { at: 'wall', kind: 1, seed: 31 }], [106, 'Low sofa', { at: 'wall' }], [106, 'Low sofa, other cloth', { at: 'wall', kind: 1, seed: 47 }],
+    [107, 'High-armed sofa', { at: 'wall' }], [107, 'High-armed sofa, other cloth', { at: 'wall', kind: 1, seed: 58 }],
+    [84, 'Armchair', { at: 'wall' }], [84, 'Armchair, other cloth', { at: 'wall', kind: 1, seed: 47 }], [108, 'Armchair in a wood frame', { at: 'wall' }], [108, 'Armchair in a wood frame, other cloth', { at: 'wall', kind: 1, seed: 31 }],
+    [76, 'Low table'], [110, 'Round low tables'], [110, 'Round low tables, other kind', { kind: 1, seed: 31 }], [77, 'TV unit', { at: 'wall' }], [77, 'TV unit, other fronts', { at: 'wall', kind: 1, seed: 47 }],
     [78, 'TV and sofa, narrow room', { at: 'back', note: 'No room asks for this set' }],
-    [83, 'Bed and bedside lamp', { at: 'wall' }], [86, 'Dining table and four chairs'], [85, 'Bookcase', { at: 'back' }],
-    [87, 'Study desk', { at: 'wall' }], [88, 'Computer desk', { at: 'wall' }],
-    [79, 'Kitchen wall, wood', { at: 'back' }], [80, 'Kitchen wall, white', { at: 'back' }],
-    [81, 'Kitchen island, wood', { at: 'back' }], [82, 'Kitchen island, white', { at: 'back' }],
-    [93, 'Kitchen, left wall, wood', { at: 'left' }], [94, 'Kitchen, left wall, white', { at: 'left' }], [95, 'Kitchen, right wall, wood', { at: 'right' }], [96, 'Kitchen, right wall, white', { at: 'right' }],
+    [83, 'Bed and bedside lamp', { at: 'wall' }], [83, 'Bed, other bedding', { at: 'wall', kind: 1, seed: 31 }], [83, 'Bed, third bedding', { at: 'wall', kind: 1, seed: 58 }],
+    [109, 'Platform bed', { at: 'wall' }], [109, 'Platform bed, other bedding', { at: 'wall', kind: 1, seed: 47 }],
+    [86, 'Dining table and four chairs'], [86, 'Dining table, other chairs', { kind: 1, seed: 31 }], [111, 'Round dining table'], [111, 'Round dining table, other kind', { kind: 1, seed: 47 }],
+    [85, 'Bookcase', { at: 'back' }], [85, 'Bookcase, other shelves', { at: 'back', kind: 1, seed: 31 }],
+    [87, 'Study desk', { at: 'wall' }], [87, 'Study desk, other wood', { at: 'wall', kind: 1, seed: 47 }], [88, 'Computer desk', { at: 'wall' }],
+    [79, 'Kitchen: wall units', { at: 'back' }], [80, 'Kitchen: open shelves and a hood', { at: 'back' }], [100, 'Kitchen: tall pantry', { at: 'back' }], [101, 'Kitchen: units and shelves', { at: 'back' }],
+    [81, 'Kitchen island', { at: 'back' }], [82, 'Table island', { at: 'back' }],
+    [93, 'Left wall: wall units', { at: 'left' }], [94, 'Left wall: open shelves', { at: 'left' }], [102, 'Left wall: tall pantry', { at: 'left' }], [103, 'Left wall: units and shelves', { at: 'left' }],
+    [95, 'Right wall: wall units', { at: 'right' }], [96, 'Right wall: open shelves', { at: 'right' }], [104, 'Right wall: tall pantry', { at: 'right' }], [105, 'Right wall: units and shelves', { at: 'right' }],
   ]) },
   { key: 'small', name: 'Corners, bedside and table tops', items: sets(BOX, [
-    [0, 'Small potted plant', { note: 'Window corner' }], [1, 'Potted plant', { note: 'Window corner' }], [2, 'Tall potted plant', { note: 'Window corner' }],
-    [3, 'Cat tree', { note: 'Window corner' }], [4, 'Pouf', { note: 'Window corner' }], [5, 'Stool with books', { note: 'Window corner' }],
+    [0, 'Snake plant', { how: TRACED, note: 'Window corner' }], [1, 'Monstera', { how: TRACED, note: 'Window corner' }], [2, 'Fiddle leaf fig', { how: TRACED, note: 'Window corner' }],
+    [3, 'Cat tree', { note: 'Window corner' }], [4, 'Pouf', { note: 'Window corner' }], [5, 'Stool with books', { how: TRACED, note: 'Window corner' }],
     [6, 'Bar on a stand', { note: 'Window corner' }], [7, 'Red suitcase', { note: 'Window corner' }],
-    [8, 'Tall potted plant', { note: 'Back corner. The same model as set 2' }], [9, 'Tall potted plant', { note: 'Back corner. The same model as set 2' }],
-    [10, 'Floor lamp', { note: 'Back corner' }], [11, 'Guitar', { note: 'Back corner' }], [12, 'Cardboard boxes', { note: 'Back corner' }],
+    [8, 'Areca palm', { how: TRACED, note: 'Back corner' }], [9, 'Bird of paradise', { how: TRACED, note: 'Back corner' }],
+    [10, 'Floor lamp', { how: TRACED, note: 'Back corner' }], [11, 'Guitar', { note: 'Back corner' }], [12, 'Cardboard boxes', { note: 'Back corner' }],
     [13, 'Speaker', { note: 'Back corner' }], [14, 'Coat stand', { note: 'Back corner' }], [15, 'Tall book tower', { note: 'Back corner' }],
-    [16, 'Laptop', { note: 'Table top' }], [17, 'Red table lamp', { note: 'Table top' }], [18, 'Bottle and two glasses', { note: 'Table top' }],
-    [19, 'Three candles', { note: 'Table top' }], [20, 'Pizza box', { note: 'Table top' }], [21, 'Books', { note: 'Table top' }],
-    [22, 'Yellow ball', { note: 'Table top' }], [23, 'Console and controllers', { note: 'Table top' }],
-    [24, 'Dresser and mirror', { note: 'Bedside' }], [25, 'Dresser and mirror', { note: 'Bedside. The same model as set 24' }],
-    [26, 'Cot', { note: 'Bedside' }], [27, 'Record player', { note: 'Bedside' }], [28, 'Red trunk', { note: 'Bedside' }],
-    [29, 'Desk with a screen', { note: 'Bedside' }], [30, 'Low bookcase', { note: 'Bedside' }], [31, 'Plant shelf', { note: 'Bedside' }],
-    [90, 'Lava lamp on a side table', { note: 'Either corner' }],
+    [16, 'Laptop', { note: 'Table top' }], [17, 'Table lamp', { how: TRACED, note: 'Table top' }], [18, 'Bottle and two glasses', { how: TRACED, note: 'Table top' }],
+    [19, 'Three candles', { how: TRACED, note: 'Table top' }], [20, 'Pizza box', { note: 'Table top' }], [21, 'Books', { note: 'Table top' }],
+    [22, 'Fruit bowl', { how: TRACED, note: 'Table top' }], [97, 'Teapot and two cups', { how: TRACED, note: 'Table top' }], [98, 'Flowers in a vase', { how: TRACED, note: 'Table top' }], [23, 'Console and controllers', { note: 'Table top' }],
+    [24, 'Low dresser, round mirror', { how: TRACED, at: 'wall', note: 'Bedside' }], [25, 'Tall chest, arched mirror', { how: TRACED, at: 'wall', note: 'Bedside' }],
+    [26, 'Cot', { at: 'wall', note: 'Bedside' }], [27, 'Record player', { at: 'wall', note: 'Bedside' }], [28, 'Red trunk', { at: 'wall', note: 'Bedside' }],
+    [29, 'Desk with a screen', { at: 'wall', note: 'Bedside' }], [30, 'Low bookcase', { at: 'wall', note: 'Bedside' }], [31, 'Plant shelf', { at: 'wall', note: 'Bedside' }],
+    [90, 'Lava lamp on a side table', { how: TRACED, note: 'Either corner' }], [99, 'Floor vase', { how: TRACED, note: 'Either corner' }],
   ]) },
+  { key: 'kitchens', name: 'Kitchens, other rooms', items: Array.from({ length: 16 }, (_, i) => ({ id: `kitchen ${i}`, name: `Room ${21 + i * 7}`, how: PAINT, row: [79, 80, 100, 101, 81, 82, 93, 104][i % 8], at: /** @type {'back' | 'left' | 'right'} */ (i % 8 === 6 ? 'left' : i % 8 === 7 ? 'right' : 'back'), kind: i, seed: 21 + i * 7 })) },
+  { key: 'turned', name: 'Turned shapes, every kind', items: SHAPES.flatMap(([row, shape, names]) => names.map((name, kind) => ({ id: `${shape} ${kind}`, name, how: TRACED, row, kind, seed: seedFor(shape, kind) }))) },
   { key: 'rare', name: 'Rare finds', items: [...sets(BOX, [
     [32, 'Grand piano'], [33, 'Telescope'], [34, 'Aquarium'], [35, 'Suit of armour'], [36, 'Giant teddy bear'], [37, 'Arcade cabinet'], [38, 'Pinball machine'],
     [39, 'Drum kit'], [40, 'Concert harp'], [41, 'Bonsai on a plinth'], [42, 'Totem'], [43, 'Gold bars'], [44, 'Cardboard cut-out'], [45, 'Giant rubber duck'],
-    [46, 'Neon flamingo', { at: 'back' }], [47, 'Tall lava lamp'], [48, 'Popcorn machine'], [49, 'Jukebox'], [50, 'Hot tub'], [51, 'Pool table'],
+    [46, 'Neon flamingo', { at: 'back' }], [47, 'Lava lamp, 1.5 m tall', { note: 'The Lava lamp toy' }], [47, 'Lava lamp, other kind', { kind: 1, seed: 31, note: 'The Lava lamp toy' }], [EGGS.plasma, 'Plasma globe, 1 m across', { note: 'The Plasma globe toy' }], [EGGS.cauldron, 'Soup pot over coals', { note: 'The Soupe Nocturne toy' }], [EGGS.snow, 'Snow globe, 1 m tall', { note: 'The Snow globe toy' }], [EGGS.beer, 'Glass of beer, 1.1 m tall', { note: 'The Beer pour toy' }], [EGGS.jellyfish, 'Jellyfish tank', { note: 'The Jellyfish tank toy' }], [EGGS.bowl, 'Singing bowl, 85 cm across', { note: 'The Singing bowl toy' }], [EGGS.doner, 'Döner spit, chicken', { note: 'The Döner toy' }], [EGGS.doner, 'Döner spit, beef', { kind: 1, seed: 14, note: 'The Döner toy' }], [EGGS.doner, 'Döner spit, half carved', { kind: 1, seed: 31, note: 'The Döner toy' }], [48, 'Popcorn machine'], [49, 'Jukebox'], [50, 'Hot tub'], [51, 'Pool table'],
     [52, 'Ping-pong table'], [53, 'Rowing machine'], [54, 'Canoe on ropes', { at: 'back' }], [55, 'Motorbike'], [56, 'Stuffed giraffe'], [57, 'Robot'],
     [58, 'Pyramid of cans'], [59, 'Ball pit'], [60, 'Easel'], [61, 'Giant globe'], [62, 'Crystal cluster'], [63, 'Server racks'], [64, 'Ginger cat on a cushion'],
     [89, 'Unicorn in diamond'], [91, 'Wall of monitors', { at: 'wall' }], [92, 'Dust sheets'],
@@ -77,11 +110,17 @@ export const GROUPS = [
   { key: 'art', name: 'Frames, walls and doorways', items: [
     ...FRAMES.map((name, i) => ({ id: `frame ${i}`, name: `Frame: ${name.toLowerCase()}`, how: RELIEF, art: [0.895, [5, 19, 18, 24, 26, 23, 4, 27, 25, 0][i], 0.9, 0.95, (i + 0.5) / 10] })),
     ...[[0.1, 'Three in a row'], [0.3, 'Grid of six'], [0.4, 'Large canvas'], [0.5, 'Tall picture'], [0.6, 'Wide picture'], [0.7, 'Single picture'], [0.95, 'Round mirror']].map(([a, name], i) => ({ id: `hang ${i}`, name: String(name), how: RELIEF, art: [Number(a), [16, 20, 6, 14, 13, 18, 0][i], 0.9, 0.95, [0.1, 0.4, 0.75, 0.05, 0.45, 0.25, 0][i]], note: 'Way to hang' })),
-    ...['Colour', 'Wood slats', 'Brick', 'Tile'].map((name, i) => ({ id: `wall ${i}`, name: `Feature wall: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, (i + 0.5) / 24, 0.95], pattern: 0.1 })),
-    ...['stripes', 'dots', 'diamonds', 'check'].map((name, i) => ({ id: `paper ${i}`, name: `Wallpaper: ${name}`, how: PAINT, art: [-1, 0, 4.5 / 24, 0.95], pattern: (i + 0.15) / 4 })),
-    { id: 'wall 5', name: 'Feature wall: panelling', how: PAINT, art: [-1, 0, 5.5 / 24, 0.95] },
-    ...['Sand', 'Sage', 'Grey blue', 'Off-white', 'Clay'].map((name, i) => ({ id: `paint ${i}`, name: `Paint: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, 0.9, 0.95], paint: i })),
-    ...[[0.1, 'Cornice'], [0.4, 'Beams'], [0.6, 'Board-marked concrete'], [0.75, 'Ceiling rose'], [0.95, 'Plain']].map(([c, name], i) => ({ id: `ceiling ${i}`, name: `Ceiling: ${String(name).toLowerCase()}`, how: PAINT, art: [-1, 0, 0.9, Number(c)] })),
+    ...FEATURES.map((name, i) => ({ id: `wall ${i}`, name: `Feature wall: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, (i + 0.5) / 30, 0.95], pattern: i === 4 ? 0.06 : 0.1 })),
+    ...[[2, 0.6, 'Brick, painted'], [2, 0.9, 'Brick, dark'], [3, 0.5, 'Tile, laid as bricks'], [3, 0.8, 'Tile, tall and thin'], [5, 0.7, 'Wainscot, in a darker tone'], [7, 0.7, 'Board and batten, deep colour'], [9, 0.7, 'Two tones, high rail'], [1, 0.45, 'Wood slats, walnut'], [11, 0.5, 'Veneer panels, walnut']]
+      .map(([k, pattern, name], i) => ({ id: `wall alt ${i}`, name: `Feature wall: ${String(name).toLowerCase()}`, how: PAINT, art: [-1, 0, (Number(k) + 0.5) / 30, 0.95], pattern: Number(pattern) })),
+    ...PAPERS.slice(1).map((name, i) => ({ id: `paper ${i + 1}`, name: `Wallpaper: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, 4.5 / 30, 0.95], pattern: (i + 1.5) / 8 })),
+    ...PAINTS.map((name, i) => ({ id: `paint ${i}`, name: `Paint: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, 0.9, 0.95], paint: i })),
+    ...CEILINGS.map((name, i) => ({ id: `ceiling ${i}`, name: `Ceiling: ${name.toLowerCase()}`, how: PAINT, art: [-1, 0, 0.9, (i + 0.5) / 10] })),
+    // A shut door in each style; then the same in other colours.
+    ...DOORS.map((name, i) => ({ id: `door style ${i}`, name: `Door: ${name.toLowerCase()}`, how: PAINT, door: [1, 0, 0], style: (i + 0.5) / 10, pattern: [0.1, 0.1, 0.1, 0.1, 0.5, 0.9, 0.1, 0.55, 0.62, 0.75][i] })),
+    ...[[0.05, 0.5, 'Two panels, oak'], [0.25, 0.75, 'Six panels, black'], [0.37, 0.86, 'One panel, in colour'], [0.87, 0.3, 'Five panels, white'], [0.65, 0.93, 'Glazed top, in colour']]
+      .map(([style, pattern, name], i) => ({ id: `door alt ${i}`, name: `Door: ${String(name).toLowerCase()}`, how: PAINT, door: [1, 0, 0], style: Number(style), pattern: Number(pattern) })),
+    { id: 'door wide', name: 'Door: two leaves in a wide opening', how: PAINT, door: [1, 0, 0], wide: true, style: 0.15, pattern: 0.1 },
     { id: 'door 0', name: 'Shut door, switch and clock', how: PAINT, door: [1, 0, 1], note: 'The clock tells the real time' },
     { id: 'door 1', name: 'Open doorway: kitchen', how: PAINT, door: [2, 0, 0] },
     { id: 'door 2', name: 'Open doorway: bathroom', how: PAINT, door: [2, 2, 0], use: 2 },
@@ -91,8 +130,11 @@ export const GROUPS = [
   ] },
   { key: 'picture', name: 'Pictures', items: PICTURES.map((name, i) => ({ id: `picture ${i}`, name, how: RELIEF, art: [0.895, i, 0.9, 0.95, [0.05, 0.15, 0.35, 0.65][i % 4]] })) },
   { key: 'sill', name: 'Things by the glass', items: [
-    ...['Three potted plants', 'Books and a mug', 'Bottle and two glasses', 'Three candles', 'Small lamp', 'Old radio', 'Photographs and tulips', 'Books on end', 'Fish bowl', 'Toy bear'].map((name, i) => ({ id: `sill ${i}`, name, how: CARD, sill: [0, i] })),
-    ...['Seedlings under grow light', 'Small aquarium', 'Lava lamp', 'Moon lamp'].map((name, i) => ({ id: `glow ${i}`, name, how: CARD, sill: [1, i], note: 'Stays lit at night' })),
+    // Each code has two sets; the room's number picks the set and each piece's kind.
+    ...['Succulents', 'Plants and a curio', 'Books and a cup', 'Books and tea', 'Bottle and glasses', 'Fruit and a bottle', 'Three candles', 'Candles and a curio', 'Small lamp', 'Lamp, books and a curio',
+      'Radio', 'Curio and a small radio', 'Photographs and flowers', 'Flowers and a photograph', 'Books on end', 'Books and a curio', 'Fish bowl', 'Fish bowl and a succulent', 'Soft toy', 'Soft toy and blocks',
+      'Plants under grow light', 'Herb trough under a strip', 'Aquarium', 'Tall aquarium', 'Lava lamp', 'Two lava lamps', 'Night light', 'Night light and a succulent']
+      .flatMap((name, i) => [0, 1].map(v => ({ id: `sill ${i} ${v}`, name: v ? `${name}, other kinds` : name, how: TRACED, sill: [i < 20 ? 0 : 1, i < 20 ? i >> 1 : (i - 20) >> 1], kind: v, seed: i > 19 && i < 22 && v ? (i % 2 ? 427 : 424) : (i % 2 ? 17 : 12) + 20 * v + 40 * (i >> 1), ...(i < 20 ? {} : { note: 'Stays lit at night' }) }))),
     { id: 'star 0', name: 'Paper star, amber', how: CARD, sill: [2, 0] }, { id: 'star 1', name: 'Paper star, red', how: CARD, sill: [2, 1] },
   ] },
   { key: 'folk', name: 'People and animals', items: ['Standing', 'On the phone', 'Leaning on a rail', 'With a drink', 'Older person', 'Child', 'Dancing', 'Smoking', 'Embrace', 'Kiss', 'Parent and child', 'Argument', 'Party', 'Grief', 'On their knees', 'Dinner', 'Proposal', 'With a baby', 'Guitar', 'Yoga', 'Cat, sitting', 'Cat, walking', 'Cat, loafing', 'Dog', 'Ring light', 'Eating fries', 'On the sofa', 'Reading', 'Scrolling', 'Exercise bike', 'Moving in', 'Birthday', 'Saxophone', 'Harp', 'Drums', 'Cross', 'Gamer', 'Cello', 'Painter', 'Stargazer', 'Lit fir tree']
