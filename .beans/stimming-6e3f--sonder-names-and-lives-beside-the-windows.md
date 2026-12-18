@@ -29,3 +29,9 @@ Tom, 2026-12-17, on the first version: "good early concept -- we'd want more dis
 Done after that: three alignments that switch with the zoom, more labels, and all the stories.
 Checked in the pane: the three zooms, a phone size, the site's reduced motion switch, opening a label by a click and back. Not checked: a real screen reader; frame times on a visible page.
 A home is one room (the owner column). Two rooms of one flat have different people until `planRooms` in shared/megacity/vancouver.js gives each room its flat; that is a shared edit and needs Tom's yes.
+
+After the first commit: labels no longer cast rays at the whole city (14 ms each); the longest step went from 67 to 19 ms.
+
+On the main tower (bc1b7af26): a room's front is every lone face on its side, so one label spans the whole room. Checked in the Browser pane with the model, all four sides far and near, two sides close; the longest step was 13 ms.
+
+- [x] One household per flat (stimming-y5mx)
