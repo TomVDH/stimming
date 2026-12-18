@@ -6,6 +6,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PUBLIC_NESTED_HTML = [
+  'drone/zd1000/wash/index.html',
   'eastvan/postcard/index.html',
   'observatory/sim.html',
   'sonder/plan.html',
