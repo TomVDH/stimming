@@ -44,7 +44,7 @@ const holder = new Group();
 scene.add(holder);
 let trash = [], book = null, life = null, tower = null, slot = null;
 const keep = o => { trash.push(o); return o; };
-const S = { kind: 'bay-facet', seed: 11, share: 0, wire: false, lit: false, spin: false };
+const S = { floors: 30, kind: 'bay-facet', seed: 11, share: 0, wire: false, lit: false, spin: false };
 
 // Our own tower's three fronts, newest first, then the five older kinds.
 const BAYS = { 'bay-facet': ['facet', 'Vancouver combo MOD'], 'bay-sweep': ['sweep', 'ours: sweeping glass'], 'bay-turn': ['turn', 'ours: flat, turn, flat'], 'bay-steps': ['steps', 'ours: stepped, first version'] };
@@ -70,7 +70,7 @@ function build() {
   let a = 7;
   const rng = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
   life = makeLife(book, rng, { reduced: () => true });
-  tower = BAYS[S.kind] ? makeVanTower(keep, 'bay', S.seed, { shape: bayShape({ front: BAYS[S.kind][0] }) }) : makeVanTower(keep, S.kind, S.seed);
+  tower = BAYS[S.kind] ? makeVanTower(keep, 'bay', S.seed, { shape: bayShape({ front: BAYS[S.kind][0], floors: S.floors }) }) : makeVanTower(keep, S.kind, S.seed);
   if (S.kind === 'model') { tower = makeBuildTower(keep, U, book, life, MODEL); Object.assign(tower, { floors: tower.slot.floors, cols: tower.slot.cols }); }
   slot = tower.slot ?? dressTower(tower, U, keep, book, life);
   holder.add(tower.group);
@@ -120,6 +120,7 @@ const bind = (id, key, num = true) => $(id).addEventListener('input', e => {
 });
 bind('kind', 'kind', false);
 bind('seed', 'seed');
+bind('floors', 'floors');
 bind('share', 'share');
 bind('amb', 'amb');
 const toggle = (id, key, then) => $(id).addEventListener('click', e => {

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-18T09:43:19Z
+updated_at: 2026-12-18T21:48:11Z
 parent: stimming-msj1
 ---
 
@@ -83,3 +83,5 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 - [x] A concrete wall one window wide is solid: walls 4, 5, 7, 19, 22, 25, 28 (Tom chose 'Solid strip, no windows'). Bedrooms behind walls 4, 22 and 25 and the room behind wall 19 now have no window
 
 - [x] Windows back on walls 4, 19, 22, 25 and 28; only walls 5 and 7 stay solid, because that bedroom has wall 6 (Tom: 'Give windows back')
+
+- [x] The viewer has a Storeys slider (6 to 60 plain floors under the penthouses) for our tower (Tom: 'add a slider to add the amount of stories')

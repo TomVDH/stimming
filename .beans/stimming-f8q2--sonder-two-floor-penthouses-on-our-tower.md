@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T07:59:46Z
-updated_at: 2026-12-18T09:07:54Z
+updated_at: 2026-12-18T21:48:10Z
 parent: stimming-msj1
 ---
 
@@ -20,3 +20,5 @@ Tom, 2026-12-17: 'i want to introduce 2-floor penthouse suites to the upper floo
 First pass 2026-12-18: living rooms are one bay 5.7 m high with no slab edge. Open: dark lines cross the tall glass at mid height; most tall rooms are dark; furniture is not yet scaled.
 
 Second pass 2026-12-18 (Tom: 'penthouse weirdness'): each floor keeps its own rooms, so both levels are lit and furnished; only the slab edge and the balcony at the middle level are left out in front of the living rooms. The room inside still shows a floor at mid height.
+
+Third pass 2026-12-18 (Tom: 'weird balconies with partial bits', 'clipping'): each band now draws its own first floor with rails, doors and balcony things; a lower band no longer draws a thick roof slab and roof boxes under the next band; the middle level of a two-floor home has no balcony slab at all. Not seen in a browser yet.
