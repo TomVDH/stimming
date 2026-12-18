@@ -123,6 +123,8 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
   for (const n of ['pointerdown', 'pointerup', 'click']) root.addEventListener(n, e => e.stopPropagation());
 
   const lit = (tower, h) => h.windows.some(w => !['dark', 'none'].includes(state(tower.slot, h.f, w.col)));
+  // A point of a face in the world: u in windows from its left, y in floors.
+  const spot = (tower, y, face, u) => tower.group.localToWorld(V.copy(face.origin).addScaledVector(face.tangent, u * face.pitch).setY(face.origin.y + y * face.floorH));
   /** Where a home stands in the picture, through the face that shows it best; null when none does. */
   const place = (tower, h, { camera, W, H }) => {
     let best = null, most = 0.28, last = null;
@@ -135,16 +137,17 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
       if (d > most) { most = d; best = face; }
     }
     if (!best) return null;
-    const own = h.windows.filter(w => w.face === best && state(tower.slot, h.f, w.col) !== 'none').map(w => w.col - best.col0);
+    // A lone face holds one window, so a room's front is every lone face on that side.
+    const own = h.windows.filter(w => (w.face === best || best.lone && w.face.lone && w.face.rotY === best.rotY) && state(tower.slot, h.f, w.col) !== 'none');
     if (!own.length) return null;
-    const dot = (u, y) => {
-      tower.group.localToWorld(V.copy(best.origin).addScaledVector(best.tangent, u * best.pitch).setY(best.origin.y + (h.f + y) * best.floorH));
-      V.project(camera);
+    const dot = (face, u, y) => {
+      spot(tower, h.f + y, face, u).project(camera);
       return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H, V.z];
     };
-    const mid = own[own.length >> 1] + 0.5, a = dot(Math.min(...own) + 0.1, 0.5), b = dot(Math.max(...own) + 0.9, 0.5), m = dot(mid, 0.5);
-    if (a[2] > 1 || b[2] > 1) return null;
-    return { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y: (a[1] + b[1]) / 2, half: Math.abs(dot(0, 0)[1] - dot(0, 1)[1]) / 2, mx: m[0], my: m[1], face: best, d: most, u: mid };
+    const ends = own.flatMap(w => [0.1, 0.9].map(u => dot(w.face, w.col - w.face.col0 + u, 0.5))).sort((a, b) => a[0] - b[0]), a = ends[0], b = ends[ends.length - 1];
+    if (ends.some(q => q[2] > 1)) return null;
+    const mid = own[own.length >> 1], u = mid.col - mid.face.col0 + 0.5, m = dot(mid.face, u, 0.5);
+    return { x0: a[0], x1: b[0], y: (a[1] + b[1]) / 2, half: Math.abs(dot(best, 0, 0)[1] - dot(best, 0, 1)[1]) / 2, mx: m[0], my: m[1], face: mid.face, d: most, u, f: h.f };
   };
   // True when no other face of the tower stands before this one.
   // It tests the flat faces only: a ray at the whole city costs 14 ms.
@@ -152,7 +155,8 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
     if (!p.face.mesh) return true;
     ray.setFromCamera(DOT.set(p.mx / W * 2 - 1, 1 - p.my / H * 2), camera);
     const hit = ray.intersectObjects(tower.faces.flatMap(q => q.mesh ? [q.mesh] : []), false)[0];
-    return !hit || hit.object === p.face.mesh;
+    // A curved pane stands off its face's plane, so a near miss is no wall.
+    return !hit || hit.object === p.face.mesh || hit.distance > ray.ray.origin.distanceTo(spot(tower, p.f + 0.5, p.face, p.u)) - 1;
   };
   const glassOf = p => ({ x0: p.x0, x1: p.x1, y0: p.y - p.half * 0.6, y1: p.y + p.half * 0.6 });
   const seen = (p, f) => p.mx > 8 && p.mx < f.W - 8 && p.my > f.top && p.my < f.H - f.bottom;
@@ -219,7 +223,7 @@ export function makeLives({ stage, reduced, state, bare, cover, go, wake }) {
   const visit = (tower, l) => {
     const p = l.at;
     N.copy(p.face.normal).transformDirection(tower.group.matrixWorld);
-    tower.group.localToWorld(V.copy(p.face.origin).addScaledVector(p.face.tangent, p.u * p.face.pitch).setY(p.face.origin.y + (l.home.f + 0.5) * p.face.floorH));
+    spot(tower, l.home.f + 0.5, p.face, p.u);
     came = true;
     go({ yaw: Math.atan2(N.x, N.z) * 180 / Math.PI, x: V.x, y: V.y, z: V.z });
   };
