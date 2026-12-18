@@ -144,16 +144,19 @@ function surface(U, t = {}) {
   const thick = smoothstep(0.8, 1.05, load);
   // Back-painted spandrel glass shows less of it.
   const spand = onGlass.sub(vision).clamp(0, 1);
-  const gFilm = smoothstep(0.12, 1.05, load).mul(mix(0.62, 0.4, spand));
-  const dirtC = mix(vec3(0.40, 0.385, 0.36), vec3(0.2, 0.16, 0.12), thick).mul(hz.mul(0.3).add(0.85)).mul(pane.mul(0.2).add(0.9)).mul(mix(1, 0.5, spand));
+  // A washed edge keeps a thin line of residue where the jet stopped.
+  const edge = smoothstep(0.04, 0.1, f).mul(float(1).sub(smoothstep(0.16, 0.3, f)));
+  // The film stays thin: dirty glass still reads as glass.
+  const gFilm = max(smoothstep(0.12, 1.05, load).mul(mix(0.46, 0.32, spand)), edge.mul(0.22));
+  const dirtC = mix(vec3(0.34, 0.335, 0.32), vec3(0.2, 0.16, 0.12), thick).mul(hz.mul(0.3).add(0.85)).mul(pane.mul(0.2).add(0.9)).mul(mix(1, 0.5, spand));
   const glassC = mix(base, dirtC, gFilm);
   // Concrete darkens and browns in streaks; the frame dulls to grey-brown.
   const concC = base.mul(mix(vec3(1), vec3(0.50, 0.45, 0.38).mul(mott), f.mul(0.9)));
   const frameC = mix(base, vec3(0.40, 0.38, 0.34).mul(mott), f.mul(0.8));
   const col0 = frame ? frameC : mix(concC, glassC, onGlass);
-  const rough0 = frame ? mix(baseR, 0.8, f) : mix(mix(baseR, 0.95, f.mul(0.5)), mix(baseR, mix(0.4, 0.85, hz), gFilm), onGlass);
+  const rough0 = frame ? mix(baseR, 0.8, f) : mix(mix(baseR, 0.95, f.mul(0.5)), mix(baseR, mix(0.3, 0.6, hz), gFilm), onGlass);
   const metal = frame ? float(1).sub(f.mul(0.75)) : baseM.mul(float(1).sub(f));
-  const specK = mix(1, 0.35, gFilm.mul(onGlass));
+  const specK = mix(1, 0.55, gFilm.mul(onGlass));
   // Wet surfaces darken and deepen in colour; glass is not porous.
   const wwet = max(zw.z, wfilm);
   const por = mix(mix(0.6, 0.1, onGlass), 0.6, f);
@@ -229,12 +232,14 @@ const makeU = () => {
 
 /**
  * @param {import('three/webgpu').WebGPURenderer} renderer
- * @param {{ rooms?: ((p: any, d: any) => any) | null, mirror?: boolean, env?: { lookup: (p: any, r: any, rough: any) => any } | null }} [o]
+ * @param {{ rooms?: ((p: any, d: any) => any) | null, mirror?: boolean, env?: { lookup: (p: any, r: any, rough: any) => any } | null,
+ *   egg?: ((p: any, d: any, c: any) => any) | null }} [o]
+ *   egg: lays the easter egg over the room light.
  *   rooms: the light from the room behind a pane point, along a view ray into the wall.
  *   env: the street in a cube; the glass mirrors it, blurred by its dirt.
  *   mirror: a planar mirror too, for what moves: the drone, the hose and the spray (layer 1).
  */
-export function createFacade(renderer, { rooms = null, mirror = true, env = null } = {}) {
+export function createFacade(renderer, { rooms = null, mirror = true, env = null, egg = null } = {}) {
   const { ca, co } = bake();
   const aniso = renderer.getMaxAnisotropy();
   const map = new CanvasTexture(ca);
@@ -285,16 +290,19 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
     const R = Ng.mul(Ng.dot(V).mul(2)).sub(V);
     // Even clean glass reads soft, so the street blends into the pane instead of cutting it.
     const rough = float(0.14).add(S.gFilm.mul(0.6)).mul(float(1).sub(S.wfilm.mul(0.5)));
-    const keep = float(1).sub(S.gFilm.mul(0.75)).mul(float(1).sub(S.wfilm.mul(0.3)));
+    const keep = float(1).sub(S.gFilm.mul(0.55)).mul(float(1).sub(S.wfilm.mul(0.3)));
     glassLight = glassLight.add(env.lookup(positionWorld, R, rough).mul(coatTint).mul(fres).mul(U.streetK).mul(S.onGlass).mul(keep));
   }
   // Clean glass mirrors a soft sky: bright above, street haze below.
   // Each pane's tilt shifts it, so washed panes catch the light one by one.
   const Rs = Ng.mul(Ng.dot(V).mul(2)).sub(V);
   const skyC = mix(vec3(0.36, 0.42, 0.47), vec3(0.66, 0.78, 0.9), smoothstep(-0.2, 0.3, Rs.y));
-  // Only washed glass takes it: the first dirt never drops this low.
-  const polish = S.onGlass.mul(float(1).sub(smoothstep(0.05, 0.2, S.f)));
-  glassLight = glassLight.add(skyC.mul(fres).mul(U.skyK).mul(polish).mul(float(1).sub(S.wfilm.mul(0.3))));
+  // Washed glass takes it fully; dirty glass keeps a dull fifth of it.
+  const washed = float(1).sub(smoothstep(0.05, 0.2, S.f));
+  const polish = S.onGlass.mul(mix(0.2, 1, washed));
+  // Broad sky patches vary it across the wall, as real panes do.
+  const patchy = gn(S.zp.mul(0.22)).mul(0.5).add(0.75);
+  glassLight = glassLight.add(skyC.mul(fres).mul(U.skyK).mul(polish).mul(patchy).mul(float(1).sub(S.wfilm.mul(0.3))));
   /** @type {any} */
   let refl = null;
   if (mirror) {
@@ -306,9 +314,13 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   }
   if (rooms) {
     // The rooms show where the glass does not mirror; film and foam hide them.
-    const through = float(1).sub(fres).mul(float(1).sub(S.gFilm.mul(0.92))).mul(float(1).sub(S.foam.mul(0.7)));
+    const through = float(1).sub(fres).mul(float(1).sub(S.gFilm.mul(0.7))).mul(float(1).sub(S.foam.mul(0.7)));
     // Coated glass passes about half the light, tinted green-grey.
-    glassLight = glassLight.add(rooms(S.zp, V.negate()).mul(through).mul(S.vision).mul(vec3(0.5, 0.58, 0.57)));
+    const room0 = rooms(S.zp, V.negate());
+    // The face shows only through washed glass: dirt keeps the secret.
+    const room = egg ? mix(room0, egg(S.zp, V.negate(), room0), washed) : room0;
+    // Washed glass shows the rooms a touch brighter.
+    glassLight = glassLight.add(room.mul(through).mul(S.vision).mul(vec3(0.5, 0.58, 0.57)).mul(mix(1, 1.25, washed)));
   }
   material.emissiveNode = S.emissive.add(glassLight);
 

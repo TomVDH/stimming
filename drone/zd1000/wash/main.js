@@ -15,6 +15,7 @@ import { footprint, fanAngle, easeAngle, substeps } from './fan.js';
 import { createInput } from './input.js';
 import { createPilot } from './pilot.js';
 import { createFacade } from './facade.js';
+import { createEgg } from './egg.js';
 import { createPatch } from './patch.js';
 import { createGrime } from './grime.js';
 import { createWater } from './water.js';
@@ -154,7 +155,9 @@ const cityEnv = createCityEnv(renderer, {
   environment: skyEnv, envK: 1, fogNode: scene.fogNode,
   sun: { dir: sunDir, color: new Color(1, 0.88, 0.74), intensity: 3.2 }
 });
-const facade = createFacade(renderer, { rooms: rooms.rooms, mirror: !touch, env: cityEnv });
+// One face hides near the start; ?dev&egg puts one behind every pane.
+const egg = createEgg({ near: WALL.h / 2, every: q.has('dev') && q.has('egg') });
+const facade = createFacade(renderer, { rooms: rooms.rooms, mirror: !touch, env: cityEnv, egg: egg.over });
 scene.add(facade.mesh);
 const city = canyon(true, MeshStandardNodeMaterial);
 scene.add(city);
@@ -258,6 +261,29 @@ const fitting = new Mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.12, 12), new
 fitting.position.copy(FIT).add(new Vector3(0, 0.06, 0));
 fitting.castShadow = true;
 rig.add(fitting);
+// The lance: a short gimballed wand under the nose; it swings with the jet.
+const lanceM = new MeshStandardNodeMaterial({ color: 0x2b2f36, roughness: 0.35, metalness: 0.8 });
+const lance = new Group();
+lance.position.set(0, NOZZLE.dy, NOZZLE.dz + 0.22);
+const wand = new Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.24, 10), lanceM);
+wand.rotation.x = Math.PI / 2;
+wand.position.z = 0.12;
+const tip = new Mesh(new THREE.CylinderGeometry(0.012, 0.024, 0.05, 10), new MeshStandardNodeMaterial({ color: 0xb08a3a, roughness: 0.3, metalness: 1 }));
+tip.rotation.x = Math.PI / 2;
+tip.position.z = 0.25;
+const ball = new Mesh(new SphereGeometry(0.035, 12, 8), lanceM);
+lance.add(wand, tip, ball);
+for (const m of [wand, tip, ball]) m.castShadow = true;
+rig.add(lance);
+// The lance's smoothed aim, world space; it points along +z of the gimbal.
+const lanceDir = new Vector3(0, 0, -1), lanceTo = new Vector3(), lanceAt = new Vector3();
+function aimLance(dt) {
+  const d = spraying ? dir : hoverDir;
+  lanceTo.set(d[0], d[1], d[2]);
+  lanceDir.lerp(lanceTo, 1 - Math.exp(-14 * dt)).normalize();
+  lance.getWorldPosition(lanceAt);
+  lance.lookAt(lanceAt.add(lanceDir));
+}
 rig.traverse(o => o.layers.enable(1));
 for (const o of scene.children) if (!beforeJet.has(o)) o.traverse(c => c.layers.enable(1));
 facade.refl?.reflector.getVirtualCamera(camera).layers.set(1);
@@ -441,6 +467,9 @@ function frame(now, g) {
   // A held pointer steers: the drone glides to face its spot, the nozzle swings to it now.
   target = inp.at;
   hoverAt = inp.hover;
+  // The face's eyes glide after the pointer, or the drone with no pointer.
+  const lk = hoverAt || target || [pose.x, pose.y], ev = egg.U.look.value, ek = 1 - Math.exp(-6 * dt);
+  ev.set(ev.x + (lk[0] - ev.x) * ek, ev.y + (lk[1] - ev.y) * ek);
   if (target) pilot.aim(target[0], target[1] - NOZZLE.dy);
   pose = pilot.step(dt, t, spraying);
   place();
@@ -448,6 +477,7 @@ function frame(now, g) {
   follow();
   const wet = wash(dt, spray(dt, inp.spray));
   look(dt, t);
+  aimLance(dt);
   updateCam(dt);
   if (!blurred) hear(dt, t);
   // The jet and the hose draw on their own clock of capped steps.

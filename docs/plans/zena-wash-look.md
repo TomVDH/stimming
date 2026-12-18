@@ -35,3 +35,7 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 - Aim: a faint ring on the wall shows where the jet lands while it is off.
 - The street cube is fainter (`streetK` 0.45) and softer (a blur floor of 0.14), apart from the planar mirror (`mirrorK`).
 - The glass runs 24 m past each side of the washable wall (`SIDE`), with its first dirt; the plain bay is gone. The camera keeps the frame's corners on that glass, so no tower edge or side building shows.
+- Easter egg (`egg.js`, `egg.webp`): one random pane, within two floors of the start, hides a face cut-out 35 cm behind the glass. The dirt hides it until you wash it. Its pupils are drawn in the shader and follow the pointer. `?dev&egg` puts one in every pane.
+- Dirty glass keeps reading as glass: a thinner film (0.46 at most), more reflection and room through it, and a dull fifth of the sky sheen.
+- Washed glass: broad patches vary its sheen, its rooms show a touch brighter, and a thin residue line marks where the jet stopped. The face shows only through washed glass.
+- A gimballed lance under the nose swings with the jet, and with the aim while you hover.
