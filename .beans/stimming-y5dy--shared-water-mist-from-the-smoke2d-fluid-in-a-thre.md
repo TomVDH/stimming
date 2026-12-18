@@ -3,10 +3,11 @@
 title: 'Shared: water mist from the smoke2d fluid, in a three.js host'
 status: todo
 type: task
+priority: normal
 tags:
     - lane:claude
 created_at: 2026-12-18T19:15:29Z
-updated_at: 2026-12-18T19:15:29Z
+updated_at: 2026-12-18T19:52:55Z
 parent: stimming-vk1p
 ---
 
@@ -23,3 +24,6 @@ Needs Tom's yes on the module change before the edit (AGENTS.md rule 3). Worktre
 - [ ] Smoke users unchanged (check each smoke2d user)
 - [ ] FX lab card row or preset; Dev rows from `shared/devrows.js`
 - [ ] `/code-review` before merge
+
+
+Tom, 2026-12-18: yes, get on it. Done without a shared change: Wash runs createSmoke2D on three's WebGL2 context, wraps its dye and mark textures as three textures, and draws SMOKE2D_GLSL on a sheet 12 cm before the wall (drone/zd1000/wash/mist.js). One wall metre is 20 smoke units. Splash stays for the drops.
