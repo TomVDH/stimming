@@ -18,7 +18,7 @@ function fixture() {
   write('index.html', '<title>Fixture</title>\n<main>Menu</main>\n');
   write('series.json', '{}\n');
   write('.nojekyll', '');
-  write('toys.json', JSON.stringify(Object.fromEntries(['alpha', 'eastvan', 'observatory', 'tvtree', 'missing'].map((id) => [id, {}]))));
+  write('toys.json', JSON.stringify(Object.fromEntries(['alpha', 'eastvan', 'observatory', 'sonder', 'tvtree', 'missing'].map((id) => [id, {}]))));
   write('alpha/index.html', '<title>Alpha</title>');
   write('alpha/dist/main.js', 'export const ok = true;');
   write('alpha/looks.html', 'private');
@@ -36,6 +36,9 @@ function fixture() {
   write('observatory/index.html', 'Observatory');
   write('observatory/sim.html', 'Simulator');
   write('observatory/scope.html', 'private');
+  write('sonder/index.html', 'Sonder');
+  write('sonder/plan.html', 'Plan');
+  write('sonder/viewer.html', 'Viewer');
   write('tvtree/index.html', 'TV tree');
   write('tvtree/channels.html', 'Channels');
   write('tvtree/lab.html', 'private');
