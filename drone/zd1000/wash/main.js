@@ -12,10 +12,12 @@ import { airframe } from '../../airframe.js';
 import { WALL } from './layout.js';
 import { createPilot } from './pilot.js';
 import { createFacade } from './facade.js';
+import { createGrime } from './grime.js';
 
 const stageEl = document.getElementById('stage');
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const touch = matchMedia('(pointer: coarse)').matches;
+const q = new URLSearchParams(location.search);
 // Loop state comes first: setup calls wake().
 let running = false, visible = true, last = 0, idle = 0, first = true;
 playIntro({ ready: pageReady(9000) });
@@ -106,6 +108,9 @@ scene.add(sun, sun.target);
 /* ---------- the place ---------- */
 const facade = createFacade(renderer);
 scene.add(facade.mesh);
+// ?dev&clean starts the wall clean.
+const grime = createGrime(renderer, { clean: q.has('dev') && q.has('clean') });
+facade.material.userData.uDirt.value = grime.texture;
 const ground = new Mesh(new PlaneGeometry(600, 600), new MeshStandardMaterial({ color: 0x8a847c, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(WALL.w / 2, 0, 0);
@@ -188,8 +193,8 @@ function frame(now) {
   updateCam(dt);
   renderer.render(scene, camera);
   if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); }
-  // Asleep: untouched for 30 s.
-  idle += dt;
+  // Asleep: untouched for 30 s, with no dirt growing back.
+  idle = grime.update(dt) ? 0 : idle + dt;
   if (idle > 30) { running = false; return; }
   requestAnimationFrame(frame);
 }
