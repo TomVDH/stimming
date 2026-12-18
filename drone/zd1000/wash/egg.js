@@ -1,6 +1,6 @@
-// The easter egg: a face cut-out stands behind a few panes, hidden by the dirt.
+// The easter egg: a face cut-out stands behind one pane, hidden by the dirt.
 // Its eyes turn to follow the pointer across the wall.
-import { TextureLoader, SRGBColorSpace, Vector2 } from 'three/webgpu';
+import { TextureLoader, SRGBColorSpace, Vector2, Vector3 } from 'three/webgpu';
 import { texture, uniform, vec2, vec3, float, floor, hash, smoothstep, length, normalize, mix, min, select } from 'three/tsl';
 import { WALL } from './layout.js';
 
@@ -11,16 +11,22 @@ const H = 1.7, W = H * 342 / 422, DEPTH = 0.35;
 const EYES = [[0.1257, 0.4917, 0.0889], [0.4649, 0.4893, 0.0972]];
 const IRIS = vec3(0.16, 0.07, 0.025), PUPIL = vec3(0.01), GLINT = vec3(0.95);
 
-/** @param {{ chance?: number }} [o] chance: the share of panes with a face */
-export function createEgg({ chance = 0.04 } = {}) {
+/**
+ * @param {{ near?: number, every?: boolean }} [o]
+ *   near: a height in metres; the face's pane is within two floors of it.
+ *   every: a face behind every pane, for a look check.
+ */
+export function createEgg({ near = WALL.h / 2, every = false } = {}) {
   const tex = new TextureLoader().load(new URL('./egg.webp', import.meta.url).href);
   tex.colorSpace = SRGBColorSpace;
   const U = {
     // The wall point the eyes look at, in metres.
     look: uniform(new Vector2(WALL.w / 2, WALL.h / 2)),
-    // A new pick of panes on each visit.
-    seed: uniform(Math.random() * 1000),
-    chance: uniform(chance)
+    // The one pane on this visit: bay, floor, and 1 for every pane.
+    pane: uniform(new Vector3(
+      Math.floor(Math.random() * Math.round(WALL.w / BAY)),
+      Math.floor(near / F) - 2 + Math.floor(Math.random() * 4),
+      every ? 1 : 0))
   };
   const t = texture(tex);
 
@@ -32,9 +38,10 @@ export function createEgg({ chance = 0.04 } = {}) {
    */
   function over(p, d, c) {
     const bx = floor(p.x.div(BAY)), k = floor(p.y.div(F));
-    const id = bx.mul(17.31).add(k.mul(61.7)).add(U.seed);
+    const id = bx.mul(17.31).add(k.mul(61.7));
     // Only the washable wall holds faces.
-    const pick = hash(id).lessThan(U.chance).and(p.x.greaterThanEqual(0)).and(p.x.lessThan(WALL.w));
+    const one = bx.equal(U.pane.x).and(k.equal(U.pane.y)).or(U.pane.z.greaterThan(0.5));
+    const pick = one.and(p.x.greaterThanEqual(0)).and(p.x.lessThan(WALL.w));
     // The view ray meets the cut-out's plane behind the glass.
     const q = p.add(d.xy.mul(float(DEPTH).div(d.z.negate().max(0.2))));
     // Each face stands at its own spot in its pane.

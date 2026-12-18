@@ -155,8 +155,8 @@ const cityEnv = createCityEnv(renderer, {
   environment: skyEnv, envK: 1, fogNode: scene.fogNode,
   sun: { dir: sunDir, color: new Color(1, 0.88, 0.74), intensity: 3.2 }
 });
-// ?dev&egg puts a face behind every pane.
-const egg = createEgg({ chance: q.has('dev') && q.has('egg') ? 1 : 0.04 });
+// One face hides near the start; ?dev&egg puts one behind every pane.
+const egg = createEgg({ near: WALL.h / 2, every: q.has('dev') && q.has('egg') });
 const facade = createFacade(renderer, { rooms: rooms.rooms, mirror: !touch, env: cityEnv, egg: egg.over });
 scene.add(facade.mesh);
 const city = canyon(true, MeshStandardNodeMaterial);
