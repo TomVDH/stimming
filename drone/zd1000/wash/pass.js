@@ -1,6 +1,6 @@
 // Full-screen passes into half-float maps on WebGPU.
 import * as THREE from 'three/webgpu';
-import { Fn, float, vec2, int, uniform, uniformArray, smoothstep, exp, abs, Loop, If, Break, uv } from 'three/tsl';
+import { Fn, float, vec2, int, uniform, uniformArray, smoothstep, exp, abs, max, Loop, If, Break, uv } from 'three/tsl';
 
 const { RenderTarget, HalfFloatType, RGBAFormat, LinearFilter, NodeMaterial, QuadMesh, Vector2, Vector4 } = THREE;
 
@@ -32,6 +32,24 @@ export const fanHit = F => Fn(([p]) => {
     hit.addAssign(wa.mul(exp(b.mul(b).negate().div(F.sig.mul(F.sig).mul(2)))));
   });
   return hit;
+});
+
+/**
+ * The fan's wide skirt: 1 on the fan line, falling to 0 four widths out.
+ * The largest over the stroke's points, so it never adds up.
+ * @param {ReturnType<typeof fanUniforms>} F
+ */
+export const fanSkirt = F => Fn(([p]) => {
+  const k = float(0).toVar();
+  Loop({ start: int(0), end: int(MAX_PTS) }, ({ i }) => {
+    If(i.greaterThanEqual(F.n), () => { Break(); });
+    const d = p.sub(F.pts.element(i).xy);
+    const a = d.dot(F.dir), b = d.dot(vec2(F.dir.y.negate(), F.dir.x));
+    const wb = float(1).sub(smoothstep(F.half.mul(0.4), F.half.mul(1.7), abs(a)));
+    const sw = F.sig.mul(4);
+    k.assign(max(k, wb.mul(exp(b.mul(b).negate().div(sw.mul(sw).mul(2))))));
+  });
+  return k;
 });
 
 /**

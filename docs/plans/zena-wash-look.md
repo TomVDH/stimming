@@ -46,3 +46,6 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 - The street reflection is soft and faint (strength 0.3, blur 0.4 to 1).
 - The drone has a clear-coated paint; the hose is coated rubber with a spiral.
 - Water: fine wavelets on thin film, silt lines on depth contours, suds trail along the flow, bubble lace, a bright meniscus at rivulet edges.
+- Run-off surges: speed waves down the wall bunch the water into lumps.
+- Running water thins the dirt under it; muddy water thins it less.
+- The clean edge feathers: a wide skirt thins the dirt part way, frayed by the grain.

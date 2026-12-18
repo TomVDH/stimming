@@ -299,7 +299,7 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   const coatTint = vec3(0.26, 0.44, 0.43);
   let glassLight = vec3(0);
   // 1 on washed glass, 0 under the first dirt: it splits the two looks.
-  const washed = float(1).sub(smoothstep(0.05, 0.2, S.f));
+  const washed = float(1).sub(smoothstep(0.04, 0.42, S.f));
   if (env) {
     // The reflected ray off the tilted pane; dirt blurs it and wet glass sharpens it.
     const R = Ng.mul(Ng.dot(V).mul(2)).sub(V);

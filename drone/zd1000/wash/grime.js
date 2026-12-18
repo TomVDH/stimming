@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { Fn, uv, vec2, vec4, float, uniform, texture, mix, max, min, select, smoothstep } from 'three/tsl';
 import { WALL } from './layout.js';
-import { createPass, fanUniforms, fanHit, setFan, mapUV } from './pass.js';
+import { createPass, fanUniforms, fanHit, fanSkirt, setFan, mapUV } from './pass.js';
 import { dirtAt } from './nodes.js';
 import { ringP, renewed, unwrapV, inRing } from './ring.js';
 
@@ -58,7 +58,14 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
   })());
   const stampM = P.mat(Fn(() => {
     const s = T.hi.sample(mapUV());
-    return vec4(max(0, s.r.sub(U.amt.mul(fanHit(F)(mapUV())))), s.g, s.b, s.a);
+    const core = s.r.sub(U.amt.mul(fanHit(F)(mapUV())));
+    // The skirt thins the dirt only part way, less with distance: a feathered edge.
+    // The grain frays the skirt.
+    const fray = dirtAt(wallUV(mapUV()).mul(WM), 1).mul(0.6).add(0.55).clamp(0, 1);
+    const k = fanSkirt(F)(mapUV()).mul(fray);
+    const floorK = dirt(wallUV(mapUV()).mul(WM), 1).mul(float(1).sub(k.mul(0.9)));
+    const skirt = max(floorK, s.r.sub(U.amt.mul(k).mul(0.6)));
+    return vec4(max(0, min(core, min(s.r, skirt))), s.g, s.b, s.a);
   })());
   const copyLo = P.mat(Fn(() => T.dst.sample(mapUV()))());
   const copyHi = P.mat(Fn(() => T.hiDst.sample(mapUV()))());
@@ -71,11 +78,15 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
     const s = T.hi.sample(mapUV());
     return vec4(max(s.r, dirt(wallUV(mapUV()).mul(WM), 1).mul(U.s)), s.g, s.b, s.a);
   })());
+  // Running water thins the dirt it runs over; muddy water thins it less.
   // Thin muddy water leaves its silt as it dries: a streak under the clean patch.
   const deposit = (S, W) => P.mat(Fn(() => {
     const s = S.sample(mapUV()), w = W.sample(mapUV());
     const thin = float(1).sub(smoothstep(0.02, 0.05, w.r));
-    return vec4(min(1, s.r.add(w.g.mul(0.15).mul(thin).mul(U.dt))), s.g, s.b, s.a);
+    const conc = w.g.div(max(w.r, 0.03)).clamp(0, 1);
+    const run = smoothstep(0.04, 0.3, w.r).mul(float(1).sub(conc.mul(0.75)));
+    const r = s.r.sub(run.mul(0.18).mul(U.dt)).add(w.g.mul(0.15).mul(thin).mul(U.dt));
+    return vec4(r.clamp(0, 1), s.g, s.b, s.a);
   })());
   const depLo = deposit(T.lo, wLo), depHi = deposit(T.hi, wHi);
   P.draw(init, src);

@@ -71,7 +71,9 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
     const pt = p.sub(a).dot(ab).div(max(ab.dot(ab), 1e-8)).clamp(0, 1);
     const pd = p.sub(a).sub(ab.mul(pt)), pl = length(pd);
     const push = select(F.n.greaterThan(0).and(pl.greaterThan(1e-5)), pd.div(max(pl, 1e-5)).mul(exp(pl.div(-0.05))).mul(1.1), vec2(0));
-    const v = vec2(0, -1.2).mul(deepUp).mul(shed).add(push).toVar();
+    // Speed waves run down the wall; slow spots gather the water into surges.
+    const surge = gn(vec2(p.x.mul(3.1), p.y.mul(2.4).add(S.t.mul(1.7).mul(float(1).sub(S.still))))).mul(1.1).add(0.45);
+    const v = vec2(0, -1.2).mul(deepUp).mul(shed).mul(surge).add(push).toVar();
     const drip = floor(p.x.div(WALL.bay).add(0.5)).mul(WALL.bay);
     // On a ledge the water runs to the nearest mullion; the band is at least 1.5 texels.
     const band = max(0.03, span.y.mul(1.5 * tn));
@@ -85,7 +87,8 @@ export function createWater(renderer, { size, patchSize, dirt, dirtHi, still = f
     // Piled water evens out with its neighbours; a blur keeps the amount.
     const nb = take(back.add(vec2(tx.x, 0)), p).add(take(back.sub(vec2(tx.x, 0)), p))
       .add(take(back.add(vec2(0, tx.y)), p)).add(take(back.sub(vec2(0, tx.y)), p)).mul(0.25);
-    const k = S.dt.mul(5).clamp(0, 0.5);
+    // A light blur, so the surges keep their shape.
+    const k = S.dt.mul(2.5).clamp(0, 0.3);
     s.assign(vec4(mix(s.x, nb.x, k), mix(s.y, nb.y, k), s.z, mix(s.w, nb.w, k)));
     const wet = w.z.toVar();
     const dtx = D.sample(vUv);
