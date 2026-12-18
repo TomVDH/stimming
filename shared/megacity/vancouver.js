@@ -128,9 +128,11 @@ export function vanLayout(kind, seed, extra = 0, shape = null) {
   /** Notches that hold recessed balconies: inner corner, the two ways out, the floors. */
   const nooks = [];
   if (shape) for (const st of stacks) st.faces = st.faces.map((w, k) => {
-    const f = { ...w, ...frame(w.rotY), origin: new Vector3(w.a[0], podiumH + st.f0 * FLOOR_H, w.a[1]), floors: st.floors, floorH: FLOOR_H, col0, glassW: w.pitch - 0.28, sill: 0.1, podium: false, runs: [], nook: false, pent: 0, zones: Array.from({ length: st.floors }, (_, fl) => ({ from: fl, to: fl + 1, cols: w.cols.map(c => c.door ? c : { ...c, kind: st.plans?.[fl].kinds[k] ?? c.kind }), runs: [], piers: w.piers })) };
+    const f = { ...w, ...frame(w.rotY), origin: new Vector3(w.a[0], podiumH + st.f0 * FLOOR_H, w.a[1]), floors: w.tall ? 1 : st.floors, floorH: w.tall ? st.floors * FLOOR_H : FLOOR_H, col0, glassW: w.pitch - 0.28, sill: 0.1, podium: false, runs: [], nook: false, pent: 0, zones: Array.from({ length: w.tall ? 1 : st.floors }, (_, fl) => ({ from: fl, to: fl + 1, cols: w.cols.map(c => c.door ? c : { ...c, kind: st.plans?.[fl].kinds[k] ?? c.kind }), runs: [], piers: w.piers })) };
     col0 += w.cols.length;
     faces.push(f);
+    // The stair shaft's wall takes the lift and stair strip.
+    if (k === st.stair) Object.assign(st, { shaftFace: f, shaft: [0, f.cols.length] });
     return f;
   });
   else for (const st of stacks) {
@@ -575,8 +577,9 @@ function boxes() {
      * A slab edge round a building: the band, its top and its underside.
      * @param {{ p: number[], q: number[] }[]} ring `p` runs along the edge, `q` along the wall.
      * @param {(x: number, z: number) => number} col The column place of a point on the wall.
+     * @param {() => boolean} [skip] True leaves out the piece that `col` just placed.
      */
-    plate(ring, y0, y1, fl, col) {
+    plate(ring, y0, y1, fl, col, skip) {
       ring.forEach((a, i) => {
         const b = ring[(i + 1) % ring.length], dx = b.p[0] - a.p[0], dz = b.p[1] - a.p[1], len = Math.hypot(dx, dz);
         // Short steps keep each piece with the room beside it.
@@ -584,6 +587,7 @@ function boxes() {
         for (let s = 0; s < n; s++) {
           const [P, R, Q, S] = [['p', s], ['p', s + 1], ['q', s], ['q', s + 1]].map(([e, t]) => [m(e, 0, t), m(e, 1, t)]);
           cur = [col((Q[0] + S[0]) / 2, (Q[1] + S[1]) / 2), fl];
+          if (skip?.()) continue;
           if (len > 0.01) quad([P[0], y0, P[1]], [R[0], y0, R[1]], [R[0], y1, R[1]], [P[0], y1, P[1]], [-dz / len, 0, dx / len]);
           quad([P[0], y1, P[1]], [R[0], y1, R[1]], [S[0], y1, S[1]], [Q[0], y1, Q[1]], [0, 1, 0]);
           quad([Q[0], y0, Q[1]], [S[0], y0, S[1]], [R[0], y0, R[1]], [P[0], y0, P[1]], [0, -1, 0]);
@@ -1518,26 +1522,30 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
     f.mesh = mesh;
     if (f.podium) return;
     // Window wall frames: a mullion at each bay edge, a transom where a door meets its fixed light.
+    // A home two floors high has one tall bay.
+    const H = f.floorH;
     for (let fl = 0; fl < f.floors; fl++) {
-      const y = f.origin.y + fl * FLOOR_H;
+      const y = f.origin.y + fl * H;
       const piers = f.zones?.find(z => fl < z.to)?.piers;
       for (let ci = 0; ci <= f.cols.length; ci++) {
         // The wall between two homes shows as a pier.
         const pier = piers?.includes(ci), w = pier ? 0.17 : 0.05;
-        faceBox(pier ? walls : mull, f, ci * f.pitch - w, ci * f.pitch + w, y + 0.13, y + FLOOR_H - 0.12, 0, pier ? 0.2 : 0.14);
+        faceBox(pier ? walls : mull, f, ci * f.pitch - w, ci * f.pitch + w, y + 0.13, y + H - 0.12, 0, pier ? 0.2 : 0.14);
       }
       baysAt(f, fl).forEach((c, ci) => {
         if (c.kind === 'glass') faceBox(mull, f, ci * f.pitch, (ci + 1) * f.pitch, y + 2.34, y + 2.42, 0, 0.1);
+        // A bar where the upper floor would be.
+        if (H > FLOOR_H + 0.1) faceBox(mull, f, ci * f.pitch, (ci + 1) * f.pitch, y + FLOOR_H - 0.06, y + FLOOR_H + 0.06, 0, 0.12);
       });
     }
     // Opaque parts in front of the glass: spandrels under punched windows, solid wall bays.
     f.cols.forEach((_, ci) => {
       const u0 = ci * f.pitch + 0.03, u1 = (ci + 1) * f.pitch - 0.03;
       for (let fl = 0; fl < f.floors; fl++) {
-        const y = f.origin.y + fl * FLOOR_H, c = baysAt(f, fl)[ci];
+        const y = f.origin.y + fl * H, c = baysAt(f, fl)[ci];
         // The strip brings its own concrete, with the stair slot open.
-        if (c.kind === 'wall' && L.stacks.some(st => st.stripFace === f && ci >= st.strip[0] && ci < st.strip[1])) continue;
-        if (c.kind === 'wall') faceBox(walls, f, u0 - 0.03, u1 + 0.03, y + 0.13, y + FLOOR_H - 0.12, 0.02, 0.22);
+        if (c.kind === 'wall' && L.stacks.some(st => (st.stripFace ?? st.shaftFace) === f && ci >= (st.strip ?? st.shaft)[0] && ci < (st.strip ?? st.shaft)[1])) continue;
+        if (c.kind === 'wall') faceBox(walls, f, u0 - 0.03, u1 + 0.03, y + 0.13, y + H - 0.12, 0.02, 0.22);
         else if (c.kind === 'win' && fl < f.floors - f.pent) {
           faceBox(span, f, u0, u1, y + 0.13, y + 0.95, 0.02, 0.07);
           faceBox(span, f, u0, u1, y + 2.6, y + FLOOR_H - 0.12, 0.02, 0.07);
@@ -1575,11 +1583,13 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
   if (L.shape) L.stacks.forEach((st, si) => {
     const y0 = L.podiumH + st.f0 * FLOOR_H;
     // The column in front of a point: the nearest bay of this stack.
+    let near = null;
     const col = (x, z) => {
       let best = Infinity, c = 0;
+      near = null;
       for (const f of st.faces) {
         const u = Math.min(f.width - 0.01, Math.max(0.01, (x - f.origin.x) * f.tangent.x + (z - f.origin.z) * f.tangent.z)), d = Math.hypot(x - f.origin.x - f.tangent.x * u, z - f.origin.z - f.tangent.z * u);
-        if (d < best) { best = d; c = f.col0 + u / f.pitch; }
+        if (d < best) { best = d; c = f.col0 + u / f.pitch; near = f; }
       }
       return c;
     };
@@ -1589,9 +1599,12 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
       // The stack above starts on this one's last slab.
       if (!fl && si) continue;
       const y = y0 + fl * FLOOR_H, last = fl === st.floors;
-      slabs.plate(st.ring, y - 0.12, y + (last ? 0.5 : 0.13), Math.min(fl, st.floors - 1), col);
+      // No slab edge crosses a room two floors high.
+      slabs.plate(st.ring, y - 0.12, y + (last ? 0.5 : 0.13), Math.min(fl, st.floors - 1), col, () => fl > 0 && !last && near?.floors === 1 && st.floors > 1);
       if (last) for (const [x0, z0, x1, z1] of st.solid) roof.box(x0, y - 0.1, z0, x1, y + 0.12, z1);
       if (!fl || last) continue;
+      // The upper floor of a two-floor home has no balcony of its own.
+      if (st.faces.some(f => f.floors < st.floors)) continue;
       for (const line of st.rails) for (let i = 1; i < line.length; i++) {
         const [a, b] = [line[i - 1], line[i]];
         if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.05) continue;
@@ -1616,8 +1629,8 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
     }
   });
   // The lifts and stairs: one concrete strip over the slab edges, past the roof.
-  for (const st of L.stacks) if (st.strip) {
-    const f = st.stripFace, [u0, u1] = st.strip.map(k => k * f.pitch), y1 = f.origin.y + f.floors * FLOOR_H + 2.2, out = 0.52;
+  for (const st of L.stacks) if (st.strip ?? st.shaft) {
+    const f = st.stripFace ?? st.shaftFace, [u0, u1] = (st.strip ?? st.shaft).map(k => k * f.pitch), y1 = f.origin.y + f.floors * FLOOR_H + 2.2, out = 0.52;
     // The stair slot stands off the middle; the lift shaft beside it is blank.
     const s0 = u0 + (u1 - u0) * 0.24 - 0.3, s1 = s0 + 0.6;
     faceBox(walls, f, u0 - 0.1, s0, f.origin.y, y1, 0.02, out);
