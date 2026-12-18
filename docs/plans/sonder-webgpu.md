@@ -50,7 +50,6 @@ export function makeSky(THREE, TSL, opts) { return { material, uniforms, update(
 
 ## Open questions
 
-- Rooms: three's GLSL transpiler (`three/addons/transpiler/`) or a hand port. Slice B decides after a spike.
 - Frame time: WebGPU must not be slower than WebGL at a close view. The towers alone are about equal (below); the rooms decide it.
 
 ## Frame time
@@ -67,3 +66,31 @@ Milliseconds a frame, from 200 frames drawn back to back and then a wait for the
 - The CPU sets these times on both backends. The GPU waits.
 - The GPU timer queries disagreed by ten times with these numbers on a mostly idle GPU. Use the back-to-back method.
 - No phone or Mac is measured yet.
+
+## Rooms: the port method (slice B spike, 2026-12-18)
+
+Choice: our own generator reads the GLSL and writes the TSL. No hand port. three's transpiler is not used: it reads 162 of 164 items, and its output is not safe.
+
+| File | What |
+|---|---|
+| `shared/megacity/near/rooms.js` | The GLSL: the one source, for both renderers |
+| `shared/megacity/near/rooms-tsl.gen.mjs` | The generator. Run `node shared/megacity/near/rooms-tsl.gen.mjs` after each change to the GLSL |
+| `shared/megacity/near/rooms-tsl-fns.js` | The output, 255 KB. Never edit it |
+| `shared/megacity/near/rooms-tsl.js` | `makeRooms(THREE, TSL, U, { book, look })`: the material, the light material, `dress(tower)`, `update()` |
+| `sonder/gpu/lab-rooms.html` | The TSL beside its WebGL twin, with the difference. Query: the top of `lab-rooms.js` |
+
+Faults of the transpiler, which the generator corrects:
+
+1. A bare `return;` becomes a JavaScript return, so the shader does not stop there.
+2. A local that is not reassigned becomes a plain node, read late. It sees later changes to a global.
+3. `out` and `inout` parameters do not write back through a function with a layout. They travel in globals.
+
+Rules for three 0.186.1:
+
+- A TSL `property()` used inside a function with a layout becomes a local of that function. It does not share.
+- A small node that declares through the builder's own `getVar` gives one global on WebGPU and on WebGL2.
+- three keeps the code of a function with a layout per backend. Make the functions anew in each material build.
+- three drops the call of a `void` function with a layout, with no warning. `CallNode` in `rooms-tsl.js` writes the line.
+- three writes `select()` as an `if` block. `pick` in `rooms-tsl.js` writes a ternary, or WGSL's `select()`; a side that calls a function keeps its `if` on WebGPU.
+- WebGPU and WebGL round `sin()` differently, and `rmHash` uses it. The same window can get other details on WebGPU. `?hash` in the lab gives both sides a hash with no sine.
+- `book.flush()` takes no renderer on WebGPU. Each flush uploads the whole room texture.

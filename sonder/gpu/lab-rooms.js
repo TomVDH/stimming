@@ -1,0 +1,193 @@
+// @ts-check
+// Sonder lab: the rooms as TSL beside their WebGL twin, pixel for pixel.
+// One module draws both. The twin runs in a frame with three 0.170 and the GLSL.
+// Query: ?gl or ?gpu, ?view=<name> or all, ?size=256, ?lite, ?stage=shell, ?t=<seconds>, ?clean, ?rain.
+// ?mix gives the rooms TV light, people, blinds and curtains; the pictures of both are test patterns.
+// ?hash gives both shaders a hash with no sine: WebGPU and WebGL round sin() differently.
+import { Scene, PerspectiveCamera, HemisphereLight, Color, Vector3, DataTexture, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping } from 'three';
+import { makeVanTower } from '../../shared/megacity/vancouver.js';
+import { makeRoomBook, GLASS, glassSync, glassU } from '../../shared/megacity/near/rooms.js';
+import { artU } from '../../shared/megacity/near/art.js';
+import { FOLK_CELL, FOLK_FOOT } from '../../shared/megacity/near/folk.js';
+import { dressTower } from '../field.js';
+import { bayShape } from '../van-bay-shape.js';
+import { makeLife } from '../life.js';
+
+const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
+const size = Number(q.get('size') ?? 256), lite = q.has('lite'), shell = q.get('stage') === 'shell';
+// Where the eye stands: metres from the glass, sideways, above the floor; and the span it sees.
+const VIEWS = {
+  front: { d: 14, x: 0, y: 1.5, span: 7 },
+  left: { d: 9, x: -7, y: 1, span: 6 },
+  right: { d: 9, x: 7, y: 1, span: 6 },
+  below: { d: 12, x: 2, y: -6, span: 7 },
+  wide: { d: 60, x: 8, y: 4, span: 26 },
+};
+// All the views share one compile, which is the slow part.
+const views = q.get('view') === 'all' ? Object.keys(VIEWS) : [VIEWS[q.get('view') ?? ''] ? q.get('view') : 'front'];
+
+/** A smooth test picture with mipmaps. */
+function pattern(w, h, at) {
+  const d = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.set([...at((x + 0.5) / w, (y + 0.5) / h), 1].map(v => 255 * Math.min(1, Math.max(0, v))), (y * w + x) * 4);
+  const t = new DataTexture(d, w, h);
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+/** A tile of round drops, coded as shared/wetglass-sim codes them: the place a drop shows (rg) and its light (b). */
+function drops() {
+  const n = 256, grid = 16, d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = (x + 0.5) / n, v = (y + 0.5) / n, a = (u * grid) % 1 - 0.5, b = (v * grid) % 1 - 0.5, r = Math.hypot(a, b), k = r < 0.35 ? 1.3 - r : 1, bend = r < 0.35 ? 0.08 : 0, i = (y * n + x) * 4;
+    d[i] = 255 * ((u - a * bend) * 0.3 + 0.05) * k;
+    d[i + 1] = 255 * ((v - b * bend) * 0.3 + 0.05) * k;
+    d[i + 2] = 255 * 0.35 * k;
+  }
+  const t = new DataTexture(d, n, n);
+  t.minFilter = t.magFilter = LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+/** Builds the scene. The seeds are fixed, so both renderers get the same rooms. */
+function build() {
+  const scene = new Scene(), camera = new PerspectiveCamera(30, 1, 0.1, 500);
+  // Black: the two renderers tone-map a background differently.
+  scene.background = new Color(0);
+  scene.add(new HemisphereLight(0x8090b0, 0x302418, 0.3));
+  let seed = 7;
+  const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const book = makeRoomBook(256), life = makeLife(book, rng, { reduced: () => true });
+  const U = { uRoomT: { value: Number(q.get('t') ?? 3) }, uSheen: { value: new Color(0.05, 0.06, 0.09) } };
+  const tower = makeVanTower(o => o, 'bay', 11, { shape: bayShape() });
+  const slot = dressTower(tower, U, o => o, book, life);
+  const mix = q.has('mix');
+  if (mix) {
+    // A person is a capsule: the distance in red, the light in green.
+    book.folkU.value = pattern(8 * 64, 6 * 64, (u, v) => {
+      const x = ((u * 8) % 1 - 0.5) * FOLK_CELL, y = ((v * 6) % 1) * FOLK_CELL - FOLK_FOOT, d = Math.hypot(x, y - Math.min(1.5, Math.max(0.2, y))) - 0.2;
+      return [0.5 - d * 2, 0.4 + 0.3 * Math.sin(y * 9), 0];
+    });
+    book.tvU.value = pattern(256, 128, (u, v) => [0.5 + 0.5 * Math.sin(u * 40), 0.5 + 0.5 * Math.sin(v * 30), 0.6]);
+  }
+  // Without ?mix every room is lit and no cover hangs, so the rooms show.
+  for (let f = 0; f < slot.floors; f++) for (let c = 0; c < slot.cols; c++) book.set(slot, f, c, mix ? { kind: (f * 3 + c) % 4, level: 0.5 + (c % 3) / 4, blind: f % 3 === 1 ? 0.35 : 0, curtain: f % 3 === 2 ? 0.4 : 0 } : { kind: 1 + (f + c) % 2, level: 1, blind: 0, curtain: 0 });
+  book.flush();
+  if (q.has('clean')) { GLASS.fog = GLASS.wave = GLASS.dust = 0; glassSync(); }
+  if (q.has('rain')) { glassU.tWet.value = drops(); glassU.uWet.value = [1, 1.5, 1, 0]; glassU.uWetWind.value = [0.97, 0.243, 0.6, 0.8]; }
+  for (const o of tower.group.children) if (!tower.faces.some(f => f.mesh === o)) o.visible = q.has('tower') && !/halos|folk/.test(o.name);
+  scene.add(tower.group);
+  tower.group.updateMatrixWorld(true);
+  const face = tower.faces.filter(f => !f.podium)[Number(q.get('face') ?? 0)], floor = Number(q.get('floor') ?? 12), col = Number(q.get('col') ?? Math.floor(face.cols.length / 2));
+  const at = new Vector3((col + 0.5) * face.pitch, floor * face.floorH + 1.4, 0), home = at.clone();
+  const look = name => {
+    const view = VIEWS[name], eye = home.clone().add(new Vector3(view.x, view.y, view.d));
+    face.mesh.localToWorld(at.copy(home));
+    face.mesh.localToWorld(eye);
+    camera.position.copy(eye);
+    camera.fov = 2 * Math.atan(view.span / 2 / eye.distanceTo(at)) * 180 / Math.PI;
+    camera.lookAt(at);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  };
+  return { scene, camera, tower, book, U, look };
+}
+/** The pictures load late; both sides wait for them. */
+const pictures = async () => { for (let i = 0; i < 100 && artU.tArt.value.version < 2; i++) await new Promise(go => setTimeout(go, 50)); if (artU.tArt.value.version < 2) console.warn('the pictures did not load'); };
+/** Copies a canvas: the next view draws over it. */
+const copy = from => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d')?.drawImage(from, 0, 0); return c; };
+// The shell stage empties the rooms in both shaders.
+const bare = book => { if (!shell) return; const d = book.layouts.image.data; d.fill(0); book.layouts.needsUpdate = true; };
+
+if (twin) {
+  const { WebGLRenderer } = /** @type {any} */ (await import('three'));
+  const s = build();
+  bare(s.book);
+  await pictures();
+  const renderer = new WebGLRenderer({ canvas: twin.canvas, antialias: false, preserveDrawingBuffer: true });
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.5;
+  renderer.setSize(size, size, false);
+  for (const f of s.tower.faces) {
+    if (lite) f.mesh.material = f.lite;
+    const m = f.mesh.material, patch = m.onBeforeCompile, key = m.customProgramCacheKey;
+    if (!q.has('hash')) continue;
+    m.onBeforeCompile = sh => { patch(sh); sh.fragmentShader = sh.fragmentShader.replace('{ return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }', '{ vec3 h = fract(p.xyx * 0.1031); h += dot(h, h.yzx + 33.33); return fract((h.x + h.y) * h.z); }'); };
+    m.customProgramCacheKey = () => key() + 'hash';
+  }
+  const t0 = performance.now();
+  const shots = views.map(v => { s.look(v); renderer.render(s.scene, s.camera); return copy(twin.canvas); });
+  twin.done({ ms: performance.now() - t0, shots });
+} else {
+  const $ = id => /** @type {any} */ (document.getElementById(id)), say = t => { $('say').textContent = t; };
+  // One column of views in each canvas.
+  for (const id of 'abd') { $(id).width = size; $(id).height = size * views.length; }
+  for (const v of [...Object.keys(VIEWS), 'all']) {
+    const u = new URLSearchParams(location.search), a = document.createElement('a');
+    u.set('view', v);
+    a.href = `?${u}`;
+    a.textContent = v;
+    if (v === (q.get('view') ?? 'front')) a.setAttribute('aria-current', 'true');
+    $('nav').append(a);
+  }
+  const errors = [];
+  for (const k of ['error', 'warn']) { const was = console[k]; console[k] = (...a) => { errors.push(a.map(String).join(' ').slice(0, 1500)); was.apply(console, a); }; }
+  /** Draws the twin in its own frame: a page holds one importmap. */
+  const drawTwin = () => new Promise((yes, no) => {
+    const frame = document.createElement('iframe');
+    frame.id = 'twin';
+    frame.srcdoc = `<!doctype html><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</${'script'}><canvas id="c"></canvas><script>const p=parent.__lab;window.__twin={search:p.search,canvas:document.getElementById('c'),done:p.done};addEventListener('error',e=>p.fail(e.message));addEventListener('unhandledrejection',e=>p.fail(e.reason&&e.reason.stack||e.reason));</${'script'}><script type="module" src="${new URL('./lab-rooms.js', import.meta.url)}"></${'script'}>`;
+    /** @type {any} */ (globalThis).__lab = { search: location.search, done: r => yes(r), fail: m => no(new Error(`twin: ${m}`)) };
+    document.body.append(frame);
+  });
+  try {
+    const [THREE, TSL, { makeRooms }] = await Promise.all([import('three/webgpu'), import('three/tsl'), import('../../shared/megacity/near/rooms-tsl.js')]);
+    const s = build();
+    bare(s.book);
+    await pictures();
+    const canvas = document.createElement('canvas');
+    const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL: q.has('gl') });
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.5;
+    await renderer.init();
+    renderer.setSize(size, size, false);
+    const U = { uRoomT: TSL.uniform(s.U.uRoomT.value), uSheen: TSL.uniform(s.U.uSheen.value) };
+    const rooms = makeRooms(THREE, TSL, U, { book: s.book, swap: q.has('hash') ? { rmHash: ([p]) => { const h = TSL.fract(p.xyx.mul(0.1031)).toVar(); h.addAssign(TSL.dot(h, h.yzx.add(33.33))); return TSL.fract(h.x.add(h.y).mul(h.z)); } } : {} });
+    rooms.dress(s.tower, lite);
+    rooms.update();
+    const backend = /** @type {any} */ (renderer.backend).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
+    $('capA').textContent = `TSL on ${backend}`;
+    s.look(views[0]);
+    const t0 = performance.now();
+    await renderer.compileAsync(s.scene, s.camera);
+    const t1 = performance.now();
+    // A canvas keeps its picture only until the frame ends.
+    const A = $('a').getContext('2d'), B = $('b').getContext('2d');
+    views.forEach((v, i) => { s.look(v); renderer.render(s.scene, s.camera); A.drawImage(canvas, 0, i * size); });
+    const t2 = performance.now();
+    say(`Drawn. The twin follows.\n${errors.join('\n')}`);
+    const b = await drawTwin();
+    b.shots.forEach((c, i) => B.drawImage(c, 0, i * size));
+    const D = $('d').getContext('2d'), rows = views.map((v, n) => {
+      const a8 = A.getImageData(0, n * size, size, size).data, b8 = B.getImageData(0, n * size, size, size).data, dd = D.createImageData(size, size);
+      let sum = 0, over = 0, most = 0;
+      for (let i = 0; i < a8.length; i += 4) {
+        let m = 0;
+        for (let k = 0; k < 3; k++) { const x = Math.abs(a8[i + k] - b8[i + k]); sum += x; m = Math.max(m, x); dd.data[i + k] = x * 4; }
+        dd.data[i + 3] = 255;
+        if (m > 2) over++;
+        most = Math.max(most, m);
+      }
+      D.putImageData(dd, 0, n * size);
+      return { view: v, mean: +(sum / (size * size * 3)).toFixed(3), over2: +(100 * over / (size * size)).toFixed(2), most };
+    });
+    const result = { backend, rows, compileMs: Math.round(t1 - t0), drawMs: Math.round(t2 - t1), twinMs: Math.round(b.ms), errors };
+    /** @type {any} */ (globalThis).__result = result;
+    say(`${backend}\n${rows.map(r => `${r.view}: mean difference ${r.mean} of 255; ${r.over2}% of pixels differ by more than 2; the most is ${r.most}`).join('\n')}\nCompile ${result.compileMs} ms, draws ${result.drawMs} ms. Twin, compile and draws: ${result.twinMs} ms.\n${errors.join('\n')}`);
+  } catch (e) {
+    /** @type {any} */ (globalThis).__result = { error: String(/** @type {any} */ (e).stack ?? e), errors };
+    say(`Failed: ${/** @type {any} */ (e).stack ?? e}\n${errors.join('\n')}`);
+  }
+}
