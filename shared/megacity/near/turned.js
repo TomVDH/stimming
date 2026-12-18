@@ -318,6 +318,14 @@ export const TURNED = [
   { name: 'egg one', R: 0.5, H: 1.2, kinds: [PLASMA_GLOBE, CAULDRON, SNOW_GLOBE, BEER_GLASS] },
   // 32: a tank of glowing jellyfish; a singing bowl on its cushion, with the mallet.
   { name: 'egg two', R: 0.5, H: 1.2, kinds: [JELLY_TANK, SINGING_BOWL, JELLY_TANK, SINGING_BOWL] },
+  // 33: parts for screens and desks: a TV tripod, a set-top aerial, headphones on a stand, a microphone arm.
+  { name: 'tech', R: 0.5, H: 1.1, kinds: [
+    [...round(3, (c, s) => stick(WOOD, 0.022, [c * 0.44, 0.022, s * 0.44], [c * 0.04, 0.82, s * 0.04]), 0), stick(IRON, 0.05, [0, 0.82, 0], [0, 0.9, 0]), stick(STEEL, 0.02, [0, 0.9, 0], [0, 1.06, 0])],
+    [stick(IRON, 0.12, [0, 0.12, 0]), stick(STEEL, 0.014, [0, 0.16, -0.04], [0, 1.0, -0.44]), stick(STEEL, 0.014, [0, 0.16, 0.04], [0, 0.94, 0.42]), stick(STEEL, 0.03, [0, 1.0, -0.44]), stick(STEEL, 0.03, [0, 0.94, 0.42])],
+    [...spin(STEEL, [[0.3, 0], [0.3, 0.06], [0.04, 0.08]]), stick(STEEL, 0.035, [0, 0.08, 0], [0, 0.96, 0]), stick(IRON, 0.04, [0, 1.04, -0.12], [0, 1.04, 0.12]), stick(IRON, 0.04, [0, 1.03, 0.12], [0, 0.72, 0.32]), stick(IRON, 0.04, [0, 1.03, -0.12], [0, 0.72, -0.32]),
+      stick(IRON, 0.14, [0, 0.62, 0.28], [0, 0.5, 0.28]), stick(IRON, 0.14, [0, 0.62, -0.28], [0, 0.5, -0.28])],
+    [...spin(IRON, [[0.16, 0], [0.16, 0.05], [0.04, 0.07]]), stick(STEEL, 0.02, [0, 0.07, 0], [-0.3, 0.7, 0]), stick(STEEL, 0.02, [-0.3, 0.7, 0], [0.3, 0.95, 0]), stick(IRON, 0.07, [0.3, 0.86, 0], [0.3, 0.74, 0])],
+  ] },
 ];
 
 /** A group's material number. @param {string} name */

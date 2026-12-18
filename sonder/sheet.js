@@ -6,7 +6,7 @@ import {
   ACESFilmicToneMapping, Mesh, BoxGeometry, BufferGeometry, BufferAttribute, MeshStandardMaterial, ShaderMaterial,
 } from 'three';
 import { ROOM_FS, makeRoomBook, roomUniforms, setClock } from '../shared/megacity/near/rooms.js';
-import { SETS, SET_MAX } from '../shared/megacity/near/sets.js';
+import { MAIN, SETS, SET_MAX } from '../shared/megacity/near/sets.js';
 import { packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
 import { MAX_LEAVES } from '../shared/megacity/near/props.js';
 import { MAX_PARTS } from '../shared/megacity/near/turned.js';
@@ -226,6 +226,8 @@ function setRecord(it, p) {
 /** Where a room item stands, and how the eye goes round it. @param {Item} it */
 function roomPlace(it) {
   const shop = it.use === 0 || it.use === 6 || it.row === 74;
+  // A whole office floor: the ray picks its desks.
+  if (it.use === 7) return { W: 11, D: 9.5, H: 2.9, side: false, span: 10.76, use: 7, set: [0, 0, 0, -1], tv: [0, 0, 0, 0], door: [0, 0, 0, 0], at: new Vector3(5.5, it.up ? 2.2 : 1.15, -4.2), r: it.up ? 1.9 : 2.1, yaw: 0, swing: 0.35, el: it.up ? -7 : 7 };
   const W = shop ? 7.5 : it.sill ? 4.5 : it.at ? 4.4 : 5, D = it.at === 'back' && it.row === 78 ? 4 : it.row === 56 ? 5 : it.sill ? 4 : 5, H = 2.65;
   const x0 = 0.12, x1 = W - 0.12, z0 = 0.12 - D, cx = W / 2, zc = -D / 2;
   // A side-wall kitchen turns onto its wall, as the homes place it.
@@ -239,7 +241,7 @@ function roomPlace(it) {
     // The bookcase hangs off its side wall.
     if (it.row === 85) at[0] = cx - 0.7;
     p.set = [at[0], at[1], at[2], it.row];
-    if (it.row === 77) p.tv = [zc, 0.75, -1, 1];
+    if (MAIN.tv.includes(it.row)) p.tv = [zc, 0.75, -1, 1];
     if (it.row === 78) p.tv = [cx, 0.75, 0, 1];
     const box = new Box3(), v = new Vector3(), w = x1 - x0;
     if (side) for (const b of itemBoxes({ row: it.row, x: at[0], y: 0, z: at[2], span: p.span, mir: true, turn: true }, D - 0.12)) { box.expandByPoint(v.set(b[0], b[2], b[4])); box.expandByPoint(v.set(b[1], b[3], b[5])); }
@@ -339,12 +341,14 @@ function draw(c) {
   up.crossVectors(right, aim);
   R.uEye.value.copy(eye); R.uAim.value.copy(aim); R.uRight.value.copy(right).multiplyScalar(TAN); R.uUp.value.copy(up).multiplyScalar(TAN);
   R.uRoom.value.set(p.W, p.D, p.H, p.use);
+  // An office floor holds seven sets; every other cell holds one.
+  roomMat.uniforms.uRmLQ.value = p.use === 7 ? 8 : 1;
   setRecord(it, p);
   R.uArt.value.set(it.art?.[1] ?? 0, it.art?.[2] ?? 0.9, it.art?.[3] ?? 0.95, it.art?.[4] ?? 0.05);
   R.uPick.value.set(it.paint ?? 3, it.pattern ?? 0.1, it.door?.[2] ?? 0, it.sill?.[1] ?? it.style ?? 0);
   // Neutral light shows the colours; lamps and figures keep a warm room.
   R.uKind.value = it.fix !== undefined || it.who !== undefined ? 1 : 2;
-  R.uSeed.value = it.kind === undefined ? 12 : it.seed ?? 12;
+  R.uSeed.value = it.kind === undefined && it.use !== 7 ? 12 : it.seed ?? 12;
   R.uPxM.value = Math.max(dist * TAN / px, 0.0008);
   renderer.render(roomScene, camera);
   return copy(c, px);

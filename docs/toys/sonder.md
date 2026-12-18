@@ -110,6 +110,7 @@ Tower, rooms and far field are one scene with a post chain, so three.js is the r
 | `shared/megacity/near/kitchen.js` | Kitchens: four layouts a wall as boxes, and one function that paints fronts, worktops, tiles, oven, hob, sink, fridge and hood (materials 31 to 34) |
 | `shared/megacity/near/furniture.js` | The main furniture: sofas, armchairs, beds, low and dining tables, TV unit, bookcase, desks, a few boxes each; one painter for cloth, bedding, wood, cabinet fronts and bookshelves (materials 90 to 95). The room's number picks the kind and the finish |
 | `shared/megacity/near/surfaces.js` | The room's own surfaces: twelve wall paints, twelve feature walls, eight wallpapers, ten ceilings, skirting, architraves and ten door styles. A flat's doors share one style and colour. The hall behind a doorway uses the same doors |
+| `shared/megacity/near/tech.js` | Screens, computers and offices (materials 97 and 98): TVs and their frames, home desks, office desks, what each screen shows, and eight office ceilings with their lamps. |
 | `shared/megacity/near/sill.js` | The things by the glass: 28 sets of real shapes, two a window code, and the painter for radios, photographs, aquariums and book piles (materials 45 to 49) |
 | `shared/megacity/near/turned.js` | Turned shapes as data: lamps, bottles, glasses, candles, bowls, teapots, vases, stools (materials 50 and up, four shapes a group) |
 | `shared/megacity/near/props.js` | Pieces a box cannot draw, traced inside their box: plants, standing mirrors, drawer fronts (materials 35 to 44) |

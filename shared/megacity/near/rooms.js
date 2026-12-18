@@ -7,8 +7,9 @@ import { CubeTexture, DataTexture, RGBAFormat, UnsignedByteType, FloatType, Near
 import { FOLK_GLSL } from './folk.js';
 import { ART_GLSL, artU, drawArt } from './art.js';
 import { PROPS_GLSL, MAX_LEAVES } from './props.js';
-import { makeSets, SET_MAX, SETS, SILL_ROW } from './sets.js';
+import { makeSets, SET_MAX, SETS, SILL_ROW, OFFICE_ROW } from './sets.js';
 import { MAX_PARTS, turnedGlsl } from './turned.js';
+import { TECH_GLSL } from './tech.js';
 import { KITCHEN_GLSL } from './kitchen.js';
 import { GADGET_GLSL, SILL_ALTS } from './sill.js';
 import { FURNITURE_GLSL } from './furniture.js';
@@ -301,8 +302,8 @@ float rmUse;
 // On an upper floor, 8 is the sky garden.
 float rmShop;
 vec3 rmTint(float kind, float seed) {
-  // Offices share one neutral white, a little dimmed.
-  if (rmUse > 6.5) return rmShop > 7.5 ? rmKelvin(2.0) * 1.9 : rmKelvin(4.0) * 0.9;
+  // An office takes a warm white, a neutral white or daylight.
+  if (rmUse > 6.5) return rmShop > 7.5 ? rmKelvin(2.0) * 1.9 : rmKelvin(4.0 + floor(3.0 * rmHash(vec2(seed, 8.9)))) * 0.9;
   // The lobby is the brightest room on the street.
   if (rmUse > 5.5) return rmKelvin(2.0) * 2.2;
   if (kind > 2.5) return mix(vec3(0.25, 0.42, 0.9), vec3(0.6, 0.66, 0.9), rmHash(vec2(floor(uRoomT * 1.3 + seed * 7.0), 4.0))) * rmTv(seed);
@@ -969,7 +970,9 @@ vec4 rmOffice(int q) {
   float c = c0 + (q % 2 == 0 ? 0.0 : fract(x / 1.9) > 0.5 ? 1.0 : -1.0), m = (c + 0.5) * 1.9, h = rmHash(vec2(c + 31.0 * r, rmSeed));
   // Every sixth place is an aisle.
   if (m < rmX0 + 1.0 || m > rmX1 - 1.0 || mod(c, 6.0) > 4.5) return RM_NONE;
-  return vec4(m, 0.0, z, (h < 0.3 ? 73.0 : 72.0) + (h > 0.6 ? 200.0 : 0.0));
+  // A floor has one kind of desk; some places have another.
+  float own = rmKey(43.9), k = floor(6.0 * (h < 0.62 ? own : fract(h * 17.0)));
+  return vec4(m, 0.0, z, k < 1.5 ? 72.0 + k : ${OFFICE_ROW - 2}.0 + k);
 }
 // Puts every set in the room, in one loop.
 // A set's number holds its row, a mirror (200), a quarter turn (400) and its height in centimetres (800).
@@ -1243,6 +1246,7 @@ vec2 rmTvUv(float seed, vec2 cell, vec2 uv) {
   if (rmHash(vec2(seed, 56.0)) < 0.5) uv.x = 1.0 - uv.x;
   return cell + clamp(o + uv * z, 0.02, 0.98) * vec2(0.25, 0.5);
 }
+${TECH_GLSL}
 // A furniture colour at q; f picks the room's fabric.
 // Books: rows of spines in many colours.
 vec3 rmBooks(vec3 q) {
@@ -1491,6 +1495,8 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   vec4 lr = rmRec(2), art4 = rmRec(3), rec5 = rmRec(5);
   rmCounter = rec5.w;
   if (rmUse > 0.5 && rmUse < 5.5) fix = lr.x;
+  // An office ceiling draws its own lamps.
+  if (rmUse > 6.5) fix = 7.0;
   vec3 L = rmUse > 0.5 && rmUse < 5.5 ? vec3(lr.y, floorY + lr.z, lr.w) : vec3(cx, ceilY - 0.05, -depth * 0.5);
   vec3 toL = L - p;
   float farL = dot(toL, toL);
@@ -1524,7 +1530,11 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       alb = rmFurn(mf, q, fab, seed);
       if (mf > 34.5 && mf < 36.5) alb = rmDrawers(q, n, (rmB0[hit] + rmB1[hit]) * 0.5, (rmB1[hit] - rmB0[hit]) * 0.5, mf, seed);
       if (mf > 36.5 && (mf < 44.5 || mf > 49.5) && mf < 89.5) alb = rmPrC;
-      if (mf > 95.5) {
+      if (mf > 96.5) {
+        vec3 tb = (rmB0[hit] + rmB1[hit]) * 0.5, te = (rmB1[hit] - rmB0[hit]) * 0.5;
+        vec4 tc = mf < 97.95 ? rmTech(q, n, tb, te, mf, seed, cell) : rmOfficeKit(q, n, tb, te, mf, seed);
+        alb = tc.rgb; glow = rmKitG; rmPrS = tc.a; rmPrN = n;
+      } else if (mf > 95.5) {
         // An open door's leaf: its faces take the flat's door.
         vec4 dc = abs(n.x) > 0.5 ? rmDoor(vec2(q.z - rmB0[hit].z - 0.425, q.y - floorY), 0.85, dStyle, dCol, seed) : vec4(rmDoor(vec2(0.2, 1.95), 0.85, 5.5 / 10.0, dCol, seed).rgb, 0.0);
         alb = dc.rgb; rmPrS = dc.a; rmPrN = n;
@@ -1543,12 +1553,6 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       }
       // Low parts sit in the shade of the floor.
       ao = (0.55 + 0.45 * smoothstep(0.0, 0.3, q.y - floorY)) * touch;
-      if (mf > 4.5 && mf < 5.5) {
-        // The screen shows the programme.
-        float u = rmTvA.z == 0.0 ? (q.x - rmTvA.x + 0.62) / 1.24 : (rmTvA.z < 0.0 ? q.z - rmTvA.x + 0.62 : rmTvA.x + 0.62 - q.z) / 1.24;
-        vec2 uv = rmTvUv(seed, cell, vec2(u, (q.y - floorY - rmTvA.y) / 0.7));
-        glow = texture(tTv, uv).rgb * 2.2 * step(0.01, dot(n, -d));
-      }
       if (mf > 5.5 && mf < 6.5) glow = vec3(0.55, 0.7, 1.0) * 1.2;
       // An RGB strip runs slowly round the hue wheel.
       if (mf > 9.5 && mf < 10.5) glow = rmHue(uRoomT * 0.12 + (q.x + q.z) * 0.6) * 1.6;
@@ -1616,8 +1620,12 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
       // Ceilings: ten kinds, from a plain one to coffers and pressed tin.
       float cn = rmKey(43.7);
       float cedge = min(min(q.x - wlo.x, whi.x - q.x), min(q.z - wlo.z, whi.z - q.z));
-      alb = rmCeiling(q, cq, cedge, cn, seed);
-      if (fix > 6.5 && fix < 7.5) {
+      if (rmUse > 6.5 && rmShop < 7.5) {
+        float oc = rmKey(44.7);
+        vec4 ol = rmOfficeCeil(q, d, floor(oc * 8.0), seed);
+        alb = ol.rgb; glow = tint * ol.a;
+      } else alb = rmCeiling(q, cq, cedge, cn, seed);
+      if (fix > 6.5 && fix < 7.5 && rmUse < 6.5) {
         // Two cans set into the ceiling: one is drawn, and its mirror gives the other.
         vec2 rel = vec2(abs(cq.x) - hw * 0.5, cq.y), dr = vec2(d.x * (cq.x < 0.0 ? -1.0 : 1.0), d.z);
         float r = length(rel), open = smoothstep(0.062 + rmPx, 0.062 - rmPx, r), ring = smoothstep(0.08 + rmPx, 0.08 - rmPx, r);
@@ -1729,11 +1737,10 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     // A window thing that stays lit shines in a dark room too.
     c = alb * light + glow * (hit >= rmSillFrom && hit < rmSillTo && rmSillOwn > 0.5 ? max(on, mix(0.75, 1.0, on) * uRoomK * uMains) : on);
     if (rmUse > 6.5) {
-      // Rows of flush panels light an office evenly.
-      c = alb * tint * on * (0.42 + 0.3 * max(nf.y, n.y)) * (0.4 + 0.6 * ao) + glow * on;
-      // The garden has warm spots over its trees in place of panels.
+      // The ceiling's lamps light an office evenly.
+      c = alb * tint * on * (0.42 + 0.3 * max(mf > -0.5 ? nf.y : abs(n.y), 0.0)) * (0.4 + 0.6 * ao) + glow * on;
+      // The garden has warm spots over its trees.
       if (rmShop > 7.5) { if (mf < -0.5 && n.y < -0.5) c += tint * on * 2.5 * rmDisc(vec2(fract(q.x / 1.65) - 0.5, fract(q.z / 1.35) - 0.5), vec2(0.0), 0.07); }
-      else if (mf < -0.5 && n.y < -0.5) { vec2 cp = abs(fract(q.xz / vec2(2.4, 2.2)) - 0.5); c += tint * on * 1.5 * step(cp.x, 0.26) * step(cp.y, 0.07); }
     }
     if (thru > 0.5 && mf < -0.5) c = rmBehind(q, d, seed, tint, on);
     if (thruW > 0.5) {
@@ -2136,7 +2143,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-74';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-77';
 }
 
 /**

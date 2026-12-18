@@ -29,6 +29,8 @@ export const patchRoom = src => patch(src, [
   ['float tone = floor(rmKey(3.1) * 12.0)', 'float tone = uPick.x'],
   ['float dStyle = rmKey(48.9), dCol = rmKey(49.3);', 'float dStyle = uPick.w, dCol = uPick.y;'],
   ['float cn = rmKey(43.7);', 'float cn = uArt.z;'],
+  ['float oc = rmKey(44.7);', 'float oc = uArt.z;'],
+  ['float own = rmKey(43.9),', 'float own = uPick.y,'],
   ['float fwH = rmKey(45.1)', 'float fwH = uArt.y'],
   ['fh = rmHash(vec2(seed, 41.9))', 'fh = uPick.y'],
   ['rmKey(12.4) + ai.x', `(uArt.x + 0.5) / ${ART_N}.0 + ai.x`],

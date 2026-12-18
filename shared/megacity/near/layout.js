@@ -118,7 +118,7 @@ export function layRoom(room, kind, seed) {
   const key = (/** @type {number} */ salt) => (spread + hash(seed, salt)) % 1;
   // The room's own kind of each main piece.
   const own = (/** @type {number[]} */ rows, /** @type {number} */ salt) => rows[Math.floor(h(salt) * rows.length)];
-  const SOFA = own(MAIN.sofa, 71), ARM = own(MAIN.armchair, 72), BED = own(MAIN.bed, 73), LOW = own(MAIN.low, 74), DINE = own(MAIN.dining, 75);
+  const SOFA = own(MAIN.sofa, 71), ARM = own(MAIN.armchair, 72), BED = own(MAIN.bed, 73), LOW = own(MAIN.low, 74), DINE = own(MAIN.dining, 75), TV = own(MAIN.tv, 76), DESK = own(MAIN.desk, 77);
   const pick = (/** @type {any[]} */ list, /** @type {number} */ v) => list[Math.min(list.length - 1, Math.floor(v * list.length))];
   const X0 = WALL, X1 = width - WALL, W = X1 - X0, cx = width / 2, Z0 = -depth;
 
@@ -321,7 +321,7 @@ export function layRoom(room, kind, seed) {
     let seen = false;
     for (const [side, at] of along(walls, 1.8, mid, back)) {
       const was = [out.items.length, out.claims.length, boxes, balls];
-      if (!against('TV', 77, [[side, at]], 0.5)) continue;
+      if (!against('TV', TV, [[side, at]], 0.5)) continue;
       const left = side === 'l', way = left ? -1 : 1, wall = left ? X0 : X1, x = left ? Math.min(wall + 3.9, X1) : Math.max(wall - 3.9, X0);
       const seat = side === 'b' ? { row: SOFA, x: at, z: Math.min(Z0 + 3.6, -0.5), mir: true, turn: true } : { row: SOFA, x, z: at, mir: left };
       seen = (side === 'b' || Math.abs(x - wall) < 3.8 && solid(left ? 'r' : 'l', at - 1, at + 1) || Math.abs(x - wall) >= 3.8) && put('sofa', seat);
@@ -340,14 +340,14 @@ export function layRoom(room, kind, seed) {
   } else if (use === 1) {
     const way = h(62);
     if (fit) living();
-    else if (!(way < 0.12 ? deskAt(way < 0.05 ? 87 : 88) : way < 0.24 && !fit && dining())) living();
+    else if (!(way < 0.12 ? deskAt(DESK) : way < 0.24 && !fit && dining())) living();
   } else if (use === 2) {
     // The head stands on a side wall or the back wall, with room to walk round the foot.
     const order = /** @type {Side[]} */ (h(5) < 0.35 ? ['b', first, other] : [first, other, 'b']), places = along(order, 2.1, Math.max(mid, Z0 + 1.3));
     const bed = against('bed', BED, places, 0.45) ?? against('bed', BED, [...places, ...along(order, 2.1, mid, Z0, -0.06)]);
     if (bed && W > 2.8 && key(103) < 0.9) against('bedside', 24 + Math.floor(h(6) * 8), along(/** @type {Side[]} */ ([other, first, 'b']).filter(q => q !== bed.side), 1.22, mid), 0.3, 0.3);
   } else if (use === 4) dining();
-  else if (use === 5) deskAt(h(7) < 0.35 ? 87 : 88);
+  else if (use === 5) deskAt(DESK);
   // A great room holds a second group: seats or a table out on the floor, in the wing first.
   if (use === 1 && !out.rare && (room.wing || W * dep > 20)) {
     const had = out.claims.some(c => c.name === 'sofa'), ate = out.claims.some(c => c.name === 'dining table');
