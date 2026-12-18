@@ -25,15 +25,36 @@
  * @property {number} [lamp] The balcony wall lamp.
  * @property {'terrace' | 'service'} [roof]
  * @property {number} [seed]
+ * @property {number} [kind] Which shape of a turned piece the seed picks.
  * @property {number} [draw] A balcony piece's first or second random number must be below (positive) or above (negative) this.
  * @property {number} [nth] Which random number `draw` tests, from 0.
  */
 
 import { PICTURES, FRAMES } from '../shared/megacity/near/art.js';
+import { KINDS, turned } from '../shared/megacity/near/turned.js';
 
 const BOX = 'Boxes and balls', CARD = 'Flat card', TURN = 'Card that turns to the eye', PAINT = 'Painted on the surface', RELIEF = 'Stands off the wall', TRACED = 'True 3D shape', MESH = 'Real 3D';
 /** @param {string} how @param {[number, string, any?][]} list */
 const sets = (how, list) => list.map(([row, name, o = {}]) => ({ id: `set ${row}`, name, how, row, ...o }));
+
+/** The room number that picks one kind of a turned shape, as `rmPick` does. @param {string} name @param {number} kind */
+const seedFor = (name, kind) => {
+  const salt = 30 + turned(name === 'cup' ? 'teapot' : name);
+  for (let s = 3 + kind * 2; ; s++) { const v = (s * 1.3717 + salt * 0.618034) % 1 * KINDS; if (Math.floor(v) === kind && v % 1 > 0.05 && v % 1 < 0.95) return s; }
+};
+/** Every turned shape in all its kinds: the set's row, the shape, its kinds. @type {[number, string, string[]][]} */
+const SHAPES = [
+  [17, 'table lamp', ['Gourd lamp', 'Ribbed urn lamp', 'Brass stick lamp', 'Stacked stone lamp']],
+  [18, 'bottle', ['Red wine', 'Burgundy', 'Champagne', 'Decanter and tumblers']],
+  [19, 'candle', ['Brass candlesticks', 'Iron candlesticks', 'Pillar candles', 'Candles in jars']],
+  [22, 'fruit bowl', ['Mixed fruit', 'Lemons in wood', 'Apples on a foot', 'Bananas and oranges']],
+  [97, 'teapot', ['Round teapot', 'Tall enamel pot', 'Cast iron pot', 'Clay pot']],
+  [98, 'flowers', ['Peonies', 'Tulips', 'Yellow buttons', 'Dried grass']],
+  [5, 'stool', ['Three-legged stool', 'Steel stool', 'Ceramic stool', 'Turned block']],
+  [10, 'floor lamp', ['Brass floor lamp', 'Tripod lamp', 'Turned post lamp', 'Paper column']],
+  [90, 'side table', ['Pedestal table', 'Steel tray table', 'Clay table', 'Four-legged table']],
+  [99, 'floor vase', ['Pampas grass', 'Long stems', 'Tall peonies', 'Two-tone jar']],
+];
 
 /** @type {{ key: string, name: string, items: Item[] }[]} */
 export const GROUPS = [
@@ -48,19 +69,20 @@ export const GROUPS = [
   ]) },
   { key: 'small', name: 'Corners, bedside and table tops', items: sets(BOX, [
     [0, 'Snake plant', { how: TRACED, note: 'Window corner' }], [1, 'Monstera', { how: TRACED, note: 'Window corner' }], [2, 'Fiddle leaf fig', { how: TRACED, note: 'Window corner' }],
-    [3, 'Cat tree', { note: 'Window corner' }], [4, 'Pouf', { note: 'Window corner' }], [5, 'Stool with books', { note: 'Window corner' }],
+    [3, 'Cat tree', { note: 'Window corner' }], [4, 'Pouf', { note: 'Window corner' }], [5, 'Stool with books', { how: TRACED, note: 'Window corner' }],
     [6, 'Bar on a stand', { note: 'Window corner' }], [7, 'Red suitcase', { note: 'Window corner' }],
     [8, 'Areca palm', { how: TRACED, note: 'Back corner' }], [9, 'Bird of paradise', { how: TRACED, note: 'Back corner' }],
-    [10, 'Floor lamp', { note: 'Back corner' }], [11, 'Guitar', { note: 'Back corner' }], [12, 'Cardboard boxes', { note: 'Back corner' }],
+    [10, 'Floor lamp', { how: TRACED, note: 'Back corner' }], [11, 'Guitar', { note: 'Back corner' }], [12, 'Cardboard boxes', { note: 'Back corner' }],
     [13, 'Speaker', { note: 'Back corner' }], [14, 'Coat stand', { note: 'Back corner' }], [15, 'Tall book tower', { note: 'Back corner' }],
-    [16, 'Laptop', { note: 'Table top' }], [17, 'Red table lamp', { note: 'Table top' }], [18, 'Bottle and two glasses', { note: 'Table top' }],
-    [19, 'Three candles', { note: 'Table top' }], [20, 'Pizza box', { note: 'Table top' }], [21, 'Books', { note: 'Table top' }],
-    [22, 'Yellow ball', { note: 'Table top' }], [23, 'Console and controllers', { note: 'Table top' }],
+    [16, 'Laptop', { note: 'Table top' }], [17, 'Table lamp', { how: TRACED, note: 'Table top' }], [18, 'Bottle and two glasses', { how: TRACED, note: 'Table top' }],
+    [19, 'Three candles', { how: TRACED, note: 'Table top' }], [20, 'Pizza box', { note: 'Table top' }], [21, 'Books', { note: 'Table top' }],
+    [22, 'Fruit bowl', { how: TRACED, note: 'Table top' }], [97, 'Teapot and two cups', { how: TRACED, note: 'Table top' }], [98, 'Flowers in a vase', { how: TRACED, note: 'Table top' }], [23, 'Console and controllers', { note: 'Table top' }],
     [24, 'Low dresser, round mirror', { how: TRACED, at: 'wall', note: 'Bedside' }], [25, 'Tall chest, arched mirror', { how: TRACED, at: 'wall', note: 'Bedside' }],
     [26, 'Cot', { at: 'wall', note: 'Bedside' }], [27, 'Record player', { at: 'wall', note: 'Bedside' }], [28, 'Red trunk', { at: 'wall', note: 'Bedside' }],
     [29, 'Desk with a screen', { at: 'wall', note: 'Bedside' }], [30, 'Low bookcase', { at: 'wall', note: 'Bedside' }], [31, 'Plant shelf', { at: 'wall', note: 'Bedside' }],
-    [90, 'Lava lamp on a side table', { note: 'Either corner' }],
+    [90, 'Lava lamp on a side table', { how: TRACED, note: 'Either corner' }], [99, 'Floor vase', { how: TRACED, note: 'Either corner' }],
   ]) },
+  { key: 'turned', name: 'Turned shapes, every kind', items: SHAPES.flatMap(([row, shape, names]) => names.map((name, kind) => ({ id: `${shape} ${kind}`, name, how: TRACED, row, kind, seed: seedFor(shape, kind) }))) },
   { key: 'rare', name: 'Rare finds', items: [...sets(BOX, [
     [32, 'Grand piano'], [33, 'Telescope'], [34, 'Aquarium'], [35, 'Suit of armour'], [36, 'Giant teddy bear'], [37, 'Arcade cabinet'], [38, 'Pinball machine'],
     [39, 'Drum kit'], [40, 'Concert harp'], [41, 'Bonsai on a plinth'], [42, 'Totem'], [43, 'Gold bars'], [44, 'Cardboard cut-out'], [45, 'Giant rubber duck'],

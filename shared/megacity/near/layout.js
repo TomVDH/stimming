@@ -3,7 +3,7 @@
 // Each piece claims its space in turn; what does not fit stays out.
 // The room shader reads the result from one texture and picks nothing itself.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
-import { SETS } from './sets.js';
+import { PICKS, SETS } from './sets.js';
 
 /**
  * A room in its own frame: x from its left wall, z 0 at its front glass, back to -depth.
@@ -372,7 +372,7 @@ export function layRoom(room, kind, seed) {
   }
   // Something small stands on the table.
   const t = /** @type {{ x: number, y: number, z: number, on: string } | null} */ (table), dk = /** @type {{ side: Side, at: number } | null} */ (desk);
-  if (t && key(102) < 0.85) put('table top', { row: 16 + Math.floor(h(8) * 8), x: t.x, y: t.y, z: t.z }, { on: t.on });
+  if (t && key(102) < 0.85) put('table top', { row: PICKS[2][Math.floor(h(8) * PICKS[2].length)], x: t.x, y: t.y, z: t.z }, { on: t.on });
   // Books take a free stretch of the back wall.
   if (!kitchen && !out.rare && (use === 5 || use === 1 && h(64) < 0.6)) for (const [, x] of along(['b'], 1, 0)) if (solid('b', x - 0.5, x + 0.5) && put('bookcase', { row: 85, x: x - 0.7 })) break;
 
@@ -464,7 +464,7 @@ export function layRoom(room, kind, seed) {
 
   /* ---------- small pieces in what is left ---------- */
   const corner = (/** @type {string} */ name, /** @type {number} */ shelf) => {
-    const n = key(100 + shelf), row = h(141 + shelf) < 0.12 ? 90 : n < 0.82 ? shelf * 8 + Math.floor(n / 0.82 * 8) : -1;
+    const n = key(100 + shelf), row = h(141 + shelf) < 0.12 ? 90 : n < 0.82 ? PICKS[shelf][Math.floor(n / 0.82 * PICKS[shelf].length)] : -1;
     if (row < 0) return;
     const b = hull(itemBoxes({ row, x: 0, y: 0, z: 0, span: W, mir: false, turn: false }, depth));
     for (const side of [other, first]) if (put(name, { row, x: side === 'l' ? X0 - b[0] + 0.03 : X1 - b[1] - 0.03, z: shelf ? Z0 - b[4] + 0.03 : Math.min(-0.5, -b[5] - 0.06) })) return;

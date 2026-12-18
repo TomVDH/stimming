@@ -104,6 +104,7 @@ Tower, rooms and far field are one scene with a post chain, so three.js is the r
 | `shared/film-gl.js`, `shared/film-dev.js` | `makeFilm`, `filmRows` |
 | `shared/megacity/near/rooms.js` | `makeRoomBook`, `roomParty`, `setClock`, `GLASS`, `glassSync`, `DIM` (and the room, slab and decor shader patches) |
 | `shared/megacity/near/folk.js`, `near/sets.js` | `makeFolk`, the room sets |
+| `shared/megacity/near/turned.js` | Turned shapes as data: lamps, bottles, glasses, candles, bowls, teapots, vases, stools (materials 50 and up, four shapes a group) |
 | `shared/megacity/near/props.js` | Pieces a box cannot draw, traced inside their box: plants, standing mirrors, drawer fronts (materials 35 to 44) |
 | `shared/megacity/near/art.js` | `PICTURES`, `FRAMES`, `drawArt`: the wall pictures in one texture (drawn ones, then toy stills), and the frames |
 | `shared/megacity/near/layout.js` | `layRoom`, `makeLayouts` (through `makeRoomBook().furnish`) |

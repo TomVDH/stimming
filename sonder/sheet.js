@@ -9,6 +9,7 @@ import { ROOM_FS, makeRoomBook, roomUniforms, setClock } from '../shared/megacit
 import { SETS, SET_MAX } from '../shared/megacity/near/sets.js';
 import { packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
 import { MAX_LEAVES } from '../shared/megacity/near/props.js';
+import { MAX_PARTS } from '../shared/megacity/near/turned.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { rng } from '../shared/megacity/models.js';
 import { makeTv } from './tv.js';
@@ -170,7 +171,7 @@ let roomMat = null, roomsReady = false;
 const roomScene = new Scene();
 try {
   roomMat = new ShaderMaterial({
-    uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(30), uRmLS: F(6), uRmLP: F(MAX_LEAVES), ...R },
+    uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(30), uRmLS: F(6), uRmLP: F(MAX_LEAVES), uRmLT: F(MAX_PARTS), ...R },
     vertexShader: 'varying vec2 vAt; varying vec3 vRoomP, vRoomV; varying vec2 vRoomA; void main() { vAt = position.xy; vRoomP = vRoomV = vec3(0.0); vRoomA = vec2(1.0, 0.0); gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `${patchRoom(ROOM_FS)}
 varying vec2 vAt;
@@ -343,6 +344,7 @@ function draw(c) {
   R.uPick.value.set(it.paint ?? 3, it.pattern ?? 0.1, it.door?.[2] ?? 0, it.sill?.[1] ?? 0);
   // Neutral light shows the colours; lamps and figures keep a warm room.
   R.uKind.value = it.fix !== undefined || it.who !== undefined ? 1 : 2;
+  R.uSeed.value = it.kind === undefined ? 12 : it.seed ?? 12;
   R.uPxM.value = Math.max(dist * TAN / px, 0.0008);
   renderer.render(roomScene, camera);
   return copy(c, px);
