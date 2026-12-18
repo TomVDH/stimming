@@ -2,7 +2,7 @@
 // Wall: layout.js. Moves: pilot.js. Jet: fan.js. Building: facade.js.
 // WebGPU only (three 0.186.1, TSL), as Jet hover: the jet's mist is the shared volume fluid.
 import * as THREE from 'three/webgpu';
-import { pass, normalize, positionLocal, fog, rangeFogFactor, color as tslColor, densityFogFactor, screenUV, perspectiveDepthToViewZ, cameraNear, cameraFar, vec4 } from 'three/tsl';
+import { pass, normalize, positionLocal, fog, rangeFogFactor, color as tslColor, densityFogFactor, screenUV, perspectiveDepthToViewZ, cameraNear, cameraFar, vec4, vec3, vec2, float, mix, smoothstep } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
 import { initPage, whenVisible, reduced, stage as mark, pixelRatio, onQuality, quality, audioKit } from '../../../shared/stim.js';
@@ -10,7 +10,7 @@ import { skyAt } from '../../../shared/sky.js';
 import { skyNode } from './sky.js';
 import { airframe } from '../../airframe.js';
 import { createRotorSound } from '../../sound.js';
-import { WALL, rayToWall, dragToWall } from './layout.js';
+import { WALL, SIDE, rayToWall, dragToWall, aimDir, deadZone } from './layout.js';
 import { footprint, fanAngle, easeAngle, substeps } from './fan.js';
 import { createInput } from './input.js';
 import { createPilot } from './pilot.js';
@@ -21,7 +21,10 @@ import { createWater } from './water.js';
 import { createTether } from './tether.js';
 import { createJet } from './jet.js';
 import { createMist } from './mist.js';
-import { envCity } from './city.js';
+import { envCity, canyon } from './city.js';
+import { followRing, startRing } from './ring.js';
+import { createRooms } from './interior.js';
+import { createCityEnv } from './env.js';
 
 const stageEl = document.getElementById('stage');
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -34,12 +37,12 @@ mark('build');
 /* ---------- bar ---------- */
 const act = { reset() {} };
 const help = touch ? [
-  ['drag', 'Spray the wall; the drone follows your finger'],
+  ['hold', 'Spray where your finger is; the drone follows it'],
   ['drag', 'Two fingers: move the drone without spraying'],
   ['scroll', 'Closer to the wall or further away']
 ] : [
-  ['drag', 'Spray the wall; the drone follows the pointer'],
-  ['right-drag', 'Move the drone without spraying'],
+  ['left hold', 'Spray where the pointer is; the drone follows it'],
+  ['right hold', 'Fly to the pointer without spraying'],
   ['WASD', 'Move along the wall'],
   ['space', 'Spray where the drone is'],
   ['Q', 'Closer to the wall'],
@@ -54,7 +57,7 @@ const ui = initPage({ id: 'drone', home: location.href, signal: true, bar: {
     // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
     { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() }
   ],
-  keys: touch ? [['drag', 'spray'], ['drag', 'two fingers: move']] : [['drag', 'spray'], ['right-drag', 'move'], ['scroll', 'distance']],
+  keys: touch ? [['hold', 'spray'], ['drag', 'two fingers: move']] : [['left', 'spray'], ['right', 'fly'], ['scroll', 'distance']],
   help,
   quality: true,
   reset: () => act.reset()
@@ -111,22 +114,27 @@ const SKYP = skyAt(16.5);
 const sunDir = new Vector3(-0.75, 0.42, 0.52).normalize();
 scene.fogNode = fog(tslColor(new Color().fromArray(SKYP.mid)), densityFogFactor(0.0035));
 
-const skyCol = skyNode(SKYP, sunDir);
-function skyMesh() {
+const skyCol = skyNode(SKYP, sunDir), skyDisc = skyNode(SKYP, sunDir, { disc: true });
+function skyMesh(col = skyCol) {
   const m = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
-  m.colorNode = skyCol(normalize(positionLocal));
+  m.colorNode = col(normalize(positionLocal));
   return new Mesh(new SphereGeometry(2000, 48, 24), m);
 }
 const sky = skyMesh();
 sky.renderOrder = -1;
 scene.add(sky);
 // The glass reflects the sky and the street, captured from the street's middle.
+let skyEnv = null;
 {
   const pm = new PMREMGenerator(renderer), env = new Scene();
   env.add(skyMesh(), envCity());
   scene.environment = pm.fromScene(env, 0.04, 1, 4000).texture;
   scene.environmentIntensity = 0.8;
   env.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+  // The street's own glass mirrors the open sky, as real towers do.
+  const open = new Scene().add(skyMesh(skyDisc));
+  skyEnv = pm.fromScene(open, 0.02, 1, 4000).texture;
+  open.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
   pm.dispose();
 }
 const sun = new DirectionalLight(new Color(1, 0.88, 0.74), 3.2);
@@ -137,13 +145,29 @@ sun.shadow.bias = -0.0004;
 scene.add(sun, sun.target);
 
 /* ---------- the place ---------- */
-const facade = createFacade(renderer);
+// The offices behind the glass: Sonder's rooms, baked after the first frame.
+const rooms = createRooms();
+// The street in a cube, drawn once: every pane mirrors it.
+const cityEnv = createCityEnv(renderer, {
+  size: touch ? 512 : 1024,
+  objects: [Object.assign(skyMesh(skyDisc), { renderOrder: -1 }), canyon(true, MeshStandardNodeMaterial)],
+  environment: skyEnv, envK: 1, fogNode: scene.fogNode,
+  sun: { dir: sunDir, color: new Color(1, 0.88, 0.74), intensity: 3.2 }
+});
+const facade = createFacade(renderer, { rooms: rooms.rooms, mirror: !touch, env: cityEnv });
 scene.add(facade.mesh);
+const city = canyon(true, MeshStandardNodeMaterial);
+scene.add(city);
+// ?dev hands the scene to the console.
+if (q.has('dev')) Object.assign(window, { wash: { scene, renderer, camera, get patch() { return patch; }, facade, rooms, city, get water() { return water; }, get grime() { return grime; } } });
 // ?dev&clean starts the wall clean.
 const FU = facade.U;
 // The detail patch: a 10 m square round the drone with fine maps.
 const patch = createPatch();
+// The full maps hold eight floors round the drone's start.
+startRing(WALL.h / 2);
 const grime = createGrime(renderer, { size: touch ? 1024 : 2048, patchSize: touch ? 1024 : 2048, clean: q.has('dev') && q.has('clean') });
+FU.clean.value = q.has('dev') && q.has('clean') ? 1 : 0;
 FU.dirt.value = grime.texture;
 FU.dirtHi.value = grime.hi;
 // The water maps' sizes follow quality; touch devices get the light ones.
@@ -165,6 +189,8 @@ onQuality(() => { makeWater(); wake(); });
 FU.still.value = reduced() ? 1 : 0;
 /** Keep the patch round the jet; carry both maps over when it moves. */
 function follow() {
+  // The ring steps a floor as the drone climbs; freed rows take a fresh floor.
+  if (followRing(pose.y)) { grime.renew(); water.renew(); }
   if (!patch.follow(pose.x, pose.y + NOZZLE.dy)) return;
   grime.setPatch(patch);
   water.setPatch(patch);
@@ -175,11 +201,6 @@ function follow() {
 const WATER_S = 25;
 // Clocks of capped steps: a hidden tab neither skips drying nor jumps the ripples.
 let sinceSpray = 1e9, wclock = 0, jclock = 0;
-const ground = new Mesh(new PlaneGeometry(600, 600), new MeshStandardNodeMaterial({ color: 0x8a847c, roughness: 0.95 }));
-ground.rotation.x = -Math.PI / 2;
-ground.position.set(WALL.w / 2, 0, 0);
-ground.receiveShadow = true;
-scene.add(ground);
 
 /* ---------- the drone ---------- */
 const pilot = createPilot({ still: reduced() });
@@ -217,6 +238,8 @@ function look(dt, t) {
 }
 
 /* ---------- the jet and the tether ---------- */
+// Layer 1 holds what moves: the drone, the jet and the hose. The glass's planar mirror draws only it.
+const beforeJet = new Set(scene.children);
 const jet = createJet(scene, { renderer, sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), touch });
 // The mist draws in a scene of its own, at half size, as in Jet hover.
 const mistScene = new Scene();
@@ -235,24 +258,44 @@ const fitting = new Mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.12, 12), new
 fitting.position.copy(FIT).add(new Vector3(0, 0.06, 0));
 fitting.castShadow = true;
 rig.add(fitting);
+rig.traverse(o => o.layers.enable(1));
+for (const o of scene.children) if (!beforeJet.has(o)) o.traverse(c => c.layers.enable(1));
+facade.refl?.reflector.getVirtualCamera(camera).layers.set(1);
 // The jet's look this frame: null while it is off.
 let shot = null;
 const shotNozzle = [0, 0, 0], shotHit = [0, 0];
 const nozzle = [0, 0, 0], ahead = [0, 0, -1];
 let angle = 0, lastUV = null;
+// The nozzle swings this far off straight, in radians, toward the pointer.
+const CONE = 0.6;
+// The wall point the jet aims at this frame, or null for straight ahead.
+let target = null, hoverAt = null;
+const dir = [0, 0, -1], hoverDir = [0, 0, -1];
+// The jet's hit last frame, for the fan's line across its travel.
+const prevHit = [NaN, NaN];
 
 /** @returns the stroke this frame, or null */
 function spray(dt, on) {
   if (on && !spraying) { pilot.kick(); if (touch) navigator.vibrate?.(8); }
   spraying = on;
   nozzle[0] = pose.x; nozzle[1] = pose.y + NOZZLE.dy; nozzle[2] = pose.z + NOZZLE.dz;
-  const hit = on ? rayToWall(nozzle, ahead) : null;
+  const d = target ? aimDir(nozzle, target, CONE) : ahead;
+  dir[0] = d[0]; dir[1] = d[1]; dir[2] = d[2];
+  const hit = on ? rayToWall(nozzle, dir) : null;
   FU.jetOn.value = hit ? 1 : 0;
-  if (!hit) { lastUV = null; shot = null; return null; }
+  // Dry, the ring shows where the jet would land: under the mouse, or ahead.
+  const hd = hoverAt ? aimDir(nozzle, hoverAt, CONE) : ahead;
+  hoverDir[0] = hd[0]; hoverDir[1] = hd[1]; hoverDir[2] = hd[2];
+  const dry = hit || rayToWall(nozzle, hoverDir), aim = FU.aim.value;
+  const show = hit || !dry ? 0 : hoverAt ? 1 : clamp(1 - pose.speed / 2, 0.25, 1);
+  if (dry) aim.set(dry.x, dry.y, aim.z + (show - aim.z) * (1 - Math.exp(-8 * dt)));
+  if (!hit) { lastUV = null; shot = null; prevHit[0] = NaN; return null; }
   const fp = footprint(hit.t), uv = [hit.u, hit.v];
   const from = lastUV || uv;
-  // The fan follows the drone's smooth velocity, not the hit's wobble.
-  if (pose.speed > 0.05) angle = easeAngle(angle, fanAngle(angle, pose.vx, pose.vy), 1 - Math.exp(-10 * dt));
+  // The fan lies across the hit's travel; a slow ease hides the pointer's wobble.
+  const hvx = (hit.x - prevHit[0]) / Math.max(dt, 1e-3), hvy = (hit.y - prevHit[1]) / Math.max(dt, 1e-3);
+  if (Math.hypot(hvx, hvy) > 0.08) angle = easeAngle(angle, fanAngle(angle, hvx, hvy), 1 - Math.exp(-8 * dt));
+  prevHit[0] = hit.x; prevHit[1] = hit.y;
   // The stroke goes to the maps in patch UV.
   const pts = substeps(from, uv, fp.sig / WALL.w).map(([u, v]) => patch.toUV(u * WALL.w, v * WALL.h));
   const stroke = { pts, angle, fp };
@@ -284,19 +327,12 @@ act.reset = () => { grime.regrow(); water.clear(); jet.clear(); mist.clear(); si
 
 /* ---------- input and sound ---------- */
 const input = createInput(canvas, camera, {
-  // The jet lands under the pointer: the drone sits a little above it.
-  aim: (x, y) => pilot.aim(x, y - NOZZLE.dy),
   nudge: (dx, dy) => pilot.nudge(dx, dy),
   drag: (dx, dy) => {
     const [mx, my] = dragToWall(dx, dy, camera.fov, camera.position.z, canvas.clientHeight || 1);
     pilot.nudge(mx, my);
   },
   dist: dm => pilot.setDist(pilot.dist + dm),
-  hold: () => pilot.hold(),
-  fling: (vx, vy) => {
-    const [mx, my] = dragToWall(vx, vy, camera.fov, camera.position.z, canvas.clientHeight || 1);
-    pilot.fling(mx, my);
-  },
   wake: () => wake()
 });
 const kit = audioKit({ gain: 0.6 });
@@ -312,29 +348,58 @@ function hear(dt, t) {
 
 /* ---------- camera ---------- */
 // Chase: back and to one side, looking at the wall ahead of the drone.
-const CHASE = { side: 2, up: 0.8, back: 6 };
+// The view is oblique: glass mirrors most at an angle, and the rooms show their depth.
+const CHASE = { side: 3.6, up: 0.5, back: 6.2 };
+// The frame holds still while the drone works near its middle, so the pointer's spot holds still.
+// Past this many metres off centre, the frame pans after the drone.
+const ZONE = { x: 2.6, y: 1.4 };
+const frameC = { x: 0, y: 0 };
 const camPos = new Vector3(), camAim = new Vector3(), want = new Vector3(), wantAim = new Vector3();
 function chaseWant() {
-  want.set(pose.x + CHASE.side, pose.y + CHASE.up, pose.z + CHASE.back);
-  wantAim.set(pose.x, pose.y - 0.3, 0);
+  frameC.x = deadZone(frameC.x, pose.x, ZONE.x);
+  frameC.y = deadZone(frameC.y, pose.y, ZONE.y);
+  want.set(frameC.x + CHASE.side, frameC.y + CHASE.up, pose.z + CHASE.back);
+  wantAim.set(frameC.x, frameC.y - 0.3, 0);
 }
-function snapCam() { chaseWant(); camPos.copy(want); camAim.copy(wantAim); }
-// The camera rides a soft spring and leads the drone a little, so moves glide.
-const camV = new Vector3(), aimV = new Vector3(), CAM_W = 2.4, LEAD = 0.25;
+function snapCam() { frameC.x = pose.x; frameC.y = pose.y; chaseWant(); camPos.copy(want); camAim.copy(wantAim); }
+// The camera rides a soft spring, so its pans glide.
+const camV = new Vector3(), aimV = new Vector3(), CAM_W = 2.4;
 function springTo(x, xv, goal, dt) {
   // Critically damped: no wobble, no lag at the start.
   const f = CAM_W * CAM_W, d = 2 * CAM_W;
   xv.x += (f * (goal.x - x.x) - d * xv.x) * dt; xv.y += (f * (goal.y - x.y) - d * xv.y) * dt; xv.z += (f * (goal.z - x.z) - d * xv.z) * dt;
   x.addScaledVector(xv, dt);
 }
+// The view never runs off the tower's sides: the frame's corners stay on the glass.
+const corner = new Vector3();
+function keepOnWall() {
+  camera.updateMatrixWorld();
+  let lo = Infinity, hi = -Infinity;
+  for (const [nx, ny] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    corner.set(nx, ny, 0.5).unproject(camera).sub(camera.position);
+    if (corner.z >= -1e-6) continue;
+    const x = camera.position.x - corner.x * camera.position.z / corner.z;
+    lo = Math.min(lo, x); hi = Math.max(hi, x);
+  }
+  if (!(hi > lo)) return;
+  const a = -SIDE, b = WALL.w + SIDE;
+  const dx = hi - lo > b - a ? (a + b) / 2 - (lo + hi) / 2 : lo < a ? a - lo : hi > b ? b - hi : 0;
+  if (!dx) return;
+  camPos.x += dx; camAim.x += dx;
+  camera.position.copy(camPos);
+  camera.lookAt(camAim);
+  camera.updateMatrixWorld();
+}
 function updateCam(dt) {
   chaseWant();
-  want.x += pose.vx * LEAD; want.y += pose.vy * LEAD;
-  wantAim.x += pose.vx * LEAD; wantAim.y += pose.vy * LEAD;
   springTo(camPos, camV, want, dt); springTo(camAim, aimV, wantAim, dt);
   camera.position.copy(camPos);
   camera.lookAt(camAim);
+  keepOnWall();
   sky.position.copy(camera.position);
+  // The tower and the city step a floor at a time with the camera.
+  facade.follow(camera.position.y);
+  city.position.y = Math.round(camera.position.y / WALL.floor) * WALL.floor;
 }
 
 /* ---------- loop ---------- */
@@ -348,7 +413,11 @@ mistPass.setResolutionScale(0.5);
 const mistCol = gaussianBlur(mistPass, 1, 3).getTextureNode();
 // The mist lifts the scene behind it toward white.
 const lit = vec4(sceneCol.rgb.add(mistCol.rgb.mul(5)), 1);
-pipe.outputNode = lit.add(bloom(lit, 0.35, 0.5, 1.0));
+// The grade: a touch more colour, and a soft vignette that holds the eye on the drone.
+const glow = lit.add(bloom(lit, 0.35, 0.5, 1.0));
+const luma = glow.rgb.dot(vec3(0.2126, 0.7152, 0.0722));
+const vig = float(1).sub(smoothstep(0.45, 1.05, screenUV.sub(0.5).mul(vec2(1.25, 1)).length().mul(1.5)).mul(0.32));
+pipe.outputNode = vec4(mix(vec3(luma), glow.rgb, 1.12).max(0).mul(vig), 1);
 function resize() {
   W = Math.max(1, stageEl.clientWidth); H = Math.max(1, stageEl.clientHeight);
   dpr = pixelRatio(W, H);
@@ -369,11 +438,15 @@ function frame(now, g) {
   last = now;
   const t = now / 1000;
   const inp = input.read(dt);
+  // A held pointer steers: the drone glides to face its spot, the nozzle swings to it now.
+  target = inp.at;
+  hoverAt = inp.hover;
+  if (target) pilot.aim(target[0], target[1] - NOZZLE.dy);
   pose = pilot.step(dt, t, spraying);
   place();
   // A press flies dry to its point, then the jet opens.
   follow();
-  const wet = wash(dt, spray(dt, inp.spray && (spraying || pilot.near(0.35))));
+  const wet = wash(dt, spray(dt, inp.spray));
   look(dt, t);
   updateCam(dt);
   if (!blurred) hear(dt, t);
@@ -386,13 +459,29 @@ function frame(now, g) {
   hoseEnd.x = fitW.x; hoseEnd.y = fitW.y; hoseEnd.z = fitW.z; hoseEnd.vx = pose.vx;
   tether.update(dt, hoseEnd);
   pipe.render();
-  if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); }
+  if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); setTimeout(bakeRooms, 300); }
   // Asleep: untouched for 30 s, with no dirt growing back.
   const busy = grime.update(dt) || input.busy() || spraying || wet || flying || misty;
   idle = busy ? 0 : idle + dt;
   if (idle > 30) { running = false; rotorSound.stop(); return; }
   requestAnimationFrame(n => frame(n, g));
 }
+// The rooms bake once with WebGL, then fade in behind the glass.
+async function bakeRooms() {
+  try {
+    const { bakeOffices } = await import('./bake-rooms.js');
+    rooms.set(await bakeOffices({ count: 8, size: touch ? 384 : 768 }));
+    const t0 = performance.now();
+    const fade = () => {
+      rooms.level.value = Math.min(1, (performance.now() - t0) / 1200) * ROOM_LIGHT;
+      wake();
+      if (rooms.level.value < ROOM_LIGHT) requestAnimationFrame(fade);
+    };
+    fade();
+  } catch (e) { console.warn('wash: rooms did not bake', e); }
+}
+// The rooms' light against the day outside.
+const ROOM_LIGHT = 0.85;
 function wake() {
   idle = 0;
   if (running || !visible) return;

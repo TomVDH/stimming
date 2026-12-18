@@ -18,7 +18,7 @@ function fixture() {
   write('index.html', '<title>Fixture</title>\n<main>Menu</main>\n');
   write('series.json', '{}\n');
   write('.nojekyll', '');
-  write('toys.json', JSON.stringify(Object.fromEntries(['alpha', 'eastvan', 'observatory', 'sonder', 'tvtree', 'missing'].map((id) => [id, {}]))));
+  write('toys.json', JSON.stringify(Object.fromEntries(['alpha', 'drone', 'eastvan', 'observatory', 'sonder', 'tvtree', 'missing'].map((id) => [id, {}]))));
   write('alpha/index.html', '<title>Alpha</title>');
   write('alpha/dist/main.js', 'export const ok = true;');
   write('alpha/looks.html', 'private');
@@ -30,6 +30,9 @@ function fixture() {
   write('alpha/README.md', 'private');
   write('alpha/types.ts', 'private');
   write('alpha/tsconfig.json', '{}');
+  write('drone/index.html', 'Zena');
+  write('drone/zd1000/wash/index.html', 'Wash');
+  write('drone/zd1000/wash/bake-test.html', 'private');
   write('eastvan/index.html', 'East Van');
   write('eastvan/postcard/index.html', 'Postcards');
   write('eastvan/postcard/real/index.html', 'private');
@@ -37,6 +40,7 @@ function fixture() {
   write('observatory/sim.html', 'Simulator');
   write('observatory/scope.html', 'private');
   write('sonder/index.html', 'Sonder');
+  write('sonder/next.html', 'Next');
   write('sonder/plan.html', 'Plan');
   write('sonder/viewer.html', 'Viewer');
   write('tvtree/index.html', 'TV tree');
@@ -64,7 +68,7 @@ test('fixture assembly copies only public routes and source-free assets', () => 
     for (const path of [
       'alpha/looks.html', 'alpha/src/private.js', 'alpha/dev/index.html', 'alpha/protos/private.js',
       'alpha/archive/private.js', 'alpha/stages/private.js', 'alpha/README.md', 'alpha/types.ts',
-      'alpha/tsconfig.json', 'eastvan/postcard/real/index.html', 'observatory/scope.html',
+      'alpha/tsconfig.json', 'drone/zd1000/wash/bake-test.html', 'eastvan/postcard/real/index.html', 'observatory/scope.html',
       'tvtree/lab.html', 'accesslab/index.html', 'solarloop/index.html', 'missing/index.html',
       'shared/stim.ts', 'shared/fontflip.js', 'shared/loops/sheet.html', 'shared/notes.md',
     ]) assert.equal(existsSync(join(destination, path)), false, path);

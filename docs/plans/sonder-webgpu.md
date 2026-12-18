@@ -50,7 +50,22 @@ export function makeSky(THREE, TSL, opts) { return { material, uniforms, update(
 
 ## Open questions
 
-- Frame time: WebGPU must not be slower than WebGL at a close view. Slice A measures.
+- Frame time: WebGPU must not be slower than WebGL at a close view. The towers alone are about equal (below); the rooms decide it.
+
+## Frame time
+
+Slice A, 2026-12-18: four towers, plain glass, no rooms, sky or picture chain. RTX 3070, Windows, 1407 x 1065, MSAA 4.
+Milliseconds a frame, from 200 frames drawn back to back and then a wait for the GPU; the median of five runs.
+
+| View | WebGPU | WebGL2 (`?gl`) |
+|---|---|---|
+| Whole tower, 70 mm | 0.51 | 0.41 |
+| Mid, 250 mm | 0.39 | 0.36 |
+| Close, 900 mm | 0.37 | 0.29 |
+
+- The CPU sets these times on both backends. The GPU waits.
+- The GPU timer queries disagreed by ten times with these numbers on a mostly idle GPU. Use the back-to-back method.
+- No phone or Mac is measured yet.
 
 ## Rooms: the port method (slice B spike, 2026-12-18)
 

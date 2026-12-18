@@ -12,10 +12,18 @@ test('toUV and toXY round-trip', () => {
 });
 
 test('partAt names the parts', () => {
-  assert.equal(partAt(0.75, 2), 'glass');
-  assert.equal(partAt(0.75, 3.6 + 0.6), 'spandrel');
-  assert.equal(partAt(1.5, 2), 'mullion');
-  assert.equal(partAt(25, 10), 'blank');
+  assert.equal(partAt(1.5, 2), 'glass');
+  assert.equal(partAt(1.5, WALL.floor + 0.5), 'spandrel');
+  assert.equal(partAt(3, 2), 'mullion');
+  // Glass runs the whole width: no plain bay.
+  assert.equal(partAt(25.5, WALL.sill + 1), 'glass');
+});
+
+test('panes are 3 m square under a 1.4 m spandrel, and every floor repeats on both sides of zero', () => {
+  assert.equal(WALL.bay, 3);
+  assert.ok(near(WALL.floor - WALL.sill, 3));
+  assert.ok(near(WALL.h / WALL.floor, 8));
+  for (const y of [-40, -2, 2, 75]) assert.equal(partAt(1.5, y + 1), partAt(1.5, y + 1 + WALL.floor));
 });
 
 test('rayToWall hits and misses', () => {
@@ -41,7 +49,7 @@ function run(p, secs, { spraying = false, t0 = 0 } = {}) {
 test('pilot reaches its target', () => {
   const p = createPilot({ still: true });
   p.aim(10, 10);
-  const { pose } = run(p, 5);
+  const { pose } = run(p, 8);
   assert.ok(Math.abs(pose.x - 10) < 0.01 && Math.abs(pose.y - 10) < 0.01, `${pose.x}, ${pose.y}`);
 });
 
@@ -53,15 +61,15 @@ test('pilot caps its speed', () => {
   assert.ok(top > 2.4, 'it reaches the cap on a long move');
 });
 
-test('pilot clamps targets to the wall', () => {
+test('pilot clamps targets to the wall sides; height has no limit', () => {
   const p = createPilot({ still: true });
-  p.aim(-5, 99);
-  const { pose } = run(p, 20);
-  // The jet must reach every edge of the wall (review, 2026-12-18).
-  assert.ok(Math.abs(pose.x - 0.3) < 0.01 && Math.abs(pose.y - (WALL.h - 0.4)) < 0.01, `${pose.x}, ${pose.y}`);
-  p.aim(99, -5);
-  const b = run(p, 20).pose;
-  assert.ok(Math.abs(b.x - (WALL.w - 0.3)) < 0.01 && Math.abs(b.y - 0.8) < 0.01, `${b.x}, ${b.y}`);
+  p.aim(-5, 40);
+  const { pose } = run(p, 30);
+  // The jet must reach each side of the wall (review, 2026-12-18).
+  assert.ok(Math.abs(pose.x - 0.3) < 0.01 && Math.abs(pose.y - 40) < 0.01, `${pose.x}, ${pose.y}`);
+  p.aim(99, -10);
+  const b = run(p, 40).pose;
+  assert.ok(Math.abs(b.x - (WALL.w - 0.3)) < 0.01 && Math.abs(b.y + 10) < 0.01, `${b.x}, ${b.y}`);
 });
 
 test('pilot says when it has reached its target', () => {
@@ -156,23 +164,24 @@ test('easeAngle turns the fan the short way, as a line', () => {
 
 import { ledgeBelow, nearestDrip, PART_GLSL } from '../drone/zd1000/wash/layout.js';
 
-test('ledge below a window', () => {
-  assert.ok(near(ledgeBelow(0.75, 3.0), 1.2));
-  assert.ok(near(ledgeBelow(0.75, 5.0), 4.8));
-  assert.equal(ledgeBelow(0.75, 1.0), null);
+test('ledge below a window, above and under zero', () => {
+  const { sill, floor } = WALL;
+  assert.ok(near(ledgeBelow(1.5, sill + 2), sill));
+  assert.ok(near(ledgeBelow(1.5, floor + sill + 0.2), floor + sill));
+  assert.ok(near(ledgeBelow(1.5, 0.5), sill - floor));
 });
 
-test('blank bay has no ledge', () => {
-  assert.equal(ledgeBelow(25, 10), null);
+test('every bay has its ledge, the last one too', () => {
+  assert.ok(near(ledgeBelow(28.5, WALL.sill + 1), WALL.sill));
 });
 
 test('nearestDrip picks the closest mullion line', () => {
-  assert.equal(nearestDrip(0.7), 0);
-  assert.equal(nearestDrip(0.8), 1.5);
+  assert.equal(nearestDrip(1.4), 0);
+  assert.equal(nearestDrip(1.6), 3);
 });
 
 test('PART_GLSL carries the wall numbers', () => {
-  for (const n of ['3.6', '1.5', '1.2', '24.0']) assert.ok(PART_GLSL.includes(n), n);
+  for (const n of ['4.4', '3.0', '1.4']) assert.ok(PART_GLSL.includes(n), n);
   assert.match(PART_GLSL, /float wallPart\(vec2 p\)/);
   assert.match(PART_GLSL, /float ledgeDist\(vec2 p\)/);
 });
@@ -192,17 +201,19 @@ test('rivulet runs down', () => {
 
 test('rivulet holds at a ledge, then pours at a mullion', () => {
   const r = createRivulets({ rnd: seeded() });
-  r.spawn(0.6, 1.5, 0.5);
+  r.spawn(0.6, WALL.sill + 0.3, 0.5);
   let left = null;
-  steps(r, 3, () => { const h = r.heads[0]; if (!left && h && h.y < 1.2) left = { x: h.x }; });
+  steps(r, 3, () => { const h = r.heads[0]; if (!left && h && h.y < WALL.sill) left = { x: h.x }; });
   assert.ok(left, 'it left the ledge');
-  assert.ok(Math.abs(left.x) < 0.05 || Math.abs(left.x - 1.5) < 0.05, String(left.x));
+  assert.ok(Math.abs(left.x) < 0.05 || Math.abs(left.x - 3) < 0.05, String(left.x));
 });
 
-test('rivulet dies at the ground', () => {
+test('rivulet dies when its water runs out', () => {
   const r = createRivulets({ rnd: seeded() });
   r.spawn(25, 0.5, 0.5);
   steps(r, 3);
+  assert.equal(r.heads.length, 1);
+  steps(r, 1.5);
   assert.equal(r.heads.length, 0);
 });
 
@@ -269,13 +280,33 @@ test('hose ends at the cart and the drone', () => {
   assert.deepEqual(pts[31], [10, 12, 2.5]);
 });
 
-test('hose sags below its chord and stays above the pavement', () => {
+test('hose sags below its chord and sways at the middle', () => {
   const a = [15, 1, 5], b = [10, 12, 2.5];
   const pts = hoseCurve(a, b, 1.5, 0, 33);
   const m = pts[16];
   assert.ok(m[1] < (a[1] + b[1]) / 2 - 1.4, String(m[1]));
-  const low = hoseCurve([15, 1, 5], [14, 1.2, 4], 5, 0, 33);
-  assert.ok(low.every(p => p[1] >= 0.03), 'never under the pavement');
+  const s = hoseCurve([0, -28, 1], [0, 0, 0], 0, 0.5, 33);
+  assert.ok(near(s[16][0], 0.5, 1e-9), String(s[16][0]));
+});
+
+import { baseFor, ringBoxes } from '../drone/zd1000/wash/layout.js';
+
+test('the ring holds the drone two floors clear of its ends', () => {
+  const F = WALL.floor;
+  assert.equal(baseFor(4.5 * F, 0), 0);
+  assert.ok(near(baseFor(6.2 * F, 0), 1 * F));
+  assert.ok(near(baseFor(1.5 * F, 0), -1 * F));
+  // Rows only step past the hysteresis: back one floor keeps the base.
+  assert.equal(baseFor(5.5 * F, F), F);
+  assert.ok(near(baseFor(-30.5 * F, 0), -33 * F));
+});
+
+test('a patch box across the ring seam splits in two', () => {
+  assert.deepEqual(ringBoxes([0.1, 0.2, 0.4, 0.5]), [[0.1, 0.2, 0.4, 0.5]]);
+  const b = ringBoxes([0.1, 0.9, 0.4, 1.2]);
+  assert.equal(b.length, 2);
+  assert.ok(near(b[0][1], 0.9, 1e-9) && near(b[1][3], 0.2, 1e-9));
+  assert.ok(near(ringBoxes([0, -0.25, 1, 0.05])[0][1], 0.75, 1e-9));
 });
 
 test('fan sheet spans the footprint at the wall', () => {
@@ -288,19 +319,30 @@ test('fan sheet spans the footprint at the wall', () => {
 
 import { frameBoxes } from '../drone/zd1000/wash/layout.js';
 
-test('frame has a mullion per bay line and none past the blank bay', () => {
+test('frame has a mullion per bay line across the range it is asked for', () => {
   const f = frameBoxes();
   const vert = f.filter(b => b.y1 - b.y0 > 5);
-  assert.equal(vert.length, WALL.blank / WALL.bay + 1);
-  assert.ok(f.every(b => b.x1 <= WALL.blank + 0.05 + 1e-9 && b.d > 0 && b.d <= 0.1));
+  assert.equal(vert.length, WALL.w / WALL.bay + 1);
+  assert.ok(f.every(b => b.x1 <= WALL.w + 1e-9 && b.d > 0 && b.d <= 0.25));
+  const wide = frameBoxes(0, 1, -6, WALL.w + 6).filter(b => b.y1 - b.y0 > 1);
+  assert.equal(wide.length, (WALL.w + 12) / WALL.bay + 1);
 });
 
-test('frame transoms sit on the sills', () => {
+test('a deep ledge tops each sill, and a thin transom runs on each floor line', () => {
   const hor = frameBoxes().filter(b => b.x1 - b.x0 > 5);
   for (let y = WALL.sill + 0.5; y < WALL.h; y += WALL.floor) {
     const s = ledgeBelow(1, y);
-    assert.ok(hor.some(b => Math.abs((b.y0 + b.y1) / 2 - s) < 1e-9), `sill ${s}`);
+    assert.ok(hor.some(b => near(b.y1, s) && b.d >= 0.15), `ledge ${s}`);
+    const f = s - WALL.sill;
+    assert.ok(hor.some(b => near((b.y0 + b.y1) / 2, f) && b.d < 0.1), `floor line ${f}`);
   }
+});
+
+import { ROOM } from '../drone/zd1000/wash/layout.js';
+
+test('the baked room fits one floor', () => {
+  assert.ok(near(ROOM.sill + ROOM.glassH + 0.32, WALL.floor));
+  assert.equal(ROOM.glassW, 3 * WALL.bay);
 });
 
 test('a flick coasts the drone on and it settles', () => {
@@ -366,4 +408,27 @@ test('the drone hovers back from the glass and eases in while it sprays', () => 
   // It backs off again once the jet stops.
   const back = run(p, 5).pose.z;
   assert.ok(Math.abs(back - idle) < 0.1, `rests at ${back.toFixed(2)} m`);
+});
+
+import { aimDir, deadZone } from '../drone/zd1000/wash/layout.js';
+
+test('aimDir points the nozzle at the wall point inside the cone', () => {
+  const d = aimDir([10, 10, 4], [11, 9, 0], 0.7);
+  assert.ok(near(Math.hypot(...d), 1, 1e-9));
+  // The ray from the nozzle meets the wall at the point.
+  const t = -4 / d[2];
+  assert.ok(near(10 + d[0] * t, 11, 1e-9) && near(10 + d[1] * t, 9, 1e-9));
+});
+
+test('aimDir clamps a far point to the cone edge', () => {
+  const d = aimDir([10, 10, 4], [40, 10, 0], 0.7);
+  assert.ok(near(Math.acos(-d[2]), 0.7, 1e-9));
+  assert.ok(d[0] > 0 && near(d[1], 0, 1e-9));
+  assert.deepEqual(aimDir([10, 10, 4], [10, 10, 0], 0.7), [0, 0, -1]);
+});
+
+test('deadZone keeps the frame still until the drone nears its edge', () => {
+  assert.equal(deadZone(5, 6, 2), 5);
+  assert.equal(deadZone(5, 8, 2), 6);
+  assert.equal(deadZone(5, 1, 2), 3);
 });

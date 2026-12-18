@@ -1,5 +1,6 @@
 // Muddy rivulet heads: they run down the wall from the jet.
 // A head stops on a window ledge, runs along it to a mullion, then pours on.
+// It dies when its water runs out.
 import { ledgeBelow, nearestDrip } from './layout.js';
 
 const ALONG = 0.4;
@@ -37,7 +38,7 @@ export function createRivulets({ max = 40, rnd = Math.random } = {}) {
           }
         }
         h.vol -= THIN * dt;
-        if (h.y < 0 || h.vol <= 0) { heads[i] = heads[heads.length - 1]; heads.pop(); }
+        if (h.vol <= 0) { heads[i] = heads[heads.length - 1]; heads.pop(); }
       }
     }
   };

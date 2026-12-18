@@ -76,13 +76,13 @@ ZenaTech markets tethered power washing on its IQ Square drone. The demo shows t
 | `drone/zd1000/wash/grime.js` | The texture-space sim: dirt, water, stamp, rivulets, drying |
 | `drone/zd1000/wash/jet.js` | Nozzle, fan sheet, drops, mist, the hit point |
 | `drone/zd1000/wash/pilot.js` | Moves the drone: eased glide to the target, distance hold, hover bob, jet kick |
-| `drone/zd1000/wash/tether.js` | Hose from a ground cart to the drone |
+| `drone/zd1000/wash/tether.js` | Hose from the drone down into the haze |
 | `drone/zd1000/wash/sound.js` | Jet hiss, splash on glass and stone; the rotors come from `drone/sound.js` |
 
 ### The building
 
 - One flat office facade, about 30 m wide and 30 m high: curtain-wall bays of glass in aluminium mullions, concrete spandrel bands at each floor, a sill ledge under each window row, and one blank concrete end bay.
-- The scene around it stays simple: pavement, a street lamp or two, a far city behind fog. The view is outside on a clear late afternoon, with the sun low across the facade for glints (Claude's call).
+- The scene around it stays simple: an endless tower with no ground, towers across the street, a far city behind fog. The view is outside on a clear late afternoon, with the sun low across the facade for glints (Claude's call). Look: `docs/plans/zena-wash-look.md`.
 - The facade has one UV layout over the whole face: 1 m of wall is the same texel count everywhere.
 
 ### Grime (`grime.js`)
@@ -98,7 +98,7 @@ The washer's passes, turned for a wall. Read `washer/index.html` (`DIRT_FS`, `WA
 | Shade | The facade material reads the maps: dirt over albedo, wet darkening, gloss on wet glass and stone, mud tint, foam at the jet line |
 
 - Detail: one high-detail sim window (about 8 m by 8 m) follows the drone. A low-detail map holds the whole facade's dirt and its drying streaks. When the window moves, it writes back to the full map and reads the new area in.
-- Water runs to the pavement: a narrow, tall water strip under the window carries run-off from the window down to the ground, and it leaves streaks in the full map as it dries. The builder sets the sizes within the size and frame budget.
+- Water runs down the tower: ledge to ledge, off the mullion lines, and it leaves streaks in the full map as it dries. There is no ground. The builder sets the sizes within the size and frame budget.
 - A frame runs only while the jet sprays, water runs, a surface dries or the drone moves.
 
 ### The picture under the dirt

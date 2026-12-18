@@ -1,0 +1,37 @@
+# Zena Wash: the look pass (taller floors, street cube, grime film)
+
+Status: active · Bean: `stimming-5j4s` · Design: `docs/plans/zena-wash.md`
+
+Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for now like sonder", "the building looks weird -- and so does the grime", "a bit more space between floors -- really make the pbr and look of the rest IMPRESSIVE", then "make the cubemap fainter, a bit better blended".
+
+## Built
+
+| Part | Where | What |
+|---|---|---|
+| Proportions | `layout.js` | Floor 4.4 m: a 1.4 m spandrel band, then a 3 m by 3 m pane. 8 floors in the full maps (35.2 m). Bay 3 m, blank bay from x = 24. `ROOM` holds the baked office numbers. |
+| Frame | `layout.js` `frameBoxes` | Fins 0.1 m deep on every bay line. A thin transom on each floor line. A deep ledge (0.2 m) on each sill: its top is the line water holds at. |
+| Street cube | `env.js` | One capture of sky, sun disc and towers into a half-float cube with mips (1024; 512 on touch). A reflected ray meets the street's front plane (`STREET.front`); the cube is read toward that point. The towers are the same at every height, so one capture serves the whole climb. |
+| Glass | `facade.js` | The cube by Fresnel (F0 0.17), a soft floor on its blur, dirt blurs it more and wet glass sharpens it. A planar mirror draws layer 1 only: the drone, hose and spray. Pane tilt breaks the image pane by pane. |
+| Rooms | `interior.js`, `bake-rooms.js` | Sonder offices, three bays each, with blinds on about half the panes. |
+| Towers | `city.js` | Two shaders: tinted curtain-wall glass and punched stone. Each tower carries its own numbers (bay, floor, spandrel) in a vertex attribute. Two rows with narrow alleys, 600 m tall. |
+| Grime | `nodes.js` `dirtAt`, `facade.js` | Dirt is a film that scatters, not a colour blend: a load per pane, haze, dark deposits, run-off lanes, spots, more at the pane's foot and edges. The spandrel dirties less. |
+
+## Open
+
+- Controls and presentation: not started.
+- The full `npm test` has 3 failures outside Wash: `tests/devwires.test.mjs`, the leaf tree test and `docs/query-flags.md`.
+- Wash tests: `node --test tests/zena-wash.test.mjs`, 41 pass.
+- Look items for Tom's eye: how faint the street should be (`mirrorK`, `fres` F0 in `facade.js`), grime strength (`dirtAt` base and `gFilm` cap), blind share, the blank bay (flat precast).
+- Not done: a neighbour tower that casts a sun shadow across the wall; bird droppings; the sun glint needs a view that looks along the sun's mirror line (move the drone right and up the wall).
+- Not done: the dev sheet rows for the cube and grime values (`?dev` shows none for Wash yet).
+
+## Second look pass (Opus, after the handoff)
+
+- Grime on glass: a haze, run-off streaks from the ledge above, rain lanes, a few soft spots. No grain. The base load is higher, so washed glass stands out.
+- Street towers: their glass mirrors a sky-only map in the cube capture. Stone towers are rarer.
+- Blinds: grey and backlit, darker than the room.
+- Grade: a touch more colour and a soft vignette.
+- Camera: the chase sits further to the side, so the glass mirrors more and the rooms show depth.
+- Aim: a faint ring on the wall shows where the jet lands while it is off.
+- The street cube is fainter (`streetK` 0.45) and softer (a blur floor of 0.14), apart from the planar mirror (`mirrorK`).
+- The glass runs 24 m past each side of the washable wall (`SIDE`), with its first dirt; the plain bay is gone. The camera keeps the frame's corners on that glass, so no tower edge or side building shows.

@@ -1,11 +1,9 @@
-// Input: pointer, touch, keys and gamepad turn into aim, nudge, distance and spray.
-// Press and drag sprays; right drag or two fingers move the drone dry.
+// Input: pointer, touch, keys and gamepad turn into a point, nudge, distance and spray.
+// Left hold or one finger sprays at the pointer; right hold flies there dry.
+// Two fingers drag the drone dry and pinch its distance.
 import { Vector3 } from 'three';
-import { edgeDrift } from './layout.js';
 
 const NUDGE = 2;
-// Metres per second at the very edge.
-const EDGE = 2.2;
 const DIST_STEP = 0.25;
 const DEAD = 0.15;
 const KEYS = { KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1],
@@ -21,10 +19,10 @@ const KEYS = { KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1],
 export function createInput(canvas, camera, on) {
   const ptrs = new Map();
   const held = new Set();
-  // The last pointer centre: a drag moves by its change, not by re-aiming.
+  // The last two-finger centre: that drag moves by its change.
   let last = null;
-  // Drag speed in px/s, smoothed; a fast release flicks the drone on.
-  let fv = [0, 0], fT = 0;
+  // The mouse over the canvas, pressed or not, in client pixels.
+  let hover = null;
   let mode = null, pinch = 0, padSpray = false, padBtn = [false, false], padLive = false;
   const v = new Vector3();
 
@@ -46,49 +44,36 @@ export function createInput(canvas, camera, on) {
     const [a, b] = [...ptrs.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
-  function aimAt(cx, cy) {
-    const w = toWall(cx, cy);
-    if (w) on.aim(w[0], w[1]);
-  }
-
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size >= 2) { mode = 'move'; pinch = spread(); }
-    else mode = e.button === 2 ? 'move' : 'spray';
-    last = mid();
-    fv = [0, 0]; fT = performance.now();
-    // The first press stops any coast and aims at the wall under the pointer.
-    if (ptrs.size === 1) { on.hold?.(); aimAt(last[0], last[1]); }
+    if (ptrs.size >= 2) { mode = 'move'; pinch = spread(); last = mid(); }
+    else mode = e.button === 2 ? 'fly' : 'spray';
+    if (e.pointerType === 'mouse') hover = [e.clientX, e.clientY];
     on.wake();
   });
   canvas.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') hover = [e.clientX, e.clientY];
     const p = ptrs.get(e.pointerId);
-    if (!p) return;
+    if (!p) { if (hover) on.wake(); return; }
     p.x = e.clientX; p.y = e.clientY;
     if (ptrs.size >= 2) {
       // A pinch steps the distance: spread fingers come closer to the wall.
       const s = spread();
       if (Math.abs(s - pinch) > 40) { on.dist(s > pinch ? -DIST_STEP : DIST_STEP); pinch = s; }
+      const m = mid();
+      if (last) on.drag(m[0] - last[0], m[1] - last[1]);
+      last = m;
     }
-    // The camera trails the drone: re-aiming each move made the target jump.
-    const m = mid();
-    if (last) {
-      on.drag(m[0] - last[0], m[1] - last[1]);
-      const now = performance.now(), dt = Math.max(1, now - fT) / 1000;
-      const k = Math.min(1, dt / 0.05);
-      fv = [fv[0] + ((m[0] - last[0]) / dt - fv[0]) * k, fv[1] + ((m[1] - last[1]) / dt - fv[1]) * k];
-      fT = now;
-    }
-    last = m;
     on.wake();
   });
+  canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size) hover = null; });
   const up = e => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.delete(e.pointerId);
-    // A release mid-swipe flicks the drone on; a stopped finger does not.
-    if (!ptrs.size && performance.now() - fT < 60 && Math.hypot(fv[0], fv[1]) > 500) on.fling?.(fv[0], fv[1]);
-    last = ptrs.size ? mid() : null;
+    // Two fingers down to one: the drone holds, no spray starts.
+    if (ptrs.size === 1 && mode === 'move') mode = 'held';
+    last = null;
     if (!ptrs.size) mode = null;
     on.wake();
   };
@@ -111,7 +96,7 @@ export function createInput(canvas, camera, on) {
   addEventListener('keyup', e => { held.delete(e.code); });
 
   function releaseAll() {
-    ptrs.clear(); held.clear(); last = null;
+    ptrs.clear(); held.clear(); last = null; hover = null;
     mode = null; padSpray = false;
   }
   addEventListener('blur', releaseAll);
@@ -136,13 +121,17 @@ export function createInput(canvas, camera, on) {
         padLive = !!(ax || ay || padSpray || padBtn[0] || padBtn[1]);
       }
       if (dx || dy) on.nudge(dx * NUDGE * dt, dy * NUDGE * dt);
-      // One finger held near the edge glides the drone on past it.
-      if (ptrs.size === 1) {
-        const r = canvas.getBoundingClientRect(), [p] = ptrs.values();
-        const [ex, ey] = edgeDrift(p.x - r.left, p.y - r.top, r.width, r.height);
-        if (ex || ey) on.nudge(ex * EDGE * dt, ey * EDGE * dt);
-      }
-      return { spray: mode === 'spray' || held.has('Space') || padSpray };
+      // One pointer steers: it names the wall point under it each frame.
+      const steer = ptrs.size === 1 && (mode === 'spray' || mode === 'fly');
+      const [p] = ptrs.values();
+      const at = steer ? toWall(p.x, p.y) : null;
+      return {
+        spray: mode === 'spray' || held.has('Space') || padSpray,
+        /** The wall point the pointer steers to, or null. */
+        at,
+        /** The wall point under the mouse, pressed or not, or null. */
+        hover: hover ? toWall(hover[0], hover[1]) : null
+      };
     },
     releaseAll,
     busy() { return ptrs.size > 0 || held.size > 0 || padLive; }
