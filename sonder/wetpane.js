@@ -13,7 +13,7 @@ export const WET_PANE = Q === 'lens';
 export const WET_GLASS = Q === 'sim';
 
 /** Live values for the Dev rows: the drops' size and the fog's cap. */
-export const PANE = { grow: 3, fog: 0.15, rain: 1, tile: 1.5, bend: 1 };
+export const PANE = { grow: 3, fog: 0.15, rain: 1, tile: 1.5, bend: 1, slant: 1.5 };
 
 const COPY_FS = /* glsl */`
 uniform sampler2D tSrc;
@@ -105,7 +105,7 @@ export function wetTile(use) {
   const N = 512;
   const pane = createWetGlassSim({ haze: [0, 0, 0] });
   const opt = { type: THREE.HalfFloatType, depthBuffer: false };
-  const ramp = new THREE.WebGLRenderTarget(N, N, opt), tile = new THREE.WebGLRenderTarget(N, N, opt);
+  const ramp = new THREE.WebGLRenderTarget(N, N, opt), tile = new THREE.WebGLRenderTarget(N, N, { ...opt, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
   const quad = new FullScreenQuad(new THREE.ShaderMaterial({
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: RAMP_FS, depthTest: false, depthWrite: false,
@@ -121,7 +121,8 @@ export function wetTile(use) {
   return (r, w) => {
     const now = performance.now() / 1000, dt = last ? Math.min(0.1, now - last) : 0;
     last = now;
-    const d = { rain: w.rain * PANE.rain * 45, mist: w.rain * PANE.rain * 320, wind: Math.min(1.6, w.wind / 15), reduce: reduced(), fog: 0, side: 1 };
+    // The runs fall straight here; the room shader slants them per face.
+    const d = { rain: w.rain * PANE.rain * 45, mist: w.rain * PANE.rain * 320, wind: 0, reduce: reduced(), fog: 0, side: 1 };
     if (!gl) {
       gl = r.getContext();
       pane.init(gl);

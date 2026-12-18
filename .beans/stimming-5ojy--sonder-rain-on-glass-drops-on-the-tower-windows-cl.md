@@ -15,6 +15,7 @@ Trial of the shared Simulated wet pane (shared/wetglass-sim) in Sonder. Tom: 'pu
 - [x] Fades in under 2 cm a pixel; the pane does not run when the view is wide
 - [x] ?pane=lens: the same pane as a camera filter
 - [x] Wet window rows in Dev
+- [x] Wind from weather(): faces turned from the wind stay drier; runs slant with the wind along each face (Wind slant row)
 
 ## Summary of Changes
 rooms.js gains ROOM_WET (rmWetAt) and the tWet/uWet uniforms, off by default (shader key rooms-near-66, rooms-lite-2). sonder/wetpane.js holds wetTile and the lens pass.

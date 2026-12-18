@@ -390,7 +390,7 @@ const ui = initPage({ id: ID, bar: {
     // The inlet past the city: calm values; the storm adds to them.
     ...moduleRows('water', WATERV, () => { dirtyLook = true; wake(); }),
     // The wet glass trial's own rows, with ?pane=sim or ?pane=lens.
-    ...(WET_PANE || WET_GLASS ? [['grow', 'Drop scale', 0.5, 6], ['rain', 'Rain on glass', 0, 3], ...(WET_PANE ? [['fog', 'Fog on glass', 0, 1]] : [['tile', 'Tile size, m', 0.5, 8], ['bend', 'Bend', 0, 4]])].map(([k, label, min, max]) => ({ id: `pane.sim.${k}`, label, type: 'slider', min, max, step: 0.01, value: PANE[k], persist: true, group: 'Wet window', onInput: v => { PANE[k] = v; wake(); } })) : []),
+    ...(WET_PANE || WET_GLASS ? [['grow', 'Drop scale', 0.5, 6], ['rain', 'Rain on glass', 0, 3], ...(WET_PANE ? [['fog', 'Fog on glass', 0, 1]] : [['tile', 'Tile size, m', 0.5, 8], ['bend', 'Bend', 0, 4], ['slant', 'Wind slant', 0, 4]])].map(([k, label, min, max]) => ({ id: `pane.sim.${k}`, label, type: 'slider', min, max, step: 0.01, value: PANE[k], persist: true, group: 'Wet window', onInput: v => { PANE[k] = v; wake(); } })) : []),
     lookRow('glow', 'City glow', 0, 3, 0.01, 'Night light'),
     streetRow('spill', 'Street glow'),
     lookRow('cloudGlow', 'City glow on clouds', 0, 5, 0.05, 'Night light'),
@@ -812,6 +812,8 @@ function render() {
     wetGlass(renderer, { rain: Math.max(wet.air, LOOK.snow * 0.3), wind: wet.wind, fog: LOOK.fogK });
   }
   glassU.uWet.value = [glassU.tWet.value ? wetK : 0, PANE.tile, PANE.bend, 0];
+  // The rain's own wind: it blows along x, a quarter of it along z.
+  glassU.uWetWind.value = [0.97, 0.243, clamp(wet.wind / 15, 0, 1), PANE.slant];
   composer.render();
   filmPass();
 }
