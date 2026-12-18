@@ -45,8 +45,8 @@ export const ROOM_EDITS = [
   ['vec3 rmRoom(vec3 p, vec3 d, vec4 own,', `${CLOTHES}${PAINT}vec3 rmRoom(vec3 p, vec3 d, vec4 own,`],
   ['if (mf > -0.5) { q = p + d * tf; n = nf; }', 'if (mf > -0.5) { q = p + d * tf; n = nf; }\n    q = psTexel(q, n);'],
   ['vec3 alb, glow = vec3(0.0);', 'paint = psWall(rmHash(vec2(seed, 61.3)));\n  vec3 alb, glow = vec3(0.0);'],
-  ['c = alb * light + glow * on;\n', `if (mf < -0.5 && n.y > 0.5) alb = psFloor(rmHash(vec2(seed, 62.9)));
-    c = psVivid(alb, mf > -0.5 ? 1.7 : 1.15) * psFlat(light, on) * (abs(n.x) > 0.5 ? 0.72 : 1.0) + glow * on;\n`],
+  ['c = alb * light + glow * (hit >= rmSillFrom && hit < rmSillTo && rmSillOwn > 0.5 ? max(on, mix(0.75, 1.0, on) * uRoomK * uMains) : on);\n', `if (mf < -0.5 && n.y > 0.5) alb = psFloor(rmHash(vec2(seed, 62.9)));
+    c = psVivid(alb, mf > -0.5 ? 1.7 : 1.15) * psFlat(light, on) * (abs(n.x) > 0.5 ? 0.72 : 1.0) + glow * (hit >= rmSillFrom && hit < rmSillTo && rmSillOwn > 0.5 ? max(on, mix(0.75, 1.0, on) * uRoomK * uMains) : on);\n`],
   ['vec3 fc = cloth * fl + tint * 0.1 * smoothstep(-0.03, 0.0, fd.x) * on;', 'vec3 fc = (fir ? vec3(0.03, 0.22, 0.07) : psDress(who, f.y - floorY, rmHash(vec2(seed, 99.0)))) * mix(vec3(0.05, 0.08, 0.12), vec3(0.95), on);'],
 ];
 /** @type {[string, string][]} */
