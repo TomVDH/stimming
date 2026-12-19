@@ -4,7 +4,6 @@ import { LAMPS, LAMP_FROM, LAMP_PARTS, LAMP_ROWS, lampBox, packLamp } from '../s
 import { SET_MAX } from '../shared/megacity/near/sets.js';
 import { ROOM_FS } from '../shared/megacity/near/rooms.js';
 import { shaderFor } from '../shared/megacity/near/uses.js';
-import { shaderKey, stripRoom } from '../sonder/sheet-patch.js';
 import { GROUPS } from '../sonder/sheet-items.js';
 
 test('every light fixture fits its rows and its place', () => {
@@ -23,10 +22,9 @@ test('every light fixture fits its rows and its place', () => {
   }
 });
 
-test('every light fixture has a cell, and only the sheet draws them', () => {
+test('every light fixture has a cell, and homes alone draw them', () => {
   const cells = GROUPS.find(g => g.key === 'light').items.map(i => i.fix);
   assert.deepEqual(cells, Array.from({ length: LAMP_FROM + LAMPS.length }, (_, i) => i));
-  const draws = src => /float rmLampSet\([^)]*\) \{\s*return float\(0\.0\); \}/.test(src);
-  assert.ok(!draws(stripRoom(ROOM_FS, shaderKey('light'))));
-  for (const use of ['living', 'bedroom', 'street', 'office']) assert.ok(draws(shaderFor(ROOM_FS, use)), use);
+  const draws = src => !/float rmLampSet\([^)]*\) \{\s*return float\(0\.0\); \}/.test(src);
+  for (const use of ['living', 'bedroom', 'home', 'street', 'office']) assert.equal(draws(shaderFor(ROOM_FS, use)), !['street', 'office'].includes(use), use);
 });

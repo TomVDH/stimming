@@ -9,6 +9,7 @@ import { KINDS, MAX_PARTS, TURNED, turned } from '../shared/megacity/near/turned
 import { PLACES, SHOPS } from '../shared/megacity/near/shop.js';
 import { MAX_BOXES, MAX_ITEMS } from '../shared/megacity/near/layout.js';
 import { GROUPS } from '../sonder/sheet-items.js';
+import { ORDER, pagesOf, ROOMS, sectionsOf, TYPES } from '../sonder/sheet-order.js';
 import { patchRoom, patchTower } from '../sonder/sheet-patch.js';
 
 const items = GROUPS.flatMap(g => g.items), tower = readFileSync(new URL('../shared/megacity/vancouver.js', import.meta.url), 'utf8');
@@ -66,4 +67,11 @@ test('every picture and every frame has a cell, and each still exists', () => {
   assert.equal(items.filter(i => i.id.startsWith('picture ')).length, ART_N);
   assert.equal(items.filter(i => i.id.startsWith('frame ')).length, FRAMES.length);
   for (const id of PRINTS) assert.ok(existsSync(new URL(`../shared/stills/${id}.webp`, import.meta.url)), id);
+});
+
+test('every item has one room and one object type, and both views show all items', () => {
+  for (const { item, room, type } of ORDER) assert.ok(ROOMS[room] && TYPES[type], `${item.id}: ${room}, ${type}`);
+  const all = items.map(i => i.id).sort();
+  for (const by of /** @type {const} */ (['room', 'type'])) assert.deepEqual(pagesOf(by).flatMap(([page]) => sectionsOf(page).flatMap(s => s.items.map(i => i.id))).sort(), all);
+  assert.deepEqual(sectionsOf('all').flatMap(s => s.items.map(i => i.id)).sort(), all);
 });
