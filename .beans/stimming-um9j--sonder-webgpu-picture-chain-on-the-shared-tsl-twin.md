@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:17Z
-updated_at: 2026-12-19T12:15:44Z
+updated_at: 2026-12-19T12:17:21Z
 parent: stimming-46nv
 ---
 
@@ -33,3 +33,5 @@ Slices E and F of docs/plans/sonder-webgpu.md. After A to D.
 - sonder/gpu/lab-post-twins.js: lab-only TSL bokehPass, bloomPass, filmGrade with three-post names.
 - Lab whole chain vs WebGL: mean 0.57/255 (WebGPU), 1.62 (?gl). Rain adds 10.41 vs 10.37; with no grade 15.73 vs 15.59. ?gl 9.28 vs 10.37.
 - shared/three-post-tsl.ts waits for Tom's yes.
+
+- Fixed: compile() held the pass target during its wait, and one rooms pipeline failed. No console errors now.

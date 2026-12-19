@@ -74,7 +74,12 @@ export function makePost(THREE, TSL, renderer, scene, camera, _U, opts = {}) {
       // The pass sets these late, and compiled shaders depend on them.
       beauty.renderTarget.samples = renderer.samples;
       beauty.renderTarget.texture.type = renderer.getOutputBufferType();
-      return beauty.compileAsync(renderer);
+      // Frames draw during the wait, so the target goes back at once.
+      const was = renderer.getRenderTarget();
+      renderer.setRenderTarget(beauty.renderTarget);
+      const done = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(was);
+      return done;
     },
     /** The passes follow the renderer's size; the disc needs the shape. */
     resize(w, h, _pr) { bk.aspect(w / h); },
