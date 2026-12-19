@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonder lab: sky, ground and rain in TSL</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+} }
+</script>
+<style>
+body { margin: 0; padding: 12px; background: #0b0e14; color: #d8dde6; font: 13px/1.5 ui-monospace, monospace; }
+main { display: flex; flex-wrap: wrap; gap: 12px; }
+figure { margin: 0; }
+canvas { display: block; background: #000; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+a { color: inherit; padding: 3px 8px; border: 1px solid #fff3; border-radius: 4px; text-decoration: none; }
+a[aria-current] { background: #fff2; }
+#twin { position: absolute; left: -9999px; width: 10px; height: 10px; border: 0; }
+pre { white-space: pre-wrap; margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="Modules"></nav>
+<main>
+  <figure><figcaption id="capA">TSL</figcaption><canvas id="a"></canvas></figure>
+  <figure><figcaption>WebGL twin</figcaption><canvas id="b"></canvas></figure>
+  <figure><figcaption>Difference, times 4</figcaption><canvas id="d"></canvas></figure>
+</main>
+<pre id="say">Loading</pre>
+<script type="module" src="./lab-env.js"></script>
+</body>
+</html>
