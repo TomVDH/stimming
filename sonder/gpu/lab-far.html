@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonder lab: far towers and figures in TSL</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+} }
+</script>
+<style>
+body { margin: 0; background: #0b0e14; color: #d8dde6; font: 13px/1.5 ui-monospace, monospace; }
+canvas { display: block; width: 100vw; height: 80vh; }
+nav { display: flex; gap: 6px; padding: 8px 12px; }
+a { color: inherit; padding: 3px 8px; border: 1px solid #fff3; border-radius: 4px; text-decoration: none; }
+pre { margin: 0; padding: 0 12px 12px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="?view=figures">figures</a>
+  <a href="?view=figures&gl">figures ?gl</a>
+  <a href="?view=grain">grain</a>
+  <a href="?view=lights">lights</a>
+  <a href="?view=far">far tower</a>
+  <a href="?view=far&gl">far ?gl</a>
+</nav>
+<canvas id="c"></canvas>
+<pre id="say">Loading</pre>
+<script type="module" src="./lab-far.js"></script>
+</body>
+</html>
