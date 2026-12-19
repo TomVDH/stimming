@@ -109,7 +109,7 @@ menuEntries.push('shared/screenlight-tsl.ts');
 // Bokeh: the TSL twin of shared/bokeh.js.
 menuEntries.push('shared/bokeh-tsl.ts');
 // Sky, water and rain field: TSL twins of shared/sky.js, water.js, precipfield.js (stimming-kck6).
-menuEntries.push('shared/sky-tsl.ts');
+menuEntries.push('shared/sky-tsl.ts', 'shared/water-tsl.ts');
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.
