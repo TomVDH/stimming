@@ -2,6 +2,7 @@
 // Sonder lab: the sky, the ground and the rain as TSL beside their WebGL twin.
 // One file runs twice: on the page with three 0.186.1, and in a frame with three 0.170.0 for the twin.
 // Query: ?m=sky|shore|precip (default sky), ?gl forces WebGL2 on the TSL side, ?size=256.
+// Shore: ?storm=<0 to 1 weather>, ?t=<seconds>.
 // Sky: ?hour=<clock hour>, ?n=<0 to 1 night>, ?cover=<0 to 1>, ?t=<seconds>.
 const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
 const size = Number(q.get('size') ?? 256), mod = q.get('m') ?? 'sky';
@@ -15,6 +16,12 @@ const VIEWS = {
     high: { at: [0, 42, 0], yaw: 40, pitch: 50, fov: 70 },
     moon: { at: [0, 42, 0], yaw: 35, pitch: 20, fov: 20 },
     down: { at: [0, 42, 0], yaw: 0, pitch: -12, fov: 70 },
+  },
+  shore: {
+    mountains: { at: [0, 42, 0], yaw: 0, pitch: 5, fov: 45 },
+    inlet: { at: [0, 42, 0], yaw: -6, pitch: 1.5, fov: 14 },
+    ground: { at: [0, 90, 0], yaw: 0, pitch: -22, fov: 60 },
+    lights: { at: [0, 42, 0], yaw: 5, pitch: 3, fov: 8 },
   },
 };
 const viewsOf = () => Object.entries(VIEWS[mod] ?? {});
@@ -41,6 +48,52 @@ const BUILD = {
       sky.u.uT.value = num('t', 7);
       const s = sky.set(n, look, hour), glow = sky.u.uGlow.value;
       fogC.fromArray(s.anti).multiplyScalar(0.9).add(glow.clone().multiplyScalar(0.7));
+    }
+    return { scene };
+  },
+  /** @param {{ THREE: any, TSL: any | null }} P */
+  async shore({ THREE, TSL }) {
+    const scene = new THREE.Scene(), T = num('t', 7), hero = { x: 0, z: -60 };
+    const { weather } = await import('../../shared/weather.js');
+    const w = weather(num('storm', 0));
+    // The look at 9:48 p.m.: the haze colour, the sky light and the haze.
+    const fogC = [0.047, 0.031, 0.038], amb = [0.06, 0.05, 0.07];
+    if (TSL) {
+      const { makeShore } = await import('./shore.js');
+      const U = { uFogC: TSL.uniform(new THREE.Vector3(...fogC)), uAmb: TSL.uniform(new THREE.Vector3(...amb)), uHazeD: TSL.uniform(0.0013), uHazeH: TSL.uniform(180), uRoomT: TSL.uniform(T) };
+      const shore = makeShore(THREE, TSL, U, { hero });
+      shore.water(w);
+      scene.add(shore.object);
+    } else {
+      const { makeNorthShore } = await import('../northshore.js');
+      const { SKY } = await import('../../shared/sky.js');
+      const U = { uFogC: { value: new THREE.Vector3(...fogC) }, uAmb: { value: new THREE.Vector3(...amb) }, uHazeD: { value: 0.0013 }, uHazeH: { value: 180 }, uRoomT: { value: T } };
+      const shore = makeNorthShore(U, o => o, hero);
+      shore.water(w);
+      scene.add(shore.land, shore.lights);
+      // The city ground, as field.js writes it: a copy for the twin only.
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(14000, 7000 - (shore.shoreZ - hero.z)), new THREE.ShaderMaterial({
+        fog: false,
+        uniforms: { uFogC: U.uFogC, uAmb: U.uAmb, uHazeD: U.uHazeD, uHazeH: U.uHazeH },
+        vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+        fragmentShader: `uniform vec3 uFogC, uAmb;
+uniform float uHazeD, uHazeH;
+varying vec3 vW;
+${SKY}
+void main() {
+  vec3 c = vec3(0.012, 0.013, 0.015) + uAmb * 0.08;
+  vec2 q = vW.xz / 90.0, fw = fwidth(q);
+  vec2 g = 1.0 - smoothstep(vec2(0.0), fw * 3.0 + 0.04, 1.0 - abs(fract(q) - 0.5) * 2.0);
+  float street = max(g.x, g.y) * clamp(0.06 / max(fw.x, fw.y), 0.0, 1.0);
+  street *= smoothstep(400.0, 900.0, length(vW.xz - cameraPosition.xz));
+  c += vec3(1.0, 0.62, 0.3) * street * 0.05;
+  c = mix(c, uFogC, skHaze(cameraPosition, vW, uHazeD, uHazeH));
+  gl_FragColor = vec4(c, 1.0);
+}`,
+      }));
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.z = hero.z + (7000 + (shore.shoreZ - hero.z)) / 2;
+      scene.add(ground);
     }
     return { scene };
   },
