@@ -1,0 +1,141 @@
+// @ts-check
+// Sonder lab: the sky, the ground and the rain as TSL beside their WebGL twin.
+// One file runs twice: on the page with three 0.186.1, and in a frame with three 0.170.0 for the twin.
+// Query: ?m=sky|shore|precip (default sky), ?gl forces WebGL2 on the TSL side, ?size=256.
+// Sky: ?hour=<clock hour>, ?n=<0 to 1 night>, ?cover=<0 to 1>, ?t=<seconds>.
+const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
+const size = Number(q.get('size') ?? 256), mod = q.get('m') ?? 'sky';
+const MODS = ['sky', 'shore', 'precip'];
+const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+
+// Where the eye stands and looks, per module: position, yaw and pitch in degrees, lens in degrees.
+const VIEWS = {
+  sky: {
+    horizon: { at: [0, 42, 0], yaw: 0, pitch: 6, fov: 70 },
+    high: { at: [0, 42, 0], yaw: 40, pitch: 50, fov: 70 },
+    moon: { at: [0, 42, 0], yaw: 35, pitch: 20, fov: 20 },
+    down: { at: [0, 42, 0], yaw: 0, pitch: -12, fov: 70 },
+  },
+};
+const viewsOf = () => Object.entries(VIEWS[mod] ?? {});
+
+/** The scene each module builds, given the namespaces. Both sides call the same shape. */
+const BUILD = {
+  /** @param {{ THREE: any, TSL: any | null }} P */
+  async sky({ THREE, TSL }) {
+    const scene = new THREE.Scene(), n = num('n', 0.5), hour = q.has('hour') ? num('hour', 21) : undefined;
+    const look = { glow: 1, stars: 1, cover: num('cover', 0.5), cloudGlow: 1 };
+    const fogC = new THREE.Vector3();
+    let sky;
+    if (TSL) {
+      const { makeSky } = await import('./sky.js');
+      sky = makeSky(THREE, TSL, { uFogC: TSL.uniform(fogC) });
+      scene.add(sky.object);
+      sky.uniforms.uT.value = num('t', 7);
+      const s = sky.set(n, look, hour), glow = sky.uniforms.uGlow.value;
+      fogC.fromArray(s.anti).multiplyScalar(0.9).add(glow.clone().multiplyScalar(0.7));
+    } else {
+      const { makeSky } = await import('../sky.js');
+      sky = makeSky(o => o, { uFogC: { value: fogC } });
+      scene.add(sky.mesh);
+      sky.u.uT.value = num('t', 7);
+      const s = sky.set(n, look, hour), glow = sky.u.uGlow.value;
+      fogC.fromArray(s.anti).multiplyScalar(0.9).add(glow.clone().multiplyScalar(0.7));
+    }
+    return { scene };
+  },
+};
+
+/** A camera for a view. */
+function camera(THREE, v) {
+  const c = new THREE.PerspectiveCamera(v.fov, 1, 10, 12000);
+  c.position.set(...v.at);
+  c.rotation.order = 'YXZ';
+  c.rotation.set(v.pitch * Math.PI / 180, -v.yaw * Math.PI / 180, 0);
+  c.updateMatrixWorld(true);
+  return c;
+}
+/** Copies a canvas: the next view draws over it. */
+const copy = from => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d')?.drawImage(from, 0, 0); return c; };
+
+if (twin) {
+  const THREE = /** @type {any} */ (await import('three'));
+  const built = await BUILD[mod]({ THREE, TSL: null });
+  const renderer = new THREE.WebGLRenderer({ canvas: twin.canvas, antialias: false, preserveDrawingBuffer: true });
+  renderer.setSize(size, size, false);
+  const t0 = performance.now();
+  const shots = viewsOf().map(([, v]) => { renderer.render(built.scene, camera(THREE, v)); return copy(twin.canvas); });
+  twin.done({ ms: performance.now() - t0, shots });
+} else {
+  const $ = id => /** @type {any} */ (document.getElementById(id)), say = t => { $('say').textContent = t; };
+  const views = viewsOf();
+  for (const id of 'abd') { $(id).width = size; $(id).height = size * views.length; }
+  for (const m of MODS) {
+    const u = new URLSearchParams(location.search), a = document.createElement('a');
+    u.set('m', m);
+    a.href = `?${u}`;
+    a.textContent = m;
+    if (m === mod) a.setAttribute('aria-current', 'true');
+    $('nav').append(a);
+  }
+  const errors = [];
+  for (const k of ['error', 'warn']) { const was = console[k]; console[k] = (...a) => { errors.push(a.map(String).join(' ').slice(0, 1500)); was.apply(console, a); }; }
+  /** Draws the twin in its own frame: a page holds one importmap. */
+  const drawTwin = () => new Promise((yes, no) => {
+    const frame = document.createElement('iframe');
+    frame.id = 'twin';
+    frame.srcdoc = `<!doctype html><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</${'script'}><canvas id="c"></canvas><script>const p=parent.__lab;window.__twin={search:p.search,canvas:document.getElementById('c'),done:p.done};addEventListener('error',e=>p.fail(e.message));addEventListener('unhandledrejection',e=>p.fail(e.reason&&e.reason.stack||e.reason));</${'script'}><script type="module" src="${new URL('./lab-env.js', import.meta.url)}"></${'script'}>`;
+    /** @type {any} */ (globalThis).__lab = { search: location.search, done: r => yes(r), fail: m => no(new Error(`twin: ${m}`)) };
+    document.body.append(frame);
+  });
+  /** Shows a canvas with a display curve; the diff reads the raw pixels. */
+  const show = (ctx, y) => {
+    const im = ctx.getImageData(0, y, size, size), d = im.data;
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i + k] = 255 * (d[i + k] / 255) ** (1 / 2.2);
+    ctx.putImageData(im, 0, y);
+  };
+  try {
+    const [THREE, TSL] = await Promise.all([import('three/webgpu'), import('three/tsl')]);
+    const canvas = document.createElement('canvas');
+    const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL: q.has('gl') });
+    // Raw linear light, as the WebGL twin writes it.
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    await renderer.init();
+    renderer.setSize(size, size, false);
+    const backend = /** @type {any} */ (renderer.backend).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
+    $('capA').textContent = `TSL on ${backend}`;
+    const built = await BUILD[mod]({ THREE, TSL });
+    const t0 = performance.now();
+    await renderer.compileAsync(built.scene, camera(THREE, views[0][1]));
+    const t1 = performance.now();
+    const A = $('a').getContext('2d', { willReadFrequently: true }), B = $('b').getContext('2d', { willReadFrequently: true });
+    views.forEach(([, v], i) => { renderer.render(built.scene, camera(THREE, v)); A.drawImage(canvas, 0, i * size); });
+    const t2 = performance.now();
+    say(`Drawn. The twin follows.\n${errors.join('\n')}`);
+    const b = await drawTwin();
+    b.shots.forEach((c, i) => B.drawImage(c, 0, i * size));
+    const D = $('d').getContext('2d'), raw = [];
+    const rows = views.map(([name], n) => {
+      const a8 = A.getImageData(0, n * size, size, size).data, b8 = B.getImageData(0, n * size, size, size).data, dd = D.createImageData(size, size);
+      let sum = 0, over = 0, most = 0;
+      for (let i = 0; i < a8.length; i += 4) {
+        let m = 0;
+        for (let k = 0; k < 3; k++) { const x = Math.abs(a8[i + k] - b8[i + k]); sum += x; m = Math.max(m, x); dd.data[i + k] = x * 4; }
+        dd.data[i + 3] = 255;
+        if (m > 2) over++;
+        most = Math.max(most, m);
+      }
+      D.putImageData(dd, 0, n * size);
+      raw.push(n);
+      return { view: name, mean: +(sum / (size * size * 3)).toFixed(3), over2: +(100 * over / (size * size)).toFixed(2), most };
+    });
+    raw.forEach(n => { show(A, n * size); show(B, n * size); });
+    const result = { backend, module: mod, rows, compileMs: Math.round(t1 - t0), drawMs: Math.round(t2 - t1), twinMs: Math.round(b.ms), errors };
+    /** @type {any} */ (globalThis).__result = result;
+    say(`${backend}, ${mod}\n${rows.map(r => `${r.view}: mean difference ${r.mean} of 255; ${r.over2}% of pixels differ by more than 2; the most is ${r.most}`).join('\n')}\nCompile ${result.compileMs} ms, draws ${result.drawMs} ms. Twin: ${result.twinMs} ms.\n${errors.join('\n')}`);
+  } catch (e) {
+    /** @type {any} */ (globalThis).__result = { error: String(/** @type {any} */ (e).stack ?? e), errors };
+    say(`Failed: ${/** @type {any} */ (e).stack ?? e}\n${errors.join('\n')}`);
+  }
+}
