@@ -4,6 +4,7 @@
 
 import { REC } from '../shared/megacity/near/layout.js';
 import { ART_N } from '../shared/megacity/near/art.js';
+import { cutFunctions, shaderFor } from '../shared/megacity/near/uses.js';
 
 /** @param {string} s @param {[string, string][]} edits @param {string} file */
 function patch(s, edits, file) {
@@ -25,10 +26,13 @@ uniform vec4 uArt, uPick;
 /** The room shader, with the layout record and each choice from the seed replaced by a uniform. @param {string} src */
 export const patchRoom = src => patch(src, [
   ['vec4 rmRec(int i) { return texelFetch(tLayout, rmAt + ivec2(i, 0), 0); }', `${UNIFORMS}vec4 rmRec(int i) { return uRec[i]; }`],
-  ['rmUse > 5.5 ? 65.0 : 67.0 + rmShop);', 'uRec[6].w);'],
+  ['vec4 rmShopSet(int q) {', 'vec4 rmShopSet(int q) {\n  if (uRec[6].w > -0.5) return q < 1 ? vec4((rmX0 + rmX1) * 0.5, 1.0, 0.0, uRec[6].w) : RM_NONE;'],
+  ['float rmShopOf() {', 'uniform float uShopK;\nfloat rmShopOf() {\n  if (uShopK > -0.5) return uShopK;'],
   ['float tone = floor(rmKey(3.1) * 12.0)', 'float tone = uPick.x'],
   ['float dStyle = rmKey(48.9), dCol = rmKey(49.3);', 'float dStyle = uPick.w, dCol = uPick.y;'],
   ['float cn = rmKey(43.7);', 'float cn = uArt.z;'],
+  ['float oc = rmKey(44.7);', 'float oc = uArt.z;'],
+  ['float own = rmKey(43.9),', 'float own = uPick.y,'],
   ['float fwH = rmKey(45.1)', 'float fwH = uArt.y'],
   ['fh = rmHash(vec2(seed, 41.9))', 'fh = uPick.y'],
   ['rmKey(12.4) + ai.x', `(uArt.x + 0.5) / ${ART_N}.0 + ai.x`],
@@ -37,6 +41,17 @@ export const patchRoom = src => patch(src, [
   ['h2 = rmHash(vec2(wi + 3.7, seed)), h3 = rmHash(vec2(seed, wi + 8.3));', 'h2 = fract(seed * 0.1), h3 = uPick.w;'],
   ['float rmHall(float seed, float on) {', 'float rmHall(float seed, float on) {\n  if (seed > -1.0) return 1.0;'],
 ], 'the room shader');
+
+// Two groups show rooms of one use, so they take the toy's own program for it.
+const USES = /** @type {Record<string, import('../shared/megacity/near/uses.js').RoomUse>} */ ({ street: 'street', homes: 'home' });
+// Painters that a group never shows. The whole shader takes minutes to compile.
+const UNSEEN = /** @type {Record<string, string[]>} */ ({
+  flat: ['rmKitchen', 'rmOfficeKit', 'rmOfficeCeil', 'rmShopFloor', 'rmBehind', 'rmDoor', 'rmHang', 'rmPendant'],
+});
+/** Groups with the same key share one shader. @param {string} group */
+export const shaderKey = group => USES[group] || UNSEEN[group] ? group : 'all';
+/** The shader without the painters a group never shows. @param {string} src @param {string} group */
+export const stripRoom = (src, group) => USES[group] ? shaderFor(src, USES[group]) : cutFunctions(src, UNSEEN[group] ?? []);
 
 /** The balcony builder: a balcony with `show` or `lamp` holds that piece only. @param {string} src */
 export const patchTower = src => patch(src.replace(/\r\n/g, '\n'), [

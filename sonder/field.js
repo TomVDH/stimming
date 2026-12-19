@@ -12,6 +12,7 @@ import { SKY } from '../shared/sky.js';
 import { TARP } from '../shared/tarp.js';
 import { pruneGLSL } from '../shared/glsl-prune.js';
 import { makeBuildTower } from './van-build-tower.js';
+import { useAt } from '../shared/megacity/near/uses.js';
 import { bayShape } from './van-bay-shape.js';
 import { makeMegacity } from '../shared/megacity/city.js';
 import { makeNorthShore } from './northshore.js';
@@ -222,6 +223,38 @@ function rng(seed) {
 const windowsOf = faces => (f, c) => faces.some(fc => c >= fc.col0 && c < fc.col0 + fc.cols.length && f < fc.floors && baysAt(fc, f)[c - fc.col0].kind !== 'wall');
 
 /**
+ * Sorts a face's glass by the use of the room behind each window.
+ * A face with more than one use gets a grid, with one geometry group for each use.
+ * @returns {(import('../shared/megacity/near/uses.js').RoomUse | '')[]} One use for each group.
+ */
+function splitGlass(f, plans, cols, keep) {
+  const n = f.cols.length, cells = new Map();
+  for (let y = 0; y < f.floors; y++) for (let c = 0; c < n; c++) {
+    const use = useAt(plans[(y * cols + f.col0 + c) * 4 + 2]);
+    if (!cells.has(use)) cells.set(use, []);
+    cells.get(use).push([c, y]);
+  }
+  const uses = [...cells.keys()];
+  if (uses.length < 2) return uses.length ? uses : [''];
+  // A bent face keeps its curve and the whole shader.
+  if (f.bend) return [''];
+  const g = keep(new PlaneGeometry(f.width, f.floors * f.floorH, n, f.floors)), idx = [];
+  g.translate(f.width / 2, f.floors * f.floorH / 2, 0);
+  g.clearGroups();
+  uses.forEach((use, i) => {
+    g.addGroup(idx.length, cells.get(use).length * 6, i);
+    for (const [c, y] of cells.get(use)) {
+      // The plane's rows run down from the top.
+      const a = (f.floors - 1 - y) * (n + 1) + c, b = a + n + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  });
+  g.setIndex(idx);
+  f.mesh.geometry = g;
+  return uses;
+}
+
+/**
  * Gives one near tower its rooms: a book slot, lit glass, lit slabs.
  * @returns {any} The tower's slot.
  */
@@ -237,9 +270,12 @@ export function dressTower(t, U, keep, book, life) {
     const glass = { ...roomUniforms(book, U.uRoomT, new Vector4(slot.x0 + f.col0, slot.y0, f.cols.length, f.floors), new Vector4(f.pitch, f.glassW, f.floorH, f.sill), U.uSheen, ((Math.round(f.rotY / (Math.PI / 2)) % 4) + 4) % 4, new Vector3(shell.x + f.col0 * 2, shell.y, slot.x0)), uMains: t.mains };
     // The light glass shows first; the full one waits beside it.
     f.lite = keep(f.mesh.material.clone());
-    f.full = f.mesh.material;
     roomPatch(f.lite, glass, true);
-    roomPatch(f.full, glass);
+    // Each use of a room has its own program.
+    const uses = splitGlass(f, t.plans, t.cols, keep), base = f.mesh.material;
+    const full = uses.map((use, i) => { const m = i ? keep(base.clone()) : base; roomPatch(m, glass, false, use); return m; });
+    f.full = full.length > 1 ? full : full[0];
+    f.mesh.material = f.full;
   }
   // Each tower's slabs take light from its own rooms.
   // String-light halos twinkle on the scene's clock.
