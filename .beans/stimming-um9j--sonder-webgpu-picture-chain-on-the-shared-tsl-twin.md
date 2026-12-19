@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:17Z
-updated_at: 2026-12-19T12:10:22Z
+updated_at: 2026-12-19T12:15:44Z
 parent: stimming-46nv
 ---
 
@@ -28,3 +28,8 @@ Slices E and F of docs/plans/sonder-webgpu.md. After A to D.
 - Rain (lab ?m=rain): adds 15.75 of 255 vs 15.59 on the same WebGL stages; whole WebGL chain 10.37 (dof and grade missing). ?gl adds 14.12.
 - Draw time at 1407x1065, hidden pane, noisy: chain about 33 ms, direct about 27 ms.
 - ?gl first frame 79 s with the chain; the page without it had none after 150 s.
+
+- post.js now: shared Bokeh (on) and Film (?film) twins, then three's bloom. Bokeh values follow the WebGL lens (range = 190 m).
+- sonder/gpu/lab-post-twins.js: lab-only TSL bokehPass, bloomPass, filmGrade with three-post names.
+- Lab whole chain vs WebGL: mean 0.57/255 (WebGPU), 1.62 (?gl). Rain adds 10.41 vs 10.37; with no grade 15.73 vs 15.59. ?gl 9.28 vs 10.37.
+- shared/three-post-tsl.ts waits for Tom's yes.

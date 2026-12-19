@@ -1,13 +1,17 @@
 // @ts-check
 // Sonder lab: the TSL picture chain beside the WebGL toy's chain.
 // One file runs twice: on the page with three 0.186.1, and in a frame with three 0.170.0.
-// Row 1 matches the stages the TSL chain has: scene, bloom, ACES, SMAA.
-// Row 2 is the toy's chain: it adds depth of field, lens dirt, halation and the grade.
+// Row 1 compares three's plain bloom, ACES and SMAA.
+// Row 2 compares the toy's whole chain with the lab twins in lab-post-twins.js.
+// ?grade=0 drops the grade from row 2, on both sides.
 // Query: ?gl forces WebGL2 on the TSL side, ?size=512.
 // ?m=rain draws the toy's rain through both chains; rain is the level it adds.
 const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
 const size = Number(q.get('size') ?? 512);
-const ROWS = ['the stages the TSL chain has', 'the whole WebGL chain'];
+const ROWS = ['plain bloom', 'the whole chain'];
+const GRADE = q.get('grade') !== '0';
+const LOOK = { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: 0 };
+const BLOOM = { strength: 0.45, radius: 0.55, threshold: 1.2 };
 const EXPO = 1.5;
 const RAIN = q.get('m') === 'rain';
 
@@ -75,9 +79,9 @@ if (twin) {
     const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(size, size) }));
     composer.addPass(new RenderPass(scene, camera));
     if (full) { const dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera); dof.set(18, 0.012); dof.look(0, 4); composer.addPass(dof); }
-    if (full) composer.addPass(bloomPass(THREE, UnrealBloomPass, { strength: 0.45, radius: 0.55, threshold: 1.2, renderer, dirt: 0.6 }));
+    if (full) composer.addPass(bloomPass(THREE, UnrealBloomPass, { ...BLOOM, renderer, dirt: 0.6 }));
     else { const b = new UnrealBloomPass(new THREE.Vector2(size, size), 0.45, 0.55, 1.2); b.highPassUniforms.smoothWidth.value = 5; composer.addPass(b); }
-    if (full) { const g = filmGrade(THREE, ShaderPass, { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: 0 }); g.uniforms.uRes.value.set(size, size); composer.addPass(g); }
+    if (full && GRADE) { const g = filmGrade(THREE, ShaderPass, LOOK); g.uniforms.uRes.value.set(size, size); composer.addPass(g); }
     composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;\n${OUTPUT}\nvoid main() { gl_FragColor = vec4(ouSrgb(ouAcesFit(max(texture2D(tDiffuse, vUv).rgb, 0.0) * ${EXPO} / 0.6)), 1.0); }` }));
     composer.addPass(new SMAAPass(size, size));
@@ -102,7 +106,7 @@ if (twin) {
     document.body.append(frame);
   });
   try {
-    const [THREE, TSL, { makePost }] = await Promise.all([import('three/webgpu'), import('three/tsl'), import('./post.js')]);
+    const [THREE, TSL] = await Promise.all([import('three/webgpu'), import('three/tsl')]);
     const canvas = document.createElement('canvas');
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: q.has('gl') });
     renderer.toneMappingExposure = EXPO;
@@ -111,7 +115,22 @@ if (twin) {
     const backend = /** @type {any} */ (renderer.backend).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     $('capA').textContent = `TSL on ${backend}`;
     const { scene, camera } = build(THREE);
-    const post = makePost(THREE, TSL, renderer, scene, camera, {});
+    const [{ bloom, default: BloomNode }, { smaa }, twins] = await Promise.all([import('three/addons/tsl/display/BloomNode.js'), import('three/addons/tsl/display/SMAANode.js'), import('./lab-post-twins.js')]);
+    const beauty = TSL.pass(scene, camera, { samples: 4 }), color = beauty.getTextureNode(), depth = beauty.getTextureNode('depth');
+    const chain = full => {
+      let base = color, glow;
+      if (full) {
+        const dof = twins.bokehPass(THREE, TSL, color, depth, camera);
+        dof.set(18, 0.012); dof.look(0, 4); dof.setSize(size, size);
+        base = TSL.convertToTexture(dof.node);
+        glow = twins.bloomPass(THREE, TSL, BloomNode, base, { ...BLOOM, renderer, dirt: 0.6 });
+      } else { glow = bloom(color, BLOOM.strength, BLOOM.radius, BLOOM.threshold); glow.smoothWidth.value = 5; }
+      let linear = TSL.vec4(base.rgb.add(glow.rgb), 1);
+      if (full && GRADE) linear = twins.filmGrade(THREE, TSL, linear, LOOK).node;
+      const pipe = new THREE.RenderPipeline(renderer, smaa(TSL.renderOutput(linear, THREE.ACESFilmicToneMapping, THREE.SRGBColorSpace)));
+      pipe.outputColorTransform = false;
+      return pipe;
+    };
     let rain = null;
     if (RAIN) {
       const { makePrecip } = await import('./precip.js');
@@ -120,16 +139,17 @@ if (twin) {
       crowd(rain.group, m => m.userData.phase);
       rain.step(0, 3, { ...VIEW, camera });
     }
-    post.render();
-    const shot = copy(canvas);
+    const pipes = [chain(0), chain(1)];
+    const shoot = () => pipes.map(pipe => { renderer._nodes.nodeFrame.update(); pipe.render(); return copy(canvas); });
+    const shots = shoot();
     let dry = null;
-    if (rain) { rain.group.visible = false; post.render(); dry = copy(canvas); }
+    if (rain) { rain.group.visible = false; dry = shoot(); }
     /** The mean level of a canvas, 0 to 255. */
     const level = c => { const d = c.getContext('2d').getImageData(0, 0, size, size).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (size * size * 3); };
     const A = $('a').getContext('2d', { willReadFrequently: true }), B = $('b').getContext('2d', { willReadFrequently: true }), D = $('d').getContext('2d');
     const b = await drawTwin();
     const rows = ROWS.map((name, n) => {
-      A.drawImage(shot, 0, n * size);
+      A.drawImage(shots[n], 0, n * size);
       B.drawImage(b.shots[n], 0, n * size);
       const a8 = A.getImageData(0, n * size, size, size).data, b8 = B.getImageData(0, n * size, size, size).data, dd = D.createImageData(size, size);
       let sum = 0, over = 0, most = 0, ma = 0, mb = 0;
@@ -142,7 +162,7 @@ if (twin) {
       }
       D.putImageData(dd, 0, n * size);
       const px = size * size;
-      return { row: name, ...(RAIN ? { rain: +(level(shot) - level(dry)).toFixed(3), webglRain: +(level(b.shots[n]) - level(b.dry[n])).toFixed(3) } : {}), mean: +(sum / (px * 3)).toFixed(3), over2: +(100 * over / px).toFixed(2), most, level: +(ma / (px * 3)).toFixed(2), webgl: +(mb / (px * 3)).toFixed(2) };
+      return { row: name, ...(RAIN ? { rain: +(level(shots[n]) - level(dry[n])).toFixed(3), webglRain: +(level(b.shots[n]) - level(b.dry[n])).toFixed(3) } : {}), mean: +(sum / (px * 3)).toFixed(3), over2: +(100 * over / px).toFixed(2), most, level: +(ma / (px * 3)).toFixed(2), webgl: +(mb / (px * 3)).toFixed(2) };
     });
     /** @type {any} */ (globalThis).__result = { backend, rows, errors };
     say(`${backend}\n${rows.map(r => `${r.row}: mean difference ${r.mean} of 255; ${r.over2}% of pixels differ by more than 2; the most is ${r.most}; mean level ${r.level}, WebGL ${r.webgl}${RAIN ? `; rain adds ${r.rain}, WebGL ${r.webglRain}` : ''}`).join('\n')}\n${errors.join('\n')}`);
