@@ -16,6 +16,7 @@ import { bayShape } from '../van-bay-shape.js';
 import { makeLife } from '../life.js';
 import { makeCutter, rareRooms } from '../shots.js';
 import { makeFolk } from './folk.js';
+import { makeSky } from './sky.js';
 import { makeSurface } from './surface.js';
 mark('libs');
 
@@ -136,8 +137,10 @@ function cull() {
 // The night runs 0 at dusk to 1 at 3 a.m.; a day hour counts as dusk.
 const nightAt = h => h > 5 && h < 19.6 ? 0 : Math.min(1, ((h - 19.6 + 24) % 24) / 7.4);
 // The hour sets the haze and the two lights.
+/** @type {ReturnType<typeof makeSky> | null} */
+let sky = null;
 function applyLook() {
-  const n = nightAt(LOOK.hour), s = skyAt(LOOK.hour), day = s.day;
+  const n = nightAt(LOOK.hour), s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1, cover: 0.6, cloudGlow: 2 }, LOOK.hour) : skyAt(LOOK.hour), day = s.day;
   const glow = new THREE.Vector3(0.05, 0.022, 0.008).multiplyScalar(LOOK.glow * (1 - 0.45 * n) * (1 - day));
   const hazeC = U.uFogC.value.fromArray(s.anti).multiplyScalar(0.9).addScaledVector(glow, 0.7);
   fog.color.setRGB(hazeC.x, hazeC.y, hazeC.z);
@@ -164,7 +167,8 @@ async function build() {
   /** @type {HTMLElement} */ (document.getElementById('flag')).textContent = backend === 'webgpu' ? 'WebGPU' : 'WebGL2';
   scene.fog = fog;
   scene.background = new THREE.Color();
-  scene.add(hemi, moon);
+  sky = makeSky(THREE, TSL, U, { octaves: quality() === 'low' ? 3 : 5 });
+  scene.add(hemi, moon, sky.object);
   life = makeLife(book, seeded(7), { reduced });
   life.busy(LOOK.busy);
   const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(14000, 14000)), keep(new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 1 })));
@@ -375,6 +379,7 @@ function frame(now) {
   clock += dt;
   if (!reduced()) U.uRoomT.value = clock;
   life.tick(dt);
+  if (!reduced()) sky?.update(dt);
   if (!reduced()) {
     tv?.draw(now);
     if (folk && now - folkAt > FOLK_MS) { folkAt = now; folk.step(clock); }
