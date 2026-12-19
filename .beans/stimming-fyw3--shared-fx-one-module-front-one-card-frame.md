@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-19T11:44:05Z
-updated_at: 2026-12-19T12:12:30Z
+updated_at: 2026-12-19T12:16:12Z
 parent: stimming-vmj5
 ---
 
@@ -23,3 +23,5 @@ Plan approved by Tom, 2026-12-19: docs/plans/fx-front.md. Steps 1 to 3 (beans an
 - [ ] Tom looks at Film
 
 Found, not fixed: `tests/devwires.test.mjs` fails on `main` too. `glow.neon` fixes `falloff`, which has no Dev row. Step 4 (stimming-ntro) gives Glow's front a `falloff` row.
+
+Sonder, 2026-12-19: its picture chain (stimming-um9j) builds on `film-tsl.ts` and `bokeh-tsl.ts`. Step 3 edits `film-tsl.ts`: additions only, off by default, the present calls unchanged. Waiting for Tom, not started there: `wetglass-tsl.ts` and a `backend` hook in `wetglass-sim.ts`.
