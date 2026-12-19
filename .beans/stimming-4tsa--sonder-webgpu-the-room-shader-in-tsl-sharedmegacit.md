@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:16Z
-updated_at: 2026-12-18T23:40:54Z
+updated_at: 2026-12-19T00:09:55Z
 parent: stimming-46nv
 ---
 
@@ -14,7 +14,7 @@ Slice B of docs/plans/sonder-webgpu.md. Opus. The hardest piece.
 - [x] Spike: three's GLSL transpiler on ROOM_FS against a hand port; the choice written in the plan
 - [x] Shell: walls, floor, ceiling, wings, doorways
 - [x] Furniture boxes and turned shapes
-- [ ] Lights, TV, people, curtains
+- [x] Lights, TV, people, curtains
 - [x] Surfaces (surfaces.js) and art
 - [x] Glass sheen and the lite room
 - [x] A lab page shows one room beside its WebGL twin
@@ -26,3 +26,7 @@ Slice B of docs/plans/sonder-webgpu.md. Opus. The hardest piece.
 - 2026-12-18: the rooms match the GLSL twin in the lab, five views, on WebGPU and WebGL2. TV, people and curtains match with test pictures (`?mix`); the real figure and TV textures still need a WebGPU bake.
 - `sonder/next.html?gpu` shows the rooms, for Tom's test. The page without the flag keeps plain glass.
 - Open: `flush()` uploads the whole room texture on WebGPU; room light on the slabs and decor.
+
+- 2026-12-18: `folk-tsl.js` draws the figures on WebGPU and WebGL2; the texture matches the WebGL one to 1 of 255 (`?stage=folk` in the lab). The TVs play the loops. `rooms.upload(renderer)` sends the changed rows alone: about 32 KB a frame, not 4 MB.
+
+- 2026-12-18, compile on this PC, WebGPU: light rooms 0.35 s, full rooms 7.1 s (0.4 s of it on the main thread). No one function dominates: leaving out the kitchen saves 1.4 s, the room behind 1.2 s, the rest under 1 s each. So the page opens on the light rooms and fades the full ones in.
