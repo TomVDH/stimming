@@ -128,7 +128,7 @@ Order for `causeOf`: shader, driver, cpu, assets, network. A row in state `targe
 
 **Interfaces:** Consumes `loadScope` (A1). Produces `exempt.json`: `{ "<rule>": ["<toy>", ...] }`, with the rules below as keys.
 
-- [ ] **Step 1: Write the test.** For each toy in scope, read `<id>/index.html` and the toy's own `.js` and `.ts` files (not `dist`, `archive`, `protos`, `dev`, `stages`). Rules:
+- [x] **Step 1: Write the test.** For each toy in scope, read `<id>/index.html` and the toy's own `.js` and `.ts` files (not `dist`, `archive`, `protos`, `dev`, `stages`). Rules:
 
 | Rule | Holds when |
 |---|---|
@@ -140,9 +140,9 @@ Order for `causeOf`: shader, driver, cpu, assets, network. A row in state `targe
 
 A toy that breaks a rule and is not in `exempt.json` fails the test. A toy that is in `exempt.json` and passes the rule also fails, with the message `remove <toy> from <rule>`. So the list only shrinks.
 
-- [ ] **Step 2:** Run it with an empty `exempt.json`. Expected: FAIL with a list for each rule. Paste those ids into `exempt.json`.
-- [ ] **Step 3:** Run it again. Expected: PASS. Then delete one id, run, see it fail, and put the id back.
-- [ ] **Step 4:** Run `npm test`. Expected: PASS. Commit `Bench: the load path guard (bean-id)`.
+- [x] **Step 2:** Run it with an empty `exempt.json`. Expected: FAIL with a list for each rule. Paste those ids into `exempt.json`.
+- [x] **Step 3:** Run it again. Expected: PASS. Then delete one id, run, see it fail, and put the id back.
+- [x] **Step 4:** Run `npm test`. Expected: PASS. Commit `Bench: the load path guard (bean-id)`.
 
 ### Task A5: First-frame marks on the unmarked toys
 

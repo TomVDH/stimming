@@ -73,7 +73,7 @@ States: ☐ waits · ◐ in work · ☑ gate passed · ✕ stopped
 | ☑ | A1 | The scope list | `stimming-01pn` | S | - |
 | ☑ | A2 | The bench page | `stimming-vyrv` | S | A1 |
 | ☑ | A3 | Report and regression check | `stimming-wrd0` | S | A2 |
-| ☐ | A4 | The static guard | `stimming-29d2` | S | A1 |
+| ☑ | A4 | The static guard | `stimming-29d2` | S | A1 |
 | ☐ | A5 | First-frame marks | `stimming-ht1t` | S | A2, A4 |
 | ☐ | A6 | Baseline | `stimming-suvf` | S | A3, A5, a slot from Tom |
 | ☐ | **Gate A** | Scoreboard seen by Tom | `stimming-4ts1` | Tom | All of A |
