@@ -1,7 +1,7 @@
 // Load probe: one toy in an iframe, with its load split by cause.
 // It runs from any page of the same origin, in a visible or a hidden tab.
 // It patches the toy's window before the toy's modules run.
-// Plan: docs/plans/fast/bench.md. Task B2 moves this file to loadbench/probe.js.
+// Plan: docs/plans/fast/bench.md, Task A2.
 
 const TIMED = {
   // Calls that wait for the driver to finish a compile or a link.
@@ -122,6 +122,48 @@ export async function probe(id, { cold = true, cap = 45000, query = '', base = '
   return o;
 }
 
-export const COLUMNS = ['id', 'cold', 'ff', 'libs', 'build', 'linkStart', 'linkEnd', 'link', 'draw', 'read', 'tex', 'programs', 'srcMax', 'srcKB', 'block', 'blockMax', 'assetEnd', 'kb', 'n', 'remote', 'fail'];
+// The vertex shader of Meshball's ball program, frozen with reference.glsl.
+const REF_VS = `#version 300 es
+out vec2 vUv;
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+let refFragment = null;
+
+/**
+ * Times one fixed program on a fresh WebGL2 context, in whole milliseconds.
+ * A busy PC makes it slower. Returns null when WebGL2 or the link fails.
+ */
+export async function reference() {
+  refFragment ??= await fetch(new URL('./reference.glsl', import.meta.url)).then(r => r.text());
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return null;
+  const par = gl.getExtension('KHR_parallel_shader_compile');
+  const lose = gl.getExtension('WEBGL_lose_context');
+  try {
+    const mk = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); return s; };
+    // A new comment each time misses the browser's shader cache.
+    const bust = `\n// ${Math.random().toString(36).slice(2)}${Date.now()}`;
+    const p = gl.createProgram();
+    const t0 = performance.now();
+    const vs = mk(gl.VERTEX_SHADER, REF_VS), fs = mk(gl.FRAGMENT_SHADER, refFragment + bust);
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.compileShader(vs);
+    gl.compileShader(fs);
+    gl.linkProgram(p);
+    // A message task is not throttled in a hidden tab.
+    if (par) while (!gl.getProgramParameter(p, COMPLETION_STATUS) && performance.now() - t0 < 30000) await task();
+    const ok = gl.getProgramParameter(p, LINK_STATUS);
+    const ms = Math.round(performance.now() - t0);
+    return ok ? ms : null;
+  } finally {
+    lose?.loseContext();
+  }
+}
+
+export const COLUMNS = ['id', 'cold', 'ff', 'libs', 'build', 'linkStart', 'linkEnd', 'link', 'draw', 'read', 'tex', 'programs', 'srcMax', 'srcKB', 'block', 'blockMax', 'assetEnd', 'kb', 'n', 'remote', 'fail', 'ref', 'noisy'];
 // One row of the run file: tab-separated, in the order of COLUMNS. An empty cell is null.
 export const line = o => COLUMNS.map(k => (o[k] === true ? 1 : o[k] === false ? 0 : o[k] ?? '')).join('\t');
