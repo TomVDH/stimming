@@ -22,3 +22,5 @@ Tom, 2026-12-19: 'Go w all', in answer to 'May the sky and ground session write 
 Three TSL twins: sky-tsl.ts, water-tsl.ts, precipfield-tsl.ts. Each is checked in sonder/gpu/lab-env.html against its WebGL twin, on WebGPU and ?gl. Rows added to shared/AGENTS.md and docs/standards/shared-fx.md. Build entries added to tools/build.mjs.
 
 2026-12-19: the TSL twin of three-post.ts is shared/three-post-tsl.ts (stimming-kf4e, Tom's yes).
+
+Cause: WebGL reads the frame in the lens with texture(), which softens it where the lens offset jumps. textureLod() on that side gives a mean difference of 0.096 of 255 (was 1.71). The TSL twin reads level 0.
