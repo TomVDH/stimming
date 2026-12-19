@@ -24,4 +24,5 @@ Who: Sonnet, with an Opus review of the diff.
 
 - `tests/loadpath-rules.mjs`: the five rules as plain functions of text, with a comment stripper.
 - `tests/loadpath.test.mjs`: rule fixtures and the shelf test. One message lists every problem by rule.
-- `docs/perf/exempt.json`: today's breakers per rule. Counts: mark 16, importmap-head 1, preload-three 62, async-compile 55, fail-line 3.
+- A page that loads a module from `../<id>/` (script or modulepreload) also counts that toy's own files. Stylesheet links do not.
+- `docs/perf/exempt.json`: today's breakers per rule. Counts: mark 15, importmap-head 1, preload-three 62, async-compile 54, fail-line 3.

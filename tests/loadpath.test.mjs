@@ -1,4 +1,4 @@
-// The load path guard: five source rules for every toy in the bench scope.
+// The load path guard: five source rules for each shelf toy.
 // Run: node --test tests/loadpath.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,6 +55,10 @@ test('async-compile: three, raw WebGL2, or neither', () => {
   assert.equal(ok('async-compile', '<p></p>', ['draw2d()']), true);
 });
 
+test('a malformed importmap throws', () => {
+  assert.throws(() => ok('importmap-head', '<script type="importmap">{ "imports": </script>'), /not valid JSON/);
+});
+
 test('fail-line: an element with class fail', () => {
   assert.equal(ok('fail-line', '<p class="fail" hidden>x</p>'), true);
   assert.equal(ok('fail-line', '<p class="note fail">x</p>'), true);
@@ -69,6 +73,9 @@ test('borrowedToys: modules loaded from another toy', () => {
   assert.deepEqual(borrowedToys(html, ids, 'benelux'), ['trainride']);
   assert.deepEqual(borrowedToys(prepare(`<!-- ${html} -->`).html, ids, 'benelux'), []);
   assert.deepEqual(borrowedToys(html, ids, 'trainride'), []);
+  const css = '<link rel="stylesheet" href="../trainride/tray.css">';
+  assert.deepEqual(borrowedToys(css, ids, 'benelux'), []);
+  assert.deepEqual(borrowedToys('<link rel="modulepreload" href="../trainride/dist/a.js">', ids, 'benelux'), ['trainride']);
 });
 
 // A toy's own source files, with generated and archived trees left out.
@@ -88,12 +95,12 @@ function sourceFiles(dir) {
 
 const toys = JSON.parse(readFileSync(join(root, 'toys.json'), 'utf8'));
 const toyIds = new Set(Object.keys(toys));
-const scope =loadScope(toys, id => existsSync(join(root, id, 'index.html'))).map(r => r.id);
+const scope = loadScope(toys, id => existsSync(join(root, id, 'index.html'))).map(r => r.id);
 const exempt = JSON.parse(readFileSync(join(root, 'docs/perf/exempt.json'), 'utf8'));
 
 test('exempt.json has the five rules in order, each list sorted', () => {
   assert.deepEqual(Object.keys(exempt), RULE_NAMES);
-  for (const rule of RULE_NAMES) assert.deepEqual(exempt[rule], [...exempt[rule]].sort(), `${rule} is not sorted`);
+  for (const rule of RULE_NAMES) assert.deepEqual(exempt[rule], [...new Set(exempt[rule])].sort(), `${rule} is not sorted or has a duplicate`);
 });
 
 test('every toy on the shelves holds the load rules, or is exempt', () => {
@@ -102,7 +109,13 @@ test('every toy on the shelves holds the load rules, or is exempt', () => {
     const html = readFileSync(join(root, id, 'index.html'), 'utf8');
     const dirs = [id, ...borrowedToys(prepare(html).html, toyIds, id)];
     const page = prepare(html, dirs.flatMap(d => sourceFiles(join(root, d))).map(f => readFileSync(f, 'utf8')));
-    for (const rule of RULE_NAMES) if (RULES[rule](page)) holds[rule].add(id);
+    for (const rule of RULE_NAMES) {
+      try {
+        if (RULES[rule](page)) holds[rule].add(id);
+      } catch (e) {
+        throw new Error(`${id} (${rule}): ${e.message}`);
+      }
+    }
   }
   const problems = [];
   for (const rule of RULE_NAMES) {

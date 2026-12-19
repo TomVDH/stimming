@@ -1,7 +1,8 @@
-// The five load rules as plain functions of text. No browser, no disk.
+// The five load rules, as plain functions of text.
 // Used by tests/loadpath.test.mjs.
 
-// Drops // and /* */ comments. Quotes and templates are kept whole, so https:// stays.
+// Drops // and /* */ comments. Quotes and templates stay whole, so https:// stays.
+// Limit: regex literals and nested templates are not known.
 export function stripJsComments(src) {
   let out = '';
   let i = 0;
@@ -28,7 +29,7 @@ export function stripJsComments(src) {
 
 const SCRIPT = /(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi;
 
-// Page text without comments, and the toy's script text (inline and files) without comments.
+// Returns the page and the script text, both without comments.
 export function prepare(htmlRaw, files = []) {
   const html = htmlRaw.replace(/<!--[\s\S]*?-->/g, '');
   const inline = [];
@@ -41,24 +42,28 @@ export function prepare(htmlRaw, files = []) {
   return { html: clean, code: [...inline, ...files.map(stripJsComments)].join('\n') };
 }
 
-// Other toys whose files the page loads as ../<id>/..., from comment-free page text.
+// Other toys whose modules the page loads from ../<id>/, by script or modulepreload.
 export function borrowedToys(html, toyIds, self) {
   const found = new Set();
-  for (const m of html.matchAll(/\b(?:src|href)\s*=\s*["']\.\.\/([\w-]+)\//gi)) {
-    if (m[1] !== self && toyIds.has(m[1])) found.add(m[1]);
+  const tags = html.match(/<(?:script|link)\b[^>]*>/gi) ?? [];
+  for (const tag of tags) {
+    const isScript = /^<script/i.test(tag);
+    if (!isScript && !/rel\s*=\s*["']modulepreload["']/i.test(tag)) continue;
+    const url = tag.match(new RegExp(`\\b${isScript ? 'src' : 'href'}\\s*=\\s*["']\\.\\./([\\w-]+)/`, 'i'));
+    if (url && url[1] !== self && toyIds.has(url[1])) found.add(url[1]);
   }
   return [...found];
 }
 
-const MARK =/\b\w+\s*\(\s*(['"`])first-frame\1/;
+const MARK = /\b\w+\s*\(\s*(['"`])first-frame\1/;
 
 function importmap(html) {
   const m = html.match(/<script\b[^>]*type\s*=\s*["']importmap["'][^>]*>([\s\S]*?)<\/script>/i);
   if (!m) return null;
   try {
     return { at: m.index, imports: JSON.parse(m[1]).imports ?? {} };
-  } catch {
-    return { at: m.index, imports: {} };
+  } catch (e) {
+    throw new Error(`importmap is not valid JSON: ${e.message}`);
   }
 }
 
