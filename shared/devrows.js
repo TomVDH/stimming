@@ -16,7 +16,7 @@
 
 import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
-import { FILM, FILM_RANGE, FINISH_RANGE } from './film.js';
+import { FILM_FX } from './film.js';
 import { CRT } from './crtscreen.js';
 import { RUSH } from './fogvolume.js';
 
@@ -140,18 +140,8 @@ export const DEV_ROWS = {
     ['grow', 'Fog patches', 0, 1, 0.01, 0, 'Mist patches creep in from the frame.'],
     ['scale', 'Drop scale', 0.1, 2, 0.001, 0.45, 'Lower makes bigger drops.'],
   ] },
-  // Film: the look (film.ts FILM) and the finish multipliers (1 is Star Chart).
-  // Ranges and defaults come from film.ts. filmRows() in film-dev.js wires them.
-  film: { group: 'Film', rows: [
-    ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps, 'Frames a second the toy draws.'],
-    ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend, 'Share of the last frame kept in the new one.'],
-    ['shutter', 'Motion blur', ...FILM_RANGE.shutter, 0.01, FILM.shutter, 'How far a moving pixel smears.'],
-    ['grain', 'Grain', ...FINISH_RANGE, 0.01, 1, 'Film grain. 1 is Star Chart\u2019s.'],
-    ['split', 'Colour split', ...FINISH_RANGE, 0.01, 1, 'Red and blue part toward the frame\u2019s edge.'],
-    ['hal', 'Halation', ...FINISH_RANGE, 0.01, 1, 'Red glow round bright light.'],
-    ['dirt', 'Lens dirt', ...FINISH_RANGE, 0.01, 1, 'Smudges that catch the light. Needs a light from the toy.'],
-    ['roll', 'Roll-off', ...FINISH_RANGE, 0.01, 1, 'Highlights fade to a warm white.'],
-  ] },
+  // Film has its front in film.ts. filmRows() in film-dev.js wires it.
+  film: { group: FILM_FX.group, rows: /** @type {DevArg[]} */ (FILM_FX.rows) },
   // createPhoton2D() in photon2d.ts. A change runs the solver again.
   photon2d: { group: 'Photon2D', rows: [
     ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, 8, 'Grid cells per wavelength. More cells make longer waves.'],

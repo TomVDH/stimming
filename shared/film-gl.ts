@@ -34,7 +34,9 @@
 //   film.setLight({ at: [0.7, 0.6], k: 1, col: [1, 0.9, 0.7] });  // k 0 or null: no dirt
 // A light with a radius r is a disc: the smudges stay faint over it.
 //   film.setHalation([1, 0.3, 0.12], 0.2);           // colour and knee; null: the FINISH value
-// With blend 0 and shutter 0, the finish draws straight from the frame.
+// The medium is a stock or a sensor, Star Chart's finish on top; it is off at stock 0:
+//   film.setMedium({ stock: 4, weave: 0.6 });          // the knobs of FilmMedium in film.ts
+// With no blend, blur, rolling shutter or light trail, the finish draws straight from the frame.
 // The halation reads a blurred frame from the history's mips: there is no bloom chain.
 // The grain holds still for reduced motion: opts.reduced, else the media query.
 // A grain is one CSS pixel: opts.dpr, else the canvas's drawing buffer over its CSS width.
@@ -45,8 +47,8 @@
 // A raw host sets these again each frame.
 // A three.js host calls renderer.resetState() after render().
 // A lost context kills the Film: dispose it and make a new one.
-import { FILM, FILM_TAPS, FINISH, filmLook, filmNdcZ, filmStale, finishMul, type FilmLook, type FinishMul } from './film.js';
-import { fxPreset, fxStored } from './fx-presets.js';
+import { FILM_COLUMN, FILM_FX, FILM_TAPS, FINISH, filmGate, filmLook, filmMedium, filmNdcZ, filmShot, filmStale, finishMul, type FilmLook, type FilmMedium, type FinishMul } from './film.js';
+import { fxValues } from './fxrows.js';
 import { TRI_VS, free, linked, program, renderable, target, tri } from './gl.js';
 
 /** The camera for the blur. Matrices are column-major, as GL and three.js hold them. */
@@ -85,6 +87,8 @@ export type FilmGlOptions = {
   look?: Partial<FilmLook> | null;
   /** This toy's finish amounts, each 1 at Star Chart's look. */
   finish?: Partial<FinishMul>;
+  /** The stock or sensor, and its gate. Default: none. */
+  medium?: Partial<FilmMedium>;
   /** The toy's id: Film starts from FX_PRESETS[toy].film, then the Dev rows' stored values in Dev. */
   toy?: string;
   /** The light for the lens dirt. Without one, the dirt is off. */
@@ -108,6 +112,10 @@ export type FilmGl = {
   readonly finish: FinishMul;
   /** Sets finish amounts; missing ones keep their value. */
   setFinish(next: Partial<FinishMul>): void;
+  /** The stock or sensor now set. */
+  readonly medium: FilmMedium;
+  /** Sets the medium's values; missing ones keep their value. */
+  setMedium(next: Partial<FilmMedium>): void;
   /** Sets the light that lights the lens dirt; null turns the dirt off. */
   setLight(light: FilmLight | null): void;
   /** Sets the halation's colour and the luminance it starts at; null gives the FINISH value. */
@@ -129,24 +137,29 @@ in vec2 vUv;
 out vec4 o;
 uniform sampler2D uSrc, uLast, uDepth, uSpeed;
 uniform mat4 uProjInv, uWorld, uPrevView, uPrevProj;
-uniform float uBlend, uShutter, uZ, uSpeedK;
+uniform float uBlend, uShutter, uZ, uSpeedK, uLean, uLeanK, uKeep;
 uniform bool uHasDepth;
 const int TAPS = ${FILM_TAPS};
 void main() {
-  vec2 move = vec2(0.0), obj = vec2(0.0);
-  if (uShutter > 0.0) {
+  vec2 move = vec2(0.0), obj = vec2(0.0), at = vUv;
+  if (uShutter > 0.0 || uLean > 0.0) {
     float z = uHasDepth ? texture(uDepth, vUv).r * 2.0 - 1.0 : uZ;
     // No divide before the last step, so an endless far plane stays finite.
     vec4 was = uPrevProj * (uPrevView * (uWorld * (uProjInv * vec4(vUv * 2.0 - 1.0, z, 1.0))));
-    if (was.w > 0.0) move = (vUv - (was.xy / was.w * 0.5 + 0.5)) * uShutter;
+    if (was.w > 0.0) move = vUv - (was.xy / was.w * 0.5 + 0.5);
+    // The top row reads first, so each row above the last shows an earlier place.
+    at += move * uLean * vUv.y;
+    move *= uShutter;
   }
   // uSpeedK is the speed scale times the frame time times the shutter.
   if (uSpeedK > 0.0) obj = texture(uSpeed, vUv).rg * uSpeedK;
+  // uLeanK is the speed scale times the time to read the sensor.
+  if (uLeanK > 0.0) at += texture(uSpeed, vUv).rg * uLeanK * vUv.y;
   // A smear stays under a quarter of the frame.
   float ml = length(move + obj);
   if (ml > 0.25) { move *= 0.25 / ml; obj *= 0.25 / ml; }
   vec4 c;
-  if (move == vec2(0.0) && obj == vec2(0.0)) c = texture(uSrc, vUv);
+  if (move == vec2(0.0) && obj == vec2(0.0)) c = texture(uSrc, at);
   else {
     // Interleaved gradient noise offsets each pixel's taps, so no ghost copies show.
     float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -154,11 +167,14 @@ void main() {
     // The camera smear runs back; the object smear centres on the pixel.
     for (int k = 0; k < TAPS; k++) {
       float s = (j + float(k)) / float(TAPS);
-      c += texture(uSrc, vUv - move * s - obj * (s - 0.5));
+      c += texture(uSrc, at - move * s - obj * (s - 0.5));
     }
     c /= float(TAPS);
   }
-  o = mix(c, texture(uLast, vUv), uBlend);
+  vec4 last = texture(uLast, vUv);
+  o = mix(c, last, uBlend);
+  // Light trails: the brightest light stays and fades by uKeep each frame.
+  if (uKeep > 0.0) o = max(o, last * uKeep);
 }`;
 
 // Star Chart's value noise and fbm, for the dirt.
@@ -194,8 +210,11 @@ in vec2 vUv;
 out vec4 o;
 uniform sampler2D uSrc, uDirt;
 uniform vec2 uSunAt;
-uniform vec3 uSunCol, uTint;
+uniform vec3 uSunCol, uTint, uCast;
+uniform vec2 uWeave;
 uniform float uGrain, uSplit, uHal, uDirtK, uRoll, uSunK, uSunR, uFall, uKnee, uHalOut, uTime, uDpr, uAsp;
+uniform float uGain, uStock, uSat, uCon, uMid, uSize, uNoise, uBand, uSmear;
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 // PCG3D (Jarzynski and Olano 2020): three independent 32-bit draws.
 uvec3 pcg3(uvec3 v) {
   v = v * 1664525u + 1013904223u;
@@ -204,17 +223,30 @@ uvec3 pcg3(uvec3 v) {
   v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
   return v;
 }
+// Box-Muller turns two uniform draws into one gaussian of unit spread.
+float gauss(vec2 cell, uint frame) {
+  vec2 gu = (vec2(pcg3(uvec3(uvec2(cell), frame)).xy >> 8u) + 0.5) / 16777216.0;
+  return clamp(sqrt(-2.0 * log(gu.x)) * cos(6.2831853 * gu.y), -4.0, 4.0);
+}
 void main() {
   // The lens splits colour toward the frame's edge: red out, blue in, 1.4 times as far.
   vec2 ca = (vUv - 0.5) * (${f1(FINISH.split)} * uSplit);
-  vec4 g = texture(uSrc, vUv);
-  vec3 c = vec3(texture(uSrc, vUv + ca).r, g.g, texture(uSrc, vUv - ca * 1.4).b);
+  // Gate weave moves the whole picture.
+  vec2 at = vUv + uWeave;
+  vec4 g = texture(uSrc, at);
+  vec3 c = vec3(texture(uSrc, at + ca).r, g.g, texture(uSrc, at - ca * 1.4).b) * uGain;
   // Halation: the film's red glow round bright light, from two mips of the frame.
   float lod = log2(max(float(textureSize(uSrc, 0).y) * ${f1(FINISH.halReach)}, 1.0));
-  vec3 bl = 0.5 * (textureLod(uSrc, vUv, lod).rgb + textureLod(uSrc, vUv, lod + 1.5).rgb);
-  float bright = max(dot(bl, vec3(0.2126, 0.7152, 0.0722)) - uKnee, 0.0) * ${f1(FINISH.halGain)};
+  vec3 bl = 0.5 * uGain * (textureLod(uSrc, at, lod).rgb + textureLod(uSrc, at, lod + 1.5).rgb);
+  float bright = max(dot(bl, LUMA) - uKnee, 0.0) * ${f1(FINISH.halGain)};
   c += uTint * (1.0 - exp(-bright * 0.8)) * (${f1(FINISH.hal)} * uHal)
     * mix(1.0, uHalOut, smoothstep(uSunR * 0.97, uSunR * 1.03, length((vUv - uSunAt) * vec2(uAsp, 1.0))));
+  // Smear: a CCD shifts its charge down the column, so the brightest light streaks all of it.
+  if (uSmear > 0.0) {
+    float col = 0.0;
+    for (int i = 0; i < ${FILM_COLUMN}; i++) col = max(col, dot(textureLod(uSrc, vec2(at.x, (float(i) + 0.5) / ${FILM_COLUMN}.0), 0.0).rgb, LUMA));
+    c += vec3(0.95, 0.97, 1.0) * smoothstep(0.85, 1.0, col * uGain) * uSmear * 0.55;
+  }
   // Lens dirt: smudges on the glass catch the light near them.
   if (uSunK > 0.0) {
     float smudge = texture(uDirt, vec2(vUv.x * min(uAsp, 2.0) * 0.5, vUv.y)).r + texture(uDirt, vUv).g;
@@ -226,20 +258,39 @@ void main() {
   // Highlights roll off to white, as on film.
   float lum = dot(c, vec3(0.3, 0.55, 0.15));
   c = mix(c, vec3(1.0, 0.98, 0.94), smoothstep(0.75, 1.02, lum) * ${f1(FINISH.roll)} * uRoll);
+  // The stock's colour: saturation, contrast round mid-grey, and its cast.
+  if (uStock > 0.0) c = ((mix(vec3(dot(c, LUMA)), c, uSat) - 0.5) * uCon + 0.5) * uCast;
+  float L = clamp(dot(c, LUMA), 0.0, 1.0);
   // One CSS pixel a grain; an integer hash per grain and frame never repeats.
-  vec2 gi = floor(gl_FragCoord.xy / max(1.0, uDpr));
-  uvec3 gh = pcg3(uvec3(uvec2(gi), uint(floor(uTime * ${f1(FINISH.grainFps)}))));
-  // Box-Muller turns two uniform draws into one gaussian of unit spread.
-  vec2 gu = (vec2(gh.xy >> 8u) + 0.5) / 16777216.0;
-  float gr = clamp(sqrt(-2.0 * log(gu.x)) * cos(6.2831853 * gu.y), -4.0, 4.0);
-  o = vec4(clamp(c + gr * ${f1(FINISH.grain)} * uGrain, 0.0, 1.0), g.a);
+  vec2 px = gl_FragCoord.xy / max(1.0, uDpr), gi = floor(px);
+  uint frame = uint(floor(uTime * ${f1(FINISH.grainFps)}));
+  float gr;
+  if (uSize > 1.0) {
+    // Bigger grain is a soft mix of its four neighbours, held at unit spread.
+    vec2 q = px / uSize, i = floor(q), f = smoothstep(0.0, 1.0, q - i);
+    vec4 w = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+    gr = dot(w, vec4(gauss(i, frame), gauss(i + vec2(1, 0), frame), gauss(i + vec2(0, 1), frame), gauss(i + 1.0, frame))) / length(w);
+  } else gr = gauss(gi, frame);
+  // A stock's grain is strongest in the mid-tones.
+  gr *= mix(1.0, 0.3 + 2.8 * L * (1.0 - L), uMid);
+  c += gr * ${f1(FINISH.grain)} * uGrain;
+  // Sensor noise: colour speckle, strongest in the shadows, and each row a touch off.
+  if (uNoise > 0.0) {
+    uvec3 h = pcg3(uvec3(uvec2(gi), frame + 7919u));
+    vec3 n = vec3(h >> 8u) / 16777216.0 - 0.5;
+    float dark = (1.0 - L) * (1.0 - L);
+    c += n * uNoise * 0.3 * (0.15 + 0.85 * dark);
+    c += (float(pcg3(uvec3(3u, uint(gi.y), 11u)).x >> 8u) / 16777216.0 - 0.5) * uBand * 0.06 * dark;
+  }
+  o = vec4(clamp(c, 0.0, 1.0), g.a);
 }`;
 
 /** Makes a Film on a WebGL2 context. Film starts on; opts.look null starts it off. */
 export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): FilmGl {
   // A toy's own values: the central table, then the stored Dev rows.
-  const mine = opts.toy ? { ...fxPreset(opts.toy, 'film'), ...fxStored(opts.toy, 'film', [...Object.keys(FILM), ...Object.keys(finishMul())]) } : {};
+  const mine = opts.toy ? fxValues(FILM_FX, opts.toy) : {};
   let look = filmLook({ ...mine, ...(opts.look ?? {}) }), on = opts.look !== null;
+  let med = filmMedium({ ...mine, ...opts.medium });
   let fin = finishMul({ ...mine, ...opts.finish }), light = opts.light ?? null, tint: ArrayLike<number> | null = null, knee: number | null = null;
   const motionQuery = opts.reduced === undefined && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   // A canvas with no alpha gives no alpha to copy.
@@ -303,6 +354,8 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
     get drawn() { const t = performance.now(); while (stamps.length && t - stamps[0] > 1000) stamps.shift(); return stamps.length; },
     tune(next) { look = filmLook({ ...look, ...next }); },
     setFinish(next) { fin = finishMul({ ...fin, ...next }); },
+    get medium() { return med; },
+    setMedium(next) { med = filmMedium({ ...med, ...next }); },
     setLight(next) { light = next; },
     setHalation(next, from) { tint = next; knee = from ?? null; },
     ready,
@@ -334,8 +387,9 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       const cam = m?.proj && m.projInv && m.view && m.world ? (m as FilmCamera) : null;
       // The frame time, in s, before at moves on.
       const span = had ? Math.min(now - last, 100) / 1000 : 0;
+      const shot = filmShot(med, look), still = reducedNow(), gate = filmGate(now, med, look, still), ratio = pixelRatio(w);
       // With nothing to blend or blur, the finish reads the frame itself.
-      const plain = look.blend === 0 && look.shutter === 0;
+      const plain = look.blend === 0 && look.shutter === 0 && shot.roll === 0 && shot.keep === 0;
       if (!plain) {
         gl.useProgram(P.film.p);
         put(1, hist[k ^ 1].tex);
@@ -348,10 +402,13 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
         put(3, speed ?? input.tex);
         gl.uniform1i(u.uSpeed, 3);
         gl.uniform1f(u.uSpeedK, speed ? (m?.speedScale ?? 1) * span * look.shutter : 0);
+        gl.uniform1f(u.uLeanK, speed ? (m?.speedScale ?? 1) * shot.rollS : 0);
         gl.uniform1f(u.uBlend, had ? look.blend : 0);
+        gl.uniform1f(u.uKeep, had ? shot.keep : 0);
         // The first frame has no last camera: no blur.
         const blur = !!cam && seen;
         gl.uniform1f(u.uShutter, blur ? look.shutter : 0);
+        gl.uniform1f(u.uLean, blur ? shot.roll : 0);
         gl.uniform1f(u.uZ, cam?.dist && cam.dist > 0 ? filmNdcZ(cam.proj, cam.dist) : 1);
         if (cam && blur) {
           gl.uniformMatrix4fv(u.uProjInv, false, cam.projInv);
@@ -371,9 +428,9 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       const s = P.show.u;
       gl.uniform1i(s.uSrc, 0);
       gl.uniform1i(s.uDirt, 1);
-      gl.uniform1f(s.uGrain, fin.grain);
+      gl.uniform1f(s.uGrain, fin.grain * shot.grain);
       gl.uniform1f(s.uSplit, fin.split);
-      gl.uniform1f(s.uHal, fin.hal);
+      gl.uniform1f(s.uHal, fin.hal * shot.hal);
       gl.uniform1f(s.uDirtK, fin.dirt);
       gl.uniform1f(s.uRoll, fin.roll);
       gl.uniform1f(s.uSunK, light && light.k > 0 ? light.k : 0);
@@ -381,12 +438,24 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       gl.uniform1f(s.uFall, light?.fall || FINISH.dirtFall);
       const t = tint ?? FINISH.halTint;
       gl.uniform3f(s.uTint, t[0], t[1], t[2]);
-      gl.uniform1f(s.uKnee, knee ?? FINISH.halKnee);
+      gl.uniform1f(s.uKnee, (knee ?? FINISH.halKnee) * shot.knee);
       gl.uniform1f(s.uHalOut, light?.r ? light.halOut ?? 1 : 1);
       gl.uniform2f(s.uSunAt, light?.at[0] ?? -9, light?.at[1] ?? -9);
       gl.uniform3f(s.uSunCol, ...(light?.col ?? [1, 1, 1]));
-      gl.uniform1f(s.uTime, reducedNow() ? 0 : now / 1000);
-      gl.uniform1f(s.uDpr, pixelRatio(w));
+      // The gate's y runs down; GL's runs up.
+      gl.uniform2f(s.uWeave, gate.x * ratio / w, -gate.y * ratio / h);
+      gl.uniform1f(s.uGain, gate.gain);
+      gl.uniform1f(s.uStock, shot.on);
+      gl.uniform1f(s.uSat, shot.sat);
+      gl.uniform1f(s.uCon, shot.con);
+      gl.uniform3f(s.uCast, ...(shot.cast as [number, number, number]));
+      gl.uniform1f(s.uMid, shot.mid);
+      gl.uniform1f(s.uSize, shot.size);
+      gl.uniform1f(s.uNoise, shot.noise);
+      gl.uniform1f(s.uBand, shot.band);
+      gl.uniform1f(s.uSmear, shot.smear);
+      gl.uniform1f(s.uTime, still ? 0 : now / 1000);
+      gl.uniform1f(s.uDpr, ratio);
       gl.uniform1f(s.uAsp, w / h);
       gl.bindVertexArray(vao);
       tri(gl, null);

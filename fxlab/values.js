@@ -27,6 +27,7 @@ export function startValues(id) {
   /** @type {Values} */
   const v = Object.fromEntries(card.knobs.map((/** @type {any[]} */ k) => [k[0], k[5]]));
   if (card.calls) v.call = card.calls[0][0];
+  if (card.fx?.backends) v.backend = 'webgpu';
   for (const p of card.picks ?? []) v[p.key] = p.list[0][0];
   // A wired toy's own rows, per call.
   if (card.wires) v.sem = Object.fromEntries(Object.entries(/** @type {any} */ (DEV_WIRES)[card.wires]).map(([c, w]) => [c, Object.fromEntries(w.rows.map((/** @type {any[]} */ r) => [r[0], r[5]]))]));

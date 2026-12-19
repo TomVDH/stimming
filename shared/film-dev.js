@@ -4,15 +4,12 @@
 // Values start at the module default, then FX_PRESETS, then the stored Dev value.
 // Plan: docs/standards/shared-fx.md (Per-toy values).
 
-import { DEV_ROWS, moduleRows } from './devrows.js';
-import { fxPreset, fxStored } from './fx-presets.js';
-
-const KEYS = DEV_ROWS.film.rows.map(r => r[0]);
-const LOOK = ['fps', 'blend', 'shutter'];
+import { FILM, FILM_FX, FILM_MEDIUM } from './film.js';
+import { fxRows, fxValues } from './fxrows.js';
 
 /**
  * What the rows drive: film-gl.ts's Film, film-tsl.ts's, or a toy's stand-in.
- * @typedef {Pick<import('./film-gl.js').FilmGl, 'on' | 'drawn' | 'tune' | 'setFinish'>} DevFilm
+ * @typedef {Pick<import('./film-gl.js').FilmGl, 'on' | 'drawn' | 'tune' | 'setFinish'> & Partial<Pick<import('./film-gl.js').FilmGl, 'setMedium'>>} DevFilm
  */
 
 /**
@@ -20,11 +17,7 @@ const LOOK = ['fps', 'blend', 'shutter'];
  * @param {string} toy
  * @returns {Record<string, number>}
  */
-export function filmValues(toy) {
-  /** @type {Record<string, number>} */
-  const v = Object.fromEntries(DEV_ROWS.film.rows.map(r => [r[0], r[5]]));
-  return Object.assign(v, fxPreset(toy, 'film'), fxStored(toy, 'film', KEYS));
-}
+export const filmValues = toy => fxValues(FILM_FX, toy);
 
 /**
  * The Film rows for the toy's dev list.
@@ -37,10 +30,11 @@ export function filmValues(toy) {
 export function filmRows(film, toyId, onChange) {
   const values = filmValues(toyId);
   filmMeter(film);
-  return moduleRows('film', values, (k, v) => {
+  return fxRows(FILM_FX, values, (k, v) => {
     const f = typeof film === 'function' ? film() : film;
     if (f) {
-      if (LOOK.includes(k)) f.tune({ [k]: v });
+      if (k in FILM) f.tune({ [k]: v });
+      else if (k in FILM_MEDIUM) f.setMedium?.({ [k]: v });
       else f.setFinish({ [k]: v });
     }
     onChange?.(k, v);

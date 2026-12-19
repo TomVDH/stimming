@@ -4,12 +4,15 @@ import assert from 'node:assert/strict';
 import { FX_PRESETS, fxPreset, fxJson } from '../shared/fx-presets.js';
 import { DEV_ROWS, moduleRows } from '../shared/devrows.js';
 import { filmValues } from '../shared/film-dev.js';
-import { FILM, FILM_RANGE, FINISH_RANGE, filmClock } from '../shared/film.js';
+import { fxRows } from '../shared/fxrows.js';
+import { FILM, FILM_FX, FILM_MEDIUM, FILM_RANGE, FINISH_RANGE, filmClock } from '../shared/film.js';
 
-test('the film group holds the look and the five finish amounts, from film.ts', () => {
+test('the film group is Film\u2019s front: the look, the finish amounts and the medium', () => {
   const g = DEV_ROWS.film;
   assert.equal(g.group, 'Film');
-  assert.deepEqual(g.rows.map(r => r[0]), ['fps', 'blend', 'shutter', 'grain', 'split', 'hal', 'dirt', 'roll']);
+  assert.equal(g.rows, FILM_FX.rows);
+  const look = ['fps', 'blend', 'shutter'], finish = ['grain', 'split', 'hal', 'dirt', 'roll'];
+  assert.deepEqual(g.rows.map(r => r[0]).sort(), [...look, ...finish, ...Object.keys(FILM_MEDIUM)].sort());
   for (const k of ['fps', 'blend', 'shutter']) {
     const r = g.rows.find(x => x[0] === k);
     assert.deepEqual([r[2], r[3]], [...FILM_RANGE[k]]);
@@ -20,8 +23,18 @@ test('the film group holds the look and the five finish amounts, from film.ts', 
     assert.deepEqual([r[2], r[3], r[5]], [FINISH_RANGE[0], FINISH_RANGE[1], 1]);
   }
   const rows = moduleRows('film', {}, () => {});
-  assert.equal(rows.length, 8);
+  assert.equal(rows.length, g.rows.length);
   assert.equal(rows[0].id, 'film.fps');
+});
+
+test('fxRows builds the same rows as moduleRows, and takes the same options', () => {
+  const plain = rows => rows.map(({ onInput, ...r }) => r);
+  assert.deepEqual(plain(fxRows(FILM_FX, {}, () => {})), plain(moduleRows('film', {}, () => {})));
+  const opts = { only: ['fps', 'stock'], range: { fps: [1, 5, 1] }, persist: false };
+  assert.deepEqual(plain(fxRows(FILM_FX, { fps: 3 }, () => {}, opts)), plain(moduleRows('film', { fps: 3 }, () => {}, opts)));
+  const v = {}, seen = [];
+  fxRows(FILM_FX, v, (k, x) => seen.push([k, x]), { only: ['weave'] })[0].onInput(2);
+  assert.deepEqual([v, seen], [{ weave: 2 }, [['weave', 2]]]);
 });
 
 test('fxPreset gives a copy of the toy overrides, or {}', () => {

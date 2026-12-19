@@ -1,7 +1,7 @@
 // Tests for the maths in shared/film.ts. Run `npm run build` first: the test reads the built shared/film.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FINISH, finishMul, FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx, filmNdcZ } from '../shared/film.js';
+import { FINISH, finishMul, FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx, filmNdcZ, FILM_FX, FILM_MEDIUM, FILM_MEDIUM_RANGE, FILM_STOCKS, filmMedium, filmShot, filmGate } from '../shared/film.js';
 
 test('the default look is Star Chart Cinema', () => {
   assert.deepEqual({ ...FILM }, { fps: 30, blend: 0.15, shutter: 0.55 });
@@ -120,4 +120,51 @@ test('an ortho projection gives a depth that runs evenly with distance', () => {
 test('finishMul fills 1 and clamps each amount to 0 to 4', () => {
   assert.deepEqual(finishMul(), { grain: 1, split: 1, hal: 1, dirt: 1, roll: 1 });
   assert.deepEqual(finishMul({ grain: -2, roll: 9, hal: NaN, dirt: 0.5 }), { grain: 0, split: 1, hal: 1, dirt: 0.5, roll: 4 });
+});
+
+test('a front writes each default once: every key has one row, and the row reads it', () => {
+  assert.deepEqual(FILM_FX.rows.map(r => r[0]).sort(), Object.keys(FILM_FX.defaults).sort());
+  for (const [k, label, lo, hi, step, def, hint] of FILM_FX.rows) {
+    assert.equal(def, FILM_FX.defaults[k], k);
+    assert.ok(label && hint && lo < hi && step > 0 && def >= lo && def <= hi, k);
+  }
+});
+
+test('the medium starts off: stock 0 changes no number', () => {
+  assert.deepEqual(filmShot(filmMedium(), filmLook()), {
+    on: 0, sat: 1, con: 1, cast: [1, 1, 1], grain: 1, hal: 1, knee: 1, mid: 0, size: 1, noise: 0, band: 0, smear: 0, rollS: 0, roll: 0, keep: 0,
+  });
+  assert.deepEqual(filmGate(12345, filmMedium(), filmLook()), { x: 0, y: 0, gain: 1 });
+});
+
+test('filmMedium clamps each value and keeps stock and expose whole', () => {
+  const hi = filmMedium(Object.fromEntries(Object.keys(FILM_MEDIUM).map(k => [k, 99])));
+  for (const k of Object.keys(FILM_MEDIUM)) assert.equal(hi[k], FILM_MEDIUM_RANGE[k][1], k);
+  assert.equal(filmMedium({ stock: 2.4 }).stock, 2);
+  assert.equal(filmMedium({ weave: NaN }).weave, 0);
+});
+
+test('film keeps the gate, a sensor keeps the readout', () => {
+  const at = name => FILM_STOCKS.findIndex(s => s.name === name);
+  const all = { weave: 2, flicker: 0.2, noise: 0.5, rollShutter: 20, smear: 1 };
+  const look = filmLook({ fps: 25 }), night = filmMedium({ ...all, stock: at('Night') }), cmos = filmMedium({ ...all, stock: at('CMOS') }), ccd = filmMedium({ ...all, stock: at('CCD') });
+  assert.deepEqual([filmShot(night, look).noise, filmShot(night, look).roll, filmShot(night, look).hal], [0, 0, 2]);
+  assert.notEqual(filmGate(1000, night, look).x, 0);
+  assert.deepEqual([filmShot(cmos, look).roll, filmShot(cmos, look).grain, filmShot(cmos, look).smear], [0.5, 0, 0]);
+  assert.deepEqual(filmGate(1000, cmos, look), { x: 0, y: 0, gain: 1 });
+  assert.deepEqual([filmShot(ccd, look).smear, filmShot(ccd, look).roll], [1, 0]);
+});
+
+test('the gate holds one place for a film frame, then moves; reduced motion holds it', () => {
+  const m = filmMedium({ weave: 2, flicker: 0.1 }), look = filmLook({ fps: 10 });
+  assert.deepEqual(filmGate(1000, m, look), filmGate(1099, m, look));
+  assert.notDeepEqual(filmGate(1000, m, look), filmGate(1100, m, look));
+  assert.deepEqual(filmGate(1000, m, look, true), { x: 0, y: 0, gain: 1 });
+  for (let t = 0; t < 20000; t += 100) { const g = filmGate(t, m, look); assert.ok(Math.abs(g.x) < 4.5 && g.gain > 0.8 && g.gain < 1.2); }
+});
+
+test('a shorter shutter darkens the frame with Exposure on; a light trail fades to 5 % in its time', () => {
+  assert.equal(filmGate(0, filmMedium({ expose: 1 }), filmLook({ shutter: 0.25 })).gain, 0.5);
+  const { keep } = filmShot(filmMedium({ bulb: 2 }), filmLook({ fps: 30 }));
+  assert.ok(Math.abs(keep ** 60 - 0.05) < 1e-9);
 });

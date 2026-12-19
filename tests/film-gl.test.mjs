@@ -317,3 +317,23 @@ test('with no blend and no shutter the finish draws straight from the frame', as
   f.render(1066);
   assert.equal(gl.uniforms.uBlend, 0);
 });
+
+test('a Film with no stock sends the medium\u2019s numbers that change nothing', async () => {
+  const { gl, f } = await film();
+  f.render(1000);
+  const { uWeave, uGain, uStock, uMid, uSize, uNoise, uBand, uSmear, uKeep, uLean, uLeanK } = gl.uniforms;
+  assert.deepEqual([[...uWeave].map(Math.abs), uGain, uStock, uMid, uSize, uNoise, uBand, uSmear, uKeep, uLean, uLeanK], [[0, 0], 1, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
+});
+
+test('a stock reaches both passes; a light trail alone still runs the film pass', async () => {
+  const { gl, f } = await film({}, { medium: { stock: 3, weave: 1 }, finish: { grain: 2 } });
+  f.render(1000);
+  assert.deepEqual([gl.uniforms.uSat, gl.uniforms.uStock, gl.uniforms.uMid], [0, 1, 1]);
+  assert.ok(Math.abs(gl.uniforms.uGrain - 2.7) < 1e-9);
+  f.tune({ blend: 0, shutter: 0 });
+  f.setMedium({ stock: 0, bulb: 1 });
+  f.render(1033);
+  f.render(1066);
+  assert.ok(gl.uniforms.uKeep > 0.8);
+  assert.equal(f.medium.weave, 1);
+});

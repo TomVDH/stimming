@@ -1,6 +1,6 @@
 // @ts-check
 // The card panel: one layout for every FX lab card, built from its data in cards.js.
-// Order: run, the card's own rows, model, compare, module knobs, lab knobs.
+// Order: run, backend, the card's own rows, model, compare, module knobs, lab knobs.
 import { marksOf } from './cards.js';
 import { defaultValues, sidesOf, wiring } from './values.js';
 
@@ -66,6 +66,8 @@ const RUN_TIP = {
   play: 'Run or pause the card.', step: 'One frame on, while paused.',
   clear: 'Empty the picture and start again.', gust: 'Send a gust across.',
 };
+/** @type {[string, string][]} */
+const BACKENDS = [['webgpu', 'WebGPU'], ['webgl2', 'WebGL2']];
 const RUN_NAME = { step: 'Step', clear: 'Clear', gust: 'Gust' };
 
 /**
@@ -93,6 +95,12 @@ export function cardPanel(o) {
     Object.assign(v, patch);
     for (const k of Object.keys(patch)) knobs.get(k)?.show();
   };
+
+  /* ---------- backend ---------- */
+  if (card.fx?.backends) {
+    els.push(line('Backend', 'One effect, two renderers. The same knobs drive both.', seg(BACKENDS.map(([k, n]) =>
+      word(n, v.backend === k, () => set({ backend: k }), `shared/${card.fx.backends[k]}`)))));
+  }
   const extra = o.extra?.({ v, follow, change: o.change });
   if (extra) els.push(extra.el);
 

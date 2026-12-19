@@ -5680,47 +5680,6 @@
      "shelf": "main"
     },
     {
-     "id": "whiteout",
-     "name": "Whiteout",
-     "shelf": "main"
-    },
-    {
-     "id": "window",
-     "name": "Window seat",
-     "shelf": "main"
-    },
-    {
-     "id": "jethover",
-     "name": "Jet hover",
-     "shelf": "lab"
-    }
-   ],
-   "sites": [],
-   "hand": []
-  },
-  "film-gl.js": {
-   "users": [
-    {
-     "id": "flarestack",
-     "name": "Flare stack",
-     "shelf": "main"
-    },
-    {
-     "id": "tarpwrap",
-     "name": "Leaky condo",
-     "shelf": "main"
-    },
-    {
-     "id": "railgun",
-     "name": "Railgun",
-     "shelf": "main"
-    },
-    {
-     "id": "rain",
-     "name": "Rain on glass",
-     "shelf": "main"
-    },
-    {
      "id": "sonder",
      "name": "Sonder",
      "shelf": "main"
@@ -5738,27 +5697,6 @@
     {
      "id": "window",
      "name": "Window seat",
-     "shelf": "main"
-    }
-   ],
-   "sites": [],
-   "hand": []
-  },
-  "film-tsl.js": {
-   "users": [
-    {
-     "id": "deepfield",
-     "name": "Deep Field",
-     "shelf": "main"
-    },
-    {
-     "id": "planetarium",
-     "name": "Planetarium",
-     "shelf": "main"
-    },
-    {
-     "id": "starchart",
-     "name": "Star Chart",
      "shelf": "main"
     },
     {

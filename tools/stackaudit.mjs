@@ -408,11 +408,14 @@ if (args.includes('--write') && !pick.length) {
   }]));
   lab.plainHand = handOf('gl.js');
   // fxlab/: one record per card's module file: its toys, their read values, own copies.
-  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'film-gl.js', 'film-tsl.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js'];
+  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js'];
+  // One card shows both backends, so a toy that loads either file counts.
+  const BACKENDS = { 'film.js': ['film-gl.js', 'film-tsl.js'] };
+  const uses = (r, f) => [f, ...(BACKENDS[f] ?? [])].some(x => r.shared.modules.includes(x));
   const keyOf = Object.fromEntries(Object.entries(LAB).map(([k, m]) => [m.file, k]));
   const fx = { date: out.date, files: Object.fromEntries(FX.map(f => [f, {
-    users: rows.filter(r => r.shared.modules.includes(f)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
-    sites: rows.filter(r => r.shared.modules.includes(f)).flatMap(r => r.sites.filter(x => x.module === keyOf[f]).map(x => ({ id: r.id, ...x }))),
+    users: rows.filter(r => uses(r, f)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
+    sites: rows.filter(r => uses(r, f)).flatMap(r => r.sites.filter(x => x.module === keyOf[f]).map(x => ({ id: r.id, ...x }))),
     hand: rows.flatMap(r => r.handRolled.filter(h => h.module.split(/ \/ | /).includes(f) || (f === 'clouds.js' && h.module === 'smoke.js / fire.js')).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
   }])) };
   fx.plain = lab.plain; fx.plainHand = lab.plainHand;

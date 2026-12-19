@@ -9,6 +9,7 @@
  * @property {(r: Record<string, any>) => void} read Takes the card's live numbers, as { drawn }.
  * @property {(v: Record<string, number>) => void} view Takes knobs the picture's own drag moved.
  * @property {() => number} random Math.random; seeded while two copies run side by side.
+ * @property {'webgpu' | 'webgl2'} [backend] The backend to run, on a card whose effect has two.
  */
 /**
  * What make() returns. Only set and show are required.
@@ -79,8 +80,10 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
   /** @type {Record<string, any>} */
   let live = {};
 
-  /** @param {string} key @param {any} card @param {HTMLElement} after @param {boolean} pair */
-  function open(key, card, after, pair) {
+  /** A card with two backends has a canvas for each. @param {string} id @param {any} card @param {Side} side */
+  const keyOf = (id, card, side) => (card.fx?.backends ? `${card.key ?? id}:${side.values.backend}` : card.key ?? id);
+  /** @param {string} key @param {any} card @param {HTMLElement} after @param {boolean} pair @param {Side} side */
+  function open(key, card, after, pair, side) {
     const canvas = document.createElement('canvas');
     canvas.style.display = 'none';
     after.after(canvas);
@@ -91,6 +94,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
       read: r => { if (s !== cur) return; live = r; onState(); },
       view: v => { if (s === cur) onView(v); },
       random: pair ? seeded() : Math.random,
+      backend: side.values.backend,
     };
     Promise.resolve(card.load()).then(m => m.make(canvas, ctx)).then(inst => {
       s.inst = inst;
@@ -164,12 +168,13 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
   }
   function draw() {
     if (!now) return;
-    const { card, right, left, split } = now, key = card.load ? card.key ?? now.id : 'shared';
+    const { card, right, left, split } = now, key = card.load ? keyOf(now.id, card, right) : 'shared';
     if (cur && cur.key !== key) { endTwin(); hide(cur); }
+    if (twin && left && twin.key !== keyOf(now.id, card, left)) endTwin();
     if (!card.load) cur = bench;
     else {
       shared.blank();
-      const s = slots.get(key) ?? open(key, card, base, false);
+      const s = slots.get(key) ?? open(key, card, base, false, right);
       slots.set(key, s);
       cur = s;
     }
@@ -185,9 +190,9 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
     if (!twin) {
       // Both copies start fresh, so they share a clock and a seed.
       drop(cur);
-      cur = open(key, card, base, true);
+      cur = open(key, card, base, true, right);
       slots.set(key, cur);
-      twin = open(key, card, cur.canvas, true);
+      twin = open(keyOf(now.id, card, left), card, cur.canvas, true, left);
       ran = '';
       onState();
       return;

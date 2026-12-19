@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-19T11:44:05Z
-updated_at: 2026-12-19T12:57:41Z
+updated_at: 2026-12-19T13:39:40Z
 parent: stimming-vmj5
 ---
 
@@ -17,8 +17,8 @@ Plan approved by Tom, 2026-12-19: docs/plans/fx-front.md. Steps 1 to 3 (beans an
 - [x] 2 Card frame, families, Compare pickers, Toys tab data
 - [x] 2 tests/fx-standard.test.mjs with a shrinking exceptions list
 - [x] 2 fxHash the same on every still card
-- [ ] Tom looks at the frame
-- [ ] 3 Film: one front, one card, stocks, weave, flicker, sensors, Bulb, Expose in the module
+- [x] Tom looks at the frame ("Start the Film card", 2026-12-19)
+- [x] 3 Film: one front, one card, stocks, weave, flicker, sensors, Bulb, Expose in the module
 - [ ] 3 Pilots: Star Chart, Planetarium, Deep Field, Flare stack
 - [ ] Tom looks at Film
 
@@ -38,3 +38,14 @@ Faults that were on main before, fixed here:
 - Flash guard showed no difference. Direct3D folds 0 / 0 to 1, and an odd canvas height blurs past the middle row. The card now opens on its broken test card.
 
 For step 5: Fog volume at Density 1 is nearly the same as at 0 on the night sea scene.
+
+## Film, 2026-12-19
+
+- FILM_FX (shared/film.ts) holds all 17 keys. Both backends take them. Stock 0 is the default and adds nothing.
+- Old film code against new, 640 x 400, four looks: film-gl.ts gives the same pixels. film-tsl.ts differs by 1 in 255 at most, on under 0.001 % of values.
+- A toy's film code grows by 2.7 to 2.9 KB gzipped. The plan said about 1 KB.
+- One Film card replaces Camera, Film WebGL and Film finish. It films the dockyard on either backend; Split puts the two side by side.
+- Left out of the card, as no toy can use them: focal length, 3:2 pulldown, three.js object blur and TRAA, the car and the pillars.
+- Night starts its halation at a lower light level than the other stocks, so its rims show as they did in the lab.
+- Found: a TSL pass() node draws once per screen refresh. A bench that draws several frames at once must render to its own target.
+- Star Chart's WebGL2 film is wired by hand: its new Dev rows do nothing until the pilot.

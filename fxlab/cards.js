@@ -25,9 +25,9 @@ import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
-import { FILM, FILM_RANGE, filmTrail } from '../shared/film.js';
+import { FILM_FX, FILM_STOCKS, filmTraits, filmTrail } from '../shared/film.js';
 import { HOURS } from '../shared/daytime.js';
-import { ANGLE_TIP, FORMATS, FORMAT_TIP, FPS_TIP, KINDS, exposure, formatOf, fullFrame, lensFor } from './filmdata.js';
+import { ANGLES, FORMATS, RATES } from './filmdata.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
@@ -44,9 +44,13 @@ const row = (mod, key) => bare(mod).find(([k]) => k === key);
 export const isRoot = knob => ROOTS.has(knob);
 // Drops at a kind's count 1; snow's 1.5 gives the card's first 6000.
 export const PF_N = 4000;
-// The Camera card's rows that belong to one medium.
-export const FILM_ONLY = new Set(['grain', 'halation', 'weave', 'flicker']);
-export const SENSOR_ONLY = new Set(['noise', 'roll', 'smear']);
+// The card fields an effect's front gives: its knobs, then the lab's own, and a tip for each.
+const fromFront = (fx, lab, tips = {}) => ({
+  fx, dev: fx.id, knobs: [...bare(fx.id), ...lab], lab: lab.map(r => r[0]),
+  tips: { ...Object.fromEntries(fx.rows.map(r => [r[0], r[6]])), ...tips },
+});
+// The trait a stock needs for each of Film's knobs: the rest of the knobs always show.
+const FILM_NEEDS = { grain: 'grain', grainSize: 'grain', hal: 'hal', weave: 'gate', flicker: 'gate', noise: 'noise', rollShutter: 'scan', smear: 'smear' };
 
 // The Jet exhaust card's rows that only soot uses.
 export const JET_SOOT = new Set(['sAmount', 'sDark', 'sLife', 'sSpeed', 'sLit', 'sGlow']);
@@ -93,30 +97,16 @@ const HOUR_MARKS = Object.entries(HOURS).map(([n, h]) => [`HOURS.${n}`, h]);
 export const marksOf = (card, k) => card.marks?.[k] ?? (k === 'hour' ? HOUR_MARKS : []);
 
 /* ---------- button rows: label, tip, and the buttons as name, lit, patch, tip ---------- */
-const medium = v => (v.medium === 'digital' ? 'digital' : 'analog');
 const pick = (v, k, x, name, tip, also = {}) => [name, v[k] === x, { [k]: x, ...also }, tip];
 const flip = (v, k, name, tip) => [name, !!v[k], { [k]: !v[k] }, tip];
-// A change of medium picks its first kind, its usual format and a lens with the same view.
-const mediumPatch = (k, f) => ({ kind: KINDS[k][0][0], format: f, focal: lensFor(f) });
+const stockOf = (v, sensor) => FILM_STOCKS.map((s, i) => [s, i]).filter(([s]) => !!s.traits.gate !== sensor).map(([s, i]) => pick(v, 'stock', i, s.name, s.hint));
 const FILM_CHIPS = v => [
-  ['Medium', 'What takes the picture: film or a sensor. The lens is the same for both.', [
-    pick(v, 'medium', 'analog', 'Analog', 'Film: grain, halation, gate weave and flicker; a rotary shutter takes the whole frame at once.', mediumPatch('analog', 's35')),
-    pick(v, 'medium', 'digital', 'Digital', 'A sensor: noise in the shadows, and a rolling shutter that reads the rows top to bottom.', mediumPatch('digital', 'ff')),
-  ]],
-  medium(v) === 'digital'
-    ? ['Sensor', 'The type of sensor: how it reads the light out.', KINDS.digital.map(([id, name, , t]) => pick(v, 'kind', id, name, t))]
-    : ['Stock', 'The film stock: its colour, contrast, grain and halation.', KINDS.analog.map(([id, name, , t]) => pick(v, 'kind', id, name, t))],
-  ['Format', 'The size of the film gate or the sensor. Each picks a lens with the same view.',
-    FORMATS[medium(v)].map(([id, name, mm]) => pick(v, 'format', id, name, `${FORMAT_TIP[id]}. ${mm} mm wide.`, { focal: lensFor(id) }))],
-  ['Rate', 'Frames a second.', [8, 12, 24, 25, 30, 60].map(f => pick(v, 'fps', f, `${f}`, `${f} fps: ${FPS_TIP[f]}`))],
+  ['Stock', 'The film stock: its colour, contrast, grain and halation.', stockOf(v, false)],
+  ['Sensor', 'Or a digital sensor: how it reads the light out.', stockOf(v, true)],
+  ...(filmTraits(v.stock).grain ? [['Format', 'The size of the film gate. It sets the grain size.', FORMATS.map(([name, size, tip]) => pick(v, 'grainSize', size, name, tip))]] : []),
+  ['Rate', 'Frames a second.', RATES.map(([f, tip]) => pick(v, 'fps', f, `${f}`, `${f} fps: ${tip}.`))],
   ['Angle', 'The shutter angle: how much of each frame the shutter stays open.',
-    [45, 90, 180, 270, 360].map(a => [`${a}°`, Math.abs(a - v.shutter * 360) < 0.5, { shutter: a / 360 }, ANGLE_TIP[a]])],
-  ['Extra', 'Switches: each adds one more thing a real camera or screen does.', [
-    flip(v, 'expose', 'Expose', 'A shorter shutter lets in less light, so the frame darkens, as on a real camera.'),
-    flip(v, 'pulldown', 'Pulldown', '24 fps on a 60 Hz screen: frames hold for 2 then 3 refreshes, the judder of film on TV.'),
-    flip(v, 'oblur', 'Object blur', 'three.js MotionBlur: things that move on their own blur too, not only the camera\'s move.'),
-    flip(v, 'traa', 'TRAA', 'three.js temporal anti-aliasing: smooths edges over several frames.'),
-  ]],
+    ANGLES.map(([a, tip]) => [`${a}°`, Math.abs(a - v.shutter * 360) < 0.5, { shutter: a / 360 }, `${tip}.`])],
 ];
 const JET_CHIPS = v => [
   ['Grid', 'The gas\'s cell size. High looks best and costs the most.', [
@@ -130,20 +120,13 @@ const JET_CHIPS = v => [
 
 /* ---------- the numbers under Run: before, number, after, tip ---------- */
 const drawn = (live, tip) => (live.drawn == null ? [] : [['drawn', live.drawn.toFixed(1), ' fps', tip]]);
-// The view side to side, as three's camera works it out: the gate's long side takes filmGauge.
-const viewAngle = (v, w, h) => {
-  const a = w / Math.max(1, h), vv = 2 * Math.atan(formatOf(v.format)[2] / Math.max(a, 1) / 2 / v.focal);
-  return 2 * Math.atan(Math.tan(vv / 2) * a) * 180 / Math.PI;
-};
 // The shutter as a film camera has it: the angle, and the time it stays open.
-const filmRead = (v, { live, w, h }) => [
+const filmRead = (v, { live }) => [
   ['frame', (1000 / v.fps).toFixed(1), ' ms', 'How long each frame lasts'],
   ['trail', filmTrail(v.blend).toFixed(0), ' frames', 'Frames until the blend\'s trail fades under 5 %'],
   ['shutter', (v.shutter * 360).toFixed(0), '°', 'The shutter angle'],
   ['open', v.shutter > 0 ? `1/${(v.fps / v.shutter).toFixed(0)}` : '0', ' s', 'How long the shutter stays open: angle ÷ 360 ÷ frame rate'],
-  ['view', viewAngle(v, w, h).toFixed(0), '°', 'What the lens takes in, side to side'],
-  ['lens', fullFrame(v.format, v.focal).toFixed(0), ' mm', 'The lens on full frame that sees the same'],
-  ...(v.expose ? [['light', Math.log2(exposure(v)).toFixed(1), ' stops', 'Light against a 180° shutter']] : []),
+  ...(v.expose ? [['light', Math.log2(Math.max(1 / 16, v.shutter / 0.5)).toFixed(1), ' stops', 'Light against a 180° shutter']] : []),
   ...drawn(live, 'Film frames drawn each second, measured'),
 ];
 const probeRead = (_v, { live, inst }) => [
@@ -255,122 +238,34 @@ export const BENCH = {
     ['focus', 'Focus (m)', 1, 40, 0.1, 6.5], ['aperture', 'Lens blur', 0, 0.04, 0.0005, 0.006], ['bokeh', 'Clean discs', 0, 1, 1, 0],
     ['exposure', 'Exposure', 0.2, 3, 0.01, 1.21],
   ] }, 'Standard: the street-corner stage through Observatory\'s post chain. Own: the night yard.'),
-  // Film on a WebGPU canvas: fxlab/filmbench.js draws it, not this bench.
-  // Compare puts Planetarium's look on the left of the split.
-  // Frame rate reaches down to 6, under Film's range, for hand-cranked 8 fps.
-  // Shutter and Frame blend keep Film's units and show as degrees and %; the card's own knobs are in their units.
-  // Move picks the camera's path; each path has its own speed. Scene speed runs the car, ball and wheel.
-  // The switches (Expose, Pulldown, Object blur, TRAA) are buttons on the card's Extra row.
-  // Camera (Tom, 2026-12-08: "why not merge?"): Medium and Format are rows above; the lens is the same for both media,
-  // grain, halation, weave and flicker show on film, sensor noise and rolling shutter on a sensor.
-  film: { name: 'Camera', file: 'film.js',
-    family: 'film', scene: 'dark yard', dev: 'film', devKeys: ['fps', 'shutter', 'blend'],
-    load: () => import('./filmbench.js'), needs: 'WebGPU', run: ['play', 'step'], autoplay: true, off: { fps: 60, shutter: 0, blend: 0 },
-    start: { call: 'sweep', medium: 'analog', kind: 'neg', format: 's35', expose: false, pulldown: false, oblur: false, traa: false },
-    chips: FILM_CHIPS, read: filmRead,
-    // Only frame rate, shutter and blend are the module's today; the rest is the lab's camera.
-    lab: ['bulb', 'focal', 'grain', 'halation', 'weave', 'flicker', 'noise', 'roll', 'smear', 'pan', 'sweep', 'track', 'orbit', 'scene', 'car', 'wheel'],
-    callLabel: 'Move', calls: [['pan', 'Pan'], ['sweep', 'Sweep'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Still'], ['hand', 'Hand (drag)']],
-    // Rolling shutter shows on a CMOS sensor only, Smear on a CCD only.
-    hide: (k, v) => (v.medium === 'digital' ? FILM_ONLY.has(k) || (k === 'roll' && v.kind !== 'cmos') || (k === 'smear' && v.kind !== 'ccd') : SENSOR_ONLY.has(k)),
-    units: { focal: [1, ' mm', 1], grain: [1, '%', 0], halation: [1, '%', 0], noise: [1, '%', 0], smear: [1, '%', 0], shutter: [360, '°', 0], blend: [100, '%', 0], roll: [1, ' ms', 1], bulb: [1, ' s', 1], weave: [1, ' px', 1], flicker: [1, '%', 0],
-      pan: [1, '°/s', 0], sweep: [1, '°/s', 0], track: [1, ' m/s', 1], orbit: [1, '°/s', 0], scene: [1, '×', 2], car: [1, ' km/h', 0], wheel: [1, '/s', 1], fps: [1, ' fps', 0] },
-    // Tooltips (Tom, 2026-12-08: "quick tool tips for the controls for film shutter").
-    tips: {
-      focal: 'The lens. On a smaller gate or sensor the same lens sees less: Format picks a lens with the same view.',
-      grain: 'Film grain: soft clumps, new each frame, strongest in the mid-tones. Bigger on a smaller gate.',
-      halation: 'Light bounces off the back of the film and comes back red, round bright things.',
-      noise: 'Sensor noise: colour speckle, strongest in the shadows. More on a smaller sensor.',
-      smear: 'A CCD shifts its charge out down each column, so a bright light leaves a vertical streak through the frame.',
-      call: 'How the test camera moves.',
-      fps: 'Frames the camera takes each second. 24 is cinema, 12 is animation on twos, 8 is hand-cranked.',
-      shutter: 'How long the shutter stays open in each frame, as an angle. 180° is film\'s standard; wider smears more.',
-      blend: 'How much of the last frame stays in the new one: a soft trail.',
-      roll: 'Time to read the sensor from top to bottom. Phones take 10 to 30 ms: fast pans lean.',
-      bulb: 'How long bright light lingers: light trails, as in a long exposure.',
-      weave: 'Film is pulled through the camera and projector a frame at a time and held in a metal gate. It never lands in quite the same place, so the picture drifts a hair each frame.',
-      flicker: 'Each frame a little brighter or darker than the last: a hand-cranked camera\'s uneven speed, an uneven shutter, an old projector lamp, uneven developing.',
-      pan: 'How fast the camera turns.', sweep: 'How fast the camera turns at its fastest.',
-      track: 'How fast the camera slides.', orbit: 'How fast the camera circles the wheel.',
-      scene: 'Runs the car, the ball and the wheel. 0 freezes them, so only the camera moves.',
-      car: 'How fast the car passes.',
-      wheel: 'The wheel has 8 spokes: at the frame rate ÷ 8 turns a second it seems to stand still; a little under, it turns back.',
-    },
-    // A heading's tooltip, by its name.
-    groupTips: {
-      Shutter: 'How each frame is taken in time.', Lens: 'The glass: the same on film or a sensor.',
-      Film: 'What the film stock adds.', Sensor: 'What the sensor adds.',
-      Camera: 'How the test camera moves.', Scene: 'The things in front of the camera.',
-    },
+  // One effect, two backends: fxlab/filmbench.js films one scene with either.
+  // Each stock or sensor shows only the knobs it uses.
+  film: { name: 'Film', file: 'film.js',
+    family: 'film', scene: 'dockyard', load: () => import('./filmbench.js'), needs: 'WebGL2', run: ['play', 'step'], autoplay: true, off: true,
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
+    chips: FILM_CHIPS, read: filmRead, checks: ['expose'],
+    callLabel: 'Move', calls: [['sweep', 'Sweep'], ['pan', 'Pan'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Still'], ['hand', 'Hand (drag)']],
     callTips: {
-      pan: 'Turns at a steady speed: the classic judder test.', sweep: 'Turns and slides, easing at each end.',
-      track: 'Slides sideways past the pillars.', orbit: 'Circles the wheel.',
-      still: 'The camera holds; only the scene moves.', hand: 'Drag the picture to turn the camera.',
+      sweep: 'Turns and slides, easing at each end.', pan: 'Turns at a steady speed: the classic judder test.', track: 'Slides sideways.',
+      orbit: 'Circles the quay.', still: 'The camera holds; only the lantern moves.', hand: 'Drag the picture to turn the camera.',
     },
-    groups: [['Shutter', 'fps'], ['Lens', 'focal'], ['Film', 'grain'], ['Sensor', 'noise'], ['Camera', ['pan', 'sweep', 'track', 'orbit']], ['Scene', 'scene']], knobs: [
-    ['fps', 'Frame rate', 6, FILM_RANGE.fps[1], 1, FILM.fps],
-    ['shutter', 'Shutter', ...FILM_RANGE.shutter, 1 / 360, FILM.shutter],
-    ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend],
-    ['bulb', 'Bulb', 0, 4, 0.1, 0],
-    ['focal', 'Focal length', 2, 200, 0.5, 19.5],
-    ['grain', 'Grain', 0, 100, 1, 25],
-    ['halation', 'Halation', 0, 100, 1, 20],
-    ['weave', 'Gate weave', 0, 4, 0.1, 0],
-    ['flicker', 'Flicker', 0, 30, 1, 0],
-    ['noise', 'Noise', 0, 100, 1, 15],
-    ['roll', 'Rolling shutter', 0, 40, 0.5, 8],
-    ['smear', 'Smear', 0, 100, 1, 40],
-    ['pan', 'Camera speed', 0, 120, 1, 30, undefined, 'pan'],
-    ['sweep', 'Camera speed', 0, 120, 1, 25, undefined, 'sweep'],
-    ['track', 'Camera speed', 0, 10, 0.1, 3, undefined, 'track'],
-    ['orbit', 'Camera speed', 0, 60, 1, 12, undefined, 'orbit'],
-    ['scene', 'Scene speed', 0, 3, 0.05, 1],
-    ['car', 'Car', 0, 120, 1, 32],
-    ['wheel', 'Wheel turns', 0, 12, 0.1, 2.9],
-  ] },
-  // Film on raw WebGL2: fxlab/filmglbench.js draws it, not this bench.
-  // Compare leaves the frame clean left of the split.
-  filmgl: { name: 'Film WebGL', file: 'film-gl.js',
-    family: 'film', scene: 'posts and bars', dev: 'film', load: () => import('./filmglbench.js'), run: ['play'], off: true, knobs: [
-    ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps],
-    ['shutter', 'Motion blur', ...FILM_RANGE.shutter, 1 / 360, FILM.shutter],
-    ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend],
-    ['grain', 'Grain', 0, 3, 0.01, 1],
-    ['split', 'Colour split', 0, 3, 0.01, 1],
-    ['hal', 'Halation', 0, 3, 0.01, 1],
-    ['dirt', 'Lens dirt', 0, 3, 0.01, 1],
-    ['roll', 'Roll-off', 0, 3, 0.01, 1],
-  ], groups: [['Finish', 'grain']], units: { fps: [1, ' fps', 0], shutter: [360, '°', 0], blend: [100, '%', 0] },
-  tips: {
-    fps: 'Frames the card draws each second while Play runs.',
-    shutter: 'How long the shutter stays open in each frame, as an angle. Wider smears more.',
-    blend: 'How much of the last frame stays in the new one.',
-  } },
+    // The Stock and Sensor rows set the stock.
+    hide: (k, v) => k === 'stock' || (k in FILM_NEEDS && !filmTraits(v.stock)[FILM_NEEDS[k]]),
+    names: { view: ['Quay', 'Water', 'Whole yard'] },
+    units: { fps: [1, ' fps', 0], shutter: [360, '°', 0], blend: [100, '%', 0], bulb: [1, ' s', 1], grainSize: [1, ' px', 1], weave: [1, ' px', 1], flicker: [100, '%', 0],
+      noise: [100, '%', 0], smear: [100, '%', 0], rollShutter: [1, ' ms', 1], speed: [1, '×', 2], turns: [1, '/s', 1], lamp: [1, '×', 2] },
+    groups: [['Shutter', 'fps'], ['Finish', 'grain'], ['Stock or sensor', 'stock']],
+    ...fromFront(FILM_FX, [
+      ['speed', 'Camera speed', 0, 4, 0.05, 1], ['turns', 'Wheel turns', 0, 8, 0.1, 1], ['lamp', 'Lantern', 0, 3, 0.05, 1],
+      ['hour', 'Hour', 0, 24, 0.25, 21], ['view', 'View', 0, 2, 1, 0],
+    ], {
+      call: 'How the test camera moves.', turns: 'The wheel has 8 spokes: at the frame rate ÷ 8 turns a second it seems to stand still.',
+      lamp: 'The lantern on the wheel. It lights the lens dirt and draws the light trails.',
+    }) },
   // Probe cameras on a WebGPU canvas: fxlab/probebench.js draws them, not this bench.
   // Camera picks a look and loads its preset; Filter picks a band and loads its rows.
   // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.
   // The filter pick is v.filter: the camera has a row named band.
-  // makeFinish() on a night frame; each amount is 1 at Star Chart's look, 0 off.
-  finish: { name: 'Film finish', file: 'film-tsl.js',
-    family: 'film', scene: 'night frame', dev: 'film', load: () => import('./finishbench.js'), needs: 'WebGPU', run: ['play'], off: true, lab: ['light', 'lx', 'ly'], knobs: [
-    ['grain', 'Grain', 0, 4, 0.01, 1],
-    ['split', 'Colour split', 0, 4, 0.01, 1],
-    ['hal', 'Halation', 0, 4, 0.01, 1],
-    ['dirt', 'Lens dirt', 0, 4, 0.01, 1],
-    ['roll', 'Roll-off', 0, 2, 0.01, 1],
-    ['light', 'Light', 0, 4, 0.01, 1],
-    ['lx', 'Light across', 0, 1, 0.001, 0.7],
-    ['ly', 'Light down', 0, 1, 0.001, 0.36],
-  ], groups: [['Finish', 'grain'], ['Light', 'light']],
-  tips: {
-    grain: 'Gaussian grain, one CSS pixel a grain, 24 new frames a second while Play runs.',
-    split: 'The lens splits colour, more toward the edges. Watch the white bars.',
-    hal: 'A red glow round bright light, from light bouncing off the film\'s back.',
-    dirt: 'Smudges and specks on the glass, lit by the hot light near them.',
-    roll: 'Highlights ease to a warm white, as on film.',
-    light: 'The hot light\'s strength; it also lights the dirt.',
-    lx: 'The hot light\'s place across the frame.', ly: 'The hot light\'s place down the frame.',
-  } },
   probe: { name: 'Probe camera', file: 'probecam.js',
     family: 'film', scene: 'planet and moon', dev: ['probe', 'probeTone', 'probeFilm', 'probeFaults'], load: () => import('./probebench.js'), needs: 'WebGPU', run: ['play'], off: true, read: probeRead, callLabel: 'Camera',
     calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])],

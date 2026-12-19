@@ -27,22 +27,29 @@ test('a key with a row per call takes the open call\'s default', () => {
 });
 
 test('a toy side is the defaults, the toy\'s numbers and the present scene', () => {
-  const v = { ...startValues('finish'), grain: 3, lx: 0.2 };
-  const s = sideValues(BENCH.finish, 'toy:starchart', v);
+  const v = { ...startValues('film'), grain: 3, stock: 4, lamp: 0.2 };
+  const s = sideValues(BENCH.film, 'toy:starchart', v);
   assert.equal(s.kind, 'values');
   assert.equal(s.values.hal, FX_PRESETS.starchart.film.hal);
   assert.equal(s.values.grain, 1);
-  assert.equal(s.values.lx, 0.2);
+  assert.equal(s.values.stock, 0);
+  assert.equal(s.values.lamp, 0.2);
 });
 
 test('an empty preset still names its toy', () => {
-  assert.deepEqual(toyPatch(BENCH.filmgl, 'railgun'), {});
-  assert.equal(toyPatch(BENCH.filmgl, 'no-such-toy'), null);
+  assert.deepEqual(toyPatch(BENCH.film, 'railgun'), {});
+  assert.equal(toyPatch(BENCH.film, 'no-such-toy'), null);
 });
 
-test('the Camera card takes only the knobs it shares with Film', () => {
-  // roll is the rolling shutter there, and the roll-off in a preset.
-  assert.deepEqual(Object.keys(toyPatch(BENCH.film, 'whiteout')).sort(), ['blend', 'fps', 'shutter']);
+test('a card with a front takes every number of a toy\u2019s preset', () => {
+  assert.deepEqual(toyPatch(BENCH.film, 'whiteout'), FX_PRESETS.whiteout.film);
+});
+
+test('an effect with two backends starts on WebGPU, and a toy side keeps the backend', () => {
+  const v = startValues('film');
+  assert.equal(v.backend, 'webgpu');
+  assert.equal(sideValues(BENCH.film, 'toy:rain', { ...v, backend: 'webgl2' }).values.backend, 'webgl2');
+  assert.equal(sideValues(BENCH.film, 'look:1', v).values.backend, 'webgl2');
 });
 
 test('an audited call sets numbers, its mode and its curve', () => {
@@ -64,7 +71,7 @@ test('a wired toy drives its roots; the knobs side writes them back', () => {
 
 test('Effect off is a patch, or the card\'s own clean frame', () => {
   assert.equal(sideValues(BENCH.smoke, 'off', startValues('smoke')).values.dens, 0);
-  assert.equal(sideValues(BENCH.filmgl, 'off', startValues('filmgl')).kind, 'off');
+  assert.equal(sideValues(BENCH.film, 'off', startValues('film')).kind, 'off');
 });
 
 test('every side of every card gives values for every knob', () => {

@@ -14,12 +14,12 @@ const cards = Object.entries(BENCH);
 
 const OWED = {
   // The module exports no front (<NAME>_FX) yet.
-  front: ['glow', 'grade', 'output', 'flare', 'guard', 'daytime', 'clouds', 'smoke', 'noise', 'post3', 'film', 'filmgl', 'finish', 'probe', 'gi', 'ssr', 'bokeh',
+  front: ['glow', 'grade', 'output', 'flare', 'guard', 'daytime', 'clouds', 'smoke', 'noise', 'post3', 'probe', 'gi', 'ssr', 'bokeh',
     'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'rushfog', 'photon2d', 'crt', 'opal', 'precip'],
   // Two cards show one effect; they merge.
-  merge: ['film', 'filmgl', 'finish', 'gi', 'ssr', 'fog', 'rushfog'],
+  merge: ['gi', 'ssr', 'fog', 'rushfog'],
   // Module knobs written on the card, apart from the module's own rows.
-  knobs: ['glow', 'flare', 'post3', 'film', 'filmgl', 'finish', 'probe', 'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'opal', 'precip'],
+  knobs: ['glow', 'flare', 'post3', 'probe', 'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'opal', 'precip'],
   // No second side for Compare.
   compare: ['noise', 'fire', 'jet', 'ocean', 'water'],
   // No toy loads the module yet.
@@ -72,6 +72,16 @@ test('the page has no code for one card', () => {
 });
 
 test('each effect has a front', () => holds('front', (_id, c) => !c.fx));
+
+test('a front writes each default once, and a pair names two module files', () => {
+  for (const [id, { fx, knobs, lab }] of cards) {
+    if (!fx) continue;
+    assert.deepEqual(fx.rows.map(r => r[0]).sort(), Object.keys(fx.defaults).sort(), `${id}: rows and defaults`);
+    for (const r of fx.rows) assert.equal(r[5], fx.defaults[r[0]], `${id}.${r[0]}: the row's default`);
+    for (const k of fx.rows) assert.ok(knobs.some(x => x[0] === k[0]) && !lab?.includes(k[0]), `${id}: ${k[0]} is no module knob on the card`);
+    for (const f of Object.values(fx.backends ?? {})) assert.ok(existsSync(new URL(`shared/${f.replace(/\.js$/, '.ts')}`, ROOT)) || existsSync(new URL(`shared/${f}`, ROOT)), `${id}: shared/${f}`);
+  }
+});
 
 test('each effect has one card', () => holds('merge', (id, c) =>
   cards.some(([o, x]) => o !== id && (x.file === c.file || [x.dev ?? []].flat().some(m => [c.dev ?? []].flat().includes(m))))));

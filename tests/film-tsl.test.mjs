@@ -120,3 +120,15 @@ test('filmRows drives the Film', () => {
   assert.equal(film.look.shutter, 0.2);
   assert.equal(film.finish.grain, 2);
 });
+
+test('a medium starts from the toy\u2019s presets; setMedium and filmRows change it', () => {
+  FX_PRESETS.__tsl = { film: { stock: 2, weave: 0.5 } };
+  const { film } = make({ toy: '__tsl' });
+  delete FX_PRESETS.__tsl;
+  assert.deepEqual([film.medium.stock, film.medium.weave], [2, 0.5]);
+  film.setMedium({ stock: 99 });
+  assert.equal(film.medium.stock, 7);
+  filmRows(film, '__none').find(r => r.id === 'film.bulb').onInput(3);
+  assert.equal(film.medium.bulb, 3);
+  assert.equal(film.fx.gain.value, 1);
+});

@@ -1,13 +1,18 @@
-// Film: the frame cap, the frame blend and the shutter, as one look, and the finish.
-// This file holds the maths and no renderer.
+// Film: how a camera takes each frame, and what the film or the sensor adds.
+// This file holds the front (FILM_FX), the maths and no renderer.
 // film-tsl.ts draws it on WebGPURenderer. film-gl.ts draws it on raw WebGL2.
 // Star Chart's Cinema is the source: 30 fps, blend 0.15, shutter 0.55.
-// Planetarium still runs its own copy. Plan: docs/plans/shared-shaders.md.
+//
+// The knobs stand in three groups:
+//   look     the frame rate, the frame blend and the shutter (FilmLook)
+//   finish   Star Chart's grain, colour split, halation, lens dirt and roll-off (FinishMul)
+//   medium   the stock or the sensor, and the gate it runs through (FilmMedium); all off at stock 0
 //
 // Use:
 //   const look = filmLook({ shutter: 0.4 });
 //   const clock = filmClock(look.fps);
 //   if (clock.due(now)) draw();   // filmDue still works, but it drifts
+import type { FxSpec } from './fx-spec.js';
 
 /** One Film look. */
 export type FilmLook = {
@@ -58,6 +63,129 @@ export function finishMul(o: Partial<FinishMul> = {}): FinishMul {
   return { grain: v(o.grain), split: v(o.split), hal: v(o.hal), dirt: v(o.dirt), roll: v(o.roll) };
 }
 
+/** What a stock or a sensor does to the picture. */
+export type FilmTraits = {
+  /** Colour and contrast, each 1 as shot, and the cast. */
+  sat: number; con: number; cast: readonly [number, number, number];
+  /** Each scales the knob of its name; 0 turns it off. */
+  grain: number; hal: number; noise: number; smear: number;
+  /** Scales the light level that halation starts at: lower gives wider rims. */
+  knee: number;
+  /** 1 keeps the grain to the mid-tones. */
+  mid: number;
+  /** 1 for film, which runs through a gate: it keeps weave and flicker. */
+  gate: number;
+  /** 1 for a sensor that reads row after row: it keeps the rolling shutter. */
+  scan: number;
+  /** Faint row banding, as a share of the noise. */
+  band: number;
+};
+const film = (o: Partial<FilmTraits>): FilmTraits => ({ sat: 1, con: 1, cast: [1, 1, 1], grain: 1, hal: 1, knee: 1, noise: 0, smear: 0, mid: 1, gate: 1, scan: 0, band: 0, ...o });
+const sensor = (o: Partial<FilmTraits>): FilmTraits => film({ grain: 0, hal: 0, noise: 1, mid: 0, gate: 0, ...o });
+
+/** The stocks and sensors. The stock knob holds a place in this list. */
+export const FILM_STOCKS: readonly { name: string; hint: string; traits: FilmTraits }[] = [
+  { name: 'None', hint: 'The toy\u2019s own colour.', traits: film({ mid: 0 }) },
+  { name: 'Negative', hint: 'Cinema\u2019s usual colour film: soft contrast, gentle colour.', traits: film({ sat: 0.95, con: 0.92 }) },
+  { name: 'Slide', hint: 'Film for slides: strong colour and contrast, fine grain.', traits: film({ sat: 1.3, con: 1.18, grain: 0.6, hal: 0.6 }) },
+  { name: 'Black and white', hint: 'No colour, strong grain.', traits: film({ sat: 0, con: 1.12, grain: 1.35, hal: 0.4 }) },
+  { name: 'Night', hint: 'Film for lamplight: a cool cast and wide red rims round lights.', traits: film({ grain: 1.2, hal: 2, knee: 0.3, cast: [0.93, 1, 1.1] }) },
+  { name: 'CMOS', hint: 'Most cameras and phones. The rows read one after another, so fast moves lean.', traits: sensor({ scan: 1, band: 1 }) },
+  { name: 'Global shutter', hint: 'A sensor that reads every row at once: no lean, a little more noise.', traits: sensor({ noise: 1.25 }) },
+  { name: 'CCD', hint: 'Older video: rich colour, and a bright light leaves a streak down the frame.', traits: sensor({ sat: 1.12, noise: 0.8, smear: 1 }) },
+];
+
+/** The stock or sensor, and how the frame runs through the camera. */
+export type FilmMedium = {
+  /** A place in FILM_STOCKS; 0 is none. */
+  stock: number;
+  /** Grain size in CSS pixels; above 1 the grain clumps. */
+  grainSize: number;
+  /** Sensor noise and a CCD's streak, 0 to 1. */
+  noise: number; smear: number;
+  /** Time to read the sensor from top to bottom, in ms. */
+  rollShutter: number;
+  /** How far the frame drifts in the gate, in CSS pixels. */
+  weave: number;
+  /** How far each frame's light strays, as a share. */
+  flicker: number;
+  /** How long bright light lingers, in s. */
+  bulb: number;
+  /** 1 lets a shorter shutter darken the frame. */
+  expose: number;
+};
+
+/** Stock 0 turns off noise, smear and the rolling shutter; the rest start at 0. */
+export const FILM_MEDIUM: Readonly<FilmMedium> = { stock: 0, grainSize: 1, noise: 0.15, smear: 0.4, rollShutter: 8, weave: 0, flicker: 0, bulb: 0, expose: 0 };
+
+/** The range of each value, low then high. */
+export const FILM_MEDIUM_RANGE: Readonly<Record<keyof FilmMedium, readonly [number, number]>> = {
+  stock: [0, FILM_STOCKS.length - 1],
+  grainSize: [1, 4],
+  noise: [0, 1],
+  smear: [0, 1],
+  rollShutter: [0, 40],
+  weave: [0, 4],
+  flicker: [0, 0.3],
+  bulb: [0, 4],
+  expose: [0, 1],
+};
+
+/** Fills the missing values from FILM_MEDIUM and clamps each to its range. */
+export function filmMedium(o: Partial<FilmMedium> = {}): FilmMedium {
+  const out = { ...FILM_MEDIUM };
+  for (const k of Object.keys(out) as (keyof FilmMedium)[]) if (Number.isFinite(o[k])) out[k] = clamp(o[k] as number, FILM_MEDIUM_RANGE[k]);
+  out.stock = Math.round(out.stock);
+  out.expose = Math.round(out.expose);
+  return out;
+}
+
+/** The traits of a stock by its place; none when the place is unknown. */
+export const filmTraits = (stock: number): FilmTraits => (FILM_STOCKS[stock] ?? FILM_STOCKS[0]).traits;
+
+/** What both shaders take from the medium. At FILM_MEDIUM each number changes nothing. */
+export type FilmShot = {
+  /** 1 when a stock colours the frame. */
+  on: number;
+  sat: number; con: number; cast: readonly [number, number, number];
+  /** Scales on the finish's grain and halation. */
+  grain: number; hal: number; knee: number; mid: number; size: number;
+  noise: number; band: number; smear: number;
+  /** The rolling shutter, in seconds and in frames. */
+  rollS: number; roll: number;
+  /** The share of a light that Bulb keeps each frame: 5 % is left after its time. */
+  keep: number;
+};
+export function filmShot(m: FilmMedium, look: FilmLook): FilmShot {
+  const t = filmTraits(m.stock), rollS = t.scan * m.rollShutter / 1000;
+  return {
+    on: m.stock > 0 ? 1 : 0, sat: t.sat, con: t.con, cast: t.cast, grain: t.grain, hal: t.hal, knee: t.knee, mid: t.mid, size: m.grainSize,
+    noise: t.noise * m.noise, band: t.band * m.noise, smear: t.smear * m.smear,
+    rollS, roll: rollS * look.fps, keep: m.bulb > 0 ? 0.05 ** (1 / (m.bulb * look.fps)) : 0,
+  };
+}
+
+// A draw from -1 to 1 for one film frame.
+const toss = (n: number, salt: number) => { const x = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+// Each frame keeps part of the last one's drift, so the gate wanders.
+const drift = (n: number, salt: number, hold: number) => { let s = 0; for (let i = 0; i < 6; i++) s += toss(n - i, salt) * hold ** i; return s; };
+
+/**
+ * Where the gate holds this film frame: its drift in CSS pixels, y down, and its light.
+ * now is in ms. One film frame gives one answer, so a redraw holds still.
+ * still holds the frame, for reduced motion.
+ */
+export function filmGate(now: number, m: FilmMedium, look: FilmLook, still = false): { x: number; y: number; gain: number } {
+  const light = m.expose ? Math.max(1 / 16, look.shutter / 0.5) : 1;
+  if (still || !filmTraits(m.stock).gate || (m.weave <= 0 && m.flicker <= 0)) return { x: 0, y: 0, gain: light };
+  const n = Math.floor(now * look.fps / 1000);
+  return {
+    x: drift(n, 1, 0.55) * m.weave,
+    y: drift(n, 2, 0.55) * m.weave * 0.6,
+    gain: light * (1 + drift(n, 3, 0.3) * m.flicker),
+  };
+}
+
 /** NDC depth of a point dist along the view axis. proj is a column-major GL projection. */
 export function filmNdcZ(proj: ArrayLike<number>, dist: number): number {
   return (proj[14] - proj[10] * dist) / (proj[15] - proj[11] * dist);
@@ -66,17 +194,51 @@ export function filmNdcZ(proj: ArrayLike<number>, dist: number): number {
 /** Blur taps along each pixel's move. */
 export const FILM_TAPS = 12;
 
+/** Taps down a column for a CCD's streak. */
+export const FILM_COLUMN = 48;
+
 /** A gap this long, in ms, drops the last frame: a held frame must not trail into the next. */
 export const FILM_GAP = 250;
 
 /** The range of each value, low then high. */
 export const FILM_RANGE: Readonly<Record<keyof FilmLook, readonly [number, number]>> = {
-  fps: [10, 60],
+  // 8 is a hand-cranked Super 8 camera.
+  fps: [6, 60],
   blend: [0, 0.9],
   shutter: [0, 1.5],
 };
 
-const clamp = (x: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, x));
+function clamp(x: number, [lo, hi]: readonly [number, number]) { return Math.min(hi, Math.max(lo, x)); }
+
+const D = { ...FILM, ...finishMul(), ...FILM_MEDIUM };
+const see = (k: keyof FilmLook) => [FILM_RANGE[k][0], FILM_RANGE[k][1]] as const;
+const med = (k: keyof FilmMedium) => [FILM_MEDIUM_RANGE[k][0], FILM_MEDIUM_RANGE[k][1]] as const;
+/** Film's front: both backends take these keys. */
+export const FILM_FX = {
+  id: 'film',
+  group: 'Film',
+  defaults: D,
+  rows: [
+    ['fps', 'Frame rate', ...see('fps'), 1, D.fps, 'Frames a second the toy draws.'],
+    ['blend', 'Frame blend', ...see('blend'), 0.01, D.blend, 'Share of the last frame kept in the new one.'],
+    ['shutter', 'Motion blur', ...see('shutter'), 0.005, D.shutter, 'How long the shutter stays open in each frame. 0.5 is 180\u00b0, film\u2019s usual.'],
+    ['expose', 'Exposure', ...med('expose'), 1, D.expose, '1 lets a shorter shutter darken the frame, as on a real camera.'],
+    ['bulb', 'Light trails', ...med('bulb'), 0.1, D.bulb, 'Seconds a bright light lingers, as in a long exposure.'],
+    ['grain', 'Grain', ...FINISH_RANGE, 0.01, D.grain, 'Film grain. 1 is Star Chart\u2019s.'],
+    ['split', 'Colour split', ...FINISH_RANGE, 0.01, D.split, 'Red and blue part toward the frame\u2019s edge.'],
+    ['hal', 'Halation', ...FINISH_RANGE, 0.01, D.hal, 'Red glow round bright light.'],
+    ['dirt', 'Lens dirt', ...FINISH_RANGE, 0.01, D.dirt, 'Smudges that catch the light. Needs a light from the toy.'],
+    ['roll', 'Roll-off', ...FINISH_RANGE, 0.01, D.roll, 'Highlights fade to a warm white.'],
+    ['stock', 'Stock', ...med('stock'), 1, D.stock, FILM_STOCKS.map((s, i) => `${i} ${s.name}`).join(', ') + '.'],
+    ['grainSize', 'Grain size', ...med('grainSize'), 0.1, D.grainSize, 'In pixels. Small film gates give big grain.'],
+    ['weave', 'Gate weave', ...med('weave'), 0.1, D.weave, 'The picture drifts this many pixels, as film does in its gate. Film stocks only.'],
+    ['flicker', 'Flicker', ...med('flicker'), 0.01, D.flicker, 'Each frame a little brighter or darker than the last. Film stocks only.'],
+    ['noise', 'Sensor noise', ...med('noise'), 0.01, D.noise, 'Colour speckle in the shadows. Sensors only.'],
+    ['rollShutter', 'Rolling shutter', ...med('rollShutter'), 0.5, D.rollShutter, 'Time to read the sensor from top to bottom, in ms. Fast moves lean. CMOS only.'],
+    ['smear', 'Smear', ...med('smear'), 0.01, D.smear, 'The streak a bright light leaves down the frame. CCD only.'],
+  ],
+  backends: { webgl2: 'film-gl.js', webgpu: 'film-tsl.js' },
+} satisfies FxSpec;
 
 /** Fills the missing values from FILM and clamps each to its range. */
 export function filmLook(o: Partial<FilmLook> = {}): FilmLook {
