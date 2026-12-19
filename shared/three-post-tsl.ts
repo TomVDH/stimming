@@ -1,9 +1,17 @@
-// @ts-check
-// Lab only: TSL twins of bokehPass, bloomPass and filmGrade in shared/three-post.ts.
-// They keep its setting names, so they can move to shared/three-post-tsl.ts unchanged.
-// The defaults here are three-post.ts's values; the shared twin will import them.
-import { lensDirt } from '../../shared/three-post.js';
-import { quality } from '../../shared/stim.js';
+// @ts-nocheck: the pinned TSL types are 0.170; the runtime is 0.186.1.
+// TSL twins of bokehPass, bloomPass and filmGrade in three-post.ts, for WebGPURenderer.
+// Setting names and defaults match three-post.ts.
+// The caller passes the three/webgpu and three/tsl namespaces.
+// This file imports no three.js code. It runs on WebGPU and on the WebGL2 backend.
+//
+// Use:
+//   const dof = bokehPass(THREE, TSL, color, depth, camera);
+//   dof.set(focus, aperture); dof.setSize(w, h);        // drawing buffer pixels
+//   const base = TSL.convertToTexture(dof.node);
+//   const glow = bloomPass(THREE, TSL, BloomNode, base, { strength, radius, threshold, renderer });
+//   const grade = filmGrade(THREE, TSL, base.add(glow), { tint, vig, vigIn, grain });
+import { BLOOM_DEFAULTS, BOKEH_DEFAULTS, GRADE_DEFAULTS, lensDirt } from './three-post.js';
+import { quality } from './stim.js';
 
 const LUM = [0.2126, 0.7152, 0.0722];
 
@@ -15,7 +23,8 @@ const LUM = [0.2126, 0.7152, 0.0722];
 export function filmGrade(THREE, TSL, node, { tint, vig, vigIn, grain }) {
   const { Fn, uniform, vec2, vec3, vec4, float, uint, floor, dot, max, mix, pow, smoothstep, sqrt, length, screenUV, screenSize, screenCoordinate } = TSL;
   const uniforms = { uTint: uniform(new THREE.Vector3(...tint)), uVig: uniform(vig), uVigIn: uniform(vigIn), uGrain: uniform(grain),
-    uSeed: uniform(0), uCell: uniform(1), uCon: uniform(0.24), uSat: uniform(1.06), uBri: uniform(0.78) };
+    uSeed: uniform(0), uCell: uniform(GRADE_DEFAULTS.cell),
+    uCon: uniform(GRADE_DEFAULTS.con), uSat: uniform(GRADE_DEFAULTS.sat), uBri: uniform(GRADE_DEFAULTS.bri) };
   const u = uniforms, L = vec3(...LUM);
   const h = p => {
     let n = uint(p.x).mul(uint(1597334677)).bitXor(uint(p.y).mul(uint(3812015801))).mul(uint(1597334677));
@@ -50,7 +59,7 @@ export function filmGrade(THREE, TSL, node, { tint, vig, vigIn, grain }) {
  */
 export function bloomPass(THREE, TSL, BloomNode, input, o) {
   const { Fn, Loop, int, uv, uniform, uniformArray, array, texture, textureSize, vec2, vec3, vec4, float, floor, fract, mix, add } = TSL;
-  const dirt = lensDirt(THREE), uDirtK = uniform(o.dirt ?? 1.6);
+  const dirt = lensDirt(THREE), uDirtK = uniform(o.dirt ?? BLOOM_DEFAULTS.dirt);
   // UnrealBloomPass in three 0.170 has these kernel radii.
   const RADII = [3, 5, 7, 9, 11];
   class Toy extends BloomNode {
@@ -71,6 +80,13 @@ export function bloomPass(THREE, TSL, BloomNode, input, o) {
       })();
       return Object.assign(material, { colorTexture, direction, invSize });
     }
+    // Full size on High, 0.7 on Standard, half on phones; the pass halves once more.
+    setSize(w, h) {
+      const css = w / o.renderer.getPixelRatio();
+      this.setResolutionScale(0.5 * (css < 640 ? 0.5 : quality() === 'high' ? 1 : 0.7));
+      super.setSize(w, h);
+    }
+    dispose() { super.dispose(); dirt.dispose(); }
     setup(builder) {
       const out = super.setup(builder);
       const tints = uniformArray(this.bloomTintColors), factors = [1, 0.8, 0.6, 0.4, 0.2];
@@ -101,11 +117,8 @@ export function bloomPass(THREE, TSL, BloomNode, input, o) {
     }
   }
   const glow = new Toy(input, o.strength, o.radius, o.threshold);
-  glow.smoothWidth.value = o.knee ?? 5;
-  // Full size on High, 0.7 on Standard, half on phones; the pass halves once more.
-  const css = o.renderer.domElement.width / o.renderer.getPixelRatio();
-  glow.setResolutionScale(0.5 * (css < 640 ? 0.5 : quality() === 'high' ? 1 : 0.7));
-  if (o.halation ?? true) { glow.bloomTintColors[3].set(1, 0.72, 0.55); glow.bloomTintColors[4].set(1, 0.55, 0.38); }
+  glow.smoothWidth.value = o.knee ?? BLOOM_DEFAULTS.knee;
+  if (o.halation ?? BLOOM_DEFAULTS.halation) { glow.bloomTintColors[3].set(1, 0.72, 0.55); glow.bloomTintColors[4].set(1, 0.55, 0.38); }
   return glow;
 }
 
@@ -114,10 +127,10 @@ export function bloomPass(THREE, TSL, BloomNode, input, o) {
  * @param {any} THREE @param {any} TSL @param {any} color Texture node, linear. @param {any} depth Texture node.
  * @param {any} camera @param {{ max?: number, samples?: number }} [o]
  */
-export function bokehPass(THREE, TSL, color, depth, camera, { max = 0.045, samples = 110 } = {}) {
+export function bokehPass(THREE, TSL, color, depth, camera, { max = BOKEH_DEFAULTS.max, samples = BOKEH_DEFAULTS.samples } = {}) {
   const { Fn, Loop, int, rtt, uniform, screenUV, screenSize, vec2, vec3, vec4, float, abs, clamp, dot, sqrt, log2, mod, cos, sin, min, mix, smoothstep, select, floor } = TSL;
   const N = Math.round(samples);
-  const uNear = uniform(camera.near), uFar = uniform(camera.far), uFocus = uniform(10), uAperture = uniform(0.01), uBlades = uniform(0), uPunch = uniform(4);
+  const uNear = uniform(camera.near), uFar = uniform(camera.far), uFocus = uniform(10), uAperture = uniform(0.01), uBlades = uniform(BOKEH_DEFAULTS.blades), uPunch = uniform(BOKEH_DEFAULTS.punch);
   const half = () => screenSize.mul(0.5);
   const tiles = () => screenSize.div(32);
   // The signed circle in full pixels: negative in front of the focus.
@@ -190,5 +203,6 @@ export function bokehPass(THREE, TSL, color, depth, camera, { max = 0.045, sampl
     set(focus, aperture) { uFocus.value = focus; uAperture.value = aperture; },
     look(blades, punch) { uBlades.value = blades; uPunch.value = punch; },
     setSize(w, h) { full.value.set(w, h); halfSize.value.set(Math.ceil(w / 2), Math.ceil(h / 2)); },
+    dispose() { for (const t of [halfT, tileT, blurT]) t.renderTarget.dispose(); },
   };
 }

@@ -228,7 +228,7 @@ async function build() {
   // Bokeh reads near once; place() keeps this value.
   camera.near = Math.max(10, CAM.dist - 62);
   // The bloom numbers are the WebGL toy's. ?film turns Film on.
-  post = makePost(THREE, TSL, renderer, scene, camera, U, { bloom: { strength: 0.45, radius: 0.55, threshold: 1.2, knee: 5 }, bokeh: { focus: CAM.dist, range: CAM.dist }, film: qs.has('film') });
+  post = makePost(THREE, TSL, renderer, scene, camera, U, { bloom: { strength: 0.45, radius: 0.55, threshold: 1.2, dirt: 0.6 }, grade: { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: 0.03 }, film: qs.has('film') });
   addNear();
 }
 
@@ -412,11 +412,11 @@ let folkAt = 0;
 const play = () => tv?.play(visible && !reduced() && slow.state !== 'sleep');
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
 function draw() { cull(); folkOut.update(); if (rooms) { rooms.upload(renderer); rooms.update(); } lens(); post.render(); }
-// The disc follows the WebGL toy's lens: 4 times a real one, at f/2.
-const LENS = { bokeh: { radius: 0 } };
+// The WebGL toy's lens: 4 times a real one, at f/2.
+const LENS = { bokeh: { focus: CAM.dist, aperture: 0 } };
 function lens() {
   const f = Math.min(36 * CAM.dist / VIEW.span / 1000, 0.25);
-  LENS.bokeh.radius = Math.min(0.045, 4 * f * f / (2 * (CAM.dist - f)) / (0.036 * H / W) / 2);
+  LENS.bokeh.aperture = 4 * f * f / (2 * (CAM.dist - f)) / (0.036 * H / W) / 2;
   post.set(LENS);
 }
 function frame(now) {

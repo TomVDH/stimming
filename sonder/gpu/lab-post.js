@@ -2,7 +2,7 @@
 // Sonder lab: the TSL picture chain beside the WebGL toy's chain.
 // One file runs twice: on the page with three 0.186.1, and in a frame with three 0.170.0.
 // Row 1 compares three's plain bloom, ACES and SMAA.
-// Row 2 compares the toy's whole chain with the lab twins in lab-post-twins.js.
+// Row 2 compares the toy's whole chain with the TSL twins in shared/three-post-tsl.ts.
 // ?grade=0 drops the grade from row 2, on both sides.
 // ?ap= and ?focus= set the lens.
 // Query: ?gl forces WebGL2 on the TSL side, ?size=512.
@@ -117,18 +117,18 @@ if (twin) {
     const backend = /** @type {any} */ (renderer.backend).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     $('capA').textContent = `TSL on ${backend}`;
     const { scene, camera } = build(THREE);
-    const [{ bloom, default: BloomNode }, { smaa }, twins] = await Promise.all([import('three/addons/tsl/display/BloomNode.js'), import('three/addons/tsl/display/SMAANode.js'), import('./lab-post-twins.js')]);
+    const [{ bloom, default: BloomNode }, { smaa }, shared] = await Promise.all([import('three/addons/tsl/display/BloomNode.js'), import('three/addons/tsl/display/SMAANode.js'), import('../../shared/three-post-tsl.js')]);
     const beauty = TSL.pass(scene, camera, { samples: 4 }), color = beauty.getTextureNode(), depth = beauty.getTextureNode('depth');
     const chain = full => {
       let base = color, glow;
       if (full) {
-        const dof = twins.bokehPass(THREE, TSL, color, depth, camera);
+        const dof = shared.bokehPass(THREE, TSL, color, depth, camera);
         dof.set(FOCUS, AP); dof.look(0, 4); dof.setSize(size, size);
         base = TSL.convertToTexture(dof.node);
-        glow = twins.bloomPass(THREE, TSL, BloomNode, base, { ...BLOOM, renderer, dirt: 0.6 });
+        glow = shared.bloomPass(THREE, TSL, BloomNode, base, { ...BLOOM, renderer, dirt: 0.6 });
       } else { glow = bloom(color, BLOOM.strength, BLOOM.radius, BLOOM.threshold); glow.smoothWidth.value = 5; }
       let linear = TSL.vec4(base.rgb.add(glow.rgb), 1);
-      if (full && GRADE) linear = twins.filmGrade(THREE, TSL, linear, LOOK).node;
+      if (full && GRADE) linear = shared.filmGrade(THREE, TSL, linear, LOOK).node;
       const pipe = new THREE.RenderPipeline(renderer, smaa(TSL.renderOutput(linear, THREE.ACESFilmicToneMapping, THREE.SRGBColorSpace)));
       pipe.outputColorTransform = false;
       return pipe;

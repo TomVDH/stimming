@@ -90,6 +90,7 @@ __pycache__/
 /shared/volnoise-tsl.js
 /shared/screenlight-tsl.js
 /shared/bokeh-tsl.js
+/shared/three-post-tsl.js
 /shared/film-gl.js
 /shared/jet.js
 /shared/backend.js
