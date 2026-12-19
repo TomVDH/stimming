@@ -4,7 +4,7 @@
 
 import { REC } from '../shared/megacity/near/layout.js';
 import { ART_N } from '../shared/megacity/near/art.js';
-import { cutFunctions, shaderFor } from '../shared/megacity/near/uses.js';
+import { cutFunctions, shaderFor, UNSEEN as UNUSED } from '../shared/megacity/near/uses.js';
 
 /** @param {string} s @param {[string, string][]} edits @param {string} file */
 function patch(s, edits, file) {
@@ -46,7 +46,8 @@ export const patchRoom = src => patch(src, [
 const USES = /** @type {Record<string, import('../shared/megacity/near/uses.js').RoomUse>} */ ({ street: 'street', homes: 'home' });
 // Painters that a group never shows. The whole shader takes minutes to compile.
 const UNSEEN = /** @type {Record<string, string[]>} */ ({
-  flat: ['rmKitchen', 'rmOfficeKit', 'rmOfficeCeil', 'rmShopFloor', 'rmBehind', 'rmDoor', 'rmHang', 'rmPendant'],
+  flat: ['rmKitchen', 'rmOfficeKit', 'rmOfficeCeil', 'rmShopFloor', 'rmBehind', 'rmDoor', 'rmHang', 'rmPendant', 'rmLampSet'],
+  light: UNUSED.home.filter(name => !name.startsWith('rmLamp')),
 });
 /** Groups with the same key share one shader. @param {string} group */
 export const shaderKey = group => USES[group] || UNSEEN[group] ? group : 'all';

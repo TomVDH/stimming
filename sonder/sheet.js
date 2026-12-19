@@ -10,6 +10,7 @@ import { MAIN, SETS, SET_MAX } from '../shared/megacity/near/sets.js';
 import { layRoom, packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
 import { MAX_LEAVES } from '../shared/megacity/near/props.js';
 import { MAX_PARTS } from '../shared/megacity/near/turned.js';
+import { LAMPS, LAMP_FROM, lampBox } from '../shared/megacity/near/lamps.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { GROUPS } from './sheet-items.js';
@@ -230,7 +231,8 @@ const rec = new Float32Array(REC * 4);
 function setRecord(it, p) {
   if (p.lay) { packRoom(p.lay, rec, 0); R.uRec.value.forEach((v, i) => v.fromArray(rec, i * 4)); return; }
   const { W, D, H } = p, cx = W / 2, z0 = 0.12 - D, deep = D - 0.12, f = it.fix ?? 9, on = it.sill ?? [-1, 0];
-  const lamp = f < 7 ? [cx, H - [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f], -deep * 0.62] : f === 11 ? [cx, 1.42, z0 + 0.3] : f === 12 ? [cx + (cx - 0.12) * 0.3, 1.85, -deep * 0.55]
+  const own = LAMPS[f - LAMP_FROM];
+  const lamp = own ? [cx + own.at[0], own.on === 'ceiling' ? H + own.at[1] : own.on === 'floor' ? own.at[1] : 1.6 + own.at[1], own.on === 'wall' ? z0 + own.at[2] : -deep * 0.62 + own.at[2]] : f < 7 ? [cx, H - [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f], -deep * 0.62] : f === 11 ? [cx, 1.42, z0 + 0.3] : f === 12 ? [cx + (cx - 0.12) * 0.3, 1.85, -deep * 0.55]
     : f === 13 ? [cx, 1.45, -deep * 0.75] : f === 14 ? [cx, 1.05, -deep * 0.8] : f === 15 ? [0.54, 1.06, -D / 2 - 0.6] : f === 17 ? [cx, 1.85, z0 + 0.4] : f === 18 ? [cx, 1.5, z0 + 0.1] : f > 9 ? [cx, H - 0.4, z0 + 0.25] : [cx, H, -deep / 2];
   const who = it.who ?? -1, whoZ = who === 35 ? z0 + 0.4 : who === 33 || who === 34 ? -1.4 : -0.95;
   packRoom({
@@ -296,6 +298,12 @@ function roomPlace(it) {
     p.at.set((1 + (star ? 0.72 : 0.29)) * 1.5, star ? H - 0.45 : it.sill[0] === 1 ? 0.78 : 0.6, -0.2);
     p.r = star ? 0.5 : it.sill[0] === 1 ? 0.62 : 0.42;
     p.el = 5;
+  } else if (LAMPS[(it.fix ?? 0) - LAMP_FROM]) {
+    // The view frames the fixture's own box; a hanging one keeps some ceiling.
+    const l = LAMPS[/** @type {number} */ (it.fix) - LAMP_FROM], [a, b] = lampBox(l), top = Math.min(b[1], 0.02), hang = l.on === 'ceiling', y0 = hang ? H : l.on === 'floor' ? 0 : 1.6;
+    const hi = hang ? top : b[1], lo = l.name.startsWith('Neon') ? -0.26 : a[1], tall = hi - lo, wide = Math.max(b[0], -a[0]) * 2;
+    p.at.set(cx, y0 + (hi + lo) / 2 + (l.on === 'floor' ? 0.04 : 0), l.on === 'wall' ? z0 + 0.06 : -(D - 0.12) * 0.62);
+    p.r = Math.max(0.3, Math.hypot(tall, wide) * 0.56); p.el = hang ? (tall < 0.5 ? -16 : -5) : l.on === 'floor' ? 5 : 3; p.swing = l.on === 'wall' ? 0.7 : 0;
   } else if (it.fix !== undefined) {
     const f = it.fix, drop = [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f];
     if (f < 7) { p.at.set(cx, H - drop * (f < 4 ? 0.62 : f < 6 ? 0.8 : 0.85), -(D - 0.12) * 0.62); p.r = f < 2 ? 0.5 : f < 6 ? 0.6 : 0.4; p.el = -4; p.swing = 0; } else if (f === 7) { p.at.set(cx - (x1 - x0) / 4, H - 0.02, -(D - 0.12) / 2); p.r = 0.32; p.el = -32; } else if (f === 10) { p.at.set(cx, H - 0.6, z0 + 0.2); p.r = 1.75; p.el = -5; p.swing = 0.6; } else if (f === 11) { p.set = [cx, 0, 0, 79]; p.at.set(cx, 1.15, z0 + 0.3); p.r = 1.75; p.el = 4; p.swing = 0.6; } else if (f === 8) { p.at.set(cx, H - 0.5, -(D - 0.12) * 0.35); p.r = 1.35; p.el = -7; } else if (f === 9) { p.at.set(cx, H - 0.06, -(D - 0.12) / 2); p.r = 0.5; p.el = -12; } else if (f === 15) { p.set = [x0, 0, zc, 87]; p.at.set(0.6, 0.95, zc - 0.55); p.r = 0.42; p.el = 10; p.yaw = 0.95; p.swing = 0.5; } else if (f === 14) { p.at.set(cx, 0.62, -(D - 0.12) * 0.8); p.r = 0.72; p.el = 10; p.swing = 0; } else if (f === 12) { p.at.set(cx + (cx - 0.12) * 0.3 + 0.42, 1.08, -(D - 0.12) * 0.55); p.r = 1.3; p.swing = 0; } else if (f < 16 && f > 12) { p.at.set(cx, 0.8, -(D - 0.12) * (f === 13 ? 0.75 : f === 14 ? 0.8 : 0.45)); p.r = 1.05; p.swing = 0; } else if (f === 16) { p.at.set(cx, H - 0.4, z0); p.r = 0.95; p.el = -3; } else { p.at.set(cx, f === 18 ? 1.45 : 1.3, z0 + 0.2); p.r = f === 18 ? 0.55 : 1.15; p.el = f === 18 ? 0 : -2; }

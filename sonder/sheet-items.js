@@ -32,6 +32,7 @@
 
 import { PICTURES, FRAMES } from '../shared/megacity/near/art.js';
 import { KINDS, turned } from '../shared/megacity/near/turned.js';
+import { LAMPS, LAMP_FROM } from '../shared/megacity/near/lamps.js';
 import { HOBBIES } from '../shared/megacity/near/hobby.js';
 import { SHOPS } from '../shared/megacity/near/shop.js';
 import { BALCONY } from '../shared/megacity/near/balcony.js';
@@ -138,7 +139,7 @@ export const GROUPS = [
   ]), { id: 'disco', name: 'Disco ball', how: BOX, disco: true }] },
   { key: 'flat', name: 'Pieces by the back wall', items: sets(TRACED, [...HOBBY, RACK].map((row, i) => [row, HOBBIES[i].name, { at: 'rear', ...(row === RACK ? { fix: 17, note: 'Comes with the grow light' } : {}) }])) },
   { key: 'light', name: 'Light fixtures', items: ['Globe pendant', 'Drum pendant', 'Cluster of three', 'Chandelier', 'Cone pendant', 'Paper lantern', 'Bare bulb', 'Downlights', 'Track spots', 'Flush ceiling light', 'Cove strip', 'Under-cabinet strip', 'Arc lamp', 'Tripod lamp', 'Table lamp', 'Desk lamp', 'Fairy lights', 'Grow light', 'Neon ring']
-    .map((name, fix) => ({ id: `light ${fix}`, name, how: 'True 3D shape', fix })) },
+    .map((name, fix) => ({ id: `light ${fix}`, name, how: 'True 3D shape', fix })).concat(LAMPS.map((l, i) => ({ id: `light ${LAMP_FROM + i}`, name: l.name, how: 'True 3D shape', fix: LAMP_FROM + i }))) },
   { key: 'art', name: 'Frames, walls and doorways', items: [
     ...FRAMES.map((name, i) => ({ id: `frame ${i}`, name: `Frame: ${name.toLowerCase()}`, how: RELIEF, art: [0.895, [5, 19, 18, 24, 26, 23, 4, 27, 25, 0][i], 0.9, 0.95, (i + 0.5) / 10] })),
     ...[[0.1, 'Three in a row'], [0.3, 'Grid of six'], [0.4, 'Large canvas'], [0.5, 'Tall picture'], [0.6, 'Wide picture'], [0.7, 'Single picture'], [0.95, 'Round mirror']].map(([a, name], i) => ({ id: `hang ${i}`, name: String(name), how: RELIEF, art: [Number(a), [16, 20, 6, 14, 13, 18, 0][i], 0.9, 0.95, [0.1, 0.4, 0.75, 0.05, 0.45, 0.25, 0][i]], note: 'Way to hang' })),
