@@ -94,6 +94,10 @@ __pycache__/
 /shared/screenlight-tsl.js
 /shared/bokeh-tsl.js
 /shared/film-gl.js
+/shared/lens.js
+/shared/stock.js
+/shared/filmcam-gl.js
+/shared/filmcam-tsl.js
 /shared/jet.js
 /shared/backend.js
 /shared/figures.js

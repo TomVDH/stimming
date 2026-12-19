@@ -101,7 +101,7 @@ These are display labels, not approved file renames. If names still cause mistak
 
 Tom, 2026-12-19. Plan and state: `docs/plans/fx-front.md`. An effect gets its front in its family's step; until then `DEV_ROWS` holds its rows.
 
-- Every shared effect exports one `<NAME>_FX` object, typed `FxSpec` (`shared/fx-spec.ts`): `id`, `group`, `defaults`, `rows`, and `backends` for a pair.
+- Every shared effect exports one `<NAME>_FX` object, typed `FxSpec` (`shared/fx-spec.ts`): `id`, `group`, `defaults`, `rows`, and `backends` for a pair. `sections` puts the rows under headings, `names` turns a knob into a choice, `neutral` says where a knob leaves the picture alone.
 - A default number is written once, in `defaults`. A row reads it from there.
 - A WebGL2 and WebGPU pair is one effect with two backends. The front sits in one renderer-free file; both backends read it and take the same keys.
 - The inside of a module is free: GLSL text, a pass or a factory.
@@ -114,6 +114,11 @@ Tom, 2026-12-19. Plan and state: `docs/plans/fx-front.md`. An effect gets its fr
 - A card shows only what a toy can use. A look that lives only in `fxlab/` moves into the module or leaves the card.
 - Every card has module knobs apart from lab knobs, Compare on the picture, and a Toys tab with data.
 - A card opens on the dockyard. An effect that cannot be judged there keeps its own scene.
+- Labels are technical. Tom, 2026-12-19: "THE LABELS IN ALL FX CARD PARTS WILL BE GOOD STANDARd, TECHNICAL AND NOT BE ANYTHING OTHER THAN THAT". Use the trade's own term: Lateral colour, not Colour fringe.
+- Every card moves to the Dev sheet's style, one at a time. Tom, 2026-12-19: "also let's cean up the fx dcards knos -- follow the new dev menu style -- let's bring that standard in card per card as we continue". The card field is `sheet`; Film is the pattern.
+- Every settings group has a Reset that sets it to neutral: the group then changes nothing. Tom, 2026-12-19: "allow all settings groups to be reset to a neutral default here -- this is a new standard going forward". A click on one knob's name does the same for that knob. A tick marks the module's default.
+- A pick that brings its own settings shows them in one marked block under it. Tom, 2026-12-19: "when selecting modes and subcontrosl become available just for that mode -- highlight those controsl throughout the fx bench -- we'll take it one by one of ocurse".
+- A control that a number cannot explain gets a figure: full width, stacked, drawn from the module's own maths (Tom, 2026-12-19: "small glyphs or graphs or diagrams for all controls here that need it and that can meaningfully, non-sloppily represesnt controls").
 - `tests/fx-standard.test.mjs` holds these rules. Its exceptions list only gets shorter.
 
 ## Per-toy values and Dev rows

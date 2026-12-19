@@ -8,6 +8,7 @@
 <title>FX lab</title>
 <link rel="stylesheet" href="../shared/fonts/fonts.css">
 <link rel="stylesheet" href="../accesslab/desk.css">
+<link rel="stylesheet" href="../shared/signal.css">
 <style>
 /* FX lab: shared/environment.js runs every shared shader on one scene, each on a switch. A second mode checks a toy's copy against a module. */
 /* Palette and type come from the toy desk's desk.css. */
@@ -64,8 +65,77 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 .ctl .note .acc { color: var(--acc); }
 .ctl > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .ctl .row { margin: 6px 0; }
+/* A module's sections: a heading that opens, then its button rows and knobs. */
+.card details.part { border-top: 1px solid var(--line); }
+.card details.part > summary { padding: 11px 0 9px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg); cursor: pointer; }
+.card details.part > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.card details.part[open] { padding-bottom: 8px; }
+.card details.part > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 2px 0; }
+.card details.part > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+/* The picked mode's own settings: one tinted block, lit for a moment when the mode changes. */
+.mode { margin: 6px 0 8px; padding: 2px 10px 6px; background: color-mix(in oklch, var(--acc) 9%, transparent); border-top: 2px solid var(--acc); }
+.mode > h3 { margin: 8px 0 4px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--acc); }
+.mode > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 2px 0; }
+.mode > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.mode.fresh { animation: modeIn 0.9s steps(6, end); }
+@keyframes modeIn { from { background: color-mix(in oklch, var(--acc) 42%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .mode.fresh { animation: none; } }
+/* A section's figures: one to a row, the panel's full width, name and reading over the drawing. */
+.figs { display: grid; gap: 8px; margin: 4px 0 12px; }
+.figs figure { margin: 0; }
+.figs svg { display: block; width: 100%; height: auto; background: var(--well); --cr: oklch(0.7 0.17 25); --cg: oklch(0.8 0.15 150); --cb: oklch(0.7 0.13 255); }
+.figs figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 4px; font: 400 12px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.figs figcaption b { color: var(--fg); font: 500 11.5px/1.2 var(--slab); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.figs text { font: 500 11px/1 var(--slab); letter-spacing: 0; text-transform: none; fill: var(--muted); }
+.figs text.on { fill: var(--fg); }
+.figs :is(.line, .thin, .grid, .axis, .glass, .now-line) { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.figs .slim { stroke-width: 1; }
+.figs .thin { stroke: var(--muted); stroke-width: 1; opacity: 0.7; }
+.figs .grid { stroke: var(--line); stroke-width: 1; }
+.figs .axis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 3; }
+.figs .glass { fill: oklch(0.85 0.05 230 / 0.18); stroke-width: 1; }
+.figs .ray { fill: none; stroke: var(--acc); stroke-opacity: 0.6; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.figs .ghost { stroke-opacity: 0.7; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.figs .now-line { stroke: var(--acc); }
+.figs .now { fill: var(--acc); stroke: var(--well); stroke-width: 1.5; }
+.figs .pick { fill: var(--acc); fill-opacity: 0.22; stroke: var(--acc); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.figs .bar { fill: var(--fg); fill-opacity: 0.75; }
+.figs .c0 { stroke: var(--cr); } .figs .c1 { stroke: var(--cg); } .figs .c2 { stroke: var(--cb); }
 .ctl .note { margin: 2px 0 6px; font-size: 12px; }
 .ctl .read { margin: 4px 0 6px; }
+/* ---------- a sheet card: the shell's Dev sheet (shared/signal.css), in the aside ---------- */
+.bench:has(#pBench.sg-ui) { grid-template-columns: minmax(0, 1fr) 392px; }
+.bench:has(#pBench.sg-ui) > aside { padding: 0 16px 24px; scrollbar-width: thin; }
+#pBench.sg-ui { position: static; overflow: visible; border-radius: 0; --pad: 0px; --acc-ink: var(--acc); --acc-img: linear-gradient(var(--acc), var(--acc)); --acc-fill: var(--acc); --acc-on: var(--ink); }
+#pBench.sg-ui [hidden] { display: none !important; }
+#pBench .sg-dev > .pin { position: sticky; top: 0; z-index: 3; margin: 0 -16px 4px; padding: 8px 16px 10px; background: var(--bg); box-shadow: inset 0 -1px 0 oklch(0.95 0.008 275 / 0.12); }
+#pBench .sg-dev .pin .sg-seg { margin-left: -10px; }
+#pBench .sg-dev .read { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px 10px; margin: 4px 0 0; font: 500 12px/1.2 var(--slab); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; color: var(--fg); }
+#pBench .sg-dev .read span { display: grid; gap: 2px; color: inherit; }
+#pBench .sg-dev .read small { font: 400 11px/1.2 var(--sans); color: var(--muted); }
+#pBench .sg-dev .read small::first-letter { text-transform: uppercase; }
+#pBench .sg-dev .sg-dev-row { grid-template-columns: 124px minmax(0, 1fr) 7ch; }
+#pBench .sg-dev .sg-dev-v { font-size: 11.5px; letter-spacing: 0; white-space: nowrap; }
+#pBench .sg-dev .moved > .sg-dev-v, #pBench .sg-dev .moved > .sg-dev-lb { color: var(--acc-ink); opacity: 1; }
+#pBench .sg-dev .moved > .sg-dev-lb { cursor: pointer; }
+/* The caret's shape, which signal.css gives to a bar or a sheet only. */
+#pBench .sg-dev .sg-caret { box-sizing: border-box; width: 7px; height: 7px; border: 0; border-top: 1.5px solid currentColor; border-left: 1.5px solid currentColor; }
+/* The name of a stepper is the list itself. */
+#pBench .sg-dev select { width: auto; height: 26px; padding: 0 4px; border: 0; border-radius: 0; background: none; appearance: none; color: var(--fg); font: 600 11px/26px var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; text-align: center; text-align-last: center; cursor: pointer; }
+#pBench .sg-dev select:is(:hover, :focus-visible) { color: var(--acc-ink); }
+#pBench .sg-dev select:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--acc-ink); }
+#pBench .sg-dev :is(option, optgroup) { background: var(--bg); color: var(--fg); }
+#pBench .sg-dev .sg-step { width: 100%; justify-content: space-between; }
+#pBench .sg-dev .sg-step select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+#pBench .sg-dev .pair { width: 100%; }
+/* The marks stand under their own line, inside the row. */
+#pBench .sg-dev .ticks { grid-column: 2; height: 6px; margin: -7px 4px 1px; }
+#pBench .sg-dev .ticks i { height: 6px; top: 0; width: 2px; margin-left: -1px; border-radius: 0; }
+#pBench .sg-dev .mode { margin: 4px -16px 8px; padding: 2px 16px 6px; }
+#pBench .sg-dev .mode > h3 { font: 700 11px/1 var(--sans); letter-spacing: var(--track-label); margin: 10px 0 6px; }
+#pBench .group-reset { display: flex; justify-content: flex-end; margin: 4px 0 10px; }
+#pBench .group-reset .sg-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+@media (max-width: 760px) { .bench:has(#pBench.sg-ui) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 42vh auto; } #pBench .sg-dev > .pin { position: static; } #pBench .sg-dev .sg-dev-row { min-height: 40px; } #pBench .sg-dev .sg-dev-row input[type="range"] { height: 40px; } #pBench .sg-dev .ticks { margin-top: -12px; } }
 .tip { position: fixed; z-index: 60; max-width: 280px; padding: 7px 9px; background: var(--well); color: var(--fg); border: 1px solid var(--line); font: 400 12px/1.4 var(--sans); pointer-events: none; }
 .tip[hidden] { display: none; }
 #pBench .row > span[title], #pBench .row > span[data-tip], #pBench h3[title], #pBench h3[data-tip], #pBench .lab[title], #pBench .lab[data-tip] { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; cursor: help; }
@@ -1278,6 +1348,11 @@ function benchList() {
 function benchPanel() {
   bar();
   panel = null;
+  // A sheet card's Tune tab wears the shell's Dev sheet.
+  const sheet = tab === 'tune' && !!BENCH[benchId]?.sheet;
+  $('pBench').classList.toggle('sg-ui', sheet);
+  $('pBench').toggleAttribute('data-v5', sheet);
+  $('benchCard').className = sheet ? 'sg-dev' : 'ctl';
   closeRows();
   if (tab !== 'tune' || benchId === 'plain') { $('benchCard').replaceChildren(tab === 'tune' ? plainCard() : benchList()); return; }
   const card = BENCH[benchId], ctx = benchCtx(benchId);

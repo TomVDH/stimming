@@ -113,6 +113,13 @@ Each step has its own bean under `stimming-vmj5` and ends with Tom's look. Steps
 
 **Who:** Opus does steps 1 to 3, every shader change and every review. Sonnet sessions do the plain moves in 4 to 7: rows into fronts, card files onto the frame, TypeScript moves, docs. One writer per file.
 
+## Added by Tom while step 3 ran (2026-12-19)
+
+- Film takes in a lens, real stocks and a digital sensor (bean `stimming-mdz9`). The first Film card's stocks gave way to data-sheet ones.
+- Every card: technical labels, the Dev sheet's style, a Reset per group, marked mode settings, figures. The rules and his words: `docs/standards/shared-fx.md`, FX lab cards. Labels are done on every card; the rest goes card by card.
+- A professional test scene gets a Q and A first (`stimming-nbht`). The Film card's test chart is its first part.
+- Open question: one Lens card that takes in the Flare module, with Film kept for the medium.
+
 ## Critical files
 
 - Shared: `shared/fx-spec.ts`, `shared/fxrows.ts` (new), `shared/devrows.js`, `shared/fx-presets.js`, `shared/film-dev.js`, then each effect's own file

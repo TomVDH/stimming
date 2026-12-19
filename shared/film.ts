@@ -3,10 +3,13 @@
 // film-tsl.ts draws it on WebGPURenderer. film-gl.ts draws it on raw WebGL2.
 // Star Chart's Cinema is the source: 30 fps, blend 0.15, shutter 0.55.
 //
-// The knobs stand in three groups:
+// The knobs stand in four groups:
 //   look     the frame rate, the frame blend and the shutter (FilmLook)
-//   finish   Star Chart's grain, colour split, halation, lens dirt and roll-off (FinishMul)
-//   medium   the stock or the sensor, and the gate it runs through (FilmMedium); all off at stock 0
+//   finish   Star Chart's grain, colour split, halation, lens dirt and warm white (FinishMul)
+//   lens     real glass: lens.ts holds the maths (FilmLens)
+//   medium   the body, film or digital, and all that is inside it (FilmMedium): stock.ts
+// Lens and medium are off by default. They draw in one more stage, filmcam-gl.ts or
+// filmcam-tsl.ts, which loads only when filmRig() says a knob needs it.
 //
 // Use:
 //   const look = filmLook({ shutter: 0.4 });
@@ -63,106 +66,144 @@ export function finishMul(o: Partial<FinishMul> = {}): FinishMul {
   return { grain: v(o.grain), split: v(o.split), hal: v(o.hal), dirt: v(o.dirt), roll: v(o.roll) };
 }
 
-/** What a stock or a sensor does to the picture. */
-export type FilmTraits = {
-  /** Colour and contrast, each 1 as shot, and the cast. */
-  sat: number; con: number; cast: readonly [number, number, number];
-  /** Each scales the knob of its name; 0 turns it off. */
-  grain: number; hal: number; noise: number; smear: number;
-  /** Scales the light level that halation starts at: lower gives wider rims. */
-  knee: number;
-  /** 1 keeps the grain to the mid-tones. */
-  mid: number;
-  /** 1 for film, which runs through a gate: it keeps weave and flicker. */
-  gate: number;
-  /** 1 for a sensor that reads row after row: it keeps the rolling shutter. */
-  scan: number;
-  /** Faint row banding, as a share of the noise. */
-  band: number;
+/** The lens, its aperture and the dirt on it. At FILM_LENS it changes nothing. */
+export type FilmLens = {
+  /** A place in LENS_NAMES; 0 is none. */
+  lens: number;
+  /** How strongly the lens shows its own faults: 1 is as traced. */
+  lensK: number;
+  /** Stops the aperture is closed. */
+  stop: number;
+  /** 0 bare glass, 1 a single coat, 2 many coats. */
+  coat: number;
+  /** Blades of the aperture; under 3 is the lens's own. */
+  blades: number;
+  /** Straight lines bow out above 0 and in below it. */
+  bend: number;
+  /** Each adds to the lens's own, 0 to 1. */
+  vig: number; swirl: number; ghost: number; star: number; streak: number; mist: number;
+  /** What draws the spikes: a place in SPIKE_NAMES. Then their length, turn in degrees and dispersion. */
+  spikes: number; spikeLen: number; spikeTurn: number; spikeCa: number;
+  /** Degrees between the two cloths of a woven mesh. */
+  spikeTwist: number;
+  /** Dirt that every light in the frame lights. */
+  smudge: number;
 };
-const film = (o: Partial<FilmTraits>): FilmTraits => ({ sat: 1, con: 1, cast: [1, 1, 1], grain: 1, hal: 1, knee: 1, noise: 0, smear: 0, mid: 1, gate: 1, scan: 0, band: 0, ...o });
-const sensor = (o: Partial<FilmTraits>): FilmTraits => film({ grain: 0, hal: 0, noise: 1, mid: 0, gate: 0, ...o });
+export const FILM_LENS: Readonly<FilmLens> = { lens: 0, lensK: 1, stop: 0, coat: 1, blades: 0, bend: 0, vig: 0, swirl: 0, ghost: 0, star: 0, streak: 0, mist: 0, spikes: 0, spikeLen: 1, spikeTurn: 0, spikeCa: 0.35, spikeTwist: 1.2, smudge: 0 };
+/** The lenses, as lens.ts lists them from 1. */
+export const LENS_NAMES = ['None', 'Biotar', 'Petzval', 'Triplet', 'Planar', 'Anamorphic', 'Fisheye'] as const;
+/** What gives a highlight its spikes; the first one takes the aperture's blades. */
+export const SPIKE_NAMES = ['Aperture', 'Cross-screen 4', 'Cross-screen 6', 'Cross-screen 8', 'Mirror spider', 'Hexagonal mirror', 'Woven mesh'] as const;
+export const FILM_LENS_RANGE: Readonly<Record<keyof FilmLens, readonly [number, number]>> = {
+  lens: [0, LENS_NAMES.length - 1], lensK: [0, 3], stop: [0, 7], coat: [0, 2], blades: [0, 12], bend: [-1, 1],
+  vig: [0, 1], swirl: [0, 1], ghost: [0, 1], star: [0, 1], streak: [0, 1], mist: [0, 1], smudge: [0, 1],
+  spikes: [0, SPIKE_NAMES.length - 1], spikeLen: [0.2, 3], spikeTurn: [-90, 90], spikeCa: [0, 1], spikeTwist: [0, 8],
+};
+/** Fills the missing values from FILM_LENS and clamps each to its range. */
+export function filmLens(o: Partial<FilmLens> = {}): FilmLens {
+  const out = { ...FILM_LENS };
+  for (const k of Object.keys(out) as (keyof FilmLens)[]) if (Number.isFinite(o[k])) out[k] = clamp(o[k] as number, FILM_LENS_RANGE[k]);
+  for (const k of ['lens', 'coat', 'blades', 'spikes'] as const) out[k] = Math.round(out[k]);
+  return out;
+}
+/** True when a lens knob changes the picture: only then do the lens files load. */
+export const filmLensOn = (v: FilmLens) => v.lens > 0 && v.lensK > 0 || v.bend !== 0 || v.vig > 0 || v.swirl > 0 || v.ghost > 0 || v.star > 0 || v.streak > 0 || v.mist > 0 || v.smudge > 0;
 
-/** The stocks and sensors. The stock knob holds a place in this list. */
-export const FILM_STOCKS: readonly { name: string; hint: string; traits: FilmTraits }[] = [
-  { name: 'None', hint: 'The toy\u2019s own colour.', traits: film({ mid: 0 }) },
-  { name: 'Negative', hint: 'Cinema\u2019s usual colour film: soft contrast, gentle colour.', traits: film({ sat: 0.95, con: 0.92 }) },
-  { name: 'Slide', hint: 'Film for slides: strong colour and contrast, fine grain.', traits: film({ sat: 1.3, con: 1.18, grain: 0.6, hal: 0.6 }) },
-  { name: 'Black and white', hint: 'No colour, strong grain.', traits: film({ sat: 0, con: 1.12, grain: 1.35, hal: 0.4 }) },
-  { name: 'Night', hint: 'Film for lamplight: a cool cast and wide red rims round lights.', traits: film({ grain: 1.2, hal: 2, knee: 0.3, cast: [0.93, 1, 1.1] }) },
-  { name: 'CMOS', hint: 'Most cameras and phones. The rows read one after another, so fast moves lean.', traits: sensor({ scan: 1, band: 1 }) },
-  { name: 'Global shutter', hint: 'A sensor that reads every row at once: no lean, a little more noise.', traits: sensor({ noise: 1.25 }) },
-  { name: 'CCD', hint: 'Older video: rich colour, and a bright light leaves a streak down the frame.', traits: sensor({ sat: 1.12, noise: 0.8, smear: 1 }) },
-];
-
-/** The stock or sensor, and how the frame runs through the camera. */
+/** The body behind the lens, and what is in it. At FILM_MEDIUM it changes nothing. */
 export type FilmMedium = {
-  /** A place in FILM_STOCKS; 0 is none. */
-  stock: number;
-  /** Grain size in CSS pixels; above 1 the grain clumps. */
+  /** 0 the toy's own picture, 1 film, 2 digital: a place in BODY_NAMES. */
+  body: number;
+  /** Film: a place in STOCK_NAMES, one in GAUGE_NAMES, and the stops the film is pushed. */
+  stock: number; gauge: number; push: number;
+  /** Film: 0 a scan of the negative, 1 a cinema print of it. */
+  print: number;
+  /** Film: multiplies the grain's real size. */
   grainSize: number;
-  /** Sensor noise and a CCD's streak, 0 to 1. */
-  noise: number; smear: number;
-  /** Time to read the sensor from top to bottom, in ms. */
-  rollShutter: number;
-  /** How far the frame drifts in the gate, in CSS pixels. */
-  weave: number;
-  /** How far each frame's light strays, as a share. */
-  flicker: number;
-  /** How long bright light lingers, in s. */
+  /** Any body: how wide and how readily the halation spreads, 0 to 1. */
+  halo: number;
+  /** Film: how far the frame drifts in the gate, in CSS pixels; how far its light strays. */
+  weave: number; flicker: number;
+  /** Film: dust, hairs and scratches; and the dyes' age. Both 0 to 1. */
+  dust: number; fade: number;
+  /** Digital: a place in SENSOR_NAMES, and the stops of ISO over 100. */
+  sensor: number; iso: number;
+  /** Digital: multiplies the sensor's measured noise; and the share of it that is colour. */
+  noise: number; chroma: number;
+  /** Digital: stuck pixels, in-camera processing and compression, 0 to 1. */
+  hot: number; process: number; codec: number;
+  /** Digital: time to read the sensor from top to bottom, in ms; and a CCD's streak. */
+  rollShutter: number; smear: number;
+  /** Any body: how long bright light lingers, in s. */
   bulb: number;
-  /** 1 lets a shorter shutter darken the frame. */
+  /** Any body: 1 lets a shorter shutter darken the frame. */
   expose: number;
+  /** Any body: exposure in stops, colour temperature from cool to warm, and the roll-off. */
+  ev: number; temp: number; soft: number;
 };
 
-/** Stock 0 turns off noise, smear and the rolling shutter; the rest start at 0. */
-export const FILM_MEDIUM: Readonly<FilmMedium> = { stock: 0, grainSize: 1, noise: 0.15, smear: 0.4, rollShutter: 8, weave: 0, flicker: 0, bulb: 0, expose: 0 };
+export const FILM_MEDIUM: Readonly<FilmMedium> = {
+  body: 0, stock: 2, gauge: 2, push: 0, print: 0, grainSize: 1, halo: 0, weave: 0, flicker: 0, dust: 0, fade: 0,
+  sensor: 0, iso: 4, noise: 1, chroma: 0.5, hot: 0, process: 0, codec: 0, rollShutter: 8, smear: 0.4,
+  bulb: 0, expose: 0, ev: 0, temp: 0, soft: 0,
+};
+
+export const BODY_NAMES = ['None', 'Film', 'Digital'] as const;
+/** The stocks, as stock.ts lists them: cinema film, then photo film from PHOTO_FROM on. */
+export const STOCK_NAMES = ['50D', '250D', '500T', 'Double-X', 'Portra 400', 'Ektar 100', 'Kodachrome 64', 'Velvia 50', 'Provia 100F', 'Tri-X 400', '800T'] as const;
+export const PHOTO_FROM = 4;
+export const GAUGE_NAMES = ['Super 8', 'Super 16', 'Super 35', '135', '65 mm', 'IMAX'] as const;
+export const SENSOR_NAMES = ['Full frame', 'Low light', 'Phone', 'Global shutter', 'CCD'] as const;
 
 /** The range of each value, low then high. */
 export const FILM_MEDIUM_RANGE: Readonly<Record<keyof FilmMedium, readonly [number, number]>> = {
-  stock: [0, FILM_STOCKS.length - 1],
-  grainSize: [1, 4],
-  noise: [0, 1],
-  smear: [0, 1],
-  rollShutter: [0, 40],
-  weave: [0, 4],
-  flicker: [0, 0.3],
-  bulb: [0, 4],
-  expose: [0, 1],
+  body: [0, 2], stock: [0, STOCK_NAMES.length - 1], gauge: [0, GAUGE_NAMES.length - 1], push: [-1, 3], print: [0, 1],
+  grainSize: [0.5, 4], halo: [0, 1], weave: [0, 4], flicker: [0, 0.3], dust: [0, 1], fade: [0, 1],
+  sensor: [0, SENSOR_NAMES.length - 1], iso: [0, 12], noise: [0, 4], chroma: [0, 1], hot: [0, 1], process: [0, 1], codec: [0, 1],
+  rollShutter: [0, 40], smear: [0, 1], bulb: [0, 4], expose: [0, 1], ev: [-3, 3], temp: [-1, 1], soft: [0, 1],
 };
 
 /** Fills the missing values from FILM_MEDIUM and clamps each to its range. */
 export function filmMedium(o: Partial<FilmMedium> = {}): FilmMedium {
   const out = { ...FILM_MEDIUM };
   for (const k of Object.keys(out) as (keyof FilmMedium)[]) if (Number.isFinite(o[k])) out[k] = clamp(o[k] as number, FILM_MEDIUM_RANGE[k]);
-  out.stock = Math.round(out.stock);
-  out.expose = Math.round(out.expose);
+  for (const k of ['body', 'stock', 'gauge', 'sensor', 'expose'] as const) out[k] = Math.round(out[k]);
   return out;
 }
 
-/** The traits of a stock by its place; none when the place is unknown. */
-export const filmTraits = (stock: number): FilmTraits => (FILM_STOCKS[stock] ?? FILM_STOCKS[0]).traits;
+/** True when the lens or the body changes the picture: only then does their stage load. */
+export const filmRig = (m: FilmMedium, l: FilmLens) => m.body > 0 || m.halo > 0 || m.soft > 0 || m.ev !== 0 || m.temp !== 0 || m.expose > 0 || filmLensOn(l);
 
-/** What both shaders take from the medium. At FILM_MEDIUM each number changes nothing. */
+// The knobs that only one body uses.
+const IN_FILM = new Set(['stock', 'gauge', 'push', 'print', 'grainSize', 'weave', 'flicker', 'dust', 'fade']);
+const IN_DIGITAL = new Set(['sensor', 'iso', 'noise', 'chroma', 'hot', 'process', 'codec', 'rollShutter', 'smear']);
+/** True for a knob that does nothing at these values, so a panel can hide it. */
+export function filmIdle(k: string, v: Record<string, number>): boolean {
+  if (IN_FILM.has(k)) return v.body !== 1 || (k === 'print' && STOCK_SLIDE.has(v.stock));
+  if (IN_DIGITAL.has(k)) return v.body !== 2 || (k === 'rollShutter' && !SENSOR_ROWS.has(v.sensor)) || (k === 'smear' && v.sensor !== 4);
+  if (k === 'grain' || k === 'hal' || k === 'halo') return v.body === 2;
+  if (k === 'lensK') return !(v.lens > 0);
+  // With no lens, aperture, coating and blades shape only the light in the glass.
+  if (k === 'coat') return !(v.lens > 0 || v.ghost > 0);
+  if (k === 'stop' || k === 'blades') return !(v.lens > 0 || v.ghost > 0 || v.star > 0 && !v.spikes);
+  // A closed aperture draws spikes of its own.
+  if (k.startsWith('spike')) return !(v.star > 0 || v.lens > 0 && v.stop > 0) || k === 'spikeTwist' && v.spikes !== 6;
+  return false;
+}
+/** Slides have no negative to print. */
+export const STOCK_SLIDE: ReadonlySet<number> = new Set([6, 7, 8]);
+/** The sensors that read row after row. */
+export const SENSOR_ROWS: ReadonlySet<number> = new Set([0, 1, 2]);
+
+/** What the shutter's shader takes from the medium. At FILM_MEDIUM each number is 0. */
 export type FilmShot = {
-  /** 1 when a stock colours the frame. */
-  on: number;
-  sat: number; con: number; cast: readonly [number, number, number];
-  /** Scales on the finish's grain and halation. */
-  grain: number; hal: number; knee: number; mid: number; size: number;
-  noise: number; band: number; smear: number;
   /** The rolling shutter, in seconds and in frames. */
   rollS: number; roll: number;
-  /** The share of a light that Bulb keeps each frame: 5 % is left after its time. */
+  /** The share of a light that Light trails keeps each frame: 5 % is left after its time. */
   keep: number;
 };
 export function filmShot(m: FilmMedium, look: FilmLook): FilmShot {
-  const t = filmTraits(m.stock), rollS = t.scan * m.rollShutter / 1000;
-  return {
-    on: m.stock > 0 ? 1 : 0, sat: t.sat, con: t.con, cast: t.cast, grain: t.grain, hal: t.hal, knee: t.knee, mid: t.mid, size: m.grainSize,
-    noise: t.noise * m.noise, band: t.band * m.noise, smear: t.smear * m.smear,
-    rollS, roll: rollS * look.fps, keep: m.bulb > 0 ? 0.05 ** (1 / (m.bulb * look.fps)) : 0,
-  };
+  const rollS = m.body === 2 && SENSOR_ROWS.has(m.sensor) ? m.rollShutter / 1000 : 0;
+  return { rollS, roll: rollS * look.fps, keep: m.bulb > 0 ? 0.05 ** (1 / (m.bulb * look.fps)) : 0 };
 }
 
 // A draw from -1 to 1 for one film frame.
@@ -176,8 +217,8 @@ const drift = (n: number, salt: number, hold: number) => { let s = 0; for (let i
  * still holds the frame, for reduced motion.
  */
 export function filmGate(now: number, m: FilmMedium, look: FilmLook, still = false): { x: number; y: number; gain: number } {
-  const light = m.expose ? Math.max(1 / 16, look.shutter / 0.5) : 1;
-  if (still || !filmTraits(m.stock).gate || (m.weave <= 0 && m.flicker <= 0)) return { x: 0, y: 0, gain: light };
+  const light = 2 ** m.ev * (m.expose ? Math.max(1 / 16, look.shutter / 0.5) : 1);
+  if (still || m.body !== 1 || (m.weave <= 0 && m.flicker <= 0)) return { x: 0, y: 0, gain: light };
   const n = Math.floor(now * look.fps / 1000);
   return {
     x: drift(n, 1, 0.55) * m.weave,
@@ -210,33 +251,78 @@ export const FILM_RANGE: Readonly<Record<keyof FilmLook, readonly [number, numbe
 
 function clamp(x: number, [lo, hi]: readonly [number, number]) { return Math.min(hi, Math.max(lo, x)); }
 
-const D = { ...FILM, ...finishMul(), ...FILM_MEDIUM };
+const D = { ...FILM_LENS, ...FILM, ...finishMul(), ...FILM_MEDIUM };
 const see = (k: keyof FilmLook) => [FILM_RANGE[k][0], FILM_RANGE[k][1]] as const;
 const med = (k: keyof FilmMedium) => [FILM_MEDIUM_RANGE[k][0], FILM_MEDIUM_RANGE[k][1]] as const;
-/** Film's front: both backends take these keys. */
+const len = (k: keyof FilmLens) => [FILM_LENS_RANGE[k][0], FILM_LENS_RANGE[k][1]] as const;
+/** Film's front: both backends take these keys. The rows follow the light: lens, shutter, film, then tone. */
 export const FILM_FX = {
   id: 'film',
   group: 'Film',
   defaults: D,
+  neutral: { shutter: 0, blend: 0, split: 0, grain: 0, hal: 0, dirt: 0, roll: 0 },
   rows: [
-    ['fps', 'Frame rate', ...see('fps'), 1, D.fps, 'Frames a second the toy draws.'],
-    ['blend', 'Frame blend', ...see('blend'), 0.01, D.blend, 'Share of the last frame kept in the new one.'],
-    ['shutter', 'Motion blur', ...see('shutter'), 0.005, D.shutter, 'How long the shutter stays open in each frame. 0.5 is 180\u00b0, film\u2019s usual.'],
-    ['expose', 'Exposure', ...med('expose'), 1, D.expose, '1 lets a shorter shutter darken the frame, as on a real camera.'],
-    ['bulb', 'Light trails', ...med('bulb'), 0.1, D.bulb, 'Seconds a bright light lingers, as in a long exposure.'],
-    ['grain', 'Grain', ...FINISH_RANGE, 0.01, D.grain, 'Film grain. 1 is Star Chart\u2019s.'],
-    ['split', 'Colour split', ...FINISH_RANGE, 0.01, D.split, 'Red and blue part toward the frame\u2019s edge.'],
-    ['hal', 'Halation', ...FINISH_RANGE, 0.01, D.hal, 'Red glow round bright light.'],
-    ['dirt', 'Lens dirt', ...FINISH_RANGE, 0.01, D.dirt, 'Smudges that catch the light. Needs a light from the toy.'],
-    ['roll', 'Roll-off', ...FINISH_RANGE, 0.01, D.roll, 'Highlights fade to a warm white.'],
-    ['stock', 'Stock', ...med('stock'), 1, D.stock, FILM_STOCKS.map((s, i) => `${i} ${s.name}`).join(', ') + '.'],
-    ['grainSize', 'Grain size', ...med('grainSize'), 0.1, D.grainSize, 'In pixels. Small film gates give big grain.'],
-    ['weave', 'Gate weave', ...med('weave'), 0.1, D.weave, 'The picture drifts this many pixels, as film does in its gate. Film stocks only.'],
-    ['flicker', 'Flicker', ...med('flicker'), 0.01, D.flicker, 'Each frame a little brighter or darker than the last. Film stocks only.'],
-    ['noise', 'Sensor noise', ...med('noise'), 0.01, D.noise, 'Colour speckle in the shadows. Sensors only.'],
-    ['rollShutter', 'Rolling shutter', ...med('rollShutter'), 0.5, D.rollShutter, 'Time to read the sensor from top to bottom, in ms. Fast moves lean. CMOS only.'],
-    ['smear', 'Smear', ...med('smear'), 0.01, D.smear, 'The streak a bright light leaves down the frame. CCD only.'],
+    ['lens', 'Lens', ...len('lens'), 1, D.lens, 'A lens ray-traced from its patent. None is rectilinear and free of aberrations.'],
+    ['lensK', 'Aberrations', ...len('lensK'), 0.05, D.lensK, 'Scales the lens\u2019s traced distortion, vignetting, lateral colour, astigmatism and flare. 1 is as traced.'],
+    ['stop', 'Aperture', ...len('stop'), 0.5, D.stop, 'Stops closed from wide open. Reduces vignetting, astigmatism and ghost size; increases diffraction spikes.'],
+    ['bend', 'Distortion', ...len('bend'), 0.01, D.bend, 'Positive is barrel, negative is pincushion.'],
+    ['vig', 'Vignetting', ...len('vig'), 0.01, D.vig, 'Corner falloff, added to the lens\u2019s own.'],
+    ['swirl', 'Astigmatism', ...len('swirl'), 0.01, D.swirl, 'Tangential blur toward the corners: swirl. Added to the lens\u2019s own.'],
+    ['split', 'Lateral colour', ...FINISH_RANGE, 0.01, D.split, 'Lateral chromatic aberration: red and blue separate toward the frame edge. 1 is Star Chart\u2019s.'],
+    ['ghost', 'Ghosting', ...len('ghost'), 0.01, D.ghost, 'Internal reflections between lens surfaces, placed by the traced lens.'],
+    ['coat', 'Coating', ...len('coat'), 1, D.coat, 'Anti-reflection coating of the elements. Sets ghost intensity and veiling glare.'],
+    ['blades', 'Aperture blades', ...len('blades'), 1, D.blades, 'Blade count: ghost shape and number of diffraction spikes. Under 3 uses the lens\u2019s own.'],
+    ['star', 'Diffraction spikes', ...len('star'), 0.01, D.star, 'Starburst round highlights: light that bends at a straight edge in its path.'],
+    ['spikes', 'Spike source', ...len('spikes'), 1, D.spikes, 'The edges that diffract: aperture blades, a cross-screen filter, a telescope\u2019s mirror, or woven cloth.'],
+    ['spikeLen', 'Spike reach', ...len('spikeLen'), 0.05, D.spikeLen, 'Spike length. 1 is the source\u2019s own.'],
+    ['spikeTurn', 'Spike rotation', ...len('spikeTurn'), 1, D.spikeTurn, 'Rotation of the spikes, in degrees.'],
+    ['spikeCa', 'Spike dispersion', ...len('spikeCa'), 0.01, D.spikeCa, 'Spectral separation along the spike: red diffracts further than blue.'],
+    ['spikeTwist', 'Weave twist', ...len('spikeTwist'), 0.1, D.spikeTwist, 'Angle between the two cloth layers, in degrees. Each layer draws its own cross.'],
+    ['streak', 'Anamorphic streak', ...len('streak'), 0.01, D.streak, 'Horizontal blue flare through highlights.'],
+    ['mist', 'Diffusion filter', ...len('mist'), 0.01, D.mist, 'Highlight bloom and lifted blacks.'],
+    ['smudge', 'Lens dirt', ...len('smudge'), 0.01, D.smudge, 'Smudges and dust on the front element, lit by every highlight in the frame.'],
+    ['dirt', 'Dirt, key light', ...FINISH_RANGE, 0.01, D.dirt, 'Smudges lit only by the one light the toy sets. 1 is Star Chart\u2019s.'],
+    ['fps', 'Frame rate', ...see('fps'), 1, D.fps, 'Frames drawn per second.'],
+    ['shutter', 'Shutter angle', ...see('shutter'), 0.005, D.shutter, 'Motion blur: the share of each frame the shutter is open. 0.5 is 180\u00b0.'],
+    ['blend', 'Frame blend', ...see('blend'), 0.01, D.blend, 'Share of the previous frame kept in the current one.'],
+    ['bulb', 'Persistence', ...med('bulb'), 0.1, D.bulb, 'Long-exposure light trails: decay time of highlights, in seconds.'],
+    ['body', 'Medium', ...med('body'), 1, D.body, 'Recording medium: none, photochemical film or a digital sensor.'],
+    ['stock', 'Film stock', ...med('stock'), 1, D.stock, 'Tone curve, granularity and halation from the stock\u2019s data sheet.'],
+    ['gauge', 'Film format', ...med('gauge'), 1, D.gauge, 'Frame width: sets grain enlargement, resolution and halation radius.'],
+    ['push', 'Push / pull', ...med('push'), 0.5, D.push, 'Development in stops: contrast, grain and shadow density.'],
+    ['print', 'Print film (2383)', ...med('print'), 0.01, D.print, '0 is a scan of the negative; 1 is a contact print on 2383 print film.'],
+    ['grain', 'Grain', ...FINISH_RANGE, 0.01, D.grain, '1 is the stock\u2019s rms granularity at this format. With no medium, 1 is Star Chart\u2019s.'],
+    ['grainSize', 'Grain size', ...med('grainSize'), 0.05, D.grainSize, 'Scales the grain\u2019s size on film.'],
+    ['hal', 'Halation', ...FINISH_RANGE, 0.01, D.hal, 'Light reflected off the film base back into the red layer. 1 is the stock\u2019s own.'],
+    ['halo', 'Halation radius', ...med('halo'), 0.01, D.halo, 'Widens the halation from its physical radius.'],
+    ['weave', 'Gate weave', ...med('weave'), 0.1, D.weave, 'Frame registration error, in CSS pixels.'],
+    ['flicker', 'Flicker', ...med('flicker'), 0.01, D.flicker, 'Frame-to-frame exposure variation.'],
+    ['dust', 'Dust, scratches', ...med('dust'), 0.01, D.dust, 'Dust, hairs and emulsion scratches.'],
+    ['fade', 'Dye fade', ...med('fade'), 0.01, D.fade, 'Dark fading of the dyes, cyan first. Follows the stock\u2019s dye stability.'],
+    ['sensor', 'Sensor', ...med('sensor'), 1, D.sensor, 'Read noise, full well and readout time of the sensor type, as measured.'],
+    ['iso', 'ISO', ...med('iso'), 1, D.iso, 'Stops above ISO 100. Dual-gain sensors drop their read noise at the second native ISO.'],
+    ['noise', 'Sensor noise', ...med('noise'), 0.01, D.noise, 'Shot and read noise. 1 is as measured, binned to HD; about 3.4 is per sensor pixel.'],
+    ['chroma', 'Chroma noise', ...med('chroma'), 0.01, D.chroma, 'Share of the noise in colour, at low spatial frequency.'],
+    ['hot', 'Hot pixels', ...med('hot'), 0.01, D.hot, 'Fixed-position saturated pixels.'],
+    ['process', 'Noise reduction', ...med('process'), 0.01, D.process, 'In-camera noise reduction and sharpening: smoothed detail with edge halos.'],
+    ['codec', 'Compression', ...med('codec'), 0.01, D.codec, 'Low-bit-rate artefacts: macroblocks and chroma subsampling.'],
+    ['rollShutter', 'Rolling shutter', ...med('rollShutter'), 0.5, D.rollShutter, 'Sensor readout time from top to bottom, in milliseconds.'],
+    ['smear', 'Vertical smear', ...med('smear'), 0.01, D.smear, 'CCD charge smear below and above highlights.'],
+    ['ev', 'Exposure', ...med('ev'), 0.1, D.ev, 'Exposure compensation in stops, before the tone curve.'],
+    ['expose', 'Shutter exposure', ...med('expose'), 1, D.expose, 'Links exposure to the shutter angle; 180\u00b0 is neutral.'],
+    ['temp', 'Temperature', ...med('temp'), 0.01, D.temp, 'Colour temperature: negative is cooler, positive is warmer.'],
+    ['soft', 'Highlight roll-off', ...med('soft'), 0.01, D.soft, 'Highlight compression: lowers the knee of the tone curve.'],
+    ['roll', 'Highlight tint', ...FINISH_RANGE, 0.01, D.roll, 'Mixes highlights toward warm white. 1 is Star Chart\u2019s.'],
   ],
+  sections: [
+    ['Lens', ['lens', 'lensK', 'stop', 'bend', 'vig', 'swirl', 'split', 'mist']],
+    ['Lens flare', ['ghost', 'coat', 'blades', 'star', 'spikes', 'spikeLen', 'spikeTurn', 'spikeCa', 'spikeTwist', 'streak', 'smudge', 'dirt']],
+    ['Shutter', ['fps', 'shutter', 'blend', 'bulb']],
+    ['Medium', ['body', 'stock', 'gauge', 'push', 'print', 'grain', 'grainSize', 'hal', 'halo', 'weave', 'flicker', 'dust', 'fade',
+      'sensor', 'iso', 'noise', 'chroma', 'hot', 'process', 'codec', 'rollShutter', 'smear']],
+    ['Exposure and tone', ['ev', 'expose', 'temp', 'soft', 'roll']],
+  ],
+  names: { lens: LENS_NAMES, coat: ['None', 'Single', 'Multi'], spikes: SPIKE_NAMES, body: BODY_NAMES, stock: STOCK_NAMES, gauge: GAUGE_NAMES, sensor: SENSOR_NAMES, expose: ['Off', 'On'] },
   backends: { webgl2: 'film-gl.js', webgpu: 'film-tsl.js' },
 } satisfies FxSpec;
 

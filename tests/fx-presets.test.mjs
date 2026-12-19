@@ -5,14 +5,14 @@ import { FX_PRESETS, fxPreset, fxJson } from '../shared/fx-presets.js';
 import { DEV_ROWS, moduleRows } from '../shared/devrows.js';
 import { filmValues } from '../shared/film-dev.js';
 import { fxRows } from '../shared/fxrows.js';
-import { FILM, FILM_FX, FILM_MEDIUM, FILM_RANGE, FINISH_RANGE, filmClock } from '../shared/film.js';
+import { FILM, FILM_FX, FILM_LENS, FILM_MEDIUM, FILM_RANGE, FINISH_RANGE, STOCK_NAMES, filmClock } from '../shared/film.js';
 
-test('the film group is Film\u2019s front: the look, the finish amounts and the medium', () => {
+test('the film group is Film\u2019s front: the look, the finish amounts, the lens and the medium', () => {
   const g = DEV_ROWS.film;
   assert.equal(g.group, 'Film');
   assert.equal(g.rows, FILM_FX.rows);
   const look = ['fps', 'blend', 'shutter'], finish = ['grain', 'split', 'hal', 'dirt', 'roll'];
-  assert.deepEqual(g.rows.map(r => r[0]).sort(), [...look, ...finish, ...Object.keys(FILM_MEDIUM)].sort());
+  assert.deepEqual(g.rows.map(r => r[0]).sort(), [...look, ...finish, ...Object.keys(FILM_LENS), ...Object.keys(FILM_MEDIUM)].sort());
   for (const k of ['fps', 'blend', 'shutter']) {
     const r = g.rows.find(x => x[0] === k);
     assert.deepEqual([r[2], r[3]], [...FILM_RANGE[k]]);
@@ -24,17 +24,30 @@ test('the film group is Film\u2019s front: the look, the finish amounts and the 
   }
   const rows = moduleRows('film', {}, () => {});
   assert.equal(rows.length, g.rows.length);
-  assert.equal(rows[0].id, 'film.fps');
+  assert.equal(rows[0].id, 'film.lens');
 });
 
 test('fxRows builds the same rows as moduleRows, and takes the same options', () => {
-  const plain = rows => rows.map(({ onInput, ...r }) => r);
+  const plain = rows => rows.map(({ onInput, onPick, ...r }) => r);
   assert.deepEqual(plain(fxRows(FILM_FX, {}, () => {})), plain(moduleRows('film', {}, () => {})));
   const opts = { only: ['fps', 'stock'], range: { fps: [1, 5, 1] }, persist: false };
   assert.deepEqual(plain(fxRows(FILM_FX, { fps: 3 }, () => {}, opts)), plain(moduleRows('film', { fps: 3 }, () => {}, opts)));
   const v = {}, seen = [];
   fxRows(FILM_FX, v, (k, x) => seen.push([k, x]), { only: ['weave'] })[0].onInput(2);
   assert.deepEqual([v, seen], [{ weave: 2 }, [['weave', 2]]]);
+});
+
+test('each section of a front is a Dev group, and a knob that counts names is a choice', () => {
+  const v = { stock: 1 }, seen = [], rows = fxRows(FILM_FX, v, (k, x) => seen.push([k, x]));
+  assert.deepEqual([...new Set(rows.map(r => r.group))], FILM_FX.sections.map(([n]) => `Film: ${n}`));
+  const stock = rows.find(r => r.id === 'film.stock');
+  assert.equal(stock.type, 'choice');
+  assert.deepEqual(stock.options.map(o => o.label), [...STOCK_NAMES]);
+  // The shell restores a choice by its string; the toy and the JSON get the number.
+  assert.equal(stock.value, '1');
+  stock.onPick('4');
+  assert.deepEqual([v.stock, seen], [4, [['stock', 4]]]);
+  assert.deepEqual(JSON.parse(fxJson('x', [{ id: 'film.stock', value: '4' }], ['film'])), { x: { film: { stock: 4 } } });
 });
 
 test('fxPreset gives a copy of the toy overrides, or {}', () => {

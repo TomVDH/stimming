@@ -4,12 +4,12 @@
 // Values start at the module default, then FX_PRESETS, then the stored Dev value.
 // Plan: docs/standards/shared-fx.md (Per-toy values).
 
-import { FILM, FILM_FX, FILM_MEDIUM } from './film.js';
+import { FILM, FILM_FX, FILM_LENS, FILM_MEDIUM } from './film.js';
 import { fxRows, fxValues } from './fxrows.js';
 
 /**
  * What the rows drive: film-gl.ts's Film, film-tsl.ts's, or a toy's stand-in.
- * @typedef {Pick<import('./film-gl.js').FilmGl, 'on' | 'drawn' | 'tune' | 'setFinish'> & Partial<Pick<import('./film-gl.js').FilmGl, 'setMedium'>>} DevFilm
+ * @typedef {Pick<import('./film-gl.js').FilmGl, 'on' | 'drawn' | 'tune' | 'setFinish'> & Partial<Pick<import('./film-gl.js').FilmGl, 'setMedium' | 'setLens'>>} DevFilm
  */
 
 /**
@@ -34,6 +34,7 @@ export function filmRows(film, toyId, onChange) {
     const f = typeof film === 'function' ? film() : film;
     if (f) {
       if (k in FILM) f.tune({ [k]: v });
+      else if (k in FILM_LENS) f.setLens?.({ [k]: v });
       else if (k in FILM_MEDIUM) f.setMedium?.({ [k]: v });
       else f.setFinish({ [k]: v });
     }

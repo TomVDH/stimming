@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { BENCH, FAMILIES, isRoot } from '../fxlab/cards.js';
 import { DEV_ROWS } from '../shared/devrows.js';
-import { sidesOf } from '../fxlab/values.js';
+import { neutralValues, sidesOf } from '../fxlab/values.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
@@ -22,6 +22,9 @@ const OWED = {
   knobs: ['glow', 'flare', 'post3', 'probe', 'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'opal', 'precip'],
   // No second side for Compare.
   compare: ['noise', 'fire', 'jet', 'ocean', 'water'],
+  // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
+  sheet: ['glow', 'grade', 'output', 'flare', 'guard', 'daytime', 'clouds', 'smoke', 'noise', 'post3', 'probe', 'gi', 'ssr', 'bokeh',
+    'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'rushfog', 'photon2d', 'crt', 'opal', 'precip'],
   // No toy loads the module yet.
   toys: ['gi', 'ssr', 'bokeh', 'fog', 'rushfog'],
 };
@@ -43,7 +46,7 @@ test('every card has a family, a scene and a module file', () => {
 
 test('a card holds known fields only, so no flag comes back', () => {
   const known = new Set(['name', 'file', 'family', 'fx', 'scene', 'load', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
-    'chips', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips']);
+    'chips', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips']);
   for (const [id, c] of cards) for (const k of Object.keys(c)) assert.ok(known.has(k), `${id}.${k} is not a card field`);
 });
 
@@ -87,6 +90,41 @@ test('each effect has one card', () => holds('merge', (id, c) =>
   cards.some(([o, x]) => o !== id && (x.file === c.file || [x.dev ?? []].flat().some(m => [c.dev ?? []].flat().includes(m))))));
 
 test('a card takes its module knobs from the module', () => holds('knobs', (_id, c) => c.knobs.some(k => !isRoot(k) && !c.lab?.includes(k[0]))));
+
+test('each card wears the Dev sheet', () => holds('sheet', (_id, c) => !c.sheet));
+
+// Tom, 2026-12-19: "allow all settings groups to be reset to a neutral default here -- this is a new standard going forward".
+test('each group of a Dev-style card resets to neutral', () => {
+  for (const [id, c] of cards) {
+    if (!c.sheet || !c.fx) continue;
+    for (const [k, x] of Object.entries(c.fx.neutral ?? {})) {
+      const row = c.fx.rows.find(r => r[0] === k);
+      assert.ok(row, `${id}.neutral: ${k} is no knob`);
+      assert.ok(x >= row[2] && x <= row[3] && x !== row[5], `${id}.neutral: ${k} is out of range, or is the default`);
+    }
+    const all = neutralValues(c, c.fx.sections.flatMap(s => s[1]));
+    assert.deepEqual(Object.keys(all).sort(), Object.keys(c.fx.defaults).sort(), `${id}: a knob stands in no group`);
+  }
+});
+
+test('figures, modes and named knobs point at the card\u2019s own knobs, and every figure draws', () => {
+  for (const [id, c] of cards) {
+    const keys = new Set(c.knobs.map(k => k[0]));
+    for (const m of c.modes ?? []) assert.ok(keys.has(m.by), `${id}: mode ${m.by}`);
+    for (const k of Object.keys(c.names ?? {})) assert.ok(keys.has(k) || c.picks?.some(p => p.key === k), `${id}.names: ${k}`);
+    for (const [part, list] of Object.entries(c.figs ?? {})) {
+      assert.ok(c.fx.sections.some(([n]) => n === part), `${id}: no section ${part}`);
+      const base = Object.fromEntries(c.knobs.map(k => [k[0], k[5]]));
+      // The low end, the default and the high end of every knob that the figures may read.
+      const sets = [base, ...c.knobs.flatMap(([k, , lo, hi]) => [{ ...base, body: 1, lens: 1, [k]: lo }, { ...base, body: 2, lens: 4, [k]: hi }])];
+      for (const f of list) for (const v of sets) {
+        if (f.hide?.(v)) continue;
+        const [svg, reading] = f.draw(v);
+        assert.doesNotMatch(svg + reading, /NaN|undefined|Infinity/, `${id}: ${f.name}`);
+      }
+    }
+  }
+});
 
 test('each card has two sides to compare', () => holds('compare', (_id, c) => {
   const s = sidesOf(c, AUDIT[c.file]);

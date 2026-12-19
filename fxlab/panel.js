@@ -2,7 +2,8 @@
 // The card panel: one layout for every FX lab card, built from its data in cards.js.
 // Order: run, backend, the card's own rows, model, compare, module knobs, lab knobs.
 import { marksOf } from './cards.js';
-import { defaultValues, sidesOf, wiring } from './values.js';
+import { FIG_H, FIG_W } from './figs.js';
+import { defaultValues, neutralValues, sidesOf, wiring } from './values.js';
 
 /** @typedef {Record<string, any>} Values */
 /**
@@ -59,6 +60,55 @@ function select(name, groups, at, act) {
   s.addEventListener('change', () => act(s.value));
   return s;
 }
+/* ---------- the shell's Dev sheet parts (shared/signal.css), for a card with sheet ---------- */
+const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
+/** The shell's Reset: the arrow, then the word (shared/signal.ts). */
+const RESET = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6L3 6"/><path d="M3 2.5V6h3.5"/></svg><span>Reset</span>';
+/** A Dev row: label, then a control over the last two columns. @param {string} label @param {string | undefined} tip @param {...HTMLElement} kids */
+function devLine(label, tip, ...kids) {
+  for (const k of kids) k.classList.add('sg-dev-wide');
+  return el('div', { className: 'sg-dev-row', title: tip }, el('span', { className: 'sg-dev-lb', textContent: label }), ...kids);
+}
+/** @param {string} text @param {boolean | null} lit @param {() => void} act @param {string} [tip] */
+function devWord(text, lit, act, tip) {
+  const b = word('', lit, act, tip);
+  b.className = 'sg-btn';
+  b.append(el('span', { textContent: text }));
+  return b;
+}
+/** @param {HTMLElement[]} bs */
+const devSeg = bs => { const s = el('div', { className: 'sg-seg' }, ...bs); s.setAttribute('role', 'group'); return s; };
+/**
+ * One choice, as the shell draws it: a row of words, or a stepper when the words are many. The stepper's name opens the list.
+ * @param {string} name @param {{ label?: string, list: [string, string][] }[]} groups @param {string} at @param {(k: string) => void} act @param {(k: string) => string | undefined} tipOf
+ */
+function devChoice(name, groups, at, act, tipOf) {
+  const all = groups.flatMap(g => g.list), here = Math.max(0, all.findIndex(x => x[0] === at));
+  if (all.length <= 4 && all.reduce((n, x) => n + x[1].length, 0) <= 24) {
+    return devSeg(all.map(([k, n]) => { const b = devWord(n, k === at, () => act(k), tipOf(k)); b.dataset.f = `${name} ${k}`; return b; }));
+  }
+  const step = (/** @type {number} */ d, /** @type {string} */ glyph, /** @type {string} */ say) => {
+    const b = el('button', { type: 'button', className: 'sg-btn sg-ico', textContent: glyph });
+    b.setAttribute('aria-label', `${say} ${name.toLowerCase()}`);
+    b.dataset.f = `${name} ${d}`;
+    b.addEventListener('click', () => act(all[(here + d + all.length) % all.length][0]));
+    return b;
+  };
+  const list = select(name, groups, at, act);
+  list.className = 'sg-step-now';
+  list.title = tipOf(at) ?? '';
+  list.dataset.f = name;
+  return el('div', { className: 'sg-step' }, step(-1, '\u2039', 'Previous'), list, step(1, '\u203a', 'Next'));
+}
+/** The open group of each card, kept for the next visit. */
+const GROUP = (/** @type {string} */ id) => `stimming.fxlab.${id}.group`;
+const keep = (/** @type {string} */ k, /** @type {string} */ v) => { try { localStorage.setItem(k, v); } catch { /* storage is off */ } };
+const kept = (/** @type {string} */ k) => { try { return localStorage.getItem(k); } catch { return null; } };
+
+/** The sections a person closed, by card and name: a rebuild keeps them closed. */
+const shut = new Set();
+/** The mode each card last showed, by card and knob: a new one lights its settings. @type {Map<string, any>} */
+const seenMode = new Map();
 /** As many places as the step has. @param {number} step */
 const places = step => Math.max(0, Math.min(4, -Math.floor(Math.log10(step))));
 
@@ -76,30 +126,44 @@ const RUN_NAME = { step: 'Step', clear: 'Clear', gust: 'Gust' };
  */
 export function cardPanel(o) {
   const { card, v, frame, cmp } = o;
+  // A card with sheet wears the shell's Dev sheet; the rest wait for their turn.
+  const dev = !!card.sheet, rowOf = dev ? devLine : line, wordOf = dev ? devWord : word, segOf = dev ? devSeg : seg;
   /** @type {HTMLElement[]} */
   const els = [];
   /** Each knob's row, by key. @type {Map<string, { show: () => void, row: HTMLElement }>} */
   const knobs = new Map();
   const base = defaultValues(card, v);
-  const set = (/** @type {Values} */ patch) => { Object.assign(v, patch); o.rebuild(); o.change(); };
+  // The Dev sheet rests at neutral: a lit name is a knob that shows in the picture.
+  const rest = dev ? { ...base, ...neutralValues(card, card.fx ? Object.keys(card.fx.defaults) : []) } : base;
+  /** The figures beside the knobs: each draws itself again when a value moves. @type {(() => void)[]} */
+  const figs = [];
+  const change = () => { for (const f of figs) f(); o.change(); };
+  const set = (/** @type {Values} */ patch) => {
+    const at = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.f;
+    Object.assign(v, patch);
+    o.rebuild();
+    o.change();
+    // The rebuilt control takes the focus back.
+    if (at) /** @type {HTMLElement | null} */ (document.querySelector(`[data-f="${CSS.escape(at)}"]`))?.focus({ preventScroll: true });
+  };
 
   /* ---------- run ---------- */
-  const play = el('button', { type: 'button', title: card.tips?.play ?? RUN_TIP.play });
-  play.addEventListener('click', () => frame.play(!frame.playing));
+  const play = wordOf('', null, () => frame.play(!frame.playing), card.tips?.play ?? RUN_TIP.play), playName = play.firstElementChild ?? play;
   const read = el('div', { className: 'read' }), note = el('p', { className: 'note' });
-  const acts = (card.run ?? []).map((/** @type {'play' | 'step' | 'clear' | 'gust'} */ k) => (k === 'play' ? play : word(RUN_NAME[k], null, () => frame.act(k), card.tips?.[k] ?? RUN_TIP[k])));
-  const runRow = line('Run', undefined, ...(acts.length ? [seg(acts)] : []), read, note);
+  const acts = (card.run ?? []).map((/** @type {'play' | 'step' | 'clear' | 'gust'} */ k) => (k === 'play' ? play : wordOf(RUN_NAME[k], null, () => frame.act(k), card.tips?.[k] ?? RUN_TIP[k])));
+  const runRow = dev ? el('div', {}, ...(acts.length ? [segOf(acts)] : []), read, note) : line('Run', undefined, ...(acts.length ? [seg(acts)] : []), read, note);
   runRow.classList.add('pin');
   els.push(runRow);
   const follow = (/** @type {Values} */ patch) => {
     Object.assign(v, patch);
     for (const k of Object.keys(patch)) knobs.get(k)?.show();
+    for (const f of figs) f();
   };
 
   /* ---------- backend ---------- */
   if (card.fx?.backends) {
-    els.push(line('Backend', 'One effect, two renderers. The same knobs drive both.', seg(BACKENDS.map(([k, n]) =>
-      word(n, v.backend === k, () => set({ backend: k }), `shared/${card.fx.backends[k]}`)))));
+    els.push(rowOf('Backend', 'One effect, two renderers. The same knobs drive both.', segOf(BACKENDS.map(([k, n]) =>
+      wordOf(n, v.backend === k, () => set({ backend: k }), `shared/${card.fx.backends[k]}`)))));
   }
   const extra = o.extra?.({ v, follow, change: o.change });
   if (extra) els.push(extra.el);
@@ -112,15 +176,18 @@ export function cardPanel(o) {
   if (card.calls) {
     const pickCall = (/** @type {string} */ k) => set({ call: k, ...card.presets?.[k] });
     const label = card.callLabel ?? (card.wires || card.presets ? 'Toy' : 'Model');
-    els.push(line(label, card.tips?.call, card.calls.length > 4
+    els.push(rowOf(label, card.tips?.call, dev ? devChoice(label, [{ list: card.calls }], v.call, pickCall, k => card.callTips?.[k]) : card.calls.length > 4
       ? select(label, [{ list: card.calls }], v.call, pickCall)
       : seg(card.calls.map((/** @type {[string, string]} */ [k, n]) => word(n, v.call === k, () => pickCall(k), card.callTips?.[k])))));
   }
   for (const p of card.picks ?? []) {
     els.push(line(p.label, p.tip, select(p.label, [{ list: p.list }], v[p.key], k => set({ [p.key]: k, ...p.loads?.[k] })), ...o.under(p.key, 0, 1)));
   }
-  for (const [label, tip, list] of card.chips?.(v) ?? []) {
-    els.push(line(label, tip, seg(list.map((/** @type {[string, boolean, Values, string]} */ [n, lit, patch, t]) => word(n, lit, () => set(patch), t)))));
+  /** The button rows that stand in a knob's place. @type {Record<string, HTMLElement[]>} */
+  const rowsAt = {};
+  for (const [label, tip, list, at] of card.chips?.(v) ?? []) {
+    const r = rowOf(label, tip, segOf(list.map((/** @type {[string, boolean, Values, string]} */ [n, lit, patch, t]) => wordOf(n, lit, () => set(patch), t))));
+    if (at) (rowsAt[at] ??= []).push(r); else els.push(r);
   }
 
   /* ---------- compare ---------- */
@@ -130,7 +197,7 @@ export function cardPanel(o) {
     const left = select('Left side', [{ list: [['', 'No compare']] }, ...groups], cmp.left ?? '', k => { cmp.left = k || null; if (!k) cmp.right = 'knobs'; o.rebuild(); o.change(); });
     const box = el('div', { className: 'pair' }, left);
     if (cmp.left) box.append(select('Right side', groups, cmp.right, k => { cmp.right = k; o.rebuild(); o.change(); }));
-    els.push(line('Split', 'Two sides on one picture: the left pick, the right pick. Drag the line.', box));
+    els.push(rowOf(dev ? 'Compare' : 'Split', 'Two sides on one picture: the left pick, the right pick. Drag the line.', box));
   }
 
   /* ---------- knobs ---------- */
@@ -143,16 +210,18 @@ export function cardPanel(o) {
    * @param {{ k: string, label: string, lo: number, hi: number, step: number, at: Values, def?: number, tip?: string, lock?: string, check?: boolean, fmt: (x: number) => string, moved: () => void }} r
    */
   function slider(r) {
-    const name = el('span', { textContent: r.label, title: r.lock || r.tip }), out = el('output');
+    const name = el('span', { textContent: r.label, title: dev ? undefined : r.lock || r.tip, className: dev ? 'sg-dev-lb' : '' }), out = el('output', { className: dev ? 'sg-dev-v' : '' });
     const inp = el('input', { type: r.check ? 'checkbox' : 'range' });
-    const row = el('label', { className: `row${r.check ? ' check' : ''}` }, name, inp, out);
+    const row = dev ? el('div', { className: 'sg-dev-row', title: r.lock || r.tip }, name, inp, out) : el('label', { className: `row${r.check ? ' check' : ''}` }, name, inp, out);
+    if (dev) inp.setAttribute('aria-label', r.label);
     if (!r.check) Object.assign(inp, { min: r.lo, max: r.hi, step: r.step });
-    if (r.tip) inp.title = r.tip;
+    if (r.tip && !dev) inp.title = r.tip;
     inp.disabled = !!r.lock;
     const show = () => {
       const x = r.at[r.k], off = !r.lock && r.def != null && Math.abs(x - r.def) > r.step / 2;
       if (r.check) inp.checked = !!x; else inp.value = x;
       out.textContent = r.fmt(x);
+      if (dev) inp.style.setProperty('--v', `${(x - r.lo) / (r.hi - r.lo || 1) * 100}%`);
       row.classList.toggle('moved', off);
       // A moved knob's name is its reset button.
       name.tabIndex = off ? 0 : -1;
@@ -164,6 +233,20 @@ export function cardPanel(o) {
     name.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') reset(e); });
     show();
     return { row, show };
+  }
+  /** One figure: the drawing, its name and its reading. @param {import('./figs.js').Fig} f */
+  function figure(f) {
+    const pic = el('div'), now = el('b'), box = el('figure', { title: f.tip }, el('figcaption', {}, f.name, now), pic);
+    const show = () => {
+      box.hidden = !!f.hide?.(v);
+      if (box.hidden) return;
+      const [svg, reading] = f.draw(v);
+      pic.innerHTML = `<svg viewBox="0 0 ${FIG_W} ${f.h ?? FIG_H}" role="img" aria-label="${f.name}${reading ? `: ${reading}` : ''}">${svg}</svg>`;
+      now.textContent = reading;
+    };
+    figs.push(show);
+    show();
+    return box;
   }
   const plain = (/** @type {number} */ step) => (/** @type {number} */ x) => (+x).toFixed(places(step));
 
@@ -184,64 +267,166 @@ export function cardPanel(o) {
     }
     main.append(el('h3', { className: 'wires', textContent: 'Module settings' }));
   }
+  // A front with sections gives each one a heading that opens and closes it.
+  /** @type {Map<string, HTMLElement>} */
+  const parts = new Map();
+  /** Figures that stand under a mode's buttons. @type {Map<string, HTMLElement>} */
+  const after = new Map();
+  /** The Dev sheet's groups: one line each, one open at a time. @type {{ name: string, head: HTMLElement, rows: HTMLElement }[]} */
+  const doors = [];
+  const openDoor = (/** @type {string} */ name) => {
+    for (const d of doors) { d.head.setAttribute('aria-expanded', String(d.name === name)); d.rows.hidden = d.name !== name; }
+  };
+  /**
+   * A group's Reset sets each of its knobs to neutral.
+   * @param {string} name @param {HTMLElement} rows @param {readonly string[]} keys
+   */
+  function resetRow(name, rows, keys) {
+    const to = neutralValues(card, keys), far = () => keys.some(k => Math.abs(+v[k] - to[k]) > 1e-6);
+    const b = el('button', { type: 'button', className: 'sg-btn', innerHTML: RESET, title: `Set every control in ${name} to neutral.` });
+    b.setAttribute('aria-label', `Reset ${name}`);
+    b.dataset.f = `reset ${name}`;
+    b.addEventListener('click', () => { if (far()) set(to); });
+    // The button keeps the focus when it has nothing to do.
+    const show = () => b.setAttribute('aria-disabled', String(!far()));
+    figs.push(show);
+    show();
+    rows.append(el('div', { className: 'group-reset' }, b));
+  }
+  /** @param {string} name */
+  function door(name) {
+    const head = el('button', { type: 'button', className: 'sg-btn sg-dev-gh', innerHTML: `<span>${name}</span><small></small>${CARET}` }), rows = el('div', { className: 'sg-dev-rows', id: `fx-${o.id}-${doors.length}` });
+    head.setAttribute('aria-controls', rows.id);
+    head.dataset.f = `group ${name}`;
+    head.addEventListener('click', () => { const to = rows.hidden ? name : ''; keep(GROUP(o.id), to); openDoor(to); });
+    doors.push({ name, head, rows });
+    els.push(head, rows);
+    return rows;
+  }
+  for (const [name, keys] of card.fx?.sections ?? []) {
+    const drawn = (card.figs?.[name] ?? []).map(figure), strip = el('div', { className: 'figs' }, ...drawn);
+    // A section that opens on a mode keeps that mode's buttons first.
+    const led = drawn.length && card.modes?.some((/** @type {any} */ m) => m.by === keys[0]);
+    if (led) after.set(keys[0], strip);
+    if (dev) {
+      const rows = door(name);
+      for (const k of keys) parts.set(k, rows);
+      if (drawn.length && !led) rows.append(strip);
+      continue;
+    }
+    const d = el('details', { className: 'part', open: !shut.has(`${o.id} ${name}`) }, el('summary', { textContent: name }));
+    d.addEventListener('toggle', () => { if (d.open) shut.delete(`${o.id} ${name}`); else shut.add(`${o.id} ${name}`); });
+    for (const k of keys) parts.set(k, d);
+    if (drawn.length && !led) d.append(strip);
+    main.append(d);
+  }
+  const stage = dev && lab.size ? door('Test scene') : bench;
+  // The settings of the picked mode stand in one marked block, under the mode's own buttons.
+  /** @type {Map<any, HTMLElement>} */
+  const blocks = new Map();
+  /** @param {string} k @param {HTMLElement} host @returns {HTMLElement} */
+  const inMode = (k, host) => {
+    const m = card.modes?.find((/** @type {any} */ x) => (x.always || v[x.by]) && x.keys(v).includes(k));
+    if (!m) return host;
+    let b = blocks.get(m);
+    if (!b) {
+      const id = `${o.id} ${m.by}`, fresh = !m.always && seenMode.has(id) && seenMode.get(id) !== v[m.by];
+      b = el('div', { className: `mode${fresh ? ' fresh' : ''}` }, el('h3', { textContent: m.name(v) }));
+      blocks.set(m, b);
+      host.append(b);
+    }
+    return b;
+  };
   /** Rows and headings a knob may hide. @type {{ k: string, els: HTMLElement[] }[]} */
   const hideable = [];
-  const rehide = () => { for (const h of hideable) for (const e of h.els) e.hidden = !!card.hide?.(h.k, v); };
+  const rehide = () => {
+    for (const h of hideable) for (const e of h.els) e.hidden = !!card.hide?.(h.k, v);
+    for (const b of blocks.values()) b.hidden = ![...b.children].some(e => e.tagName !== 'H3' && !(/** @type {HTMLElement} */ (e)).hidden);
+    for (const d of doors) /** @type {HTMLElement} */ (d.head.querySelector('small')).textContent = `${[...d.rows.querySelectorAll('.sg-dev-row')].filter(e => !(/** @type {HTMLElement} */ (e).hidden)).length}`;
+  };
   for (const [k, label, lo, hi, step, d, , only] of card.knobs) {
     if (only && only !== v.call) continue;
-    const host = lab.has(k) ? bench : main, hid = !!card.hide?.(k, v);
+    const place = lab.has(k) ? stage : parts.get(k) ?? main, host = inMode(k, place), hid = !!card.hide?.(k, v);
+    if (rowsAt[k]) host.append(...rowsAt[k]);
+    const strip = after.get(k);
+    // A knob that counts names is a choice.
+    if (dev && card.names?.[k]) {
+      if (!hid || card.rehide) {
+        const at = Math.round(+v[k]), list = card.names[k].map((/** @type {string} */ n, /** @type {number} */ i) => [String(i), n]), cuts = card.nameGroups?.[k];
+        const groups = cuts ? cuts.map((/** @type {[string, number]} */ [name, from], /** @type {number} */ i) => ({ label: name, list: list.slice(from, cuts[i + 1]?.[1]) })) : [{ list }];
+        const tips = card.nameTips?.[k];
+        const line = devLine(label, [tips?.[at], card.tips?.[k]].filter(Boolean).join(' '), devChoice(label, groups, String(at), i => set({ [k]: +i, ...card.loads?.[k]?.[+i] }), i => tips?.[+i]));
+        line.hidden = hid;
+        if (card.hide) hideable.push({ k, els: [line] });
+        host.append(line);
+      }
+      if (strip) host.append(strip);
+      continue;
+    }
+    if (strip) host.append(strip);
     if (hid && !card.rehide) continue;
     /** @type {HTMLElement[]} */
     const mine = [];
     // A group heading stands over its first knob.
     const g = card.groups?.find((/** @type {[string, string | string[]]} */ x) => [x[1]].flat().includes(k));
     if (g) mine.push(el('h3', { className: 'wires', textContent: g[0], title: card.groupTips?.[g[0]] }));
-    const names = card.names?.[k], unit = card.units?.[k];
+    const names = card.names?.[k], unit = card.units?.[k], own = card.fmt?.[k];
     // A root a toy drives or fixes follows the toy, so its knob is read-only.
     const lock = w ? (by[k] ? `\u2190 ${by[k].join(', ')}` : k in w.fixed ? 'Fixed' : '') : '';
     const s = slider({
       k, label, lo, hi, step, at: v, lock, tip: card.tips?.[k], check: card.checks?.includes(k),
       // A model's preset may set the lab's knobs too.
-      def: lab.has(k) ? card.presets?.[v.call]?.[k] ?? d : base[k],
-      fmt: names ? x => names[Math.round(+x)] ?? String(x) : unit ? x => (+x * unit[0]).toFixed(unit[2]) + unit[1] : plain(step),
+      def: lab.has(k) ? card.presets?.[v.call]?.[k] ?? d : rest[k],
+      fmt: own ?? (names ? x => names[Math.round(+x)] ?? String(x) : unit ? x => (+x * unit[0]).toFixed(unit[2]) + unit[1] : plain(step)),
       moved: () => {
         const loads = card.loads?.[k];
         if (loads) { set(loads[Math.round(+v[k])] ?? {}); return; }
         if (card.rehide?.includes(k)) rehide();
-        o.change();
+        change();
       },
     });
     knobs.set(k, { show: s.show, row: s.row });
     mine.push(s.row);
     // A wired card has its toy picker instead of ticks.
-    const under = card.wires ? [] : o.under(k, lo, hi), marks = marksOf(card, k);
+    const under = card.wires ? [] : o.under(k, lo, hi), marks = [...marksOf(card, k)];
+    if (rest[k] !== base[k] && !lab.has(k)) marks.push(['Module default', base[k]]);
     if (marks.length) {
       let ticks = under.find(e => e.classList.contains('ticks'));
       if (!ticks) under.unshift(ticks = el('div', { className: 'ticks' }));
       for (const [n, x] of marks) {
-        const i = el('i', { className: 'preset', title: `${n} = ${+x.toFixed(4)}` });
+        const i = el('i', { className: 'preset', title: dev ? n : `${n} = ${+x.toFixed(4)}` });
+        if (dev) i.addEventListener('click', () => { v[k] = x; s.show(); change(); });
         i.style.left = `${Math.min(1, Math.max(0, (x - lo) / (hi - lo))) * 100}%`;
         ticks.append(i);
       }
     }
-    mine.push(...under);
+    if (dev) for (const t of under.filter(e => e.classList.contains('ticks'))) s.row.append(t);
+    mine.push(...under.filter(e => e.parentElement !== s.row));
     const word2 = lock || w?.free?.[k] && 'Free';
     if (word2) mine.push(el('p', { className: 'note lock', textContent: word2 }));
     for (const e of mine) e.hidden = hid;
     if (card.hide) hideable.push({ k, els: mine });
     host.append(...mine);
   }
+  // The scene's own choice stands above the groups: Reset leaves it.
+  for (const d of doors) resetRow(d.name, d.rows, card.fx?.sections?.find((/** @type {any} */ x) => x[0] === d.name)?.[1] ?? [...lab].filter(k => !card.hide?.(k, v)));
+  for (const m of card.modes ?? []) seenMode.set(`${o.id} ${m.by}`, v[m.by]);
   if (main.childElementCount > 1) els.push(main);
   if (bench.childElementCount > 1) els.push(bench);
+  if (doors.length) {
+    const at = kept(GROUP(o.id));
+    openDoor(at === '' || doors.some(d => d.name === at) ? at ?? '' : doors[0].name);
+    rehide();
+  }
 
   /** Writes the run state, the numbers and a driven card's roots. */
   function update() {
-    play.textContent = frame.playing ? 'Pause' : 'Play';
-    play.setAttribute('aria-pressed', String(frame.playing));
+    playName.textContent = frame.playing ? 'Pause' : 'Play';
+    if (!dev) play.setAttribute('aria-pressed', String(frame.playing));
     note.textContent = frame.note;
     note.hidden = !frame.note;
     const rows = card.read?.(v, { live: frame.live, inst: frame.inst, w: o.view.clientWidth, h: o.view.clientHeight }) ?? [];
-    read.replaceChildren(...rows.map((/** @type {[string, string, string, string?]} */ [a, n, z, tip]) => el('span', { title: tip }, a ? `${a} ` : '', ...(n ? [el('b', { textContent: n })] : []), z)));
+    read.replaceChildren(...rows.map((/** @type {[string, string, string, string?]} */ [a, n, z, tip]) => (dev ? el('span', { title: tip }, el('small', { textContent: a }), `${n}${z}`) : el('span', { title: tip }, a ? `${a} ` : '', ...(n ? [el('b', { textContent: n })] : []), z))));
     read.hidden = !rows.length;
     runRow.hidden = !acts.length && !rows.length && !frame.note;
     // Driven roots move with the toy's call: the knobs show what the shader got.

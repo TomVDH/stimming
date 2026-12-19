@@ -11,7 +11,13 @@ export type FxSpec = {
   readonly group: string;
   /** The one place a default number is written. */
   readonly defaults: Readonly<Record<string, number>>;
+  /** Where a knob leaves the picture alone, for a default that does not. A group's Reset goes here. */
+  readonly neutral?: Readonly<Record<string, number>>;
   readonly rows: readonly FxRow[];
+  /** The rows in order, under headings. Every key stands in one. */
+  readonly sections?: readonly (readonly [name: string, keys: readonly string[]])[];
+  /** A knob that counts choices, with a name for each number from 0. */
+  readonly names?: Readonly<Record<string, readonly string[]>>;
   /** A pair's two files in shared/. Both take the same keys. */
   readonly backends?: { readonly webgl2: string; readonly webgpu: string };
 };

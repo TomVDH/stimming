@@ -1,7 +1,7 @@
 // Tests for the maths in shared/film.ts. Run `npm run build` first: the test reads the built shared/film.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FINISH, finishMul, FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx, filmNdcZ, FILM_FX, FILM_MEDIUM, FILM_MEDIUM_RANGE, FILM_STOCKS, filmMedium, filmShot, filmGate } from '../shared/film.js';
+import { FINISH, finishMul, FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx, filmNdcZ, FILM_FX, FILM_LENS, FILM_LENS_RANGE, FILM_MEDIUM, FILM_MEDIUM_RANGE, filmIdle, filmLens, filmMedium, filmRig, filmShot, filmGate } from '../shared/film.js';
 
 test('the default look is Star Chart Cinema', () => {
   assert.deepEqual({ ...FILM }, { fps: 30, blend: 0.15, shutter: 0.55 });
@@ -130,41 +130,75 @@ test('a front writes each default once: every key has one row, and the row reads
   }
 });
 
-test('the medium starts off: stock 0 changes no number', () => {
-  assert.deepEqual(filmShot(filmMedium(), filmLook()), {
-    on: 0, sat: 1, con: 1, cast: [1, 1, 1], grain: 1, hal: 1, knee: 1, mid: 0, size: 1, noise: 0, band: 0, smear: 0, rollS: 0, roll: 0, keep: 0,
-  });
-  assert.deepEqual(filmGate(12345, filmMedium(), filmLook()), { x: 0, y: 0, gain: 1 });
+test('every knob has one section, and every named knob counts its names', () => {
+  const placed = FILM_FX.sections.flatMap(([, keys]) => keys);
+  assert.deepEqual([...placed].sort(), Object.keys(FILM_FX.defaults).sort());
+  for (const [k, names] of Object.entries(FILM_FX.names)) {
+    const [, , lo, hi, step] = FILM_FX.rows.find(r => r[0] === k);
+    assert.deepEqual([lo, hi, step], [0, names.length - 1, 1], k);
+  }
 });
 
-test('filmMedium clamps each value and keeps stock and expose whole', () => {
-  const hi = filmMedium(Object.fromEntries(Object.keys(FILM_MEDIUM).map(k => [k, 99])));
-  for (const k of Object.keys(FILM_MEDIUM)) assert.equal(hi[k], FILM_MEDIUM_RANGE[k][1], k);
-  assert.equal(filmMedium({ stock: 2.4 }).stock, 2);
+test('a Film starts with no lens and no medium, so the stage never loads', () => {
+  const m = filmMedium(), l = filmLens(), look = filmLook();
+  assert.equal(filmRig(m, l), false);
+  assert.deepEqual(filmShot(m, look), { rollS: 0, roll: 0, keep: 0 });
+  assert.deepEqual(filmGate(12345, m, look), { x: 0, y: 0, gain: 1 });
+  // The knobs that need a lens or a medium do not call the stage alone.
+  for (const k of ['lensK', 'stop', 'coat', 'blades']) assert.equal(filmRig(m, filmLens({ [k]: 2 })), false, k);
+  for (const k of ['stock', 'gauge', 'push', 'weave', 'dust', 'sensor', 'iso', 'rollShutter', 'bulb']) assert.equal(filmRig(filmMedium({ [k]: 1 }), l), false, k);
+  for (const o of [{ body: 1 }, { body: 2 }, { ev: -1 }, { temp: 0.2 }, { soft: 0.5 }, { expose: 1 }]) assert.equal(filmRig(filmMedium(o), l), true, JSON.stringify(o));
+  for (const k of ['lens', 'bend', 'vig', 'swirl', 'ghost', 'star', 'streak', 'mist', 'smudge']) assert.equal(filmRig(m, filmLens({ [k]: 1 })), true, k);
+});
+
+test('the lens and the medium clamp each value and keep the choices whole', () => {
+  for (const [fill, base, range] of [[filmMedium, FILM_MEDIUM, FILM_MEDIUM_RANGE], [filmLens, FILM_LENS, FILM_LENS_RANGE]]) {
+    const keys = Object.keys(base), hi = fill(Object.fromEntries(keys.map(k => [k, 99]))), lo = fill(Object.fromEntries(keys.map(k => [k, -99])));
+    for (const k of keys) assert.deepEqual([lo[k], hi[k]], [...range[k]], k);
+  }
+  assert.deepEqual([filmMedium({ stock: 2.4 }).stock, filmLens({ lens: 1.6 }).lens], [2, 2]);
   assert.equal(filmMedium({ weave: NaN }).weave, 0);
 });
 
-test('film keeps the gate, a sensor keeps the readout', () => {
-  const at = name => FILM_STOCKS.findIndex(s => s.name === name);
-  const all = { weave: 2, flicker: 0.2, noise: 0.5, rollShutter: 20, smear: 1 };
-  const look = filmLook({ fps: 25 }), night = filmMedium({ ...all, stock: at('Night') }), cmos = filmMedium({ ...all, stock: at('CMOS') }), ccd = filmMedium({ ...all, stock: at('CCD') });
-  assert.deepEqual([filmShot(night, look).noise, filmShot(night, look).roll, filmShot(night, look).hal], [0, 0, 2]);
-  assert.notEqual(filmGate(1000, night, look).x, 0);
-  assert.deepEqual([filmShot(cmos, look).roll, filmShot(cmos, look).grain, filmShot(cmos, look).smear], [0.5, 0, 0]);
+test('film has a gate and digital has a readout', () => {
+  const all = { weave: 2, flicker: 0.2, rollShutter: 20 }, look = filmLook({ fps: 25 });
+  const film = filmMedium({ ...all, body: 1 }), cmos = filmMedium({ ...all, body: 2, sensor: 0 }), global = filmMedium({ ...all, body: 2, sensor: 3 });
+  assert.equal(filmShot(film, look).roll, 0);
+  assert.notEqual(filmGate(1000, film, look).x, 0);
+  assert.equal(filmShot(cmos, look).roll, 0.5);
   assert.deepEqual(filmGate(1000, cmos, look), { x: 0, y: 0, gain: 1 });
-  assert.deepEqual([filmShot(ccd, look).smear, filmShot(ccd, look).roll], [1, 0]);
+  assert.equal(filmShot(global, look).roll, 0);
+});
+
+test('a panel hides the knobs of the other medium', () => {
+  const at = o => k => filmIdle(k, { ...FILM_FX.defaults, ...o });
+  const none = at({}), film = at({ body: 1 }), slide = at({ body: 1, stock: 7 }), digital = at({ body: 2 }), lens = at({ lens: 1 });
+  assert.deepEqual(['stock', 'iso', 'lensK', 'stop', 'grain', 'ev'].map(none), [true, true, true, true, false, false]);
+  assert.deepEqual(['stock', 'print', 'iso'].map(film), [false, false, true]);
+  assert.equal(slide('print'), true);
+  assert.deepEqual(['stock', 'iso', 'grain', 'hal', 'smear'].map(digital), [true, false, true, true, true]);
+  assert.deepEqual(['lensK', 'stop', 'coat', 'blades'].map(lens), [false, false, false, false]);
 });
 
 test('the gate holds one place for a film frame, then moves; reduced motion holds it', () => {
-  const m = filmMedium({ weave: 2, flicker: 0.1 }), look = filmLook({ fps: 10 });
+  const m = filmMedium({ body: 1, weave: 2, flicker: 0.1 }), look = filmLook({ fps: 10 });
   assert.deepEqual(filmGate(1000, m, look), filmGate(1099, m, look));
   assert.notDeepEqual(filmGate(1000, m, look), filmGate(1100, m, look));
   assert.deepEqual(filmGate(1000, m, look, true), { x: 0, y: 0, gain: 1 });
   for (let t = 0; t < 20000; t += 100) { const g = filmGate(t, m, look); assert.ok(Math.abs(g.x) < 4.5 && g.gain > 0.8 && g.gain < 1.2); }
 });
 
-test('a shorter shutter darkens the frame with Exposure on; a light trail fades to 5 % in its time', () => {
+test('exposure counts in stops, a shorter shutter darkens it, and a light trail fades to 5 % in its time', () => {
+  assert.equal(filmGate(0, filmMedium({ ev: 1 }), filmLook()).gain, 2);
   assert.equal(filmGate(0, filmMedium({ expose: 1 }), filmLook({ shutter: 0.25 })).gain, 0.5);
   const { keep } = filmShot(filmMedium({ bulb: 2 }), filmLook({ fps: 30 }));
   assert.ok(Math.abs(keep ** 60 - 0.05) < 1e-9);
+});
+
+test('at neutral the film leaves the picture alone', () => {
+  const v = { ...FILM_FX.defaults, ...FILM_FX.neutral };
+  assert.equal(filmRig(filmMedium(v), filmLens(v)), false);
+  assert.deepEqual(finishMul(v), { grain: 0, split: 0, hal: 0, dirt: 0, roll: 0 });
+  const look = filmLook(v);
+  assert.deepEqual([look.blend, look.shutter], [0, 0]);
 });

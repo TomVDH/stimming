@@ -22,15 +22,16 @@ export function fxValues(fx: FxSpec, toy: string): Record<string, number> {
   return { ...fx.defaults, ...fxPreset(toy, fx.id), ...fxStored(toy, fx.id, fx.rows.map(r => r[0])) };
 }
 
-/** The effect's slider rows for the shell's Dev list. A row writes to values, then calls onChange. */
+/** The effect's rows for the shell's Dev list, a group for each section. A row writes to values, then calls onChange. */
 export function fxRows(fx: FxSpec, values: Record<string, number>, onChange: (key: string, value: number) => void, { only, call, range = {}, persist = true }: FxRowOptions = {}) {
   return fx.rows
     .filter(([k, , , , , , , c]) => (!only || only.includes(k)) && (!call || !c || c === call))
     .map(([k, label, lo, hi, step, def, hint]) => {
-      const [min, max, st] = range[k] ?? [lo, hi, step];
-      return {
-        type: 'slider' as const, id: `${fx.id}.${k}`, group: fx.group, label, hint, min, max, step: st, value: values[k] ?? def, persist,
-        onInput: (v: number) => { values[k] = v; onChange(k, v); },
-      };
+      const [min, max, st] = range[k] ?? [lo, hi, step], part = fx.sections?.find(x => x[1].includes(k))?.[0], names = fx.names?.[k];
+      const base = { id: `${fx.id}.${k}`, group: part ? `${fx.group}: ${part}` : fx.group, label, hint, persist };
+      const put = (v: number) => { values[k] = v; onChange(k, v); };
+      // A choice stores its number, as a slider does, so fxStored() reads both.
+      if (names) return { ...base, type: 'choice' as const, options: names.map((name, i) => ({ value: String(i), label: name })), value: String(Math.round(values[k] ?? def)), onPick: (v: string) => put(Number(v)) };
+      return { ...base, type: 'slider' as const, min, max, step: st, value: values[k] ?? def, onInput: put };
     });
 }

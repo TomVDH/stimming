@@ -32,7 +32,7 @@ test('a toy side is the defaults, the toy\'s numbers and the present scene', () 
   assert.equal(s.kind, 'values');
   assert.equal(s.values.hal, FX_PRESETS.starchart.film.hal);
   assert.equal(s.values.grain, 1);
-  assert.equal(s.values.stock, 0);
+  assert.equal(s.values.stock, BENCH.film.fx.defaults.stock);
   assert.equal(s.values.lamp, 0.2);
 });
 

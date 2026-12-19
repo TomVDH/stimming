@@ -2,10 +2,12 @@
 // WebGPU runs shared/film-tsl.js; WebGL2 runs shared/film-gl.js; both take FILM_FX's keys.
 // The scene is the dockyard, with a lantern on a turning wheel: it moves on its own,
 // and its hot light feeds the halation, the light trails, the smear and the lens dirt.
+// The other scene is the test chart (testchart.js), at known values and without tone mapping.
 import { FILM, filmClock, filmTrail } from '../shared/film.js';
 import { startRenderer } from '../shared/backend.js';
 import { oklchRgb } from '../shared/stim.js';
 import { standardStage } from './stages.js';
+import { buildChart } from './testchart.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 const DEG = Math.PI / 180;
@@ -28,21 +30,22 @@ async function gpuRig(canvas) {
     import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js'), import('../shared/film-tsl.js'),
   ]);
   const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: '', canvas });
-  return { THREE, renderer, backend, film(scene, camera) {
+  return { THREE, renderer, backend, film(camera) {
     // A pass() node draws once a screen refresh; a still needs several frames in one.
     const shot = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) });
     const pipe = new THREE.RenderPipeline(renderer, TSL.renderOutput(TSL.texture(shot.texture))), size = new THREE.Vector2();
-    pipe.outputColorTransform = false;
+    const flat = new THREE.RenderPipeline(renderer, TSL.renderOutput(TSL.texture(shot.texture), THREE.NoToneMapping));
+    pipe.outputColorTransform = flat.outputColorTransform = false;
     const film = makeToyFilm(TSL, THREE, renderer, { camera, depth: TSL.texture(shot.depthTexture), look: FILM });
     const bare = new THREE.RenderPipeline(renderer, TSL.texture(film.frame(0).texture));
     bare.outputColorTransform = false;
-    return { film, draw(now, cut, w, h) {
+    return { film, draw(now, cut, w, h, scene, chart) {
       renderer.getDrawingBufferSize(size);
       shot.setSize(size.x, size.y);
       renderer.setRenderTarget(shot);
       renderer.render(scene, camera);
       renderer.setRenderTarget(film.frame(now));
-      pipe.render();
+      (chart ? flat : pipe).render();
       renderer.setRenderTarget(null);
       film.render(now);
       if (!cut) return;
@@ -63,7 +66,7 @@ async function glRig(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
   if (!gl) return null;
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl });
-  return { THREE, renderer, backend: 'webgl2', film(scene, camera) {
+  return { THREE, renderer, backend: 'webgl2', film(camera) {
     const film = makeFilm(gl, { look: FILM });
     const deep = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1) });
     const size = new THREE.Vector2(), flat = new THREE.MeshBasicMaterial({ colorWrite: false });
@@ -71,7 +74,7 @@ async function glRig(canvas) {
       proj: camera.projectionMatrix.elements, projInv: camera.projectionMatrixInverse.elements,
       view: camera.matrixWorldInverse.elements, world: camera.matrixWorld.elements,
     };
-    return { film, ready: film.ready, draw(now, cut, w, h) {
+    return { film, draw(now, cut, w, h, scene) {
       renderer.resetState();
       renderer.getDrawingBufferSize(size);
       deep.setSize(size.x, size.y);
@@ -144,17 +147,19 @@ export async function make(host, ctx) {
 
   /* ---------- the camera ---------- */
   const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 400);
-  const { film, draw: shoot, ready } = rig.film(scene, camera);
+  const { film, draw: shoot } = rig.film(camera);
+  /** The test chart, from the first time the Scene row picks it. @type {ReturnType<typeof buildChart> | null} */
+  let chart = null;
   const up = new THREE.Vector3(0, 1, 0), arm = new THREE.Vector3(), side = new THREE.Vector3(), spot = new THREE.Vector3();
-  let v = { ...FILM, call: 'sweep', speed: 1, turns: 1, lamp: 1, hour, view: 0 }, clean = false, cut = 0, w = 1, h = 1;
+  let v = { ...FILM, call: 'sweep', speed: 0.3, turns: 0.5, lamp: 1, hour, view: 0, subject: 0 }, clean = false, cut = 0, w = 1, h = 1;
   // Each clock runs in its own units, so a new speed never jumps the picture.
   let path = 0, spin = 0, handYaw = 0, handPitch = 0;
   const advance = dt => { path += dt * v.speed * (RATE[v.call] ?? 0); spin += dt * v.turns * Math.PI * 2; };
   const pose = () => {
-    const at = st.views[VIEWS[Math.round(v.view)]] ?? st.views.gi;
+    const on = v.subject ? chart : null, at = on?.view ?? st.views[VIEWS[Math.round(v.view)]] ?? st.views.gi;
     arm.copy(at.eye).sub(at.target);
     side.crossVectors(up, arm).normalize();
-    wheel.rotation.z = -spin;
+    (on?.rotor ?? wheel).rotation.z = -spin;
     let yaw = 0, slide = 0;
     if (v.call === 'pan') yaw = tri(path, REACH.pan);
     else if (v.call === 'sweep') { const a = path / REACH.sweep; yaw = REACH.sweep * Math.sin(a); slide = 0.08 * Math.sin(a / 2); }
@@ -164,19 +169,20 @@ export async function make(host, ctx) {
     spot.copy(at.target).addScaledVector(side, slide * arm.length());
     camera.lookAt(spot);
     if (v.call === 'hand') { camera.rotateOnWorldAxis(up, handYaw); camera.rotateX(handPitch); } else if (yaw) camera.rotateOnWorldAxis(up, yaw * DEG);
-    if (camera.fov !== at.fov) { camera.fov = at.fov; camera.updateProjectionMatrix(); }
+    const fov = on ? on.fov(camera.aspect) : at.fov;
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     // The lantern lights the lens dirt from its place on the screen.
-    wheel.updateMatrixWorld(true);
-    bulb.getWorldPosition(spot).project(camera);
+    if (!on) wheel.updateMatrixWorld(true);
+    (on?.lamp ?? bulb).getWorldPosition(spot).project(camera);
     const seen = spot.z < 1 && Math.abs(spot.x) < 1.2 && Math.abs(spot.y) < 1.2;
     film.setLight(seen && v.lamp > 0 ? { at: [spot.x / 2 + 0.5, spot.y / 2 + 0.5], k: Math.min(v.lamp, 2), col: [1, 0.82, 0.55] } : null);
   };
-  const draw = now => { pose(); shoot(now, clean ? cut : 0, w, h); };
+  const draw = now => { pose(); shoot(now, clean ? cut : 0, w, h, v.subject && chart ? chart.scene : scene, !!v.subject); };
 
   /* ---------- the loop ---------- */
-  let shown = false, playing = false, up2 = !ready, raf = 0, last = 0, told = 0, clock = filmClock(FILM.fps), at = 0;
+  let shown = false, playing = false, up2 = !film.ready, raf = 0, last = 0, told = 0, clock = filmClock(FILM.fps), at = 0;
   // A held frame shows the blend, the blur and the trails: a short run leads up to it.
   const still = () => {
     if (!shown || playing || !up2) return;
@@ -198,7 +204,14 @@ export async function make(host, ctx) {
     if (now - told > 500) { told = now; ctx.read({ drawn: film.drawn }); }
   };
   const kick = () => { if (!raf && playing && shown && !document.hidden) { last = 0; raf = requestAnimationFrame(run); } };
-  ready?.then(() => { up2 = true; still(); });
+  // A lens or a medium loads its own stage, and then the still draws again.
+  let seen = null;
+  const wait = () => {
+    if (!film.ready || film.ready === seen) return;
+    seen = film.ready;
+    seen.then(() => { up2 = true; still(); });
+  };
+  wait();
   // The diorama loads after the first frame.
   st.ready.then(still);
   document.addEventListener('visibilitychange', () => { film.reset(); kick(); });
@@ -234,20 +247,23 @@ export async function make(host, ctx) {
       still();
     },
     /**
-     * Sets FILM_FX's keys and the lab's own: call, speed, turns, lamp, hour and view.
+     * Sets FILM_FX's keys and the lab's own: call, speed, turns, lamp, hour, view and subject.
      * @param {Record<string, any>} next
      * @param {'off' | null} left The frame with no Film, left of the split.
      * @param {number} split
      */
     set(next, left, split) {
       v = { ...v, ...next };
+      if (v.subject && !chart) chart = buildChart(THREE);
       if (v.hour !== hour) { hour = v.hour; st.setHour(hour); }
       hot.color.copy(amber).multiplyScalar(9 * v.lamp);
       glow.intensity = 5 * v.lamp;
       if (v.fps !== film.look.fps) clock = filmClock(v.fps);
       film.tune(v);
       film.setFinish(v);
+      film.setLens(v);
       film.setMedium(v);
+      wait();
       clean = left === 'off'; cut = split;
       const hand = v.call === 'hand';
       canvas.style.cursor = hand ? 'grab' : '';

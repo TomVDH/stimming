@@ -64,6 +64,15 @@ export function defaultValues(card, v) {
   if (card.wires) out.call = 'roots';
   return out;
 }
+/**
+ * The knobs' neutral values: the picture stays as it was.
+ * A knob with no neutral takes its default.
+ * @param {any} card @param {readonly string[]} keys @returns {Values}
+ */
+export function neutralValues(card, keys) {
+  const by = new Map(card.knobs.map((/** @type {any[]} */ k) => [k[0], k[5]]));
+  return Object.fromEntries(keys.map(k => [k, card.fx?.neutral?.[k] ?? by.get(k)]));
+}
 /** What one audited call sets on a card. @param {any} card @param {{ values: Values }} site @returns {Values} */
 export function sitePatch(card, site) {
   const keys = keysOf(card), out = Object.fromEntries(Object.entries(site.values).filter(([k, x]) => keys.has(k) && typeof x === 'number'));
