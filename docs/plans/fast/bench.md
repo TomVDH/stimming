@@ -40,7 +40,7 @@ Status: in work since 2026-12-19 (Tom: "Start Part A") · Bean: see `README.md`,
 
 **Interfaces:** Produces `loadScope(toys: Record<string, Toy>, hasPage: (id: string) => boolean): { id: string, shelf: 'main' | 'slate', tier: string | null, series: string | null }[]`
 
-- [ ] **Step 1: Write the failing test.** A fixture of six toys gives exactly these ids, in this order:
+- [x] **Step 1: Write the failing test.** A fixture of six toys gives exactly these ids, in this order:
 
 ```js
 const toys = {
@@ -58,10 +58,10 @@ assert.deepEqual(rows[0], { id: 'star', shelf: 'main', tier: 'S', series: 'vista
 
 A second test reads the real `toys.json` with `existsSync` and asserts the count is over 100 and `sonder` is absent while it is in the Lab.
 
-- [ ] **Step 2:** Run `node --test tests/loadscope.test.mjs`. Expected: FAIL, module not found.
-- [ ] **Step 3: Implement `loadScope`.** In scope: not `archive`, has a page, and `number` with `version`, or `slate`. Order: series `vistas` first, then tier S, A, B, C, none, then main before slate, then id. Inside Vistas the same tier order holds.
-- [ ] **Step 4:** Run the test. Expected: PASS.
-- [ ] **Step 5:** Commit `Bench: the load scope (bean-id)`.
+- [x] **Step 2:** Run `node --test tests/loadscope.test.mjs`. Expected: FAIL, module not found.
+- [x] **Step 3: Implement `loadScope`.** In scope: not `archive`, has a page, and `number` with `version`, or `slate`. Order: series `vistas` first, then tier S, A, B, C, none, then main before slate, then id. Inside Vistas the same tier order holds.
+- [x] **Step 4:** Run the test. Expected: PASS.
+- [x] **Step 5:** Commit `Bench: the load scope (bean-id)`.
 
 ### Task A2: The bench page
 
