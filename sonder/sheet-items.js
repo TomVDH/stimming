@@ -9,9 +9,8 @@
  * @property {string} how How Sonder draws it.
  * @property {string} [note] Where it shows, or a fault found.
  * @property {number} [row] Its row in SETS.
- * @property {'wall' | 'back' | 'left' | 'right'} [at] The wall it needs; without one it stands free.
+ * @property {'wall' | 'back' | 'left' | 'right' | 'rear'} [at] The wall it needs; without one it stands free.
  * @property {number} [fix] The light fixture.
- * @property {number} [odd] The flat piece by the back wall.
  * @property {number} [who] The figure's cell.
  * @property {number[]} [art] Hang, picture, feature wall, ceiling, frame.
  * @property {number} [paint] The paint tone.
@@ -19,7 +18,7 @@
  * @property {number[]} [sill] Shelf: 0 small thing, 1 lit thing, 2 star; then its number.
  * @property {number[]} [door] Doorway: 1 shut or 2 open, the room behind, the clock.
  * @property {number} [use] The room's use.
- * @property {number} [shop]
+ * @property {number} [shop] A whole street room, by its place in SHOPS.
  * @property {boolean} [disco]
  * @property {string} [show] The balcony piece.
  * @property {number} [lamp] The balcony wall lamp.
@@ -34,7 +33,9 @@
 
 import { PICTURES, FRAMES } from '../shared/megacity/near/art.js';
 import { KINDS, turned } from '../shared/megacity/near/turned.js';
-import { BEDROOM, EGGS, MAIN, OFFICE_ROW } from '../shared/megacity/near/sets.js';
+import { HOBBIES } from '../shared/megacity/near/hobby.js';
+import { SHOPS } from '../shared/megacity/near/shop.js';
+import { BEDROOM, EGGS, HOBBY, MAIN, OFFICE_ROW, RACK } from '../shared/megacity/near/sets.js';
 import { OFFICE_CEILINGS, TV_FRAMES } from '../shared/megacity/near/tech.js';
 import { CEILINGS, DOORS, FEATURES, PAINTS, PAPERS } from '../shared/megacity/near/surfaces.js';
 
@@ -135,9 +136,7 @@ export const GROUPS = [
     [58, 'Pyramid of cans'], [59, 'Ball pit'], [60, 'Easel'], [61, 'Giant globe'], [62, 'Crystal cluster'], [63, 'Server racks'], [64, 'Ginger cat on a cushion'],
     [89, 'Unicorn in diamond'], [91, 'Wall of monitors', { at: 'wall' }], [92, 'Dust sheets'],
   ]), { id: 'disco', name: 'Disco ball', how: BOX, disco: true }] },
-  { key: 'flat', name: 'Pieces by the back wall', items: /** @type {[number, string, number?][]} */ ([
-    [13, 'Upright piano'], [14, 'Exercise bike'], [15, 'Easel with a painting'], [16, 'Aquarium on a stand'], [18, 'Drum kit'], [9, 'Plant rack', 17],
-  ]).map(([odd, name, fix]) => ({ id: `card ${odd}`, name, how: CARD, odd, ...(fix ? { fix, note: 'Comes with the grow light' } : {}) })) },
+  { key: 'flat', name: 'Pieces by the back wall', items: sets(TRACED, [...HOBBY, RACK].map((row, i) => [row, HOBBIES[i].name, { at: 'rear', ...(row === RACK ? { fix: 17, note: 'Comes with the grow light' } : {}) }])) },
   { key: 'light', name: 'Light fixtures', items: ['Globe pendant', 'Drum pendant', 'Cluster of three', 'Chandelier', 'Cone pendant', 'Paper lantern', 'Bare bulb', 'Downlights', 'Track spots', 'Flush ceiling light', 'Cove strip', 'Under-cabinet strip', 'Arc lamp', 'Tripod lamp', 'Table lamp', 'Desk lamp', 'Fairy lights', 'Grow light', 'Neon ring']
     .map((name, fix) => ({ id: `light ${fix}`, name, how: 'True 3D shape', fix })) },
   { key: 'art', name: 'Frames, walls and doorways', items: [
@@ -181,8 +180,5 @@ export const GROUPS = [
     { id: 'terrace', name: 'Roof terrace', how: MESH, roof: 'terrace', note: 'Trees, seats, lights and people' },
     { id: 'service roof', name: 'Service roof', how: MESH, roof: 'service', note: 'Exit, air units, fans and the cleaning crane' },
   ] },
-  { key: 'street', name: 'Street level', items: sets(BOX, [
-    [65, 'Lobby', { at: 'back', use: 6 }], [66, 'Small office', { at: 'back', use: 0, note: 'No room asks for this set' }], [67, 'Grocer', { at: 'back', use: 0 }], [68, 'Cafe', { at: 'back', use: 0 }],
-    [69, 'Clothes shop', { at: 'back', use: 0 }], [70, 'Flower shop', { at: 'back', use: 0 }], [71, 'Donut shop', { at: 'back', use: 0 }],
-  ]) },
+  { key: 'street', name: 'Street level', items: SHOPS.flatMap((name, shop) => Array.from({ length: shop === 11 ? 8 : 4 }, (_, i) => ({ id: `street ${shop} ${i}`, name: `${name} ${i + 1}`, how: TRACED, shop, use: shop === 11 ? 6 : 0, seed: 11 + shop * 3 + i * 17, art: [-1, 0, ((i * 11 + shop * 7) % 30 + 0.5) / 30, 0.95], paint: (i * 5 + shop) % 12, pattern: (i * 0.37 + shop * 0.13) % 1 }))) },
 ];

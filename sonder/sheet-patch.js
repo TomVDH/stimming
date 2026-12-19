@@ -25,7 +25,8 @@ uniform vec4 uArt, uPick;
 /** The room shader, with the layout record and each choice from the seed replaced by a uniform. @param {string} src */
 export const patchRoom = src => patch(src, [
   ['vec4 rmRec(int i) { return texelFetch(tLayout, rmAt + ivec2(i, 0), 0); }', `${UNIFORMS}vec4 rmRec(int i) { return uRec[i]; }`],
-  ['rmUse > 5.5 ? 65.0 : 67.0 + rmShop);', 'uRec[6].w);'],
+  ['vec4 rmShopSet(int q) {', 'vec4 rmShopSet(int q) {\n  if (uRec[6].w > -0.5) return q < 1 ? vec4((rmX0 + rmX1) * 0.5, 1.0, 0.0, uRec[6].w) : RM_NONE;'],
+  ['float rmShopOf() {', 'uniform float uShopK;\nfloat rmShopOf() {\n  if (uShopK > -0.5) return uShopK;'],
   ['float tone = floor(rmKey(3.1) * 12.0)', 'float tone = uPick.x'],
   ['float dStyle = rmKey(48.9), dCol = rmKey(49.3);', 'float dStyle = uPick.w, dCol = uPick.y;'],
   ['float cn = rmKey(43.7);', 'float cn = uArt.z;'],
@@ -39,6 +40,27 @@ export const patchRoom = src => patch(src, [
   ['h2 = rmHash(vec2(wi + 3.7, seed)), h3 = rmHash(vec2(seed, wi + 8.3));', 'h2 = fract(seed * 0.1), h3 = uPick.w;'],
   ['float rmHall(float seed, float on) {', 'float rmHall(float seed, float on) {\n  if (seed > -1.0) return 1.0;'],
 ], 'the room shader');
+
+// Painters that a group never shows. The whole shader takes minutes to compile.
+const UNSEEN = /** @type {Record<string, string[]>} */ ({
+  street: ['rmKitchen', 'rmOfficeKit', 'rmOfficeCeil', 'rmBehind', 'rmDoor', 'rmHang', 'rmPendant', 'rmRug'],
+  flat: ['rmKitchen', 'rmOfficeKit', 'rmOfficeCeil', 'rmShopFloor', 'rmBehind', 'rmDoor', 'rmHang', 'rmPendant'],
+  homes: ['rmOfficeKit', 'rmOfficeCeil', 'rmShopFloor'],
+});
+/** Groups with the same key share one shader. @param {string} group */
+export const shaderKey = group => UNSEEN[group] ? group : 'all';
+/** Empties the painters a group never shows. One that adds to a colour gives that colour back. @param {string} src @param {string} group */
+export function stripRoom(src, group) {
+  for (const name of UNSEEN[group] ?? []) {
+    const head = new RegExp(`^(\\w+) ${name}\\(([^)]*)\\) \\{`, 'm').exec(src);
+    if (!head) throw new Error(`Contact sheet: the room shader has no ${name}`);
+    let i = head.index + head[0].length;
+    for (let deep = 1; deep > 0; i++) deep += src[i] === '{' ? 1 : src[i] === '}' ? -1 : 0;
+    const outs = [...head[2].matchAll(/(?:^|, )out (\w+) (\w+)/g)].map(m => `${m[2]} = ${m[1]}(0.0);`).join(' ');
+    src = `${src.slice(0, head.index)}${head[0]} ${outs} ${head[1] === 'void' ? '' : `return ${/\bvec3 wall$/.test(head[2]) ? 'wall' : `${head[1]}(0.0)`};`} }${src.slice(i)}`;
+  }
+  return src;
+}
 
 /** The balcony builder: a balcony with `show` or `lamp` holds that piece only. @param {string} src */
 export const patchTower = src => patch(src.replace(/\r\n/g, '\n'), [

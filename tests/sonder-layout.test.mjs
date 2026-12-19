@@ -29,7 +29,7 @@ test('nothing leaves the room, and every set is whole', () => {
         const [x0, x1, z0, z1] = room.wing ?? [0, 0, 0, 0], main = b[0] > 0.09 && b[1] < room.width - 0.09 && b[4] > -room.depth - 0.03 && b[5] < 0;
         assert.ok(b[3] < 2.75 && (main || b[0] > x0 + 0.09 && b[1] < x1 - 0.09 && b[4] > z0 + 0.09 && b[5] < z1 - 0.09), `${at}: set ${it.row}`);
       }
-      for (const b of SETS[it.row]) if (b[6] > 99) balls++; else boxes++;
+      for (const b of SETS[it.row]) if (b[6] >= 100) balls++; else boxes++;
     }
     assert.ok(lay.items.length <= MAX_ITEMS && boxes <= MAX_BOXES && balls <= MAX_BALLS, `${at}: ${boxes} boxes, ${balls} balls`);
   }
