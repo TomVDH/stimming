@@ -11,7 +11,7 @@
 export function makeSkyTSL(T) {
   const { Fn, vec2, vec3, vec4, float, fract, floor, dot, length, normalize, max, min, mix, clamp, exp, pow, abs, sin, cos, asin, atan, step, smoothstep, select } = T;
   // GLSL smoothstep with reversed edges gives 1 - smoothstep; WGSL leaves it undefined.
-  const fall = (a, b, x) => float(1).sub(smoothstep(b, a, x));
+  const fall = (a, b, x) => float(1).sub(smoothstep(a, b, x));
 
   const H = Fn(([p0]) => {
     const p = fract(p0.mul(vec2(123.34, 456.21))).toVar();

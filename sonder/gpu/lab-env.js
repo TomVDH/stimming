@@ -2,6 +2,7 @@
 // Sonder lab: the sky, the ground and the rain as TSL beside their WebGL twin.
 // One file runs twice: on the page with three 0.186.1, and in a frame with three 0.170.0 for the twin.
 // Query: ?m=sky|shore|precip (default sky), ?gl forces WebGL2 on the TSL side, ?size=256.
+// Precip: the drops use one seeded random run, so both sides draw the same crowd.
 // Shore: ?storm=<0 to 1 weather>, ?t=<seconds>.
 // Sky: ?hour=<clock hour>, ?n=<0 to 1 night>, ?cover=<0 to 1>, ?t=<seconds>.
 const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
@@ -17,6 +18,12 @@ const VIEWS = {
     moon: { at: [0, 42, 0], yaw: 35, pitch: 20, fov: 20 },
     down: { at: [0, 42, 0], yaw: 0, pitch: -12, fov: 70 },
   },
+  precip: {
+    rain: { at: [0, 42, 130], yaw: 0, pitch: 0, fov: 6, dist: 190, rain: 1, snow: 0, wind: 0 },
+    rainWide: { at: [0, 42, 10], yaw: 0, pitch: 0, fov: 30, dist: 70, rain: 1, snow: 0, wind: 4 },
+    snow: { at: [0, 42, 130], yaw: 0, pitch: 0, fov: 6, dist: 190, rain: 0, snow: 1, wind: 0 },
+    snowWide: { at: [0, 42, 10], yaw: 0, pitch: 0, fov: 30, dist: 70, rain: 0, snow: 1, wind: 2 },
+  },
   shore: {
     mountains: { at: [0, 42, 0], yaw: 0, pitch: 5, fov: 45 },
     inlet: { at: [0, 42, 0], yaw: -6, pitch: 1.5, fov: 14 },
@@ -24,7 +31,8 @@ const VIEWS = {
     lights: { at: [0, 42, 0], yaw: 5, pitch: 3, fov: 8 },
   },
 };
-const viewsOf = () => Object.entries(VIEWS[mod] ?? {});
+// ?fov= and ?wind= override every view.
+const viewsOf = () => Object.entries(VIEWS[mod] ?? {}).map(([k, v]) => [k, { ...v, ...(q.has('fov') ? { fov: num('fov', 30) } : {}), ...(q.has('wind') ? { wind: num('wind', 0) } : {}) }]);
 
 /** The scene each module builds, given the namespaces. Both sides call the same shape. */
 const BUILD = {
@@ -50,6 +58,42 @@ const BUILD = {
       fogC.fromArray(s.anti).multiplyScalar(0.9).add(glow.clone().multiplyScalar(0.7));
     }
     return { scene };
+  },
+  /** @param {{ THREE: any, TSL: any | null }} P */
+  async precip({ THREE, TSL }) {
+    const scene = new THREE.Scene(), hero = { x: 0, z: -60 };
+    // Both sides get the same crowd: the lab writes the seeds and phases itself.
+    // (three 0.170 draws its object ids from Math.random, so the builders' own runs differ.)
+    let seed = 12345;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const crowd = (group, phaseOf) => {
+      const A = Array.from({ length: 2600 * 3 }, rnd), B = Array.from({ length: 2600 * 2 }, rnd);
+      group.children.forEach(m => {
+        m.geometry.getAttribute('aSeed').array.set(A);
+        m.geometry.getAttribute('aSeed2').array.set(B);
+        phaseOf(m).set(rnd(), rnd(), rnd());
+      });
+    };
+    const fogC = new THREE.Vector3(0.047, 0.031, 0.038);
+    let step;
+    if (TSL) {
+      const { makePrecip } = await import('./precip.js');
+      const precip = makePrecip(THREE, TSL, { uFogC: TSL.uniform(fogC), uHazeD: TSL.uniform(0.0013) });
+      scene.add(precip.group);
+      crowd(precip.group, m => m.userData.phase);
+      step = (dt, t, v) => precip.step(dt, t, v);
+    } else {
+      const { makePrecip } = await import('../precip.js');
+      const precip = makePrecip(o => o, { uFogC: { value: fogC }, uHazeD: { value: 0.0013 } });
+      scene.add(precip.group);
+      crowd(precip.group, m => m.material.uniforms.uPhase.value);
+      step = (dt, t, v) => precip.step(dt, t, v);
+    }
+    // ?only=<0 to 15> draws one box of the sixteen.
+    return { scene, prepare: (v, cam) => {
+      step(0, 3, { camera: cam, dist: v.dist, hero, rain: v.rain, snow: v.snow, wind: v.wind, w: size, h: size });
+      if (q.has('only')) scene.children[0].children.forEach((m, i) => { if (i !== num('only', 0)) m.visible = false; });
+    } };
   },
   /** @param {{ THREE: any, TSL: any | null }} P */
   async shore({ THREE, TSL }) {
@@ -117,7 +161,7 @@ if (twin) {
   const renderer = new THREE.WebGLRenderer({ canvas: twin.canvas, antialias: false, preserveDrawingBuffer: true });
   renderer.setSize(size, size, false);
   const t0 = performance.now();
-  const shots = viewsOf().map(([, v]) => { renderer.render(built.scene, camera(THREE, v)); return copy(twin.canvas); });
+  const shots = viewsOf().map(([, v]) => { const cam = camera(THREE, v); built.prepare?.(v, cam); renderer.render(built.scene, cam); return copy(twin.canvas); });
   twin.done({ ms: performance.now() - t0, shots });
 } else {
   const $ = id => /** @type {any} */ (document.getElementById(id)), say = t => { $('say').textContent = t; };
@@ -160,10 +204,10 @@ if (twin) {
     $('capA').textContent = `TSL on ${backend}`;
     const built = await BUILD[mod]({ THREE, TSL });
     const t0 = performance.now();
-    await renderer.compileAsync(built.scene, camera(THREE, views[0][1]));
+    { const cam = camera(THREE, views[0][1]); built.prepare?.(views[0][1], cam); await renderer.compileAsync(built.scene, cam); }
     const t1 = performance.now();
     const A = $('a').getContext('2d', { willReadFrequently: true }), B = $('b').getContext('2d', { willReadFrequently: true });
-    views.forEach(([, v], i) => { renderer.render(built.scene, camera(THREE, v)); A.drawImage(canvas, 0, i * size); });
+    views.forEach(([, v], i) => { const cam = camera(THREE, v); built.prepare?.(v, cam); renderer.render(built.scene, cam); A.drawImage(canvas, 0, i * size); });
     const t2 = performance.now();
     say(`Drawn. The twin follows.\n${errors.join('\n')}`);
     const b = await drawTwin();
