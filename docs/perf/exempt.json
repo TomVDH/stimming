@@ -1,7 +1,6 @@
 {
   "mark": [
     "beer",
-    "benelux",
     "dandelion",
     "foil",
     "glow",
@@ -85,7 +84,6 @@
     "windtunnel"
   ],
   "async-compile": [
-    "benelux",
     "bowl",
     "carwash",
     "chamber",

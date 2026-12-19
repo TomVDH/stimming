@@ -41,7 +41,16 @@ export function prepare(htmlRaw, files = []) {
   return { html: clean, code: [...inline, ...files.map(stripJsComments)].join('\n') };
 }
 
-const MARK = /\b\w+\s*\(\s*(['"`])first-frame\1/;
+// Other toys whose files the page loads as ../<id>/..., from comment-free page text.
+export function borrowedToys(html, toyIds, self) {
+  const found = new Set();
+  for (const m of html.matchAll(/\b(?:src|href)\s*=\s*["']\.\.\/([\w-]+)\//gi)) {
+    if (m[1] !== self && toyIds.has(m[1])) found.add(m[1]);
+  }
+  return [...found];
+}
+
+const MARK =/\b\w+\s*\(\s*(['"`])first-frame\1/;
 
 function importmap(html) {
   const m = html.match(/<script\b[^>]*type\s*=\s*["']importmap["'][^>]*>([\s\S]*?)<\/script>/i);

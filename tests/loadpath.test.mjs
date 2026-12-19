@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadScope } from '../loadbench/scope.js';
-import { RULES, RULE_NAMES, prepare, stripJsComments } from './loadpath-rules.mjs';
+import { RULES, RULE_NAMES, borrowedToys, prepare, stripJsComments } from './loadpath-rules.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const SKIP = new Set(['dist', 'archive', 'protos', 'dev', 'stages', 'node_modules']);
@@ -62,6 +62,15 @@ test('fail-line: an element with class fail', () => {
   assert.equal(ok('fail-line', '<!-- <p class="fail"> -->'), false);
 });
 
+test('borrowedToys: modules loaded from another toy', () => {
+  const ids = new Set(['trainride', 'benelux']);
+  const html = '<script type="module" src="../trainride/dist/main.js"></script>'
+    + '<script src="../shared/stim.js"></script><script src="../nope/a.js"></script>';
+  assert.deepEqual(borrowedToys(html, ids, 'benelux'), ['trainride']);
+  assert.deepEqual(borrowedToys(prepare(`<!-- ${html} -->`).html, ids, 'benelux'), []);
+  assert.deepEqual(borrowedToys(html, ids, 'trainride'), []);
+});
+
 // A toy's own source files, with generated and archived trees left out.
 function sourceFiles(dir) {
   const out = [];
@@ -78,7 +87,8 @@ function sourceFiles(dir) {
 }
 
 const toys = JSON.parse(readFileSync(join(root, 'toys.json'), 'utf8'));
-const scope = loadScope(toys, id => existsSync(join(root, id, 'index.html'))).map(r => r.id);
+const toyIds = new Set(Object.keys(toys));
+const scope =loadScope(toys, id => existsSync(join(root, id, 'index.html'))).map(r => r.id);
 const exempt = JSON.parse(readFileSync(join(root, 'docs/perf/exempt.json'), 'utf8'));
 
 test('exempt.json has the five rules in order, each list sorted', () => {
@@ -89,10 +99,9 @@ test('exempt.json has the five rules in order, each list sorted', () => {
 test('every toy on the shelves holds the load rules, or is exempt', () => {
   const holds = Object.fromEntries(RULE_NAMES.map(r => [r, new Set()]));
   for (const id of scope) {
-    const page = prepare(
-      readFileSync(join(root, id, 'index.html'), 'utf8'),
-      sourceFiles(join(root, id)).map(f => readFileSync(f, 'utf8')),
-    );
+    const html = readFileSync(join(root, id, 'index.html'), 'utf8');
+    const dirs = [id, ...borrowedToys(prepare(html).html, toyIds, id)];
+    const page = prepare(html, dirs.flatMap(d => sourceFiles(join(root, d))).map(f => readFileSync(f, 'utf8')));
     for (const rule of RULE_NAMES) if (RULES[rule](page)) holds[rule].add(id);
   }
   const problems = [];
