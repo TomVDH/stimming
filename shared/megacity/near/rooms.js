@@ -17,6 +17,7 @@ import { GADGET_GLSL, SILL_ALTS } from './sill.js';
 import { FURNITURE_GLSL } from './furniture.js';
 import { SURFACES_GLSL } from './surfaces.js';
 import { makeLayouts, layRoom, MAX_BOXES, MAX_BALLS, MAX_ITEMS, REC, REC_ROW } from './layout.js';
+import { shaderFor } from './uses.js';
 
 /**
  * The glass look, one set for every near tower. Dev rows write here.
@@ -2059,8 +2060,9 @@ const ROOM_LOOPS = { uRmLQ: { value: MAX_ITEMS }, uRmLSet: { value: SET_MAX }, u
  * @param {import('three').MeshStandardMaterial} mat The glass material.
  * @param {Record<string, { value: any }>} uniforms `tRooms`, `uRoomT`, `uRoomSize`, `uRoomSlot`, `uRoomGrid`, `uSheen`.
  * @param {boolean} [lite] The light rooms: they compile fast and show while the full ones compile.
+ * @param {import('./uses.js').RoomUse | ''} [use] The program for rooms of one use; none draws every use.
  */
-export function roomPatch(mat, uniforms, lite = false) {
+export function roomPatch(mat, uniforms, lite = false, use = '') {
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, ROOM_LOOPS, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -2070,7 +2072,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         vRoomV = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
         vRoomA = modelMatrix[0].xz;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `${lite ? ROOM_FS_LITE : ROOM_FS}\nuniform vec4 uRoomSlot, uRoomGrid;\nuniform vec3 uSheen;\nvoid main() {`)
+      .replace('void main() {', `${lite ? ROOM_FS_LITE : use ? shaderFor(ROOM_FS, use) : ROOM_FS}\nuniform vec4 uRoomSlot, uRoomGrid;\nuniform vec3 uSheen;\nvoid main() {`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 rmD = normalize(vRoomV);
         rmPx = max(length(fwidth(vRoomP)) * 0.5, 0.0015);
@@ -2087,7 +2089,7 @@ export function roomPatch(mat, uniforms, lite = false) {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : 'rooms-near-81';
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : `rooms-near-83${use}`;
 }
 
 /**

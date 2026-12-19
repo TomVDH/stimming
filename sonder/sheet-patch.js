@@ -4,6 +4,7 @@
 
 import { REC } from '../shared/megacity/near/layout.js';
 import { ART_N } from '../shared/megacity/near/art.js';
+import { cutFunctions, shaderFor } from '../shared/megacity/near/uses.js';
 
 /** @param {string} s @param {[string, string][]} edits @param {string} file */
 function patch(s, edits, file) {
@@ -41,26 +42,16 @@ export const patchRoom = src => patch(src, [
   ['float rmHall(float seed, float on) {', 'float rmHall(float seed, float on) {\n  if (seed > -1.0) return 1.0;'],
 ], 'the room shader');
 
+// Two groups show rooms of one use, so they take the toy's own program for it.
+const USES = /** @type {Record<string, import('../shared/megacity/near/uses.js').RoomUse>} */ ({ street: 'street', homes: 'home' });
 // Painters that a group never shows. The whole shader takes minutes to compile.
 const UNSEEN = /** @type {Record<string, string[]>} */ ({
-  street: ['rmKitchen', 'rmOfficeKit', 'rmOfficeCeil', 'rmBehind', 'rmDoor', 'rmHang', 'rmPendant', 'rmRug'],
   flat: ['rmKitchen', 'rmOfficeKit', 'rmOfficeCeil', 'rmShopFloor', 'rmBehind', 'rmDoor', 'rmHang', 'rmPendant'],
-  homes: ['rmOfficeKit', 'rmOfficeCeil', 'rmShopFloor'],
 });
 /** Groups with the same key share one shader. @param {string} group */
-export const shaderKey = group => UNSEEN[group] ? group : 'all';
-/** Empties the painters a group never shows. One that adds to a colour gives that colour back. @param {string} src @param {string} group */
-export function stripRoom(src, group) {
-  for (const name of UNSEEN[group] ?? []) {
-    const head = new RegExp(`^(\\w+) ${name}\\(([^)]*)\\) \\{`, 'm').exec(src);
-    if (!head) throw new Error(`Contact sheet: the room shader has no ${name}`);
-    let i = head.index + head[0].length;
-    for (let deep = 1; deep > 0; i++) deep += src[i] === '{' ? 1 : src[i] === '}' ? -1 : 0;
-    const outs = [...head[2].matchAll(/(?:^|, )out (\w+) (\w+)/g)].map(m => `${m[2]} = ${m[1]}(0.0);`).join(' ');
-    src = `${src.slice(0, head.index)}${head[0]} ${outs} ${head[1] === 'void' ? '' : `return ${/\bvec3 wall$/.test(head[2]) ? 'wall' : `${head[1]}(0.0)`};`} }${src.slice(i)}`;
-  }
-  return src;
-}
+export const shaderKey = group => USES[group] || UNSEEN[group] ? group : 'all';
+/** The shader without the painters a group never shows. @param {string} src @param {string} group */
+export const stripRoom = (src, group) => USES[group] ? shaderFor(src, USES[group]) : cutFunctions(src, UNSEEN[group] ?? []);
 
 /** The balcony builder: a balcony with `show` or `lamp` holds that piece only. @param {string} src */
 export const patchTower = src => patch(src.replace(/\r\n/g, '\n'), [
