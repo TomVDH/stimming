@@ -70,6 +70,19 @@ An empty `ref` never makes a row noisy.
 
 A dropped load (no `ff`, no `libs`, 0 `programs`) runs once more. Only the second row is logged.
 
+## Report
+
+| Command | Does |
+|---|---|
+| `node tools/loadreport.mjs <run.tsv>` | Prints the scoreboard. Exits 1 for a missing toy. |
+| `... --base <older.tsv>` | Also checks for regressions. Exits 1 on one, or on another `mode`. |
+| `... --write` | Writes `docs/perf/SCOREBOARD.md`. Exits 1 on a busy PC (over 5% of rows noisy). |
+
+Save a run as `docs/perf/runs/<date>-cold.tsv`. Bean ids per toy go in `docs/perf/beans.json`.
+A regression is over 25% and over 1000 ms, or a move from a timed row to `unmarked` or `failed`.
+A noisy row in the new run is never a regression. Exit 2 means bad arguments.
+With an exit 1, `--write` writes nothing.
+
 ## Rule on slots
 
 A bench run uses the GPU and a CPU core, and other sessions work on this PC.

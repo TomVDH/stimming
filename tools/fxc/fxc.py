@@ -38,10 +38,12 @@ def blob_text(b):
 data = src.encode('utf-8')
 code, err = c_void_p(), c_void_p()
 t0 = time.time()
+c0 = time.process_time()
 hr = d3d.D3DCompile(data, len(data), b'scene', None, None, b'main', b'ps_5_0', flags, 0, byref(code), byref(err))
 dt = time.time() - t0
+cpu = time.process_time() - c0
 msgs = blob_text(err)
-print(f'hr=0x{hr & 0xffffffff:08x} seconds={dt:.1f} flags={sys.argv[2] if len(sys.argv) > 2 else "level1"}')
+print(f'hr=0x{hr & 0xffffffff:08x} seconds={dt:.1f} cpu={cpu:.1f} flags={sys.argv[2] if len(sys.argv) > 2 else "level1"}')
 lines = [l for l in msgs.splitlines() if l.strip()]
 print(f'{len(lines)} messages')
 seen = set()

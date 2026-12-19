@@ -91,7 +91,7 @@ A second test reads the real `toys.json` with `existsSync` and asserts the count
 - `regressions(base: Map<string, Row>, next: Map<string, Row>): { id: string, from: number, to: number }[]`
 - CLI `node tools/loadreport.mjs <run.tsv> [--base <run.tsv>] [--write]`
 
-- [ ] **Step 1: Write the failing tests** with these rules, one assertion each:
+- [x] **Step 1: Write the failing tests** with these rules, one assertion each:
 
 | Input | Result |
 |---|---|
@@ -114,11 +114,11 @@ A second test reads the real `toys.json` with `existsSync` and asserts the count
 
 Order for `causeOf`: shader, driver, cpu, assets, network. A row in state `target` is `ok`. A regression is both over 25% and over 1000 ms, or a move from a timed row to `unmarked` or `failed`.
 
-- [ ] **Step 2:** Run `node --test tests/loadreport.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `--write` writes the scoreboard: the run header, one summary table (state × main and slate counts, then percent at 5 s and percent at 3 s), then one row per toy sorted by `ff`, slowest first: toy, tier, shelf, time, state, cause, bean. The bean column reads `docs/perf/beans.json` (`{ "<toy>": "<bean-id>" }`, starts as `{}`).
-- [ ] **Step 4:** Run the test. Expected: PASS.
-- [ ] **Step 5: CPU seconds for the offline compiler.** `tools/fxc/fxc.py` prints wall time. Print `time.process_time()` beside it. CPU time stays right while other sessions work, so the shader work in `toys.md` needs no slot.
-- [ ] **Step 6:** Commit `Bench: the scoreboard and the regression check (bean-id)`.
+- [x] **Step 2:** Run `node --test tests/loadreport.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.** `--write` writes the scoreboard: the run header, one summary table (state × main and slate counts, then percent at 5 s and percent at 3 s), then one row per toy sorted by `ff`, slowest first: toy, tier, shelf, time, state, cause, bean. The bean column reads `docs/perf/beans.json` (`{ "<toy>": "<bean-id>" }`, starts as `{}`).
+- [x] **Step 4:** Run the test. Expected: PASS.
+- [x] **Step 5: CPU seconds for the offline compiler.** `tools/fxc/fxc.py` prints wall time. Print `time.process_time()` beside it. CPU time stays right while other sessions work, so the shader work in `toys.md` needs no slot.
+- [x] **Step 6:** Commit `Bench: the scoreboard and the regression check (bean-id)`.
 
 ### Task A4: The static guard
 
