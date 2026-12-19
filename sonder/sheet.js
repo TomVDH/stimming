@@ -11,7 +11,6 @@ import { layRoom, packRoom, itemBoxes, REC } from '../shared/megacity/near/layou
 import { MAX_LEAVES } from '../shared/megacity/near/props.js';
 import { MAX_PARTS } from '../shared/megacity/near/turned.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
-import { rng } from '../shared/megacity/models.js';
 import { makeTv } from './tv.js';
 import { GROUPS } from './sheet-items.js';
 import { patchRoom, patchTower, shaderKey, stripRoom } from './sheet-patch.js';
@@ -318,11 +317,8 @@ const part = (scene, w, h, d, x, y, z, hex, o = {}) => { const m = new Mesh(new 
 /** Builds one balcony item on its own stage. @param {Item} it */
 function balconyPlace(it) {
   const scene = new Scene(), w = it.roof ? 15 : 3.2, keep = o => o;
-  // The first seed that gives the wanted version.
-  let seed = 3;
-  for (; it.draw !== undefined && seed < 200; seed++) { const r = rng(seed * 13 + 5); for (let i = 0; i < (it.nth ?? 0); i++) r(); if (it.draw > 0 ? r() < it.draw : r() >= -it.draw) break; }
-  const b = { at: new Vector3(0, 0, 0), normal: new Vector3(0, 0, 1), width: w, face: -1, floor: 0, col0: 0, cols: 1, mid: 0, pitch: 1.5, show: it.show, lamp: it.lamp, back: 4, wall: 9, deep: 7, main: true };
-  const made = it.roof ? tower.balconyDecor(keep, [], 4, [], it.roof === 'terrace' ? [b] : [], it.roof === 'service' ? [b] : []) : tower.balconyDecor(keep, [b], seed);
+  const b = { at: new Vector3(0, 0, 0), normal: new Vector3(0, 0, 1), width: w, face: -1, floor: 0, col0: 0, cols: 1, mid: 0, pitch: 1.5, show: it.show, version: it.version, lamp: it.lamp, back: 4, wall: 9, deep: 7, main: true };
+  const made = it.roof ? tower.balconyDecor(keep, [], 4, [], it.roof === 'terrace' ? [b] : [], it.roof === 'service' ? [b] : []) : tower.balconyDecor(keep, [b], 3);
   const box = new Box3();
   for (const m of made) {
     scene.add(m);

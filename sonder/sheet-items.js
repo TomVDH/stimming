@@ -25,16 +25,16 @@
  * @property {'terrace' | 'service'} [roof]
  * @property {number} [seed]
  * @property {number} [kind] Which shape of a turned piece the seed picks.
- * @property {number} [draw] A balcony piece's first or second random number must be below (positive) or above (negative) this.
+ * @property {number} [version] Which version of the balcony piece.
  * @property {boolean} [up] The view looks at the ceiling.
  * @property {any} [home] A whole furnished room: its plan, as the layout module takes it.
- * @property {number} [nth] Which random number `draw` tests, from 0.
  */
 
 import { PICTURES, FRAMES } from '../shared/megacity/near/art.js';
 import { KINDS, turned } from '../shared/megacity/near/turned.js';
 import { HOBBIES } from '../shared/megacity/near/hobby.js';
 import { SHOPS } from '../shared/megacity/near/shop.js';
+import { BALCONY } from '../shared/megacity/near/balcony.js';
 import { BEDROOM, EGGS, HOBBY, MAIN, OFFICE_ROW, RACK } from '../shared/megacity/near/sets.js';
 import { OFFICE_CEILINGS, TV_FRAMES } from '../shared/megacity/near/tech.js';
 import { CEILINGS, DOORS, FEATURES, PAINTS, PAPERS } from '../shared/megacity/near/surfaces.js';
@@ -172,9 +172,7 @@ export const GROUPS = [
   { key: 'folk', name: 'People and animals', items: ['Standing', 'On the phone', 'Leaning on a rail', 'With a drink', 'Older person', 'Child', 'Dancing', 'Smoking', 'Embrace', 'Kiss', 'Parent and child', 'Argument', 'Party', 'Grief', 'On their knees', 'Dinner', 'Proposal', 'With a baby', 'Guitar', 'Yoga', 'Cat, sitting', 'Cat, walking', 'Cat, loafing', 'Dog', 'Ring light', 'Eating fries', 'On the sofa', 'Reading', 'Scrolling', 'Exercise bike', 'Moving in', 'Birthday', 'Saxophone', 'Harp', 'Drums', 'Cross', 'Gamer', 'Cello', 'Painter', 'Stargazer', 'Lit fir tree']
     .map((name, who) => ({ id: `figure ${who}`, name, how: TURN, who })) },
   { key: 'balcony', name: 'Balcony pieces', items: [
-    ...Object.entries({ plant: 'Potted plants', tree: 'Potted tree', planters: 'Planter box', chairs: 'Two chairs and a table', lounge: 'Outdoor sofa', herbs: 'Herb boxes on the rail', bike: 'Bicycle', laundry: 'Laundry rack', grill: 'Grill', bins: 'Bins', egg: 'Egg chair', hanging: 'Hanging plants' }).map(([show, name]) => ({ id: show, name, how: MESH, show })),
-    { id: 'parasol open', name: 'Parasol, open', how: MESH, show: 'parasol', nth: 1, draw: 0.7 }, { id: 'parasol shut', name: 'Parasol, folded', how: MESH, show: 'parasol', nth: 1, draw: -0.7 },
-    { id: 'surfboard', name: 'Surfboard', how: MESH, show: 'board', nth: 0, draw: 0.5 }, { id: 'skis', name: 'Skis', how: MESH, show: 'board', nth: 0, draw: -0.5 },
+    ...Object.entries(BALCONY).flatMap(([show, { kinds }]) => kinds.map((name, version) => ({ id: `${show} ${version}`, name, how: MESH, show, version }))),
     ...Object.entries({ swags: 'String lights in swags', cross: 'String lights, corner to corner', wound: 'Lights wound on the rail', icicles: 'Icicle lights', strip: 'LED strip', fixture: 'Fitted ceiling bowls' }).map(([show, name]) => ({ id: show, name, how: MESH, show })),
     ...['Wall lamp: bell shade', 'Wall lamp: tube', 'Wall lamp: box'].map((name, lamp) => ({ id: `lamp ${lamp}`, name, how: MESH, lamp })),
     { id: 'terrace', name: 'Roof terrace', how: MESH, roof: 'terrace', note: 'Trees, seats, lights and people' },

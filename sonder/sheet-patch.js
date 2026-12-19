@@ -53,13 +53,17 @@ export const shaderKey = group => USES[group] || UNSEEN[group] ? group : 'all';
 /** The shader without the painters a group never shows. @param {string} src @param {string} group */
 export const stripRoom = (src, group) => USES[group] ? shaderFor(src, USES[group]) : cutFunctions(src, UNSEEN[group] ?? []);
 
-/** The balcony builder: a balcony with `show` or `lamp` holds that piece only. @param {string} src */
+// The tools the balcony builder lends to the pieces.
+const KIT = '{ P, B, box, rod, lathe, canopy, furl, bulb, glint, r, Color, Vector3 }';
+/** The balcony builder: it draws the pieces of `balcony.js`, and a balcony with `show` or `lamp` holds that piece only. @param {string} src */
 export const patchTower = src => patch(src.replace(/\r\n/g, '\n'), [
+  ["import { vanUnits } from './vanunits.js';\n", "import { vanUnits } from './vanunits.js';\nimport { balconyPieces } from './near/balcony.js';\n"],
+  ['  // The room each kind takes to its left and right, in metres.\n', `  Object.assign(PROPS, balconyPieces(${KIT}));\n`],
   ['if (b.face >= 0 && lr() < 0.15 && !close) {', 'if (b.show ? false : b.lamp != null || b.face >= 0 && lr() < 0.15 && !close) {'],
   ['kind = Math.floor(lr() * 3);\n', 'kind = b.lamp ?? Math.floor(lr() * 3);\n'],
   ['lit = lr() < 0.6;', 'lit = b.lamp != null || lr() < 0.6;'],
   ['    // Figures pick from their own numbers, so the props keep their places.', `    if (b.show || b.lamp != null) {
-      if (b.show) (PROPS[b.show] ?? LIGHTS[b.show])(b, PROPS[b.show] ? 0 : b.width, 1.1);
+      if (b.show) PROPS[b.show] ? PROPS[b.show](b, 0, 1.1, b.version) : LIGHTS[b.show](b, b.width);
       shine(b, p0, g0);
       continue;
     }
