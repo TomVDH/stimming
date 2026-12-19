@@ -15,7 +15,7 @@ import { makeLife } from '../life.js';
 
 const q = new URLSearchParams(location.search), say = /** @type {HTMLElement} */ (document.getElementById('say'));
 const view = q.get('view') ?? 'figures', kind = q.get('kind') ?? Object.keys(VAN_TOWERS)[0], seed = Number(q.get('seed') ?? 3);
-const U = { uRoomT: TSL.uniform(Number(q.get('t') ?? 3)), uFogC: TSL.uniform(new THREE.Vector3()), uAmb: TSL.uniform(new THREE.Vector3()), uSheen: TSL.uniform(new THREE.Color()), uCam: TSL.uniform(new THREE.Vector3()), uHazeD: TSL.uniform(0.0013), uHazeH: TSL.uniform(180) };
+const U = { uRoomT: TSL.uniform(Number(q.get('t') ?? 3)), uFogC: TSL.uniform(new THREE.Vector3()), uAmb: TSL.uniform(new THREE.Vector3()), uSheen: TSL.uniform(new THREE.Color()), uSky: TSL.uniform(new THREE.Vector3()), uCam: TSL.uniform(new THREE.Vector3()), uHazeD: TSL.uniform(0.0013), uHazeH: TSL.uniform(180) };
 const keep = o => o;
 const rand = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /** @type {(() => void)[]} */
@@ -38,13 +38,15 @@ try {
     life.night(0.6, 0);
     for (let i = 0; i < 300; i++) life.tick(0.5);
     book.flush();
+    U.uSky.value.set(0.35, 0.4, 0.55);
     U.uFogC.value.set(0.02, 0.03, 0.05);
     U.uAmb.value.set(0.35, 0.4, 0.55);
     U.uSheen.value.setRGB(0.05, 0.08, 0.14);
     scene.fog = new THREE.FogExp2(0x05070b, 0.0004);
     camera.far = 12000;
-    camera.position.set(0, 42, -60);
+    camera.position.set(0, Number(q.get('y') ?? 42), -60);
     camera.lookAt(0, 80, -1000);
+    if (q.has('yaw')) camera.rotateY(Number(q.get('yaw')));
     hooks.push(() => { field.update(); U.uCam.value.copy(camera.position); });
     Object.assign(globalThis, { __lab: { renderer, scene, camera, field, book, life } });
   } else if (view === 'far') {

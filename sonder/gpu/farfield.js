@@ -2,10 +2,11 @@
 // Sonder on WebGPU: the far field, the towers past the near ones, and their red beacons.
 // The GLSL twin is the far field of makeField in sonder/field.js.
 // field.js exports no layout, so the scatter below follows it line by line.
-// The ground belongs to shore.js; the Megacity copies are not built here.
+// The ground belongs to shore.js; farcity.js builds the horizon city.
 import { vanTowerFar, baysAt, VAN_TOWERS, VAN_PAINT, FLOOR_H } from '../../shared/megacity/vancouver.js';
 import { NEAR, FIELD, TIERS } from '../field.js';
 import { makeFar, farGeometry } from './far.js';
+import { makeFarCity } from './farcity.js';
 
 /** The far ring is cut into this many slices, each its own mesh. */
 const SLICES = 16;
@@ -21,10 +22,10 @@ const windowsOf = faces => (f, c) => faces.some(fc => c >= fc.col0 && c < fc.col
  * @param {any} THREE three/webgpu
  * @param {any} T three/tsl
  * @param {Record<string, any>} U Shared uniforms; far.js and the beacons read them.
- * @param {{ book: any, hero?: { x: number, z: number }, keep?: (o: any) => any, tier?: keyof typeof TIERS, life?: any, seed?: number, glassU?: Record<string, { value: any }> }} opts
+ * @param {{ book: any, hero?: { x: number, z: number }, keep?: (o: any) => any, tier?: keyof typeof TIERS, life?: any, seed?: number, glassU?: Record<string, { value: any }>, city?: boolean }} opts
  * life: from makeLife; the far windows join it. glassU: the records of rooms.js.
  */
-export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o, tier = 'high', life = null, seed = 604, glassU }) {
+export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o, tier = 'high', life = null, seed = 604, glassU, city = true }) {
   const { Fn, float, vec2, vec3, vec4, select, mix, exp, sin, smoothstep, clamp, pow, max, length, attribute, positionLocal, modelViewMatrix, cameraProjectionMatrix, screenSize } = T;
   const group = new THREE.Group();
   const far = makeFar(THREE, T, U, { book, paint: { ...VAN_PAINT, span: VAN_PAINT.spandrel }, glassU });
@@ -132,6 +133,9 @@ export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o,
   lights.renderOrder = 2;
   group.add(lights);
 
+  const horizon = city ? makeFarCity(THREE, T, U, { keep, hero }) : null;
+  if (horizon) group.add(horizon.object);
+
   /**
    * Shows the towers a tier keeps.
    * @param {keyof typeof TIERS} name
@@ -151,9 +155,11 @@ export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o,
     far: slices,
     material: far.material,
     uniforms: far.uniforms,
+    /** The horizon city, or null: its uniforms hold uWinK and uLampK. */
+    city: horizon,
     setTier,
     /** Takes the room records from the page. Call before each drawn frame. @param {number} [dt] */
     update(dt) { far.update(); },
-    dispose() { far.dispose(); bm.dispose(); },
+    dispose() { far.dispose(); bm.dispose(); horizon?.dispose(); },
   };
 }
