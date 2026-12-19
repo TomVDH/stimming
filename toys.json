@@ -3975,6 +3975,39 @@
     "sub": "Stimmings Lab",
     "slate": true
   },
+  "lens": {
+    "name": "Lens bench",
+    "nl": "Lenzenbank",
+    "ipa": "ˈlɛnzə(n)ˌbɑŋk",
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.86 0.09 75)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "drag"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-19 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null
+  },
   "mirrorball": {
     "name": "Mirror ball",
     "nl": "Discobal",
