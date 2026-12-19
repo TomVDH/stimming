@@ -72,7 +72,9 @@ CPU code that takes the old `{ value }` records works with `U` as it is. A lab p
 
 - `book.texture`, `plan`, `shell` and `layouts` are plain `DataTexture`s: sample them with `TSL.texture` and `textureLoad`.
 - Never call `book.flush(renderer)`: it makes raw WebGL calls. `book.flush()` with no renderer uploads the whole book (4 MB).
-- Slice B picks the upload of changed rows. `book.rows` gives their range.
+- `rooms.upload(renderer)` sends only the changed rows. Call it before each draw; the first call sends the whole book.
+- `folk-tsl.js` draws the figures into `book.folkU`; `sonder/tv.js` draws the loops into `book.tvU`. Set both before `makeRooms`.
+- The page opens on the light rooms. `furnished()` compiles the full ones off the main thread, then fades them in. `?lite` keeps the light ones.
 - `life.js` changes the book each frame, on the CPU. The cuts read it there, so they work with no rooms.
 
 ## Known gaps
