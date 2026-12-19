@@ -20,6 +20,7 @@ import { makeSky } from './sky.js';
 import { makeShore } from './shore.js';
 import { makeFarField } from './farfield.js';
 import { makePrecip } from './precip.js';
+import { makeStreet } from '../street.js';
 import { weather } from '../../shared/weather.js';
 import { makeSurface } from './surface.js';
 import { makePost } from './post.js';
@@ -167,6 +168,8 @@ function clamp01(v) { return Math.min(1, Math.max(0, Number(v) || 0)); }
 const tierNow = () => quality() === 'high' ? 'high' : Math.min(innerWidth, innerHeight) < 500 ? 'low' : 'medium';
 /** @type {ReturnType<typeof makeShore> | null} */
 let shore = null;
+/** @type {ReturnType<typeof makeStreet> | null} */
+let street = null;
 function applyLook() {
   const n = nightAt(LOOK.hour), wx = weather(WX.storm, { fog: WX.fog }), wetSky = wx.clouds * Math.min(1, WX.storm * 3 + WX.snow);
   const s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1 - wetSky, cover: Math.max(0.6, wetSky, WX.snow * 0.8), cloudGlow: 2 }, LOOK.hour) : skyAt(LOOK.hour), day = s.day;
@@ -183,6 +186,7 @@ function applyLook() {
   hemi.color.setRGB(s.zen[0], s.zen[1], s.zen[2]).multiplyScalar((10 - 8.2 * day) * LOOK.amb);
   hemi.groundColor.setRGB(glow.x, glow.y, glow.z).multiplyScalar(5 * LOOK.amb);
   moon.position.set(300, 400, -500);
+  street?.set(day);
   life.night(n, day);
   renderer.toneMappingExposure = LOOK.expo * (1 - 0.4 * day);
   MIRROR.dirty = true;
@@ -252,7 +256,10 @@ async function build() {
   camera.near = Math.max(10, CAM.dist - 62);
   // The bloom numbers are the WebGL toy's. ?film turns Film on.
   post = makePost(THREE, TSL, renderer, scene, camera, U, { bloom: { strength: 0.45, radius: 0.55, threshold: 1.2, knee: 5 }, bokeh: { focus: CAM.dist, range: CAM.dist }, film: qs.has('film') });
-  addNear();
+  const hero = addNear(), pod = hero.podium;
+  // The lamps come before the first compile: the count of lights is in the shaders.
+  street = makeStreet({ group: hero.group, half: [pod.w / 2, pod.d / 2], mid: [pod.cx, pod.cz] });
+  scene.add(street.group);
 }
 
 // The full rooms and the mirrored city compile off the main thread, then fade in over the light rooms.

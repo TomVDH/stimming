@@ -96,7 +96,7 @@ The toy has no shadow map, no GI, no screen-space occlusion and no contact shade
 | Moon by night | `../main.js`, `moon` in `applyLook` | Yes |
 | Room light on slabs and balcony things, balcony lamps | `slabPatch`, `decorPatch` in `rooms.js` | Yes |
 | City mirror, pane lean, ghost, dust, frame sheen, teal glass | `rmGlass`, `rmCity` in `rooms.js`; `GLASS.teal` in `../main.js` | Yes |
-| Street lamps on the lower floors: four point lights | `../street.js`; `makeStreet`, `street.set` in `../main.js` | Missing |
+| Street lamps on the lower floors: four point lights | `../street.js`; `makeStreet`, `street.set` in `../main.js` | Yes: the page uses the same module, since it holds no shader |
 | Sun by day, brought round to the front | `../main.js`, `moon` in `applyLook` | Missing: the moon stays at 0.1 |
 | Lamps drown by day | `DIM.day`, `glassSync` in `applyLook` | Missing |
 | String lights go out by day | `halos`, `bulbs` in `applyLook` | Missing |
