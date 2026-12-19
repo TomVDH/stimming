@@ -156,14 +156,18 @@ let sky = null;
 let farField = null;
 /** @type {ReturnType<typeof makePrecip> | null} */
 let precip = null;
-// ?storm= and ?snow= set the weather, 0 to 1, until the Dev rows land.
-const WX = { storm: clamp01(new URLSearchParams(location.search).get('storm')), snow: clamp01(new URLSearchParams(location.search).get('snow')) };
+// ?storm=, ?snow= and ?fog= set the weather, 0 to 1, until the Dev rows land.
+const WX = { storm: clamp01(new URLSearchParams(location.search).get('storm')), snow: clamp01(new URLSearchParams(location.search).get('snow')), fog: clamp01(new URLSearchParams(location.search).get('fog')) };
 function clamp01(v) { return Math.min(1, Math.max(0, Number(v) || 0)); }
 const tierNow = () => quality() === 'high' ? 'high' : Math.min(innerWidth, innerHeight) < 500 ? 'low' : 'medium';
 /** @type {ReturnType<typeof makeShore> | null} */
 let shore = null;
 function applyLook() {
-  const n = nightAt(LOOK.hour), s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1, cover: 0.6, cloudGlow: 2 }, LOOK.hour) : skyAt(LOOK.hour), day = s.day;
+  const n = nightAt(LOOK.hour), wx = weather(WX.storm, { fog: WX.fog }), wetSky = wx.clouds * Math.min(1, WX.storm * 3 + WX.snow);
+  const s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1 - wetSky, cover: Math.max(0.6, wetSky, WX.snow * 0.8), cloudGlow: 2 }, LOOK.hour) : skyAt(LOOK.hour), day = s.day;
+  // Storm and snow thicken the haze.
+  U.uHazeD.value = 0.0013 + wx.fogD * 0.5 + 0.0012 * Math.max(WX.storm, WX.snow * 0.8);
+  shore?.water(wx);
   const glow = new THREE.Vector3(0.05, 0.022, 0.008).multiplyScalar(LOOK.glow * (1 - 0.45 * n) * (1 - day));
   const hazeC = U.uFogC.value.fromArray(s.anti).multiplyScalar(0.9).addScaledVector(glow, 0.7);
   fog.color.setRGB(hazeC.x, hazeC.y, hazeC.z);
@@ -197,7 +201,7 @@ async function build() {
   scene.add(farField.object);
   life.busy(LOOK.busy);
   shore = makeShore(THREE, TSL, U, { hero: HERO, reach: 7000 });
-  shore.water(weather(WX.storm, { fog: 0 }));
+  shore.water(weather(WX.storm, { fog: WX.fog }));
   precip = makePrecip(THREE, TSL, U);
   // A box draws only after its first step sets its count.
   precip.object.traverse(o => { if (o.isMesh) o.visible = false; });
@@ -410,7 +414,7 @@ function frame(now) {
   life.tick(dt);
   if (!reduced()) sky?.update(dt);
   farField?.update(dt);
-  if (precip) { const wet = weather(WX.storm, { fog: 0 }); precip.step(reduced() ? 0 : dt, reduced() ? 3 : clock, { camera, dist: CAM.dist, hero: HERO, rain: wet.air, snow: WX.snow, wind: wet.wind * 1.6, w: W, h: H }); }
+  if (precip) { const wet = weather(WX.storm, { fog: WX.fog }); precip.step(reduced() ? 0 : dt, reduced() ? 3 : clock, { camera, dist: CAM.dist, hero: HERO, rain: wet.air, snow: WX.snow, wind: wet.wind * 1.6, w: W, h: H }); }
   if (!reduced()) {
     tv?.draw(now);
     if (folk && now - folkAt > FOLK_MS) { folkAt = now; folk.step(clock); }

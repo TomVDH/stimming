@@ -2,6 +2,8 @@
 // Sonder lab: the sky, the ground and the rain as TSL beside their WebGL twin.
 // One file runs twice: on the page with three 0.186.1, and in a frame with three 0.170.0 for the twin.
 // Query: ?m=sky|shore|precip (default sky), ?gl forces WebGL2 on the TSL side, ?size=256.
+// ?out=direct|post: the picture as the page draws it (ACES 1.5, sRGB). The twin runs a linear target, then ACES.
+// direct tone maps each fragment before it blends; post draws through PostProcessing in linear.
 // Precip: the drops use one seeded random run, so both sides draw the same crowd.
 // Shore: ?storm=<0 to 1 weather>, ?t=<seconds>.
 // Sky: ?hour=<clock hour>, ?n=<0 to 1 night>, ?cover=<0 to 1>, ?t=<seconds>.
@@ -75,6 +77,8 @@ const BUILD = {
       });
     };
     const fogC = new THREE.Vector3(0.047, 0.031, 0.038);
+    // ?res=<k> tells the GPU module a picture k times the real one, as a page that forgets the pixel ratio does.
+    const res = TSL ? num('res', 1) : 1;
     let step;
     if (TSL) {
       const { makePrecip } = await import('./precip.js');
@@ -91,7 +95,7 @@ const BUILD = {
     }
     // ?only=<0 to 15> draws one box of the sixteen.
     return { scene, prepare: (v, cam) => {
-      step(0, 3, { camera: cam, dist: v.dist, hero, rain: v.rain, snow: v.snow, wind: v.wind, w: size, h: size });
+      step(0, 3, { camera: cam, dist: v.dist, hero, rain: v.rain, snow: v.snow, wind: v.wind, w: size * res, h: size * res });
       if (q.has('only')) scene.children[0].children.forEach((m, i) => { if (i !== num('only', 0)) m.visible = false; });
     } };
   },
@@ -144,8 +148,9 @@ void main() {
 };
 
 /** A camera for a view. */
-function camera(THREE, v) {
-  const c = new THREE.PerspectiveCamera(v.fov, 1, 10, 12000);
+function camera(THREE, v, c = new THREE.PerspectiveCamera(v.fov, 1, 10, 12000)) {
+  c.fov = v.fov;
+  c.updateProjectionMatrix();
   c.position.set(...v.at);
   c.rotation.order = 'YXZ';
   c.rotation.set(v.pitch * Math.PI / 180, -v.yaw * Math.PI / 180, 0);
@@ -160,8 +165,21 @@ if (twin) {
   const built = await BUILD[mod]({ THREE, TSL: null });
   const renderer = new THREE.WebGLRenderer({ canvas: twin.canvas, antialias: false, preserveDrawingBuffer: true });
   renderer.setSize(size, size, false);
+  let draw = (scene, cam) => renderer.render(scene, cam);
+  if (q.has('out')) {
+    // The page's chain: a linear half-float target, then the output pass (ACES 1.5, sRGB).
+    const { FullScreenQuad } = await import('three/addons/postprocessing/Pass.js');
+    const { OUTPUT } = await import('../../shared/output.js');
+    const rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType });
+    const quad = new FullScreenQuad(new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: rt.texture } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;\n${OUTPUT}\nvoid main() { gl_FragColor = vec4(ouSrgb(ouAcesFit(max(texture2D(tDiffuse, vUv).rgb, 0.0) * 1.5 / 0.6)), 1.0); }`,
+    }));
+    draw = (scene, cam) => { renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); quad.render(renderer); };
+  }
   const t0 = performance.now();
-  const shots = viewsOf().map(([, v]) => { const cam = camera(THREE, v); built.prepare?.(v, cam); renderer.render(built.scene, cam); return copy(twin.canvas); });
+  const shots = viewsOf().map(([, v]) => { const cam = camera(THREE, v); built.prepare?.(v, cam); draw(built.scene, cam); return copy(twin.canvas); });
   twin.done({ ms: performance.now() - t0, shots });
 } else {
   const $ = id => /** @type {any} */ (document.getElementById(id)), say = t => { $('say').textContent = t; };
@@ -195,19 +213,25 @@ if (twin) {
     const [THREE, TSL] = await Promise.all([import('three/webgpu'), import('three/tsl')]);
     const canvas = document.createElement('canvas');
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL: q.has('gl') });
-    // Raw linear light, as the WebGL twin writes it.
-    renderer.toneMapping = THREE.NoToneMapping;
-    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    // Raw linear light, as the WebGL twin writes it; ?out gives the page's ACES 1.5 and sRGB.
+    const out = q.get('out');
+    renderer.toneMapping = out ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1.5;
+    renderer.outputColorSpace = out ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
     await renderer.init();
     renderer.setSize(size, size, false);
     const backend = /** @type {any} */ (renderer.backend).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     $('capA').textContent = `TSL on ${backend}`;
     const built = await BUILD[mod]({ THREE, TSL });
+    const cam0 = camera(THREE, views[0][1]);
+    let post = null;
+    if (out === 'post') { post = new THREE.PostProcessing(renderer); post.outputNode = TSL.pass(built.scene, cam0); }
     const t0 = performance.now();
-    { const cam = camera(THREE, views[0][1]); built.prepare?.(views[0][1], cam); await renderer.compileAsync(built.scene, cam); }
+    built.prepare?.(views[0][1], cam0);
+    await renderer.compileAsync(built.scene, cam0);
     const t1 = performance.now();
     const A = $('a').getContext('2d', { willReadFrequently: true }), B = $('b').getContext('2d', { willReadFrequently: true });
-    views.forEach(([, v], i) => { const cam = camera(THREE, v); built.prepare?.(v, cam); renderer.render(built.scene, cam); A.drawImage(canvas, 0, i * size); });
+    views.forEach(([, v], i) => { const cam = camera(THREE, v, cam0); built.prepare?.(v, cam); if (post) post.render(); else renderer.render(built.scene, cam); A.drawImage(canvas, 0, i * size); });
     const t2 = performance.now();
     say(`Drawn. The twin follows.\n${errors.join('\n')}`);
     const b = await drawTwin();
@@ -227,7 +251,7 @@ if (twin) {
       raw.push(n);
       return { view: name, mean: +(sum / (size * size * 3)).toFixed(3), over2: +(100 * over / (size * size)).toFixed(2), most };
     });
-    raw.forEach(n => { show(A, n * size); show(B, n * size); });
+    if (!out) raw.forEach(n => { show(A, n * size); show(B, n * size); });
     const result = { backend, module: mod, rows, compileMs: Math.round(t1 - t0), drawMs: Math.round(t2 - t1), twinMs: Math.round(b.ms), errors };
     /** @type {any} */ (globalThis).__result = result;
     say(`${backend}, ${mod}\n${rows.map(r => `${r.view}: mean difference ${r.mean} of 255; ${r.over2}% of pixels differ by more than 2; the most is ${r.most}`).join('\n')}\nCompile ${result.compileMs} ms, draws ${result.drawMs} ms. Twin: ${result.twinMs} ms.\n${errors.join('\n')}`);

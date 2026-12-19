@@ -18,7 +18,7 @@ const REF_FOV = 6;
  * @param {{ uFogC: any, uHazeD: any }} U The page's sky colour and haze, as uniform nodes.
  */
 export function makePrecip(THREE, TSL, U) {
-  const { uniform, vec2, vec3, vec4, float, attribute, varying, positionGeometry, cameraProjectionMatrix, cameraViewMatrix, normalize, length, max, min, exp, abs, smoothstep, inverseSqrt, dot, select, objectGroup } = TSL;
+  const { uniform, vec2, vec3, vec4, float, attribute, varying, positionGeometry, cameraProjectionMatrix, cameraViewMatrix, viewportSize, normalize, length, max, min, exp, abs, smoothstep, inverseSqrt, dot, select, objectGroup } = TSL;
   const P = makePrecipFieldTSL(TSL);
   const group = new THREE.Group();
 
@@ -33,8 +33,10 @@ export function makePrecip(THREE, TSL, U) {
   geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(a, 3));
   geo.setAttribute('aSeed2', new THREE.InstancedBufferAttribute(b, 2));
 
+  // The picture size in pixels comes from the renderer, so a page cannot pass the wrong one.
+  const res = viewportSize;
   // Values every box shares.
-  const all = { uEye: uniform(new THREE.Vector3()), uSky: uniform(new THREE.Vector3()), uLampC: uniform(new THREE.Vector3(1, 0.72, 0.42)), uLampP: uniform(new THREE.Vector3()), uRes: uniform(new THREE.Vector2(1, 1)), uT: uniform(0), uFocus: uniform(190) };
+  const all = { uEye: uniform(new THREE.Vector3()), uSky: uniform(new THREE.Vector3()), uLampC: uniform(new THREE.Vector3(1, 0.72, 0.42)), uLampP: uniform(new THREE.Vector3()), uT: uniform(0), uFocus: uniform(190) };
   // Values each box owns: the mesh keeps them in userData, and the node reads them as it draws.
   const own = (type, key) => uniform(type).setGroup(objectGroup).onObjectUpdate(({ object }, self) => { self.value = object.userData[key]; });
   const o = { uVel: own(new THREE.Vector3(), 'vel'), uKind: own(new THREE.Vector4(), 'kind'), uFlut: own(new THREE.Vector3(), 'flut'), uBox: own(new THREE.Vector3(), 'box'), uPhase: own(new THREE.Vector3(), 'phase'),
@@ -56,11 +58,11 @@ export function makePrecip(THREE, TSL, U) {
   const v = normalize(all.uEye.sub(p)), dl = p.sub(vec3(all.uLampP.x, p.y, all.uLampP.z)), d2 = dot(dl, dl);
   // The tower's windows light the drops from behind; the sky fills them.
   const rad = all.uSky.add(all.uLampC.mul(P.point(1, d2, 900, 0.004)).mul(P.phase(dot(dl.mul(inverseSqrt(max(d2, 1))), v), o.uKind.w)));
-  const pxPerM = all.uRes.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(c1.w.mul(2));
+  const pxPerM = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(c1.w.mul(2));
   const rad0 = o.uKind.x.add(o.uKind.y.mul(seed.x)).mul(pxPerM);
-  const w = P.width(rad0, P.coc(c1.w, all.uFocus, 0.0011, all.uRes.y), 7);
+  const w = P.width(rad0, P.coc(c1.w, all.uFocus, 0.0011, res.y), 7);
   // The lens cuts near buildings away, but never a drop. WebGPU depth runs 0 to 1.
-  const s = P.streak(P.px(c0, all.uRes), P.px(c1, all.uRes), w, P.planeCorner(positionGeometry.xy), all.uRes, max(c1.z.div(c1.w), 0.0001));
+  const s = P.streak(P.px(c0, res), P.px(c1, res), w, P.planeCorner(positionGeometry.xy), res, max(c1.z.div(c1.w), 0.0001));
   const vQ = varying(s.q, 'vQ'), vLen = varying(s.len, 'vLen'), vW = varying(s.w, 'vW');
   const vCol = varying(rad.mul(edge).mul(exp(U.uHazeD.negate().mul(c1.w))).mul(P.spread(rad0, s.len, s.w)).mul(o.uGain), 'vCol');
 
@@ -88,12 +90,11 @@ export function makePrecip(THREE, TSL, U) {
      * Moves the drops. The scene needs no draw when both amounts are 0.
      * @param {number} dt Seconds since the last step.
      * @param {number} t The clock, in seconds.
-     * @param {{ camera: any, dist: number, hero: { x: number, z: number }, rain: number, snow: number, wind: number, w: number, h: number }} view
+     * @param {{ camera: any, dist: number, hero: { x: number, z: number }, rain: number, snow: number, wind: number }} view
      *   dist: metres from the eye to the hero. rain, snow: 0 to 1. wind: metres a second.
      */
-    step(dt, t, { camera, dist, hero, rain, snow, wind, w, h }) {
+    step(dt, t, { camera, dist, hero, rain, snow, wind }) {
       all.uT.value = t % 1000;
-      all.uRes.value.set(w, h);
       all.uFocus.value = dist;
       all.uEye.value.copy(camera.position);
       all.uLampP.value.set(hero.x, 0, hero.z);
