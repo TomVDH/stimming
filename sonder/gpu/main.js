@@ -17,6 +17,8 @@ import { makeLife } from '../life.js';
 import { makeCutter, rareRooms } from '../shots.js';
 import { makeFolk } from './folk.js';
 import { makeSky } from './sky.js';
+import { makeShore } from './shore.js';
+import { weather } from '../../shared/weather.js';
 import { makeSurface } from './surface.js';
 mark('libs');
 
@@ -139,6 +141,8 @@ const nightAt = h => h > 5 && h < 19.6 ? 0 : Math.min(1, ((h - 19.6 + 24) % 24) 
 // The hour sets the haze and the two lights.
 /** @type {ReturnType<typeof makeSky> | null} */
 let sky = null;
+/** @type {ReturnType<typeof makeShore> | null} */
+let shore = null;
 function applyLook() {
   const n = nightAt(LOOK.hour), s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1, cover: 0.6, cloudGlow: 2 }, LOOK.hour) : skyAt(LOOK.hour), day = s.day;
   const glow = new THREE.Vector3(0.05, 0.022, 0.008).multiplyScalar(LOOK.glow * (1 - 0.45 * n) * (1 - day));
@@ -171,9 +175,9 @@ async function build() {
   scene.add(hemi, moon, sky.object);
   life = makeLife(book, seeded(7), { reduced });
   life.busy(LOOK.busy);
-  const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(14000, 14000)), keep(new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 1 })));
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
+  shore = makeShore(THREE, TSL, U, { hero: HERO, reach: 7000 });
+  shore.water(weather(0, { fog: 0 }));
+  scene.add(shore.object);
   // A thin veil behind the hero: everything past it darkens a little.
   veil = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: LOOK.veil, depthWrite: false, fog: false, toneMapped: false })));
   veil.renderOrder = 5;
