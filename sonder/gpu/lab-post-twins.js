@@ -1,6 +1,7 @@
 // @ts-check
 // Lab only: TSL twins of bokehPass, bloomPass and filmGrade in shared/three-post.ts.
 // They keep its setting names, so they can move to shared/three-post-tsl.ts unchanged.
+// The defaults here are three-post.ts's values; the shared twin will import them.
 import { lensDirt } from '../../shared/three-post.js';
 import { quality } from '../../shared/stim.js';
 
@@ -150,6 +151,8 @@ export function bokehPass(THREE, TSL, color, depth, camera, { max = 0.045, sampl
     return vec4(m);
   })();
   const tileT = rtt(tile, null, null, { resolutionScale: 1 / 32, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  // Not bokehGather(): its 48 taps leave grainy discs at a large blur.
+  // Lab, aperture 0.06: mean difference 1.90 of 255, against 0.53 here.
   const gather = Fn(() => {
     const c0 = halfT.sample(screenUV).level(0);
     const R = float(0).toVar();

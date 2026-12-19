@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:17Z
-updated_at: 2026-12-19T12:17:21Z
+updated_at: 2026-12-19T12:19:02Z
 parent: stimming-46nv
 ---
 
@@ -35,3 +35,5 @@ Slices E and F of docs/plans/sonder-webgpu.md. After A to D.
 - shared/three-post-tsl.ts waits for Tom's yes.
 
 - Fixed: compile() held the pass target during its wait, and one rooms pipeline failed. No console errors now.
+
+- Tried bokehGather() in the lab bokehPass: at aperture 0.06 it differs 1.90/255 and grains; own gather 0.53/255. Kept own gather.

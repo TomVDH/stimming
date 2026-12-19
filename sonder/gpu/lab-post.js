@@ -4,12 +4,14 @@
 // Row 1 compares three's plain bloom, ACES and SMAA.
 // Row 2 compares the toy's whole chain with the lab twins in lab-post-twins.js.
 // ?grade=0 drops the grade from row 2, on both sides.
+// ?ap= and ?focus= set the lens.
 // Query: ?gl forces WebGL2 on the TSL side, ?size=512.
 // ?m=rain draws the toy's rain through both chains; rain is the level it adds.
 const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
 const size = Number(q.get('size') ?? 512);
 const ROWS = ['plain bloom', 'the whole chain'];
 const GRADE = q.get('grade') !== '0';
+const AP = Number(q.get('ap') ?? 0.012), FOCUS = Number(q.get('focus') ?? 18);
 const LOOK = { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: 0 };
 const BLOOM = { strength: 0.45, radius: 0.55, threshold: 1.2 };
 const EXPO = 1.5;
@@ -78,7 +80,7 @@ if (twin) {
   const shoot = () => ROWS.map((_, full) => {
     const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(size, size) }));
     composer.addPass(new RenderPass(scene, camera));
-    if (full) { const dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera); dof.set(18, 0.012); dof.look(0, 4); composer.addPass(dof); }
+    if (full) { const dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera); dof.set(FOCUS, AP); dof.look(0, 4); composer.addPass(dof); }
     if (full) composer.addPass(bloomPass(THREE, UnrealBloomPass, { ...BLOOM, renderer, dirt: 0.6 }));
     else { const b = new UnrealBloomPass(new THREE.Vector2(size, size), 0.45, 0.55, 1.2); b.highPassUniforms.smoothWidth.value = 5; composer.addPass(b); }
     if (full && GRADE) { const g = filmGrade(THREE, ShaderPass, LOOK); g.uniforms.uRes.value.set(size, size); composer.addPass(g); }
@@ -121,7 +123,7 @@ if (twin) {
       let base = color, glow;
       if (full) {
         const dof = twins.bokehPass(THREE, TSL, color, depth, camera);
-        dof.set(18, 0.012); dof.look(0, 4); dof.setSize(size, size);
+        dof.set(FOCUS, AP); dof.look(0, 4); dof.setSize(size, size);
         base = TSL.convertToTexture(dof.node);
         glow = twins.bloomPass(THREE, TSL, BloomNode, base, { ...BLOOM, renderer, dirt: 0.6 });
       } else { glow = bloom(color, BLOOM.strength, BLOOM.radius, BLOOM.threshold); glow.smoothWidth.value = 5; }
