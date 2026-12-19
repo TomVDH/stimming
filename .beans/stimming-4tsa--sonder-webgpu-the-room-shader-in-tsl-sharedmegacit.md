@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:16Z
-updated_at: 2026-12-19T00:04:46Z
+updated_at: 2026-12-19T00:09:55Z
 parent: stimming-46nv
 ---
 
@@ -28,3 +28,5 @@ Slice B of docs/plans/sonder-webgpu.md. Opus. The hardest piece.
 - Open: `flush()` uploads the whole room texture on WebGPU; room light on the slabs and decor.
 
 - 2026-12-18: `folk-tsl.js` draws the figures on WebGPU and WebGL2; the texture matches the WebGL one to 1 of 255 (`?stage=folk` in the lab). The TVs play the loops. `rooms.upload(renderer)` sends the changed rows alone: about 32 KB a frame, not 4 MB.
+
+- 2026-12-18, compile on this PC, WebGPU: light rooms 0.35 s, full rooms 7.1 s (0.4 s of it on the main thread). No one function dominates: leaving out the kitchen saves 1.4 s, the room behind 1.2 s, the rest under 1 s each. So the page opens on the light rooms and fades the full ones in.
