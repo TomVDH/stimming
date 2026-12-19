@@ -22,6 +22,10 @@ import { makeShore } from './shore.js';
 import { makeFarField } from './farfield.js';
 import { makePrecip } from './precip.js';
 import { makeStreet } from '../street.js';
+import { makeMirror } from './mirror.js';
+import { makeRooms } from '../../shared/megacity/near/rooms-tsl.js';
+import { makeFolkGpu } from '../../shared/megacity/near/folk-tsl.js';
+import { makeTv } from '../tv.js';
 import { weather } from '../../shared/weather.js';
 import { makeSurface } from './surface.js';
 import { makePost } from './post.js';
@@ -43,8 +47,7 @@ const U = {
   uAmb: uniform(new THREE.Vector3()), uSheen: uniform(new THREE.Color()),
   uHazeD: uniform(0.0013), uHazeH: uniform(180), uRoomT: uniform(0),
 };
-// The sky light stands at four times the toy's until the rooms give light.
-const LOOK = { hour: 21.8, amb: 4, glow: 1, sheen: 1, expo: 1.5, veil: 0.2, busy: 0.3 };
+const LOOK = { hour: 21.8, amb: 1, glow: 1, sheen: 1, expo: 1.5, veil: 0.2, busy: 0.3 };
 // ?hour= sets the clock, 0 to 24, until the Dev rows land.
 if (qs.get('hour')) LOOK.hour = (Number(qs.get('hour')) || 0) % 24;
 
@@ -85,7 +88,7 @@ const book = makeRoomBook(1024);
 const near = [];
 /** @type {any} */
 let life = null, veil = null;
-// ?gpu shows the rooms, on trial; ?gpu&lite shows the light ones.
+// ?lite keeps the light rooms.
 /** @type {any} */
 let rooms = null, folk = null, tv = null, mirror = null;
 // Vancouver's towers wear low-e glass with a teal cast.
@@ -107,15 +110,13 @@ function addNear() {
   const kind = kindsAt(VISIT)[i], spec = VAN_TOWERS[kind], own = spec.floors + (spec.upper ?? 0);
   const t = i === 0 ? makeVanTower(keep, 'bay', n.seed, { shape: bayShape() })
     : makeVanTower(keep, kind, n.seed + VISIT * 7, { extra: (i === 1 ? Math.round(MAIN_FLOORS * 0.7) : Math.min(own, MAIN_FLOORS / 2)) - own });
-  // WebGPURenderer ignores the GLSL patches this adds, so the glass stays plain.
+  // WebGPURenderer ignores the GLSL patches this adds; the rooms module reads them.
   const slot = dressTower(t, U, keep, book, life);
-  // A faint glow lets the plain glass read; the rooms module replaces it.
-  // The light rooms compile in a twentieth of the time, so the page opens on them.
   folkOut.dress(t.group);
   // The rooms read the WebGL slab materials, so they dress first.
-  const lit = rooms ? t.group.children.filter(o => o.name === 'slabs' || o.name === 'decor').map(o => [o, grain.kindOf(o.material)]) : [];
-  if (rooms) rooms.dress(t, true);
-  else for (const f of t.faces) if (!f.podium) { f.mesh.material.emissive.copy(f.mesh.material.color); f.mesh.material.emissiveIntensity = 0.5; }
+  const lit = t.group.children.filter(o => o.name === 'slabs' || o.name === 'decor').map(o => [o, grain.kindOf(o.material)]);
+  // The light rooms compile in a twentieth of the time, so the page opens on them.
+  rooms.dress(t, true);
   for (const [o, kind] of lit) {
     if (!kind) continue;
     // Grain goes in the lit material; the room light follows it.
@@ -254,18 +255,14 @@ async function build() {
   veil.renderOrder = 5;
   veil.frustumCulled = false;
   scene.add(veil);
-  if (qs.has('gpu')) {
-    const [{ makeRooms }, { makeFolkGpu }, { makeTv }, { makeMirror }] = await Promise.all([import('../../shared/megacity/near/rooms-tsl.js'), import('../../shared/megacity/near/folk-tsl.js'), import('../tv.js'), import('./mirror.js')]);
-    // Their textures come first: the room shader compiles for them.
-    folk = makeFolkGpu(THREE, TSL, renderer);
-    tv = makeTv('../shared/loops/');
-    book.folkU.value = folk.texture;
-    book.tvU.value = tv.texture;
-    // The glass compiles for the cube, so the cube comes first.
-    mirror = makeMirror(THREE, renderer, { book, size: tierNow() === 'low' ? 512 : 1024 });
-    rooms = makeRooms(THREE, TSL, U, { book });
-    LOOK.amb = 1;
-  }
+  // Their textures come first: the room shader compiles for them.
+  folk = makeFolkGpu(THREE, TSL, renderer);
+  tv = makeTv('../shared/loops/');
+  book.folkU.value = folk.texture;
+  book.tvU.value = tv.texture;
+  // The glass compiles for the cube, so the cube comes first.
+  mirror = makeMirror(THREE, renderer, { book, size: tierNow() === 'low' ? 512 : 1024 });
+  rooms = makeRooms(THREE, TSL, U, { book });
   // Bokeh reads near once; place() keeps this value.
   camera.near = Math.max(10, CAM.dist - 62);
   // The bloom numbers are the WebGL toy's. ?film turns Film on.
@@ -458,7 +455,7 @@ const FOLK_MS = 60;
 let folkAt = 0;
 const play = () => tv?.play(visible && !reduced() && slow.state !== 'sleep');
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
-function draw() { folkOut.update(); if (rooms) { rooms.upload(renderer); rooms.update(); reflect(); } cull(); lens(); post.render(); }
+function draw() { folkOut.update(); rooms.upload(renderer); rooms.update(); reflect(); cull(); lens(); post.render(); }
 // The disc follows the WebGL toy's lens: 4 times a real one, at f/2.
 const LENS = { bokeh: { radius: 0 } };
 function lens() {
@@ -657,7 +654,7 @@ try {
   // The people and the TV loops load behind the intro.
   tv?.arm();
   play();
-  if (rooms) furnished().catch(err => console.error('sonder: the full rooms failed, the light ones stay', err));
+  furnished().catch(err => console.error('sonder: the full rooms failed, the light ones stay', err));
   if (qs.has('stats')) stats = makeStats();
   if (qs.has('qa')) Object.assign(globalThis, { __sonder: { THREE, TSL, renderer, backend, mirror, MIRROR, scene, camera, CAM, VIEW, HAND, SHOT, LOOK, U, near, book, life, slow, FRAMES, median, aim, place, draw, applyLook, halt, poke, ui } });
   await introDone;

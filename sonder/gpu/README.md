@@ -63,8 +63,8 @@ CPU code that takes the old `{ value }` records works with `U` as it is. A lab p
 
 | Part | Where | Now | Replaced by |
 |---|---|---|---|
-| Glass | `faces[k].mesh`, `faces[k].podium` false | Rooms and the mirrored city with `?gpu`; else plain glass with a faint glow | Done: B, `rooms-tsl.js`, `mirror.js` |
-| Slabs, balcony things | children `slabs`, `decor`; attributes `aRoom`, `aLamp` | Room light with `?gpu`. `rooms.dress` gives them node materials; their light multiplies `diffuseColor`, so grain goes in `colorNode` | Done: B, `rooms-tsl.js` |
+| Glass | `faces[k].mesh`, `faces[k].podium` false | Rooms and the mirrored city, on both backends | Done: B, `rooms-tsl.js`, `mirror.js` |
+| Slabs, balcony things | children `slabs`, `decor`; attributes `aRoom`, `aLamp` | Room light. `rooms.dress` gives them node materials; their light multiplies `diffuseColor`, so grain goes in `colorNode` | Done: B, `rooms-tsl.js` |
 | String lights | child `halos` (`aColor`, `aSize`, `aPhase`) | Hidden | D |
 | Balcony figures | child `folk` (`aOff`, `aCell`) | Hidden | D, `folk.js` |
 | Concrete and metal grain | `surfacePatch` in `vancouver.js` | Missing | Open: no slice owns it yet |
@@ -107,11 +107,11 @@ The toy has no shadow map, no GI, no screen-space occlusion and no contact shade
 
 ## Known gaps
 
-- The rooms need `?gpu`, and `?gpu` forces WebGPU. So Firefox and `?gl` show no rooms and no mirror.
 - Each slice of the far ring compiles its own shader: three writes the count of an instanced mesh into its code. The 80 slices cost about 6 s of compile, and the mirror pays it again.
+- At noon the sky (`sky.js`) is about a fifth brighter than the toy's. The sun and the sky light on the tower agree.
+- On WebGL2 three waits a screen frame for each shader. A hidden pane draws few frames, so a load time read there is false.
 - A press always ends slow TV. The WebGL toy lets a press work a window during the cuts.
 - No taps on windows, sound, names, article, eggs, Film or Dev rows yet (slice F).
-- Without `?gpu`, `LOOK.amb` is 4, so the towers read with no room light. The rooms set it to 1.
 
 ## Haze
 
