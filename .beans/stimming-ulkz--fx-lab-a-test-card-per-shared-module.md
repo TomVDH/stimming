@@ -5,9 +5,10 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-05T20:15:00Z
-updated_at: 2026-12-08T05:06:24Z
+updated_at: 2026-12-19T11:46:25Z
 parent: stimming-cqs5
 ---
+
 
 Every shared module gets a card in fxlab/ to test it alone.
 
@@ -81,3 +82,5 @@ Tom: "it is not matching the fog of train ride ... the purpose of this shared mo
 ## Water card (2026-12-09)
 
 Water has its own bench card: `fxlab/waterbench.js`, shared/water.js on its own WebGL2 canvas under shared/sky.js, with Swell, Chop, Wave sets, Rain rings and Hour. Play runs the water only while the card is open; reduced motion starts paused. No `shared/` change.
+
+Tom, 2026-12-19: the FX lab strand resumes as docs/plans/fx-front.md, bean stimming-fyw3. New cards: Sky, 2D fluid, Cloud deck as a Clouds model. Tom did not pick oil fire or 2D smoke.

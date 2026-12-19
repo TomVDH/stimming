@@ -97,6 +97,25 @@ These are the naming risks found in this pass. The other names are sufficiently 
 
 These are display labels, not approved file renames. If names still cause mistakes after the contracts are documented, propose focused renames with callers and build outputs listed. A rename is a separate shared-code change, not part of this terminology note.
 
+## Module front
+
+Tom, 2026-12-19. Plan and state: `docs/plans/fx-front.md`. An effect gets its front in its family's step; until then `DEV_ROWS` holds its rows.
+
+- Every shared effect exports one `<NAME>_FX` object, typed `FxSpec` (`shared/fx-spec.ts`): `id`, `group`, `defaults`, `rows`, and `backends` for a pair.
+- A default number is written once, in `defaults`. A row reads it from there.
+- A WebGL2 and WebGPU pair is one effect with two backends. The front sits in one renderer-free file; both backends read it and take the same keys.
+- The inside of a module is free: GLSL text, a pass or a factory.
+- A file moves to TypeScript when it gets its front.
+- A file that another file replaced is deleted. A file that waits for its first toy stays.
+
+## FX lab cards
+
+- One card per effect. A pair has a Backend switch. Two models of one effect are one card with a Model pick.
+- A card shows only what a toy can use. A look that lives only in `fxlab/` moves into the module or leaves the card.
+- Every card has module knobs apart from lab knobs, Compare on the picture, and a Toys tab with data.
+- A card opens on the dockyard. An effect that cannot be judged there keeps its own scene.
+- `tests/fx-standard.test.mjs` holds these rules. Its exceptions list only gets shorter.
+
 ## Per-toy values and Dev rows
 
 Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAMETERS EXPOSED IN THE DEV MODE ... ONE CENTRAL SPOT -- per toy tweaks in toy, allow me to export the json or copy it so we can persist it in support tables for toy re: the shared fx".

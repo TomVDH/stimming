@@ -1,6 +1,6 @@
 # FX ONE: r187, the FX lab standard, three vs ours
 
-Status: paused (Tom, 2026-12-07: "Can't do this right now") · Ultra epic: `stimming-vmj5` (milestone `stimming-ft0e`) · Team B, tmux session `teamb`
+Status: strand 2 resumed as [fx-front.md](fx-front.md) (Tom, 2026-12-19); strands 1, 3 and 4 paused (Tom, 2026-12-07: "Can't do this right now") · Ultra epic: `stimming-vmj5` (milestone `stimming-ft0e`) · Team B, tmux session `teamb`
 
 Tom, 2026-12-07:
 
@@ -15,7 +15,7 @@ Tom, 2026-12-07:
 | All on three.js r187 | Every three.js toy on Main, Slate and Lab: 83 on `WebGLRenderer`, 10 on WebGPU. Archive keeps 0.170. |
 | Raw WebGL2 stays raw | 86 raw WebGL2, Canvas and DOM toys keep their code. Their importmap text changes only when a chat next touches the toy. |
 | Accept the new look | A toy is bumped, fixed and shown to Tom; it is retuned only where he flags it. |
-| FX lab | 17 cards. Each has a Standard stage and its Own scene, two compare pickers, master controls from `shared/devrows.js`, links, saved mixes. Probe camera is one card with Camera and Filter pickers. All together stays; its knobs move to the roots later. |
+| FX lab | Superseded by [fx-front.md](fx-front.md) (Tom, 2026-12-19): 27 cards in families, one card frame, rows with each module, the dockyard by default. |
 | Three vs ours | Each pair gets compare (lab only), supplant (toys move to three's) or meld (three's effect plus our layer, as a new shared TypeScript module). Tom picks the verb in FX lab. |
 
 ## Strands

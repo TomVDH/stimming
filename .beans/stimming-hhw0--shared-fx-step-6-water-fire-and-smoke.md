@@ -1,0 +1,18 @@
+---
+# stimming-hhw0
+title: 'Shared FX step 6: Water, Fire and smoke'
+status: todo
+type: feature
+created_at: 2026-12-19T11:46:11Z
+updated_at: 2026-12-19T11:46:11Z
+parent: stimming-vmj5
+blocked_by:
+    - stimming-fyw3
+---
+
+- [ ] Water: lake and sea on one card; WebGPU twin water-tsl.ts
+- [ ] A sea change follows docs/sea-versions.md
+- [ ] Fire, Smoke, Jet exhaust: front
+- [ ] Pilots: Flare stack, then Albedo
+
+Plan: docs/plans/fx-front.md. Each effect ends with Tom's look at its card, then its pilot toy with ?dev.
