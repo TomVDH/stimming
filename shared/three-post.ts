@@ -18,6 +18,13 @@ import { quality } from './stim.js';
 
 type Three = typeof import('three');
 
+/* ---------- defaults ---------- */
+
+// three-post-tsl.ts imports these, so both renderers share one value.
+export const BLOOM_DEFAULTS = { dirt: 1.6, knee: 5, halation: true };
+export const GRADE_DEFAULTS = { cell: 1, con: 0.24, sat: 1.06, bri: 0.78 };
+export const BOKEH_DEFAULTS = { max: 0.045, samples: 110, blades: 0, punch: 4 };
+
 /* ---------- lens dirt ---------- */
 
 /** The three.js classes that lensDirt() needs. Pass the three.js namespace. */
@@ -89,7 +96,7 @@ export function bloomPass(three: BloomThree, Unreal: typeof UnrealBloomPass, o: 
   const full = bloom.setSize.bind(bloom);
   // A wide, soft knee: lit stone blooms only a trace.
   // Lamps run far past it and bloom in full.
-  bloom.highPassUniforms.smoothWidth.value = o.knee ?? 5.0;
+  bloom.highPassUniforms.smoothWidth.value = o.knee ?? BLOOM_DEFAULTS.knee;
   // The composer passes device pixels.
   bloom.setSize = (w, h) => {
     const m = w / o.renderer.getPixelRatio() < 640 ? 0.5 : quality() === 'high' ? 1 : 0.7;
@@ -124,10 +131,10 @@ export function bloomPass(three: BloomThree, Unreal: typeof UnrealBloomPass, o: 
     .replace(/\}\s*$/, '  gl_FragColor.rgb *= 1.0 + uDirtK * texture2D(tDirt, vUv).rgb;\n}');
   const dirt = lensDirt(three);
   cm.uniforms.tDirt = { value: dirt };
-  cm.uniforms.uDirtK = { value: o.dirt ?? 1.6 };
+  cm.uniforms.uDirtK = { value: o.dirt ?? BLOOM_DEFAULTS.dirt };
   cm.needsUpdate = true;
   // Halation: the widest blur levels bleed warm red, as on film.
-  if (o.halation ?? true) {
+  if (o.halation ?? BLOOM_DEFAULTS.halation) {
     bloom.bloomTintColors[3].set(1.0, 0.72, 0.55);
     bloom.bloomTintColors[4].set(1.0, 0.55, 0.38);
   }
@@ -160,9 +167,9 @@ export function filmGrade(three: GradeThree, Shader: typeof ShaderPass, { tint, 
       uGrain: { value: grain },
       uSeed: { value: 0 },
       // The grain's cell in device pixels: 1 is one hash per pixel.
-      uCell: { value: 1 },
+      uCell: { value: GRADE_DEFAULTS.cell },
       // Contrast power, saturation and brightness: Railgun's defaults.
-      uCon: { value: 0.24 }, uSat: { value: 1.06 }, uBri: { value: 0.78 },
+      uCon: { value: GRADE_DEFAULTS.con }, uSat: { value: GRADE_DEFAULTS.sat }, uBri: { value: GRADE_DEFAULTS.bri },
     },
     vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`
@@ -355,13 +362,13 @@ export interface BokehOptions {
  * Depth of field with real discs: it reads the composer's read target and its depth texture.
  * Costs about the same as dofPass: more samples, on a quarter of the pixels.
  */
-export function bokehPass(three: BokehThree, addons: DofAddons, camera: PerspectiveCamera, { max = 0.045, samples = 110 }: BokehOptions = {}): Bokeh {
+export function bokehPass(three: BokehThree, addons: DofAddons, camera: PerspectiveCamera, { max = BOKEH_DEFAULTS.max, samples = BOKEH_DEFAULTS.samples }: BokehOptions = {}): Bokeh {
   const N = Math.round(samples);
   const uni = {
     tColor: { value: null } as IUniform, tDepth: { value: null } as IUniform, tHalf: { value: null } as IUniform, tTile: { value: null } as IUniform, tBlur: { value: null } as IUniform,
     uRes: { value: new three.Vector2(1, 1) }, uHalf: { value: new three.Vector2(1, 1) }, uTile: { value: new three.Vector2(1, 1) },
     uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 10 }, uAperture: { value: 0.01 }, uMaxR: { value: 14 },
-    uBlades: { value: 0 }, uPunch: { value: 4 },
+    uBlades: { value: BOKEH_DEFAULTS.blades }, uPunch: { value: BOKEH_DEFAULTS.punch },
   };
   const head = /* glsl */`
   uniform sampler2D tColor, tDepth, tHalf, tTile, tBlur;

@@ -11,6 +11,7 @@ Plan and file owners: `docs/plans/sonder-webgpu.md`.
 | `?gl`, `?gpu` | Forces one backend |
 | `?stats` | Shows the backend, the medians of 120 frames, the draws and the triangles |
 | `?qa` | Puts the scene on `globalThis.__sonder` |
+| `?hour=0` to `24` | Sets the clock; the opening is 21.8 |
 | `?tower=0` to `4` | Picks the neighbours' kinds |
 
 ## A module
@@ -62,8 +63,8 @@ CPU code that takes the old `{ value }` records works with `U` as it is. A lab p
 
 | Part | Where | Now | Replaced by |
 |---|---|---|---|
-| Glass | `faces[k].mesh`, `faces[k].podium` false | Rooms and the mirrored city with `?gpu`; else plain glass with a faint glow | Done: B, `rooms-tsl.js`, `mirror.js` |
-| Slabs, balcony things | children `slabs`, `decor`; attributes `aRoom`, `aLamp` | Room light with `?gpu`. `rooms.dress` gives them node materials; their light multiplies `diffuseColor`, so grain goes in `colorNode` | Done: B, `rooms-tsl.js` |
+| Glass | `faces[k].mesh`, `faces[k].podium` false | Rooms and the mirrored city, on both backends | Done: B, `rooms-tsl.js`, `mirror.js` |
+| Slabs, balcony things | children `slabs`, `decor`; attributes `aRoom`, `aLamp` | Room light. `rooms.dress` gives them node materials; their light multiplies `diffuseColor`, so grain goes in `colorNode` | Done: B, `rooms-tsl.js` |
 | String lights | child `halos` (`aColor`, `aSize`, `aPhase`) | Hidden | D |
 | Balcony figures | child `folk` (`aOff`, `aCell`) | Hidden | D, `folk.js` |
 | Concrete and metal grain | `surfacePatch` in `vancouver.js` | Missing | Open: no slice owns it yet |
@@ -96,21 +97,21 @@ The toy has no shadow map, no GI, no screen-space occlusion and no contact shade
 | Moon by night | `../main.js`, `moon` in `applyLook` | Yes |
 | Room light on slabs and balcony things, balcony lamps | `slabPatch`, `decorPatch` in `rooms.js` | Yes |
 | City mirror, pane lean, ghost, dust, frame sheen, teal glass | `rmGlass`, `rmCity` in `rooms.js`; `GLASS.teal` in `../main.js` | Yes |
-| Street lamps on the lower floors: four point lights | `../street.js`; `makeStreet`, `street.set` in `../main.js` | Missing |
-| Sun by day, brought round to the front | `../main.js`, `moon` in `applyLook` | Missing: the moon stays at 0.1 |
-| Lamps drown by day | `DIM.day`, `glassSync` in `applyLook` | Missing |
-| String lights go out by day | `halos`, `bulbs` in `applyLook` | Missing |
+| Street lamps on the lower floors: four point lights | `../street.js`; `makeStreet`, `street.set` in `../main.js` | Yes: the page uses the same module, since it holds no shader |
+| Sun by day, brought round to the front | `../main.js`, `moon` in `applyLook` | Yes |
+| Lamps drown by day | `DIM.day`, `glassSync` in `applyLook` | Yes |
+| String lights go out by day | `halos`, `bulbs` in `applyLook` | Yes |
 | The far Megacity and its two copies, also in the mirror | `makeMegacity` in `../field.js` | Missing |
 | Rain on the window glass | `wetTile` in `../wetpane.js`, a trial with `?pane=sim` | Shader yes, rain tile no |
 | Bloom, grade, bokeh | `../main.js`, `composer` | Slice E |
 
 ## Known gaps
 
-- The rooms need `?gpu`, and `?gpu` forces WebGPU. So Firefox and `?gl` show no rooms and no mirror.
 - Each slice of the far ring compiles its own shader: three writes the count of an instanced mesh into its code. The 80 slices cost about 6 s of compile, and the mirror pays it again.
+- At noon the sky (`sky.js`) is about a fifth brighter than the toy's. The sun and the sky light on the tower agree.
+- On WebGL2 three waits a screen frame for each shader. A hidden pane draws few frames, so a load time read there is false.
 - A press always ends slow TV. The WebGL toy lets a press work a window during the cuts.
 - No taps on windows, sound, names, article, eggs, Film or Dev rows yet (slice F).
-- Without `?gpu`, `LOOK.amb` is 4, so the towers read with no room light. The rooms set it to 1.
 
 ## Haze
 
