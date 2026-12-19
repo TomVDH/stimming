@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:17Z
-updated_at: 2026-12-19T12:32:40Z
+updated_at: 2026-12-19T12:40:16Z
 parent: stimming-46nv
 ---
 
@@ -39,3 +39,5 @@ Slices E and F of docs/plans/sonder-webgpu.md. After A to D.
 - Tried bokehGather() in the lab bokehPass: at aperture 0.06 it differs 1.90/255 and grains; own gather 0.53/255. Kept own gather.
 
 2026-12-19: Tom said yes. post.js now uses shared/three-post-tsl.ts (stimming-kf4e): bokehPass with the lens's own blur (makeBokeh is out), bloom with dirt, film grade. NaN scrub and output dither are still not ported.
+
+2026-12-19 correction: the draw times and ?gl first-frame figures above came from checks at sonder/?... URLs; index.html is the WebGL toy, so treat them as unverified for the WebGPU page (sonder/next.html).

@@ -22,4 +22,6 @@ shared/three-post-tsl.ts for WebGPURenderer, with three-post.ts's setting names.
 - shared/three-post-tsl.ts: the TSL twins, moved from the Sonder lab.
 - Lab on WebGPU with rain: whole chain 0.57 of 255 from WebGL; rain 10.41 against 10.37. ?gl: 1.62; 9.28.
 - shared tsconfig type check clean. npm test: 3 failures (devwires glow.neon, leaf tree, query-flags CRLF), not in these files.
-- The Sonder page was seen on its WebGL2 fallback only; the pane gave no WebGPU backend.
+- The page is sonder/next.html. It runs on WebGPU with this chain.
+- Page rain at ?storm=0.6&tower=0, reduced motion, 1407x1065, level of 255: WebGPU 6.45, WebGL toy 7.18. Without rain: 26.00 and 26.20.
+- Earlier "?gpu" looks at sonder/ loaded the WebGL toy, not this page.
