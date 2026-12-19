@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:16Z
-updated_at: 2026-12-19T12:48:45Z
+updated_at: 2026-12-19T12:48:48Z
 parent: stimming-46nv
 ---
 
@@ -36,3 +36,5 @@ Slice B of docs/plans/sonder-webgpu.md. Opus. The hardest piece.
 - 2026-12-19: the glass mirrors the city (`sonder/gpu/mirror.js`, the twin of captureCity), and the page takes the toy's teal glass. In the lab (`?city&lite&clean&hash`, five views) at most 0.21% of pixels differ by more than 2 on WebGPU and none on WebGL2; with full rooms at most 0.62%. A redraw costs about 20 ms, after a change of sky or a neighbour's move. The list of the toy's light terms, here and missing, is in `sonder/gpu/README.md`.
 
 - 2026-12-19: the street lamps light the lower floors. The page uses `sonder/street.js` as it is. The added light matches the toy in every cell of the picture (0.100 against 0.104 in the brightest).
+
+- 2026-12-19: the day terms: the sun, room lamps that dim, string lights that go out. `?hour=` sets the clock. Lights, bulbs and halos hold the toy's values at noon; the sun's light on the tower agrees within 5%.

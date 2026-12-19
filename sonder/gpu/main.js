@@ -9,8 +9,9 @@ import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as re
 import { intro as playIntro } from '../../shared/intro.js';
 import { slowTV } from '../../shared/slowtv.js';
 import { skyAt } from '../../shared/sky.js';
+import { dayAt } from '../../shared/daytime.js';
 import { makeVanTower, VAN_TOWERS, FLOOR_H } from '../../shared/megacity/vancouver.js';
-import { makeRoomBook, glassU, GLASS, glassSync } from '../../shared/megacity/near/rooms.js';
+import { makeRoomBook, glassU, GLASS, DIM, glassSync } from '../../shared/megacity/near/rooms.js';
 import { NEAR, TIERS, dressTower, kindsAt, turnAt } from '../field.js';
 import { bayShape } from '../van-bay-shape.js';
 import { makeLife } from '../life.js';
@@ -44,6 +45,8 @@ const U = {
 };
 // The sky light stands at four times the toy's until the rooms give light.
 const LOOK = { hour: 21.8, amb: 4, glow: 1, sheen: 1, expo: 1.5, veil: 0.2, busy: 0.3 };
+// ?hour= sets the clock, 0 to 24, until the Dev rows land.
+if (qs.get('hour')) LOOK.hour = (Number(qs.get('hour')) || 0) % 24;
 
 /* ---------- camera state: the values of sonder/main.js ---------- */
 const CAM = { x: 0, y: 42, dist: 190, mm: 250, yaw: 0, ease: 0.26, wobble: 0.6, rise: 0.88, lean: 5, zoomK: 1, dragK: 1, turnK: 1, glide: 0.32, pan: 0.38 };
@@ -172,7 +175,16 @@ let shore = null;
 let street = null;
 function applyLook() {
   const n = nightAt(LOOK.hour), wx = weather(WX.storm, { fog: WX.fog }), wetSky = wx.clouds * Math.min(1, WX.storm * 3 + WX.snow);
-  const s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1 - wetSky, cover: Math.max(0.6, wetSky, WX.snow * 0.8), cloudGlow: 2 }, LOOK.hour) : skyAt(LOOK.hour), day = s.day;
+  const s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1 - wetSky, cover: Math.max(0.6, wetSky, WX.snow * 0.8), cloudGlow: 2 }, LOOK.hour) : skyAt(LOOK.hour), D = dayAt(LOOK.hour), day = D.day;
+  // Daylight drowns the lamps behind the glass.
+  DIM.day = 1 - 0.85 * day;
+  glassSync();
+  // String lights and lamps go out as the day comes.
+  const dusk = 1 - Math.min(1, day * 1.6);
+  for (const t of near) for (const o of t.group.children) {
+    if (o.name === 'halos') o.visible = dusk > 0.3;
+    else if (o.name === 'bulbs') o.material.color.setScalar(0.06 + 0.94 * dusk);
+  }
   // Storm and snow thicken the haze.
   U.uHazeD.value = 0.0013 + wx.fogD * 0.5 + 0.0012 * Math.max(WX.storm, WX.snow * 0.8);
   shore?.water(wx);
@@ -185,7 +197,9 @@ function applyLook() {
   U.uSheen.value.setRGB(s.anti[0] + glow.x * 2, s.anti[1] + glow.y * 2, s.anti[2] + glow.z * 2).multiplyScalar(LOOK.sheen);
   hemi.color.setRGB(s.zen[0], s.zen[1], s.zen[2]).multiplyScalar((10 - 8.2 * day) * LOOK.amb);
   hemi.groundColor.setRGB(glow.x, glow.y, glow.z).multiplyScalar(5 * LOOK.amb);
-  moon.position.set(300, 400, -500);
+  // The key light: the sun by day, brought round to the front; the moon by night.
+  if (day > 0.02) { moon.color.fromArray(D.light); moon.intensity = 2.4 * D.level * day * wx.sunK; moon.position.set(D.sun[0] * 500, Math.max(0.15, D.sun[1]) * 500, 320); }
+  else { moon.color.set(0xb8c8ff); moon.intensity = 0.1; moon.position.set(300, 400, -500); }
   street?.set(day);
   life.night(n, day);
   renderer.toneMappingExposure = LOOK.expo * (1 - 0.4 * day);
@@ -631,7 +645,8 @@ try {
   for (const _ of NEXT) {
     await rest();
     addNear();
-    life.night(nightAt(LOOK.hour));
+    // The new tower takes the hour's lamps and lit share.
+    applyLook();
     life.tick(0);
     resize();
     await post.compile();

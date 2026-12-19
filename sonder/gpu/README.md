@@ -11,6 +11,7 @@ Plan and file owners: `docs/plans/sonder-webgpu.md`.
 | `?gl`, `?gpu` | Forces one backend |
 | `?stats` | Shows the backend, the medians of 120 frames, the draws and the triangles |
 | `?qa` | Puts the scene on `globalThis.__sonder` |
+| `?hour=0` to `24` | Sets the clock; the opening is 21.8 |
 | `?tower=0` to `4` | Picks the neighbours' kinds |
 
 ## A module
@@ -97,9 +98,9 @@ The toy has no shadow map, no GI, no screen-space occlusion and no contact shade
 | Room light on slabs and balcony things, balcony lamps | `slabPatch`, `decorPatch` in `rooms.js` | Yes |
 | City mirror, pane lean, ghost, dust, frame sheen, teal glass | `rmGlass`, `rmCity` in `rooms.js`; `GLASS.teal` in `../main.js` | Yes |
 | Street lamps on the lower floors: four point lights | `../street.js`; `makeStreet`, `street.set` in `../main.js` | Yes: the page uses the same module, since it holds no shader |
-| Sun by day, brought round to the front | `../main.js`, `moon` in `applyLook` | Missing: the moon stays at 0.1 |
-| Lamps drown by day | `DIM.day`, `glassSync` in `applyLook` | Missing |
-| String lights go out by day | `halos`, `bulbs` in `applyLook` | Missing |
+| Sun by day, brought round to the front | `../main.js`, `moon` in `applyLook` | Yes |
+| Lamps drown by day | `DIM.day`, `glassSync` in `applyLook` | Yes |
+| String lights go out by day | `halos`, `bulbs` in `applyLook` | Yes |
 | The far Megacity and its two copies, also in the mirror | `makeMegacity` in `../field.js` | Missing |
 | Rain on the window glass | `wetTile` in `../wetpane.js`, a trial with `?pane=sim` | Shader yes, rain tile no |
 | Bloom, grade, bokeh | `../main.js`, `composer` | Slice E |
