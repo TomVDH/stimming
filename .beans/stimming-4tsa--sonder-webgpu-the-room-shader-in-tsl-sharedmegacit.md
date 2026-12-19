@@ -40,3 +40,7 @@ Slice B of docs/plans/sonder-webgpu.md. Opus. The hardest piece.
 - 2026-12-19: the day terms: the sun, room lamps that dim, string lights that go out. `?hour=` sets the clock. Lights, bulbs and halos hold the toy's values at noon; the sun's light on the tower agrees within 5%.
 
 - 2026-12-19: rooms and the mirror show on both backends; `?gpu` only forces WebGPU. `?lite` keeps the light rooms. On WebGL2 the first picture comes after about 15.6 s and the full rooms after 25 s, at a normal frame rate.
+
+- 2026-12-19: rooms regenerated from the new GLSL, as four programs by use on WebGPU and WebGL2. Lab (`?hash&view=all&room=shop,lobby,office,bedroom`): on WebGPU at most 1.4% of pixels differ by more than 2, and 6.3% in the bedroom view, where one window takes another lamp tint (its roll sits on a limit; WebGL2 matches there at 0.4%). On WebGL2 at most 2.3%.
+- Cold compile, WebGPU, lab: whole 10.6 to 18.2 s and over 27 s once; four programs one by one 21.7 to 31 s; four at once 11.8 to 14.1 s. On the page, full rooms come 9.5 to 9.8 s after the first picture, against 13.6 to 14.6 s with the whole shader (two runs each). WebGL2 from cold: 108 s in the lab.
+- `splitGlass` leaves two bent faces of the main tower on the whole shader. `cutBent` in `rooms-tsl.js` cuts them; the WebGL toy still compiles the whole shader for them.

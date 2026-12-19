@@ -284,6 +284,9 @@ async function build() {
 async function furnished() {
   const city = mirror.compile(cityOf);
   if (!qs.has('lite')) {
+    // Each use of a room has its own program; all of them compile at once.
+    await rooms.compile(near, m => post.compile(m));
+    mark('rooms compiled');
     near.forEach(t => rooms.dress(t));
     // three lists the meshes and their materials at once, before its first wait.
     const ready = post.compile();

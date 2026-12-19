@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ROOM_FS } from '../shared/megacity/near/rooms.js';
-import { SETS, SET_MAX, SILL_ROW } from '../shared/megacity/near/sets.js';
+import { HOBBY, RACK, SETS, SET_MAX, SHOP_LIST, SHOP_ROW, SILL_ROW } from '../shared/megacity/near/sets.js';
 import { FOLK } from '../shared/megacity/near/folk.js';
 import { ART_N, FRAMES, PRINTS } from '../shared/megacity/near/art.js';
 import { KINDS, MAX_PARTS, TURNED, turned } from '../shared/megacity/near/turned.js';
+import { PLACES, SHOPS } from '../shared/megacity/near/shop.js';
+import { MAX_BOXES, MAX_ITEMS } from '../shared/megacity/near/layout.js';
 import { GROUPS } from '../sonder/sheet-items.js';
 import { patchRoom, patchTower } from '../sonder/sheet-patch.js';
 
@@ -17,8 +19,19 @@ test('the sheet still fits the room shader and the balcony builder', () => {
 });
 
 test('every set and every figure has one cell', () => {
-  assert.deepEqual(items.filter(i => i.row !== undefined && i.kind === undefined).map(i => i.row).sort((a, b) => a - b), SETS.map((_, i) => i).filter(i => i < SILL_ROW));
+  assert.deepEqual(items.filter(i => i.row !== undefined && i.kind === undefined).map(i => i.row).sort((a, b) => a - b), SETS.map((_, i) => i).filter(i => i < SILL_ROW || i === RACK || HOBBY.includes(i)));
   assert.deepEqual(items.filter(i => i.who !== undefined).map(i => i.who), Object.values(FOLK));
+});
+
+test('every street room stays within the shader\'s limits', () => {
+  assert.equal(SHOP_LIST.length, SHOPS.length * PLACES);
+  assert.ok(SHOP_ROW <= 200 && PLACES <= MAX_ITEMS && SHOP_LIST.length <= SET_MAX * 12);
+  SHOPS.forEach((name, s) => {
+    const most = SHOP_LIST.slice(s * PLACES, s * PLACES + PLACES).reduce((a, c) => a + Math.max(0, ...SETS.slice(c >> 3, (c >> 3) + (c & 7)).map(set => set.length)), 0);
+    assert.ok(most <= MAX_BOXES, `${name}: ${most} boxes`);
+  });
+  for (const set of SETS.slice(SHOP_ROW)) for (const b of set) assert.ok(b[2] < b[3] && b[4] < b[5] && b[6] < 99.97, String(b));
+  assert.deepEqual([...new Set(items.filter(i => i.shop !== undefined).map(i => i.shop))], SHOPS.map((_, i) => i));
 });
 
 test('every balcony prop and string light has a cell', () => {

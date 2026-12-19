@@ -6,15 +6,15 @@ import {
   ACESFilmicToneMapping, Mesh, BoxGeometry, BufferGeometry, BufferAttribute, MeshStandardMaterial, ShaderMaterial,
 } from 'three';
 import { ROOM_FS, makeRoomBook, roomUniforms, setClock } from '../shared/megacity/near/rooms.js';
-import { SETS, SET_MAX } from '../shared/megacity/near/sets.js';
-import { packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
+import { MAIN, SETS, SET_MAX } from '../shared/megacity/near/sets.js';
+import { layRoom, packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
 import { MAX_LEAVES } from '../shared/megacity/near/props.js';
 import { MAX_PARTS } from '../shared/megacity/near/turned.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { rng } from '../shared/megacity/models.js';
 import { makeTv } from './tv.js';
 import { GROUPS } from './sheet-items.js';
-import { patchRoom, patchTower } from './sheet-patch.js';
+import { patchRoom, patchTower, shaderKey, stripRoom } from './sheet-patch.js';
 
 /** @typedef {import('./sheet-items.js').Item} Item */
 const $ = id => /** @type {any} */ (document.getElementById(id));
@@ -72,6 +72,7 @@ function filter() {
 /** @param {string} key */
 function openGroup(key) {
   group = key;
+  needRooms();
   history.replaceState(null, '', `#${key}`);
   scrollTo(0, 0);
   filter();
@@ -166,14 +167,30 @@ const clock = { value: 20 }, camera = new PerspectiveCamera(26, 1, 0.05, 400);
 
 /* ---------- the rooms ---------- */
 const V4 = () => ({ value: new Vector4() }), V3 = () => ({ value: new Vector3() }), F = v => ({ value: v });
-const R = { uRec: F(Array.from({ length: REC }, () => new Vector4())), uArt: V4(), uPick: V4(), uRoom: V4(), uSeed: F(12), uKind: F(2), uPxM: F(0.002), uEye: V3(), uAim: V3(), uRight: V3(), uUp: V3() };
-let roomMat = null, roomsReady = false;
+const R = { uRec: F(Array.from({ length: REC }, () => new Vector4())), uArt: V4(), uPick: V4(), uShopK: F(-1), uRoom: V4(), uSeed: F(12), uKind: F(2), uPxM: F(0.002), uEye: V3(), uAim: V3(), uRight: V3(), uUp: V3() };
+// One material for each shader key, each with its ready flag.
+let roomMat = null, roomsReady = false, quad = null;
+const roomMats = /** @type {Record<string, { mat: any, ready: boolean }>} */ ({});
 const roomScene = new Scene();
-try {
-  roomMat = new ShaderMaterial({
-    uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(40), uRmLS: F(6), uRmLP: F(MAX_LEAVES), uRmLT: F(MAX_PARTS), ...R },
+/** Shows the open group's rooms, and compiles their shader on the first visit. */
+function needRooms() {
+  const key = shaderKey(group), had = roomMats[key];
+  if (!had) { try { startRooms(key); } catch (err) { console.error(err); say(String(/** @type {Error} */ (err).message), true); } return; }
+  quad.material = roomMat = had.mat;
+  roomsReady = had.ready;
+  say(had.ready ? HELP : WAIT);
+  if (had.ready) for (const c of [...cells, big]) c.stale = true;
+}
+const HELP = 'Drag the large view to turn it. Keys: arrows to step, K keep, R redo, C cut.', WAIT = 'Preparing the rooms. The first visit to a group can take some minutes.';
+/** @param {string} key */
+function startRooms(key) {
+  const mine = roomMats[key] = { mat: null, ready: false };
+  roomsReady = false;
+  say(WAIT);
+  mine.mat = roomMat = new ShaderMaterial({
+    uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(40), uRmLS: F(6), uRmLW: F(2), uRmLP: F(MAX_LEAVES), uRmLT: F(MAX_PARTS), ...R },
     vertexShader: 'varying vec2 vAt; varying vec3 vRoomP, vRoomV; varying vec2 vRoomA; void main() { vAt = position.xy; vRoomP = vRoomV = vec3(0.0); vRoomA = vec2(1.0, 0.0); gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `${patchRoom(ROOM_FS)}
+    fragmentShader: `${stripRoom(patchRoom(ROOM_FS), key)}
 varying vec2 vAt;
 // The room's width, depth and height; its use.
 uniform vec4 uRoom;
@@ -194,30 +211,32 @@ void main() {
 }`,
     depthTest: false, depthWrite: false,
   });
-  const tri = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  const quad = new Mesh(tri, roomMat);
-  quad.frustumCulled = false;
-  roomScene.add(quad);
+  const tri = quad?.geometry ?? new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  if (quad) quad.material = roomMat;
+  else { quad = new Mesh(tri, roomMat); quad.frustumCulled = false; roomScene.add(quad); }
   let failed = '';
   renderer.debug.onShaderError = (gl, _p, _v, fs) => { failed = gl.getShaderInfoLog(fs) || 'link error'; console.error(failed); };
   renderer.compileAsync(roomScene, camera).then(() => {
+    mine.ready = true;
+    // Another group can be open by now.
+    if (shaderKey(group) !== key) return;
     renderer.render(roomScene, camera);
     if (failed) return say('The room shader does not compile. The console has the error.', true);
-    roomsReady = true;
-    say('Drag the large view to turn it. Keys: arrows to step, K keep, R redo, C cut.');
+    needRooms();
   });
-} catch (err) { console.error(err); say(String(/** @type {Error} */ (err).message), true); }
+}
 
 const rec = new Float32Array(REC * 4);
 /** One item as the room's whole layout. @param {Item} it @param {any} p Its place. */
 function setRecord(it, p) {
+  if (p.lay) { packRoom(p.lay, rec, 0); R.uRec.value.forEach((v, i) => v.fromArray(rec, i * 4)); return; }
   const { W, D, H } = p, cx = W / 2, z0 = 0.12 - D, deep = D - 0.12, f = it.fix ?? 9, on = it.sill ?? [-1, 0];
   const lamp = f < 7 ? [cx, H - [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f], -deep * 0.62] : f === 11 ? [cx, 1.42, z0 + 0.3] : f === 12 ? [cx + (cx - 0.12) * 0.3, 1.85, -deep * 0.55]
     : f === 13 ? [cx, 1.45, -deep * 0.75] : f === 14 ? [cx, 1.05, -deep * 0.8] : f === 15 ? [0.54, 1.06, -D / 2 - 0.6] : f === 17 ? [cx, 1.85, z0 + 0.4] : f === 18 ? [cx, 1.5, z0 + 0.1] : f > 9 ? [cx, H - 0.4, z0 + 0.25] : [cx, H, -deep / 2];
   const who = it.who ?? -1, whoZ = who === 35 ? z0 + 0.4 : who === 33 || who === 34 ? -1.4 : -0.95;
   packRoom({
-    items: p.set[3] < 0 ? [] : [{ row: p.set[3], x: p.set[0], y: p.set[1], z: p.set[2], span: p.span, mir: p.side, turn: p.side }],
-    door: p.door, tv: p.tv, lamp: [f, ...lamp], art: [it.art?.[0] ?? -1, cx], prop: [it.odd ?? (f === 17 ? 9 : -1), cx], who: [who, cx, whoZ, 1],
+    items: p.set[3] < 0 ? [] : [{ row: p.set[3], x: p.set[0], y: p.set[1], z: p.set[2], span: p.span, mir: p.side, turn: p.side || !!p.turn }],
+    door: p.door, tv: p.tv, lamp: [f, ...lamp], art: [it.art?.[0] ?? -1, cx], who: [who, cx, whoZ, 1],
     sill: [0, on[0] === 0 ? 1 + on[1] : on[0] === 1 ? 11 + on[1] : on[0] === 2 ? 32 : 0, 0, 0, 0, 0, 0, 0], cat: 0, counter: W / 2 - 0.12, disco: !!it.disco, rare: '', claims: [],
   }, rec, 0);
   R.uRec.value.forEach((v, i) => v.fromArray(rec, i * 4));
@@ -226,6 +245,18 @@ function setRecord(it, p) {
 /** Where a room item stands, and how the eye goes round it. @param {Item} it */
 function roomPlace(it) {
   const shop = it.use === 0 || it.use === 6 || it.row === 74;
+  // A furnished room: Sonder's own layout places every piece.
+  if (it.home) {
+    const { width: W, depth: D } = it.home;
+    return { W, D: D + 0.12, H: 2.75, side: false, span: W - 0.24, use: it.use, lay: layRoom(it.home, 1, 3), at: new Vector3(W / 2, 0.95, -D * 0.5), r: Math.hypot(W, D) * 0.36, yaw: 0, swing: 0.4, el: 17 };
+  }
+  // A whole office floor: the ray picks its desks.
+  if (it.use === 7) return { W: 11, D: 9.5, H: 2.9, side: false, span: 10.76, use: 7, set: [0, 0, 0, -1], tv: [0, 0, 0, 0], door: [0, 0, 0, 0], at: new Vector3(5.5, it.up ? 2.2 : 1.15, -4.2), r: it.up ? 1.9 : 2.1, yaw: 0, swing: 0.35, el: it.up ? -7 : 7 };
+  // A whole shop or lobby: the shader deals its places.
+  if (it.shop !== undefined) {
+    const hall = it.use === 6, W = hall ? 12 : 10, D = hall ? 11 : 7;
+    return { W, D, H: hall ? 3.1 : 3, side: false, span: W - 0.24, use: it.use ?? 0, set: [0, 0, 0, -1], tv: [0, 0, 0, 0], door: [0, 0, 0, 0], at: new Vector3(W / 2, 1.1, -D * 0.5), r: hall ? 4.1 : 3.6, yaw: 0, swing: 0.35, el: 11 };
+  }
   const W = shop ? 7.5 : it.sill ? 4.5 : it.at ? 4.4 : 5, D = it.at === 'back' && it.row === 78 ? 4 : it.row === 56 ? 5 : it.sill ? 4 : 5, H = 2.65;
   const x0 = 0.12, x1 = W - 0.12, z0 = 0.12 - D, cx = W / 2, zc = -D / 2;
   // A side-wall kitchen turns onto its wall, as the homes place it.
@@ -235,17 +266,20 @@ function roomPlace(it) {
     const at = it.at === 'wall' ? [x0, 0, zc] : [cx, 0, it.at === 'back' ? 0 : zc];
     // A piece that stands clear of its slot's middle steps off the wall.
     if (it.at === 'wall') at[0] += 0.02 - Math.min(0.02, ...SETS[it.row].map(b => b[0]));
+    const rear = it.at === 'rear';
+    if (rear) at[2] = z0;
     if (side) at[0] = it.at === 'left' ? x0 : x1;
     // The bookcase hangs off its side wall.
     if (it.row === 85) at[0] = cx - 0.7;
     p.set = [at[0], at[1], at[2], it.row];
-    if (it.row === 77) p.tv = [zc, 0.75, -1, 1];
+    if (MAIN.tv.includes(it.row)) p.tv = [zc, 0.75, -1, 1];
     if (it.row === 78) p.tv = [cx, 0.75, 0, 1];
     const box = new Box3(), v = new Vector3(), w = x1 - x0;
-    if (side) for (const b of itemBoxes({ row: it.row, x: at[0], y: 0, z: at[2], span: p.span, mir: true, turn: true }, D - 0.12)) { box.expandByPoint(v.set(b[0], b[2], b[4])); box.expandByPoint(v.set(b[1], b[3], b[5])); }
+    p.turn = rear;
+    if (side || rear) for (const b of itemBoxes({ row: it.row, x: at[0], y: 0, z: at[2], span: p.span, mir: side, turn: true }, D - 0.12)) { box.expandByPoint(v.set(b[0], b[2], b[4])); box.expandByPoint(v.set(b[1], b[3], b[5])); }
     else for (const [a, b, y, y1, z, z1, m, anchor = 0, fa = 0, fb = 0] of SETS[it.row]) {
       const base = anchor === 1 ? z0 : anchor === 2 ? 0 : at[2];
-      if (m > 99) { box.expandByPoint(v.set(at[0] + a - b, y - b, base + z - b)); box.expandByPoint(v.set(at[0] + a + b, y + b, base + z + b)); } else {
+      if (m >= 100) { box.expandByPoint(v.set(at[0] + a - b, y - b, base + z - b)); box.expandByPoint(v.set(at[0] + a + b, y + b, base + z + b)); } else {
         box.expandByPoint(v.set(at[0] + a + fa * w, y, base + z));
         box.expandByPoint(v.set(at[0] + b + fb * w, y1, base + z1));
       }
@@ -258,7 +292,7 @@ function roomPlace(it) {
     if (it.at === 'right') p.yaw = -Math.PI / 2;
     if (!it.at) p.swing = 0;
     if (shop) p.swing = 0.5;
-  } else if (it.disco) { p.at.set(cx, 1.5, zc); p.r = 2; p.swing = 0; } else if (it.odd) { p.at.set(cx, 0.85, z0 + 0.35); p.r = 1.15; } else if (it.who !== undefined) { p.at.set(cx, 1, it.who === 35 ? z0 + 0.4 : it.who === 33 || it.who === 34 ? -1.4 : -0.95); p.r = it.who > 19 && it.who < 24 ? 0.7 : 1.2; p.at.y = it.who > 19 && it.who < 24 ? 0.35 : 1; p.el = 6; p.swing = 0.7; } else if (it.sill) {
+  } else if (it.disco) { p.at.set(cx, 1.5, zc); p.r = 2; p.swing = 0; } else if (it.who !== undefined) { p.at.set(cx, 1, it.who === 35 ? z0 + 0.4 : it.who === 33 || it.who === 34 ? -1.4 : -0.95); p.r = it.who > 19 && it.who < 24 ? 0.7 : 1.2; p.at.y = it.who > 19 && it.who < 24 ? 0.35 : 1; p.el = 6; p.swing = 0.7; } else if (it.sill) {
     const star = it.sill[0] === 2;
     p.at.set((1 + (star ? 0.72 : 0.29)) * 1.5, star ? H - 0.45 : it.sill[0] === 1 ? 0.78 : 0.6, -0.2);
     p.r = star ? 0.5 : it.sill[0] === 1 ? 0.62 : 0.42;
@@ -338,13 +372,16 @@ function draw(c) {
   right.crossVectors(aim, UP).normalize();
   up.crossVectors(right, aim);
   R.uEye.value.copy(eye); R.uAim.value.copy(aim); R.uRight.value.copy(right).multiplyScalar(TAN); R.uUp.value.copy(up).multiplyScalar(TAN);
+  R.uShopK.value = it.shop ?? -1;
   R.uRoom.value.set(p.W, p.D, p.H, p.use);
+  // An office floor and a furnished room hold many sets; every other cell holds one.
+  roomMat.uniforms.uRmLQ.value = p.use === 7 || p.lay || it.shop !== undefined ? 8 : 1;
   setRecord(it, p);
   R.uArt.value.set(it.art?.[1] ?? 0, it.art?.[2] ?? 0.9, it.art?.[3] ?? 0.95, it.art?.[4] ?? 0.05);
   R.uPick.value.set(it.paint ?? 3, it.pattern ?? 0.1, it.door?.[2] ?? 0, it.sill?.[1] ?? it.style ?? 0);
   // Neutral light shows the colours; lamps and figures keep a warm room.
-  R.uKind.value = it.fix !== undefined || it.who !== undefined ? 1 : 2;
-  R.uSeed.value = it.kind === undefined ? 12 : it.seed ?? 12;
+  R.uKind.value = it.fix !== undefined || it.who !== undefined || it.home ? 1 : 2;
+  R.uSeed.value = it.kind === undefined && it.use !== 7 && !it.home && it.shop === undefined ? 12 : it.seed ?? 12;
   R.uPxM.value = Math.max(dist * TAN / px, 0.0008);
   renderer.render(roomScene, camera);
   return copy(c, px);
@@ -370,6 +407,7 @@ function frame(now) {
   for (const c of cells) if (left && c.stale && c.seen && !c.card.hidden && draw(c)) { c.stale = false; left--; }
 }
 { const key = location.hash.slice(1); if ([...$('nav').children].some(b => b.dataset.g === key)) group = key; }
+needRooms();
 filter();
 requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __sheet: { cells, renderer, roomPlace, get ready() { return roomsReady; }, redraw() { for (const c of cells) c.stale = true; } } });

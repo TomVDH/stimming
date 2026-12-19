@@ -26,14 +26,6 @@ export const ARMCHAIR_SETS = [
   [[0.05, 0.75, 0, 0.1, -0.36, 0.36, 3], [0, 0.8, 0.1, 0.44, -0.4, 0.4, U], [0, 0.2, 0.44, 0.92, -0.4, 0.4, U], [0.2, 0.8, 0.44, 0.6, -0.4, -0.26, U], [0.2, 0.8, 0.44, 0.6, 0.26, 0.4, U], [0.2, 0.3, 0.44, 0.7, -0.2, 0.2, BED]],
   [[0.04, 0.76, 0, 0.56, -0.4, -0.35, WOOD], [0.04, 0.76, 0, 0.56, 0.35, 0.4, WOOD], [0.06, 0.78, 0.26, 0.4, -0.35, 0.35, U], [0.04, 0.2, 0.4, 0.86, -0.35, 0.35, U], [0.2, 0.3, 0.4, 0.66, -0.22, 0.14, BED]],
 ];
-// A bed stands with its head to x = 0; a bedside table stands at +z.
-/** Beds: a frame with a tall padded headboard; a low platform with a wide board. */
-export const BED_SETS = [
-  [[0, 2.05, 0, 0.3, -0.8, 0.8, WOOD], [0.08, 2.03, 0.3, 0.5, -0.78, 0.78, 4], [0.55, 2.04, 0.5, 0.57, -0.81, 0.81, BED], [0, 0.08, 0, 1.15, -0.82, 0.82, U],
-    [0.1, 0.5, 0.5, 0.64, -0.72, -0.05, BED], [0.1, 0.5, 0.5, 0.64, 0.05, 0.72, BED], [0, 0.4, 0, 0.5, 0.85, 1.25, FRONT], T('table lamp', 0.2, 0.5, 1.05, 0.8)],
-  [[0, 2.12, 0, 0.22, -0.86, 0.86, WOOD], [0.1, 2.05, 0.22, 0.42, -0.78, 0.78, 4], [0.6, 2.06, 0.42, 0.49, -0.81, 0.81, BED], [0, 0.06, 0, 0.95, -0.86, 1.25, WOOD],
-    [0.12, 0.5, 0.42, 0.56, -0.72, -0.05, BED], [0.12, 0.5, 0.42, 0.56, 0.05, 0.72, BED], [0.06, 0.4, 0.3, 0.34, 0.86, 1.25, WOOD], T('table lamp', 0.22, 0.34, 1.06, 0.7)],
-];
 /** Low tables: a top on two ends over a shelf; a round one with a smaller beside it. */
 export const LOW_TABLE_SETS = [
   [[-0.3, 0.3, 0.36, 0.4, -0.45, 0.45, WOOD], [-0.28, 0.28, 0, 0.36, -0.43, -0.39, WOOD], [-0.28, 0.28, 0, 0.36, 0.39, 0.43, WOOD], [-0.27, 0.27, 0.1, 0.12, -0.39, 0.39, WOOD], [-0.16, 0.12, 0.12, 0.2, -0.3, 0, 48]],
@@ -46,20 +38,8 @@ export const DINING_SETS = [
   [[-0.7, 0.7, 0.72, 0.76, -0.5, 0.5, WOOD], [-0.6, -0.54, 0, 0.72, -0.4, 0.4, WOOD], [0.54, 0.6, 0, 0.72, -0.4, 0.4, WOOD], ...chairs()],
   [T('round table', 0, 0, 0), ...chairs()],
 ];
-/** A TV unit: a long low cabinet. The screen above it is the room's own. */
-export const TV_SET = [[0, 0.42, 0.06, 0.43, -0.9, 0.9, FRONT], [0, 0.43, 0.43, 0.45, -0.91, 0.91, WOOD], [0.06, 0.1, 0.75, 1.45, -0.62, 0.62, 5]];
-/** The same on the back wall of a narrow room, with its sofa. */
-export const TV_SOFA_SET = [[-0.9, 0.9, 0.06, 0.43, 0, 0.42, FRONT, 1], [-0.91, 0.91, 0.43, 0.45, 0, 0.43, WOOD, 1], [-0.62, 0.62, 0.75, 1.45, 0.06, 0.1, 5, 1],
-  [-0.9, 0.9, 0.1, 0.45, 2.2, 3.1, U, 1], [-0.9, 0.9, 0.45, 0.85, 2.9, 3.1, U, 1], [-0.9, -0.74, 0.45, 0.62, 2.2, 2.9, U, 1], [0.74, 0.9, 0.45, 0.62, 2.2, 2.9, U, 1]];
 /** A bookcase on the back wall. */
 export const BOOKCASE_SET = [[0.2, 1.2, 0, 1.9, 0, 0.32, BOOKS, 1]];
-/** A study desk with drawers, and a computer desk; each has its chair. */
-export const DESK_SETS = [
-  [[0, 0.65, 0.72, 0.76, -0.7, 0.7, WOOD], [0.02, 0.62, 0.1, 0.72, 0.3, 0.68, FRONT], [0.02, 0.62, 0, 0.72, -0.68, -0.64, WOOD],
-    [0.1, 0.14, 0.95, 1.35, -0.3, 0.3, 6], [0.11, 0.13, 0.76, 0.95, -0.03, 0.03, 3], T('cup', 0.36, 0.76, -0.48), face(T('desk chair', 1.02, 0, 0), 3)],
-  [[0, 0.75, 0.72, 0.76, -0.8, 0.8, 3], [0, 0.75, 0, 0.72, -0.8, -0.76, 3], [0, 0.75, 0, 0.72, 0.76, 0.8, 3], [0.12, 0.15, 0.9, 1.3, -0.62, -0.02, 6], [0.12, 0.15, 0.9, 1.3, 0.02, 0.62, 6],
-    [0.05, 0.5, 0, 0.48, 0.5, 0.72, 3], [0.5, 0.52, 0.04, 0.44, 0.52, 0.7, 10], [0, 0.02, 0.7, 0.72, -0.8, 0.8, 10], T('cup', 0.4, 0.76, -0.5), face(T('desk chair', 1.04, 0, 0), 3)],
-];
 
 /** GLSL: goes after `GADGET_GLSL`. */
 export const FURNITURE_GLSL = /* glsl */`
@@ -130,7 +110,9 @@ vec4 rmFurnPaint(vec3 v, vec3 q, vec3 n, vec3 c, vec3 e, float m, float s) {
     // A duvet: plain white, plain colour, stripes, a check, dots, or two colours; turned back at the head.
     float bk = floor(rmPick(s, 106.0) * 6.0), hb = rmPick(s, 107.0);
     vec3 white = vec3(0.68, 0.67, 0.64), tone = rmCloth(hb, false), col = white;
-    u *= flip;
+    // A double cover is a little wider than long; a single one is longer.
+    bool headX = abs(e.x - e.z) < 0.15 * max(e.x, e.z) ? e.x < e.z : e.x > e.z;
+    u = headX ? f.x * flip : f.z; d0 = headX ? f.z : f.x; len = headX ? e.x : e.z;
     vec2 t = vec2(u, abs(n.y) > 0.5 ? d0 : f.y - e.y);
     if (bk < 1.0) col = white;
     else if (bk < 2.0) col = tone;

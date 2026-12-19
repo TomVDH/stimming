@@ -3,7 +3,7 @@
 // Each piece claims its space in turn; what does not fit stays out.
 // The room shader reads the result from one texture and picks nothing itself.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
-import { FINDS, KITCHENS, PICKS, SETS, MAIN } from './sets.js';
+import { BEDROOM, FINDS, HOBBY, KITCHENS, MAIN, PICKS, RACK, SETS } from './sets.js';
 
 /**
  * A room in its own frame: x from its left wall, z 0 at its front glass, back to -depth.
@@ -39,8 +39,8 @@ import { FINDS, KITCHENS, PICKS, SETS, MAIN } from './sets.js';
  * @property {number[]} tv The screen's centre, its foot, its side (-1, 1, 0 the back wall), 1 when present.
  * @property {number[]} lamp The fixture and its place.
  * @property {number[]} [spot] A large room's second light on the ceiling: x, z, strength.
+ * @property {number[]} [rug] The rug's middle and half its size: x, z, half width, half depth.
  * @property {number[]} art The hang and its centre; -1 is bare.
- * @property {number[]} prop The flat piece by the back wall and its centre; -1 is none.
  * @property {number[]} who The figure, its place and the way it faces; -1 is nobody.
  * @property {number[]} sill One code per front window.
  * @property {number} cat 0 none, 1 to 3.
@@ -74,7 +74,7 @@ export const meets = (/** @type {Box} */ a, /** @type {Box} */ b, tol = GAP) => 
 export function itemBoxes(it, depth) {
   const k = it.mir ? -1 : 1;
   return SETS[it.row].map(b => {
-    const ball = b[6] > 99, anchor = b[7] ?? 0, s0 = (b[8] ?? 0) * it.span, s1 = ball ? s0 : (b[9] ?? 0) * it.span;
+    const ball = b[6] >= 100, anchor = b[7] ?? 0, s0 = (b[8] ?? 0) * it.span, s1 = ball ? s0 : (b[9] ?? 0) * it.span;
     const u0 = k * ((ball ? b[0] - b[1] : b[0]) + s0), u1 = k * ((ball ? b[0] + b[1] : b[1]) + s1);
     const y0 = ball ? b[2] - b[1] : b[2], y1 = ball ? b[2] + b[1] : b[3], v0 = ball ? b[4] - b[1] : b[4], v1 = ball ? b[4] + b[1] : b[5];
     const lo = Math.min(u0, u1), hi = Math.max(u0, u1), z = anchor < 0.5 ? it.z : anchor < 1.5 ? -depth : 0;
@@ -95,9 +95,6 @@ const HOME = {
 };
 /** These sit, so they take a seat when the room has one. */
 const SITS = new Set([13, 18, 27, 28, 36]);
-// The flat pieces by the back wall: half the width, the height.
-/** @type {Record<number, number[]>} */
-const PROPS = { 13: [0.75, 1.25], 14: [0.5, 1.05], 15: [0.4, 1.8], 16: [0.6, 1.2], 18: [0.75, 1.12], 9: [0.6, 1.6] };
 // Ways to hang: the shader's number, half the width, the lower and upper edge.
 const HANGS = [[0.1, 0.71, 1.23, 1.87], [0.28, 0.55, 1.4, 2.1], [0.42, 0.72, 1.07, 2.03], [0.53, 0.15, 1.15, 1.95], [0.62, 0.85, 1.38, 1.72], [0.95, 0.36, 1.19, 1.91]];
 // Each pendant: its drop from the ceiling, its half width, its depth under its centre.
@@ -118,12 +115,14 @@ export function layRoom(room, kind, seed) {
   const key = (/** @type {number} */ salt) => (spread + hash(seed, salt)) % 1;
   // The room's own kind of each main piece.
   const own = (/** @type {number[]} */ rows, /** @type {number} */ salt) => rows[Math.floor(h(salt) * rows.length)];
-  const SOFA = own(MAIN.sofa, 71), ARM = own(MAIN.armchair, 72), BED = own(MAIN.bed, 73), LOW = own(MAIN.low, 74), DINE = own(MAIN.dining, 75);
+  const SOFA = own(MAIN.sofa, 71), ARM = own(MAIN.armchair, 72), LOW = own(MAIN.low, 74), DINE = own(MAIN.dining, 75), TV = own(MAIN.tv, 76), DESK = own(MAIN.desk, 77);
   const pick = (/** @type {any[]} */ list, /** @type {number} */ v) => list[Math.min(list.length - 1, Math.floor(v * list.length))];
   const X0 = WALL, X1 = width - WALL, W = X1 - X0, cx = width / 2, Z0 = -depth;
+  // Each room pulls its pieces a little along its walls, so stacked plans differ.
+  const sway = (h(66) - 0.5) * 1.4, pull = (h(67) - 0.5) * 1.4;
 
   /** @type {Layout} */
-  const out = { items: [], door: [0, 0, 0, 0], tv: [0, 0, 0, 0], lamp: [9, cx, CEIL, Z0 / 2], art: [-1, cx], prop: [-1, cx], who: [-1, 0, 0, 1], sill: [], cat: 0, counter: W / 2, disco: false, rare: '', claims: [] };
+  const out = { items: [], door: [0, 0, 0, 0], tv: [0, 0, 0, 0], lamp: [9, cx, CEIL, Z0 / 2], art: [-1, cx], who: [-1, 0, 0, 1], sill: [], cat: 0, counter: W / 2, disco: false, rare: '', claims: [] };
   /** Ways through: they stay free. @type {Box[]} */
   const clear = [];
   let boxes = 0, balls = 0;
@@ -153,7 +152,7 @@ export function layRoom(room, kind, seed) {
    */
   const put = (name, o, how = {}) => {
     const it = { x: cx, y: 0, z: 0, span: W, mir: false, turn: false, ...o }, bs = itemBoxes(it, depth);
-    const nBall = SETS[it.row].filter(b => b[6] > 99).length, nBox = bs.length - nBall;
+    const nBall = SETS[it.row].filter(b => b[6] >= 100).length, nBox = bs.length - nBall;
     if (out.items.length >= MAX_ITEMS || boxes + nBox > MAX_BOXES || balls + nBall > MAX_BALLS) return false;
     if (!free(bs, [], how.way) || (how.lane && !free([how.lane], [], !room.fit))) return false;
     out.items.push(it);
@@ -184,7 +183,7 @@ export function layRoom(room, kind, seed) {
     for (const side of walls) {
       const lo = (side === 'b' ? X0 : from) + len / 2 + 0.03, hi = (side === 'b' ? X1 - 0.03 : front) - len / 2;
       if (hi < lo) continue;
-      const mid = clamp(side === 'b' ? cx : best, lo, hi);
+      const mid = clamp(side === 'b' ? cx + sway : best + pull, lo, hi);
       list.push([side, mid]);
       for (let k = 1; k < 24; k++) for (const v of [mid - k * 0.25, mid + k * 0.25]) if (v >= lo && v <= hi) list.push([side, v]);
     }
@@ -258,8 +257,11 @@ export function layRoom(room, kind, seed) {
   let table = null;
   /** @type {{ side: Side, at: number } | null} */
   let desk = null;
+  /** @type {number[] | null} */
+  let rug = null;
   const lowTable = (/** @type {number} */ x, /** @type {number} */ z, turn = false) => {
-    if (put('low table', { row: LOW, x, z, turn })) table = { x, y: 0.4, z, on: 'low table' };
+    // It stands a little off the middle, or square to it when there is no place.
+    for (const k of [0.36, 0]) if (put('low table', { row: LOW, x: turn ? x + (h(68) - 0.5) * k : x, z: turn ? z : z + (h(68) - 0.5) * k, turn })) { table = { x: turn ? x + (h(68) - 0.5) * k : x, y: 0.4, z: turn ? z : z + (h(68) - 0.5) * k, on: 'low table' }; return; }
   };
   const lounge = () => {
     // In a drawn plan the sofa may stand before tall glass.
@@ -275,15 +277,19 @@ export function layRoom(room, kind, seed) {
     lowTable(wall + way * 1.6, s.at);
     // An armchair faces the sofa over the table; in a narrow room its back is to the wall.
     const far = left ? Math.min(wall + 3.4, X1) : Math.max(wall - 3.4, X0);
-    if (W > 3.2) for (const dz of [0, 0.35, 0.7, -0.5, -0.8]) {
+    // Some rooms have no armchair, and some have two.
+    const chairs = h(69) < 0.15 ? 0 : h(69) < 0.72 ? 1 : 2, from = Math.floor(h(70) * 5), steps = [0, 0.45, 0.9, -0.5, -0.95];
+    let sat = 0;
+    if (W > 3.2) for (let i = 0; i < 5 && sat < chairs; i++) {
+      const dz = steps[(from + i) % 5];
       if (!put('armchair', { row: ARM, x: far, z: s.at + dz, mir: left })) continue;
       seats.push({ x: far - way * 0.42, z: s.at + dz, way: -way, on: 'armchair' });
-      break;
+      sat++;
     }
     return true;
   };
   const dining = () => {
-    for (const z of [mid, mid + 0.4, mid - 0.4, -1.5]) for (const x of [cx, cx - 0.5, cx + 0.5]) if (put('dining table', { row: DINE, x, z })) { table = { x, y: 0.76, z, on: 'dining table' }; return true; }
+    for (const z of [mid, mid + 0.4, mid - 0.4, -1.5]) for (const x of [cx + sway * 0.4, cx, cx - 0.5, cx + 0.5]) for (const turn of h(78) < 0.5 ? [true, false] : [false, true]) if (put('dining table', { row: DINE, x, z, turn })) { table = { x, y: 0.76, z, on: 'dining table' }; return true; }
     return false;
   };
   const deskAt = (/** @type {number} */ row) => {
@@ -300,6 +306,45 @@ export function layRoom(room, kind, seed) {
     for (const [x, z] of spots) for (const turn of [false, true]) if (put('dining table', { row: DINE, x, z, turn })) { table = { x, y: 0.76, z, on: 'dining table' }; return; }
   };
   const living = () => { if (!lounge() && !dining()) against('armchair', ARM, along(walls, 0.82, mid, back)); };
+
+  // A bedroom: who sleeps there picks the bed, and each other piece finds its own wall.
+  const bedroom = () => {
+    const who = h(63), area = W * depth, kind = who < 0.13 ? 'kids' : who < (area < 9.5 ? 0.45 : 0.22) ? 'single' : 'double';
+    const turnTo = (/** @type {number[]} */ rows, /** @type {number} */ salt) => { const k = Math.floor(h(salt) * rows.length); return [...rows.slice(k), ...rows.slice(0, k)]; };
+    const order = /** @type {Side[]} */ (h(5) < 0.3 ? ['b', first, other] : h(5) < 0.65 ? [first, other, 'b'] : [other, first, 'b']), best = Math.max(mid, Z0 + 1.3);
+    /** @type {{ side: Side, at: number } | null} */
+    let bed = null;
+    let row = 0;
+    for (const r of [...turnTo(BEDROOM[kind], 73), ...turnTo(BEDROOM.single, 74), BEDROOM.double[0]]) {
+      const b = hull(SETS[r]), len = b[5] - b[4];
+      row = r;
+      // The first choice leaves room for a table on each side.
+      bed = against('bed', r, along(order, len + 1, best), 0.45) ?? against('bed', r, along(order, len + 0.02, best), 0.45) ?? against('bed', r, along(order, len + 0.02, mid, Z0, -0.06));
+      if (bed) break;
+    }
+    if (!bed) return;
+    const b = hull(SETS[row]), { side, at } = bed, long = b[1] > 1.5, foot = BEDROOM.foot[Math.floor(h(82) * 2)];
+    // The rug reaches out from under the bed.
+    const out1 = long ? 1.35 : 1.3;
+    rug = side === 'b' ? [at, Z0 + out1, b[5] + 0.5, 0.9] : [side === 'l' ? X0 + out1 : X1 - out1, at, 0.9, b[5] + 0.5];
+    // Two alike, two that differ, one, or none.
+    const pair = h(83), a = Math.floor(h(84) * BEDROOM.bedside.length), c = pair < 0.45 ? a : (a + 1 + Math.floor(h(85) * (BEDROOM.bedside.length - 1))) % BEDROOM.bedside.length, way = h(86) < 0.5 ? 1 : -1;
+    const beside = (/** @type {number} */ n, /** @type {number} */ k) => against('bedside', BEDROOM.bedside[n], [[side, at + k * (b[5] + 0.26)]]);
+    if (pair < 0.92) { const one = beside(a, way); if (pair < 0.68 || !one) beside(c, -way); }
+    if (long && kind === 'double' && h(87) < 0.35) against('foot', foot, [[side, at]], 0.4, b[1] + 0.03);
+    // Clothes first, then things that tell who lives there. No kind comes twice.
+    const young = kind === 'kids', W2 = BEDROOM.wall, deal = [
+      turnTo(young ? [24, 25, ...BEDROOM.wardrobe.slice(0, 2)] : [...BEDROOM.wardrobe, 24, 25, ...BEDROOM.wardrobe], 88)[0],
+      ...turnTo(young ? [W2[3], W2[4], W2[5], W2[6], W2[7], 30] : kind === 'single' ? [W2[1], W2[2], W2[5], 27, 29, 30, 31] : [W2[0], W2[1], W2[2], 24, 26, 27, 28, 30, 31, 25], 89),
+    ], want = 1 + (h(90) < 0.75 ? 1 : 0) + (area > 11 && h(99) < 0.6 ? 1 : 0);
+    const walls2 = /** @type {Side[]} */ ((h(101) < 0.5 ? ['l', 'r', 'b'] : ['b', 'r', 'l']).sort((p, q) => Number(p === side) - Number(q === side)));
+    let got = 0;
+    for (const r of deal) {
+      if (got >= want) break;
+      const q = hull(SETS[r]);
+      if (against('wall piece', r, along(walls2, q[5] - q[4] + 0.04, Z0 * (0.2 + 0.6 * h(104 + got))), 0.4, 0.02 - Math.min(0.02, q[0]))) got++;
+    }
+  };
 
   /* ---------- the main pieces ---------- */
   const luck = h(92);
@@ -321,7 +366,7 @@ export function layRoom(room, kind, seed) {
     let seen = false;
     for (const [side, at] of along(walls, 1.8, mid, back)) {
       const was = [out.items.length, out.claims.length, boxes, balls];
-      if (!against('TV', 77, [[side, at]], 0.5)) continue;
+      if (!against('TV', TV, [[side, at]], 0.5)) continue;
       const left = side === 'l', way = left ? -1 : 1, wall = left ? X0 : X1, x = left ? Math.min(wall + 3.9, X1) : Math.max(wall - 3.9, X0);
       const seat = side === 'b' ? { row: SOFA, x: at, z: Math.min(Z0 + 3.6, -0.5), mir: true, turn: true } : { row: SOFA, x, z: at, mir: left };
       seen = (side === 'b' || Math.abs(x - wall) < 3.8 && solid(left ? 'r' : 'l', at - 1, at + 1) || Math.abs(x - wall) >= 3.8) && put('sofa', seat);
@@ -340,14 +385,11 @@ export function layRoom(room, kind, seed) {
   } else if (use === 1) {
     const way = h(62);
     if (fit) living();
-    else if (!(way < 0.12 ? deskAt(way < 0.05 ? 87 : 88) : way < 0.24 && !fit && dining())) living();
+    else if (!(way < 0.12 ? deskAt(DESK) : way < 0.24 && !fit && dining())) living();
   } else if (use === 2) {
-    // The head stands on a side wall or the back wall, with room to walk round the foot.
-    const order = /** @type {Side[]} */ (h(5) < 0.35 ? ['b', first, other] : [first, other, 'b']), places = along(order, 2.1, Math.max(mid, Z0 + 1.3));
-    const bed = against('bed', BED, places, 0.45) ?? against('bed', BED, [...places, ...along(order, 2.1, mid, Z0, -0.06)]);
-    if (bed && W > 2.8 && key(103) < 0.9) against('bedside', 24 + Math.floor(h(6) * 8), along(/** @type {Side[]} */ ([other, first, 'b']).filter(q => q !== bed.side), 1.22, mid), 0.3, 0.3);
+    bedroom();
   } else if (use === 4) dining();
-  else if (use === 5) deskAt(h(7) < 0.35 ? 87 : 88);
+  else if (use === 5) deskAt(DESK);
   // A great room holds a second group: seats or a table out on the floor, in the wing first.
   if (use === 1 && !out.rare && (room.wing || W * dep > 20)) {
     const had = out.claims.some(c => c.name === 'sofa'), ate = out.claims.some(c => c.name === 'dining table');
@@ -377,6 +419,16 @@ export function layRoom(room, kind, seed) {
   // Something small stands on the table.
   const t = /** @type {{ x: number, y: number, z: number, on: string } | null} */ (table), dk = /** @type {{ side: Side, at: number } | null} */ (desk);
   if (t && key(102) < 0.85) put('table top', { row: PICKS[2][Math.floor(h(8) * PICKS[2].length)], x: t.x, y: t.y, z: t.z }, { on: t.on });
+  // A living room has one more piece on a free wall: records, plants, a trunk, a chest.
+  if (use === 1 && !out.rare && h(105) < 0.5) {
+    const r = [24, 27, 28, 30, 31][Math.floor(h(106) * 5)], q = hull(SETS[r]);
+    against('side piece', r, along(/** @type {Side[]} */ ([other, first, ...(kitchen ? [] : ['b'])]), q[5] - q[4] + 0.04, back * h(107), back), 0.45, 0.02 - q[0]);
+  }
+  // The rug lies under the table, or under the middle of the room.
+  if (use !== 3 && h(108) < 0.87) {
+    const [x, z, a, b] = rug ?? (t ? [t.x, t.z, 1 + 0.5 * h(109), 0.9 + 0.5 * h(110)] : [cx + sway * 0.3, back * 0.5, W * 0.3, -back * 0.22]), hw = clamp(a, 0.5, Math.min(2, W / 2 - 0.15)), hd = clamp(b, 0.5, Math.min(2, depth / 2 - 0.15));
+    out.rug = [clamp(x, X0 + hw + 0.05, X1 - hw - 0.05), clamp(z, Z0 + hd + 0.05, -hd - 0.1), hw, hd];
+  }
   // Books take a free stretch of the back wall.
   if (!kitchen && !out.rare && (use === 5 || use === 1 && h(64) < 0.6)) for (const [, x] of along(['b'], 1, 0)) if (solid('b', x - 0.5, x + 0.5) && put('bookcase', { row: 85, x: x - 0.7 })) break;
 
@@ -409,10 +461,9 @@ export function layRoom(room, kind, seed) {
       // The grow light brings its plant rack; the neon ring needs bare wall.
       const rack = fx === 17, half = rack ? 0.62 : 0.3;
       for (const [, x] of along(['b'], half * 2, 0)) {
-        const b = rack ? [x - half, x + half, 0, 1.9, Z0 + 0.15, Z0 + 0.6] : [x - half, x + half, 1.2, 1.8, Z0, Z0 + 0.05];
-        if (!solid('b', x - half, x + half) || !free([b])) continue;
-        claim(rack ? 'grow rack' : 'neon', [b]);
-        if (rack) out.prop = [9, x];
+        const b = rack ? [x - half, x + half, 1.62, 1.9, Z0 + 0.15, Z0 + 0.6] : [x - half, x + half, 1.2, 1.8, Z0, Z0 + 0.05];
+        if (!solid('b', x - half, x + half) || !free([b]) || rack && !put('grow rack', { row: RACK, x, z: Z0, turn: true })) continue;
+        claim(rack ? 'grow light' : 'neon', [b]);
         return [fx, x, rack ? 1.85 : 1.5, Z0 + (rack ? 0.4 : 0.1)];
       }
       return null;
@@ -471,22 +522,16 @@ export function layRoom(room, kind, seed) {
     const n = key(100 + shelf), row = h(141 + shelf) < 0.12 ? 90 : n < 0.82 ? PICKS[shelf][Math.floor(n / 0.82 * PICKS[shelf].length)] : -1;
     if (row < 0) return;
     const b = hull(itemBoxes({ row, x: 0, y: 0, z: 0, span: W, mir: false, turn: false }, depth));
-    for (const side of [other, first]) if (put(name, { row, x: side === 'l' ? X0 - b[0] + 0.03 : X1 - b[1] - 0.03, z: shelf ? Z0 - b[4] + 0.03 : Math.min(-0.5, -b[5] - 0.06) })) return;
+    for (const side of h(111 + shelf) < 0.5 ? [other, first] : [first, other]) if (put(name, { row, x: side === 'l' ? X0 - b[0] + 0.03 : X1 - b[1] - 0.03, z: shelf ? Z0 - b[4] + 0.03 : Math.min(-0.5 - 0.5 * h(114), -b[5] - 0.06) })) return;
   };
   if (!out.rare) {
     corner('window corner', 0);
     if (!kitchen && W > 2.6) corner('back corner', 1);
   }
-  // A flat piece stands before a free stretch of the back wall.
-  if (out.prop[0] < 0 && !kitchen && !out.rare && use < 3 && h(19) < 0.4) {
-    const id = pick([13, 13, 14, 14, 15, 16, 16, 18], h(191)), [half, high] = PROPS[id];
-    for (const [, x] of along(['b'], half * 2, 0)) {
-      const b = [x - half, x + half, 0, high, Z0 + 0.12, Z0 + 0.6];
-      if (!solid('b', x - half, x + half) || !free([b])) continue;
-      claim('flat piece', [b]);
-      out.prop = [id, x];
-      break;
-    }
+  // A hobby stands against a free stretch of the back wall; a bedroom takes the quieter ones.
+  if (!kitchen && !out.rare && use !== 4 && out.lamp[0] !== 17 && h(19) < (use === 5 ? 0.6 : 0.42)) {
+    const list = use === 2 ? HOBBY.slice(0, 6) : HOBBY, from = Math.floor(key(191) * list.length);
+    for (const row of [...list.slice(from), ...list.slice(0, from)].slice(0, 5)) { const q = hull(SETS[row]); if (against('hobby', row, along(['b'], q[5] - q[4] + 0.04, 0), 0.25)) break; }
   }
   // Art takes bare back wall that nothing hides.
   if (h(113) >= 0.25) {
@@ -538,15 +583,17 @@ const codeOf = it => it.row + (it.mir ? 200 : 0) + (it.turn ? 400 : 0) + 800 * M
 
 /**
  * Writes one layout as the room shader reads it.
- * 0 doorway, 1 TV, 2 lamp, 3 art and flat piece, 4 figure, 5 windows, flags and kitchen, 6 on the sets, 14 other doorways, 15 second light.
+ * 0 doorway, 1 TV, 2 lamp, 3 art, 4 figure, 5 windows, flags and kitchen, 6 on the sets, 14 other doorways, 15 second light.
  * @param {Layout} l @param {Float32Array} data @param {number} at The first number of the record.
  */
 export function packRoom(l, data, at) {
   const four = (/** @type {number} */ i) => l.sill.slice(i, i + 4).reduce((a, v, k) => a + v * 64 ** k, 0);
-  data.set([...l.door, ...l.tv, ...l.lamp, ...l.art, ...l.prop, ...l.who, four(0), four(4), (l.disco ? 1 : 0) + 2 * l.cat, l.counter], at);
+  data.set([...l.door, ...l.tv, ...l.lamp, ...l.art, 0, 0, ...l.who, four(0), four(4), (l.disco ? 1 : 0) + 2 * l.cat, l.counter], at);
   for (let i = 0; i < REC - 6; i++) { const it = l.items[i]; data.set(it ? [it.x, it.span, it.z, codeOf(it)] : [0, 0, 0, -1], at + (6 + i) * 4); }
   data.set([0, 1, 2, 3].map(i => l.ways?.[i] ?? 0), at + (REC - 2) * 4);
-  data.set([...(l.spot ?? [0, 0, 0]), 0], at + (REC - 1) * 4);
+  // The rug as one number: its middle and half its size, in 0.1 m steps.
+  const step = (/** @type {number} */ v, /** @type {number} */ top) => clamp(Math.round(v * 10), 0, top), g = l.rug;
+  data.set([...(l.spot ?? [0, 0, 0]), g ? 1 + step(g[0], 127) + 128 * step(-g[1], 127) + 16384 * step(g[2] - 0.5, 15) + 262144 * step(g[3] - 0.5, 15) : 0], at + (REC - 1) * 4);
 }
 
 /** The texture that holds every near room's layout. @param {number} [rooms] The most rooms it holds. */
@@ -565,6 +612,6 @@ export function makeLayouts(rooms = 4096) {
     },
   };
   // Room 0 is bare: shops and lobbies furnish themselves.
-  all.add({ items: [], door: [0, 0, 0, 0], tv: [0, 0, 0, 0], lamp: [9, 0, 0, 0], art: [-1, 0], prop: [-1, 0], who: [-1, 0, 0, 1], sill: [], cat: 0, counter: 0, disco: false, rare: '', claims: [] });
+  all.add({ items: [], door: [0, 0, 0, 0], tv: [0, 0, 0, 0], lamp: [9, 0, 0, 0], art: [-1, 0], who: [-1, 0, 0, 1], sill: [], cat: 0, counter: 0, disco: false, rare: '', claims: [] });
   return all;
 }

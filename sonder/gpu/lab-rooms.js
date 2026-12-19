@@ -7,6 +7,11 @@
 // ?stage=folk shows the figures' texture itself.
 // ?glow shows the slabs and the balcony things alone, in the light of the rooms; the concrete grain is off.
 // ?city puts a test city round the tower, for the glass to mirror; every side of it has its own colour.
+// ?room= adds the front view of the first such room, and takes a list: living, bedroom, shop, lobby, office.
+// ?nth= takes a later room of that kind.
+// ?whole puts the whole shader on every face, in place of one program for each use.
+// ?cold changes each shader a little, so no cache holds it, and compiles every face: use it to time a compile.
+// ?serial compiles the programs one after the other. ?alone draws no twin.
 // ?hash gives both shaders a hash with no sine: WebGPU and WebGL round sin() differently.
 import { Mesh, BoxGeometry, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Scene, PerspectiveCamera, HemisphereLight, Color, Vector3, DataTexture, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping } from 'three';
 import { makeVanTower } from '../../shared/megacity/vancouver.js';
@@ -17,6 +22,7 @@ import { dressTower } from '../field.js';
 import { bayShape } from '../van-bay-shape.js';
 import { makeTv } from '../tv.js';
 import { makeLife } from '../life.js';
+import { useAt } from '../../shared/megacity/near/uses.js';
 
 const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
 const size = Number(q.get('size') ?? 256), lite = q.has('lite'), shell = q.get('stage') === 'shell', atlas = q.get('stage') === 'folk', glow = q.has('glow'), real = q.has('real') || atlas, city = q.has('city');
@@ -29,7 +35,8 @@ const VIEWS = {
   wide: { d: 60, x: 8, y: 4, span: 26 },
 };
 // All the views share one compile, which is the slow part.
-const views = q.get('view') === 'all' ? Object.keys(VIEWS) : [VIEWS[q.get('view') ?? ''] ? q.get('view') : 'front'];
+const kinds = (q.get('room') ?? '').split(',').filter(Boolean);
+const views = [...(q.get('view') === 'all' ? Object.keys(VIEWS) : VIEWS[q.get('view') ?? ''] ? [q.get('view')] : kinds.length ? [] : ['front']), ...kinds];
 
 /** A smooth test picture with mipmaps. */
 function pattern(w, h, at) {
@@ -94,6 +101,16 @@ function town() {
   }
   return scene;
 }
+/** The window of a kind of room. */
+function find(tower, want) {
+  const skip = Number(q.get('nth') ?? 0), all = [];
+  for (const face of tower.faces) for (let floor = 0; floor < face.floors; floor++) for (let col = 0; col < face.cols.length; col++) {
+    const z = tower.plans[(floor * tower.cols + face.col0 + col) * 4 + 2], use = useAt(z), lobby = z > 0 && Math.floor(z % 256 / 32) === 6;
+    if (face.width > 2.5 && (use === 'street' ? lobby ? 'lobby' : 'shop' : use) === want) all.push({ face, floor, col });
+  }
+  if (!all.length) throw new Error(`No ${want} here`);
+  return all[skip % all.length];
+}
 const CITY_AT = new Vector3(0, 55, 0);
 /** Builds the scene. The seeds are fixed, so both renderers get the same rooms. */
 function build() {
@@ -134,11 +151,11 @@ function build() {
   scene.add(tower.group);
   tower.group.updateMatrixWorld(true);
   const face = tower.faces.filter(f => !f.podium)[Number(q.get('face') ?? 0)], floor = Number(q.get('floor') ?? 12), col = Number(q.get('col') ?? Math.floor(face.cols.length / 2));
-  const at = new Vector3((col + 0.5) * face.pitch, floor * face.floorH + 1.4, 0), home = at.clone();
   const look = name => {
-    const view = VIEWS[name], eye = home.clone().add(new Vector3(view.x, view.y, view.d));
-    face.mesh.localToWorld(at.copy(home));
-    face.mesh.localToWorld(eye);
+    const view = VIEWS[name] ?? VIEWS.front, spot = VIEWS[name] ? { face, floor, col } : find(tower, name);
+    const at = new Vector3((spot.col + 0.5) * spot.face.pitch, spot.floor * spot.face.floorH + 1.4, 0), eye = at.clone().add(new Vector3(view.x, view.y, view.d));
+    spot.face.mesh.localToWorld(at);
+    spot.face.mesh.localToWorld(eye);
     camera.position.copy(eye);
     camera.fov = 2 * Math.atan(view.span / 2 / eye.distanceTo(at)) * 180 / Math.PI;
     camera.lookAt(at);
@@ -173,13 +190,15 @@ if (twin) {
   }
   if (real) { const folk = makeFolk(renderer); folk.step(Number(q.get('t') ?? 3), 6); people(s, folk.texture); }
   if (lite) for (const f of s.tower.faces) f.mesh.material = f.lite;
-  for (const o of [...s.tower.faces.map(f => f.mesh), ...['slabs', 'decor'].map(n => s.tower.group.getObjectByName(n))]) {
-    const m = o.material, patch = m.onBeforeCompile, key = m.customProgramCacheKey;
+  for (const m of new Set([...s.tower.faces.map(f => f.mesh), ...['slabs', 'decor'].map(n => s.tower.group.getObjectByName(n))].flatMap(o => o.material))) {
+    const patch = m.onBeforeCompile, key = m.customProgramCacheKey;
     if (!q.has('hash')) continue;
     m.onBeforeCompile = sh => { patch(sh); for (const k of ['vertexShader', 'fragmentShader']) sh[k] = sh[k].replace('{ return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }', '{ vec3 h = fract(p.xyx * 0.1031); h += dot(h, h.yzx + 33.33); return fract((h.x + h.y) * h.z); }'); };
     m.customProgramCacheKey = () => key() + 'hash';
   }
   const t0 = performance.now();
+  // The driver compiles all the programs at once, and the page stays live.
+  await renderer.compileAsync(s.scene, s.camera);
   const shots = views.map(v => { s.look(v); renderer.render(s.scene, s.camera); return copy(twin.canvas); });
   twin.done({ ms: performance.now() - t0, shots });
 } else {
@@ -227,12 +246,30 @@ if (twin) {
     const mirror = city ? (await import('./mirror.js')).makeMirror(THREE, renderer, { book: s.book, size: 512 }) : null;
     const rooms = makeRooms(THREE, TSL, U, { book: s.book, swap: q.has('hash') ? { rmHash: ([p]) => { const h = TSL.fract(p.xyx.mul(0.1031)).toVar(); h.addAssign(TSL.dot(h, h.yzx.add(33.33))); return TSL.fract(h.x.add(h.y).mul(h.z)); } } : {} });
     rooms.dress(s.tower, lite);
+    if (q.has('whole')) for (const f of s.tower.faces) f.mesh.material = rooms.full('');
+    if (q.has('cold')) for (const f of s.tower.faces) f.mesh.frustumCulled = false;
+    if (q.has('cold')) for (const m of new Set(s.tower.faces.flatMap(f => f.mesh.material))) m.emissiveNode = m.emissiveNode.add(TSL.vec3(Math.random() * 1e-9));
     if (mirror) { renderer.setClearColor(0, 0); mirror.draw({ scene: town(), at: CITY_AT, rooms }); }
     rooms.update();
     const backend = /** @type {any} */ (renderer.backend).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     $('capA').textContent = `TSL on ${backend}`;
     s.look(views[0]);
+    // Each pipeline's start and length, and the size of its shader.
+    /** @type {any[]} */
+    const pipes = [], device = renderer.backend.device, sizes = new Map();
+    if (device) {
+      const make = device.createRenderPipelineAsync.bind(device), read = device.createShaderModule.bind(device);
+      device.createShaderModule = d => { const m = read(d); sizes.set(m, d.code.length); return m; };
+      device.createRenderPipelineAsync = async d => {
+        // three empties the record after the call.
+        const from = performance.now(), one = { name: d.label, kb: Math.round((sizes.get(d.fragment?.module) ?? 0) / 1024), at: Math.round(from - t0), ms: 0 }, out = await make(d);
+        one.ms = Math.round(performance.now() - from);
+        pipes.push(one);
+        return out;
+      };
+    }
     const t0 = performance.now();
+    if (!lite && !q.has('whole') && !q.has('serial')) await rooms.compile([s.tower], m => renderer.compileAsync(m, s.camera, s.scene));
     await renderer.compileAsync(s.scene, s.camera);
     const t1 = performance.now();
     // A canvas keeps its picture only until the frame ends.
@@ -240,6 +277,9 @@ if (twin) {
     views.forEach((v, i) => { s.look(v); renderer.render(s.scene, s.camera); A.drawImage(canvas, 0, i * size); });
     const t2 = performance.now();
     say(`Drawn. The twin follows.\n${errors.join('\n')}`);
+    if (q.has('alone')) /** @type {any} */ (globalThis).__result = { backend, compileMs: Math.round(t1 - t0), drawMs: Math.round(t2 - t1), pipes, errors };
+    if (q.has('alone')) say(`${backend}\nCompile ${Math.round(t1 - t0)} ms, draws ${Math.round(t2 - t1)} ms.\n${errors.join('\n')}`);
+    else {
     const b = await drawTwin();
     b.shots.forEach((c, i) => B.drawImage(c, 0, i * size));
     const D = $('d').getContext('2d'), rows = views.map((v, n) => {
@@ -255,9 +295,10 @@ if (twin) {
       D.putImageData(dd, 0, n * size);
       return { view: v, mean: +(sum / (size * size * 3)).toFixed(3), over2: +(100 * over / (size * size)).toFixed(2), most };
     });
-    const result = { backend, rows, compileMs: Math.round(t1 - t0), drawMs: Math.round(t2 - t1), folkMs, twinMs: Math.round(b.ms), errors };
+    const result = { backend, rows, compileMs: Math.round(t1 - t0), drawMs: Math.round(t2 - t1), folkMs, twinMs: Math.round(b.ms), pipes, errors };
     /** @type {any} */ (globalThis).__result = result;
     say(`${backend}\n${rows.map(r => `${r.view}: mean difference ${r.mean} of 255; ${r.over2}% of pixels differ by more than 2; the most is ${r.most}`).join('\n')}\nCompile ${result.compileMs} ms, draws ${result.drawMs} ms. Twin, compile and draws: ${result.twinMs} ms.\n${errors.join('\n')}`);
+    }
   } catch (e) {
     /** @type {any} */ (globalThis).__result = { error: String(/** @type {any} */ (e).stack ?? e), errors };
     say(`Failed: ${/** @type {any} */ (e).stack ?? e}\n${errors.join('\n')}`);
