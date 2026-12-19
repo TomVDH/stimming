@@ -22,6 +22,7 @@ import { makeFarField } from './farfield.js';
 import { makePrecip } from './precip.js';
 import { weather } from '../../shared/weather.js';
 import { makeSurface } from './surface.js';
+import { makePost } from './post.js';
 mark('libs');
 
 const ID = 'sonder';
@@ -182,6 +183,8 @@ function applyLook() {
   renderer.toneMappingExposure = LOOK.expo * (1 - 0.4 * day);
 }
 
+/** @type {ReturnType<typeof makePost> | null} */
+let post = null;
 async function build() {
   // trackTimestamp costs a query each frame, so only ?stats asks for it.
   ({ renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: true, powerPreference: 'high-performance', trackTimestamp: qs.has('stats') }));
@@ -222,6 +225,7 @@ async function build() {
     rooms = makeRooms(THREE, TSL, U, { book });
     LOOK.amb = 1;
   }
+  post = makePost(THREE, TSL, renderer, scene, camera, U);
   addNear();
 }
 
@@ -230,7 +234,7 @@ async function furnished() {
   if (!qs.has('lite')) {
     near.forEach(t => rooms.dress(t));
     // three lists the meshes and their materials at once, before its first wait.
-    const ready = renderer.compileAsync(scene, camera);
+    const ready = post.compile();
     near.forEach(t => rooms.dress(t, true));
     await ready;
     if (!renderer) return;
@@ -403,7 +407,7 @@ const FOLK_MS = 60;
 let folkAt = 0;
 const play = () => tv?.play(visible && !reduced() && slow.state !== 'sleep');
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
-function draw() { cull(); folkOut.update(); if (rooms) { rooms.upload(renderer); rooms.update(); } renderer.render(scene, camera); }
+function draw() { cull(); folkOut.update(); if (rooms) { rooms.upload(renderer); rooms.update(); } post.render(); }
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || !started) return;
@@ -568,7 +572,7 @@ whenVisible(stage, on => { visible = on; play(); if (on) wake(); else halt(); })
 onReducedChange(() => { play(); poke(); });
 onQuality(() => { farField?.setTier(tierNow()); resize(); });
 new ResizeObserver(() => resize()).observe(stage);
-addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); trash.forEach(o => o.dispose?.()); renderer?.dispose(); }, { once: true });
+addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); trash.forEach(o => o.dispose?.()); post?.dispose(); renderer?.dispose(); }, { once: true });
 
 mark('build');
 try {
@@ -577,7 +581,7 @@ try {
   resize();
   applyLook();
   life.tick(0);
-  await renderer.compileAsync(scene, camera);
+  await post.compile();
   stepDone();
   // Each neighbour builds in its own step, so the page never freezes.
   for (const _ of NEXT) {
@@ -586,7 +590,7 @@ try {
     life.night(nightAt(LOOK.hour));
     life.tick(0);
     resize();
-    await renderer.compileAsync(scene, camera);
+    await post.compile();
     stepDone();
   }
   draw();

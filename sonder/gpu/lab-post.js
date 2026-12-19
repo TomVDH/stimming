@@ -1,0 +1,116 @@
+// @ts-check
+// Sonder lab: the TSL picture chain beside the WebGL toy's chain.
+// One file runs twice: on the page with three 0.186.1, and in a frame with three 0.170.0.
+// Row 1 matches the stages the TSL chain has: scene, bloom, ACES, SMAA.
+// Row 2 is the toy's chain: it adds depth of field, lens dirt, halation and the grade.
+// Query: ?gl forces WebGL2 on the TSL side, ?size=512.
+const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
+const size = Number(q.get('size') ?? 512);
+const ROWS = ['the stages the TSL chain has', 'the whole WebGL chain'];
+const EXPO = 1.5;
+
+/** A dim wall, lamps far past white, and faint rain streaks. */
+function build(THREE) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0.012, 0.014, 0.022);
+  const quad = (x, y, z, w, h, rgb, extra = {}) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), ...extra }));
+    m.position.set(x, y, z);
+    scene.add(m);
+  };
+  quad(0, 0, -2, 14, 14, [0.02, 0.022, 0.03]);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) {
+    const k = (i * 7 + j * 3) % 11;
+    quad(-3.4 + i * 1.35, -3.6 + j * 1.2, 0, 0.8, 0.6, k < 4 ? [0.02, 0.02, 0.03] : [0.12 * k, 0.08 * k, 0.04 * k]);
+  }
+  for (let i = 0; i < 4; i++) quad(-3 + i * 2, 4.2, 0.5, 0.12, 0.12, [3 * (i + 1), 2.2 * (i + 1), 1.4 * (i + 1)]);
+  // Additive streaks, as rain blends.
+  for (let i = 0; i < 90; i++) {
+    const a = 0.02 + 0.1 * ((i * 37) % 10) / 10;
+    quad(((i * 73) % 90) / 11 - 4, ((i * 41) % 90) / 11 - 4, 1, 0.015, 0.5, [a, a * 1.05, a * 1.2], { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  }
+  const camera = new THREE.PerspectiveCamera(30, 1, 10, 100);
+  camera.position.set(0, 0, 18);
+  camera.updateMatrixWorld(true);
+  return { scene, camera };
+}
+/** Copies a canvas: the next row draws over it. */
+const copy = from => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d')?.drawImage(from, 0, 0); return c; };
+
+if (twin) {
+  const THREE = /** @type {any} */ (await import('three'));
+  await import('../../shared/flashguard-three.js');
+  const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { SMAAPass }, { ShaderPass }, { Pass, FullScreenQuad }] = await Promise.all(
+    ['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'SMAAPass', 'ShaderPass', 'Pass'].map(n => import(`three/addons/postprocessing/${n}.js`)));
+  const { bloomPass, bokehPass, filmGrade } = await import('../../shared/three-post.js');
+  const { OUTPUT } = await import('../../shared/output.js');
+  const { scene, camera } = build(THREE);
+  const renderer = new THREE.WebGLRenderer({ canvas: twin.canvas, antialias: false, preserveDrawingBuffer: true });
+  renderer.setSize(size, size, false);
+  const t0 = performance.now();
+  const shots = ROWS.map((_, full) => {
+    const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(size, size) }));
+    composer.addPass(new RenderPass(scene, camera));
+    if (full) { const dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera); dof.set(18, 0.012); dof.look(0, 4); composer.addPass(dof); }
+    if (full) composer.addPass(bloomPass(THREE, UnrealBloomPass, { strength: 0.45, radius: 0.55, threshold: 1.2, renderer, dirt: 0.6 }));
+    else { const b = new UnrealBloomPass(new THREE.Vector2(size, size), 0.45, 0.55, 1.2); b.highPassUniforms.smoothWidth.value = 5; composer.addPass(b); }
+    if (full) { const g = filmGrade(THREE, ShaderPass, { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: 0 }); g.uniforms.uRes.value.set(size, size); composer.addPass(g); }
+    composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;\n${OUTPUT}\nvoid main() { gl_FragColor = vec4(ouSrgb(ouAcesFit(max(texture2D(tDiffuse, vUv).rgb, 0.0) * ${EXPO} / 0.6)), 1.0); }` }));
+    composer.addPass(new SMAAPass(size, size));
+    composer.setSize(size, size);
+    composer.render();
+    return copy(twin.canvas);
+  });
+  twin.done({ ms: performance.now() - t0, shots });
+} else {
+  const $ = id => /** @type {any} */ (document.getElementById(id)), say = t => { $('say').textContent = t; };
+  for (const id of 'abd') { $(id).width = size; $(id).height = size * ROWS.length; }
+  const errors = [];
+  for (const k of ['error', 'warn']) { const was = console[k]; console[k] = (...a) => { errors.push(a.map(String).join(' ').slice(0, 1500)); was.apply(console, a); }; }
+  /** Draws the twin in its own frame: a page holds one importmap. */
+  const drawTwin = () => new Promise((yes, no) => {
+    const frame = document.createElement('iframe');
+    frame.id = 'twin';
+    frame.srcdoc = `<!doctype html><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</${'script'}><canvas id="c"></canvas><script>const p=parent.__lab;window.__twin={search:p.search,canvas:document.getElementById('c'),done:p.done};addEventListener('error',e=>p.fail(e.message));addEventListener('unhandledrejection',e=>p.fail(e.reason&&e.reason.stack||e.reason));</${'script'}><script type="module" src="${new URL('./lab-post.js', import.meta.url)}"></${'script'}>`;
+    /** @type {any} */ (globalThis).__lab = { search: location.search, done: r => yes(r), fail: m => no(new Error(`twin: ${m}`)) };
+    document.body.append(frame);
+  });
+  try {
+    const [THREE, TSL, { makePost }] = await Promise.all([import('three/webgpu'), import('three/tsl'), import('./post.js')]);
+    const canvas = document.createElement('canvas');
+    const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: q.has('gl') });
+    renderer.toneMappingExposure = EXPO;
+    await renderer.init();
+    renderer.setSize(size, size, false);
+    const backend = /** @type {any} */ (renderer.backend).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
+    $('capA').textContent = `TSL on ${backend}`;
+    const { scene, camera } = build(THREE);
+    const post = makePost(THREE, TSL, renderer, scene, camera, {});
+    post.render();
+    const shot = copy(canvas);
+    const A = $('a').getContext('2d', { willReadFrequently: true }), B = $('b').getContext('2d', { willReadFrequently: true }), D = $('d').getContext('2d');
+    const b = await drawTwin();
+    const rows = ROWS.map((name, n) => {
+      A.drawImage(shot, 0, n * size);
+      B.drawImage(b.shots[n], 0, n * size);
+      const a8 = A.getImageData(0, n * size, size, size).data, b8 = B.getImageData(0, n * size, size, size).data, dd = D.createImageData(size, size);
+      let sum = 0, over = 0, most = 0, ma = 0, mb = 0;
+      for (let i = 0; i < a8.length; i += 4) {
+        let m = 0;
+        for (let k = 0; k < 3; k++) { const x = Math.abs(a8[i + k] - b8[i + k]); sum += x; ma += a8[i + k]; mb += b8[i + k]; m = Math.max(m, x); dd.data[i + k] = x * 4; }
+        dd.data[i + 3] = 255;
+        if (m > 2) over++;
+        most = Math.max(most, m);
+      }
+      D.putImageData(dd, 0, n * size);
+      const px = size * size;
+      return { row: name, mean: +(sum / (px * 3)).toFixed(3), over2: +(100 * over / px).toFixed(2), most, level: +(ma / (px * 3)).toFixed(2), webgl: +(mb / (px * 3)).toFixed(2) };
+    });
+    /** @type {any} */ (globalThis).__result = { backend, rows, errors };
+    say(`${backend}\n${rows.map(r => `${r.row}: mean difference ${r.mean} of 255; ${r.over2}% of pixels differ by more than 2; the most is ${r.most}; mean level ${r.level}, WebGL ${r.webgl}`).join('\n')}\n${errors.join('\n')}`);
+  } catch (e) {
+    /** @type {any} */ (globalThis).__result = { error: String(/** @type {any} */ (e).stack ?? e), errors };
+    say(`Failed: ${/** @type {any} */ (e).stack ?? e}\n${errors.join('\n')}`);
+  }
+}
