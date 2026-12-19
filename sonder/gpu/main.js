@@ -22,6 +22,7 @@ import { makeFarField } from './farfield.js';
 import { makePrecip } from './precip.js';
 import { weather } from '../../shared/weather.js';
 import { makeSurface } from './surface.js';
+import { makePost } from './post.js';
 mark('libs');
 
 const ID = 'sonder';
@@ -182,6 +183,8 @@ function applyLook() {
   renderer.toneMappingExposure = LOOK.expo * (1 - 0.4 * day);
 }
 
+/** @type {ReturnType<typeof makePost> | null} */
+let post = null;
 async function build() {
   // trackTimestamp costs a query each frame, so only ?stats asks for it.
   ({ renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: true, powerPreference: 'high-performance', trackTimestamp: qs.has('stats') }));
@@ -222,6 +225,10 @@ async function build() {
     rooms = makeRooms(THREE, TSL, U, { book });
     LOOK.amb = 1;
   }
+  // Bokeh reads near once; place() keeps this value.
+  camera.near = Math.max(10, CAM.dist - 62);
+  // The bloom numbers are the WebGL toy's. ?film turns Film on.
+  post = makePost(THREE, TSL, renderer, scene, camera, U, { bloom: { strength: 0.45, radius: 0.55, threshold: 1.2, knee: 5 }, bokeh: { focus: CAM.dist, range: CAM.dist }, film: qs.has('film') });
   addNear();
 }
 
@@ -230,7 +237,7 @@ async function furnished() {
   if (!qs.has('lite')) {
     near.forEach(t => rooms.dress(t));
     // three lists the meshes and their materials at once, before its first wait.
-    const ready = renderer.compileAsync(scene, camera);
+    const ready = post.compile();
     near.forEach(t => rooms.dress(t, true));
     await ready;
     if (!renderer) return;
@@ -388,6 +395,7 @@ function resize() {
   renderer.setPixelRatio(pr);
   renderer.setSize(W, H, false);
   camera.aspect = W / H;
+  post?.resize(W, H, pr);
   const shown = TIERS[quality() === 'high' ? 'high' : Math.min(W, H) < 500 ? 'low' : 'medium'][0];
   near.forEach((t, i) => { t.group.visible = i < shown; });
   aim();
@@ -403,7 +411,14 @@ const FOLK_MS = 60;
 let folkAt = 0;
 const play = () => tv?.play(visible && !reduced() && slow.state !== 'sleep');
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
-function draw() { cull(); folkOut.update(); if (rooms) { rooms.upload(renderer); rooms.update(); } renderer.render(scene, camera); }
+function draw() { cull(); folkOut.update(); if (rooms) { rooms.upload(renderer); rooms.update(); } lens(); post.render(); }
+// The disc follows the WebGL toy's lens: 4 times a real one, at f/2.
+const LENS = { bokeh: { radius: 0 } };
+function lens() {
+  const f = Math.min(36 * CAM.dist / VIEW.span / 1000, 0.25);
+  LENS.bokeh.radius = Math.min(0.045, 4 * f * f / (2 * (CAM.dist - f)) / (0.036 * H / W) / 2);
+  post.set(LENS);
+}
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || !started) return;
@@ -568,7 +583,7 @@ whenVisible(stage, on => { visible = on; play(); if (on) wake(); else halt(); })
 onReducedChange(() => { play(); poke(); });
 onQuality(() => { farField?.setTier(tierNow()); resize(); });
 new ResizeObserver(() => resize()).observe(stage);
-addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); trash.forEach(o => o.dispose?.()); renderer?.dispose(); }, { once: true });
+addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); trash.forEach(o => o.dispose?.()); post?.dispose(); renderer?.dispose(); }, { once: true });
 
 mark('build');
 try {
@@ -577,7 +592,7 @@ try {
   resize();
   applyLook();
   life.tick(0);
-  await renderer.compileAsync(scene, camera);
+  await post.compile();
   stepDone();
   // Each neighbour builds in its own step, so the page never freezes.
   for (const _ of NEXT) {
@@ -586,7 +601,7 @@ try {
     life.night(nightAt(LOOK.hour));
     life.tick(0);
     resize();
-    await renderer.compileAsync(scene, camera);
+    await post.compile();
     stepDone();
   }
   draw();
