@@ -3,13 +3,14 @@
 // The GLSL twins are FAR_VS and FAR_FS in sonder/field.js, with rmFarWindow in rooms.js.
 // The material needs aCell, aGlass and aBay on the geometry, and aSlot and aShape per instance.
 // A module imports no three.js code: the page passes THREE and TSL.
+import { makeHaze } from './sky.js';
 
 /**
  * @param {any} THREE three/webgpu
  * @param {any} T three/tsl
  * @param {Record<string, any>} U Shared uniforms: uFogC, uAmb, uSheen, uHazeD, uHazeH, uRoomT.
  * @param {{ book: any, paint: Record<'glass' | 'slab' | 'stone' | 'roof' | 'wall' | 'spandrel', number>, glassU?: Record<string, { value: any }>, haze?: (cam: any, p: any) => any }} opts
- * book: from makeRoomBook. paint: VAN_PAINT. glassU: the records of rooms.js. haze: slice C's twin of skHaze, when it exists.
+ * book: from makeRoomBook. paint: VAN_PAINT. glassU: the records of rooms.js. haze: another haze, in place of sky.js.
  */
 export function makeFar(THREE, T, U, opts) {
   const { Fn, float, vec2, vec3, vec4, ivec2, int, select, floor, fract, mix, smoothstep, abs, length, dot, sin, exp, clamp, max, min, mod, pow, step, normalize, fwidth, attribute, varying, positionLocal, positionWorld, normalWorld, cameraPosition } = T;
@@ -101,12 +102,9 @@ export function makeFar(THREE, T, U, opts) {
   const vCell = varying(cellV, 'vFarCell'), vGlass = varying(aGlass, 'vFarGlass'), vBay = varying(aBay, 'vFarBay'), vTint = varying(aShape.z, 'vFarTint'), vSlotRaw = varying(aSlot, 'vFarSlot');
 
   /* ---------- the fragment ---------- */
-  const haze = opts.haze ?? ((cam, p) => {
-    // The local skHaze: exponential fog along the ray, thinning with height.
-    const k = float(1).div(U.uHazeH), h0 = max(cam.y, 0), h1 = max(p.y, 0), dh = h1.sub(h0);
-    const avg = select(abs(dh).lessThan(0.01), exp(h0.mul(k).negate()), exp(h0.mul(k).negate()).sub(exp(h1.mul(k).negate())).div(select(abs(dh).lessThan(0.01), float(0.01), dh).mul(k)));
-    return float(1).sub(exp(length(p.sub(cam)).mul(U.uHazeD).mul(max(avg, 0)).negate()));
-  });
+  // Slice C's twin of skHaze, unless the page gives another.
+  const skHaze = makeHaze(T);
+  const haze = opts.haze ?? ((cam, p) => skHaze(cam, p, U.uHazeD, U.uHazeH));
   // A soft box: 1 inside lo to hi, eased over e.
   const fBox = (q, lo, hi, e) => smoothstep(lo.x.sub(e.x), lo.x.add(e.x), q.x).mul(fall(hi.x.add(e.x), hi.x.sub(e.x), q.x)).mul(smoothstep(lo.y.sub(e.y), lo.y.add(e.y), q.y)).mul(fall(hi.y.add(e.y), hi.y.sub(e.y), q.y));
 
