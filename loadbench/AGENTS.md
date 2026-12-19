@@ -9,6 +9,7 @@ Plan: `docs/plans/fast/bench.md`.
 | File | What |
 |---|---|
 | `index.html`, `bench.js` | The page. It starts at once and runs one toy at a time. |
+| `net.js` | Fetch rules: only a 404 means no page. Retries a dropped request. No DOM. |
 | `scope.js` | `loadScope`: which toys, in what order. |
 | `queue.js` | Run order, one retry of a dropped load, noisy rows. No DOM. |
 | `probe.js` | `probe()` loads one toy in an iframe. `reference()` times one fixed shader. |
@@ -33,11 +34,11 @@ Open `http://localhost:8000/loadbench/`. A worktree opens at `/.worktrees/<bean-
 
 | Call | Gives |
 |---|---|
-| `state()` | `{ done, n, total, now, ms }`. `n` counts toys with a row. |
+| `state()` | `{ done, error, n, total, now, ms }`. `n` counts toys with a row. `error` is null, or the text of a crash. |
 | `tsv(from = 0)` | The header comment, the column line when `from` is 0, then the rows after `from`. |
 | `missing()` | Toys in scope with no row yet. |
 
-Read `state()` until `done`. The first line of `tsv(0)` is `# mode=... date=... commit=... cap=... gpu=...`.
+Read `state()` until `done` or `error`. An `error` means the run is not valid: do not use its rows. The first line of `tsv(0)` is `# mode=... date=... commit=... cap=... gpu=...`.
 
 The log only grows. A toy that runs again gets a new line. Its last line stands.
 
@@ -63,7 +64,9 @@ Before each toy, `reference()` compiles the same shader. On a quiet PC it takes 
 When the queue is empty, each standing row is checked against the lowest `ref` of the whole run.
 A row over 1.5 times that goes back in the queue, two times at most.
 After that its row is logged once more with `noisy` 1.
-A noisy row is never a pass and never a regression. An empty `ref` never makes a row noisy.
+Noise only adds time. A noisy row at 3000 ms or less is still `target`.
+A slower noisy row stays `noisy`: never `pass`, `slow` or a regression.
+An empty `ref` never makes a row noisy.
 
 A dropped load (no `ff`, no `libs`, 0 `programs`) runs once more. Only the second row is logged.
 

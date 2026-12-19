@@ -1,4 +1,4 @@
-// The load bench queue: run order, one retry of a dropped load, noisy rows.
+// The bench queue: order, one retry of a dropped load, noisy rows.
 // Pure: no DOM. The caller passes probe() and reference().
 
 const RATIO = 1.5;
@@ -42,10 +42,14 @@ export function createQueue({ ids, probe, reference, onStart = () => {} }) {
     }
     const id = queue.shift();
     onStart(id);
-    const ref = await reference();
+    let ref = await reference();
     note(ref);
     let row = await probe(id);
-    if (dropped(row)) row = await probe(id);
+    if (dropped(row)) {
+      ref = await reference();
+      note(ref);
+      row = await probe(id);
+    }
     add({ ...row, ref, noisy: 0 });
     return true;
   }

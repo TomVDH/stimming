@@ -1,8 +1,9 @@
-// The load bench page: loads each toy in scope through probe(), one at a time.
-// Reads: window.__bench.state(), tsv(from), missing(). Notes: loadbench/AGENTS.md.
+// The load bench page: one toy at a time through probe().
+// Read window.__bench. Notes: loadbench/AGENTS.md.
 import { loadScope } from './scope.js';
-import { probe, reference, COLUMNS, line } from './probe.js';
+import { probe, reference, loadReference, COLUMNS, line } from './probe.js';
 import { createQueue } from './queue.js';
+import { pageExists } from './net.js';
 
 const q = new URLSearchParams(location.search);
 const base = new URL('../', location.href).pathname;
@@ -33,7 +34,8 @@ const show = text => { out.textContent += `\n${text}`; };
 
 window.__bench = {
   state: () => ({
-    done: failure !== null || (ready && queue.done),
+    done: ready && queue.done,
+    error: failure,
     n: queue ? new Set(queue.log.map(r => r.id)).size : 0,
     total: ids.length,
     now,
@@ -46,11 +48,9 @@ window.__bench = {
   missing: () => ids.filter(id => !queue?.log.some(r => r.id === id)),
 };
 
-async function exists(id) {
-  try { return (await fetch(`${base}${id}/index.html`, { method: 'HEAD' })).ok; } catch { return false; }
-}
+const exists = id => pageExists(fetch.bind(globalThis), `${base}${id}/index.html`);
 
-// Asks for a page only when the rest of the rule passes, a few at a time.
+// Ask for a page only when the rest of the rule passes, four at a time.
 async function scope() {
   const toys = await fetch(`${base}toys.json`).then(r => r.json());
   const only = csv('only'), tiers = csv('tier'), shelf = q.get('shelf');
@@ -67,6 +67,7 @@ async function scope() {
 
 async function main() {
   show(header);
+  await loadReference();
   ids = await scope();
   show(`${ids.length} toys in scope`);
   queue = createQueue({
@@ -77,12 +78,14 @@ async function main() {
   });
   ready = true;
   let shown = 0;
-  while (await queue.step()) {
+  const flush = () => {
     for (; shown < queue.log.length; shown++) {
       const r = queue.log[shown];
       show(`${r.id}  ff=${r.ff ?? '-'}  ref=${r.ref ?? '-'}${r.noisy ? '  noisy' : ''}${r.fail ? '  fail' : ''}`);
     }
-  }
+  };
+  while (await queue.step()) flush();
+  flush();
   now = null;
   show('done');
 }

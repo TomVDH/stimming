@@ -158,7 +158,7 @@ No look changes. The mark goes after the first real drawn frame, where the toy a
 
 **Files:** Create `docs/perf/runs/<date>-cold.tsv`, `docs/perf/runs/<date>-warm.tsv`, `docs/perf/SCOREBOARD.md`, `docs/perf/live.md`
 
-- [ ] **Step 1:** Ask Tom for a slot of about 40 minutes: the first cold pass took near 20. Run `?mode=cold`, then `?mode=warm`. Read the rows with `__bench.tsv(n)` and write them to the two files. The page needs no calls while it runs.
+- [ ] **Step 1:** Ask Tom for a slot of about 40 minutes: the first cold pass took near 20. Run `?mode=cold`, then `?mode=warm`. Read the rows with `__bench.tsv(n)` and write them to the two files. The page needs no calls while it runs. Keep the Browser pane visible for the whole run: a page hidden for five minutes gets slow timers. Check that `lava` has `linkEnd` within 1000 of `ff`.
 - [ ] **Step 2:** Run `node tools/loadreport.mjs docs/perf/runs/<date>-cold.tsv --write`. Expected: exit 0, no missing toys.
 - [ ] **Step 3: Live sample.** The bench cannot read another origin. Show the Browser pane, open these ten on `https://tomvdh.github.io/stimming/<id>/`, and read `performance.getEntriesByName('stim:first-frame')[0].startTime`: fidget, glass, galaxy, starchart, railgun, pool, fruit, frietkot, rain, fakecash. Write both numbers per toy to `docs/perf/live.md`. The difference is the network share.
 - [ ] **Step 4:** Commit `Bench: the baseline run (bean-id)`. Open the PR.

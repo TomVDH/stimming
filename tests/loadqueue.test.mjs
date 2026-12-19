@@ -1,4 +1,4 @@
-// loadbench/queue.js: the run order, the retry of a dropped load and the noisy rows.
+// loadbench/queue.js: order, retry of a dropped load, noisy rows.
 // Run: node --test tests/loadqueue.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,11 +55,29 @@ test('a load dropped twice logs its second row and no third try', async () => {
   assert.equal(q.log[0].ff, null);
 });
 
-test('a row with a first frame is never retried', async () => {
+test('a row with libs only is never retried', async () => {
   const f = fakes({ probes: { a: [{ id: 'a', ff: null, libs: 50, programs: 0 }] } });
+  await runAll(createQueue({ ids: ['a'], ...f }));
+  assert.equal(f.calls.probe.length, 1);
+});
+
+test('a row with ff only is never retried', async () => {
+  const f = fakes({ probes: { a: [{ id: 'a', ff: 400, libs: null, programs: 0 }] } });
+  await runAll(createQueue({ ids: ['a'], ...f }));
+  assert.equal(f.calls.probe.length, 1);
+});
+
+test('a row with programs only is never retried', async () => {
+  const f = fakes({ probes: { a: [{ id: 'a', ff: null, libs: null, programs: 3 }] } });
+  await runAll(createQueue({ ids: ['a'], ...f }));
+  assert.equal(f.calls.probe.length, 1);
+});
+
+test('a dropped load times the reference again before its second try', async () => {
+  const f = fakes({ probes: { a: [dropped('a'), good('a')] }, refs: [3000, 1600] });
   const q = createQueue({ ids: ['a'], ...f });
   await runAll(q);
-  assert.equal(f.calls.probe.length, 1);
+  assert.equal(q.log[0].ref, 1600);
 });
 
 test('a busy first ref runs again against the lowest ref of the run', async () => {

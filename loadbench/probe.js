@@ -3,6 +3,8 @@
 // It patches the toy's window before the toy's modules run.
 // Plan: docs/plans/fast/bench.md, Task A2.
 
+import { fetchText } from './net.js';
+
 const TIMED = {
   // Calls that wait for the driver to finish a compile or a link.
   link: ['getShaderParameter', 'getUniformLocation', 'getActiveUniform', 'getAttribLocation', 'getActiveAttrib', 'useProgram', 'getProgramInfoLog', 'getShaderInfoLog', 'getUniformBlockIndex', 'getActiveUniforms'],
@@ -132,12 +134,17 @@ void main() {
 }`;
 let refFragment = null;
 
+// Loads the fragment shader once. Throws when the file does not load.
+export async function loadReference() {
+  refFragment ??= await fetchText(fetch.bind(globalThis), new URL('./reference.glsl', import.meta.url).href);
+}
+
 /**
  * Times one fixed program on a fresh WebGL2 context, in whole milliseconds.
  * A busy PC makes it slower. Returns null when WebGL2 or the link fails.
  */
 export async function reference() {
-  refFragment ??= await fetch(new URL('./reference.glsl', import.meta.url)).then(r => r.text());
+  await loadReference();
   const gl = document.createElement('canvas').getContext('webgl2');
   if (!gl) return null;
   const par = gl.getExtension('KHR_parallel_shader_compile');
