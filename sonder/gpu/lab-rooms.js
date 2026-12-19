@@ -3,18 +3,21 @@
 // One module draws both. The twin runs in a frame with three 0.170 and the GLSL.
 // Query: ?gl or ?gpu, ?view=<name> or all, ?size=256, ?lite, ?stage=shell, ?t=<seconds>, ?clean, ?rain.
 // ?mix gives the rooms TV light, people, blinds and curtains; the pictures of both are test patterns.
+// ?real gives the rooms the true figures, and a still TV picture through a canvas.
+// ?stage=folk shows the figures' texture itself.
 // ?hash gives both shaders a hash with no sine: WebGPU and WebGL round sin() differently.
-import { Scene, PerspectiveCamera, HemisphereLight, Color, Vector3, DataTexture, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping } from 'three';
+import { Mesh, MeshBasicMaterial, PlaneGeometry, Scene, PerspectiveCamera, HemisphereLight, Color, Vector3, DataTexture, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping } from 'three';
 import { makeVanTower } from '../../shared/megacity/vancouver.js';
 import { makeRoomBook, GLASS, glassSync, glassU } from '../../shared/megacity/near/rooms.js';
 import { artU } from '../../shared/megacity/near/art.js';
-import { FOLK_CELL, FOLK_FOOT } from '../../shared/megacity/near/folk.js';
+import { FOLK_CELL, FOLK_FOOT, makeFolk } from '../../shared/megacity/near/folk.js';
 import { dressTower } from '../field.js';
 import { bayShape } from '../van-bay-shape.js';
+import { makeTv } from '../tv.js';
 import { makeLife } from '../life.js';
 
 const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
-const size = Number(q.get('size') ?? 256), lite = q.has('lite'), shell = q.get('stage') === 'shell';
+const size = Number(q.get('size') ?? 256), lite = q.has('lite'), shell = q.get('stage') === 'shell', atlas = q.get('stage') === 'folk', real = q.has('real') || atlas;
 // Where the eye stands: metres from the glass, sideways, above the floor; and the span it sees.
 const VIEWS = {
   front: { d: 14, x: 0, y: 1.5, span: 7 },
@@ -36,6 +39,31 @@ function pattern(w, h, at) {
   t.generateMipmaps = true;
   t.needsUpdate = true;
   return t;
+}
+/** The TVs' own texture with a still picture: the loops never match frame for frame. */
+function still() {
+  const { texture } = makeTv(''), c = texture.image, g = c.getContext('2d');
+  for (let i = 0; i < 8; i++) {
+    const x = (i % 4) * 128, y = (i >> 2) * 128;
+    g.fillStyle = `hsl(${i * 45} 70% 45%)`;
+    g.fillRect(x, y, 128, 128);
+    g.fillStyle = '#fff';
+    g.fillRect(x + 12 + i * 6, y + 10, 30, 22);
+  }
+  return texture;
+}
+/** Gives the rooms the figures. For the atlas, one plane shows their texture. */
+function people(s, texture) {
+  s.book.folkU.value = texture;
+  if (!atlas) return;
+  s.scene.clear();
+  s.scene.add(new Mesh(new PlaneGeometry(4, 4), new MeshBasicMaterial({ map: texture, toneMapped: false })));
+  s.camera.position.set(0, 0, 4 / (2 * Math.tan(15 * Math.PI / 180)));
+  s.camera.rotation.set(0, 0, 0);
+  s.camera.fov = 30;
+  s.camera.updateProjectionMatrix();
+  s.camera.updateMatrixWorld();
+  s.look = () => {};
 }
 /** A tile of round drops, coded as shared/wetglass-sim codes them: the place a drop shows (rg) and its light (b). */
 function drops() {
@@ -63,8 +91,9 @@ function build() {
   const U = { uRoomT: { value: Number(q.get('t') ?? 3) }, uSheen: { value: new Color(0.05, 0.06, 0.09) } };
   const tower = makeVanTower(o => o, 'bay', 11, { shape: bayShape() });
   const slot = dressTower(tower, U, o => o, book, life);
-  const mix = q.has('mix');
-  if (mix) {
+  const mix = q.has('mix') || real;
+  if (real) book.tvU.value = still();
+  else if (mix) {
     // A person is a capsule: the distance in red, the light in green.
     book.folkU.value = pattern(8 * 64, 6 * 64, (u, v) => {
       const x = ((u * 8) % 1 - 0.5) * FOLK_CELL, y = ((v * 6) % 1) * FOLK_CELL - FOLK_FOOT, d = Math.hypot(x, y - Math.min(1.5, Math.max(0.2, y))) - 0.2;
@@ -107,9 +136,10 @@ if (twin) {
   bare(s.book);
   await pictures();
   const renderer = new WebGLRenderer({ canvas: twin.canvas, antialias: false, preserveDrawingBuffer: true });
-  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMapping = atlas ? 0 : ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.5;
   renderer.setSize(size, size, false);
+  if (real) { const folk = makeFolk(renderer); folk.step(Number(q.get('t') ?? 3), 6); people(s, folk.texture); }
   for (const f of s.tower.faces) {
     if (lite) f.mesh.material = f.lite;
     const m = f.mesh.material, patch = m.onBeforeCompile, key = m.customProgramCacheKey;
@@ -133,6 +163,7 @@ if (twin) {
     $('nav').append(a);
   }
   const errors = [];
+  let folkMs = 0;
   for (const k of ['error', 'warn']) { const was = console[k]; console[k] = (...a) => { errors.push(a.map(String).join(' ').slice(0, 1500)); was.apply(console, a); }; }
   /** Draws the twin in its own frame: a page holds one importmap. */
   const drawTwin = () => new Promise((yes, no) => {
@@ -149,10 +180,16 @@ if (twin) {
     await pictures();
     const canvas = document.createElement('canvas');
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL: q.has('gl') });
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = atlas ? 0 : THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.5;
     await renderer.init();
     renderer.setSize(size, size, false);
+    if (real) {
+      const folk = (await import('../../shared/megacity/near/folk-tsl.js')).makeFolkGpu(THREE, TSL, renderer), f0 = performance.now();
+      await folk.start(Number(q.get('t') ?? 3));
+      folkMs = Math.round(performance.now() - f0);
+      people(s, folk.texture);
+    }
     const U = { uRoomT: TSL.uniform(s.U.uRoomT.value), uSheen: TSL.uniform(s.U.uSheen.value) };
     const rooms = makeRooms(THREE, TSL, U, { book: s.book, swap: q.has('hash') ? { rmHash: ([p]) => { const h = TSL.fract(p.xyx.mul(0.1031)).toVar(); h.addAssign(TSL.dot(h, h.yzx.add(33.33))); return TSL.fract(h.x.add(h.y).mul(h.z)); } } : {} });
     rooms.dress(s.tower, lite);
@@ -183,7 +220,7 @@ if (twin) {
       D.putImageData(dd, 0, n * size);
       return { view: v, mean: +(sum / (size * size * 3)).toFixed(3), over2: +(100 * over / (size * size)).toFixed(2), most };
     });
-    const result = { backend, rows, compileMs: Math.round(t1 - t0), drawMs: Math.round(t2 - t1), twinMs: Math.round(b.ms), errors };
+    const result = { backend, rows, compileMs: Math.round(t1 - t0), drawMs: Math.round(t2 - t1), folkMs, twinMs: Math.round(b.ms), errors };
     /** @type {any} */ (globalThis).__result = result;
     say(`${backend}\n${rows.map(r => `${r.view}: mean difference ${r.mean} of 255; ${r.over2}% of pixels differ by more than 2; the most is ${r.most}`).join('\n')}\nCompile ${result.compileMs} ms, draws ${result.drawMs} ms. Twin, compile and draws: ${result.twinMs} ms.\n${errors.join('\n')}`);
   } catch (e) {

@@ -75,7 +75,7 @@ const near = [];
 let life = null, veil = null;
 // ?gpu shows the rooms, on trial; ?gpu&lite shows the light ones.
 /** @type {any} */
-let rooms = null;
+let rooms = null, folk = null, tv = null;
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -169,7 +169,12 @@ async function build() {
   veil.frustumCulled = false;
   scene.add(veil);
   if (qs.has('gpu')) {
-    const { makeRooms } = await import('../../shared/megacity/near/rooms-tsl.js');
+    const [{ makeRooms }, { makeFolkGpu }, { makeTv }] = await Promise.all([import('../../shared/megacity/near/rooms-tsl.js'), import('../../shared/megacity/near/folk-tsl.js'), import('../tv.js')]);
+    // Their textures come first: the room shader compiles for them.
+    folk = makeFolkGpu(THREE, TSL, renderer);
+    tv = makeTv('../shared/loops/');
+    book.folkU.value = folk.texture;
+    book.tvU.value = tv.texture;
     rooms = makeRooms(THREE, TSL, U, { book });
     LOOK.amb = 1;
   }
@@ -186,7 +191,7 @@ let lowFrom = 0;
 const DIP_S = 1.05;
 /** @type {any} */
 let rare = null;
-const slow = slowTV({ toy: ID, el: stage, onCalm: () => startCuts(), onWake: () => { endCuts(); poke(); }, onSleep: () => {} });
+const slow = slowTV({ toy: ID, el: stage, onCalm: () => startCuts(), onWake: () => { endCuts(); play(); poke(); }, onSleep: () => tv?.play(false) });
 function startCuts() {
   if (!started || reduced() || SHOT.on) return;
   const t = near[0];
@@ -321,8 +326,12 @@ function resize() {
 
 /* ---------- frame loop ---------- */
 let raf = 0, last = 0, visible = true, started = false, clock = 0, shown = false, warm = 0;
+// The figures redraw a third at a time, this often.
+const FOLK_MS = 60;
+let folkAt = 0;
+const play = () => tv?.play(visible && !reduced() && slow.state !== 'sleep');
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
-function draw() { cull(); if (rooms) { book.flush(); rooms.update(); } renderer.render(scene, camera); }
+function draw() { cull(); if (rooms) { rooms.upload(renderer); rooms.update(); } renderer.render(scene, camera); }
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || !started) return;
@@ -331,6 +340,10 @@ function frame(now) {
   clock += dt;
   if (!reduced()) U.uRoomT.value = clock;
   life.tick(dt);
+  if (!reduced()) {
+    tv?.draw(now);
+    if (folk && now - folkAt > FOLK_MS) { folkAt = now; folk.step(clock); }
+  }
   coast(dt);
   cuts(dt);
   const snap = !shown && (SHOT.now ? ++warm > 1 : ++warm > 6), moving = place(dt, snap);
@@ -476,11 +489,11 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- life cycle ---------- */
-whenVisible(stage, on => { visible = on; if (on) wake(); else halt(); });
-onReducedChange(() => poke());
+whenVisible(stage, on => { visible = on; play(); if (on) wake(); else halt(); });
+onReducedChange(() => { play(); poke(); });
 onQuality(() => resize());
 new ResizeObserver(() => resize()).observe(stage);
-addEventListener('pagehide', () => { halt(); trash.forEach(o => o.dispose?.()); renderer?.dispose(); }, { once: true });
+addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); trash.forEach(o => o.dispose?.()); renderer?.dispose(); }, { once: true });
 
 mark('build');
 try {
@@ -503,6 +516,10 @@ try {
   }
   draw();
   mark('first-frame');
+  // The people and the TV loops load behind the intro.
+  tv?.arm();
+  play();
+  folk?.start().then(poke, console.error);
   if (qs.has('stats')) stats = makeStats();
   if (qs.has('qa')) Object.assign(globalThis, { __sonder: { THREE, TSL, renderer, backend, scene, camera, CAM, VIEW, HAND, SHOT, LOOK, U, near, book, life, slow, FRAMES, median, aim, place, draw, applyLook, halt, poke, ui } });
   await introDone;

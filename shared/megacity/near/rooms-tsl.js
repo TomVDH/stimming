@@ -4,6 +4,7 @@
 // The data textures and the uniform records are those of rooms.js.
 // Contract: sonder/gpu/README.md.
 import { GLOBALS, UNIFORMS, roomFns } from './rooms-tsl-fns.js';
+import { parts, maker } from './tsl-parts.js';
 import { roomUniforms } from './rooms.js';
 import { MAX_BOXES, MAX_BALLS, MAX_ITEMS } from './layout.js';
 import { MAX_LEAVES } from './props.js';
@@ -24,62 +25,6 @@ export function roomsOf(material) {
   const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
   material.onBeforeCompile(shader);
   return shader.uniforms;
-}
-
-/**
- * Makes the node classes the functions need: a global variable, an early return, a call with no value and a choice.
- * @param {any} THREE
- * @param {any} T
- */
-function parts(THREE, T) {
-  // A property() inside a function with a layout is a local there.
-  // This node declares one variable for the whole shader, on both backends.
-  class GlobalNode extends THREE.Node {
-    static get type() { return 'StimGlobalNode'; }
-    constructor(type, name, count = null) { super(type); this.name = name; this.count = count; this.global = true; this.isPropertyNode = true; }
-    getArrayCount() { return this.count; }
-    getElementType() { return this.nodeType; }
-    generate(b) {
-      const data = b.getDataFromNode(this, b.shaderStage, b.globalCache);
-      if (!data.declared) { data.declared = true; b.getCodeFromNode(this, 'global').code = `${b.getVar(this.nodeType, this.name, this.count, '<private>')};`; }
-      return this.name;
-    }
-  }
-  // Return() carries no value; this one does, inside a loop too.
-  class ReturnNode extends THREE.Node {
-    static get type() { return 'StimReturnNode'; }
-    constructor(value, as) { super('void'); this.value = value; this.as = as; }
-    generate(b) { const v = this.value ? ` ${this.value.build(b, this.as)}` : ''; b.addLineFlowCode(`return${v}`, this); return ''; }
-  }
-  // three builds a call of a void function, but does not write its line.
-  class CallNode extends THREE.Node {
-    static get type() { return 'StimCallNode'; }
-    constructor(call) { super('void'); this.call = call; }
-    generate(b) {
-      // The stack of a void call gives no text; its inner node does.
-      const inner = this.call.isVarNode ? this.call.node : this.call;
-      inner.build(b, 'void');
-      b.addLineFlowCode(inner.getOutputNode(b).outputNode.build(b), this);
-      return '';
-    }
-  }
-  // three writes select() as an if block; hundreds of them stall a WebGL compile.
-  class PickNode extends THREE.Node {
-    static get type() { return 'StimPickNode'; }
-    constructor(test, yes, no, type) { super(type); this.test = test; this.yes = yes; this.no = no; }
-    generate(b) { const t = this.nodeType; return `( ${b.getTernary(this.test.build(b, 'bool'), this.yes.build(b, t), this.no.build(b, t))} )`; }
-  }
-  // WGSL's select() runs both sides, so a heavy side keeps its branch there.
-  const choose = (test, yes, no, type, heavy) => {
-    const pick = T.nodeObject(new PickNode(test, yes, no, type));
-    return heavy ? T.Fn(({ renderer }) => renderer.backend.isWebGPUBackend ? T.select(test, yes, no) : pick)() : pick;
-  };
-  return {
-    pick: choose,
-    call: value => { T.nodeObject(new CallNode(value)).toStack(); },
-    global: (type, name, count) => T.nodeObject(new GlobalNode(type, name, count)),
-    ret: (value = null, as = 'void') => { T.nodeObject(new ReturnNode(value, as)).toStack(); },
-  };
 }
 
 /**
@@ -121,10 +66,7 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
   /** @type {Record<string, any>} */
   const G = {};
   for (const [n, type, count] of GLOBALS) G[n] = global(type, n, count);
-  const F = (name, type, inputs, f) => {
-    const fn = T.Fn(swap[name] ?? f, type).setLayout({ name, type, inputs: inputs.map(([t, n]) => ({ type: t, name: n })) });
-    return type === 'void' ? (...a) => call(fn(...a)) : fn;
-  };
+  const F = maker(T, call, swap);
   // What the first slot works out for the later ones.
   const out = { window: global('vec4', 'rmW'), glow: global('vec3', 'rmGlowOut') };
 
@@ -169,8 +111,42 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
     for (const [node, rec] of maps) if (rec.value && node.value !== rec.value) node.value = rec.value;
   }
   update();
+
+  // The book keeps only the range of its changed rows; this keeps each row.
+  const { texture, data, size } = book, rows = new Uint8Array(size), mark = book.mark;
+  book.mark = offset => { rows[Math.floor(offset / (size * 4))] = 1; mark(offset); };
+  let sent = false;
+  /**
+   * Sends the book's changed rows to the GPU. The first send takes the whole book.
+   * @param {any} renderer
+   */
+  function upload(renderer) {
+    if (!book.dirty) return;
+    const { backend } = renderer, held = backend.get(texture), target = sent && (backend.isWebGPUBackend ? held.texture : held.textureGPU);
+    if (!target) { book.flush(); rows.fill(0); sent = true; return; }
+    const gl = backend.gl;
+    if (gl) {
+      backend.state.bindTexture(gl.TEXTURE_2D, target);
+      for (const [k, v] of [['UNPACK_FLIP_Y_WEBGL', false], ['UNPACK_PREMULTIPLY_ALPHA_WEBGL', false], ['UNPACK_ALIGNMENT', 4], ['UNPACK_ROW_LENGTH', 0]]) backend.state.pixelStorei(gl[k], v);
+    }
+    // One write for each run; a scatter of many runs goes up as one block.
+    let runs = 0;
+    for (let r = 0; r < size; r++) if (rows[r] && !rows[r - 1]) runs++;
+    if (runs > 32) rows.fill(1, rows.indexOf(1), rows.lastIndexOf(1) + 1);
+    for (let r = rows.indexOf(1); r >= 0 && r < size; r = rows.indexOf(1, r)) {
+      let e = r;
+      while (e < size && rows[e]) e++;
+      if (gl) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r, size, e - r, gl.RGBA, gl.UNSIGNED_BYTE, data.subarray(r * size * 4, e * size * 4));
+      else backend.device.queue.writeTexture({ texture: target, origin: { x: 0, y: r } }, data, { offset: r * size * 4, bytesPerRow: size * 4 }, { width: size, height: e - r });
+      r = e;
+    }
+    // Far towers read the mips.
+    backend.generateMipmaps(texture);
+    rows.fill(0);
+    book.dirty = false;
+  }
   return {
-    material: full, lite, uniforms: R, update,
+    material: full, lite, uniforms: R, update, upload,
     /**
      * Puts the rooms in a tower that `dressTower` dressed for WebGL.
      * @param {{ faces: any[] }} tower
@@ -179,6 +155,6 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
     dress(tower, light = false) {
       for (const f of tower.faces) { f.mesh.userData.rooms ??= { uMains: { value: 1 }, ...roomsOf(f.full), uPaint: { value: f.full.color }, uRough: { value: f.full.roughness }, uMetal: { value: f.full.metalness } }; f.mesh.material = light ? lite : full; }
     },
-    dispose() { full.dispose(); lite.dispose(); none.dispose(); },
+    dispose() { book.mark = mark; full.dispose(); lite.dispose(); none.dispose(); },
   };
 }

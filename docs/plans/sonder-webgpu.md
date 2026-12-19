@@ -90,7 +90,8 @@ Rules for three 0.186.1:
 - A TSL `property()` used inside a function with a layout becomes a local of that function. It does not share.
 - A small node that declares through the builder's own `getVar` gives one global on WebGPU and on WebGL2.
 - three keeps the code of a function with a layout per backend. Make the functions anew in each material build.
-- three drops the call of a `void` function with a layout, with no warning. `CallNode` in `rooms-tsl.js` writes the line.
-- three writes `select()` as an `if` block. `pick` in `rooms-tsl.js` writes a ternary, or WGSL's `select()`; a side that calls a function keeps its `if` on WebGPU.
+- three drops the call of a `void` function with a layout, with no warning. `CallNode` in `tsl-parts.js` writes the line.
+- three writes `select()` as an `if` block. `pick` in `tsl-parts.js` writes a ternary, or WGSL's `select()`; a side that calls a function keeps its `if` on WebGPU.
 - WebGPU and WebGL round `sin()` differently, and `rmHash` uses it. The same window can get other details on WebGPU. `?hash` in the lab gives both sides a hash with no sine.
-- `book.flush()` takes no renderer on WebGPU. Each flush uploads the whole room texture.
+- `book.flush()` uploads the whole room texture. `rooms.upload(renderer)` sends only the changed rows, on both backends.
+- `folk-tsl.js` bakes the figures. The generator writes `folk-tsl-fns.js` from `folk.js`.
