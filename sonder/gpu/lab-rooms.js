@@ -6,8 +6,9 @@
 // ?real gives the rooms the true figures, and a still TV picture through a canvas.
 // ?stage=folk shows the figures' texture itself.
 // ?glow shows the slabs and the balcony things alone, in the light of the rooms; the concrete grain is off.
+// ?city puts a test city round the tower, for the glass to mirror; every side of it has its own colour.
 // ?hash gives both shaders a hash with no sine: WebGPU and WebGL round sin() differently.
-import { Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Scene, PerspectiveCamera, HemisphereLight, Color, Vector3, DataTexture, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping } from 'three';
+import { Mesh, BoxGeometry, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Scene, PerspectiveCamera, HemisphereLight, Color, Vector3, DataTexture, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping } from 'three';
 import { makeVanTower } from '../../shared/megacity/vancouver.js';
 import { makeRoomBook, slabPatch, GLASS, glassSync, glassU } from '../../shared/megacity/near/rooms.js';
 import { artU } from '../../shared/megacity/near/art.js';
@@ -18,7 +19,7 @@ import { makeTv } from '../tv.js';
 import { makeLife } from '../life.js';
 
 const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
-const size = Number(q.get('size') ?? 256), lite = q.has('lite'), shell = q.get('stage') === 'shell', atlas = q.get('stage') === 'folk', glow = q.has('glow'), real = q.has('real') || atlas;
+const size = Number(q.get('size') ?? 256), lite = q.has('lite'), shell = q.get('stage') === 'shell', atlas = q.get('stage') === 'folk', glow = q.has('glow'), real = q.has('real') || atlas, city = q.has('city');
 // Where the eye stands: metres from the glass, sideways, above the floor; and the span it sees.
 const VIEWS = {
   front: { d: 14, x: 0, y: 1.5, span: 7 },
@@ -80,6 +81,20 @@ function drops() {
   t.needsUpdate = true;
   return t;
 }
+/** A city of plain boxes: red to the east, green to the west, blue to the south, white to the north. */
+function town() {
+  const scene = new Scene(), box = new BoxGeometry(1, 1, 1);
+  for (let i = 0; i < 40; i++) {
+    const a = i / 40 * Math.PI * 2, x = Math.sin(a), z = Math.cos(a), tall = 40 + 70 * ((i * 0.37) % 1), far = 150 + 90 * ((i * 0.61) % 1);
+    const m = new Mesh(box, new MeshBasicMaterial({ color: new Color(0.05 + Math.max(0, x) + Math.max(0, -z), 0.05 + Math.max(0, -x) + Math.max(0, -z), 0.05 + Math.max(0, z) + Math.max(0, -z)), toneMapped: false }));
+    m.scale.set(16, tall, 16);
+    m.position.set(x * far, tall / 2, z * far);
+    m.rotation.y = a;
+    scene.add(m);
+  }
+  return scene;
+}
+const CITY_AT = new Vector3(0, 55, 0);
 /** Builds the scene. The seeds are fixed, so both renderers get the same rooms. */
 function build() {
   const scene = new Scene(), camera = new PerspectiveCamera(30, 1, 0.1, 500);
@@ -140,7 +155,7 @@ const copy = from => { const c = document.createElement('canvas'); c.width = c.h
 const bare = book => { if (!shell) return; const d = book.layouts.image.data; d.fill(0); book.layouts.needsUpdate = true; };
 
 if (twin) {
-  const { WebGLRenderer } = /** @type {any} */ (await import('three'));
+  const { WebGLRenderer, WebGLCubeRenderTarget, CubeCamera, HalfFloatType } = /** @type {any} */ (await import('three'));
   const s = build();
   bare(s.book);
   await pictures();
@@ -148,6 +163,14 @@ if (twin) {
   renderer.toneMapping = atlas ? 0 : ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.5;
   renderer.setSize(size, size, false);
+  if (city) {
+    const cube = new WebGLCubeRenderTarget(512, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }), eye = new CubeCamera(5, 12000, cube);
+    renderer.setClearColor(0, 0);
+    eye.position.copy(CITY_AT);
+    eye.update(renderer, town());
+    s.book.envU.value = cube.texture;
+    s.book.envK.value = 1;
+  }
   if (real) { const folk = makeFolk(renderer); folk.step(Number(q.get('t') ?? 3), 6); people(s, folk.texture); }
   if (lite) for (const f of s.tower.faces) f.mesh.material = f.lite;
   for (const o of [...s.tower.faces.map(f => f.mesh), ...['slabs', 'decor'].map(n => s.tower.group.getObjectByName(n))]) {
@@ -200,8 +223,11 @@ if (twin) {
       people(s, folk.texture);
     }
     const U = { uRoomT: TSL.uniform(s.U.uRoomT.value), uSheen: TSL.uniform(s.U.uSheen.value) };
+    // The glass compiles for the cube, so the cube comes first.
+    const mirror = city ? (await import('./mirror.js')).makeMirror(THREE, renderer, { book: s.book, size: 512 }) : null;
     const rooms = makeRooms(THREE, TSL, U, { book: s.book, swap: q.has('hash') ? { rmHash: ([p]) => { const h = TSL.fract(p.xyx.mul(0.1031)).toVar(); h.addAssign(TSL.dot(h, h.yzx.add(33.33))); return TSL.fract(h.x.add(h.y).mul(h.z)); } } : {} });
     rooms.dress(s.tower, lite);
+    if (mirror) { renderer.setClearColor(0, 0); mirror.draw({ scene: town(), at: CITY_AT, rooms }); }
     rooms.update();
     const backend = /** @type {any} */ (renderer.backend).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     $('capA').textContent = `TSL on ${backend}`;
