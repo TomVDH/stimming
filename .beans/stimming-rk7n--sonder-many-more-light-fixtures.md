@@ -14,9 +14,10 @@ Tom, 2026-12-19: 'Light fixtures first'. Add many fixtures to the contact sheet:
 - [x] Pendants, ceiling lights, wall lights, standing lamps, neon signs on the contact sheet
 - [x] A test for budget, size and cells
 - [ ] Tom looks
-- [ ] Rooms pick from them (`layout.js`: a place for each kind), with a frame time before and after
+- [x] Rooms pick from them (`layout.js`: a place for each kind)
+- [ ] Frame time: Tom measures it by hand later (Tom, 2026-12-19)
 
 ## Notes
 
-- `uses.js` cuts the painter from the four programs until a layout deals these fixtures, so the towers pay nothing for it now.
-- To switch them on: drop `LAMPS` from `UNSEEN.living` and `UNSEEN.bedroom`, and give `lamp()` in `layRoom` the size of each (`lampBox`).
+- Living rooms and bedrooms compile the painter. Street rooms and offices do not.
+- `LIGHTS` in `layout.js` says which fixtures a warm, a cool and a dim room may take.

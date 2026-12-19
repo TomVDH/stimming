@@ -14,9 +14,11 @@ Tom, 2026-12-19: 'Balcony pieces'. Redraw every balcony piece in several version
 - [x] All of them on the contact sheet, through `sheet-patch.js`
 - [x] A test for widths, bounds and vertex counts
 - [ ] Tom looks
-- [ ] The towers draw them (`vancouver.js`), with a frame time before and after
+- [x] The towers draw them (`vancouver.js`), cut into bands of floors
+- [ ] Frame time: Tom measures it by hand later (Tom, 2026-12-19)
+- [ ] A lighter version for towers further away, if the frame time asks for it
 
 ## Notes
 
-- In the towers as they are, the pieces on one tower go from 129,000 to 663,000 triangles (point) and from 179,000 to 948,000 (slim). Wiring needs a lighter version for the towers that stand further away.
-- The kinds that are new to the towers need their odds in the builder's `KINDS` and their widths in `SIZE`; `BALCONY` holds both.
+- The pieces on one tower go from 129,000 to 663,000 triangles (point) and from 179,000 to 948,000 (slim).
+- `BALCONY` holds each kind's odds and width; the builder reads both.

@@ -48,12 +48,8 @@ export const programOf = it => it.show || it.lamp !== undefined || it.roof ? '' 
 /** The sheet's room shader for one use. @param {string} src @param {import('../shared/megacity/near/uses.js').RoomUse} use */
 export const stripRoom = (src, use) => shaderFor(src, use);
 
-// The tools the balcony builder lends to the pieces.
-const KIT = '{ P, B, box, rod, lathe, canopy, furl, bulb, glint, r, Color, Vector3 }';
 /** The balcony builder: it draws the pieces of `balcony.js`, and a balcony with `show` or `lamp` holds that piece only. @param {string} src */
 export const patchTower = src => patch(src.replace(/\r\n/g, '\n'), [
-  ["import { vanUnits } from './vanunits.js';\n", "import { vanUnits } from './vanunits.js';\nimport { balconyPieces } from './near/balcony.js';\n"],
-  ['  // The room each kind takes to its left and right, in metres.\n', `  Object.assign(PROPS, balconyPieces(${KIT}));\n`],
   ['if (b.face >= 0 && lr() < 0.15 && !close) {', 'if (b.show ? false : b.lamp != null || b.face >= 0 && lr() < 0.15 && !close) {'],
   ['kind = Math.floor(lr() * 3);\n', 'kind = b.lamp ?? Math.floor(lr() * 3);\n'],
   ['lit = lr() < 0.6;', 'lit = b.lamp != null || lr() < 0.6;'],

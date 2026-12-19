@@ -2099,7 +2099,7 @@ export function roomPatch(mat, uniforms, lite = false, use = '') {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : `rooms-near-87${use}`;
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-1' : `rooms-near-88${use}`;
 }
 
 /**

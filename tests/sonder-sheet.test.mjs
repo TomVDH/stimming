@@ -8,6 +8,7 @@ import { ART_N, FRAMES, PRINTS } from '../shared/megacity/near/art.js';
 import { KINDS, MAX_PARTS, TURNED, turned } from '../shared/megacity/near/turned.js';
 import { PLACES, SHOPS } from '../shared/megacity/near/shop.js';
 import { MAX_BOXES, MAX_ITEMS } from '../shared/megacity/near/layout.js';
+import { BALCONY } from '../shared/megacity/near/balcony.js';
 import { GROUPS } from '../sonder/sheet-items.js';
 import { ORDER, pagesOf, ROOMS, sectionsOf, TYPES } from '../sonder/sheet-order.js';
 import { patchRoom, patchTower } from '../sonder/sheet-patch.js';
@@ -37,7 +38,7 @@ test('every street room stays within the shader\'s limits', () => {
 
 test('every balcony prop and string light has a cell', () => {
   const body = (from, to) => tower.slice(tower.indexOf(from), tower.indexOf(to));
-  const names = [...body('const PROPS = {', 'const SIZE = {').matchAll(/^ {4}(\w+)\(b/gm), ...body('const LIGHTS = {', 'const HANG = ').matchAll(/^ {4}(\w+)\(b/gm)].map(m => m[1]);
+  const names = [...Object.keys(BALCONY), ...[...body('const LIGHTS = {', 'const HANG = ').matchAll(/^ {4}(\w+)\(b/gm)].map(m => m[1])];
   assert.ok(names.length > 15);
   assert.deepEqual(names.filter(n => !items.some(i => i.show === n)), []);
 });
