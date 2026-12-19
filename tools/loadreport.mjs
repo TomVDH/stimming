@@ -1,13 +1,28 @@
-// The load report: states, causes and the regression check for a bench run.
+// The load report: states, causes and regressions for a run.
 // Usage: node tools/loadreport.mjs <run.tsv> [--base <run.tsv>] [--write]
 // Plan: docs/plans/fast/bench.md, Task A3.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { loadScope } from '../loadbench/scope.js';
 
 const TARGET = 3000, PASS = 5000;
 const GROWTH = 1.25, MIN_STEP = 1000, BUSY_SHARE = 0.05;
 const STATES = ['target', 'pass', 'slow', 'noisy', 'unmarked', 'failed'];
+
+// A row is cut when a cell is not a number, or the producer's noisy flag is empty.
+function readRow(columns, cells) {
+  const row = {};
+  for (let i = 0; i < columns.length; i++) {
+    const k = columns[i], c = cells[i];
+    if (k === 'id') { row.id = c; continue; }
+    if (c === '') { if (k === 'noisy') return null; row[k] = null; continue; }
+    const v = Number(c);
+    if (!Number.isFinite(v)) return null;
+    row[k] = v;
+  }
+  return row;
+}
 
 export function parseRun(text) {
   const meta = {}, rows = new Map();
@@ -25,10 +40,9 @@ export function parseRun(text) {
     const cells = ln.split('\t');
     if (!columns) { if (cells[0] === 'id') columns = cells; continue; }
     if (cells[0] === 'id') continue;
-    if (cells.length < columns.length) { rows.delete(cells[0]); continue; }
-    const row = {};
-    columns.forEach((k, i) => { row[k] = k === 'id' ? cells[i] : cells[i] === '' ? null : Number(cells[i]); });
-    rows.set(row.id, row);
+    const row = cells.length === columns.length ? readRow(columns, cells) : null;
+    if (row) rows.set(row.id, row);
+    else rows.delete(cells[0]);
   }
   return { meta, rows };
 }
@@ -42,12 +56,15 @@ export function stateOf(r) {
 }
 
 // Time in a part counts when it fills over half of ff.
+// A toy that never asks for link status has no linkEnd: its link time stands in.
+// Driver calls block the main thread, so cpu is block without them.
 export function causeOf(r) {
-  if (r.ff == null || r.ff <= TARGET) return 'ok';
+  if (r.ff == null) return null;
+  if (r.ff <= TARGET) return 'ok';
   const big = ms => (ms ?? 0) > r.ff / 2;
-  if (big((r.linkEnd ?? 0) - (r.linkStart ?? 0))) return 'shader';
+  if (big((r.linkEnd ?? 0) - (r.linkStart ?? 0)) || big(r.link)) return 'shader';
   if (big((r.draw ?? 0) + (r.read ?? 0))) return 'driver';
-  if (big(r.block)) return 'cpu';
+  if (big((r.block ?? 0) - (r.link ?? 0) - (r.draw ?? 0) - (r.read ?? 0) - (r.tex ?? 0))) return 'cpu';
   if (big(r.assetEnd)) return 'assets';
   return 'network';
 }
@@ -64,14 +81,14 @@ export function regressions(base, next) {
   return out;
 }
 
-const pct = (n, total) => (total ? Math.round((100 * n) / total) : 0);
+const pct = (n, total) => (total ? Math.floor((100 * n) / total) : 0);
 const rank = s => (s === 'failed' ? 0 : s === 'unmarked' ? 1 : 2);
 
 export function scoreboard(meta, rows, scope, beans = {}) {
   const items = scope.map(t => {
     const r = rows.get(t.id);
     const state = r ? stateOf(r) : 'missing';
-    return { ...t, r, state, cause: r && r.ff != null && state !== 'failed' ? causeOf(r) : '-' };
+    return { ...t, r, state, cause: (r && state !== 'failed' && causeOf(r)) || '-' };
   });
   const states = items.some(i => i.state === 'missing') ? [...STATES, 'missing'] : STATES;
   const count = (state, shelf) => items.filter(i => i.state === state && i.shelf === shelf).length;
@@ -114,10 +131,12 @@ export function main(argv) {
   const toys = JSON.parse(readFileSync(new URL('toys.json', root), 'utf8'));
   const scope = loadScope(toys, id => existsSync(new URL(`${id}/index.html`, root)));
   const problems = [];
+  if (!run.meta.mode) problems.push('the run has no mode in its header');
+  if (old && !old.rows.size) problems.push('the base file has no rows');
   const missing = scope.filter(t => !run.rows.has(t.id)).map(t => t.id);
   if (missing.length) problems.push(`missing ${missing.length} toys: ${missing.join(' ')}`);
-  if (old && old.meta.mode !== run.meta.mode) problems.push(`mode mismatch: base is ${old.meta.mode}, run is ${run.meta.mode}`);
-  else if (old) {
+  if (old && old.rows.size && old.meta.mode !== run.meta.mode) problems.push(`mode mismatch: base is ${old.meta.mode}, run is ${run.meta.mode}`);
+  else if (old && old.rows.size) {
     for (const g of regressions(old.rows, run.rows)) problems.push(`regression ${g.id}: ${g.from} to ${g.to ?? 'none'}`);
   }
   const busy = [...run.rows.values()].filter(r => r.noisy).map(r => r.id);
@@ -138,4 +157,4 @@ function usage(why) {
   return 2;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === fileURLToPath(new URL(`file:///${process.argv[1].replace(/\\/g, '/')}`))) process.exitCode = main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) process.exitCode = main(process.argv.slice(2));

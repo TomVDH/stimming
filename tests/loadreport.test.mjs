@@ -1,27 +1,30 @@
 // tools/loadreport.mjs: states, causes, regressions, scoreboard and CLI exits.
 // Run: node --test tests/loadreport.test.mjs
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { COLUMNS } from '../loadbench/probe.js';
 import { loadScope } from '../loadbench/scope.js';
 import { parseRun, stateOf, causeOf, regressions, scoreboard } from '../tools/loadreport.mjs';
 
 const root = new URL('../', import.meta.url);
-const cli = new URL('tools/loadreport.mjs', root).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const cli = fileURLToPath(new URL('tools/loadreport.mjs', root));
 const META = '# mode=cold date=2026-12-19 commit=abc123 cap=45000 gpu=ANGLE (NVIDIA, RTX 3070, D3D11)';
 
 const row = o => ({ id: 'x', fail: 0, noisy: 0, ff: null, linkStart: null, linkEnd: null, link: 0, draw: 0, read: 0, tex: 0, block: 0, assetEnd: null, ...o });
 const tsv = (rows, { meta = META, crlf = false } = {}) =>
-  [meta, COLUMNS.join('\t'), ...rows.map(r => COLUMNS.map(k => r[k] ?? '').join('\t'))].join(crlf ? '\r\n' : '\n') + '\n';
+  [meta, COLUMNS.join('\t'), ...rows.map(r => COLUMNS.map(k => r[k] ?? (k === 'noisy' ? 0 : '')).join('\t'))].join(crlf ? '\r\n' : '\n') + '\n';
 const full = () => {
   const toys = JSON.parse(readFileSync(new URL('toys.json', root), 'utf8'));
   return loadScope(toys, id => existsSync(new URL(`${id}/index.html`, root)));
 };
-const temp = (name, text) => { const p = join(mkdtempSync(join(tmpdir(), 'lr-')), name); writeFileSync(p, text); return p; };
+const dirs = [];
+const temp = (name, text) => { const d = mkdtempSync(join(tmpdir(), 'lr-')); dirs.push(d); const p = join(d, name); writeFileSync(p, text); return p; };
+after(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 const run = args => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
 
 test('state: ff 3000 is target', () => assert.equal(stateOf(row({ ff: 3000 })), 'target'));
@@ -39,6 +42,9 @@ test('cause: a long link is shader', () => assert.equal(causeOf(row({ ff: 9000, 
 test('cause: draw and read is driver', () => assert.equal(causeOf(row({ ff: 9000, draw: 3000, read: 3000 })), 'driver'));
 test('cause: a blocked thread is cpu', () => assert.equal(causeOf(row({ ff: 9000, block: 6000, link: 100, draw: 100, read: 100, tex: 200 })), 'cpu'));
 test('cause: late assets is assets', () => assert.equal(causeOf(row({ ff: 9000, assetEnd: 7000 })), 'assets'));
+test('cause: block minus driver time decides cpu', () => assert.notEqual(causeOf(row({ ff: 9000, block: 6000, tex: 5000 })), 'cpu'));
+test('cause: link time alone over half is shader', () => assert.equal(causeOf(row({ ff: 9000, linkStart: 500, linkEnd: null, link: 6000, block: 6000 })), 'shader'));
+test('cause: no ff has none', () => assert.equal(causeOf(row({ ff: null })), null));
 test('cause: nothing else is network', () => assert.equal(causeOf(row({ ff: 9000 })), 'network'));
 test('cause: target is ok', () => assert.equal(causeOf(row({ ff: 2000, block: 1900 })), 'ok'));
 
@@ -81,6 +87,14 @@ test('parse: a cut row makes the toy missing', () => {
   const text = tsv([{ id: 'a', ff: 10 }]) + 'b\t1\t55\n';
   assert.equal(parseRun(text).rows.has('b'), false);
 });
+test('parse: two chunks joined without a newline cut the last row', () => {
+  const text = tsv([{ id: 'a', ff: 9000, noisy: 1 }]).trimEnd() + tsv([{ id: 'b', ff: 20, noisy: 0 }]);
+  assert.equal(parseRun(text).rows.has('a'), false);
+  assert.equal(parseRun(text).rows.get('b').ff, 20);
+});
+test('parse: a bad ff cell cuts the row', () => assert.equal(parseRun(tsv([{ id: 'a', ff: '12x', noisy: 0 }])).rows.has('a'), false));
+test('parse: an empty noisy cell cuts the row', () => assert.equal(parseRun(tsv([{ id: 'a', ff: 12, noisy: '' }])).rows.has('a'), false));
+test('parse: a row with extra cells is cut', () => assert.equal(parseRun(tsv([{ id: 'a', ff: 12, noisy: 0 }]).trimEnd() + '\t7\n').rows.has('a'), false));
 test('parse: a cut last line drops an earlier row of the toy', () => {
   const text = tsv([{ id: 'a', ff: 10 }]) + 'a\t1\t5\n';
   assert.equal(parseRun(text).rows.has('a'), false);
@@ -110,6 +124,11 @@ test('scoreboard: header, percents and the not-passing line', () => {
   assert.match(t, /Target at 3 s: 20%/);
   assert.match(t, /Noisy, unmarked and failed toys count as not passing\./);
 });
+test('scoreboard: percent rounds down', () => {
+  const sc = Array.from({ length: 130 }, (_, i) => ({ id: `t${i}`, shelf: 'main', tier: null, series: null }));
+  const rows = new Map(sc.map((t, i) => [t.id, row({ id: t.id, ff: i < 123 ? 2000 : 9000 })]));
+  assert.match(scoreboard({ mode: 'cold' }, rows, sc, {}), /Pass at 5 s: 94%/);
+});
 test('scoreboard: summary counts state by shelf', () => {
   assert.match(sample(), /\| target \| 1 \| 0 \|/);
   assert.match(sample(), /\| failed \| 1 \| 0 \|/);
@@ -123,11 +142,12 @@ test('scoreboard: failed first, then unmarked, then slowest first, with bean', (
 });
 
 test('cli: a missing toy exits 1 and names it', () => {
-  const p = temp('r.tsv', tsv([{ id: 'fidget', cold: 1, ff: 500 }]));
+  const [first, second] = full().map(s => s.id);
+  const p = temp('r.tsv', tsv([{ id: first, cold: 1, ff: 500, noisy: 0 }]));
   const r = run([p]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /missing/);
-  assert.match(r.stderr, /\bsonder\b/);
+  assert.ok(r.stderr.includes(second));
 });
 test('cli: busy PC with --write exits 1 and writes nothing', () => {
   const out = new URL('docs/perf/SCOREBOARD.md', root);
@@ -146,6 +166,18 @@ test('cli: --base with another mode exits 1', () => {
   const r = run([mk(META), '--base', mk(META.replace('mode=cold', 'mode=warm'))]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /mode/);
+});
+test('cli: a run with no mode exits 1', () => {
+  const ids = full().map(s => s.id);
+  const r = run([temp('r.tsv', tsv(ids.map(id => ({ id, cold: 1, ff: 1000, noisy: 0 })), { meta: '# date=x' }))]);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /mode/);
+});
+test('cli: an empty base exits 1', () => {
+  const ids = full().map(s => s.id);
+  const r = run([temp('r.tsv', tsv(ids.map(id => ({ id, cold: 1, ff: 1000, noisy: 0 })))), '--base', temp('b.tsv', tsv([]))]);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /base/);
 });
 test('cli: bad arguments exit 2', () => {
   assert.equal(run([]).status, 2);

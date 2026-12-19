@@ -87,8 +87,8 @@ A second test reads the real `toys.json` with `existsSync` and asserts the count
 **Interfaces:** Produces
 - `parseRun(text: string): { meta: Record<string, string>, rows: Map<string, Row> }`
 - `stateOf(row: Row): 'target' | 'pass' | 'slow' | 'unmarked' | 'failed' | 'noisy'`
-- `causeOf(row: Row): 'shader' | 'driver' | 'cpu' | 'assets' | 'network' | 'ok'`
-- `regressions(base: Map<string, Row>, next: Map<string, Row>): { id: string, from: number, to: number }[]`
+- `causeOf(row: Row): 'shader' | 'driver' | 'cpu' | 'assets' | 'network' | 'ok' | null`
+- `regressions(base: Map<string, Row>, next: Map<string, Row>): { id: string, from: number, to: number | null }[]`
 - CLI `node tools/loadreport.mjs <run.tsv> [--base <run.tsv>] [--write]`
 
 - [x] **Step 1: Write the failing tests** with these rules, one assertion each:
@@ -103,8 +103,10 @@ A second test reads the real `toys.json` with `existsSync` and asserts the count
 | `noisy` 1, `ff` 9000 | `noisy` |
 | `noisy` 1, `ff` 2500 | `target`: noise only adds time |
 | `ff` 9000, `linkStart` 500, `linkEnd` 8000 | cause `shader` (over half of `ff`) |
+| `ff` 9000, `linkStart` 500, no `linkEnd`, `link` 6000 | cause `shader` (`link` alone over half) |
 | `ff` 9000, `draw` + `read` 6000 | cause `driver` |
 | `ff` 9000, `block` 6000, `link` + `draw` + `read` + `tex` 500 | cause `cpu` |
+| `ff` 9000, `block` 6000, `tex` 5000 | not `cpu`: `block` minus driver time is 1000 |
 | `ff` 9000, `assetEnd` 7000, none of the above | cause `assets` |
 | base 4000, next 4900 | no regression (under 25%) |
 | base 4000, next 5100 | regression |
@@ -112,7 +114,7 @@ A second test reads the real `toys.json` with `existsSync` and asserts the count
 | a scope toy with no row | exit 1, its id on stderr |
 | `--write` on a run with over 5% of its rows `noisy` | exit 1, `busy PC` and the ids on stderr |
 
-Order for `causeOf`: shader, driver, cpu, assets, network. A row in state `target` is `ok`. A regression is both over 25% and over 1000 ms, or a move from a timed row to `unmarked` or `failed`.
+Order for `causeOf`: shader, driver, cpu, assets, network. A row in state `target` is `ok`. A row with no `ff` has no cause (null). `cpu` is `block` minus `link` + `draw` + `read` + `tex`, over half of `ff`. A regression is both over 25% and over 1000 ms, or a move from a timed row to `unmarked` or `failed`.
 
 - [x] **Step 2:** Run `node --test tests/loadreport.test.mjs`. Expected: FAIL.
 - [x] **Step 3: Implement.** `--write` writes the scoreboard: the run header, one summary table (state × main and slate counts, then percent at 5 s and percent at 3 s), then one row per toy sorted by `ff`, slowest first: toy, tier, shelf, time, state, cause, bean. The bean column reads `docs/perf/beans.json` (`{ "<toy>": "<bean-id>" }`, starts as `{}`).

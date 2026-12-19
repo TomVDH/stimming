@@ -43,7 +43,7 @@ window.__bench = {
   }),
   tsv(from = 0) {
     const rows = queue ? queue.log.slice(from).map(line) : [];
-    return [header, ...(from === 0 ? [COLUMNS.join('\t')] : []), ...rows].join('\n');
+    return [header, ...(from === 0 ? [COLUMNS.join('\t')] : []), ...rows].join('\n') + '\n';
   },
   missing: () => ids.filter(id => !queue?.log.some(r => r.id === id)),
 };

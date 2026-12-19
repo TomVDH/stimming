@@ -79,6 +79,10 @@ A dropped load (no `ff`, no `libs`, 0 `programs`) runs once more. Only the secon
 | `... --write` | Writes `docs/perf/SCOREBOARD.md`. Exits 1 on a busy PC (over 5% of rows noisy). |
 
 Save a run as `docs/perf/runs/<date>-cold.tsv`. Bean ids per toy go in `docs/perf/beans.json`.
+Cause, first match, for a toy over 3000 ms and not failed (a part counts over half of `ff`):
+`shader` is `linkEnd - linkStart`, or `link` alone. `driver` is `draw + read`.
+`cpu` is `block - (link + draw + read + tex)`. `assets` is `assetEnd`. Else `network`.
+A cell that is not a number, or an empty `noisy`, cuts the row: the toy counts as missing.
 A regression is over 25% and over 1000 ms, or a move from a timed row to `unmarked` or `failed`.
 A noisy row in the new run is never a regression. Exit 2 means bad arguments.
 With an exit 1, `--write` writes nothing.
