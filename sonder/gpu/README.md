@@ -62,8 +62,8 @@ CPU code that takes the old `{ value }` records works with `U` as it is. A lab p
 
 | Part | Where | Now | Replaced by |
 |---|---|---|---|
-| Glass | `faces[k].mesh`, `faces[k].podium` false | Plain glass with a faint glow | B, `rooms-tsl.js` |
-| Slabs, balcony things | children `slabs`, `decor`; attributes `aRoom`, `aLamp` | No room light | B |
+| Glass | `faces[k].mesh`, `faces[k].podium` false | Rooms with `?gpu`; else plain glass with a faint glow | Done: B, `rooms-tsl.js` |
+| Slabs, balcony things | children `slabs`, `decor`; attributes `aRoom`, `aLamp` | Room light with `?gpu`. `rooms.dress` gives them node materials; their light multiplies `diffuseColor`, so grain goes in `colorNode` | Done: B, `rooms-tsl.js` |
 | String lights | child `halos` (`aColor`, `aSize`, `aPhase`) | Hidden | D |
 | Balcony figures | child `folk` (`aOff`, `aCell`) | Hidden | D, `folk.js` |
 | Concrete and metal grain | `surfacePatch` in `vancouver.js` | Missing | Open: no slice owns it yet |
@@ -81,7 +81,7 @@ CPU code that takes the old `{ value }` records works with `U` as it is. A lab p
 
 - A press always ends slow TV. The WebGL toy lets a press work a window during the cuts.
 - No taps on windows, sound, names, article, eggs, Film or Dev rows yet (slice F).
-- `LOOK.amb` is 4, not 1, so the towers read with no room light. Set it to 1 when the rooms land.
+- Without `?gpu`, `LOOK.amb` is 4, so the towers read with no room light. The rooms set it to 1.
 
 ## Haze
 

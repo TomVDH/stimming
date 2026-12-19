@@ -19,6 +19,7 @@ import { makeFolk } from './folk.js';
 import { makeSky } from './sky.js';
 import { makeShore } from './shore.js';
 import { makeFarField } from './farfield.js';
+import { makePrecip } from './precip.js';
 import { weather } from '../../shared/weather.js';
 import { makeSurface } from './surface.js';
 mark('libs');
@@ -102,11 +103,20 @@ function addNear() {
   const slot = dressTower(t, U, keep, book, life);
   // A faint glow lets the plain glass read; the rooms module replaces it.
   // The light rooms compile in a twentieth of the time, so the page opens on them.
-  // Grain goes on before the rooms swap the glass.
-  grain.dressTower(t.group, t.podiumH);
   folkOut.dress(t.group);
+  // The rooms read the WebGL slab materials, so they dress first.
+  const lit = rooms ? t.group.children.filter(o => o.name === 'slabs' || o.name === 'decor').map(o => [o, grain.kindOf(o.material)]) : [];
   if (rooms) rooms.dress(t, true);
   else for (const f of t.faces) if (!f.podium) { f.mesh.material.emissive.copy(f.mesh.material.color); f.mesh.material.emissiveIntensity = 0.5; }
+  for (const [o, kind] of lit) {
+    if (!kind) continue;
+    // Grain goes in the lit material; the room light follows it.
+    const g = grain.grain(kind, TSL.uniform(t.podiumH));
+    o.material.colorNode = TSL.materialColor.mul(g.colour);
+    o.material.roughnessNode = TSL.materialRoughness.add(g.rough).clamp(0.04, 1);
+    o.material.normalNode = g.normal;
+  }
+  t.group.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && !lit.some(l => l[0] === o)) o.material = grain.dress(o.material, t.podiumH); });
   for (const o of t.group.children) if (PARKED.includes(o.name)) o.visible = false;
   t.group.position.set(n.x, 0, n.z);
   t.group.rotation.y = turnAt(VISIT, i);
@@ -144,6 +154,11 @@ const nightAt = h => h > 5 && h < 19.6 ? 0 : Math.min(1, ((h - 19.6 + 24) % 24) 
 let sky = null;
 /** @type {ReturnType<typeof makeFarField> | null} */
 let farField = null;
+/** @type {ReturnType<typeof makePrecip> | null} */
+let precip = null;
+// ?storm= and ?snow= set the weather, 0 to 1, until the Dev rows land.
+const WX = { storm: clamp01(new URLSearchParams(location.search).get('storm')), snow: clamp01(new URLSearchParams(location.search).get('snow')) };
+function clamp01(v) { return Math.min(1, Math.max(0, Number(v) || 0)); }
 const tierNow = () => quality() === 'high' ? 'high' : Math.min(innerWidth, innerHeight) < 500 ? 'low' : 'medium';
 /** @type {ReturnType<typeof makeShore> | null} */
 let shore = null;
@@ -182,7 +197,11 @@ async function build() {
   scene.add(farField.object);
   life.busy(LOOK.busy);
   shore = makeShore(THREE, TSL, U, { hero: HERO, reach: 7000 });
-  shore.water(weather(0, { fog: 0 }));
+  shore.water(weather(WX.storm, { fog: 0 }));
+  precip = makePrecip(THREE, TSL, U);
+  // A box draws only after its first step sets its count.
+  precip.object.traverse(o => { if (o.isMesh) o.visible = false; });
+  scene.add(precip.object);
   scene.add(shore.object);
   // A thin veil behind the hero: everything past it darkens a little.
   veil = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: LOOK.veil, depthWrite: false, fog: false, toneMapped: false })));
@@ -391,6 +410,7 @@ function frame(now) {
   life.tick(dt);
   if (!reduced()) sky?.update(dt);
   farField?.update(dt);
+  if (precip) { const wet = weather(WX.storm, { fog: 0 }); precip.step(reduced() ? 0 : dt, reduced() ? 3 : clock, { camera, dist: CAM.dist, hero: HERO, rain: wet.air, snow: WX.snow, wind: wet.wind * 1.6, w: W, h: H }); }
   if (!reduced()) {
     tv?.draw(now);
     if (folk && now - folkAt > FOLK_MS) { folkAt = now; folk.step(clock); }
