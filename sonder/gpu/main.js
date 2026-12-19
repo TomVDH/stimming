@@ -21,6 +21,7 @@ import { makeSky } from './sky.js';
 import { makeShore } from './shore.js';
 import { makeFarField } from './farfield.js';
 import { makePrecip } from './precip.js';
+import { makePane, WET_PANE } from './pane.js';
 import { makeStreet } from '../street.js';
 import { makeMirror } from './mirror.js';
 import { makeRooms } from '../../shared/megacity/near/rooms-tsl.js';
@@ -166,6 +167,8 @@ let sky = null;
 let farField = null;
 /** @type {ReturnType<typeof makePrecip> | null} */
 let precip = null;
+/** @type {ReturnType<typeof makePane> | null} */
+let pane = null;
 // ?storm=, ?snow= and ?fog= set the weather, 0 to 1, until the Dev rows land.
 const WX = { storm: clamp01(new URLSearchParams(location.search).get('storm')), snow: clamp01(new URLSearchParams(location.search).get('snow')), fog: clamp01(new URLSearchParams(location.search).get('fog')) };
 function clamp01(v) { return Math.min(1, Math.max(0, Number(v) || 0)); }
@@ -203,6 +206,8 @@ function applyLook() {
   else { moon.color.set(0xb8c8ff); moon.intensity = 0.1; moon.position.set(300, 400, -500); }
   street?.set(day);
   life.night(n, day);
+  // The horizon city's windows follow the night and the day.
+  if (farField?.city) farField.city.uniforms.uWinK.value = (1 - 0.5 * n) * (1 - 0.85 * day) * (GLASS.light ?? 1);
   renderer.toneMappingExposure = LOOK.expo * (1 - 0.4 * day);
   MIRROR.dirty = true;
 }
@@ -267,6 +272,8 @@ async function build() {
   camera.near = Math.max(10, CAM.dist - 62);
   // The bloom numbers are the WebGL toy's. ?film turns Film on.
   post = makePost(THREE, TSL, renderer, scene, camera, U, { bloom: { strength: 0.45, radius: 0.55, threshold: 1.2, dirt: 0.6 }, grade: { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: 0.03 }, film: qs.has('film') });
+  pane = WET_PANE ? makePane(THREE, TSL, renderer) : null;
+  if (pane) post.insert(pane.node);
   const hero = addNear(), pod = hero.podium;
   // The lamps come before the first compile: the count of lights is in the shaders.
   street = makeStreet({ group: hero.group, half: [pod.w / 2, pod.d / 2], mid: [pod.cx, pod.cz] });
@@ -473,6 +480,7 @@ function frame(now) {
   life.tick(dt);
   if (!reduced()) sky?.update(dt);
   farField?.update(dt);
+  if (pane) { const w = weather(WX.storm, { fog: WX.fog }); pane.step(dt, { rain: Math.max(w.air, WX.snow * 0.3), wind: w.wind, fog: WX.fog }, reduced()); }
   if (precip) { const wet = weather(WX.storm, { fog: WX.fog }); precip.step(reduced() ? 0 : dt, reduced() ? 3 : clock, { camera, dist: CAM.dist, hero: HERO, rain: wet.air, snow: WX.snow, wind: wet.wind * 1.6, w: W, h: H }); }
   if (!reduced()) {
     tv?.draw(now);
