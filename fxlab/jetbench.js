@@ -24,13 +24,14 @@ const EASED = ['thr', 'len', 'r0'];
  */
 export async function make(canvas) {
   if (!('gpu' in navigator)) return null;
-  const [THREE, TSL, curl, { gaussianBlur }, { bloom }, SC] = await Promise.all([
+  const [THREE, TSL, curl, { gaussianBlur }, { bloom }, SC, { loadModels }] = await Promise.all([
     import(R + 'build/three.webgpu.min.js'),
     import(R + 'build/three.tsl.min.js'),
     import(R + 'examples/jsm/tsl/math/curlNoise.js'),
     import(R + 'examples/jsm/tsl/display/GaussianBlurNode.js'),
     import(R + 'examples/jsm/tsl/display/BloomNode.js'),
     import('../jethover/scene.js'),
+    import('../jethover/models.js'),
   ]);
   const { Fn, vec2, vec3, vec4, float, uniform, pass, exp, min, max, screenUV, renderOutput, perspectiveDepthToViewZ, cameraNear, cameraFar } = TSL;
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false });
@@ -39,6 +40,8 @@ export async function make(canvas) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   // Jet hover's scene, at dusk. The plate may take 8 s at most.
+  // The craft is a model file; the scene builds from it.
+  await loadModels(SC.VEHICLES.jet.models);
   const S = SC.buildScene('jet');
   const scene = S.scene, V = SC.VEHICLES.jet;
   const kDusk = S.tod(19.3);

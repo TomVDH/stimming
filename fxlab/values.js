@@ -111,7 +111,7 @@ export function toysOf(card, audit, nameOf = id => id) {
  */
 export const sidesOf = (card, audit, nameOf) => ({
   // A module with no knobs has no defaults to show.
-  plain: [...(card.knobs.some((/** @type {any[]} */ k) => !card.lab?.includes(k[0])) ? [/** @type {[string, string]} */ (['default', 'Module default'])] : []), ['knobs', 'Knobs'], ...(card.off ? [/** @type {[string, string]} */ (['off', 'Effect off'])] : []),
+  plain: [...(card.knobs.some((/** @type {any[]} */ k) => !card.lab?.includes(k[0])) ? [/** @type {[string, string]} */ (['default', 'Default'])] : []), ['knobs', 'Knobs'], ...(card.off ? [/** @type {[string, string]} */ (['off', 'Effect off'])] : []),
     ...(card.looks ?? []).map((/** @type {[string, Values]} */ [n], /** @type {number} */ i) => /** @type {[string, string]} */ ([`look:${i}`, n]))],
   toys: toysOf(card, audit, nameOf).map(([id, n]) => [`toy:${id}`, n]),
 });

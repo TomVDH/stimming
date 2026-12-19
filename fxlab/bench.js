@@ -320,11 +320,13 @@ void main() {
     if (vUv.y > 0.1 && vUv.y < 0.115) c = vec3(0.0);
     c += vec3(1.0, 0.95, 0.9) * 8.0 * disc(p, vec2(uTorch.x * asp, uTorch.y), 0.012);
     // NaN sits on the lamps and the patches; Inf sits on the neon line.
+    // Direct3D folds 0 / 0 to 1, so a root of -1 makes the NaN.
+    // Inf sits off the middle row: an odd canvas height blurs past that row.
     vec2 px = floor(gl_FragCoord.xy);
     for (int i = 0; i < 6; i++) {
       vec2 n = i < 5 ? vec2(0.18 + 0.16 * float(i), 0.72) : vec2(0.5, 0.29);
-      if (float(i) < uBad.x && px == floor(n * uRes)) c = vec3(uZero / uZero);
-      if (float(i) < uBad.y && px == floor(vec2(0.2 + 0.12 * float(i), 0.5) * uRes)) c = vec3(1.0 / uZero);
+      if (float(i) < uBad.x && px == floor(n * uRes)) c = vec3(sqrt(uZero - 1.0));
+      if (float(i) < uBad.y && px == floor(vec2(0.2 + 0.12 * float(i), 0.505) * uRes)) c = vec3(1.0 / uZero);
     }
     o = vec4(c, 1.0); return;
   }

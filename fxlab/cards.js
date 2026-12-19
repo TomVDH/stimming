@@ -61,14 +61,15 @@ const STORM_ROWS = new Set(['engine', 'rogue', 'expo', 'speed', 'yaw', 'pitch', 
 
 // The Standard/Own scene switch, one pick per card on the standard stage (cqs5).
 // Standard is the default; Own keeps the card's first test scene, frame for frame.
-const withScene = (card, tip) => ({
+// A card that names its own scene opens on it: the harbour has no broken pixels.
+const withScene = (card, tip, own = '') => ({
   ...card,
-  scene: 'dockyard',
+  scene: own || 'dockyard',
   lab: ['scene', ...(card.lab ?? [])],
   names: { ...card.names, scene: ['Standard', 'Own'] },
   groups: [['Scene', 'scene'], ...(card.groups || [])],
   tips: { ...card.tips, scene: tip },
-  knobs: [['scene', 'Scene', 0, 1, 1, 0], ...card.knobs],
+  knobs: [['scene', 'Scene', 0, 1, 1, own ? 1 : 0], ...card.knobs],
 });
 
 // The Glass rain card's roots hide with the Simulated pane; its three knobs hide with Analytic.
@@ -208,7 +209,7 @@ export const BENCH = {
     ['inf', 'Inf pixels', 0, 6, 1, 2],
     ['spread', 'Blur levels', 1, 6, 1, 5],
     ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
-  ] }, 'Standard: the guarded blur over the street-corner stage. Own: the broken test card.'),
+  ] }, 'Standard: the guarded blur over the street-corner stage. Own: the broken test card.', 'test card'),
   // The sky is shared/atmosphere.js (Rayleigh, Mie and ozone single scatter on air.js), baked small on each hour change;
   // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
   daytime: { name: 'Daytime', file: 'daytime.js',

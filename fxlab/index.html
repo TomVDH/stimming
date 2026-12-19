@@ -145,6 +145,12 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js"
   },
   "scopes": {
+    "../jethover/": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+    },
     "https://cdn.jsdelivr.net/npm/three@0.186.1/": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
       "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
@@ -1277,7 +1283,8 @@ function benchPanel() {
   const card = BENCH[benchId], ctx = benchCtx(benchId);
   panel = cardPanel({
     id: benchId, card, v: bval[benchId], frame, view, audit: auditOf(benchId), cmp: cmpOf[benchId], parts: postOn, nameOf: modName, toyName,
-    under: (k, lo, hi) => (k === 'curve' ? curveUse() : ticksFor(card.file, k, lo, hi, ctx)),
+    // The curve is a list in Output, so its toys show as counts.
+    under: (k, lo, hi) => (k === 'curve' && card.file === 'output.js' ? curveUse() : ticksFor(card.file, k, lo, hi, ctx)),
     extra: ROWS[benchId],
     change: () => { tags(); touch(); },
     rebuild: benchPanel,

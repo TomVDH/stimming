@@ -80,7 +80,7 @@ export const FILM_FX = {
 - Cards load with `import()` on first open, not all at page load.
 - Card data: `{ name, family, fx, scene, lab, load }`. `fx` is the module front; `lab` holds scene knobs only; `scene` is `dockyard` or a named own scene. The six flags go.
 - Panel order: Backend (pairs only), Model, Compare, Module knobs (off-default values in the accent, a click on the label resets), Lab knobs. Real `sg-` parts, labels and tooltips only.
-- Compare: left and right each pick Module default, Knobs, Off, or a toy from `FX_PRESETS`. A card with a simulation runs two with one seed.
+- Compare: left and right each pick Default, Knobs, Off, or a toy from `FX_PRESETS`. A card with a simulation runs two with one seed.
 - The shared shader in `bench.js` runs behind the frame as one adapter first. Its cards move to their own files when their family's turn comes.
 
 ### Families (27 cards)
