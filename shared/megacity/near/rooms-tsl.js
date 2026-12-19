@@ -44,7 +44,8 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
   none.needsUpdate = true;
   /** @type {Record<string, any>} */
   const R = {}, live = [], maps = [];
-  for (const [n, type] of Object.entries(UNIFORMS)) {
+  // The slabs and the balcony things use uPorch; no function of the glass does.
+  for (const [n, type] of Object.entries({ ...UNIFORMS, uPorch: 'vec2' })) {
     if (n in FACE) continue;
     if (n in LOOPS) R[n] = T.uniform(LOOPS[n], 'int');
     else if (U[n]?.isNode) R[n] = U[n];
@@ -102,6 +103,74 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
   }
   const full = material(false), lite = material(true);
 
+  // The light of one room: its tint, its lamps, and what its blind lets out.
+  const lit = ({ rmFetch, rmHash, rmTint }, c, fl, shade) => {
+    const s = R.uRoomSlot, room = rmFetch(s, c, fl).toVar();
+    const tint = rmTint(room.x, rmHash(T.vec2(s.x.add(c), s.y.add(fl))).mul(97));
+    return tint.mul(T.step(0.5, room.x)).mul(room.w).mul(T.float(1).sub(room.y.mul(shade)));
+  };
+  // The TSL twin of slabPatch in rooms.js.
+  function slabLight(porch) {
+    const place = T.varying(T.attribute('aRoom', 'vec2'), 'vSlabRoom'), up = T.varying(T.normalGeometry.y, 'vSlabUp');
+    const lamps = T.texture(porch);
+    return T.Fn(() => {
+      const fns = roomFns(T, R, G, F, ret, pick, true), s = R.uRoomSlot, sum = T.vec3(0).toVar();
+      const under = up.lessThan(-0.5), over = up.greaterThan(0.5);
+      const fl = T.floor(place.y.add(0.5)).sub(T.select(under, 1, 0)).toVar();
+      T.If(place.x.greaterThan(-0.5).and(fl.greaterThanEqual(0)).and(fl.lessThan(s.w)), () => {
+        G.rmUse.assign(1); G.rmShop.assign(0);
+        const x = place.x.sub(0.5).toVar(), c0 = T.floor(x).toVar(), add = T.vec3(0).toVar(), all = T.float(0).toVar();
+        // The light eases over several rooms, and round the corner too.
+        T.Loop({ start: T.int(-2), end: T.int(4), type: 'int', condition: '<' }, ({ i }) => {
+          const at = c0.add(T.float(i)).toVar(), far = at.sub(x), w = T.exp(far.mul(far).mul(-0.55)).toVar();
+          all.addAssign(w);
+          add.addAssign(lit(fns, T.clamp(at, 0, s.z.sub(1)).toVar(), fl, 0.5).mul(w));
+        });
+        add.divAssign(all);
+        // Bounced light loses some of its colour.
+        add.assign(T.mix(add, T.vec3(1.1, 0.98, 0.84).mul(T.dot(add, T.vec3(0.3, 0.55, 0.15))), 0.35));
+        // The balcony's own lamps: strong above them, soft on the floor.
+        const lamp = lamps.sample(T.vec2(T.clamp(place.x, 0.5, s.z.sub(0.5)).div(s.z), fl.add(0.5).div(s.w))).level(0).rgb;
+        sum.assign(add.mul(T.select(under, 0.32, T.select(over, 0.22, 0.06))).mul(0.8).add(lamp.mul(R.uPorch.y).mul(R.uMains).mul(T.select(under.or(over), 0.5, 0.1))));
+      });
+      return T.diffuseColor.rgb.mul(sum);
+    })();
+  }
+  // The TSL twin of decorPatch in rooms.js; each vertex works out its light.
+  function decorLight() {
+    const place = T.attribute('aRoom', 'vec3'), porch = T.varying(T.Fn(() => {
+      const fns = roomFns(T, R, G, F, ret, pick, true), sum = T.attribute('aLamp', 'vec3').mul(R.uPorch.y).mul(R.uMains).toVar();
+      T.If(place.x.greaterThan(-0.5), () => {
+        G.rmUse.assign(1); G.rmShop.assign(0);
+        // Two rooms share a prop that stands between their windows.
+        const x = place.x.sub(0.5).toVar(), c0 = T.floor(x).toVar(), k = T.fract(x).toVar(), last = R.uRoomSlot.z.sub(1);
+        const a = lit(fns, T.clamp(c0, 0, last).toVar(), place.y, 0.7).mul(T.float(1).sub(k)), b = lit(fns, T.clamp(c0.add(1), 0, last).toVar(), place.y, 0.7).mul(k);
+        sum.addAssign(a.add(b).mul(place.z).mul(R.uPorch.x));
+      });
+      return sum;
+    })(), 'vPorch');
+    return T.diffuseColor.rgb.mul(porch);
+  }
+  /** @type {any[]} */
+  const outside = [];
+  /** @type {any} */
+  let things = null;
+  // The slabs and the balcony things take the light of the rooms.
+  function glow(tower) {
+    for (const o of tower.group.children) {
+      if (o.userData.rooms || (o.name !== 'slabs' && o.name !== 'decor')) continue;
+      const old = o.material, own = o.userData.rooms = roomsOf(old);
+      if (o.name === 'decor' && things) { o.material = things; continue; }
+      const m = new THREE.MeshStandardNodeMaterial({ color: old.color, roughness: old.roughness, metalness: old.metalness, vertexColors: old.vertexColors });
+      m.name = `rooms-${o.name}`;
+      // Each tower has its own lamp map, so its slabs have their own material.
+      m.emissiveNode = o.name === 'decor' ? decorLight() : slabLight(own.tLamp.value);
+      if (o.name === 'decor') things = m;
+      outside.push(m);
+      o.material = m;
+    }
+  }
+
   /** Copies the records into the nodes. */
   function update() {
     for (const [node, rec] of live) {
@@ -148,13 +217,14 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
   return {
     material: full, lite, uniforms: R, update, upload,
     /**
-     * Puts the rooms in a tower that `dressTower` dressed for WebGL.
-     * @param {{ faces: any[] }} tower
+     * Puts the rooms, and their light on the slabs and balconies, in a tower that `dressTower` dressed for WebGL.
+     * @param {{ faces: any[], group: any }} tower
      * @param {boolean} [light] True takes the light rooms.
      */
     dress(tower, light = false) {
+      glow(tower);
       for (const f of tower.faces) { f.mesh.userData.rooms ??= { uMains: { value: 1 }, ...roomsOf(f.full), uPaint: { value: f.full.color }, uRough: { value: f.full.roughness }, uMetal: { value: f.full.metalness } }; f.mesh.material = light ? lite : full; }
     },
-    dispose() { book.mark = mark; full.dispose(); lite.dispose(); none.dispose(); },
+    dispose() { book.mark = mark; full.dispose(); lite.dispose(); outside.forEach(m => m.dispose()); none.dispose(); },
   };
 }
