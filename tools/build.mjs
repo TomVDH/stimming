@@ -111,7 +111,7 @@ menuEntries.push('shared/bokeh-tsl.ts');
 // Bloom, grade and depth of field: the TSL twin of shared/three-post.ts.
 menuEntries.push('shared/three-post-tsl.ts');
 // Sky, water and rain field: TSL twins of shared/sky.js, water.js, precipfield.js (stimming-kck6).
-menuEntries.push('shared/sky-tsl.ts', 'shared/water-tsl.ts', 'shared/precipfield-tsl.ts');
+menuEntries.push('shared/sky-tsl.ts', 'shared/water-tsl.ts', 'shared/precipfield-tsl.ts', 'shared/wetglass-tsl.ts');
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.
