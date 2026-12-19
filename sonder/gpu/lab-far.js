@@ -9,6 +9,7 @@ import { makeFolkGpu } from '../../shared/megacity/near/folk-tsl.js';
 import { makeSurface } from './surface.js';
 import { makeFolk } from './folk.js';
 import { makeFar } from './far.js';
+import { makeFarField } from './farfield.js';
 import { makeRoomBook, glassU } from '../../shared/megacity/near/rooms.js';
 import { makeLife } from '../life.js';
 
@@ -29,7 +30,24 @@ try {
   const sun = new THREE.DirectionalLight(0xb8c8ff, 1.5);
   sun.position.set(30, 80, 40);
   scene.add(new THREE.HemisphereLight(0x8aa0d0, 0x101010, 1.2), sun);
-  if (view === 'far') {
+  if (view === 'field') {
+    // The whole far field from the hero's place, looking down the city.
+    const book = makeRoomBook(1024), life = makeLife(book, rand(7), { reduced: () => true });
+    const field = makeFarField(THREE, TSL, U, { book, life, glassU, tier: q.get('tier') ?? 'high' });
+    scene.add(field.object);
+    life.night(0.6, 0);
+    for (let i = 0; i < 300; i++) life.tick(0.5);
+    book.flush();
+    U.uFogC.value.set(0.02, 0.03, 0.05);
+    U.uAmb.value.set(0.35, 0.4, 0.55);
+    U.uSheen.value.setRGB(0.05, 0.08, 0.14);
+    scene.fog = new THREE.FogExp2(0x05070b, 0.0004);
+    camera.far = 12000;
+    camera.position.set(0, 42, -60);
+    camera.lookAt(0, 80, -1000);
+    hooks.push(() => { field.update(); U.uCam.value.copy(camera.position); });
+    Object.assign(globalThis, { __lab: { renderer, scene, camera, field, book, life } });
+  } else if (view === 'far') {
     // Three far towers at 120, 260 and 450 m, each with its own slice of the book.
     const book = makeRoomBook(1024), life = makeLife(book, rand(7), { reduced: () => true });
     const model = vanTowerFar(keep, kind, 1);
