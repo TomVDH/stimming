@@ -10,7 +10,7 @@ import { intro as playIntro } from '../../shared/intro.js';
 import { slowTV } from '../../shared/slowtv.js';
 import { skyAt } from '../../shared/sky.js';
 import { makeVanTower, VAN_TOWERS, FLOOR_H } from '../../shared/megacity/vancouver.js';
-import { makeRoomBook, glassU } from '../../shared/megacity/near/rooms.js';
+import { makeRoomBook, glassU, GLASS, glassSync } from '../../shared/megacity/near/rooms.js';
 import { NEAR, TIERS, dressTower, kindsAt, turnAt } from '../field.js';
 import { bayShape } from '../van-bay-shape.js';
 import { makeLife } from '../life.js';
@@ -82,7 +82,10 @@ const near = [];
 let life = null, veil = null;
 // ?gpu shows the rooms, on trial; ?gpu&lite shows the light ones.
 /** @type {any} */
-let rooms = null, folk = null, tv = null;
+let rooms = null, folk = null, tv = null, mirror = null;
+// Vancouver's towers wear low-e glass with a teal cast.
+GLASS.teal = 0.6;
+glassSync();
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -133,6 +136,7 @@ function face(yaw) {
     if (Math.abs(rel) < 0.52 && near[i].half !== undefined) continue;
     const half = at + Math.round(rel), w = half * Math.PI;
     if (half === near[i].half) continue;
+    MIRROR.dirty = true;
     near[i].half = half;
     near[i].group.position.set(HERO.x + dx * Math.cos(w), 0, HERO.z + dz * Math.cos(w));
     near[i].group.rotation.y = turnAt(VISIT, i) + w;
@@ -180,6 +184,23 @@ function applyLook() {
   moon.position.set(300, 400, -500);
   life.night(n, day);
   renderer.toneMappingExposure = LOOK.expo * (1 - 0.4 * day);
+  MIRROR.dirty = true;
+}
+
+/* ---------- the mirrored city: mirror.js ---------- */
+// A change of sky or towers redraws it, never a frame.
+// ready: its shaders are compiled.
+const MIRROR = { dirty: true, ready: false, at: 0 };
+const cityOf = () => ({ scene, rooms, at: new THREE.Vector3(HERO.x, 55, HERO.z), uCam: U.uCam, uSolid: sky?.uniforms.uSolid,
+  hide: [near[0].group, veil, precip?.object].filter(Boolean), panes: near.slice(1).flatMap(t => t.faces.map(f => f.mesh)) });
+function reflect() {
+  // A dragged slider waits for a quiet moment.
+  if (!MIRROR.ready || !MIRROR.dirty || performance.now() - MIRROR.at < 400) return;
+  MIRROR.dirty = false;
+  // The cube looks all round: nothing is culled for it.
+  for (const t of near) if (t.decor) t.decor.visible = true;
+  mirror.draw(cityOf());
+  MIRROR.at = performance.now();
 }
 
 async function build() {
@@ -213,31 +234,36 @@ async function build() {
   veil.frustumCulled = false;
   scene.add(veil);
   if (qs.has('gpu')) {
-    const [{ makeRooms }, { makeFolkGpu }, { makeTv }] = await Promise.all([import('../../shared/megacity/near/rooms-tsl.js'), import('../../shared/megacity/near/folk-tsl.js'), import('../tv.js')]);
+    const [{ makeRooms }, { makeFolkGpu }, { makeTv }, { makeMirror }] = await Promise.all([import('../../shared/megacity/near/rooms-tsl.js'), import('../../shared/megacity/near/folk-tsl.js'), import('../tv.js'), import('./mirror.js')]);
     // Their textures come first: the room shader compiles for them.
     folk = makeFolkGpu(THREE, TSL, renderer);
     tv = makeTv('../shared/loops/');
     book.folkU.value = folk.texture;
     book.tvU.value = tv.texture;
+    // The glass compiles for the cube, so the cube comes first.
+    mirror = makeMirror(THREE, renderer, { book, size: tierNow() === 'low' ? 512 : 1024 });
     rooms = makeRooms(THREE, TSL, U, { book });
     LOOK.amb = 1;
   }
   addNear();
 }
 
-// The full rooms compile off the main thread, then fade in over the light ones.
+// The full rooms and the mirrored city compile off the main thread, then fade in over the light rooms.
 async function furnished() {
+  const city = mirror.compile(cityOf);
   if (!qs.has('lite')) {
     near.forEach(t => rooms.dress(t));
     // three lists the meshes and their materials at once, before its first wait.
     const ready = renderer.compileAsync(scene, camera);
     near.forEach(t => rooms.dress(t, true));
     await ready;
-    if (!renderer) return;
-    if (started) dissolve();
-    near.forEach(t => rooms.dress(t));
-    mark('full rooms');
   }
+  await city;
+  if (!renderer) return;
+  if (started) dissolve();
+  if (!qs.has('lite')) near.forEach(t => rooms.dress(t));
+  MIRROR.ready = true;
+  mark('full rooms');
   await folk.start(clock);
   poke();
 }
@@ -403,7 +429,7 @@ const FOLK_MS = 60;
 let folkAt = 0;
 const play = () => tv?.play(visible && !reduced() && slow.state !== 'sleep');
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
-function draw() { cull(); folkOut.update(); if (rooms) { rooms.upload(renderer); rooms.update(); } renderer.render(scene, camera); }
+function draw() { folkOut.update(); if (rooms) { rooms.upload(renderer); rooms.update(); reflect(); } cull(); renderer.render(scene, camera); }
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || !started) return;
@@ -568,7 +594,7 @@ whenVisible(stage, on => { visible = on; play(); if (on) wake(); else halt(); })
 onReducedChange(() => { play(); poke(); });
 onQuality(() => { farField?.setTier(tierNow()); resize(); });
 new ResizeObserver(() => resize()).observe(stage);
-addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); trash.forEach(o => o.dispose?.()); renderer?.dispose(); }, { once: true });
+addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); mirror?.dispose(); trash.forEach(o => o.dispose?.()); renderer?.dispose(); }, { once: true });
 
 mark('build');
 try {
@@ -596,7 +622,7 @@ try {
   play();
   if (rooms) furnished().catch(err => console.error('sonder: the full rooms failed, the light ones stay', err));
   if (qs.has('stats')) stats = makeStats();
-  if (qs.has('qa')) Object.assign(globalThis, { __sonder: { THREE, TSL, renderer, backend, scene, camera, CAM, VIEW, HAND, SHOT, LOOK, U, near, book, life, slow, FRAMES, median, aim, place, draw, applyLook, halt, poke, ui } });
+  if (qs.has('qa')) Object.assign(globalThis, { __sonder: { THREE, TSL, renderer, backend, mirror, MIRROR, scene, camera, CAM, VIEW, HAND, SHOT, LOOK, U, near, book, life, slow, FRAMES, median, aim, place, draw, applyLook, halt, poke, ui } });
   await introDone;
   started = true;
   poke();

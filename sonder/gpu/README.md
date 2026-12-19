@@ -62,7 +62,7 @@ CPU code that takes the old `{ value }` records works with `U` as it is. A lab p
 
 | Part | Where | Now | Replaced by |
 |---|---|---|---|
-| Glass | `faces[k].mesh`, `faces[k].podium` false | Rooms with `?gpu`; else plain glass with a faint glow | Done: B, `rooms-tsl.js` |
+| Glass | `faces[k].mesh`, `faces[k].podium` false | Rooms and the mirrored city with `?gpu`; else plain glass with a faint glow | Done: B, `rooms-tsl.js`, `mirror.js` |
 | Slabs, balcony things | children `slabs`, `decor`; attributes `aRoom`, `aLamp` | Room light with `?gpu`. `rooms.dress` gives them node materials; their light multiplies `diffuseColor`, so grain goes in `colorNode` | Done: B, `rooms-tsl.js` |
 | String lights | child `halos` (`aColor`, `aSize`, `aPhase`) | Hidden | D |
 | Balcony figures | child `folk` (`aOff`, `aCell`) | Hidden | D, `folk.js` |
@@ -77,8 +77,37 @@ CPU code that takes the old `{ value }` records works with `U` as it is. A lab p
 - The page opens on the light rooms. `furnished()` compiles the full ones off the main thread, then fades them in. `?lite` keeps the light ones.
 - `life.js` changes the book each frame, on the CPU. The cuts read it there, so they work with no rooms.
 
+## The mirrored city
+
+`mirror.js` draws the city round the hero into a cube; every near pane reflects it. The WebGL twin is `captureCity` in `../main.js`.
+
+- Make the mirror before `makeRooms`: the glass compiles for a cube that a renderer drew.
+- `reflect()` in `main.js` redraws it after `applyLook` or a neighbour's move, never each frame. It costs about 20 ms. A new change of the city sets `MIRROR.dirty`.
+- A new object that the mirror must not show goes in `hide` in `cityOf()`. `uSolid` at 0 makes the sky's alpha 0: the glass reads it as open sky.
+- The shaders compile behind the opening, so the mirror fades in with the full rooms.
+
+## Light: the WebGL toy against this page
+
+The toy has no shadow map, no GI, no screen-space occlusion and no contact shade under the slabs. Corner shade exists inside the rooms alone (`rmAo` in `rooms.js`), and it is here.
+
+| Term of the toy | Where | Here |
+|---|---|---|
+| Sky light from above, city glow from below | `../main.js`, `hemi` in `applyLook` | Yes |
+| Moon by night | `../main.js`, `moon` in `applyLook` | Yes |
+| Room light on slabs and balcony things, balcony lamps | `slabPatch`, `decorPatch` in `rooms.js` | Yes |
+| City mirror, pane lean, ghost, dust, frame sheen, teal glass | `rmGlass`, `rmCity` in `rooms.js`; `GLASS.teal` in `../main.js` | Yes |
+| Street lamps on the lower floors: four point lights | `../street.js`; `makeStreet`, `street.set` in `../main.js` | Missing |
+| Sun by day, brought round to the front | `../main.js`, `moon` in `applyLook` | Missing: the moon stays at 0.1 |
+| Lamps drown by day | `DIM.day`, `glassSync` in `applyLook` | Missing |
+| String lights go out by day | `halos`, `bulbs` in `applyLook` | Missing |
+| The far Megacity and its two copies, also in the mirror | `makeMegacity` in `../field.js` | Missing |
+| Rain on the window glass | `wetTile` in `../wetpane.js`, a trial with `?pane=sim` | Shader yes, rain tile no |
+| Bloom, grade, bokeh | `../main.js`, `composer` | Slice E |
+
 ## Known gaps
 
+- The rooms need `?gpu`, and `?gpu` forces WebGPU. So Firefox and `?gl` show no rooms and no mirror.
+- Each slice of the far ring compiles its own shader: three writes the count of an instanced mesh into its code. The 80 slices cost about 6 s of compile, and the mirror pays it again.
 - A press always ends slow TV. The WebGL toy lets a press work a window during the cuts.
 - No taps on windows, sound, names, article, eggs, Film or Dev rows yet (slice F).
 - Without `?gpu`, `LOOK.amb` is 4, so the towers read with no room light. The rooms set it to 1.

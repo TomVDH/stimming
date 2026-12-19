@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:16Z
-updated_at: 2026-12-19T09:30:37Z
+updated_at: 2026-12-19T12:08:10Z
 parent: stimming-46nv
 ---
 
@@ -32,3 +32,5 @@ Slice B of docs/plans/sonder-webgpu.md. Opus. The hardest piece.
 - 2026-12-18, compile on this PC, WebGPU: light rooms 0.35 s, full rooms 7.1 s (0.4 s of it on the main thread). No one function dominates: leaving out the kitchen saves 1.4 s, the room behind 1.2 s, the rest under 1 s each. So the page opens on the light rooms and fades the full ones in.
 
 - 2026-12-19: the slabs and the balcony things take the rooms' light (`glow` in `rooms-tsl.js`). Against the GLSL twin (`?glow&lite&mix`, five views): at most 1.8% of pixels differ by more than 2, on WebGPU and on WebGL2. The concrete grain is slice D's. A playing TV seen up close is sharp and upright.
+
+- 2026-12-19: the glass mirrors the city (`sonder/gpu/mirror.js`, the twin of captureCity), and the page takes the toy's teal glass. In the lab (`?city&lite&clean&hash`, five views) at most 0.21% of pixels differ by more than 2 on WebGPU and none on WebGL2; with full rooms at most 0.62%. A redraw costs about 20 ms, after a change of sky or a neighbour's move. The list of the toy's light terms, here and missing, is in `sonder/gpu/README.md`.
