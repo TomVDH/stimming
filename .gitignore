@@ -85,6 +85,8 @@ __pycache__/
 /shared/film-tsl.js
 /shared/flare-tsl.js
 /shared/sky-tsl.js
+/shared/water-tsl.js
+/shared/precipfield-tsl.js
 /shared/volnoise-tsl.js
 /shared/screenlight-tsl.js
 /shared/bokeh-tsl.js
