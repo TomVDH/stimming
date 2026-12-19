@@ -5,7 +5,7 @@
 // The ground belongs to shore.js; the Megacity copies are not built here.
 import { vanTowerFar, baysAt, VAN_TOWERS, VAN_PAINT, FLOOR_H } from '../../shared/megacity/vancouver.js';
 import { NEAR, FIELD, TIERS } from '../field.js';
-import { makeFar } from './far.js';
+import { makeFar, farGeometry } from './far.js';
 
 /** The far ring is cut into this many slices, each its own mesh. */
 const SLICES = 16;
@@ -54,7 +54,7 @@ export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o,
   /* ---------- the instances ---------- */
   /** @type {{ mesh: any, towers: { slot: any, faces: any[], rank: number, at: any, height: number }[] }[]} */
   const slices = [];
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
+  const P = new THREE.Vector3();
   const beacons = { pos: /** @type {number[]} */ ([]), beat: /** @type {number[]} */ ([]) };
   for (const [kind, list] of byKind) {
     if (!list.length) continue;
@@ -75,9 +75,8 @@ export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o,
       for (let k = 0; k < 3; k++) {
         const w = k * Math.PI * 2 / 3, dx = s.x - hero.x, dz = s.z - hero.z;
         P.set(hero.x + dx * Math.cos(w) + dz * Math.sin(w), 0, hero.z - dx * Math.sin(w) + dz * Math.cos(w));
-        M.compose(P, Q.setFromAxisAngle(UP, s.turn + w), S);
         const at = P.clone(), turn = Math.atan2(at.x - hero.x, at.z - hero.z);
-        cuts[Math.min(SLICES - 1, Math.floor((turn / (Math.PI * 2) + 0.5) * SLICES))].push({ m: M.clone(), slot, rank: s.rank, at, height, cut, tint });
+        cuts[Math.min(SLICES - 1, Math.floor((turn / (Math.PI * 2) + 0.5) * SLICES))].push({ x: at.x, z: at.z, turn: s.turn + w, podiumH: model.podiumH, slot, rank: s.rank, at, height, cut, tint });
         // Under half of the towers carry a light.
         if ((s.rank * 97 + k * 0.37) % 1 < 0.45) { beacons.pos.push(P.x, height + 6.5, P.z); beacons.beat.push(Math.hypot(dx, dz) * 0.0016 + s.rank * 0.5); }
       }
@@ -87,20 +86,9 @@ export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o,
       // Rank order inside a slice: a lower tier keeps the first of them.
       items.sort((a, b) => a.rank - b.rank);
       // The slices share the model's buffers and hold their own instance data.
-      const geo = keep(new THREE.BufferGeometry());
-      geo.setIndex(model.geometry.index);
-      for (const k of Object.keys(model.geometry.attributes)) geo.setAttribute(k, model.geometry.attributes[k]);
-      const mesh = new THREE.InstancedMesh(geo, far.material, items.length);
-      const slots = new Float32Array(items.length * 4), shapes = new Float32Array(items.length * 3), towers = [];
-      items.forEach((it, j) => {
-        mesh.setMatrixAt(j, it.m);
-        slots.set([it.slot.x0, it.slot.y0, it.slot.cols, it.slot.floors], j * 4);
-        shapes.set([it.cut, model.podiumH, it.tint], j * 3);
-        towers.push({ slot: it.slot, faces: model.faces, rank: it.rank, at: it.at, height: it.height });
-      });
-      geo.setAttribute('aSlot', new THREE.InstancedBufferAttribute(slots, 4));
-      geo.setAttribute('aShape', new THREE.InstancedBufferAttribute(shapes, 3));
-      mesh.computeBoundingSphere();
+      const geo = keep(farGeometry(THREE, model.geometry, items));
+      const mesh = new THREE.Mesh(geo, far.material);
+      const towers = items.map(it => ({ slot: it.slot, faces: model.faces, rank: it.rank, at: it.at, height: it.height }));
       mesh.userData.kind = kind;
       mesh.userData.far = slices.length;
       group.add(mesh);
@@ -150,7 +138,11 @@ export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o,
    */
   function setTier(name) {
     const share = TIERS[name][1] / FIELD.most;
-    for (const f of slices) f.mesh.count = f.towers.filter(t => t.rank < share).length;
+    for (const f of slices) {
+      // The draw count is the geometry's instanceCount.
+      f.mesh.geometry.instanceCount = f.towers.filter(t => t.rank < share).length;
+      f.mesh.visible = f.mesh.geometry.instanceCount > 0;
+    }
   }
   setTier(tier);
 
