@@ -10,7 +10,7 @@ import { intro as playIntro } from '../../shared/intro.js';
 import { slowTV } from '../../shared/slowtv.js';
 import { skyAt } from '../../shared/sky.js';
 import { makeVanTower, VAN_TOWERS, FLOOR_H } from '../../shared/megacity/vancouver.js';
-import { makeRoomBook } from '../../shared/megacity/near/rooms.js';
+import { makeRoomBook, glassU } from '../../shared/megacity/near/rooms.js';
 import { NEAR, TIERS, dressTower, kindsAt, turnAt } from '../field.js';
 import { bayShape } from '../van-bay-shape.js';
 import { makeLife } from '../life.js';
@@ -18,6 +18,7 @@ import { makeCutter, rareRooms } from '../shots.js';
 import { makeFolk } from './folk.js';
 import { makeSky } from './sky.js';
 import { makeShore } from './shore.js';
+import { makeFarField } from './farfield.js';
 import { weather } from '../../shared/weather.js';
 import { makeSurface } from './surface.js';
 mark('libs');
@@ -141,6 +142,9 @@ const nightAt = h => h > 5 && h < 19.6 ? 0 : Math.min(1, ((h - 19.6 + 24) % 24) 
 // The hour sets the haze and the two lights.
 /** @type {ReturnType<typeof makeSky> | null} */
 let sky = null;
+/** @type {ReturnType<typeof makeFarField> | null} */
+let farField = null;
+const tierNow = () => quality() === 'high' ? 'high' : Math.min(innerWidth, innerHeight) < 500 ? 'low' : 'medium';
 /** @type {ReturnType<typeof makeShore> | null} */
 let shore = null;
 function applyLook() {
@@ -174,6 +178,8 @@ async function build() {
   sky = makeSky(THREE, TSL, U, { octaves: quality() === 'low' ? 3 : 5 });
   scene.add(hemi, moon, sky.object);
   life = makeLife(book, seeded(7), { reduced });
+  farField = makeFarField(THREE, TSL, U, { book, hero: HERO, keep, tier: tierNow(), life, glassU });
+  scene.add(farField.object);
   life.busy(LOOK.busy);
   shore = makeShore(THREE, TSL, U, { hero: HERO, reach: 7000 });
   shore.water(weather(0, { fog: 0 }));
@@ -384,6 +390,7 @@ function frame(now) {
   if (!reduced()) U.uRoomT.value = clock;
   life.tick(dt);
   if (!reduced()) sky?.update(dt);
+  farField?.update(dt);
   if (!reduced()) {
     tv?.draw(now);
     if (folk && now - folkAt > FOLK_MS) { folkAt = now; folk.step(clock); }
@@ -535,7 +542,7 @@ addEventListener('keydown', e => {
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => { visible = on; play(); if (on) wake(); else halt(); });
 onReducedChange(() => { play(); poke(); });
-onQuality(() => resize());
+onQuality(() => { farField?.setTier(tierNow()); resize(); });
 new ResizeObserver(() => resize()).observe(stage);
 addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); trash.forEach(o => o.dispose?.()); renderer?.dispose(); }, { once: true });
 
