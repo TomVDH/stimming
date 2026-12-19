@@ -18,11 +18,11 @@ const GAS_DT = 1 / 60;
 const EASED = ['thr', 'len', 'r0'];
 
 /**
- * Builds the Jet exhaust card on a new canvas, placed after the bench canvas.
+ * Builds the Jet exhaust card on the frame's canvas.
  * Resolves to null when the browser has no WebGPU.
- * @param {HTMLElement} after
+ * @param {HTMLCanvasElement} canvas
  */
-export async function jetBench(after) {
+export async function make(canvas) {
   if (!('gpu' in navigator)) return null;
   const [THREE, TSL, curl, { gaussianBlur }, { bloom }, SC] = await Promise.all([
     import(R + 'build/three.webgpu.min.js'),
@@ -33,14 +33,10 @@ export async function jetBench(after) {
     import('../jethover/scene.js'),
   ]);
   const { Fn, vec2, vec3, vec4, float, uniform, pass, exp, min, max, screenUV, renderOutput, perspectiveDepthToViewZ, cameraNear, cameraFar } = TSL;
-  const renderer = new THREE.WebGPURenderer({ antialias: false });
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: false });
   await renderer.init();
   if (!renderer.backend.isWebGPUBackend) { renderer.dispose(); return null; }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const canvas = renderer.domElement;
-  // The page's canvas rule sets display, so hidden alone does not hide it.
-  canvas.style.display = 'none';
-  after.after(canvas);
 
   // Jet hover's scene, at dusk. The plate may take 8 s at most.
   const S = SC.buildScene('jet');
@@ -314,7 +310,6 @@ export async function jetBench(after) {
     camera.lookAt(AIM.x + craft.x * 0.7, AIM.y + (craft.y - HOVER_Y) * 0.5, AIM.z);
   }
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       const dpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -334,7 +329,8 @@ export async function jetBench(after) {
       // Paused, the eased values jump to their goals, so a knob shows at once.
       if (!playing) { for (const k of EASED) U[k].value = tune[k]; stepGas(0); draw(); }
     },
-    show(on) { const was = shown; shown = on; canvas.style.display = on ? '' : 'none'; if (on && !was) draw(); kick(); },
+    dispose() { renderer.dispose(); },
+    show(on) { const was = shown; shown = on; if (on && !was) draw(); kick(); },
     play(on) { playing = on; kick(); },
     get playing() { return playing; },
     /** Runs n frames of the sim with no drawing between, then draws one: a still for reduced motion. */

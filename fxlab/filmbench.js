@@ -6,6 +6,7 @@
 import { FILM, filmDue } from '../shared/film.js';
 import { makeFilm } from '../shared/film-tsl.js';
 import { oklchRgb } from '../shared/stim.js';
+import { exposure, formatOf, kindOf, lensFor } from './filmdata.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 // Pillars on a dark yard: thin, high contrast, at many depths, so the move shows.
@@ -15,67 +16,26 @@ const ROWS = [-4, -7, -11, -16, -22, -30, -40], SIDES = [-5.5, -2.8, 2.8, 5.5];
 const TURN = 55, STRAFE = 3, SLIDE = 6, RING = 11, PERIOD = 14, DEG = Math.PI / 180;
 // The car crosses 32 m on wheels of 0.32 m.
 const LANE = 16, TYRE = 0.32;
-/**
- * Formats by medium (Tom, 2026-12-08: "can't we have a toggle between digital / analog -- optics are the same for either").
- * id, name, width of the gate or sensor in mm, grain or noise scale. A small gate has big grain; a small sensor, more noise.
- * @type {Record<'analog' | 'digital', [string, string, number, number][]>}
- */
-export const FORMATS = {
-  analog: [['s8', 'Super 8', 5.79, 2.4], ['16', '16 mm', 10.26, 1.6], ['s35', '35 mm', 24.89, 1]],
-  digital: [['phone', 'Phone', 9.8, 1.8], ['apsc', 'APS-C', 23.5, 1], ['ff', 'Full frame', 36, 0.7]],
-};
-/**
- * Kinds by medium (Tom, 2026-12-08: "expand both film and digital (ccd, cmos etc etc)"): film stocks, sensor types.
- * id, name, traits, tooltip. sat and con are colour and contrast; grain, halo and noise scale those knobs;
- * tint is the stock's cast; roll keeps the rolling shutter; band is CMOS row banding; smear is a CCD's streak.
- * @typedef {{ sat?: number, con?: number, grain?: number, halo?: number, noise?: number, tint?: [number, number, number], roll?: boolean, band?: number, smear?: boolean }} Traits
- * @type {Record<'analog' | 'digital', [string, string, Traits, string][]>}
- */
-export const KINDS = {
-  analog: [
-    ['neg', 'Colour negative', { sat: 0.95, con: 0.92 }, 'Cinema\'s usual stock: soft highlights, gentle colour, some grain.'],
-    ['slide', 'Slide', { sat: 1.3, con: 1.18, grain: 0.6, halo: 0.6 }, 'Reversal film, as for slides: punchy colour and contrast, fine grain, little room in the highlights.'],
-    ['bw', 'Black and white', { sat: 0, con: 1.12, grain: 1.35, halo: 0.4 }, 'Silver only: no colour, strong grain.'],
-    ['night', 'Night', { grain: 1.2, halo: 3, tint: [0.93, 1, 1.1] }, 'Tungsten stock with its anti-halation layer taken off: a cool cast and big red halos round lights.'],
-  ],
-  digital: [
-    ['cmos', 'CMOS', { roll: true, band: 1 }, 'Most cameras and phones: the rows read one after another (rolling shutter), with faint row banding in deep shadow.'],
-    ['global', 'Global shutter', { noise: 1.25 }, 'A CMOS sensor that reads every row at once: no lean, a little more noise.'],
-    ['ccd', 'CCD', { sat: 1.12, noise: 0.8, smear: true }, 'Older video and still cameras: the whole frame at once, rich colour, and a bright light bleeds a vertical streak (smear).'],
-  ],
-};
-/** The kind's traits by id; the medium's first kind when unknown. */
-export const kindOf = (medium, id) => { const l = KINDS[medium === 'digital' ? 'digital' : 'analog']; return (l.find(k => k[0] === id) ?? l[0])[2]; };
-/** The format by id, 35 mm when unknown. */
-export const formatOf = id => [...FORMATS.analog, ...FORMATS.digital].find(f => f[0] === id) ?? FORMATS.analog[2];
-/** A lens that gives each format the view of a 28 mm lens on full frame, to the half mm. */
-export const lensFor = id => Math.round(28 * formatOf(id)[2] / 36 * 2) / 2;
-/** The lens's focal length on full frame with the same view. */
-export const fullFrame = (id, mm) => mm * 36 / formatOf(id)[2];
 /** A triangle wave from -a to a: p is the distance run, so its slope is 1. */
 const tri = (p, a) => { const f = ((p % (4 * a)) + 4 * a) % (4 * a); return f < 2 * a ? f - a : 3 * a - f; };
 // Pulldown counts the screen in 60 Hz ticks.
 const HZ = 60;
 
 /**
- * Builds the Camera card on a new canvas, placed after the bench canvas.
+ * Builds the Camera card on the frame's canvas.
  * Resolves to null when the browser has no WebGPU.
- * @param {HTMLElement} after
- * @param {(r: { drawn: number }) => void} [onRead] Called twice a second while it plays.
+ * @param {HTMLCanvasElement} canvas
+ * @param {import('./frame.js').CardCtx} ctx Its read() runs twice a second on Play.
  */
-export async function filmBench(after, onRead) {
+export async function make(canvas, ctx) {
   if (!('gpu' in navigator)) return null;
   const [THREE, TSL, { motionBlur }, { traa }] = await Promise.all([
     import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js'),
     import(R + 'examples/jsm/tsl/display/MotionBlur.js'), import(R + 'examples/jsm/tsl/display/TRAANode.js'),
   ]);
-  const renderer = new THREE.WebGPURenderer();
+  const renderer = new THREE.WebGPURenderer({ canvas });
   await renderer.init();
   if (!renderer.backend.isWebGPUBackend) { renderer.dispose(); return null; }
-  const canvas = renderer.domElement;
-  // The page's canvas rule sets display, so hidden alone does not hide it.
-  canvas.style.display = 'none';
-  after.after(canvas);
   const ok = (L, C, h, k = 1) => new THREE.Color().setRGB(...oklchRgb(L, C, h), THREE.SRGBColorSpace).multiplyScalar(k);
   const flat = c => new THREE.MeshBasicMaterial({ color: c });
 
@@ -222,14 +182,14 @@ export async function filmBench(after, onRead) {
     // Weave and flicker are film's; a rolling shutter is a sensor's.
     const film = gw.medium !== 'digital';
     const px = (film ? gw.weave : 0) / Math.max(1, buf.x / renderer.getPixelRatio()), flicker = film ? gw.flicker / 100 : 0;
-    wx = wx * 0.55 + (Math.random() * 2 - 1) * px;
-    wy = wy * 0.55 + (Math.random() * 2 - 1) * px * 0.6 * buf.x / buf.y;
+    wx = wx * 0.55 + (ctx.random() * 2 - 1) * px;
+    wy = wy * 0.55 + (ctx.random() * 2 - 1) * px * 0.6 * buf.x / buf.y;
     weave.value.set(wx, wy);
-    fl = fl * 0.3 + (Math.random() * 2 - 1) * flicker;
+    fl = fl * 0.3 + (ctx.random() * 2 - 1) * flicker;
     gain.value = exposure(gw) * (1 + fl);
     // Roll in ms is a share of the frame; Bulb in s keeps 5 % of a light after that long.
     roll.value = film || !kindOf(gw.medium, gw.kind).roll ? 0 : gw.roll * look.fps / 1000;
-    seed.value = Math.random() * 100;
+    seed.value = ctx.random() * 100;
     finishSet();
     keep.value = gateOn && gw.bulb > 0 ? 0.05 ** (1 / (gw.bulb * look.fps)) : 0;
     gateLast.value = gates[gk ^ 1].texture;
@@ -326,7 +286,7 @@ export async function filmBench(after, onRead) {
     } else advance(dt);
     draw(now, stepB);
     if (!since) since = now;
-    if (now - since >= 500) { onRead?.({ drawn: drawn * 1000 / (now - since) }); drawn = 0; since = now; }
+    if (now - since >= 500) { ctx.read({ drawn: drawn * 1000 / (now - since) }); drawn = 0; since = now; }
     raf = requestAnimationFrame(run);
   };
   // Hand: a drag on the picture turns the camera; paused, each due film frame still draws.
@@ -372,7 +332,6 @@ export async function filmBench(after, onRead) {
   document.addEventListener('visibilitychange', () => { fresh(); kick(); });
   const still = () => { if (shown && !playing) { fresh(); lastA = lastB = 0; draw(performance.now()); } };
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (w * h))));
@@ -385,10 +344,10 @@ export async function filmBench(after, onRead) {
     /**
      * Sets the knobs, the look on the left (null for none), and where the split stands, 0 to 1.
      * @param {Knobs} v
-     * @param {{ fps: number, blend: number, shutter: number } | null} vs
+     * @param {Knobs | null} left Only its frame rate, blend and shutter count.
      * @param {number} split
      */
-    set(v, vs, split) {
+    set(v, left, split) {
       gw = { ...gw, ...v };
       lens();
       finishSet();
@@ -396,8 +355,8 @@ export async function filmBench(after, onRead) {
       canvas.style.touchAction = gw.call === 'hand' ? 'none' : '';
       look = { fps: v.fps, blend: v.blend, shutter: v.oblur ? 0 : v.shutter };
       B.set(look);
-      versus = vs;
-      if (vs) A.set(vs);
+      versus = left;
+      if (left) A.set({ fps: left.fps, blend: left.blend, shutter: left.shutter });
       at = split;
       still();
     },
@@ -407,11 +366,10 @@ export async function filmBench(after, onRead) {
       advance(1 / look.fps);
       draw((lastB || performance.now()) + 1000 / look.fps, true);
     },
-    show(on) { const was = shown; shown = on; canvas.style.display = on ? '' : 'none'; if (on && !was) { lastNow = 0; still(); } kick(); },
+    dispose() { renderer.dispose(); },
+    show(on) { const was = shown; shown = on; if (on && !was) { lastNow = 0; still(); } kick(); },
     play(on) { playing = on; lastNow = 0; since = 0; drawn = 0; held = 0; kick(); },
     get playing() { return playing; },
+    splits: ['values'],
   };
 }
-
-/** The gain from the shutter when Expose is on: 180 degrees (0.5) is 1. */
-export function exposure(v) { return v.expose ? Math.max(1 / 16, v.shutter / 0.5) : 1; }

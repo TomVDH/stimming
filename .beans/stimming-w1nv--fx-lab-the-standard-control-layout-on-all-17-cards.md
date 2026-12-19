@@ -1,7 +1,7 @@
 ---
 # stimming-w1nv
 title: 'FX lab: the standard control layout on all 17 cards'
-status: todo
+status: in-progress
 type: task
 priority: normal
 tags:
@@ -10,14 +10,14 @@ tags:
     - strand:fx
     - cheap:ui
 created_at: 2026-12-08T05:06:21Z
-updated_at: 2026-12-19T11:46:24Z
+updated_at: 2026-12-19T12:12:29Z
 parent: stimming-fyw3
 ---
 
 
 Order: Scene (Standard, Own), Source (Ours, Three, Meld, where a pair exists), Compare, toy controls, Module (roots; off-default values in the accent, a click on the label resets), Scene knobs. Real sg- parts, no prose. Tom looks.
 
-- [ ] Layout
+- [x] Layout
 - [ ] 1280, 375 x 812, 812 x 375
 - [ ] Tom looks
 

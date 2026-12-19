@@ -71,13 +71,10 @@ function camera(t, aspect) {
 }
 
 /**
- * Builds the Film WebGL card on a new canvas, placed after the bench canvas.
- * @param {HTMLElement} after
+ * Builds the Film WebGL card on the frame's canvas.
+ * @param {HTMLCanvasElement} canvas
  */
-export function filmGlBench(after) {
-  const canvas = document.createElement('canvas');
-  canvas.style.display = 'none';
-  after.after(canvas);
+export function make(canvas) {
   // Antialias stays on: Film must copy a multisampled screen too.
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
   if (!gl) return null;
@@ -163,7 +160,6 @@ export function filmGlBench(after) {
     still();
   });
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       const dpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -171,23 +167,22 @@ export function filmGlBench(after) {
       still();
     },
     /**
-     * Sets the knobs; clean shows the frame with no Film left of the split.
+     * Sets the knobs. left 'off' shows the frame with no Film left of the split.
      * @param {{ fps: number, shutter: number, blend: number, grain: number, split: number, hal: number, dirt: number, roll: number }} v
-     * @param {boolean} off
+     * @param {'off' | null} left
      * @param {number} at
      */
-    set(v, off, at) {
+    set(v, left, at) {
       vals = { fps: v.fps, shutter: v.shutter, blend: v.blend };
       film.set(vals);
       film.setFinish({ grain: v.grain, split: v.split, hal: v.hal, dirt: v.dirt, roll: v.roll });
-      clean = off; split = at;
+      clean = left === 'off'; split = at;
       still();
     },
     /** Shows or hides the card; the loop only runs while it is open. */
     show(on) {
       const was = shown;
       shown = on;
-      canvas.style.display = on ? '' : 'none';
       if (on && !was) still();
       if (on) tick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     },
@@ -197,6 +192,7 @@ export function filmGlBench(after) {
       if (on) tick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; }
     },
     get playing() { return playing; },
+    splits: ['off'],
     reduced,
   };
 }

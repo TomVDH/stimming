@@ -92,13 +92,10 @@ void main() {
 `;
 
 /**
- * Builds the Fog volume card on a new canvas, placed after the bench canvas.
- * @param {HTMLElement} after
+ * Builds the Fog volume card on the frame's canvas.
+ * @param {HTMLCanvasElement} canvas
  */
-export function fogBench(after) {
-  const canvas = document.createElement('canvas');
-  canvas.style.display = 'none';
-  after.after(canvas);
+export function make(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
   if (!gl) return null;
   const prog = program(gl, TRI_VS, FS);
@@ -141,7 +138,6 @@ export function fogBench(after) {
     tri(gl, null, vao);
   }
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       const dpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -157,7 +153,6 @@ export function fogBench(after) {
     /** Shows or hides the card; the loop only runs while it is open. */
     show(on) {
       shown = on;
-      canvas.style.display = on ? '' : 'none';
       if (on) draw();
       if (on) tick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     },

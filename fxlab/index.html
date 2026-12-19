@@ -34,6 +34,9 @@ p.note { color: var(--muted); margin: 0 0 6px; }
 .row { display: grid; grid-template-columns: 78px 1fr 44px; align-items: center; gap: 8px; margin: 4px 0; }
 .row span { color: var(--muted); }
 .row output { text-align: right; font: 500 12px/1 var(--slab); }
+/* A knob off its default: its number lights, and its name resets it. */
+.row.moved output { color: var(--acc); }
+#pBench .row.moved > span { color: var(--acc); cursor: pointer; }
 .row.wide { grid-template-columns: 78px 1fr; }
 .ctl select { margin: 4px 0; }
 input[type=range] { width: 100%; accent-color: var(--acc); }
@@ -54,6 +57,11 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 /* The panel's top padding scrolls too; an opaque band above the pinned row keeps cards from showing through it. */
 .ctl > .r.pin::after { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; background: var(--bg); }
 .ctl > .r[hidden] { display: none; }
+.ctl > .card { min-width: 0; }
+/* Compare's two sides share a line. */
+.pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.ctl .plot { position: static; height: 80px; margin-top: 8px; cursor: default; }
+.ctl .note .acc { color: var(--acc); }
 .ctl > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .ctl .row { margin: 6px 0; }
 .ctl .note { margin: 2px 0 6px; font-size: 12px; }
@@ -189,68 +197,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <div id="cards"></div>
   </div>
   <div id="pBench" hidden>
-    <div class="ctl">
-    <div class="r" id="benchDay"><span class="lab">Ease</span><div>
-      <div class="seg" id="presets"></div>
-      <div class="read" id="dread"></div>
-    </div></div>
-    <div class="r" id="benchCloud" hidden><span class="lab">Phase</span><div>
-      <canvas id="plot" width="600" height="160" style="position:static;width:100%;height:80px;margin-top:8px;cursor:default"></canvas>
-      <p class="note" style="font-size:10.5px"><span style="color:var(--acc)">Lab</span> · Shipped</p>
-      <div class="read" id="cread"></div>
-    </div></div>
-    <div class="r pin" id="benchFire" hidden><span class="lab">Run</span><div>
-      <div class="seg"><button id="firePlay" aria-pressed="false">Play</button><button id="fireClear">Clear</button></div>
-      <p class="note" id="fireNote"></p>
-    </div></div>
-    <div class="r pin" id="benchJet" hidden><span class="lab" title="Play or pause the gas; Clear empties it. Drag the picture to move the craft.">Run</span><div>
-      <div class="seg"><button id="jetPlay" aria-pressed="false" title="Run the gas.">Play</button><button id="jetClear" title="Empty the gas: the jet starts again.">Clear</button></div>
-      <p class="note" id="jetNote"></p>
-    </div></div>
-    <div class="r" data-jet hidden><span class="lab" title="The gas's cell size. High looks best and costs the most.">Grid</span><div class="seg" id="jetRes"></div></div>
-    <div class="r" data-jet hidden><span class="lab" title="Switches.">Extra</span><div class="seg" id="jetSw"></div></div>
-    <div class="r pin" id="benchFilm" hidden><span class="lab" title="Play, pause, or step one frame; the numbers below read the camera.">Run</span><div>
-      <div class="seg"><button id="filmPlay" aria-pressed="false" title="Run the camera and the scene.">Play</button><button id="filmStep">Step</button></div>
-      <div class="read" id="filmRead"></div>
-      <p class="note" id="filmNote"></p>
-    </div></div>
-    <div class="r" data-film hidden><span class="lab" title="What takes the picture: film or a sensor. The lens is the same for both.">Medium</span><div class="seg" id="filmMedium"></div></div>
-    <div class="r" data-film hidden><span class="lab" id="filmKindLab"></span><div class="seg" id="filmKind"></div></div>
-    <div class="r" data-film hidden><span class="lab" title="The size of the film gate or the sensor. Each picks a lens with the same view.">Format</span><div class="seg" id="filmFormat"></div></div>
-    <div class="r" data-film hidden><span class="lab" title="Frames a second.">Rate</span><div class="seg" id="filmFps"></div></div>
-    <div class="r" data-film hidden><span class="lab" title="The shutter angle: how much of each frame the shutter stays open.">Angle</span><div class="seg" id="filmAngle"></div></div>
-    <div class="r" data-film hidden><span class="lab" title="Switches: each adds one more thing a real camera or screen does.">Extra</span><div class="seg" id="filmSw"></div></div>
-    <div class="r pin" id="benchLight" hidden><span class="lab" title="Play sways the camera, so the smoothing shows.">Run</span><div>
-      <div class="seg"><button id="lightPlay" aria-pressed="false" title="Sway the camera.">Play</button></div>
-      <div class="read" id="lightRead"></div>
-      <p class="note" id="lightNote"></p>
-    </div></div>
-    <div class="r pin" id="benchBokeh" hidden><span class="lab">Run</span><div>
-      <div class="read" id="bokehRead"></div>
-      <p class="note" id="bokehNote"></p>
-    </div></div>
-    <div class="r pin" id="benchProbe" hidden><span class="lab">Run</span><div>
-      <div class="seg"><button id="probePlay" aria-pressed="false">Play</button></div>
-      <div class="read" id="probeRead"></div>
-      <p class="note" id="probeNote"></p>
-    </div></div>
-    <div class="r pin" id="benchOcean" hidden><span class="lab" title="Play or pause the sea; it draws on change either way.">Run</span><div class="seg"><button id="oceanPlay" aria-pressed="false" title="Run the sea.">Play</button></div><span class="ver" id="oceanVer" title="The sea's internal version: docs/sea-versions.md"></span></div>
-    <div class="r pin" id="benchWater" hidden><span class="lab" title="Play or pause the water; it draws on change either way.">Run</span><div class="seg"><button id="waterPlay" aria-pressed="false" title="Run the water.">Play</button></div></div>
-    <div class="r pin" id="benchFinish" hidden><span class="lab" title="Play or pause the grain; it draws on change either way.">Run</span><div>
-      <div class="seg"><button id="finishPlay" aria-pressed="false" title="Run the grain.">Play</button></div>
-      <p class="note" id="finishNote"></p>
-    </div></div>
-    <div class="r pin" id="benchFilmGl" hidden><span class="lab" title="Play or pause the camera; it draws on change either way.">Run</span><div class="seg"><button id="filmGlPlay" aria-pressed="false" title="Run the camera.">Play</button></div></div>
-    <div class="r pin" id="benchFog" hidden><span class="lab" title="Play or pause the drift; it draws on change either way.">Run</span><div class="seg"><button id="fogPlay" aria-pressed="false" title="Drift the fog banks.">Play</button></div></div>
-    <div class="r pin" id="benchCrt" hidden><span class="lab" title="Play or pause the sweep; it draws on change either way.">Run</span><div class="seg"><button id="crtPlay" aria-pressed="false" title="Run the sweep.">Play</button></div></div>
-    <div class="r pin" id="benchRush" hidden><span class="lab" title="Play or pause the stream; it draws on change either way.">Run</span><div class="seg"><button id="rushPlay" aria-pressed="false" title="Stream the fog past the eye.">Play</button><button id="rushGust" title="Send a gust front across.">Gust</button></div></div>
-    <div class="r pin" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
-    <div class="r pin" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
-    <div class="r pin" id="benchPf" hidden><span class="lab">Drops</span>
-      <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button></div>
-    </div>
-    <div id="benchCard"></div>
-    </div>
+    <div class="ctl" id="benchCard"></div>
   </div>
   <div id="pCheck" hidden>
   <div class="seg" id="backCopies" hidden><button type="button">‹ Copies</button></div>
@@ -286,29 +233,15 @@ import { OUTPUT } from '../shared/output.js';
 import { PRECIP } from '../shared/precip.js';
 import { GLOW } from '../shared/glow.js';
 import { environment, ENV_DEFAULTS } from '../shared/environment.js';
-import { HOURS, dayAt, dayClock, localHour } from '../shared/daytime.js';
-import { BENCH, CURVES, POST, bench as makeBench } from './bench.js';
+import { POST, bench as makeBench } from './bench.js';
+import { BENCH, FAMILIES } from './cards.js';
+import { cardFrame } from './frame.js';
+import { cardPanel } from './panel.js';
+import { ROWS, closeRows } from './rows.js';
+import { sharedCard } from './sharedcard.js';
+import { callOf, sidesOf, sideValues, sitePatch, startValues, toyPatch } from './values.js';
 import { DEV_WIRES } from '../shared/devrows.js';
-import { fireBench } from './firebench.js';
-import { jetBench } from './jetbench.js';
-import { postBench } from './postbench.js';
-import { waterBench } from './waterbench.js';
-import { fogBench } from './fogbench.js';
-import { crtBench } from './crtbench.js';
-import { rushBench } from './rushbench.js';
-import { photonBench } from './photonbench.js';
-import { opalBench } from './opalbench.js';
-import { finishBench } from './finishbench.js';
-import { filmGlBench } from './filmglbench.js';
-import { oceanBench } from './oceanbench.js';
-import { SEA_VERSION } from '../shared/waterscape.js';
-import { filmBench, exposure, FORMATS, KINDS, formatOf, lensFor, fullFrame } from './filmbench.js';
-import { probeBench } from './probebench.js';
-import { lightBench } from './lightbench.js';
-import { bokehBench } from './bokehbench.js';
-import { filmTrail } from '../shared/film.js';
-import { clShaftGate } from '../shared/clouds.js';
-import { PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
+import { FX_PRESETS } from '../shared/fx-presets.js';
 import { KNOBS, FXS, TINT, uName, LIGHTS, BACKS, WALKER_A, PRESETS, H_INT, kitA, kitB, KIT, SKY_PRE, OUT_PRE } from './compare.js';
 import './tips.js';
 
@@ -638,9 +571,9 @@ function usePreset(p) {
   touch();
 }
 function tags() {
-  const cmp = mode === 'bench' && tab === 'tune' ? cmpNow() : null;
-  $('tagA').textContent = cmp ? BENCH[benchId].compare?.find(c => c[0] === cmp)?.[1] ?? nameOf(BENCH[benchId].file, cmp) : 'Toy · ' + preset.a;
-  $('tagB').textContent = cmp ? rightName() : 'Shared · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
+  const cmp = mode === 'bench' && tab === 'tune' && cmpNow()?.left ? cmpNow() : null;
+  $('tagA').textContent = cmp ? sideName(cmp.left) : 'Toy · ' + preset.a;
+  $('tagB').textContent = cmp ? sideName(cmp.right) : 'Shared · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
   $('split').style.left = split * 100 + '%';
   const off = cmp ? false : vMode !== 0 || mode !== 'check';
   $('split').hidden = $('tagA').hidden = $('tagB').hidden = off;
@@ -900,7 +833,7 @@ function callValues(c) {
 }
 // A site's values, with numbers from the toy's call where one exists.
 function siteLine(file, x) {
-  const w = wiresOf(file), c = w && DEV_WIRES[w][CALL_OF[x.id] ?? x.id];
+  const w = wiresOf(file), c = w && DEV_WIRES[w][callOf({ wires: w }, x.id)];
   const cv = c && callValues(c);
   return Object.entries(x.values).map(([k, v]) => cv && k in cv.base ? `${k} ${num(cv.base[k])}${(cv.alt[k] ?? []).map(a => ` · ${esc(a)}`).join('')}` : `${k} ${show(v)}`).join(' · ');
 }
@@ -930,7 +863,7 @@ function toyHtml(t, ctx, file) {
   return t.users.map(u => {
     const mine = t.sites.filter(x => x.id === u.id), pick = ctx.can(u.id, t);
     return `<div class="u${pick ? ' pick' : ''}"${pick ? ` data-pick="${u.id}" tabindex="0" role="button"` : ''}>${nameHtml(u)}<small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
-      + mine.map(x => `<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${siteLine(file, x)}</div>`).join('') + '</div>';
+      + mine.map(x => `<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${siteLine(file, x)}</div>`).join('') + (ctx.preset?.(u.id) ?? '') + '</div>';
   }).join('');
 }
 // A click or Enter on a row picks its toy; the arrow still opens it.
@@ -1144,8 +1077,8 @@ const B = await makeBench(gl);
 // ?m= opens a module on the bench; the last mode and module stay across loads.
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
-// The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'bokeh', 'film', 'filmgl', 'finish', 'probe', 'crt']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo', 'gi', 'ssr', 'photon2d']], ['Weather', ['weather', 'precip', 'fog', 'rushfog']], ['Glass', ['glass']], ['Water', ['ocean', 'water']], ['Matter', ['smoke', 'fire', 'jet', 'noise', 'opal']], ['Plain', ['plain']]];
+// The picker's families, in step order; the modules with no picture come last.
+const GROUPS = [...FAMILIES.map(([f, name]) => [name, Object.keys(BENCH).filter(id => BENCH[id].family === f)]), ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1177,22 +1110,7 @@ function setMode(v, t = tab) {
   // The address keeps ?dev, so a reload keeps the Copies tab.
   history.replaceState(null, '', (v === 'bench' ? `?m=${benchId}` : location.pathname) + (DEV ? (v === 'bench' ? '&dev' : '?dev') : ''));
   if (v === 'bench') benchPanel(); else bar();
-  fireShow();
-  jetShow();
-  postShow();
-  waterShow();
-  fogShow();
-  crtShow();
-  rushShow();
-  photonShow();
-  opalShow();
-  finishShow();
-  oceanShow();
-  filmShow();
-  filmGlShow();
-  probeShow();
-  lightShow();
-  bokehShow();
+  if (v !== 'bench') { frame.hide(); closeRows(); }
   tags(); touch();
 }
 const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
@@ -1242,113 +1160,68 @@ addEventListener('keydown', e => {
   else if (e.key === '/') { e.preventDefault(); $('picker').showPopover?.(); }
 });
 // Each module keeps its own values, so two modules may share a knob name.
-const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Object.fromEntries(m.knobs.map(([k, , , , , d]) => [k, d]))]));
-bval.output.curve = 'ouFilm'; bval.flare.call = 'flare'; bval.guard.call = 'on'; bval.glass.call = 'train';
-bval.glow.call = 'roots';
-bval.noise.call = 'all';
-bval.gobo.call = 'shadow';
-bval.precip.call = 'snow';
-bval.probe.call = 'off'; bval.probe.filter = 'off';
-bval.gi.call = 'ssgi'; bval.ssr.call = 'mirror';
-bval.photon2d.call = 'prism';
-bval.crt.call = 'scope';
-bval.rushfog.call = 'whiteout';
-Object.assign(bval.jet, { call: 'fast', res: 'high', soot: true, showHeat: false });
-Object.assign(bval.film, { call: 'sweep', medium: 'analog', kind: 'neg', format: 's35', expose: false, pulldown: false, oblur: false, traa: false });
-// A call sets the module's call; a preset card also loads that call's values.
-const pickCall = k => { bval[benchId].call = k; Object.assign(bval[benchId], BENCH[benchId].presets?.[k]); benchPanel(); touch(); };
-// Semantic values live per call; the roots stay in bval[id].
-for (const [id, b] of Object.entries(BENCH)) if (b.wires) bval[id].sem = Object.fromEntries(Object.entries(DEV_WIRES[b.wires]).map(([c, w]) => [c, Object.fromEntries(w.rows.map(([k, , , , , d]) => [k, d]))]));
+const bval = Object.fromEntries(Object.keys(BENCH).map(id => [id, startValues(id)]));
 // The post cards switch each part of the chain on the picture.
 const postOn = { glow: true, grade: true, output: true };
-const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : { ...POST, ...BENCH[benchId]?.postK });
+const postNow = (id, v) => (BENCH[id].chain ? Object.assign({}, ...BENCH[id].chain.map(k => bval[k]), v, postOn) : { ...POST, ...BENCH[id].postK });
+// Compare: each card keeps its two sides; a left of null is off.
+const cmpOf = Object.fromEntries(Object.keys(BENCH).map(id => [id, { left: null, right: 'knobs' }]));
+const cmpNow = () => cmpOf[benchId] ?? null;
+const auditOf = id => TOYS[BENCH[id].file];
+// A toy's name from any file's record.
+const TOY_NAMES = new Map(Object.values(TOYS).flatMap(f => f.users.map(u => [u.id, u.name])));
+const toyName = id => TOY_NAMES.get(id) ?? id;
+const sideName = key => { const s = sidesOf(BENCH[benchId], auditOf(benchId), toyName); return [...s.plain, ...s.toys].find(x => x[0] === key)?.[1] ?? key; };
+// The frame draws the open card; the panel shows its state.
+/** @type {ReturnType<typeof cardPanel> | null} */
+let panel = null;
+const shared = sharedCard({ gl, view, bench: B, post: postNow, src, onDraw: () => panel?.update() });
+const frame = cardFrame({
+  view, base: cv, shared, reduced: matchMedia('(prefers-reduced-motion: reduce)'),
+  onState: () => panel?.update(),
+  // A drag on the picture moves knobs; a second copy must follow it.
+  onView: p => { Object.assign(bval[benchId], p); panel?.follow(p); if (frame.pair) touch(); },
+});
 // A bench knob carries the toys' value under its own name.
-// A toy id whose card call has another name.
-const CALL_OF = { trainride: 'train' };
-const callOf = (id, toy) => { const w = BENCH[id].wires, k = CALL_OF[toy] ?? toy; return w && DEV_WIRES[w][k] ? k : null; };
 const benchCtx = id => {
-  const arg = Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]]));
-  const load = site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; if (id === 'output' && typeof site.values.curve === 'string' && site.values.curve !== 'parts') bval.output.curve = site.values.curve; if (id === 'flare' && site.values.mode) bval.flare.call = site.values.mode; benchPanel(); touch(); };
+  const card = BENCH[id], audit = auditOf(id);
+  const load = patch => { Object.assign(bval[id], patch); benchPanel(); touch(); };
   return {
-    arg, load,
-    can: (toy, t) => !!callOf(id, toy) || !!firstSite(t, toy, arg),
+    arg: Object.fromEntries(card.knobs.map(([k]) => [k, [k, 1]])),
+    load: site => load(sitePatch(card, site)),
+    can: toy => !!toyPatch(card, toy, audit),
     // A wired card takes the toy's call; another card takes its values.
     // Either way the Tune tab opens on the result.
-    pick: (toy, t) => {
-      const k = callOf(id, toy);
-      if (k) bval[id].call = k;
-      else { if (BENCH[id].wires) bval[id].call = 'roots'; load(firstSite(t, toy, arg)); }
+    pick: toy => {
+      Object.assign(bval[id], card.wires && { call: 'roots' }, toyPatch(card, toy, audit));
       setMode('bench', 'tune');
-      touch();
     },
+    // The toy's own numbers in FX_PRESETS; an empty one runs the module's defaults.
+    preset: toy => [card.dev ?? []].flat().filter(m => FX_PRESETS[toy]?.[m]).map(m => {
+      const p = Object.entries(FX_PRESETS[toy][m]);
+      return `<div class="v">Preset · ${p.length ? p.map(([k, x]) => `${esc(k)} ${num(x)}`).join(' · ') : 'module defaults'}</div>`;
+    }).join(''),
   };
 };
-// Compare: a toy's values on the left of the split, the knobs on the right.
-// One toy per module; null is off.
-const cmpOf = {};
-const cmpNow = () => { const m = BENCH[benchId]; return m && (!m.gpu && !m.own || m.film) ? cmpOf[benchId] ?? null : null; };
-// The right side's name: the card's toy call, or the knobs.
-function rightName() {
-  const m = BENCH[benchId], c = bval[benchId].call, pc = m.compare?.find(x => x[0] === cmpNow());
-  if (pc?.[3]) return pc[3];
-  return m.wires && c && c !== 'roots' ? m.calls.find(x => x[0] === c)?.[1] ?? 'Knobs' : 'Knobs';
-}
-// A copy of the card's values, set to one toy, as a row click would set them.
-function valuesFor(id, toy) {
-  const m = BENCH[id], v = structuredClone(bval[id]), pc = m.compare?.find(c => c[0] === toy);
-  if (pc) return Object.assign(v, pc[2]);
-  const k = callOf(id, toy);
-  if (k) v.call = k;
-  else {
-    if (m.wires) v.call = 'roots';
-    const site = firstSite(TOYS[m.file], toy, Object.fromEntries(m.knobs.map(([x]) => [x, [x, 1]])));
-    if (site) {
-      for (const [x] of m.knobs) if (typeof site.values[x] === 'number') v[x] = site.values[x];
-      if (id === 'flare' && site.values.mode) v.call = site.values.mode;
-    }
+// Toys that call the output parts in their own order share one count.
+function curveUse() {
+  const count = {};
+  for (const x of TOYS['output.js']?.sites ?? []) {
+    const own = x.values.curve === 'parts';
+    (count[own ? 'own order' : x.values.curve] ||= []).push(own ? `${nameOf('output.js', x.id)}: ${x.values.parts.join(', ')}` : nameOf('output.js', x.id));
   }
-  const wc = m.post && m.wires ? DEV_WIRES[m.wires][v.call] : null;
-  if (wc) Object.assign(v, wc.fixed, wc.drive(v.sem[v.call], 0, {}));
-  return v;
+  const r = document.createElement('div');
+  r.className = 'run';
+  r.innerHTML = Object.entries(count).map(([c, ids]) => `${esc(c)}: <b title="${esc(ids.join('\n'))}">${ids.length}</b>`).join(' · ');
+  return [r];
 }
 function drawBench() {
   dirty = false;
   // Plain modules have no picture.
-  fireShow();
-  jetShow();
-  postShow();
-  waterShow();
-  fogShow();
-  crtShow();
-  rushShow();
-  photonShow();
-  opalShow();
-  finishShow();
-  oceanShow();
-  filmShow();
-  filmGlShow();
-  probeShow();
-  lightShow();
-  bokehShow();
-  if (benchId === 'plain' || BENCH[benchId]?.gpu || BENCH[benchId]?.own) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
-  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  // A wired post card sets its roots here; Glass rain drives its own, with time.
-  const pm = BENCH[benchId];
-  if (pm?.post && pm.wires) { const v = bval[benchId], wc = DEV_WIRES[pm.wires][v.call]; if (wc) Object.assign(v, wc.fixed, wc.drive(v.sem[v.call], 0, {})); }
-  const cmp = cmpNow();
-  if (cmp) {
-    const vA = valuesFor(benchId, cmp);
-    const postA = pm.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...vA, ...postOn } : postNow();
-    B.draw(benchId, vA, w, h, pfT, postA, src);
-  }
-  B.draw(benchId, bval[benchId], w, h, pfT, postNow(), src, cmp ? Math.round(split * w) : 0);
-  // Driven roots move with the toy's call: the knobs show the values the shader got.
-  if (BENCH[benchId].wires) for (const inp of document.querySelectorAll('#benchCard input[disabled][data-k]')) {
-    const x = bval[benchId][inp.dataset.k];
-    inp.value = x; inp.nextElementSibling.textContent = (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(+inp.step)))));
-  }
+  if (benchId === 'plain') { frame.hide(); shared.blank(); return; }
+  const card = BENCH[benchId], cmp = cmpNow(), side = k => sideValues(card, k, bval[benchId], auditOf(benchId));
+  frame.show(benchId, card, { right: side(cmp.right), left: cmp.left ? side(cmp.left) : null, split });
+  panel?.update();
 }
 // Plain modules: each export, how many toys import it, and who skips a common one.
 function plainCard() {
@@ -1398,682 +1271,18 @@ function benchList() {
 }
 function benchPanel() {
   bar();
-  if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchBokeh', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean', 'benchCrt', 'benchRush']) $(id).hidden = true;
-    for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
-    $('benchCard').replaceChildren(benchList());
-    return;
-  }
-  if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchBokeh', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean', 'benchCrt', 'benchRush']) $(id).hidden = true;
-    for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
-    $('benchCard').replaceChildren(plainCard());
-    return;
-  }
-  const m = BENCH[benchId], ctx = benchCtx(benchId);
-  const card = document.createElement('section');
-  card.className = 'card';
-  card.innerHTML = `<div class="head"><span>${m.name}</span><small>shared/${m.file}</small></div>`;
-  // Compare: pick a toy for the left of the split.
-  const cmpToys = (TOYS[m.file]?.users ?? []).filter(u => ctx.can(u.id, TOYS[m.file]));
-  const cmpOwn = m.compare ?? [];
-  if ((!m.gpu && !m.own || m.film) && (cmpToys.length || cmpOwn.length)) {
-    const row = document.createElement('label');
-    row.className = 'row wide';
-    const cur = cmpOf[benchId] ?? '';
-    row.innerHTML = `<span${m.tips?.compare ? ` title="${esc(m.tips.compare)}"` : ''}>Compare</span><select><option value="">Off</option>${cmpOwn.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}${cmpToys.map(u => `<option value="${u.id}"${u.id === cur ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`;
-    row.querySelector('select').addEventListener('change', e => { cmpOf[benchId] = e.target.value || null; tags(); touch(); });
-    card.append(row);
-  }
-  // The post cards: which parts run, and the output curve.
-  if (m.post) {
-    const on = document.createElement('div');
-    on.className = 'seg'; on.style.margin = '2px 0 8px -9px';
-    on.replaceChildren(...['glow', 'grade', 'output'].map(k => {
-      const b = document.createElement('button');
-      b.textContent = BENCH[k].name; b.setAttribute('aria-pressed', String(postOn[k]));
-      b.addEventListener('click', () => { postOn[k] = !postOn[k]; benchPanel(); touch(); });
-      return b;
-    }));
-    card.append(on);
-  }
-  // A module with two calls: the call picks which knobs show.
-  // Many calls: one toy picker.
-  if (m.calls?.length > 4) {
-    const row = document.createElement('label');
-    row.className = 'row wide';
-    const tip = k => (m.callTips?.[k] ? ` title="${esc(m.callTips[k])}"` : '');
-    row.innerHTML = `<span${m.tips?.call ? ` title="${esc(m.tips.call)}"` : ''}>${m.callLabel ?? 'Toy'}</span><select${tip(bval[benchId].call)}>${m.calls.map(([k, l]) => `<option value="${k}"${k === bval[benchId].call ? ' selected' : ''}${tip(k)}>${esc(l)}</option>`).join('')}</select>`;
-    row.querySelector('select').addEventListener('change', e => pickCall(e.target.value));
-    card.append(row);
-  } else if (m.calls) {
-    const seg = document.createElement('div');
-    seg.className = 'seg'; seg.style.margin = '2px 0 8px -9px';
-    seg.replaceChildren(...m.calls.map(([k, l]) => {
-      const b = document.createElement('button');
-      b.textContent = l; b.setAttribute('aria-pressed', String(bval[benchId].call === k));
-      if (m.callTips?.[k]) b.title = m.callTips[k];
-      b.addEventListener('click', () => pickCall(k));
-      return b;
-    }));
-    card.append(seg);
-  }
-  // A second picker: the band, which loads its rows.
-  if (m.bands) {
-    const row = document.createElement('label');
-    row.className = 'row wide';
-    row.innerHTML = `<span>Filter</span><select>${m.bands.map(([k, l]) => `<option value="${k}"${k === bval[benchId].filter ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-    row.querySelector('select').addEventListener('change', e => { bval[benchId].filter = e.target.value; Object.assign(bval[benchId], m.bandPresets?.[e.target.value]); benchPanel(); touch(); });
-    card.append(row);
-  }
-  if (m.curve) {
-    const row = document.createElement('label');
-    row.className = 'row wide';
-    row.innerHTML = `<span>Curve</span><select>${CURVES.map(([k, l]) => `<option value="${k}"${k === bval.output.curve ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
-    row.querySelector('select').addEventListener('change', e => { bval.output.curve = e.target.value; touch(); });
-    card.append(row);
-    // Toys that call the parts in their own order share one count.
-    const count = {};
-    for (const x of TOYS['output.js']?.sites ?? []) {
-      const own = x.values.curve === 'parts';
-      (count[own ? 'own order' : x.values.curve] ||= []).push(own ? `${nameOf('output.js', x.id)}: ${x.values.parts.join(', ')}` : nameOf('output.js', x.id));
-    }
-    const r = document.createElement('div');
-    r.className = 'run';
-    r.innerHTML = Object.entries(count).map(([c, ids]) => `${esc(c)}: <b title="${esc(ids.join('\n'))}">${ids.length}</b>`).join(' · ');
-    card.append(r);
-  }
-  // A wired module: the toy's semantic rows first, each with its formulas; the roots follow.
-  const wc = m.wires ? DEV_WIRES[m.wires][bval[benchId].call] : null;
-  const by = {};
-  if (wc) {
-    const h = document.createElement('h3'); h.className = 'wires'; h.textContent = `${wc.name} controls`; card.append(h);
-    const sv = bval[benchId].sem[bval[benchId].call];
-    for (const [k, label, lo, hi, step] of wc.rows) {
-      const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
-      row.className = 'row'; nm.textContent = label;
-      Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: sv[k] });
-      const fmt = x => (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step)))));
-      out.textContent = fmt(sv[k]);
-      inp.addEventListener('input', () => { sv[k] = +inp.value; out.textContent = fmt(inp.value); touch(); });
-      row.append(nm, inp, out);
-      // The note names the roots this row moves; a root of its own name needs none.
-      const ws = wc.wires.filter(w => w[1] === k), names = ws.map(w => m.knobs.find(x => x[0] === w[0])?.[1] ?? w[0]).filter(n => n !== label);
-      card.append(row);
-      if (names.length) { const info = document.createElement('p'); info.className = 'note wire'; info.textContent = `\u2192 ${names.join(', ')}`; card.append(info); }
-      // The maths stays one click away.
-      const maths = ws.map(w => w[2]).filter(Boolean);
-      if (maths.length) {
-        const d = document.createElement('details'), s = document.createElement('summary'), t = document.createElement('div');
-        d.className = 'maths'; s.textContent = 'Maths'; t.textContent = maths.join('\n');
-        d.append(s, t); card.append(d);
-      }
-      for (const w of wc.wires) if (w[1] === k) (by[w[0]] ??= []).push(label);
-    }
-    const r = document.createElement('h3'); r.className = 'wires'; r.textContent = 'Module settings'; card.append(r);
-  }
-  for (const [k, label, lo, hi, step, , , only] of m.knobs) {
-    if (only && only !== bval[benchId].call) continue;
-    const hid = m.hide?.(k, bval[benchId]);
-    if (hid && !m.rehide) continue;
-    // A group heading stands over its first knob.
-    const gh = m.groups?.find(g => [g[1]].flat().includes(k));
-    if (gh) { const h = document.createElement('h3'); h.className = 'wires'; h.textContent = gh[0]; h.dataset.hk = k; h.hidden = !!hid; if (m.groupTips?.[gh[0]]) h.title = m.groupTips[gh[0]]; card.append(h); }
-    const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
-    row.className = 'row';
-    row.dataset.k = k;
-    row.hidden = !!hid;
-    nm.textContent = label;
-    Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: bval[benchId][k] });
-    // A card's checks show as a box: 1 is on, 0 is off.
-    const isCheck = !!m.checks?.includes(k);
-    if (isCheck) { inp.type = 'checkbox'; inp.checked = !!bval[benchId][k]; row.classList.add('check'); }
-    inp.dataset.k = k;
-    if (m.tips?.[k]) nm.title = inp.title = m.tips[k];
-    // A value shows as many places as its step; a card's units show it in its own terms: [scale, suffix, places].
-    const un = m.units?.[k];
-    const nm0 = m.names?.[k];
-    const fmt = nm0 ? x => nm0[Math.round(+x)] ?? String(x) : un ? x => (+x * un[0]).toFixed(un[2]) + un[1] : x => (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step)))));
-    out.textContent = fmt(bval[benchId][k]);
-    // A root a toy drives or fixes follows the toy, so its knob is read-only.
-    const lock = wc && (by[k] ? `\u2190 ${by[k].join(', ')}` : k in wc.fixed ? 'Fixed' : '');
-    const free = wc?.free?.[k] ?? '';
-    if (lock) { inp.disabled = true; row.dataset.lock = lock; nm.title = lock; }
-    inp.addEventListener('input', () => { bval[benchId][k] = isCheck ? +inp.checked : +inp.value; out.textContent = fmt(bval[benchId][k]); if (m.loads?.[k]) { Object.assign(bval[benchId], m.loads[k][Math.round(+inp.value)] ?? {}); benchPanel(); } else if (m.rehide?.includes(k)) { for (const r of card.querySelectorAll('label.row[data-k]')) r.hidden = !!m.hide(r.dataset.k, bval[benchId]); for (const h of card.querySelectorAll('h3[data-hk]')) h.hidden = !!m.hide(h.dataset.hk, bval[benchId]); } if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (benchId === 'jet') JB?.set(bval.jet); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
-    row.append(nm, inp, out);
-    // A wired card has its toy picker instead of pips.
-    const extra = m.wires ? [] : ticksFor(m.file, k, lo, hi, ctx);
-    // The hour knob also marks the module's own presets.
-    if (k === 'hour') {
-      const box = extra[0]?.classList.contains('ticks') ? extra[0] : Object.assign(document.createElement('div'), { className: 'ticks' });
-      if (!extra.includes(box)) extra.unshift(box);
-      for (const [n, h] of Object.entries(HOURS)) { const i = document.createElement('i'); i.className = 'preset'; i.style.left = `${(h - lo) / (hi - lo) * 100}%`; i.title = `HOURS.${n} = ${h}`; box.append(i); }
-    }
-    if (benchId === 'precip' && k in PF_SNOW) {
-      const box = extra[0]?.classList.contains('ticks') ? extra[0] : Object.assign(document.createElement('div'), { className: 'ticks' });
-      if (!extra.includes(box)) extra.unshift(box);
-      for (const [n, pr] of Object.entries(PF)) { const i = document.createElement('i'); i.className = 'preset'; i.style.left = `${Math.min(1, Math.max(0, (pr[k] - lo) / (hi - lo))) * 100}%`; i.title = `${n}.${k} = ${+pr[k].toFixed(4)}`; box.append(i); }
-    }
-    card.append(row, ...extra);
-    if (lock || free) { const n = document.createElement('p'); n.className = 'note lock'; n.textContent = lock || 'Free'; card.append(n); }
-  }
-  $('benchCard').replaceChildren(card);
-  $('benchDay').hidden = benchId !== 'daytime';
-  $('benchCloud').hidden = benchId !== 'clouds';
-  $('benchPf').hidden = benchId !== 'precip';
-  $('benchFire').hidden = benchId !== 'fire';
-  $('benchJet').hidden = benchId !== 'jet';
-  for (const r of document.querySelectorAll('[data-jet]')) r.hidden = benchId !== 'jet';
-  if (benchId === 'jet') jetChips();
-  $('benchFilm').hidden = benchId !== 'film';
-  $('benchFilmGl').hidden = benchId !== 'filmgl';
-  for (const r of document.querySelectorAll('[data-film]')) r.hidden = benchId !== 'film';
-  $('benchProbe').hidden = benchId !== 'probe';
-  $('benchLight').hidden = benchId !== 'gi' && benchId !== 'ssr';
-  $('benchBokeh').hidden = benchId !== 'bokeh';
-  $('benchWater').hidden = benchId !== 'water';
-  $('benchFog').hidden = benchId !== 'fog';
-  $('benchCrt').hidden = benchId !== 'crt';
-  $('benchRush').hidden = benchId !== 'rushfog';
-  $('benchFinish').hidden = benchId !== 'finish';
-  $('benchOcean').hidden = benchId !== 'ocean';
-  $('benchGlass').hidden = benchId !== 'glass';
-  $('benchGobo').hidden = benchId !== 'gobo';
-  if (benchId === 'clouds') cloudPanel();
-  if (benchId === 'daytime') {
-    $('presets').replaceChildren(...[...Object.keys(HOURS), 'now'].map(n => {
-      const b = document.createElement('button');
-      b.textContent = n === 'now' ? 'Now' : n;
-      b.title = n === 'now' ? 'The device clock: localHour()' : `HOURS.${n} = ${HOURS[n]}`;
-      b.addEventListener('click', () => ease(n === 'now' ? localHour() : HOURS[n]));
-      return b;
-    }));
-    readout();
-  }
-}
-// dayClock() eases the hour; the loop runs only while the hour moves.
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let clock = dayClock({ hour: bval.daytime.hour, tau: bval.daytime.tau }), clockTau = bval.daytime.tau, easing = false, last = 0;
-function ease(to) {
-  if (clockTau !== bval.daytime.tau) { clock = dayClock({ hour: bval.daytime.hour, tau: bval.daytime.tau }); clockTau = bval.daytime.tau; }
-  if (!easing) { clock.to(bval.daytime.hour); clock.snap(); }
-  clock.to(to);
-  if (reducedMotion.matches) clock.snap();
-  if (!easing) { easing = true; last = performance.now(); requestAnimationFrame(tick); }
-}
-function tick(now) {
-  const moving = clock.step(Math.min(0.1, (now - last) / 1000)) && mode === 'bench' && !document.hidden;
-  last = now;
-  bval.daytime.hour = clock.hour;
-  const inp = document.querySelector('#benchCard [data-k="hour"]');
-  if (inp) { inp.value = bval.daytime.hour; inp.nextElementSibling.textContent = bval.daytime.hour.toFixed(2); }
-  readout(); touch();
-  if (moving) requestAnimationFrame(tick); else easing = false;
-}
-// Play runs the drops or the runs; the loop stops on Pause, another module or mode, or a hidden page.
-let pfT = 0, pfPlaying = false, pfLast = 0;
-function pfTick(now) {
-  if (!pfPlaying || mode !== 'bench' || !BENCH[benchId]?.anim || document.hidden) { pfPlaying = false; pfButton(); return; }
-  pfT += Math.min(0.05, (now - pfLast) / 1000);
-  pfLast = now;
-  drawBench();
-  requestAnimationFrame(pfTick);
-}
-function pfButton() { for (const b of [$('pfPlay'), $('glassPlay'), $('goboPlay')]) { b.textContent = pfPlaying ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(pfPlaying)); } }
-$('goboGust').addEventListener('click', () => { B.gust(); if (!pfPlaying) $('goboPlay').click(); });
-for (const b of [$('pfPlay'), $('glassPlay'), $('goboPlay')]) b.addEventListener('click', () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } });
-// Fire loads on first open; its loop runs only on Play, while Fire is open.
-/** @type {Awaited<ReturnType<typeof fireBench>> | undefined} */
-let F, fireLoad = null, fireSize = '';
-function fireShow() {
-  const on = mode === 'bench' && benchId === 'fire';
-  if (on && !fireLoad) {
-    $('fireNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
-    fireLoad = fireBench(cv).then(f => {
-      F = f;
-      $('fireNote').textContent = f ? '' : 'Fire needs WebGPU. This browser has none.';
-      if (!f) return;
-      f.set(bval.fire);
-      fireSize = '';
-      if (reducedMotion.matches) { fireShow(); f.warm(240); } else { f.play(true); fireButton(); fireShow(); }
-    }).catch(e => { $('fireNote').textContent = 'Fire did not load: ' + e.message; });
-  }
-  if (!F) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== fireSize) { fireSize = s; F.size(view.clientWidth, view.clientHeight); }
-  // A toy's Load changes bval, so each draw passes the values on.
-  if (on) F.set(bval.fire);
-  F.show(on);
-}
-// Jet exhaust loads on first open; its loop runs only on Play, while it is open.
-/** @type {Awaited<ReturnType<typeof jetBench>> | undefined} */
-let JB, jetLoad = null, jetSize = '';
-function jetShow() {
-  const on = mode === 'bench' && benchId === 'jet';
-  if (on && !jetLoad) {
-    $('jetNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
-    jetLoad = jetBench(cv).then(f => {
-      JB = f;
-      $('jetNote').textContent = f ? '' : 'Jet exhaust needs WebGPU. This browser has none.';
-      if (!f) return;
-      f.set(bval.jet);
-      jetSize = '';
-      if (reducedMotion.matches) { jetShow(); f.warm(240); } else { f.play(true); jetButton(); jetShow(); }
-    }).catch(e => { $('jetNote').textContent = 'Jet exhaust did not load: ' + e.message; });
-  }
-  if (!JB) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== jetSize) { jetSize = s; JB.size(view.clientWidth, view.clientHeight); }
-  if (on) JB.set(bval.jet);
-  JB.show(on);
-}
-function jetButton() { $('jetPlay').textContent = JB?.playing ? 'Pause' : 'Play'; $('jetPlay').setAttribute('aria-pressed', String(!!JB?.playing)); }
-$('jetPlay').addEventListener('click', () => { if (!JB) return; JB.play(!JB.playing); jetButton(); });
-$('jetClear').addEventListener('click', () => JB?.clear());
-// The rows' buttons: Grid picks one; Extra switches.
-function jetChip(label, on, act, tip) {
-  const b = document.createElement('button');
-  b.textContent = label;
-  if (tip) b.title = tip;
-  b.setAttribute('aria-pressed', String(on));
-  b.addEventListener('click', () => { act(); benchPanel(); touch(); });
-  return b;
-}
-function jetChips() {
-  const v = bval.jet;
-  $('jetRes').replaceChildren(...[['low', 'Low', '15 cm cells.'], ['med', 'Medium', '10 cm cells.'], ['high', 'High', '7.5 cm cells: the approved look.']]
-    .map(([k, l, t]) => jetChip(l, v.res === k, () => { v.res = k; }, t)));
-  $('jetSw').replaceChildren(
-    jetChip('Soot', v.soot, () => { v.soot = !v.soot; }, 'The smoke the flame leaves, and the flame\'s glow with it: off leaves only a faint flame.'),
-    jetChip('Show heat', v.showHeat, () => { v.showHeat = !v.showHeat; }, 'Paints the heat that bends the light in red, over a dimmed picture.'),
-  );
-}
-// Three post loads on first open; it draws on change only.
-/** @type {Awaited<ReturnType<typeof postBench>> | undefined} */
-let P, postLoad = null, postSize = '';
-function postShow() {
-  const on = mode === 'bench' && benchId === 'post3';
-  if (on && !postLoad) postLoad = postBench(cv).then(p => { P = p; postSize = ''; postShow(); }).catch(e => console.error('Three post did not load:', e));
-  if (!P) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== postSize) { postSize = s; P.size(view.clientWidth, view.clientHeight); }
-  if (on) P.set(bval.post3);
-  P.show(on);
-}
-// Ocean loads on first open; it draws on change, and plays only while the card is open.
-/** @type {ReturnType<typeof oceanBench> | null} */
-let OB = null, oceanSize = '', oceanPlaying = false;
-$('oceanVer').textContent = `Sea v${SEA_VERSION}`;
-// Local only: old seas built by tools/seasnap.mjs, one link each.
-fetch('/_seas/index.json').then(r => r.ok ? r.json() : []).then(list => {
-  for (const n of list) $('oceanVer').insertAdjacentHTML('beforeend', ` <a href="/_seas/v${n}/fxlab/?m=ocean" title="Open the sea as it was at v${n}.">v${n}</a>`);
-}).catch(() => {});
-function oceanShow() {
-  const on = mode === 'bench' && benchId === 'ocean';
-  // The picture's own drag and wheel turn the view: the knobs follow.
-  if (on && !OB) OB = oceanBench(cv, { onView: v => {
-    Object.assign(bval.ocean, v);
-    for (const [k, x] of Object.entries(v)) {
-      const i = document.querySelector(`#benchCard input[data-k="${k}"]`);
-      if (i) { i.value = x; const o = i.closest('label')?.querySelector('output'); if (o) o.textContent = String(x); }
-    }
-  } });
-  if (!OB) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== oceanSize) { oceanSize = s; OB.size(view.clientWidth, view.clientHeight); }
-  if (on) OB.set(bval.ocean);
-  OB.show(on);
-  if (on) OB.play(oceanPlaying);
-  $('oceanPlay').textContent = oceanPlaying ? 'Pause' : 'Play';
-  $('oceanPlay').setAttribute('aria-pressed', String(oceanPlaying));
-}
-$('oceanPlay').addEventListener('click', () => { oceanPlaying = !oceanPlaying; if (OB) OB.play(oceanPlaying); oceanShow(); });
-
-// Water loads on first open; it draws on change, and plays only while the card is open.
-/** @type {ReturnType<typeof waterBench> | null} */
-let WB = null, waterSize = '', waterPlaying = false;
-function waterShow() {
-  const on = mode === 'bench' && benchId === 'water';
-  if (on && !WB) WB = waterBench(cv);
-  if (!WB) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== waterSize) { waterSize = s; WB.size(view.clientWidth, view.clientHeight); }
-  if (on) WB.set(bval.water);
-  WB.show(on);
-  if (on) WB.play(waterPlaying);
-  $('waterPlay').textContent = waterPlaying ? 'Pause' : 'Play';
-  $('waterPlay').setAttribute('aria-pressed', String(waterPlaying));
-}
-$('waterPlay').addEventListener('click', () => { waterPlaying = !waterPlaying; if (WB) WB.play(waterPlaying); waterShow(); });
-
-// Fog volume loads on first open; it draws on change, and drifts only while the card is open.
-/** @type {ReturnType<typeof fogBench> | null} */
-let FV = null, fogSize = '', fogPlaying = false;
-function fogShow() {
-  const on = mode === 'bench' && benchId === 'fog';
-  if (on && !FV) FV = fogBench(cv);
-  if (!FV) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== fogSize) { fogSize = s; FV.size(view.clientWidth, view.clientHeight); }
-  if (on) FV.set(bval.fog);
-  FV.show(on);
-  if (on) FV.play(fogPlaying);
-  $('fogPlay').textContent = fogPlaying ? 'Pause' : 'Play';
-  $('fogPlay').setAttribute('aria-pressed', String(fogPlaying));
-}
-$('fogPlay').addEventListener('click', () => { fogPlaying = !fogPlaying; if (FV) FV.play(fogPlaying); fogShow(); });
-
-// CRT screen loads on first open; it draws on change, and sweeps only while the card is open.
-/** @type {ReturnType<typeof crtBench> | null} */
-let CB = null, crtSize = '', crtPlaying = false;
-function crtShow() {
-  const on = mode === 'bench' && benchId === 'crt';
-  if (on && !CB) CB = crtBench(cv);
-  if (!CB) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== crtSize) { crtSize = s; CB.size(view.clientWidth, view.clientHeight); }
-  if (on) CB.set(bval.crt);
-  CB.show(on);
-  if (on) CB.play(crtPlaying);
-  $('crtPlay').textContent = crtPlaying ? 'Pause' : 'Play';
-  $('crtPlay').setAttribute('aria-pressed', String(crtPlaying));
-}
-$('crtPlay').addEventListener('click', () => { crtPlaying = !crtPlaying; if (CB) CB.play(crtPlaying); crtShow(); });
-
-// Rushing fog loads on first open; it draws on change, and streams only while the card is open.
-/** @type {ReturnType<typeof rushBench> | null} */
-let RB = null, rushSize = '', rushPlaying = false;
-function rushShow() {
-  const on = mode === 'bench' && benchId === 'rushfog';
-  if (on && !RB) RB = rushBench(cv);
-  if (!RB) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== rushSize) { rushSize = s; RB.size(view.clientWidth, view.clientHeight); }
-  if (on) RB.set(bval.rushfog);
-  RB.show(on);
-  if (on) RB.play(rushPlaying);
-  $('rushPlay').textContent = rushPlaying ? 'Pause' : 'Play';
-  $('rushPlay').setAttribute('aria-pressed', String(rushPlaying));
-}
-$('rushPlay').addEventListener('click', () => { rushPlaying = !rushPlaying; if (RB) RB.play(rushPlaying); rushShow(); });
-$('rushGust').addEventListener('click', () => RB?.gust());
-
-// Photon2D loads on first open; it builds on change and rests once settled.
-/** @type {ReturnType<typeof photonBench> | null} */
-let PH2 = null;
-function photonShow() {
-  const on = mode === 'bench' && benchId === 'photon2d';
-  if (on && !PH2) PH2 = photonBench(cv);
-  if (!PH2) return;
-  if (on) PH2.set(bval.photon2d);
-  PH2.show(on);
-}
-
-// Opal loads on first open; it draws on change only, and a drag on the picture tilts the stone.
-/** @type {ReturnType<typeof opalBench> | null} */
-let OP = null, opalSize = '';
-function opalShow() {
-  const on = mode === 'bench' && benchId === 'opal';
-  if (on && !OP) OP = opalBench(cv);
-  if (!OP) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== opalSize) { opalSize = s; OP.size(view.clientWidth, view.clientHeight); }
-  if (on) OP.set(bval.opal);
-  OP.show(on);
-}
-
-// Film finish loads on first open; it draws on change, and Play runs only the grain.
-/** @type {Awaited<ReturnType<typeof finishBench>> | undefined} */
-let FN, finishLoad = null, finishSize = '', finishPlaying = false;
-function finishShow() {
-  const on = mode === 'bench' && benchId === 'finish';
-  if (on && !finishLoad) {
-    $('finishNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
-    finishLoad = finishBench(cv).then(f => {
-      FN = f;
-      $('finishNote').textContent = f ? '' : 'Film finish needs WebGPU. This browser has none.';
-      if (!f) return;
-      finishSize = '';
-      finishShow();
-    }).catch(e => { $('finishNote').textContent = 'Film finish did not load: ' + e.message; });
-  }
-  $('finishPlay').textContent = finishPlaying ? 'Pause' : 'Play';
-  $('finishPlay').setAttribute('aria-pressed', String(finishPlaying));
-  if (!FN) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== finishSize) { finishSize = s; FN.size(view.clientWidth, view.clientHeight); }
-  if (on) FN.set(bval.finish);
-  FN.show(on);
-  if (on) FN.play(finishPlaying);
-}
-$('finishPlay').addEventListener('click', () => { finishPlaying = !finishPlaying; if (FN) FN.play(finishPlaying); finishShow(); });
-
-// Film loads on first open; its loop runs only on Play, while Film is open.
-/** @type {Awaited<ReturnType<typeof filmBench>> | undefined} */
-let FB, filmLoad = null, filmSize = '', filmDrawn = null;
-function filmRead() {
-  const v = bval.film, n = (x, d) => `<b>${x.toFixed(d)}</b>`;
-  // The shutter as a film camera has it: the angle, and the time it stays open.
-  const open = v.shutter > 0 ? `1/${n(v.fps / v.shutter, 0)} s` : `${n(0, 0)} s`, stops = Math.log2(exposure(v));
-  const tip = (t, title) => `<span title="${title}">${t}</span>`;
-  $('filmRead').innerHTML = [
-    tip(`frame ${n(1000 / v.fps, 1)} ms`, 'How long each frame lasts'),
-    tip(`trail ${n(filmTrail(v.blend), 0)} frames`, 'Frames until the blend\'s trail fades under 5 %'),
-    tip(`shutter ${n(v.shutter * 360, 0)}°`, 'The shutter angle'),
-    tip(`open ${open}`, 'How long the shutter stays open: angle ÷ 360 ÷ frame rate'),
-    tip(`view ${n(viewOf(v), 0)}°`, 'What the lens takes in, side to side'),
-    tip(`lens ${n(fullFrame(v.format, v.focal), 0)} mm`, 'The lens on full frame that sees the same'),
-    ...(v.expose ? [tip(`${n(stops, 1)} stops`, 'Light against a 180° shutter')] : []),
-    ...(filmDrawn == null ? [] : [tip(`drawn ${n(filmDrawn, 1)} fps`, 'Film frames drawn each second, measured')]),
-  ].join('');
-  const on = (b, yes) => b.setAttribute('aria-pressed', String(yes));
-  for (const b of $('filmFps').children) on(b, +b.dataset.v === v.fps);
-  for (const b of $('filmAngle').children) on(b, Math.abs(+b.dataset.v - v.shutter * 360) < 0.5);
-  for (const b of $('filmSw').children) on(b, !!v[b.dataset.k]);
-  for (const b of $('filmMedium').children) on(b, b.dataset.v === v.medium);
-  filmFormats();
-}
-// The view side to side, as three's camera works it out: the gate's long side takes filmGauge.
-function viewOf(v) {
-  const a = view.clientWidth / Math.max(1, view.clientHeight), g = formatOf(v.format)[2];
-  const vv = 2 * Math.atan(g / Math.max(a, 1) / 2 / v.focal);
-  return 2 * Math.atan(Math.tan(vv / 2) * a) * 180 / Math.PI;
-}
-// Medium: the lens stays; the gate or sensor, and its rows, change.
-$('filmMedium').replaceChildren(...[
-  ['analog', 'Analog', 'Film: grain, halation, gate weave and flicker; a rotary shutter takes the whole frame at once.'],
-  ['digital', 'Digital', 'A sensor: noise in the shadows, and a rolling shutter that reads the rows top to bottom.'],
-].map(([k, l, t]) => filmChip(l, { v: k }, () => {
-  if (bval.film.medium === k) return;
-  const f = k === 'digital' ? 'ff' : 's35';
-  Object.assign(bval.film, { medium: k, kind: KINDS[k][0][0], format: f, focal: lensFor(f) });
-}, t)));
-// Format: the medium's gates or sensors; each picks a lens with the same view.
-const FORMAT_TIP = { s8: 'Home movies: a tiny gate, big grain', 16: 'Documentary and TV film', s35: 'Cinema', phone: 'A small sensor: more noise', apsc: 'Most system cameras', ff: 'The 35 mm still frame: least noise' };
-function filmFormats() {
-  const v = bval.film, md = v.medium === 'digital' ? 'digital' : 'analog', list = FORMATS[md];
-  // Stock on film, Sensor on digital: the kinds of each.
-  if ($('filmKind').dataset.m !== v.medium) {
-    $('filmKind').dataset.m = v.medium;
-    $('filmKindLab').textContent = md === 'digital' ? 'Sensor' : 'Stock';
-    $('filmKindLab').title = md === 'digital' ? 'The type of sensor: how it reads the light out.' : 'The film stock: its colour, contrast, grain and halation.';
-    $('filmKind').replaceChildren(...KINDS[md].map(([id, name, , t]) => filmChip(name, { v: id }, () => { bval.film.kind = id; }, t)));
-  }
-  for (const b of $('filmKind').children) b.setAttribute('aria-pressed', String(b.dataset.v === v.kind));
-  if ($('filmFormat').dataset.m !== v.medium) {
-    $('filmFormat').dataset.m = v.medium;
-    $('filmFormat').replaceChildren(...list.map(([id, name, mm]) => filmChip(name, { v: id }, () => { Object.assign(bval.film, { format: id, focal: lensFor(id) }); }, `${FORMAT_TIP[id]}. ${mm} mm wide.`)));
-  }
-  for (const b of $('filmFormat').children) b.setAttribute('aria-pressed', String(b.dataset.v === v.format));
-}
-// Frame rates: hand-cranked Super 8, animation on twos, cinema, PAL, video, the screen.
-const FPS_TIP = { 8: 'Hand-cranked Super 8', 12: 'Animation on twos', 24: 'Cinema', 25: 'PAL television', 30: 'Video', 60: 'Smooth video and games' };
-$('filmFps').replaceChildren(...[8, 12, 24, 25, 30, 60].map(f => filmChip(`${f}`, { v: f }, () => { bval.film.fps = f; }, `${f} fps: ${FPS_TIP[f]}`)));
-// Shutter angles: 180 degrees is film's own.
-const ANGLE_TIP = { 45: 'Very short: crisp and staccato, as in battle scenes', 90: 'Short: sharp and a little jittery', 180: 'Film\'s standard', 270: 'Long: smooth and soft', 360: 'Open the whole frame: the most blur' };
-$('filmAngle').replaceChildren(...[45, 90, 180, 270, 360].map(a => filmChip(`${a}°`, { v: a }, () => { bval.film.shutter = a / 360; }, ANGLE_TIP[a])));
-$('filmSw').replaceChildren(...[
-  ['expose', 'Expose', 'A shorter shutter lets in less light, so the frame darkens, as on a real camera.'],
-  ['pulldown', 'Pulldown', '24 fps on a 60 Hz screen: frames hold for 2 then 3 refreshes, the judder of film on TV.'],
-  ['oblur', 'Object blur', 'three.js MotionBlur: things that move on their own blur too, not only the camera\'s move.'],
-  ['traa', 'TRAA', 'three.js temporal anti-aliasing: smooths edges over several frames.'],
-].map(([k, l, t]) => filmChip(l, { k }, () => { bval.film[k] = !bval.film[k]; }, t)));
-$('filmStep').title = 'One film frame on, while paused.';
-/** @param {string} label @param {Record<string, string | number>} data @param {() => void} act @param {string} [tip] */
-function filmChip(label, data, act, tip) {
-  const b = document.createElement('button');
-  b.textContent = label;
-  if (tip) b.title = tip;
-  b.setAttribute('aria-pressed', 'false');
-  Object.assign(b.dataset, data);
-  b.addEventListener('click', () => { act(); if (benchId === 'film') benchPanel(); filmRead(); touch(); });
-  return b;
-}
-function filmShow() {
-  const on = mode === 'bench' && benchId === 'film';
-  if (on && !filmLoad) {
-    $('filmNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
-    filmLoad = filmBench(cv, r => { filmDrawn = r.drawn; filmRead(); }).then(f => {
-      FB = f;
-      $('filmNote').textContent = f ? '' : 'Camera needs WebGPU. This browser has none.';
-      if (!f) return;
-      filmSize = '';
-      if (!reducedMotion.matches) f.play(true);
-      filmButton();
-      filmShow();
-    }).catch(e => { $('filmNote').textContent = 'Camera did not load: ' + e.message; });
-  }
-  if (on) filmRead();
-  if (!FB) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== filmSize) { filmSize = s; FB.size(view.clientWidth, view.clientHeight); }
-  // A toy's Load changes bval, so each draw passes the values on.
-  if (on) { const cmp = cmpNow(); FB.set(bval.film, cmp ? BENCH.film.compare.find(c => c[0] === cmp)?.[2] ?? null : null, split); }
-  FB.show(on);
-}
-function filmButton() { $('filmPlay').textContent = FB?.playing ? 'Pause' : 'Play'; $('filmPlay').setAttribute('aria-pressed', String(!!FB?.playing)); }
-$('filmPlay').addEventListener('click', () => { if (!FB) return; FB.play(!FB.playing); if (!FB.playing) filmDrawn = null; filmButton(); filmRead(); });
-$('filmStep').addEventListener('click', () => { if (!FB) return; if (FB.playing) { FB.play(false); filmDrawn = null; filmButton(); filmRead(); } FB.step(); });
-// Film WebGL loads on first open; it draws on change, and plays only while the card is open.
-/** @type {ReturnType<typeof filmGlBench> | null} */
-let GB = null, filmGlSize = '', filmGlPlaying = false;
-function filmGlShow() {
-  const on = mode === 'bench' && benchId === 'filmgl';
-  if (on && !GB) GB = filmGlBench(cv);
-  if (!GB) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== filmGlSize) { filmGlSize = s; GB.size(view.clientWidth, view.clientHeight); }
-  if (on) GB.set(bval.filmgl, cmpNow() === 'clean', split);
-  GB.show(on);
-  if (on) GB.play(filmGlPlaying);
-  $('filmGlPlay').textContent = filmGlPlaying ? 'Pause' : 'Play';
-  $('filmGlPlay').setAttribute('aria-pressed', String(filmGlPlaying));
-}
-$('filmGlPlay').addEventListener('click', () => { filmGlPlaying = !filmGlPlaying; if (GB) GB.play(filmGlPlaying); filmGlShow(); });
-// The Probe camera loads on first open; its loop runs only on Play, while it is open.
-/** @type {Awaited<ReturnType<typeof probeBench>> | undefined} */
-let PB, probeLoad = null, probeSize = '', probeDrawn = null;
-function probeRead() {
-  const n = (x, d) => `<b>${x.toFixed(d)}</b>`, fps = PB?.fps, lines = PB?.lines;
-  $('probeRead').innerHTML = [...(fps ? [`camera ${n(fps, 0)} fps`, `${n(lines, 0)} lines`] : []), ...(probeDrawn == null ? [] : [`drawn ${n(probeDrawn, 1)} fps`])].map(t => `<span>${t}</span>`).join('');
-}
-function probeShow() {
-  const on = mode === 'bench' && benchId === 'probe';
-  if (on && !probeLoad) {
-    $('probeNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
-    probeLoad = probeBench(cv, r => { probeDrawn = r.drawn; probeRead(); }).then(f => {
-      PB = f;
-      $('probeNote').textContent = f ? '' : 'Probe cameras need WebGPU. This browser has none.';
-      if (!f) return;
-      probeSize = '';
-      probeButton();
-      probeShow();
-    }).catch(e => { $('probeNote').textContent = 'Probe camera did not load: ' + e.message; });
-  }
-  if (!PB) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== probeSize) { probeSize = s; PB.size(view.clientWidth, view.clientHeight); }
-  if (on) { PB.set(bval.probe, cmpNow() === 'clean', split); probeRead(); }
-  PB.show(on);
-}
-// Bokeh loads on first open; it draws on change.
-/** @type {Awaited<ReturnType<typeof bokehBench>> | undefined} */
-let BB, bokehLoad = null, bokehSize = '';
-function bokehShow() {
-  const on = mode === 'bench' && benchId === 'bokeh';
-  if (on && !bokehLoad) {
-    $('bokehNote').textContent = 'Loading three.js 0.186.1…';
-    bokehLoad = bokehBench(cv).then(f => {
-      BB = f;
-      $('bokehNote').textContent = '';
-      $('bokehRead').innerHTML = `<span>${f.backend === 'webgpu' ? 'WebGPU' : 'WebGL2 backend'}</span>`;
-      bokehSize = '';
-      bokehShow();
-    }).catch(e => { $('bokehNote').textContent = 'Bokeh did not load: ' + e.message; });
-  }
-  if (!BB) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== bokehSize) { bokehSize = s; BB.size(view.clientWidth, view.clientHeight); }
-  if (on) BB.set(bval.bokeh, cmpNow() === 'clean' ? split : 0);
-  BB.show(on);
-}
-// Screen GI and Screen reflections share one canvas; it loads on first open.
-/** @type {Awaited<ReturnType<typeof lightBench>> | undefined} */
-let LB, lightLoad = null, lightSize = '', lightDrawn = null;
-function lightRead() {
-  if (!LB) return;
-  $('lightRead').innerHTML = [LB.backend === 'webgpu' ? 'WebGPU' : 'WebGL2 backend', ...(lightDrawn == null ? [] : [`drawn <b>${lightDrawn.toFixed(1)}</b> fps`])].map(t => `<span>${t}</span>`).join('');
-}
-function lightShow() {
-  const on = mode === 'bench' && (benchId === 'gi' || benchId === 'ssr');
-  if (on && !lightLoad) {
-    $('lightNote').textContent = 'Loading three.js 0.186.1…';
-    lightLoad = lightBench(cv, r => { lightDrawn = r.drawn; lightRead(); }).then(f => {
-      LB = f;
-      $('lightNote').textContent = '';
-      lightSize = '';
-      lightButton();
-      lightShow();
-    }).catch(e => { $('lightNote').textContent = 'Screen light did not load: ' + e.message; });
-  }
-  if (!LB) return;
-  const s = `${view.clientWidth}x${view.clientHeight}`;
-  if (on && s !== lightSize) { lightSize = s; LB.size(view.clientWidth, view.clientHeight); }
-  if (on) { LB.set(benchId, bval[benchId], cmpNow() === 'clean' ? split : 0); lightRead(); }
-  LB.show(on);
-}
-function lightButton() { $('lightPlay').textContent = LB?.playing ? 'Pause' : 'Play'; $('lightPlay').setAttribute('aria-pressed', String(!!LB?.playing)); }
-$('lightPlay').addEventListener('click', () => { if (!LB) return; LB.play(!LB.playing); if (!LB.playing) lightDrawn = null; lightButton(); lightRead(); });
-function probeButton() { $('probePlay').textContent = PB?.playing ? 'Pause' : 'Play'; $('probePlay').setAttribute('aria-pressed', String(!!PB?.playing)); }
-$('probePlay').addEventListener('click', () => { if (!PB) return; PB.play(!PB.playing); if (!PB.playing) probeDrawn = null; probeButton(); probeRead(); });
-function fireButton() { $('firePlay').textContent = F?.playing ? 'Pause' : 'Play'; $('firePlay').setAttribute('aria-pressed', String(!!F?.playing)); }
-$('firePlay').addEventListener('click', () => { if (!F) return; F.play(!F.playing); fireButton(); });
-$('fireClear').addEventListener('click', () => F?.clear());
-// The module's presets also mark the knobs; the Kind pick loads them.
-const PF = { PF_SNOW, PF_RAIN };
-// The Clouds readout, and the lab's phase lobes against the shipped curve.
-const hgJs = (mu, g) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * mu, 1.5);
-function cloudPanel() {
-  const v = bval.clouds, d = dayAt(v.cHour), gate = clShaftGate(d.sun[1], 1 - d.day);
-  const ship = mu => hgJs(mu, 0.72) * 0.65 + hgJs(mu, -0.2) * 0.35, lab = mu => hgJs(mu, v.gF) * (1 - v.lobe) + hgJs(mu, v.gB) * v.lobe;
-  $('cread').innerHTML = [['sun y', d.sun[1].toFixed(2)], ['gate', gate.toFixed(2)], ['k', (gate * v.gain).toFixed(2)], ['clPhase(1)', ship(1).toFixed(1)], ['lab (1)', lab(1).toFixed(1)]]
-    .map(([n, x]) => `<span>${n} <b>${x}</b></span>`).join('');
-  const c = $('plot'), x = c.getContext('2d'), W = c.width, H = c.height;
-  x.clearRect(0, 0, W, H);
-  // A log scale from 0.1 to 100 fits both lobes.
-  const y = q => H - (Math.log10(Math.max(q, 0.1)) + 1) / 3 * H;
-  x.strokeStyle = 'oklch(0.29 0.016 275)'; x.lineWidth = 1;
-  for (const q of [0.1, 1, 10, 100]) { x.beginPath(); x.moveTo(0, y(q)); x.lineTo(W, y(q)); x.stroke(); }
-  for (const [f, col] of [[ship, 'oklch(0.64 0.02 275)'], [lab, 'oklch(0.8 0.12 75)']]) {
-    x.strokeStyle = col; x.lineWidth = 3; x.beginPath();
-    for (let i = 0; i <= 180; i++) { const mu = Math.cos(i * Math.PI / 180), px = i / 180 * W; i ? x.lineTo(px, y(f(mu))) : x.moveTo(px, y(f(mu))); }
-    x.stroke();
-  }
-}
-function readout() {
-  const d = dayAt(bval.daytime.hour), f = x => x.toFixed(2), deg = x => `${(x * 180 / Math.PI).toFixed(1)}°`;
-  $('dread').innerHTML = [['day', f(d.day)], ['stars', f(d.stars)], ['lamps', f(d.lamps)], ['level', f(d.level)], ['sunUp', f(d.sunUp)], ['moonUp', f(d.moonUp)], ['elevation', deg(d.elevation)], ['light', d.light.map(f).join(' ')], ['ambient', d.ambient.map(x => x.toFixed(3)).join(' ')]]
-    .map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('');
+  panel = null;
+  closeRows();
+  if (tab !== 'tune' || benchId === 'plain') { $('benchCard').replaceChildren(tab === 'tune' ? plainCard() : benchList()); return; }
+  const card = BENCH[benchId], ctx = benchCtx(benchId);
+  panel = cardPanel({
+    id: benchId, card, v: bval[benchId], frame, view, audit: auditOf(benchId), cmp: cmpOf[benchId], parts: postOn, nameOf: modName, toyName,
+    under: (k, lo, hi) => (k === 'curve' ? curveUse() : ticksFor(card.file, k, lo, hi, ctx)),
+    extra: ROWS[benchId],
+    change: () => { tags(); touch(); },
+    rebuild: benchPanel,
+  });
+  $('benchCard').replaceChildren(...panel.els);
 }
 
 /* ---------- pointer ---------- */

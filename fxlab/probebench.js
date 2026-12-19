@@ -10,22 +10,18 @@ const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 const SPIN = 60, ORBIT = 24;
 
 /**
- * Builds the Probe camera card on a new canvas, placed after the bench canvas.
+ * Builds the Probe camera card on the frame's canvas.
  * Resolves to null when the browser has no WebGPU.
- * @param {HTMLElement} after
- * @param {(r: { drawn: number }) => void} [onRead] Called twice a second while it plays.
+ * @param {HTMLCanvasElement} canvas
+ * @param {import('./frame.js').CardCtx} ctx Its read() runs twice a second on Play.
  */
-export async function probeBench(after, onRead) {
+export async function make(canvas, ctx) {
   if (!('gpu' in navigator)) return null;
   const [THREE, TSL] = await Promise.all([import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js')]);
-  const renderer = new THREE.WebGPURenderer();
+  const renderer = new THREE.WebGPURenderer({ canvas });
   await renderer.init();
   if (!renderer.backend.isWebGPUBackend) { renderer.dispose(); return null; }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const canvas = renderer.domElement;
-  // The page's canvas rule sets display, so hidden alone does not hide it.
-  canvas.style.display = 'none';
-  after.after(canvas);
   const ok = (L, C, h) => new THREE.Color().setRGB(...oklchRgb(L, C, h), THREE.SRGBColorSpace);
   const { Fn, uniform, uv, vec3, vec4, float, mix, smoothstep, step, normalLocal, mx_noise_float, pass, renderOutput } = TSL;
   // A colour node from OKLCH.
@@ -147,14 +143,13 @@ export async function probeBench(after, onRead) {
     lastNow = now;
     draw(now, false);
     if (!since) since = now;
-    if (now - since >= 500) { onRead?.({ drawn: drawn * 1000 / (now - since) }); drawn = 0; since = now; }
+    if (now - since >= 500) { ctx.read({ drawn: drawn * 1000 / (now - since) }); drawn = 0; since = now; }
     raf = requestAnimationFrame(run);
   };
   const kick = () => { if (!raf && playing && shown && !document.hidden) raf = requestAnimationFrame(run); };
   document.addEventListener('visibilitychange', kick);
   const still = () => { if (shown && !playing) draw(performance.now(), true); };
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (w * h))));
@@ -167,10 +162,10 @@ export async function probeBench(after, onRead) {
      * Sets the camera and the band from the card's values.
      * v.call is the camera id ('off' for none); v.filter is the band id; band rows are keyed 'band.<row>'.
      * @param {Record<string, any>} v
-     * @param {boolean} vsClean The clean frame on the left of the split.
+     * @param {'off' | null} left The clean frame, left of the split.
      * @param {number} split 0 to 1.
      */
-    set(v, vsClean, split) {
+    set(v, left, split) {
       const l = v.call && v.call !== 'off' ? probeLook(v.call) : null;
       const knobs = Object.fromEntries(Object.entries(v).filter(([k, x]) => typeof x === 'number' && !k.startsWith('band.')));
       look = l ? probeUniforms(l, knobs) : null;
@@ -178,13 +173,15 @@ export async function probeBench(after, onRead) {
       const b = v.filter && v.filter !== 'off' ? probeBand(v.filter) : null;
       const bk = Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith('band.')).map(([k, x]) => [k.slice(5), x]));
       band.set(b ? bandUniforms(b, bk) : null);
-      versusClean = vsClean;
+      versusClean = left === 'off';
       at = split;
       still();
     },
-    show(on) { const was = shown; shown = on; canvas.style.display = on ? '' : 'none'; if (on && !was) { lastNow = 0; still(); } kick(); },
+    dispose() { renderer.dispose(); },
+    show(on) { const was = shown; shown = on; if (on && !was) { lastNow = 0; still(); } kick(); },
     play(on) { playing = on; lastNow = 0; since = 0; drawn = 0; kick(); },
     get playing() { return playing; },
+    splits: ['off'],
     /** The camera's own frame rate now, or null with no camera. */
     get fps() { return look ? look.fps : null; },
     get lines() { return look ? look.lines : null; },

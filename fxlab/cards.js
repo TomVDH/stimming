@@ -1,11 +1,33 @@
 // FX lab's cards: each bench module's data, apart from the code that draws it.
-// A card: its file, its knobs as key, label, low, high, step, default (and a call at index 7), its calls, groups, tips.
-// A knob made by bare() or row() is a root, a module argument from shared/devrows.js (isRoot); every other knob is the lab's scene.
-import { PF_KINDS } from '../shared/precipfield.js';
+// The page, the frame (frame.js) and the panel (panel.js) read it; no card has code of its own there.
+// name, file      what it is, and the module file in shared/.
+// family          its group in the picker (FAMILIES).
+// scene           'dockyard', the standard stage, or the name of the card's own scene.
+// load            imports the card's file; absent, the shared shader in bench.js draws it.
+// key             cards with one key share one canvas.
+// needs           what the note names when the browser cannot run the card.
+// knobs           key, label, low, high, step, default, and a call at index 7.
+// lab             the knobs that belong to the lab's scene; every other knob is the module's.
+// dev             the card's modules in DEV_ROWS and FX_PRESETS; devKeys keeps only some of its knobs.
+// wires           the module in DEV_WIRES whose toys drive the roots.
+// calls, picks    the model, and more pickers; presets and loads set knobs with a pick.
+// chips           rows of buttons over the knobs.
+// start           values at first open that no knob holds.
+// off             the effect switched off: a patch, or true when the card draws its own clean frame.
+// looks           more sides for Compare, as name and patch.
+// run, autoplay   the Run row's buttons; autoplay starts on open.
+// read            the numbers under Run.
+// chain           the cards whose values the same frame also takes.
+// dragsKnobs      a drag on the picture moves knobs.
+// marks           values to mark on a knob.
+// A knob made by bare() or row() is a root: a Dev row of shared/devrows.js (isRoot).
+import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
-import { FILM, FILM_RANGE } from '../shared/film.js';
+import { FILM, FILM_RANGE, filmTrail } from '../shared/film.js';
+import { HOURS } from '../shared/daytime.js';
+import { ANGLE_TIP, FORMATS, FORMAT_TIP, FPS_TIP, KINDS, exposure, formatOf, fullFrame, lensFor } from './filmdata.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
@@ -41,6 +63,8 @@ const STORM_ROWS = new Set(['engine', 'rogue', 'expo', 'speed', 'yaw', 'pitch', 
 // Standard is the default; Own keeps the card's first test scene, frame for frame.
 const withScene = (card, tip) => ({
   ...card,
+  scene: 'dockyard',
+  lab: ['scene', ...(card.lab ?? [])],
   names: { ...card.names, scene: ['Standard', 'Own'] },
   groups: [['Scene', 'scene'], ...(card.groups || [])],
   tips: { ...card.tips, scene: tip },
@@ -54,18 +78,98 @@ const GLASS_SIM = new Set(['simRain', 'simMist', 'simWind', 'simDir', 'simRes', 
 // Rain on glass's Rain weather: drops and spray per second at 1.
 export const GLASS_SIM_BASE = { rain: 30, mist: 260 };
 
+/** The picker's families, in order. */
+export const FAMILIES = [
+  ['film', 'Film and camera'], ['light', 'Light and lens'], ['post', 'Post'], ['sky', 'Sky and weather'],
+  ['water', 'Water'], ['fire', 'Fire and smoke'], ['glass', 'Glass'], ['matter', 'Matter'],
+];
+/** The output curves: the function in output.js, and its name. */
+export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)'], ['ouFilmAgx', 'AgX (ouFilmAgx)']];
+// Glow, Grade and Output run as one post chain.
+const CHAIN = ['glow', 'grade', 'output'];
+const HOUR_MARKS = Object.entries(HOURS).map(([n, h]) => [`HOURS.${n}`, h]);
+/** The values to mark on a knob. @param {any} card @param {string} k @returns {[string, number][]} */
+export const marksOf = (card, k) => card.marks?.[k] ?? (k === 'hour' ? HOUR_MARKS : []);
+
+/* ---------- button rows: label, tip, and the buttons as name, lit, patch, tip ---------- */
+const medium = v => (v.medium === 'digital' ? 'digital' : 'analog');
+const pick = (v, k, x, name, tip, also = {}) => [name, v[k] === x, { [k]: x, ...also }, tip];
+const flip = (v, k, name, tip) => [name, !!v[k], { [k]: !v[k] }, tip];
+// A change of medium picks its first kind, its usual format and a lens with the same view.
+const mediumPatch = (k, f) => ({ kind: KINDS[k][0][0], format: f, focal: lensFor(f) });
+const FILM_CHIPS = v => [
+  ['Medium', 'What takes the picture: film or a sensor. The lens is the same for both.', [
+    pick(v, 'medium', 'analog', 'Analog', 'Film: grain, halation, gate weave and flicker; a rotary shutter takes the whole frame at once.', mediumPatch('analog', 's35')),
+    pick(v, 'medium', 'digital', 'Digital', 'A sensor: noise in the shadows, and a rolling shutter that reads the rows top to bottom.', mediumPatch('digital', 'ff')),
+  ]],
+  medium(v) === 'digital'
+    ? ['Sensor', 'The type of sensor: how it reads the light out.', KINDS.digital.map(([id, name, , t]) => pick(v, 'kind', id, name, t))]
+    : ['Stock', 'The film stock: its colour, contrast, grain and halation.', KINDS.analog.map(([id, name, , t]) => pick(v, 'kind', id, name, t))],
+  ['Format', 'The size of the film gate or the sensor. Each picks a lens with the same view.',
+    FORMATS[medium(v)].map(([id, name, mm]) => pick(v, 'format', id, name, `${FORMAT_TIP[id]}. ${mm} mm wide.`, { focal: lensFor(id) }))],
+  ['Rate', 'Frames a second.', [8, 12, 24, 25, 30, 60].map(f => pick(v, 'fps', f, `${f}`, `${f} fps: ${FPS_TIP[f]}`))],
+  ['Angle', 'The shutter angle: how much of each frame the shutter stays open.',
+    [45, 90, 180, 270, 360].map(a => [`${a}°`, Math.abs(a - v.shutter * 360) < 0.5, { shutter: a / 360 }, ANGLE_TIP[a]])],
+  ['Extra', 'Switches: each adds one more thing a real camera or screen does.', [
+    flip(v, 'expose', 'Expose', 'A shorter shutter lets in less light, so the frame darkens, as on a real camera.'),
+    flip(v, 'pulldown', 'Pulldown', '24 fps on a 60 Hz screen: frames hold for 2 then 3 refreshes, the judder of film on TV.'),
+    flip(v, 'oblur', 'Object blur', 'three.js MotionBlur: things that move on their own blur too, not only the camera\'s move.'),
+    flip(v, 'traa', 'TRAA', 'three.js temporal anti-aliasing: smooths edges over several frames.'),
+  ]],
+];
+const JET_CHIPS = v => [
+  ['Grid', 'The gas\'s cell size. High looks best and costs the most.', [
+    pick(v, 'res', 'low', 'Low', '15 cm cells.'), pick(v, 'res', 'med', 'Medium', '10 cm cells.'), pick(v, 'res', 'high', 'High', '7.5 cm cells: the approved look.'),
+  ]],
+  ['Extra', 'Switches.', [
+    flip(v, 'soot', 'Soot', 'The smoke the flame leaves, and the flame\'s glow with it: off leaves only a faint flame.'),
+    flip(v, 'showHeat', 'Show heat', 'Paints the heat that bends the light in red, over a dimmed picture.'),
+  ]],
+];
+
+/* ---------- the numbers under Run: before, number, after, tip ---------- */
+const drawn = (live, tip) => (live.drawn == null ? [] : [['drawn', live.drawn.toFixed(1), ' fps', tip]]);
+// The view side to side, as three's camera works it out: the gate's long side takes filmGauge.
+const viewAngle = (v, w, h) => {
+  const a = w / Math.max(1, h), vv = 2 * Math.atan(formatOf(v.format)[2] / Math.max(a, 1) / 2 / v.focal);
+  return 2 * Math.atan(Math.tan(vv / 2) * a) * 180 / Math.PI;
+};
+// The shutter as a film camera has it: the angle, and the time it stays open.
+const filmRead = (v, { live, w, h }) => [
+  ['frame', (1000 / v.fps).toFixed(1), ' ms', 'How long each frame lasts'],
+  ['trail', filmTrail(v.blend).toFixed(0), ' frames', 'Frames until the blend\'s trail fades under 5 %'],
+  ['shutter', (v.shutter * 360).toFixed(0), '°', 'The shutter angle'],
+  ['open', v.shutter > 0 ? `1/${(v.fps / v.shutter).toFixed(0)}` : '0', ' s', 'How long the shutter stays open: angle ÷ 360 ÷ frame rate'],
+  ['view', viewAngle(v, w, h).toFixed(0), '°', 'What the lens takes in, side to side'],
+  ['lens', fullFrame(v.format, v.focal).toFixed(0), ' mm', 'The lens on full frame that sees the same'],
+  ...(v.expose ? [['light', Math.log2(exposure(v)).toFixed(1), ' stops', 'Light against a 180° shutter']] : []),
+  ...drawn(live, 'Film frames drawn each second, measured'),
+];
+const probeRead = (_v, { live, inst }) => [
+  ...(inst?.fps ? [['camera', inst.fps.toFixed(0), ' fps'], ['', inst.lines.toFixed(0), ' lines']] : []),
+  ...drawn(live),
+];
+const backendRead = (_v, { live, inst }) => [
+  ...(inst ? [['', '', inst.backend === 'webgpu' ? 'WebGPU' : 'WebGL2 backend']] : []),
+  ...drawn(live),
+];
+
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
   // Glow's toy calls replace the pips: the picker sets the roots each toy passes.
-  glow: withScene({ name: 'Glow', file: 'glow.js', post: true, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))], knobs: [...bare('glow'),
+  glow: withScene({ name: 'Glow', file: 'glow.js',
+    family: 'light', dev: 'glow', chain: CHAIN, off: { strength: 0 }, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))], knobs: [...bare('glow'),
     // Opt-in render() options; no toy row yet.
     ['falloff', 'Falloff', 0, 1, 0.01, 0],
     ['knee', 'Knee', 0, 1, 0.01, 0]] }, 'Standard: the street-corner stage through the glow chain. Own: the lamp test card.'),
-  grade: withScene({ name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') }, 'Standard: the street-corner stage through the grade. Own: the lamp test card.'),
-  output: withScene({ name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') }, 'Standard: the street-corner stage through the output curve. Own: the lamp test card.'),
+  grade: withScene({ name: 'Grade', file: 'grade.js',
+    family: 'post', dev: 'grade', chain: CHAIN, off: { tintR: 0, tintG: 0, tintB: 0, vig: 0, grain: 0 }, knobs: bare('grade') }, 'Standard: the street-corner stage through the grade. Own: the lamp test card.'),
+  output: withScene({ name: 'Output', file: 'output.js',
+    family: 'post', dev: 'output', chain: CHAIN, off: { exposure: 1, curve: 'none' }, picks: [{ key: 'curve', label: 'Curve', list: CURVES }], knobs: bare('output') }, 'Standard: the street-corner stage through the output curve. Own: the lamp test card.'),
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
-  flare: withScene({ name: 'Flare', file: 'flare.js', calls: [['flare', 'Look rule'], ['buoy', 'Buoy Business'], ['lens', 'Lens Sim']],
+  flare: withScene({ name: 'Flare', file: 'flare.js',
+    family: 'light', dev: 'flare', off: { veil: 0, orb: 0, lveil: 0, streak: 0, ghost: 0, spike: 0, pseudo: 0 }, calls: [['flare', 'Look rule'], ['buoy', 'Buoy Business'], ['lens', 'Lens Sim']],
     callTips: { flare: 'flFlare(): the one-call flare most toys use.', buoy: 'flBuoy(): Buoy Business\'s flare, added before bloom.', lens: 'flLens(): Lens Sim (shared/flare.js): light types, aperture, dispersion, coating, spikes.' },
     // Lens Sim (shared/flare.js): its rows show on the Lens Sim call; Screen ghosts is a post pass for every call.
     names: { light: ['Point', 'Disc', 'Strip', 'Pair', 'Flash'], model: ['Look rule', 'Buoy Business'], blades: ['Round', 'Round', 'Round', '3 blades', '4 blades', '5 blades', '6 blades', '7 blades', '8 blades', '9 blades', '10 blades', '11 blades', '12 blades'], source: ['Off', 'Aperture', '4 points', '6 points', '8 points'] },
@@ -98,7 +202,8 @@ export const BENCH = {
       ['disp', 'Dispersion', 0, 1, 0.01, 0, '', 'lens'], ['coat', 'Coating', -1, 1, 0.01, 0, '', 'lens'],
       ['pseudo', 'Screen ghosts', 0, 2, 0.01, 0]] }, 'Standard: the flare over the street-corner stage. Own: dusk over the hills.'),
   // The test card with broken pixels, through a lab blur; the call switches the guard.
-  guard: withScene({ name: 'Flash guard', file: 'flashguard.js', calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
+  guard: withScene({ name: 'Flash guard', file: 'flashguard.js',
+    family: 'light', lab: ['nan', 'inf', 'spread', 'strength'], off: { call: 'off' }, calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
     ['nan', 'NaN pixels', 0, 6, 1, 2],
     ['inf', 'Inf pixels', 0, 6, 1, 2],
     ['spread', 'Blur levels', 1, 6, 1, 5],
@@ -106,7 +211,8 @@ export const BENCH = {
   ] }, 'Standard: the guarded blur over the street-corner stage. Own: the broken test card.'),
   // The sky is shared/atmosphere.js (Rayleigh, Mie and ozone single scatter on air.js), baked small on each hour change;
   // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
-  daytime: { name: 'Daytime', file: 'daytime.js', names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], scene: ['Standard', 'Own'] },
+  daytime: { name: 'Daytime', file: 'daytime.js',
+    family: 'sky', scene: 'dockyard', dev: 'daytime', lab: ['scene', 'sky', 'haze', 'clouds', 'cover'], names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], scene: ['Standard', 'Own'] },
     rehide: ['sky', 'clouds', 'scene'],
     hide: (k, v) => (v.scene === 0 && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
     groups: [['Scene', 'scene'], ['Time', 'hour'], ['Sky', 'sky'], ['Clouds', 'clouds']],
@@ -114,7 +220,8 @@ export const BENCH = {
     knobs: [...bare('daytime'),
       ['scene', 'Scene', 0, 1, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cover', 0, 1, 0.01, 0.5]] },
   // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
-  clouds: { name: 'Clouds', file: 'clouds.js', half: true, names: { scene: ['Standard', 'Own'] },
+  clouds: { name: 'Clouds', file: 'clouds.js',
+    family: 'sky', scene: 'dockyard', dev: 'clouds', lab: ['scene', 'cHour', 'yaw', 'cover', 'gF', 'gB', 'lobe'], off: { cover: 0 }, names: { scene: ['Standard', 'Own'] },
     groups: [['Scene', 'scene']],
     tips: { scene: 'Standard: the deck over the street-corner stage; the march fills only the open sky. Own: the first sky, kept frame for frame.' },
     knobs: [
@@ -126,19 +233,22 @@ export const BENCH = {
     ['gF', 'Forward g', 0, 0.95, 0.01, 0.72], ['gB', 'Back g', -0.9, 0, 0.01, -0.2], ['lobe', 'Back share', 0, 1, 0.01, 0.35],
   ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
-  smoke: withScene({ name: 'Smoke', file: 'smoke.js', half: true, knobs: [
+  smoke: withScene({ name: 'Smoke', file: 'smoke.js',
+    family: 'fire', dev: 'smoke', lab: ['lightAz', 'lightEl', 'dens'], off: { dens: 0 }, knobs: [
     ...bare('smoke'),
     ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6],
     ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
   ] }, 'Standard: the plume rises through the street. Own: the plume on a gradient.'),
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
-  noise: { name: 'Volume noise', file: 'volnoise.js', half: true, calls: [['all', 'R, G, B'], ['r', 'R billows'], ['g', 'G fine'], ['b', 'B Worley']], knobs: [
+  noise: { name: 'Volume noise', file: 'volnoise.js',
+    family: 'matter', scene: 'noise slice', lab: ['slice', 'tiles'], calls: [['all', 'R, G, B'], ['r', 'R billows'], ['g', 'G fine'], ['b', 'B Worley']], knobs: [
     ['slice', 'Slice', 0, 1, 0.01, 0.5],
     ['tiles', 'Tiles', 1, 4, 1, 2],
   ] },
   // Bloom, film grade and depth of field on a three.js 0.170 canvas: fxlab/postbench.js draws it.
   // The defaults are Observatory's chain; a lens blur of 0 turns the depth of field off.
-  post3: withScene({ name: 'Three post', file: 'three-post.js', own: true, knobs: [
+  post3: withScene({ name: 'Three post', file: 'three-post.js',
+    family: 'post', load: () => import('./postbench.js'), off: { strength: 0, dirt: 0, vig: 0, grain: 0, aperture: 0 }, knobs: [
     ['strength', 'Strength', 0, 2, 0.01, 0.5], ['radius', 'Radius', 0, 1, 0.01, 0.5], ['threshold', 'Threshold', 0, 6, 0.05, 2],
     ['dirt', 'Lens dirt', 0, 4, 0.05, 1.6], ['vig', 'Vignette', 0, 1, 0.01, 0.6], ['grain', 'Grain', 0, 0.3, 0.005, 0.075],
     ['focus', 'Focus (m)', 1, 40, 0.1, 6.5], ['aperture', 'Lens blur', 0, 0.04, 0.0005, 0.006], ['bokeh', 'Clean discs', 0, 1, 1, 0],
@@ -152,7 +262,13 @@ export const BENCH = {
   // The switches (Expose, Pulldown, Object blur, TRAA) are buttons on the card's Extra row.
   // Camera (Tom, 2026-12-08: "why not merge?"): Medium and Format are rows above; the lens is the same for both media,
   // grain, halation, weave and flicker show on film, sensor noise and rolling shutter on a sensor.
-  film: { name: 'Camera', file: 'film.js', gpu: true, film: true, compare: [['planetarium', 'Planetarium', { ...FILM }, 'Knobs']],
+  film: { name: 'Camera', file: 'film.js',
+    family: 'film', scene: 'dark yard', dev: 'film', devKeys: ['fps', 'shutter', 'blend'],
+    load: () => import('./filmbench.js'), needs: 'WebGPU', run: ['play', 'step'], autoplay: true, off: { fps: 60, shutter: 0, blend: 0 },
+    start: { call: 'sweep', medium: 'analog', kind: 'neg', format: 's35', expose: false, pulldown: false, oblur: false, traa: false },
+    chips: FILM_CHIPS, read: filmRead,
+    // Only frame rate, shutter and blend are the module's today; the rest is the lab's camera.
+    lab: ['bulb', 'focal', 'grain', 'halation', 'weave', 'flicker', 'noise', 'roll', 'smear', 'pan', 'sweep', 'track', 'orbit', 'scene', 'car', 'wheel'],
     callLabel: 'Move', calls: [['pan', 'Pan'], ['sweep', 'Sweep'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Still'], ['hand', 'Hand (drag)']],
     // Rolling shutter shows on a CMOS sensor only, Smear on a CCD only.
     hide: (k, v) => (v.medium === 'digital' ? FILM_ONLY.has(k) || (k === 'roll' && v.kind !== 'cmos') || (k === 'smear' && v.kind !== 'ccd') : SENSOR_ONLY.has(k)),
@@ -165,7 +281,6 @@ export const BENCH = {
       halation: 'Light bounces off the back of the film and comes back red, round bright things.',
       noise: 'Sensor noise: colour speckle, strongest in the shadows. More on a smaller sensor.',
       smear: 'A CCD shifts its charge out down each column, so a bright light leaves a vertical streak through the frame.',
-      compare: 'Another look on the left of the split; drag the line.',
       call: 'How the test camera moves.',
       fps: 'Frames the camera takes each second. 24 is cinema, 12 is animation on twos, 8 is hand-cranked.',
       shutter: 'How long the shutter stays open in each frame, as an angle. 180° is film\'s standard; wider smears more.',
@@ -214,7 +329,8 @@ export const BENCH = {
   ] },
   // Film on raw WebGL2: fxlab/filmglbench.js draws it, not this bench.
   // Compare leaves the frame clean left of the split.
-  filmgl: { name: 'Film WebGL', file: 'film-gl.js', own: true, film: true, compare: [['clean', 'No film', {}, 'Knobs']], knobs: [
+  filmgl: { name: 'Film WebGL', file: 'film-gl.js',
+    family: 'film', scene: 'posts and bars', dev: 'film', load: () => import('./filmglbench.js'), run: ['play'], off: true, knobs: [
     ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps],
     ['shutter', 'Motion blur', ...FILM_RANGE.shutter, 1 / 360, FILM.shutter],
     ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend],
@@ -225,7 +341,6 @@ export const BENCH = {
     ['roll', 'Roll-off', 0, 3, 0.01, 1],
   ], groups: [['Finish', 'grain']], units: { fps: [1, ' fps', 0], shutter: [360, '°', 0], blend: [100, '%', 0] },
   tips: {
-    compare: 'The same frame with no Film, left of the split; drag the line.',
     fps: 'Frames the card draws each second while Play runs.',
     shutter: 'How long the shutter stays open in each frame, as an angle. Wider smears more.',
     blend: 'How much of the last frame stays in the new one.',
@@ -235,7 +350,8 @@ export const BENCH = {
   // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.
   // The filter pick is v.filter: the camera has a row named band.
   // makeFinish() on a night frame; each amount is 1 at Star Chart's look, 0 off.
-  finish: { name: 'Film finish', file: 'film-tsl.js', gpu: true, knobs: [
+  finish: { name: 'Film finish', file: 'film-tsl.js',
+    family: 'film', scene: 'night frame', dev: 'film', load: () => import('./finishbench.js'), needs: 'WebGPU', run: ['play'], off: true, lab: ['light', 'lx', 'ly'], knobs: [
     ['grain', 'Grain', 0, 4, 0.01, 1],
     ['split', 'Colour split', 0, 4, 0.01, 1],
     ['hal', 'Halation', 0, 4, 0.01, 1],
@@ -244,8 +360,7 @@ export const BENCH = {
     ['light', 'Light', 0, 4, 0.01, 1],
     ['lx', 'Light across', 0, 1, 0.001, 0.7],
     ['ly', 'Light down', 0, 1, 0.001, 0.36],
-    ['cut', 'Clean left of', 0, 1, 0.001, 0],
-  ], groups: [['Finish', 'grain'], ['Light', 'light'], ['View', 'cut']],
+  ], groups: [['Finish', 'grain'], ['Light', 'light']],
   tips: {
     grain: 'Gaussian grain, one CSS pixel a grain, 24 new frames a second while Play runs.',
     split: 'The lens splits colour, more toward the edges. Watch the white bars.',
@@ -254,45 +369,44 @@ export const BENCH = {
     roll: 'Highlights ease to a warm white, as on film.',
     light: 'The hot light\'s strength; it also lights the dirt.',
     lx: 'The hot light\'s place across the frame.', ly: 'The hot light\'s place down the frame.',
-    cut: 'Left of this line shows the frame with no finish.',
   } },
-  probe: { name: 'Probe camera', file: 'probecam.js', gpu: true, film: true, callLabel: 'Camera',
+  probe: { name: 'Probe camera', file: 'probecam.js',
+    family: 'film', scene: 'planet and moon', dev: ['probe', 'probeTone', 'probeFilm', 'probeFaults'], load: () => import('./probebench.js'), needs: 'WebGPU', run: ['play'], off: true, read: probeRead, callLabel: 'Camera',
     calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])],
     presets: Object.fromEntries(PROBE_LOOKS.map(l => [l.id, probeFlat(l)])),
-    bands: [['off', 'Off'], ...PROBE_BANDS.map(b => [b.id, b.name])],
-    bandPresets: Object.fromEntries(PROBE_BANDS.map(b => [b.id, Object.fromEntries(Object.entries(bandFlat(b)).map(([k, v]) => ['band.' + k, v]))])),
-    compare: [['clean', 'Clean frame', {}, 'Camera']],
+    picks: [{ key: 'filter', label: 'Filter', list: [['off', 'Off'], ...PROBE_BANDS.map(b => [b.id, b.name])], loads: Object.fromEntries(PROBE_BANDS.map(b => [b.id, Object.fromEntries(Object.entries(bandFlat(b)).map(([k, v]) => ['band.' + k, v]))])) }],
     // The camera's rows show with a camera; the filter's rows with a filter.
     hide: (k, v) => (k.startsWith('band.') ? v.filter === 'off' : v.call === 'off'),
     groups: [['Camera', 'mix'], ['Tone', 'gamma'], ['Film and scan', 'grain'], ['Faults', 'lost'], ['Filter', 'band.rR']],
     knobs: [...['probe', 'probeTone', 'probeFilm', 'probeFaults'].flatMap(m => bare(m)), ...bare('probeBand').map(([k, ...r]) => ['band.' + k, ...r])] },
   // Screen light in a test room (fxlab/lightroom.js), on three 0.186.1: fxlab/lightbench.js draws both cards.
   // The call is the model; sun, lamp and show are the lab's scene knobs.
-  gi: { name: 'Screen GI', file: 'screenlight-tsl.js', gpu: true, film: true, callLabel: 'Model',
+  gi: { name: 'Screen GI', file: 'screenlight-tsl.js',
+    family: 'light', scene: 'test room', dev: 'gi', key: 'light', load: () => import('./lightbench.js'), run: ['play'], off: true, lab: ['sun', 'lamp', 'show'], read: backendRead, callLabel: 'Model',
     calls: [['ssgi', 'SSGI'], ['gtao', 'GTAO'], ['off', 'Off']],
     callTips: { ssgi: 'Bounce light and contact shade from the frame, in one pass.', gtao: 'Contact shade only, on indirect light. Sun and lamps still reach.', off: 'The lit frame with no screen light.' },
-    compare: [['clean', 'Without', {}, 'Screen GI']],
     groups: [['Scene', 'sun'], ['Switches', 'shadeOn'], ['Module', 'slices'], ['Module', 'gRadius'], ['Smoothing', 'taa'], ['Denoise', 'denoise']],
     knobs: [['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['show', 'Show', 0, 2, 1, 0], ...bare('gi')],
     tips: { sun: 'Sun through the window. Its patch on the floor bounces colour round the room.', lamp: 'The ceiling lamp.', show: '0 is the lit frame, 1 the shade alone, 2 the bounce alone.' } },
-  ssr: { name: 'Screen reflections', file: 'screenlight-tsl.js', gpu: true, film: true, callLabel: 'Model',
+  ssr: { name: 'Screen reflections', file: 'screenlight-tsl.js',
+    family: 'light', scene: 'test room', dev: 'ssr', key: 'light', load: () => import('./lightbench.js'), run: ['play'], off: true, lab: ['sun', 'lamp', 'floorMetal', 'floorRough', 'show'], read: backendRead, callLabel: 'Model',
     calls: [['mirror', 'Mirror'], ['stochastic', 'Stochastic'], ['off', 'Off']],
     callTips: { mirror: 'One ray a pixel, blurred by roughness. Clean and fast.', stochastic: 'GGX rays that spread with roughness. Truer on glossy surfaces; smoothing removes the noise.', off: 'The lit frame with no screen reflections.' },
-    compare: [['clean', 'Without', {}, 'Screen reflections']],
     groups: [['Scene', 'sun'], ['Module', 'quality'], ['Denoise', 'denoise']],
     knobs: [['sun', 'Sun', 0, 3, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['floorMetal', 'Floor metal', 0, 1, 0.01, 0.6], ['floorRough', 'Floor rough', 0, 1, 0.01, 0.08], ['show', 'Show', 0, 1, 1, 0], ...bare('ssr')],
     tips: { sun: 'Sun through the window.', lamp: 'The ceiling lamp.', floorMetal: 'Mirror reflects by metalness: at 0 it shows nothing. Stochastic reflects stone too.', floorRough: 'Rougher floors blur the reflection.', show: '0 is the lit frame, 1 the reflection alone.' } },
   // Disc bokeh from depth on the standard stage at night, on three 0.186.1: fxlab/bokehbench.js draws it.
   // The rows are DEV_ROWS.bokeh; hour, lamp, view and show are the lab's scene knobs.
-  bokeh: { name: 'Bokeh', file: 'bokeh-tsl.js', gpu: true, film: true,
-    compare: [['clean', 'Without', {}, 'Bokeh']],
+  bokeh: { name: 'Bokeh', file: 'bokeh-tsl.js',
+    family: 'light', scene: 'dockyard', dev: 'bokeh', load: () => import('./bokehbench.js'), off: true, lab: ['hour', 'lamp', 'view', 'show'], read: backendRead,
     names: { view: ['Water', 'Street', 'Quay'], show: ['Frame', 'Blur map'] },
     groups: [['Scene', 'hour'], ['Lens', 'radius'], ['Disc', 'blades'], ['Quality', 'edge']],
     knobs: [['hour', 'Hour', 0, 24, 0.1, 21], ['lamp', 'Lamps', 0, 3, 0.01, 1], ['view', 'View', 0, 2, 1, 0], ['show', 'Show', 0, 1, 1, 0], ...bare('bokeh')],
     tips: { hour: 'The time of day. Night lights the lamps, which open into discs.', lamp: 'Every lamp and lit window.', view: 'Where the camera stands.', show: 'Frame, or the blur map: black is sharp, white is a full disc.' } },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
-  fire: { name: 'Fire', file: 'fire.js', gpu: true, knobs: [
+  fire: { name: 'Fire', file: 'fire.js',
+    family: 'fire', scene: 'burner', load: () => import('./firebench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true, knobs: [
     ['emitTemperature', 'Heat', 0, 12, 0.1, 5.5], ['emitDensity', 'Smoke', 0, 16, 0.1, 7],
     ['buoyancy', 'Lift', 0, 8, 0.05, 3], ['weight', 'Smoke weight', 0, 1, 0.01, 0.15],
     ['turbulence', 'Turbulence', 0, 10, 0.1, 3.2], ['vorticity', 'Vorticity', 0, 10, 0.1, 3], ['swirl', 'Swirl', 0, 4, 0.05, 0],
@@ -306,7 +420,9 @@ export const BENCH = {
   // fxlab/jetbench.js draws it. The knobs are Jet hover's Dev rows for the exhaust, with the toy's ids, ranges
   // and Tom's chosen values for the jet as defaults (2026-12-06, "new defaults for jet"; 2026-12-08: "bring in the chosen values of the jet").
   // Motion is the pick (Fast is the toy's); Grid, Soot and Show heat are buttons on the card's rows.
-  jet: { name: 'Jet exhaust', file: 'jet.js', gpu: true, callLabel: 'Motion',
+  jet: { name: 'Jet exhaust', file: 'jet.js',
+    family: 'fire', scene: 'jet hover', load: () => import('./jetbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
+    start: { res: 'high', soot: true, showHeat: false }, chips: JET_CHIPS, callLabel: 'Motion',
     calls: [['fast', 'Fast'], ['slow', 'Slow'], ['steady', 'Steady']],
     hide: (k, v) => !v.soot && JET_SOOT.has(k),
     units: { thr: [100, '%', 0], len: [1, ' m', 1], r0: [1, ' m', 2], spread: [1, ' m/m', 3], feather: [100, '%', 0], sLife: [1, ' s', 2] },
@@ -358,7 +474,8 @@ export const BENCH = {
   ] },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
-  glass: withScene({ name: 'Glass rain', file: 'glassrain.js', anim: true, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
+  glass: withScene({ name: 'Glass rain', file: 'glassrain.js',
+    family: 'glass', dev: 'glass', run: ['play'], lab: ['hour'], off: { call: 'roots', wet: 0, strip: 0, dens: 0, flow: 0, fog: 0, simRain: 0, simMist: 0 }, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
     // Analytic is glassrain.js; Simulated is wetglass-sim.ts, from Rain on glass. Each model hides the other's rows.
     names: { pmodel: ['Analytic', 'Simulated'] },
     rehide: ['pmodel'],
@@ -382,9 +499,10 @@ export const BENCH = {
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.
-  gobo: { name: 'Gobo', file: 'gobo.js', anim: true, calls: [['shadow', 'Shadow'], ['lit', 'Lit wall']],
+  gobo: { name: 'Gobo', file: 'gobo.js',
+    family: 'light', scene: 'plaster wall', run: ['play', 'gust'], lab: ['span'], calls: [['shadow', 'Shadow'], ['lit', 'Lit wall']],
     // The card draws the clean filter; Compare puts the toy's own on the left.
-    compare: [['orig', 'Original filter', { filter: 'v1' }, 'Clean filter']], postK: { grain: 0.004 },
+    looks: [['Original filter', { filter: 'v1' }]], postK: { grain: 0.004 },
     groups: [['Shadow', 'cover'], ['Sun', 'az'], ['Wind', 'breeze'], ['View', 'span']], knobs: [
       // Leaf kind: 0 default, 1 oak, 2 maple, 3 birch, 4 palm, 5 fern, 6 blossom.
       ['cover', 'Leaf cover', 0.3, 1.6, 0.01, 1], ['kind', 'Leaf kind', 0, 6, 1, 0], ['soft', 'Softness', 0.2, 3, 0.01, 1],
@@ -396,14 +514,16 @@ export const BENCH = {
       ['span', 'Wall width (m)', 0.6, 4.4, 0.05, 2.4], ['taps', 'Blur taps', 0.25, 1, 0.05, 1],
     ] },
   // A road to the hills: weather()'s haze, cloud and fog, by the hour.
-  weather: { name: 'Weather', file: 'weather.js', knobs: [
+  weather: { name: 'Weather', file: 'weather.js',
+    family: 'sky', scene: 'road to the hills', lab: ['yaw'], off: { storm: 0, fog: 0 }, knobs: [
     ['storm', 'Storm', 0, 1, 0.01, 0.2], ['fog', 'Fog', 0, 1, 0.01, 0.6],
     ['wHour', 'Hour', 4, 21, 0.01, 8.5], ['yaw', 'Look', -1.5, 1.5, 0.01, 0],
   ] },
   // A lake 2 m down: shared/water.js on its own WebGL2 canvas, sky from shared/sky.js.
   // The four knobs are the module's own gains, as in the All together card.
   // A live FFT ocean from shared/ocean.ts; the card's own three.js canvas.
-  ocean: { name: 'Ocean', file: 'ocean.js', own: true, knobs: [
+  ocean: { name: 'Ocean', file: 'ocean.js',
+    family: 'water', scene: 'open sea', load: () => import('./oceanbench.js'), run: ['play'], dragsKnobs: true, lab: ['speed', 'yaw', 'pitch', 'dist', 'fov', 'height', 'top'], knobs: [
     ['engine', 'Engine', 0, 1, 1, 0],
     ['rogue', 'Rogue waves', 0, 1, 1, 1],
     ['expo', 'Exposure', 0.3, 3, 0.05, 1],
@@ -497,7 +617,8 @@ export const BENCH = {
     eps: 'How hard the eddies are kept spinning: 0 is smooth flow, high is churned.', life: 'Seconds of sea time the foam takes to fade.',
     drift: 'How fast the surface carries the foam down the wind, as a multiple of the weather\'s own.', legR: 'The legs\' radius in metres: the posts and the water they part.',
   } },
-  water: { name: 'Water', file: 'water.js', own: true, knobs: [
+  water: { name: 'Water', file: 'water.js',
+    family: 'water', scene: 'lake', load: () => import('./waterbench.js'), run: ['play'], lab: ['hour'], knobs: [
     ['swell', 'Swell', 0, 0.04, 0.001, 0.012],
     ['chop', 'Chop', 0, 0.4, 0.01, 0.16],
     ['sets', 'Wave sets', 0, 1, 0.05, 0.35],
@@ -505,7 +626,8 @@ export const BENCH = {
     ['hour', 'Hour', 0, 24, 0.01, 8.5],
   ] },
   // Wind farm's fog march on a night sea; the knobs scale fvSea() and feed fvMarch() and fvLight().
-  fog: { name: 'Fog volume', file: 'fogvolume.js', own: true, knobs: [
+  fog: { name: 'Fog volume', file: 'fogvolume.js',
+    family: 'sky', scene: 'night sea', load: () => import('./fogbench.js'), run: ['play'], off: { fog: 0, flash: 0 }, lab: ['height', 'expo'], knobs: [
     ['fog', 'Density', 0, 4, 0.01, 1],
     ['top', 'Fog top', 20, 600, 1, 320],
     ['steps', 'Steps', 2, 16, 1, 16],
@@ -526,7 +648,9 @@ export const BENCH = {
     expo: 'Exposure into the ACES output curve. 1.1 matches Wind farm\'s sea shot.',
   } },
   // Rushing fog: RUSH_FOG from fogvolume.js on its own WebGL2 canvas. The call is the toy: its scene, light and values.
-  rushfog: { name: 'Rushing fog', file: 'fogvolume.js', own: true,
+  rushfog: { name: 'Rushing fog', file: 'fogvolume.js',
+    family: 'sky', scene: 'toy scenes', dev: 'rushfog', load: () => import('./rushbench.js'), run: ['play', 'gust'],
+    off: { puff: 0, drift: 0, curtain: 0, bank: 0, gustAmp: 0 }, lab: ['wind', 'angle', 'gustAmp', 'light', 'lamp', 'expo'],
     calls: [['whiteout', 'Whiteout'], ['window', 'Window seat']],
     presets: {
       whiteout: { ...RUSH, ...FX_PRESETS.whiteout.rushfog, wind: 12, angle: 166, light: 1, lamp: 0.6, expo: 3 },
@@ -547,7 +671,8 @@ export const BENCH = {
       ...Object.fromEntries(DEV_ROWS.rushfog.rows.map(r => [r[0], r[6]])),
     } },
   // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
-  photon2d: { name: 'Photon2D', file: 'photon2d.js', own: true,
+  photon2d: { name: 'Photon2D', file: 'photon2d.js',
+    family: 'matter', scene: 'optics table', dev: 'photon2d', load: () => import('./photonbench.js'), lab: ['light', 'nm'],
     calls: [['prism', 'Prism'], ['slit', 'Slit'], ['double', 'Double slit']],
     names: { light: ['White', 'One wavelength'] }, units: { nm: [1, ' nm', 0] },
     hide: (k, v) => k === 'nm' && !v.light, rehide: ['light'],
@@ -559,7 +684,9 @@ export const BENCH = {
       ...Object.fromEntries(DEV_ROWS.photon2d.rows.map(r => [r[0], r[6]])),
     } },
   // The CRT tube face on its own WebGL2 canvas. The call is the toy: its look and phosphor.
-  crt: { name: 'CRT screen', file: 'crtscreen.js', own: true,
+  crt: { name: 'CRT screen', file: 'crtscreen.js',
+    family: 'film', scene: 'tube face', dev: 'crt', load: () => import('./crtbench.js'), run: ['play'],
+    off: { warp: 0, fill: 0, fringe: 0, mask: 0, scan: 0, haloNear: 0, haloWide: 0, echo: 0, mono: 0, vig: 0, sheen: 0, roll: 0, dust: 0, smudge: 0, ghost: 0 },
     calls: [['scope', 'Oscilloscope'], ['sonar', 'Sonar']],
     presets: { scope: { ...CRT }, sonar: { ...CRT, ...FX_PRESETS.sonar.crt } },
     checks: ['fill', 'mono'],
@@ -567,7 +694,8 @@ export const BENCH = {
     knobs: bare('crt'),
     tips: Object.fromEntries(DEV_ROWS.crt.rows.map(r => [r[0], r[6]])) },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
-  opal: { name: 'Opal', file: 'opal.js', own: true, names: { stone: OPAL_STONE_IDS.map(id => OPAL_STONES[id].label) },
+  opal: { name: 'Opal', file: 'opal.js',
+    family: 'matter', scene: 'cabochon', dev: 'opal', load: () => import('./opalbench.js'), dragsKnobs: true, off: { play: 0 }, lab: ['tiltX', 'tiltY', 'lamp'], names: { stone: OPAL_STONE_IDS.map(id => OPAL_STONES[id].label) },
     loads: { stone: OPAL_STONE_IDS.map(id => opalLook(id)) },
     groups: [['Stone', 'stone'], ['View', 'tiltX'], ['Opal', 'play']],
     knobs: [
@@ -582,7 +710,9 @@ export const BENCH = {
     } },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
-  precip: withScene({ name: 'Precip', file: 'precipfield.js', anim: true, callLabel: 'Kind',
+  precip: withScene({ name: 'Precip', file: 'precipfield.js',
+    family: 'sky', dev: 'precip', run: ['play'], start: { call: 'snow' }, off: { gain: 0 }, lab: ['focus', 'aper'],
+    marks: Object.fromEntries(Object.keys(PF_SNOW).map(k => [k, [['PF_SNOW', PF_SNOW[k]], ['PF_RAIN', PF_RAIN[k]]]])), callLabel: 'Kind',
     calls: Object.keys(PF_KINDS).filter(k => k !== 'none').map(k => [k, k[0].toUpperCase() + k.slice(1)]),
     presets: Object.fromEntries(Object.entries(PF_KINDS).map(([k, p]) => [k, { ...p, count: Math.round(PF_N * p.count) }])),
     knobs: [

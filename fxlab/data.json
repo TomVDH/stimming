@@ -1,5 +1,5 @@
 {
- "date": "2026-12-14",
+ "date": "2026-12-19",
  "files": {
   "wetglass.js": {
    "users": [
@@ -47,6 +47,11 @@
     {
      "id": "saltflat",
      "name": "Salt flat",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
      "shelf": "main"
     },
     {
@@ -237,6 +242,11 @@
     {
      "id": "saltflat",
      "name": "Salt flat",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
      "shelf": "main"
     },
     {
@@ -478,6 +488,131 @@
        "expr": "uSFogH"
       }
      }
+    },
+    {
+     "id": "sonder",
+     "module": "sky",
+     "file": "sonder/field.js",
+     "line": 202,
+     "values": {
+      "hazeD": {
+       "expr": "uHazeD"
+      },
+      "hazeH": {
+       "expr": "uHazeH"
+      }
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "sky",
+     "file": "sonder/field.js",
+     "line": 326,
+     "values": {
+      "hazeD": {
+       "expr": "uHazeD"
+      },
+      "hazeH": {
+       "expr": "uHazeH"
+      }
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "sky",
+     "file": "sonder/gpu/far.js",
+     "line": 107,
+     "values": {
+      "hazeD": {
+       "expr": "U.uHazeD"
+      },
+      "hazeH": {
+       "expr": "U.uHazeH"
+      }
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "sky",
+     "file": "sonder/gpu/lab-env.js",
+     "line": 138,
+     "values": {
+      "hazeD": {
+       "expr": "uHazeD"
+      },
+      "hazeH": {
+       "expr": "uHazeH"
+      }
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "sky",
+     "file": "sonder/gpu/main.js",
+     "line": 167,
+     "values": {
+      "skHour": {
+       "expr": "LOOK.hour"
+      }
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "sky",
+     "file": "sonder/gpu/sky.js",
+     "line": 77,
+     "values": {
+      "skHour": {
+       "expr": "hour"
+      }
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "sky",
+     "file": "sonder/northshore.js",
+     "line": 122,
+     "values": {
+      "hazeD": {
+       "expr": "uHazeD * uLandHaze"
+      },
+      "hazeH": {
+       "expr": "uHazeH"
+      }
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "sky",
+     "file": "sonder/sky.js",
+     "line": 3,
+     "values": {
+      "skHour": {
+       "expr": ""
+      }
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "sky",
+     "file": "sonder/sky.js",
+     "line": 70,
+     "values": {
+      "skHour": {
+       "expr": "hour"
+      }
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "sky",
+     "file": "sonder/sky.js",
+     "line": 35,
+     "values": {
+      "skCover": {
+       "expr": "uCover * uClouds"
+      }
+     }
     }
    ],
    "hand": [
@@ -486,8 +621,8 @@
      "name": "Beach walker",
      "shelf": "main",
      "note": "copies Rayleigh or Mie sky maths",
-     "file": "walker/index.html",
-     "line": 594,
+     "file": "walker/src/main.ts",
+     "line": 568,
      "code": "// Rayleigh tints it blue by day; the scale comes from how much it hides.\nfloat Eh = max(d.y, 0.0) / FH;\nfloat strata = 0.7 + 0.6 * fbm(vec2(atan(d.x, -d.z) / FH * 0.5 + uTime * 0.004, Eh * 16.0));"
     },
     {
@@ -495,8 +630,8 @@
      "name": "Beach walker",
      "shelf": "main",
      "note": "draws its own sky or stars",
-     "file": "walker/index.html",
-     "line": 578,
+     "file": "walker/src/main.ts",
+     "line": 552,
      "code": "vec3 sky(vec3 d, bool withSun) {\nfloat a = length(d - SD), r = uSunR;\nvec3 c = skyBase(d, a);"
     },
     {
@@ -559,7 +694,7 @@
      "shelf": "main",
      "note": "draws its own sky or stars",
      "file": "washer/index.html",
-     "line": 2776,
+     "line": 2801,
      "code": "vec3 sky(vec3 R) {\nfloat e = clamp(R.z, 0.0, 1.0);\nvec3 c = mix(uSky0, uSky1, pow(e, 0.55));"
     },
     {
@@ -728,6 +863,11 @@
   },
   "flare.js": {
    "users": [
+    {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
     {
      "id": "beer",
      "name": "Beer pour",
@@ -921,7 +1061,7 @@
      "id": "whiteout",
      "module": "flare",
      "file": "whiteout/shaders.js",
-     "line": 495,
+     "line": 549,
      "values": {
       "mode": "flare",
       "size": 0.32,
@@ -988,6 +1128,11 @@
     {
      "id": "meshball",
      "name": "Mesh ball",
+     "shelf": "main"
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
      "shelf": "main"
     },
     {
@@ -1205,7 +1350,7 @@
      "id": "washer",
      "module": "glow",
      "file": "washer/index.html",
-     "line": 4706,
+     "line": 4736,
      "values": {
       "threshold": 0.95,
       "cap": 8,
@@ -1307,7 +1452,7 @@
      "id": "starchart",
      "module": "glow",
      "file": "starchart/src/gpu/render.ts",
-     "line": 326,
+     "line": 793,
      "values": {
       "threshold": {
        "expr": "0.9 * (1 + KNEE_LIFT * knee)"
@@ -1754,7 +1899,7 @@
      "id": "whiteout",
      "module": "glow",
      "file": "whiteout/scene.js",
-     "line": 214,
+     "line": 232,
      "values": {
       "threshold": 0.9,
       "cap": 10,
@@ -2393,6 +2538,11 @@
      "shelf": "main"
     },
     {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main"
+    },
+    {
      "id": "sorting",
      "name": "Sorting sounds",
      "shelf": "main"
@@ -2655,7 +2805,7 @@
      "id": "washer",
      "module": "output",
      "file": "washer/index.html",
-     "line": 3048,
+     "line": 3073,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -3253,6 +3403,34 @@
        "ouAces"
       ]
      }
+    },
+    {
+     "id": "sonder",
+     "module": "output",
+     "file": "sonder/gpu/lab-env.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAcesFit"
+      ]
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "output",
+     "file": "sonder/main.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAces",
+       "ouAcesFit",
+       "ouDither"
+      ]
+     }
     }
    ],
    "hand": [
@@ -3307,7 +3485,7 @@
      "shelf": "main",
      "note": "defines its own film curve, sRGB or knee",
      "file": "neon/index.html",
-     "line": 1612,
+     "line": 1621,
      "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     },
     {
@@ -3437,6 +3615,11 @@
     {
      "id": "saltflat",
      "name": "Salt flat",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
      "shelf": "main"
     },
     {
@@ -3703,6 +3886,21 @@
       "dayAt": true,
       "photocell": false
      }
+    },
+    {
+     "id": "sonder",
+     "module": "daytime",
+     "file": "sonder/main.js",
+     "line": 42,
+     "values": {
+      "clock": false,
+      "presets": [
+       "night"
+      ],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
     }
    ],
    "hand": [
@@ -3711,9 +3909,9 @@
      "name": "Beach walker",
      "shelf": "main",
      "note": "runs its own time of day, or skyAt() alone",
-     "file": "walker/index.html",
-     "line": 445,
-     "code": "const bandColour = k => skyAt((k + 0.5) / BANDS);\nfor (let k = 0; k < BANDS; k++) {\nconst y0 = Math.floor(horizonY * bandEdge(k)), y1 = Math.ceil(horizonY * bandEdge(k + 1));"
+     "file": "walker/src/main.ts",
+     "line": 419,
+     "code": "const bandColour = (k: number) => skyAt((k + 0.5) / BANDS);\nfor (let k = 0; k < BANDS; k++) {\nconst y0 = Math.floor(horizonY * bandEdge(k)), y1 = Math.ceil(horizonY * bandEdge(k + 1));"
     },
     {
      "id": "carwash",
@@ -3757,7 +3955,7 @@
      "shelf": "main",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "rain/src/main.ts",
-     "line": 721,
+     "line": 787,
      "code": "vec3 skyAt(float x, float y) {\nvec3 s = mix(uSkyTop, uSkyMid, smoothstep(0.0, 0.4, y));\ns = mix(s, uGlow, smoothstep(0.16, 0.6, y));"
     },
     {
@@ -4214,7 +4412,7 @@
      "id": "whiteout",
      "module": "smoke",
      "file": "whiteout/shaders.js",
-     "line": 228,
+     "line": 262,
      "values": {
       "via": "SMOKE_LOOK",
       "absorb": 1.6,
@@ -4656,6 +4854,11 @@
      "shelf": "main"
     },
     {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main"
+    },
+    {
      "id": "whiteout",
      "name": "Whiteout",
      "shelf": "main"
@@ -4666,7 +4869,7 @@
      "id": "whiteout",
      "module": "precip",
      "file": "whiteout/main.js",
-     "line": 11,
+     "line": 12,
      "values": {
       "via": "PF_SNOW",
       "fall": 1.1,
@@ -4785,6 +4988,11 @@
     {
      "id": "sonar",
      "name": "Sonar",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
      "shelf": "main"
     },
     {
@@ -5010,6 +5218,16 @@
      "line": 57,
      "values": {
       "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "guard",
+     "file": "sonder/main.js",
+     "line": 9,
+     "values": {
+      "via": "flashguard-three + FLASHGUARD",
       "fgSafe": 1
      }
     }
@@ -5362,6 +5580,11 @@
      "id": "prism",
      "name": "Prism",
      "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main"
     }
    ],
    "sites": [],
@@ -5393,6 +5616,11 @@
     {
      "id": "tarpwrap",
      "name": "Leaky condo",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
      "shelf": "main"
     },
     {
@@ -5460,6 +5688,11 @@
      "id": "window",
      "name": "Window seat",
      "shelf": "main"
+    },
+    {
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab"
     }
    ],
    "sites": [],
@@ -5488,6 +5721,11 @@
      "shelf": "main"
     },
     {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main"
+    },
+    {
      "id": "starchart",
      "name": "Star Chart",
      "shelf": "main"
@@ -5501,6 +5739,32 @@
      "id": "window",
      "name": "Window seat",
      "shelf": "main"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "film-tsl.js": {
+   "users": [
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main"
+    },
+    {
+     "id": "starchart",
+     "name": "Star Chart",
+     "shelf": "main"
+    },
+    {
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab"
     }
    ],
    "sites": [],
@@ -5549,6 +5813,38 @@
     {
      "id": "sonar",
      "name": "Sonar",
+     "shelf": "main"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "screenlight-tsl.js": {
+   "users": [],
+   "sites": [],
+   "hand": []
+  },
+  "bokeh-tsl.js": {
+   "users": [],
+   "sites": [],
+   "hand": []
+  },
+  "jet.js": {
+   "users": [
+    {
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "opal.js": {
+   "users": [
+    {
+     "id": "opal",
+     "name": "Opal turn",
      "shelf": "main"
     }
    ],
@@ -6532,7 +6828,7 @@
     },
     {
      "id": "cauldron",
-     "name": "Soup cauldron",
+     "name": "Soupe Nocturne",
      "shelf": "main",
      "calls": [
       "detail"
@@ -6807,6 +7103,14 @@
      ]
     },
     {
+     "id": "ramen",
+     "name": "Intergalactic Ramen",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "ladder",
      "name": "Jacob's ladder",
      "shelf": "lab",
@@ -6978,6 +7282,14 @@
      ]
     },
     {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main",
+     "calls": [
+      "loadWatch"
+     ]
+    },
+    {
      "id": "tornado",
      "name": "Tornado alley",
      "shelf": "main",
@@ -7011,6 +7323,14 @@
     {
      "id": "tarpwrap",
      "name": "Leaky condo",
+     "shelf": "main",
+     "calls": [
+      "pruneGLSL"
+     ]
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
      "shelf": "main",
      "calls": [
       "pruneGLSL"
@@ -7097,7 +7417,7 @@
    "shelf": "main",
    "note": "compiles its own shaders",
    "file": "putty/src/main.ts",
-   "line": 320,
+   "line": 483,
    "code": "const sh = gl.createShader(t);\nif (!sh) throw new Error('Cannot create WebGL shader');\ngl.shaderSource(sh, src); gl.compileShader(sh);"
   },
   {
@@ -7151,7 +7471,7 @@
    "shelf": "main",
    "note": "compiles its own shaders",
    "file": "neon/index.html",
-   "line": 1848,
+   "line": 1829,
    "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
@@ -7205,7 +7525,7 @@
    "shelf": "main",
    "note": "compiles its own shaders",
    "file": "rain/src/main.ts",
-   "line": 985,
+   "line": 1193,
    "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {

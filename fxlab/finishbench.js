@@ -10,20 +10,16 @@ const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 const LAMPS = [0.14, 0.26, 0.38, 0.5, 0.62, 0.74, 0.86];
 
 /**
- * Builds the Film finish card on a new canvas, placed after the bench canvas.
+ * Builds the Film finish card on the frame's canvas.
  * Resolves to null when the browser has no WebGPU.
- * @param {HTMLElement} after
+ * @param {HTMLCanvasElement} canvas
  */
-export async function finishBench(after) {
+export async function make(canvas) {
   if (!('gpu' in navigator)) return null;
   const [THREE, TSL] = await Promise.all([import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js')]);
-  const renderer = new THREE.WebGPURenderer();
+  const renderer = new THREE.WebGPURenderer({ canvas });
   await renderer.init();
   if (!renderer.backend.isWebGPUBackend) { renderer.dispose(); return null; }
-  const canvas = renderer.domElement;
-  // The page's canvas rule sets display, so hidden alone does not hide it.
-  canvas.style.display = 'none';
-  after.after(canvas);
 
   const { Fn, uniform, uv, vec2, vec3, vec4, float, exp, length, max, mix, step, smoothstep, abs, pow, floor, clamp, screenUV, screenSize } = TSL;
   const fin = makeFinish(TSL, THREE, renderer);
@@ -81,7 +77,6 @@ export async function finishBench(after) {
   };
   const kick = () => { if (!raf && shown && playing && !document.hidden) { last = 0; raf = requestAnimationFrame(run); } };
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
@@ -89,25 +84,29 @@ export async function finishBench(after) {
       if (shown) draw();
     },
     /**
-     * Sets the knobs: the five amounts (1 is Star Chart's look), the light and the cut.
-     * @param {{ grain: number, split: number, hal: number, dirt: number, roll: number, lx: number, ly: number, light: number, cut: number }} v
+     * Sets the knobs: the five amounts (1 is Star Chart's look), the light.
+     * @param {{ grain: number, split: number, hal: number, dirt: number, roll: number, lx: number, ly: number, light: number }} v
+     * @param {'off' | null} left The frame with no finish, left of the split.
+     * @param {number} split 0 to 1.
      */
-    set(v) {
+    set(v, left, split) {
       for (const k of ['grain', 'split', 'hal', 'dirt', 'roll']) fin[k].value = v[k];
       at.value.set(v.lx, v.ly);
       lightK.value = v.light;
-      cut.value = v.cut;
+      cut.value = left === 'off' ? split : 0;
       // The dirt catches the hot light, in its own colour.
       fin.sunAt.value.set(v.lx, v.ly);
       fin.sunK.value = v.light;
       fin.sunCol.value.set(...WARM);
       if (shown) draw();
     },
+    dispose() { renderer.dispose(); },
     /** Shows or hides the card; the loop only runs while it is open. */
-    show(on) { shown = on; canvas.style.display = on ? '' : 'none'; if (on) draw(); kick(); },
+    show(on) { shown = on; if (on) draw(); kick(); },
     /** Starts or stops the grain. */
     play(on) { playing = on; if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } kick(); },
     get playing() { return playing; },
+    splits: ['off'],
     reduced,
   };
 }

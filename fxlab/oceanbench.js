@@ -63,16 +63,13 @@ const LEGS = [[-24, -17], [24, -17], [24, 17], [-24, 17]], LEG_R = 3.6;
 const TARGET = new THREE.Vector3(0, 8, 0);
 
 /**
- * Builds the Ocean card on a new canvas, placed after the bench canvas.
- * @param {HTMLElement} after
- * @param {{ onView?: (v: { yaw: number, pitch: number, dist: number }) => void }} [hooks]
+ * Builds the Ocean card on the frame's canvas.
+ * @param {HTMLCanvasElement} canvas
+ * @param {import('./frame.js').CardCtx} ctx
  */
-export function oceanBench(after, { onView } = {}) {
-  const canvas = document.createElement('canvas');
-  canvas.id = 'oceanCanvas';
+export function make(canvas, ctx) {
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Ocean: drag to turn the view, wheel to move in and out, double click to reset');
-  after.after(canvas);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -157,7 +154,7 @@ export function oceanBench(after, { onView } = {}) {
     view.pitch = Math.min(80, Math.max(2, view.pitch));
     view.dist = Math.min(900, Math.max(30, view.dist));
   };
-  const tell = () => onView?.({ yaw: Math.round(view.yaw), pitch: Math.round(view.pitch), dist: Math.round(view.dist / 5) * 5 });
+  const tell = () => ctx.view({ yaw: Math.round(view.yaw), pitch: Math.round(view.pitch), dist: Math.round(view.dist / 5) * 5 });
 
   let speed = 1, on = false, running = false, raf = 0, last = 0, drag = null;
   function pickEngine(e) {
@@ -228,7 +225,6 @@ export function oceanBench(after, { onView } = {}) {
   canvas.addEventListener('dblclick', () => { Object.assign(view, VIEW0); tell(); if (!running) draw(); });
 
   return {
-    canvas,
     // The host's name for it: it sizes the canvas to the view and draws one frame.
     size() { place(); draw(); },
     get playing() { return running; },
@@ -271,7 +267,6 @@ export function oceanBench(after, { onView } = {}) {
     },
     show(v) {
       on = v;
-      canvas.style.display = v ? 'block' : 'none';
       if (!v) stop(); else draw();
     },
     play(v) {

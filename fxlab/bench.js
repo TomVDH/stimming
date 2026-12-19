@@ -27,16 +27,17 @@ import { FILM, FILM_RANGE } from '../shared/film.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 import { createWetGlassSim } from '../shared/wetglass-sim.js';
-import { BENCH, bare, GLASS_SIM_BASE } from './cards.js';
-export { BENCH, isRoot } from './cards.js';
+import { CURVES, GLASS_SIM_BASE, bare } from './cards.js';
 import * as THREE from 'three';
 import { standardStage } from './stages.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 
-// The output curves: the select's value, then its label.
-export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)'], ['ouFilmAgx', 'AgX (ouFilmAgx)']];
+// These march at half size.
+const HALF = new Set(['clouds', 'smoke', 'noise']);
+// These draw the lamp test card for the post chain.
+const POST_CARDS = new Set(['glow', 'grade', 'output']);
 // The post chain's module defaults, for every scene but the post cards.
 export const POST = { threshold: 0.8, cap: 6, levels: 5, falloff: 0, knee: 0, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
 
@@ -687,7 +688,7 @@ export async function bench(gl) {
     requestAnimationFrame(() => { poking = false; if (lastDraw && simOn) api.draw(...lastDraw); });
   };
   // The wipe works only while the Glass rain card is open on Simulated.
-  const simLive = () => simOn && simState === 2 && !document.getElementById('benchGlass')?.hidden;
+  const simLive = () => simOn && simState === 2 && api.open;
   const strokes = new Map();
   const local = e => { const r = gl.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   gl.canvas.addEventListener('pointerdown', e => {
@@ -714,6 +715,8 @@ export async function bench(gl) {
   const mem = {};
   let wireT = 0;
   const api = {
+    /** True while a card of this bench is on screen; a wipe needs it. */
+    open: false,
     /** Sends a gust front in from the wall's left edge. */
     gust() { wind.gust(goboWall.x - 0.6, 1); },
     /**
@@ -728,7 +731,7 @@ export async function bench(gl) {
       // The cloud march runs at half size; the final pass scales it up.
       lastDraw = [id, v, W, H, t, post, torch, clip];
       simOn = id === 'glass' && v.pmodel === 1;
-      const k = BENCH[id].half ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
+      const k = HALF.has(id) ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
       if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
       gl.bindVertexArray(vao);
       const cl = id === 'clouds', dayCard = id === 'daytime', d = dayAt(cl ? v.cHour : v.hour);
@@ -805,7 +808,7 @@ export async function bench(gl) {
       }
       gl.uniform2f(u.uBad, guard ? v.nan : 0, guard ? v.inf : 0);
       gl.uniform1f(u.uZero, 0);
-      gl.uniform1i(u.uMode, id === 'noise' ? 6 : id === 'flare' ? 5 : BENCH[id].post || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
+      gl.uniform1i(u.uMode, id === 'noise' ? 6 : id === 'flare' ? 5 : POST_CARDS.has(id) || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
       gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
       if (id === 'noise') gl.uniform3f(u.uNs, v.slice, v.tiles, ['all', 'r', 'g', 'b'].indexOf(v.call));
       if (id === 'smoke') {

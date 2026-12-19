@@ -13,18 +13,16 @@ const SEARCH = location.search;
 const VIEWS = ['water', 'street', 'gi'];
 
 /**
- * Builds the Bokeh card on a new canvas, placed after the bench canvas.
- * @param {HTMLElement} after
+ * Builds the Bokeh card on the frame's canvas.
+ * @param {HTMLCanvasElement} host
  */
-export async function bokehBench(after) {
+export async function make(host) {
   const [THREE, TSL] = await Promise.all([import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js')]);
-  const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: SEARCH });
+  const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: SEARCH, canvas: host });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
+  // A failed WebGPU start swaps the canvas.
   const canvas = renderer.domElement;
-  // The page's canvas rule sets display, so hidden alone does not hide it.
-  canvas.style.display = 'none';
-  after.after(canvas);
 
   let hour = 21;
   const st = standardStage(THREE, { hour });
@@ -54,6 +52,7 @@ export async function bokehBench(after) {
     canvas,
     /** 'webgpu' or 'webgl2'. */
     backend,
+    splits: ['off'],
     /** Sizes the canvas to w x h CSS pixels and draws. */
     size(w, h) {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (w * h))));
@@ -66,17 +65,19 @@ export async function bokehBench(after) {
     /**
      * Sets the card's values.
      * @param {Record<string, number>} v Module roots, plus the scene knobs hour, lamp, view and show.
-     * @param {number} cut The clean frame's share, left of the split.
+     * @param {'off' | null} left The sharp frame, left of the split.
+     * @param {number} split 0 to 1.
      */
-    set(v, cut) {
+    set(v, left, split) {
       const id = VIEWS[Math.round(v.view ?? 0)] ?? 'water';
       if (id !== view) aim(id);
       if (v.hour !== hour) { hour = v.hour; st.setHour(hour); }
       // The quay stage has no light(); its lamps follow the hour alone.
       st.light?.(1, v.lamp ?? 1);
-      bk.set({ ...v, cut });
+      bk.set({ ...v, cut: left === 'off' ? split : 0 });
       draw();
     },
-    show(on) { const was = shown; shown = on; canvas.style.display = on ? '' : 'none'; if (on && !was) draw(); },
+    dispose() { renderer.dispose(); },
+    show(on) { const was = shown; shown = on; if (on && !was) draw(); },
   };
 }
