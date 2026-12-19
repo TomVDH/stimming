@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // The functions a material calls.
-const ENTRIES = ['rmWetAt', 'rmWindow', 'rmGlass'];
+const ENTRIES = ['rmWetAt', 'rmWindow', 'rmGlass', 'rmFetch', 'rmHash', 'rmTint'];
 
 /* ---------- tokens ---------- */
 const TOKEN = /\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|(\d+\.\d*(?:e[+-]?\d+)?|\.\d+(?:e[+-]?\d+)?|\d+e[+-]?\d+|\d+)|([A-Za-z_]\w*)|(\+\+|--|&&|\|\||\^\^|[<>=!+\-*/%]=|[-+*/%<>=!?:;,.(){}[\]])/gy;

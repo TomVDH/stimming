@@ -3987,5 +3987,5 @@ export function roomFns(T, R, G, F, ret, pick, lite) {
     const dust = T.float(1).sub(R.uGlassB.x.mul(T.smoothstep(0.25, 0.85, rmNoise(p.xy.mul(0.9).add(pane.mul(3.7))).mul(0.7).add(rmNoise(p.xy.mul(4.3)).mul(0.3))))).toVar();
     return T.vec4(m.mul(F_2).mul(dust), T.min(F_2, 1));
   });
-  return { rmWetAt, rmWindow, rmGlass };
+  return { rmWetAt, rmWindow, rmGlass, rmFetch, rmHash, rmTint };
 }

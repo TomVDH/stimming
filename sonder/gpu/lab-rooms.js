@@ -5,10 +5,11 @@
 // ?mix gives the rooms TV light, people, blinds and curtains; the pictures of both are test patterns.
 // ?real gives the rooms the true figures, and a still TV picture through a canvas.
 // ?stage=folk shows the figures' texture itself.
+// ?glow shows the slabs and the balcony things alone, in the light of the rooms; the concrete grain is off.
 // ?hash gives both shaders a hash with no sine: WebGPU and WebGL round sin() differently.
-import { Mesh, MeshBasicMaterial, PlaneGeometry, Scene, PerspectiveCamera, HemisphereLight, Color, Vector3, DataTexture, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping } from 'three';
+import { Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Scene, PerspectiveCamera, HemisphereLight, Color, Vector3, DataTexture, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping } from 'three';
 import { makeVanTower } from '../../shared/megacity/vancouver.js';
-import { makeRoomBook, GLASS, glassSync, glassU } from '../../shared/megacity/near/rooms.js';
+import { makeRoomBook, slabPatch, GLASS, glassSync, glassU } from '../../shared/megacity/near/rooms.js';
 import { artU } from '../../shared/megacity/near/art.js';
 import { FOLK_CELL, FOLK_FOOT, makeFolk } from '../../shared/megacity/near/folk.js';
 import { dressTower } from '../field.js';
@@ -17,7 +18,7 @@ import { makeTv } from '../tv.js';
 import { makeLife } from '../life.js';
 
 const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
-const size = Number(q.get('size') ?? 256), lite = q.has('lite'), shell = q.get('stage') === 'shell', atlas = q.get('stage') === 'folk', real = q.has('real') || atlas;
+const size = Number(q.get('size') ?? 256), lite = q.has('lite'), shell = q.get('stage') === 'shell', atlas = q.get('stage') === 'folk', glow = q.has('glow'), real = q.has('real') || atlas;
 // Where the eye stands: metres from the glass, sideways, above the floor; and the span it sees.
 const VIEWS = {
   front: { d: 14, x: 0, y: 1.5, span: 7 },
@@ -107,6 +108,14 @@ function build() {
   if (q.has('clean')) { GLASS.fog = GLASS.wave = GLASS.dust = 0; glassSync(); }
   if (q.has('rain')) { glassU.tWet.value = drops(); glassU.uWet.value = [1, 1.5, 1, 0]; glassU.uWetWind.value = [0.97, 0.243, 0.6, 0.8]; }
   for (const o of tower.group.children) if (!tower.faces.some(f => f.mesh === o)) o.visible = q.has('tower') && !/halos|folk/.test(o.name);
+  if (glow) {
+    for (const o of tower.group.children) o.visible = o.name === 'slabs' || o.name === 'decor';
+    // The twin's slabs lose their grain: the TSL side has none yet.
+    const slabs = /** @type {any} */ (tower.group.getObjectByName('slabs')), sh = { uniforms: {}, vertexShader: '', fragmentShader: '' }, { color, roughness } = slabs.material;
+    slabs.material.onBeforeCompile(sh);
+    slabs.material = new MeshStandardMaterial({ color, roughness });
+    slabPatch(slabs.material, sh.uniforms);
+  }
   scene.add(tower.group);
   tower.group.updateMatrixWorld(true);
   const face = tower.faces.filter(f => !f.podium)[Number(q.get('face') ?? 0)], floor = Number(q.get('floor') ?? 12), col = Number(q.get('col') ?? Math.floor(face.cols.length / 2));
@@ -140,11 +149,11 @@ if (twin) {
   renderer.toneMappingExposure = 1.5;
   renderer.setSize(size, size, false);
   if (real) { const folk = makeFolk(renderer); folk.step(Number(q.get('t') ?? 3), 6); people(s, folk.texture); }
-  for (const f of s.tower.faces) {
-    if (lite) f.mesh.material = f.lite;
-    const m = f.mesh.material, patch = m.onBeforeCompile, key = m.customProgramCacheKey;
+  if (lite) for (const f of s.tower.faces) f.mesh.material = f.lite;
+  for (const o of [...s.tower.faces.map(f => f.mesh), ...['slabs', 'decor'].map(n => s.tower.group.getObjectByName(n))]) {
+    const m = o.material, patch = m.onBeforeCompile, key = m.customProgramCacheKey;
     if (!q.has('hash')) continue;
-    m.onBeforeCompile = sh => { patch(sh); sh.fragmentShader = sh.fragmentShader.replace('{ return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }', '{ vec3 h = fract(p.xyx * 0.1031); h += dot(h, h.yzx + 33.33); return fract((h.x + h.y) * h.z); }'); };
+    m.onBeforeCompile = sh => { patch(sh); for (const k of ['vertexShader', 'fragmentShader']) sh[k] = sh[k].replace('{ return fract(sin(p.x * 41.3 + p.y * 289.1) * 15731.743); }', '{ vec3 h = fract(p.xyx * 0.1031); h += dot(h, h.yzx + 33.33); return fract((h.x + h.y) * h.z); }'); };
     m.customProgramCacheKey = () => key() + 'hash';
   }
   const t0 = performance.now();
