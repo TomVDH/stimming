@@ -1,11 +1,11 @@
 ---
 # stimming-wdwv
 title: 'Sonder WebGPU: far towers, middle towers and balcony figures as TSL modules'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-18T21:55:16Z
-updated_at: 2026-12-19T12:40:35Z
+updated_at: 2026-12-19T12:40:58Z
 parent: stimming-46nv
 ---
 
