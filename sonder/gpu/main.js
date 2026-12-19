@@ -9,12 +9,14 @@ import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as re
 import { intro as playIntro } from '../../shared/intro.js';
 import { slowTV } from '../../shared/slowtv.js';
 import { skyAt } from '../../shared/sky.js';
-import { makeVanTower, VAN_TOWERS } from '../../shared/megacity/vancouver.js';
+import { makeVanTower, VAN_TOWERS, FLOOR_H } from '../../shared/megacity/vancouver.js';
 import { makeRoomBook } from '../../shared/megacity/near/rooms.js';
 import { NEAR, TIERS, dressTower, kindsAt, turnAt } from '../field.js';
 import { bayShape } from '../van-bay-shape.js';
 import { makeLife } from '../life.js';
 import { makeCutter, rareRooms } from '../shots.js';
+import { makeFolk } from './folk.js';
+import { makeSurface } from './surface.js';
 mark('libs');
 
 const ID = 'sonder';
@@ -82,7 +84,8 @@ function seeded(seed) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 // These use ShaderMaterial, which WebGPURenderer cannot draw; slice D replaces them.
-const PARKED = ['halos', 'folk'];
+const PARKED = [];
+const folkOut = makeFolk(THREE, TSL, U, { folkU: book.folkU }), grain = makeSurface(THREE, TSL, U, { floorH: FLOOR_H });
 // The model hero is this many floors tall; the neighbours size themselves to it.
 const MAIN_FLOORS = 38;
 function addNear() {
@@ -95,6 +98,9 @@ function addNear() {
   const slot = dressTower(t, U, keep, book, life);
   // A faint glow lets the plain glass read; the rooms module replaces it.
   // The light rooms compile in a twentieth of the time, so the page opens on them.
+  // Grain goes on before the rooms swap the glass.
+  grain.dressTower(t.group, t.podiumH);
+  folkOut.dress(t.group);
   if (rooms) rooms.dress(t, true);
   else for (const f of t.faces) if (!f.podium) { f.mesh.material.emissive.copy(f.mesh.material.color); f.mesh.material.emissiveIntensity = 0.5; }
   for (const o of t.group.children) if (PARKED.includes(o.name)) o.visible = false;
@@ -360,7 +366,7 @@ const FOLK_MS = 60;
 let folkAt = 0;
 const play = () => tv?.play(visible && !reduced() && slow.state !== 'sleep');
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
-function draw() { cull(); if (rooms) { rooms.upload(renderer); rooms.update(); } renderer.render(scene, camera); }
+function draw() { cull(); folkOut.update(); if (rooms) { rooms.upload(renderer); rooms.update(); } renderer.render(scene, camera); }
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || !started) return;
