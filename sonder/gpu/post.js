@@ -42,9 +42,18 @@ export function makePost(THREE, TSL, renderer, scene, camera, _U, opts = {}) {
   return {
     uniforms: { strength: glow.strength, radius: glow.radius, threshold: glow.threshold, knee: glow.smoothWidth },
     /** Draws one frame. */
-    render(_dt = 0) { pipe.render(); },
+    render(_dt = 0) {
+      // Else a second draw in one screen frame reuses the old scene.
+      renderer._nodes.nodeFrame.update();
+      pipe.render();
+    },
     /** Compiles the scene's shaders for the pass's own target. */
-    compile: () => beauty.compileAsync(renderer),
+    compile() {
+      // The pass sets these late, and compiled shaders depend on them.
+      beauty.renderTarget.samples = renderer.samples;
+      beauty.renderTarget.texture.type = renderer.getOutputBufferType();
+      return beauty.compileAsync(renderer);
+    },
     /** The pass and the stages follow the renderer's size. */
     resize(_w, _h, _pr) {},
     /** Adds a linear stage before tone mapping, such as the wet pane. */

@@ -4,10 +4,12 @@
 // Row 1 matches the stages the TSL chain has: scene, bloom, ACES, SMAA.
 // Row 2 is the toy's chain: it adds depth of field, lens dirt, halation and the grade.
 // Query: ?gl forces WebGL2 on the TSL side, ?size=512.
+// ?m=rain draws the toy's rain through both chains; rain is the level it adds.
 const twin = /** @type {any} */ (globalThis).__twin, q = new URLSearchParams(twin?.search ?? location.search);
 const size = Number(q.get('size') ?? 512);
 const ROWS = ['the stages the TSL chain has', 'the whole WebGL chain'];
 const EXPO = 1.5;
+const RAIN = q.get('m') === 'rain';
 
 /** A dim wall, lamps far past white, and faint rain streaks. */
 function build(THREE) {
@@ -34,6 +36,19 @@ function build(THREE) {
   camera.updateMatrixWorld(true);
   return { scene, camera };
 }
+/** Adds the toy's rain, with one seeded crowd for both sides. */
+function crowd(group, phaseOf) {
+  let seed = 12345;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const A = Array.from({ length: 2600 * 3 }, rnd), B = Array.from({ length: 2600 * 2 }, rnd);
+  group.children.forEach(m => {
+    m.geometry.getAttribute('aSeed').array.set(A);
+    m.geometry.getAttribute('aSeed2').array.set(B);
+    phaseOf(m).set(rnd(), rnd(), rnd());
+  });
+}
+const VIEW = { camera: null, dist: 70, hero: { x: 0, z: -52 }, rain: 0.6, snow: 0, wind: 4, w: size, h: size };
+const FOG = [0.047, 0.031, 0.038];
 /** Copies a canvas: the next row draws over it. */
 const copy = from => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d')?.drawImage(from, 0, 0); return c; };
 
@@ -48,7 +63,15 @@ if (twin) {
   const renderer = new THREE.WebGLRenderer({ canvas: twin.canvas, antialias: false, preserveDrawingBuffer: true });
   renderer.setSize(size, size, false);
   const t0 = performance.now();
-  const shots = ROWS.map((_, full) => {
+  let rain = null;
+  if (RAIN) {
+    const { makePrecip } = await import('../precip.js');
+    rain = makePrecip(o => o, { uFogC: { value: new THREE.Vector3(...FOG) }, uHazeD: { value: 0.0013 } });
+    scene.add(rain.group);
+    crowd(rain.group, m => m.material.uniforms.uPhase.value);
+    rain.step(0, 3, { ...VIEW, camera });
+  }
+  const shoot = () => ROWS.map((_, full) => {
     const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(size, size) }));
     composer.addPass(new RenderPass(scene, camera));
     if (full) { const dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera); dof.set(18, 0.012); dof.look(0, 4); composer.addPass(dof); }
@@ -62,7 +85,9 @@ if (twin) {
     composer.render();
     return copy(twin.canvas);
   });
-  twin.done({ ms: performance.now() - t0, shots });
+  const shots = shoot();
+  if (rain) rain.group.visible = false;
+  twin.done({ ms: performance.now() - t0, shots, dry: rain ? shoot() : null });
 } else {
   const $ = id => /** @type {any} */ (document.getElementById(id)), say = t => { $('say').textContent = t; };
   for (const id of 'abd') { $(id).width = size; $(id).height = size * ROWS.length; }
@@ -87,8 +112,20 @@ if (twin) {
     $('capA').textContent = `TSL on ${backend}`;
     const { scene, camera } = build(THREE);
     const post = makePost(THREE, TSL, renderer, scene, camera, {});
+    let rain = null;
+    if (RAIN) {
+      const { makePrecip } = await import('./precip.js');
+      rain = makePrecip(THREE, TSL, { uFogC: TSL.uniform(new THREE.Vector3(...FOG)), uHazeD: TSL.uniform(0.0013) });
+      scene.add(rain.group);
+      crowd(rain.group, m => m.userData.phase);
+      rain.step(0, 3, { ...VIEW, camera });
+    }
     post.render();
     const shot = copy(canvas);
+    let dry = null;
+    if (rain) { rain.group.visible = false; post.render(); dry = copy(canvas); }
+    /** The mean level of a canvas, 0 to 255. */
+    const level = c => { const d = c.getContext('2d').getImageData(0, 0, size, size).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (size * size * 3); };
     const A = $('a').getContext('2d', { willReadFrequently: true }), B = $('b').getContext('2d', { willReadFrequently: true }), D = $('d').getContext('2d');
     const b = await drawTwin();
     const rows = ROWS.map((name, n) => {
@@ -105,10 +142,10 @@ if (twin) {
       }
       D.putImageData(dd, 0, n * size);
       const px = size * size;
-      return { row: name, mean: +(sum / (px * 3)).toFixed(3), over2: +(100 * over / px).toFixed(2), most, level: +(ma / (px * 3)).toFixed(2), webgl: +(mb / (px * 3)).toFixed(2) };
+      return { row: name, ...(RAIN ? { rain: +(level(shot) - level(dry)).toFixed(3), webglRain: +(level(b.shots[n]) - level(b.dry[n])).toFixed(3) } : {}), mean: +(sum / (px * 3)).toFixed(3), over2: +(100 * over / px).toFixed(2), most, level: +(ma / (px * 3)).toFixed(2), webgl: +(mb / (px * 3)).toFixed(2) };
     });
     /** @type {any} */ (globalThis).__result = { backend, rows, errors };
-    say(`${backend}\n${rows.map(r => `${r.row}: mean difference ${r.mean} of 255; ${r.over2}% of pixels differ by more than 2; the most is ${r.most}; mean level ${r.level}, WebGL ${r.webgl}`).join('\n')}\n${errors.join('\n')}`);
+    say(`${backend}\n${rows.map(r => `${r.row}: mean difference ${r.mean} of 255; ${r.over2}% of pixels differ by more than 2; the most is ${r.most}; mean level ${r.level}, WebGL ${r.webgl}${RAIN ? `; rain adds ${r.rain}, WebGL ${r.webglRain}` : ''}`).join('\n')}\n${errors.join('\n')}`);
   } catch (e) {
     /** @type {any} */ (globalThis).__result = { error: String(/** @type {any} */ (e).stack ?? e), errors };
     say(`Failed: ${/** @type {any} */ (e).stack ?? e}\n${errors.join('\n')}`);
