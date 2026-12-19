@@ -74,15 +74,15 @@ export function makePost(THREE, TSL, renderer, scene, camera, _U, opts) {
       pipe.render();
       film.render(now);
     },
-    /** Compiles the scene's shaders for the pass's own target. */
-    compile() {
+    /** Compiles the scene's shaders, or one mesh's, for the pass's own target. @param {any} [mesh] */
+    compile(mesh = scene) {
       // The pass sets these late, and compiled shaders depend on them.
       beauty.renderTarget.samples = renderer.samples;
       beauty.renderTarget.texture.type = renderer.getOutputBufferType();
       // Frames draw during the wait, so the target goes back at once.
       const was = renderer.getRenderTarget();
       renderer.setRenderTarget(beauty.renderTarget);
-      const done = renderer.compileAsync(scene, camera);
+      const done = renderer.compileAsync(mesh, camera, scene);
       renderer.setRenderTarget(was);
       return done;
     },

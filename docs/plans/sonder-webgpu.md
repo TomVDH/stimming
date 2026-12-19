@@ -75,7 +75,7 @@ Choice: our own generator reads the GLSL and writes the TSL. No hand port. three
 |---|---|
 | `shared/megacity/near/rooms.js` | The GLSL: the one source, for both renderers |
 | `shared/megacity/near/rooms-tsl.gen.mjs` | The generator. Run `node shared/megacity/near/rooms-tsl.gen.mjs` after each change to the GLSL |
-| `shared/megacity/near/rooms-tsl-fns.js` | The output, 255 KB. Never edit it |
+| `shared/megacity/near/rooms-tsl-fns.js` | The output, 599 KB (101 KB gzipped), with one variant for each use that differs. Never edit it |
 | `shared/megacity/near/rooms-tsl.js` | `makeRooms(THREE, TSL, U, { book, look })`: the material, the light material, `dress(tower)`, `update()` |
 | `sonder/gpu/lab-rooms.html` | The TSL beside its WebGL twin, with the difference. Query: the top of `lab-rooms.js` |
 
@@ -94,4 +94,6 @@ Rules for three 0.186.1:
 - three writes `select()` as an `if` block. `pick` in `tsl-parts.js` writes a ternary, or WGSL's `select()`; a side that calls a function keeps its `if` on WebGPU.
 - WebGPU and WebGL round `sin()` differently, and `rmHash` uses it. The same window can get other details on WebGPU. `?hash` in the lab gives both sides a hash with no sine.
 - `book.flush()` uploads the whole room texture. `rooms.upload(renderer)` sends only the changed rows, on both backends.
+- three's `compileAsync` compiles one shader after the other. Four calls at once compile in parallel: `rooms.compile` does that.
+- Run the generator after each merge that changes the GLSL. It stops on a GLSL built-in that it does not know.
 - `folk-tsl.js` bakes the figures. The generator writes `folk-tsl-fns.js` from `folk.js`.
