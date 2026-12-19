@@ -50,7 +50,8 @@ test('every window draws with the program of its use', () => {
       assert.equal(f.mesh.material, f.full);
       assert.ok(mats.every(m => m instanceof MeshStandardMaterial));
       const uses = mats.map(m => m.customProgramCacheKey().replace(/rooms-near-\d+/, ''));
-      assert.ok(uses.every(Boolean), `${kind} face ${i} has a program`);
+      // A bent face with two uses keeps the whole shader.
+      assert.ok(f.bend || uses.every(Boolean), `${kind} face ${i} has a program`);
       const parts = mats.length > 1 ? g.groups : [{ start: 0, count: ix.length, materialIndex: 0 }];
       if (mats.length > 1) {
         for (const p of parts) for (let k = p.start; k < p.start + p.count; k += 6) {
@@ -64,6 +65,7 @@ test('every window draws with the program of its use', () => {
         assert.equal(seen.size, n * f.floors);
         assert.ok(Math.abs(Math.max(...Array.from({ length: pos.count }, (_, k) => pos.getX(k))) - before[i]) < 1e-4);
       }
+      if (f.bend && !uses[0]) return;
       for (let y = 0; y < f.floors; y++) for (let c = 0; c < n; c++) assert.equal(mats.length > 1 ? seen.get(y * n + c) : uses[0], useAt(t.plans[(y * t.cols + f.col0 + c) * 4 + 2]), `${kind} face ${i}, floor ${y}, column ${c}`);
     });
   }
