@@ -76,6 +76,8 @@ CPU code that takes the old `{ value }` records works with `U` as it is. A lab p
 - `rooms.upload(renderer)` sends only the changed rows. Call it before each draw; the first call sends the whole book.
 - `folk-tsl.js` draws the figures into `book.folkU`; `sonder/tv.js` draws the loops into `book.tvU`. Set both before `makeRooms`.
 - The page opens on the light rooms. `furnished()` compiles the full ones off the main thread, then fades them in. `?lite` keeps the light ones.
+- Each use of a room (living, bedroom, street, office) has its own full shader, from `uses.js`. `rooms.compile(towers, start)` compiles them all at once; three's own `compileAsync` takes one after the other.
+- `rooms.dress` gives a face with several uses a material array, one for each geometry group. It also cuts the bent faces, which `splitGlass` leaves whole.
 - `life.js` changes the book each frame, on the CPU. The cuts read it there, so they work with no rooms.
 
 ## The mirrored city
@@ -110,6 +112,7 @@ The toy has no shadow map, no GI, no screen-space occlusion and no contact shade
 - Each slice of the far ring compiles its own shader: three writes the count of an instanced mesh into its code. The 80 slices cost about 6 s of compile, and the mirror pays it again.
 - At noon the sky (`sky.js`) is about a fifth brighter than the toy's. The sun and the sky light on the tower agree.
 - On WebGL2 three waits a screen frame for each shader. A hidden pane draws few frames, so a load time read there is false.
+- On WebGL2 the full rooms take about two minutes to compile from cold. The light rooms show until then.
 - A press always ends slow TV. The WebGL toy lets a press work a window during the cuts.
 - No taps on windows, sound, names, article, eggs, Film or Dev rows yet (slice F).
 

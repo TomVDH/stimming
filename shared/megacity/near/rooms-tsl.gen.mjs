@@ -9,6 +9,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 // The functions a material calls.
 const ENTRIES = ['rmWetAt', 'rmWindow', 'rmGlass', 'rmFetch', 'rmHash', 'rmTint'];
+// Each use of a room has its own program; '' is the whole shader.
+const USES = ['living', 'bedroom', 'street', 'office', ''];
 
 /* ---------- tokens ---------- */
 const TOKEN = /\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|(\d+\.\d*(?:e[+-]?\d+)?|\.\d+(?:e[+-]?\d+)?|\d+e[+-]?\d+|\d+)|([A-Za-z_]\w*)|(\+\+|--|&&|\|\||\^\^|[<>=!+\-*/%]=|[-+*/%<>=!?:;,.(){}[\]])/gy;
@@ -117,6 +119,8 @@ function parse(src) {
     return { k: 'do', e };
   }
   const out = { fns: new Map(), globals: [], uniforms: [], varyings: [], consts: [] };
+  // Functions that share a name differ in the count of their inputs.
+  const over = new Map();
   while (i < t.length) {
     const q = ['uniform', 'varying', 'const'].find(v => eat(v)), type = id();
     if (!q && t[i + 1]?.v === '(') {
@@ -124,15 +128,47 @@ function parse(src) {
       want('(');
       if (!eat(')')) { do { const way = ['inout', 'out', 'in'].find(v => eat(v)); ps.push({ t: id(), n: id(), way: way === 'in' ? undefined : way }); } while (eat(',')); want(')'); }
       if (eat(';')) continue;
-      out.fns.set(n, { n, t: type, ps, b: block() });
+      const as = out.fns.has(n) ? `${n}${ps.length}` : n;
+      if (out.fns.has(as)) throw new Error('two of ' + as);
+      over.set(`${n}/${ps.length}`, as);
+      out.fns.set(as, { n: as, t: type, ps, b: block() });
     } else out[q === 'uniform' ? 'uniforms' : q === 'varying' ? 'varyings' : q === 'const' ? 'consts' : 'globals'].push(...decl(type).vars);
   }
+  for (const f of out.fns.values()) f.b = prune(f.b, over);
   return out;
+}
+/** Names each overload, and drops code that never runs: shaderFor leaves `true` and `false`. */
+function prune(list, over) {
+  const is = (e, v) => e.k === 'bool' && e.v === v;
+  const walk = x => {
+    if (!x || typeof x !== 'object') return x;
+    if (Array.isArray(x)) {
+      const out = x.map(walk), end = out.findIndex(ends);
+      return end < 0 ? out : out.slice(0, end + 1);
+    }
+    for (const k of Object.keys(x)) x[k] = walk(x[k]);
+    if (x.k === 'call') x.f = over.get(`${x.f}/${x.a.length}`) ?? x.f;
+    if (x.k === 'not' && x.e.k === 'bool') return { k: 'bool', v: String(x.e.v === 'false') };
+    if (x.k === 'bin' && (x.op === '&&' || x.op === '||')) {
+      const stop = String(x.op === '||'), on = String(x.op === '&&');
+      if (is(x.l, stop) || is(x.r, stop)) return { k: 'bool', v: stop };
+      if (is(x.l, on)) return x.r;
+      if (is(x.r, on)) return x.l;
+    }
+    if ((x.k === 'if' || x.k === 'when') && x.c.k === 'bool') {
+      const side = is(x.c, 'true') ? x.a : x.b;
+      return x.k === 'if' ? side : { k: 'block', b: side ?? [] };
+    }
+    return x;
+  };
+  // Nothing runs after a return.
+  const ends = s => s?.k === 'return' || s?.k === 'block' && s.b.some(ends);
+  return walk(list);
 }
 
 /* ---------- the encoder ---------- */
 const OPS = { '+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '%': 'mod', '<': 'lessThan', '>': 'greaterThan', '<=': 'lessThanEqual', '>=': 'greaterThanEqual', '==': 'equal', '!=': 'notEqual', '&&': 'and', '||': 'or' };
-const SAME = new Set(['abs', 'acos', 'atan', 'clamp', 'cos', 'exp', 'exp2', 'floor', 'fract', 'fwidth', 'inversesqrt', 'log2', 'max', 'min', 'mix', 'mod', 'normalize', 'pow', 'reflect', 'sign', 'sin', 'smoothstep', 'sqrt', 'step']);
+const SAME = new Set(['abs', 'acos', 'asin', 'atan', 'clamp', 'cos', 'exp', 'exp2', 'floor', 'fract', 'fwidth', 'inversesqrt', 'log2', 'max', 'min', 'mix', 'mod', 'normalize', 'pow', 'reflect', 'sign', 'sin', 'smoothstep', 'sqrt', 'step']);
 const size = t => /\d$/.test(t) ? Number(t.slice(-1)) : 1;
 const base = t => t[0] === 'i' ? 'int' : t[0] === 'b' ? 'bool' : 'float';
 const vecOf = (b, n) => n === 1 ? b : ({ int: 'ivec', bool: 'bvec', float: 'vec' })[b] + n;
@@ -225,7 +261,7 @@ function encoder(prog) {
     switch (e.f) {
       case 'length': case 'dot': return { t: 'float', js: `T.${e.f}(${js.join(', ')})` };
       case 'any': case 'all': return { t: 'bool', js: `T.${e.f}(${js[0]})` };
-      case 'lessThan': case 'greaterThan': case 'greaterThanEqual': case 'lessThanEqual': return { t: vecOf('bool', size(a[0].t)), js: `${node(a[0])}.${e.f}(${js[1]})` };
+      case 'lessThan': case 'greaterThan': case 'greaterThanEqual': case 'lessThanEqual': case 'equal': case 'notEqual': return { t: vecOf('bool', size(a[0].t)), js: `${node(a[0])}.${e.f}(${js[1]})` };
       case 'transpose': return { t: a[0].t, js: `T.transpose(${js[0]})` };
       case 'texelFetch': return { t: 'vec4', js: `R.load(${js[0]}, ${js[1]})` };
       case 'textureLod': return { t: 'vec4', js: `R.lod(${js[0]}, ${js[1]}, ${node(a[2])})` };
@@ -324,17 +360,40 @@ function encoder(prog) {
   return { encode, used, extra, constant: v => { fn = null; scopes = [new Map()]; return `  const ${v.n} = () => ${expr(v.e).js};`; } };
 }
 
-/** @param {string} full @param {string} lite @returns {string} The module's text. */
+/**
+ * @param {Record<string, string>} full The shader for each use. @param {string} lite
+ * @returns {string} The module's text.
+ */
 export function generate(full, lite) {
-  const prog = parse(full), enc = encoder(prog), done = new Map();
-  const small = parse(lite), encL = encoder(small);
-  const visit = n => { if (done.has(n)) return; done.set(n, ''); const was = new Set(enc.used); enc.used.clear(); const js = enc.encode(n); const uses = [...enc.used]; was.forEach(u => enc.used.add(u)); uses.forEach(visit); done.delete(n); done.set(n, js); };
-  ENTRIES.forEach(visit);
+  /** @type {Map<string, Map<string, string[]>>} */
+  const done = new Map(), encs = [];
+  for (const use of USES) {
+    const enc = encoder(parse(full[use])), seen = new Set();
+    encs.push(enc);
+    const visit = n => {
+      if (seen.has(n)) return;
+      seen.add(n);
+      enc.used.clear();
+      const js = enc.encode(n, 'AS'), uses = [...enc.used];
+      uses.forEach(visit);
+      // Uses with the same text share one function.
+      const texts = done.get(n) ?? new Map();
+      texts.set(js, [...texts.get(js) ?? [], use]);
+      done.set(n, texts);
+    };
+    ENTRIES.forEach(visit);
+  }
+  const prog = parse(full['']), enc = encs.at(-1), encL = encoder(parse(lite));
   const roomL = encL.encode('rmRoom', 'rmRoomLite');
-  for (const n of encL.used) if (!done.has(n)) throw new Error('lite: no ' + n);
+  for (const n of encL.used) if (!done.get(n) || ![...done.get(n).values()].flat().includes('')) throw new Error('lite: no ' + n);
   const globals = [...prog.globals, ...prog.varyings].map(v => [v.n, v.t, v.size]);
-  for (const [n, v] of [...enc.extra, ...encL.extra]) if (!globals.some(g => g[0] === n)) globals.push([n, v.t, v.size]);
-  const fns = [...done].map(([n, js]) => n === 'rmRoom' ? `${js.replace('const rmRoom =', 'const rmRoomFull =')}\n${roomL}\n  const rmRoom = lite ? rmRoomLite : rmRoomFull;` : js);
+  for (const [n, v] of [...encs.flatMap(e => [...e.extra]), ...encL.extra]) if (!globals.some(g => g[0] === n)) globals.push([n, v.t, v.size]);
+  const fns = [...done].map(([n, texts]) => {
+    // The commonest text goes last, with no test.
+    const list = [...texts].sort((a, b) => a[1].length - b[1].length), head = `  const ${n} = `;
+    const js = head + list.map(([text, uses], i) => (i < list.length - 1 ? `${uses.map(u => `use === '${u}'`).join(' || ')} ? ` : '') + text.replace('  const AS = ', '').replace(/;$/, '')).join('\n    : ') + ';';
+    return n === 'rmRoom' ? `${roomL}\n${js.replace(head, `${head}lite ? rmRoomLite : `)}` : js;
+  });
   return `// Generated by rooms-tsl.gen.mjs from the GLSL in rooms.js. Do not edit.
 // The room shader as TSL functions, for WebGPU and WebGL2.
 
@@ -354,8 +413,9 @@ export const UNIFORMS = { ${prog.uniforms.map(v => `${v.n}: '${v.t}'`).join(', '
  * @param {(v?: any, type?: string) => any} ret An early return.
  * @param {(test: any, yes: any, no: any, type: string, heavy?: boolean) => any} pick A choice of two values.
  * @param {boolean} lite
+ * @param {string} [use] The use of the rooms, from uses.js; '' holds them all.
  */
-export function roomFns(T, R, G, F, ret, pick, lite) {
+export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
 ${prog.consts.map(enc.constant).join('\n')}
 ${fns.join('\n')}
   return { ${ENTRIES.join(', ')} };
@@ -394,14 +454,14 @@ async function main() {
   const esbuild = createRequire(import.meta.url)('esbuild');
   // Some imports of rooms.js exist only as TypeScript until a build.
   const ts = { name: 'ts', setup(b) { b.onResolve({ filter: /^\..*\.js$/ }, a => { const p = resolve(a.resolveDir, a.path), q = p.replace(/js$/, 'ts'); return !existsSync(p) && existsSync(q) ? { path: q } : undefined; }); } };
-  const { outputFiles } = await esbuild.build({ stdin: { contents: "export * from './rooms.js'; export { makeFolk } from './folk.js';", resolveDir: HERE }, bundle: true, write: false, format: 'esm', alias: { three: createRequire(import.meta.url).resolve('three').replace(/three\.cjs$/, 'three.module.js') }, plugins: [ts] });
-  const { ROOM_FS, ROOM_FS_LITE, roomPatch, makeFolk } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
+  const { outputFiles } = await esbuild.build({ stdin: { contents: "export * from './rooms.js'; export { shaderFor } from './uses.js'; export { makeFolk } from './folk.js';", resolveDir: HERE }, bundle: true, write: false, format: 'esm', alias: { three: createRequire(import.meta.url).resolve('three').replace(/three\.cjs$/, 'three.module.js') }, plugins: [ts] });
+  const { ROOM_FS, ROOM_FS_LITE, roomPatch, makeFolk, shaderFor } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
   // The rain on the pane is in the patch alone.
   const mat = {}, shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {' };
   roomPatch(mat, {});
   mat.onBeforeCompile(shader);
   const wet = shader.fragmentShader.slice(shader.fragmentShader.indexOf('uniform sampler2D tWet;'), shader.fragmentShader.lastIndexOf('void main() {'));
-  const text = generate(`${ROOM_FS}\n${wet}`, ROOM_FS_LITE);
+  const text = generate(Object.fromEntries(USES.map(u => [u, `${u ? shaderFor(ROOM_FS, u) : ROOM_FS}\n${wet}`])), ROOM_FS_LITE);
   writeFileSync(resolve(HERE, 'rooms-tsl-fns.js'), text);
   console.log(`rooms-tsl-fns.js: ${text.split('\n').length} lines, ${(text.length / 1024).toFixed(0)} KB`);
   // The figures' shader shows itself to a renderer that draws nothing.

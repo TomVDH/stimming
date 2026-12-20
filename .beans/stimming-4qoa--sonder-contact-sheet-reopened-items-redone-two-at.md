@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-17T23:30:13Z
-updated_at: 2026-12-18T09:45:50Z
+updated_at: 2026-12-18T20:40:50Z
 parent: stimming-msj1
 ---
 
@@ -54,7 +54,8 @@ Cold shader on the busy machine: 31.3 s before the plants, 32.5 s with them (one
 
 - [x] Rare finds, first pair (Tom, 2026-12-18: '2 by 2', 'spicy', 'all toy easter eggs'): the lava lamp as a real turned shape 1.5 m tall; a döner spit on a counter. Main furniture materials move to 90 to 95, so turned shapes have forty numbers
 - [ ] Rare finds, the next pairs: redo the 33 old ones and add a find for each toy
-- [ ] TV frames; desktops and computers; office desks; office ceilings and lights
+- [x] TV frames; desktops and computers; office desks; office ceilings and lights: `tech.js`, sheet group 'TVs, computers and offices'. Tom moved on to these before the rest of the rare finds (2026-12-18)
+- [ ] Tom looks at the TVs, computers and offices
 
 - [x] Rare finds, second pair: a plasma globe a metre across, and the Soupe Nocturne pot over coals. A set can now name a turned shape's kind, so one group holds four toys
 

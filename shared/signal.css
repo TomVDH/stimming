@@ -492,6 +492,8 @@
 .sg-ui[data-v5] .sg-dev .sg-sheet-hd { height: 48px; padding: 0 6px 0 16px; font: 800 18px/1 var(--slab); letter-spacing: var(--track-display, -0.02em); box-shadow: inset 0 -1px 0 oklch(0.95 0.008 275 / 0.12); }
 .sg-ui[data-v5] .sg-dev .sg-dev-body { padding: 4px 16px 12px; }
 .sg-ui[data-v5] .sg-dev .sg-dev-gh { width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px; height: 36px; }
+/* Dev group heads take the Slab, as the Settings heads do. */
+.sg-ui[data-v5] .sg-dev .sg-dev-gh > span { font: 600 11px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); }
 /* A row's name is writing; its control and value are machine labels. */
 .sg-ui[data-v5] .sg-dev .sg-dev-row { grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) 6ch; min-height: 34px; }
 .sg-ui[data-v5] .sg-dev .sg-dev-lb { font: 400 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; opacity: 1; }

@@ -4,7 +4,11 @@
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
 import { kitchenSet } from './kitchen.js';
 import { SILL_SETS } from './sill.js';
-import { ARMCHAIR_SETS, BED_SETS, BOOKCASE_SET, DESK_SETS, DINING_SETS, LOW_TABLE_SETS, SOFA_SETS, TV_SET, TV_SOFA_SET } from './furniture.js';
+import { ARMCHAIR_SETS, BOOKCASE_SET, DINING_SETS, LOW_TABLE_SETS, SOFA_SETS } from './furniture.js';
+import { BEDROOM_SETS, BEDSIDE_SETS, COT_SET, DOUBLE_BEDS, FOOT_SETS, KIDS_BEDS, SINGLE_BEDS, WARDROBE_SETS } from './bedroom.js';
+import { DESK_SETS, OFFICE_SETS, OFFICE_WALL, TV_SETS, TV_SOFA_SET } from './tech.js';
+import { HOBBIES } from './hobby.js';
+import { SHOP_SETS } from './shop.js';
 import { eggBox, KINDS, packTurned, TURNED, turnedBox as T } from './turned.js';
 
 /** The most boxes in one set. */
@@ -15,9 +19,12 @@ export const SET_MAX = 22;
 // Materials 35 to 44 are traced inside their box: `props.js`.
 // Materials 31 to 34 are kitchen fronts: `kitchen.js`.
 // Materials 45 to 49 are small painted boxes: `sill.js`.
+// Materials 98.6 to 98.9 are bedroom pieces: `bedroom.js`.
+// Materials 97 and 98 are screens, computers and office pieces: `tech.js`.
+// Materials 99.0 to 99.9 are shop pieces: `shop.js`.
 // Materials 90 to 95 are main furniture: `furniture.js`.
 // Materials 50 and more are turned shapes: `turned.js`.
-/** The sets: 0 to 31 fill four slot shelves of eight, 32 to 64 are rare finds, 65 to 71 the street level. */
+/** The sets: 0 to 31 fill four slot shelves of eight, 32 to 64 are rare finds, 65 to 71 stand by the back wall. */
 export const SETS = [
   // Window slot.
   [[-0.2, 0.2, 0, 0.95, -0.2, 0.2, 41]],
@@ -51,11 +58,11 @@ export const SETS = [
     [-0.2, -0.17, 0.785, 1.545, -0.28, 0.48, 37], [-0.06, 0.1, 0.785, 0.85, 0.2, 0.42, 9], [-0.13, 0.13, 0.785, 1.14, -0.52, -0.26, 40]],
   [[-0.22, 0.22, 0.1, 1.12, -0.4, 0.4, 36], [-0.23, 0.23, 1.12, 1.145, -0.42, 0.42, 36], [-0.2, -0.16, 0, 0.1, -0.37, -0.33, 3], [-0.2, -0.16, 0, 0.1, 0.33, 0.37, 3], [0.16, 0.2, 0, 0.1, -0.37, -0.33, 3], [0.16, 0.2, 0, 0.1, 0.33, 0.37, 3],
     [-0.2, -0.17, 1.145, 1.745, -0.02, 0.36, 38], T('table lamp', 0, 1.145, -0.24, 0.85)],
-  [[-0.28, 0.28, 0, 0.35, -0.5, 0.5, 4], [-0.28, 0.28, 0.35, 0.85, -0.52, -0.48, 4], [-0.28, 0.28, 0.35, 0.85, 0.48, 0.52, 4], [-0.2, 0.2, 0.35, 0.43, -0.1, 0.4, 17]],
+  COT_SET,
   [[-0.2, 0.2, 0, 0.6, -0.5, 0.5, 1], [-0.18, 0.18, 0.6, 0.7, -0.22, 0.22, 3], [-0.12, 0.12, 0.7, 0.71, -0.15, 0.15, 19]],
   [[-0.2, 0.2, 0, 0.28, -0.32, 0.32, 19], [-0.21, 0.21, 0.28, 0.3, -0.33, 0.33, 3]],
-  [[-0.28, 0.28, 0.72, 0.76, -0.55, 0.55, 1], [-0.26, 0.26, 0, 0.72, -0.52, -0.48, 1], [-0.26, 0.26, 0, 0.72, 0.48, 0.52, 1], [-0.02, 0.02, 0.95, 1.3, -0.28, 0.28, 6]],
-  [[-0.2, 0.2, 0, 0.75, -0.6, 0.6, 9]],
+  [[-0.28, 0.28, 0.72, 0.76, -0.55, 0.55, 1], [-0.26, 0.26, 0, 0.72, -0.52, -0.48, 1], [-0.26, 0.26, 0, 0.72, 0.48, 0.52, 1], [-0.02, 0.02, 0.95, 1.3, -0.28, 0.28, 97.1]],
+  [[-0.18, 0.18, 0, 0.82, -0.6, 0.6, 94], T('flowers', 0, 0.82, -0.4, 0.8), T('fruit bowl', 0, 0.82, 0.25, 0.8)],
   [[-0.17, 0.17, 0.42, 0.45, -0.5, 0.5, 1], [-0.17, 0.17, 0.95, 0.98, -0.5, 0.5, 1], [-0.17, 0.17, 1.48, 1.51, -0.5, 0.5, 1], [-0.17, 0.17, 0, 1.9, -0.53, -0.5, 3], [-0.17, 0.17, 0, 1.9, 0.5, 0.53, 3], [-0.1, 0.1, 0.45, 0.56, -0.4, -0.2, 7], [-0.15, 0.15, 0.56, 0.82, -0.44, -0.14, 2], [-0.08, 0.08, 0.45, 0.54, 0.15, 0.31, 7], [-0.12, 0.12, 0.54, 0.74, 0.1, 0.37, 2], [-0.08, 0.08, 0.98, 1.08, -0.1, 0.06, 7], [-0.14, 0.14, 1.08, 1.38, -0.17, 0.14, 2], [-0.07, 0.07, 1.51, 1.6, -0.36, -0.22, 7], [0.02, 0.2, 1.1, 1.74, -0.42, -0.16, 2], [-0.07, 0.07, 1.51, 1.6, 0.2, 0.34, 7], [-0.14, 0.14, 1.6, 1.88, 0.14, 0.4, 2]],
   // Rare finds.
   [[-0.62, 0.62, 0.72, 0.84, -0.85, 0.85, 3], [-0.55, -0.45, 0, 0.72, -0.75, -0.65, 3], [0.45, 0.55, 0, 0.72, -0.75, -0.65, 3], [-0.05, 0.05, 0, 0.72, 0.7, 0.8, 3], [-0.5, 0.5, 0.7, 0.74, 0.85, 1.15, 4], [-0.53, -0.47, 0.84, 1.29, -0.7, 0.7, 3], [-0.2, 0.2, 0, 0.45, 1.2, 1.5, 1]],
@@ -92,24 +99,16 @@ export const SETS = [
   [[-0.3, 0.3, 0, 0.95, -0.3, 0.3, 8], [-0.13, 0.13, 0.95, 1.5, -0.13, 0.13, 21], [-0.24, -0.1, 0.95, 1.27, -0.05, 0.09, 21], [0.1, 0.24, 0.95, 1.33, -0.09, 0.05, 21], [-0.07, 0.07, 1.5, 1.65, -0.07, 0.07, 21]],
   [[-0.95, -0.35, 0, 2, -0.4, 0.4, 22], [-0.3, 0.3, 0, 2, -0.4, 0.4, 22], [0.35, 0.95, 0, 2, -0.4, 0.4, 22]],
   [[-0.4, 0.4, 0, 0.08, -0.35, 0.35, 0], [0, 0.2, 0.2, 0, 0, 0, 130], [0.24, 0.11, 0.15, 0, 0.1, 0, 130], [-0.2, 0.08, 0.12, 0, 0.15, 0, 130], [0.18, 0.22, 0.24, 0.3, 0.08, 0.12, 30], [0.27, 0.31, 0.24, 0.3, 0.08, 0.12, 30]],
-  // Street level: lobby, office, grocer, cafe, clothes, flowers, donuts.
-  [[-2.62, -1.18, 0, 2.45, 0, 0.04, 3, 1], [-2.5, -1.91, 0, 2.2, 0.04, 0.08, 20, 1], [-1.89, -1.3, 0, 2.2, 0.04, 0.08, 20, 1], [-2.06, -1.74, 2.27, 2.35, 0.04, 0.08, 28, 1], [-0.72, 0.72, 0, 2.45, 0, 0.04, 3, 1], [-0.6, -0.01, 0, 2.2, 0.04, 0.08, 20, 1], [0.01, 0.6, 0, 2.2, 0.04, 0.08, 20, 1], [-0.16, 0.16, 2.27, 2.35, 0.04, 0.08, 28, 1], [1.18, 2.62, 0, 2.45, 0, 0.04, 3, 1], [1.3, 1.89, 0, 2.2, 0.04, 0.08, 20, 1], [1.91, 2.5, 0, 2.2, 0.04, 0.08, 20, 1], [1.74, 2.06, 2.27, 2.35, 0.04, 0.08, 28, 1], [-0.3, 2.1, 0, 1.05, 4, 4.7, 1, 1, -0.5, -0.5], [-0.4, 2.2, 1.05, 1.1, 3.9, 4.8, 8, 1, -0.5, -0.5], [-0.2, 2, 0.06, 0.1, 4.7, 4.74, 28, 1, -0.5, -0.5], [-1.5, -0.5, 0, 0.42, -5.2, -2.4, 18, 2, 0.5, 0.5], [-0.68, -0.5, 0.42, 0.82, -5.2, -2.4, 18, 2, 0.5, 0.5], [0.32, 0.68, 0, 0.5, -1.4, -1.04, 7, 2, -0.5, -0.5], [0.5, 0.42, 1.1, 0, -1.22, 0, 102, 2, -0.5], [-0.68, -0.32, 0, 0.5, -1.4, -1.04, 7, 2, 0.5, 0.5], [-0.5, 0.42, 1.1, 0, -1.22, 0, 102, 2, 0.5]],
-  [[-0.7, 0.7, 0.7, 0.74, 1.9, 2.6, 4, 1, -0.333, -0.333], [-0.68, -0.64, 0, 0.7, 1.95, 2.55, 3, 1, -0.333, -0.333], [0.64, 0.68, 0, 0.7, 1.95, 2.55, 3, 1, -0.333, -0.333], [-0.26, 0.26, 0.86, 1.16, 2.2, 2.22, 3, 1, -0.333, -0.333], [-0.22, 0.22, 0.48, 0.95, 2.95, 3, 3, 1, -0.333, -0.333], [-0.7, 0.7, 0.7, 0.74, 1.9, 2.6, 4, 1, 0, 0], [-0.68, -0.64, 0, 0.7, 1.95, 2.55, 3, 1, 0, 0], [0.64, 0.68, 0, 0.7, 1.95, 2.55, 3, 1, 0, 0], [-0.26, 0.26, 0.86, 1.16, 2.2, 2.22, 6, 1, 0, 0], [-0.22, 0.22, 0.48, 0.95, 2.95, 3, 3, 1, 0, 0], [-0.7, 0.7, 0.7, 0.74, 1.9, 2.6, 4, 1, 0.333, 0.333], [-0.68, -0.64, 0, 0.7, 1.95, 2.55, 3, 1, 0.333, 0.333], [0.64, 0.68, 0, 0.7, 1.95, 2.55, 3, 1, 0.333, 0.333], [-0.26, 0.26, 0.86, 1.16, 2.2, 2.22, 3, 1, 0.333, 0.333], [-0.22, 0.22, 0.48, 0.95, 2.95, 3, 3, 1, 0.333, 0.333], [0.3, -0.3, 0, 0.8, 0, 0.4, 4, 1, -0.5, 0.5], [-1, 1, 1.15, 2, 0, 0.03, 4, 1], [-0.14, 0.14, 0, 0.4, -0.7, -0.42, 7, 2, 0.42, 0.42], [0, 0.32, 0.8, 0, -0.56, 0, 102, 2, 0.42]],
-  [[-0.3, 0.3, 0, 1.5, 0.8, 3.6, 9, 1, -0.333, -0.333], [-0.3, 0.3, 0, 1.5, 0.8, 3.6, 9, 1], [-0.3, 0.3, 0, 1.5, 0.8, 3.6, 9, 1, 0.333, 0.333], [0, 0, 0, 1.9, 0, 0.35, 9, 1, -0.5, 0.5], [-1.3, -0.3, 0, 0.5, -1, -0.4, 2, 2], [-0.2, 0.7, 0, 0.5, -1, -0.4, 19, 2], [0.8, 1.4, 0, 0.5, -1, -0.4, 17, 2]],
-  [[0.3, -1.2, 0, 1, 1.2, 1.8, 1, 1, -0.5, 0.5], [0.3, 1.7, 1, 1.35, 1.25, 1.75, 28, 1, -0.5, -0.5], [-2.1, -1.5, 1, 1.45, 1.25, 1.7, 20, 1, 0.5, 0.5], [0, 0, 1.4, 2.1, 0, 0.3, 9, 1, -0.5, 0.5], [-0.3, 0.3, 0.72, 0.75, -1.7, -1.1, 1, 2, -0.333, -0.333], [-0.03, 0.03, 0, 0.72, -1.43, -1.37, 3, 2, -0.333, -0.333], [-0.65, -0.35, 0, 0.46, -1.55, -1.25, 3, 2, -0.333, -0.333], [0.35, 0.65, 0, 0.46, -1.55, -1.25, 3, 2, -0.333, -0.333], [-0.3, 0.3, 0.72, 0.75, -1.7, -1.1, 1, 2], [-0.03, 0.03, 0, 0.72, -1.43, -1.37, 3, 2], [-0.65, -0.35, 0, 0.46, -1.55, -1.25, 3, 2], [0.35, 0.65, 0, 0.46, -1.55, -1.25, 3, 2], [-0.3, 0.3, 0.72, 0.75, -1.7, -1.1, 1, 2, 0.333, 0.333], [-0.03, 0.03, 0, 0.72, -1.43, -1.37, 3, 2, 0.333, 0.333], [-0.65, -0.35, 0, 0.46, -1.55, -1.25, 3, 2, 0.333, 0.333], [0.35, 0.65, 0, 0.46, -1.55, -1.25, 3, 2, 0.333, 0.333]],
-  [[0.5, -0.5, 1.5, 1.53, 1.2, 1.23, 20, 1, -0.5, 0.5], [0.6, -0.6, 0.6, 1.48, 1, 1.4, 9, 1, -0.5, 0.5], [0.5, -0.5, 1.5, 1.53, 2.8, 2.83, 20, 1, -0.5, 0.5], [0.6, -0.6, 0.6, 1.48, 2.6, 3, 9, 1, -0.5, 0.5], [-1, 1, 0, 0.25, -1.3, -0.5, 4, 2], [-0.5, 0.1, 0.1, 2, 0, 0.04, 20, 1]],
-  [[-0.3, 0.3, 0, 0.4, -1.2, -0.7, 7, 2, -0.375, -0.375], [-0.34, 0.34, 0.4, 0.75, -1.25, -0.65, 29, 2, -0.375, -0.375], [-0.3, 0.3, 0, 0.8, -2.1, -1.6, 2, 2, -0.375, -0.375], [-0.3, 0.3, 0, 0.4, -1.2, -0.7, 7, 2, -0.125, -0.125], [-0.34, 0.34, 0.4, 0.75, -1.25, -0.65, 29, 2, -0.125, -0.125], [-0.3, 0.3, 0, 0.8, -2.1, -1.6, 2, 2, -0.125, -0.125], [-0.3, 0.3, 0, 0.4, -1.2, -0.7, 7, 2, 0.125, 0.125], [-0.34, 0.34, 0.4, 0.75, -1.25, -0.65, 29, 2, 0.125, 0.125], [-0.3, 0.3, 0, 0.8, -2.1, -1.6, 2, 2, 0.125, 0.125], [-0.3, 0.3, 0, 0.4, -1.2, -0.7, 7, 2, 0.375, 0.375], [-0.34, 0.34, 0.4, 0.75, -1.25, -0.65, 29, 2, 0.375, 0.375], [-0.3, 0.3, 0, 0.8, -2.1, -1.6, 2, 2, 0.375, 0.375], [0.5, -1, 0, 0.9, 1, 1.6, 1, 1, -0.5, 0.5], [0, 0, 0, 1.8, 0, 0.3, 2, 1, -0.5, 0.5]],
-  [[0.3, -1.2, 0, 1, 1.2, 1.8, 4, 1, -0.5, 0.5], [0.4, -1.4, 1, 1.38, 1.28, 1.72, 28, 1, -0.5, 0.5], [0.35, -1.3, 1.38, 1.42, 1.2, 1.8, 20, 1, -0.5, 0.5], [0, 0, 1.3, 1.34, 0, 0.35, 1, 1, -0.5, 0.5], [0, 0, 1.75, 1.79, 0, 0.35, 1, 1, -0.5, 0.5], [0, 0, 1.34, 1.6, 0.02, 0.3, 9, 1, -0.5, 0.5], [-0.3, 0.3, 0.72, 0.75, -1.7, -1.1, 4, 2, -0.3, -0.3], [-0.03, 0.03, 0, 0.72, -1.43, -1.37, 3, 2, -0.3, -0.3], [0.35, 0.62, 0, 0.46, -1.55, -1.25, 19, 2, -0.3, -0.3], [-0.3, 0.3, 0.72, 0.75, -1.7, -1.1, 4, 2, 0, 0], [-0.03, 0.03, 0, 0.72, -1.43, -1.37, 3, 2, 0, 0], [0.35, 0.62, 0, 0.46, -1.55, -1.25, 19, 2, 0, 0], [-0.3, 0.3, 0.72, 0.75, -1.7, -1.1, 4, 2, 0.3, 0.3], [-0.03, 0.03, 0, 0.72, -1.43, -1.37, 3, 2, 0.3, 0.3], [0.35, 0.62, 0, 0.46, -1.55, -1.25, 19, 2, 0.3, 0.3]],
-  // An office desk; then one with a lit screen; then the office back wall.
-  [[-0.86, 0.86, 0.7, 0.74, -0.4, 0.4, 4], [-0.8, 0.8, 0, 0.7, -0.32, -0.28, 20], [-0.43, 0.13, 0.86, 1.2, -0.14, -0.1, 3], [-0.25, 0.19, 0.42, 0.92, 0.57, 0.67, 3], [0.5, 0.74, 0.74, 0.8, -0.1, 0.2, 9]],
-  [[-0.86, 0.86, 0.7, 0.74, -0.4, 0.4, 4], [-0.8, 0.8, 0, 0.7, -0.32, -0.28, 20], [-0.16, 0.4, 0.86, 1.2, -0.14, -0.1, 6], [0.02, 0.46, 0.42, 0.92, 0.57, 0.67, 3], [0.5, 0.74, 0.74, 0.8, -0.1, 0.2, 9]],
-  [[0, 0, 0, 1.1, 0, 0.4, 9, 1, -0.5, 0.05], [-4.5, -4.44, 0, 2.5, 0, 3, 20, 1, 0.5, 0.5]],
+  // Rows 65 to 71: pieces by a home's back wall. `hobby.js`.
+  ...HOBBIES.slice(0, 7).map(h => h.set),
+  // An office desk; then one with two screens; then the office back wall.
+  OFFICE_SETS[0], OFFICE_SETS[1], OFFICE_WALL,
   // On a side wall, x out from it: sofa.
   SOFA_SETS[0],
   // Low table.
   LOW_TABLE_SETS[0],
   // A TV on a side wall; then on the back wall, with a sofa.
-  TV_SET,
+  TV_SETS[0],
   TV_SOFA_SET,
   // Rows 79 to 82: two kitchens on the back wall, then two islands.
   kitchenSet(0, 'b'), kitchenSet(1, 'b'),
@@ -118,7 +117,7 @@ export const SETS = [
   [[-0.85, 0.85, 0.84, 0.92, 1.72, 2.58, 32, 1], [-0.8, -0.72, 0, 0.84, 1.77, 1.85, 31, 1], [0.72, 0.8, 0, 0.84, 1.77, 1.85, 31, 1], [-0.8, -0.72, 0, 0.84, 2.45, 2.53, 31, 1], [0.72, 0.8, 0, 0.84, 2.45, 2.53, 31, 1],
     [-0.74, 0.74, 0.2, 0.23, 1.83, 2.47, 31, 1], [...T('crockery', -0.3, 0.23, 2.15), 1], [...T('bar stool', -0.48, 0, 2.9), 1], [...T('bar stool', 0.48, 0, 2.9), 1], [...T('flowers', 0.35, 0.92, 2.15, 0.9), 1]],
   // Bed, armchair, bookcase, dining table.
-  BED_SETS[0],
+  DOUBLE_BEDS[0],
   ARMCHAIR_SETS[0],
   BOOKCASE_SET,
   DINING_SETS[0],
@@ -131,9 +130,9 @@ export const SETS = [
   [T('side table', 0, 0, 0), T('lava lamp', 0, 0.5, 0, 0.9)],
   // Row 91 (a wall row): a night-shift desk with a wall of monitors.
   [[0, 1.0, 0.72, 0.76, -1.3, 1.3, 3], [0, 1.0, 0, 0.72, -1.3, -1.26, 3], [0, 1.0, 0, 0.72, 1.26, 1.3, 3],
-    [0.1, 0.13, 0.84, 1.14, -1.0, -0.5, 6], [0.1, 0.13, 0.84, 1.14, -0.45, 0.05, 15], [0.1, 0.13, 0.84, 1.14, 0.1, 0.6, 6], [0.1, 0.13, 0.84, 1.14, 0.65, 1.15, 6],
-    [0.1, 0.13, 1.2, 1.5, -1.0, -0.5, 15], [0.1, 0.13, 1.2, 1.5, -0.45, 0.05, 6], [0.1, 0.13, 1.2, 1.5, 0.1, 0.6, 6], [0.1, 0.13, 1.2, 1.5, 0.65, 1.15, 6],
-    [0.1, 0.13, 1.56, 1.86, -0.45, 0.05, 6], [0.1, 0.13, 1.56, 1.86, 0.1, 0.6, 15],
+    [0.1, 0.13, 0.84, 1.14, -1.0, -0.5, 97.1], [0.1, 0.13, 0.84, 1.14, -0.45, 0.05, 15], [0.1, 0.13, 0.84, 1.14, 0.1, 0.6, 97.1], [0.1, 0.13, 0.84, 1.14, 0.65, 1.15, 97.1],
+    [0.1, 0.13, 1.2, 1.5, -1.0, -0.5, 15], [0.1, 0.13, 1.2, 1.5, -0.45, 0.05, 97.1], [0.1, 0.13, 1.2, 1.5, 0.1, 0.6, 97.1], [0.1, 0.13, 1.2, 1.5, 0.65, 1.15, 97.1],
+    [0.1, 0.13, 1.56, 1.86, -0.45, 0.05, 97.1], [0.1, 0.13, 1.56, 1.86, 0.1, 0.6, 15],
     [0.85, 1.35, 0.46, 0.54, -0.25, 0.25, 3], [1.3, 1.36, 0.54, 1.25, -0.22, 0.22, 3], [1.06, 1.14, 0, 0.46, -0.04, 0.04, 3]],
   // Row 92: a room under dust sheets: a sofa, a table, a chair, a ladder, a paint tin, a floor sheet.
   [[-0.9, 0.9, 0, 0.45, -0.45, 0.45, 4], [-0.9, 0.9, 0.45, 0.82, 0.22, 0.45, 4], [-0.92, -0.78, 0.45, 0.62, -0.45, 0.2, 4], [0.78, 0.92, 0.45, 0.62, -0.45, 0.2, 4],
@@ -151,10 +150,20 @@ export const SETS = [
   kitchenSet(2, 'b'), kitchenSet(3, 'b'), kitchenSet(2, 'l'), kitchenSet(3, 'l'), kitchenSet(2, 'r'), kitchenSet(3, 'r'),
 ];
 /** Main furniture by kind: each list holds the rows that fit the same place. `furniture.js`. */
-export const MAIN = { sofa: [75], armchair: [84], bed: [83], low: [76], dining: [86] };
-for (const [k, sets] of /** @type {[keyof typeof MAIN, number[][][]][]} */ ([['sofa', SOFA_SETS], ['armchair', ARMCHAIR_SETS], ['bed', BED_SETS], ['low', LOW_TABLE_SETS], ['dining', DINING_SETS]])) {
+export const MAIN = { sofa: [75], armchair: [84], bed: [83], low: [76], dining: [86], tv: [77], desk: [87, 88] };
+for (const [k, sets] of /** @type {[keyof typeof MAIN, number[][][]][]} */ ([['sofa', SOFA_SETS], ['armchair', ARMCHAIR_SETS], ['bed', DOUBLE_BEDS.slice(0, 2)], ['low', LOW_TABLE_SETS], ['dining', DINING_SETS], ['tv', TV_SETS]])) {
   for (const set of sets.slice(1)) { MAIN[k].push(SETS.length); SETS.push(set); }
 }
+for (const set of DESK_SETS.slice(2)) { MAIN.desk.push(SETS.length); SETS.push(set); }
+/** The office desks: rows 72 and 73, then one run from here. */
+export const OFFICE_ROW = SETS.length;
+SETS.push(...OFFICE_SETS.slice(2));
+/** The bedroom pieces by kind: each list holds the rows that fit the same place. `bedroom.js`. */
+export const BEDROOM = { double: [...MAIN.bed], single: /** @type {number[]} */ ([]), kids: /** @type {number[]} */ ([]), bedside: /** @type {number[]} */ ([]), foot: /** @type {number[]} */ ([]), wardrobe: /** @type {number[]} */ ([]), wall: /** @type {number[]} */ ([]) };
+for (const [k, sets] of /** @type {[keyof typeof BEDROOM, number[][][]][]} */ ([['double', DOUBLE_BEDS.slice(2)], ['single', SINGLE_BEDS], ['kids', KIDS_BEDS], ['bedside', BEDSIDE_SETS], ['foot', FOOT_SETS], ['wardrobe', WARDROBE_SETS], ['wall', BEDROOM_SETS]])) {
+  for (const set of sets) { BEDROOM[k].push(SETS.length); SETS.push(set); }
+}
+MAIN.bed = [...BEDROOM.double, ...BEDROOM.single, ...BEDROOM.kids];
 /** The rare finds a living room may hold. Each toy of the site joins as its own find. */
 export const FINDS = Array.from({ length: 33 }, (_, i) => 32 + i);
 /** The toys' own finds, by toy id. @type {Record<string, number>} */
@@ -178,6 +187,14 @@ for (const [id, set] of /** @type {[string, number[][]][]} */ ([
 /** The first row of the things by the glass: `sill.js`. */
 export const SILL_ROW = SETS.length;
 SETS.push(...SILL_SETS);
+/** The rows of the pieces by the back wall. A home's rows stay below 200. */
+export const HOBBY = HOBBIES.map((h, i) => { if (i < 7) return 65 + i; SETS.push(h.set); return SETS.length - 1; });
+/** The plant rack, which the grow light brings. */
+export const RACK = /** @type {number} */ (HOBBY.pop());
+/** The first row of the street rooms' sets: `shop.js`. */
+export const SHOP_ROW = SETS.length;
+/** Each place of each street room: its first row times 8, plus how many rows it picks from. */
+export const SHOP_LIST = SHOP_SETS.flatMap(places => places.map(sets => { const at = SETS.length * 8 + sets.length; SETS.push(...sets); return at; }));
 /** The kitchens by wall: back, left, right. */
 export const KITCHENS = { b: [79, 80, 100, 101], l: [93, 94, 102, 103], r: [95, 96, 104, 105] };
 /** What each place picks from, by row: the window corner, the back corner, the table top. */
@@ -185,7 +202,7 @@ export const PICKS = [[0, 1, 2, 3, 4, 5, 6, 7, 99], [8, 9, 10, 11, 12, 13, 14, 1
 
 /** Packs the sets: one row a set, three texels a box. */
 export function makeSets() {
-  const w = SET_MAX * 3, rows = SETS.length + TURNED.length * KINDS, data = new Float32Array(w * rows * 4);
+  const w = SET_MAX * 3, turnedEnd = SETS.length + TURNED.length * KINDS, rows = turnedEnd + 1, data = new Float32Array(w * rows * 4);
   SETS.forEach((set, y) => {
     for (let i = 0; i < SET_MAX; i++) {
       const b = set[i], o = (y * w + i * 3) * 4;
@@ -195,7 +212,9 @@ export function makeSets() {
     }
   });
   // The turned shapes take the rows after the sets.
-  for (let i = SETS.length; i < rows; i++) packTurned(data, i * w * 4, Math.floor((i - SETS.length) / KINDS), (i - SETS.length) % KINDS);
+  for (let i = SETS.length; i < turnedEnd; i++) packTurned(data, i * w * 4, Math.floor((i - SETS.length) / KINDS), (i - SETS.length) % KINDS);
+  // The last row lists the street rooms' places.
+  data.set(SHOP_LIST, turnedEnd * w * 4);
   const t = new DataTexture(data, w, rows, RGBAFormat, FloatType);
   t.magFilter = t.minFilter = NearestFilter;
   t.needsUpdate = true;
