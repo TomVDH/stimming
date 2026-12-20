@@ -108,6 +108,8 @@ menuEntries.push('shared/nudge.ts');
 menuEntries.push('shared/screenlight-tsl.ts');
 // Bokeh: the TSL twin of shared/bokeh.js.
 menuEntries.push('shared/bokeh-tsl.ts');
+// Rushing fog: the TSL twin of RUSH_FOG in shared/fogvolume.js.
+menuEntries.push('shared/fogvolume-tsl.ts');
 // Bloom, grade and depth of field: the TSL twin of shared/three-post.ts.
 menuEntries.push('shared/three-post-tsl.ts');
 // Sky, water and rain field: TSL twins of shared/sky.js, water.js, precipfield.js (stimming-kck6).

@@ -1,0 +1,40 @@
+// Every size of the set, in metres.
+// x is right, y is up, z comes toward the camera.
+// The building fills x < 0 and z < 0; the streets meet at the origin.
+
+/** The building: its side along each street, its height, the upper floor. */
+export const HOUSE = { side: 9.5, h: 7.2, floor2: 3.6 };
+
+/** The door's face cuts the corner, from (-CUT, 0) to (0, -CUT). */
+export const CUT = 1.9;
+
+/** The glass on each street runs from the cut to here. */
+export const FRONT = 6.6;
+
+/** The ground: the walk, then the kerb, then the road. */
+export const WALK = 3;
+export const ROAD_Y = -0.15;
+
+/** The snow grid: its corner, its cells and their size. */
+export const SNOW = { x0: -11, z0: -11, nx: 400, nz: 400, cell: 0.05 };
+
+/** The door's steps: half their width, and how far they come out of the cut. */
+export const STEPS = { half: 1.15, out: 0.8 };
+
+/** The car parked nearest the shop: its middle, its length and its width. */
+export const PARKED = { x: 4.5, z: -7.7, long: 4, wide: 1.7 };
+
+/** The hydrant and the parking sign by the shop: the shovel stops at them. */
+export const HYDRANT = { x: -7.6, z: 2.75, r: 0.2 };
+export const SIGNPOST = { x: -9.3, z: 3.2, r: 0.07 };
+
+/** The street lamps: how far down each street they stand, their strengths, their line, and the arm's reach. */
+export const POSTS = { front: [-11.6, -25], side: [8.2, 23], frontK: [130, 90], sideK: [170, 90], line: 3.5, arm: 0.95 };
+/** The lamp heads, seen from above. Down the side street, the distance runs to -z. */
+export const LAMPS = [
+  ...POSTS.front.map((d, i) => ({ x: d, z: POSTS.line + POSTS.arm, k: POSTS.frontK[i] })),
+  ...POSTS.side.map((d, i) => ({ x: POSTS.line + POSTS.arm, z: -d, k: POSTS.sideK[i] })),
+];
+
+/** The shovel's blade, in metres, and how fast it goes empty and full. */
+export const SHOVEL = { width: 0.7, high: 0.32, fast: 6, slow: 2.2 };

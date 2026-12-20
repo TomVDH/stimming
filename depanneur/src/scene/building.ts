@@ -1,0 +1,163 @@
+// The corner building above the shop: brick, deep windows, a bracketed cornice, the flat's door and stair.
+// HOUSE in measures.ts holds its outer size.
+import { CubicBezierCurve, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Path, PlaneGeometry, Shape, Vector2, type Group, type Material, type Mesh } from 'three/webgpu';
+import { CUT, FRONT, HOUSE } from '../measures.ts';
+import { GLASS, OPENINGS, type Opening } from './flat.ts';
+import { M, box, icicles, live, matte, put, type Span } from './kit.ts';
+import { brick, stone } from './houses.ts';
+import { curvedStair } from './things.ts';
+
+const { side: S, h: H, floor2: F } = HOUSE;
+/** The wall's depth round a window, in metres. */
+const REVEAL = 0.22;
+const wall = brick(0.44, 0.07, 34), tin = matte(0.36, 0.045, 160, 0.6), sash = matte(0.6, 0.02, 90, 0.6);
+
+/** The glass of one opening. Its frame: x from the left edge, y from the flat's floor, z out. */
+export interface Pane { open: Opening; mesh: Mesh }
+
+/** The round lip of a snow cap, from its foot up to its top. */
+const lip = (z0: number, z1: number, high: number) => {
+  const r = Math.min(0.6 * (z1 - z0), high);
+  return new CubicBezierCurve(new Vector2(z1, 0), new Vector2(z1 + r * 0.25, high * 0.35), new Vector2(z1 - r * 0.1, high * 0.9), new Vector2(z1 - r, high)).getPoints(6);
+};
+/** Snow on a ledge. It lies from z0 out to z1. */
+function cap(g: Group, [x0, x1]: Span, y: number, [z0, z1]: Span, high: number) {
+  // The outline's x runs out from the wall.
+  const s = new Shape([new Vector2(z0, 0), ...lip(z0, z1, high), new Vector2(z0, high)]);
+  put(g, new ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false }), M.snow, x1, y, 0).rotation.y = -Math.PI / 2;
+}
+
+/** A brick wall with holes for its openings. */
+function skin(g: Group, x0: number, x1: number, list: Opening[]) {
+  const face = new Shape();
+  face.moveTo(x0, F); face.lineTo(x1, F); face.lineTo(x1, H); face.lineTo(x0, H); face.closePath();
+  for (const { x, w, y: [y0, y1] } of list) {
+    const p = new Path(), a = x - w / 2, b = x + w / 2;
+    p.moveTo(a, y0); p.lineTo(a, y1); p.lineTo(b, y1); p.lineTo(b, y0); p.closePath();
+    face.holes.push(p);
+  }
+  put(g, new ExtrudeGeometry(face, { depth: REVEAL, bevelEnabled: false }), wall, 0, 0, -REVEAL);
+}
+
+/** The stone, the wood and the glass of one opening. */
+function fit(g: Group, open: Opening): Pane {
+  const { x, w, y: [y0, y1], door } = open, a = x - w / 2, b = x + w / 2, foot = door ? F + 0.95 : y0;
+  const wood = (p: Span, q: Span, out: number, mat: Material = sash) => box(g, mat, p, q, [-REVEAL, out - GLASS]);
+  // The stone over it, with a drip edge that holds a little snow.
+  box(g, stone, [a - 0.14, b + 0.14], [y1, y1 + 0.2], [-0.06, 0.03]);
+  box(g, stone, [a - 0.17, b + 0.17], [y1 + 0.2, y1 + 0.25], [-0.06, 0.07]);
+  cap(g, [a - 0.16, b + 0.16], y1 + 0.25, [0, 0.065], 0.035);
+  wood([a, a + 0.055], [y0, y1], 0.1); wood([b - 0.055, b], [y0, y1], 0.1); wood([a, b], [y1 - 0.07, y1], 0.1);
+  if (door) {
+    // A panelled door with glass over it.
+    wood([a + 0.055, b - 0.055], [y0, foot], 0.05, M.paint);
+    for (const s of [0, 1]) wood([a + 0.13 + s * 0.37, a + 0.44 + s * 0.37], [y0 + 0.14, foot - 0.12], 0.07, M.paint);
+    for (const p of [a + 0.055, b - 0.145]) wood([p, p + 0.09], [foot, 5.5], 0.05, M.paint);
+    wood([a + 0.055, b - 0.055], [5.42, 5.56], 0.07, M.paint);
+    put(g, new CylinderGeometry(0.02, 0.02, 0.12, 8), M.trim, b - 0.11, y0 + 0.88, 0.09 - GLASS);
+    box(g, stone, [a - 0.1, b + 0.1], [F - 0.02, y0], [-REVEAL, 0.06]);
+  } else {
+    // The upper sash stands in front of the lower one.
+    const mid = (y0 + y1) / 2;
+    for (const p of [a + 0.055, b - 0.095]) { wood([p, p + 0.04], [mid, y1 - 0.07], 0.065); wood([p, p + 0.04], [y0, mid], 0.035); }
+    wood([a, b], [mid - 0.025, mid + 0.03], 0.07);
+    wood([a, b], [y0, y0 + 0.085], 0.045);
+    box(g, stone, [a - 0.12, b + 0.12], [y0 - 0.14, y0], [-REVEAL, 0.09]);
+    cap(g, [a - 0.1, b + 0.1], y0, [0.07 - GLASS, 0.08], 0.075);
+  }
+  const high = y1 - foot, geo = new PlaneGeometry(w, high).translate(w / 2, foot + high / 2 - F, 0), mesh = live(put(g, geo, M.dark, a, F, -GLASS));
+  mesh.castShadow = false;
+  return { open, mesh };
+}
+
+/** A band of moulding round both streets: the front holds the corner. */
+function band(front: Group, side: Group, mat: Material, [y0, y1]: Span, out: number, from = -S) {
+  box(front, mat, [from, out], [y0, y1], [-0.05, out]);
+  box(side, mat, [0.05, S], [y0, y1], [-0.05, out]);
+}
+
+/** A pressed-tin cornice. Its lip hangs at HOUSE.h, 0.34 m out from the wall. */
+function crown(front: Group, side: Group) {
+  band(front, side, tin, [H - 0.62, H], 0.05);
+  band(front, side, tin, [H - 0.68, H - 0.6], 0.1);
+  band(front, side, tin, [H - 0.14, H - 0.1], 0.09);
+  band(front, side, tin, [H, H + 0.06], 0.34);
+  band(front, side, tin, [H + 0.06, H + 0.14], 0.39);
+  band(front, side, tin, [H + 0.14, H + 0.18], 0.43);
+  for (const g of [front, side]) {
+    const x0 = g === front ? -S : 0, n = 10, step = (S - 0.24) / n;
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + 0.06 + i * step;
+      // A bracket: a block, a scroll and a foot.
+      box(g, tin, [x, x + 0.12], [H - 0.3, H], [0, 0.29]);
+      box(g, tin, [x + 0.015, x + 0.105], [H - 0.5, H - 0.3], [0, 0.15]);
+      put(g, new CylinderGeometry(0.085, 0.085, 0.12, 14), tin, x + 0.06, H - 0.27, 0.205).rotation.z = Math.PI / 2;
+      put(g, new CylinderGeometry(0.05, 0.05, 0.1, 12), tin, x + 0.06, H - 0.5, 0.1).rotation.z = Math.PI / 2;
+      if (i === n) break;
+      // A raised panel between two brackets, and the dentils over it.
+      const p = x + 0.2, q = x + step - 0.08;
+      box(g, tin, [p, q], [H - 0.52, H - 0.22], [0.04, 0.065]);
+      box(g, tin, [p + 0.05, q - 0.05], [H - 0.47, H - 0.27], [0.06, 0.085]);
+      for (let k = 0; k < 4; k++) { const d = x + 0.15 + (step - 0.14) * (k + 0.5) / 4; box(g, tin, [d - 0.035, d + 0.035], [H - 0.1, H], [0, 0.14]); }
+    }
+  }
+  icicles(front, -S, 0, H + 0.17, 0.435);
+  icicles(side, 0.2, S, H + 0.17, 0.435);
+  // Snow on top, round at the corner.
+  const y = H + 0.18, high = 0.19, out = 0.42;
+  cap(front, [-S, 0], y, [-0.3, out], high);
+  cap(side, [0, S], y, [-0.3, out], high);
+  put(front, new LatheGeometry([...lip(-0.3, out, high), new Vector2(0, high)], 14, 0, Math.PI / 2), M.snow, 0, y, 0);
+}
+
+/** The flat's landing and the stair down to the walk. */
+function landing(g: Group) {
+  const x0 = -9.45, x1 = -8, D = 1.15;
+  box(g, M.iron, [x0, x1], [F - 0.14, F - 0.02], [0, D]);
+  cap(g, [x0 + 0.02, x1 - 0.02], F - 0.02, [0, D - 0.02], 0.1);
+  for (const x of [x0 + 0.1, x1 - 0.16]) {
+    const s = box(g, M.iron, [x, x + 0.06], [F - 0.6, F - 0.55], [-0.05, 1]);
+    s.position.y = F - 0.42; s.rotation.x = -0.55;
+  }
+  for (let x = x0; x < x1; x += 0.115) box(g, M.iron, [x, x + 0.018], [F, F + 0.95], [D - 0.03, D - 0.012]);
+  for (let z = 0.06; z < D - 0.05; z += 0.115) box(g, M.iron, [x0, x0 + 0.018], [F, F + 0.95], [z, z + 0.018]);
+  box(g, M.iron, [x0, x1], [F + 0.93, F + 0.97], [D - 0.045, D + 0.005]);
+  box(g, M.iron, [x0 - 0.01, x0 + 0.035], [F + 0.93, F + 0.97], [0, D]);
+  cap(g, [x0, x1], F + 0.97, [D - 0.04, D], 0.035);
+  for (const x of [x0, x1 - 0.05]) box(g, M.iron, [x, x + 0.05], [F - 0.1, F + 1.06], [D - 0.05, D]);
+  curvedStair(g, x1, 0.6, 1.1, F - 0.06);
+}
+
+/** Builds the corner house round the shop. It gives back the glass of the flat. */
+export function building(g: Group, front: Group, side: Group): Pane[] {
+  // The ground floor past the shop, on both streets.
+  box(g, wall, [-S, -FRONT], [0, F], [-S, 0]);
+  box(g, wall, [-FRONT, 0], [0, F], [-S, -FRONT]);
+  box(front, stone, [-S, -FRONT - 0.02], [0, 0.5], [-0.02, 0.05]);
+  box(side, stone, [FRONT + 0.02, S], [0, 0.5], [-0.02, 0.05]);
+  // Upstairs, two brick skins stand round a core.
+  box(g, wall, [-S, -REVEAL - 0.02], [F, H], [-S, -REVEAL - 0.02]);
+  skin(front, -S, 0, OPENINGS.filter(o => o.wall === 'front'));
+  skin(side, REVEAL, S, OPENINGS.filter(o => o.wall === 'side'));
+  // The square corner stands out over the cut door: this is its ceiling.
+  const under = new Shape([new Vector2(-CUT, 0), new Vector2(0, 0), new Vector2(0, CUT)]);
+  put(g, new ExtrudeGeometry(under, { depth: 0.06, bevelEnabled: false }), M.frame, 0, F - 0.05, 0).rotation.x = -Math.PI / 2;
+  // A stone course over the shop.
+  band(front, side, stone, [F, F + 0.13], 0.06, -7.95);
+  band(front, side, stone, [F + 0.13, F + 0.18], 0.1, -7.95);
+  cap(front, [-7.95, 0.08], F + 0.18, [0, 0.09], 0.05);
+  cap(side, [0, S], F + 0.18, [0, 0.09], 0.05);
+  crown(front, side);
+  landing(front);
+  // A rain pipe beside the door.
+  box(front, tin, [-7.48, -7.28], [H - 0.92, H - 0.68], [0, 0.16]);
+  put(front, new CylinderGeometry(0.045, 0.045, H - 1.1, 10), tin, -7.38, (H - 0.9) / 2 + 0.1, 0.08);
+  for (const y of [1.2, 3.1, 5]) box(front, tin, [-7.46, -7.3], [y, y + 0.04], [0, 0.13]);
+  // The roof, its chimney and a vent.
+  box(g, M.snow, [-S, -0.25], [H, H + 0.26], [-S, -0.25]);
+  box(g, wall, [-1.5, -0.7], [H, H + 1.25], [-6.9, -6.1]);
+  box(g, stone, [-1.56, -0.64], [H + 1.25, H + 1.34], [-6.96, -6.04]);
+  box(g, M.snow, [-1.53, -0.67], [H + 1.34, H + 1.46], [-6.93, -6.07]);
+  put(g, new CylinderGeometry(0.06, 0.06, 0.7, 10), M.steel, -5.8, H + 0.55, -3.2);
+  return OPENINGS.map(o => fit(o.wall === 'front' ? front : side, o));
+}

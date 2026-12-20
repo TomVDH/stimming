@@ -31,6 +31,8 @@ The expanding fireball eats into the meteor trail. Each smoke sample fades behin
 
 Hot pockets glow in the young wake. Wind shear curls and thins the edges of the older smoke. Reduced motion uses the simpler trail.
 
+The bow shock follows the projected nose and width of the tumbling rock. A second crescent appears just ahead of the main arc on descent. Past the horizon line, the rock drops behind the foothills and strikes the valley floor about 71 km from the camera.
+
 The spent case turns end over end. The first rim to touch throws up dust, then the case settles on its side over one low hop. With sound on, the hydraulic pump and gear teeth follow traverse speed. The breech clunks as it ejects the case.
 
 ## Rules

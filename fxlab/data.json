@@ -260,6 +260,11 @@
      "shelf": "lab"
     },
     {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "lab"
+    },
+    {
      "id": "foghorn",
      "name": "Fog horn",
      "shelf": "lab"
@@ -490,10 +495,21 @@
      }
     },
     {
+     "id": "depanneur",
+     "module": "sky",
+     "file": "depanneur/src/sky.ts",
+     "line": 56,
+     "values": {
+      "skHour": {
+       "expr": "hour"
+      }
+     }
+    },
+    {
      "id": "sonder",
      "module": "sky",
      "file": "sonder/field.js",
-     "line": 202,
+     "line": 203,
      "values": {
       "hazeD": {
        "expr": "uHazeD"
@@ -507,7 +523,7 @@
      "id": "sonder",
      "module": "sky",
      "file": "sonder/field.js",
-     "line": 326,
+     "line": 362,
      "values": {
       "hazeD": {
        "expr": "uHazeD"
@@ -521,7 +537,7 @@
      "id": "sonder",
      "module": "sky",
      "file": "sonder/gpu/far.js",
-     "line": 107,
+     "line": 139,
      "values": {
       "hazeD": {
        "expr": "U.uHazeD"
@@ -549,7 +565,7 @@
      "id": "sonder",
      "module": "sky",
      "file": "sonder/gpu/main.js",
-     "line": 167,
+     "line": 182,
      "values": {
       "skHour": {
        "expr": "LOOK.hour"
@@ -694,7 +710,7 @@
      "shelf": "main",
      "note": "draws its own sky or stars",
      "file": "washer/index.html",
-     "line": 2801,
+     "line": 2822,
      "code": "vec3 sky(vec3 R) {\nfloat e = clamp(R.z, 0.0, 1.0);\nvec3 c = mix(uSky0, uSky1, pow(e, 0.55));"
     },
     {
@@ -944,7 +960,7 @@
      "id": "railgun",
      "module": "flare",
      "file": "railgun/src/post/grade.ts",
-     "line": 177,
+     "line": 181,
      "values": {
       "mode": "flare",
       "size": 0.8,
@@ -959,7 +975,7 @@
      "id": "railgun",
      "module": "flare",
      "file": "railgun/src/post/grade.ts",
-     "line": 179,
+     "line": 183,
      "values": {
       "mode": "flare",
       "size": 1.1,
@@ -974,7 +990,7 @@
      "id": "railgun",
      "module": "flare",
      "file": "railgun/src/post/grade.ts",
-     "line": 181,
+     "line": 208,
      "values": {
       "mode": "flare",
       "size": 1.25,
@@ -1350,7 +1366,7 @@
      "id": "washer",
      "module": "glow",
      "file": "washer/index.html",
-     "line": 4736,
+     "line": 4823,
      "values": {
       "threshold": 0.95,
       "cap": 8,
@@ -2805,7 +2821,7 @@
      "id": "washer",
      "module": "output",
      "file": "washer/index.html",
-     "line": 3073,
+     "line": 3130,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -3420,6 +3436,19 @@
     {
      "id": "sonder",
      "module": "output",
+     "file": "sonder/gpu/lab-post.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAcesFit"
+      ]
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "output",
      "file": "sonder/main.js",
      "line": 0,
      "values": {
@@ -3890,6 +3919,19 @@
     {
      "id": "sonder",
      "module": "daytime",
+     "file": "sonder/gpu/main.js",
+     "line": 12,
+     "values": {
+      "clock": false,
+      "presets": [],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "daytime",
      "file": "sonder/main.js",
      "line": 42,
      "values": {
@@ -3946,7 +3988,7 @@
      "shelf": "main",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "railgun/src/play/reset.ts",
-     "line": 61,
+     "line": 62,
      "code": "skyAt(H + i * Math.PI * 2 / N);\nfor (const k of SHUT_V) m[k].addScaledVector(U[k].value as THREE.Vector3, 1 / N);\nfor (const k of SHUT_S) m[k] += U[k].value / N;"
     },
     {
@@ -3966,6 +4008,15 @@
      "file": "tornado/src/main.ts",
      "line": 1976,
      "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "depanneur/src/sky.ts",
+     "line": 56,
+     "code": "const p = skyAt(hour) as unknown as Record<string, [number, number, number]>;\nfor (const k in C) C[k].value.set(...p[k]);\nstars = Number(p.stars);"
     },
     {
      "id": "eastvan",
@@ -4862,6 +4913,11 @@
      "id": "whiteout",
      "name": "Whiteout",
      "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "lab"
     }
    ],
    "sites": [
@@ -5224,6 +5280,15 @@
     {
      "id": "sonder",
      "module": "guard",
+     "file": "sonder/gpu/lab-post.js",
+     "line": 63,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "sonder",
+     "module": "guard",
      "file": "sonder/main.js",
      "line": 9,
      "values": {
@@ -5560,7 +5625,24 @@
    "hand": []
   },
   "fogvolume.js": {
-   "users": [],
+   "users": [
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "fogvolume-tsl.js": {
+   "users": [
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "lab"
+    }
+   ],
    "sites": [],
    "hand": []
   },
@@ -5627,6 +5709,11 @@
      "id": "tornado",
      "name": "Tornado alley",
      "shelf": "main"
+    },
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "lab"
     },
     {
      "id": "foghorn",
@@ -5700,6 +5787,11 @@
      "shelf": "main"
     },
     {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "lab"
+    },
+    {
      "id": "jethover",
      "name": "Jet hover",
      "shelf": "lab"
@@ -5758,7 +5850,13 @@
    "hand": []
   },
   "screenlight-tsl.js": {
-   "users": [],
+   "users": [
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "lab"
+    }
+   ],
    "sites": [],
    "hand": []
   },
@@ -5877,6 +5975,11 @@
      "shelf": "lab"
     },
     {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "lab"
+    },
+    {
      "id": "foghorn",
      "name": "Fog horn",
      "shelf": "lab"
@@ -5907,7 +6010,7 @@
      "id": "railgun",
      "module": "flare",
      "file": "railgun/src/post/grade.ts",
-     "line": 177,
+     "line": 181,
      "values": {
       "flare": 2,
       "veil": 0.3,
@@ -5924,7 +6027,7 @@
      "id": "railgun",
      "module": "flare",
      "file": "railgun/src/post/grade.ts",
-     "line": 179,
+     "line": 183,
      "values": {
       "flare": 2,
       "veil": 1.2,
@@ -5941,7 +6044,7 @@
      "id": "railgun",
      "module": "flare",
      "file": "railgun/src/post/grade.ts",
-     "line": 181,
+     "line": 208,
      "values": {
       "flare": 2,
       "veil": 1.7,
@@ -6369,7 +6472,7 @@
      "id": "washer",
      "module": "output",
      "file": "washer/index.html",
-     "line": 3073,
+     "line": 3130,
      "values": {
       "curve": 4
      }
@@ -7811,6 +7914,14 @@
      ]
     },
     {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "eclipse",
      "name": "Desert eclipse",
      "shelf": "lab",
@@ -8334,7 +8445,7 @@
    "shelf": "main",
    "note": "compiles its own shaders",
    "file": "washer/index.html",
-   "line": 341,
+   "line": 344,
    "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
@@ -8381,6 +8492,15 @@
    "file": "sonar/index.html",
    "line": 365,
    "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+  },
+  {
+   "id": "sonder",
+   "name": "Sonder",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "sonder/gpu/lab-pane.js",
+   "line": 73,
+   "code": "const s = /** @type {WebGLShader} */ (gl.createShader(type));\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "trails",

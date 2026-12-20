@@ -43,7 +43,7 @@ import { ANGLES, RATES } from './filmdata.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
-import { RUSH } from '../shared/fogvolume.js';
+import { BODY, RUSH } from '../shared/fogvolume.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // A module's Dev rows as bench knobs, with no notes.
@@ -646,6 +646,30 @@ export const BENCH = {
       light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'The pole lamp, or the wing\u2019s nav light.',
       expo: 'Exposure into the ACES output curve.',
       ...Object.fromEntries(DEV_ROWS.rushfog.rows.map(r => [r[0], r[6]])),
+    } },
+  // Its WebGPU twin: makeRushFog() on three 0.186.1, with the fog's own depth, half-size march and blend.
+  // Whiteout is the card above, number for number; Depanneur is a street at night with that toy's values.
+  rushgpu: { name: 'Rushing fog WebGPU', file: 'fogvolume-tsl.js',
+    family: 'sky', scene: 'toy scenes', dev: ['rushfog', 'rushbody'], load: () => import('./rushgpubench.js'), run: ['play', 'gust'],
+    off: true, lab: ['wind', 'angle', 'gustAmp', 'light', 'lamp', 'expo'], read: backendRead,
+    calls: [['depanneur', 'D\u00e9panneur'], ['whiteout', 'Whiteout']],
+    presets: {
+      depanneur: { ...RUSH, ...BODY, ...FX_PRESETS.depanneur.rushfog, ...FX_PRESETS.depanneur.rushbody, wind: 8, angle: 14, light: 1, lamp: 1, expo: 1.6 },
+      whiteout: { ...RUSH, ...BODY, ...FX_PRESETS.whiteout.rushfog, wind: 12, angle: 166, light: 1, lamp: 0.6, expo: 3 },
+    },
+    groups: [['Air', 'wind'], ['Light', 'light'], ['Layers', 'puff'], ['March', 'size'], ['Bodies', 'part']],
+    knobs: [
+      ['wind', 'Wind speed', 0, 120, 0.5, 8], ['angle', 'Flow direction', 0, 360, 1, 14], ['gustAmp', 'Gust strength', 0, 2, 0.01, 1],
+      ['light', 'Ambient light', 0, 4, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 1], ['expo', 'Exposure', 0.2, 12, 0.01, 1.6],
+      ...bare('rushfog'), ...bare('rushbody'),
+    ],
+    units: { wind: [1, ' m/s', 1], angle: [1, '\u00b0', 0] },
+    tips: {
+      wind: 'How fast the air passes the eye while Play runs.', angle: 'The way the air moves, round the vertical.',
+      gustAmp: 'The strength of a gust front. Gust sends one across.',
+      light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'The lamps and the lit window.',
+      expo: 'Exposure into the ACES output curve.',
+      ...Object.fromEntries([...DEV_ROWS.rushfog.rows, ...DEV_ROWS.rushbody.rows].map(r => [r[0], r[6]])),
     } },
   // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
   photon2d: { name: 'Photon2D', file: 'photon2d.js',

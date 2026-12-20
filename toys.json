@@ -6627,6 +6627,27 @@
     "sub": "Stimmings Lab",
     "slate": true
   },
+  "depanneur": {
+    "name": "Dépanneur",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "linear-gradient(100deg, oklch(0.6 0.19 28), oklch(0.86 0.13 90))",
+    "sound": false,
+    "access": null,
+    "a11y": null,
+    "tech": null,
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
   "sonder": {
     "name": "Sonder",
     "nl": "Sonder",

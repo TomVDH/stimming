@@ -15,18 +15,18 @@ const cards = Object.entries(BENCH);
 const OWED = {
   // The module exports no front (<NAME>_FX) yet.
   front: ['glow', 'guard', 'daytime', 'clouds', 'smoke', 'noise', 'post3', 'probe', 'gi', 'ssr', 'bokeh',
-    'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'rushfog', 'photon2d', 'crt', 'opal', 'precip'],
+    'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'rushfog', 'rushgpu', 'photon2d', 'crt', 'opal', 'precip'],
   // Two cards show one effect; they merge.
-  merge: ['gi', 'ssr', 'fog', 'rushfog'],
+  merge: ['gi', 'ssr', 'fog', 'rushfog', 'rushgpu'],
   // Module knobs written on the card, apart from the module's own rows.
   knobs: ['glow', 'post3', 'probe', 'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'opal', 'precip'],
   // No second side for Compare.
   compare: ['noise', 'fire', 'jet', 'ocean', 'water'],
   // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
   sheet: ['glow', 'guard', 'daytime', 'clouds', 'smoke', 'noise', 'post3', 'probe', 'gi', 'ssr', 'bokeh',
-    'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'rushfog', 'photon2d', 'crt', 'opal', 'precip'],
+    'fire', 'jet', 'glass', 'gobo', 'weather', 'ocean', 'water', 'fog', 'rushfog', 'rushgpu', 'photon2d', 'crt', 'opal', 'precip'],
   // No toy loads the module yet.
-  toys: ['gi', 'ssr', 'bokeh', 'fog', 'rushfog'],
+  toys: ['bokeh'],
 };
 /** Fails on a card that breaks a rule, and on an exception that is no longer one. */
 function holds(rule, broken) {

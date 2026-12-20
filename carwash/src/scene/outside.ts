@@ -168,8 +168,8 @@ float outVis(vec3 P, vec3 v) {
   // The car in the shot: its body and its cabin as two boxes.
   if (uShot > 0.5 && !sfCar) {
     vec3 o = P - vec3(0.0, 0.0, uS - 0.2);
-    if (segBox(o, v, vec3(-0.95, 0.15, -2.65), vec3(0.95, 0.9, 2.65))) return 0.0;
-    if (segBox(o, v, vec3(-0.75, 0.9, -1.3), vec3(0.75, 1.32, 0.7))) return 0.0;
+    if (segBox(o, v, vec3(-0.95, 0.27, -2.65), vec3(0.95, 1.0, 2.65))) return 0.0;
+    if (segBox(o, v, vec3(-0.75, 1.0, -1.45), vec3(0.75, 1.44, 0.97))) return 0.0;
   }
   return 1.0;
 }
@@ -268,9 +268,9 @@ void groundAt(vec3 G, vec3 D, float t) {
   if (lot > 0.0 && abs(G.x) < 2.6) {
     float track = abs(abs(G.x) - 0.82);
     sfAlb *= 1.0 - 0.38 * (1.0 - smoothstep(0.09, 0.19, track)) * grit;
-    if (abs(G.z + 8.45) < 0.19) {
-      sfAlb = vec3(0.115) * (0.14 + 0.86 * step(0.55, fract(G.x * 9.0)));
-      sfMetal = 0.8;
+    if (abs(G.z + 7.95) < 0.14) {
+      sfAlb = vec3(0.21) * (0.14 + 0.86 * step(0.55, fract(G.x * 7.0)));
+      sfMetal = 0.33;
       sfRough = 0.4;
       wet = 0.0;
     }
@@ -288,6 +288,13 @@ void groundAt(vec3 G, vec3 D, float t) {
       vec2 d = vec2(abs(hit.x) - 0.9, hit.y - 1.05) / vec2(0.14, 0.44);
       sfEmit += TAILC * exp(-dot(d, d)) * wet * (0.2 + pud) * grit;
     }
+  }
+  if (uShot > 0.5 && lot > 0.0) {
+    vec2 car = abs(G.xz - vec2(0.0, uS - 0.2));
+    float contact = smoothstep(0.13, 0.48, length(car - vec2(0.842, 1.575)));
+    float shade = smoothstep(0.0, 0.54, length(max(car - vec2(0.84, 2.44), 0.0)));
+    sfLit *= mix(0.035, 1.0, contact) * mix(0.24, 1.0, shade);
+    sfEmit *= contact * mix(0.03, 1.0, shade);
   }
   // Far off, the ground goes into the haze at the hills' foot.
   if (t > 120.0) sfOver(hills(normalize(vec3(D.x, 0.0005, D.z))).rgb * 0.9, smoothstep(120.0, 2400.0, t));

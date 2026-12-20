@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Icon spike: Dépanneur 2</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+/* The page copies the menu tokens; it is dark only. */
+:root {
+  --bg: oklch(0.16 0.012 275);
+  --fg: oklch(0.95 0.008 275);
+  --muted: oklch(0.6 0.02 275);
+  --line: oklch(0.26 0.014 275);
+  --intro-bg: oklch(0.16 0.012 275);
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 500 14px/1.35 var(--sans);
+  padding: clamp(28px, 5vw, 56px) max(16px, 3vw) 72px; -webkit-font-smoothing: antialiased;
+}
+h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.lede { margin: 0 0 clamp(28px, 4vw, 44px); color: var(--muted); font-size: 13px; }
+section { margin-bottom: clamp(36px, 5vw, 56px); }
+h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.dir { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.dir header { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.dir header b { font-size: 15px; font-weight: 800; }
+.dir header span { color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Icon tiles: 128 and 64 on the menu ground; a hairline marks the square. */
+.icons { display: flex; align-items: end; gap: 12px; }
+.tile { display: grid; place-items: center; outline: 1px dashed oklch(0.3 0.015 275); outline-offset: 0; cursor: pointer; touch-action: none; }
+.tile:focus-visible { outline: 2px solid oklch(0.84 0.13 205); }
+.tile svg { display: block; overflow: visible; }
+.t128, .t128 svg { width: 128px; height: 128px; }
+.t64, .t64 svg { width: 64px; height: 64px; }
+.t256, .t256 svg { width: 256px; height: 256px; }
+.big { margin-bottom: 4px; }
+/* Emblems: the flash box and the dark glass, as the intro shows them. */
+.emb { display: flex; gap: 12px; }
+.emb > div { position: relative; display: grid; place-items: center; width: 100px; height: 100px; overflow: hidden; }
+.emb i { position: relative; display: block; width: 76px; aspect-ratio: 1; background: currentColor; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; }
+.flash { background: #fff; color: var(--intro-bg); }
+.glass { color: #fff; background: oklch(0.3 0.06 300); }
+.glass::before {
+  content: ""; position: absolute; inset: -20%;
+  background:
+    radial-gradient(circle at 30% 30%, oklch(0.75 0.15 60) 0 18%, transparent 19%),
+    radial-gradient(circle at 75% 40%, oklch(0.7 0.17 340) 0 16%, transparent 17%),
+    radial-gradient(circle at 50% 80%, oklch(0.72 0.12 200) 0 20%, transparent 21%);
+}
+.glass::after { content: ""; position: absolute; inset: 0; backdrop-filter: blur(14px) brightness(0.45); -webkit-backdrop-filter: blur(14px) brightness(0.45); background: oklch(0.1 0.01 275 / 0.2); }
+.glass i { z-index: 1; }
+.idea { margin: 0; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Icon spike: Dépanneur 2</h1>
+<p class="lede">Dépanneur, round 2: A and D. A is on the menu tile. Move the pointer over a tile.</p>
+<div id="out"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script>
+(() => {
+  const { gsap } = window;
+  // Menu motion runs at 30 fps.
+  gsap.ticker.fps(30);
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f = n => +n.toFixed(2);
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const lg = (id, stops, a = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${a}>${stops.map(([o, c, op = 1]) => `<stop offset="${o}" style="stop-color: ${c}; stop-opacity: ${op}"/>`).join('')}</linearGradient>`;
+  const rg = (id, stops, a = 'cx="0.5" cy="0.5" r="0.5"') => `<radialGradient id="${id}" ${a}>${stops.map(([o, c, op = 1]) => `<stop offset="${o}" style="stop-color: ${c}; stop-opacity: ${op}"/>`).join('')}</radialGradient>`;
+  const blur = (id, s) => `<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${s}"/></filter>`;
+  // The menu's shared light: a rim and a soft top-left glint.
+  const light = u => lg(`${u}rim`, [[0, '#fff', 0.62], [0.5, '#fff', 0]], 'x1="0" y1="0" x2="1" y2="1"') + rg(`${u}lit`, [[0, '#fff', 0.38], [1, '#fff', 0]], 'cx="0.32" cy="0.26" r="0.7"');
+  const body = (d, u, fill) => `<path d="${d}" fill="url(#${u}${fill})"/><path d="${d}" fill="url(#${u}lit)"/><path d="${d}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>`;
+
+  const DIRS = [];
+
+  // The toy's tokens: brick at night, slate, iron, violet snow, red neon, amber rooms.
+  const BRICK = [[0, 'oklch(0.43 0.09 15)'], [1, 'oklch(0.25 0.07 350)']];
+  const SLATE = [[0, 'oklch(0.5 0.06 285)'], [1, 'oklch(0.32 0.06 290)']];
+  const SNOW = [[0, 'oklch(0.97 0.015 285)'], [1, 'oklch(0.7 0.075 290)']];
+  const ROOM = [[0, 'oklch(0.92 0.12 88)'], [1, 'oklch(0.76 0.16 62)']];
+  const IRON = 'oklch(0.2 0.04 290)', RAIL = 'oklch(0.58 0.06 285)', DARK = 'oklch(0.14 0.03 300)';
+  const RED = 'oklch(0.68 0.25 25)', HOT = 'oklch(0.93 0.09 45)', PINK = 'oklch(0.62 0.25 350)';
+  // D, E with its accent, and P, as tubes on a 34 x 14 grid.
+  const DEP = 'M2 0V14H5A7 7 0 0 0 5 0ZM26 0H18V14H26M18 7H24.5M32 14V0H36A4.2 4.2 0 0 1 36 8.4H32M21 -4L24.5 -6.6';
+  const tubes = (d, w) => `<path d="${d}" stroke="${RED}" stroke-width="${w}"/><path d="${d}" stroke="${HOT}" stroke-width="${f(w * 0.4)}"/>`;
+
+  // The neon strikes, snow falls, and the pointer knocks the snow off the stair.
+  const LIVE = (svg, gsap, flakes, steps, floor) => {
+    const neon = svg.querySelectorAll('.dp-n'), snow = [...svg.querySelectorAll('.dp-t')];
+    const fl = [...svg.querySelectorAll('.dp-f')].map((e, i) => ({ e, x: flakes[i][0], y: flakes[i][1], y0: flakes[i][1], v: 13 + (i % 4) * 4 }));
+    const bare = new Set();
+    let on = false, live = false;
+    const tick = (t, ms) => {
+      const dt = Math.min(ms, 60) / 1000;
+      let moving = false;
+      fl.forEach((q, i) => {
+        if (on) { q.y += q.v * dt; if (q.y > floor) q.y = 4; } else q.y += (q.y0 - q.y) * (1 - Math.exp(-dt * 5));
+        if (Math.abs(q.y - q.y0) > 0.05) moving = true;
+        q.e.setAttribute('cy', f(q.y));
+        q.e.setAttribute('cx', f(q.x + (on ? Math.sin(t * 1.4 + i * 2) * 1.5 : 0)));
+      });
+      if (!on && !moving) { gsap.ticker.remove(tick); live = false; }
+    };
+    const run = () => { if (!live) { live = true; gsap.ticker.add(tick); } };
+    const knock = p => steps.forEach(([x, y, r], i) => {
+      if (bare.has(i) || Math.hypot(p[0] - x, (p[1] - y) * 1.6) > r) return;
+      bare.add(i);
+      // The snow drops, then builds up again.
+      gsap.timeline({ onComplete: () => bare.delete(i) })
+        .to(snow[i], { y: 9, opacity: 0, duration: 0.4, ease: 'power2.in' })
+        .set(snow[i], { y: 0 }, 1.5).to(snow[i], { opacity: 1, duration: 0.9 });
+    });
+    return {
+      enter(p) {
+        on = true; run();
+        gsap.killTweensOf(neon);
+        gsap.timeline().set(neon, { opacity: 0.15 }).set(neon, { opacity: 1 }, 0.09).set(neon, { opacity: 0.25 }, 0.17).set(neon, { opacity: 1 }, 0.3).set(neon, { opacity: 0.6 }, 0.36).set(neon, { opacity: 1 }, 0.42);
+        if (p) knock(p);
+      },
+      move(p) { if (p) { run(); knock(p); } },
+      leave() { on = false; run(); },
+    };
+  };
+
+  /* ================= A: Shaded object ================= */
+
+  const FLAKES = [[15, 60], [26, 8], [42, 4], [95, 6], [117, 70], [10, 92], [119, 34]];
+  const A_WALL = 'M22 44H106V118H22Z';
+  const A_ROOF = 'M16 45L26 19H102L112 45Z';
+  const A_RIDGE = 'M22 21C22 15 30 14 36 16C44 12 54 14 64 14C76 12 86 14 93 16C100 13 107 16 106 21C98 25 90 20 82 22H46C38 20 30 25 22 21Z';
+  const A_EAVE = 'M13 43C20 40 108 40 115 43L113 49H15Z';
+  const A_BANK = 'M8 121C8 113 16 111 24 113C34 109 42 114 52 112C62 107 72 112 82 109C92 106 100 110 107 109C115 109 121 114 120 121Q64 125 8 121Z';
+  // The stair leaves the balcony, swings out to the right and widens to the street.
+  const STEPN = 8;
+  const STAIR = Array.from({ length: STEPN }, (_, i) => {
+    const t = i / (STEPN - 1);
+    return { x: 46 - 13 * t + 10 * Math.sin(Math.PI * t), y: 79 + 33 * Math.pow(t, 0.94), w: 6.5 + 8 * t, h: 3 + 1.3 * t, a: -13 + 24 * t };
+  });
+  const end = (s, k, up) => { const a = s.a * Math.PI / 180; return [s.x + k * s.w * Math.cos(a), s.y + k * s.w * Math.sin(a) - up]; };
+  const curve = p => p.map((q, i) => (i ? `Q${f(p[i - 1][0])} ${f(p[i - 1][1])} ${f((p[i - 1][0] + q[0]) / 2)} ${f((p[i - 1][1] + q[1]) / 2)}` : `M${q.map(f).join(' ')}`)).join('') + `L${p.at(-1).map(f).join(' ')}`;
+  const side = (k, up0, up1) => curve(STAIR.map((s, i) => end(s, k, up0 + (up1 - up0) * i / (STEPN - 1))).slice(up0 > 0 && k < 0 ? 1 : 0));
+  const sash = (x, y, w, h, fill) => `<path d="M${x - 2} ${y - 2}H${x + w + 2}V${y + h + 2}H${x - 2}Z" fill="${DARK}"/><path d="M${x} ${y}H${x + w}V${y + h}H${x}Z" fill="${fill}"/><path d="M${x} ${y + h / 2}H${x + w}" stroke="${DARK}" stroke-width="2"/><path d="M${x - 3} ${y + h + 3}H${x + w + 3}" stroke="oklch(0.86 0.04 285)" stroke-width="3" stroke-linecap="round"/>`;
+  const A_ART = u => `<defs>${light(u)}${blur(`${u}b`, 2.2)}${blur(`${u}h`, 8)}${lg(`${u}brick`, BRICK)}${lg(`${u}slate`, SLATE)}${lg(`${u}snow`, SNOW)}${lg(`${u}room`, ROOM)}
+          <radialGradient id="${u}spill" gradientUnits="userSpaceOnUse" cx="82" cy="106" r="40">${[[0, 0.95], [1, 0]].map(([o, a]) => `<stop offset="${o}" style="stop-color: ${RED}; stop-opacity: ${a}"/>`).join('')}</radialGradient></defs>
+        <ellipse class="dp-n" cx="82" cy="92" rx="42" ry="30" fill="${RED}" opacity="0.5" filter="url(#${u}h)"/>
+        <path d="${A_WALL}" fill="url(#${u}brick)"/><path d="${A_WALL}" fill="none" stroke="url(#${u}rim)" stroke-width="2" opacity="0.6"/>
+        <path class="dp-n" d="${A_WALL}" fill="url(#${u}spill)" opacity="0.7"/>
+        ${body(A_ROOF, u, 'slate')}
+        ${body(A_RIDGE, u, 'snow')}
+        <path d="M53 45V23L64 11L75 23V45Z" fill="oklch(0.34 0.06 290)"/>
+        <path d="M58 42V31A6 6 0 0 1 70 31V42Z" fill="url(#${u}room)"/>
+        ${body('M47 27C46 23 50 21 53 18L64 5L75 18C78 21 82 23 81 27C77 28 75 25 73 23L64 14L55 23C53 25 51 28 47 27Z', u, 'snow')}
+        ${body(A_EAVE, u, 'snow')}
+        ${sash(62, 55, 12, 15, `url(#${u}room)`)}${sash(86, 55, 12, 15, 'oklch(0.36 0.07 265)')}
+        <path d="M39 53H53V76H39Z" fill="${DARK}"/><path d="M41 55H51V76H41Z" fill="url(#${u}room)"/>
+        <path d="M60 80H104V109H60Z" fill="${IRON}"/><path d="M62.5 82.5H101.5V107H62.5Z" fill="${DARK}"/>
+        <path d="M65.5 85.5H98.5V104H65.5Z" class="dp-n" fill="none" stroke="${PINK}" stroke-width="1.8" stroke-linejoin="round"/>
+        <g class="dp-n" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${DEP}" transform="translate(66.7 92) scale(0.74 0.64)" stroke="${RED}" stroke-width="7" opacity="0.75" filter="url(#${u}b)"/><g transform="translate(66.7 92) scale(0.74 0.64)">${tubes(DEP, 4.6)}</g></g>
+        <path d="M26 76V65H36V76M31 65V76" fill="none" stroke="${RAIL}" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M23 76H57V80H23Z" fill="${IRON}"/><path d="M22 76C22 72 30 73 36 73.5C44 72 57 72 58 76Z" fill="url(#${u}snow)"/>
+        ${body(A_BANK, u, 'snow')}
+        <path class="dp-n" d="${A_BANK}" fill="url(#${u}spill)"/>
+        <path d="${side(-0.9, -1, -2)}L${end(STAIR[STEPN - 1], 0.9, -2).map(f).join(' ')}${side(0.9, -1, -2).replace('M', 'M')}" fill="none" stroke="${IRON}" stroke-width="3"/>
+        ${STAIR.map(s => `<g transform="translate(${f(s.x)} ${f(s.y)}) rotate(${f(s.a)})"><path d="M${f(-s.w)} 0H${f(s.w)}V${f(s.h + 0.8)}H${f(-s.w)}Z" fill="${IRON}"/><path class="dp-t" d="M${f(-s.w)} 1C${f(-s.w - 1)} ${f(-s.h)} ${f(-s.w * 0.4)} ${f(-s.h * 0.8)} 0 ${f(-s.h * 0.75)}C${f(s.w * 0.5)} ${f(-s.h)} ${f(s.w + 1)} ${f(-s.h * 0.8)} ${f(s.w)} 1Z" fill="oklch(0.95 0.02 285)"/></g>`).join('')}
+        <g fill="none" stroke="${RAIL}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${side(-1, 11, 14)}"/><path d="${side(1, 11, 14)}"/>${[2, 5, 7].map(i => [-1, 1].map(k => `<path d="M${end(STAIR[i], k, 0).map(f).join(' ')}L${end(STAIR[i], k, 11 + 3 * i / 7).map(f).join(' ')}"/>`).join('')).join('')}</g>
+        <g fill="#fff">${FLAKES.map(([x, y], i) => `<circle class="dp-f" cx="${x}" cy="${y}" r="${1.8 + (i % 3) * 0.4}"/>`).join('')}</g>`;
+  const A_LIVE = (svg, gsap) => LIVE(svg, gsap, FLAKES, STAIR.map(s => [s.x, s.y, s.w + 1]), 108);
+  const A_BOX = [8, 4, 112, 119];
+  DIRS.push({
+    l: 'A', name: 'Shaded object',
+    box: A_BOX,
+    idea: 'A Plateau house at night: a slate mansard and its dormer under snow, red neon DÉP in the dark shop window, the curved iron stair up to the lit flat. Hover: the neon strikes, snow falls, and the pointer knocks the snow off the steps.',
+    art(svg, u) { svg.innerHTML = A_ART(u); return A_LIVE(svg, gsap); },
+  });
+
+  /* ================= D: Isometric block ================= */
+
+  // The house as the block: neon on one street, the curved stair on the other.
+  const OX = 70, OY = 66, K = Math.cos(Math.PI / 6);
+  const at = (x, y, z) => [OX + (x - y) * K, OY + (x + y) / 2 - z];
+  const face = p => `M${p.map(q => at(...q).map(f).join(' ')).join('L')}Z`;
+  const onL = (c, a, b, z0, z1) => face([[a, c, z0], [b, c, z0], [b, c, z1], [a, c, z1]]);
+  const onR = (c, a, b, z0, z1) => face([[c, a, z0], [c, b, z0], [c, b, z1], [c, a, z1]]);
+  const flat = (x0, x1, y0, y1, z) => face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]);
+  const W = 40, Z1 = 23, Z2 = 45, Z3 = 60, IN = 8;
+  const D_FLAKES = [[18, 52], [36, 24], [104, 26], [116, 60], [16, 84], [92, 8]];
+  const STEPS = Array.from({ length: 7 }, (_, i) => { const t = i / 6, a = t * Math.PI / 2; return [9 + 19 * Math.sin(a), W + 5 + 15 * (1 - Math.cos(a)), 21 - 19.5 * t, t]; });
+  DIRS.push({
+    l: 'D', name: 'Isometric block',
+    box: [13, 5, 106, 118],
+    idea: 'The corner house as the block at night: a slate mansard under snow, red neon DÉP in the window on one street, the curved iron stair up to the flat on the other. Hover: the neon strikes, snow falls, and the pointer knocks the snow off the steps.',
+    art(svg, u) {
+      const [nx, ny] = at(W, W - 5, 16);
+      const cube = (x0, x1, y0, y1, z0, z1, t, l, r) => `<path d="${onL(y1, x0, x1, z0, z1)}" fill="${l}"/><path d="${onR(x1, y0, y1, z0, z1)}" fill="${r}"/><path d="${flat(x0, x1, y0, y1, z1)}" fill="${t}"/>`;
+      const amber = `url(#${u}room)`;
+      const steps = STEPS.map(([x, y, z, t]) => {
+        const a = 2.5 + 2.7 * t, b = 6 - 2.6 * t;
+        return `${cube(x - a, x + a, y - b, y + b, z - 3.6, z, 'oklch(0.42 0.04 285)', IRON, DARK)}<g class="dp-t">${cube(x - a, x + a, y - b, y + b, z, z + 1.3, 'oklch(0.96 0.015 285)', 'oklch(0.66 0.08 288)', 'oklch(0.5 0.09 292)')}</g>`;
+      }).join('');
+      const rail = `M${STEPS.map(([x, y, z, t]) => at(x + 1 - 5 * t, y + 6 - 0.5 * t, z + 10).map(f).join(' ')).join('L')}`;
+      svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 1.8)}${blur(`${u}h`, 7)}${lg(`${u}brick`, BRICK)}${lg(`${u}dark`, [[0, 'oklch(0.3 0.07 5)'], [1, 'oklch(0.19 0.05 345)']])}${lg(`${u}slate`, SLATE)}${lg(`${u}snow`, [[0, 'oklch(0.97 0.012 285)'], [1, 'oklch(0.82 0.045 288)']])}${lg(`${u}room`, ROOM)}
+          <radialGradient id="${u}spill"><stop offset="0" style="stop-color: ${RED}; stop-opacity: 0.95"/><stop offset="1" style="stop-color: ${RED}; stop-opacity: 0"/></radialGradient><clipPath id="${u}ground"><path d="${flat(-4, 50, -4, 64, 0)}"/></clipPath></defs>
+        <ellipse class="dp-n" cx="98" cy="80" rx="24" ry="28" fill="${RED}" opacity="0.45" filter="url(#${u}h)"/>
+        <path d="${onL(64, -4, 50, -6, 0)}" fill="oklch(0.62 0.07 290)"/><path d="${onR(50, -4, 64, -6, 0)}" fill="oklch(0.46 0.08 295)"/>
+        ${body(flat(-4, 50, -4, 64, 0), u, 'snow')}
+        <g clip-path="url(#${u}ground)"><ellipse class="dp-n" cx="${f(at(48, 20, 0)[0])}" cy="${f(at(48, 20, 0)[1])}" rx="34" ry="19" fill="url(#${u}spill)"/></g>
+        <path d="${onL(W, 0, W, 0, Z2)}" fill="url(#${u}brick)"/><path d="${onR(W, 0, W, 0, Z2)}" fill="url(#${u}dark)"/>
+        <path d="${onR(W, 2.5, W - 2.5, 3, 20)}" fill="${DARK}"/><path class="dp-n" d="${onR(W, 4.5, W - 4.5, 5, 18)}" fill="none" stroke="${PINK}" stroke-width="1.6"/>
+        <g class="dp-n" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="matrix(${f(K)} -0.5 0 1 ${f(nx)} ${f(ny + 3.6)})"><path d="${DEP}" transform="translate(0.5 0) scale(0.7 0.48)" stroke="${RED}" stroke-width="7" opacity="0.8" filter="url(#${u}b)"/><g transform="translate(0.5 0) scale(0.7 0.48)">${tubes(DEP, 4.8)}</g></g>
+        ${[[5, 14], [26, 35]].map(([a, b], k) => `<path d="${onR(W, a - 1.2, b + 1.2, 27, 41)}" fill="${DARK}"/><path d="${onR(W, a, b, 28, 40)}" fill="${k ? amber : 'oklch(0.34 0.07 265)'}"/>`).join('')}
+        <path d="${onL(W, 3.5, 13.5, Z1, 41)}" fill="${DARK}"/><path d="${onL(W, 5, 12, Z1, 39.5)}" fill="${amber}"/>
+        <path d="${onL(W, 22, 33, 27, 41)}" fill="${DARK}"/><path d="${onL(W, 23.2, 31.8, 28, 40)}" fill="${amber}"/>
+        <path d="${onL(W, 24, 35, 0, 18)}" fill="${DARK}"/><path d="${onL(W, 25.5, 33.5, 0, 16.5)}" fill="oklch(0.5 0.17 22)"/>
+        ${cube(0, 15, W, W + 10, Z1 - 3, Z1 - 1, 'oklch(0.96 0.015 285)', IRON, DARK)}
+        ${steps}
+        <path d="${rail}" fill="none" stroke="${RAIL}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        ${[0, 3, 6].map(i => { const [x, y, z, t] = STEPS[i]; return `<path d="M${at(x + 1 - 5 * t, y + 6 - 0.5 * t, z).map(f).join(' ')}L${at(x + 1 - 5 * t, y + 6 - 0.5 * t, z + 10).map(f).join(' ')}" stroke="${RAIL}" stroke-width="2.2" stroke-linecap="round"/>`; }).join('')}
+        ${cube(-2, W + 2, -2, W + 2, Z2 - 1, Z2 + 1.5, 'oklch(0.95 0.02 285)', 'oklch(0.84 0.04 288)', 'oklch(0.62 0.07 292)')}
+        <path d="${face([[0, W, Z2 + 1], [W, W, Z2 + 1], [W - IN, W - IN, Z3], [IN, W - IN, Z3]])}" fill="url(#${u}slate)"/>
+        <path d="${face([[W, 0, Z2 + 1], [W, W, Z2 + 1], [W - IN, W - IN, Z3], [W - IN, IN, Z3]])}" fill="oklch(0.28 0.06 292)"/>
+        ${cube(15, 25, W - 12, W - 1, Z2 + 1, Z2 + 10, 'oklch(0.97 0.012 285)', 'oklch(0.36 0.06 290)', DARK)}<path d="${onL(W - 1, 17, 23, Z2 + 2.5, Z2 + 8.5)}" fill="${amber}"/>
+        ${cube(W - 12, W - 1, 15, 25, Z2 + 1, Z2 + 10, 'oklch(0.97 0.012 285)', DARK, 'oklch(0.24 0.06 290)')}<path d="${onR(W - 1, 17, 23, Z2 + 2.5, Z2 + 8.5)}" fill="oklch(0.78 0.15 65)"/>
+        <path d="${onL(W - IN + 1, IN - 1, W - IN + 1, Z3 - 1, Z3 + 1.5)}" fill="oklch(0.84 0.04 288)"/><path d="${onR(W - IN + 1, IN - 1, W - IN + 1, Z3 - 1, Z3 + 1.5)}" fill="oklch(0.62 0.07 292)"/>
+        ${body(flat(IN - 1, W - IN + 1, IN - 1, W - IN + 1, Z3 + 1.5), u, 'snow')}
+        <g fill="#fff">${D_FLAKES.map(([x, y], i) => `<circle class="dp-f" cx="${x}" cy="${y}" r="${1.9 + (i % 3) * 0.4}"/>`).join('')}</g>`;
+      return LIVE(svg, gsap, D_FLAKES, STEPS.map(([x, y, z]) => [...at(x, y, z), 9]), 112);
+    },
+  });
+
+  /* ================= Gallery ================= */
+  const NAME = 'Dépanneur';
+  // Every icon is framed to its drawing, so its long side fills 110 of 128.
+  const fitIcon = (svg, box) => {
+    if (!box) return;
+    const side = Math.max(box[2], box[3]), size = (side * 128) / 110, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2;
+    svg.setAttribute('viewBox', `${f(cx - size / 2)} ${f(cy - size / 2)} ${f(size)} ${f(size)}`);
+  };
+  const local = (svg, e) => {
+    const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+    return [v.x + ((e.clientX - r.left) / r.width) * v.width, v.y + ((e.clientY - r.top) / r.height) * v.height];
+  };
+  const out = document.getElementById('out');
+  const sec = document.createElement('section');
+  sec.id = 'row-depanneur';
+  sec.innerHTML = `<h2>${NAME}</h2><div class="row"></div>`;
+  out.append(sec);
+  let uid = 0;
+  window.EMBLEMS = {};
+  for (const D of DIRS) {
+    const file = `depanneur-${D.l.toLowerCase()}`;
+    // The emblem rides in the page, so it also shows from a file.
+    if (D.emblem) window.EMBLEMS[file] = D.emblem;
+    const url = D.emblem ? `'data:image/svg+xml,${encodeURIComponent(D.emblem)}'` : '';
+    const card = document.createElement('article');
+    card.className = 'dir';
+    card.id = file;
+    card.innerHTML = `<header><b>${D.l}</b><span>· ${D.name}</span></header>
+      <div class="tile t256 big" tabindex="0" aria-label="${NAME} ${D.l}, 256"></div>
+      <div class="icons"><div class="tile t128" tabindex="0" aria-label="${NAME} ${D.l}, 128"></div><div class="tile t64" tabindex="0" aria-label="${NAME} ${D.l}, 64"></div></div>
+      ${url ? `<div class="emb"><div class="flash"><i style="--emblem: url(${url})"></i></div><div class="glass"><i style="--emblem: url(${url})"></i></div></div>` : ''}
+      ${D.idea ? `<p class="idea">${D.idea}</p>` : ''}`;
+    sec.querySelector('.row').append(card);
+    card.querySelectorAll('.tile').forEach(tileEl => {
+      const svg = el('svg', { viewBox: '0 0 128 128', 'aria-hidden': 'true' }, tileEl);
+      const c = D.art(svg, `u${++uid}`);
+      fitIcon(svg, D.box);
+      if (reduce) return;
+      tileEl.addEventListener('pointerenter', e => c.enter(local(svg, e)));
+      tileEl.addEventListener('pointermove', e => c.move(local(svg, e)));
+      tileEl.addEventListener('pointerleave', () => c.leave());
+      tileEl.addEventListener('focus', () => c.enter(null));
+      tileEl.addEventListener('blur', () => c.leave());
+    });
+  }
+  // A dump page lists the emblems for export.
+  if (new URLSearchParams(location.search).has('dump')) {
+    const pre = document.createElement('pre');
+    pre.id = 'dump';
+    pre.textContent = JSON.stringify(window.EMBLEMS);
+    document.body.append(pre);
+  }
+})();
+</script>
+</body>
+</html>
