@@ -174,13 +174,6 @@ void lampPost(vec3 P, vec3 D, inout float t) {
     }
   }
 }
-// The arrow on the pylon, as a distance in metres: negative inside.
-float arrowD(vec2 s) {
-  float body = max(abs(s.y - 7.0) - 0.3, max(-1.3 - s.x, s.x - 1.55));
-  vec2 h = vec2(s.x - 1.55, abs(s.y - 7.0));
-  float head = max(-h.x, (h.y - 0.68 + h.x * 0.68) * 0.83);
-  return min(body, head);
-}
 // The pylon: two pipes, a painted panel, an arrow ringed with bulbs, and the neon.
 void pylon(vec3 P, vec3 D, inout float t) {
   for (int i = 0; i < 2; i++) {
@@ -189,7 +182,7 @@ void pylon(vec3 P, vec3 D, inout float t) {
     if (tp > 0.0 && tp < t) {
       vec3 Q = P + D * tp;
       // Painted steel pipe, rusting through.
-      if (Q.y < 11.2) {
+      if (Q.y < 10.4) {
         t = tp;
         vec3 pn = normalize(vec3(Q.x - at.x, 0.0, Q.z - at.y));
         float rust = smoothstep(0.55, 0.8, cwN(vec2(atan(pn.z, pn.x) * 2.0, Q.y * 2.5)));
@@ -202,49 +195,66 @@ void pylon(vec3 P, vec3 D, inout float t) {
   vec3 S = P + D * tz;
   vec2 s = vec2(S.x - PYX, S.y);
   vec3 nf = vec3(0.0, 0.0, -sign(D.z));
-  // The name panel: a slanted board, cream with a red border, faded.
-  vec2 pp = vec2(s.x - (s.y - 8.0) * 0.12, s.y);
-  if (abs(pp.x) < 1.15 && pp.y > 8.0 && pp.y < 11.1) {
+  // The rolled edge protects the enamel from the weather.
+  vec2 pp = s - vec2(-0.1, 9.37);
+  pp.x -= pp.y * 0.17;
+  pp.y -= pp.x * 0.09;
+  vec2 corner = abs(pp) - vec2(1.68, 1.12);
+  float edge = 0.26 - length(max(corner, 0.0)) - min(max(corner.x, corner.y), 0.0);
+  if (edge > 0.0) {
     t = tz;
-    float border = clamp(step(1.03, abs(pp.x)) + step(10.98, pp.y) + step(pp.y, 8.12), 0.0, 1.0);
-    vec3 alb = mix(vec3(0.64, 0.6, 0.5), PAINTR, border) * (0.8 + 0.3 * cwN(pp * 9.0));
-    alb = mix(alb, PAINTR, atlas(PYLON_R, vec2((pp.x + 1.0) / 2.0, (pp.y - 8.25) / 2.6)).r * 0.9);
-    alb *= 1.0 - 0.4 * smoothstep(0.6, 0.85, cwN(vec2(pp.x * 6.0, pp.y * 0.7)));
-    // Enamel on sheet steel, chalky with age.
+    float ink = atlas(PYLON_R, pp / vec2(3.5, 2.38) + 0.5).r;
+    float pit = cwN(pp * 44.0);
+    float drip = cwN(s * vec2(13.0, 0.78));
+    vec3 alb = mix(vec3(0.8, 0.71, 0.52), vec3(0.32, 0.013, 0.01), ink);
+    if (edge < 0.18) alb = edge < 0.045 ? vec3(0.32) : edge < 0.13 ? DADO : PAINTR;
+    alb = mix(alb, RUST, smoothstep(1.35, 1.65, pit + drip - min(edge, 0.3)));
+    alb *= (0.82 + 0.23 * pit) * (1.0 - 0.38 * drip);
     sfSet(S, bumpN(nf, S, 0.12), alb, 0.55, 0.0);
-    sfEmit = alb * WARM * 0.05 * uNeon.w;
+    sfEmit = alb * vec3(1.0, 0.79, 0.54) * (0.22 + 0.61 / (1.0 + dot(pp + vec2(0.3, 0.9), pp + vec2(0.3, 0.9)))) * uNeon.w;
     return;
   }
-  // The arrow points to the door; bulbs run round its edge, most of them dead.
-  float ar = arrowD(s);
+  // Both runs share the same spacing at the arrowhead.
+  vec2 a = vec2(s.x, abs(s.y - 7.12 + 0.055 * s.x));
+  float shaft = max(a.y - 0.36, -1.96 - a.x);
+  float tip = (a.y + 0.63 * (a.x - 3.04)) * 0.846;
+  float ar = max(tip, min(shaft, 1.53 - a.x));
   if (ar < 0.0) {
     t = tz;
-    vec3 alb = vec3(0.62, 0.46, 0.1) * (0.75 + 0.3 * cwN(s * 7.0));
+    vec3 alb = (ar > -0.04 ? vec3(0.73, 0.53, 0.21) : PAINTR) * (0.65 + 0.4 * cwN(s * 17.0));
     sfSet(S, nf, alb, 0.5, 0.0);
-    sfEmit = alb * WARM * 0.06 * uNeon.w;
-    vec2 gq = floor(s / 0.2 + 0.5) * 0.2;
-    float ga = arrowD(gq);
-    if (ga > -0.14 && ga < -0.03) {
-      float id = cwH(gq * 7.3 + 1.0);
-      float chase = 0.55 + 0.45 * smoothstep(0.35, 0.0, abs(fract(uChase - gq.x * 0.35 - gq.y * 0.2) - 0.5) - 0.12);
-      float b = smoothstep(0.06, 0.035, length(s - gq));
-      // A dead bulb is clear glass: a small dome that catches the lamps.
-      if (id > 0.58) sfOver(WARM * 22.0 * uNeon.w * chase, b);
-      else if (b > 0.5) { sfN = normalize(nf * 0.6 + vec3(s - gq, 0.0) / 0.06); sfAlb = vec3(0.3, 0.27, 0.21); sfRough = 0.12; }
-    }
+    sfEmit = alb * WARM * 0.48 * uNeon.w;
+    float j = clamp(round((a.x + 1.8) / 0.24), 0.0, 14.0);
+    vec2 delta = a - vec2(j * 0.24 - 1.8, 0.213);
+    vec2 dir = vec2(-0.23, 0.145);
+    vec2 end = a - vec2(2.8, 0.0);
+    float k = clamp(round(dot(end, dir) / dot(dir, dir)), 0.0, 5.0);
+    if (length(end - k * dir) < length(delta)) { delta = end - k * dir; j = 20.0 - k; }
+    float r = length(delta);
+    float row = j == 20.0 ? 1.0 : step(7.12, s.y + 0.055 * s.x);
+    float live = step(6.0, mod(j * 7.0 + row * 4.0, 11.0));
+    float chase = 0.3 + 0.7 * smoothstep(0.18, 0.49, fract(uChase - j * 0.09));
+    if (r < 0.094) { sfAlb = vec3(0.09); sfEmit = vec3(0.008); sfRough = 0.23; }
+    float b = 1.0 - smoothstep(0.044, 0.067, r);
+    sfOver(mix(vec3(0.065, 0.045, 0.022), WARM * 4.2 * uNeon.w * chase, live), b);
     return;
   }
-  // The neon box under the arrow: a dark backing with the tubes.
-  if (abs(s.x) < 1.3 && s.y > 4.8 && s.y < 6.3) {
+  vec2 box = abs(s - vec2(0.0, 5.55)) - vec2(1.53, 0.76);
+  float rim = length(max(box, 0.0));
+  if (rim < 0.17) {
     t = tz;
-    vec2 np = vec2((s.x + 1.3) / 2.6, (s.y - 4.8) / 1.5);
+    vec2 np = (s - vec2(0.0, 5.55)) / vec2(3.4, 1.86) + 0.5;
     vec4 tb = atlas(NEON_AT, np), halo = textureLod(tSign, atlasUV(NEON_AT, np), 4.5);
     vec3 lit = NEONR * (tb.g * uNeon.x + tb.r * uNeon.z) + NEONB * tb.b * uNeon.y;
     vec3 glo = NEONR * (halo.g * uNeon.x + halo.r * uNeon.z) + NEONB * halo.b * uNeon.y;
     // Dead glass catches only a little light.
     float dead = tb.r * (1.0 - uNeon.z);
     sfSet(S, nf, vec3(0.01) + vec3(0.36, 0.36, 0.42) * dead, mix(0.6, 0.15, dead), 0.0);
-    sfEmit = glo * 0.45 + lit * 6.0 + vec3(0.12, 0.12, 0.14) * dead * glo;
+    sfLit = 0.06;
+    sfEmit = glo * 0.26 + lit * 2.1 + vec3(0.09) * dead + vec3(0.055, 0.045, 0.035) * step(0.132, rim);
+  } else if (abs(s.x) < 0.58 && abs(s.y - 4.24 - 1.32 * s.x * s.x) < 0.018) {
+    t = tz;
+    sfSet(S, nf, vec3(0.025), 0.7, 0.0);
   }
 }
 // The car from outside: a long, low sedan with fins. p is relative to its middle, on the ground.

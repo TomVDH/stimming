@@ -163,7 +163,7 @@ float outVis(vec3 P, vec3 v) {
   if (segPipe(P, v, POLE, 0.12, LAMP.y)) return 0.0;
   for (int i = 0; i < 2; i++) {
     if (segPipe(P, v, vec2(i == 0 ? -CXW + 0.3 : CXW - 0.3, CZ + 0.45), 0.07, CY1)) return 0.0;
-    if (segPipe(P, v, vec2(PYX + (i == 0 ? -0.55 : 0.55), PYZ + 0.12), 0.1, 11.2)) return 0.0;
+    if (segPipe(P, v, vec2(PYX + (i == 0 ? -0.55 : 0.55), PYZ + 0.12), 0.1, 10.4)) return 0.0;
   }
   // The car in the shot: its body and its cabin as two boxes.
   if (uShot > 0.5 && !sfCar) {
