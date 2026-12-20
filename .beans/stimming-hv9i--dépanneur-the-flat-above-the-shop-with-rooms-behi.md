@@ -32,6 +32,6 @@ Tom, 2026-12-19: "for the building, the dep interior etc (we will make use of so
 - `scene/building.ts` models the corner building round the shop. `scene/street.ts` no longer holds it.
 - `scene/flat.ts` holds the flat as numbers. `scene/rooms.ts` puts Sonder's light rooms behind its windows.
 - The cornice line stays at `HOUSE.h`. Its lip hangs there, 0.34 m out from the wall.
-- Checked on WebGPU in seven views, and on WebGL2 in three. The only console error is the missing `shared/favicons/depanneur.png`.
+- Checked in seven views on WebGPU and on WebGL2. The only console error is the missing `shared/favicons/depanneur.png`.
 - Light rooms: about 1 ms a frame, 950 KB in the background. Full rooms: 1.4 ms more, and 20 s to compile.
 - The newer rooms modules on `main` work with no change here.
