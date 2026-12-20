@@ -957,6 +957,8 @@ const ui = initPage({ id: ID, bar: {
     // One slider per layer; all the way left is off (Tom, 2026-12-06).
     { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
     { type: 'slider', id: 'sndRumbleLvl', group: 'Sound', label: 'Rumble', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
+    // Tom, 2026-12-20: a hum for the views far from the star.
+    { type: 'slider', id: 'sndFarLvl', group: 'Sound', label: 'Far hum', hint: 'Sounds when the star is far away. All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
   ],
   // Settings > Detail replaces the site's Quality row here.
   quality: false,

@@ -42,8 +42,8 @@ export interface VoicePreset {
   leadLvl?: number;
 }
 export type VoicePatch = Partial<Omit<VoicePreset, 'fx'>> & { fx?: Partial<Record<FxKey, number>> };
-export type ZoomKey = 'choir' | 'rumble' | 'low' | 'mid' | 'high' | 'melody' | 'fx';
-export interface ZoomStop { stop: string; near: number; choir: number; rumble: number; low: number; mid: number; high: number; melody: number; fx: number; }
+export type ZoomKey = 'choir' | 'rumble' | 'low' | 'mid' | 'high' | 'melody' | 'fx' | 'far';
+export interface ZoomStop { stop: string; near: number; choir: number; rumble: number; low: number; mid: number; high: number; melody: number; fx: number; far: number; }
 export type ZoomMix = Record<ZoomKey, number>;
 export type RestKey = 'low' | 'mid' | 'high' | 'melody';
 export interface ChordInfo { root: number; N: number; third: number | null; fifth: number; ext: number | null; tones: number[]; }
@@ -590,14 +590,15 @@ export const preset: (band: string) => VoicePreset = band => VOICES[band] || SUN
 // The zoom mix, one for all stars: a level and layer gains at each zoom stop.
 // near: 1 on the long lens, 0 on the full star, below 0 zoomed out (x4 at -0.7, x32 at -1.75).
 // choir and rumble are in dB; low, mid, high, melody and fx are gains.
+// far: the far hum's gain; it sounds from the full star outward (Tom, 2026-12-20).
 export const ZOOM: ZoomStop[] = [
-  { stop: 'far', near: -1.75, choir: -9, rumble: -9, low: 1, mid: 0, high: 0, melody: 0, fx: 1 },
-  { stop: 'out', near: -0.7, choir: -3, rumble: 0, low: 1, mid: 1, high: 0.3, melody: 0.3, fx: 1 },
-  { stop: 'full', near: 0, choir: 0, rumble: 0, low: 1, mid: 1, high: 1, melody: 1, fx: 1 },
-  { stop: 'wide', near: 0.69, choir: 0, rumble: 1, low: 1, mid: 1, high: 1, melody: 1.25, fx: 1 },
-  { stop: 'long', near: 1, choir: 0, rumble: 2.3, low: 1, mid: 1, high: 1, melody: 1, fx: 1.3 },
+  { stop: 'far', near: -1.75, choir: -9, rumble: -9, low: 1, mid: 0, high: 0, melody: 0, fx: 1, far: 1 },
+  { stop: 'out', near: -0.7, choir: -3, rumble: 0, low: 1, mid: 1, high: 0.3, melody: 0.3, fx: 1, far: 0.5 },
+  { stop: 'full', near: 0, choir: 0, rumble: 0, low: 1, mid: 1, high: 1, melody: 1, fx: 1, far: 0 },
+  { stop: 'wide', near: 0.69, choir: 0, rumble: 1, low: 1, mid: 1, high: 1, melody: 1.25, fx: 1, far: 0 },
+  { stop: 'long', near: 1, choir: 0, rumble: 2.3, low: 1, mid: 1, high: 1, melody: 1, fx: 1.3, far: 0 },
 ];
-export const ZOOM_KEYS: ZoomKey[] = ['choir', 'rumble', 'low', 'mid', 'high', 'melody', 'fx'];
+export const ZOOM_KEYS: ZoomKey[] = ['choir', 'rumble', 'low', 'mid', 'high', 'melody', 'fx', 'far'];
 // The rest mix for an idle toy: layer gains (Tom, 2026-11-25).
 // The low singers hold, so the bass comes forward.
 export const REST: Record<RestKey, number> = { low: 1, mid: 0.45, high: 0.12, melody: 0.1 };
@@ -774,6 +775,51 @@ export async function renderBed(ac: BaseAudioContext, root: number) {
     o.connect(p).connect(tone);
     o.start(0);
   }
+  return seal(await c.startRendering(), ac);
+}
+
+// The far hum: a soft tone on the star's key, for the views far from the star (Tom, 2026-12-20).
+// The key note and its fifth, each a pair 0.3 Hz apart, so each beats slowly from side to side.
+// A faint octave and a breath of air sit on top. One swell each 12 s; two fit the loop.
+export async function renderFar(ac: BaseAudioContext, root: number) {
+  const sr = ac.sampleRate, len = LOOP + FADE;
+  const c = new OfflineAudioContext(2, len * sr, sr);
+  // A small speaker plays nothing under 90 Hz: a deep star's hum goes up by octaves.
+  let f0 = root;
+  while (f0 < 90) f0 *= 2;
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.5;
+  const tone = c.createGain();
+  tone.gain.value = 0.75;
+  const lfo = c.createOscillator(), depth = c.createGain();
+  lfo.frequency.value = 1 / 12; depth.gain.value = 0.2;
+  lfo.connect(depth).connect(tone.gain);
+  lfo.start(0);
+  tone.connect(lp).connect(c.destination);
+  // Ratio over the key note, level, beat in Hz.
+  for (const [r, a, beat] of [[1, 0.3, 0.3], [1.5, 0.18, 0.21], [2, 0.06, 0.37]]) {
+    for (const side of [-1, 1]) {
+      const o = c.createOscillator();
+      o.frequency.value = f0 * r + side * beat / 2;
+      const g = c.createGain();
+      g.gain.value = a;
+      const p = c.createStereoPanner();
+      p.pan.value = side * 0.55;
+      o.connect(g).connect(p).connect(tone);
+      o.start(0);
+    }
+  }
+  // The air: noise in a narrow band two octaves over the key note.
+  const b = c.createBuffer(2, len * sr, sr);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = c.createBufferSource();
+  s.buffer = b;
+  const bp = c.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = f0 * 4; bp.Q.value = 3;
+  const air = c.createGain();
+  air.gain.value = 0.05;
+  s.connect(bp).connect(air).connect(c.destination);
+  s.start(0);
   return seal(await c.startRendering(), ac);
 }
 

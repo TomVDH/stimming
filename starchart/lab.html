@@ -142,6 +142,7 @@ textarea { width: 100%; min-height: 160px; margin-top: 8px; font: 12px/1.4 ui-mo
     <span class="sep"></span>
     <label class="sw" title="Turns the choir on or off, as the Sound settings of the toy do."><input type="checkbox" id="humOn" checked> Choir</label>
     <label class="sw" title="Turns the space rumble on or off, as the Sound settings of the toy do."><input type="checkbox" id="rumOn" checked> Rumble</label>
+    <label class="sw" title="Turns the far hum on or off. It sounds from the full star outward: use Out ×4 or Far ×32."><input type="checkbox" id="farOn" checked> Far hum</label>
     <button id="dim" title="Plays the Great Dimming of Betelgeuse: a chord that falls.">Dimming</button>
   </div>
   <div class="acts">
@@ -241,7 +242,7 @@ textarea { width: 100%; min-height: 160px; margin-top: 8px; font: 12px/1.4 ui-mo
 </div>
 
 <script type="module">
-import { choir, tapBus, NORM, seeded, BLAST_VOICES, CHORDS, structural, keyed, chordLabel, chordOf, scaleOf, degrees, zoomAt, VOICES, SPIN, SUN, FX, WAVES, TAP_WAVES, HARMONIES, VOICINGS, MELODIES, ECHOES, MOVES, KINDS, PROGRESSIONS, ZOOM, ZOOM_KEYS, renderBed, LOOP } from './dist/choir.js';
+import { choir, tapBus, NORM, seeded, BLAST_VOICES, CHORDS, structural, keyed, chordLabel, chordOf, scaleOf, degrees, zoomAt, VOICES, SPIN, SUN, FX, WAVES, TAP_WAVES, HARMONIES, VOICINGS, MELODIES, ECHOES, MOVES, KINDS, PROGRESSIONS, ZOOM, ZOOM_KEYS, renderBed, renderFar, LOOP } from './dist/choir.js';
 import { VERSIONS } from './dist/legacy.js';
 import { ROOT, makeSound, nearOf } from './dist/sound.js';
 import { CHART } from './dist/chart.js';
@@ -467,10 +468,34 @@ function mix(c = cur) {
   const z = zoomAt(nearOf(near, c?.id), ZK);
   if (c) { c.hum.gain.setTargetAtTime($('humOn').checked ? dB(z.choir) : 0, ac.currentTime, 0.1); c.v.setLayers(z); }
   rum?.g.gain.setTargetAtTime(rumLvl(z), ac.currentTime, 0.1);
+  far?.g.gain.setTargetAtTime(farLvl(z), ac.currentTime, 0.1);
   drawZoom();
 }
 const rumLvl = (z = zoomAt(nearOf(near, cur?.id), ZK)) => $('rumOn').checked ? 0.12 * dB(z.rumble) * +$('rum').value : 0;
-const beds = {};
+// The far hum's level: the toy plays its loop at 0.045.
+const farLvl = (z = zoomAt(nearOf(near, cur?.id), ZK)) => $('farOn').checked ? 0.045 * z.far : 0;
+const beds = {}, fars = {};
+let far = null;
+// The far hum of the selected star, as the toy plays it.
+async function farFor(id) {
+  const root = rootOf(id) / 2;
+  if (far && far.root === root) return;
+  const b = fars[root] || (fars[root] = await renderFar(ac, root));
+  if (!cur || cur.id !== id) return;
+  const t = ac.currentTime;
+  if (far) { far.g.gain.setTargetAtTime(0, t, 1); far.src.stop(t + 5); }
+  const src = ac.createBufferSource();
+  src.buffer = b; src.loop = true;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(farLvl(), t + 3);
+  src.connect(g);
+  g.connect(out);
+  const hs = ac.createGain(); hs.gain.value = 0.8;
+  g.connect(hs).connect(hallIn);
+  src.start(t, Math.random() * LOOP);
+  far = { src, g, root };
+}
 async function rumbleFor(id) {
   const root = rootOf(id) / 2;
   if (rum && rum.root === root) return glue();
@@ -516,13 +541,14 @@ function start(id, quick = false) {
   kill(cur, quick ? 0.5 : 1.2);
   cur = build(id, quick);
   rumbleFor(id);
+  farFor(id);
   $('busy').style.visibility = 'hidden';
   $('play').textContent = '■ Stop';
   $('play').classList.add('on');
   tick();
 }
 function stop() {
-  if (ac) { kill(cur); if (rum) { rum.g.gain.setTargetAtTime(0, ac.currentTime, 0.6); rum.src.stop(ac.currentTime + 4); rum = null; } }
+  if (ac) { kill(cur); if (rum) { rum.g.gain.setTargetAtTime(0, ac.currentTime, 0.6); rum.src.stop(ac.currentTime + 4); rum = null; } if (far) { far.g.gain.setTargetAtTime(0, ac.currentTime, 0.6); far.src.stop(ac.currentTime + 4); far = null; } }
   cur = null;
   $('play').textContent = '▶ Play';
   $('play').classList.remove('on');
@@ -742,6 +768,7 @@ function setZoom(v) { near = v; $('zoom').value = v; $('o_zoom').textContent = z
 $('turn').onchange = () => cur?.v.setTurn(+$('turn').value / 1e4);
 $('zoom').oninput = e => setZoom(+e.target.value);
 $('rumOn').onchange = () => ac && mix();
+$('farOn').onchange = () => ac && mix();
 $('humOn').onchange = () => ac && mix();
 
 // Lab only.
@@ -765,6 +792,7 @@ const SERIES = [
   ['choir', 'Choir dB', -18, 6, 'oklch(0.82 0.13 80)'], ['rumble', 'Rumble dB', -18, 6, 'oklch(0.7 0.12 30)'],
   ['low', 'Low singers', 0, 1.5, 'oklch(0.7 0.1 150)'], ['mid', 'Middle singers', 0, 1.5, 'oklch(0.75 0.1 190)'], ['high', 'High singers', 0, 1.5, 'oklch(0.8 0.08 230)'],
   ['melody', 'Melody', 0, 1.5, 'oklch(0.78 0.12 300)'], ['fx', 'Effects', 0, 1.5, 'oklch(0.75 0.1 340)'],
+  ['far', 'Far hum', 0, 1.5, 'oklch(0.8 0.09 110)'],
 ];
 let zSel = 'choir', drag = -1;
 for (const [k, n, , , col] of SERIES) {

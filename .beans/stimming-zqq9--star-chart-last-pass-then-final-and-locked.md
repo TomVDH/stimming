@@ -17,6 +17,9 @@ Tom, 2026-12-19: 'star chart otherwise looks good; bean up one to refresh our ch
   - [x] Tom judged the first voices (2026-12-20): Zeta Ophiuchi approved, Sagittarius A* and Betelgeuse good, Vega discordant (fixed), 3C 273 back to its old voice, crackle fixed by dropping the slowed choir
   - [x] The spin on every other body (Tom, 2026-12-20: "just push through all of them"); NORM measured again
   - [ ] REVIEW STILL OPEN: Tom has not heard 45 of the 49 new voices. Review each in the choir lab (starchart/lab.html); a rejected one goes back with Load > Before 20 December (PREV in choir.ts)
+  - [x] Far hum (Tom, 2026-12-20): a hum on the star's key from the full star outward, its own zoom line, Settings slider and lab switch
+  - [ ] Tom judges the far hum by ear: its level (0.045) and its zoom line
+  - [ ] Volume: Tom finds some bodies a little loud; three measures agree with the levels, so Tom names the loud ones
   - [ ] The Sun: decide whether it takes the spin (every level is measured against it)
   - [x] Choir lab: New marks; four side panels folded
   - [ ] TAPNORM and GLOWNORM for the changed bodies (not measured again)

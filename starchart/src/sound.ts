@@ -1,5 +1,5 @@
 // Solar loop sound in Web Audio. Muted by default; the kit holds the context.
-import { choir, tapBus, preset, keyed, zoomAt, renderBed, LOOP } from './choir.ts';
+import { choir, tapBus, preset, keyed, zoomAt, renderBed, renderFar, LOOP } from './choir.ts';
 import type { ChoirVoice, TapRunKey, TimelineChord, VoicePreset } from './choir.ts';
 import type { audioKit } from '../../shared/stim.ts';
 import { STARS } from './sun.ts';
@@ -16,6 +16,8 @@ interface DroneState {
   gc: GainNode;
   os: AudioScheduledSourceNode[];
   voice: ChoirVoice;
+  // The far hum's level gate.
+  farOn: GainNode;
   humOn: GainNode;
   rumOn: GainNode;
   restC: GainNode;
@@ -171,6 +173,10 @@ export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number |
   // The rumble feeds the choir's reverb a little, so both share one room.
   const GLUE = 0.6;
   let bed: { ac: AudioContext; root: number; b: AudioBuffer } | null = null;
+  // The far hum's loop, and its level.
+  // At 0.045 it sits level with the Sun's choir at x32, where the choir is 9 dB down (measured).
+  let far: { ac: AudioContext; root: number; b: AudioBuffer } | null = null;
+  const FAR = 0.045;
   let drone: DroneState | null = null;
   // Voices that fade out after a star switch.
   const leaving = new Set<DroneState>();
@@ -186,7 +192,7 @@ export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number |
     tick();
   }
   // Which layers sound: the Dev toggles set them.
-  const layers = { hum: true, rumble: true, h: 1, lvl: 1, near: 0, z: zoomAt(0) };
+  const layers = { hum: true, rumble: true, h: 1, lvl: 1, f: 0, near: 0, z: zoomAt(0) };
   // The toy's Turn speed against x10k: an orbit swell (swTurn) keeps pace with it.
   let turnK = 1;
   function setTurn(rate: number) { turnK = rate / 1e4; drone?.voice.setTurn(turnK); }
@@ -202,12 +208,15 @@ export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number |
     const z = zoomAt(near);
     const h = hum ? CHOIR * lvl('sndHumLvl') * dB(z.choir) : 0;
     const r = rumble ? dB(z.rumble) * lvl('sndRumbleLvl') : 0;
-    if (Math.abs(layers.h - h) < 0.01 && Math.abs(layers.lvl - r) < 0.01 && Math.abs(layers.near - near) < 0.01) return;
-    Object.assign(layers, { hum, rumble, h, lvl: r, near, z });
+    // The far hum: none from the full star inward, full at x32 and beyond.
+    const f = z.far * lvl('sndFarLvl');
+    if (Math.abs(layers.h - h) < 0.01 && Math.abs(layers.lvl - r) < 0.01 && Math.abs(layers.f - f) < 0.01 && Math.abs(layers.near - near) < 0.01) return;
+    Object.assign(layers, { hum, rumble, h, lvl: r, f, near, z });
     if (!drone) return;
     const t = drone.ac.currentTime;
     drone.humOn.gain.setTargetAtTime(h, t, 0.4);
     drone.rumOn.gain.setTargetAtTime(r, t, 0.4);
+    drone.farOn.gain.setTargetAtTime(f, t, 0.6);
     drone.voice.setLayers(z);
   }
 
@@ -354,7 +363,26 @@ export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number |
       s.start(ac.currentTime + 0.02, Math.random() * LOOP);
       os.push(s);
     });
-    drone = { ac, band, g, gc, os, voice, humOn, rumOn, restC, restLP };
+    // The far hum: a second rendered loop, on the rumble's bus and in the choir's room.
+    const farOn = ac.createGain();
+    farOn.gain.value = layers.f;
+    farOn.connect(g);
+    const farGlue = ac.createGain();
+    farGlue.gain.value = 0.4;
+    farOn.connect(farGlue).connect(voice.cv);
+    const farP = far && far.ac === ac && far.root === root ? Promise.resolve(far.b) : renderFar(ac, root).then(b => (far = { ac, root, b }).b);
+    farP.then(b => {
+      if (drone !== me.d || kit.live() !== ac) return;
+      const s = track(ac.createBufferSource());
+      s.buffer = b;
+      s.loop = true;
+      const a = ac.createGain();
+      a.gain.value = FAR;
+      s.connect(a).connect(farOn);
+      s.start(ac.currentTime + 0.02, Math.random() * LOOP);
+      os.push(s);
+    });
+    drone = { ac, band, g, gc, os, voice, humOn, rumOn, farOn, restC, restLP };
     me.d = drone;
     restDrone(drone);
   }
