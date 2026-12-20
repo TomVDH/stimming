@@ -178,6 +178,12 @@ export const PROGRESSIONS: Record<string, ProgressionSpec> = {
   // Planetarium (Tom, 2026-12-07): film-score synths after Vangelis, Jack Wall and Sam Hulick.
   rain: { name: 'Rain city', desc: 'Minor with a ninth, the major sixth, the fourth, then a suspended fifth. Slow and wet.', harmony: 2, chords: [{ deg: 0, kind: 'add9', len: 14 }, { deg: 5, kind: 'major', len: 14 }, { deg: 3, kind: 'triad', len: 14 }, { deg: 4, kind: 'sus4', len: 14 }] },
   frontier: { name: 'Frontier', desc: 'The sixth, the fourth, home, the fifth. Wide and hopeful.', harmony: 0, chords: [{ deg: 5, kind: 'triad', len: 10 }, { deg: 3, kind: 'add9', len: 10 }, { deg: 0, kind: 'major', len: 10 }, { deg: 4, kind: 'sus4', len: 10 }] },
+  // Star Chart, 2026-12-20 (stimming-zqq9): four-chord songs for the bodies that had a relative's song.
+  tide: { name: 'Tide', desc: 'Home, the third, the fourth, then home with no third. Two bodies that pull at each other.', harmony: 0, chords: [{ deg: 0, kind: 'major', len: 10 }, { deg: 2, kind: 'triad', len: 10 }, { deg: 3, kind: 'add9', len: 10 }, { deg: 0, kind: 'sus2', len: 10 }] },
+  far: { name: 'Far light', desc: 'Open chords on home, the fifth, the sixth and the fourth. Thin and very distant.', harmony: 0, chords: [{ deg: 0, kind: 'sus2', len: 14 }, { deg: 4, kind: 'sus2', len: 14 }, { deg: 5, kind: 'add9', len: 14 }, { deg: 3, kind: 'sus4', len: 14 }] },
+  abyss: { name: 'Abyss', desc: 'Minor home, a major chord a half step up, the fourth, then a bare fifth. Slow and deep.', harmony: 2, chords: [{ deg: 0, kind: 'minor', len: 14 }, { deg: 1, kind: 'major', len: 14, shift: -1 }, { deg: 3, kind: 'triad', len: 14 }, { deg: 0, kind: 'power', len: 14 }] },
+  storm: { name: 'Storm', desc: 'Minor home, the sixth, a half step up, then the major fifth. Restless.', harmony: 2, chords: [{ deg: 0, kind: 'minor', len: 9 }, { deg: 5, kind: 'major', len: 9 }, { deg: 1, kind: 'major', len: 9, shift: -1 }, { deg: 4, kind: 'major', len: 9 }] },
+  beat: { name: 'Beat', desc: 'Bare fifths on home, the sixth and the fourth, then a suspended fifth. Short and even.', harmony: 2, chords: [{ deg: 0, kind: 'power', len: 8 }, { deg: 5, kind: 'power', len: 8 }, { deg: 3, kind: 'power', len: 8 }, { deg: 4, kind: 'sus4', len: 8 }] },
 };
 
 const fx0 = (): FxMap => Object.fromEntries(FX.map(([k]) => [k, { on: false, amt: 0.5 }])) as FxMap;
@@ -268,6 +274,7 @@ export const VOICES: Record<string, VoicePreset> = {
 // Normalization: each star's level against the Sun, measured offline.
 // K-weighted as in ITU-R BS.1770, at 44.1 kHz, swell off, a fixed seed, 6 to 22 s of a 22 s render.
 // All 51 bodies carry measured values (2026-11-24 and 2026-11-26).
+// The 21 bodies with a new song carry values measured on 2026-12-20.
 // The lab's Normalize every star measures them again and writes this table out.
 export const NORM: Record<string, number> = {
   sun: 1,
@@ -295,32 +302,32 @@ export const NORM: Record<string, number> = {
   sgra: 0.16,
   qso: 0.08,
   s5hvs1: 0.2,
-  st218: 0.22,
+  st218: 0.23,
   wohg64: 0.27,
   quasi: 0.13,
-  wr140: 0.27,
+  wr140: 0.24,
   vfts352: 0.38,
   xxtri: 0.72,
   epsaur: 0.62,
-  mothra: 0.2,
-  earendel: 0.19,
-  etacar: 0.32,
-  v838: 0.18,
-  uhz1: 0.18,
-  momz14: 0.17,
-  eincross: 0.07,
-  polaris: 0.87,
-  hubblev1: 0.57,
-  gaiabh1: 0.69,
-  przyb: 0.98,
-  rlep: 0.26,
-  ring: 0.35,
-  crab: 0.044,
+  mothra: 0.21,
+  earendel: 0.22,
+  etacar: 0.18,
+  v838: 0.12,
+  uhz1: 0.17,
+  momz14: 0.16,
+  eincross: 0.08,
+  polaris: 1.25,
+  hubblev1: 0.39,
+  gaiabh1: 0.76,
+  przyb: 0.82,
+  rlep: 0.13,
+  ring: 0.26,
+  crab: 0.05,
   magnetar: 0.05,
-  mira: 0.45,
+  mira: 0.49,
   powehi: 0.16,
-  gargantua: 0.16,
-  j1407: 0.39,
+  gargantua: 0.1,
+  j1407: 0.23,
 };
 // Tap normalization: each star's blast and glow against the Sun's, measured the same way.
 // K-weighted, blast and glow on the star's key and first chord, 0.1 to 14 s.
@@ -402,13 +409,13 @@ const from = (id: string, o: VoicePatch = {}): VoicePreset => ({ ...VOICES[id], 
 // Presets for the newer bodies, each shaped from a relative.
 Object.assign(VOICES, {
   // Stephenson 2-18: the largest known star, thick dust. VY CMa's pad, deeper, farther and wider.
-  st218: from('vycma', { step: 16, dist: 0.8, rev: 13, mix: 1.6, width: 1.95, bright: 0.5, swR: 0.05 }),
+  st218: from('vycma', { ...song('rain'), wave: 'strings', melody: 'off', step: 16, dist: 0.8, rev: 13, mix: 1.6, width: 1.95, bright: 0.5, swR: 0.05 }),
   // WOH G64: a red supergiant in an egg of glow and a dust torus. VY CMa's pad, an ominous song.
   wohg64: from('vycma', { ...song('ominous'), bright: 0.6, metal: 0.1, swR: 0.06, swD: 0.3 }),
   // The quasi-star: a black hole feeds inside a giant envelope. The Thorne-Zytkow voice, darker.
   quasi: from('tzo', { ...song('phrygian'), bright: 0.6, metal: 0.35, step: 15, rev: 14, mix: 1.8 }),
   // WR 140: a Wolf-Rayet pair puffing nested dust shells. WR 124's wide choir; a deeper, slower swell.
-  wr140: from('wr124', { swR: 0.05, swD: 0.32, rev: 13, mix: 1.6 }),
+  wr140: from('wr124', { ...song('tide'), move: 'glide', swR: 0.05, swD: 0.32, rev: 13, mix: 1.6 }),
   // VFTS 352: two hot O stars whose envelopes touch. Beta Lyrae's gliding choir, brighter, no orbit swell.
   vfts352: from('betalyr', { ...song('sus'), swTurn: false, bright: 1.45, metal: 0.15, swR: 0.14 }),
   // XX Trianguli: an orange giant blotched with giant spots. Arcturus's pad on a warmer song.
@@ -416,41 +423,41 @@ Object.assign(VOICES, {
   // Epsilon Aurigae: an F supergiant a dark disc crosses for two years. Rigel's pad, a held, dimming song.
   epsaur: from('rigel', { ...song('sus'), bright: 1, swR: 0.04, swD: 0.38 }),
   // Mothra: a lensed pair of stars, very far away. S5-HVS1's glassy voice, faint and distant.
-  mothra: from('s5hvs1', { dist: 0.95, rev: 14, mix: 1.8, width: 1.9, bright: 1.1 }),
+  mothra: from('s5hvs1', { ...song('far'), dist: 0.95, rev: 14, mix: 1.8, width: 1.9, bright: 1.1 }),
   // V838 Monocerotis: Betelgeuse's pad, far and wide, a long tail of echoes.
-  v838: from('betelgeuse', { dist: 0.95, rev: 18, mix: 2.1, width: 2, bright: 0.95, fx: { echo: 0.7 } }),
+  v838: from('betelgeuse', { ...song('far'), ...ARP, wave: 'bell', voice: 0.3, dist: 0.95, rev: 18, mix: 2.1, width: 2, bright: 0.95, fx: { echo: 0.7 } }),
   // Eta Carinae: Rigel's pad, low, wide and stormy.
-  etacar: from('rigel', { dist: 0.9, rev: 14, mix: 1.7, width: 1.8, bright: 1.15, det: 14 }),
+  etacar: from('rigel', { ...song('storm'), wave: 'cs80', dist: 0.9, rev: 14, mix: 1.7, width: 1.8, bright: 1.15, det: 14 }),
   // Earendel: the farthest single star seen, on a lensed arc. An airy, far choir.
-  earendel: from('wr124', { voice: 0.4, dist: 1, rev: 15, mix: 1.9, bright: 1.35 }),
+  earendel: from('wr124', { ...song('frontier'), wave: 'strings', voice: 0.4, dist: 1, rev: 15, mix: 1.9, bright: 1.35 }),
   // UHZ1 and MoM-z14: far galaxies. Earendel's airy choir, lower, farther and darker.
-  uhz1: from('wr124', { voice: 0.3, dist: 1, rev: 16, mix: 2, bright: 0.9 }),
-  eincross: from('qso', { dist: 1, rev: 15, mix: 1.9, bright: 0.9 }),
-  momz14: from('wr124', { voice: 0.25, dist: 1, rev: 17, mix: 2.1, bright: 0.7 }),
+  uhz1: from('wr124', { ...song('abyss'), voice: 0.3, dist: 1, rev: 16, mix: 2, bright: 0.9 }),
+  eincross: from('qso', { ...song('tide'), melody: 'arp', dist: 1, rev: 15, mix: 1.9, bright: 0.9 }),
+  momz14: from('wr124', { ...song('rain'), voice: 0.25, dist: 1, rev: 17, mix: 2.1, bright: 0.7 }),
   // Powehi (M87*): the first black hole imaged. Sagittarius A*'s deep pad, slower and darker.
-  powehi: from('sgra', { step: 18, rev: 15, bright: 0.45, det: 16 }),
+  powehi: from('sgra', { ...song('abyss'), step: 18, rev: 15, bright: 0.45, det: 16 }),
   // Gargantua: a film's black hole. Sagittarius A*'s pad, wide and slow.
-  gargantua: from('sgra', { step: 16, rev: 16, bright: 0.5, det: 12 }),
+  gargantua: from('sgra', { ...song('descent'), wave: 'organ', voice: 0.5, step: 16, rev: 16, bright: 0.5, det: 12 }),
   // Mira: a red giant that swells and fades on a slow beat. Betelgeuse's pad, a deeper, slower swell.
-  mira: from('betelgeuse', { swR: 0.05, swD: 0.38 }),
+  mira: from('betelgeuse', { ...song('overtones'), ...ARP, wave: 'strings', swR: 0.05, swD: 0.38 }),
   // The Ring Nebula: a white dwarf in its glowing shell. Sirius B's choir, wider and farther.
-  ring: from('siriusb', { dist: 0.9, rev: 14, mix: 1.8, width: 1.8 }),
+  ring: from('siriusb', { ...song('far'), wave: 'bell', dist: 0.9, rev: 14, mix: 1.8, width: 1.8 }),
   // The Crab Nebula: the pulsar of 1054 in its glowing cage. The pulsar's choir, wider and farther.
-  crab: from('neutron', { dist: 0.95, rev: 14, mix: 1.9, width: 1.9 }),
+  crab: from('neutron', { ...song('beat'), dist: 0.95, rev: 14, mix: 1.9, width: 1.9 }),
   // SGR 1806-20: a magnetar, its field wound tight. The pulsar's choir, lower and darker, slower.
-  magnetar: from('neutron', { bright: 0.8, metal: 0.4, step: 10, swR: 0.03 }),
+  magnetar: from('neutron', { ...song('storm'), bright: 0.8, metal: 0.4, step: 10, swR: 0.03 }),
   // Polaris: the North Star, beating every four days. Procyon's pad, lower, on a quicker swell.
-  polaris: from('procyon', { swR: 0.1, swD: 0.3 }),
+  polaris: from('procyon', { ...song('frontier'), wave: 'strings', swR: 0.1, swD: 0.3 }),
   // Hubble V1: Polaris's swell, deeper and farther.
-  hubblev1: from('procyon', { swR: 0.12, swD: 0.34, dist: 0.9, rev: 13 }),
+  hubblev1: from('procyon', { ...song('far'), wave: 'triangle', swR: 0.12, swD: 0.34, dist: 0.9, rev: 13 }),
   // Gaia BH1: the Sun's choir, darker, with a hole beside it.
-  gaiabh1: from('sun', { bright: 0.8, det: 12, rev: 12 }),
+  gaiabh1: from('sun', { ...song('ice'), ...ARP, bright: 0.8, det: 12, rev: 12 }),
   // Przybylski's star: Procyon's pad, brighter and odder.
-  przyb: from('procyon', { bright: 1.25, det: 14 }),
+  przyb: from('procyon', { ...song('lydian'), wave: 'bell', voice: 0.3, bright: 1.25, det: 14 }),
   // R Leporis: a crimson carbon star in its soot. VY CMa's pad, darker, on a slow swell.
-  rlep: from('vycma', { bright: 0.5, swR: 0.04, swD: 0.36 }),
+  rlep: from('vycma', { ...song('rain'), wave: 'cs80', vib: 6, bright: 0.5, swR: 0.04, swD: 0.36 }),
   // J1407b: shares Fomalhaut's warm ringed choir.
-  j1407: from('fomalhaut'),
+  j1407: from('fomalhaut', { ...song('tide'), wave: 'pulse', det: 8, voice: 0.6 }),
 });
 for (const id in VOICES) VOICES[id] = { ...VOICES[id], norm: NORM[id] ?? 1, tapNorm: TAPNORM[id] ?? 1, glowNorm: GLOWNORM[id] ?? 1 };
 export const preset: (band: string) => VoicePreset = band => VOICES[band] || SUN;
