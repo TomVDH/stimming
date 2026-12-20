@@ -65,7 +65,7 @@
 <div class="wrap">
   <main>
     <div class="stage stage--pop field" id="field">
-      <canvas tabindex="0" role="application" aria-label="A sheet of bubble wrap. Popped bubbles fill again. Click a bubble to pop it. Drag to pop a line of bubbles. Hold a big bubble to burst it. Press the arrow keys to select a bubble. Press Space to pop it. Press Enter to pop it. Hold Space on a big bubble to burst it. Press S to shuffle the sheet. Press R to reset the toy."></canvas>
+      <canvas tabindex="0" role="application" aria-label="A sheet of bubble wrap. Click to pop a bubble. Drag to pop a line. Hold a big bubble to burst it. Use the arrow keys to select a bubble and Space or Enter to pop it. Press H to toggle chain reactions, P to pop all, S to shuffle or R to refill."></canvas>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -92,7 +92,9 @@ import { intro as playIntro } from '../shared/intro.js';
 playIntro({ ready: pageReady() });
 stage('build');
 // Shuffle, Reset and the material pick bind once the sheet exists.
-const act = { roll() {}, reset() {}, mat() {} };
+const act = { roll() {}, reset() {}, mat() {}, size() {}, speed() {} };
+const sizes = [48, 40, 33, 27, 22, 18, 15, 12, 10];
+let chain = false, refillSpeed = 'normal', sweeping = false;
 const MAT_NAMES = ['gloss', 'rubber', 'foil', 'jelly', 'soap', 'toon', 'glass', 'candy', 'latex', 'pixel', 'lava', 'ice', 'holo', 'paper', 'gum', 'topo', 'popcorn', 'disco'];
 // Two materials show a whole word; their values stay short.
 const MAT_LABELS = { holo: 'Hologram', topo: 'Contours' };
@@ -116,8 +118,14 @@ const ui = initPage({ id: 'pop', bar: {
       if (m !== rec.mat && !newSheet({ ...rec, ...(trayRecipes.get(m) || materialField(m)), kind: 'material', mat: m }, tile)) ui.choice.set(rec.mat);
     } },
   actions: [
+    { verb: 'chain', label: 'Chain', key: 'H', onPress: toggleChain },
+    { verb: 'popall', label: 'Pop all', key: 'P', onPress: popAll },
     { verb: 'shuffle', key: 'S', onPress: () => act.roll() },
   ],
+  slider: { label: 'Size', min: 1, max: sizes.length, step: 1, value: 5, onInput: v => act.size(v) },
+  settings: [{ id: 'refill', type: 'choice', label: 'Refill', value: 'normal', display: 'segments',
+    options: ['Instant', 'Normal', 'Slow', 'Never'].map(label => ({ label, value: label.toLowerCase() })),
+    onPick: v => act.speed(v) }],
   quality: true,
   // Reset sits in Settings; the toy binds its R key.
   reset: () => act.reset(),
@@ -125,8 +133,10 @@ const ui = initPage({ id: 'pop', bar: {
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click', 'Pop a bubble'], ['drag', 'Pop a line of bubbles'], ['hold', 'Burst a big bubble'], ['hold', 'Pop a bubble with more force'],
     ['move', 'Move the light'], ['← → ↑ ↓', 'Select a bubble'], ['space', 'Pop the bubble'], ['enter', 'Pop the bubble'],
-    ['S', 'Shuffle the sheet'], ['R', 'Reset the toy']],
+    ['H', 'Turn chain reactions on or off'], ['P', 'Pop the whole sheet or refill it'],
+    ['S', 'Shuffle the sheet'], ['R', 'Refill the sheet']],
 } });
+ui.action('chain').pressed = false;
 
 const TAU = Math.PI * 2, PI = Math.PI, D2R = PI / 180, SQ3 = Math.sqrt(3);
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -261,7 +271,7 @@ function paintCells() {
 const MATS = MAT_NAMES;
 const DENS = [18, 22, 27, 33, 40, 48], JUMS = [0, 2, 3, 5, 8, 12], GAPS = [0.05, 0.075, 0.11];
 const pick = (a, not) => { let v; do v = a[(Math.random() * a.length) | 0]; while (a.length > 1 && v === not); return v; };
-let rec = { kind: 'arc', h: 165, field: meshOf([MINT, CYAN, BLUE], true), mat: 'gloss', den: 22, jum: null, gap: 0.075 };
+let rec = { kind: 'arc', h: 165, field: meshOf([MINT, CYAN, BLUE], true), mat: 'gloss', den: sizes[4], jum: null, gap: 0.075 };
 // A ?mat= query starts the sheet in that material.
 const qs = new URLSearchParams(location.search), qMat = qs.get('mat'), qKind = qs.get('kind');
 if (MATS.includes(qMat)) { rec.mat = qMat; Object.assign(rec, materialField(qMat)); ui.choice.set(qMat); }
@@ -853,6 +863,7 @@ function layout(force) {
   const nr = Math.max(2, Math.floor((bandH - 2 * pad - 2 * R) / (1.5 * R)) + 1);
   const fresh = force || nc !== cols || nr !== rows;
   if (fresh) {
+    setSweeping(false);
     for (const c of units) c.creak?.();
     cols = nc; rows = nr; cells = makeCells(); events = [];
     merge();
@@ -1093,17 +1104,74 @@ const FEEL = {
   gum: [0.8, 0.5], ice: [1.4, 1.5], paper: [1.3, 1.6], popcorn: [1.2, 0.6], topo: [1.2, 1], disco: [1.1, 1.2], lava: [0.9, 1.1],
 };
 
-function pop(c, now, amp, force) {
+function toggleChain() {
+  chain = !chain;
+  ui.action('chain').pressed = chain;
+  if (!chain) events = events.filter(e => !e.chain);
+}
+function setSweeping(on) {
+  if (sweeping === on) return;
+  sweeping = on;
+  ui.action('popall').label = on ? 'Refill' : 'Pop all';
+}
+function popAll() {
+  if (!units.length) return;
+  if (sweeping) { act.reset(); return; }
+  const now = nowS();
+  // Finish any material change before the wave reaches its first bubble.
+  wipe = null;
+  events.length = 0;
+  setSweeping(true);
+  for (const c of units) {
+    c.hid = false;
+    if (c.state && c.popAt < 0) inflate(c, now);
+    const delay = reduce ? 0 : 1.6 * (c.x + 0.55 * c.y) / (W + 0.55 * H);
+    events.push({ at: now + delay, c, pop: c.J ? 2 : 1, wave: true });
+  }
+  wake();
+}
+function dueAt(now) {
+  if (refillSpeed === 'never') return Infinity;
+  if (refillSpeed === 'instant') return now + 0.36;
+  return now + (6 + Math.random() * 6) * (refillSpeed === 'slow' ? 3 : 1);
+}
+act.speed = v => {
+  refillSpeed = v;
+  const now = nowS();
+  for (const c of units) if (c.state && c.popAt >= 0) c.due = Math.max(now, dueAt(c.popAt));
+  wake();
+};
+// Each tap travels two rings. A jumbo counts as one stop, including its rim.
+function cascade(start, now) {
+  const seen = new Set([start]);
+  let front = [start];
+  for (let hop = 1; hop <= 2; hop++) {
+    const next = [];
+    for (const c of front) for (const part of c.mem || [c]) for (const cell of around(part)) {
+      const o = own(cell);
+      if (seen.has(o) || o.state || o.hid) continue;
+      seen.add(o);
+      next.push(o);
+      events.push({ c: o, at: now + (reduce ? 0 : hop * 0.105), pop: o.J ? 2 : 0.9, chain: true });
+    }
+    front = next;
+  }
+}
+function pop(c, now, amp, force, scheduled = false) {
   if (!c || c.state || c.hid) return;
   // A jumbo bursts only at full charge; anything less makes it wobble.
   if (c.J && !force) {
     if (!reduce && now > c.nudge) { c.nudge = now + 0.12; c.sv += 2.4; }
     return;
   }
-  c.state = 1; c.popAt = now; c.due = now + 6 + Math.random() * 6;
-  if (c.J) { boom(); buzz([14, 40, 30], true); } else { popSound(c); buzz(6); }
+  c.state = 1; c.popAt = now; c.due = dueAt(now);
+  if (c.J) boom(); else popSound(c);
+  if (!scheduled) {
+    if (c.J) buzz([14, 40, 30], true); else buzz(6);
+  }
   // The blast pops the ring of small cells round a jumbo.
-  if (c.J) for (const o of units) {
+  if (!scheduled && chain) cascade(c, now);
+  else if (!scheduled && c.J) for (const o of units) {
     const d = Math.hypot(o.x - c.x, o.y - c.y);
     if (!o.J && !o.state && d < R * 3.7) events.push({ at: now + (reduce ? 0 : 0.02 + d / (R * 30)), c: o, pop: 0.9 });
   }
@@ -1138,7 +1206,7 @@ function step(now, dt) {
   for (let n = events.length - 1; n >= 0; n--) {
     const e = events[n];
     if (e.at > now) continue;
-    if (e.pop) pop(e.c, now, e.pop);
+    if (e.pop) pop(e.c, now, e.pop, true, true);
     else if (e.born) {
       // A new cell lands with a hop as the wipe passes it.
       e.c.hid = false; e.c.s = 0.5; e.c.sv += 5; bloop();
@@ -1204,6 +1272,7 @@ function step(now, dt) {
     if (busy) moving = true;
     else { c.s = sT; c.sv = 0; c.dx = tx; c.dy = ty; c.vx = 0; c.vy = 0; c.g = gT; c.p = c.pT; }
   }
+  if (!events.some(e => e.wave)) setSweeping(units.length > 0 && units.every(c => c.state && c.popAt >= 0));
   const lk = reduce ? 1 : 1 - Math.exp(-7 * dt);
   light.x += (lightT.x - light.x) * lk; light.y += (lightT.y - light.y) * lk;
   const lit = Math.abs(lightT.x - light.x) + Math.abs(lightT.y - light.y) > 0.5;
@@ -1551,6 +1620,7 @@ function newSheet(next, from) {
   // The snapshot takes the GL cells and the 2D layer in one task.
   if (!reduce) { draw(); snap.width = cv.width; snap.height = cv.height; const sx = snap.getContext('2d'); sx.drawImage(glc, 0, 0, cv.width, cv.height); sx.drawImage(cv, 0, 0); }
   rec = next;
+  if (!sizeT) ui.slider.set(sizes.indexOf(rec.den) + 1);
   ui.choice.set(rec.mat);
   tuneVoices();
   layout(true);
@@ -1568,7 +1638,23 @@ function newSheet(next, from) {
 // The bar's Shuffle button gives the origin; without it the field does.
 const wipeFrom = () => [...document.querySelectorAll('.sg-bar .sg-act')].find(b => b.offsetWidth && b.textContent.trim() === 'Shuffle') || field;
 let matT = 0;
+let sizeT = 0;
+act.size = value => {
+  clearTimeout(sizeT);
+  sizeT = 0;
+  const den = sizes[value - 1];
+  if (den !== rec.den) sizeT = setTimeout(() => {
+    sizeT = 0;
+    rec.den = den;
+    wipe = null;
+    bits.length = rings.length = 0;
+    layout(true);
+    wake();
+  }, 100);
+};
 act.roll = () => {
+  clearTimeout(sizeT);
+  sizeT = 0;
   clearTimeout(matT);
   if (!newSheet(freshRecipe(rec), wipeFrom())) return;
   rattle();
@@ -2147,7 +2233,11 @@ cv.addEventListener('keydown', e => {
 cv.addEventListener('keyup', e => {
   if ((e.key === ' ' || e.key === 'Enter') && kPress) { pop(kPress, nowS(), 0.6 + 0.9 * kPress.q); kPress = null; wake(); }
 });
-act.reset = () => { if (cells.length) refill(nowS()); };
+act.reset = () => {
+  events = events.filter(e => e.born);
+  setSweeping(false);
+  if (cells.length) refill(nowS());
+};
 // Reset in Settings has no key of its own, so R binds here.
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
@@ -2160,7 +2250,7 @@ function retheme() { tokens(); if (sR) buildSprites(); draw(); }
 new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 tokens();
 layout();
-new ResizeObserver(layout).observe(field);
+new ResizeObserver(() => layout()).observe(field);
 // Bar v3 mounts after the first fit; the sheet then fits again.
 ui.onCover(() => layout());
 // A new quality changes the pixel ratio; the sheet stays.
