@@ -118,7 +118,6 @@ vec4 cyclone(vec2 e, out float cover) {
   vec2 warp = (swell.ag - 0.5) * 0.128 + (curl.ag - 0.5) * 0.041;
   p += warp * smoothstep(0.04, 0.42, length(p));
   float r = length(p);
-  cover = 1.0 - smoothstep(0.9, 1.28, r);
   p = eddy(p, vec2(-0.38, 0.32), 0.115, -2.8);
   p = eddy(p, vec2(0.45, 0.14), 0.09, 3.1);
   p = eddy(p, vec2(0.08, 0.65), 0.15, -2.5);
@@ -130,11 +129,14 @@ vec4 cyclone(vec2 e, out float cover) {
   float crest = smoothstep(0.23, 0.89, arm + 0.48 * folds);
   float rise = smoothstep(0.024, 0.25, r + 0.034 * (arm - 0.5));
   float wall = rise * (1.0 - smoothstep(0.22, 0.52, r));
-  float collar = smoothstep(0.68, 0.96, r) * (1.0 - smoothstep(0.96, 1.24, r));
+  // The crests reach into the belts. Gaps admit the jets.
+  cover = 1.0 - smoothstep(0.37, 1.30, r - 0.23 * (arm - 0.5) - 0.07 * folds);
   float height = mix(-0.13, 0.30 + 0.57 * arm + 0.46 * folds, rise);
   height += wall * (0.38 + 0.41 * crest);
-  float hue = mix(1.01, 0.61, smoothstep(0.19, 0.77, r) + 0.18 * folds);
-  float ice = clamp(0.91 * crest + 0.18 * wall + 0.42 * collar, 0.0, 1.0) * (0.27 + 0.73 * rise);
+  // Carry teal ribbons down the spiral and violet filaments outward.
+  float tint = smoothstep(0.045, 0.72, r + 0.34 * (arm - 0.5) + 0.12 * folds);
+  float hue = mix(0.95, 0.60, tint);
+  float ice = clamp(0.70 * crest + 0.12 * wall, 0.0, 1.0) * (0.27 + 0.73 * rise);
   return vec4(clamp(height, -0.13, 1.52), mix(hue, 0.04, ice * ice),
               1.0 - 0.77 * ice, 0.05 + 0.1 * (1.0 - arm) * (1.0 - smoothstep(0.5, 0.9, r)));
 }
@@ -147,8 +149,11 @@ void main() {
     sm = cyclone(e, inS);
     if (inS >= 1.0) { o = sm; return; }
   }
-  // The jets split around the collar and meet in the wake.
-  xz.y -= 300.0 * e.y * exp(-0.72 * dot(e, e));
+  // Bend the jets along the spiral before they join its arms.
+  float bend = 1.0 - smoothstep(0.3, 2.05, length(e));
+  vec2 jetPos = turn(e, bend * bend * 1.85);
+  jetPos.y *= 1.0 - 0.38 * exp(-0.72 * dot(e, e));
+  xz = ST_C + ST_AX * jetPos;
   // Bands by flow map: two phases, cross-faded, so the shear never winds up.
   const float PH = 900.0;
   float jit = 0.25 * gn(xz * 0.0003);

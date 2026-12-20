@@ -5,7 +5,7 @@
 export const SKY = /* glsl */`
 const vec3 SUN_C = vec3(1.0, 0.97, 0.92);
 const vec3 HAZE_C = vec3(0.38, 0.66, 0.68);
-const vec3 RING_C = vec3(0.8, 0.8, 0.88);
+const vec3 RING_C = vec3(1.0, 0.94, 0.86);
 float skHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 // Faint stars, one per cell on a sphere grid.
 float stars(vec3 rd) {
@@ -33,15 +33,17 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
     if (tau > 0.0) {
       float muV = max(abs(den), 0.02), muS = max(dot(SUN, AXIS), 0.02);
       // Light through a ring: thin parts pass it, dense parts drown it.
-      float pass = tau / muS * exp(-tau / muS) * 0.6;
+      float pass = tau / muS * exp(-tau / muS);
       // Fine dust throws light forward, round the sun.
-      float fwd = 0.2 + 3.0 * pow(max(mu, 0.0), 8.0);
+      float fwd = 0.54 + 2.2 * pow(max(mu, 0.0), 3.0);
       // The planet's shadow on the rings.
       vec2 ps = sphereHit(hp, SUN, R + 60.0);
       float lit = ps.x < ps.y && ps.x > 0.0 ? 0.0 : 1.0;
       float cover = 1.0 - exp(-tau / muV);
-      // The low sun leaves the rings faint, so they take a little more light.
-      c = c * (1.0 - cover) + RING_C * pass * fwd * lit * 1.1;
+      // Light from the deck reaches the underside of the ice.
+      vec3 reflected = vec3(0.38, 0.68, 0.86) * cover * (0.34 / (r * r));
+      vec3 ice = mix(vec3(0.52, 0.67, 0.84), RING_C, smoothstep(0.02, 0.19, tau));
+      c = c * (1.0 - cover) + reflected + ice * pass * fwd * lit * 1.88;
     }
   }
   // The limb: haze over the horizon, and a thin detached layer above it.

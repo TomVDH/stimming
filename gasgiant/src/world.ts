@@ -152,9 +152,19 @@ float rn1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * 
 // The rings' normal optical depth at radius r, in planet radii.
 // C ring, dense B ring, the division, A ring with its gap, the thin F ring.
 float ringTau(float r) {
-  float ringlets = 0.7 + 0.3 * rn1(r * 900.0);
+  if (r < 1.23 || r > 2.445) return 0.0;
+  float ringlets = 0.78 + 0.22 * rn1(r * 820.0);
   float tau = 0.0;
-  tau += 0.09 * step(1.29, r) * step(r, 1.59) * (0.6 + 0.8 * rn1(r * 260.0));
+  // The C ring has broad shelves separated by narrow clear lanes.
+  float shelf = smoothstep(1.305, 1.316, r) - smoothstep(1.395, 1.40, r);
+  float lane = smoothstep(1.382, 1.384, r) - smoothstep(1.391, 1.393, r);
+  float dust = smoothstep(1.336, 1.338, r) - smoothstep(1.347, 1.352, r);
+  float bands = 0.45 + 0.75 * rn1(r * 64.0) + 0.48 * rn1(r * 260.0);
+  tau += smoothstep(1.255, 1.265, r) * (1.0 - smoothstep(1.58, 1.59, r))
+       * (0.041 + 0.115 * shelf + 0.32 * smoothstep(1.4, 1.55, r)) * bands
+       * (1.0 - 0.98 * lane) * (1.0 - 0.72 * dust);
+  float inner = (r - 1.243) / 0.0018;
+  tau += 0.085 * exp(-inner * inner);
   tau += mix(1.1, 2.6, smoothstep(1.59, 1.8, r)) * step(1.59, r) * step(r, 2.04) * (0.75 + 0.5 * rn1(r * 420.0));
   tau += 0.08 * step(2.04, r) * step(r, 2.11);
   tau += 0.38 * smoothstep(2.11, 2.13, r) * (1.0 - smoothstep(2.355, 2.37, r)) * (1.0 - step(2.307, r) * step(r, 2.313)) * (0.5 + rn1(r * 1700.0));
