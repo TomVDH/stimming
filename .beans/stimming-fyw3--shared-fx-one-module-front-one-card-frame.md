@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-19T11:44:05Z
-updated_at: 2026-12-19T13:39:40Z
+updated_at: 2026-12-20T14:27:01Z
 parent: stimming-vmj5
 ---
 
@@ -49,3 +49,12 @@ For step 5: Fog volume at Density 1 is nearly the same as at 0 on the night sea 
 - Night starts its halation at a lower light level than the other stocks, so its rims show as they did in the lab.
 - Found: a TSL pass() node draws once per screen refresh. A bench that draws several frames at once must render to its own target.
 - Star Chart's WebGL2 film is wired by hand: its new Dev rows do nothing until the pilot.
+
+## Where it stands, 2026-12-20
+
+Steps 1 to 3, the Grade card (stimming-rh6k), the Clouds and Operator camera cards (stimming-tjsk, stimming-njfm) and the Albedo quay view (stimming-hpb8) are merged into main (Tom: 'comit puish and merge all -- even if WIP'). No PR and no `/code-review`: the plan asked for both.
+
+- [ ] Run `/code-review` over the merged range
+- [ ] Pilots: Star Chart first. Its WebGL2 film is wired by hand, its `devFilm` stub has no `setMedium` or `setLens`, and `render.ts` has a gate weave of its own. Deep Field keeps its own grain off while filming
+- [ ] Steps 4 to 8: stimming-ntro, stimming-iqo7, stimming-hhw0, stimming-62n2, stimming-odns
+- [ ] Waiting for Tom: stimming-a5o3 (Reset in toys), stimming-w6ks (Film `was` option), stimming-skru (AgX turns greys blue), the WebGPU blur cap (stimming-8iij)

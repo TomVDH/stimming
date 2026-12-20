@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-19T22:52:53Z
-updated_at: 2026-12-20T04:29:47Z
+updated_at: 2026-12-20T14:27:01Z
 parent: stimming-fyw3
 ---
 
@@ -85,3 +85,11 @@ Tom: "Finish the Lens card".
 - An idle shutter costs one copy on WebGPU.
 
 - [ ] WebGPU motion blur has no quarter-frame cap, as WebGL2 has. It changes fast turns in toys on `makeFilm`, so it needs Tom's yes.
+
+## Open, 2026-12-20
+
+Merged into main before Tom's sign-off (Tom: 'comit puish and merge all -- even if WIP').
+
+- [ ] The Highlights flare type still draws fitted spikes, not the simulated pattern
+- [ ] The anamorphic look: flare and grain stretch sideways. The Kawase 2015 slides are offline, so find another source first
+- [ ] Not tried on a real touch screen; Compare with Play not tried
