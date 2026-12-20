@@ -216,6 +216,9 @@ function trayTabs(tray) {
     const was = segs.findIndex(g => g.classList.contains('v5-seg-on'));
     segs.forEach((g, k) => g.classList.toggle('v5-seg-on', k === i));
     [...row.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    // On a narrow stage the row scrolls; the shown door stands at its centre.
+    const on = row.children[i];
+    if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.offsetLeft + on.offsetWidth / 2 - row.clientWidth / 2;
     const ladder = tray.querySelector('.sgt-ladder');
     if (ladder) { ladder.scrollLeft = 0; ladder.dispatchEvent(new Event('scroll')); }
     if (!flash || was === i || matchMedia('(prefers-reduced-motion: reduce)').matches) return;

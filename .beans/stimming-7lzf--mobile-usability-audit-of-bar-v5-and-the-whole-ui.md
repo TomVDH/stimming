@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:33:29Z
-updated_at: 2026-12-20T08:00:17Z
+updated_at: 2026-12-20T08:04:09Z
 parent: stimming-o6un
 ---
 
@@ -41,3 +41,10 @@ Proposed direction for 1: one 48 px row on a phone; controls that do not fit fol
 - [x] Checked in the pane on Prism: 375 x 812 (Piece, Crown, More; four rows in the list), 205 x 251 (More only; the list scrolls), 812 x 375 and desktop (no fold, as before)
 - [ ] Tom's verdict on the still
 - [ ] Not done: corner icons at 44 px (they would meet the chip), tray tabs, watch overlap of card and readout, foot
+
+## Fix 2, 2026-12-20: phone trays (Tom: 'Keep it, do the trays')
+
+- [x] Group doors: one row, 44 px, scrolls sideways, the shown door at its centre (signal.css, signal-doors.js)
+- [x] Touch: no page arrows; the ribbon's end fade is 28 px
+- [x] Checked in the pane: Star Chart at 375 x 812; desktop keeps the wrapped 30 px row and its arrows
+- [ ] Tom's verdict on the still

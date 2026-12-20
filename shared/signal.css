@@ -748,6 +748,23 @@
 .sg-ui[data-v5] .sgt-tray[data-v5-swap="l"] > .sg-box--sheet { background: linear-gradient(270deg, transparent var(--v5-cut, 0%), #fff 0); }
 @keyframes v5-swap { 0% { --v5-cut: 0%; } 34% { --v5-cut: 0%; } 50% { --v5-cut: 32%; } 67% { --v5-cut: 68%; } 84%, 100% { --v5-cut: 100%; } }
 
+/* ---- narrow stages: the group doors keep one row, 44 px tall; it scrolls sideways ---- */
+/* The ends fade over the row's padding, so a cut name shows that more lies past it. */
+.sg-ui[data-v5][data-v5-narrow] .v5-tabs {
+  flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+.sg-ui[data-v5][data-v5-narrow] .v5-tabs::-webkit-scrollbar { display: none; }
+.sg-ui[data-v5][data-v5-narrow] .v5-tab { flex: none; height: 44px; white-space: nowrap; }
+/* A finger drags the ribbon, so the page arrows leave and the fade is short. */
+@media (pointer: coarse) {
+  .sg-ui[data-v5][data-v5-narrow] .sgt-page { display: none; }
+  .sg-ui[data-v5][data-v5-narrow] .sgt-ribbon.more-left .sgt-ladder { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
+  .sg-ui[data-v5][data-v5-narrow] .sgt-ribbon.more-right .sgt-ladder { -webkit-mask-image: linear-gradient(to left, transparent, #000 28px); mask-image: linear-gradient(to left, transparent, #000 28px); }
+  .sg-ui[data-v5][data-v5-narrow] .sgt-ribbon.more-left.more-right .sgt-ladder { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+}
+
 /* ---- the dropdown mark: a thin open chevron, over the hover plate ---- */
 /* It points up while shut, to where the menu opens; down while open. */
 .sg-ui[data-v5] :is(.sg-bar, .sg-sheet) .sg-caret { position: relative; z-index: 2; box-sizing: border-box; width: 7px; height: 7px; border: 0; border-top: 1.5px solid currentColor; border-left: 1.5px solid currentColor; rotate: 45deg; translate: 0 2px; margin-left: 2px; }
