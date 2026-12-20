@@ -17,7 +17,7 @@ import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
-import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_MS, bakeCards } from '../twisters.js';
+import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, nearCount, twisterUniforms, CARD_BAKE_FS, CARD_MS, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
 import { wetGlassMotion } from '../../shared/wetglass.js';
 import { CABIN_FS } from './cabin.js';
@@ -754,13 +754,7 @@ function render(dt: number) {
       : TUNE.twMode === 'funnelsMix' ? (available ? 4 : 3)
       : TUNE.twMode === 'funnels' ? 3 : TUNE.twMode === 'cards' && available ? 1 : 0;
     march.uTwCard = mode;
-    // The feet drift. Keep every index through the last near funnel.
-    let count = TW_MAX;
-    if (mode === 4) {
-      while (count && Math.hypot(twA[count * 4 - 4], twA[count * 4 - 3]) > TUNE.twMix + 0.01) count--;
-    }
-    march.uFunnelCount = count;
-    march.uTwMix = TUNE.twMix;
+    march.uFunnelCount = mode === 3 ? TW_MAX : nearCount(TUNE.twMix);
     march.uCardK = TUNE.cardK;
     march.uRimK = TUNE.rimK;
   }

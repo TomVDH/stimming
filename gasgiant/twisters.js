@@ -74,11 +74,11 @@ uniform vec4 uTwB[${TW_MAX}];
 uniform vec4 uTwC[${TW_MAX}];
 // -1 keeps near volumes live while distant cards bake.
 // Dev (Tom, 2026-11-24): 0 draws the relief march, 1 flipbook cards,
-// 2 the full march within uTwMix km of the eye and cards past it,
+// 2 the full march for the near set and cards beyond,
 // 3 ceiling funnels in the cloud density, with no twister layers,
-// 4 ceiling funnels within uTwMix km and cards past it.
+// 4 ceiling funnels for the near set and cards beyond.
 // uCardK scales the cards' light to the void's.
-uniform float uTwCard, uCardK, uTwMix, uFunnelCount;
+uniform float uTwCard, uCardK, uFunnelCount;
 // The ceiling funnels' rim and back light.
 uniform float uRimK;
 // The angle one march pixel spans, in radians.
@@ -124,7 +124,6 @@ float ceilFunnel(vec3 p, float h, vec4 n1, vec4 n2, out vec4 tw) {
     vec4 A = uTwA[i], B = uTwB[i];
     if (B.y <= 0.0) continue;
     // In mode 4 the far ones are cards.
-    if (uTwCard > 3.5 && length(A.xy - uCam.xz) > uTwMix) continue;
     // 1.5 is the cards' girth, CARD_MS.
     float s = B.y / TW_H, w = A.z * 1.5;
     vec2 d0 = (p.xz - A.xy) / s;
@@ -280,38 +279,31 @@ vec4 twister(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout flo
 }
 // The fully marched twister (Tom, 2026-11-24: "fully marched ones for the close ones").
 // It marches the spike's density and backlight live, at the cards' girth and in their colours.
-// Value noise on a hash, as the spike and the card bake have it.
-float tvH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float tvN(vec3 p) {
-  vec3 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(tvH(i), tvH(i + vec3(1, 0, 0)), f.x), mix(tvH(i + vec3(0, 1, 0)), tvH(i + vec3(1, 1, 0)), f.x), f.y),
-             mix(mix(tvH(i + vec3(0, 0, 1)), tvH(i + vec3(1, 0, 1)), f.x), mix(tvH(i + vec3(0, 1, 1)), tvH(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-float tvF(vec3 p, int oct) {
-  float a = 0.5, s = 0.0;
-  for (int i = 0; i < 4; i++) { if (i >= oct) break; s += a * tvN(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; }
-  return s;
-}
 // The spike's density at shape point q (off the axis) and height Y; R is the radius; turn is in turns.
-float tvDens(vec2 q, float Y, int v, float R, float turn, int oct) {
+float tvDens(vec2 q, float Y, int v, float R, float turn) {
   float r = length(q);
-  if (r > R * 1.7 + 0.8) return 0.0;
+  if (R <= 0.0 || r > R * 1.7 + 0.8) return 0.0;
   float f = Y / TW_H;
   float a = atan(q.y, q.x) - turn * 6.2831853 - f * 6.0;
-  float n = tvF(vec3(cos(a) * 1.4, sin(a) * 1.4, Y * 0.3) * 1.7 + vec3(0.0, 0.0, r * 0.4), oct);
+  // The same cells climb the spiral in both light paths.
+  vec3 wall = vec3(cos(a),sin(a),0.0)*(0.28+0.11*r);
+  wall.z = Y*0.128 - turn*0.22 + r*0.043;
+  vec4 roll = textureLod(uVol,wall,0.0);
+  vec4 curls = textureLod(uVol,wall*3.4+0.32*roll.agb,0.0);
+  float n = 0.58*roll.b + 0.29*curls.b + 0.13*roll.a;
   float hel = 0.5 + 0.5 * cos(2.0 * a + Y * 0.9);
-  float ph = (Y / 2.6 - turn * 2.0) * 6.2831853 + a + 1.4 * sin(a + Y * 0.25) + n * 4.0;
+  float ph = (Y / 3.6 - turn * 1.5) * 6.2831853 + a + 1.2 * sin(a + Y * 0.25) + n * 3.4;
   float bands = smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(ph));
   float rough = v == 2 ? 0.25 : v == 1 ? 0.8 : 1.0, bandK = v == 2 ? 0.35 : v == 1 ? 0.6 : 1.0;
-  float edge = R * (0.62 + (1.0 - rough) * 0.32 + 0.5 * n * rough + 0.32 * hel * rough + 0.26 * bands * bandK) - r;
+  float lobe = (0.91*(n-0.47)+0.18*(curls.g-0.46))*(0.42+0.58*rough);
+  float edge = R * (0.82 + (1.0 - rough) * 0.23 + 0.23 * hel * rough + 0.32 * bands * bandK) + min(R,1.8)*lobe - r;
   float d = smoothstep(0.0, (0.5 + 0.6 * f) * (v == 2 ? 0.9 : 1.0), edge);
   float skirt = 1.0 - smoothstep(0.02, 0.16, f);
   d *= mix(1.0, smoothstep(0.35, 0.75, n + 0.2 * hel), skirt * 0.8);
   d *= mix(1.0, smoothstep(0.3, 0.7, n), smoothstep(0.75, 1.0, f) * 0.7);
   // The top thins out over a long reach, ragged by the noise, so it melts into the wall cloud.
   d *= 1.0 - smoothstep(0.6, 0.9, f + 0.45 * (n - 0.5));
-  return d * (0.6 + 0.5 * mix(0.5, n, rough) + 0.35 * bands * bandK + 0.2 * hel);
+  return d * (0.38 + 0.73*n + 0.33 * bands * bandK + 0.2 * hel);
 }
 float tvHG(float mu, float g) { float g2 = g * g; return (1.0 - g2) / (12.566371 * pow(1.0 + g2 - 2.0 * g * mu, 1.5)); }
 float tvPhase(float mu) { return mix(tvHG(mu, 0.75), tvHG(mu, -0.2), 0.3) * 12.566371; }
@@ -339,6 +331,8 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
   vec3 bk = normalize(vec3(A.x - ro.x, 0.0, A.y - ro.z) + 1e-4);
   vec3 sd = normalize(cross(bk, vec3(0.0, 1.0, 0.0)));
   vec3 ld = normalize(bk * 0.9 + vec3(0.0, 0.35, 0.0) + sd * 0.25);
+  // Diffuse light enters through the ceiling on the sunward flank.
+  vec3 side = normalize(vec3(SUN.x,0.93,SUN.z)-0.52*bk);
   float pha = tvPhase(dot(rd, ld));
   float scatter = 0.15 * tvPhase(dot(rd, ld) * 0.5);
   // Over cloud the foot melts into the deck; over a hole, or for a tip twister, the funnel tapers to a tip.
@@ -358,7 +352,7 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
     float R = twRad(Y, v) * w * tip, r = length(q);
     // Far from the column, step by the gap to its widest wall.
     if (r > R * 1.7 + 0.8) { t += max((r - R * 1.7 - 0.8) * 0.6, st) * s; continue; }
-    float d = tvDens(q, Y, v, R, turn, 3);
+    float d = tvDens(q, Y, v, R, turn);
     if (d > 0.002) {
       // The light's depth toward the light behind, over four growing taps.
       float od = 0.0, ls = 0.35;
@@ -366,16 +360,25 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
       for (int j = 0; j < 4; j++) {
         pl += ld * ls;
         vec2 ql = pl.xz + axis - twAxis(pl.y, v, ph);
-        od += tvDens(ql, pl.y, v, twRad(pl.y, v) * w * tip, turn, 2) * ls;
+        od += tvDens(ql, pl.y, v, twRad(pl.y, v) * w * tip, turn) * ls;
         ls *= 1.8;
       }
       float f = Y / TW_H;
-      // The card bake's rate: the body goes dark, thin edges pass the light.
-      od = od * 8.0 * (v == 2 ? 2.0 : 1.0) + smoothstep(0.55, 1.0, f) * 1.5;
-      float sun = exp(-od) * pha + exp(-od * 0.25) * scatter + 0.03 * exp(-od * 0.1);
-      float amb = mix(0.04, 0.09, f) * exp(-max(0.0, 1.0 - r / R) * 1.6);
+      float shade = smoothstep(0.53,0.92,f);
+      od = od * (v == 2 ? 12.0 : 7.0) + shade * 1.5;
+      float sun = 0.22 * exp(-od) * pha * uRimK + exp(-od * 0.25) * scatter;
+      // A short second path resolves shadows under the collars.
+      float cover = 0.0;
+      for (int j=0; j<3; j++) {
+        float reach = j == 0 ? 0.23 : j == 1 ? 0.61 : 1.36;
+        float y = Y+side.y*reach;
+        vec2 qr = q+side.xz*reach+axis-twAxis(y,v,ph);
+        cover += tvDens(qr,y,v,twRad(y,v)*w*tip,turn)*reach;
+      }
+      float flank = 0.39*exp(-3.3*cover)*(1.0-0.72*shade);
+      float amb = (0.078+0.09*exp(-cover))*exp(-max(0.0,1.0-r/R)*1.6);
       float al = 1.0 - exp(-d * 6.0 * st);
-      lum += Tt * (sun + amb) * al;
+      lum += Tt * (sun + flank + amb) * al;
       Tt *= 1.0 - al;
       if (fF < 0.0) fF = f;
       if (tF < 0.0 && Tt < 0.97) tF = t;
@@ -448,8 +451,7 @@ vec4 twisters(vec3 ro, vec3 rd, float ta, float tb, out float tA, out vec4 cB, o
   for (int i = 0; i < ${TW_MAX}; i++) {
     if (uTwB[i].y <= 0.0 || float(i) < uTwLo || float(i) >= uTwHi) continue;
     float tf = -1.0;
-    // Mixed: the full march within uTwMix km, cards past it.
-    bool near = length(uTwA[i].xy - ro.xz) <= uTwMix;
+    bool near = i < int(uFunnelCount);
     // Mode 4: the near ones are funnels in the cloud density.
     if (uTwCard > 3.5 && near) continue;
     bool volume = near && (uTwCard < -0.5 || (uTwCard > 1.5 && uTwCard < 2.5));
@@ -499,6 +501,12 @@ function seeded(n) {
   }));
 }
 const SET = [...NEAR, ...seeded(TW_MAX - NEAR.length)].sort((a, b) => a.d - b.d);
+
+/** Drift must not switch a live funnel to a card. */
+export function nearCount(range) {
+  const firstFar = SET.findIndex(e => e.d > range);
+  return firstFar < 0 ? SET.length : firstFar;
+}
 
 // The foot sinks 1.5 km into the floor; the top reaches the ceiling.
 const FLO = -41.5, HT = 42.5, SH = 24;
@@ -583,9 +591,10 @@ float dens(vec3 p, int oct) {
   vec3 c = vec3(cos(a) * 1.4, sin(a) * 1.4, p.y * 0.3);
   float n = fbm(c * 1.7 + vec3(0.0, 0.0, r * 0.4), oct);
   float hel = 0.5 + 0.5 * cos(2.0 * a + p.y * 0.9);
-  float ph = (p.y / 2.6 - uT * 2.0) * 2.0 * PI + a + 1.4 * sin(a + p.y * 0.25) + n * 4.0;
+  // Two broad spirals climb the wedge without stacking horizontal rings.
+  float ph = 1.58*p.y + 2.0*a - uT*2.0*PI + 1.4*sin(a+p.y*0.25) + n*5.6;
   float bands = smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(ph));
-  float rough = gV == 2 ? 0.25 : gV == 1 ? 0.8 : 1.0, bandK = gV == 2 ? 0.35 : gV == 1 ? 0.6 : 1.0;
+  float rough = gV == 2 ? 0.25 : gV == 1 ? 0.8 : 1.0, bandK = gV == 2 ? 0.35 : gV == 1 ? 0.4 : 1.0;
   float edge = R * (0.62 + (1.0 - rough) * 0.32 + 0.5 * n * rough + 0.32 * hel * rough + 0.26 * bands * bandK) - r;
   // The rope's edge stays tight, so it has a dense core to shade.
   float d = smoothstep(0.0, (0.5 + 0.6 * f) * (gV == 2 ? 0.9 : 1.0), edge);
@@ -627,18 +636,22 @@ void main() {
     if (d > 0.002) {
       float od = 0.0, st = 0.25;
       vec3 q = p;
-      for (int j = 0; j < 8; j++) { q += L * st; od += dens(q, 4) * st; st *= 1.45; }
+      for (int j = 0; j < 6; j++) { q += L * st; od += dens(q, 4) * st; st *= 1.45; }
       float f = p.y / H;
       // A thicker light path darkens the body; only thin edges pass the light.
       // The thin rope takes twice the rate, or the light passes all of it.
       od = od * uOd * (gV == 2 ? 2.0 : 1.0) + smoothstep(0.55, 1.0, f) * 1.5;
       float mu = dot(rd, L);
-      float sunL = exp(-od) * phase(mu) + 0.15 * exp(-od * 0.25) * phase(mu * 0.5) + 0.03 * exp(-od * 0.1);
+      float sunL = 0.24 * exp(-od) * phase(mu) + 0.15 * exp(-od * 0.25) * phase(mu * 0.5);
+      // Spend the last two taps on the sunward folds.
+      vec3 side = normalize(vec3(0.85,0.93,0.28));
+      float cover = 0.37*dens(p+0.37*side,3) + 1.15*dens(p+1.15*side,3);
+      float flank = 0.24*exp(-2.8*cover)*(1.0-0.72*smoothstep(0.53,0.92,f));
       vec2 qa = p.xz - axisAt(p.y);
       float depth = max(0.0, 1.0 - length(qa) / radAt(p.y));
-      float amb = mix(0.04, 0.09, f) * exp(-depth * 1.6);
+      float amb = (0.078+0.09*exp(-cover))*exp(-depth*1.6);
       float a = 1.0 - exp(-d * 6.0 * 0.08);
-      lum += T * (sunL + amb) * a;
+      lum += T * (sunL + flank + amb) * a;
       T *= 1.0 - a;
     }
     t += 0.08;

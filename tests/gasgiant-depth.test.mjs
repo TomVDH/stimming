@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALT_TOP, ALT_DEEP, DEPTH_STOPS, LAYERS, trackPosition } from '../gasgiant/src/world.ts';
+import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
+
+test('the upper void keeps both close funnels live when the second drifts past 60 km', () => {
+  const positions = new Float32Array(TW_MAX * 4);
+  const axis = new Float32Array(positions.length);
+  const bounds = new Float32Array(positions.length);
+  twisterUniforms(165, positions, axis, bounds);
+  assert.ok(Math.hypot(positions[4], positions[5]) > 60);
+  assert.equal(nearCount(60), 2);
+  assert.equal(nearCount(0), 0);
+  assert.equal(nearCount(110), 3);
+  assert.equal(nearCount(1000), TW_MAX);
+});
 
 test('each Depth notch reaches an interior view and the free dive passes through it', () => {
   assert.equal(DEPTH_STOPS.length, LAYERS.length + 2);
