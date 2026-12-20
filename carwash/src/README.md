@@ -25,7 +25,7 @@ The chain runs: `util`, `bar`, `gl`, `place`, `state`, the shaders (`glass/shade
 | `scene/` | `SCENE_FS` in six parts, joined in order by `scene.ts`: `common` (uniforms, ray helpers, tunnel light), `outside` (desert, lights, surface model, ground), `tunnel`, `lot`, `stations`, `pass` (`main()`) |
 | `post/` | `shaders.ts`: down, lens, knee, final, copy. `pane.ts`: the wet glass `PANE_FS` |
 | `gpu.ts` | The nine scene programs (`PASS_x`), the post programs, the bloom chain, the targets |
-| `signs.ts` | The painted words and neon tubes, in one atlas |
+| `signs.ts` | The atlas of painted words and neon tubes, and the speedometer face |
 | `run/` | `colour.ts` (palette, arch colours), `car.ts` (the car on the chain), `stations.ts` (brushes, `U`, focus, `stages()`), `wipers.ts`, `strange.ts`, `lights.ts` (failing lamps, moths) |
 | `view/` | `camera.ts`: the seat, the sway, the establishing shot. `size.ts`: `detail()` and `resize()` |
 | `draw.ts` | The sky by the hour, the scene uniforms, one frame's passes |
