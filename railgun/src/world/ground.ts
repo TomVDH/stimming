@@ -40,7 +40,7 @@ export const ground = new THREE.Mesh(groundGeo(1670, 1990), new THREE.ShaderMate
   void main() { vP = (modelMatrix * vec4(position, 1.0)).xyz; vP.y += terrH(vP.xz); gl_Position = projectionMatrix * viewMatrix * vec4(curved(vP), 1.0); }`,
   fragmentShader: /* glsl */`
   varying vec3 vP;
-  uniform vec4 uShocks[5];
+  uniform vec4 uShock;
   uniform float uRage;
   uniform float uTime;
   uniform vec2 uGLift;
@@ -135,10 +135,9 @@ export const ground = new THREE.Mesh(groundGeo(1670, 1990), new THREE.ShaderMate
     // The plain trembles in rings round the mount at rage.
     float r0 = length(vP.xz);
     col *= 1.0 + 0.14 * uRage * sin(r0 * 0.045 - uTime * 9.0) * exp(-r0 / 900.0);
-    // The Mach rings: one per round, a thin bright front, dark air behind.
-    for (int i = 0; i < 5; i++) {
-      vec4 S = uShocks[i];
-      if (S.w <= 0.0) continue;
+    // The Mach ring lifts dust ahead of a dark wake.
+    if (uShock.w > 0.0) {
+      vec4 S = uShock;
       float r = length(vP.xz - S.xy);
       float sw = 6.0 + 0.07 * S.z;
       float shock = exp(-(r - S.z) * (r - S.z) / (2.0 * sw * sw));

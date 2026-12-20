@@ -1,7 +1,6 @@
 // Load order: sound/wind runs first.
 import './wind.ts';
 import * as THREE from 'three';
-import { state } from '../state.ts';
 import { chargeMix, clamp } from '../setup.ts';
 import { CHASE_T, chaos, charge, over, rage } from '../play/charge.ts';
 import { filt, kit, track } from './kit.ts';
@@ -220,9 +219,7 @@ export function humUpdate(ac: BaseAudioContext, s: HumDrive | null = charge && {
   const { c, chaos, rage, over, vol } = s, P = hum.P, t = ac.currentTime;
   // A slow tape wobble bends the whole charge.
   const wow = P.wob * Math.min(c, 1) * Math.sin(t * 1.9 + 0.8 * Math.sin(t * 0.7));
-  // In Salvo each banked round lifts the hum a semitone.
-  const lift = state.fireMode === 'salvo' ? (charge!.bank || 0) : 0;
-  const f = 55 * P.oct * Math.pow(2, (c * 7 + wow + lift) / 12), hg = Math.max(0.05, 0.5 * P.glide);
+  const f = 55 * P.oct * Math.pow(2, (c * 7 + wow) / 12), hg = Math.max(0.05, 0.5 * P.glide);
   for (const l of hum.layers) {
     for (const o of l.os) o.frequency.setTargetAtTime(f * l.ratio, t, hg);
     l.lg.gain.setTargetAtTime(0.12 * l.level * THREE.MathUtils.smoothstep(chaos, l.enter, l.enter + 0.1), t, 0.08);

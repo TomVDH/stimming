@@ -5,7 +5,6 @@ import { reduced, linFit } from '../../../shared/stim.js';
 import { state } from '../state.ts';
 import type { Burst } from '../state.ts';
 import { camera, renderer, rnd, scene } from '../setup.ts';
-import { MUZZLE } from '../world/axis.ts';
 import { U } from '../world/uniforms.ts';
 import { BAND } from '../clouds/bands.ts';
 import { WHITE, ast } from '../rock/asteroid.ts';
@@ -289,15 +288,9 @@ export function shardAt(i: number, age: number, out: THREE.Vector3, vel: THREE.V
 const SEG = 5;
 // Four trailed pieces: scaled-down rocks, not slabs.
 // uDebL and uPool hold one slot per piece.
-// One trailed piece: its trains, its shard, its burst and its landing.
-// The shot sets the burst fields; the trail step sets the landing.
 export interface Chunk {
   segs: Mini[];
   i: number;
-  burstAt?: number;
-  burstAge?: number;
-  r0?: number;
-  burstP?: THREE.Vector3 | null;
   landAt?: number;
   landP?: THREE.Vector3 | null;
 }
@@ -306,17 +299,11 @@ const chP = new THREE.Vector3(), chV = new THREE.Vector3(), chA = new THREE.Vect
 const chPts = Array.from({ length: SEG + 1 }, () => new THREE.Vector3()), chX = new Float32Array(SEG + 1);
 // A faint warm globe of glow hangs round each falling piece.
 const chunkGlow = chunks.map(() => makeFlare(linFit(0.78, 0.13, 52)));
-// A hunted chunk's burst flash.
-const huntFlares = chunks.map(() => makeFlare(linFit(0.9, 0.12, 60)));
 export function stepChunks() {
   stepHail();
   for (const [ci, ch] of chunks.entries()) {
-    if (ch.i < 0 || state.simT > state.shardsEnd || reduced()) { for (const m of ch.segs) m.m.visible = false; chunkGlow[ci].visible = false; U.uDebL.value[ci].w = 0; U.uPool.value[ci].z = 0; huntFlares[ci].visible = false; continue; }
-    // A hunted chunk stops where it burst; its trail holds, then fades.
-    // A set burstAt comes with burstAge and r0.
-    const age = ch.burstAt ? ch.burstAge! : shardAge(ch.i), r = ch.burstAt ? ch.r0! : sSeed.array[ch.i * 4 + 1];
-    const bt = ch.burstAt ? state.simT - ch.burstAt : -1;
-    flare(huntFlares[ci], ch.burstP || MUZZLE, r * 12 * (1 + (1 - Math.exp(-Math.max(bt, 0) / 0.3))), bt >= 0 && bt < 4 ? 3 * Math.exp(-bt / 0.08) + 0.7 * Math.exp(-bt / 1.1) : 0);
+    if (ch.i < 0 || state.simT > state.shardsEnd || reduced()) { for (const m of ch.segs) m.m.visible = false; chunkGlow[ci].visible = false; U.uDebL.value[ci].w = 0; U.uPool.value[ci].z = 0; continue; }
+    const age = shardAge(ch.i), r = sSeed.array[ch.i * 4 + 1];
     shardAt(ch.i, age, chP, chV);
     // Half the pieces burn away in the air; the shader shrinks the same ones.
     const shr = ((sSeed.array[ch.i * 4] * 5.13) % 1) < 0.5 ? 1 - THREE.MathUtils.smoothstep(age, 8, 22) : 1;
@@ -337,7 +324,7 @@ export function stepChunks() {
     // The ember pool cools over about twenty seconds.
     U.uPool.value[ci].set(ch.landP ? ch.landP.x : 0, ch.landP ? ch.landP.z : 0, ch.landAt ? Math.exp(-(state.simT - ch.landAt) / 8) * (1 - THREE.MathUtils.smoothstep(state.simT - ch.landAt, 15, 22)) : 0, r * 3);
     const landed = ch.landAt ? 1 - THREE.MathUtils.smoothstep(state.simT - ch.landAt, 0, 10) : 1;
-    const on = Math.min(1, age / 2) * shr * landed * (1 - THREE.MathUtils.smoothstep(age, 50, 58)) * (bt >= 0 ? 1 - THREE.MathUtils.smoothstep(bt, 0, 6) : 1);
+    const on = Math.min(1, age / 2) * shr * landed * (1 - THREE.MathUtils.smoothstep(age, 50, 58));
     // A faint globe swells as the piece falls and fades as it cools.
     flare(chunkGlow[ci], chP, r * (8 + 0.15 * age) * Math.max(shr, 0.3), on * (0.022 + 0.05 * Math.exp(-age / 6)));
     // Each piece's glow lights the smoke round it.

@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { rangeUniforms, landValues } from '../ranges.js';
 import { sound } from '../../shared/stim.js';
 import { hulkAt } from '../ship.js';
-import { ROUND_C } from '../salvo.js';
 import { state } from './state.ts';
 import { act, camera, canvas, chargeMix, clamp, gfx, opts, rad, renderer, shotMix, ui } from './setup.ts';
 import { MUZZLE, barrelPt } from './world/axis.ts';
@@ -19,7 +18,7 @@ import { STORM_SPOTS, stormAt, stormBurst, stormFl } from './clouds/lightning.ts
 import { gun } from './gun/gun.ts';
 import { caseMesh, ejectCase, stepCase } from './gun/case.ts';
 import { gunDepthMesh, gunDepthScene } from './world/shadows.ts';
-import { ast, astMat, astMesh, astSize, placeAst, retune } from './rock/asteroid.ts';
+import { ast, astMesh, astSize, placeAst, retune } from './rock/asteroid.ts';
 import { glideOf, hulkDrift, hulkPos, hulkSite, ship, shipAim, shipArc, shipMat, shipMeshes, shipP, shipQ, shipTh, shipTrains } from './ship/battleship.ts';
 import { PU, smoke } from './rock/trail.ts';
 import { ablN, frags, shedN } from './rock/fragments.ts';
@@ -40,7 +39,7 @@ import { fireball } from './fx/blast.ts';
 import { domeAlive, shipDomes, shipDue, shipRumbles, shipSfxLog, shipVoice } from './ship/hulks.ts';
 import { chunks, hitShellA, hitShellB } from './fx/volumes.ts';
 import { hailT, hails } from './fx/hail.ts';
-import { SALVO_CAP, bq, rounds, tgtLive } from './play/shot.ts';
+import { bq, rounds, tgtLive } from './play/shot.ts';
 import { aimNow, endShot, kick, manual, recoilRoom, setAim, shipBusy, shipLaid, stepAim, stepShot, sway, ventN } from './ship/hit.ts';
 import { fill, fillEl, resetOn, resetToy, spin, spinSpeed, stepSpin } from './play/reset.ts';
 import { shipShot, stepShipShot } from './ship/shipshot.ts';
@@ -51,11 +50,10 @@ import { bed } from './sound/wind.ts';
 import { chargeBus, hum } from './sound/hum.ts';
 import { goBus, goSurge, surgeOver } from './sound/gameover.ts';
 import { playShot } from './sound/shot.ts';
-import { sfxN } from './sound/hit.ts';
 import { roarSet } from './sound/ship.ts';
 import { clunks, motor } from './sound/motor.ts';
 import { setBloom } from './post/settings.ts';
-import type { FireMode, TargetKind } from './state.ts';
+import type { TargetKind } from './state.ts';
 import type { RockSize } from './setup.ts';
 import type { AmbKind } from './play/ambient.ts';
 import type { GoDrive } from './sound/gameover.ts';
@@ -102,9 +100,6 @@ interface QaHooks {
   level(): number;
   stage(): string;
   holding(): boolean;
-  mode(m: FireMode): void;
-  fireMode(): FireMode;
-  bank(): number;
   recoil(): unknown;
   heat(): number;
   rockKind(): unknown;
@@ -151,16 +146,9 @@ interface QaHooks {
   caseP(): unknown;
   lay(y: number, e: number): void;
   eye(p: Vec3T, t: Vec3T, fov?: number): void;
-  cap(): number;
-  rings(): unknown;
-  tally(): unknown;
-  sfx(): unknown;
   flash(): number;
   hitAt(): unknown;
-  craters(): number;
-  hunted(): number;
   rounds(): unknown;
-  salvo(n: number): void;
   muzzle(): unknown;
   aim(): unknown;
   release(): void;
@@ -289,10 +277,6 @@ window.__qa = {
   level: () => (charge ? charge.c : 0),
   stage: () => (charge ? stageOf(state.simT - charge.t0) : state.simT - ventT < 3 ? 'vent' : 'idle'),
   holding: () => !!charge,
-  // Salvo: pick the fire mode, read the live one, read the bank.
-  mode(m) { ui.setting('firemode').set(m); },
-  fireMode: () => state.fireMode,
-  bank: () => charge?.bank ?? 0,
   recoil: () => ({ slide: U.uRecoil.value, room: recoilRoom(), pitch: THREE.MathUtils.radToDeg(kick.p) }),
   heat: () => U.uHeat.value,
   rockKind: () => astMesh.geometry.userData.kind,
@@ -427,7 +411,6 @@ window.__qa = {
   lastSplit() { const f = frags.filter(g => g.on && g.splitT > 0).sort((a, b) => b.splitT - a.splitT)[0]; return f ? { pos: f.pos.toArray(), age: state.simT - f.splitT } : null; },
   ablation: () => ablN,
   ion: () => ({ visible: tracers.some(t => t.line.visible || t.puffs.visible), glow: tracers[0].round ? Math.exp(-ionMat.uniforms.uI.value.x / 0.35) : 0 }),
-  // Salvo: the rounds in flight, and a salvo of n rounds fired at once.
   // Pose the barrel's slide in metres, for clearance stills.
   slide(m) { U.uRecoil.value = m; state.shadowDirty = true; frame(); draw(); },
   // Throw the spent case now, for stills.
@@ -437,16 +420,9 @@ window.__qa = {
   lay(y, e) { setAim(rad(y), rad(e)); state.shadowDirty = true; frame(); draw(); },
   // Pose a close eye on the gun for stills: place, target, field of view.
   eye(p, t, fov = 30) { camera.position.set(...p); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(...t); camera.updateMatrixWorld(); draw(); },
-  cap: () => SALVO_CAP,
-  rings: () => U.uShocks.value.map(v => +v.w.toFixed(3)),
-  tally: () => ({ ...ast.tally }),
-  sfx: () => ({ ...sfxN }),
   flash: () => state.hitFlash,
   hitAt: () => ast.hitAt,
-  craters: () => astMat.uniforms.uCrater.value.filter((c: THREE.Vector4) => c.w >= 0 && state.simT - c.w < 20).length,
-  hunted: () => chunks.filter(ch => ch.burstAt).length,
-  rounds: () => rounds.map(r => ({ j: r.j, age: state.simT - r.s0, hit: r.hit, res: r.res, canHit: !!r.canHit })),
-  salvo(n) { ui.setting('firemode').set('salvo'); state.fireMode = 'salvo'; state.fire(ROUND_C, n, true); frame(); draw(); },
+  rounds: () => rounds.map(r => ({ age: state.simT - r.s0, hit: r.hit, res: r.res, canHit: !!r.canHit })),
   muzzle: () => ({ plume: plume.visible, jets: jets.some(j => j.visible), spike: spike.visible, rings: false, shell: shellMesh.visible ? shellMesh.material.uniforms.uR.value : 0 }),
   aim: () => ({ dy: aimNow.dy, de: aimNow.de, err: aimNow.err, elev: aimNow.elev, yaw: aimNow.yaw, vy: aimNow.vy, ve: aimNow.ve, sp: sway.p, sy: sway.y }),
   release() { act.release('pointer'); },
@@ -457,7 +433,7 @@ window.__qa = {
   setS(v) { ast.s = v; ast.state = v >= 1 ? 'hold' : 'approach'; placeAst(); astSize(); stepAim(0, true); frame(); draw(); },
   charged: () => U.uCharge.value,
   chaos: () => chaos,
-  audio: () => ({ state: kit.ac?.state ?? null, hum: !!hum, bed: !!bed, pend: (prune(), pend.size), salvoPend: [...pend].filter(h => h.tag === 'salvo').length, voices: hum ? hum.voices.length : 0, locked: !!hum?.locked, sour: hum ? hum.sour : 0, motor: motor ? (motor.on ? 'on' : 'idle') : null, clunks, shotMix, chargeMix, layers: (hum?.surge || (hum?.stack && hum))?.voices.filter(v => v.vg.gain.value > 0.005).length ?? null }),
+  audio: () => ({ state: kit.ac?.state ?? null, hum: !!hum, bed: !!bed, pend: (prune(), pend.size), voices: hum ? hum.voices.length : 0, locked: !!hum?.locked, sour: hum ? hum.sour : 0, motor: motor ? (motor.on ? 'on' : 'idle') : null, clunks, shotMix, chargeMix, layers: (hum?.surge || (hum?.stack && hum))?.voices.filter(v => v.vg.gain.value > 0.005).length ?? null }),
   // Drive the game-over surge by hand: d is { u, vol, over } or null.
   surgeOver(d) { surgeOver(kit.live(), d); },
   surgeLive: () => (goSurge ? { locked: goSurge.locked, layers: goSurge.voices.filter(v => v.vg.gain.value > 0.005).length } : null),

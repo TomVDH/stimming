@@ -24,12 +24,12 @@ import { shardGeo } from '../rock/shards.ts';
 import { clearShip, stopRumbles } from '../ship/hulks.ts';
 import { chunks } from '../fx/volumes.ts';
 import { hails } from '../fx/hail.ts';
-import { clearHits, rounds } from './shot.ts';
+import { rounds } from './shot.ts';
 import { respawn, sandStreams, stepAim } from '../ship/hit.ts';
 import { sPop, sPopGlow, sRound, sRoundGlint } from '../ship/shipshot.ts';
 import { FILL_COOL, FILL_WARM, gameOverSound } from '../rock/strike.ts';
 import { wake } from '../loop.ts';
-import { filt, hiss, kit, pend, track } from '../sound/kit.ts';
+import { filt, hiss, kit, track } from '../sound/kit.ts';
 import { filmCut } from '../view/film-trial.ts'; // film-trial
 
 /* ---------- reset: a short rewind into a white fill ---------- */
@@ -158,14 +158,8 @@ function landReset() {
   if (state.sshot) { dustGeo.instanceCount = 0; state.dustHead = 0; state.dustEnd = 0; }
   state.sshot = null; sRound.visible = sRoundGlint.visible = sPop.visible = sPopGlow.visible = false;
   // The old blast, its debris and the bolt's line are gone.
-  state.blastFx = null; state.voidFx = null; state.muzzleFx = null; sandStreams.length = 0; U.uHeatT.value = 0; U.uBk.value = 0; U.uEat.value.w = 0; rounds.length = 0; state.lit = null; clearHits(); for (const t of tracers) { t.round = null; t.bolt.visible = false; } state.dustShot = null; state.blow = null; state.devil = 0; for (const q of pulses) q.k = 0; state.caseDust = null; state.spent = null; caseMesh.visible = false; state.shardsEnd = 0; shardGeo.instanceCount = 0; hails.length = 0; bolt.visible = false;
+  state.blastFx = null; state.voidFx = null; state.muzzleFx = null; sandStreams.length = 0; U.uHeatT.value = 0; U.uBk.value = 0; U.uEat.value.w = 0; rounds.length = 0; state.lit = null; for (const t of tracers) { t.round = null; t.bolt.visible = false; } state.dustShot = null; state.blow = null; state.devil = 0; for (const q of pulses) q.k = 0; state.caseDust = null; state.spent = null; caseMesh.visible = false; state.shardsEnd = 0; shardGeo.instanceCount = 0; hails.length = 0; bolt.visible = false;
   for (const ch of chunks) ch.i = -1;
-  // Salvo sounds still to come stop with the old rock.
-  for (const h of pend) {
-    if (h.tag !== 'salvo') continue;
-    for (const n of h.nodes) { try { n.stop?.(); } catch { /* not started */ } try { n.disconnect(); } catch { /* gone */ } }
-    pend.delete(h);
-  }
   // Embers from the old rock go too.
   starGeo.instanceCount = 0; state.head = 0; state.lastDeath = 0; starMat.uniforms.uShedCut.value = 1e9;
   // The first rock's own track.

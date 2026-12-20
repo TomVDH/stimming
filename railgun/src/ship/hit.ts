@@ -3,7 +3,6 @@ import '../play/shot.ts';
 import * as THREE from 'three';
 import { linFit, reduced } from '../../../shared/stim.js';
 import { HULL, hitShip, jointOrder, hulkAt } from '../../ship.js';
-import { recoilAt } from '../../salvo.js';
 import { state } from '../state.ts';
 import type { Cycle } from '../state.ts';
 import { camera, clamp, devSize, opts, rad, rnd, ui } from '../setup.ts';
@@ -35,7 +34,7 @@ import { fireVents, flapSound } from '../gun/vents.ts';
 import { updateMuzzle } from '../gun/beacon.ts';
 import { rumbleDue } from './hulks.ts';
 import { burstLight } from '../fx/volumes.ts';
-import { SALVO_CAP, bp, bq, bv, clearHits, ignitionLead, landOf, newest, roundAt, stepRounds, tgtLead } from '../play/shot.ts';
+import { bp, bq, bv, ignitionLead, landOf, roundAt, stepRounds, tgtLead } from '../play/shot.ts';
 import type { Round } from '../play/shot.ts';
 import { resetReady } from '../play/reset.ts';
 import { contactS } from '../rock/strike.ts';
@@ -197,7 +196,6 @@ export function respawn() {
   astMesh.quaternion.random();
   seedFrags();
   ast.s = 0; ast.state = 'approach'; ast.holdT = 0;
-  clearHits();
   // Each new rock rolls its size.
   // Random runs through the three common sizes; Aerosmith is picked on purpose.
   if (devSize === 'random') { const ks: RockSize[] = ['boulder', 'mountain', 'moon']; opts.size = ks[(ks.indexOf(opts.size) + 1) % ks.length]; }
@@ -448,22 +446,20 @@ export function stepShot(dt: number) {
     const va = state.simT - ventT;
     if (va < 14) {
       barrelPt(L * 0.6, 0, 0, ventP);
-      U.uShocks.value[0].set(ventP.x, ventP.z, 340 * va, (reduced() ? 0.6 : 1.2) * (Math.max(0, 1 - va / 14) + 1.5 * Math.exp(-va / 1.5)));
+      U.uShock.value.set(ventP.x, ventP.z, 340 * va, (reduced() ? 0.6 : 1.2) * (Math.max(0, 1 - va / 14) + 1.5 * Math.exp(-va / 1.5)));
     }
     return;
   }
-  const age = state.simT - state.shot.t0, nw = newest(state.shot), ra = nw.ra, gp = nw.gp;
+  const age = state.simT - state.shot.t0, ra = age - 0.3, gp = state.shot.c;
   U.uFire.value = Math.exp(-(ra + 0.3) / 0.15);
   // The barrel slams back 320 m, holds half a second, then runs out over seconds.
   // Recoil starts once the slug has left the muzzle, 0.3 s after the release.
-  // A salvo kicks harder round by round, up to the clearance point.
-  if (state.shot.salvo) U.uRecoil.value = reduced() ? 0 : recoilAt(age, state.shot.n, SALVO_CAP);
-  else U.uRecoil.value = reduced() || ra <= 0 ? 0 : 320 * Math.min(state.shot.c, 1.25) * (1 - Math.exp(-ra / 0.06)) * runOut(ra);
+  U.uRecoil.value = reduced() || ra <= 0 ? 0 : 320 * Math.min(state.shot.c, 1.25) * (1 - Math.exp(-ra / 0.06)) * runOut(ra);
   U.uRecoil.value = Math.max(U.uRecoil.value, state.shot.slide0 * Math.exp(-age / 0.6));
   U.uRecoil.value = capRecoil(U.uRecoil.value);
   state.shadowDirty = true;
   // The barrel seats at battery: a thunk, a jolt, a nod of the cradle.
-  if (!state.shot.salvo && !state.shot.battery && ra > RUN.hold + RUN.t) {
+  if (!state.shot.battery && ra > RUN.hold + RUN.t) {
     state.shot.battery = true;
     if (!reduced()) { cam.shake += 0.3 * gp; sway.vp -= rad(0.12) * gp; }
     const ac = kit.live();
@@ -476,7 +472,7 @@ export function stepShot(dt: number) {
   }
   applyAim();
   // Each round blasts as it leaves the muzzle.
-  if ((state.shot.blasts || 0) < nw.j && ra >= 0) { state.shot.blasts = nw.j; blast(state.shot, gp); }
+  if (!state.shot.blasted && ra >= 0) { state.shot.blasted = true; blast(state.shot, gp); }
   // The Mach ring reaches the eye: a jolt, no sound of its own.
   if (!state.shot.jolt && age >= state.shot.arrive) { state.shot.jolt = true; cam.shake += 0.6 * state.shot.c; }
   // The back vents blow in a ripple; then the flap opens and the case leaves.
@@ -595,8 +591,8 @@ export function updateBolt() {
     U.uBolt.value.w = 0;
   }
   // The muzzle flash: a burst as each round leaves.
-  const nw = newest(state.shot), ma = nw.ra;
-  c = nw.gp; state.shot.jN = nw.j;
+  const ma = state.simT - state.shot.t0 - 0.3;
+  c = state.shot.c;
   const on = ma > 0 ? 1 : 0, m0 = state.shot.muzzle;
   // A small hot core for a few frames; the spike and the fire carry the rest.
   flare(muzzleFlare, m0, 110 * (0.6 + c), on * c * 9 * Math.exp(-ma / 0.035));

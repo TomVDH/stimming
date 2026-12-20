@@ -2,9 +2,8 @@
 import './approach.ts';
 import * as THREE from 'three';
 import { reduced } from '../../../shared/stim.js';
-import { ROUND_C, launchAt, bankAt } from '../../salvo.js';
 import { state } from '../state.ts';
-import { act, clamp, rnd, stage, ui } from '../setup.ts';
+import { act, clamp, rnd, stage } from '../setup.ts';
 import { L, MUZZLE, barrelPt } from '../world/axis.ts';
 import { U } from '../world/uniforms.ts';
 import { ast } from '../rock/asteroid.ts';
@@ -36,7 +35,6 @@ export interface Charge {
   chase: number;
   dust: number;
   by: HoldBy;
-  bank?: number;
   locked?: boolean;
   armed?: boolean;
 }
@@ -80,12 +78,9 @@ function startCharge(by: HoldBy) {
   // The shake starts on this very frame.
   U.uCharge.value = 0.12;
 }
-// The live fire mode; a new pick lands at the next press.
-state.fireMode = 'rail';
 act.press = (by: HoldBy = 'pointer', skip = false) => {
   // After contact the gun stands down.
   if (charge || spin || ranging || state.strike?.hit) return;
-  state.fireMode = ui.setting('firemode').value;
   if (skip || reduced()) { startCharge(by); return; }
   ranging = { t0: state.simT, by };
 };
@@ -101,14 +96,13 @@ act.release = (by: HoldBy = 'pointer') => {
   if (ranging && ranging.by === by) { ranging = null; return; }
   if (!charge || charge.by !== by) return;
   releaseHint.style.opacity = '0';
-  const c = charge.c, bank = charge.bank || 0;
+  const c = charge.c;
   charge = null;
   // It fires only on target: a release while the gun still swings bleeds the charge.
   const aimed = manual.on || ast.state === 'shatter' || aimNow.err < 0.012;
-  if (c < ARM || !aimed || (state.fireMode === 'salvo' && !bank)) { fizzle(); return; }
+  if (c < ARM || !aimed) { fizzle(); return; }
   humStop(kit.live());
-  if (state.fireMode === 'salvo') state.fire(ROUND_C, bank, true);
-  else state.fire(c);
+  state.fire(c);
 };
 // The charge bleeds off with a falling groan and a few sparks.
 function fizzle() {
@@ -174,7 +168,7 @@ export function laserGain() {
   if (state.shot && !state.shot.hit) {
     const a = state.simT - state.shot.t0;
     // Reduced motion holds the paint and drops the strobe.
-    if (a < launchAt(1)) return reduced() ? RANGE.hold : fract(a * RANGE.hz) < 0.5 ? 0.9 : 0;
+    if (a < 0.3) return reduced() ? RANGE.hold : fract(a * RANGE.hz) < 0.5 ? 0.9 : 0;
   }
   return 0;
 }
@@ -201,9 +195,7 @@ export function stepCharge(dt: number) {
     // Full power locks with one hard shudder.
     if (!charge.locked && held >= HOLD.full) { charge.locked = true; cam.shake += 0.7; }
     // The gun arms: a clunk and a spark down the rails.
-    if (!charge.armed && c >= ARM) { charge.armed = true; if (state.fireMode !== 'salvo') armCue(); }
-    // In Salvo each banked round gives the arm cue.
-    if (state.fireMode === 'salvo') for (const n = bankAt(held); (charge.bank || 0) < n;) { charge.bank = (charge.bank || 0) + 1; armCue(); }
+    if (!charge.armed && c >= ARM) { charge.armed = true; armCue(); }
     // Sparks spit from the brake through the over-hold.
     if (over > 0 && !reduced()) {
       for (let n = Math.floor(dt * 60 * over + rnd()); n > 0; n--) {

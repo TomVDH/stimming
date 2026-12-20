@@ -3,8 +3,9 @@
 title: 'Railgun: first-wave review pass'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-13T12:27:24Z
+updated_at: 2026-12-20T11:59:12Z
 parent: stimming-e74b
 ---
 
@@ -67,22 +68,24 @@ parent: stimming-e74b
   - Open beans on this toy: stimming-qrvl (Dev rows from devrows.js), stimming-h45e (r187 re-tier), stimming-4c0k (breech clips the mount).
 
 ## Dev plan
-Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
-- [ ] Remove Salvo: the Shot setting, the charge branch, QA hooks, `salvo.js` users, tests, doc lines | M | toy-only | no
-- [ ] Bar order (docs/plans/bar-v3.md Order row): Reset sits last before the //, as now; its label puts the arrow before RESET (now RESET, then arrow, setup.ts:215) | S | toy-only | yes
-- [ ] Bow shock fits the rock: scale and nose standoff from the rock's real size on screen | S | toy-only | yes
-- [ ] Bow shock stops at the mountains: depth against the far country | S | toy-only | yes
-- [ ] Trail stays behind the rock through the explosion | M | toy-only | yes
-- [ ] Rewind lifts the scene back up: spike, then build only if cheap | S spike, M build | toy-only | yes
-- [ ] Small PBR pass on the terrain | M | toy-only | yes
-- [ ] Small PBR pass on the gun | S | toy-only | yes
-- [ ] Redo the splinter shards | M | toy-only | yes
-- [ ] Distant volumetric clouds with light extinction: Railgun hosts the early `shared/clouddeck.ts` as it is; extensions in the module | L | shared module used; extensions in their own bean (stimming-tmuk) | yes
-- [ ] Time of day moves to `shared/daytime.js` | L | shared (new bean, after stimming-uo2p) | yes
-- [ ] Enemy ship: a random target; when it is the ship, it jumps in dramatically first. Spec first, then build | L | toy-only | yes
-- [ ] Shared module Dev rows | M | shared (stimming-qrvl, after the Film chat's API, stimming-dagk) | no
-- [ ] Copies to remove: K2 grade, K2 sky, volnoise, bloom chain (one bean each, after the first pass) | L | shared | yes
-- [ ] Edu and easter eggs | None asked | n/a | n/a
+### Shipped WebGL pass
+- [x] Remove Salvo, including the Shot setting, banked rounds, sound and QA (stimming-3wag).
+- [x] Check Reset order. The later standard keeps the arrow after Reset.
+- [x] Fit the bow shock to the projected rock and move contact behind the ridge (stimming-h0vb).
+- [x] Layer the trail through soot and dust and soften the wake (stimming-vuq3, stimming-84w0).
+- [x] Rewind the rock and trail after a ground strike (stimming-fv75).
+- [x] Rework the splinters and slow the debris (stimming-u80s, stimming-8x7z).
+- [x] Tune dune and gun materials (stimming-u4g9, stimming-y3be).
+- [x] Double ignition, blast, pressure skirt and cloud response (stimming-3zbx, stimming-wuvd, stimming-kbkm, stimming-zgqe).
+- [x] Weight the spent case and traverse audio (stimming-6h5d).
+
+### Remaining work
+- [ ] Claude: prove marched storms first for WebGPU (stimming-e1e6). Coordinate r187 (stimming-h45e).
+- [ ] Separate distant deck and light extinction (stimming-tmuk, proposal stimming-i85o). Tom approves shared extensions first.
+- [ ] Move time of day to shared/daytime.js and replace K2 grade, sky, volnoise and bloom copies in the migration.
+- [ ] Shared module Dev rows (stimming-qrvl).
+- [ ] Film trial: Tom decides whether to keep it (stimming-9ehm).
+- [ ] Enemy ship: specify the random target and dramatic jump-in before building.
 
 ## Complexity
 - Overall: XL. A 15 k-line scene with many asks, two shared moves and a new mode. The first pass (salvo, bow shock, trail) is M.
@@ -99,3 +102,9 @@ None. Answered 2026-12-13:
 ## Log
 - 2026-12-13: stock taken, plan written. Nothing built.
 - 2026-12-13: Tom answered the four questions. stimming-e39e scrapped.
+
+2026-12-20: Astra baseline in the in-app pane, Mountain, Lively. A full hit retained a dense trail at +5.3 s. Check later erosion separately. On ground impact the trail anchor stayed at 960 m at rewind +1.77 and +2.92 s. QA fall samples while struck moved the anchor from screen y 746 to 505 via 664, 603, 551. The main trail already reads ast.pos. A rewind can reuse the path without another volume or a history buffer. The QA run helper omits the white cut, so verify the transition live. Strict Railgun check and 27 tests passed. NEXT: Tom to approve a ground-strike rewind trial first.
+
+2026-12-20: Tom approved rewind, destruction, atmospheric entry and materials. Clouds and WebGPU take priority (stimming-e1e6). Shared deck and light proposal: stimming-i85o. The Cloud deck slider is sky/dome.ts, not shared/clouddeck.ts. Storm volumes controls the old probe. Marched storms replaces tower and giant cards; Marched heaps only operates with that pass enabled. The current reset arrow matches the later code standard. NEXT: approval for the shared TSL deck and light work.
+
+2026-12-20: Reconciled the WebGL work against the child tasks. The cloud capture fix shipped without a corrected rig PASS. NEXT: Claude takes the WebGPU port with Marched storms on as reference.
