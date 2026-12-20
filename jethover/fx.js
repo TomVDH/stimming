@@ -1,6 +1,8 @@
 // Jet hover effects: the plume ribbons and the post chain.
 // three.js 0.186 WebGPU; every shader is TSL.
 import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { makeNozzleBend } from '../shared/jet.js';
 import {
   Fn, vec2, vec3, vec4, float, uniform, uv, pass, screenUV, screenCoordinate, mx_noise_float, renderOutput,
   mix, smoothstep, exp, abs, floor, max, min, dot, fract, sin, perspectiveDepthToViewZ, cameraNear, cameraFar,
@@ -98,6 +100,7 @@ export function makePlumes(count) {
 /* ---------- post: heat bend, the gas over the scene, bloom, the grade ---------- */
 // sceneZ is the scene's view z at a pixel; the gas volume uses it to hide behind the craft.
 export function makePost({ renderer, scene, camera, volScene, heatScene, planeScene }) {
+  const nozzle = makeNozzleBend(THREE, TSL);
   const pipe = new THREE.RenderPipeline(renderer);
   pipe.outputColorTransform = false;
   const scenePass = pass(scene, camera);
@@ -132,6 +135,7 @@ export function makePost({ renderer, scene, camera, volScene, heatScene, planeSc
     const tx = plane.sample(screenUV.add(vec2(px.x, 0.0))).r.sub(plane.sample(screenUV.sub(vec2(px.x, 0.0))).r);
     const ty = plane.sample(screenUV.add(vec2(0.0, px.y))).r.sub(plane.sample(screenUV.sub(vec2(0.0, px.y))).r);
     const off = vec2(hx, hy).mul(U.bend).add(vec2(tx, ty).mul(U.bendT)).mul(U.amp).toVar();
+    off.addAssign(nozzle.pixels(U.res, depth));
     // A long path through hot gas must not tear the frame: the bend caps at cap px.
     off.mulAssign(min(1.0, U.amp.mul(U.cap).div(max(off.length(), 1e-4))));
     return screenUV.add(off.div(U.res));
@@ -165,5 +169,5 @@ export function makePost({ renderer, scene, camera, volScene, heatScene, planeSc
     // Milky blacks: the print never reaches full black.
     return vec4(out.mul(0.985).add(vec3(0.008, 0.01, 0.014)), 1.0);
   })();
-  return { pipe, U, depth, sceneZ, glow, volPass, heatPass, planePass };
+  return { pipe, U, depth, sceneZ, glow, volPass, heatPass, planePass, nozzle };
 }

@@ -754,6 +754,7 @@ function step(dt) {
   // Power over the hover setting runs the exhaust faster and sootier.
   const over = Math.max(0, eng.rpm + 0.4 * eng.climb - BASE0);
   pose(over);
+  if (veh === 'jet' && !frozen) post.nozzle.advance(gasF.u, tdt);
   const flowK = 1 + 0.7 * over;
   // The box rides with the craft, so the air also streams against the craft's own moves.
   // A climb leaves the trail below; a dive leaves it above.
@@ -788,11 +789,9 @@ function applyTune() {
   U.heatBlur.value = Math.max(0.5, tune.heatBlur); U.gasBlur.value = tune.gasBlur;
   U.vol.value = 0.32 * tune.gasK; U.occ.value = 0.6 * tune.occK;
   post.glow.strength.value = 0.55 * tune.bloom;
-  // Broad cells follow the wash outwards. Only the nozzle has ribs.
+  // The low apron view magnifies broad ripples into floor warping.
   const harrier = veh === 'jet';
-  gas.u.heatGain.value = harrier ? 1.8 * tune.heatK : 0;
-  gas.u.shimSize.value = 0.52 + 0.4 * tune.shimSize;
-  gas.u.shimSpeed.value = 2.5 * tune.hFlow;
+  gas.u.heatGain.value = 0;
   // Subpixel cells turn into grain on the wide lens.
   gasF.u.heatGain.value = 5 * tune.heatK;
   gasF.u.shimSize.value = (harrier ? 0.14 : 0) + 0.25 * tune.shimSize;
@@ -1067,6 +1066,8 @@ function render() {
     camera.up.lerp(UP, ck).normalize();
   }
   camera.lookAt(look);
+  const shear = veh === 'jet' ? THREE.MathUtils.smoothstep(eng.rpm, 0.06, 0.85) * tune.bendK / 2.75 : 0;
+  post.nozzle.project(camera, post.U.res.value, gasF.u, shear);
   post.U.time.value = clock;
   post.U.seed.value = frozen ? 0 : frameNo % 97;
   // Film brings its own grain, so the toy's grain stops.
