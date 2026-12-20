@@ -99,8 +99,7 @@ const saved = (k: string) => { try { return localStorage.getItem(`stimming.ink.$
 const save = (k: string, v: unknown) => { try { localStorage.setItem(`stimming.ink.${k}`, String(v)); } catch { /* storage is optional */ } };
 let inkPick = ((INKS[saved('ink') as InkId] || saved('ink') === 'mixed') ? saved('ink') : 'indigo') as InkId | 'mixed';
 let weight = Math.min(2, Math.max(0.2, parseFloat(saved('weight') as string) || 1));
-// Backlit is the default light (Tom, 2026-11-08).
-let light = saved('light') === 'dark' ? 'dark' : 'backlit';
+let light = saved('light') === 'backlit' ? 'backlit' : 'dark';
 let water = saved('water') === 'drift' ? 'drift' : 'still';
 // Low and Medium are this toy's own steps; Standard and High follow the site-wide choice.
 const ownQuality = saved('quality');
@@ -537,25 +536,31 @@ async function start() {
       const uvw = inkUvwOf(coord);
       const step = texture3D(velTexA, uvw, 0).xyz.div(WORLD).mul(uDt);
       const prevPos = uvw.sub(step);
-      const forward = texture3D(dyeTexB, uvw, 0);
-      const back = texture3D(dyeTexB, uvw.add(step), 0);
-      const now = dyeRead.sample(uvw).level(0);
-      const dye = forward.add(now.sub(back).mul(0.5)).toVar();
-      const base = floor(prevPos.mul(INK_DIMS).sub(0.5));
-      const lo = vec4(1e4).toVar(), hi = vec4(-1e4).toVar();
-      for (const o of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]]) {
-        const s = dyeRead.sample(base.add(vec3(...o)).add(0.5).div(INK_DIMS)).level(0);
-        lo.assign(min(lo, s));
-        hi.assign(max(hi, s));
-      }
-      dye.assign(min(max(dye, lo), hi).mul(uKeep));
+      const forward = texture3D(dyeTexB, uvw, 0).toVar();
+      const now = dyeRead.sample(uvw).level(0).toVar();
+      const dye = vec4(0).toVar();
+      // In clear water the correction can only be non-positive. Skip its nine reads.
+      If(forward.a.add(now.a).greaterThan(0), () => {
+        const back = texture3D(dyeTexB, uvw.add(step), 0);
+        const base = floor(prevPos.mul(INK_DIMS).sub(0.5));
+        const lo = vec4(1e4).toVar(), hi = vec4(-1e4).toVar();
+        for (const o of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]]) {
+          const s = dyeRead.sample(base.add(vec3(...o)).add(0.5).div(INK_DIMS)).level(0).toVar();
+          lo.assign(min(lo, s));
+          hi.assign(max(hi, s));
+        }
+        dye.assign(min(max(forward.add(now.sub(back).mul(0.5)), lo), hi).mul(uKeep));
+      });
 
       // Emitters add ink; fine noise makes the drop uneven, so fingers grow.
       const p = worldOf(uvw);
       Loop(uEmitCount, ({ i }: { i: TSLNode }) => {
         const e2 = emitBuf.element(i.mul(3).add(2));
-        const lumpy = mx_noise_float(p.mul(90).add(e2.xyz.mul(7))).mul(0.45).add(0.8);
-        dye.addAssign(e2.mul(emitWeight(p, i)).mul(lumpy));
+        const amount = emitWeight(p, i).toVar();
+        If(amount.mul(e2.w).greaterThan(0), () => {
+          const lumpy = mx_noise_float(p.mul(90).add(e2.xyz.mul(7))).mul(0.45).add(0.8);
+          dye.addAssign(e2.mul(amount).mul(lumpy));
+        });
       });
       textureStore(dyeWrite as unknown as Three.Texture, coord, max(dye, vec4(0))).toWriteOnly();
     })().compute(INK_CELLS);
@@ -604,6 +609,7 @@ async function start() {
     pending.push([pos, radius, vel, grip, ink, mass]);
   }
   function loadEmitters() {
+    if (!pending.length) { uEmitCount.value = 0; return; }
     const a = emitAttr.array;
     const batch = pending.splice(0, EMIT_MAX);
     batch.forEach(([pos, radius, vel, grip, ink, mass], i) => {
@@ -647,7 +653,6 @@ async function start() {
   scene.background = new THREE.Color().setRGB(...(linFit(0.07, 0.008, 255) as Vec3), THREE.LinearSRGBColorSpace);
   const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 20);
 
-  const SHADOW_STEPS = 8;
   // The render reads the sim's current dye through this node.
   const renderDye = texture3D(sim.dye) as Texture3D;
   // Mass turns dye into optical depth per world unit.
@@ -655,14 +660,14 @@ async function start() {
   // Scatter adds a grey share to extinction, so the plume shades itself.
   const SCATTER = 1.3, BACKLIT_DEPTH = 7;
   // Tint sets how strongly absorption colours the scattered light.
-  const uTint = uniform(3.2);
+  const uTint = uniform(3.8);
   // The light comes from the left, 70 degrees from the vertical.
   const lightDir = new THREE.Vector3(-Math.sin(1.22), Math.cos(1.22), 0.12).normalize();
   const uLightDir = uniform(lightDir);
   // The beam's axis in the picture: the way the light travels, left to right and down.
   const BEAM = new THREE.Vector2(-lightDir.x, -lightDir.y).normalize();
-  const uLight = uniform(vec(0.97, 0.02, 85).multiplyScalar(6.6));
-  const uHaze = uniform(vec(0.55, 0.03, 240).multiplyScalar(0.16));
+  const uLight = uniform(vec(0.97, 0.012, 270).multiplyScalar(8.4));
+  const uHaze = uniform(vec(0.51, 0.065, 266).multiplyScalar(0.16));
   // The water matches the stage, so the tank has no visible box.
   const uWater = uniform(vec(0.07, 0.008, 255));
   // The lightbox is warm at the top and cool at the foot.
@@ -686,6 +691,7 @@ async function start() {
   // Backlit: the lightbox shines through the ink, which absorbs its colours.
   // The march takes the tank's current width when it is built.
   function raymarch(mode: string, steps: number) {
+    const SHADOW_STEPS = steps >= 80 ? 8 : steps >= 56 ? 5 : 3;
     const BMIN = vec3(-W / 2, -H / 2, -D / 2), BMAX = vec3(W / 2, H / 2, D / 2), WORLD = vec3(W, H, D);
     // Shadow rays leave the tank through the walls the light faces.
     const LIGHT_EXIT = vec3(...(['x', 'y', 'z'] as const).map(k => (lightDir[k] > 0 ? 0.5 : -0.5) * { x: W, y: H, z: D }[k]));
@@ -722,7 +728,7 @@ async function start() {
         // Clear water costs one texture read; the rest runs only in ink.
         If(raw.a.mul(uMass).greaterThan(0.01), () => {
           // Fine noise breaks up the grid cells in thin ink.
-          const grain = mx_noise_float(p.mul(70)).mul(0.25).add(mx_noise_float(p.mul(170)).mul(0.15)).add(0.82);
+          const grain = mx_noise_float(p.mul(80)).mul(0.23).add(0.88);
           const dye = raw.mul(grain).toVar();
           const m = dye.a.mul(uMass);
           if (mode === 'dark') {
@@ -738,7 +744,8 @@ async function start() {
               });
               const Tl = exp(od.mul(uMass).mul(sds).negate());
               // Each step scatters what it takes out, so dense cores cannot blow out.
-              L.addAssign(T.mul(albedoOf(dye)).mul(Tl).mul(uLight).mul(lit).mul(ph).mul(exp(m.mul(ds).negate()).oneMinus()).mul(14));
+              // A little scattered fill keeps the folds visible on the far side.
+              L.addAssign(T.mul(albedoOf(dye)).mul(Tl.mul(0.91).add(0.09)).mul(uLight).mul(lit).mul(ph).mul(exp(m.mul(ds).negate()).oneMinus()).mul(14));
             });
             T.mulAssign(exp(extinction(dye).mul(uMass).mul(ds).negate()));
           } else {
@@ -813,7 +820,9 @@ async function start() {
     if (Math.abs(want - W) / W > 0.06) reshapeTimer = setTimeout(() => rebuild(want), 250);
     const w = panel.clientWidth || 1, h = panel.clientHeight || 1;
     const cap = grade.dpr;
-    renderer.setPixelRatio(cap ? Math.min(devicePixelRatio || 1, cap) : pixelRatio(w, h, { quality: quality as 'standard' | 'high' }));
+    // Each extra pixel traces the whole tank. Keep the fine dye grid on Retina.
+    renderer.setPixelRatio(cap ? Math.min(devicePixelRatio || 1, cap)
+      : Math.min(1.5, pixelRatio(w, h, { quality: quality as 'standard' | 'high' })));
     renderer.setSize(w, h, false);
     const [top, bot] = bands();
     const freeW = w - SIDE_PX * 2, freeH = h - top - bot;
@@ -890,17 +899,20 @@ async function start() {
     uDt.value = SIM_STEP;
     uTime.value += SIM_STEP;
     sim.step();
-    if (clearLeft > 0 && (clearLeft -= SIM_STEP) <= 0) sim.clear();
+    if (clearLeft > 0 && (clearLeft -= SIM_STEP) <= 0) {
+      sim.clear();
+      if (!press && !pending.length) asleep = true;
+    }
   }
 
   // Full rate while input is fresh, 30 Hz after 12 s, asleep after 60 s.
   const SLOW_AFTER = 12000, SLEEP_AFTER = 60000;
   let running = false, visible = true, asleep = false, lastInput = performance.now();
-  let lastTime = 0, simAcc = 0, skip = false;
+  let lastTime = 0, simAcc = 0;
   function frame() {
     const now = performance.now();
     const idle = now - lastInput;
-    if (idle > SLOW_AFTER && (skip = !skip)) return;
+    if (idle > SLOW_AFTER && !press && now - lastTime < 32) return;
     const raw = (now - lastTime) / 1000, delta = Math.min(raw, 1 / 20);
     lastTime = now;
     if (idle <= SLOW_AFTER) watchdog(raw);
@@ -908,7 +920,7 @@ async function start() {
     simAcc = Math.min(simAcc + delta, SIM_STEP * 2);
     try {
       let stepped = false;
-      while (simAcc >= SIM_STEP) {
+      while (simAcc >= SIM_STEP && !asleep) {
         simulate();
         simAcc -= SIM_STEP;
         stepped = true;
@@ -916,7 +928,7 @@ async function start() {
       // A fast display draws only when the ink moved.
       if (stepped) draw();
     } finally {
-      if (idle > SLEEP_AFTER && !press) { asleep = true; sync(); }
+      if (asleep || (idle > SLEEP_AFTER && !press)) { asleep = true; sync(); }
     }
   }
   function sync() {
@@ -1049,11 +1061,17 @@ async function start() {
   /* ---------- warm-up ---------- */
   // Shaders compile off the critical path, so loading never freezes.
   await sim.compile();
-  // The first frame shows one indigo plume already on its way down.
-  drop(0.03, 0);
-  // Steps go in small batches, so the GPU never takes one long burst.
-  const SEED_STEPS = 320, SEED_BATCH = 40;
+  // Start three jets partway down the tank. Their different depths let the
+  // rolled edges pass in front of each other before the colours mix.
+  const spread = Math.min(0.17, W * 0.23);
+  const SEED_STEPS = 32, SEED_BATCH = 8;
   for (let i = 0; i < SEED_STEPS; i++) {
+    if (!i) {
+      const speed = reduced() ? 0.42 : 0.68;
+      emit({ pos: [-spread, 0.22, 0.035], radius: 0.069, vel: [0.12, -speed, -0.035], grip: 1, ink: INKS.indigo, mass: 1.1 });
+      emit({ pos: [0, 0.33, -0.045], radius: 0.056, vel: [-0.04, -speed, 0.06], grip: 1, ink: INKS.carmine, mass: 0.95 });
+      emit({ pos: [spread, 0.13, 0.01], radius: 0.062, vel: [-0.14, -speed, 0.02], grip: 1, ink: INKS.saffron, mass: 1 });
+    }
     loadEmitters();
     sim.step();
     if (i % SEED_BATCH === SEED_BATCH - 1) await queueDone();
@@ -1069,6 +1087,7 @@ async function start() {
   resize();
   ui.action('drop').disabled = ui.action('clear').disabled = false;
   canvas.classList.add('on');
+  lastInput = performance.now();
   stage('first-frame');
   // A hidden page stops the sim and every held sound.
   whenVisible(panel, v => {
