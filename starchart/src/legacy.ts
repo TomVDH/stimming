@@ -1,7 +1,7 @@
 // Solar loop choir: the older sounds of each star, as full presets.
 // The choir lab loads them to compare and to start new work from them.
 // None of these plays in the toy.
-import { SUN, FX } from './choir.ts';
+import { SUN, FX, PREV } from './choir.ts';
 import type { FxKey, FxMap, VoicePatch, VoicePreset } from './choir.ts';
 
 const fxs: (o?: Partial<Record<FxKey, number>>) => FxMap = o => Object.fromEntries(FX.map(([k]) => [k, o && o[k] != null ? { on: true, amt: o[k]! } : { on: false, amt: 0.5 }])) as FxMap;
@@ -76,6 +76,7 @@ const INIT: Record<string, Partial<VoicePreset>> = {
 export interface LegacyVersion { name: string; desc: string; of: (id: string) => Partial<VoicePreset> | undefined; }
 
 export const VERSIONS: Record<string, LegacyVersion> = {
+  prev: { name: 'Before 20 December', desc: 'The voice this body had before its new spin, at its measured level.', of: id => PREV[id] },
   init: { name: 'Star Init', desc: 'The first sound Tom approved for this body. Taps as now.', of: id => INIT[id] },
   synth: { name: 'Synth draft', desc: 'The current synths, with no loudness match. Taps use the old sound.', of: id => SYNTH[id] },
   draft: { name: 'First draft', desc: 'Choirs, organs, reeds and flutes. No synths. No loudness match. Taps use the old sound.', of: id => DRAFT[id] },

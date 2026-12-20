@@ -278,9 +278,9 @@ export const VOICES: Record<string, VoicePreset> = {
 // The lab's Normalize every star measures them again and writes this table out.
 export const NORM: Record<string, number> = {
   sun: 1,
-  zetaoph: 0.76,
+  zetaoph: 0.39,
   regulus: 0.75,
-  vega: 0.81,
+  vega: 0.65,
   sirius: 0.51,
   procyon: 0.94,
   epseri: 1.05,
@@ -292,15 +292,15 @@ export const NORM: Record<string, number> = {
   arcturus: 0.82,
   betalyr: 0.45,
   rigel: 0.68,
-  betelgeuse: 0.55,
+  betelgeuse: 0.59,
   vycma: 0.27,
   wr124: 0.31,
   siriusb: 0.5,
   neutron: 0.05,
   tzo: 0.12,
   cygx1: 0.26,
-  sgra: 0.16,
-  qso: 0.08,
+  sgra: 0.1,
+  qso: 0.09,
   s5hvs1: 0.2,
   st218: 0.23,
   wohg64: 0.27,
@@ -404,6 +404,13 @@ export const GLOWNORM: Record<string, number> = {
   hubblev1: 0.58,
   ring: 0.4,
 };
+// The new spin (Tom, 2026-12-20: "a completely new spin on all objects; start with the first 5").
+// Each body takes a film instrument, the Score voicing and a tune of its own.
+// SPIN lists the bodies that have it; the lab marks them.
+export const SPIN = ['zetaoph', 'vega', 'betelgeuse', 'sgra', 'qso'];
+// The voices these bodies had before, with their measured levels; the lab loads them.
+const PREV_NORM: Record<string, number> = { zetaoph: 0.76, vega: 0.81, betelgeuse: 0.55, sgra: 0.16, qso: 0.08 };
+export const PREV: Record<string, VoicePreset> = Object.fromEntries(SPIN.map(id => [id, { ...VOICES[id], norm: PREV_NORM[id] }]));
 // A preset from a relative's: its sound, with changes; fx lists only the effects to turn on.
 const from = (id: string, o: VoicePatch = {}): VoicePreset => ({ ...VOICES[id], ...o, oct: o.oct || VOICES[id].oct, fx: o.fx ? fxOn(o.fx) : VOICES[id].fx });
 // Presets for the newer bodies, each shaped from a relative.
@@ -456,6 +463,16 @@ Object.assign(VOICES, {
   przyb: from('procyon', { ...song('lydian'), wave: 'bell', voice: 0.3, bright: 1.25, det: 14 }),
   // R Leporis: a crimson carbon star in its soot. VY CMa's pad, darker, on a slow swell.
   rlep: from('vycma', { ...song('rain'), wave: 'cs80', vib: 6, bright: 0.5, swR: 0.04, swD: 0.36 }),
+  // Zeta Ophiuchi: a hot blue runaway. A brass synth on Frontier; its tune leaps a fifth and climbs.
+  zetaoph: from('zetaoph', { ...song('frontier'), wave: 'cs80', voicing: 'score', melody: 'motif', motif: [7, 12, 14, 12, 7, 9], step: 8, vib: 5, voice: 0.2, metal: 0.1, fx: { sweep: 0.3 } }),
+  // Vega: a white star. Bells on Lydian float; the tune is a quick plucked run up and down each chord.
+  vega: from('vega', { ...song('lydian'), wave: 'bell', voicing: 'score', melody: 'seq', step: 14, voice: 0.2, metal: 0.1, leadOct: 1 }),
+  // Betelgeuse: a red supergiant. Low strings on Rain city; a slow tune that rises a minor sixth and falls back.
+  betelgeuse: from('betelgeuse', { ...song('rain'), ...ARP, wave: 'strings', voicing: 'score', melody: 'motif', motif: [0, 3, 7, 8, 7, 3], step: 12, vib: 7, leadOct: -1, voice: 0.3, fx: { dark: 0.2 } }),
+  // Sagittarius A*: an organ on Abyss; a tune of four low notes that leans on the half step.
+  sgra: from('sgra', { ...song('abyss'), wave: 'organ', voice: 0.4, voicing: 'score', melody: 'motif', motif: [0, 1, 0, -5], step: 16, leadOct: -1, chorus: 0.3, fx: { dark: 0.4, echo: 0.5 } }),
+  // 3C 273: a far radio source. Glass FM on Far light; a slow plucked signal through the transmission filter.
+  qso: from('qso', { ...song('far'), wave: 'fm', voice: 0.15, voicing: 'score', melody: 'seq', step: 26, metal: 0.2, fx: { radio: 0.4, echo: 0.55 } }),
   // J1407b: shares Fomalhaut's warm ringed choir.
   j1407: from('fomalhaut', { ...song('tide'), wave: 'pulse', det: 8, voice: 0.6 }),
 });

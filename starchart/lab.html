@@ -156,11 +156,11 @@ textarea { width: 100%; min-height: 160px; margin-top: 8px; font: 12px/1.4 ui-mo
     <div class="card">
       <div class="step">STEP 1</div>
       <h2>Star</h2>
-      <p class="intro">The size of a star sets its key. A large star sings low. The tag shows the song and the type of sound.</p>
+      <p class="intro">A large star sings low. The tag shows the song and the instrument. New marks a body with the new spin.</p>
       <div id="list"></div>
     </div>
-    <div class="card">
-      <h2>Lab only</h2>
+    <details class="card sec">
+      <summary><h2 style="display:inline">Lab only</h2></summary>
       <p class="intro">These settings change the lab sound only. A preset does not keep them.</p>
       <div class="mixrow" title="Sets the lab volume. 1 is the toy volume.">Volume <input type="range" id="vol" min="0" max="1.5" step="0.05" value="1"><b id="o_vol">1.00</b></div>
       <div class="mixrow" title="Raises or lowers the rumble on top of the zoom mix. 1 is the toy level.">Rumble level <input type="range" id="rum" min="0" max="2.5" step="0.05" value="1"><b id="o_rum">1.00</b></div>
@@ -169,7 +169,7 @@ textarea { width: 100%; min-height: 160px; margin-top: 8px; font: 12px/1.4 ui-mo
       <label class="sw" title="Plays the preset in choir.js. Your changes stay."><input type="checkbox" id="orig"> Saved preset, not my changes</label>
       <label class="sw" title="The 3-cent pitch drift of every choir. Off: dead steady pitch."><input type="checkbox" id="drift" checked> Pitch drift</label>
       <label class="sw" title="The slow volume swell of every choir. Off: steady volume."><input type="checkbox" id="swell" checked> Swell</label>
-    </div>
+    </details>
   </aside>
 
   <main>
@@ -189,8 +189,8 @@ textarea { width: 100%; min-height: 160px; margin-top: 8px; font: 12px/1.4 ui-mo
       <div id="secs"></div>
     </div>
 
-    <div class="card">
-      <h2>Tap bench</h2>
+    <details class="card sec">
+      <summary><h2 style="display:inline">Tap bench</h2></summary>
       <p class="intro">Every voice of the tap on the selected star. A voice level saves in the preset. Mute and solo change only what you hear here. The graph shows the last tap; the meters show the level now.</p>
       <div class="acts">
         <button class="go" id="bTap" title="Plays a flare: the blast, then the glow.">Tap</button>
@@ -208,10 +208,10 @@ textarea { width: 100%; min-height: 160px; margin-top: 8px; font: 12px/1.4 ui-mo
       <div class="grp">Level now</div>
       <div class="meters"><span>Choir <i id="mC">–</i></span><span>Taps <i id="mT">–</i></span><span>Total <i id="mM">–</i></span><span>Last tap peak <i id="mP">–</i></span><span id="mBurst"></span></div>
       <canvas id="mg" class="small"></canvas>
-    </div>
+    </details>
 
-    <div class="card">
-      <h2>Zoom mix <span class="chip">All stars</span></h2>
+    <details class="card sec">
+      <summary><h2 style="display:inline">Zoom mix <span class="chip">All stars</span></h2></summary>
       <p class="intro">Each zoom stop sets the choir level, the rumble level and which singers sound. Select a line, then drag its points. The bar shows the zoom now.</p>
       <div class="legend" id="zleg"></div>
       <canvas id="zg"></canvas>
@@ -219,13 +219,13 @@ textarea { width: 100%; min-height: 160px; margin-top: 8px; font: 12px/1.4 ui-mo
         <button id="zreset" title="Sets the zoom mix back to the values in choir.js.">Reset zoom mix</button>
         <button id="zcopy" title="Copies the zoom mix as the ZOOM lines for choir.js.">Copy zoom mix</button>
       </div>
-    </div>
+    </details>
 
-    <div class="card">
-      <h2>Compare versions</h2>
+    <details class="card sec">
+      <summary><h2 style="display:inline">Compare versions</h2></summary>
       <p class="intro">All settings of the selected star in each version. A marked value differs from Now.</p>
       <div class="cmpwrap"><table class="cmp" id="cmp"></table></div>
-    </div>
+    </details>
 
     <div class="card">
       <div class="step">STEP 3</div>
@@ -241,7 +241,7 @@ textarea { width: 100%; min-height: 160px; margin-top: 8px; font: 12px/1.4 ui-mo
 </div>
 
 <script type="module">
-import { choir, tapBus, NORM, seeded, BLAST_VOICES, CHORDS, structural, keyed, chordLabel, chordOf, scaleOf, degrees, zoomAt, VOICES, SUN, FX, WAVES, TAP_WAVES, HARMONIES, VOICINGS, MELODIES, ECHOES, MOVES, KINDS, PROGRESSIONS, ZOOM, ZOOM_KEYS, renderBed, LOOP } from './dist/choir.js';
+import { choir, tapBus, NORM, seeded, BLAST_VOICES, CHORDS, structural, keyed, chordLabel, chordOf, scaleOf, degrees, zoomAt, VOICES, SPIN, SUN, FX, WAVES, TAP_WAVES, HARMONIES, VOICINGS, MELODIES, ECHOES, MOVES, KINDS, PROGRESSIONS, ZOOM, ZOOM_KEYS, renderBed, LOOP } from './dist/choir.js';
 import { VERSIONS } from './dist/legacy.js';
 import { ROOT, makeSound, nearOf } from './dist/sound.js';
 import { CHART } from './dist/chart.js';
@@ -372,7 +372,7 @@ for (const [g, ids] of GROUPS) {
     if (!CHART[id]) { delete NAMES[id]; continue; }
     const b = document.createElement('button');
     b.className = 'star'; b.id = 'r_' + id;
-    b.innerHTML = `<span>${NAMES[id]}</span><span class="k" id="w_${id}"></span><small>${CHART[id].cls}</small><small class="k" id="t_${id}" style="grid-column:1/-1;text-align:left"></small>`;
+    b.innerHTML = `<span>${NAMES[id]}${SPIN.includes(id) ? '<span class="chip">New</span>' : ''}</span><span class="k" id="w_${id}"></span><small>${CHART[id].cls}</small><small class="k" id="t_${id}" style="grid-column:1/-1;text-align:left"></small>`;
     b.onclick = () => pick(id);
     $('list').append(b);
   }
