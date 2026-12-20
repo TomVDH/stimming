@@ -4,7 +4,7 @@
 import { PF_KINDS } from '../shared/precipfield.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
-import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
+import { DEV_ROWS, DEV_WIRES, PHOTON_VIEWS } from '../shared/devrows.js';
 import { FILM, FILM_RANGE } from '../shared/film.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
@@ -549,12 +549,12 @@ export const BENCH = {
   // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
   photon2d: { name: 'Photon2D', file: 'photon2d.js', own: true,
     calls: [['prism', 'Prism'], ['slit', 'Slit'], ['double', 'Double slit']],
-    names: { light: ['White', 'One wavelength'] }, units: { nm: [1, ' nm', 0] },
+    names: { light: ['White', 'One wavelength'], view: PHOTON_VIEWS }, units: { nm: [1, ' nm', 0] },
     hide: (k, v) => k === 'nm' && !v.light, rehide: ['light'],
     groups: [['Light', 'light'], ['Solver', 'cellsPerWave']],
     knobs: [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550], ...bare('photon2d')],
     tips: {
-      light: 'White is nine wavelengths, run one at a time.',
+      light: 'White combines nine wavelengths in three steps.',
       nm: 'The one wavelength that runs.',
       ...Object.fromEntries(DEV_ROWS.photon2d.rows.map(r => [r[0], r[6]])),
     } },

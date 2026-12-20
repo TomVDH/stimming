@@ -26,6 +26,7 @@ import { RUSH } from './fogvolume.js';
  * @typedef {[string, string, number, number, number, number, string?, string?]} DevArg
  */
 
+export const PHOTON_VIEWS = ['Colour', 'Brightness', 'Heat', 'Faint light'];
 /** @type {Record<string, { group: string, rows: DevArg[] }>} */
 export const DEV_ROWS = {
   glow: { group: 'Glow', rows: [
@@ -154,6 +155,7 @@ export const DEV_ROWS = {
   ] },
   // createPhoton2D() in photon2d.ts. A change runs the solver again.
   photon2d: { group: 'Photon2D', rows: [
+    ['view', 'Picture', 0, 3, 1, 0, 'Use the original colours, grey levels, a heat map or a brighter view of faint reflections.'],
     ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, 8, 'Grid cells per wavelength. More cells make longer waves.'],
     ['average', 'Average steps', 20, 400, 5, 80, 'Steps in the running mean of the light. More is smoother and slower.'],
     ['warm', 'Warm-up', 0.5, 3, 0.05, 1.75, 'Time for the wave to cross the grid before the average.'],

@@ -62,11 +62,18 @@ export function photonBench(after) {
     canvas,
     /** Sets the knob values and the scene; a change builds again. */
     set(v) {
-      const next = JSON.stringify(v);
-      if (next === key) return;
+      const { view, exposure, ...physics } = v;
+      const next = JSON.stringify(physics);
+      if (next === key) {
+        if (wv.params.view !== view || wv.params.exposure !== exposure) {
+          Object.assign(wv.params, { view, exposure });
+          wv.step(0);
+        }
+        return;
+      }
       key = next;
       for (const k of KEYS) if (k in v) wv.params[k] = v[k];
-      if (reduced) wv.params.live = 0;
+      if (reduced) Object.assign(wv.params, { live: 0, show: 0, pulse: 0 });
       const beam = scene(c, v.call, wv.params.cellsPerWave);
       wv.medium(med);
       wv.glass(nOf);
