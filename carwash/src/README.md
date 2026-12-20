@@ -10,7 +10,7 @@ The programs compile and the sign atlas paints when their modules load, so the o
 The first import of each module is the module before it (`// Load order: ...`). `main.ts` imports the last one.
 A new module goes into that chain at the place it loads; never import a later module for its side effects.
 Imports of later modules are fine for names used inside functions: the chain keeps them from loading early.
-The chain runs: `util`, `bar`, `gl`, `place`, `state`, the shaders (`glass/shader`, `scene/`, `post/`), `gpu`, `signs`, `run/colour`, `run/car`, `view/camera`, `run/stations`, `run/wipers`, `run/strange`, `view/size`, `glass/step`, `run/lights`, `draw`, `sound/sound`, `loop`, `input`, `main`.
+The chain runs: `util`, `bar`, `gl`, `place`, `state`, the shaders (`glass/shader`, `scene/`, `post/`), `gpu`, `signs`, `run/colour`, `run/car`, `view/camera`, `run/stations`, `run/wipers`, `run/strange`, `view/size`, `glass/rain`, `glass/step`, `run/lights`, `draw`, `sound/sound`, `loop`, `input`, `main`.
 
 ## Modules
 
@@ -21,7 +21,7 @@ The chain runs: `util`, `bar`, `gl`, `place`, `state`, the shaders (`glass/shade
 | `gl.ts` | The canvas and context, `program()`, `linked()`, `target()`, `bindTex()`, `run()` |
 | `place.ts` | The place in metres: the arches, the stations, the chain speed, the windscreen; the GLSL chunks `CONSTS`, `NOISE`, `GLASS_GL`, `PLACE_GL` |
 | `state.ts` | `state`: the values that more than one module writes, with their types |
-| `glass/` | `shader.ts`: the glass sim `SIM_FS`. `step.ts`: the glass maps' start and one sim step |
+| `glass/` | `shader.ts`: the wash sim `SIM_FS`. `rain.ts`: the shared simulated pane, projected views and blade sweeps. `step.ts`: the glass maps' start and one sim step |
 | `scene/` | `SCENE_FS` in six parts, joined in order by `scene.ts`: `common` (uniforms, ray helpers, tunnel light), `outside` (desert, lights, surface model, ground), `tunnel`, `lot`, `stations`, `pass` (`main()`) |
 | `post/` | `shaders.ts`: down, lens, knee, final, copy. `pane.ts`: the wet glass `PANE_FS` |
 | `gpu.ts` | The nine scene programs (`PASS_x`), the post programs, the bloom chain, the targets |
