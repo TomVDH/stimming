@@ -10,7 +10,7 @@ import { BAND } from '../clouds/bands.ts';
 import { PLANET_R } from '../world/ground.ts';
 import { ast, placeAst } from '../rock/asteroid.ts';
 import { SHIP_SCALE, hulkSite, newShip, ship, shipMeshes, shipOff } from './battleship.ts';
-import { PU } from '../rock/trail.ts';
+import { PU, trailDust } from '../rock/trail.ts';
 import { prewarmEmbers } from '../rock/fragments.ts';
 import { makeVol, volSteps } from '../fx/volfx.ts';
 import type { Vol } from '../fx/volfx.ts';
@@ -128,6 +128,7 @@ export function stepImpacts() {
 }
 // The domes and the flash lights follow the clock.
 export function updateDomes() {
+  trailDust.uDustCount.value = 0;
   const L = IMP_U.uImp.value;
   for (const v of L) v.w = 0;
   for (const m of domeVols) m.visible = false;
@@ -141,6 +142,12 @@ export function updateDomes() {
     // The dome stands on the curved ground.
     u.uDc.value.y -= ((u.uDc.value.x - camera.position.x) ** 2 + (u.uDc.value.z - camera.position.z) ** 2) / (2 * PLANET_R);
     u.uDm.value.set(a, d.S, 0.37 * d.i + 0.11, f);
+    if (state.tgtKind === 'rock' && trailDust.uDustCount.value < trailDust.uDustFoot.value.length) {
+      const j = trailDust.uDustCount.value++, foot = u.uDc.value;
+      const cover = 3 * (1 - THREE.MathUtils.smoothstep(a, 20, DOME_LIFE));
+      trailDust.uDustFoot.value[j].set(foot.x, foot.y, foot.z, cover);
+      trailDust.uDustShape.value[j].set(1 / Rd, 1 / Hd, 0.25 * THREE.MathUtils.smoothstep(a, 8, 50));
+    }
     // The bound holds the sheared dome and its skirt.
     u.uC.value.copy(u.uDc.value);
     u.uC.value.y += 0.35 * Hd;

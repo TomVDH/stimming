@@ -27,6 +27,10 @@ In the last second before the rock breaks, a blue-white streak spreads sideways 
 
 The shock front races ahead of the fireball, then slows. Light bends at the leading edge. A broken skirt of condensed vapour follows it. The same front compresses cloud cards, marched heaps, storm towers and high ice at their distance from the burst. Storm crowns drift outward while their bases hold. Reduced motion skips the refraction and cloud pulse.
 
+The expanding fireball eats into the meteor trail. Each smoke sample fades behind blast soot and landing dust according to its depth. Soft ellipsoids approximate the soot and the thickest dust dome along the viewing ray.
+
+Hot pockets glow in the young wake. Wind shear curls and thins the edges of the older smoke. Reduced motion uses the simpler trail.
+
 The spent case turns end over end. The first rim to touch throws up dust, then the case settles on its side over one low hop. With sound on, the hydraulic pump and gear teeth follow traverse speed. The breech clunks as it ejects the case.
 
 ## Rules

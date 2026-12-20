@@ -159,7 +159,8 @@ export function updateBlast() {
   // The soot ball others fade behind: thick early, thin as it erodes.
   U.uSootS.value.set(u.uC.value.x, u.uC.value.y, u.uC.value.z, Rb * 0.95);
   // The tail's eaten end grows with the cloud and keeps its last size.
-  U.uEat.value.set(state.blastFx.P.x, state.blastFx.P.y, state.blastFx.P.z, Math.max(U.uEat.value.w, Rb * 0.08));
+  const eaten = ast.state === 'shatter' ? fireRadius * 0.78 : Rb * 0.08;
+  U.uEat.value.set(state.blastFx.P.x, state.blastFx.P.y, state.blastFx.P.z, Math.max(U.uEat.value.w, eaten));
   U.uSootK.value = 1.2 * (1 - 0.6 * THREE.MathUtils.smoothstep(ha, 10, 70)) * (1 - THREE.MathUtils.smoothstep(ha, 65, 90));
   // Soot needs fewer steps than fire.
   // While the fire burns it needs full steps; soot alone needs fewer.
