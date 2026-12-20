@@ -1,191 +1,204 @@
-// Shared cloud deck: a layer of cloud as a volume, marched along each view ray.
-// The shapes and light follow Window seat's deck: dome cells on a cover map, billows, a short light march.
-// The march draws at part size and blends with its last frames, so few steps read smooth.
-// The shader works in kilometres; the host gives metres and its own light.
-// Testbeds: Albedo first, then Flare Stack and Tarp wrap. Plan: docs/plans/clouddeck.md.
+// Shared cloud deck for WebGLRenderer: the GLSL half of clouddeck-tsl.ts, the same maths.
+// The low deck: dome cells on a cover map, broken by billows; wisps tear near edges.
+// Each sample takes the sun that reaches its own height, so cloud near the sunset glows gold.
+// A thin high sheet catches red light from below after the sun has gone.
+// The march draws at part size and keeps its last frames, moved with the camera's turn.
+// The shader works in kilometres; the host gives metres. Plan: docs/plans/clouddeck.md.
 //
-// Use:
 //   import * as THREE from 'three';
-//   const deck = makeCloudDeck(THREE);
-//   deck.cover(weather(k).clouds);            // 0 is a clear sky, 1 a full deck
-//   deck.u.uCdSunC.value.set(...);            // and uCdSun, uCdSkyC, uCdFogC, uCdHaze: the host's light and air
-//   deck.u.uCdTone.value = 2.5;               // only for a host with no frame curve
-//   deck.render(renderer, camera);            // each frame, before the scene draws
-//   // The sky shader reads deck.texture() at gl_FragCoord.xy / drawing size:
-//   //   vec4 cl = texture(uCdTex, uv);  c = sky * cl.a + cl.rgb;
-//   // Cloud shadow: set the map's square, then shaders add SHADE_GLSL and deck.shadeU.
-//   deck.shadeBox(cx, cz, size);              // metres, round the ground the camera sees
-//   //   lit = sunC * max(dot(N, sun), 0.0) * cdShade(worldPos, sun) + ...
+//   const deck = makeCloudDeck(THREE, renderer, { sky: { glsl, u } });
+//   // sky.glsl declares its uniforms and defines vec3 cdSky(vec3 d), the sky in the frame's light.
+//   // It must also hold SKYBAKE_GLSL (atmosphere-gl.ts): the deck reads its sunlight by height.
+//   deck.set({ cover: 0.35, high: 0.4 });   // any of CLOUDDECK_FX's keys
+//   deck.light({ dir, gain, night: [r, g, b], haze, hazeKm, smoke });
+//   deck.move(seconds);
+//   deck.view(camera);                      // each frame, before the scene draws
+//   // Host shaders take OVER_GLSL with deck.overU:
+//   //   c = cdOver(c, gl_FragCoord.xy / size);    the sky with the cloud over it
+//   //   c = cdMirror(c, dir);                     the same along any ray, for mirrors and fill light
+//   // and SHADE_GLSL with deck.shadeU: lit *= cdShade(worldPos, sun).
+// The frame blends with the last ones: draw until deck.settled() is true.
 import type * as Three from 'three';
-import type { Camera, Mesh, Texture, WebGLRenderer, WebGLRenderTarget } from 'three';
+import type { Camera, Texture, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { FIT } from './air.js';
+import { SMOKE } from './airmulti.js';
+import { CLOUDDECK_FX } from './clouddeck-fx.js';
+import type { DeckValues } from './clouddeck-fx.js';
 import { volTex } from './volnoise.js';
 import type { VolThree } from './volnoise.js';
 
 /** The three.js classes that makeCloudDeck() needs. Pass the three.js namespace. */
-export type DeckThree = VolThree & Pick<typeof Three, 'BackSide' | 'HalfFloatType' | 'Matrix4' | 'Mesh' | 'RGBAFormat' | 'Scene' | 'ShaderMaterial' | 'SphereGeometry' | 'Vector2' | 'Vector3' | 'Vector4' | 'WebGLRenderTarget'>;
+export type DeckThree = VolThree & Pick<typeof Three, 'Camera' | 'HalfFloatType' | 'Mesh' | 'PlaneGeometry' | 'ShaderMaterial' | 'LinearFilter' | 'RepeatWrapping' | 'RGBAFormat' | 'Vector2' | 'Vector3' | 'Vector4' | 'WebGLRenderTarget'>;
+type Uniforms = Record<string, { value: unknown }>;
 
-/** The deck's shape in metres, and its cost. */
+/** The deck's cost and the host's sky. */
 export interface DeckOptions {
-  /** The flat base of the cells, in metres above the sea. */
-  base?: number;
-  /** The highest a dome can stand, in metres. */
-  top?: number;
-  /** Steps along a ray. */
+  /** GLSL that defines vec3 cdSky(vec3 d) and holds SKYBAKE_GLSL, and the uniforms it reads. */
+  sky: { glsl: string; u: Uniforms };
+  /** Long steps along a view ray. */
   steps?: number;
-  /** Steps toward the sun, at each cloud sample. */
-  lightSteps?: number;
   /** The march's size, as a share of the drawing buffer. */
   scale?: number;
-  /** The new frame's share in the blend with the last frames. */
-  blend?: number;
+  /** The whole sky's small map, for mirrors and fill light: width and height. */
+  dome?: [number, number];
 }
 
-/** The deck as GLSL. It declares its uniforms; the march's main() comes after it. */
+const v3 = (a: readonly number[]) => `vec3(${a.join(', ')})`;
+/** The deck's shapes, its air and its march, as GLSL. The host's cdSky comes first. */
 export const DECK_GLSL = /* glsl */`
 precision highp sampler3D;
 uniform sampler3D uVol;
-uniform vec3 uCdSun, uCdSunC, uCdSkyC, uCdFogC;
-uniform float uCdCut, uCdTime, uCdBase, uCdTop, uCdHaze, uCdHazeH, uCdTone;
-uniform int uCdSteps, uCdLightSteps;
-const float CD_R = 6371.0, CD_SIG = 9.0;
-// The sun's gain: a thick cloud's lit face nearly matches a white wall in the sun.
-// The three scatter orders sum to 1.75 at the surface.
-const float CD_SUN = 0.6;
-// The shared noise sits high; these stretch it to Window seat's spread.
-float cdR(float x) { return clamp((x - 0.56) / 0.35, 0.0, 1.0); }
-vec4 cdN(vec3 p, float tile) { return texture(uVol, p / tile); }
+uniform vec3 uCdSun, uCdNight, uCdEye;
+uniform vec2 uCdFrom;
+uniform float uCdGain, uCdCut, uCdHigh, uCdTime, uCdBase, uCdTop, uCdSheet, uCdDens, uCdHaze, uCdHazeKm, uCdSmoke, uCdJit;
+const float CD_R = 6371.0;
+float cdStretch(float x) { return clamp((x - 0.56) / 0.35, 0.0, 1.0); }
+vec4 cdRead(vec3 p) { return texture(uVol, p); }
 // A smooth read: plain linear reads show the texels as flat facets.
-vec4 cdS(vec3 uv) {
-  vec3 q = uv * 64.0 + 0.5, i = floor(q), f = fract(q);
-  return texture(uVol, (i + f * f * (3.0 - 2.0 * f) - 0.5) / 64.0);
-}
+vec4 cdSoft(vec3 p) { vec3 q = p * 64.0 + 0.5, i = floor(q), f = q - i; return cdRead((i + f * f * (3.0 - 2.0 * f) - 0.5) / 64.0); }
 // Cover on the map, about 0.2 to 0.8, from two slices turned at odd angles and scales.
 float cdCover(vec2 w) {
-  vec2 a = mat2(0.825, -0.565, 0.565, 0.825) * w / 70.0, b = mat2(-0.32, -0.947, 0.947, -0.32) * w / 27.2;
-  float c = cdS(vec3(a, 0.13)).r * 0.65 + cdS(vec3(b, 0.44)).r * 0.35;
-  return 0.2 + (c - 0.6) * 2.4;
+  vec2 a = vec2(w.x * 0.825 + w.y * 0.565, w.y * 0.825 - w.x * 0.565) / 70.0, b = vec2(w.y * 0.947 - w.x * 0.32, -w.x * 0.947 - w.y * 0.32) / 27.2;
+  return (cdSoft(vec3(a, 0.13)).r * 0.65 + cdSoft(vec3(b, 0.44)).r * 0.35 - 0.6) * 2.4 + 0.2;
 }
-// Round lumps at three sizes; they rise slowly, so the tops boil.
-// The big lumps bulge the sides, so a cell seen from the ground is no flat wall.
+// Round lumps at two sizes; they rise slowly, so the tops boil.
 float cdBillow(vec2 w, float y) {
-  vec4 m = cdN(vec3(w.x * 0.8 - w.y * 0.6, y - uCdTime * 0.008, w.x * 0.6 + w.y * 0.8), 2.6);
+  vec4 m = cdRead(vec3(w.x * 0.8 - w.y * 0.6, y - uCdTime * 0.008, w.x * 0.6 + w.y * 0.8) / 2.6);
   return smoothstep(0.3, 0.7, m.b) * 0.8 + m.g * 0.4 - 0.58;
 }
 float cdBillowFine(vec2 w, float y) {
-  vec4 m = cdN(vec3(w.x * 0.47 + w.y * 0.88, y * 1.1 - uCdTime * 0.014, w.y * 0.47 - w.x * 0.88) + 3.7, 0.8);
+  vec4 m = cdRead((vec3(w.x * 0.47 + w.y * 0.88, y * 1.1 - uCdTime * 0.014, w.y * 0.47 - w.x * 0.88) + 3.7) / 0.8);
   return m.g * 0.6 + m.b * 0.4 - 0.48;
 }
-// The last main sample's shape, for the crease light: depth in the dome, lump size, depth with lumps.
-float gCdSh = 0.0, gCdA = 1.0, gCdFb = 0.0;
-// Density at p (map x, height, map z, in km), 0 to 1.
-// Each cell is a dome with a flat base; billows break its surface.
-float cdDens(vec3 p, bool fine, float soft) {
-  vec2 w = p.xz + vec2(uCdTime * 0.012, uCdTime * 0.004);
+// Wisps tear the edges of near cloud.
+float cdWisp(vec2 w, float y) { return cdRead((vec3(w.x, y * 1.3 - uCdTime * 0.02, w.y) + 1.3) / 0.27).g - 0.5; }
+// Density at p (x, height, z in km), 0 to 1, then the sample's depth in its dome, lump size and lumped depth.
+// fine adds small lumps and wisps, for the eye's march only; near sets the wisps.
+vec4 cdShape(vec3 p, float edge, float near, bool fine) {
+  vec2 w = p.xz + uCdFrom + vec2(uCdTime * 0.012, uCdTime * 0.004);
   float c = smoothstep(uCdCut - 0.1, uCdCut + 0.14, cdCover(w));
-  if (c <= 0.0) return 0.0;
+  if (c <= 0.001) return vec4(0.0, 0.0, 1.0, 0.0);
   // More cover makes bigger, closer cells.
-  float loc = clamp((cdR(cdS(vec3(w.x, 3.1, w.y) / 7.0).r) - (1.0 - c)) / max(c, 0.05), 0.0, 1.0);
-  // A round dome: loc falls in a straight line from the cell's middle.
-  // The depth is measured round the dome, not straight down.
-  // So the billows bulge the sides too, and the walls do not stand as flat curtains.
-  float H = (uCdTop - uCdBase) * (0.27 + 0.6 * c), hz = 1.0 - loc, v = (p.y - uCdBase + 0.1) / max(H, 0.05);
-  // Depth inside, in km: the dome above, the flat base below.
-  float sh = min((1.0 - sqrt(hz * hz + v * v)) * H, (p.y - uCdBase) * 1.5);
-  float A = 0.25 + 0.45 * loc;
-  if (sh < -A * 0.55) return 0.0;
+  float loc = clamp((cdStretch(cdSoft(vec3(w.x, 3.1, w.y) / 7.0).r) - (1.0 - c)) / max(c, 0.05), 0.0, 1.0);
+  // The depth is measured round the dome, so the billows bulge its sides too.
+  float H = (uCdTop - uCdBase) * (c * 0.6 + 0.27), hz = 1.0 - loc, v = (p.y - uCdBase + 0.1) / max(H, 0.05);
+  float sh = min((1.0 - sqrt(hz * hz + v * v)) * H, (p.y - uCdBase) * 1.5), A = loc * 0.45 + 0.25;
+  if (sh <= -A * 0.55) return vec4(0.0, 0.0, 1.0, 0.0);
   float fb = sh + A * cdBillow(w, p.y);
-  if (fine) fb += A * 0.4 * cdBillowFine(w, p.y);
-  gCdSh = sh; gCdA = A; gCdFb = fb;
+  if (fine) fb += A * 0.4 * cdBillowFine(w, p.y) + A * 0.3 * cdWisp(w, p.y) * near;
   // The base stays flat: no billow hangs below it.
-  return smoothstep(0.0, soft, fb) * smoothstep(uCdBase - 0.04, uCdBase + 0.06, p.y);
+  return vec4(smoothstep(0.0, edge, fb) * smoothstep(uCdBase - 0.04, uCdBase + 0.06, p.y), sh, A, fb);
 }
-// Optical depth toward the sun, in growing steps.
-float cdLight(vec3 p) {
+// Optical depth toward the light, in growing steps.
+float cdDepth(vec3 p) {
   float od = 0.0, st = 0.15;
-  for (int j = 0; j < 6; j++) {
-    if (j >= uCdLightSteps) break;
-    p += uCdSun * st;
-    od += cdDens(p, false, 0.2) * st;
-    st *= 1.9;
-  }
-  return od;
+  for (int j = 0; j < 4; j++) { p += uCdSun * st; od += cdShape(p, 0.2, 0.0, false).x * st; st *= 1.9; }
+  return od * uCdDens;
 }
-// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.
-float cdHg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }
-// Where a ray from height e reaches height h on the curved earth, in km.
-float cdReach(float dy, float e, float h) { return CD_R * (-dy + sqrt(dy * dy + 2.0 * (h - e) / CD_R)); }
-// The haze between the eye at height e and a point at height y, t km away: what share it covers.
-float cdAir(float t, float e, float y) {
-  float H = uCdHazeH, dh = (y - e) * 1000.0;
-  float dense = abs(dh) > 1.0 ? H * (exp(-e * 1000.0 / H) - exp(-y * 1000.0 / H)) / dh : exp(-e * 1000.0 / H);
-  return 1.0 - exp(-uCdHaze * t * 1000.0 * dense);
+// Where a ray from the eye reaches height h on the curved Earth, in km.
+float cdReach(float dy, float h) { return (sqrt(dy * dy + (h - uCdEye.y) * 2.0 / CD_R) - dy) * CD_R; }
+// The air's mass from the eye to a point t km off at height y, for a layer of height H.
+float cdMass(float t, float y, float H) {
+  float e = uCdEye.y, dh = y - e;
+  return t * (abs(dh) > 0.001 ? (exp(-e / H) - exp(-y / H)) * H / dh : exp(-e / H));
 }
-float cdHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-// The deck along ray d from eye o (km). rgb is the light it sends; a is what passes through.
-// j is this frame's jitter, 0 to 1.
-vec4 cdMarch(vec3 o, vec3 d, float j) {
-  if (d.y < -0.005) return vec4(0.0, 0.0, 0.0, 1.0);
-  float t0 = cdReach(d.y, o.y, uCdBase), t1 = cdReach(d.y, o.y, uCdTop + 0.4);
-  // Past 160 km the haze has the deck.
-  if (t0 > 160.0) return vec4(0.0, 0.0, 0.0, 1.0);
-  t1 = min(t1, t0 + 60.0);
-  int N = uCdSteps;
-  // Steps start short and grow, so far cloud reaches the horizon.
-  float len = t1 - t0, ds = min(len / float(N), 0.3);
-  float grow = clamp(pow(max(len / (ds * float(N)), 1.0), 1.7 / float(N)), 1.0, 1.3);
-  float t = t0 + ds * fract(cdHash(gl_FragCoord.xy) + j);
+// What the air lets through from there, by channel.
+vec3 cdClear(float t, float y) {
+  float hz = uCdHazeKm, e = uCdEye.y, dh = max(y - e, 0.001);
+  float low = t * (exp(-e / hz) - exp(-y / hz)) * hz / dh * uCdHaze;
+  return exp(-(${v3(FIT.gas)} * cdMass(t, y, 8.0) + cdMass(t, y, 1.2) * 4.44e-3 + low + ${v3(SMOKE.ext)} * cdMass(t, y, ${SMOKE.km.toFixed(2)}) * uCdSmoke / ${SMOKE.km.toFixed(2)}));
+}
+// The sine of the light's height over a point's own horizon.
+float cdMu(vec3 p) { return dot(normalize(vec3(p.x, p.y + CD_R, p.z)), uCdSun); }
+float cdHg(float mu, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5); }
+float cdGrain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// The high sheet's cover at q; o shifts it toward the light. rip draws its ripples.
+float cdSheetAt(vec2 q, float fade, bool rip) {
+  float warp = cdSoft(vec3(q / 61.0, 0.71)).b - 0.4;
+  float big = cdStretch(cdSoft(vec3(q.x / 140.0, q.y / 90.0, 0.27)).r), streak = cdStretch(cdSoft(vec3(q.x / 48.0, q.y / 13.0 + warp * 0.7, 0.83)).r);
+  // Rows of small puffs, as in a mackerel sky; far ones merge.
+  vec4 lump = cdRead(vec3(q.x / 9.0 + warp * 2.0, q.y / 5.0, 0.39)), dots = cdRead(vec3(q.x / 4.1 + warp * 3.0, q.y / 2.3, 0.61));
+  float puffs = smoothstep(0.34, 0.74, lump.b * 0.6 + mix(0.5, dots.b, fade) * 0.5 + lump.g * 0.1);
+  // The puffs break the sheet's edges too.
+  float body = smoothstep(0.98 - uCdHigh * 0.8, 1.3 - uCdHigh * 0.5, big * 0.6 + streak * 0.5 + (puffs - 0.5) * 0.34);
+  return rip ? body * mix(0.55, mix(puffs, streak, 0.15) * 1.45, fade * 0.85 + 0.1) : body * (puffs * 0.6 + 0.3);
+}
+// The cloud along ray d. rgb is its light, a is what passes.
+vec4 cdMarch(vec3 d, int N, bool fine) {
   float mu = dot(d, uCdSun), phase = mix(cdHg(mu, 0.72), cdHg(mu, -0.2), 0.35) + 1.5;
-  vec3 col = vec3(0.0), last = vec3(0.0);
-  float T = 1.0;
-  // Near cloud, the march backs up and takes short steps, so edges come out sharp.
-  // Only long steps count against N; short ones end soon, as T falls.
-  int near = 0, k = 0;
-  for (int i = 0; i < 96; i++) {
-    if (k >= N || t > t1) break;
-    float st = near > 0 ? ds * 0.3 : ds;
-    vec3 p = o + d * t;
-    p.y += t * t / (2.0 * CD_R);
-    // Near edges are crisp; far ones soften with the pixel.
-    float dn = cdDens(p, t < 20.0, 0.18 + 0.012 * t);
-    float dSh = gCdSh, dA = gCdA, dFb = gCdFb;
-    if (dn > 0.002) {
-      if (near == 0) { near = 6; t -= ds * 0.7; continue; }
-      near = 6;
-      float h01 = clamp((p.y - uCdBase) / max(uCdTop - uCdBase, 0.1), 0.0, 1.0);
-      // Beer's law in three scatter orders; each goes deeper at half the light.
-      // The sum fades smoothly from the lit skin into the core, with no hard step.
-      float od = cdLight(p) * CD_SIG;
-      float Tl = exp(-od) + 0.5 * exp(-od * 0.3) + 0.25 * exp(-od * 0.1);
-      // Powder: thin edges facing away from the light look dark.
-      float powder = 1.0 - exp(-CD_SIG * dn * 0.6);
-      vec3 S = uCdSunC * Tl * phase * mix(1.0, powder, 0.4) * CD_SUN;
-      // Lump crowns catch the sky; creases deep in a dome do not. The base sees less sky.
-      float crease = clamp(0.7 - 1.4 * dSh / max(dA, 0.05), 0.15, 1.2);
-      float open = exp(-3.0 * max(dFb, 0.0)) * crease;
-      S += uCdSkyC * (0.5 + 0.5 * h01) * (0.4 + 0.8 * open);
-      // A host with no frame curve sets uCdTone: the white rolls off and the shade lifts.
-      // Window seat's frame curve does the same: 1 - exp(-3.2c).
-      if (uCdTone > 0.0) S = 1.0 - exp(-S * uCdTone);
-      S = mix(S, uCdFogC, cdAir(t, o.y, p.y));
-      float a = 1.0 - exp(-CD_SIG * dn * st);
-      col += T * S * a;
-      T *= 1.0 - a;
-      last = S;
-      if (T < 0.02) break;
-    } else if (near > 0) near--;
-    t += st;
-    if (near == 0) { ds *= grow; k++; }
+  vec3 col = vec3(0.0);
+  float Tr = 1.0;
+  // The sky that fills the shade: overhead, toward the light and away from it.
+  vec3 zen = cdSky(vec3(0.0, 1.0, 0.0)), fl = normalize(vec3(uCdSun.x, 0.0, uCdSun.z) + 1e-5);
+  vec3 glow = cdSky(normalize(vec3(fl.x, 0.1, fl.z))), away = cdSky(normalize(vec3(-fl.x, 0.12, -fl.z)));
+  vec3 topSky = zen * 0.6 + glow * 0.2 + away * 0.2 + uCdNight, lowSky = glow * 0.34 + away * 0.34 + zen * 0.12 + uCdNight;
+  vec3 behind = cdSky(d);
+  float t0 = cdReach(d.y, uCdBase), t1 = min(cdReach(d.y, uCdTop + 0.4), t0 + 60.0);
+  if (d.y > 0.001 && t0 < 150.0) {
+    // Steps start short and grow, so far cloud reaches the horizon.
+    float len = t1 - t0, ds = min(len / float(N), 0.3);
+    float grow = clamp(pow(max(len / (ds * float(N)), 1.0), 1.7 / float(N)), 1.0, 1.3);
+    float t = t0 + ds * fract(cdGrain(gl_FragCoord.xy) + uCdJit), seen = 0.0, dist = 0.0;
+    int near = 0, k = 0;
+    for (int i = 0; i < 88; i++) {
+      if (k >= N || t > t1 || Tr < 0.02) break;
+      // Near cloud the march takes short steps, so edges come out sharp.
+      float st = near > 0 ? ds * 0.3 : ds;
+      vec3 p = uCdEye + d * t;
+      p.y += t * t / (2.0 * CD_R);
+      vec4 s = cdShape(p, t * 0.008 + 0.1, exp(-t * 0.06), fine);
+      if (s.x > 0.002 && near == 0) { near = 6; t -= ds * 0.7; continue; }
+      if (s.x > 0.002) {
+        near = 6;
+        float h01 = clamp((p.y - uCdBase) / max(uCdTop - uCdBase, 0.1), 0.0, 1.0);
+        // Beer's law in three scatter orders; each goes deeper at half the light.
+        float od = cdDepth(p), Tl = exp(-od) + exp(-od * 0.3) * 0.5 + exp(-od * 0.1) * 0.16;
+        // Powder: thin edges that face away from the light look dark.
+        float powder = 1.0 - exp(-s.x * uCdDens * 0.6);
+        vec3 S = sbSun(p.y, cdMu(p)) * uCdGain * Tl * phase * mix(1.0, powder, 0.4) * 0.3;
+        // Lump crowns catch the sky; creases deep in a dome do not.
+        float crease = clamp(0.7 - s.y * 1.4 / max(s.z, 0.05), 0.15, 1.2), open = exp(-max(s.w, 0.0) * 3.0) * crease;
+        S += mix(lowSky, topSky, h01) * (open * 0.8 + 0.3);
+        float a = 1.0 - exp(-s.x * st * uCdDens), w = Tr * a;
+        col += S * w; dist += t * w; seen += w;
+        Tr *= 1.0 - a;
+      } else if (near > 0) near--;
+      t += st;
+      if (near == 0) { ds *= grow; k++; }
+    }
+    // The air in front of the cloud, at its mean distance.
+    float far = dist / max(seen, 1e-4);
+    vec3 air = cdClear(far, uCdEye.y + d.y * far + far * far / (2.0 * CD_R));
+    col = col * air + behind * (1.0 - air) * seen;
   }
-  // The rest of a long path takes a soft density and the last light.
-  if (T >= 0.02 && t < t1) {
-    float tm = 0.5 * (t + t1);
-    vec3 p = o + d * tm;
-    p.y += tm * tm / (2.0 * CD_R);
-    float a = 1.0 - exp(-CD_SIG * 0.35 * cdDens(p, false, 0.6) * (t1 - t));
-    col += T * last * a;
-    T *= 1.0 - a;
+  if (uCdHigh > 0.001 && d.y > 0.004) {
+    float th = cdReach(d.y, uCdSheet);
+    vec3 p = uCdEye + d * th;
+    vec2 w = p.xz + uCdFrom + vec2(uCdTime * 0.03, uCdTime * 0.011);
+    // Streaks lie along the wind; ripples cross them.
+    vec2 q = vec2(w.x * 0.94 + w.y * 0.34, w.y * 0.94 - w.x * 0.34), sl = vec2(uCdSun.x * 0.94 + uCdSun.z * 0.34, uCdSun.z * 0.94 - uCdSun.x * 0.34);
+    float fade = exp(-th * 0.011), od = cdSheetAt(q, fade, true) * 2.1;
+    // The light comes in edge-on at sunset: the near side of each lump shades the far side.
+    float lightIn = exp(-cdSheetAt(q + sl * 1.1, fade, false) * 1.6) * 0.75 + 0.25;
+    float ph = cdHg(mu, 0.75) * 0.28 + cdHg(mu, 0.2) * 0.35 + 0.55;
+    // A sun under the sheet's own horizon lights it from below, full on the side we see.
+    float under = mix(0.6, 0.34, smoothstep(-0.02, 0.07, cdMu(p)));
+    vec3 S = sbSun(uCdSheet, cdMu(p)) * uCdGain * ph * lightIn * under + zen * 0.35 + away * 0.2 + uCdNight * 0.6;
+    float a = (1.0 - exp(-od / max(d.y, 0.16) * 0.55)) * smoothstep(0.004, 0.05, d.y);
+    col += mix(behind, S, cdClear(th, uCdSheet)) * a * Tr;
+    Tr *= 1.0 - a;
   }
-  return vec4(col, T);
+  return vec4(col, Tr);
+}`;
+
+/** The cloud over a host's sky, with deck.overU as its uniforms. */
+export const OVER_GLSL = /* glsl */`
+uniform sampler2D uCdNow, uCdDome;
+vec3 cdOver(vec3 c, vec2 uv) { vec4 k = textureLod(uCdNow, uv, 0.0); return c * k.a + k.rgb; }
+vec3 cdMirror(vec3 c, vec3 d) {
+  vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963));
+  vec4 k = textureLod(uCdDome, uv, 0.0);
+  return c * k.a + k.rgb;
 }`;
 
 /**
@@ -204,144 +217,172 @@ float cdShade(vec3 p, vec3 sun) {
   return mix(uCdShadeBox.w, texture(uCdShade, uv).r, smoothstep(0.0, 0.05, min(e.x, e.y)));
 }`;
 
-// The ball sits on the far plane, so no near plane clips it.
-const VS = /* glsl */`
-varying vec3 vDir;
+const VS = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const FS = (body: string, sky: string) => `precision highp float;\nvarying vec2 vUv;\n${sky}\n${DECK_GLSL}\n${body}`;
+// The view, at part size. The cloud is far, so last frame's place for a ray needs the camera's turn only.
+const VIEW = /* glsl */`
+uniform vec3 uCdRx, uCdRy, uCdRz, uCdPx, uCdPy, uCdPz;
+uniform sampler2D uCdLast;
+uniform float uCdKeep;
+uniform int uCdSteps;
 void main() {
-  vDir = position;
-  gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0);
-  gl_Position.z = gl_Position.w;
+  vec3 d = normalize(uCdRz + uCdRx * (vUv.x * 2.0 - 1.0) + uCdRy * (vUv.y * 2.0 - 1.0));
+  vec4 c = cdMarch(d, uCdSteps, true);
+  float f = dot(d, uCdPz);
+  vec2 p = vec2(dot(d, uCdPx), dot(d, uCdPy)) / max(f, 1e-4), was = p * 0.5 + 0.5;
+  float inside = step(abs(was.x - 0.5), 0.5) * step(abs(was.y - 0.5), 0.5) * step(0.001, f);
+  gl_FragColor = mix(c, textureLod(uCdLast, was, 0.0), uCdKeep * inside);
+}`;
+// The whole sky, small: rows crowd at the horizon.
+const DOME = /* glsl */`
+uniform sampler2D uCdLast;
+uniform float uCdKeep;
+void main() {
+  float az = (vUv.x - 0.5) * 6.2831853, e = vUv.y * vUv.y * 1.5707963;
+  vec3 d = vec3(sin(az) * cos(e), sin(e), -cos(az) * cos(e));
+  gl_FragColor = mix(cdMarch(d, 18, false), textureLod(uCdLast, vUv, 0.0), uCdKeep);
 }`;
 // The shadow map: each texel marches up the sun's ray from the deck's base.
 // The tail lets some light through thick cloud, as it scatters.
-const SHADE_VS = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-const SHADE_FS = /* glsl */`
-precision highp float;
-varying vec2 vUv;
+const SHADE = /* glsl */`
 uniform vec4 uCdShadeBox;
-${DECK_GLSL}
 void main() {
   vec2 q = (uCdShadeBox.xy + vUv * uCdShadeBox.z) / 1000.0;
-  vec3 s = uCdSun;
-  float ds = (uCdTop + 0.4 - uCdBase) / max(s.y, 0.05) / 10.0, od = 0.0;
-  vec3 p = vec3(q.x, uCdBase, q.y) + s * ds * 0.5;
-  for (int i = 0; i < 10; i++) { od += cdDens(p, false, 0.3) * ds; p += s * ds; }
-  float T = max(exp(-CD_SIG * od), 0.3 * exp(-CD_SIG * od * 0.15));
+  float ds = (uCdTop + 0.4 - uCdBase) / max(uCdSun.y, 0.05) / 10.0, od = 0.0;
+  vec3 p = vec3(q.x, uCdBase, q.y) + uCdSun * ds * 0.5;
+  for (int i = 0; i < 10; i++) { od += cdShape(p, 0.3, 0.0, false).x * ds; p += uCdSun * ds; }
+  float T = max(exp(-od * uCdDens), exp(-od * uCdDens * 0.15) * 0.3);
   gl_FragColor = vec4(T, T, T, 1.0);
 }`;
 
-// The march blends with the last frames: a moving jitter, so the steps' noise averages out.
-const FS = /* glsl */`
-precision highp float;
-varying vec3 vDir;
-uniform sampler2D uCdLast;
-uniform vec2 uCdRes;
-uniform float uCdBlend, uCdJit;
-${DECK_GLSL}
-void main() {
-  vec4 now = cdMarch(cameraPosition / 1000.0, normalize(vDir), uCdJit);
-  gl_FragColor = mix(texture(uCdLast, gl_FragCoord.xy / uCdRes), now, uCdBlend);
-}`;
-
-/**
- * Makes a cloud deck. The host sets the light and air in `u`, the cover with cover(),
- * and calls render() once a frame before the scene draws.
- */
-export function makeCloudDeck(three: DeckThree, opts: DeckOptions = {}) {
-  const { base = 1400, top = 3600, steps = 40, lightSteps = 4, scale = 0.5, blend = 0.1 } = opts;
-  const v3 = () => ({ value: new three.Vector3() });
+/** Makes a cloud deck. The host sets the look with set(), the light with light(), and calls view() each frame. */
+export function makeCloudDeck(three: DeckThree, renderer: WebGLRenderer, { sky, steps = 34, scale = 0.5, dome = [512, 144] }: DeckOptions) {
+  const look: DeckValues = { ...CLOUDDECK_FX.defaults };
+  const V = () => ({ value: new three.Vector3() }), n = (value: number) => ({ value });
   const u = {
     uVol: { value: null as Texture | null },
-    /** The direction to the sun, and the sun's light on a white wall that faces it. */
-    uCdSun: v3(), uCdSunC: v3(),
-    /** The sky's light, the haze colour, the haze per metre at sea level, and its scale height in metres. */
-    uCdSkyC: v3(), uCdFogC: v3(), uCdHaze: { value: 1 / 20000 }, uCdHazeH: { value: 600 },
-    /** The tone curve's strength: 0 is off, for a host with its own curve. */
-    uCdTone: { value: 0 },
-    /** The cover map's cut: high is a clear sky, low a full deck. cover() sets it. */
-    uCdCut: { value: 0.8 },
-    /** The clock in seconds; the deck drifts with it. */
-    uCdTime: { value: 0 },
-    uCdBase: { value: base / 1000 }, uCdTop: { value: top / 1000 },
-    uCdSteps: { value: steps }, uCdLightSteps: { value: lightSteps },
-    uCdLast: { value: null as Texture | null }, uCdRes: { value: new three.Vector2(1, 1) },
-    uCdBlend: { value: 1 }, uCdJit: { value: 0 },
+    uCdSun: V(), uCdNight: V(), uCdEye: V(), uCdFrom: { value: new three.Vector2() },
+    uCdGain: n(1), uCdCut: n(0.8), uCdHigh: n(0), uCdTime: n(0), uCdBase: n(look.base), uCdTop: n(look.top), uCdSheet: n(look.sheet), uCdDens: n(look.dens),
+    uCdHaze: n(0), uCdHazeKm: n(0.6), uCdSmoke: n(0), uCdJit: n(0),
   };
-  const mesh: Mesh = new three.Mesh(new three.SphereGeometry(1, 32, 16), new three.ShaderMaterial({
-    vertexShader: VS, fragmentShader: FS, uniforms: u, side: three.BackSide, depthTest: false, depthWrite: false,
-  }));
-  mesh.frustumCulled = false;
-  const scene = new three.Scene();
-  scene.add(mesh);
-  // The shadow map: 256 texels a side, on the square that shadeBox() sets.
-  const shadeT = new three.WebGLRenderTarget(256, 256, { depthBuffer: false });
-  /** The shadow's uniforms, for the host's materials with SHADE_GLSL. */
+  const target = (w: number, h: number, wrap = false) => new three.WebGLRenderTarget(w, h, {
+    type: three.HalfFloatType, format: three.RGBAFormat, depthBuffer: false, minFilter: three.LinearFilter, magFilter: three.LinearFilter, ...(wrap ? { wrapS: three.RepeatWrapping } : {}),
+  });
+  const geo = new three.PlaneGeometry(2, 2), flat = new three.Camera();
+  const quad = (body: string, own: Uniforms) => {
+    const m = new three.Mesh(geo, new three.ShaderMaterial({ vertexShader: VS, fragmentShader: FS(body, sky.glsl), uniforms: { ...sky.u, ...u, ...own }, depthTest: false, depthWrite: false }));
+    m.frustumCulled = false;
+    return m;
+  };
+  const viewU = { uCdRx: V(), uCdRy: V(), uCdRz: V(), uCdPx: V(), uCdPy: V(), uCdPz: V(), uCdLast: { value: null as Texture | null }, uCdKeep: n(0), uCdSteps: n(steps) };
+  const domeU = { uCdLast: { value: null as Texture | null }, uCdKeep: n(0) };
+  /** The uniforms of OVER_GLSL. */
+  const overU = { uCdNow: { value: null as Texture | null }, uCdDome: { value: null as Texture | null } };
+  const shadeT = target(256, 256);
+  /** The uniforms of SHADE_GLSL. */
   const shadeU = {
     uCdShade: { value: shadeT.texture as Texture },
     /** The map's corner x and z, its size, all in metres, and the shadow past its edge. */
     uCdShadeBox: { value: new three.Vector4(0, 0, 1, 1) },
-    uCdShadeBase: { value: base },
+    uCdShadeBase: { value: look.base * 1000 },
   };
-  const shadeQuad: Mesh = new three.Mesh(new three.PlaneGeometry(2, 2), new three.ShaderMaterial({
-    vertexShader: SHADE_VS, fragmentShader: SHADE_FS, uniforms: { ...u, uCdShadeBox: shadeU.uCdShadeBox }, depthTest: false, depthWrite: false,
-  }));
-  const flat = new three.Camera();
-  // The map redraws each fourth frame: the cloud moves a few metres in that time.
-  let shadeOn = false, shadeAge = 0;
-  // Two targets: one holds the last frames, the march writes the other.
-  let a: WebGLRenderTarget | null = null, b: WebGLRenderTarget | null = null, frame = 0, part = scale;
-  const size = new three.Vector2(), seen = new three.Matrix4(), seenP = new three.Matrix4();
-  const make = (w: number, h: number) => new three.WebGLRenderTarget(w, h, { type: three.HalfFloatType, format: three.RGBAFormat, depthBuffer: false });
+  const viewQ = quad(VIEW, viewU), domeQ = quad(DOME, domeU), shadeQ = quad(SHADE, { uCdShadeBox: shadeU.uCdShadeBox });
+  let a: WebGLRenderTarget = target(1, 1), b: WebGLRenderTarget = target(1, 1), da = target(dome[0], dome[1], true), db = target(dome[0], dome[1], true);
+  overU.uCdNow.value = b.texture; overU.uCdDome.value = db.texture;
+
+  let frame = 0, tick = 0, domeFrame = 0, shadeDue = true, first = true, part = scale, most = 0.94;
+  const size = new three.Vector2(), X = new three.Vector3(), Y = new three.Vector3(), Z = new three.Vector3();
+  const NEED = 28, DOMES = 10;
+  const anew = () => { frame = 0; domeFrame = 0; shadeDue = true; };
+  const paint = (q: Three.Mesh, t: WebGLRenderTarget) => { renderer.setRenderTarget(t); renderer.render(q, flat); };
   return {
-    u,
-    // The cut runs from 0.86, clear, to 0.34; the last part closes the gaps overhead.
-    // At 0.6 the low sky looks overcast, but four tenths of the ground still gets sun.
-    /** Sets the cover: 0 is a clear sky, 1 a full deck. */
-    cover(c: number) {
-      const k = Math.min(1, Math.max(0, c));
-      u.uCdCut.value = 0.86 - 0.27 * k - 0.25 * k ** 4;
+    u, overU, shadeU,
+    /** Sets any of CLOUDDECK_FX's keys; the rest keep their values. */
+    set(next: Partial<DeckValues>) {
+      let moved = first;
+      first = false;
+      for (const key of Object.keys(look) as (keyof DeckValues)[]) if (next[key] !== undefined && next[key] !== look[key]) { look[key] = next[key]!; moved = true; }
+      if (!moved) return;
+      const k = Math.min(1, Math.max(0, look.cover)), base = look.base, top = Math.max(look.top, base + 0.3);
+      // The cut runs from 0.86, clear, to 0.34; near zero cover it clears the last cells.
+      u.uCdCut.value = 0.86 - 0.27 * k - 0.25 * k ** 4 + Math.max(0, 0.05 - k) * 6;
+      u.uCdBase.value = base; u.uCdSheet.value = look.sheet; u.uCdDens.value = look.dens;
+      // Scattered cloud stays low; a full deck grows tall.
+      u.uCdTop.value = base + (top - base) * (0.45 + 0.55 * k);
       shadeU.uCdShadeBox.value.w = 1 - 0.85 * k;
-      shadeAge = 0;
+      shadeU.uCdShadeBase.value = base * 1000;
+      u.uCdHigh.value = Math.min(1, Math.max(0, look.high));
+      u.uCdFrom.value.set(look.pattern * 13.7, look.pattern * -9.1);
+      anew();
     },
-    shadeU,
-    /** Sets the shadow map's square: its middle x and z, and its size, in metres. */
-    shadeBox(cx: number, cz: number, size: number) {
-      shadeU.uCdShadeBox.value.set(cx - size / 2, cz - size / 2, size, shadeU.uCdShadeBox.value.w);
-      shadeOn = true;
-      shadeAge = 0;
+    /** The light: its direction, its scale in the frame, a floor for night, and the air's haze per km, its height and the smoke. */
+    light({ dir, gain, night = [0, 0, 0], haze = 0, hazeKm = 0.6, smoke = 0 }: { dir: readonly number[]; gain: number; night?: readonly number[]; haze?: number; hazeKm?: number; smoke?: number }) {
+      u.uCdSun.value.set(dir[0], dir[1], dir[2]);
+      u.uCdGain.value = gain;
+      u.uCdNight.value.set(night[0], night[1], night[2]);
+      u.uCdHaze.value = haze; u.uCdHazeKm.value = hazeKm; u.uCdSmoke.value = smoke;
+      anew();
     },
-    /** Sets the march's size, as a share of the drawing buffer, and its steps. */
-    quality(share: number, n: number) { part = share; u.uCdSteps.value = n; frame = 0; },
-    /** Starts the blend again, as after a cut or a jump in the weather. */
+    /** Sets the clock in seconds; the cloud drifts with it. */
+    move(t: number) {
+      const go = Math.abs(t - u.uCdTime.value);
+      // Fast cloud keeps less of the last frame, so it does not smear.
+      most = Math.max(0.7, 0.94 - 0.24 * go);
+      if (!go) return;
+      u.uCdTime.value = t;
+      domeFrame = Math.min(domeFrame, DOMES - 1);
+      shadeDue = true;
+    },
+    /** The shadow's square on the map: its middle and size, in metres. */
+    shadeBox(x: number, z: number, side: number) { shadeU.uCdShadeBox.value.set(x - side / 2, z - side / 2, side, shadeU.uCdShadeBox.value.w); shadeDue = true; },
+    /** Sets the march's size, as a share of the drawing buffer, and its long steps. */
+    quality(share: number, n: number) { part = share; viewU.uCdSteps.value = n; frame = 0; },
+    /** Starts the blend again, as after a cut. */
     reset() { frame = 0; },
-    /** The deck for this frame: rgb is its light, a what passes through. */
-    texture(): Texture | null { return b ? b.texture : null; },
-    /** Marches the deck for this frame. Call it before the scene draws. */
-    render(renderer: WebGLRenderer, camera: Camera) {
+    /** True when more frames would change nothing. */
+    settled: () => frame >= NEED && domeFrame >= DOMES,
+    /** True when the small map of the whole sky stands still. */
+    domeSettled: () => domeFrame >= DOMES,
+    /** Draws the cloud for this camera. Call it before the scene draws. */
+    view(camera: Camera) {
       if (!u.uVol.value) u.uVol.value = volTex(three, renderer);
-      renderer.getDrawingBufferSize(size);
-      const w = Math.max(1, Math.round(size.x * part)), h = Math.max(1, Math.round(size.y * part));
-      if (!a || !b || a.width !== w || a.height !== h) { a?.dispose(); b?.dispose(); a = make(w, h); b = make(w, h); frame = 0; }
-      // A moved camera starts the blend again.
-      if (!seen.equals(camera.matrixWorld) || !seenP.equals(camera.projectionMatrix)) { seen.copy(camera.matrixWorld); seenP.copy(camera.projectionMatrix); frame = 0; }
-      [a, b] = [b, a];
-      u.uCdLast.value = a.texture;
-      u.uCdRes.value.set(w, h);
-      // The first frames take an even share, so a new view clears fast.
-      // Then each new frame takes a tenth: the grain averages over about twenty frames.
-      u.uCdBlend.value = Math.max(blend, 1 / (frame + 1));
-      // The golden ratio walks the jitter evenly over the step.
-      u.uCdJit.value = (frame * 0.618034) % 1;
-      frame++;
       const keep = renderer.getRenderTarget();
-      renderer.setRenderTarget(b);
-      renderer.render(scene, camera);
-      if (shadeOn && shadeAge++ % 4 === 0) { renderer.setRenderTarget(shadeT); renderer.render(shadeQuad, flat); }
+      renderer.getDrawingBufferSize(size);
+      const pw = Math.max(1, Math.round(size.x * part)), ph = Math.max(1, Math.round(size.y * part));
+      if (a.width !== pw || a.height !== ph) { a.setSize(pw, ph); b.setSize(pw, ph); frame = 0; }
+      const e = camera.projectionMatrix.elements, tx = 1 / e[0], ty = 1 / e[5];
+      viewU.uCdPx.value.copy(X); viewU.uCdPy.value.copy(Y); viewU.uCdPz.value.copy(Z);
+      camera.matrixWorld.extractBasis(X, Y, Z);
+      Z.negate();
+      viewU.uCdRx.value.copy(X).multiplyScalar(tx); viewU.uCdRy.value.copy(Y).multiplyScalar(ty); viewU.uCdRz.value.copy(Z);
+      X.multiplyScalar(1 / tx); Y.multiplyScalar(1 / ty);
+      // A turned camera keeps fewer frames; the last ones move with the turn.
+      if (frame && (!viewU.uCdPx.value.equals(X) || !viewU.uCdPz.value.equals(Z))) frame = Math.min(frame, 16);
+      u.uCdEye.value.set(camera.position.x / 1000, Math.max(camera.position.y, 1) / 1000, camera.position.z / 1000);
+      // The grain turns every frame, or a moving camera would keep one pattern.
+      u.uCdJit.value = (tick++ % 1000 * 0.618034) % 1;
+      if (domeFrame < DOMES) {
+        [da, db] = [db, da];
+        domeU.uCdLast.value = da.texture;
+        domeU.uCdKeep.value = domeFrame ? Math.min(0.85, 1 - 1 / (domeFrame + 1)) : 0;
+        paint(domeQ, db);
+        overU.uCdDome.value = db.texture;
+        domeFrame++;
+      }
+      if (shadeDue) { paint(shadeQ, shadeT); shadeDue = false; }
+      [a, b] = [b, a];
+      viewU.uCdLast.value = a.texture;
+      // The first frames take an even share; then each new one takes a tenth or less.
+      viewU.uCdKeep.value = frame ? Math.min(most, 1 - 1 / (frame + 1)) : 0;
+      paint(viewQ, b);
+      overU.uCdNow.value = b.texture;
+      frame++;
       renderer.setRenderTarget(keep);
     },
     dispose() {
-      a?.dispose(); b?.dispose(); shadeT.dispose();
-      for (const m of [mesh, shadeQuad]) { m.geometry.dispose(); (m.material as Three.Material).dispose(); }
+      for (const t of [a, b, da, db, shadeT]) t.dispose();
+      for (const q of [viewQ, domeQ, shadeQ]) (q.material as Three.Material).dispose();
+      geo.dispose();
     },
   };
 }

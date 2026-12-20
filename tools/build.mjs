@@ -116,6 +116,12 @@ menuEntries.push('shared/three-post-tsl.ts');
 menuEntries.push('shared/sky-tsl.ts', 'shared/water-tsl.ts', 'shared/precipfield-tsl.ts', 'shared/wetglass-tsl.ts');
 // The physical sky for WebGPU: atmosphere.js's twin, and its baked map (stimming-fmf5).
 menuEntries.push('shared/atmosphere-tsl.ts');
+// Its WebGL2 half: the same sky baked with raw GLSL, for three 0.170 toys.
+menuEntries.push('shared/atmosphere-gl.ts');
+// The surfaces' WebGL2 half.
+menuEntries.push('shared/surfaces-gl.ts');
+// The airplane's geometry and flight paths, for the lab and Albedo.
+menuEntries.push('shared/airframe.ts');
 // Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
 menuEntries.push('shared/surfaces.ts');
 // CRT screen: a phosphor tube face for raw WebGL2.
