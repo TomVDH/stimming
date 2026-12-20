@@ -132,7 +132,7 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 95 | The page: markup, styles, the importmap, and the bundle `dist/main.js` |
-| `src/` | 4328 | The TypeScript source, 31 modules in load order: `src/README.md` |
+| `src/` | 4331 | The TypeScript source, 31 modules in load order: `src/README.md` |
 | `tsconfig.json` | 12 | Strict type check for `src/` |
 <!-- /gen:files -->
 
