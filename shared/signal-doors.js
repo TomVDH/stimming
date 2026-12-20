@@ -130,7 +130,7 @@ function corner(layer, bar, refit) {
 // The controls that do not fit move into a list; one menu door opens it.
 // The list stays inside the bar, so every control keeps its place in the bar's queries.
 function fold(layer, bar, s) {
-  const more = document.createElement('button');
+  const more = /** @type {any} */ (document.createElement('button'));
   more.type = 'button';
   more.className = 'sg-btn sg-act v5-door v5-more';
   more.setAttribute('aria-haspopup', 'true');
@@ -159,7 +159,7 @@ function fold(layer, bar, s) {
   more.addEventListener('click', () => { more.sgTray.open(); refresh(layer); });
   // An action in the list runs, then the list shuts. A door there swaps to its tray.
   list.addEventListener('click', e => {
-    const b = e.target.closest?.('.sg-btn');
+    const b = /** @type {any} */ (e.target).closest?.('.sg-btn');
     if (b && !b.sgTray && !b.closest('.sg-seg')) { more.sgTray.open(false); refresh(layer); }
   });
   // Each folded control leaves a mark, so it goes back to its own place.
