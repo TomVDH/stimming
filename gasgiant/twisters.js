@@ -529,7 +529,7 @@ export const CARD_MS = 1.5, CARD_FX = 16, CARD_FY = 21.6;
 // 32 pixels a km; 12 frames a turn, neighbours cross-fade; one set per variety.
 export const CARD_W = 1024, CARD_H = Math.round(CARD_W * CARD_FY / (2 * CARD_FX) / 4) * 4, CARD_NF = 12, CARD_NV = 3;
 // How fast a column swallows the light behind it: the body goes dark, the rim glows.
-const CARD_OD = 8;
+export const CARD_OD = 8;
 const CARD_K = `const float CD_FX = ${CARD_FX.toFixed(1)}, CD_FY = ${CARD_FY.toFixed(1)}, CD_MS = ${CARD_MS.toFixed(2)};
 const float CD_W = ${CARD_W.toFixed(1)}, CD_H = ${CARD_H.toFixed(1)};
 const int CD_NF = ${CARD_NF};`;

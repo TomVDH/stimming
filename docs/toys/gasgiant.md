@@ -98,7 +98,9 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 - The opening view frames the storm and rings together. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
 - At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on.
-- The march links in four zones (tops, top, mid, deep). Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor. Only the start zone links before the first frame; the others link after it, in the background, while the eye is in the deck. The capsule holds at a zone's edge until that zone has linked.
+- WebGPU runs the full dive by default. The four march zones (tops, top, mid, deep) link in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.
+- Firefox, `?gl`, `?legacy`, the original `?bench` and a failed WebGPU start take WebGL2. On GL only the start zone links before the first frame. The others link in the background. The capsule holds at a zone's edge until it links. `?gpu` requires WebGPU. Device loss saves the spot and retries on GL.
+- Both backends bake the twister cards in the background. WebGPU keeps the two channels in RG8 (64.875 MiB with mips); the BC5 packing pass above is GL-only.
 - A reload or a lost GPU context resumes at the same depth and look, within 30 minutes, in the same tab.
 
 ## Sound
@@ -111,6 +113,8 @@ Web Audio on the shared kit, muted by default. Wind through a low-pass that fall
 |---|---|
 | `index.html` | Page skeleton |
 | `src/main.ts` | Bar, capsule and eye, gestures, frame loop, ladder |
+| `src/gpu.ts` | Native WebGPU pipelines, targets, uniform uploads, bakes and frame draws |
+| `src/compile-gpu.mjs`, `gpu/*.json` | Offline translation of the GL passes to WGSL and binding tables |
 | `src/world.ts` | Planet, decks, light table, ring profile, palette, shared GLSL |
 | `src/map.ts` | Pass 1: bands, the storm, its wake. `FUNNEL_FS` bakes the cyclone volume. `FUNNEL` gives the map and march the same inflow. |
 | `src/clouds.ts` | Pass 3: the cloud march, voids and towers (noise kit from Volcano); `marchFS(zone)` cuts it into four zone programs. `SWIRL_FS` bakes the top deck's swirl tile |
@@ -127,5 +131,9 @@ Dev: `?dev` shows the Dev sheet (Tom, 2026-11-23), in groups: Go to (any layer);
 Links: `?bench` times the frame by depth and by part: default settings (stored ones are neither read nor written), 1.5 MP, forced frames, a table to copy (`src/bench.ts`, `src/benchmode.ts`); `?alt=-14` starts at that height; `?out` shows the outside with no cabin; `?qa` exposes the state as `__gg`, times each shader link, and `__gg.bench(n)` times n frames on the GPU. `__gg.tune(id, v)` sets a dev value; `__gg.dbg` shows one light term on the clouds (1 slope, 2 fold, 3 sun, 4 inner, 5 sky and diffuse) or 9, a twister at every curtain.
 
 ## QA
+
+After editing a shader or an included shared chunk, run `npm run build`, then `node gasgiant/src/compile-gpu.mjs` from the repo root. Commit the generated `gpu/*.json` with the sources. The offline tools on PATH are glslangValidator 16.6.0, spirv-opt 2026.3 and naga-cli 27.0.0. Pages and browsers need none of them.
+
+`?qa` exposes `__gg.backend`. Use `await __gg.gpuBench(10)` on WebGPU or `__gg.bench(10)` on GL to time ten draws with a GPU wait after each. `?alt=65&out&qa` skips the window for cloud checks.
 
 Stills: `docs/qa/gasgiant/`.

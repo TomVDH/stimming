@@ -6,6 +6,15 @@ import { GRADE } from '../../shared/grade.js';
 import { OUTPUT } from '../../shared/output.js';
 import { BOKEH } from '../../shared/bokeh.js';
 
+export const HIST_FS = /* glsl */`#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 o;
+uniform sampler2D uCur, uPrev;
+uniform float uK;
+uniform vec2 uJit;
+void main() { o = mix(texture(uPrev, vUv), texture(uCur, vUv - uJit), uK); }`;
+
 export const COMPOSITE_FS = /* glsl */`#version 300 es
 precision highp float;
 in vec2 vUv;

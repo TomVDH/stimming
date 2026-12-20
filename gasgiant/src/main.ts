@@ -1,5 +1,5 @@
 // Gas giant dive: the plunge. Hold to fall from over the cloud tops into the dark.
-// Raw WebGL2 in five passes, one output each: map, march, composite, bloom, final.
+// Both renderers use the same simulation and frame inputs.
 import './benchmode.js';
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
@@ -8,11 +8,12 @@ import { TRI_VS, program, linked, target, bind, tri, free, onContextLoss } from 
 import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
+import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
 import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, LAYERS, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_ENC_FS, CARD_MS, bakeCards } from '../twisters.js';
-import { COMPOSITE_FS, FINAL_FS, BOKEH_FS } from './post.js';
+import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
 import { wetGlassMotion } from '../../shared/wetglass.js';
 import { CABIN_FS } from './cabin.js';
 import { makeBolts, stepBolts, flashUniform, busyBolts } from './bolts.js';
@@ -21,7 +22,7 @@ import type { SettingRow } from '../../shared/stim.js';
 import type { Vec2, Vec3 } from './world.js';
 import type { Zone } from './clouds.js';
 
-type Prog = ReturnType<typeof program> & { u: Record<string, WebGLUniformLocation>; _steps?: number };
+type Prog = ReturnType<typeof program> & { u: Record<string, WebGLUniformLocation> };
 type ProgSet = Record<string, Prog>;
 type Target = ReturnType<typeof target>;
 interface Targets { map: Target; march: Target; marchS: Target; scene: Target; cabin: Target; bok: Target; hist: Target[] }
@@ -33,6 +34,7 @@ interface BakeState {
 }
 interface Resume { alt: number; yaw: number; pitch: number; lean: number; at: number }
 interface GG {
+  backend?: string; gpuBench?: (n: number) => Promise<number>;
   S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
   link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number };
   dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
@@ -131,7 +133,7 @@ const tune = (id: string, v: string | number) => {
   TUNE[id] = v;
   if (id === 'twMode' && (v === 'cards' || v === 'mixed' || v === 'funnelsMix')) makeCards();
   if (id === 'sunAz' || id === 'sunEl') sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
-  if (RESIZE.has(id) && P) resize(true);
+  if (RESIZE.has(id) && ready) resize(true);
   BK.gen++;
   touch();
 };
@@ -216,11 +218,13 @@ const kit = audioKit({ sleepMs: 1500, keys: new Set([' ']) });
 const snd = diveSound(kit);
 
 /* ---------- GL ---------- */
-const canvas = document.createElement('canvas');
+let canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
 const watch = loadWatch(ID, canvas);
-const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext;
+let gl: WebGL2RenderingContext;
+let gpu: Awaited<ReturnType<typeof startGPU>> = null;
+let ready = false, gpuCards = false;
 let P: ProgSet = null as unknown as ProgSet, vao: WebGLVertexArrayObject | null = null, T = {} as Targets, bloom: ReturnType<typeof bloomChain> = null as unknown as ReturnType<typeof bloomChain>, lut: WebGLTexture | null = null, swirl: Target | null = null, wall: WebGLTexture | null = null;
 let vol: WebGLTexture | null = null, funnel: WebGLTexture | null = null;
 // The flipbook cards: baked the first time Dev picks them.
@@ -228,14 +232,6 @@ let cards: Awaited<ReturnType<typeof bakeCards>> | null = null, cardsJob: Promis
 // The march settles over frames: each frame blends into the last one.
 // Thin and far things then read whole instead of boiling into grain.
 // The history is full size; the march shifts its rays a sub-pixel each frame, so detail builds up.
-const HIST_FS = /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
-out vec4 o;
-uniform sampler2D uCur, uPrev;
-uniform float uK;
-uniform vec2 uJit;
-void main() { o = mix(texture(uPrev, vUv), texture(uCur, vUv - uJit), uK); }`;
 // Eight sub-pixel shifts in the march's own pixels, Halton 2 and 3.
 const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 const JIT: Vec2[] = Array.from({ length: 8 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
@@ -258,8 +254,8 @@ function cubeTex(n: number, fmt: number) {
   return t;
 }
 // Runs a few strips of the bake with the march program M, its uniforms already set for this frame.
-function bakeStrips(M: Prog) {
-  const u = M.u, j = BK.job as BakeJob, N = BK.N, strips = Math.ceil(N / BK_STRIP);
+function bakeStrips(M: Prog, f: Frame) {
+  const N = BK.N;
   gl.bindFramebuffer(gl.FRAMEBUFFER, BK.fb);
   gl.viewport(0, 0, N, N);
   gl.enable(gl.SCISSOR_TEST);
@@ -269,35 +265,25 @@ function bakeStrips(M: Prog) {
   // The bake must not read itself.
   for (const unit of [6, 7, 9, 10]) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_CUBE_MAP, BK.dummy); }
   gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
-  gl.uniform1f(u.uMode, 2);
-  gl.uniform1f(u.uNear, BK.near);
-  // The twisters stay live; the bake holds none.
-  gl.uniform1f(u.uTwLo, 0);
-  gl.uniform1f(u.uTwHi, 0);
-  gl.uniform4fv(u.uFlash, new Float32Array(16));
-  gl.uniform1f(u.uSteps, Math.min(400, Math.round(Number(u._steps || 200) * 1.5)));
-  for (let d = 0; d < (j.roll ? BK_ROLL_DRAWS : BK_DRAWS) && j.f < 6; d++) {
-    const [ma, sa, ta] = FACES[j.f];
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + j.f, BK.bTex, 0);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_CUBE_MAP_POSITIVE_X + j.f, BK.bTexD, 0);
-    gl.scissor(0, j.k * BK_STRIP, N, BK_STRIP);
-    if (j.p === 0) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
-    gl.uniform3fv(u.uFwd, ma); gl.uniform3fv(u.uRight, sa); gl.uniform3fv(u.uUp, ta);
-    const js = JIT[(j.p * 3 + 1) % 8];
-    gl.uniform2f(u.uJit, js[0] / N, js[1] / N);
-    gl.uniform1f(u.uSeed, j.p * 23 + j.k * 7 + j.f * 3);
+  for (const strip of f.strips) {
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + strip.face, BK.bTex, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_CUBE_MAP_POSITIVE_X + strip.face, BK.bTexD, 0);
+    if (strip.clear) {
+      gl.scissor(0, 0, N, N);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    gl.scissor(0, strip.y, N, strip.height);
+    valuesGL(M, strip.values);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (++j.p >= BK_PASS) { j.p = 0; if (++j.k >= strips) { j.k = 0; j.f++; } }
   }
   gl.disable(gl.BLEND);
   gl.disable(gl.SCISSOR_TEST);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  if (j.f >= 6) {
+  if (f.swap) {
     // The new bake goes to the front; a rolling one cross-fades from the old.
     [BK.tex, BK.bTex] = [BK.bTex, BK.tex];
     [BK.texD, BK.bTexD] = [BK.bTexD, BK.texD];
-    BK.fade = j.roll ? 0 : 1;
-    BK.job = null; BK.ok = true; BK.done = BK.gen;
   }
 }
 // The last frame's view, for how much new march to take.
@@ -334,10 +320,49 @@ async function linkRest() {
 }
 
 async function setup() {
+  const start = performance.now();
+  watch.step('link');
+  // Keep the GL canvas unclaimed until the WebGPU start succeeds.
+  const candidate = canvas.cloneNode(false) as HTMLCanvasElement;
+  gpu = await startGPU(candidate, BENCH || QS.has('legacy'));
+  if (gpu) {
+    canvas.replaceWith(candidate);
+    canvas = candidate;
+  }
+  const backend = canvas.dataset.backend = gpu ? 'webgpu' : 'webgl2';
+  if (QA) Object.assign(globalThis.__gg, { backend, tune, BK, link });
+  if (gpu) {
+    const { device } = gpu;
+    link.all = Math.round(performance.now() - start);
+    device.addEventListener('uncapturederror', e => console.error(e.error.message));
+    void device.lost.then(() => {
+      ready = false;
+      halt();
+      saveSpot();
+      const url = new URL(location.href);
+      url.searchParams.delete('gpu');
+      url.searchParams.set('gl', '');
+      location.replace(url);
+    });
+    if (QA) globalThis.__gg.gpuBench = async n => {
+      benchHold = true;
+      halt();
+      try {
+        await device.queue.onSubmittedWorkDone();
+        const t = performance.now();
+        for (let i = 0; i < n; i++) {
+          render(1 / 60);
+          await device.queue.onSubmittedWorkDone();
+        }
+        return (performance.now() - t) / n;
+      } finally { benchHold = false; wake(); }
+    };
+    return;
+  }
+  gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext;
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
   gl.getExtension('OES_texture_float_linear');
   vao = gl.createVertexArray();
-  watch.step('link');
   const t0 = performance.now();
   // Only the march zone the eye starts in links before the first frame.
   const zone = zoneFor(S.alt);
@@ -355,7 +380,7 @@ async function setup() {
   // ?qa: the GL context, the swirl tile and the bake state, for checks.
   if (QA) Object.assign(globalThis.__gg, { gl, tune, swirlTex: () => swirl, BK });
   MZ[zone] = P.march;
-  if (QA) globalThis.__gg.link = link;
+  if (QA) globalThis.__gg.bench = bench;
   watch.step('bake');
   vol = bakeVolume(P.bake, 64, 64, 64);
   funnel = bakeVolume(P.funnel, 384, 160, 24, vol);
@@ -372,7 +397,16 @@ async function setup() {
 // Bakes the flipbook cards in the background, one frame each animation frame.
 // It starts when the eye first nears the upper void, so a stay over the tops costs nothing.
 function makeCards() {
-  if (cards || cardsJob || !P) return;
+  if (cards || gpuCards || cardsJob || !ready) return;
+  if (gpu) {
+    cardsJob = gpu.cards().then(stats => {
+      if (QA) globalThis.__gg.cards = stats;
+      gpuCards = true;
+      BK.gen++;
+      touch();
+    });
+    return;
+  }
   cardsJob = (async () => {
     const pr = await linked(gl, { bake: program(gl, TRI_VS, CARD_BAKE_FS), enc: program(gl, TRI_VS, CARD_ENC_FS) });
     gl.bindVertexArray(vao);
@@ -448,7 +482,7 @@ function bakeWall() {
 }
 
 function resize(force = false) {
-  if (!P) return;
+  if (!ready) return;
   const r = stage.getBoundingClientRect();
   const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
   if (!force && w === cssW && h === cssH) return;
@@ -459,15 +493,20 @@ function resize(force = false) {
   W = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));
   canvas.width = W; canvas.height = H;
   const m = marchCut();
+  const mw = Math.max(1, Math.round(W * m.scale)), mh = Math.max(1, Math.round(H * m.scale));
+  lastView.fresh = true;
+  if (gpu) {
+    gpu.resize(W, H, mw, mh, m.scale, D.level > 0 ? 5 : 3);
+    wake();
+    return;
+  }
   if (T.marchS && T.marchS !== T.march) free(gl, T.marchS);
   free(gl, T.march); free(gl, T.scene); free(gl, T.cabin); free(gl, T.bok);
   for (const h of T.hist || []) free(gl, h);
-  const mw = Math.max(1, Math.round(W * m.scale)), mh = Math.max(1, Math.round(H * m.scale));
   T.march = target(gl, mw, mh);
   // A dive marches at 0.7 of that size; the history sharpens it once the capsule stops.
   T.marchS = m.scale === 0.5 ? target(gl, Math.max(1, Math.round(mw * 0.7)), Math.max(1, Math.round(mh * 0.7))) : T.march;
   T.hist = [target(gl, W, H), target(gl, W, H)];
-  lastView.fresh = true;
   T.scene = target(gl, W, H);
   T.cabin = target(gl, W, H);
   // The view through fog on the pane: the scene in discs, at half size.
@@ -537,7 +576,7 @@ function step(dt: number) {
   }
   const next = clamp(S.alt - S.v * dt, ALT_DEEP, ALT_TOP);
   // A zone whose program has not linked yet holds the capsule at its edge.
-  if (MZ[zoneFor(next)] || !P) S.alt = next;
+  if (gpu || MZ[zoneFor(next)] || !ready) S.alt = next;
   else S.v = 0;
   if (S.alt <= ALT_DEEP && S.v > 0) S.v = 0;
   if (performance.now() - slideAt > 300) ui.slider?.set(depthOf(S.alt));
@@ -610,39 +649,192 @@ const deckAt = (h: number) => Math.min(1, LAYERS.reduce((a, l) => a + (DECK_K[l.
 
 /* ---------- render ---------- */
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
-if (QA) globalThis.__gg.bench = (n: number) => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
-// Sets the sun on a program that reads it.
-const sunTo = (pr: Prog) => { if (pr.u.uSun) gl.uniform3fv(pr.u.uSun, sunV); };
+const bench = (n: number) => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
 let frameNo = 0, mapAge = 1e9;
 function render(dt: number) {
   const b = basis();
   const cam = [0, S.alt, 0];
+  const zone = zoneFor(S.alt);
+  const moving = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null;
+  mapAge += dt;
+  const updateMap = mapAge > 1 / 30 || frameNo === 0;
+  if (updateMap) mapAge = 0;
+  const m = marchCut();
+  const march: Values = { uSun: sunV };
+  const available = !!cards || gpuCards;
+  march.uTune = [TUNE.ms, TUNE.amb, TUNE.bounce, TUNE.haze];
+  march.uRays = TUNE.rays;
+  march.uDbg = globalThis.__gg?.dbg || 0;
+  if (zone === 'top' || zone === 'mid') {
+    if (!available && (TUNE.twMode === 'cards' || TUNE.twMode === 'mixed' || TUNE.twMode === 'funnelsMix') && S.alt < 12) makeCards();
+    twisterUniforms(S.tC, twA, twB, twC);
+    // Cards, marched twisters and ceiling funnels have the cards' girth: the wall cloud and dust widen to match.
+    const wide = TUNE.twMode === 'funnels' || TUNE.twMode === 'funnelsMix' || (available && TUNE.twMode !== 'live');
+    if (wide) for (let i = 0; i < TW_MAX; i++) { twC[i * 4 + 2] *= CARD_MS; twC[i * 4 + 3] *= CARD_MS; }
+    // ?qa: __gg.noTw = true hides them, to time the march without them.
+    if (globalThis.__gg?.noTw) { twB.fill(0); twC.fill(0); }
+    // ?qa: __gg.twOnly = i shows only twister i.
+    const only = globalThis.__gg?.twOnly;
+    if (only != null) for (let i = 0; i < TW_MAX; i++) if (i !== only) { twB[i * 4 + 1] = 0; twC.fill(0, i * 4, i * 4 + 4); }
+    march.uTwA = twA;
+    march.uTwB = twB;
+    march.uTwC = twC;
+    march.uTwLo = 0;
+    // Ceiling funnels live in the cloud density, so no twister layer draws.
+    march.uTwHi = TUNE.twMode === 'funnels' || (TUNE.twMode === 'funnelsMix' && !available) ? 0 : TW_MAX;
+    // The live march draws until the cards are baked.
+    // Funnels near and cards far shows all funnels until the cards are baked.
+    march.uTwCard = TUNE.twMode === 'funnels' ? 3 : TUNE.twMode === 'funnelsMix' ? (available ? 4 : 3) : !available ? 0 : TUNE.twMode === 'cards' ? 1 : TUNE.twMode === 'mixed' ? 2 : 0;
+    march.uTwMix = TUNE.twMix;
+    march.uCardK = TUNE.cardK;
+    march.uRimK = TUNE.rimK;
+  }
+  const scale = moving && m.scale === 0.5 ? 0.7 : 1;
+  const dim = (n: number) => Math.max(1, Math.round(Math.round(n * m.scale) * scale));
+  const TM = { w: dim(W), h: dim(H) };
+  march.uCam = cam;
+  march.uFwd = b.fwd; march.uRight = b.right; march.uUp = b.up;
+  march.uPixA = 2 * Math.hypot(...b.up) / Math.hypot(...b.fwd) / TM.h;
+  march.uT = S.tC;
+  march.uTMap = S.tMap;
+  const steps = march.uSteps = Math.min(400, Math.round(m.steps * (1 + 0.3 * voidAt(S.alt))));
+  march.uFine = m.fine;
+  // In a void the eye sees to the horizon, 1,600 km; in a deck, 220 km.
+  const vk = voidAt(S.alt);
+  // Over the tops the window opens as wide as in a void.
+  march.uWin = 220 + 1380 * Math.max(vk, smooth(14, 30, S.alt));
+  march.uSeed = frameNo % 64;
+  // The sub-pixel shift; none when the march runs at full size.
+  const js = TM.w < W ? JIT[frameNo % 8] : [0, 0];
+  const jit = [js[0] / TM.w, js[1] / TM.h];
+  march.uJit = jit;
+  flashUniform(B, flash);
+  // Deep down the eye opens wider; the flashes dim to match, as they show at the water deck.
+  const fk = Math.min(1, 2.2 / gainAt(S.lum)) * TUNE.flash;
+  for (let i = 3; i < 16; i += 4) flash[i] *= fk;
+  march.uFlash = flash;
+  // The bake: start one when the eye hangs still and the old one no longer fits; stop it when the eye moves.
+  // The rolling cube would freeze rotating arms in separate strips.
+  const settled = S.alt < 42 && !S.diving && Math.abs(S.v) < 0.05 && S.slideTo == null;
+  // A move stops any job; a rolling one leaves the front bake in use.
+  if (BK.job && (!settled || TUNE.bake <= 0)) { if (!BK.job.roll) BK.ok = false; BK.job = null; }
+  BK.fade = Math.min(1, BK.fade + dt / BK_FADE_S);
+  if (TUNE.bake > 0 && settled && !BK.job) {
+    if (!BK.ok || Math.abs(S.alt - BK.alt) > 0.1 || BK.done !== BK.gen || BK.near !== TUNE.bake) {
+      BK.job = { f: 0, k: 0, p: 0, roll: false }; BK.ok = false; BK.fade = 1; BK.alt = S.alt; BK.near = TUNE.bake;
+    // ?qa: __gg.noRoll = true holds the rolling rebake, to time it.
+    } else if (BK.fade >= 1 && !globalThis.__gg?.noRoll) BK.job = { f: 0, k: 0, p: 0, roll: true };
+  }
+  const baked = settled && TUNE.bake > 0 && BK.ok && (!BK.job || BK.job.roll) && Math.abs(S.alt - BK.alt) < 0.4;
+  const fading = baked && BK.fade < 1;
+  march.uMode = baked ? 1 : 0;
+  march.uNear = BK.near;
+  march.uFarMix = fading ? BK.fade * BK.fade * (3 - 2 * BK.fade) : 1;
+  // Pass 3b: blend into the last frame. A turn, a fast fall or a flash takes more of the new frame.
+  const fwl = Math.hypot(...b.fwd), fw = b.fwd.map(x => x / fwl);
+  const dA = Math.acos(Math.min(1, fw[0] * lastView.fwd[0] + fw[1] * lastView.fwd[1] + fw[2] * lastView.fwd[2]));
+  const flashing = Math.max(flash[3], flash[7], flash[11], flash[15]) > 0.02;
+  // Shorten the history where the turning cloud tops would smear.
+  const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
+  const hk = lastView.fresh ? 1 : Math.min(1, Math.max(fresh + dA * 40 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
+  lastView.fwd = fw as Vec3; lastView.alt = S.alt; lastView.fresh = false;
+  const cabin: Values = { uSun: sunV };
+  // Against the window: the near fog's place, its density, and the brightest flash in capsule metres.
+  cabin.uWispP = [0, -S.wispY, 0];
+  const inDeck = deckAt(S.alt);
+  cabin.uNear = fx('fxNear', Math.min(1, (S.alt < 24 ? 0.25 + 0.75 * inDeck : 0.25 * smooth(40, 24, S.alt)) * (S.alt > -505 ? 1 : 0) * (frozen ? 0.6 : 1))) * TUNE.near;
+  const fd = [flash[0], flash[1] - S.alt, flash[2]], fl = Math.hypot(...fd) || 1;
+  const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
+  cabin.uFlashP = [fc('X'), fc('Y'), fc('Z')];
+  // On the window: runs, beads and fog; rime in the white deck; mist on the glass deep down.
+  cabin.uM = wgm.m;
+  cabin.uFlow = wgm.flow;
+  cabin.uAir = wgm.speed;
+  // No base fog: clear glass stays sharp.
+  cabin.uFog = fx('fxFog', 0.25 * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;
+  cabin.uIce = fx('fxIce', smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
+  // Stress bows and cracks the pane; the crush shatters it, with no white burst under reduced motion.
+  cabin.uStress = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 1 : stressAt(S.alt);
+  const cr = Math.max(S.crush, S.crushDev);
+  cabin.uCrush = cr < 0 ? 0 : frozen ? 0.3 + 0.7 * cr : cr;
+  cabin.uEye = b.eye;
+  cabin.uLook = b.lookM;
+  cabin.uTan = b.tan;
+  cabin.uBloomK = 0.55;
+  // With no frame the clouds fill the screen; bloom and shake stay.
+  cabin.uFrame = cabinOff() ? 0 : 1;
+  cabin.uTime = S.tGlass;
+  cabin.uWipe = fx('fxWipe', S.wipe);
+  // Entry heat melts the frost; it forms again only near the top.
+  cabin.uFrost = fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt));
+  // Rain and drops below the white deck, heaviest in the decks, gone under the last deck.
+  cabin.uWet = fx('fxWet', Math.min(1, smooth(2, -6, S.alt) * (1 - smooth(-480, -520, S.alt)) * (0.35 + 0.65 * deckAt(S.alt)))) * TUNE.wet;
+  cabin.uRush = clamp(S.v / 5, 0, 1);
+  cabin.uHeat = frozen ? 0 : fx('fxHeat', smooth(-80, -130, S.alt));
+  cabin.uAsp = W / H;
+  // Entry: the plasma glows while the capsule falls fast, high up.
+  const entry = fx('fxEntry', Math.max(S.entryDev, smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1)));
+  cabin.uEntry = entry;
+  cabin.uDeck = deckAt(S.alt) * (frozen ? 0.5 : 1);
+  cabin.uFlash = Math.min(2.5, (flash[3] + flash[7] * 0.5) / (S.alt > 0 ? 400 : 1.2));
+  const a = S.shake * 0.0035, ph = performance.now() / 1000;
+  cabin.uShake = [a * (Math.sin(ph * 37) + 0.5 * Math.sin(ph * 61)), a * (Math.sin(ph * 41 + 1) + 0.5 * Math.sin(ph * 73))];
+  const strips: Strip[] = [];
+  const j = BK.job;
+  if (j) {
+    const n = BK.N;
+    for (let i = 0; i < (j.roll ? BK_ROLL_DRAWS : BK_DRAWS) && j.f < 6; i++) {
+      const [uFwd, uRight, uUp] = FACES[j.f];
+      const shift = JIT[(j.p * 3 + 1) % JIT.length];
+      const y = j.k * BK_STRIP;
+      strips.push({ face: j.f, y, height: Math.min(n - y, BK_STRIP), clear: !j.k && !j.p, weight: 1 / BK_PASS,
+        values: { uFwd, uRight, uUp, uMode: 2, uTwHi: 0, uFlash: new Float32Array(16),
+          uSteps: Math.min(400, Math.round(steps * 1.5)), uJit: shift.map(x => x / n), uSeed: j.p * 23 + j.k * 7 + j.f * 3 } });
+      if (++j.p >= BK_PASS) { j.p = 0; if (++j.k >= Math.ceil(n / BK_STRIP)) { j.k = 0; j.f++; } }
+    }
+  }
+  const swap = !!j && j.f === 6;
+  const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, baked, strips, swap,
+    history: { uK: hk, uJit: jit }, cabin, final: { uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
+  if (gpu) gpu.render(f, BK.N);
+  else renderGL(f);
+  if (swap && j) {
+    BK.fade = j.roll ? 0 : 1;
+    BK.job = null; BK.ok = true; BK.done = BK.gen;
+  }
+  frameNo++;
+}
+
+function valuesGL(p: Prog, values: Values) {
+  gl.useProgram(p.p);
+  for (const [key, value] of Object.entries(values)) {
+    const loc = p.u[key];
+    if (!loc) continue;
+    if (typeof value === 'number') gl.uniform1f(loc, value);
+    else if (key === 'uLook') gl.uniformMatrix3fv(loc, false, value);
+    else if (value.length === 2) gl.uniform2fv(loc, value);
+    else if (value.length === 3) gl.uniform3fv(loc, value);
+    else gl.uniform4fv(loc, value);
+  }
+}
+
+function renderGL(f: Frame) {
+  const { baked } = f, fading = baked && BK.fade < 1;
+  const TM = f.moving ? T.marchS : T.march;
   gl.bindVertexArray(vao);
   gl.disable(gl.BLEND);
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, funnel);
-  // Pass 1: the map, at 30 fps or less.
-  mapAge += dt;
-  if (mapAge > 1 / 30 || frameNo === 0) {
-    mapAge = 0;
-    gl.useProgram(P.map.p);
-    sunTo(P.map);
+  if (f.updateMap) {
+    valuesGL(P.map, { uT: S.tMap, uSun: sunV });
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, vol);
     gl.uniform1i(P.map.u.uVol, 0);
     gl.uniform1i(P.map.u.uFunnel, 3);
-    gl.uniform1f(P.map.u.uT, S.tMap);
     tri(gl, T.map, vao);
   }
-  // Pass 3: the march.
-  const m = marchCut();
-  // The march for the eye's zone; until it links, the start zone's.
-  const M = MZ[zoneFor(S.alt)] || P.march;
-  gl.useProgram(M.p);
-  sunTo(M);
-  gl.uniform4f(M.u.uTune, TUNE.ms, TUNE.amb, TUNE.bounce, TUNE.haze);
-  gl.uniform1f(M.u.uRays, TUNE.rays);
-  gl.uniform1f(M.u.uDbg, globalThis.__gg?.dbg || 0);
+  const M = MZ[f.zone] || P.march;
+  valuesGL(M, f.march);
   const u = M.u;
   bind(gl, M, 'uMap', 0, T.map);
   bind(gl, M, 'uLut', 1, { tex: lut });
@@ -655,75 +847,16 @@ function render(dt: number) {
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, wall);
     gl.uniform1i(u.uWall, 5);
-    if (!cards && (TUNE.twMode === 'cards' || TUNE.twMode === 'mixed' || TUNE.twMode === 'funnelsMix') && S.alt < 12) makeCards();
-    twisterUniforms(S.tC, twA, twB, twC);
-    // Cards, marched twisters and ceiling funnels have the cards' girth: the wall cloud and dust widen to match.
-    const wide = TUNE.twMode === 'funnels' || TUNE.twMode === 'funnelsMix' || (cards && TUNE.twMode !== 'live');
-    if (wide) for (let i = 0; i < TW_MAX; i++) { twC[i * 4 + 2] *= CARD_MS; twC[i * 4 + 3] *= CARD_MS; }
-    // ?qa: __gg.noTw = true hides them, to time the march without them.
-    if (globalThis.__gg?.noTw) { twB.fill(0); twC.fill(0); }
-    // ?qa: __gg.twOnly = i shows only twister i.
-    const only = globalThis.__gg?.twOnly;
-    if (only != null) for (let i = 0; i < TW_MAX; i++) if (i !== only) { twB[i * 4 + 1] = 0; twC.fill(0, i * 4, i * 4 + 4); }
-    gl.uniform4fv(u.uTwA, twA);
-    gl.uniform4fv(u.uTwB, twB);
-    gl.uniform4fv(u.uTwC, twC);
-    gl.uniform1f(u.uTwLo, 0);
-    // Ceiling funnels live in the cloud density, so no twister layer draws.
-    gl.uniform1f(u.uTwHi, TUNE.twMode === 'funnels' || (TUNE.twMode === 'funnelsMix' && !cards) ? 0 : TW_MAX);
-    // The live march draws until the cards are baked.
-    // Funnels near and cards far shows all funnels until the cards are baked.
-    gl.uniform1f(u.uTwCard, TUNE.twMode === 'funnels' ? 3 : TUNE.twMode === 'funnelsMix' ? (cards ? 4 : 3) : !cards ? 0 : TUNE.twMode === 'cards' ? 1 : TUNE.twMode === 'mixed' ? 2 : 0);
-    gl.uniform1f(u.uTwMix, TUNE.twMix);
-    gl.uniform1f(u.uCardK, TUNE.cardK);
-    gl.uniform1f(u.uRimK, TUNE.rimK);
     gl.activeTexture(gl.TEXTURE8);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, cards ? cards.tex : wall);
     gl.uniform1i(u.uBook, 8);
   }
-  gl.uniform3fv(u.uCam, cam);
-  gl.uniform3fv(u.uFwd, b.fwd); gl.uniform3fv(u.uRight, b.right); gl.uniform3fv(u.uUp, b.up);
-  const TM = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null ? T.marchS : T.march;
-  gl.uniform1f(u.uPixA, 2 * Math.hypot(...b.up) / Math.hypot(...b.fwd) / TM.h);
-  gl.uniform1f(u.uT, S.tC);
-  gl.uniform1f(u.uTMap, S.tMap);
-  gl.uniform1f(u.uSteps, Math.min(400, Math.round(m.steps * (1 + 0.3 * voidAt(S.alt)))));
-  gl.uniform1f(u.uFine, m.fine);
-  // In a void the eye sees to the horizon, 1,600 km; in a deck, 220 km.
-  const vk = voidAt(S.alt);
-  // Over the tops the window opens as wide as in a void.
-  gl.uniform1f(u.uWin, 220 + 1380 * Math.max(vk, smooth(14, 30, S.alt)));
-  gl.uniform1f(u.uSeed, frameNo % 64);
-  // The sub-pixel shift; none when the march runs at full size.
-  const js = TM.w < W ? JIT[frameNo % 8] : [0, 0];
-  const jit = [js[0] / TM.w, js[1] / TM.h];
-  gl.uniform2fv(u.uJit, jit);
-  flashUniform(B, flash);
-  // Deep down the eye opens wider; the flashes dim to match, as they show at the water deck.
-  const fk = Math.min(1, 2.2 / gainAt(S.lum)) * TUNE.flash;
-  for (let i = 3; i < 16; i += 4) flash[i] *= fk;
-  gl.uniform4fv(u.uFlash, flash);
-  // The bake: start one when the eye hangs still and the old one no longer fits; stop it when the eye moves.
-  // The rolling cube would freeze rotating arms in separate strips.
-  const settled = S.alt < 42 && !S.diving && Math.abs(S.v) < 0.05 && S.slideTo == null;
   if (!BK.dummy) BK.dummy = cubeTex(1, gl.RGBA16F);
-  if (settled && TUNE.bake > 0 && !BK.tex) {
+  if (BK.job && !BK.tex) {
     BK.tex = cubeTex(BK.N, gl.RGBA16F); BK.texD = cubeTex(BK.N, gl.R16F);
     BK.bTex = cubeTex(BK.N, gl.RGBA16F); BK.bTexD = cubeTex(BK.N, gl.R16F);
     BK.fb = gl.createFramebuffer();
   }
-  // A move stops any job; a rolling one leaves the front bake in use.
-  if (BK.job && (!settled || TUNE.bake <= 0)) { if (!BK.job.roll) BK.ok = false; BK.job = null; }
-  BK.fade = Math.min(1, BK.fade + dt / BK_FADE_S);
-  if (TUNE.bake > 0 && settled && !BK.job) {
-    if (!BK.ok || Math.abs(S.alt - BK.alt) > 0.1 || BK.done !== BK.gen || BK.near !== TUNE.bake) {
-      BK.job = { f: 0, k: 0, p: 0, roll: false }; BK.ok = false; BK.fade = 1; BK.alt = S.alt; BK.near = TUNE.bake;
-    // ?qa: __gg.noRoll = true holds the rolling rebake, to time it.
-    } else if (BK.fade >= 1 && !globalThis.__gg?.noRoll) BK.job = { f: 0, k: 0, p: 0, roll: true };
-  }
-  const baked = settled && TUNE.bake > 0 && BK.ok && (!BK.job || BK.job.roll) && Math.abs(S.alt - BK.alt) < 0.4;
-  gl.uniform1f(u.uMode, baked ? 1 : 0);
-  gl.uniform1f(u.uNear, BK.near);
   gl.activeTexture(gl.TEXTURE6);
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, baked ? BK.tex : BK.dummy || null);
   gl.uniform1i(u.uFar, 6);
@@ -731,38 +864,22 @@ function render(dt: number) {
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, baked ? BK.texD : BK.dummy || null);
   gl.uniform1i(u.uFarD, 7);
   // The old bake, while the view cross-fades to the new one.
-  const fading = baked && BK.fade < 1;
-  gl.uniform1f(u.uFarMix, fading ? BK.fade * BK.fade * (3 - 2 * BK.fade) : 1);
   gl.activeTexture(gl.TEXTURE9);
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, fading ? BK.bTex : BK.dummy || null);
   gl.uniform1i(u.uFarO, 9);
   gl.activeTexture(gl.TEXTURE10);
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, fading ? BK.bTexD : BK.dummy || null);
   gl.uniform1i(u.uFarDO, 10);
-  M.u._steps = Math.min(400, Math.round(m.steps * (1 + 0.3 * voidAt(S.alt))));
   tri(gl, TM, vao);
-  if (BK.job) bakeStrips(M);
-  // Pass 3b: blend into the last frame. A turn, a fast fall or a flash takes more of the new frame.
-  const fwl = Math.hypot(...b.fwd), fw = b.fwd.map(x => x / fwl);
-  const dA = Math.acos(Math.min(1, fw[0] * lastView.fwd[0] + fw[1] * lastView.fwd[1] + fw[2] * lastView.fwd[2]));
-  const flashing = Math.max(flash[3], flash[7], flash[11], flash[15]) > 0.02;
-  // Shorten the history where the turning cloud tops would smear.
-  const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
-  const hk = lastView.fresh ? 1 : Math.min(1, Math.max(fresh + dA * 40 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
-  lastView.fwd = fw as Vec3; lastView.alt = S.alt; lastView.fresh = false;
-  gl.useProgram(P.hist.p);
+  if (f.strips.length) bakeStrips(M, f);
+  valuesGL(P.hist, f.history);
   bind(gl, P.hist, 'uCur', 0, TM);
   bind(gl, P.hist, 'uPrev', 1, T.hist[1]);
-  gl.uniform1f(P.hist.u.uK, hk);
-  gl.uniform2fv(P.hist.u.uJit, jit);
   tri(gl, T.hist[0], vao);
   T.hist.reverse();
   // Pass 4: the composite.
-  gl.useProgram(P.comp.p);
-  sunTo(P.comp);
+  valuesGL(P.comp, f.march);
   bind(gl, P.comp, 'uClouds', 0, T.hist[1]);
-  gl.uniform3fv(P.comp.u.uCam, cam);
-  gl.uniform3fv(P.comp.u.uFwd, b.fwd); gl.uniform3fv(P.comp.u.uRight, b.right); gl.uniform3fv(P.comp.u.uUp, b.up);
   tri(gl, T.scene, vao);
   // The scene in discs at half size, for the view through fog on the pane.
   gl.useProgram(P.bok.p);
@@ -770,10 +887,9 @@ function render(dt: number) {
   gl.uniform2f(P.bok.u.uRad, 0.012 * H / W, 0.012);
   tri(gl, T.bok, vao);
   // Pass 5: bloom on the outside, then the cabin, then the grade to the screen.
-  const bl = bloom.render(T.scene.tex, W, H, { threshold: 1.1, cap: 8, levels: D.level > 0 ? 5 : 3 });
+  const bl = bloom.render(T.scene.tex, W, H, { threshold: 1.1, cap: 8, levels: f.levels });
   gl.bindVertexArray(vao);
-  gl.useProgram(P.cabin.p);
-  sunTo(P.cabin);
+  valuesGL(P.cabin, f.cabin);
   const c = P.cabin.u;
   bind(gl, P.cabin, 'uScene', 0, T.scene);
   bind(gl, P.cabin, 'uBloom', 1, { tex: bl });
@@ -781,61 +897,17 @@ function render(dt: number) {
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, vol);
   gl.uniform1i(c.uVol, 3);
-  // Against the window: the near fog's place, its density, and the brightest flash in capsule metres.
-  gl.uniform3f(c.uWispP, 0, -S.wispY, 0);
-  const inDeck = deckAt(S.alt);
-  gl.uniform1f(c.uNear, fx('fxNear', Math.min(1, (S.alt < 24 ? 0.25 + 0.75 * inDeck : 0.25 * smooth(40, 24, S.alt)) * (S.alt > -505 ? 1 : 0) * (frozen ? 0.6 : 1))) * TUNE.near);
-  const fd = [flash[0], flash[1] - S.alt, flash[2]], fl = Math.hypot(...fd) || 1;
-  const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
-  gl.uniform3f(c.uFlashP, fc('X'), fc('Y'), fc('Z'));
-  // On the window: runs, beads and fog; rime in the white deck; mist on the glass deep down.
-  gl.uniform2fv(c.uM, wgm.m);
-  gl.uniform1f(c.uFlow, wgm.flow);
-  gl.uniform1f(c.uAir, wgm.speed);
-  // No base fog: clear glass stays sharp.
-  gl.uniform1f(c.uFog, fx('fxFog', 0.25 * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK);
-  gl.uniform1f(c.uIce, fx('fxIce', smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt))));
-  // Stress bows and cracks the pane; the crush shatters it, with no white burst under reduced motion.
-  gl.uniform1f(c.uStress, TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 1 : stressAt(S.alt));
-  const cr = Math.max(S.crush, S.crushDev);
-  gl.uniform1f(c.uCrush, cr < 0 ? 0 : frozen ? 0.3 + 0.7 * cr : cr);
-  gl.uniform3fv(c.uEye, b.eye);
-  gl.uniformMatrix3fv(c.uLook, false, b.lookM);
-  gl.uniform2fv(c.uTan, b.tan);
-  gl.uniform1f(c.uBloomK, 0.55);
-  // With no frame the clouds fill the screen; bloom and shake stay.
-  gl.uniform1f(c.uFrame, cabinOff() ? 0 : 1);
-  gl.uniform1f(c.uTime, S.tGlass);
-  gl.uniform1f(c.uWipe, fx('fxWipe', S.wipe));
-  // Entry heat melts the frost; it forms again only near the top.
-  gl.uniform1f(c.uFrost, fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt)));
-  // Rain and drops below the white deck, heaviest in the decks, gone under the last deck.
-  gl.uniform1f(c.uWet, fx('fxWet', Math.min(1, smooth(2, -6, S.alt) * (1 - smooth(-480, -520, S.alt)) * (0.35 + 0.65 * deckAt(S.alt)))) * TUNE.wet);
-  gl.uniform1f(c.uRush, clamp(S.v / 5, 0, 1));
-  gl.uniform1f(c.uHeat, frozen ? 0 : fx('fxHeat', smooth(-80, -130, S.alt)));
-  gl.uniform1f(c.uAsp, W / H);
-  // Entry: the plasma glows while the capsule falls fast, high up.
-  const entry = fx('fxEntry', Math.max(S.entryDev, smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1)));
-  gl.uniform1f(c.uEntry, entry);
-  gl.uniform1f(c.uDeck, deckAt(S.alt) * (frozen ? 0.5 : 1));
-  gl.uniform1f(c.uFlash, Math.min(2.5, (flash[3] + flash[7] * 0.5) / (S.alt > 0 ? 400 : 1.2)));
-  const a = S.shake * 0.0035, ph = performance.now() / 1000;
-  gl.uniform2f(c.uShake, a * (Math.sin(ph * 37) + 0.5 * Math.sin(ph * 61)), a * (Math.sin(ph * 41 + 1) + 0.5 * Math.sin(ph * 73)));
   tri(gl, T.cabin, vao);
-  gl.useProgram(P.fin.p);
+  valuesGL(P.fin, f.final);
   bind(gl, P.fin, 'uScene', 0, T.cabin);
-  gl.uniform1f(P.fin.u.uExp, 0.3 * gainAt(S.lum) * TUNE.expo);
-  gl.uniform1f(P.fin.u.uSeed, frameNo % 97);
-  gl.uniform1f(P.fin.u.uAsp, W / H);
   tri(gl, null, vao);
-  frameNo++;
 }
 
 /* ---------- frame loop ---------- */
 let visible = true, raf = 0, timer = 0, last = 0;
 function frame(now: number) {
   raf = 0;
-  if (!visible || !P || benchHold) return;
+  if (!visible || !ready || benchHold) return;
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = Math.max(last, now);
   let again = true, lively = true;
@@ -856,7 +928,7 @@ function frame(now: number) {
   }
 }
 function schedule(delay: number) {
-  if (raf || timer || !visible || !P) return;
+  if (raf || timer || !visible || !ready) return;
   if (delay > 0) timer = setTimeout(() => { timer = 0; raf = requestAnimationFrame(frame); }, delay);
   else raf = requestAnimationFrame(frame);
 }
@@ -890,7 +962,7 @@ function release(who: string) {
   touch();
 }
 stage.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || !P || (e.target !== canvas && e.target !== stage)) return;
+  if (e.button !== 0 || !ready || (e.target !== canvas && e.target !== stage)) return;
   if (e.pointerType === 'touch') touches.set(e.pointerId, [e.clientX, e.clientY]);
   if (touches.size === 2) {
     clearTimeout(holdT);
@@ -959,19 +1031,25 @@ new ResizeObserver(() => resize()).observe(stage);
 // A lost context saves the spot; the reload resumes there.
 onContextLoss(canvas, { lost: () => { saveSpot(); halt(); }, restored: () => location.reload(), failed: () => { fail.hidden = false; } });
 
+async function finishFrame() {
+  if (gpu) await gpu.device.queue.onSubmittedWorkDone();
+  else gl.finish();
+}
+
 mark('build');
 try {
   await setup();
+  ready = true;
   resize(true);
   watch.step('first-frame');
   step(0);
   render(1);
-  gl.finish();
+  await finishFrame();
   canvas.classList.add('on');
   mark('first-frame');
   watch.done();
   wake();
-  const zones = linkRest().catch(err => console.error(err));
+  const zones = gpu ? Promise.resolve() : linkRest().catch(err => console.error(err));
   // ?bench: every zone links first; then the loop holds and the parts run.
   if (BENCH) zones.then(() => { benchHold = true; halt(); return import('./bench.js'); }).then(m => m.run({ canvas, gl, S, BK, render, tune, flags: globalThis.__gg }));
 } catch (err) {
