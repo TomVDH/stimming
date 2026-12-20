@@ -1,9 +1,9 @@
-// Things on the street: stairs, houses, cars, people, lamps.
-// Blockout: plain shapes at true size.
-import { BoxGeometry, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Shape, SphereGeometry, SpotLight, TubeGeometry, Vector2, Vector3, type Material } from 'three/webgpu';
+// Things on the street: stairs, people, lamps, trees, a hydrant, signs.
+import { BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, Group, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, SphereGeometry, SpotLight, TubeGeometry, Vector3, type Material } from 'three/webgpu';
 import { POSTS } from '../measures.ts';
-import { ok } from '../color.ts';
-import { M, PACKS, box, cornice, put, shade, win } from './kit.ts';
+import { SODIUM } from '../light.ts';
+import { M, PACKS, box, put, shade } from './kit.ts';
+import { line, skin, type Point } from './loft.ts';
 
 /** A straight iron stair along the front, down from a landing. dir is the way down. */
 export function stair(g: Group, x: number, dir: 1 | -1) {
@@ -57,36 +57,6 @@ export function curvedStair(g: Group, x: number, z: number, line = 2.5, top = 3.
   }
 }
 
-export interface HouseOptions { brick?: Material; h?: number; d?: number; lit?: Material[]; stair?: 1 | -1 }
-/** A plain two-storey house on the front line, x0 to x1. */
-export function house(g: Group, x0: number, x1: number, o: HouseOptions = {}) {
-  const { brick = M.brickL, h = 6.9, d = 6, lit = [] } = o, n = Math.max(2, Math.round((x1 - x0) / 2.6));
-  box(g, brick, [x0, x1], [0, h], [-d, 0]);
-  cornice(g, x0 + 0.04, x1 - 0.04, h, d);
-  for (let i = 0; i < n; i++) {
-    const x = x0 + (i + 0.5) * (x1 - x0) / n;
-    win(g, x, 4.2, 1, 1.7, lit[i] ?? M.dark);
-    if (i || !o.stair) win(g, x, 0.95, 1, 1.7, lit[i + n] ?? M.dark);
-    else box(g, M.black, [x - 0.5, x + 0.5], [0.1, 2.4], [0, 0.05]);
-  }
-  if (o.stair) stair(g, o.stair > 0 ? x0 + 2.3 : x1 - 2.3, o.stair);
-}
-
-/** A parked car under fresh snow. x and z give the middle. */
-export function car(g: Group, x: number, z: number, turn = 0, y = -0.15) {
-  const c = new Group();
-  const solid = (pts: [number, number][], mat: Material, w: number) => {
-    const s = new Shape(pts.map(p => new Vector2(p[0], p[1])));
-    put(c, new ExtrudeGeometry(s, { depth: w, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.09, bevelSegments: 3 }), mat, -2.2, 0, -w / 2);
-  };
-  solid([[0, 0.32], [0, 0.6], [0.2, 0.85], [1.1, 0.95], [1.75, 1.36], [3, 1.38], [3.8, 0.98], [4.3, 0.88], [4.4, 0.55], [4.35, 0.3]], M.black, 1.5);
-  solid([[0, 0.82], [0.04, 0.98], [0.2, 1.08], [0.6, 1.14], [1, 1.22], [1.35, 1.43], [1.65, 1.6], [2, 1.68], [2.4, 1.71], [2.8, 1.68], [3.1, 1.59], [3.5, 1.38], [3.85, 1.2], [4.15, 1.13], [4.33, 1.04], [4.38, 0.86], [3.8, 0.96], [3, 1.36], [1.75, 1.34], [1.1, 0.93]], M.snow, 1.54);
-  for (const wx of [-1.4, 1.35]) for (const wz of [-0.78, 0.78]) put(c, new CylinderGeometry(0.32, 0.32, 0.2, 18), M.tyre, wx, 0.32, wz).rotation.x = Math.PI / 2;
-  c.position.set(x, y, z);
-  c.rotation.y = turn;
-  g.add(c);
-}
-
 /** A grey stand-in for a person, 1.75 m. turn 0 faces +z. */
 export function person(g: Group, x: number, y: number, z: number, turn: number, o: { coat?: Material; box?: boolean; still?: boolean } = {}) {
   const p = new Group(), coat = o.coat ?? M.coat;
@@ -106,15 +76,93 @@ export function person(g: Group, x: number, y: number, z: number, turn: number, 
   g.add(p);
 }
 
-/** A street lamp on a pole. One lamp in the frame casts shadows. */
-export function lamp(g: Group, x: number, z: number, o: { k?: number; shadow?: boolean; dx?: number } = {}) {
+/** A street lamp: a tapered steel pole, a swept arm, a cobra head. One lamp in the frame casts shadows. */
+export function lamp(g: Group, x: number, z: number, o: { k?: number; shadow?: boolean; dx?: number } = {}): SpotLight {
   const { k = 170, shadow = false, dx = 0 } = o, y = 6.4, hz = z + POSTS.arm;
-  box(g, M.iron, [x - 0.07, x + 0.07], [-0.2, y + 0.1], [z - 0.07, z + 0.07]);
-  box(g, M.iron, [x - 0.04, x + 0.04], [y + 0.04, y + 0.12], [z, z + 1]);
-  box(g, M.lamp, [x - 0.12, x + 0.12], [y - 0.03, y + 0.03], [hz - 0.22, hz + 0.22]);
-  const l = new SpotLight(ok(0.82, 0.12, 62), k, 22, 1.05, 0.7, 2);
+  put(g, new CylinderGeometry(0.055, 0.1, 5.9, 18), M.steel, x, 2.8, z);
+  put(g, new CylinderGeometry(0.15, 0.17, 0.5, 18), M.steel, x, 0.1, z);
+  put(g, new SphereGeometry(0.06, 14, 8), M.steel, x, 5.75, z);
+  // The hatch to the wires.
+  box(g, M.steel, [x - 0.05, x + 0.05], [0.75, 1.05], [z + 0.08, z + 0.1]);
+  const arm = new CatmullRomCurve3([new Vector3(x, 5.6, z), new Vector3(x, 6.05, z + 0.08), new Vector3(x, 6.36, z + 0.34), new Vector3(x, 6.48, hz - 0.24)]);
+  put(g, new TubeGeometry(arm, 24, 0.034, 10), M.steel);
+  const ridge = arm.getPoints(24).slice(13).map(p => p.add(new Vector3(0, 0.035, 0)));
+  put(g, new TubeGeometry(new CatmullRomCurve3(ridge), 14, 0.032, 8), M.snow);
+  // Seen from above, the head is a long drop: narrow at the arm, round at the end.
+  const head = line([[0, 0.045], [0.14, 0.075], [0.3, 0.135], [0.5, 0.145], [0.62, 0.09], [0.66, 0.02]]), crown = line([[0, 0.05], [0.2, 0.09], [0.42, 0.1], [0.6, 0.06], [0.66, 0.015]]);
+  const shell = (over: number, lift: number, from: number): Point[][] => Array.from({ length: 19 }, (_, i) => {
+    const u = 0.66 * i / 18, w = head(u) * over, c = crown(u) + lift * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.min(1, (u + 0.02) / 0.7))));
+    return Array.from({ length: 17 }, (_, j): Point => { const a = from + (Math.PI - from * 2) * j / 16; return [x - Math.cos(a) * w, y + 0.03 + Math.sin(a) * c, hz - 0.36 + u]; });
+  });
+  skin(g, shell(1, 0, 0), () => M.steel);
+  skin(g, shell(0.94, 0.09, 0.35), () => M.snow);
+  box(g, M.steel, [x - 0.1, x + 0.1], [y + 0.005, y + 0.035], [hz - 0.3, hz + 0.24]);
+  // The lens hangs under it.
+  put(g, new SphereGeometry(0.12, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.lamp, x, y + 0.01, hz + 0.04).scale.set(0.95, 0.75, 1.5);
+  const l = new SpotLight(SODIUM, k, 22, 1.05, 0.7, 2);
   l.position.set(x, y - 0.1, hz);
   l.target.position.set(x + dx, 0, hz + 0.4);
   if (shadow) shade(l);
   g.add(l, l.target);
+  return l;
+}
+
+/** A bare maple by the kerb, with snow along its limbs. */
+export function tree(g: Group, x: number, z: number, seed: number, tall = 7.5) {
+  let n = seed * 97.3;
+  const rnd = () => { n += 1; const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
+  const grow = (from: Vector3, way: Vector3, long: number, thick: number, level: number) => {
+    const side = new Vector3(rnd() - 0.5, 0, rnd() - 0.5).multiplyScalar(long * 0.22), tip = from.clone().addScaledVector(way, long).add(new Vector3(0, level ? long * 0.1 : 0, 0));
+    const curve = new CatmullRomCurve3([from, from.clone().lerp(tip, 0.5).add(side), tip]), seg = level > 2 ? 3 : 6;
+    const geo = new TubeGeometry(curve, seg, thick, level > 1 ? 4 : 8), p = geo.attributes.position, ring = level > 1 ? 5 : 9;
+    // The limb thins to its tip.
+    for (let i = 0; i <= seg; i++) { const c = curve.getPointAt(i / seg), w = 1 - 0.45 * i / seg; for (let j = 0; j < ring; j++) { const q = i * ring + j; p.setXYZ(q, c.x + (p.getX(q) - c.x) * w, c.y + (p.getY(q) - c.y) * w, c.z + (p.getZ(q) - c.z) * w); } }
+    geo.computeVertexNormals();
+    put(g, geo, M.bark);
+    // Snow holds on a limb that lies over.
+    if (level && way.y < 0.86) put(g, new TubeGeometry(new CatmullRomCurve3(curve.getPoints(4).map(v => v.add(new Vector3(0, thick * 0.75, 0)))), 4, Math.max(0.011, thick * 0.62), 4), M.snow);
+    if (level === 4) return;
+    const kids = level ? 3 : 5, turn = rnd() * 6.3;
+    for (let i = 0; i < kids; i++) {
+      const a = turn + i * 6.283 / kids + rnd() * 0.7, lean = level ? 0.5 + rnd() * 0.45 : 0.4 + rnd() * 0.35;
+      const out = new Vector3(Math.cos(a), 0, Math.sin(a)), next = way.clone().multiplyScalar(Math.cos(lean)).addScaledVector(out, Math.sin(lean)).normalize();
+      grow(curve.getPointAt(level ? 0.55 + 0.45 * (i + 1) / kids : 0.78 + 0.22 * (i + 1) / kids), next, long * (level ? 0.62 + rnd() * 0.16 : 0.5 + rnd() * 0.14), thick * 0.52, level + 1);
+    }
+  };
+  grow(new Vector3(x, -0.1, z), new Vector3(rnd() * 0.08 - 0.04, 1, rnd() * 0.08 - 0.04).normalize(), tall * 0.4, 0.14, 0);
+}
+
+/** A fire hydrant, with the rod that marks it under snow. */
+export function hydrant(g: Group, x: number, z: number) {
+  const part = (r0: number, r1: number, h: number, y: number) => put(g, new CylinderGeometry(r0, r1, h, 18), M.hydrant, x, y, z);
+  part(0.15, 0.15, 0.05, 0.1); part(0.105, 0.115, 0.5, 0.35); part(0.145, 0.145, 0.05, 0.6); part(0.07, 0.125, 0.1, 0.675); part(0.03, 0.035, 0.06, 0.75);
+  for (const way of [-1, 1]) put(g, new CylinderGeometry(0.052, 0.052, 0.1, 12), M.hydrant, x + way * 0.14, 0.46, z).rotation.z = Math.PI / 2;
+  put(g, new CylinderGeometry(0.07, 0.07, 0.1, 14), M.hydrant, x, 0.42, z + 0.14).rotation.x = Math.PI / 2;
+  put(g, new SphereGeometry(0.14, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.snow, x, 0.67, z).scale.y = 1.15;
+  put(g, new CylinderGeometry(0.009, 0.009, 1.25, 6), M.flag, x - 0.13, 1.1, z - 0.05);
+  box(g, M.flag, [x - 0.13, x + 0.03], [1.58, 1.72], [z - 0.053, z - 0.047]);
+}
+
+/** A no-parking sign on a steel post. turn 0 faces +z. */
+export function noParking(g: Group, x: number, z: number, turn: number) {
+  const s = new Group(), w = 0.3, h = 0.45;
+  box(s, M.steel, [-0.025, 0.025], [-0.1, 2.75], [-0.05, 0]);
+  box(s, M.steel, [-w / 2, w / 2], [2.25, 2.25 + h], [0, 0.006]);
+  box(s, M.snow, [-w / 2, w / 2], [2.25 + h, 2.29 + h], [-0.03, 0.02]);
+  const c = document.createElement('canvas'), px = 512;
+  c.width = w * px; c.height = h * px;
+  const d = c.getContext('2d')!, mid = c.width / 2;
+  d.fillStyle = '#e9e8e2'; d.fillRect(0, 0, c.width, c.height);
+  d.fillStyle = '#191919'; d.font = `700 ${c.width * 0.5}px Arial, sans-serif`; d.textAlign = 'center'; d.textBaseline = 'middle'; d.fillText('P', mid, mid * 1.06);
+  d.strokeStyle = '#b3262b'; d.lineWidth = c.width * 0.075;
+  d.beginPath(); d.arc(mid, mid, mid * 0.76, 0, Math.PI * 2); d.moveTo(mid * 0.46, mid * 0.46); d.lineTo(mid * 1.54, mid * 1.54); d.stroke();
+  // The arrow shows which way the rule runs.
+  d.lineWidth = c.width * 0.05; d.beginPath(); d.moveTo(mid * 0.4, c.height * 0.83); d.lineTo(mid * 1.6, c.height * 0.83); d.moveTo(mid * 1.3, c.height * 0.77); d.lineTo(mid * 1.6, c.height * 0.83); d.lineTo(mid * 1.3, c.height * 0.89); d.stroke();
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 8;
+  put(s, new PlaneGeometry(w - 0.01, h - 0.01), new MeshStandardMaterial({ map, roughness: 0.6 }), 0, 2.25 + h / 2, 0.008);
+  s.position.set(x, 0, z);
+  s.rotation.y = turn;
+  g.add(s);
 }

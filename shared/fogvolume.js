@@ -105,6 +105,23 @@ export function rushUniforms(v = {}) {
   };
 }
 
+/**
+ * The fog's bodies, in the WebGPU twin alone (fogvolume-tsl.ts): RUSH_FOG has no such uniforms.
+ * part: how far the fog parts into drifts, 0 to 1. body: the size of a drift, in metres.
+ * low: the height over which the fog thins, in metres. At 0 for part and low, the twin is RUSH_FOG.
+ */
+export const BODY = { part: 0, body: 6, low: 0 };
+
+/**
+ * The uniform values for a set of body values.
+ * @param {Record<string, number>} v
+ * @returns {Record<string, number>}
+ */
+export function bodyUniforms(v = {}) {
+  const r = { ...BODY, ...v };
+  return { uRfPart: r.part, uRfBody: Math.max(0.5, r.body), uRfLow: r.low };
+}
+
 export const RUSH_FOG = /* glsl */`
 uniform vec3 uRfFlow;
 uniform float uRfTravel, uRfPuff, uRfDrift, uRfDriftH, uRfDriftRun, uRfCurtain, uRfBank, uRfCover, uRfGust, uRfSize;

@@ -22,7 +22,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 
 - The design and the build plan: `docs/plans/depanneur.md`. Tom judges each step before the next.
 - `src/measures.ts` holds every size.
-- Snow and weather come first. No other building or asset until Tom is happy with them (Tom, 2026-12-19).
+- Snow and weather came first. The street, the cars and the lamps followed; the shop and its building wait (Tom, 2026-12-19: "not yet the store and corner building").
 - No brand on the sign or the posters.
 
 ## Direction
@@ -32,40 +32,71 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 
 ## Controls
 
-- Drag: shovel. Arrow keys: shovel at walking pace.
-- The bar has the shared settings only.
-- Dev (`?dev`): Weather (storm, rate, flake light), Snow (feather, crumbs, clumps, rubble, sheen) and the rows of `precipfield`.
+- Drag: shovel. One scoop takes a layer of 0.1 m: the walk needs about five to reach the ground, the bank seven. The blade holds 0.045 m³; the rest falls off both ends as lumps. Let go: it throws the load, farther for a quick hand. Arrow keys: shovel at walking pace, with a short throw at the end.
+- Move the mouse: the eye leans up to 0.9 m aside and 0.35 m up, over 2.2 s, as in Sonder. It holds still while the hand shovels. Wheel: zoom, up to 2.2 times (Tom, 2026-12-19: "for now"). The camera always sways a little, at Sonder's size on the screen. With reduced motion it neither sways nor leans.
+- View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home goes back to the first view and opens the zoom. The shovel works in every view.
+- The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Lively.
+- Dev (`?dev`): Light (Street light, Shop light, Sky light, Window shadows, Shadow softness), Camera and Snow, the toy's own rows; then one group per shared module: Screen GI, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
 
 ## Renderer and libraries
 
-three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`). The importmap is ramen's, word for word. Bounce light: `shared/screenlight-tsl.ts`, SSGI on WebGPU, off on WebGL2.
+three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`). The importmap is ramen's, word for word. Bounce light: `shared/screenlight-tsl.ts`, SSGI on WebGPU, off on WebGL2. It runs on the module's defaults; the toy's own values go in `FX_PRESETS.depanneur.gi`.
 
 ## Shared modules
 
-`stim.js`, `intro.js`, `detail.js`, `backend.ts`, `screenlight-tsl.ts`, `volnoise-tsl.ts` (Perlin-Worley noise on the snow), `precipfield.js` and `precipfield-tsl.ts` (the flakes), `weather.js` (wind and gusts), `fx-presets.js`, `devrows.js`.
+`stim.js`, `intro.js`, `detail.js`, `backend.ts`, `screenlight-tsl.ts`, `volnoise-tsl.ts` (Perlin-Worley noise on the snow), `precipfield.js` and `precipfield-tsl.ts` (the flakes), `weather.js` (the storm and the fog), `fogvolume.js` and `fogvolume-tsl.ts` (the rushing fog), `sky.js` and `sky-tsl.ts` (the sky, the cloud, the haze), `film.ts` and `film-tsl.ts` (the Film look), `film-dev.js`, `fx-presets.js`, `devrows.js`.
+
+The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`, `.precip` and `.rushfog`, each under `depanneur` (`shared/devrows.js`). The toy runs the links from that table, so the table and the toy always agree.
+
+| Input | Drives |
+|---|---|
+| Storm | Wind and gusts, the number of flakes, the settling snow, the cloud cover, the haze, the city light that the cloud sends back; every layer of the rushing fog, and its speed |
+| Fog | A fog layer on the street, calmer wind, a little haze |
+| Film's shutter and frame rate | The length of each flake's streak, while Film is on |
+
+`weather.js` also gives values for rain on glass and for water. The scene has neither, so they drive nothing.
 
 ## Files
 
 | File | Role |
 |---|---|
 | `src/main.ts` | Boot and wiring |
-| `src/measures.ts` | Every size, the camera, the snow grid's place |
-| `src/view.ts` | Renderer, camera fit, bounce light, frame loop |
-| `src/input.ts` | The pointer and the arrow keys |
-| `src/scene/` | The set: blockout boxes, still people and the lights |
-| `src/snow/grid.ts` | The snow's height grid, pure: cut, pile, slide, fall |
+| `src/measures.ts` | Every size, the snow grid's place |
+| `src/view.ts` | Renderer, camera fit, bounce light, Film, frame loop |
+| `src/sky.ts` | The sky, the cloud, the haze and the city's light, set by the weather |
+| `src/light.ts` | The light levels, the lamp and tube colours, the panes, and the shop's beams with the shadow of their bars and posters |
+| `src/fog.ts` | The rushing fog's light (city, street lamps, shop beams), its path round the corner, and the shop, which it stays out of |
+| `src/shots.ts` | The seven views: place, aim, lens, and how far each leans |
+| `src/camera.ts` | The camera's sway, lean, zoom and cut, pure |
+| `src/input.ts` | The pointer, the wheel and the arrow keys |
+| `src/scene/shop.ts`, `kit.ts` | The shop and its lights, a blockout; materials and small parts |
+| `src/scene/street.ts` | The block: the corner building (a blockout), and where everything stands |
+| `src/scene/cars.ts`, `loft.ts` | Parked cars in three plain shapes, no make; smooth skins from rows of points |
+| `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, balconies |
+| `src/scene/things.ts` | Lamps, stairs, trees, the hydrant, parking signs, still people |
+| `src/snow/grid.ts` | The snow's height grid, pure: cut, spill, drop, slide, fall |
+| `src/snow/toss.ts` | Lumps and crumbs in the air and at rest, pure: throw, fall off, hop, meld |
+| `src/snow/load.ts` | The heap on the blade and the lumps, drawn |
 | `src/snow/surface.ts` | The mesh that reads the grid |
 | `src/snow/look.ts` | The snow's material: feathered cover, Worley clumps, satin sheen, wet ground |
-| `src/snow/shovel.ts` | The blade, its load and its pace |
+| `src/snow/shovel.ts` | The blade, its load, its pace and its swing |
 | `src/snow/flakes.ts` | The falling snow |
-| `src/snow/weather.ts` | The storm: wind down the street, and snow back on cleared ground |
+| `src/snow/weather.ts` | Runs the weather's links; puts snow back on cleared ground |
 | `src/ui/bar.ts` | The bar |
 
 ## Render pipeline
 
-One scene pass, then the bounce light and its smoothing (`screenlight-tsl.ts`). The flakes are a second scene, added over that frame: the smoothing would smear them. AgX tone map. Two shadow maps: the shop's tubes and the street lamp.
+One scene pass, then the bounce light and its smoothing (`screenlight-tsl.ts`). The rushing fog goes over that frame, then the flakes, a second scene: the smoothing would smear both. AgX tone map. With Look Film, shared Film takes that finished frame: 30 frames a second, the blend and the finish; the near lamp on the side street lights the lens dirt. The camera hardly moves, so Film's blur moves nothing; its shutter sets the flakes' streak instead. Four shadow maps: the shop's three beams and the street lamp.
 
-The snow is a grid of 400 x 400 cells of 5 cm on the CPU, sent to the GPU as one texture. The surface reads it with a cubic B-spline, so a cut across the grid shows no steps.
+The shop lights the street through three panes: the front, the side and the door. Each pane throws one beam from a point behind the glass. A mask of the pane (bars black, posters in their colours) shades the beam, and the shade blurs with distance. The snow, the fog and the flakes read the same beam, so a window bar shades all three. People, the near car, the shovel and the snowbanks throw shadows in the beams (layer `CASTS`).
+
+The rushing fog (`shared/fogvolume-tsl.ts`) marches at half size, 36 steps to 30 m and 6 more to 90 m, against its own depth. It parts into drifts of about 6 m, lies low, and flows down the front street, round the shop and up the side street. It thins over the last 1.1 m before a wall: the light at the glass is too steep for the steps. The house stands in the street lamps' way, so its side of the fog is dark. Fog in front of a flake dims it. Three layers: puffs, sheets and ground drift. A gust crosses the street as one front: the same wind moves the fog and the flakes. With reduced motion the fog is there and stands still.
+
+The snow is a grid of 400 x 400 cells of 5 cm on the CPU, sent to the GPU as one texture. The surface reads it with a cubic B-spline, so a cut across the grid shows no steps. Settling snow rises evenly: the texture holds the last height and the next one.
+
+A mesh that the shader moves must set `positionPrevious` to the moved place (`placed` in `surface.ts`). Without it the smoothing sees false motion and the snow shakes. The flakes use a copy of the camera that the smoothing does not shift.
+
+Spilled snow stands at most 0.16 m over the snow that fell there; more snow spreads wider. Ground that is clear stays clear. A lump gives its snow to the grid over 0.3 s, then sinks: no lump pops on or off. Churned snow evens out with the snow beside it, loses its rough look over 40 s, and its heaps sink back into the layer.
 
 ## Sound
 
@@ -75,11 +106,11 @@ None.
 
 Standard caps the frame at 1.4 million pixels and a pixel ratio of 1.5. The snow keeps the loop awake; with reduced motion the flakes stand still and the loop stops.
 
-Measured 2026-12-19 at 1249 x 784, WebGPU, GPU waited for: 5.5 to 6 ms a frame, of which the flakes take about 1 ms. The shovel adds 3 to 5 ms while it pushes.
+Measured 2026-12-19 at 1249 x 784, WebGPU, GPU waited for: 5.5 to 6 ms a frame, of which the flakes take about 1 ms. Film adds under 1 ms (993 x 752). A full storm with the fog and the shop's beams takes 10.5 ms (1456 x 1255). With the finished street (490,000 triangles) and Tom's defaults at storm 0.4: 6.1 ms at 1258 x 1112, 4.5 ms zoomed in. A fast sweep takes 4 ms of CPU a frame, 6 ms at worst 5%. The blade is at most 0.06 s behind a quick hand, and the hand has it back 0.07 s after it lets go.
 
 ## State and storage
 
-None.
+`stimming.depanneur.look` keeps the Look.
 
 ## Attributions
 
@@ -87,12 +118,12 @@ None.
 
 ## Tests and QA
 
-`tests/depanneur-snow.test.mjs`: 16 tests. The blade keeps the snow's volume and scrapes to the ground; a pile holds no slope that is too steep; a wall shows no grid steps; the snowfall refills and stops.
+`tests/depanneur-snow.test.mjs`: 28 tests. The blade keeps the snow's volume and scrapes to the ground; a throw clears a deep bank and goes as far as the hand is quick; fast sweeps leave no high mound; no lump pops off; every mesh that a shader moves keeps its last place; a pile holds no slope that is too steep; a wall shows no grid steps; the snowfall refills and stops; every light level has its Dev row. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, the zoom, the cut, reduced motion, and that no view stands in a wall or centres the shop.
 
 ## Known issues
 
-- The blockout: plain boxes, blank posters, still people.
-- A blank frame came up twice in a hidden pane. It did not come back; the cause is unknown.
+- The shop and the corner building are a blockout: plain boxes, blank posters. The people stand still.
+- A check that draws by hand in a hidden tab shows the fog and the flakes on black. Three.js draws a scene pass once per screen frame, and a hidden tab has none. Bring the tab to the front to check.
 
 ## Legacy build
 
@@ -101,3 +132,9 @@ None.
 ## History
 
 - 2026-12-19: the design, the blockout, Tom's pick of the corner, the shovel, the snow's look and the snowfall (`stimming-sayr`).
+- 2026-12-19: the full shared weather and Film, linked through `DEV_WIRES` (`stimming-ga5a`).
+- 2026-12-19: the snow stopped shaking (`stimming-zh8q`); the blade carries, spills and throws a load (`stimming-j0it`).
+- 2026-12-19: Whiteout's rushing fog, through its shared WebGPU twin (`stimming-444t`).
+- 2026-12-19: the fog stands in the street: drifts, its path round the shop, light and shade (`stimming-444t`). Light levels and window shadows (`stimming-fs8o`).
+- 2026-12-19: the camera sways, leans and zooms; the street, the cars and the lamps are modelled; Tom's Dev values are the defaults, storm aside.
+- 2026-12-19: seven film views on V; the bounce light has its Dev rows and preset.

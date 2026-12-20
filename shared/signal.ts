@@ -16,6 +16,7 @@ import { sound, quality, setQuality, calm, setCalm, onCalm, keyWord, onTouch, SO
 import { wayBack } from './wayback.js';
 import { ACCESS_GLYPH, motionChosen, setAccess } from './motion.js';
 import { makeTray } from './signal-tray.js';
+import { forgetRows } from './signal-core.js';
 import { keycapHTML, keysHTML } from './keycaps.js';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const COARSE = matchMedia('(pointer: coarse)');
@@ -693,6 +694,29 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 pair.style.display = 'flex';
                 pair.style.gap = '6px';
                 body.append(box('sg-dev-row', text('span', 'sg-dev-lb', 'FX values'), pair));
+            }
+            // Every Dev sheet resets all its values (Tom, 2026-12-19). Settings stay.
+            const tuned = (spec.dev ?? []).filter(r => r.type !== 'button' && r.type !== 'link');
+            if (tuned.length) {
+                const reset = btn('sg-word sg-dev-wide', RESET);
+                let sure: ReturnType<typeof setTimeout> | undefined;
+                // The second press confirms: the first must not lose tuned values.
+                reset.addEventListener('click', () => {
+                    if (sure == null) {
+                        reset.textContent = 'Press again';
+                        sure = setTimeout(() => { sure = undefined; reset.innerHTML = RESET; }, 3000);
+                        return;
+                    }
+                    clearTimeout(sure);
+                    const forget = () => forgetRows(id, tuned);
+                    forget();
+                    // A toy can save a row again before the page leaves.
+                    addEventListener('pagehide', forget);
+                    location.reload();
+                });
+                const r = box('sg-dev-row', text('span', 'sg-dev-lb', 'All Dev values'), reset);
+                r.title = 'All Dev values: back to the toy\'s own defaults. The page reloads.';
+                body.append(r);
             }
             const exitDev = btn('sg-word', 'Exit dev');
             exitDev.classList.add('sg-dev-wide');

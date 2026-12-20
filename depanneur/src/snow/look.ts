@@ -51,15 +51,17 @@ export interface Cover {
   loose: N;
   /** Rise of the surface along x and z, per metre. */
   slope: N;
+  /** Where the noise reads, in metres: the place on the ground without it. */
+  at?: N;
 }
+export type SnowLook = (cover: Cover) => MeshPhysicalNodeMaterial;
 
 /** Gives a maker of snow materials. One noise tile serves them all. */
-export function snowLook(renderer: WebGPURenderer): (cover: Cover) => MeshPhysicalNodeMaterial {
+export function snowLook(renderer: WebGPURenderer): SnowLook {
   const tile: N = texture(bakeTile(renderer));
   const rgb = (L: number, C: number, h: number) => { const c = ok(L, C, h); return vec3(c.r, c.g, c.b); };
   const white = rgb(0.94, 0.008, 250), slush = rgb(0.52, 0.012, 262), tar = rgb(0.22, 0.008, 262), stone = rgb(0.36, 0.008, 75);
-  return ({ depth, around, loose, slope }) => {
-    const at: N = positionWorld.xz;
+  return ({ depth, around, loose, slope, at = positionWorld.xz }) => {
     // Three sizes on turned axes: the tile does not show.
     const big: N = tile.sample(at.div(1.7)).toVar(), turned: N = rotate(at, float(0.9)), small: N = tile.sample(turned.div(0.53)).toVar(), broad: N = tile.sample(at.div(7.3)).toVar(), grit: N = tile.sample(turned.div(0.16)).b;
     const grain: N = big.b.mul(0.55).add(small.b.mul(0.45)).toVar(), patchy: N = smoothstep(0.2, 0.7, grain);
@@ -73,7 +75,7 @@ export function snowLook(renderer: WebGPURenderer): (cover: Cover) => MeshPhysic
     const cover: N = max(sheet, crumb).toVar();
     const damp: N = smoothstep(0.001, LOOK.feather, depth);
 
-    const out: N = select(at.x.greaterThan(0).and(at.y.greaterThan(0)), length(at), max(at.x, at.y));
+    const on: N = positionWorld.xz, out: N = select(on.x.greaterThan(0).and(on.y.greaterThan(0)), length(on), max(on.x, on.y));
     const ground: N = mix(stone, tar, smoothstep(WALK + 0.06, WALK + 0.14, out)).mul(broad.a.mul(0.5).add(0.75)).mul(grit.mul(0.9).add(0.5));
     // Creases between clumps hold less light.
     const hollow: N = mix(float(1), smoothstep(0.15, 0.75, grain), mix(float(0.1), float(0.3), loose));

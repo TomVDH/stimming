@@ -1,6 +1,6 @@
 // The snow as a height grid: metres of snow over the bare ground.
 // Pure: no three.js and no DOM.
-import { CUT, PARKED, ROAD_Y, SNOW, STEPS, WALK } from '../measures.ts';
+import { CUT, HYDRANT, PARKED, ROAD_Y, SIGNPOST, SNOW, STEPS, WALK } from '../measures.ts';
 
 /** The blade leaves this much snow: the ground shows. */
 export const PACKED = 0.002;
@@ -8,7 +8,7 @@ export const PACKED = 0.002;
 const TRODDEN = 0.012;
 /** The steepest slopes that hold, rise over run: snow as it fell, and dumped snow. */
 export const REPOSE = 2.6;
-export const SLUMP = 1.2;
+export const SLUMP = 0.95;
 
 /** A range of cells. The upper ends are not in it. */
 export interface Box { i0: number; j0: number; i1: number; j1: number }
@@ -17,12 +17,14 @@ export interface Snow {
   readonly h: Float32Array;
   /** The bare ground's height per cell. */
   readonly ground: Float32Array;
-  /** 1 where snow cannot move: buildings, the steps, the parked car. */
+  /** 1 where snow cannot move: buildings, the steps, the parked car, the hydrant, the signpost. */
   readonly solid: Uint8Array;
   /** 0 for snow as it fell, 1 for dumped snow at rest; over 1 counts the passes it still rounds off. */
   readonly loose: Uint8Array;
-  /** Metres of new snow on each dumped cell. */
-  readonly fresh: Float32Array;
+  /** How churned each cell is, 0 to 1. It fades as the snow settles. */
+  readonly rough: Float32Array;
+  /** Metres of dumped snow on each cell: it slides off snow that stands. */
+  readonly dumped: Float32Array;
   /** The depth that the snowfall comes back to. */
   readonly full: Float32Array;
   /** The cells changed since takeBox. */
@@ -40,7 +42,7 @@ const hash = (x: number, z: number, seed: number) => {
   return s - Math.floor(s);
 };
 /** Value noise, 0 to 1. */
-const noise = (x: number, z: number, seed: number) => {
+export const noise = (x: number, z: number, seed: number) => {
   const i = Math.floor(x), j = Math.floor(z), u = smooth(0, 1, x - i), v = smooth(0, 1, z - j);
   const a = hash(i, j, seed), b = hash(i + 1, j, seed), c = hash(i, j + 1, seed), d = hash(i + 1, j + 1, seed);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
@@ -52,6 +54,7 @@ export const out = (x: number, z: number) => (x > 0 && z > 0 ? Math.hypot(x, z) 
 export const inside = (x: number, z: number) => x < -0.1 && z < -0.1 && x + z < -CUT;
 
 const isSolid = (x: number, z: number) => inside(x, z)
+  || [HYDRANT, SIGNPOST].some(p => Math.hypot(x - p.x, z - p.z) < p.r)
   || (Math.abs(x - PARKED.x) < PARKED.wide / 2 && Math.abs(z - PARKED.z) < PARKED.long / 2)
   || (Math.abs(x - z) * Math.SQRT1_2 < STEPS.half && (x + z + CUT) * Math.SQRT1_2 < STEPS.out && x + z > -CUT - 0.2);
 
@@ -62,7 +65,7 @@ export const groundAt = (x: number, z: number) => ROAD_Y * smooth(WALK + 0.1, WA
 export function firstSnow(x: number, z: number, seed = 1, ruts = true): number {
   const s = (x - z) * 0.7, d = Math.max(0, out(x, z));
   const broad = noise(s * 0.7, d * 0.9, seed), fine = noise(s * 3.1, d * 3.1, seed + 5);
-  const walk = 0.065 + broad * 0.045 + fine * 0.012;
+  const walk = 0.15 + broad * 0.07 + fine * 0.015;
   const drift = 0.08 * (1 - smooth(0, 0.6, d));
   const top = 0.28 + 0.16 * noise(s * 0.9, 3, seed + 9) + 0.08 * noise(s * 2.7, d * 2.2, seed + 12);
   const bank = top * smooth(WALK - 0.25, WALK + 0.55, d) * (1 - smooth(WALK + 0.9, WALK + 1.7, d));
@@ -94,7 +97,7 @@ function dug(h: number, d: number, half = 0.42): number {
 
 export function createSnow(seed = 1): Snow {
   const { nx, nz, x0, z0, cell } = SNOW, n = nx * nz;
-  const s: Snow = { h: new Float32Array(n), ground: new Float32Array(n), solid: new Uint8Array(n), loose: new Uint8Array(n), fresh: new Float32Array(n), full: new Float32Array(n), box: null, nx, nz };
+  const s: Snow = { h: new Float32Array(n), ground: new Float32Array(n), solid: new Uint8Array(n), loose: new Uint8Array(n), rough: new Float32Array(n), dumped: new Float32Array(n), full: new Float32Array(n), box: null, nx, nz };
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) {
     const x = x0 + (i + 0.5) * cell, z = z0 + (j + 0.5) * cell;
     s.ground[k] = groundAt(x, z);
@@ -141,93 +144,185 @@ export function takeBox(s: Snow): Box | null {
 }
 
 /* ---------- moving ---------- */
-/** New snow covers a pile's lumps at this depth, in metres. */
-const HIDES = 0.025;
-/** New snow on the open ground of rows j0 to j1. Cleared ground fills back up, and no higher. */
-export function fall(s: Snow, metres: number, j0 = 0, j1 = s.nz): void {
-  const { h, full, solid, loose, fresh } = s;
-  for (let k = j0 * s.nx; k < j1 * s.nx; k++) {
+/** Churned snow settles into the layer over about this many seconds. */
+export const AGE = { smooths: 40 };
+/** New snow on the open ground of rows j0 to j1, and the time since the last one, in seconds. Cleared ground fills back up; a heap sinks back down. */
+export function fall(s: Snow, metres: number, j0 = 0, j1 = s.nz, secs = 0): void {
+  const { h, ground, full, solid, loose, rough, dumped, nx } = s, fade = secs / AGE.smooths, sink = Math.min(1, fade * 0.7), blend = Math.min(0.2, secs * 0.12);
+  for (let k = j0 * nx; k < j1 * nx; k++) {
     if (solid[k]) continue;
     const room = full[k] - h[k];
     // The last centimetre comes slowly, so a filled lane leaves no edge.
     if (room > 0) h[k] += Math.min(room, metres * Math.min(1, 0.1 + room / 0.01));
-    if (loose[k] && (fresh[k] += metres) >= HIDES) { loose[k] = 0; fresh[k] = 0; }
+    else h[k] += room * sink;
+    if (!rough[k]) continue;
+    // Churned snow evens out with the snow beside it.
+    for (const n of [k + 1, k + nx]) {
+      if (n >= h.length || solid[n] || (n === k + 1 && n % nx === 0)) continue;
+      const d = (ground[k] + h[k] - ground[n] - h[n]) * blend * Math.max(rough[k], rough[n]), move = d > 0 ? Math.min(d, h[k] - PACKED) : Math.max(d, PACKED - h[n]);
+      if (d > 0 === move > 0) { h[k] -= move; h[n] += move; }
+    }
+    rough[k] = Math.max(0, rough[k] - fade);
+    if (!rough[k]) { loose[k] = 0; dumped[k] = 0; }
   }
 }
-/** How lumpy a cell looks: 1 for snow just dumped, 0 for snow as it fell. */
-export const lumpy = (s: Snow, k: number) => s.loose[k] ? 1 - s.fresh[k] / HIDES : 0;
+/** How lumpy a cell looks: 1 for deep snow just dumped, 0 for snow as it fell. */
+export const lumpy = (s: Snow, k: number) => smooth(0, 1, s.rough[k]);
 
-// The blade drops its snow this far ahead, and in a strip on each side.
-const AHEAD = 0.42, ASIDE = 0.75, CLEAR = 0.2;
+/** Snow off the grid, in cubic metres: on the blade, and knocked off its ends as lumps. */
+export interface Load { held: number; off: number; /** Metres of snow under the blade; under 0 the blade is not down yet. */ level?: number }
+/**
+ * holds: the most snow that the blade holds, in cubic metres.
+ * bite: metres of snow that one scoop takes off.
+ * keep: the part of thin snow that one scoop leaves.
+ * dig: metres that the blade goes down in one metre of way.
+ */
+export const BLADE = { holds: 0.045, bite: 0.1, keep: 0.4, dig: 0.6 };
+/** A scoop takes snow thinner than this down to the ground. */
+const THIN = 0.025;
+/** The share of a spill that comes off as lumps, and the most of it per cell of way. */
+const LUMPS = 0.75, MANY = 0.0025;
+// A full blade spills into a strip on each side. The strip widens when it is full.
+const ASIDE = [0.6, 1, 1.6, 2.4, 3.2], CLEAR = 0.2;
+/** Metres that spilled snow, and thrown snow, stand over the snow that fell there. */
+export const MOUND = { spilled: 0.16, thrown: 0.26 };
 /** The cut's walls lean out at this slope, as far as LEAN. Over SLUMP they slide into steps. */
 const CUTS = 0.9, LEAN = 0.55;
+/** How churned a cut leaves the snow, and the depth of dumped snow that counts as fully churned. */
+const SCRAPED = 0.35, CHURN = 0.07;
 /** The wall's foot is round over this many metres. */
 const TOE = 0.09;
 /** A pile takes no more snow from here on up. */
 const FULL = 0.95;
-/** Fresh snow rounds off over this many passes. */
-const SOFT = 60;
-// Cells near the blade: their index, their weight, and 0 for ahead or 1 and 2 for the sides.
-const near = { k: new Int32Array(4096), w: new Float32Array(4096), to: new Uint8Array(4096) };
-const under = { k: new Int32Array(2048), cut: new Float32Array(2048) };
+/** Fresh snow rounds off over this many passes; a fallen lump keeps more of its shape. */
+const SOFT = 60, FIRM = 14;
+// Cells that take snow: their index, their weight, and the height that they fill to.
+const near = { k: new Int32Array(8192), w: new Float32Array(8192), top: new Float32Array(8192) };
+/** Snow takes no more as it nears its top: this many metres below, it slows. */
+const EASE = 0.1;
+const clampBox = (x: number, z: number, r: number): Box => {
+  const { x0, z0, nx, nz, cell } = SNOW;
+  return { i0: Math.max(0, Math.floor((x - r - x0) / cell)), j0: Math.max(0, Math.floor((z - r - z0) / cell)), i1: Math.min(nx, Math.ceil((x + r - x0) / cell)), j1: Math.min(nz, Math.ceil((z + r - z0) / cell)) };
+};
 
-/** One place of the blade: scrapes what is under it, lays it ahead and aside. Gives the cubic metres. */
-function lift(s: Snow, x: number, z: number, ux: number, uz: number, half: number): number {
-  const { x0, z0, cell } = SNOW, r = Math.hypot(half + CLEAR + ASIDE, AHEAD) + cell, edge = cell * 0.9;
-  const i0 = Math.max(0, Math.floor((x - r - x0) / cell)), i1 = Math.min(s.nx, Math.ceil((x + r - x0) / cell));
-  const j0 = Math.max(0, Math.floor((z - r - z0) / cell)), j1 = Math.min(s.nz, Math.ceil((z + r - z0) / cell));
-  if (i0 >= i1 || j0 >= j1) return 0;
-  let sum = 0, n = 0, m = 0;
-  const all = [0, 0, 0];
-  for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
-    const k = j * s.nx + i, dx = x0 + (i + 0.5) * cell - x, dz = z0 + (j + 0.5) * cell - z, f = dx * ux + dz * uz, l = dz * ux - dx * uz, a = Math.abs(l);
-    if (s.solid[k]) continue;
-    if (a <= half + LEAN && Math.abs(f) <= edge) {
-      const floor = PACKED + CUTS * (Math.hypot(Math.max(0, a - half), TOE) - TOE), cut = s.h[k] - floor;
-      if (cut > 0) { under.k[m] = k; under.cut[m++] = cut; sum += cut; }
-    }
-    let to = -1, w = 0;
-    if (a <= half && f > edge && f < AHEAD) { to = 0; w = Math.sin(Math.PI * Math.sqrt(f / AHEAD)) * (1 - 0.6 * (a / half) ** 2); }
-    // The weight fades at every side of the patch: a hard end leaves notches.
-    else if (a > half + CLEAR && a < half + CLEAR + ASIDE && Math.abs(f) < 0.2) { to = l > 0 ? 1 : 2; w = Math.sin(Math.PI * (a - half - CLEAR) / ASIDE) ** 2 * Math.cos(Math.PI / 2 * f / 0.2) ** 2; }
-    if (w <= 0) continue;
-    near.k[n] = k; near.w[n] = w; near.to[n++] = to;
-    all[to] += w;
+/** The mean depth just ahead of the blade, where it has not cut yet; -1 with no snow there. */
+function before(s: Snow, x: number, z: number, ux: number, uz: number, half: number): number {
+  const { x0, z0, cell } = SNOW, b = clampBox(x, z, half + cell * 5);
+  let sum = 0, n = 0;
+  for (let j = b.j0; j < b.j1; j++) for (let i = b.i0; i < b.i1; i++) {
+    const k = j * s.nx + i, dx = x0 + (i + 0.5) * cell - x, dz = z0 + (j + 0.5) * cell - z, f = dx * ux + dz * uz;
+    if (s.solid[k] || f < cell || f > cell * 4 || Math.abs(dz * ux - dx * uz) > half * 0.85) continue;
+    sum += s.h[k]; n++;
   }
-  if (!m) return 0;
-  for (let q = 0; q < m; q++) { s.h[under.k[q]] -= under.cut[q]; s.loose[under.k[q]] = 0; }
-  // A full blade spills more to its sides.
-  const share = 0.04 + 0.3 * smooth(0.03, 0.09, sum * cell ** 2), give = [1 - share, share / 2, share / 2];
-  for (let q = 0; q < n; q++) near.w[q] *= give[near.to[q]] / all[near.to[q]];
-  // A full cell passes its share on to the cells with room.
-  let left = sum;
-  for (let turn = 0; turn < 6 && left > 1e-6; turn++) {
-    let room = 0;
-    for (let q = 0; q < n; q++) if (s.h[near.k[q]] < FULL) room += near.w[q] * Math.min(1, (FULL - s.h[near.k[q]]) / 0.25);
-    if (room <= 0) break;
-    const load = left / room;
-    for (let q = 0; q < n; q++) {
-      const k = near.k[q], free = FULL - s.h[k];
-      if (free <= 0) continue;
-      const add = Math.min(free, load * near.w[q] * Math.min(1, free / 0.25));
-      s.h[k] += add; left -= add;
-      if (add > 1e-4) { s.loose[k] = SOFT; s.fresh[k] = 0; }
-    }
-  }
-  // The snow that finds no room stays under the blade.
-  if (left > 0) for (let q = 0; q < m; q++) s.h[under.k[q]] += under.cut[q] * left / sum;
-  s.box = joinBox(s.box, { i0, j0, i1, j1 });
-  return (sum - left) * cell ** 2;
+  return n ? sum / n : -1;
+}
+/** Moves the blade's edge down into the snow, one bite under its top. */
+function dig(s: Snow, load: Load, x: number, z: number, ux: number, uz: number, half: number, way: number): number {
+  const deep = before(s, x, z, ux, uz, half), was = load.level ?? -1, from = was < 0 ? Math.max(PACKED, deep) : was;
+  const to = deep < 0 ? from : deep < THIN ? PACKED : Math.max(PACKED, deep - BLADE.bite, deep * BLADE.keep);
+  // Up is easier than down: the blade rides over a heap.
+  return load.level = Math.min(from + way * BLADE.dig * 2, Math.max(from - way * BLADE.dig, to));
 }
 
-/** Pushes the blade from one place to another. Gives the cubic metres on the blade at the end. */
-export function push(s: Snow, x0: number, z0: number, x1: number, z1: number, width: number): number {
+/** Scrapes what is under the blade at one place, down to a level. Gives the cubic metres. */
+function cut(s: Snow, x: number, z: number, ux: number, uz: number, half: number, level: number): number {
+  const { x0, z0, cell } = SNOW, b = clampBox(x, z, half + LEAN + cell), edge = cell * 0.9;
+  if (b.i0 >= b.i1 || b.j0 >= b.j1) return 0;
+  let sum = 0;
+  for (let j = b.j0; j < b.j1; j++) for (let i = b.i0; i < b.i1; i++) {
+    const k = j * s.nx + i, dx = x0 + (i + 0.5) * cell - x, dz = z0 + (j + 0.5) * cell - z, a = Math.abs(dz * ux - dx * uz);
+    if (s.solid[k] || a > half + LEAN || Math.abs(dx * ux + dz * uz) > edge) continue;
+    const take = s.h[k] - level - CUTS * (Math.hypot(Math.max(0, a - half), TOE) - TOE);
+    if (take <= 0) continue;
+    s.h[k] -= take; s.loose[k] = 0; s.dumped[k] = Math.max(0, s.dumped[k] - take); sum += take;
+    // A scraped face is a little rough.
+    s.rough[k] = Math.max(s.rough[k] * 0.7, SCRAPED);
+  }
+  if (sum > 0) s.box = joinBox(s.box, b);
+  return sum * cell ** 2;
+}
+
+/** Lays cubic metres on the first n cells of near, by weight. soft is the passes that round it off. Gives what finds no room. */
+function lay(s: Snow, n: number, cubic: number, soft: number): number {
+  let left = cubic / SNOW.cell ** 2, i0 = s.nx, j0 = s.nz, i1 = -1, j1 = -1;
+  // A full cell passes its share on to the cells with room.
+  for (let turn = 0; turn < 6 && left > 1e-7; turn++) {
+    let room = 0;
+    for (let q = 0; q < n; q++) room += near.w[q] * Math.min(1, Math.max(0, near.top[q] - s.h[near.k[q]]) / EASE);
+    // A weight near 0 divides into a bad number.
+    if (room < 1e-9) break;
+    const load = left / room;
+    for (let q = 0; q < n; q++) {
+      const k = near.k[q], free = near.top[q] - s.h[k];
+      if (free <= 0) continue;
+      const add = Math.min(free, load * near.w[q] * Math.min(1, free / EASE));
+      s.h[k] += add; s.dumped[k] += add; left -= add;
+      if (add > 1e-4) s.loose[k] = Math.max(s.loose[k], soft);
+      s.rough[k] = Math.min(1, s.rough[k] + add / CHURN);
+      const i = k % s.nx, j = (k - i) / s.nx;
+      if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j;
+    }
+  }
+  // Only the cells that took snow: a wide box is slow to settle.
+  if (i1 >= 0) s.box = joinBox(s.box, { i0, j0, i1: i1 + 1, j1: j1 + 1 });
+  return Math.max(0, left) * SNOW.cell ** 2;
+}
+
+/** Lays cubic metres beside each end of the blade: near it first, farther out when that is full. Gives what finds no room. */
+function spill(s: Snow, x: number, z: number, ux: number, uz: number, half: number, cubic: number): number {
+  const { x0, z0, cell } = SNOW;
+  let left = cubic;
+  // The last turn lets the mounds grow: snow with no place left to go.
+  for (let turn = 0; turn <= ASIDE.length && left > 1e-9; turn++) {
+    const wide = ASIDE[Math.min(turn, ASIDE.length - 1)], b = clampBox(x, z, half + CLEAR + wide + cell);
+    let n = 0;
+    for (let j = b.j0; j < b.j1; j++) for (let i = b.i0; i < b.i1; i++) {
+      const k = j * s.nx + i, dx = x0 + (i + 0.5) * cell - x, dz = z0 + (j + 0.5) * cell - z, f = Math.abs(dx * ux + dz * uz), a = (Math.abs(dz * ux - dx * uz) - half - CLEAR) / wide;
+      if (s.solid[k] || a <= 0 || a >= 1 || f >= 0.2 || n >= near.k.length) continue;
+      // Ground that is clear farther out stays clear.
+      if (turn && s.h[k] < s.full[k] * 0.5) continue;
+      near.k[n] = k;
+      near.top[n] = turn === ASIDE.length ? FULL : Math.min(FULL, s.full[k] + MOUND.spilled * (1 - a * a));
+      // The weight fades at every side of the strip: a hard end leaves notches.
+      near.w[n++] = Math.sin(Math.PI * a) ** 2 * Math.cos(Math.PI / 2 * f / 0.2) ** 2;
+    }
+    if (n) left = lay(s, n, left, SOFT);
+  }
+  return left;
+}
+
+/** Drops cubic metres as a small heap, at most high metres over the snow that fell there. It spreads until all of it finds room. */
+export function drop(s: Snow, x: number, z: number, r: number, cubic: number, high = MOUND.thrown): void {
+  const { x0, z0, cell, nx, nz } = SNOW;
+  const px = clamp(x, x0 + cell, x0 + (nx - 1) * cell), pz = clamp(z, z0 + cell, z0 + (nz - 1) * cell);
+  for (let wide = Math.max(r, cell * 2.2); cubic > 1e-9 && wide < 4; wide *= 1.5) {
+    const b = clampBox(px, pz, wide);
+    let n = 0;
+    for (let j = b.j0; j < b.j1; j++) for (let i = b.i0; i < b.i1; i++) {
+      const k = j * s.nx + i, d = Math.hypot(x0 + (i + 0.5) * cell - px, z0 + (j + 0.5) * cell - pz) / wide;
+      if (s.solid[k] || d >= 1 || n >= near.k.length) continue;
+      near.k[n] = k; near.top[n] = wide > 2 ? FULL : Math.min(FULL, s.full[k] + high); near.w[n++] = (1 - d * d) ** 2;
+    }
+    if (n) cubic = lay(s, n, cubic, FIRM);
+  }
+}
+
+/** Pushes the blade from one place to another: the snow goes on the blade, and over its ends when it is full. Gives the cubic metres scraped. */
+export function push(s: Snow, x0: number, z0: number, x1: number, z1: number, width: number, load: Load): number {
   const len = Math.hypot(x1 - x0, z1 - z0);
   if (len < 1e-6) return 0;
-  const n = Math.ceil(len / SNOW.cell), ux = (x1 - x0) / len, uz = (z1 - z0) / len;
-  let load = 0;
-  for (let k = 0; k <= n; k++) load = lift(s, x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n, ux, uz, width / 2);
-  return load;
+  const n = Math.ceil(len / SNOW.cell), ux = (x1 - x0) / len, uz = (z1 - z0) / len, most = BLADE.holds, half = width / 2;
+  let sum = 0;
+  for (let k = 0; k <= n; k++) {
+    const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n, got = cut(s, x, z, ux, uz, half, dig(s, load, x, z, ux, uz, half, len / n));
+    if (!got) continue;
+    const share = smooth(0.45, 1, load.held / most);
+    sum += got; load.held += got;
+    const over = Math.max(load.held - most, got * share), lumps = Math.min(MANY, over * LUMPS);
+    load.off += lumps;
+    load.held += spill(s, x, z, ux, uz, half, over - lumps) - over;
+  }
+  return sum;
 }
 
 /** The blade while it pushes: snow does not slide through it. */
@@ -246,21 +341,25 @@ function block(s: Snow, w: Wall): number[] {
 
 /** Lets steep snow slide and fresh snow round off. Gives the cubic metres that moved; 0 is rest. */
 export function settle(s: Snow, passes: number, box: Box = { i0: 0, j0: 0, i1: s.nx, j1: s.nz }, wall: Wall | null = null): number {
-  const { h, ground, solid, loose, nx } = s, b = growBox(box, 0), held = wall ? block(s, wall) : [];
+  const { h, ground, solid, loose, dumped, rough, nx } = s, b = growBox(box, 0), held = wall ? block(s, wall) : [];
   let moved = 0, ci0 = nx, cj0 = s.nz, ci1 = -1, cj1 = -1;
   const pair = (k: number, n: number, i: number, j: number, run: number) => {
     if (solid[k] || solid[n]) return;
     const d = ground[k] + h[k] - ground[n] - h[n], steep = Math.abs(d);
-    const from = d > 0 ? k : n, to = d > 0 ? n : k, hold = run * (loose[from] ? SLUMP : REPOSE);
+    const from = d > 0 ? k : n, to = d > 0 ? n : k, gentle = steep - run * SLUMP, hard = steep - run * REPOSE;
     let take = 0;
-    if (steep > hold * 1.02) {
-      take = (steep - hold) * 0.3;
-      if (loose[to] < 20) loose[to] = 20;
+    if (hard > run * REPOSE * 0.02) take = hard * 0.3;
+    // Over a gentle slope only the dumped snow slides: the old snow under it stands.
+    if (loose[from] && gentle > run * SLUMP * 0.02) take = Math.max(take, Math.min(gentle * 0.3, dumped[from]));
+    if (take > 0) { if (loose[to] < 20) loose[to] = 20; }
     // Only dumped snow rounds off: in a fresh cut this leaves steps.
-    } else if (loose[k] > 1 && loose[n] > 1) take = steep * 0.1;
+    else if (loose[k] > 1 && loose[n] > 1) take = Math.min(steep * 0.1, dumped[from]);
     take = Math.min(take, h[from] - PACKED);
     if (take <= 1e-5) return;
     h[from] -= take; h[to] += take;
+    dumped[to] += take;
+    rough[to] = Math.min(1, rough[to] + take / CHURN * 0.5);
+    if ((dumped[from] = Math.max(0, dumped[from] - take)) < 1e-4) loose[from] = 0;
     moved += take;
     if (i < ci0) ci0 = i; if (i > ci1) ci1 = i; if (j < cj0) cj0 = j; if (j > cj1) cj1 = j;
   };

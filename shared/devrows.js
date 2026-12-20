@@ -18,7 +18,8 @@ import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
 import { FILM, FILM_RANGE, FINISH_RANGE } from './film.js';
 import { CRT } from './crtscreen.js';
-import { RUSH } from './fogvolume.js';
+import { BODY, RUSH } from './fogvolume.js';
+import { weather } from './weather.js';
 
 /**
  * One argument: key, label, low, high, step, module default, hint, call.
@@ -78,6 +79,10 @@ export const DEV_ROWS = {
     ['spread', 'Spread', 0, 2, 0.01, 1, 'FL_BB.w: ghosts along the line.', 'buoy'],
   ] },
   // dayAt(hour), dayClock({ tau }), photocell(dark, mark, cell).
+  weather: { group: 'Weather', rows: [
+    ['storm', 'Storm', 0, 1, 0.01, 0.2, 'Wind, cloud and rain or snow, as one value.'],
+    ['fog', 'Fog', 0, 1, 0.01, 0, 'Fog thickens the air and stills the wind.'],
+  ] },
   daytime: { group: 'Daytime', rows: [
     ['hour', 'Hour', 0, 24, 0.01, 23, 'The time of day.'],
     ['tau', 'Ease (tau)', 0.1, 3, 0.01, 0.6, 'dayClock() eases the hour; low is quick.'],
@@ -212,6 +217,12 @@ export const DEV_ROWS = {
     ['steps', 'Steps', 4, 48, 1, RUSH.steps, 'Fine steps in the near span.'],
     ['tail', 'Tail', 0, 600, 1, RUSH.tail, 'Where the long steps end. At or under the near span, no tail.'],
     ['tailSteps', 'Tail steps', 0, 16, 1, RUSH.tailSteps, 'Long steps in the tail.'],
+  ] },
+  // The fog's bodies: the WebGPU twin alone (fogvolume-tsl.ts).
+  rushbody: { group: 'Rushing fog', rows: [
+    ['part', 'Parts', 0, 1, 0.01, BODY.part, 'How far the fog parts into drifts, with clear air between them.'],
+    ['body', 'Drift size (m)', 1, 30, 0.1, BODY.body, 'How big one drift is.'],
+    ['low', 'Lies low (m)', 0, 20, 0.1, BODY.low, 'The height over which the fog thins. 0 is even to the top.'],
   ] },
   // Probe cameras: each row is a value of the look, not a scale.
   // Picking a camera fills the rows with its preset (probeFlat in probecam.ts).
@@ -548,6 +559,78 @@ export const DEV_WIRES = {
       drive(s, dt, mem) {
         mem.t = (mem.t ?? 0) + dt;
         return { wet: s.rain, strip: 0.15 * (1 - 0.6 * s.storm), flow: 0.9 * mem.t };
+      },
+    },
+  },
+  // Dépanneur runs its links from this table: depanneur/src/snow/weather.ts.
+  sky: {
+    depanneur: {
+      name: 'Dépanneur',
+      rows: [
+        ['storm', 'Storm', 0, 1, 0.01, 0.4],
+        ['fog', 'Fog', 0, 1, 0.01, 0.3],
+      ],
+      fixed: { hazeH: 150 },
+      wires: [
+        ['skCover', 'storm', 'skCover = min(1, max(clouds, 3 \u00d7 air))'],
+        ['hazeD', 'storm', 'hazeD = 0.0008 \u00d7 haze + 0.02 \u00d7 air'],
+        ['hazeD', 'fog', ''],
+      ],
+      free: { skHour: 'its own row', stars: 'its own row' },
+      drive(s) {
+        const w = weather(s.storm, { fog: s.fog });
+        // Snow falls from cloud, and hides the far houses.
+        return { skCover: Math.min(1, Math.max(w.clouds, 3 * w.air)), hazeD: 0.0008 * w.haze + 0.02 * w.air };
+      },
+    },
+  },
+  precip: {
+    depanneur: {
+      name: 'Dépanneur',
+      rows: [
+        ['film', 'Look Film', 0, 1, 1, 1],
+        ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps],
+        ['shutter', 'Motion blur', ...FILM_RANGE.shutter, 0.01, FILM.shutter],
+        ['still', 'Exposure, Look Lively (s)', 0, 0.1, 0.001, 0.008],
+      ],
+      fixed: Object.fromEntries(Object.entries(PF_SNOW).filter(([k]) => k !== 'expo')),
+      wires: [
+        ['expo', 'film', 'expo = Film ? shutter / frame rate : exposure'],
+        ['expo', 'shutter', ''],
+        ['expo', 'fps', ''],
+        ['expo', 'still', ''],
+      ],
+      drive: s => ({ expo: s.film ? s.shutter / s.fps : s.still }),
+    },
+  },
+  rushfog: {
+    depanneur: {
+      name: 'Dépanneur',
+      rows: [
+        ['storm', 'Storm', 0, 1, 0.01, 0.4],
+        ['fog', 'Fog', 0, 1, 0.01, 0.3],
+        ['puff', 'Puffs, full storm', 0, 0.08, 0.0005, 0.008],
+        ['curtain', 'Curtains, full storm', 0, 0.6, 0.005, 0.3],
+        ['bank', 'Banks, full storm', 0, 0.6, 0.005, 0],
+        ['drift', 'Ground drift, full storm', 0, 1.5, 0.01, 0.6],
+      ],
+      fixed: {},
+      wires: [
+        ['puff', 'storm', 'puff = air \u00d7 its row'],
+        ['puff', 'puff', ''],
+        ['curtain', 'storm', 'curtain = air \u00d7 its row'],
+        ['curtain', 'curtain', ''],
+        ['bank', 'storm', 'bank = air \u00d7 its row'],
+        ['bank', 'bank', ''],
+        ['drift', 'storm', 'drift = its row, from 2 m/s of wind to 10 m/s'],
+        ['drift', 'fog', ''],
+        ['drift', 'drift', ''],
+      ],
+      free: Object.fromEntries(Object.keys(RUSH).filter(k => !['puff', 'curtain', 'bank', 'drift'].includes(k)).map(k => [k, 'its own row'])),
+      drive(s) {
+        const w = weather(s.storm, { fog: s.fog }), x = Math.min(1, Math.max(0, (w.wind - 2) / 8));
+        // The wind lifts snow off the ground; still air lifts none.
+        return { puff: s.puff * w.air, curtain: s.curtain * w.air, bank: s.bank * w.air, drift: s.drift * x * x * (3 - 2 * x) };
       },
     },
   },

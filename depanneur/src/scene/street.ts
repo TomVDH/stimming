@@ -1,13 +1,27 @@
-// The block round the shop: the flat above, its stair, the houses, the lamps.
-// Blockout: plain boxes at true size.
+// The block round the shop: the flat above, its stair, the houses, the cars, the lamps, the trees.
+// The flat is a blockout: plain boxes at true size.
 import { Group } from 'three/webgpu';
-import { FRONT, HOUSE, PARKED, POSTS } from '../measures.ts';
+import { float, normalGeometry } from 'three/tsl';
+import { CASTS, LEVEL } from '../light.ts';
+import { FRONT, HOUSE, HYDRANT, PARKED, POSTS, SIGNPOST } from '../measures.ts';
 import { M, bake, box, cornice, win } from './kit.ts';
-import { car, curvedStair, house, lamp, person } from './things.ts';
+import type { SnowLook } from '../snow/look.ts';
+import { PAINT, car } from './cars.ts';
+import { BRICK, house } from './houses.ts';
+import { curvedStair, hydrant, lamp, noParking, person, tree } from './things.ts';
 
-export function createStreet(): Group {
-  const g = new Group(), front = new Group(), side = new Group(), { side: S, h: H, floor2: F } = HOUSE;
+export interface Street {
+  group: Group;
+  /** Takes the lamps' level from LEVEL. */
+  dim(): void;
+}
+
+/** look gives the ground's own snow, for what lies on the cars. */
+export function createStreet(look: SnowLook): Street {
+  const g = new Group(), near = new Group(), front = new Group(), side = new Group(), { side: S, h: H, floor2: F } = HOUSE;
   // On the side street, local +x runs to -z.
+  // A baked mesh keeps world normals: its slope comes from them.
+  const up = normalGeometry.normalize(), snow = look({ depth: float(1), around: float(1), loose: float(0), slope: up.xz.div(up.y.max(0.15)).negate() });
   side.rotation.y = Math.PI / 2;
   g.add(front, side);
 
@@ -29,20 +43,41 @@ export function createStreet(): Group {
 
   // Row houses down each street, into the snow.
   const a = S + 0.05;
-  house(front, -18, -a, { brick: M.brickL, lit: [M.dark, M.warm, M.dark, M.dark, M.dim] });
-  house(front, -27, -18.05, { brick: M.brickR, h: 7.3, lit: [M.dark, M.dark, M.warm], stair: -1 });
-  house(front, -40, -27.05, { brick: M.grey, lit: [M.dark, M.dim] });
-  house(side, a, 18, { brick: M.brickR, h: 6.8, lit: [M.dim, M.dark, M.dark, M.dark, M.warm], stair: 1 });
-  house(side, 18.05, 27, { brick: M.brickL, h: 7.4, lit: [M.dark, M.warm] });
-  house(side, 27.05, 40, { brick: M.brick, lit: [M.dark, M.dark, M.dim] });
-  const { front: [f0, f1], side: [s0, s1], line } = POSTS;
-  lamp(front, f0, line, { k: 130 });
-  lamp(front, f1, line, { k: 90 });
-  lamp(side, s0, line, { shadow: true, dx: -0.6 });
-  lamp(side, s1, line, { k: 90 });
-  car(g, -13.5, 4.5); car(g, -19.2, 4.5);
-  for (const z of [PARKED.z, -14, -19.6]) car(g, PARKED.x, z, Math.PI / 2);
-  person(g, 2.3, 0.02, 2.2, -Math.PI * 0.75, { coat: M.coat2 });
-  person(g, -4.9, 0.02, 1.6, -Math.PI / 2, { box: true });
-  return bake(g);
+  house(front, -18, -a, { brick: BRICK.tan, lit: [M.dark, M.warm, M.dark, M.dark, M.dim, M.dark], balcony: [1], tin: 'green' });
+  house(front, -27, -18.05, { brick: BRICK.red, h: 7.3, lit: [M.dark, M.dark, M.warm], stair: -1, tin: 'cream' });
+  house(front, -40, -27.05, { brick: BRICK.brown, lit: [M.dark, M.dim], tin: 'red' });
+  house(side, a, 18, { brick: BRICK.red, h: 6.8, lit: [M.dim, M.dark, M.dark, M.dark, M.dark, M.warm], stair: 1, tin: 'cream' });
+  house(side, 18.05, 27, { brick: BRICK.tan, h: 7.4, lit: [M.dark, M.warm], balcony: [1], tin: 'green' });
+  house(side, 27.05, 40, { brick: BRICK.brown, lit: [M.dark, M.dark, M.dim], tin: 'red' });
+  const { line, frontK, sideK } = POSTS;
+  const lamps = POSTS.front.map((x, i) => lamp(front, x, line, { k: frontK[i] }));
+  // The lamp nearest the shop on the side street casts the shadows.
+  lamps.push(...POSTS.side.map((x, i) => lamp(side, x, line, i ? { k: sideK[i] } : { k: sideK[i], shadow: true, dx: -0.6 })));
+  for (const [x, seed] of [[-15.4, 3], [-21.6, 8]]) tree(front, x, 2.5, seed);
+  for (const [x, seed] of [[13, 5], [19.2, 2]]) tree(side, x, 2.5, seed);
+  hydrant(front, HYDRANT.x, HYDRANT.z);
+  noParking(front, SIGNPOST.x, SIGNPOST.z, 0.7);
+  noParking(side, 15.2, 3.2, -0.7);
+  // Parked cars, close together along the kerb.
+  car(g, -14.2, 4.5, 0, { shape: 'tall', paint: PAINT.grey, snow, deep: 0.24, seed: 2 });
+  car(g, -19.4, 4.5, 0, { shape: 'sedan', paint: PAINT.navy, snow, deep: 0.2, seed: 3 });
+  car(g, -24.6, 4.5, 0, { shape: 'hatch', paint: PAINT.sand, snow, seed: 4 });
+  car(g, PARKED.x, -12.7, Math.PI / 2, { shape: 'tall', paint: PAINT.navy, snow, deep: 0.26, seed: 5 });
+  car(g, PARKED.x, -17.9, Math.PI / 2, { shape: 'sedan', paint: PAINT.sand, snow, seed: 6 });
+  car(g, PARKED.x, -23, Math.PI / 2, { shape: 'hatch', paint: PAINT.green, snow, seed: 7 });
+  // These stand in the shop's beams: they throw a shadow there.
+  car(near, PARKED.x, PARKED.z, Math.PI / 2, { shape: 'hatch', paint: PAINT.red, snow, near: true, wipers: true });
+  person(near, 2.3, 0.02, 2.2, -Math.PI * 0.75, { coat: M.coat2 });
+  person(near, -4.9, 0.02, 1.6, -Math.PI / 2, { box: true });
+  bake(g);
+  for (const m of bake(near).children) m.layers.enable(CASTS);
+  g.add(near);
+  const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
+  return {
+    group: g,
+    dim() {
+      lamps.forEach((l, i) => { l.intensity = full[i] * LEVEL.street.value; });
+      M.lamp.color.copy(head).multiplyScalar(LEVEL.street.value);
+    },
+  };
 }

@@ -1,11 +1,11 @@
 ---
 # stimming-1vi7
 title: 'Weather: gusts as a time input to shared/weather.js'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-19T21:45:12Z
-updated_at: 2026-12-19T21:47:14Z
+updated_at: 2026-12-19T22:01:47Z
 parent: stimming-sayr
 ---
 
@@ -17,6 +17,10 @@ Tom, 2026-12-19: 'yes' to 'Gusts: these belong in weather, so other toys can use
 - [x] `shared/weather.js`
 - [x] Dépanneur uses it; its own gust waves go
 - [x] `shared/AGENTS.md` line
-- [ ] Commit, with the toy (`stimming-sayr`)
+- [x] Commit, with the toy (`stimming-sayr`)
 
 The FX lab Weather card shows haze and fog on a road. Nothing on it moves in the wind, so it gets no gust knob.
+
+## Summary of Changes
+
+`weather(k, { t })` gives `gust`, a factor round 1 on the wind. Without `t` nothing changes. Dépanneur is the first user. Commit e4b7469d1, on `feature/stimming-sayr`.

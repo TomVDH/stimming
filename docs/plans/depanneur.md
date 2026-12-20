@@ -23,7 +23,7 @@ The hand clears the snow and the snow comes back. The night moves on without the
 
 ## The camera
 
-Tom picked the corner, 2026-12-19: "just focs on corner". The door cuts a street corner, with glass on both streets. The camera stands one floor up across the crossing and does not move. This replaces the balcony below.
+Tom picked the corner, 2026-12-19: "just focs on corner". The door cuts a street corner, with glass on both streets. The camera stands one floor up across the crossing. It sways, leans after the cursor and zooms with the wheel (Tom, 2026-12-19). Six more views stand beside it: `depanneur/src/shots.ts`. This replaces the balcony below.
 
 The pitch said "across the street". From eye height there, the walk fills 3% of the frame: too thin to shovel.
 From one floor up, on a balcony 14 m away at 6 m high, it fills 10%. With the snowbank and the near street, the snow you can shovel fills about a third.
@@ -64,7 +64,7 @@ The slider moves the lights and the people to that hour. The snow on the ground 
 ## The snow
 
 - The ground is a height grid: 20 by 20 m in 5 cm cells. It runs on the CPU, in one pure module with its own test.
-- **Shovel:** a drag pushes a blade. The blade scrapes to the asphalt and carries the snow ahead and to the sides. The volume stays the same.
+- **Shovel:** a drag pushes a blade. The blade scrapes to the asphalt, carries a limited load and spills the rest to both sides in lumps. Letting go throws the load: a quick hand throws farther. The volume stays the same.
 - **Look:** feathered edges, Worley clumps, a subtle sheen (Tom, 2026-12-19).
 - **Pile:** a side that is too steep slides until it holds.
 - **Feet:** a step presses the snow down. People pick the lowest snow between the edge of the frame and the door.
@@ -214,7 +214,7 @@ Lens, exact sizes, snowfall rate, blade width, figure count, quality steps, post
 ### Task 4: the shopfront
 
 - [ ] Sign, posters, tubes, shelves, counter, fridge, staircase, cornice, brick, drawn in code
-- [ ] The windows project the poster colours: `SpotLight.map` behind the glass
+- [x] The windows project the poster colours: one beam per pane (`src/light.ts`)
 - [ ] Tom judges
 
 ### Task 5: the door and the people

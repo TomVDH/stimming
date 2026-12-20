@@ -30,6 +30,8 @@ export const FX_PRESETS = {
   starchart: { film: { hal: 1.3 } },
   planetarium: { film: {} },
   deepfield: { film: {} },
+  // Dépanneur: a steady snowfall; flakes a little shorter than Whiteout's.
+  depanneur: { gi: {}, weather: { storm: 0.4, fog: 0 }, sky: { skHour: 23, stars: 1 }, precip: { fall: 3.86, radius: 0.0009, radiusVar: 0.0017, flutter: 0.8, rate: 2.07, rateVar: 2.42, lobe: 0.8, expo: 0 }, film: { fps: 30, blend: 0.07, shutter: 0.23, grain: 1, split: 0, hal: 1, dirt: 2.49, roll: 3.68 }, rushfog: { puff: 0.0265, drift: 0.6, driftH: 0.5, driftRun: 0.6, curtain: 0.3, bank: 0.28, cover: 0.8, gust: 2.8, size: 0.3, near: 3, far: 30, steps: 36, tail: 90, tailSteps: 6 }, rushbody: { part: 1, body: 6, low: 4 } },
   // Prism's Waves view: the module's defaults.
   prism: { photon2d: { cellsPerWave: 8, average: 80, warm: 1.75, sponge: 48, exposure: 1.6, live: 0.3, show: 0, pulse: 0, pulseLen: 3, pol: 0 } },
   // Sonar's red console: flat glass, a soft mask, one colour, a cable echo.

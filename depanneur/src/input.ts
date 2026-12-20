@@ -1,11 +1,14 @@
-// The hand: a drag pushes the shovel, and the arrow keys push it too.
-import { Raycaster, Vector2, type PerspectiveCamera } from 'three/webgpu';
-import { HOUSE, SHOT } from './measures.ts';
+// The hand: a drag pushes the shovel and letting go throws the snow. The arrow keys push it too.
+import { Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three/webgpu';
+import { HOUSE } from './measures.ts';
 import { groundAt, inside, topAt, type Snow } from './snow/grid.ts';
 import type { Shovel } from './snow/shovel.ts';
+import type { Rig } from './camera.ts';
 
 /** Metres a second under the arrow keys. */
 const WALKS = 1.6;
+/** A throw takes the hand's pace over this many milliseconds. */
+const RECENT = 110;
 
 /** The place under a pointer, on the snow's top or on the bare ground; null off the ground. */
 export function picker(camera: PerspectiveCamera, snow: Snow, el: HTMLElement) {
@@ -38,26 +41,54 @@ export interface Input {
   step(dt: number): boolean;
 }
 
-export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: PerspectiveCamera, snow: Snow, shovel: Shovel, wake: () => void): Input {
+export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: PerspectiveCamera, snow: Snow, shovel: Shovel, rig: Rig, wake: () => void): Input {
   const pick = picker(camera, snow, canvas), keys = new Set<string>();
   // The blade runs on the ground: a drag keeps the gap it starts with.
   let drag = -1, gapX = 0, gapZ = 0;
+  // The last places of the hand: they give its pace when it lets go.
+  const trail: { t: number; x: number; z: number }[] = [];
+  const pace = (t: number): [number, number] => {
+    const last = trail.at(-1), first = trail.find(p => t - p.t < RECENT);
+    if (!first || !last || last.t - first.t < 8) return [0, 0];
+    const s = (Math.max(last.t, t) - first.t) / 1000;
+    return [(last.x - first.x) / s, (last.z - first.z) / s];
+  };
+  const lookAt = (e: { clientX: number; clientY: number }) => {
+    const r = canvas.getBoundingClientRect();
+    rig.point((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
+  };
+  canvas.addEventListener('wheel', e => {
+    // Shift and the wheel scroll the page.
+    if (e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    rig.zoom(Math.exp(-Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 30 : 1))) * 0.0012));
+    wake();
+  }, { passive: false });
   canvas.addEventListener('pointerdown', e => {
     if (e.button || drag >= 0) return;
     const p = pick(e, 'top'), g = pick(e, 'ground');
     if (!p) return;
     drag = e.pointerId;
     gapX = g ? p[0] - g[0] : 0; gapZ = g ? p[1] - g[1] : 0;
+    trail.length = 0;
     canvas.setPointerCapture(drag);
+    // A moving eye would drag the blade along.
+    rig.hold(true);
     shovel.down(...p);
     wake();
   });
   canvas.addEventListener('pointermove', e => {
     if (drag >= 0 && e.pointerId !== drag) return;
+    if (e.pointerType === 'mouse') lookAt(e);
     // A fast hand gives several places per event.
     for (const c of drag >= 0 && e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
       const p = pick(c, drag >= 0 ? 'ground' : 'top');
-      if (drag >= 0) { if (p) shovel.to(p[0] + gapX, p[1] + gapZ); }
+      if (drag >= 0) {
+        if (!p) continue;
+        shovel.to(p[0] + gapX, p[1] + gapZ);
+        trail.push({ t: c.timeStamp, x: p[0], z: p[1] });
+        if (trail.length > 60) trail.shift();
+      }
       else if (e.pointerType === 'mouse') { if (p) shovel.hover(...p); else shovel.hide(); }
     }
     wake();
@@ -65,12 +96,13 @@ export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: Per
   const end = (e: PointerEvent) => {
     if (e.pointerId !== drag) return;
     drag = -1;
-    shovel.up();
+    rig.hold(false);
+    shovel.up(...(e.type === 'pointerup' ? pace(e.timeStamp) : [0, 0] as const));
     wake();
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
-  canvas.addEventListener('pointerleave', () => { if (drag < 0 && !keys.size) { shovel.hide(); wake(); } });
+  canvas.addEventListener('pointerleave', () => { rig.point(0, 0); if (drag < 0 && !keys.size) { shovel.hide(); wake(); } });
 
   stage.addEventListener('keydown', e => {
     if (!e.key.startsWith('Arrow') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -84,11 +116,13 @@ export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: Per
   stage.addEventListener('blur', release);
 
   // Up runs away from the camera, along the ground.
-  const fx = SHOT.aim[0] - SHOT.pos[0], fz = SHOT.aim[2] - SHOT.pos[2], n = Math.hypot(fx, fz), ux = fx / n, uz = fz / n;
+  const view = new Vector3();
   return {
     step(dt) {
       if (!keys.size) return false;
       const f = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0), s = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
+      camera.getWorldDirection(view);
+      const n = Math.hypot(view.x, view.z), ux = view.x / n, uz = view.z / n;
       const dx = ux * f - uz * s, dz = uz * f + ux * s, len = Math.hypot(dx, dz);
       // One short step ahead: the blade stops with the key.
       if (len) shovel.to(shovel.x + dx / len * Math.max(0.1, WALKS * dt), shovel.z + dz / len * Math.max(0.1, WALKS * dt), WALKS);

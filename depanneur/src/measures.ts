@@ -1,7 +1,6 @@
-// Every size of the set, in metres, and the shot.
+// Every size of the set, in metres.
 // x is right, y is up, z comes toward the camera.
 // The building fills x < 0 and z < 0; the streets meet at the origin.
-import type { Shot } from './view.ts';
 
 /** The building: its side along each street, its height, the upper floor. */
 export const HOUSE = { side: 9.5, h: 7.2, floor2: 3.6 };
@@ -23,15 +22,19 @@ export const SNOW = { x0: -11, z0: -11, nx: 400, nz: 400, cell: 0.05 };
 export const STEPS = { half: 1.15, out: 0.8 };
 
 /** The car parked nearest the shop: its middle, its length and its width. */
-export const PARKED = { x: 4.5, z: -7.7, long: 4.4, wide: 1.7 };
+export const PARKED = { x: 4.5, z: -7.7, long: 4, wide: 1.7 };
 
-/** The street lamps: how far down each street they stand, their line, and the arm's reach. */
-export const POSTS = { front: [-11.6, -25], side: [8.2, 23], line: 3.5, arm: 0.95 };
+/** The hydrant and the parking sign by the shop: the shovel stops at them. */
+export const HYDRANT = { x: -7.6, z: 2.75, r: 0.2 };
+export const SIGNPOST = { x: -9.3, z: 3.2, r: 0.07 };
+
+/** The street lamps: how far down each street they stand, their strengths, their line, and the arm's reach. */
+export const POSTS = { front: [-11.6, -25], side: [8.2, 23], frontK: [130, 90], sideK: [170, 90], line: 3.5, arm: 0.95 };
 /** The lamp heads, seen from above. Down the side street, the distance runs to -z. */
-export const LAMPS = [...POSTS.front.map(d => ({ x: d, z: POSTS.line + POSTS.arm })), ...POSTS.side.map(d => ({ x: POSTS.line + POSTS.arm, z: -d }))];
+export const LAMPS = [
+  ...POSTS.front.map((d, i) => ({ x: d, z: POSTS.line + POSTS.arm, k: POSTS.frontK[i] })),
+  ...POSTS.side.map((d, i) => ({ x: POSTS.line + POSTS.arm, z: -d, k: POSTS.sideK[i] })),
+];
 
 /** The shovel's blade, in metres, and how fast it goes empty and full. */
 export const SHOVEL = { width: 0.7, high: 0.32, fast: 6, slow: 2.2 };
-
-/** One floor up, across the crossing. The camera does not move. */
-export const SHOT: Shot = { pos: [8.4, 4.3, 15.4], aim: [-1.5, 2.1, -1.6], fov: 38, width: 10.5, near: 0.3, far: 90, sky: [0.25, 0.02, 25], fog: [16, 52] };

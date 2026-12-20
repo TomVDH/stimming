@@ -1,9 +1,11 @@
 // The shop: glass on both streets, a door across the corner, the lit room, the signs.
 // Blockout: plain boxes at true size. The posters are blank colour sheets.
-import { Group, MeshBasicMaterial, PointLight, SpotLight, type Mesh, type RectAreaLight } from 'three/webgpu';
+import { Group, MeshBasicMaterial, PointLight, SpotLight, type Material, type Mesh, type RectAreaLight } from 'three/webgpu';
+import { Fn, positionWorld } from 'three/tsl';
 import { CUT, FRONT, HOUSE } from '../measures.ts';
 import { ok } from '../color.ts';
-import { M, PACKS, TUBE, bake, box, live, panel, posters, shade, sign, type Sheet } from './kit.ts';
+import { BEAMS, CASTS, FRONT_PANE, LEVEL, SIDE_PANE, TUBE, TUBES, indoors, rgb, type Pane } from '../light.ts';
+import { M, PACKS, PAPERS, bake, box, live, panel, posters, shade, sign } from './kit.ts';
 
 export interface ShopState {
   sign: boolean;
@@ -11,7 +13,12 @@ export interface ShopState {
   /** The ceiling tubes, front to back. */
   rows: [boolean, boolean, boolean];
 }
-export interface Shop { group: Group; set(on: ShopState): void }
+export interface Shop {
+  group: Group;
+  set(on: ShopState): void;
+  /** Takes the shop's level from LEVEL. */
+  dim(): void;
+}
 
 const TOP = HOUSE.floor2;
 
@@ -35,10 +42,10 @@ export function createShop(): Shop {
   cut.position.set(-CUT / 2, 0, -CUT / 2);
   g.add(front, side, cut);
   // The tubes light these; the sign lights those.
-  const byTubes: (RectAreaLight | SpotLight | PointLight)[] = [], bySign: RectAreaLight[] = [], signs: Mesh[] = [];
+  const byTubes: (RectAreaLight | SpotLight)[] = [], bySign: RectAreaLight[] = [], signs: Mesh[] = [];
 
   /** The glass front on one street, from x0 to x1. */
-  const face = (f: Group, x0: number, x1: number, sheets: Sheet[], text: string) => {
+  const face = (f: Group, x0: number, x1: number, pane: Pane, text: string) => {
     const a = x0 + 0.3, b = x1 - 0.3, mid = (a + b) / 2;
     box(f, M.green, [x0, x1], [0, 0.65], [-0.25, 0]);
     box(f, M.green, [x0, x1], [2.75, TOP], [-0.25, 0]);
@@ -46,8 +53,9 @@ export function createShop(): Shop {
     box(f, M.green, [b, x1], [0, TOP], [-0.25, 0.02]);
     box(f, M.snow, [a, b], [0.65, 0.7], [0, 0.1]);
     for (const x of [a, mid, b]) box(f, M.trim, [x - 0.04, x + 0.04], [0.65, 2.75], [-0.12, -0.02]);
-    posters(f, sheets, -0.015);
-    byTubes.push(panel(f, TUBE, 8, b - a, 2, mid, 1.7, 0.04));
+    posters(f, pane.sheets, -0.015);
+    // The beam does the rest: this is the light that the glass scatters.
+    byTubes.push(panel(f, TUBE, 2.5, b - a, 2, mid, 1.7, 0.04));
     bySign.push(panel(f, ok(0.95, 0.04, 90), 2.6, b - a, 0.6, mid, 3.15, 0.36, 0.7));
     box(f, M.black, [a - 0.08, b + 0.08], [2.8, 3.5], [0, 0.28]);
     box(f, M.snow, [a - 0.08, b + 0.08], [3.5, 3.6], [0.02, 0.28]);
@@ -56,8 +64,8 @@ export function createShop(): Shop {
     f.add(s);
     signs.push(s);
   };
-  face(front, -FRONT, -CUT, [[-6.1, 1.5, 0.6, 0.9, 0], [-5.4, 1.9, 0.7, 0.5, 1], [-3.5, 1.3, 0.7, 1, 2]], 'DÉPANNEUR');
-  face(side, CUT, FRONT, [[2.6, 1.9, 0.8, 0.5, 3], [3.6, 1.35, 0.6, 0.95, 5], [5.2, 1.8, 0.75, 0.6, 4]], 'LANTERNE');
+  face(front, -FRONT, -CUT, FRONT_PANE, 'DÉPANNEUR');
+  face(side, CUT, FRONT, SIDE_PANE, 'LANTERNE');
 
   // The cut: a door between two panes, two steps up, a post at the corner.
   const w = CUT * Math.SQRT1_2;
@@ -68,7 +76,7 @@ export function createShop(): Shop {
   box(cut, M.trim, [-0.55, 0.55], [1.15, 1.21], [0, 0.05]);
   box(cut, M.stone, [-0.95, 0.95], [0, 0.3], [-0.3, 0.45]);
   box(cut, M.stone, [-1.15, 1.15], [0, 0.15], [-0.3, 0.8]);
-  byTubes.push(panel(cut, TUBE, 7, 1.1, 2.1, 0, 1.5, 0.05));
+  byTubes.push(panel(cut, TUBE, 2.2, 1.1, 2.1, 0, 1.5, 0.05));
   // Two panels: the post stands between them.
   for (const [text, x, size] of [['BIÈRE FROIDE', -0.68, 0.21], ['VIN', 0.68, 0.28]] as const) {
     const s = sign([[text, 0.21, size]], 1.15, 0.4, '#a81c1c', '#f8e6b0');
@@ -91,28 +99,42 @@ export function createShop(): Shop {
   box(g, M.wood, [-1.5, -0.7], [0.28, 1.25], [-5.4, -3.2]);
   const tubes = [-1.4, -3.2, -5].map(z => live(box(g, M.tube, [-5.2, -1.6], [2.82, 2.87], [z - 0.06, z + 0.06])));
 
-  // The hard part of the shop's light leaves by the cut corner.
-  const hard = new SpotLight(TUBE, 190, 18, 1.2, 0.5, 2);
-  hard.position.set(-3.4, 2.6, -3.4);
-  hard.target.position.set(1.5, 0, 1.5);
-  shade(hard, 6);
-  g.add(hard, hard.target);
-  byTubes.push(hard);
-  for (const [x, z] of [[-4.6, -1.8], [-1.8, -4.6]]) {
-    const p = new PointLight(TUBE, 55, 9, 2);
+  // Each pane throws a beam, with the shadow of its bars and posters in it.
+  for (const b of BEAMS) {
+    const l = new SpotLight(TUBE, b.pane.k, 24, 1.25, 0.25, 2);
+    l.position.copy(b.from);
+    l.target.position.copy(b.from).add(b.out);
+    (l as unknown as { colorNode: unknown }).colorNode = Fn(() => b.cast(positionWorld, true));
+    shade(l, 5);
+    // The glass has its own shadow: only things in the street throw one here.
+    l.shadow.camera.layers.set(CASTS);
+    g.add(l, l.target);
+    byTubes.push(l);
+  }
+  // These two stay in the room: no wall stops a point light.
+  for (const [x, z, k] of [[-4.2, -1.9, 70], [-1.9, -4.2, 70]]) {
+    const p = new PointLight(TUBE, 1, 9, 2);
     p.position.set(x, 2.4, z);
+    (p as unknown as { colorNode: unknown }).colorNode = rgb(TUBE, k).mul(LEVEL.shop).mul(TUBES).mul(indoors(positionWorld));
     g.add(p);
-    byTubes.push(p);
   }
   bake(g);
 
   const full = byTubes.map(l => l.intensity), lit = bySign.map(l => l.intensity);
+  // These shine by the tubes' light: their own colours at level 1.
+  const bright = ([M.tube, M.fridge, ...PAPERS] as Material[] as MeshBasicMaterial[]).map(m => ({ m, c: m.color.clone() }));
+  const dim = () => {
+    const k = LEVEL.shop.value;
+    byTubes.forEach((l, i) => { l.intensity = full[i] * k * TUBES.value; });
+    bright.forEach(({ m, c }, i) => { m.color.copy(c).multiplyScalar(i < 2 ? k : k * (0.02 + 0.98 * TUBES.value)); });
+  };
   return {
     group: g,
+    dim,
     set(on) {
-      const k = on.rows.filter(Boolean).length / 3;
+      TUBES.value = on.rows.filter(Boolean).length / 3;
       tubes.forEach((t, i) => { t.visible = on.rows[i]; });
-      byTubes.forEach((l, i) => { l.intensity = full[i] * k; });
+      dim();
       bySign.forEach((l, i) => { l.intensity = on.sign ? lit[i] : 0; });
       for (const s of signs) (s.material as MeshBasicMaterial).color.setScalar(on.sign ? 1.6 : 0.02);
       fridge.visible = on.fridge;

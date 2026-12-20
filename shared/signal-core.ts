@@ -142,6 +142,18 @@ function makeAction(a: import('./stim.js').ActionSpec, bindKey: (key: string, fn
     };
 }
 /* ---------- settings rows: slider, choice, toggle, link or button ---------- */
+/** The storage key of a row's value. */
+const rowKey = (id: string, rowId: string) => `stimming.${id}.${rowId}`;
+/**
+ * Removes the stored values of these rows; each row starts from its default at the next load.
+ * Film rows read storage first, so only a reload shows the defaults.
+ */
+export function forgetRows(id: string, rows: { id: string }[]) {
+    for (const row of rows) {
+        try { localStorage.removeItem(rowKey(id, row.id)); }
+        catch { /* storage is optional */ }
+    }
+}
 // A stored value restores only when it is valid for its row.
 /**
  * @param {import('./stim.js').ValueRow} row
@@ -275,7 +287,7 @@ export function barCore(stage: HTMLElement, spec: import('./stim.js').BarSpec, {
     /** @type {Map<string, import('./stim.js').ControlHandle>} */
     const settings: Map<string, import('./stim.js').ControlHandle> = new Map();
     for (const row of [...(spec.settings || []), ...(spec.performance || []), ...(spec.dev || [])])
-        settings.set(row.id, makeRow(row, `stimming.${id}.${row.id}`, changed));
+        settings.set(row.id, makeRow(row, rowKey(id, row.id), changed));
     /* cover: where the bar stands on the stage, for a toy that keeps its picture clear */
     const coverParts = () => {
         const parts = frame.querySelectorAll(':scope > .sg-ui > :is(.sg-home, .sg-bar)');

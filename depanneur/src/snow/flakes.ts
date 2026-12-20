@@ -1,15 +1,18 @@
 // The falling snow: flakes in the world, lit by the street lamps and the shop.
 // shared/precipfield-tsl.ts draws each flake; this file places the crowd and its lights.
-import { AdditiveBlending, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Scene, Vector2, Vector3, type Node } from 'three/webgpu';
+import { AdditiveBlending, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Scene, Vector2, Vector3, type Node } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { makePrecipFieldTSL } from '../../../shared/precipfield-tsl.js';
 import { PF_KINDS } from '../../../shared/precipfield.js';
 import { fxPreset } from '../../../shared/fx-presets.js';
-import { CUT, FRONT, LAMPS, SHOT } from '../measures.ts';
+import { CUT, LAMPS } from '../measures.ts';
 import { ok } from '../color.ts';
+import { BEAMS, LEVEL, SODIUM, TUBES, rgb, round } from '../light.ts';
+import type { Sky } from '../sky.ts';
+import type { Fog } from '../fog.ts';
 
 type N = any;
-const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, inverseSqrt, length, max, min, normalize, objectGroup, positionGeometry, select, smoothstep, uniform, varying, vec3, vec4 } = TSL as unknown as Record<string, N>;
+const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, distance, dot, float, inverseSqrt, length, max, min, normalize, objectGroup, positionGeometry, select, smoothstep, uniform, varying, vec2, vec3, vec4 } = TSL as unknown as Record<string, N>;
 
 // Boxes of flakes along the line of sight: metres from the lens, edge, count.
 const BOXES: [number, number, number][] = [[4.2, 6, 620], [12, 15, 6000], [27, 32, 11000]];
@@ -19,19 +22,23 @@ const GAIN = 380;
 const FOCUS = 18;
 const { fall, radius, radiusVar, flutter, rate, rateVar, lobe, expo } = PF_KINDS.snow;
 
-/** The shared module's values for this toy, and a gain on the flakes' light. */
-export const FALL: Record<string, number> = { fall, radius, radiusVar, flutter, rate, rateVar, lobe, expo: expo / 2, gain: 1, ...fxPreset('depanneur', 'precip') };
+/** The shared module's values for this toy. */
+export const FALL: Record<string, number> = { fall, radius, radiusVar, flutter, rate, rateVar, lobe, expo, ...fxPreset('depanneur', 'precip') };
+/** The toy's own gain on the flakes' light. */
+export const LIGHT = { gain: 1 };
 
 export interface Flakes {
   scene: Scene;
-  /** Moves the flakes. wind is in metres a second; amount is 0 to 1. */
-  step(dt: number, wind: Vector2, amount: number): void;
+  /** Moves the flakes. wind is in metres a second; amount is 0 to 1; expo is in seconds. */
+  step(dt: number, wind: Vector2, amount: number, expo: number): void;
   size(w: number, h: number): void;
+  /** Stands the snow before a camera at pos that looks at aim. */
+  frame(pos: [number, number, number], aim: [number, number, number]): void;
 }
 
-export function createFlakes(): Flakes {
+export function createFlakes(sky: Sky, fog: Fog): Flakes {
   const P: N = makePrecipFieldTSL(TSL), scene = new Scene(), group = new Group();
-  const U: Record<string, N> = Object.fromEntries(Object.entries(FALL).map(([k, v]) => [k, uniform(v)]));
+  const U: Record<string, N> = Object.fromEntries(Object.entries({ ...FALL, ...LIGHT }).map(([k, v]) => [k, uniform(v)]));
   const res: N = uniform(new Vector2(1, 1)), t: N = uniform(0), air: N = uniform(new Vector3());
   const own = (v: unknown, key: string): N => uniform(v).setGroup(objectGroup).onObjectUpdate(({ object }: { object: Mesh }, self: { value: unknown }) => { self.value = object.userData[key]; });
   const mid = own(new Vector3(), 'mid'), phase = own(new Vector3(), 'phase'), edge = own(1, 'edge');
@@ -47,19 +54,16 @@ export function createFlakes(): Flakes {
   // A flake fades at the faces of its box, so none pops.
   const e = abs(p.sub(mid)).div(edge.mul(0.5)), fade = float(1).sub(smoothstep(0.75, 1, max(e.x, max(e.y, e.z))));
 
-  const view = normalize(cameraPosition.sub(p)).toVar(), rgb = (c: Color) => vec3(c.r, c.g, c.b);
+  const view = normalize(cameraPosition.sub(p)).toVar();
   // The cloud over the city gives every flake some light.
-  let lit: N = rgb(ok(0.5, 0.03, 30)).mul(0.035);
-  const from = (x: number, y: number, z: number, c: Color, k: number, down: boolean) => {
+  let lit: N = rgb(ok(0.5, 0.03, 30), 0.035).mul(LEVEL.sky);
+  const from = (x: number, y: number, z: number, c: N, mask: (dir: N) => N) => {
     const d = p.sub(vec3(x, y, z)), d2 = dot(d, d), dir = d.mul(inverseSqrt(max(d2, 0.01)));
-    const cone: N = down ? smoothstep(0.42, 0.75, dir.y.negate()) : float(1);
-    lit = lit.add(rgb(c).mul(k).mul(P.point(cone, d2, 0.6, 0.03)).mul(P.phase(dot(dir, view), U.lobe)));
+    lit = lit.add(c.mul(mask(dir)).mul(P.point(float(1), d2, 0.6, 0.03)).mul(P.phase(dot(dir, view), U.lobe)));
   };
-  for (const l of LAMPS) from(l.x, 6.3, l.z, ok(0.82, 0.12, 62), 110, true);
-  const white = ok(0.95, 0.02, 180);
-  from(-(CUT + FRONT) / 2, 1.7, 0.1, white, 26, false);
-  from(0.1, 1.7, -(CUT + FRONT) / 2, white, 26, false);
-  from(-CUT / 2, 1.7, -CUT / 2, white, 14, false);
+  for (const l of LAMPS) from(l.x, 6.3, l.z, rgb(SODIUM, 110).mul(LEVEL.street), dir => smoothstep(0.42, 0.75, dir.y.negate()).mul(round(p, l)));
+  // A flake shines in a beam and goes dark in the shadow of a bar.
+  for (const { from: at, pane, cast } of BEAMS) from(at.x, at.y, at.z, rgb(ok(0.95, 0.02, 180), pane.k * 0.5).mul(LEVEL.shop).mul(TUBES), () => cast(p));
 
   const perM = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(c1.w.mul(2));
   const rad = U.radius.add(U.radiusVar.mul(seed.x)).mul(big).mul(perM);
@@ -67,12 +71,11 @@ export function createFlakes(): Flakes {
   const s = P.streak(P.px(c0, res), P.px(c1, res), w, P.planeCorner(positionGeometry.xy), res, float(0.5));
   const q = varying(s.q, 'vFlakeQ'), len = varying(s.len, 'vFlakeL'), wide = varying(s.w, 'vFlakeW');
   // The flakes nearest the lens stay faint: they are only blur.
-  const haze = exp(c1.w.mul(-0.018)).mul(smoothstep(0.8, 9, c1.w).mul(0.65).add(0.35)), col = varying(lit.mul(fade).mul(haze).mul(P.spread(rad, s.len, s.w)).mul(U.gain).mul(GAIN), 'vFlakeC');
+  const clear = float(1).sub(sky.haze(p)).mul(fog.seen(vec2(c1.x.div(c1.w).mul(0.5).add(0.5), c1.y.div(c1.w).mul(-0.5).add(0.5)), distance(cameraPosition, p))).mul(smoothstep(0.8, 9, c1.w).mul(0.65).add(0.35)), col = varying(lit.mul(fade).mul(clear).mul(P.spread(rad, s.len, s.w)).mul(U.gain).mul(GAIN), 'vFlakeC');
   const mat = new MeshBasicNodeMaterial({ transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: false, side: DoubleSide, fog: false });
   mat.vertexNode = select(gone, P.off, s.pos) as Node;
   mat.fragmentNode = vec4(min(col.mul(P.cover(q, len, wide)), 4), 1) as Node;
 
-  const eye = new Vector3(...SHOT.pos), ahead = new Vector3(...SHOT.aim).sub(eye).normalize();
   const boxes = BOXES.map(([far, size, count]) => {
     const g = new InstancedBufferGeometry(), plane = new PlaneGeometry(1, 1), a = new Float32Array(count * 3), b = new Float32Array(count * 2);
     for (let k = 0; k < a.length; k++) a[k] = Math.random();
@@ -83,17 +86,23 @@ export function createFlakes(): Flakes {
     g.setAttribute('aMore', new InstancedBufferAttribute(b, 2));
     const mesh = new Mesh(g, mat);
     mesh.frustumCulled = false;
-    mesh.userData = { mid: eye.clone().addScaledVector(ahead, far), phase: new Vector3(), edge: size };
+    mesh.userData = { mid: new Vector3(), phase: new Vector3(), edge: size };
     group.add(mesh);
-    return { g, mesh, size, count };
+    return { g, mesh, far, size, count };
   });
   scene.add(group);
 
   return {
     scene,
     size(wide, high) { res.value.set(wide, high); },
-    step(dt, wind, amount) {
+    frame(pos, aim) {
+      const eye = new Vector3(...pos), ahead = new Vector3(...aim).sub(eye).normalize();
+      for (const { mesh, far } of boxes) (mesh.userData.mid as Vector3).copy(eye).addScaledVector(ahead, far);
+    },
+    step(dt, wind, amount, streak) {
       for (const k in FALL) U[k].value = FALL[k];
+      U.gain.value = LIGHT.gain;
+      U.expo.value = streak;
       t.value = (t.value + dt) % 1000;
       air.value.set(wind.x, -FALL.fall, wind.y);
       for (const { g, mesh, size, count } of boxes) {

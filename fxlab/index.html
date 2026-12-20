@@ -244,6 +244,11 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <div class="r pin" id="benchFog" hidden><span class="lab" title="Play or pause the drift; it draws on change either way.">Run</span><div class="seg"><button id="fogPlay" aria-pressed="false" title="Drift the fog banks.">Play</button></div></div>
     <div class="r pin" id="benchCrt" hidden><span class="lab" title="Play or pause the sweep; it draws on change either way.">Run</span><div class="seg"><button id="crtPlay" aria-pressed="false" title="Run the sweep.">Play</button></div></div>
     <div class="r pin" id="benchRush" hidden><span class="lab" title="Play or pause the stream; it draws on change either way.">Run</span><div class="seg"><button id="rushPlay" aria-pressed="false" title="Stream the fog past the eye.">Play</button><button id="rushGust" title="Send a gust front across.">Gust</button></div></div>
+    <div class="r pin" id="benchRushGpu" hidden><span class="lab" title="Play or pause the stream; it draws on change either way.">Run</span><div>
+      <div class="seg"><button id="rushGpuPlay" aria-pressed="false" title="Stream the fog past the eye.">Play</button><button id="rushGpuGust" title="Send a gust front across.">Gust</button></div>
+      <div class="read" id="rushGpuRead"></div>
+      <p class="note" id="rushGpuNote"></p>
+    </div></div>
     <div class="r pin" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
     <div class="r pin" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
     <div class="r pin" id="benchPf" hidden><span class="lab">Drops</span>
@@ -296,6 +301,7 @@ import { waterBench } from './waterbench.js';
 import { fogBench } from './fogbench.js';
 import { crtBench } from './crtbench.js';
 import { rushBench } from './rushbench.js';
+import { rushGpuBench } from './rushgpubench.js';
 import { photonBench } from './photonbench.js';
 import { opalBench } from './opalbench.js';
 import { finishBench } from './finishbench.js';
@@ -1145,7 +1151,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'bokeh', 'film', 'filmgl', 'finish', 'probe', 'crt']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo', 'gi', 'ssr', 'photon2d']], ['Weather', ['weather', 'precip', 'fog', 'rushfog']], ['Glass', ['glass']], ['Water', ['ocean', 'water']], ['Matter', ['smoke', 'fire', 'jet', 'noise', 'opal']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'bokeh', 'film', 'filmgl', 'finish', 'probe', 'crt']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo', 'gi', 'ssr', 'photon2d']], ['Weather', ['weather', 'precip', 'fog', 'rushfog', 'rushgpu']], ['Glass', ['glass']], ['Water', ['ocean', 'water']], ['Matter', ['smoke', 'fire', 'jet', 'noise', 'opal']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1184,6 +1190,7 @@ function setMode(v, t = tab) {
   fogShow();
   crtShow();
   rushShow();
+  rushGpuShow();
   photonShow();
   opalShow();
   finishShow();
@@ -1253,6 +1260,7 @@ bval.gi.call = 'ssgi'; bval.ssr.call = 'mirror';
 bval.photon2d.call = 'prism';
 bval.crt.call = 'scope';
 bval.rushfog.call = 'whiteout';
+Object.assign(bval.rushgpu, { call: 'depanneur' }, BENCH.rushgpu.presets.depanneur);
 Object.assign(bval.jet, { call: 'fast', res: 'high', soot: true, showHeat: false });
 Object.assign(bval.film, { call: 'sweep', medium: 'analog', kind: 'neg', format: 's35', expose: false, pulldown: false, oblur: false, traa: false });
 // A call sets the module's call; a preset card also loads that call's values.
@@ -1321,6 +1329,7 @@ function drawBench() {
   fogShow();
   crtShow();
   rushShow();
+  rushGpuShow();
   photonShow();
   opalShow();
   finishShow();
@@ -1399,13 +1408,13 @@ function benchList() {
 function benchPanel() {
   bar();
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchBokeh', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean', 'benchCrt', 'benchRush']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchBokeh', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean', 'benchCrt', 'benchRush', 'benchRushGpu']) $(id).hidden = true;
     for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchBokeh', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean', 'benchCrt', 'benchRush']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchFilmGl', 'benchProbe', 'benchLight', 'benchBokeh', 'benchGlass', 'benchGobo', 'benchWater', 'benchFog', 'benchFinish', 'benchOcean', 'benchCrt', 'benchRush', 'benchRushGpu']) $(id).hidden = true;
     for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
@@ -1575,6 +1584,7 @@ function benchPanel() {
   $('benchFog').hidden = benchId !== 'fog';
   $('benchCrt').hidden = benchId !== 'crt';
   $('benchRush').hidden = benchId !== 'rushfog';
+  $('benchRushGpu').hidden = benchId !== 'rushgpu';
   $('benchFinish').hidden = benchId !== 'finish';
   $('benchOcean').hidden = benchId !== 'ocean';
   $('benchGlass').hidden = benchId !== 'glass';
@@ -1797,6 +1807,32 @@ function rushShow() {
 }
 $('rushPlay').addEventListener('click', () => { rushPlaying = !rushPlaying; if (RB) RB.play(rushPlaying); rushShow(); });
 $('rushGust').addEventListener('click', () => RB?.gust());
+// Its WebGPU twin loads three 0.186.1 on first open.
+/** @type {Awaited<ReturnType<typeof rushGpuBench>> | undefined} */
+let RGB, rushGpuLoad = null, rushGpuSize = '', rushGpuPlaying = false;
+function rushGpuShow() {
+  const on = mode === 'bench' && benchId === 'rushgpu';
+  if (on && !rushGpuLoad) {
+    $('rushGpuNote').textContent = 'Loading three.js 0.186.1…';
+    rushGpuLoad = rushGpuBench(cv).then(f => {
+      RGB = f;
+      $('rushGpuNote').textContent = '';
+      $('rushGpuRead').innerHTML = `<span>${f.backend === 'webgpu' ? 'WebGPU' : 'WebGL2 backend'}</span>`;
+      rushGpuSize = '';
+      rushGpuShow();
+    }).catch(e => { $('rushGpuNote').textContent = 'Rushing fog did not load: ' + e.message; });
+  }
+  if (!RGB) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== rushGpuSize) { rushGpuSize = s; RGB.size(view.clientWidth, view.clientHeight); }
+  if (on) RGB.set(bval.rushgpu, cmpNow() === 'clean' ? split : 0);
+  RGB.show(on);
+  if (on) RGB.play(rushGpuPlaying);
+  $('rushGpuPlay').textContent = rushGpuPlaying ? 'Pause' : 'Play';
+  $('rushGpuPlay').setAttribute('aria-pressed', String(rushGpuPlaying));
+}
+$('rushGpuPlay').addEventListener('click', () => { rushGpuPlaying = !rushGpuPlaying; rushGpuShow(); });
+$('rushGpuGust').addEventListener('click', () => RGB?.gust());
 
 // Photon2D loads on first open; it builds on change and rests once settled.
 /** @type {ReturnType<typeof photonBench> | null} */
