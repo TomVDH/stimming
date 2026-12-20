@@ -33,7 +33,13 @@ try {
   view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
   shop.set({ sign: true, fridge: true, rows: [true, true, true] });
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
-  const sky = createSky(view.scene), fog = createFog(view, sky), flakes = createFlakes(sky, fog), still = reduced(), weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
+  const sky = createSky(view.scene), fog = createFog(view, sky);
+  const flakes = createFlakes(sky, fog, snow, street.sites);
+  // The fog's depth camera must skip the crystal quads.
+  view.camera.layers.enable(2);
+  flakes.glints.layers.set(2);
+  view.scene.add(flakes.glints);
+  const still = reduced(), weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
   H.light = () => {
     street.dim();
     shop.dim();

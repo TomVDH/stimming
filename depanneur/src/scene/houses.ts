@@ -1,7 +1,7 @@
 // The row houses down the street: brick fronts with deep windows, stone, balconies and a tin cornice.
 import { ExtrudeGeometry, Group, MeshStandardNodeMaterial, Path, Shape, type Material, type Node } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { M, box, matte, put } from './kit.ts';
+import { M, box, icicles, matte, put } from './kit.ts';
 import { stair } from './things.ts';
 
 type N = any;
@@ -74,6 +74,7 @@ function crown(g: Group, x0: number, x1: number, y: number, mat: Material, depth
   }
   box(g, mat, [x0, x1], [y, y + 0.1], [-0.2, 0.34]);
   box(g, mat, [x0, x1], [y + 0.1, y + 0.2], [-0.2, 0.41]);
+  icicles(g, x0, x1, y + 0.18, 0.415);
   const s = new Shape(); s.moveTo(-0.2, 0); s.lineTo(0.4, 0); s.bezierCurveTo(0.45, 0.06, 0.38, 0.17, 0.2, 0.2); s.bezierCurveTo(0, 0.23, -0.2, 0.21, -0.2, 0.2);
   const cap = put(g, new ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false, curveSegments: 6 }), M.snow, x1, y + 0.2, 0);
   // The outline's x runs out from the wall.

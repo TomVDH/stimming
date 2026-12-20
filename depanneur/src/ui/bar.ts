@@ -4,6 +4,7 @@ import { initPage } from '../../../shared/stim.js';
 import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { filmRows } from '../../../shared/film-dev.js';
 import { FALL, LIGHT } from '../snow/flakes.ts';
+import { GLINT } from '../snow/crystals.ts';
 import { AGE, BLADE } from '../snow/grid.ts';
 import { LOOK } from '../snow/look.ts';
 import { THROW } from '../snow/shovel.ts';
@@ -42,6 +43,10 @@ const FILM = { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames
 const row = (key, label, max, step, value, hint, set) => ({ type: 'slider', id: `snow.${key}`, group: 'Snow', label, hint, min: 0, max, step, value, persist: true, onInput: v => { set(v); H.wake(); } });
 const look = (key, label, max, step, hint) => row(key, label, max, step, LOOK[key].value, hint, v => { LOOK[key].value = v; });
 const wake = () => H.wake();
+const glint = (key, label, max, step, hint) => ({
+  type: 'slider', id: `glint.${key}`, group: 'Snow crystals', label, hint, min: 0, max, step, value: GLINT[key], persist: true,
+  onInput: v => { GLINT[key] = v; H.wake(); },
+});
 const level = (key, label, max, step, hint) => ({ type: 'slider', id: `light.${key}`, group: 'Light', label, hint, min: 0, max, step, value: LEVEL[key].value, persist: true, onInput: v => { LEVEL[key].value = v; H.light(); } });
 
 const cam = (key, label, min, max, step, hint) => ({ type: 'slider', id: `cam.${key}`, group: 'Camera', label, hint, min, max, step, value: CAM[key], persist: true, onInput: v => { CAM[key] = v; H.wake(); } });
@@ -72,6 +77,11 @@ const DEV = [
   look('rubble', 'Rubble (m)', 0.15, 0.001, 'Worley height on dumped snow.'),
   look('sheen', 'Sheen', 1, 0.01, 'How much light glances off the snow.'),
   look('sheenRough', 'Sheen spread', 1, 0.01, 'Low is a tight shine, high is a wide one.'),
+  glint('amount', 'Brightness', 3, 0.01, 'How much light the crystals return. Zero hides them.'),
+  glint('size', 'Radius (m)', 0.025, 0.001, 'The apparent radius of a glint in the snow.'),
+  glint('count', 'Density', 1, 0.01, 'The share of crystal sites that catch light.'),
+  glint('spread', 'Spread', 0.2, 0.005, 'A wider reflection catches the eye from more angles.'),
+  glint('lift', 'Wind lift', 2, 0.01, 'How many crystals a gust lifts. Zero keeps them on the snow.'),
   ...moduleRows('gi', GIV, () => H.bounce(), { call: 'ssgi' }),
   ...moduleRows('weather', WX, wake),
   ...moduleRows('sky', { skHour: OPEN }, (_, hour) => seek(hour), { only: ['skHour'], range: { skHour: [OPEN, END, 0.01] }, persist: false }),
@@ -91,6 +101,7 @@ export function createBar() {
   readRows(ui, 'rushbody', RUSHV);
   for (const key in LEVEL) LEVEL[key].value = Number(ui.setting(`light.${key}`)?.value ?? LEVEL[key].value);
   for (const key in CAM) CAM[key] = Number(ui.setting(`cam.${key}`)?.value ?? CAM[key]);
+  for (const key in GLINT) GLINT[key] = Number(ui.setting(`glint.${key}`)?.value ?? GLINT[key]);
   for (const key in LOOK) LOOK[key].value = Number(ui.setting(`snow.${key}`)?.value ?? LOOK[key].value);
   SETTLE.rate = Number(ui.setting('snow.settle')?.value ?? SETTLE.rate);
   LIGHT.gain = Number(ui.setting('snow.light')?.value ?? LIGHT.gain);

@@ -38,7 +38,8 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Lively.
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
 - Settings and Dev share Storm and Fog.
-- Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera and Snow, the toy's own rows; then one group per shared module: Screen GI, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
+- Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
+- Snow crystals has Brightness, Radius, Density, Spread and Wind lift. Set Wind lift to zero for still glints. Set Brightness to zero to hide them.
 
 ## Renderer and libraries
 
@@ -75,6 +76,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/street.ts` | The block: the corner building (a blockout), and where everything stands |
 | `src/scene/cars.ts`, `loft.ts` | Parked cars in three plain shapes, no make; smooth skins from rows of points |
 | `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, balconies |
+| `src/scene/ice.ts` | Icicles and the lip of ice on each cornice |
 | `src/scene/things.ts` | Lamps, stairs, trees, the hydrant, parking signs, still people |
 | `src/snow/grid.ts` | The snow's height grid, pure: cut, spill, drop, slide, fall |
 | `src/snow/toss.ts` | Lumps and crumbs in the air and at rest, pure: throw, fall off, hop, meld |
@@ -82,11 +84,16 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/snow/surface.ts` | The mesh that reads the grid |
 | `src/snow/look.ts` | The snow's material: feathered cover, Worley clumps, satin sheen, wet ground |
 | `src/snow/shovel.ts` | The blade, its load, its pace and its swing |
-| `src/snow/flakes.ts` | The falling snow |
+| `src/snow/flakes.ts` | Falling snow and the light on the crystals |
+| `src/snow/crystals.ts` | Crystal sites on the walk, parked cars and roof edges. Gusts lift a few at a time. |
 | `src/snow/weather.ts` | Runs the weather's links; puts snow back on cleared ground |
 | `src/ui/bar.ts` | The bar |
 
 ## Render pipeline
+
+Icicles grow in separate runs along the outer lip of the cornices. The crystals use the shared precipitation field. They sit on the actual car blankets and roof edges. Patches on the walk read the four snow cells under each site. Digging or piling snow hides their glints until the snow recovers. Wind lifts some crystals down the street without taking snow from the shovel grid. Reduced motion keeps them still.
+
+The street pass tests the crystals against its depth. `view.ts` blends the pass's normal and colour layers, so a glint leaves the snow's own values for the bounce light. The sky, lamps and shop windows light them. The falling flakes keep their own pass.
 
 One scene pass, then the bounce light and its smoothing (`screenlight-tsl.ts`). The rushing fog goes over that frame, then the flakes, a second scene: the smoothing would smear both. AgX tone map. With Look Film, shared Film takes that finished frame: 30 frames a second, the blend and the finish; the near lamp on the side street lights the lens dirt. The camera hardly moves, so Film's blur moves nothing; its shutter sets the flakes' streak instead. Four shadow maps: the shop's three beams and the street lamp.
 
@@ -140,3 +147,4 @@ None.
 - 2026-12-19: the fog stands in the street: drifts, its path round the shop, light and shade (`stimming-444t`). Light levels and window shadows (`stimming-fs8o`).
 - 2026-12-19: the camera sways, leans and zooms; the street, the cars and the lamps are modelled; Tom's Dev values are the defaults, storm aside.
 - 2026-12-19: seven film views on V; the bounce light has its Dev rows and preset.
+- 2026-12-20: glints, drifting crystals and icicles (`stimming-ngzr`).

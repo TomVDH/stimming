@@ -25,9 +25,9 @@ const { x0, z0, nx, nz, cell } = SNOW, W = nx * cell, D = nz * cell, x1 = x0 + W
  * three takes a vertex's last place from the mesh, before any move.
  * Without this the smoothing sees false motion, and the snow shakes.
  */
-const placed = (at: () => Node) => Fn(() => {
+export const placed = (at: () => Node, previous?: () => Node) => Fn(() => {
   const p = (at() as unknown as ReturnType<typeof vec3>).toVar();
-  (positionPrevious as unknown as typeof p).assign(p);
+  (positionPrevious as unknown as typeof p).assign(previous ? previous() as unknown as typeof p : p);
   return p;
 })() as unknown as Node;
 

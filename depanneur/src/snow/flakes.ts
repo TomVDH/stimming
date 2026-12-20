@@ -1,6 +1,6 @@
 // The falling snow: flakes in the world, lit by the street lamps and the shop.
 // shared/precipfield-tsl.ts draws each flake; this file places the crowd and its lights.
-import { AdditiveBlending, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Scene, Vector2, Vector3, type Node } from 'three/webgpu';
+import { AdditiveBlending, DoubleSide, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Scene, Vector2, Vector3, type Node } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { makePrecipFieldTSL } from '../../../shared/precipfield-tsl.js';
 import { PF_KINDS } from '../../../shared/precipfield.js';
@@ -10,9 +10,12 @@ import { ok } from '../color.ts';
 import { BEAMS, LEVEL, SODIUM, TUBES, rgb, round } from '../light.ts';
 import type { Sky } from '../sky.ts';
 import type { Fog } from '../fog.ts';
+import { crystals, GLINT, type Site } from './crystals.ts';
+import { placed } from './surface.ts';
+import type { Snow } from './grid.ts';
 
 type N = any;
-const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, distance, dot, float, inverseSqrt, length, max, min, normalize, objectGroup, positionGeometry, select, smoothstep, uniform, varying, vec2, vec3, vec4 } = TSL as unknown as Record<string, N>;
+const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, distance, dot, float, inverseSqrt, length, max, min, mrt, normalize, objectGroup, positionGeometry, select, smoothstep, uniform, varying, vec2, vec3, vec4 } = TSL as unknown as Record<string, N>;
 
 // Boxes of flakes along the line of sight: metres from the lens, edge, count.
 const BOXES: [number, number, number][] = [[4.2, 6, 620], [12, 15, 6000], [27, 32, 11000]];
@@ -29,14 +32,32 @@ export const LIGHT = { gain: 1 };
 
 export interface Flakes {
   scene: Scene;
+  glints: Mesh;
   /** Moves the flakes. wind is in metres a second; amount is 0 to 1; expo is in seconds. */
-  step(dt: number, wind: Vector2, amount: number, expo: number): void;
+  step(dt: number, wind: Vector2, amount: number, expo: number, gust: number): void;
   size(w: number, h: number): void;
   /** Stands the snow before a camera at pos that looks at aim. */
   frame(pos: [number, number, number], aim: [number, number, number]): void;
 }
 
-export function createFlakes(sky: Sky, fog: Fog): Flakes {
+// Both crowds see the same lamps, beam masks and shutters.
+function lightAt(P: N, p: N, lobe: N, facet?: (dir: N) => N) {
+  const view = normalize(cameraPosition.sub(p)).toVar();
+  let lit: N = facet
+    ? rgb(ok(0.64, 0.03, 30), 0.32).mul(LEVEL.sky).mul(facet(vec3(0, -1, 0)))
+    : rgb(ok(0.5, 0.03, 30), 0.035).mul(LEVEL.sky);
+  const from = (x: number, y: number, z: number, c: N, mask: (dir: N) => N) => {
+    const d = p.sub(vec3(x, y, z)), d2 = dot(d, d), dir = d.mul(inverseSqrt(max(d2, 0.01)));
+    const beam = c.mul(mask(dir)).mul(P.point(float(1), d2, 0.6, 0.03)).mul(P.phase(dot(dir, view), lobe));
+    lit = lit.add(facet ? beam.mul(facet(dir)) : beam);
+  };
+  for (const l of LAMPS) from(l.x, 6.3, l.z, rgb(SODIUM, 110).mul(LEVEL.street), dir => smoothstep(0.42, 0.75, dir.y.negate()).mul(round(p, l)));
+  // A flake shines in a beam and goes dark in the shadow of a bar.
+  for (const { from: at, pane, cast } of BEAMS) from(at.x, at.y, at.z, rgb(ok(0.95, 0.02, 180), pane.k * 0.5).mul(LEVEL.shop).mul(TUBES), () => cast(p));
+  return lit;
+}
+
+export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Flakes {
   const P: N = makePrecipFieldTSL(TSL), scene = new Scene(), group = new Group();
   const U: Record<string, N> = Object.fromEntries(Object.entries({ ...FALL, ...LIGHT }).map(([k, v]) => [k, uniform(v)]));
   const res: N = uniform(new Vector2(1, 1)), t: N = uniform(0), air: N = uniform(new Vector3());
@@ -54,16 +75,7 @@ export function createFlakes(sky: Sky, fog: Fog): Flakes {
   // A flake fades at the faces of its box, so none pops.
   const e = abs(p.sub(mid)).div(edge.mul(0.5)), fade = float(1).sub(smoothstep(0.75, 1, max(e.x, max(e.y, e.z))));
 
-  const view = normalize(cameraPosition.sub(p)).toVar();
-  // The cloud over the city gives every flake some light.
-  let lit: N = rgb(ok(0.5, 0.03, 30), 0.035).mul(LEVEL.sky);
-  const from = (x: number, y: number, z: number, c: N, mask: (dir: N) => N) => {
-    const d = p.sub(vec3(x, y, z)), d2 = dot(d, d), dir = d.mul(inverseSqrt(max(d2, 0.01)));
-    lit = lit.add(c.mul(mask(dir)).mul(P.point(float(1), d2, 0.6, 0.03)).mul(P.phase(dot(dir, view), U.lobe)));
-  };
-  for (const l of LAMPS) from(l.x, 6.3, l.z, rgb(SODIUM, 110).mul(LEVEL.street), dir => smoothstep(0.42, 0.75, dir.y.negate()).mul(round(p, l)));
-  // A flake shines in a beam and goes dark in the shadow of a bar.
-  for (const { from: at, pane, cast } of BEAMS) from(at.x, at.y, at.z, rgb(ok(0.95, 0.02, 180), pane.k * 0.5).mul(LEVEL.shop).mul(TUBES), () => cast(p));
+  const lit = lightAt(P, p, U.lobe);
 
   const perM = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(c1.w.mul(2));
   const rad = U.radius.add(U.radiusVar.mul(seed.x)).mul(big).mul(perM);
@@ -92,14 +104,65 @@ export function createFlakes(sky: Sky, fog: Fog): Flakes {
   });
   scene.add(group);
 
+  // A second crowd sits against the real depth of the street.
+  const field = crystals(snow, sites);
+  const strength = uniform(GLINT.amount), size = uniform(GLINT.size), spread = uniform(GLINT.spread);
+  const pos = new InstancedBufferAttribute(field.at, 4).setUsage(DynamicDrawUsage);
+  const prev = new InstancedBufferAttribute(field.last, 4).setUsage(DynamicDrawUsage);
+  const g = new InstancedBufferGeometry(), plane = new PlaneGeometry(1, 1);
+  g.index = plane.index;
+  g.setAttribute('position', plane.getAttribute('position'));
+  g.setAttribute('normal', plane.getAttribute('normal'));
+  g.setAttribute('crystalAt', pos);
+  g.setAttribute('crystalLast', prev);
+  g.setAttribute('facet', new InstancedBufferAttribute(field.facets, 4));
+  g.instanceCount = sites.length;
+
+  const here = attribute('crystalAt', 'vec4'), before = attribute('crystalLast', 'vec4');
+  const facet = attribute('facet', 'vec4'), normal = normalize(facet.xyz).toVar();
+  const eye = normalize(cameraPosition.sub(here.xyz)).toVar();
+  // A fixed facet catches a light as the eye moves.
+  const catchLight = (dir: N) => {
+    const half = eye.sub(dir);
+    const cos = dot(normal, half).mul(inverseSqrt(max(dot(half, half), 0.0001)));
+    const glint = smoothstep(float(1).sub(max(spread, 0.0001)), 1, cos);
+    return glint.mul(glint).add(0.025);
+  };
+  const depth = cameraViewMatrix.mul(vec4(here.xyz, 1)).z.negate();
+  const px = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(max(depth, 0.3).mul(2));
+  const radius = size.mul(facet.w).mul(px).toVar();
+  const width = P.width(radius, float(0.48), 1).toVar();
+  const offset = cameraWorldMatrix.mul(vec4(positionGeometry.xy.mul(width.mul(2).div(px)), 0, 0)).xyz;
+  const color = lightAt(P, here.xyz, float(0.24), catchLight).mul(strength).mul(11);
+  const brightness = P.spread(radius, float(0), width).mul(float(1).sub(sky.haze(here.xyz)));
+  const crystal = new MeshBasicNodeMaterial({
+    transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, alphaTest: 0.005,
+  });
+  crystal.positionNode = placed(() => here.xyz.add(offset), () => before.xyz.add(offset));
+  crystal.colorNode = varying(min(color.mul(brightness), 3), 'vCrystalLight');
+  const pixel = varying(positionGeometry.xy.mul(width.mul(2)), 'vCrystalPixel');
+  crystal.opacityNode = P.cover(pixel, float(0), varying(width, 'vCrystalWidth')).mul(here.w);
+  // A glint adds nothing to the snow's own colour and normal.
+  crystal.mrtNode = mrt({ normal: vec4(0), diffuseColor: vec4(0) });
+  const glints = new Mesh(g, crystal);
+  glints.frustumCulled = false;
+
   return {
-    scene,
+    scene, glints,
     size(wide, high) { res.value.set(wide, high); },
     frame(pos, aim) {
       const eye = new Vector3(...pos), ahead = new Vector3(...aim).sub(eye).normalize();
       for (const { mesh, far } of boxes) (mesh.userData.mid as Vector3).copy(eye).addScaledVector(ahead, far);
     },
-    step(dt, wind, amount, streak) {
+    step(dt, wind, amount, streak, gust) {
+      glints.visible = GLINT.amount > 0 && GLINT.count > 0 && GLINT.size > 0;
+      if (glints.visible) {
+        strength.value = GLINT.amount;
+        size.value = GLINT.size;
+        spread.value = GLINT.spread;
+        field.step(dt, wind.x, wind.y, gust);
+        pos.needsUpdate = prev.needsUpdate = true;
+      }
       for (const k in FALL) U[k].value = FALL[k];
       U.gain.value = LIGHT.gain;
       U.expo.value = streak;

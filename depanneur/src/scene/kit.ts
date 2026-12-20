@@ -1,8 +1,9 @@
 // Small parts for the set: materials, boxes, windows, signs and light panels.
-import { BoxGeometry, BufferGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RectAreaLight, SRGBColorSpace, type Material, type Object3D, type SpotLight } from 'three/webgpu';
+import { BoxGeometry, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, RectAreaLight, SRGBColorSpace, type Material, type Object3D, type SpotLight } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ok } from '../color.ts';
 import { HUES, type Sheet } from '../light.ts';
+import { iceEdge } from './ice.ts';
 
 export const matte = (L: number, C: number, h: number, roughness = 0.9) =>
   new MeshStandardMaterial({ color: ok(L, C, h), roughness, metalness: 0 });
@@ -70,10 +71,27 @@ export function win(g: Group, x: number, y: number, w: number, h: number, pane: 
   box(g, M.stone, [x - w / 2 - 0.14, x + w / 2 + 0.14], [y - 0.2, y - 0.08], [0, 0.14]);
   box(g, M.snow, [x - w / 2 - 0.12, x + w / 2 + 0.12], [y - 0.08, y - 0.02], [0.04, 0.13]);
 }
+// One ice material lets bake merge every edge on both streets.
+const ice = new MeshPhysicalMaterial({
+  color: ok(0.84, 0.024, 235), roughness: 0.19, ior: 1.31, clearcoat: 0.65,
+  clearcoatRoughness: 0.13, transparent: true, opacity: 0.72, depthWrite: false,
+});
+
+export function icicles(g: Group, x0: number, x1: number, y: number, z: number) {
+  const { positions, indices } = iceEdge(x0, x1, y, z);
+  if (!indices.length) return;
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  put(g, geo, ice);
+}
+
 /** A cornice with snow on it, and snow on the roof behind. */
 export function cornice(g: Group, x0: number, x1: number, y: number, depth: number) {
   box(g, M.stone, [x0, x1], [y, y + 0.3], [-0.3, 0.24]);
   box(g, M.snow, [x0, x1], [y + 0.3, y + 0.42], [-0.3, 0.2]);
+  icicles(g, x0, x1, y + 0.28, 0.245);
   if (depth > 0.3) box(g, M.snow, [x0, x1], [y, y + 0.14], [-depth, -0.3]);
 }
 

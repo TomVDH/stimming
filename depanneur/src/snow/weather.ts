@@ -44,7 +44,7 @@ export function createWeather(snow: Snow, surface: Surface, flakes: Flakes, sky:
       const pace = Math.max(4, w.wind);
       fog.gusts(u => front(weather(WX.storm, { fog: WX.fog, t: at - u / pace }).gust));
       const { expo } = FLAKE.drive({ film: Number(film.on), fps: film.look.fps, shutter: film.look.shutter, still: FALL.expo }, dt, NONE);
-      flakes.step(still ? 0 : dt, wind, w.air, expo);
+      flakes.step(still ? 0 : dt, wind, w.air, expo, still ? 0 : front(w.gust));
       const drop = dt * w.air * SETTLE.rate / 3600;
       due += drop; age += dt;
       surface.fall(drop);

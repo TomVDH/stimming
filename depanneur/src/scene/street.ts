@@ -1,17 +1,19 @@
 // The block round the shop: the flat above, its stair, the houses, the cars, the lamps, the trees.
 // The flat is a blockout: plain boxes at true size.
-import { Group } from 'three/webgpu';
+import { Group, Mesh } from 'three/webgpu';
 import { float, normalGeometry } from 'three/tsl';
 import { CASTS, LEVEL } from '../light.ts';
 import { FRONT, HOUSE, HYDRANT, PARKED, POSTS, SIGNPOST } from '../measures.ts';
 import { M, bake, box, cornice, win } from './kit.ts';
 import type { SnowLook } from '../snow/look.ts';
+import { roofSites, walkSites, type Site } from '../snow/crystals.ts';
 import { PAINT, car } from './cars.ts';
 import { BRICK, house } from './houses.ts';
 import { curvedStair, hydrant, lamp, noParking, person, tree } from './things.ts';
 
 export interface Street {
   group: Group;
+  sites: Site[];
   /** Takes the lamps' level from LEVEL. */
   dim(): void;
 }
@@ -72,9 +74,15 @@ export function createStreet(look: SnowLook): Street {
   bake(g);
   for (const m of bake(near).children) m.layers.enable(CASTS);
   g.add(near);
+  const sites = walkSites();
+  g.traverse(m => {
+    if (m instanceof Mesh && (m.material === snow || m.material === M.snow)) {
+      roofSites(sites, m.geometry.getAttribute('position').array, m.material === snow);
+    }
+  });
   const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
   return {
-    group: g,
+    group: g, sites,
     dim() {
       lamps.forEach((l, i) => { l.intensity = full[i] * LEVEL.street.value; });
       M.lamp.color.copy(head).multiplyScalar(LEVEL.street.value);

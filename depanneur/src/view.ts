@@ -83,7 +83,13 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   const D = 'three/addons/tsl/display/';
   const part = (n: string) => import(D + n + '.js');
   const [a, b, c, d, e, f, g] = await Promise.all(['SSGINode', 'GTAONode', 'SSRNode', 'TRAANode', 'DenoiseNode', 'TemporalReprojectNode', 'RecurrentDenoiseNode'].map(part));
-  const sl = makeScreenLight(TSL, GPU, renderer, scene, camera, {
+  // three.js blends only the picture by default; a glint would erase the snow's colour and normal.
+  const mrt = (out: Parameters<typeof TSL.mrt>[0]) => {
+    const m: any = TSL.mrt(out);
+    for (const k of ['normal', 'diffuseColor']) m.setBlendMode(k, m.getBlendMode('output'));
+    return m;
+  };
+  const sl = makeScreenLight({ ...TSL, mrt }, GPU, renderer, scene, camera, {
     ssgi: a.ssgi, ao: b.ao, ssr: c.ssr, traa: d.traa, denoise: e.denoise, temporalReproject: f.temporalReproject, recurrentDenoise: g.recurrentDenoise,
   });
 
