@@ -117,6 +117,8 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | `shared/detail.js` | `detail` |
 | `shared/glassrain.js` | `GLASS_RAIN` |
 | `shared/wetglass.js` | `WET_GLASS`, `wetGlassDetail` |
+| `shared/wetglass-sim.ts` | `createWetGlassSim` for moving drops, trails, fog and blade sweeps |
+| `shared/devrows.js` | `moduleRows` for Wet and Fog |
 | `shared/bokeh.js` | `BOKEH` |
 | `shared/precip.js` | `PRECIP`, `precipDetail` |
 | `shared/glow.js` | `bloomChain`, `glowDetail` |
@@ -133,7 +135,7 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 95 | The page: markup, styles, the importmap, and the bundle `dist/main.js` |
-| `src/` | 4369 | The TypeScript source, 31 modules in load order: `src/README.md` |
+| `src/` | 4506 | The TypeScript source, 32 modules in load order: `src/README.md` |
 | `tsconfig.json` | 12 | Strict type check for `src/` |
 <!-- /gen:files -->
 
@@ -151,7 +153,8 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | Scene N | `rtScene`, RGBA16F | `PASS_N` | The mitters on the glass, light in the air, snow, spray |
 | Down | 1/4, 1/8, 1/32, 1/128 | `DOWN_FS` | Box steps; the two small ones light the foam. Skipped on the shot |
 | Lens | Two targets, half or quarter size | `BOK_FS` (`bokeh.js`) | The eye focuses on the glass from the soak to the blower; before and after, it looks out. Skipped on the shot |
-| Pane | Full size | `PANE_FS` (`wetglass.js`) | The wet glass, the lather, the blower's air line, the wipers, then the car round the glass. On the shot it passes the scene through |
+| Glass rain | Three times the wash map resolution | `glass/rain.ts` | Projects the sharp and soft views onto the bowed glass. The Simulated model draws drops there. Both blades sweep the same arcs as on the wash map. |
+| Pane | Full size | `PANE_FS` | The wash map masks the shared drops under flowing water and foam. Dev → Glass rain switches between Simulated (default) and Analytic, with Wet, Fog, Rain, Mist and signed Wind. The shot passes straight through. |
 | Knee | Half size | `KNEE_FS` | A soft knee picks the glow |
 | Bloom | The chain from the knee | `bloomChain()` | Threshold 0, 5 levels (3 on Low) |
 | Final | Screen | `FINAL_FS` | `gdGrade()`, the dip to black, hot light toward white, `ouAces()`, `ouSrgb()`, a triangular dither |
