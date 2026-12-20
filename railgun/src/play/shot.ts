@@ -171,6 +171,16 @@ function breakPower(r: Round) {
   }
   return 0;
 }
+// The bolt enters the rock before it reaches the centre.
+export function ignitionLead() {
+  if (state.tgtKind !== 'rock' || !tgtCanHit() || ast.tally.broken) return 0;
+  for (const r of rounds) {
+    if (!r.launched || r.hit || !r.canHit || r.kind !== 'rock') continue;
+    const left = r.s0 + landOf(r) - state.simT;
+    if (left > 0 && left < 1 && (!r.salvo || breakPower(r))) return left;
+  }
+  return 0;
+}
 // A cycle's hit is decided: its light and its blast follow this round.
 function decide(cy: Cycle, r: Round, power: number) {
   cy.decided = cy.hit = cy.canHit = true;

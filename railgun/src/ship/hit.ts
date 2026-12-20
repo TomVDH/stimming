@@ -27,6 +27,7 @@ import { makeFlare, muzzleFlare } from '../fx/flares.ts';
 import { flare, headFlare, hitFlare, hitGlow, muzzleGlow } from '../fx/bowshock.ts';
 import { BOLT_SEG, bolt } from '../fx/bolt.ts';
 import { tracers } from '../fx/ion.ts';
+import { boltMat } from '../fx/bolt.ts';
 import { glint, headGlint, headStreak } from '../fx/glints.ts';
 import { jets, muzzleSkirt, plume, shellMesh, shockRing, spike, warpM } from '../gun/muzzle.ts';
 import { stepMotes } from '../gun/motes.ts';
@@ -34,7 +35,7 @@ import { fireVents, flapSound } from '../gun/vents.ts';
 import { updateMuzzle } from '../gun/beacon.ts';
 import { rumbleDue } from './hulks.ts';
 import { burstLight } from '../fx/volumes.ts';
-import { SALVO_CAP, bp, bq, bv, clearHits, landOf, newest, roundAt, stepRounds, tgtLead } from '../play/shot.ts';
+import { SALVO_CAP, bp, bq, bv, clearHits, ignitionLead, landOf, newest, roundAt, stepRounds, tgtLead } from '../play/shot.ts';
 import type { Round } from '../play/shot.ts';
 import { resetReady } from '../play/reset.ts';
 import { contactS } from '../rock/strike.ts';
@@ -550,6 +551,8 @@ function updateRibbons() {
   return lead;
 }
 export function updateBolt() {
+  const ignition = grade.uniforms.uIgnition.value;
+  ignition.w = 0;
   const lead = updateRibbons();
   if (!state.shot) {
     // A corona spits at the muzzle at rage.
@@ -627,4 +630,17 @@ export function updateBolt() {
   // The bright shell already feeds the shafts during expansion.
   const gk = lens * (0.32 * white + 0.16 * Math.exp(-ha / 1.8));
   grade.uniforms.uGod.value.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, gk, lens * 0.55 * white);
+  // Let the lens keep the streak as the fireball takes over.
+  if (!calm && !sight) {
+    const left = state.lit ? 0 : ignitionLead();
+    if (left > 0 || (hk > 0 && ha < 0.85)) {
+      if (left > 0) bq.copy(ast.pos).project(camera);
+      const edge = Math.max(Math.abs(bq.x), Math.abs(bq.y));
+      const cover = 1 - THREE.MathUtils.smoothstep(edge, 0.95, 1.25);
+      if (Math.abs(bq.z) < 1) {
+        grade.uniforms.uIgnitionBlue.value.copy(boltMat.uniforms.uBlue.value);
+        ignition.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, ha - left, cover);
+      }
+    }
+  }
 }

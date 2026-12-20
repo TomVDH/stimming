@@ -111,10 +111,24 @@ export const hitShellA = makeShell(3.0, 0.45, 0.75, true), hitShellB = makeShell
 const hitShellC = makeShell(7.0, -0.1, 0.45);
 // The live blast: start time, place, rock radius and power.
 state.blastFx = null; state.voidFx = null;
+// Hot gas drives a fast first expansion. The front then coasts to the same reach.
+function pressureRadius(age: number, radius: number) {
+  const driven = Math.min(19000, 10 * radius);
+  return shockR(age, radius) + driven * (Math.exp(-age / 9) - Math.exp(-age / 1.1));
+}
 // The sky void and the torn deck outlive the blast; Reset clears them.
 function updateVoid() {
+  U.uCloudWave.value.set(0, 0, 0, 0);
   if (!state.voidFx) { U.uVoidK.value = 0; return; }
   const ha = state.simT - state.voidFx.t0, P = state.voidFx.P;
+  if (ast.state === 'shatter') {
+    // The visible shell and the cloud front share one radius.
+    const radius = pressureRadius(ha, state.voidFx.R);
+    const strength = reduced() ? 0 : state.voidFx.k * THREE.MathUtils.smoothstep(ha, 0, 0.5);
+    U.uCloudWave.value.set(radius, 1 / (850 + radius * 0.075),
+      strength * Math.exp(-ha / 15) * (1 - THREE.MathUtils.smoothstep(ha, 22, 38)),
+      strength * Math.exp(-ha / 23) * (1 - THREE.MathUtils.smoothstep(ha, 24, 38)));
+  }
   U.uVoid.value.set(P.x, P.y, P.z, state.voidFx.R * 2 + 13000 * (1 - Math.exp(-ha / 8)));
   U.uVoidK.value = state.voidFx.k * THREE.MathUtils.smoothstep(ha, 0.4, 2.5);
   U.uVoidT.value = ha;
@@ -132,11 +146,16 @@ export function updateBlast() {
   u.uBP.value.copy(state.blastFx.P);
   u.uFb.value.set(ha, R, reduced() ? 0.5 * k : k, state.blastFx.seed);
   u.uRoll.value = state.strike?.hit || reduced() ? 0 : THREE.MathUtils.smoothstep(ha, 0.18, 3.8);
+  // The hot heads surge past the soot, then fold back into it.
+  const surge = ast.state === 'shatter' && !reduced()
+    ? THREE.MathUtils.smoothstep(ha, 0.1, 1.1) * (1 - THREE.MathUtils.smoothstep(ha, 3, 8)) : 0;
+  const fireRadius = R * (1 + 7 * (1 - Math.exp(-ha / 1.1))) * (1 + 0.27 * surge);
+  u.uFireRadius.value = fireRadius;
   const Rb = R * (1 + 11 * (1 - Math.exp(-ha / 4.5)));
   u.uC.value.copy(state.blastFx.P).y += 25 * ha;
   // The bound holds the soot and the faster fire sphere.
   // The fire's heads bulge out to about 1.4 of its radius.
-  u.uR.value = Math.max(Rb * 1.6, R * (1 + 7 * (1 - Math.exp(-ha / 1.1))) * 1.45);
+  u.uR.value = Math.max(Rb * 1.6, fireRadius * 1.45);
   // The soot ball others fade behind: thick early, thin as it erodes.
   U.uSootS.value.set(u.uC.value.x, u.uC.value.y, u.uC.value.z, Rb * 0.95);
   // The tail's eaten end grows with the cloud and keeps its last size.
@@ -151,22 +170,34 @@ export function updateBlast() {
   fireball.visible = ha < 91;
   // The Wilson shell flashes round the fireball and burns off.
   const ga = reduced() ? 0.5 : 1, A = hitShellA.material.uniforms, B = hitShellB.material.uniforms;
+  const airburst = ast.state === 'shatter';
+  const front = airburst ? pressureRadius(ha, R) : shockR(ha, R);
+  const rise = THREE.MathUtils.smoothstep(ha, 0.12, 0.65);
   A.uC.value.copy(state.blastFx.P); A.uR.value = R * 1.4 + 20000 * (1 - Math.exp(-ha / 5));
   A.uGain.value = ga * 1.6 * k * Math.exp(-ha / 2.5);
   A.uEm.value.copy(U.uAstC.value).multiplyScalar(2.5 * Math.exp(-ha / 1.5));
-  hitShellA.visible = A.uGain.value > 0.01;
-  // The shock front runs on; it breaks the fragments as it passes.
-  B.uC.value.copy(state.blastFx.P); B.uR.value = shockR(ha, R);
+  B.uC.value.copy(state.blastFx.P); B.uR.value = front;
   B.uGain.value = ga * 0.7 * k * Math.exp(-ha / 7);
+  A.uPressure.value = B.uPressure.value = airburst ? 1 : 0;
+  B.uEm.value.setScalar(0);
+  if (airburst) {
+    // A broad vapour skirt trails the thin leading edge.
+    A.uR.value = front * (0.99 - 0.08 * (1 - Math.exp(-ha / 3)));
+    A.uGain.value = ga * k * rise * 1.25 * Math.exp(-ha / 3.6);
+    A.uEm.value.copy(U.uAstC.value).multiplyScalar(2.2 * Math.exp(-ha / 2.1)).addScalar(0.55 * Math.exp(-ha / 3));
+    B.uGain.value = ga * k * rise * 0.95 * Math.exp(-ha / 6.5);
+    B.uEm.value.setScalar(0.85 * Math.exp(-ha / 3));
+  }
+  hitShellA.visible = A.uGain.value > 0.01;
   hitShellB.visible = B.uGain.value > 0.01;
   // The skirt runs out to ten radii in a second and fades.
   const C = hitShellC.material.uniforms;
   C.uC.value.copy(state.blastFx.P); C.uR.value = R * (1.05 + 9 * (1 - Math.exp(-ha / 0.45)));
   C.uGain.value = ga * 3.5 * k * Math.exp(-ha / 0.5) * Math.min(1, ha / 0.04);
   C.uEm.value.set(...WHITE).multiplyScalar(3 * Math.exp(-ha / 0.25)).addScaledVector(U.uAstC.value, 2 * Math.exp(-ha / 0.8));
-  hitShellC.visible = C.uGain.value > 0.01;
-  warpH.set(state.blastFx.P.x, state.blastFx.P.y, state.blastFx.P.z, C.uR.value);
-  warpH.strength = reduced() ? 0 : k * Math.exp(-ha / 1.2);
+  hitShellC.visible = !airburst && C.uGain.value > 0.01;
+  warpH.set(state.blastFx.P.x, state.blastFx.P.y, state.blastFx.P.z, airburst ? front : C.uR.value);
+  warpH.strength = reduced() ? 0 : k * (airburst ? 1.65 * rise * Math.exp(-ha / 3.8) : Math.exp(-ha / 1.2));
   // The void: the blast clears a sphere of sky that grows for twenty seconds.
   // It stays until Reset.
   if (!state.voidFx) state.voidFx = { P: state.blastFx.P.clone(), R, k: Math.min(1, k), t0: state.blastFx.t0 };

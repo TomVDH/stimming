@@ -13,14 +13,14 @@ import { makeVol } from './volfx.ts';
 export const fireball = makeVol(/* glsl */`
 uniform vec3 uBP, uHotC, uFireC, uEmberC, uSootC, uAshC;
 uniform vec4 uFb;
-uniform float uRoll;
+uniform float uRoll, uFireRadius;
 // It swells to twelve radii over about twelve seconds.
 float rb() { return uFb.y * (1.0 + 11.0 * (1.0 - exp(-uFb.x / 4.5))); }
 // The fire sphere blows out to eight radii, most of it in two seconds.
 // The negative phase then pulls it in by a fifth; it eases back a little.
 float rf() {
   float a = uFb.x, pull = smoothstep(2.0, 5.5, a) - 0.35 * smoothstep(7.0, 12.0, a);
-  return uFb.y * (1.0 + 7.0 * (1.0 - exp(-a / 1.1))) * (1.0 - 0.45 * pull);
+  return uFireRadius * (1.0 - (0.45 - 0.13 * uRoll) * pull);
 }
 // The fire's heat: a flash, then a strong glow for 8 s, then a faint tail.
 float fireEnv(float a) { return 0.8 * exp(-a / 0.6) + 0.9 * exp(-a / 8.0) + 0.12 * exp(-a / 40.0); }
@@ -78,7 +78,7 @@ float dens(vec3 p, out vec3 em) {
     // Cool fire is dim fire, not pink fire.
     // The glow dips from 1 to 6 s.
     // The hot knots then stay under the clip.
-    float dip = 1.0 - 0.45 * smoothstep(0.8, 2.2, age) * (1.0 - smoothstep(3.5, 6.0, age));
+    float dip = 1.0 - (0.45 - 0.36 * uRoll * knot) * smoothstep(0.8, 2.2, age) * (1.0 - smoothstep(3.5, 6.0, age));
     em = bbody(T) * fire * min(1.0, T * 2.5) * 5.0 * dip / Rf * uFb.z;
     // The fire clears the outer soot; the veins are its own.
     fd = fire * (1.0 - smoothstep(2.0, 9.0, age)) * max(knot, smoothstep(0.35, 0.6, fn));
@@ -151,7 +151,7 @@ vec3 vlight(vec3 p) {
   }
   return L;
 }`, {
-  uBP: { value: new THREE.Vector3() }, uFb: { value: new THREE.Vector4() }, uRoll: { value: 0 },
+  uBP: { value: new THREE.Vector3() }, uFb: { value: new THREE.Vector4() }, uRoll: { value: 0 }, uFireRadius: { value: 1 },
   uHotC: { value: new THREE.Vector3(...WHITE) }, uFireC: { value: PU.uFireC.value }, uEmberC: { value: new THREE.Vector3(...EMBER) },
   // Dark mid-grey, not black: black smoke shows no light and shadow, so it reads flat.
   uSootC: { value: new THREE.Vector3(...linFit(0.5, 0.012, 50)) }, uAshC: { value: new THREE.Vector3(...ASH_D) },

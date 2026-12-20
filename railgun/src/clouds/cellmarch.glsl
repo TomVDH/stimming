@@ -11,12 +11,20 @@ const float CELL_STEP = 0.45;
 vec2 cellSpan(int i, vec3 ro, vec3 rd) {
   vec4 e = uCe[i];
   vec2 oc = ro.xz - e.xy;
-  float A2 = dot(rd.xz, rd.xz), B = dot(oc, rd.xz), C2 = dot(oc, oc) - e.z * e.z, D = B * B - A2 * C2;
+  // Leave room for the displaced crown at the cell boundary.
+  float pad = 0.0;
+  if (uCloudWave.w > 0.0) {
+    float gap = length(e.xy - uVoid.xz) - e.z - uCloudWave.x;
+    pad = uCloudWave.w * (1.0 - smoothstep(3000.0, 7500.0, gap));
+  }
+  float bound = e.z + 2200.0 * pad;
+  float A2 = dot(rd.xz, rd.xz), B = dot(oc, rd.xz), C2 = dot(oc, oc) - bound * bound, D = B * B - A2 * C2;
   if (D <= 0.0 || A2 < 1e-9) return vec2(1.0, 0.0);
   D = sqrt(D);
   vec2 sp = vec2(max((-B - D) / A2, 0.0), (-B + D) / A2);
   // The shell: from under the base to over the overshoot.
   float a = A2 / (2.0 * CELL_R), lo = (uCb[i].w - 0.6) * 1000.0, hi = (uCa[i].w + 0.5 * uCa[i].z + 0.5) * 1000.0;
+  hi += 850.0 * pad;
   // The root of a t * t + rd.y * t = h - ro.y, in a form that keeps its precision.
   float tLo = 2.0 * (lo - ro.y) / (rd.y + sqrt(rd.y * rd.y + 4.0 * a * (lo - ro.y)));
   float tHi = 2.0 * (hi - ro.y) / (rd.y + sqrt(rd.y * rd.y + 4.0 * a * (hi - ro.y)));
@@ -42,6 +50,9 @@ vec4 marchCell(vec3 ro, vec3 rd, float t0, float t1, float jit, out vec3 Phit, o
     vec3 P = ro + rd * t;
     vec2 dxz = P.xz - ro.xz;
     vec3 p = vec3(P.x - gC.x, P.y + dot(dxz, dxz) / (2.0 * CELL_R), P.z - gC.y) / 1000.0;
+    vec4 wave = cloudWave(P);
+    // Anchor the foot. The crown carries the full displacement.
+    p -= wave.xyz * (0.001 * smoothstep(gBase, gTop, p.y));
     float aw, sh = towerShape(p, aw);
     float A = billowAmp(p.y, aw);
     // Far outside the shape, even the biggest lump cannot reach: skip ahead.
@@ -57,6 +68,7 @@ vec4 marchCell(vec3 ro, vec3 rd, float t0, float t1, float jit, out vec3 Phit, o
     float dc = gDecay * (1.0 - aw);
     fb -= dc * A * 0.5;
     float dn = smoothstep(0.0, 0.3 + 0.9 * dc, fb) * gGrow * (1.0 - 0.7 * far) * (1.0 - 0.5 * dc);
+    if (uCloudWave.x > 0.0) dn *= (1.0 + 1.4 * wave.w) * (1.0 - voidIn(P));
     if (dn < 0.004) { t += stm; continue; }
     if (!hit) { Phit = P; hit = true; }
     float h01 = clamp((p.y - gBase) / (gTop - gBase), 0.0, 1.0);
@@ -81,6 +93,7 @@ vec4 marchCell(vec3 ro, vec3 rd, float t0, float t1, float jit, out vec3 Phit, o
     S *= mix(1.0, 0.45, uStars);
     // The base is flat and dark.
     S *= mix(0.55, 1.0, smoothstep(gBase, gBase + 2.5, p.y));
+    S *= 1.0 + 0.8 * wave.w * open;
     // A soft storm is thinner at its rim: the light seeps further in.
     float al = 1.0 - exp(-7.0 * dn * st / mix(1.0, uStormSoft, 0.5));
     col += Tc * S * al;
