@@ -1532,6 +1532,9 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
         const pier = piers?.includes(ci), w = pier ? 0.17 : 0.05;
         faceBox(pier ? walls : mull, f, ci * f.pitch - w, ci * f.pitch + w, y + 0.13, y + H - 0.12, 0, pier ? 0.2 : 0.14);
       }
+      // A rounded end takes one more mullion, halfway along its curved pane.
+      const [lo, hi] = bendSpan(f);
+      for (const u of [f.bend?.ra && (lo + Math.min(f.pitch, hi)) / 2, f.bend?.rb && (hi + Math.max(f.width - f.pitch, lo)) / 2]) if (u) faceBox(mull, f, u - 0.05, u + 0.05, y + 0.13, y + H - 0.12, 0, 0.14);
       baysAt(f, fl).forEach((c, ci) => {
         if (c.kind === 'glass') faceBox(mull, f, ci * f.pitch, (ci + 1) * f.pitch, y + 2.34, y + 2.42, 0, 0.1);
         // A bar where the upper floor would be.
@@ -1598,7 +1601,7 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
     // A punched wall: flush concrete over the slab edges, one window hole a bay.
     for (const f of st.faces) if (f.punched) {
       // The concrete stands past the slab's corner, which reaches 0.5 m out.
-      const PROUD = 0.54, top = y0 + st.floors * FLOOR_H + 0.5, half = Math.min(0.8, Math.max(0.55, f.pitch / 2 - 0.55), f.pitch / 2 - 0.2);
+      const PROUD = 0.54, top = y0 + st.floors * FLOOR_H + 0.5, half = Math.min(1.2, Math.max(0.8, f.pitch / 2 - 0.4), f.pitch / 2 - 0.2), SILL = 0.5, HEAD = 0.22;
       // A short return between two such walls is solid.
       if (f.width < 2 || f.blank) { faceBox(walls, f, -PROUD, f.width + PROUD, y0 - (si ? 0.12 : 0), top, 0.02, PROUD); continue; }
       f.cols.forEach((c, ci) => {
@@ -1606,10 +1609,10 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
         faceBox(walls, f, ci ? ci * f.pitch - 0.02 : -PROUD, mid - half, y0 - (si ? 0.12 : 0), top, 0.02, PROUD);
         faceBox(walls, f, mid + half, ci === f.cols.length - 1 ? f.width + PROUD : (ci + 1) * f.pitch + 0.02, y0 - (si ? 0.12 : 0), top, 0.02, PROUD);
         // The concrete between two windows, one above the other.
-        for (let fl = 0; fl <= st.floors; fl++) faceBox(walls, f, mid - half, mid + half, fl ? y0 + fl * FLOOR_H - 0.3 : y0 - (si ? 0.12 : 0), fl === st.floors ? top : y0 + fl * FLOOR_H + 0.72, 0.02, PROUD);
+        for (let fl = 0; fl <= st.floors; fl++) faceBox(walls, f, mid - half, mid + half, fl ? y0 + fl * FLOOR_H - HEAD : y0 - (si ? 0.12 : 0), fl === st.floors ? top : y0 + fl * FLOOR_H + SILL, 0.02, PROUD);
         // The window's frame: a side light and a low transom.
         for (let fl = 0; fl < st.floors; fl++) {
-          const b = y0 + fl * FLOOR_H + 0.72, h = y0 + (fl + 1) * FLOOR_H - 0.3;
+          const b = y0 + fl * FLOOR_H + SILL, h = y0 + (fl + 1) * FLOOR_H - HEAD;
           faceBox(mull, f, mid - half + half * 0.62, mid - half + half * 0.62 + 0.05, b, h, 0.02, 0.2);
           faceBox(mull, f, mid - half, mid + half, b + 0.5, b + 0.55, 0.02, 0.2);
         }
