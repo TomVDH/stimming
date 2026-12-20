@@ -46,7 +46,7 @@
 //
 // render() leaves the blend, depth, cull, scissor and stencil switches as it found them.
 // It changes the program, the vertex array, the framebuffer and the viewport.
-// It leaves texture units 0 to 6 empty.
+// It leaves texture units 0 to 8 empty.
 // A raw host sets these again each frame.
 // A three.js host calls renderer.resetState() after render().
 // A lost context kills the Film: dispose it and make a new one.

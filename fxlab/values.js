@@ -59,6 +59,8 @@ export function defaultValues(card, v) {
     seen.add(k);
     out[k] = model[k] ?? d;
   }
+  // A light's own settings are no default.
+  if (out.looks) out.looks = {};
   // A plain pick is the module's own; a pick with presets is a model.
   for (const p of card.picks ?? []) if (!p.loads) out[p.key] = p.list[0][0];
   if (card.wires) out.call = 'roots';

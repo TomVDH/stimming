@@ -3,7 +3,7 @@
 // A figure is { name, tip, h?, hide?(v), draw(v) }; draw gives the SVG's inside and a reading.
 import { FINISH, filmIdle, filmMedium } from '../shared/film.js';
 import { lensIdle, lensLook } from '../shared/lens-fx.js';
-import { LENSES, coatBack, lensShot, lensWarp } from '../shared/lens.js';
+import { LENSES, coatBack, lensPlace, lensShot, lensSpikes, lensWarp } from '../shared/lens.js';
 import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, bodyShot, density, readNoise, toneCurve } from '../shared/stock.js';
 import { LENS_ART } from './lensart.js';
 
@@ -79,7 +79,7 @@ const distortion = {
   draw: v => {
     const s = shot(v), hx = ASP / Math.hypot(ASP, 1), hy = 1 / Math.hypot(ASP, 1), K = 64 / hx, cx = 72, cy = 42;
     // The warp runs from picture to scene; the drawing needs its inverse.
-    const at = (x, y) => { let a = x, b = y; for (let i = 0; i < 24; i++) { const [p, q] = lensWarp(s, a, b); a += (x - p) * 0.7; b += (y - q) * 0.7; } return [cx + a * K, cy - b * K]; };
+    const at = (x, y) => { const [a, b] = lensPlace(s, [x / hx / 2 + 0.5, y / hy / 2 + 0.5], ASP); return [cx + (a - 0.5) * 2 * hx * K, cy - (b - 0.5) * 2 * hy * K]; };
     const lines = many(9, i => many(17, j => at((i / 4 - 1) * hx, (j / 8 - 1) * hy))).concat(many(7, i => many(25, j => at((j / 12 - 1) * hx, (i / 3 - 1) * hy))));
     const g = r => lensWarp(s, 0, r)[1] / r, g0 = g(0.001), f = r => (g0 / g(Math.max(0.001, r)) - 1) * 100;
     const most = Math.max(...many(21, i => Math.abs(f(i / 20)))), top = [1, 2, 5, 10, 20, 50].find(x => x >= most) ?? 100;
@@ -119,25 +119,33 @@ const lateral = {
     return [p.grid + p.line(x => x * a, 'line c0') + p.line(x => x * b, 'line c2') + ends([[p.Y(a), 'R'], [p.Y(b), 'B']]), `${n1(Math.abs(a - b))} px`];
   },
 };
+/** A part of the drawing with its name, and the knob that a click goes to. */
+const part = (k, name, on, x, y, at, inside = '') => `<g data-go="${k}" tabindex="0" role="button" aria-label="${name}${on ? '' : ', off'}"${on ? '' : ' class="off"'}>${inside}<rect x="${n1(x - (at === 'end' ? 96 : at === 'middle' ? 48 : 0))}" y="${n1(y - 12)}" width="96" height="17" fill="transparent"/>${text(x, y, name, at)}</g>`;
 const flare = {
-  name: 'Flare geometry', h: 200, tip: 'One light, upper left. Ghosts lie on the line through the centre, at the sizes the traced lens gives; spikes and streak cross the light.',
-  hide: v => !shot(v).light && !shot(v).flare,
+  name: 'Flare geometry', h: 200, parts: true, tip: 'The parts of the flare of one light, upper left. Ghosts lie on the line through the frame centre. Click a name to go to its control.',
   draw: v => {
-    const s = shot(v), hx = ASP / Math.hypot(ASP, 1), K = 172 / hx, at = [-0.5, 0.27], xy = m => [176 + at[0] * m * K, 100 - at[1] * m * K], [x, y] = xy(1);
+    const s = shot(v), hx = ASP / Math.hypot(ASP, 1), K = 172 / hx, at = [-0.46, 0.2], xy = m => [176 + at[0] * m * K, 100 - at[1] * m * K], [x, y] = xy(1), tall = 193.4;
     // A formula flare has four ghosts of its own; flare.js holds their places.
     const all = s.flare && s.flare.k[2] > 0 ? [[0.7, 0.05, 0.9], [1.4, 0.09, 0.6], [2.2, 0.15, 0.4], [-0.45, 0.03, 0.5 * s.flare.style[1]]]
       .map(([f, r, k]) => ({ m: 1 - f * s.flare.look[3] || 0.001, b: 2 * r * s.flare.ghostSize * (s.flare.model ? 1 : s.flare.size) / Math.hypot(ASP, 1), rgb: [1, 0.55, 0.25].map(c => c * k * s.flare.k[2] * 0.3) })) : s.ghosts;
-    const top = Math.max(1e-6, ...all.map(g => Math.max(...g.rgb))), strong = Math.min(1, 0.25 + top);
-    const ghosts = all.filter(g => Math.max(...g.rgb) > 0.002).map(g => {
+    const lit = all.filter(g => Math.max(...g.rgb) > 0.002), top = Math.max(1e-6, ...lit.map(g => Math.max(...g.rgb))), strong = Math.min(1, 0.25 + top);
+    const ghosts = lit.map(g => {
       const k = Math.max(...g.rgb), c = g.rgb.map(q => Math.round(60 + 195 * q / k)), o = (0.18 + 0.6 * (k / top)) * strong;
-      return poly(iris(bladesOf(v), v.stop < 0.5 ? 1 : 0.15, g.b * K, ...xy(g.m)), 'ghost', `fill="rgb(${c})" fill-opacity="${o.toFixed(2)}" stroke="rgb(${c})"`);
+      const [gx, gy] = xy(g.m), wide = s.flare && s.flare.k[2] > 0 ? 1 : 1 / s.oval;
+      return poly(iris(bladesOf(v), v.stop < 0.5 ? 1 : 0.15, g.b * K, gx, gy).map(([a, b]) => [gx + (a - gx) * wide, b]), 'ghost', `fill="rgb(${c})" fill-opacity="${o.toFixed(2)}" stroke="rgb(${c})"`);
     }).join('');
-    const spikes = s.star > 0 ? s.spikes.map(({ a, k, reach }) => { const r = reach * K; return path([[x - Math.cos(a) * r, y + Math.sin(a) * r], [x + Math.cos(a) * r, y - Math.sin(a) * r]], 'line slim', `opacity="${clamp((0.3 + s.star) * k, 0, 1).toFixed(2)}"`); }).join('') : '';
-    const line = s.streak || (s.flare?.k[1] ?? 0);
-    const streak = line > 0 ? path([[4, y], [348, y]], s.streakTint > 0.5 ? 'line c2' : 'line', `opacity="${clamp(0.3 + line, 0, 1).toFixed(2)}"`) : '';
+    // The spikes of either model as lines: their angles and their reach.
+    const list = v.star > 0 ? lensSpikes(lensLook(v), bladesOf(v), v.star, Math.hypot(ASP, 1) / 2) : [];
+    const spikes = list.map(r => { const n = Math.min(r.reach, 0.95) * tall * 0.8, dx = Math.cos(r.a) * n, dy = Math.sin(r.a) * n; return path([[x - dx, y + dy], [x + dx, y - dy]], 'line slim', `opacity="${clamp(0.35 + r.k * 0.5, 0, 1).toFixed(2)}"${r.gap > 0 ? ` stroke-dasharray="${n1(r.gap * tall * 0.4)} ${n1(r.gap * tall * 0.4)}"` : ''}`); }).join('');
+    const streak = v.streak > 0 ? path([[4, y], [348, y]], v.streakTint > 0.5 ? 'line c2' : 'line', `opacity="${clamp(0.3 + v.streak, 0, 1).toFixed(2)}"`) : '';
+    const veil = v.veil > 0 ? `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(26 * v.size + 14)}" fill="url(#fgV)" opacity="${clamp(0.35 + v.veil * 0.5, 0, 1).toFixed(2)}"/>` : '';
+    const ring = v.ring > 0 && s.named ? ['c2', 'c1', 'c0'].map((c, i) => `<circle class="line slim ${c}" cx="${n1(x)}" cy="${n1(y)}" r="${n1((0.35 + i * 0.025) * v.size * tall)}"/>`).join('') : '';
     const box = 'x="4" y="3.3" width="344" height="193.4"';
-    return [`<clipPath id="fgF"><rect ${box}/></clipPath><rect class="thin" ${box}/><g clip-path="url(#fgF)"><path class="axis" d="M${xy(3).map(n1).join(' ')}L${xy(-3).map(n1).join(' ')}"/>${ghosts}${streak}${spikes}</g>${dot(x, y, 4)}`,
-      [ghosts && `${all.length} ghosts`, spikes && `${s.spikes.length * 2} spikes`].filter(Boolean).join(', ')];
+    return [`<clipPath id="fgF"><rect ${box}/></clipPath><radialGradient id="fgV"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".35" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><rect class="thin" ${box}/><g clip-path="url(#fgF)"><path class="axis" d="M${xy(3).map(n1).join(' ')}L${xy(-3).map(n1).join(' ')}"/>`
+      + part('veil', 'Veiling glare', v.veil > 0, 12, 190, 'start', veil) + (s.named ? part('ring', 'Spectral ring', v.ring > 0, 340, 18, 'end', ring) : '')
+      + part('ghost', 'Ghosting', lit.length > 0, 340, 190, 'end', ghosts) + part('streak', 'Streak', v.streak > 0, 340, y - 6, 'end', streak)
+      + part('star', 'Diffraction spikes', v.star > 0, 12, 18, 'start', spikes) + `</g>${dot(x, y, 4)}`,
+      [lit.length && `${lit.length} ghosts`, list.length && `${list.length * 2} spikes`].filter(Boolean).join(', ')];
   },
 };
 const WAVES = [[400, '400'], [500, '500'], [600, '600'], [700, '700 nm']];
@@ -230,8 +238,7 @@ const tone = {
 
 /** Lens's figures, by section of LENS_FX. @type {Record<string, Fig[]>} */
 export const LENS_FIGS = {
-  'Lens flare': [flare],
-  Ghosts: [coating],
+  'Lens flare': [flare, coating],
   Glass: [section, aperture, distortion, falloff, lateral],
 };
 /** Film's figures, by section of FILM_FX. @type {Record<string, Fig[]>} */

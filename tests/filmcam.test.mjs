@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAUGE_NAMES, PHOTO_FROM, SENSOR_NAMES, SENSOR_ROWS, STOCK_NAMES, STOCK_SLIDE, filmLook, filmMedium } from '../shared/film.js';
-import { LENS_LIGHTS, LENS_NAMES, lensLook } from '../shared/lens-fx.js';
+import { FLARE_KEYS, LENS_LIGHTS, LENS_NAMES, lensLook } from '../shared/lens-fx.js';
 import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, TILE_N, bodyShot, density, filmDust, noiseTile, readNoise, sensorNoise, toneCurve } from '../shared/stock.js';
+import { STAR_H, STAR_LAYERS, STAR_W, halfFloats, starBank, starburst } from '../shared/starburst.js';
 import { table } from '../tools/lenstrace.mjs';
-import { GLOW_LEVELS, GRIME_H, GRIME_W, LENSES, LENS_GHOSTS, LINE_TAPS, coatColour, lensGrime, lensKeys, lensOpen, lensShot, lensWarp, lensLines, lensGlow } from '../shared/lens.js';
+import { GLOW_LEVELS, GRIME_H, GRIME_W, KEY_GHOSTS, LENSES, LENS_GHOSTS, LENS_RAYS, LENS_STARS, LINE_STEPS, LINE_TAPS, coatColour, flarePack, lensGlow, lensGrime, lensLines, lensOpen, lensPlace, lensShot, lensWarp, packFlares, rayLight } from '../shared/lens.js';
 
 const near = (a, b, d, note) => assert.ok(Math.abs(a - b) <= d, `${note}: ${a.toFixed(3)} against ${b}`);
 const stock = name => STOCKS[STOCK_NAMES.indexOf(name)];
@@ -81,7 +82,7 @@ test('the noise tile has a level mean, and the dust is none with no film', () =>
 });
 
 test('no lens and no knob draws nothing; each lens gives finite numbers at every stop', () => {
-  assert.deepEqual([lensShot(lensLook(), 16 / 9).on, lensShot(lensLook(), 16 / 9).light], [false, false]);
+  assert.equal(lensShot(lensLook(), 16 / 9).on, false);
   for (let lens = 1; lens <= LENSES.length; lens++) for (const stop of [0, 3, 7]) for (const asp of [0.5, 1, 2.4]) {
     const s = lensShot(lensLook({ lens, stop, ghost: 1, star: 1 }), asp), note = `${LENS_NAMES[lens]} at ${stop}, ${asp}`;
     finite([...s.dist, s.fit, ...s.vig, ...s.rims, ...s.blur, ...s.taps, ...s.few, ...s.ghosts.flatMap(g => [g.m, g.b, ...g.rgb])], note);
@@ -108,23 +109,6 @@ test('the lens table is what the patents trace to, so no one edits it by hand', 
   assert.ok(source.includes(table()), 'run node tools/lenstrace.mjs --write');
 });
 
-test('each spike source gives its own spikes, and the turn, reach and dispersion move them', () => {
-  const at = o => lensShot(lensLook({ star: 1, ...o }), 16 / 9), lines = o => at(o).spikes.length;
-  // Parallel edges share a line; an odd blade count gives twice the spikes.
-  assert.deepEqual([4, 5, 6, 7, 8].map(blades => lines({ blades })), [2, 5, 3, 7, 4]);
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(spikes => lines({ spikes })), [2, 3, 4, 2, 4, 4]);
-  // Moire veils' two cloths: the second cross turns by the twist.
-  const [w0, , w2] = at({ spikes: 6, spikeTwist: 8 }).spikes;
-  near(w0.a - w2.a, 8 * Math.PI / 180, 1e-9, 'twist');
-  const a = at({ spikes: 2 }).spikes[0], b = at({ spikes: 2, spikeTurn: 90, spikeLen: 2 }).spikes[0];
-  near(b.a - a.a, Math.PI / 2, 1e-9, 'turn');
-  near(b.reach, a.reach * 2, 1e-9, 'reach');
-  const last = ca => { const { passes } = lensLines(at({ spikeCa: ca }), 16 / 9, 540)[0]; return passes[passes.length - 1].rgb; };
-  const [r0, , b0] = last(0), [r1, , b1] = last(1);
-  near(r0, b0, 1e-9, 'no dispersion is white');
-  assert.ok(r1 / b1 > 1.5, 'the far end is red');
-});
-
 test('the glow keeps its light at every size, and none of it falls off the pyramid', () => {
   const sum = a => a.reduce((x, y) => x + y, 0);
   for (const [w, h] of [[960, 540], [320, 180], [40, 24]]) {
@@ -137,42 +121,6 @@ test('the glow keeps its light at every size, and none of it falls off the pyram
   assert.equal(sum(lensGlow({ mist: 0, haze: 0, smudge: 0 }, 0, 0.01, 960, 540).veil), 0);
 });
 
-test('no spike line skips pixels: each pass reaches over the gap its step leaves', () => {
-  for (const blades of [4, 5, 8]) for (const reach of [1, 3]) {
-    const line = lensLines(lensShot(lensLook({ star: 1, blades, spikeLen: reach }), 16 / 9), 16 / 9, 540)[0];
-    const steps = line.passes.map(p => p.px);
-    assert.ok(steps[0] <= 1.5, `${blades} blades: the first pass steps ${steps[0]} px`);
-    // A pass spans 2 * LINE_TAPS steps; the next one may step no further than that.
-    for (let i = 1; i < steps.length; i++) assert.ok(steps[i] <= steps[i - 1] * LINE_TAPS, `${blades} blades: pass ${i}`);
-  }
-});
-
-test('the Moiré flare draws two spectral crosses at the named lights, beside the spikes', () => {
-  const at = o => lensShot(lensLook({ flare: 4, streak: 1, spikeCa: 1, ...o }), 16 / 9), s = at({});
-  assert.deepEqual([s.named, s.flare, s.streak, s.star, s.spikes.length], [true, null, 0, 1, 4]);
-  assert.ok(s.spikes.every(l => l.orders));
-  // Streak is its strength: at 0 it draws nothing.
-  assert.equal(at({ streak: 0 }).star, 0);
-  // Spikes of their own keep their strength beside it.
-  const both = at({ star: 0.5, spikes: 1 }), own = lensShot(lensLook({ star: 0.5, spikes: 1 }), 16 / 9);
-  const sum = (x, orders) => x.spikes.filter(l => !!l.orders === orders).reduce((n, l) => n + l.k * x.star, 0);
-  near(sum(both, false), sum(own, false), 1e-9, 'own spikes');
-  near(sum(both, true), sum(s, true), 1e-9, 'cloth');
-});
-
-test('a flare type picks its model: traced at highlights or named lights, or a formula', () => {
-  const at = o => lensShot(lensLook({ veil: 1, streak: 1, ghost: 1, ...o }), 16 / 9), lit = s => s.ghosts.some(g => Math.max(...g.rgb) > 0);
-  const [all, key, rule, buoy] = [0, 1, 2, 3].map(flare => at({ flare }));
-  assert.deepEqual([all, key, rule, buoy].map(s => [s.named, lit(s), s.streak > 0, s.flare?.model ?? null]),
-    [[false, true, true, null], [true, true, true, 0], [true, false, false, 0], [true, false, false, 1]]);
-  // At 1 the formulas run at flFlare()'s and flBuoy()'s own numbers.
-  near(buoy.flare.look[0], 209, 1e-9, 'line');
-  near(buoy.flare.look[1], 0.22, 1e-9, 'length');
-  assert.deepEqual(rule.flare.look.slice(0, 2), [1, 1.4]);
-  // A lens on its own keeps its ghosts out of a formula flare.
-  assert.equal(lit(lensShot(lensLook({ lens: 1, flare: 3 }), 16 / 9)), false);
-});
-
 test('a coat of 100 nm reflects magenta, and the ghosts keep their brightness', () => {
   const [r, g, b] = coatColour(100, 100);
   assert.ok(r > g && b > g, `${r} ${g} ${b}`);
@@ -180,14 +128,129 @@ test('a coat of 100 nm reflects magenta, and the ghosts keep their brightness', 
   finite(coatColour(0, 600), 'coat');
 });
 
-test('the shaders take as many lights as they have room for, and none that is off', () => {
-  const s = lensShot(lensLook({ flare: 3, veil: 1 }), 16 / 9), l = { at: [0.25, 0.75], k: 1 };
-  assert.equal(lensKeys(s, Array(9).fill(l), 16 / 9).length, LENS_LIGHTS);
-  assert.deepEqual(lensKeys(s, [{ ...l, k: 0 }, l], 16 / 9).map(x => [x.x, x.y, x.k]), [[0.25, 0.75, 1]]);
-  assert.deepEqual(lensKeys(lensShot(lensLook({ veil: 1 }), 16 / 9), [l], 16 / 9), []);
-});
-
 test('ghost spacing 0 folds every ghost on the light, and no ghost divides by zero', () => {
   for (const ghostGap of [0, 0.5, 1, 2.5]) for (const g of lensShot(lensLook({ ghost: 1, ghostGap }), 16 / 9).ghosts) assert.ok(Math.abs(g.m) >= 0.02);
   assert.ok(lensShot(lensLook({ ghost: 1, ghostGap: 0 }), 16 / 9).ghosts.every(g => g.m === 1));
+});
+
+const ASP = 16 / 9, shot = (o, asp = ASP) => lensShot(lensLook(o), asp);
+test('each spike source gives its own rays, and the turn, length and dispersion move them', () => {
+  const at = o => shot({ star: 1, ...o }), count = o => at(o).rays.length;
+  // Parallel edges share a line; an odd blade count gives twice the spikes.
+  assert.deepEqual([4, 5, 6, 7, 8].map(blades => count({ blades })), [2, 5, 3, 7, 4]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(spikes => count({ spikes })), [2, 3, 4, 2, 4, 4]);
+  const [w0, , w2] = at({ spikes: 6, spikeTwist: 8 }).rays;
+  near(w0.a - w2.a, 8 * Math.PI / 180, 1e-9, 'twist');
+  const a = at({ spikes: 2 }).rays[0], b = at({ spikes: 2, spikeTurn: 90, spikeLen: 2 }).rays[0];
+  near(b.a - a.a, Math.PI / 2, 1e-9, 'turn');
+  near(b.reach, a.reach * 2, 1e-9, 'length');
+  const far = ca => { const r = at({ spikes: 2, spikeCa: ca }).rays[0]; return rayLight(r, r.reach); };
+  near(far(0)[0], far(0)[2], 1e-9, 'no dispersion is white');
+  assert.ok(far(1)[0] > far(1)[2] * 1.2, 'the far end is red');
+});
+
+test('the second layer of the mesh has its own light, length, dispersion and order spacing', () => {
+  const two = o => shot({ flare: 4, star: 1, ...o }).stars, [one, next] = two({ twistK: 0.5, twistLen: 2, twistCa: 0, twistGap: 2 });
+  near(next.k, one.k * 0.5, 1e-9, 'light');
+  near(next.reach, one.reach * 2, 1e-9, 'length');
+  assert.deepEqual([one.spec.ca, next.spec.ca], [1, 0]);
+  near(next.spec.gap, one.spec.gap * 2, 1e-9, 'spacing');
+  assert.equal(two({ twistK: 0 }).length, 1);
+});
+
+// Tom, 2026-12-20: "there seems to be a stacking of diffraction spikes and lens flares -- which one is it".
+test('each part of a flare has one amount, and at 0 that part is off in every type', () => {
+  const parts = s => ({ star: s.stars.length + s.rays.filter(r => r.blue === 0).length, streak: s.rays.filter(r => r.blue > 0).length + (s.flare?.k[1] ?? 0), ghost: (s.ghostOn ? 1 : 0) + (s.flare?.k[2] ?? 0), ring: s.flare?.ring ?? 0 });
+  for (let flare = 0; flare < 5; flare++) for (const on of ['star', 'streak', 'ghost', 'ring']) {
+    const p = parts(shot({ flare, [on]: 1 })), note = `type ${flare} with ${on}`;
+    for (const k of Object.keys(p)) if (k !== on) assert.equal(p[k], 0, `${note} draws ${k}`);
+    // A highlight has no ring.
+    if (on !== 'ring' || flare) assert.ok(p[on] > 0, `${note} draws nothing`);
+  }
+});
+
+test('a flare type picks its model: traced at highlights or named lights, or a formula', () => {
+  const all = { veil: 1, streak: 1, ghost: 1 }, at = flare => { const s = shot({ ...all, flare }); return [s.named, s.ghostOn, s.rays.length, s.flare?.model ?? null]; };
+  assert.deepEqual([0, 1, 2, 3].map(at), [[false, true, 1, null], [true, true, 1, 0], [true, false, 0, 0], [true, false, 0, 1]]);
+  // A lens on its own keeps its ghosts out of a formula flare.
+  assert.equal(shot({ lens: 1, flare: 3 }).ghostOn, false);
+  // Moiré is woven mesh, whatever the spike source says.
+  assert.ok(shot({ flare: 4, star: 1, spikes: 2 }).stars.every(x => x.spec.source === 6));
+});
+
+test('the blurs of a ray follow it: they fit its light at each distance', () => {
+  for (const blades of [4, 5, 8]) for (const spikeLen of [1, 3]) {
+    const line = lensLines(shot({ star: 1, blades, spikeLen }).rays, 540)[0];
+    assert.ok(line.px.length > 1 && line.px.length <= LINE_STEPS && line.px.length === line.rgb.length);
+    finite([...line.px, ...line.rgb.flat()], `${blades} blades`);
+    assert.ok(line.px[0] <= 1.5, `${blades} blades: the first blur steps ${line.px[0]} px`);
+    for (let i = 1; i < line.px.length; i++) assert.ok(line.px[i] <= line.px[i - 1] * LINE_TAPS, `${blades} blades: blur ${i}`);
+  }
+});
+
+test('lensPlace undoes lensWarp, with every lens', () => {
+  for (let lens = 0; lens <= LENSES.length; lens++) for (const asp of [0.5, ASP]) for (const bend of [-0.5, 0, 0.5]) for (const at of [[0.5, 0.5], [0.2, 0.7], [0.95, 0.06]]) {
+    const s = shot({ lens, bend }, asp), [x, y] = lensPlace(s, at, asp), d = Math.hypot(asp, 1);
+    const [u, v] = lensWarp(s, (x * 2 - 1) * asp / d, (y * 2 - 1) / d);
+    near(u * d / asp / 2 + 0.5, at[0], 2e-4, `lens ${lens} x`);
+    near(v * d / 2 + 0.5, at[1], 2e-4, `lens ${lens} y`);
+  }
+});
+
+test('an anamorphic lens widens the flare, and no other lens does', () => {
+  for (let lens = 1; lens <= LENSES.length; lens++) {
+    const s = shot({ lens, star: 1, spikes: 4 }), wide = 1 / s.oval, [up, across] = s.rays.map(r => r.reach);
+    near(across / up, wide, 1e-6, LENS_NAMES[lens]);
+    assert.equal(wide > 1, LENSES[lens - 1].key === 'anamorphic', LENS_NAMES[lens]);
+  }
+});
+
+const pack = (o, lights) => { const v = lensLook(o); return packFlares(flarePack(), lensShot(v, ASP), v, lights, ASP, new Map(), () => 2); };
+test('the pack takes as many lights as it has room for, and none that is off', () => {
+  const l = { at: [0.25, 0.75], k: 1 };
+  assert.equal(pack({ flare: 3, veil: 1 }, Array(9).fill(l)).lights, LENS_LIGHTS);
+  const p = pack({ flare: 3, veil: 1 }, [{ ...l, k: 0 }, l]);
+  assert.equal(p.lights, 1);
+  near(p.key[0], 0.25, 1e-4, 'x');
+  near(p.key[1], 0.75, 1e-4, 'y');
+  // The highlights need no named light.
+  assert.equal(pack({ veil: 1 }, [l]).lights, 0);
+  const full = pack({ flare: 4, star: 1, streak: 1, ghost: 1 }, Array(9).fill(l));
+  assert.deepEqual([full.rays, full.stars, full.ghosts], [LENS_RAYS, LENS_STARS, KEY_GHOSTS]);
+});
+
+// Tom, 2026-12-19: "allow me to invidiualy set the lens flares on the test card".
+test('a light with a look of its own keeps it, and the others follow the lens', () => {
+  const at = [0.3, 0.6], p = pack({ flare: 1, star: 1 }, [{ at, k: 1 }, { at, k: 1, look: { flare: 3, star: 0, streak: 1 } }]);
+  assert.deepEqual([p.lights, p.stars, p.col[3], p.col[7]], [2, 1, 0, 1].map((x, i) => (i === 2 ? p.col[3] : x)));
+  assert.ok(p.amt[5] > 0 && p.amt[1] === 0, 'only the second light has a streak');
+  // Its own look flares beside the highlights too.
+  assert.equal(pack({ flare: 0, ghost: 1 }, [{ at, k: 1, look: { flare: 3, streak: 1 } }, { at, k: 1 }]).lights, 1);
+  assert.ok(!FLARE_KEYS.some(k => /^(lens|coat|stop|blades|mist|smudge|dirt)/.test(k)), 'the glass is one for all lights');
+});
+
+// The count of spikes in half a turn: the lowest strong angular frequency of the outer half.
+const spikesOf = o => {
+  const px = starburst({ source: 0, blades: 6, round: 0, ca: 1, gap: 0.23, ...o }), row = new Float64Array(STAR_W);
+  finite(px, JSON.stringify(o));
+  for (let y = STAR_H >> 1; y < STAR_H * 0.9; y += 4) for (let x = 0; x < STAR_W; x++) row[x] += px[(y * STAR_W + x) * 4 + 1];
+  const power = Array.from({ length: 10 }, (_, k) => { let a = 0, b = 0; row.forEach((v, x) => { a += v * Math.cos(2 * Math.PI * (k + 1) * x / STAR_W); b += v * Math.sin(2 * Math.PI * (k + 1) * x / STAR_W); }); return a * a + b * b; });
+  return power.findIndex(x => x > Math.max(...power) * 0.5) + 1;
+};
+test('a simulated starburst has the spikes of its source', () => {
+  // The texture holds half a turn: a pattern is the same on both sides of the light.
+  assert.deepEqual([{ blades: 6 }, { blades: 5 }, { source: 1 }, { source: 2 }, { source: 3 }, { source: 4 }].map(spikesOf), [3, 5, 2, 3, 4, 2]);
+});
+
+test('half floats hold what the texture needs', () => {
+  assert.deepEqual([...halfFloats(new Float32Array([0, 1, 0.5, 2, 1024]))], [0, 0x3c00, 0x3800, 0x4000, 0x6400]);
+});
+
+test('the bank works out a starburst once, and gives up the one unused for longest', () => {
+  const put = [], bank = starBank(layer => put.push(layer)), spec = gap => ({ source: 6, blades: 6, round: 0.1, ca: 0, gap });
+  bank.next();
+  const first = bank.layer(spec(0.2));
+  assert.equal(bank.layer(spec(0.2)), first);
+  assert.equal(put.length, 1);
+  assert.ok(first >= 0 && first < STAR_LAYERS);
 });

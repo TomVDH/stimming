@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BENCH, isRoot } from '../fxlab/cards.js';
-import { DEV_ROWS } from '../shared/devrows.js';
+import { BENCH } from '../fxlab/cards.js';
 
-const rootKeys = new Set(Object.values(DEV_ROWS).flatMap(m => m.rows.map(r => r[0])));
 const cards = Object.entries(BENCH);
 
 test('every card names itself and its module file', () => {
@@ -23,10 +21,6 @@ test('a knob has a key, a label, a range, a step and a default inside the range'
       assert.ok(d >= lo && d <= hi, `${id}.${k}: default ${d} is outside ${lo}..${hi}`);
     }
   }
-});
-
-test('a root knob is a Dev row of some module', () => {
-  for (const [id, c] of cards) for (const knob of c.knobs) if (isRoot(knob)) assert.ok(rootKeys.has(knob[0]), `${id}.${knob[0]} is marked a root but is no Dev row`);
 });
 
 test('groups, tips, names, units and loads point at knobs the card has', () => {

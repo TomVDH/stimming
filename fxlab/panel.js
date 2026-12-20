@@ -125,19 +125,23 @@ const RUN_NAME = { step: 'Step', clear: 'Clear', gust: 'Gust' };
  * @param {PanelOpts} o
  */
 export function cardPanel(o) {
-  const { card, v, frame, cmp } = o;
+  const { card, frame, cmp } = o;
+  // A card may show one light's own values in place of everyone's.
+  const v = card.edit?.(o.v) ?? o.v, held = (/** @type {string} */ k) => !o.v.sel || !card.ownKeys || card.ownKeys.has(k);
   // A card with sheet wears the shell's Dev sheet; the rest wait for their turn.
   const dev = !!card.sheet, rowOf = dev ? devLine : line, wordOf = dev ? devWord : word, segOf = dev ? devSeg : seg;
   /** @type {HTMLElement[]} */
   const els = [];
   /** Each knob's row, by key. @type {Map<string, { show: () => void, row: HTMLElement }>} */
   const knobs = new Map();
-  const base = defaultValues(card, v);
+  const base = defaultValues(card, o.v);
   // The Dev sheet rests at neutral: a lit name is a knob that shows in the picture.
   const rest = dev ? { ...base, ...neutralValues(card, card.fx ? Object.keys(card.fx.defaults) : []) } : base;
   /** The figures beside the knobs: each draws itself again when a value moves. @type {(() => void)[]} */
   const figs = [];
-  const change = () => { for (const f of figs) f(); o.change(); };
+  let due = 0;
+  const redraw = () => { due ||= requestAnimationFrame(() => { due = 0; for (const f of figs) f(); }); };
+  const change = () => { redraw(); o.change(); };
   const set = (/** @type {Values} */ patch) => {
     const at = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.f;
     Object.assign(v, patch);
@@ -157,7 +161,7 @@ export function cardPanel(o) {
   const follow = (/** @type {Values} */ patch) => {
     Object.assign(v, patch);
     for (const k of Object.keys(patch)) knobs.get(k)?.show();
-    for (const f of figs) f();
+    redraw();
   };
 
   /* ---------- backend ---------- */
@@ -165,7 +169,7 @@ export function cardPanel(o) {
     els.push(rowOf('Backend', 'One effect, two renderers. The same knobs drive both.', segOf(BACKENDS.map(([k, n]) =>
       wordOf(n, v.backend === k, () => set({ backend: k }), `shared/${card.fx.backends[k]}`)))));
   }
-  const extra = o.extra?.({ v, follow, change: o.change });
+  const extra = o.extra?.({ v: o.v, follow, change: o.change });
   if (extra) els.push(extra.el);
 
   /* ---------- model ---------- */
@@ -239,13 +243,29 @@ export function cardPanel(o) {
     const pic = el('div'), now = el('b'), box = el('figure', { title: f.tip }, el('figcaption', {}, f.name, now), pic);
     const show = () => {
       box.hidden = !!f.hide?.(v);
-      if (box.hidden) return;
+      // A closed group draws when it opens.
+      if (box.hidden || box.closest('.sg-dev-rows')?.hasAttribute('hidden')) return;
       const [svg, reading] = f.draw(v);
-      pic.innerHTML = `<svg viewBox="0 0 ${FIG_W} ${f.h ?? FIG_H}" role="img" aria-label="${f.name}${reading ? `: ${reading}` : ''}">${svg}</svg>`;
+      pic.innerHTML = `<svg viewBox="0 0 ${FIG_W} ${f.h ?? FIG_H}" role="${f.parts ? 'group' : 'img'}" aria-label="${f.name}${reading ? `: ${reading}` : ''}">${svg}</svg>`;
       now.textContent = reading;
     };
     figs.push(show);
     show();
+    // A named part of the drawing goes to its own knob.
+    const go = (/** @type {Event} */ e) => {
+      const k = /** @type {HTMLElement} */ (e.target).closest?.('[data-go]')?.getAttribute('data-go'), row = k && knobs.get(k)?.row;
+      if (!row) return;
+      e.preventDefault();
+      row.scrollIntoView({ block: 'center', behavior: 'instant' });
+      row.querySelector('input')?.focus({ preventScroll: true });
+      row.classList.remove('found');
+      void row.offsetWidth;
+      row.classList.add('found');
+    };
+    if (f.parts) {
+      pic.addEventListener('click', go);
+      pic.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+    }
     return box;
   }
   const plain = (/** @type {number} */ step) => (/** @type {number} */ x) => (+x).toFixed(places(step));
@@ -276,13 +296,14 @@ export function cardPanel(o) {
   const doors = [];
   const openDoor = (/** @type {string} */ name) => {
     for (const d of doors) { d.head.setAttribute('aria-expanded', String(d.name === name)); d.rows.hidden = d.name !== name; }
+    for (const f of figs) f();
   };
   /**
    * A group's Reset sets each of its knobs to neutral.
    * @param {string} name @param {HTMLElement} rows @param {readonly string[]} keys
    */
   function resetRow(name, rows, keys) {
-    const to = neutralValues(card, keys), far = () => keys.some(k => Math.abs(+v[k] - to[k]) > 1e-6);
+    const mine = keys.filter(held), to = neutralValues(card, mine), far = () => mine.some(k => Math.abs(+v[k] - to[k]) > 1e-6);
     const b = el('button', { type: 'button', className: 'sg-btn', innerHTML: RESET, title: `Set every control in ${name} to neutral.` });
     b.setAttribute('aria-label', `Reset ${name}`);
     b.dataset.f = `reset ${name}`;
@@ -321,17 +342,19 @@ export function cardPanel(o) {
     main.append(d);
   }
   const stage = dev && lab.size ? door('Test scene') : bench;
+  // An amount of the module's has its own settings under it.
+  const modes = [...(card.modes ?? []), ...Object.entries(card.fx?.parts ?? {}).map(([by, keys]) => ({ by, always: true, name: null, keys: () => keys }))];
   // The settings of the picked mode stand in one marked block, under the mode's own buttons.
   /** @type {Map<any, HTMLElement>} */
   const blocks = new Map();
   /** @param {string} k @param {HTMLElement} host @returns {HTMLElement} */
   const inMode = (k, host) => {
-    const m = card.modes?.find((/** @type {any} */ x) => (x.always || v[x.by]) && x.keys(v).includes(k));
+    const m = modes.find((/** @type {any} */ x) => (x.always || v[x.by]) && x.keys(v).includes(k));
     if (!m) return host;
     let b = blocks.get(m);
     if (!b) {
       const id = `${o.id} ${m.by}`, fresh = !m.always && seenMode.has(id) && seenMode.get(id) !== v[m.by];
-      b = el('div', { className: `mode${fresh ? ' fresh' : ''}` }, el('h3', { textContent: m.name(v) }));
+      b = m.name ? el('div', { className: `mode${fresh ? ' fresh' : ''}` }, el('h3', { textContent: m.name(v) })) : el('div', { className: 'sub' });
       blocks.set(m, b);
       host.append(b);
     }

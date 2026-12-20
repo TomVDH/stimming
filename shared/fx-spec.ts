@@ -18,6 +18,8 @@ export type FxSpec = {
   readonly was?: Readonly<Record<string, string>>;
   /** The rows in order, under headings. Every key stands in one. */
   readonly sections?: readonly (readonly [name: string, keys: readonly string[]])[];
+  /** An amount, and its own settings: a panel shows them under it. Each section lists both. */
+  readonly parts?: Readonly<Record<string, readonly string[]>>;
   /** A knob that counts choices, with a name for each number from 0. */
   readonly names?: Readonly<Record<string, readonly string[]>>;
   /** A pair's two files in shared/. Both take the same keys. */

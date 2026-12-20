@@ -25,13 +25,13 @@ The toys that use the old flare keep their picture.
 - [x] Technical names only: Anamorphic, Moiré; Tom: "also did you call it "buoy business settings"?? wtf"
 - [x] The Moiré sheet's flare is a flare type
 - [x] The chart's lights flare, switch and drag; Tom: "give me the ability to activate the lights as lens flare lights -- and drag them around too pls"
-- [ ] Bugs from Astra's adversarial review (below)
-- [ ] Smooth, realistic spikes and streak; the weave's own size, dispersion and twist; Tom: "NEED TO BE IMPROVEd -- nicely and realistically blended"
-- [ ] Each chart light its own flare; Tom: "allow me to invidiualy set the lens flares on the test card"
-- [ ] One Lens flare group with every amount in view; Tom: "Why have those changes gotten burried?", "the menus dont make sense"
-- [ ] The flare diagram names its parts and leads to their controls; Tom: "made a little more intuitive PLEASE"
-- [ ] No pass and no redraw without a reason
-- [ ] The pattern written down for the other cards; Tom: "the absolute pattern going forward"
+- [x] Bugs from Astra's adversarial review (below)
+- [x] Smooth, realistic spikes and streak; the weave's own size, dispersion and twist; Tom: "NEED TO BE IMPROVEd -- nicely and realistically blended"
+- [x] Each chart light its own flare; Tom: "allow me to invidiualy set the lens flares on the test card"
+- [x] One Lens flare group with every amount in view; Tom: "Why have those changes gotten burried?", "the menus dont make sense"
+- [x] The flare diagram names its parts and leads to their controls; Tom: "made a little more intuitive PLEASE"
+- [x] No pass and no redraw without a reason
+- [x] The pattern written down for the other cards; Tom: "the absolute pattern going forward"
 - [ ] Tom looks at Lens
 
 ## Notes
@@ -64,11 +64,24 @@ Tom, 2026-12-19: "We are not copying but we're taking direct engineering from it
 
 GPT-6.3-Astra through the Codex CLI, read only. Verdict: do not roll the pattern out yet.
 
-- [ ] Compare: Play lost after a backend switch; one clock and one camera for both sides
-- [ ] `lensPlace()` fails to converge under strong distortion: up to 429 px off with Fisheye (reproduced)
-- [ ] Streak length jumps in brightness where a pass is added: 2.984 to 4.597 (reproduced)
-- [ ] Dragging ignores distortion and camera moves
-- [ ] A toy's preset and Compare resolve values in two ways; Reset Lens flare leaves Ghosting on
-- [ ] The two backends read the highlights at different mip levels
-- [ ] A document listener outlives a discarded bench
-- [ ] Neutral TSL shutter costs a full pass and 14 taps
+- [x] Compare: Play lost after a backend switch; one clock and one camera for both sides
+- [x] `lensPlace()` fails to converge under strong distortion: up to 429 px off with Fisheye (reproduced)
+- [x] Streak length jumps in brightness where a pass is added: 2.984 to 4.597 (reproduced)
+- [x] Dragging ignores distortion and camera moves
+- [x] A toy's preset and Compare resolve values in two ways; Reset Lens flare leaves Ghosting on
+- [x] The two backends read the highlights at different mip levels
+- [x] A document listener outlives a discarded bench
+- [x] Neutral TSL shutter costs a full pass and 14 taps
+
+## Finished 2026-12-20
+
+Tom: "Finish the Lens card".
+
+- Spikes are the simulated diffraction pattern of the aperture (`shared/starburst.ts`, method of Hullin 2011). Each of the six sources draws its own.
+- Each part has one amount in every flare type; at 0 it is off. An amount of 1 looks as strong in each type.
+- An anamorphic lens widens the spikes and ghosts by its squeeze.
+- A chart light keeps a flare of its own; Follow All gives it back.
+- WebGL2 beside WebGPU: no seam with Key light, Anamorphic and Moiré on three lights at once. Spherical and Highlights match side by side.
+- An idle shutter costs one copy on WebGPU.
+
+- [ ] WebGPU motion blur has no quarter-frame cap, as WebGL2 has. It changes fast turns in toys on `makeFilm`, so it needs Tom's yes.

@@ -10,6 +10,8 @@
  * @property {(v: Record<string, number>) => void} view Takes knobs the picture's own drag moved.
  * @property {() => number} random Math.random; seeded while two copies run side by side.
  * @property {'webgpu' | 'webgl2'} [backend] The backend to run, on a card whose effect has two.
+ * @property {Record<string, any>} clock Two copies that run side by side share it: the card keeps its time and its camera here.
+ * @property {boolean} lead The copy that moves the shared clock on.
  */
 /**
  * What make() returns. Only set and show are required.
@@ -82,8 +84,8 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
 
   /** A card with two backends has a canvas for each. @param {string} id @param {any} card @param {Side} side */
   const keyOf = (id, card, side) => (card.fx?.backends ? `${card.key ?? id}:${side.values.backend}` : card.key ?? id);
-  /** @param {string} key @param {any} card @param {HTMLElement} after @param {boolean} pair @param {Side} side */
-  function open(key, card, after, pair, side) {
+  /** @param {string} key @param {any} card @param {HTMLElement} after @param {boolean} pair @param {Side} side @param {Record<string, any>} [clock] @param {boolean} [lead] */
+  function open(key, card, after, pair, side, clock = {}, lead = true) {
     const canvas = document.createElement('canvas');
     canvas.style.display = 'none';
     after.after(canvas);
@@ -95,6 +97,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
       view: v => { if (s === cur) onView(v); },
       random: pair ? seeded() : Math.random,
       backend: side.values.backend,
+      clock, lead,
     };
     Promise.resolve(card.load()).then(m => m.make(canvas, ctx)).then(inst => {
       s.inst = inst;
@@ -150,12 +153,14 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
     if (s !== bench) s.canvas.style.display = 'none';
   }
   /** Hands the run state to the card. @param {boolean} [again] Also when it did not change. */
-  let ran = /** @type {string} */ ('');
+  let ran = '', /** @type {(CardInst | null | undefined)[]} */ ranBy = [];
   function run(again = false) {
     if (!now || !cur?.inst) return;
     const on = !!playing.get(now.id), key = `${now.id}:${on}:${!!twin}`;
-    if (key === ran && !again) return;
+    // A backend switch brings another copy, which has not heard yet.
+    if (key === ran && ranBy[0] === cur.inst && ranBy[1] === twin?.inst && !again) return;
     ran = key;
+    ranBy = [cur.inst, twin?.inst];
     cur.inst.play?.(on);
     twin?.inst?.play?.(on);
   }
@@ -189,10 +194,11 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
     }
     if (!twin) {
       // Both copies start fresh, so they share a clock and a seed.
+      const clock = {};
       drop(cur);
-      cur = open(key, card, base, true, right);
+      cur = open(key, card, base, true, right, clock);
       slots.set(key, cur);
-      twin = open(keyOf(now.id, card, left), card, cur.canvas, true, left);
+      twin = open(keyOf(now.id, card, left), card, cur.canvas, true, left, clock, false);
       ran = '';
       onState();
       return;
@@ -252,7 +258,10 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
     },
     get playing() { return !!(now && playing.get(now.id)); },
     /** The loading, missing or error line of the open card. */
-    get note() { return cur?.note || twin?.note || ''; },
+    get note() {
+      const off = [cur, twin].some((s, i) => { const want = (i ? now?.left : now?.right)?.values.backend; return !!s?.inst?.backend && !!want && s.inst.backend !== want; });
+      return cur?.note || twin?.note || (off ? 'This browser has no WebGPU. WebGL2 draws the picture.' : '');
+    },
     /** The open card's live numbers. */
     get live() { return live; },
     /** The open card, for its readout. */
