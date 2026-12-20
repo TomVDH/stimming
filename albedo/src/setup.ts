@@ -35,12 +35,15 @@ export const U = {
   uKeyD: { value: new Vector3(0, 1, 0) },
   uKeyC: { value: new Vector3() },
   uBounce: { value: new Vector3() },
-  uGlass: { value: new Vector3() },
   uSunD: { value: new Vector3(0, 1, 0) },
+  // The sun's disc, in the frame's light.
+  uSunC: { value: new Vector3() },
   uSunE: { value: 0 },
   uExpo: { value: 1 },
   uEye: { value: 0.1 },
-  uHaze: { value: 1 / 7000 },
+  // The town haze per metre at sea level, and the smoke's optical depth.
+  uHaze: { value: 1 / 36000 },
+  uSmoke: { value: 0.04 },
   // The fog layer from weather(): density per metre at sea level, its height in metres, its colour.
   uFogD: { value: 0 },
   uFogH: { value: 200 },

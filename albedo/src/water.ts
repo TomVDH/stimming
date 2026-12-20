@@ -1,5 +1,6 @@
 // The water between us and the island: the shared waterscape, calm, with the city in its mirror.
-// The sea runs on the shared bundle; this file brings the mirror, the shore, the fog and the look.
+// The sea runs on the shared bundle; this file brings the mirror, the shore, the air and the look.
+// The mirror holds linear light; the sea ends with the renderer's film curve.
 import { LinearMipmapLinearFilter, PlaneGeometry } from 'three';
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -7,6 +8,7 @@ import { createWaterscape } from '../../shared/waterscape.js';
 import type { SeaLook } from '../../shared/waterscape.js';
 import { SHORE } from './island.ts';
 import { renderer, U } from './setup.ts';
+import { LIGHT_GLSL, LIGHT_U } from './sky.ts';
 
 // The calm sea stands below the quay tops.
 export const WATER_Y = -1.5;
@@ -26,8 +28,9 @@ const mirrorU = (mirror.material as unknown as { uniforms: Record<string, { valu
 const DECL = /* glsl */`
 uniform sampler2D tMirror;
 uniform mat4 uMirrorM;
-uniform vec3 uFogC, uCam, uFogL;
-uniform float uHaze, uFogD, uFogH, uReach, uRain;
+uniform vec3 uFogL;
+uniform float uFogD, uFogH, uReach, uRain;
+${LIGHT_GLSL}
 // A world point, seen in the mirror's texture.
 vec2 inMirror(vec3 q) {
   vec4 t = uMirrorM * vec4(q.x, -q.z, q.y - (${WATER_Y.toFixed(2)}), 1.0);
@@ -44,12 +47,11 @@ vec3 seaMirror(vec3 r, float rough, vec3 sk) {
 }`;
 const FOG = /* glsl */`
 vec3 seaFog(vec3 col, float dist, vec3 d) {
-  // The same haze as the city's.
-  float H = 600.0, dh = vW.y - uCam.y;
-  float dense = abs(dh) > 1.0 ? H * (exp(-uCam.y / H) - exp(-vW.y / H)) / dh : exp(-uCam.y / H);
-  col = mix(col, uFogC, 1.0 - exp(-uHaze * dist * dense));
+  // The same air as the city's: it takes blue first, and the far sea meets the sky with no seam.
+  vec3 through = clearAt(vW);
+  col = mix(hazeAt(d, through), col, through);
   // The fog layer, as on the city.
-  float Hf = uFogH, df = abs(dh) > 1.0 ? Hf * (exp(-uCam.y / Hf) - exp(-vW.y / Hf)) / dh : exp(-uCam.y / Hf);
+  float Hf = uFogH, dh = vW.y - uCam.y, df = abs(dh) > 1.0 ? Hf * (exp(-uCam.y / Hf) - exp(-vW.y / Hf)) / dh : exp(-uCam.y / Hf);
   return mix(col, uFogL, 1.0 - exp(-uFogD * dist * df));
 }`;
 
@@ -58,24 +60,25 @@ const hostU = {
   uMirrorM: mirrorU.textureMatrix,
   uReach: { value: SEA.reach },
   uRain: { value: 0 },
-  uFogC: U.uFogC, uCam: U.uCam, uHaze: U.uHaze, uFogD: U.uFogD, uFogH: U.uFogH, uFogL: U.uFogL,
+  ...U, ...LIGHT_U,
 };
 
 // The look reads the scene's light each step.
 const look: SeaLook = (u) => {
-  const k = U.uKeyC.value, s = U.uSky.value, up = Math.max(U.uKeyD.value.y, 0) * 0.9;
-  u.uDeep.value.set(s.x * 0.05, s.y * 0.13, s.z * 0.14);
+  const k = U.uKeyC.value, s = U.uSky.value, up = Math.max(U.uKeyD.value.y, 0);
+  // Deep water gives back a little blue-green light of its own.
+  u.uDeep.value.set((s.x + k.x * up) * 0.024, (s.y + k.y * up) * 0.09, (s.z + k.z * up) * 0.11);
   u.uKey.value.copy(k);
   u.uKeyDir.value.copy(U.uKeyD.value);
   // White foam, lit by the sky and the sun.
-  u.uFoamCol.value.set(Math.min(1, s.x + k.x * up), Math.min(1, s.y + k.y * up), Math.min(1, s.z + k.z * up));
+  u.uFoamCol.value.set(s.x + k.x * up, s.y + k.y * up, s.z + k.z * up);
   u.uBand.value.copy(U.uFogC.value);
 };
 
 export const sea = createWaterscape(renderer, {
   fine: true,
   look,
-  host: { raw: true, shore: SHORE, uniforms: hostU, decl: DECL, mirror: MIRROR, fog: FOG },
+  host: { shore: SHORE, uniforms: hostU, decl: DECL, mirror: MIRROR, fog: FOG },
 });
 sea.group.position.y = WATER_Y;
 sea.group.frustumCulled = false;

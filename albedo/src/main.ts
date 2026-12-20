@@ -2,15 +2,19 @@
 // The sea moves for a minute after the last input, then the page sleeps.
 import { Scene } from 'three';
 import type { Group } from 'three';
+import type { SettingRow } from '../../shared/stim.js';
 import { buildSteps, initPage, onQuality, onReducedChange, quality, reduced, whenVisible } from '../../shared/stim.js';
 import { canvas, fail, markReady, renderer, stage, TOY, U, wait } from './setup.ts';
-import { CLOUD, deck, FOG, light, sky, SKY, THICK, watchMirror } from './sky.ts';
+import { deck, DECK, FOG, light, lightNow, setCover, sky, SKY, THICK, watchMirror } from './sky.ts';
 import { weather } from '../../shared/weather.js';
+import { moduleRows, readRows } from '../../shared/devrows.js';
 import { makeCity } from './city.ts';
 import { MAP, streetsOnIsland } from './island.ts';
 import type { MapKey } from './island.ts';
 import { aim, CAM, camera, resize, setTop, setView, viewJSON } from './view.ts';
 import { makeQuay } from './quay.ts';
+import { makePlane } from './plane.ts';
+import { makeShafts } from './shafts.ts';
 import { drawRain, freeRain, setRain } from './rain.ts';
 import { mirrorPass, retuneSea, rainSea, SEA, sea, sizeWater, stepSea } from './water.ts';
 import type { CamKey } from './view.ts';
@@ -18,25 +22,31 @@ import type { CamKey } from './view.ts';
 const scene = new Scene();
 scene.add(...sky, sea.group);
 const quay = makeQuay(scene);
+const plane = makePlane();
+const shafts = makeShafts(quay.citySun);
+let high = true;
+scene.add(plane.group);
 let city: { group: Group, free: () => void } | null = null, edge = true, roads: number[][] | undefined, ready = false, visible = true, raf = 0;
 
 const draw = () => {
+  lightNow();
   stepSea(camera);
-  CLOUD.uCloudT.value = deck.u.uCdTime.value = U.uStarT.value = SEA.time;
-  deck.render(renderer, camera);
-  CLOUD.uCdTex.value = deck.texture();
-  renderer.getDrawingBufferSize(CLOUD.uCdRes.value);
+  U.uStarT.value = SEA.time;
+  deck.move(SEA.time);
+  deck.view(camera);
   quay.prepare();
   mirrorPass(renderer, scene, camera);
-  renderer.render(scene, camera);
+  // On High the towers' shadows darken the lit haze.
+  if (high && shafts.live()) shafts.draw(scene, camera);
+  else renderer.render(scene, camera);
   quay.draw();
   drawRain(renderer, camera, SEA.time);
 };
 watchMirror(camera);
-// High quality marches at half size with 40 steps; Standard at a third with 28.
+// High quality marches at half size with 34 steps; Standard at a third with 24.
 const setQuality = () => {
-  const high = quality() === 'high';
-  if (high) deck.quality(0.5, 40); else deck.quality(0.34, 28);
+  high = quality() === 'high';
+  if (high) deck.quality(0.5, 34); else deck.quality(0.34, 24);
   quay.quality(high);
 };
 setQuality();
@@ -52,11 +62,14 @@ function loop(now: number) {
   const awake = !reduced() && now - lastInput < SLEEP;
   pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
   if (now - lastDraw >= FRAME - 2) {
-    SEA.time += Math.min(0.1, (now - lastDraw) / 1000) * pace;
+    const step = Math.min(0.1, (now - lastDraw) / 1000) * pace;
+    SEA.time += step;
+    plane.move(step, camera, canvas.height);
     draw();
     lastDraw = now;
   }
-  if (pace > 0) raf = requestAnimationFrame(loop);
+  // A still page draws on until the clouds' frames have settled.
+  if (pace > 0 || !deck.settled()) raf = requestAnimationFrame(loop);
 }
 // One frame on the next paint; a moving sea goes on from there.
 const redraw = () => {
@@ -82,13 +95,11 @@ const setWeather = (k: number, fog = AIR_NOW.fog) => {
   retuneSea();
   FOG.d = w.fogD; FOG.h = w.fogH; FOG.sunK = w.sunK;
   THICK.k = w.haze / weather(WEATHER0).haze;
-  CLOUD.uCover.value = w.clouds;
   // The calm opening stays dry: rain starts above it.
   const w0 = weather(WEATHER0), dry = (v: number, v0: number) => Math.max(0, (v - v0) / (1 - v0));
   setRain(dry(w.air, w0.air), w.wind);
   rainSea(dry(w.rings, w0.rings));
-  deck.cover(w.clouds);
-  light();
+  setCover(w.clouds);
 };
 const build = () => {
   if (city) { scene.remove(city.group); city.free(); }
@@ -135,12 +146,25 @@ const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { SKY.hour = v; light(); wake(); } },
     { id: 'fog', label: 'Fog', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 0,
       onInput: (v: number) => { setWeather(AIR_NOW.k, FOG_MAX * v); wake(); } },
+    // Fine grains turn a low sun red: 0.04 is a clear day, 0.5 forest-fire smoke.
+    { id: 'smoke', label: 'Smoke and dust', type: 'slider' as const, min: 0, max: 0.6, step: 0.01, value: SKY.smoke,
+      onInput: (v: number) => { SKY.smoke = v; light(); wake(); } },
+    { id: 'high', label: 'High cloud', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: SKY.high,
+      onInput: (v: number) => { SKY.high = v; light(); wake(); } },
+    // The sun of 21 June in Vancouver sets at 21:20 on a slant, so the gold lasts twice as long.
+    { id: 'summer', label: 'June sun', type: 'toggle' as const, value: false,
+      onToggle: (on: boolean) => { SKY.summer = on ? 1 : 0; light(); wake(); } },
+    { id: 'plane', label: 'Airplane', type: 'choice' as const, value: '0', display: 'segments' as const,
+      options: [{ value: '0', label: 'Off' }, { value: '1', label: 'Distant' }, { value: '2', label: 'Overhead' }],
+      onPick: (v: string) => { plane.set(Number(v)); plane.move(0, camera, canvas.height); wake(); } },
   ],
   dev: [
-    skyRow('expo', 'Exposure', 0.05, 1.5, 0.01, 'Light'),
-    skyRow('haze', 'Seeing, km', 2, 40, 0.5, 'Light'),
-    skyRow('white', 'White haze', 0, 1, 0.01, 'Light'),
-    skyRow('fill', 'Bounce fill', 0, 2, 0.01, 'Light'),
+    skyRow('expo', 'Exposure', 0.1, 2, 0.01, 'Light'),
+    skyRow('haze', 'Haze distance, km', 3, 80, 0.5, 'Light'),
+    { id: 'shafts', label: 'Shadow in haze', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 1, group: 'Light',
+      onInput: (v: number) => { shafts.u.value = v; redraw(); } },
+    // The shared cloud deck's rows; cover and high cloud live on the bar and in Settings.
+    ...(moduleRows('clouddeck', DECK, () => { light(); wake(); }, { only: ['base', 'top', 'dens', 'pattern', 'sheet'] }) as SettingRow[]),
     camRow('h', 'Height', 20, 600, 1, 'Camera'),
     camRow('turn', 'Turn', -60, 60, 0.5, 'Camera'),
     camRow('tilt', 'Tilt', -30, 30, 0.01, 'Camera'),
@@ -160,6 +184,8 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     mapRow('north', 'Map north, km', -3, 3, 0.05),
   ],
 } });
+// Stored Dev values for the deck come back before the first frame.
+readRows(ui, 'clouddeck', DECK);
 
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -181,7 +207,7 @@ onQuality(() => { fit(); setQuality(); redraw(); });
 // A lost context waits; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
 canvas.addEventListener('webglcontextrestored', () => { quay.invalidate(); retuneSea(); redraw(); });
-addEventListener('pagehide', () => { city?.free(); quay.dispose(); freeRain(); deck.dispose(); renderer.dispose(); });
+addEventListener('pagehide', () => { city?.free(); quay.dispose(); plane.dispose(); shafts.dispose(); freeRain(); deck.dispose(); renderer.dispose(); });
 
 (async () => {
   const step = buildSteps(3, ['The city', 'The shaders', 'The first frame']);
