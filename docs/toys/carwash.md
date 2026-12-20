@@ -5,9 +5,9 @@
 |---|---|
 | Dutch | None yet |
 | Motto | Sit back. The brushes have this. |
-| Shelf | Main, number 70 |
+| Shelf | Lab, Slate |
 | Stage | Alpha |
-| Series | None |
+| Series | Vistas |
 | Accent | `linear-gradient(100deg, oklch(0.64 0.28 350), oklch(0.8 0.14 212), oklch(0.8 0.165 68))` (a new one waits in the handoff: neon red to sodium amber) |
 | Sound | Yes |
 | Legacy build | No |
