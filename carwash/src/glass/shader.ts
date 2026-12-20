@@ -99,6 +99,11 @@ void main() {
   vf *= 1.0 - hold;
   // Semi-Lagrangian steps: each texel takes what was upstream.
   vec2 fromF = su - vec2(0.0, vf * uDt / GM.w), fromS = su - vec2(0.0, vs * uDt / GM.w);
+  // Neighbouring runs feed the same low channels below the Soak jets.
+  if (uC1.y >= 0.0 && uC1.z < 0.0 && c0.g > 0.01) {
+    float channel = g.x * 54.0 + 2.4 * fn + g.y * 3.5;
+    fromS.x -= sin(channel) * vs * uDt * 0.26 / GM.z;
+  }
   vec4 aF = texture(tS0, fromF), aF1 = texture(tS1, fromF), aS = texture(tS0, fromS);
   // Nothing comes down from past the top of the map.
   float foam = aF.r * step(fromF.y, 1.0), hue = aF.a;
@@ -114,8 +119,20 @@ void main() {
   beads = max(beads, min(1.0, sheet * 1.3));
 
   float n1 = cwN(g * 40.0 + uTime * 0.7);
-  // Pre-soak: the curtain's line climbs the rake; water lands on it and spreads down.
-  if (between(g.y, uC1.x, uC1.y + 0.03)) { sheet = max(sheet, 0.9 + 0.3 * n1); beads = 1.0; }
+  // Three nozzles per metre throw overlapping fans up the rake.
+  if (uC1.y >= 0.0 && uC1.x < 2.0) {
+    float x = g.x * 3.0;
+    float pulse = cwN(vec2(floor(x), uTime * 12.0));
+    float spread = abs(fract(x + 0.12 * (fn - 0.5)) - 0.5);
+    float jet = 1.0 - smoothstep(0.04, 0.45, spread);
+    float front = min(uC1.y, GLEN) + jet * (0.035 + 0.09 * pulse);
+    float edge = g.y - front - 0.042 * (n1 - 0.5);
+    float hit = (1.0 - smoothstep(-0.018, 0.016, edge))
+      * smoothstep(max(uC1.x, 0.0) - 0.08, max(uC1.x, 0.0), g.y + 0.025);
+    float pressure = 0.19 + jet * (0.54 + pulse * 0.65) + lane * 0.39;
+    sheet = max(sheet, hit * pressure * (0.55 + n1));
+    beads = max(beads, hit + smoothstep(0.73, 0.91, n1) * (1.0 - smoothstep(0.0, 0.16, edge)));
+  }
   beads = max(beads, uMist.x * smoothstep(0.55, 0.8, cwN(g * 90.0 + uTime * 3.0)));
   // Foam: the fall's clumps slap onto the glass, each when the line crosses its middle.
   // Only while the line is on the glass: a wiper's stroke stays clear after.
