@@ -159,7 +159,11 @@ export function stages(dt: number) {
   U.wip.set([wip.prev, wip.a, passenger(wip.prev), passenger(wip.a)]);
   // What the cabin hears: a station is over the car from its nose to its boot.
   const over = (a: number) => smooth(2.6, 0.9, a - s) * smooth(-2.1, -1.3, a - s);
-  AU.water = live * Math.max(over(A.soak + 0.22) * 0.7, over(A.rinse + 0.2), over(A.spot + 0.22) * 0.55, over(A.wax) * 0.3);
+  const soakAhead = A.soak + 0.22 - s;
+  const otherWater = Math.max(over(A.rinse + 0.2), over(A.spot + 0.22) * 0.55, over(A.wax) * 0.3);
+  const soak = over(A.soak + 0.22);
+  AU.water = live * Math.max(soak * (0.16 + 0.84 * smooth(WS.cu, WS.cu - 0.05, soakAhead)), otherWater);
+  AU.roof = live * Math.max(soak * smooth(WS.hu + 0.09, WS.hu - 0.04, soakAhead), otherWater);
   AU.foam = live * over(A.foam + 0.22);
   AU.top = (brush.rate / 9) * smooth(3.4, 1.8, ub) * smooth(-2.3, -1.5, ub);
   AU.wrap = (wrap.rate / 8) * smooth(4.0, 2.4, A.wrap - s) * smooth(-2.6, -1.6, A.wrap - s);
@@ -171,7 +175,7 @@ export function stages(dt: number) {
   }
 }
 // Sound cues from the run, read by the sound step.
-export const AU: { water: number; foam: number; top: number; wrap: number; mitt: number; air: number; events: string[] } = { water: 0, foam: 0, top: 0, wrap: 0, mitt: 0, air: 0, events: [] };
+export const AU = { water: 0, roof: 0, foam: 0, top: 0, wrap: 0, mitt: 0, air: 0, events: [] as string[] };
 // The blower's nozzle: a hand above the car's top.
 function brushAxisLow(u: number) {
   let y = 0.3;
