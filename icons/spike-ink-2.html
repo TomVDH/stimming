@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ink Water · Icon round 2</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+body { background:#101016; color:#eee; font:14px B612,sans-serif; padding:2vw }
+section,.row { display:flex; align-items:center; flex-wrap:wrap; gap:24px }
+.dir { padding:12px 4px; border-top:1px solid #40404a }
+header { margin-bottom:20px }
+header span { color:#bcbcca; margin-left:10px }
+.t128 { width:128px }
+.t64 { width:64px }
+.emb i { display:block; width:56px; height:56px; mask:var(--emblem) center/contain no-repeat; mask-mode:luminance; background:#bf9eff }
+.flow { transform-origin:64px 65px; transition:transform .32s ease-out }
+@media(prefers-reduced-motion:reduce){.flow{transition:none}}
+</style>
+</head>
+<body>
+<h1>Ink Water</h1>
+<section id="row-ink"></section>
+<script type="module">
+import { mountIcon } from '../shared/menu/icons/mount.js';
+const drop = 'M64 9C55 29 23 55 23 78A41 41 0 0 0 105 78C105 55 73 29 64 9Z';
+const tank = 'M64 9L112 37V91L64 119L16 91V37Z';
+function art(u, cube) {
+  const shape = cube ? tank : drop;
+  const gradient = (id,a,b,c) => `<linearGradient id="${u}${id}" x2=".45" y2="1">
+    <stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+  return `<defs>
+    ${gradient('water','#60caff','#243489','#100e42')}
+    ${gradient('blue','#a7fdff','#30caff','#4245e7')}
+    ${gradient('red','#ffbd51','#ff3779','#8a19cb')}
+    <radialGradient id="${u}lit" cx=".32" cy=".26" r=".7"><stop stop-color="white" stop-opacity=".38"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${u}rim" x2="1" y2="1"><stop stop-color="white" stop-opacity=".62"/><stop offset=".5" stop-color="white" stop-opacity="0"/></linearGradient>
+    <clipPath id="${u}clip"><path d="${shape}"/></clipPath></defs>
+    <path d="${shape}" fill="url(#${u}water)"/>
+    ${cube ? `<path d="M16 37L64 9L112 37L64 65Z" fill="#78ddff"/>
+      <path d="M64 65L112 37V91L64 119Z" fill="#111449"/>
+      <ellipse cx="64" cy="37" rx="15" ry="7" fill="#344ab8"/>` : ''}
+    <g clip-path="url(#${u}clip)"><g class="flow">
+    ${cube ? `<path fill="url(#${u}blue)" d="M60 34C65 57 26 51 28 75C30 91 53 95 55 78C50 88 36 81 42 73C50 63 54 94 65 96C81 99 86 79 73 69C56 57 71 40 65 33Z"/>
+      <path fill="url(#${u}red)" d="M63 33C54 51 78 57 64 72C48 89 74 105 83 87C105 86 105 61 83 56Q66 52 69 34Z"/>
+      <path fill="#ffb669" d="M66 35C60 62 101 59 87 78C91 61 54 65 66 35Z"/>` :
+      `<path fill="url(#${u}red)" d="M65 15C95 52 35 52 42 82C50 115 115 90 103 56L116 120H16V98C-1 53 75 57 65 15Z"/>
+      <path fill="url(#${u}blue)" d="M16 93C18 45 85 43 83 78C82 103 48 98 52 79C56 91 75 85 68 74C59 60 25 84 46 117L13 105Z"/>
+      <path fill="#ffba57" d="M71 42C68 61 36 61 49 89C61 112 95 95 105 75C101 115 44 119 41 85C39 63 62 58 71 42Z"/>`}
+    </g></g>
+    <path d="${shape}" fill="url(#${u}lit)"/>
+    <path d="${shape}" fill="none" stroke="url(#${u}rim)" stroke-width="2"/>
+    ${cube ? '<path d="M16 37L64 65L112 37" fill="none" stroke="#cdffff" stroke-width="2"/>' :
+      '<path d="M39 60Q44 50 54 40" stroke="white" opacity=".78" stroke-width="6" stroke-linecap="round"/>'}`;
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+for (const [key,name,file] of [['Current','Glass','../shared/emblems/ink.svg'],['A','Swirling drop','spike/emblems/ink2-a.svg'],['D','Ink tank','spike/emblems/ink2-d.svg']]) {
+  const card = document.createElement('div');
+  card.className = 'dir';
+  card.id = `ink-${key}`;
+  card.innerHTML = `<header><b>${key}</b><span>${name}</span></header><div class="row">
+    <div class="t128"><svg viewBox="0 0 128 128"></svg></div><div class="t64"><svg viewBox="0 0 128 128"></svg></div>
+    <div class="emb"><i></i></div></div>`;
+  document.querySelector('section').append(card);
+  fetch(file).then(r=>r.text()).then(text=>{
+    card.querySelector('.emb i').style.setProperty('--emblem',`url("data:image/svg+xml,${encodeURIComponent(text)}")`);
+  });
+  for (const svg of card.querySelectorAll('svg')) {
+    if (key === 'Current') {
+      mountIcon(svg,'ink').then(icon=>{
+        svg.onpointerenter = e=>{ if (!reduce.matches) icon.enter(icon.local(e)); };
+        svg.onpointermove = e=>{ if (!reduce.matches) icon.move(icon.local(e)); };
+        svg.onpointerleave = icon.leave;
+      });
+      continue;
+    }
+    svg.innerHTML = art(key+svg.parentElement.className,key==='D');
+    const flow = svg.querySelector('.flow');
+    svg.onpointerenter = svg.onpointermove = e=>{
+      if (reduce.matches) return;
+      const box = svg.getBoundingClientRect();
+      const x = (e.clientX-box.left)/box.width-.5, y = (e.clientY-box.top)/box.height-.5;
+      flow.style.transform = key==='D' ? `skewX(${-x*16}deg) scaleY(${1.1+y*.22})` : `rotate(${18+x*44}deg) scale(1.16)`;
+    };
+    svg.onpointerleave = ()=>flow.style.transform='';
+  }
+}
+</script>
+</body>
+</html>

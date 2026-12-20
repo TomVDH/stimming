@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ink Water · Icon round 3</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+body { margin:4vw; background:#101016; color:#eee; font:14px B612,sans-serif }
+section,.row { display:flex; flex-wrap:wrap; align-items:center; gap:20px }
+.dir { border-top:1px solid #40404a; padding:16px 0 }
+header { margin-bottom:18px }
+header span,a { color:#bdbdcc; margin-left:10px }
+.t128 { width:128px }
+.t64 { width:64px }
+.emb i { display:block; width:56px; height:56px; mask:var(--emblem) center/contain no-repeat; mask-mode:luminance; background:#bc9efa }
+.bloom,.bead,.wave { transform-origin:64px 66px; transition:transform .75s ease-out }
+.bloom { transform-origin:64px 31px }
+@media(prefers-reduced-motion:reduce){.bloom,.bead,.wave{transition:none}}
+</style>
+</head>
+<body>
+<h1>Ink Water</h1>
+<section id="row-ink"></section>
+<p>Round 3 <a href="spike-ink-2.html">Previous round</a></p>
+<script type="module">
+import { mountIcon } from '../shared/menu/icons/mount.js';
+const bottle = 'M47 18H81V34C122 52 116 106 82 118Q64 121 46 118C12 106 6 52 47 34Z';
+const pool = 'M9 66L64 34L119 66V87L64 119L9 87Z';
+const bead = 'M64 9C60 18 47 28 47 38A17 17 0 0 0 81 38C81 28 68 18 64 9Z';
+function paint(u, isPool) {
+  const grad = (id,colors) => `<linearGradient id="${u}${id}" x2=".32" y2="1">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  const lit = d => `<path d="${d}" fill="url(#${u}lit)" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>`;
+  const defs = `<defs>
+    ${grad('glass',['#527085','#192b40','#101828','#26374a'])}
+    ${grad('cool',['#809ab1','#334b68','#172334'])}
+    ${grad('ink',['#333866','#505eba','#9cb7fb','#6278ca','#363e81'])}
+    <linearGradient id="${u}lip">
+      ${['#66788a','#dce9ef','#748598','#384b5f','#252c3a','#72899f','#c2d0da'].map((c,i)=>`<stop offset="${i/6}" stop-color="${c}"/>`).join('')}
+    </linearGradient>
+    <radialGradient id="${u}bead" cx=".32" cy=".24" r=".79">
+      <stop stop-color="#8c9adc"/><stop offset=".46" stop-color="#444d9b"/>
+      <stop offset=".83" stop-color="#222850"/><stop offset="1" stop-color="#8297c5"/>
+    </radialGradient>
+    <radialGradient id="${u}edge" cx=".5" cy=".51" r=".51">
+      <stop offset=".7" stop-color="#aecde6" stop-opacity="0"/><stop offset=".94" stop-color="#95b1c9" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#cce8ef" stop-opacity=".55"/>
+    </radialGradient>
+    <radialGradient id="${u}lit" cx=".32" cy=".26" r=".7"><stop stop-color="white" stop-opacity=".38"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${u}rim" x2="1" y2="1"><stop stop-color="white" stop-opacity=".62"/><stop offset=".5" stop-color="white" stop-opacity="0"/></linearGradient>
+    <clipPath id="${u}inside"><path d="${bottle}"/></clipPath>
+    </defs>`;
+  if (isPool) return `${defs}
+    <path d="${pool}" fill="url(#${u}glass)"/>
+    <path d="M9 66L64 98V119L9 87Z" fill="#384c64"/>
+    <path d="M119 66L64 98V119L119 87Z" fill="#1e2c40"/>
+    <path d="M9 83L64 115L119 83V87L64 119L9 87Z" fill="#a4c6dc" opacity=".28"/>
+    <path d="M9 66L64 34L119 66L64 98Z" fill="url(#${u}cool)"/>
+    <g class="wave">
+      <ellipse cx="64" cy="66" rx="33" ry="15" fill="url(#${u}cool)" stroke="#aecddd" stroke-width="2" opacity=".65"/>
+      <ellipse cx="64" cy="66" rx="21" ry="9" fill="url(#${u}glass)" stroke="#8baccb" stroke-width="2"/>
+      <ellipse cx="64" cy="66" rx="10" ry="4" fill="#828ecc" opacity=".6"/>
+    </g>
+    <path d="M9 66L64 98L119 66" fill="none" stroke="#bad6e9" opacity=".65" stroke-width="2"/>
+    ${lit(pool)}
+    <g class="bead"><path d="${bead}" fill="url(#${u}bead)"/>${lit(bead)}
+    <path d="M54 38Q54 34 58 30" stroke="#eff8ff" opacity=".84" stroke-width="4" stroke-linecap="round"/></g>`;
+  return `${defs}
+    <path d="${bottle}" fill="url(#${u}glass)"/>
+    <g clip-path="url(#${u}inside)">
+      <path fill="url(#${u}glass)" d="M16 54Q63 46 112 54V114H16Z"/>
+      <ellipse cx="64" cy="54" rx="37" ry="4" fill="#9fc6e2" opacity=".28"/>
+      <g class="bloom">
+        <path fill="url(#${u}ink)" opacity=".58" d="M63 26C62 63 88 55 96 78C105 99 82 102 81 90C75 109 51 111 48 95C34 103 22 79 44 69C62 61 60 49 63 26Z"/>
+        <path fill="url(#${u}ink)" d="M62 29C68 63 35 61 35 82C35 96 53 95 51 84C46 92 39 81 51 79C64 78 47 97 65 100C83 102 72 81 83 82C93 82 88 93 82 88C91 99 101 77 83 70C67 64 65 57 66 29Z"/>
+        <path fill="#b0ccff" opacity=".58" d="M63 53C61 70 34 67 39 86C43 71 57 78 66 65C73 76 88 71 93 84C94 68 68 73 63 53Z"/>
+        <path fill="#354481" opacity=".72" d="M67 68C50 82 73 86 61 98C82 91 57 85 67 68Z"/>
+      </g>
+    </g>
+    <path d="${bottle}" fill="url(#${u}edge)"/>
+    <g opacity=".68">${lit(bottle)}</g>
+    <rect x="42" y="9" width="44" height="13" rx="4" fill="url(#${u}lip)"/>
+    <ellipse cx="64" cy="12" rx="19" ry="3" fill="#1c2739" stroke="#9daebd" stroke-width="2"/>
+    <path d="M30 65Q33 53 44 46" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+    <path d="M96 93Q91 104 81 109" stroke="#c1d8e9" stroke-width="3" stroke-linecap="round" opacity=".42"/>`;
+}
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+for (const [key,name,file] of [['Current','Glass','../shared/emblems/ink.svg'],['A','Bloom bottle','spike/emblems/ink3-a.svg'],['D','First ripple','spike/emblems/ink3-d.svg']]) {
+  const card = document.createElement('div');
+  card.className = 'dir';
+  card.id = `ink-${key}`;
+  card.innerHTML = `<header><b>${key}</b><span>${name}</span></header><div class="row">
+    <div class="t128"><svg viewBox="0 0 128 128"></svg></div><div class="t64"><svg viewBox="0 0 128 128"></svg></div>
+    <div class="emb"><i></i></div></div>`;
+  document.querySelector('section').append(card);
+  fetch(file).then(r=>r.text()).then(text=>{
+    card.querySelector('.emb i').style.setProperty('--emblem',`url("data:image/svg+xml,${encodeURIComponent(text)}")`);
+  });
+  for (const svg of card.querySelectorAll('svg')) {
+    if (key === 'Current') {
+      mountIcon(svg,'ink').then(icon=>{
+        svg.onpointerenter = e=>{ if (!reduced.matches) icon.enter(icon.local(e)); };
+        svg.onpointermove = e=>{ if (!reduced.matches) icon.move(icon.local(e)); };
+        svg.onpointerleave = icon.leave;
+      });
+      continue;
+    }
+    svg.innerHTML = paint(key+svg.parentElement.className,key==='D');
+    const bloom = svg.querySelector('.bloom'), wave = svg.querySelector('.wave'), bead = svg.querySelector('.bead');
+    svg.onpointerenter = svg.onpointermove = e=>{
+      if (reduced.matches) return;
+      const box = svg.getBoundingClientRect();
+      const x = (e.clientX-box.left)/box.width-.5, y = (e.clientY-box.top)/box.height;
+      if (bloom) bloom.style.transform = `rotate(${x*16}deg) scaleY(${1.02+y*.08})`;
+      else {
+        bead.style.transform = `translate(${x*8}px,${y*8}px)`;
+        wave.style.transform = `translateX(${x*4}px) scale(${.94+y*.17})`;
+      }
+    };
+    svg.onpointerleave = ()=>{ for (const g of svg.querySelectorAll('g')) g.style.transform=''; };
+  }
+}
+</script>
+</body>
+</html>
