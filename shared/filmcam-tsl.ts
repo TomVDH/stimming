@@ -5,14 +5,16 @@
 //
 // Points run from the bottom left, as in filmcam-gl.ts; TSL's uv() runs from the top left.
 // pic() turns a point over when it reads a drawn texture.
-import { FILM_COLUMN, FILM_LENS, FINISH, filmGate, type FilmLens, type FilmLook, type FilmMedium, type FinishMul } from './film.js';
-import { GLOW_LEVELS, GRIME_H, GRIME_W, LENS_BLUR, LENS_GHOSTS, LENS_HOT, LENS_TAPS, lensGlow, lensGrime, lensLines, lensPlace, lensShot } from './lens.js';
+import { FILM_COLUMN, FINISH, filmGate, type FilmLook, type FilmMedium, type FinishMul } from './film.js';
+import { makeFlare } from './flare-tsl.js';
+import { LENS_LIGHTS, LENS_OFF, type LensLight, type LensLook } from './lens-fx.js';
+import { GLOW_LEVELS, GRIME_H, GRIME_W, KEY_GHOST, KEY_HOT, LENS_BLUR, LENS_GHOSTS, LENS_HOT, LENS_TAPS, LINE_TAPS, lensGlow, lensGrime, lensKeys, lensLines, lensPlace, lensShot } from './lens.js';
 import { CURVE_N, CURVE_TOP, DUST_N, TILE_N, TILE_SPAN, bodyShot, filmDust, noiseTile, toneCurve } from './stock.js';
 
 /** One frame for the stage. src holds mips and display colour. */
 export type CamFrame = {
   src: unknown; w: number; h: number; ratio: number;
-  look: FilmLook; finish: FinishMul; light: { at: [number, number]; k: number; col?: [number, number, number]; r?: number; fall?: number; halOut?: number } | null;
+  look: FilmLook; finish: FinishMul; lights: readonly LensLight[];
   tint: ArrayLike<number>; knee: number; now: number; still: boolean;
 };
 
@@ -20,7 +22,8 @@ export type CamFrame = {
 const GLARE_H = 540;
 
 export function makeFilmcam(T, G, renderer, dirtMap) {
-  const { Fn, If, Loop, uniform, uniformArray, texture, uv, vec2, vec3, vec4, float, floor, fract, dot, mix, smoothstep, step, exp, exp2, log2, pow, sqrt, abs, sin, cos, atan, length, min, max, clamp, screenCoordinate } = T;
+  const { Fn, If, Loop, uniform, uniformArray, texture, uv, vec2, vec3, vec4, float, floor, fract, dot, mix, smoothstep, step, exp, exp2, log2, pow, sqrt, abs, sin, cos, atan, mod, length, min, max, clamp, screenCoordinate } = T;
+  const F = makeFlare(T);
   const n = {}, N = k => (n[k] ??= uniform(0));
   const v2 = (...a) => uniform(new G.Vector2(...a)), v3 = (...a) => uniform(new G.Vector3(...a)), v4 = (...a) => uniform(new G.Vector4(...a));
   const list = (count, V) => uniformArray(Array.from({ length: count }, () => new V()), V === G.Vector2 ? 'vec2' : 'vec4');
@@ -37,7 +40,9 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
   const tileTex = data(noiseTile(), TILE_N, TILE_N, G.RGBAFormat, G.UnsignedByteType, G.RepeatWrapping);
   const curveTex = data(new Uint16Array(CURVE_N * 2 * 4), CURVE_N, 2, G.RGBAFormat, G.HalfFloatType, G.ClampToEdgeWrapping);
   // The dirt map stays empty until the first knob wants it.
-  const grimeTex = data(new Uint8Array(GRIME_W * GRIME_H), GRIME_W, GRIME_H, G.RedFormat, G.UnsignedByteType, G.ClampToEdgeWrapping);
+  const grimeTex = data(new Uint8Array(GRIME_W * GRIME_H), GRIME_W, GRIME_H, G.RedFormat, G.UnsignedByteType, G.MirroredRepeatWrapping);
+  grimeTex.generateMipmaps = true;
+  grimeTex.minFilter = G.LinearMipmapLinearFilter;
   let dirty = false;
 
   /* ---------- the targets ---------- */
@@ -93,17 +98,39 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
   })());
 
   const taps = list(LENS_TAPS, G.Vector2), ghost = list(LENS_GHOSTS, G.Vector4), ghostB = list(LENS_GHOSTS, G.Vector2);
+  // The lights the toy names: place, radius, strength. keys under 0 lets every highlight flare.
+  const key = list(LENS_LIGHTS, G.Vector4), keyAt = list(LENS_LIGHTS, G.Vector4), keyCol = list(LENS_LIGHTS, G.Vector4);
+  // A named light's ghost is the aperture itself, sharp to the size of the light.
+  const iris = (q, b, soft1) => {
+    const t = q.div(b).toVar(), half = N('blade').mul(0.5), flat = cos(half).div(cos(mod(atan(t.y, t.x), N('blade')).sub(half)));
+    const r = length(t).div(mix(flat, 1, N('round'))).toVar();
+    return smoothstep(soft1.oneMinus(), soft1.add(1), r).oneMinus().mul(smoothstep(0.55, 1, r).mul(0.4).add(0.6));
+  };
   const veilPipe = pipe(Fn(() => {
     const at = here().toVar(), q = at.sub(0.5).mul(Q).toVar(), c = vec3(0).toVar();
     Loop(LENS_GHOSTS, ({ i }) => {
       const g4 = ghost.element(i), m = ghostB.element(i).x, blur = ghostB.element(i).y;
-      If(g4.y.greaterThan(0), () => {
+      // Glass spreads red and blue along the line through the centre.
+      const part = k => m.sub(m.sub(1).mul(N('ghostCa')).mul(k));
+      If(g4.y.greaterThan(0).and(N('keys').greaterThanEqual(0)), () => {
+        for (let j = 0; j < LENS_LIGHTS; j++) {
+          If(float(j).lessThan(N('keys')), () => {
+            const K = key.element(j).toVar(), at2 = K.xy.sub(0.5).mul(Q).toVar(), soft1 = clamp(abs(m).mul(0.02).div(blur), 0.02, 0.5).toVar();
+            const one = k => iris(q.sub(at2.mul(part(k))), blur, soft1);
+            c.addAssign(vec3(one(0.09), one(0), one(-0.09)).mul(keyCol.element(j).xyz).mul(g4.xyz).mul(K.w.mul(KEY_GHOST)));
+          });
+        }
+      }).ElseIf(g4.y.greaterThan(0), () => {
         // The taps stand this many texels apart, so the mip has no gaps.
         const lod = clamp(log2(blur.div(max(abs(m), 0.04)).mul(N('glareH')).mul(0.36)), 0, 7.5).toVar(), g = vec3(0).toVar();
         Loop({ start: 0, end: LENS_TAPS, name: 'k' }, ({ k }) => {
-          const p = q.sub(taps.element(k).mul(blur)).div(m).div(Q).add(0.5).toVar();
-          const in2 = smoothstep(vec2(0), vec2(0.03), p).mul(smoothstep(vec2(0), vec2(0.03), p.oneMinus()));
-          g.addAssign(pic(hotT, p, lod).rgb.mul(in2.x).mul(in2.y));
+          const from = q.sub(taps.element(k).mul(blur)).toVar(), p = from.div(m).div(Q).add(0.5).toVar();
+          const in2 = smoothstep(vec2(0), vec2(0.03), p).mul(smoothstep(vec2(0), vec2(0.03), p.oneMinus())), t = pic(hotT, p, lod).rgb.toVar();
+          If(N('ghostCa').greaterThan(0), () => {
+            t.x.assign(pic(hotT, from.div(part(0.09)).div(Q).add(0.5), lod).r);
+            t.z.assign(pic(hotT, from.div(part(-0.09)).div(Q).add(0.5), lod).b);
+          });
+          g.addAssign(t.mul(in2.x).mul(in2.y));
         });
         c.addAssign(g.div(LENS_TAPS).mul(g4.xyz));
       });
@@ -113,22 +140,47 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
   })());
 
   const lineStep = v2(), lineTint = v3(1, 1, 1);
+  // The named lights alone, each a dot or a strip: what stands behind one gives no streak.
+  const named = p => {
+    const c = vec3(0).toVar();
+    for (let i = 0; i < LENS_LIGHTS; i++) {
+      If(float(i).lessThan(N('keys')), () => {
+        const K = key.element(i).toVar(), A = keyAt.element(i).toVar(), d = p.sub(K.xy).mul(vec2(N('asp'), 1)).toVar(), u = vec2(cos(A.z), sin(A.z)).toVar();
+        d.subAssign(u.mul(clamp(dot(d, u), A.y.negate(), A.y)));
+        c.addAssign(keyCol.element(i).xyz.mul(K.w).div(K.z).mul(smoothstep(K.z.mul(0.5), K.z, length(d)).oneMinus()));
+      });
+    }
+    return c.mul(KEY_HOT);
+  };
   const linePipe = pipe(Fn(() => {
     const at = here(), c = vec3(0).toVar();
-    const tap = p => { const in2 = step(vec2(0), p).mul(step(p, vec2(1))); return max(pic(lineT, p).rgb.sub(N('cut')), 0).mul(in2.x).mul(in2.y); };
+    const tap = p0 => {
+      const p = p0.toVar(), in2 = step(vec2(0), p).mul(step(p, vec2(1))), t = pic(lineT, p).rgb.sub(N('cut')).toVar();
+      // The mean round a wide light is as bright as the light.
+      If(N('area').greaterThan(0), () => { t.subAssign(pic(hotT, p, float(4.5)).rgb.mul(N('area'))); });
+      // Only the first pass reads the lights; the rest read the pass before.
+      If(N('mask').greaterThan(0), () => { t.assign(named(p)); });
+      return max(t, 0).mul(in2.x).mul(in2.y);
+    };
     // Each tap is one order of diffraction, and an order stands further out in red than in blue.
     If(N('fan').greaterThan(0), () => {
-      for (let i = -3; i <= 3; i++) {
-        const s = lineStep.mul(i), red = s.mul(N('fan').mul(0.3).add(1)), blue = s.mul(N('fan').mul(-0.25).add(1));
-        c.addAssign(vec3(tap(at.add(red)).r, tap(at.add(s)).g, tap(at.add(blue)).b).mul(Math.exp(-0.22 * i * i)));
-      }
-    }).Else(() => { for (let i = -3; i <= 3; i++) c.addAssign(tap(at.add(lineStep.mul(i))).mul(Math.exp(-0.22 * i * i))); });
-    return vec4(c.div(3.69), 1);
+      Loop({ start: -LINE_TAPS, end: LINE_TAPS, condition: '<=' }, ({ i }) => {
+        const n = float(i), s = lineStep.mul(n).toVar(), red = s.mul(N('fan').mul(0.3).add(1)), blue = s.mul(N('fan').mul(-0.25).add(1));
+        c.addAssign(vec3(tap(at.add(red)).r, tap(at.add(s)).g, tap(at.add(blue)).b).mul(exp(n.mul(n).mul(N('fall1')).negate())));
+      });
+    }).Else(() => {
+      Loop({ start: -LINE_TAPS, end: LINE_TAPS, condition: '<=' }, ({ i }) => {
+        const n = float(i);
+        c.addAssign(tap(at.add(lineStep.mul(n))).mul(exp(n.mul(n).mul(N('fall1')).negate())));
+      });
+    });
+    return vec4(c.mul(N('norm')), 1);
   })());
   const sumPipe = pipe(Fn(() => vec4(pic(sumT, here()).rgb.add(pic(lineT, here()).rgb.mul(lineTint)), 1))());
 
   /* ---------- the last pass ---------- */
   const rims = v4(0, 2, 0, 2), ca = v2(), vig = v2(), blur = v2(), weave = v2(), sunAt = v2(-9, -9), hop = [v2(), v2()];
+  const flareK = v3(), optics = v4(), look = v4(1, 1, 1, 1), style = v4(), grit = v4(1, 1, 0, 1);
   const temp = v3(1, 1, 1), tint = v3(), shot = v3(), read = v3(), sunCol = v3(), mixR = v3(1, 0, 0), mixG = v3(0, 1, 0), mixB = v3(0, 0, 1);
   const few = list(LENS_BLUR, G.Vector2), dustAt = list(DUST_N, G.Vector4), dustAs = list(DUST_N, G.Vector2);
   const lin = c => pow(max(c, 0), vec3(2.2)), unlin = c => pow(max(c, 0), vec3(1 / 2.2));
@@ -199,7 +251,8 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
       // rgb lights the dirt; a is the light that the film base sends back.
       const wide4 = pic(wideT, u).toVar(), lit = wide4.rgb;
       If(N('smudge').greaterThan(0), () => {
-        const marks = grimeT.sample(vec2(at.x.sub(0.5).mul(min(asp, 2)).mul(0.5).add(0.5), at.y)).level(0).r;
+        const on = at.sub(0.5).mul(vec2(min(asp, 2).mul(0.5), 1)).div(grit.x).add(0.5);
+        const marks = pow(grimeT.sample(on).level(grit.z.mul(4)).r.div(0.3), grit.w).mul(0.3);
         c.addAssign(lit.div(max(lit.r, max(lit.g, lit.b)).mul(0.6).add(1)).mul(marks).mul(N('smudge')).mul(0.9).mul(gain));
       });
       If(N('hal').mul(N('film')).greaterThan(0), () => {
@@ -212,6 +265,19 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
         Loop(FILM_COLUMN, ({ i }) => { col.addAssign(dot(pic(hotT, vec2(u.x, float(i).add(0.5).div(FILM_COLUMN))).rgb, LUMA)); });
         c.addAssign(vec3(0.95, 0.92, 1).mul(exp(col.mul(gain).mul(-0.6 / FILM_COLUMN)).oneMinus()).mul(N('smear').mul(0.3)));
       });
+    });
+    If(N('flare').greaterThanEqual(0), () => {
+      // The formula flare, at each light the toy names.
+      const add = vec3(0).toVar();
+      for (let i = 0; i < LENS_LIGHTS; i++) {
+        If(float(i).lessThan(N('keys')), () => {
+          const K = key.element(i).toVar(), A = keyAt.element(i).toVar(), col = keyCol.element(i).xyz.toVar();
+          const one = F.lens(at, K.xy, asp, col, A.w, flareK, vec4(A.xyz, N('tint')), optics, 0, look, style, vec4(N('ghostSize'), 0, 48, 0));
+          add.addAssign(one.add(col.mul(F.ring(F.offset(at, K.xy, asp, A.w))).mul(N('ring'))).mul(K.w));
+        });
+      }
+      // Spherical screens on in display light. Buoy Business adds in linear light.
+      If(N('flare').lessThan(0.5), () => { c.assign(max(c, lin(F.screen(unlin(c), add.mul(pow(gain, 1 / 2.2)))))); }).Else(() => { c.addAssign(add.mul(gain)); });
     });
     const px = screenCoordinate.xy.div(max(1, dpr)).toVar(), whole = floor(px).add(0.5).toVar();
     c.assign(max(vec3(dot(mixR, c), dot(mixG, c), dot(mixB, c)), 0));
@@ -274,13 +340,13 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
     return vec4(clamp(d, 0, 1), pic(src, p).a);
   })());
 
-  let curveKey = '', lensKey = '', s = lensShot(FILM_LENS, 1);
+  let curveKey = '', lensKey = '', s = lensShot(LENS_OFF, 1);
   const set = values => { for (const k in values) N(k).value = values[k]; };
   const to = (target, p) => { renderer.setRenderTarget(target); p.render(); };
   return {
     /** Draws the finished frame to the screen. */
-    draw(f: CamFrame, med: FilmMedium, lens: FilmLens) {
-      const { w, h, ratio, finish, light: L } = f, asp = w / h, lk = JSON.stringify(lens) + asp;
+    draw(f: CamFrame, med: FilmMedium, lens: LensLook) {
+      const { w, h, ratio, finish } = f, L = f.lights[0], asp = w / h, lk = JSON.stringify(lens) + asp;
       if (lk !== lensKey) { lensKey = lk; s = lensShot(lens, asp); }
       const ck = [med.body, med.stock, med.push, med.print, med.fade, med.soft].join();
       if (ck !== curveKey) {
@@ -299,7 +365,18 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
       Q.value.set(2 * asp / diag, 2 / diag);
       dist.value.set(...s.dist);
       wide.value.set(...s.wide);
-      set({ lens: s.on ? 1 : 0, distK: s.distK, bend: s.bend, fit: s.fit, mist: s.mist, glareH: gh * diag / 2 });
+      set({ lens: s.on ? 1 : 0, distK: s.distK, bend: s.bend, fit: s.fit, mist: s.mist, glareH: gh * diag / 2, asp });
+      const keys = lensKeys(s, f.lights, asp), fl = s.flare;
+      keys.forEach((l, i) => { key.array[i].set(l.x, l.y, l.r, l.k); keyAt.array[i].set(l.kind, l.len, l.turn, l.size * (fl?.size ?? 1)); keyCol.array[i].set(...l.col, 0); });
+      set({ keys: s.named ? keys.length : -1, blade: s.iris[0], round: s.iris[1], ghostCa: s.ghostCa, flare: fl ? fl.model : -1 });
+      if (fl) {
+        set({ ghostSize: fl.ghostSize, ring: fl.ring, tint: fl.tint });
+        flareK.value.set(...fl.k);
+        optics.value.set(...fl.optics, 0);
+        look.value.set(...fl.look);
+        style.value.set(fl.model, fl.style[0], 0.5, fl.style[1]);
+      }
+      grit.value.set(...s.dirt);
       if (light) {
         for (const t of [hot, veil, veil2, wideRt, a, b]) if (t.width !== gw || t.height !== gh) t.setSize(gw, gh);
         for (let i = 0; i < LENS_TAPS; i++) taps.array[i].set(s.taps[i * 2], s.taps[i * 2 + 1]);
@@ -321,11 +398,14 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
         // Each line widens pass by pass, and each pass adds to the veil.
         for (const l of lensLines(s, asp, gh)) {
           let from = hot.texture;
+          set({ fall1: l.fall, norm: l.norm });
           for (const [i, { px, rgb }] of l.passes.entries()) {
             lineT.value = from;
             lineStep.value.set(Math.cos(l.a) * px / gw, Math.sin(l.a) * px / gh);
             N('cut').value = i ? 0 : 2.4;
             N('fan').value = i === l.passes.length - 1 ? l.ca : 0;
+            N('area').value = i ? 0 : l.area;
+            N('mask').value = !i && s.named ? 1 : 0;
             to(a, linePipe);
             lineT.value = a.texture;
             sumT.value = veil.texture;

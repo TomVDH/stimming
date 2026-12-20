@@ -14,6 +14,8 @@ export type FxSpec = {
   /** Where a knob leaves the picture alone, for a default that does not. A group's Reset goes here. */
   readonly neutral?: Readonly<Record<string, number>>;
   readonly rows: readonly FxRow[];
+  /** Keys another module held before, and that module: its saved values still count. */
+  readonly was?: Readonly<Record<string, string>>;
   /** The rows in order, under headings. Every key stands in one. */
   readonly sections?: readonly (readonly [name: string, keys: readonly string[]])[];
   /** A knob that counts choices, with a name for each number from 0. */

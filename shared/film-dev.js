@@ -1,10 +1,11 @@
 // @ts-check
-// Film's Dev rows, wired to a live Film.
+// Film's and Lens's Dev rows, wired to a live Film: one stage draws both.
 // A toy puts `...filmRows(() => film, 'toyid')` in its dev list and calls nothing else.
 // Values start at the module default, then FX_PRESETS, then the stored Dev value.
 // Plan: docs/standards/shared-fx.md (Per-toy values).
 
-import { FILM, FILM_FX, FILM_LENS, FILM_MEDIUM } from './film.js';
+import { FILM, FILM_FX, FILM_MEDIUM } from './film.js';
+import { LENS_FX, LENS_OFF } from './lens-fx.js';
 import { fxRows, fxValues } from './fxrows.js';
 
 /**
@@ -17,10 +18,10 @@ import { fxRows, fxValues } from './fxrows.js';
  * @param {string} toy
  * @returns {Record<string, number>}
  */
-export const filmValues = toy => fxValues(FILM_FX, toy);
+export const filmValues = toy => ({ ...fxValues(FILM_FX, toy), ...fxValues(LENS_FX, toy) });
 
 /**
- * The Film rows for the toy's dev list.
+ * The Lens rows, then the Film rows, for the toy's dev list.
  * Moving a row tunes the live Film at once, on or off.
  * @param {DevFilm | null | (() => DevFilm | null)} film The Film, or a getter for a toy that makes it late.
  * @param {string} toyId
@@ -30,16 +31,18 @@ export const filmValues = toy => fxValues(FILM_FX, toy);
 export function filmRows(film, toyId, onChange) {
   const values = filmValues(toyId);
   filmMeter(film);
-  return fxRows(FILM_FX, values, (k, v) => {
+  /** @param {string} k @param {number} v */
+  const moved = (k, v) => {
     const f = typeof film === 'function' ? film() : film;
     if (f) {
       if (k in FILM) f.tune({ [k]: v });
-      else if (k in FILM_LENS) f.setLens?.({ [k]: v });
+      else if (k in LENS_OFF) f.setLens?.({ [k]: v });
       else if (k in FILM_MEDIUM) f.setMedium?.({ [k]: v });
       else f.setFinish({ [k]: v });
     }
     onChange?.(k, v);
-  });
+  };
+  return [...fxRows(LENS_FX, values, moved), ...fxRows(FILM_FX, values, moved)];
 }
 
 /**

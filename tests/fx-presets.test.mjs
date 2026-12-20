@@ -4,27 +4,32 @@ import assert from 'node:assert/strict';
 import { FX_PRESETS, fxPreset, fxJson } from '../shared/fx-presets.js';
 import { DEV_ROWS, moduleRows } from '../shared/devrows.js';
 import { filmValues } from '../shared/film-dev.js';
-import { fxRows } from '../shared/fxrows.js';
-import { FILM, FILM_FX, FILM_LENS, FILM_MEDIUM, FILM_RANGE, FINISH_RANGE, STOCK_NAMES, filmClock } from '../shared/film.js';
+import { fxRows, fxValues } from '../shared/fxrows.js';
+import { LENS_FX, LENS_OFF } from '../shared/lens-fx.js';
+import { FILM, FILM_FX, FILM_MEDIUM, FILM_RANGE, FINISH_RANGE, STOCK_NAMES, filmClock } from '../shared/film.js';
 
-test('the film group is Film\u2019s front: the look, the finish amounts, the lens and the medium', () => {
+test('the film group is Film\u2019s front: the look, the finish amounts and the medium', () => {
   const g = DEV_ROWS.film;
   assert.equal(g.group, 'Film');
   assert.equal(g.rows, FILM_FX.rows);
-  const look = ['fps', 'blend', 'shutter'], finish = ['grain', 'split', 'hal', 'dirt', 'roll'];
-  assert.deepEqual(g.rows.map(r => r[0]).sort(), [...look, ...finish, ...Object.keys(FILM_LENS), ...Object.keys(FILM_MEDIUM)].sort());
+  const look = ['fps', 'blend', 'shutter'], finish = ['grain', 'hal', 'roll'];
+  assert.deepEqual(g.rows.map(r => r[0]).sort(), [...look, ...finish, ...Object.keys(FILM_MEDIUM)].sort());
   for (const k of ['fps', 'blend', 'shutter']) {
     const r = g.rows.find(x => x[0] === k);
     assert.deepEqual([r[2], r[3]], [...FILM_RANGE[k]]);
     assert.equal(r[5], FILM[k]);
   }
-  for (const k of ['grain', 'split', 'hal', 'dirt', 'roll']) {
-    const r = g.rows.find(x => x[0] === k);
+  const lens = DEV_ROWS.lens;
+  assert.equal(lens.rows, LENS_FX.rows);
+  assert.deepEqual(lens.rows.map(r => r[0]).sort(), [...Object.keys(LENS_OFF), 'split', 'dirt'].sort());
+  // The finish takes five amounts on one range: three are Film's, two are Lens's.
+  for (const k of [...finish, 'split', 'dirt']) {
+    const r = [...g.rows, ...lens.rows].find(x => x[0] === k);
     assert.deepEqual([r[2], r[3], r[5]], [FINISH_RANGE[0], FINISH_RANGE[1], 1]);
   }
   const rows = moduleRows('film', {}, () => {});
   assert.equal(rows.length, g.rows.length);
-  assert.equal(rows[0].id, 'film.lens');
+  assert.equal(rows[0].id, 'film.fps');
 });
 
 test('fxRows builds the same rows as moduleRows, and takes the same options', () => {
@@ -113,4 +118,26 @@ test('filmClock draws the first call, and a stall never bursts', () => {
   assert.ok(burst <= 1);
   c.reset();
   assert.ok(c.due(20000));
+});
+
+test('a key that moved to a new module keeps the toy\u2019s old value, and the new module\u2019s own wins', () => {
+  FX_PRESETS.__m = { film: { split: 0.76, dirt: 4, roll: 2 } };
+  assert.deepEqual([filmValues('__m').split, filmValues('__m').dirt, filmValues('__m').roll], [0.76, 4, 2]);
+  FX_PRESETS.__m.lens = { split: 0.2 };
+  assert.deepEqual([filmValues('__m').split, filmValues('__m').dirt], [0.2, 4]);
+  delete FX_PRESETS.__m;
+});
+
+test('every toy keeps the finish its preset gave before Lens had a front', () => {
+  for (const [toy, p] of Object.entries(FX_PRESETS)) {
+    if (!p.film) continue;
+    const v = filmValues(toy);
+    for (const k of ['grain', 'split', 'hal', 'dirt', 'roll']) assert.equal(v[k], p.film[k] ?? 1, `${toy}.${k}`);
+  }
+});
+
+test('a Dev sheet lists the groups in the order of the card, so Lens opens with the flare type', () => {
+  const ids = fxRows(LENS_FX, fxValues(LENS_FX, 'none'), () => {}).map(r => r.id);
+  assert.equal(ids[0], 'lens.flare');
+  assert.deepEqual(ids, LENS_FX.sections.flatMap(x => x[1]).map(k => `lens.${k}`));
 });

@@ -1,9 +1,11 @@
-// FX lab's Film card: one scene, filmed by either backend.
-// WebGPU runs shared/film-tsl.js; WebGL2 runs shared/film-gl.js; both take FILM_FX's keys.
+// FX lab's Film and Lens cards: one scene, filmed by either backend.
+// WebGPU runs shared/film-tsl.js; WebGL2 runs shared/film-gl.js; both take FILM_FX's and LENS_FX's keys.
+// Each card sets its own keys, and the other effect stays at neutral.
 // The scene is the dockyard, with a lantern on a turning wheel: it moves on its own,
 // and its hot light feeds the halation, the light trails, the smear and the lens dirt.
 // The other scene is the test chart (testchart.js), at known values and without tone mapping.
-import { FILM, filmClock, filmTrail } from '../shared/film.js';
+import { FILM, FILM_FX, filmClock, filmTrail } from '../shared/film.js';
+import { LENS_FX } from '../shared/lens-fx.js';
 import { startRenderer } from '../shared/backend.js';
 import { oklchRgb } from '../shared/stim.js';
 import { standardStage } from './stages.js';
@@ -21,6 +23,10 @@ const RATE = { pan: 20, sweep: 24, track: 1.2, orbit: 12 };
 const REACH = { pan: 22, sweep: 16, track: 2, orbit: 35 };
 // Frames that lead up to a still: enough for the blend, few enough to draw at once.
 const RUN_IN = 24;
+// What a card does not set: both effects at neutral, on the dockyard.
+const BASE = { ...FILM_FX.defaults, ...FILM_FX.neutral, fps: 60, ...LENS_FX.defaults, ...LENS_FX.neutral, call: 'sweep', speed: 0.3, turns: 0.5, lamp: 1, kind: 0, hour: 21, view: 0, subject: 0 };
+// The lamp's shapes, in metres: the disc's radius, and half the strip's length.
+const DISC = 0.16, STRIP = 0.3;
 /** A triangle wave from -a to a: p is the distance run, so its slope is 1. */
 const tri = (p, a) => { const f = (((p + a) % (4 * a)) + 4 * a) % (4 * a); return f < 2 * a ? f - a : 3 * a - f; };
 
@@ -137,7 +143,15 @@ export async function make(host, ctx) {
   const amber = ok(0.86, 0.13, 70), hot = new THREE.MeshBasicMaterial({ fog: false });
   const bulb = add(new THREE.SphereGeometry(0.062, 20, 14), hot, [0, 0.62, 0]);
   const glow = new THREE.PointLight(amber, 0, 9, 2);
-  bulb.add(glow);
+  glow.position.set(0, 0.62, 0);
+  wheel.add(glow);
+  // The lamp's other shapes: a disc, a strip, and two navigation lamps.
+  const disc = add(new THREE.SphereGeometry(DISC, 32, 24), hot, [0, 0.62, 0]);
+  const strip = add(new THREE.CapsuleGeometry(0.022, STRIP * 2, 6, 14), hot, [0, 0.62, 0], Math.PI / 2);
+  const pair = [[[1, 0.12, 0.08], -0.62], [[0.1, 1, 0.45], 0.62]].map(([col, x]) => {
+    const mat = new THREE.MeshBasicMaterial({ fog: false });
+    return { col, mat, mesh: add(new THREE.SphereGeometry(0.062, 20, 14), mat, [x, 0, 0]) };
+  });
   const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.1, 10), steel);
   // It faces the quay view.
   wheel.position.set(...WHEEL);
@@ -151,7 +165,7 @@ export async function make(host, ctx) {
   /** The test chart, from the first time the Scene row picks it. @type {ReturnType<typeof buildChart> | null} */
   let chart = null;
   const up = new THREE.Vector3(0, 1, 0), arm = new THREE.Vector3(), side = new THREE.Vector3(), spot = new THREE.Vector3();
-  let v = { ...FILM, call: 'sweep', speed: 0.3, turns: 0.5, lamp: 1, hour, view: 0, subject: 0 }, clean = false, cut = 0, w = 1, h = 1;
+  let v = { ...BASE }, clean = false, cut = 0, w = 1, h = 1;
   // Each clock runs in its own units, so a new speed never jumps the picture.
   let path = 0, spin = 0, handYaw = 0, handPitch = 0;
   const advance = dt => { path += dt * v.speed * (RATE[v.call] ?? 0); spin += dt * v.turns * Math.PI * 2; };
@@ -173,12 +187,27 @@ export async function make(host, ctx) {
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-    // The lantern lights the lens dirt from its place on the screen.
     if (!on) wheel.updateMatrixWorld(true);
-    (on?.lamp ?? bulb).getWorldPosition(spot).project(camera);
-    const seen = spot.z < 1 && Math.abs(spot.x) < 1.2 && Math.abs(spot.y) < 1.2;
-    film.setLight(seen && v.lamp > 0 ? { at: [spot.x / 2 + 0.5, spot.y / 2 + 0.5], k: Math.min(v.lamp, 2), col: [1, 0.82, 0.55] } : null);
+    film.setLight(v.lamp > 0 ? lights(on) : null);
   };
+  /** The lamps Film hears about: they flare, and the first one lights the dirt. */
+  function lights(on) {
+    const k = Math.min(v.lamp, 2), col = [1, 0.82, 0.55], kind = on ? 0 : v.kind;
+    const at = () => { spot.project(camera); return [spot.x / 2 + 0.5, spot.y / 2 + 0.5]; };
+    const seen = l => spot.z < 1 && Math.abs(spot.x) < 1.2 && Math.abs(spot.y) < 1.2 && l;
+    if (kind === 3) return pair.map(p => { p.mesh.getWorldPosition(spot); return seen({ at: at(), k, col: p.col }); }).filter(Boolean);
+    (on?.lamp ?? bulb).getWorldPosition(spot);
+    const far = spot.distanceTo(camera.position), one = { at: at(), k, col };
+    if (!seen(one)) return null;
+    if (kind === 1) one.r = DISC / (2 * far * Math.tan(camera.fov * DEG / 2));
+    if (kind === 2) {
+      // The strip turns with the wheel, so its ends give its length and angle.
+      const [a, b] = [-STRIP, STRIP].map(y => { strip.localToWorld(spot.set(0, y, 0)); return at(); }), dx = (b[0] - a[0]) * camera.aspect, dy = b[1] - a[1];
+      one.len = Math.hypot(dx, dy) / 2;
+      one.turn = Math.atan2(dy, dx);
+    }
+    return one;
+  }
   const draw = now => { pose(); shoot(now, clean ? cut : 0, w, h, v.subject && chart ? chart.scene : scene, !!v.subject); };
 
   /* ---------- the loop ---------- */
@@ -247,17 +276,21 @@ export async function make(host, ctx) {
       still();
     },
     /**
-     * Sets FILM_FX's keys and the lab's own: call, speed, turns, lamp, hour, view and subject.
+     * Sets one card's keys and the lab's own: call, speed, turns, lamp, kind, hour, view and subject.
      * @param {Record<string, any>} next
      * @param {'off' | null} left The frame with no Film, left of the split.
      * @param {number} split
      */
     set(next, left, split) {
-      v = { ...v, ...next };
+      v = { ...BASE, ...next };
       if (v.subject && !chart) chart = buildChart(THREE);
       if (v.hour !== hour) { hour = v.hour; st.setHour(hour); }
       hot.color.copy(amber).multiplyScalar(9 * v.lamp);
       glow.intensity = 5 * v.lamp;
+      bulb.visible = v.kind === 0;
+      disc.visible = v.kind === 1;
+      strip.visible = v.kind === 2;
+      for (const p of pair) { p.mesh.visible = v.kind === 3; p.mat.color.setRGB(...p.col.map(c => 9 * v.lamp * c)); }
       if (v.fps !== film.look.fps) clock = filmClock(v.fps);
       film.tune(v);
       film.setFinish(v);

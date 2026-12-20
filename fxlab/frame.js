@@ -103,7 +103,6 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
       s.note = inst ? '' : `${card.name} needs ${card.needs ?? 'WebGL2'}. This browser has none.`;
       // A copy dropped while it loaded goes at once.
       if (s !== cur && s !== twin && slots.get(key) !== s) { drop(s); return; }
-      if (inst && now && s === cur && !pair) start(s);
       if (now) draw();
       onState();
     }).catch(e => {
@@ -179,6 +178,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
       cur = s;
     }
     if (!cur.ready) return;
+    if (card.load) start(cur);
     // The card draws both sides itself when it can; else a second copy draws the left.
     const own = !left || (right.kind !== 'off' && cur.inst?.splits?.includes(left.kind));
     if (own) {

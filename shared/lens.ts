@@ -1,10 +1,10 @@
 // Lens: what real glass does to a picture. The table and the maths; no renderer.
 // tools/lenstrace.mjs traces each lens from its patent and writes the table below.
 // Film draws it: filmcam-gl.ts on raw WebGL2, filmcam-tsl.ts on WebGPURenderer.
-// Both load only when a lens knob is on. The knobs are FilmLens in film.ts.
+// Both load only when a lens knob is on. The knobs are LensLook in lens-fx.ts.
 //
 // Lengths are shares of the frame's half diagonal: r is 0 in the middle and 1 in the corner.
-import type { FilmLens } from './film.js';
+import { LENS_LIGHTS, type LensLight, type LensLook } from './lens-fx.js';
 
 /** One traced lens. */
 export type Lens = {
@@ -45,6 +45,10 @@ export const LENSES: readonly Lens[] = [
 export const LENS_GHOSTS = 6, LENS_TAPS = 20, LENS_BLUR = 12;
 /** A light at full white counts as this much light: the screen clips the rest. */
 export const LENS_HOT = 6;
+/** The light in the ghost of a named light at strength 1. */
+export const KEY_GHOST = 0.6;
+/** Its light in the streak and the spikes, over its radius: a point streaks as a disc does. */
+export const KEY_HOT = 0.16;
 
 // The share of a ghost's light that bare, coated and multicoated glass sends back, eased for a screen.
 const COAT = [1, 0.4, 0.12] as const;
@@ -60,15 +64,48 @@ export type LensShot = {
   rims: readonly number[]; blur: readonly [number, number]; oval: number;
   /** m, b, and the light as RGB, for each of LENS_GHOSTS. */
   ghosts: readonly { m: number; b: number; rgb: readonly [number, number, number] }[];
-  haze: number; star: number; spikes: readonly LensSpike[]; spikeCa: number; streak: number; mist: number; smudge: number;
+  /** How far red and blue part along a ghost's line. */
+  ghostCa: number;
+  haze: number; star: number; spikes: readonly LensSpike[]; spikeCa: number; mist: number;
+  /** The streak: its light, its length and its blue. */
+  streak: number; streakLen: number; streakTint: number;
+  /** The dirt: its light, then its scale, reach, blur and contrast. */
+  smudge: number; dirt: readonly [number, number, number, number];
+  /** True when only the named lights flare. */
+  named: boolean;
+  /** A ghost of a named light: the angle of one blade, and how round its edge is. */
+  iris: readonly [number, number];
+  /** The formula flare at the named lights, or null. */
+  flare: LensFlare | null;
   /** Points on the aperture: LENS_TAPS for a ghost, LENS_BLUR for the corner. */
   taps: Float32Array; few: Float32Array;
 };
 
+/** What flLens() in flare.js takes. model 0 is the Look rule, 1 is Buoy Business. */
+export type LensFlare = {
+  model: 0 | 1; k: [number, number, number]; ring: number; size: number; ghostSize: number; tint: number;
+  /** Blades, dispersion, coat from -1 to 1. Then thinness, length, core falloff, spacing. Then warmth and the rear ghost. */
+  optics: [number, number, number]; look: [number, number, number, number]; style: [number, number];
+};
+/** The share of light at a wavelength that glass of index 1.6 sends back through a film of index 1.38. */
+export const coatBack = (nm: number, wave: number) => {
+  const a = (1 - 1.38) / (1 + 1.38), b = (1.38 - 1.6) / (1.38 + 1.6), c = 2 * a * b * Math.cos(4 * Math.PI * 1.38 * nm / wave);
+  return (a * a + b * b + c) / (1 + a * a * b * b + c);
+};
+const BANDS = [[590, 670], [510, 580], [430, 490]] as const;
+/** The colour of a ghost that leaves two coated surfaces, brightest channel 1: thin-film interference. */
+export function coatColour(nm1: number, nm2: number): [number, number, number] {
+  const c = BANDS.map(([lo, hi]) => { let s = 0; for (let i = 0; i < 5; i++) { const w = lo + (hi - lo) * i / 4; s += coatBack(nm1, w) * coatBack(nm2, w); } return s; });
+  const top = Math.max(...c);
+  return [c[0] / top, c[1] / top, c[2] / top];
+}
+// A fixed draw from -1 to 1 for each surface.
+const toss = (i: number) => { const x = Math.sin(i * 127.1 + 31.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+
 /** One line of a starburst: its angle, its light, and its reach each way in half diagonals. */
-export type LensSpike = { a: number; k: number; reach: number };
+export type LensSpike = { a: number; k: number; reach: number; /** True keeps the orders of diffraction apart. */ orders?: boolean };
 /** The spikes of one highlight. Parallel edges share a line, so an odd blade count gives twice the spikes. */
-export function lensSpikes(v: FilmLens, blades: number): LensSpike[] {
+export function lensSpikes(v: LensLook, blades: number): LensSpike[] {
   const turn = v.spikeTurn * Math.PI / 180, fan = (n: number, a0: number, k: number, reach: number) =>
     Array.from({ length: n }, (_, i) => ({ a: a0 + turn + i * Math.PI / n, k, reach: reach * v.spikeLen }));
   const up = Math.PI / 2;
@@ -82,7 +119,7 @@ export function lensSpikes(v: FilmLens, blades: number): LensSpike[] {
     // Hexagonal mirror segments, and the strut that adds the short pair.
     case 5: return [...fan(3, up, 1, 0.5), ...fan(1, 0, 0.45, 0.24)];
     // Two sheer cloths: a cross for each, 14 % of the picture's height to an order, as Moire veils.
-    case 6: return [...fan(2, 0, 0.6, 0.49), ...fan(2, -v.spikeTwist * Math.PI / 180, 0.6, 0.49)];
+    case 6: return [...fan(2, 0, 0.6, 0.49), ...fan(2, -v.spikeTwist * Math.PI / 180, 0.6, 0.49)].map(l => ({ ...l, orders: true }));
     default: return fan(blades % 2 ? blades : blades / 2, up + 0.2, 1, 0.22 + 0.04 * v.stop);
   }
 }
@@ -120,7 +157,7 @@ export function lensWarp(s: Pick<LensShot, 'dist' | 'distK' | 'bend' | 'fit' | '
 const STRAIGHT = [1, 0, 0, 0], CLEAR = [0, 2, 0, 2];
 
 /** Turns the knobs into what the shaders take. asp is the frame's width over its height. */
-export function lensShot(v: FilmLens, asp: number): LensShot {
+export function lensShot(v: LensLook, asp: number): LensShot {
   const lens = v.lens > 0 ? LENSES[Math.round(v.lens) - 1] : undefined, K = lens ? v.lensK : 0;
   const s = 2 ** (-v.stop / 2), blades = Math.round(v.blades) >= 3 ? Math.round(v.blades) : lens?.blades ?? 6;
   const coat = COAT[Math.round(v.coat)] ?? 1;
@@ -143,21 +180,39 @@ export function lensShot(v: FilmLens, asp: number): LensShot {
   const Q = 0.4225, a = lit(Q) - 1, b = lit(1) - 1, v4 = (a - b * Q) / (Q * Q - Q);
 
   // Ghosts shrink as the aperture closes, and the brightest one sets the scale.
-  const ghostK = K * coat * 0.16 + v.ghost * 0.3, src = lens ?? LENSES[3];
+  // A formula flare draws its own in their place.
+  const formula = v.flare > 1, named = v.flare > 0;
+  const ghostK = formula ? 0 : K * coat * 0.16 + v.ghost * 0.3, src = lens ?? LENSES[3];
   const seen = src.ghosts.map(([m, b0, k, ...c]) => ({ m, b: Math.min(0.32, Math.max(0.02, b0 * s)), k: k / ((b0 * s) ** 2 + 0.01), c }));
   const top = Math.max(...seen.map(g => g.k));
   const white = v.coat < 0.5 ? 0.75 : 0;
-  const ghosts = seen.map(g => ({ m: g.m, b: g.b, rgb: g.c.map(x => (x + (1 - x) * white) * (g.k / top) ** 0.7 * Math.min(1, 0.1 / g.b) ** 0.7 * ghostK) as [number, number, number] }));
+  const film = v.coat > 0 && v.coatNm > 0, nm = (i: number) => Math.max(0, v.coatNm + v.coatVar * toss(i));
+  const ghosts = seen.map((g, i) => {
+    const own = film ? coatColour(nm(i * 2), nm(i * 2 + 1)) : g.c, mean = (own[0] + own[1] + own[2]) / 3, sat = film ? v.coatSat : 1;
+    const m = 1 + (g.m - 1) * v.ghostGap, k = (g.k / top) ** 0.7 * Math.min(1, 0.1 / g.b) ** 0.7 * ghostK * (g.m > 1 ? v.ghostBack : 1);
+    // A ghost at the frame's centre would divide by nothing.
+    const at = Math.abs(m) < 0.02 ? 0.02 : m;
+    return { m: at, b: g.b * v.ghostSize, rgb: own.map(x => (x + (mean - x) * (1 - sat) + (1 - x) * white) * k) as [number, number, number] };
+  });
 
   const blur: [number, number] = [(lens?.blur[0] ?? 0) * K * s + 0.04 * v.swirl, (lens?.blur[1] ?? 0) * K * s + 0.006 * v.swirl];
-  const star = v.star + K * 0.3 * v.stop / 7, streak = v.streak + (lens?.squeeze ? 0.4 * K : 0), haze = K * coat * 0.1;
-  const light = ghostK > 0 || star > 0 || streak > 0 || haze > 0 || v.mist > 0 || v.smudge > 0;
+  const star = v.star + K * 0.3 * v.stop / 7, streak = formula ? 0 : v.streak + (lens?.squeeze ? 0.4 * K : 0), haze = K * coat * 0.1 + (named ? 0 : v.veil * 0.6);
+  const flare: LensFlare | null = named && (v.veil > 0 || v.ring > 0 || formula && (v.streak > 0 || v.ghost > 0)) ? {
+    model: v.flare === 3 ? 1 : 0, k: formula ? [v.veil, v.streak, v.ghost] : [v.veil, 0, 0], ring: v.ring, size: v.size, ghostSize: v.ghostSize, tint: v.streakTint,
+    optics: [Math.round(v.blades), v.ghostCa, Math.round(v.coat) - 1],
+    // flBuoy()'s own numbers, then flFlare()'s.
+    look: v.flare === 3 ? [209 / v.streakW, 0.22 * v.streakLen, 20, v.ghostGap] : [1 / v.streakW, 1.4 * v.streakLen, 20, v.ghostGap],
+    style: [v.warmth, v.ghostBack],
+  } : null;
+  const round = v.stop < 0.5 ? 1 : 0.15, light = ghostK > 0 || star > 0 || streak > 0 || haze > 0 || v.mist > 0 || v.smudge > 0;
   return {
-    on: !!lens && K > 0 || light || v.bend !== 0 || v.vig > 0 || v.swirl > 0, light, ...w,
+    on: !!lens && K > 0 || light || !!flare || v.bend !== 0 || v.vig > 0 || v.swirl > 0, light, ...w,
     ca: [(lens?.ca[0] ?? 0) * K, (lens?.ca[1] ?? 0) * K], vig: [b - v4, v4],
     rims: [rims[0] / s, rims[1] / s, rims[2] / s, rims[3] / s], blur, oval: lens?.squeeze ? 1 / lens.squeeze : 1,
-    ghosts, haze, star, spikes: lensSpikes(v, blades), spikeCa: v.spikeCa, streak, mist: v.mist, smudge: v.smudge,
-    taps: lensTaps(LENS_TAPS, blades, v.stop < 0.5 ? 1 : 0.15), few: lensTaps(LENS_BLUR, blades, v.stop < 0.5 ? 1 : 0.15),
+    ghosts, ghostCa: v.ghostCa, haze, star, spikes: lensSpikes(v, blades), spikeCa: v.spikeCa, mist: v.mist,
+    streak, streakLen: v.streakLen, streakTint: v.streakTint, smudge: v.smudge, dirt: [v.dirtScale, v.dirtArea, v.dirtSoft, v.dirtCut],
+    named, iris: [2 * Math.PI / Math.max(3, blades), round], flare,
+    taps: lensTaps(LENS_TAPS, blades, round), few: lensTaps(LENS_BLUR, blades, round),
   };
 }
 
@@ -193,24 +248,37 @@ export function lensGrime(): Uint8Array {
 }
 
 /** One line of light: its angle, how far the last pass spreads its colours, and each pass's step in pixels and light. */
-export type LensLine = { a: number; ca: number; passes: { px: number; rgb: [number, number, number] }[] };
+export type LensLine = {
+  a: number; ca: number; passes: { px: number; rgb: [number, number, number] }[];
+  /** How fast the taps fade outward, and one over their sum. */
+  fall: number; norm: number;
+  /** The share of a wide light's own brightness that the line leaves out. */
+  area: number;
+};
+/** Taps each way in one pass of a line. */
+export const LINE_TAPS = 6;
 // Red diffracts further than blue, so a spike runs from blue to red.
 const SPECTRUM = [[0.55, 0.75, 1], [0.9, 1, 0.7], [1, 0.5, 0.22]], BLUE = [[0.5, 0.7, 1], [0.25, 0.5, 1], [0.12, 0.36, 1]];
 /** The starburst's and the streak's lines, for a glare pass h pixels high. */
 export function lensLines(s: LensShot, asp: number, h: number): LensLine[] {
   const half = Math.hypot(asp, 1) / 2 * h, out: LensLine[] = [];
-  const add = (a: number, reach: number, k: number, grow: number, tint: number[][], ca = 0) => {
-    // A step may grow five times a pass: the taps of the pass before fill the gap.
-    const last = Math.max(1.3, reach * half / 3.6), n = Math.max(2, 1 + Math.ceil(Math.log(last / 1.3) / Math.log(5))), r = (last / 1.3) ** (1 / (n - 1));
-    out.push({ a, ca, passes: Array.from({ length: n }, (_, i) => {
+  const add = (a: number, reach: number, k: number, grow: number, tint: number[][], ca = 0, area = 0, orders = false) => {
+    // A step may grow 4.4 times a pass: the pass before fills the gap, so no bead shows.
+    // Orders of diffraction are beads, so cloth takes wider gaps and fewer taps.
+    const fall = orders ? 0.22 : 0.1, far = orders ? 3.6 : 4.4, most = orders ? 5 : 4.4;
+    const last = Math.max(1.3, reach * half / far), n = Math.max(2, 1 + Math.ceil(Math.log(last / 1.3) / Math.log(most))), r = (last / 1.3) ** (1 / (n - 1));
+    let all = 1;
+    for (let i = 1; i <= LINE_TAPS; i++) all += 2 * Math.exp(-fall * i * i);
+    out.push({ a, ca, fall, norm: 1 / all, area, passes: Array.from({ length: n }, (_, i) => {
       const at = i / (n - 1) * 2, j = Math.min(1, Math.floor(at)), f = at - j;
-      // Narrower passes before the last one keep the orders of diffraction apart.
-      return { px: 1.3 * r ** i / (i && i < n - 1 ? 1 + 1.2 * ca : 1), rgb: tint[j].map((x, c) => (x + (tint[j + 1][c] - x) * f) * k * grow ** i) as [number, number, number] };
+      return { px: 1.3 * r ** i / (orders && i && i < n - 1 ? 1 + 1.2 * ca : 1), rgb: tint[j].map((x, c) => (x + (tint[j + 1][c] - x) * f) * k * grow ** i) as [number, number, number] };
     }) });
   };
-  const tint = SPECTRUM.map(c => c.map(x => 1 + (x - 1) * s.spikeCa * 0.5));
-  if (s.star > 0) for (const l of s.spikes) add(l.a, l.reach, s.star * l.k * 0.18, 1.15, tint, s.spikeCa);
-  if (s.streak > 0) add(0, 1.3, s.streak * 0.42, 1.5, BLUE);
+  const tint = (k: number) => SPECTRUM.map(c => c.map(x => 1 + (x - 1) * s.spikeCa * k));
+  // Each pass of a spike holds less light than the one before, so it tapers to nothing.
+  // A wide light blurs its own spikes away, so a window or a white wall draws few.
+  if (s.star > 0) for (const l of s.spikes) add(l.a, l.reach, s.star * l.k * (l.orders ? 0.18 : 0.26), l.orders ? 1.15 : 0.8, tint(l.orders ? 0.5 : 1), s.spikeCa, l.orders ? 0 : 0.85, l.orders);
+  if (s.streak > 0) add(0, 1.3 * s.streakLen, s.streak * 0.42, 1.4, BLUE.map(c => c.map(x => 1 + (x - 1) * s.streakTint)));
   return out;
 }
 
@@ -218,7 +286,7 @@ export function lensLines(s: LensShot, asp: number, h: number): LensLine[] {
 export const GLOW_LEVELS = 8;
 /** The share of each level in three blurs: diffusion and haze; light on the dirt; halation. w and h are level 0's. */
 export type LensGlow = { veil: Float32Array; lit: Float32Array; skin: Float32Array };
-export function lensGlow(s: Pick<LensShot, 'mist' | 'haze' | 'smudge'>, hal: number, reach: number, w: number, h: number): LensGlow {
+export function lensGlow(s: Pick<LensShot, 'mist' | 'haze' | 'smudge' | 'dirt'>, hal: number, reach: number, w: number, h: number): LensGlow {
   const none = () => new Float32Array(GLOW_LEVELS + 1), out = { veil: none(), lit: none(), skin: none() };
   const top = Math.min(GLOW_LEVELS, Math.floor(Math.log2(Math.max(w, h, 2))));
   // A blur of px pixels falls between two levels; level l alone blurs by 0.76 * 2^l.
@@ -228,7 +296,7 @@ export function lensGlow(s: Pick<LensShot, 'mist' | 'haze' | 'smudge'>, hal: num
   };
   if (s.mist > 0) for (const [r, k] of [[0.005, 0.1], [0.014, 0.16], [0.035, 0.2], [0.085, 0.22]]) put(out.veil, r * h, k * s.mist);
   if (s.haze > 0) for (const [r, k] of [[0.08, 0.1], [0.22, 0.16]]) put(out.veil, r * h, k * s.haze);
-  if (s.smudge > 0) { put(out.lit, 0.047 * w, 0.5); put(out.lit, 0.15 * w, 1.6); }
+  if (s.smudge > 0) { put(out.lit, 0.047 * s.dirt[1] * w, 0.5); put(out.lit, 0.15 * s.dirt[1] * w, 1.6); }
   // The film base sends light back as a tight core and a wide skirt.
   if (hal > 0) { put(out.skin, 0.95 * reach * w, 0.65); put(out.skin, 2.47 * reach * w, 0.5); }
   return out;
@@ -240,4 +308,14 @@ export function lensPlace(s: LensShot, at: readonly [number, number], asp: numbe
   let x = tx, y = ty;
   for (let i = 0; i < 12; i++) { const [a, b] = lensWarp(s, x, y); x += (tx - a) * 0.8; y += (ty - b) * 0.8; }
   return [x * hd / asp + 0.5, y * hd + 0.5];
+}
+
+/** One named light as the shaders take it: its place on the bent picture, its radius and strength, its shape and its colour. */
+export type LensKey = { x: number; y: number; r: number; k: number; size: number; kind: 0 | 2; len: number; turn: number; col: readonly [number, number, number] };
+export function lensKeys(s: LensShot, lights: readonly LensLight[], asp: number): LensKey[] {
+  if (!s.named) return [];
+  return lights.filter(l => l.k > 0).slice(0, LENS_LIGHTS).map(l => {
+    const [x, y] = lensPlace(s, l.at, asp);
+    return { x, y, r: Math.max(0.009, l.r ?? 0), k: l.k, size: l.size ?? 1, kind: l.len ? 2 : 0, len: l.len ?? 0, turn: l.turn ?? 0, col: l.col ?? [1, 1, 1] };
+  });
 }

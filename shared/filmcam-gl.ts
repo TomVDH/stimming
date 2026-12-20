@@ -8,11 +8,12 @@
 //   veil    ghosts, diffusion and haze; then each line of a starburst or a streak
 //   glow    the wide blurs for the dirt and the halation
 //   final   lens, exposure, halation, then the film's curve and grain or the sensor's noise
-import { FILM_COLUMN, FILM_LENS, FINISH, filmGate, type FilmLens, type FilmLook, type FilmMedium, type FinishMul } from './film.js';
-import { GLOW_LEVELS, GRIME_H, GRIME_W, LENS_BLUR, LENS_GHOSTS, LENS_HOT, LENS_TAPS, lensGlow, lensGrime, lensLines, lensPlace, lensShot } from './lens.js';
+import { FILM_COLUMN, FINISH, filmGate, type FilmLook, type FilmMedium, type FinishMul } from './film.js';
+import { FLARE, FLARE_LENS } from './flare.js';
+import { LENS_LIGHTS, LENS_OFF, type LensLight, type LensLook } from './lens-fx.js';
+import { GLOW_LEVELS, GRIME_H, GRIME_W, KEY_GHOST, KEY_HOT, LENS_BLUR, LENS_GHOSTS, LENS_HOT, LENS_TAPS, LINE_TAPS, lensGlow, lensGrime, lensKeys, lensLines, lensPlace, lensShot } from './lens.js';
 import { CURVE_N, CURVE_TOP, DUST_N, TILE_N, TILE_SPAN, bodyShot, filmDust, noiseTile, toneCurve } from './stock.js';
 import { TRI_VS, free, linked, program, renderable, target, tri } from './gl.js';
-import type { FilmLight } from './film-gl.js';
 
 const f1 = (x: number) => x.toFixed(7);
 
@@ -81,25 +82,54 @@ ${SOFT}void main() {
   o = c;
 }`;
 
-const VEIL_FS = `${HEAD}
+// The lights the toy names: place, radius, strength. uKeys under 0 lets every highlight flare.
+const KEYS = `
+uniform vec4 uKey[${LENS_LIGHTS}];
+uniform int uKeys;
+`;
+
+const VEIL_FS = `${HEAD}${KEYS}
 uniform sampler2D uHot;
-uniform vec2 uQ, uTaps[${LENS_TAPS}];
+uniform vec2 uQ, uIris, uTaps[${LENS_TAPS}];
+uniform vec3 uKeyCol[${LENS_LIGHTS}];
+uniform float uGhostCa;
 uniform vec4 uGhost[${LENS_GHOSTS}];
 uniform vec2 uGhostB[${LENS_GHOSTS}];
 uniform float uGlow[${GLOW_LEVELS + 1}], uH;
-${SOFT}void main() {
+${SOFT}// A named light's ghost is the aperture itself, sharp to the size of the light.
+float iris(vec2 q, float b, float soft) {
+  vec2 t = q / b;
+  float flat2 = cos(uIris.x * 0.5) / cos(mod(atan(t.y, t.x), uIris.x) - uIris.x * 0.5), r = length(t) / mix(flat2, 1.0, uIris.y);
+  return (1.0 - smoothstep(1.0 - soft, 1.0 + soft, r)) * (0.6 + 0.4 * smoothstep(0.55, 1.0, r));
+}
+void main() {
   vec2 q = (vUv - 0.5) * uQ;
   vec3 c = vec3(0.0);
   for (int i = 0; i < ${LENS_GHOSTS}; i++) {
     if (uGhost[i].g <= 0.0) continue;
     float m = uGhostB[i].x, b = uGhostB[i].y;
+    // Glass spreads red and blue along the line through the centre.
+    vec3 part = m - (m - 1.0) * vec3(0.09, 0.0, -0.09) * uGhostCa;
+    if (uKeys >= 0) {
+      for (int j = 0; j < uKeys; j++) {
+        vec2 at = (uKey[j].xy - 0.5) * uQ;
+        float soft = clamp(0.02 * abs(m) / b, 0.02, 0.5);
+        c += vec3(iris(q - at * part.r, b, soft), iris(q - at * part.g, b, soft), iris(q - at * part.b, b, soft)) * uKeyCol[j] * uGhost[i].rgb * (uKey[j].w * ${f1(KEY_GHOST)});
+      }
+      continue;
+    }
     // The taps stand this many texels apart, so the mip has no gaps.
     float lod = clamp(log2(b / max(abs(m), 0.04) * uH * 0.36), 0.0, 7.5);
     vec3 g = vec3(0.0);
     for (int k = 0; k < ${LENS_TAPS}; k++) {
       vec2 p = (q - uTaps[k] * b) / m / uQ + 0.5;
       vec2 in2 = smoothstep(vec2(0.0), vec2(0.03), p) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - p);
-      g += textureLod(uHot, p, lod).rgb * in2.x * in2.y;
+      vec3 t = textureLod(uHot, p, lod).rgb;
+      if (uGhostCa > 0.0) {
+        t.r = textureLod(uHot, (q - uTaps[k] * b) / part.r / uQ + 0.5, lod).r;
+        t.b = textureLod(uHot, (q - uTaps[k] * b) / part.b / uQ + 0.5, lod).b;
+      }
+      g += t * in2.x * in2.y;
     }
     c += g / ${LENS_TAPS}.0 * uGhost[i].rgb;
   }
@@ -107,24 +137,40 @@ ${SOFT}void main() {
   o = vec4(c, 1.0);
 }`;
 
-// One pass of a line of light: seven taps both ways. Three passes, each wider, give a long taper.
-const LINE_FS = `${HEAD}
+// One pass of a line of light. Three passes or more, each wider, give a long taper.
+const LINE_FS = `${HEAD}${KEYS}
 uniform sampler2D uIn;
 uniform vec2 uStep;
-uniform float uCut, uFan;
+uniform float uCut, uFan, uFall, uNorm, uArea, uAsp;
+uniform vec4 uKeyAt[${LENS_LIGHTS}];
+uniform vec3 uKeyCol[${LENS_LIGHTS}];
+// The named lights alone, each a dot or a strip: what stands behind one gives no streak.
+vec3 named(vec2 p) {
+  vec3 c = vec3(0.0);
+  for (int i = 0; i < uKeys; i++) {
+    vec2 d = (p - uKey[i].xy) * vec2(uAsp, 1.0), u = vec2(cos(uKeyAt[i].z), sin(uKeyAt[i].z));
+    d -= u * clamp(dot(d, u), -uKeyAt[i].y, uKeyAt[i].y);
+    c += uKeyCol[i] * uKey[i].w / uKey[i].z * (1.0 - smoothstep(uKey[i].z * 0.5, uKey[i].z, length(d)));
+  }
+  return c * ${f1(KEY_HOT)};
+}
 vec3 tap(vec2 p) {
   vec2 in2 = step(vec2(0.0), p) * step(p, vec2(1.0));
-  return max(texture(uIn, p).rgb - uCut, 0.0) * in2.x * in2.y;
+  if (uKeys >= 0) return named(p) * in2.x * in2.y;
+  vec3 c = textureLod(uIn, p, 0.0).rgb - uCut;
+  // The mean round a wide light is as bright as the light.
+  if (uArea > 0.0) c -= textureLod(uIn, p, 4.5).rgb * uArea;
+  return max(c, 0.0) * in2.x * in2.y;
 }
 void main() {
   vec3 c = vec3(0.0);
-  for (int i = -3; i <= 3; i++) {
+  for (int i = -${LINE_TAPS}; i <= ${LINE_TAPS}; i++) {
     vec2 s = uStep * float(i);
     // Each tap is one order of diffraction, and an order stands further out in red than in blue.
     vec3 t = uFan > 0.0 ? vec3(tap(vUv + s * (1.0 + 0.3 * uFan)).r, tap(vUv + s).g, tap(vUv + s * (1.0 - 0.25 * uFan)).b) : tap(vUv + s);
-    c += t * exp(-0.22 * float(i * i));
+    c += t * exp(-uFall * float(i * i));
   }
-  o = vec4(c / 3.69, 1.0);
+  o = vec4(c * uNorm, 1.0);
 }`;
 
 const COPY_FS = `${HEAD}
@@ -132,7 +178,10 @@ uniform sampler2D uIn;
 uniform vec3 uTint;
 void main() { o = vec4(texture(uIn, vUv).rgb * uTint, 1.0); }`;
 
-const FINAL_FS = `${HEAD}${WARP}
+const FINAL_FS = `${HEAD}${WARP}${KEYS}${FLARE}${FLARE_LENS}
+uniform int uFlare;
+uniform vec4 uKeyAt[${LENS_LIGHTS}], uOptics, uLook, uStyle, uGrit;
+uniform vec3 uKeyCol[${LENS_LIGHTS}], uFlareK, uFlareMore;
 uniform sampler2D uSrc, uHot, uVeil, uCurve, uTile, uDirt, uGrime, uGlare;
 uniform vec4 uRims, uTileAt[2], uDust[${DUST_N}];
 uniform vec3 uTemp, uTint, uShot, uRead, uSunCol;
@@ -224,7 +273,8 @@ void main() {
     // rgb lights the dirt; a is the light that the film base sends back.
     vec4 wide = texture(uGlare, uv);
     if (uSmudge > 0.0) {
-      float marks = texture(uGrime, vec2((vUv.x - 0.5) * min(uAsp, 2.0) * 0.5 + 0.5, vUv.y)).r;
+      vec2 at = (vUv - 0.5) * vec2(min(uAsp, 2.0) * 0.5, 1.0) / uGrit.x + 0.5;
+      float marks = pow(textureLod(uGrime, at, uGrit.z * 4.0).r / 0.3, uGrit.w) * 0.3;
       c += wide.rgb / (1.0 + 0.6 * max(wide.r, max(wide.g, wide.b))) * marks * uSmudge * 0.9 * uGain;
     }
     if (uHal > 0.0 && uFilm) {
@@ -238,6 +288,17 @@ void main() {
       for (int i = 0; i < ${FILM_COLUMN}; i++) col += dot(textureLod(uHot, vec2(uv.x, (float(i) + 0.5) / ${FILM_COLUMN}.0), 0.0).rgb, LUMA);
       c += vec3(0.95, 0.92, 1.0) * (1.0 - exp(-col / ${FILM_COLUMN}.0 * 0.6 * uGain)) * 0.3 * uSmear;
     }
+  }
+  if (uFlare >= 0) {
+    // The formula flare, at each light the toy names.
+    vec3 add = vec3(0.0);
+    for (int i = 0; i < uKeys; i++) {
+      vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i], uKeyAt[i].w, uFlareK, vec4(uKeyAt[i].xyz, uFlareMore.z), uOptics, 0.0, uLook, uStyle, vec4(uFlareMore.x, 0.0, 48.0, 0.0));
+      add += (one + uKeyCol[i] * flcRing(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w)) * uFlareMore.y) * uKey[i].w;
+    }
+    // Spherical screens on in display light. Buoy Business adds in linear light.
+    if (uFlare == 0) c = max(c, lin(flScreen(unlin(c), add * pow(uGain, ${f1(1 / 2.2)}))));
+    else c += add * uGain;
   }
   vec2 px = gl_FragCoord.xy / max(1.0, uDpr);
   c = max(uMix * c, 0.0);
@@ -304,7 +365,7 @@ void main() {
 /** One frame for the stage. src holds mips and display colour. */
 export type CamFrame = {
   src: WebGLTexture; w: number; h: number; ratio: number;
-  look: FilmLook; finish: FinishMul; light: FilmLight | null;
+  look: FilmLook; finish: FinishMul; lights: readonly LensLight[];
   /** The halation's colour, and the luminance it starts at with no medium. */
   tint: ArrayLike<number>; knee: number;
   dirt: WebGLTexture; vao: WebGLVertexArrayObject | null; now: number; still: boolean;
@@ -323,7 +384,7 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
   let buf: { hot: Target; veil: Target; wide: Target; a: Target; b: Target } | null = null;
   // One framebuffer for each smaller level of the bright light.
   let steps: { fb: WebGLFramebuffer; w: number; h: number }[] = [];
-  let live = false, dead = false, curveKey = '', lensKey = '', shot = lensShot(FILM_LENS, 1);
+  let live = false, dead = false, curveKey = '', lensKey = '', shot = lensShot(LENS_OFF, 1);
   let tile: WebGLTexture | null = null, curve: WebGLTexture | null = null, grime: WebGLTexture | null = null;
   const hold = (tex: WebGLTexture | null, wrap: number) => {
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -352,7 +413,7 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
     upload(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, TILE_N, TILE_N, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseTile()));
     hold(curve, gl.CLAMP_TO_EDGE);
     grime = gl.createTexture();
-    hold(grime, gl.CLAMP_TO_EDGE);
+    hold(grime, gl.MIRRORED_REPEAT);
     upload(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(4)));
   };
   // The dirt map bakes when the first knob wants it.
@@ -363,6 +424,8 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, grime);
     upload(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, GRIME_W, GRIME_H, 0, gl.RED, gl.UNSIGNED_BYTE, lensGrime()));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
   };
   const drop = () => { if (buf) for (const t of Object.values(buf)) free(gl, t); for (const t of steps) gl.deleteFramebuffer(t.fb); buf = null; steps = []; };
   const gone = () => { for (const q of Object.values(P)) { gl.deleteProgram(q.p); gl.deleteShader(q.v); gl.deleteShader(q.f); } };
@@ -375,7 +438,7 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
     ready,
     get live() { return live && !dead; },
     /** Draws the finished frame to the screen. */
-    draw(f: CamFrame, med: FilmMedium, lens: FilmLens) {
+    draw(f: CamFrame, med: FilmMedium, lens: LensLook) {
       open();
       const { w, h, ratio, finish } = f, asp = w / h, css = w / Math.max(ratio, 0.1);
       const lk = JSON.stringify(lens) + asp;
@@ -389,6 +452,15 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
       if (shot.smudge > 0) soil();
       const s = shot, b = bodyShot(med, finish, css, f.tint), gate = filmGate(f.now, med, f.look, f.still);
       const light = s.light || b.film && b.hal > 0 || b.smear > 0, diag = Math.hypot(asp, 1), qx = 2 * asp / diag, qy = 2 / diag;
+      const keys = lensKeys(s, f.lights, asp), near = f.lights[0];
+      // Every array holds its full count: GL keeps the old values of a short one.
+      const each = (fn: (l: (typeof keys)[number]) => readonly number[], n: number) => { const out = new Float32Array(LENS_LIGHTS * n); keys.forEach((l, i) => out.set(fn(l), i * n)); return out; };
+      const name = (n: typeof P.hot.u) => {
+        gl.uniform1i(n.uKeys, s.named ? keys.length : -1);
+        gl.uniform4fv(n.uKey, each(l => [l.x, l.y, l.r, l.k], 4));
+        gl.uniform4fv(n.uKeyAt, each(l => [l.kind, l.len, l.turn, l.size * (s.flare?.size ?? 1)], 4));
+        gl.uniform3fv(n.uKeyCol, each(l => l.col, 3));
+      };
       const k = Math.min(0.5, GLARE_H / h), gw = Math.max(1, Math.round(w * k)), gh = Math.max(1, Math.round(h * k));
       const bend = (n: typeof P.hot.u) => {
         gl.uniform1i(n.uLens, s.on ? 1 : 0);
@@ -439,6 +511,9 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
         gl.uniform4fv(v.uGhost, s.ghosts.flatMap(g => [...g.rgb, 1]));
         gl.uniform2fv(v.uGhostB, s.ghosts.flatMap(g => [g.m, g.b]));
         gl.uniform1fv(v.uGlow, g.veil);
+        name(v);
+        gl.uniform2f(v.uIris, s.iris[0], s.iris[1]);
+        gl.uniform1f(v.uGhostCa, s.ghostCa);
         gl.uniform1f(v.uH, gh * diag / 2);
         tri(gl, buf.veil);
         if (s.smudge > 0 || b.film && b.hal > 0) {
@@ -461,6 +536,12 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
             gl.uniform2f(P.line.u.uStep, Math.cos(l.a) * px / gw, Math.sin(l.a) * px / gh);
             gl.uniform1f(P.line.u.uCut, i ? 0 : 2.4);
             gl.uniform1f(P.line.u.uFan, i === l.passes.length - 1 ? l.ca : 0);
+            gl.uniform1f(P.line.u.uFall, l.fall);
+            gl.uniform1f(P.line.u.uNorm, l.norm);
+            gl.uniform1f(P.line.u.uArea, i ? 0 : l.area);
+            // Only the first pass reads the lights; the rest read the pass before.
+            if (i) gl.uniform1i(P.line.u.uKeys, -1);
+            else { name(P.line.u); gl.uniform1f(P.line.u.uAsp, asp); }
             tri(gl, a);
             gl.useProgram(P.copy.p);
             put(0, a.tex);
@@ -500,14 +581,24 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
       gl.uniform2fv(u.uDustAs, dust.as);
       // GL reads a matrix column by column.
       gl.uniformMatrix3fv(u.uMix, true, b.mix);
-      v3('uTemp', b.temp); v3('uTint', b.tint); v3('uShot', b.shot); v3('uRead', b.read); v3('uSunCol', f.light?.col ?? [1, 1, 1]);
-      const sun = f.light ? lensPlace(s, f.light.at, asp) : [-9, -9];
+      v3('uTemp', b.temp); v3('uTint', b.tint); v3('uShot', b.shot); v3('uRead', b.read); v3('uSunCol', near?.col ?? [1, 1, 1]);
+      const fl = s.flare, sun = near ? lensPlace(s, near.at, asp) : [-9, -9];
+      gl.uniform1i(u.uFlare, fl ? fl.model : -1);
+      if (fl) {
+        name(u);
+        v3('uFlareK', fl.k);
+        gl.uniform3f(u.uFlareMore, fl.ghostSize, fl.ring, fl.tint);
+        gl.uniform4f(u.uOptics, ...fl.optics, 0);
+        gl.uniform4f(u.uLook, ...fl.look);
+        gl.uniform4f(u.uStyle, fl.model, fl.style[0], 0.5, fl.style[1]);
+      }
+      gl.uniform4f(u.uGrit, ...s.dirt);
       gl.uniform2f(u.uSunAt, sun[0], sun[1]);
       for (const [name, x] of Object.entries({
         uOval: s.oval, uGain: gate.gain, uSplit: finish.split, uHal: b.hal, uKnee: f.knee, uHalo: med.halo, uSmudge: s.smudge, uMist: s.mist,
         uSoftPx: b.blur, uSmear: b.smear, uGrain: b.grain, uSize: b.size, uMono: b.mono ? 1 : 0, uChroma: b.chroma, uBand: b.band, uHotPx: b.hot, uProcess: b.process, uCodec: b.codec,
-        uStar: b.film || b.digital ? 0 : finish.grain * FINISH.grain, uDirtK: finish.dirt, uSunK: f.light && f.light.k > 0 ? f.light.k : 0, uSunR: f.light?.r ?? 0,
-        uFall: f.light?.fall || FINISH.dirtFall, uHalOut: f.light?.r ? f.light.halOut ?? 1 : 1, uRoll: finish.roll, uDpr: ratio, uAsp: asp, uHalfPx: diag / 2 * h,
+        uStar: b.film || b.digital ? 0 : finish.grain * FINISH.grain, uDirtK: finish.dirt, uSunK: near && near.k > 0 ? near.k : 0, uSunR: near?.r ?? 0,
+        uFall: near?.fall || FINISH.dirtFall, uHalOut: near?.r ? near.halOut ?? 1 : 1, uRoll: finish.roll, uDpr: ratio, uAsp: asp, uHalfPx: diag / 2 * h,
       })) set(name, x);
       tri(gl, null);
       for (const unit of [7, 6, 5, 4, 3, 2, 1, 0]) put(unit, null);

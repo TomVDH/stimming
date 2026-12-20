@@ -315,9 +315,8 @@ import { cardFrame } from './frame.js';
 import { cardPanel } from './panel.js';
 import { ROWS, closeRows } from './rows.js';
 import { sharedCard } from './sharedcard.js';
-import { callOf, sidesOf, sideValues, sitePatch, startValues, toyPatch } from './values.js';
+import { callOf, sidesOf, sideValues, presetOf, sitePatch, startValues, toyPatch } from './values.js';
 import { DEV_WIRES } from '../shared/devrows.js';
-import { FX_PRESETS } from '../shared/fx-presets.js';
 import { KNOBS, FXS, TINT, uName, LIGHTS, BACKS, WALKER_A, PRESETS, H_INT, kitA, kitB, KIT, SKY_PRE, OUT_PRE } from './compare.js';
 import './tips.js';
 
@@ -1152,7 +1151,9 @@ Object.assign(window.fxlab, { state: S, env, checkGlass, bench, shot });
 const B = await makeBench(gl);
 // ?m= opens a module on the bench; the last mode and module stay across loads.
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
-let benchId = qm ?? kept.m ?? 'daytime';
+// A card that joined another: its old address and its copy checks open the other.
+const JOINED = { flare: 'lens' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
+let benchId = cardAt(qm) ?? cardAt(kept.m) ?? 'daytime';
 // The picker's families, in step order; the modules with no picture come last.
 const GROUPS = [...FAMILIES.map(([f, name]) => [name, Object.keys(BENCH).filter(id => BENCH[id].family === f)]), ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
@@ -1273,10 +1274,10 @@ const benchCtx = id => {
       setMode('bench', 'tune');
     },
     // The toy's own numbers in FX_PRESETS; an empty one runs the module's defaults.
-    preset: toy => [card.dev ?? []].flat().filter(m => FX_PRESETS[toy]?.[m]).map(m => {
-      const p = Object.entries(FX_PRESETS[toy][m]);
-      return `<div class="v">Preset · ${p.length ? p.map(([k, x]) => `${esc(k)} ${num(x)}`).join(' · ') : 'module defaults'}</div>`;
-    }).join(''),
+    preset: toy => {
+      const own = presetOf(card, toy), p = Object.entries(own ?? {});
+      return own ? `<div class="v">Preset · ${p.length ? p.map(([k, x]) => `${esc(k)} ${num(x)}`).join(' · ') : 'module defaults'}</div>` : '';
+    },
   };
 };
 // Toys that call the output parts in their own order share one count.
@@ -1330,7 +1331,7 @@ function benchList() {
   if (tab === 'copies') {
     const hand = plain ? DATA.plainHand ?? [] : TOYS[BENCH[benchId].file]?.hand ?? [];
     // A check runs a toy's copy beside the shared module.
-    const checks = PRESETS.filter(p => (p.fx || 'flare') === benchId);
+    const checks = PRESETS.filter(p => cardAt(p.fx || 'flare') === benchId);
     box.innerHTML = (checks.length ? '<h3>Side-by-side checks</h3>' + checks.map(p => `<div class="u"><span>${esc(p.name)}</span><small>${esc(p.a)}</small><button class="w" type="button" data-cmp="${p.id}">Compare</button></div>`).join('') + '<h3>Own copies in toys</h3>' : '')
       + (hand.length ? copyHtml(hand) : '<p class="note">No toy has its own copy.</p>');
     box.addEventListener('click', e => { const b = e.target.closest('[data-cmp]'); if (b) compare(b.dataset.cmp); });

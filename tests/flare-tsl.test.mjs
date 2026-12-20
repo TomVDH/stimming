@@ -1,8 +1,9 @@
 // flare-tsl.ts keeps flare.js's numbers: K, shared/flare.js FLARE.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FLARE } from '../shared/flare.js';
+import { FLARE, FLARE_LENS } from '../shared/flare.js';
 import { makeFlare } from '../shared/flare-tsl.js';
+import { readFileSync } from 'node:fs';
 
 // A stand-in for TSL: every call gives a node that takes any method.
 const node = () => new Proxy(function () {}, { get: () => node(), apply: () => node() });
@@ -18,6 +19,12 @@ test('the Buoy Business constants match flare.js', () => {
 
 test('every FLARE part has a TSL function', () => {
   const F = makeFlare(T);
-  for (const k of ['offset', 'veil', 'streak', 'ghost', 'ghosts', 'warm', 'screen', 'flare', 'orb', 'line', 'buoy']) assert.equal(typeof F[k], 'function', k);
+  for (const k of ['offset', 'veil', 'streak', 'ghost', 'ghosts', 'warm', 'screen', 'flare', 'orb', 'line', 'buoy', 'lens', 'ring']) assert.equal(typeof F[k], 'function', k);
   assert.ok(F.buoy(node(), node(), 1, node(), 1, node()));
+  assert.ok(F.lens(...Array.from({ length: 12 }, node)));
+});
+
+test('flLens() in TSL keeps the numbers of its GLSL', () => {
+  const src = readFileSync(new URL('../shared/flare-tsl.ts', import.meta.url), 'utf8');
+  for (const n of ['0.55', '0.45', '1.15', '0.8', '0.12', '0.16']) assert.ok(src.includes(n) && FLARE_LENS.includes(n), n);
 });

@@ -3,11 +3,11 @@
 // film-tsl.ts draws it on WebGPURenderer. film-gl.ts draws it on raw WebGL2.
 // Star Chart's Cinema is the source: 30 fps, blend 0.15, shutter 0.55.
 //
-// The knobs stand in four groups:
+// The knobs stand in three groups:
 //   look     the frame rate, the frame blend and the shutter (FilmLook)
-//   finish   Star Chart's grain, colour split, halation, lens dirt and warm white (FinishMul)
-//   lens     real glass: lens.ts holds the maths (FilmLens)
+//   finish   Star Chart's grain, halation and warm white (FinishMul); its colour split and dirt are Lens's
 //   medium   the body, film or digital, and all that is inside it (FilmMedium): stock.ts
+// What stands before the film has its own front: lens-fx.ts.
 // Lens and medium are off by default. They draw in one more stage, filmcam-gl.ts or
 // filmcam-tsl.ts, which loads only when filmRig() says a knob needs it.
 //
@@ -16,6 +16,7 @@
 //   const clock = filmClock(look.fps);
 //   if (clock.due(now)) draw();   // filmDue still works, but it drifts
 import type { FxSpec } from './fx-spec.js';
+import { lensOn, type LensLook } from './lens-fx.js';
 
 /** One Film look. */
 export type FilmLook = {
@@ -65,49 +66,6 @@ export function finishMul(o: Partial<FinishMul> = {}): FinishMul {
   const v = (x: number | undefined) => Math.min(FINISH_RANGE[1], Math.max(FINISH_RANGE[0], Number.isFinite(x) ? (x as number) : 1));
   return { grain: v(o.grain), split: v(o.split), hal: v(o.hal), dirt: v(o.dirt), roll: v(o.roll) };
 }
-
-/** The lens, its aperture and the dirt on it. At FILM_LENS it changes nothing. */
-export type FilmLens = {
-  /** A place in LENS_NAMES; 0 is none. */
-  lens: number;
-  /** How strongly the lens shows its own faults: 1 is as traced. */
-  lensK: number;
-  /** Stops the aperture is closed. */
-  stop: number;
-  /** 0 bare glass, 1 a single coat, 2 many coats. */
-  coat: number;
-  /** Blades of the aperture; under 3 is the lens's own. */
-  blades: number;
-  /** Straight lines bow out above 0 and in below it. */
-  bend: number;
-  /** Each adds to the lens's own, 0 to 1. */
-  vig: number; swirl: number; ghost: number; star: number; streak: number; mist: number;
-  /** What draws the spikes: a place in SPIKE_NAMES. Then their length, turn in degrees and dispersion. */
-  spikes: number; spikeLen: number; spikeTurn: number; spikeCa: number;
-  /** Degrees between the two cloths of a woven mesh. */
-  spikeTwist: number;
-  /** Dirt that every light in the frame lights. */
-  smudge: number;
-};
-export const FILM_LENS: Readonly<FilmLens> = { lens: 0, lensK: 1, stop: 0, coat: 1, blades: 0, bend: 0, vig: 0, swirl: 0, ghost: 0, star: 0, streak: 0, mist: 0, spikes: 0, spikeLen: 1, spikeTurn: 0, spikeCa: 0.35, spikeTwist: 1.2, smudge: 0 };
-/** The lenses, as lens.ts lists them from 1. */
-export const LENS_NAMES = ['None', 'Biotar', 'Petzval', 'Triplet', 'Planar', 'Anamorphic', 'Fisheye'] as const;
-/** What gives a highlight its spikes; the first one takes the aperture's blades. */
-export const SPIKE_NAMES = ['Aperture', 'Cross-screen 4', 'Cross-screen 6', 'Cross-screen 8', 'Mirror spider', 'Hexagonal mirror', 'Woven mesh'] as const;
-export const FILM_LENS_RANGE: Readonly<Record<keyof FilmLens, readonly [number, number]>> = {
-  lens: [0, LENS_NAMES.length - 1], lensK: [0, 3], stop: [0, 7], coat: [0, 2], blades: [0, 12], bend: [-1, 1],
-  vig: [0, 1], swirl: [0, 1], ghost: [0, 1], star: [0, 1], streak: [0, 1], mist: [0, 1], smudge: [0, 1],
-  spikes: [0, SPIKE_NAMES.length - 1], spikeLen: [0.2, 3], spikeTurn: [-90, 90], spikeCa: [0, 1], spikeTwist: [0, 8],
-};
-/** Fills the missing values from FILM_LENS and clamps each to its range. */
-export function filmLens(o: Partial<FilmLens> = {}): FilmLens {
-  const out = { ...FILM_LENS };
-  for (const k of Object.keys(out) as (keyof FilmLens)[]) if (Number.isFinite(o[k])) out[k] = clamp(o[k] as number, FILM_LENS_RANGE[k]);
-  for (const k of ['lens', 'coat', 'blades', 'spikes'] as const) out[k] = Math.round(out[k]);
-  return out;
-}
-/** True when a lens knob changes the picture: only then do the lens files load. */
-export const filmLensOn = (v: FilmLens) => v.lens > 0 && v.lensK > 0 || v.bend !== 0 || v.vig > 0 || v.swirl > 0 || v.ghost > 0 || v.star > 0 || v.streak > 0 || v.mist > 0 || v.smudge > 0;
 
 /** The body behind the lens, and what is in it. At FILM_MEDIUM it changes nothing. */
 export type FilmMedium = {
@@ -171,7 +129,7 @@ export function filmMedium(o: Partial<FilmMedium> = {}): FilmMedium {
 }
 
 /** True when the lens or the body changes the picture: only then does their stage load. */
-export const filmRig = (m: FilmMedium, l: FilmLens) => m.body > 0 || m.halo > 0 || m.soft > 0 || m.ev !== 0 || m.temp !== 0 || m.expose > 0 || filmLensOn(l);
+export const filmRig = (m: FilmMedium, l: LensLook) => m.body > 0 || m.halo > 0 || m.soft > 0 || m.ev !== 0 || m.temp !== 0 || m.expose > 0 || lensOn(l);
 
 // The knobs that only one body uses.
 const IN_FILM = new Set(['stock', 'gauge', 'push', 'print', 'grainSize', 'weave', 'flicker', 'dust', 'fade']);
@@ -181,12 +139,6 @@ export function filmIdle(k: string, v: Record<string, number>): boolean {
   if (IN_FILM.has(k)) return v.body !== 1 || (k === 'print' && STOCK_SLIDE.has(v.stock));
   if (IN_DIGITAL.has(k)) return v.body !== 2 || (k === 'rollShutter' && !SENSOR_ROWS.has(v.sensor)) || (k === 'smear' && v.sensor !== 4);
   if (k === 'grain' || k === 'hal' || k === 'halo') return v.body === 2;
-  if (k === 'lensK') return !(v.lens > 0);
-  // With no lens, aperture, coating and blades shape only the light in the glass.
-  if (k === 'coat') return !(v.lens > 0 || v.ghost > 0);
-  if (k === 'stop' || k === 'blades') return !(v.lens > 0 || v.ghost > 0 || v.star > 0 && !v.spikes);
-  // A closed aperture draws spikes of its own.
-  if (k.startsWith('spike')) return !(v.star > 0 || v.lens > 0 && v.stop > 0) || k === 'spikeTwist' && v.spikes !== 6;
   return false;
 }
 /** Slides have no negative to print. */
@@ -251,37 +203,17 @@ export const FILM_RANGE: Readonly<Record<keyof FilmLook, readonly [number, numbe
 
 function clamp(x: number, [lo, hi]: readonly [number, number]) { return Math.min(hi, Math.max(lo, x)); }
 
-const D = { ...FILM_LENS, ...FILM, ...finishMul(), ...FILM_MEDIUM };
+const { grain, hal, roll } = finishMul();
+const D = { ...FILM, grain, hal, roll, ...FILM_MEDIUM };
 const see = (k: keyof FilmLook) => [FILM_RANGE[k][0], FILM_RANGE[k][1]] as const;
 const med = (k: keyof FilmMedium) => [FILM_MEDIUM_RANGE[k][0], FILM_MEDIUM_RANGE[k][1]] as const;
-const len = (k: keyof FilmLens) => [FILM_LENS_RANGE[k][0], FILM_LENS_RANGE[k][1]] as const;
-/** Film's front: both backends take these keys. The rows follow the light: lens, shutter, film, then tone. */
+/** Film's front: both backends take these keys. The rows follow the light: shutter, film, then tone. */
 export const FILM_FX = {
   id: 'film',
   group: 'Film',
   defaults: D,
-  neutral: { shutter: 0, blend: 0, split: 0, grain: 0, hal: 0, dirt: 0, roll: 0 },
+  neutral: { shutter: 0, blend: 0, grain: 0, hal: 0, roll: 0 },
   rows: [
-    ['lens', 'Lens', ...len('lens'), 1, D.lens, 'A lens ray-traced from its patent. None is rectilinear and free of aberrations.'],
-    ['lensK', 'Aberrations', ...len('lensK'), 0.05, D.lensK, 'Scales the lens\u2019s traced distortion, vignetting, lateral colour, astigmatism and flare. 1 is as traced.'],
-    ['stop', 'Aperture', ...len('stop'), 0.5, D.stop, 'Stops closed from wide open. Reduces vignetting, astigmatism and ghost size; increases diffraction spikes.'],
-    ['bend', 'Distortion', ...len('bend'), 0.01, D.bend, 'Positive is barrel, negative is pincushion.'],
-    ['vig', 'Vignetting', ...len('vig'), 0.01, D.vig, 'Corner falloff, added to the lens\u2019s own.'],
-    ['swirl', 'Astigmatism', ...len('swirl'), 0.01, D.swirl, 'Tangential blur toward the corners: swirl. Added to the lens\u2019s own.'],
-    ['split', 'Lateral colour', ...FINISH_RANGE, 0.01, D.split, 'Lateral chromatic aberration: red and blue separate toward the frame edge. 1 is Star Chart\u2019s.'],
-    ['ghost', 'Ghosting', ...len('ghost'), 0.01, D.ghost, 'Internal reflections between lens surfaces, placed by the traced lens.'],
-    ['coat', 'Coating', ...len('coat'), 1, D.coat, 'Anti-reflection coating of the elements. Sets ghost intensity and veiling glare.'],
-    ['blades', 'Aperture blades', ...len('blades'), 1, D.blades, 'Blade count: ghost shape and number of diffraction spikes. Under 3 uses the lens\u2019s own.'],
-    ['star', 'Diffraction spikes', ...len('star'), 0.01, D.star, 'Starburst round highlights: light that bends at a straight edge in its path.'],
-    ['spikes', 'Spike source', ...len('spikes'), 1, D.spikes, 'The edges that diffract: aperture blades, a cross-screen filter, a telescope\u2019s mirror, or woven cloth.'],
-    ['spikeLen', 'Spike reach', ...len('spikeLen'), 0.05, D.spikeLen, 'Spike length. 1 is the source\u2019s own.'],
-    ['spikeTurn', 'Spike rotation', ...len('spikeTurn'), 1, D.spikeTurn, 'Rotation of the spikes, in degrees.'],
-    ['spikeCa', 'Spike dispersion', ...len('spikeCa'), 0.01, D.spikeCa, 'Spectral separation along the spike: red diffracts further than blue.'],
-    ['spikeTwist', 'Weave twist', ...len('spikeTwist'), 0.1, D.spikeTwist, 'Angle between the two cloth layers, in degrees. Each layer draws its own cross.'],
-    ['streak', 'Anamorphic streak', ...len('streak'), 0.01, D.streak, 'Horizontal blue flare through highlights.'],
-    ['mist', 'Diffusion filter', ...len('mist'), 0.01, D.mist, 'Highlight bloom and lifted blacks.'],
-    ['smudge', 'Lens dirt', ...len('smudge'), 0.01, D.smudge, 'Smudges and dust on the front element, lit by every highlight in the frame.'],
-    ['dirt', 'Dirt, key light', ...FINISH_RANGE, 0.01, D.dirt, 'Smudges lit only by the one light the toy sets. 1 is Star Chart\u2019s.'],
     ['fps', 'Frame rate', ...see('fps'), 1, D.fps, 'Frames drawn per second.'],
     ['shutter', 'Shutter angle', ...see('shutter'), 0.005, D.shutter, 'Motion blur: the share of each frame the shutter is open. 0.5 is 180\u00b0.'],
     ['blend', 'Frame blend', ...see('blend'), 0.01, D.blend, 'Share of the previous frame kept in the current one.'],
@@ -315,14 +247,12 @@ export const FILM_FX = {
     ['roll', 'Highlight tint', ...FINISH_RANGE, 0.01, D.roll, 'Mixes highlights toward warm white. 1 is Star Chart\u2019s.'],
   ],
   sections: [
-    ['Lens', ['lens', 'lensK', 'stop', 'bend', 'vig', 'swirl', 'split', 'mist']],
-    ['Lens flare', ['ghost', 'coat', 'blades', 'star', 'spikes', 'spikeLen', 'spikeTurn', 'spikeCa', 'spikeTwist', 'streak', 'smudge', 'dirt']],
     ['Shutter', ['fps', 'shutter', 'blend', 'bulb']],
     ['Medium', ['body', 'stock', 'gauge', 'push', 'print', 'grain', 'grainSize', 'hal', 'halo', 'weave', 'flicker', 'dust', 'fade',
       'sensor', 'iso', 'noise', 'chroma', 'hot', 'process', 'codec', 'rollShutter', 'smear']],
     ['Exposure and tone', ['ev', 'expose', 'temp', 'soft', 'roll']],
   ],
-  names: { lens: LENS_NAMES, coat: ['None', 'Single', 'Multi'], spikes: SPIKE_NAMES, body: BODY_NAMES, stock: STOCK_NAMES, gauge: GAUGE_NAMES, sensor: SENSOR_NAMES, expose: ['Off', 'On'] },
+  names: { body: BODY_NAMES, stock: STOCK_NAMES, gauge: GAUGE_NAMES, sensor: SENSOR_NAMES, expose: ['Off', 'On'] },
   backends: { webgl2: 'film-gl.js', webgpu: 'film-tsl.js' },
 } satisfies FxSpec;
 

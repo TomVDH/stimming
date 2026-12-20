@@ -1,8 +1,9 @@
 // FX lab's control figures: small technical diagrams beside a card's knobs.
 // Each one computes from the module's own functions and tables, so it shows what the shader gets.
 // A figure is { name, tip, h?, hide?(v), draw(v) }; draw gives the SVG's inside and a reading.
-import { FINISH, filmIdle, filmMedium, filmLens } from '../shared/film.js';
-import { LENSES, lensShot, lensWarp } from '../shared/lens.js';
+import { FINISH, filmIdle, filmMedium } from '../shared/film.js';
+import { lensIdle, lensLook } from '../shared/lens-fx.js';
+import { LENSES, coatBack, lensShot, lensWarp } from '../shared/lens.js';
 import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, bodyShot, density, readNoise, toneCurve } from '../shared/stock.js';
 import { LENS_ART } from './lensart.js';
 
@@ -44,7 +45,7 @@ const look = (px, level, c, row) => {
   const at = clamp(level / CURVE_TOP, 0, 1) * (CURVE_N - 1), i = Math.min(CURVE_N - 2, Math.floor(at)), a = px[(row * CURVE_N + i) * 4 + c], b = px[(row * CURVE_N + i + 1) * 4 + c];
   return a + (b - a) * (at - i);
 };
-const shot = v => lensShot(filmLens(v), ASP);
+const shot = v => lensShot(lensLook(v), ASP);
 /** The aperture's outline, as lensTaps() rounds it. */
 const iris = (n, round, r, cx, cy, turn = 0) => many(72, i => {
   const a = i / 72 * 2 * Math.PI, step = 2 * Math.PI / n, t = a % step, flat = Math.cos(step / 2) / Math.cos(t - step / 2), k = r * (flat + (1 - flat) * round);
@@ -90,7 +91,7 @@ const distortion = {
 const FIELD = [0, 0.25, 0.5, 0.75, 1];
 const aperture = {
   name: 'Exit pupil', tip: 'The aperture as the image sees it, from the centre of the frame to the corner, where the lens rims cut it. The thin circle is full aperture.',
-  hide: v => filmIdle('blades', v) && !v.lens,
+  hide: v => lensIdle('blades', v) && !v.lens,
   draw: v => {
     const l = LENSES[v.lens - 1], s = 2 ** (-v.stop / 2), r = l?.rims ?? [0, 2, 0, 2], K = 27, cy = 31;
     return [FIELD.map((f, i) => {
@@ -120,19 +121,34 @@ const lateral = {
 };
 const flare = {
   name: 'Flare geometry', h: 200, tip: 'One light, upper left. Ghosts lie on the line through the centre, at the sizes the traced lens gives; spikes and streak cross the light.',
-  hide: v => !shot(v).light,
+  hide: v => !shot(v).light && !shot(v).flare,
   draw: v => {
     const s = shot(v), hx = ASP / Math.hypot(ASP, 1), K = 172 / hx, at = [-0.5, 0.27], xy = m => [176 + at[0] * m * K, 100 - at[1] * m * K], [x, y] = xy(1);
-    const top = Math.max(1e-6, ...s.ghosts.map(g => Math.max(...g.rgb))), strong = Math.min(1, 0.25 + top);
-    const ghosts = s.ghosts.filter(g => Math.max(...g.rgb) > 0.002).map(g => {
+    // A formula flare has four ghosts of its own; flare.js holds their places.
+    const all = s.flare && s.flare.k[2] > 0 ? [[0.7, 0.05, 0.9], [1.4, 0.09, 0.6], [2.2, 0.15, 0.4], [-0.45, 0.03, 0.5 * s.flare.style[1]]]
+      .map(([f, r, k]) => ({ m: 1 - f * s.flare.look[3] || 0.001, b: 2 * r * s.flare.ghostSize * (s.flare.model ? 1 : s.flare.size) / Math.hypot(ASP, 1), rgb: [1, 0.55, 0.25].map(c => c * k * s.flare.k[2] * 0.3) })) : s.ghosts;
+    const top = Math.max(1e-6, ...all.map(g => Math.max(...g.rgb))), strong = Math.min(1, 0.25 + top);
+    const ghosts = all.filter(g => Math.max(...g.rgb) > 0.002).map(g => {
       const k = Math.max(...g.rgb), c = g.rgb.map(q => Math.round(60 + 195 * q / k)), o = (0.18 + 0.6 * (k / top)) * strong;
       return poly(iris(bladesOf(v), v.stop < 0.5 ? 1 : 0.15, g.b * K, ...xy(g.m)), 'ghost', `fill="rgb(${c})" fill-opacity="${o.toFixed(2)}" stroke="rgb(${c})"`);
     }).join('');
     const spikes = s.star > 0 ? s.spikes.map(({ a, k, reach }) => { const r = reach * K; return path([[x - Math.cos(a) * r, y + Math.sin(a) * r], [x + Math.cos(a) * r, y - Math.sin(a) * r]], 'line slim', `opacity="${clamp((0.3 + s.star) * k, 0, 1).toFixed(2)}"`); }).join('') : '';
-    const streak = s.streak > 0 ? path([[4, y], [348, y]], 'line c2', `opacity="${clamp(0.3 + s.streak, 0, 1).toFixed(2)}"`) : '';
+    const line = s.streak || (s.flare?.k[1] ?? 0);
+    const streak = line > 0 ? path([[4, y], [348, y]], s.streakTint > 0.5 ? 'line c2' : 'line', `opacity="${clamp(0.3 + line, 0, 1).toFixed(2)}"`) : '';
     const box = 'x="4" y="3.3" width="344" height="193.4"';
     return [`<clipPath id="fgF"><rect ${box}/></clipPath><rect class="thin" ${box}/><g clip-path="url(#fgF)"><path class="axis" d="M${xy(3).map(n1).join(' ')}L${xy(-3).map(n1).join(' ')}"/>${ghosts}${streak}${spikes}</g>${dot(x, y, 4)}`,
-      [ghosts && `${s.ghosts.length} ghosts`, spikes && `${s.spikes.length * 2} spikes`].filter(Boolean).join(', ')];
+      [ghosts && `${all.length} ghosts`, spikes && `${s.spikes.length * 2} spikes`].filter(Boolean).join(', ')];
+  },
+};
+const WAVES = [[400, '400'], [500, '500'], [600, '600'], [700, '700 nm']];
+const coating = {
+  name: 'Coating reflectance', tip: 'Light that one coated surface reflects, in per cent, against wavelength in nm. The thin line is bare glass. The reflected light colours the ghosts.',
+  hide: v => lensIdle('coatNm', v) || !v.coatNm,
+  draw: v => {
+    const p = plot(400, 700, 0, 6, WAVES, [[0, '0'], [3, '3'], [6, '6']]), f = x => coatBack(v.coatNm, x) * 100;
+    let low = 400;
+    for (let x = 400; x <= 700; x += 5) if (f(x) < f(low)) low = x;
+    return [p.grid + p.line(() => coatBack(0, 550) * 100, 'thin', 2) + p.line(f, 'line') + dot(p.X(low), p.Y(f(low))), `lowest at ${low} nm`];
   },
 };
 const timing = {
@@ -212,10 +228,14 @@ const tone = {
   },
 };
 
+/** Lens's figures, by section of LENS_FX. @type {Record<string, Fig[]>} */
+export const LENS_FIGS = {
+  'Lens flare': [flare],
+  Ghosts: [coating],
+  Glass: [section, aperture, distortion, falloff, lateral],
+};
 /** Film's figures, by section of FILM_FX. @type {Record<string, Fig[]>} */
 export const FILM_FIGS = {
-  Lens: [section, aperture, distortion, falloff, lateral],
-  'Lens flare': [flare],
   Shutter: [timing],
   Medium: [hd, format, chipSize, readout, noiseFig, rolling],
   'Exposure and tone': [tone],

@@ -8,7 +8,6 @@ import { dayAt, photocell } from '../shared/daytime.js';
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
 import { PRECIPFIELD, PF_KINDS } from '../shared/precipfield.js';
-import { FLARE, FLARE_LENS, FLARE_PSEUDO, lensStarCount } from '../shared/flare.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
@@ -190,41 +189,6 @@ vec3 smokeScene(float asp) {
   }
   return bg * T + L;
 }
-${FLARE}
-${FLARE_LENS}
-uniform vec4 uFl, uFlLook, uFlShape, uFlOpt, uFlStyle, uFlTune;
-uniform vec3 uFlK;
-uniform int uFlMode;
-uniform float uFlWarm, uFlSpike, uFlLight, uFlBeat;
-float flDot(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
-// The Flare backdrop: dusk over dark hills, a few far lamps, the light at the torch.
-vec3 flScene(vec2 p, float asp) {
-  vec3 c = mix(vec3(0.05, 0.03, 0.05), vec3(0.004, 0.006, 0.02), smoothstep(0.25, 1.0, vUv.y));
-  float hill = 0.24 + 0.03 * sin(vUv.x * 7.0) + 0.015 * sin(vUv.x * 23.0 + 1.0);
-  if (vUv.y < hill) c = vec3(0.002, 0.002, 0.003);
-  for (int i = 0; i < 4; i++) c += vec3(1.0, 0.7, 0.4) * 0.8 * flDot(p, vec2(asp * (0.12 + 0.21 * float(i)), hill - 0.02), 0.003);
-  // Standard scene: the street is the backdrop; the flare's own light draws over it (stimming-m2yu).
-  if (uStageOn > 1.5) c = texture(uStageC, vUv).rgb;
-  vec3 col = vec3(1.0, 0.86, 0.66);
-  // Lens Sim: a point shows its dot, a disc or strip draws its own body, a pair shows two lamps.
-  bool lens = uFlMode == 2, pair = lens && uFlLight > 2.5;
-  if (!lens || uFlLight < 0.5) c += col * 12.0 * flDot(p, vec2(uTorch.x * asp, uTorch.y), 0.008);
-  if (pair) {
-    // Port red on the left, starboard green on the right; Flash lights one, then the other.
-    vec2 gap = vec2(uFl.w / asp, 0.0);
-    vec3 r = vec3(1.0, 0.12, 0.08), g = vec3(0.1, 1.0, 0.45);
-    float a = uFlLight > 3.5 ? clamp(2.0 * (1.0 - uFlBeat), 0.0, 1.0) : 1.0, b = uFlLight > 3.5 ? clamp(2.0 * uFlBeat, 0.0, 1.0) : 1.0;
-    vec2 pa = uTorch - gap, pb = uTorch + gap;
-    c += r * 12.0 * a * flDot(p, vec2(pa.x * asp, pa.y), 0.008) + g * 12.0 * b * flDot(p, vec2(pb.x * asp, pb.y), 0.008);
-    vec4 sh = vec4(0.0, 0.0, 0.0, uFlShape.w);
-    c = flcBlend(c, flLens(vUv, pa, asp, r, uFl.x, uFlK, sh, uFlOpt, uFlSpike, uFlLook, uFlStyle, uFlTune) * a, uFlStyle.x);
-    return flcBlend(c, flLens(vUv, pb, asp, g, uFl.x, uFlK, sh, uFlOpt, uFlSpike, uFlLook, uFlStyle, uFlTune) * b, uFlStyle.x);
-  }
-  if (lens) return flcBlend(c, flLens(vUv, uTorch, asp, col, uFl.x, uFlK, vec4(uFlLight, uFlShape.yzw), uFlOpt, uFlSpike, uFlLook, uFlStyle, uFlTune), uFlStyle.x);
-  // flFlare screens its light on; flBuoy adds it before bloom, as each toy does.
-  if (uFlMode == 0) return flScreen(c, flFlare(vUv, uTorch, asp, col, uFl.x, uFl.yzw));
-  return c + flBuoy(vUv, uTorch, asp, col, uFl.x, uFl.yzw, uFlLook, uFlWarm);
-}
 uniform vec2 uLampS;
 // The Precip backdrop: a night street, a lamp head and its cone of haze.
 vec3 pfScene(vec2 p, float asp) {
@@ -306,7 +270,6 @@ void main() {
   float asp = uRes.x / uRes.y;
   vec2 p = vec2(vUv.x * asp, vUv.y);
   if (uMode == 3) { o = vec4(pfScene(p, asp), 1.0); return; }
-  if (uMode == 5) { o = vec4(flScene(p, asp), 1.0); return; }
   if (uMode == 6) { o = vec4(noiseScene(asp), 1.0); return; }
   // The test card, in linear light: lamps from dim to hot, a neon line, colour patches, a grey ramp to 4.
   if (uMode == 4) {
@@ -527,11 +490,10 @@ precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uScene, uBloom;
 uniform vec2 uRes;
-uniform float uStrength, uVig, uVigIn, uGrain, uExpo, uGlow, uGrade, uGuard, uPseudo;
+uniform float uStrength, uVig, uVigIn, uGrain, uExpo, uGlow, uGrade, uGuard;
 uniform vec3 uTint;
 uniform int uCurve;
 ${FLASHGUARD}
-${FLARE_PSEUDO}
 ${GLOW}
 ${GRADE}
 ${OUTPUT}
@@ -539,7 +501,6 @@ void main() {
   vec3 c = texture(uScene, vUv).rgb;
   if (uGuard > 0.5) c = fgSafe(c);
   if (uGlow > 0.5) c += texture(uBloom, vUv).rgb * uStrength;
-  if (uGlow > 0.5 && uPseudo > 0.0) c += flcPseudo(uBloom, vUv, 0.35, 1.0) * uPseudo;
   if (uGrade > 0.5) c = gdGrade(c, vUv, uRes.x / uRes.y, gl_FragCoord.xy, uTint, uVig, uVigIn, uGrain);
   vec2 px = gl_FragCoord.xy;
   vec3 r;
@@ -623,7 +584,7 @@ export async function bench(gl) {
   // (stimming-91ln): its march then shows only where no geometry covers the sky. Returns { tex, depthTex, w, h }.
   // Each card looks at the stage through one of its three views (stimming-nv68).
   // The stage is the dockyard diorama; ?stage=quay brings back the quay (stimming-eop7).
-  const STAGE_VIEW = { grade: 'street', output: 'street', glow: 'street', guard: 'street', glass: 'water', flare: 'water', smoke: 'water', precip: 'water', daytime: 'sky', clouds: 'sky' };
+  const STAGE_VIEW = { grade: 'street', output: 'street', glow: 'street', guard: 'street', glass: 'water', smoke: 'water', precip: 'water', daytime: 'sky', clouds: 'sky' };
   const drawStage = (hour, hideDome, sw, sh, view = 'street') => {
     if (!stageR) {
       stageR = new THREE.WebGLRenderer({ canvas: gl.canvas, context: gl });
@@ -757,9 +718,9 @@ export async function bench(gl) {
         tri(gl, skyT, vao);
       }
       // The Clouds card's Standard scene (stimming-91ln): the march fills only the sky the street leaves open.
-      // Flare, Smoke and Precip take the stage as their backdrop instead, the effect on top (cqs5).
+      // Smoke and Precip take the stage as their backdrop instead, the effect on top (cqs5).
       const stdClouds = cl && v.scene === 0;
-      const stageMode = stdClouds ? 1 : ['flare', 'smoke', 'precip'].includes(id) && v.scene === 0 ? 2 : 0;
+      const stageMode = stdClouds ? 1 : ['smoke', 'precip'].includes(id) && v.scene === 0 ? 2 : 0;
       if (stdClouds) stageView = drawStage(v.cHour, true, sw, sh, 'sky');
       else if (stageMode === 2) stageView = drawStage(18.2, false, sw, sh, STAGE_VIEW[id]);
       gl.useProgram(P.scene.p);
@@ -784,33 +745,9 @@ export async function bench(gl) {
       }
       gl.uniform2f(u.uRes, sw, sh);
       gl.uniform2f(u.uTorch, torch[0], torch[1]);
-      if (id === 'flare') {
-        const buoy = v.call === 'buoy', lens = v.call === 'lens';
-        gl.uniform1i(u.uFlMode, lens ? 2 : buoy ? 1 : 0);
-        // A lens pair puts half its gap in the fourth slot; the other calls ignore it.
-        // Radius, length or gap: whichever the light uses, in the shape's width slot.
-        const wid = v.light === 1 ? v.rad : v.light === 2 ? v.slen : v.gap;
-        gl.uniform4f(u.uFl, v.size, buoy ? v.orb : v.veil, v.streak, lens ? wid : v.ghost);
-        // One engine, two models: Look rule (0) or Buoy Business (1). Thickness and length are as the model had them, times the knob.
-        const model = v.model > 0.5 ? 1 : 0;
-        gl.uniform3f(u.uFlK, v.lveil, v.streak, v.ghost);
-        gl.uniform4f(u.uFlShape, 0, wid, v.ang * Math.PI / 180, v.cyan);
-        gl.uniform4f(u.uFlOpt, v.blades < 3 ? 0 : v.blades, v.disp, v.coat, v.source > 1 ? lensStarCount(v.source - 1) : 0);
-        gl.uniform1f(u.uFlSpike, v.source === 0 ? 0 : v.spike);
-        gl.uniform1f(u.uFlLight, v.light);
-        gl.uniform1f(u.uFlBeat, v.beat);
-        if (lens) {
-          gl.uniform4f(u.uFlLook, model ? 209 / v.thick : 1 / v.thick, (model ? 0.22 : 1.4) * v.slen2, v.orbFall, v.lspread);
-          gl.uniform4f(u.uFlStyle, model, v.lwarm, v.reach, v.back);
-          gl.uniform4f(u.uFlTune, v.gsize, v.body, v.sharp, v.srot * Math.PI / 180);
-        } else {
-          gl.uniform4f(u.uFlLook, v.thin, v.len, v.orbFall, v.spread);
-        }
-        gl.uniform1f(u.uFlWarm, v.warmth);
-      }
       gl.uniform2f(u.uBad, guard ? v.nan : 0, guard ? v.inf : 0);
       gl.uniform1f(u.uZero, 0);
-      gl.uniform1i(u.uMode, id === 'noise' ? 6 : id === 'flare' ? 5 : POST_CARDS.has(id) || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
+      gl.uniform1i(u.uMode, id === 'noise' ? 6 : POST_CARDS.has(id) || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
       gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
       if (id === 'noise') gl.uniform3f(u.uNs, v.slice, v.tiles, ['all', 'r', 'g', 'b'].indexOf(v.call));
       if (id === 'smoke') {
@@ -967,7 +904,7 @@ export async function bench(gl) {
       bind(gl, P.final, 'uBloom', 1, bt);
       const f = P.final.u;
       gl.uniform2f(f.uRes, W, H);
-      gl.uniform1f(f.uPseudo, id === 'flare' ? v.pseudo ?? 0 : 0); gl.uniform1f(f.uStrength, q.strength); gl.uniform1f(f.uGlow, q.glow ? 1 : 0); gl.uniform1f(f.uGuard, on ? 1 : 0); gl.uniform1f(f.uGrade, q.grade ? 1 : 0);
+      gl.uniform1f(f.uStrength, q.strength); gl.uniform1f(f.uGlow, q.glow ? 1 : 0); gl.uniform1f(f.uGuard, on ? 1 : 0); gl.uniform1f(f.uGrade, q.grade ? 1 : 0);
       gl.uniform3f(f.uTint, q.tintR, q.tintG, q.tintB);
       gl.uniform1f(f.uVig, q.vig); gl.uniform1f(f.uVigIn, q.vigIn); gl.uniform1f(f.uGrain, q.grain);
       // With output off, the frame shows linear light clipped to sRGB.

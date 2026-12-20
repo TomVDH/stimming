@@ -19,13 +19,22 @@ export type FxRowOptions = {
 
 /** One toy's values: the defaults, then FX_PRESETS, then its stored Dev rows. */
 export function fxValues(fx: FxSpec, toy: string): Record<string, number> {
-  return { ...fx.defaults, ...fxPreset(toy, fx.id), ...fxStored(toy, fx.id, fx.rows.map(r => r[0])) };
+  const old = Object.entries(fx.was ?? {});
+  /** @param from One module's values: a key it held before counts under its new home's own. */
+  const held = (from: (mod: string, keys: string[]) => Record<string, number>) => {
+    const out: Record<string, number> = {};
+    for (const [k, mod] of old) { const x = from(mod, [k])[k]; if (x !== undefined) out[k] = x; }
+    return Object.assign(out, from(fx.id, fx.rows.map(r => r[0])));
+  };
+  return { ...fx.defaults, ...held(mod => fxPreset(toy, mod)), ...held((mod, keys) => fxStored(toy, mod, keys)) };
 }
 
 /** The effect's rows for the shell's Dev list, a group for each section. A row writes to values, then calls onChange. */
 export function fxRows(fx: FxSpec, values: Record<string, number>, onChange: (key: string, value: number) => void, { only, call, range = {}, persist = true }: FxRowOptions = {}) {
-  return fx.rows
-    .filter(([k, , , , , , , c]) => (!only || only.includes(k)) && (!call || !c || c === call))
+  // The groups stand in the order of the sections, as on the effect's card.
+  const order = fx.sections?.flatMap(x => x[1]), at = (k: string) => { const i = order?.indexOf(k) ?? 0; return i < 0 ? Infinity : i; };
+  const rows = fx.rows.filter(([k, , , , , , , c]) => (!only || only.includes(k)) && (!call || !c || c === call));
+  return (order ? [...rows].sort((a, b) => (at(a[0]) < at(b[0]) ? -1 : at(a[0]) > at(b[0]) ? 1 : 0)) : rows)
     .map(([k, label, lo, hi, step, def, hint]) => {
       const [min, max, st] = range[k] ?? [lo, hi, step], part = fx.sections?.find(x => x[1].includes(k))?.[0], names = fx.names?.[k];
       const base = { id: `${fx.id}.${k}`, group: part ? `${fx.group}: ${part}` : fx.group, label, hint, persist };

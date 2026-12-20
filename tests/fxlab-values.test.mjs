@@ -21,9 +21,8 @@ test('a model\'s own preset is its default', () => {
 });
 
 test('a key with a row per call takes the open call\'s default', () => {
-  const v = { ...startValues('flare'), call: 'lens', orbFall: 2 };
-  const row = BENCH.flare.knobs.find(k => k[0] === 'orbFall' && k[7] === 'lens');
-  assert.equal(defaultValues(BENCH.flare, v).orbFall, row[5]);
+  const card = { knobs: [['reach', 'Reach', 0, 9, 1, 3, '', 'a'], ['reach', 'Reach', 0, 9, 1, 5, '', 'b']] };
+  assert.equal(defaultValues(card, { call: 'b', reach: 2 }).reach, 5);
 });
 
 test('a toy side is the defaults, the toy\'s numbers and the present scene', () => {
@@ -42,7 +41,7 @@ test('an empty preset still names its toy', () => {
 });
 
 test('a card with a front takes every number of a toy\u2019s preset', () => {
-  assert.deepEqual(toyPatch(BENCH.film, 'whiteout'), FX_PRESETS.whiteout.film);
+  assert.deepEqual({ ...toyPatch(BENCH.film, 'whiteout'), ...toyPatch(BENCH.lens, 'whiteout') }, FX_PRESETS.whiteout.film);
 });
 
 test('an effect with two backends starts on WebGPU, and a toy side keeps the backend', () => {
@@ -55,7 +54,8 @@ test('an effect with two backends starts on WebGPU, and a toy side keeps the bac
 test('an audited call sets numbers, its mode and its curve', () => {
   assert.deepEqual(toyPatch(BENCH.output, 'x', audit('x', { exposure: 1.4, curve: 'knee' })), { exposure: 1.4, curve: 'knee' });
   assert.deepEqual(toyPatch(BENCH.output, 'x', audit('x', { exposure: { expr: 'k' }, curve: 'parts' })), null);
-  assert.equal(toyPatch(BENCH.flare, 'x', audit('x', { orb: 1, mode: 'buoy' })).call, 'buoy');
+  // A toy with a flare and no film never had Film's split and dirt.
+  assert.deepEqual(toyPatch(BENCH.lens, 'x', audit('x', { flare: 3, veil: 0.5 })), { split: 0, dirt: 0, flare: 3, veil: 0.5 });
 });
 
 test('a wired toy drives its roots; the knobs side writes them back', () => {

@@ -88,7 +88,7 @@ export const FILM_FX = {
 | Family | Cards |
 |---|---|
 | Film and camera | Film, Probe camera, CRT screen |
-| Light and lens | Glow, Flare, Bokeh, Flash guard, Screen light, Gobo |
+| Light and lens | Lens, Glow, Bokeh, Flash guard, Screen light, Gobo |
 | Post | Grade, Output, Three post |
 | Sky and weather | Sky, Daytime, Clouds (light, deck), Weather, Precip, Fog (banks, rushing) |
 | Water | Water (lake, sea) |
@@ -103,7 +103,7 @@ Each step has its own bean under `stimming-vmj5` and ends with Tom's look. Steps
 1. **Beans and docs.** Update `docs/plans/fx-one.md` (30 cards, new decisions, unpaused strand 2) and `docs/standards/shared-fx.md` (module front, card rules). Re-point `iyb9`, `wnl4`, `cqs5`, `rjlo`, `w1nv`, `149o`, `c4o4`, `abya`, `ulkz`, `h0i6`; scrap the per-card stage beans the dockyard made stale, with a reason. Fold the 64 children of `5dri` into one list. Send the module front to the Sonder lead chat for its new `sky-tsl.ts`, `water-tsl.ts` and `precipfield-tsl.ts`.
 2. **Card frame and the guard.** `fxlab/frame.js`, card data without flags, families in the picker, Compare pickers, the missing files in `tools/stackaudit.mjs`. `tests/fx-standard.test.mjs` with an exceptions list. No effect code changes: `fxHash()` stays the same on every still card.
 3. **Film, end to end.** `FILM_FX`; one Film card; stocks, weave, flicker, sensors, Bulb and Expose move from `fxlab/filmbench.js` into `film.ts`, `film-tsl.ts` and `film-gl.ts`, all off by default. The new rolling shutter key is `rollShutter`, because `roll` already means roll-off in saved presets. Pilots in order: Star Chart, Planetarium, Deep Field, Flare stack.
-4. **Light and lens, Post.** Flare, Glow and Volume noise on Star Chart; Grade and Output on Deep Field. Screen light and Bokeh wait for Sonder's lead chat to adopt them, with Film.
+4. **Light and lens, Post.** Lens, Glow and Volume noise on Star Chart; Grade and Output on Deep Field. Screen light and Bokeh wait for Sonder's lead chat to adopt them, with Film.
 5. **Sky and weather.** New Sky card (Scattering, Classic); Cloud deck as a Clouds model; one Fog card. Pilots: Albedo, then Sonder for Sky and Precip.
 6. **Water, Fire and smoke.** One Water card; a sea change follows `docs/sea-versions.md`. Pilots: Flare stack, then Albedo.
 7. **Glass, Matter.** Glass rain takes in `stimming-fz7i` (the toys' glue moves into the module); 2D fluid card. No pilot among the six: toys adopt later.
@@ -118,7 +118,8 @@ Each step has its own bean under `stimming-vmj5` and ends with Tom's look. Steps
 - Film takes in a lens, real stocks and a digital sensor (bean `stimming-mdz9`). The first Film card's stocks gave way to data-sheet ones.
 - Every card: technical labels, the Dev sheet's style, a Reset per group, marked mode settings, figures. The rules and his words: `docs/standards/shared-fx.md`, FX lab cards. Labels are done on every card; the rest goes card by card.
 - A professional test scene gets a Q and A first (`stimming-nbht`). The Film card's test chart is its first part.
-- Open question: one Lens card that takes in the Flare module, with Film kept for the medium.
+- One Lens card takes in the Flare module, and Film keeps the medium (bean `stimming-8iij`; Tom: "Build the Lens card"). The cards stand in the order light travels: Lens, Film, Grade, Tone mapping (today's Output, renamed in step 4). Bokeh joins Lens later.
+- Lens takes the methods of Lens Sim and Lazy Composer in full, as our own code (Tom: "We are not copying but we're taking direct engineering from it -- fully").
 
 ## Critical files
 

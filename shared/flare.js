@@ -1,7 +1,8 @@
 // Shared GLSL: lens flare, after Buoy Business and Beach walker.
 // A veil and orb, an anamorphic streak, and ghosts through the frame centre.
 // This is the one flare module: FLARE is the flare, FLARE_LENS the kit that adds light kinds,
-// aperture shapes, dispersion, coating, spikes and a star, FLARE_PSEUDO the screen-space ghosts.
+// aperture shapes, dispersion, coating, spikes and a star.
+// Film's lens (lens-fx.ts) calls both, and also flares every highlight in a picture.
 // Paste FLARE into a fragment shader. It declares no uniforms.
 // It compiles in raw WebGL2 and in a three.js ShaderMaterial.
 //
@@ -387,28 +388,13 @@ vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 sha
   add += mix(col, FL_COOL, 0.25) * flcSpikes(n, m, tune.w + (kind == 2 ? shape.z : 0.0), style.z * size, tune.z) * spike;
   return add;
 }
+// A spectral ring round the light, red outside: d is flOffset()'s, so the size scales it.
+vec3 flcRing(vec2 d) {
+  vec3 x = (length(d) / vec3(0.4, 0.375, 0.35) - 1.0) / 0.05;
+  return exp(-x * x) * 0.16;
+}
 // Adds a lens flare to a frame the way its model does: screened for the Look rule, added for Buoy Business.
 vec3 flcBlend(vec3 base, vec3 add, float model) {
   return model > 0.5 ? base + add : flScreen(base, add);
-}
-`;
-
-// Screen ghosts need no light position. Paste FLARE_PSEUDO, then:
-//   c += flcPseudo(uBright, uv, spread, dispersion) * gain;
-// uBright is a bright-pass or bloom texture.
-
-export const FLARE_PSEUDO = /* glsl */`
-// Screen-space ghosts: the bright texture, flipped across the centre, five times.
-// spread sets the gap; disp splits red and blue along the line.
-vec3 flcPseudo(sampler2D t, vec2 uv, float spread, float disp) {
-  vec2 gv = (vec2(0.5) - uv) * spread;
-  vec2 ch = normalize(gv + vec2(1e-5)) * disp * 0.01;
-  vec3 s = vec3(0.0);
-  for (int i = 0; i < 5; i++) {
-    vec2 o = fract(uv + gv * float(i + 1));
-    float w = pow(max(1.0 - length(vec2(0.5) - o) / 0.7071068, 0.0), 8.0);
-    s += vec3(texture(t, o + ch).r, texture(t, o).g, texture(t, o - ch).b) * w;
-  }
-  return s * 0.06;
 }
 `;

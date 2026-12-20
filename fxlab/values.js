@@ -81,6 +81,21 @@ export function sitePatch(card, site) {
   return out;
 }
 /**
+ * A toy's own numbers in FX_PRESETS for a card, or null.
+ * An empty preset still names a toy that runs the module's defaults.
+ * A key that another module held before counts too.
+ * @param {any} card @param {string} toy @returns {Values | null}
+ */
+export function presetOf(card, toy) {
+  const held = /** @type {any} */ (FX_PRESETS)[toy] ?? {}, keys = keysOf(card);
+  /** @type {Values} */
+  const out = {};
+  let found = false;
+  for (const [k, mod] of Object.entries(card.fx?.was ?? {})) if (held[/** @type {string} */ (mod)]) { found = true; if (k in held[/** @type {string} */ (mod)]) out[k] = held[/** @type {string} */ (mod)][k]; }
+  for (const m of [card.dev ?? []].flat()) if (held[m]) { found = true; for (const [k, x] of Object.entries(held[m])) if (keys.has(k)) out[k] = x; }
+  return found ? out : null;
+}
+/**
  * One toy's own numbers for a card: its wiring, else its audited call and its preset.
  * Null when the toy passes nothing a knob takes.
  * @param {any} card @param {string} toy @param {Audit} [audit]
@@ -89,18 +104,11 @@ export function sitePatch(card, site) {
 export function toyPatch(card, toy, audit) {
   const call = callOf(card, toy);
   if (call) return { call };
-  const keys = keysOf(card), site = audit?.sites.find(s => s.id === toy && Object.keys(sitePatch(card, s)).length);
-  /** @type {Values} */
-  const out = site ? sitePatch(card, site) : {};
-  let found = !!site;
-  for (const m of [card.dev ?? []].flat()) {
-    const p = /** @type {any} */ (FX_PRESETS)[toy]?.[m];
-    if (!p) continue;
-    // An empty preset still names a toy that runs the module's defaults.
-    found = true;
-    for (const [k, x] of Object.entries(p)) if (keys.has(k)) out[k] = x;
-  }
-  return found ? out : null;
+  const site = audit?.sites.find(s => s.id === toy && Object.keys(sitePatch(card, s)).length), own = presetOf(card, toy);
+  if (!site && !own) return null;
+  // A toy that calls the effect by itself never ran the module that held these keys.
+  const none = own ? {} : neutralValues(card, Object.keys(card.fx?.was ?? {}));
+  return { ...none, ...(site && sitePatch(card, site)), ...own };
 }
 /**
  * The toys a card can show, by name.
@@ -110,7 +118,7 @@ export function toyPatch(card, toy, audit) {
 export function toysOf(card, audit, nameOf = id => id) {
   const ids = new Set([
     ...(audit?.users ?? []).map(u => u.id),
-    ...Object.keys(FX_PRESETS).filter(t => [card.dev ?? []].flat().some(m => /** @type {any} */ (FX_PRESETS)[t][m])),
+    ...Object.keys(FX_PRESETS).filter(t => presetOf(card, t)),
   ]);
   return [...ids].filter(id => toyPatch(card, id, audit)).map(id => /** @type {[string, string]} */ ([id, nameOf(id)])).sort((a, b) => a[1].localeCompare(b[1]));
 }

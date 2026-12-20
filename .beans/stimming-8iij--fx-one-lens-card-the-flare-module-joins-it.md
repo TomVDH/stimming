@@ -1,0 +1,51 @@
+---
+# stimming-8iij
+title: 'FX: one Lens card; the Flare module joins it'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-19T22:52:53Z
+updated_at: 2026-12-20T04:29:47Z
+parent: stimming-fyw3
+---
+
+Tom, 2026-12-19: "didnt we have a lens flare fx card alr -- do you think it should integrate into film", "wait we have a lens flare module -- is it worhtwhile to integrate that here then????", "Build the Lens card", "no check our blender installation".
+
+One Lens front: lens faults, flare, spikes, diffusion and dirt. Film keeps the medium.
+One set of flare controls with two sources: the highlights, or one light the toy names.
+The toys that use the old flare keep their picture.
+
+- [x] Lens has its own front; Film keeps the medium; saved values still load
+- [x] The flare reads the highlights or the key light, on both backends
+- [x] The old looks are presets with the old numbers
+- [x] Veiling glare
+- [x] Lens card; Film card without lens sections; the Flare card goes
+- [x] Both backends match; toys load with no error
+- [x] Tests, docs
+- [ ] Tom looks at Lens
+
+## Notes
+
+
+- [x] Bug, Tom: "5-point diffraction is glitched when a lens with 5 spikes by defaukt is picked". Not reproduced yet. No lens in shared/lens.ts has 5 blades (Biotar 10, Petzval 14, Triplet 6, Planar 6, Anamorphic 8, Fisheye 6). Biotar draws 5 lines, 10 spikes: check it first. The spikes come from lensSpikes() and lensLines() in shared/lens.ts.
+
+Fixed: the spike passes took steps too wide for their taps, so a spike broke into beads. Each pass now steps no further than the pass before reaches.
+
+Design:
+- shared/lens-fx.ts holds LENS_FX and the lens knobs now in film.ts. split and dirt move there; values saved under film still load.
+- source: Highlights or Key light. model: Traced, Spherical (flFlare) or Anamorphic (flBuoy). The model shows with Key light only.
+- WebGL2 pastes FLARE and FLARE_LENS from flare.js. WebGPU uses flare-tsl.ts, which needs a twin of flLens().
+- Traced with Key light masks the ghosts, the streak and the spikes round the light's place.
+- New knobs: veiling glare, spectral ring, flare size, ghost size, spacing, dispersion and rear ghost, streak length, width and tint, temperature. All are off by default.
+- Sections: Lens; Lens flare; Ghosts; Diffraction spikes; Diffusion and dirt.
+- flare.js and DEV_ROWS.flare stay: 15 toys load flare.js and walker uses its rows.
+
+Tom, 2026-12-19: "We are not copying but we're taking direct engineering from it -- fully", and "for lens lfares have we compeltely lost our BB style lens flares and what not that we had already? I can't quite see the control for selecting the lens flare etc anymore". So the Lens flare group opens with one Flare type choice, and Buoy Business is named in it.
+
+## Checked 2026-12-19
+
+- Spherical against `flFlare()` and Buoy Business against `flBuoy()`, at the values of Railgun, Ascent, Ship launch and Beer pour: largest difference 2.4e-7, on WebGL2 in float.
+- WebGPU beside WebGL2: the four flare types, the four light sources, coating, dirt and spikes meet at the seam.
+- Whiteout, Planetarium, Star Chart, Rain on glass, Railgun and Ship launch open with `?dev` and no console error. None loads the lens stage.
+- Key light is its own source for the streak and the spikes, so a lit window behind it adds nothing.
+- `FLARE_PSEUDO` is gone from `flare.js`: no toy called it, and Highlights does its job.

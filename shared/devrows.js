@@ -17,6 +17,7 @@
 import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
 import { FILM_FX } from './film.js';
+import { LENS_FX } from './lens-fx.js';
 import { CRT } from './crtscreen.js';
 import { RUSH } from './fogvolume.js';
 import { fxRows } from './fxrows.js';
@@ -146,7 +147,8 @@ export const DEV_ROWS = {
     ['grow', 'Condensation edge', 0, 1, 0.01, 0, 'Condensation that grows in from the edge of the pane.'],
     ['scale', 'Drop scale', 0.1, 2, 0.001, 0.45, 'Lower makes bigger drops.'],
   ] },
-  // Film has its front in film.ts. filmRows() in film-dev.js wires it.
+  // Lens has its front in lens-fx.ts, Film in film.ts. filmRows() in film-dev.js wires both.
+  lens: /** @type {DevGroup} */ (/** @type {unknown} */ (LENS_FX)),
   film: /** @type {DevGroup} */ (/** @type {unknown} */ (FILM_FX)),
   // createPhoton2D() in photon2d.ts. A change runs the solver again.
   photon2d: { group: 'Photon2D', rows: [

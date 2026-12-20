@@ -2,10 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GAUGE_NAMES, LENS_NAMES, PHOTO_FROM, SENSOR_NAMES, SENSOR_ROWS, STOCK_NAMES, STOCK_SLIDE, filmLens, filmLook, filmMedium } from '../shared/film.js';
+import { GAUGE_NAMES, PHOTO_FROM, SENSOR_NAMES, SENSOR_ROWS, STOCK_NAMES, STOCK_SLIDE, filmLook, filmMedium } from '../shared/film.js';
+import { LENS_LIGHTS, LENS_NAMES, lensLook } from '../shared/lens-fx.js';
 import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, TILE_N, bodyShot, density, filmDust, noiseTile, readNoise, sensorNoise, toneCurve } from '../shared/stock.js';
 import { table } from '../tools/lenstrace.mjs';
-import { GLOW_LEVELS, GRIME_H, GRIME_W, LENSES, LENS_GHOSTS, lensGrime, lensOpen, lensShot, lensWarp, lensLines, lensGlow } from '../shared/lens.js';
+import { GLOW_LEVELS, GRIME_H, GRIME_W, LENSES, LENS_GHOSTS, LINE_TAPS, coatColour, lensGrime, lensKeys, lensOpen, lensShot, lensWarp, lensLines, lensGlow } from '../shared/lens.js';
 
 const near = (a, b, d, note) => assert.ok(Math.abs(a - b) <= d, `${note}: ${a.toFixed(3)} against ${b}`);
 const stock = name => STOCKS[STOCK_NAMES.indexOf(name)];
@@ -80,9 +81,9 @@ test('the noise tile has a level mean, and the dust is none with no film', () =>
 });
 
 test('no lens and no knob draws nothing; each lens gives finite numbers at every stop', () => {
-  assert.deepEqual([lensShot(filmLens(), 16 / 9).on, lensShot(filmLens(), 16 / 9).light], [false, false]);
+  assert.deepEqual([lensShot(lensLook(), 16 / 9).on, lensShot(lensLook(), 16 / 9).light], [false, false]);
   for (let lens = 1; lens <= LENSES.length; lens++) for (const stop of [0, 3, 7]) for (const asp of [0.5, 1, 2.4]) {
-    const s = lensShot(filmLens({ lens, stop, ghost: 1, star: 1 }), asp), note = `${LENS_NAMES[lens]} at ${stop}, ${asp}`;
+    const s = lensShot(lensLook({ lens, stop, ghost: 1, star: 1 }), asp), note = `${LENS_NAMES[lens]} at ${stop}, ${asp}`;
     finite([...s.dist, s.fit, ...s.vig, ...s.rims, ...s.blur, ...s.taps, ...s.few, ...s.ghosts.flatMap(g => [g.m, g.b, ...g.rgb])], note);
     assert.equal(s.ghosts.length, LENS_GHOSTS, note);
     // The warped corner stays on the picture.
@@ -108,7 +109,7 @@ test('the lens table is what the patents trace to, so no one edits it by hand', 
 });
 
 test('each spike source gives its own spikes, and the turn, reach and dispersion move them', () => {
-  const at = o => lensShot(filmLens({ star: 1, ...o }), 16 / 9), lines = o => at(o).spikes.length;
+  const at = o => lensShot(lensLook({ star: 1, ...o }), 16 / 9), lines = o => at(o).spikes.length;
   // Parallel edges share a line; an odd blade count gives twice the spikes.
   assert.deepEqual([4, 5, 6, 7, 8].map(blades => lines({ blades })), [2, 5, 3, 7, 4]);
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(spikes => lines({ spikes })), [2, 3, 4, 2, 4, 4]);
@@ -127,11 +128,53 @@ test('each spike source gives its own spikes, and the turn, reach and dispersion
 test('the glow keeps its light at every size, and none of it falls off the pyramid', () => {
   const sum = a => a.reduce((x, y) => x + y, 0);
   for (const [w, h] of [[960, 540], [320, 180], [40, 24]]) {
-    const g = lensGlow({ mist: 1, haze: 1, smudge: 1 }, 1, 0.01, w, h), top = Math.floor(Math.log2(w));
+    const g = lensGlow({ mist: 1, haze: 1, smudge: 1, dirt: [1, 1, 0, 1] }, 1, 0.01, w, h), top = Math.floor(Math.log2(w));
     near(sum(g.veil), 0.94, 1e-6, 'veil');
     near(sum(g.lit), 2.1, 1e-6, 'lit');
     near(sum(g.skin), 1.15, 1e-6, 'skin');
     for (const a of Object.values(g)) { assert.equal(a.length, GLOW_LEVELS + 1); a.forEach((x, i) => assert.ok(x >= 0 && (i <= top || x === 0) && (i > 0 || x === 0))); }
   }
   assert.equal(sum(lensGlow({ mist: 0, haze: 0, smudge: 0 }, 0, 0.01, 960, 540).veil), 0);
+});
+
+test('no spike line skips pixels: each pass reaches over the gap its step leaves', () => {
+  for (const blades of [4, 5, 8]) for (const reach of [1, 3]) {
+    const line = lensLines(lensShot(lensLook({ star: 1, blades, spikeLen: reach }), 16 / 9), 16 / 9, 540)[0];
+    const steps = line.passes.map(p => p.px);
+    assert.ok(steps[0] <= 1.5, `${blades} blades: the first pass steps ${steps[0]} px`);
+    // A pass spans 2 * LINE_TAPS steps; the next one may step no further than that.
+    for (let i = 1; i < steps.length; i++) assert.ok(steps[i] <= steps[i - 1] * LINE_TAPS, `${blades} blades: pass ${i}`);
+  }
+});
+
+test('a flare type picks its model: traced at highlights or named lights, or a formula', () => {
+  const at = o => lensShot(lensLook({ veil: 1, streak: 1, ghost: 1, ...o }), 16 / 9), lit = s => s.ghosts.some(g => Math.max(...g.rgb) > 0);
+  const [all, key, rule, buoy] = [0, 1, 2, 3].map(flare => at({ flare }));
+  assert.deepEqual([all, key, rule, buoy].map(s => [s.named, lit(s), s.streak > 0, s.flare?.model ?? null]),
+    [[false, true, true, null], [true, true, true, 0], [true, false, false, 0], [true, false, false, 1]]);
+  // At 1 the formulas run at flFlare()'s and flBuoy()'s own numbers.
+  near(buoy.flare.look[0], 209, 1e-9, 'line');
+  near(buoy.flare.look[1], 0.22, 1e-9, 'length');
+  assert.deepEqual(rule.flare.look.slice(0, 2), [1, 1.4]);
+  // A lens on its own keeps its ghosts out of a formula flare.
+  assert.equal(lit(lensShot(lensLook({ lens: 1, flare: 3 }), 16 / 9)), false);
+});
+
+test('a coat of 100 nm reflects magenta, and the ghosts keep their brightness', () => {
+  const [r, g, b] = coatColour(100, 100);
+  assert.ok(r > g && b > g, `${r} ${g} ${b}`);
+  for (let nm = 0; nm <= 600; nm += 50) assert.equal(Math.max(...coatColour(nm, nm + 40)), 1);
+  finite(coatColour(0, 600), 'coat');
+});
+
+test('the shaders take as many lights as they have room for, and none that is off', () => {
+  const s = lensShot(lensLook({ flare: 3, veil: 1 }), 16 / 9), l = { at: [0.25, 0.75], k: 1 };
+  assert.equal(lensKeys(s, Array(9).fill(l), 16 / 9).length, LENS_LIGHTS);
+  assert.deepEqual(lensKeys(s, [{ ...l, k: 0 }, l], 16 / 9).map(x => [x.x, x.y, x.k]), [[0.25, 0.75, 1]]);
+  assert.deepEqual(lensKeys(lensShot(lensLook({ veil: 1 }), 16 / 9), [l], 16 / 9), []);
+});
+
+test('ghost spacing 0 folds every ghost on the light, and no ghost divides by zero', () => {
+  for (const ghostGap of [0, 0.5, 1, 2.5]) for (const g of lensShot(lensLook({ ghost: 1, ghostGap }), 16 / 9).ghosts) assert.ok(Math.abs(g.m) >= 0.02);
+  assert.ok(lensShot(lensLook({ ghost: 1, ghostGap: 0 }), 16 / 9).ghosts.every(g => g.m === 1));
 });

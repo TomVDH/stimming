@@ -34,7 +34,7 @@
 //   film.setLight({ at: [0.7, 0.6], k: 1, col: [1, 0.9, 0.7] });  // k 0 or null: no dirt
 // A light with a radius r is a disc: the smudges stay faint over it.
 //   film.setHalation([1, 0.3, 0.12], 0.2);           // colour and knee; null: the FINISH value
-// The lens and the medium are off by default; film.ts holds their knobs (FilmLens, FilmMedium):
+// The lens and the medium are off by default; lens-fx.ts and film.ts hold their knobs (LensLook, FilmMedium):
 //   film.setLens({ lens: 1, ghost: 0.4 });
 //   film.setMedium({ body: 1, stock: 2, gauge: 1 });   // body 1 is film, 2 is digital
 // The first knob that needs them loads filmcam-gl.ts, which then draws the last pass.
@@ -50,7 +50,8 @@
 // A raw host sets these again each frame.
 // A three.js host calls renderer.resetState() after render().
 // A lost context kills the Film: dispose it and make a new one.
-import { FILM_FX, FILM_TAPS, FINISH, filmLens, filmLook, filmMedium, filmNdcZ, filmRig, filmShot, filmStale, finishMul, type FilmLens, type FilmLook, type FilmMedium, type FinishMul } from './film.js';
+import { FILM_FX, FILM_TAPS, FINISH, filmLook, filmMedium, filmNdcZ, filmRig, filmShot, filmStale, finishMul, type FilmLook, type FilmMedium, type FinishMul } from './film.js';
+import { LENS_FX, lensLook, type LensLight, type LensLook } from './lens-fx.js';
 import type { Filmcam } from './filmcam-gl.js';
 import { fxValues } from './fxrows.js';
 import { TRI_VS, free, linked, program, renderable, target, tri } from './gl.js';
@@ -79,12 +80,8 @@ export type FilmSpeed = {
 /** The camera, the speed map, or both. */
 export type FilmMotion = (FilmCamera & Partial<FilmSpeed>) | (Partial<FilmCamera> & FilmSpeed);
 
-/** The light that lights the lens dirt. at is in screen UV, 0,0 at the bottom left. */
-/**
- * r and fall are shares of the frame height: the source's radius, and the light's falloff.
- * halOut is the halation's share outside that radius; 1 is the default.
- */
-export type FilmLight = { at: [number, number]; k: number; col?: [number, number, number]; r?: number; fall?: number; halOut?: number };
+/** A light the toy names: it lights the lens dirt, and flares when the lens's flare type names its lights. */
+export type FilmLight = LensLight;
 
 export type FilmGlOptions = {
   /** The look; null starts Film off. */
@@ -92,13 +89,13 @@ export type FilmGlOptions = {
   /** This toy's finish amounts, each 1 at Star Chart's look. */
   finish?: Partial<FinishMul>;
   /** The lens. Default: none. */
-  lens?: Partial<FilmLens>;
+  lens?: Partial<LensLook>;
   /** Film or digital, and the exposure. Default: none. */
   medium?: Partial<FilmMedium>;
   /** The toy's id: Film starts from FX_PRESETS[toy].film, then the Dev rows' stored values in Dev. */
   toy?: string;
   /** The light for the lens dirt. Without one, the dirt is off. */
-  light?: FilmLight | null;
+  light?: FilmLight | readonly FilmLight[] | null;
   /** Holds the grain still. Default: the prefers-reduced-motion query. */
   reduced?: boolean;
   /** Drawing-buffer pixels per CSS pixel, for the grain. Default: read from the canvas. */
@@ -119,15 +116,15 @@ export type FilmGl = {
   /** Sets finish amounts; missing ones keep their value. */
   setFinish(next: Partial<FinishMul>): void;
   /** The lens now set. */
-  readonly lens: FilmLens;
+  readonly lens: LensLook;
   /** Sets the lens's values; missing ones keep their value. */
-  setLens(next: Partial<FilmLens>): void;
+  setLens(next: Partial<LensLook>): void;
   /** The medium now set. */
   readonly medium: FilmMedium;
   /** Sets the medium's values; missing ones keep their value. */
   setMedium(next: Partial<FilmMedium>): void;
-  /** Sets the light that lights the lens dirt; null turns the dirt off. */
-  setLight(light: FilmLight | null): void;
+  /** Names the light that lights the dirt and flares, or several: the first one lights the dirt. Null turns both off. */
+  setLight(light: FilmLight | readonly FilmLight[] | null): void;
   /** Sets the halation's colour and the luminance it starts at; null gives the FINISH value. */
   setHalation(tint: ArrayLike<number> | null, knee?: number | null): void;
   /** Resolves when the programs link. A lens or medium that loads its stage gives a new promise. */
@@ -264,10 +261,10 @@ void main() {
 /** Makes a Film on a WebGL2 context. Film starts on; opts.look null starts it off. */
 export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): FilmGl {
   // A toy's own values: the central table, then the stored Dev rows.
-  const mine = opts.toy ? fxValues(FILM_FX, opts.toy) : {};
+  const mine = opts.toy ? { ...fxValues(FILM_FX, opts.toy), ...fxValues(LENS_FX, opts.toy) } : {};
   let look = filmLook({ ...mine, ...(opts.look ?? {}) }), on = opts.look !== null;
-  let med = filmMedium({ ...mine, ...opts.medium }), lens = filmLens({ ...mine, ...opts.lens });
-  let fin = finishMul({ ...mine, ...opts.finish }), light = opts.light ?? null, tint: ArrayLike<number> | null = null, knee: number | null = null;
+  let med = filmMedium({ ...mine, ...opts.medium }), lens = lensLook({ ...mine, ...opts.lens });
+  let fin = finishMul({ ...mine, ...opts.finish }), lights = [opts.light ?? []].flat() as FilmLight[], light = lights[0] ?? null, tint: ArrayLike<number> | null = null, knee: number | null = null;
   const motionQuery = opts.reduced === undefined && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   // A canvas with no alpha gives no alpha to copy.
   const inputFormat = gl.getContextAttributes()?.alpha === false ? gl.RGB8 : gl.RGBA8;
@@ -342,8 +339,8 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
     get medium() { return med; },
     setMedium(next) { med = filmMedium({ ...med, ...next }); rig(); },
     get lens() { return lens; },
-    setLens(next) { lens = filmLens({ ...lens, ...next }); rig(); },
-    setLight(next) { light = next; },
+    setLens(next) { lens = lensLook({ ...lens, ...next }); rig(); },
+    setLight(next) { lights = [next ?? []].flat() as FilmLight[]; light = lights[0] ?? null; },
     setHalation(next, from) { tint = next; knee = from ?? null; },
     get ready() { return all; },
     set(next) {
@@ -413,7 +410,7 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       gl.generateMipmap(gl.TEXTURE_2D);
       if (stage?.live && filmRig(med, lens)) {
         // The lens and medium stage draws the finish too.
-        stage.draw({ src: src.tex, w, h, ratio: pixelRatio(w), look, finish: fin, light, tint: t, knee: knee ?? FINISH.halKnee, dirt: dirtMap!.tex, vao, now, still: reducedNow() }, med, lens);
+        stage.draw({ src: src.tex, w, h, ratio: pixelRatio(w), look, finish: fin, lights, tint: t, knee: knee ?? FINISH.halKnee, dirt: dirtMap!.tex, vao, now, still: reducedNow() }, med, lens);
       } else {
         gl.useProgram(P.show.p);
         put(1, dirtMap!.tex);

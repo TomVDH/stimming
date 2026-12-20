@@ -33,12 +33,13 @@
 //   const out = Fn(() => fin.node(p => renderOutput(sceneTex.sample(p)), bloomLuma))();
 //   fin.prepare(performance.now(), reduced()); pipe.render();
 //
-// The lens and the medium are off by default; film.ts holds their knobs (FilmLens, FilmMedium):
+// The lens and the medium are off by default; lens-fx.ts and film.ts hold their knobs (LensLook, FilmMedium):
 //   film.setLens({ lens: 1, ghost: 0.4 });
 //   film.setMedium({ body: 1, stock: 2, gauge: 1 });   // body 1 is film, 2 is digital
 // The first knob that needs them loads filmcam-tsl.ts, which then draws the last pass.
 // With finishIn 'frame' the toy's frame keeps the finish; a medium takes its grain and halation over.
-import { FILM, FILM_FX, FILM_TAPS, FINISH, filmLens, filmLook, filmMedium, filmNdcZ, filmRig, filmShot, filmStale, finishMul, type FilmLens, type FilmLook, type FilmMedium, type FilmShot, type FinishMul } from './film.js';
+import { FILM, FILM_FX, FILM_TAPS, FINISH, filmLook, filmMedium, filmNdcZ, filmRig, filmShot, filmStale, finishMul, type FilmLook, type FilmMedium, type FilmShot, type FinishMul } from './film.js';
+import { LENS_FX, lensLook, type LensLight, type LensLook } from './lens-fx.js';
 import type { Filmcam } from './filmcam-tsl.js';
 import { fxValues } from './fxrows.js';
 
@@ -293,7 +294,7 @@ export type ToyFilmOptions = {
   look?: Partial<FilmLook> | null;
   finish?: Partial<FinishMul>;
   /** The lens. Default: none. */
-  lens?: Partial<FilmLens>;
+  lens?: Partial<LensLook>;
   /** Film or digital, and the exposure. Default: none. */
   medium?: Partial<FilmMedium>;
   /** Where the finish runs: after the shutter, or in the toy's own frame. */
@@ -302,9 +303,8 @@ export type ToyFilmOptions = {
   reduced?: boolean | (() => boolean);
 };
 
-/** The light for the lens dirt, as film-gl.ts: at is screen UV, 0,0 bottom left. */
-/** r and fall are shares of the frame height; halOut is the halation outside r. */
-export type ToyFilmLight = { at: [number, number]; k: number; col?: [number, number, number]; r?: number; fall?: number; halOut?: number };
+/** A light the toy names: it lights the lens dirt, and flares when the lens's flare type names its lights. */
+export type ToyFilmLight = LensLight;
 
 export type ToyFilm = {
   readonly look: FilmLook;
@@ -315,11 +315,12 @@ export type ToyFilm = {
   setFinish(next: Partial<FinishMul>): void;
   readonly medium: FilmMedium;
   setMedium(next: Partial<FilmMedium>): void;
-  readonly lens: FilmLens;
-  setLens(next: Partial<FilmLens>): void;
+  readonly lens: LensLook;
+  setLens(next: Partial<LensLook>): void;
   /** Resolves when the lens and medium stage has loaded. A knob that loads it gives a new promise. */
   readonly ready: Promise<void>;
-  setLight(light: ToyFilmLight | null): void;
+  /** Names the light that lights the dirt and flares, or several: the first one lights the dirt. */
+  setLight(light: ToyFilmLight | readonly ToyFilmLight[] | null): void;
   /** Sets the halation's colour and the luminance it starts at; null gives the FINISH value. */
   setHalation(tint: ArrayLike<number> | null, knee?: number | null): void;
   /** finish 'frame': the finished colour, as Finish.node(). Call it inside Fn(). */
@@ -340,9 +341,9 @@ export type ToyFilm = {
 export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
   const { Fn, uniform, uv, vec3, float, max, dot } = T;
   // A toy's own values: the central table, then the stored Dev rows.
-  const mine = opts.toy ? fxValues(FILM_FX, opts.toy) : {};
+  const mine = opts.toy ? { ...fxValues(FILM_FX, opts.toy), ...fxValues(LENS_FX, opts.toy) } : {};
   let look = filmLook({ ...mine, ...(opts.look ?? {}) }), on = opts.look !== null;
-  let fin = finishMul({ ...mine, ...opts.finish }), med = filmMedium({ ...mine, ...opts.medium }), lens = filmLens({ ...mine, ...opts.lens });
+  let fin = finishMul({ ...mine, ...opts.finish }), med = filmMedium({ ...mine, ...opts.medium }), lens = lensLook({ ...mine, ...opts.lens });
   const inFrame = opts.finishIn === 'frame';
   const fx = makeFinish(T, G, renderer);
   // The lens and medium stage, from the first knob that needs it.
@@ -369,7 +370,7 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
     camera: opts.camera, depth: opts.depth, dist: opts.dist,
     ...(inFrame ? {} : { show, mips: true }),
   });
-  let light: ToyFilmLight | null = null;
+  let lights: ToyFilmLight[] = [];
   const rig = () => {
     if (coming || dead || !filmRig(med, lens)) return;
     coming = all = import('./filmcam-tsl.js').then(m => {
@@ -405,10 +406,11 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
     get medium() { return med; },
     setMedium(next) { med = filmMedium({ ...med, ...next }); load(); },
     get lens() { return lens; },
-    setLens(next) { lens = filmLens({ ...lens, ...next }); load(); },
+    setLens(next) { lens = lensLook({ ...lens, ...next }); load(); },
     get ready() { return all; },
     setLight(next) {
-      light = next;
+      lights = [next ?? []].flat() as ToyFilmLight[];
+      const light = lights[0];
       fx.sunK.value = light && light.k > 0 ? light.k : 0;
       fx.sunR.value = light?.r ?? 0;
       fx.fall.value = light?.fall || FINISH.dirtFall;
@@ -440,7 +442,7 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
       shutter.render(now, false);
       const body = med.body, t = fx.halTint.value;
       stage.draw({
-        src: shutter.shown.value, w: buf.x, h: buf.y, ratio: renderer.getPixelRatio(), look, light, now, still: still(),
+        src: shutter.shown.value, w: buf.x, h: buf.y, ratio: renderer.getPixelRatio(), look, lights, now, still: still(),
         // The toy's own frame holds the finish already.
         finish: inFrame ? { grain: body > 0 ? fin.grain : 0, hal: body > 0 ? fin.hal : 0, split: 0, dirt: 0, roll: 0 } : fin,
         tint: [t.x, t.y, t.z], knee: knee.value,

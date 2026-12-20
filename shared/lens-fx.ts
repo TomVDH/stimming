@@ -1,0 +1,199 @@
+// Lens: what the glass in front of the film does to a picture. The front (LENS_FX) and no renderer.
+// lens.ts holds the traced lenses and the maths. flare.js holds the formula flares.
+// Film draws all of it: filmcam-gl.ts on raw WebGL2, filmcam-tsl.ts on WebGPURenderer.
+// They load only when lensOn() says a knob needs them.
+//
+// Flare has four types (FLARE_NAMES):
+//   Highlights     every highlight in the picture flares through the traced lens
+//   Key light      only the lights the toy names flare through the traced lens
+//   Spherical      flFlare() at those lights: a veil, a cool streak, orange ghosts
+//   Buoy Business  flBuoy() at those lights: a bright core, a thin hot line, warm ghosts
+//
+// Use:
+//   film.setLens({ flare: 3, veil: 0.5, streak: 0.6, ghost: 0.4 });
+//   film.setLight({ at: [u, v], k: cover, col: [1, 0.8, 0.5] });   // or up to LENS_LIGHTS of them
+import type { FxSpec } from './fx-spec.js';
+
+/** A light the toy names. at runs 0 to 1 from the bottom left of the screen. */
+export type LensLight = {
+  at: [number, number];
+  /** Its strength, 0 off: the toy's own test of what hides it belongs here. */
+  k: number;
+  /** Its colour, linear. */
+  col?: [number, number, number];
+  /** The radius of a disc, and how far its light falls on the dirt; both in frame heights. */
+  r?: number; fall?: number;
+  /** The halation's share outside the disc. */
+  halOut?: number;
+  /** Multiplies the flare's size. */
+  size?: number;
+  /** A strip light: its half length in frame heights, and its angle in radians. */
+  len?: number; turn?: number;
+};
+/** As many lights flare at once. The first one also lights the dirt and the halation. */
+export const LENS_LIGHTS = 4;
+
+/** The lens and the dirt on it. At LENS_OFF it changes nothing. */
+export type LensLook = {
+  /** A place in LENS_NAMES; 0 is none. */
+  lens: number;
+  /** How strongly the lens shows its own faults: 1 is as traced. */
+  lensK: number;
+  /** Stops the aperture is closed, and its blades; under 3 is the lens's own. */
+  stop: number; blades: number;
+  /** Straight lines bow out above 0 and in below it. */
+  bend: number;
+  /** Each adds to the lens's own, 0 to 1. */
+  vig: number; swirl: number;
+  /** What flares, and how: a place in FLARE_NAMES. */
+  flare: number;
+  /** The flare's parts: veiling glare, streak, spectral ring and ghosts. */
+  veil: number; streak: number; ring: number; ghost: number;
+  /** The size of the veil and the ring; Spherical scales with it as a whole. */
+  size: number;
+  /** The streak's length and width, its anamorphic blue, and Buoy Business's warmth. */
+  streakLen: number; streakW: number; streakTint: number; warmth: number;
+  /** 0 bare glass, 1 a single coat, 2 many coats. */
+  coat: number;
+  /** The coat's thickness in nm, 0 for the lens's own; its spread from surface to surface; its colour. */
+  coatNm: number; coatVar: number; coatSat: number;
+  /** The ghosts' size, spacing, dispersion, and the share of those beyond the light. */
+  ghostSize: number; ghostGap: number; ghostCa: number; ghostBack: number;
+  /** The starburst, and what draws it: a place in SPIKE_NAMES. */
+  star: number; spikes: number;
+  /** Its length, its turn in degrees, its dispersion, and the degrees between two cloths. */
+  spikeLen: number; spikeTurn: number; spikeCa: number; spikeTwist: number;
+  /** The diffusion filter. */
+  mist: number;
+  /** Dirt that every highlight lights: its amount, scale, reach, blur and contrast. */
+  smudge: number; dirtScale: number; dirtArea: number; dirtSoft: number; dirtCut: number;
+};
+export const LENS_OFF: Readonly<LensLook> = {
+  lens: 0, lensK: 1, stop: 0, blades: 0, bend: 0, vig: 0, swirl: 0,
+  flare: 0, veil: 0, streak: 0, ring: 0, ghost: 0, size: 1, streakLen: 1, streakW: 1, streakTint: 1, warmth: 0,
+  coat: 1, coatNm: 0, coatVar: 60, coatSat: 1, ghostSize: 1, ghostGap: 1, ghostCa: 0, ghostBack: 1,
+  star: 0, spikes: 0, spikeLen: 1, spikeTurn: 0, spikeCa: 0.35, spikeTwist: 1.2,
+  mist: 0, smudge: 0, dirtScale: 1, dirtArea: 1, dirtSoft: 0, dirtCut: 1,
+};
+/** The lenses, as lens.ts lists them from 1. */
+export const LENS_NAMES = ['None', 'Biotar', 'Petzval', 'Triplet', 'Planar', 'Anamorphic', 'Fisheye'] as const;
+export const FLARE_NAMES = ['Highlights', 'Key light', 'Spherical', 'Buoy Business'] as const;
+export const COAT_NAMES = ['None', 'Single', 'Multi'] as const;
+/** What gives a highlight its spikes; the first one takes the aperture's blades. */
+export const SPIKE_NAMES = ['Aperture', 'Cross-screen 4', 'Cross-screen 6', 'Cross-screen 8', 'Mirror spider', 'Hexagonal mirror', 'Woven mesh'] as const;
+
+/** The range of each value, low then high. */
+export const LENS_RANGE: Readonly<Record<keyof LensLook, readonly [number, number]>> = {
+  lens: [0, LENS_NAMES.length - 1], lensK: [0, 3], stop: [0, 7], blades: [0, 12], bend: [-1, 1], vig: [0, 1], swirl: [0, 1],
+  flare: [0, FLARE_NAMES.length - 1], veil: [0, 3], streak: [0, 2], ring: [0, 1], ghost: [0, 2], size: [0.1, 3],
+  streakLen: [0.2, 4], streakW: [0.3, 4], streakTint: [0, 1], warmth: [-1, 1],
+  coat: [0, COAT_NAMES.length - 1], coatNm: [0, 600], coatVar: [0, 300], coatSat: [0, 1],
+  ghostSize: [0.2, 3], ghostGap: [0, 2.5], ghostCa: [0, 1], ghostBack: [0, 1],
+  star: [0, 1], spikes: [0, SPIKE_NAMES.length - 1], spikeLen: [0.2, 3], spikeTurn: [-90, 90], spikeCa: [0, 1], spikeTwist: [0, 8],
+  mist: [0, 1], smudge: [0, 1], dirtScale: [0.5, 3], dirtArea: [0.25, 3], dirtSoft: [0, 1], dirtCut: [0.4, 3],
+};
+/** Star Chart's finish gives the lens two amounts, each 1 at its look. The range is FINISH_RANGE's. */
+export const LENS_FINISH = { split: 1, dirt: 1 } as const;
+const AMOUNT = [0, 4] as const;
+
+/** Fills the missing values from LENS_OFF and clamps each to its range. */
+export function lensLook(o: Partial<LensLook> = {}): LensLook {
+  const out = { ...LENS_OFF };
+  for (const k of Object.keys(out) as (keyof LensLook)[]) {
+    const [lo, hi] = LENS_RANGE[k], x = o[k];
+    if (Number.isFinite(x)) out[k] = Math.min(hi, Math.max(lo, x as number));
+  }
+  for (const k of ['lens', 'flare', 'coat', 'blades', 'spikes'] as const) out[k] = Math.round(out[k]);
+  return out;
+}
+/** True when a lens knob changes the picture: only then do the lens files load. */
+export const lensOn = (v: LensLook) => v.lens > 0 && v.lensK > 0 || v.bend !== 0 || v.vig > 0 || v.swirl > 0
+  || v.veil > 0 || v.streak > 0 || v.ghost > 0 || v.flare > 0 && v.ring > 0 || v.star > 0 || v.mist > 0 || v.smudge > 0;
+
+/** True for a knob that does nothing at these values, so a panel can hide it. */
+export function lensIdle(k: string, v: Record<string, number>): boolean {
+  const glass = v.lens > 0, named = v.flare > 0, formula = v.flare > 1, ghosts = v.ghost > 0 || glass && !formula;
+  switch (k) {
+    case 'lensK': return !glass;
+    // With no lens, aperture, coating and blades shape only the light in the glass.
+    case 'stop': return !(glass || v.ghost > 0 && !formula || v.star > 0 && !v.spikes);
+    case 'blades': return !(glass || v.ghost > 0 || v.star > 0 && !v.spikes);
+    case 'coat': return !(ghosts || formula && v.veil > 0);
+    case 'coatNm': return formula || !ghosts || !(v.coat > 0);
+    case 'coatVar': case 'coatSat': return lensIdle('coatNm', v) || !(v.coatNm > 0);
+    case 'ghostSize': case 'ghostGap': case 'ghostCa': case 'ghostBack': return !ghosts;
+    case 'ring': return !named;
+    // Buoy Business sizes its core alone.
+    case 'size': return !named || !(v.veil > 0 || v.ring > 0 || v.flare === 2 && (v.streak > 0 || v.ghost > 0));
+    case 'warmth': return v.flare !== 3 || !(v.streak > 0 || v.ghost > 0);
+    case 'streakLen': case 'streakTint': return !(v.streak > 0 || glass && v.lens === 5 && !formula);
+    case 'streakW': return !formula || !(v.streak > 0);
+    // A closed aperture draws spikes of its own.
+    case 'spikes': case 'spikeLen': case 'spikeTurn': case 'spikeCa': return !(v.star > 0 || glass && v.stop > 0);
+    case 'spikeTwist': return lensIdle('spikes', v) || v.spikes !== 6;
+    case 'dirtScale': case 'dirtArea': case 'dirtSoft': case 'dirtCut': return !(v.smudge > 0);
+    default: return false;
+  }
+}
+
+const D = { ...LENS_OFF, ...LENS_FINISH };
+const r = (k: keyof LensLook) => [LENS_RANGE[k][0], LENS_RANGE[k][1]] as const;
+/** Lens's front: both backends take these keys. The rows follow the light through the glass. */
+export const LENS_FX = {
+  id: 'lens',
+  group: 'Lens',
+  defaults: D,
+  neutral: { split: 0, dirt: 0 },
+  // Film held these two before Lens had a front.
+  was: { split: 'film', dirt: 'film' },
+  rows: [
+    ['lens', 'Lens', ...r('lens'), 1, D.lens, 'A lens ray-traced from its patent. None is rectilinear and free of aberrations.'],
+    ['lensK', 'Aberrations', ...r('lensK'), 0.05, D.lensK, 'Scales the lens\u2019s traced distortion, vignetting, lateral colour, astigmatism and flare. 1 is as traced.'],
+    ['stop', 'Aperture', ...r('stop'), 0.5, D.stop, 'Stops closed from wide open. Reduces vignetting, astigmatism and ghost size; increases diffraction spikes.'],
+    ['blades', 'Aperture blades', ...r('blades'), 1, D.blades, 'Blade count: ghost shape and number of diffraction spikes. Under 3 uses the lens\u2019s own.'],
+    ['bend', 'Distortion', ...r('bend'), 0.01, D.bend, 'Positive is barrel, negative is pincushion.'],
+    ['vig', 'Vignetting', ...r('vig'), 0.01, D.vig, 'Corner falloff, added to the lens\u2019s own.'],
+    ['swirl', 'Astigmatism', ...r('swirl'), 0.01, D.swirl, 'Tangential blur toward the corners: swirl. Added to the lens\u2019s own.'],
+    ['split', 'Lateral colour', ...AMOUNT, 0.01, D.split, 'Lateral chromatic aberration: red and blue separate toward the frame edge. 1 is Star Chart\u2019s.'],
+    ['flare', 'Flare type', ...r('flare'), 1, D.flare, 'What flares, and by which model.'],
+    ['veil', 'Veiling glare', ...r('veil'), 0.01, D.veil, 'Scattered light round the source. Buoy Business draws it as a bright core.'],
+    ['streak', 'Streak', ...r('streak'), 0.01, D.streak, 'Horizontal flare through the source.'],
+    ['streakLen', 'Streak length', ...r('streakLen'), 0.05, D.streakLen, 'Streak length. 1 is the flare type\u2019s own.'],
+    ['streakW', 'Streak width', ...r('streakW'), 0.05, D.streakW, 'Streak thickness. 1 is the flare type\u2019s own.'],
+    ['streakTint', 'Anamorphic tint', ...r('streakTint'), 0.01, D.streakTint, 'Tints the streak from the light\u2019s colour to anamorphic blue.'],
+    ['ring', 'Spectral ring', ...r('ring'), 0.01, D.ring, 'Circular rainbow round the source, red outside.'],
+    ['size', 'Flare size', ...r('size'), 0.01, D.size, 'Scale of the flare round its source.'],
+    ['warmth', 'Temperature', ...r('warmth'), 0.01, D.warmth, 'Streak and ghost colour: positive is orange, negative is cream.'],
+    ['ghost', 'Ghosting', ...r('ghost'), 0.01, D.ghost, 'Internal reflections between lens surfaces.'],
+    ['coat', 'Coating', ...r('coat'), 1, D.coat, 'Anti-reflection coating of the elements. Sets ghost intensity and veiling glare.'],
+    ['coatNm', 'Coating thickness', ...r('coatNm'), 5, D.coatNm, 'Thickness of a magnesium fluoride layer, in nm. Thin-film interference gives each ghost its colour. 0 is the lens\u2019s own.'],
+    ['coatVar', 'Thickness spread', ...r('coatVar'), 5, D.coatVar, 'Variation of the thickness from surface to surface, in nm.'],
+    ['coatSat', 'Coating saturation', ...r('coatSat'), 0.01, D.coatSat, 'Saturation of the interference colours.'],
+    ['ghostSize', 'Ghost size', ...r('ghostSize'), 0.05, D.ghostSize, 'Scale of each ghost.'],
+    ['ghostGap', 'Ghost spacing', ...r('ghostGap'), 0.05, D.ghostGap, 'Distance of the ghosts from the source along the line through the frame centre.'],
+    ['ghostCa', 'Ghost dispersion', ...r('ghostCa'), 0.01, D.ghostCa, 'Spectral separation of the ghosts along that line.'],
+    ['ghostBack', 'Rear ghosts', ...r('ghostBack'), 0.05, D.ghostBack, 'Intensity of the ghosts beyond the source, away from the frame centre.'],
+    ['star', 'Diffraction spikes', ...r('star'), 0.01, D.star, 'Starburst round highlights: light that bends at a straight edge in its path.'],
+    ['spikes', 'Spike source', ...r('spikes'), 1, D.spikes, 'The edges that diffract: aperture blades, a cross-screen filter, a telescope\u2019s mirror, or woven cloth.'],
+    ['spikeLen', 'Spike reach', ...r('spikeLen'), 0.05, D.spikeLen, 'Spike length. 1 is the source\u2019s own.'],
+    ['spikeTurn', 'Spike rotation', ...r('spikeTurn'), 1, D.spikeTurn, 'Rotation of the spikes, in degrees.'],
+    ['spikeCa', 'Spike dispersion', ...r('spikeCa'), 0.01, D.spikeCa, 'Spectral separation along the spike: red diffracts further than blue.'],
+    ['spikeTwist', 'Weave twist', ...r('spikeTwist'), 0.1, D.spikeTwist, 'Angle between the two cloth layers, in degrees. Each layer draws its own cross.'],
+    ['mist', 'Diffusion filter', ...r('mist'), 0.01, D.mist, 'Highlight bloom and lifted blacks.'],
+    ['smudge', 'Lens dirt', ...r('smudge'), 0.01, D.smudge, 'Smudges and dust on the front element, lit by every highlight in the frame.'],
+    ['dirtScale', 'Dirt scale', ...r('dirtScale'), 0.05, D.dirtScale, 'Size of the marks.'],
+    ['dirtArea', 'Dirt radius', ...r('dirtArea'), 0.05, D.dirtArea, 'Radius round a highlight in which the dirt shows.'],
+    ['dirtSoft', 'Dirt blur', ...r('dirtSoft'), 0.01, D.dirtSoft, 'Defocus of the marks.'],
+    ['dirtCut', 'Dirt contrast', ...r('dirtCut'), 0.05, D.dirtCut, 'Contrast of the marks: high leaves only the densest.'],
+    ['dirt', 'Dirt, key light', ...AMOUNT, 0.01, D.dirt, 'Smudges lit only by the light the toy names. 1 is Star Chart\u2019s.'],
+  ],
+  sections: [
+    ['Lens flare', ['flare', 'veil', 'streak', 'streakLen', 'streakW', 'streakTint', 'ring', 'size', 'warmth']],
+    ['Ghosts', ['ghost', 'ghostSize', 'ghostGap', 'ghostCa', 'ghostBack', 'coat', 'coatNm', 'coatVar', 'coatSat']],
+    ['Diffraction spikes', ['star', 'spikes', 'spikeLen', 'spikeTurn', 'spikeCa', 'spikeTwist']],
+    ['Glass', ['lens', 'lensK', 'stop', 'blades', 'bend', 'vig', 'swirl', 'split']],
+    ['Diffusion and dirt', ['mist', 'smudge', 'dirtScale', 'dirtArea', 'dirtSoft', 'dirtCut', 'dirt']],
+  ],
+  names: { lens: LENS_NAMES, flare: FLARE_NAMES, coat: COAT_NAMES, spikes: SPIKE_NAMES },
+  backends: { webgl2: 'film-gl.js', webgpu: 'film-tsl.js' },
+} satisfies FxSpec;

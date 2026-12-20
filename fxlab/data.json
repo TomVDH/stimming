@@ -1,5 +1,5 @@
 {
- "date": "2026-12-19",
+ "date": "2026-12-20",
  "files": {
   "wetglass.js": {
    "users": [
@@ -5788,6 +5788,283 @@
    ],
    "sites": [],
    "hand": []
+  },
+  "lens-fx.js": {
+   "users": [
+    {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main"
+    },
+    {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "main"
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main"
+    },
+    {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main"
+    },
+    {
+     "id": "tarpwrap",
+     "name": "Leaky condo",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main"
+    },
+    {
+     "id": "railgun",
+     "name": "Railgun",
+     "shelf": "main"
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main"
+    },
+    {
+     "id": "starchart",
+     "name": "Star Chart",
+     "shelf": "main"
+    },
+    {
+     "id": "launch",
+     "name": "Ten seconds",
+     "shelf": "main"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "main"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main"
+    },
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main"
+    },
+    {
+     "id": "ascent",
+     "name": "Ascent",
+     "shelf": "lab"
+    },
+    {
+     "id": "calaeno",
+     "name": "Calaeno",
+     "shelf": "lab"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab"
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [
+    {
+     "id": "railgun",
+     "module": "flare",
+     "file": "railgun/src/post/grade.ts",
+     "line": 177,
+     "values": {
+      "flare": 2,
+      "veil": 0.3,
+      "streak": 1.8,
+      "ghost": {
+       "expr": "0.5 * uGhost"
+      },
+      "size": 0.8,
+      "streakTint": 0,
+      "ghostBack": 1
+     }
+    },
+    {
+     "id": "railgun",
+     "module": "flare",
+     "file": "railgun/src/post/grade.ts",
+     "line": 179,
+     "values": {
+      "flare": 2,
+      "veil": 1.2,
+      "streak": 0.9,
+      "ghost": {
+       "expr": "0.6 * uGhost"
+      },
+      "size": 1.1,
+      "streakTint": 0,
+      "ghostBack": 1
+     }
+    },
+    {
+     "id": "railgun",
+     "module": "flare",
+     "file": "railgun/src/post/grade.ts",
+     "line": 181,
+     "values": {
+      "flare": 2,
+      "veil": 1.7,
+      "streak": 0.7,
+      "ghost": {
+       "expr": "0.9 * uGhost"
+      },
+      "size": 1.25,
+      "streakTint": 0,
+      "ghostBack": 1
+     }
+    },
+    {
+     "id": "ascent",
+     "module": "flare",
+     "file": "ascent/index.html",
+     "line": 208,
+     "values": {
+      "flare": 2,
+      "veil": 0.6,
+      "streak": 0.55,
+      "ghost": 0.35,
+      "size": 1,
+      "streakTint": 0,
+      "ghostBack": 1
+     }
+    },
+    {
+     "id": "calaeno",
+     "module": "flare",
+     "file": "calaeno/index.html",
+     "line": 818,
+     "values": {
+      "flare": 2,
+      "veil": 0.2,
+      "streak": 0,
+      "ghost": 0.35,
+      "size": 1,
+      "streakTint": 0,
+      "ghostBack": 1
+     }
+    },
+    {
+     "id": "calaeno",
+     "module": "flare",
+     "file": "calaeno/index.html",
+     "line": 823,
+     "values": {
+      "flare": 2,
+      "veil": 0.3,
+      "streak": 0,
+      "ghost": 0.12,
+      "size": {
+       "expr": "uFlP[i].w"
+      },
+      "streakTint": 0,
+      "ghostBack": 1
+     }
+    },
+    {
+     "id": "shiplaunch",
+     "module": "flare",
+     "file": "shiplaunch/main.js",
+     "line": 476,
+     "values": {
+      "flare": 3,
+      "veil": 0.5,
+      "streak": 0.4,
+      "ghost": 0.3,
+      "size": 2.5,
+      "streakTint": 0,
+      "ghostBack": 0
+     }
+    },
+    {
+     "id": "beer",
+     "module": "flare",
+     "file": "beer/room.js",
+     "line": 260,
+     "values": {
+      "flare": 3,
+      "veil": 0.05,
+      "streak": 0.05,
+      "ghost": 0.02,
+      "size": 2.2,
+      "warmth": 0.4,
+      "streakTint": 0,
+      "ghostBack": 0
+     }
+    },
+    {
+     "id": "whiteout",
+     "module": "flare",
+     "file": "whiteout/shaders.js",
+     "line": 549,
+     "values": {
+      "flare": 2,
+      "veil": {
+       "expr": "uFlare"
+      },
+      "streak": {
+       "expr": "uFlare"
+      },
+      "ghost": {
+       "expr": "uFlare"
+      },
+      "size": 0.32,
+      "streakTint": 0,
+      "ghostBack": 1
+     }
+    }
+   ],
+   "hand": [
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main",
+     "note": "draws its own lens flare",
+     "file": "window/src/shader.ts",
+     "line": 3021,
+     "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
+    }
+   ]
   }
  },
  "plain": {

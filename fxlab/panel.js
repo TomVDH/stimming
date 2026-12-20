@@ -388,7 +388,8 @@ export function cardPanel(o) {
     knobs.set(k, { show: s.show, row: s.row });
     mine.push(s.row);
     // A wired card has its toy picker instead of ticks.
-    const under = card.wires ? [] : o.under(k, lo, hi), marks = [...marksOf(card, k)];
+    // The Dev sheet shows the marks alone; the Toys tab has the toys that pass a number at run time.
+    const under = card.wires ? [] : o.under(k, lo, hi).filter(e => !dev || e.classList.contains('ticks')), marks = [...marksOf(card, k)];
     if (rest[k] !== base[k] && !lab.has(k)) marks.push(['Module default', base[k]]);
     if (marks.length) {
       let ticks = under.find(e => e.classList.contains('ticks'));
