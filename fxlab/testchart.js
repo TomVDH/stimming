@@ -15,6 +15,11 @@ const AWAY = 5, SEE = [8.29, 4.66];
 // The target runs past the frame, so a moving camera never leaves it.
 const W = 18, H = 10.125, PX = 3072 / W;
 const ROTOR = [2.55, -0.1], LIGHTS = [[-2.3, 1.62, 0.075, '#fff'], [0.35, 1.72, 0.05, '#ffb45a'], [2.2, 1.62, 0.028, '#fff']];
+/** The chart's distance from the camera, and half of its width and height. */
+export const CHART = { away: AWAY, x: W / 2, y: H / 2 };
+/** Where each light stands until a drag moves it. The last lamp rides on the rotor. */
+export const LIGHT_AT = LIGHTS.map(([x, y]) => [x, y]);
+const OUT = 'rgb(70,70,70)';
 
 /** @param {CanvasRenderingContext2D} g */
 function paint(g) {
@@ -60,7 +65,13 @@ export function buildChart(THREE) {
   const target = flat('#fff');
   target.map = map;
   put(new THREE.PlaneGeometry(W, H), target, scene, 0, 0, -AWAY);
-  const lamps = LIGHTS.map(([x, y, r, c]) => put(new THREE.CircleGeometry(r, 32), flat(c), scene, x, y, 0.01 - AWAY));
+  /** @param {number} r @param {string} c */
+  const lamp = (r, c, to, x, y, z) => {
+    const mesh = put(new THREE.CircleGeometry(r, 32), flat(c), to, x, y, z), lit = new THREE.Color(c);
+    return { mesh, r, col: lit.toArray(), light: (/** @type {boolean} */ on) => { mesh.material.color.set(on ? lit : OUT); } };
+  };
+  // The lights stand in front of the rotor, so a drag can cross it.
+  const lamps = LIGHTS.map(([x, y, r, c]) => lamp(r, c, scene, x, y, 0.03 - AWAY));
   // Eight spokes and a lamp on the rim: motion blur, readout skew and persistence.
   const rotor = new THREE.Group(), pale = flat('rgb(214,214,214)');
   rotor.position.set(ROTOR[0], ROTOR[1], 0.02 - AWAY);
@@ -69,9 +80,9 @@ export function buildChart(THREE) {
   put(new THREE.RingGeometry(0.9, 0.94, 96), pale, rotor, 0, 0, 0.002);
   const bar = new THREE.PlaneGeometry(0.035, 1.84);
   for (let i = 0; i < 4; i++) put(bar, pale, rotor, 0, 0, 0.002).rotation.z = i * Math.PI / 4;
-  put(new THREE.CircleGeometry(0.06, 24), flat('#fff'), rotor, 0, 0.92, 0.004);
+  lamps.push(lamp(0.06, '#fff', rotor, 0, 0.92, 0.004));
   return {
-    scene, rotor, lamp: lamps[0],
+    scene, rotor, lamps,
     view: { eye: new THREE.Vector3(0, 0, 0), target: new THREE.Vector3(0, 0, -AWAY), fov: 50 },
     /** The vertical field of view that shows the whole chart at this aspect. @param {number} asp */
     fov: asp => 2 * Math.atan(Math.max(SEE[1], SEE[0] / asp) / 2 / AWAY) * 180 / Math.PI,

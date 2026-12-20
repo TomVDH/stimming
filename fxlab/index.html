@@ -1257,7 +1257,12 @@ const frame = cardFrame({
   view, base: cv, shared, reduced: matchMedia('(prefers-reduced-motion: reduce)'),
   onState: () => panel?.update(),
   // A drag on the picture moves knobs; a second copy must follow it.
-  onView: p => { Object.assign(bval[benchId], p); panel?.follow(p); if (frame.pair) touch(); },
+  onView: p => {
+    Object.assign(bval[benchId], p);
+    // A choice draws its buttons again; a slider follows.
+    if (Object.keys(p).some(k => BENCH[benchId].names?.[k])) benchPanel(); else panel?.follow(p);
+    if (frame.pair) touch();
+  },
 });
 // A bench knob carries the toys' value under its own name.
 const benchCtx = id => {

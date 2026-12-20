@@ -5,11 +5,12 @@
 // and its hot light feeds the halation, the light trails, the smear and the lens dirt.
 // The other scene is the test chart (testchart.js), at known values and without tone mapping.
 import { FILM, FILM_FX, filmClock, filmTrail } from '../shared/film.js';
-import { LENS_FX } from '../shared/lens-fx.js';
+import { LENS_FX, lensLook } from '../shared/lens-fx.js';
+import { lensPlace, lensShot } from '../shared/lens.js';
 import { startRenderer } from '../shared/backend.js';
 import { oklchRgb } from '../shared/stim.js';
 import { standardStage } from './stages.js';
-import { buildChart } from './testchart.js';
+import { CHART, LIGHT_AT, buildChart } from './testchart.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 const DEG = Math.PI / 180;
@@ -24,7 +25,7 @@ const REACH = { pan: 22, sweep: 16, track: 2, orbit: 35 };
 // Frames that lead up to a still: enough for the blend, few enough to draw at once.
 const RUN_IN = 24;
 // What a card does not set: both effects at neutral, on the dockyard.
-const BASE = { ...FILM_FX.defaults, ...FILM_FX.neutral, fps: 60, ...LENS_FX.defaults, ...LENS_FX.neutral, call: 'sweep', speed: 0.3, turns: 0.5, lamp: 1, kind: 0, hour: 21, view: 0, subject: 0 };
+const BASE = { ...FILM_FX.defaults, ...FILM_FX.neutral, fps: 60, ...LENS_FX.defaults, ...LENS_FX.neutral, call: 'sweep', speed: 0.3, turns: 0.5, lamp: 1, kind: 0, hour: 21, view: 0, subject: 0, on1: 1, on2: 1, on3: 1, on4: 1, ...Object.fromEntries(LIGHT_AT.flatMap(([x, y], i) => [[`x${i + 1}`, x], [`y${i + 1}`, y]])) };
 // The lamp's shapes, in metres: the disc's radius, and half the strip's length.
 const DISC = 0.16, STRIP = 0.3;
 /** A triangle wave from -a to a: p is the distance run, so its slope is 1. */
@@ -187,16 +188,20 @@ export async function make(host, ctx) {
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-    if (!on) wheel.updateMatrixWorld(true);
+    (on?.scene ?? wheel).updateMatrixWorld(true);
     film.setLight(v.lamp > 0 ? lights(on) : null);
   };
   /** The lamps Film hears about: they flare, and the first one lights the dirt. */
   function lights(on) {
-    const k = Math.min(v.lamp, 2), col = [1, 0.82, 0.55], kind = on ? 0 : v.kind;
+    const k = Math.min(v.lamp, 2), col = [1, 0.82, 0.55], kind = v.kind;
     const at = () => { spot.project(camera); return [spot.x / 2 + 0.5, spot.y / 2 + 0.5]; };
     const seen = l => spot.z < 1 && Math.abs(spot.x) < 1.2 && Math.abs(spot.y) < 1.2 && l;
+    if (on) {
+      const lit = on.lamps.map((l, i) => { l.mesh.getWorldPosition(spot); return v[`on${i + 1}`] > 0 && seen({ at: at(), k, col: l.col, r: l.r / (2 * CHART.away * Math.tan(camera.fov * DEG / 2)) }); }).filter(Boolean);
+      return lit.length ? lit : null;
+    }
     if (kind === 3) return pair.map(p => { p.mesh.getWorldPosition(spot); return seen({ at: at(), k, col: p.col }); }).filter(Boolean);
-    (on?.lamp ?? bulb).getWorldPosition(spot);
+    bulb.getWorldPosition(spot);
     const far = spot.distanceTo(camera.position), one = { at: at(), k, col };
     if (!seen(one)) return null;
     if (kind === 1) one.r = DISC / (2 * far * Math.tan(camera.fov * DEG / 2));
@@ -208,7 +213,7 @@ export async function make(host, ctx) {
     }
     return one;
   }
-  const draw = now => { pose(); shoot(now, clean ? cut : 0, w, h, v.subject && chart ? chart.scene : scene, !!v.subject); };
+  const draw = now => { pose(); if (layer.style.opacity === '1') ring(); shoot(now, clean ? cut : 0, w, h, v.subject && chart ? chart.scene : scene, !!v.subject); };
 
   /* ---------- the loop ---------- */
   let shown = false, playing = false, up2 = !film.ready, raf = 0, last = 0, told = 0, clock = filmClock(FILM.fps), at = 0;
@@ -245,11 +250,93 @@ export async function make(host, ctx) {
   st.ready.then(still);
   document.addEventListener('visibilitychange', () => { film.reset(); kick(); });
 
+  /* ---------- the chart's lights: drag one to move it, click it to switch it ---------- */
+  const layer = document.createElement('div');
+  layer.style.cssText = 'position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .15s';
+  const rings = LIGHT_AT.concat([[0, 0]]).map((_, i) => {
+    const e = document.createElement('span');
+    e.style.cssText = 'position:absolute;left:0;top:0;width:32px;height:32px;margin:-16px 0 0 -16px;box-sizing:border-box;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000a;font:11px/1 var(--mono, monospace);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;display:grid;place-items:center end';
+    e.innerHTML = `<b style="font-weight:500;transform:translateX(13px)">${i < LIGHT_AT.length ? i + 1 : 'R'}</b>`;
+    layer.append(e);
+    return e;
+  });
+  canvas.parentElement?.append(layer);
+  /** A lamp's place on the picture in CSS pixels, as the lens bends it. */
+  const onPicture = (l, s) => {
+    l.mesh.getWorldPosition(spot).project(camera);
+    const [x, y] = lensPlace(s, [spot.x / 2 + 0.5, spot.y / 2 + 0.5], camera.aspect);
+    return [x * w, (1 - y) * h];
+  };
+  const places = () => { const s = lensShot(lensLook(v), camera.aspect); return chart ? chart.lamps.map(l => onPicture(l, s)) : []; };
+  function ring() {
+    places().forEach(([x, y], i) => { rings[i].style.transform = `translate(${x}px,${y}px)`; rings[i].style.borderStyle = v[`on${i + 1}`] ? 'solid' : 'dashed'; });
+  }
+  const show = on => { if (on) ring(); layer.style.opacity = on ? '1' : '0'; };
+  /** The light under the pointer, from 0, or -1. @param {{ clientX: number, clientY: number, pointerType?: string }} e */
+  const under = e => {
+    if (!v.subject || !chart) return -1;
+    const b = canvas.getBoundingClientRect(), near = e.pointerType === 'mouse' ? 18 : 28;
+    const far = places().map(([x, y]) => Math.hypot(x - (e.clientX - b.left) * w / b.width, y - (e.clientY - b.top) * h / b.height));
+    const i = far.indexOf(Math.min(...far));
+    return far[i] < near ? i : -1;
+  };
+  /** @type {{ id: number, i: number, x: number, y: number, at: [number, number], moved: boolean } | null} */
+  let held = null;
+  const again = () => { if (!playing && shown && up2) draw(performance.now()); };
+  canvas.addEventListener('pointerdown', e => {
+    const i = e.button || held ? -1 : under(e);
+    if (i < 0) return;
+    held = { id: e.pointerId, i, x: e.clientX, y: e.clientY, at: [v[`x${i + 1}`] ?? 0, v[`y${i + 1}`] ?? 0], moved: false };
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
+    show(true);
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!held) {
+      show(!!v.subject && !grab);
+      if (v.subject) canvas.style.cursor = under(e) >= 0 ? 'pointer' : v.call === 'hand' ? 'grab' : '';
+      return;
+    }
+    if (e.pointerId !== held.id) return;
+    const dx = e.clientX - held.x, dy = e.clientY - held.y, n = held.i + 1;
+    if (!held.moved && Math.hypot(dx, dy) < 4) return;
+    held.moved = true;
+    // The rotor turns its own lamp.
+    if (n > LIGHT_AT.length) return;
+    const b = canvas.getBoundingClientRect(), k = 2 * CHART.away * Math.tan(camera.fov * DEG / 2) / b.height, to = (x, m) => Math.round(Math.max(-m, Math.min(m, x)) * 100) / 100;
+    const put = { [`x${n}`]: to(held.at[0] + dx * k, CHART.x), [`y${n}`]: to(held.at[1] - dy * k, CHART.y) };
+    v = { ...v, ...put };
+    setLights();
+    canvas.style.cursor = 'grabbing';
+    ctx.view(put);
+    again();
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (e.pointerId !== held?.id) return;
+    const key = `on${held.i + 1}`, put = { [key]: v[key] ? 0 : 1 };
+    if (!held.moved) { v = { ...v, ...put }; setLights(); ctx.view(put); }
+    held = null;
+    canvas.style.cursor = '';
+    ring();
+    still();
+  });
+  canvas.addEventListener('pointercancel', e => { if (e.pointerId === held?.id) held = null; });
+  canvas.addEventListener('pointerleave', () => { if (!held) show(false); });
+  // A finger on a light drags it; a finger elsewhere scrolls the page.
+  canvas.addEventListener('touchstart', e => { if (under(e.touches[0]) >= 0) e.preventDefault(); }, { passive: false });
+  /** Puts the chart's lights where the values say. */
+  function setLights() {
+    chart?.lamps.forEach((l, i) => {
+      if (i < LIGHT_AT.length) { l.mesh.position.x = v[`x${i + 1}`]; l.mesh.position.y = v[`y${i + 1}`]; }
+      l.light(v[`on${i + 1}`] > 0 && v.lamp > 0);
+    });
+  }
+
   // Hand: a drag on the picture turns the camera.
   /** @type {[number, number] | null} */
   let grab = null;
   canvas.addEventListener('pointerdown', e => {
-    if (v.call !== 'hand') return;
+    if (v.call !== 'hand' || held) return;
     grab = [e.clientX, e.clientY];
     try { canvas.setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
     e.preventDefault();
@@ -276,7 +363,7 @@ export async function make(host, ctx) {
       still();
     },
     /**
-     * Sets one card's keys and the lab's own: call, speed, turns, lamp, kind, hour, view and subject.
+     * Sets one card's keys and the lab's own: call, speed, turns, lamp, kind, hour, view, subject, and the chart lights' on, x and y.
      * @param {Record<string, any>} next
      * @param {'off' | null} left The frame with no Film, left of the split.
      * @param {number} split
@@ -284,6 +371,8 @@ export async function make(host, ctx) {
     set(next, left, split) {
       v = { ...BASE, ...next };
       if (v.subject && !chart) chart = buildChart(THREE);
+      setLights();
+      if (!v.subject) show(false);
       if (v.hour !== hour) { hour = v.hour; st.setHour(hour); }
       hot.color.copy(amber).multiplyScalar(9 * v.lamp);
       glow.intensity = 5 * v.lamp;
@@ -310,8 +399,8 @@ export async function make(host, ctx) {
       at += 1000 / film.look.fps;
       draw(at);
     },
-    dispose() { film.dispose?.(); renderer.dispose(); },
-    show(on) { const was = shown; shown = on; if (on && !was) still(); kick(); },
+    dispose() { layer.remove(); film.dispose?.(); renderer.dispose(); },
+    show(on) { const was = shown; shown = on; if (!on) show(false); if (on && !was) still(); kick(); },
     play(on) { playing = on; last = 0; kick(); },
   };
 }

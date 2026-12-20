@@ -147,6 +147,19 @@ test('no spike line skips pixels: each pass reaches over the gap its step leaves
   }
 });
 
+test('the Moiré flare draws two spectral crosses at the named lights, beside the spikes', () => {
+  const at = o => lensShot(lensLook({ flare: 4, streak: 1, spikeCa: 1, ...o }), 16 / 9), s = at({});
+  assert.deepEqual([s.named, s.flare, s.streak, s.star, s.spikes.length], [true, null, 0, 1, 4]);
+  assert.ok(s.spikes.every(l => l.orders));
+  // Streak is its strength: at 0 it draws nothing.
+  assert.equal(at({ streak: 0 }).star, 0);
+  // Spikes of their own keep their strength beside it.
+  const both = at({ star: 0.5, spikes: 1 }), own = lensShot(lensLook({ star: 0.5, spikes: 1 }), 16 / 9);
+  const sum = (x, orders) => x.spikes.filter(l => !!l.orders === orders).reduce((n, l) => n + l.k * x.star, 0);
+  near(sum(both, false), sum(own, false), 1e-9, 'own spikes');
+  near(sum(both, true), sum(s, true), 1e-9, 'cloth');
+});
+
 test('a flare type picks its model: traced at highlights or named lights, or a formula', () => {
   const at = o => lensShot(lensLook({ veil: 1, streak: 1, ghost: 1, ...o }), 16 / 9), lit = s => s.ghosts.some(g => Math.max(...g.rgb) > 0);
   const [all, key, rule, buoy] = [0, 1, 2, 3].map(flare => at({ flare }));

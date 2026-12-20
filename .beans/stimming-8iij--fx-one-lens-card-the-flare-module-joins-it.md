@@ -22,6 +22,16 @@ The toys that use the old flare keep their picture.
 - [x] Lens card; Film card without lens sections; the Flare card goes
 - [x] Both backends match; toys load with no error
 - [x] Tests, docs
+- [x] Technical names only: Anamorphic, Moiré; Tom: "also did you call it "buoy business settings"?? wtf"
+- [x] The Moiré sheet's flare is a flare type
+- [x] The chart's lights flare, switch and drag; Tom: "give me the ability to activate the lights as lens flare lights -- and drag them around too pls"
+- [ ] Bugs from Astra's adversarial review (below)
+- [ ] Smooth, realistic spikes and streak; the weave's own size, dispersion and twist; Tom: "NEED TO BE IMPROVEd -- nicely and realistically blended"
+- [ ] Each chart light its own flare; Tom: "allow me to invidiualy set the lens flares on the test card"
+- [ ] One Lens flare group with every amount in view; Tom: "Why have those changes gotten burried?", "the menus dont make sense"
+- [ ] The flare diagram names its parts and leads to their controls; Tom: "made a little more intuitive PLEASE"
+- [ ] No pass and no redraw without a reason
+- [ ] The pattern written down for the other cards; Tom: "the absolute pattern going forward"
 - [ ] Tom looks at Lens
 
 ## Notes
@@ -49,3 +59,16 @@ Tom, 2026-12-19: "We are not copying but we're taking direct engineering from it
 - Whiteout, Planetarium, Star Chart, Rain on glass, Railgun and Ship launch open with `?dev` and no console error. None loads the lens stage.
 - Key light is its own source for the streak and the spikes, so a lit window behind it adds nothing.
 - `FLARE_PSEUDO` is gone from `flare.js`: no toy called it, and Highlights does its job.
+
+## Astra's review, 2026-12-19
+
+GPT-6.3-Astra through the Codex CLI, read only. Verdict: do not roll the pattern out yet.
+
+- [ ] Compare: Play lost after a backend switch; one clock and one camera for both sides
+- [ ] `lensPlace()` fails to converge under strong distortion: up to 429 px off with Fisheye (reproduced)
+- [ ] Streak length jumps in brightness where a pass is added: 2.984 to 4.597 (reproduced)
+- [ ] Dragging ignores distortion and camera moves
+- [ ] A toy's preset and Compare resolve values in two ways; Reset Lens flare leaves Ghosting on
+- [ ] The two backends read the highlights at different mip levels
+- [ ] A document listener outlives a discarded bench
+- [ ] Neutral TSL shutter costs a full pass and 14 taps
