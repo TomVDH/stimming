@@ -19,6 +19,8 @@ import { PF_SNOW } from './precipfield.js';
 import { FILM, FILM_FX, FILM_RANGE } from './film.js';
 import { GRADE_FX } from './grade-fx.js';
 import { LENS_FX } from './lens-fx.js';
+import { CLOUDDECK_FX } from './clouddeck-fx.js';
+import { OPERATOR_FX } from './operatorcam.js';
 import { CRT } from './crtscreen.js';
 import { BODY, RUSH } from './fogvolume.js';
 import { weather } from './weather.js';
@@ -158,6 +160,8 @@ export const DEV_ROWS = {
   film: /** @type {DevGroup} */ (/** @type {unknown} */ (FILM_FX)),
   // Tone mapping on either backend: grade-fx.ts. grade and output above belong to grade.js and output.js.
   colour: /** @type {DevGroup} */ (/** @type {unknown} */ (GRADE_FX)),
+  clouddeck: /** @type {DevGroup} */ (/** @type {unknown} */ (CLOUDDECK_FX)),
+  operatorcam: /** @type {DevGroup} */ (/** @type {unknown} */ (OPERATOR_FX)),
   // createPhoton2D() in photon2d.ts. A change runs the solver again.
   photon2d: { group: 'Photon2D', rows: [
     ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, 8, 'Grid cells per wavelength. More cells make longer waves.'],

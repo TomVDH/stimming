@@ -154,7 +154,7 @@ export function cardPanel(o) {
   /* ---------- run ---------- */
   const play = wordOf('', null, () => frame.play(!frame.playing), card.tips?.play ?? RUN_TIP.play), playName = play.firstElementChild ?? play;
   const read = el('div', { className: 'read' }), note = el('p', { className: 'note' });
-  const acts = (card.run ?? []).map((/** @type {'play' | 'step' | 'clear' | 'gust'} */ k) => (k === 'play' ? play : wordOf(RUN_NAME[k], null, () => frame.act(k), card.tips?.[k] ?? RUN_TIP[k])));
+  const acts = (card.run ?? []).filter((/** @type {string} */ k) => !card.hide?.(k, v)).map((/** @type {'play' | 'step' | 'clear' | 'gust'} */ k) => (k === 'play' ? play : wordOf(RUN_NAME[k], null, () => frame.act(k), card.tips?.[k] ?? RUN_TIP[k])));
   const runRow = dev ? el('div', {}, ...(acts.length ? [segOf(acts)] : []), read, note) : line('Run', undefined, ...(acts.length ? [seg(acts)] : []), read, note);
   runRow.classList.add('pin');
   els.push(runRow);
@@ -165,7 +165,7 @@ export function cardPanel(o) {
   };
 
   /* ---------- backend ---------- */
-  if (card.fx?.backends) {
+  if (card.fx?.backends && !card.hide?.('backend', v)) {
     els.push(rowOf('Backend', 'One effect, two renderers. The same knobs drive both.', segOf(BACKENDS.map(([k, n]) =>
       wordOf(n, v.backend === k, () => set({ backend: k }), `shared/${card.fx.backends[k]}`)))));
   }
@@ -455,6 +455,8 @@ export function cardPanel(o) {
     if (card.hide) hideable.push({ k, els: mine });
     host.append(...mine);
   }
+  // A group with no row for the open model goes.
+  for (const d of doors.splice(0)) { if (d.rows.querySelector('.sg-dev-row')) doors.push(d); else els.splice(els.indexOf(d.head), 2); }
   // The scene's own choice stands above the groups: Reset leaves it.
   for (const d of doors) resetRow(d.name, d.rows, card.fx?.sections?.find((/** @type {any} */ x) => x[0] === d.name)?.[1] ?? [...lab].filter(k => !card.hide?.(k, v)));
   for (const m of card.modes ?? []) seenMode.set(`${o.id} ${m.by}`, v[m.by]);
