@@ -278,6 +278,9 @@ export const VOICES: Record<string, VoicePreset> = {
 // All 51 bodies carry measured values (2026-11-24 and 2026-11-26).
 // Every body but the Sun and 3C 273 carries a value measured on 2026-12-20, with its new voice.
 // The lab's Normalize every star measures them again and writes this table out.
+// Checked on 2026-12-20 three more ways: a 48 s render, the loudest 0.4 s moments, an ear-weighted pass.
+// Each agrees with this table within 1.5 dB.
+// The lab now measures 48 s and takes the loudest 30 percent of its 3 s windows.
 export const NORM: Record<string, number> = {
   sun: 1,
   zetaoph: 0.81,

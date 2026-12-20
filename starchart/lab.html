@@ -996,19 +996,25 @@ function drawMeter() {
   cx.fillStyle = 'oklch(0.95 0.01 260)'; cx.fillText('● Total', w - 84, 14);
 }
 
-// Loudness: an offline render, K-weighted, after the fade-in.
+// Loudness: an offline render of 48 s, K-weighted, in 3 s windows from 5 s on.
+// The loudest 30 percent of the windows set the level, so a loud chord or riff note counts.
 async function loudness(id, p) {
-  const sr = 44100, dur = 18, c = new OfflineAudioContext(2, sr * dur, sr);
+  const sr = 22050, dur = 48, c = new OfflineAudioContext(2, sr * dur, sr);
   // K-weighting, as in ITU-R BS.1770: a 38 Hz high pass and a +4 dB shelf from 1.68 kHz.
   const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; hp.Q.value = 0.5;
   const hs = c.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 1681; hs.gain.value = 4;
   hp.connect(hs).connect(c.destination);
   // A fixed seed plays the same notes each time, so a measurement repeats.
   choir(c, { t: 0, base: keyed(ROOT[id], p) * 2, p: { ...p, gain: 1, norm: 1 }, out: hp, hall: hp, motion: { drift: true, swell: false }, rand: seeded(7) }).sing(dur);
-  const b = await c.startRendering();
-  let s = 0, n = 0;
-  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = sr * 5; i < d.length; i++) { s += d[i] * d[i]; n++; } }
-  return Math.sqrt(s / n);
+  const b = await c.startRendering(), L = b.getChannelData(0), R = b.getChannelData(1), w = [];
+  for (let t = 5; t + 3 <= dur; t++) {
+    let s = 0;
+    for (let i = t * sr; i < (t + 3) * sr; i++) s += L[i] * L[i] + R[i] * R[i];
+    w.push(s / (6 * sr));
+  }
+  w.sort((x, y) => y - x);
+  const k = Math.max(1, Math.round(w.length * 0.3));
+  return Math.sqrt(w.slice(0, k).reduce((x, y) => x + y, 0) / k);
 }
 $('match').onclick = async () => {
   if (!sel) return;
