@@ -19,7 +19,7 @@
 ## Idea
 
 An old railgun on a pylon stands over a dusty plain, in one locked-off shot from 2.6 km. A burning asteroid hangs beyond the muzzle.
-Hold to charge, release to fire; a full charge shatters the rock. If nobody fires, the rock strikes the planet, and the scene rewinds into white.
+Hold to charge, release to fire; a full charge shatters the rock. If nobody fires, the rock strikes the planet. As the white clears, the rock and trail climb back along the incoming path. A second white flash hides the reset. Reduced motion skips the climb.
 
 ## Rules
 
