@@ -20,6 +20,21 @@ uniform vec3 uBoltC;
 vec3 cloudBoltC() { return vec3(dot(uBoltC, vec3(0.3, 0.5, 0.2))) * vec3(1.08, 0.97, 0.86); }
 uniform vec4 uHit;
 uniform vec4 uVoid;
+// Radius, inverse width, compression and trailing displacement.
+uniform vec4 uCloudWave;
+// xyz displaces the cloud in metres. w thickens its leading edge.
+vec4 cloudWave(vec3 P) {
+  if (uCloudWave.w <= 0.0) return vec4(0.0);
+  vec3 delta = P - uVoid.xyz;
+  float r = max(length(delta), 1.0);
+  float lag = (uCloudWave.x - r) * uCloudWave.y;
+  if (lag < -1.0) return vec4(0.0);
+  float crest = (1.0 - smoothstep(0.0, 1.0, abs(lag))) * uCloudWave.z;
+  float wake = smoothstep(-0.85, 1.6, lag) * uCloudWave.w;
+  vec3 push = delta / r * (1700.0 * wake + 520.0 * crest);
+  push.y = 0.24 * push.y + 320.0 * crest;
+  return vec4(push, crest);
+}
 uniform float uVoidK, uVoidT;
 uniform vec2 uVoidD;
 // How far inside the void a world point sits: 1 deep in, 0 outside.
@@ -79,7 +94,7 @@ vec3 cloudHit(vec3 P, float thin, out float rim, out vec3 push) {
     L += vec3(1.0, 0.92, 0.82) * uBk * exp(-tl * tl / 0.01) * (0.3 + 1.7 * thin) * 1.6 / (1.0 + r * r / 1.2e9);
   }
   // The fast rim rides the drawn shell, so the two meet.
-  float Rr = 1.4 * uHitR + 36000.0 * (1.0 - exp(-t / 9.0));
+  float Rr = uCloudWave.x > 0.0 ? uCloudWave.x : 1.4 * uHitR + 36000.0 * (1.0 - exp(-t / 9.0));
   float w = 500.0 + 0.06 * Rr;
   rim = exp(-(r - Rr) * (r - Rr) / (2.0 * w * w)) * exp(-t / 7.0);
   // The heave: a slow pressure wave bows the clouds out for twenty seconds.
@@ -115,6 +130,8 @@ vec3 wisps(vec3 dir, vec3 col, float cs) {
   vec3 Pc = cameraPosition + vec3(p.x, 0.0, p.y) * 9000.0 + vec3(0.0, 9000.0, 0.0);
   float rim; vec3 push;
   vec3 hl = cloudHit(Pc, 0.6, rim, push);
+  vec4 wave = cloudWave(Pc);
+  if (uCloudWave.x > 0.0) push = wave.xyz;
   p -= push.xz / 9000.0;
   // The void packs the deck's own streaks outward into a ring.
   float pack, hole;
@@ -134,7 +151,7 @@ vec3 wisps(vec3 dir, vec3 col, float cs) {
   d *= 1.0 - 0.55 * smoothstep(800.0, 5000.0, length(push));
   // Packed ice thickens; the middle is swept clear.
   // The packed band then thins out over half a minute; it never fills back in.
-  d = min(d * pack, 1.0) * (1.0 - hole) * (1.0 - 0.55 * smoothstep(4.0, 30.0, uVoidT) * smoothstep(1.0, 1.4, pack));
+  d = min(d * pack * (1.0 + wave.w * 1.8), 1.0) * (1.0 - hole) * (1.0 - 0.55 * smoothstep(4.0, 30.0, uVoidT) * smoothstep(1.0, 1.4, pack));
   if (d < 0.002) return col;
   // High ice still holds sunlight; it reads brighter than the dusty air.
   float shd = 0.0;

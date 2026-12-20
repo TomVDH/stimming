@@ -157,6 +157,7 @@ export function aimAst() {
   PU.uAstRad.value = ast.R;
   // The smoke near the rock holds still in the world.
   PU.uFlow.value = FALL * ast.s / (1.05 * ast.R) + 0.012 * state.simT;
+  PU.uWake.value = reduced() ? 0 : 0.82;
   // The blocker sits inside the rock's thinnest outline, so no gap shows.
   PU.uSolid.value = astMesh.visible ? ({ long: 0.62, lumpy: 0.78, cratered: 0.8 } as Record<string, number>)[astMesh.geometry.userData.kind] || 0.7 : 0;
 }

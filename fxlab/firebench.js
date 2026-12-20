@@ -14,18 +14,18 @@ const RAMP = [[0.93, 0.11, 95], [0.72, 0.19, 52], [0.6, 0.24, 30], [0.8, 0.03, 5
 const STEP = 1.2 / 60;
 
 /**
- * Builds the Fire card on a new canvas, placed after the bench canvas.
+ * Builds the Fire card on the frame's canvas.
  * Resolves to null when the browser has no WebGPU.
- * @param {HTMLElement} after
+ * @param {HTMLCanvasElement} canvas
  */
-export async function fireBench(after) {
+export async function make(canvas) {
   if (!('gpu' in navigator)) return null;
   const [THREE, TSL, curl] = await Promise.all([
     import(R + 'build/three.webgpu.min.js'),
     import(R + 'build/three.tsl.min.js'),
     import(R + 'examples/jsm/tsl/math/curlNoise.js'),
   ]);
-  const renderer = new THREE.WebGPURenderer();
+  const renderer = new THREE.WebGPURenderer({ canvas });
   await renderer.init();
   if (!renderer.backend.isWebGPUBackend) { renderer.dispose(); return null; }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -34,10 +34,6 @@ export async function fireBench(after) {
   // The smoke casts its shadow through castShadowNode.
   renderer.shadowMap.transmitted = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const canvas = renderer.domElement;
-  // The page's canvas rule sets display, so hidden alone does not hide it.
-  canvas.style.display = 'none';
-  after.after(canvas);
   const ok = (L, C, h, c = new THREE.Color()) => c.setRGB(...oklchRgb(L, C, h), THREE.SRGBColorSpace);
 
   const fire = createFire({ THREE, TSL, curl, renderer, size: SIZE });
@@ -91,7 +87,6 @@ export async function fireBench(after) {
   const kick = () => { if (!raf && playing && shown && !document.hidden) raf = requestAnimationFrame(run); };
   document.addEventListener('visibilitychange', kick);
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (w * h))));
@@ -109,7 +104,8 @@ export async function fireBench(after) {
       }
       if (shown && !playing) renderer.render(scene, camera);
     },
-    show(on) { const was = shown; shown = on; canvas.style.display = on ? '' : 'none'; if (on && !was) renderer.render(scene, camera); kick(); },
+    dispose() { renderer.dispose(); },
+    show(on) { const was = shown; shown = on; if (on && !was) renderer.render(scene, camera); kick(); },
     play(on) { playing = on; kick(); },
     get playing() { return playing; },
     /** Runs n steps with no frames between, then draws one: a still for reduced motion. */

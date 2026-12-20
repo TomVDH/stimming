@@ -6,6 +6,8 @@ import { state } from '../state.ts';
 import type { GoDrive } from '../sound/gameover.ts';
 import { SIZES, camera, clamp, goMix, opts, rnd } from '../setup.ts';
 import { U } from '../world/uniforms.ts';
+import { PLANET_R } from '../world/ground.ts';
+import { EYE } from '../../ranges.js';
 import { lerp } from '../sky/sun.ts';
 import { ast, astAt, astMat, astMesh, astSize, placeAst } from './asteroid.ts';
 import { grade } from '../post/chain.ts';
@@ -21,7 +23,7 @@ import { humStart, humStop, humUpdate } from '../sound/hum.ts';
 import { surgeOver, surgeOverStop } from '../sound/gameover.ts';
 
 /* ---------- the strike: an unshot rock hits the planet ---------- */
-// The rock never holds: past the horizon line it falls on, at one speed.
+// The rock never holds: past the horizon line it falls into the valley.
 // Its strike runs from the horizon line, s = 1, to the ground, s = s1.
 // The glow, the rays, the flare, the bow and the surge grow with u.
 // The surge is the strike's only sound; it peaks at contact.
@@ -45,8 +47,8 @@ const BLINK_T = 0.5;
 const GO_FULL = 4;
 // The ground point the rock strikes.
 export const strikeP = new THREE.Vector3(), strikeF = new THREE.Vector3();
-// The horizon's drop at ground distance d, as hzFade draws it.
-const dropAt = (d: number) => d * d / 3.2e6;
+// Use the range renderer's curved ground, not the higher smoke haze cutoff.
+const groundY = (p: THREE.Vector3) => -((p.x - EYE[0]) ** 2 + (p.z - EYE[1]) ** 2) / (2 * PLANET_R);
 // The fall fraction at contact: the centre half a radius over the curved ground.
 // It caches per size and path, and leaves the ground point in strikeP.
 let contactKey = '', contactS1 = 1;
@@ -54,8 +56,8 @@ export function contactS() {
   const key = opts.size + ':' + ast.turn, R = SIZES[opts.size].R;
   if (key === contactKey) return contactS1;
   let s = 1;
-  for (; s < 2; s += 0.002) { astAt(s, strikeP); if (strikeP.y - dropAt(Math.hypot(strikeP.x, strikeP.z)) <= 0.5 * R) break; }
-  strikeP.y -= 0.5 * R;
+  for (; s < 2; s += 0.002) { astAt(s, strikeP); if (strikeP.y - groundY(strikeP) <= 0.5 * R) break; }
+  strikeP.y = groundY(strikeP);
   contactKey = key; contactS1 = s;
   return s;
 }

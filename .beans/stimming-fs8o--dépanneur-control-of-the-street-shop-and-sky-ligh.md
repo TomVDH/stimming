@@ -1,0 +1,27 @@
+---
+# stimming-fs8o
+title: 'Dépanneur: control of the street, shop and sky light, and the window shadows'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-20T05:20:29Z
+updated_at: 2026-12-20T06:18:20Z
+parent: stimming-sayr
+---
+
+Tom, 2026-12-19: "can we have control over the lighting - street light ,, interior light -- sky light as well as how well the store front has gobo shwdoa"
+
+## Checklist
+
+- [x] One level each for the street lamps, the shop and the sky; the set, the fog and the flakes follow it
+- [x] The windows cast their bars and posters onto the snow, with a strength and a softness
+- [x] The same shadow in the fog and the flakes
+- [x] Dev rows, group Light
+- [x] Frame cost (10.5 ms, full storm, 1456 x 1255), WebGL2, phone size
+- [ ] Tom's verdict
+
+## Notes
+
+- `src/light.ts` holds the levels, the panes and the beams. One beam per pane: front, side, door.
+- `shared/gobo.js` is the shadow of leaves in raw WebGL2, so it does not fit shop windows. If a second toy wants window shadows, propose them as a shared effect.
+- Tom tuned the rows live on 2026-12-19. His values are in his browser; Copy FX brings the module rows over, and the Light rows go into `LEVEL`.

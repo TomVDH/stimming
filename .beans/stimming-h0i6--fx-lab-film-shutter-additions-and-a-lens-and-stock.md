@@ -7,9 +7,10 @@ priority: normal
 tags:
     - strand:fx
 created_at: 2026-12-08T06:40:29Z
-updated_at: 2026-12-13T21:47:59Z
+updated_at: 2026-12-19T11:46:26Z
 parent: stimming-vmj5
 ---
+
 
 
 Tom, 2026-12-07: "what other possible settings coudl we get here that three js can do -- we'll call this one film shutter"; then "Do it" (next week). Parts checked in three 0.186.1's examples/jsm/tsl/display.
@@ -45,3 +46,5 @@ Tom looks at the Camera card (fxlab/?m=film) and its in-progress beans: scnk, 2f
 - [ ] Tom looks: Film shutter: shutter in degrees (90, 180, 270, 360) (stimming-scnk)
 - [ ] Tom looks: Film shutter: gate weave (stimming-tcjx)
 - [ ] Tom looks: Film shutter: frame rate presets (8, 12, 24, 25, 30, 60) (stimming-wf1u)
+
+Tom, 2026-12-19: the FX lab strand resumes as docs/plans/fx-front.md, bean stimming-fyw3. One Film card: Camera, Film WebGL and Film finish. Stocks, weave, flicker, sensors, Bulb and Expose move into the shared Film module.

@@ -15,22 +15,20 @@ const VIEWS = ['lit', 'shade', 'bounce', 'reflect'];
 const SEARCH = location.search;
 
 /**
- * Builds the screen light cards on a new canvas, placed after the bench canvas.
- * @param {HTMLElement} after
- * @param {(r: { drawn: number }) => void} [onRead] Called twice a second while it plays.
+ * Builds the screen light cards on the frame's canvas.
+ * @param {HTMLCanvasElement} host
+ * @param {import('./frame.js').CardCtx} ctx Its read() runs twice a second on Play.
  */
-export async function lightBench(after, onRead) {
+export async function make(host, ctx) {
   const [THREE, TSL, { ssgi }, { ao }, { ssr }, { traa }, { denoise }, { temporalReproject }, { recurrentDenoise }] = await Promise.all([
     import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js'),
     import(D + 'SSGINode.js'), import(D + 'GTAONode.js'), import(D + 'SSRNode.js'), import(D + 'TRAANode.js'), import(D + 'DenoiseNode.js'), import(D + 'TemporalReprojectNode.js'), import(D + 'RecurrentDenoiseNode.js'),
   ]);
-  const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: SEARCH });
+  const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: SEARCH, canvas: host });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
+  // A failed WebGPU start swaps the canvas.
   const canvas = renderer.domElement;
-  // The page's canvas rule sets display, so hidden alone does not hide it.
-  canvas.style.display = 'none';
-  after.after(canvas);
 
   // Any scene with group, background, views, movables, bounds, light() and floorLook() drops in here.
   const scene = new THREE.Scene(), st = buildRoom(THREE);
@@ -66,7 +64,7 @@ export async function lightBench(after, onRead) {
     lastNow = now;
     draw();
     if (!since) since = now;
-    if (now - since >= 500) { onRead?.({ drawn: drawn * 1000 / (now - since) }); drawn = 0; since = now; }
+    if (now - since >= 500) { ctx.read({ drawn: drawn * 1000 / (now - since) }); drawn = 0; since = now; }
     raf = requestAnimationFrame(run);
   };
   const kick = () => { if (!raf && playing && shown && !document.hidden) raf = requestAnimationFrame(run); };
@@ -136,11 +134,13 @@ export async function lightBench(after, onRead) {
     },
     /**
      * Sets the card's values.
-     * @param {'gi' | 'ssr'} id The card.
      * @param {Record<string, any>} v The card's values: call is the model; sun, lamp and show are scene knobs.
-     * @param {number} cut The clean frame's share, left of the split.
+     * @param {'off' | null} left The frame with no screen light, left of the split.
+     * @param {number} split 0 to 1.
+     * @param {string} id The card: gi or ssr.
      */
-    set(id, v, cut) {
+    set(v, left, split, id) {
+      const cut = left === 'off' ? split : 0;
       if (VIEW[id] !== v0) aim(id);
       st.light(v.sun ?? 1, v.lamp ?? 1);
       st.floorLook(v.floorMetal ?? 0, v.floorRough ?? 0.08);
@@ -151,8 +151,10 @@ export async function lightBench(after, onRead) {
       }, id === 'gi' ? knobs : {}, id === 'ssr' ? knobs : {});
       still();
     },
-    show(on) { const was = shown; shown = on; canvas.style.display = on ? '' : 'none'; if (on && !was) { lastNow = 0; still(); } kick(); },
+    dispose() { renderer.dispose(); },
+    show(on) { const was = shown; shown = on; if (on && !was) { lastNow = 0; still(); } kick(); },
     play(on) { playing = on; lastNow = 0; since = 0; drawn = 0; kick(); still(); },
     get playing() { return playing; },
+    splits: ['off'],
   };
 }

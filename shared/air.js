@@ -17,6 +17,8 @@
 //   arSunT(p, sun)           sunlight that reaches p, zero in the shadow
 // sunLight() is arSunT on the CPU, for lights and exposure.
 // Ascent uses this module.
+// AIR_FIT is AIR with FIT's numbers: three channels that match a full spectrum.
+// One wavelength per channel turns twilight magenta; the fit keeps it blue.
 
 export const R_EARTH = 6371;
 export const R_AIR = 6471;
@@ -76,11 +78,21 @@ void arScatter(vec3 o, vec3 d, float tMax, vec3 sun, float sunE, out vec3 L, out
 }
 `;
 
-const BR = [5.802e-3, 13.558e-3, 33.1e-3], BME = 4.44e-3, BO = [0.65e-3, 1.881e-3, 0.085e-3];
+/** Rayleigh and ozone per km, at sea level and at the ozone's peak. @typedef {{ gas: number[], ozone: number[] }} Gas */
+/** AIR's own numbers: one wavelength per channel, 680, 550 and 440 nm. @type {Gas} */
+const PLAIN = { gas: [5.802e-3, 13.558e-3, 33.1e-3], ozone: [0.65e-3, 1.881e-3, 0.085e-3] };
+/** Fitted to a 69-wavelength sky in linear sRGB, for suns from 60 degrees up to 6 down. @type {Gas} */
+export const FIT = { gas: [7.27e-3, 14.56e-3, 32.08e-3], ozone: [2.49e-3, 1.655e-3, 0.05e-3] };
+export const AIR_FIT = AIR
+  .replace('vec3(5.802e-3, 13.558e-3, 33.1e-3)', `vec3(${FIT.gas.join(', ')})`)
+  .replace('vec3(0.65e-3, 1.881e-3, 0.085e-3)', `vec3(${FIT.ozone.join(', ')})`);
+
+const BME = 4.44e-3;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Sunlight that reaches point p (km), per channel, written to out.
-export function sunLight(p, sun, out = [0, 0, 0]) {
+// Pass FIT as the gas with AIR_FIT.
+export function sunLight(p, sun, out = [0, 0, 0], { gas, ozone } = PLAIN) {
   const r = Math.hypot(p[0], p[1], p[2]);
   const b = p[0] * sun[0] + p[1] * sun[1] + p[2] * sun[2];
   const rmin = b < 0 ? Math.sqrt(Math.max(0, r * r - b * b)) : r;
@@ -93,7 +105,7 @@ export function sunLight(p, sun, out = [0, 0, 0]) {
     const hh = Math.max(0, Math.hypot(p[0] + sun[0] * s, p[1] + sun[1] * s, p[2] + sun[2] * s) - R_EARTH);
     dR += Math.exp(-hh / 8) * ds; dM += Math.exp(-hh / 1.2) * ds; dO += Math.max(0, 1 - Math.abs(hh - 25) / 15) * ds;
   }
-  for (let c = 0; c < 3; c++) out[c] = vis * Math.exp(-(BR[c] * dR + BME * dM + BO[c] * dO));
+  for (let c = 0; c < 3; c++) out[c] = vis * Math.exp(-(gas[c] * dR + BME * dM + ozone[c] * dO));
   return out;
 }
 

@@ -381,7 +381,7 @@ const ui = initPage({ id: ID, bar: {
     { id: 'roof', label: 'Roof terrace (reloads)', type: 'toggle', group: 'Tower', value: false, persist: true, onToggle: () => location.reload() },
     { id: 'cutsNow', label: 'Slow TV', type: 'button', text: 'Start now', hint: 'Starts the cuts. A long, hard drag or a key ends them.', onClick: () => slow.jump('calm'), group: 'Slow TV' },
     ...slow.devRows(),
-    ...(psx?.rows(() => wake()) ?? []),
+    ...(psx?.rows(() => { dirtyLook = true; wake(); }) ?? []),
     { id: 'res', label: 'Render scale (%)', hint: '0 is automatic. 100 draws one pixel for each pixel of the screen.', type: 'slider', min: 0, max: 200, step: 5, value: LOOK.res, persist: true, group: 'Picture', onInput: v => { LOOK.res = v; resize(); } },
     lookRow('folkMs', 'Figures redraw (ms)', 15, 250, 5, 'Picture'),
     lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
@@ -624,6 +624,7 @@ function applyLook() {
   U.uHazeD.value = SKYV.hazeD + w.fogD * 0.5 + 0.0012 * Math.max(LOOK.storm, LOOK.snow * 0.8);
   U.uHazeH.value = SKYV.hazeH;
   field.shore.water(w);
+  psx?.haze(U, scene);
   // Sky light on the towers: the zenith, and the city glow from below.
   U.uAmb.value.fromArray(s.zen).multiplyScalar((2.2 - 1.3 * day) * LOOK.amb).add(glow.clone().multiplyScalar(1.4 * LOOK.amb));
   U.uSky.value.copy(U.uAmb.value);

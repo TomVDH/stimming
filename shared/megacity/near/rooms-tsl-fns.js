@@ -8,6 +8,9 @@ export const GLOBALS = [
   ['rmTowerK', 'float'],
   ['rmUse', 'float'],
   ['rmShop', 'float'],
+  ['rmLk0', 'vec4'],
+  ['rmLk1', 'vec4'],
+  ['rmLk2', 'vec4'],
   ['rmCounter', 'float'],
   ['rmB0', 'vec3', 40],
   ['rmB1', 'vec3', 40],
@@ -70,6 +73,7 @@ export const GLOBALS = [
   ['rmTrack_c', 'vec3'],
   ['rmStrip_c', 'vec3'],
   ['rmFairy_c', 'vec3'],
+  ['rmLampSet_c', 'vec3'],
   ['rmNeon_c', 'vec3'],
   ['rmDish_c', 'vec3'],
 ];
@@ -1167,6 +1171,21 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     const c = rmKelvin(pick(h.lessThan(0.1), T.float(0), pick(h.lessThan(0.5), T.float(1), pick(h.lessThan(0.8), T.float(2), pick(h.lessThan(0.93), T.float(3), T.float(4), 'float'), 'float'), 'float'), 'float')).toVar();
     const a = rmHash(T.vec2(seed, 31.7)).toVar();
     return pick(a.lessThan(0.07), T.mix(c, rmAccent(rmHash(T.vec2(seed, 33.1))), 0.75), c, 'vec3', true);
+  });
+  const rmLampAt = F('rmLampAt', 'vec4', [['int', 'row'], ['int', 'k']], ([row, k]) => {
+    return R.load(R.tSets, T.ivec2(k.mod(T.int(66)), row.add(k.div(T.int(66)))));
+  });
+  const rmLampRead = use === 'street' || use === 'office' ? F('rmLampRead', 'void', [['float', 'fx']], ([fx]) => {
+
+  })
+    : F('rmLampRead', 'void', [['float', 'fx']], ([fx]) => {
+    const row = T.int(494).add(T.int(fx.sub(18.5)).mul(T.int(2))).toVar();
+    G.rmLk0.assign(rmLampAt(row, T.int(0)));
+    G.rmLk1.assign(rmLampAt(row, T.int(1)));
+    G.rmLk2.assign(rmLampAt(row, T.int(4)));
+  });
+  const rmNeonHue = F('rmNeonHue', 'vec3', [['float', 'i']], ([i]) => {
+    return pick(i.lessThan(0.5), T.vec3(1, 0.22, 0.6), pick(i.lessThan(1.5), T.vec3(0.2, 0.45, 1), pick(i.lessThan(2.5), T.vec3(0.2, 1, 0.35), pick(i.lessThan(3.5), T.vec3(1, 0.55, 0.1), pick(i.lessThan(4.5), T.vec3(1, 0.12, 0.12), T.vec3(0.8, 0.88, 1), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3');
   });
   const rmWallPaint = F('rmWallPaint', 'vec3', [['float', 't']], ([t]) => {
     return pick(t.lessThan(1), T.vec3(0.62, 0.55, 0.45), pick(t.lessThan(2), T.vec3(0.5, 0.54, 0.47), pick(t.lessThan(3), T.vec3(0.47, 0.5, 0.55), pick(t.lessThan(4), T.vec3(0.72, 0.7, 0.66), pick(t.lessThan(5), T.vec3(0.58, 0.48, 0.46), pick(t.lessThan(6), T.vec3(0.74, 0.7, 0.62), pick(t.lessThan(7), T.vec3(0.58, 0.56, 0.52), pick(t.lessThan(8), T.vec3(0.66, 0.5, 0.48), pick(t.lessThan(9), T.vec3(0.64, 0.52, 0.3), pick(t.lessThan(10), T.vec3(0.13, 0.2, 0.36), pick(t.lessThan(11), T.vec3(0.22, 0.31, 0.25), T.vec3(0.56, 0.54, 0.6), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3');
@@ -4345,6 +4364,17 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     col.assign(col.mul(T.mix(0.3, 1, T.smoothstep(0.004, T.float(0.009).add(soft), y))));
     return T.vec4(col, gloss);
   });
+  const rmLampLit = use === 'street' || use === 'office' ? F('rmLampLit', 'float', [['vec3', 'q'], ['vec3', 'n'], ['vec3', 'L']], ([q, n, L]) => {
+    return T.float(0);
+  })
+    : F('rmLampLit', 'float', [['vec3', 'q'], ['vec3', 'n'], ['vec3', 'L']], ([q, n, L]) => {
+    const l = L.sub(q).toVar();
+    l.x.assign(l.x.add(T.clamp(l.x.negate(), G.rmLk1.w.negate(), G.rmLk1.w)));
+    const r2 = T.dot(l, l).add(0.0001).toVar();
+    const up = l.y.negate().mul(T.inversesqrt(r2)).toVar();
+    const share = pick(up.greaterThan(0), T.mix(G.rmLk0.z, G.rmLk0.y, T.smoothstep(0.05, 0.85, up)), T.mix(G.rmLk0.z, G.rmLk0.w, T.smoothstep(0.2, 0.8, up.negate())), 'float').toVar();
+    return T.max(T.dot(n, l.mul(T.inversesqrt(r2))), 0).mul(0.78).mul(G.rmLk0.x).mul(share).div(T.float(1).add(r2.mul(G.rmLk2.y)));
+  });
   const rmLamp = F('rmLamp', 'float', [['vec3', 'q'], ['vec3', 'n'], ['vec3', 'at'], ['float', 'reach']], ([q, n, at, reach]) => {
     const l = at.sub(q).toVar();
     const r2 = T.dot(l, l).toVar();
@@ -4358,6 +4388,9 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     return T.clamp(T.floor(x.div(0.8).add(0.5)), most.negate(), most).mul(0.8);
   });
   const rmFixLight = F('rmFixLight', 'float', [['vec3', 'q'], ['vec3', 'n'], ['float', 'fx'], ['vec3', 'L'], ['float', 'cx'], ['float', 'hw'], ['float', 'ceilY'], ['float', 'depth']], ([q, n, fx, L, cx, hw, ceilY, depth]) => {
+    T.If(fx.greaterThan(18.5), () => {
+      ret(rmLampLit(q, n, L), 'float');
+    });
     const down = T.vec3(0, -1, 0).toVar();
     const ceilDim = pick(n.y.lessThan(-0.5), T.float(1), T.float(0), 'float').toVar();
     T.If(fx.lessThan(6.5), () => {
@@ -5365,6 +5398,303 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     G.rmFairy_c.assign(G.rmFairy_c.add(lit.mul(glow).mul(0.0009).div(T.max(b.mul(b), 0.0002))));
     G.rmFairy_c.assign(T.mix(G.rmFairy_c, lit.mul(glow).mul(5).add(0.05), T.smoothstep(T.float(0.0105).add(G.rmPx), T.float(0.0105).sub(G.rmPx), b).mul(T.min(1, T.float(0.021).div(G.rmPx)))));
   });
+  const rmLampGap = F('rmLampGap', 'bool', [['float', 'm'], ['vec3', 'h'], ['float', 'px'], ['float', 'part']], ([m, h, px, part]) => {
+    const an = T.atan(h.z, h.x).toVar();
+    const r = T.max(T.length(h.xz), 0.02).toVar();
+    T.If(m.greaterThan(35.5), () => {
+      ret(part.lessThan(T.float(0.5).mul(T.pow(T.abs(T.fract(an.mul(1.5915).add(T.floor(h.y.mul(18)).mul(0.5))).sub(0.5)).mul(2), 2.5))), 'bool');
+    });
+    T.If(m.greaterThan(34.5), () => {
+      ret(T.abs(T.fract(an.mul(0.79577).add(R.uRoomT.mul(0.35))).sub(0.5)).greaterThan(T.min(0.3, T.float(0.056).div(r))), 'bool');
+    });
+    T.If(px.greaterThan(0.006), () => {
+      ret(T.bool(false), 'bool');
+    });
+    T.If(m.lessThan(30.5), () => {
+      const g = T.vec2(an.mul(4.4563), h.y.mul(26)).toVar();
+      ret(T.min(T.abs(T.fract(g.x.add(g.y.mul(0.5))).sub(0.5)), T.abs(T.fract(g.x.sub(g.y.mul(0.5))).sub(0.5))).greaterThan(0.13).and(T.abs(T.fract(g.y.mul(0.5)).sub(0.5)).greaterThan(0.07)), 'bool');
+    });
+    T.If(m.lessThan(31.5), () => {
+      ret(T.abs(T.fract(an.mul(1.2732)).sub(0.5)).mul(r).mul(4.9).greaterThan(0.004).and(T.abs(T.fract(h.y.mul(11)).sub(0.5)).greaterThan(0.035)), 'bool');
+    });
+    T.If(m.lessThan(32.5), () => {
+      ret(T.abs(T.fract(h.y.mul(46)).sub(0.5)).greaterThan(0.24).and(T.abs(T.fract(an.mul(1.5915)).sub(0.5)).greaterThan(0.04)), 'bool');
+    });
+    T.If(m.lessThan(33.5), () => {
+      ret(T.abs(T.fract(an.mul(4.4563)).sub(0.5)).greaterThan(0.2), 'bool');
+    });
+    const g = T.vec2(an.mul(2.2282), h.y.mul(22)).toVar();
+    g.x.assign(g.x.add(T.float(0.5).mul(T.mod(T.floor(g.y), 2))));
+    const f = T.fract(g).sub(0.5).toVar();
+    return T.length(f.mul(T.vec2(1, 0.9))).lessThan(0.27).or(T.length(T.abs(f).sub(0.5)).lessThan(0.13));
+  });
+  const rmLampSkin = F('rmLampSkin', 'vec3', [['float', 'm'], ['vec3', 'h'], ['vec3', 'n'], ['vec3', 'd'], ['float', 'part'], ['float', 'back'], ['vec3', 'bulb'], ['vec3', 'lit'], ['float', 'seed']], ([m, h, n, d, part, back, bulb, lit, seed]) => {
+    const face = T.abs(T.dot(n, d)).toVar();
+    const an = T.atan(h.z, h.x).toVar();
+    const fine = T.float(1).sub(T.smoothstep(0.0015, 0.005, G.rmPx)).toVar();
+    const to = bulb.sub(h).toVar();
+    const near = T.exp(T.dot(to, to).negate().mul(14)).toVar();
+    T.If(m.lessThan(9.5), () => {
+      const col = pick(m.lessThan(1.5), RM_BRASS(), pick(m.lessThan(2.5), T.vec3(0.03), pick(m.lessThan(3.5), T.vec3(0.6, 0.61, 0.63), pick(m.lessThan(4.5), T.vec3(0.8, 0.36, 0.18), pick(m.lessThan(5.5), T.vec3(0.72, 0.7, 0.66), T.vec3(0.05), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3').toVar();
+      const shine = pick(m.lessThan(5.5), T.float(1), T.float(0.5), 'float').toVar();
+      T.If(m.greaterThan(5.5).and(m.lessThan(6.5)), () => {
+        const k = rmHash(T.vec2(seed, 61.7)).toVar();
+        col.assign(pick(k.lessThan(0.17), T.vec3(0.06, 0.2, 0.14), pick(k.lessThan(0.34), T.vec3(0.5, 0.08, 0.05), pick(k.lessThan(0.5), T.vec3(0.08, 0.16, 0.34), pick(k.lessThan(0.67), T.vec3(0.62, 0.4, 0.06), pick(k.lessThan(0.84), T.vec3(0.55, 0.26, 0.2), T.vec3(0.26, 0.36, 0.36), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3'));
+      });
+      T.If(m.greaterThan(6.5).and(m.lessThan(7.5)), () => {
+        col.assign(T.vec3(0.42, 0.25, 0.12).mul(T.float(0.75).add(T.float(0.5).mul(rmNoise(T.vec2(h.x.mul(50).add(h.z.mul(40)), h.y.mul(9).add(h.x.mul(12))))))));
+        shine.assign(T.float(0.3));
+      });
+      T.If(m.greaterThan(7.5).and(m.lessThan(8.5)), () => {
+        col.assign(T.vec3(0.36, 0.35, 0.33).mul(T.float(0.8).add(T.float(0.35).mul(rmNoise(T.vec2(an.mul(9), h.y.mul(60)))))));
+        shine.assign(T.float(0.1));
+      });
+      T.If(back.greaterThan(0.5).and(m.lessThan(8.5)), () => {
+        const in0 = pick(m.lessThan(1.5).or(m.greaterThan(3.5).and(m.lessThan(4.5))), col.mul(1.3), T.vec3(0.95, 0.92, 0.86), 'vec3').toVar();
+        ret(in0.mul(lit).mul(T.float(0.5).add(T.float(2).mul(near))).add(0.02), 'vec3');
+      });
+      ret(col.mul(lit.mul(T.float(0.2).add(T.float(0.35).mul(T.max(n.y.negate(), 0)).mul(near)).add(T.float(0.12).mul(face))).add(0.03)).add(col.mul(0.7).add(0.1).mul(lit).mul(shine).mul(0.75).mul(T.exp(n.x.add(0.35).negate().mul(n.x.add(0.35)).mul(12)))), 'vec3');
+    });
+    T.If(m.greaterThan(49.5), () => {
+      const hue = rmNeonHue(m.sub(50)).mul(T.max(T.max(lit.x, lit.y), lit.z)).mul(1.25).toVar();
+      ret(T.mix(hue.mul(1.7), hue.mul(1.9).add(T.dot(hue, T.vec3(0.333)).mul(1.1)), T.pow(face, 5)), 'vec3');
+    });
+    const unlit = T.vec3(0.045, 0.045, 0.047).mul(T.float(0.4).add(T.float(0.6).mul(face))).toVar();
+    T.If(m.lessThan(10.5), () => {
+      ret(lit.mul(T.float(0.45).add(T.float(0.85).mul(face)).add(T.float(1.6).mul(T.pow(face, 6)))).add(unlit), 'vec3');
+    });
+    T.If(m.lessThan(11.5), () => {
+      ret(lit.mul(T.vec3(1, 0.9, 0.78)).mul(T.float(0.3).add(T.float(0.35).mul(face)).add(T.float(1.1).mul(near).mul(face)).add(T.float(1.1).mul(back))).mul(T.float(1).add(T.float(0.08).mul(fine).mul(T.sin(an.mul(300))).mul(T.sin(h.y.mul(900))))).add(unlit), 'vec3');
+    });
+    T.If(m.lessThan(12.5), () => {
+      const row = h.y.mul(24).add(T.float(0.1).mul(T.sin(an.mul(3)))).toVar();
+      const hoop = T.smoothstep(0.1, 0.03, T.abs(T.fract(row).sub(0.5))).mul(fine).toVar();
+      ret(lit.mul(T.vec3(1, 0.93, 0.82)).mul(T.float(0.5).add(T.float(0.55).mul(face)).add(T.float(0.9).mul(near))).mul(T.float(1).sub(T.float(0.28).mul(hoop))).mul(T.float(0.96).add(T.float(0.08).mul(rmNoise(T.vec2(an.mul(8), h.y.mul(40)))))).add(unlit), 'vec3');
+    });
+    T.If(m.lessThan(13.5), () => {
+      const rib = T.abs(T.sin(an.mul(12))).toVar();
+      ret(lit.mul(T.float(0.35).add(T.float(0.6).mul(face)).add(T.float(1.2).mul(near))).mul(T.float(0.55).add(T.float(0.6).mul(T.mix(0.6, rib.mul(rib), fine)))).add(lit.mul(0.4).add(0.02).mul(T.pow(rib, 24)).mul(fine)).add(unlit), 'vec3');
+    });
+    T.If(m.lessThan(14.5), () => {
+      ret(lit.mul(T.float(3.2).add(T.float(2.4).mul(face))).add(0.05), 'vec3');
+    });
+    T.If(m.lessThan(15.5), () => {
+      ret(lit.add(T.dot(lit, T.vec3(0.12))).mul(3).add(0.04), 'vec3');
+    });
+    T.If(m.lessThan(16.5), () => {
+      const v = rmNoise(T.vec2(an.mul(2).add(h.y.mul(9)), h.y.mul(16))).toVar();
+      const vein = T.smoothstep(0.1, 0, T.abs(v.add(T.float(0.4).mul(rmNoise(T.vec2(an.mul(5), h.y.mul(38))))).sub(0.75))).toVar();
+      ret(lit.mul(T.vec3(1, 0.86, 0.68)).mul(T.float(0.5).add(T.float(0.75).mul(face)).add(T.float(0.5).mul(near))).mul(T.float(1).sub(T.float(0.45).mul(vein))).mul(T.float(0.8).add(T.float(0.3).mul(v))).add(unlit), 'vec3');
+    });
+    T.If(m.lessThan(17.5), () => {
+      const g = T.vec2(an.mul(2.5465), h.y.mul(24)).toVar();
+      g.x.assign(g.x.add(T.float(0.5).mul(T.mod(T.floor(g.y), 2))));
+      const f = T.abs(T.fract(g).sub(0.5)).toVar();
+      const k = rmHash(T.floor(g).add(T.floor(seed.mul(7)))).toVar();
+      const lead = T.smoothstep(0.43, 0.47, T.max(f.x, f.y)).toVar();
+      const pane = pick(k.lessThan(0.3), T.vec3(1, 0.5, 0.1), pick(k.lessThan(0.5), T.vec3(1, 0.78, 0.32), pick(k.lessThan(0.68), T.vec3(0.25, 0.65, 0.2), pick(k.lessThan(0.84), T.vec3(0.85, 0.12, 0.08), T.vec3(0.15, 0.4, 0.75), 'vec3'), 'vec3'), 'vec3'), 'vec3').toVar();
+      T.If(back.greaterThan(0.5), () => {
+        pane.assign(T.vec3(1, 0.9, 0.7));
+      });
+      ret(T.mix(pane.mul(lit).mul(T.float(0.5).add(T.float(0.5).mul(face)).add(T.float(0.9).mul(near))).mul(T.float(0.8).add(T.float(0.4).mul(rmNoise(g.mul(4))))), T.vec3(0.02).add(lit.mul(0.02)), lead.mul(fine)).add(unlit.mul(0.5)), 'vec3');
+    });
+    T.If(m.lessThan(18.5), () => {
+      const g = T.vec2(an.mul(5.0929), h.y.mul(34)).toVar();
+      g.x.assign(g.x.add(T.float(0.5).mul(T.mod(T.floor(g.y), 2))));
+      const f = T.fract(g).sub(0.5).toVar();
+      const k = rmHash(T.floor(g).add(5)).toVar();
+      const drop = T.smoothstep(0.52, 0.3, T.abs(f.x).add(T.abs(f.y))).toVar();
+      const flash = T.pow(k, 6).mul(T.float(0.7).add(T.float(0.3).mul(T.sin(R.uRoomT.mul(T.float(0.4).add(k)).add(k.mul(40)).add(d.x.mul(60)))))).toVar();
+      const s = lit.mul(T.float(0.16).add(T.float(0.5).mul(near)).add(T.float(0.6).mul(k).mul(drop)).add(T.float(3.4).mul(flash).mul(T.smoothstep(0.34, 0.05, T.length(f.add(T.vec2(0.08, -0.08))))))).toVar();
+      ret(T.mix(lit.mul(T.float(0.45).add(T.float(0.5).mul(near))), s, fine).mul(T.mix(T.vec3(1), T.vec3(0.85, 0.95, 1.15), k)).add(unlit), 'vec3');
+    });
+    T.If(m.lessThan(19.5), () => {
+      const g = T.vec2(an.mul(T.max(T.length(h.xz), 0.05)).mul(22), h.y.mul(24)).toVar();
+      g.x.assign(g.x.add(T.float(0.5).mul(T.mod(T.floor(g.y), 2))));
+      const f = T.fract(g).sub(0.5).toVar();
+      const k = rmHash(T.floor(g).add(9)).toVar();
+      const disc = T.smoothstep(0.52, 0.46, T.length(f)).toVar();
+      ret(lit.mul(T.vec3(1, 0.92, 0.8)).mul(T.mix(0.7, T.float(0.45).add(T.float(0.6).mul(k)).mul(T.float(0.35).add(T.float(0.65).mul(disc))), fine)).mul(T.float(0.7).add(T.float(0.8).mul(near)).add(T.float(0.5).mul(face))).add(unlit), 'vec3');
+    });
+    T.If(m.lessThan(20.5), () => {
+      const fold = T.abs(T.fract(an.mul(7.0028)).sub(0.5)).mul(2).toVar();
+      ret(lit.mul(T.vec3(1, 0.91, 0.79)).mul(T.float(0.3).add(T.float(0.35).mul(face)).add(T.float(1.2).mul(near)).add(T.float(0.7).mul(back))).mul(T.mix(0.85, T.float(0.6).add(T.float(0.5).mul(fold)), fine)).add(unlit), 'vec3');
+    });
+    T.If(m.lessThan(21.5), () => {
+      ret(lit.mul(T.vec3(1, 0.72, 0.4)).mul(T.float(0.5).add(T.float(0.8).mul(face)).add(T.float(1.2).mul(T.pow(face, 4)))).add(unlit), 'vec3');
+    });
+    T.If(m.lessThan(22.5), () => {
+      ret(lit.mul(T.mix(T.vec3(2.6, 1.5, 0.7), T.vec3(4.4, 3.8, 2.8), face)).mul(T.float(0.92).add(T.float(0.08).mul(T.sin(R.uRoomT.mul(7).add(h.x.mul(30)))))).add(0.04), 'vec3');
+    });
+    T.If(m.greaterThan(35.5), () => {
+      const leaf = T.vec3(0.8, 0.36, 0.18).mul(T.float(0.75).add(T.float(0.5).mul(rmHash(T.vec2(T.floor(an.mul(1.5915).add(T.floor(h.y.mul(18)).mul(0.5))), T.floor(h.y.mul(18))))))).toVar();
+      ret(leaf.mul(lit).mul(pick(back.greaterThan(0.5), T.float(1.6).add(near), T.float(0.1).add(T.float(0.75).mul(T.pow(T.float(1).sub(part), 1.5))).mul(T.float(0.4).add(T.float(1.1).mul(T.exp(n.x.add(0.35).negate().mul(n.x.add(0.35)).mul(5))))), 'float')).add(leaf.mul(0.02)), 'vec3');
+    });
+    const col = pick(m.lessThan(30.5).or(m.greaterThan(31.5).and(m.lessThan(32.5))), T.vec3(0.62, 0.42, 0.22), pick(m.lessThan(31.5), T.vec3(0.03), pick(m.lessThan(33.5), T.vec3(0.5, 0.31, 0.16), pick(m.lessThan(34.5), RM_BRASS(), T.vec3(0.2, 0.12, 0.06), 'vec3'), 'vec3'), 'vec3'), 'vec3').toVar();
+    const far = T.smoothstep(0.004, 0.007, G.rmPx).mul(T.step(m, 34.5)).toVar();
+    return col.mul(lit).mul(pick(back.greaterThan(0.5), T.float(0.6).add(T.float(2.2).mul(near)), T.float(0.16).add(T.float(0.35).mul(near)).add(T.float(0.1).mul(face)), 'float')).add(col.mul(0.03)).add(lit.mul(far).mul(0.35).mul(face));
+  });
+  const rmLampSet = use === 'street' || use === 'office' ? F('rmLampSet', 'float', [['vec3', 'o'], ['vec3', 'd'], ['float', 'fx'], ['vec3', 'lit'], ['float', 'seed'], ['float', 't']], ([o, d, fx, lit, seed, t]) => {
+    return T.float(0);
+  })
+    : F('rmLampSet', 'float', [['vec3', 'o'], ['vec3', 'd'], ['float', 'fx'], ['vec3', 'lit'], ['float', 'seed'], ['float', 't']], ([o, d, fx, lit_in, seed, t]) => {
+    const lit = lit_in.toVar();
+    const row = T.int(494).add(T.int(fx.sub(18.5)).mul(T.int(2))).toVar();
+    const lo = rmLampAt(row, T.int(2)).toVar();
+    const hi = rmLampAt(row, T.int(3)).toVar();
+    const ma = lo.xyz.sub(0.22).sub(o).div(d).toVar();
+    const mb = hi.xyz.add(0.22).sub(o).div(d).toVar();
+    const m0 = T.min(ma, mb).toVar();
+    const m1 = T.max(ma, mb).toVar();
+    T.If(T.min(T.min(m1.x, m1.y), T.min(m1.z, t)).lessThanEqual(T.max(T.max(m0.x, m0.y), T.max(m0.z, 0))), () => {
+      ret(t, 'float');
+    });
+    const best = t.toVar();
+    const part = T.float(1).toVar();
+    const paint = T.float(0).toVar();
+    const back = T.float(0).toVar();
+    const cover = T.float(1).toVar();
+    const hazeAt = t.toVar();
+    const gx = T.float(1000000000).toVar();
+    const ge = T.float(0).toVar();
+    const gk = T.float(0).toVar();
+    const nn = T.vec3(0, 1, 0).toVar();
+    const haze = T.vec3(0).toVar();
+    T.If(G.rmLk2.w.greaterThan(0.5), () => {
+      lit.assign(lit.mul(T.step(0.02, rmHash(T.vec2(T.floor(R.uRoomT.mul(9)), seed)))));
+    });
+    T.Loop({ start: T.int(0), end: T.int(2).mul(R.uRmLSet), type: 'int', condition: '<', name: 'i' }, ({ i }) => {
+      T.If(T.float(i).greaterThan(hi.w.sub(0.5)), () => {
+        T.Break();
+      });
+      const A = rmLampAt(row, i.mul(T.int(3)).add(T.int(6))).toVar();
+      const M = rmLampAt(row, i.mul(T.int(3)).add(T.int(7))).toVar();
+      const B = rmLampAt(row, i.mul(T.int(3)).add(T.int(8))).toVar();
+      T.If(M.y.greaterThan(0.5), () => {
+        const u = B.xyz.sub(A.xyz).toVar();
+        const w = o.sub(A.xyz).toVar();
+        const r = T.max(A.w, T.float(0.5).mul(G.rmPx)).toVar();
+        const bb = T.dot(d, u).toVar();
+        const dd = T.dot(d, w).toVar();
+        const s = T.clamp(T.dot(u, w).sub(bb.mul(dd)).div(T.max(T.dot(u, u).sub(bb.mul(bb)), 1e-7)), 0, 1).toVar();
+        const m = bb.mul(s).sub(dd).toVar();
+        const q = w.add(d.mul(m)).sub(u.mul(s)).toVar();
+        const q2 = T.dot(q, q).toVar();
+        T.If(m.greaterThan(0).and(m.lessThan(t.add(r))), () => {
+          const g = pick(M.x.greaterThan(49.5), T.float(0.0007).div(T.max(q2, 0.0007)), pick(M.x.greaterThan(9.5).and(M.x.lessThan(22.5)), pick(M.x.greaterThan(13.5).and(M.x.lessThan(15.5)).or(M.x.greaterThan(21.5)), T.float(0.0009).div(T.max(q2, 0.0007)), T.float(0.3).mul(A.w).mul(A.w).div(T.max(q2, A.w.mul(A.w))), 'float'), T.float(0), 'float'), 'float').toVar();
+          g.assign(T.max(g.sub(0.02), 0));
+          g.assign(g.mul(g.div(g.add(0.05))));
+          T.If(g.greaterThan(0).and(m.lessThan(best.add(r))), () => {
+            haze.assign(T.max(haze, g.mul(pick(M.x.greaterThan(49.5), rmNeonHue(M.x.sub(50)).mul(T.max(T.max(lit.x, lit.y), lit.z)), lit, 'vec3', true))));
+            hazeAt.assign(T.min(hazeAt, m.sub(r)));
+          });
+        });
+        const b = T.sqrt(q2).toVar();
+        const k = T.clamp(r.sub(b).div(G.rmPx).add(0.5), 0, 1).toVar();
+        T.If(k.lessThanEqual(0), () => {
+          T.Continue();
+        });
+        const gap = T.sqrt(T.max(r.mul(r).sub(q2), 0)).toVar();
+        const tt = m.sub(gap).toVar();
+        T.If(tt.lessThanEqual(0).or(tt.greaterThanEqual(best)), () => {
+          T.Continue();
+        });
+        best.assign(tt);
+        paint.assign(M.x);
+        back.assign(T.float(0));
+        cover.assign(k.mul(T.min(1, A.w.mul(2).div(G.rmPx).add(0.25))));
+        nn.assign(T.normalize(q.sub(d.mul(gap))));
+        T.Continue();
+      });
+      const v = T.vec3(o.x.sub(B.x), o.y, o.z.sub(B.y)).toVar();
+      const r0 = A.x.toVar();
+      const y0 = A.y.toVar();
+      const r1 = A.z.toVar();
+      const y1 = A.w.toVar();
+      T.Loop({ start: T.int(0), end: T.int(2), type: 'int', condition: '<', name: 'side' }, ({ side }) => {
+        const tt = T.float(-1).toVar();
+        const f = T.float(0).toVar();
+        T.If(T.abs(y1.sub(y0)).lessThan(0.0001), () => {
+          T.If(side.greaterThan(T.int(0)), () => {
+            T.Break();
+          });
+          tt.assign(y0.sub(v.y).div(d.y));
+          const r = T.length(v.xz.add(d.xz.mul(tt))).toVar();
+          T.If(r.greaterThan(T.max(r0, r1)).or(r.lessThan(T.min(r0, r1))), () => {
+            T.Break();
+          });
+        }).Else(() => {
+          const sl = r1.sub(r0).div(y1.sub(y0)).toVar();
+          const rr = r0.add(sl.mul(v.y.sub(y0))).toVar();
+          const a = T.dot(d.xz, d.xz).sub(sl.mul(sl).mul(d.y).mul(d.y)).toVar();
+          const h = T.dot(v.xz, d.xz).sub(rr.mul(sl).mul(d.y)).toVar();
+          const K = h.mul(h).sub(a.mul(T.dot(v.xz, v.xz).sub(rr.mul(rr)))).toVar();
+          T.If(K.lessThanEqual(0), () => {
+            T.Break();
+          });
+          const w = T.sqrt(K).div(T.abs(a)).toVar();
+          tt.assign(h.negate().div(a).add(pick(side.equal(T.int(0)), w.negate(), w, 'float')));
+          f.assign(v.y.add(d.y.mul(tt)).sub(y0).div(y1.sub(y0)));
+          T.If(f.lessThan(0).or(f.greaterThan(1)), () => {
+            T.Continue();
+          });
+        });
+        T.If(tt.lessThanEqual(0).or(tt.greaterThanEqual(best)), () => {
+          T.Continue();
+        });
+        const h = v.add(d.mul(tt)).toVar();
+        const an = T.mix(M.z, M.w, f).toVar();
+        const in0 = T.float(0).toVar();
+        const n = T.vec3(h.x, 0, h.z).div(T.max(T.length(h.xz), 0.00001)).mul(T.cos(an)).add(T.vec3(0, T.sin(an), 0)).toVar();
+        T.If(T.dot(n, d).greaterThan(0), () => {
+          n.assign(n.negate());
+          in0.assign(T.float(1));
+        });
+        T.If(M.x.greaterThan(39.5).and(M.x.lessThan(41.5)), () => {
+          ge.assign(T.max(ge, T.float(1).sub(T.abs(T.dot(n, d)))));
+          T.If(tt.lessThan(gx), () => {
+            gx.assign(tt);
+            gk.assign(M.x.sub(40));
+          });
+          T.Continue();
+        });
+        T.If(M.x.greaterThan(29.5).and(rmLampGap(M.x, h, G.rmPx, f)), () => {
+          T.Continue();
+        });
+        best.assign(tt);
+        paint.assign(M.x);
+        back.assign(in0);
+        cover.assign(T.float(1));
+        nn.assign(n);
+        part.assign(f);
+        T.Break();
+      });
+    });
+    const bulb = G.rmLk1.xyz.toVar();
+    const m = T.dot(bulb.sub(o), d).toVar();
+    const fade = T.smoothstep(0, 0.2, T.min(T.min(m1.x, m1.y), m1.z).sub(T.max(T.max(m0.x, m0.y), m0.z))).toVar();
+    const off = o.add(d.mul(m)).sub(bulb).toVar();
+    const near = T.max(T.float(1).div(T.max(T.dot(off, off), 0.05)).sub(8), 0).toVar();
+    T.If(m.lessThan(t), () => {
+      G.rmLampSet_c.assign(G.rmLampSet_c.add(lit.mul(G.rmLk2.z).mul(near).mul(near).div(near.add(6))));
+    });
+    const over = best.greaterThanEqual(t).or(hazeAt.lessThan(best).and(paint.lessThan(9.5).or(paint.greaterThan(29.5).and(paint.lessThan(36.5))))).toVar();
+    T.If(over.not(), () => {
+      G.rmLampSet_c.assign(G.rmLampSet_c.add(haze.mul(fade)));
+    });
+    T.If(best.lessThan(t), () => {
+      const s = rmLampSkin(paint, o.add(d.mul(best)), nn, d, part, back, bulb, lit, seed).toVar();
+      G.rmLampSet_c.assign(T.mix(G.rmLampSet_c, s, cover));
+    });
+    T.If(over, () => {
+      G.rmLampSet_c.assign(G.rmLampSet_c.add(haze.mul(fade).mul(pick(best.lessThan(t), T.float(0.35), T.float(1), 'float'))));
+    });
+    T.If(gx.lessThan(best), () => {
+      const e = ge.mul(ge).mul(ge).toVar();
+      G.rmLampSet_c.assign(G.rmLampSet_c.mul(T.mix(T.vec3(T.float(0.9).sub(T.float(0.4).mul(e))), T.vec3(0.62, 0.5, 0.4).mul(T.float(1).sub(T.float(0.55).mul(e))), gk)).add(lit.mul(T.float(0.03).add(T.float(0.3).mul(e)))));
+    });
+    return pick(cover.greaterThan(0.5), best, t, 'float');
+  });
   const rmNeon = use === 'street' || use === 'office' ? F('rmNeon', 'void', [['vec3', 'o'], ['vec3', 'd'], ['float', 'low'], ['float', 'seed'], ['vec3', 'lit'], ['float', 't']], ([o, d, low, seed, lit, t]) => {
 
   })
@@ -5788,11 +6118,17 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     T.If(fix.greaterThan(16.5).and(fix.lessThan(17.5)), () => {
       tint.assign(T.vec3(0.85, 0.25, 0.9));
     });
-    T.If(fix.greaterThan(17.5), () => {
+    T.If(fix.greaterThan(17.5).and(fix.lessThan(18.5)), () => {
       tint.assign(rmAccent(rmHash(T.vec2(seed, 33.1))).mul(0.8));
     });
     T.If(fix.greaterThan(15.5).and(fix.lessThan(16.5)), () => {
       tint.assign(rmKelvin(T.float(0)).mul(0.8));
+    });
+    T.If(fix.greaterThan(18.5), () => {
+      rmLampRead(fix);
+      T.If(G.rmLk2.w.greaterThan(0.5), () => {
+        tint.assign(rmNeonHue(G.rmLk2.w.sub(1)).mul(0.8));
+      });
     });
     const tone = T.floor(rmKey(T.float(3.1)).mul(12)).toVar();
     const fab = rmHash(T.vec2(seed, 15.5)).toVar();
@@ -6112,6 +6448,11 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       G.rmFairy_c.assign(c);
       rmFairy(p.sub(T.vec3(cx, ceilY.sub(0.28), depth.negate().add(0.04))), d, hw, tint.mul(on), t);
       c.assign(G.rmFairy_c);
+    }).ElseIf(fix.greaterThan(18.5), () => {
+      G.rmLampSet_c.assign(c);
+      const rmLampSet_r = rmLampSet(p.sub(T.vec3(L.x.sub(G.rmLk1.x), pick(G.rmLk2.x.lessThan(0.5), ceilY, pick(G.rmLk2.x.lessThan(1.5), floorY, L.y.sub(G.rmLk1.y), 'float'), 'float'), pick(G.rmLk2.x.lessThan(1.5), L.z.sub(G.rmLk1.z), depth.negate(), 'float'))), d, fix, tint.mul(on), seed, t).toVar();
+      c.assign(G.rmLampSet_c);
+      t.assign(rmLampSet_r);
     }).ElseIf(fix.greaterThan(17.5), () => {
       G.rmNeon_c.assign(c);
       rmNeon(p.sub(T.vec3(L.xy, depth.negate().add(0.06))), d, floorY.sub(L.y), seed, tint.mul(on), t);
@@ -6393,11 +6734,17 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     T.If(fix.greaterThan(16.5).and(fix.lessThan(17.5)), () => {
       tint.assign(T.vec3(0.85, 0.25, 0.9));
     });
-    T.If(fix.greaterThan(17.5), () => {
+    T.If(fix.greaterThan(17.5).and(fix.lessThan(18.5)), () => {
       tint.assign(rmAccent(rmHash(T.vec2(seed, 33.1))).mul(0.8));
     });
     T.If(fix.greaterThan(15.5).and(fix.lessThan(16.5)), () => {
       tint.assign(rmKelvin(T.float(0)).mul(0.8));
+    });
+    T.If(fix.greaterThan(18.5), () => {
+      rmLampRead(fix);
+      T.If(G.rmLk2.w.greaterThan(0.5), () => {
+        tint.assign(rmNeonHue(G.rmLk2.w.sub(1)).mul(0.8));
+      });
     });
     const tone = T.floor(rmKey(T.float(3.1)).mul(12)).toVar();
     const fab = rmHash(T.vec2(seed, 15.5)).toVar();
@@ -6705,6 +7052,11 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       G.rmFairy_c.assign(c);
       rmFairy(p.sub(T.vec3(cx, ceilY.sub(0.28), depth.negate().add(0.04))), d, hw, tint.mul(on), t);
       c.assign(G.rmFairy_c);
+    }).ElseIf(fix.greaterThan(18.5), () => {
+      G.rmLampSet_c.assign(c);
+      const rmLampSet_r = rmLampSet(p.sub(T.vec3(L.x.sub(G.rmLk1.x), pick(G.rmLk2.x.lessThan(0.5), ceilY, pick(G.rmLk2.x.lessThan(1.5), floorY, L.y.sub(G.rmLk1.y), 'float'), 'float'), pick(G.rmLk2.x.lessThan(1.5), L.z.sub(G.rmLk1.z), depth.negate(), 'float'))), d, fix, tint.mul(on), seed, t).toVar();
+      c.assign(G.rmLampSet_c);
+      t.assign(rmLampSet_r);
     }).ElseIf(fix.greaterThan(17.5), () => {
       G.rmNeon_c.assign(c);
       rmNeon(p.sub(T.vec3(L.xy, depth.negate().add(0.06))), d, floorY.sub(L.y), seed, tint.mul(on), t);
@@ -6994,11 +7346,17 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     T.If(fix.greaterThan(16.5).and(fix.lessThan(17.5)), () => {
       tint.assign(T.vec3(0.85, 0.25, 0.9));
     });
-    T.If(fix.greaterThan(17.5), () => {
+    T.If(fix.greaterThan(17.5).and(fix.lessThan(18.5)), () => {
       tint.assign(rmAccent(rmHash(T.vec2(seed, 33.1))).mul(0.8));
     });
     T.If(fix.greaterThan(15.5).and(fix.lessThan(16.5)), () => {
       tint.assign(rmKelvin(T.float(0)).mul(0.8));
+    });
+    T.If(fix.greaterThan(18.5), () => {
+      rmLampRead(fix);
+      T.If(G.rmLk2.w.greaterThan(0.5), () => {
+        tint.assign(rmNeonHue(G.rmLk2.w.sub(1)).mul(0.8));
+      });
     });
     const tone = T.floor(rmKey(T.float(3.1)).mul(12)).toVar();
     const fab = rmHash(T.vec2(seed, 15.5)).toVar();
@@ -7343,6 +7701,11 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       G.rmFairy_c.assign(c);
       rmFairy(p.sub(T.vec3(cx, ceilY.sub(0.28), depth.negate().add(0.04))), d, hw, tint.mul(on), t);
       c.assign(G.rmFairy_c);
+    }).ElseIf(fix.greaterThan(18.5), () => {
+      G.rmLampSet_c.assign(c);
+      const rmLampSet_r = rmLampSet(p.sub(T.vec3(L.x.sub(G.rmLk1.x), pick(G.rmLk2.x.lessThan(0.5), ceilY, pick(G.rmLk2.x.lessThan(1.5), floorY, L.y.sub(G.rmLk1.y), 'float'), 'float'), pick(G.rmLk2.x.lessThan(1.5), L.z.sub(G.rmLk1.z), depth.negate(), 'float'))), d, fix, tint.mul(on), seed, t).toVar();
+      c.assign(G.rmLampSet_c);
+      t.assign(rmLampSet_r);
     }).ElseIf(fix.greaterThan(17.5), () => {
       G.rmNeon_c.assign(c);
       rmNeon(p.sub(T.vec3(L.xy, depth.negate().add(0.06))), d, floorY.sub(L.y), seed, tint.mul(on), t);
@@ -7645,11 +8008,17 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     T.If(fix.greaterThan(16.5).and(fix.lessThan(17.5)), () => {
       tint.assign(T.vec3(0.85, 0.25, 0.9));
     });
-    T.If(fix.greaterThan(17.5), () => {
+    T.If(fix.greaterThan(17.5).and(fix.lessThan(18.5)), () => {
       tint.assign(rmAccent(rmHash(T.vec2(seed, 33.1))).mul(0.8));
     });
     T.If(fix.greaterThan(15.5).and(fix.lessThan(16.5)), () => {
       tint.assign(rmKelvin(T.float(0)).mul(0.8));
+    });
+    T.If(fix.greaterThan(18.5), () => {
+      rmLampRead(fix);
+      T.If(G.rmLk2.w.greaterThan(0.5), () => {
+        tint.assign(rmNeonHue(G.rmLk2.w.sub(1)).mul(0.8));
+      });
     });
     const tone = T.floor(rmKey(T.float(3.1)).mul(12)).toVar();
     const fab = rmHash(T.vec2(seed, 15.5)).toVar();
@@ -7970,6 +8339,11 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       G.rmFairy_c.assign(c);
       rmFairy(p.sub(T.vec3(cx, ceilY.sub(0.28), depth.negate().add(0.04))), d, hw, tint.mul(on), t);
       c.assign(G.rmFairy_c);
+    }).ElseIf(fix.greaterThan(18.5), () => {
+      G.rmLampSet_c.assign(c);
+      const rmLampSet_r = rmLampSet(p.sub(T.vec3(L.x.sub(G.rmLk1.x), pick(G.rmLk2.x.lessThan(0.5), ceilY, pick(G.rmLk2.x.lessThan(1.5), floorY, L.y.sub(G.rmLk1.y), 'float'), 'float'), pick(G.rmLk2.x.lessThan(1.5), L.z.sub(G.rmLk1.z), depth.negate(), 'float'))), d, fix, tint.mul(on), seed, t).toVar();
+      c.assign(G.rmLampSet_c);
+      t.assign(rmLampSet_r);
     }).ElseIf(fix.greaterThan(17.5), () => {
       G.rmNeon_c.assign(c);
       rmNeon(p.sub(T.vec3(L.xy, depth.negate().add(0.06))), d, floorY.sub(L.y), seed, tint.mul(on), t);

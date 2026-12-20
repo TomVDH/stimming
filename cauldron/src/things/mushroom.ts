@@ -6,6 +6,8 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { vec3, mix, smoothstep, sin, abs, atan, clamp, positionLocal, mx_noise_float } from 'three/tsl';
 import { lch, col3 } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { uniform } from 'three/tsl';
+import { spikes } from '../spikes.ts';
 
 type P = [number, number, number];
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
@@ -150,6 +152,12 @@ export const thing: ThingModule = {
     q.rotation.z = -Math.PI / 2;
     root.add(q);
     const M = mats();
+    const soaked = uniform(0);
+    if (spikes.cook) {
+      M.cap.colorNode = mix(M.cap.colorNode, C(0.34, 0.056, 46), soaked.mul(0.67));
+      M.cap.roughnessNode = soaked.mul(-0.32).add(0.45);
+      M.gill.colorNode = M.gill.colorNode.mul(abs(sin(atan(positionLocal.z, positionLocal.x).mul(38))).mul(0.67).add(0.42));
+    }
     const geos = [capGeo(), gillGeo(), stemGeo(), ringGeo()];
     const cap = new Mesh(geos[0], M.cap), gill = new Mesh(geos[1], M.gill);
     const stem = new Group();
@@ -163,6 +171,12 @@ export const thing: ThingModule = {
         const kr = (0.15 + s) / 0.15, ky = (0.1 + s) / 0.1, ks = (0.051 + s) / 0.051;
         cap.scale.set(kr, ky, kr);
         cap.position.y = 0.015 * (1 - ky);
+        if (spikes.cook) {
+          soaked.value = t * t;
+          gill.scale.copy(cap.scale);
+          gill.position.y = cap.position.y;
+          q.rotation.z = -Math.PI / 2 - 0.48 * t;
+        }
         stem.scale.set(ks, 1, ks);
       },
       dispose() {

@@ -4,7 +4,7 @@
 // The exhaust takes the toy's recipe and Tom's chosen values for the jet (Tom, 2026-12-08: "bring in the chosen values of the jet"):
 // jethover/main.js TUNE0 (2026-12-06, "new defaults for jet"), its exhaust gas setup, applyTune and the post chain in fx.js.
 // Left out: the pad gas, the first plume and the grade. The page maps three 0.186.1 in a scope and at the top level, for scene.js.
-import { createJet } from '../shared/jet.js';
+import { createJet, makeNozzleBend } from '../shared/jet.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 // Grid: cell size in metres and the volume's march steps.
@@ -18,32 +18,32 @@ const GAS_DT = 1 / 60;
 const EASED = ['thr', 'len', 'r0'];
 
 /**
- * Builds the Jet exhaust card on a new canvas, placed after the bench canvas.
+ * Builds the Jet exhaust card on the frame's canvas.
  * Resolves to null when the browser has no WebGPU.
- * @param {HTMLElement} after
+ * @param {HTMLCanvasElement} canvas
  */
-export async function jetBench(after) {
+export async function make(canvas) {
   if (!('gpu' in navigator)) return null;
-  const [THREE, TSL, curl, { gaussianBlur }, { bloom }, SC] = await Promise.all([
+  const [THREE, TSL, curl, { gaussianBlur }, { bloom }, SC, { loadModels }] = await Promise.all([
     import(R + 'build/three.webgpu.min.js'),
     import(R + 'build/three.tsl.min.js'),
     import(R + 'examples/jsm/tsl/math/curlNoise.js'),
     import(R + 'examples/jsm/tsl/display/GaussianBlurNode.js'),
     import(R + 'examples/jsm/tsl/display/BloomNode.js'),
     import('../jethover/scene.js'),
+    import('../jethover/models.js'),
   ]);
   const { Fn, vec2, vec3, vec4, float, uniform, pass, exp, min, max, screenUV, renderOutput, perspectiveDepthToViewZ, cameraNear, cameraFar } = TSL;
-  const renderer = new THREE.WebGPURenderer({ antialias: false });
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: false });
   await renderer.init();
   if (!renderer.backend.isWebGPUBackend) { renderer.dispose(); return null; }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const canvas = renderer.domElement;
-  // The page's canvas rule sets display, so hidden alone does not hide it.
-  canvas.style.display = 'none';
-  after.after(canvas);
 
   // Jet hover's scene, at dusk. The plate may take 8 s at most.
+  // The craft is a model file; the scene builds from it.
+  await loadModels(SC.VEHICLES.jet.models);
   const S = SC.buildScene('jet');
+  const nozzle = makeNozzleBend(THREE, TSL);
   const scene = S.scene, V = SC.VEHICLES.jet;
   const kDusk = S.tod(19.3);
   renderer.toneMappingExposure = kDusk.expo;
@@ -211,6 +211,7 @@ export async function jetBench(after) {
     f.dia.value.set(12 * tune.dia * (0.3 + 0.7 * thr), JR * 2.2 * (thr * 0.6 + 0.7), JR);
     f.sourcePosition.value.copy(jets[0].n);
     f.emitMatrix.value.copy(emitM.makeTranslation(jets[0].n.x, jets[0].n.y, jets[0].n.z));
+    nozzle.advance(f, dt);
     // One gas step a frame at most; Soot Speed runs the gas clock.
     gasAcc += dt * tune.sSpeed;
     if (gasAcc >= GAS_DT) {
@@ -247,6 +248,7 @@ export async function jetBench(after) {
     const hx = heat.sample(screenUV.add(vec2(px.x, 0.0))).r.sub(heat.sample(screenUV.sub(vec2(px.x, 0.0))).r);
     const hy = heat.sample(screenUV.add(vec2(0.0, px.y))).r.sub(heat.sample(screenUV.sub(vec2(0.0, px.y))).r);
     const off = vec2(hx, hy).mul(U.bend).mul(U.amp).toVar();
+    off.addAssign(nozzle.pixels(U.res, depth));
     off.mulAssign(min(1.0, U.amp.mul(U.cap).div(max(off.length(), 1e-4))));
     return screenUV.add(off.div(U.res));
   })();
@@ -312,9 +314,9 @@ export async function jetBench(after) {
   function aim() {
     camera.position.set(eye.x + craft.x * 0.2, eye.y, eye.z);
     camera.lookAt(AIM.x + craft.x * 0.7, AIM.y + (craft.y - HOVER_Y) * 0.5, AIM.z);
+    nozzle.project(camera, U.res.value, gu, THREE.MathUtils.smoothstep(U.thr.value, 0.06, 0.85) * tune.bendK / 2.75);
   }
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       const dpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -334,7 +336,8 @@ export async function jetBench(after) {
       // Paused, the eased values jump to their goals, so a knob shows at once.
       if (!playing) { for (const k of EASED) U[k].value = tune[k]; stepGas(0); draw(); }
     },
-    show(on) { const was = shown; shown = on; canvas.style.display = on ? '' : 'none'; if (on && !was) draw(); kick(); },
+    dispose() { renderer.dispose(); },
+    show(on) { const was = shown; shown = on; if (on && !was) draw(); kick(); },
     play(on) { playing = on; kick(); },
     get playing() { return playing; },
     /** Runs n frames of the sim with no drawing between, then draws one: a still for reduced motion. */

@@ -1,6 +1,6 @@
 // The city: Edge City, or the Megacity to compare, drawn in Albedo's white daylight.
 // Both share the Megacity's night shader; this file swaps in a day one.
-import { DoubleSide, FrontSide, Mesh, ShaderMaterial } from 'three';
+import { DoubleSide, FrontSide, Mesh, ShaderMaterial, UniformsLib, UniformsUtils } from 'three';
 import type { Group } from 'three';
 import { makeMegacity } from '../../shared/megacity/city.js';
 import { makeEdgeCity } from '../../shared/edgecity/city.js';
@@ -19,6 +19,11 @@ varying float vUp;
 varying vec4 vCol;
 varying vec3 vInfo;
 ${SHADE_GLSL}
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+  #include <packing>
+  #include <shadowmap_pars_fragment>
+  uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHT_SHADOWS];
+#endif
 const vec3 SODIUM = vec3(1.0, 0.5, 0.14);
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
@@ -29,6 +34,11 @@ void main() {
   vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), V = normalize(uCam - vP);
   // Cloud shadow takes the sun, and the bounce from the shaded streets round it.
   float sh = cdShade(vP, uKeyD);
+  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+    DirectionalLightShadow light = directionalLightShadows[0];
+    vec4 coord = directionalShadowMatrix[0] * vec4(vP + N * light.shadowNormalBias, 1.0);
+    sh *= getShadow(directionalShadowMap[0], light.shadowMapSize, light.shadowIntensity, light.shadowBias, light.shadowRadius, coord);
+  #endif
   vec3 lit = uKeyC * max(dot(N, uKeyD), 0.0) * sh + uSky * (0.6 + 0.4 * N.y) + uBounce * (0.5 - 0.5 * N.y) * mix(0.55, 1.0, sh);
   // Every part goes white; the bench colour keeps a faint tone.
   float tone = dot(vCol.rgb, vec3(0.299, 0.587, 0.114));
@@ -115,10 +125,12 @@ export function makeCity(edge: boolean, streets?: number[][]): { group: Group, f
   // The day material keeps the city's vertex shader and its uniform objects.
   const night = meshes[0].material as ShaderMaterial;
   // Accents read Edge City's tones; the Megacity's colours mean other things.
-  const mat = keep(new ShaderMaterial({ vertexShader: night.vertexShader, fragmentShader: FS, uniforms: { ...city.u, ...U, ...deck.shadeU, uAccent: { value: edge ? 1 : 0 } }, side: DoubleSide }));
-  for (const m of meshes) m.material = mat;
+  const uniforms = { ...UniformsUtils.clone(UniformsLib.lights), ...city.u, ...U, ...deck.shadeU, uAccent: { value: edge ? 1 : 0 } };
+  const material = { vertexShader: night.vertexShader, fragmentShader: FS, uniforms, lights: true };
+  const mat = keep(new ShaderMaterial({ ...material, side: DoubleSide }));
+  for (const m of meshes) { m.material = mat; m.castShadow = m.receiveShadow = true; }
   // The land is one-sided: the mirror, seen from below the water, never shows its underside.
-  const landMat = keep(new ShaderMaterial({ vertexShader: mat.vertexShader, fragmentShader: FS, uniforms: mat.uniforms, side: FrontSide }));
+  const landMat = keep(new ShaderMaterial({ ...material, side: FrontSide }));
   for (const g of landGeometry()) city.group.add(new Mesh(keep(g), landMat));
   return { group: city.group, free: () => { kept.splice(0).forEach(o => o.dispose()); } };
 }

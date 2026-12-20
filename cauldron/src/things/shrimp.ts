@@ -7,6 +7,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { abs, attribute, clamp, float, mix, sin, step, uniform, vec3 } from 'three/tsl';
 import { col3, lch, tube } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
 const ss = (a: number, b: number, x) => { const t = clamp(x.sub(a).div(b - a), 0, 1); return t.mul(t).mul(t.mul(-2).add(3)); };
@@ -127,6 +128,12 @@ export const thing: ThingModule = {
     const shellMat = new MeshPhysicalNodeMaterial({ metalness: 0 });
     shellMat.colorNode = mix(raw, done, ck);
     shellMat.roughnessNode = mix(float(0.15), float(0.3), ck);
+    if (spikes.cook) {
+      const set = ss(0.1, 0.84, ck.add(t.mul(0.23)).sub(rings.mul(0.09)));
+      shellMat.transparent = true;
+      shellMat.opacityNode = set.mul(0.38).add(0.62);
+      shellMat.colorNode = mix(raw, done, set);
+    }
 
     const eyeMat = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.1 });
     eyeMat.colorNode = vec3(0.02);
@@ -141,7 +148,7 @@ export const thing: ThingModule = {
       // The curl and the colour share one ease, as sdShrimp and its look.
       const k = ssj(0, 0.7, Math.min(Math.max(v, 0), 1));
       ck.value = k;
-      const th = 0.7 + (3.4 - 0.7) * k;
+      const th = spikes.cook ? 0.7 + 3.65 * ssj(0.14, 0.94, v) : 0.7 + (3.4 - 0.7) * k;
       for (const b of parts) bend(b, th);
     };
     cook(0);

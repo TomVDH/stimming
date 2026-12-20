@@ -26,7 +26,7 @@ export const PU = {
   uTrail: { value: 1 }, uSolid: { value: 1 }, uFlow: { value: 0 }, uSteps: { value: 72 }, uLSteps: { value: 4 },
   // uEatK: how much the impact cloud eats this train; the main trail only.
   // uJoin: 1 keeps a debris train full to its far end, where it meets the main trail.
-  uEatK: { value: 1 }, uJoin: { value: 0 },
+  uEatK: { value: 1 }, uJoin: { value: 0 }, uWake: { value: 0 },
   // uBreak erodes the train after the hit; at 0 it changes nothing.
   uBreak: { value: 0 },
   // After the hit the tail fades from its tip, metres along: uCut.
@@ -41,9 +41,16 @@ export const PU = {
 };
 // One train per uniform set: the rock's own, and smaller ones for debris.
 const TRAIN_GEO = new THREE.CylinderGeometry(1, 1, 1, 20, 1);
+// Rock landings use the five dust dome slots.
+const DUST_SLOTS = 5;
+export const trailDust = {
+  uDustCount: { value: 0 },
+  uDustFoot: { value: Array.from({ length: DUST_SLOTS }, () => new THREE.Vector4()) },
+  uDustShape: { value: Array.from({ length: DUST_SLOTS }, () => new THREE.Vector3()) },
+};
 export function makeTrain(pu: Record<string, THREE.IUniform>) {
   return new THREE.Mesh(TRAIN_GEO, new THREE.ShaderMaterial({
-  uniforms: { ...U, ...pu }, transparent: true, depthWrite: false,
+  uniforms: { ...U, uWake: { value: 0 }, ...pu, ...trailDust }, transparent: true, depthWrite: false,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
   vertexShader: /* glsl */`uniform vec3 uAstP, uAway, uSide, uUpv, uDrift; uniform float uAstRad, uLen, uK, uX0, uSeg;
@@ -65,10 +72,14 @@ export function makeTrain(pu: Record<string, THREE.IUniform>) {
   uniform vec3 uAstP, uAway, uSide, uUpv, uHot, uFireC, uEmberC, uSoot, uAsh;
   uniform float uAstRad, uLen, uK, uBurn, uTrail, uSolid, uTime, uFlow, uBreak, uCut, uX0, uSeg, uEatK, uJoin;
   uniform vec3 uDrift, uSwipe;
+  uniform float uWake;
   // uLift: a fade floor in metres along, and its weight.
   // A landed hulk's streak fades from the ground up.
   uniform vec2 uLift;
   uniform int uSteps, uLSteps;
+  uniform int uDustCount;
+  uniform vec4 uDustFoot[${DUST_SLOTS}];
+  uniform vec3 uDustShape[${DUST_SLOTS}];
   ${HEAD}
   ${AIR}
   float c01(float x) { return clamp(x, 0.0, 1.0); }
@@ -90,34 +101,63 @@ export function makeTrain(pu: Record<string, THREE.IUniform>) {
     v -= smoothstep(1.0, 20.0, u) * vec2(0.35, -0.08);
     // The blast shoves the young smoke sideways; the old smoke barely moves.
     v -= uSwipe.xy * uSwipe.z * exp(-max(u, 0.0) / 5.0);
+    // Shear the outer smoke more than the spine. Keep the nose attached.
+    float shear = uWake * smoothstep(0.4, 6.0, u);
     float rv = length(v);
+    if (shear > 0.0 && rv < 1.4) {
+      vec3 cell = texture(uVol, vec3((u - uFlow) * 0.16, v * 0.26 + u * vec2(0.06, -0.08))).rgb;
+      vec2 curl = (cell.gb - 0.5) * vec2(0.62, 0.48) * (0.45 + 0.55 * gFine);
+      v -= shear * (curl + vec2(0.19, -0.05) * (cell.r - 0.5)) * smoothstep(0.05, 0.85, rv);
+      rv = length(v);
+    }
     g = vec4(x, u, rr, rv); e = 0.0;
     if (rv > 1.0 || u < -0.7) return 0.0;
     // Coverage: a full core, a ragged rim, thinner with age.
     float cov = (1.0 - smoothstep(0.3, 1.0, rv)) * mix(1.0, 0.62, smoothstep(2.0, 16.0, u)) * smoothstep(-0.6, 0.8, u) * mix(1.0 - smoothstep(0.55, 1.0, x / uLen), 1.0, uJoin);
+    cov *= 1.0 - 0.32 * shear * smoothstep(0.18, 0.87, rv);
     // After the hit: the tail goes from its tip back, the head end softens.
     cov *= 1.0 - smoothstep(uCut - 0.25 * uLen, uCut, x);
     cov *= mix(1.0, smoothstep(uLift.x, uLift.x + 0.25 * uLen, x), uLift.y);
     // The tail's end dissolves into the impact cloud.
-    if (uEat.w > 0.0 && uEatK > 0.0) cov *= mix(1.0, smoothstep(0.2, 1.35, length(uAstP + q - uEat.xyz) / uEat.w), uEatK);
+    if (uEat.w > 0.0 && uEatK > 0.0) cov *= mix(1.0, smoothstep(0.2, 1.35, length(uAstP + uDrift + q - uEat.xyz) / uEat.w), uEatK);
     cov *= mix(1.0, smoothstep(-0.5, 4.0, u), min(uBreak * 20.0, 1.0));
     // Smoke that sinks far out goes over the horizon into the haze.
     cov *= hzFade(uAstP + q);
     if (cov < 0.002) return 0.0;
     // A skew along u hides the tile repeat.
     vec3 p = vec3(u - uFlow, v.x + 0.37 * u, v.y + 0.19 * u) * 0.36;
-    float d = c01(rmp(texture(uVol, p).r, 1.0 - cov, 1.0) * 3.0);
+    vec3 body = texture(uVol, p).rgb;
+    float d = c01(rmp(body.r, 1.0 - cov, 1.0) * 3.0);
     if (uBreak > 0.0) d = c01(rmp(d, uBreak * 0.85, 1.0));
     if (fine && d > 0.0) {
       // Fine cells carve the rim into small lobes.
-      e = texture(uVol, p * 3.1 + vec3(uTime * 0.017, 0.0, 0.0)).g;
+      vec3 detail = texture(uVol, p * 3.1 + vec3(uTime * 0.017, 0.0, 0.0)).rgb;
+      e = detail.g;
       // Old smoke frays into wisps toward the tail's end.
       // Lobes finer than the step alias into a comb; they fade out.
       d = rmp(d, (1.0 - e) * mix(0.55, 0.85, smoothstep(0.35, 1.0, x / uLen)) * gFine, 1.0);
+      // The same fine cells open hot seams in the wake.
+      float pocket = mix(body.b, detail.b, 0.42 * gFine);
+      e += uWake * (1.85 * smoothstep(0.42, 0.76, pocket) - 0.52);
     }
     return d;
   }
   float hg(float c, float k) { return (1.0 - k * k) / pow(1.0 + k * k - 2.0 * k * c, 1.5); }
+  // Entry, inverse span and optical depth of a soft ellipsoid.
+  // Work in unit radii. The ray parameter stays in metres.
+  vec3 coverSpan(vec3 origin, vec3 ray, float strength) {
+    float inv = 1.0 / dot(ray, ray);
+    float mid = -dot(origin, ray) * inv;
+    vec3 close = origin + mid * ray;
+    float h = 1.0 - dot(close, close);
+    if (h <= 0.0) return vec3(0.0);
+    float halfSpan = sqrt(h * inv);
+    return vec3(mid - halfSpan, 0.5 / halfSpan, strength * h * sqrt(h));
+  }
+  float coverAt(vec3 span, float t) {
+    float x = clamp((t - span.x) * span.y, 0.0, 1.0);
+    return span.z * x * x * (3.0 - 2.0 * x);
+  }
   void main() {
     vec3 rd = normalize(vP - cameraPosition), qo = cameraPosition - uAstP - uDrift;
     float R = uAstRad;
@@ -143,6 +183,22 @@ export function makeTrain(pu: Record<string, THREE.IUniform>) {
     float bs = dot(qo, rd), ds = bs * bs - dot(qo, qo) + uSolid * uSolid * R * R;
     if (uSolid > 0.05 && ds > 0.0) t1 = min(t1, -bs - sqrt(ds));
     if (t1 <= t0) discard;
+    // Find the soot and the strongest dust crossing once per ray.
+    vec3 soot = vec3(0.0), dust = vec3(0.0);
+    if (uSootK > 0.001) {
+      float radius = uSootS.w * 1.18;
+      soot = coverSpan((cameraPosition - uSootS.xyz) / radius, rd / radius, 3.0 * uSootK);
+    }
+    for (int j = 0; j < uDustCount; j++) {
+      vec4 foot = uDustFoot[j];
+      vec3 shape = uDustShape[j];
+      vec3 delta = cameraPosition - foot.xyz;
+      delta.x -= shape.z * delta.y;
+      vec3 ray = vec3(rd.x - shape.z * rd.y, rd.yz);
+      vec3 span = coverSpan(delta * shape.xyx, ray * shape.xyx, foot.w);
+      if (coverAt(span, t1) > coverAt(dust, t1)) dust = span;
+    }
+    bool layered = soot.z + dust.z > 0.0;
     float dt = (t1 - t0) / float(uSteps);
     // Each pixel starts its march at its own offset.
     // The offset turns each frame, so the step pattern reads as grain.
@@ -168,9 +224,12 @@ export function makeTrain(pu: Record<string, THREE.IUniform>) {
       }
       // A plasma sheath wraps the whole rock, its lumps included.
       float rq = length(q);
+      float visible = T;
+      if (layered && (d > 0.0 || rq < 2.6 * R))
+        visible *= exp(-coverAt(soot, t) - coverAt(dust, t));
       if (uX0 == 0.0 && rq < 2.6 * R) {
         float sh = exp(-max(rq - 1.1 * R, 0.0) / (0.25 * R)) * smoothstep(0.5, -0.6, x / R) * uBurn;
-        col += T * (uHot * 5.0 * sh * sh + uFireC * 3.0 * sh) * (dt / R) * 0.45;
+        col += visible * (uHot * 5.0 * sh * sh + uFireC * 3.0 * sh) * (dt / R) * 0.45;
       }
       if (d > 0.0) {
         // Old smoke is thinner than young smoke.
@@ -209,28 +268,26 @@ export function makeTrain(pu: Record<string, THREE.IUniform>) {
         vec3 S = mix(uSoot, uAsh, smoothstep(0.3, 8.0, g.y)) * (Ls + La + Lf);
         // Burning air and rock vapour fill the wake for many radii.
         // The core runs hottest; the rim and the far wake cool to red.
-        float wake = exp(-max(x, 0.0) / (11.0 * R)) * (1.0 - smoothstep(0.2, 1.0, g.w));
+        float wake = exp(-max(x, 0.0) / ((11.0 + 3.0 * uWake) * R)) * (1.0 - smoothstep(0.2, 1.0, g.w));
         float heat = c01((0.35 + 0.65 * d) * wake * uBurn * (0.55 + 0.9 * e) * 1.3);
         vec3 fire = mix(uEmberC * 2.5, uFireC * 6.0, smoothstep(0.1, 0.45, heat));
         fire = mix(fire, uHot * 10.0, smoothstep(0.55, 0.95, heat));
         S += fire * smoothstep(0.03, 0.3, heat);
         float a = 1.0 - exp(-d * kap / rr * dt);
-        col += T * S * a;
-        wsum += T * a; tsum += T * a * t;
+        col += visible * S * a;
+        wsum += visible * a; tsum += visible * a * t;
         T *= 1.0 - a;
       }
       t += dt;
     }
-    float al = 1.0 - T;
+    float al = wsum;
     if (al < 0.002 && max(col.r, col.b) < 0.002) discard;
     // The air acts once, at the smoke's mean depth.
     vec3 Pm = cameraPosition + rd * (wsum > 0.0 ? tsum / wsum : 0.5 * (t0 + t1));
     // The shared air, as on the ranges and the clouds; the plain's low dust on top.
     vec3 Ta = aerialT(Pm) * (1.0 - 0.45 * k2hazeAmount(Pm));
     col = col * Ta + aerialIn(rd) * (1.0 - Ta) * al;
-    // Smoke behind the soot ball hides in it.
-    float sT = sootT(Pm);
-    gl_FragColor = vec4(col * sT, al * sT);
+    gl_FragColor = vec4(col, al);
   }`,
   }));
 }

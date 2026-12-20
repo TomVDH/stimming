@@ -21,6 +21,8 @@ export function makeGrade({ tint, vig, vigIn, grain }: GradeLook) {
       uSeed: { value: 0 },
       uRage: { value: 0 },
       uFlash: { value: 0 },
+      uIgnition: { value: new THREE.Vector4() },
+      uIgnitionBlue: { value: new THREE.Vector3() },
       // The impact flare: screen place of the hit, and its strength.
       uLF: { value: new THREE.Vector3(0.5, 0.5, 0) },
       // The focus pull: 0 sharp, 1 soft.
@@ -54,6 +56,8 @@ export function makeGrade({ tint, vig, vigIn, grain }: GradeLook) {
     uniform sampler2D tDiffuse;
     uniform vec2 uRes;
     uniform vec3 uTint;
+    uniform vec4 uIgnition;
+    uniform vec3 uIgnitionBlue;
     uniform float uVig, uVigIn, uGrain, uBox, uSeed, uRage, uFlash;
     uniform vec3 uLF, uLF2, uLF2C, uLF3, uGodC;
     uniform float uGhost;
@@ -177,7 +181,30 @@ export function makeGrade({ tint, vig, vigIn, grain }: GradeLook) {
       if (uLF2.z > 0.001) c += flFlare(vUv, uLF2.xy, uRes.x / uRes.y, uLF2C, 0.8, vec3(0.3, 1.8, 0.5 * uGhost)) * uLF2.z;
       // The nearing rock: a fiery glow and a soft level streak.
       if (uLF3.z > 0.001) c += flFlare(vUv, uLF3.xy, uRes.x / uRes.y, flWarm(vec3(1.0, 0.5, 0.18), 0.6), 1.1, vec3(1.2, 0.9, 0.6 * uGhost)) * uLF3.z;
-      // The impact flare: a wide orange glow like the fireball, a softer streak.
+      // The impact flare: the blue streak runs ahead of the white veil.
+      if (uIgnition.w > 0.0) {
+        float asp = uRes.x / uRes.y, t = uIgnition.z;
+        vec2 d = flOffset(vUv, uIgnition.xy, asp, 1.0);
+        // Open the taper from the centre. The whole streak decays together.
+        float a = t + 1.0, b = t + 0.39;
+        float spark = smoothstep(0.0, 0.045, a) * exp(-max(a - 0.12, 0.0) * 7.0);
+        float tail = smoothstep(0.0, 0.055, b) * exp(-max(b - 0.13, 0.0) * 3.8);
+        float reach = 0.025 + 0.52 * smoothstep(0.0, 0.19, a) * (1.0 - smoothstep(0.26, 0.43, a))
+          + 0.76 * smoothstep(0.0, 0.15, b);
+        float streak = flStreak(d, vec3(3.2, 0.6, 0.14), vec3(580.0, 120.0, 28.0), reach * asp);
+        vec3 boltCore = mix(uIgnitionBlue, vec3(1.0), 0.7);
+        vec3 light = mix(uIgnitionBlue, boltCore, exp(-abs(d.y) * 480.0)) *
+          streak * (spark + 1.55 * tail) * (1.0 - smoothstep(0.42, 0.82, t));
+        float core = smoothstep(0.0, 0.05, a) * (1.0 - smoothstep(0.2, 0.34, a));
+        float pinch = smoothstep(0.23, 0.34, a) * (1.0 - smoothstep(-0.39, -0.12, t));
+        light += uIgnitionBlue * (core + pinch) *
+          flVeil(d / (0.08 + 0.92 * core), vec3(0.0, 0.2, 9.0));
+        // The veil opens across the entire sensor and fades through impact.
+        float white = smoothstep(-0.22, -0.09, t) * (1.0 - smoothstep(0.0, 0.32, t));
+        light += boltCore * white * white *
+          flVeil(d / (0.18 + 1.45 * white), vec3(3.6, 2.0, 4.0));
+        c += light * uIgnition.w;
+      }
       if (uLF.z > 0.001) c += flFlare(vUv, uLF.xy, uRes.x / uRes.y, flWarm(vec3(1.0, 0.62, 0.3), 0.7), 1.25, vec3(1.7, 0.7, 0.9 * uGhost)) * uLF.z;
       float l0 = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c *= mix(vec3(0.9, 0.97, 1.12), vec3(1.1, 1.0, 0.88), smoothstep(0.0, 0.5, sqrt(max(l0, 0.0))));

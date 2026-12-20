@@ -3,7 +3,6 @@ import '../play/shot.ts';
 import * as THREE from 'three';
 import { linFit, reduced } from '../../../shared/stim.js';
 import { HULL, hitShip, jointOrder, hulkAt } from '../../ship.js';
-import { recoilAt } from '../../salvo.js';
 import { state } from '../state.ts';
 import type { Cycle } from '../state.ts';
 import { camera, clamp, devSize, opts, rad, rnd, ui } from '../setup.ts';
@@ -27,6 +26,7 @@ import { makeFlare, muzzleFlare } from '../fx/flares.ts';
 import { flare, headFlare, hitFlare, hitGlow, muzzleGlow } from '../fx/bowshock.ts';
 import { BOLT_SEG, bolt } from '../fx/bolt.ts';
 import { tracers } from '../fx/ion.ts';
+import { boltMat } from '../fx/bolt.ts';
 import { glint, headGlint, headStreak } from '../fx/glints.ts';
 import { jets, muzzleSkirt, plume, shellMesh, shockRing, spike, warpM } from '../gun/muzzle.ts';
 import { stepMotes } from '../gun/motes.ts';
@@ -34,7 +34,7 @@ import { fireVents, flapSound } from '../gun/vents.ts';
 import { updateMuzzle } from '../gun/beacon.ts';
 import { rumbleDue } from './hulks.ts';
 import { burstLight } from '../fx/volumes.ts';
-import { SALVO_CAP, bp, bq, bv, clearHits, landOf, newest, roundAt, stepRounds, tgtLead } from '../play/shot.ts';
+import { bp, bq, bv, ignitionLead, landOf, roundAt, stepRounds, tgtLead } from '../play/shot.ts';
 import type { Round } from '../play/shot.ts';
 import { resetReady } from '../play/reset.ts';
 import { contactS } from '../rock/strike.ts';
@@ -196,7 +196,6 @@ export function respawn() {
   astMesh.quaternion.random();
   seedFrags();
   ast.s = 0; ast.state = 'approach'; ast.holdT = 0;
-  clearHits();
   // Each new rock rolls its size.
   // Random runs through the three common sizes; Aerosmith is picked on purpose.
   if (devSize === 'random') { const ks: RockSize[] = ['boulder', 'mountain', 'moon']; opts.size = ks[(ks.indexOf(opts.size) + 1) % ks.length]; }
@@ -319,6 +318,7 @@ export function stepAim(dt: number, snap = false) {
   // The braking rocks the cradle; the sway rings down in a few seconds.
   stepSway((aimNow.vy - vy0) / dt, (aimNow.ve - ve0) / dt, dt);
   setAim(aimNow.yaw + aimNow.vy * dt, aimNow.elev + aimNow.ve * dt);
+  return Math.hypot(aimNow.vy, aimNow.ve);
 }
 const wrapPi = (a: number) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 // Slew limits per axis: top speed v and acceleration a, in radians.
@@ -446,22 +446,20 @@ export function stepShot(dt: number) {
     const va = state.simT - ventT;
     if (va < 14) {
       barrelPt(L * 0.6, 0, 0, ventP);
-      U.uShocks.value[0].set(ventP.x, ventP.z, 340 * va, (reduced() ? 0.6 : 1.2) * (Math.max(0, 1 - va / 14) + 1.5 * Math.exp(-va / 1.5)));
+      U.uShock.value.set(ventP.x, ventP.z, 340 * va, (reduced() ? 0.6 : 1.2) * (Math.max(0, 1 - va / 14) + 1.5 * Math.exp(-va / 1.5)));
     }
     return;
   }
-  const age = state.simT - state.shot.t0, nw = newest(state.shot), ra = nw.ra, gp = nw.gp;
+  const age = state.simT - state.shot.t0, ra = age - 0.3, gp = state.shot.c;
   U.uFire.value = Math.exp(-(ra + 0.3) / 0.15);
   // The barrel slams back 320 m, holds half a second, then runs out over seconds.
   // Recoil starts once the slug has left the muzzle, 0.3 s after the release.
-  // A salvo kicks harder round by round, up to the clearance point.
-  if (state.shot.salvo) U.uRecoil.value = reduced() ? 0 : recoilAt(age, state.shot.n, SALVO_CAP);
-  else U.uRecoil.value = reduced() || ra <= 0 ? 0 : 320 * Math.min(state.shot.c, 1.25) * (1 - Math.exp(-ra / 0.06)) * runOut(ra);
+  U.uRecoil.value = reduced() || ra <= 0 ? 0 : 320 * Math.min(state.shot.c, 1.25) * (1 - Math.exp(-ra / 0.06)) * runOut(ra);
   U.uRecoil.value = Math.max(U.uRecoil.value, state.shot.slide0 * Math.exp(-age / 0.6));
   U.uRecoil.value = capRecoil(U.uRecoil.value);
   state.shadowDirty = true;
   // The barrel seats at battery: a thunk, a jolt, a nod of the cradle.
-  if (!state.shot.salvo && !state.shot.battery && ra > RUN.hold + RUN.t) {
+  if (!state.shot.battery && ra > RUN.hold + RUN.t) {
     state.shot.battery = true;
     if (!reduced()) { cam.shake += 0.3 * gp; sway.vp -= rad(0.12) * gp; }
     const ac = kit.live();
@@ -474,7 +472,7 @@ export function stepShot(dt: number) {
   }
   applyAim();
   // Each round blasts as it leaves the muzzle.
-  if ((state.shot.blasts || 0) < nw.j && ra >= 0) { state.shot.blasts = nw.j; blast(state.shot, gp); }
+  if (!state.shot.blasted && ra >= 0) { state.shot.blasted = true; blast(state.shot, gp); }
   // The Mach ring reaches the eye: a jolt, no sound of its own.
   if (!state.shot.jolt && age >= state.shot.arrive) { state.shot.jolt = true; cam.shake += 0.6 * state.shot.c; }
   // The back vents blow in a ripple; then the flap opens and the case leaves.
@@ -485,7 +483,12 @@ export function stepShot(dt: number) {
   // The vent step sets ventT with vented.
   if (!state.shot.flapped && state.shot.vented && age > state.shot.ventT! + 0.7) { state.shot.flapped = true; flapSound(); }
   // The breech throws the spent case just before the gun parks.
-  if (!state.shot.ejected && state.shot.vented && age > state.shot.ventT! + 1.0) { state.shot.ejected = true; ejectCase(); }
+  if (!state.shot.ejected && state.shot.vented && age > state.shot.ventT! + 1.0) {
+    state.shot.ejected = true;
+    ejectCase();
+    const ac = kit.live();
+    if (ac && !reduced()) clunk(ac, 0.55);
+  }
   // After a kill the Reset chip glows; only a press starts the timelapse.
   // A wound leaves the ship alive, so the chip stays dark.
   if (state.lit && state.lit.res !== 'wound' && state.simT - state.lit.t0 > state.lit.hitT + 6) resetReady(true);
@@ -544,6 +547,8 @@ function updateRibbons() {
   return lead;
 }
 export function updateBolt() {
+  const ignition = grade.uniforms.uIgnition.value;
+  ignition.w = 0;
   const lead = updateRibbons();
   if (!state.shot) {
     // A corona spits at the muzzle at rage.
@@ -586,8 +591,8 @@ export function updateBolt() {
     U.uBolt.value.w = 0;
   }
   // The muzzle flash: a burst as each round leaves.
-  const nw = newest(state.shot), ma = nw.ra;
-  c = nw.gp; state.shot.jN = nw.j;
+  const ma = state.simT - state.shot.t0 - 0.3;
+  c = state.shot.c;
   const on = ma > 0 ? 1 : 0, m0 = state.shot.muzzle;
   // A small hot core for a few frames; the spike and the fire carry the rest.
   flare(muzzleFlare, m0, 110 * (0.6 + c), on * c * 9 * Math.exp(-ma / 0.035));
@@ -600,20 +605,38 @@ export function updateBolt() {
   // The blast: a white core, a wide warm glow, two shock shells.
   // A ship's hit draws its own flash in stepShipFx.
   const ha = state.lit ? state.simT - state.lit.t0 - state.lit.hitT : 0, hk = state.lit && state.lit.kind !== 'ship' ? state.lit.bk : 0, R = ast.R, hitP = state.lit ? state.lit.target : MUZZLE;
-  // A short white core; the fireball carries the rest.
-  flare(hitFlare, hitP, R * (2 + 2 * (1 - Math.exp(-ha / 0.4))), hk * 14 * Math.exp(-ha / 0.15));
-  // A gentle globe of glow swells a little and lingers after the flash.
-  // Its tail follows the fire: strong for 8 s, faint to 40 s.
-  flare(hitGlow, hitP, R * (18 + 6 * (1 - Math.exp(-ha / 6))), hk * (0.5 * Math.exp(-ha / 0.5) + 0.1 * Math.exp(-ha / 2.5) + 0.06 * Math.exp(-ha / 8) + 0.01 * Math.exp(-ha / 40)));
-  // The whole frame overexposes for an instant.
-  if (hk > 0) state.flashNow += hk * (0.6 * Math.exp(-ha / 0.14) + 0.1 * Math.exp(-ha / 1.2));
+  // The core peaks before the amber light reaches the outer soot.
+  const calm = reduced(), power = hk * (calm ? 0.4 : 1);
+  const white = Math.exp(-ha / 0.12);
+  const amber = (1 - Math.exp(-ha / 0.65)) * Math.exp(-ha / 5);
+  flare(hitFlare, hitP, R * (2.5 + 4 * (1 - white)), power * 16 * white);
+  flare(hitGlow, hitP, R * (9 + 15 * (1 - Math.exp(-ha / 2))), power * (0.45 * white + 0.19 * amber + 0.025 * Math.exp(-ha / 18)));
   // A ship's hit overexposes the frame for a blink only.
   if (state.lit && state.lit.kind === 'ship') state.flashNow += 0.2 * state.lit.bk * Math.exp(-ha / 0.1);
   // A white lens flare with ghosts, if the hit is in front of the lens.
   bq.copy(hitP).project(camera);
   const lfOn = hk > 0 && bq.z < 1 && Math.abs(bq.x) < 1.4 && Math.abs(bq.y) < 1.4;
-  grade.uniforms.uLF.value.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, lfOn && !sight ? (reduced() ? 0.5 : 1) * hk * (1.3 * Math.exp(-ha / 0.3) + 0.25 * Math.exp(-ha / 2.5)) : 0);
-  // God rays from the core for the hot flash, a few seconds; the sky fills with them.
-  const gk = lfOn && !sight && ha > 0 ? (reduced() ? 0.4 : 1) * hk * (1.4 * Math.exp(-ha / 0.7) + 0.35 * Math.exp(-ha / 3)) : 0;
-  grade.uniforms.uGod.value.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, gk, gk);
+  const lens = lfOn && !sight ? power : 0;
+  // The iris closes after the flash, then opens through the afterglow.
+  if (lens > 0 && !calm) {
+    const iris = THREE.MathUtils.smoothstep(ha, 0.06, 0.38) * Math.exp(-ha / 1.7);
+    state.flashNow += Math.min(1, lens) * (0.55 * white - 0.66 * iris);
+  }
+  grade.uniforms.uLF.value.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, lens * (1.45 * white + 0.15 * amber));
+  // The bright shell already feeds the shafts during expansion.
+  const gk = lens * (0.32 * white + 0.16 * Math.exp(-ha / 1.8));
+  grade.uniforms.uGod.value.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, gk, lens * 0.55 * white);
+  // Let the lens keep the streak as the fireball takes over.
+  if (!calm && !sight) {
+    const left = state.lit ? 0 : ignitionLead();
+    if (left > 0 || (hk > 0 && ha < 0.85)) {
+      if (left > 0) bq.copy(ast.pos).project(camera);
+      const edge = Math.max(Math.abs(bq.x), Math.abs(bq.y));
+      const cover = 1 - THREE.MathUtils.smoothstep(edge, 0.95, 1.25);
+      if (Math.abs(bq.z) < 1) {
+        grade.uniforms.uIgnitionBlue.value.copy(boltMat.uniforms.uBlue.value);
+        ignition.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, ha - left, cover);
+      }
+    }
+  }
 }

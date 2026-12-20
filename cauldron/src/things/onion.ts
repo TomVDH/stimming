@@ -5,6 +5,8 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { atan, attribute, float, mix, mx_noise_float, positionLocal, sin, smoothstep, uniform, vec3 } from 'three/tsl';
 import { col3, lch, tube } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
+import { bulbPaper } from './paper.ts';
 
 // Value noise, as noise3 in index.html.
 const fract = (v: number) => v - Math.floor(v);
@@ -114,6 +116,7 @@ export const thing: ThingModule = {
   build() {
     const t = uniform(0);
     const group = new Group();
+    const paper = spikes.cook ? bulbPaper(group, false) : null;
     const cooked = smoothstep(0.25, 0.9, t);
 
     // Papery copper skin with dark streaks; where it has flaked, pale glossy flesh.
@@ -176,10 +179,12 @@ export const thing: ThingModule = {
     return {
       root: group,
       cook(v: number) {
+        paper?.cook(v);
         t.value = v;
         if (Math.abs(v - last) > 0.002) { last = v; grow(v); }
       },
       dispose() {
+        paper?.dispose();
         for (const g of geoms) g.dispose();
         skin.dispose(); wire.dispose();
       },

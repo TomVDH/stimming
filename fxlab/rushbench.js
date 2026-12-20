@@ -100,13 +100,11 @@ void main() {
 `;
 
 /**
- * Builds the Rushing fog card on a new canvas, placed after the bench canvas.
- * @param {HTMLElement} after
+ * Builds the Rushing fog card on the frame's canvas.
+ * @param {HTMLCanvasElement} canvas
+ * @param {import('./frame.js').CardCtx} ctx
  */
-export function rushBench(after) {
-  const canvas = document.createElement('canvas');
-  canvas.style.display = 'none';
-  after.after(canvas);
+export function make(canvas, ctx) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
   if (!gl) return null;
   const prog = program(gl, TRI_VS, FS);
@@ -140,7 +138,7 @@ export function rushBench(after) {
     travel += vals.wind * dt;
     front += vals.wind * dt;
     nextGust -= dt;
-    if (nextGust <= 0) { gust(); nextGust = 10 + Math.random() * 6; }
+    if (nextGust <= 0) { gust(); nextGust = 10 + ctx.random() * 6; }
     frameN++;
     draw();
     raf = requestAnimationFrame(frame);
@@ -180,7 +178,6 @@ export function rushBench(after) {
     tri(gl, null, vao);
   }
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. The march stays under 0.6 MP. */
     size(w, h) {
       const k = Math.min(devicePixelRatio || 1, 1, Math.sqrt(6e5 / Math.max(w * h, 1)));
@@ -196,7 +193,6 @@ export function rushBench(after) {
     /** Shows or hides the card; the loop only runs while it is open. */
     show(on) {
       shown = on;
-      canvas.style.display = on ? '' : 'none';
       if (on) draw();
       if (on) tick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     },

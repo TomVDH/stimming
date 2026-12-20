@@ -8,6 +8,7 @@ const src = readFileSync(new URL('../sonder/main.js', import.meta.url), 'utf8');
 // Each shared module Sonder imports: its import, and the call that puts its rows in the Dev sheet.
 const MODULES = [
   { mod: 'slowtv', imports: "from '../shared/slowtv.js'", rows: 'slow.devRows(' },
+  { mod: 'lens', imports: "from '../shared/film-dev.js'", rows: 'filmRows(' },
   { mod: 'film', imports: "from '../shared/film-dev.js'", rows: 'filmRows(' },
   { mod: 'sky', imports: "from './sky.js'", rows: "moduleRows('sky'" },
   { mod: 'precip', imports: "from './precip.js'", rows: "moduleRows('precip'" },

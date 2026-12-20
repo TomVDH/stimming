@@ -71,14 +71,12 @@ function rotation(ax, ay) {
 const inside = (x, y, z) => z < 0.4 * Math.sqrt(Math.max(0, 1 - x * x - (y / 0.72) ** 2));
 
 /**
- * Builds the Opal card on a new canvas, placed after the bench canvas.
- * @param {HTMLElement} after
+ * Builds the Opal card on the frame's canvas.
+ * @param {HTMLCanvasElement} canvas
+ * @param {import('./frame.js').CardCtx} ctx Its view() takes the dragged tilt.
  */
-export function opalBench(after) {
-  const canvas = document.createElement('canvas');
-  canvas.style.display = 'none';
+export function make(canvas, ctx) {
   canvas.style.touchAction = 'none';
-  after.after(canvas);
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
   const prog = program(gl, TRI_VS, FS);
@@ -88,8 +86,6 @@ export function opalBench(after) {
   // The roots as the lab sets them; the table is built again when its rows move.
   let vals = { ...OPAL_DEFAULT, tiltX: 0.1, tiltY: -0.15, lamp: 0.4 };
   let tableKey = '';
-  // The picture's own drag, added to the knobs.
-  const drag = { x: 0, y: 0 };
 
   function draw() {
     if (!ready) {
@@ -113,7 +109,7 @@ export function opalBench(after) {
     gl.uniform1f(u.uAsp, asp);
     gl.uniform1f(u.uPix, Math.max(1.12, 1.55 / asp) / D * 2 / H);
     gl.uniform1f(u.uKey, 3.2);
-    gl.uniformMatrix3fv(u.uRinv, false, rotation(vals.tiltX + drag.x, vals.tiltY + drag.y));
+    gl.uniformMatrix3fv(u.uRinv, false, rotation(vals.tiltX, vals.tiltY));
     // The soft box: behind the stone, 50 degrees up; the lamp moves it left to right.
     const az = (-62 + 124 * vals.lamp) * Math.PI / 180, el = 50 * Math.PI / 180;
     const d = [Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)], x = [Math.cos(az), -Math.sin(az), 0];
@@ -124,21 +120,25 @@ export function opalBench(after) {
     tri(gl, null, vao);
   }
 
+  // The picture's own drag moves the two tilt knobs.
+  const hold = x => Math.max(-0.45, Math.min(0.45, x));
+  function tilt(x, y) {
+    vals.tiltX = hold(x); vals.tiltY = hold(y);
+    ctx.view({ tiltX: vals.tiltX, tiltY: vals.tiltY });
+    if (shown) draw();
+  }
   let drawing = false;
   canvas.addEventListener('pointerdown', e => {
     drawing = true; canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
     if (!drawing) return;
-    drag.y += e.movementX * 0.0017; drag.x += e.movementY * 0.0017;
-    drag.x = Math.max(-0.45, Math.min(0.45, drag.x)); drag.y = Math.max(-0.45, Math.min(0.45, drag.y));
-    if (shown) draw();
+    tilt(vals.tiltX + e.movementY * 0.0017, vals.tiltY + e.movementX * 0.0017);
   });
   for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { drawing = false; });
-  canvas.addEventListener('dblclick', () => { drag.x = drag.y = 0; if (shown) draw(); });
+  canvas.addEventListener('dblclick', () => tilt(0.1, -0.15));
 
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       const dpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -154,7 +154,6 @@ export function opalBench(after) {
     /** Shows or hides the card. It draws only on change. */
     show(on) {
       shown = on;
-      canvas.style.display = on ? '' : 'none';
       if (on) draw();
     },
   };

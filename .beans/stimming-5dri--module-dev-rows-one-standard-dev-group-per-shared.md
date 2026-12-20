@@ -5,9 +5,10 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T08:31:46Z
-updated_at: 2026-12-08T05:06:28Z
+updated_at: 2026-12-19T11:46:23Z
 parent: stimming-vmj5
 ---
+
 
 Tom, 2026-11-30: "for our modules -- ensure that their implementation in toys come with standardized, neatly grouped and cleanly mapped controls for the dev mode".
 
@@ -29,3 +30,7 @@ Proposal:
 Table: Flare (flFlare and flBuoy keys, by call), Daytime and Clouds added 2026-11-30. Smoke, Precip, Sky and Water added the same day: the table covers every module.
 
 Parked 2026-12-06, docs/plans/equalize.md
+
+## 2026-12-19
+
+Tom, 2026-12-19: the FX lab strand resumes as docs/plans/fx-front.md, bean stimming-fyw3. Rows live with each module; the 64 toy beans are one list in stimming-81l4.

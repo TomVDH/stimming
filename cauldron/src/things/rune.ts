@@ -2,7 +2,7 @@
 // Rune stone, as sdRune: a flat, worn slate pebble.
 // A rune cuts into its top face: a stave with two arms raised from its middle.
 import { Group, Mesh, MeshStandardNodeMaterial, SphereGeometry } from 'three/webgpu';
-import { clamp, dot, float, length, min, mix, mx_noise_float, positionLocal, sin, smoothstep, step, time, vec2 } from 'three/tsl';
+import { clamp, dot, float, length, min, mix, mx_noise_float, positionLocal, sin, smoothstep, step, time, uniform, vec2 } from 'three/tsl';
 import { col3, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
 
@@ -65,13 +65,17 @@ export const thing: ThingModule = {
     mat.colorNode = c;
     // The top is worn smooth.
     mat.roughnessNode = mix(float(0.7), float(0.4), smoothstep(0, 0.02, p.y));
-    mat.emissiveNode = col3(lch(0.8, 0.17, 68)).mul(gl).mul(float(1.4).add(sin(time.mul(2)).mul(0.8)));
+    const charge = uniform(0);
+    mat.emissiveNode = col3(lch(0.8, 0.17, 68)).mul(gl).mul(float(1.4).add(sin(time.mul(2)).mul(0.8)).add(charge));
     root.add(new Mesh(g, mat));
 
     return {
       root,
       // A rune stone does not cook.
       cook() {},
+      animate(b, dt, w) {
+        charge.value = w.reduced ? 0 : Math.max(0, 1 - (b.rt ?? 1) * 1.8) ** 2 * 4;
+      },
       dispose() { g.dispose(); mat.dispose(); },
     };
   },

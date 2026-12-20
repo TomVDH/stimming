@@ -10,9 +10,10 @@ tags:
     - strand:vs
     - paused
 created_at: 2026-12-08T05:05:33Z
-updated_at: 2026-12-08T06:27:47Z
+updated_at: 2026-12-19T11:46:22Z
 parent: stimming-ft0e
 ---
+
 
 Tom, 2026-12-07: "set up a soonnet opperable plan to get theshared fx modules in this project further integrated and improved"; "standardized controls -- advaned enough standard scene, shared across all cards together with one dedicated for their needs -- the abiltiy to run comparisons between default moduel value and what toys make of it -- the ability to have these master c ontrols per fx module be able to work with other fx module controls"; "I have decided I want all on r187 -- no matter what -- webgl toys will gracefully and demurely stay light and very simple"; "add development and adoption of three js proided effects which we have devised our own solution for -- we wcan compare supplant or meld".
 
@@ -46,3 +47,7 @@ Per-toy migration beans score on tier and shelf (T1 K0 C3, T2 K1 C2, T3 K2 C1); 
 ## Paused, 2026-12-07
 
 Tom: "Can't do this right now -- we will focus on cheaper, HTML / web and ui / bar related things in our modular work which comserves energy". Resume order: docs/plans/fx-one.md, section Resume. Cheap HTML and UI beans carry the tag cheap:ui.
+
+## Resumed in part, 2026-12-19
+
+Tom, 2026-12-19: resume only the FX lab strand. r187 and three vs ours stay paused. Plan: docs/plans/fx-front.md. Order: stimming-fyw3 (frame, guard, Film), stimming-ntro, stimming-iqo7, stimming-hhw0, stimming-62n2, stimming-odns; toys: stimming-81l4.

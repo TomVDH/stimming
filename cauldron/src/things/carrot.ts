@@ -5,6 +5,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { abs, atan, attribute, cos, exp, float, mix, mx_noise_float, positionLocal, sin, smoothstep, uniform, vec3 } from 'three/tsl';
 import { col3, lch, tube } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 // Value noise, as noise2 in index.html.
 const fract = (v: number) => v - Math.floor(v);
@@ -124,6 +125,10 @@ export const thing: ThingModule = {
       c = mix(c, C(0.78, 0.09, 60), g.mul(smoothstep(0.75, 0.95, n01(p.mul(90)))).mul(0.6));
       c = mix(c, C(0.5, 0.1, 100), ss(-0.235, -0.285, x).mul(0.8));
       c = mix(c, C(0.72, 0.1, 62), smoothstep(0.24, 0.33, x).mul(0.6));
+      if (spikes.cook) {
+        const fibre = n01(p.mul(vec3(14, 390, 390)));
+        c = mix(c, C(0.82, 0.13, 68), smoothstep(0.59, 0.78, fibre).mul(0.32));
+      }
       skin.colorNode = deepen(c, t);
       skin.roughnessNode = mix(mix(float(0.34), float(0.5), g), float(0.15), t).mul(mix(float(1), float(0.7), t));
     }
@@ -154,6 +159,7 @@ export const thing: ThingModule = {
 
     // Five tapered stalks fanned from the crown, each with a flat, lobed leaf past its end.
     const c0 = new Vector3(-0.285, 0, 0);
+    const tops: Group[] = [];
     const geoms: BufferGeometry[] = [body, tail];
     for (let i = 0; i < 5; i++) {
       const fi = i - 2, ang = fi * 0.34 + 0.05 * Math.sin(fi * 3.7), len = 0.15 - 0.018 * Math.abs(fi);
@@ -173,7 +179,14 @@ export const thing: ThingModule = {
       const lc = tip.clone().addScaledVector(dir, 0.045);
       leaf.translate(lc.x, lc.y, lc.z);
       leaf.computeVertexNormals();
-      root3.add(new Mesh(stalk, leafMat), new Mesh(leaf, leafMat));
+      const pivot = new Group();
+      pivot.position.copy(c0);
+      const stem = new Mesh(stalk, leafMat), blade = new Mesh(leaf, leafMat);
+      stem.position.copy(c0).negate();
+      blade.position.copy(stem.position);
+      pivot.add(stem, blade);
+      tops.push(pivot);
+      root3.add(pivot);
       geoms.push(stalk, leaf);
     }
 
@@ -182,6 +195,14 @@ export const thing: ThingModule = {
       root: root3,
       cook(v: number) {
         t.value = v;
+        if (spikes.cook) {
+          const soft = v * v;
+          root3.scale.set(1 + soft * 0.04, 1 - soft * 0.34, 1 + soft * 0.13);
+          tops.forEach((top, i) => {
+            top.rotation.z = soft * (0.38 + 0.14 * Math.sin(i * 4));
+            top.rotation.y = soft * (i - 2) * 0.14;
+          });
+        }
         if (Math.abs(v - last) > 0.002) { last = v; grow(v); }
       },
       dispose() {

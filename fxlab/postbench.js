@@ -19,17 +19,13 @@ const LOOK = { tint: [0.0008, 0.0009, 0.0016], vig: 0.6, vigIn: 0.38, grain: 0.0
 const ROWS = [-4, -9, -15, -23, -34, -50];
 
 /**
- * Builds the Three post card on a new canvas, placed after the bench canvas.
- * @param {HTMLElement} after
+ * Builds the Three post card on the frame's canvas.
+ * @param {HTMLCanvasElement} canvas
  */
-export async function postBench(after) {
-  const renderer = new THREE.WebGLRenderer({ antialias: false });
+export async function make(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  const canvas = renderer.domElement;
-  // The page's canvas rule sets display, so hidden alone does not hide it.
-  canvas.style.display = 'none';
-  after.after(canvas);
   const ok = (L, C, h, k = 1) => new THREE.Color().setRGB(...oklchRgb(L, C, h), THREE.SRGBColorSpace).multiplyScalar(k);
 
   /* ---------- the yard at night ---------- */
@@ -103,7 +99,6 @@ export async function postBench(after) {
     composer.render();
   };
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       const pr = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (w * h)));
@@ -154,6 +149,7 @@ export async function postBench(after) {
       renderer.toneMappingExposure = v.exposure;
       if (shown) draw();
     },
-    show(on) { const was = shown; shown = on; canvas.style.display = on ? '' : 'none'; if (on && !was) draw(); },
+    dispose() { renderer.dispose(); },
+    show(on) { const was = shown; shown = on; if (on && !was) draw(); },
   };
 }

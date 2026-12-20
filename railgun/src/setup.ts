@@ -88,9 +88,6 @@ export const ui = initPage({ id: 'railgun', bar: {
     // Auto: the gun tracks the rock. Manual: the arrow keys lay it.
     // The stored values stay track and free.
     { type: 'choice', id: 'aim', group: 'Play', label: 'Aim', value: 'track', persist: true, options: [{ value: 'track', label: 'Auto' }, { value: 'free', label: 'Manual' }], onPick: v => setAimMode(v) },
-    // One rail shot, or a salvo of banked rounds.
-    // This choice stands in until the HUD selector lands.
-    { type: 'choice', id: 'firemode', group: 'Play', label: 'Shot', display: 'segments', value: 'rail', persist: true, options: [{ value: 'rail', label: 'Single' }, { value: 'salvo', label: 'Salvo' }] },
     { type: 'toggle', id: 'letterbox', group: 'View', label: 'Letterbox', value: false, persist: true, onToggle: on => setBox(on) },
     // Graphics: fine tuning on top of Quality and the automatic ladder.
     { type: 'slider', id: 'res', group: 'Graphics', label: 'Resolution', min: 0.5, max: 1, step: 0.05, value: 1, persist: true, onInput: v => { gfx.res = v; resize(); } },

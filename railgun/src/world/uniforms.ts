@@ -17,6 +17,7 @@ export type Uniforms = {
   uStarT: V<number>;
   uCloudSun: V<THREE.Vector3>; uCloudAmb: V<THREE.Vector3>; uGLift: V<THREE.Vector2>;
   uHitP: V<THREE.Vector4>; uHitR: V<number>;
+  uCloudWave: V<THREE.Vector4>;
   uHaze: V<number>; uDustLoad: V<number>; uHazeH: V<number>; uLayer: V<THREE.Vector2>; uDeck: V<number>; uWisp: V<THREE.Vector3>;
   uAst: V<THREE.Vector4>; uAstR: V<number>; uAstC: V<THREE.Vector3>; uFill: V<number>;
   uRockL: V<THREE.Vector4>; uRockR: V<number>;
@@ -26,7 +27,7 @@ export type Uniforms = {
   uAxisA: V<THREE.Vector3>; uAxisD: V<THREE.Vector3>; uAxisUp: V<THREE.Vector3>; uL: V<number>;
   uRecoil: V<number>; uDrop: V<THREE.Vector2>; uAxis0: V<THREE.Vector3>; uYaw: V<THREE.Vector2>;
   uShadowT: V<THREE.DepthTexture | null>; uShadowM: V<THREE.Matrix4>; uShadowB: V<number>;
-  uArcL: V<THREE.Vector4>; uMuzL: V<THREE.Vector4>; uShocks: V<THREE.Vector4[]>;
+  uArcL: V<THREE.Vector4>; uMuzL: V<THREE.Vector4>; uShock: V<THREE.Vector4>;
   uAir: V<number>; uAirK: V<THREE.Vector4>;
   uHeat: V<number>; uHeatT: V<number>; uOver: V<number>;
   uBlast: V<THREE.Vector4>; uBk: V<number>;
@@ -61,6 +62,7 @@ export const U = {
   uGLift: { value: new THREE.Vector2(4, 0.25) },
   // The hit: world position and the sim time of the hit.
   uHitP: { value: new THREE.Vector4(0, 0, 0, -1e6) },
+  uCloudWave: { value: new THREE.Vector4(0, 0, 0, 0) },
   uHitR: { value: 1000 },
   // Haze: dust per metre, and the height where it thins.
   uHaze: { value: 0.00013 },
@@ -111,7 +113,7 @@ export const U = {
   uArcL: { value: new THREE.Vector4(0, 0, 0, 0) },
   uMuzL: { value: new THREE.Vector4(0, 0, 0, 0) },
   // The Mach ring on the ground: centre x, z, radius, strength.
-  uShocks: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+  uShock: { value: new THREE.Vector4(0, 0, 0, 0) },
   // The strength of the Rayleigh air.
   uAir: { value: 0.7 },
   // The shared air's knobs: Rayleigh blue fade, dust amount, dust height in metres, sun glow.

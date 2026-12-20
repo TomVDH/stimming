@@ -3,6 +3,7 @@
 // Each piece claims its space in turn; what does not fit stays out.
 // The room shader reads the result from one texture and picks nothing itself.
 import { DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
+import { LAMPS, LAMP_FROM, lampBox } from './lamps.js';
 import { BEDROOM, FINDS, HOBBY, KITCHENS, MAIN, PICKS, RACK, SETS } from './sets.js';
 
 /**
@@ -99,6 +100,20 @@ const SITS = new Set([13, 18, 27, 28, 36]);
 const HANGS = [[0.1, 0.71, 1.23, 1.87], [0.28, 0.55, 1.4, 2.1], [0.42, 0.72, 1.07, 2.03], [0.53, 0.15, 1.15, 1.95], [0.62, 0.85, 1.38, 1.72], [0.95, 0.36, 1.19, 1.91]];
 // Each pendant: its drop from the ceiling, its half width, its depth under its centre.
 const DROP = [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5], SHADE = [0.17, 0.28, 0.29, 0.42, 0.24, 0.3, 0.06], UNDER = [0.17, 0.15, 0.29, 0.06, 0.32, 0.3, 0.06];
+
+// The fixtures of `lamps.js`: each one's number and the box it fills round its mount.
+const FIXED = LAMPS.map((l, i) => ({ ...l, fx: LAMP_FROM + i, box: lampBox(l), neon: l.name.startsWith('Neon') }));
+/** A list in strides, so the next in line is another sort of lamp. @param {number[]} list */
+const stride = list => { const step = [7, 11, 13, 17].find(s => list.length % s) ?? 1; return list.map((_, i) => list[i * step % list.length]); };
+const numbers = (/** @type {(l: typeof FIXED[number]) => boolean} */ keep) => FIXED.filter(keep).map(l => l.fx);
+// What a room may take, by its light. A neon sign belongs in a dim room.
+const LIGHTS = {
+  warm: stride([...Array.from({ length: 19 }, (_, i) => i), ...numbers(l => !l.hue)]),
+  cool: stride([7, 7, 7, 8, 8, 9, 11, 11, 2, 2, ...numbers(l => l.on === 'ceiling' && !l.name.includes('lantern'))]),
+  dim: stride([12, 12, 14, 14, 10, 16, 18, 13, ...numbers(l => l.on !== 'ceiling')]),
+};
+// Where a wall light hangs, and the lowest a lamp may hang where people walk.
+const SCONCE = 1.6, HEAD = 1.9;
 
 /**
  * Lays out one room.
@@ -435,6 +450,38 @@ export function layRoom(room, kind, seed) {
   /* ---------- the light ---------- */
   /** @param {number} fx @returns {number[] | null} */
   const lamp = fx => {
+    const own = FIXED[fx - LAMP_FROM];
+    if (own) {
+      const [lo, hi] = own.box, at = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => [x + lo[0], x + hi[0], y + lo[1], Math.min(y + hi[1], CEIL - 0.01), z + lo[2], z + hi[2]];
+      const light = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => [fx, x + own.at[0], y + own.at[1], z + own.at[2]];
+      if (own.on === 'ceiling') {
+        // A long one hangs over a table only.
+        for (const [x, z] of [...(t ? [[t.x, t.z]] : []), ...(CEIL + lo[1] < HEAD ? [] : [[cx, back * 0.6], [cx - W / 5, back * 0.5], [cx + W / 5, back * 0.5], [cx, Z0 / 2]])]) {
+          const b = at(x, CEIL, z);
+          if (!free([b], [], false)) continue;
+          claim('pendant', [b]);
+          return light(x, CEIL, z);
+        }
+        return null;
+      }
+      if (own.on === 'wall') {
+        for (const [, x] of along(['b'], hi[0] - lo[0] + 0.1, 0)) {
+          const b = at(x, SCONCE, Z0);
+          if (!solid('b', b[0], b[1]) || out.door[2] && b[1] > out.door[0] - 0.1 && b[0] < out.door[1] + 0.1 || !free([b])) continue;
+          claim(own.neon ? 'neon' : 'wall light', [b]);
+          return light(x, SCONCE, Z0);
+        }
+        return null;
+      }
+      // A standing lamp takes a corner, or a place beside the seats.
+      for (const z of [back - lo[2] + 0.06, mid - 1.3, mid + 1.3, -1]) for (const x of [X1 - hi[0] - 0.05, X0 - lo[0] + 0.05]) {
+        const b = at(x, 0, z);
+        if (!free([b])) continue;
+        claim('lamp', [b]);
+        return light(x, 0, z);
+      }
+      return null;
+    }
     if (fx < 7) {
       // A pendant hangs over the table, or over the middle of the room.
       for (const [x, z] of [...(t ? [[t.x, t.z]] : []), [cx, back * 0.6], [cx - W / 5, back * 0.5], [cx + W / 5, back * 0.5]]) {
@@ -488,7 +535,7 @@ export function layRoom(room, kind, seed) {
   };
   const ball = [cx - 0.18, cx + 0.18, CEIL - 0.6, CEIL - 0.01, Z0 / 2 - 0.18, Z0 / 2 + 0.18];
   if (!out.rare && kind !== 2 && h(91) < 0.014 && balls < MAX_BALLS && free([ball], [], false)) { claim('disco ball', [ball]); balls++; out.disco = true; out.rare = 'disco'; }
-  const order = kind === 3 ? [12, 12, 12, 14, 14, 10, 10, 16, 18, 13] : kind === 2 ? [7, 7, 7, 8, 8, 9, 11, 11, 2, 2] : Array.from({ length: 19 }, (_, i) => i), start = Math.floor(key(41) * order.length);
+  const order = kind === 3 ? LIGHTS.dim : kind === 2 ? LIGHTS.cool : LIGHTS.warm, start = Math.floor(key(41) * order.length);
   for (const fx of out.disco ? [7] : out.rare === 'dust sheets' ? [6, 9] : [...order.slice(start), ...order.slice(0, start)]) { const l = lamp(fx); if (l) { out.lamp = l; break; } }
 
   /* ---------- who is home ---------- */

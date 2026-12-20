@@ -73,6 +73,7 @@ __pycache__/
 /shared/crestspray.js
 /shared/spraymask.js
 /shared/stormspray.js
+/shared/stormsea.js
 /shared/star/*.js
 /shared/splash.js
 /shared/seasplash.js
@@ -81,25 +82,52 @@ __pycache__/
 /shared/three-post.js
 /shared/probecam.js
 /shared/probecam-tsl.js
+/shared/fx-spec.js
+/shared/fxrows.js
 /shared/film.js
 /shared/film-tsl.js
 /shared/flare-tsl.js
 /shared/sky-tsl.js
+/shared/atmosphere-tsl.js
+/shared/surfaces.js
 /shared/water-tsl.js
 /shared/precipfield-tsl.js
 /shared/wetglass-tsl.js
 /shared/volnoise-tsl.js
+/shared/clouddeck-tsl.js
+/shared/clouddeck-fx.js
+/shared/operatorcam.js
 /shared/screenlight-tsl.js
 /shared/bokeh-tsl.js
+/shared/fogvolume-tsl.js
 /shared/three-post-tsl.js
 /shared/film-gl.js
+/shared/lens.js
+shared/lens-fx.js
+/shared/starburst.js
+/shared/stock.js
+/shared/filmcam-gl.js
+/shared/filmcam-tsl.js
 /shared/jet.js
 /shared/backend.js
 /shared/figures.js
 /shared/wetglass-sim.js
+/shared/colourspace.js
+/shared/aces2.js
+/shared/tonemap.js
+/shared/grade-fx.js
+/shared/gradecolour.js
+/shared/gradecheck.js
+/shared/gradelut.js
+/shared/grade-gl.js
+/shared/grade-tsl.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js
 
 # Delegate run logs from tools/delegate.sh.
 .delegate/
+
+# The FX lab scenes build from their sibling TypeScript sources.
+/fxlab/scenes/*.js
+/fxlab/scenes/was/

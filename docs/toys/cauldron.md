@@ -182,6 +182,23 @@ The cauldron is rebuilt on three.js 0.186.1 (Tom, 2026-11-29): the one-shader ra
 
 Modules: `main.ts` (the frame loop), `view.ts` (renderer, camera, idle when hidden), `input.ts`, `ui/` (bar, picks, sound), `sim/` (fluid, tint, drain, bodies, acts), `scene/` (stage, pot, room, fire, fire-solver, soup, dye, ripples, things, paddle, fx), `things/` (one model per kind, `kinds.ts`, `lib.ts`).
 
+### Cooking spikes
+
+`?feast` combines the trials below. Add `&dev` for the Dev sheet.
+
+| Query | Try |
+|---|---|
+| `?wet` | Pour cream and let it set. Switch between `#dry` and `#wet` on the same pot. |
+| `?roll` | Turn the heat up, then down. The broth keeps circulating after the flame drops. |
+| `?boilover` | Includes `roll`. Add two pours of cream at full heat. Cut the heat before the foam reaches the rim to stop a spill. |
+| `?vortex` | Hold either arrow or circle the ladle. Reverse to unwind the funnel. |
+| `?cook` | Try the ingredient passes across all four tray categories. Onions and leeks shed rings, garlic sheds cloves, and tomato skins split. Stir noodles, bring the spoon near a snail, or drop a sun beside ice. |
+| `?tomato` | Start with one tomato selected. Its skin opens over seed chambers. Four wedges, loose seeds and pulp drift apart. **V** switches views. Reset repeats the trial. |
+| `?ingredient=egg` | Start with one tray ingredient by ID. Add `&macro` for a closer view. Reset replays it. Try `egg` for poaching, `noodles` for loose strands around the ladle, `frog` for the crouch before a leap and `quick` for beads that split on a fast stir and merge on contact. |
+| `?ingredient=saffron` | Start with a pour. `cream` folds over itself, `ink` branches, `chillioil` spreads into beads and `saffron` leaves threads in the current. |
+| `?macro` | Start at the soup surface. **V** switches views here and in `?feast`. |
+| `?residue` | Clear a thick soup. Its streaks stay on the iron as the pot refills. |
+
 ## Soup of the Night (Tom, 2026-11-29)
 
 Each night the local date picks one of 30 recipes (`cauldron/src/sim/night.ts`): a name, three ingredients, a heat band (low, medium, high), a colour and a hint. The stage's top-left corner names it in bare words, no box (Tom, 2026-11-30: anti slop): "Tonight" in the bar's slab caps, the name in Gabarito, both with the bar's dark edge; the hint shows for 8 s, then fades, and a tap on the name brings it back. The soup takes when all three are in the pot together, cooked through (a piece counts as its whole; a thing that never cooks counts once it is in), with the heat in the band for 3 s. Then the broth turns the recipe's colour over 4 s, a light runs round the rim, the steam rises in a spiral (reduced motion: the colour only), and the name flashes white, then holds the toy's ink, under "Tonight · served". A served night is kept in `localStorage` (`cauldron.night`, the date) until the next night's soup. No new sound. Tests: `tests/cauldron-night.test.mjs`.

@@ -37,10 +37,8 @@ export function stepAst(dt: number) {
   stepAmbient(dt);
   const falling = ast.state === 'approach' || ast.state === 'hold' || ast.state === 'strike';
   // The rock sheds no ember sparks (Tom: no small yellow wisps).
-  // A crater's shove eases back onto the path over a second and a half.
-  if (ast.jolt.lengthSq() > 1) { ast.jolt.multiplyScalar(Math.exp(-dt / 1.5)); if (ast.state === 'hold') placeAst(); } else ast.jolt.set(0, 0, 0);
   if (falling) {
-    // One steady speed from first sight to the ground.
+    // The fall clock advances steadily through the final descent.
     ast.s = Math.min(state.strike ? state.strike.s1 : 1, ast.s + dt / fallT());
     // Past the horizon line the strike starts; a rewind holds it back.
     // Only a rock strikes.

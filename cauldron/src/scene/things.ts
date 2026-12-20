@@ -45,7 +45,7 @@ export function createThingViews(scene: Object3D) {
     // Start loading kinds ahead of their first throw.
     warm(ids: string[]) { for (const id of ids) kindOf(id); },
     // level: the soup's height; soup: its colour, linear.
-    update(bodies: Bodies, rs: number, level = 0, soup: [number, number, number] = [0.3, 0.15, 0.05]) {
+    update(bodies: Bodies, rs: number, level: number, soup: [number, number, number], dt, world, spoon) {
       COAT.level.value = level;
       COAT.soup.value.set(soup[0], soup[1], soup[2]);
       const seen = new Set<number>();
@@ -71,6 +71,7 @@ export function createThingViews(scene: Object3D) {
         v.holder.quaternion.set(p.q[0], p.q[1], p.q[2], p.q[3]);
         v.holder.scale.setScalar(p.scale);
         v.model?.cook(p.cook);
+        if (world.cookFX) v.model?.animate?.(b, dt, world, spoon);
         // A snuffed candle hides its flame.
         if (b.kind === 'candle' && v.model) { const f = v.model.root.getObjectByName('flame'); if (f) f.visible = !b.out; }
       }

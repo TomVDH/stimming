@@ -97,7 +97,7 @@ const extraOptions = (toy, name) => ({
 const menuEntries = ['shared/menu/icons/kit.ts', 'shared/menu/icons/mount.ts', 'shared/menu/icons/fruit.ts', 'shared/menu/icons/domino.ts', 'shared/menu/icons/glass.ts', 'shared/menu/dial.ts', 'shared/menu/crt.ts', 'shared/menu/controls.ts', 'shared/menu/loading.ts', 'shared/menu/startup.ts', 'shared/menu/icons-menu.ts', 'shared/menu/wordmark.ts', 'shared/menu/navigation.ts', 'shared/ui-motion.ts', 'shared/mobile.ts', 'shared/stim.ts', 'shared/control-inspect.ts', 'shared/signal-core.ts', 'shared/signal.ts', 'shared/signal-tray.ts', 'shared/intro.ts'];
 // Shared FX modules in TypeScript build with the menu sources.
 
-menuEntries.push('shared/volnoise.ts', 'shared/oilfire.ts', 'shared/ocean.ts', 'shared/ocean-recipe.ts', 'shared/ocean-sky.ts', 'shared/ocean-surface.ts', 'shared/foamfluid.ts', 'shared/fluid2d.ts', 'shared/smoke2d.ts', 'shared/spray.ts', 'shared/crestspray.ts', 'shared/spraymask.ts', 'shared/splash.ts', 'shared/seasplash.ts', 'shared/stormspray.ts', 'shared/foamfield.ts', 'shared/waterscape.ts', 'shared/three-post.ts', 'shared/clouddeck.ts', 'shared/probecam.ts', 'shared/probecam-tsl.ts', 'shared/film.ts', 'shared/film-tsl.ts', 'shared/flare-tsl.ts', 'shared/volnoise-tsl.ts', 'shared/film-gl.ts', 'shared/jet.ts', 'shared/backend.ts', 'shared/figures.ts', 'shared/wetglass-sim.ts', 'shared/stormsea.ts');
+menuEntries.push('shared/volnoise.ts', 'shared/oilfire.ts', 'shared/ocean.ts', 'shared/ocean-recipe.ts', 'shared/ocean-sky.ts', 'shared/ocean-surface.ts', 'shared/foamfluid.ts', 'shared/fluid2d.ts', 'shared/smoke2d.ts', 'shared/spray.ts', 'shared/crestspray.ts', 'shared/spraymask.ts', 'shared/splash.ts', 'shared/seasplash.ts', 'shared/stormspray.ts', 'shared/foamfield.ts', 'shared/waterscape.ts', 'shared/three-post.ts', 'shared/clouddeck.ts', 'shared/probecam.ts', 'shared/probecam-tsl.ts', 'shared/fx-spec.ts', 'shared/fxrows.ts', 'shared/film.ts', 'shared/film-tsl.ts', 'shared/flare-tsl.ts', 'shared/volnoise-tsl.ts', 'shared/film-gl.ts', 'shared/lens.ts', 'shared/lens-fx.ts', 'shared/starburst.ts', 'shared/stock.ts', 'shared/filmcam-gl.ts', 'shared/filmcam-tsl.ts', 'shared/jet.ts', 'shared/backend.ts', 'shared/figures.ts', 'shared/wetglass-sim.ts', 'shared/stormsea.ts', 'shared/clouddeck-tsl.ts', 'shared/clouddeck-fx.ts', 'shared/operatorcam.ts');
 // The catalog kit for the space band builds with them too.
 menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/catalog/veil.ts', 'shared/catalog/card.ts', 'shared/catalog/article.ts', 'shared/catalog/rail.ts', 'shared/catalog/clock.ts');
 // The TSL star kit: light, noise, tone, ramp and rim.
@@ -108,20 +108,32 @@ menuEntries.push('shared/nudge.ts');
 menuEntries.push('shared/screenlight-tsl.ts');
 // Bokeh: the TSL twin of shared/bokeh.js.
 menuEntries.push('shared/bokeh-tsl.ts');
+// Rushing fog: the TSL twin of RUSH_FOG in shared/fogvolume.js.
+menuEntries.push('shared/fogvolume-tsl.ts');
 // Bloom, grade and depth of field: the TSL twin of shared/three-post.ts.
 menuEntries.push('shared/three-post-tsl.ts');
 // Sky, water and rain field: TSL twins of shared/sky.js, water.js, precipfield.js (stimming-kck6).
 menuEntries.push('shared/sky-tsl.ts', 'shared/water-tsl.ts', 'shared/precipfield-tsl.ts', 'shared/wetglass-tsl.ts');
+// The physical sky for WebGPU: atmosphere.js's twin, and its baked map (stimming-fmf5).
+menuEntries.push('shared/atmosphere-tsl.ts');
+// Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
+menuEntries.push('shared/surfaces.ts');
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.
 menuEntries.push('shared/slowtv.ts');
+// Grade: exposure, tone curves and the baked table, for both backends (stimming-rh6k).
+menuEntries.push('shared/colourspace.ts', 'shared/aces2.ts', 'shared/tonemap.ts', 'shared/grade-fx.ts', 'shared/gradecheck.ts', 'shared/gradecolour.ts', 'shared/gradelut.ts', 'shared/grade-gl.ts', 'shared/grade-tsl.ts');
 // Photon2D: light as waves on a GPU grid (stimming-wl8s).
 menuEntries.push('shared/photon2d.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).
 menuEntries.push('shared/handles.ts');
+// The FX lab scenes build file by file, so each loads on its first pick.
+menuEntries.push(...readdirSync(join(root, 'fxlab/scenes')).filter(f => f.endsWith('.ts')).map(f => `fxlab/scenes/${f}`));
 const builds = [
-  { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
+  { entryPoints: [...menuEntries.map(p => ({ in: join(root, p), out: p.replace(/\.ts$/, '') })),
+      // The Albedo scene stands on the toy's own island.
+      { in: join(root, 'albedo/src/island.ts'), out: 'fxlab/scenes/island' }], outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
     minify: !dev && process.env.MINIFY === '1', logLevel: 'info' },
   ...toys.map((toy) => options(toy)),

@@ -3,10 +3,12 @@
 title: 'FX card: the definition of done, from Tom''s Q&A (2026-12-10)'
 status: todo
 type: task
+priority: normal
 created_at: 2026-12-10T22:13:39Z
-updated_at: 2026-12-10T22:13:39Z
+updated_at: 2026-12-19T11:46:26Z
 parent: stimming-cqs5
 ---
+
 
 The wrap-up Q&A on the thinking behind the FX card. Answers Tom gave, and the proposals still open for his amendment.
 
@@ -32,3 +34,7 @@ Ten cards on the stage: Daytime, Clouds, Grade, Output, Glow, Flash guard, Flare
 
 - [ ] Tom confirms or amends the open proposals above
 - [ ] Write the confirmed definition into docs/plans/fx-one.md
+
+## Tom, 2026-12-19
+
+Every card: module knobs split from lab knobs, Compare on the picture, a filled Toys tab. Dockyard by default, own scene only when needed. A card shows only what toys can use. Tom, 2026-12-19: the FX lab strand resumes as docs/plans/fx-front.md, bean stimming-fyw3.

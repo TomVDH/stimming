@@ -317,3 +317,35 @@ test('with no blend and no shutter the finish draws straight from the frame', as
   f.render(1066);
   assert.equal(gl.uniforms.uBlend, 0);
 });
+
+test('a Film with no lens and no medium builds three programs and sends zeros', async () => {
+  const { gl, f } = await film();
+  f.render(1000);
+  f.render(1033);
+  assert.equal(named(gl, 'createProgram').length, 3);
+  const { uKeep, uLean, uLeanK } = gl.uniforms;
+  assert.deepEqual([uKeep, uLean, uLeanK], [0, 0, 0]);
+});
+
+test('a medium loads the stage, which then draws the finish; taking it off gives the core finish back', async () => {
+  const { gl, f } = await film({}, { medium: { body: 1, stock: 3, weave: 1 }, finish: { grain: 2 } });
+  assert.ok(named(gl, 'createProgram').length > 3);
+  f.render(1000);
+  // Double-X is black and white.
+  assert.deepEqual([gl.uniforms.uFilm, gl.uniforms.uDigital, gl.uniforms.uMono], [1, 0, 1]);
+  const grain = gl.uniforms.uGrain;
+  f.setFinish({ grain: 4 });
+  f.render(1033);
+  assert.ok(Math.abs(gl.uniforms.uGrain / grain - 2) < 1e-9);
+  f.setMedium({ body: 0 });
+  f.render(1066);
+  assert.equal(gl.uniforms.uGrain, 4);
+  assert.equal(f.medium.weave, 1);
+});
+
+test('a light trail alone still runs the film pass', async () => {
+  const { gl, f } = await film({}, { look: { blend: 0, shutter: 0 }, medium: { bulb: 1 } });
+  f.render(1000);
+  f.render(1033);
+  assert.ok(gl.uniforms.uKeep > 0.8);
+});

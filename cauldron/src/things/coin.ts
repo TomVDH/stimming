@@ -6,6 +6,7 @@ import { BufferGeometry, Group, LatheGeometry, Mesh, MeshPhysicalNodeMaterial, V
 import { abs, atan, clamp, exp, float, length, mix, positionLocal, sin, step, uniform } from 'three/tsl';
 import { col3, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
 // Smoothstep with either edge order, as GLSL allows.
@@ -41,6 +42,15 @@ export const thing: ThingModule = {
     for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI / 2; pts.push(new Vector2(R - r + r * Math.cos(a), h - r + r * Math.sin(a))); }
     pts.push(new Vector2(0, h));
     const geo = new LatheGeometry(pts, 60);
+    if (spikes.cook) {
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x);
+        const k = 1 + 0.043 * Math.cos(5 * a) + 0.022 * Math.sin(9 * a);
+        p.setXYZ(i, x * k, p.getY(i) + 0.052 * x, z * k);
+      }
+      geo.computeVertexNormals();
+    }
     geo.deleteAttribute('uv');
 
     // The rim follows coinR: lobes, grooves, and a wider lower face.

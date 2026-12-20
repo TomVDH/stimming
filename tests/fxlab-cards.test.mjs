@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BENCH, isRoot } from '../fxlab/cards.js';
-import { DEV_ROWS } from '../shared/devrows.js';
+import { BENCH } from '../fxlab/cards.js';
 
-const rootKeys = new Set(Object.values(DEV_ROWS).flatMap(m => m.rows.map(r => r[0])));
 const cards = Object.entries(BENCH);
 
 test('every card names itself and its module file', () => {
@@ -25,15 +23,11 @@ test('a knob has a key, a label, a range, a step and a default inside the range'
   }
 });
 
-test('a root knob is a Dev row of some module', () => {
-  for (const [id, c] of cards) for (const knob of c.knobs) if (isRoot(knob)) assert.ok(rootKeys.has(knob[0]), `${id}.${knob[0]} is marked a root but is no Dev row`);
-});
-
 test('groups, tips, names, units and loads point at knobs the card has', () => {
   for (const [id, c] of cards) {
     const keys = new Set(c.knobs.map(k => k[0]));
     for (const g of c.groups ?? []) for (const k of [g[1]].flat()) assert.ok(keys.has(k), `${id}: group ${g[0]} starts at an unknown knob ${k}`);
-    for (const f of ['tips', 'names', 'units', 'loads']) for (const k of Object.keys(c[f] ?? {})) if (!(f === 'tips' && ['compare', 'call'].includes(k))) assert.ok(keys.has(k), `${id}.${f}: ${k} is no knob`);
+    for (const f of ['tips', 'names', 'units', 'loads']) for (const k of Object.keys(c[f] ?? {})) if (!(f === 'tips' && ['call', 'play', 'step', 'clear', 'gust'].includes(k))) assert.ok(keys.has(k), `${id}.${f}: ${k} is no knob`);
     for (const k of c.rehide ?? []) assert.ok(keys.has(k), `${id}.rehide: ${k} is no knob`);
     if (c.rehide) assert.equal(typeof c.hide, 'function', `${id}: rehide needs hide()`);
   }

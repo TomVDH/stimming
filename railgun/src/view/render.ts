@@ -147,7 +147,9 @@ function warpFront(src: Warp, out: THREE.Vector4, gain: number) {
   wv.project(camera);
   if (s < 0.002 || wv.z > 1 || D < 1) { out.w = 0; return; }
   const tn = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-  out.set(wv.x * 0.5 * camera.aspect, wv.y * 0.5, Math.min(src.w / (D * tn * 2), 3), gain * s);
+  // A sphere's visible edge lies on the tangent, nearer than its centre.
+  const depth = src === warpH && ast.state === 'shatter' ? Math.sqrt(Math.max(1, D * D - src.w * src.w)) : D;
+  out.set(wv.x * 0.5 * camera.aspect, wv.y * 0.5, Math.min(src.w / (depth * tn * 2), 3), gain * s);
 }
 // Steer the soot's shadow: it lands far out, then sweeps in over the gun.
 const sootFar = new THREE.Vector3(), sootTo = new THREE.Vector3();

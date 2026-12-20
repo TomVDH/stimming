@@ -22,6 +22,10 @@ float gLySh = 0.0, gLyA = 1.0, gLyFb = 0.0;
 // Density at p and height h, from 0 to 1.
 // Each cell is a round dome with a flat base; billows break its surface.
 float lyDens(vec3 p, float h, float lod, bool fine) {
+  vec4 wave = cloudWave(p);
+  float swept = uCloudWave.x > 0.0 ? voidIn(p) : 0.0;
+  p.xz -= wave.xz;
+  h -= wave.y * smoothstep(LY_LO, LY_HI, h);
   // The map in km; the whole layer slides with the wind.
   vec2 w = (p.xz + uLayerWind * uCloudC) / 1000.0;
   // Cover from two slices of the noise, turned at odd angles and scales.
@@ -49,7 +53,7 @@ float lyDens(vec3 p, float h, float lod, bool fine) {
   gLySh = sh; gLyA = A; gLyFb = fb;
   // The edge is crisp near; far off it softens with the footprint.
   // uLayerEdge sets how hard the silhouette is, in km of shell depth.
-  return smoothstep(0.0, uLayerEdge * (1.0 + 1.5 * lod), fb);
+  return smoothstep(0.0, uLayerEdge * (1.0 + 1.5 * lod), fb) * (1.0 + wave.w) * (1.0 - swept);
 }
 // Optical depth toward the sun, in growing steps.
 float lyLight(vec3 ro, vec3 p, vec3 L, float lod) {

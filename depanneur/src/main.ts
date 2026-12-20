@@ -1,0 +1,107 @@
+// Dépanneur: one shift of a corner store, in the snow.
+// The shop and the people are a blockout: plain shapes at true size.
+import { pageReady, reduced, stage as mark } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { LAMPS } from './measures.ts';
+import { SHOTS } from './shots.ts';
+import { createView } from './view.ts';
+import { createStreet } from './scene/street.ts';
+import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
+import { createShop } from './scene/shop.ts';
+import { createSnow } from './snow/grid.ts';
+import { createSurface } from './snow/surface.ts';
+import { LOOK, snowLook } from './snow/look.ts';
+import { createFlakes } from './snow/flakes.ts';
+import { createWeather, WX } from './snow/weather.ts';
+import { stateAt } from './night/shift.ts';
+import { createSky, SKYV } from './sky.ts';
+import { createFog, RUSHV } from './fog.ts';
+import { GIV, LEVEL } from './light.ts';
+import { createShovel } from './snow/shovel.ts';
+import { createInput } from './input.ts';
+import { createBar, H, shift, showTime } from './ui/bar.ts';
+
+if (document.querySelector('.intro')) playIntro({ ready: pageReady(9000) });
+mark('build');
+const bar = createBar();
+
+try {
+  const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
+  let shot = shotOf(bar.setting('view')?.value);
+  const view = await createView(document.getElementById('view') as HTMLCanvasElement, shot);
+  const shop = createShop(), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
+  const street = createStreet(look);
+  view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
+  shop.set({ sign: true, fridge: true, rows: [true, true, true] });
+  let rooms: Rooms | null = null;
+  const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
+  const sky = createSky(view.scene), fog = createFog(view, sky);
+  const flakes = createFlakes(sky, fog, snow, street.sites);
+  // The fog's depth camera must skip the crystal quads.
+  view.camera.layers.enable(2);
+  flakes.glints.layers.set(2);
+  view.scene.add(flakes.glints);
+  const still = reduced(), weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
+  H.light = () => {
+    street.dim();
+    rooms?.dim();
+    shop.dim();
+    // The near lamp on the side street shines into the lens.
+    view.lamp({ at: [LAMPS[2].x, 6.3, LAMPS[2].z], col: [1, 0.8, 0.55], k: LEVEL.street.value });
+    view.wake();
+  };
+  H.light();
+  H.bounce = () => view.light(view.backend === 'webgpu' ? 'ssgi' : 'off');
+  H.rooms = () => { rooms?.dim(); view.wake(); };
+  H.film = () => view.film;
+  H.look = film => view.filming(film);
+  H.wake = () => view.wake();
+  H.view = id => {
+    shot = shotOf(id);
+    flakes.frame(shot.pos, shot.aim);
+    shovel.hide();
+    view.cut(shot);
+  };
+  const pick = (id: string) => (bar.setting('view') as { set(v: string, fire: boolean): void } | null)?.set(id, true);
+  H.next = () => pick(SHOTS[(SHOTS.indexOf(shot) + 1) % SHOTS.length].id);
+  H.home = () => { if (shot === SHOTS[0]) H.view(shot.id); else pick(SHOTS[0].id); };
+  addEventListener('keydown', e => {
+    const on = e.target as HTMLElement;
+    if (e.key !== 'Home' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || on.closest?.('input, select, textarea, [role="dialog"], [role="radiogroup"], [role="slider"]')) return;
+    e.preventDefault();
+    H.home();
+  });
+  flakes.frame(shot.pos, shot.aim);
+  view.filming(bar.setting('look')?.value === 'film');
+  view.mist(fog);
+  view.over(flakes.scene, flakes.size);
+  let lastMinute = -1;
+  view.onFrame(dt => {
+    if (!still) shift.step(dt);
+    const minute = Math.floor(shift.hour * 60 + 1e-8);
+    if (minute !== lastMinute) {
+      lastMinute = minute;
+      SKYV.skHour = minute / 60;
+      shop.set(stateAt(SKYV.skHour));
+      showTime(bar, SKYV.skHour);
+    }
+    weather.step(dt);
+    rooms?.step(dt);
+    const held = input.step(dt), box = shovel.step(dt);
+    if (box) surface.upload(box);
+    // Snow falls all night; with reduced motion the frame rests.
+    if (!still || held || box || shovel.busy) view.wake();
+  });
+  // The console reads the scene from here.
+  (window as unknown as { __dep: unknown }).__dep = { view, shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, flat: () => rooms, bounce: () => H.bounce() };
+  let shown = false;
+  view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
+  view.start();
+  // The flat stays dark until its rooms are here.
+  createRooms(view.renderer, street.panes, still).then(r => { rooms = r; view.wake(); }, err => console.error(err));
+} catch (err) {
+  // No WebGPU, no WebGL2 or no float targets: the stage says so.
+  console.error(err);
+  document.querySelector<HTMLElement>('.stage--depanneur .fail')?.removeAttribute('hidden');
+  mark('first-frame');
+}

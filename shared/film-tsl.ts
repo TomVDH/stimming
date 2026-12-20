@@ -32,8 +32,16 @@
 //   const fin = makeFinish(TSL, GPU, renderer);
 //   const out = Fn(() => fin.node(p => renderOutput(sceneTex.sample(p)), bloomLuma))();
 //   fin.prepare(performance.now(), reduced()); pipe.render();
-import { FILM, FILM_TAPS, FINISH, filmLook, filmNdcZ, filmStale, finishMul, type FilmLook, type FinishMul } from './film.js';
-import { fxPreset, fxStored } from './fx-presets.js';
+//
+// The lens and the medium are off by default; lens-fx.ts and film.ts hold their knobs (LensLook, FilmMedium):
+//   film.setLens({ lens: 1, ghost: 0.4 });
+//   film.setMedium({ body: 1, stock: 2, gauge: 1 });   // body 1 is film, 2 is digital
+// The first knob that needs them loads filmcam-tsl.ts, which then draws the last pass.
+// With finishIn 'frame' the toy's frame keeps the finish; a medium takes its grain and halation over.
+import { FILM, FILM_FX, FILM_TAPS, FINISH, filmLook, filmMedium, filmNdcZ, filmRig, filmShot, filmStale, finishMul, type FilmLook, type FilmMedium, type FilmShot, type FinishMul } from './film.js';
+import { LENS_FX, lensLook, type LensLight, type LensLook } from './lens-fx.js';
+import type { Filmcam } from './filmcam-tsl.js';
+import { fxValues } from './fxrows.js';
 
 export type Film = {
   /** The look now set. */
@@ -41,6 +49,10 @@ export type Film = {
   /** The blended frame, as a texture node: sample it in a pipeline of your own. */
   shown: unknown;
   set(look: FilmLook): void;
+  /** Takes the rolling shutter and the light trails from a medium. */
+  develop(shot: Pick<FilmShot, 'roll' | 'keep'>): void;
+  /** Gives the blended frame mips from now on, as Options.mips. */
+  remip(): void;
   /** Sizes the buffers to the drawing buffer and returns the target to draw the frame into. */
   frame(): unknown;
   /** Blurs and blends the frame in frame(); now is in ms. show false keeps it off the screen. */
@@ -67,31 +79,37 @@ type Options = {
 };
 
 export function makeFilm(T, G, renderer, opts: Options): Film {
-  const { Fn, uniform, texture, uv, vec2, vec3, vec4, fract, dot, mix, getViewPosition, getScreenPosition, screenCoordinate } = T;
+  const { Fn, uniform, texture, uv, vec2, vec3, vec4, float, fract, dot, mix, max, getViewPosition, getScreenPosition, screenCoordinate, screenUV } = T;
   const { camera } = opts;
   const rt = () => new G.RenderTarget(1, 1, { depthBuffer: false, type: G.HalfFloatType });
   const input = opts.input ?? rt();
+  let mips = opts.mips;
   const histRT = () => new G.RenderTarget(1, 1, { depthBuffer: false, type: G.HalfFloatType,
-    ...(opts.mips ? { generateMipmaps: true, minFilter: G.LinearMipmapLinearFilter } : {}) });
-  const hist = [histRT(), histRT()];
+    ...(mips ? { generateMipmaps: true, minFilter: G.LinearMipmapLinearFilter } : {}) });
+  let hist = [histRT(), histRT()];
   const buf = new G.Vector2();
-  let look = filmLook(FILM), k = 0, on = false, at = 0;
+  let look = filmLook(FILM), shot: Pick<FilmShot, 'roll' | 'keep'> = { roll: 0, keep: 0 }, k = 0, on = false, at = 0;
   const src = texture(input.texture), prev = texture(hist[1].texture), shown = texture(hist[0].texture);
   const projInv = uniform(new G.Matrix4()), camWorld = uniform(new G.Matrix4()), prevView = uniform(new G.Matrix4()), prevProj = uniform(new G.Matrix4());
-  const blend = uniform(0), shutter = uniform(0), flat = uniform(1);
+  const blend = uniform(0), shutter = uniform(0), flat = uniform(1), lean = uniform(0), keep = uniform(0);
   const node = Fn(() => {
     const u = uv();
     const vp = getViewPosition(u, opts.depth ? opts.depth.sample(u).r : flat, projInv);
     const was = getScreenPosition(prevView.mul(camWorld.mul(vec4(vp, 1))).xyz, prevProj);
-    const move = u.sub(was).mul(shutter);
+    const step = u.sub(was), move = step.mul(shutter);
+    // The top row reads first, so each row above the last shows an earlier place.
+    const from = u.add(step.mul(lean).mul(float(1).sub(screenUV.y)));
     // Interleaved gradient noise offsets each pixel's taps, so no ghost copies show.
     const j = fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)).mul(52.9829189));
     let sum = vec3(0);
-    for (let i = 0; i < FILM_TAPS; i++) sum = sum.add(src.sample(u.sub(move.mul(j.add(i).div(FILM_TAPS)))).rgb);
-    return vec4(mix(sum.div(FILM_TAPS), prev.sample(u).rgb, blend), 1);
+    for (let i = 0; i < FILM_TAPS; i++) sum = sum.add(src.sample(from.sub(move.mul(j.add(i).div(FILM_TAPS)))).rgb);
+    // Light trails: the brightest light stays and fades by keep each frame.
+    const last = prev.sample(u).rgb;
+    return vec4(max(mix(sum.div(FILM_TAPS), last, blend), last.mul(keep)), 1);
   })();
   const pipe = new G.RenderPipeline(renderer, node);
   pipe.outputColorTransform = false;
+  let copy = null;
   const rgb = shown.sample(uv()).rgb;
   const out = new G.RenderPipeline(renderer, opts.show ? opts.show(shown) : vec4(opts.grade ? opts.grade(rgb) : rgb, 1));
   out.outputColorTransform = false;
@@ -101,6 +119,14 @@ export function makeFilm(T, G, renderer, opts: Options): Film {
     get look() { return look; },
     shown,
     set(next) { look = next; },
+    develop(next) { shot = next; },
+    remip() {
+      if (mips) return;
+      mips = true;
+      for (const t of hist) t.dispose();
+      hist = [histRT(), histRT()];
+      on = false;
+    },
     frame() {
       renderer.getDrawingBufferSize(buf);
       if (input.width !== buf.x || input.height !== buf.y) { input.setSize(buf.x, buf.y); on = false; }
@@ -114,6 +140,8 @@ export function makeFilm(T, G, renderer, opts: Options): Film {
       if (!on) keepCamera();
       blend.value = on ? look.blend : 0;
       shutter.value = look.shutter;
+      lean.value = shot.roll;
+      keep.value = on ? shot.keep : 0;
       projInv.value.copy(camera.projectionMatrixInverse);
       camWorld.value.copy(camera.matrixWorld);
       if (!opts.depth) {
@@ -124,7 +152,13 @@ export function makeFilm(T, G, renderer, opts: Options): Film {
       }
       prev.value = hist[k ^ 1].texture;
       renderer.setRenderTarget(hist[k]);
-      pipe.render();
+      // With nothing to blend or blur, one tap copies the frame; the lens needs its mips.
+      const plain = !show && look.blend === 0 && look.shutter === 0 && shot.roll === 0 && shot.keep === 0;
+      if (plain && !copy) {
+        copy = new G.RenderPipeline(renderer, vec4(src.sample(uv()).rgb, 1));
+        copy.outputColorTransform = false;
+      }
+      (plain ? copy : pipe).render();
       shown.value = hist[k].texture;
       renderer.setRenderTarget(null);
       if (show) out.render();
@@ -134,7 +168,7 @@ export function makeFilm(T, G, renderer, opts: Options): Film {
     },
     reset() { on = false; at = 0; },
     dispose() {
-      pipe.dispose?.(); out.dispose?.();
+      pipe.dispose?.(); copy?.dispose?.(); out.dispose?.();
       for (const t of hist) t.dispose();
       if (!opts.input) input.dispose();
     },
@@ -148,6 +182,8 @@ export type Finish = {
   sunAt: { value: { set(x: number, y: number): unknown } }; sunK: { value: number }; sunCol: { value: { set(r: number, g: number, b: number): unknown } };
   /** A disc source: its radius and falloff, shares of the frame height; halOut is the halation outside it. */
   sunR: { value: number }; fall: { value: number }; halOut: { value: number };
+  /** The baked dirt: smudges in red, specks in green. */
+  dirtMap: unknown;
   halTint: { value: { set(r: number, g: number, b: number): unknown } };
   /** Builds the finished colour. Call it inside Fn(). */
   node(sample: (p: unknown) => unknown, bright?: unknown, mid?: (c: unknown) => unknown): unknown;
@@ -212,7 +248,7 @@ export function makeFinish(T, G, renderer): Finish {
   let baked = false;
 
   return {
-    grain, split, hal, dirt, roll, sunAt, sunK, sunCol, sunR, fall, halOut, halTint,
+    grain, split, hal, dirt, roll, sunAt, sunK, sunCol, sunR, fall, halOut, halTint, dirtMap: dirtRT.texture,
     node(sample, bright = float(0), mid = c => c) {
       // The lens splits colour toward the frame's edge: red out, blue in, 1.4 times as far.
       const u = uv();
@@ -264,15 +300,18 @@ export type ToyFilmOptions = {
   /** The look; null starts Film off. */
   look?: Partial<FilmLook> | null;
   finish?: Partial<FinishMul>;
+  /** The lens. Default: none. */
+  lens?: Partial<LensLook>;
+  /** Film or digital, and the exposure. Default: none. */
+  medium?: Partial<FilmMedium>;
   /** Where the finish runs: after the shutter, or in the toy's own frame. */
   finishIn?: 'show' | 'frame';
   /** Holds the grain still. Default: the prefers-reduced-motion query. */
   reduced?: boolean | (() => boolean);
 };
 
-/** The light for the lens dirt, as film-gl.ts: at is screen UV, 0,0 bottom left. */
-/** r and fall are shares of the frame height; halOut is the halation outside r. */
-export type ToyFilmLight = { at: [number, number]; k: number; col?: [number, number, number]; r?: number; fall?: number; halOut?: number };
+/** A light the toy names: it lights the lens dirt, and flares when the lens's flare type names its lights. */
+export type ToyFilmLight = LensLight;
 
 export type ToyFilm = {
   readonly look: FilmLook;
@@ -281,7 +320,14 @@ export type ToyFilm = {
   tune(next: Partial<FilmLook>): void;
   readonly finish: FinishMul;
   setFinish(next: Partial<FinishMul>): void;
-  setLight(light: ToyFilmLight | null): void;
+  readonly medium: FilmMedium;
+  setMedium(next: Partial<FilmMedium>): void;
+  readonly lens: LensLook;
+  setLens(next: Partial<LensLook>): void;
+  /** Resolves when the lens and medium stage has loaded. A knob that loads it gives a new promise. */
+  readonly ready: Promise<void>;
+  /** Names the light that lights the dirt and flares, or several: the first one lights the dirt. */
+  setLight(light: ToyFilmLight | readonly ToyFilmLight[] | null): void;
   /** Sets the halation's colour and the luminance it starts at; null gives the FINISH value. */
   setHalation(tint: ArrayLike<number> | null, knee?: number | null): void;
   /** finish 'frame': the finished colour, as Finish.node(). Call it inside Fn(). */
@@ -302,13 +348,19 @@ export type ToyFilm = {
 export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
   const { Fn, uniform, uv, vec3, float, max, dot } = T;
   // A toy's own values: the central table, then the stored Dev rows.
-  const mine = opts.toy ? { ...fxPreset(opts.toy, 'film'), ...fxStored(opts.toy, 'film', [...Object.keys(FILM), ...Object.keys(finishMul())]) } : {};
+  const mine = opts.toy ? { ...fxValues(FILM_FX, opts.toy), ...fxValues(LENS_FX, opts.toy) } : {};
   let look = filmLook({ ...mine, ...(opts.look ?? {}) }), on = opts.look !== null;
-  let fin = finishMul({ ...mine, ...opts.finish });
+  let fin = finishMul({ ...mine, ...opts.finish }), med = filmMedium({ ...mine, ...opts.medium }), lens = lensLook({ ...mine, ...opts.lens });
   const inFrame = opts.finishIn === 'frame';
   const fx = makeFinish(T, G, renderer);
-  const apply = () => { for (const k of Object.keys(fin) as (keyof FinishMul)[]) fx[k].value = fin[k]; };
-  apply();
+  // The lens and medium stage, from the first knob that needs it.
+  let stage: Filmcam | null = null, coming: Promise<void> | null = null, all: Promise<void> = Promise.resolve(), dead = false;
+  const rigged = () => on && !!stage && filmRig(med, lens);
+  const apply = () => {
+    for (const k of Object.keys(fin) as (keyof FinishMul)[]) fx[k].value = fin[k];
+    // In the toy's frame, film and digital bring their own grain and halation.
+    if (inFrame && rigged() && med.body > 0) fx.grain.value = fx.hal.value = 0;
+  };
   const query = opts.reduced === undefined && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   const still = () => (typeof opts.reduced === 'function' ? opts.reduced() : opts.reduced ?? query?.matches ?? false);
   // Halation's mip level: its blur reaches a share of the frame height.
@@ -325,7 +377,23 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
     camera: opts.camera, depth: opts.depth, dist: opts.dist,
     ...(inFrame ? {} : { show, mips: true }),
   });
-  shutter.set(look);
+  let lights: ToyFilmLight[] = [];
+  const rig = () => {
+    if (coming || dead || !filmRig(med, lens)) return;
+    coming = all = import('./filmcam-tsl.js').then(m => {
+      if (dead) return;
+      stage = m.makeFilmcam(T, G, renderer, fx.dirtMap);
+      shutter.remip();
+      apply();
+    });
+  };
+  const load = () => {
+    shutter.set(look);
+    shutter.develop(filmShot(med, look));
+    apply();
+    rig();
+  };
+  load();
   const buf = new G.Vector2();
   const stamps: number[] = [];
   return {
@@ -335,14 +403,21 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
     get finish() { return fin; },
     get drawn() { const t = performance.now(); while (stamps.length && t - stamps[0] > 1000) stamps.shift(); return stamps.length; },
     set(next) {
-      if (next === null) { on = false; shutter.reset(); return; }
+      if (next === null) { on = false; shutter.reset(); apply(); return; }
       look = filmLook(next);
-      shutter.set(look);
       on = true;
+      load();
     },
-    tune(next) { look = filmLook({ ...look, ...next }); shutter.set(look); },
+    tune(next) { look = filmLook({ ...look, ...next }); load(); },
     setFinish(next) { fin = finishMul({ ...fin, ...next }); apply(); },
-    setLight(light) {
+    get medium() { return med; },
+    setMedium(next) { med = filmMedium({ ...med, ...next }); load(); },
+    get lens() { return lens; },
+    setLens(next) { lens = lensLook({ ...lens, ...next }); load(); },
+    get ready() { return all; },
+    setLight(next) {
+      lights = [next ?? []].flat() as ToyFilmLight[];
+      const light = lights[0];
       fx.sunK.value = light && light.k > 0 ? light.k : 0;
       fx.sunR.value = light?.r ?? 0;
       fx.fall.value = light?.fall || FINISH.dirtFall;
@@ -370,9 +445,17 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
       // The Dev counter reads these stamps.
       stamps.push(performance.now());
       if (stamps.length > 240) stamps.shift();
-      shutter.render(now);
+      if (!rigged()) { shutter.render(now); return; }
+      shutter.render(now, false);
+      const body = med.body, t = fx.halTint.value;
+      stage.draw({
+        src: shutter.shown.value, w: buf.x, h: buf.y, ratio: renderer.getPixelRatio(), look, lights, now, still: still(),
+        // The toy's own frame holds the finish already.
+        finish: inFrame ? { grain: body > 0 ? fin.grain : 0, hal: body > 0 ? fin.hal : 0, split: 0, dirt: 0, roll: 0 } : fin,
+        tint: [t.x, t.y, t.z], knee: knee.value,
+      }, med, lens);
     },
     reset() { shutter.reset(); },
-    dispose() { shutter.dispose(); fx.dispose(); },
+    dispose() { dead = true; shutter.dispose(); fx.dispose(); stage?.dispose(); },
   };
 }

@@ -6,12 +6,23 @@ import { renderer, stage, U } from './setup.ts';
 
 // Height in metres; turn and tilt in degrees from the fan's axis; lens in degrees.
 // The Dev sheet (?dev) edits these; Copy view puts them on the clipboard.
-export const CAM = { h: 60, turn: 8, tilt: 3.5, lens: 38 };
+const skyline = { h: 60, turn: 8, tilt: 3.5, lens: 38 };
+const quay = { h: 60, turn: 8, tilt: Math.atan(0.02) * 180 / Math.PI, lens: 42 };
+export const QUAY_LOOK = Math.atan2(AHEAD[0], -AHEAD[1]) + quay.turn * Math.PI / 180;
+// The terrace's deck, and the eye above it, in metres.
+export const DECK_Y = 60, EYE = 1.62;
+export let CAM = quay;
 export type CamKey = keyof typeof CAM;
 
-// The near plane stands at 20 m: nothing is closer, and the far city keeps its depth precision.
+// The far camera keeps its depth precision across the bay.
 export const camera = new PerspectiveCamera(CAM.lens, 1, 20, 90000);
 let aspect = 1, top = false;
+export const onQuay = () => CAM === quay && !top;
+
+export function setView(name: string) {
+  CAM = name === 'quay' ? quay : skyline;
+  setTop(false);
+}
 
 // Dev only: a plan view from 20 km up, ahead at the top, our quay at the bottom.
 export function setTop(on: boolean) { top = on; aim(); }
@@ -37,15 +48,17 @@ export function aim() {
   camera.near = 20;
   camera.far = 90000;
   const a = Math.atan2(AHEAD[0], -AHEAD[1]) + CAM.turn * Math.PI / 180, t = CAM.tilt * Math.PI / 180;
-  camera.position.set(0, CAM.h, 0);
-  camera.lookAt(Math.sin(a) * Math.cos(t), CAM.h + Math.sin(t), -Math.cos(a) * Math.cos(t));
+  const height = CAM.h + (onQuay() ? EYE : 0);
+  camera.position.set(0, height, 0);
+  camera.lookAt(Math.sin(a) * Math.cos(t), height + Math.sin(t), -Math.cos(a) * Math.cos(t));
   camera.aspect = aspect;
-  // The lens spans the narrow side, so a tall phone keeps the skyline.
+  // The lab keeps a 4:3 width on tall screens.
   const k = Math.tan(CAM.lens * Math.PI / 360);
-  camera.fov = aspect < 1 ? Math.atan(k / aspect) * 360 / Math.PI : CAM.lens;
+  const width = onQuay() ? 4 / 3 : 1;
+  camera.fov = aspect < width ? Math.atan(k * width / aspect) * 360 / Math.PI : CAM.lens;
   camera.updateProjectionMatrix();
   U.uCam.value.copy(camera.position);
-  U.uEye.value = CAM.h / 1000;
+  U.uEye.value = height / 1000;
 }
 
 export function resize() {

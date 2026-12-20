@@ -3,6 +3,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFluid } from '../cauldron/src/sim/fluid.ts';
+import { createConvection } from '../cauldron/src/sim/convection.ts';
+import { createBoil } from '../cauldron/src/sim/boil.ts';
+
+test('heat folds broth without spinning the pot; stew resists the same flame', () => {
+  const run = thick => {
+    const f = createFluid(), roll = createConvection(1), { plumes } = createBoil();
+    const waves = [];
+    for (let i = 0; i < 45; i++) {
+      roll.step(1 / 30, 1, thick, true, f, plumes, waves);
+      f.step(1 / 30, thick, roll.drag);
+    }
+    assert.ok(waves.length && Math.abs(waves.reduce((sum, [, , r, h]) => sum + r * r * h, 0)) < 1e-9);
+    assert.ok(Math.abs(f.omega) < 0.05);
+    return f.energy;
+  };
+  const broth = run(0);
+  assert.ok(broth > 0.01 && run(1) < broth * 0.5);
+});
+
+test('residual heat cools consistently across frame rates without forcing a paused pot', () => {
+  for (const fps of [30, 60]) {
+    const f = createFluid(), roll = createConvection(1), { plumes } = createBoil();
+    const waves = [];
+    let heat;
+    for (let i = 0; i < fps * 9; i++) {
+      heat = roll.step(1 / fps, 0, 0, false, f, plumes, waves);
+      if (i === fps - 1) assert.ok(heat > 0.6 && heat < 0.8);
+    }
+    assert.ok(heat < 0.04);
+    assert.equal(waves.length, 0);
+    assert.ok(!f.fu.some(Boolean) && !f.fv.some(Boolean));
+  }
+});
 
 const within = (a, b, f) => assert.ok(Math.abs(a - b) <= Math.abs(b) * f, `${a} vs ${b}`);
 

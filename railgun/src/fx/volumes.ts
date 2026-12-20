@@ -5,7 +5,6 @@ import { reduced, linFit } from '../../../shared/stim.js';
 import { state } from '../state.ts';
 import type { Burst } from '../state.ts';
 import { camera, renderer, rnd, scene } from '../setup.ts';
-import { MUZZLE } from '../world/axis.ts';
 import { U } from '../world/uniforms.ts';
 import { BAND } from '../clouds/bands.ts';
 import { WHITE, ast } from '../rock/asteroid.ts';
@@ -21,7 +20,7 @@ import { volSteps } from './volfx.ts';
 import type { Vol } from './volfx.ts';
 import { caseDustV, chargeDust, makeShell, muzzleSmoke, plume, ringVols, shotDust, warpH } from '../gun/muzzle.ts';
 import { ventJets } from '../gun/vents.ts';
-import { sPos, sSeed, sVel, shardGeo } from '../rock/shards.ts';
+import { sPos, sSeed, sVel, shardAge, shardGeo } from '../rock/shards.ts';
 import { fireball, pullOf } from './blast.ts';
 import { domeVols, shipDomes } from '../ship/hulks.ts';
 import { stepHail } from './hail.ts';
@@ -111,10 +110,24 @@ export const hitShellA = makeShell(3.0, 0.45, 0.75, true), hitShellB = makeShell
 const hitShellC = makeShell(7.0, -0.1, 0.45);
 // The live blast: start time, place, rock radius and power.
 state.blastFx = null; state.voidFx = null;
+// Hot gas drives a fast first expansion. The front then coasts to the same reach.
+function pressureRadius(age: number, radius: number) {
+  const driven = Math.min(19000, 10 * radius);
+  return shockR(age, radius) + driven * (Math.exp(-age / 9) - Math.exp(-age / 1.1));
+}
 // The sky void and the torn deck outlive the blast; Reset clears them.
 function updateVoid() {
+  U.uCloudWave.value.set(0, 0, 0, 0);
   if (!state.voidFx) { U.uVoidK.value = 0; return; }
   const ha = state.simT - state.voidFx.t0, P = state.voidFx.P;
+  if (ast.state === 'shatter') {
+    // The visible shell and the cloud front share one radius.
+    const radius = pressureRadius(ha, state.voidFx.R);
+    const strength = reduced() ? 0 : state.voidFx.k * THREE.MathUtils.smoothstep(ha, 0, 0.5);
+    U.uCloudWave.value.set(radius, 1 / (850 + radius * 0.075),
+      strength * Math.exp(-ha / 15) * (1 - THREE.MathUtils.smoothstep(ha, 22, 38)),
+      strength * Math.exp(-ha / 23) * (1 - THREE.MathUtils.smoothstep(ha, 24, 38)));
+  }
   U.uVoid.value.set(P.x, P.y, P.z, state.voidFx.R * 2 + 13000 * (1 - Math.exp(-ha / 8)));
   U.uVoidK.value = state.voidFx.k * THREE.MathUtils.smoothstep(ha, 0.4, 2.5);
   U.uVoidT.value = ha;
@@ -131,15 +144,22 @@ export function updateBlast() {
   const u = fireball.material.uniforms;
   u.uBP.value.copy(state.blastFx.P);
   u.uFb.value.set(ha, R, reduced() ? 0.5 * k : k, state.blastFx.seed);
+  u.uRoll.value = state.strike?.hit || reduced() ? 0 : THREE.MathUtils.smoothstep(ha, 0.18, 3.8);
+  // The hot heads surge past the soot, then fold back into it.
+  const surge = ast.state === 'shatter' && !reduced()
+    ? THREE.MathUtils.smoothstep(ha, 0.1, 1.1) * (1 - THREE.MathUtils.smoothstep(ha, 3, 8)) : 0;
+  const fireRadius = R * (1 + 7 * (1 - Math.exp(-ha / 1.1))) * (1 + 0.27 * surge);
+  u.uFireRadius.value = fireRadius;
   const Rb = R * (1 + 11 * (1 - Math.exp(-ha / 4.5)));
   u.uC.value.copy(state.blastFx.P).y += 25 * ha;
   // The bound holds the soot and the faster fire sphere.
   // The fire's heads bulge out to about 1.4 of its radius.
-  u.uR.value = Math.max(Rb * 1.6, R * (1 + 7 * (1 - Math.exp(-ha / 1.1))) * 1.45);
+  u.uR.value = Math.max(Rb * 1.6, fireRadius * 1.45);
   // The soot ball others fade behind: thick early, thin as it erodes.
   U.uSootS.value.set(u.uC.value.x, u.uC.value.y, u.uC.value.z, Rb * 0.95);
   // The tail's eaten end grows with the cloud and keeps its last size.
-  U.uEat.value.set(state.blastFx.P.x, state.blastFx.P.y, state.blastFx.P.z, Math.max(U.uEat.value.w, Rb * 0.08));
+  const eaten = ast.state === 'shatter' ? fireRadius * 0.78 : Rb * 0.08;
+  U.uEat.value.set(state.blastFx.P.x, state.blastFx.P.y, state.blastFx.P.z, Math.max(U.uEat.value.w, eaten));
   U.uSootK.value = 1.2 * (1 - 0.6 * THREE.MathUtils.smoothstep(ha, 10, 70)) * (1 - THREE.MathUtils.smoothstep(ha, 65, 90));
   // Soot needs fewer steps than fire.
   // While the fire burns it needs full steps; soot alone needs fewer.
@@ -150,22 +170,34 @@ export function updateBlast() {
   fireball.visible = ha < 91;
   // The Wilson shell flashes round the fireball and burns off.
   const ga = reduced() ? 0.5 : 1, A = hitShellA.material.uniforms, B = hitShellB.material.uniforms;
+  const airburst = ast.state === 'shatter';
+  const front = airburst ? pressureRadius(ha, R) : shockR(ha, R);
+  const rise = THREE.MathUtils.smoothstep(ha, 0.12, 0.65);
   A.uC.value.copy(state.blastFx.P); A.uR.value = R * 1.4 + 20000 * (1 - Math.exp(-ha / 5));
   A.uGain.value = ga * 1.6 * k * Math.exp(-ha / 2.5);
   A.uEm.value.copy(U.uAstC.value).multiplyScalar(2.5 * Math.exp(-ha / 1.5));
-  hitShellA.visible = A.uGain.value > 0.01;
-  // The shock front runs on; it breaks the fragments as it passes.
-  B.uC.value.copy(state.blastFx.P); B.uR.value = shockR(ha, R);
+  B.uC.value.copy(state.blastFx.P); B.uR.value = front;
   B.uGain.value = ga * 0.7 * k * Math.exp(-ha / 7);
+  A.uPressure.value = B.uPressure.value = airburst ? 1 : 0;
+  B.uEm.value.setScalar(0);
+  if (airburst) {
+    // A broad vapour skirt trails the thin leading edge.
+    A.uR.value = front * (0.99 - 0.08 * (1 - Math.exp(-ha / 3)));
+    A.uGain.value = ga * k * rise * 1.25 * Math.exp(-ha / 3.6);
+    A.uEm.value.copy(U.uAstC.value).multiplyScalar(2.2 * Math.exp(-ha / 2.1)).addScalar(0.55 * Math.exp(-ha / 3));
+    B.uGain.value = ga * k * rise * 0.95 * Math.exp(-ha / 6.5);
+    B.uEm.value.setScalar(0.85 * Math.exp(-ha / 3));
+  }
+  hitShellA.visible = A.uGain.value > 0.01;
   hitShellB.visible = B.uGain.value > 0.01;
   // The skirt runs out to ten radii in a second and fades.
   const C = hitShellC.material.uniforms;
   C.uC.value.copy(state.blastFx.P); C.uR.value = R * (1.05 + 9 * (1 - Math.exp(-ha / 0.45)));
   C.uGain.value = ga * 3.5 * k * Math.exp(-ha / 0.5) * Math.min(1, ha / 0.04);
   C.uEm.value.set(...WHITE).multiplyScalar(3 * Math.exp(-ha / 0.25)).addScaledVector(U.uAstC.value, 2 * Math.exp(-ha / 0.8));
-  hitShellC.visible = C.uGain.value > 0.01;
-  warpH.set(state.blastFx.P.x, state.blastFx.P.y, state.blastFx.P.z, C.uR.value);
-  warpH.strength = reduced() ? 0 : k * Math.exp(-ha / 1.2);
+  hitShellC.visible = !airburst && C.uGain.value > 0.01;
+  warpH.set(state.blastFx.P.x, state.blastFx.P.y, state.blastFx.P.z, airburst ? front : C.uR.value);
+  warpH.strength = reduced() ? 0 : k * (airburst ? 1.65 * rise * Math.exp(-ha / 3.8) : Math.exp(-ha / 1.2));
   // The void: the blast clears a sphere of sky that grows for twenty seconds.
   // It stays until Reset.
   if (!state.voidFx) state.voidFx = { P: state.blastFx.P.clone(), R, k: Math.min(1, k), t0: state.blastFx.t0 };
@@ -229,7 +261,7 @@ export function stepShards(dt: number) {
   shardAcc %= 1 / 12;
   const n = shardGeo.instanceCount, S = sSeed.array;
   for (let i = 0; i < n; i++) {
-    const age = state.simT - S[i * 4 + 2];
+    const age = shardAge(i);
     shardAt(i, age, bp, bv);
     // The fall's speed keeps a piece hot; it cools as it slows.
     const fast = THREE.MathUtils.smoothstep(bv.length(), 180, 520);
@@ -256,15 +288,9 @@ export function shardAt(i: number, age: number, out: THREE.Vector3, vel: THREE.V
 const SEG = 5;
 // Four trailed pieces: scaled-down rocks, not slabs.
 // uDebL and uPool hold one slot per piece.
-// One trailed piece: its trains, its shard, its burst and its landing.
-// The shot sets the burst fields; the trail step sets the landing.
 export interface Chunk {
   segs: Mini[];
   i: number;
-  burstAt?: number;
-  burstAge?: number;
-  r0?: number;
-  burstP?: THREE.Vector3 | null;
   landAt?: number;
   landP?: THREE.Vector3 | null;
 }
@@ -273,17 +299,11 @@ const chP = new THREE.Vector3(), chV = new THREE.Vector3(), chA = new THREE.Vect
 const chPts = Array.from({ length: SEG + 1 }, () => new THREE.Vector3()), chX = new Float32Array(SEG + 1);
 // A faint warm globe of glow hangs round each falling piece.
 const chunkGlow = chunks.map(() => makeFlare(linFit(0.78, 0.13, 52)));
-// A hunted chunk's burst flash.
-const huntFlares = chunks.map(() => makeFlare(linFit(0.9, 0.12, 60)));
 export function stepChunks() {
   stepHail();
   for (const [ci, ch] of chunks.entries()) {
-    if (ch.i < 0 || state.simT > state.shardsEnd || reduced()) { for (const m of ch.segs) m.m.visible = false; chunkGlow[ci].visible = false; U.uDebL.value[ci].w = 0; U.uPool.value[ci].z = 0; huntFlares[ci].visible = false; continue; }
-    // A hunted chunk stops where it burst; its trail holds, then fades.
-    // A set burstAt comes with burstAge and r0.
-    const age = ch.burstAt ? ch.burstAge! : state.simT - sSeed.array[ch.i * 4 + 2], r = ch.burstAt ? ch.r0! : sSeed.array[ch.i * 4 + 1];
-    const bt = ch.burstAt ? state.simT - ch.burstAt : -1;
-    flare(huntFlares[ci], ch.burstP || MUZZLE, r * 12 * (1 + (1 - Math.exp(-Math.max(bt, 0) / 0.3))), bt >= 0 && bt < 4 ? 3 * Math.exp(-bt / 0.08) + 0.7 * Math.exp(-bt / 1.1) : 0);
+    if (ch.i < 0 || state.simT > state.shardsEnd || reduced()) { for (const m of ch.segs) m.m.visible = false; chunkGlow[ci].visible = false; U.uDebL.value[ci].w = 0; U.uPool.value[ci].z = 0; continue; }
+    const age = shardAge(ch.i), r = sSeed.array[ch.i * 4 + 1];
     shardAt(ch.i, age, chP, chV);
     // Half the pieces burn away in the air; the shader shrinks the same ones.
     const shr = ((sSeed.array[ch.i * 4] * 5.13) % 1) < 0.5 ? 1 - THREE.MathUtils.smoothstep(age, 8, 22) : 1;
@@ -304,7 +324,7 @@ export function stepChunks() {
     // The ember pool cools over about twenty seconds.
     U.uPool.value[ci].set(ch.landP ? ch.landP.x : 0, ch.landP ? ch.landP.z : 0, ch.landAt ? Math.exp(-(state.simT - ch.landAt) / 8) * (1 - THREE.MathUtils.smoothstep(state.simT - ch.landAt, 15, 22)) : 0, r * 3);
     const landed = ch.landAt ? 1 - THREE.MathUtils.smoothstep(state.simT - ch.landAt, 0, 10) : 1;
-    const on = Math.min(1, age / 2) * shr * landed * (1 - THREE.MathUtils.smoothstep(age, 50, 58)) * (bt >= 0 ? 1 - THREE.MathUtils.smoothstep(bt, 0, 6) : 1);
+    const on = Math.min(1, age / 2) * shr * landed * (1 - THREE.MathUtils.smoothstep(age, 50, 58));
     // A faint globe swells as the piece falls and fades as it cools.
     flare(chunkGlow[ci], chP, r * (8 + 0.15 * age) * Math.max(shr, 0.3), on * (0.022 + 0.05 * Math.exp(-age / 6)));
     // Each piece's glow lights the smoke round it.

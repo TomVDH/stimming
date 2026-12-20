@@ -1,0 +1,106 @@
+// A lab scene as an FX lab card: the frame (frame.js) owns the canvas, this file draws on it.
+// The knobs go to the scene; view and move go to the camera.
+// It draws on change, and until the scene has settled. Play runs the scene's clock.
+import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, WebGPURenderer } from 'three/webgpu';
+import { startRenderer } from '../../shared/backend.js';
+import { makeCamera, makeShoot, SCENES } from './index.js';
+import { makeOperate } from './operate.js';
+import type { Move, ViewName } from './camera.js';
+import type { Values } from './types.js';
+
+/** The camera's choices, in the order of the card's view and move knobs. */
+const VIEWS: ViewName[] = ['wide', 'medium', 'close'], MOVES: Move[] = ['still', 'sweep', 'pan', 'track', 'orbit'];
+
+type Ctx = { read(r: { drawn?: number }): void; view?(v: Record<string, number>): void; backend?: 'webgpu' | 'webgl2' };
+type Opts = {
+  scene: string;
+  /** The values with the effect switched off. */
+  off: Values;
+  /** The knobs that go to the scene; absent, all of them. */
+  sceneKeys?: string[];
+  /** The operator camera holds the camera, and a click keys it in on a point. */
+  operator?: boolean;
+};
+
+export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off, operator = false, sceneKeys }: Opts) {
+  const { renderer, backend } = await startRenderer(WebGPURenderer, { canvas: host, antialias: false, search: ctx.backend === 'webgl2' ? '?gl' : '' });
+  const canvas = renderer.domElement;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  const lab = (await SCENES[id].load())(renderer), camera = new PerspectiveCamera(40, 1, lab.near, lab.far);
+  const cam = makeCamera(camera, lab), shoot = makeShoot(renderer, lab, camera);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hand = operator ? makeOperate(renderer, lab, camera, shoot.frame, still, () => ctx.view?.({ tele: 0 }), () => ask()) : null;
+  await lab.ready;
+
+  let shown = false, playing = false, raf = 0, last = 0, owed = 0, view = -1, drawn = 0, since = 0;
+  const loop = (now: number) => {
+    raf = 0;
+    if (!shown || document.hidden) { last = 0; return; }
+    // The film's frame rate drops the screen frames between two of its own.
+    if (hand && playing && !hand.due(now)) { raf = requestAnimationFrame(loop); return; }
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    if (playing) { lab.update(dt); cam.advance(dt, 1); }
+    cam.pose();
+    const moving = !!hand?.step(dt, playing);
+    shoot.draw(canvas.width, canvas.height);
+    if (hand) hand.show(now); else shoot.show();
+    if (owed) owed--;
+    if (playing) {
+      drawn++;
+      if (now - since > 1000) { if (since) ctx.read({ drawn: drawn * 1000 / (now - since) }); since = now; drawn = 0; }
+    }
+    if (playing || owed || moving || !(lab.settled?.() ?? true)) raf = requestAnimationFrame(loop);
+    else last = 0;
+  };
+  // Two draws: the first one compiles.
+  const ask = () => { owed = 2; if (!raf && shown) raf = requestAnimationFrame(loop); };
+
+  const off1 = new AbortController(), on = { signal: off1.signal };
+  canvas.style.touchAction = 'none';
+  let travel = 0;
+  canvas.addEventListener('pointerdown', e => { travel = 0; canvas.setPointerCapture(e.pointerId); }, on);
+  canvas.addEventListener('pointerup', e => {
+    if (!hand || travel >= 5) return;
+    const r = canvas.getBoundingClientRect();
+    ctx.view?.(hand.tap((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2));
+    ask();
+  }, on);
+  canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) { travel += Math.abs(e.movementX) + Math.abs(e.movementY); if (!hand?.drag(e.movementX, e.movementY, canvas.clientHeight)) cam.drag(e.movementX, e.movementY, canvas.clientHeight); ask(); } }, on);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom(Math.exp(-e.deltaY * 0.001)); ask(); }, { ...on, passive: false });
+  canvas.addEventListener('dblclick', () => { if (hand) ctx.view?.(hand.out()); cam.home(); ask(); }, on);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); }, on);
+
+  return {
+    canvas, backend,
+    /** The focal length in mm and the focus in dioptres. */
+    optics: () => hand?.optics(),
+    size(w: number, h: number) {
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / Math.max(1, w * h))));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
+      ask();
+    },
+    set(values: Record<string, any>, left: 'off' | null) {
+      const now = left === 'off' ? { ...values, ...off } : values;
+      lab.set(sceneKeys ? Object.fromEntries(sceneKeys.map(k => [k, now[k]])) : now);
+      hand?.set(now);
+      if ((values.view ?? 0) !== view) { view = values.view ?? 0; cam.view(VIEWS[view] ?? 'wide'); }
+      cam.move(MOVES[values.move] ?? 'still');
+      ask();
+    },
+    show(is: boolean) { shown = is; if (is) ask(); },
+    play(is: boolean) { playing = is; since = drawn = 0; if (is) ask(); },
+    dispose() {
+      shown = false;
+      cancelAnimationFrame(raf);
+      off1.abort();
+      hand?.dispose();
+      shoot.dispose();
+      lab.dispose();
+      renderer.dispose();
+    },
+  };
+}

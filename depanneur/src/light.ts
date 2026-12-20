@@ -1,0 +1,123 @@
+// The night's lights: one level for each, the shop's beams and the shadow of its windows.
+// The set, the fog and the flakes all read their light from here.
+import { CanvasTexture, Color, SRGBColorSpace, Vector3 } from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { fxPreset } from '../../shared/fx-presets.js';
+import { CUT, FRONT } from './measures.ts';
+import { ok } from './color.ts';
+
+type N = any;
+const { Fn, If, float, log2, max, mix, select, smoothstep, texture, uniform, vec2, vec3 } = TSL as unknown as Record<string, N>;
+
+/** The bounce light's values: the shared rows `gi`. A missing one takes the module's default. */
+export const GIV: Record<string, number> = fxPreset('depanneur', 'gi');
+
+/** Each level is a share of the set's own light. shadow is 0 to 1; soft is in metres. */
+export const LEVEL: Record<'street' | 'shop' | 'sky' | 'snow' | 'shadow' | 'soft', { value: number } & N> = { street: uniform(1), shop: uniform(1), sky: uniform(1), snow: uniform(0.4), shadow: uniform(0.9), soft: uniform(0.1) };
+/** Objects on this layer throw a shadow in the shop's beams. */
+export const CASTS = 1;
+/** The share of the ceiling tubes that burn. */
+export const TUBES: { value: number } & N = uniform(1);
+
+/** The colours: the street lamps, and the shop's tubes. */
+export const SODIUM = ok(0.82, 0.12, 62), TUBE = ok(0.96, 0.035, 130);
+export const rgb = (c: Color, k = 1): N => vec3(c.r * k, c.g * k, c.b * k);
+
+/** Colours of the posters, as the light comes through them. */
+export const HUES = ([[0.68, 0.16, 28], [0.88, 0.12, 92], [0.6, 0.13, 258], [0.93, 0.02, 100], [0.7, 0.12, 152], [0.74, 0.15, 48]] as const).map(([l, c, h]) => ok(l, c, h));
+/** A poster: x, y, width, height, colour. */
+export type Sheet = [number, number, number, number, number];
+type Span = [number, number];
+/** Glass in a wall. x runs along the wall and y up, in metres. */
+export interface Pane {
+  /** The wall's origin in the world, and its turn about y. */
+  at: Span; turn: number;
+  x: Span; y: Span;
+  /** The opaque parts in front of the light, as spans in x and y. */
+  bars: [Span, Span][];
+  sheets: Sheet[];
+  /** The middle of the tubes behind the glass: along, up, and metres inside. */
+  from: [number, number, number];
+  /** Candela through this glass. */
+  k: number;
+}
+
+const a = CUT + 0.3, b = FRONT - 0.3, mid = (a + b) / 2, w = CUT * Math.SQRT1_2, post = (x: number): [Span, Span] => [[x - 0.04, x + 0.04], [0.65, 2.75]];
+export const FRONT_PANE: Pane = { at: [0, 0], turn: 0, x: [-b, -a], y: [0.7, 2.75], bars: [post(-mid)], sheets: [[-6.1, 1.5, 0.6, 0.9, 0], [-5.4, 1.9, 0.7, 0.5, 1], [-3.5, 1.3, 0.7, 1, 2]], from: [-mid, 2.78, 1.5], k: 150 };
+export const SIDE_PANE: Pane = { at: [0, 0], turn: Math.PI / 2, x: [a, b], y: [0.7, 2.75], bars: [post(mid)], sheets: [[2.6, 1.9, 0.8, 0.5, 3], [3.6, 1.35, 0.6, 0.95, 5], [5.2, 1.8, 0.75, 0.6, 4]], from: [mid, 2.78, 1.7], k: 150 };
+/** The door and the pane on each side of it, across the corner. */
+export const DOOR_PANE: Pane = {
+  at: [-CUT / 2, -CUT / 2], turn: Math.PI / 4, x: [-w, w], y: [0.3, 2.6],
+  bars: [...[-0.55, 0.55].map((x): [Span, Span] => [[x - 0.05, x + 0.05], [0.3, 2.6]]), [[-w, -0.55], [0.3, 0.65]], [[0.55, w], [0.3, 0.65]], [[-0.55, 0.55], [1.15, 1.21]]],
+  sheets: [], from: [0, 2.7, 2.1], k: 170,
+};
+
+// The mask: what the glass lets through, with a dark margin round it.
+const PX = 96, MARGIN = 1;
+/** Paper in front of a tube lets this much of its light through. */
+const PAPER = 0.4;
+function paint(p: Pane) {
+  const c = document.createElement('canvas'), wide = p.x[1] - p.x[0], high = p.y[1] - p.y[0];
+  c.width = Math.round((wide + MARGIN * 2) * PX); c.height = Math.round((high + MARGIN * 2) * PX);
+  const g = c.getContext('2d')!, box = (color: string, [x0, x1]: Span, [y0, y1]: Span) => {
+    g.fillStyle = color;
+    g.fillRect((x0 - p.x[0] + MARGIN) * PX, (p.y[1] - y1 + MARGIN) * PX, (x1 - x0) * PX, (y1 - y0) * PX);
+  };
+  g.fillRect(0, 0, c.width, c.height);
+  box('#fff', p.x, p.y);
+  for (const [x, y, sw, sh, i] of p.sheets) box(`#${HUES[i].clone().multiplyScalar(PAPER).getHexString(SRGBColorSpace)}`, [x, x + sw], [y, y + sh]);
+  for (const [x, y] of p.bars) box('#000', x, y);
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  return map;
+}
+
+/** Light that leaves through one pane, as if from one point behind the glass. */
+export interface Beam {
+  pane: Pane;
+  /** The point behind the glass, and the way out of the wall. */
+  from: Vector3; out: Vector3;
+  /** What the glass lets through toward p, 0 to 1 per channel. It is 0 behind the wall. fine takes four taps. */
+  cast(p: N, fine?: boolean): N;
+}
+
+function beam(pane: Pane): Beam {
+  const [ox, oz] = pane.at, c = Math.cos(pane.turn), s = Math.sin(pane.turn), [lx, ly, deep] = pane.from;
+  const world = (x: number, y: number, z: number) => new Vector3(ox + x * c + z * s, y, oz - x * s + z * c);
+  const map: N = texture(paint(pane)), lo = vec2(pane.x[0] - MARGIN, pane.y[0] - MARGIN), size = vec2(pane.x[1] - pane.x[0] + MARGIN * 2, pane.y[1] - pane.y[0] + MARGIN * 2);
+  // Without the shadow, the light is a soft pool: the glass's mean light with wide edges.
+  const open = pane.sheets.reduce((sum, [, , sw, sh, i]) => sum.add(HUES[i].clone().multiplyScalar(PAPER).sub(new Color(1, 1, 1)).multiplyScalar(sw * sh / ((pane.x[1] - pane.x[0]) * (pane.y[1] - pane.y[0])))), new Color(1, 1, 1));
+  const edge = (v: N, [v0, v1]: Span, r: number) => smoothstep(v0 - r, v0 + r, v).mul(float(1).sub(smoothstep(v1 - r, v1 + r, v)));
+  const cast = (fine: boolean) => Fn(([p]: [N]) => {
+    const v = p.sub(vec3(ox, 0, oz)), z = v.x.mul(s).add(v.z.mul(c)).toVar(), sum = vec3(0).toVar();
+    If(z.greaterThan(0), () => {
+      // The ray from the tubes to p crosses the glass here.
+      const t = float(deep).div(z.add(deep)).toVar(), hit = mix(vec2(lx, ly), vec2(v.x.mul(c).sub(v.z.mul(s)), p.y), t).toVar();
+      // A wide source blurs the shadow more, the further it falls.
+      const wide = LEVEL.soft.mul(float(1).sub(t)).toVar(), lod = log2(max(wide.mul(fine ? PX / 2 : PX), 1)).toVar();
+      const tap = (x: number, y: number) => map.sample(hit.add(vec2(x, y).mul(wide)).sub(lo).div(size)).level(lod).rgb;
+      const crisp = fine ? tap(-0.12, -0.3).add(tap(0.3, -0.12)).add(tap(0.12, 0.3)).add(tap(-0.3, 0.12)).mul(0.25) : tap(0, 0);
+      sum.assign(mix(rgb(open).mul(edge(hit.x, pane.x, 0.6)).mul(edge(hit.y, pane.y, 0.45)), crisp, LEVEL.shadow));
+    });
+    return sum;
+  });
+  const both = [cast(false), cast(true)];
+  return { pane, from: world(lx, ly, -deep), out: new Vector3(s, 0, c), cast: (p, fine = false) => both[Number(fine)](p) };
+}
+/** The shop's beams: the front street, the side street, the door. */
+export const BEAMS = [FRONT_PANE, SIDE_PANE, DOOR_PANE].map(beam);
+
+/** Metres from p to the nearest wall on the corner, seen from above; below 0 inside the houses. */
+export const outside = (p: N): N => max(max(p.x, p.z), p.x.add(p.z).add(CUT).mul(Math.SQRT1_2));
+/** 1 inside the shop, 0 outside. */
+export const indoors = (p: N): N => select(p.x.lessThan(0).and(p.z.lessThan(0)).and(p.x.add(p.z).lessThan(-CUT)).and(p.y.lessThan(3.2)), float(1), float(0));
+
+/**
+ * 1 where a lamp sees p, 0 behind the block on the corner.
+ * The houses fill x < 0 and z < 0, and stand taller than the lamps.
+ */
+export const round = (p: N, { x, z }: { x: number; z: number }): N => {
+  const across = p.x.sub(x), same = x > 0 ? p.x.greaterThanEqual(0) : p.x.lessThanEqual(0);
+  // Where the ray crosses x = 0: beside the corner, or through the wall.
+  return select(same, float(1), smoothstep(-0.5, 0.5, p.x.mul(z).sub(p.z.mul(x)).div(across)));
+};

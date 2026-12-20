@@ -187,6 +187,14 @@ export const thing: ThingModule = {
     for (const g of leaves) group.add(new Mesh(g, leaf));
     return {
       root: group,
+      animate(b, dt, w) {
+        const twitch = w.reduced ? 0 : Math.min(1, Math.abs(b.rollV) * 0.24);
+        for (let i = 0; i < leaves.length; i++) {
+          const leaf = group.children[geos.length + i];
+          leaf.rotation.x = (i % 2 ? 1 : -1) * (0.51 * b.cook + 0.24 * twitch);
+          leaf.position.y = -0.033 * b.cook;
+        }
+      },
       cook(t) { const s = Math.min(Math.max(t, 0), 1); ck.value = s * s * (3 - 2 * s); },
       dispose() { for (const g of geos) g.dispose(); for (const g of leaves) g.dispose(); root.dispose(); leaf.dispose(); },
     };

@@ -5,6 +5,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { abs, atan, attribute, float, mix, mx_noise_float, positionLocal, sin, smoothstep, uniform, vec2, vec3 } from 'three/tsl';
 import { col3, lch, tube } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 // Value noise, as noise2 and noise3 in index.html.
 const fract = (v: number) => v - Math.floor(v);
@@ -128,6 +129,10 @@ export const thing: ThingModule = {
       c = mix(c, C(0.42, 0.07, 30), ss(-0.14, -0.28, x).mul(0.7));
       // A rough, woody scar at the crown.
       c = mix(c, C(0.38, 0.06, 40), smoothstep(0.085, 0.112, x).mul(float(0.6).add(n01(p.mul(60)).mul(0.4))));
+      if (spikes.cook) {
+        const veins = abs(sin(atan(p.y, p.z).mul(7).add(x.mul(18)).add(n01(p.mul(32)).mul(3))));
+        c = mix(c, C(0.57, 0.21, 4), ss(0.21, 0.025, veins).mul(t.mul(0.6).add(0.28)));
+      }
       skin.colorNode = deepen(c, t);
       skin.roughnessNode = rough(mix(float(0.32), float(0.55), smoothstep(0.6, 0.8, n01(p.mul(9)))));
     }

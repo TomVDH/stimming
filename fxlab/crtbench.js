@@ -69,15 +69,12 @@ const RATE = Math.PI / 2;
 const WARM = 45, STEP = 1 / 30;
 
 /**
- * Builds the CRT card on a new canvas, placed after the bench canvas.
- * @param {HTMLElement} after
+ * Builds the CRT card on the frame's canvas.
+ * @param {HTMLCanvasElement} canvas
  */
-export function crtBench(after) {
-  const canvas = document.createElement('canvas');
-  canvas.style.display = 'none';
-  after.after(canvas);
+export function make(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
-  if (!gl || !gl.getExtension('EXT_color_buffer_float')) { canvas.remove(); return null; }
+  if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
   const make = (vs, fs, attrs) => {
     const p = program(gl, vs, fs, attrs);
     if (!gl.getProgramParameter(p.p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p.p), gl.getShaderInfoLog(p.f));
@@ -204,7 +201,6 @@ export function crtBench(after) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else tick(); });
 
   return {
-    canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
     size(w, h) {
       dpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -224,7 +220,6 @@ export function crtBench(after) {
     /** Shows or hides the card; the loop only runs while it is open. */
     show(on) {
       shown = on;
-      canvas.style.display = on ? '' : 'none';
       if (on) { draw(); tick(); } else stop();
     },
     /** Starts or stops the sweep. */

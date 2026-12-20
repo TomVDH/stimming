@@ -171,7 +171,7 @@ vec3 warm(vec3 c) { float g = min(c.g, c.r); return vec3(c.r, g, min(c.b, g)); }
   return base + add;`,
   },
   {
-    id: 'buoy', name: 'Buoy Business', a: 'Havoc', b: 'flBuoy()', light: 'white',
+    id: 'buoy', name: 'Anamorphic', a: 'Havoc', b: 'flBuoy()', light: 'white',
     knobs: { orb: 0.6, streak: 0.2, ghost: 0.25, size: 1, spread: 1, len: 0.22, thin: 209, warm: 0 },
     // A: Havoc's lensflare.js and orbNode, line by line, at its look values.
     A: `

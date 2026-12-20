@@ -35,14 +35,11 @@ function scene(c, name, cells) {
 }
 
 /**
- * Builds the Photon2D card on a new canvas, placed after the bench canvas.
- * @param {HTMLElement} after
+ * Builds the Photon2D card on the frame's canvas.
+ * @param {HTMLCanvasElement} canvas
  */
-export function photonBench(after) {
-  const canvas = document.createElement('canvas');
-  canvas.style.display = 'none';
+export function make(canvas) {
   canvas.style.objectFit = 'contain';
-  after.after(canvas);
   const wv = createPhoton2D(canvas, { width: W, height: H });
   if (!wv) return null;
   const med = document.createElement('canvas');
@@ -59,7 +56,6 @@ export function photonBench(after) {
     if (!raf && shown && !wv.settled) raf = requestAnimationFrame(frame);
   }
   return {
-    canvas,
     /** Sets the knob values and the scene; a change builds again. */
     set(v) {
       const next = JSON.stringify(v);
@@ -78,7 +74,6 @@ export function photonBench(after) {
     /** Shows or hides the card; the build only runs while it is open. */
     show(on) {
       shown = on;
-      canvas.style.display = on ? '' : 'none';
       if (on) kick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     },
   };

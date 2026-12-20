@@ -996,4 +996,87 @@ export function createJet({
     },
   };
 }
+/**
+ * Fast refraction at the first hot nozzle slots, before the bend cap.
+ * Advance on simulation ticks. Project after the camera moves.
+ * Add pixels() inside the host's TSL bend function.
+ */
+export function makeNozzleBend(THREE, TSL, count = 2) {
+  const { uniform, vec2, If, smoothstep, sin, mix, screenUV } = TSL;
+  const slots = Array.from({ length: count }, () => ({
+    mouth: uniform(new THREE.Vector4()), // pixel xy, radius, strength
+    axis: uniform(new THREE.Vector4()), // pixel xy, near and far depth
+    travel: uniform(0),
+  }));
+  const width = uniform(1);
+  const start = new THREE.Vector3(), end = new THREE.Vector3();
+  function advance(u, dt) {
+    for (const [i, slot] of slots.entries()) {
+      // Integrate distance so throttle changes cannot jump the pattern.
+      const k = u.jetK[i].value;
+      const speed = k.x * u.shimFlow.value / Math.max(0.1, k.w);
+      slot.travel.value = (slot.travel.value + speed * dt) % (200 * Math.PI);
+    }
+  }
+  function project(camera, res, u, gain) {
+    camera.updateMatrixWorld();
+    width.value = Math.max(0.3, u.fluteW.value / 0.2);
+    for (const [i, { mouth, axis }] of slots.entries()) {
+      const k = u.jetK[i].value, a = u.jetA[i].value;
+      mouth.value.w = 0;
+      if (!gain || !k.y || !k.x || !a.w) continue;
+      start.copy(u.jetP[i].value);
+      end.copy(start).addScaledVector(a, a.w * Math.min(1, u.fluteLen.value * 1.4));
+      start.applyMatrix4(camera.matrixWorldInverse);
+      end.applyMatrix4(camera.matrixWorldInverse);
+      if (Math.max(start.z, end.z) >= -camera.near) continue;
+      const radius = -0.5 * res.y * camera.projectionMatrix.elements[5] * k.w / start.z;
+      start.applyMatrix4(camera.projectionMatrix);
+      end.applyMatrix4(camera.projectionMatrix);
+      const dx = (end.x - start.x) * res.x * 0.5;
+      const dy = (start.y - end.y) * res.y * 0.5;
+      // Fade end-on views before the axis loses its direction.
+      const side = Math.min(1, Math.hypot(dx, dy) / Math.max(1, radius * 2));
+      if (side < 0.01) continue;
+      mouth.value.set((start.x + 1) * res.x * 0.5, (1 - start.y) * res.y * 0.5,
+        radius, gain * side * u.flute.value / 3.2);
+      axis.value.set(dx, dy, start.z, end.z);
+    }
+  }
+  function pixels(res, depth) {
+    const offset = vec2(0).toVar();
+    const z = depth.sample(screenUV).x.toVar();
+    for (const [i, { mouth, axis, travel }] of slots.entries()) {
+      If(mouth.w.greaterThan(0), () => {
+        const p = screenUV.mul(res).sub(mouth.xy);
+        const len = axis.xy.length().max(0.01);
+        const down = axis.xy.div(len), across = vec2(down.y.negate(), down.x);
+        const t = p.dot(down).div(len);
+        const x = p.dot(across).div(mouth.z.mul(t.mul(0.36).add(1).max(0.5)));
+        // The nozzle and wheels can stand in front of the gas.
+        const jetZ = mix(axis.z, axis.w, t);
+        const visible = z.greaterThan(jetZ);
+        If(visible.and(t.greaterThan(0)).and(t.lessThan(1)).and(x.abs().lessThan(1.55)), () => {
+          const mask = smoothstep(0, 0.055, t).mul(smoothstep(0.28, 1, t).oneMinus())
+            .mul(smoothstep(0.85, 1.55, x.abs()).oneMinus());
+          // Long filaments convect downstream at two different speeds.
+          const s = p.dot(down).div(mouth.z).sub(travel).add(i * 8.3);
+          const q = x.div(width);
+          const roll = sin(s.mul(0.59).add(q.mul(3.5)));
+          const shear = sin(q.mul(14).add(s.mul(0.97)).add(roll.mul(1.6)));
+          const fine = sin(q.mul(28).sub(s.mul(1.61)).sub(travel.mul(0.49)).add(shear));
+          const ripple = shear.mul(0.58).add(fine.mul(0.24)).add(roll.mul(0.18));
+          const shift = across.mul(ripple).add(down.mul(roll.mul(0.35)));
+          const delta = shift.mul(mask).mul(mouth.z).mul(mouth.w).mul(0.36);
+          // Never pull foreground metal into the hot stream.
+          const source = depth.sample(screenUV.add(delta.div(res))).level(0).x;
+          offset.addAssign(source.greaterThan(jetZ).select(delta, vec2(0)));
+        });
+      });
+    }
+    return offset;
+  }
+  return { advance, project, pixels };
+}
+
 /* ---------- end K3 ---------- */

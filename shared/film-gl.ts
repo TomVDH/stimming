@@ -34,19 +34,26 @@
 //   film.setLight({ at: [0.7, 0.6], k: 1, col: [1, 0.9, 0.7] });  // k 0 or null: no dirt
 // A light with a radius r is a disc: the smudges stay faint over it.
 //   film.setHalation([1, 0.3, 0.12], 0.2);           // colour and knee; null: the FINISH value
-// With blend 0 and shutter 0, the finish draws straight from the frame.
+// The lens and the medium are off by default; lens-fx.ts and film.ts hold their knobs (LensLook, FilmMedium):
+//   film.setLens({ lens: 1, ghost: 0.4 });
+//   film.setMedium({ body: 1, stock: 2, gauge: 1 });   // body 1 is film, 2 is digital
+// The first knob that needs them loads filmcam-gl.ts, which then draws the last pass.
+// Until it has loaded, the finish draws alone.
+// With no blend, blur, rolling shutter or light trail, the finish draws straight from the frame.
 // The halation reads a blurred frame from the history's mips: there is no bloom chain.
 // The grain holds still for reduced motion: opts.reduced, else the media query.
 // A grain is one CSS pixel: opts.dpr, else the canvas's drawing buffer over its CSS width.
 //
 // render() leaves the blend, depth, cull, scissor and stencil switches as it found them.
 // It changes the program, the vertex array, the framebuffer and the viewport.
-// It leaves texture units 0 to 3 empty.
+// It leaves texture units 0 to 8 empty.
 // A raw host sets these again each frame.
 // A three.js host calls renderer.resetState() after render().
 // A lost context kills the Film: dispose it and make a new one.
-import { FILM, FILM_TAPS, FINISH, filmLook, filmNdcZ, filmStale, finishMul, type FilmLook, type FinishMul } from './film.js';
-import { fxPreset, fxStored } from './fx-presets.js';
+import { FILM_FX, FILM_TAPS, FINISH, filmLook, filmMedium, filmNdcZ, filmRig, filmShot, filmStale, finishMul, type FilmLook, type FilmMedium, type FinishMul } from './film.js';
+import { LENS_FX, lensLook, type LensLight, type LensLook } from './lens-fx.js';
+import type { Filmcam } from './filmcam-gl.js';
+import { fxValues } from './fxrows.js';
 import { TRI_VS, free, linked, program, renderable, target, tri } from './gl.js';
 
 /** The camera for the blur. Matrices are column-major, as GL and three.js hold them. */
@@ -73,22 +80,22 @@ export type FilmSpeed = {
 /** The camera, the speed map, or both. */
 export type FilmMotion = (FilmCamera & Partial<FilmSpeed>) | (Partial<FilmCamera> & FilmSpeed);
 
-/** The light that lights the lens dirt. at is in screen UV, 0,0 at the bottom left. */
-/**
- * r and fall are shares of the frame height: the source's radius, and the light's falloff.
- * halOut is the halation's share outside that radius; 1 is the default.
- */
-export type FilmLight = { at: [number, number]; k: number; col?: [number, number, number]; r?: number; fall?: number; halOut?: number };
+/** A light the toy names: it lights the lens dirt, and flares when the lens's flare type names its lights. */
+export type FilmLight = LensLight;
 
 export type FilmGlOptions = {
   /** The look; null starts Film off. */
   look?: Partial<FilmLook> | null;
   /** This toy's finish amounts, each 1 at Star Chart's look. */
   finish?: Partial<FinishMul>;
+  /** The lens. Default: none. */
+  lens?: Partial<LensLook>;
+  /** Film or digital, and the exposure. Default: none. */
+  medium?: Partial<FilmMedium>;
   /** The toy's id: Film starts from FX_PRESETS[toy].film, then the Dev rows' stored values in Dev. */
   toy?: string;
   /** The light for the lens dirt. Without one, the dirt is off. */
-  light?: FilmLight | null;
+  light?: FilmLight | readonly FilmLight[] | null;
   /** Holds the grain still. Default: the prefers-reduced-motion query. */
   reduced?: boolean;
   /** Drawing-buffer pixels per CSS pixel, for the grain. Default: read from the canvas. */
@@ -108,11 +115,19 @@ export type FilmGl = {
   readonly finish: FinishMul;
   /** Sets finish amounts; missing ones keep their value. */
   setFinish(next: Partial<FinishMul>): void;
-  /** Sets the light that lights the lens dirt; null turns the dirt off. */
-  setLight(light: FilmLight | null): void;
+  /** The lens now set. */
+  readonly lens: LensLook;
+  /** Sets the lens's values; missing ones keep their value. */
+  setLens(next: Partial<LensLook>): void;
+  /** The medium now set. */
+  readonly medium: FilmMedium;
+  /** Sets the medium's values; missing ones keep their value. */
+  setMedium(next: Partial<FilmMedium>): void;
+  /** Names the light that lights the dirt and flares, or several: the first one lights the dirt. Null turns both off. */
+  setLight(light: FilmLight | readonly FilmLight[] | null): void;
   /** Sets the halation's colour and the luminance it starts at; null gives the FINISH value. */
   setHalation(tint: ArrayLike<number> | null, knee?: number | null): void;
-  /** Resolves when the programs link. Before that, render() does nothing. */
+  /** Resolves when the programs link. A lens or medium that loads its stage gives a new promise. */
   readonly ready: Promise<void>;
   /** Filters the frame on the screen, in place. now is in ms. */
   render(now: number, motion?: FilmMotion | null): void;
@@ -129,24 +144,29 @@ in vec2 vUv;
 out vec4 o;
 uniform sampler2D uSrc, uLast, uDepth, uSpeed;
 uniform mat4 uProjInv, uWorld, uPrevView, uPrevProj;
-uniform float uBlend, uShutter, uZ, uSpeedK;
+uniform float uBlend, uShutter, uZ, uSpeedK, uLean, uLeanK, uKeep;
 uniform bool uHasDepth;
 const int TAPS = ${FILM_TAPS};
 void main() {
-  vec2 move = vec2(0.0), obj = vec2(0.0);
-  if (uShutter > 0.0) {
+  vec2 move = vec2(0.0), obj = vec2(0.0), at = vUv;
+  if (uShutter > 0.0 || uLean > 0.0) {
     float z = uHasDepth ? texture(uDepth, vUv).r * 2.0 - 1.0 : uZ;
     // No divide before the last step, so an endless far plane stays finite.
     vec4 was = uPrevProj * (uPrevView * (uWorld * (uProjInv * vec4(vUv * 2.0 - 1.0, z, 1.0))));
-    if (was.w > 0.0) move = (vUv - (was.xy / was.w * 0.5 + 0.5)) * uShutter;
+    if (was.w > 0.0) move = vUv - (was.xy / was.w * 0.5 + 0.5);
+    // The top row reads first, so each row above the last shows an earlier place.
+    at += move * uLean * vUv.y;
+    move *= uShutter;
   }
   // uSpeedK is the speed scale times the frame time times the shutter.
   if (uSpeedK > 0.0) obj = texture(uSpeed, vUv).rg * uSpeedK;
+  // uLeanK is the speed scale times the time to read the sensor.
+  if (uLeanK > 0.0) at += texture(uSpeed, vUv).rg * uLeanK * vUv.y;
   // A smear stays under a quarter of the frame.
   float ml = length(move + obj);
   if (ml > 0.25) { move *= 0.25 / ml; obj *= 0.25 / ml; }
   vec4 c;
-  if (move == vec2(0.0) && obj == vec2(0.0)) c = texture(uSrc, vUv);
+  if (move == vec2(0.0) && obj == vec2(0.0)) c = texture(uSrc, at);
   else {
     // Interleaved gradient noise offsets each pixel's taps, so no ghost copies show.
     float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -154,11 +174,14 @@ void main() {
     // The camera smear runs back; the object smear centres on the pixel.
     for (int k = 0; k < TAPS; k++) {
       float s = (j + float(k)) / float(TAPS);
-      c += texture(uSrc, vUv - move * s - obj * (s - 0.5));
+      c += texture(uSrc, at - move * s - obj * (s - 0.5));
     }
     c /= float(TAPS);
   }
-  o = mix(c, texture(uLast, vUv), uBlend);
+  vec4 last = texture(uLast, vUv);
+  o = mix(c, last, uBlend);
+  // Light trails: the brightest light stays and fades by uKeep each frame.
+  if (uKeep > 0.0) o = max(o, last * uKeep);
 }`;
 
 // Star Chart's value noise and fbm, for the dirt.
@@ -238,9 +261,10 @@ void main() {
 /** Makes a Film on a WebGL2 context. Film starts on; opts.look null starts it off. */
 export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): FilmGl {
   // A toy's own values: the central table, then the stored Dev rows.
-  const mine = opts.toy ? { ...fxPreset(opts.toy, 'film'), ...fxStored(opts.toy, 'film', [...Object.keys(FILM), ...Object.keys(finishMul())]) } : {};
+  const mine = opts.toy ? { ...fxValues(FILM_FX, opts.toy), ...fxValues(LENS_FX, opts.toy) } : {};
   let look = filmLook({ ...mine, ...(opts.look ?? {}) }), on = opts.look !== null;
-  let fin = finishMul({ ...mine, ...opts.finish }), light = opts.light ?? null, tint: ArrayLike<number> | null = null, knee: number | null = null;
+  let med = filmMedium({ ...mine, ...opts.medium }), lens = lensLook({ ...mine, ...opts.lens });
+  let fin = finishMul({ ...mine, ...opts.finish }), lights = [opts.light ?? []].flat() as FilmLight[], light = lights[0] ?? null, tint: ArrayLike<number> | null = null, knee: number | null = null;
   const motionQuery = opts.reduced === undefined && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   // A canvas with no alpha gives no alpha to copy.
   const inputFormat = gl.getContextAttributes()?.alpha === false ? gl.RGB8 : gl.RGBA8;
@@ -280,6 +304,15 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
     () => { if (dead) freePrograms(); else live = true; },
     (err: unknown) => { if (dead) freePrograms(); else throw err; },
   );
+  // The lens and medium stage, from the first knob that needs it.
+  let stage: Filmcam | null = null, coming: Promise<void> | null = null, all: Promise<void> = ready;
+  const rig = () => {
+    if (coming || dead || !filmRig(med, lens)) return;
+    coming = import('./filmcam-gl.js').then(m => { if (!dead) return (stage = m.makeFilmcam(gl)).ready; });
+    coming.catch((err: unknown) => console.error(err));
+    all = Promise.all([ready, coming]).then(() => {}, () => ready);
+  };
+  rig();
   const size = (w: number, h: number) => {
     if (buf && buf.input.w === w && buf.input.h === h) return buf;
     freeBuffers();
@@ -303,9 +336,13 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
     get drawn() { const t = performance.now(); while (stamps.length && t - stamps[0] > 1000) stamps.shift(); return stamps.length; },
     tune(next) { look = filmLook({ ...look, ...next }); },
     setFinish(next) { fin = finishMul({ ...fin, ...next }); },
-    setLight(next) { light = next; },
+    get medium() { return med; },
+    setMedium(next) { med = filmMedium({ ...med, ...next }); rig(); },
+    get lens() { return lens; },
+    setLens(next) { lens = lensLook({ ...lens, ...next }); rig(); },
+    setLight(next) { lights = [next ?? []].flat() as FilmLight[]; light = lights[0] ?? null; },
     setHalation(next, from) { tint = next; knee = from ?? null; },
-    ready,
+    get ready() { return all; },
     set(next) {
       if (next === null) { on = false; drop(); return; }
       look = filmLook(next);
@@ -334,8 +371,9 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       const cam = m?.proj && m.projInv && m.view && m.world ? (m as FilmCamera) : null;
       // The frame time, in s, before at moves on.
       const span = had ? Math.min(now - last, 100) / 1000 : 0;
+      const shot = filmShot(med, look);
       // With nothing to blend or blur, the finish reads the frame itself.
-      const plain = look.blend === 0 && look.shutter === 0;
+      const plain = look.blend === 0 && look.shutter === 0 && shot.roll === 0 && shot.keep === 0;
       if (!plain) {
         gl.useProgram(P.film.p);
         put(1, hist[k ^ 1].tex);
@@ -348,10 +386,13 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
         put(3, speed ?? input.tex);
         gl.uniform1i(u.uSpeed, 3);
         gl.uniform1f(u.uSpeedK, speed ? (m?.speedScale ?? 1) * span * look.shutter : 0);
+        gl.uniform1f(u.uLeanK, speed ? (m?.speedScale ?? 1) * shot.rollS : 0);
         gl.uniform1f(u.uBlend, had ? look.blend : 0);
+        gl.uniform1f(u.uKeep, had ? shot.keep : 0);
         // The first frame has no last camera: no blur.
         const blur = !!cam && seen;
         gl.uniform1f(u.uShutter, blur ? look.shutter : 0);
+        gl.uniform1f(u.uLean, blur ? shot.roll : 0);
         gl.uniform1f(u.uZ, cam?.dist && cam.dist > 0 ? filmNdcZ(cam.proj, cam.dist) : 1);
         if (cam && blur) {
           gl.uniformMatrix4fv(u.uProjInv, false, cam.projInv);
@@ -364,32 +405,37 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       }
 
       // Show the frame with the finish. The finish never feeds back.
-      gl.useProgram(P.show.p);
-      put(0, plain ? input.tex : hist[k].tex);
+      const src = plain ? input : hist[k], t = tint ?? FINISH.halTint;
+      put(0, src.tex);
       gl.generateMipmap(gl.TEXTURE_2D);
-      put(1, dirtMap!.tex);
-      const s = P.show.u;
-      gl.uniform1i(s.uSrc, 0);
-      gl.uniform1i(s.uDirt, 1);
-      gl.uniform1f(s.uGrain, fin.grain);
-      gl.uniform1f(s.uSplit, fin.split);
-      gl.uniform1f(s.uHal, fin.hal);
-      gl.uniform1f(s.uDirtK, fin.dirt);
-      gl.uniform1f(s.uRoll, fin.roll);
-      gl.uniform1f(s.uSunK, light && light.k > 0 ? light.k : 0);
-      gl.uniform1f(s.uSunR, light?.r ?? 0);
-      gl.uniform1f(s.uFall, light?.fall || FINISH.dirtFall);
-      const t = tint ?? FINISH.halTint;
-      gl.uniform3f(s.uTint, t[0], t[1], t[2]);
-      gl.uniform1f(s.uKnee, knee ?? FINISH.halKnee);
-      gl.uniform1f(s.uHalOut, light?.r ? light.halOut ?? 1 : 1);
-      gl.uniform2f(s.uSunAt, light?.at[0] ?? -9, light?.at[1] ?? -9);
-      gl.uniform3f(s.uSunCol, ...(light?.col ?? [1, 1, 1]));
-      gl.uniform1f(s.uTime, reducedNow() ? 0 : now / 1000);
-      gl.uniform1f(s.uDpr, pixelRatio(w));
-      gl.uniform1f(s.uAsp, w / h);
-      gl.bindVertexArray(vao);
-      tri(gl, null);
+      if (stage?.live && filmRig(med, lens)) {
+        // The lens and medium stage draws the finish too.
+        stage.draw({ src: src.tex, w, h, ratio: pixelRatio(w), look, finish: fin, lights, tint: t, knee: knee ?? FINISH.halKnee, dirt: dirtMap!.tex, vao, now, still: reducedNow() }, med, lens);
+      } else {
+        gl.useProgram(P.show.p);
+        put(1, dirtMap!.tex);
+        const s = P.show.u;
+        gl.uniform1i(s.uSrc, 0);
+        gl.uniform1i(s.uDirt, 1);
+        gl.uniform1f(s.uGrain, fin.grain);
+        gl.uniform1f(s.uSplit, fin.split);
+        gl.uniform1f(s.uHal, fin.hal);
+        gl.uniform1f(s.uDirtK, fin.dirt);
+        gl.uniform1f(s.uRoll, fin.roll);
+        gl.uniform1f(s.uSunK, light && light.k > 0 ? light.k : 0);
+        gl.uniform1f(s.uSunR, light?.r ?? 0);
+        gl.uniform1f(s.uFall, light?.fall || FINISH.dirtFall);
+        gl.uniform3f(s.uTint, t[0], t[1], t[2]);
+        gl.uniform1f(s.uKnee, knee ?? FINISH.halKnee);
+        gl.uniform1f(s.uHalOut, light?.r ? light.halOut ?? 1 : 1);
+        gl.uniform2f(s.uSunAt, light?.at[0] ?? -9, light?.at[1] ?? -9);
+        gl.uniform3f(s.uSunCol, ...(light?.col ?? [1, 1, 1]));
+        gl.uniform1f(s.uTime, reducedNow() ? 0 : now / 1000);
+        gl.uniform1f(s.uDpr, pixelRatio(w));
+        gl.uniform1f(s.uAsp, w / h);
+        gl.bindVertexArray(vao);
+        tri(gl, null);
+      }
 
       for (const unit of [3, 2, 1, 0]) put(unit, null);
       gl.bindVertexArray(null);
@@ -407,6 +453,7 @@ export function makeFilm(gl: WebGL2RenderingContext, opts: FilmGlOptions = {}): 
       dead = true;
       freeBuffers();
       if (dirtMap) { free(gl, dirtMap); dirtMap = null; }
+      stage?.dispose();
       gl.deleteVertexArray(vao);
       if (live) freePrograms();
     },

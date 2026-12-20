@@ -8,6 +8,7 @@ import { SHADE_GLSL } from '../../shared/clouddeck.js';
 import { RIGHT } from '../../shared/megacity/roads.js';
 import { U } from './setup.ts';
 import { deck } from './sky.ts';
+import { onQuay } from './view.ts';
 
 // The shared kinds; the rain eases from drizzle through rain to a downpour.
 // The drops take no flutter, so the drizzle's flutter and rate do not show.
@@ -110,6 +111,7 @@ export function setRain(air: number, wind: number) {
 // The drops move only as t moves, so a sleeping page rests.
 export function drawRain(renderer: WebGLRenderer, camera: PerspectiveCamera, t: number) {
   if (geo.instanceCount === 0) return;
+  mat.depthTest = onQuay();
   const dt = Number.isNaN(AIR.t) ? 0 : Math.min(0.1, Math.max(0, t - AIR.t));
   AIR.t = t;
   const k = AIR.kind;

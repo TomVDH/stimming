@@ -15,6 +15,8 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 type Pour = PourHandle & { kind: string; x: number; z: number; acc: number; sounded: number };
 export type PourWorld = {
+  cookFX?: boolean;
+  sprinkle?(x: number, z: number): void;
   rs: number; level: number; reduced: boolean;
   flow(x: number, z: number): [number, number];
   emit(e: Emit): void; imps: Imp[];
@@ -47,12 +49,34 @@ export function createPours() {
         }
         const r = Math.hypot(p.x, p.z);
         if (r > 0.9) { p.x *= 0.9 / r; p.z *= 0.9 / r; }
-        p.acc += dt * 30;
-        while (p.acc >= 1 && p.t < p.dur) {
+        const style = w.cookFX && !w.reduced ? p.kind : '';
+        // Count the part of the final frame that still belongs to the pour.
+        p.acc += (w.cookFX ? Math.min(dt, Math.max(0, p.dur - p.t + dt)) : dt) * 30;
+        while (p.acc >= (w.cookFX ? 1 - 1e-8 : 1) && (w.cookFX || p.t < p.dur)) {
           p.acc -= 1;
-          const x = p.x + rand(-0.03, 0.03), z = p.z + rand(-0.03, 0.03);
-          w.emit({ x, z, r: L.r * rand(0.7, 1.3), mass: L.mass / 36, tint: L.tint, type: 0 });
-          if (L.fat && Math.random() < 0.5) w.emit({ x: x + rand(-0.06, 0.06), z: z + rand(-0.06, 0.06), r: rand(0.02, 0.045), mass: rand(0.5, 0.9) * L.fat, tint: null, type: 1 });
+          const n = Math.round(Math.min(p.t, p.dur) * 30 - p.acc);
+          let x = p.x + rand(-0.03, 0.03), z = p.z + rand(-0.03, 0.03), radius = L.r * rand(0.7, 1.3);
+          if (style === 'cream') {
+            x = p.x + 0.151 * Math.sin(n * 0.245);
+            z = p.z + 0.087 * Math.sin(n * 0.49);
+            radius = 0.052 + 0.012 * Math.cos(n * 0.245);
+          } else if (style === 'ink') {
+            const phase = (n % 3) * Math.PI * 2 / 3 + n * 0.028;
+            const reach = 0.016 + 0.216 * ((n - 1) % 36) / 35;
+            x = p.x + reach * Math.cos(phase);
+            z = p.z + reach * Math.sin(phase);
+            radius = 0.04 - reach * 0.094;
+          } else if (style === 'saffron' && n % 4 === 0) w.sprinkle?.(x, z);
+          const limit = Math.max(1, Math.hypot(x, z) / 0.985);
+          x /= limit; z /= limit;
+          w.emit({ x, z, r: radius, mass: L.mass / 36, tint: L.tint, type: 0 });
+          if (style === 'chillioil') {
+            const a = n * 2.4, d = 0.045 + 0.092 * (n % 7) / 6;
+            const ox = x + d * Math.cos(a), oz = z + d * Math.sin(a);
+            const bound = Math.max(1, Math.hypot(ox, oz) / 0.985);
+            w.emit({ x: ox / bound, z: oz / bound, r: n % 5 ? 0.021 : 0.054,
+              mass: n % 5 ? 0.22 : 0.87, tint: null, type: 1 });
+          } else if (L.fat && Math.random() < 0.5) w.emit({ x: x + rand(-0.06, 0.06), z: z + rand(-0.06, 0.06), r: rand(0.02, 0.045), mass: rand(0.5, 0.9) * L.fat, tint: null, type: 1 });
           if (L.glit && Math.random() < 0.5) w.emit({ x, z, r: rand(0.04, 0.08), mass: rand(0.4, 0.8) * L.glit, tint: null, type: 2 });
           // The stream digs a small dent and sends out rings.
           w.imps.push([x, z, 0.05, -0.014]);
