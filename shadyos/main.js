@@ -5,7 +5,7 @@ import { intro as playIntro } from '../shared/intro.js';
 import {
   PD, SANS, MONO, clamp, lerp, smooth, begin, use, reseed, rnd, rr, txt, measure, fit, frost, glyph, glyphCanvas, wallpaper, flare, ghostFace,
   icons as paintIcons, watermark, burnIn, glassFace, kidFace, client, clientRect, chromeHit, GLASS, KID,
-  menuSize, menuFace, balloonFace, balloonSize, barLayout, barFace, eyeFace, dockFace, CUR, arrowCursor, wheelCursor, glassCursor,
+  menuSize, menuFace, balloonFace, balloonSize, barLayout, barFace, eyeFace, dockFace, wheelCursor,
 } from './paint.js';
 import { createRenderer, NV, UVS, flat } from './gl.js';
 import * as snd from './sound.js';
@@ -90,7 +90,7 @@ if (!gl) { stage.querySelector('.fail').hidden = false; ui.hideControls(); mark(
 const R = createRenderer(gl);
 const GLINT = [[0.86, 0.13, 200], [0.8, 0.17, 340], [0.9, 0.15, 85]].map(c => oklchRgb(...c));
 const GLASS_TINT = [0.27, 0.33, 0.37, 0.34], KID_TINT = [0.04, 0.04, 0.06, 0.82], BAR_TINT = [0.2, 0.24, 0.3, 0.5], POP_TINT = [0.14, 0.16, 0.22, 0.66], DOCK_TINT = [0.62, 0.68, 0.74, 0.18], CLEAR = [0, 0, 0, 0];
-const CUR_TEX = { arrow: R.upload(R.tex(), arrowCursor()), wheel: R.upload(R.tex(), wheelCursor()), hour: R.upload(R.tex(), glassCursor()) };
+const waitWheel = R.upload(R.tex(), wheelCursor());
 
 /* ---------- content ---------- */
 let C = null, contentError = null;
@@ -684,15 +684,14 @@ function render(t) {
   if (safe && safeTex) R.sprite(safeTex, 0, 0, W, H);
   if (overlay) R.sprite(overlayTex, 0, 0, W, H, overlay.fade ? 1 - overlay.fade : 1);
   R.glitter(sparks, GLINT);
-  drawPointer(t);
+  drawWaitWheel(t);
   const sh = shakeT > 0 ? shakeT / 0.55 : 0;
   R.post(scene, { age: opts.age, time: reduce ? 0 : t * 0.001, dim: backlight, safe: safe ? 1 : 0, shake: [Math.sin(t * 0.09) * 0.007 * sh, Math.cos(t * 0.07) * 0.005 * sh] });
 }
-function drawPointer(t) {
+function drawWaitWheel(t) {
   if (!ptr.on || (overlay && overlay.kind !== 'boot' && !overlay.fade)) return;
   const wait = performance.now() < waitUntil || balk;
-  if (wait) R.sprite(CUR_TEX.wheel, ptr.dx - 4, ptr.dy - 4, 22, 22, 1, reduce ? 0 : t * 0.012);
-  else R.sprite(CUR_TEX.arrow, ptr.dx - 2, ptr.dy - 2, CUR[0], CUR[1]);
+  if (wait) R.sprite(waitWheel, ptr.x + (ptr.x > W - 40 ? -36 : 14), clamp(ptr.y - 11, 0, H - 22), 22, 22, 1, reduce ? 0 : t * 0.012);
 }
 
 /* ---------- pointer: tap, drag, hold ---------- */
@@ -709,10 +708,10 @@ const inDock = (x, y) => x >= lay.dockX && x <= lay.dockX + lay.dockW && y >= la
 const slotAt = x => slots.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a), slots[0]);
 let press = null, lastTap = { t: 0, id: 0, n: 0 }, lastIcon = { t: 0, i: -1 }, holdT = 0;
 function track(e) {
-  if (e.pointerType !== 'mouse') { if (ptr.on) { ptr.on = false; canvas.style.cursor = ''; } return; }
+  if (e.pointerType !== 'mouse') { ptr.on = false; return; }
   const [x, y] = at(e);
   if (!ptr.on) { ptr.dx = ptr.lx = x; ptr.dy = ptr.ly = y; }
-  ptr.on = true; ptr.x = x; ptr.y = y; canvas.style.cursor = 'none';
+  ptr.on = true; ptr.x = x; ptr.y = y;
 }
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerleave', () => { if (!press && ptr.on) { ptr.on = false; wake(); } });
@@ -758,7 +757,7 @@ canvas.addEventListener('pointermove', e => {
   }
   wake();
 });
-// A drag follows the drawn pointer, so a pause holds the window too.
+// The haunt pauses the dragged window and its glitter trail together.
 function follow() {
   if (!drag || press?.px === undefined) return;
   const win = drag.win, [x, y] = drag.mouse ? [ptr.dx, ptr.dy] : [press.px, press.py];
@@ -973,7 +972,7 @@ function frame(now) {
   const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
   let busy = !!drag || clearing > 0 || cascading;
   try {
-    // The drawn pointer follows the hand, except for one pause per visit.
+    // The drag position follows the hand, except for one pause per visit.
     if (ptr.on) {
       if (drag?.mouse && opts.haunt && !balked && now - drag.t0 > 700 && now > T.pause) { balked = true; balk = now; }
       if (balk && now - balk > 480) {
