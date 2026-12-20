@@ -13,7 +13,7 @@ import { dustP, dustV } from '../play/charge.ts';
 import { makeFlare } from './flares.ts';
 import type { Flare } from './flares.ts';
 import { flare } from './bowshock.ts';
-import { SHARD_MAX, sPos, sSeed, sVel, shardGeo } from '../rock/shards.ts';
+import { SHARD_MAX, sPos, sSeed, sVel, shardAge, shardGeo } from '../rock/shards.ts';
 import { flashOf } from '../ship/hulks.ts';
 import { chunks, shardAt } from './volumes.ts';
 import { bp, bv } from '../play/shot.ts';
@@ -44,7 +44,8 @@ export function aimHail(n: number) {
   let ux = P[0] - cx, uz = P[2] - cz;
   const ul = Math.hypot(ux, uz) || 1;
   ux /= ul; uz /= ul;
-  for (let i = 0; i < n; i++) {
+  // The four cores keep their fracture velocities.
+  for (let i = chunks.length; i < n; i++) {
     const vt = 260 + 480 * ((S[i * 4] * 3.7) % 1);
     const yAt = (t: number) => P[i * 3 + 1] + V[i * 4 + 1] * (1 - Math.exp(-0.1 * t)) / 0.1 - vt * (t - (1 - Math.exp(-0.2 * t)) / 0.2);
     let T = 58;
@@ -68,11 +69,12 @@ function stepRibs() {
     const ids: number[] = [];
     for (let i = chunks.length; i < n; i++) ids.push(i);
     ids.sort((a, b) => S[b * 4 + 1] - S[a * 4 + 1]);
-    hailRibs.forEach((r, j) => { r.i = j < ids.length ? ids[j] : -2; });
+    // Reserve one ribbon per core for its first splinter.
+    for (let j = 0; j < hailRibs.length - chunks.length; j++) hailRibs[j].i = ids[j] ?? -2;
   }
   for (const r of hailRibs) {
     if (r.i < 0) continue;
-    const age = state.simT - S[r.i * 4 + 2], rad = S[r.i * 4 + 1];
+    const age = shardAge(r.i), rad = S[r.i * 4 + 1];
     const shr = ((S[r.i * 4] * 5.13) % 1) < 0.5 ? 1 - THREE.MathUtils.smoothstep(age, 8, 22) : 1;
     shardAt(r.i, age, bp, ribV);
     const landed = hailT[r.i] && age >= hailT[r.i];
@@ -95,11 +97,17 @@ function stepRibs() {
   }
 }
 // The shatter finds each piece's landing age by bisection.
-export function armHail(n: number) {
-  hailRibs.forEach(r => { r.i = -1; });
+export function armHail(n: number, split?: { start: number; core: number }) {
+  const start = split?.start ?? 0;
+  if (!split) {
+    hailRibs.forEach(r => { r.i = -1; });
+    hails.length = 0;
+  } else {
+    hailRibs[hailRibs.length - chunks.length + split.core].i = start;
+  }
   const P = sPos.array, V = sVel.array, S = sSeed.array;
-  hailDone.fill(0); hailT.fill(0); hails.length = 0;
-  for (let i = 0; i < n; i++) {
+  hailDone.fill(0, start); hailT.fill(0, start);
+  for (let i = start; i < n; i++) {
     const vt = 260 + 480 * ((S[i * 4] * 3.7) % 1);
     const yAt = (t: number) => P[i * 3 + 1] + V[i * 4 + 1] * (1 - Math.exp(-0.1 * t)) / 0.1 - vt * (t - (1 - Math.exp(-0.2 * t)) / 0.2);
     if (yAt(58) >= 15) continue;
@@ -138,9 +146,9 @@ function hailLand(i: number) {
 export function stepHail() {
   stepRibs();
   if (state.simT <= state.shardsEnd) {
-    const n = shardGeo.instanceCount, S = sSeed.array;
+    const n = shardGeo.instanceCount;
     // The four trained chunks land in stepChunks.
-    for (let i = chunks.length; i < n; i++) if (hailT[i] && !hailDone[i] && state.simT - S[i * 4 + 2] >= hailT[i]) { hailDone[i] = 1; hailLand(i); }
+    for (let i = chunks.length; i < n; i++) if (hailT[i] && !hailDone[i] && shardAge(i) >= hailT[i]) { hailDone[i] = 1; hailLand(i); }
   }
   for (const m of hailCards) m.visible = false;
   for (const h of hails) {

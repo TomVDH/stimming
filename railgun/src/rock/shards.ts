@@ -39,6 +39,9 @@ const shardSlot = (name: string, n: number) => {
 };
 // aPos: start. aVel: velocity, spin. aSeed: seed, size, birth, cooling time.
 export const sPos = shardSlot('aPos', 3), sVel = shardSlot('aVel', 4), sSeed = shardSlot('aSeed', 4);
+// Birth times use scene seconds. Only the debris clock runs slower.
+export const SHARD_RATE = 0.65;
+export const shardAge = (i: number, time = state.simT) => (time - sSeed.getZ(i)) * SHARD_RATE;
 shardGeo.instanceCount = 0;
 export const shardMat = new THREE.ShaderMaterial({
   uniforms: { ...U, uRock: astMat.uniforms.uRock, uWhite: astMat.uniforms.uWhite, uEmber: astMat.uniforms.uEmber, uSpin: { value: reduced() ? 0 : 1 } },
@@ -59,7 +62,7 @@ export const shardMat = new THREE.ShaderMaterial({
     return aPos.y + aVel.y * (1.0 - exp(-0.1 * t)) / 0.1 - vt * (t - (1.0 - exp(-0.2 * t)) / 0.2);
   }
   void main() {
-    float age = uTime - aSeed.z;
+    float age = (uTime - aSeed.z) * ${SHARD_RATE.toFixed(3)};
     if (age < 0.0 || age > 60.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     // Drag eats the lob fast and the sideways fling slowly.
     // The pieces carry out sideways as gravity bends them down.
