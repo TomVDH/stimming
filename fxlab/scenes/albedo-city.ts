@@ -21,7 +21,8 @@ export const airTo = (P, cam, H) => {
 
 /**
  * Builds the city and its land.
- * w gives the world: cam, keyD, keyC, sky, bounce, lampK, haze (per metre), px, skyAt(dir), shade(P).
+ * w gives the world: cam, keyD, keyC, fill(N), bounce, lampK, px, skyAt(dir), hazeAt(dir, clear), clear(P), shade(P).
+ * The alpha carries the distance in km, for the light shafts.
  */
 export function makeCity(w, streets) {
   const kept = [], keep = o => { kept.push(o); return o; };
@@ -50,7 +51,7 @@ export function makeCity(w, streets) {
     // Low walls see less sky: the street fills the rest with its own bounce.
     const open = smoothstep(-10, 90, P.y).mul(0.45).add(0.55);
     const lit = w.keyC.mul(max(dot(N, w.keyD), 0)).mul(sun)
-      .add(w.sky.mul(N.y.mul(0.4).add(0.6)).mul(open))
+      .add(w.fill(N).mul(N.y.mul(0.4).add(0.6)).mul(open))
       .add(w.bounce.mul(N.y.mul(-0.5).add(0.5)).mul(sun.mul(0.3).add(0.7))).toVar();
     // Every part goes white; the bench colour keeps a faint tone.
     const tone = dot(vCol.rgb, vec3(0.299, 0.587, 0.114));
@@ -110,12 +111,11 @@ export function makeCity(w, streets) {
       em.addAssign(room.mul(0.8).mul(w.lampK).mul(mix(share.mul(0.6), step(float(1).sub(share), r).mul(mix(0.6, pane, fine)), fine)));
     });
     // The haze takes the sky's own light, low on the same bearing.
-    const fogC = w.hazeAt(V);
-    const fog = float(1).sub(exp(airTo(P, w.cam, 600).mul(w.haze).negate()));
+    const clear = w.clear(P).toVar(), fogC = w.hazeAt(V, clear).toVar();
     // Lights shine through the haze better than lit walls do.
-    const col = mix(c, fogC, fog).add(em.mul(float(1).sub(fog.mul(0.8))));
+    const col = mix(fogC, c, clear).add(em.mul(clear.mul(0.8).add(0.2)));
     // A swollen strut fades toward the haze behind it; a lamp keeps its floor.
-    return vec4(mix(fogC, col, select(lamp, 1, cover)), 1);
+    return vec4(mix(fogC, col, select(lamp, 1, cover)), length(toP).div(1000));
   });
 
   const material = side => {

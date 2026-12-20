@@ -112,6 +112,8 @@ menuEntries.push('shared/bokeh-tsl.ts');
 menuEntries.push('shared/sky-tsl.ts', 'shared/water-tsl.ts', 'shared/precipfield-tsl.ts');
 // The physical sky for WebGPU: atmosphere.js's twin, and its baked map (stimming-fmf5).
 menuEntries.push('shared/atmosphere-tsl.ts');
+// Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
+menuEntries.push('shared/surfaces.ts');
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.

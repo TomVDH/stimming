@@ -89,6 +89,7 @@ __pycache__/
 /shared/flare-tsl.js
 /shared/sky-tsl.js
 /shared/atmosphere-tsl.js
+/shared/surfaces.js
 /shared/water-tsl.js
 /shared/precipfield-tsl.js
 /shared/volnoise-tsl.js
