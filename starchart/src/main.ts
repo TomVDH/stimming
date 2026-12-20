@@ -844,6 +844,8 @@ const PICKS = [
   ['sgra', 'Sagittarius A*', 'oklch(0.75 0.15 60)'], ['qso', '3C 273', 'oklch(0.86 0.06 260)'],
 ].map(([value, name, colour]) => ({ value, name, colour, rsun: STARS[value].rsun }));
 const DIGITS = '1234567890';
+// One body per class, hot to cold: O B A F G K M, L and T, Y, then a white dwarf.
+const DIGIT_PICKS = ['zetaoph', 'regulus', 'vega', 'procyon', 'sun', 'epseri', 'proxima', 'luhman', 'wise', 'siriusb'];
 // The star tray's tiles; [ and ] step in their order.
 const TRAY = chartItems(PICKS);
 const ORDER = TRAY.map(x => x.value);
@@ -1000,7 +1002,7 @@ const ui = initPage({ id: ID, bar: {
     ['L', 'Next view'],
     ['S', 'Star tray'],
     ['F', 'Optics'],
-    ['1-0', 'Pick a star class'],
+    ['1-0', 'Pick a class, hot to cold'],
     ['[/]', 'Previous or next star'],
     ['T', 'Turn speed'],
     ['I', 'Card, then article'],
@@ -1129,7 +1131,7 @@ addEventListener('keydown', e => {
   if ((e.target as Element).closest?.('input, textarea, select, .sg-sheet')) return;
   const i = DIGITS.indexOf(e.key);
   const step = e.key === ']' ? 1 : e.key === '[' ? -1 : 0;
-  if (i >= 0) pickStar(PICKS[i].value);
+  if (i >= 0) pickStar(DIGIT_PICKS[i]);
   else if (e.key === 's' || e.key === 'S') starTray()?.open(true);
   else if (e.key === ' ') flareNext();
   else if (e.key === 'l' || e.key === 'L') toggleLens();
