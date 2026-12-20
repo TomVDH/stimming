@@ -6628,6 +6628,26 @@
     "sub": "Stimmings Lab",
     "slate": true
   },
+  "glasshouse": {
+    "name": "Glasshouse glow",
+    "nl": "Serregloed",
+    "ipa": "ˈsɛrəˌɣlut",
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": "Click a greenhouse to switch its grow lights.",
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.78 0.15 350)",
+    "sound": false,
+    "access": null,
+    "a11y": null,
+    "tech": null,
+    "tier": null,
+    "sub": "Stimmings Lab"
+  },
   "sonder": {
     "name": "Sonder",
     "nl": "Sonder",
