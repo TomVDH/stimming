@@ -37,7 +37,7 @@ The toy opens on an establishing shot: the place from across the road at night, 
 
 | Part | Built |
 |---|---|
-| Outside | A two-lane road with telephone poles and sagging wires; a low stucco building with glass-block windows and hand-painted WASH · WAX · DRY; an office with a breeze-block screen; a swept canopy on pipe posts with two caged bulbs; an empty cashier's booth with a faded price board; one sodium lamp on a wooden pole with dust and bugs in its cone |
+| Outside | A two-lane road with telephone poles and sagging wires; a stucco bay with glass blocks and a tiled door frame; an office with slatted blinds and a breeze-block screen; a swept turquoise WASH · WAX · DRY canopy on pipe posts with two caged bulbs; an empty cashier's booth with a lit price board; tyre tracks across wet concrete and a drain; one sodium lamp on a wooden pole with dust and bugs in its cone |
 | The pylon | 11 m: a winged CAR WASH painted on cream enamel, a red arrow ringed with bulbs (most dead, the rest chasing), and the only neon: OPEN 24 HRS, red and blue. The OPEN tubes buzz and drop out; the H is dead and now and then tries |
 | Sky | The shared sky at 01:30, a dense star field, the galaxy's band rising behind the building, far ranges, a glow of far towns, silent heat lightning |
 | Inside | Painted block walls (sea-green dado under cream, flaking), rust from the pipe brackets, a corrugated ceiling; arches of plain galvanised pipe with spray bars and nozzles; old twin tubes (one stutters, one runs dim, one is dead) and bulbs in wire cages; green motors with belts; small hand-painted signs; the chain in its slot; drain grates; moths at every lit lamp; mist that glows in the lamp light |

@@ -16,12 +16,12 @@ void buildingAt(vec3 H, vec3 n, vec3 D, float t) {
   if (abs(n.x) > 0.5) {
     // A row of glass blocks lets the tunnel's light out along each side.
     float pz = mod(H.z - 7.9, 2.6);
-    if (H.z > 7.9 && H.z < 18.6 && pz < 2.1 && H.y > 2.5 && H.y < 3.25) {
+    if (H.z > 0.1 && H.z < 18.6 && pz < 2.1 && H.y > 2.5 && H.y < 3.25) {
       vec2 gb = abs(fract(vec2(pz, H.y - 2.5) / 0.25) - 0.5);
       float blk = smoothstep(0.5, 0.25, max(gb.x, gb.y));
       vec3 inside = lightAt(vec3(0.0, 2.2, H.z), vec3(0.0, 1.0, 0.0)) * 2.5 + zoneCol(H.z) * 0.12;
       sfN = n; sfAlb = vec3(0.01); sfRough = 0.2;
-      sfEmit = inside * (0.25 + 0.75 * blk) * (0.75 + 0.5 * cwN(H.zy * 18.0));
+      sfEmit = inside * (0.08 + 0.8 * blk) * (0.45 + 0.8 * cwN(H.zy * 18.0));
     }
     // Hand-painted words along the left side, faded by the sun.
     if (n.x < 0.0 && H.z > 8.2 && H.z < 17.8 && H.y > 1.2 && H.y < 2.2) {
@@ -30,6 +30,13 @@ void buildingAt(vec3 H, vec3 n, vec3 D, float t) {
     }
   } else if (n.z < -0.5) {
     float jamb = abs(H.x) - DW;
+    float frame = max(jamb, H.y - DH);
+    if (frame < 0.47) {
+      vec2 tile = fract(H.xy * 6.0);
+      sfAlb = DADO * (0.8 + 0.35 * cwH(floor(H.xy * 6.0)));
+      sfAlb += vec3(0.13) * step(min(tile.x, tile.y), 0.05);
+      sfRough = 0.34;
+    }
     // The door's steel frame, gone dull.
     if ((jamb > 0.0 && jamb < 0.12 && H.y < DH + 0.12) || (H.y > DH && H.y < DH + 0.12 && jamb < 0.12)) {
       sfSet(H, n, vec3(0.3) * (0.6 + 0.4 * cwN(H.xy * 20.0)), 0.45, 0.6);
@@ -43,7 +50,11 @@ void buildingAt(vec3 H, vec3 n, vec3 D, float t) {
       sfRough = mix(sfRough, 0.6, 1.0 - peel);
     }
     // ENTER, painted over the door.
-    if (abs(H.x) < 1.3 && H.y > 3.45 && H.y < 4.05) sfAlb = mix(sfAlb, PAINTR, signAt(11, vec2((H.x + 1.3) / 2.6, (H.y - 3.45) / 0.6)) * 0.8);
+    if (abs(H.x) < 0.76 && H.y > 3.31 && H.y < 3.65) {
+      float ink = signAt(11, vec2((H.x + 0.76) / 1.52, (H.y - 3.31) / 0.34));
+      sfAlb = mix(STUCCO, PAINTR, ink);
+      sfRough = 0.7;
+    }
   }
 }
 // The office beside the tunnel: stucco, a screen of breeze blocks, a dark window.
@@ -66,7 +77,10 @@ void officeAt(vec3 H, vec3 n, vec3 D, float t) {
     if (H.x > 3.0 && H.x < 4.4 && H.y > 0.95 && H.y < 2.3) {
       vec3 R = reflect(D, n);
       sfSet(H, n, vec3(0.004, 0.004, 0.005) * (0.6 + 0.4 * step(0.5, fract(H.y * 22.0))), 0.05, 0.0);
-      sfEmit = farView(R) * 0.15 + glareAlong(H, R) * 0.08;
+      float blinds = fract(H.y * 11.0 + H.x * 0.18);
+      float sash = step(0.024, abs(H.x - 3.7));
+      sfEmit = farView(R) * 0.15 + glareAlong(H, R) * 0.08
+        + WARM * uOut.w * sash * (0.02 + 0.23 * step(0.77, blinds)) * smoothstep(1.0, 2.3, H.y);
     }
   }
 }
@@ -80,20 +94,29 @@ void canopy(vec3 P, vec3 D, inout float t) {
     if (tu > 0.0 && tu < t && U.z < 0.0 && U.z > CZ && abs(U.x) < CXW) {
       t = tu;
       // Painted boards under the canopy, joined every 60 cm.
-      float pan = step(0.5, fract(U.x / 0.6 + 0.5));
-      sfSet(U - vec3(0.0, 0.02, 0.0), vec3(0.0, -1.0, 0.0), SOFFIT * (0.88 + 0.12 * pan) * (0.8 + 0.3 * cwN(U.xz * 3.0)), 0.7, 0.0);
+      float pan = smoothstep(0.0, 0.045, fract(U.x / 0.6 + 0.5));
+      float rib = step(0.95, fract(U.z / 1.3));
+      vec3 board = mix(vec3(0.035, 0.32, 0.3), STUCCO, rib);
+      sfSet(U - vec3(0.0, 0.02, 0.0), normalize(vec3(0.0, -1.0, K)), board * (0.45 + 0.55 * pan) * (0.8 + 0.3 * cwN(U.xz * 3.0)), 0.7, 0.0);
+      sfEmit = board * 0.16 * uOut.y;
     }
   }
   // The front edge: a fascia band with a dull chrome lip.
   if (D.z > 1e-4 && P.z < CZ) {
     float tf = (CZ - P.z) / D.z;
     vec3 F = P + D * tf;
-    if (tf < t && abs(F.x) < CXW && F.y > CY1 - 0.02 && F.y < CY1 + 0.4) {
+    if (tf < t && abs(F.x) < CXW && F.y > CY1 - 0.02 && F.y < CY1 + 0.77) {
       t = tf;
-      float lip = smoothstep(0.02, 0.0, abs(F.y - CY1 - 0.05) - 0.015);
-      vec3 fn = normalize(mix(vec3(0.0, 0.0, -1.0), vec3(0.0, 0.6, -0.8), lip));
-      sfSet(F, lip > 0.5 ? fn : bumpN(fn, F, 0.3), mix(STUCCO * 0.9 * (0.8 + 0.3 * cwN(F.xy * 6.0)), vec3(0.6), lip), mix(0.9, 0.3, lip), lip);
-      sfEmit = farView(reflect(D, vec3(0.0, 0.0, -1.0))) * 0.3 * lip;
+      float y = F.y - CY1;
+      float lip = step(0.333, abs(y - 0.375));
+      float flake = smoothstep(0.59, 0.81, cwN(F.xy * vec2(19.0, 5.0)));
+      float word = atlas(SIDE_R, vec2(F.x / 5.75 + 0.5, (y - 0.065) / 0.62)).r;
+      vec3 face = mix(vec3(0.022, 0.23, 0.22), STUCCO, word);
+      if (abs(y - 0.375) > 0.28) face = PAINTR;
+      face = mix(face, vec3(0.5), lip);
+      face *= 1.0 - 0.24 * flake;
+      sfSet(F, vec3(0.0, 0.0, -1.0), face, mix(0.66, 0.28, lip), lip);
+      sfEmit = face * (0.22 + 0.27 * word) * uOut.y;
     }
   }
   // The side edge toward the camera.
@@ -101,9 +124,12 @@ void canopy(vec3 P, vec3 D, inout float t) {
   float ts = (sx - P.x) / (abs(D.x) > 1e-5 ? D.x : 1e-5);
   vec3 S = P + D * ts;
   float yu = CY0 + K * S.z;
-  if (ts > 0.0 && ts < t && abs(P.x) > CXW && S.z < 0.0 && S.z > CZ && S.y > yu - 0.01 && S.y < yu + 0.2 + 0.2 * (S.z / CZ)) {
+  float depth = 0.18 + 0.59 * (S.z / CZ);
+  if (ts > 0.0 && ts < t && abs(P.x) > CXW && S.z < 0.0 && S.z > CZ && S.y > yu - 0.01 && S.y < yu + depth) {
     t = ts;
-    sfSet(S, vec3(-sign(D.x), 0.0, 0.0), STUCCO * 0.85, 0.9, 0.0);
+    float trim = min(S.y - yu, yu + depth - S.y);
+    sfSet(S, vec3(-sign(D.x), 0.0, 0.0), trim < 0.04 ? STUCCO : trim < 0.095 ? PAINTR : DADO, 0.62, 0.0);
+    sfEmit = sfAlb * 0.13 * uOut.y;
   }
   // Two pipe posts hold the front edge: galvanised, gone dull.
   for (int i = 0; i < 2; i++) {
@@ -115,7 +141,8 @@ void canopy(vec3 P, vec3 D, inout float t) {
         t = tp;
         vec3 pn = normalize(vec3(Q.x - at.x, 0.0, Q.z - at.y));
         sfSet(Q, pn, vec3(0.5, 0.5, 0.48) * (0.7 + 0.3 * cwN(vec2(atan(pn.z, pn.x) * 2.0, Q.y * 3.0))), 0.42, 0.85);
-        sfEmit = farView(reflect(D, pn)) * 0.1;
+        sfEmit = farView(reflect(D, pn)) * 0.1 + SOFFIT * 0.18 * max(pn.x, 0.0) * uOut.y;
+        if (Q.y < 0.85) { sfMetal = 0.0; sfAlb = Q.y < 0.76 ? DADO : STUCCO; }
       }
     }
   }
@@ -131,21 +158,26 @@ void booth(vec3 P, vec3 D, inout float t) {
   vec3 H = P + D * bt.x;
   vec3 mid = 0.5 * (BTH0 + BTH1);
   vec2 q = abs(n.x) > 0.5 ? H.zy : H.xy;
+  float side = abs(n.x) > 0.5 ? abs(H.z - mid.z) : abs(H.x - mid.x);
   vec3 alb = STUCCO * (0.8 + 0.3 * cwN(q * 12.0));
   alb = mix(alb, PAINTR * 0.8, step(abs(H.y - 0.95), 0.06));
   // The roof is tar paper; the walls are render.
   if (n.y > 0.5) sfSet(H, n, vec3(0.08), 0.8, 0.0);
   else sfSet(H, bumpN(n, H, 0.3), alb, 0.9, 0.0);
-  bool win = (n.x > 0.5 && H.y > 1.05 && H.y < 1.9 && abs(H.z - mid.z) < 0.42) || (n.z < -0.5 && H.y > 0.95 && H.y < 1.55 && abs(H.x - mid.x) < 0.4);
+  if (H.y < 0.87 || H.y > 2.35) sfAlb = DADO * (0.6 + 0.5 * step(0.07, fract(q.x * 9.0)));
+  sfEmit = sfAlb * (0.1 + 0.19 * smoothstep(0.2, 2.5, H.y)) * uOut.w;
+  bool win = H.y > 1.02 && side < 0.52 && H.y < (abs(n.x) > 0.5 ? 2.27 : 1.63);
   if (win) {
     vec3 R = reflect(D, n);
     sfSet(H, n, vec3(0.01), 0.05, 0.0);
-    sfEmit = WARM * 0.03 * uOut.w * (0.6 + 0.4 * cwN(q * 6.0)) + farView(R) * 0.12 + glareAlong(H, R) * 0.06;
+    float pane = step(0.02, side) * step(0.018, abs(H.y - 1.48));
+    sfEmit = WARM * 0.25 * uOut.w * pane * smoothstep(0.98, 2.1, H.y) * (0.6 + 0.4 * cwN(q * 6.0)) + farView(R) * 0.12 + glareAlong(H, R) * 0.06;
   }
   // The price board over the front window, faded.
   if (n.z < -0.5 && H.y > 1.65 && H.y < 2.3 && abs(H.x - mid.x) < 0.52) {
     float w = atlas(PRICE_R, vec2((H.x - mid.x + 0.52) / 1.04, (H.y - 1.65) / 0.65)).r;
     sfSet(H, n, mix(vec3(0.62, 0.58, 0.5) * (0.7 + 0.3 * cwN(H.xy * 25.0)), vec3(0.05, 0.04, 0.06), w * 0.85), 0.6, 0.0);
+    sfEmit = sfAlb * WARM * uOut.w * (0.45 + 0.9 * smoothstep(1.65, 2.36, H.y));
   }
 }
 // The lamp: a wooden pole, an arm, and the sodium head.

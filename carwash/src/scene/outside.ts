@@ -264,7 +264,17 @@ void groundAt(vec3 G, vec3 D, float t) {
   // Dust and concrete are matt; the road's tar a little less.
   sfSet(G, vec3(0.0, 1.0, 0.0), alb, road > 0.5 ? 0.75 : 0.92, 0.0);
   // Water runs out of the doors and lies in puddles that mirror the lights.
-  float wet = step(abs(G.x), 2.4) * smoothstep(-7.0, -0.5, G.z) * step(G.z, 0.0) + pad * smoothstep(TL + 5.0, TL, G.z);
+  float wet = (1.0 - smoothstep(2.3, 3.1, abs(G.x) + grit)) * smoothstep(-13.5, -4.0, G.z + grit * 2.0) * step(G.z, 0.0) + pad * smoothstep(TL + 5.0, TL, G.z);
+  if (lot > 0.0 && abs(G.x) < 2.6) {
+    float track = abs(abs(G.x) - 0.82);
+    sfAlb *= 1.0 - 0.38 * (1.0 - smoothstep(0.09, 0.19, track)) * grit;
+    if (abs(G.z + 8.45) < 0.19) {
+      sfAlb = vec3(0.115) * (0.14 + 0.86 * step(0.55, fract(G.x * 9.0)));
+      sfMetal = 0.8;
+      sfRough = 0.4;
+      wet = 0.0;
+    }
+  }
   if (wet > 0.0) {
     float pud = smoothstep(0.45, 0.6, cwFbm2(G.xz * vec2(0.9, 0.6) + 2.0));
     vec3 R = normalize(vec3(D.x, -D.y, D.z) + vec3(cwN(G.xz * 3.0) - 0.5, 0.0, cwN(G.xz * 3.0 + 4.0) - 0.5) * 0.03 * (1.0 - pud));
@@ -273,6 +283,11 @@ void groundAt(vec3 G, vec3 D, float t) {
     // Standing water is smooth: the lamps make long streaks in it.
     sfRough = mix(sfRough, 0.1, pud * wet);
     sfEmit = outEmit(G, R) * F * mix(0.2, 0.9, pud) * wet;
+    if (uShot > 0.5 && G.z < uS - 2.9) {
+      vec3 hit = G + R * ((uS - 2.92 - G.z) / max(R.z, 0.01));
+      vec2 d = vec2(abs(hit.x) - 0.9, hit.y - 1.05) / vec2(0.14, 0.44);
+      sfEmit += TAILC * exp(-dot(d, d)) * wet * (0.2 + pud) * grit;
+    }
   }
   // Far off, the ground goes into the haze at the hills' foot.
   if (t > 120.0) sfOver(hills(normalize(vec3(D.x, 0.0005, D.z))).rgb * 0.9, smoothstep(120.0, 2400.0, t));
