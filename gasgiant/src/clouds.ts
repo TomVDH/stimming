@@ -350,7 +350,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       vec2 se = (p.xz - ST_C) / ST_AX;
       float sr = length(se);
       float wS = 1.0 - smoothstep(0.9, 1.2, sr);
-      float spiral = 1.0 - smoothstep(0.47, 1.05, sr);
+      float spiral = 1.0 - smoothstep(0.37, 1.30, sr);
       float throat = smoothstep(0.025, 0.19, sr);
       vec4 bank = vec4(0.5);
       if (spiral > 0.0) {
@@ -424,8 +424,12 @@ float dens(vec3 p, float lod, float fine, float full) {
       // Hue drifts a little with the billows, so the colours blend in the cloud.
       // Valleys between heads see less sky; their colour runs deeper.
       float ao = clamp(0.5 + 0.2 * rel, 0.2, 1.15);
-      float sat = clamp(m.b + 0.35 * (1.0 - ao), 0.0, 1.0);
-      gAlb = mix(vec3(0.86, 0.9, 0.88), pal(m.g + 0.22 * (n1.a - 0.5) + 0.12 * (n2.a - 0.5)), sat);
+      float sat = clamp(m.b + 0.23 * (1.0 - ao), 0.0, 1.0);
+      float hue = m.g + 0.13 * (n1.a - 0.5) + 0.08 * (n2.a - 0.5);
+      // Let the belts tint the crests as they enter the spiral.
+      vec3 belt = pal(hue);
+      vec3 foam = mix(vec3(0.86, 0.9, 0.88), belt, 0.19 * spiral);
+      gAlb = mix(foam, belt, sat);
       // The wall shields the lower, purple cloud from the grazing sun.
       float shelter = wS * (1.0 - smoothstep(0.08, 0.72, m.r));
       shelter = mix(shelter, 1.0 - smoothstep(0.04, 0.24, sr + 0.105 * (bank.r - 0.5)), spiral);
@@ -694,7 +698,7 @@ float topDens(vec3 q) {
   if (h > 40.0 || h < 0.0) return 0.0;
   vec4 m = mapAt(q.xz);
   float sr = length((q.xz - ST_C) / ST_AX);
-  float top = 6.0 + 14.0 * m.r + smoothstep(0.47, 1.05, sr) * swH(textureLod(uSwirl, q.xz / SW_TILE + vec2(0.37, 0.61), 2.0));
+  float top = 6.0 + 14.0 * m.r + smoothstep(0.37, 1.30, sr) * swH(textureLod(uSwirl, q.xz / SW_TILE + vec2(0.37, 0.61), 2.0));
   float d = smoothstep(0.0, 1.5, top - h) * 0.8;
   vec2 tc = floor(q.xz / 90.0);
   vec3 tr = th3(tc + 71.0);

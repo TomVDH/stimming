@@ -484,7 +484,7 @@ function basis() {
   // Keep the eye inside the port as the seat moves inboard.
   const orbit = smooth(36, 260, S.alt);
   const yawC = (1 - wide) * 11 * orbit * DEG;
-  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - (11 - 4 * wide) * orbit) * DEG;
+  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit) * DEG;
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
   const X = [ca, 0, sa];
@@ -504,7 +504,9 @@ function basis() {
   const r = col(0), u = col(1), z = col(2);
   const fwd = world([-z[0], -z[1], -z[2]]);
   // The head sways 2 cm with the mouse; leaning in moves it to the port's centre, 2 cm off the wall.
-  const rest = [-0.2 * wide - 0.0025 * S.yaw, 0.01 + 0.002 * S.pitch, 0.4 + 0.3 * (1 - wide)];
+  // In portrait, lean closer until the rings clear the frosted rim.
+  const seat = 0.4 + (0.3 - 0.11 * orbit) * (1 - wide);
+  const rest = [-0.2 * wide - 0.0025 * S.yaw, 0.01 + 0.002 * S.pitch, seat];
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
   const lookM = new Float32Array([r[0], r[1], r[2], u[0], u[1], u[2], z[0], z[1], z[2]]);
@@ -541,8 +543,8 @@ function step(dt: number) {
   if (performance.now() - slideAt > 300) ui.slider?.set(depthOf(S.alt));
   saveT += dt;
   if (saveT > 2 && S.v !== 0) { saveT = 0; saveSpot(); }
-  // Time runs fast high up, so the storm turns; slow in the decks, so near clouds do not blur.
-  const k = 4 + 26 * smooth(-20, 120, S.alt);
+  // Keep the broad belts slow even from orbit.
+  const k = 1.5 + 6 * smooth(-20, 120, S.alt);
   S.tMap += sdt * k * (frozen && !S.diving && !S.v ? 0 : 1);
   S.tC += sdt * (frozen && !S.diving ? 0 : 1);
   // The eye adapts slowly, and never fully.
@@ -745,7 +747,7 @@ function render(dt: number) {
   const dA = Math.acos(Math.min(1, fw[0] * lastView.fwd[0] + fw[1] * lastView.fwd[1] + fw[2] * lastView.fwd[2]));
   const flashing = Math.max(flash[3], flash[7], flash[11], flash[15]) > 0.02;
   // Shorten the history where the turning cloud tops would smear.
-  const fresh = 0.15 + 0.15 * smooth(42, 140, S.alt);
+  const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
   const hk = lastView.fresh ? 1 : Math.min(1, Math.max(fresh + dA * 40 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
   lastView.fwd = fw as Vec3; lastView.alt = S.alt; lastView.fresh = false;
   gl.useProgram(P.hist.p);
