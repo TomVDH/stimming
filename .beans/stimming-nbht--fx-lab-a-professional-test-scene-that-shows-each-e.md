@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-19T20:32:22Z
-updated_at: 2026-12-20T07:28:21Z
+updated_at: 2026-12-20T10:17:35Z
 parent: stimming-vmj5
 ---
 
@@ -32,3 +32,15 @@ The Film card's test chart (`fxlab/testchart.js`): grid, 24 colour patches, grey
 - [x] Q and A with Tom: one scene or a kit of small rigs, the look, which cards get it first
 - [x] A plan from his answers: docs/plans/fxlab-scenes.md (Tom's yes, 2026-12-19)
 - [ ] Build, with Tom's look at the first rig before the rest
+
+## 2026-12-20, the shared sky for whoever holds the Albedo toy
+
+Commits `e7b5d1bd1` and `a51750032` on `claude/fxlab-scenes-e0f88d`, local, not pushed. Merging them changes nothing in the toy: the default `AIR`, `ATMOSPHERE` and `atmosphereFor(sun, moon)` give the same numbers.
+
+To take the new sky on purpose, change all three together:
+1. Paste `AIR_FIT` (`shared/air.js`) in place of `AIR`.
+2. Paste `ATMOSPHERE_MULTI` in place of `ATMOSPHERE`.
+3. Call `atmosphereFor(sun, moon, { multi: true })`.
+
+What changes in the picture: a gold sunset in place of pink, a blue dusk in place of purple, a day sky about half as bright, low sunlight less red.
+The toy writes light straight to the screen with no film curve. A trial with an earlier version of this sky made its day navy and its dusk nearly black, so its levels must be set again. Not tried with the fitted air. Tom's yes comes first.
