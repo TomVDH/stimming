@@ -12,13 +12,15 @@ import { SKY as SKY_GLSL } from '../../shared/sky.js';
 import { makeCloudDeck } from '../../shared/clouddeck.js';
 import { AHEAD } from '../../shared/megacity/roads.js';
 import { U } from './setup.ts';
+import { onQuay, QUAY_LOOK } from './view.ts';
 
 // The sky's look, set by the Dev rows.
-// At 14:39 the sun stands behind the camera, to the left: the walls ahead go white.
+// At 17:10 the low sun lights the terrace from the left.
 // The suggested exposure sets sky-lit walls to mid grey; sunlit white needs less.
 // White is the haze's share of grey: dust whitens the horizon.
 // Fill scales the light that white streets throw onto shaded walls.
-export const SKY = { hour: 14.65, expo: 0.42, haze: 7, white: 0.45, fill: 0.8 };
+const OPEN = 17 + 1 / 6;
+export const SKY = { hour: OPEN, expo: 0.42, haze: 7, white: 0.45, fill: 0.8 };
 // The weather thickens the haze: 1 is the calm air, 2 halves the seeing.
 // The fog layer from the eye up and out: 0 clear, 1 white out.
 const SKY_FOG = /* glsl */`
@@ -114,9 +116,15 @@ export function watchMirror(main: Camera) {
 export const sky = [pass(ONE, false, -2), pass(TWO, true, -1), deckPass];
 
 // The clock is daytime.js's staged day: the sun is up from 6 to 18, the moon high every night.
-// The arc turns 208.6 degrees: the opening sun stands where Brussels's 17:00 sun in June stood.
-const TURN = 208.62 * Math.PI / 180, CT = Math.cos(TURN), ST = Math.sin(TURN);
-const turned = (v: number[]) => [v[0] * CT - v[2] * ST, v[1], v[0] * ST + v[2] * CT];
+// Anchor the arc to the terrace, independent of Dev camera turns.
+const openingSun = dayAt(OPEN, { moon: 'high' }).sun;
+const QUAY_TURN = QUAY_LOOK - Math.PI / 2 - 41 * Math.PI / 180 - Math.atan2(openingSun[2], openingSun[0]);
+const SKYLINE_TURN = 208.62 * Math.PI / 180;
+const turned = (v: number[]): [number, number, number] => {
+  const turn = onQuay() ? QUAY_TURN : SKYLINE_TURN;
+  const c = Math.cos(turn), s = Math.sin(turn);
+  return [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c];
+};
 // The sun stands 6 degrees down, civil dusk, at 18.40.
 const DUSK = 18.4007;
 const airAt = (hour: number) => {
@@ -148,7 +156,7 @@ export function light() {
   // The night sky comes in on the clock's night, with its moon and stars.
   U.uNight.value = n;
   U.uStars.value = t.stars;
-  U.uMoonD.value.set(...(turned(t.moon) as [number, number, number]));
+  U.uMoonD.value.set(...turned(t.moon));
   // By day the eye closes down and the lamps fade against the sky; they are full from civil dusk.
   U.uLampK.value = Math.sqrt(Math.max(0, (E / duskE - 0.02) / 0.98));
   // The moon is the key light when it outshines the sun.
