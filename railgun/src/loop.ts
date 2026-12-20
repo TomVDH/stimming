@@ -1,13 +1,11 @@
 // Load order: rock/strike runs first.
 import './rock/strike.ts';
-import type * as THREE from 'three';
 import { reduced, whenVisible, sound, onQuality, onReducedChange } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { FRAME, stage } from './setup.ts';
 import { U } from './world/uniforms.ts';
 import { skyTrail } from './sky/sun.ts';
 import { caseMat, stepCase } from './gun/case.ts';
-import { astMat } from './rock/asteroid.ts';
 import { ship } from './ship/battleship.ts';
 import { starMat } from './fx/burst.ts';
 import { arcsAlive } from './gun/arcs.ts';
@@ -38,7 +36,7 @@ const SLEEP = +new URLSearchParams(location.search).get('sleep')! || 60000;
 export let nap = 0, raf = 0, lastT = 0, lastDraw = 0, lastInput = performance.now();
 state.qaFreeze = false;
 // A live landing dome and a view's move keep the loop awake.
-export const busy = () => !!state.sshot || shipBusy() || shipDomes.some(domeAlive) || !!ranging || (state.tgtKind === 'ship' && ship.state === 'arrive') || cam.swayE > 0.001 || tkeys.size > 0 || state.simT < moteEnd || (state.spent && state.spent.bounce < 2) || (state.caseDust && state.simT - state.caseDust.t0 < 12) || caseMat.uniforms.uCaseHeat.value > 0.02 || state.cdust > 0.02 || (state.dustShot && state.simT - state.dustShot.t0 < 16.5) || sight || !!spin || !!fill || !!state.strike || cutFlash > 0.01 || !!state.press || !!charge || !!state.shot || rounds.length > 0 || astMat.uniforms.uCrater.value.some((c: THREE.Vector4) => c.w >= 0 && state.simT - c.w < 20) || !!state.blastFx || state.simT - U.uHitP.value.w < 95 || U.uHeat.value > 0 || state.simT - ventT < 14 || U.uCharge.value > 0 || arcsAlive() || state.simT < state.dustEnd || state.simT < state.lastDeath || state.simT < state.shardsEnd || state.hitFlash > 0.01 || aimNow.err > 0.004 || Math.abs(sway.p) + Math.abs(sway.y) > 1e-5 || Math.abs(aimNow.vy) + Math.abs(aimNow.ve) > (shipLaid() ? 1e-3 : 1e-4) || Math.abs(lookTo.yaw - look.yaw) + Math.abs(lookTo.pitch - look.pitch) + Math.abs(lookV.yaw) + Math.abs(lookV.pitch) + cam.push > 1e-4 || skyTrail.span !== 0;
+export const busy = () => !!state.sshot || shipBusy() || shipDomes.some(domeAlive) || !!ranging || (state.tgtKind === 'ship' && ship.state === 'arrive') || cam.swayE > 0.001 || tkeys.size > 0 || state.simT < moteEnd || (state.spent && state.spent.bounce < 2) || (state.caseDust && state.simT - state.caseDust.t0 < 12) || caseMat.uniforms.uCaseHeat.value > 0.02 || state.cdust > 0.02 || (state.dustShot && state.simT - state.dustShot.t0 < 16.5) || sight || !!spin || !!fill || !!state.strike || cutFlash > 0.01 || !!state.press || !!charge || !!state.shot || rounds.length > 0 || !!state.blastFx || state.simT - U.uHitP.value.w < 95 || U.uHeat.value > 0 || state.simT - ventT < 14 || U.uCharge.value > 0 || arcsAlive() || state.simT < state.dustEnd || state.simT < state.lastDeath || state.simT < state.shardsEnd || state.hitFlash > 0.01 || aimNow.err > 0.004 || Math.abs(sway.p) + Math.abs(sway.y) > 1e-5 || Math.abs(aimNow.vy) + Math.abs(aimNow.ve) > (shipLaid() ? 1e-3 : 1e-4) || Math.abs(lookTo.yaw - look.yaw) + Math.abs(lookTo.pitch - look.pitch) + Math.abs(lookV.yaw) + Math.abs(lookV.pitch) + cam.push > 1e-4 || skyTrail.span !== 0;
 function tick(now: number) {
   raf = 0;
   if (!state.visible || document.hidden) { lastT = 0; return; }

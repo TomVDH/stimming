@@ -27,7 +27,7 @@ export type Uniforms = {
   uAxisA: V<THREE.Vector3>; uAxisD: V<THREE.Vector3>; uAxisUp: V<THREE.Vector3>; uL: V<number>;
   uRecoil: V<number>; uDrop: V<THREE.Vector2>; uAxis0: V<THREE.Vector3>; uYaw: V<THREE.Vector2>;
   uShadowT: V<THREE.DepthTexture | null>; uShadowM: V<THREE.Matrix4>; uShadowB: V<number>;
-  uArcL: V<THREE.Vector4>; uMuzL: V<THREE.Vector4>; uShocks: V<THREE.Vector4[]>;
+  uArcL: V<THREE.Vector4>; uMuzL: V<THREE.Vector4>; uShock: V<THREE.Vector4>;
   uAir: V<number>; uAirK: V<THREE.Vector4>;
   uHeat: V<number>; uHeatT: V<number>; uOver: V<number>;
   uBlast: V<THREE.Vector4>; uBk: V<number>;
@@ -113,7 +113,7 @@ export const U = {
   uArcL: { value: new THREE.Vector4(0, 0, 0, 0) },
   uMuzL: { value: new THREE.Vector4(0, 0, 0, 0) },
   // The Mach ring on the ground: centre x, z, radius, strength.
-  uShocks: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+  uShock: { value: new THREE.Vector4(0, 0, 0, 0) },
   // The strength of the Rayleigh air.
   uAir: { value: 0.7 },
   // The shared air's knobs: Rayleigh blue fade, dust amount, dust height in metres, sun glow.

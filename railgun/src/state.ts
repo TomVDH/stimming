@@ -4,8 +4,6 @@ import type * as THREE from 'three';
 
 // The live target: the asteroid or the capital ship.
 export type TargetKind = 'rock' | 'ship';
-// One rail shot, or a salvo of banked rounds.
-export type FireMode = 'rail' | 'salvo';
 // A round that hits the ship wounds it or kills it.
 export type ShipHit = 'wound' | 'kill';
 
@@ -21,19 +19,16 @@ export interface Sfx {
   late?: number;
 }
 
-// One firing cycle: a rail shot or a salvo, from release to vent.
+// One firing cycle: from release to vent.
 // state.shot holds the live cycle; state.lit holds the cycle that lit the sky.
 export interface Cycle {
   slide0: number;
   t0: number;
   c: number;
-  n: number;
-  salvo: boolean;
   T: number;
   target: THREE.Vector3;
   muzzle: THREE.Vector3;
   canHit: boolean;
-  decided: boolean;
   hit: boolean;
   jolt: boolean;
   hitT: number;
@@ -50,12 +45,11 @@ export interface Cycle {
   vented?: boolean;
   flapped?: boolean;
   ejected?: boolean;
-  heated?: number;
-  sprayed?: number;
-  puffed?: number;
-  jN?: number;
+  heated?: boolean;
+  sprayed?: boolean;
+  puffed?: boolean;
   battery?: boolean;
-  blasts?: number;
+  blasted?: boolean;
   parkErr0?: number;
   sfx?: Sfx;
 }
@@ -203,10 +197,9 @@ export interface State {
   strike: Strike | null;
   strikeTest: boolean;
   fastRock: boolean;
-  fireMode: FireMode;
   ventSound: () => void;
   armSound: () => void;
-  fire: (c: number, n?: number, salvo?: boolean) => void;
+  fire: (c: number) => void;
   cdust: number;
   dustShot: DustShot | null;
   devil: number;

@@ -3,7 +3,6 @@ import '../world/shadows.ts';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { linFit } from '../../../shared/stim.js';
-import { makeTally } from '../../salvo.js';
 import { SIZES, clamp, opts, rnd, scene } from '../setup.ts';
 import { A0, AWAY0, END0, FALL, yUp } from '../world/axis.ts';
 import { U } from '../world/uniforms.ts';
@@ -49,8 +48,6 @@ export const AST_ROCK = linFit(0.30, 0.015, 60), WHITE = linFit(0.95, 0.06, 80),
 export const astMat = new THREE.ShaderMaterial({
   uniforms: {
     ...U, uBurn: { value: 0.3 }, uToPlanet: { value: new THREE.Vector3(0, -1, 0) }, uCracks: { value: 1 }, uEvil: { value: 0 }, uRockAir: { value: 3 },
-    // Crater spots: xyz the hit's direction in rock space, w the hit time; w < 0 is off.
-    uCrater: { value: [new THREE.Vector4(0, 0, 0, -1), new THREE.Vector4(0, 0, 0, -1)] },
     uRock: { value: new THREE.Vector3(...AST_ROCK) }, uWhite: { value: new THREE.Vector3(...WHITE) }, uEmber: { value: new THREE.Vector3(...EMBER) },
   },
   vertexShader: /* glsl */`
@@ -64,7 +61,6 @@ export const astMat = new THREE.ShaderMaterial({
   varying vec3 vP, vN, vO;
   uniform float uBurn, uCracks, uTime, uEvil, uRockAir;
   uniform vec3 uToPlanet, uRock, uWhite, uEmber;
-  uniform vec4 uCrater[2];
   ${HEAD}
   ${AIR}
   void main() {
@@ -86,17 +82,6 @@ export const astMat = new THREE.ShaderMaterial({
     float cr = smoothstep(0.55, 0.62, n) * (1.0 - smoothstep(0.62, 0.70, n));
     float flick = 0.92 + 0.08 * sin(uTime * 3.0 + n * 40.0);
     col += uEmber * cr * (0.3 + hot) * uBurn * flick * 5.0 * uCracks;
-    // Craters: a white-hot pit where a round struck, cooling to dull red over 20 s.
-    for (int i = 0; i < 2; i++) {
-      vec4 C = uCrater[i];
-      if (C.w < 0.0) continue;
-      float age = uTime - C.w, d = dot(normalize(vO), C.xyz) + 0.02 * (n - 0.5);
-      float pit = smoothstep(0.955, 0.985, d), rim = smoothstep(0.93, 0.955, d) * (1.0 - pit);
-      float glow = max(0.0, 1.0 - age / 20.0) * (0.35 + 2.6 * exp(-age / 4.0));
-      // A scorched ring frames the pit.
-      col *= 1.0 - 0.6 * rim;
-      col += mix(uEmber * 1.6, uWhite * 2.0, exp(-age / 1.2)) * pit * glow * (0.6 + 0.8 * n);
-    }
     // Aerosmith: near-black basalt split by wide, slow-breathing red fissures.
     if (uEvil > 0.5) {
       col *= 0.4;
@@ -118,16 +103,15 @@ scene.add(astMesh);
 // The rock's place in the sky, its size curve and its state.
 // state: approach, hold, entry (reserved), shatter, gone.
 // away: the trail's direction; side and upv span its section.
-// jolt: a crater's shove; tally: the damage the salvo rounds have done.
 // strike and struck: the rock's last fall; see rock/strike.
 export type AstState = 'approach' | 'hold' | 'entry' | 'strike' | 'struck' | 'shatter' | 'gone';
 export interface Ast {
-  jolt: THREE.Vector3; tally: ReturnType<typeof makeTally>; s: number; state: AstState; shape: number; holdT: number; th: number; R: number;
+  s: number; state: AstState; shape: number; holdT: number; th: number; R: number;
   pos: THREE.Vector3; end: THREE.Vector3; turn: number; next: number; away: THREE.Vector3; side: THREE.Vector3; upv: THREE.Vector3; spin: THREE.Vector3;
   // The hit's sim time; play/shot sets it.
   hitAt?: number;
 }
-export const ast: Ast = { jolt: new THREE.Vector3(), tally: makeTally(), s: 0.25, state: 'approach', shape: 0, holdT: 0, th: 0, R: 1, pos: new THREE.Vector3(), end: END0.clone(), turn: 0, next: 0, away: AWAY0.clone(), side: new THREE.Vector3(), upv: new THREE.Vector3(), spin: new THREE.Vector3(0.3, 1, 0.2).normalize() };
+export const ast: Ast = { s: 0.25, state: 'approach', shape: 0, holdT: 0, th: 0, R: 1, pos: new THREE.Vector3(), end: END0.clone(), turn: 0, next: 0, away: AWAY0.clone(), side: new THREE.Vector3(), upv: new THREE.Vector3(), spin: new THREE.Vector3(0.3, 1, 0.2).normalize() };
 // Past the last approach point the rock recedes into the valley behind the
 // foothills. Lead, ground contact and rewind all sample this same path.
 export function astAt(s: number, out: THREE.Vector3) {
@@ -149,7 +133,7 @@ export function astSize() {
   if (ast.state !== 'shatter' && ast.state !== 'gone') astMat.uniforms.uBurn.value = 0.5 + 0.5 * ast.s;
 }
 export function placeAst() {
-  astAt(ast.s, ast.pos).add(ast.jolt);
+  astAt(ast.s, ast.pos);
   astMesh.position.copy(ast.pos);
   U.uAstG.value.set(ast.pos.x, ast.pos.z);
   placeFrags();
