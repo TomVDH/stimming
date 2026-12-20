@@ -185,10 +185,10 @@ const DEV = [
   slider('Window timing', 'frostBack', 'Frost back, per s', 0.05, 1, 0.01),
   slider('Window timing', 'jolt', 'Crack jolt', 0, 3, 0.05),
   slider('Window timing', 'rushK', 'Near fog rush', 0.2, 3, 0.05),
-  { type: 'button', group: 'Window play', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; touch(); } },
-  { type: 'button', group: 'Window play', label: 'Entry burn', text: 'Play', onClick: () => { S.entryDev = 1; touch(); } },
-  { type: 'button', group: 'Window play', label: 'Crack jolt', text: 'Play', onClick: () => { S.shake += TUNE.jolt; touch(); } },
-  { type: 'button', group: 'Reset', label: 'All dev values', text: 'Defaults', onClick: () => { for (const [id, v] of Object.entries(TUNE_DEF)) ui.setting('gg_' + id)?.set(v, true); } },
+  { type: 'button', id: 'gg_playCrush', group: 'Window play', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; touch(); } },
+  { type: 'button', id: 'gg_playEntry', group: 'Window play', label: 'Entry burn', text: 'Play', onClick: () => { S.entryDev = 1; touch(); } },
+  { type: 'button', id: 'gg_playJolt', group: 'Window play', label: 'Crack jolt', text: 'Play', onClick: () => { S.shake += TUNE.jolt; touch(); } },
+  { type: 'button', id: 'gg_defaults', group: 'Reset', label: 'All dev values', text: 'Defaults', onClick: () => { for (const [id, v] of Object.entries(TUNE_DEF)) ui.setting('gg_' + id)?.set(v, true); } },
 ];
 
 /* ---------- bar ---------- */
@@ -471,16 +471,17 @@ function resize(force = false) {
 // The capsule holds its own frame; the drag turns the eye in it and moves the head a little.
 const DEG = Math.PI / 180;
 function basis() {
-  // The capsule tips a little lower as it sinks; floor and ceiling stay in view.
-  const pitchC = (-3 + -10 * (1 - smooth(-60, 160, S.alt))) * DEG;
-  // Capsule axes in the world: X right, Y up, Z back toward the eye.
-  const X = [1, 0, 0];
-  const Y = [0, Math.cos(pitchC), Math.sin(pitchC)];
-  const Z = [0, -Math.sin(pitchC), Math.cos(pitchC)];
-  // The look: yaw about Y, then pitch about X, in capsule axes.
-  // The eye sits left of the window and looks across it, as in Window seat.
   // A narrow stage eases the angle and moves the eye back, so the whole window shows.
   const wide = cabinOff() ? 0 : smooth(0.6, 1.4, W / H);
+  // Keep the eye inside the port as the seat moves inboard.
+  const orbit = smooth(36, 260, S.alt);
+  const yawC = (1 - wide) * 11 * orbit * DEG;
+  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - (11 - 4 * wide) * orbit) * DEG;
+  const ca = Math.cos(yawC), sa = Math.sin(yawC);
+  // Capsule axes in the world: X right, Y up, Z back.
+  const X = [ca, 0, sa];
+  const Y = [-sa * Math.sin(pitchC), Math.cos(pitchC), ca * Math.sin(pitchC)];
+  const Z = [-sa * Math.cos(pitchC), -Math.sin(pitchC), ca * Math.cos(pitchC)];
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
   const ly = (S.yaw + 21 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
@@ -614,6 +615,9 @@ function render(dt: number) {
     mapAge = 0;
     gl.useProgram(P.map.p);
     sunTo(P.map);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_3D, vol);
+    gl.uniform1i(P.map.u.uVol, 0);
     gl.uniform1f(P.map.u.uT, S.tMap);
     tri(gl, T.map, vao);
   }
@@ -686,11 +690,13 @@ function render(dt: number) {
   for (let i = 3; i < 16; i += 4) flash[i] *= fk;
   gl.uniform4fv(u.uFlash, flash);
   // The bake: start one when the eye hangs still and the old one no longer fits; stop it when the eye moves.
-  const settled = !S.diving && Math.abs(S.v) < 0.05 && S.slideTo == null;
-  if (TUNE.bake > 0 && !BK.tex) {
+  // The rolling cube would freeze rotating arms in separate strips.
+  const settled = S.alt < 42 && !S.diving && Math.abs(S.v) < 0.05 && S.slideTo == null;
+  if (!BK.dummy) BK.dummy = cubeTex(1, gl.RGBA16F);
+  if (settled && TUNE.bake > 0 && !BK.tex) {
     BK.tex = cubeTex(BK.N, gl.RGBA16F); BK.texD = cubeTex(BK.N, gl.R16F);
     BK.bTex = cubeTex(BK.N, gl.RGBA16F); BK.bTexD = cubeTex(BK.N, gl.R16F);
-    BK.dummy = cubeTex(1, gl.RGBA16F); BK.fb = gl.createFramebuffer();
+    BK.fb = gl.createFramebuffer();
   }
   // A move stops any job; a rolling one leaves the front bake in use.
   if (BK.job && (!settled || TUNE.bake <= 0)) { if (!BK.job.roll) BK.ok = false; BK.job = null; }
@@ -701,7 +707,7 @@ function render(dt: number) {
     // ?qa: __gg.noRoll = true holds the rolling rebake, to time it.
     } else if (BK.fade >= 1 && !globalThis.__gg?.noRoll) BK.job = { f: 0, k: 0, p: 0, roll: true };
   }
-  const baked = TUNE.bake > 0 && BK.ok && (!BK.job || BK.job.roll) && Math.abs(S.alt - BK.alt) < 0.4;
+  const baked = settled && TUNE.bake > 0 && BK.ok && (!BK.job || BK.job.roll) && Math.abs(S.alt - BK.alt) < 0.4;
   gl.uniform1f(u.uMode, baked ? 1 : 0);
   gl.uniform1f(u.uNear, BK.near);
   gl.activeTexture(gl.TEXTURE6);
