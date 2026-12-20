@@ -4,7 +4,8 @@
 //   const op = makeOperator({ still: reduced });
 //   op.set({ sway: 1.5 });                        // any of OPERATOR_FX's keys
 //   op.snap(true);                                // in; false goes back out
-//   op.update(dt, { yaw, pitch, dist }, { fov }); // the subject from the rest view, or null
+//   op.update(dt, aimAt(forward, toSubject), { fov }); // the subject from the rest view, or null
+//   op.refocus();                                 // the focus hunts again, for a new subject
 //   op.out.yaw, op.out.pitch, op.out.roll         // radians, on top of the rest view
 //   op.out.zoom                                   // a factor on the field of view
 //   op.out.focus                                  // 1 / metres; 0 is infinity
@@ -36,9 +37,20 @@ export const OPERATOR_FX = {
 
 export type OperatorValues = Record<keyof typeof D, number>;
 /** What the operator films: angles in radians from the rest view, distance in metres. */
-export type Subject = { yaw: number; pitch: number; dist: number };
+export type Subject = { yaw: number; pitch: number; dist: number; /** Its height in the frame, in place of the knob: 0 is the centre. */ high?: number };
 /** hand: false holds the sway still. fov: the frame's vertical field of view at zoom 1, in radians. */
 export type UpdateOpts = { hand?: boolean; fov?: number };
+
+type V3 = readonly [number, number, number];
+/**
+ * A subject from two directions, y up: the rest view's forward, and the way from the eye to the subject.
+ * To key in on a point of the frame, unproject it and pass its ray; dist is Infinity for the sky.
+ */
+export function aimAt(forward: V3, to: V3, dist = Math.hypot(...to)): Subject {
+  const up = (d: V3) => Math.asin(Math.max(-1, Math.min(1, d[1] / Math.hypot(...d))));
+  const turn = Math.atan2(-to[0], -to[2]) - Math.atan2(-forward[0], -forward[2]);
+  return { yaw: turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)), pitch: up(to) - up(forward), dist };
+}
 
 type Key = [t0: number, t1: number, to: number, ease: (x: number) => number];
 const out4 = (x: number) => 1 - (1 - x) ** 4, out2 = (x: number) => 1 - (1 - x) ** 2;
@@ -60,7 +72,7 @@ const STEP = 1 / 240;
 
 export function makeOperator({ still = false }: { still?: boolean } = {}) {
   const v: OperatorValues = { ...D }, out = { yaw: 0, pitch: 0, roll: 0, zoom: 1, focus: 0, hunt: 0 };
-  let t = 0, tele = false, at = END, from = 1, focus = 0;
+  let t = 0, tele = false, at = END, off = END, from = 1, focus = 0;
   // The pan's two springs: place and speed.
   const yaw = { x: 0, s: 0 }, pitch = { x: 0, s: 0 };
   const spring = (p: typeof yaw, to: number, dt: number, w: number, z: number) => {
@@ -77,13 +89,16 @@ export function makeOperator({ still = false }: { still?: boolean } = {}) {
     out,
     set(next: Partial<Record<string, number>>) { for (const k of Object.keys(D) as (keyof typeof D)[]) if (next[k] !== undefined) v[k] = next[k] as number; },
     /** Snaps the zoom in or out. The same call twice does nothing. */
-    snap(on: boolean) { if (on !== tele) { from = out.zoom; tele = on; at = 0; } },
+    snap(on: boolean) { if (on !== tele) { from = out.zoom; tele = on; at = off = 0; } },
+    /** The focus hunts again, with no zoom. */
+    refocus() { off = 0; },
     update(dt: number, subject: Subject | null, { hand = true, fov = 0.7 }: UpdateOpts = {}): boolean {
       const z = tele ? 1 / v.zoom : 1, k = v.snap / SNAP;
       at = still ? END : Math.min(END, at + dt / k);
       out.zoom = at >= END ? z : zoomAt(at);
-      out.hunt = along(HUNT, 0, at);
-      const tall = Math.atan(v.high * Math.tan(fov * out.zoom / 2));
+      off = still ? END : Math.min(END, off + dt / k);
+      out.hunt = along(HUNT, 0, off);
+      const tall = Math.atan((subject?.high ?? v.high) * Math.tan(fov * out.zoom / 2));
       const ty = subject?.yaw ?? 0, tp = subject ? subject.pitch - tall : 0, tf = subject ? 1 / subject.dist : 0;
       if (still || v.lag < 0.01) { yaw.x = ty; pitch.x = tp; yaw.s = pitch.s = 0; } else if (dt > 0) {
         // The damping that swings past by the knob's share.
@@ -100,7 +115,7 @@ export function makeOperator({ still = false }: { still?: boolean } = {}) {
       out.yaw = yaw.x + w * (0.0026 * s(t * 0.61) + 0.0012 * s(t * 1.73 + 1.3) + 0.0005 * s(t * 4.9 + 0.3));
       out.pitch = pitch.x + w * (0.002 * s(t * 0.83 + 0.4) + 0.001 * s(t * 2.11) + 0.0005 * s(t * 6.3 + 2.1));
       out.roll = w * v.roll * (0.0014 * s(t * 0.47 + 2) + 0.0004 * s(t * 3.7));
-      return at < END || !rest || (hand && w > 0);
+      return at < END || off < END || !rest || (hand && w > 0);
     },
   };
 }

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-20T11:18:19Z
-updated_at: 2026-12-20T11:51:03Z
+updated_at: 2026-12-20T12:13:54Z
 parent: stimming-vmj5
 ---
 
@@ -36,3 +36,10 @@ Zoom in: 0.42 at 0.45 s (power3.out), 0.56 at 0.8 s, 0.5 at 1.15 s (power2.inOut
 ## State, 2026-12-20
 
 The card runs in a test copy of the lab, on both backends: a click snaps the zoom, and the operator follows the tower, the lamp or the pipe. Its entry in cards.js waits with the Clouds card's patch for the FX front session (clouds-card-hook.py in the side-session notes).
+
+## Key in on a point (Tom, 2026-12-20: "allow us a way to key it in on a point in the frame")
+
+- [x] A click on the picture snaps in on that point; a click on the airplane follows it
+- [x] A click on another point while in pans to it; a drag moves the frame off the subject; a double click goes back out
+- [x] aimAt() in the module turns a point into angles, so a toy can do the same
+- [ ] Tom's look

@@ -16,7 +16,7 @@ type Opts = {
   scene: string;
   /** The values with the effect switched off. */
   off: Values;
-  /** The operator camera holds the camera, and a click snaps its zoom. */
+  /** The operator camera holds the camera, and a click keys it in on a point. */
   operator?: boolean;
 };
 
@@ -29,7 +29,7 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
   const lab = (await SCENES[id].load())(renderer), camera = new PerspectiveCamera(40, 1, lab.near, lab.far);
   const cam = makeCamera(camera, lab), shoot = makeShoot(renderer, lab, camera);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hand = operator ? makeOperate(renderer, lab, camera, shoot.frame, still) : null;
+  const hand = operator ? makeOperate(renderer, lab, camera, shoot.frame, still, () => ctx.view?.({ lens: 0 })) : null;
   await lab.ready;
 
   let shown = false, playing = false, raf = 0, last = 0, owed = 0, view = -1, drawn = 0, since = 0;
@@ -58,10 +58,15 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
   canvas.style.touchAction = 'none';
   let travel = 0;
   canvas.addEventListener('pointerdown', e => { travel = 0; canvas.setPointerCapture(e.pointerId); }, on);
-  canvas.addEventListener('pointerup', () => { if (hand && travel < 5) { ctx.view?.(hand.tap()); ask(); } }, on);
-  canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) { travel += Math.abs(e.movementX) + Math.abs(e.movementY); cam.drag(e.movementX, e.movementY, canvas.clientHeight); ask(); } }, on);
+  canvas.addEventListener('pointerup', e => {
+    if (!hand || travel >= 5) return;
+    const r = canvas.getBoundingClientRect();
+    ctx.view?.(hand.tap((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2));
+    ask();
+  }, on);
+  canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) { travel += Math.abs(e.movementX) + Math.abs(e.movementY); if (!hand?.drag(e.movementX, e.movementY, canvas.clientHeight)) cam.drag(e.movementX, e.movementY, canvas.clientHeight); ask(); } }, on);
   canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom(Math.exp(-e.deltaY * 0.001)); ask(); }, { ...on, passive: false });
-  if (!hand) canvas.addEventListener('dblclick', () => { cam.home(); ask(); }, on);
+  canvas.addEventListener('dblclick', () => { if (hand) ctx.view?.(hand.out()); cam.home(); ask(); }, on);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); }, on);
 
   return {

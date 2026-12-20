@@ -1,7 +1,7 @@
 // The operator camera keeps Ten seconds' numbers (shared/operatorcam.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OPERATOR_FX, makeOperator } from '../shared/operatorcam.js';
+import { OPERATOR_FX, aimAt, makeOperator } from '../shared/operatorcam.js';
 
 const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m ?? ''} ${a} is not ${b}`);
 /** Runs the operator in 1/60 s steps and keeps each frame. */
@@ -102,4 +102,23 @@ test('it reports rest, so a still page can stop', () => {
 
 test('each section holds each knob once', () => {
   assert.deepEqual(OPERATOR_FX.sections.flatMap(s => s[1]).sort(), Object.keys(OPERATOR_FX.defaults).sort());
+});
+
+test('a point of the frame becomes angles from the rest view', () => {
+  const a = aimAt([0, 0, -1], [-1, 1, -1]);
+  near(a.yaw, Math.PI / 4, 1e-9, 'left is positive');
+  near(a.pitch, Math.asin(1 / Math.sqrt(3)), 1e-9);
+  near(a.dist, Math.sqrt(3), 1e-9);
+  // Across the back the short way round wins.
+  near(aimAt([0.1, 0, 1], [-0.1, 0, 1]).yaw, -2 * Math.atan(0.1), 1e-9);
+  assert.equal(aimAt([0, 0, -1], [0, 0, -1], Infinity).dist, Infinity);
+});
+
+test('a new subject makes the focus hunt with no zoom', () => {
+  const op = makeOperator();
+  op.snap(true); run(op, 2); op.refocus();
+  const f = run(op, 2);
+  assert.ok(f.every(x => x.zoom === 0.5));
+  near(Math.max(...f.map(x => x.hunt)), 1, 0.03);
+  assert.equal(f.at(-1).hunt, 0);
 });

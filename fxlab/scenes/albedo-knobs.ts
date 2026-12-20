@@ -15,6 +15,7 @@ export const ALBEDO_KNOBS: Knob[] = [
   ['haze', 'Haze distance, km', 3, 80, 0.5, 36, 'The distance at which the haze layer hides 63 percent. It reddens the sun and whitens the horizon.'],
   ['smoke', 'Smoke and dust', 0, 0.6, 0.01, 0.04, 'Fine grains in the air: its optical depth. 0.04 is a clear day, 0.2 a summer haze, 0.5 forest-fire smoke. It turns a low sun red.'],
   ['summer', 'Vancouver June sun', 0, 1, 1, 0, 'The sun of 21 June in Vancouver. It sets at 21:20 on a slant, so the gold lasts twice as long.'],
+  ['plane', 'Airplane', 0, 2, 1, 1, '0 is off. 1 is distant: it crosses the sky over the city. 2 is overhead: it comes in to land over the bay and passes above the terrace. It flies while Play runs.'],
   ['wind', 'Cloud speed', 0, 60, 1, 6, 'How fast the clouds move while Play runs; 1 is real time.'],
   ['shafts', 'Shadow in haze', 0, 1, 0.01, 1, 'How much the towers\' and clouds\' shadows darken the lit haze.'],
 ];

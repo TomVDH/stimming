@@ -14,6 +14,7 @@ import { dayAt } from '../../shared/daytime.js';
 import { makeSkyTSL } from '../../shared/sky-tsl.js';
 import { PLACES, sunAt } from '../../shared/sunmoon.js';
 import { AHEAD } from '../../shared/megacity/roads.js';
+import { makeAirliner } from './airliner.js';
 import { airTo, makeCity } from './albedo-city.js';
 import { makeTerrace } from './albedo-terrace.js';
 import { WALL_FOOT } from './island.js';
@@ -131,6 +132,8 @@ export const makeAlbedo: MakeScene = renderer => {
   const far = new Scene(), farCam = new PerspectiveCamera(40, 1, 20, 90000);
   far.add(dome);
   const farTarget = new RenderTarget(1, 1, { type: HalfFloatType, samples: 4, minFilter: LinearFilter, magFilter: LinearFilter });
+  const plane = makeAirliner({ cam: u.cam, keyD: u.keyD, keyC: u.keyC, fill, bounce: u.bounce, sky: cloudy, hazeAt, clear, lampK: u.lampK, px: u.px, t: u.t }, world);
+  far.add(plane.group);
   let city = null, gone = false;
   const ready = fetch(new URL('../../albedo/data/singapore.json', import.meta.url)).then(r => r.json()).catch(() => null).then(map => {
     if (gone) return;
@@ -233,6 +236,7 @@ export const makeAlbedo: MakeScene = renderer => {
   const envQuad = new QuadMesh(envMat);
 
   /* ---------- the light ---------- */
+  plane.set(v.plane);
   let lit = false, envDue = true, duskE = 0, air = null;
   const light = () => {
     const t = dayOf(v.hour, v.summer), low = -Math.asin(t.sun[1]) * 180 / Math.PI;
@@ -285,11 +289,13 @@ export const makeAlbedo: MakeScene = renderer => {
     u.shO.value.copy(shCam.position);
     if (city && kd[1] > 0.01) {
       far.overrideMaterial = shMat;
-      dome.visible = sea.visible = false;
+      const flying = plane.group.visible;
+      dome.visible = sea.visible = plane.group.visible = false;
       renderer.setRenderTarget(shTarget);
       renderer.render(far, shCam);
       far.overrideMaterial = null;
       dome.visible = sea.visible = true;
+      plane.group.visible = flying;
     }
     // The clouds' shadow covers 26 km round the city, moved toward the sun by their height.
     const lean = 2500 / Math.max(kd[1], 0.12);
@@ -318,9 +324,10 @@ export const makeAlbedo: MakeScene = renderer => {
       tower: { at: [0, 1, 2].map(i => world(0.231, 0.15, -1)[i] - world(0, 0, 0)[i]), far: true },
       lamp: { at: lamp.position.toArray() },
       pipe: { at: world(2.72, 1.3, -5.25) },
+      ...(plane.on && { plane: { at: plane.at.toArray() } }),
     }),
-    set(next) { for (const [k, x] of Object.entries(next)) if (k in v && v[k] !== x) { v[k] = x; if (k !== 'rail' && k !== 'wind') lit = false; } },
-    update(dt) { u.t.value += dt; drift += dt * v.wind; },
+    set(next) { for (const [k, x] of Object.entries(next)) if (k in v && v[k] !== x) { v[k] = x; if (k === 'plane') plane.set(x); else if (k !== 'rail' && k !== 'wind') lit = false; } },
+    update(dt) { u.t.value += dt; drift += dt * v.wind; plane.move(dt); },
     settled: () => deck.settled(),
     prepare(_r, camera, w, h) {
       if (!lit) light();
@@ -359,6 +366,7 @@ export const makeAlbedo: MakeScene = renderer => {
     dispose() {
       gone = true;
       city?.dispose();
+      plane.dispose();
       terrace.dispose();
       sky.dispose();
       deck.dispose();
