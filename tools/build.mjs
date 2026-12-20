@@ -110,6 +110,8 @@ menuEntries.push('shared/screenlight-tsl.ts');
 menuEntries.push('shared/bokeh-tsl.ts');
 // Sky, water and rain field: TSL twins of shared/sky.js, water.js, precipfield.js (stimming-kck6).
 menuEntries.push('shared/sky-tsl.ts', 'shared/water-tsl.ts', 'shared/precipfield-tsl.ts');
+// The physical sky for WebGPU: atmosphere.js's twin, and its baked map (stimming-fmf5).
+menuEntries.push('shared/atmosphere-tsl.ts');
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.
@@ -121,7 +123,9 @@ menuEntries.push('shared/handles.ts');
 // The FX lab scenes build file by file, so each loads on its first pick.
 menuEntries.push(...readdirSync(join(root, 'fxlab/scenes')).filter(f => f.endsWith('.ts')).map(f => `fxlab/scenes/${f}`));
 const builds = [
-  { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
+  { entryPoints: [...menuEntries.map(p => ({ in: join(root, p), out: p.replace(/\.ts$/, '') })),
+      // The Albedo scene stands on the toy's own island.
+      { in: join(root, 'albedo/src/island.ts'), out: 'fxlab/scenes/island' }], outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
     minify: !dev && process.env.MINIFY === '1', logLevel: 'info' },
   ...toys.map((toy) => options(toy)),

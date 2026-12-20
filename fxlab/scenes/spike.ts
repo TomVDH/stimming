@@ -7,7 +7,6 @@ import type { Move, ViewName } from './camera.js';
 
 const q = new URLSearchParams(location.search), id = q.get('scene') ?? Object.keys(SCENES)[0];
 const host = document.getElementById('view')!, panel = document.getElementById('panel')!, read = document.getElementById('read')!;
-const still = matchMedia('(prefers-reduced-motion: reduce)');
 const withFilm = q.has('film');
 
 let canvas = document.createElement('canvas');
@@ -119,4 +118,4 @@ new ResizeObserver(size).observe(host);
 size();
 await lab.ready;
 ask();
-Object.assign(window, { lab, cam, shoot, renderer, camera, ask, still });
+Object.assign(window, { lab, cam, shoot, renderer, camera, ask });
