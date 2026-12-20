@@ -6065,6 +6065,11 @@
      "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
     }
    ]
+  },
+  "operatorcam.js": {
+   "users": [],
+   "sites": [],
+   "hand": []
   }
  },
  "plain": {

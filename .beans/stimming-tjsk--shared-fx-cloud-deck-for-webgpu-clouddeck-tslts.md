@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:28:27Z
-updated_at: 2026-12-20T11:51:04Z
+updated_at: 2026-12-20T12:41:23Z
 parent: stimming-nbht
 ---
 
@@ -30,3 +30,7 @@ three keeps a layout function with the texture names of its first material: each
 ## 2026-12-20, grain in a camera move
 
 The march kept one grain pattern while the camera moved, so cloud edges speckled. The pattern now turns every frame, and a moving view keeps 16 frames, not 8.
+
+## Hook-up, 2026-12-20
+
+The Clouds card stands in fxlab/cards.js with two models: Cloud deck (clouddeck-tsl.ts, in the Albedo scene) and Cloud light (clouds.js). Checked on WebGPU and WebGL2.

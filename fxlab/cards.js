@@ -9,6 +9,7 @@
 // modes           for each mode knob, the settings it brings: the panel marks them as one block.
 //                 always: the mode knob is a slider, so the block comes and goes with its settings.
 // load            imports the card's file; absent, the shared shader in bench.js draws it.
+// loadFor         the calls that load is for; bench.js draws the rest.
 // key             cards with one key share one canvas.
 // needs           what the note names when the browser cannot run the card.
 // knobs           key, label, low, high, step, default, and a call at index 7.
@@ -35,6 +36,9 @@ import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { BODY_NAMES, FILM_FX, PHOTO_FROM, filmIdle, filmTrail } from '../shared/film.js';
 import { FLARE_KEYS, LENS_FX, LENS_NAMES, lensIdle } from '../shared/lens-fx.js';
 import { LENSES } from '../shared/lens.js';
+import { operatorCard } from './operatorcard.js';
+import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
+import { ALBEDO_KNOBS, LOOKS as ALBEDO_LOOKS } from './scenes/albedo-knobs.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
 import { HOURS } from '../shared/daytime.js';
 import { ANGLES, RATES } from './filmdata.js';
@@ -48,6 +52,15 @@ import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probeca
 // A knob keeps its call at index 7, so the call switch still works.
 export const bare = mod => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, '', c] : [k, l, lo, hi, st, d]));
 const row = (mod, key) => bare(mod).find(([k]) => k === key);
+/** A knob that shows for one call only. */
+const forCall = (k, call) => [...k.slice(0, 6), '', call];
+/** The Albedo scene's airplane. */
+const PLANES = ['Off', 'Distant', 'Overhead'];
+/** Hours as a clock: 17.17 is 17:10. */
+const clockOf = x => { const m = Math.round(x * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+// What an Albedo look sets: the light, the air and the sky, not the camera.
+const ALBEDO_REST = { ...Object.fromEntries(ALBEDO_KNOBS.filter(k => !['rail', 'expo', 'plane', 'wind', 'shafts'].includes(k[0])).map(k => [k[0], k[5]])), cover: CLOUDDECK_FX.defaults.cover, high: CLOUDDECK_FX.defaults.high, pattern: CLOUDDECK_FX.defaults.pattern };
+const ALBEDO_LOOK_TIPS = { afternoon: '17:10, low sun, scattered cloud.', gold: 'Vancouver, 21 June, 20:57.', red: 'Vancouver, 21 June, 21:32: the high cloud is lit from below.', afterglow: 'Vancouver, 21 June, 21:37.', smoke: 'Forest-fire smoke at 20:24.' };
 // Drops at a kind's count 1; snow's 1.5 gives the card's first 6000.
 export const PF_N = 4000;
 // The card fields an effect's front gives: its knobs, then the lab's own, and a tip for each.
@@ -275,19 +288,30 @@ export const BENCH = {
     tips: { scene: 'Standard: the street corner stage (stage.js), its lights driven by the hour. Own: the first test scene, kept frame for frame.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' },
     knobs: [...bare('daytime'),
       ['scene', 'Scene', 0, 1, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5]] },
-  // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
+  // Two models. Cloud deck: the volume of clouddeck-tsl.ts, in the Albedo scene.
+  // Cloud light: clouds.js, its phase and shafts on a small deck in km; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js',
-    family: 'sky', scene: 'dockyard', dev: 'clouds', lab: ['scene', 'cHour', 'yaw', 'cover', 'gF', 'gB', 'lobe'], off: { cover: 0 }, names: { scene: ['Standard', 'Own'] },
-    groups: [['Scene', 'scene']],
-    tips: { scene: 'Standard: the deck over the street-corner stage; the march fills only the open sky. Own: the first sky, kept frame for frame.' },
+    family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDDECK_FX, dev: ['clouddeck', 'clouds'], load: () => import('./cloudsbench.js'), loadFor: ['deck'], needs: 'WebGL2', run: ['play'],
+    callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['light', 'Cloud light']],
+    callTips: { deck: 'Clouds as a volume: a low deck and a thin high sheet, lit by the sky.', light: 'Forward scatter and light shafts for a toy\u2019s own clouds.' },
+    presets: { deck: CLOUDDECK_FX.defaults, light: { cover: 0.45, base: 1.5, top: 2.7 } },
+    chips: v => (v.call === 'deck' ? [['Look', 'Sets the light, the air and the sky together.', Object.entries(ALBEDO_LOOKS).map(([n, patch]) => {
+      const all = { ...ALBEDO_REST, ...patch };
+      return [n[0].toUpperCase() + n.slice(1), Object.entries(all).every(([k, x]) => v[k] === x), all, ALBEDO_LOOK_TIPS[n]];
+    })]] : []),
+    off: { cover: 0, high: 0 }, lab: ['scene', 'cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
+    names: { scene: ['Standard', 'Own'], view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
+    hide: (k, v) => (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)),
+    fmt: { hour: clockOf, cHour: clockOf }, dragsKnobs: v => v.call === 'deck',
+    tips: { ...Object.fromEntries([...CLOUDDECK_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), view: 'Camera position. Drag the picture to look, wheel to zoom.', move: 'Camera move while Play runs.',
+      scene: 'Standard: the deck over the street-corner stage; the march fills only the open sky. Own: the first sky, kept frame for frame.' },
+    // A key that both models have keeps the deck's row last: its default opens the card.
     knobs: [
-      ['scene', 'Scene', 0, 1, 1, 0],
-    ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0],
-    // The module's own knobs come from the toys' Dev rows.
-    row('clouds', 'gain'), row('clouds', 'ext'), row('clouds', 'reach'), row('clouds', 'base'), row('clouds', 'top'),
-    ['cover', 'Cloud cover', 0, 1, 0.01, 0.45],
-    ['gF', 'Phase g, forward', 0, 0.95, 0.01, 0.72], ['gB', 'Phase g, back', -0.9, 0, 0.01, -0.2], ['lobe', 'Backscatter share', 0, 1, 0.01, 0.35],
-  ] },
+      ...[['scene', 'Scene', 0, 1, 1, 0], ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0],
+        row('clouds', 'gain'), row('clouds', 'ext'), row('clouds', 'reach'), row('clouds', 'base'), row('clouds', 'top'), row('clouddeck', 'cover'),
+        ['gF', 'Phase g, forward', 0, 0.95, 0.01, 0.72], ['gB', 'Phase g, back', -0.9, 0, 0.01, -0.2], ['lobe', 'Backscatter share', 0, 1, 0.01, 0.35]].map(k => forCall(k, 'light')),
+      ...[...bare('clouddeck'), ['view', 'View', 0, 2, 1, 0], ['move', 'Camera move', 0, 4, 1, 0], ...ALBEDO_KNOBS].map(k => forCall(k, 'deck')),
+    ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
   smoke: withScene({ name: 'Smoke', file: 'smoke.js',
     family: 'fire', dev: 'smoke', lab: ['lightAz', 'lightEl', 'dens'], off: { dens: 0 }, knobs: [
@@ -678,3 +702,5 @@ export const BENCH = {
       ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Aperture', 0, 0.03, 0.0005, 0.008],
     ] }, 'Standard: the drops fall over the street. Own: the night street with its lamp.'),
 };
+// The operator films the Albedo scene through the whole Lens and the whole Film.
+Object.assign(BENCH, { operator: operatorCard(BENCH.lens, BENCH.film, bare) });

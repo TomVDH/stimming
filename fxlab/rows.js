@@ -69,6 +69,8 @@ function daytime(api) {
 const hg = (/** @type {number} */ mu, /** @type {number} */ g) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * mu, 1.5);
 /** @param {RowApi} api */
 function clouds({ v }) {
+  // The Cloud deck model has its phase in its own shader.
+  if (v.call === 'deck') return { el: document.createElement('div'), update() {} };
   const { el, at } = row('Phase', '<canvas class="plot" width="600" height="160"></canvas><p class="note"><span class="acc">Lab</span> · Shipped</p><div class="read"></div>');
   return {
     el,

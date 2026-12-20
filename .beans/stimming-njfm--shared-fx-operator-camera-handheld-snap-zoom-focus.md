@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-20T11:18:19Z
-updated_at: 2026-12-20T12:32:14Z
+updated_at: 2026-12-20T12:41:24Z
 parent: stimming-vmj5
 ---
 
@@ -53,3 +53,7 @@ The card runs in a test copy of the lab, on both backends: a click snaps the zoo
 - [x] The front's roll key is bank: Film has a roll of its own
 - [ ] A followed airplane stays sharp while the sky streaks: needs a motion option in film-tsl.ts
 - [ ] Tom's look
+
+## Hook-up, 2026-12-20
+
+The card's entry stands in fxlab/cards.js (operatorcard.js builds it from the Lens and Film cards).

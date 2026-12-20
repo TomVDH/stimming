@@ -82,6 +82,8 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
   /** @type {Record<string, any>} */
   let live = {};
 
+  /** True when the card's own file draws this side; else bench.js does. @param {any} card @param {Side} side */
+  const loads = (card, side) => !!card.load && (!card.loadFor || card.loadFor.includes(side.values.call));
   /** A card with two backends has a canvas for each. @param {string} id @param {any} card @param {Side} side */
   const keyOf = (id, card, side) => (card.fx?.backends ? `${card.key ?? id}:${side.values.backend}` : card.key ?? id);
   /** @param {string} key @param {any} card @param {HTMLElement} after @param {boolean} pair @param {Side} side @param {Record<string, any>} [clock] @param {boolean} [lead] */
@@ -172,10 +174,10 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
   }
   function draw() {
     if (!now) return;
-    const { card, right, left, split } = now, key = card.load ? keyOf(now.id, card, right) : 'shared';
+    const { card, right, left, split } = now, key = loads(card, right) ? keyOf(now.id, card, right) : 'shared';
     if (cur && cur.key !== key) { endTwin(); hide(cur); }
     if (twin && left && twin.key !== keyOf(now.id, card, left)) endTwin();
-    if (!card.load) cur = bench;
+    if (!loads(card, right)) cur = bench;
     else {
       shared.blank();
       const s = slots.get(key) ?? open(key, card, base, false, right);
@@ -183,7 +185,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
       cur = s;
     }
     if (!cur.ready) return;
-    if (card.load) start(cur);
+    if (cur !== bench) start(cur);
     // The card draws both sides itself when it can; else a second copy draws the left.
     const own = !left || (right.kind !== 'off' && cur.inst?.splits?.includes(left.kind));
     if (own) {
@@ -227,7 +229,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
      */
     show(id, card, sides) {
       // The shared cards have one clock: it stops with its card.
-      if (now && now.id !== id) { live = {}; if (!now.card.load) playing.delete(now.id); ran = ''; }
+      if (now && now.id !== id) { live = {}; if (!loads(now.card, now.right)) playing.delete(now.id); ran = ''; }
       now = { id, card, ...sides };
       draw();
     },
@@ -235,7 +237,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
     hide() {
       endTwin();
       hide(cur);
-      if (now && !now.card.load) playing.delete(now.id);
+      if (now && !loads(now.card, now.right)) playing.delete(now.id);
       now = null;
       cur = null;
       ran = '';
