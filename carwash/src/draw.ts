@@ -129,7 +129,7 @@ export function draw() {
   gl.uniform3f(u('uKnife'), U.knife[1], U.knife[2], 0);
   gl.uniform3fv(u('uKnifeC'), ARCH_C[8]);
   // The dash is painted metal, the body's colour, in the dark.
-  gl.uniform3f(u('uDash'), state.paint[0] * 0.03 + 0.002, state.paint[1] * 0.03 + 0.0018, state.paint[2] * 0.03 + 0.002);
+  gl.uniform3fv(u('uDash'), state.paint);
   gl.uniform3fv(u('uAmb'), U.amb);
   gl.uniform2fv(u('uGlint'), U.glint); gl.uniform1f(u('uCarS'), car.s);
   gl.uniform3fv(u('uEye'), cam.eye); gl.uniformMatrix3fv(u('uRot'), false, cam.rot);
