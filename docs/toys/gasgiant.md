@@ -32,7 +32,7 @@ Idea 367, group C: fall from orbit past the rings into the cloud bands. Bean `st
 - A fictional giant in green, teal and purple (Tom, 2026-11-23): mint zones, jade and teal belts, a purple storm with a magenta heart and teal filaments.
 - Bright rings arch over the northern sky, seen from their unlit side. Their shadow lies on the deck.
 - A low sun at the side, 10 degrees up (Tom, 2026-11-23): the heads on the deck throw long shadows.
-- Everything outside is raymarched. The storm's billows swirl on angle and log radius, as Tornado alley's storm deck does.
+- Everything outside is raymarched. The opening storm uses a 3D cloud bake in the storm's own frame, after Star Chart's disc clouds. At load, 384 angles × 160 radial samples × 24 heights hold the banks and billows (RGBA8, 5.625 MiB). The volume wraps in angle and radial travel. Its lookup slides inward along a log spiral, faster around the eye. The march samples height relative to the sloping deck.
 - The top deck (Tom, 2026-11-24): whole cover with no holes or breaks, in east-west bands with a few large swirls like Tornado alley's (Tom: "a couple of swirls that otherwise integrate into cloud bands"). A tile 4,096 km square, baked once at load, holds five whirls 300 to 840 km across; each drags the band lines round it and winds them into a calm core. One stands ahead of the start view. A step toward the sun lights each roll's sunward side. On the deck the sun leads; shade keeps little fill and takes a bruised violet in the folds, as under Tornado alley's storm base.
 - Grandeur over the tops (Tom, 2026-11-24): far bands fade into the limb's teal over 1,100 km, brightest toward the sun; the haze over the deck glows with a 40 km scale height, so a band of atmosphere stands over the curve and fades into space.
 - Twisters take Tornado alley's funnel light (Tom, 2026-11-24): a lit flank that falls off into the body, cool slate shade that darkens with depth, a darker top under the ceiling.
@@ -96,7 +96,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 ## Loading and state
 
-- The opening view frames the great storm through the port. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. Three feeder arms curl around a raised wall and a dark, closed cloud floor. The camera levels out during entry.
+- The opening view frames the great storm through the port. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. Three feeder arms spiral down a funnel to a dark, closed cloud floor. The history takes 30% new cloud detail in orbit to keep the moving crests sharp. The camera levels out during entry.
 - At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on.
 - The march links in four zones (tops, top, mid, deep). Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor. Only the start zone links before the first frame; the others link after it, in the background, while the eye is in the deck. The capsule holds at a zone's edge until that zone has linked.
 - A reload or a lost GPU context resumes at the same depth and look, within 30 minutes, in the same tab.
@@ -112,7 +112,7 @@ Web Audio on the shared kit, muted by default. Wind through a low-pass that fall
 | `index.html` | Page skeleton |
 | `src/main.ts` | Bar, capsule and eye, gestures, frame loop, ladder |
 | `src/world.ts` | Planet, decks, light table, ring profile, palette, shared GLSL |
-| `src/map.ts` | Pass 1: bands, the storm, its wake |
+| `src/map.ts` | Pass 1: bands, the storm, its wake. `FUNNEL_FS` bakes the cyclone volume. `FUNNEL` gives the map and march the same inflow. |
 | `src/clouds.ts` | Pass 3: the cloud march, voids and towers (noise kit from Volcano); `marchFS(zone)` cuts it into four zone programs. `SWIRL_FS` bakes the top deck's swirl tile |
 | `twisters.js` | The upper void's twisters: the wall bake (`WALL_FS`), their march (`TW_MARCH`), the ceiling sag and the foot dust (`TW_DECL`), and the set. The flipbook cards: their bake (`CARD_BAKE_FS`), BC5 packing (`CARD_ENC_FS`, `bakeCards()`) and shading (`CARD_GL`) |
 | `probe-flipbook.html` | Dev probe (`noindex`): the cards alone over a painted void, timed |
