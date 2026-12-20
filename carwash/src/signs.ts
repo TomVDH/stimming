@@ -8,6 +8,44 @@ import { draw } from './draw.ts';
 // Twelve station cells, then the pylon's name, the prices, the side wall, the neon.
 const SIGN_WORDS = ['SOAK', 'SUDS', 'CLOTH', 'BRUSHES', 'RINSE', 'HOT WAX', 'SPOT RINSE', 'BLOWER', 'EXIT', 'NEUTRAL', '', 'ENTER'];
 export const signTex = gl.createTexture();
+export const dialTex = gl.createTexture();
+
+// The dial artwork stays fixed behind the moving needle.
+function drawDial() {
+  const cv = document.createElement('canvas');
+  cv.width = 1024;
+  cv.height = 512;
+  const g = cv.getContext('2d') as CanvasRenderingContext2D;
+  g.translate(512, 512);
+  g.strokeStyle = g.fillStyle = '#a6e0bf';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = '700 52px B612, sans-serif';
+  for (let i = 0; i <= 60; i++) {
+    const a = (i / 60 - 0.5) * 2.58;
+    const x = Math.sin(a), y = -Math.cos(a);
+    const r = i % 5 === 0 ? 405 : 435;
+    g.lineWidth = i % 5 === 0 ? 9 : 4;
+    g.beginPath();
+    g.moveTo(x * r, y * r);
+    g.lineTo(x * 456, y * 456);
+    g.stroke();
+    if (i % 10 === 0) g.fillText(String(i * 2), x * 345, y * 345);
+  }
+  g.font = '700 29px B612, sans-serif';
+  g.fillText('M P H', 0, -259);
+  g.fillStyle = '#ffda94';
+  g.font = '700 44px B612, sans-serif';
+  for (const [i, digit] of [...'083427'].entries()) {
+    const x = (i - 2.5) * 42;
+    g.fillText(digit, x, -171);
+    g.fillRect(x - 19, -205, 38, 2);
+    g.fillRect(x - 19, -139, 38, 2);
+  }
+  gl.bindTexture(gl.TEXTURE_2D, dialTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+  gl.generateMipmap(gl.TEXTURE_2D);
+}
 // Letters laid one by one, each a little off, as a brush lays them.
 function paintWord(g: CanvasRenderingContext2D, text: string, cx: number, cy: number, size: number, maxW: number, seed: number) {
   let s = seed;
@@ -72,6 +110,7 @@ function roadside(g: CanvasRenderingContext2D) {
   g.restore();
 }
 function drawAtlas() {
+  drawDial();
   const cv = document.createElement('canvas');
   cv.width = 1024;
   cv.height = 1408;
