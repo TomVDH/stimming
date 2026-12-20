@@ -128,8 +128,19 @@ export interface Ast {
   hitAt?: number;
 }
 export const ast: Ast = { jolt: new THREE.Vector3(), tally: makeTally(), s: 0.25, state: 'approach', shape: 0, holdT: 0, th: 0, R: 1, pos: new THREE.Vector3(), end: END0.clone(), turn: 0, next: 0, away: AWAY0.clone(), side: new THREE.Vector3(), upv: new THREE.Vector3(), spin: new THREE.Vector3(0.3, 1, 0.2).normalize() };
-// Where the rock is at fall fraction s.
-export const astAt = (s: number, out: THREE.Vector3) => out.copy(ast.end).addScaledVector(ast.away, FALL * (1 - s));
+// Past the last approach point the rock recedes into the valley behind the
+// foothills. Lead, ground contact and rewind all sample this same path.
+export function astAt(s: number, out: THREE.Vector3) {
+  out.copy(ast.end).addScaledVector(ast.away, FALL * (1 - s));
+  if (s > 1) {
+    const descent = THREE.MathUtils.smoothstep(s, 1, 1.23);
+    const range = 1 + 0.78 * descent;
+    out.x *= range;
+    out.z *= range;
+    out.y -= 850 * descent;
+  }
+  return out;
+}
 export function astSize() {
   ast.R = SIZES[opts.size].R;
   astMesh.geometry = ROCKS[opts.size];
