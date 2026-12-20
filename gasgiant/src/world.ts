@@ -133,6 +133,15 @@ export const luma = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[
 // The great storm: centre and half axes, km.
 export const STORM: { c: Vec2; ax: Vec2 } = { c: [180, -730], ax: [960, 780] };
 
+// Both weather maps measure southward distance from the same parallel.
+export const JETS = /* glsl */`
+float southKm(float lat) { return (${LAT.toFixed(9)} - lat) * ${R.toFixed(1)}; }
+float jetBelt(float z) {
+  return smoothstep(-0.25, 0.45, sin(z/260.0+1.0) + 0.45*sin(z/97.0));
+}
+float jetKind(float z) { return smoothstep(-0.3, 0.3, sin(z/520.0+0.3)); }
+`;
+
 // The GLSL every pass shares: the planet, the rings, the ring shadow, the palette.
 export const COMMON = /* glsl */`
 // The palette by hue 0 to 1.2: mint, jade, teal, purple, magenta.

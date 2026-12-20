@@ -11,7 +11,9 @@ import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
 import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
-import { APPROACH_SECONDS, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
+import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
+import { moduleRows } from '../../shared/devrows.js';
+import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_MS, bakeCards } from '../twisters.js';
@@ -154,6 +156,8 @@ function goTo(id: string) {
 }
 const slider = (group: string, id: string, label: string, min: number, max: number, step: number) => ({ type: 'slider' as const, group, id: 'gg_' + id, label, min, max, step, value: (TUNE_DEF as Record<string, string | number>)[id] as number, persist: true, onInput: (v: number) => tune(id, v) });
 const choice = (group: string, id: string, label: string, options: [string, string][]) => ({ type: 'choice' as const, group, id: 'gg_' + id, label, value: (TUNE_DEF as Record<string, string | number>)[id] as string, persist: true, options: options.map(([value, l]) => ({ value, label: l })), onPick: (v: string) => tune(id, v) });
+const flareKeys = ['size', 'veil', 'streak', 'ghost'];
+const glint = { size: 1, veil: 0.4, streak: 0.6, ghost: 0.04, ...fxPreset(ID, 'flare'), ...fxStored(ID, 'flare', flareKeys) };
 const DEV = [
   { type: 'choice', group: 'Go to', id: 'gg_goto', label: 'Layer', value: 'top', options: GOTO, onPick: goTo },
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
@@ -170,6 +174,7 @@ const DEV = [
   slider('Twisters', 'rimK', 'Funnel rim', 0, 3, 0.05),
   slider('Sun', 'sunAz', 'Azimuth', -180, 180, 0.1),
   slider('Sun', 'sunEl', 'Elevation', 2, 60, 1),
+  ...moduleRows('flare', glint, () => touch(), { only: flareKeys }),
   slider('Exposure', 'expo', 'Exposure', 0.25, 4, 0.01),
   slider('Exposure', 'gainMax', 'Eye gain cap', 1, 30, 0.5),
   slider('Clouds', 'ms', 'Light into cloud', 0, 1.2, 0.01),
@@ -621,8 +626,10 @@ function step(dt: number) {
     S.v += (want - S.v) * (1 - Math.exp(-dt / (S.diving ? 1.1 : 1.0)));
     if (Math.abs(S.v) < 0.002) S.v = 0;
   }
-  if (S.approach < 1 && S.v > 0) {
-    S.approach = frozen ? 1 : Math.min(1, S.approach + dt * S.v / (vMax * APPROACH_SECONDS));
+  if (S.approach < 1 && (S.v > 0 || boarding(S.approach))) {
+    S.approach = frozen ? 1 : advanceApproach(S.approach, dt, S.v / vMax);
+    // The camera arrives at a stationary capsule.
+    if (S.approach === 1 && !frozen) S.v = 0;
   }
   const next = S.approach < 1 ? ALT_TOP : clamp(S.alt - S.v * dt, ALT_DEEP, ALT_TOP);
   // A zone whose program has not linked yet holds the capsule at its edge.
@@ -640,7 +647,7 @@ function step(dt: number) {
   const lum = luma(lightAt(S.alt));
   S.lum += (lum - S.lum) * (1 - Math.exp(-dt / 2.0));
   // Shake: buffets that grow with the speed and the thick air.
-  const sh = frozen ? 0 : clamp(S.v / 9, 0, 1) * (0.4 + 0.6 * smooth(30, -40, S.alt)) * (S.diving ? 1 : 0.4);
+  const sh = frozen || S.approach < 1 ? 0 : clamp(S.v / 9, 0, 1) * (0.4 + 0.6 * smooth(30, -40, S.alt)) * (S.diving ? 1 : 0.4);
   S.shake += (sh - S.shake) * (1 - Math.exp(-dt / 0.3));
   // The wipes: veils rush up the glass in the air, faster with the fall.
   const inAir = smooth(40, 10, S.alt) * (1 - smooth(-100, -130, S.alt));
@@ -648,7 +655,7 @@ function step(dt: number) {
   S.wipe += (wp - S.wipe) * (1 - Math.exp(-dt / TUNE.tWipe));
   S.tWipe += sdt * (frozen ? 0 : 0.08 + 0.45 * clamp(S.v / 5, 0, 1)) * TUNE.wipeSpeed;
   S.tGlass += sdt * (frozen ? 0 : 1);
-  const heat = smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1) * smooth(0.92, 1, S.approach);
+  const heat = entryHeat();
   S.melt = S.alt > 245 && !S.diving ? Math.max(0, S.melt - dt * TUNE.frostBack) : Math.min(1, S.melt + heat * dt * TUNE.melt);
   // The head eases toward its targets, so moves feel bodily.
   const kh = 1 - Math.exp(-dt / 0.25);
@@ -681,11 +688,12 @@ function step(dt: number) {
     const d = Math.hypot(hd.pos[0], hd.pos[1] - S.alt, hd.pos[2]);
     snd.thunder(d, hd.level, clamp(hd.pos[0] / Math.max(d, 1), -1, 1));
   }
-  snd.update(dt, Math.abs(S.v), depthOf(S.alt), S.diving);
-  return S.diving || S.v !== 0 || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
+  snd.update(dt, S.approach < 1 ? 0 : Math.abs(S.v), depthOf(S.alt), S.approach === 1 && S.diving);
+  return S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
 }
 
+const entryHeat = () => S.approach < 1 ? 0 : smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1);
 // How far into a void the eye is: 0 in the decks, the sky and the dark.
 const voidAt = (h: number) => (1 - deckAt(h)) * (1 - smooth(-6, 0, h)) * smooth(-505, -495, h);
 // The stress on the pane: none above 120 km down, full at the crush.
@@ -704,16 +712,19 @@ const bench = (n: number) => { const t0 = performance.now(); const px = new Uint
 let frameNo = 0, mapAge = 1e9;
 function render(dt: number) {
   const b = basis();
-  const path = S.approach < 1 ? approachView(S.approach, b, S.yaw, S.pitch, S.lean) : null;
+  const approach = S.approach < 1 ? approachView(S.approach, b.tan, S.yaw, S.pitch, S.lean) : null;
+  const path = approach?.exterior;
   const cam = path?.cam ?? [0, S.alt, 0];
   if (path) { b.fwd = path.fwd; b.right = path.right; b.up = path.up; }
   const zone = zoneFor(S.alt);
   const moving = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null;
   mapAge += dt;
-  const updateMap = frameNo === 0 || (mapAge > 1 / 30 && S.approach > 0.42 && S.alt > -92);
+  const updateMap = frameNo === 0 || (mapAge > 1 / 30 && S.approach > 0.06 && S.alt > -92);
   if (updateMap) mapAge = 0;
   const m = marchCut();
   const march: Values = { uSun: sunV, uGlobe: path?.globe ?? 0 };
+  march.uProbe = path?.probe ?? [0, 0, 0];
+  march.uGlint = [glint.size, glint.veil, glint.streak, glint.ghost];
   const available = !!cards || gpuCards;
   if (!available) stageCards();
   march.uTune = [TUNE.ms, TUNE.amb, TUNE.bounce, TUNE.haze];
@@ -830,7 +841,7 @@ function render(dt: number) {
   cabin.uTan = b.tan;
   cabin.uBloomK = 0.55;
   // With no frame the clouds fill the screen; bloom and shake stay.
-  cabin.uFrame = cabinOff() ? 0 : path?.frame ?? 1;
+  cabin.uFrame = cabinOff() || path ? 0 : 1;
   cabin.uTime = S.tGlass;
   cabin.uWipe = fx('fxWipe', S.wipe);
   // Entry heat melts the frost; it forms again only near the top.
@@ -841,11 +852,11 @@ function render(dt: number) {
   cabin.uHeat = frozen ? 0 : fx('fxHeat', smooth(-80, -130, S.alt));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.
-  const entry = fx('fxEntry', Math.max(S.entryDev, smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1) * smooth(0.92, 1, S.approach)));
+  const entry = fx('fxEntry', Math.max(S.entryDev, entryHeat()));
   cabin.uEntry = entry;
   cabin.uDeck = deckAt(S.alt) * (frozen ? 0.5 : 1);
   cabin.uFlash = Math.min(2.5, (flash[3] + flash[7] * 0.5) / (S.alt > 0 ? 400 : 1.2));
-  const a = S.shake * 0.0035, ph = performance.now() / 1000;
+  const a = approach ? 0 : S.shake * 0.0035, ph = performance.now() / 1000;
   cabin.uShake = [a * (Math.sin(ph * 37) + 0.5 * Math.sin(ph * 61)), a * (Math.sin(ph * 41 + 1) + 0.5 * Math.sin(ph * 73))];
   const strips: Strip[] = [];
   const j = BK.job;
@@ -863,7 +874,7 @@ function render(dt: number) {
   }
   const swap = !!j && j.f === 6;
   const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, baked, strips, swap,
-    history, cabin, final: { uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
+    history, cabin, final: { uLight: approach?.light ?? 1, uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   if (gpu) gpu.render(f, BK.N);
   else renderGL(f);
   if (swap && j) {

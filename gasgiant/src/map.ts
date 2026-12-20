@@ -1,7 +1,7 @@
 // Gas giant dive, pass 1: the map. Bands, the great storm and its wake, seen from above.
 // One 1024 x 1024 RGBA16F target over the square the eye can see.
 // R: height from -0.13 to 1.52. G: hue. B: saturation. A: storm activity.
-import { COMMON } from './world.js';
+import { COMMON, JETS } from './world.js';
 
 // Star Chart's polar bake, with a repeating radial axis for inflow.
 export const MAP_START = 2600;
@@ -57,6 +57,7 @@ out vec4 o;
 uniform float uT;
 uniform sampler3D uVol;
 ${COMMON}
+${JETS}
 ${FUNNEL}
 vec2 h22(vec2 p) {
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -84,11 +85,11 @@ vec4 bands(vec2 q) {
   vec2 s = q * vec2(0.0032, 0.016) + w * vec2(1.6, 0.9);
   float fil = fbm(s);
   float fil2 = fbm(s * 2.7 + 3.1);
-  float zw = q.y + 160.0 * w.x + 60.0 * fil;
-  float belt = smoothstep(-0.25, 0.45, sin(zw / 260.0 + 1.0) + 0.45 * sin(zw / 97.0));
+  float zw = q.y + 260.0*w.x + 105.0*fil + 195.0*fbm(q*0.00064);
+  float belt = jetBelt(zw);
   float top = mix(0.62, 0.28, belt) + 0.2 * fil + 0.08 * fil2;
   // Belts take jade or teal by turns; filaments shift the hue along them.
-  float kind = smoothstep(-0.3, 0.3, sin(zw / 520.0 + 0.3));
+  float kind = jetKind(zw);
   // A slow drift of hue across the disc, so no two regions match.
   float drift = 0.22 * fbm(q * 0.00035 + 4.0);
   float hue = mix(0.06 + drift, mix(0.36, 0.7, kind) + drift, belt) + 0.16 * fil + 0.07 * fil2;
@@ -154,6 +155,9 @@ void main() {
   vec2 jetPos = turn(e, bend * bend * 1.85);
   jetPos.y *= 1.0 - 0.38 * exp(-0.72 * dot(e, e));
   xz = ST_C + ST_AX * jetPos;
+  // Follow the globe's curvature away from the eye.
+  vec3 normal = vec3(xz.x, sqrt(R*R-dot(xz,xz)), xz.y)/R;
+  xz.y = mix(xz.y, southKm(asin(dot(normal, AXIS))), smoothstep(1.3,3.0,length(e)));
   // Bands by flow map: two phases, cross-faded, so the shear never winds up.
   const float PH = 900.0;
   float jit = 0.25 * gn(xz * 0.0003);

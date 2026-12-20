@@ -3,6 +3,7 @@
 import { COMMON } from './world.js';
 import { SKY } from './sky.js';
 import { GLOBE } from './orbit.js';
+import { PROBE } from './probe.js';
 import { GRADE } from '../../shared/grade.js';
 import { OUTPUT } from '../../shared/output.js';
 import { BOKEH } from '../../shared/bokeh.js';
@@ -35,13 +36,17 @@ uniform vec3 uCam, uFwd, uRight, uUp;
 ${COMMON}
 ${GLOBE}
 ${SKY}
+${PROBE}
 void main() {
   vec2 c = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uFwd + c.x * uRight + c.y * uUp);
   vec3 sky = skyAt(uCam, rd, altOf(uCam));
-  if (uGlobe >= 1.0) { o = vec4(sky, 1.0); return; }
-  vec4 cl = texture(uClouds, vUv);
-  o = vec4(mix(sky * (1.0 - cl.a) + cl.rgb, sky, uGlobe), 1.0);
+  if (uGlobe < 1.0) {
+    vec4 cl = texture(uClouds, vUv);
+    sky = mix(sky * (1.0 - cl.a) + cl.rgb, sky, uGlobe);
+  }
+  if (uProbe.z > 0.0) sky = probeAt(sky, c);
+  o = vec4(sky, 1.0);
 }`;
 
 // The final pass: exposure, the grade and the film curve. The cabin pass comes before it.
@@ -50,7 +55,7 @@ precision highp float;
 in vec2 vUv;
 out vec4 o;
 uniform sampler2D uScene;
-uniform float uExp, uSeed, uAsp;
+uniform float uExp, uSeed, uAsp, uLight;
 ${GRADE}
 ${OUTPUT}
 void main() {
@@ -59,7 +64,7 @@ void main() {
   float lu = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = max(mix(vec3(lu), c, 1.3), 0.0);
   c = gdGrade(c * uExp, vUv, uAsp, gl_FragCoord.xy + vec2(uSeed * 37.0, uSeed * 91.0), vec3(0.0005, 0.0004, 0.0006), 0.42, 0.45, 0.035);
-  o = vec4(ouFilmAces(c, 1.0, gl_FragCoord.xy), 1.0);
+  o = vec4(ouFilmAces(c, 1.0, gl_FragCoord.xy) * uLight, 1.0);
 }`;
 
 // The scene in round discs at half size: the view through fog on the pane.

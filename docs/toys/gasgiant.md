@@ -27,12 +27,14 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 
 ## Direction
 
+- The spark marks a stationary probe above the storm at 260 km. The camera closes on its black and white hull. The raymarched clouds appear before the camera reaches the probe. A short cut through black opens inside at the same altitude. Releasing during the cut finishes it at rest.
+- The shell has a satin ceramic skin, a carbon shield, a recessed radiator and metal edges. GGX shading uses sunlight through the rings, reflected clouds and ice. The shared Flare lights the unresolved probe. Dev > Flare sets size, veil, streak and ghosts.
 - Seen from a capsule window (Tom, 2026-11-23), after Window seat: an angled view across a curved wall, a machined bezel, a tapered liner, two panes. The window lights the cabin, with one bounce of its light off the liner and wall; a dim lamp behind the eye shows the metal and paint.
 - Entry: between 200 and 110 km, while the capsule falls fast, plasma streams past the pane in Fire's flame colours. It lights the cabin and melts the frost.
 - A fictional giant in green, teal and purple (Tom, 2026-11-23): mint zones, jade and teal belts, a purple storm with a magenta heart and teal filaments.
 - Bright rings arch over the northern sky, seen from their unlit side. Warm sunlight passes through narrow bands of ice. The planet lights their underside blue. With the sun 61.4 degrees east of north and 10 degrees up, the outer A ring shades the far side of the storm. Three samples across the sun soften its shadow.
 - A low sun at the side, 10 degrees up (Tom, 2026-11-23): the heads on the deck throw long shadows.
-- From space, a 4,096 by 2,048 atlas wraps the globe. The local storm map takes over on approach. The raymarched storm uses a 3D cloud bake in the storm's own frame, after Star Chart's disc clouds. At load, 384 angles × 160 radial samples × 24 heights hold the banks and billows (RGBA8, 5.625 MiB). The volume wraps in angle and radial travel. Its lookup slides inward along a log spiral, faster around the eye. The march samples height relative to the sloping deck.
+- From space, a 4,096 by 2,048 atlas wraps the globe. The atlas and the local map share the jet latitudes around the descent. The globe reads the march's storm map at cloud height. The raymarched storm uses a 3D cloud bake in the storm's own frame, after Star Chart's disc clouds. At load, 384 angles × 160 radial samples × 24 heights hold the banks and billows (RGBA8, 5.625 MiB). The volume wraps in angle and radial travel. Its lookup slides inward along a log spiral, faster around the eye. The march samples height relative to the sloping deck.
 - The top deck (Tom, 2026-11-24): whole cover with no holes or breaks, in east-west bands with a few large swirls like Tornado alley's (Tom: "a couple of swirls that otherwise integrate into cloud bands"). A tile 4,096 km square, baked once at load, holds five whirls 300 to 840 km across; each drags the band lines round it and winds them into a calm core. One stands ahead of the start view. A step toward the sun lights each roll's sunward side. On the deck the sun leads; shade keeps little fill and takes a bruised violet in the folds, as under Tornado alley's storm base.
 - Grandeur over the tops (Tom, 2026-11-24): far bands fade into the limb's teal over 1,100 km, brightest toward the sun; the haze over the deck glows with a 40 km scale height, so a band of atmosphere stands over the curve and fades into space.
 - Twisters take Tornado alley's funnel light (Tom, 2026-11-24): a lit flank that falls off into the body, cool slate shade that darkens with depth, a darker top under the ceiling.
@@ -119,6 +121,7 @@ Web Audio on the shared kit, muted by default. Wind through a low-pass that fall
 | `src/compile-gpu.mjs`, `gpu/*.json` | Offline translation of the GL passes to WGSL and binding tables |
 | `src/world.ts` | Planet, decks, light table, ring profile, palette, shared GLSL |
 | `src/orbit.ts` | Approach camera, weather atlas and globe shading |
+| `src/probe.ts` | Exterior hull distance field, material response and glint |
 | `src/map.ts` | Pass 1: bands, the storm, its wake. `FUNNEL_FS` bakes the cyclone volume. `FUNNEL` gives the map and march the same inflow. |
 | `src/clouds.ts` | Pass 3: the cloud march, voids and towers (noise kit from Volcano); `marchFS(zone)` cuts it into four zone programs. `SWIRL_FS` bakes the top deck's swirl tile |
 | `twisters.js` | The upper void's twisters: the wall bake (`WALL_FS`), their march (`TW_MARCH`), the ceiling sag and the foot dust (`TW_DECL`), and the set. The flipbook cards: their bake (`CARD_BAKE_FS`), BC5 packing (`CARD_ENC_FS`, `bakeCards()`) and shading (`CARD_GL`) |
