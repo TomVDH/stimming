@@ -158,3 +158,15 @@ For each scene:
 5. Screenshots sent as files, then the running page opened for Tom. His yes closes the bean.
 
 Done when Tom has said yes to each scene, on both backends, in the lab.
+
+## Open: studio light and gobo
+
+Two shared effects came up after the plan was approved. Tom said yes to filing them; he has not said who builds them.
+
+| Bean | Where a scene needs it |
+|---|---|
+| `stimming-7jz6` Studio light: softbox, octabox, LED strip, seen in reflections | Still life, for its one soft light |
+| `stimming-xf1h` Gobo: window, grid, caustic, cloud and rain patterns, beams in fog | Gallery, for leaf shadows and light shafts |
+
+Until Tom decides, neither is part of this plan.
+Method references only, credited, with no code or asset taken: Light Wrangler, Better Lighting V2.1, Procedural Studio Lights V1, Grungit V1.9.2, Sanctus Library Lite.
