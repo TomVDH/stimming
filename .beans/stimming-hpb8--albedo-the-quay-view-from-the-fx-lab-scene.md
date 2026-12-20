@@ -1,11 +1,11 @@
 ---
 # stimming-hpb8
 title: 'Albedo: the quay view, from the FX lab scene'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-20T08:00:11Z
-updated_at: 2026-12-20T09:51:00Z
+updated_at: 2026-12-20T12:52:56Z
 parent: stimming-nbht
 ---
 
@@ -21,7 +21,7 @@ Only parts Tom approved go in. Approved so far: the quay view and the far city.
 - [x] Runs at day, 17:10 and night; weather, ocean, clouds, mirror, rain, 24 h slider kept
 - [x] Reduced motion, idle page, Standard quality, phone frame
 - [x] docs/toys/albedo.md
-- [ ] Tom's yes
+- [x] Tom's yes (2026-12-20: 'Yes, approved')
 
 ## Findings (2026-12-20)
 
@@ -54,3 +54,7 @@ Only parts Tom approved go in. Approved so far: the quay view and the far city.
 
 - Reduced motion draws one frame for each change, but the clouds blend in over many. After a time change they keep the old light. The toy did this before the quay view.
 - In portrait the paving fills the lower 40% of the frame.
+
+## Summary of Changes
+
+Albedo opens on the quay terrace at 17:10, with Skyline second. Commits a7690122a and 3dde2f41b on claude/albedo-quay-view-0af5f6; not pushed or merged. Speed is not measured.
