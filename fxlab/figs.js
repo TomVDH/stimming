@@ -1,6 +1,7 @@
 // FX lab's control figures: small technical diagrams beside a card's knobs.
 // Each one computes from the module's own functions and tables, so it shows what the shader gets.
 // A figure is { name, tip, h?, hide?(v), draw(v) }; draw gives the SVG's inside and a reading.
+// A figure with handles also has grab(v, x, y), drag(held, x, y) and home(x, y), in the drawing's units.
 import { FINISH, filmIdle, filmMedium } from '../shared/film.js';
 import { lensIdle, lensLook } from '../shared/lens-fx.js';
 import { LENSES, coatBack, lensPlace, lensShot, lensSpikes, lensWarp } from '../shared/lens.js';
@@ -8,7 +9,7 @@ import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, bodyShot, density, readNoi
 import { LENS_ART } from './lensart.js';
 
 /** @typedef {Record<string, any>} Values */
-/** @typedef {{ name: string, tip: string, h?: number, hide?: (v: Values) => boolean, draw: (v: Values) => [string, string] }} Fig */
+/** @typedef {{ name: string, tip: string, h?: number, hide?: (v: Values) => boolean, draw: (v: Values) => [string, string], parts?: boolean, grab?: (v: Values, x: number, y: number) => any, drag?: (held: any, x: number, y: number) => Values, home?: (x: number, y: number) => Values | null }} Fig */
 
 /** The drawing's size: the panel's full width, and a plot's height. */
 export const FIG_W = 352, FIG_H = 78;

@@ -45,10 +45,13 @@ One colour grading card at the Lens card's level. It takes the light from the Fi
 - A neutral grade builds no table and draws no pass.
 - `ouAgx()` in `output.js` has its inset and outset matrices transposed: 18 % grey comes out (109, 115, 157). The card follows three.js, (128, 128, 128), so AgX is the one curve that does not match `output.js`. The fix has its own bean.
 
+- Before the curve (`gradecolour.ts`): white balance by Bradford, in mired along the blackbody line and Duv across it; wheels and contrast on ACEScct, as OpenColorIO's GradingPrimary; chroma in Oklab. 18 % grey keeps its luminance under white balance and every tint.
+- No step there leaves sRGB. A hard clamp at the edge put errors of up to 118 steps of 255 in the table; easing toward the edge brings 99 colours of 100 within 2.5 under a whole grade.
+
 ### Steps, each with Tom's look
 
-- [ ] 1. Tone mapping on the grading chart and the dockyard, both backends, Compare. Built and checked; waits for Tom's look
-- [ ] 2. White balance, primaries as wheels, contrast, saturation, vibrance
+- [x] 1. Tone mapping on the grading chart and the dockyard, both backends, Compare
+- [ ] 2. White balance, primaries as wheels, contrast, saturation, vibrance. Built and checked; waits for Tom's look
 - [ ] 3. Curves and split tone
 - [ ] 4. Scopes, false colour, clipping
 - [ ] 5. Looks, gamut, the review, docs and credits
@@ -58,8 +61,8 @@ One colour grading card at the Lens card's level. It takes the light from the Fi
 Order of the light: exposure, white balance, primaries, tone mapping, look, screen.
 
 - [ ] Tone mapping: ACES (Narkowicz), ACES (Hill), AgX with its Base, Punchy and Golden looks, Khronos PBR Neutral, Reinhard extended, Hable; ACES 2.0 if its cost allows. Each with the true controls it has: white point, mid-grey, contrast, toe, shoulder
-- [ ] White balance: temperature and tint, by chromatic adaptation
-- [ ] Primaries: lift, gamma, gain and offset as colour wheels; contrast and pivot; saturation and vibrance
+- [x] White balance: temperature and tint, by chromatic adaptation
+- [x] Primaries: lift, gamma, gain and offset as colour wheels; contrast and pivot; saturation and vibrance
 - [ ] Curves: luma, RGB, hue against saturation
 - [ ] Split tone and the looks of `stimming-7pns` (bleach bypass, sepia)
 - [ ] LUT: a baked 3D table runs any grade in one read. Files from others need Tom's yes (`stimming-8d2e`)
@@ -72,7 +75,7 @@ Order of the light: exposure, white balance, primaries, tone mapping, look, scre
 The seven card rules under "Lens is the pattern for every card" in `fxlab/AGENTS.md`, and:
 
 - [x] One front, `GRADE_FX`, in strict TypeScript, with two backends; Compare shows no seam between WebGL2 and WebGPU
-- [ ] Neutral draws the input to the bit, and costs no pass
+- [x] Neutral draws the input to the bit, and costs no pass
 - [x] Each curve checked against a published reference table, not by eye
 - [x] Chart patches keep their known sRGB values with no curve and a neutral grade
 - [ ] Tests for neutral, each amount at 0, curve values, monotonic curves, backend parity

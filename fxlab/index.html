@@ -82,6 +82,9 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 .found { animation: found 1.2s steps(6, end); }
 @keyframes found { from { background: color-mix(in oklch, var(--acc) 45%, transparent); } }
 .figs [data-go] { cursor: pointer; }
+.figs .drag svg { touch-action: none; }
+.figs .wheel { cursor: grab; fill: var(--well); stroke: none; }
+.figs .drag:active .wheel { cursor: grabbing; }
 .figs [data-go] text { fill: var(--fg); }
 .figs [data-go].off text { fill: var(--muted); }
 .figs [data-go]:hover text, .figs [data-go]:focus-visible text { fill: var(--acc); }

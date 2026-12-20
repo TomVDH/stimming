@@ -108,6 +108,7 @@ shared/lens-fx.js
 /shared/aces2.js
 /shared/tonemap.js
 /shared/grade-fx.js
+/shared/gradecolour.js
 /shared/gradelut.js
 /shared/grade-gl.js
 /shared/grade-tsl.js

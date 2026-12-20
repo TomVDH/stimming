@@ -6,6 +6,7 @@
 // Exposure multiplies the light before the read, so it never bakes.
 import { gradeBaked, gradeLook, type GradeLook } from './grade-fx.js';
 import { REC709, toSrgb, type Rgb } from './colourspace.js';
+import { gradeBefore } from './gradecolour.js';
 import { toneCurve, type Aces2 } from './tonemap.js';
 
 /** The table's sides: full, and while a knob moves. */
@@ -22,7 +23,7 @@ export const lutLight = (t: number) => (t <= 0 ? 0 : 2 ** ((t - LUT_B) / LUT_K) 
 
 /** The whole grade of one colour, exposure apart: linear in, sRGB out, unclipped. */
 export function gradeColour(v: GradeLook, aces: Aces2 | null = null): (c: Rgb) => Rgb {
-  const f = toneCurve(v, aces);
+  const curve = toneCurve(v, aces), first = gradeBefore(v), f = first ? (c: Rgb) => curve(first(c)) : curve;
   return c => { const o = f(c); return [toSrgb(o[0]), toSrgb(o[1]), toSrgb(o[2])]; };
 }
 

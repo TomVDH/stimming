@@ -38,7 +38,7 @@ import { FLARE_KEYS, LENS_FX, LENS_NAMES, lensIdle } from '../shared/lens-fx.js'
 import { LENSES } from '../shared/lens.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
 import { HOURS } from '../shared/daytime.js';
-import { CURVE_NAMES, GRADE_FX, gradeIdle } from '../shared/grade-fx.js';
+import { CURVE_NAMES, GRADE_FX, WHEELS, gradeIdle } from '../shared/grade-fx.js';
 import { ANGLES, RATES } from './filmdata.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
@@ -157,6 +157,8 @@ const LENS_CHIPS = v => {
     ...(own ? [[v.sel < 4 ? `Light ${v.sel}` : 'Rotor', 'This light has flare settings of its own.', [['Follow All', false, { looks: rest }, 'Removes this light\u2019s own settings.']], 'flare']] : []),
   ];
 };
+/** A number with its sign. */
+const signed = (x, d) => `${x > 0 ? '+' : x < 0 ? '\u2212' : ''}${Math.abs(x).toFixed(d)}`;
 /** A line for each tone curve of grade-fx.js. */
 const CURVE_TIPS = [
   'No curve: light over 1 clips.', 'Linear to the shoulder, then an exponential roll-off. ouKnee() in shared/output.js.', 'Extended Reinhard, per channel. Reinhard and others, 2002.',
@@ -242,11 +244,12 @@ export const BENCH = {
     start: { curve: 7 },
     chips: v => [['Scene', 'What the grade draws on.', [pick(v, 'scene', 0, 'Grading chart', '24 colour patches, 10 skin tones, hues from 6 stops under white to 6 over, and grey and colour ramps of 16 stops.'), pick(v, 'scene', 1, 'Dockyard', 'The standard stage, lit.')]]],
     hide: (k, v) => k === 'scene' || k === 'part' && v.scene > 0 || (k === 'view' || k === 'hour') && !v.scene || gradeIdle(k, v),
-    figs: GRADE_FIGS,
+    figs: GRADE_FIGS, rehide: ['offsetC', 'liftC', 'gammaC', 'gainC', 'contrast'],
     names: { ...GRADE_FX.names, part: ['Full', 'Patches', 'Hue sweep', 'Exposure ramps'], view: ['Quay', 'Water', 'Wide'] },
     nameTips: { curve: CURVE_TIPS },
-    units: { white: [1, '\u00d7', 1], habWhite: [1, '\u00d7', 1], agxWhite: [1, ' EV', 1], dither: [1, ' LSB', 2] },
-    fmt: { agxBlack: x => `\u2212${(+x).toFixed(1)} EV`, ev: x => `${x > 0 ? '+' : x < 0 ? '\u2212' : ''}${Math.abs(x).toFixed(2)} EV`, mid: x => (x ? `${(x * 100).toFixed(1)} %` : 'Curve') },
+    units: { white: [1, '\u00d7', 1], habWhite: [1, '\u00d7', 1], agxWhite: [1, ' EV', 1], dither: [1, ' LSB', 2], sat: [100, ' %', 0],
+      ...Object.fromEntries(WHEELS.flatMap(k => [[`${k}C`, [100, ' %', 0]], [`${k}H`, [1, '\u00b0', 0]]])) },
+    fmt: { temp: x => `${signed(x, 0)} mired`, tint: x => signed(x, 1), pivot: x => `${signed(x, 2)} EV`, vib: x => `${signed(x * 100, 0)} %`, lift: x => signed(x, 3), offset: x => signed(x, 3), agxBlack: x => `\u2212${(+x).toFixed(1)} EV`, ev: x => `${signed(x, 2)} EV`, mid: x => (x ? `${(x * 100).toFixed(1)} %` : 'Curve') },
     ...fromFront(GRADE_FX, [['scene', 'Scene', 0, 1, 1, 0], ['part', 'Framing', 0, 3, 1, 0], ['hour', 'Time of day', 0, 24, 0.25, 21], ['view', 'View', 0, 2, 1, 0]],
       { scene: 'What the grade draws on.', part: 'Part of the chart that fills the frame.', hour: 'Time of day.', view: 'Camera position.' }) },
   // The lens in front of the film: faults, flare, spikes, diffusion and dirt. shared/flare.js holds the formula flares.

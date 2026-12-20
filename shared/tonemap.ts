@@ -61,7 +61,11 @@ function neutral(v: GradeLook) {
   };
 }
 
-const each = (f: (x: number) => number) => (c: Rgb): Rgb => [f(c[0]), f(c[1]), f(c[2])];
+/** A curve on each channel. It mirrors below 0, so a colour outside sRGB stays smooth. */
+const each = (f: (x: number) => number) => {
+  const g = (x: number) => (x < 0 ? -f(-x) : f(x));
+  return (c: Rgb): Rgb => [g(c[0]), g(c[1]), g(c[2])];
+};
 
 /** The curve of a look, with no exposure. ACES 2.0 draws as ACES (Hill) until its transform is there. */
 function curveOf(v: GradeLook, aces: Aces2 | null): (c: Rgb) => Rgb {
@@ -77,9 +81,9 @@ function curveOf(v: GradeLook, aces: Aces2 | null): (c: Rgb) => Rgb {
     case 4: return each(narkowicz);
     case 6: if (aces) return c => aces(mul3(AP1_AP0, mul3(TO_AP1, c).map(x => Math.max(0, x))));
     // falls through
-    case 5: return c => mul3(ACES_OUT, mul3(ACES_IN, [c[0] / 0.6, c[1] / 0.6, c[2] / 0.6]).map(hill));
+    case 5: { const f = each(hill); return c => mul3(ACES_OUT, f(mul3(ACES_IN, [c[0] / 0.6, c[1] / 0.6, c[2] / 0.6]))); }
     case 7: return agx(v);
-    case 8: return neutral(v);
+    case 8: { const f = neutral(v); return c => f([Math.max(0, c[0]), Math.max(0, c[1]), Math.max(0, c[2])]); }
     default: return c => c;
   }
 }
