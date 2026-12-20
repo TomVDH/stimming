@@ -13,7 +13,7 @@ import { dustP, dustV } from '../play/charge.ts';
 import { makeFlare } from './flares.ts';
 import type { Flare } from './flares.ts';
 import { flare } from './bowshock.ts';
-import { SHARD_MAX, sPos, sSeed, sVel, shardGeo } from '../rock/shards.ts';
+import { SHARD_MAX, sPos, sSeed, sVel, shardAge, shardGeo } from '../rock/shards.ts';
 import { flashOf } from '../ship/hulks.ts';
 import { chunks, shardAt } from './volumes.ts';
 import { bp, bv } from '../play/shot.ts';
@@ -74,7 +74,7 @@ function stepRibs() {
   }
   for (const r of hailRibs) {
     if (r.i < 0) continue;
-    const age = state.simT - S[r.i * 4 + 2], rad = S[r.i * 4 + 1];
+    const age = shardAge(r.i), rad = S[r.i * 4 + 1];
     const shr = ((S[r.i * 4] * 5.13) % 1) < 0.5 ? 1 - THREE.MathUtils.smoothstep(age, 8, 22) : 1;
     shardAt(r.i, age, bp, ribV);
     const landed = hailT[r.i] && age >= hailT[r.i];
@@ -146,9 +146,9 @@ function hailLand(i: number) {
 export function stepHail() {
   stepRibs();
   if (state.simT <= state.shardsEnd) {
-    const n = shardGeo.instanceCount, S = sSeed.array;
+    const n = shardGeo.instanceCount;
     // The four trained chunks land in stepChunks.
-    for (let i = chunks.length; i < n; i++) if (hailT[i] && !hailDone[i] && state.simT - S[i * 4 + 2] >= hailT[i]) { hailDone[i] = 1; hailLand(i); }
+    for (let i = chunks.length; i < n; i++) if (hailT[i] && !hailDone[i] && shardAge(i) >= hailT[i]) { hailDone[i] = 1; hailLand(i); }
   }
   for (const m of hailCards) m.visible = false;
   for (const h of hails) {

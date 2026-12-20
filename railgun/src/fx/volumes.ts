@@ -21,7 +21,7 @@ import { volSteps } from './volfx.ts';
 import type { Vol } from './volfx.ts';
 import { caseDustV, chargeDust, makeShell, muzzleSmoke, plume, ringVols, shotDust, warpH } from '../gun/muzzle.ts';
 import { ventJets } from '../gun/vents.ts';
-import { sPos, sSeed, sVel, shardGeo } from '../rock/shards.ts';
+import { sPos, sSeed, sVel, shardAge, shardGeo } from '../rock/shards.ts';
 import { fireball, pullOf } from './blast.ts';
 import { domeVols, shipDomes } from '../ship/hulks.ts';
 import { stepHail } from './hail.ts';
@@ -229,7 +229,7 @@ export function stepShards(dt: number) {
   shardAcc %= 1 / 12;
   const n = shardGeo.instanceCount, S = sSeed.array;
   for (let i = 0; i < n; i++) {
-    const age = state.simT - S[i * 4 + 2];
+    const age = shardAge(i);
     shardAt(i, age, bp, bv);
     // The fall's speed keeps a piece hot; it cools as it slows.
     const fast = THREE.MathUtils.smoothstep(bv.length(), 180, 520);
@@ -281,7 +281,7 @@ export function stepChunks() {
     if (ch.i < 0 || state.simT > state.shardsEnd || reduced()) { for (const m of ch.segs) m.m.visible = false; chunkGlow[ci].visible = false; U.uDebL.value[ci].w = 0; U.uPool.value[ci].z = 0; huntFlares[ci].visible = false; continue; }
     // A hunted chunk stops where it burst; its trail holds, then fades.
     // A set burstAt comes with burstAge and r0.
-    const age = ch.burstAt ? ch.burstAge! : state.simT - sSeed.array[ch.i * 4 + 2], r = ch.burstAt ? ch.r0! : sSeed.array[ch.i * 4 + 1];
+    const age = ch.burstAt ? ch.burstAge! : shardAge(ch.i), r = ch.burstAt ? ch.r0! : sSeed.array[ch.i * 4 + 1];
     const bt = ch.burstAt ? state.simT - ch.burstAt : -1;
     flare(huntFlares[ci], ch.burstP || MUZZLE, r * 12 * (1 + (1 - Math.exp(-Math.max(bt, 0) / 0.3))), bt >= 0 && bt < 4 ? 3 * Math.exp(-bt / 0.08) + 0.7 * Math.exp(-bt / 1.1) : 0);
     shardAt(ch.i, age, chP, chV);

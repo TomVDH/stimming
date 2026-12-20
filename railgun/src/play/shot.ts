@@ -20,7 +20,7 @@ import { fallT } from './approach.ts';
 import { tracers } from '../fx/ion.ts';
 import { chargeDust, shellMesh, shotDust } from '../gun/muzzle.ts';
 import { flingMotes } from '../gun/motes.ts';
-import { SHARD_MAX, sPos, sSeed, sVel, shardGeo } from '../rock/shards.ts';
+import { SHARD_MAX, SHARD_RATE, sPos, sSeed, sVel, shardAge, shardGeo } from '../rock/shards.ts';
 import { chunks, shardAt } from '../fx/volumes.ts';
 import { aimHail, armHail } from '../fx/hail.ts';
 import { manual, sandStreams, shipHit } from '../ship/hit.ts';
@@ -218,7 +218,7 @@ function huntAfter() {
     // The round runs from where it is now to where the chunk will be.
     const ch = chunks[q.chunk], t = state.simT - q.s0, land = state.simT + HUNT_GAP * ++k;
     const p0 = roundAt(q, t, new THREE.Vector3()), to = new THREE.Vector3();
-    shardAt(ch.i, land - sSeed.array[ch.i * 4 + 2], to, bv);
+    shardAt(ch.i, shardAge(ch.i, land), to, bv);
     q.re = { t, p0, to, T: land - state.simT };
   }
 }
@@ -255,7 +255,7 @@ export function clearHits() {
 function burstChunk(ci: number) {
   const ch = chunks[ci];
   if (!ch || ch.i < 0 || ch.burstAt) return;
-  const age = state.simT - sSeed.array[ch.i * 4 + 2];
+  const age = shardAge(ch.i);
   ch.burstAt = state.simT; ch.burstAge = age; ch.r0 = sSeed.array[ch.i * 4 + 1];
   ch.burstP = new THREE.Vector3(); shardAt(ch.i, age, ch.burstP, bv);
   // The piece itself is gone.
@@ -360,7 +360,7 @@ function stepFractures() {
   for (let i = 0; i < chunks.length; i++) {
     const ch = chunks[i], age = splitAge[i];
     if (!age || ch.i < 0 || ch.burstAt || ch.landAt) continue;
-    const born = sSeed.getZ(i) + age;
+    const born = sSeed.getZ(i) + age / SHARD_RATE;
     if (state.simT < born) continue;
     splitAge[i] = 0;
     const start = shardGeo.instanceCount, radius = sSeed.getY(i);
@@ -384,7 +384,7 @@ function stepFractures() {
       }
     }
     sPos.needsUpdate = sVel.needsUpdate = sSeed.needsUpdate = true;
-    state.shardsEnd = Math.max(state.shardsEnd, born + 60);
+    state.shardsEnd = Math.max(state.shardsEnd, born + 60 / SHARD_RATE);
     armHail(shardGeo.instanceCount, { start, core: i });
   }
 }
@@ -398,7 +398,7 @@ function shatter(c: number) {
   ast.next = rad((rnd() - 0.5) * 6);
   astMesh.visible = false;
   const N = Math.min(SHARD_MAX, Math.round(1.5 * SIZES[opts.size].shards)), R = ast.R, P = ast.pos;
-  state.shardsEnd = state.simT + 60;
+  state.shardsEnd = state.simT + 60 / SHARD_RATE;
   const mirror = rnd() < 0.5 ? -1 : 1;
   const speed = (0.42 + 0.24 * c) * Math.min(R, 1900);
   cores.forEach(([size, side, lift, depth, delay], j) => {
