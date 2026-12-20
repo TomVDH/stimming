@@ -33,6 +33,12 @@ Tom, 2026-12-19: 'star chart otherwise looks good; bean up one to refresh our ch
   - [ ] Claims dated 2026 in six articles: not verified
   - [ ] Left as the sources have them: the Einstein Cross at 8 billion light years (NASA, Wikipedia), Messier and Halley's Comet (NASA)
 - [ ] Display: clean up
+  - [x] Page text (2026-12-20): the stage's label no longer says seventeen stars; the fail line names WebGPU; the help line is a plain fact
+  - [x] Help sheet: F, Space and the zoom keys are listed; S is the Star tray
+  - [x] The Sun's card: radius, distance and mass in real units, not 1 R, 1 AU, 1 M
+  - [ ] Optics tray blurs the stage it changes: the glass is in shared/signal-tray.css, so it needs Tom's yes
+  - [ ] Menu tag, share line and the annex opening are quips: new wording needs Tom
+  - [ ] Tray names cut short: not looked at
 - [ ] Interactivity: clean up
 - [ ] Cuts: propose what to remove; Tom decides
 - [ ] Tom signs it off; final slate memory

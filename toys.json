@@ -2191,7 +2191,7 @@
     "ipa": "ˈstɛrəkaːrt",
     "tag": "Pick a star. It's already old news.",
     "tagNl": null,
-    "helpQuip": "Drag to turn the star, then click it somewhere sore.",
+    "helpQuip": "Drag to turn the star. Click its surface to start a flare.",
     "number": 75,
     "series": "outthere",
     "stage": null,
