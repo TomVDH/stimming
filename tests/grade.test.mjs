@@ -4,9 +4,12 @@ import assert from 'node:assert/strict';
 import { REC709, bradford, fromSrgb, invert3, luma, mul3, toSrgb, toXYZ } from '../shared/colourspace.js';
 import { aces2, aces2Nits, aces2Tone } from '../shared/aces2.js';
 import { SRGB_AP0, agxFit, agxSigmoid, toneCurve } from '../shared/tonemap.js';
-import { CURVE_KEYS, CURVE_NAMES, GRADE_FX, GRADE_OFF, GRADE_RANGE, WHEELS, gradeBaked, gradeFromOutput, gradeIdle, gradeLook, gradeOn } from '../shared/grade-fx.js';
-import { SKIN_HUE, balance, chromaGain, fromCct, fromOklab, gradeBefore, planckUv, toCct, toOklab, toWheel, uvToXy, whiteUv } from '../shared/gradecolour.js';
-import { LUT_N, gradeColour, gradeTable, lutAt, lutLight, makeGradeLut, readTable, toHalf } from '../shared/gradelut.js';
+import { CURVE_KEYS, CURVE_NAMES, GRADE_FX, GRADE_OFF, GRADE_RANGE, CURVES, WHEELS, curveOn, gradeBaked, gradeFromOutput, gradeIdle, gradeLook, gradeOn } from '../shared/grade-fx.js';
+import { CURVE_AT, HUE_AT, SKIN_HUE, WHEEL_STOP, balance, chromaGain, fromCct, fromOklab, gradeBefore, gradeCurve, hueGain, monotone, planckUv, toCct, toOklab, splitAt, toWheel, uvToXy, whiteUv } from '../shared/gradecolour.js';
+import { LUT_N, gradeColour, gradePixels, gradeTable, lutAt, lutLight, makeGradeLut, readTable, toHalf } from '../shared/gradelut.js';
+import { GRADE_FIGS } from '../fxlab/gradefigs.js';
+import { CLIP_COLOURS, FALSE_BANDS, gradeCheck } from '../shared/gradecheck.js';
+import { LEVELS, REACH, SCOPES, SKIN_LINE, cbcr, clipped, histogram, vectors, waveform } from '../fxlab/scopes.js';
 import { PATCHES } from '../fxlab/testchart.js';
 
 const near = (a, b, tol, say = '') => a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) <= tol, `${say} ${i}: ${x} is not ${b[i]}`));
@@ -77,7 +80,7 @@ test('each amount at rest adds no step, whatever its own settings hold', () => {
   assert.equal(gradeBefore(gradeLook({ pivot: 2, liftH: 90, gammaH: 10, gainH: 200, offsetH: 359 })), null);
   assert.equal(gradeBaked(gradeLook({ pivot: 2, liftH: 90 })), false);
   // A hair off rest is a hair off the picture: no step jumps.
-  for (const [k, d] of [['temp', 0.01], ['tint', 0.01], ['offset', 1e-5], ['lift', 1e-5], ['gain', 1e-5], ['gamma', 1e-5], ['liftC', 1e-5], ['gammaC', 1e-5], ['gainC', 1e-5], ['offsetC', 1e-5], ['contrast', 1e-5], ['sat', 1e-5], ['vib', 1e-5]]) {
+  for (const [k, d] of [['temp', 0.01], ['tint', 0.01], ['offset', 1e-5], ['lift', 1e-5], ['gain', 1e-5], ['gamma', 1e-5], ['liftC', 1e-5], ['gammaC', 1e-5], ['gainC', 1e-5], ['offsetC', 1e-5], ['contrast', 1e-5], ['sat', 1e-5], ['vib', 1e-5], ...CURVES.map(k => [k, 1e-5]), ['hueSat', 1e-5], ['shC', 1e-5], ['hiC', 1e-5]]) {
     const v = { [k]: GRADE_OFF[k] + d };
     assert.equal(gradeBaked(gradeLook(v)), true, k);
     for (const c of COLOURS) near(grade(v)(c), c, 2e-3 * Math.max(...c), k);
@@ -152,6 +155,86 @@ test('no grade sends a colour out of sRGB, and grey ramps rise under every knob'
   }
 });
 
+/* ---------- curves and split tone ---------- */
+const flat = k => Object.fromEntries(CURVE_AT.map((_, i) => [`${k}${i}`, 0]));
+test('a monotone cubic meets its points, keeps their order and is exact on a line', () => {
+  const xs = [0, 1, 2.5, 4, 5], f = monotone(xs, [0, 0.1, 3, 3, 4], 1);
+  xs.forEach((x, i) => assert.ok(Math.abs(f(x) - [0, 0.1, 3, 3, 4][i]) < 1e-12));
+  for (let x = -1, last = -Infinity; x < 6; x += 0.01) { const y = f(x); assert.ok(y >= last - 1e-12, `at ${x}`); last = y; }
+  // Fritsch and Carlson never overshoot: between two equal points it is level.
+  for (let x = 2.5; x <= 4; x += 0.1) assert.ok(Math.abs(f(x) - 3) < 1e-12);
+  const line = monotone(xs, xs.map(x => 2 * x + 1), 2);
+  for (const x of [-3, 0.3, 2, 4.7, 9]) assert.ok(Math.abs(line(x) - 2 * x - 1) < 1e-12);
+});
+test('a curve acts with an amount and a point off its line, and never turns back', () => {
+  for (const k of CURVES) {
+    assert.equal(gradeBefore(gradeLook({ [k]: 1, ...flat(k) })), null);
+    assert.equal(curveOn(gradeLook({ [`${k}1`]: 2 }), k), false);
+  }
+  const rnd = dice(5);
+  for (let n = 0; n < 200; n++) {
+    const v = gradeLook({ curY: rnd(), ...Object.fromEntries(CURVE_AT.map((_, i) => [`curY${i}`, rnd() * 6 - 3])) }), f = gradeCurve(v, 'curY');
+    for (let t = -0.1, last = -Infinity; t < 1.2; t += 0.01) { const y = f(t); assert.ok(y >= last - 1e-12, JSON.stringify(v)); last = y; }
+  }
+  // Half the amount is half the shift.
+  const at = a => gradeCurve(gradeLook({ curY: a }), 'curY')(0.25) - 0.25;
+  assert.ok(Math.abs(at(1) + 0.5 * WHEEL_STOP) < 1e-12 && Math.abs(at(0.5) - at(1) / 2) < 1e-12);
+});
+test('the luma curve moves luminance by its stops and holds chromaticity; lifted black is grey', () => {
+  const up = grade({ curY: 1, ...flat('curY'), curY2: 1 }), c = [0.2, 0.18, 0.1], k = 0.18 / luma(c), a = c.map(x => x * k), b = up(a);
+  near(b.map((x, i) => Math.log2(x / a[i])), [1, 1, 1], 1e-9);
+  const matte = grade({ curY: 1, ...flat('curY'), curY0: 1 }), black = matte([0, 0, 0]);
+  assert.ok(black[0] > 0 && black[0] === black[1] && black[1] === black[2]);
+  near(matte([1e-7, 0, 0]), black, 1e-5);
+});
+test('a channel\u2019s curve moves that channel alone', () => {
+  for (const [i, k] of ['curR', 'curG', 'curB'].entries()) {
+    const o = grade({ [k]: 1, ...flat(k), [`${k}2`]: -1 })([0.18, 0.18, 0.18]);
+    near(o, [0, 1, 2].map(j => (j === i ? 0.09 : 0.18)), 1e-9, k);
+  }
+});
+test('hue against saturation meets its points, closes on itself and leaves the other hues', () => {
+  const v = gradeLook({ hueSat: 1, hueSat0: 0, hueSat1: 0, hueSat2: -1, hueSat3: 0, hueSat4: 0.5, hueSat5: 0 }), f = hueGain(v);
+  near(HUE_AT.map(f), [1, 1, 0, 1, 1.5, 1], 1e-9);
+  assert.ok(HUE_AT.every((h, i) => !i || h > HUE_AT[i - 1]));
+  assert.ok(Math.abs(f(0) - f(360)) < 1e-12 && Math.abs(f(-10) - f(350)) < 1e-12);
+  const g = grade({ ...v })([0, 0.5, 0]);
+  assert.ok(Math.max(...g) - Math.min(...g) < 1e-4, `green goes grey: ${g}`);
+  near(grade({ ...v })([0.5, 0.05, 0.05]), [0.5, 0.05, 0.05], 1e-3);
+});
+test('split tone tints each end its own hue, holds luminance, and the balance moves the place they meet', () => {
+  const f = grade({ shC: 1, shH: 240, hiC: 1, hiH: 60 }), of = s => f(Array(3).fill(0.18 * 2 ** s));
+  for (let s = -8; s <= 6; s += 0.5) assert.ok(Math.abs(luma(of(s)) / (0.18 * 2 ** s) - 1) < 1e-9, `luminance at ${s}`);
+  const dark = of(-4), light = of(4);
+  assert.ok(dark[2] > dark[0] * 1.1 && light[0] > light[2] * 1.1);
+  // Opposite tints meet near grey.
+  const mid = of(0);
+  assert.ok(Math.max(...mid) / Math.min(...mid) < 1.12, String(mid));
+  for (const split of [-2, 0, 2]) assert.ok(Math.abs(splitAt({ split }, 0.18 * 2 ** split) - 0.5) < 1e-9);
+  near(f([0, 0, 0]), [0, 0, 0], 0);
+});
+test('an amount hides its own settings at 0, and the balance stays with either tint', () => {
+  for (const [by, k] of [['curY', 'curY1'], ['curB', 'curB4'], ['hueSat', 'hueSat3'], ['shC', 'shH'], ['hiC', 'hiH'], ['shC', 'split'], ['hiC', 'split']]) {
+    assert.equal(gradeIdle(k, GRADE_OFF), true, k);
+    assert.equal(gradeIdle(k, { ...GRADE_OFF, [by]: 0.1 }), false, `${k} under ${by}`);
+  }
+});
+test('a drag on a curve starts from a straight line, meets the pointer and stops at its neighbours', () => {
+  const [luma5, rgb, hue] = GRADE_FIGS.Curves, start = { ...GRADE_OFF };
+  // Mid-grey stands at the centre of the plot.
+  const x = 184, y = 64.5, held = luma5.grab(start, x, y);
+  assert.deepEqual(luma5.drag(held, x, y), { curY: 1, ...flat('curY') });
+  const up = luma5.drag(held, x, y - 115 * WHEEL_STOP);
+  assert.equal(up.curY2, 1);
+  assert.ok(luma5.drag(held, x, y - 300).curY2 <= 3);
+  const v = { ...start, ...up }, hit = luma5.grab(v, x, y - 115 * WHEEL_STOP);
+  assert.equal(hit.i, 2);
+  assert.deepEqual(luma5.home(x, y - 115 * WHEEL_STOP, v), { curY2: 0 });
+  assert.equal(luma5.home(x, y, start), null);
+  assert.equal(rgb.grab(start, 176, 53).f.key, 'curG');
+  assert.equal(hue.grab(start, 5, 5), null);
+});
+
 /* ---------- every curve ---------- */
 test('every curve rises with the light, starts at black and holds no bad number', () => {
   for (let c = 0; c < CURVE_NAMES.length; c++) for (const mid of [0, 0.18]) {
@@ -199,9 +282,9 @@ test('the table reads 99 colours of 100 within 1.35 steps of 255', () => {
   }
 });
 test('the table keeps up with a whole grade', () => {
-  const G = { temp: 40, liftC: 0.4, liftH: 210, gainC: 0.3, gainH: 45, contrast: 1.2, sat: 1.15, vib: 0.3 };
-  for (const c of [0, 5, 7]) {
-    const v = gradeLook({ ...G, curve: c }), f = gradeColour(v), t = Array.from(toHalf(gradeTable(v)), float), rnd = dice(), off = [];
+  const G = { temp: 40, liftC: 0.4, liftH: 210, gainC: 0.3, gainH: 45, contrast: 1.2, sat: 1.15, vib: 0.3 }, H = { curY: 0.6, curR: 0.5, curB: 0.5, hueSat: 0.5, shC: 0.4, hiC: 0.3 };
+  for (const c of [0, 5, 7]) for (const o of [G, H]) {
+    const v = gradeLook({ ...o, curve: c }), f = gradeColour(v), t = Array.from(toHalf(gradeTable(v)), float), rnd = dice(), off = [];
     for (let i = 0; i < 4000; i++) { const k = 2 ** (rnd() * 14 - 9), p = [k * rnd(), k * rnd(), k * rnd()], a = readTable(t, LUT_N, p), b = f(p).map(x => Math.min(1, Math.max(0, x))); off.push(Math.max(...a.map((x, j) => Math.abs(x - b[j]) * 255))); }
     off.sort((a, b) => a - b);
     assert.ok(off[3600] < 0.6 && off[3960] < 2.5, `${CURVE_NAMES[c]}: ${off[3600].toFixed(2)}, ${off[3960].toFixed(2)}`);
@@ -268,4 +351,67 @@ test('a toy\u2019s call of output.js loads with its own picture', () => {
   // The knee of output.js, written out.
   const knee = c => c < 0.8 ? c : 0.8 + 0.2 * (1 - Math.exp(-(c - 0.8) * 5));
   for (const x of [0.2, 0.8, 1, 3]) near(curve({ curve: 1 })([x, x, x]), [knee(x), knee(x), knee(x)], 1e-12);
+});
+
+/* ---------- overlays and scopes ---------- */
+test('false colour marks grey and one stop over it, and its bands never meet', () => {
+  const band = n => FALSE_BANDS.find(b => b[0] === n)[3], at = x => Array(3).fill(toSrgb(x));
+  assert.deepEqual(gradeCheck(1, at(0.18)), band('18 % grey'));
+  assert.deepEqual(gradeCheck(1, at(0.36)), band('+1 stop'));
+  assert.deepEqual(gradeCheck(1, [0, 0, 0]), band('Black clip'));
+  assert.deepEqual(gradeCheck(1, [1, 1, 1]), band('White clip'));
+  near(gradeCheck(1, [0.3, 0.3, 0.3]), [0.3, 0.3, 0.3], 1e-12);
+  FALSE_BANDS.forEach((b, i) => assert.ok(b[2] > b[1] && (!i || b[1] >= FALSE_BANDS[i - 1][2])));
+});
+test('clipping marks the levels that an 8-bit screen cannot pass', () => {
+  for (const [c, k] of [[[1, 1, 1], 'white'], [[1, 0.5, 0], 'high'], [[0, 0, 0], 'black'], [[0.5, 0.5, 0.001], 'low']]) assert.deepEqual(gradeCheck(2, c), CLIP_COLOURS[k], k);
+  near(gradeCheck(2, [254 / 255, 0.5, 1 / 255]), Array(3).fill(luma([254 / 255, 0.5, 1 / 255])), 1e-3);
+});
+test('an overlay shows on a neutral grade and needs no table', () => {
+  assert.equal(gradeOn(gradeLook({ check: 1 })), true);
+  assert.equal(gradeBaked(gradeLook({ check: 2 })), false);
+  assert.equal(gradeLook({ check: 9 }).check, 2);
+  const lut = makeGradeLut({ curve: 7 }), was = lut.version;
+  lut.set({ check: 1 });
+  assert.equal(lut.version, was);
+  lut.dispose();
+});
+test('the scopes read the table as the shaders do', () => {
+  const rnd = dice(21), v = gradeLook({ curve: 7, liftC: 0.4, sat: 1.2 }), data = toHalf(gradeTable(v)), n = 3000;
+  const light = toHalf(Float32Array.from({ length: n * 4 }, () => rnd() * 2 ** (rnd() * 12 - 8))), got = gradePixels(light, 1.5, { n: LUT_N, data }), table = Array.from(data, float);
+  // Equal channels and black walk the table's edges.
+  for (let i = 0; i < n; i++) near(got.slice(i * 3, i * 3 + 3), readTable(table, LUT_N, [0, 1, 2].map(c => float(light[i * 4 + c]) * 1.5)), 2e-5, String(i));
+  const greys = toHalf(Float32Array.from([0, 0, 0, 1, 0.18, 0.18, 0.18, 1, 900, 900, 900, 1]));
+  near(gradePixels(greys, 1, { n: LUT_N, data }), [0, 0.18, 900].flatMap(x => readTable(table, LUT_N, Array(3).fill(float(toHalf(Float32Array.of(x))[0])))), 2e-5);
+  near(gradePixels(greys, 1, null), [0, 0, 0, ...Array(3).fill(toSrgb(0.18)), 1, 1, 1], 1e-4);
+});
+test('a scope counts every pixel once, where its level and colour stand', () => {
+  // Two columns: black then white on the left, red then 50 % grey on the right.
+  const px = Float32Array.from([0, 0, 0, 1, 0, 0, 1, 1, 1, 0.5, 0.5, 0.5]), sum = a => a.reduce((x, y) => x + y, 0);
+  const y = waveform(px, 2, 3, 2), row = x => (LEVELS - 1 - Math.round(x * (LEVELS - 1))) * 2;
+  assert.equal(sum(y), 4);
+  for (const [x, c] of [[0, 0], [1, 0], [0.2126, 1], [0.5, 1]]) assert.equal(y[row(x) + c], 1, `${x} in column ${c}`);
+  assert.equal(waveform(px, 2, 0, 2)[row(1) + 1], 1);
+  const h = histogram(px);
+  assert.deepEqual([h[0][0], h[0][128], h[0][255], h[1][0], sum(h[2])], [1, 1, 2, 2, 4]);
+  assert.deepEqual(clipped(px), [0.5, 0.5]);
+  const n = 101, d = vectors(px, n), at = (cb, cr) => Math.round((1 - cr / REACH) / 2 * (n - 1)) * n + Math.round((1 + cb / REACH) / 2 * (n - 1));
+  assert.equal(d[at(0, 0)], 3);
+  assert.equal(d[at(...cbcr(1, 0, 0))], 1);
+});
+test('the vectorscope has Rec.709\u2019s axes, and skin lies along its line', () => {
+  near(cbcr(0, 0, 1), [0.5, -0.0458], 1e-4);
+  near(cbcr(1, 0, 0), [-0.1146, 0.5], 1e-4);
+  for (const c of [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [1, 0, 1]]) assert.ok(Math.hypot(...cbcr(...c)) < REACH);
+  // The chart's dark and light skin patches.
+  for (const p of PATCHES.slice(0, 2)) { const [cb, cr] = cbcr(...p.map(x => x / 255)), a = Math.atan2(cr, cb) * 180 / Math.PI; assert.ok(Math.abs(a - SKIN_LINE) < 12, `${a}`); }
+});
+test('one scope shows at a time, and each draws with no picture and with one', () => {
+  const px = Float32Array.from({ length: 30 }, (_, i) => i / 29), live = { scope: { w: 5, px: () => px } };
+  for (let scope = 0; scope <= 4; scope++) {
+    const up = SCOPES.filter(f => !f.hide({ scope, check: 0 }));
+    assert.equal(up.length, scope ? 1 : 0);
+    for (const f of up) for (const l of [{}, live]) assert.doesNotMatch(f.draw({ scope }, l).join(), /NaN|undefined|Infinity/, f.name);
+  }
+  for (const check of [1, 2]) assert.doesNotMatch(SCOPES[0].draw({ check }).join(), /NaN|undefined|Infinity/);
 });

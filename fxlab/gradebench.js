@@ -2,12 +2,15 @@
 // FX lab's Grade card: one still scene through shared/grade-fx.js, on either backend.
 // The scene draws its linear light into a half-float target; the grade draws that to the screen.
 // The grading chart is the first scene, the dockyard the second.
+// While a scope shows, a small copy of the light comes back once a scene, and the CPU grades it.
 import { startRenderer } from '../shared/backend.js';
 import { buildGradeChart } from './gradechart.js';
 import { standardStage } from './stages.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 const VIEWS = ['gi', 'water', 'street'];
+/** The scopes' copy of the picture, in pixels. */
+const SCOPE_W = 256, SCOPE_H = 144;
 
 /** The WebGPU side: grade-tsl.js in a pipeline over the target. @param {HTMLCanvasElement} canvas @param {() => void} changed */
 async function gpuRig(canvas, changed) {
@@ -19,9 +22,11 @@ async function gpuRig(canvas, changed) {
   const side = () => {
     const grade = makeGrade(TSL, THREE, { changed }), pipe = new THREE.RenderPipeline(renderer, grade.node(TSL.texture(light.texture)));
     pipe.outputColorTransform = false;
-    return { set: grade.set, draw() { pipe.render(); }, dispose() { pipe.dispose(); grade.dispose(); } };
+    return { set: grade.set, pixels: grade.pixels, draw() { pipe.render(); }, dispose() { pipe.dispose(); grade.dispose(); } };
   };
-  return { THREE, renderer, backend, light, side };
+  const copy = () => new THREE.RenderTarget(SCOPE_W, SCOPE_H, { type: THREE.HalfFloatType });
+  const fetch = (/** @type {any} */ t) => renderer.readRenderTargetPixelsAsync(t, 0, 0, SCOPE_W, SCOPE_H);
+  return { THREE, renderer, backend, light, side, copy, fetch };
 }
 /** The WebGL2 side: grade-gl.js reads the target's own texture. @param {HTMLCanvasElement} canvas @param {() => void} changed */
 async function glRig(canvas, changed) {
@@ -32,9 +37,11 @@ async function glRig(canvas, changed) {
   const light = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const side = () => {
     const grade = makeGrade(gl, { changed });
-    return { set: grade.set, draw() { grade.render(renderer.properties.get(light.texture).__webglTexture, null); renderer.resetState(); }, dispose: grade.dispose };
+    return { set: grade.set, pixels: grade.pixels, draw() { grade.render(renderer.properties.get(light.texture).__webglTexture, null); renderer.resetState(); }, dispose: grade.dispose };
   };
-  return { THREE, renderer, backend: /** @type {'webgl2'} */ ('webgl2'), light, side };
+  const copy = () => new THREE.WebGLRenderTarget(SCOPE_W, SCOPE_H, { type: THREE.HalfFloatType });
+  const fetch = (/** @type {any} */ t) => renderer.readRenderTargetPixelsAsync(t, 0, 0, SCOPE_W, SCOPE_H, new Uint16Array(SCOPE_W * SCOPE_H * 4));
+  return { THREE, renderer, backend: /** @type {'webgl2'} */ ('webgl2'), light, side, copy, fetch };
 }
 
 /**
@@ -58,6 +65,8 @@ export async function make(host, ctx) {
   const right = rig.side(), left = rig.side();
   /** The dockyard, from the first time the Scene row picks it. @type {any} */
   let dock = null;
+  /** The scopes' target and its light on the CPU; a new scene counts up. @type {any} */
+  let small = null, /** @type {Uint16Array | null} */ seen = null, shot = 0, dead = false;
   /** @type {Record<string, any>} */
   let v = { scene: 0, part: 0, view: 0, hour: 21 };
   const yard = () => {
@@ -83,11 +92,27 @@ export async function make(host, ctx) {
     camera.updateProjectionMatrix();
     renderer.setRenderTarget(light);
     renderer.render(v.scene ? dock.scene : chart.scene, camera);
+    if (v.scope > 0) {
+      small ??= rig.copy();
+      renderer.setRenderTarget(small);
+      renderer.render(v.scene ? dock.scene : chart.scene, camera);
+      const mine = ++shot;
+      rig.fetch(small).then((/** @type {Uint16Array} */ px) => { if (!dead && mine === shot) { seen = px; tell(); } }, (/** @type {Error} */ e) => console.error('Scopes:', e));
+    }
     renderer.setRenderTarget(null);
+  }
+  /** Hands the scopes the graded pixels. The first scope that asks pays for them. */
+  function tell() {
+    if (!(v.scope > 0) || !seen) { ctx.read({}); return; }
+    const light = seen;
+    /** @type {Float32Array | undefined} */
+    let px;
+    ctx.read({ scope: { w: SCOPE_W, px: () => px ??= right.pixels(light) } });
   }
   function draw() {
     if (stale) { stale = false; expose(); }
     right.draw();
+    if (v.scope > 0) tell();
     if (!clean) return;
     // A scissored clear would still empty the whole canvas.
     renderer.autoClear = false;
@@ -109,7 +134,7 @@ export async function make(host, ctx) {
       again();
     },
     set(next, side, split) {
-      if (['scene', 'part', 'view', 'hour'].some(k => next[k] !== v[k])) stale = true;
+      if (['scene', 'part', 'view', 'hour'].some(k => next[k] !== v[k]) || next.scope > 0 && !(v.scope > 0)) stale = true;
       v = { ...v, ...next };
       right.set(v);
       clean = side === 'off'; cut = split;
@@ -118,6 +143,7 @@ export async function make(host, ctx) {
     show(on) { shown = on; if (on) again(); },
     dispose() {
       cancelAnimationFrame(soon);
+      dead = true;
       right.dispose();
       left.dispose();
       for (const root of [chart.scene, dock?.scene]) root?.traverse((/** @type {any} */ o) => {
@@ -125,6 +151,7 @@ export async function make(host, ctx) {
         for (const m of [o.material ?? []].flat()) { for (const x of Object.values(m)) if (/** @type {any} */ (x)?.isTexture) /** @type {any} */ (x).dispose(); m.dispose(); }
       });
       light.dispose();
+      small?.dispose();
       renderer.dispose();
     },
   };

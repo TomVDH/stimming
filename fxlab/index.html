@@ -84,7 +84,8 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 .figs [data-go] { cursor: pointer; }
 .figs .drag svg { touch-action: none; }
 .figs .wheel { cursor: grab; fill: var(--well); stroke: none; }
-.figs .drag:active .wheel { cursor: grabbing; }
+.figs .field { cursor: grab; fill: transparent; stroke: none; }
+.figs .drag:active :is(.wheel, .field) { cursor: grabbing; }
 .figs [data-go] text { fill: var(--fg); }
 .figs [data-go].off text { fill: var(--muted); }
 .figs [data-go]:hover text, .figs [data-go]:focus-visible text { fill: var(--acc); }
@@ -100,8 +101,14 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 .figs figcaption b { color: var(--fg); font: 500 11.5px/1.2 var(--slab); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .figs text { font: 500 11px/1 var(--slab); letter-spacing: 0; text-transform: none; fill: var(--muted); }
 .figs text.on { fill: var(--fg); }
+.figs text.small { font-size: 9.5px; }
 .figs :is(.line, .thin, .grid, .axis, .glass, .now-line) { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .figs .slim { stroke-width: 1; }
+.figs .painted { position: relative; background: var(--well); }
+.figs .painted canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.figs .painted svg { position: relative; background: none; }
+.figs .mark { fill: none; stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.figs .tinted { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .figs .thin { stroke: var(--muted); stroke-width: 1; opacity: 0.7; }
 .figs .grid { stroke: var(--line); stroke-width: 1; }
 .figs .axis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 3; }
@@ -147,6 +154,8 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 #pBench .sg-dev .mode > h3 { font: 700 11px/1 var(--sans); letter-spacing: var(--track-label); margin: 10px 0 6px; }
 #pBench .group-reset { display: flex; justify-content: flex-end; margin: 4px 0 10px; }
 #pBench .group-reset .sg-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+/* A short window has no room to hold a figure in view. */
+@media (max-height: 640px) { #pBench .sg-dev > .pin:has(.figs) { position: static; } }
 @media (max-width: 760px) { .bench:has(#pBench.sg-ui) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 42vh auto; } #pBench .sg-dev > .pin { position: static; } #pBench .sg-dev .sg-dev-row { min-height: 40px; } #pBench .sg-dev .sg-dev-row input[type="range"] { height: 40px; } #pBench .sg-dev .ticks { margin-top: -12px; } }
 .tip { position: fixed; z-index: 60; max-width: 280px; padding: 7px 9px; background: var(--well); color: var(--fg); border: 1px solid var(--line); font: 400 12px/1.4 var(--sans); pointer-events: none; }
 .tip[hidden] { display: none; }

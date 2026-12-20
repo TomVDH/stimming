@@ -51,6 +51,7 @@
     "tonemap.ts",
     "grade-fx.ts",
     "gradecolour.ts",
+    "gradecheck.ts",
     "gradelut.ts",
     "grade-gl.ts",
     "grade-tsl.ts",

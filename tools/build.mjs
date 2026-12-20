@@ -115,7 +115,7 @@ menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.
 menuEntries.push('shared/slowtv.ts');
 // Grade: exposure, tone curves and the baked table, for both backends (stimming-rh6k).
-menuEntries.push('shared/colourspace.ts', 'shared/aces2.ts', 'shared/tonemap.ts', 'shared/grade-fx.ts', 'shared/gradecolour.ts', 'shared/gradelut.ts', 'shared/grade-gl.ts', 'shared/grade-tsl.ts');
+menuEntries.push('shared/colourspace.ts', 'shared/aces2.ts', 'shared/tonemap.ts', 'shared/grade-fx.ts', 'shared/gradecheck.ts', 'shared/gradecolour.ts', 'shared/gradelut.ts', 'shared/grade-gl.ts', 'shared/grade-tsl.ts');
 // Photon2D: light as waves on a GPU grid (stimming-wl8s).
 menuEntries.push('shared/photon2d.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).
