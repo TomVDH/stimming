@@ -11,6 +11,7 @@ import { THROW } from '../snow/shovel.ts';
 import { SETTLE, WX } from '../snow/weather.ts';
 import { RUSHV } from '../fog.ts';
 import { SKYV } from '../sky.ts';
+import { ROOMV } from '../scene/rooms.ts';
 import { GIV, LEVEL } from '../light.ts';
 import { CAM } from '../camera.ts';
 import { SHOTS } from '../shots.ts';
@@ -33,7 +34,7 @@ export function showTime(ui, hour: number) {
 }
 
 /** What the bar drives; main.ts fills it once the view stands. */
-export const H = { film: (): unknown => null, look: (_film: boolean) => {}, wake: () => {}, light: () => {}, bounce: () => {}, view: (_id: string) => {}, next: () => {}, home: () => {} };
+export const H = { film: (): unknown => null, look: (_film: boolean) => {}, wake: () => {}, light: () => {}, bounce: () => {}, rooms: () => {}, view: (_id: string) => {}, next: () => {}, home: () => {} };
 
 const KEYS = [['drag', 'Shovel the snow'], ['let go', 'Throw it: a quick hand throws further'], ['scroll', 'Zoom'], ['arrows', 'Shovel with the keyboard'], ['V', 'Next view'], ['home', 'First view, no zoom']];
 const VIEW = { type: 'choice', id: 'view', label: 'View', value: SHOTS[0].id, persist: true, options: SHOTS.map(s => ({ value: s.id, label: s.label })), onPick: v => H.view(v) };
@@ -83,6 +84,7 @@ const DEV = [
   glint('spread', 'Spread', 0.2, 0.005, 'A wider reflection catches the eye from more angles.'),
   glint('lift', 'Wind lift', 2, 0.01, 'How many crystals a gust lifts. Zero keeps them on the snow.'),
   ...moduleRows('gi', GIV, () => H.bounce(), { call: 'ssgi' }),
+  ...moduleRows('rooms', ROOMV, () => H.rooms(), { only: ['light', 'shine', 'city', 'ghost', 'lean', 'wave', 'fuzz', 'dust', 'fog', 'teal'] }),
   ...moduleRows('weather', WX, wake),
   ...moduleRows('sky', { skHour: OPEN }, (_, hour) => seek(hour), { only: ['skHour'], range: { skHour: [OPEN, END, 0.01] }, persist: false }),
   ...moduleRows('sky', SKYV, wake, { only: ['stars'] }),
@@ -94,6 +96,7 @@ const DEV = [
 export function createBar() {
   const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
+  readRows(ui, 'rooms', ROOMV);
   readRows(ui, 'weather', WX);
   readRows(ui, 'sky', SKYV);
   readRows(ui, 'precip', FALL);

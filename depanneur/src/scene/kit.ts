@@ -87,14 +87,6 @@ export function icicles(g: Group, x0: number, x1: number, y: number, z: number) 
   put(g, geo, ice);
 }
 
-/** A cornice with snow on it, and snow on the roof behind. */
-export function cornice(g: Group, x0: number, x1: number, y: number, depth: number) {
-  box(g, M.stone, [x0, x1], [y, y + 0.3], [-0.3, 0.24]);
-  box(g, M.snow, [x0, x1], [y + 0.3, y + 0.42], [-0.3, 0.2]);
-  icicles(g, x0, x1, y + 0.28, 0.245);
-  if (depth > 0.3) box(g, M.snow, [x0, x1], [y, y + 0.14], [-depth, -0.3]);
-}
-
 /** A lit plastic sign, w by h metres. It faces +z. Each line: text, height from the top, size. */
 export function sign(lines: [string, number, number][], w: number, h: number, back: string, ink: string, k = 1.6): Mesh {
   const c = document.createElement('canvas'), px = 300;

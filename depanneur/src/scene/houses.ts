@@ -8,7 +8,7 @@ type N = any;
 const { abs, float, floor, fract, fwidth, max, mix, mod, normalWorldGeometry, positionWorld, select, sin, smoothstep, vec2, vec3 } = TSL as unknown as Record<string, N>;
 
 /** Brick in running bond, 21.5 by 7.5 cm. The joints fade where they get too fine to draw. */
-function brick(L: number, C: number, h: number): Material {
+export function brick(L: number, C: number, h: number): Material {
   const mat = new MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 }), base = matte(L, C, h).color;
   const across: N = select(abs(normalWorldGeometry.x).greaterThan(0.5), positionWorld.z, positionWorld.x), v: N = positionWorld.y.div(0.075), row: N = floor(v), u: N = across.div(0.215).add(mod(row, 2).mul(0.5));
   const gap = (f: N, w: number): N => { const e = fwidth(f).max(0.001), d = abs(fract(f).sub(0.5)).sub(0.5).abs(); return smoothstep(float(w), float(w).add(e), d).oneMinus().mul(smoothstep(0.25, 0.7, e).oneMinus()); };
@@ -19,7 +19,8 @@ function brick(L: number, C: number, h: number): Material {
 }
 export const BRICK = { tan: brick(0.5, 0.045, 62), red: brick(0.43, 0.075, 30), brown: brick(0.4, 0.035, 48) };
 /** Cut grey stone, as on the older fronts. */
-const stone = matte(0.52, 0.01, 85), tin = { green: matte(0.38, 0.045, 165, 0.6), red: matte(0.36, 0.09, 28, 0.6), cream: matte(0.72, 0.03, 90, 0.6) };
+export const stone = matte(0.52, 0.01, 85);
+const tin = { green: matte(0.38, 0.045, 165, 0.6), red: matte(0.36, 0.09, 28, 0.6), cream: matte(0.72, 0.03, 90, 0.6) };
 export type Tin = keyof typeof tin;
 
 /** The wall stands this deep in front of the glass, in metres. */

@@ -1,50 +1,38 @@
 // The block round the shop: the flat above, its stair, the houses, the cars, the lamps, the trees.
-// The flat is a blockout: plain boxes at true size.
 import { Group, Mesh } from 'three/webgpu';
 import { float, normalGeometry } from 'three/tsl';
 import { CASTS, LEVEL } from '../light.ts';
-import { FRONT, HOUSE, HYDRANT, PARKED, POSTS, SIGNPOST } from '../measures.ts';
-import { M, bake, box, cornice, win } from './kit.ts';
+import { HOUSE, HYDRANT, PARKED, POSTS, SIGNPOST } from '../measures.ts';
+import { M, bake, box } from './kit.ts';
 import type { SnowLook } from '../snow/look.ts';
 import { roofSites, walkSites, type Site } from '../snow/crystals.ts';
 import { PAINT, car } from './cars.ts';
 import { BRICK, house } from './houses.ts';
-import { curvedStair, hydrant, lamp, noParking, person, tree } from './things.ts';
+import { building, type Pane } from './building.ts';
+import { hydrant, lamp, noParking, person, tree } from './things.ts';
 
 export interface Street {
   group: Group;
   sites: Site[];
+  /** The windows of the flat above the shop. */
+  panes: Pane[];
   /** Takes the lamps' level from LEVEL. */
   dim(): void;
 }
 
 /** look gives the ground's own snow, for what lies on the cars. */
 export function createStreet(look: SnowLook): Street {
-  const g = new Group(), near = new Group(), front = new Group(), side = new Group(), { side: S, h: H, floor2: F } = HOUSE;
+  const g = new Group(), near = new Group(), front = new Group(), side = new Group();
   // On the side street, local +x runs to -z.
   // A baked mesh keeps world normals: its slope comes from them.
   const up = normalGeometry.normalize(), snow = look({ depth: float(1), around: float(1), loose: float(0), slope: up.xz.div(up.y.max(0.15)).negate() });
   side.rotation.y = Math.PI / 2;
   g.add(front, side);
 
-  // The flat above keeps its square corner over the door.
-  box(g, M.brick, [-S, 0], [F, H], [-S, 0]);
-  box(g, M.brick, [-S, -FRONT], [0, F], [-S, 0]);
-  box(g, M.brick, [-FRONT, 0], [0, F], [-S, -FRONT]);
-  cornice(front, -S, 0, H, S);
-  cornice(side, -0.24, S, H, 0);
-  for (const [x, pane] of [[-1.7, M.dark], [-4.4, M.tv]] as const) win(front, x, 4.5, 1, 1.75, pane);
-  for (const [x, pane] of [[1.7, M.dark], [4.4, M.dark], [7.8, M.warm]] as const) win(side, x, 4.5, 1, 1.75, pane);
-  // The flat's own door, its landing and its stair down to the walk.
-  box(front, M.black, [-9.1, -8.2], [F, 5.9], [0, 0.05]);
-  box(front, M.iron, [-9.45, -8], [F - 0.14, F - 0.02], [0, 1.15]);
-  box(front, M.snow, [-9.4, -8.05], [F - 0.02, F + 0.07], [0.2, 1.1]);
-  for (let x = -9.45; x < -7.95; x += 0.18) box(front, M.iron, [x, x + 0.025], [F, F + 0.95], [1.1, 1.125]);
-  box(front, M.iron, [-9.45, -8], [F + 0.92, F + 0.97], [1.09, 1.14]);
-  curvedStair(front, -8, 0.6, 1.1, F - 0.06);
+  const panes = building(g, front, side);
 
   // Row houses down each street, into the snow.
-  const a = S + 0.05;
+  const a = HOUSE.side + 0.05;
   house(front, -18, -a, { brick: BRICK.tan, lit: [M.dark, M.warm, M.dark, M.dark, M.dim, M.dark], balcony: [1], tin: 'green' });
   house(front, -27, -18.05, { brick: BRICK.red, h: 7.3, lit: [M.dark, M.dark, M.warm], stair: -1, tin: 'cream' });
   house(front, -40, -27.05, { brick: BRICK.brown, lit: [M.dark, M.dim], tin: 'red' });
@@ -82,7 +70,7 @@ export function createStreet(look: SnowLook): Street {
   });
   const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
   return {
-    group: g, sites,
+    group: g, sites, panes,
     dim() {
       lamps.forEach((l, i) => { l.intensity = full[i] * LEVEL.street.value; });
       M.lamp.color.copy(head).multiplyScalar(LEVEL.street.value);

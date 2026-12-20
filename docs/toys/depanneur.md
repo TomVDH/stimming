@@ -22,7 +22,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 
 - The design and the build plan: `docs/plans/depanneur.md`. Tom judges each step before the next.
 - `src/measures.ts` holds every size.
-- Snow and weather came first. The street, the cars and the lamps followed; the shop and its building wait (Tom, 2026-12-19: "not yet the store and corner building").
+- Snow and weather came first. The street, the cars and the lamps followed; the shop and its building came after (Tom, 2026-12-19: "not yet the store and corner building"; then "for the building, the dep interior etc (we will make use of sonder shaders for apartments above").
 - No brand on the sign or the posters.
 
 ## Direction
@@ -38,7 +38,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Lively.
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
 - Settings and Dev share Storm and Fog.
-- Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
+- Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
 - Snow crystals has Brightness, Radius, Density, Spread and Wind lift. Set Wind lift to zero for still glints. Set Brightness to zero to hide them.
 
 ## Renderer and libraries
@@ -47,7 +47,7 @@ three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`)
 
 ## Shared modules
 
-`stim.js`, `intro.js`, `detail.js`, `backend.ts`, `screenlight-tsl.ts`, `volnoise-tsl.ts` (Perlin-Worley noise on the snow), `precipfield.js` and `precipfield-tsl.ts` (the flakes), `weather.js` (the storm and the fog), `fogvolume.js` and `fogvolume-tsl.ts` (the rushing fog), `sky.js` and `sky-tsl.ts` (the sky, the cloud, the haze), `film.ts` and `film-tsl.ts` (the Film look), `film-dev.js`, `fx-presets.js`, `devrows.js`.
+`stim.js`, `intro.js`, `detail.js`, `backend.ts`, `screenlight-tsl.ts`, `megacity/near/rooms.js`, `rooms-tsl.js` and `megacity/vancouver.js` (Sonder's rooms, behind the flat's windows), `volnoise-tsl.ts` (Perlin-Worley noise on the snow), `precipfield.js` and `precipfield-tsl.ts` (the flakes), `weather.js` (the storm and the fog), `fogvolume.js` and `fogvolume-tsl.ts` (the rushing fog), `sky.js` and `sky-tsl.ts` (the sky, the cloud, the haze), `film.ts` and `film-tsl.ts` (the Film look), `film-dev.js`, `fx-presets.js`, `devrows.js`.
 
 The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`, `.precip` and `.rushfog`, each under `depanneur` (`shared/devrows.js`). The toy runs the links from that table, so the table and the toy always agree.
 
@@ -73,7 +73,10 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/camera.ts` | The camera's sway, lean, zoom and cut, pure |
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
 | `src/scene/shop.ts`, `kit.ts` | The shop and its lights, a blockout; materials and small parts |
-| `src/scene/street.ts` | The block: the corner building (a blockout), and where everything stands |
+| `src/scene/street.ts` | The block: where everything stands |
+| `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door, landing and stair |
+| `src/scene/flat.ts` | The flat as numbers: its openings, its rooms, its curtains, pure |
+| `src/scene/rooms.ts` | Sonder's rooms behind the flat's windows: their light, the TV, the Dev values |
 | `src/scene/cars.ts`, `loft.ts` | Parked cars in three plain shapes, no make; smooth skins from rows of points |
 | `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, balconies |
 | `src/scene/ice.ts` | Icicles and the lip of ice on each cornice |
@@ -107,6 +110,8 @@ A mesh that the shader moves must set `positionPrevious` to the moved place (`pl
 
 Spilled snow stands at most 0.16 m over the snow that fell there; more snow spreads wider. Ground that is clear stays clear. A lump gives its snow to the grid over 0.3 s, then sinks: no lump pops on or off. Churned snow evens out with the snow beside it, loses its rough look over 40 s, and its heaps sink back into the layer.
 
+The flat's windows are Sonder's light rooms (`makeRooms().lite`): one flat pane a window, and the shader draws the room behind it. The corner room is one box behind three windows on two streets. `planRooms` (`megacity/vancouver.js`) turns the rooms of `src/scene/flat.ts` into the shader's plan. The modules load after the street starts, then the lamps come up over 1.4 s. `rooms.ts` loads them by path: the strict type check fails on their code.
+
 ## Sound
 
 None.
@@ -116,6 +121,8 @@ None.
 Standard caps the frame at 1.4 million pixels and a pixel ratio of 1.5. The snow keeps the loop awake; with reduced motion the flakes stand still and the loop stops.
 
 Measured 2026-12-19 at 1249 x 784, WebGPU, GPU waited for: 5.5 to 6 ms a frame, of which the flakes take about 1 ms. Film adds under 1 ms (993 x 752). A full storm with the fog and the shop's beams takes 10.5 ms (1456 x 1255). With the finished street (490,000 triangles) and Tom's defaults at storm 0.4: 6.1 ms at 1258 x 1112, 4.5 ms zoomed in. A fast sweep takes 4 ms of CPU a frame, 6 ms at worst 5%. The blade is at most 0.06 s behind a quick hand, and the hand has it back 0.07 s after it lets go.
+
+Measured 2026-12-20, WebGPU, at 1309 x 1068, with the flat filling the frame, the GPU waited for: the light rooms take about 1 ms a frame. They load 22 files, 950 KB before compression, in the background. Sonder's full rooms take 1.4 ms more. Their first frame took 20 s to compile in the background and held the page for 0.9 s.
 
 ## State and storage
 
@@ -129,9 +136,12 @@ None.
 
 `tests/depanneur-snow.test.mjs`: 28 tests. The blade keeps the snow's volume and scrapes to the ground; a throw clears a deep bank and goes as far as the hand is quick; fast sweeps leave no high mound; no lump pops off; every mesh that a shader moves keeps its last place; a pile holds no slope that is too steep; a wall shows no grid steps; the snowfall refills and stops; every light level has its Dev row. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, the zoom, the cut, reduced motion, and that no view stands in a wall or centres the shop.
 
+`tests/depanneur-flat.test.mjs`: 5 tests. Each window looks into one room, fits its wall and has its cover; the rooms do not overlap; the shared rows hold the module's defaults.
+
 ## Known issues
 
-- The shop and the corner building are a blockout: plain boxes, blank posters. The people stand still.
+- The shop is a blockout: plain boxes, blank posters. The people stand still.
+- The flat's rooms are bare: walls, a lamp, curtains, a blind and a TV's glow. Tom keeps the light rooms (2026-12-20: "Keep light rooms"). Furniture needs the full rooms; a person also needs their figures.
 - A check that draws by hand in a hidden tab shows the fog and the flakes on black. Three.js draws a scene pass once per screen frame, and a hidden tab has none. Bring the tab to the front to check.
 
 ## Legacy build
@@ -148,3 +158,4 @@ None.
 - 2026-12-19: the camera sways, leans and zooms; the street, the cars and the lamps are modelled; Tom's Dev values are the defaults, storm aside.
 - 2026-12-19: seven film views on V; the bounce light has its Dev rows and preset.
 - 2026-12-20: glints, drifting crystals and icicles (`stimming-ngzr`).
+- 2026-12-20: the corner building is modelled, with Sonder's rooms behind its windows (`stimming-hv9i`, `stimming-q9tn`).
