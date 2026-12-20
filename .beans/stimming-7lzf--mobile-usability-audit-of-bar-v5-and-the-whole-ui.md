@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:33:29Z
-updated_at: 2026-12-20T07:45:30Z
+updated_at: 2026-12-20T08:00:17Z
 parent: stimming-o6un
 ---
 
@@ -14,7 +14,7 @@ Tom, 2026-12-19: 'spin off a session to focus on mobile usability of the barv5 a
 - [x] Audit: gate, menu, toy bar, doors, trays, Settings, How to play, corner icons, chip, annex, foot (stills: docs/qa/mobile-audit/)
 - [ ] Audit, not done: nudge line, zoom rail tap, group doors, keyboard focus, reduced motion, real touch
 - [x] Findings and stills to Tom, one direction for the worst part
-- [ ] Tom's pick
+- [x] Tom's pick: 'Build it on Prism' (one-row phone bar with a menu door)
 - [ ] Fixes built, checked at phone, watch and desktop
 - [ ] npm run build and npm run check pass
 
@@ -34,3 +34,10 @@ Holds: gate, menu grid, portrait Settings, How to play, annex article, landscape
 Local note: the raw index.html has no viewport tag; the Pages build adds it. Check the menu locally with that tag added.
 
 Proposed direction for 1: one 48 px row on a phone; controls that do not fit fold into one menu door; its list has one 48 px row per control; a row with a tray opens it in place.
+
+## Fix 1, 2026-12-19: one-row phone bar (Tom: 'Build it on Prism')
+
+- [x] fold() in shared/signal-doors.js; rules in the Bar v5 section of shared/signal.css; DESIGN.md Narrow stages line
+- [x] Checked in the pane on Prism: 375 x 812 (Piece, Crown, More; four rows in the list), 205 x 251 (More only; the list scrolls), 812 x 375 and desktop (no fold, as before)
+- [ ] Tom's verdict on the still
+- [ ] Not done: corner icons at 44 px (they would meet the chip), tray tabs, watch overlap of card and readout, foot

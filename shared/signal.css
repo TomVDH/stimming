@@ -697,7 +697,31 @@
 
 /* ---- narrow stages: the system icons stand in the top right corner ---- */
 /* They stay in the bar's markup, so they land and leave with it. */
-.sg-ui[data-v5][data-v5-narrow] .sg-bar { --h: 38px; }
+.sg-ui[data-v5][data-v5-narrow] .sg-bar { --h: 48px; }
+
+/* ---- narrow stages: one row; the rest stands in a list behind the menu door ---- */
+/* Script: fold() in signal-doors.js. The list is a child of the bar. */
+.sg-ui[data-v5] .sg-bar .v5-list {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); z-index: 3; translate: -50% 0;
+  display: flex; flex-direction: column; box-sizing: border-box;
+  width: max-content; min-width: min(220px, 100cqi - 2 * var(--pad)); max-width: calc(100cqi - 2 * var(--pad));
+  max-height: calc(100cqb - var(--h) - 5 * var(--pad)); overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px 0; background: oklch(0.11 0.012 275 / 0.92);
+  box-shadow: inset 0 0 0 1px oklch(0.95 0.008 275 / 0.12);
+  animation: v5-list 0.1s steps(3, end) both;
+}
+.sg-ui[data-v5] .sg-bar .v5-list[hidden] { display: none; }
+@keyframes v5-list { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .sg-ui[data-v5] .sg-bar .v5-list { animation: none; } }
+/* Each control is one row, 48 px, its name at the left and its mark at the right. */
+.sg-ui[data-v5] .sg-bar .v5-list > * { flex: none; width: 100%; min-height: 48px; height: 48px; padding: 0 16px; justify-content: flex-start; opacity: 1 !important; }
+.sg-ui[data-v5] .sg-bar .v5-list > .sg-btn .sg-caret { margin-left: auto; rotate: 135deg; translate: -2px 0; }
+.sg-ui[data-v5] .sg-bar .v5-list > .sg-btn > span { margin-right: 18px; }
+.sg-ui[data-v5] .sg-bar .v5-list > .sg-btn::after { inset: 0; }
+/* The menu door is one of the controls, so no slash parts it from them. */
+.sg-ui[data-v5] .sg-bar .sg-grp.v5-fold::before { display: none; }
+/* The name rail has no row to name while the bar is folded. */
+.sg-ui[data-v5][data-v5-fold] .sg-rail { display: none; }
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys { position: absolute; top: calc(-1 * var(--v5-up, 0px)); right: calc(-1 * var(--v5-rt, 0px)); display: flex; }
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys::before { display: none; }
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys .sg-btn.sg-ico { width: 34px; min-width: 34px; height: 34px; min-height: 34px; margin: 0; }
