@@ -10,7 +10,7 @@ import { gl, bindTex, run } from './gl.ts';
 import type { Prog, Target } from './gl.ts';
 import { A } from './place.ts';
 import { sims, vao, sceneE, sceneF, sceneD, sceneT, sceneO, sceneP, sceneL, sceneM, sceneN, rtSeg, rtScene, downP, rt4, rt8, rt32, rt128, bokP, rtBokS, rtBokL, paneP, rtPane, kneeP, rtKnee, bloom, finalP } from './gpu.ts';
-import { signTex } from './signs.ts';
+import { dialTex, signTex } from './signs.ts';
 import { ARCH_C, archU, scale, ARCH_K, mistU, zoneU, dyeU, clothU, PAL } from './run/colour.ts';
 import { car, bob, seed } from './run/car.ts';
 import { F, HZ, asp, shot, cam, camera, shotCam } from './view/camera.ts';
@@ -116,6 +116,9 @@ export function draw() {
   bindTex(3, sims[state.si].texs[0]); bindTex(4, sims[state.si].texs[1]); bindTex(5, rt32.tex); bindTex(6, rt128.tex); bindTex(7, rtBokL.tex);
   gl.uniform1i(u('tScene'), 0); gl.uniform1i(u('tBokS'), 1); gl.uniform1i(u('tWide'), 2); gl.uniform1i(u('tS0'), 3); gl.uniform1i(u('tS1'), 4);
   gl.uniform1i(u('tFar'), 5); gl.uniform1i(u('tFar2'), 6); gl.uniform1i(u('tBokL'), 7);
+  bindTex(8, dialTex);
+  gl.uniform1i(u('tDial'), 8);
+  gl.uniform1f(u('uMph'), car.v * 2.237);
   gl.uniform1f(u('uShot'), shotOn ? 1 : 0); gl.uniform1f(u('uMirror'), shotOn ? 0 : odd.mirror);
   gl.uniform1f(u('uShift'), motion.shift); gl.uniform1f(u('uShiver'), air);
   gl.uniform2f(u('uRes'), W, H); gl.uniform2f(u('uSimRes'), simW, simH); gl.uniform2fv(u('uM'), motion.m);
