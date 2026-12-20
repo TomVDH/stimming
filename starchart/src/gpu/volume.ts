@@ -6,7 +6,7 @@
 // Dust puffs read the shared billow noise: K, shared/volnoise-tsl.ts.
 // To do: the bake, which only saves time.
 import { R } from '../sun.ts';
-import { noiseVolume, NOISE_N } from '../render.ts';
+import { noiseVolume, NOISE_N } from '../frame.ts';
 import { makeVolNoise } from '../../../shared/volnoise-tsl.js';
 
 export function makeVolume(THREE, TSL, renderer) {

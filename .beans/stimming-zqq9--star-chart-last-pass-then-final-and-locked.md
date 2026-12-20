@@ -48,6 +48,6 @@ Tom, 2026-12-19: 'star chart otherwise looks good; bean up one to refresh our ch
 - [ ] Cuts: propose what to remove; Tom decides
   - [x] Tom's picks (2026-12-20): spike pages, preview pages, ?legacy and ?fluid. The three thin bodies stay.
   - [x] Six side pages cut: spike-codex, spike-codex-2, spike-identity, drawings-preview, icons-preview, space-sheet
-  - [ ] ?legacy and ?fluid cut
-  - [ ] After the page cut, identity.css, identity.ts, scene-portrait.ts and the portrait files may have no user: check
+  - [x] ?legacy and ?fluid cut: render.ts (the raw WebGL2 renderer), fluid.ts and the GL film path in main.ts are gone; the tables the WebGPU renderer reads moved to frame.ts; the QA snapshot reads a 2D copy of the canvas (not tried with the tray bake)
+  - [x] identity.css, identity.ts, scene-portrait.ts, portrait-frame.ts, portrait-hover.ts and tests/starchart-portraits.test.mjs cut: they drew with the old renderer and only the cut identity page used them
 - [ ] Tom signs it off; final slate memory

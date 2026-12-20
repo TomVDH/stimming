@@ -3,10 +3,10 @@
 // It runs on WebGPU, or on WebGL2 through the same TSL.
 // K: ../render.ts SKY (the Sun's path), the bloom and FINAL's grade, look and film.
 // Open it with ?tsl; ?gl or ?gpu picks the backend.
-import type { Renderer, RenderFrame } from '../render.ts';
-import { LUTS, LUT_W, lutPixels } from '../render.ts';
+import type { Renderer, RenderFrame } from '../frame.ts';
+import { LUTS, LUT_W, lutPixels } from '../frame.ts';
 import { MAX_FLARES, MAX_STRANDS, NR, R, STRIDE } from '../sun.ts';
-import { SKY_FEATURES, starOn } from '../render.ts';
+import { SKY_FEATURES, starOn } from '../frame.ts';
 import type { SkyCtx, SkyFeature } from './sky/feature.ts';
 import { SKY_MAKERS } from './sky/index.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';

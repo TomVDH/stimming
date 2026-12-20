@@ -2,7 +2,7 @@
 // The final pass's far scenes: the Sun's heliosphere, Sagittarius A*'s cluster,
 // M87, and a runaway's bow shock, wake or Mira's tail.
 // K: ../../render.ts FINAL helio, crowd, m87, runaway kinds 0, 1 and 3.
-import type { RenderFrame } from '../../render.ts';
+import type { RenderFrame } from '../../frame.ts';
 import { R, STARS, type StarSpec } from '../../sun.ts';
 import { makeLens } from './lens.ts';
 import { makeNebula } from './nebula.ts';

@@ -2,7 +2,7 @@
 // The final pass's events: giant flares, CMEs and their disk waves, superflares,
 // dust puffs, wind clumps and accretion bursts.
 // K: ../../render.ts FINAL quake, cme, ripple, superflare, dustPuff, clumps, accretion.
-import type { RenderFrame } from '../../render.ts';
+import type { RenderFrame } from '../../frame.ts';
 import { MAX_CME, R, type StarSpec } from '../../sun.ts';
 
 /** grade: on vec3(hot, cool, pearl). hash: the pixel hash. */

@@ -266,8 +266,8 @@ The sun is the default: the furnace, and apart from Desert eclipse's white coron
 | `drawings.ts` | The tray's and the bar's icons: one Signal Brut drawing per object, in three tones of its own colour, with no air, no side objects and no corner ticks (Tom, 2026-12-08: "add star chart icons too"); in black and white for the article's test. A tray tile rests in black and white; on hover a white flash opens from the centre and lets go to the colours, and the pick holds them (Tom, 2026-12-08: "have the mono brut icons and upon hover they fill out with the colour"); `duo()` gives the pair.js` | The older icons: one shaded mono SVG per kind of body. The tray falls back to them for an object with no drawing; the identity workbench still uses them |
 | `bake.js` | A dev tool, not loaded by the page: bakes a flipbook of an object's full view through one turn in the browser pane on `?qa`, with its alpha as a grey row; the tray used them before the icons |
 | `sun.js` | The regions, the loop life cycle, the flare timeline, the stars and the scale bodies; it writes one strand per thread |
-| `render.js` | Raw WebGL2: the disk and corona pass, instanced strands, bloom (`shared/glow.js`), light rays, the final pass, the colour ramps; no finish (shared Film) |
-| `gpu/render.ts` | The default renderer since 2026-12-14: three.js 0.186.1 WebGPURenderer and TSL (feature bean `stimming-d3t9`). `?legacy` opens the old GL renderer, and `?fluid` runs there; `?gl` or `?gpu` picks the backend (`shared/backend.js`). It draws every star and black hole: the disk pass (one small shader per star, features in `gpu/sky/`), strands, bloom, the haze and corona volume, dust bakes (`gpu/bakes.ts`), the Optics filters and the grade, with shared Film's finish. The final pass's scenes sit in `gpu/final/`: bodies, events, far scenes (bow shocks, wakes, the heliosphere, crowds), the lensed galaxies and the nebulae, whose 192³ dust bakes a row of layers a frame into a 14 x 14 grid (`gpu/nebbake.ts`). The volume marches a binary's gas and a pulsar's beams live, one shader per kind; light rays march toward the star (`gpu/rays.ts`); a hole's swirl and tidal streaks draw as instanced quads (`gpu/tde.ts`); a hole's sky pass blends its frames and comes back up through Catmull-Rom. The lens flare draws with `shared/flare-tsl.ts`; the dust puffs read `shared/volnoise-tsl.ts`. Each pass's shader builds in the background (`compileAsync`); until all are ready the frame keeps the old canvas. Settings > Detail sets the volume's and the holes' size, as on the GL renderer. Not yet: the volume bake, the stream bake, Film's shutter |
+| `frame.ts` | The frame's data type, the colour ramps, the disk pass's feature list and the volume noise: the tables the renderer reads. The raw WebGL2 renderer (`render.ts`) and `?legacy` are cut (Tom, 2026-12-20). |
+| `gpu/render.ts` | The only renderer (the default since 2026-12-14): three.js 0.186.1 WebGPURenderer and TSL (feature bean `stimming-d3t9`). `?gl` or `?gpu` picks the backend (`shared/backend.js`). It draws every star and black hole: the disk pass (one small shader per star, features in `gpu/sky/`), strands, bloom, the haze and corona volume, dust bakes (`gpu/bakes.ts`), the Optics filters and the grade, with shared Film's finish. The final pass's scenes sit in `gpu/final/`: bodies, events, far scenes (bow shocks, wakes, the heliosphere, crowds), the lensed galaxies and the nebulae, whose 192³ dust bakes a row of layers a frame into a 14 x 14 grid (`gpu/nebbake.ts`). The volume marches a binary's gas and a pulsar's beams live, one shader per kind; light rays march toward the star (`gpu/rays.ts`); a hole's swirl and tidal streaks draw as instanced quads (`gpu/tde.ts`); a hole's sky pass blends its frames and comes back up through Catmull-Rom. The lens flare draws with `shared/flare-tsl.ts`; the dust puffs read `shared/volnoise-tsl.ts`. Each pass's shader builds in the background (`compileAsync`); until all are ready the frame keeps the old canvas. Settings > Detail sets the volume's and the holes' size, as on the GL renderer. Not yet: the volume bake, the stream bake, Film's shutter |
 | `eggs.js` | The eggs: the hold timing, each egg's timeline, the pulsar's spin rate |
 | `sound.js` | Web Audio: the drone, the rumble and the interaction sounds |
 | `choir.js` | Every star's choir, song and tap sounds; one preset per star; the progression library; the zoom mix |
@@ -309,10 +309,6 @@ Every post row was measured on 2026-11-24: one frame drawn twice with nothing mo
 
 The drawings are Signal Brut now (Tom, 2026-12-08: "add star chart icons too"): flat ink, hairlines, hatching and halftone, no blur, so they need no edge mask; the drawing sheet pages are cut (Tom, 2026-12-20). The article shows the object's drawing in black and white beside its sky figure, as a test (Tom, 2026-12-08: "as a test"). Before that, the filmic drawings: Tom tried them behind `?drawings` (2026-12-07: "can we trial inserting them in star chart"), then made them the standard icons the same night ("persist this as the new standard icons for star chart"). The tray's tiles and the bar's star button show each object's drawing from `src/drawings.ts`; no portraits render over them. Each drawing fades out before its box edge under a soft rounded-square mask, and nothing bright is composed against the edge, so no tile edge cuts a glow (Tom, 2026-12-07: "edges should remain neatly maskable"). A drawing picks its detail by the size it shows at: the tray asks for 96 px, the bar for 18 px.
 
-## Fluid probe (`?fluid`, spike `stimming-8gez`)
-
-Only with `?fluid` in the address. Fire's 3D fluid (`starchart/src/fluid.ts`, a trimmed copy of the K3 fluid in `cloudbottle/fluid.js`) is the haze round the prominence nearest the middle of the view. A 32 x 48 x 32 box of 12.5-unit cells stands under it, radial up, the star's surface its floor and every other side open; its faces fade, so no edge shows. Plasma condenses in drifting clumps along the prominence's own shape: an arch's semi-ellipse, or a hedgerow's curtain. A guide field steers the flow along that shape, so the haze drains down the legs and sinks into the surface, and holds it on the line. When the prominence erupts, the guide grows exactly as its threads do and a lift carries the plasma, so the haze lifts with them. A march through the box at half size adds it to the light as cool plasma before bloom. The threads stay drawn. Captures 27 and 28.
-
 ## Frame loop
 
 - Lively while a flare, an eruption or an egg runs, a press is held, the zoom moves, a drag turns the star, a target's hover or press light eases or a star switch dips.
@@ -324,7 +320,7 @@ Only with `?fluid` in the address. Fire's 3D fluid (`starchart/src/fluid.ts`, a 
 - Reduced motion: no drift; the loop sleeps at once. A tap still flares, softer (70 percent) and slower (80 percent); the shot noise holds still. The zoom and the star switch jump.
 - Slow frames step down up to three rungs (`shared/detail.js`): a lower pixel ratio with smaller volumes and black hole pass, then fewer bloom levels, then the haze and light-ray marches at 0.56 of their steps (72 to 40, 40 to 22), the baked haze then takes a still dither (Tom, 2026-11-25). Only back-to-back lively frames count: the 30 fps drift and a Film or saver cap are slow by design.
 - The rung is remembered on the device (`stimming.starchart.rung`), so the next visit starts there and the glide in runs smooth. With none stored, a second, timed first frame guesses it: over 60 ms starts at rung 1, over 150 ms at rung 2. 20 s of lively frames under 1/55 s lower the stored rung by one for the next visit, never live. A Quality change clears it. `?rung=N` pins it for QA, with no watch and no memory; `__solar.rung`, `__solar.frameTime` and `__solar.load` read the ladder and the load marks.
-- Loading runs through `toyLoad()` (Tom, 2026-12-14; `stimming-jhy7`). The intro lifts on a drawn picture: on the TSL path, after the background shader builds end and a frame draws. A failed boot lifts it at once on the fail line. With no finished step for 15 s it lifts on the fail line, and a late picture takes the line away. The TSL path names three steps: Starting the renderer, Compiling (the star's name), Drawing the first frame. The lines below describe `?legacy`.
+- Loading runs through `toyLoad()` (Tom, 2026-12-14; `stimming-jhy7`). The intro lifts on a drawn picture: after the background shader builds end and a frame draws. A failed boot lifts it at once on the fail line. With no finished step for 15 s it lifts on the fail line, and a late picture takes the line away. The load names three steps: Starting the renderer, Compiling (the star's name), Drawing the first frame.
 - Loading (Tom, 2026-11-25, after Railgun): the intro holds while its steps end and its load line moves in six steps: programs, the haze bake, the hole bake, the quasar bakes, the first star's disk pass, the first frame. The first toy with load notes: over the line the intro reads Compiling shaders, Baking the haze, Baking the black holes, Baking the quasar, Compiling (the star's name), Drawing the first frame, each with its count. Each bake finishes on the GPU (a fence) before the next starts. The article text (`articles.js`) loads in idle time after the first frame; an article opened before then waits for it. The other stars' disk passes compile one at a time from the end of the glide in, only while the star is still; without parallel compile each one links on its pick instead. Epsilon Aurigae's polar disc (`QBAKE`) and the five `192³` nebulae (`NBAKE`) also pre-bake in 16-slice idle steps behind the scenes, or finish synchronously if picked early.
 
 ## Sound
@@ -391,36 +387,4 @@ Measured per version (seconds, a busy machine): plain star 5 to 6, black hole 1.
 
 ## Identity preview
 
-The identity study page `spike-identity.html` is cut (Tom, 2026-12-20). It compared three pointer-reactive star-and-flare studies.
-Their white-hot cores keep gold coronas and gold flare shoulders.
-White heat follows the pointer by two SVG units at most.
-Its flare shape and corona respond within a small range.
-
-`scene-portrait.js` renders all bodies with the toy's scene renderer.
-The stellar surfaces keep their plasma shading, bloom and white-hot highlights.
-The portrait omits external corona, haze, film and generic starfields.
-Black hole discs retain their shadows; emitted light defines their outer alpha.
-Cygnus X-1 and Sagittarius A* receive brighter cloud light.
-3C 273's vertical jets taper before the portrait boundary.
-
-`portrait-frame.js` frames each body and supplies its scene uniforms.
-T Tauri keeps its full ring width; its polar beams fade earlier.
-An alpha-edge check pulls back when objects reach the capture boundary.
-Complex portraits preserve their natural aspect ratios and feathered edges.
-Lens portraits keep the arc and source images, without yellow foreground objects.
-MoM-z14 shows its compact red galaxy; UHZ1 shows its violet galaxy/core.
-Equal thumbnail sizes are the default; Relative size selects 24–100 px.
-
-`portrait-hover.js` loops every non-hole body on hover or keyboard focus.
-A shared renderer draws the actual surface, wind or cloud field.
-The pulsar's magnetic wind axes turn; no flat bitmap spins.
-Each loop takes two minutes and blends a pair of render times.
-Both colour and alpha meet at identical endpoint states.
-The crop envelope includes four loop phases and transparent padding.
-Leave, hidden tabs, reduced motion and 60 s idle stop rendering.
-The single context stays idle between hovers and releases on page leave.
-Black holes and the quasar stay still.
-
-The preview keeps a glyph until its render finishes.
-The live tray showed these portraits from 2026-11-30 ("Yes, swap them in") until 2026-12-07, when the drawings took their place (Tom: "persist this as the new standard icons").
-The portraits now render only on the identity workbench. The menu logo awaits Tom's choice.
+Cut (Tom, 2026-12-20). The identity study page and its portrait files (`identity.ts`, `scene-portrait.ts`, `portrait-frame.ts`, `portrait-hover.ts`, `identity.css`) drew with the old WebGL2 renderer; all are in git history. The live tray showed those portraits from 2026-11-30 until 2026-12-07, when the drawings took their place.

@@ -9,11 +9,9 @@ import { detail } from '../../shared/detail.js';
 import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, MAX_CME, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.ts';
 import type { FlareSite, Prominence, Region, StarSpec } from './sun.ts';
 import { filmRows, filmValues, type DevFilm } from '../../shared/film-dev.js';
-import { makeFilm, type FilmGl, type FilmMotion } from '../../shared/film-gl.js';
-import { makeRender } from './render.ts';
 import { makeGpuRender } from './gpu/render.ts';
 import { OPTICS_TRAY, opticOf, opticsLabel } from './optics.ts';
-import type { Renderer, RenderFrame } from './render.ts';
+import type { Renderer, RenderFrame } from './frame.ts';
 import { makeSound } from './sound.ts';
 import { chartItems } from './chart.ts';
 import { glyph } from './glyphs.ts';
@@ -37,7 +35,6 @@ interface CompanionSpec { r: number; ang: number; light: number; ramp: number; s
 interface FitFrame { cx: number; cy: number; hw: number; psi?: number; }
 interface CmeState { c: number[]; t: number; k: number; sp: number; wide: number; fail: boolean; core: number; seed: number; }
 interface BurstState { c: number[]; t: number; k: number; seed: number; }
-interface FluidRun { t: number; dt: number; owner: Prominence; first: boolean; mode: string; }
 interface StarTray { open(on?: boolean): void; readonly isOpen: boolean; toggle(): void; sync(): void; }
 interface SolarQAHandle {
   st: typeof st; sun: typeof sun; view: typeof view; cam: typeof cam; toggleLens: typeof toggleLens;
@@ -302,27 +299,8 @@ function toQuarter() {
   applyView();
   glideIn();
 }
-// The fluid probe (spike stimming-8gez): Fire's fluid as the haze round a prominence, only with ?fluid.
-const FLUID = new URLSearchParams(location.search).has('fluid');
-// The fluid's run: its clock and the prominence it lives on, or null.
-let fluidRun: FluidRun | null = null;
-function startFluid(p: Prominence) {
-  fluidRun = { t: 0, dt: 0, owner: p, first: true, mode: cam.mode };
-}
-// The prominence nearest the middle of the stage that stands in view.
-function promInView() {
-  let best: Prominence | null = null, bd = Infinity;
-  for (const p of sun.proms) {
-    const v = toView(p.c.map(x => x * (R + p.h * 0.5)));
-    const [x, y] = toCss(v);
-    if (x < 0 || x > cssW || y < 0 || y > cssH) continue;
-    const d = Math.hypot(x - cssW / 2, y - cssH / 2);
-    if (d < bd) { bd = d; best = p; }
-  }
-  return best;
-}
 
-let gl: WebGL2RenderingContext | null = null, ren: Renderer | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
+let ren: Renderer | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, started = false, lastInput = 0, drifting = 1;
 // True while the last frame moved by input or an event; idle work waits on it.
 let busy = false;
@@ -726,7 +704,17 @@ function regionPoint(rg: FlareSite) {
   return { v: toView(rg.c.map(x => x * (R + rg.span[1] * 0.9))), front: false };
 }
 
-if (new URLSearchParams(location.search).has('qa')) (globalThis as { __solar?: SolarQAHandle }).__solar = { st, sun, view, cam, toggleLens, flare: i => flareAt(sun.regions[i ?? 0]), erupt: i => eruptAt(sun.proms[i ?? 0]), get loop() { return { raf, timer, drifting } }, get zoom() { return [cam.z, cam.to]; }, get rate() { return [turn.pick, 10 ** turn.lr]; }, place: z => { cam.z = z; applyView(); return { ...view }; }, get ui() { return ui; }, snap: () => { draw(); const px = new Uint8Array(view.W * view.H * 4); gl!.readPixels(0, 0, view.W, view.H, gl!.RGBA, gl!.UNSIGNED_BYTE, px); return px; }, get shown() { return [shown, dip?.t ?? -1]; }, get egg() { return egg; }, get rung() { return D.rung; }, get sound() { return { state: soundState, rest: snd.rest, gains: snd.restGains, ac: kit.ac?.state }; }, get frameTime() { return D.frameTime; }, get load() { return performance.getEntriesByType('mark').filter(m => m.name.startsWith('stim:')).map(m => [m.name, Math.round(m.startTime)]); } };
+// The frame's pixels for the tray bake, bottom row first as GL reads them.
+// A 2D copy of the canvas: the WebGPU frame has no readPixels.
+function snapPixels() {
+  draw();
+  const w = view.W, h = view.H, c = new OffscreenCanvas(w, h).getContext('2d')!;
+  c.drawImage(canvas, 0, 0, w, h);
+  const src = c.getImageData(0, 0, w, h).data, px = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) px.set(src.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+  return px;
+}
+if (new URLSearchParams(location.search).has('qa')) (globalThis as { __solar?: SolarQAHandle }).__solar = { snap: snapPixels, st, sun, view, cam, toggleLens, flare: i => flareAt(sun.regions[i ?? 0]), erupt: i => eruptAt(sun.proms[i ?? 0]), get loop() { return { raf, timer, drifting } }, get zoom() { return [cam.z, cam.to]; }, get rate() { return [turn.pick, 10 ** turn.lr]; }, place: z => { cam.z = z; applyView(); return { ...view }; }, get ui() { return ui; }, get shown() { return [shown, dip?.t ?? -1]; }, get egg() { return egg; }, get rung() { return D.rung; }, get sound() { return { state: soundState, rest: snd.rest, gains: snd.restGains, ac: kit.ac?.state }; }, get frameTime() { return D.frameTime; }, get load() { return performance.getEntriesByType('mark').filter(m => m.name.startsWith('stim:')).map(m => [m.name, Math.round(m.startTime)]); } };
 
 /* ---------- dev: post effect knobs, 1 is the house default ---------- */
 // id, group, label, min, max, default.
@@ -919,9 +907,7 @@ function barTint() {
   requestAnimationFrame(() => el.classList.add('sc-ease'));
 }
 // WebGPURenderer and TSL draw by default (Tom, 2026-12-14: "tsl default").
-// ?legacy opens the old GL renderer; the fluid probe runs only there.
-const TSL = !new URLSearchParams(location.search).has('legacy') && !FLUID;
-// The picked optic; only the TSL path draws the filters. Not stored.
+// The picked optic. Not stored.
 // ?optic=<id> opens on a filter, for QA.
 let optic = opticOf(new URLSearchParams(location.search).get('optic') ?? 'off').id, gpuRen: Awaited<ReturnType<typeof makeGpuRender>> | null = null;
 function pickOptic(id: string) {
@@ -940,10 +926,10 @@ const ui = initPage({ id: ID, bar: {
       onOpen: on => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
     } },
     // Optics (Tom, 2026-12-13): the bare disk and the solar filters, as Planetarium's.
-    ...(TSL ? [{ verb: 'filter', label: opticsLabel(optic), key: 'F', onPress: () => (ui.action('filter')?.tray as StarTray | null | undefined)?.toggle(), tray: {
+    { verb: 'filter', label: opticsLabel(optic), key: 'F', onPress: () => (ui.action('filter')?.tray as StarTray | null | undefined)?.toggle(), tray: {
       ribbon: true, clear: true, title: 'Optics', options: OPTICS_TRAY, closeKey: 'F', get: () => optic, onPick: pickOptic,
       onOpen: (on: boolean) => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
-    } }] : []),
+    } },
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => infoPress() },
   ],
@@ -1147,10 +1133,8 @@ addEventListener('keydown', e => {
 });
 // The load line names each step above it as the step starts.
 const firstName = st.star === 'sun' ? 'the Sun' : PICKS.find(x => x.value === st.star)?.name || 'the star';
-// The TSL path has no bakes: it names three steps.
-const LOAD_STEPS = TSL
-  ? ['Starting the renderer', `Compiling ${firstName}`, 'Drawing the first frame']
-  : ['Compiling shaders', 'Baking the haze', 'Baking the black holes', 'Baking the quasar', `Compiling ${firstName}`, 'Drawing the first frame'];
+// The renderer has no bakes: the load names three steps.
+const LOAD_STEPS = ['Starting the renderer', `Compiling ${firstName}`, 'Drawing the first frame'];
 // A slow machine compiles for many seconds; the intro holds while steps end.
 const load = toyLoad({ steps: LOAD_STEPS, stall: 15000, stageEl: stage });
 const introDone = load.intro;
@@ -1160,7 +1144,7 @@ const kit = audioKit({ gain: 0.385, sleepMs: 3000 });
 const snd = makeSound(kit, id => ui?.setting?.(id)?.value as boolean | number | undefined);
 
 /* ---------- GL ---------- */
-// The TSL path may swap in a fresh canvas when WebGPU fails to start.
+// The renderer may swap in a fresh canvas when WebGPU fails to start.
 let canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
@@ -1281,7 +1265,6 @@ function flareNext() {
 function eruptAt(p: Prominence | null | undefined) {
   if (!p || p.erupt >= 0) return;
   startEruption(p);
-  if (FLUID && fluidRun?.owner !== p) startFluid(p);
   snd.rise(clamp(toCss(toView(promApex(p)))[0] / cssW * 2 - 1, -1, 1), st.star, calm ? 0.7 : 1);
   poke();
 }
@@ -1520,18 +1503,10 @@ const frameState = {
   ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), cmeW: new Float32Array(MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, veil: new Float32Array(4), clump: new Float32Array(8), clump2: new Float32Array(8), acc: new Float32Array(4), acc2: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
   bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48), pathD: new Float32Array(48),
 } as unknown as MainFrame;
-// The shared Film over the WebGL2 frame; null on the TSL path.
-let film: FilmGl | null = null;
-// The view as matrices for Film's blur: flat, so every pixel sits on one plane.
-const flat = (x: number, y: number, tx: number, ty: number) => new Float32Array([x, 0, 0, 0, 0, y, 0, 0, 0, 0, 1, 0, tx, ty, 0, 1]);
-const filmMotion = (): FilmMotion => ({
-  proj: flat(1 / view.hw, 1 / view.hh, 0, 0), projInv: flat(view.hw, view.hh, 0, 0),
-  view: flat(1, 1, -view.cx, -view.cy), world: flat(1, 1, view.cx, view.cy),
-});
 // The finish and the shutter for this frame. The finish shows in Lively too.
 function filmFrame() {
   const star = STARS[shown], dip = dipLight(), h = 2 * view.hh;
-  // The TSL path: shared Film's finish runs in its final pass.
+  // Shared Film's finish runs in the renderer's final pass.
   const tf = gpuRen?.film;
   if (tf) {
     // Only Look Film blends frames and opens the shutter.
@@ -1546,21 +1521,6 @@ function filmFrame() {
     });
     return;
   }
-  if (!film) return;
-  // Only Look Film blends frames and opens the shutter.
-  film.tune({ blend: filmOn() ? filmV('blend') : 0, shutter: filmOn() ? filmV('shutter') : 0 });
-  // The switch dip fades the grain and the dirt with the frame.
-  film.setFinish({ grain: filmV('grain') * dip, split: filmV('split'), hal: filmV('hal'), dirt: filmV('dirt'), roll: filmV('roll') });
-  // The halation starts low: a dim red disk glows too.
-  film.setHalation(star.hal, 0.2);
-  // The star lights the dirt: a disc at its place on screen.
-  film.setLight({
-    at: [0.5 - view.cx / view.hw * 0.5, 0.5 - view.cy / h],
-    // The low start would ring the limb: the corona keeps a small share.
-    r: R / h, fall: (star.hole ? 3 * R : 240) / h, halOut: star.hole ? 1 : 0.1, k: (star.hole ? 0.6 : 1) * dip,
-    col: [(star.hal[0] + 1) / 2, (star.hal[1] + 1) / 2, (star.hal[2] + 1) / 2],
-  });
-  film.render(performance.now(), filmMotion());
 }
 function makeFrame() {
   const f = frameState;
@@ -1906,7 +1866,6 @@ function makeFrame() {
   f.fx4.set([Number(gv('fxTone', '1')), Number(gv('fxLook', '0')), gv('fxContrast', 1), gv('fxSat', 1)]);
   f.fx5.set([gv('fxWarm', 0), fxv('fxOrb'), fxv('fxGhost'), f.glare]);
   eggFrame(f.egg, f.dim);
-  f.fluid = fluidRun ? fluidFrame(fluidRun) : null;
   // The binary's gas and the lighthouse dim with the light round the disk as the view pulls back.
   // The full star keeps the look Tom approved: the scale is 1 there and below 1 farther out.
   const offRel = clamp(f.off / 0.79);
@@ -1938,27 +1897,6 @@ function draw() {
   sst.draw({ on: shown === 'sgra' && sVis > 0, light: dipLight() * sVis, view, w: cssW, h: cssH, dpr: view.H / Math.max(1, cssH), R, cam: camView, rot: M, tilt: STARS[shown].hole?.tilt ?? 0, far: farAt(cam.z) });
 }
 
-// The fluid's step and draw for this frame: the box stands under the prominence, radial up.
-// Its guide follows the prominence's own size, growing as the threads do in an eruption.
-function fluidFrame(r: FluidRun) {
-  const p = r.owner;
-  const { c, e, f: g } = p;
-  const t = r.t;
-  const ph = promPhase(p);
-  const lifting = p.erupt >= 0 && p.erupt < 17;
-  const guide = new Float32Array([p.type === 'arch' ? 1 : 2, p.len / 2, p.h * (1 + ph.grow), 28]);
-  const out = {
-    step: { dt: r.dt, t, reset: r.first, warm: r.first ? 150 : 0, emit: ph.fade, lift: lifting ? 6 + 10 * p.erupt : 0, guide },
-    view: frameState.view, toSun: frameState.toSun,
-    box: new Float32Array([...e, ...c, ...g]),
-    boxT: new Float32Array([e[0], c[0], g[0], e[1], c[1], g[1], e[2], c[2], g[2]]),
-    origin: new Float32Array(c.map(x => x * R)),
-    gain: 0.024 * STARS[shown].prom,
-  };
-  r.first = false;
-  r.dt = 0;
-  return out;
-}
 
 /* ---------- frame loop ---------- */
 // Vsync-paced on requestAnimationFrame while awake; a cap paces on rAF; asleep after 60 s.
@@ -2010,14 +1948,6 @@ function frame(now: number) {
     // The S stars step only while they show; the clock's years go on regardless.
     if (shown === 'sgra') { const k = dt * drifting * 10 ** (turn.lr - fitLog('sgra')); if (sVis > 0) sst.step(k); sYears += k / YEAR_S; } else { sst.reset(); sYears = 0; }
     const sFading = stepSVis(dt);
-    if (FLUID) {
-      // A new framing may show another prominence: the fluid moves to it.
-      if (!fluidRun || fluidRun.mode !== cam.mode) { const p = promInView(); if (p) startFluid(p); }
-      if (fluidRun) {
-        fluidRun.dt = Math.min(dt, 1 / 30) * (calm ? 0.8 : 1) * Math.max(drifting, fluidRun.owner.erupt >= 0 ? 1 : 0);
-        fluidRun.t += fluidRun.dt;
-      }
-    }
     // The star turns under a still mouse.
     if (hoverAt) readHover(true);
     const glowing = stepLit(dt);
@@ -2331,28 +2261,16 @@ sound.onChange(on => { if (on) { soundState = 'cut'; poke(); } else { snd.quiet(
 new ResizeObserver(() => resize()).observe(stage);
 ui.onCover?.(() => resize());
 
-// Waits for the GL frame; the TSL path has no GL to wait on.
-function sync() { gl?.finish(); }
 async function setup() {
-  if (TSL) {
-    const g = await makeGpuRender(canvas);
-    canvas = g.canvas;
-    ren = gpuRen = g;
-    g.setOptic(opticOf(optic).n);
-    load.step();
-    sizeKey = '';
-    return;
-  }
-  gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
-  if (!gl) throw new Error('no webgl2');
-  // The renderer compiles the disk pass for the star on screen first.
-  ren = await makeRender(gl, { fluid: FLUID, star: st.star, step: load.step });
-  film = makeFilm(gl);
-  await film.ready;
+  const g = await makeGpuRender(canvas);
+  canvas = g.canvas;
+  ren = gpuRen = g;
+  g.setOptic(opticOf(optic).n);
+  load.step();
   sizeKey = '';
 }
 onContextLoss(canvas, {
-  lost: () => { halt(); gl = null; ren = null; film?.dispose(); film = null; },
+  lost: () => { halt(); ren = null; },
   restored: async () => { await setup(); resize(true); poke(); },
   failed: () => fail.removeAttribute('hidden'),
 });
@@ -2363,10 +2281,9 @@ try {
   // The first frame is a picture: loops at every stage of their lives.
   resize(true);
   draw();
-  sync();
   // The TSL shaders build in the background, and a draw that waits shows nothing.
   // The load ends only after a draw that starts no build.
-  const tsl = TSL ? (ren as { ready?: () => boolean } | null) : null;
+  const tsl = ren as { ready?: () => boolean } | null;
   if (tsl?.ready) {
     const settled = tsl.ready;
     for (let n = 0; n < 8 && !settled(); n++) {
@@ -2379,8 +2296,7 @@ try {
   if (!pinned && savedRung === null) {
     const t0 = performance.now();
     draw();
-    sync();
-    const ms = performance.now() - t0;
+      const ms = performance.now() - t0;
     seedRung(ms > 150 ? 2 : ms > 60 ? 1 : 0);
   }
   load.step();

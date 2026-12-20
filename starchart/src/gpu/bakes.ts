@@ -3,7 +3,7 @@
 // A bake is a 3D volume kept as a 2D atlas of layers.
 // Both backends render to a 2D target; a 3D layer target is not sure on WebGPU.
 // K: ../render.ts QBAKE.
-import { noiseVolume, NOISE_N } from '../render.ts';
+import { noiseVolume, NOISE_N } from '../frame.ts';
 
 // A bake's size: angle along x, radius along y, height in layers; half keeps signed values.
 export interface BakeSpec { w: number; h: number; d: number; half?: boolean }

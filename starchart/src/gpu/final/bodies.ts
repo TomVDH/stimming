@@ -2,7 +2,7 @@
 // The final pass's small bodies: scale rock, far companions, the blue dot, the probe.
 // K: ../../render.ts FINAL body, compStar, blueDot and probe.
 // The ship (the Sun's egg) is not here yet.
-import type { RenderFrame } from '../../render.ts';
+import type { RenderFrame } from '../../frame.ts';
 
 /** g: the grade on vec3(hot, cool, pearl); N: the TSL star noise. */
 export type FinalCtx = { grade(s: unknown): unknown; N: { vn; fbm }; uC: unknown; uTime: unknown };

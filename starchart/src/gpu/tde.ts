@@ -5,7 +5,7 @@
 import { R, BCRIT } from '../sun.ts';
 import { TDE_STRIDE, MAX_TDE } from '../tde.ts';
 import { MAX_INFALL } from '../infall.ts';
-import { SWIRL_COPIES } from '../render.ts';
+import { SWIRL_COPIES } from '../frame.ts';
 
 export function makeTde(THREE, TSL) {
   const { Fn, abs, attribute, clamp, cos, exp, float, fract, instanceIndex, length, max, pow, select, sin, smoothstep, sqrt, step, uniform, varyingProperty, vec2, vec3, vec4 } = TSL;
