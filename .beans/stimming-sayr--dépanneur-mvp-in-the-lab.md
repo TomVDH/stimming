@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:depanneur
 created_at: 2026-12-19T12:59:55Z
-updated_at: 2026-12-20T08:02:31Z
+updated_at: 2026-12-20T12:31:37Z
 ---
 
 New toy (Tom, 2026-12-19): "new stimming potential s - tier -- this is a nightly scene of a depanneur". Tom picked the snow shift: "Go with the snow shift".
@@ -28,7 +28,7 @@ Design: `docs/plans/depanneur.md`.
 - [ ] Step 5: the door and the people (`stimming-1s6t` for the figures)
 - [x] Step 6 built. Tom moved the hour forward on 2026-12-20. The slider runs from 21:00 to 00:30. Storm and Fog are in Settings.
 - [ ] Step 7: the crew and the loop
-- [ ] Step 8: the Lab tile
+- [x] Step 8: the Slate tile and its icon (`stimming-6qvu`)
 
 ## Trial blockouts, 2026-12-19
 

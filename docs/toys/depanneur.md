@@ -5,7 +5,7 @@
 |---|---|
 | Dutch | None (Tom sets it) |
 | Motto | None (Tom sets it) |
-| Shelf | None yet; Lab when Tom says |
+| Shelf | Lab, tag "Stimmings Lab", Slate |
 | Stage | None |
 | Series | None |
 | Accent | `linear-gradient(100deg, oklch(0.6 0.19 28), oklch(0.86 0.13 90))` (proposal) |
@@ -159,3 +159,4 @@ None.
 - 2026-12-19: seven film views on V; the bounce light has its Dev rows and preset.
 - 2026-12-20: glints, drifting crystals and icicles (`stimming-ngzr`).
 - 2026-12-20: the corner building is modelled, with Sonder's rooms behind its windows (`stimming-hv9i`, `stimming-q9tn`).
+- 2026-12-20: on the Slate, with a menu icon from round `depanneur-2` (`stimming-6qvu`; Tom: "pls put this toy on the slate -- come up with icon for it", then "a more iconic, nightly, Montréal inspired icon").

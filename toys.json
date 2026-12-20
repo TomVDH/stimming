@@ -6645,7 +6645,8 @@
     "a11y": null,
     "tech": null,
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "sonder": {
     "name": "Sonder",
