@@ -47,7 +47,7 @@ These are related, but they are not one interchangeable shader:
 | Sun, moon, day/night, key light and lamps by hour | `daytime.js` | Supplies lighting and palette values; it does not draw the sky. |
 | Weather values driven by a storm amount, with fog separate | `weather.js` | Coordinates several effects; it does not own their shader implementations. |
 | Rayleigh/Mie/ozone single scatter | `air.js` | A scattering part for a physically based atmosphere. |
-| Physical atmosphere and its CPU-side lighting | `atmosphere.js` | A higher-level physical-sky model; it is a separate approach from `sky.js`. |
+| Physical atmosphere and its CPU-side lighting | `atmosphere.js` | A higher-level physical-sky model; it is a separate approach from `sky.js`. New work takes `ATMOSPHERE_MULTI`: every bounce, so sunsets go orange. |
 | Sun/moon direction, phase, distance and rise/set | `sunmoon.js` | Date/place astronomy, not image shading. |
 
 For a complete “time of day with scattering” experience, a toy may use these together. That alone is not a reason to fuse them. Add a higher-level facade only when at least two callers need the same combined contract and a reference toy proves it. The facade should compose the existing parts and leave their standalone APIs available.

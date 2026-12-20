@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:28:26Z
-updated_at: 2026-12-20T08:09:44Z
+updated_at: 2026-12-20T10:03:41Z
 parent: stimming-nbht
 ---
 
@@ -18,8 +18,16 @@ The Sky card does not use it yet.
 
 The flaw: atSecond() in atmosphere.js (and its JS twin) lights low air with sun from 20 km up, not reddened. Sunsets go pink. The Daytime card has it too.
 - [x] multiTable(): many-bounce light after Hillaire 2020, in the WebGPU half
-- [ ] The same table in shared/atmosphere.js; toys use it, so Tom's yes first
+- [x] The same table in shared/atmosphere.js; toys use it, so Tom's yes first
 - [ ] The Daytime card opens on a scene that shows the sky (cards.js: the FX front session)
-- [ ] multiTable() takes 365 ms on a haze change: make it quicker
-- [ ] CPU ambient and exposure from the new sky
-- [ ] CREDITS.md: Hillaire 2020
+- [x] multiTable() takes 365 ms on a haze change: make it quicker
+- [x] CPU ambient and exposure from the new sky
+- [x] CREDITS.md: Hillaire 2020
+
+## 2026-12-20, the shared sky
+
+Tom: "Yes, fix it". `ATMOSPHERE_MULTI` with `{ multi: true }` is the sky with every bounce; the table is `shared/airmulti.js` (43 ms for a haze change, was 365; none for clean air). It is an option: the Albedo toy writes light straight to the screen, so the new sky turned its day navy and its dusk nearly black. Each toy moves with Tom's yes and its levels set again. The exposure holds dusk down in the module.
+The Daytime card froze on one hour in its own scene: two texture units held the pass's own target. Fixed in bench.js.
+
+- [ ] Albedo toy on the new sky, levels set again (Tom's yes first)
+- [ ] Tarp wrap on the new sky (Tom's yes first)

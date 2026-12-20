@@ -1,9 +1,11 @@
 // The scenes' own trial page: one scene, its views, moves and knobs.
 // ?scene=<id>, ?gl for WebGL2, ?film for the raw GLSL film on the frame.
+// ?was=<version> opens an earlier version, built by tools/scenewas.mjs; V steps through them.
 import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, WebGPURenderer } from 'three/webgpu';
 import { makeCamera, makeShoot, MOVES, SCENES } from './index.js';
 import { startRenderer } from '../../shared/backend.js';
 import type { Move, ViewName } from './camera.js';
+import type { LabScene, MakeScene } from './types.js';
 
 const q = new URLSearchParams(location.search), id = q.get('scene') ?? Object.keys(SCENES)[0];
 const host = document.getElementById('view')!, panel = document.getElementById('panel')!, read = document.getElementById('read')!;
@@ -21,13 +23,43 @@ renderer.toneMapping = ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = PCFShadowMap;
 
-const lab = (await SCENES[id].load())(renderer);
+// Earlier versions of the scene, when this copy of the site has them.
+const was: { name: string; file: string; make: string }[] = await fetch(new URL('./was/versions.json', import.meta.url)).then(r => (r.ok ? r.json() : {})).then(x => x[id] ?? []).catch(() => []);
+const NOW = 'Now', names = [...was.map(v => v.name), NOW];
+const makeOf = async (name: string): Promise<MakeScene> => {
+  const v = was.find(x => x.name === name);
+  return v ? (await import(new URL(`./was/${v.file}`, import.meta.url).href))[v.make] : SCENES[id].load();
+};
+let version = names.includes(q.get('was') ?? '') ? q.get('was')! : NOW;
+let lab: LabScene = (await makeOf(version))(renderer);
 const camera = new PerspectiveCamera(40, 1, lab.near, lab.far);
-const cam = makeCamera(camera, lab), shoot = makeShoot(renderer, lab, camera);
+const cam = makeCamera(camera, lab);
+let shoot = makeShoot(renderer, lab, camera);
 const film = raw ? (await import('../../shared/film-gl.js')).makeFilm(raw, { look: { grain: 0.6, vignette: 0.6, halation: 0.5 } as any }) : null;
 
 const s = { view: (q.get('view') ?? 'wide') as ViewName, move: 'still' as Move, play: false, film: !!film };
-const vals: Record<string, number> = Object.fromEntries(lab.knobs.map(k => [k[0], Number(q.get(k[0]) ?? k[5])]));
+const start = (l: LabScene): Record<string, number> => Object.fromEntries(l.knobs.map(k => [k[0], Number(q.get(k[0]) ?? k[5])]));
+let vals = start(lab);
+// Each version keeps its own knobs; the hour is common to all.
+const kept = new Map([[version, { lab, shoot, vals }]]);
+async function pickVersion(name: string) {
+  const hour = vals.hour;
+  let k = kept.get(name);
+  if (!k) {
+    read.textContent = 'Loading…';
+    const l = (await makeOf(name))(renderer);
+    k = { lab: l, shoot: makeShoot(renderer, l, camera), vals: start(l) };
+    await l.ready;
+    kept.set(name, k);
+  }
+  version = name;
+  ({ lab, shoot, vals } = k);
+  if (hour !== undefined) vals.hour = hour;
+  lab.set(vals);
+  knobs();
+  versionPaint();
+  ask();
+}
 let raf = 0, last = 0, owed = 0;
 
 const size = () => {
@@ -89,21 +121,37 @@ const seg = (name: string, list: readonly string[], now: () => string, pick: (v:
 };
 const go = (k: string, v: string | null) => { const u = new URL(location.href); v === null ? u.searchParams.delete(k) : u.searchParams.set(k, v); location.href = u.href; };
 seg('Scene', Object.keys(SCENES), () => id, v => go('scene', v));
+if (was.length) {
+  seg('Version', names, () => version, v => { pickVersion(v); });
+  const row = panel.lastElementChild!;
+  row.setAttribute('title', 'V steps through the versions.');
+  addEventListener('keydown', e => {
+    if (e.key.toLowerCase() !== 'v' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    pickVersion(names[(names.indexOf(version) + 1) % names.length]);
+  });
+}
+function versionPaint() { for (const b of panel.querySelectorAll<HTMLElement>('[aria-label="Version"] button')) b.setAttribute('aria-pressed', String(b.dataset.v === version)); }
 seg('Backend', ['webgpu', 'webgl2'], () => backend, v => go('gl', v === 'webgl2' ? '1' : null));
 seg('View', ['wide', 'medium', 'close'], () => s.view, v => { s.view = v as ViewName; cam.view(s.view); });
 seg('Move', MOVES, () => s.move, v => { s.move = v as Move; cam.move(s.move); });
 seg('Run', ['pause', 'play'], () => (s.play ? 'play' : 'pause'), v => { s.play = v === 'play'; last = 0; });
 if (film) seg('Film', ['off', 'on'], () => (s.film ? 'on' : 'off'), v => { s.film = v === 'on'; });
-for (const [k, label, lo, hi, step, , hint] of lab.knobs) {
-  const row = document.createElement('label'), out = document.createElement('output');
-  const inp = Object.assign(document.createElement('input'), { type: 'range', min: String(lo), max: String(hi), step: String(step) });
-  inp.value = String(vals[k]);
-  out.textContent = inp.value;
-  row.title = hint ?? '';
-  row.append(Object.assign(document.createElement('span'), { textContent: label }), inp, out);
-  inp.addEventListener('input', () => { vals[k] = Number(inp.value); out.textContent = inp.value; lab.set({ [k]: vals[k] }); ask(); });
-  panel.append(row);
+const box = document.createElement('div');
+panel.append(box);
+function knobs() {
+  box.replaceChildren();
+  for (const [k, label, lo, hi, step, , hint] of lab.knobs) {
+    const row = document.createElement('label'), out = document.createElement('output');
+    const inp = Object.assign(document.createElement('input'), { type: 'range', min: String(lo), max: String(hi), step: String(step) });
+    inp.value = String(vals[k]);
+    out.textContent = inp.value;
+    row.title = hint ?? '';
+    row.append(Object.assign(document.createElement('span'), { textContent: label }), inp, out);
+    inp.addEventListener('input', () => { vals[k] = Number(inp.value); out.textContent = inp.value; lab.set({ [k]: vals[k] }); ask(); });
+    box.append(row);
+  }
 }
+knobs();
 
 /* ---------- the hand ---------- */
 host.addEventListener('pointerdown', e => { if (e.target === canvas) canvas.setPointerCapture(e.pointerId); });
@@ -118,4 +166,4 @@ new ResizeObserver(size).observe(host);
 size();
 await lab.ready;
 ask();
-Object.assign(window, { lab, cam, shoot, renderer, camera, ask });
+Object.assign(window, { cam, renderer, camera, ask, pickVersion });

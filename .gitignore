@@ -114,3 +114,4 @@ shared/lens-fx.js
 
 # The FX lab scenes build from their sibling TypeScript sources.
 /fxlab/scenes/*.js
+/fxlab/scenes/was/

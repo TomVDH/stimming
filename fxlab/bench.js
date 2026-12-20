@@ -20,7 +20,7 @@ import { GOBO, goboSun, growLeaves, goboWind, goboRenderer } from '../shared/gob
 const GOBO_KINDS = ['default', 'oak', 'maple', 'birch', 'palm', 'fern', 'blossom'];
 import { SKY } from '../shared/sky.js';
 import { AIR } from '../shared/air.js';
-import { ATMOSPHERE, atmosphereFor } from '../shared/atmosphere.js';
+import { ATMOSPHERE_MULTI, atmosphereFor } from '../shared/atmosphere.js';
 import { weather } from '../shared/weather.js';
 import { FILM, FILM_RANGE } from '../shared/film.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
@@ -48,7 +48,7 @@ in vec2 vUv; out vec4 o;
 uniform vec3 uSun, uMoon;
 uniform float uSunE, uMoonE, uEye;
 ${AIR}
-${ATMOSPHERE}
+${ATMOSPHERE_MULTI}
 void main() {
   float az = (vUv.x - 0.5) * 6.2831853, v = vUv.y * 2.0 - 1.0, el = sign(v) * v * v * 1.5707963;
   vec3 d = vec3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)), T;
@@ -708,7 +708,7 @@ export async function bench(gl) {
       } else {
       if (!skyT) skyT = target(gl, 256, 128);
       // The scattering sky bakes when the hour moves; every other card keeps the classic sky.
-      const scat = dayCard && v.sky === 0, atm = scat ? atmosphereFor(d.sun, d.moon) : null;
+      const scat = dayCard && v.sky === 0, atm = scat ? atmosphereFor(d.sun, d.moon, { multi: true }) : null;
       if (scat && skyHour !== v.hour) {
         skyHour = v.hour;
         const b = P.skyBake;
@@ -727,14 +727,14 @@ export async function bench(gl) {
       const u = P.scene.u;
       bind(gl, P.scene, 'uSkyT', 7, skyT);
       gl.uniform1f(u.uStageOn, stageMode);
-      if (stageMode) {
-        bind(gl, P.scene, 'uStageC', 8, stageView.tex);
-        bind(gl, P.scene, 'uStageD', 9, stageView.depthTex);
-      }
+      // With no stage the two still need a texture: unit 0 may hold this pass's own target.
+      bind(gl, P.scene, 'uStageC', 8, stageMode ? stageView.tex : skyT);
+      bind(gl, P.scene, 'uStageD', 9, stageMode ? stageView.depthTex : skyT);
       gl.uniform1f(u.uSkyMode, scat ? 0 : 1);
       gl.uniform1f(u.uCloudOn, 0);
       if (scat) {
-        gl.uniform1f(u.uSkyK, atm.exposure);
+        // The level of the Albedo scene: noon and dusk keep their horizon.
+        gl.uniform1f(u.uSkyK, 0.64 * atm.exposure);
         gl.uniform1f(u.uHazeK, v.haze);
         gl.uniform1f(u.uYawD, 0.6 * Math.atan2(d.sun[0], -d.sun[2]));
         gl.uniform1f(u.uCloudOn, v.clouds);

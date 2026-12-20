@@ -2,7 +2,7 @@
 // Run: node --test tests/atmosphere.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { skyLight, moonBright, atmosphereAt, atmosphereFor, SUN_E, MOON_RATIO, ATMOSPHERE } from '../shared/atmosphere.js';
+import { skyLight, moonBright, atmosphereAt, atmosphereFor, SUN_E, MOON_RATIO, ATMOSPHERE, ATMOSPHERE_MULTI } from '../shared/atmosphere.js';
 import { AIR } from '../shared/air.js';
 import { PLACES } from '../shared/sunmoon.js';
 
@@ -81,4 +81,20 @@ test('atmosphereFor gives the lights of atmosphereAt from the two directions', (
     assert.ok(Math.abs(b.night - a.night) < 1e-9);
     assert.ok(Math.abs(b.exposure - a.exposure) <= 1e-9 * a.exposure);
   }
+});
+
+test('with every bounce, sunsets go warm and the high sky stays blue', () => {
+  const sun = at(0.5), near = skyLight(at(3, 180), sun, SUN_E, 0.02, [0, 0, 0], true), was = skyLight(at(3, 180), sun, SUN_E);
+  assert.ok(near[2] / near[0] < 0.6 * was[2] / was[0], `warmer than the short cut: ${near} against ${was}`);
+  const top = skyLight([0, 1, 0], at(3), SUN_E, 0.02, [0, 0, 0], true);
+  assert.ok(top[2] > top[1] && top[1] > top[0], `the zenith at 3 degrees: ${top}`);
+  const day = atmosphereFor(at(60), at(-60), { multi: true }), old = atmosphereFor(at(60), at(-60));
+  assert.ok(Math.abs(day.exposure / old.exposure - 1) < 0.06, 'day exposure holds');
+  const diffuse = Math.PI * lum(day.ambient), direct = lum(day.sunLight) * Math.sin(60 * RAD);
+  assert.ok(diffuse / (diffuse + direct) > 0.08 && diffuse / (diffuse + direct) < 0.2, 'the sky gives 8 to 20 percent of clear daylight');
+});
+
+test('ATMOSPHERE_MULTI keeps the names and drops the short cut', () => {
+  for (const name of ['atOne', 'atSecond', 'atSky', 'atSun', 'atMoon', 'atCity']) assert.equal(ATMOSPHERE_MULTI.split(`${name}(vec3 dir`).length, 2, name);
+  assert.ok(!ATMOSPHERE_MULTI.includes('AT_UP') && ATMOSPHERE.includes('AT_UP'));
 });

@@ -28,7 +28,7 @@ const START = (() => { const s = dayAt(OPEN, { moon: 'high' }).sun; return Math.
 const turner = deg => { const a = START + deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return v => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; };
 // The sun stands 6 degrees down, civil dusk, at 18.40. The exposure holds past it.
 const DUSK = 18.4007;
-const airAt = (hour, turned) => { const d = dayAt(hour, { moon: 'high' }); return atmosphereFor(turned(d.sun), turned(d.moon), { eyeKm: 0.06 }); };
+const airAt = (hour, turned) => { const d = dayAt(hour, { moon: 'high' }); return atmosphereFor(turned(d.sun), turned(d.moon), { eyeKm: 0.06, multi: true }); };
 const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 // The night sky's fill on white walls, linear.
 const NIGHT = [0.006, 0.011, 0.024];
@@ -216,12 +216,11 @@ export const makeAlbedo: MakeScene = renderer => {
     const t = dayAt(v.hour, { moon: 'high' }), n = t.night;
     const turned = turner(v.bearing), a = air = airAt(v.hour, turned);
     duskE ||= airAt(DUSK, turned).exposure;
-    const E = Math.min(a.exposure, duskE), low = Math.min(1, Math.max(0, (Math.asin(a.sun.dir[1]) * 180 / Math.PI + 4) / 14));
-    // The frame darkens as the sun goes: an eye sees dusk, not a second noon.
-    const e = E * v.expo * (0.42 + 0.58 * low * low * (3 - 2 * low));
+    const E = Math.min(a.exposure, duskE), e = E * v.expo;
     const moonKey = lum(a.moonLight) > lum(a.sunLight), kd = moonKey ? a.moon.dir : a.sun.dir, pass = hazeSun(kd[1], 1 / v.haze, HAZE_KM), kc = (moonKey ? a.moonLight : a.sunLight).map(c => c * pass);
     u.e.value = e;
-    u.night.value = n;
+    // The night sky and its moon wait for the sun to set, then rise until civil dusk.
+    u.night.value = n * Math.min(1, Math.max(0, -Math.asin(a.sun.dir[1]) * 180 / Math.PI / 6));
     u.stars.value = t.stars;
     u.moonD.value.set(...turned(t.moon));
     u.sunD.value.set(...a.sun.dir);
