@@ -46,4 +46,8 @@ Tom, 2026-12-19: 'star chart otherwise looks good; bean up one to refresh our ch
   - [ ] Optics on a body that is not a star: Tom decides (hide the button, or leave it)
   - [ ] Optics is not stored between visits: the code says so on purpose; Tom decides
 - [ ] Cuts: propose what to remove; Tom decides
+  - [x] Tom's picks (2026-12-20): spike pages, preview pages, ?legacy and ?fluid. The three thin bodies stay.
+  - [x] Six side pages cut: spike-codex, spike-codex-2, spike-identity, drawings-preview, icons-preview, space-sheet
+  - [ ] ?legacy and ?fluid cut
+  - [ ] After the page cut, identity.css, identity.ts, scene-portrait.ts and the portrait files may have no user: check
 - [ ] Tom signs it off; final slate memory

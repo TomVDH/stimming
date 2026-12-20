@@ -77,7 +77,7 @@ The shared ribbon tray, as the star tray. Each tile is a live icon over its titl
 - The tray's hover breathe scales the well under a live icon. Check it with Tom; a flag can turn it off.
 - The `about` line is in caps today, as the bar's layer sets them. Codex text wants B612 in sentence case: one more tray flag.
 
-Mocks: `starchart/spike-codex.html` (`noindex`). Real `sg-` parts and the real tray; sample entries; Star Chart's ink.
+Mocks: `starchart/spike-codex.html`, cut 2026-12-20; it is in git history. Real `sg-` parts and the real tray; sample entries; Star Chart's ink.
 
 ## Round 2: one icon, one term
 
@@ -87,7 +87,7 @@ Tom, 2026-12-06: "unsure of these -- a lot of icon repeticion -- lets explroe fu
 - Names, facts and eggs carry no icon. Each hangs off its object and wears the object's ink.
 - Seven icons are not Star Chart terms: Aurora, Shield, Plume, Edge, Web, Visitor, Pillar. They suit Planetarium and Deep Field.
 
-Mocks: `starchart/spike-codex-2.html` (`noindex`).
+Mocks: `starchart/spike-codex-2.html`, cut 2026-12-20; it is in git history.
 
 | Mock | Shape | Terms show as |
 |---|---|---|

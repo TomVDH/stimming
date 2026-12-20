@@ -1,7 +1,6 @@
 // @ts-nocheck: ported from the preview sheet's JavaScript, as planetarium/src/drawings.ts is; types follow with stimming-0j7i's.
 // Star catalog: the objects in Signal Brut, one drawing per object, for the tray and the bar (Tom, 2026-12-08: "add star chart icons too -- deep field as well").
 // Each in three tones of its object's own colour, or in black and white for the article; no air, no side objects, no corner ticks.
-// starchart/drawings-preview.html shows them (?tone) beside the filmic set; its drawing code is a copy of this file.
 
 /* ---------- the kit ---------- */
 const D = Math.PI / 180;
