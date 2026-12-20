@@ -96,6 +96,8 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 ## Loading and state
 
+- The opening view frames the great storm through the port. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. Three feeder arms curl around a raised wall and a dark, closed cloud floor. The camera levels out during entry.
+- At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on.
 - The march links in four zones (tops, top, mid, deep). Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor. Only the start zone links before the first frame; the others link after it, in the background, while the eye is in the deck. The capsule holds at a zone's edge until that zone has linked.
 - A reload or a lost GPU context resumes at the same depth and look, within 30 minutes, in the same tab.
 
