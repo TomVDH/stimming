@@ -35,3 +35,19 @@ test('fog thickens, lies low, and stills the air', () => {
   assert.ok(t.vis > 55 && t.vis < 65, `thick fog: ${t.vis} m`);
   assert.equal(weather(0.3, { fog: 2 }).fogD, t.fogD);
 });
+
+test('the gust swings round 1 and leaves the other values alone', () => {
+  assert.equal(weather(0.5).gust, 1);
+  let sum = 0, low = 9, high = 0, last = weather(0.5, { t: 0 }).gust;
+  const n = 60000, dt = 1 / 30;
+  for (let i = 0; i < n; i++) {
+    const { gust } = weather(0.5, { t: i * dt });
+    assert.ok(Math.abs(gust - last) < 0.03, `no jump at ${i * dt} s`);
+    sum += gust; low = Math.min(low, gust); high = Math.max(high, gust); last = gust;
+  }
+  assert.ok(Math.abs(sum / n - 1) < 0.01, `mean ${sum / n}`);
+  assert.ok(low > 0.1 && low < 0.4 && high > 1.6 && high < 2, `${low} to ${high}`);
+  const { gust, ...w } = weather(0.5, { fog: 0.3, t: 12 }), { gust: one, ...w0 } = weather(0.5, { fog: 0.3 });
+  assert.deepEqual(w, w0);
+  assert.ok(gust !== one);
+});

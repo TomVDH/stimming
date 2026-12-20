@@ -9,6 +9,7 @@
 //   skHaze(cam, P, w.haze * 0.0008, 150.0)                             // sky.js
 //   skHaze(cam, P, w.fogD, w.fogH)                                     // sky.js: the fog layer
 //   ppRain(uv, asp, t, w.air, dir, 3)                                  // precip.js
+//   weather(k, { t }): the air now moves at w.wind * w.gust            // flakes, flags
 // Every value is a plain number, so a toy can override any one of them.
 
 const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -18,9 +19,10 @@ const VIS_MIST = 5000, VIS_THICK = 60;
 
 /**
  * @param {number} k The storm, 0 to 1.
- * @param {{ fog?: number }} [o] fog: 0 to 1; 0 gives the values a storm alone gives.
+ * @param {{ fog?: number, t?: number | null }} [o] fog: 0 to 1; 0 gives the values a storm alone gives.
+ *   t: seconds, for the gusts; without it the wind is steady.
  */
-export function weather(k, { fog = 0 } = {}) {
+export function weather(k, { fog = 0, t = null } = {}) {
   k = Math.min(1, Math.max(0, k));
   const f = Math.min(1, Math.max(0, fog));
   // Fog comes in still air: the wind and the chop drop.
@@ -31,6 +33,8 @@ export function weather(k, { fog = 0 } = {}) {
     rain: 1.4 * ramp(0.08, 1, k),
     // Air speed over the glass, in m/s: it slants the runs.
     wind: 14 * k * k,
+    // Gusts: a factor round 1 on the wind. The three slow waves never line up.
+    gust: t === null ? 1 : 1 + 0.4 * Math.sin(t * 0.31) + 0.27 * Math.sin(t * 0.83 + 1.7) + 0.13 * Math.sin(t * 1.9 + 4),
     // The pane mists up as the rain sets in.
     fog: 0.5 * ramp(0.2, 0.85, k),
     patches: 0.5 * k,
