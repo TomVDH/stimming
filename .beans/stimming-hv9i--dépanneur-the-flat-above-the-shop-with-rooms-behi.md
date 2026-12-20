@@ -35,3 +35,4 @@ Tom, 2026-12-19: "for the building, the dep interior etc (we will make use of so
 - Checked in seven views on WebGPU and on WebGL2. The only console error is the missing `shared/favicons/depanneur.png`.
 - Light rooms: about 1 ms a frame, 950 KB in the background. Full rooms: 1.4 ms more, and 20 s to compile.
 - The newer rooms modules on `main` work with no change here.
+- Tom, 2026-12-20: "Keep light rooms". The full rooms stay out.

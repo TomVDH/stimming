@@ -132,7 +132,7 @@ None.
 ## Known issues
 
 - The shop is a blockout: plain boxes, blank posters. The people stand still.
-- The flat's rooms are bare: walls, a lamp, curtains, a blind and a TV's glow. Furniture needs the full rooms; a person also needs their figures.
+- The flat's rooms are bare: walls, a lamp, curtains, a blind and a TV's glow. Tom keeps the light rooms (2026-12-20: "Keep light rooms"). Furniture needs the full rooms; a person also needs their figures.
 - A check that draws by hand in a hidden tab shows the fog and the flakes on black. Three.js draws a scene pass once per screen frame, and a hidden tab has none. Bring the tab to the front to check.
 
 ## Legacy build
