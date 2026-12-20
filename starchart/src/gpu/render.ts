@@ -468,6 +468,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const neb = makeNebBake(THREE, TSL, renderer, X.bakes.hn);
   const far = makeFar(THREE, TSL, { hash, N, uView, uTime, uDpr, uSway, uSc, uCamW: uCam.w, starfield: fc => starfield(fc), neb });
   // A sparse starfield in two layers on a magnitude curve; the sway slides it.
+  // These four functions read uniforms, so they have no layout.
+  // three.js builds a layout function once for all materials; its uniform slots then go wrong in the next material.
   const starfield = Fn(([fc]) => {
     const acc = vec3(0).toVar();
     for (let l = 0; l < 2; l++) {
@@ -490,7 +492,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       });
     }
     return acc;
-  }).setLayout({ name: 'starfield', type: 'vec3', inputs: [{ name: 'fc', type: 'vec2' }] });
+  });
 
   const bodies = makeBodies(THREE, TSL, { grade, N, uC, uTime });
 
@@ -522,7 +524,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     const gq = ringGhost(uv, s.add(toC.mul(1.4)), asp, 0.08).mul(0.7).add(FL.ghost(uv, s.sub(toC.mul(0.45)), asp, 0.025).mul(0.4));
     const ghost = mix(uStreak, uStreak.mul(FL.ORANGE), 0.4).mul(gh).add(mix(uStreak.zyx, vec3(0.6, 0.9, 0.8), 0.5).mul(gq)).mul(0.18).mul(uFx5.z);
     return orb.add(line).add(ghost).mul(g);
-  }).setLayout({ name: 'lensFlare', type: 'vec3', inputs: [{ name: 'fc', type: 'vec2' }, { name: 'src', type: 'vec2' }, { name: 'g', type: 'float' }, { name: 'fall', type: 'float' }, { name: 'len', type: 'float' }, { name: 'reach', type: 'float' }, { name: 'ob', type: 'float' }] });
+  });
   // The kernel's white core, added to the hot light before the grade.
   const kern = Fn(([fc]) => {
     const s = float(0).toVar();
@@ -535,7 +537,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       });
     });
     return s;
-  }).setLayout({ name: 'kern', type: 'float', inputs: [{ name: 'fc', type: 'vec2' }] });
+  });
   // Two slow noise layers as a 2D offset, each centred on 0.
   const wob2 = (p, t, k) => vec2(vn(vec3(p, t)), vn(vec3(p.add(k), t))).sub(0.5);
   // The frame's bends: gate weave, heat warble, the limb shimmer. In and out are GL pixels.
@@ -576,7 +578,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       });
     });
     return fc;
-  }).setLayout({ name: 'bend', type: 'vec2', inputs: [{ name: 'fc', type: 'vec2' }] });
+  });
 
   const pre = (uvs0, B) => {
     // Pixels from the bottom left, as gl_FragCoord, then bent.

@@ -41,7 +41,8 @@ Tom, 2026-12-19: 'star chart otherwise looks good; bean up one to refresh our ch
   - [ ] Tray names cut short: not looked at
 - [ ] Interactivity: clean up
   - [x] Digit keys (2026-12-20): 1 to 0 pick one body per class, hot to cold (O B A F G K M, L and T, Y, white dwarf); before, they picked the tray's first ten, so Przybylski's star had moved them
-  - [ ] BUG: WebGPU shader error 'struct member nodeUniform0 not found' (MeshBasicNodeMaterial 42 and 43) after a switch to WISE 0855 or Sirius B; seen before on another switch; not yet pinned
+  - [x] BUG fixed (2026-12-20): WebGPU shader error 'nodeUniform0 not found' on a star switch. starfield, lensFlare, kern and bend had a TSL layout and read uniforms; three.js builds a layout function once for all materials, so the next final material got wrong uniform slots and did not draw its grade. The four are inline now.
+  - [ ] Other layout functions (gpu/bakes.ts, nebbake.ts, volume.ts): not checked for uniforms; no error seen
   - [ ] Optics on a body that is not a star: Tom decides (hide the button, or leave it)
   - [ ] Optics is not stored between visits: the code says so on purpose; Tom decides
 - [ ] Cuts: propose what to remove; Tom decides
