@@ -1,0 +1,36 @@
+---
+# stimming-7lzf
+title: 'Mobile: usability audit of Bar v5 and the whole UI, then fixes'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-20T07:33:29Z
+updated_at: 2026-12-20T07:45:30Z
+parent: stimming-o6un
+---
+
+Tom, 2026-12-19: 'spin off a session to focus on mobile usability of the barv5 and the ui of this entire stimmings project'. Audit on phone (375 x 812, 812 x 375) and watch stages in the Browser pane; then fixes Tom accepts, one part at a time, in shared/. Not ours: stimming-dwck, stimming-1fwb, stimming-z75k, signal-row2.js, cursor.js.
+
+- [x] Audit: gate, menu, toy bar, doors, trays, Settings, How to play, corner icons, chip, annex, foot (stills: docs/qa/mobile-audit/)
+- [ ] Audit, not done: nudge line, zoom rail tap, group doors, keyboard focus, reduced motion, real touch
+- [x] Findings and stills to Tom, one direction for the worst part
+- [ ] Tom's pick
+- [ ] Fixes built, checked at phone, watch and desktop
+- [ ] npm run build and npm run check pass
+
+## Findings, 2026-12-19 (Browser pane, mouse clicks, 375 x 812, 812 x 375, 205 x 251)
+
+1. Phone bar: a toy with many controls wraps to three rows (Prism: 114 px). Controls are 38 px tall. The name rail labels the wrong control.
+2. Watch stage: card, readout, bar and tray overlap. The last bar row is below the fold.
+3. Phone trays: tabs are 30 px tall and wrap to three rows. The tile row scrolls sideways; the arrow covers the last tile.
+4. Corner icons: 34 px, no gap. The chip stands 7 px from them.
+5. Page foot: the maker's mark covers Reduced UI motion; some text is 7.5 px. Menu foot links are 16 px tall.
+6. Intro: the title is cut at the top edge (Prism, Star Chart; portrait and landscape).
+7. Keyboard words on touch: 'I for the article' on the card; 'click' in How to play.
+8. Landscape Settings: the third column is cut (owner: stimming-dwck).
+9. ?all head: three rows and a lone bar character.
+
+Holds: gate, menu grid, portrait Settings, How to play, annex article, landscape bar, a two-control bar (Pop field).
+Local note: the raw index.html has no viewport tag; the Pages build adds it. Check the menu locally with that tag added.
+
+Proposed direction for 1: one 48 px row on a phone; controls that do not fit fold into one menu door; its list has one 48 px row per control; a row with a tray opens it in place.
