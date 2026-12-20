@@ -402,13 +402,19 @@ export const gunMat = new THREE.ShaderMaterial({
     // Materials: graphite is blackened steel; concrete and paint are dielectrics.
     // Dust on a part turns it to a rough, dry dielectric.
     float dk = min(dust, 0.85);
-    float metal = dark * (1.0 - dk);
     float wear = k3fbm(vO * 0.04 + 7.0) - 0.5;
+    // Paint wears through beside the joints, not inside them.
+    float lip = max(0.0, seam(vPart.x * uL, 28.0, 2.2) - plates);
+    float rubbed = smoothstep(-0.14, 0.24, wear);
+    float bare = lip * rubbed * vPart.y * (1.0 - yel);
+    float metal = mix(dark, 1.0, bare) * (1.0 - dk);
     float rough = mix(mix(0.9, 0.58, vPart.y), 0.5, yel);
-    rough = mix(rough, uMetalR, dark) + 0.2 * wear;
+    // Exposed steel takes a polish. Paint weathers matte.
+    rough = mix(rough + 0.2 * wear, uMetalR - 0.2 * wear, dark);
+    rough = mix(rough, uMetalR * 0.72, bare);
     rough = clamp(mix(rough, 0.95, dk), 0.12, 1.0);
     // Steel's own tint: a cool grey, worn brighter on the edges of the patches.
-    vec3 F0 = mix(vec3(0.04), vec3(0.92, 0.95, 1.0) * uMetalF0 * (0.8 + 0.6 * smoothstep(-0.2, 0.3, wear)), metal);
+    vec3 F0 = mix(vec3(0.04), vec3(0.92, 0.95, 1.0) * uMetalF0 * (0.8 + 0.6 * rubbed + 0.6 * bare), metal);
     vec3 col = pbrLight(alb, metal, rough, F0, N, V0, uSun, uSunC * 2.8 * vis);
     col += pbrSky(alb, metal, rough, F0, N, V0, ao);
     // A soft bounce from the plain behind the eye lifts the shade side.
