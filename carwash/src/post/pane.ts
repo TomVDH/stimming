@@ -99,8 +99,8 @@ vec3 cockpit(vec3 view, vec3 d, vec3 light) {
       }
       if (abs(radio.x) < 0.071 && abs(radio.y) < 0.012) {
         paint = steel * 0.11;
-        paint += vec3(0.038, 0.021, 0.008) * step(0.77, fract(radio.x * 160.0)) * step(0.001, radio.y);
-        paint += vec3(0.061, 0.012, 0.004) * (1.0 - smoothstep(0.0006, 0.0016, abs(radio.x - 0.019)));
+        paint += vec3(0.012, 0.006, 0.002) * smoothstep(0.0, 0.95, cos(radio.x * 1005.31 + 0.72)) * smoothstep(0.0, 0.002, radio.y);
+        paint += vec3(0.018, 0.004, 0.001) * (1.0 - smoothstep(0.0, 0.0023, abs(radio.x - 0.019)));
       }
     }
     view = mix(view, paint, 1.0 - smoothstep(-px, 0.0, lip));
@@ -119,14 +119,16 @@ vec3 cockpit(vec3 view, vec3 d, vec3 light) {
     }
     if (r < 0.113 && p.y > 0.005) {
       vec2 uv = vec2(0.5 + p.x / 0.226, 1.0 - p.y / 0.113);
-      vec4 ink = textureLod(tDial, uv, max(0.0, log2(px * 4450.0)));
+      vec4 ink = textureLod(tDial, uv, max(2.25, log2(px * 4450.0) + 0.55));
       pod = cabinSurface(normalize(vec3(p * 1.6, 1.0)), -d, light, vec3(0.012), 0.16, 0.0);
-      pod += ink.rgb * ink.a * 0.094;
+      pod += ink.rgb * ink.a * 0.048;
       float angle = -1.29 + 2.58 * clamp(uMph / 120.0, 0.0, 1.0);
       float needle = seg(p, vec2(0.0), 0.098 * vec2(sin(angle), cos(angle)));
-      pod += vec3(0.097, 0.018, 0.005) * (1.0 - smoothstep(0.0006, 0.0014 + px, needle));
+      pod += vec3(0.036, 0.007, 0.002) * (1.0 - smoothstep(0.0, 0.0021 + px, needle));
     }
     if (r < 0.014) pod = steel * (0.19 + 0.72 * smoothstep(0.005, 0.014, r));
+    // The recessed lamp grazes the inside of the instrument hood.
+    pod += vec3(0.003, 0.007, 0.005) * exp(-abs(r - 0.107) * 95.0) * smoothstep(0.0, 0.06, p.y);
     view = mix(view, pod, 1.0 - smoothstep(0.133, 0.135, hood));
   }
   // A thin chrome horn ring sits inside the ivory rim.
@@ -341,6 +343,7 @@ void main() {
     col = mix(col, mix(rear, frame, smoothstep(-0.005 - px, -0.005 + px, rim)), 1.0 - smoothstep(-px, px, rim));
   }
   // Below the glass: the dash top, dark, with the vent slots along the cowl.
+  spill *= 0.16;
   if (g.y < 0.01 || H.x < 0.0) {
     float dash = H.x < 0.0 ? 1.0 : smoothstep(aa * 2.0, -aa * 2.0, g.y);
     float vent = step(0.5, fract(g.x * 40.0)) * smoothstep(-0.07, -0.05, g.y) * smoothstep(-0.015, -0.03, g.y);
