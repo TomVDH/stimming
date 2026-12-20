@@ -37,8 +37,8 @@ import { fxRows } from './fxrows.js';
  * @typedef {{ group: string, rows: DevArg[], sections?: import('./fx-spec.js').FxSpec['sections'], names?: import('./fx-spec.js').FxSpec['names'] }} DevGroup
  */
 
-/** @type {Record<string, DevGroup>} */
 export const PHOTON_VIEWS = ['Colour', 'Brightness', 'Heat', 'Faint light'];
+/** @type {Record<string, DevGroup>} */
 export const DEV_ROWS = {
   glow: { group: 'Glow', rows: [
     ['threshold', 'Threshold', 0, 2, 0.001, 0.8, 'Light above this level blooms.'],
