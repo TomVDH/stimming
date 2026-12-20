@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, LAYERS, lightAt, lightTable, luma, LUT_N } from './world.js';
-import { MAP_FS } from './map.js';
+import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_ENC_FS, CARD_MS, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS } from './post.js';
@@ -55,7 +55,7 @@ let frozen = reduced();
 /* ---------- state ---------- */
 const S = {
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
-  yaw: 0, pitch: 0, tMap: 2600, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
+  yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
   wispY: 0, crush: -1, crackLvl: 0,
   // Dev previews: a crush with no return to the top, and an entry burn.
   crushDev: -1, entryDev: 0,
@@ -221,7 +221,8 @@ canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
 const watch = loadWatch(ID, canvas);
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext;
-let P: ProgSet = null as unknown as ProgSet, vao: WebGLVertexArrayObject | null = null, T = {} as Targets, bloom: ReturnType<typeof bloomChain> = null as unknown as ReturnType<typeof bloomChain>, vol: WebGLTexture | null = null, lut: WebGLTexture | null = null, swirl: Target | null = null, wall: WebGLTexture | null = null;
+let P: ProgSet = null as unknown as ProgSet, vao: WebGLVertexArrayObject | null = null, T = {} as Targets, bloom: ReturnType<typeof bloomChain> = null as unknown as ReturnType<typeof bloomChain>, lut: WebGLTexture | null = null, swirl: Target | null = null, wall: WebGLTexture | null = null;
+let vol: WebGLTexture | null = null, funnel: WebGLTexture | null = null;
 // The flipbook cards: baked the first time Dev picks them.
 let cards: Awaited<ReturnType<typeof bakeCards>> | null = null, cardsJob: Promise<void> | null = null;
 // The march settles over frames: each frame blends into the last one.
@@ -341,7 +342,7 @@ async function setup() {
   // Only the march zone the eye starts in links before the first frame.
   const zone = zoneFor(S.alt);
   const src = {
-    bake: BAKE_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
+    bake: BAKE_FS, funnel: FUNNEL_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
   };
   const set: ProgSet = {};
   for (const [k, fs] of Object.entries(src)) set[k] = program(gl, TRI_VS, pruneGLSL(fs));
@@ -356,7 +357,8 @@ async function setup() {
   MZ[zone] = P.march;
   if (QA) globalThis.__gg.link = link;
   watch.step('bake');
-  bakeVolume(64);
+  vol = bakeVolume(P.bake, 64, 64, 64);
+  funnel = bakeVolume(P.funnel, 384, 160, 24, vol);
   bakeSwirl(1024);
   bakeWall();
   lut = gl.createTexture();
@@ -385,24 +387,30 @@ function makeCards() {
   })();
 }
 
-// The 64 cubed noise volume: one draw per layer into a 3D texture.
-function bakeVolume(n: number) {
-  vol = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_3D, vol);
-  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, n, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
+// Noise tiles everywhere. The cyclone only tiles in angle and radius.
+function bakeVolume(pass: Prog, w: number, h: number, depth: number, noise?: WebGLTexture) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_3D, tex);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, w, h, depth, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, noise ? gl.CLAMP_TO_EDGE : gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
   const fb = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-  gl.viewport(0, 0, n, n);
-  gl.useProgram(P.bake.p);
+  gl.viewport(0, 0, w, h);
+  gl.useProgram(pass.p);
+  if (noise) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_3D, noise);
+    gl.uniform1i(pass.u.uVol, 0);
+  }
   gl.bindVertexArray(vao);
-  for (let z = 0; z < n; z++) {
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, vol, 0, z);
-    gl.uniform1f(P.bake.u.uZ, (z + 0.5) / n);
+  for (let z = 0; z < depth; z++) {
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, z);
+    gl.uniform1f(pass.u.uZ, (z + 0.5) / depth);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.deleteFramebuffer(fb);
+  return tex;
 }
 
 // The top deck's swirls: one draw into a 1024 square tile that repeats, with mips.
@@ -609,6 +617,8 @@ function render(dt: number) {
   const cam = [0, S.alt, 0];
   gl.bindVertexArray(vao);
   gl.disable(gl.BLEND);
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_3D, funnel);
   // Pass 1: the map, at 30 fps or less.
   mapAge += dt;
   if (mapAge > 1 / 30 || frameNo === 0) {
@@ -618,6 +628,7 @@ function render(dt: number) {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, vol);
     gl.uniform1i(P.map.u.uVol, 0);
+    gl.uniform1i(P.map.u.uFunnel, 3);
     gl.uniform1f(P.map.u.uT, S.tMap);
     tri(gl, T.map, vao);
   }
@@ -636,6 +647,7 @@ function render(dt: number) {
   gl.activeTexture(gl.TEXTURE2);
   gl.bindTexture(gl.TEXTURE_3D, vol);
   gl.uniform1i(u.uVol, 2);
+  if (u.uFunnel) gl.uniform1i(u.uFunnel, 3);
   if (u.uSwirl) bind(gl, M, 'uSwirl', 4, swirl as Target);
   if (u.uWall) {
     gl.activeTexture(gl.TEXTURE5);
@@ -732,7 +744,9 @@ function render(dt: number) {
   const fwl = Math.hypot(...b.fwd), fw = b.fwd.map(x => x / fwl);
   const dA = Math.acos(Math.min(1, fw[0] * lastView.fwd[0] + fw[1] * lastView.fwd[1] + fw[2] * lastView.fwd[2]));
   const flashing = Math.max(flash[3], flash[7], flash[11], flash[15]) > 0.02;
-  const hk = lastView.fresh ? 1 : Math.min(1, Math.max(0.15 + dA * 40 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
+  // Shorten the history where the turning cloud tops would smear.
+  const fresh = 0.15 + 0.15 * smooth(42, 140, S.alt);
+  const hk = lastView.fresh ? 1 : Math.min(1, Math.max(fresh + dA * 40 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
   lastView.fwd = fw as Vec3; lastView.alt = S.alt; lastView.fresh = false;
   gl.useProgram(P.hist.p);
   bind(gl, P.hist, 'uCur', 0, TM);
