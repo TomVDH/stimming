@@ -83,18 +83,18 @@ export function updateMuzzle(ma: number, c: number, m0: THREE.Vector3) {
   // The conical plume is off; the flash, the disc and the brake smoke carry the shot.
   plume.visible = false;
   // The barrel glows once the slug has left it.
-  if (on && state.shot!.heated !== state.shot!.jN) {
-    state.shot!.heated = state.shot!.jN; U.uHeat.value = Math.max(U.uHeat.value, 0.75 + 0.4 * cc); U.uHeatT.value = 1;
+  if (on && !state.shot!.heated) {
+    state.shot!.heated = true; U.uHeat.value = Math.max(U.uHeat.value, 0.75 + 0.4 * cc); U.uHeatT.value = 1;
     // The blast throws its smoke out of the muzzle.
     state.muzzleFx = { t0: state.simT, P: m0.clone(), ax: state.shot!.ax.clone(), k: Math.min(1, 0.5 + 0.5 * cc) };
   }
   // The bore throws a cone of burning plasma once.
-  if (on && state.shot!.sprayed !== state.shot!.jN) { state.shot!.sprayed = state.shot!.jN; muzzleSpray(m0, cc, state.shot!.ax, state.shot!.side, state.shot!.up); }
+  if (on && !state.shot!.sprayed) { state.shot!.sprayed = true; muzzleSpray(m0, cc, state.shot!.ax, state.shot!.side, state.shot!.up); }
   // Six jets for 0.15 s.
   const jg = on ? 3.5 * cc * Math.exp(-ma / 0.06) : 0;
   // The brake spits smoke out of its ports once, sideways; it drifts and thins.
-  if (on && state.shot!.puffed !== state.shot!.jN && !reduced()) {
-    state.shot!.puffed = state.shot!.jN;
+  if (on && !state.shot!.puffed && !reduced()) {
+    state.shot!.puffed = true;
     for (const a of BRAKE_PORTS) for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) {
       barrelPt(a, sd * 24, 0, jp);
       bv.copy(state.shot!.side).multiplyScalar(sd * (50 + 70 * rnd()) * cc).addScaledVector(state.shot!.ax, 10 + 25 * rnd()).addScaledVector(state.shot!.up, 4 + 10 * rnd());

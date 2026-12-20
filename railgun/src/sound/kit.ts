@@ -9,12 +9,10 @@ export type SoundKit = Omit<ReturnType<typeof audioKit>, 'out' | 'noise'> & { re
 // A node in a held sound; a source node also stops.
 export type SoundNode = AudioNode & { stop?: (when?: number) => void };
 // A held sound: its nodes live until the end time.
-export interface Held { end: number; nodes: SoundNode[]; tag?: string }
+export interface Held { end: number; nodes: SoundNode[] }
 export const kit = audioKit({ keys: new Set([' ']) }) as SoundKit;
 export const pend = new Set<Held>();
 export function track(end: number, ...nodes: SoundNode[]): Held { const h = { end, nodes }; pend.add(h); return h; }
-// Salvo sounds carry a tag, so a Reset can stop them.
-export function trackS(end: number, ...nodes: SoundNode[]): Held { const h = { end, nodes, tag: 'salvo' }; pend.add(h); return h; }
 export function prune() { const now = kit.ac?.currentTime ?? 0; for (const h of pend) if (h.end < now) pend.delete(h); }
 export const pending = () => { prune(); return pend.size > 0; };
 state.click = () => {};

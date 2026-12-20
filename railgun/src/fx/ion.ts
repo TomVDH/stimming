@@ -2,7 +2,6 @@
 import './bolt.ts';
 import * as THREE from 'three';
 import { linFit } from '../../../shared/stim.js';
-import { MAX_ROUNDS } from '../../salvo.js';
 import { state } from '../state.ts';
 import { rnd, scene } from '../setup.ts';
 import { U } from '../world/uniforms.ts';
@@ -200,7 +199,7 @@ export interface TracerSet {
   round: Round | null;
 }
 export const tracers: TracerSet[] = [{ bolt, line: ionLine, puffs: ionPuffs, round: null }];
-for (let i = 1; i < MAX_ROUNDS; i++) {
+for (let i = 1; i < 5; i++) {
   const own = { uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uI: { value: new THREE.Vector3() } };
   const t: TracerSet = {
     bolt: new THREE.Mesh(makeBoltGeo(), matCopy(boltMat, { uCore: { value: 3 }, uGain: { value: 6 } })),
@@ -219,7 +218,5 @@ export function updateIon() {
     // The hot ribbon only lives a second behind the head.
     t.line.visible = a > 0 && a < r.T + 1.5;
     t.puffs.visible = a > 0.15;
-    // On rungs 2 and 3, later rounds draw no contrail puffs.
-    if (r.j > 1 && state.rung >= 2) t.puffs.visible = false;
   }
 }

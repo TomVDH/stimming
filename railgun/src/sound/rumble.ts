@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { state } from '../state.ts';
 import { camera, clamp } from '../setup.ts';
 import { chaos, rage } from '../play/charge.ts';
-import { filt, hiss, jit, kit, pend, track, trackS } from './kit.ts';
+import { filt, hiss, jit, kit, pend, track } from './kit.ts';
 import type { Held } from './kit.ts';
 import { plainVerb } from './hum.ts';
 
@@ -75,8 +75,7 @@ export function echo(ac: BaseAudioContext, node: AudioNode, lvl: number, dark = 
 }
 // dark: lowpass corner in hertz, with a low shelf lift; 0 plays it plain.
 // wet: the send into the plain's echoes. dest: the bus it feeds.
-// tag: a salvo tag, so a Reset can stop the sample.
-export function playSample(ac: BaseAudioContext, buf: AudioBuffer, when: number, gain: number, rate: number, dark = 0, wet = 0, dest: AudioNode = kit.out, tag: string | null = null) {
+export function playSample(ac: BaseAudioContext, buf: AudioBuffer, when: number, gain: number, rate: number, dark = 0, wet = 0, dest: AudioNode = kit.out) {
   const src = ac.createBufferSource(), g = ac.createGain();
   src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain;
   if (dark) {
@@ -86,7 +85,7 @@ export function playSample(ac: BaseAudioContext, buf: AudioBuffer, when: number,
   } else src.connect(g).connect(dest);
   if (wet) echo(ac, g, wet, dark || 6000);
   src.start(when);
-  (tag ? trackS : track)(when + buf.duration / rate + 0.1, src);
+  track(when + buf.duration / rate + 0.1, src);
 }
 // A sample from off seconds in, faded in over 30 ms, so it never clicks.
 // dark: lowpass corner in hertz. Returns the source.

@@ -19,6 +19,9 @@
 ## Idea
 
 An old railgun on a pylon stands over a dusty plain, in one locked-off shot from 2.6 km. A burning asteroid hangs beyond the muzzle.
+
+Wind-packed dune crests reflect more sunlight than the loose sand in the troughs. Worn paint exposes polished steel along the barrel plate joints. Dust dulls the metal on ledges.
+
 Hold to charge, release to fire; a full charge shatters the rock. If nobody fires, the rock strikes the planet. As the white clears, the rock and trail climb back along the incoming path. A second white flash hides the reset. Reduced motion skips the climb.
 
 On a full hit, four large pieces tumble along separate arcs. Debris runs at 65% speed while the blast keeps its timing. After 8 to 17.4 seconds, each airborne core sheds three pairs of splinters. The largest pair shares the core's velocity before the two pieces separate. One takes a smoke ribbon. Reduced motion skips the secondary breaks.
@@ -60,7 +63,7 @@ Bar: v3, the Signal bar, over Bar v2 (`railgun/src/setup.ts`, `signal: true`). R
 | Bottom right (slider) | `Time`: starry night to noon |
 | Key strip (Bar v2) | hold charge the gun; release fire the shot; arrows turn the gun |
 | How to play (Bar v3) | Hold: Charge the gun. Release: Fire the shot. Arrows: Turn the gun. V: Show and hide the sight. R: Reset the toy. |
-| Settings | Aim (Auto, Manual); Shot (Single, Salvo); Letterbox; Resolution; Smoke detail (Low, Medium, High); Performance (Film trial): Look (Lively, the default, or Film: 30 fps, a light frame blend and shutter blur from the camera's turn; stored as `stimming.railgun.look`) and Quality |
+| Settings | Aim (Auto, Manual); Letterbox; Resolution; Smoke detail (Low, Medium, High); Performance (Film trial): Look (Lively, the default, or Film: 30 fps, a light frame blend and shutter blur from the camera's turn; stored as `stimming.railgun.look`) and Quality |
 | Dev (`?dev`) | Charge mix, FPS, Game-over mix, Rock size, Target (Asteroid, Ship), Ship fire, fast rock, strike test, grain, bloom, tone map, exposure, brightness, contrast, saturation, FXAA |
 <!-- /gen:bar -->
 
@@ -108,7 +111,6 @@ Drift (see `docs/plans/modularize.md`):
 |---|---|---|
 | `index.html` | 9431 | The page: one module script |
 | `ship.js` | 118 | Capital ship states, hits, joints, hulk fall, light; no imports |
-| `salvo.js` | 55 | Salvo constants and pure helpers; no three.js |
 | `shot.mp3`, `boom.mp3`, `impact.mp3` | 1.2 MB | Sound samples |
 <!-- /gen:files -->
 
@@ -131,7 +133,7 @@ Drift (see `docs/plans/modularize.md`):
 | `uAst`, `uAstR`, `uAstC` | mixed | Rock place, radius, colour | |
 | `uCharge`, `uRage`, `uOver` | `float` | Charge level, over-hold rage | 0 to 1 |
 | `uFire`, `uRecoil`, `uHeat`, `uBlast` | `float` | Shot state | |
-| `uShocks[5]` | `vec4` | Shock rings | |
+| `uShock` | `vec4` | Ground shock ring | |
 | `uShadowT`, `uShadowM` | mixed | Sun depth map | |
 | `uAir`, `uHaze` | `float` | Air and haze | |
 
@@ -167,7 +169,7 @@ Grade pass: `uRage`, `uFlash`, `uSoft`, `uSeed`, `uCon`, `uSat`, `uBri`, `uGrain
 |---|---|
 | `stimming.railgun.time` | The Time slider |
 | `stimming.railgun.chargemix`, `.gomix` | Dev sound mixes, with migrate markers |
-| `stimming.railgun.<row>` | Settings and Dev rows: letterbox, aim, firemode, res, detail, fps, target, grain, bloom, tone, exposure, brightness, contrast, saturation, fxaa |
+| `stimming.railgun.<row>` | Settings and Dev rows: letterbox, aim, res, detail, fps, target, grain, bloom, tone, exposure, brightness, contrast, saturation, fxaa |
 | `stimming.railgun.sound` | Sound on or off |
 
 ## Tests and QA
@@ -175,8 +177,6 @@ Grade pass: `uRage`, `uFlash`, `uSoft`, `uSeed`, `uCon`, `uSat`, `uBri`, `uGrain
 | File | Covers |
 |---|---|
 | `tests/railgun-ship.test.mjs` | `ship.js` (Node test runner) |
-| `tests/railgun-salvo.test.mjs` | `salvo.js` banking and round gain |
-| `tests/railgun-salvo-qa.js` | In-page probes through `window.__qa` |
 
 ## Known issues
 
@@ -193,6 +193,6 @@ None.
 
 | | |
 |---|---|
-| Feature | `stimming-f793`; epic `stimming-ugc4` (capital ship); `stimming-qsnm` (Salvo) |
-| Plans | `docs/plans/railgun.md`, `railgun-capital-ship.md`, `railgun-salvo.md` and their `-plan.md` files |
+| Feature | `stimming-f793`; epic `stimming-ugc4` (capital ship) |
+| Plans | `docs/plans/railgun.md`, `railgun-capital-ship.md` and their `-plan.md` files |
 | Version | None |

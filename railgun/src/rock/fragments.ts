@@ -115,7 +115,7 @@ export function makeFragTrail(own = false) {
   state.seed = s0;
 }
 // Small rocks shimmer at a few pixels; they take no cracks and a steady burn.
-const fragMat = new THREE.ShaderMaterial({ uniforms: { ...astMat.uniforms, uCracks: { value: 0 }, uBurn: { value: 0.55 }, uCrater: { value: [new THREE.Vector4(0, 0, 0, -1), new THREE.Vector4(0, 0, 0, -1)] } }, vertexShader: astMat.vertexShader, fragmentShader: astMat.fragmentShader });
+const fragMat = new THREE.ShaderMaterial({ uniforms: { ...astMat.uniforms, uCracks: { value: 0 }, uBurn: { value: 0.55 } }, vertexShader: astMat.vertexShader, fragmentShader: astMat.fragmentShader });
 // Up to sixteen companions ride with the main rock.
 export const frags = Array.from({ length: 16 }, () => {
   const m = new THREE.Mesh(FRAG_GEO, fragMat);
