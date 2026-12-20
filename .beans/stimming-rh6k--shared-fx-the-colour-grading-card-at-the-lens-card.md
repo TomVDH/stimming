@@ -60,7 +60,7 @@ Step 4, left to check:
 - [ ] Overlays: WebGPU against WebGL2 pixel by pixel, and both against `gradeCheck()`. Steps 1 to 3 have this check; step 4 was looked at only
 - [ ] Scopes on the dockyard, under Compare, and while a knob moves; the pinned box on a short window and on a phone
 - [ ] False colour under a tone curve: AgX puts 18 % grey at 50 % luma, outside the green band (44 to 48 %). Keep the band fixed, or move it with the curve? Tom's pick
-- [ ] Tom looks at steps 3 and 4
+- [ ] Tom looks at steps 1 to 4. He started each next step ("Start step 2", "Start step 3", "Start step 4") but gave no verdict on a picture
 
 Step 5:
 
@@ -68,18 +68,20 @@ Step 5:
 - [ ] Gamut compression that keeps hue
 - [ ] The Albedo scene, when its stage is in the lab
 - [ ] The adversarial review, then the last pass on docs, credits and tips
+- [ ] LUT files: the grade already runs from one baked table, but the card loads no `.cube` file. Files from others need Tom's yes (`stimming-8d2e`)
+- [ ] Pilots: no toy uses `grade-gl.ts` or `grade-tsl.ts` yet. One main-shelf toy of S or A tier first, with Tom's pick, in a bean of its own
 - [ ] Table error: hue against saturation at its extremes leaves 1 colour in 100 up to 8 steps of 255 off. 57 steps a side lowers it by about a quarter
 
 Waits for others:
 
-- [ ] Merge `origin/main` into `claude/fxlab-grade-f9f630` once `b0df1627b` is in it. Steps 3 and 4 come after that commit and need their own merge. They also fix a division by zero on an exact grey, which `b0df1627b` has
+- [ ] The Lens session ("Shared fx cards modularization") merges `claude/fxlab-grade-f9f630` into `main`. Steps 3 and 4 are in `bec14e1ab`, which also fixes a division by zero on an exact grey, which `b0df1627b` has
 - [ ] `stimming-skru`: AgX in `output.js` tints grey blue. Needs Tom's yes
 
 ### Steps, each with Tom's look
 
 - [x] 1. Tone mapping on the grading chart and the dockyard, both backends, Compare
 - [x] 2. White balance, primaries as wheels, contrast, saturation, vibrance (Tom: "Start step 3")
-- [ ] 3. Curves and split tone. Built and checked; waits for Tom's look
+- [x] 3. Curves and split tone (Tom: "Start step 4")
 - [ ] 4. Scopes, false colour, clipping. Built; waits for the checks under "Not done yet" and Tom's look
 - [ ] 5. Looks, gamut, the review, docs and credits
 
@@ -105,7 +107,7 @@ The seven card rules under "Lens is the pattern for every card" in `fxlab/AGENTS
 - [x] Neutral draws the input to the bit, and costs no pass
 - [x] Each curve checked against a published reference table, not by eye
 - [x] Chart patches keep their known sRGB values with no curve and a neutral grade
-- [ ] Tests for neutral, each amount at 0, curve values, monotonic curves, backend parity
+- [ ] Tests for neutral, each amount at 0, curve values and monotonic curves are in `tests/grade.test.mjs`. Backend parity is a check in the browser, open for the overlays
 - [ ] An adversarial review before Tom signs the card
 - [ ] Docs, credits, tips in standard technical terms
 - [ ] Tom looks at the card
