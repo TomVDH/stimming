@@ -315,6 +315,48 @@ float stormsIn(vec3 p, float h, float flo, float cei, float seed, float cs, floa
   }
   return res;
 }
+// Thunderheads grow out of the deck. Both lighting and view rays see the same crown.
+float thunderhead(vec3 p, float h, float sr, float lod, out float depth) {
+  depth = -1.0;
+  if (h < 4.0 || sr < 0.3) return 0.0;
+  vec2 cell = floor(p.xz / 90.0);
+  vec3 seed = th3(cell + 71.0);
+  if (seed.z < 0.917) return 0.0;
+  vec2 centre = (cell + 0.33 + 0.34 * seed.xy) * 90.0;
+  vec2 q = p.xz - centre;
+  if (dot(q,q) > 900.0) return 0.0;
+  float zone = mapAt(centre).r;
+  float lift = smoothstep(0.93, 0.98, seed.z + 0.045 * zone);
+  float base = 7.0 + 12.0 * zone;
+  float height = (32.0 + 6.0 * seed.x - base) * lift;
+  float g = clamp((h - base) / max(height, 1.0), 0.0, 1.0);
+  vec3 pos = vec3(q.x, h - 0.02 * uT, q.y);
+  vec4 rolls = textureLod(uVol, pos / 32.0 + seed, 0.0);
+  vec4 lobes = textureLod(uVol, (pos + rolls.agb * 3.0) / 9.0, 0.0);
+  q -= vec2(4.5, 1.1) * g * g + (rolls.ag - 0.5) * 6.0;
+  vec2 u = q * vec2(0.89, 1.12) / (16.0 + 3.0 * seed.y);
+  vec2 v = u + vec2(0.54, 0.22), w = u - vec2(0.51, 0.09);
+  float centreCap = 1.0 - 2.0 * dot(u, u);
+  float sides = max(0.74 - 1.6 * dot(v,v), 0.62 - 1.8 * dot(w,w));
+  float dome = height * max(max(centreCap, sides), 0.28 - 0.2 * dot(u,u));
+  float edge = base + dome - h + 9.0 * (rolls.b - 0.43) + 4.2 * (lobes.g - 0.47);
+  depth = min(edge, (1.34 - length(u)) * 10.0);
+  return lift * smoothstep(0.3, 0.45, sr) * smoothstep(-0.8, 1.4 + lod, depth) * (0.35 + 0.55 * lobes.r);
+}
+// The same rounded cells cast the short shadows on the ammonia deck.
+float cloudRelief(vec3 p, float h, float throat, out float crease) {
+  crease = 0.0;
+  float cells = (1.0 - smoothstep(95.0, 390.0, distance(p, uCam))) * throat;
+  if (cells <= 0.0) return 0.0;
+  vec3 puff = vec3(p.x, h * 0.78 - uT * 0.018, p.z);
+  vec4 body = textureLod(uVol, puff / 36.0 + vec3(0.29, 0.0, 0.58), 0.0);
+  puff += (body.agb - 0.5) * 2.6;
+  vec4 head = textureLod(uVol, puff / 10.3, 0.0);
+  vec4 fray = textureLod(uVol, (puff + head.gba * 0.55) / 3.2, 0.0);
+  float relief = 6.2 * (body.b - 0.43) + 3.6 * (head.b - 0.44) + 1.55 * (fray.g - 0.44);
+  crease = cells * (0.7 * (head.b - 0.44) + 0.55 * (fray.g - 0.44));
+  return cells * clamp(relief, -4.5, 5.5);
+}
 // Density at p, 0 to 1. It sets gAlb, the albedo, and gOpen, how near a top it lies.
 // The branches follow LAYERS in world.js, top down. No cloud lies under -500 km.
 // fine scales the small billows; lod grows with distance.
@@ -393,14 +435,8 @@ float dens(vec3 p, float lod, float fine, float full) {
       rel *= fine * (0.25 + 0.4 * m.r);
       // Resolve smaller cells as the capsule skims a feeder band.
       // Shadow taps need the same surface as the view ray.
-      float cells = wS * (1.0 - smoothstep(35.0, 175.0, distance(p, uCam)));
-      if (cells > 0.0 && abs(top + rel - h) < 3.0) {
-        vec3 plume = vec3(p.x, h * 0.65 - uT * 0.018, p.z);
-        plume += (n2.arg - 0.5) * 1.7;
-        vec4 head = textureLod(uVol, plume / 6.7, 0.0);
-        vec4 fray = textureLod(uVol, (plume + head.gba * 0.45) / 1.73, 0.0);
-        rel += cells * (2.8 * (head.b - 0.45) + 0.92 * (fray.r - 0.68));
-      }
+      float crease = 0.0;
+      if (abs(top + rel - h) < 7.0) rel += cloudRelief(p, h, throat, crease);
       top += rel;
       // Deep troughs still close above the first void.
       top = mix(top, max(3.5, top), spiral);
@@ -423,7 +459,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       gDeep = max(top - h, 0.0);
       // Hue drifts a little with the billows, so the colours blend in the cloud.
       // Valleys between heads see less sky; their colour runs deeper.
-      float ao = clamp(0.5 + 0.2 * rel, 0.2, 1.15);
+      float ao = clamp(0.55 + 0.17 * rel + crease, 0.2, 1.15);
       float sat = clamp(m.b + 0.23 * (1.0 - ao), 0.0, 1.0);
       float hue = m.g + 0.13 * (n1.a - 0.5) + 0.08 * (n2.a - 0.5);
       // Let the belts tint the crests as they enter the spiral.
@@ -437,35 +473,15 @@ float dens(vec3 p, float lod, float fine, float full) {
       gOpen = clamp(1.0 - (top - h) / 6.0, 0.0, 1.0) * ao;
       // Folds and troughs between the arms go dark; the crests keep the light.
       gFold = clamp((1.0 - smoothstep(-6.0, 1.5, big + 0.6 * rel)) * 0.6 + 0.6 * (1.0 - smoothstep(0.2, 0.9, gFace)), 0.0, 1.0);
-      // Thunderheads: one 90 km cell in fifteen in the zones punches up to 32 to 40 km.
-      // A lumpy tower with a domed top; a thin anvil spreads downwind in the top fifth.
-      vec2 tc = floor(p.xz / 90.0);
-      vec3 tr = th3(tc + 71.0);
-      if (sr > 0.3 && tr.z > 0.965 - 0.05 * m.r) {
-        float H = 32.0 + 8.0 * tr.x;
-        float g = clamp(h / H, 0.0, 1.0);
-        vec2 tq = p.xz - (tc + 0.2 + 0.6 * tr.xy) * 90.0;
-        float rc = (5.0 + 5.0 * tr.y) * (0.6 + 0.5 * g);
-        float dist = length(tq);
-        // Cauliflower sides: two sizes of lumps bite the tower's edge.
-        float edge = rc * (0.6 + 0.7 * n2.b) + rc * 0.5 * (n1.r - 0.5) - dist;
-        // The overshooting dome: the top falls away from the axis.
-        float kd = dist / (rc * 1.4);
-        float cap = H - 5.0 * kd * kd + 3.0 * (n2.b - 0.5) - h;
-        float th = smoothstep(0.0, 0.8 + lod, min(edge, cap * 2.0)) * (0.7 + 0.3 * n1.b);
-        // The anvil: a thin sheet three to five times the tower's width, pushed downwind, ragged at its rim.
-        float ra = rc * (3.0 + 2.0 * tr.x);
-        float ae = ra * (0.55 + 0.7 * n2.r) - length(tq - vec2(0.6, 0.2) * ra * 0.7);
-        float at = min(h - (H * 0.84 - 1.0 * n1.r), H + 1.5 * (n2.b - 0.5) - h);
-        // The anvil's rim frays over several km, so it never reads as a hard disc.
-        th = max(th, smoothstep(0.0, 4.0 + lod, min(ae * 0.5, at * 2.0)) * 0.4 * smoothstep(0.35, 0.75, n2.r + 0.3 * (n1.b - 0.5)));
-        if (th > d) {
-          d = th;
-          gAlb = mix(vec3(0.9, 0.94, 0.92), pal(m.g + 0.1 * (n1.a - 0.5)), 0.45);
-          gOpen = clamp(1.0 - cap / 6.0, 0.3, 1.0);
-          gDeep = max(min(edge, cap), 0.0);
-        }
-      }
+      float depth;
+      float th = thunderhead(p, h, sr, lod, depth);
+      float joinK = smoothstep(-0.12, 0.32, th - d) * smoothstep(0.0, 0.2, th);
+      d = max(d, th);
+      gAlb = mix(gAlb, mix(vec3(0.9, 0.94, 0.92), belt, 0.34), joinK);
+      gOpen = mix(gOpen, clamp(1.0 - depth / 6.0, 0.3, 1.0), joinK);
+      gDeep = mix(gDeep, max(depth, 0.0), joinK);
+      gFold *= 1.0 - joinK;
+      gFace = mix(gFace, 1.0, joinK);
       // The haze lid: thin teal sheets over the tops.
       if (full > 0.5 && h > 20.0) {
         vec3 hid;
@@ -699,24 +715,18 @@ float topDens(vec3 q) {
   vec4 m = mapAt(q.xz);
   float sr = length((q.xz - ST_C) / ST_AX);
   float top = 6.0 + 14.0 * m.r + smoothstep(0.37, 1.30, sr) * swH(textureLod(uSwirl, q.xz / SW_TILE + vec2(0.37, 0.61), 2.0));
+  float crease;
+  if (abs(top - h) < 7.0) top += cloudRelief(q, h, smoothstep(0.025, 0.19, sr), crease);
   float d = smoothstep(0.0, 1.5, top - h) * 0.8;
-  vec2 tc = floor(q.xz / 90.0);
-  vec3 tr = th3(tc + 71.0);
-  if (sr > 0.3 && tr.z > 0.965 - 0.05 * m.r) {
-    float H = 32.0 + 8.0 * tr.x, g = clamp(h / H, 0.0, 1.0);
-    vec2 tq = q.xz - (tc + 0.2 + 0.6 * tr.xy) * 90.0;
-    float rc = (5.0 + 5.0 * tr.y) * (0.6 + 0.5 * g) * 0.95, ra = rc * (3.0 + 2.0 * tr.x);
-    d = max(d, smoothstep(0.0, 1.5, min(rc - length(tq), (H - h) * 2.0)) * 0.8);
-    d = max(d, smoothstep(0.0, 1.5, min(ra * 0.9 - length(tq - vec2(0.6, 0.2) * ra * 0.7), min(h - H * 0.84, H - h) * 2.0)) * 0.45);
-  }
-  return d;
+  float depth;
+  return max(d, thunderhead(q, h, sr, 1.5, depth));
 }
 // Optical depth toward the light over four growing taps, to 33 km.
 // A low sun needs the reach: a 6 km head throws a 34 km shadow.
 // j shifts the taps along the light by up to one step; 0 keeps them fixed.
 float lightOD(vec3 p, vec3 ld, float lod, float j) {
   float od = 0.0, st = 1.2 * (1.0 + j);
-  bool cheap = lod > 0.8 && altOf(p) > 0.0;
+  bool cheap = altOf(p) > 0.0 && (lod > 0.8 || uCam.y > 0.0);
   for (int j = 0; j < 4; j++) {
     p += ld * st;
     od += (cheap ? topDens(p) : dens(p, lod + 1.0, 0.0, 0.0)) * st;
@@ -751,13 +761,15 @@ void main() {
   float t0 = camH > TOP ? hT.x : 0.0;
   float t1 = hB.x > 0.0 && hB.x < 1e8 ? hB.x : hT.y;
   if (camH > TOP && hT.x > hT.y) t1 = -1.0;
-  bool inWin = camH < 38.0;
+  float air = 1.0 - smoothstep(24.0, 42.0, camH);
+  bool inWin = air > 0.0;
   // In a void the window opens to 1,600 km and the steps grow faster.
   float vw = clamp((uWin - 220.0) / 1380.0, 0.0, 1.0);
   float grow = mix(0.012, 0.024, vw), cap = mix(9.0, 30.0, vw);
   // A ray that the window cuts ends in fog; one that leaves through the top sees the sky.
-  bool winEnd = inWin && uWin < t1;
-  if (inWin) t1 = min(t1, uWin);
+  float reach = mix(4800.0, uWin, air);
+  bool winEnd = inWin && reach < t1;
+  if (inWin) t1 = min(t1, reach);
   float t0a = t0;
   bool nearOnly = uMode > 0.5 && uMode < 1.5;
   // @seg upper
@@ -788,7 +800,8 @@ void main() {
     vec3 fogC = vec3(0.74, 0.8, 0.82) * Lw.rgb * (0.5 + 0.5 * (1.0 - Lw.a));
     // In a void, what lies near the window's end melts into that fog (Tom, 2026-11-24).
     // So the far floor draws no hard line against the fog.
-    float fogA = inWin ? 0.4 * uWin : 1e9, fogB = inWin ? uWin : 2e9;
+    float fogA = inWin ? 0.4 * reach : 1e9, fogB = inWin ? reach : 2e9;
+    float ring = 1.0;
     // sk shrinks the steps after the first hit, so a crisp skin is not stepped over.
     float sk = 1.0;
     bool refined = false;
@@ -801,7 +814,7 @@ void main() {
       if (twT2 > 0.0 && t >= twT2) { col += T * twC2.rgb; T *= 1.0 - twC2.a; twT2 = -1.0; }
       // @end
       vec3 p = ro + rd * t;
-      float ds = min(inWin ? 0.3 + grow * t : 0.3 + 0.0075 * t, cap + (0.004 + 0.006 * vw) * t) * sk;
+      float ds = min(0.3 + mix(0.0075, grow, air) * t, cap + (0.004 + 0.006 * vw) * t) * sk;
       sk = min(1.0, sk * 1.3);
       float lod = clamp(log2(1.0 + t / 120.0), 0.0, 4.0);
       float dn = dens(p, lod, uFine * (1.0 - smoothstep(1.5, 3.0, lod)), 1.0);
@@ -822,7 +835,8 @@ void main() {
         float fold = gFold;
         float face = gFace;
         vec4 tw = gTw;
-        if (tHit < 0.0) tHit = t;
+        // The ring shadow is hundreds of km wide. The first hit sets it for this column.
+        if (tHit < 0.0) { tHit = t; ring = ringShadow(p); }
         float h = altOf(p);
         vec4 L = lut(h);
         // Under the deck tops the light comes down through the ceiling, slanted to the sun's side.
@@ -835,16 +849,15 @@ void main() {
         // A funnel's smooth wall shows the taps as bands where the ceiling enters each one.
         // Its taps shift per pixel, and the frame history blends them smooth.
         float lj = tw.w > 0.5 ? fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 7.31, vec2(0.06711056, 0.00583715)))) : 0.0;
-        float od = lod < 2.5 ? lightOD(p, ld, lod, lj) : inWin ? 3.0 : 0.0;
+        float od = lod < 2.5 ? lightOD(p, ld, lod, lj) : 3.0 * air;
         // Ease into slope shading before the shadow taps run out.
-        if (!inWin) od *= 1.0 - smoothstep(2.05, 2.5, lod);
+        od *= 1.0 - (1.0 - air) * smoothstep(2.05, 2.5, lod);
         float tau = SIG * od;
         float beer = exp(-tau);
         // The multiple-scatter term carries the light into the cloud, so thin parts glow.
         float lit = beer + uTune.x * exp(-0.22 * tau);
         float powder = 1.0 - exp(-2.0 * tau - 0.6);
         lit = mix(lit, lit * powder, 0.35) + 0.025;
-        float ring = ringShadow(p);
         // The skin takes the slope's light; deeper in, the cloud does not.
         vec3 sun = L.rgb * L.a * lit * ph * ring * 0.85 * mix(1.0, face, open);
         // The light from above lights what it reaches; it glows forward when the eye looks toward it.
@@ -921,7 +934,7 @@ void main() {
         float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 520.0 * band(hg, -40.0, 0.0, 3.0) + 300.0 * band(hg, -64.0, -50.0, 3.0)
           + 500.0 * band(hg, -230.0, -158.0, 6.0) + 700.0 * band(hg, -360.0, -262.0, 6.0)
           + 60.0 * band(hg, -140.0, -92.0, 6.0) + 60.0 * band(hg, -470.0, -425.0, 6.0) + 300.0 * band(hg, -425.0, -385.0, 3.0) + 40.0 * step(hg, -500.0);
-        float sg = 1.0 / (mfp * uTune.w);
+        float sg = air / (mfp * uTune.w);
         vec3 gs = lut(hg).rgb * vec3(0.38, 0.42, 0.44);
         // Under the top deck: white haze near the eye, the void's green bleeding in far off.
         float nearK = 1.0 - smoothstep(8.0, 110.0, t);
@@ -992,20 +1005,21 @@ void main() {
     vec3 oc = ro - PC;
     float bq = dot(oc, rd);
     float hMin = (bq < 0.0 ? length(oc - rd * bq) : length(oc)) - R;
-    if (tail && !inWin && T > 0.02 && hMin < 22.0 && ((hB.x < hB.y && hB.x > 0.0) || t < t1 - 1.0)) {
+    if (tail && air < 1.0 && T > 0.02 && hMin < 30.0) {
       if (tHit < 0.0) tHit = t1;
-      col += T * vec3(0.34, 0.58, 0.6) * 0.62;
-      T = 0.0;
+      float cover = (1.0 - air) * (1.0 - smoothstep(5.0, 30.0, hMin));
+      col += T * cover * vec3(0.38, 0.66, 0.68) * 0.46;
+      T *= 1.0 - cover;
     }
     float al = 1.0 - T;
     // Aerial perspective over the deck: far bands fade into the limb's teal, brightest toward the sun.
     // The colour matches the sky's limb haze in sky.js, so the far deck melts into the horizon.
-    if (tail && !inWin && tHit > 0.0) {
+    if (tail && air < 1.0 && tHit > 0.0) {
       // The low sightline crosses more haze above the cloud shell.
       float slant = max(t0a - 650.0, 0.0);
-      float hz = 1.0 - exp(-(tHit - t0a + slant * 0.85) / 1100.0);
+      float hz = 1.0 - exp(-max(tHit - t0a + slant * 0.85, 0.0) / 1100.0);
       vec3 hzC = vec3(0.38, 0.66, 0.68) * 0.5 * (0.7 + 0.5 * min(clPhase(dot(rd, SUN)), 3.0));
-      col = mix(col, hzC * al, hz * 0.85);
+      col = mix(col, hzC * al, hz * 0.85 * (1.0 - air));
     }
     res = vec4(col, al);
     if (tHit > 0.0) hitD = tHit;

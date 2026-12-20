@@ -164,7 +164,7 @@ const DEV = [
   slider('Twisters', 'twMix', 'Near within, km', 0, 400, 5),
   slider('Twisters', 'cardK', 'Card light', 0, 12, 0.1),
   slider('Twisters', 'rimK', 'Funnel rim', 0, 3, 0.05),
-  slider('Sun', 'sunAz', 'Azimuth', -180, 180, 1),
+  slider('Sun', 'sunAz', 'Azimuth', -180, 180, 0.1),
   slider('Sun', 'sunEl', 'Elevation', 2, 60, 1),
   slider('Exposure', 'expo', 'Exposure', 0.25, 4, 0.01),
   slider('Exposure', 'gainMax', 'Eye gain cap', 1, 30, 0.5),
@@ -287,7 +287,7 @@ function bakeStrips(M: Prog, f: Frame) {
   }
 }
 // The last frame's view, for how much new march to take.
-const lastView = { fwd: [0, 0, -1] as Vec3, alt: 0, fresh: true };
+const lastView = { fwd: [0, 0, -1], right: [1, 0, 0], up: [0, 1, 0], alt: 0, fresh: true };
 const twA = new Float32Array(TW_MAX * 4), twB = new Float32Array(TW_MAX * 4), twC = new Float32Array(TW_MAX * 4);
 let W = 1, H = 1, cssW = 1, cssH = 1;
 const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: () => resize(true) });
@@ -732,12 +732,15 @@ function render(dt: number) {
   march.uFarMix = fading ? BK.fade * BK.fade * (3 - 2 * BK.fade) : 1;
   // Pass 3b: blend into the last frame. A turn, a fast fall or a flash takes more of the new frame.
   const fwl = Math.hypot(...b.fwd), fw = b.fwd.map(x => x / fwl);
-  const dA = Math.acos(Math.min(1, fw[0] * lastView.fwd[0] + fw[1] * lastView.fwd[1] + fw[2] * lastView.fwd[2]));
+  const dA = Math.acos(clamp(fw[0] * lastView.fwd[0] + fw[1] * lastView.fwd[1] + fw[2] * lastView.fwd[2], -1, 1));
   const flashing = Math.max(flash[3], flash[7], flash[11], flash[15]) > 0.02;
   // Shorten the history where the turning cloud tops would smear.
   const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
-  const hk = lastView.fresh ? 1 : Math.min(1, Math.max(fresh + dA * 40 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
-  lastView.fwd = fw as Vec3; lastView.alt = S.alt; lastView.fresh = false;
+  const hk = lastView.fresh ? 1 : Math.min(1, Math.max(fresh + dA * 4 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
+  const history = { uK: hk, uJit: jit, uFwd: fw, uRight: b.right, uUp: b.up,
+    uOldFwd: lastView.fwd, uOldRight: lastView.right, uOldUp: lastView.up };
+  lastView.fwd = fw; lastView.right = b.right; lastView.up = b.up;
+  lastView.alt = S.alt; lastView.fresh = false;
   const cabin: Values = { uSun: sunV };
   // Against the window: the near fog's place, its density, and the brightest flash in capsule metres.
   cabin.uWispP = [0, -S.wispY, 0];
@@ -795,7 +798,7 @@ function render(dt: number) {
   }
   const swap = !!j && j.f === 6;
   const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, baked, strips, swap,
-    history: { uK: hk, uJit: jit }, cabin, final: { uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
+    history, cabin, final: { uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   if (gpu) gpu.render(f, BK.N);
   else renderGL(f);
   if (swap && j) {

@@ -13,7 +13,17 @@ out vec4 o;
 uniform sampler2D uCur, uPrev;
 uniform float uK;
 uniform vec2 uJit;
-void main() { o = mix(texture(uPrev, vUv), texture(uCur, vUv - uJit), uK); }`;
+uniform vec3 uFwd, uRight, uUp, uOldFwd, uOldRight, uOldUp;
+void main() {
+  // Find this ray in the last view. The axes include the field of view.
+  vec2 xy = vUv * 2.0 - 1.0;
+  vec3 ray = uFwd + xy.x * uRight + xy.y * uUp;
+  float z = dot(ray, uOldFwd);
+  vec2 old = 0.5 + 0.5 / max(z, 0.001) * vec2(dot(ray, uOldRight) / dot(uOldRight, uOldRight),
+                                            dot(ray, uOldUp) / dot(uOldUp, uOldUp));
+  float k = z <= 0.0 || any(greaterThan(abs(old - 0.5), vec2(0.5))) ? 1.0 : uK;
+  o = mix(texture(uPrev, old), texture(uCur, vUv - uJit), k);
+}`;
 
 export const COMPOSITE_FS = /* glsl */`#version 300 es
 precision highp float;

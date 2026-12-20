@@ -13,10 +13,10 @@ export type StormLayer = Layer & { bolts: number };
 export const AXIS: Vec3 = [0, Math.sin(LAT), -Math.cos(LAT)];
 
 const norm = (a: Vec3): Vec3 => { const l = Math.hypot(...a); return a.map(x => x / l) as Vec3; };
-// A low sun at the side of the view: 65 degrees east of north, 10 degrees up.
+// At 61.4 degrees the outer A ring shades the far side of the storm.
 // Its long light throws the heads' shadows across the deck.
-// It stands 14 degrees over the ring plane, so the rings still show their unlit face.
-export const SUN_AZ = 65, SUN_EL = 10;
+// It stands 17 degrees over the ring plane, so the rings still show their unlit face.
+export const SUN_AZ = 61.4, SUN_EL = 10;
 /** The sun's direction from its azimuth and elevation in degrees. */
 export const sunDir = (az: number, el: number) => {
   const a = az * Math.PI / 180, e = el * Math.PI / 180;
@@ -175,9 +175,15 @@ float ringTau(float r) {
 // The share of sunlight that passes the rings to the point p.
 float ringShadow(vec3 p) {
   float mu = dot(SUN, AXIS);
+  if (abs(mu) < 1e-5) return 1.0;
   float s = -dot(p - PC, AXIS) / mu;
-  float r = length(p - PC + SUN * max(s, 0.0)) / R;
+  if (s <= 0.0) return 1.0;
+  float r = length(p - PC + SUN * s) / R;
+  if (r < 1.22 || r > 2.46) return 1.0;
+  // The deck sees a finite sun. Smooth the penumbra without projecting every ringlet.
+  float w = min(0.006, 0.0019 * s / R);
+  float tau = 0.5 * ringTau(r) + 0.25 * (ringTau(r - w) + ringTau(r + w));
   // Light the ring scatters fills its own shadow a little.
-  return s > 0.0 ? mix(exp(-ringTau(r) / max(mu, 0.05)), 1.0, 0.22) : 1.0;
+  return mix(exp(-tau / max(abs(mu), 0.05)), 1.0, 0.22);
 }
 `;

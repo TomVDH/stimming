@@ -46,17 +46,15 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
       c = c * (1.0 - cover) + reflected + ice * pass * fwd * lit * 1.88;
     }
   }
-  // The limb: haze over the horizon, and a thin detached layer above it.
+  // The limb has a long column along a tangent, a short one looking up.
   vec3 oc = ro - PC;
   float b = dot(oc, rd);
   float hMin = (b < 0.0 ? length(oc - rd * b) : length(oc)) - R;
-  if (hMin > 0.0) {
-    float lit = 0.6 + 0.4 * max(dot(normalize(oc - rd * b), SUN), 0.0);
-    // A thick glowing band over the deck's horizon gives the limb its depth.
-    // The haze over the deck tops has a 40 km scale height: a glowing band that fades into space.
-    float lm = exp(-max(hMin - 18.0, 0.0) / 40.0) * 1.8 + 0.14 * exp(-pow(abs(hMin - 120.0) / 7.0, 2.0));
-    c += HAZE_C * lm * lit;
-  }
+  float elevation = b / length(oc);
+  float tangent = 1.0 - smoothstep(-0.045, 0.16, elevation);
+  float limb = exp(-max(hMin - 14.0, 0.0) / 40.0) * tangent * smoothstep(-6.0, 26.0, camH);
+  float lit = 0.7 + 0.45 * pow(max(mu, 0.0), 3.0);
+  c = mix(c, HAZE_C * 0.63 * lit, 1.0 - exp(-2.15 * limb));
   // Inside the air, the sky fills with haze light and the rings fade.
   float inAir = 1.0 - smoothstep(10.0, 80.0, camH);
   float up = max(dot(rd, normalize(oc)), 0.0);
