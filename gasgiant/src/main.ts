@@ -12,7 +12,7 @@ import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
 import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
-import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_ENC_FS, CARD_MS, bakeCards } from '../twisters.js';
+import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_MS, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
 import { wetGlassMotion } from '../../shared/wetglass.js';
 import { CABIN_FS } from './cabin.js';
@@ -26,7 +26,7 @@ type Prog = ReturnType<typeof program> & { u: Record<string, WebGLUniformLocatio
 type ProgSet = Record<string, Prog>;
 type Target = ReturnType<typeof target>;
 interface Targets { map: Target; march: Target; marchS: Target; scene: Target; cabin: Target; bok: Target; hist: Target[] }
-interface BakeJob { f: number; k: number; p: number; roll: boolean }
+interface BakeJob { f: number; k: number; p: number; roll: boolean; gen: number }
 interface BakeState {
   N: number; tex: WebGLTexture | null; texD: WebGLTexture | null; bTex: WebGLTexture | null; bTexD: WebGLTexture | null;
   dummy: WebGLTexture | null; fb: WebGLFramebuffer | null; ok: boolean; alt: number; near: number; gen: number;
@@ -257,7 +257,7 @@ let gpu: Awaited<ReturnType<typeof startGPU>> = null;
 let ready = false, gpuCards = false;
 let P: ProgSet = null as unknown as ProgSet, vao: WebGLVertexArrayObject | null = null, T = {} as Targets, bloom: ReturnType<typeof bloomChain> = null as unknown as ReturnType<typeof bloomChain>, lut: WebGLTexture | null = null, swirl: Target | null = null, wall: WebGLTexture | null = null;
 let vol: WebGLTexture | null = null, funnel: WebGLTexture | null = null;
-// The flipbook cards: baked the first time Dev picks them.
+// The first approach starts the distant cards.
 let cards: Awaited<ReturnType<typeof bakeCards>> | null = null, cardsJob: Promise<void> | null = null;
 // The march settles over frames: each frame blends into the last one.
 // Thin and far things then read whole instead of boiling into grain.
@@ -432,19 +432,19 @@ function makeCards() {
     cardsJob = gpu.cards().then(stats => {
       if (QA) globalThis.__gg.cards = stats;
       gpuCards = true;
-      BK.gen++;
+      if (TUNE.twMode === 'funnelsMix') BK.gen++;
       touch();
     });
     return;
   }
   cardsJob = (async () => {
-    const pr = await linked(gl, { bake: program(gl, TRI_VS, CARD_BAKE_FS), enc: program(gl, TRI_VS, CARD_ENC_FS) });
+    const pr = await linked(gl, { bake: program(gl, TRI_VS, CARD_BAKE_FS) });
     gl.bindVertexArray(vao);
-    const r = await bakeCards(gl, pr, { wait: () => new Promise(res => requestAnimationFrame(res)) });
+    const r = await bakeCards(gl, pr, { raw: true, wait: () => new Promise(res => requestAnimationFrame(res)) });
     for (const q of Object.values(pr)) gl.deleteProgram(q.p);
     cards = r;
-    // The wall clouds widen with the cards, so the far view bakes again.
-    BK.gen++;
+    // Only ceiling funnels change the distant cloud density after warmup.
+    if (TUNE.twMode === 'funnelsMix') BK.gen++;
     // ?qa: the cards' format, size and bake times.
     if (QA) globalThis.__gg.cards = { fmt: r.fmt, mb: +(r.bytes / 1048576).toFixed(1), bakeMs: Math.round(r.bakeMs), encMs: Math.round(r.encMs) };
     touch();
@@ -552,7 +552,9 @@ function basis() {
   const wide = cabinOff() ? 0 : smooth(0.6, 1.4, W / H);
   // Keep the eye inside the port as the seat moves inboard.
   const orbit = smooth(36, 260, S.alt);
-  const yawC = (1 - wide) * 11 * orbit * DEG;
+  // Keep the closest funnel inside the narrow port.
+  const voidAim = cabinOff() ? 0 : smooth(6, -6, S.alt) * smooth(-44, -32, S.alt);
+  const yawC = (1 - wide) * (11 * orbit + 13 * voidAim) * DEG;
   const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit) * DEG;
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
@@ -699,7 +701,7 @@ function render(dt: number) {
     if (!available && (TUNE.twMode === 'cards' || TUNE.twMode === 'mixed' || TUNE.twMode === 'funnelsMix') && S.alt < 12) makeCards();
     twisterUniforms(S.tC, twA, twB, twC);
     // Cards, marched twisters and ceiling funnels have the cards' girth: the wall cloud and dust widen to match.
-    const wide = TUNE.twMode === 'funnels' || TUNE.twMode === 'funnelsMix' || (available && TUNE.twMode !== 'live');
+    const wide = TUNE.twMode !== 'live';
     if (wide) for (let i = 0; i < TW_MAX; i++) { twC[i * 4 + 2] *= CARD_MS; twC[i * 4 + 3] *= CARD_MS; }
     // ?qa: __gg.noTw = true hides them, to time the march without them.
     if (globalThis.__gg?.noTw) { twB.fill(0); twC.fill(0); }
@@ -712,9 +714,17 @@ function render(dt: number) {
     march.uTwLo = 0;
     // Ceiling funnels live in the cloud density, so no twister layer draws.
     march.uTwHi = TUNE.twMode === 'funnels' || (TUNE.twMode === 'funnelsMix' && !available) ? 0 : TW_MAX;
-    // The live march draws until the cards are baked.
-    // Funnels near and cards far shows all funnels until the cards are baked.
-    march.uTwCard = TUNE.twMode === 'funnels' ? 3 : TUNE.twMode === 'funnelsMix' ? (available ? 4 : 3) : !available ? 0 : TUNE.twMode === 'cards' ? 1 : TUNE.twMode === 'mixed' ? 2 : 0;
+    // The close volumes never wait for the distant cards.
+    const mode = TUNE.twMode === 'mixed' ? (available ? 2 : -1)
+      : TUNE.twMode === 'funnelsMix' ? (available ? 4 : 3)
+      : TUNE.twMode === 'funnels' ? 3 : TUNE.twMode === 'cards' && available ? 1 : 0;
+    march.uTwCard = mode;
+    // The feet drift. Keep every index through the last near funnel.
+    let count = TW_MAX;
+    if (mode === 4) {
+      while (count && Math.hypot(twA[count * 4 - 4], twA[count * 4 - 3]) > TUNE.twMix + 0.01) count--;
+    }
+    march.uFunnelCount = count;
     march.uTwMix = TUNE.twMix;
     march.uCardK = TUNE.cardK;
     march.uRimK = TUNE.rimK;
@@ -747,13 +757,13 @@ function render(dt: number) {
   // The rolling cube would freeze rotating arms in separate strips.
   const settled = S.alt < 42 && !S.diving && Math.abs(S.v) < 0.05 && S.slideTo == null;
   // A move stops any job; a rolling one leaves the front bake in use.
-  if (BK.job && (!settled || TUNE.bake <= 0)) { if (!BK.job.roll) BK.ok = false; BK.job = null; }
+  if (BK.job && (!settled || TUNE.bake <= 0 || BK.job.gen !== BK.gen)) { if (!BK.job.roll) BK.ok = false; BK.job = null; }
   BK.fade = Math.min(1, BK.fade + dt / BK_FADE_S);
   if (TUNE.bake > 0 && settled && !BK.job) {
     if (!BK.ok || Math.abs(S.alt - BK.alt) > 0.1 || BK.done !== BK.gen || BK.near !== TUNE.bake) {
-      BK.job = { f: 0, k: 0, p: 0, roll: false }; BK.ok = false; BK.fade = 1; BK.alt = S.alt; BK.near = TUNE.bake;
+      BK.job = { f: 0, k: 0, p: 0, roll: false, gen: BK.gen }; BK.ok = false; BK.fade = 1; BK.alt = S.alt; BK.near = TUNE.bake;
     // ?qa: __gg.noRoll = true holds the rolling rebake, to time it.
-    } else if (BK.fade >= 1 && !globalThis.__gg?.noRoll) BK.job = { f: 0, k: 0, p: 0, roll: true };
+    } else if (BK.fade >= 1 && !globalThis.__gg?.noRoll) BK.job = { f: 0, k: 0, p: 0, roll: true, gen: BK.gen };
   }
   const baked = settled && TUNE.bake > 0 && BK.ok && (!BK.job || BK.job.roll) && Math.abs(S.alt - BK.alt) < 0.4;
   const fading = baked && BK.fade < 1;
@@ -775,7 +785,10 @@ function render(dt: number) {
   // Against the window: the near fog's place, its density, and the brightest flash in capsule metres.
   cabin.uWispP = [0, -S.wispY, 0];
   const inDeck = deckAt(S.alt);
-  cabin.uNear = fx('fxNear', Math.min(1, (S.alt < 24 ? 0.25 + 0.75 * inDeck : 0.25 * smooth(40, 24, S.alt)) * (S.alt > -505 ? 1 : 0) * (frozen ? 0.6 : 1))) * TUNE.near;
+  // The window clears under the ammonia ceiling, before the distant haze.
+  const upperAir = smooth(-40, -33, S.alt) * smooth(1, -6, S.alt);
+  const mist = S.alt < 24 ? 0.25 - 0.15 * upperAir + 0.75 * inDeck : 0.25 * smooth(40, 24, S.alt);
+  cabin.uNear = fx('fxNear', S.alt > -505 ? mist * (frozen ? 0.6 : 1) : 0) * TUNE.near;
   const fd = [flash[0], flash[1] - S.alt, flash[2]], fl = Math.hypot(...fd) || 1;
   const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
   cabin.uFlashP = [fc('X'), fc('Y'), fc('Z')];

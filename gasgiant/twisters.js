@@ -72,12 +72,13 @@ uniform mediump sampler2DArray uWall;
 uniform vec4 uTwA[${TW_MAX}];
 uniform vec4 uTwB[${TW_MAX}];
 uniform vec4 uTwC[${TW_MAX}];
+// -1 keeps near volumes live while distant cards bake.
 // Dev (Tom, 2026-11-24): 0 draws the relief march, 1 flipbook cards,
 // 2 the full march within uTwMix km of the eye and cards past it,
 // 3 ceiling funnels in the cloud density, with no twister layers,
 // 4 ceiling funnels within uTwMix km and cards past it.
 // uCardK scales the cards' light to the void's.
-uniform float uTwCard, uCardK, uTwMix;
+uniform float uTwCard, uCardK, uTwMix, uFunnelCount;
 // The ceiling funnels' rim and back light.
 uniform float uRimK;
 // The angle one march pixel spans, in radians.
@@ -101,14 +102,14 @@ float twGround(vec2 xz) {
 // How far the ceiling sags at xz, in km: a wall cloud round each twister's top.
 // uTwC holds each top's place and the sag's and the dust's reach, set in JS.
 float twSag(vec2 xz) {
-  float g = 0.0;
+  float nearest = 1e6;
   for (int i = 0; i < ${TW_MAX}; i++) {
     vec4 C = uTwC[i];
     if (C.z <= 0.0) continue;
     vec2 d = xz - C.xy;
-    g = max(g, exp(-dot(d, d) / (C.z * C.z)));
+    nearest = min(nearest, dot(d, d) / (C.z * C.z));
   }
-  return 9.0 * g;
+  return 9.0 * exp(-nearest);
 }
 // Ceiling funnels (Tom, 2026-11-24: "the cloud layer warped down as a contiguous piece").
 // At each twister the ceiling's own cloud is pulled down to the floor, as in Tornado alley.
@@ -119,6 +120,7 @@ float ceilFunnel(vec3 p, float h, vec4 n1, vec4 n2, out vec4 tw) {
   float res = 0.0;
   tw = vec4(0.0);
   for (int i = 0; i < ${TW_MAX}; i++) {
+    if (i >= int(uFunnelCount)) break;
     vec4 A = uTwA[i], B = uTwB[i];
     if (B.y <= 0.0) continue;
     // In mode 4 the far ones are cards.
@@ -151,14 +153,14 @@ float ceilFunnel(vec3 p, float h, vec4 n1, vec4 n2, out vec4 tw) {
 }
 // The dust heap round each twister's foot: its height over the floor, in km.
 float twDust(vec2 xz) {
-  float g = 0.0;
+  float nearest = 1e6;
   for (int i = 0; i < ${TW_MAX}; i++) {
     float rf = uTwC[i].w;
     if (rf <= 0.0) continue;
     vec2 d = xz - uTwA[i].xy;
-    g = max(g, exp(-dot(d, d) / (rf * rf)));
+    nearest = min(nearest, dot(d, d) / (rf * rf));
   }
-  return 4.5 * g;
+  return 4.5 * exp(-nearest);
 }`;
 export const TW_MARCH = /* glsl */`// The wall's radius at a shape point, in shape km.
 float twWall(vec2 q, float Y, int v, float R, float spin, out vec4 wl) {
@@ -338,6 +340,7 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
   vec3 sd = normalize(cross(bk, vec3(0.0, 1.0, 0.0)));
   vec3 ld = normalize(bk * 0.9 + vec3(0.0, 0.35, 0.0) + sd * 0.25);
   float pha = tvPhase(dot(rd, ld));
+  float scatter = 0.15 * tvPhase(dot(rd, ld) * 0.5);
   // Over cloud the foot melts into the deck; over a hole, or for a tip twister, the funnel tapers to a tip.
   float gr = A.w > 3.5 ? 0.0 : twGround(A.xy);
   // Steps of 0.18 shape km; the jitter and the frame history fill between them.
@@ -348,7 +351,8 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
     if (t > tb || Tt < 0.03) break;
     vec3 p = ro + rd * t;
     float Y = (altOf(p) - B.x) / s;
-    vec2 q = (p.xz - A.xy) / s - twAxis(Y, v, ph);
+    vec2 axis = twAxis(Y, v, ph);
+    vec2 q = (p.xz - A.xy) / s - axis;
     float f0 = Y / TW_H;
     float tip = mix(pow(smoothstep(0.0, 0.45, f0), 0.8), 1.0, gr);
     float R = twRad(Y, v) * w * tip, r = length(q);
@@ -361,14 +365,14 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
       vec3 pl = vec3(q.x, Y, q.y);
       for (int j = 0; j < 4; j++) {
         pl += ld * ls;
-        vec2 ql = pl.xz + twAxis(Y, v, ph) - twAxis(pl.y, v, ph);
+        vec2 ql = pl.xz + axis - twAxis(pl.y, v, ph);
         od += tvDens(ql, pl.y, v, twRad(pl.y, v) * w * tip, turn, 2) * ls;
         ls *= 1.8;
       }
       float f = Y / TW_H;
       // The card bake's rate: the body goes dark, thin edges pass the light.
       od = od * 8.0 * (v == 2 ? 2.0 : 1.0) + smoothstep(0.55, 1.0, f) * 1.5;
-      float sun = exp(-od) * pha + 0.15 * exp(-od * 0.25) * tvPhase(dot(rd, ld) * 0.5) + 0.03 * exp(-od * 0.1);
+      float sun = exp(-od) * pha + exp(-od * 0.25) * scatter + 0.03 * exp(-od * 0.1);
       float amb = mix(0.04, 0.09, f) * exp(-max(0.0, 1.0 - r / R) * 1.6);
       float al = 1.0 - exp(-d * 6.0 * st);
       lum += Tt * (sun + amb) * al;
@@ -438,6 +442,7 @@ vec4 twisters(vec3 ro, vec3 rd, float ta, float tb, out float tA, out vec4 cB, o
   tA = -1.0; tB = -1.0;
   vec4 cA = vec4(0.0);
   cB = vec4(0.0);
+  if (uTwHi <= uTwLo) return cA;
   // Interleaved gradient noise: an even spread, with less grain than a hash.
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 5.588, vec2(0.06711056, 0.00583715))));
   for (int i = 0; i < ${TW_MAX}; i++) {
@@ -447,8 +452,9 @@ vec4 twisters(vec3 ro, vec3 rd, float ta, float tb, out float tA, out vec4 cB, o
     bool near = length(uTwA[i].xy - ro.xz) <= uTwMix;
     // Mode 4: the near ones are funnels in the cloud density.
     if (uTwCard > 3.5 && near) continue;
-    vec4 r = uTwCard < 0.5 ? twister(i, ro, rd, ta, tb, jit, tf)
-      : uTwCard > 1.5 && uTwCard < 2.5 && near ? twVol(i, ro, rd, ta, tb, jit, tf)
+    bool volume = near && (uTwCard < -0.5 || (uTwCard > 1.5 && uTwCard < 2.5));
+    vec4 r = volume ? twVol(i, ro, rd, ta, tb, jit, tf)
+      : uTwCard < 0.5 ? twister(i, ro, rd, ta, tb, jit, tf)
       : twCard(i, ro, rd, ta, tb, tf);
     if (tf < 0.0) continue;
     // A nearer one takes layer A; the old A joins layer B in depth order.
@@ -526,8 +532,8 @@ export function twisterUniforms(t, a, b, c) {
 // The top fades out by 0.86 of the height, so the frame stops at 0.9.
 // CARD_MS scales the girth (Tom, 2026-11-24: "more massive"); the frame widens to hold it.
 export const CARD_MS = 1.5, CARD_FX = 16, CARD_FY = 21.6;
-// 32 pixels a km; 12 frames a turn, neighbours cross-fade; one set per variety.
-export const CARD_W = 1024, CARD_H = Math.round(CARD_W * CARD_FY / (2 * CARD_FX) / 4) * 4, CARD_NF = 12, CARD_NV = 3;
+// Distant cards use 16 pixels per km and twelve frames per turn.
+export const CARD_W = 512, CARD_H = Math.round(CARD_W * CARD_FY / (2 * CARD_FX) / 4) * 4, CARD_NF = 12, CARD_NV = 3;
 // How fast a column swallows the light behind it: the body goes dark, the rim glows.
 export const CARD_OD = 8;
 const CARD_K = `const float CD_FX = ${CARD_FX.toFixed(1)}, CD_FY = ${CARD_FY.toFixed(1)}, CD_MS = ${CARD_MS.toFixed(2)};
@@ -603,8 +609,19 @@ void main() {
   float lum = 0.0;
   float T = 1.0;
   float t = 0.12 * h13(vec3(gl_FragCoord.xy, 3.0 + uT));
+  // Parallel rays cross a fixed height. Clip to dens()'s outer cylinder.
+  vec2 axis = axisAt(ro.y);
+  float radius = radAt(ro.y) * 1.7 + 0.8;
+  float dx = ro.x - axis.x;
+  float chord = radius * radius - dx * dx;
+  if (chord <= 0.0) { o = vec4(0.0); return; }
+  float halfSpan = sqrt(chord);
+  float centre = ro.z - axis.y;
+  float end = min(centre + halfSpan, 2.0 * CD_FX);
+  // Keep the jitter on the original sample grid.
+  t += max(0.0, ceil((centre - halfSpan - t) / 0.08)) * 0.08;
   for (int i = 0; i < 400; i++) {
-    if (t > 2.0 * CD_FX || T < 0.01) break;
+    if (t > end || T < 0.01) break;
     vec3 p = ro + rd * t;
     float d = dens(p, 6);
     if (d > 0.002) {
@@ -731,7 +748,7 @@ vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod) {
  * Bakes the card frames and packs them as BC5 where the browser has RGTC.
  * The programs come from CARD_BAKE_FS and CARD_ENC_FS, linked.
  * @param {WebGL2RenderingContext} gl
- * @param {{ bake: any, enc: any }} prog
+ * @param {{ bake: any, enc?: any }} prog
  * @param {{ wait?: () => Promise<any>, raw?: boolean }} [opt] wait runs between frames; raw keeps RG8.
  */
 export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTimeout(r, 0)), raw = false } = {}) {
@@ -744,10 +761,8 @@ export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTim
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
     return t;
   };
-  const rawTex = arrayTex(gl.RG8), fb = gl.createFramebuffer(), px = new Uint8Array(4);
+  const rawTex = arrayTex(gl.RG8), fb = gl.createFramebuffer();
   const t0 = performance.now();
-  // Four bands a frame, so no draw trips the driver's timeout.
-  const TL = 4;
   for (let v = 0; v < CARD_NV; v++) for (let f = 0; f < CARD_NF; f++) {
     gl.useProgram(prog.bake.p);
     gl.uniform1f(prog.bake.u.uOd, CARD_OD);
@@ -756,13 +771,7 @@ export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTim
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, rawTex, 0, v * CARD_NF + f);
     gl.viewport(0, 0, W, H);
-    gl.enable(gl.SCISSOR_TEST);
-    for (let j = 0; j < TL; j++) {
-      gl.scissor(0, Math.floor(j * H / TL), W, Math.ceil(H / TL));
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    }
-    gl.disable(gl.SCISSOR_TEST);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     await wait();
   }
@@ -773,7 +782,7 @@ export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTim
   let bytes = 0;
   for (let l = 0, w = W, h = H; l < LV; l++, w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) bytes += w * h * 2 * N;
   // BC5: the GPU packs each 4x4 block; the blocks come back and upload as a compressed texture.
-  const RG = !raw && gl.getExtension('EXT_texture_compression_rgtc');
+  const RG = !raw && prog.enc && gl.getExtension('EXT_texture_compression_rgtc');
   if (!RG) { gl.deleteFramebuffer(fb); return { tex: rawTex, fmt: 'RG8', bytes, bakeMs, encMs: 0 }; }
   const e0 = performance.now();
   const tex = arrayTex(RG.COMPRESSED_RED_GREEN_RGTC2_EXT);

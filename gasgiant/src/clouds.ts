@@ -655,7 +655,8 @@ float dens(vec3 p, float lod, float fine, float full) {
       float cb = vd.y - 1.0;
       // @seg upper
       // The base sags into a wall cloud round each twister's top, so the flare grows out of it.
-      if (vd.z == 3.1) cb -= twSag(p.xz);
+      // Sag reaches nine km. The hanging folds reach nine more.
+      if (vd.z == 3.1 && h > cb - 18.0) cb -= twSag(p.xz);
       // @end
       float sc = 0.0, ex = 0.0;
       if (h > cb - 9.0) {
@@ -674,7 +675,8 @@ float dens(vec3 p, float lod, float fine, float full) {
         sc = smoothstep(0.6, 0.8, n2.r + 0.2 * (n1.b - 0.5)) * band(h, cb - 3.0, cb - 0.3, 0.6) * 0.45;
       }
       float dc = smoothstep(0.0, 0.25 + 0.5 * lod, h - cb) * (0.7 + 0.3 * n1.b);
-      float br = max(breakAt(p.xz, vd.z, 0.0), vd.z == 5.9 ? gyreEye(p.xz) : 0.0);
+      float br = 0.0;
+      if (dc > 0.0 || sc > 0.0) br = max(breakAt(p.xz, vd.z, 0.0), vd.z == 5.9 ? gyreEye(p.xz) : 0.0);
       float dd = max(dc * (1.0 - br), sc * (1.0 - 0.5 * br));
       if (dd > d) {
         d = dd;
