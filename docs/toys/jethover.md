@@ -54,6 +54,8 @@ Two vehicles and one flight scene, one at a time (Tom, 2026-11-30: "add new vehi
 
 The Harrier's pad wash has its own reach. The Gas row sets the base distance. The pad jets multiply it by `1 + 1.3 × rpm`, so the wash still reaches the apron as the jet lifts. The hot rear pair drives a stronger sheet than the cold front pair. The visible plumes keep their own lengths.
 
+The Harrier now refracts the view through both gases. At the defaults, the nozzle shimmer uses 0.165 m cells drifting with the exhaust. The pad gas carries heat across the apron, with broader 0.56 m cells rising through it. It cools twice as fast as the carryall's pad gas. Dev → Heat haze controls both layers. Show heat displays their combined heat.
+
 On the Harrier, drag adds power only while held. At release the engine spools to the slider setting. At the defaults, the core moves at 29 m/s in hover and 40 m/s at full lift. The plume grows from 3 m to 4.95 m. Below 6% rpm the hot jets stop feeding heat and soot, the lamps go dark and the remaining gas cools. At cut the wheels settle level on the pad.
 
 ## Controls

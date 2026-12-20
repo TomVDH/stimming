@@ -392,7 +392,7 @@ async function setup() {
   u.emitTemperature.value = 0;
   u.buoyancy.value = 0.35; u.weight.value = -0.05;
   u.turbFrequency.value = 10.0;
-  u.velDamping.value = 0.35; u.cooling.value = 1.6;
+  u.velDamping.value = 0.35;
   // The pad gas glows orange, never white: its heat caps low.
   u.tMax.value = 2.5;
   u.intensity.value = 1.2; u.glowSpread.value = 2.8; u.glowGain.value = 1.0; u.glowAge.value = 2.0;
@@ -508,6 +508,7 @@ function dress() {
   // Flight: no pad gas, and the gear is up.
   vol.mesh.visible = vol.heatMesh.visible = !FLY;
   // Clear the Harrier's wash before it blankets the landing gear.
+  gas.u.cooling.value = veh === 'jet' ? 3.2 : 1.6;
   gas.u.dissipation.value = veh === 'jet' ? 0.85 : 0.32;
   gas.u.turbulence.value = veh === 'jet' ? 8 : 4;
   gas.u.vorticity.value = veh === 'jet' ? 12 : 7;
@@ -787,10 +788,15 @@ function applyTune() {
   U.heatBlur.value = Math.max(0.5, tune.heatBlur); U.gasBlur.value = tune.gasBlur;
   U.vol.value = 0.32 * tune.gasK; U.occ.value = 0.6 * tune.occK;
   post.glow.strength.value = 0.55 * tune.bloom;
-  // The haze follows the exhaust gas: fine cells that run down with the jets.
-  // The pad gas gives no heat: its cells pocked the whole frame (Tom, 2026-12-06).
-  gas.u.heatGain.value = 0;
-  gasF.u.heatGain.value = 5 * tune.heatK; gasF.u.shimSize.value = 0.25 * tune.shimSize; gasF.u.shimSpeed.value = -6 * tune.hSpeed;
+  // Broad cells follow the wash outwards. Only the nozzle has ribs.
+  const harrier = veh === 'jet';
+  gas.u.heatGain.value = harrier ? 1.8 * tune.heatK : 0;
+  gas.u.shimSize.value = 0.52 + 0.4 * tune.shimSize;
+  gas.u.shimSpeed.value = 2.5 * tune.hFlow;
+  // Subpixel cells turn into grain on the wide lens.
+  gasF.u.heatGain.value = 5 * tune.heatK;
+  gasF.u.shimSize.value = (harrier ? 0.14 : 0) + 0.25 * tune.shimSize;
+  gasF.u.shimSpeed.value = -6 * tune.hSpeed;
   // The shimmer cells ride the exhaust flow; Speed scales their drift.
   // At 0 the cells stand still and only flicker.
   gasF.u.shimFlow.value = tune.hFlow;
