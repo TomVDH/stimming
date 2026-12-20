@@ -39,8 +39,7 @@
   opacity: 0; transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .stage canvas.on { opacity: 1; }
-/* Once the shader runs, the pip stands in for the cursor. */
-.stage--morpher.live { cursor: none; }
+.stage--morpher.live { cursor: default; }
 .vignette figure canvas { aspect-ratio: 21 / 13; border-radius: 14px; background: var(--stage); }
 @media (prefers-reduced-motion: reduce) { .stage canvas { transition: none; } }
 </style>
@@ -52,7 +51,7 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--morpher" id="stage" tabindex="0" role="application" aria-label="A shape on a dark panel. It melts from one form into the next. A small blob marks the aim. Move the pointer to move the aim. Click to add a blob. Drag to throw a blob. Drag the shape to stretch it. A blob circles the shape. Then it melts into the shape. Press the arrow keys to move the aim. Press Space to add a blob. Press C to clear the panel.">
+    <div class="stage stage--morpher" id="stage" tabindex="0" role="application" aria-label="A shape on a dark panel. It melts from one form into the next. Click to add a blob. Drag to throw it. Pull the shape to stretch it or pull farther to snap off a blob. Press D to draw a shape in one stroke. Press P to split or merge. Press the arrow keys to move the aim. Press Space to add a blob. Press C to clear blobs and the drawing.">
       <canvas aria-hidden="true"></canvas>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>

@@ -2,6 +2,7 @@ import { initPage, whenVisible, reduced, onReducedChange, fitCanvas, oklchRgb, o
 mark('libs');
 import { intro as playIntro } from '../../shared/intro.js';
 import type * as Three from 'three';
+import { drawing, SIZE, type Point } from './drawing.js';
 // The intro holds until the page, its font and the first frame are in.
 playIntro({ ready: pageReady() });
 
@@ -15,6 +16,8 @@ interface Uniforms {
   uSA: { value: Three.Vector3 }; uSB: { value: Three.Vector3 };
   uW: { value: Three.Vector4[] }; uBl: { value: Three.Vector4[] }; uBc: { value: Three.Vector4[] };
   uN: { value: number };
+  uSplit: { value: Three.Vector2 };
+  uSketch: { value: Three.DataTexture };
 }
 interface Drop {
   id: number; x: number; y: number; vx: number; vy: number;
@@ -76,7 +79,7 @@ const PICK = [
 // Changing roams eight more forms that the Shape choice never shows.
 // Gear, burst, clover, bean, bolt, drop, wobble, smiley.
 const AUTO = [12, 13, 14, 15, 16, 17, 18, 19];
-const NPICK = PICK.length, NS = NPICK + AUTO.length;
+const NPICK = PICK.length, CUSTOM = NPICK + AUTO.length, NS = CUSTOM + 1;
 // Each form's colours: the light end, then the deep end.
 const PAL = ([
   [[0.86, 0.15, 266], [0.58, 0.22, 312]], // circle
@@ -99,6 +102,7 @@ const PAL = ([
   [[0.86, 0.13, 220], [0.56, 0.19, 260]], // drop
   [[0.84, 0.18, 0], [0.58, 0.22, 320]], // wobble
   [[0.92, 0.18, 98], [0.7, 0.19, 70]], // smiley
+  [[0.9, 0.14, 180], [0.62, 0.22, 295]], // drawing
 ] satisfies [Lch, Lch][]).map(([a, b]) => [lab(a), lab(b)]);
 // Blobs take candy colours in turn; the pip wears the next one.
 const CANDY = ([[0.74, 0.19, 28], [0.82, 0.17, 62], [0.9, 0.17, 102], [0.84, 0.16, 162], [0.78, 0.14, 232], [0.68, 0.2, 298], [0.78, 0.17, 350]] satisfies Lch[]).map(lab);
@@ -106,6 +110,7 @@ const CANDY = ([[0.74, 0.19, 28], [0.82, 0.17, 62], [0.9, 0.17, 102], [0.84, 0.1
 /* ---------- the bar ---------- */
 // The Shape choice opens with Changing, then the twelve forms.
 const SHAPES = [{ value: 'auto', label: 'Changing' }, ...PICK.map(([label, svg], i) => ({ value: String(i), label, icon: `<svg viewBox="0 0 16 16">${svg}</svg>` }))];
+SHAPES.push({ value: String(CUSTOM), label: 'Drawing' });
 // Liquid shades the field as 3D beads of liquid; Candy is the flat look.
 let liquidOn = true;
 function setLook(v: string) {
@@ -117,14 +122,19 @@ function setLook(v: string) {
 const ui = initPage({ id: 'morpher', silent: true, bar: {
   choice: { label: 'Shape', display: 'stepper', value: 'auto', options: SHAPES, onPick: choose },
   slider: { label: 'Blend', min: 0.02, max: 0.3, step: 0.01, value: 0.14, onInput: v => { if (U) U.uK.value = v; wakeToy(); } },
-  actions: [{ verb: 'clear', key: 'C', onPress: clear }],
+  actions: [
+    { verb: 'draw', label: 'Draw', key: 'D', onPress: () => drawMode(!drawingOn) },
+    { verb: 'split', label: 'Split', key: 'P', onPress: toggleSplit },
+    { verb: 'clear', key: 'C', onPress: clear },
+  ],
   settings: [{ id: 'look', type: 'choice', label: 'Look', value: 'liquid', display: 'segments',
     options: [{ value: 'candy', label: 'Candy' }, { value: 'liquid', label: 'Liquid' }], onPick: setLook }],
   quality: true,
   keys: [['click', 'add a blob'], ['drag', 'throw a blob'], ['drag', 'stretch the shape'], ['arrows', 'move the aim']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['move', 'Move the aim'], ['click', 'Add a blob'], ['drag', 'Throw a blob'], ['drag', 'Stretch the shape'],
-    ['← → ↑ ↓', 'Move the aim'], ['shift ← → ↑ ↓', 'Move the aim in large steps'], ['space', 'Add a blob'], ['C', 'Clear the panel']],
+  help: [['move', 'Move the aim'], ['click', 'Add a blob'], ['drag', 'Throw a blob'], ['drag', 'Stretch the shape or pull a blob free'],
+    ['D', 'Draw a shape in one stroke. Close the loop to fill it.'], ['P', 'Split or merge the shape'],
+    ['← → ↑ ↓', 'Move the aim'], ['shift ← → ↑ ↓', 'Move the aim in large steps'], ['space', 'Add a blob'], ['C', 'Clear blobs and drawing']],
 } });
 ui.action('clear').disabled = true;
 
@@ -135,7 +145,9 @@ uniform vec2 uRes, uVel, uSq;
 uniform float uTime, uK, uTw, uLiquid, uBr;
 uniform vec4 uPip, uPull;
 uniform vec3 uPC, uSA, uSB;
-uniform vec4 uW[5];
+uniform vec4 uW[6];
+uniform vec2 uSplit;
+uniform sampler2D uSketch;
 uniform vec4 uBl[32], uBc[32];
 uniform int uN;
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
@@ -306,6 +318,11 @@ float field(vec2 p) {
   ADD(uW[4].y, sdDrop(p + vec2(0.0, 0.08)) - 0.006)
   ADD(uW[4].z, sdWobble(p))
   ADD(uW[4].w, sdSmiley(p))
+  if (uW[5].x != 0.0) {
+    vec2 uv = clamp(p, -0.5, 0.5);
+    vec2 bytes = texture2D(uSketch, uv + 0.5).rg * 255.0;
+    d += uW[5].x * ((dot(bytes, vec2(256.0, 1.0)) - 32768.0) / 32767.0 + length(p - uv));
+  }
   return d;
 }
 vec3 toLin(vec3 lab) {
@@ -329,7 +346,13 @@ float scene(vec2 p, out vec3 cB, out float h) {
   float br = 1.0 + uBr * (0.035 * sin(uTime * 0.9) + 0.015 * sin(uTime * 2.3 + 1.0));
   vec2 q = rot(uTw + uBr * 0.07 * sin(uTime * 0.37)) * pw / (uSq * br);
   q += uBr * 0.018 * vec2(sin(q.y * 7.0 + uTime * 0.8), sin(q.x * 6.0 - uTime * 0.7));
-  float dS = field(q) * min(uSq.x, uSq.y) * br;
+  float split = length(uSplit);
+  float scale = 1.0 - 0.48 * split;
+  float dS = field((q - 0.26 * uSplit) / scale);
+  if (split > 0.0) {
+    dS = smin(dS, field((q + 0.26 * uSplit) / scale), 0.12 * split);
+  }
+  dS *= scale * min(uSq.x, uSq.y) * br;
   // The pip stretches toward its spring tail; blobs and trail fuse with it.
   float kb = uK * 0.7;
   float dB = mix(10.0, sdSeg(p, uPip.xy, uPip.xy - uVel) - uPip.z, uPip.w);
@@ -432,7 +455,14 @@ const PIP = 0.065, TRAIL = 6, MAXN = 32, MAXB = 24, HOLD = 15;
 const OM = 8, OM_AUTO = 1.8, ZETA = 0.62;
 let THREE: ThreeModule | null = null, renderer: Three.WebGLRenderer | null = null, scene: Three.Scene | null = null, cam: Three.OrthographicCamera | null = null;
 let U: Uniforms | null = null, bl: Three.Vector4[] | null = null, bc: Three.Vector4[] | null = null, uw: Three.Vector4[] | null = null;
-let ready = false, auto = true, down: { x: number; y: number; grab: boolean } | null = null, rect: DOMRect | null = null, kbd = false;
+interface Press extends Point { id: number; grab: boolean; held?: Drop }
+let ready = false, auto = true, down: Press | null = null, rect: DOMRect | null = null, kbd = false;
+let divided = false, split = 0, drawingOn = false, hasSketch = false;
+const stroke: Point[] = [];
+const ink = document.createElement('canvas');
+ink.setAttribute('aria-hidden', 'true');
+ink.style.cssText = 'pointer-events:none;transition:none';
+stage.append(ink);
 let breath = 0, clock = 0, nextId = 1, lowDpr = false, slow = 0, nextC = 0;
 // tgt: the form the weights seek.
 let tgt = 0, twSign = 1, autoT = 2.4, bag: number[] = [];
@@ -487,19 +517,76 @@ function nextAuto(): number {
 // A picked form holds; Changing roams the hidden forms.
 // Under reduced motion, Changing morphs once to a roaming form and rests.
 function choose(v: string) {
+  drawMode(false);
+  if (+v === CUSTOM && !hasSketch) {
+    ui.choice?.set(auto ? 'auto' : String(tgt));
+    drawMode(true);
+    return;
+  }
   auto = v === 'auto';
   if (!auto) setTarget(+v);
   else if (reduce) setTarget(nextAuto());
   else autoT = 0.25;
   wakeToy();
 }
+function toggleSplit() {
+  divided = !divided;
+  ui.action('split').label = divided ? 'Merge' : 'Split';
+  kick(0.65);
+  wakeToy();
+}
+function drawMode(on: boolean) {
+  drawingOn = on;
+  stroke.length = 0;
+  ink.classList.toggle('on', on);
+  canvas.style.opacity = on ? '0.25' : '';
+  stage.style.cursor = on ? 'crosshair' : '';
+  ui.action('draw').label = on ? 'Cancel' : 'Draw';
+  if (on) {
+    const r = stage.getBoundingClientRect();
+    ink.width = r.width * Math.min(devicePixelRatio, 2);
+    ink.height = r.height * Math.min(devicePixelRatio, 2);
+  }
+  down = null;
+  grab.on = ptr.on = false;
+  wakeToy();
+}
+function addPoint() {
+  const c = ink.getContext('2d'), last = stroke[stroke.length - 1];
+  if (!c || (last && Math.hypot(last.x - ptr.x, last.y - ptr.y) < 0.003)) return;
+  const scale = Math.min(ink.width, ink.height);
+  c.setTransform(scale, 0, 0, -scale, ink.width / 2, ink.height / 2);
+  c.lineWidth = 0.014;
+  c.lineCap = 'round';
+  c.strokeStyle = '#a1ffed';
+  c.beginPath();
+  c.moveTo(last?.x ?? ptr.x, last?.y ?? ptr.y);
+  c.lineTo(ptr.x, ptr.y);
+  c.stroke();
+  stroke.push({ x: ptr.x, y: ptr.y });
+}
+function finishDrawing() {
+  const bytes = drawing(stroke);
+  if (!bytes || !U) { drawMode(true); return; }
+  const texture = U.uSketch.value;
+  texture.image.data.set(bytes);
+  texture.needsUpdate = true;
+  hasSketch = true;
+  drawMode(false);
+  ui.choice?.set(String(CUSTOM));
+  auto = false;
+  setTarget(CUSTOM);
+  showClear();
+}
 let clearOn = false;
 function showClear() {
-  const on = drops.length > 0;
+  const on = drops.length > 0 || hasSketch;
   if (on !== clearOn) { clearOn = on; ui.action('clear').disabled = !on; }
 }
 function clear() {
-  if (!drops.length) return;
+  drawMode(false);
+  if (tgt === CUSTOM) { ui.choice?.set('0'); setTarget(0); }
+  hasSketch = false;
   drops.length = 0;
   touching.clear();
   showClear();
@@ -525,7 +612,9 @@ function track(e: PointerEvent) {
     tail.x = x; tail.y = y; tail.vx = tail.vy = 0;
     chain.forEach(c => { c.x = x; c.y = y; });
     ptr.vx = ptr.vy = 0;
-  } else if (dt > 0 && dt < 0.1) {
+  } else if (dt >= 0.1) {
+    ptr.vx = ptr.vy = 0;
+  } else if (dt > 0) {
     const k = 1 - Math.exp(-dt * 20);
     ptr.vx += ((x - ptr.x) / dt - ptr.vx) * k;
     ptr.vy += ((y - ptr.y) / dt - ptr.vy) * k;
@@ -537,37 +626,75 @@ function track(e: PointerEvent) {
 function drop(x: number, y: number, vx: number, vy: number) {
   const live = drops.filter(b => !b.dying);
   if (live.length >= MAXB) live[0].dying = true;
-  drops.push({ id: nextId++, x, y, vx, vy, r: PIP * 1.15, s: reduce ? 0 : -0.75, sv: 0, c: CANDY[nextC], dying: false, eaten: false });
+  const blob = { id: nextId++, x, y, vx, vy, r: PIP * 1.15, s: reduce ? 0 : -0.75, sv: 0, c: CANDY[nextC], dying: false, eaten: false };
+  drops.push(blob);
   nextC = (nextC + 1) % CANDY.length;
   while (drops.length > MAXB + 2) drops.shift();
   showClear();
   wakeToy();
+  return blob;
 }
-stage.addEventListener('pointermove', e => { kbd = false; track(e); });
-stage.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
+function dragTo(e: PointerEvent) {
+  if (down && e.pointerId !== down.id) return;
   kbd = false;
   track(e);
-  // A press near the shape's middle grabs the shape, not a blob.
-  const hit = ready && Math.hypot(ptr.x, ptr.y) < GRAB_R;
-  down = { x: ptr.x, y: ptr.y, grab: hit };
+  if (!down) return;
+  if (drawingOn) { addPoint(); return; }
+  const reach = Math.hypot(ptr.x - down.x, ptr.y - down.y);
+  const outside = U && Math.hypot(Math.abs(ptr.x) - 0.26 * U.uSplit.value.x,
+    Math.abs(ptr.y) - 0.26 * U.uSplit.value.y) > 0.405 - split * 0.17;
+  if (grab.on && (reach > 0.38 - split * 0.15 || (outside && reach > 0.12))) {
+    grab.on = false;
+    down.held = drop(ptr.x, ptr.y, 0, 0);
+    down.held.s = 0;
+    kick(-1.4);
+  }
+  if (down.held) {
+    down.held.x = ptr.x; down.held.y = ptr.y;
+    down.held.vx = down.held.vy = 0;
+  }
+}
+stage.addEventListener('pointermove', dragTo);
+stage.addEventListener('pointerdown', e => {
+  if (!ready || down || e.button !== 0) return;
+  kbd = false;
+  track(e);
+  ptr.vx = ptr.vy = 0;
+  const held = drawingOn ? undefined : drops.find(b => !b.dying && Math.hypot(b.x - ptr.x, b.y - ptr.y) < b.r);
+  const [hw, hh] = half();
+  const dx = Math.abs(ptr.x) - (hw >= hh ? split * 0.26 : 0);
+  const dy = Math.abs(ptr.y) - (hw < hh ? split * 0.26 : 0);
+  const hit = !drawingOn && !held && Math.hypot(dx, dy) < GRAB_R * (1 - 0.48 * split);
+  down = { x: ptr.x, y: ptr.y, grab: hit, id: e.pointerId, held };
+  if (drawingOn) addPoint();
   if (hit) { grab.x = ptr.x; grab.y = ptr.y; grab.on = true; wakeToy(); }
   try { stage.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
 });
 stage.addEventListener('pointerup', e => {
-  if (!down) return;
+  if (!down || down.id !== e.pointerId) return;
+  dragTo(e);
+  if (drawingOn) { finishDrawing(); return; }
   // A drag throws the blob with the pointer's velocity; a click just drops it.
   const thrown = Math.hypot(ptr.x - down.x, ptr.y - down.y) > 0.02;
   grab.on = false;
   // A released stretch snaps back and jiggles; a tap on the shape still drops.
-  if (down.grab && thrown) kick(Math.hypot(pull.x, pull.y) * 1.6);
+  if (down.held) {
+    const speed = Math.hypot(ptr.vx, ptr.vy);
+    const scale = !thrown || reduce ? 0 : Math.min(1, 1.7 / Math.max(speed, 0.001));
+    down.held.vx = ptr.vx * scale;
+    down.held.vy = ptr.vy * scale;
+  } else if (down.grab && thrown) kick(Math.hypot(pull.x, pull.y) * 1.6);
   else if (thrown) drop(ptr.x, ptr.y, ptr.vx, ptr.vy);
   else drop(ptr.x, ptr.y, 0, 0);
   down = null;
   if (e.pointerType === 'touch') ptr.on = false;
   wakeToy();
 });
-stage.addEventListener('pointercancel', () => { down = null; grab.on = false; ptr.on = false; wakeToy(); });
+function cancelPress(e: PointerEvent) {
+  if (down?.id === e.pointerId) drawMode(false);
+}
+stage.addEventListener('pointercancel', cancelPress);
+stage.addEventListener('lostpointercapture', cancelPress);
 stage.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && !down) { ptr.on = false; wakeToy(); } });
 
 // Keys: the pip becomes an aim point that the arrows move.
@@ -620,7 +747,7 @@ function step(dt: number) {
   // A still pointer sends no events, so its speed decays here.
   if (performance.now() - ptr.t > 50) { const k = Math.exp(-dt * 20); ptr.vx *= k; ptr.vy *= k; }
   // The pip hides while a grab holds the shape.
-  const wT = ptr.on && !grab.on ? 1 : 0;
+  const wT = ptr.on && !drawingOn && !grab.on && !down?.held ? 1 : 0;
   ptr.w += (wT - ptr.w) * (1 - Math.exp(-dt * 12));
   if (Math.abs(ptr.w - wT) < 1e-3) ptr.w = wT;
   // The pull target eases off toward PULL_MAX, like stiff rubber.
@@ -674,15 +801,23 @@ function step(dt: number) {
   for (const c of chain) { c.x += (ax - c.x) * kc; c.y += (ay - c.y) * kc; ax = c.x; ay = c.y; }
   // Dropped blobs orbit for a few seconds, then spiral in and dissolve.
   const [hw, hh] = half();
+  const goalSplit = divided ? 1 : 0;
+  split += (goalSplit - split) * (reduce ? 1 : 1 - Math.exp(-dt * 6));
+  if (Math.abs(split - goalSplit) < 0.001) split = goalSplit;
+  U.uSplit.value.set(hw >= hh ? split : 0, hw < hh ? split : 0);
   for (const b of drops) {
-    const ax = -2.4 * b.x - 1.0 * b.y - 0.9 * b.vx, ay = -2.4 * b.y + 1.0 * b.x - 0.9 * b.vy;
+    if (b === down?.held) continue;
+    // Each half attracts blobs on its own side of the split.
+    const side = (hw >= hh ? b.x : b.y) < 0 ? -1 : 1;
+    const x = b.x - side * 0.26 * U.uSplit.value.x, y = b.y - side * 0.26 * U.uSplit.value.y;
+    const ax = -2.4 * x - y - 0.9 * b.vx, ay = -2.4 * y + x - 0.9 * b.vy;
     b.vx += ax * dt; b.vy += ay * dt;
     b.x += b.vx * dt; b.y += b.vy * dt;
     // Panel edges bounce blobs back.
     if (Math.abs(b.x) > hw - b.r) { b.x = Math.sign(b.x) * (hw - b.r); b.vx *= -0.6; b.sv += 1.5; }
     if (Math.abs(b.y) > hh - b.r) { b.y = Math.sign(b.y) * (hh - b.r); b.vy *= -0.6; b.sv += 1.5; }
     if (b.dying) b.r -= dt * 0.5;
-    else if (Math.hypot(b.x, b.y) < 0.2) {
+    else if (Math.hypot(x, y) < 0.2 - 0.05 * split) {
       // The shape gulps once as each blob reaches its middle.
       if (!b.eaten) { b.eaten = true; kick(-0.45); }
       b.r -= dt * 0.025;
@@ -718,7 +853,7 @@ function step(dt: number) {
   const cycling = auto && !reduce;
   if (cycling && (autoT -= dt) <= 0) { autoT = HOLD; setTarget(nextAuto()); }
   // Changing breathes; the breath eases in and out.
-  breath += ((cycling ? 1 : 0) - breath) * (1 - Math.exp(-dt * 1.5));
+  breath += ((cycling ? 1 : 0) - breath) * (reduce ? 1 : 1 - Math.exp(-dt * 1.5));
   if (breath < 1e-3 && !cycling) breath = 0;
   U.uBr.value = breath;
   // The weights and their colours go to the shader.
@@ -744,7 +879,7 @@ function step(dt: number) {
 
   // Settled: no cycle, no blobs, form home, jelly still.
   // The pip also rests or is gone.
-  if (cycling || breath || drops.length || morphing || jel.s || jel.v || ptr.w !== wT || (pulling && !reduce)) return true;
+  if (split !== goalSplit || cycling || breath || drops.length || morphing || jel.s || jel.v || ptr.w !== wT || (pulling && !reduce)) return true;
   if (ptr.w === 0) return drift();
   const last = chain[TRAIL - 1];
   return Math.abs(ptr.x - tail.x) + Math.abs(ptr.y - tail.y) > 1e-4 || Math.abs(tail.vx) + Math.abs(tail.vy) > 1e-3 ||
@@ -920,10 +1055,14 @@ async function start() {
   }
   const blobs = Array.from({ length: MAXN }, () => new three.Vector4());
   const colours = Array.from({ length: MAXN }, () => new three.Vector4());
-  const weights = Array.from({ length: 5 }, () => new three.Vector4());
+  const weights = Array.from({ length: Math.ceil(NS / 4) }, () => new three.Vector4());
+  const sketch = new three.DataTexture(new Uint8Array(SIZE * SIZE * 2), SIZE, SIZE, three.RGFormat);
+  sketch.magFilter = sketch.minFilter = three.LinearFilter;
+  sketch.needsUpdate = true;
   bl = blobs; bc = colours; uw = weights;
   if (!ui.slider) throw new Error('Blend slider is not initialized');
   const uniforms: Uniforms = {
+    uSketch: { value: sketch }, uSplit: { value: new three.Vector2() },
     uRes: { value: new three.Vector2(1, 1) }, uVel: { value: new three.Vector2() }, uSq: { value: new three.Vector2(1, 1) },
     uTime: { value: 0 }, uK: { value: ui.slider.value }, uTw: { value: 0 }, uLiquid: { value: liquidOn ? 1 : 0 }, uBr: { value: 0 },
     uPip: { value: new three.Vector4(0, 0, PIP, 0) }, uPull: { value: new three.Vector4() }, uPC: { value: new three.Vector3() },
