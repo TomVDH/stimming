@@ -173,25 +173,28 @@ void main() {
   vec2 rp = vec2(g.x * 9.0, g.y * 34.0 + uSheetT * 3.0);
   float r0 = cwN(rp);
   vec2 rip = vec2(cwN(rp + vec2(0.1, 0.0)) - r0, cwN(rp + vec2(0.0, 0.1)) - r0);
-  vec2 bend = (vec2(sgx, sgy) * 0.008 + rip * 0.05) * sheet;
+  float soak = smoothstep(A_SOAK - 1.0, A_SOAK - 0.85, uCarS) * (1.0 - smoothstep(A_FOAM - 0.95, A_FOAM - 0.4, uCarS));
+  vec2 bend = (vec2(sgx, sgy) * (0.008 + 0.026 * soak) + rip * (0.05 + 0.12 * soak)) * sheet;
   // A wiped film shows the blade's chatter as fine arcs round its pivot.
   if (smear > 0.02) {
     vec2 pr = g - PIV1;
     bend += normalize(pr) * (cwN(vec2(length(pr) * 900.0, atan(pr.y, pr.x) * 3.0)) - 0.5) * 0.0016 * smear;
   }
   // Beads and runs: the shared wet glass, in glass metres. Foam covers the beads under it.
-  float wet = s0.b * (1.0 - smoothstep(0.05, 0.35, s0.r));
+  float wet = s0.b * (1.0 - smoothstep(0.05, 0.35, s0.r)) * (1.0 - soak * smoothstep(0.12, 0.6, sheet));
   vec2 gb = g + vec2(0.0, uShift) + vec2(sin(uTime * 53.0), sin(uTime * 41.0 + 1.0)) * 0.0007 * uShiver;
   WgPane wg = wgPane(gb, 1.3, uM, uFlow, wet, uWind, 0.45, uFog + film * 0.25, 0.0, -inside);
   vec2 at = uv + J * (wg.off + bend);
   // The eye focuses on the glass. Wiped glass shows tighter discs; water swells and smears them.
   float wiped = smear * (1.0 - min(sheet * 2.0, 1.0));
   float swell = clamp(0.35 + sheet * 0.9 + film * 0.35 - wiped * 0.4, 0.0, 1.0);
+  swell *= mix(1.0, 0.08 + 0.75 * smoothstep(0.24, 1.2, sheet), soak);
   vec3 near = texture(tBokS, at).rgb, far = texture(tBokL, at).rgb;
   vec2 run = J * vec2(0.0, 0.03) * sheet;
   far = (far * 2.0 + texture(tBokL, at + run).rgb + texture(tBokL, at - run).rgb) * 0.25;
   // A drop is a small lens: inside it the view is tight.
   vec3 view = mix(mix(near, far, swell), near, wg.cover * 0.6);
+  if (soak > 0.0) view = mix(view, texture(tScene, at).rgb, soak * (0.64 - 0.54 * smoothstep(0.05, 0.85, sheet)));
   vec3 wide = texture(tWide, uv).rgb;
   vec3 col = wgView(wg, view, far, 0.0, vec3(0.95, 0.97, 0.96), vec3(0.0015), vec3(0.6, 0.62, 0.66) * (0.15 + wide * 1.5));
   // A running sheet catches the light in soft crests.
