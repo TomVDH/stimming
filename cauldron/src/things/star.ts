@@ -5,6 +5,7 @@ import { BufferGeometry, Float32BufferAttribute, Mesh, MeshPhysicalNodeMaterial 
 import { float, mix, mx_noise_float, positionLocal, smoothstep, uniform, vec3 } from 'three/tsl';
 import { col3, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 // The 2D distance to a five-point star, as sdStar5; a tip points along +z.
 function sdStar5(px: number, py: number, r: number, rf: number) {
@@ -38,7 +39,8 @@ function star(s: number) {
   const pt = (k: number, i: number, sy: number) => {
     const a = ANG[k % ANG.length], r = EDGE[k % ANG.length] * i / RINGS;
     const x = r * Math.cos(a), z = r * Math.sin(a);
-    return [x, sy * half(sdStar5(x, z, 0.2, 0.48), s), z];
+    const erosion = spikes.cook ? Math.max(0, r - 0.104) * s * 52 : 0;
+    return [x - erosion * Math.cos(a), sy * half(sdStar5(x, z, 0.2, 0.48), s), z - erosion * Math.sin(a)];
   };
   const tri = (a: number[], b: number[], c: number[]) => pos.push(...a, ...b, ...c);
   const n = ANG.length;

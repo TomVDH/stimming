@@ -6,6 +6,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { mix, smoothstep, sin, abs, clamp, uniform, uv, positionLocal, mx_noise_float } from 'three/tsl';
 import { lch, col3 } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 type P = [number, number, number];
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
@@ -85,7 +86,8 @@ function bladeGeo(h: number): BufferGeometry {
     for (let k = 0; k < 2 * K; k++) {
       const top = k <= K, f = top ? -1 + 2 * k / K : 1 - 2 * (k - K) / K;
       const W = bayW(x, f), z = W * f, y = h * Math.pow(Math.max(1 - f ** 6, 0), 0.5) * (top ? 1 : -1);
-      ring.push(place(x, y, z));
+      const curl = spikes.cook ? (h - 0.0035) * f * f * (1.7 + 0.55 * Math.sin(38 * x)) : 0;
+      ring.push(place(x, y + curl, z));
       ur.push([Math.abs(z), Math.abs(f)]);
     }
     rings.push(ring); uvr.push(ur);
@@ -127,6 +129,11 @@ function mats(ck) {
   };
   const blade = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.6 });
   blade.colorNode = ends(c);
+  if (spikes.cook) {
+    const fork = smoothstep(0.93, 1, sin(p.x.mul(310).add(z.mul(181))));
+    blade.colorNode = mix(blade.colorNode, C(0.74, 0.08, 105), fork.mul(vein).mul(0.65));
+    blade.roughnessNode = ck.mul(-0.44).add(0.6);
+  }
   // The midrib is pale; the stalk browns as above.
   const rib = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.6 });
   rib.colorNode = ends(C(0.74, 0.05, 105));

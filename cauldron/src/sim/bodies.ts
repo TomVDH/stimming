@@ -28,6 +28,7 @@ export type Body = {
   scale: number; cook: number; seed: number; pend: number; gone: number; sink: number; rad: number; age: number;
   fly: { t: number; dur: number; start: number[]; end: number[]; ax: number[]; spin: number; arc?: number; spill?: boolean } | null;
   tumble: Quat | null; grow?: number; split?: boolean; dunk?: number; wx?: number; wz?: number;
+  peeled?: number;
   // Free fields for a kind's own behaviour.
   [k: string]: unknown;
 };
@@ -44,6 +45,8 @@ export type World = {
   drop?(x: number, y: number, z: number, vx: number, vy: number, vz: number, r: number): void;
   // The boil's plumes in soup units; optional.
   plumes?: { x: number; z: number }[];
+  whirl?: number;
+  cookFX?: boolean;
 };
 // A kind's own behaviour, run each step: today's ACT table.
 export type Act = (b: Body, dt: number, w: World, all: Bodies) => void;
@@ -114,15 +117,19 @@ export function createBodies(acts: Record<string, Act> = {}) {
     // A cooked thing falls apart into its pieces, with a burst of colour.
     breakUp(b: Body, w: World) {
       const K = b.K, c = Math.cos(b.yaw), s = Math.sin(b.yaw);
-      if (K.tint) w.emit({ x: b.x, z: b.z, r: 0.18, mass: K.mass * 0.3, tint: K.tint, type: 0 });
+      const burst = w.cookFX && b.kind === 'tomato' && !w.reduced;
+      if (K.tint && !burst) w.emit({ x: b.x, z: b.z, r: 0.18, mass: K.mass * 0.3, tint: K.tint, type: 0 });
       if (K.k === 7) for (let i = 0; i < 6; i++) w.emit({ x: b.x + rand(-0.12, 0.12), z: b.z + rand(-0.12, 0.12), r: 0.09, mass: 1.2, tint: null, type: 2 });
       w.imps.push([b.x, b.z, 0.12, -0.012]);
-      for (let i = 0; i < K.n; i++) {
+      for (let i = b.peeled ?? 0; i < K.n; i++) {
         // Pieces spread along the thing's length.
         const u = K.n > 1 ? i / (K.n - 1) - 0.5 : 0, len = K.bound * 0.9;
-        const px = b.x + (c * u * len) / w.rs + rand(-0.03, 0.03), pz = b.z - (s * u * len) / w.rs + rand(-0.03, 0.03);
+        const angle = b.yaw + (i + 0.5) * TAU / K.n;
+        const px = b.x + (burst ? 0.09 * Math.cos(angle) / w.rs : c * u * len / w.rs + rand(-0.03, 0.03));
+        const pz = b.z + (burst ? -0.09 * Math.sin(angle) / w.rs : -s * u * len / w.rs + rand(-0.03, 0.03));
         const into = K.into as string;
-        const scale = into === 'star' ? 0.36 : into === 'ring' ? [1.25, 0.95, 0.68][i] : 1;
+        const scale = burst ? [1.12, 0.84, 1.03, 0.94][i] : into === 'star' ? 0.36 : into === 'ring' ? [1.25, 0.95, 0.68][i]
+          : w.cookFX && into === 'coin' ? 1.24 - i * 0.135 : 1;
         const p = makeBody(into, px, pz, { scale, cook: into === 'star' ? 0.55 : 0 });
         if (into === 'star') p.K = { ...KIND.star, into: 'melt', cook: 9, mass: 0.04 };
         p.rad = p.K.W * scale;
@@ -130,6 +137,17 @@ export function createBodies(acts: Record<string, Act> = {}) {
         p.vx = b.vx + (px - b.x) * 0.6 + rand(-0.04, 0.04); p.vz = b.vz + (pz - b.z) * 0.6 + rand(-0.04, 0.04);
         p.yaw = b.yaw + (into === 'bones' ? 0 : rand(-0.25, 0.25));
         p.vy = rand(0.05, 0.15);
+        if (burst) {
+          p.vx = b.vx + Math.cos(angle) * 0.36;
+          p.vz = b.vz - Math.sin(angle) * 0.36;
+          p.yaw = angle + Math.PI + rand(-0.44, 0.44);
+          p.roll = rand(-0.5, 0.5);
+          p.pitch = -0.64;
+          p.vy = 0.36;
+          p.y = b.y;
+          // Split the original colour budget between the four chambers.
+          w.emit({ x: px, z: pz, r: 0.085, mass: K.mass * 0.3 / K.n, tint: K.tint, type: 0 });
+        }
         p.grow = 0;
         list.push(p);
       }
@@ -138,6 +156,7 @@ export function createBodies(acts: Record<string, Act> = {}) {
     },
     onSplash: null as null | ((b: Body) => void),
     onBreak: null as null | ((b: Body) => void),
+    onSeeds: null as null | ((b: Body) => void),
 
     step(dt: number, w: World) {
       const rs = w.rs, heat = 0.25 + 0.95 * w.heat;
@@ -186,6 +205,14 @@ export function createBodies(acts: Record<string, Act> = {}) {
         }
         // Floating things are lighter than soup, so a spinning pot draws them in.
         const rr = Math.hypot(b.x, b.z);
+        if (w.whirl && !held) {
+          const draw = w.whirl * dt * 2.6;
+          b.vx -= b.x * draw;
+          b.vz -= b.z * draw;
+          const slope = draw * 32 / (1 + 14 * rr * rr) ** 2;
+          b.pitchV += (b.x * Math.cos(b.yaw) - b.z * Math.sin(b.yaw)) * slope;
+          b.rollV -= (b.z * Math.cos(b.yaw) + b.x * Math.sin(b.yaw)) * slope;
+        }
         if (rr > 0.05) { const pull = 0.035 * w.omega * w.omega * rr; b.vx -= b.x / rr * pull * dt * 6; b.vz -= b.z / rr * pull * dt * 6; }
         // A drain pulls everything to the middle.
         if (w.draining) { const r0 = rr + 1e-3; b.vx -= b.x / r0 * 0.9 * dt; b.vz -= b.z / r0 * 0.9 * dt; }
@@ -209,8 +236,9 @@ export function createBodies(acts: Record<string, Act> = {}) {
         b.vy += (-b.bob * 46 - b.vy * 5.5) * dt;
         b.bob += b.vy * dt;
         b.dunk = Math.max((b.dunk || 0) - dt * 0.02, -b.bob);
-        b.pitchV += (-b.pitch * 30 - b.pitchV * 4) * dt;
-        b.rollV += (-b.roll * 30 - b.rollV * 4) * dt;
+        const righting = w.cookFX && b.kind === 'duck' ? 54 : 30;
+        b.pitchV += (-b.pitch * righting - b.pitchV * 4) * dt;
+        b.rollV += (-b.roll * righting - b.rollV * 4) * dt;
         b.pitch += b.pitchV * dt;
         b.roll += b.rollV * dt;
         // A thing about to break shivers.
@@ -218,12 +246,56 @@ export function createBodies(acts: Record<string, Act> = {}) {
         if (shiver) { b.roll += rand(-1, 1) * shiver; b.pitch += rand(-1, 1) * shiver; }
         b.wx = b.x * rs; b.wz = b.z * rs;
         b.y = w.surfY(b.wx, b.wz) + K.float * b.scale + b.bob - b.sink + ((b.liftH as number) || 0);
+        if (w.cookFX) {
+          if (b.kind === 'mushroom') b.y -= 0.062 * smooth(0.24, 0.98, b.cook);
+          if (b.kind === 'pea') b.y += 0.009 * Math.sin(b.seed) - b.cook * 0.011;
+          if (b.kind === 'bay') b.y += 0.012 * (1 - smooth(0.15, 0.7, b.cook));
+          if (b.kind === 'boot') b.y -= 0.067 * smooth(0.08, 0.91, b.cook);
+        }
+        if (w.whirl && !held) b.y -= w.whirl * 0.24 * (1 - smooth(0.12, 0.46, rr));
         // Cook, and give up colour as it goes.
         if (K.cook > 0 && !b.gone) {
+          const previous = b.cook;
           b.cook = Math.min(K.into ? 1.2 : 1, b.cook + dt * heat / K.cook);
+          if (w.cookFX && !w.draining && !w.reduced && K.into) {
+            // Shed the outer layers first. breakUp only creates the pieces left.
+            const layer = b.peeled ?? 0;
+            if (b.kind === 'chilli' && previous < 0.76 && b.cook >= 0.76) api.onSeeds?.(b);
+            const onion = b.kind === 'onion', garlic = b.kind === 'garlic', leek = b.kind === 'leek';
+            const release = onion ? 0.64 + layer * 0.18 : 0.58 + layer * 0.42 / (K.n - 1);
+            if ((onion || garlic || leek) && layer < K.n - 1 && b.cook >= release) {
+              const angle = b.yaw + (leek ? Math.PI : Math.PI / 2 + layer * Math.PI);
+              const offset = (leek ? 0.19 : b.rad * 0.85) / rs;
+              const dx = Math.cos(angle), dz = -Math.sin(angle);
+              const scale = onion ? (layer ? 0.95 : 1.25) : 1 - 0.06 * layer;
+              const piece = makeBody(K.into, b.x + dx * offset, b.z + dz * offset, { scale });
+              piece.y = b.y; piece.vx = b.vx + dx * 0.12; piece.vz = b.vz + dz * 0.12;
+              piece.pitch = layer % 2 ? 0.44 : -0.44;
+              piece.vy = 0.19; piece.yawV = 1.4;
+              list.push(piece);
+              b.peeled = layer + 1;
+              const shrink = onion ? 0.82 : 0.91;
+              b.scale *= shrink; b.rad *= shrink;
+              w.imps.push([b.x, b.z, 0.12, -0.004]);
+              api.trim();
+            }
+          }
           if (K.tint) {
             b.pend += K.mass * 1.2 * smooth(0.1, 0.6, b.cook) * heat / K.cook * dt;
-            if (b.pend > 0.012) { w.emit({ x: b.x, z: b.z, r: 0.1 + 0.25 * b.rad, mass: b.pend, tint: K.tint, type: 0 }); b.pend = 0; }
+            if (b.pend > 0.012) {
+              const starch = w.cookFX && b.kind === 'potato' && b.cook > 0.55;
+              const plume = w.cookFX && !w.reduced && ['tomato', 'onion', 'carrot', 'potato', 'beet'].includes(b.kind);
+              const a = b.yaw + b.cook * 23;
+              const radius = plume ? b.rad * 0.86 : 0;
+              if (plume && b.kind === 'beet') {
+                for (const side of [-1, 1]) w.emit({
+                  x: b.x + side * radius * Math.cos(b.yaw), z: b.z - side * radius * Math.sin(b.yaw),
+                  r: 0.037, mass: b.pend / 2, tint: K.tint, type: 0 });
+              } else w.emit({ x: b.x + radius * Math.cos(a), z: b.z - radius * Math.sin(a),
+                r: starch ? 0.105 : plume ? 0.048 : 0.1 + 0.25 * b.rad, mass: b.pend,
+                tint: starch ? [0.94, 0.03, 91] : K.tint, type: 0 });
+              b.pend = 0;
+            }
           }
           if (K.k === 7 && Math.random() < dt * 3) w.emit({ x: b.x + rand(-0.06, 0.06), z: b.z + rand(-0.06, 0.06), r: 0.06, mass: 0.25, tint: null, type: 2 });
           // A chilli sweats its oil as it cooks: fat beads float off it.

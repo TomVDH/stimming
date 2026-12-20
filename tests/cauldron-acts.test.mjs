@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBodies, makeBody } from '../cauldron/src/sim/bodies.ts';
 import { createActs } from '../cauldron/src/sim/acts.ts';
+import { createStrand } from '../cauldron/src/sim/strand.ts';
 
 const world = (o = {}) => ({
   rs: 0.95, level: 0, surfY: () => 0, flow: () => [0, 0], spinAt: () => 0, omega: 0, heat: 0.3, draining: false, reduced: false,
@@ -21,6 +22,46 @@ const hooks = () => {
   return fx;
 };
 const run = (A, B, w, n) => { for (let i = 0; i < n; i++) { A.before(1 / 60, w, B); B.step(1 / 60, w); } };
+
+test('quicksilver keeps its volume through a split and a reunion at contact', () => {
+  const fx = hooks(), A = createActs(fx), B = createBodies(A), w = world({ cookFX: true });
+  const spoon = { on: true, x: 0, z: 0, vx: 2, vz: 0 };
+  fx.spoon = () => spoon;
+  B.list.push(makeBody('quick', 0, 0));
+  run(A, B, w, 1);
+  assert.equal(B.list.length, 2);
+  assert.ok(Math.abs(B.list.reduce((sum, b) => sum + b.scale ** 3, 0) - 1) < 1e-9);
+  spoon.on = false;
+  for (const b of B.list) b.vx = b.vz = 0;
+  B.list[1].x = 0.09;
+  run(A, B, w, 10);
+  assert.equal(B.list.length, 2);
+  run(A, B, w, 40);
+  assert.equal(B.list.length, 1);
+  assert.ok(Math.abs(B.list[0].scale - 1) < 1e-9);
+});
+
+test('a noodle caught on the ladle lifts, clears the blade and settles', () => {
+  const rope = createStrand(0), b = makeBody('noodles', 0, 0, { cook: 0.6 }), w = world();
+  const dt = 1 / 60, spoon = hooks().spoon();
+  rope.step(b, dt, w, spoon);
+  Object.assign(spoon, { on: true, x: rope.knots[8].x, z: rope.knots[8].z, vx: 0.3 });
+  rope.step(b, dt, w, spoon);
+  const knot = rope.knots[8];
+  assert.ok(knot.lift > 0);
+  assert.ok(Math.hypot(knot.x - spoon.x, knot.z - spoon.z) >= 0.052 - 1e-8);
+  spoon.on = false;
+  for (let i = 0; i < 60; i++) rope.step(b, dt, w, spoon);
+  assert.ok(knot.lift < 0.0001);
+});
+
+test('the sun melts nearby ice faster than distant ice in the same pot', () => {
+  const A = createActs(hooks()), B = createBodies(A), w = world({ cookFX: true });
+  const near = makeBody('ice', 0.25, 0), far = makeBody('ice', -0.8, 0);
+  B.list.push(near, far, makeBody('sun', 0, 0));
+  run(A, B, w, 60);
+  assert.ok(near.cook > far.cook + 0.1);
+});
 
 test('an egg cracks as it lands: its cook jumps to 0.08', () => {
   const fx = hooks(), A = createActs(fx), B = createBodies(A), w = world();

@@ -101,6 +101,13 @@ export const thing: ThingModule = {
     root.add(inner);
     return {
       root,
+      animate(b, dt, w) {
+        hoods.forEach((h, i) => {
+          const drop = Math.max(0, Math.min(1, b.cook * 6.99 - i));
+          h.rotation.z = w.reduced ? 0 : -0.19 * drop ** 4;
+          h.position.y = -0.011 * drop ** 3;
+        });
+      },
       cook(v) {
         const e = Math.min(Math.max(v, 0), 1);
         t.value = e;

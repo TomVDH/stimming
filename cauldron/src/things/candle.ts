@@ -142,6 +142,17 @@ export const thing: ThingModule = {
 
     return {
       root,
+      animate(b, dt, w) {
+        const lean = w.reduced ? 0 : Math.min(0.55, Math.hypot(b.vx, b.vz));
+        flame.rotation.z = -(b.vx * Math.cos(b.yaw) - b.vz * Math.sin(b.yaw)) * Math.min(0.45, lean);
+        flame.scale.y = 1 - lean * 0.38;
+        runs.forEach((run, i) => {
+          const wax = root.children[2 + i];
+          const stretch = Math.min(1, b.cook * (1.5 + 0.45 * i));
+          wax.scale.y = 1 + 0.38 * stretch;
+          wax.position.y = -TOP * 0.38 * stretch;
+        });
+      },
       // The candle does not cook: t burns it down.
       cook(t) {
         const e = Math.min(Math.max(t, 0), 1);

@@ -140,6 +140,11 @@ export const thing: ThingModule = {
       root,
       // Bones do not change as they cook.
       cook() {},
+      animate(b, dt, w) {
+        const drift = w.reduced ? 0 : Math.min(1, Math.hypot(b.vx, b.vz));
+        root.rotation.x = drift * Math.sin(b.age * 4 + b.seed) * 0.48;
+        root.position.y = -b.cook * 0.032;
+      },
       dispose() { geo.dispose(); mat.dispose(); },
     };
   },

@@ -92,7 +92,8 @@ export const thing: ThingModule = {
     skin.colorNode = mix(col3(lch(0.74, 0.04, 75)), col3(lch(0.56, 0.035, 65)), smoothstep(-0.01, 0.01, p.y)).mul(float(0.9).add(n3(p.mul(90)).mul(0.15)));
     skin.roughnessNode = float(0.15);
     body.add(new Mesh(foot, skin));
-    for (const g of rods) body.add(new Mesh(g, skin));
+    const stalks = rods.map(g => new Mesh(g, skin));
+    body.add(...stalks);
 
     // Black eye tips.
     const eye = new SphereGeometry(0.0042, 10, 8);
@@ -100,10 +101,12 @@ export const thing: ThingModule = {
     const eyeMat = new MeshStandardNodeMaterial({ metalness: 0 });
     eyeMat.colorNode = vec3(0.02);
     eyeMat.roughnessNode = float(0.1);
+    const tips: Mesh[] = [];
     for (const z of [1, -1]) {
       const e = new Mesh(eye, eyeMat);
       e.position.set(0.098, 0.046, 0.016 * z);
       body.add(e);
+      tips.push(e);
     }
 
     // The shell: a round coil, flat on its sides, a groove at each suture.
@@ -138,6 +141,16 @@ export const thing: ThingModule = {
       root,
       // A snail does not cook.
       cook() {},
+      animate(b, dt, w, spoon) {
+        const near = spoon.on && Math.hypot(spoon.x - b.x, spoon.z - b.z) < 0.25;
+        tips.forEach((tip, i) => {
+          const stalk = stalks[i * 2];
+          const reach = w.reduced ? 1 : near ? 0.12 : 0.9 + 0.1 * Math.sin(b.age * 3 + i * 1.4);
+          stalk.scale.y += (reach - stalk.scale.y) * -Math.expm1(-dt * (near ? 16 : 4));
+          stalk.position.y = 0.01 * (1 - stalk.scale.y);
+          tip.position.y = 0.01 + 0.036 * stalk.scale.y;
+        });
+      },
       dispose() {
         for (const g of geos) g.dispose();
         skin.dispose(); eyeMat.dispose(); shellMat.dispose();

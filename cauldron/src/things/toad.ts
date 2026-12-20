@@ -142,6 +142,14 @@ export const thing: ThingModule = {
 
     return {
       root,
+      animate(b, dt, w) {
+        const ripe = Math.max(0, (b.cook - 0.66) / 0.34);
+        const pulse = w.reduced ? 0 : 0.06 * ripe * Math.sin(16 * b.age);
+        cap.scale.y *= 1 + pulse;
+        cap.scale.x *= 1 - pulse * 0.5;
+        cap.scale.z = cap.scale.x;
+        if (b.gone) cap.scale.y *= 1 - 0.8 * b.gone;
+      },
       cook(t) {
         const e = Math.min(Math.max(t, 0), 1);
         ck.value = e * e * (3 - 2 * e);

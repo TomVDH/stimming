@@ -5,6 +5,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { float, mix, smoothstep, sin, atan, clamp, uniform, uv, positionLocal, mx_noise_float } from 'three/tsl';
 import { lch, col3 } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 type P = [number, number, number];
 const ss = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -144,7 +145,22 @@ export const thing: ThingModule = {
     const shaftG = shaftGeo(), blades = [-1, 0, 1].map(bladeGeo), roots = rootGeos();
     const shaft = new Mesh(shaftG, M.shaft);
     const root = new Group();
-    root.add(shaft, ...blades.map(g => new Mesh(g, M.blade)), ...roots.map(g => new Mesh(g, M.root)));
+    const leaves = blades.map((g, i) => {
+      if (spikes.cook) {
+        const pos = g.attributes.position, curled = pos.clone();
+        for (let j = 0; j < pos.count; j++) {
+          const x = pos.getX(j), u = Math.max(0, (x - 0.07) / 0.325);
+          const bend = u * (1.9 + i * 0.48);
+          const radius = 0.325 / (1.9 + i * 0.48);
+          curled.setXYZ(j, x + radius * (Math.sin(bend) - bend),
+            pos.getY(j) + radius * (1 - Math.cos(bend)) * (i === 1 ? 0.6 : 0.24),
+            pos.getZ(j) + (1 - i) * radius * (1 - Math.cos(bend)) * 0.62);
+        }
+        g.morphAttributes.position = [curled];
+      }
+      return new Mesh(g, M.blade);
+    });
+    root.add(shaft, ...leaves, ...roots.map(g => new Mesh(g, M.root)));
     return {
       root,
       cook(t: number) {
@@ -152,6 +168,9 @@ export const thing: ThingModule = {
         // Cooking swells the shaft by s.
         const k = (0.048 + 0.012 * t) / 0.048;
         shaft.scale.set(1, k, k);
+        if (spikes.cook) leaves.forEach((leaf, i) => {
+          leaf.morphTargetInfluences[0] = ss(0.16 + i * 0.09, 0.96, t);
+        });
         ck.value = t;
       },
       dispose() {

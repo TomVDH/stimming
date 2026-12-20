@@ -6,6 +6,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { abs, atan, exp, float, floor, fract, length, max, mix, mx_noise_float, positionLocal, pow, sin, smoothstep, sqrt, step, uniform, vec2, vec3 } from 'three/tsl';
 import { col3, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 const sstep = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
@@ -130,6 +131,14 @@ export const thing: ThingModule = {
       c = mix(c, C(0.3, 0.03, 220), exp(abs(zn.sub(0.3).add(x.mul(0.1))).mul(-70)).mul(0.4));
       c = mix(c.mul(gillDark), C(0.84, 0.02, 80), done.mul(0.7));
       skin.colorNode = deepen(c, t);
+      if (spikes.cook) {
+        const flake = abs(sin(x.mul(86).add(abs(zn).mul(3)).add(mx_noise_float(p.mul(53)))));
+        const seams = ss(0.2, 0.02, flake).mul(done).mul(ss(0.21, 0.14, abs(x)));
+        skin.colorNode = mix(skin.colorNode, C(0.97, 0.04, 74), seams);
+        skin.iridescenceNode = float(0.47).mul(done.oneMinus());
+        skin.iridescence = 0.47;
+        skin.iridescenceThicknessNode = length(fract(sq).sub(0.5)).mul(120).add(310);
+      }
       // The silver belly mirrors; the dark back is a little duller.
       skin.roughnessNode = mix(mix(float(0.12), float(0.24), back), float(0.4), done).mul(mix(float(1), float(0.7), t));
     }
@@ -169,7 +178,9 @@ export const thing: ThingModule = {
       fin([0.045, 0.004, 0.016], 0.5, [0.14, hy(0.14, 0) * 0.85, -0.03]),
       fin([0.045, 0.004, 0.016], 0.5, [0.14, -hy(0.14, 0) * 0.85, -0.03]),
     ];
-    for (const g of fins) { group.add(new Mesh(g, finMat)); geoms.push(g); }
+    const finMeshes = fins.map(g => new Mesh(g, finMat));
+    group.add(...finMeshes);
+    geoms.push(...fins);
 
     // The eyes bulge a little from each flank.
     for (const sy of [1, -1]) {
@@ -182,6 +193,14 @@ export const thing: ThingModule = {
     let last = -1;
     return {
       root: group,
+      animate(b, dt, w) {
+        const flex = w.reduced ? 0 : Math.min(1, Math.hypot(b.vx, b.vz)) * (1 - b.cook);
+        for (let i = 0; i < 2; i++) {
+          const fin = finMeshes[i];
+          fin.rotation.z = 0.32 * flex * Math.sin(b.age * 9);
+          fin.position.y = 0.21 * Math.sin(fin.rotation.z);
+        }
+      },
       cook(v: number) {
         t.value = v;
         if (Math.abs(v - last) > 0.002) { last = v; grow(v); }
