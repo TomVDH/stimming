@@ -39,7 +39,10 @@ Bar: v2 (`washer/index.html:108`).
 | Press and hold | Sprays in place: the spot comes fully clean |
 | Drag | The fan lies across the stroke and cuts one stripe; a fast stroke leaves a faint stripe, a slow one a clean stripe |
 | Keys | H opens the head tray; R resets; 1 to 9 pick the surface (again for the next variant) |
-| Wheel, pinch, tilt | None |
+| Wheel during a stroke | Scroll up for a closer, harder jet or down for a broader wash. The distance stays until reload. |
+| Pen | Pressure controls the pump output. |
+
+Head and Surface size to their own contents. A local `--v5-h` override keeps the shared tray minimum from growing on each switch.
 
 ## Renderer and libraries
 
@@ -76,6 +79,8 @@ Drift: none known. The noise helpers are the same local copy every raw WebGL2 to
 | `index.html` | 2983 | The page: CSS, markup, vignette, one module script |
 <!-- /gen:files -->
 
+`washer/lance.js` handles pressure, nozzle height, recoil, loose leaves and merging streams.
+
 ## Render pipeline
 
 Passes in frame order. A frame runs only while the jet sprays, the grime regrows or water runs and dries.
@@ -89,15 +94,15 @@ Passes in frame order. A frame runs only while the jet sprays, the grime regrows
 | Mist | Mist ping-pong, R16F, an eighth of CSS size | `MIST_FS` | Spray hangs, drifts on the breeze, thins |
 | Rivulets | Water map, additive points | `RIV_VS`, `RIV_FS` | Up to 40 muddy rivulet heads run downhill from the jet and pour water and mud into the water map; the water pass keeps their trails and dries them |
 | Shade | HDR, RGBA16F, canvas size | `SHADE_FS` | Grime over floor, wet darkening, sun and sky reflection (GGX), mud, foam, the jet line, mist scatter |
-| Droplets | HDR, additive points | `DROP_VS`, `DROP_FS` | Up to 600 spray drops in short arcs |
+| Leaves and droplets | HDR, blended points | `DROP_VS`, `DROP_FS` | Loose leaves slide and spin away from the jet. Up to 600 additive drops fly in short arcs. |
 | Bloom | `bloomChain` | `shared/glow.js` | Glare off wet stone, foam and drops |
 | Composite | Screen | `COMP_FS` | Vignette, grain (`GRADE`), film curve and dither (`OUTPUT`) |
 
-The patio's grime follows the place: the far edge of the view lies in a wall's shade, with green-black algae and moss there and brown dust in the sun; a worn foot path; an eaves drip line of splash spots (crust 0.9); moss in the joints; weed tufts; tannin leaf prints in the film and a few soggy leaves (crust 0.5). The patio's centrepiece is a compass rose (`compass`), drawn on about half of the floors (`pieceShow`, rolled at each pick or reset; dev `?compass` forces it): a sixteen-point rose of faceted slate, rust stone and limestone on a veined field, cut slate degree ticks, a brass band and brass letters on a slate ring. The bake gives each stone its own tilt, tone and veins from a key in its colour; the brass is satin and tarnished, so the low sun gives no glare. With no compass, a diamond of dark bricks lies off centre instead (`uPiece` tells the bake which). The picture under each other floor is drawn once with Canvas 2D into a 2048 by 1024 texture: colour in the left half; joints (R), mask (G) and brass or burn (B) in the right half.
+The patio's grime follows the place: the far edge of the view lies in a wall's shade, with green-black algae and moss there and brown dust in the sun; a worn foot path; an eaves drip line of splash spots (crust 0.9); moss in the joints; weed tufts; tannin leaf prints in the film. Loose leaves lie on the patio, pool, sidewalk and tropical boardwalk. The patio's centrepiece is a compass rose (`compass`), drawn on about half of the floors (`pieceShow`, rolled at each pick or reset; dev `?compass` forces it): a sixteen-point rose of faceted slate, rust stone and limestone on a veined field, cut slate degree ticks, a brass band and brass letters on a slate ring. The bake gives each stone its own tilt, tone and veins from a key in its colour; the brass is satin and tarnished, so the low sun gives no glare. With no compass, a diamond of dark bricks lies off centre instead (`uPiece` tells the bake which). The picture under each other floor is drawn once with Canvas 2D into a 2048 by 1024 texture: colour in the left half; joints (R), mask (G) and brass or burn (B) in the right half.
 
 The deck's grime follows the place too. The sun silvers the teak plank by plank and in broad patches, greying the soft grain first; honey planks show between grey ones. A faint worn path runs fore and aft down the centre. Mildew (0.9) draws thin dark lines along the seams and butt joints, thicker toward the side rail, where the strip stays damp; green algae (0.1) shows only where the damp is deepest. The plank layout is `DECK_LAY` (`plankAt`), shared by the bake and the grime. Each rail post foot weeps a rust streak inboard (film tint, `uFilm[1]`), salt crust lines (0.5) run along the rail foot, and a few dried spray rings lie in the open. `DIRT_FS` takes the rail frame from `boat.f` (`uRailF`, `uRailR`). The view is yawed, so the rail foot shows only at the lower left.
 
-The pool's grime follows the drain-down: the floor's level falls toward the deep end at low y. Green algae film thickens there and in the grout; the shallow end carries chalky scale (film tint, `uFilm[1]`); a few faint, broken tide lines follow the level's contours; dried sludge (0.9), cracked into plates, fills the deep end; black algae (0.1, slow to strip) roots in clusters between the two; leaves (0.5) gather where the water went.
+The pool's grime follows the drain-down: the floor's level falls toward the deep end at low y. Green algae film thickens there and in the grout; the shallow end carries chalky scale (film tint, `uFilm[1]`); a few faint, broken tide lines follow the level's contours; dried sludge (0.9), cracked into plates, fills the deep end; black algae (0.1, slow to strip) roots in clusters between the two; loose leaves gather where the water went.
 
 The sidewalk (kind 7) works in a frame turned to its kerb (`SIDEWALK_LAY`, `tk()`): the variant sets slab size and bond, a tactile strip (blister or bars, yellow or grey), the kerb side, an iron cover or tree grate, and a poured-panel layout (variant 5) or a setts strip (variant 8). The medallion is bronze: its B channel makes it metal, its R lines hold grime. Grime crust kinds: 0.1 gum (stubborn), 0.5 coffee, rust and oil stains, 0.9 joint dirt and algae.
 
@@ -125,18 +130,18 @@ The fresco wall (kind 10) lies face-on: lime plaster (intonaco) with the paintin
 
 `COMP_FS`: `uExpo` (Dev `Exposure`, 1), `uBloomK` (Dev `Bloom`, 0.5).
 
-The jet (`JET` block, `washer/index.html:1333`): fan half-length `0.012 + 0.15 * fan^1.25` m; across width `0.006 + 0.12 * half` m; film rate `300 * sqrt(0.09 / half)` per second, times `320 / S` (0.8 to 1.8, so a small screen cuts as fast per pixel) and Dev `Jet power`; crust rate 0.55 of that, times a rate per crust kind (`SURF.kr`).
+The jet (`JET` block): base fan half-length `0.012 + 0.15 * fan^1.25` m. The nozzle height and rising pressure set the spread. `uPump` carries the rotor angle, angle swept this frame and cutting force. `EROSION` drives both the grime stamp and the mud it lifts. The crust shields the film. Soaking weakens the crust; joints protect it. Rivulets join and carry their combined mud. Glass and fresco drain faster than floors.
 
 Heads (`headI` in the `JET` block, `uHead`; the CPU twin is `fanJS`). The footprint shapes below use `hl`, the half-length from Width, and `sig`, the across width. Each head scales the film rate (`HEAD_RATE`), capped at `1500 * Jet power`. The remembered pick lives in `stimming.washer.head`. The teaser stripe is always a fan.
 
 | Head | Footprint | Rate |
 |---|---|---|
-| Fan | The line: hard core, soft fringe, gaussian across | 1 |
-| Oval | Ellipse, `hl` across the stroke by `0.4 * hl` along it, smooth falloff from the middle | 1.1 |
-| Chevron | A V: distance to the path from end to apex to end, apex `0.6 * hl` to one side, the fan's tip fade | 0.9 |
+| Fan | The line: hard core, soft fringe, gaussian across | 1.14 |
+| Oval | Ellipse, `hl` across the stroke by `0.4 * hl` along it, smooth falloff from the middle | 1.24 |
+| Chevron | A V: distance to the path from end to apex to end, apex `0.6 * hl` to one side, the fan's tip fade | 1.03 |
 | Dot | Gaussian spot of radius `0.006 + 0.02 * Width` m | 2.2 |
-| Turbo | Ring of radius `0.6 * hl`, gaussian of width `sig`, plus a 0.15 fill inside | 1.6 |
-| Surface cleaner | Disc of radius `hl`, soft rim from `0.7 * hl` | 0.6 |
+| Turbo | A concentrated jet spins around a ring of radius `0.6 * hl` | 1.72 |
+| Surface cleaner | Two opposed jets sweep a disc with a soft rim from `0.76 * hl` | 0.7 |
 
 The fan lies across the stroke (angles doubled, so a line has no head); its ends keep their order between frames, so a frame never sweeps a bow-tie. A slow stroke cuts clean; a fast flick leaves a faint stripe.
 
@@ -171,7 +176,7 @@ The fan lies across the stroke (angles doubled, so a line has no head); its ends
 
 ## Tests and QA
 
-No files in `tests/`. QA on 2026-11-15 ran in a hidden browser pane, through a throwaway probe page (manual frame pump, synthetic pointer events, PNG captures); the probe is not committed.
+`node --test tests/washer-lance.test.mjs` checks pressure, coverage, leaf contact and runoff mixing.
 
 Checks for a change: a clean console on load and after each control; a stroke cuts a stripe; muddy water runs off and the ground dries; each surface shows its picture when fully cleaned; 1280 px, 375 by 812 and 812 by 375 hold (corners measured, no overlap, no sideways scroll).
 
