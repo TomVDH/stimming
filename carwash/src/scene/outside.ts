@@ -1,8 +1,25 @@
 // Load order: scene/common runs first.
 import './common.ts';
 
+// The cabin and lot use the same metal and paint response.
+export const CAR_BRDF = `
+vec3 carBRDF(vec3 n, vec3 V, vec3 l, vec3 dif, vec3 F0, float rough) {
+  float nl = dot(n, l);
+  if (nl <= 0.0) return vec3(0.0);
+  float nv = max(dot(n, V), 1e-3);
+  float a = max(rough * rough, 0.004), a2 = a * a, k = (rough + 1.0) * (rough + 1.0) / 8.0;
+  vec3 h = normalize(l + V);
+  float nh = clamp(dot(n, h), 0.0, 1.0), vh = clamp(dot(V, h), 0.0, 1.0);
+  float dd = nh * nh * (a2 - 1.0) + 1.0;
+  vec3 F = F0 + (1.0 - F0) * pow(1.0 - vh, 5.0);
+  vec3 spec = F * min(a2 / (dd * dd), 400.0) / (4.0 * (nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
+  return nl * (dif * (1.0 - F) + spec);
+}
+`;
+
 // The desert, the lights outside, the surface model, the ground.
 export const OUTSIDE = `/* the desert: sky, hills, lightning */
+${CAR_BRDF}
 // The desert sky: the shared sky and stars, a dense faint field, the galaxy's band.
 vec3 skyCol(vec3 D) {
   vec3 c = skDusk(D, uSunD, uZen, uMid, uBand, uAnti);
@@ -203,8 +220,6 @@ vec3 sfShade(vec3 D) {
   vec3 P = sfP, n = sfN, V = -D;
   if (dot(n, V) < 0.0) n = -n;
   vec3 Ps = P + n * 0.03;
-  float nv = max(dot(n, V), 1e-3);
-  float a = max(sfRough * sfRough, 0.004), a2 = a * a, k = (sfRough + 1.0) * (sfRough + 1.0) / 8.0;
   vec3 F0 = mix(vec3(0.04), sfAlb, sfMetal), dif = sfAlb * (1.0 - sfMetal);
   vec3 sky = uZen * 1.4 + vec3(0.0012, 0.0012, 0.0016) + uDay * uMid * 0.45;
   vec3 L = dif * (sky * (0.7 + 0.3 * n.y) + outFill(P, n)) * aoOut(P, n);
@@ -217,17 +232,11 @@ vec3 sfShade(vec3 D) {
     vec3 v = at - Ps;
     float d2 = dot(v, v);
     vec3 l = v * inversesqrt(d2);
-    float nl = dot(n, l);
-    if (nl <= 0.0) continue;
+    if (dot(n, l) <= 0.0) continue;
     // The sodium lamp's reflector throws its light down.
     if (i == 0) col *= smoothstep(0.1, 0.5, l.y);
     if (i < 4) col *= outVis(Ps, v) / (d2 + 0.05);
-    vec3 h = normalize(l + V);
-    float nh = clamp(dot(n, h), 0.0, 1.0), vh = clamp(dot(V, h), 0.0, 1.0);
-    float dd = nh * nh * (a2 - 1.0) + 1.0;
-    vec3 F = F0 + (1.0 - F0) * pow(1.0 - vh, 5.0);
-    vec3 spec = F * min(a2 / (dd * dd), 400.0) / (4.0 * (nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
-    L += col * nl * (dif * (1.0 - F) + spec);
+    L += col * carBRDF(n, V, l, dif, F0, sfRough);
   }
   return sfEmit + L * sfLit;
 }
