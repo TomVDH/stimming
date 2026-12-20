@@ -35,6 +35,8 @@
 <style>
 /* Balloon letters: foil letters on a deep violet stage. */
 :root { --stage: oklch(0.17 0.04 292); }
+/* Measure each ribbon from its contents, not the previous opening. */
+.sg-ui[data-v5] .sgt-tray { --v5-h: 0px; }
 .stage canvas {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
   opacity: 0; transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
@@ -55,7 +57,7 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--balloons" id="stage" tabindex="0" role="application" aria-label="Foil balloon letters float on a dark stage. They say HI. Type a letter to inflate it. Drag to bat the letters. Click a letter to push it. Rub a letter to make it squeak. Hold a letter to prick it. Press the arrow keys to bat the letters. Press Backspace to prick the last letter. Press Enter to let the letters go.">
+    <div class="stage stage--balloons" id="stage" tabindex="0" role="application" aria-label="Type to inflate letters. Decorate adds shapes. Bouquet ties the ribbons together. Party burst pops the whole word. Drag or use the arrow keys to bat balloons. Rub to squeak. Hold to prick. Backspace pricks the last balloon. Enter lets them go.">
       <input class="keys" id="keys" type="text" tabindex="-1" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Letters to inflate">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
@@ -99,6 +101,19 @@ for (const o of FOIL_OPTS) {
 const FOIL_KEY = 'stimming.balloons.foil';
 const savedFoil = (() => { try { return localStorage.getItem(FOIL_KEY); } catch (err) { return null; } })();
 const COARSE = matchMedia('(pointer: coarse)').matches;
+// The ribbon and the inflatable mesh use the same outlines.
+const decorations = new Map([
+  ['Heart', 'M50 94C41 85 3 59 3 30C3 3 34 -4 50 19C66 -4 97 3 97 30C97 59 59 85 50 94Z'],
+  ['Star', 'M50 2L64 33L98 37L73 60L80 94L50 77L20 94L27 60L2 37L36 33Z'],
+  ['Flower', 'M50 21C69 -15 102 13 80 38C114 42 97 84 69 69C77 106 23 106 31 69C3 84 -14 42 20 38C-2 13 31 -15 50 21Z'],
+  ['Moon', 'M78 7A46 46 0 1 0 92 78A43 43 0 0 1 78 7Z'],
+  ['Bolt', 'M48 4H81L58 39H88L24 97L40 57H13Z'],
+  ['Balloon', 'M50 96C31 96 10 65 10 43A40 40 0 0 1 90 43C90 65 69 96 50 96Z'],
+]);
+const ornaments = [...decorations].map(([label, d]) => ({
+  value: label, label, size: 0.68,
+  preview: `<svg viewBox="0 0 100 100"><path fill="currentColor" d="${d}"/></svg>`,
+}));
 // The handlers bind once the stage exists.
 const act = { foil() {}, letGo() {}, type() {}, reset() {}, previews() {} };
 // Every printable key types, so the bar binds no shortcut keys.
@@ -106,7 +121,13 @@ const ui = initPage({ id: 'balloons', bar: {
   choice: { label: 'Balloon', value: FOIL_OPTS.some(o => o.value === savedFoil) ? savedFoil : 'gold', options: FOIL_OPTS, ribbon: true,
     onPick: v => act.foil(v), onTrayOpen: on => { if (on) act.previews(); } },
   actions: [
-    { verb: 'let go', label: 'Release', onPress: () => act.letGo() },
+    { verb: 'decorate', label: 'Decorate', onPress: () => {}, tray: {
+      ribbon: true, title: 'Decorations', options: ornaments, get: () => '',
+      onPick: shape => typeChar(shape),
+    } },
+    { verb: 'bouquet', label: 'Bouquet', onPress: toggleBouquet },
+    { verb: 'burst', label: 'Party burst', rail: false, onPress: partyBurst },
+    { verb: 'let go', label: 'Release', rail: false, onPress: () => act.letGo() },
     // Touch screens get a visible way to the keyboard.
     ...(COARSE ? [{ verb: 'type', label: 'Type', onPress: () => act.type() }] : []),
   ],
@@ -115,7 +136,8 @@ const ui = initPage({ id: 'balloons', bar: {
   keys: [['type', 'inflate a letter'], ['drag', 'bat the letters'], ['hold', 'prick a letter'], ['enter', 'let the letters go']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['A-Z 0-9', 'Inflate a letter'], ['space', 'Add a space'], ['drag', 'Bat the letters'], ['click', 'Push a letter'], ['circle', 'Rub a letter'], ['hold', 'Prick a letter'],
-    ['← → ↑ ↓', 'Bat the letters'], ['backspace', 'Prick the last letter'], ['enter', 'Let the letters go'], ['tap', 'Open the keyboard']],
+    ['← → ↑ ↓', 'Bat the letters'], ['backspace', 'Prick the last letter'], ['enter', 'Let the letters go'],
+    ...(COARSE ? [['click', 'Open the keyboard on an empty spot']] : [])],
 } });
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
@@ -148,39 +170,39 @@ function linear(L, C, h) {
 // Party ribbons and confetti share one palette.
 const PARTY = [[0.7, 0.22, 352], [0.83, 0.14, 195], [0.9, 0.17, 102], [0.66, 0.2, 300], [0.78, 0.17, 52], [0.84, 0.18, 150]].map(c => linear(...c));
 const FOILS = {
-  gold: { col: [0.86, 0.135, 84], rough: 0.2, glow: [0.72, 0.16, 68], pitch: 1,
+  gold: { col: [0.89, 0.14, 88], rough: 0.23, pleat: 0.82, envI: 1.42, glow: [0.72, 0.16, 68], pitch: 1,
     bg: [[0.2, 0.05, 292], [0.12, 0.035, 285], [0.3, 0.09, 320]],
     room: { sky: [[0.42, 0.08, 285], [0.26, 0.07, 320], [0.14, 0.04, 290]], strips: [[0.78, 0.15, 350], [0.78, 0.12, 280]], bulbC: 1 } },
-  silver: { col: [0.9, 0.014, 255], rough: 0.16, glow: [0.72, 0.06, 270], pitch: 1.12,
+  silver: { col: [0.93, 0.016, 245], rough: 0.21, pleat: 0.78, glow: [0.72, 0.06, 270], pitch: 1.12,
     bg: [[0.22, 0.05, 268], [0.12, 0.035, 272], [0.32, 0.07, 250]],
     room: { sky: [[0.45, 0.05, 250], [0.3, 0.04, 260], [0.15, 0.03, 265]], strips: [[0.8, 0.1, 225], [0.8, 0.1, 290]], bulbC: 0.6 } },
-  rose: { col: [0.87, 0.085, 32], rough: 0.19, glow: [0.7, 0.16, 8], pitch: 0.94,
+  rose: { col: [0.85, 0.105, 24], rough: 0.24, pleat: 0.8, envI: 1.12, glow: [0.7, 0.16, 8], pitch: 0.94,
     bg: [[0.21, 0.06, 345], [0.12, 0.04, 330], [0.32, 0.09, 12]],
     // A blush-pale room keeps rose gold light and pink, not maroon.
     room: { sky: [[0.82, 0.04, 40], [0.6, 0.06, 15], [0.24, 0.05, 355]], strips: [[0.97, 0.03, 70], [0.92, 0.06, 10]], bulbC: 0.4 } },
-  holo: { col: [0.97, 0, 0], rough: 0.14, glow: [0.72, 0.15, 300], pitch: 1.2, holo: true,
+  holo: { col: [0.97, 0, 0], rough: 0.19, pleat: 0.7, envI: 1.4, glow: [0.72, 0.15, 300], pitch: 1.2, holo: true,
     bg: [[0.19, 0.05, 205], [0.11, 0.04, 270], [0.3, 0.08, 300]],
     room: { sky: [[0.42, 0.08, 285], [0.26, 0.07, 320], [0.14, 0.04, 290]], strips: [[0.78, 0.15, 350], [0.78, 0.12, 280]], bulbC: 1 } },
   // Latex is taut, glossy rubber that lets coloured light through.
   latex: { col: [0.64, 0.23, 28], rough: 0.38, glow: [0.66, 0.18, 25], pitch: 0.9, metal: 0, pleat: 0.03, seam: false, envI: 1,
-    coat: 1, coatRough: 0.08, sss: 0.45, sheen: 0.5, sheenRough: 0.35,
+    coat: 0.88, coatRough: 0.15, sss: 0.32, sheen: 0.35, sheenRough: 0.48,
     // Each new pick rolls the word to the next colour.
     cycle: [[0.64, 0.23, 28], [0.2, 0.008, 270], [0.42, 0.11, 172], [0.9, 0.012, 250]],
     bg: [[0.5, 0.008, 70], [0.32, 0.008, 60], [0.64, 0.012, 75]],
     // A clean studio gives the rubber broad soft highlights.
     room: { sky: [[0.72, 0.02, 220], [0.45, 0.02, 220], [0.18, 0.02, 220]], strips: [[0.95, 0.01, 90], [0.9, 0.01, 220]], bulbC: 0.2 } },
   // Chrome is a near-perfect mirror with smooth, shallow pleats.
-  chrome: { col: [0.95, 0.005, 250], rough: 0.05, glow: [0.8, 0.02, 250], pitch: 1.08, pleat: 0.35,
+  chrome: { col: [0.95, 0.005, 250], rough: 0.085, envI: 1.1, glow: [0.8, 0.02, 250], pitch: 1.08, pleat: 0.28,
     bg: [[0.22, 0.003, 260], [0.1, 0.002, 260], [0.36, 0.004, 260]],
     // Bright sky over a dark ground gives chrome its hard horizon.
     room: { studio: true, sky: [[0.42, 0.006, 250], [0.68, 0.004, 240], [0.05, 0.002, 260]], strips: [[0.99, 0.003, 250], [0.99, 0.003, 250]], bulbC: 0.0 } },
   // Glitter is hot pink foil packed with flakes that each tilt at random.
-  glitter: { col: [0.72, 0.2, 350], rough: 0.12, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.6, glitter: true, coat: 1, coatRough: 0.02,
+  glitter: { col: [0.72, 0.2, 350], rough: 0.19, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.5, glitter: true, coat: 0.9, coatRough: 0.1,
     bg: [[0.2, 0.06, 275], [0.11, 0.04, 270], [0.3, 0.08, 300]],
     // Many small lights make many flakes flash at once.
     room: { studio: true, sky: [[0.3, 0.05, 290], [0.4, 0.06, 320], [0.08, 0.03, 280]], strips: [[0.9, 0.08, 330], [0.9, 0.06, 250]], bulbC: 1 } },
   // Glow is a mint balloon lit from inside, like a glow stick in the dark.
-  glow: { col: [0.88, 0.17, 160], rough: 0.35, metal: 0, coat: 0.6, pleat: 0.2, lit: true, glowK: 3, glow: [0.85, 0.18, 160], pitch: 1.1,
+  glow: { col: [0.82, 0.17, 160], rough: 0.35, metal: 0, coat: 0.6, pleat: 0.2, lit: true, glowK: 2.1, glow: [0.85, 0.18, 160], pitch: 1.1,
     bg: [[0.12, 0.02, 250], [0.06, 0.01, 250], [0.18, 0.03, 200]],
     room: { sky: [[0.22, 0.02, 250], [0.14, 0.02, 250], [0.07, 0.01, 250]], strips: [[0.6, 0.05, 200], [0.6, 0.05, 280]], bulbC: 0.4 } },
   // Cloud fills the skin with Fire's lit smoke on a day sky.
@@ -663,7 +685,9 @@ function sdfGrad(g, X, Y) {
 function buildGlyph(ch) {
   const font = `600 ${FPX}px ${FONT}`;
   rx.font = font;
-  const m = rx.measureText(ch);
+  const outline = decorations.get(ch);
+  const m = outline ? { actualBoundingBoxLeft: 0, actualBoundingBoxRight: capPx,
+    actualBoundingBoxAscent: capPx, actualBoundingBoxDescent: 0 } : rx.measureText(ch);
   const lw = FPX * FAT, pad = Math.ceil(lw / 2 + WF * capPx + BLUR * 3 + 8);
   const bl = Math.ceil(m.actualBoundingBoxLeft), br = Math.ceil(m.actualBoundingBoxRight);
   const ba = Math.ceil(m.actualBoundingBoxAscent), bd = Math.ceil(m.actualBoundingBoxDescent);
@@ -676,8 +700,19 @@ function buildGlyph(ch) {
   rx.lineJoin = 'round';
   rx.lineWidth = lw;
   const ox = pad + bl, oy = pad + ba;
-  rx.fillText(ch, ox, oy);
-  rx.strokeText(ch, ox, oy);
+  if (outline) {
+    rx.save();
+    rx.translate(pad, pad);
+    rx.scale(capPx / 100, capPx / 100);
+    const path = new Path2D(outline);
+    rx.lineWidth = lw * 100 / capPx;
+    rx.fill(path);
+    rx.stroke(path);
+    rx.restore();
+  } else {
+    rx.fillText(ch, ox, oy);
+    rx.strokeText(ch, ox, oy);
+  }
   const img = rx.getImageData(0, 0, w, h).data;
   // The signed distance is positive inside and keeps sub-pixel edges.
   const outer = new Float64Array(n), inner = new Float64Array(n);
@@ -968,7 +1003,7 @@ uniform vec4 uSdfBox;
 uniform float uTime, uInfl, uCap;
 varying vec3 vCP;
 ${SMOKE}
-${smConsts({ absorb: 2.2, ambient: 0.1, powder: 0.6, multi: 0.55, g: 0.5 })}
+${smConsts({ absorb: 2.5, ambient: 0.085, powder: 0.68, multi: 0.48, g: 0.5 })}
 const float SIG = 34.0;
 float cHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float cNoise(vec3 x) {
@@ -1097,7 +1132,7 @@ float eGlint = 0.0;
 const FOIL_FN = `
 {
   // The skin height bump-maps the normal with screen-space steps.
-  float crimp = clamp(1.6 - fwidth(vSeam.x) * 3.0, 0.0, 1.0);
+  float crimp = 1.0 - smoothstep(0.18, 0.5, fwidth(vSeam.x));
   vec3 sx = dFdx(vSeam), sy = dFdy(vSeam);
   vec2 qx = dFdx(vObj.xy), qy = dFdy(vObj.xy);
   float h0 = foilH(vSeam, vObj.xy, crimp);
@@ -1107,12 +1142,18 @@ const FOIL_FN = `
   vec3 r1 = cross(py, normal), r2 = cross(normal, px);
   float det = dot(px, r1);
   normal = normalize(abs(det) * normal - sign(det) * (hx * r1 + hy * r2));
+#ifndef NOSEAM
+  // The welded edge scatters more light than stretched film.
+  float weld = 1.0 - smoothstep(0.0, 0.045, vSeam.z);
+  roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.38), weld * 0.75);
+  diffuseColor.rgb *= 1.0 - 0.15 * weld;
+#endif
 }
 #ifdef HOLO
 {
   vec3 fv = normalize(vViewPosition);
   float ht = dot(normal, fv) * 1.15 + normal.x * 0.55 - normal.y * 0.4 + (vObj.x + vObj.y) * 0.32;
-  diffuseColor.rgb = mix(vec3(1.0), holoTint(ht), 0.7);
+  diffuseColor.rgb *= mix(vec3(1.0), holoTint(ht), 0.61);
 }
 #endif
 #ifdef GLITTER
@@ -1143,7 +1184,7 @@ const FOIL_FN = `
     gw = max(gw, gm);
     gtone += (gHash(gc + 41.9) * 2.0 - 1.0) * gm;
   }
-  normal = normalize(normal + gsum);
+  normal = normalize(normal + gsum * 0.74);
   // Flakes vary a little in tone; the gaps stay close to the flakes.
   diffuseColor.rgb *= mix(0.85, 0.94 + 0.06 * gtone, gw);
 }
@@ -1156,7 +1197,7 @@ const FOIL_FN = `
   float w2 = cos((dot(wp, vec2(-0.5, 0.87)) / 0.1 - uTime * 1.1) * 6.2831853);
   float w3 = cos((dot(wp, vec2(0.2, -0.98)) / 0.19 - uTime * 0.6) * 6.2831853);
   vec2 wt = vec2(0.8, 0.6) * w1 / 0.14 + vec2(-0.5, 0.87) * w2 / 0.1 + vec2(0.2, -0.98) * w3 / 0.19;
-  normal = normalize(normal + vec3(wt, 0.0) * 0.012);
+  normal = normalize(normal + vec3(wt, 0.0) * 0.008);
 }
 #endif
 #ifdef LAVA
@@ -1172,7 +1213,7 @@ const FOIL_FN = `
   float lk = fNoise(vObj.xy * 23.0) * 0.6 + fNoise(vObj.xy * 61.0) * 0.4;
   // Basalt is near black and glassy where it cooled fast.
   diffuseColor.rgb = vec3(0.02, 0.018, 0.017) * (0.6 + 0.8 * lk);
-  roughnessFactor = mix(0.75, 0.35, lk);
+  roughnessFactor = mix(0.26, mix(0.8, 0.48, lk), plate);
 }
 #endif
 #ifdef CORD
@@ -1190,7 +1231,8 @@ const FOIL_FN = `
   float fz = fNoise(vObj.xy * 320.0);
   pile *= mix(1.0, 0.82 + 0.36 * fz, cfade * (1.0 - smoothstep(0.3, 1.0, fwidth(vObj.x * 320.0))));
   // Grooves sit in soft shade, never in hard black lines.
-  float cgr = mix(0.85, 0.55 + 0.45 * smoothstep(0.0, 0.8, top), cfade);
+  float cgr = mix(0.88, 0.63 + 0.37 * smoothstep(0.0, 0.8, top), cfade);
+  roughnessFactor = mix(roughnessFactor, 0.68, top * cfade);
   diffuseColor.rgb *= cgr * pile;
 }
 #endif
@@ -1203,14 +1245,14 @@ const FOIL_FN = `
   float lgx = hideCell(lp + vec2(0.07, 0.0)).x - lc.x, lgy = hideCell(lp + vec2(0.0, 0.07)).x - lc.x;
   float pore = fNoise(vObj.xy * 230.0);
   float pfade = 1.0 - smoothstep(0.3, 0.8, fwidth(vObj.x * 230.0));
-  normal = normalize(normal + vec3(vec2(lgx, lgy) / 0.07 * 0.3 * lfade + (pore - 0.5) * 0.25 * pfade, 0.0));
+  normal = normalize(normal + vec3(vec2(lgx, lgy) / 0.07 * 0.18 * lfade + (pore - 0.5) * 0.15 * pfade, 0.0));
   float crease = (1.0 - smoothstep(0.0, 0.2, lc.y)) * lfade;
   float lface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
   // Burnish lightens faces toward the eye and darkens the silhouettes.
   float burn = mix(0.5, 1.2, pow(lface, 0.7));
   float lvar = mix(1.0, 0.88 + 0.24 * lc.z, lfade);
-  diffuseColor.rgb *= burn * lvar * (1.0 - 0.55 * crease) * (1.0 - 0.25 * pfade * smoothstep(0.55, 0.3, pore));
-  roughnessFactor = clamp(mix(0.4, 0.65, 0.5 * crease + 0.5 * pore), 0.35, 0.7);
+  diffuseColor.rgb *= burn * lvar * (1.0 - 0.36 * crease) * (1.0 - 0.16 * pfade * (1.0 - smoothstep(0.3, 0.55, pore)));
+  roughnessFactor = mix(0.34, 0.65, 0.6 * crease + 0.4 * pore);
 }
 #endif
 #ifdef CARBON
@@ -1231,6 +1273,7 @@ const FOIL_FN = `
   float tow = mix(0.12, 1.0, aniso) * mix(0.55, 1.0, bulge);
   diffuseColor.rgb *= mix(0.45, tow, cfade);
   cSpec = aniso * bulge * cfade;
+  roughnessFactor = mix(roughnessFactor, 0.19, cSpec);
 }
 #endif
 #ifdef EYE
@@ -1263,7 +1306,7 @@ const FOIL_FN = `
   // The cornea domes over the iris and shines wet.
   normal = normalize(normal + vec3(id / ir * 0.5 * iris, 0.0));
   roughnessFactor = mix(0.3, 0.1, iris);
-  eGlint = smoothstep(ir * 0.17, ir * 0.1, length(id - vec2(-0.4, 0.42) * ir)) * iris;
+  eGlint = (1.0 - smoothstep(ir * 0.09, ir * 0.17 + aa, length(id - vec2(-0.4, 0.42) * ir))) * iris;
 }
 #endif`;
 // The creepy materials each carry one flag that sets one define.
@@ -1329,9 +1372,9 @@ function foilCompile(shader) {
   vec2 bo = vec2(fract(bh * 13.7), fract(bh * 71.3)) * 0.6 + 0.2;
   float br = 0.05 + 0.07 * fract(bh * 5.1);
   float bd = length(bf - bo);
-  float ring = step(0.72, bh) * (smoothstep(br, br * 0.7, bd) - smoothstep(br * 0.7, br * 0.45, bd));
+  float ring = step(0.72, bh) * (smoothstep(br * 0.45, br * 0.7, bd) - smoothstep(br * 0.7, br, bd));
   float cface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-  totalEmissiveRadiance += vec3(0.75, 0.95, 1.0) * (caus * 0.4 * cface + ring * 0.9);
+  totalEmissiveRadiance += vec3(0.6, 0.91, 1.0) * (caus * 0.28 * cface + ring * 0.9 + 0.44 * pow(1.0 - cface, 2.0));
 }
 #endif
 #ifdef GLITTER
@@ -1354,12 +1397,12 @@ function foilCompile(shader) {
 {
   // Thick parts hold more light, so the core burns near white.
   float face = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-  float thick = smoothstep(0.015, 0.13, abs(vObj.z));
+  float thick = smoothstep(0.01, 0.17, abs(vObj.z));
   float core = thick * pow(face, 1.3);
   vec3 hue = diffuseColor.rgb;
   // Thin edges stay deep and saturated.
-  vec3 edge = hue * hue * 1.6;
-  vec3 hot = mix(hue * 2.2, vec3(1.0, 0.98, 0.92) * 2.4, 0.55);
+  vec3 edge = hue * hue * 0.86;
+  vec3 hot = mix(hue * 1.8, vec3(1.0, 0.98, 0.92) * 1.95, 0.48);
   diffuseColor.rgb *= 0.25;
   totalEmissiveRadiance += mix(edge * (0.5 + 0.8 * face), hot, core * core);
 }
@@ -1522,6 +1565,10 @@ void main() {
 let SW = 3.56, ambient = 1, lastPoke = 0, simT = 0;
 const letters = [], ropes = [];
 let word = [], foil = ui.choice.value, LID = 0, ropeColor = 0;
+let bouquet = false;
+const knot = { x: 0, y: 0, home: 0 };
+const tied = L => bouquet && L && (L.state === 'float' || L.state === 'grow');
+ui.action('bouquet').pressed = false;
 const SMAX = 0.92, GAP = 0.085, SPACE = 0.42, LINE = 1.5, MAXTOK = 24, ROPE_N = 18;
 
 function makeLetter(g) {
@@ -1617,11 +1664,46 @@ function rowsFor(limit) {
   return out;
 }
 // Let go does nothing with no word up.
-const syncGo = () => { ui.action('let go').disabled = !word.some(t => !t.space); };
+function syncGo() {
+  const empty = !word.some(t => !t.space);
+  ui.action('let go').disabled = empty;
+  ui.action('burst').disabled = empty;
+}
 syncGo();
+function toggleBouquet() {
+  bouquet = !bouquet;
+  ui.action('bouquet').pressed = bouquet;
+  layout();
+  poke();
+}
+// Pick the widest comfortable fan that leaves room for the knot and tails.
+function arrangeBouquet(ls) {
+  const height = (bandT - bandB) * 0.68;
+  let best = 0, cols = 1;
+  for (let n = 1; n <= ls.length; n++) {
+    const rows = Math.ceil(ls.length / n);
+    const scale = Math.min(0.65, SW * 0.88 / (n * 1.28), height / (rows * 1.36 + 0.22));
+    if (scale > best) { best = scale; cols = n; }
+  }
+  const rows = Math.ceil(ls.length / cols);
+  knot.home = bandB + (bandT - bandB) * 0.14;
+  const top = bandT - height * 0.5 + (rows - 1) * best * 0.68;
+  let i = 0;
+  for (let row = 0; row < rows; row++) {
+    const count = Math.ceil((ls.length - i) / (rows - row));
+    for (let j = 0; j < count; j++) {
+      const L = ls[i++], side = j - (count - 1) / 2;
+      L.sizeT = best;
+      L.hx = side * 1.28 * best;
+      L.hy = top - (row * 1.36 + 0.22 * (2 * side / count) ** 2) * best;
+      L.transit = true;
+    }
+  }
+}
 function layout() {
   syncGo();
   if (!word.some(t => !t.space)) return;
+  if (bouquet) return arrangeBouquet(word.filter(t => !t.space));
   let best = null;
   const total = rowW(word), yc0 = 0.14 + (bandB + 0.72) / 2;
   // ext gives the foil's top or bottom in cap heights from a row's baseline.
@@ -1681,7 +1763,7 @@ function typeChar(ch) {
     if (word.length && !word[word.length - 1].space && word.length < MAXTOK) { word.push({ space: true }); layout(); }
     return;
   }
-  if (!CHARS.test(ch)) return;
+  if (!decorations.has(ch) && !CHARS.test(ch)) return;
   // A full word shrugs instead.
   if (word.length >= MAXTOK) {
     const L = word.filter(t => !t.space).pop();
@@ -1722,10 +1804,24 @@ function prick(L, lx, ly) {
   else deflate(L, lx, ly);
   poke();
 }
-function pop(L) {
+// Keep the original positions until each balloon's turn. New typing starts a new word.
+function partyBurst() {
+  const ls = word.filter(t => !t.space);
+  if (!ls.length) return;
+  word = [];
+  syncGo();
+  const gap = reduce ? 0 : Math.min(0.16, 2.4 / ls.length);
+  ls.forEach((L, i) => {
+    L.burstAt = simT + i * gap;
+    L.solid = false;
+    if (ptr.L === L) { ptr.L = null; ptr.mode = 'paddle'; creakStop(); }
+  });
+  poke();
+}
+function pop(L, count) {
   popSound(pan(L.x), Math.sqrt(0.7 / L.size));
-  confettiBurst(L);
-  flashAt(L.x, L.y, L.size, L.kind);
+  confettiBurst(L, count);
+  if (!reduce) flashAt(L.x, L.y, L.size, L.kind);
   //fxBurst(L);
   // The blast shoves the neighbours.
   for (const o of letters) {
@@ -1898,8 +1994,8 @@ function stepStars(dt) {
   stars.mesh.count = n;
   stars.mesh.instanceMatrix.needsUpdate = true;
 }
-function confettiBurst(L) {
-  const c = conf, g = L.g, k = L.size, cs = Math.cos(L.a), sn = Math.sin(L.a), n = reduce ? 90 : 220;
+function confettiBurst(L, count = 220) {
+  const c = conf, g = L.g, k = L.size, cs = Math.cos(L.a), sn = Math.sin(L.a), n = reduce ? Math.min(count, 24) : count;
   const base = linear(...FOILS[L.kind].col), col = new THREE.Color();
   for (let i = 0; i < n && c.n < CMAX; i++) {
     const j = c.n++, p = Math.floor(Math.random() * (g.pts.length / 3));
@@ -1917,7 +2013,7 @@ function confettiBurst(L) {
     c.life[j] = rnd(2.2, 3.4);
     c.ph[j] = rnd(0, TAU);
     if (L.kind === 'holo') col.setRGB(...linear(0.86, 0.14, rnd(0, 360)));
-    else if (Math.random() < 0.25) col.setRGB(...PARTY[Math.floor(Math.random() * PARTY.length)]);
+    else if (Math.random() < (L.burstAt != null ? 0.75 : 0.25)) col.setRGB(...PARTY[Math.floor(Math.random() * PARTY.length)]);
     else col.setRGB(...base.map(v => v * rnd(0.85, 1.05)));
     c.mesh.setColorAt(j, col);
   }
@@ -2166,12 +2262,13 @@ function integrate(L, h) {
     if (L.a > Math.PI) L.a -= TAU;
     if (L.a < -Math.PI) L.a += TAU;
   } else if (L.state === 'grow' || L.state === 'float') {
-    const bx = L.hx + am * 0.014 * Math.sin(simT * 0.73 * L.f + L.ph);
+    const bx = L.hx + am * 0.014 * Math.sin(simT * 0.73 * L.f + L.ph) + (bouquet ? knot.x * 0.42 : 0);
     const by = L.hy + am * 0.032 * Math.sin(simT * 1.62 * L.f + L.ph2);
     if (L.transit && Math.hypot(L.hx - L.x, L.hy - L.y) < 0.12 * L.sizeT) L.transit = false;
     ax += KH * (bx - L.x) - drag * L.vx;
     ay += KH * (by - L.y) - drag * L.vy;
-    al += -KR * (L.a - am * 0.05 * Math.sin(simT * 0.9 * L.f + L.ph3)) - CR * (reduce ? 2.4 : 1) * L.va;
+    const lean = bouquet ? -0.35 * Math.atan2(L.hx, L.hy - knot.home) : 0;
+    al += -KR * (L.a - lean - am * 0.05 * Math.sin(simT * 0.9 * L.f + L.ph3)) - CR * (reduce ? 2.4 : 1) * L.va;
     L.size += (L.sizeT - L.size) * Math.min(1, h * 5);
     // Upright is the nearest whole turn.
     if (L.a > Math.PI) L.a -= TAU;
@@ -2234,6 +2331,7 @@ function integrate(L, h) {
 function stepRope(r, h) {
   const n = r.n, x = r.x, y = r.y, px = r.px, py = r.py, g = 7 * h * h, am = reduce ? 0 : ambient, damp = reduce ? 0.975 : 0.991;
   const pinned = !!r.L;
+  const tie = tied(r.L) ? 11 : -1;
   for (let i = pinned ? 1 : 0; i < n; i++) {
     const vx = (x[i] - px[i]) * damp, vy = (y[i] - py[i]) * damp;
     px[i] = x[i];
@@ -2245,12 +2343,19 @@ function stepRope(r, h) {
     const [ax, ay] = anchorOf(r.L);
     x[0] = ax;
     y[0] = ay;
-    r.seg += (ropeLen(r.L) / (n - 1) - r.seg) * Math.min(1, h * 4);
+    const target = tie > 0 ? Math.hypot(knot.x - ax, knot.y - ay) / tie : ropeLen(r.L) / (n - 1);
+    r.seg += (target - r.seg) * Math.min(1, h * 8);
+    if (tie > 0) {
+      x[tie] = px[tie] = knot.x;
+      y[tie] = py[tie] = knot.y;
+    }
   }
   for (let it = 0; it < 3; it++) {
     for (let i = 0; i < n - 1; i++) {
-      const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], d = Math.hypot(dx, dy) || 1e-9, k = (d - r.seg) / d;
-      if (i === 0 && pinned) { x[1] -= dx * k; y[1] -= dy * k; }
+      const seg = tie > 0 && i >= tie ? 0.033 : r.seg;
+      const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], d = Math.hypot(dx, dy) || 1e-9, k = (d - seg) / d;
+      if ((i === 0 && pinned) || i === tie) { x[i + 1] -= dx * k; y[i + 1] -= dy * k; }
+      else if (i + 1 === tie) { x[i] += dx * k; y[i] += dy * k; }
       else { x[i] += dx * k * 0.5; y[i] += dy * k * 0.5; x[i + 1] -= dx * k * 0.5; y[i + 1] -= dy * k * 0.5; }
     }
   }
@@ -2266,6 +2371,13 @@ function substep(h, f) {
     else if (ptr.mode === 'touch' && ptr.L) hold(ptr.L, x, y);
   }
   for (const L of letters) integrate(L, h);
+  if (bouquet) {
+    let dx = 0, dy = 0, n = 0;
+    for (const L of word) if (!L.space) { dx += L.x - L.hx; dy += L.y - L.hy; n++; }
+    const ease = Math.min(1, h * 7);
+    knot.x += (dx / Math.max(1, n) - knot.x) * ease;
+    knot.y += (knot.home + dy / Math.max(1, n) - knot.y) * ease;
+  }
   for (const r of ropes) stepRope(r, h);
 }
 
@@ -2779,6 +2891,12 @@ function frame(ms) {
   }
 }
 function perFrame(dt) {
+  let remaining = letters.reduce((n, L) => n + (L.burstAt != null ? 1 : 0), 0);
+  if (remaining) for (const L of [...letters]) {
+    if (L.burstAt == null || L.burstAt > simT) continue;
+    pop(L, Math.min(220, Math.floor((CMAX - conf.n) / remaining)));
+    remaining--;
+  }
   for (const L of letters) {
     if (L.state !== 'grow' && FOILS[L.kind].cloud && Math.hypot(L.vx, L.vy) > 0.6) fxSplat(L.x, L.y, L.vx * 0.3, L.vy * 0.3, 0.05 * L.size, 0, 0.15, 0);
   }
@@ -2832,7 +2950,7 @@ function sceneBusy() {
   if (ptr.on || conf.n || eyes.n || yarn.n || stars.items.length || flashes.some(f => f.t < 1) || kbdRub > 0.01) return true;
   if (letters.length && ambient > 0) return true;
   for (const L of letters) {
-    if (L.state !== 'float') return true;
+    if (L.state !== 'float' || L.burstAt != null) return true;
     if (Math.abs(L.vx) + Math.abs(L.vy) + Math.abs(L.va) > 0.006 || Math.abs(L.x - L.hx) + Math.abs(L.y - L.hy) > 0.02) return true;
     if (Math.abs(L.wobV) + Math.abs(L.vyaw) + Math.abs(L.vpitch) + Math.abs(L.yaw) > 0.004 || L.rip || L.dent || L.kick || L.swap) return true;
     if (Math.abs(L.size - L.sizeT) > 0.001) return true;
@@ -2858,7 +2976,7 @@ function toWorld(e) {
 function letterAt(x, y, slack) {
   let best = null, bd = -1e9;
   for (const L of letters) {
-    if (!['grow', 'float'].includes(L.state)) continue;
+    if (L.burstAt != null || !['grow', 'float'].includes(L.state)) continue;
     const c = Math.cos(L.a), s = Math.sin(L.a), rx = x - L.x, ry = y - L.y;
     const lx = (rx * c + ry * s) / L.k, ly = (-rx * s + ry * c) / L.k;
     if (Math.hypot(lx, ly) > L.g.rad + slack / L.k) continue;
@@ -3041,6 +3159,8 @@ let resetT = 0;
 function resetAll() {
   clearTimeout(resetT);
   if (!ready) return;
+  if (bouquet) toggleBouquet();
+  for (const L of [...letters]) if (L.burstAt != null) removeLetter(L);
   letGo();
   resetT = setTimeout(() => { for (const ch of 'HI') typeChar(ch); }, reduce ? 150 : 650);
 }
