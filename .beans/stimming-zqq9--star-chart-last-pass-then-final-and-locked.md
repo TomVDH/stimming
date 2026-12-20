@@ -25,6 +25,13 @@ Tom, 2026-12-19: 'star chart otherwise looks good; bean up one to refresh our ch
   - [ ] TAPNORM and GLOWNORM for the changed bodies (not measured again)
   - [ ] stimming-sva7: the zoom mix and rumble to shared/ (needs Tom's yes)
 - [ ] Articles: clean up
+  - [x] Errors fixed (2026-12-20): WR 124's clump size, WISE 0855's temperature, WR 140's shell spacing (650 billion km, the Webb paper's 4,380 AU), Stephenson 2-18's volume, Eta Carinae's closest pass and its card's Discovered row, Polaris's rank, Fomalhaut's partners, Gaia BH1's orbit moved off the Rotation row
+  - [x] Tone: the nine "Here the toy" endings out; quips, "you", reassurance and drama rewritten as facts; the egg Not yet is Supernova watch
+  - [x] Style: one percent form, km each second, disc, AU, Wolf-Rayet, towards, curly apostrophes
+  - [ ] Card against article: ages and distances that differ (Betelgeuse, Epsilon Eridani, Zeta Ophiuchi, Beta Lyrae, Sirius and Sirius B, the pulsar); each needs its source read
+  - [ ] The ten short articles (20 to 33 percent under the median) and the five with one fun fact: new text needs Tom's yes
+  - [ ] Claims dated 2026 in six articles: not verified
+  - [ ] Left as the sources have them: the Einstein Cross at 8 billion light years (NASA, Wikipedia), Messier and Halley's Comet (NASA)
 - [ ] Display: clean up
 - [ ] Interactivity: clean up
 - [ ] Cuts: propose what to remove; Tom decides
