@@ -120,6 +120,8 @@ export function createShovel(snow: Snow, look: SnowLook): Shovel {
       pose();
     },
     to(a, b, most = Infinity) {
+      // A view change hides the blade in the middle of a stroke.
+      if (!held) return;
       pace = most;
       const [px, pz] = keep(a, b), last = way.at(-1) ?? [x, z];
       if (Math.hypot(px - last[0], pz - last[1]) >= GAP) way.push([px, pz]);

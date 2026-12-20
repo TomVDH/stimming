@@ -69,6 +69,7 @@ export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: Per
     const p = pick(e, 'top'), g = pick(e, 'ground');
     if (!p) return;
     drag = e.pointerId;
+    keys.clear();
     gapX = g ? p[0] - g[0] : 0; gapZ = g ? p[1] - g[1] : 0;
     trail.length = 0;
     canvas.setPointerCapture(drag);
@@ -107,7 +108,9 @@ export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: Per
   stage.addEventListener('keydown', e => {
     if (!e.key.startsWith('Arrow') || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
-    if (drag < 0 && !keys.size) shovel.down(shovel.x, shovel.z);
+    // One hand holds the blade: the keys wait for the drag to end.
+    if (drag >= 0) return;
+    if (!keys.size) shovel.down(shovel.x, shovel.z);
     keys.add(e.key);
     wake();
   });
