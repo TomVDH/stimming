@@ -27,15 +27,49 @@ function paintWord(g: CanvasRenderingContext2D, text: string, cx: number, cy: nu
     x += w;
   }
 }
-// Neon: each circuit's tubes as round strokes in its own channel.
-function tubeWord(g: CanvasRenderingContext2D, parts: [string, string][], cx: number, cy: number, size: number) {
-  g.font = `600 ${size}px B612, sans-serif`;
-  let x = cx - g.measureText(parts.map(p => p[0]).join('')).width / 2;
-  for (const [text, colour] of parts) {
-    g.strokeStyle = colour;
-    g.strokeText(text, x, cy);
-    x += g.measureText(text).width;
+// The sign painter and the glass bender use different alphabets.
+function roadside(g: CanvasRenderingContext2D) {
+  g.save();
+  g.translate(0, 768);
+  g.transform(1, 0, -0.16, 1, 20, 0);
+  g.strokeStyle = '#f00';
+  g.lineWidth = 24;
+  g.lineCap = 'butt';
+  g.lineJoin = 'round';
+  g.stroke(new Path2D(`
+    M199 53 C199 18 122 23 122 70 C122 119 199 112 199 82
+    M215 110 L249 32 H269 L300 110 M228 84 H287
+    M327 107 V34 H373 C410 34 404 72 372 72 H329 M362 73 L398 109
+    M51 144 L68 222 H82 L104 167 L121 222 H134 L157 144
+    M162 226 L195 151 H211 L241 226 M173 201 H232
+    M334 167 C324 136 251 144 266 172 C276 190 341 178 332 205 C326 228 265 226 259 204
+    M368 145 V226 M445 145 V226 M368 184 H445`));
+  for (const side of [1, -1]) {
+    g.save();
+    if (side < 0) g.transform(-1, 0, 0, 1, 512, 0);
+    g.fill(new Path2D('M26 47 H93 V59 H40 Z M44 67 H93 V77 H56 Z M61 85 H93 V93 H71 Z'));
+    g.restore();
   }
+  g.restore();
+  g.save();
+  g.translate(0, 1152);
+  g.lineWidth = 10;
+  g.lineJoin = g.lineCap = 'round';
+  g.strokeStyle = '#0f0';
+  g.stroke(new Path2D(`
+    M194 24 C93 24 92 108 197 108 C303 108 299 24 205 24
+    M343 106 V26 H426 C508 26 507 72 425 72 H358
+    M678 26 H547 V106 H678 M548 65 H655
+    M744 106 V26 L893 106 V26`));
+  g.strokeStyle = '#00f';
+  g.stroke(new Path2D(`
+    M88 173 C94 141 239 143 222 176 L90 230 H230
+    M367 231 V152 L277 207 H408
+    M659 231 V153 H728 C794 153 794 194 729 194 H674 M717 195 L777 231
+    M936 166 C918 143 809 149 818 173 C828 195 954 183 937 215 C927 237 820 236 810 218`));
+  g.strokeStyle = '#f00';
+  g.stroke(new Path2D('M478 153 V231 M594 153 V231 M479 192 H593'));
+  g.restore();
 }
 function drawAtlas() {
   const cv = document.createElement('canvas');
@@ -59,19 +93,10 @@ function drawAtlas() {
     for (let j = 0; j < 3; j++) { g.moveTo(80 + i * 62 + rq() * 36, 672 + rq() * 64); g.lineTo(80 + i * 62 + rq() * 36, 672 + rq() * 64); }
     g.stroke();
   }
-  paintWord(g, 'CAR', 256, 834, 118, 420, 101);
-  paintWord(g, 'WASH', 256, 958, 118, 460, 103);
+  roadside(g);
   paintWord(g, 'WASH 1.25', 768, 838, 80, 440, 105);
   paintWord(g, 'WAX .50', 768, 954, 80, 440, 107);
   paintWord(g, 'WASH · WAX · DRY', 512, 1092, 92, 960, 109);
-  g.lineWidth = 11;
-  g.lineJoin = 'round';
-  g.lineCap = 'round';
-  g.textAlign = 'left';
-  g.globalCompositeOperation = 'lighter';
-  tubeWord(g, [['OPEN', '#0f0']], 512, 1218, 104);
-  tubeWord(g, [['24 ', '#00f'], ['H', '#f00'], ['RS', '#00f']], 512, 1342, 104);
-  g.globalCompositeOperation = 'source-over';
   gl.bindTexture(gl.TEXTURE_2D, signTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv);
   gl.generateMipmap(gl.TEXTURE_2D);

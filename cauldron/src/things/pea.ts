@@ -5,6 +5,7 @@ import { BufferGeometry, Mesh, MeshPhysicalNodeMaterial, SphereGeometry } from '
 import { abs, float, length, mix, mx_noise_float, positionLocal, smoothstep, step, uniform, vec2, vec3 } from 'three/tsl';
 import { col3, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 // TSL helpers: an OKLCH colour, a 0 to 1 noise, a smoothstep that runs either way.
 const ss = (a: number, b: number, x) => (a < b ? smoothstep(a, b, x) : float(1).sub(smoothstep(b, a, x)));
@@ -25,6 +26,10 @@ function bead(s: number) {
       // Fine dimples, and the scar pressed in on the +z side.
       const r = 0.04 + s - 0.0012 * Math.sin(x * 120 + 1.3) * Math.sin(z * 110 + y * 60) - 0.0025 * Math.exp(-(x * x + y * y) / 0.00006) * (z > 0 ? 1 : 0);
       l = r / k;
+    }
+    if (spikes.cook) {
+      const fold = Math.sin(ux * 14 + 2 * Math.sin(uy * 5) + uz * 4);
+      l -= s * 0.39 * Math.max(0, fold) ** 2;
     }
     p.setXYZ(v, ux * l, uy * l, uz * l);
   }

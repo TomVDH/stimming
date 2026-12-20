@@ -72,6 +72,11 @@ export const thing: ThingModule = {
       root,
       // Antimatter does not cook.
       cook() {},
+      animate(b, dt, w) {
+        const charge = w.reduced ? 0 : b.charge ?? 0;
+        root.rotation.y += dt * charge * 5;
+        root.scale.setScalar(1 + charge * 0.16 * Math.sin(b.age * 13));
+      },
       dispose() { geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose()); },
     };
   },

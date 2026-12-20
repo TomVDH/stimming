@@ -6,6 +6,7 @@ import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshPh
 import { float, vec3, mix, smoothstep, cos, atan, clamp, uniform, positionLocal, mx_noise_float } from 'three/tsl';
 import { lch, col3 } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 type P = [number, number, number];
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
@@ -89,7 +90,8 @@ function bodyGeo(s: number): BufferGeometry {
     return Array.from({ length: S }, (_, j) => {
       // Three soft creases run down the length.
       const a = j / S * Math.PI * 2, r = r0 * (1 + 0.07 * Math.cos(3 * a + t * 3) * ss(0, 0.15, t));
-      return [x, r * Math.cos(a), r * Math.sin(a) - bend(x)] as P;
+      const blister = spikes.cook ? s * 0.48 * Math.max(0, Math.sin(114 * x + a * 3) * Math.cos(a * 5 - 31 * x)) ** 2 * (1 - t) : 0;
+      return [x, (r + blister) * Math.cos(a), (r + blister) * Math.sin(a) - bend(x)] as P;
     });
   });
   return skin(rings, [-0.185, 0, -bend(-0.185)], [0.2215, 0, -bend(0.22)]);
@@ -124,6 +126,12 @@ function mats(ck) {
   const dim = float(1).sub(ck.mul(0.1));
   const body = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.09 });
   body.colorNode = c.mul(dim);
+  if (spikes.cook) {
+    const mottling = nz(p.mul(vec3(48, 85, 85))).add(ck.mul(0.4));
+    const blister = smoothstep(0.83, 1, mottling).mul(smoothstep(0.18, 0.7, ck));
+    body.colorNode = mix(body.colorNode, C(0.76, 0.17, 51), blister);
+    body.roughnessNode = mix(float(0.09), float(0.39), blister);
+  }
   const cap = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.4, side: DoubleSide });
   cap.colorNode = g.mul(dim);
   return { body, cap };

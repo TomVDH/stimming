@@ -126,6 +126,7 @@ export const thing: ThingModule = {
     // Old ivory with a fine grain along it, yellower and pitted at the ends.
     const p = positionLocal, ck = uniform(0);
     const ends = sst(0.09, 0.15, abs(p.x));
+    const soak = uniform(0);
     let c = col3(lch(0.88, 0.035, 85)).mul(float(0.95).add(sin(p.z.mul(300).add(n3(p.mul(40)).mul(4))).mul(0.05)));
     c = mix(c, col3(lch(0.74, 0.06, 78)), ends.mul(float(0.4).add(n3(p.mul(60)).mul(0.4))));
     // A few brown stains and one hairline crack on the underside of the shaft.
@@ -134,13 +135,17 @@ export const thing: ThingModule = {
     c = c.mul(float(1).sub(crack.mul(0.5)));
     // Cooking deepens the colour and glosses the surface.
     const mat = new MeshStandardNodeMaterial({ metalness: 0 });
-    mat.colorNode = c.mul(mix(vec3(1, 1, 1), vec3(0.92, 0.84, 0.76), ck.mul(0.45)));
+    const pores = sst(0.57, 0.76, n3(p.mul(235))).mul(ends).mul(soak);
+    mat.colorNode = mix(c, col3(lch(0.44, 0.07, 45)), pores).mul(mix(vec3(1, 1, 1), vec3(0.92, 0.84, 0.76), ck.mul(0.45)));
     mat.roughnessNode = mix(float(0.45), float(0.7), ends).mul(mix(float(1), float(0.7), ck));
 
     const root = new Group();
     root.add(new Mesh(geo, mat));
     return {
       root,
+      animate(b, dt, w) {
+        soak.value = Math.min(1, soak.value + dt * (0.02 + 0.11 * w.heat));
+      },
       cook(t) { const s = Math.min(Math.max(t, 0), 1); ck.value = s * s * (3 - 2 * s); },
       dispose() { geo.dispose(); mat.dispose(); },
     };

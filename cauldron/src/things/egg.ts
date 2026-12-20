@@ -3,8 +3,9 @@
 // Poached, a yolk dome sits on a white.
 // The white spreads in ragged ribbons as it sets.
 // As sdEgg and thingLook k 52 in index.html.
-import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMaterial, SphereGeometry } from 'three/webgpu';
-import { mix, smoothstep, clamp, positionLocal, mx_noise_float } from 'three/tsl';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMaterial, SphereGeometry } from 'three/webgpu';
+import { float, length, mix, smoothstep, clamp, positionLocal, mx_noise_float } from 'three/tsl';
+import { spikes } from '../spikes.ts';
 import { lch, col3, cookMat } from './lib.ts';
 import type { ThingModule } from './types.ts';
 
@@ -112,6 +113,36 @@ export const thing: ThingModule = {
     poached.visible = false;
     const root = new Group();
     root.add(shell, poached);
+    const halves: Mesh[] = [];
+    let openAge = 0, lagX = 0, lagZ = 0;
+    if (spikes.cook) {
+      // Split the original shell along one broken meridian.
+      shellM.side = DoubleSide;
+      const index = shellG.index.array, pos = shellG.attributes.position;
+      const cuts: number[][] = [[], []];
+      for (let i = 0; i < index.length; i += 3) {
+        const a = index[i], b = index[i + 1], c = index[i + 2];
+        const x = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
+        cuts[x > Math.sin(420 * pos.getY(a)) * 0.003 ? 1 : 0].push(a, b, c);
+      }
+      for (const cut of cuts) {
+        const part = new Mesh(shellG.clone().setIndex(cut), shellM);
+        part.visible = false;
+        halves.push(part);
+        root.add(part);
+      }
+      // The thin fringe sets first; the thicker centre stays translucent.
+      const edge = length(p.xz).mul(5.6).add(nz(p.mul(95)).mul(0.29));
+      const set = smoothstep(0.57, 0.98, white.t.add(edge));
+      white.mat.transparent = true;
+      white.mat.depthWrite = false;
+      white.mat.opacityNode = mix(float(0.21), float(0.99), set);
+      white.mat.colorNode = mix(C(0.82, 0.035, 104), C(0.97, 0.016, 89), set);
+      white.mat.roughnessNode = mix(float(0.07), float(0.36), set);
+      whiteMesh.renderOrder = 1;
+      yolk.mat.colorNode = mix(C(0.72, 0.18, 57), C(0.87, 0.145, 86), yolk.t);
+      yolk.mat.emissiveNode = C(0.65, 0.17, 48).mul(0.21);
+    }
     return {
       root,
       cook(t: number) {
@@ -125,7 +156,32 @@ export const thing: ThingModule = {
         white.set(set);
         yolk.set(ss(0.5, 1, t));
       },
+      animate(b, dt, w) {
+        if (!b.cracked) return;
+        openAge += dt;
+        const crack = w.reduced ? 1 : ss(0, 0.65, openAge);
+        for (let i = 0; i < halves.length; i++) {
+          const h = halves[i], sign = i ? 1 : -1;
+          h.visible = crack < 1;
+          h.position.set(sign * crack * 0.127, 0.042 * Math.sin(crack * Math.PI) - 0.085 * crack ** 3, sign * 0.03 * crack);
+          h.rotation.z = -sign * 1.9 * crack;
+        }
+        const soft = 1 - ss(0.18, 0.82, b.cook);
+        const bounce = w.reduced ? 0 : Math.sin(openAge * 21) * Math.exp(-openAge * 2.8);
+        const flex = w.reduced ? 0 : Math.min(1, Math.hypot(b.vx, b.vz)) * soft;
+        const ease = -Math.expm1(-dt * 9);
+        lagX += (b.vx - lagX) * ease;
+        lagZ += (b.vz - lagZ) * ease;
+        const a = Math.atan2(lagZ, lagX) + b.yaw;
+        const spread = (0.46 + 0.54 * crack) * (1.28 + 0.19 * soft);
+        whiteMesh.scale.set(spread * (1 + 0.44 * flex), 1.3, spread * (0.91 - 0.2 * flex));
+        const turn = -a - whiteMesh.rotation.y;
+        whiteMesh.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease * flex;
+        yolkMesh.position.set(-0.029 * flex * Math.cos(a), 0.003, -0.029 * flex * Math.sin(a));
+        yolkMesh.scale.set(1.52 - bounce * 0.16, 1.55 + bounce * 0.44 - 0.22 * flex, 1.52 - bounce * 0.16);
+      },
       dispose() {
+        for (const h of halves) h.geometry.dispose();
         for (const g of [shellG, whiteG, yolkG]) g.dispose();
         shellM.dispose(); white.mat.dispose(); yolk.mat.dispose();
       },

@@ -104,7 +104,8 @@ export const thing: ThingModule = {
     iris = mix(iris, col3(lch(0.86, 0.02, 240)), t);
     c = mix(c, iris, sst(0.86, 0.875, a));
     c = mix(c, col3(lch(0.25, 0.07, 150)), sst(0.86, 0.875, a).mul(sst(0.895, 0.875, a)));
-    c = mix(c, mix(vec3(0.003, 0.003, 0.003), col3(lch(0.72, 0.01, 240)), t), sst(0.975, 0.98, a));
+    const focus = uniform(0);
+    c = mix(c, mix(vec3(0.003, 0.003, 0.003), col3(lch(0.72, 0.01, 240)), t), sst(0.975, 0.98, a.add(focus)));
     const wet = new MeshStandardNodeMaterial({ metalness: 0 });
     wet.colorNode = c.mul(tint);
     wet.roughnessNode = float(0.04).mul(gloss);
@@ -119,6 +120,11 @@ export const thing: ThingModule = {
     for (const g of nerve) root.add(new Mesh(g, raw));
     return {
       root,
+      animate(b, dt, w, spoon) {
+        const d = spoon.on ? Math.hypot(spoon.x - b.x, spoon.z - b.z) : 1;
+        const dilation = w.reduced ? 0 : (0.017 * Math.max(0, 1 - d * 2) - 0.009 * w.heat) * (1 - b.cook);
+        focus.value += (dilation - focus.value) * -Math.expm1(-dt * 7);
+      },
       cook(v) { const s = Math.min(Math.max(v, 0), 1); t.value = s; ck.value = s * s * (3 - 2 * s); },
       dispose() { ball.dispose(); for (const g of nerve) g.dispose(); wet.dispose(); raw.dispose(); },
     };

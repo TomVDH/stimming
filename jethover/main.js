@@ -25,6 +25,8 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
 const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
 const BASE0 = 0.45;
+// Lowest wheel on the level Harrier, measured from the model origin.
+const HARRIER_GEAR = 2.822;
 // The vehicle: the jet, or the carryall with its four thrusters.
 // Flight is the jet in level flight: a scene of its own.
 // ?scene=flight picks a scene for one load and stores nothing.
@@ -389,8 +391,8 @@ async function setup() {
   // No point emitters: the jets and the damp floor feed the gas.
   u.emitTemperature.value = 0;
   u.buoyancy.value = 0.35; u.weight.value = -0.05;
-  u.turbulence.value = 4.0; u.turbFrequency.value = 10.0; u.vorticity.value = 7.0;
-  u.velDamping.value = 0.35; u.cooling.value = 1.6; u.dissipation.value = 0.32;
+  u.turbFrequency.value = 10.0;
+  u.velDamping.value = 0.35;
   // The pad gas glows orange, never white: its heat caps low.
   u.tMax.value = 2.5;
   u.intensity.value = 1.2; u.glowSpread.value = 2.8; u.glowGain.value = 1.0; u.glowAge.value = 2.0;
@@ -505,6 +507,11 @@ function dress() {
   });
   // Flight: no pad gas, and the gear is up.
   vol.mesh.visible = vol.heatMesh.visible = !FLY;
+  // Clear the Harrier's wash before it blankets the landing gear.
+  gas.u.cooling.value = veh === 'jet' ? 3.2 : 1.6;
+  gas.u.dissipation.value = veh === 'jet' ? 0.85 : 0.32;
+  gas.u.turbulence.value = veh === 'jet' ? 8 : 4;
+  gas.u.vorticity.value = veh === 'jet' ? 12 : 7;
   if (S.craft.gear) S.craft.gear.visible = !FLY;
 }
 
@@ -631,7 +638,10 @@ const throttle = () => eng.base;
 const speed = { v: 60 * (0.45 + 0.85 * BASE0), surge: 0 };
 // The drag asks the engine for power over or under the setting.
 // The slider runs from cut to the craft's full power: reheat on a jet.
-const demand = () => clamp(throttle() + (FLY ? craft.dem : craft.hv), 0, 1);
+function demand() {
+  if (veh === 'jet' && !eng.hand) return throttle();
+  return clamp(throttle() + (FLY ? craft.dem : craft.hv), 0, 1);
+}
 // Where the flight exhaust box stood last frame, and its speed.
 const boxAt = new THREE.Vector3(0, -1e9, 0), boxV = new THREE.Vector2();
 let poseDt = 0;
@@ -682,12 +692,20 @@ function step(dt) {
   if (FLY) fly(live);
   else {
     // A climb asks for power; a sink asks for less.
-    craft.hv = clamp((craft.ty - craft.y) * 0.15, -0.3, 0.35);
+    // A steady throttle offset is not a drag request.
+    const trim = veh === 'jet' ? (eng.base - BASE0) * 5 : 0;
+    craft.hv = clamp((craft.ty + trim - craft.y) * 0.15, -0.3, 0.35);
     // Under 0.2 power the craft settles toward the pad.
     const low = clamp(1 - eng.rpm / 0.2, 0, 1);
-    const hy = craft.ty + (eng.rpm - BASE0) * 5;
-    craft.vy += ((hy + (NOZ_DY + 1 - hy) * low - craft.y) * 2.2 - craft.vy * 2.4) * live;
+    const targetY = craft.ty + (eng.rpm - BASE0) * 5;
+    const floor = veh === 'jet' ? HARRIER_GEAR : NOZ_DY + 1;
+    const hy = veh === 'jet' ? Math.max(floor, targetY) : targetY;
+    craft.vy += ((hy + (floor - hy) * low - craft.y) * 2.2 - craft.vy * 2.4) * live;
     craft.y += craft.vy * live;
+    if (veh === 'jet' && craft.y < floor) {
+      craft.y = floor;
+      craft.vy = 0;
+    }
   }
   // The climb asks for more power: 2 m/s up is full climb.
   const cl = clamp(craft.vy / 2, 0, 1);
@@ -733,9 +751,10 @@ function step(dt) {
   flick = frozen && !busy ? 1 : 0.92 + 0.08 * Math.sin(clock * 37.0) * Math.sin(clock * 23.0 + 1.3) + 0.04 * Math.sin(clock * 61.0);
   shake = Math.max(0, eng.rpm - 0.8) * (frozen ? 0 : 1);
   poseDt = live;
-  pose();
   // Power over the hover setting runs the exhaust faster and sootier.
   const over = Math.max(0, eng.rpm + 0.4 * eng.climb - BASE0);
+  pose(over);
+  if (veh === 'jet' && !frozen) post.nozzle.advance(gasF.u, tdt);
   const flowK = 1 + 0.7 * over;
   // The box rides with the craft, so the air also streams against the craft's own moves.
   // A climb leaves the trail below; a dive leaves it above.
@@ -743,7 +762,6 @@ function step(dt) {
     const simK = Math.max(0.2, tune.speedK * tune.xSSpeed * flowK);
     gasF.u.stream.value.set(-14 * (speed.v / 60) * Math.sqrt(V.distK) - boxV.x / simK, -boxV.y / simK, 0);
   }
-  gasF.u.coreSoot.value = 2400 * tune.xSoot * (1 + 1.5 * over);
   // A fast exhaust takes two half steps, so its jets do not break into puffs.
   const subs = flowK > 1.15 ? 2 : 1;
   // The gas steps on a fixed clock, two steps a frame at most.
@@ -771,10 +789,13 @@ function applyTune() {
   U.heatBlur.value = Math.max(0.5, tune.heatBlur); U.gasBlur.value = tune.gasBlur;
   U.vol.value = 0.32 * tune.gasK; U.occ.value = 0.6 * tune.occK;
   post.glow.strength.value = 0.55 * tune.bloom;
-  // The haze follows the exhaust gas: fine cells that run down with the jets.
-  // The pad gas gives no heat: its cells pocked the whole frame (Tom, 2026-12-06).
+  // The low apron view magnifies broad ripples into floor warping.
+  const harrier = veh === 'jet';
   gas.u.heatGain.value = 0;
-  gasF.u.heatGain.value = 5 * tune.heatK; gasF.u.shimSize.value = 0.25 * tune.shimSize; gasF.u.shimSpeed.value = -6 * tune.hSpeed;
+  // Subpixel cells turn into grain on the wide lens.
+  gasF.u.heatGain.value = 5 * tune.heatK;
+  gasF.u.shimSize.value = (harrier ? 0.14 : 0) + 0.25 * tune.shimSize;
+  gasF.u.shimSpeed.value = -6 * tune.hSpeed;
   // The shimmer cells ride the exhaust flow; Speed scales their drift.
   // At 0 the cells stand still and only flicker.
   gasF.u.shimFlow.value = tune.hFlow;
@@ -826,10 +847,13 @@ function applyTime() {
 const tmpSun = new THREE.Vector3();
 
 // Places the craft, then the jets, pools and lamps from its nozzles.
-function pose() {
+function pose(over) {
   const g = S.craft.grp;
+  const harrier = veh === 'jet';
+  // Settle the wheels level and still on the concrete.
+  const airborne = harrier ? THREE.MathUtils.smoothstep(craft.y, HARRIER_GEAR, HARRIER_GEAR + 1.5) : 1;
   const bob = frozen ? 0 : Math.sin(clock * 0.9) * 0.05 + Math.sin(clock * 2.3 + 1) * 0.02;
-  g.position.set(craft.x + (FLY ? speed.surge : 0), craft.y + bob, 0);
+  g.position.set(craft.x + (FLY ? speed.surge : 0), craft.y + bob * airborne, 0);
   // Light buffet in flight, stronger with power; none with reduced motion.
   const buf = FLY && !frozen ? 0.5 + eng.rpm : 0;
   const roll = FLY
@@ -841,7 +865,7 @@ function pose() {
   const fp = FLY ? craft.pit + craft.aoa + (Math.sin(clock * 3.1) * 0.6 + Math.sin(clock * 5.7 + 2) * 0.4) * 0.003 * buf : 0;
   const pitch = 0.035 + tilt + (frozen ? 0 : Math.sin(clock * 0.53 + 2) * 0.006) + fp;
   // A sway toward the far side yaws the nose there and drops that wing.
-  g.rotation.set(roll - craft.sw * (FLY ? 0.6 : 0.12), YAW0 + craft.yaw + craft.sw * (FLY ? 0.1 : 0.2), pitch, 'YZX');
+  g.rotation.set((roll - craft.sw * (FLY ? 0.6 : 0.12)) * airborne, YAW0 + craft.yaw + craft.sw * (FLY ? 0.1 : 0.2), pitch * airborne, 'YZX');
   // The swivel nozzles take the lean, plus a slow trim fore and aft.
   invQ.copy(g.quaternion).invert();
   lean.set(craft.vec, 0, 0).applyQuaternion(invQ);
@@ -867,11 +891,20 @@ function pose() {
   axis.set(0, -1, 0).transformDirection(g.matrixWorld);
   const thr = eng.rpm * flick;
   const u = gas.u;
-  // Past 40 m/s the gas skips too many cells in one step and breaks into puffs.
-  // Reheat: 0 at the cruise setting, 1 at full throttle.
+  // The core goes dark before the fan stops turning.
+  const burn = harrier ? THREE.MathUtils.smoothstep(eng.rpm, 0.06, BASE0) : 1;
   const rh = clamp((eng.rpm - BASE0) / (1 - BASE0), 0, 1);
-  // In flight the dry flame is short; the afterburner runs it to full length.
-  const FL = tune.xLen * (FLY ? 0.4 + 0.6 * rh : 1), JET_R = tune.xR, JSPEED = Math.min(40, 16 * (0.35 + 0.75 * eng.rpm) * tune.xSpeed);
+  const liftLength = 0.28 + 0.72 * burn + 0.65 * rh;
+  const FL = tune.xLen * (harrier ? liftLength : FLY ? 0.4 + 0.6 * rh : 1);
+  const JET_R = tune.xR;
+  // Above 40 m/s the gas skips cells and breaks into puffs.
+  const flow = harrier ? 40 * eng.rpm / (0.3 + 0.7 * eng.rpm) / 6 : 16 * (0.35 + 0.75 * eng.rpm);
+  const JSPEED = Math.min(40, flow * tune.xSpeed);
+  // Slow gas spends longer in the nozzle. Reduce its feed.
+  const feed = harrier ? burn * (0.3 + 0.7 * JSPEED / 40) : 1;
+  gasF.u.coreSoot.value = 2400 * tune.xSoot * (1 + 1.5 * over) * feed;
+  // The Harrier's downwash reaches beyond its luminous plume.
+  const washReach = tune.reach * (harrier ? 1 + 1.3 * eng.rpm : 1);
   jets.forEach((j, i) => {
     const [pt, kind] = SLOTS[i];
     // An empty slot parks its jet under the ground.
@@ -887,13 +920,12 @@ function pose() {
     else { j.n.copy(pt).applyMatrix4(g.matrixWorld); j.a.copy(axis); }
     const lenG = j.n.y / Math.max(0.2, -j.a.y);
     j.c.copy(j.n).addScaledVector(j.a, lenG);
-    // The pad gas reaches tune.reach metres; it touches the pad only when lower.
     const len = Math.min(lenG, tune.reach);
     const p = P[i];
     // The first plume runs the fluid flame's length and width; First plume blends it in.
     p.U.thr.value = fan ? eng.rpm : thr;
     p.U.time.value = clock;
-    p.U.gain.value = plumeK * (fan ? 1 : tune.xRibbon);
+    p.U.gain.value = plumeK * (fan ? 1 : tune.xRibbon) * burn;
     // A craft with no flame shows no drawn plume.
     p.mesh.visible = fan || (tune.xRibbon > 0 && V.flame !== false);
     // Flight: the Diamonds row also lifts the beads of the drawn plume.
@@ -902,34 +934,44 @@ function pose() {
     p.lay(j.n, j.a, fan ? len : Math.min(lenG, FL), camera.position);
     // The gas: each jet drives its core down; the hot ones heat it.
     u.jetP[i].value.copy(j.n);
-    u.jetA[i].value.set(j.a.x, j.a.y, j.a.z, len);
-    u.jetK[i].value.set((fan ? 9 : 16) * (0.35 + 0.75 * eng.rpm), fan ? 0 : (6 + 26 * eng.rpm) * flick, (fan ? 1.2 : 11) * (0.4 + eng.rpm), fan ? 0.75 : Math.max(0.5, V.r));
+    const speed = (fan ? 9 : 16) * (0.35 + 0.75 * eng.rpm);
+    const heat = fan ? 0 : (6 + 26 * eng.rpm) * flick * burn;
+    const radius = fan ? 0.75 : Math.max(0.5, V.r);
+    u.jetA[i].value.set(j.a.x, j.a.y, j.a.z, Math.min(lenG, washReach));
+    if (harrier) {
+      // Faster flow spreads the wash. Limit steam at full lift.
+      const steam = (fan ? 10 : 40) * eng.rpm / (1 + eng.rpm * 0.4);
+      u.jetK[i].value.set((fan ? 17 : 26) * eng.rpm, heat * 0.48, steam, radius);
+    } else {
+      u.jetK[i].value.set(speed, heat, (fan ? 1.2 : 11) * (0.4 + eng.rpm), radius);
+    }
     // The exhaust sim: the hot jets drive most of the flame's length.
     gasF.u.jetP[i].value.copy(j.n);
     if (!fan) {
       gasF.u.jetA[i].value.set(j.a.x, j.a.y, j.a.z, Math.min(FL * 0.8, lenG));
-      gasF.u.jetK[i].value.set(JSPEED, (6 + 26 * eng.rpm) * flick, 0, JET_R);
+      gasF.u.jetK[i].value.set(JSPEED, heat, 0, JET_R);
     } else {
-      gasF.u.jetA[i].value.copy(u.jetA[i].value);
-      gasF.u.jetK[i].value.copy(u.jetK[i].value).setZ(0);
+      // Keep the fan's visible column independent of the floor jet.
+      gasF.u.jetA[i].value.set(j.a.x, j.a.y, j.a.z, len);
+      gasF.u.jetK[i].value.set(harrier ? 10 * eng.rpm : speed, 0, 0, radius);
     }
     // The apron: a hot pool under each nozzle; the fan's pool is cold.
     const hot = fan || FLY ? 0 : (0.25 + 1.5 * thr * thr) * clamp(1.4 - j.n.y / 10, 0.3, 1);
-    S.U.hot[i].value.set(j.c.x, 0, j.c.z, hot);
-    S.U.noz[i].value.set(j.n.x, j.n.y, j.n.z, fan ? 0 : 2 + 6 * thr);
+    S.U.hot[i].value.set(j.c.x, 0, j.c.z, hot * burn);
+    S.U.noz[i].value.set(j.n.x, j.n.y, j.n.z, fan ? 0 : (2 + 6 * thr) * burn);
     // A lamp under each hot nozzle.
     S.lamps[i].position.copy(j.n).addScaledVector(j.a, 0.7);
-    S.lamps[i].intensity = fan || V.flame === false ? 0 : (3 + 16 * thr) * flick * V.lampK;
+    S.lamps[i].intensity = fan || V.flame === false ? 0 : (3 + 16 * thr) * flick * V.lampK * burn;
   });
   // One bounce lamp off the apron, between the hot pools; the gas has its own twins.
   tmp.set(0, 0, 0);
   for (const i of HOT) tmp.add(jets[i].c);
   tmp.multiplyScalar(1 / HOT.length);
   S.lamps[4].position.set(tmp.x, 0.6, tmp.z + 0.6);
-  S.lamps[4].intensity = FLY ? 0 : (2 + 14 * thr * thr) * flick * V.lampK;
+  S.lamps[4].intensity = FLY ? 0 : (2 + 14 * thr * thr) * flick * V.lampK * burn;
   // Low gas lamps: bright ones put an orange hot spot in the soot.
   for (let i = 0; i < 5; i++) { volLamps[i].position.copy(S.lamps[i].position); volLamps[i].intensity = S.lamps[i].intensity * 0.3 * tune.xLit; }
-  S.craft.uGlow.value = (0.5 + 1.6 * thr) * flick;
+  S.craft.uGlow.value = (0.5 + 1.6 * thr) * flick * burn;
   u.lightPos.value.set(tmp.x, 0.8, tmp.z);
   gasF.u.lightPos.value.copy(u.lightPos.value);
   // The exhaust box rides with the nozzles, sideways only.
@@ -957,11 +999,13 @@ function pose() {
   }
   volF.heatMesh.position.copy(volF.mesh.position);
   // The gas cools over the flame's length; heat and diamonds follow the throttle.
-  gasF.u.cooling.value = (0.55 + 0.5 * tune.xFeather) * JSPEED / FL;
+  // Residual heat must still decay when the flow stops.
+  const cooling = (0.55 + 0.5 * tune.xFeather) * JSPEED / FL;
+  gasF.u.cooling.value = harrier ? Math.max(2, cooling) : cooling;
   // A craft with no flame feeds soot only: no heat, no diamonds.
   const flame = V.flame === false ? 0 : 1;
-  gasF.u.coreHeat.value = 60 * (0.5 + 0.6 * thr) * tune.exHeat * (FLY ? 0.3 + 0.7 * rh : 1) * flame;
-  gasF.u.dia.value.set(12 * tune.xDia * (0.3 + 0.7 * thr) * flame, JET_R * 2.2 * (thr * 0.6 + 0.7), JET_R);
+  gasF.u.coreHeat.value = 60 * (0.5 + 0.6 * thr) * tune.exHeat * (FLY ? 0.3 + 0.7 * rh : 1) * flame * feed;
+  gasF.u.dia.value.set(12 * tune.xDia * (0.3 + 0.7 * thr) * flame * burn, JET_R * 2.2 * (thr * 0.6 + 0.7), JET_R);
 }
 
 function render() {
@@ -1022,6 +1066,8 @@ function render() {
     camera.up.lerp(UP, ck).normalize();
   }
   camera.lookAt(look);
+  const shear = veh === 'jet' ? THREE.MathUtils.smoothstep(eng.rpm, 0.06, 0.85) * tune.bendK / 2.75 : 0;
+  post.nozzle.project(camera, post.U.res.value, gasF.u, shear);
   post.U.time.value = clock;
   post.U.seed.value = frozen ? 0 : frameNo % 97;
   // Film brings its own grain, so the toy's grain stops.

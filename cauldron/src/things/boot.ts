@@ -7,6 +7,7 @@ import { BufferAttribute, BufferGeometry, ExtrudeGeometry, Float32BufferAttribut
 import { abs, exp, float, fract, length, max, min, mix, mx_noise_float, positionLocal, sin, smoothstep, step, uniform, vec2, vec3 } from 'three/tsl';
 import { col3, lch, tube } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 // Signed distances, as in index.html.
 type V = [number, number, number];
@@ -212,6 +213,10 @@ export const thing: ThingModule = {
       // Inside the opening it is dark.
       c = c.mul(mix(float(1), float(0.12), step(sdEllN(q.sub(vec3(-0.055, 0, 0.245)), [0.052, 0.044, 0.065]), 0.004)));
       leather.colorNode = cooked(c, t);
+      if (spikes.cook) {
+        const wet = smoothstep(0, 0.045, t.mul(0.26).sub(p.y).sub(0.08).add(n01(p.mul(32)).mul(0.02)));
+        leather.colorNode = leather.colorNode.mul(float(1).sub(wet.mul(0.41)));
+      }
       leather.roughnessNode = glossy(0.5, t);
     }
 
@@ -282,6 +287,7 @@ export const thing: ThingModule = {
         lace([x + 0.004, -0.04, z], [x2 + 0.004, 0.04, z + 0.055]);
       }
     }
+    const loose = group.children.length;
     lace([-0.004, 0.04, 0.145], [0.04, 0.07, 0.17]);
     lace([0.04, 0.07, 0.17], [0.085, 0.075, 0.125]);
 
@@ -289,6 +295,16 @@ export const thing: ThingModule = {
     let last = -1;
     return {
       root: group,
+      animate(b, dt, w) {
+        const drag = w.reduced ? 0 : Math.min(1, Math.hypot(b.vx, b.vz));
+        const a = drag * 0.74 * Math.sin(b.age * 6) - 0.36 * b.cook;
+        for (let i = loose; i < group.children.length; i++) {
+          const lace = group.children[i];
+          lace.rotation.z = a;
+          lace.position.set(-0.004 * (1 - Math.cos(a)) + 0.04 * Math.sin(a),
+            0.04 * (1 - Math.cos(a)) + 0.004 * Math.sin(a), 0);
+        }
+      },
       cook(v: number) {
         t.value = v;
         if (Math.abs(v - last) <= 0.002) return;

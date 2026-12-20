@@ -3,7 +3,7 @@
 // A narrow front vane and a wide back vane, split in places.
 // Down grows at the base; the barbs shine blue-violet at a slant.
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMaterial, Vector3 } from 'three/webgpu';
-import { Fn, float, vec3, sin, abs, fract, floor, dot, mix, clamp, max, min, step, positionGeometry, normalView, positionView } from 'three/tsl';
+import { Fn, float, vec3, sin, abs, fract, floor, dot, mix, clamp, max, min, step, positionGeometry, normalView, positionView, uniform } from 'three/tsl';
 import { lch, col3, tube } from './lib.ts';
 import type { ThingModule } from './types.ts';
 
@@ -95,7 +95,8 @@ export const thing: ThingModule = {
       c = mix(c, mix(col3(lch(0.15, 0.09, 285)), col3(lch(0.14, 0.06, 180)), noise3(p.mul(5))), gl.mul(0.4));
       return mix(c, col3(lch(0.3, 0.01, 270)), dn);
     })();
-    vaneM.roughnessNode = mix(float(0.42), float(0.85), dn);
+    const moisture = uniform(0);
+    vaneM.roughnessNode = mix(mix(float(0.42), float(0.85), dn), float(0.12), moisture);
     // The barbs shine blue-violet at a slant.
     const ndv = abs(dot(normalView, positionView.normalize().negate()));
     const om = float(1).sub(ndv);
@@ -119,6 +120,12 @@ export const thing: ThingModule = {
       root,
       // The raven feather does not cook.
       cook() {},
+      animate(b, dt, w) {
+        const wet = Math.min(1, (b.dunk || 0) * 12 + b.age / 75);
+        root.children[0].scale.z = 1 - wet * 0.24;
+        root.rotation.x = w.reduced ? 0 : Math.sin(b.age * 3 + b.seed) * Math.min(0.5, Math.hypot(b.vx, b.vz));
+        moisture.value = wet;
+      },
       dispose() { geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose()); },
     };
   },

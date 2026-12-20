@@ -23,7 +23,17 @@ Hold to charge, release to fire; a full charge shatters the rock. If nobody fire
 
 On a full hit, four large pieces tumble along separate arcs. Debris runs at 65% speed while the blast keeps its timing. After 8 to 17.4 seconds, each airborne core sheds three pairs of splinters. The largest pair shares the core's velocity before the two pieces separate. One takes a smoke ribbon. Reduced motion skips the secondary breaks.
 
-At impact, the white core gives way to amber light. Exposure dips as the fireball opens, then recovers. Hot gas rises through the centre and rolls out over the rim. Reduced motion skips the exposure dip and roll.
+In the last second before the rock breaks, a blue-white streak spreads sideways as its core contracts to a point. A second streak leads a white flash that fills the view and fades through impact. Exposure dips as the amber fireball opens, then recovers. Hot gas rises through the centre and rolls out over the rim before folding back into the soot. Reduced motion skips the two flashes, exposure dip and roll.
+
+The shock front races ahead of the fireball, then slows. Light bends at the leading edge. A broken skirt of condensed vapour follows it. The same front compresses cloud cards, marched heaps, storm towers and high ice at their distance from the burst. Storm crowns drift outward while their bases hold. Reduced motion skips the refraction and cloud pulse.
+
+The expanding fireball eats into the meteor trail. Each smoke sample fades behind blast soot and landing dust according to its depth. Soft ellipsoids approximate the soot and the thickest dust dome along the viewing ray.
+
+Hot pockets glow in the young wake. Wind shear curls and thins the edges of the older smoke. Reduced motion uses the simpler trail.
+
+The bow shock follows the projected nose and width of the tumbling rock. A second crescent appears just ahead of the main arc on descent. Past the horizon line, the rock drops behind the foothills and strikes the valley floor about 71 km from the camera.
+
+The spent case turns end over end. The first rim to touch throws up dust, then the case settles on its side over one low hop. With sound on, the hydraulic pump and gear teeth follow traverse speed. The breech clunks as it ejects the case.
 
 ## Rules
 

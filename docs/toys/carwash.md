@@ -37,11 +37,11 @@ The toy opens on an establishing shot: the place from across the road at night, 
 
 | Part | Built |
 |---|---|
-| Outside | A two-lane road with telephone poles and sagging wires; a low stucco building with glass-block windows and hand-painted WASH · WAX · DRY; an office with a breeze-block screen; a swept canopy on pipe posts with two caged bulbs; an empty cashier's booth with a faded price board; one sodium lamp on a wooden pole with dust and bugs in its cone |
-| The pylon | 11 m: a slanted CAR WASH panel, an arrow ringed with bulbs (most dead, the rest chasing), and the only neon: OPEN 24 HRS, red and blue. The OPEN tubes buzz and drop out; the H is dead and now and then tries |
+| Outside | A two-lane road with telephone poles and sagging wires; a stucco bay with glass blocks and a tiled door frame; an office with slatted blinds and a breeze-block screen; a swept turquoise WASH · WAX · DRY canopy on pipe posts with two caged bulbs; an empty cashier's booth with a lit price board; tyre tracks across wet concrete and a drain; one sodium lamp on a wooden pole with dust and bugs in its cone |
+| The pylon | 11 m: a winged CAR WASH painted on cream enamel, a red arrow ringed with bulbs (most dead, the rest chasing), and the only neon: OPEN 24 HRS, red and blue. The OPEN tubes buzz and drop out; the H is dead and now and then tries |
 | Sky | The shared sky at 01:30, a dense star field, the galaxy's band rising behind the building, far ranges, a glow of far towns, silent heat lightning |
 | Inside | Painted block walls (sea-green dado under cream, flaking), rust from the pipe brackets, a corrugated ceiling; arches of plain galvanised pipe with spray bars and nozzles; old twin tubes (one stutters, one runs dim, one is dead) and bulbs in wire cages; green motors with belts; small hand-painted signs; the chain in its slot; drain grates; moths at every lit lamp; mist that glows in the lamp light |
-| The car | Seen from outside in the shot: a long, low sedan with fins, chrome and lit tail lamps, in the Paint setting. From inside: a chrome strip down the bonnet, an ornament on the nose, a painted dash with a chrome trim. Low beams light the lot and the desert; the driver turns them off in the tunnel |
+| The car | A rear three-quarter view of a long, low sedan with swept fins, ruby lenses, whitewalls, chrome hubcaps and a cream roof. Paint sets the body colour. From inside: a chrome strip down the bonnet, an ornament on the nose, a painted dash with a chrome trim. Low beams light the lot and the desert; the driver turns them off in the tunnel |
 | Suds | White, a touch warm or cool: soft heaped froth with a fine grain, a few clear bubbles of many sizes, lace where it drains. No coloured triple foam: that came decades later |
 | Foam fall | A sheet of lather leaves the slot with a torn edge and holes; under it hang ropes of mixed widths at uneven places, each at its own speed, which swell, pinch and break into clumps lower down. On the glass the clumps land whole, each as the fall's line crosses its middle, in all sizes with torn, lacy rims; while the line is on the glass, thick foam spreads into thin, so the glass fills to white. Tom, 2026-11-22 (`stimming-mnpv`) |
 
@@ -132,7 +132,7 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 95 | The page: markup, styles, the importmap, and the bundle `dist/main.js` |
-| `src/` | 3992 | The TypeScript source, 31 modules in load order: `src/README.md` |
+| `src/` | 4146 | The TypeScript source, 31 modules in load order: `src/README.md` |
 | `tsconfig.json` | 12 | Strict type check for `src/` |
 <!-- /gen:files -->
 
@@ -205,7 +205,7 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 ## Tests and QA
 
 Windows, 2026-11-22 (`stimming-4uc8`): every scene pass compiles in 6 s or less with d3dcompiler_47 at ANGLE's level (the one program before: over 300 s). Since the shading pass (2026-11-23): 7.5 s or less (O 7.5, M 6.8, E 6.5), the first frame at 9.3 s. In the app pane on D3D11, RTX 3070: the first frame at 9.5 s, no freeze, console clean, 8 ms frames in the run.
-Same frame, before and after the split: headless Chromium on ANGLE GL, seeded `Math.random`, no free-running clock, the shot, every stop and six strange moments. The HDR scene matches to half-float precision, except thin poles' edge pixels, one arrow bulb (see Known issues) and NaN pixels on the anti-sun line (one more in the shot's sky, one fewer at the blower).
+Same frame, before and after the split: headless Chromium on ANGLE GL, seeded `Math.random`, no free-running clock, the shot, every stop and six strange moments. The HDR scene matches to half-float precision, except thin poles' edge pixels, one arrow bulb on the old pylon and NaN pixels on the anti-sun line (one more in the shot's sky, one fewer at the blower).
 None in `tests/`. Checked on 2026-11-16 in a probe tab (stills from the live shaders, defaults read through an in-page stub so stored Dev values do not apply): the shot at 1280 x 720, 375 x 812 and 812 x 375; every station; the first frame after Proceed; the Proceed flow driven through `frame()` (shot, dip, run, the button hidden); a drag on the glass; the sound graph built and rendered on an offline context through every phase. Each strange moment forced from its Dev handler and shot as a still, with the shot on return after Snow and Someone. Reduced motion, stubbed in the probe: the shot is a still, Proceed steps through every stop with the button kept, and the desert returns to the shot. Not checked: the look in motion with the pane in front, sound by ear, and the cues' timing by ear.
 TypeScript port, 2026-12-06 (`stimming-urck`): a probe tab on Tom's dev server, seeded `Math.random`, a clock and frame request driven by hand, fonts and the first resize held to one order. The shot, Proceed and the whole run to the shot again, 2330 frames: every WebGL call's hash per frame, every shader source and nine stills match the old page byte for byte.
 
@@ -214,7 +214,6 @@ TypeScript port, 2026-12-06 (`stimming-urck`): a probe tab on Tom's dev server, 
 - Tom's Dev values are the defaults since 2026-11-16 (`VIEW` and `LOOK` in `src/bar.ts`): eye height -0.12, eye side -0.01, pitch -0.5, exposure 1.12, bloom 1.07, grain 0.12. Eye height and grain sit at the end of their ranges. Since 2026-11-22 the seat is further back (distance 0.32, range to 0.4) with a wider view (1.08), from Tom's ask; a stored Distance or Field of view overrides it until View Reset. `stimming-mnpv` The stills above predate this change. `stimming-auj3`
 - The passenger blade's arc is mostly out of frame on 16:9.
 - NVIDIA (D3D11 and GL): `pow()` of a negative base gives NaN, and the bloom turns each NaN pixel into a flare. The page clamps its bases: `mitters()` and `cloth()` (`sin` of 3.1416 goes below 0) and the Fresnel terms; `skDusk()` in `shared/sky.js` clamps its anti-sun line. `stimming-4uc8`, `stimming-wehv`
-- Which arrow bulbs live comes from a hash of the bulb's place. The compiler's rounding can flip one bulb, so the pattern can differ between platforms and builds.
 
 ## Legacy build
 

@@ -59,7 +59,7 @@ export const jets = Array.from({ length: BRAKE_PORTS.length * 2 }, () => makeGli
 // glob draws the whole sphere: a veil, Worley patches and a lit side.
 export function makeShell(sharp = 3.5, lo = 0.32, hi = 0.62, glob = false) {
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, glob ? 5 : 4), new THREE.ShaderMaterial({
-  uniforms: { ...U, uC: { value: new THREE.Vector3() }, uR: { value: 1 }, uGain: { value: 0 }, uSeed: { value: rnd() * 60 }, uEm: { value: new THREE.Vector3() }, uSq: { value: new THREE.Vector4(0, 1, 0, 1) }, uVol: { value: volRT.texture } },
+  uniforms: { ...U, uC: { value: new THREE.Vector3() }, uR: { value: 1 }, uGain: { value: 0 }, uPressure: { value: 0 }, uSeed: { value: rnd() * 60 }, uEm: { value: new THREE.Vector3() }, uSq: { value: new THREE.Vector4(0, 1, 0, 1) }, uVol: { value: volRT.texture } },
   transparent: true, depthWrite: false, side: glob ? THREE.DoubleSide : THREE.FrontSide,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -72,6 +72,7 @@ export function makeShell(sharp = 3.5, lo = 0.32, hi = 0.62, glob = false) {
     gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
   }`,
   fragmentShader: glob ? /* glsl */`precision highp sampler3D; uniform sampler3D uVol;
+  uniform float uPressure;
   varying vec3 vP, vN; uniform float uGain, uSeed; uniform vec3 uEm; ${HEAD}
   void main() {
     vec3 V = normalize(cameraPosition - vP), N = normalize(vN);
@@ -82,6 +83,14 @@ export function makeShell(sharp = 3.5, lo = 0.32, hi = 0.62, glob = false) {
     float cells = smoothstep(${lo.toFixed(2)}, ${hi.toFixed(2)}, 0.7 * w + 0.3 * w2);
     // The whole sphere shows faintly; its rim, seen edge on, thickens.
     float a = (0.18 + 1.6 * pow(max(f, 0.0), ${sharp.toFixed(1)})) * (0.3 + 0.7 * cells) * uGain;
+    if (uPressure > 0.5) {
+      // The ray clips less vapour at the tangent. Open gaps between billows.
+      float chord = 1.0 - f;
+      float depth = chord / ${sharp > 3 ? '0.19' : '0.43'};
+      float rim = smoothstep(0.0, 0.48, depth) * exp(-depth * depth);
+      float humid = 1.0 - smoothstep(4000.0, 23000.0, vP.y);
+      a = min(0.78, rim * (0.26 + 1.55 * cells) * (0.75 + 0.52 * humid) * uGain);
+    }
     // The far side shows through the near side, dimmer.
     if (!gl_FrontFacing) a *= 0.45;
     // A soft terminator; the skin toward the sun glows through.

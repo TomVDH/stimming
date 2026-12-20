@@ -4,6 +4,8 @@
 import { BoxGeometry, BufferGeometry, Group, Mesh, MeshPhysicalNodeMaterial } from 'three/webgpu';
 import { col3, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { mix, mx_noise_float, positionLocal, smoothstep } from 'three/tsl';
+import { spikes } from '../spikes.ts';
 
 // A box of half size b with edges rounded by r, as sdRBox.
 // The grid packs its rows into the rounded edges.
@@ -37,6 +39,11 @@ export const thing: ThingModule = {
     // Pale cream, matt.
     const mat = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.4 });
     mat.colorNode = col3(lch(0.86, 0.06, 88));
+    if (spikes.cook) {
+      const flour = mx_noise_float(positionLocal.mul(260)).mul(0.14).add(0.95);
+      const peel = smoothstep(0.035, 0.041, positionLocal.z.add(mx_noise_float(positionLocal.mul(72)).mul(0.008)));
+      mat.colorNode = mix(mat.colorNode.mul(flour), col3(lch(0.62, 0.074, 72)), peel);
+    }
 
     const root = new Group();
     root.add(new Mesh(geo, mat));

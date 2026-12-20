@@ -13,6 +13,7 @@ import { hash12, noise2 } from './tsl-common.ts';
 import { Color, Mesh, MeshBasicNodeMaterial, RingGeometry, Vector3, Vector4, type Texture } from 'three/webgpu';
 import { soupR, POT } from './stage.ts';
 import { FE } from '../sim/fluid.ts';
+import { spikes } from '../spikes.ts';
 import type { Dye } from './dye.ts';
 import type { Ripples } from './ripples.ts';
 
@@ -44,12 +45,16 @@ const MAXT = 24;
 // frost: world x, z, radius and strength of the ice patch.
 // stone: the moonstone's world x, y, z and strength.
 export type SoupMarks = {
+  whirl?: number;
+  foam?: number;
   things?: ArrayLike<readonly [number, number, number]>;
   frost?: readonly [number, number, number, number] | null;
   stone?: readonly [number, number, number, number] | null;
 };
 
 export function createSoup(dye: Dye, ripples: Ripples) {
+  const wet = spikes.wet ? uniform(1) : null;
+  const froth = spikes.boil ? uniform(0) : null;
   const U = {
     level: uniform(0), rs: uniform(soupR(0)), dip: uniform(0), funnel: uniform(0),
     keyDir: uniform(KEY), keyCol: uniform(new Vector3(1.2, 1.02, 0.82).multiplyScalar(0.8)),
@@ -79,6 +84,12 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   const soupUV = (xz) => xz.div(U.rs).div(FE).mul(0.5).add(0.5);
   // The stir dips the middle and lifts the edge; the funnel deepens the centre.
   const dipAt = (r) => U.dip.mul(r.mul(r).sub(0.5)).sub(U.funnel.mul(float(1).div(r.mul(r).mul(14).add(1)).sub(0.19)));
+  // The same scalloped bank lifts the surface and carries the foam.
+  const bankAt = (p) => {
+    const edge = length(p).div(U.rs);
+    const patch = noise2(p.mul(5).add(U.time.mul(0.13))).sub(0.5);
+    return froth.mul(smoothstep(0.96, 1.05, edge.add(froth.mul(0.19)).add(patch.mul(0.31))));
+  };
   const surfH = (xz) => {
     const r = tR.sample(soupUV(xz)).level(0);
     // The moons tilt the surface.
@@ -128,7 +139,8 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: true });
   mat.positionNode = Fn(() => {
     const xz = positionLocal.xz.mul(U.rs);
-    return vec3(xz.x, surfH(xz), xz.y);
+    const height = surfH(xz);
+    return vec3(xz.x, froth ? height.add(bankAt(xz).mul(0.045)) : height, xz.y);
   })();
   mat.colorNode = Fn(() => {
     // p is in the soup's own frame; the tip moves that frame, not the fields.
@@ -185,7 +197,10 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     const below = viewportSharedTexture(screenUV).rgb;
     const Tr = exp(sig.mul(tu.mul(1.6)).negate());
     const fat = smoothstep(0.3, 0.42, ax.y);
-    const rough = mix(mix(0.045, 0.09, T).mul(float(1).sub(fat.mul(0.45))), 0.34, skin.mul(float(1).sub(fat)));
+    // The valleys stay matte. Broth wets the fold crests.
+    const crest = wet ? smoothstep(0.52, 1.04, w0).mul(skin).mul(wet) : float(0);
+    const matte = wet ? skin.sub(crest.mul(0.85)) : skin;
+    const rough = mix(mix(0.045, 0.09, T).mul(float(1).sub(fat.mul(0.45))), 0.34, matte.mul(float(1).sub(fat)));
     // The body: lit from above and warm from its own heat.
     const body = alb.mul(U.keyCol.mul(0.4).mul(max(dot(n, U.keyDir), 0)).add(vec3(1, 0.82, 0.62).mul(U.soupK.mul(0.42))).add(vec3(0.02, 0.022, 0.03))).toVar();
     // Light through the moving surface gathers into bright, wavy lines below it.
@@ -233,7 +248,15 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     const col = mix(body, skinB, skin.mul(0.9)).toVar();
     // The gloss reads a touch stronger than true Fresnel, so the surface looks wet.
     const refl = mirror(p, reflect(rd, n), n, rough);
-    col.addAssign(refl.mul(F.add(0.025 + 0.04)).mul(float(1).sub(skin.mul(0.85))));
+    col.addAssign(refl.mul(F.add(0.025 + 0.04)).mul(float(1).sub(matte.mul(0.85))));
+    if (wet) {
+      // The lamp's broad shoulder catches ripples outside its sharp reflection.
+      const nh = clamp(dot(n, normalize(U.keyDir.add(v))), 0, 1);
+      const sheen = pow(nh, 48).mul(0.14).add(pow(nh, 180).mul(0.42));
+      const slope = smoothstep(0.008, 0.105, length(n.xz));
+      const filmWet = float(1).sub(skin).mul(slope).mul(0.65).add(crest);
+      col.addAssign(U.keyCol.mul(sheen).mul(filmWet).mul(float(1).sub(slick)).mul(wet));
+    }
     // Fat floats in golden, glassy pools; thin oil shows a faint rainbow at a glance.
     const film = vec3(0.5).add(cos(vec3(0, 2.1, 4.2).add(ax.y.mul(2.2).add(float(1).sub(nv).mul(1.4)).mul(6.2832))).mul(0.5));
     col.addAssign(fat.mul(refl.mul(F.add(0.2)).mul(mix(vec3(1), film, 0.35)).add(alb.mul(vec3(1, 0.85, 0.4)).mul(0.05))));
@@ -291,13 +314,42 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     col.mulAssign(float(1).sub(smoothstep(0.9, 1, rw).mul(0.6)));
     // A high boil leaves a pale foam line at the wall, in clumps.
     const fb = smoothstep(0.8, 0.95, rw).mul(float(1).sub(smoothstep(0.99, 1, rw))).mul(smoothstep(0.35, 0.9, U.heat));
-    If(fb.greaterThan(0), () => {
+    if (!froth) If(fb.greaterThan(0), () => {
       const cells = noise2(p.xz.mul(40));
       const clump = noise2(vec2(atan(p.z, p.x).mul(9).add(U.time.mul(0.05)), rw.mul(24))).add(cells.mul(0.25));
       const foam = fb.mul(smoothstep(0.35, 0.75, clump)).mul(mix(0.7, 1.2, T));
       const fc = alb.mul(0.6).add(vec3(0.3, 0.28, 0.25)).mul(U.keyCol.mul(0.5).mul(max(dot(n, U.keyDir), 0)).add(U.soupK.mul(0.35)).add(skyAmb(n).mul(2)));
       col.assign(mix(col, fc.mul(cells.mul(0.2).add(0.9)), clamp(foam, 0, 1).mul(0.9)));
     });
+    if (froth) {
+      If(rw.greaterThan(0.56), () => {
+        const bank = bankAt(p.xz);
+        const curl = vec2(noise2(p.xz.mul(7).add(U.time.mul(0.19))), noise2(p.xz.mul(9).sub(U.time.mul(0.14))));
+        const q = p.xz.add(curl.mul(0.046)).mul(33);
+        const id = floor(q), frac = fract(q);
+        const nearest = float(4).toVar(), second = float(4).toVar(), delta = vec2(0).toVar(), seed = float(0).toVar();
+        // Two nearby air pockets share a narrow wall of broth.
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+          const g = vec2(i, j), cell = id.add(g), h = hash12(cell);
+          const d = frac.sub(g).sub(vec2(h, hash12(cell.add(19))).mul(0.84).add(0.08));
+          const d2 = dot(d, d);
+          second.assign(min(second, max(nearest, d2)));
+          If(d2.lessThan(nearest), () => { nearest.assign(d2); delta.assign(d); seed.assign(h); });
+        }
+        const wall = float(1).sub(smoothstep(0.01, 0.095, sqrt(second).sub(sqrt(nearest))));
+        const cycle = fract(U.time.mul(seed.mul(0.38).add(0.12)).add(seed.mul(29)));
+        const cap = smoothstep(0, 0.3, cycle).mul(float(1).sub(smoothstep(0.94, 1, cycle)));
+        const open = smoothstep(0.01, 0.26, seed).mul(cap);
+        const lace = noise2(q.mul(4)).mul(0.42).add(noise2(q.mul(8)).mul(0.22));
+        const edge = fb.mul(curl.y).mul(0.88);
+        const cover = smoothstep(0.22, 0.53, bank.add(edge).mul(curl.x.mul(0.8).add(0.45)).add(lace.mul(0.24)));
+        const milk = mix(alb.mul(0.66), vec3(1, 0.86, 0.65), 0.5).mul(lace.add(0.45));
+        const membrane = mix(col.mul(0.76), milk, wall.mul(0.78).add(0.12));
+        const glint = exp(dot(delta.add(vec2(0.09, 0.23)), delta.add(vec2(0.09, 0.23))).mul(-82));
+        const filmCol = mix(milk, membrane.add(U.keyCol.mul(glint).mul(0.84)), open);
+        col.assign(mix(col, filmCol, cover.mul(0.94)));
+      });
+    }
     // Frost: a pale crust of ice ferns that glints, with a ragged edge.
     If(U.frost.w.greaterThan(0), () => {
       const d = p.xz.sub(U.frost.xy), dl = length(d);
@@ -335,6 +387,8 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     },
     update(level: number, omega: number, flick: number, spin: number, time: number, tide: [number, number] = [0, 0], hole: [number, number, number, number] = [0, 0, 0, 1], heat = 0.5, marks: SoupMarks = {}) {
       U.heat.value = heat;
+      if (froth) froth.value = marks.foam ?? 0;
+      if (wet) wet.value = location.hash === '#dry' ? 0 : 1;
       // The floating things for the ring; extra things past MAXT are dropped.
       const th = marks.things ?? [], nt = Math.min(th.length, MAXT);
       for (let i = 0; i < nt; i++) TH[i].set(th[i][0], th[i][1], th[i][2], 0);
@@ -350,7 +404,7 @@ export function createSoup(dye: Dye, ripples: Ripples) {
       U.level.value = level;
       U.rs.value = soupR(level);
       U.dip.value = Math.min(omega * omega / 44, 0.2);
-      U.funnel.value = Math.min(omega * omega * 0.006, 0.1);
+      U.funnel.value = Math.min(omega * omega * 0.006, 0.1) + (marks.whirl ?? 0) * 0.53;
       U.fire.value.set(flick, 0.42 * flick, 0.12 * flick);
       tR.value = ripples.tex(); tD.value = dye.dye(); tA.value = dye.aux();
     },

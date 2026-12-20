@@ -18,6 +18,7 @@ export type Bubble = { x: number; z: number; r: number; h: number; rMax: number;
 export type Frost = { x: number; z: number; r: number } | null | undefined;
 
 export type BoilStep = {
+  rolling?: boolean;
   time: number; heat: number; thick: number; rs: number; draining: boolean; reduced: boolean; frost?: Frost;
   flow(x: number, z: number): [number, number];
   emit(e: Emit): void; imps: Imp[];
@@ -53,10 +54,10 @@ export function createBoil() {
       const T = o.thick, heat = o.heat;
       // Gentle simmer to rolling boil; thick soup bubbles less, but bigger.
       const rate = heat < 0.04 ? 0 : (0.5 + 7 * heat * heat) * (1 - 0.45 * T) * (o.draining ? 0 : 1);
-      acc += rate * dt;
+      acc += rate * dt * (o.rolling ? 1 + 2.4 * smooth(0.62, 1, heat) : 1);
       while (acc >= 1 && !o.reduced) {
         acc -= 1;
-        if (bubbles.length >= NBOIL) break;
+        if (bubbles.length >= NBOIL) { acc %= 1; break; }
         const pl = plumes[Math.floor(Math.random() * plumes.length)];
         let x = pl.x + rand(-0.35, 0.35), z = pl.z + rand(-0.35, 0.35);
         // Over half rise anywhere, so a rolling boil spreads over the whole pot.

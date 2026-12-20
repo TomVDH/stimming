@@ -185,6 +185,10 @@ export const thing: ThingModule = {
 
     return {
       root: group,
+      animate(b, dt, w) {
+        const squeeze = w.reduced ? 0 : Math.min(0.18, Math.abs(b.vy) * 0.13);
+        group.scale.set(1 + squeeze * 0.5, 1 - squeeze, 1 + squeeze * 0.5);
+      },
       // The duck is vinyl: it never cooks.
       cook() {},
       dispose() {

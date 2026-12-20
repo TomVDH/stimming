@@ -91,6 +91,11 @@ export const thing: ThingModule = {
       root,
       // The moonstone does not cook.
       cook() {},
+      animate(b, dt, w) {
+        const current = Math.min(1, Math.hypot(b.vx, b.vz));
+        root.position.y = w.reduced ? 0 : current * 0.085;
+        root.rotation.z = w.reduced ? 0 : current * Math.sin(b.age * 2) * 0.48;
+      },
       dispose() { geo.dispose(); mat.dispose(); },
     };
   },

@@ -4,6 +4,8 @@
 import { BufferGeometry, Group, Mesh, MeshPhysicalNodeMaterial } from 'three/webgpu';
 import { col3, latheX, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { mix, positionLocal, smoothstep, uniform } from 'three/tsl';
+import { spikes } from '../spikes.ts';
 
 const ssj = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Smooth max of two radii, as smin of two distances.
@@ -51,13 +53,19 @@ export const thing: ThingModule = {
     // Ivory, as the default look in index.html.
     const mat = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.3 });
     mat.colorNode = col3(lch(0.92, 0.025, 92));
+    const cook = uniform(0);
+    if (spikes.cook) {
+      const tip = smoothstep(0.028, 0.067, positionLocal.x);
+      mat.colorNode = mix(mat.colorNode, col3(lch(0.76, 0.105, 79)), tip.mul(0.52).add(cook.mul(0.42)));
+      mat.roughnessNode = cook.mul(-0.19).add(0.3);
+    }
 
     const root = new Group();
     root.add(new Mesh(geo, mat));
     return {
       root,
       // The clove does not change as it cooks.
-      cook() {},
+      cook(t: number) { cook.value = t; },
       dispose() { geo.dispose(); mat.dispose(); },
     };
   },

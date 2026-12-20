@@ -56,9 +56,8 @@ function tick(now: number) {
     state.simT += sdt;
     U.uTime.value = state.simT;
     stepAst(sdt);
-    stepAim(sdt);
-    // motorUpdate takes no time step; the extra argument does nothing.
-    (motorUpdate as (dt: number) => void)(dt);
+    const slew = stepAim(sdt);
+    if (sdt > 0) motorUpdate(slew ?? 0);
     stepCharge(sdt);
     stepShot(sdt);
     stepShipShot(sdt);

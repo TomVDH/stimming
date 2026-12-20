@@ -55,6 +55,10 @@ export const thing: ThingModule = {
       root,
       // The prism does not cook.
       cook() {},
+      animate(b, dt, w) {
+        const roll = w.reduced ? 0 : Math.tanh(b.vx * Math.sin(b.yaw) + b.vz * Math.cos(b.yaw));
+        root.rotation.x += (roll * 1.1 - root.rotation.x) * -Math.expm1(-dt * 5);
+      },
       dispose() { geo.dispose(); mat.dispose(); },
     };
   },

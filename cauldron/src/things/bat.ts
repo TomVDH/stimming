@@ -101,6 +101,12 @@ export const thing: ThingModule = {
     const geos = [skin, ...bones, ...knobs, claw];
     return {
       root,
+      animate(b, dt, w) {
+        const flap = w.reduced ? 0 : Math.min(1, Math.abs(b.vy));
+        root.scale.z = 1 - 0.35 * flap - 0.19 * b.cook;
+        root.rotation.x = -0.48 * flap;
+        root.scale.y = 1 + flap * 0.36;
+      },
       cook(t) { const s = Math.min(Math.max(t, 0), 1); ck.value = s * s * (3 - 2 * s); },
       dispose() { for (const g of geos) g.dispose(); membrane.dispose(); bone.dispose(); knuckle.dispose(); horn.dispose(); },
     };

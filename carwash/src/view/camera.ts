@@ -40,8 +40,8 @@ export function camera() {
 // The film's first look: the place from across the lot. Wide and tall stages frame it apart.
 // p is the camera in tunnel metres; yaw and pitch in degrees; half is half the frame's height.
 const SHOT = {
-  wide: { p: [-9.0, 1.5, -24.0], yaw: 18, pitch: 9, half: 19 },
-  tall: { p: [-8.5, 1.4, -30.0], yaw: 12, pitch: 13, half: 31 },
+  wide: { p: [-9.6, 1.65, -16.8], yaw: 28, pitch: 10.5, half: 25.3 },
+  tall: { p: [-9.0, 1.5, -26.0], yaw: 16, pitch: 11, half: 34 },
 };
 export const shot = { pos: new Float32Array(3), rot: new Float32Array(9), F: 1.3 };
 export function shotCam() {

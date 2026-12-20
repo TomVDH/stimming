@@ -61,7 +61,7 @@ export function createFluid() {
     // The pot's spin, angular momentum over inertia; and the mean squared speed.
     omega: 0, energy: 0,
     // thick: 0 for broth, 1 for stew.
-    step(dt: number, thick: number) {
+    step(dt: number, thick: number, drag = 0) {
       // Vorticity confinement keeps thin broth swirly; stew stays smooth.
       const eps = 0.9 * (1 - 0.8 * thick);
       for (let j = 1; j < FN - 1; j++) for (let i = 1; i < FN - 1; i++) {
@@ -88,7 +88,7 @@ export function createFluid() {
         fv[k] = sampleF(fv0, sx, sz);
       }
       // Thick soup slows faster; the iron drags at the edge.
-      const damp = Math.exp(-dt * (0.07 + 0.55 * thick)), dampEdge = Math.exp(-dt * (0.6 + 1.2 * thick));
+      const damp = Math.exp(-dt * (0.07 + 0.55 * thick + drag)), dampEdge = Math.exp(-dt * (0.6 + 1.2 * thick + drag));
       for (let k = 0; k < FA; k++) { const d = edge[k] ? dampEdge : damp; fu[k] *= d; fv[k] *= d; }
       // The pressure warm-starts from the last step, so 18 sweeps hold at 128².
       project(18);
@@ -105,6 +105,22 @@ export function createFluid() {
       F.omega = L / I;
       F.energy = E / n;
     },
+    // A plume drives two opposite rolls. The outer flow returns inward.
+    roll(x: number, z: number, angle: number, impulse: number) {
+      const R = 0.46, u = Math.cos(angle), v = Math.sin(angle);
+      const i0 = Math.max(0, Math.floor((x - R + FE) / FC)), i1 = Math.min(FN, Math.ceil((x + R + FE) / FC));
+      const j0 = Math.max(0, Math.floor((z - R + FE) / FC)), j1 = Math.min(FN, Math.ceil((z + R + FE) / FC));
+      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+        const k = j * FN + i;
+        const dx = (cx(i) - x) / R, dz = (cx(j) - z) / R;
+        const q = 1 - dx * dx - dz * dz;
+        if (q <= 0 || !fluid[k]) continue;
+        // Curl of lateral distance times q³ survives pressure projection.
+        const cross = 6 * (u * dz - v * dx), a = impulse * q * q;
+        fu[k] += a * (u * q - dz * cross);
+        fv[k] += a * (v * q + dx * cross);
+      }
+    },
     // The spoon drags nearby soup toward its own speed; thick soup resists more.
     stir(ax: number, az: number, bx: number, bz: number, vx: number, vz: number, dt: number, thick: number) {
       const R = 0.13 + 0.07 * thick, K = 10 / (1 + 2 * thick);
@@ -120,6 +136,18 @@ export function createFluid() {
         const a = 1 - Math.exp(-dt * K * Math.exp(-(dx * dx + dz * dz) / (R * R)));
         fu[k] += (vx - fu[k]) * a;
         fv[k] += (vz - fv[k]) * a;
+      }
+    },
+    // Transfer the ladle's turn to the core. The wall stays still.
+    wind(dt: number, depth: number, torque: number) {
+      const turn = Math.max(-1, Math.min(1, torque)) * depth * dt * 11;
+      if (!turn) return;
+      for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) {
+        const x = cx(i), z = cx(j), r2 = x * x + z * z;
+        if (r2 > 1) continue;
+        const k = j * FN + i, impulse = turn * (1 - r2) / (1 + 12 * r2);
+        fu[k] += z * impulse;
+        fv[k] -= x * impulse;
       }
     },
     // Spin about the vertical axis at a soup point: half the curl, with omega's sign.

@@ -17,6 +17,7 @@ import { strikeU } from '../rock/strike.ts';
 const bowMat = new THREE.ShaderMaterial({
   // uAp: the rock's nearness, 0 far out to 1 at the end of its fall.
   uniforms: { uF: { value: new THREE.Vector4() }, uDir: { value: new THREE.Vector2(1, 0) }, uGain: { value: 0 }, uTime: U.uTime, uGrand: { value: 0 }, uAp: { value: 0 },
+    uFit: { value: new THREE.Vector2(1, 1) },
     uCos: { value: new THREE.Vector3(...linFit(0.8, 0.13, 290)) },
     uHot: { value: new THREE.Vector3(...linFit(0.97, 0.05, 85)) }, uRim: { value: new THREE.Vector3(...linFit(0.78, 0.17, 50)) } },
   transparent: true, depthWrite: false,
@@ -30,7 +31,7 @@ const bowMat = new THREE.ShaderMaterial({
     // The card spans six rock radii each way.
     gl_Position = projectionMatrix * viewMatrix * vec4(uF.xyz + (right * position.x + up * position.y) * uF.w * 6.0, 1.0);
   }`,
-  fragmentShader: /* glsl */`uniform vec2 uDir; uniform float uGain, uTime, uGrand, uAp; uniform vec3 uHot, uRim, uCos; varying vec2 vUv;
+  fragmentShader: /* glsl */`uniform vec2 uDir, uFit; uniform float uGain, uTime, uGrand, uAp; uniform vec3 uHot, uRim, uCos; varying vec2 vUv;
   // One shock shell: a hyperbola round the nose.
   // n: nose standoff, c: nose roundness, m: cone slope; all in rock radii.
   float shellD(float along, float across, float n, float c, float m) {
@@ -41,12 +42,13 @@ const bowMat = new THREE.ShaderMaterial({
   void main() {
     // Rock radii from the rock's centre.
     vec2 q = vUv * 6.0;
-    float along = dot(q, uDir), across = abs(dot(q, vec2(-uDir.y, uDir.x)));
+    float along = dot(q, uDir), across = abs(dot(q, vec2(-uDir.y, uDir.x))) / uFit.y;
     float px = length(fwidth(q));
     // A crescent hugs the nose and wraps down the flanks.
     // Nearer the ground the air is thicker: the shock presses in, thickens and wraps farther.
     // It never thins below about a pixel, so it does not shimmer.
-    float d = shellD(along, across, 1.3 - 0.18 * uAp, 0.5, 1.0 - 0.15 * uAp);
+    float nose = uFit.x + max(0.16 - 0.1 * uAp, 0.45 * px);
+    float d = shellD(along, across, nose, 0.5, 1.0 - 0.15 * uAp);
     float w = max(0.035 + 0.06 * uAp, 0.7 * px);
     // Plasma breaks the shell into racing filaments.
     float fil = 0.72 + 0.28 * sin(across * 9.0 - uTime * 31.0 + 2.0 * sin(along * 5.0 + uTime * 7.0));
@@ -58,7 +60,7 @@ const bowMat = new THREE.ShaderMaterial({
     vec3 col = c * g;
     // The strike: a second thin crescent, violet, a little farther out.
     if (uGrand > 0.01) {
-      float d3 = shellD(along, across, 1.8 + 0.25 * uGrand, 0.65, 0.9);
+      float d3 = shellD(along, across, nose + 0.21 + 0.1 * uGrand, 0.65, 0.9);
       float w3 = max(0.03, 0.6 * px);
       float v = (exp(-d3 * d3 / (w3 * w3)) + 0.1 * exp(-abs(d3) / 0.25)) * exp(-across * across / 3.2) * smoothstep(-1.4, 0.8, along);
       v *= 0.8 + 0.2 * sin(across * 5.0 - uTime * 2.5);
@@ -100,7 +102,30 @@ const haloMat = new THREE.ShaderMaterial({
 export const halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), haloMat);
 halo.frustumCulled = false; halo.renderOrder = ROCK_GLOW_ORDER; halo.visible = false;
 scene.add(halo);
-const bowR = new THREE.Vector3(), bowU = new THREE.Vector3();
+const bowView = new THREE.Matrix4();
+const centre = new THREE.Vector3(), flight = new THREE.Vector3();
+// Project the rotating hull back onto the bow card in rock radii.
+function fitBow() {
+  centre.copy(ast.pos).applyMatrix4(camera.matrixWorldInverse);
+  flight.copy(ast.away).negate().transformDirection(camera.matrixWorldInverse);
+  const depth = Math.max(1, -centre.z), sx = centre.x / depth, sy = centre.y / depth;
+  const dir = bowMat.uniforms.uDir.value;
+  dir.set(flight.x + sx * flight.z, flight.y + sy * flight.z).normalize();
+  if (dir.lengthSq() < 0.5) dir.set(1, 0);
+  bowView.makeRotationFromQuaternion(astMesh.quaternion).premultiply(camera.matrixWorldInverse);
+  const m = bowView.elements, p = astMesh.geometry.attributes.position;
+  let nose = 0, width = 0;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const dz = m[2] * x + m[6] * y + m[10] * z;
+    const scale = depth / Math.max(1, depth - ast.R * dz);
+    const right = (m[0] * x + m[4] * y + m[8] * z + sx * dz) * scale;
+    const up = (m[1] * x + m[5] * y + m[9] * z + sy * dz) * scale;
+    nose = Math.max(nose, right * dir.x + up * dir.y);
+    width = Math.max(width, Math.abs(up * dir.x - right * dir.y));
+  }
+  bowMat.uniforms.uFit.value.set(nose, width);
+}
 export function updateBow() {
   // The strike's nearness grows the haze, the crescent and a violet crescent.
   const g = state.strike && !state.strike.hit ? THREE.MathUtils.smoothstep(strikeU(), 0, 1) : 0;
@@ -110,16 +135,13 @@ export function updateBow() {
   bowMat.uniforms.uF.value.set(ast.pos.x, ast.pos.y, ast.pos.z, ast.R);
   bow.visible = astMesh.visible && !reduced();
   if (!bow.visible) return;
-  // The rock travels against ast.away; that heading, laid on the screen.
-  bowR.setFromMatrixColumn(camera.matrixWorld, 0); bowU.setFromMatrixColumn(camera.matrixWorld, 1);
-  const tx = -ast.away.dot(bowR), ty = -ast.away.dot(bowU), tl = Math.hypot(tx, ty) || 1;
-  bowMat.uniforms.uDir.value.set(tx / tl, ty / tl);
   bowMat.uniforms.uGrand.value = g;
   // The shock brightens and grows as the rock comes down the last stretch.
   const ap = Math.max(clamp((Math.min(ast.s, 1) - 0.25) / 0.75, 0, 1), g);
   bowMat.uniforms.uAp.value = ap;
   // The shock comes in slowly, only as the rock nears the ground (Tom).
   const bk = THREE.MathUtils.smoothstep(ap, 0.35, 1);
+  if (bk > 0) fitBow();
   bowMat.uniforms.uGain.value = 0.9 * astMat.uniforms.uBurn.value * 3 * bk * bk * (1 + 1.5 * g);
 }
 export const headFlare = makeFlare(linFit(0.97, 0.03, 220));

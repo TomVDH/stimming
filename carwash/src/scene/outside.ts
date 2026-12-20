@@ -163,13 +163,13 @@ float outVis(vec3 P, vec3 v) {
   if (segPipe(P, v, POLE, 0.12, LAMP.y)) return 0.0;
   for (int i = 0; i < 2; i++) {
     if (segPipe(P, v, vec2(i == 0 ? -CXW + 0.3 : CXW - 0.3, CZ + 0.45), 0.07, CY1)) return 0.0;
-    if (segPipe(P, v, vec2(PYX + (i == 0 ? -0.55 : 0.55), PYZ + 0.12), 0.1, 11.2)) return 0.0;
+    if (segPipe(P, v, vec2(PYX + (i == 0 ? -0.55 : 0.55), PYZ + 0.12), 0.1, 10.4)) return 0.0;
   }
   // The car in the shot: its body and its cabin as two boxes.
   if (uShot > 0.5 && !sfCar) {
     vec3 o = P - vec3(0.0, 0.0, uS - 0.2);
-    if (segBox(o, v, vec3(-0.95, 0.15, -2.65), vec3(0.95, 0.9, 2.65))) return 0.0;
-    if (segBox(o, v, vec3(-0.75, 0.9, -1.3), vec3(0.75, 1.32, 0.7))) return 0.0;
+    if (segBox(o, v, vec3(-0.95, 0.27, -2.65), vec3(0.95, 1.0, 2.65))) return 0.0;
+    if (segBox(o, v, vec3(-0.75, 1.0, -1.45), vec3(0.75, 1.44, 0.97))) return 0.0;
   }
   return 1.0;
 }
@@ -264,7 +264,17 @@ void groundAt(vec3 G, vec3 D, float t) {
   // Dust and concrete are matt; the road's tar a little less.
   sfSet(G, vec3(0.0, 1.0, 0.0), alb, road > 0.5 ? 0.75 : 0.92, 0.0);
   // Water runs out of the doors and lies in puddles that mirror the lights.
-  float wet = step(abs(G.x), 2.4) * smoothstep(-7.0, -0.5, G.z) * step(G.z, 0.0) + pad * smoothstep(TL + 5.0, TL, G.z);
+  float wet = (1.0 - smoothstep(2.3, 3.1, abs(G.x) + grit)) * smoothstep(-13.5, -4.0, G.z + grit * 2.0) * step(G.z, 0.0) + pad * smoothstep(TL + 5.0, TL, G.z);
+  if (lot > 0.0 && abs(G.x) < 2.6) {
+    float track = abs(abs(G.x) - 0.82);
+    sfAlb *= 1.0 - 0.38 * (1.0 - smoothstep(0.09, 0.19, track)) * grit;
+    if (abs(G.z + 7.95) < 0.14) {
+      sfAlb = vec3(0.21) * (0.14 + 0.86 * step(0.55, fract(G.x * 7.0)));
+      sfMetal = 0.33;
+      sfRough = 0.4;
+      wet = 0.0;
+    }
+  }
   if (wet > 0.0) {
     float pud = smoothstep(0.45, 0.6, cwFbm2(G.xz * vec2(0.9, 0.6) + 2.0));
     vec3 R = normalize(vec3(D.x, -D.y, D.z) + vec3(cwN(G.xz * 3.0) - 0.5, 0.0, cwN(G.xz * 3.0 + 4.0) - 0.5) * 0.03 * (1.0 - pud));
@@ -273,6 +283,18 @@ void groundAt(vec3 G, vec3 D, float t) {
     // Standing water is smooth: the lamps make long streaks in it.
     sfRough = mix(sfRough, 0.1, pud * wet);
     sfEmit = outEmit(G, R) * F * mix(0.2, 0.9, pud) * wet;
+    if (uShot > 0.5 && G.z < uS - 2.9) {
+      vec3 hit = G + R * ((uS - 2.92 - G.z) / max(R.z, 0.01));
+      vec2 d = vec2(abs(hit.x) - 0.9, hit.y - 1.05) / vec2(0.14, 0.44);
+      sfEmit += TAILC * exp(-dot(d, d)) * wet * (0.2 + pud) * grit;
+    }
+  }
+  if (uShot > 0.5 && lot > 0.0) {
+    vec2 car = abs(G.xz - vec2(0.0, uS - 0.2));
+    float contact = smoothstep(0.13, 0.48, length(car - vec2(0.842, 1.575)));
+    float shade = smoothstep(0.0, 0.54, length(max(car - vec2(0.84, 2.44), 0.0)));
+    sfLit *= mix(0.035, 1.0, contact) * mix(0.24, 1.0, shade);
+    sfEmit *= contact * mix(0.03, 1.0, shade);
   }
   // Far off, the ground goes into the haze at the hills' foot.
   if (t > 120.0) sfOver(hills(normalize(vec3(D.x, 0.0005, D.z))).rgb * 0.9, smoothstep(120.0, 2400.0, t));

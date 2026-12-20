@@ -52,6 +52,14 @@ Two vehicles and one flight scene, one at a time (Tom, 2026-11-30: "add new vehi
 
 `scene.js` `VEHICLES` holds each vehicle's model, jet slots, hover, camera and lamp gain. The gas, the apron and the lamps take four jet slots. The exhaust box spans the hot nozzles and holds about 420,000 cells, so the carryall's cells are coarser than the jet's. Each vehicle stores its own Dev values.
 
+The Harrier's pad wash has its own reach. The Gas row sets the base distance. The pad jets multiply it by `1 + 1.3 × rpm`, so the wash still reaches the apron as the jet lifts. The hot rear pair drives a stronger sheet than the cold front pair. The visible plumes keep their own lengths.
+
+The Harrier's nozzle shimmer uses 0.165 m cells drifting with the exhaust at the defaults. The pad wash moves and catches light without refracting the view.
+
+The two hot Harrier outlets also use `makeNozzleBend` from `shared/jet.ts`. Streaks travel along the swivel axes at the core speed. They refract the luminous plume and the view behind it, fade downstream and stop at cut. Dev → Heat haze: Ribs controls strength, Rib width sets spacing, Rib length sets reach and Speed scales travel. The Jet exhaust card uses the same controls.
+
+On the Harrier, drag adds power only while held. At release the engine spools to the slider setting. At the defaults, the core moves at 29 m/s in hover and 40 m/s at full lift. The plume grows from 3 m to 4.95 m. Below 6% rpm the hot jets stop feeding heat and soot, the lamps go dark and the remaining gas cools. At cut the wheels settle level on the pad.
+
 ## Controls
 
 Bar v3, from the `bar` spec in `initPage()`.

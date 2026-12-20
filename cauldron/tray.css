@@ -1,2 +1,5 @@
 /* Cauldron: the ingredient icons on the shared Bar v3 tray (shared/signal-tray.css). */
 .sgt-tray .sgt-well > svg { filter: drop-shadow(0 4px 5px oklch(0 0 0 / .35)); }
+
+/* The single ribbon needs no height from neighbouring trays. */
+.sg-ui[data-v5] .sgt-tray { --v5-h: 0px; }
