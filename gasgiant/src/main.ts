@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, LAYERS, lightAt, lightTable, luma, LUT_N } from './world.js';
-import { MAP_FS } from './map.js';
+import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_ENC_FS, CARD_MS, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS } from './post.js';
@@ -55,7 +55,7 @@ let frozen = reduced();
 /* ---------- state ---------- */
 const S = {
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
-  yaw: 0, pitch: 0, tMap: 2600, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
+  yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
   wispY: 0, crush: -1, crackLvl: 0,
   // Dev previews: a crush with no return to the top, and an entry burn.
   crushDev: -1, entryDev: 0,
@@ -185,10 +185,10 @@ const DEV = [
   slider('Window timing', 'frostBack', 'Frost back, per s', 0.05, 1, 0.01),
   slider('Window timing', 'jolt', 'Crack jolt', 0, 3, 0.05),
   slider('Window timing', 'rushK', 'Near fog rush', 0.2, 3, 0.05),
-  { type: 'button', group: 'Window play', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; touch(); } },
-  { type: 'button', group: 'Window play', label: 'Entry burn', text: 'Play', onClick: () => { S.entryDev = 1; touch(); } },
-  { type: 'button', group: 'Window play', label: 'Crack jolt', text: 'Play', onClick: () => { S.shake += TUNE.jolt; touch(); } },
-  { type: 'button', group: 'Reset', label: 'All dev values', text: 'Defaults', onClick: () => { for (const [id, v] of Object.entries(TUNE_DEF)) ui.setting('gg_' + id)?.set(v, true); } },
+  { type: 'button', id: 'gg_playCrush', group: 'Window play', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; touch(); } },
+  { type: 'button', id: 'gg_playEntry', group: 'Window play', label: 'Entry burn', text: 'Play', onClick: () => { S.entryDev = 1; touch(); } },
+  { type: 'button', id: 'gg_playJolt', group: 'Window play', label: 'Crack jolt', text: 'Play', onClick: () => { S.shake += TUNE.jolt; touch(); } },
+  { type: 'button', id: 'gg_defaults', group: 'Reset', label: 'All dev values', text: 'Defaults', onClick: () => { for (const [id, v] of Object.entries(TUNE_DEF)) ui.setting('gg_' + id)?.set(v, true); } },
 ];
 
 /* ---------- bar ---------- */
@@ -221,7 +221,8 @@ canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
 const watch = loadWatch(ID, canvas);
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext;
-let P: ProgSet = null as unknown as ProgSet, vao: WebGLVertexArrayObject | null = null, T = {} as Targets, bloom: ReturnType<typeof bloomChain> = null as unknown as ReturnType<typeof bloomChain>, vol: WebGLTexture | null = null, lut: WebGLTexture | null = null, swirl: Target | null = null, wall: WebGLTexture | null = null;
+let P: ProgSet = null as unknown as ProgSet, vao: WebGLVertexArrayObject | null = null, T = {} as Targets, bloom: ReturnType<typeof bloomChain> = null as unknown as ReturnType<typeof bloomChain>, lut: WebGLTexture | null = null, swirl: Target | null = null, wall: WebGLTexture | null = null;
+let vol: WebGLTexture | null = null, funnel: WebGLTexture | null = null;
 // The flipbook cards: baked the first time Dev picks them.
 let cards: Awaited<ReturnType<typeof bakeCards>> | null = null, cardsJob: Promise<void> | null = null;
 // The march settles over frames: each frame blends into the last one.
@@ -341,7 +342,7 @@ async function setup() {
   // Only the march zone the eye starts in links before the first frame.
   const zone = zoneFor(S.alt);
   const src = {
-    bake: BAKE_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
+    bake: BAKE_FS, funnel: FUNNEL_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
   };
   const set: ProgSet = {};
   for (const [k, fs] of Object.entries(src)) set[k] = program(gl, TRI_VS, pruneGLSL(fs));
@@ -356,7 +357,8 @@ async function setup() {
   MZ[zone] = P.march;
   if (QA) globalThis.__gg.link = link;
   watch.step('bake');
-  bakeVolume(64);
+  vol = bakeVolume(P.bake, 64, 64, 64);
+  funnel = bakeVolume(P.funnel, 384, 160, 24, vol);
   bakeSwirl(1024);
   bakeWall();
   lut = gl.createTexture();
@@ -385,24 +387,30 @@ function makeCards() {
   })();
 }
 
-// The 64 cubed noise volume: one draw per layer into a 3D texture.
-function bakeVolume(n: number) {
-  vol = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_3D, vol);
-  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, n, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
+// Noise tiles everywhere. The cyclone only tiles in angle and radius.
+function bakeVolume(pass: Prog, w: number, h: number, depth: number, noise?: WebGLTexture) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_3D, tex);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, w, h, depth, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, noise ? gl.CLAMP_TO_EDGE : gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
   const fb = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-  gl.viewport(0, 0, n, n);
-  gl.useProgram(P.bake.p);
+  gl.viewport(0, 0, w, h);
+  gl.useProgram(pass.p);
+  if (noise) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_3D, noise);
+    gl.uniform1i(pass.u.uVol, 0);
+  }
   gl.bindVertexArray(vao);
-  for (let z = 0; z < n; z++) {
-    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, vol, 0, z);
-    gl.uniform1f(P.bake.u.uZ, (z + 0.5) / n);
+  for (let z = 0; z < depth; z++) {
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, z);
+    gl.uniform1f(pass.u.uZ, (z + 0.5) / depth);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.deleteFramebuffer(fb);
+  return tex;
 }
 
 // The top deck's swirls: one draw into a 1024 square tile that repeats, with mips.
@@ -471,16 +479,17 @@ function resize(force = false) {
 // The capsule holds its own frame; the drag turns the eye in it and moves the head a little.
 const DEG = Math.PI / 180;
 function basis() {
-  // The capsule tips a little lower as it sinks; floor and ceiling stay in view.
-  const pitchC = (-3 + -10 * (1 - smooth(-60, 160, S.alt))) * DEG;
-  // Capsule axes in the world: X right, Y up, Z back toward the eye.
-  const X = [1, 0, 0];
-  const Y = [0, Math.cos(pitchC), Math.sin(pitchC)];
-  const Z = [0, -Math.sin(pitchC), Math.cos(pitchC)];
-  // The look: yaw about Y, then pitch about X, in capsule axes.
-  // The eye sits left of the window and looks across it, as in Window seat.
   // A narrow stage eases the angle and moves the eye back, so the whole window shows.
   const wide = cabinOff() ? 0 : smooth(0.6, 1.4, W / H);
+  // Keep the eye inside the port as the seat moves inboard.
+  const orbit = smooth(36, 260, S.alt);
+  const yawC = (1 - wide) * 11 * orbit * DEG;
+  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit) * DEG;
+  const ca = Math.cos(yawC), sa = Math.sin(yawC);
+  // Capsule axes in the world: X right, Y up, Z back.
+  const X = [ca, 0, sa];
+  const Y = [-sa * Math.sin(pitchC), Math.cos(pitchC), ca * Math.sin(pitchC)];
+  const Z = [-sa * Math.cos(pitchC), -Math.sin(pitchC), ca * Math.cos(pitchC)];
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
   const ly = (S.yaw + 21 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
@@ -495,7 +504,9 @@ function basis() {
   const r = col(0), u = col(1), z = col(2);
   const fwd = world([-z[0], -z[1], -z[2]]);
   // The head sways 2 cm with the mouse; leaning in moves it to the port's centre, 2 cm off the wall.
-  const rest = [-0.2 * wide - 0.0025 * S.yaw, 0.01 + 0.002 * S.pitch, 0.4 + 0.3 * (1 - wide)];
+  // In portrait, lean closer until the rings clear the frosted rim.
+  const seat = 0.4 + (0.3 - 0.11 * orbit) * (1 - wide);
+  const rest = [-0.2 * wide - 0.0025 * S.yaw, 0.01 + 0.002 * S.pitch, seat];
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
   const lookM = new Float32Array([r[0], r[1], r[2], u[0], u[1], u[2], z[0], z[1], z[2]]);
@@ -532,8 +543,8 @@ function step(dt: number) {
   if (performance.now() - slideAt > 300) ui.slider?.set(depthOf(S.alt));
   saveT += dt;
   if (saveT > 2 && S.v !== 0) { saveT = 0; saveSpot(); }
-  // Time runs fast high up, so the storm turns; slow in the decks, so near clouds do not blur.
-  const k = 4 + 26 * smooth(-20, 120, S.alt);
+  // Keep the broad belts slow even from orbit.
+  const k = 1.5 + 6 * smooth(-20, 120, S.alt);
   S.tMap += sdt * k * (frozen && !S.diving && !S.v ? 0 : 1);
   S.tC += sdt * (frozen && !S.diving ? 0 : 1);
   // The eye adapts slowly, and never fully.
@@ -608,12 +619,18 @@ function render(dt: number) {
   const cam = [0, S.alt, 0];
   gl.bindVertexArray(vao);
   gl.disable(gl.BLEND);
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_3D, funnel);
   // Pass 1: the map, at 30 fps or less.
   mapAge += dt;
   if (mapAge > 1 / 30 || frameNo === 0) {
     mapAge = 0;
     gl.useProgram(P.map.p);
     sunTo(P.map);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_3D, vol);
+    gl.uniform1i(P.map.u.uVol, 0);
+    gl.uniform1i(P.map.u.uFunnel, 3);
     gl.uniform1f(P.map.u.uT, S.tMap);
     tri(gl, T.map, vao);
   }
@@ -632,6 +649,7 @@ function render(dt: number) {
   gl.activeTexture(gl.TEXTURE2);
   gl.bindTexture(gl.TEXTURE_3D, vol);
   gl.uniform1i(u.uVol, 2);
+  if (u.uFunnel) gl.uniform1i(u.uFunnel, 3);
   if (u.uSwirl) bind(gl, M, 'uSwirl', 4, swirl as Target);
   if (u.uWall) {
     gl.activeTexture(gl.TEXTURE5);
@@ -686,11 +704,13 @@ function render(dt: number) {
   for (let i = 3; i < 16; i += 4) flash[i] *= fk;
   gl.uniform4fv(u.uFlash, flash);
   // The bake: start one when the eye hangs still and the old one no longer fits; stop it when the eye moves.
-  const settled = !S.diving && Math.abs(S.v) < 0.05 && S.slideTo == null;
-  if (TUNE.bake > 0 && !BK.tex) {
+  // The rolling cube would freeze rotating arms in separate strips.
+  const settled = S.alt < 42 && !S.diving && Math.abs(S.v) < 0.05 && S.slideTo == null;
+  if (!BK.dummy) BK.dummy = cubeTex(1, gl.RGBA16F);
+  if (settled && TUNE.bake > 0 && !BK.tex) {
     BK.tex = cubeTex(BK.N, gl.RGBA16F); BK.texD = cubeTex(BK.N, gl.R16F);
     BK.bTex = cubeTex(BK.N, gl.RGBA16F); BK.bTexD = cubeTex(BK.N, gl.R16F);
-    BK.dummy = cubeTex(1, gl.RGBA16F); BK.fb = gl.createFramebuffer();
+    BK.fb = gl.createFramebuffer();
   }
   // A move stops any job; a rolling one leaves the front bake in use.
   if (BK.job && (!settled || TUNE.bake <= 0)) { if (!BK.job.roll) BK.ok = false; BK.job = null; }
@@ -701,7 +721,7 @@ function render(dt: number) {
     // ?qa: __gg.noRoll = true holds the rolling rebake, to time it.
     } else if (BK.fade >= 1 && !globalThis.__gg?.noRoll) BK.job = { f: 0, k: 0, p: 0, roll: true };
   }
-  const baked = TUNE.bake > 0 && BK.ok && (!BK.job || BK.job.roll) && Math.abs(S.alt - BK.alt) < 0.4;
+  const baked = settled && TUNE.bake > 0 && BK.ok && (!BK.job || BK.job.roll) && Math.abs(S.alt - BK.alt) < 0.4;
   gl.uniform1f(u.uMode, baked ? 1 : 0);
   gl.uniform1f(u.uNear, BK.near);
   gl.activeTexture(gl.TEXTURE6);
@@ -726,7 +746,9 @@ function render(dt: number) {
   const fwl = Math.hypot(...b.fwd), fw = b.fwd.map(x => x / fwl);
   const dA = Math.acos(Math.min(1, fw[0] * lastView.fwd[0] + fw[1] * lastView.fwd[1] + fw[2] * lastView.fwd[2]));
   const flashing = Math.max(flash[3], flash[7], flash[11], flash[15]) > 0.02;
-  const hk = lastView.fresh ? 1 : Math.min(1, Math.max(0.15 + dA * 40 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
+  // Shorten the history where the turning cloud tops would smear.
+  const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
+  const hk = lastView.fresh ? 1 : Math.min(1, Math.max(fresh + dA * 40 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
   lastView.fwd = fw as Vec3; lastView.alt = S.alt; lastView.fresh = false;
   gl.useProgram(P.hist.p);
   bind(gl, P.hist, 'uCur', 0, TM);

@@ -106,10 +106,8 @@ export function lightTable() {
 
 export const luma = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
-// The map's square, km: it covers what the eye sees from the top.
-export const MAP_C: Vec2 = [0, -2800], MAP_S = 16000;
 // The great storm: centre and half axes, km.
-export const STORM: { c: Vec2; ax: Vec2 } = { c: [750, -950], ax: [1500, 1000] };
+export const STORM: { c: Vec2; ax: Vec2 } = { c: [180, -730], ax: [960, 780] };
 
 // The GLSL every pass shares: the planet, the rings, the ring shadow, the palette.
 export const COMMON = /* glsl */`
@@ -127,10 +125,18 @@ const vec3 AXIS = vec3(${AXIS.map(v => v.toFixed(6)).join(', ')});
 // The sun is a uniform, so the dev panel can move it.
 uniform vec3 uSun;
 #define SUN uSun
-const vec2 MAP_C = vec2(${MAP_C[0].toFixed(1)}, ${MAP_C[1].toFixed(1)});
 const vec2 ST_C = vec2(${STORM.c[0].toFixed(1)}, ${STORM.c[1].toFixed(1)});
 const vec2 ST_AX = vec2(${STORM.ax[0].toFixed(1)}, ${STORM.ax[1].toFixed(1)});
-const float MAP_S = ${MAP_S.toFixed(1)};
+// Pack the most texels around the eye. The horizon needs fewer.
+const float MAP_K = 800.0, MAP_EDGE = 1.1;
+vec2 mapPoint(vec2 uv) {
+  vec2 v = uv * 2.0 - 1.0;
+  return ST_C + MAP_K * v / (MAP_EDGE - abs(v));
+}
+vec2 mapUV(vec2 xz) {
+  vec2 d = xz - ST_C;
+  return 0.5 + 0.5 * MAP_EDGE * d / (MAP_K + abs(d));
+}
 const float LUT_LO = ${LUT_LO.toFixed(1)}, LUT_HI = ${LUT_HI.toFixed(1)};
 float altOf(vec3 p) { return length(p - PC) - R; }
 // The near and far hit of a ray on a sphere round the centre; x > y means a miss.
@@ -146,9 +152,19 @@ float rn1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * 
 // The rings' normal optical depth at radius r, in planet radii.
 // C ring, dense B ring, the division, A ring with its gap, the thin F ring.
 float ringTau(float r) {
-  float ringlets = 0.7 + 0.3 * rn1(r * 900.0);
+  if (r < 1.23 || r > 2.445) return 0.0;
+  float ringlets = 0.78 + 0.22 * rn1(r * 820.0);
   float tau = 0.0;
-  tau += 0.09 * step(1.29, r) * step(r, 1.59) * (0.6 + 0.8 * rn1(r * 260.0));
+  // The C ring has broad shelves separated by narrow clear lanes.
+  float shelf = smoothstep(1.305, 1.316, r) - smoothstep(1.395, 1.40, r);
+  float lane = smoothstep(1.382, 1.384, r) - smoothstep(1.391, 1.393, r);
+  float dust = smoothstep(1.336, 1.338, r) - smoothstep(1.347, 1.352, r);
+  float bands = 0.45 + 0.75 * rn1(r * 64.0) + 0.48 * rn1(r * 260.0);
+  tau += smoothstep(1.255, 1.265, r) * (1.0 - smoothstep(1.58, 1.59, r))
+       * (0.041 + 0.115 * shelf + 0.32 * smoothstep(1.4, 1.55, r)) * bands
+       * (1.0 - 0.98 * lane) * (1.0 - 0.72 * dust);
+  float inner = (r - 1.243) / 0.0018;
+  tau += 0.085 * exp(-inner * inner);
   tau += mix(1.1, 2.6, smoothstep(1.59, 1.8, r)) * step(1.59, r) * step(r, 2.04) * (0.75 + 0.5 * rn1(r * 420.0));
   tau += 0.08 * step(2.04, r) * step(r, 2.11);
   tau += 0.38 * smoothstep(2.11, 2.13, r) * (1.0 - smoothstep(2.355, 2.37, r)) * (1.0 - step(2.307, r) * step(r, 2.313)) * (0.5 + rn1(r * 1700.0));

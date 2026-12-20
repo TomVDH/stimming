@@ -3,6 +3,7 @@
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
 import { COMMON } from './world.js';
+import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
 import { TW_DECL, TW_MARCH, CARD_GL } from '../twisters.js';
 
@@ -128,6 +129,7 @@ uniform float uRays;
 // ?qa: 1 slope, 2 fold, 3 sun, 4 inner, 5 sky and diffuse, 9 many twisters.
 uniform float uDbg;
 ${COMMON}
+${FUNNEL}
 ${CLOUDS}
 const float SIG = 1.1;
 const float SW_TILE = ${SW_TILE.toFixed(1)};
@@ -138,10 +140,10 @@ const vec3 FLASH_C = vec3(0.64, 0.74, 1.0);
 const vec3 SKY_C = vec3(0.07, 0.14, 0.17);
 vec4 lut(float h) { return textureLod(uLut, vec2(clamp((h - LUT_LO) / (LUT_HI - LUT_LO), 0.0, 1.0), 0.5), 0.0); }
 vec4 mapAt(vec2 xz) {
-  vec2 uv = (xz - MAP_C) / MAP_S + 0.5;
+  vec2 uv = mapUV(xz);
   vec4 m = textureLod(uMap, uv, 0.0);
   float edge = max(abs(uv.x - 0.5), abs(uv.y - 0.5));
-  return mix(m, vec4(0.45, 0.45, 0.0, 0.05), smoothstep(0.44, 0.5, edge));
+  return mix(m, vec4(0.45, 0.45, 0.0, 0.05), smoothstep(0.48, 0.5, edge));
 }
 vec3 gAlb = vec3(1.0);
 float gOpen = 0.0;
@@ -335,21 +337,6 @@ float dens(vec3 p, float lod, float fine, float full) {
     vec4 n1 = textureLod(uVol, q / 70.0 + vec3(0.0, uT * 0.0006, 0.0), 0.0);
     vec3 qr = vec3(0.8 * q.x - 0.6 * q.z, q.y, 0.6 * q.x + 0.8 * q.z);
     vec4 n2 = textureLod(uVol, qr / 17.3 + vec3(0.37, uT * 0.0015, 0.71), 0.0);
-    // In the storm the billows swirl: the noise lies on angle and log radius, as in Tornado alley.
-    // On those axes the turn and the outflow are one slide, so nothing winds up.
-    vec2 se = (p.xz - ST_C) / ST_AX;
-    float sr = length(se);
-    float wS = (1.0 - smoothstep(0.9, 1.2, sr)) * step(-8.0, h);
-    if (wS > 0.0) {
-      float lr = log(max(sr, 0.03)) - 0.00012 * uTMap;
-      float ang = atan(se.y, se.x) + 0.0014 * uTMap - 2.6 * lr;
-      // Tornado alley's ratio of log radius to angle: arms, not rings.
-      vec3 sp = vec3(cos(ang) * 1.6 + lr * 2.0, h * 0.04, sin(ang) * 1.6);
-      vec4 s1 = textureLod(uVol, sp + vec3(0.0, uT * 0.0006, 0.0), 0.0);
-      vec4 s2 = textureLod(uVol, sp * vec3(3.1, 2.0, 3.1) + vec3(0.37, uT * 0.0015, 0.71), 0.0);
-      n1 = mix(n1, s1, wS);
-      n2 = mix(n2, s2, wS);
-    }
     float nb = n1.r + fine * 0.3 * (n2.r - 0.5);
     // Wide cells break each deck here and there.
     vec4 nc = textureLod(uVol, vec3(0.6 * q.x + 0.8 * q.z, h * 4.0, 0.8 * q.x - 0.6 * q.z) / 157.0 + vec3(0.11, 0.0, 0.53), 0.0);
@@ -359,19 +346,37 @@ float dens(vec3 p, float lod, float fine, float full) {
     vec4 vk = vec4(0.0);
     // @seg ammonia
     if (h > 0.0) {
+      // Follow the sloping deck through the baked cloud column.
+      vec2 se = (p.xz - ST_C) / ST_AX;
+      float sr = length(se);
+      float wS = 1.0 - smoothstep(0.9, 1.2, sr);
+      float spiral = 1.0 - smoothstep(0.37, 1.30, sr);
+      float throat = smoothstep(0.025, 0.19, sr);
+      vec4 bank = vec4(0.5);
+      if (spiral > 0.0) {
+        float level = 0.5 + (h - 6.0 - 14.0 * m.r) / 28.0;
+        bank = inflow(se, sr, uTMap - ${MAP_START.toFixed(1)}, 0.0, level);
+        n1 = mix(n1, bank, spiral);
+        n2 = mix(n2, bank.abga, spiral);
+        nb = mix(nb, bank.r, spiral);
+      }
       // The ammonia deck: tops follow the map; billows stand on them; a lumpy ceiling below.
       // Billows stand taller in the zones and the storm, where the cloud is thick.
       // The swirls set the big forms: arms, rolls and folds, after Tornado alley's deck.
-      // The mip level follows the pixel's footprint: 2 km a texel.
+      // The mip level follows the pixel's footprint.
       float tk = 120.0 * (exp2(lod) - 1.0);
       float mip = max(0.0, log2(max(tk, 1.0) * 0.00075));
       vec4 sw = textureLod(uSwirl, p.xz / SW_TILE + vec2(0.37, 0.61), mip);
       float big = swH(sw) + 2.0 * fine * (sw.g - 0.5);
+      float crowns = 3.5 * (bank.a - 0.5) + 8.0 * (bank.g - 0.45) + 4.0 * (bank.b - 0.45);
+      big = mix(big, (0.28 + throat) * crowns, spiral);
       // After Tornado alley's storm base: a step toward the sun finds the lit side of each roll.
       // gFace is the sun on the slope over the sun on flat cloud.
       if (full > 0.5) {
         vec2 sxz = normalize(SUN.xz + 1e-5);
-        float s = (swH(textureLod(uSwirl, (p.xz + sxz * 5.0) / SW_TILE + vec2(0.37, 0.61), mip)) - swH(sw)) / 5.0;
+        vec2 ahead = p.xz + sxz * 5.0;
+        float rise = swH(textureLod(uSwirl, ahead / SW_TILE + vec2(0.37, 0.61), mip)) - swH(sw);
+        float s = (rise * (1.0 - spiral) + 14.0 * (mapAt(ahead).r - m.r)) / 5.0;
         gFace = clamp((SUN.y - s * length(SUN.xz)) / max(SUN.y, 0.05), 0.0, 2.5);
       }
       float top = 6.0 + 14.0 * m.r + big + 2.5 * (nb - 0.5);
@@ -386,13 +391,28 @@ float dens(vec3 p, float lod, float fine, float full) {
       float rg = 1.0 - abs(2.0 * n3.a - 1.0);
       rel += 4.0 * rg * rg * rg - 1.4;
       rel *= fine * (0.25 + 0.4 * m.r);
+      // Resolve smaller cells as the capsule skims a feeder band.
+      // Shadow taps need the same surface as the view ray.
+      float cells = wS * (1.0 - smoothstep(35.0, 175.0, distance(p, uCam)));
+      if (cells > 0.0 && abs(top + rel - h) < 3.0) {
+        vec3 plume = vec3(p.x, h * 0.65 - uT * 0.018, p.z);
+        plume += (n2.arg - 0.5) * 1.7;
+        vec4 head = textureLod(uVol, plume / 6.7, 0.0);
+        vec4 fray = textureLod(uVol, (plume + head.gba * 0.45) / 1.73, 0.0);
+        rel += cells * (2.8 * (head.b - 0.45) + 0.92 * (fray.r - 0.68));
+      }
       top += rel;
+      // Deep troughs still close above the first void.
+      top = mix(top, max(3.5, top), spiral);
       // The underside belongs to the void below: the deck runs down to 0.
       float base = -1.0 + 2.0 * (nb - 0.5);
       float sh = min(top - h, (h - base) * 0.7);
       // The cover is whole: no holes, no breaks (Tom, 2026-11-24). The void's rays keep their own breaks.
       // A crisp top near the eye lets the heads cast shadows.
       d = smoothstep(0.0, 0.35 + 0.85 * lod, sh) * (0.55 + 0.45 * n1.b);
+      // Soft streamers cross the gaps between dense banks.
+      float plume = smoothstep(-2.5, 1.0, sh) * smoothstep(0.35, 0.84, bank.r + bank.b - 0.5);
+      d = mix(d, max(d * (0.52 + 0.76 * bank.g), 0.19 * plume), spiral);
       // Inside, the deck churns: dense billows round thin pockets the eye sees through.
       // The top keeps its skin; the pockets open from 2 km down.
       // Pockets are 4 km across; the interior is thin enough to see billows 3 to 5 km off.
@@ -404,16 +424,24 @@ float dens(vec3 p, float lod, float fine, float full) {
       // Hue drifts a little with the billows, so the colours blend in the cloud.
       // Valleys between heads see less sky; their colour runs deeper.
       float ao = clamp(0.5 + 0.2 * rel, 0.2, 1.15);
-      float sat = clamp(m.b + 0.35 * (1.0 - ao), 0.0, 1.0);
-      gAlb = mix(vec3(0.86, 0.9, 0.88), pal(m.g + 0.22 * (n1.a - 0.5) + 0.12 * (n2.a - 0.5)), sat);
+      float sat = clamp(m.b + 0.23 * (1.0 - ao), 0.0, 1.0);
+      float hue = m.g + 0.13 * (n1.a - 0.5) + 0.08 * (n2.a - 0.5);
+      // Let the belts tint the crests as they enter the spiral.
+      vec3 belt = pal(hue);
+      vec3 foam = mix(vec3(0.86, 0.9, 0.88), belt, 0.19 * spiral);
+      gAlb = mix(foam, belt, sat);
+      // The wall shields the lower, purple cloud from the grazing sun.
+      float shelter = wS * (1.0 - smoothstep(0.08, 0.72, m.r));
+      shelter = mix(shelter, 1.0 - smoothstep(0.04, 0.24, sr + 0.105 * (bank.r - 0.5)), spiral);
+      gAlb *= mix(vec3(1.0), vec3(0.052, 0.044, 0.105), shelter);
       gOpen = clamp(1.0 - (top - h) / 6.0, 0.0, 1.0) * ao;
       // Folds and troughs between the arms go dark; the crests keep the light.
-      gFold = clamp(smoothstep(1.5, -6.0, big + 0.6 * rel) * 0.6 + 0.6 * (1.0 - smoothstep(0.2, 0.9, gFace)), 0.0, 1.0);
+      gFold = clamp((1.0 - smoothstep(-6.0, 1.5, big + 0.6 * rel)) * 0.6 + 0.6 * (1.0 - smoothstep(0.2, 0.9, gFace)), 0.0, 1.0);
       // Thunderheads: one 90 km cell in fifteen in the zones punches up to 32 to 40 km.
       // A lumpy tower with a domed top; a thin anvil spreads downwind in the top fifth.
       vec2 tc = floor(p.xz / 90.0);
       vec3 tr = th3(tc + 71.0);
-      if (tr.z > 0.965 - 0.05 * m.r) {
+      if (sr > 0.3 && tr.z > 0.965 - 0.05 * m.r) {
         float H = 32.0 + 8.0 * tr.x;
         float g = clamp(h / H, 0.0, 1.0);
         vec2 tq = p.xz - (tc + 0.2 + 0.6 * tr.xy) * 90.0;
@@ -669,11 +697,12 @@ float topDens(vec3 q) {
   float h = altOf(q);
   if (h > 40.0 || h < 0.0) return 0.0;
   vec4 m = mapAt(q.xz);
-  float top = 6.0 + 14.0 * m.r + swH(textureLod(uSwirl, q.xz / SW_TILE + vec2(0.37, 0.61), 2.0));
+  float sr = length((q.xz - ST_C) / ST_AX);
+  float top = 6.0 + 14.0 * m.r + smoothstep(0.37, 1.30, sr) * swH(textureLod(uSwirl, q.xz / SW_TILE + vec2(0.37, 0.61), 2.0));
   float d = smoothstep(0.0, 1.5, top - h) * 0.8;
   vec2 tc = floor(q.xz / 90.0);
   vec3 tr = th3(tc + 71.0);
-  if (tr.z > 0.965 - 0.05 * m.r) {
+  if (sr > 0.3 && tr.z > 0.965 - 0.05 * m.r) {
     float H = 32.0 + 8.0 * tr.x, g = clamp(h / H, 0.0, 1.0);
     vec2 tq = q.xz - (tc + 0.2 + 0.6 * tr.xy) * 90.0;
     float rc = (5.0 + 5.0 * tr.y) * (0.6 + 0.5 * g) * 0.95, ra = rc * (3.0 + 2.0 * tr.x);
@@ -806,7 +835,10 @@ void main() {
         // A funnel's smooth wall shows the taps as bands where the ceiling enters each one.
         // Its taps shift per pixel, and the frame history blends them smooth.
         float lj = tw.w > 0.5 ? fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 7.31, vec2(0.06711056, 0.00583715)))) : 0.0;
-        float tau = SIG * (lod < 2.5 ? lightOD(p, ld, lod, lj) : inWin ? 3.0 : 0.0);
+        float od = lod < 2.5 ? lightOD(p, ld, lod, lj) : inWin ? 3.0 : 0.0;
+        // Ease into slope shading before the shadow taps run out.
+        if (!inWin) od *= 1.0 - smoothstep(2.05, 2.5, lod);
+        float tau = SIG * od;
         float beer = exp(-tau);
         // The multiple-scatter term carries the light into the cloud, so thin parts glow.
         float lit = beer + uTune.x * exp(-0.22 * tau);
@@ -969,7 +1001,9 @@ void main() {
     // Aerial perspective over the deck: far bands fade into the limb's teal, brightest toward the sun.
     // The colour matches the sky's limb haze in sky.js, so the far deck melts into the horizon.
     if (tail && !inWin && tHit > 0.0) {
-      float hz = 1.0 - exp(-(tHit - t0a) / 1100.0);
+      // The low sightline crosses more haze above the cloud shell.
+      float slant = max(t0a - 650.0, 0.0);
+      float hz = 1.0 - exp(-(tHit - t0a + slant * 0.85) / 1100.0);
       vec3 hzC = vec3(0.38, 0.66, 0.68) * 0.5 * (0.7 + 0.5 * min(clPhase(dot(rd, SUN)), 3.0));
       col = mix(col, hzC * al, hz * 0.85);
     }
