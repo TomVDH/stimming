@@ -6,9 +6,12 @@ import { Color, DirectionalLight, EquirectangularReflectionMapping, Group, HalfF
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { atmosphereFor } from '../../shared/atmosphere.js';
-import { AIR_KM, hazeSun, makeSkyBake } from '../../shared/atmosphere-tsl.js';
+import { AIR_KM, hazeSun, makeSkyBake, smokeSun } from '../../shared/atmosphere-tsl.js';
+import { SMOKE } from '../../shared/airmulti.js';
+import { makeCloudDeckTSL } from '../../shared/clouddeck-tsl.js';
 import { dayAt } from '../../shared/daytime.js';
 import { makeSkyTSL } from '../../shared/sky-tsl.js';
+import { PLACES, sunAt } from '../../shared/sunmoon.js';
 import { AHEAD } from '../../shared/megacity/roads.js';
 import { airTo, makeCity } from './albedo-city.js';
 import { makeTerrace } from './albedo-terrace.js';
@@ -28,7 +31,17 @@ const START = (() => { const s = dayAt(OPEN, { moon: 'high' }).sun; return Math.
 const turner = deg => { const a = START + deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return v => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; };
 // The sun stands 6 degrees down, civil dusk, at 18.40. The exposure holds past it.
 const DUSK = 18.4007;
-const airAt = (hour, turned) => { const d = dayAt(hour, { moon: 'high' }); return atmosphereFor(turned(d.sun), turned(d.moon), { eyeKm: 0.06, multi: true }); };
+const airAt = (d, turned) => atmosphereFor(turned(d.sun), turned(d.moon), { eyeKm: 0.06, multi: true });
+// The sun over Vancouver on 21 June; the hour is Pacific daylight time.
+const june = hour => sunAt(new Date(Date.UTC(2026, 5, 21) + (hour + 7) * 3600e3), ...PLACES.vancouver);
+// Both paths set at the same bearing.
+const SLANT = (() => { const a = dayAt(18).sun, b = june(21.27).dir; return Math.atan2(a[2], a[0]) - Math.atan2(b[2], b[0]); })();
+const dayOf = (hour, summer) => {
+  if (!summer) return dayAt(hour, { moon: 'high' });
+  const s = june(hour), deg = s.altitude * 180 / Math.PI, c = Math.cos(SLANT), n = Math.sin(SLANT);
+  // Night, moon and stars follow the sun's height, as on the lab's own day.
+  return { ...dayAt(hour < 13.2 ? 6 + deg / 15 : 18 - deg / 15, { moon: 'high' }), sun: [s.dir[0] * c - s.dir[2] * n, s.dir[1], s.dir[0] * n + s.dir[2] * c] };
+};
 const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 // The night sky's fill on white walls, linear.
 const NIGHT = [0.006, 0.011, 0.024];
@@ -37,8 +50,22 @@ const KNOBS: Knob[] = [
   ['expo', 'Exposure', 0.1, 2, 0.01, 0.64, 'The scene\'s own light level.'],
   ['bearing', 'Sun bearing', -180, 180, 1, BEARING, 'The sun\'s bearing from the wide view\'s axis at 17:10, in degrees.'],
   ['haze', 'Haze distance, km', 3, 80, 0.5, 36, 'The distance at which the haze layer hides 63 percent. It reddens the sun and whitens the horizon.'],
-  ['shafts', 'Shadow in haze', 0, 1, 0.01, 1, 'How much the towers\' shadows darken the lit haze.'],
+  ['smoke', 'Smoke and dust', 0, 0.6, 0.01, 0.04, 'Fine grains in the air: its optical depth. 0.04 is a clear day, 0.2 a summer haze, 0.5 forest-fire smoke. It turns a low sun red.'],
+  ['summer', 'Vancouver June sun', 0, 1, 1, 0, 'The sun of 21 June in Vancouver. It sets at 21:20 on a slant, so the gold lasts twice as long.'],
+  ['cover', 'Cloud cover', 0, 1, 0.01, 0.3, 'How much of the sky the low clouds fill.'],
+  ['high', 'High cloud', 0, 1, 0.01, 0.3, 'The thin sheet 7 km up. It catches red light after the sun has set.'],
+  ['sky', 'Cloud pattern', 0, 40, 1, 1, 'Another stretch of the same sky.'],
+  ['wind', 'Cloud speed', 0, 60, 1, 6, 'How fast the clouds move while Play runs; 1 is real time.'],
+  ['shafts', 'Shadow in haze', 0, 1, 0.01, 1, 'How much the towers\' and clouds\' shadows darken the lit haze.'],
 ];
+const JUNE = { summer: 1, bearing: -12, haze: 70 };
+const LOOKS = {
+  afternoon: {},
+  gold: { ...JUNE, hour: 20.95, smoke: 0.08, high: 0.5, sky: 3 },
+  red: { ...JUNE, hour: 21.54, smoke: 0.04, high: 0.6, sky: 11 },
+  afterglow: { ...JUNE, hour: 21.62, smoke: 0.02, high: 0.65, sky: 7 },
+  smoke: { ...JUNE, hour: 20.4, smoke: 0.5, cover: 0, high: 0.15, haze: 24 },
+};
 
 export const makeAlbedo: MakeScene = renderer => {
   const v = Object.fromEntries(KNOBS.map(k => [k[0], k[5]]));
@@ -46,24 +73,34 @@ export const makeAlbedo: MakeScene = renderer => {
   const u = {
     cam: uniform(new Vector3()), keyD: uniform(new Vector3(0, 1, 0)), keyC: uniform(new Vector3()), sunD: uniform(new Vector3(0, 1, 0)), sunC: uniform(new Vector3()),
     sky: uniform(new Vector3()), bounce: uniform(new Vector3()), e: uniform(1), haze: uniform(1 / 18000), shafts: uniform(1), lampK: uniform(0), px: uniform(0.001),
-    night: uniform(0), stars: uniform(0), moonD: uniform(new Vector3(0, 1, 0)), t: uniform(0),
+    smoke: uniform(0), keyT: uniform(new Vector3()), night: uniform(0), stars: uniform(0), moonD: uniform(new Vector3(0, 1, 0)), t: uniform(0),
     rx: uniform(new Vector3()), ry: uniform(new Vector3()), rz: uniform(new Vector3()),
     shR: uniform(new Vector3()), shU: uniform(new Vector3()), shF: uniform(new Vector3()), shO: uniform(new Vector3()),
   };
 
   /* ---------- the sky ---------- */
   // The sky along a ray, in the frame's own light.
-  const skyAt = dir => sky.at(dir).mul(u.e).add(S.night(dir, u.moonD).mul(u.night));
+  // The moon's glow in the air: a tight ring and a wide veil.
+  const halo = dir => {
+    const m = max(dot(dir, u.moonD), 0);
+    return vec3(0.55, 0.62, 0.75).mul(pow(m, 9000).mul(0.16).add(pow(m, 700).mul(0.05)).add(pow(m, 14).mul(0.02)));
+  };
+  // S.night() paints a wide white blob for a moon; a moon underfoot keeps it off the sky.
+  const skyAt = dir => sky.at(dir).mul(u.e).add(S.night(dir, vec3(0, -1, 0)).add(halo(dir)).mul(u.night));
+  const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt });
+  // The sky with its clouds, for mirrors and for fill light.
+  const cloudy = dir => deck.mirror(skyAt(dir), dir);
   // Far air is the sky at the horizon: land and sea meet it with no seam.
   // Near air is thin, so it takes the paler sky above the red band.
   const hazeAt = (dir, clear = null) => skyAt(normalize(vec3(dir.x, clear ? mix(0.003, 0.07, smoothstep(0, 0.9, clear.g)) : 0.003, dir.z)));
   // What the air lets through from P, by channel: blue goes first, so far white walls warm.
   const clear = P => exp(airTo(P, u.cam, HAZE_KM * 1000).mul(u.haze).add(airTo(P, u.cam, 1200).mul(AIR_KM.dust / 1000))
+    .add(airTo(P, u.cam, SMOKE.km * 1000).mul(u.smoke).mul(vec3(...SMOKE.ext).div(SMOKE.km * 1000)))
     .add(airTo(P, u.cam, 8000).mul(vec3(...AIR_KM.gas).div(1000))).negate());
   // The sky's light on a face: four looks round its normal and one overhead.
   const fill = N => {
     const k = vec3(N.x, 0, N.z), q = vec3(N.z, 0, N.x.negate());
-    const look = (a, b, y) => skyAt(normalize(k.mul(a).add(q.mul(b)).add(vec3(0.001, y, 0))));
+    const look = (a, b, y) => cloudy(normalize(k.mul(a).add(q.mul(b)).add(vec3(0.001, y, 0))));
     return look(1, 0.8, 0.35).add(look(1, -0.8, 0.35)).add(look(1, 0, 0.9)).add(look(0.4, 0, 1)).add(look(0, 0, 1)).mul(0.2);
   };
   const domeMat = new NodeMaterial();
@@ -73,8 +110,10 @@ export const makeAlbedo: MakeScene = renderer => {
     const d = normalize(positionWorld.sub(u.cam)).toVar();
     const c = skyAt(normalize(vec3(d.x, max(d.y, 0.003), d.z))).toVar();
     c.addAssign(A.disc(d, u.sunD, 0.00465).mul(u.sunC));
+    // Half as large again as the real moon, as the eye remembers it.
+    c.addAssign(vec3(1, 0.96, 0.88).mul(A.moon(d, u.moonD, u.sunD, 0.0068)).mul(u.night).mul(2.2));
     c.addAssign(S.starField(d, u.t).mul(u.stars).mul(0.12));
-    return vec4(c, 65);
+    return vec4(deck.over(c, screenUV, d), 65);
   })();
   // The scene's own dome: three keeps a background node's sphere past dispose().
   const dome = new Mesh(new SphereGeometry(50000, 32, 16), domeMat);
@@ -114,7 +153,7 @@ export const makeAlbedo: MakeScene = renderer => {
   let city = null, gone = false;
   const ready = fetch(new URL('../../albedo/data/singapore.json', import.meta.url)).then(r => r.json()).catch(() => null).then(map => {
     if (gone) return;
-    city = makeCity({ cam: u.cam, keyD: u.keyD, keyC: u.keyC, fill, bounce: u.bounce, lampK: u.lampK, px: u.px, skyAt, hazeAt, clear, shade }, map?.roads);
+    city = makeCity({ cam: u.cam, keyD: u.keyD, keyC: u.keyC, fill, bounce: u.bounce, lampK: u.lampK, px: u.px, skyAt: cloudy, hazeAt, clear, shade: (P, N) => shade(P, N).mul(deck.shade(P)) }, map?.roads);
     far.add(city.group);
     lit = false;
   });
@@ -139,7 +178,8 @@ export const makeAlbedo: MakeScene = renderer => {
     const body = u.sky.add(u.keyC.mul(max(u.keyD.y, 0))).mul(vec3(0.012, 0.045, 0.055));
     // The sun's glitter: the mirror's lobe, wide where ripples blur.
     const lobe = exp(float(1).sub(dot(Rr, u.keyD)).mul(mix(-160, -900, near)));
-    const c = mix(body, skyAt(Rr).add(u.keyC.mul(lobe).mul(3)), F.mul(0.92));
+    const moonlit = vec3(0.55, 0.62, 0.75).mul(exp(float(1).sub(dot(Rr, u.moonD)).mul(mix(-160, -900, near)))).mul(u.night).mul(1.2);
+    const c = mix(body, cloudy(Rr).add(u.keyC.mul(lobe).mul(3).mul(deck.shade(P))).add(moonlit), F.mul(0.92));
     const through = clear(P).toVar();
     return vec4(mix(hazeAt(I, through), c, through), dist.div(1000));
   })();
@@ -160,7 +200,7 @@ export const makeAlbedo: MakeScene = renderer => {
     const dt = far1.div(STEPS).toVar(), t = interleavedGradientNoise(screenCoordinate).mul(dt).toVar(), lost = float(0).toVar();
     Loop(STEPS, () => {
       const P = u.cam.add(d.mul(t)).toVar();
-      const dark = float(1).sub(shade1(P));
+      const dark = float(1).sub(shade1(P).mul(deck.shade(P).mul(0.5).add(0.5)));
       lost.addAssign(dark.mul(exp(max(P.y, 0).div(-HAZE_KM * 1000))).mul(exp(airTo(P, u.cam, HAZE_KM * 1000).mul(u.haze).negate())));
       t.addAssign(dt);
     });
@@ -189,6 +229,7 @@ export const makeAlbedo: MakeScene = renderer => {
   sun.shadow.normalBias = 0.02;
   sun.shadow.radius = 2;
   sun.target.position.set(...world(1, 0, -4));
+  sun.colorNode = u.keyT.mul(deck.shade(vec3(...world(1, 1, -4))));
   const lamp = new PointLight(new Color(1, 0.62, 0.3), 0, 0, 2);
   lamp.position.set(...world(...terrace.lamp.toArray()));
   group.add(terrace.group, sun, sun.target, lamp);
@@ -202,7 +243,7 @@ export const makeAlbedo: MakeScene = renderer => {
     const p = uv(), a = p.x.sub(0.5).mul(Math.PI * 2), e = p.y.sub(0.5).mul(Math.PI);
     // three's equirect runs from atan(z, x).
     const d = vec3(cos(a).mul(cos(e)), sin(e), sin(a).mul(cos(e))).toVar();
-    const up = skyAt(normalize(vec3(d.x, max(d.y, 0.004), d.z)));
+    const up = cloudy(normalize(vec3(d.x, max(d.y, 0.004), d.z)));
     const down = mix(hazeAt(d).mul(0.6), u.bounce.mul(0.7), smoothstep(0, 0.35, d.y.negate()));
     // Bright haze and cloud round the bay grey the fill: clear shade alone goes cobalt.
     const c = select(d.y.greaterThan(0), up, down).toVar();
@@ -211,20 +252,23 @@ export const makeAlbedo: MakeScene = renderer => {
   const envQuad = new QuadMesh(envMat);
 
   /* ---------- the light ---------- */
-  let lit = false, duskE = 0, air = null;
+  let lit = false, envDue = true, duskE = 0, air = null;
   const light = () => {
-    const t = dayAt(v.hour, { moon: 'high' }), n = t.night;
-    const turned = turner(v.bearing), a = air = airAt(v.hour, turned);
-    duskE ||= airAt(DUSK, turned).exposure;
-    const E = Math.min(a.exposure, duskE), e = E * v.expo;
-    const moonKey = lum(a.moonLight) > lum(a.sunLight), kd = moonKey ? a.moon.dir : a.sun.dir, pass = hazeSun(kd[1], 1 / v.haze, HAZE_KM), kc = (moonKey ? a.moonLight : a.sunLight).map(c => c * pass);
+    const t = dayOf(v.hour, v.summer), low = -Math.asin(t.sun[1]) * 180 / Math.PI;
+    // The night's own light takes over as the dusk fades, 4 to 11 degrees down.
+    const n = Math.max(t.night, Math.min(1, Math.max(0, (low - 4) / 7)));
+    const turned = turner(v.bearing), a = air = airAt(t, turned);
+    duskE ||= airAt(dayAt(DUSK), turned).exposure;
+    // A full deck is brighter than the ground it shades; the camera closes a little.
+    const E = Math.min(a.exposure, duskE), e = E * v.expo * (1 - 0.35 * v.cover ** 3);
+    const moonKey = lum(a.moonLight) > lum(a.sunLight), kd = moonKey ? a.moon.dir : a.sun.dir, pass = hazeSun(kd[1], 1 / v.haze, HAZE_KM), red = smokeSun(kd[1], v.smoke), kc = (moonKey ? a.moonLight : a.sunLight).map((c, i) => c * pass * red[i]);
     u.e.value = e;
     // The night sky and its moon wait for the sun to set, then rise until civil dusk.
     u.night.value = n * Math.min(1, Math.max(0, -Math.asin(a.sun.dir[1]) * 180 / Math.PI / 6));
     u.stars.value = t.stars;
     u.moonD.value.set(...turned(t.moon));
     u.sunD.value.set(...a.sun.dir);
-    u.sunC.value.set(...a.sunLight.map(c => c * e * 60 * hazeSun(a.sun.dir[1], 1 / v.haze, HAZE_KM)));
+    u.sunC.value.set(...a.sunLight.map((c, i) => c * e * 60 * hazeSun(a.sun.dir[1], 1 / v.haze, HAZE_KM) * smokeSun(a.sun.dir[1], v.smoke)[i]));
     // By day the lamps fade against the sky; they are full from civil dusk.
     u.lampK.value = Math.sqrt(Math.max(0, (E / duskE - 0.02) / 0.98));
     u.keyD.value.set(...kd);
@@ -232,19 +276,25 @@ export const makeAlbedo: MakeScene = renderer => {
     u.sky.value.set(...a.ambient.map((c, i) => c * e + NIGHT[i] * n));
     // White streets and walls throw a strong bounce onto shaded faces.
     const up = Math.max(kd[1], 0) / Math.PI;
-    u.bounce.value.set(...a.ambient.map((c, i) => (kc[i] * up + c) * e * 0.62 + NIGHT[i] * n * 0.5));
+    u.bounce.value.set(...a.ambient.map((c, i) => (kc[i] * up * (1 - 0.75 * v.cover ** 2) + c) * e * 0.62 + NIGHT[i] * n * 0.5));
     u.haze.value = 1 / (v.haze * 1000);
     u.shafts.value = v.shafts;
+    u.smoke.value = v.smoke;
+    u.keyT.value.set(...kc.map(c => c * e));
 
     const top = Math.max(...kc, 1e-9);
     sun.color.setRGB(kc[0] / top, kc[1] / top, kc[2] / top);
     sun.intensity = top * e;
     sun.position.copy(sun.target.position).addScaledVector(u.keyD.value, 30);
     lamp.intensity = 9 * u.lampK.value;
-    sky.render({ dir: a.sun.dir, sunE: a.sunE, eyeKm: 0.06, haze: 1 / v.haze, hazeKm: HAZE_KM });
-    renderer.setRenderTarget(env);
-    envQuad.render(renderer);
-    env.texture.needsPMREMUpdate = true;
+    sky.render({ dir: a.sun.dir, sunE: a.sunE, eyeKm: 0.06, haze: 1 / v.haze, hazeKm: HAZE_KM, smoke: v.smoke });
+    // High cloud keeps the sun until it stands 5 degrees down; then the moon takes over.
+    const late = a.sun.dir[1] < -0.087, cd = late ? a.moon.dir : a.sun.dir, gain = late ? lum(a.moonLight) / Math.max(1e-9, lum(sky.sunShare(cd[1]))) : a.sunE;
+    deck.light({ dir: cd, gain: gain * e / Math.PI, night: NIGHT.map(c => c * n * 0.5), haze: 1 / v.haze, hazeKm: HAZE_KM, smoke: v.smoke });
+    deck.cover(v.cover);
+    deck.high(v.high);
+    deck.pattern(v.sky);
+    envDue = true;
 
     // The shadow camera looks down the light, at the city's middle.
     const mid = new Vector3(AHEAD[0] * 6000, 200, AHEAD[1] * 6000).add(new Vector3(0.8 * 2600, 0, 0.6 * 2600));
@@ -262,14 +312,18 @@ export const makeAlbedo: MakeScene = renderer => {
       far.overrideMaterial = null;
       dome.visible = sea.visible = true;
     }
+    // The clouds' shadow covers 26 km round the city, moved toward the sun by their height.
+    const lean = 2500 / Math.max(kd[1], 0.12);
+    deck.shadeBox(mid.x + kd[0] * lean, mid.z + kd[2] * lean, 26000);
     renderer.setRenderTarget(null);
     lit = true;
   };
 
+  let drift = 0;
   const limits = { yaw: 24, pitch: 12, zoom: [0.8, 4] };
   const EYE = 1.62;
   return {
-    id: 'albedo', group, background: behind, environment: env.texture, near: 0.1, far: 200, knobs: KNOBS,
+    id: 'albedo', group, background: behind, environment: env.texture, near: 0.1, far: 200, knobs: KNOBS, looks: LOOKS,
     views: {
       wide: { eye: world(0, EYE, 0), target: world(0, EYE + 0.2, -10), fov: 42, ...limits },
       // The bare skyline: the lens looks over the rail.
@@ -281,7 +335,8 @@ export const makeAlbedo: MakeScene = renderer => {
       lamp: { at: lamp.position.toArray(), colour: [1, 0.62, 0.3], level: u.lampK.value, radius: 0.17 },
     }),
     set(next) { for (const [k, x] of Object.entries(next)) if (k in v && v[k] !== x) { v[k] = x; lit = false; } },
-    update(dt) { u.t.value += dt; },
+    update(dt) { u.t.value += dt; drift += dt * v.wind; },
+    settled: () => deck.settled(),
     prepare(_r, camera, w, h) {
       if (!lit) light();
       farCam.copy(camera);
@@ -292,6 +347,15 @@ export const makeAlbedo: MakeScene = renderer => {
       dome.position.copy(camera.position);
       u.px.value = 2 / (farCam.projectionMatrix.elements[5] * h);
       if (farTarget.width !== w || farTarget.height !== h) farTarget.setSize(w, h);
+      deck.move(drift);
+      deck.view(farCam, w, h);
+      // The fill light waits for the clouds' map to stand still, then takes it once more.
+      if (envDue) {
+        renderer.setRenderTarget(env);
+        envQuad.render(renderer);
+        env.texture.needsPMREMUpdate = true;
+        envDue = !deck.domeSettled() && drift === 0;
+      }
       renderer.setRenderTarget(farTarget);
       renderer.render(far, farCam);
       // The camera's axes, scaled to the frame's edges.
@@ -312,6 +376,7 @@ export const makeAlbedo: MakeScene = renderer => {
       city?.dispose();
       terrace.dispose();
       sky.dispose();
+      deck.dispose();
       sun.dispose();
       for (const o of [farTarget, shaft, shaftMat, shTarget, shDepth, shMat, domeMat, dome.geometry, seaMat, sea.geometry, env, envMat]) o.dispose();
     },

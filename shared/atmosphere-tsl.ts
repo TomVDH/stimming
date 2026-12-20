@@ -11,44 +11,49 @@
 //   const sky = makeSkyBake(THREE, TSL, renderer);
 //   sky.render({ dir, sunE, eyeKm, haze, hazeKm });   c = sky.at(viewDir);
 // haze adds a low layer of town air to the clean air: extinction per km at the ground.
-// hazeSun() dims the CPU's sun through that layer. The bake's many-bounce light comes from multiTable().
+// smoke adds fine grains higher up: its optical depth, 0.05 on a clear day to 0.5 under fire smoke. It reddens a low sun.
+// hazeSun() and smokeSun() dim the CPU's sun through that layer. The bake's many-bounce light comes from multiTable().
 
 import { FIT } from './air.js';
-import { MULTI_W, MULTI_H, multiTable } from './airmulti.js';
+import { MULTI_W, MULTI_H, SMOKE, SUN_W, SUN_H, multiTable, sunTable } from './airmulti.js';
 
 const R = 6371, RA = 6471, PI = Math.PI;
 /** Extinction per km of the clean air at the ground: air by channel, and dust. */
 export const AIR_KM = { gas: FIT.gas, dust: 4.44e-3 };
 const BR = FIT.gas, BMS = 3.996e-3, BME = 4.44e-3, BO = FIT.ozone, G = 0.76;
+// Kasten and Young's air mass holds to the horizon, where 1 / sin does not.
+const airMass = sunY => {
+  const deg = Math.asin(Math.min(1, Math.max(-1, sunY))) * 180 / Math.PI;
+  return deg < -2 ? Infinity : 1 / (Math.max(sunY, 0) + 0.50572 * Math.pow(Math.max(deg, 0) + 6.07995, -1.6364));
+};
 
 /**
  * The share of sunlight that passes a low haze layer, for lights on the CPU.
  * sunY is the sine of its height; haze is per km at the ground; hazeKm is the layer's height.
  */
-export const hazeSun = (sunY, haze, hazeKm) => {
-  const deg = Math.asin(Math.min(1, Math.max(-1, sunY))) * 180 / Math.PI;
-  // Kasten and Young's air mass holds to the horizon, where 1 / sin does not.
-  return deg < -2 ? 0 : Math.exp(-haze * hazeKm / (Math.max(sunY, 0) + 0.50572 * Math.pow(Math.max(deg, 0) + 6.07995, -1.6364)));
-};
+export const hazeSun = (sunY, haze, hazeKm) => Math.exp(-haze * hazeKm * airMass(sunY));
+/** The share of sunlight that passes the smoke, by channel. */
+export const smokeSun = (sunY, smoke) => SMOKE.ext.map(k => (smoke ? Math.exp(-smoke * k * airMass(sunY)) : 1));
 
 /**
  * The sky's parts as TSL. T is the three/tsl namespace.
  * multi(p, light) gives the many-bounce light at p; second() needs it.
  * haze and hazeKm are nodes for a low haze layer; fine integrates it with more, shorter steps.
  */
-export function makeAtmosphereTSL(T, { haze = null, hazeKm = null, fine = false, multi = null } = {}) {
-  const { float, vec2, vec3, dot, cross, length, normalize, max, min, abs, exp, pow, sqrt, sin, acos, clamp, select, smoothstep, Loop } = T;
-  const br = vec3(...BR), bo = vec3(...BO);
+export function makeAtmosphereTSL(T, { haze = null, hazeKm = null, smoke = null, fine = false, multi = null } = {}) {
+  const { float, vec2, vec3, vec4, dot, cross, length, normalize, max, min, abs, exp, pow, sqrt, sin, acos, clamp, select, smoothstep, Loop } = T;
+  const br = vec3(...BR), bo = vec3(...BO), se = vec3(...SMOKE.ext), sb = vec3(...SMOKE.back);
 
   // Near and far hits; x > y when the ray misses.
   const sphere = (o, d, r) => {
     const b = dot(o, d), c = dot(o, o).sub(r * r), h = b.mul(b).sub(c), s = sqrt(max(h, 0));
     return select(h.lessThan(0), vec2(-1, -2), vec2(b.negate().sub(s), s.sub(b)));
   };
-  // Rayleigh, Mie and ozone density at height h.
+  // Rayleigh, Mie, ozone and smoke density at height h.
   const dust = h => (haze ? exp(h.div(-1.2)).add(haze.div(BME).mul(exp(h.negate().div(hazeKm)))) : exp(h.div(-1.2)));
-  const density = h => vec3(exp(h.div(-8)), dust(h), max(0, float(1).sub(abs(h.sub(25)).div(15))));
-  const extinction = od => br.mul(od.x).add(od.y.mul(BME)).add(bo.mul(od.z));
+  const fume = h => (smoke ? smoke.div(SMOKE.km).mul(exp(h.div(-SMOKE.km))) : float(0));
+  const density = h => vec4(exp(h.div(-8)), dust(h), max(0, float(1).sub(abs(h.sub(25)).div(15))), fume(h));
+  const extinction = od => br.mul(od.x).add(od.y.mul(BME)).add(bo.mul(od.z)).add(se.mul(od.w));
   // What a step lets through to the eye. A dense step needs its mean, not its middle.
   const past = (od, dn, ds) => {
     if (!fine) return exp(extinction(od).add(extinction(dn).mul(ds).mul(0.5)).negate());
@@ -60,7 +65,7 @@ export function makeAtmosphereTSL(T, { haze = null, hazeKm = null, fine = false,
     const r = length(p), b = dot(p, sun);
     const rmin = select(b.lessThan(0), sqrt(max(0, r.mul(r).sub(b.mul(b)))), r);
     const vis = smoothstep(-2, 2, rmin.sub(R));
-    const out = max(sphere(p, sun, RA).y, 0).toVar(), od = vec3(0).toVar(), N = fine ? 12 : 6;
+    const out = max(sphere(p, sun, RA).y, 0).toVar(), od = vec4(0).toVar(), N = fine ? 12 : 6;
     Loop({ start: 0, end: N, type: 'int', condition: '<', name: 'j' }, ({ j }) => {
       // Town haze lies low: its steps crowd toward p.
       const s0 = float(j).div(N), s1 = float(j).add(1).div(N), a = fine ? s0.mul(s0) : s0, b = fine ? s1.mul(s1) : s1;
@@ -78,10 +83,10 @@ export function makeAtmosphereTSL(T, { haze = null, hazeKm = null, fine = false,
     const mu = dot(d, sun);
     const pR = mu.mul(mu).add(1).mul(3 / (16 * PI));
     const pM = phaseM(mu);
-    const phR = br.mul(pR).toVar(), phM = pM.mul(BMS).toVar();
+    const phR = br.mul(pR).toVar(), phM = pM.mul(BMS).toVar(), phS = sb.mul(lobe(mu, SMOKE.g)).toVar();
     // Inside the air, samples crowd near the eye, where the air changes fastest.
     const inside = length(o).lessThan(RA);
-    const L = vec3(0).toVar(), od = vec3(0).toVar();
+    const L = vec3(0).toVar(), od = vec4(0).toVar();
     const N = fine ? 44 : 18, crowd = s => (fine ? s.mul(s).mul(s) : s.mul(s));
     Loop({ start: 0, end: N, type: 'int', condition: '<', name: 'i' }, ({ i }) => {
       const s0 = float(i).div(N), s1 = float(i).add(1).div(N);
@@ -90,7 +95,7 @@ export function makeAtmosphereTSL(T, { haze = null, hazeKm = null, fine = false,
       const p = o.add(d.mul(t0.add(a.add(b).mul(0.5).mul(span)))).toVar();
       const dn = density(max(length(p).sub(R), 0)).toVar();
       const tv = past(od, dn, ds);
-      L.addAssign(tv.mul(sunT(p, sun)).mul(phR.mul(dn.x).add(phM.mul(dn.y))).mul(ds));
+      L.addAssign(tv.mul(sunT(p, sun)).mul(phR.mul(dn.x).add(phM.mul(dn.y)).add(phS.mul(dn.w))).mul(ds));
       od.addAssign(dn.mul(ds));
     });
     return { L: L.mul(sunE), T: exp(extinction(od).negate()) };
@@ -108,7 +113,7 @@ export function makeAtmosphereTSL(T, { haze = null, hazeKm = null, fine = false,
   const second = (dir, eyeKm, light, lightE) => {
     const o = eyeAt(eyeKm).toVar(), g = sphere(o, dir, R).x.toVar();
     const t1 = max(select(g.greaterThan(0), g, sphere(o, dir, RA).y), 0).toVar();
-    const od = vec3(0).toVar(), L = vec3(0).toVar();
+    const od = vec4(0).toVar(), L = vec3(0).toVar();
     const N = fine ? 32 : 12, crowd = s => (fine ? s.mul(s).mul(s) : s.mul(s));
     Loop({ start: 0, end: N, type: 'int', condition: '<', name: 'i' }, ({ i }) => {
       const s0 = float(i).div(N), s1 = float(i).add(1).div(N), a = crowd(s0), b = crowd(s1);
@@ -116,7 +121,7 @@ export function makeAtmosphereTSL(T, { haze = null, hazeKm = null, fine = false,
       const p = o.add(dir.mul(a.add(b).mul(0.5).mul(t1))).toVar(), r = length(p);
       const dn = density(max(r.sub(R), 0)).toVar();
       const tv = past(od, dn, ds);
-      const back = br.mul(dn.x).add(dn.y.mul(BMS));
+      const back = br.mul(dn.x).add(dn.y.mul(BMS)).add(sb.mul(dn.w));
       L.addAssign(tv.mul(multi(p, light)).mul(back).mul(ds));
       od.addAssign(dn.mul(ds));
     });
@@ -150,17 +155,24 @@ export function makeAtmosphereTSL(T, { haze = null, hazeKm = null, fine = false,
 export function makeSkyBake(G, T, renderer, { width = 384, height = 256 } = {}) {
   const { Fn, dot, length, vec2, vec3, vec4, uniform, uv, sin, cos, asin, atan, sqrt, abs, sign, clamp, texture } = T;
   const target = new G.RenderTarget(width, height, { type: G.HalfFloatType, depthBuffer: false, minFilter: G.LinearFilter, magFilter: G.LinearFilter, wrapS: G.RepeatWrapping, generateMipmaps: false });
-  const u = { sun: uniform(new G.Vector3(0, 1, 0)), sunE: uniform(20), eye: uniform(0.02), haze: uniform(0), hazeKm: uniform(0.6) };
+  const u = { sun: uniform(new G.Vector3(0, 1, 0)), sunE: uniform(20), eye: uniform(0.02), haze: uniform(0), hazeKm: uniform(0.6), smoke: uniform(0) };
   // The many-bounce table; it changes with the haze only.
   const MW = MULTI_W, MH = MULTI_H, half = new Uint16Array(MW * MH * 4);
   const table = new G.DataTexture(half, MW, MH, G.RGBAFormat, G.HalfFloatType);
   table.minFilter = table.magFilter = G.LinearFilter;
+  // Direct sunlight at each height; clouds take their light from it.
+  const sunHalf = new Uint16Array(SUN_W * SUN_H * 4), sunMap = new G.DataTexture(sunHalf, SUN_W, SUN_H, G.RGBAFormat, G.HalfFloatType);
+  sunMap.minFilter = sunMap.magFilter = G.LinearFilter;
   let tabled = '';
-  const multi = (p, light) => {
-    const r = length(p), mu = dot(p, light).div(r), x = sign(mu).mul(sqrt(abs(mu))).mul(0.5).add(0.5), y = sqrt(clamp(r.sub(R).div(RA - R), 0, 1));
-    return texture(table, vec2(x.mul(MW - 1).add(0.5).div(MW), y.mul(MH - 1).add(0.5).div(MH))).level(0).rgb.exp();
+  const spot = (h, mu, w, rows) => {
+    const x = sign(mu).mul(sqrt(abs(mu))).mul(0.5).add(0.5), y = sqrt(clamp(h.div(RA - R), 0, 1));
+    return vec2(x.mul(w - 1).add(0.5).div(w), y.mul(rows - 1).add(0.5).div(rows));
   };
-  const A = makeAtmosphereTSL(T, { haze: u.haze, hazeKm: u.hazeKm, fine: true, multi });
+  const multi = (p, light) => {
+    const r = length(p);
+    return texture(table, spot(r.sub(R), dot(p, light).div(r), MW, MH)).level(0).rgb.exp();
+  };
+  const A = makeAtmosphereTSL(T, { haze: u.haze, hazeKm: u.hazeKm, smoke: u.smoke, fine: true, multi });
   // The map's own layout: u runs round the compass, v is the root of the elevation.
   const dirAt = p => {
     const a = p.x.sub(0.5).mul(2 * PI), s = p.y.mul(2).sub(1), e = s.mul(abs(s)).mul(PI / 2);
@@ -185,18 +197,25 @@ export function makeSkyBake(G, T, renderer, { width = 384, height = 256 } = {}) 
     A, texture: target.texture,
     /** The sky's light along a unit view ray, as a node. */
     at: dir => texture(target.texture, uvAt(dir)).rgb,
-    /** Draws the map for a light: its direction, its scale, the eye's height in km, and the haze layer. */
-    render({ dir, sunE = 20, eyeKm = 0.02, haze = 0, hazeKm = 0.6 }) {
+    /** The share of sunlight that reaches h km up, under a sun of sine mu there, as a node. */
+    sunAt: (h, mu) => texture(sunMap, spot(h, mu, SUN_W, SUN_H)).level(0).rgb,
+    /** The same at the ground for the CPU, as linear RGB. */
+    sunShare: mu => smokeSun(mu, u.smoke.value).map((s, c) => s * hazeSun(mu, u.haze.value, u.hazeKm.value) * Math.exp(-(BR[c] * 8 + BME * 1.2) * airMass(mu))),
+    /** Draws the map for a light: its direction, its scale, the eye's height in km, the haze layer and the smoke. */
+    render({ dir, sunE = 20, eyeKm = 0.02, haze = 0, hazeKm = 0.6, smoke = 0 }) {
       u.sun.value.set(dir[0], dir[1], dir[2]);
       u.sunE.value = sunE;
       u.eye.value = eyeKm;
       u.haze.value = haze;
       u.hazeKm.value = hazeKm;
-      const key = `${haze}:${hazeKm}`;
+      u.smoke.value = smoke;
+      const key = `${haze}:${hazeKm}:${smoke}`;
       if (key !== tabled) {
         tabled = key;
-        multiTable({ haze, hazeKm }).forEach((x, i) => { half[Math.floor(i / 3) * 4 + i % 3] = G.DataUtils.toHalfFloat(x); });
-        table.needsUpdate = true;
+        const sunlit = sunTable({ haze, hazeKm, smoke }), put = to => (x, i) => { to[Math.floor(i / 3) * 4 + i % 3] = G.DataUtils.toHalfFloat(x); };
+        sunlit.forEach(put(sunHalf));
+        multiTable({ haze, hazeKm, smoke, sunlit }).forEach(put(half));
+        table.needsUpdate = sunMap.needsUpdate = true;
       }
       const was = renderer.getRenderTarget(), clear = renderer.autoClear;
       renderer.setRenderTarget(target);
@@ -205,6 +224,6 @@ export function makeSkyBake(G, T, renderer, { width = 384, height = 256 } = {}) 
       renderer.autoClear = clear;
       renderer.setRenderTarget(was);
     },
-    dispose() { target.dispose(); table.dispose(); for (const q of quads) q.material.dispose(); },
+    dispose() { target.dispose(); table.dispose(); sunMap.dispose(); for (const q of quads) q.material.dispose(); },
   };
 }

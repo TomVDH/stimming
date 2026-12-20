@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:28:26Z
-updated_at: 2026-12-20T10:14:09Z
+updated_at: 2026-12-20T11:05:47Z
 parent: stimming-nbht
 ---
 
@@ -41,4 +41,8 @@ Tom: "can we pls consult papers on the sky".
 - Bruneton warns against three wavelengths used as RGB. Measured against 69 wavelengths (single scatter): the red channel was off by 1.5 (RMS, share of luminance), so twilight went magenta. `FIT` in `air.js` brings it to 0.03, at no extra cost. `AIR` is unchanged for the toys.
 - Ideas kept: cloud shadows and shafts from Takram's clouds (look c); a Mie phase with its own spread per colour (SkyMesh); the Prague model (Apache-2.0) as a reference for the sky after sunset.
 
-- [ ] Tom's look at the blue dusk
+- [x] Tom's look at the blue dusk: "sky good for now"
+
+## 2026-12-20, red sunsets
+
+Tom: "we get really red and long golden sunsets -- let's ensure that we can do that too". The WebGPU sky takes smoke (an optical depth; small grains take blue first), and sunAt() gives the light at a height. The Albedo scene has the June sun of Vancouver, and looks: Gold, Red, Afterglow, Smoke. Finding: the red comes from high cloud lit from below, 5 to 20 minutes after sunset. Heavy smoke makes the horizon dark, not red.

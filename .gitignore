@@ -93,6 +93,7 @@ __pycache__/
 /shared/water-tsl.js
 /shared/precipfield-tsl.js
 /shared/volnoise-tsl.js
+/shared/clouddeck-tsl.js
 /shared/screenlight-tsl.js
 /shared/bokeh-tsl.js
 /shared/film-gl.js

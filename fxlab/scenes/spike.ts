@@ -90,7 +90,7 @@ const loop = (now: number) => {
   if (s.play) { lab.update(dt); cam.advance(dt, 1); }
   draw(now);
   if (owed > 0) owed--;
-  if (s.play || owed > 0) raf = requestAnimationFrame(loop);
+  if (s.play || owed > 0 || !(lab.settled?.() ?? true)) raf = requestAnimationFrame(loop);
   else { last = 0; stat(); }
 };
 // Two draws: the first one compiles.
@@ -136,6 +136,10 @@ seg('View', ['wide', 'medium', 'close'], () => s.view, v => { s.view = v as View
 seg('Move', MOVES, () => s.move, v => { s.move = v as Move; cam.move(s.move); });
 seg('Run', ['pause', 'play'], () => (s.play ? 'play' : 'pause'), v => { s.play = v === 'play'; last = 0; });
 if (film) seg('Film', ['off', 'on'], () => (s.film ? 'on' : 'off'), v => { s.film = v === 'on'; });
+if (lab.looks) {
+  let look = '';
+  seg('Look', Object.keys(lab.looks), () => look, v => { look = v; Object.assign(vals, start(lab), lab.looks?.[v]); lab.set(vals); knobs(); });
+}
 const box = document.createElement('div');
 panel.append(box);
 function knobs() {
@@ -166,4 +170,5 @@ new ResizeObserver(size).observe(host);
 size();
 await lab.ready;
 ask();
-Object.assign(window, { cam, renderer, camera, ask, pickVersion });
+const set = (v: Record<string, number>) => { Object.assign(vals, v); lab.set(vals); knobs(); ask(); };
+Object.assign(window, { cam, renderer, camera, ask, pickVersion, set });

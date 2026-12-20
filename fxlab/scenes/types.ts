@@ -45,6 +45,8 @@ export type LabScene = {
   readonly far: number;
   readonly knobs: readonly Knob[];
   readonly views: { wide: View; medium: View; close: View };
+  /** Named sets of knob values. */
+  readonly looks?: Record<string, Values>;
   /** The lights now, by name. */
   lights(): Record<string, NamedLight>;
   set(v: Values): void;
@@ -52,6 +54,8 @@ export type LabScene = {
   update(dt: number): void;
   /** Draws what the frame reads: the far layer, a mirror, the clouds. */
   prepare(renderer: WebGPURenderer, camera: PerspectiveCamera, width: number, height: number): void;
+  /** False while more frames would still improve the picture. */
+  settled?(): boolean;
   readonly ready: Promise<void>;
   dispose(): void;
 };

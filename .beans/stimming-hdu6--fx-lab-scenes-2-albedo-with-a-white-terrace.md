@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:28:23Z
-updated_at: 2026-12-20T10:03:42Z
+updated_at: 2026-12-20T11:05:47Z
 parent: stimming-nbht
 ---
 
@@ -13,7 +13,7 @@ Plan: docs/plans/fxlab-scenes.md. Opens 17:10, scattered cloud. Three looks, eac
 
 - [ ] a. City, terrace, haze, physical sky
 - [ ] b. Mirrored bay, ferry, night lamps, weather, fog
-- [ ] c. Cloud deck and its shadows
+- [x] c. Cloud deck and its shadows (Tom: "these clouds are great")
 - [ ] Film and Lens offer it (with the FX front session)
 
 Look a is built and runs on both backends. It waits for Tom's yes.
@@ -30,3 +30,7 @@ Tom: the quay view and the far city look remarkable; concrete to be real PBR, le
 ## 2026-12-20, version switch
 
 Tom: "can we get a version switcher here too to check out the diff between whwat we started with vs what we currenly got". The scene page has Version: Start, Now; V steps through them, and the hour carries over. Start is commit bf650234e, built by `tools/scenewas.mjs`. Checked on WebGPU; Now also on WebGL2 at sunset, night and dawn.
+
+## 2026-12-20, clouds and moon
+
+Tom: "white disc that's weird": the moon was a blurred blob from sky-tsl.ts night(). The scene now draws a moon of its own size, with a glow and its light on the water. sky-tsl.ts is unchanged (the Sonder session holds it). The night fill starts at 4 degrees down, which closes a black gap after dusk. Checked on WebGPU at noon, sunset, dusk, night and dawn, and on WebGL2 at 17:10 and 21:32.

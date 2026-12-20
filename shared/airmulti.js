@@ -4,7 +4,8 @@
 // Low air takes reddened light from low air, so a sunset keeps its orange.
 // atmosphere.js reads the clean-air table below; atmosphere-tsl.ts makes its own with haze.
 //
-//   multiTable({ haze, hazeKm })   the table, as natural logs of linear RGB
+//   multiTable({ haze, hazeKm, smoke })   the table, as natural logs of linear RGB
+//   sunTable({ haze, hazeKm, smoke })     sunlight that reaches each height, linear RGB
 //   multiAt(h, mu)                 clean air's light at h km, for a sun of sine mu
 //   MULTI_GLSL                     the same as GLSL: arMulti(h, mu)
 // A light of strength 1; multiply by the light's own scale.
@@ -14,6 +15,13 @@ import { FIT } from './air.js';
 
 /** The table's size: sun heights, then eye heights. */
 export const MULTI_W = 32, MULTI_H = 12;
+/** The sunlight table's size: sun heights, then heights. */
+export const SUN_W = 96, SUN_H = 32;
+/**
+ * Fine smoke, as from summer forest fires: it fades by e every km metres of height.
+ * ext and back are shares by channel of its green extinction: small grains take blue first.
+ */
+export const SMOKE = { km: 2.2, ext: [0.82, 1, 1.4], back: [0.78, 0.93, 1.23], g: 0.62 };
 
 const R = 6371, RA = 6471, TOP = RA - R, PI = Math.PI;
 const BR = FIT.gas, BMS = 3.996e-3, BME = 4.44e-3, BO = FIT.ozone;
@@ -22,6 +30,8 @@ const FLOOR = 1e-12;
 
 const xOf = (/** @type {number} */ mu) => 0.5 + 0.5 * Math.sign(mu) * Math.sqrt(Math.min(1, Math.abs(mu)));
 const muOf = (/** @type {number} */ x) => { const s = x * 2 - 1; return s * Math.abs(s); };
+/** How the tables place a sun's sine and a height, 0 to 1. */
+export { xOf as sunX, yOf as heightY };
 const yOf = (/** @type {number} */ h) => Math.sqrt(Math.min(1, Math.max(0, h / TOP)));
 const hOf = (/** @type {number} */ y) => y * y * TOP;
 const exitAt = (/** @type {number} */ r, /** @type {number} */ mu) => -r * mu + Math.sqrt(Math.max(0, r * r * (mu * mu - 1) + RA * RA));
@@ -33,34 +43,46 @@ function mixAt(/** @type {ArrayLike<number>} */ t, /** @type {number} */ w, /** 
   return out;
 }
 
+/** @typedef {{ haze?: number, hazeKm?: number, smoke?: number }} Murk haze: extinction per km at the ground. hazeKm: its layer's height. smoke: its optical depth from ground to space, in green. */
+// Fills d with the densities at h km: air, dust, ozone and smoke.
+const airAt = (/** @type {number[]} */ d, /** @type {number} */ h, /** @type {number} */ haze, /** @type {number} */ hazeKm, /** @type {number} */ smoke) => {
+  d[0] = Math.exp(-h / 8);
+  d[1] = Math.exp(-h / 1.2) + (haze ? haze / BME * Math.exp(-h / hazeKm) : 0);
+  d[2] = Math.max(0, 1 - Math.abs(h - 25) / 15);
+  d[3] = smoke ? smoke / SMOKE.km * Math.exp(-h / SMOKE.km) : 0;
+};
+
 /**
- * The table for one kind of air. It does not depend on the hour.
- * @param {{ haze?: number, hazeKm?: number, ground?: number }} [opts] haze: extinction per km at the ground,
- *   hazeKm: the haze layer's height, ground: the share of light the ground sends back.
- * @returns {Float32Array} MULTI_W by MULTI_H entries of three natural logs.
+ * Sunlight that reaches each height, under each sun height. It does not depend on the hour.
+ * @param {Murk} [opts]
+ * @returns {Float32Array} SUN_W by SUN_H entries of linear RGB, 0 to 1.
  */
-export function multiTable({ haze = 0, hazeKm = 0.6, ground = 0.2 } = {}) {
-  const W = MULTI_W, H = MULTI_H, out = new Float32Array(W * H * 3), d = [0, 0, 0];
-  const air = (/** @type {number} */ h) => {
-    d[0] = Math.exp(-h / 8);
-    d[1] = Math.exp(-h / 1.2) + (haze ? haze / BME * Math.exp(-h / hazeKm) : 0);
-    d[2] = Math.max(0, 1 - Math.abs(h - 25) / 15);
-  };
-  // Sunlight that reaches each height, under each sun height.
-  const TW = 96, TH = 32, sunlit = new Float32Array(TW * TH * 3);
+export function sunTable({ haze = 0, hazeKm = 0.6, smoke = 0 } = {}) {
+  const TW = SUN_W, TH = SUN_H, sunlit = new Float32Array(TW * TH * 3), d = [0, 0, 0, 0];
   for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
     const r = R + hOf(y / (TH - 1)), mu = muOf(x / (TW - 1)), k = (y * TW + x) * 3;
     // The Earth's shadow has arSunT's soft 4 km edge.
     const low = mu < 0 ? r * Math.sqrt(1 - mu * mu) : r, v = Math.min(1, Math.max(0, (low - R + 2) / 4)), vis = v * v * (3 - 2 * v);
     if (!vis) continue;
-    const t1 = exitAt(r, mu), N = 24, o = [0, 0, 0];
+    const t1 = exitAt(r, mu), N = 24, o = [0, 0, 0, 0];
     for (let i = 0; i < N; i++) {
       const a = (i / N) ** 2 * t1, b = ((i + 1) / N) ** 2 * t1, t = (a + b) / 2;
-      air(Math.max(0, Math.sqrt(r * r + t * t + 2 * r * mu * t) - R));
-      for (let c = 0; c < 3; c++) o[c] += d[c] * (b - a);
+      airAt(d, Math.max(0, Math.sqrt(r * r + t * t + 2 * r * mu * t) - R), haze, hazeKm, smoke);
+      for (let c = 0; c < 4; c++) o[c] += d[c] * (b - a);
     }
-    for (let c = 0; c < 3; c++) sunlit[k + c] = vis * Math.exp(-BR[c] * o[0] - BME * o[1] - BO[c] * o[2]);
+    for (let c = 0; c < 3; c++) sunlit[k + c] = vis * Math.exp(-BR[c] * o[0] - BME * o[1] - BO[c] * o[2] - SMOKE.ext[c] * o[3]);
   }
+  return sunlit;
+}
+
+/**
+ * The many-bounce table for one kind of air. It does not depend on the hour.
+ * @param {Murk & { ground?: number, sunlit?: Float32Array }} [opts] ground: the share of light the ground sends back.
+ *   sunlit: the same air's sunTable(), when the caller has it.
+ * @returns {Float32Array} MULTI_W by MULTI_H entries of three natural logs.
+ */
+export function multiTable({ haze = 0, hazeKm = 0.6, smoke = 0, ground = 0.2, sunlit = sunTable({ haze, hazeKm, smoke }) } = {}) {
+  const W = MULTI_W, H = MULTI_H, TW = SUN_W, TH = SUN_H, out = new Float32Array(W * H * 3), d = [0, 0, 0, 0];
   // Look round from each height: rings of elevation, half a turn of azimuth.
   // A ring's path through the air is the same for every sun, so it is summed once.
   const RINGS = 16, TURNS = 6, STEPS = 20, l = [0, 0, 0], w = new Float64Array(STEPS * 3);
@@ -72,9 +94,9 @@ export function multiTable({ haze = 0, hazeKm = 0.6, ground = 0.2 } = {}) {
       const mid = new Float64Array(STEPS);
       for (let n = 0; n < STEPS; n++) {
         const a = (n / STEPS) ** 2 * t1, b = ((n + 1) / STEPS) ** 2 * t1, t = mid[n] = (a + b) / 2;
-        air(Math.max(0, Math.sqrt(r * r + t * t + 2 * r * dy * t) - R));
+        airAt(d, Math.max(0, Math.sqrt(r * r + t * t + 2 * r * dy * t) - R), haze, hazeKm, smoke);
         for (let c = 0; c < 3; c++) {
-          const ex = Math.max(1e-9, BR[c] * d[0] + BME * d[1] + BO[c] * d[2]), pass = Math.exp(-ex * (b - a)), k = T[c] * (BR[c] * d[0] + BMS * d[1]) * (1 - pass) / ex;
+          const ex = Math.max(1e-9, BR[c] * d[0] + BME * d[1] + BO[c] * d[2] + SMOKE.ext[c] * d[3]), pass = Math.exp(-ex * (b - a)), k = T[c] * (BR[c] * d[0] + BMS * d[1] + SMOKE.back[c] * d[3]) * (1 - pass) / ex;
           w[n * 3 + c] = k / (4 * PI);
           F[c] += k / RINGS;
           T[c] *= pass;

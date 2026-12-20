@@ -2,7 +2,7 @@
 // Run: node --test tests/airmulti.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MULTI_W, MULTI_H, MULTI_GLSL, multiAt, multiTable } from '../shared/airmulti.js';
+import { MULTI_W, MULTI_H, MULTI_GLSL, multiAt, multiTable, SUN_H, SUN_W, heightY, sunTable, sunX } from '../shared/airmulti.js';
 
 const sine = deg => Math.sin(deg * Math.PI / 180);
 
@@ -38,4 +38,15 @@ test('haze adds light to low air, and never an endless amount', () => {
 test('the GLSL holds the whole table', () => {
   assert.ok(MULTI_GLSL.includes('vec3 arMulti(float h, float mu)'));
   assert.equal(MULTI_GLSL.match(/vec3\(-/g).length, MULTI_W * MULTI_H);
+});
+
+test('smoke reddens a low sun, and leaves high cloud lit', () => {
+  const at = (smoke, deg, h) => {
+    const t = sunTable({ smoke }), i = Math.round(sunX(sine(deg)) * (SUN_W - 1)), j = Math.round(heightY(h) * (SUN_H - 1));
+    return [0, 1, 2].map(c => t[(j * SUN_W + i) * 3 + c]);
+  };
+  const clean = at(0, 4, 0.1), thick = at(0.2, 4, 0.1);
+  assert.ok(thick[0] / thick[2] > 2 * clean[0] / clean[2], `${clean} ${thick}`);
+  assert.ok(at(0.1, -1, 0.1)[0] < 0.01 && at(0.1, -1, 7)[0] > 0.04);
+  assert.ok(multiTable({ smoke: 0.5 }).every(Number.isFinite));
 });
