@@ -302,7 +302,7 @@ export const NORM: Record<string, number> = {
   tzo: 0.12,
   cygx1: 0.26,
   sgra: 0.1,
-  qso: 0.06,
+  qso: 0.08,
   s5hvs1: 0.2,
   st218: 0.23,
   wohg64: 0.27,
@@ -410,9 +410,10 @@ export const GLOWNORM: Record<string, number> = {
 // Each body takes a film instrument, the Score voicing and a riff of its own.
 // Tom, 2026-12-20: a riff is five or six notes that make sense as a melody; the choir replays it slowly.
 // SPIN lists the bodies that have it; the lab marks them.
-export const SPIN = ['zetaoph', 'vega', 'betelgeuse', 'sgra', 'qso'];
+// 3C 273 keeps its old voice (Tom, 2026-12-20: "old 3c273 was better").
+export const SPIN = ['zetaoph', 'vega', 'betelgeuse', 'sgra'];
 // The voices these bodies had before, with their measured levels; the lab loads them.
-const PREV_NORM: Record<string, number> = { zetaoph: 0.76, vega: 0.81, betelgeuse: 0.55, sgra: 0.16, qso: 0.08 };
+const PREV_NORM: Record<string, number> = { zetaoph: 0.76, vega: 0.81, betelgeuse: 0.55, sgra: 0.16 };
 export const PREV: Record<string, VoicePreset> = Object.fromEntries(SPIN.map(id => [id, { ...VOICES[id], norm: PREV_NORM[id] }]));
 // A preset from a relative's: its sound, with changes; fx lists only the effects to turn on.
 const from = (id: string, o: VoicePatch = {}): VoicePreset => ({ ...VOICES[id], ...o, oct: o.oct || VOICES[id].oct, fx: o.fx ? fxOn(o.fx) : VOICES[id].fx });
@@ -474,8 +475,6 @@ Object.assign(VOICES, {
   betelgeuse: from('betelgeuse', { ...song('rain'), ...ARP, wave: 'strings', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 3, 7, 8, 7, 3], step: 14, vib: 7, leadOct: -1, voice: 0.6, fx: { dark: 0.2 } }),
   // Sagittarius A*: an organ choir on Abyss; five low notes that lean on the half step and sink.
   sgra: from('sgra', { ...song('abyss'), wave: 'organ', voice: 0.5, voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 1, 0, -2, -5], step: 18, leadOct: -1, chorus: 0.3, fx: { dark: 0.4, echo: 0.5 } }),
-  // 3C 273: a far radio source. A glass choir on Far light; a five-note riff through the transmission filter.
-  qso: from('qso', { ...song('far'), wave: 'fm', voice: 0.4, voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 7, 9, 4, 2], step: 16, metal: 0.2, fx: { radio: 0.4, echo: 0.55 } }),
   // J1407b: shares Fomalhaut's warm ringed choir.
   j1407: from('fomalhaut', { ...song('tide'), wave: 'pulse', det: 8, voice: 0.6 }),
 });
