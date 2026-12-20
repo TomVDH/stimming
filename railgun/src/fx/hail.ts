@@ -44,7 +44,8 @@ export function aimHail(n: number) {
   let ux = P[0] - cx, uz = P[2] - cz;
   const ul = Math.hypot(ux, uz) || 1;
   ux /= ul; uz /= ul;
-  for (let i = 0; i < n; i++) {
+  // The four cores keep their fracture velocities.
+  for (let i = chunks.length; i < n; i++) {
     const vt = 260 + 480 * ((S[i * 4] * 3.7) % 1);
     const yAt = (t: number) => P[i * 3 + 1] + V[i * 4 + 1] * (1 - Math.exp(-0.1 * t)) / 0.1 - vt * (t - (1 - Math.exp(-0.2 * t)) / 0.2);
     let T = 58;
@@ -68,7 +69,8 @@ function stepRibs() {
     const ids: number[] = [];
     for (let i = chunks.length; i < n; i++) ids.push(i);
     ids.sort((a, b) => S[b * 4 + 1] - S[a * 4 + 1]);
-    hailRibs.forEach((r, j) => { r.i = j < ids.length ? ids[j] : -2; });
+    // Reserve one ribbon per core for its first splinter.
+    for (let j = 0; j < hailRibs.length - chunks.length; j++) hailRibs[j].i = ids[j] ?? -2;
   }
   for (const r of hailRibs) {
     if (r.i < 0) continue;
@@ -95,11 +97,17 @@ function stepRibs() {
   }
 }
 // The shatter finds each piece's landing age by bisection.
-export function armHail(n: number) {
-  hailRibs.forEach(r => { r.i = -1; });
+export function armHail(n: number, split?: { start: number; core: number }) {
+  const start = split?.start ?? 0;
+  if (!split) {
+    hailRibs.forEach(r => { r.i = -1; });
+    hails.length = 0;
+  } else {
+    hailRibs[hailRibs.length - chunks.length + split.core].i = start;
+  }
   const P = sPos.array, V = sVel.array, S = sSeed.array;
-  hailDone.fill(0); hailT.fill(0); hails.length = 0;
-  for (let i = 0; i < n; i++) {
+  hailDone.fill(0, start); hailT.fill(0, start);
+  for (let i = start; i < n; i++) {
     const vt = 260 + 480 * ((S[i * 4] * 3.7) % 1);
     const yAt = (t: number) => P[i * 3 + 1] + V[i * 4 + 1] * (1 - Math.exp(-0.1 * t)) / 0.1 - vt * (t - (1 - Math.exp(-0.2 * t)) / 0.2);
     if (yAt(58) >= 15) continue;

@@ -283,6 +283,7 @@ export function stepRounds() {
     if (!r.launched && a >= 0) launchRound(r);
     if (r.launched && !r.hit && a >= landOf(r)) { r.hit = true; roundHits(r); }
   }
+  if (ast.state === 'shatter' && state.simT < state.shardsEnd) stepFractures();
   // Each round's Mach ring runs out from the muzzle at 340 m/s and fades over 14 s.
   for (const s of U.uShocks.value) s.w = 0;
   for (const r of rounds) {
@@ -344,6 +345,49 @@ state.fire = (c, n = 1, salvo = false) => {
   { const ac = kit.live(); if (ac && !salvo) { shotSound(ac, state.shot); hitSounds(ac, state.shot); } }
   wake();
 };
+// Radius, transverse throw, lift, depth and time to fracture.
+const cores = [
+  [0.52,  0.85,  0.34,  0.64,  8.4],
+  [0.44, -0.56,  1.18, -0.38, 10.5],
+  [0.37, -1.12, -0.12,  0.86,  5.2],
+  [0.32,  0.32,  1.54,  0.28,  6.7],
+];
+const splitAge = new Float32Array(chunks.length);
+const splinterRadii = [0.52, 0.37, 0.24];
+const retainedRadius = Math.cbrt(1 - 2 * splinterRadii.reduce((sum, r) => sum + r ** 3, 0));
+const splitP = new THREE.Vector3(), splitV = new THREE.Vector3();
+function stepFractures() {
+  for (let i = 0; i < chunks.length; i++) {
+    const ch = chunks[i], age = splitAge[i];
+    if (!age || ch.i < 0 || ch.burstAt || ch.landAt) continue;
+    const born = sSeed.getZ(i) + age;
+    if (state.simT < born) continue;
+    splitAge[i] = 0;
+    const start = shardGeo.instanceCount, radius = sSeed.getY(i);
+    if (reduced() || start + 2 * splinterRadii.length > SHARD_MAX) continue;
+    // Sample at the break, even when a frame runs late.
+    shardAt(i, age, splitP, splitV);
+    if (splitP.y < radius * 2) continue;
+    sSeed.setY(i, radius * retainedRadius);
+    const angle = rnd() * Math.PI;
+    // Opposite pairs share the core's momentum and divide its volume.
+    for (const [pair, fraction] of splinterRadii.entries()) {
+      const a = angle + pair * 1.12;
+      bq.set(Math.cos(a), Math.sin(a), rnd() - 0.5).normalize();
+      for (const sign of [-1, 1]) {
+        const j = shardGeo.instanceCount++;
+        bp.copy(splitP).addScaledVector(bq, sign * radius * 0.7);
+        bv.copy(splitV).addScaledVector(bq, sign * radius * (0.55 + 0.3 * pair));
+        sPos.setXYZ(j, bp.x, bp.y, bp.z);
+        sVel.setXYZW(j, bv.x, bv.y, bv.z, sign * (0.8 + rnd()));
+        sSeed.setXYZW(j, rnd() * 100, radius * fraction, born, 4 + rnd() * 4);
+      }
+    }
+    sPos.needsUpdate = sVel.needsUpdate = sSeed.needsUpdate = true;
+    state.shardsEnd = Math.max(state.shardsEnd, born + 60);
+    armHail(shardGeo.instanceCount, { start, core: i });
+  }
+}
 function shatter(c: number) {
   endStrike();
   starMat.uniforms.uShedCut.value = state.simT + 0.3;
@@ -354,57 +398,37 @@ function shatter(c: number) {
   ast.next = rad((rnd() - 0.5) * 6);
   astMesh.visible = false;
   const N = Math.min(SHARD_MAX, Math.round(1.5 * SIZES[opts.size].shards)), R = ast.R, P = ast.pos;
-  for (let i = 0; i < N; i++) {
-    bp.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(1.2 * R);
-    bv.copy(bp).addScaledVector(bq.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5), 0.4 * R).normalize();
-    // Slow shards read as huge ones.
-    // The blast casts each piece outward.
-    // It keeps the rock's own motion.
-    bv.multiplyScalar((70 + 160 * c) * (R / 600) * (0.8 + 0.4 * rnd()));
-    bv.y += 0.25 * bv.length();
-    bv.addScaledVector(ast.away, -FALL / fallT());
-    bp.add(P);
-    sPos.setXYZ(i, bp.x, bp.y, bp.z);
-    sVel.setXYZW(i, bv.x, bv.y, bv.z, 0.2 + rnd() * 1.3);
-    sSeed.setXYZW(i, rnd() * 100, R * (0.08 + 0.27 * Math.pow(rnd(), 2.2)), state.simT, 6 + rnd() * 4);
-  }
-  shardGeo.instanceCount = N;
-  sPos.needsUpdate = sVel.needsUpdate = sSeed.needsUpdate = true;
   state.shardsEnd = state.simT + 60;
-  // The four biggest shards drag smoke trails down with them.
-  // Only they fly: small shards without a trail read as noise.
-  const big = Array.from({ length: N }, (_, i) => i).sort((a, b) => sSeed.array[b * 4 + 1] - sSeed.array[a * 4 + 1]).slice(0, chunks.length);
-  const keep = big.map(i => [[...sPos.array.slice(i * 3, i * 3 + 3)], [...sVel.array.slice(i * 4, i * 4 + 4)], [...sSeed.array.slice(i * 4, i * 4 + 4)]]);
-  // The four fly wide apart, fast, and carry on along the rock's own arc.
-  const fw = bq.copy(ast.away).negate(), sd = new THREE.Vector3().crossVectors(fw, yUp).normalize(), up = new THREE.Vector3().crossVectors(sd, fw).normalize();
-  keep.forEach(([p, v, d], j) => {
-    // The pieces carry on along the rock's own path, at nearly one speed.
-    // The blast only fans them a little round that path and lifts them.
-    // They fan out wide, each on its own lob and speed, so no two trails run parallel.
-    // Uneven angles: no claw of even spokes.
-    // A slower throw with more lift: each piece lobs up, slows and falls.
-    const a = j * Math.PI * 2 / chunks.length + 0.4 + (rnd() - 0.5) * 1.4, sp = (150 + 220 * c) * (R / 600) * (0.6 + 0.8 * rnd());
-    const go = (190 + 140 * c) * (R / 600) * (0.7 + 0.55 * rnd());
-    bv.copy(sd).multiplyScalar(Math.cos(a) * sp * 0.9).addScaledVector(up, (0.45 * Math.sin(a) + 0.5 + 0.6 * rnd()) * sp).addScaledVector(fw, go);
-    // Each is a small copy of the rock: a fifth to two fifths of its radius.
-    sPos.setXYZ(j, ...p as [number, number, number]); sVel.setXYZW(j, bv.x, bv.y, bv.z, v[3]); sSeed.setXYZW(j, d[0], R * (0.2 + 0.2 * Math.pow(rnd(), 1.5)), d[2], d[3]);
+  const mirror = rnd() < 0.5 ? -1 : 1;
+  const speed = (0.42 + 0.24 * c) * Math.min(R, 1900);
+  cores.forEach(([size, side, lift, depth, delay], j) => {
+    bq.set(side * mirror, lift, depth);
+    bp.copy(bq).setLength(R * 0.48).add(P);
+    bv.copy(bq).multiplyScalar(speed * (0.88 + 0.24 * rnd())).addScaledVector(ast.away, -FALL / fallT());
+    sPos.setXYZ(j, bp.x, bp.y, bp.z);
+    sVel.setXYZW(j, bv.x, bv.y, bv.z, (j % 2 ? -1 : 1) * (0.13 + 0.06 * j + rnd() * 0.08));
+    // Keep the cores intact through their secondary fractures.
+    const seed = (Math.floor(rnd() * 500) + 0.75) / 5.13;
+    sSeed.setXYZW(j, seed, R * size, state.simT, 7 + rnd() * 4);
+    splitAge[j] = reduced() ? 0 : delay + rnd() * 0.8;
   });
+  const fw = bq.copy(ast.away).negate(), sd = new THREE.Vector3().crossVectors(fw, yUp).normalize(), up = new THREE.Vector3().crossVectors(sd, fw).normalize();
   // A crowd of big burning pieces lobs out round the trained ones.
   // They smoke through the stars, not trains, so they cost little.
   // Many small pieces and a few big ones: a hail, not a spray.
-  const crowd = reduced() ? 0 : Math.min(SHARD_MAX - keep.length, 56);
-  for (let j = keep.length; j < keep.length + crowd; j++) {
+  const crowd = reduced() ? 0 : Math.min(SHARD_MAX - cores.length * (1 + 2 * splinterRadii.length), 36);
+  for (let j = cores.length; j < cores.length + crowd; j++) {
     const a = rnd() * Math.PI * 2, sp = (110 + 200 * c) * (R / 600) * (0.5 + 1.6 * rnd());
     bv.copy(sd).multiplyScalar(Math.cos(a) * sp * 1.6).addScaledVector(up, (0.6 * Math.sin(a) + 0.4 + 0.6 * rnd()) * sp).addScaledVector(fw, (150 + 120 * c) * (R / 600) * (0.5 + 0.8 * rnd()));
     bp.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(1.5 * R).add(P);
     sPos.setXYZ(j, bp.x, bp.y, bp.z); sVel.setXYZW(j, bv.x, bv.y, bv.z, 0.2 + rnd() * 1.3);
-    sSeed.setXYZW(j, rnd() * 100, R * (0.07 + 0.33 * Math.pow(rnd(), 2.6)), state.simT, 14 + rnd() * 10);
+    sSeed.setXYZW(j, rnd() * 100, R * (0.045 + 0.16 * Math.pow(rnd(), 2.6)), state.simT, 10 + rnd() * 8);
   }
-  shardGeo.instanceCount = keep.length + crowd;
+  shardGeo.instanceCount = cores.length + crowd;
   sPos.needsUpdate = sVel.needsUpdate = sSeed.needsUpdate = true;
-  aimHail(keep.length + crowd);
-  armHail(keep.length + crowd);
-  chunks.forEach((ch, j) => { ch.i = j < keep.length ? j : -1; ch.landAt = 0; ch.landP = null; ch.burstAt = 0; ch.burstP = null; });
+  aimHail(shardGeo.instanceCount);
+  armHail(shardGeo.instanceCount);
+  chunks.forEach((ch, j) => { ch.i = j; ch.landAt = 0; ch.landP = null; ch.burstAt = 0; ch.burstP = null; });
   // Embers: burning pieces fly out all round and arc down.
   const sp = R / 600;
   // The burning pieces keep part of the rock's motion along its path.
