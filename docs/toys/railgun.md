@@ -19,6 +19,9 @@
 ## Idea
 
 An old railgun on a pylon stands over a dusty plain, in one locked-off shot from 2.6 km. A burning asteroid hangs beyond the muzzle.
+
+Wind-packed dune crests reflect more sunlight than the loose sand in the troughs.
+
 Hold to charge, release to fire; a full charge shatters the rock. If nobody fires, the rock strikes the planet. As the white clears, the rock and trail climb back along the incoming path. A second white flash hides the reset. Reduced motion skips the climb.
 
 On a full hit, four large pieces tumble along separate arcs. Debris runs at 65% speed while the blast keeps its timing. After 8 to 17.4 seconds, each airborne core sheds three pairs of splinters. The largest pair shares the core's velocity before the two pieces separate. One takes a smoke ribbon. Reduced motion skips the secondary breaks.
