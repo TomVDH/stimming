@@ -786,7 +786,9 @@ const gradeRows = (): SettingRow[] => [
 const gv = <T extends string | number | boolean>(id: string, d: T): Wide<T> => (ui?.setting?.(id)?.value as Wide<T> | undefined) ?? d as Wide<T>;
 // Shared Film's values for this toy; a Dev row overrides each.
 const FILM_OWN = filmValues(ID);
-const filmV = (k: string): number => Number(gv(`film.${k}`, FILM_OWN[k]));
+// Colour split and lens dirt are Lens rows now; the rest are Film rows.
+const FINISH_ROW = (k: string) => `${k === 'split' || k === 'dirt' ? 'lens' : 'film'}.${k}`;
+const filmV = (k: string): number => Number(gv(FINISH_ROW(k), FILM_OWN[k]));
 const filmOn = () => gv('look', 'lively') === 'film';
 // Film's frames in the last second, for the Dev meter.
 const filmStamps: number[] = [];
@@ -970,7 +972,7 @@ const ui = initPage({ id: ID, bar: {
   // Tuning for the people who build the toy; the Dev button always shows here.
   dev: [
     ...FX.map(([id, group, label, min, max, value, , hint]): SettingRow => ({ type: 'slider', id, group, label, hint, min, max, step: 0.05, value, persist: true, onInput: () => poke() })),
-    { type: 'button', id: 'fxReset', group: 'Post', label: 'Defaults', text: 'Reset', onClick: () => { for (const [id, , , , , d] of FX) ui.setting?.(id)?.set(d, true); for (const k of FINISH_KEYS) ui.setting?.(`film.${k}`)?.set(1, true); poke(); } },
+    { type: 'button', id: 'fxReset', group: 'Post', label: 'Defaults', text: 'Reset', onClick: () => { for (const [id, , , , , d] of FX) ui.setting?.(id)?.set(d, true); for (const k of FINISH_KEYS) ui.setting?.(FINISH_ROW(k))?.set(1, true); poke(); } },
     // Shared Film's rows; Copy FX gives them for fx-presets.js.
     ...(filmRows(devFilm, ID, () => poke()) as SettingRow[]),
     ...gradeRows(),
