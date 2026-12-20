@@ -109,3 +109,6 @@ shared/lens-fx.js
 
 # Delegate run logs from tools/delegate.sh.
 .delegate/
+
+# The FX lab scenes build from their sibling TypeScript sources.
+/fxlab/scenes/*.js

@@ -118,6 +118,8 @@ menuEntries.push('shared/slowtv.ts');
 menuEntries.push('shared/photon2d.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).
 menuEntries.push('shared/handles.ts');
+// The FX lab scenes build file by file, so each loads on its first pick.
+menuEntries.push(...readdirSync(join(root, 'fxlab/scenes')).filter(f => f.endsWith('.ts')).map(f => `fxlab/scenes/${f}`));
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
