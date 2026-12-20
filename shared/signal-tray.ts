@@ -37,7 +37,7 @@ let nextChildrenId = 0;
 /**
  * Builds a ribbon tray. It mounts in the bar's layer when it opens.
  * @param {{ layer: HTMLElement, focusBack: HTMLElement, title: string, items: TrayItem[],
- *   get: () => string, onPick: (v: string, tile: HTMLElement) => void, onOpen?: (on: boolean) => void, closeKey?: string }} o
+ *   get: () => string, onPick: (v: string, tile: HTMLElement) => void, onOpen?: (on: boolean) => void, closeKey?: string, clear?: boolean }} o
  */
 export function makeTray(o: {
     layer: HTMLElement;
@@ -48,6 +48,8 @@ export function makeTray(o: {
     onPick: (v: string, tile: HTMLElement) => void;
     onOpen?: (on: boolean) => void;
     closeKey?: string;
+    // The glass does not blur: the tray changes the picture itself.
+    clear?: boolean;
 }) {
     if (!styled) {
         styled = true;
@@ -57,6 +59,7 @@ export function makeTray(o: {
         document.head.append(link);
     }
     const glass = h('div', 'sgt-glass');
+    if (o.clear) glass.dataset.clear = '';
     const el = h('div', 'sg-sheet sgt-tray');
     el.hidden = true;
     el.setAttribute('role', 'dialog');

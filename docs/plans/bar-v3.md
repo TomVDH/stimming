@@ -124,7 +124,7 @@ actions: [{ verb: 'star', label, tray: {
 
 | Part | Rule |
 |---|---|
-| Glass | The soft glass covers only a band 70 px above the ribbon. Its top 70 px fade in. The stage stays in view above it. |
+| Glass | The soft glass covers only a band 70 px above the ribbon. Its top 70 px fade in. The stage stays in view above it. A tray made with `clear: true` (Star Chart's Optics) only dims, with no blur, so the picture it changes stays sharp (Tom, 2026-12-20). |
 | Place | Bottom `calc(var(--pad) + var(--barh) + 14px)`, as every sheet. Centred, 980 px wide at most. |
 | Heading | The name of the pointed, focused or picked tile. An option's `about` adds one line under it. |
 | Tile | A preview slot over the name. The slot holds an SVG glyph, a webp flipbook or a canvas swatch. `size` (0 to 1) scales it in its well. |

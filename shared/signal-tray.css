@@ -10,6 +10,8 @@
   transition: opacity 0.1s steps(3, end);
 }
 .sgt-glass[data-on] { opacity: 1; }
+/* A clear glass only dims: a tray that changes the picture keeps it sharp. */
+.sgt-glass[data-clear] { -webkit-backdrop-filter: brightness(0.7); backdrop-filter: brightness(0.7); }
 /* The tray runs wide: one ribbon through every group, scrolling sideways. */
 .sg-sheet.sgt-tray { width: min(980px, calc(100% - 2 * var(--pad, 12px))); overflow: visible; padding-bottom: 2px; }
 /* The tray opens and shuts on the Signal sheet beat (signal-tray.ts, SHEET_OPEN, SHEET_CLOSE), from its foot. */

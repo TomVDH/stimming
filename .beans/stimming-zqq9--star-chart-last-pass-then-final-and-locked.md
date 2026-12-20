@@ -36,7 +36,7 @@ Tom, 2026-12-19: 'star chart otherwise looks good; bean up one to refresh our ch
   - [x] Page text (2026-12-20): the stage's label no longer says seventeen stars; the fail line names WebGPU; the help line is a plain fact
   - [x] Help sheet: F, Space and the zoom keys are listed; S is the Star tray
   - [x] The Sun's card: radius, distance and mass in real units, not 1 R, 1 AU, 1 M
-  - [ ] Optics tray blurs the stage it changes: the glass is in shared/signal-tray.css, so it needs Tom's yes
+  - [x] Optics tray no longer blurs the stage: the shared tray has a clear glass option (Tom: 'Yes, fix the blur')
   - [ ] Menu tag, share line and the annex opening are quips: new wording needs Tom
   - [ ] Tray names cut short: not looked at
 - [ ] Interactivity: clean up

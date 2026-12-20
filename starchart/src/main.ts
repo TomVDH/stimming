@@ -939,7 +939,7 @@ const ui = initPage({ id: ID, bar: {
     } },
     // Optics (Tom, 2026-12-13): the bare disk and the solar filters, as Planetarium's.
     ...(TSL ? [{ verb: 'filter', label: opticsLabel(optic), key: 'F', onPress: () => (ui.action('filter')?.tray as StarTray | null | undefined)?.toggle(), tray: {
-      ribbon: true, title: 'Optics', options: OPTICS_TRAY, closeKey: 'F', get: () => optic, onPick: pickOptic,
+      ribbon: true, clear: true, title: 'Optics', options: OPTICS_TRAY, closeKey: 'F', get: () => optic, onPick: pickOptic,
       onOpen: (on: boolean) => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
     } }] : []),
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },

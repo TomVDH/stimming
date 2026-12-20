@@ -268,7 +268,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         const traySpec = a.tray;
         if (traySpec?.ribbon) {
             const tray = ribbonPart(`act:${a.verb}`, b, () => ({ title: traySpec.title || actLabel(a).replace(/<[^>]+>/g, '').trim(),
-                items: traySpec.options, get: traySpec.get, onPick: traySpec.onPick, onOpen: traySpec.onOpen, closeKey: traySpec.closeKey }));
+                items: traySpec.options, get: traySpec.get, onPick: traySpec.onPick, onOpen: traySpec.onOpen, closeKey: traySpec.closeKey, clear: traySpec.clear }));
             if (handle)
                 handle.tray = tray;
         }

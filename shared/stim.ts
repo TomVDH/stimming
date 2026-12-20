@@ -54,7 +54,7 @@ tray?: {
     hint?: string;
     touchHint?: string;
     options: ChoiceOption[];
-    onOpen?: (on: boolean) => void; closeKey?: string;
+    onOpen?: (on: boolean) => void; closeKey?: string; clear?: boolean;
     onPick: (value: string, tile?: HTMLElement) => void;
 } & ({ ribbon: true; get: () => string } | { ribbon?: false; get?: () => string });
 onPress?: () => void;
