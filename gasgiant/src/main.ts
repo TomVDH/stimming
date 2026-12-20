@@ -1008,6 +1008,18 @@ function release(who: string) {
   S.diving = false;
   touch();
 }
+// Signal handles the first press. Browsers scroll on every repeat.
+document.addEventListener('keydown', e => {
+  if (e.key !== ' ' || e.defaultPrevented) return;
+  if (keyDown) e.preventDefault();
+  else if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey &&
+    e.target instanceof HTMLInputElement && e.target.matches('.sg-main .sg-slider input')) {
+    // The Depth slider keeps focus after a drag.
+    e.preventDefault();
+    press('key');
+  }
+});
+window.addEventListener('blur', () => release('key'));
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ready || (e.target !== canvas && e.target !== stage)) return;
   if (e.pointerType === 'touch') touches.set(e.pointerId, [e.clientX, e.clientY]);
