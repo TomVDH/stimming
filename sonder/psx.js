@@ -1,12 +1,12 @@
 // @ts-check
-// Sonder: a 1990s console picture in flat gouache colour, behind `?psx`.
-// Few pixels, snapped corners, 15-bit colour, flat rooms with an ink line.
+// Sonder: a 1990s console picture of the night, behind `?psx`.
+// Few pixels, snapped corners, 15-bit colour with dither, short dark fog.
 // main.js loads this file only with the flag, so the normal look pays nothing.
 
 import { patchGLSL } from './psx-patch.js';
 
-/** The look. `rows`: picture lines. `ink`: outline strength. `gain`: exposure. */
-export const PSX = { rows: 240, ink: 0.75, gain: 1.0, dither: 0.6, bits: 5, bloom: 0.12 };
+/** The look. `rows`: picture lines. `fog`: times the haze. `dark`: fog colour share. `ink`: outline strength. */
+export const PSX = { rows: 240, ink: 0, gain: 1.0, dither: 1, bits: 5, bloom: 0.2, fog: 2.5, dark: 0.3 };
 
 // The console's own 4 by 4 dither, in steps of an 8-bit colour.
 const FS = /* glsl */`
@@ -55,13 +55,14 @@ export function makePsx(THREE, { ShaderPass }) {
   /** @type {any} */
   let pass = null, parts = null;
   const size = new THREE.Vector2();
-  /** @type {(id: 'ink' | 'gain' | 'dither' | 'bits' | 'bloom', label: string, min: number, max: number, step: number, wake: () => void) => any} */
+  /** @type {(id: 'ink' | 'gain' | 'dither' | 'bits' | 'bloom' | 'fog' | 'dark', label: string, min: number, max: number, step: number, wake: () => void) => any} */
   const row = (id, label, min, max, step, wake) => ({ id: `psx.${id}`, label, type: 'slider', min, max, step, value: PSX[id], persist: true, group: 'Console look', onInput: (/** @type {number} */ v) => { PSX[id] = v; wake(); } });
   return {
     /** The Dev sheet's rows. @param {() => void} wake */
     rows: wake => [
       row('ink', 'Ink line', 0, 1, 0.01, wake), row('gain', 'Exposure', 0.3, 2, 0.01, wake), row('dither', 'Dither', 0, 2, 0.01, wake),
       row('bits', 'Bits a colour', 2, 8, 1, wake), row('bloom', 'Glow', 0, 1, 0.01, wake),
+      row('fog', 'Fog (times the haze)', 1, 6, 0.05, wake), row('dark', 'Fog colour', 0, 1, 0.01, wake),
     ],
     /** The pixel ratio for a stage of this size: one picture pixel is a whole number of screen pixels. @param {number} h */
     ratio(h) {
@@ -87,10 +88,16 @@ export function makePsx(THREE, { ShaderPass }) {
           if (m.isShaderMaterial) { m.fragmentShader = patchGLSL(m.fragmentShader); continue; }
           const was = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
           m.onBeforeCompile = (/** @type {any} */ s, /** @type {any} */ r) => { was.call(m, s, r); s.fragmentShader = patchGLSL(s.fragmentShader); };
-          m.customProgramCacheKey = () => `${key()}|psx-3`;
+          m.customProgramCacheKey = () => `${key()}|psx-4`;
           m.needsUpdate = true;
         }
       });
+    },
+    /** Short dark fog; call it after the look sets the haze. @param {any} U @param {any} scene */
+    haze(U, scene) {
+      U.uHazeD.value *= PSX.fog;
+      U.uFogC.value.multiplyScalar(PSX.dark);
+      scene.fog.color.setRGB(U.uFogC.value.x, U.uFogC.value.y, U.uFogC.value.z);
     },
     /** Holds the pass switches and values; call it before each draw. @param {number} exposure */
     frame(exposure) {
