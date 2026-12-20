@@ -1,6 +1,7 @@
 // FX lab's control figures: small technical diagrams beside a card's knobs.
 // Each one computes from the module's own functions and tables, so it shows what the shader gets.
 // A figure is { name, tip, h?, hide?(v), draw(v) }; draw gives the SVG's inside and a reading.
+// A figure with handles also has grab(v, x, y), drag(held, x, y) and home(x, y), in the drawing's units.
 import { FINISH, filmIdle, filmMedium } from '../shared/film.js';
 import { lensIdle, lensLook } from '../shared/lens-fx.js';
 import { LENSES, coatBack, lensPlace, lensShot, lensSpikes, lensWarp } from '../shared/lens.js';
@@ -8,20 +9,20 @@ import { CURVE_N, CURVE_TOP, GAUGES, SENSORS, STOCKS, bodyShot, density, readNoi
 import { LENS_ART } from './lensart.js';
 
 /** @typedef {Record<string, any>} Values */
-/** @typedef {{ name: string, tip: string, h?: number, hide?: (v: Values) => boolean, draw: (v: Values) => [string, string] }} Fig */
+/** @typedef {{ name: string, tip: string, h?: number, hide?: (v: Values) => boolean, draw: (v: Values) => [string, string], parts?: boolean, grab?: (v: Values, x: number, y: number) => any, drag?: (held: any, x: number, y: number) => Values, home?: (x: number, y: number) => Values | null }} Fig */
 
 /** The drawing's size: the panel's full width, and a plot's height. */
 export const FIG_W = 352, FIG_H = 78;
 const BOX = { l: 32, r: 336, t: 7, b: 60 }, ASP = 16 / 9;
-const n1 = x => (+x).toFixed(1), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const path = (ps, cls, more = '') => `<path class="${cls}" d="M${ps.map(p => `${n1(p[0])} ${n1(p[1])}`).join('L')}" ${more}/>`;
-const text = (x, y, s, at = 'middle', cls = '') => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${at}"${cls && ` class="${cls}"`}>${s}</text>`;
-const dot = (x, y, r = 3.5) => `<circle class="now" cx="${n1(x)}" cy="${n1(y)}" r="${r}"/>`;
-const many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+export const n1 = x => (+x).toFixed(1), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+export const path = (ps, cls, more = '') => `<path class="${cls}" d="M${ps.map(p => `${n1(p[0])} ${n1(p[1])}`).join('L')}" ${more}/>`;
+export const text = (x, y, s, at = 'middle', cls = '') => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${at}"${cls && ` class="${cls}"`}>${s}</text>`;
+export const dot = (x, y, r = 3.5) => `<circle class="now" cx="${n1(x)}" cy="${n1(y)}" r="${r}"/>`;
+export const many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const sign = (x, d = 1) => `${x < -0.5 / 10 ** d ? '\u2212' : x > 0.5 / 10 ** d ? '+' : ''}${Math.abs(x).toFixed(d)}`;
 
 /** A plot's frame and scales. Ticks are [value, label]; the first and last keep inside the box. */
-function plot(x0, x1, y0, y1, xs, ys, { l, r, t, b } = BOX) {
+export function plot(x0, x1, y0, y1, xs, ys, { l, r, t, b } = BOX) {
   const X = x => l + (x - x0) / (x1 - x0) * (r - l), Y = y => b - (clamp(y, y0, y1) - y0) / (y1 - y0) * (b - t);
   const grid = ys.map(([y, s]) => `<path class="grid" d="M${l} ${n1(Y(y))}H${r}"/>${text(l - 5, Y(y) + 4, s, 'end')}`).join('')
     + xs.map(([x, s]) => text(X(x), b + 14, s, x === x0 ? 'start' : x === x1 ? 'end' : 'middle')).join('');

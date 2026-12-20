@@ -82,6 +82,9 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 .found { animation: found 1.2s steps(6, end); }
 @keyframes found { from { background: color-mix(in oklch, var(--acc) 45%, transparent); } }
 .figs [data-go] { cursor: pointer; }
+.figs .drag svg { touch-action: none; }
+.figs .wheel { cursor: grab; fill: var(--well); stroke: none; }
+.figs .drag:active .wheel { cursor: grabbing; }
 .figs [data-go] text { fill: var(--fg); }
 .figs [data-go].off text { fill: var(--muted); }
 .figs [data-go]:hover text, .figs [data-go]:focus-visible text { fill: var(--acc); }
@@ -1161,7 +1164,7 @@ const B = await makeBench(gl);
 // ?m= opens a module on the bench; the last mode and module stay across loads.
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 // A card that joined another: its old address and its copy checks open the other.
-const JOINED = { flare: 'lens' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
+const JOINED = { flare: 'lens', output: 'grade' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
 let benchId = cardAt(qm) ?? cardAt(kept.m) ?? 'daytime';
 // The picker's families, in step order; the modules with no picture come last.
 const GROUPS = [...FAMILIES.map(([f, name]) => [name, Object.keys(BENCH).filter(id => BENCH[id].family === f)]), ['Plain', ['plain']]];
@@ -1249,7 +1252,7 @@ addEventListener('keydown', e => {
 const bval = Object.fromEntries(Object.keys(BENCH).map(id => [id, startValues(id)]));
 // The post cards switch each part of the chain on the picture.
 const postOn = { glow: true, grade: true, output: true };
-const postNow = (id, v) => (BENCH[id].chain ? Object.assign({}, ...BENCH[id].chain.map(k => bval[k]), v, postOn) : { ...POST, ...BENCH[id].postK });
+const postNow = (id, v) => (BENCH[id].chain ? Object.assign({}, POST, ...BENCH[id].chain.map(k => bval[k]), v, postOn) : { ...POST, ...BENCH[id].postK });
 // Compare: each card keeps its two sides; a left of null is off.
 const cmpOf = Object.fromEntries(Object.keys(BENCH).map(id => [id, { left: null, right: 'knobs' }]));
 const cmpNow = () => cmpOf[benchId] ?? null;
@@ -1295,18 +1298,6 @@ const benchCtx = id => {
     },
   };
 };
-// Toys that call the output parts in their own order share one count.
-function curveUse() {
-  const count = {};
-  for (const x of TOYS['output.js']?.sites ?? []) {
-    const own = x.values.curve === 'parts';
-    (count[own ? 'own order' : x.values.curve] ||= []).push(own ? `${nameOf('output.js', x.id)}: ${x.values.parts.join(', ')}` : nameOf('output.js', x.id));
-  }
-  const r = document.createElement('div');
-  r.className = 'run';
-  r.innerHTML = Object.entries(count).map(([c, ids]) => `${esc(c)}: <b title="${esc(ids.join('\n'))}">${ids.length}</b>`).join(' · ');
-  return [r];
-}
 function drawBench() {
   dirty = false;
   // Plain modules have no picture.
@@ -1375,7 +1366,7 @@ function benchPanel() {
   panel = cardPanel({
     id: benchId, card, v: bval[benchId], frame, view, audit: auditOf(benchId), cmp: cmpOf[benchId], parts: postOn, nameOf: modName, toyName,
     // The curve is a list in Output, so its toys show as counts.
-    under: (k, lo, hi) => (k === 'curve' && card.file === 'output.js' ? curveUse() : ticksFor(card.file, k, lo, hi, ctx)),
+    under: (k, lo, hi) => ticksFor(card.file, k, lo, hi, ctx),
     extra: ROWS[benchId],
     change: () => { tags(); touch(); },
     rebuild: benchPanel,

@@ -262,6 +262,29 @@ export function cardPanel(o) {
       void row.offsetWidth;
       row.classList.add('found');
     };
+    const turn = f.drag;
+    if (turn) {
+      pic.className = 'drag';
+      /** What the drag holds, from the press to the release. @type {any} */
+      let held = null;
+      const at = (/** @type {PointerEvent | MouseEvent} */ e) => { const b = /** @type {Element} */ (pic.firstElementChild).getBoundingClientRect(), k = FIG_W / b.width; return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
+      const put = (/** @type {Values | null | undefined} */ p) => {
+        if (!p) return;
+        follow(p);
+        if (Object.keys(p).some(k => card.rehide?.includes(k))) rehide();
+        o.change();
+      };
+      pic.addEventListener('pointerdown', e => {
+        const [x, y] = at(e);
+        held = e.button ? null : f.grab?.(v, x, y);
+        if (!held) return;
+        e.preventDefault();
+        pic.setPointerCapture(e.pointerId);
+      });
+      pic.addEventListener('pointermove', e => { if (held) { const [x, y] = at(e); put(turn(held, x, y)); } });
+      for (const n of /** @type {const} */ (['pointerup', 'pointercancel'])) pic.addEventListener(n, () => { held = null; });
+      pic.addEventListener('dblclick', e => { const [x, y] = at(e); put(f.home?.(x, y)); });
+    }
     if (f.parts) {
       pic.addEventListener('click', go);
       pic.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });

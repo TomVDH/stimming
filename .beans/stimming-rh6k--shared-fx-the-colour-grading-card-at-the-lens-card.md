@@ -1,7 +1,7 @@
 ---
 # stimming-rh6k
 title: 'Shared FX: the colour grading card, at the Lens card''s level'
-status: todo
+status: in-progress
 type: feature
 priority: high
 created_at: 2026-12-20T11:37:03Z
@@ -24,17 +24,45 @@ One colour grading card at the Lens card's level. It takes the light from the Fi
 
 ## Questions for Tom, before code
 
-- [ ] One card (tone mapping is the model pick, grading stands round it), or the approved two, Grade then Tone mapping? Recommended: one card, since no grade can be judged without its curve.
-- [ ] The card's scenes: the test chart first, then Albedo, the new default
-- [ ] Which looks ship as presets
+- [x] One card (tone mapping is the model pick, grading stands round it), or the approved two, Grade then Tone mapping? Recommended: one card, since no grade can be judged without its curve. Tom: yes.
+- [x] The card's scenes: the test chart first, then Albedo, the new default Tom: yes.
+- [x] Which looks ship as presets Tom: yes.
+
+## The plan (Tom, 2026-12-20: "Build it")
+
+1. One card, Grade. Tone mapping is the model pick; the grading stands round it. `?m=output` opens it too.
+2. Scenes: a grading chart first (24 patches, skin tones, a grey ramp from -8 to +8 stops, hues that get brighter), then the dockyard, then Albedo when its stage is in the lab.
+3. Tone mapping: None, ACES (Narkowicz), ACES (Hill), ACES 2.0, AgX, Khronos PBR Neutral, Reinhard, Hable, and today's knee.
+4. Looks: AgX Punchy and Golden, bleach bypass, sepia, teal and orange, day for night, Observatory's grade.
+5. Vignette and grain leave this card: Lens and Film have them. `grade.js` stays as it is.
+6. Grade runs before Lens and Film, as every toy does today: those two work on the finished picture. A new order needs scene light in Film, and that is a later job with the Lens session. With a film stock on, the tone curve is None.
+
+### How it works
+
+- One set of colour maths in TypeScript bakes the grade into one 3D table: 49 steps a side, scene-linear in through a log2 shaper, display sRGB out, half float. Both backends read it with four taps (tetrahedral).
+- Exposure multiplies the light before the table, so it is exact and never bakes again.
+- The table keeps values past the screen's range and the shader clips after the read. Measured against the exact maths, 99 colours of 100 are within 1.3 steps of 255 on every curve; the worst saturated colour is 5.5 steps out.
+- A neutral grade builds no table and draws no pass.
+- `ouAgx()` in `output.js` has its inset and outset matrices transposed: 18 % grey comes out (109, 115, 157). The card follows three.js, (128, 128, 128), so AgX is the one curve that does not match `output.js`. The fix has its own bean.
+
+- Before the curve (`gradecolour.ts`): white balance by Bradford, in mired along the blackbody line and Duv across it; wheels and contrast on ACEScct, as OpenColorIO's GradingPrimary; chroma in Oklab. 18 % grey keeps its luminance under white balance and every tint.
+- No step there leaves sRGB. A hard clamp at the edge put errors of up to 118 steps of 255 in the table; easing toward the edge brings 99 colours of 100 within 2.5 under a whole grade.
+
+### Steps, each with Tom's look
+
+- [x] 1. Tone mapping on the grading chart and the dockyard, both backends, Compare
+- [ ] 2. White balance, primaries as wheels, contrast, saturation, vibrance. Built and checked; waits for Tom's look
+- [ ] 3. Curves and split tone
+- [ ] 4. Scopes, false colour, clipping
+- [ ] 5. Looks, gamut, the review, docs and credits
 
 ## Scope to plan
 
 Order of the light: exposure, white balance, primaries, tone mapping, look, screen.
 
 - [ ] Tone mapping: ACES (Narkowicz), ACES (Hill), AgX with its Base, Punchy and Golden looks, Khronos PBR Neutral, Reinhard extended, Hable; ACES 2.0 if its cost allows. Each with the true controls it has: white point, mid-grey, contrast, toe, shoulder
-- [ ] White balance: temperature and tint, by chromatic adaptation
-- [ ] Primaries: lift, gamma, gain and offset as colour wheels; contrast and pivot; saturation and vibrance
+- [x] White balance: temperature and tint, by chromatic adaptation
+- [x] Primaries: lift, gamma, gain and offset as colour wheels; contrast and pivot; saturation and vibrance
 - [ ] Curves: luma, RGB, hue against saturation
 - [ ] Split tone and the looks of `stimming-7pns` (bleach bypass, sepia)
 - [ ] LUT: a baked 3D table runs any grade in one read. Files from others need Tom's yes (`stimming-8d2e`)
@@ -46,10 +74,10 @@ Order of the light: exposure, white balance, primaries, tone mapping, look, scre
 
 The seven card rules under "Lens is the pattern for every card" in `fxlab/AGENTS.md`, and:
 
-- [ ] One front, `GRADE_FX`, in strict TypeScript, with two backends; Compare shows no seam between WebGL2 and WebGPU
-- [ ] Neutral draws the input to the bit, and costs no pass
-- [ ] Each curve checked against a published reference table, not by eye
-- [ ] Chart patches keep their known sRGB values with no curve and a neutral grade
+- [x] One front, `GRADE_FX`, in strict TypeScript, with two backends; Compare shows no seam between WebGL2 and WebGPU
+- [x] Neutral draws the input to the bit, and costs no pass
+- [x] Each curve checked against a published reference table, not by eye
+- [x] Chart patches keep their known sRGB values with no curve and a neutral grade
 - [ ] Tests for neutral, each amount at 0, curve values, monotonic curves, backend parity
 - [ ] An adversarial review before Tom signs the card
 - [ ] Docs, credits, tips in standard technical terms
@@ -60,4 +88,4 @@ The seven card rules under "Lens is the pattern for every card" in `fxlab/AGENTS
 - `output.js`, `grade.js` and `three-post.ts` keep their exports and pictures: 60 toys load them. No toy changes here.
 - Sonder's lead chat waits for Tom's yes on `shared/three-post-tsl.ts` (`filmGrade` twin). Ask that chat before work on the same ground.
 - The Lens session owns `shared/lens*`, `starburst.ts`, `filmcam-*` and the Lens and Film data in `fxlab/cards.js`.
-- Beans that meet here: `stimming-ntro` (step 4), `stimming-agx1`, `stimming-7pns`, `stimming-8d2e`.
+- Beans that meet here: `stimming-ntro` (step 4), `stimming-agx1`, `stimming-7pns`, `stimming-8d2e`, `stimming-skru` (AgX in `output.js`).

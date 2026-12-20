@@ -6065,6 +6065,609 @@
      "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
     }
    ]
+  },
+  "grade-fx.js": {
+   "users": [
+    {
+     "id": "turing",
+     "name": "Animal coats",
+     "shelf": "main"
+    },
+    {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "main"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main"
+    },
+    {
+     "id": "dichroic",
+     "name": "Dichroic glass",
+     "shelf": "main"
+    },
+    {
+     "id": "dijkstra",
+     "name": "Dijkstra",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "main"
+    },
+    {
+     "id": "glowworm",
+     "name": "Glowworm cave",
+     "shelf": "main"
+    },
+    {
+     "id": "kintsugi",
+     "name": "Kintsugi",
+     "shelf": "main"
+    },
+    {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main"
+    },
+    {
+     "id": "lichtenberg",
+     "name": "Lichtenberg burn",
+     "shelf": "main"
+    },
+    {
+     "id": "meshball",
+     "name": "Mesh ball",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "washer",
+     "name": "Pressure washer",
+     "shelf": "main"
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
+     "shelf": "main"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main"
+    },
+    {
+     "id": "rupert",
+     "name": "Rupert's drop",
+     "shelf": "main"
+    },
+    {
+     "id": "schlieren",
+     "name": "Schlieren candle",
+     "shelf": "main"
+    },
+    {
+     "id": "bowl",
+     "name": "Singing bowl",
+     "shelf": "main"
+    },
+    {
+     "id": "vortex",
+     "name": "Smoke ring cannon",
+     "shelf": "main"
+    },
+    {
+     "id": "sonder",
+     "name": "Sonder",
+     "shelf": "main"
+    },
+    {
+     "id": "sorting",
+     "name": "Sorting sounds",
+     "shelf": "main"
+    },
+    {
+     "id": "steelwool",
+     "name": "Steel wool",
+     "shelf": "main"
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
+     "shelf": "main"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "main"
+    },
+    {
+     "id": "traffic",
+     "name": "Traffic wave",
+     "shelf": "main"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main"
+    },
+    {
+     "id": "windtunnel",
+     "name": "Wind tunnel",
+     "shelf": "main"
+    },
+    {
+     "id": "bismuth",
+     "name": "Bismuth crystals",
+     "shelf": "lab"
+    },
+    {
+     "id": "bz",
+     "name": "BZ reaction",
+     "shelf": "lab"
+    },
+    {
+     "id": "chocolate",
+     "name": "Chocolate tempering",
+     "shelf": "lab"
+    },
+    {
+     "id": "cloudbottle",
+     "name": "Cloud in a bottle",
+     "shelf": "lab"
+    },
+    {
+     "id": "cuttle",
+     "name": "Cuttlefish skin",
+     "shelf": "lab"
+    },
+    {
+     "id": "eclipse",
+     "name": "Desert eclipse",
+     "shelf": "lab"
+    },
+    {
+     "id": "desirepaths",
+     "name": "Desire paths",
+     "shelf": "lab"
+    },
+    {
+     "id": "doubleslit",
+     "name": "Double slit",
+     "shelf": "lab"
+    },
+    {
+     "id": "epicycles",
+     "name": "Epicycles",
+     "shelf": "lab"
+    },
+    {
+     "id": "eventhorizon",
+     "name": "Event horizon",
+     "shelf": "lab"
+    },
+    {
+     "id": "fireflies",
+     "name": "Firefly sync",
+     "shelf": "lab"
+    },
+    {
+     "id": "flametest",
+     "name": "Flame test",
+     "shelf": "lab"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "tide",
+     "name": "Glowing tide",
+     "shelf": "lab"
+    },
+    {
+     "id": "honey",
+     "name": "Honey coil",
+     "shelf": "lab"
+    },
+    {
+     "id": "hurricane",
+     "name": "Hurricane eye",
+     "shelf": "lab"
+    },
+    {
+     "id": "interchange",
+     "name": "Interchange trails",
+     "shelf": "lab"
+    },
+    {
+     "id": "ladder",
+     "name": "Jacob's ladder",
+     "shelf": "lab"
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "lavacoast",
+     "name": "Lava coast",
+     "shelf": "lab"
+    },
+    {
+     "id": "milkcrown",
+     "name": "Milk crown",
+     "shelf": "lab"
+    },
+    {
+     "id": "piwalk",
+     "name": "Pi walk",
+     "shelf": "lab"
+    },
+    {
+     "id": "purr",
+     "name": "Purr",
+     "shelf": "lab"
+    },
+    {
+     "id": "rainstick",
+     "name": "Rain stick",
+     "shelf": "lab"
+    },
+    {
+     "id": "rubens",
+     "name": "Rubens tube",
+     "shelf": "lab"
+    },
+    {
+     "id": "spillway",
+     "name": "Spillway",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "wheat",
+     "name": "Wheat storm",
+     "shelf": "lab"
+    },
+    {
+     "id": "stone",
+     "name": "Worry stone",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [
+    {
+     "id": "washer",
+     "module": "output",
+     "file": "washer/index.html",
+     "line": 3073,
+     "values": {
+      "curve": 4
+     }
+    },
+    {
+     "id": "ladder",
+     "module": "output",
+     "file": "ladder/index.html",
+     "line": 1084,
+     "values": {
+      "curve": 4
+     }
+    },
+    {
+     "id": "windtunnel",
+     "module": "output",
+     "file": "windtunnel/src/main.ts",
+     "line": 528,
+     "values": {
+      "curve": 4,
+      "ev": 0
+     }
+    },
+    {
+     "id": "steelwool",
+     "module": "output",
+     "file": "steelwool/src/main.ts",
+     "line": 608,
+     "values": {
+      "curve": 4
+     }
+    },
+    {
+     "id": "rupert",
+     "module": "output",
+     "file": "rupert/src/main.ts",
+     "line": 1072,
+     "values": {
+      "curve": 4
+     }
+    },
+    {
+     "id": "bowl",
+     "module": "output",
+     "file": "bowl/index.html",
+     "line": 734,
+     "values": {
+      "curve": 4
+     }
+    },
+    {
+     "id": "tornado",
+     "module": "output",
+     "file": "tornado/lab.js",
+     "line": 975,
+     "values": {
+      "curve": 4,
+      "ev": 0
+     }
+    },
+    {
+     "id": "wires",
+     "module": "output",
+     "file": "wires/main.js",
+     "line": 1568,
+     "values": {
+      "curve": 5
+     }
+    },
+    {
+     "id": "cuttle",
+     "module": "output",
+     "file": "cuttle/index.html",
+     "line": 644,
+     "values": {
+      "curve": 4
+     }
+    },
+    {
+     "id": "fireflies",
+     "module": "output",
+     "file": "fireflies/index.html",
+     "line": 520,
+     "values": {
+      "curve": 4
+     }
+    },
+    {
+     "id": "glowworm",
+     "module": "output",
+     "file": "glowworm/shaders.js",
+     "line": 325,
+     "values": {
+      "curve": 4
+     }
+    },
+    {
+     "id": "honey",
+     "module": "output",
+     "file": "honey/index.html",
+     "line": 1189,
+     "values": {
+      "curve": 4
+     }
+    },
+    {
+     "id": "lavacoast",
+     "module": "output",
+     "file": "lavacoast/shaders.js",
+     "line": 570,
+     "values": {
+      "curve": 5
+     }
+    },
+    {
+     "id": "purr",
+     "module": "output",
+     "file": "purr/src/main.ts",
+     "line": 512,
+     "values": {
+      "curve": 4
+     }
+    },
+    {
+     "id": "spillway",
+     "module": "output",
+     "file": "spillway/shaders.js",
+     "line": 574,
+     "values": {
+      "curve": 5
+     }
+    },
+    {
+     "id": "gasgiant",
+     "module": "output",
+     "file": "gasgiant/src/post.ts",
+     "line": 40,
+     "values": {
+      "curve": 5,
+      "ev": 0
+     }
+    },
+    {
+     "id": "wheat",
+     "module": "output",
+     "file": "wheat/shaders.js",
+     "line": 453,
+     "values": {
+      "curve": 5
+     }
+    }
+   ],
+   "hand": [
+    {
+     "id": "chladni",
+     "name": "Chladni plate",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "chladni/src/main.ts",
+     "line": 357,
+     "code": "vec3 knee(vec3 c) { return mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) * 5.0)), step(0.8, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
+    },
+    {
+     "id": "fakecash",
+     "name": "Fake Cash",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "fakecash/src/material.ts",
+     "line": 382,
+     "code": "vec3 srgbToLinear(vec3 c) {\nvec3 cc = max(c, vec3(0.0));\nvec3 lo = cc / 12.92;"
+    },
+    {
+     "id": "eyes",
+     "name": "Googly eyes",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "eyes/src/main.ts",
+     "line": 768,
+     "code": "vec3 knee(vec3 c) { return mix(c, 0.82 + 0.18 * (1.0 - exp(-(c - 0.82) * 5.5)), step(0.82, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
+    },
+    {
+     "id": "kaleido",
+     "name": "Kaleidoscope",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "kaleido/src/main.ts",
+     "line": 1322,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "marble",
+     "name": "Marbling",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "marble/src/main.ts",
+     "line": 628,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "neon/index.html",
+     "line": 1621,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "plasma",
+     "name": "Plasma globe",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "plasma/src/main.ts",
+     "line": 937,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "wafer",
+     "name": "Wafer hunt",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "wafer/shaders.js",
+     "line": 19,
+     "code": "vec3 film(float row, float d) { return texture(uLut, vec2(clamp(d, 0.0, 1999.0) / 2000.0 * 0.998 + 0.001, (row + 0.5) * 0.25)).rgb; }\n// Aluminium: domains of different reflectance, a slow tint drift, fine grain, hillocks, rare voids.\nvec3 grain(vec3 c, vec2 p, float fw) {"
+    },
+    {
+     "id": "wingscales",
+     "name": "Wing scales",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "wingscales/src/shader.ts",
+     "line": 32,
+     "code": "vec3 film(float c, float n) {\nfloat u = clamp((c - 0.2) / 0.8, 0.0, 1.0);\nfloat v = clamp((n - 1.0) / 0.4, 0.0, 1.0);"
+    },
+    {
+     "id": "frost",
+     "name": "Frost",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "frost/index.html",
+     "line": 570,
+     "code": "vec3 knee(vec3 c) { return mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) * 5.0)), step(0.8, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
+    },
+    {
+     "id": "flock",
+     "name": "Murmuration",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "flock/index.html",
+     "line": 824,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "orbits",
+     "name": "Orbits",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "orbits/index.html",
+     "line": 1333,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "spectrogram",
+     "name": "Spectrogram",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "spectrogram/render.js",
+     "line": 86,
+     "code": "vec3 film(vec3 x) {\nx *= 0.95;\nreturn clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);"
+    },
+    {
+     "id": "waterwheel",
+     "name": "Water wheel",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "waterwheel/shaders.js",
+     "line": 212,
+     "code": "vec3 film(vec3 x) {\nx *= uExpo;\nreturn clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);"
+    },
+    {
+     "id": "sand",
+     "name": "Zen sand",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "sand/index.html",
+     "line": 418,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "drone",
+     "name": "Zena",
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "drone/feed.js",
+     "line": 19,
+     "code": "vec3 aces(vec3 c) {\nconst mat3 IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));\nconst mat3 OUT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));"
+    }
+   ]
   }
  },
  "plain": {

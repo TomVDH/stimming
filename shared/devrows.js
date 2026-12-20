@@ -17,6 +17,7 @@
 import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
 import { FILM_FX } from './film.js';
+import { GRADE_FX } from './grade-fx.js';
 import { LENS_FX } from './lens-fx.js';
 import { CRT } from './crtscreen.js';
 import { RUSH } from './fogvolume.js';
@@ -150,6 +151,8 @@ export const DEV_ROWS = {
   // Lens has its front in lens-fx.ts, Film in film.ts. filmRows() in film-dev.js wires both.
   lens: /** @type {DevGroup} */ (/** @type {unknown} */ (LENS_FX)),
   film: /** @type {DevGroup} */ (/** @type {unknown} */ (FILM_FX)),
+  // Tone mapping on either backend: grade-fx.ts. grade and output above belong to grade.js and output.js.
+  colour: /** @type {DevGroup} */ (/** @type {unknown} */ (GRADE_FX)),
   // createPhoton2D() in photon2d.ts. A change runs the solver again.
   photon2d: { group: 'Photon2D', rows: [
     ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, 8, 'Grid cells per wavelength. More cells make longer waves.'],

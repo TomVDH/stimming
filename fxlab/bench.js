@@ -26,7 +26,7 @@ import { FILM, FILM_RANGE } from '../shared/film.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 import { createWetGlassSim } from '../shared/wetglass-sim.js';
-import { CURVES, GLASS_SIM_BASE, bare } from './cards.js';
+import { GLASS_SIM_BASE, bare } from './cards.js';
 import * as THREE from 'three';
 import { standardStage } from './stages.js';
 
@@ -36,7 +36,9 @@ const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 // These march at half size.
 const HALF = new Set(['clouds', 'smoke', 'noise']);
 // These draw the lamp test card for the post chain.
-const POST_CARDS = new Set(['glow', 'grade', 'output']);
+const POST_CARDS = new Set(['glow']);
+// The output curves of output.js, in the shader's order.
+const CURVES = ['ouFilm', 'ouFilmAces', 'knee', 'none', 'ouFilmAgx'];
 // The post chain's module defaults, for every scene but the post cards.
 export const POST = { threshold: 0.8, cap: 6, levels: 5, falloff: 0, knee: 0, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
 
@@ -584,7 +586,7 @@ export async function bench(gl) {
   // (stimming-91ln): its march then shows only where no geometry covers the sky. Returns { tex, depthTex, w, h }.
   // Each card looks at the stage through one of its three views (stimming-nv68).
   // The stage is the dockyard diorama; ?stage=quay brings back the quay (stimming-eop7).
-  const STAGE_VIEW = { grade: 'street', output: 'street', glow: 'street', guard: 'street', glass: 'water', smoke: 'water', precip: 'water', daytime: 'sky', clouds: 'sky' };
+  const STAGE_VIEW = { glow: 'street', guard: 'street', glass: 'water', smoke: 'water', precip: 'water', daytime: 'sky', clouds: 'sky' };
   const drawStage = (hour, hideDome, sw, sh, view = 'street') => {
     if (!stageR) {
       stageR = new THREE.WebGLRenderer({ canvas: gl.canvas, context: gl });
@@ -699,7 +701,7 @@ export async function bench(gl) {
       gl.bindVertexArray(vao);
       const cl = id === 'clouds', dayCard = id === 'daytime', d = dayAt(cl ? v.cHour : v.hour);
       // The post cards take the stage as their test image, the same way as Daytime (cqs5).
-      const stdStage = (dayCard || ['grade', 'output', 'glow', 'guard', 'glass'].includes(id)) && v.scene === 0, guard = id === 'guard';
+      const stdStage = (dayCard || ['glow', 'guard', 'glass'].includes(id)) && v.scene === 0, guard = id === 'guard';
       if (stdStage) {
         // Three draws the stage into a half-float target; the raw post chain reads its colour.
         // Post cards have no hour knob: the stage stays at last light. Glass rain's hour knob drives it.
@@ -909,7 +911,7 @@ export async function bench(gl) {
       gl.uniform1f(f.uVig, q.vig); gl.uniform1f(f.uVigIn, q.vigIn); gl.uniform1f(f.uGrain, q.grain);
       // With output off, the frame shows linear light clipped to sRGB.
       gl.uniform1f(f.uExpo, q.output ? q.exposure : 1);
-      gl.uniform1i(f.uCurve, q.output ? Math.max(0, CURVES.findIndex(c => c[0] === q.curve)) : 3);
+      gl.uniform1i(f.uCurve, q.output ? Math.max(0, CURVES.indexOf(q.curve)) : 3);
       // A compare draws its right side over the left with a scissor.
       if (clip > 0) { gl.enable(gl.SCISSOR_TEST); gl.scissor(clip, 0, W - clip, H); }
       tri(gl, null);
