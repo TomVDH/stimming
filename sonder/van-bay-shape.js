@@ -283,8 +283,23 @@ function band({ high, floors, tall = false }, f0, front) {
     });
   };
   const skip = (i, from, to) => from <= to ? i > from && i <= to : i > from || i <= to;
+  /** An S curve from the ring's end to `to`; `next` gives the heading there. @param {P2} to @param {P2} next */
+  const ease = (to, next) => {
+    while (ring.length > 2 && ring.at(-1).p[0] > to[0] - 0.9) ring.pop();
+    const from = ring.at(-1), a = from.p, b = ring.at(-2).p, unit = (x, z) => { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
+    const k = 0.4 * Math.hypot(to[0] - a[0], to[1] - a[1]), d0 = unit(a[0] - b[0], a[1] - b[1]), d1 = unit(next[0] - to[0], next[1] - to[1]);
+    const c = [a, [a[0] + d0[0] * k, a[1] + d0[1] * k], [to[0] - d1[0] * k, to[1] - d1[1] * k], to];
+    return Array.from({ length: 10 }, (_, j) => {
+      const u = (j + 1) / 10, v = 1 - u, w = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u];
+      return { p: /** @type {P2} */ ([0, 1].map(e => c.reduce((m, q, n) => m + q[e] * w[n], 0))), q: from.q };
+    });
+  };
   for (let i = 0; i < walls.length; i++) {
-    if (i === s0.i) ring.push(...(steps ? stepped : facet ? sweep : [...bent(i, 0, ROUND), ...sweep.filter(o => o.p[0] > WEST + ROUND + 0.1)]));
+    if (i === s0.i) {
+      // The slab swings out to the sweep in one curve, with no square step.
+      if (facet && ring.length > 2) ring.push(...ease(sweep[0].p, sweep[1].p));
+      ring.push(...(steps ? stepped : facet ? sweep : [...bent(i, 0, ROUND), ...sweep.filter(o => o.p[0] > WEST + ROUND + 0.1)]));
+    }
     else if (skip(i, s0.i, s1.i) || i === (s1.i + 1) % walls.length) continue;
     else if (nd && i === (n0 + 1) % walls.length) ring.push(...back);
     else if (nd && (i === n1 || i === (n1 + 1) % walls.length)) continue;
@@ -327,7 +342,28 @@ function band({ high, floors, tall = false }, f0, front) {
     balconies.push({ face: d.face, u0: f.width / 2 - half, u1: f.width / 2 + half });
   }
   // The top roof ends on the curve too.
-  const top = solid.flatMap(q => {
+  // A round glass corner cuts the roof's square corner off.
+  const rounds = faces.flatMap((f, i) => {
+    const g = faces[next(i)];
+    if (!f.bend?.rb || !g.bend?.ra) return [];
+    const sx = -(OUT[f.turn][0] + OUT[g.turn][0]), sz = -(OUT[f.turn][1] + OUT[g.turn][1]);
+    return [{ x: g.a[0], z: g.a[1], sx, sz, r: ROUND }];
+  });
+  const trim = (list, c) => list.flatMap(q => {
+    const lo = Math.min(c.x, c.x + c.sx * c.r), hi = lo + c.r, x0 = Math.max(q[0], lo), x1 = Math.min(q[2], hi);
+    if (x1 - x0 < 0.02 || (c.sz > 0 ? q[1] > c.z + c.r - 0.02 || q[3] < c.z : q[3] < c.z - c.r + 0.02 || q[1] > c.z)) return [q];
+    const out = [], n = Math.max(1, Math.ceil((x1 - x0) / 0.25));
+    // The parts beside the corner stay whole.
+    if (q[0] < x0 - 0.02) out.push([q[0], q[1], x0, q[3]]);
+    if (q[2] > x1 + 0.02) out.push([x1, q[1], q[2], q[3]]);
+    for (let k = 0; k < n; k++) {
+      const a = x0 + (x1 - x0) * k / n, b = x0 + (x1 - x0) * (k + 1) / n, d = Math.abs((a + b) / 2 - (c.x + c.sx * c.r)), z = c.z + c.sz * (c.r - Math.sqrt(Math.max(0, c.r * c.r - d * d)));
+      const piece = c.sz > 0 ? [a, Math.max(q[1], z), b, q[3]] : [a, q[1], b, Math.min(q[3], z)];
+      if (piece[3] - piece[1] > 0.02) out.push(piece);
+    }
+    return out;
+  });
+  const top = rounds.reduce(trim, solid).flatMap(q => {
     if (steps || !south.some(o => Math.abs(o.w.a[1] - q[3]) < 0.01)) return [q];
     const n = Math.ceil((q[2] - q[0]) / 0.5);
     return Array.from({ length: n }, (_, k) => { const x = q[0] + (q[2] - q[0]) * k / n, x1 = q[0] + (q[2] - q[0]) * (k + 1) / n; return [x, q[1], x1, Math.max(q[1] + 0.01, G((x + x1) / 2))]; });
