@@ -25,6 +25,8 @@ On a full hit, four large pieces tumble along separate arcs. Debris runs at 65% 
 
 At impact, the white core gives way to amber light. Exposure dips as the fireball opens, then recovers. Hot gas rises through the centre and rolls out over the rim. Reduced motion skips the exposure dip and roll.
 
+The spent case turns end over end. The first rim to touch throws up dust, then the case settles on its side over one low hop. With sound on, the hydraulic pump and gear teeth follow traverse speed. The breech clunks as it ejects the case.
+
 ## Rules
 
 - A cloud change needs a gate in its commit message: `clouds-check: PASS` or `look-approved:` with Tom's words. `tools/commit.sh` refuses the commit without one.

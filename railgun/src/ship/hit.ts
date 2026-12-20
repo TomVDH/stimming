@@ -319,6 +319,7 @@ export function stepAim(dt: number, snap = false) {
   // The braking rocks the cradle; the sway rings down in a few seconds.
   stepSway((aimNow.vy - vy0) / dt, (aimNow.ve - ve0) / dt, dt);
   setAim(aimNow.yaw + aimNow.vy * dt, aimNow.elev + aimNow.ve * dt);
+  return Math.hypot(aimNow.vy, aimNow.ve);
 }
 const wrapPi = (a: number) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 // Slew limits per axis: top speed v and acceleration a, in radians.
@@ -485,7 +486,12 @@ export function stepShot(dt: number) {
   // The vent step sets ventT with vented.
   if (!state.shot.flapped && state.shot.vented && age > state.shot.ventT! + 0.7) { state.shot.flapped = true; flapSound(); }
   // The breech throws the spent case just before the gun parks.
-  if (!state.shot.ejected && state.shot.vented && age > state.shot.ventT! + 1.0) { state.shot.ejected = true; ejectCase(); }
+  if (!state.shot.ejected && state.shot.vented && age > state.shot.ventT! + 1.0) {
+    state.shot.ejected = true;
+    ejectCase();
+    const ac = kit.live();
+    if (ac && !reduced()) clunk(ac, 0.55);
+  }
   // After a kill the Reset chip glows; only a press starts the timelapse.
   // A wound leaves the ship alive, so the chip stays dark.
   if (state.lit && state.lit.res !== 'wound' && state.simT - state.lit.t0 > state.lit.hitT + 6) resetReady(true);
