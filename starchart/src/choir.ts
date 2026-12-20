@@ -280,9 +280,9 @@ export const VOICES: Record<string, VoicePreset> = {
 // The lab's Normalize every star measures them again and writes this table out.
 export const NORM: Record<string, number> = {
   sun: 1,
-  zetaoph: 0.35,
+  zetaoph: 0.81,
   regulus: 0.75,
-  vega: 0.58,
+  vega: 1.27,
   sirius: 0.51,
   procyon: 0.94,
   epseri: 1.05,
@@ -294,14 +294,14 @@ export const NORM: Record<string, number> = {
   arcturus: 0.82,
   betalyr: 0.45,
   rigel: 0.68,
-  betelgeuse: 0.59,
+  betelgeuse: 1.33,
   vycma: 0.27,
   wr124: 0.31,
   siriusb: 0.5,
   neutron: 0.05,
   tzo: 0.12,
   cygx1: 0.26,
-  sgra: 0.1,
+  sgra: 0.21,
   qso: 0.08,
   s5hvs1: 0.2,
   st218: 0.23,
@@ -409,6 +409,7 @@ export const GLOWNORM: Record<string, number> = {
 // The new spin (Tom, 2026-12-20: "a completely new spin on all objects; start with the first 5").
 // Each body takes a film instrument, the Score voicing and a riff of its own.
 // Tom, 2026-12-20: a riff is five or six notes that make sense as a melody; the choir replays it slowly.
+// No slowed choir on these: seven notes with it made 250 oscillators, and the sound crackled.
 // SPIN lists the bodies that have it; the lab marks them.
 // 3C 273 keeps its old voice (Tom, 2026-12-20: "old 3c273 was better").
 export const SPIN = ['zetaoph', 'vega', 'betelgeuse', 'sgra'];
@@ -468,13 +469,14 @@ Object.assign(VOICES, {
   // R Leporis: a crimson carbon star in its soot. VY CMa's pad, darker, on a slow swell.
   rlep: from('vycma', { ...song('rain'), wave: 'cs80', vib: 6, bright: 0.5, swR: 0.04, swD: 0.36 }),
   // Zeta Ophiuchi: a hot blue runaway. A brass choir on Frontier; its riff leaps a fifth, climbs and comes back.
-  zetaoph: from('zetaoph', { ...song('frontier'), wave: 'cs80', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [7, 12, 14, 12, 9, 7], step: 10, vib: 5, voice: 0.5, metal: 0.1, fx: { sweep: 0.3 } }),
-  // Vega: a white star. A bell choir on Lydian float; a five-note riff on the raised fourth.
-  vega: from('vega', { ...song('lydian'), wave: 'bell', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [7, 11, 9, 6, 4], step: 10, voice: 0.5, metal: 0.1 }),
+  zetaoph: from('zetaoph', { ...song('frontier'), wave: 'cs80', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [7, 12, 14, 12, 9, 7], step: 10, vib: 5, voice: 0.5, metal: 0.1, fx: { sweep: 0.3 }, slowed: false }),
+  // Vega: a white star. A flute choir on Lydian float; a five-note riff on tones both chords share.
+  // Tom, 2026-12-20: the bell and the raised fourth were discordant.
+  vega: from('vega', { ...song('lydian'), wave: 'triangle', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [4, 9, 7, 2, 4], step: 10, voice: 0.55, metal: 0, slowed: false }),
   // Betelgeuse: a red supergiant. A low string choir on Rain city; its riff rises a minor sixth and falls back.
-  betelgeuse: from('betelgeuse', { ...song('rain'), ...ARP, wave: 'strings', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 3, 7, 8, 7, 3], step: 14, vib: 7, leadOct: -1, voice: 0.6, fx: { dark: 0.2 } }),
+  betelgeuse: from('betelgeuse', { ...song('rain'), ...ARP, wave: 'strings', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 3, 7, 8, 7, 3], step: 14, vib: 7, leadOct: -1, voice: 0.6, fx: { dark: 0.2 }, slowed: false }),
   // Sagittarius A*: an organ choir on Abyss; five low notes that lean on the half step and sink.
-  sgra: from('sgra', { ...song('abyss'), wave: 'organ', voice: 0.5, voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 1, 0, -2, -5], step: 18, leadOct: -1, chorus: 0.3, fx: { dark: 0.4, echo: 0.5 } }),
+  sgra: from('sgra', { ...song('abyss'), wave: 'organ', voice: 0.5, voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 1, 0, -2, -5], step: 18, leadOct: -1, chorus: 0.3, fx: { dark: 0.4, echo: 0.5 }, slowed: false }),
   // J1407b: shares Fomalhaut's warm ringed choir.
   j1407: from('fomalhaut', { ...song('tide'), wave: 'pulse', det: 8, voice: 0.6 }),
 });
