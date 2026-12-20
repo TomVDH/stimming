@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-20T08:00:11Z
-updated_at: 2026-12-20T12:52:56Z
+updated_at: 2026-12-20T12:54:56Z
 parent: stimming-nbht
 ---
 
@@ -58,3 +58,18 @@ Only parts Tom approved go in. Approved so far: the quay view and the far city.
 ## Summary of Changes
 
 Albedo opens on the quay terrace at 17:10, with Skyline second. Commits a7690122a and 3dde2f41b on claude/albedo-quay-view-0af5f6; not pushed or merged. Speed is not measured.
+
+## Handover (2026-12-20)
+
+**Done.** The quay view, its four fixes and Tom's yes. Commits a7690122a (built by Codex), 3dde2f41b and 7dd897547, on `claude/albedo-quay-view-0af5f6`. No edit in `albedo/` is uncommitted.
+
+**Uncommitted, left alone.** `shared/menu/controls.js` and `shared/slowtv.js`: the dev build added inline source maps. Never commit them.
+
+**Not done.**
+- Not pushed or merged. The branch also carries the FX lab scenes work it was cut from. To ship the toy alone, take the three commits. On 2026-12-20 `main` had no new change in `albedo/`.
+- Speed is not measured. It needs a slot from Tom.
+- Reduced motion: the clouds keep their old light after a time change. `redraw()` draws one frame and the deck blends over many. A likely fix is `deck.reset()` in the Time of day handler; not tried. Tom, 2026-12-20: 'Leave it'.
+- Portrait phone: the paving fills about the lower 40% of the frame and the pipe is cut off. Not yet decided.
+- Lab parts that wait for Tom's yes: the concrete material (`stimming-qmbl`), the new sky, the lab clouds (WebGPU only).
+
+**To go on.** Read `docs/toys/albedo.md`, then `albedo/src/quay.ts` and `terrace.ts`. Run the dev server in this worktree and open `/albedo/?dev&qa`. Wait about 25 s for the intro. `__stimUI.setting('tod').set(17.17, true)` sets the hour.
