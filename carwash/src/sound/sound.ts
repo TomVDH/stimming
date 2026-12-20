@@ -209,7 +209,7 @@ export function soundStep(dt: number) {
   set(snd.lamp, 0.006 * lot);
   set(snd.hum, shotOn ? 0.015 : 0.05);
   set(snd.motor, shotOn ? 0.006 : 0.012 + 0.04 * inside, 0.6);
-  set(snd.roof, AU.water * 1.6 + AU.foam * 0.3);
+  set(snd.roof, AU.roof * 1.6 + AU.foam * 0.3);
   set(snd.glass, AU.water * 0.7);
   set(snd.hiss, AU.water * 0.25 + AU.air * 0.08);
   set(snd.cloth, (AU.top + AU.wrap * 0.6) * 0.5);
@@ -217,7 +217,13 @@ export function soundStep(dt: number) {
   set(snd.roar, AU.air * 1.1, 0.5);
   // A curtain reaching the glass lands with a heavy splash.
   for (const e of AU.events) {
-    if (e === 'foam') { burst(now, { f: 260, dur: 0.9, level: 0.5, type: 'lowpass', q: 0.5 }); knock(now, { f: 70, dur: 0.4, level: 0.3 }); }
+    if (e === 'soak') {
+      knock(now, { f: 112, dur: 0.22, level: 0.23, drop: 0.48 });
+      burst(now, { f: 510, q: 0.55, dur: 0.48, level: 0.63, pan: -0.22 });
+      burst(now + 0.035, { f: 1450, q: 0.6, dur: 0.82, level: 0.4, pan: 0.32 });
+      burst(now + 0.11, { f: 2850, dur: 0.58, level: 0.13, type: 'highpass', to: snd.duck });
+    }
+    else if (e === 'foam') { burst(now, { f: 260, dur: 0.9, level: 0.5, type: 'lowpass', q: 0.5 }); knock(now, { f: 70, dur: 0.4, level: 0.3 }); }
     else { burst(now, { f: 900, dur: 1.1, level: e === 'rinse' ? 0.6 : 0.4, q: 0.5 }); burst(now + 0.02, { f: 2500, dur: 0.5, level: 0.15, type: 'highpass', to: snd.duck }); }
   }
   AU.events.length = 0;
