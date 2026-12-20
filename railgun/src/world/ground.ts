@@ -7,6 +7,7 @@ import { scene } from '../setup.ts';
 import { U } from './uniforms.ts';
 import { HEAD } from '../sky/atmosphere.ts';
 import { AIR } from '../sky/air.ts';
+import PBR from '../gun/pbr.glsl';
 // Low swells on the plain: a few metres, kilometres long, flat round the mount.
 import TERRAIN from './terrain.glsl';
 
@@ -39,13 +40,13 @@ export const ground = new THREE.Mesh(groundGeo(1670, 1990), new THREE.ShaderMate
   void main() { vP = (modelMatrix * vec4(position, 1.0)).xyz; vP.y += terrH(vP.xz); gl_Position = projectionMatrix * viewMatrix * vec4(curved(vP), 1.0); }`,
   fragmentShader: /* glsl */`
   varying vec3 vP;
-  uniform vec3 uGroundC;
   uniform vec4 uShocks[5];
   uniform float uRage;
   uniform float uTime;
   uniform vec2 uGLift;
   ${HEAD}
   ${AIR}
+  ${PBR}
   ${TERRAIN}
   // Dunes: long rounded crests across the wind, bent by low noise.
   const vec2 WIND = vec2(0.8, 0.6);
@@ -94,7 +95,8 @@ export const ground = new THREE.Mesh(groundGeo(1670, 1990), new THREE.ShaderMate
     N = normalize(N + vec3(WIND.x, 0.0, WIND.y) * rp);
     // Clean sand: crests a touch lighter, troughs a touch deeper.
     float tone = 0.94 + 0.12 * k2fbm(vP.xz * 0.0002);
-    vec3 alb = uGroundC * tone * mix(0.8, 1.1, clamp(h0 / 1.35, 0.0, 1.0)) * (1.0 - 0.28 * nightK());
+    float crest = clamp(h0 / 1.35, 0.0, 1.0);
+    vec3 alb = uGroundC * tone * mix(0.8, 1.1, crest) * (1.0 - 0.28 * nightK());
     // The ground round the mount is scorched: a shade darker.
     alb *= 1.0 - 0.25 * smoothstep(560.0, 240.0, length(vP.xz - vec2(0.0, 90.0)));
     // A flat plain takes little light at four degrees; lift it.
@@ -120,15 +122,16 @@ export const ground = new THREE.Mesh(groundGeo(1670, 1990), new THREE.ShaderMate
     // The blast lights the plain once its light arrives.
     // By day only: at night the plain stays dark under the blast.
     col += alb * blastLight(vP) * (0.35 + 0.65 * max(dot(N, normalize(uBlast.xyz - vP)), 0.0)) * (1.0 - nightK());
-    // A satin sheen: Fresnel at grazing angles, a soft lobe toward the sun.
+    // Wind packs the crests. Loose sand dulls the troughs.
     vec3 V = normalize(cameraPosition - vP);
-    float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
-    float lobe = pow(max(dot(reflect(-uSun, N), V), 0.0), 10.0);
-    col += uSunC * (0.22 * lobe + 0.12 * fres) * sv * fade + ambient(N) * 0.15 * fres;
-    // Crests facing the sky glow with it at grazing angles: a soft fresnel rim.
-    // Slopes that turn from the eye catch more of it, so the crests outline.
-    float fr2 = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-    col += mix(uHorC, uSunC, 0.4) * 0.12 * fr2 * fade * (1.0 - 0.7 * nightK());
+    float rough = mix(0.96, 0.68, crest);
+    // The wrapped light already supplies direct diffuse.
+    vec3 F0 = vec3(0.04);
+    vec3 sun = pbrLight(vec3(0.0), 0.0, rough, F0, N, V, uSun, uSunC * sv);
+    vec3 sky = pbrSky(alb, 0.0, rough, F0, N, V, mix(0.72, 1.0, crest));
+    // Dust catches the horizon colour at grazing angles.
+    float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
+    col += (sun + sky + mix(uHorC, uSunC, 0.4) * 0.12 * rim * (1.0 - 0.7 * nightK())) * fade;
     // The plain trembles in rings round the mount at rage.
     float r0 = length(vP.xz);
     col *= 1.0 + 0.14 * uRage * sin(r0 * 0.045 - uTime * 9.0) * exp(-r0 / 900.0);
