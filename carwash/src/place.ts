@@ -26,6 +26,8 @@ export const bonnetY = (u: number) => WS.cy - 0.02 - 0.128 * (u - WS.cu);
 export const NOSE = 2.4;
 // The glass map, in glass metres: its corner and its size.
 export const GMAP = [-0.76, -0.06, 1.52, 1.0];
+// Both pane models use the same pivots and blade reaches.
+export const BLADES = [[-0.4, 0.012, 0.12, 0.58], [0.2, 0.004, 0.1, 0.55]] as const;
 
 const f3 = (x: number) => x.toFixed(4);
 export const CONSTS = `
@@ -41,8 +43,7 @@ const float GLEN = ${f3(WS.len)}, GBOW = 0.035;
 // The glass map: its corner and size in glass metres.
 const vec4 GM = vec4(${GMAP.map(f3).join(', ')});
 // The wiper pivots under the cowl, in glass metres; each blade's inner and outer reach.
-const vec2 PIV1 = vec2(-0.4, 0.012), PIV2 = vec2(0.2, 0.004);
-const vec2 BL1 = vec2(0.12, 0.58), BL2 = vec2(0.1, 0.55);
+${BLADES.map(([x, y, inner, outer], i) => `const vec2 PIV${i + 1} = vec2(${x}, ${y}), BL${i + 1} = vec2(${inner}, ${outer});`).join('\n')}
 `;
 export const NOISE = `
 float cwH(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }

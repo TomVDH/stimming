@@ -19,6 +19,8 @@ uniform vec2 uWipA;
 uniform vec3 uKnife, uKnifeC;
 uniform vec3 uDash;
 uniform sampler2D tDial;
+uniform sampler2D tRain;
+uniform float uSimRain, uWet;
 uniform float uMph;
 // The floods' light on the car: it lights the lather from outside.
 uniform vec3 uAmb;
@@ -183,8 +185,15 @@ void main() {
   // Beads and runs: the shared wet glass, in glass metres. Foam covers the beads under it.
   float wet = s0.b * (1.0 - smoothstep(0.05, 0.35, s0.r)) * (1.0 - soak * smoothstep(0.12, 0.6, sheet));
   vec2 gb = g + vec2(0.0, uShift) + vec2(sin(uTime * 53.0), sin(uTime * 41.0 + 1.0)) * 0.0007 * uShiver;
-  WgPane wg = wgPane(gb, 1.3, uM, uFlow, wet, uWind, 0.45, uFog + film * 0.25, 0.0, -inside);
-  vec2 at = uv + J * (wg.off + bend);
+  vec2 dropOffset = vec2(0.0);
+  float cover = 0.0;
+  WgPane wg;
+  if (uSimRain < 0.5) {
+    wg = wgPane(gb, 1.3, uM, uFlow, wet * uWet, uWind, 0.45, uFog + film * 0.25, 0.0, -inside);
+    dropOffset = wg.off;
+    cover = wg.cover;
+  }
+  vec2 at = uv + J * (dropOffset + bend);
   // The eye focuses on the glass. Wiped glass shows tighter discs; water swells and smears them.
   float wiped = smear * (1.0 - min(sheet * 2.0, 1.0));
   float swell = clamp(0.35 + sheet * 0.9 + film * 0.35 - wiped * 0.4, 0.0, 1.0);
@@ -193,10 +202,18 @@ void main() {
   vec2 run = J * vec2(0.0, 0.03) * sheet;
   far = (far * 2.0 + texture(tBokL, at + run).rgb + texture(tBokL, at - run).rgb) * 0.25;
   // A drop is a small lens: inside it the view is tight.
-  vec3 view = mix(mix(near, far, swell), near, wg.cover * 0.6);
+  vec3 view = mix(mix(near, far, swell), near, cover * 0.6);
   if (soak > 0.0) view = mix(view, texture(tScene, at).rgb, soak * (0.64 - 0.54 * smoothstep(0.05, 0.85, sheet)));
   vec3 wide = texture(tWide, uv).rgb;
-  vec3 col = wgView(wg, view, far, 0.0, vec3(0.95, 0.97, 0.96), vec3(0.0015), vec3(0.6, 0.62, 0.66) * (0.15 + wide * 1.5));
+  vec3 col = view;
+  if (uSimRain > 0.5) {
+    // The wash map masks drops under flowing sheets and behind blades.
+    float amount = clamp(wet * uWet, 0.0, 1.0) * smoothstep(0.0, 0.006, inside);
+    amount *= 1.0 - smoothstep(0.12, 0.78, sheet);
+    col = mix(view, texture(tRain, su).rgb, amount);
+  } else {
+    col = wgView(wg, view, far, 0.0, vec3(0.95, 0.97, 0.96), vec3(0.0015), vec3(0.6, 0.62, 0.66) * (0.15 + wide * 1.5));
+  }
   // A running sheet catches the light in soft crests.
   col += texture(tWide, uv + J * bend * 3.0).rgb * sheet * (0.05 + 0.25 * smoothstep(0.5, 0.8, r0));
   // A soap film greys the view a touch and shimmers faintly.
