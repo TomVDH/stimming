@@ -333,7 +333,7 @@ float rmLampSet(inout vec3 c, vec3 o, vec3 d, float fx, vec3 lit, float seed, fl
         float g = M.x > ${NEON - 0.5} ? 0.0007 / max(q2, 0.0007) : M.x > 9.5 && M.x < 22.5 ? (M.x > 13.5 && M.x < 15.5 || M.x > 21.5 ? 0.0009 / max(q2, 0.0007) : 0.3 * A.w * A.w / max(q2, A.w * A.w)) : 0.0;
         // It dies out smoothly, so it has no edge.
         g = max(g - 0.02, 0.0); g *= g / (g + 0.05);
-        if (g > 0.0 && m < best + r) haze = max(haze, g * (M.x > ${NEON - 0.5} ? rmNeonHue(M.x - ${NEON}.0) * max(max(lit.r, lit.g), lit.b) : lit)), hazeAt = min(hazeAt, m - r);
+        if (g > 0.0 && m < best + r) { haze = max(haze, g * (M.x > ${NEON - 0.5} ? rmNeonHue(M.x - ${NEON}.0) * max(max(lit.r, lit.g), lit.b) : lit)); hazeAt = min(hazeAt, m - r); }
       }
       float b = sqrt(q2), k = clamp((r - b) / rmPx + 0.5, 0.0, 1.0);
       if (k <= 0.0) continue;
