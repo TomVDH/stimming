@@ -15,10 +15,10 @@ test('the baked table is the one multiTable() makes', () => {
   }
 });
 
-test('low air is blue by day and warm at sunset', () => {
+test('low air is blue by day and loses its blue at sunset', () => {
   const noon = multiAt(0.05, sine(60)), set = multiAt(0.05, sine(0));
   assert.ok(noon[2] > noon[1] && noon[1] > noon[0], `noon: ${noon}`);
-  assert.ok(set[0] > set[1] && set[0] > set[2], `sunset: ${set}`);
+  assert.ok(set[0] / set[2] > 1.5 * noon[0] / noon[2], `sunset: ${set}`);
   assert.ok(multiAt(20, 0)[2] > multiAt(20, 0)[0], 'high air stays blue at sunset');
 });
 

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:28:26Z
-updated_at: 2026-12-20T10:03:41Z
+updated_at: 2026-12-20T10:14:09Z
 parent: stimming-nbht
 ---
 
@@ -31,3 +31,14 @@ The Daytime card froze on one hour in its own scene: two texture units held the 
 
 - [ ] Albedo toy on the new sky, levels set again (Tom's yes first)
 - [ ] Tarp wrap on the new sky (Tom's yes first)
+
+## 2026-12-20, papers and public skies
+
+Tom: "can we pls consult papers on the sky".
+
+- Read: Bruneton 2017 (arXiv 1612.04336), the code of Hillaire 2020 (MIT), Takram's three-atmosphere (MIT), webgpu-sky-atmosphere (MIT), three's SkyMesh. Not read: the PDFs of Hillaire 2020 and the Prague model 2021 (too large to fetch).
+- Takram's and Hillaire's air numbers are ours, digit for digit.
+- Bruneton warns against three wavelengths used as RGB. Measured against 69 wavelengths (single scatter): the red channel was off by 1.5 (RMS, share of luminance), so twilight went magenta. `FIT` in `air.js` brings it to 0.03, at no extra cost. `AIR` is unchanged for the toys.
+- Ideas kept: cloud shadows and shafts from Takram's clouds (look c); a Mie phase with its own spread per colour (SkyMesh); the Prague model (Apache-2.0) as a reference for the sky after sunset.
+
+- [ ] Tom's look at the blue dusk

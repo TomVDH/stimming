@@ -19,7 +19,7 @@ import { GOBO, goboSun, growLeaves, goboWind, goboRenderer } from '../shared/gob
 // The Leaf kind knob's order.
 const GOBO_KINDS = ['default', 'oak', 'maple', 'birch', 'palm', 'fern', 'blossom'];
 import { SKY } from '../shared/sky.js';
-import { AIR } from '../shared/air.js';
+import { AIR_FIT } from '../shared/air.js';
 import { ATMOSPHERE_MULTI, atmosphereFor } from '../shared/atmosphere.js';
 import { weather } from '../shared/weather.js';
 import { FILM, FILM_RANGE } from '../shared/film.js';
@@ -47,7 +47,7 @@ precision highp float;
 in vec2 vUv; out vec4 o;
 uniform vec3 uSun, uMoon;
 uniform float uSunE, uMoonE, uEye;
-${AIR}
+${AIR_FIT}
 ${ATMOSPHERE_MULTI}
 void main() {
   float az = (vUv.x - 0.5) * 6.2831853, v = vUv.y * 2.0 - 1.0, el = sign(v) * v * v * 1.5707963;

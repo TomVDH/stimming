@@ -13,12 +13,13 @@
 // haze adds a low layer of town air to the clean air: extinction per km at the ground.
 // hazeSun() dims the CPU's sun through that layer. The bake's many-bounce light comes from multiTable().
 
+import { FIT } from './air.js';
 import { MULTI_W, MULTI_H, multiTable } from './airmulti.js';
 
 const R = 6371, RA = 6471, PI = Math.PI;
 /** Extinction per km of the clean air at the ground: air by channel, and dust. */
-export const AIR_KM = { gas: [5.802e-3, 13.558e-3, 33.1e-3], dust: 4.44e-3 };
-const BR = [5.802e-3, 13.558e-3, 33.1e-3], BMS = 3.996e-3, BME = 4.44e-3, BO = [0.65e-3, 1.881e-3, 0.085e-3], G = 0.76;
+export const AIR_KM = { gas: FIT.gas, dust: 4.44e-3 };
+const BR = FIT.gas, BMS = 3.996e-3, BME = 4.44e-3, BO = FIT.ozone, G = 0.76;
 
 /**
  * The share of sunlight that passes a low haze layer, for lights on the CPU.

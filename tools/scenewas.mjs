@@ -11,7 +11,7 @@ import { build } from 'esbuild';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), OUT = join(ROOT, 'fxlab/scenes/was');
 /** Each scene's versions, oldest first: a label, a commit and the scene's maker. */
 const VERSIONS = {
-  albedo: [['Start', 'bf650234e', 'makeAlbedo']],
+  albedo: [['Start', 'bf650234e', 'makeAlbedo'], ['Previous', 'e7b5d1bd1', 'makeAlbedo']],
 };
 
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 1 << 28 });

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { skyLight, moonBright, atmosphereAt, atmosphereFor, SUN_E, MOON_RATIO, ATMOSPHERE, ATMOSPHERE_MULTI } from '../shared/atmosphere.js';
-import { AIR } from '../shared/air.js';
+import { AIR, AIR_FIT, FIT, sunLight } from '../shared/air.js';
 import { PLACES } from '../shared/sunmoon.js';
 
 const RAD = Math.PI / 180;
@@ -97,4 +97,24 @@ test('with every bounce, sunsets go warm and the high sky stays blue', () => {
 test('ATMOSPHERE_MULTI keeps the names and drops the short cut', () => {
   for (const name of ['atOne', 'atSecond', 'atSky', 'atSun', 'atMoon', 'atCity']) assert.equal(ATMOSPHERE_MULTI.split(`${name}(vec3 dir`).length, 2, name);
   assert.ok(!ATMOSPHERE_MULTI.includes('AT_UP') && ATMOSPHERE.includes('AT_UP'));
+});
+
+test('the fitted air keeps the twilight zenith blue, as a full spectrum does', () => {
+  const up = d => { const c = skyLight([0, 1, 0], at(d), 1, 0.02, [0, 0, 0], true); return c[0] / c[2]; };
+  assert.ok(up(-3) < 0.65, `3 degrees down: ${up(-3)}`);
+  assert.ok(up(-6) < 0.55, `6 degrees down: ${up(-6)}`);
+});
+
+test('the fitted sunlight matches 69 wavelengths', () => {
+  // Linear sRGB, summed over 390 to 730 nm.
+  for (const [d, want] of [[60, [0.889, 0.848, 0.737]], [10, [0.581, 0.452, 0.228]], [2, [0.195, 0.076, 0.001]]]) {
+    const got = sunLight([0, 6371.02, 0], at(d), [0, 0, 0], FIT);
+    // At the ground the Earth's soft shadow edge takes half: compare the colour, by green.
+    got.forEach((v, c) => assert.ok(Math.abs(v * want[1] / got[1] - want[c]) < 0.02, `${d} degrees, channel ${c}: ${v}`));
+  }
+});
+
+test('AIR_FIT carries the fitted numbers', () => {
+  assert.ok(AIR_FIT.includes(`vec3(${FIT.gas.join(', ')})`) && AIR_FIT.includes(`vec3(${FIT.ozone.join(', ')})`));
+  assert.ok(!AIR_FIT.includes('5.802e-3') && !AIR_FIT.includes('1.881e-3'));
 });

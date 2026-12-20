@@ -14,6 +14,7 @@
 // Prune each pass with pruneGLSL() from glsl-prune.js.
 // ATMOSPHERE_MULTI has the same functions with every bounce: sunsets keep their orange.
 // Its sky is darker by day, as a real one is, so a toy that takes it sets its levels again.
+// Paste AIR_FIT before it, not AIR: its twilight is blue, as a full spectrum gives.
 // Pair it with { multi: true } in the JS below, so the lights match the sky.
 //   c += atSun(dir, sun, 0.00465) * sunE * T;                 // the sun's disc
 //   c += atMoon(dir, moon, sun, moonSize) * moonDisc * T;     // the moon, lit as its phase says
@@ -30,7 +31,7 @@
 //   a.exposure                 a suggested exposure; night is about a million times darker than day
 // Units are kilometres. Sources: air.js (Ascent), Hillaire (airmulti.js), Meeus and Allen (the moon's brightness).
 
-import { R_EARTH, R_AIR, sunLight } from './air.js';
+import { FIT, R_EARTH, R_AIR, sunLight } from './air.js';
 import { MULTI_GLSL, multiAt } from './airmulti.js';
 import { sunAt, moonAt } from './sunmoon.js';
 
@@ -165,6 +166,7 @@ const METER = 0.038;
 // Dusk stays dim: the exposure falls to this share from a sun 10 degrees up to 4 down.
 const DUSK = 0.42;
 const BR = [5.802e-3, 13.558e-3, 33.1e-3], BMS = 3.996e-3, BME = 4.44e-3, BO = [0.65e-3, 1.881e-3, 0.085e-3], G = 0.76;
+const PLAIN = { gas: BR, ozone: BO };
 
 /**
  * The sky's light along one direction, on the CPU: atOne plus atSecond in JS, for lights and exposure.
@@ -177,6 +179,7 @@ const BR = [5.802e-3, 13.558e-3, 33.1e-3], BMS = 3.996e-3, BME = 4.44e-3, BO = [
  * @returns {number[]} Linear RGB.
  */
 export function skyLight(dir, sun, sunE, eyeKm = 0.02, out = [0, 0, 0], multi = false) {
+  const air = multi ? FIT : PLAIN, { gas, ozone } = air;
   out[0] = out[1] = out[2] = 0;
   const oy = R_EARTH + Math.max(eyeKm, 0.001);
   // The ray's way out of the air, or down to the ground.
@@ -196,10 +199,10 @@ export function skyLight(dir, sun, sunE, eyeKm = 0.02, out = [0, 0, 0], multi = 
     p[0] = dir[0] * t; p[1] = oy + dir[1] * t; p[2] = dir[2] * t;
     const h = Math.max(0, Math.hypot(p[0], p[1], p[2]) - R_EARTH);
     const dR = Math.exp(-h / 8), dM = Math.exp(-h / 1.2), dO = Math.max(0, 1 - Math.abs(h - 25) / 15);
-    sunLight(p, sun, lt);
+    sunLight(p, sun, lt, air);
     for (let c = 0; c < 3; c++) {
-      const tv = Math.exp(-(BR[c] * (oR + dR * ds * 0.5) + BME * (oM + dM * ds * 0.5) + BO[c] * (oO + dO * ds * 0.5)));
-      out[c] += tv * lt[c] * (BR[c] * dR * pR + BMS * dM * pM) * ds * sunE;
+      const tv = Math.exp(-(gas[c] * (oR + dR * ds * 0.5) + BME * (oM + dM * ds * 0.5) + ozone[c] * (oO + dO * ds * 0.5)));
+      out[c] += tv * lt[c] * (gas[c] * dR * pR + BMS * dM * pM) * ds * sunE;
     }
     // The later bounces; the short cut takes light from the sunlit layers 20 km above.
     const r = Math.hypot(p[0], p[1], p[2]), up = 1 + AT_UP / r;
@@ -209,8 +212,8 @@ export function skyLight(dir, sun, sunE, eyeKm = 0.02, out = [0, 0, 0], multi = 
       sunLight(hi, sun, lt);
     }
     for (let c = 0; c < 3; c++) {
-      const tv = Math.exp(-(BR[c] * (oR + dR * ds * 0.5) + BME * (oM + dM * ds * 0.5) + BO[c] * (oO + dO * ds * 0.5)));
-      out[c] += multi ? tv * lt[c] * (BR[c] * dR + BMS * dM) * ds * sunE : tv * lt[c] * BR[c] * dR * ds * sunE * AT_MS / (4 * Math.PI);
+      const tv = Math.exp(-(gas[c] * (oR + dR * ds * 0.5) + BME * (oM + dM * ds * 0.5) + ozone[c] * (oO + dO * ds * 0.5)));
+      out[c] += multi ? tv * lt[c] * (gas[c] * dR + BMS * dM) * ds * sunE : tv * lt[c] * BR[c] * dR * ds * sunE * AT_MS / (4 * Math.PI);
     }
     oR += dR * ds; oM += dM * ds; oO += dO * ds;
   }
@@ -249,8 +252,9 @@ const DOME = [[0, 1, 0], [0.87, 0.5, 0], [-0.87, 0.5, 0], [0, 0.5, 0.87], [0, 0.
 function lights(/** @type {number[]} */ sunDir, /** @type {number} */ sunAlt, /** @type {number[]} */ moonDir, /** @type {number} */ fraction, /** @type {number} */ eyeKm, multi = false) {
   const moonE = SUN_E * MOON_RATIO * moonBright(fraction);
   const eye = [0, R_EARTH + eyeKm, 0];
-  const sunL = sunLight(eye, sunDir).map(v => v * SUN_E);
-  const moonL = sunLight(eye, moonDir).map(v => v * moonE);
+  const air = multi ? FIT : PLAIN;
+  const sunL = sunLight(eye, sunDir, [0, 0, 0], air).map(v => v * SUN_E);
+  const moonL = sunLight(eye, moonDir, [0, 0, 0], air).map(v => v * moonE);
   const a = [0, 0, 0], b = [0, 0, 0], ambient = [0, 0, 0];
   let zenith = [0, 0, 0];
   // A surface that faces up takes more light from high in the sky than from its rim.
