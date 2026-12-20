@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:28:27Z
-updated_at: 2026-12-20T11:28:11Z
+updated_at: 2026-12-20T11:51:04Z
 parent: stimming-nbht
 ---
 
@@ -26,3 +26,7 @@ Built: shared/clouddeck-tsl.ts, on WebGPU and WebGL2, in the Albedo scene (look 
 - [ ] A frame-time check on a slot from Tom
 
 three keeps a layout function with the texture names of its first material: each pass makes its own with shapes().
+
+## 2026-12-20, grain in a camera move
+
+The march kept one grain pattern while the camera moved, so cloud edges speckled. The pattern now turns every frame, and a moving view keeps 16 frames, not 8.

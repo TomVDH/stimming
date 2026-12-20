@@ -1,11 +1,11 @@
 ---
 # stimming-njfm
 title: 'Shared FX: operator camera (handheld, snap zoom, focus hunt), from Ten seconds'
-status: todo
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-20T11:18:19Z
-updated_at: 2026-12-20T11:18:53Z
+updated_at: 2026-12-20T11:51:03Z
 parent: stimming-vmj5
 ---
 
@@ -23,12 +23,16 @@ RDM is Ronald D. Moore: the toy's own comment on snapZoom() says "BSG style".
 
 ## Plan
 
-- [ ] A pure module: time and subject in, yaw, pitch, roll, zoom and focus out. No renderer, so every toy can use it
-- [ ] A front with Dev rows: wobble, its speed, lag, overshoot, corrections, focus hunt
-- [ ] An FX lab card on the Albedo scene, with Snap in and Snap out
+- [x] A pure module: time and subject in, yaw, pitch, roll, zoom and focus out. No renderer, so every toy can use it
+- [x] A front with Dev rows: wobble, its speed, lag, overshoot, corrections, focus hunt
+- [x] The drawing file of an FX lab card on the Albedo scene, with Snap in and Snap out
 - [ ] Tom's look at the card
 - [ ] Ten seconds and Sonder (its own wobble) move to it, each with Tom's yes
 
 ## The snap's numbers
 
 Zoom in: 0.42 at 0.45 s (power3.out), 0.56 at 0.8 s, 0.5 at 1.15 s (power2.inOut). Zoom out: 1.1, 0.96, 1. Focus hunt 1, 0.3, 0.6, 0 over 1.3 s; it widens the blur 2.5 times at its peak.
+
+## State, 2026-12-20
+
+The card runs in a test copy of the lab, on both backends: a click snaps the zoom, and the operator follows the tower, the lamp or the pipe. Its entry in cards.js waits with the Clouds card's patch for the FX front session (clouds-card-hook.py in the side-session notes).

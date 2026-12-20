@@ -95,6 +95,7 @@ __pycache__/
 /shared/volnoise-tsl.js
 /shared/clouddeck-tsl.js
 /shared/clouddeck-fx.js
+/shared/operatorcam.js
 /shared/screenlight-tsl.js
 /shared/bokeh-tsl.js
 /shared/film-gl.js

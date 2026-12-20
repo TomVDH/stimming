@@ -49,6 +49,8 @@ export type LabScene = {
   readonly looks?: Record<string, Values>;
   /** The lights now, by name. */
   lights(): Record<string, NamedLight>;
+  /** Things an operator may film, by name; far when `at` is a direction. */
+  subjects?(): Record<string, { at: V3; far?: boolean }>;
   set(v: Values): void;
   /** Moves the scene's own clock by dt seconds; the mover's speed is a knob. */
   update(dt: number): void;

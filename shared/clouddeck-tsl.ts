@@ -260,7 +260,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
   })()));
   const shadeTex = texture(shadeT.texture);
 
-  let frame = 0, domeFrame = 0, lit = false, shadeDue = true, first = true, w0 = 0, h0 = 0, most = 0.94;
+  let frame = 0, tick = 0, domeFrame = 0, lit = false, shadeDue = true, first = true, w0 = 0, h0 = 0, most = 0.94;
   const X = new G.Vector3(), Y = new G.Vector3(), Z = new G.Vector3();
   const NEED = 28, DOME = 10;
   const anew = () => { frame = 0; domeFrame = 0; shadeDue = true; };
@@ -317,9 +317,10 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
       u.rx.value.copy(X).multiplyScalar(tx); u.ry.value.copy(Y).multiplyScalar(ty); u.rz.value.copy(Z);
       X.multiplyScalar(1 / tx); Y.multiplyScalar(1 / ty);
       if (first) { u.px.value.copy(X); u.py.value.copy(Y); u.pz.value.copy(Z); first = false; }
-      if (!u.px.value.equals(X) || !u.pz.value.equals(Z)) frame = Math.min(frame, 8);
+      if (!u.px.value.equals(X) || !u.pz.value.equals(Z)) frame = Math.min(frame, 16);
       u.eye.value.set(camera.position.x / 1000, Math.max(camera.position.y, 1) / 1000, camera.position.z / 1000);
-      u.jit.value = (frame * 0.618034) % 1;
+      // The grain turns every frame, or a moving camera would keep one pattern.
+      u.jit.value = (tick++ % 1000 * 0.618034) % 1;
       if (domeFrame < DOME) {
         [da, db] = [db, da];
         domeLast.value = da.texture; domeNow.value = db.texture;

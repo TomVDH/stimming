@@ -4,20 +4,23 @@
 import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, WebGPURenderer } from 'three/webgpu';
 import { startRenderer } from '../../shared/backend.js';
 import { makeCamera, makeShoot, SCENES } from './index.js';
+import { makeOperate } from './operate.js';
 import type { Move, ViewName } from './camera.js';
 import type { Values } from './types.js';
 
 /** The camera's choices, in the order of the card's view and move knobs. */
 const VIEWS: ViewName[] = ['wide', 'medium', 'close'], MOVES: Move[] = ['still', 'sweep', 'pan', 'track', 'orbit'];
 
-type Ctx = { read(r: { drawn?: number }): void; backend?: 'webgpu' | 'webgl2' };
+type Ctx = { read(r: { drawn?: number }): void; view?(v: Record<string, number>): void; backend?: 'webgpu' | 'webgl2' };
 type Opts = {
   scene: string;
   /** The values with the effect switched off. */
   off: Values;
+  /** The operator camera holds the camera, and a click snaps its zoom. */
+  operator?: boolean;
 };
 
-export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off }: Opts) {
+export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off, operator = false }: Opts) {
   const { renderer, backend } = await startRenderer(WebGPURenderer, { canvas: host, antialias: false, search: ctx.backend === 'webgl2' ? '?gl' : '' });
   const canvas = renderer.domElement;
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -25,6 +28,8 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
   renderer.shadowMap.type = PCFShadowMap;
   const lab = (await SCENES[id].load())(renderer), camera = new PerspectiveCamera(40, 1, lab.near, lab.far);
   const cam = makeCamera(camera, lab), shoot = makeShoot(renderer, lab, camera);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hand = operator ? makeOperate(renderer, lab, camera, shoot.frame, still) : null;
   await lab.ready;
 
   let shown = false, playing = false, raf = 0, last = 0, owed = 0, view = -1, drawn = 0, since = 0;
@@ -35,14 +40,15 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
     last = now;
     if (playing) { lab.update(dt); cam.advance(dt, 1); }
     cam.pose();
+    const moving = !!hand?.step(dt, playing);
     shoot.draw(canvas.width, canvas.height);
-    shoot.show();
+    (hand ?? shoot).show();
     if (owed) owed--;
     if (playing) {
       drawn++;
       if (now - since > 1000) { if (since) ctx.read({ drawn: drawn * 1000 / (now - since) }); since = now; drawn = 0; }
     }
-    if (playing || owed || !(lab.settled?.() ?? true)) raf = requestAnimationFrame(loop);
+    if (playing || owed || moving || !(lab.settled?.() ?? true)) raf = requestAnimationFrame(loop);
     else last = 0;
   };
   // Two draws: the first one compiles.
@@ -50,10 +56,12 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
 
   const off1 = new AbortController(), on = { signal: off1.signal };
   canvas.style.touchAction = 'none';
-  canvas.addEventListener('pointerdown', e => canvas.setPointerCapture(e.pointerId), on);
-  canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) { cam.drag(e.movementX, e.movementY, canvas.clientHeight); ask(); } }, on);
+  let travel = 0;
+  canvas.addEventListener('pointerdown', e => { travel = 0; canvas.setPointerCapture(e.pointerId); }, on);
+  canvas.addEventListener('pointerup', () => { if (hand && travel < 5) { ctx.view?.(hand.tap()); ask(); } }, on);
+  canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) { travel += Math.abs(e.movementX) + Math.abs(e.movementY); cam.drag(e.movementX, e.movementY, canvas.clientHeight); ask(); } }, on);
   canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom(Math.exp(-e.deltaY * 0.001)); ask(); }, { ...on, passive: false });
-  canvas.addEventListener('dblclick', () => { cam.home(); ask(); }, on);
+  if (!hand) canvas.addEventListener('dblclick', () => { cam.home(); ask(); }, on);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); }, on);
 
   return {
@@ -65,8 +73,10 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
       ask();
     },
     set(values: Record<string, any>, left: 'off' | null) {
-      lab.set(left === 'off' ? { ...values, ...off } : values);
-      if (values.view !== view) { view = values.view; cam.view(VIEWS[view] ?? 'wide'); }
+      const now = left === 'off' ? { ...values, ...off } : values;
+      lab.set(now);
+      hand?.set(now);
+      if ((values.view ?? 0) !== view) { view = values.view ?? 0; cam.view(VIEWS[view] ?? 'wide'); }
       cam.move(MOVES[values.move] ?? 'still');
       ask();
     },
@@ -76,6 +86,7 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
       shown = false;
       cancelAnimationFrame(raf);
       off1.abort();
+      hand?.dispose();
       shoot.dispose();
       lab.dispose();
       renderer.dispose();

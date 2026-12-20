@@ -313,6 +313,12 @@ export const makeAlbedo: MakeScene = renderer => {
       sun: { at: air ? air.sun.dir : [0, 1, 0], far: true, colour: sun.color.toArray(), level: air && air.sun.dir[1] > 0 ? 1 : 0, radius: 0.00465 },
       lamp: { at: lamp.position.toArray(), colour: [1, 0.62, 0.3], level: u.lampK.value, radius: 0.17 },
     }),
+    subjects: () => ({
+      // The tall slab with the open square, from the terrace.
+      tower: { at: [0, 1, 2].map(i => world(0.231, 0.15, -1)[i] - world(0, 0, 0)[i]), far: true },
+      lamp: { at: lamp.position.toArray() },
+      pipe: { at: world(2.72, 1.3, -5.25) },
+    }),
     set(next) { for (const [k, x] of Object.entries(next)) if (k in v && v[k] !== x) { v[k] = x; if (k !== 'rail' && k !== 'wind') lit = false; } },
     update(dt) { u.t.value += dt; drift += dt * v.wind; },
     settled: () => deck.settled(),
