@@ -17,7 +17,7 @@
 ## Idea
 
 A honeycomb sheet of bubble-wrap domes fills the stage. A tap pops one cell, a sweep pops a path, and a held squeeze charges a jumbo cell of seven and bursts it.
-Eighteen materials change the light, the burst, the sound and the feel. Popped cells fill again after a time.
+Eighteen materials change the light, the burst, the sound and the feel. Refill sets how long cells stay flat: Instant (0.36 s), Normal (6 to 12 s), Slow (18 to 36 s) or Never.
 Each material picks a random colour range suited to its surface.
 Material changes and Shuffle pick a new range; `?kind=` overrides the initial field.
 
@@ -29,11 +29,11 @@ Bar: v3, the Signal bar, over Bar v2 (`pop/index.html:90`, `signal: true`).
 | Slot | Holds |
 |---|---|
 | Top left (choice) | `Material`, 18 options, default `gloss`; Signal opens a hex preview tray; `holo` shows as `Hologram`, `topo` as `Contours` |
-| Bottom left (actions) | `Shuffle` (S) |
-| Bottom right (slider) | None |
+| Bottom left (actions) | Chain (H), Pop all or Refill (P), Shuffle (S) |
+| Bottom right (slider) | Size, nine steps from tiny to large. A change lays a fresh sheet. |
 | Key strip (Bar v2) | click pop a bubble; drag pop a line of bubbles; hold burst a big bubble; arrows select a bubble |
-| How to play (Bar v3) | Click: Pop a bubble. Drag: Pop a line of bubbles. Hold: Burst a big bubble. Hold: Pop a bubble with more force. Move: Move the light. Arrows: Select a bubble. Space: Pop the bubble. Enter: Pop the bubble. S: Shuffle the sheet. R: Reset the toy. |
-| Settings | Quality; Reset in the footer |
+| How to play (Bar v3) | Tap, sweep, squeeze, move the light, keyboard selection and the sheet actions below. |
+| Settings | Refill and Quality; Reset in the footer |
 | Dev (`?dev`) | None |
 
 The sheet keeps clear of both bars: `bands` (`:771`) reads `ui.cover()`, and `ui.onCover` fits the sheet again.
@@ -48,7 +48,9 @@ Previews use the dome shader and the palette that the selection will use.
 | Drag | Past 0.45 of a cell radius, the press turns into a sweep that pops the path, jumbos included |
 | Hold | Charges a jumbo cell, then bursts it |
 | Hover | Leans the point light toward the pointer |
-| Keys | Arrows move a focus cell; Space or Enter holds, then pops (`:2033`); S shuffles; R resets, bound by the toy (`:2053`) |
+| Keys | Arrows move a focus cell; Space or Enter holds, then pops; S shuffles; R refills |
+| Chain (H) | A pop travels two rings of neighbours. Each jumbo counts as one bubble. |
+| Pop all (P) | A diagonal wave crosses the sheet. Press again during the wave or on a flat sheet to refill it. Reduced motion skips the delay. |
 | Wheel | None. A scroll lets go of the hover |
 
 ## Renderer and libraries
