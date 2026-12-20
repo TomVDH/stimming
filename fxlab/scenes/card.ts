@@ -1,0 +1,84 @@
+// A lab scene as an FX lab card: the frame (frame.js) owns the canvas, this file draws on it.
+// The knobs go to the scene; view and move go to the camera.
+// It draws on change, and until the scene has settled. Play runs the scene's clock.
+import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, WebGPURenderer } from 'three/webgpu';
+import { startRenderer } from '../../shared/backend.js';
+import { makeCamera, makeShoot, SCENES } from './index.js';
+import type { Move, ViewName } from './camera.js';
+import type { Values } from './types.js';
+
+/** The camera's choices, in the order of the card's view and move knobs. */
+const VIEWS: ViewName[] = ['wide', 'medium', 'close'], MOVES: Move[] = ['still', 'sweep', 'pan', 'track', 'orbit'];
+
+type Ctx = { read(r: { drawn?: number }): void; backend?: 'webgpu' | 'webgl2' };
+type Opts = {
+  scene: string;
+  /** The values with the effect switched off. */
+  off: Values;
+};
+
+export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off }: Opts) {
+  const { renderer, backend } = await startRenderer(WebGPURenderer, { canvas: host, antialias: false, search: ctx.backend === 'webgl2' ? '?gl' : '' });
+  const canvas = renderer.domElement;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  const lab = (await SCENES[id].load())(renderer), camera = new PerspectiveCamera(40, 1, lab.near, lab.far);
+  const cam = makeCamera(camera, lab), shoot = makeShoot(renderer, lab, camera);
+  await lab.ready;
+
+  let shown = false, playing = false, raf = 0, last = 0, owed = 0, view = -1, drawn = 0, since = 0;
+  const loop = (now: number) => {
+    raf = 0;
+    if (!shown || document.hidden) { last = 0; return; }
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    if (playing) { lab.update(dt); cam.advance(dt, 1); }
+    cam.pose();
+    shoot.draw(canvas.width, canvas.height);
+    shoot.show();
+    if (owed) owed--;
+    if (playing) {
+      drawn++;
+      if (now - since > 1000) { if (since) ctx.read({ drawn: drawn * 1000 / (now - since) }); since = now; drawn = 0; }
+    }
+    if (playing || owed || !(lab.settled?.() ?? true)) raf = requestAnimationFrame(loop);
+    else last = 0;
+  };
+  // Two draws: the first one compiles.
+  const ask = () => { owed = 2; if (!raf && shown) raf = requestAnimationFrame(loop); };
+
+  const off1 = new AbortController(), on = { signal: off1.signal };
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', e => canvas.setPointerCapture(e.pointerId), on);
+  canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) { cam.drag(e.movementX, e.movementY, canvas.clientHeight); ask(); } }, on);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom(Math.exp(-e.deltaY * 0.001)); ask(); }, { ...on, passive: false });
+  canvas.addEventListener('dblclick', () => { cam.home(); ask(); }, on);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); }, on);
+
+  return {
+    canvas, backend,
+    size(w: number, h: number) {
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / Math.max(1, w * h))));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
+      ask();
+    },
+    set(values: Record<string, any>, left: 'off' | null) {
+      lab.set(left === 'off' ? { ...values, ...off } : values);
+      if (values.view !== view) { view = values.view; cam.view(VIEWS[view] ?? 'wide'); }
+      cam.move(MOVES[values.move] ?? 'still');
+      ask();
+    },
+    show(is: boolean) { shown = is; if (is) ask(); },
+    play(is: boolean) { playing = is; since = drawn = 0; if (is) ask(); },
+    dispose() {
+      shown = false;
+      cancelAnimationFrame(raf);
+      off1.abort();
+      shoot.dispose();
+      lab.dispose();
+      renderer.dispose();
+    },
+  };
+}

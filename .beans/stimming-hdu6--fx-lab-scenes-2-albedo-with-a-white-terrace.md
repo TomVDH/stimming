@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:28:23Z
-updated_at: 2026-12-20T11:05:47Z
+updated_at: 2026-12-20T11:28:11Z
 parent: stimming-nbht
 ---
 
@@ -34,3 +34,7 @@ Tom: "can we get a version switcher here too to check out the diff between whwat
 ## 2026-12-20, clouds and moon
 
 Tom: "white disc that's weird": the moon was a blurred blob from sky-tsl.ts night(). The scene now draws a moon of its own size, with a glow and its light on the water. sky-tsl.ts is unchanged (the Sonder session holds it). The night fill starts at 4 degrees down, which closes a black gap after dusk. Checked on WebGPU at noon, sunset, dusk, night and dawn, and on WebGL2 at 17:10 and 21:32.
+
+## 2026-12-20, railing distance
+
+Tom: "Can we get a new slider for this scene -- distance between camera and the bannister of the quay". The knob rail moves the Wide view from 0.6 to 13 m; 7.5 m is the old place. Medium and Close keep their own.

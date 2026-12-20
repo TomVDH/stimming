@@ -18,6 +18,7 @@ import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
 import { FILM_FX } from './film.js';
 import { LENS_FX } from './lens-fx.js';
+import { CLOUDDECK_FX } from './clouddeck-fx.js';
 import { CRT } from './crtscreen.js';
 import { RUSH } from './fogvolume.js';
 import { fxRows } from './fxrows.js';
@@ -150,6 +151,7 @@ export const DEV_ROWS = {
   // Lens has its front in lens-fx.ts, Film in film.ts. filmRows() in film-dev.js wires both.
   lens: /** @type {DevGroup} */ (/** @type {unknown} */ (LENS_FX)),
   film: /** @type {DevGroup} */ (/** @type {unknown} */ (FILM_FX)),
+  clouddeck: /** @type {DevGroup} */ (/** @type {unknown} */ (CLOUDDECK_FX)),
   // createPhoton2D() in photon2d.ts. A change runs the solver again.
   photon2d: { group: 'Photon2D', rows: [
     ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, 8, 'Grid cells per wavelength. More cells make longer waves.'],

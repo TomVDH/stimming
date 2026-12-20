@@ -8,6 +8,7 @@ import * as TSL from 'three/tsl';
 import { atmosphereFor } from '../../shared/atmosphere.js';
 import { AIR_KM, hazeSun, makeSkyBake, smokeSun } from '../../shared/atmosphere-tsl.js';
 import { SMOKE } from '../../shared/airmulti.js';
+import { CLOUDDECK_FX } from '../../shared/clouddeck-fx.js';
 import { makeCloudDeckTSL } from '../../shared/clouddeck-tsl.js';
 import { dayAt } from '../../shared/daytime.js';
 import { makeSkyTSL } from '../../shared/sky-tsl.js';
@@ -16,7 +17,8 @@ import { AHEAD } from '../../shared/megacity/roads.js';
 import { airTo, makeCity } from './albedo-city.js';
 import { makeTerrace } from './albedo-terrace.js';
 import { WALL_FOOT } from './island.js';
-import type { Knob, MakeScene } from './types.js';
+import { ALBEDO_KNOBS, DECK_KNOBS, LOOKS, OPEN } from './albedo-knobs.js';
+import type { MakeScene } from './types.js';
 
 const { Fn, Loop, abs, cos, dot, exp, float, length, max, mix, interleavedGradientNoise, min, mx_noise_float, normalize, positionWorld, pow, reflect, screenCoordinate, screenSize, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } = TSL;
 
@@ -26,7 +28,7 @@ const FWD = [Math.sin(LOOK), -Math.cos(LOOK)], SIDE = [Math.cos(LOOK), Math.sin(
 // The terrace's metres to the world's.
 const world = (x, y, z) => [x * SIDE[0] - z * FWD[0], y + DECK, x * SIDE[1] - z * FWD[1]];
 // At 17:10 the sun stands this far left of the view's axis: just out of the wide frame.
-const OPEN = 17 + 1 / 6, BEARING = -41, HAZE_KM = 0.6;
+const HAZE_KM = 0.6;
 const START = (() => { const s = dayAt(OPEN, { moon: 'high' }).sun; return Math.atan2(FWD[1], FWD[0]) - Math.atan2(s[2], s[0]); })();
 const turner = deg => { const a = START + deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return v => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; };
 // The sun stands 6 degrees down, civil dusk, at 18.40. The exposure holds past it.
@@ -45,30 +47,9 @@ const dayOf = (hour, summer) => {
 const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 // The night sky's fill on white walls, linear.
 const NIGHT = [0.006, 0.011, 0.024];
-const KNOBS: Knob[] = [
-  ['hour', 'Hour', 0, 24, 0.01, OPEN, 'The time of day.'],
-  ['expo', 'Exposure', 0.1, 2, 0.01, 0.64, 'The scene\'s own light level.'],
-  ['bearing', 'Sun bearing', -180, 180, 1, BEARING, 'The sun\'s bearing from the wide view\'s axis at 17:10, in degrees.'],
-  ['haze', 'Haze distance, km', 3, 80, 0.5, 36, 'The distance at which the haze layer hides 63 percent. It reddens the sun and whitens the horizon.'],
-  ['smoke', 'Smoke and dust', 0, 0.6, 0.01, 0.04, 'Fine grains in the air: its optical depth. 0.04 is a clear day, 0.2 a summer haze, 0.5 forest-fire smoke. It turns a low sun red.'],
-  ['summer', 'Vancouver June sun', 0, 1, 1, 0, 'The sun of 21 June in Vancouver. It sets at 21:20 on a slant, so the gold lasts twice as long.'],
-  ['cover', 'Cloud cover', 0, 1, 0.01, 0.3, 'How much of the sky the low clouds fill.'],
-  ['high', 'High cloud', 0, 1, 0.01, 0.3, 'The thin sheet 7 km up. It catches red light after the sun has set.'],
-  ['sky', 'Cloud pattern', 0, 40, 1, 1, 'Another stretch of the same sky.'],
-  ['wind', 'Cloud speed', 0, 60, 1, 6, 'How fast the clouds move while Play runs; 1 is real time.'],
-  ['shafts', 'Shadow in haze', 0, 1, 0.01, 1, 'How much the towers\' and clouds\' shadows darken the lit haze.'],
-];
-const JUNE = { summer: 1, bearing: -12, haze: 70 };
-const LOOKS = {
-  afternoon: {},
-  gold: { ...JUNE, hour: 20.95, smoke: 0.08, high: 0.5, sky: 3 },
-  red: { ...JUNE, hour: 21.54, smoke: 0.04, high: 0.6, sky: 11 },
-  afterglow: { ...JUNE, hour: 21.62, smoke: 0.02, high: 0.65, sky: 7 },
-  smoke: { ...JUNE, hour: 20.4, smoke: 0.5, cover: 0, high: 0.15, haze: 24 },
-};
 
 export const makeAlbedo: MakeScene = renderer => {
-  const v = Object.fromEntries(KNOBS.map(k => [k[0], k[5]]));
+  const v = { ...CLOUDDECK_FX.defaults, ...Object.fromEntries(ALBEDO_KNOBS.map(k => [k[0], k[5]])) } as Record<string, number>;
   const sky = makeSkyBake(THREE, TSL, renderer), S = makeSkyTSL(TSL), A = sky.A;
   const u = {
     cam: uniform(new Vector3()), keyD: uniform(new Vector3(0, 1, 0)), keyC: uniform(new Vector3()), sunD: uniform(new Vector3(0, 1, 0)), sunC: uniform(new Vector3()),
@@ -291,9 +272,7 @@ export const makeAlbedo: MakeScene = renderer => {
     // High cloud keeps the sun until it stands 5 degrees down; then the moon takes over.
     const late = a.sun.dir[1] < -0.087, cd = late ? a.moon.dir : a.sun.dir, gain = late ? lum(a.moonLight) / Math.max(1e-9, lum(sky.sunShare(cd[1]))) : a.sunE;
     deck.light({ dir: cd, gain: gain * e / Math.PI, night: NIGHT.map(c => c * n * 0.5), haze: 1 / v.haze, hazeKm: HAZE_KM, smoke: v.smoke });
-    deck.cover(v.cover);
-    deck.high(v.high);
-    deck.pattern(v.sky);
+    deck.set(v);
     envDue = true;
 
     // The shadow camera looks down the light, at the city's middle.
@@ -323,9 +302,9 @@ export const makeAlbedo: MakeScene = renderer => {
   const limits = { yaw: 24, pitch: 12, zoom: [0.8, 4] };
   const EYE = 1.62;
   return {
-    id: 'albedo', group, background: behind, environment: env.texture, near: 0.1, far: 200, knobs: KNOBS, looks: LOOKS,
+    id: 'albedo', group, background: behind, environment: env.texture, near: 0.1, far: 200, knobs: [...ALBEDO_KNOBS, ...DECK_KNOBS], looks: LOOKS,
     views: {
-      wide: { eye: world(0, EYE, 0), target: world(0, EYE + 0.2, -10), fov: 42, ...limits },
+      get wide() { const z = v.rail - 7.5; return { eye: world(0, EYE, z), target: world(0, EYE + 0.2, z - 10), fov: 42, ...limits }; },
       // The bare skyline: the lens looks over the rail.
       medium: { eye: world(0.2, EYE + 0.3, -6.4), target: world(-0.6, EYE + 0.9, -16.4), fov: 24, ...limits },
       close: { eye: world(1.75, 1.0, -4.0), target: world(2.6, 0.74, -5.25), fov: 34, ...limits },
@@ -334,7 +313,7 @@ export const makeAlbedo: MakeScene = renderer => {
       sun: { at: air ? air.sun.dir : [0, 1, 0], far: true, colour: sun.color.toArray(), level: air && air.sun.dir[1] > 0 ? 1 : 0, radius: 0.00465 },
       lamp: { at: lamp.position.toArray(), colour: [1, 0.62, 0.3], level: u.lampK.value, radius: 0.17 },
     }),
-    set(next) { for (const [k, x] of Object.entries(next)) if (k in v && v[k] !== x) { v[k] = x; lit = false; } },
+    set(next) { for (const [k, x] of Object.entries(next)) if (k in v && v[k] !== x) { v[k] = x; if (k !== 'rail' && k !== 'wind') lit = false; } },
     update(dt) { u.t.value += dt; drift += dt * v.wind; },
     settled: () => deck.settled(),
     prepare(_r, camera, w, h) {

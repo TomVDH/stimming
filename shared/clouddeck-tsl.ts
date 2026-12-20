@@ -6,7 +6,7 @@
 // A thin high sheet, 7 km up, catches red light from below after the sun has gone.
 //
 //   const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt });
-//   deck.cover(0.35); deck.high(0.4);
+//   deck.set({ cover: 0.35, high: 0.4 });   // any of CLOUDDECK_FX's keys
 //   deck.light({ dir, gain: 20 * e, night: [r, g, b] });
 //   deck.move(seconds);
 //   deck.view(camera, w, h);          // each frame, before the scene draws
@@ -17,20 +17,21 @@
 // Distances in the shader are kilometres; the host gives metres.
 import { FIT } from './air.js';
 import { SMOKE } from './airmulti.js';
+import { CLOUDDECK_FX } from './clouddeck-fx.js';
 import { makeVolNoise } from './volnoise-tsl.js';
 
-const R = 6371, SIG = 9;
+const R = 6371;
 
 /**
  * sky is the host's sky bake: at(dir) and sunAt(h, mu).
  * skyAt(dir) gives the sky in the frame's own light; far cloud fades into it.
  */
-export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, base = 1.4, top = 3.6, sheet = 7, steps = 34, lightSteps = 4, scale = 0.5, dome = [512, 144] } = {}) {
+export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, steps = 34, lightSteps = 4, scale = 0.5, dome = [512, 144] } = {}) {
   const { Break, Fn, If, Loop, abs, asin, atan, clamp, cos, dot, exp, float, floor, fract, int, length, mat2, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4 } = T;
-  const V = () => uniform(new G.Vector3());
+  const V = () => uniform(new G.Vector3()), look = { ...CLOUDDECK_FX.defaults };
   const u = {
     sun: V(), gain: uniform(1), night: V(), cut: uniform(0.8), high: uniform(0), time: uniform(0), from: uniform(new G.Vector2()),
-    base: uniform(base), top: uniform(top), eye: V(), haze: uniform(0), hazeKm: uniform(0.6), smoke: uniform(0),
+    base: uniform(look.base), top: uniform(look.top), sheet: uniform(look.sheet), dens: uniform(look.dens), eye: V(), haze: uniform(0), hazeKm: uniform(0.6), smoke: uniform(0),
     rx: V(), ry: V(), rz: V(), px: V(), py: V(), pz: V(), res: uniform(new G.Vector2(1, 1)),
     keep: uniform(0), keepDome: uniform(0), jit: uniform(0), box: uniform(new G.Vector4(0, 0, 1, 1)),
   };
@@ -98,7 +99,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, bas
         od = od.add(densLight(q, 0.2, 0).x.mul(st));
         st *= 1.9;
       }
-      return od.mul(SIG);
+      return od.mul(u.dens);
     };
     return { read, soft, densEye, densLight, depthTo };
   };
@@ -161,14 +162,14 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, bas
             const od = depthTo(p, u.sun).toVar();
             const Tl = exp(od.negate()).add(exp(od.mul(-0.3)).mul(0.5)).add(exp(od.mul(-0.1)).mul(0.16));
             // Powder: thin edges that face away from the light look dark.
-            const powder = float(1).sub(exp(dn.mul(-SIG * 0.6)));
+            const powder = float(1).sub(exp(dn.mul(u.dens).mul(-0.6)));
             const key = sky.sunAt(p.y, muAt(p)).mul(u.gain);
             const S = key.mul(Tl).mul(phase).mul(mix(1, powder, 0.4)).mul(0.3).toVar();
             // Lump crowns catch the sky; creases deep in a dome do not.
             const crease = clamp(float(0.7).sub(s.y.mul(1.4).div(max(s.z, 0.05))), 0.15, 1.2);
             const open = exp(max(s.w, 0).mul(-3)).mul(crease);
             S.addAssign(mix(lowSky, topSky, h01).mul(open.mul(0.8).add(0.3)));
-            const a = float(1).sub(exp(dn.mul(st).mul(-SIG))), w = Tr.mul(a).toVar();
+            const a = float(1).sub(exp(dn.mul(st).mul(u.dens).negate())), w = Tr.mul(a).toVar();
             col.addAssign(S.mul(w));
             dist.addAssign(t.mul(w));
             seen.addAssign(w);
@@ -187,7 +188,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, bas
     });
 
     /* the high sheet */
-    const th = reach(max(d.y, 0.004), float(sheet)).toVar();
+    const th = reach(max(d.y, 0.004), u.sheet).toVar();
     If(u.high.greaterThan(0.001).and(d.y.greaterThan(0.004)), () => {
       const p = u.eye.add(d.mul(th)).toVar(), w = p.xz.add(u.from).add(vec2(u.time.mul(0.03), u.time.mul(0.011))).toVar();
       // Streaks lie along the wind; ripples cross them.
@@ -208,13 +209,13 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, bas
       const sl = vec2(u.sun.x.mul(0.94).add(u.sun.z.mul(0.34)), u.sun.z.mul(0.94).sub(u.sun.x.mul(0.34)));
       const block = sheetAt(sl.mul(1.1), false).mul(1.6).toVar();
       const lightIn = exp(block.negate()).mul(0.75).add(0.25);
-      const key = sky.sunAt(float(sheet), muAt(p)).mul(u.gain);
+      const key = sky.sunAt(u.sheet, muAt(p)).mul(u.gain);
       const ph = hg(mu, 0.75).mul(0.28).add(hg(mu, 0.2).mul(0.35)).add(0.55);
       // A sun under the sheet's own horizon lights it from below, full on the side we see.
       const under = mix(0.6, 0.34, smoothstep(-0.02, 0.07, muAt(p)));
       const S = key.mul(ph).mul(lightIn).mul(under).add(zen.mul(0.35).add(away.mul(0.2)).add(u.night.mul(0.6)));
       const slant = od.div(max(d.y, 0.16)).mul(0.55), a = float(1).sub(exp(slant.negate())).mul(smoothstep(0.004, 0.05, d.y)).toVar();
-      const air = clearTo(th, float(sheet));
+      const air = clearTo(th, u.sheet);
       col.addAssign(mix(behind, S, air).mul(a).mul(Tr));
       Tr.mulAssign(a.oneMinus());
     });
@@ -255,7 +256,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, bas
     const p = vec3(q.x, u.base, q.y).add(u.sun.mul(ds.mul(0.5))).toVar(), od = float(0).toVar();
     Loop(10, () => { od.addAssign(densLight(p, 0.3, 0).x.mul(ds)); p.addAssign(u.sun.mul(ds)); });
     // The tail lets some light through thick cloud, as it scatters.
-    return vec4(vec3(max(exp(od.mul(-SIG)), exp(od.mul(-SIG * 0.15)).mul(0.3))), 1);
+    return vec4(vec3(max(exp(od.mul(u.dens).negate()), exp(od.mul(u.dens).mul(-0.15)).mul(0.3))), 1);
   })()));
   const shadeTex = texture(shadeT.texture);
 
@@ -266,17 +267,21 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, bas
   const paint = (q, t) => { renderer.setRenderTarget(t); q.render(renderer); };
   return {
     u,
-    /** Sets the low deck's cover: 0 is a clear sky, 1 a full deck. */
-    cover(c) {
-      const k = Math.min(1, Math.max(0, c));
+    /** Sets any of CLOUDDECK_FX's keys; the rest keep their values. */
+    set(next) {
+      let moved = first;
+      for (const key of Object.keys(look)) if (next[key] !== undefined && next[key] !== look[key]) { look[key] = next[key]; moved = true; }
+      if (!moved) return;
+      const k = Math.min(1, Math.max(0, look.cover)), { base } = look, top = Math.max(look.top, base + 0.3);
       u.cut.value = 0.86 - 0.27 * k - 0.25 * k ** 4 + Math.max(0, 0.05 - k) * 6;
+      u.base.value = base; u.sheet.value = look.sheet; u.dens.value = look.dens;
       // Scattered cloud stays low; a full deck grows tall.
       u.top.value = base + (top - base) * (0.45 + 0.55 * k);
       u.box.value.w = 1 - 0.85 * k;
+      u.high.value = Math.min(1, Math.max(0, look.high));
+      u.from.value.set(look.pattern * 13.7, look.pattern * -9.1);
       anew();
     },
-    /** Sets the high sheet: 0 is none, 1 the whole sky. */
-    high(c) { u.high.value = Math.min(1, Math.max(0, c)); anew(); },
     /** The light: its direction, its scale in the frame, a floor for night, and the air's haze and smoke. */
     light({ dir, gain, night = [0, 0, 0], haze = 0, hazeKm = 0.6, smoke = 0 }) {
       u.sun.value.set(...dir);
@@ -285,8 +290,6 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, bas
       u.haze.value = haze; u.hazeKm.value = hazeKm; u.smoke.value = smoke;
       anew();
     },
-    /** Picks another stretch of the same sky: n is any number. */
-    pattern(n) { u.from.value.set(n * 13.7, n * -9.1); anew(); },
     /** Sets the clock in seconds; the cloud drifts with it. */
     move(t) {
       const go = Math.abs(t - u.time.value);

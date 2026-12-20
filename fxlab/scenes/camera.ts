@@ -16,11 +16,13 @@ const tri = (p: number, a: number) => { const f = (((p + a) % (4 * a)) + 4 * a) 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 export function makeCamera(camera: PerspectiveCamera, scene: LabScene) {
-  let view: View = scene.views.wide, move: Move = 'still', path = 0, yaw = 0, pitch = 0, zoom = 1;
+  let name: ViewName = 'wide', view: View = scene.views.wide, move: Move = 'still', path = 0, yaw = 0, pitch = 0, zoom = 1;
   const eye = new Vector3(), target = new Vector3(), side = new Vector3(), arm = new Vector3(), UP = new Vector3(0, 1, 0);
   camera.near = scene.near;
   camera.far = scene.far;
   const pose = () => {
+    // A scene's knob may move a view.
+    view = scene.views[name];
     eye.set(...view.eye);
     target.set(...view.target);
     arm.copy(eye).sub(target);
@@ -46,7 +48,7 @@ export function makeCamera(camera: PerspectiveCamera, scene: LabScene) {
   };
   return {
     pose,
-    view(name: ViewName) { view = scene.views[name]; yaw = pitch = path = 0; zoom = 1; },
+    view(next: ViewName) { name = next; view = scene.views[name]; yaw = pitch = path = 0; zoom = 1; },
     move(next: Move) { if (next !== move) { move = next; path = 0; } },
     advance(dt: number, speed: number) { path += dt * speed * RATE[move]; },
     /** A drag in CSS pixels, on a frame h pixels high. */

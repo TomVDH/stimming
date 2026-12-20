@@ -1,0 +1,34 @@
+---
+# stimming-njfm
+title: 'Shared FX: operator camera (handheld, snap zoom, focus hunt), from Ten seconds'
+status: todo
+type: feature
+priority: normal
+created_at: 2026-12-20T11:18:19Z
+updated_at: 2026-12-20T11:18:53Z
+parent: stimming-vmj5
+---
+
+Tom, 2026-12-20: "in ten seconds -- we had a RDM style camera feature -- that will become a fx card as well", "this may be a diff bean altogether".
+
+RDM is Ronald D. Moore: the toy's own comment on snapZoom() says "BSG style".
+
+## What Ten seconds has (launch/src/main.ts)
+
+- frame(): a slow handheld wobble in yaw, pitch and roll, from summed sines
+- cam = { zoom, hunt }: a click snaps the zoom in to about 0.5x, past the mark, with two corrections, and the next click snaps it out
+- The focus hunts with the snap; autofocus() follows the rocket in dioptres
+- aimFollow(): the operator follows the subject late, and keeps it a third down
+- Reduced motion snaps at once, with no wobble
+
+## Plan
+
+- [ ] A pure module: time and subject in, yaw, pitch, roll, zoom and focus out. No renderer, so every toy can use it
+- [ ] A front with Dev rows: wobble, its speed, lag, overshoot, corrections, focus hunt
+- [ ] An FX lab card on the Albedo scene, with Snap in and Snap out
+- [ ] Tom's look at the card
+- [ ] Ten seconds and Sonder (its own wobble) move to it, each with Tom's yes
+
+## The snap's numbers
+
+Zoom in: 0.42 at 0.45 s (power3.out), 0.56 at 0.8 s, 0.5 at 1.15 s (power2.inOut). Zoom out: 1.1, 0.96, 1. Focus hunt 1, 0.3, 0.6, 0 over 1.3 s; it widens the blur 2.5 times at its peak.
