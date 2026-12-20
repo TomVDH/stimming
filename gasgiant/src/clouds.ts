@@ -325,23 +325,27 @@ float thunderhead(vec3 p, float h, float sr, float lod, out float depth) {
   vec2 centre = (cell + 0.33 + 0.34 * seed.xy) * 90.0;
   vec2 q = p.xz - centre;
   if (dot(q,q) > 900.0) return 0.0;
+  float edgeFade = 1.0 - smoothstep(576.0, 900.0, dot(q,q));
   float zone = mapAt(centre).r;
   float lift = smoothstep(0.93, 0.98, seed.z + 0.045 * zone);
   float base = 7.0 + 12.0 * zone;
   float height = (32.0 + 6.0 * seed.x - base) * lift;
-  float g = clamp((h - base) / max(height, 1.0), 0.0, 1.0);
+  float g = max((h - base) / max(height, 1.0), 0.0);
+  float lean = min(g, 1.0);
   vec3 pos = vec3(q.x, h - 0.02 * uT, q.y);
   vec4 rolls = textureLod(uVol, pos / 32.0 + seed, 0.0);
   vec4 lobes = textureLod(uVol, (pos + rolls.agb * 3.0) / 9.0, 0.0);
-  q -= vec2(4.5, 1.1) * g * g + (rolls.ag - 0.5) * 6.0;
+  q -= vec2(4.5, 1.1) * lean * lean + (rolls.ag - 0.5) * 6.0;
   vec2 u = q * vec2(0.89, 1.12) / (16.0 + 3.0 * seed.y);
   vec2 v = u + vec2(0.54, 0.22), w = u - vec2(0.51, 0.09);
-  float centreCap = 1.0 - 2.0 * dot(u, u);
-  float sides = max(0.74 - 1.6 * dot(v,v), 0.62 - 1.8 * dot(w,w));
-  float dome = height * max(max(centreCap, sides), 0.28 - 0.2 * dot(u,u));
-  float edge = base + dome - h + 9.0 * (rolls.b - 0.43) + 4.2 * (lobes.g - 0.47);
-  depth = min(edge, (1.34 - length(u)) * 10.0);
-  return lift * smoothstep(0.3, 0.45, sr) * smoothstep(-0.8, 1.4 + lod, depth) * (0.35 + 0.55 * lobes.r);
+  // Measure through each crown, so billows wrap round its sides.
+  float centreCap = 1.0 - sqrt(1.65 * dot(u,u) + g * g);
+  float sides = max(0.74 - sqrt(dot(v,v) + g*g), 0.62 - sqrt(dot(w,w) + g*g));
+  float skirt = 0.28 - 0.2 * dot(u,u) - g;
+  float dome = height * max(max(centreCap, sides), skirt);
+  depth = dome + 8.0 * (rolls.b - 0.48) + 3.5 * (lobes.g - 0.48);
+  depth = min(depth, h - 4.0);
+  return lift * edgeFade * smoothstep(0.3, 0.45, sr) * smoothstep(-0.8, 1.4 + lod, depth) * (0.35 + 0.55 * lobes.r);
 }
 // The same rounded cells cast the short shadows on the ammonia deck.
 float cloudRelief(vec3 p, float h, float throat, out float crease) {
@@ -353,9 +357,23 @@ float cloudRelief(vec3 p, float h, float throat, out float crease) {
   puff += (body.agb - 0.5) * 2.6;
   vec4 head = textureLod(uVol, puff / 10.3, 0.0);
   vec4 fray = textureLod(uVol, (puff + head.gba * 0.55) / 3.2, 0.0);
-  float relief = 6.2 * (body.b - 0.43) + 3.6 * (head.b - 0.44) + 1.55 * (fray.g - 0.44);
-  crease = cells * (0.7 * (head.b - 0.44) + 0.55 * (fray.g - 0.44));
+  float detail = 1.0 - smoothstep(35.0, 165.0, distance(p, uCam));
+  float crest = smoothstep(0.32, 0.82, body.b) - 0.42;
+  float relief = 5.6 * crest + 3.3 * (head.b - 0.44) + detail * 1.4 * (fray.g - 0.44);
+  crease = cells * (0.36 * crest + 0.66 * (head.b - 0.44) + detail * 0.42 * (fray.g - 0.44));
   return cells * clamp(relief, -4.5, 5.5);
+}
+// Light and view rays cross the same gaps between ammonia banks.
+float ammoniaFill(vec3 p, float h, float deep) {
+  float inside = smoothstep(1.0, 4.5, deep) * (1.0 - smoothstep(70.0, 180.0, distance(p, uCam)));
+  if (inside <= 0.0) return 1.0;
+  vec3 q = vec3(p.x, h - uT * 0.045, p.z);
+  vec4 roll = textureLod(uVol, q / 23.0 + vec3(0.17, 0.34, 0.57), 0.0);
+  vec4 curl = textureLod(uVol, (q + 2.8 * (roll.agb - 0.5)) / 7.5, 0.0);
+  float bank = roll.b + 0.44 * (curl.g - 0.5) + 0.22 * (roll.a - 0.5);
+  // The capsule crosses a thin pocket between the banks.
+  bank -= 0.2 * (1.0 - smoothstep(0.5, 4.5, length(p.xz)));
+  return mix(1.0, 0.025 + 0.54 * smoothstep(0.46, 0.75, bank), inside);
 }
 // Density at p, 0 to 1. It sets gAlb, the albedo, and gOpen, how near a top it lies.
 // The branches follow LAYERS in world.js, top down. No cloud lies under -500 km.
@@ -445,15 +463,11 @@ float dens(vec3 p, float lod, float fine, float full) {
       float sh = min(top - h, (h - base) * 0.7);
       // The cover is whole: no holes, no breaks (Tom, 2026-11-24). The void's rays keep their own breaks.
       // A crisp top near the eye lets the heads cast shadows.
-      d = smoothstep(0.0, 0.35 + 0.85 * lod, sh) * (0.55 + 0.45 * n1.b);
+      d = smoothstep(-0.35, 0.75 + 0.9 * lod, sh) * (0.55 + 0.45 * n1.b);
       // Soft streamers cross the gaps between dense banks.
       float plume = smoothstep(-2.5, 1.0, sh) * smoothstep(0.35, 0.84, bank.r + bank.b - 0.5);
       d = mix(d, max(d * (0.52 + 0.76 * bank.g), 0.19 * plume), spiral);
-      // Inside, the deck churns: dense billows round thin pockets the eye sees through.
-      // The top keeps its skin; the pockets open from 2 km down.
-      // Pockets are 4 km across; the interior is thin enough to see billows 3 to 5 km off.
-      float pocket = mix(0.06, 1.0, smoothstep(0.35, 0.7, n2.r + 0.4 * (n1.r - 0.5)));
-      d *= mix(1.0, 0.45 * pocket, smoothstep(1.5, 4.0, top - h));
+      d *= ammoniaFill(p, h, top - h);
       // Near the eye the cloud shows fine wisps a kilometre across, rising slowly.
       if (full > 0.5 && lod < 0.4 && top - h > 1.0) d *= 0.35 + 1.3 * textureLod(uVol, q / 5.0 + vec3(0.0, uT * 0.004, 0.0), 0.0).g;
       gDeep = max(top - h, 0.0);
@@ -476,7 +490,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       float depth;
       float th = thunderhead(p, h, sr, lod, depth);
       float joinK = smoothstep(-0.12, 0.32, th - d) * smoothstep(0.0, 0.2, th);
-      d = max(d, th);
+      d += th * (1.0 - min(d, 1.0));
       gAlb = mix(gAlb, mix(vec3(0.9, 0.94, 0.92), belt, 0.34), joinK);
       gOpen = mix(gOpen, clamp(1.0 - depth / 6.0, 0.3, 1.0), joinK);
       gDeep = mix(gDeep, max(depth, 0.0), joinK);
@@ -489,7 +503,14 @@ float dens(vec3 p, float lod, float fine, float full) {
         float hz = sheets(h, 22.0, 5.5, 0.6, nb, nc.a - 0.05, lod, hid) * mix(0.07, 0.0, smoothstep(0.1, 2.0, lod)) * band(h, 22.0, 40.0, 2.0);
         // The wind combs each sheet into thin streaks, 60 km long and 3 km wide.
         hz *= smoothstep(0.45, 0.8, textureLod(uVol, vec3(qr.x / 60.0, h / 9.0, qr.z / 3.0) + vec3(0.13, 0.0, 0.41), 0.0).a);
-        if (hz > d) { d = hz; gAlb = mix(pal(0.45), vec3(0.9), 0.5); gOpen = 1.0; }
+        // Veils catch light between crowns without replacing their colour.
+        float veil = hz * (1.0 - smoothstep(0.0, 0.25, d));
+        d += veil;
+        float weight = veil / max(d, 0.001);
+        gAlb = mix(gAlb, mix(pal(0.45), vec3(0.9), 0.5), weight);
+        gOpen = mix(gOpen, 1.0, weight);
+        gFace = mix(gFace, 1.0, weight);
+        gFold *= 1.0 - weight;
       }
     } else
     // @end
@@ -709,8 +730,7 @@ float dens(vec3 p, float lod, float fine, float full) {
   }
   return d;
 }
-// The top deck's density from its bands, swirls and thunderheads alone: two reads, not eight.
-// Far taps use it; near ones read the full density, so popcorn heads keep their shadows.
+// The short shadow march omits the map's fine streaks.
 float topDens(vec3 q) {
   float h = altOf(q);
   if (h > 40.0 || h < 0.0) return 0.0;
@@ -719,9 +739,9 @@ float topDens(vec3 q) {
   float top = 6.0 + 14.0 * m.r + smoothstep(0.37, 1.30, sr) * swH(textureLod(uSwirl, q.xz / SW_TILE + vec2(0.37, 0.61), 2.0));
   float crease;
   if (abs(top - h) < 7.0) top += cloudRelief(q, h, smoothstep(0.025, 0.19, sr), crease);
-  float d = smoothstep(0.0, 1.5, top - h) * 0.8;
+  float d = smoothstep(-0.35, 1.5, top - h) * 0.8 * ammoniaFill(q, h, top - h);
   float depth;
-  return max(d, thunderhead(q, h, sr, 1.5, depth));
+  return d + (1.0 - d) * thunderhead(q, h, sr, 1.5, depth);
 }
 // Optical depth toward the light over four growing taps, to 33 km.
 // A low sun needs the reach: a 6 km head throws a 34 km shadow.
@@ -858,6 +878,7 @@ void main() {
         float beer = exp(-tau);
         // The multiple-scatter term carries the light into the cloud, so thin parts glow.
         float lit = beer + uTune.x * exp(-0.22 * tau);
+        if (h > 0.0) lit += 0.16 * uTune.x * (exp(-0.075 * tau) - exp(-0.22 * tau));
         float powder = 1.0 - exp(-2.0 * tau - 0.6);
         lit = mix(lit, lit * powder, 0.35) + 0.025;
         // The skin takes the slope's light; deeper in, the cloud does not.

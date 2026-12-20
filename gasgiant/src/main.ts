@@ -786,9 +786,10 @@ function render(dt: number) {
   cabin.uWispP = [0, -S.wispY, 0];
   const inDeck = deckAt(S.alt);
   // The window clears under the ammonia ceiling, before the distant haze.
-  const upperAir = smooth(-40, -33, S.alt) * smooth(1, -6, S.alt);
-  const mist = S.alt < 24 ? 0.25 - 0.15 * upperAir + 0.75 * inDeck : 0.25 * smooth(40, 24, S.alt);
-  cabin.uNear = fx('fxNear', S.alt > -505 ? mist * (frozen ? 0.6 : 1) : 0) * TUNE.near;
+  const upperAir = smooth(-40, -33, S.alt);
+  const ammonia = smooth(-6, 2, S.alt);
+  const mist = 0.25 - 0.15 * upperAir + 0.02 * ammonia + (0.75 - 0.64 * ammonia) * inDeck;
+  cabin.uNear = fx('fxNear', S.alt > -505 ? mist * smooth(40, 24, S.alt) * (frozen ? 0.6 : 1) : 0) * TUNE.near;
   const fd = [flash[0], flash[1] - S.alt, flash[2]], fl = Math.hypot(...fd) || 1;
   const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
   cabin.uFlashP = [fc('X'), fc('Y'), fc('Z')];
@@ -797,8 +798,8 @@ function render(dt: number) {
   cabin.uFlow = wgm.flow;
   cabin.uAir = wgm.speed;
   // No base fog: clear glass stays sharp.
-  cabin.uFog = fx('fxFog', 0.25 * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;
-  cabin.uIce = fx('fxIce', smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
+  cabin.uFog = fx('fxFog', (0.25 - 0.16 * ammonia) * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;
+  cabin.uIce = fx('fxIce', 0.48 * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
   // Stress bows and cracks the pane; the crush shatters it, with no white burst under reduced motion.
   cabin.uStress = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 1 : stressAt(S.alt);
   const cr = Math.max(S.crush, S.crushDev);
