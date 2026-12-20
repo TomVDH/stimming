@@ -16,6 +16,7 @@ import { KITCHEN_GLSL } from './kitchen.js';
 import { GADGET_GLSL, SILL_ALTS } from './sill.js';
 import { FURNITURE_GLSL } from './furniture.js';
 import { SURFACES_GLSL } from './surfaces.js';
+import { LAMP_FROM, LAMP_LIGHT_GLSL, lampGlsl } from './lamps.js';
 import { makeLayouts, layRoom, MAX_BOXES, MAX_BALLS, MAX_ITEMS, REC, REC_ROW } from './layout.js';
 import { shaderFor } from './uses.js';
 
@@ -405,7 +406,9 @@ float rmLamp(vec3 q, vec3 n, vec3 at, float reach) {
 float rmCone(vec3 q, vec3 at, vec3 axis, float w) {
   return mix(0.15, 1.6, smoothstep(1.0 - w, 1.0 - w * 0.4, dot(normalize(q - at), axis)));
 }
+${LAMP_LIGHT_GLSL}
 // The fixture's light on a point q with normal n, before its colour.
+// From ${LAMP_FROM} on, a fixture is a row of lamps.js.
 // The fixtures: 0 globe, 1 drum, 2 cluster, 3 chandelier, 4 cone, 5 lantern, 6 bare bulb,
 // 7 downlights, 8 track, 9 flush, 10 cove, 11 under-cabinet, 12 arc lamp, 13 tripod lamp,
 // 14 table lamp, 15 desk lamp, 16 fairy lights, 17 grow light, 18 neon sign.
@@ -419,6 +422,7 @@ float rmHead(float x, float hw) {
 // Half the kitchen's width, for its strip light.
 float rmCounter;
 float rmFixLight(vec3 q, vec3 n, float fx, vec3 L, float cx, float hw, float ceilY, float depth) {
+  if (fx > ${LAMP_FROM - 0.5}) return rmLampLit(q, n, L);
   vec3 down = vec3(0.0, -1.0, 0.0);
   float ceilDim = n.y < -0.5 ? 1.0 : 0.0;
   if (fx < 6.5) {
@@ -923,6 +927,7 @@ void rmBall(vec3 c, float r, float m) { if (rmNS < ${MAX_BALLS}) { rmS[rmNS] = v
 vec3 rmHue(float h) { return 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67))); }
 const vec4 RM_NONE = vec4(0.0, 0.0, 0.0, -1.0);
 ${shopSetGlsl(SETS.length + TURNED.length * KINDS)}
+${lampGlsl(SETS.length + TURNED.length * KINDS + 1, SET_MAX * 3)}
 // The set by the window, as a layout gives a set: x, width, z, row and height.
 vec4 rmSillSet;
 // An open office: rows of desks over the whole floor.
@@ -1486,8 +1491,12 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
   // The fixture's colour: the room's lamp, or its own for grow lights, neon and fairy lights.
   vec3 tint = rmTint(kind > 2.5 ? 1.0 : kind, seed) * (rmUse < 0.5 ? 1.15 + 0.35 * rmHash(vec2(seed, 21.7)) : 0.55 + 0.45 * rmHash(vec2(seed, 21.7)));
   if (fix > 16.5 && fix < 17.5) tint = vec3(0.85, 0.25, 0.9);
-  if (fix > 17.5) tint = rmAccent(rmHash(vec2(seed, 33.1))) * 0.8;
+  if (fix > 17.5 && fix < 18.5) tint = rmAccent(rmHash(vec2(seed, 33.1))) * 0.8;
   if (fix > 15.5 && fix < 16.5) tint = rmKelvin(0.0) * 0.8;
+  if (fix > ${LAMP_FROM - 0.5}) {
+    rmLampRead(fix);
+    if (rmLk2.w > 0.5) tint = rmNeonHue(rmLk2.w - 1.0) * 0.8;
+  }
   // Paint: twelve tones; an oak floor in planks; a pale ceiling.
   float tone = floor(rmKey(3.1) * 12.0), fab = rmHash(vec2(seed, 15.5));
   // One door style and one door colour a flat.
@@ -1767,6 +1776,7 @@ vec3 rmRoom(vec3 p, vec3 d, vec4 own, vec4 oth, vec4 sh, float floorY, float h, 
     }
     t = rmStrip(c, p - (cove ? vec3(cx, ceilY - 0.16, -depth + 0.1) : grow ? L : vec3(L.x - 0.375, L.y + 0.018, L.z)), d, cove ? vec3(hw, 0.035, 0.1) : grow ? vec3(0.5, 0.016, 0.05) : vec3(rec5.w - 0.435, 0.011, 0.02), cove, tint * on, t);
   } else if (fix > 15.5 && fix < 16.5) rmFairy(c, p - vec3(cx, ceilY - 0.28, -depth + 0.04), d, hw, tint * on, t);
+  else if (fix > ${LAMP_FROM - 0.5}) t = rmLampSet(c, p - vec3(L.x - rmLk1.x, rmLk2.x < 0.5 ? ceilY : rmLk2.x < 1.5 ? floorY : L.y - rmLk1.y, rmLk2.x < 1.5 ? L.z - rmLk1.z : -depth), d, fix, tint * on, seed, t);
   else if (fix > 17.5) rmNeon(c, p - vec3(L.xy, -depth + 0.06), d, floorY - L.y, seed, tint * on, t);
   // The flush light, or a large room's second light: the one nearer the ray.
   vec4 far2 = street ? vec4(0.0) : rmRec(${REC - 1});
@@ -2139,7 +2149,7 @@ export function roomPatch(mat, uniforms, lite = false, use = '') {
         // The frames keep a faint sheen of the sky.
         totalEmissiveRadiance += uSheen * pow(1.0 - abs(rmD.z), 4.0) * 0.3 * (1.0 - rmW.a) * (1.0 - roughness);`);
   };
-  mat.customProgramCacheKey = () => lite ? 'rooms-lite-6' : `rooms-near-84${use}`;
+  mat.customProgramCacheKey = () => lite ? 'rooms-lite-7' : `rooms-near-89${use}`;
 }
 
 /**

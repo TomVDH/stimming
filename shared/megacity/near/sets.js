@@ -8,6 +8,7 @@ import { ARMCHAIR_SETS, BOOKCASE_SET, DINING_SETS, LOW_TABLE_SETS, SOFA_SETS } f
 import { BEDROOM_SETS, BEDSIDE_SETS, COT_SET, DOUBLE_BEDS, FOOT_SETS, KIDS_BEDS, SINGLE_BEDS, WARDROBE_SETS } from './bedroom.js';
 import { DESK_SETS, OFFICE_SETS, OFFICE_WALL, TV_SETS, TV_SOFA_SET } from './tech.js';
 import { HOBBIES } from './hobby.js';
+import { LAMPS, LAMP_ROWS, packLamp } from './lamps.js';
 import { SHOP_SETS } from './shop.js';
 import { eggBox, KINDS, packTurned, TURNED, turnedBox as T } from './turned.js';
 
@@ -202,7 +203,7 @@ export const PICKS = [[0, 1, 2, 3, 4, 5, 6, 7, 99], [8, 9, 10, 11, 12, 13, 14, 1
 
 /** Packs the sets: one row a set, three texels a box. */
 export function makeSets() {
-  const w = SET_MAX * 3, turnedEnd = SETS.length + TURNED.length * KINDS, rows = turnedEnd + 1, data = new Float32Array(w * rows * 4);
+  const w = SET_MAX * 3, turnedEnd = SETS.length + TURNED.length * KINDS, rows = turnedEnd + 1 + LAMPS.length * LAMP_ROWS, data = new Float32Array(w * rows * 4);
   SETS.forEach((set, y) => {
     for (let i = 0; i < SET_MAX; i++) {
       const b = set[i], o = (y * w + i * 3) * 4;
@@ -213,8 +214,9 @@ export function makeSets() {
   });
   // The turned shapes take the rows after the sets.
   for (let i = SETS.length; i < turnedEnd; i++) packTurned(data, i * w * 4, Math.floor((i - SETS.length) / KINDS), (i - SETS.length) % KINDS);
-  // The last row lists the street rooms' places.
+  // One row lists the street rooms' places; the light fixtures follow it.
   data.set(SHOP_LIST, turnedEnd * w * 4);
+  LAMPS.forEach((l, i) => packLamp(data, (turnedEnd + 1 + i * LAMP_ROWS) * w * 4, l));
   const t = new DataTexture(data, w, rows, RGBAFormat, FloatType);
   t.magFilter = t.minFilter = NearestFilter;
   t.needsUpdate = true;

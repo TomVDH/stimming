@@ -4,7 +4,7 @@
 
 import { REC } from '../shared/megacity/near/layout.js';
 import { ART_N } from '../shared/megacity/near/art.js';
-import { cutFunctions, shaderFor } from '../shared/megacity/near/uses.js';
+import { shaderFor } from '../shared/megacity/near/uses.js';
 
 /** @param {string} s @param {[string, string][]} edits @param {string} file */
 function patch(s, edits, file) {
@@ -42,24 +42,19 @@ export const patchRoom = src => patch(src, [
   ['float rmHall(float seed, float on) {', 'float rmHall(float seed, float on) {\n  if (seed > -1.0) return 1.0;'],
 ], 'the room shader');
 
-// Two groups show rooms of one use, so they take the toy's own program for it.
-const USES = /** @type {Record<string, import('../shared/megacity/near/uses.js').RoomUse>} */ ({ street: 'street', homes: 'home' });
-// Painters that a group never shows. The whole shader takes minutes to compile.
-const UNSEEN = /** @type {Record<string, string[]>} */ ({
-  flat: ['rmKitchen', 'rmOfficeKit', 'rmOfficeCeil', 'rmShopFloor', 'rmBehind', 'rmDoor', 'rmHang', 'rmPendant'],
-});
-/** Groups with the same key share one shader. @param {string} group */
-export const shaderKey = group => USES[group] || UNSEEN[group] ? group : 'all';
-/** The shader without the painters a group never shows. @param {string} src @param {string} group */
-export const stripRoom = (src, group) => USES[group] ? shaderFor(src, USES[group]) : cutFunctions(src, UNSEEN[group] ?? []);
+// The whole shader takes minutes to compile, so each item takes the program of its room's use.
+/** The program that draws an item; '' for the balcony's real shapes. @param {import('./sheet-items.js').Item} it @returns {import('../shared/megacity/near/uses.js').RoomUse | ''} */
+export const programOf = it => it.show || it.lamp !== undefined || it.roof ? '' : it.shop !== undefined ? 'street' : it.use === 7 ? 'office' : 'home';
+/** The sheet's room shader for one use. @param {string} src @param {import('../shared/megacity/near/uses.js').RoomUse} use */
+export const stripRoom = (src, use) => shaderFor(src, use);
 
-/** The balcony builder: a balcony with `show` or `lamp` holds that piece only. @param {string} src */
+/** The balcony builder: it draws the pieces of `balcony.js`, and a balcony with `show` or `lamp` holds that piece only. @param {string} src */
 export const patchTower = src => patch(src.replace(/\r\n/g, '\n'), [
   ['if (b.face >= 0 && lr() < 0.15 && !close) {', 'if (b.show ? false : b.lamp != null || b.face >= 0 && lr() < 0.15 && !close) {'],
   ['kind = Math.floor(lr() * 3);\n', 'kind = b.lamp ?? Math.floor(lr() * 3);\n'],
   ['lit = lr() < 0.6;', 'lit = b.lamp != null || lr() < 0.6;'],
   ['    // Figures pick from their own numbers, so the props keep their places.', `    if (b.show || b.lamp != null) {
-      if (b.show) (PROPS[b.show] ?? LIGHTS[b.show])(b, PROPS[b.show] ? 0 : b.width, 1.1);
+      if (b.show) PROPS[b.show] ? PROPS[b.show](b, 0, 1.1, b.version) : LIGHTS[b.show](b, b.width);
       shine(b, p0, g0);
       continue;
     }
