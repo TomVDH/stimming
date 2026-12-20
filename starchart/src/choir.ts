@@ -276,60 +276,60 @@ export const VOICES: Record<string, VoicePreset> = {
 // Normalization: each star's level against the Sun, measured offline.
 // K-weighted as in ITU-R BS.1770, at 44.1 kHz, swell off, a fixed seed, 6 to 22 s of a 22 s render.
 // All 51 bodies carry measured values (2026-11-24 and 2026-11-26).
-// The 21 bodies with a new song carry values measured on 2026-12-20.
+// Every body but the Sun and 3C 273 carries a value measured on 2026-12-20, with its new voice.
 // The lab's Normalize every star measures them again and writes this table out.
 export const NORM: Record<string, number> = {
   sun: 1,
   zetaoph: 0.81,
-  regulus: 0.75,
+  regulus: 1.04,
   vega: 1.27,
-  sirius: 0.51,
-  procyon: 0.94,
-  epseri: 1.05,
-  proxima: 0.49,
-  luhman: 0.21,
-  wise: 0.18,
-  ttauri: 0.28,
-  fomalhaut: 0.41,
-  arcturus: 0.82,
-  betalyr: 0.45,
-  rigel: 0.68,
+  sirius: 2.28,
+  procyon: 1.25,
+  epseri: 1.04,
+  proxima: 1.31,
+  luhman: 0.41,
+  wise: 0.25,
+  ttauri: 0.53,
+  fomalhaut: 0.78,
+  arcturus: 0.89,
+  betalyr: 1.03,
+  rigel: 0.67,
   betelgeuse: 1.33,
-  vycma: 0.27,
-  wr124: 0.31,
-  siriusb: 0.5,
-  neutron: 0.05,
-  tzo: 0.12,
-  cygx1: 0.26,
+  vycma: 0.62,
+  wr124: 0.61,
+  siriusb: 0.87,
+  neutron: 0.08,
+  tzo: 0.21,
+  cygx1: 0.4,
   sgra: 0.21,
   qso: 0.08,
-  s5hvs1: 0.2,
-  st218: 0.23,
-  wohg64: 0.27,
-  quasi: 0.13,
-  wr140: 0.24,
-  vfts352: 0.38,
-  xxtri: 0.72,
-  epsaur: 0.62,
-  mothra: 0.21,
-  earendel: 0.22,
-  etacar: 0.18,
-  v838: 0.12,
-  uhz1: 0.17,
-  momz14: 0.16,
-  eincross: 0.08,
-  polaris: 1.25,
-  hubblev1: 0.39,
-  gaiabh1: 0.76,
-  przyb: 0.82,
-  rlep: 0.13,
-  ring: 0.26,
-  crab: 0.05,
-  magnetar: 0.05,
-  mira: 0.49,
-  powehi: 0.16,
-  gargantua: 0.1,
-  j1407: 0.23,
+  s5hvs1: 0.36,
+  st218: 0.5,
+  wohg64: 0.29,
+  quasi: 0.16,
+  wr140: 0.36,
+  vfts352: 0.4,
+  xxtri: 0.88,
+  epsaur: 0.75,
+  mothra: 0.32,
+  earendel: 0.26,
+  etacar: 0.4,
+  v838: 0.34,
+  uhz1: 0.21,
+  momz14: 0.22,
+  eincross: 0.12,
+  polaris: 2.2,
+  hubblev1: 0.76,
+  gaiabh1: 1.56,
+  przyb: 2.71,
+  rlep: 0.3,
+  ring: 0.48,
+  crab: 0.09,
+  magnetar: 0.12,
+  mira: 0.96,
+  powehi: 0.42,
+  gargantua: 0.18,
+  j1407: 0.41,
 };
 // Tap normalization: each star's blast and glow against the Sun's, measured the same way.
 // K-weighted, blast and glow on the star's key and first chord, 0.1 to 14 s.
@@ -412,10 +412,12 @@ export const GLOWNORM: Record<string, number> = {
 // No slowed choir on these: seven notes with it made 250 oscillators, and the sound crackled.
 // SPIN lists the bodies that have it; the lab marks them.
 // 3C 273 keeps its old voice (Tom, 2026-12-20: "old 3c273 was better").
-export const SPIN = ['zetaoph', 'vega', 'betelgeuse', 'sgra'];
+const FIRST = ['zetaoph', 'vega', 'betelgeuse', 'sgra', 'sirius', 'arcturus', 'rigel', 'proxima', 'luhman'];
+// Every body but the Sun and 3C 273 has the new spin (Tom, 2026-12-20: "push through all of them").
+export const SPIN = [...FIRST, 'regulus', 'procyon', 'przyb', 'epseri', 's5hvs1', 'fomalhaut', 'j1407', 'gaiabh1', 'wise', 'ttauri', 'polaris', 'hubblev1', 'xxtri', 'betalyr', 'vfts352', 'mira', 'epsaur', 'rlep', 'vycma', 'wohg64', 'st218', 'wr124', 'wr140', 'etacar', 'quasi', 'tzo', 'siriusb', 'neutron', 'magnetar', 'crab', 'ring', 'cygx1', 'powehi', 'gargantua', 'v838', 'mothra', 'earendel', 'uhz1', 'momz14', 'eincross'];
 // The voices these bodies had before, with their measured levels; the lab loads them.
-const PREV_NORM: Record<string, number> = { zetaoph: 0.76, vega: 0.81, betelgeuse: 0.55, sgra: 0.16 };
-export const PREV: Record<string, VoicePreset> = Object.fromEntries(SPIN.map(id => [id, { ...VOICES[id], norm: PREV_NORM[id] }]));
+const PREV_NORM: Record<string, number> = { zetaoph: 0.76, vega: 0.81, betelgeuse: 0.55, sgra: 0.16, sirius: 0.51, arcturus: 0.82, rigel: 0.68, proxima: 0.49, luhman: 0.21 };
+export const PREV: Record<string, VoicePreset> = Object.fromEntries(FIRST.map(id => [id, { ...VOICES[id], norm: PREV_NORM[id] }]));
 // A preset from a relative's: its sound, with changes; fx lists only the effects to turn on.
 const from = (id: string, o: VoicePatch = {}): VoicePreset => ({ ...VOICES[id], ...o, oct: o.oct || VOICES[id].oct, fx: o.fx ? fxOn(o.fx) : VOICES[id].fx });
 // Presets for the newer bodies, each shaped from a relative.
@@ -477,8 +479,107 @@ Object.assign(VOICES, {
   betelgeuse: from('betelgeuse', { ...song('rain'), ...ARP, wave: 'strings', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 3, 7, 8, 7, 3], step: 14, vib: 7, leadOct: -1, voice: 0.6, fx: { dark: 0.2 }, slowed: false }),
   // Sagittarius A*: an organ choir on Abyss; five low notes that lean on the half step and sink.
   sgra: from('sgra', { ...song('abyss'), wave: 'organ', voice: 0.5, voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 1, 0, -2, -5], step: 18, leadOct: -1, chorus: 0.3, fx: { dark: 0.4, echo: 0.5 }, slowed: false }),
+  // The second five (Tom, 2026-12-20: "Yes, next five"). Each riff stays on tones its chords share.
+  // Sirius: a string choir on Suspended drift; five notes round the fifth.
+  sirius: from('sirius', { ...song('sus'), wave: 'strings', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [7, 9, 7, 2, 0], step: 9, voice: 0.5, metal: 0, det: 8, slowed: false }),
+  // Arcturus: a warm brass choir on Ominous minor; six notes up the minor chord and down.
+  arcturus: from('arcturus', { ...song('ominous'), wave: 'cs80', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 3, 7, 5, 3, 0], step: 12, voice: 0.5, vib: 4, slowed: false }),
+  // Rigel: a bright organ choir on Dark descent; five notes that step down from the fifth.
+  rigel: from('rigel', { ...song('descent'), wave: 'organ', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 7, 5, 3, 2], step: 11, voice: 0.5, metal: 0, slowed: false }),
+  // Proxima: a small synth choir on Slow rise; five notes that fall and turn.
+  proxima: from('proxima', { ...song('rise'), wave: 'pulse', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [7, 4, 2, 0, 2], step: 8, voice: 0.5, det: 8, slowed: false }),
+  // Luhman 16: a hollow reed choir on Ice; five low notes round the key note.
+  luhman: from('luhman', { ...song('ice'), wave: 'square', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 3, 0, -2, 0], step: 14, voice: 0.5, metal: 0, slowed: false, fx: { dark: 0.45 } }),
   // J1407b: shares Fomalhaut's warm ringed choir.
   j1407: from('fomalhaut', { ...song('tide'), wave: 'pulse', det: 8, voice: 0.6 }),
+});
+// The rest of the bodies: the voice each had, then its new spin.
+const PREV_NORM2: Record<string, number> = { regulus: 0.75, procyon: 0.94, przyb: 0.82, epseri: 1.05, s5hvs1: 0.2, fomalhaut: 0.41, j1407: 0.23, gaiabh1: 0.76, wise: 0.18, ttauri: 0.28, polaris: 1.25, hubblev1: 0.39, xxtri: 0.72, betalyr: 0.45, vfts352: 0.38, mira: 0.49, epsaur: 0.62, rlep: 0.13, vycma: 0.27, wohg64: 0.27, st218: 0.23, wr124: 0.31, wr140: 0.24, etacar: 0.18, quasi: 0.13, tzo: 0.12, siriusb: 0.5, neutron: 0.05, magnetar: 0.05, crab: 0.05, ring: 0.26, cygx1: 0.26, powehi: 0.16, gargantua: 0.1, v838: 0.12, mothra: 0.21, earendel: 0.22, uhz1: 0.17, momz14: 0.16, eincross: 0.08 };
+for (const id in PREV_NORM2) PREV[id] = { ...VOICES[id], norm: PREV_NORM2[id] };
+// A body's own voice with the spin: a harmonic instrument, the Score voicing, a riff, no slowed choir.
+// Ring metal stays at 0.15 or less: more of it is discordant under seven notes.
+const spin = (id: string, wave: WaveKey, motif: number[], step: number, o: VoicePatch = {}): VoicePreset => from(id, { wave, voicing: 'score', melody: 'motif', leadLvl: 2.2, motif, step, voice: 0.5, leadOct: 0, slowed: false, metal: Math.min(VOICES[id].metal, 0.15), ...o });
+Object.assign(VOICES, {
+  // regulus: a bright brass choir.
+  regulus: spin('regulus', 'cs80', [0, 7, 9, 7, 2], 8),
+  // procyon: a flute choir.
+  procyon: spin('procyon', 'triangle', [2, 7, 9, 7, 0, 2], 9),
+  // przyb: a string choir; the bell is out.
+  przyb: spin('przyb', 'strings', [9, 7, 4, 2, 4], 10),
+  // epseri: a warm brass choir.
+  epseri: spin('epseri', 'cs80', [0, 4, 7, 9, 7], 9),
+  // s5hvs1: a flute choir, quick.
+  s5hvs1: spin('s5hvs1', 'triangle', [4, 7, 9, 14, 12], 6),
+  // fomalhaut: a string choir.
+  fomalhaut: spin('fomalhaut', 'strings', [9, 7, 4, 2, 0], 10),
+  // j1407: a synth choir.
+  j1407: spin('j1407', 'pulse', [7, 4, 0, 9, 7], 10),
+  // gaiabh1: the plain choir.
+  gaiabh1: spin('gaiabh1', 'sawtooth', [0, 3, 2, 0, -2], 12),
+  // wise: a low flute choir.
+  wise: spin('wise', 'triangle', [0, -2, 0, 3, 0], 16, { leadOct: -1 }),
+  // ttauri: a synth choir.
+  ttauri: spin('ttauri', 'pulse', [0, 2, 7, 2, 0, -5], 9),
+  // polaris: a string choir.
+  polaris: spin('polaris', 'strings', [0, 7, 9, 7, 4, 2], 10),
+  // hubblev1: a flute choir.
+  hubblev1: spin('hubblev1', 'triangle', [2, 7, 9, 7, 2], 12),
+  // xxtri: a brass choir.
+  xxtri: spin('xxtri', 'cs80', [2, 4, 7, 4, 2, 0], 10),
+  // betalyr: a string choir.
+  betalyr: spin('betalyr', 'strings', [2, 4, 9, 7, 4], 10),
+  // vfts352: a bright organ choir.
+  vfts352: spin('vfts352', 'organ', [7, 2, 0, 2, 7, 9], 9),
+  // mira: a string choir on pure fifths.
+  mira: spin('mira', 'strings', [0, 7, 12, 7, 0], 14),
+  // epsaur: an organ choir.
+  epsaur: spin('epsaur', 'organ', [0, -5, 0, 2, 7], 13),
+  // rlep: a dark brass choir.
+  rlep: spin('rlep', 'cs80', [0, 3, 5, 3, 2, 0], 13, { leadOct: -1 }),
+  // vycma: a low string choir.
+  vycma: spin('vycma', 'strings', [0, 3, 2, 0, -5], 14, { leadOct: -1 }),
+  // wohg64: a dark organ choir.
+  wohg64: spin('wohg64', 'organ', [7, 5, 3, 0, 3], 14, { leadOct: -1 }),
+  // st218: the lowest string choir.
+  st218: spin('st218', 'strings', [0, 2, 3, 7, 5, 3], 16, { leadOct: -1 }),
+  // wr124: the airy choir.
+  wr124: spin('wr124', 'sawtooth', [9, 4, 7, 2, 4, 9], 9),
+  // wr140: a flute choir.
+  wr140: spin('wr140', 'triangle', [0, 4, 7, 9, 7, 4], 10),
+  // etacar: a brass choir.
+  etacar: spin('etacar', 'cs80', [0, 3, 7, 3, 0, -5], 9),
+  // quasi: an organ choir on the half step.
+  quasi: spin('quasi', 'organ', [0, 1, 0, -5, -2, 0], 15, { leadOct: -1 }),
+  // tzo: a dark synth choir.
+  tzo: spin('tzo', 'pulse', [0, 3, 5, 7, 3], 13, { leadOct: -1 }),
+  // siriusb: a flute choir on pure fifths; the FM is out.
+  siriusb: spin('siriusb', 'triangle', [12, 7, 0, 7, 12], 9),
+  // neutron: its synth choir on pure fifths.
+  neutron: spin('neutron', 'pulse', [12, 7, 12, 0, 7], 7),
+  // magnetar: a reed choir.
+  magnetar: spin('magnetar', 'square', [0, 3, 0, 7, 3], 10),
+  // crab: a synth choir.
+  crab: spin('crab', 'pulse', [0, 7, 5, 3, 0], 8),
+  // ring: a flute choir; the bell is out.
+  ring: spin('ring', 'triangle', [9, 7, 2, 0, 2, 7], 12),
+  // cygx1: a reed choir; the FM is out.
+  cygx1: spin('cygx1', 'square', [0, 7, 4, 7, 12], 10),
+  // powehi: a low string choir.
+  powehi: spin('powehi', 'strings', [0, -5, 0, 1, 0], 18, { leadOct: -1 }),
+  // gargantua: an organ choir.
+  gargantua: spin('gargantua', 'organ', [0, 3, 7, 5, 2, 0], 16, { leadOct: -1 }),
+  // v838: a string choir; the bell is out.
+  v838: spin('v838', 'strings', [0, 2, 7, 9, 2], 14),
+  // mothra: a flute choir.
+  mothra: spin('mothra', 'triangle', [7, 9, 7, 2, 0, 2], 12),
+  // earendel: the plain choir, far.
+  earendel: spin('earendel', 'sawtooth', [9, 7, 4, 7, 2], 14),
+  // uhz1: a dark brass choir.
+  uhz1: spin('uhz1', 'cs80', [0, 1, 0, -2, 0, -5], 16),
+  // momz14: a synth choir.
+  momz14: spin('momz14', 'pulse', [0, 3, 7, 5, 3], 16),
+  // eincross: a reed choir.
+  eincross: spin('eincross', 'square', [7, 4, 7, 9, 4, 0], 10),
 });
 for (const id in VOICES) VOICES[id] = { ...VOICES[id], norm: NORM[id] ?? 1, tapNorm: TAPNORM[id] ?? 1, glowNorm: GLOWNORM[id] ?? 1 };
 export const preset: (band: string) => VoicePreset = band => VOICES[band] || SUN;

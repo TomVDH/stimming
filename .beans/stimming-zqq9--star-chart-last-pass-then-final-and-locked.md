@@ -14,7 +14,10 @@ Tom, 2026-12-19: 'star chart otherwise looks good; bean up one to refresh our ch
   - [x] Five four-chord songs; 21 borrowed bodies take their own song, some a new instrument; NORM measured again
   - [ ] Tom judges them by ear in the toy and the choir lab
   - [x] New spin, first five (Tom, 2026-12-20): Zeta Ophiuchi, Vega, Betelgeuse, Sagittarius A*, 3C 273; old voices kept as a lab version
-  - [ ] Tom judges the first five; then the next bodies, the Sun last
+  - [x] Tom judged the first voices (2026-12-20): Zeta Ophiuchi approved, Sagittarius A* and Betelgeuse good, Vega discordant (fixed), 3C 273 back to its old voice, crackle fixed by dropping the slowed choir
+  - [x] The spin on every other body (Tom, 2026-12-20: "just push through all of them"); NORM measured again
+  - [ ] REVIEW STILL OPEN: Tom has not heard 45 of the 49 new voices. Review each in the choir lab (starchart/lab.html); a rejected one goes back with Load > Before 20 December (PREV in choir.ts)
+  - [ ] The Sun: decide whether it takes the spin (every level is measured against it)
   - [x] Choir lab: New marks; four side panels folded
   - [ ] TAPNORM and GLOWNORM for the changed bodies (not measured again)
   - [ ] stimming-sva7: the zoom mix and rumble to shared/ (needs Tom's yes)

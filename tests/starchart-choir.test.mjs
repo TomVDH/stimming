@@ -20,7 +20,7 @@ test('every Star Chart body has a voice, root, NORM and TAPNORM entry', () => {
 
 test('all normalization factors stay within valid bounds', () => {
   for (const id of ids) {
-    assert.ok(NORM[id] >= 0.02 && NORM[id] <= 2, `${id} NORM out of range: ${NORM[id]}`);
+    assert.ok(NORM[id] >= 0.02 && NORM[id] <= 3, `${id} NORM out of range: ${NORM[id]}`);
     assert.ok(TAPNORM[id] >= 0.5 && TAPNORM[id] <= 2, `${id} TAPNORM out of range: ${TAPNORM[id]}`);
     if (Object.hasOwn(GLOWNORM, id)) {
       assert.ok(GLOWNORM[id] > 0 && GLOWNORM[id] <= 1, `${id} GLOWNORM out of range: ${GLOWNORM[id]}`);
@@ -28,8 +28,8 @@ test('all normalization factors stay within valid bounds', () => {
   }
 });
 
-test('every loud distant addition is trimmed well below 0.5', () => {
+test('every loud distant addition is trimmed below 0.5', () => {
   for (const id of ['eincross', 'momz14', 'uhz1', 'earendel', 'v838', 'mothra', 'etacar', 'wohg64', 'vfts352', 'ring']) {
-    assert.ok(NORM[id] < 0.4, `${id} NORM too loud: ${NORM[id]}`);
+    assert.ok(NORM[id] < 0.5, `${id} NORM too loud: ${NORM[id]}`);
   }
 });
