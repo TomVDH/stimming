@@ -34,7 +34,7 @@ import { CHART, LIGHT_AT } from './testchart.js';
 import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
-import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
+import { DEV_ROWS, DEV_WIRES, PHOTON_VIEWS } from '../shared/devrows.js';
 import { BODY_NAMES, FILM_FX, PHOTO_FROM, filmIdle, filmTrail } from '../shared/film.js';
 import { FLARE_KEYS, LENS_FX, LENS_NAMES, lensIdle } from '../shared/lens-fx.js';
 import { LENSES } from '../shared/lens.js';
@@ -704,12 +704,12 @@ export const BENCH = {
   photon2d: { name: 'Photon2D', file: 'photon2d.js',
     family: 'matter', scene: 'optics table', dev: 'photon2d', load: () => import('./photonbench.js'), lab: ['light', 'nm'],
     calls: [['prism', 'Prism'], ['slit', 'Slit'], ['double', 'Double slit']],
-    names: { light: ['White', 'One wavelength'] }, units: { nm: [1, ' nm', 0] },
+    names: { light: ['White', 'One wavelength'], view: PHOTON_VIEWS }, units: { nm: [1, ' nm', 0] },
     hide: (k, v) => k === 'nm' && !v.light, rehide: ['light'],
     groups: [['Light', 'light'], ['Solver', 'cellsPerWave']],
     knobs: [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550], ...bare('photon2d')],
     tips: {
-      light: 'White is nine wavelengths, run one at a time.',
+      light: 'White combines nine wavelengths in three steps.',
       nm: 'The one wavelength that runs.',
       ...Object.fromEntries(DEV_ROWS.photon2d.rows.map(r => [r[0], r[6]])),
     } },

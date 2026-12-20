@@ -38,6 +38,7 @@ import { fxRows } from './fxrows.js';
  */
 
 /** @type {Record<string, DevGroup>} */
+export const PHOTON_VIEWS = ['Colour', 'Brightness', 'Heat', 'Faint light'];
 export const DEV_ROWS = {
   glow: { group: 'Glow', rows: [
     ['threshold', 'Threshold', 0, 2, 0.001, 0.8, 'Light above this level blooms.'],
@@ -169,6 +170,7 @@ export const DEV_ROWS = {
     ['warm', 'Warm-up time', 0.5, 3, 0.05, 1.75, 'Time for the wave to cross the grid before the average.'],
     ['sponge', 'Absorbing edge', 8, 96, 1, 48, 'Width of the soft edge that stops reflections, in cells.'],
     ['exposure', 'Exposure', 0.2, 6, 0.05, 1.6, 'Brightness of the colour image.'],
+    ['view', 'Picture', 0, 3, 1, 0, 'Use the original colours, grey levels, a heat map or a brighter view of faint reflections.'],
     ['live', 'Wave overlay', 0, 1.5, 0.05, 0.3, 'Strength of the moving wave over the glow while it runs.'],
     ['show', 'Field view', 0, 1, 1, 0, '0 shows the glow. 1 shows the moving wave crests.'],
     ['pulse', 'Pulsed source', 0, 1, 1, 0, '0 is a steady beam. 1 sends short pulses.'],
