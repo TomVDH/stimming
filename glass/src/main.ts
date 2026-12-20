@@ -11,9 +11,9 @@ import { initPage, audioKit, linFit, onQuality, pixelRatio, stage, idle } from '
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
 type Vec4 = [number, number, number, number];
-type GlassKind = 'annealed' | 'tempered' | 'laminated' | 'armored' | 'reeded' | 'dichroic' | 'shuttle' | 'stained' | 'rice';
+type GlassKind = 'annealed' | 'tempered' | 'laminated' | 'armored' | 'reeded' | 'dichroic' | 'shuttle' | 'stained' | 'rice' | 'ice' | 'obsidian' | 'mirror' | 'molten' | 'crystal' | 'gold';
 type BreakMode = 'annealed' | 'tempered' | 'laminated' | 'armored' | 'rice';
-type ToolKind = 'hammer' | 'gun' | 'brick';
+type ToolKind = 'hammer' | 'gun' | 'brick' | 'fork' | 'ball' | 'trace' | 'cut' | 'magnet' | 'brush';
 interface Seg { ax: number; ay: number; bx: number; by: number; ta: number; tb: number; w: number; g: number; m: number; x0: number; x1: number; y0: number; y1: number; }
 type RadialPt = [number, number, number, number];
 type Branch = [number, number, number, number, number];
@@ -22,7 +22,7 @@ interface Body {
   p: Vec3; q: Vec4; v: Vec3; w: Vec3; im: number; ii: Vec3;
   cp: Float32Array; poly: number[]; size: number; cx: number; cy: number; edge: boolean;
   iw: Float64Array; rel: number; hit: number; still: number; lain: number; sleep: boolean;
-  hang?: boolean; brick?: false;
+  hang?: boolean; brick?: false; layer: number; sweep?: number;
 }
 interface BrickBody {
   p: Vec3; q: Vec4; v: Vec3; w: Vec3; im: number; ii: Vec3;
@@ -40,10 +40,10 @@ interface UseState { at: { x: number; y: number }; t0: number; wind?: boolean; }
 interface LookSpec { face: Vec3; side: Vec3; abs: Vec3; quench: number; hold: string; armor?: number; reed?: number; dich?: number; craze?: boolean; stain?: number; rice?: number; }
 
 stage('libs');
-// Nine glasses: each breaks its own way.
-const KINDS: GlassKind[] = ['annealed', 'tempered', 'laminated', 'armored', 'reeded', 'dichroic', 'shuttle', 'stained', 'rice'];
+const KINDS: GlassKind[] = ['annealed', 'tempered', 'laminated', 'armored', 'reeded', 'dichroic', 'shuttle', 'stained', 'rice', 'ice', 'obsidian', 'mirror', 'molten', 'crystal', 'gold'];
 // Each glass breaks like one of five; several share annealed or armored breaks.
 const MODE: Record<GlassKind, BreakMode> = {
+  ice: 'tempered', obsidian: 'annealed', mirror: 'annealed', molten: 'annealed', crystal: 'annealed', gold: 'annealed',
   annealed: 'annealed', tempered: 'tempered', laminated: 'laminated', armored: 'armored', reeded: 'annealed',
   dichroic: 'annealed', shuttle: 'armored', stained: 'annealed', rice: 'rice',
 };
@@ -52,7 +52,26 @@ const mode = () => MODE[glass];
 try { const v = localStorage.getItem('stimming.glass.kind'); if (KINDS.includes(v as GlassKind)) glass = v as GlassKind; } catch (err) { /* storage is optional */ }
 const panel = document.getElementById('stage')!;
 
-/* ---------- the bar: the glass list, Rewind, the tool in Settings ---------- */
+/* ---------- the bar ---------- */
+const TOOL_KEYS: ToolKind[] = ['hammer', 'gun', 'brick', 'fork', 'ball', 'trace', 'cut', 'magnet', 'brush'];
+let tool: ToolKind = 'hammer', slowMotion = false;
+let frozen = false, bullet = false, layers = 1, backdrop = 'city';
+try {
+  const saved = localStorage.getItem('stimming.glass.tool') as ToolKind;
+  if (TOOL_KEYS.includes(saved)) tool = saved;
+} catch { /* Storage is optional. */ }
+const toolPreview = (paths: string) => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${paths}</svg>`;
+const toolOptions = [
+  { value: 'hammer', label: 'Hammer', preview: toolPreview('<path d="M20 12L30 4L44 18L36 26L20 12ZM25 18L5 38L10 43L30 23Z"/>') },
+  { value: 'gun', label: 'Gun', preview: toolPreview('<path d="M5 11H43V21H22L16 38H6L12 21H5ZM22 21H30Q30 30 19 30M9 15H16"/>') },
+  { value: 'brick', label: 'Brick', preview: toolPreview('<path d="M4 24L30 10L44 17V28L18 42L4 35ZM4 24L18 31L44 17M18 31V42"/><path d="M15 23L18 22M22 19L25 18M29 15L32 14"/>') },
+  { value: 'fork', label: 'Tuning fork', preview: toolPreview('<path d="M15 5V23a9 9 0 0 0 18 0V5M24 32V44M8 10V20M40 10V20"/>') },
+  { value: 'ball', label: 'Wrecking ball', preview: toolPreview('<circle cx="20" cy="30" r="13"/><path d="M26 18L34 4M14 29Q14 25 19 24"/>') },
+  { value: 'trace', label: 'Chain crack', preview: toolPreview('<path d="M4 38L17 29L14 22L30 16L42 5M17 29L29 32L37 41M30 16L32 24L43 22M14 22L9 10"/>') },
+  { value: 'cut', label: 'Cutter', preview: toolPreview('<path d="M9 35L13 26L34 5L42 13L21 34L9 35ZM13 26L21 34M6 42H16M22 42H29M35 42H42"/>') },
+  { value: 'magnet', label: 'Magnet', preview: toolPreview('<path d="M8 7V26A16 16 0 0 0 40 26V7H31V26A7 7 0 0 1 17 26V7ZM8 16H17M31 16H40"/>') },
+  { value: 'brush', label: 'Brush', preview: toolPreview('<path d="M21 22L34 6Q40 3 41 10L27 26M13 18L33 30L27 43L4 30ZM10 24L30 36M15 28L11 34M21 31L17 37"/>') },
+];
 const ico = (d: string) => `<svg viewBox="0 0 16 16">${d}</svg>`;
 const GLASSES = [
   { value: 'annealed', label: 'Window', icon: ico('<rect x="2.5" y="2.5" width="11" height="11"/><path d="M5.2 9.6l4.4-4.4"/>') },
@@ -65,23 +84,55 @@ const GLASSES = [
   { value: 'rice', label: 'Sugar', icon: ico('<rect x="2.5" y="2.5" width="11" height="11"/><path class="solid" d="M5 5.5l1.8 1-0.6 0.9-1.8-1zM9.6 9l1.8 1-0.6 0.9-1.8-1zM9.4 4.6l1 1.6-0.9 0.5-1-1.6z"/>') },
   { value: 'dichroic', label: 'Rainbow', icon: ico('<rect x="2.5" y="2.5" width="11" height="11"/><path class="solid" d="M2.5 13.5L13.5 2.5v11z"/>') },
 ];
+for (const [i,label] of ['Ice','Obsidian','Mirror','Molten','Crystal','Kintsugi'].entries()) {
+  GLASSES.push({value: KINDS[9+i], label, icon: ico([
+    '<path d="M8 1V15M2 4L14 12M2 12L14 4"/>','<path class="solid" d="M2 13L6 3L13 2L14 12L8 15Z"/>',
+    '<ellipse cx="8" cy="8" rx="5" ry="7"/><path d="M6 8L9 5"/>','<path d="M8 1Q19 15 8 15Q-3 15 8 1Z"/>',
+    '<path d="M1 6L5 2H11L15 6L8 15ZM1 6H15M5 6L8 15L11 6"/>','<path d="M2 2H14V14H2ZM9 2L6 7L10 10L8 14M6 7L2 9"/>',
+  ][i]) });
+}
 const ui = initPage({
   id: 'glass',
   bar: {
-    choice: { label: 'Glass', display: 'stepper', value: glass, options: GLASSES, onPick: v => { setGlass(v); stir(); } },
-    actions: [{ verb: 'rewind', label: 'Rewind', key: 'R', onPress: () => { rewind(); stir(); } }],
+    choice: { label: 'Glass', display: 'tray', ribbon: true, value: glass, options: GLASSES.map(o=>({...o,preview:o.icon})), onPick: v => { setGlass(v); stir(); } },
+    actions: [
+      { verb: 'tool', label: toolOptions[TOOL_KEYS.indexOf(tool)].label, key: 'T', tray: {
+        ribbon: true, title: 'Tool', closeKey: 'T', options: toolOptions, get: () => tool, onPick: setTool,
+      } },
+      { verb: 'slow', label: 'Slow motion', rail: false, key: 'L', onPress: () => {
+        slowMotion = !slowMotion;
+        ui.action('slow').pressed = slowMotion;
+        if (slowMotion) { bullet = false; ui.action('bullet').pressed = false; }
+      } },
+      { verb: 'bullet', label: 'Bullet time', rail: false, key: 'B', onPress: () => {
+        bullet = !bullet;
+        ui.action('bullet').pressed = bullet;
+        if (bullet) { slowMotion = false; ui.action('slow').pressed = false; }
+      } },
+      { verb: 'freeze', label: 'Freeze', rail: false, key: 'F', onPress: () => freeze(!frozen) },
+      { verb: 'rewind', label: 'Rewind', key: 'R', onPress: () => { rewind(); stir(); } },
+    ],
     settings: [
-      { type: 'choice', id: 'tool', label: 'Tool', value: 'hammer', persist: true, onPick: v => setTool(v),
-        options: [{ value: 'hammer', label: 'Hammer' }, { value: 'gun', label: 'Gun' }, { value: 'brick', label: 'Brick' }] },
+      {type:'choice',id:'view',label:'Backdrop',value:'city',options:[
+        {value:'city',label:'Night city'}, {value:'tokyo',label:'Tokyo'}, {value:'aquarium',label:'Aquarium'},
+        {value:'cathedral',label:'Cathedral'}, {value:'space',label:'Deep space'},
+      ],onPick: v=>{ backdrop=v; if (ready) changeView(); }},
+      {type:'choice',id:'layers',label:'Panes',value:'1',options:['1','2','3'].map(value=>({value,label:value})),
+        onPick: v=>{layers=Number(v); if (ready) { endUse(); heal(); stir(); } }},
     ],
     quality: true,
-    keys: [['click', 'hit the pane'], ['hold', 'hit the pane hard'], ['1 2 3', 'select a tool'], ['arrows', 'move the aim']],
-    // Bar v3 lists every input in How to play: one instruction per row.
-    // Each row is true for every tool and every glass.
-    help: [['click', 'Hit the pane'], ['hold', 'Hit the pane hard'], ['hold + drag', 'Move the aim'], ['click shard', 'Knock a hanging shard down'],
-      ['1 2 3', 'Select a tool'], ['← → ↑ ↓', 'Move the aim'], ['space', 'Use the tool'], ['R', 'Rewind the pane']],
+    keys: [['click', 'use the tool'], ['hold', 'hit the pane hard'], ['1–9', 'select a tool'], ['arrows', 'move the aim']],
+    help: [['click', 'Use the tool'], ['hold', 'Hit harder with the hammer'], ['hold + drag', 'Move the aim'], ['click shard', 'Flick a hanging shard loose'],
+      ['1–9', 'Select a tool'], ['← → ↑ ↓', 'Move the aim'], ['space', 'Use the tool'],
+      ['L', 'Toggle quarter speed'], ['B','Slow the impact'], ['F','Freeze and scrub the replay'],
+      ['click','Tap with the tuning fork to hear the glass'], ['hold','Ring the tuning fork until the pane breaks'], ['drag','Pull the wrecking ball back, then release'],
+      ['drag','Draw a chain crack or trace a cutout. Tap the cutout to punch it out.'],
+      ['drag','Gather and throw shards with the magnet, or sweep with the brush'], ['R', 'Rewind the pane']],
   },
 });
+ui.action('slow').pressed = false;
+ui.action('bullet').pressed = false;
+ui.action('freeze').pressed = false;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
 RM.addEventListener?.('change', e => { reduce = e.matches; });
@@ -1037,7 +1088,19 @@ function substep() {
   for (const b of bodies) {
     if (b.sleep || b.hang) continue;
     moving++;
-    if (now >= b.rel) stepBody(b, g, now);
+    if (now < b.rel) continue;
+    if (b.sweep) {
+      b.p[0] += H*b.sweep;
+      b.p[1] -= H*.6;
+      if (Math.abs(b.p[0])>XB+b.size || b.p[1]<-b.size) b.sleep=true;
+    } else if (tool==='magnet' && using) {
+      const a = now*4 + b.cx*31 + b.cy*15, r = .07+.25*Math.abs(Math.sin(b.cy*21));
+      const target = [using.at.x+Math.sin(a)*r,1+using.at.y+Math.cos(a)*r,.23+.12*Math.sin(b.cx*20)];
+      for(let j=0;j<3;j++) {
+        b.v[j] += ((target[j]-b.p[j])*95-b.v[j]*13)*H;
+        b.p[j] += b.v[j]*H;
+      }
+    } else stepBody(b, glass==='molten' ? g*.36 : g, now);
   }
   sim!.t += H;
   return moving;
@@ -1096,7 +1159,8 @@ function stepBody(b: Body | BrickBody, g: number, now: number) {
   }
 }
 function record() {
-  if (frames.length >= CAP) return;
+  // Keep the live pose at the end even after a long magnet gesture.
+  if (frames.length >= CAP) frames.pop();
   const f = new Float32Array(bodies.length * 7);
   bodies.forEach((b, i) => { f.set(b.p, i * 7); f.set(b.q, i * 7 + 3); });
   frames.push(f);
@@ -1129,6 +1193,9 @@ function stepSim(dt: number) {
 const NCELL = 44;
 const DITHER = `float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`;
 const GLASS_FS = `
+uniform float uFinish, uStretch;
+uniform sampler2D tGold;
+uniform vec3 uWave;
 uniform mat4 projectionMatrix;
 uniform sampler2D tBack, tCrack;
 uniform samplerCube tEnv;
@@ -1197,7 +1264,11 @@ void main() {
   vec2 wav = vec2(sin(vPuv.y * 23.0 + vPuv.x * 5.0), sin(vPuv.x * 17.0 - vPuv.y * 7.0)) * 0.006;
   vec3 Nv = normalize((viewMatrix * vec4(N0, 0.0)).xyz);
   vec2 suv = gl_FragCoord.xy / uRes;
+  float wave = abs(length((vPuv - .5) * uPane - uWave.xy) - uWave.z);
+  float ripple = (1.0 - smoothstep(.0,.04,wave)) * (1.0-smoothstep(.55,1.6,uWave.z));
   vec2 off = -(Nv.xy * (1.0 + vSide * 2.0) + wav) * uRefr + cg * 30.0 / uRes;
+  off += ripple * .028 * normalize(vPuv - .5 - uWave.xy/uPane + .00001);
+  if (uFinish == 4.) off += wav * (3. + 18.*uStretch);
   // Each flute bends the city sideways and repeats it.
   off.x -= fl * 0.05;
   off -= tilt * 0.35;
@@ -1250,6 +1321,20 @@ void main() {
   vec3 col = (back * tint * Ft * (1.0 - 0.35 * ck.r * (1.0 - ck.g)) + (env + uDich * 0.04) * Fr + spec) * (1.0 - 0.93 * gap) + lit * vec3(0.9, 1.0, 0.96) * 1.5;
   // Lead came is opaque: dark grey with a dull sheen of the room.
   col = mix(col, vec3(0.016, 0.016, 0.018) + env * 0.12, lead * (1.0 - vSide));
+  if (uFinish == 1.) {
+    float frost = (1. - smoothstep(.01,.32,rim)) * (.46+.5*hash(floor(vPuv*uPane*400.)));
+    col = mix(col,vec3(.52,.82,1.),clamp(frost + ck.r*.6 + .12,0.,.93));
+  }
+  if (uFinish == 2.) col = col*.18 + env*(.08+.36*film) + lit*vec3(.35,.22,.7);
+  if (uFinish == 3.) {
+    vec2 mirror = vec2(1.-suv.x,suv.y) + Nv.xy*.82 + cg*.09;
+    col = (env*.47 + texture2D(tBack,clamp(mirror,.0,1.)).rgb*.68 + .055) * (1.-gap) + lit;
+  }
+  if (uFinish == 4.) col += vec3(.86,.112,.014) * (.27+.67*uStretch+ck.r+vSide);
+  if (uFinish == 5.) col += film * (vSide*.76 + lit + .025);
+  if (uFinish == 6.) col = mix(col,vec3(1.5,.74,.09)+spec,texture2D(tGold,vPuv).r);
+  col += ripple * vec3(.36,.55,.73);
+  if (uEdge == 0.) col += pow(max(0.,dot(R,normalize(vec3(.42,.55,.73)))),650.)*4.;
   // The muzzle flash is a point light, shaded on the glass.
   // Two GGX lobes: a broad bright sheen and a hot core inside it.
   if (uFlash.w > 0.0) {
@@ -1275,6 +1360,7 @@ void main() {
   gl_FragColor.rgb += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
 }`;
 const PANE_VS = `
+uniform float uStretch;
 uniform vec4 uFlex;
 uniform vec4 uDent[8];
 uniform vec2 uPane;
@@ -1302,6 +1388,7 @@ void main() {
   z += uSag * b.x * b.y;
   grad += uSag * vec2(-4.0 * u.x / uPane.x * b.y, -4.0 * u.y / uPane.y * b.x);
   p.z += z;
+  p.y -= uStretch * b.x * b.y * (.35 + .12*sin(p.x*13.));
   vec3 n = normalize(vec3(-grad, 1.0));
   vPuv = position.xy / uPane + 0.5;
   vec4 w = modelMatrix * vec4(p, 1.0);
@@ -1435,6 +1522,8 @@ float ${name}(vec2 p) {
   return min(m, 1.0);
 }`;
 const WALL_FS = `
+uniform sampler2D tView;
+uniform vec2 uViewSize;
 uniform vec3 uSkyTop, uSkyLow, uHaze, uFar, uMid, uNear, uWinA, uWinB, uWinC;
 uniform float uFarR[${NBF}], uMidR[${NBM}], uNearR[${NBN}];
 varying vec3 vW;
@@ -1474,6 +1563,11 @@ vec3 windows(vec2 p, vec2 cell, float seed, float bw) {
 }
 void main() {
   float x = vW.x, y = vW.y;
+  if (uViewSize.x > 0.) {
+    vec2 uv = vec2(x,y-.94)/uViewSize+.5;
+    gl_FragColor = vec4(texture2D(tView,uv).rgb*.49,1.);
+    return;
+  }
   // Sky: deep at the top, a sodium haze over the rooftops.
   vec3 col = mix(uSkyLow, uSkyTop, smoothstep(0.5, 3.4, y));
   // A low cloud deck catches the city's glow from below.
@@ -1696,6 +1790,8 @@ function fit(w: number, h: number) {
     m.uniforms.uBoxB.value.set(...box(0.33 * PW, FH * 0.86, 0.03 * PW, 0.3 * FH));
   }
   hfInit();
+  homeZ = camera.position.z;
+  fitView();
 }
 // New frame, pane and backdrop for a new panel shape.
 function build() {
@@ -1760,12 +1856,15 @@ function renderBack() {
   pane.visible = shardMesh.visible = mark.visible = bgQuad.visible = flashMesh.visible = false;
   // A brick in front of the glass must not show again through it.
   brickMesh.visible = !!brick && brick.p[2] < -0.02;
-  wall.visible = floor.visible = bokeh.visible = true;
+  wall.visible = floor.visible = true;
+  bokeh.visible = backdrop === 'city';
+  extras.visible = false;
   renderer.setRenderTarget(backRT);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
   wall.visible = floor.visible = bokeh.visible = false;
   bgQuad.visible = true;
+  extras.visible = true;
   [pane.visible, shardMesh.visible, mark.visible, brickMesh.visible, flashMesh.visible] = vis;
   backDirty = false;
 }
@@ -1791,8 +1890,7 @@ function buildShards(polys: number[][], cap = CAPS) {
   bodies = [];
   const P: number[] = [], Nn: number[] = [], U: number[] = [], SID: number[] = [], SIDE: number[] = [], I: number[] = [];
   polys.sort((a, b) => polyArea(b) - polyArea(a));
-  for (const poly of polys) {
-    if (bodies.length >= cap) break;
+  for (let layer=0;layer<layers;layer++) for (const poly of polys.slice(0,cap)) {
     const area = polyArea(poly), n0 = poly.length / 2;
     let gx = 0, gy = 0;
     for (let i = 0; i < n0; i++) {
@@ -1837,7 +1935,7 @@ function buildShards(polys: number[][], cap = CAPS) {
     for (let k = 0; k < n; k += step) cp.push(pts[k][0], pts[k][1], T / 2, pts[k][0], pts[k][1], -T / 2);
     const edge = pts.some(([x, y]) => Math.abs(x + gx) > PW / 2 - 1e-4 || Math.abs(y + gy) > PH / 2 - 1e-4);
     bodies.push({
-      p: [gx, FH / 2 + gy, 0], q: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0], im: 1 / m,
+      layer, p: [gx, FH / 2 + gy, -layer*.16], q: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0], im: 1 / m,
       ii: [1 / (m * (syy / area + T * T / 12)), 1 / (m * (sxx / area + T * T / 12)), 1 / (m * ((sxx + syy) / area))],
       cp: new Float32Array(cp), poly: pts.flat(), size: Math.sqrt(area), cx: gx, cy: gy, edge,
       iw: new Float64Array(9), rel: 0, hit: -1, still: 0, lain: 0, sleep: false,
@@ -1870,7 +1968,7 @@ const aim = { x: 0, y: 0 }, flex = { x: 0, y: 0, a: 0, t: 9 };
 // Dents in the laminate: place, depth now, depth wanted, radius.
 const dents = Array.from({ length: 8 }, () => ({ x: 0, y: 0, sink: 0, goal: 0, r: 1 }));
 const DMAX = 0.16;
-const showChip = () => { ui.action('rewind').disabled = state === 'whole' && !rw && !brick; };
+const showChip = () => { ui.action('rewind').disabled = state === 'whole' && !rw && !brick && !ballState; };
 function flexAt(x: number, y: number, a: number) { flex.x = x; flex.y = y; flex.a = a * (reduce ? 0.4 : 1); flex.t = 0; }
 // Small screens drop to fewer shards.
 const capNow = () => (panel.clientWidth < 640 ? 320 : CAPS);
@@ -1891,6 +1989,8 @@ function dentAt(x: number, y: number, sink: number, r: number) {
 function tap(x: number, y: number, hard = false) {
   if (ready && !rw && state === 'shattered') { knock(x, y); return; }
   if (!ready || rw || pending || state === 'shattered') return;
+  impact(x,y);
+  if (glass==='molten') { dentAt(x,y,.14,.24); sagGoal=.1; }
   const w = web(x, y, hard), kind = mode();
   lastWeb = w;
   state = 'cracked';
@@ -1974,7 +2074,7 @@ function shatter() {
     }
     if (p.stage < 3) {
       // Big faces split along hidden cracks of their own.
-      if (splitBig(p.polys!, t, (PW * PH) / (mode() === 'rice' ? 22 : 80))) { p.polys = arrange(); ribbons(); p.stage++; }
+      if (splitBig(p.polys!, t, (PW * PH) / (mode() === 'rice' ? 22 : glass==='obsidian' ? 150 : glass==='molten' ? 26 : 80))) { p.polys = arrange(); ribbons(); p.stage++; }
       else p.stage = 3;
       return;
     }
@@ -2022,6 +2122,7 @@ function knock(x: number, y: number) {
     if (!inside) continue;
     b.hang = false;
     b.rel = sim.t;
+    flicked = b;
     b.v = [rnd(-0.15, 0.15), rnd(-0.1, 0.1), rnd(-0.5, 0.5)];
     b.w = [rnd(-4, 4), rnd(-3, 3), rnd(-4, 4)];
     sim.active = true;
@@ -2074,6 +2175,14 @@ function burstTempered() {
 }
 // The pane gives way to its shards.
 function drop() {
+  for (const b of bodies) {
+    b.rel += b.layer*.38;
+    if (b.layer) b.v[2] -= .55*b.layer;
+    if (glass==='molten') { b.rel+=.48*(b.cy+1); b.w=b.w.map(v=>v*.28) as Vec3; }
+  }
+  nextLayer=1;
+  crackDuration=cClock;
+  brickOffset=brick?.trk.length ?? 0;
   frames = [];
   sim = { t: 0, acc: 0, steps: 0, active: true };
   record();
@@ -2085,8 +2194,13 @@ function drop() {
 }
 function rewind() {
   if (!ready || rw) return;
-  if (state === 'whole') { if (brick) { removeBrick(); showChip(); } return; }
+  if (frozen) freeze(false);
+  if (playhead>=0) {seek(1);playhead=-1;}
+  stopBall();
+  dust.visible=false;
+  if (glass==='gold') gild();
   endUse();
+  if (state === 'whole') { if (brick) removeBrick(); showChip(); return; }
   pending = bulge = null;
   if (brick) { brick.ri = brick.trk.length - 1; brick.rr = 2; }
   if (reduce) {
@@ -2142,6 +2256,7 @@ function stepRewind(dt: number) {
   }
 }
 function heal(quiet?: boolean) {
+  resetExtras();
   segs.length = 0;
   cells.clear();
   addCame();
@@ -2170,6 +2285,12 @@ function heal(quiet?: boolean) {
 }
 // A new glass: a fresh pane, its own frame colour and voice.
 const LOOK: Record<GlassKind, LookSpec> = {
+  ice:{face:[.7,.05,235],side:[.43,.04,220],abs:[.17,.05,.01],quench:.3,hold:'burst',rice:.75},
+  obsidian:{face:[.19,.025,285],side:[.34,.04,268],abs:[2.4,2.8,2],quench:0,hold:'shatter',dich:.45},
+  mirror:{face:[.72,.015,235],side:[.46,.02,265],abs:[0,0,0],quench:0,hold:'shatter'},
+  molten:{face:[.43,.14,38],side:[.65,.19,53],abs:[.01,.44,.93],quench:0,hold:'shatter'},
+  crystal:{face:[.71,.035,266],side:[.42,.04,255],abs:[.032,.026,.01],quench:0,hold:'shatter',dich:.32},
+  gold:{face:[.31,.03,255],side:[.71,.14,80],abs:[.03,.065,.15],quench:0,hold:'shatter'},
   annealed: { face: [0.42, 0.035, 170], side: [0.3, 0.025, 170], abs: [0.07, 0.016, 0.05], quench: 0, hold: 'shatter' },
   tempered: { face: [0.42, 0.04, 255], side: [0.3, 0.03, 255], abs: [0.07, 0.02, 0.04], quench: 1, hold: 'burst' },
   laminated: { face: [0.52, 0.055, 75], side: [0.38, 0.04, 70], abs: [0.03, 0.035, 0.1], quench: 0, hold: 'bulge' },
@@ -2181,10 +2302,10 @@ const LOOK: Record<GlassKind, LookSpec> = {
   rice: { face: [0.62, 0.03, 85], side: [0.48, 0.03, 80], abs: [0.012, 0.035, 0.1], quench: 0, rice: 1, hold: 'shatter' },
 };
 // Ring: frequency in Hz, decay in seconds.
-const RINGF: Record<GlassKind, Vec2> = { annealed: [11, 0.12], tempered: [14, 0.2], laminated: [7, 0.05], armored: [18, 0.06], reeded: [11, 0.12], dichroic: [12, 0.14], shuttle: [20, 0.05], stained: [9, 0.1], rice: [6, 0.04] };
+const RINGF: Record<GlassKind, Vec2> = { annealed: [11, 0.12], tempered: [14, 0.2], laminated: [7, 0.05], armored: [18, 0.06], reeded: [11, 0.12], dichroic: [12, 0.14], shuttle: [20, 0.05], stained: [9, 0.1], rice: [6, 0.04],
+  ice:[16,.16], obsidian:[8,.09], mirror:[13,.22], molten:[4,.06], crystal:[22,.42], gold:[10,.24] };
 function applyLook() {
   const L = LOOK[glass];
-  applyTool();
   if (!frameMat) return;
   frameMat.color.setRGB(...lin(...L.face));
   beadMat.color.setRGB(...lin(...L.side));
@@ -2197,11 +2318,14 @@ function applyLook() {
     u.uArmor.value = L.armor || 0;
     u.uStain.value = L.stain || 0;
     u.uRice.value = L.rice || 0;
+    u.uFinish.value = Math.max(0,KINDS.indexOf(glass)-8);
+    u.uDisp.value = glass==='crystal' ? .86 : m===paneMat ? .18 : .12;
   }
   backDirty = true;
 }
 function setGlass(v: string) {
   if (!KINDS.includes(v as GlassKind)) return;
+  if (v !== glass) clearGold();
   glass = v as GlassKind;
   try { localStorage.setItem('stimming.glass.kind', v); } catch (err) { /* storage is optional */ }
   applyLook();
@@ -2213,23 +2337,13 @@ function setGlass(v: string) {
 }
 
 /* ---------- tools: hammer, gun and brick ---------- */
-const TOOLS: Record<ToolKind, { click: string; hold?: string }> = {
-  hammer: { click: 'crack' },
-  gun: { click: 'shoot', hold: 'full auto' },
-  brick: { click: 'throw', hold: 'wind up' },
-};
-const TOOL_KEYS: ToolKind[] = ['hammer', 'gun', 'brick'];
-let tool: ToolKind = 'hammer';
-try { const v = localStorage.getItem('stimming.glass.tool'); if (TOOLS[v as ToolKind]) tool = v as ToolKind; } catch (err) { /* storage is optional */ }
-function applyTool() {
-  ui.setting('tool').set(tool);
-}
-// The Settings row stores the tool.
 function setTool(v: string) {
-  if (!TOOLS[v as ToolKind]) return;
-  if (v !== tool) endUse();
+  const option = toolOptions.find(o => o.value === v);
+  if (!option || v === tool) return;
+  endUse();
   tool = v as ToolKind;
-  applyTool();
+  ui.action('tool').label = option.label;
+  try { localStorage.setItem('stimming.glass.tool', tool); } catch { /* Storage is optional. */ }
 }
 
 // Bullet holes: place, radius and birth time, drawn into the crack field.
@@ -2317,6 +2431,7 @@ function shoot(x: number, y: number, auto = false) {
   // A shattered pane only loses a hanging piece; one giving way only hears it.
   if (state === 'shattered') { knock(x, y); return; }
   if (pending) return;
+  impact(x,y);
   const kind = mode();
   // Armored glass stops the round: a crater with the bullet in it.
   addHole(x, y, cClock, kind === 'armored');
@@ -2376,6 +2491,7 @@ function throwBrick(x: number, y: number, power: number) {
 }
 // The brick meets the pane: each glass answers in its own way.
 function strike(x: number, y: number) {
+  impact(x,y);
   const b = brick!, k = b.power!, kind = mode(), v = b.v;
   sfx(() => thudSound(x / (PW / 2), 0.7 + 0.5 * k));
   if (pending) { pending.push = k; b.v = v.map(c => c * 0.4) as Vec3; return; }
@@ -2442,7 +2558,8 @@ function stepBrick(dt: number) {
 function rewindBrick(n: number) {
   const b = brick!;
   b.ri -= n;
-  if (b.ri <= 0) return removeBrick();
+  if (b.ri <= 0 && rw) return removeBrick();
+  b.ri=Math.max(0,b.ri);
   const i0 = Math.floor(b.ri), f = b.ri - i0, A = b.trk[i0], B = b.trk[Math.min(b.trk.length - 1, i0 + 1)];
   for (let k = 0; k < 3; k++) b.p[k] = lerp(A[k], B[k], f);
   const sg = A[3] * B[3] + A[4] * B[4] + A[5] * B[5] + A[6] * B[6] < 0 ? -1 : 1;
@@ -2453,12 +2570,304 @@ function rewindBrick(n: number) {
   if (b.p[2] < 0) backDirty = true;
 }
 
+/* ---------- views and repairs ---------- */
+let homeZ=5, viewTexture: THREE_NS.Texture | null=null;
+function fitView() {
+  const size=wallMat.uniforms.uViewSize.value;
+  if (!viewTexture) return size.set(0,0);
+  const {width,height}=viewTexture.image, aspect=width/height;
+  const h=Math.max(PH*1.26,PW*1.12/aspect)*(1-WALLZ/homeZ);
+  size.set(h*aspect,h);
+}
+function changeView() {
+  const id=backdrop;
+  viewTexture?.dispose();
+  viewTexture=null;
+  wallMat.uniforms.tView.value=null;
+  fitView();
+  backDirty=true;
+  wake();
+  if (id==='city') return;
+  new THREE.TextureLoader().load(`./${id}.webp`, tex=>{
+    if (backdrop!==id) {tex.dispose();return;}
+    tex.colorSpace=THREE.SRGBColorSpace;
+    viewTexture?.dispose();
+    viewTexture=wallMat.uniforms.tView.value=tex;
+    fitView();
+    backDirty=true;
+    wake();
+  });
+}
+const goldCanvas=document.createElement('canvas');
+goldCanvas.width=1536;
+goldCanvas.height=1024;
+let goldMap: THREE_NS.CanvasTexture;
+function clearGold() {
+  goldCanvas.getContext('2d')!.clearRect(0,0,goldCanvas.width,goldCanvas.height);
+  if (goldMap) goldMap.needsUpdate=true;
+}
+function gild() {
+  const ctx=goldCanvas.getContext('2d')!, w=goldCanvas.width, h=goldCanvas.height;
+  ctx.strokeStyle='white';
+  ctx.lineWidth=3;
+  ctx.lineCap='round';
+  ctx.beginPath();
+  for (const s of segs) {
+    ctx.moveTo((s.ax/PW+.5)*w,(.5-s.ay/PH)*h);
+    ctx.lineTo((s.bx/PW+.5)*w,(.5-s.by/PH)*h);
+  }
+  ctx.stroke();
+  goldMap.needsUpdate=true;
+}
+
+/* ---------- freeze and recorded playback ---------- */
+const replay=document.querySelector<HTMLElement>('#replay')!, scrub=replay.querySelector('input')!;
+let crackDuration=0, brickOffset=0, liveClock=0, playhead=-1;
+function seek(s:number) {
+  const cracks=Math.max(.01,crackDuration)*60;
+  const pos=s*(cracks+frames.length-1)-cracks;
+  pane.visible=pos<0;
+  shardMesh.visible=!pane.visible;
+  cClock=pos<0 ? (pos+cracks)/60 : liveClock;
+  if (frames.length) {applyFrame(Math.max(0,Math.min(pos,frames.length-1)));upload();}
+  if (brick && brick.trk.length) {
+    brick.ri=clamp(brickOffset+pos,0,brick.trk.length-1);
+    rewindBrick(0);
+  }
+  showDust(Math.max(0,pos/60));
+}
+scrub.oninput=()=>{
+  if (!frozen) return;
+  playhead=scrub.valueAsNumber/1000;
+  if (frames.length) seek(playhead);
+  else cClock=liveClock*playhead;
+  draw();
+};
+function freeze(on:boolean) {
+  if (!ready || rw || frozen===on) return;
+  if (on) {
+    endUse();
+    endFlash(false);
+    if (playhead<0) {
+      liveClock=cClock;
+      if (sim) record();
+    }
+    scrub.value=String(playhead<0 ? 1000 : Math.round(playhead*1000));
+    scrub.hidden=!frames.length && !liveClock;
+  } else {
+    if (playhead>=0 && !frames.length) { cClock=liveClock; playhead=-1; }
+    wake();
+  }
+  frozen=on;
+  replay.hidden=!on || scrub.hidden;
+  ui.action('freeze').pressed=on;
+  ui.action('freeze').label=on?'Resume':'Freeze';
+  draw();
+}
+function playRecorded(dt:number) {
+  playhead=Math.min(1,playhead+dt/(Math.max(.01,crackDuration)+(frames.length-1)/60));
+  seek(playhead);
+  if (playhead===1) playhead=-1;
+}
+
+/* ---------- impact and suspended chips ---------- */
+let extras: THREE_NS.Group, dust: THREE_NS.Points<THREE_NS.BufferGeometry,THREE_NS.PointsMaterial>;
+let ball: THREE_NS.Mesh, cable: THREE_NS.Mesh;
+let nextLayer=1, waveAge=9, impactX=0, impactY=0;
+function createExtras() {
+  extras=new THREE.Group();
+  scene.add(extras);
+  ball=new THREE.Mesh(new THREE.SphereGeometry(.155,32,20),new THREE.MeshStandardMaterial({color:0x565b63,metalness:.86,roughness:.27}));
+  cable=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,1,8),new THREE.MeshStandardMaterial({color:0x878994,metalness:.78}));
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(720*3),3));
+  dust=new THREE.Points(g,new THREE.PointsMaterial({color:0xd8f1ff,size:.008,transparent:true,depthWrite:false}));
+  dust.frustumCulled=false;
+  dust.visible=ball.visible=cable.visible=false;
+  extras.add(ball,cable,dust);
+}
+function impact(x:number,y:number) {
+  impactX=x;
+  impactY=y;
+  waveAge=0;
+}
+function showDust(t:number) {
+  dust.visible=!reduce && t>0 && t<2.4;
+  if (!dust.visible) return;
+  const attr=dust.geometry.getAttribute('position');
+  for(let i=0;i<attr.count;i++) {
+    const a=i*2.39996, r=(.15+1.15*(i%47)/47)*(1-Math.exp(-t*4));
+    attr.setXYZ(i,impactX+Math.cos(a)*r,1+impactY+Math.sin(a)*r-.38*t*t,.03+r*Math.sin(i*17)*.67);
+  }
+  attr.needsUpdate=true;
+  dust.material.opacity=.75*(1-t/2.4);
+}
+
+/* ---------- pendulum ---------- */
+interface Swing {x:number;y:number;angle:number;speed:number;released:boolean;hit:boolean}
+let ballState:Swing|null=null;
+function stopBall() {
+  ballState=null;
+  ball.visible=cable.visible=false;
+}
+function swing(dt:number) {
+  const b=ballState!;
+  const len=2.45-b.y;
+  if (!b.released && using) {
+    b.angle=clamp(.24+Math.hypot(using.at.x-b.x,using.at.y-b.y)/len, .24,1.08);
+  } else {
+    b.speed-=Math.sin(b.angle)*dt*10/len;
+    b.angle+=b.speed*dt;
+    if (!b.hit && len*Math.sin(b.angle)<.11) {
+      b.hit=true;
+      tap(b.x,b.y,true);
+      if (pending) pending.push=1;
+      else if (mode()==='armored' || mode()==='laminated') b.speed*=-.6;
+      sfx(()=>thudSound(b.x/XB,1));
+    }
+    if (b.hit && (b.angle<-.7 || b.speed>=0 && b.angle>.12 || Math.abs(b.speed)<.01)) {stopBall();return;}
+  }
+  const z=len*Math.sin(b.angle), y=len*Math.cos(b.angle);
+  ball.visible=cable.visible=true;
+  ball.position.set(b.x,3.45-y,z);
+  cable.position.set(b.x,3.45-y*.5,z*.5);
+  cable.scale.y=len;
+  cable.rotation.x=-b.angle;
+}
+
+/* ---------- scored glass and loose shards ---------- */
+let stroke:Vec2[]=[], outline:Vec2[]=[], flicked:Body|null=null;
+let force:Vec2=[0,0], previous:Vec2=[0,0], resonance=0;
+function resetExtras() {
+  clearTimeout(holdT2);
+  using=null;
+  stopBall();
+  stroke=[]; outline=[]; flicked=null;
+  dust.visible=false;
+  waveAge=9;
+  resonance=0;
+  playhead=-1;
+  if (frozen) {
+    frozen=false;
+    replay.hidden=true;
+    ui.action('freeze').pressed=false;
+    ui.action('freeze').label='Freeze';
+  }
+}
+function ringPane(x:number) {
+  const a=live();
+  if (!a || voices>=MAXV) return;
+  const dst=bus(a,x/XB), freq=220*Math.pow(2,[0,5,-4,-7,3,9,-2,7,12,10,-5,4,-12,14,2][KINDS.indexOf(glass)]/12);
+  const [o,gs]=partials(a,dst,a.currentTime+LEAD,freq,RING,RING_G,RING_D.map(d=>d*2),level());
+  track(o,...gs,dst);
+}
+function score(x:number,y:number) {
+  if (!stroke.length || stroke.length>=180) return;
+  const [a,b]=stroke[stroke.length-1], d=Math.hypot(x-a,y-b);
+  if (d<S*.014) return;
+  const chain=tool==='trace', start=chain ? Math.max(cClock,growEnd):cClock;
+  const t=start+(chain ? d*1.1 : .008);
+  addSeg(a,b,x,y,start,t,1.7);
+  if (chain && stroke.length%3===0) {
+    const dir=Math.atan2(y-b,x-a)+(stroke.length%2?1:-1)*rnd(.55,1.4);
+    grow(x,y,dir,S*rnd(.08,.26),t,r=>r*.6,.86,.31,null);
+    sfx(()=>tinkle(.07,1.3,x/XB));
+  }
+  growEnd=Math.max(growEnd,t);
+  for(const s of segs) growEnd=Math.max(growEnd,s.tb);
+  stroke.push([x,y]);
+  state='cracked';
+  ribbons();showChip();wake();
+}
+function closeCut() {
+  if (stroke.length<3) return;
+  if (polyArea(stroke.flat())<0) stroke.reverse();
+  if (polyArea(stroke.flat())<.001) return;
+  outline=stroke;
+  const [a,b]=stroke[0], [x,y]=stroke[stroke.length-1];
+  addSeg(x,y,a,b,cClock,cClock+.05,2);
+  growEnd=Math.max(growEnd,cClock+.05);
+  ribbons();wake();
+}
+function punch(x:number,y:number) {
+  let inside=false;
+  outline.forEach(([a,b],i)=>{
+    const [c,d]=outline[(i+1)%outline.length];
+    if ((b>y)!==(d>y) && x<a+(y-b)*(c-a)/(d-b)) inside=!inside;
+  });
+  if (!inside) return false;
+  // The cutout falls as one body. Triangles around the hole stay in the frame.
+  const w=PW/2,h=PH/2;
+  const border=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([u,v])=>new THREE.Vector2(u,v));
+  const hole=outline.map(([u,v])=>new THREE.Vector2(u,v)), verts=border.concat(hole);
+  const polys=THREE.ShapeUtils.triangulateShape(border,[hole]).map(tri=>{
+    const pts=tri.map(i=>verts[i].toArray());
+    return (polyArea(pts.flat())<0 ? pts.reverse():pts).flat();
+  });
+  const size=polyArea(outline.flat());
+  if (!buildShards([outline.flat(),...polys])) return false;
+  for (const b of bodies) {
+    if (Math.abs(b.size*b.size-size)>.000001) b.hang=true;
+    else { b.v=[0,.1,-1.4]; b.w=[2,1,.4]; }
+  }
+  impact(x,y); drop(); wake();
+  sfx(()=>popSound(x/XB,1));
+  return true;
+}
+function gather(x:number,y:number) {
+  if (!sim) return;
+  hfInit();
+  for(const b of bodies) {
+    if (b.sweep || b.hang) continue;
+    if (tool==='brush') {
+      if (Math.hypot(x-b.p[0],y+1-b.p[1])>.38) continue;
+      b.sweep=(force[0]===0 ? x>=0?1:-1 : Math.sign(force[0]))*3.2;
+    }
+    b.sleep=false;
+    b.still=b.lain=0;
+    b.rel=sim.t;
+  }
+  sim.active=true;wake();
+}
+function moveUse(x:number,y:number) {
+  if (!using) return;
+  force=[clamp((x-previous[0])*44,-5,5),clamp((y-previous[1])*44,-5,5)];
+  previous=[x,y];
+  if (tool==='brush') gather(x,y);
+  else if (tool==='cut' || tool==='trace') score(x,y);
+  if (flicked) flicked.v=[...force,.6];
+}
 // One press: the tool acts now, and a hold does more.
 let using: UseState | null = null, holdT2 = 0;
 function beginUse(at: { x: number; y: number }, hard: boolean) {
+  if (frozen || rw || playhead>=0) return;
   endUse();
   using = { at, t0: performance.now() };
-  if (tool === 'hammer') {
+  previous=[at.x,at.y]; force=[0,0]; flicked=null;
+  if (tool==='magnet' || tool==='brush') {
+    if (!sim && !pending) tap(at.x,at.y,true);
+    if (sim) gather(at.x,at.y);
+  } else if (state==='shattered') knock(at.x,at.y);
+  else if (tool==='fork') {
+    ringPane(at.x);
+    flexAt(at.x,at.y,.021);
+    holdT2=setTimeout(()=>{
+      if (!using || frozen || pending || rw || state==='shattered') return;
+      const {x,y}=using.at;
+      tap(x,y,true);
+      pending={at:growEnd,x,y};
+      resonance=0;
+      wake();
+    },1500);
+  } else if (tool==='ball') {
+    ballState={x:at.x,y:at.y,angle:.24,speed:0,released:false,hit:false};
+    showChip();
+  } else if (tool==='cut' || tool==='trace') {
+    if (pending) return;
+    if (tool==='cut' && outline.length && punch(at.x,at.y)) return;
+    stroke=[[at.x,at.y]];
+    ringPane(at.x);
+  } else if (tool === 'hammer') {
     tap(at.x, at.y, hard);
     // On armored glass a held hammer pounds on, four blows a second.
     const pound = () => { if (!using || mode() !== 'armored') return; tap(at.x, at.y, true); holdT2 = setTimeout(pound, 250); };
@@ -2481,6 +2890,16 @@ function endUse() {
   release();
   const u = using;
   using = null;
+  if (u && tool==='cut') closeCut();
+  stroke=[];
+  resonance=0;
+  if (ballState) ballState.released=true;
+  if (u && tool==='magnet' && sim) for (const b of bodies) {
+    if (b.hang || b.sweep) continue;
+    b.rel=sim.t;
+    b.v=[force[0]+rnd(-.7,.7),force[1]+rnd(.1,1),rnd(-1,1)];
+    b.w=[rnd(-6,6),rnd(-4,4),2];
+  }
   if (u && u.wind) throwBrick(u.at.x, u.at.y, windPower(u));
 }
 // A longer wind-up throws harder.
@@ -2498,19 +2917,39 @@ function stir() {
 }
 function frame(ms: number) {
   raf = 0;
-  const raw = Math.max(0, (ms - last) / 1000), dt = Math.min(raw, 1 / 30);
+  if (frozen) { draw(); return; }
+  const raw = Math.max(0, (ms - last) / 1000), elapsed = Math.min(raw, 1 / 30);
+  // Only the glass and projectile run in slow motion.
+  const dt = rw ? elapsed : elapsed*(slowMotion ? .25 : bullet && !reduce && waveAge<.35 ? .075 : 1);
   last = ms;
+  if (playhead>=0 && !rw) {playRecorded(dt);draw();wake();return;}
   // Sustained slow frames drop the pixel ratio to 1.
   if (!lowDpr) {
     slow = raw > 0.03 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 20) { lowDpr = true; dispatchEvent(new Event('perf-low')); }
   }
   let busy = !!pending;
+  if (waveAge<.5) {waveAge+=dt;busy=true;}
+  if (ballState && !rw) {swing(dt);busy=true;}
+  if (using && tool==='fork' && !pending && !rw && state!=='shattered') {
+    const {x,y}=using.at;
+    flex.x=x; flex.y=y;
+    resonance=clamp((ms-using.t0)/1500);
+    busy=true;
+  }
   if (rw) { stepRewind(dt); busy = true; }
   else if (cClock < growEnd + GLOW) { cClock = Math.min(cClock + dt, growEnd + GLOW); busy = true; }
   if (pending && cClock >= pending.at) shatter();
   if (flex.t < 0.7) { flex.t += dt; busy = true; }
-  if (sim && sim.active && !rw) { stepSim(dt); upload(); busy = true; }
+  if (sim && sim.active && !rw) {
+    stepSim(dt); upload(); busy = true;
+    if (nextLayer<layers && sim.t>=nextLayer*.38) {
+      nextLayer++;
+      sfx(()=>shatterSound(impactX/XB));
+    }
+    showDust(sim.t);
+    if (!sim.active) dust.visible=false;
+  }
   if (bulge && !rw) { stepBulge(dt); busy = true; }
   if (brick && !brick.sleep && !rw) { stepBrick(dt); busy = true; }
   if (using && using.wind) busy = true;
@@ -2520,11 +2959,11 @@ function frame(ms: number) {
   for (const D of dents) if (Math.abs(D.goal - D.sink) > 1e-5) { D.sink += (D.goal - D.sink) * ez; busy = true; }
   if (Math.abs(sagGoal - sag) > 1e-5) { sag += (sagGoal - sag) * (reduce ? 1 : ez * 0.4); busy = true; }
   // The city drifts while in use, then eases to a stop.
-  const want = !reduce && ms < liveUntil ? 1 : 0;
+  const want = !reduce && backdrop==='city' && ms < liveUntil ? 1 : 0;
   if (want || drift > 0) {
-    drift += (want - drift) * (1 - Math.exp(-dt * (want ? 1.5 : 0.8)));
+    drift += (want - drift) * (1 - Math.exp(-elapsed * (want ? 1.5 : 0.8)));
     if (!want && drift < 0.01) drift = 0;
-    dClock += dt * drift;
+    dClock += elapsed * drift;
     bokehMat.uniforms.uT.value = dClock;
     backDirty = true;
     busy = true;
@@ -2538,7 +2977,10 @@ function draw() {
   if (backDirty) renderBack();
   if (crackDirty || cClock !== lastCT) { renderCracks(); lastCT = cClock; crackDirty = false; }
   const [hz, tau] = RINGF[glass], k = flex.t < 0.7 ? Math.cos(flex.t * TAU * hz) * Math.exp(-flex.t / tau) : 0;
-  paneMat.uniforms.uFlex.value.set(flex.x, flex.y, flex.a * k, S * 0.3);
+  const buzz = reduce ? 0 : resonance*.096*Math.sin(resonance*TAU*18);
+  paneMat.uniforms.uFlex.value.set(flex.x, flex.y, flex.a * k + buzz, S * 0.3);
+  paneMat.uniforms.uWave.value.set(impactX,impactY,bullet && !reduce && !rw ? waveAge*5 : 9);
+  paneMat.uniforms.uStretch.value=glass==='molten' ? Math.min(1,sag*9+damage*.16)*bendK : 0;
   // Dents sink away from the viewer.
   const U = paneMat.uniforms.uDent.value;
   dents.forEach((D, i) => U[i].set(D.x, D.y, -D.sink * bendK, D.r));
@@ -2564,10 +3006,12 @@ function toPane(e: PointerEvent) {
   ray.setFromCamera(ndc, camera);
   if (!ray.ray.intersectPlane(paneP, hitV)) return null;
   const x = hitV.x, y = hitV.y - FH / 2;
+  if (state==='shattered' && (tool==='magnet'||tool==='brush')) return {x,y};
   return Math.abs(x) < PW / 2 - BEAD && Math.abs(y) < PH / 2 - BEAD ? { x, y } : null;
 }
 panel.addEventListener('pointerdown', e => {
   if (!ready || ptr >= 0 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (frozen || replay.contains(e.target as Node)) return;
   kbd = false;
   const p = toPane(e);
   if (!p) return;
@@ -2582,8 +3026,9 @@ panel.addEventListener('pointerdown', e => {
 });
 panel.addEventListener('pointermove', e => {
   if (e.pointerId !== ptr) return;
+  if (frozen) return;
   const p = toPane(e);
-  if (p) { cur.x = p.x; cur.y = p.y; }
+  if (p) { cur.x = p.x; cur.y = p.y; moveUse(p.x,p.y); }
   // A hammer that drags is no longer a hold.
   if (tool === 'hammer' && Math.hypot(e.clientX - downX, e.clientY - downY) > 14) clearTimeout(holdT2);
 });
@@ -2597,7 +3042,7 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
   if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
-  if (k === '1' || k === '2' || k === '3') setTool(TOOL_KEYS[+k - 1]);
+  if (/^[1-9]$/.test(k)) setTool(TOOL_KEYS[+k - 1]);
   else if (k === ' ') {
     if ((e.target as Element).closest?.('button, a')) return;
     e.preventDefault();
@@ -2677,6 +3122,7 @@ async function start() {
   wallMat = new THREE.ShaderMaterial({
     vertexShader: WORLD_VS, fragmentShader: WALL_FS,
     uniforms: {
+      tView:{value:null},uViewSize:{value:new THREE.Vector2()},
       uSkyTop: { value: V3(lin(0.12, 0.024, 272)) }, uSkyLow: { value: V3(lin(0.2, 0.035, 292)) }, uHaze: { value: V3(lin(0.5, 0.075, 58, 0.6)) },
       uFar: { value: V3(lin(0.21, 0.03, 285)) }, uMid: { value: V3(lin(0.16, 0.024, 282)) }, uNear: { value: V3(lin(0.115, 0.016, 278)) },
       uWinA: { value: V3(lin(0.84, 0.09, 75, 0.32)) }, uWinB: { value: V3(lin(0.86, 0.04, 222, 0.26)) }, uWinC: { value: V3(lin(0.9, 0.02, 100, 0.3)) },
@@ -2734,7 +3180,10 @@ async function start() {
   crackRT = new THREE.WebGLRenderTarget(256, 144, { depthBuffer: false });
   flashU.value = new THREE.Vector4(0, 0, 0, 0);
   flashS.value = new THREE.Vector2(0.02, 0);
+  goldMap = new THREE.CanvasTexture(goldCanvas);
+  createExtras();
   const glassU = () => ({
+    uFinish:{value:0},uStretch:{value:0},tGold:{value:goldMap},uWave:{value:new THREE.Vector3(0,0,9)},
     tBack: { value: backRT.texture }, tCrack: { value: crackRT.texture }, tEnv: { value: cubeRT.texture },
     uRes: { value: new THREE.Vector2(1, 1) }, uTexel: { value: new THREE.Vector2(1 / 256, 1 / 144) }, uPane: { value: new THREE.Vector2(PW, PH) },
     uRefr: { value: 0.25 }, uOpacity: { value: 1 }, uCrackK: { value: 1 }, uEdge: { value: 1 }, uEnvI: { value: 0.4 },
@@ -2749,7 +3198,7 @@ async function start() {
     uDent: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 1)) },
   } });
   pane = new THREE.Mesh(new THREE.BufferGeometry(), paneMat);
-  xfTex = new THREE.DataTexture(new Float32Array(CAPS * 8), CAPS * 2, 1, THREE.RGBAFormat, THREE.FloatType);
+  xfTex = new THREE.DataTexture(new Float32Array(CAPS * 3 * 8), CAPS * 3 * 2, 1, THREE.RGBAFormat, THREE.FloatType);
   xfTex.needsUpdate = true;
   shardMat = new THREE.ShaderMaterial({ vertexShader: SHARD_VS, fragmentShader: GLASS_FS, transparent: true, uniforms: { ...glassU(), tXf: { value: xfTex } } });
   shardMat.uniforms.uRefr.value = 0.07;
@@ -2847,6 +3296,7 @@ async function start() {
   applyLook();
   renderCracks();
   ready = true;
+  if (backdrop!=='city') changeView();
   draw();
   stir();
   requestAnimationFrame(() => { canvas.classList.add('on'); stage('first-frame'); });

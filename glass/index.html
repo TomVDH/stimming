@@ -52,6 +52,9 @@
   opacity: 0; transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .stage canvas.on { opacity: 1; }
+.sg-ui[data-v5] .sgt-tray { --v5-h: 0px; }
+#replay { position:absolute; top:12%; left:50%; transform:translateX(-50%); width:min(74vw,420px); padding:10px 18px; background:#101319e8; color:#ecfaff; font:600 12px var(--slab); text-align:center; letter-spacing:.06em }
+#replay input { display:block; width:100%; margin:8px 0 0; accent-color:#acf0f3; cursor:ew-resize }
 @media (prefers-reduced-motion: reduce) { .stage canvas { transition: none; } }
 </style>
 </head>
@@ -64,6 +67,7 @@
   <main>
     <div class="stage stage--glass" id="stage" tabindex="0" role="application" aria-label="A pane of glass in a frame. A city at night is behind it. Click the pane to use the tool. Hold to use the tool for longer. Press 1, 2 and 3 to select the hammer, the gun and the brick. Press the arrow keys to move the aim. Press Space to use the tool. Press R to rewind the pane.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
+      <label id="replay" hidden>Replay<input type="range" min="0" max="1000" value="1000" aria-label="Scrub the break"></label>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Glass</h1><div class="vignette" hidden></div></section>
