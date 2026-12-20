@@ -383,10 +383,11 @@ test('no lump pops off, and no snow pops up, in a long fast sweep', () => {
 test('every level of the light has its Dev row, and the set, the fog and the flakes read it', () => {
   const src = f => readFileSync(new URL(`../depanneur/src/${f}`, import.meta.url), 'utf8');
   const levels = [...src('light.ts').match(/LEVEL:.*= \{(.*)\};/)[1].matchAll(/(\w+): uniform/g)].map(m => m[1]), bar = src('ui/bar.ts');
-  assert.deepEqual(levels, ['street', 'shop', 'sky', 'shadow', 'soft']);
+  assert.deepEqual(levels, ['street', 'shop', 'sky', 'snow', 'shadow', 'soft']);
   for (const k of levels) assert.ok(bar.includes(`level('${k}',`), `${k} has no row`);
   for (const f of ['fog.ts', 'snow/flakes.ts']) for (const k of ['street', 'shop']) assert.ok(src(f).includes(`LEVEL.${k}`), `${f} does not read ${k}`);
   assert.ok(src('sky.ts').includes('LEVEL.sky'));
+  assert.ok(src('fog.ts').includes('LEVEL.snow'));
 });
 
 test('the bounce light takes its values from the shared rows, and WebGL2 keeps it off', () => {

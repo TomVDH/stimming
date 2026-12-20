@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:depanneur
 created_at: 2026-12-19T12:59:55Z
-updated_at: 2026-12-20T07:57:56Z
+updated_at: 2026-12-20T08:02:31Z
 ---
 
 New toy (Tom, 2026-12-19): "new stimming potential s - tier -- this is a nightly scene of a depanneur". Tom picked the snow shift: "Go with the snow shift".
@@ -77,6 +77,6 @@ light: shop 1.05, street 1.07, sky 0.41. snow: holds 0.056, rubble 0.048, settle
 
 ## Annex
 
-Song (Tom, 2026-12-19): SASAMI, 'I Was a Window' (feat. Dustin Payseur). And Olivia Dean, 'Nice To Each Other'. Both are in depanneur/annex.json. Tom's story is still to come.
+Song (Tom, 2026-12-19): SASAMI, 'I Was a Window' (feat. Dustin Payseur). Olivia Dean, 'Nice To Each Other'. Wallice, 'Funeral'. All three are in depanneur/annex.json. Tom's story is still to come.
 
 Views: stimming-50wn. Screen GI rows: stimming-pxsz.

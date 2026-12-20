@@ -87,11 +87,34 @@ test('the bodies are off by default, and set() fills them', () => {
   assert.equal(BODY.low, 0);
   const s = stand(), R = makeRushFogTSL(s.T, host(s));
   for (const [k, v] of Object.entries(bodyUniforms())) assert.equal(R.U[k].value, v, k);
-  R.set({ part: 1, body: 8, low: 4 });
-  assert.deepEqual(['uRfPart', 'uRfBody', 'uRfLow'].map(k => R.U[k].value), [1, 8, 4]);
+  R.set({ part: 1, body: 8, low: 4, swell: 1, swellSize: 30, lift: 2, aloft: 0.2 });
+  assert.deepEqual(['uRfPart', 'uRfBody', 'uRfLow', 'uRfSwell', 'uRfSwellSize', 'uRfLift', 'uRfAloft'].map(k => R.U[k].value), [1, 8, 4, 1, 30, 2, 0.2]);
   // A toy without body values gets RUSH_FOG's fog again.
   R.set({ puff: 0.5 });
   assert.deepEqual([R.U.uRfPart.value, R.U.uRfLow.value], [0, 0]);
+});
+
+// The same arithmetic on numbers: T is plain maths here, and If runs a layer only when its test holds.
+test('the height rows move the top of the fog, and rest at 0', () => {
+  const num = v => Object.assign(Object.create(ops), { v }), val = x => typeof x === 'object' && 'v' in x ? x.v : x;
+  const ops = {};
+  for (const [k, f] of Object.entries({ add: (a, b) => a + b, sub: (a, b) => a - b, mul: (a, b) => a * b, div: (a, b) => a / b, negate: a => -a, greaterThan: (a, b) => a > b, or: (a, b) => a || b })) ops[k] = function (...b) { return num(f(this.v, ...b.map(val))); };
+  ops.toVar = function () { return num(this.v); };
+  ops.addAssign = function (b) { this.v += val(b); };
+  ops.mulAssign = function (b) { this.v *= val(b); };
+  const lift = f => (...a) => num(f(...a.map(val)));
+  const v3 = (x, y, z) => ({ x: num(val(x)), y: num(val(y)), z: num(val(z)), toVar() { return this; }, add(b) { return v3(this.x.add(b.x ?? b), this.y.add(b.y ?? b), this.z.add(b.z ?? b)); }, mul(b) { return v3(this.x.mul(b), this.y.mul(b), this.z.mul(b)); }, div(b) { return v3(this.x.div(b.x ?? b), this.y.div(b.y ?? b), this.z.div(b.z ?? b)); } });
+  const T = { Fn: f => (...a) => f(a), If: (c, f) => { if (c.v) f(); }, float: num, vec3: v3, uniform: v => num(v), exp: lift(Math.exp), max: lift(Math.max), mix: lift((a, b, t) => a + (b - a) * t), smoothstep: lift((a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }) };
+  let lump = 0.5;
+  const R = makeRushFogTSL(T, { flow: 0, noise: () => ({ r: num(lump), g: num(lump), b: num(lump) }), gust: () => num(0), light: () => num(0), path: p => p });
+  const at = (v, y, g = 0) => { for (const [k, x] of Object.entries({ ...rushUniforms({ puff: 0.03, drift: 0 }), ...bodyUniforms(v) })) R.U[k].v = x; return R.dens(v3(0, y, 0), num(g)).v; };
+  const share = (v, y, g = 0) => at(v, y, g) / at({}, y, g), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  near(share({ low: 4 }, 8), Math.exp(-2));
+  near(share({ low: 4, aloft: 0.25 }, 8), 0.25 + 0.75 * Math.exp(-2));
+  near(share({ low: 4, lift: 1 }, 8, 1), Math.exp(-1));
+  assert.equal(at({ swell: 2, lift: 2, aloft: 1 }, 8), at({}, 8));
+  const swell = n => { lump = n; return share({ low: 4, swell: 1 }, 8); };
+  assert.ok(swell(0.65) > swell(0.5) * 1.5 && swell(0.35) < swell(0.5) * 0.5);
 });
 
 test('a host with a path bends the air: every layer goes along it', () => {

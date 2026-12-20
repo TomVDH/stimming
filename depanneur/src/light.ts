@@ -13,7 +13,7 @@ const { Fn, If, float, log2, max, mix, select, smoothstep, texture, uniform, vec
 export const GIV: Record<string, number> = fxPreset('depanneur', 'gi');
 
 /** Each level is a share of the set's own light. shadow is 0 to 1; soft is in metres. */
-export const LEVEL: Record<'street' | 'shop' | 'sky' | 'shadow' | 'soft', { value: number } & N> = { street: uniform(1), shop: uniform(1), sky: uniform(1), shadow: uniform(0.9), soft: uniform(0.1) };
+export const LEVEL: Record<'street' | 'shop' | 'sky' | 'snow' | 'shadow' | 'soft', { value: number } & N> = { street: uniform(1), shop: uniform(1), sky: uniform(1), snow: uniform(0.4), shadow: uniform(0.9), soft: uniform(0.1) };
 /** Objects on this layer throw a shadow in the shop's beams. */
 export const CASTS = 1;
 /** The share of the ceiling tubes that burn. */

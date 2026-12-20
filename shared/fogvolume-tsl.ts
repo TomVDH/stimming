@@ -83,7 +83,7 @@ export function makeRushFogTSL(T, host: RushHost) {
   // Extinction per metre at p, in gust g.
   const dens = Fn(([p, g]) => {
     // k and gk are vars: TSL else sets a shared value in the first If alone.
-    const q = frame(p).toVar(), a = q.x.sub(U.uRfTravel).toVar(), k = float(1).div(U.uRfSize).toVar(), s = float(0).toVar(), gk = U.uRfGust.mul(g).add(1).toVar();
+    const q = frame(p).toVar(), a = q.x.sub(U.uRfTravel).toVar(), k = float(1).div(U.uRfSize).toVar(), s = float(0).toVar(), gk = U.uRfGust.mul(g).add(1).toVar(), rise = U.uRfLift.mul(g).add(1).toVar();
     // Puffs: soft lumps stretched along the flow (Whiteout's air).
     If(U.uRfPuff.greaterThan(0), () => {
       const s1 = vec3(a.mul(0.02), q.y.mul(0.06), q.z.mul(0.045)).mul(k).toVar();
@@ -93,7 +93,7 @@ export function makeRushFogTSL(T, host: RushHost) {
     // Ground drift: low, fast streaks along the flow.
     If(U.uRfDrift.greaterThan(0), () => {
       const gn = host.noise(vec3(a.sub(U.uRfTravel.mul(U.uRfDriftRun)).mul(0.05), q.y.mul(0.4), q.z.mul(0.3)).mul(k)).g.toVar();
-      s.addAssign(U.uRfDrift.mul(g.mul(1.6).add(1)).mul(exp(max(q.y, 0).negate().div(U.uRfDriftH))).mul(gn.mul(gn).mul(1.5).add(0.25)));
+      s.addAssign(U.uRfDrift.mul(g.mul(1.6).add(1)).mul(exp(max(q.y, 0).negate().div(U.uRfDriftH.mul(rise)))).mul(gn.mul(gn).mul(1.5).add(0.25)));
     });
     // Curtains: tall thin sheets along the flow. Banks: large slow blobs (Window seat's wisps).
     If(U.uRfCurtain.greaterThan(0).or(U.uRfBank.greaterThan(0)), () => {
@@ -111,7 +111,15 @@ export function makeRushFogTSL(T, host: RushHost) {
       s.mulAssign(mix(float(1), smoothstep(0.36, 0.66, n).mul(2), U.uRfPart));
     });
     // The fog lies low: it thins with height.
-    If(U.uRfLow.greaterThan(0), () => { s.mulAssign(exp(max(q.y, 0).negate().div(U.uRfLow))); });
+    If(U.uRfLow.greaterThan(0), () => {
+      const h = U.uRfLow.mul(rise).toVar();
+      // The top rises and sinks as the air goes by: at 1, from about half the height to twice.
+      If(U.uRfSwell.greaterThan(0), () => {
+        const w = vec3(a.mul(0.7), U.uRfTravel.mul(0.15), q.z).div(U.uRfSwellSize).mul(0.25);
+        h.mulAssign(exp(host.noise(w.add(0.43)).r.sub(0.5).mul(U.uRfSwell).mul(5)));
+      });
+      s.mulAssign(mix(exp(max(q.y, 0).negate().div(h)), 1, U.uRfAloft));
+    });
     return s;
   });
 

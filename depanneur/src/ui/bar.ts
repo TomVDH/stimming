@@ -35,6 +35,7 @@ const DEV = [
   level('street', 'Street light', 3, 0.01, 'The street lamps. 1 is the set\u2019s own light.'),
   level('shop', 'Shop light', 3, 0.01, 'The light inside the shop, and what leaves by its windows.'),
   level('sky', 'Sky light', 4, 0.01, 'The city\u2019s light off the cloud.'),
+  level('snow', 'Snow glow', 4, 0.01, 'The lamps\u2019 and the shop\u2019s light that the snow throws back up into the fog.'),
   level('shadow', 'Window shadows', 1, 0.01, 'How dark the bars and the posters fall on the snow and the fog.'),
   level('soft', 'Shadow softness (m)', 1, 0.01, 'How wide the light behind the glass is. Wide is soft.'),
   cam('sway', 'Handheld sway', 0, 2, 0.01, 'The slow sway of a held camera. Sonder runs at 0.6.'),

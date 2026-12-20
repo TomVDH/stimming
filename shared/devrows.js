@@ -205,7 +205,7 @@ export const DEV_ROWS = {
   rushfog: { group: 'Rushing fog', rows: [
     ['puff', 'Puffs', 0, 0.08, 0.0005, RUSH.puff, 'Soft lumps stretched along the flow.'],
     ['drift', 'Ground drift', 0, 1.5, 0.01, RUSH.drift, 'Low, fast streaks along the ground.'],
-    ['driftH', 'Drift height', 0.1, 3, 0.01, RUSH.driftH, 'How high the drift reaches, in metres.'],
+    ['driftH', 'Drift height', 0.1, 10, 0.01, RUSH.driftH, 'How high the drift reaches, in metres.'],
     ['driftRun', 'Drift run', 0, 2, 0.01, RUSH.driftRun, 'How much faster the drift runs than the air.'],
     ['curtain', 'Curtains', 0, 0.6, 0.005, RUSH.curtain, 'Tall thin sheets along the flow.'],
     ['bank', 'Banks', 0, 0.6, 0.005, RUSH.bank, 'Large slow blobs that swallow whole stretches.'],
@@ -222,7 +222,11 @@ export const DEV_ROWS = {
   rushbody: { group: 'Rushing fog', rows: [
     ['part', 'Parts', 0, 1, 0.01, BODY.part, 'How far the fog parts into drifts, with clear air between them.'],
     ['body', 'Drift size (m)', 1, 30, 0.1, BODY.body, 'How big one drift is.'],
-    ['low', 'Lies low (m)', 0, 20, 0.1, BODY.low, 'The height over which the fog thins. 0 is even to the top.'],
+    ['low', 'Height (m)', 0, 40, 0.1, BODY.low, 'The height over which the fog thins. 0 is even to the top, and the next four rows rest.'],
+    ['swell', 'Swells', 0, 2, 0.01, BODY.swell, 'How far the top of the fog rises and sinks as it goes by.'],
+    ['swellSize', 'Swell size (m)', 4, 120, 1, BODY.swellSize, 'How far it is from one rise to the next.'],
+    ['lift', 'Gust lift', 0, 4, 0.01, BODY.lift, 'How far a gust raises the top and the ground drift.'],
+    ['aloft', 'Stays aloft', 0, 1, 0.01, BODY.aloft, 'The share of the fog that does not thin with height.'],
   ] },
   // Probe cameras: each row is a value of the look, not a scale.
   // Picking a camera fills the rows with its preset (probeFlat in probecam.ts).
