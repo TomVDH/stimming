@@ -33,6 +33,20 @@
   opacity: 0; transition: opacity 0.8s ease; touch-action: none;
 }
 .stage--gasgiant canvas.on { opacity: 1; }
+/* Layer marks share the thumb's travel, inset by its 5 px half-width at each end. */
+.sg-ui .sg-main .sg-slider input { width: clamp(180px, 23cqi, 282px); }
+.sg-ui :is(.sg-main .sg-slider, .sg-slider.sg-row--main) input {
+  --gg-pitch: calc((100% - 10px) / var(--gg-intervals));
+  --gg-marks:
+    linear-gradient(90deg, var(--fg) 1.5px, transparent 1.5px) 4.25px calc(50% + 7px) / var(--gg-pitch) 5px repeat-x,
+    linear-gradient(90deg, var(--ink) 3.5px, transparent 3.5px) 3.25px calc(50% + 7px) / var(--gg-pitch) 7px repeat-x;
+}
+.sg-ui :is(.sg-main .sg-slider, .sg-slider.sg-row--main) input::-webkit-slider-runnable-track {
+  background: var(--gg-marks);
+}
+.sg-ui :is(.sg-main .sg-slider, .sg-slider.sg-row--main) input::-moz-range-track {
+  height: 22px; background: var(--gg-marks);
+}
 @media (prefers-reduced-motion: reduce) { .stage--gasgiant canvas { transition: none; } }
 </style>
 </head>

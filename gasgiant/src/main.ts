@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, LAYERS, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_ENC_FS, CARD_MS, bakeCards } from '../twisters.js';
@@ -94,7 +94,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveS
 S.lum = luma(lightAt(S.alt));
 
 const depthOf = (alt: number) => (ALT_TOP - alt) / (ALT_TOP - ALT_DEEP);
-const altOf = (d: number) => ALT_TOP - d * (ALT_TOP - ALT_DEEP);
+const lastStop = DEPTH_STOPS.length - 1;
 
 /* ---------- dev tuning ---------- */
 // The far view's bake state (see bakeStrips); Dev changes start a new bake.
@@ -141,11 +141,10 @@ const cabinOff = () => QS.has('out') || TUNE.cabin === 'off';
 // Each layer's middle; a void's view sits a third of the way down.
 const GOTO = [{ value: 'top', label: 'Top, 260 km' }, ...LAYERS.map(l => ({ value: l.id, label: `${l.id[0].toUpperCase()}${l.id.slice(1)}, ${l.top} to ${l.bot} km` }))];
 function goTo(id: string) {
-  const l = LAYERS.find(x => x.id === id);
-  S.alt = l ? (l.kind === 'void' ? l.top - (l.top - l.bot) * 0.35 : (l.top + l.bot) / 2) : ALT_TOP;
+  S.alt = DEPTH_STOPS[LAYERS.findIndex(x => x.id === id) + 1].alt;
   S.v = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
   S.lum = luma(lightAt(S.alt));
-  ui.slider?.set(depthOf(S.alt));
+  showDepth(trackPosition(S.alt));
   touch();
 }
 const slider = (group: string, id: string, label: string, min: number, max: number, step: number) => ({ type: 'slider' as const, group, id: 'gg_' + id, label, min, max, step, value: (TUNE_DEF as Record<string, string | number>)[id] as number, persist: true, onInput: (v: number) => tune(id, v) });
@@ -197,19 +196,50 @@ const DEV = [
 let keyDown = false, slideAt = -1e9;
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'dive', label: 'Dive', key: 'Space', hold: true, onDown: () => press('key'), onUp: () => release('key') }],
-  slider: { label: 'Depth', min: 0, max: 1, step: 0.001, value: depthOf(S.alt), onInput: v => { S.slideTo = altOf(v); slideAt = performance.now(); touch(); } },
+  slider: { label: 'Depth', min: 0, max: lastStop, step: 0.001, value: trackPosition(S.alt), onInput: v => {
+    const i = Math.round(v);
+    S.slideTo = DEPTH_STOPS[i].alt;
+    slideAt = performance.now();
+    showDepth(i);
+    touch();
+  } },
   quality: true,
   dev: DEV as SettingRow[],
-  reset: () => { S.alt = ALT_TOP; S.v = 0; S.slideTo = null; S.yaw = 0; S.pitch = 0; B.strokes.length = 0; snd.cancel(); ui.slider?.set(0); saveSpot(); touch(); },
+  reset: () => { S.alt = ALT_TOP; S.v = 0; S.slideTo = null; S.yaw = 0; S.pitch = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
   keys: [['hold', 'dive'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'dive']],
   help: [
     ['hold', 'Hold to dive into the clouds'],
     ['release', 'Let go to hang where you are'],
     ['drag', 'Drag to look round'],
     ['scroll', 'Scroll to lean to the glass, or back into the seat'],
-    ['space', 'Hold Space to dive; Depth takes you back up'],
+    ['space', 'Hold Space to dive. Each Depth notch takes you to a layer.'],
   ],
 } });
+// Signal draws the range twice: in the bar and in Settings on a narrow stage.
+const depthInputs = '.sg-main .sg-slider input, .sg-slider.sg-row--main input';
+document.documentElement.style.setProperty('--gg-intervals', String(lastStop));
+let shownStop = -1;
+function showDepth(position: number) {
+  ui.slider?.set(position);
+  const i = position === lastStop ? lastStop : Math.min(lastStop - 1, Math.round(position));
+  if (i === shownStop) return;
+  const inputs = document.querySelectorAll<HTMLInputElement>(depthInputs);
+  if (!inputs.length) return;
+  shownStop = i;
+  for (const input of inputs) {
+    input.setAttribute('aria-valuetext', DEPTH_STOPS[i].name);
+    input.title = DEPTH_STOPS[i].name;
+  }
+}
+// The fine step is for following the capsule. Keys select whole layers.
+window.addEventListener('keydown', e => {
+  if (!(e.target instanceof HTMLInputElement) || !e.target.matches(depthInputs)) return;
+  const up = ['ArrowRight', 'ArrowUp', 'PageUp'].includes(e.key);
+  if (!up && !['ArrowLeft', 'ArrowDown', 'PageDown'].includes(e.key)) return;
+  e.preventDefault();
+  const v = e.target.valueAsNumber;
+  ui.slider?.set(clamp(up ? Math.floor(v) + 1 : Math.ceil(v) - 1, 0, lastStop), true);
+}, true);
 // Saved dev values hold from the last visit.
 for (const id of Object.keys(TUNE_DEF)) { const v = ui.setting?.('gg_' + id)?.value; if (v != null && typeof v === typeof (TUNE_DEF as Record<string, string | number>)[id]) TUNE[id] = v as string | number; }
 sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
@@ -579,7 +609,7 @@ function step(dt: number) {
   if (gpu || MZ[zoneFor(next)] || !ready) S.alt = next;
   else S.v = 0;
   if (S.alt <= ALT_DEEP && S.v > 0) S.v = 0;
-  if (performance.now() - slideAt > 300) ui.slider?.set(depthOf(S.alt));
+  if (S.slideTo == null) showDepth(trackPosition(S.alt));
   saveT += dt;
   if (saveT > 2 && S.v !== 0) { saveT = 0; saveSpot(); }
   // Keep the broad belts slow even from orbit.
@@ -618,7 +648,7 @@ function step(dt: number) {
     S.crush += dt / TUNE.tCrush;
     if (S.crush >= 1) {
       S.crush = -1; S.alt = ALT_TOP; S.v = 0; S.slideTo = null; S.diving = false; S.lum = luma(lightAt(S.alt)); S.melt = 0;
-      B.strokes.length = 0; snd.cancel(); ui.slider?.set(0); saveSpot();
+      B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot();
     }
   }
   // Dev previews run on their own clocks and leave the dive alone.

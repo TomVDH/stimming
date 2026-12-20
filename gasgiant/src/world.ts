@@ -54,6 +54,30 @@ export const LAYERS: Layer[] = [
 /** The layer that holds altitude h. */
 export const layerAt = (h: number) => LAYERS.find(l => h > l.bot) || LAYERS[LAYERS.length - 1];
 
+// Each notch lands inside its layer, at the same view as Dev > Go to.
+export const DEPTH_STOPS = [
+  { name: 'Orbit', alt: ALT_TOP },
+  ...LAYERS.map(l => ({
+    name: l.id[0].toUpperCase() + l.id.slice(1),
+    alt: l.top - (l.top - l.bot) * (l.kind === 'void' ? 0.35 : 0.5),
+  })),
+  { name: 'Crush', alt: ALT_DEEP },
+];
+
+// A layer starts halfway between notches. Its viewpoint sits on the notch.
+export function trackPosition(alt: number) {
+  if (alt >= ALT_TOP) return 0;
+  const first = LAYERS[0].top;
+  if (alt > first) return 0.5 * (ALT_TOP - alt) / (ALT_TOP - first);
+  const i = LAYERS.findIndex(l => alt > l.bot);
+  if (i < 0) return DEPTH_STOPS.length - 1;
+  const { top, bot } = LAYERS[i];
+  const view = DEPTH_STOPS[i + 1].alt;
+  if (alt > view) return i + 1 - 0.5 * (alt - view) / (top - view);
+  // The last layer runs all the way to the crush stop.
+  return i + 1 + (i === LAYERS.length - 1 ? 1 : 0.5) * (view - alt) / (view - bot);
+}
+
 // The light table: diffuse light by altitude, rgb, from the keyframes below.
 // Each layer tints the light: teal, green, violet, magenta, deep teal, indigo, jade, violet.
 // The light fades slowly through the abyss and fails under the last deck, at -500 km.

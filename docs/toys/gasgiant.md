@@ -80,7 +80,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 | Slot | Holds |
 |---|---|
 | Actions | Dive (Space, hold) |
-| Slider | Depth: drag up to rise, down to sink; it follows the capsule |
+| Slider | Depth: one evenly spaced notch inside each of the 16 layers, between Orbit and Crush. Drag, tap or use the arrow keys to choose a destination. The thumb holds the destination during the glide and follows the capsule during a free dive. On narrow screens Depth is in Settings. |
 | Settings | Quality (shared), Reset (back to the cloud tops) |
 
 | Input | Does |

@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ALT_TOP, ALT_DEEP, DEPTH_STOPS, LAYERS, trackPosition } from '../gasgiant/src/world.ts';
+
+test('each Depth notch reaches an interior view and the free dive passes through it', () => {
+  assert.equal(DEPTH_STOPS.length, LAYERS.length + 2);
+  assert.equal(DEPTH_STOPS[0].alt, ALT_TOP);
+  assert.equal(DEPTH_STOPS.at(-1).alt, ALT_DEEP);
+  for (const [i, layer] of LAYERS.entries()) {
+    const { alt } = DEPTH_STOPS[i + 1];
+    assert.ok(alt < layer.top && alt > layer.bot, layer.id);
+    assert.equal(trackPosition(alt), i + 1);
+    assert.equal(trackPosition(layer.top), i + 0.5);
+  }
+});
+
+test('Depth increases continuously across thin decks, voids and the final descent', () => {
+  assert.equal(trackPosition(ALT_TOP), 0);
+  assert.equal(trackPosition(ALT_DEEP), DEPTH_STOPS.length - 1);
+  for (const { top } of LAYERS) {
+    const before = trackPosition(top + 0.001);
+    const after = trackPosition(top - 0.001);
+    assert.ok(after > before && after - before < 0.001, `${top} km`);
+  }
+});
