@@ -23,10 +23,10 @@ Design: `docs/plans/depanneur.md`.
 - [x] Step 1: frame time: 5.5 to 6 ms at 1249 x 784, the shovel adds 3 to 5 ms while it pushes
 - [x] Step 2 built: the shovel scrapes to the asphalt. Waits for Tom's verdict
 - [x] Step 3 built: feathered Worley snow with a satin sheen, falling snow, gusts, refill. Waits for Tom's verdict
-- [ ] Tom signs the snow and the weather off. Steps 4 to 8 wait for that: 'we're gonna focus on the snow effects and weather before we block out any of the other buildigns and assets in the scene' (2026-12-19)
+- [ ] Tom signs the snow and the weather off. Steps 4, 5, 7 and 8 wait for that: 'we're gonna focus on the snow effects and weather before we block out any of the other buildigns and assets in the scene' (2026-12-19)
 - [ ] Step 4: the shopfront. Reference below
 - [ ] Step 5: the door and the people (`stimming-1s6t` for the figures)
-- [ ] Step 6: the hour
+- [x] Step 6 built. Tom moved the hour forward on 2026-12-20. The slider runs from 21:00 to 00:30. Storm and Fog are in Settings.
 - [ ] Step 7: the crew and the loop
 - [ ] Step 8: the Lab tile
 

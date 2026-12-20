@@ -36,6 +36,8 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - Move the mouse: the eye leans up to 0.9 m aside and 0.35 m up, over 2.2 s, as in Sonder. It holds still while the hand shovels. Wheel: zoom, up to 2.2 times (Tom, 2026-12-19: "for now"). The camera always sways a little, at Sonder's size on the screen. With reduced motion it neither sways nor leans.
 - View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home goes back to the first view and opens the zoom. The shovel works in every view.
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Lively.
+- Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
+- Settings and Dev share Storm and Fog.
 - Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera and Snow, the toy's own rows; then one group per shared module: Screen GI, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
 
 ## Renderer and libraries

@@ -107,7 +107,7 @@ Until the port lands, people are plain grey shapes.
 ## Order
 
 Tom judges each step live before the next.
-Tom, 2026-12-19: "we're gonna focus on the snow effects and weather before we block out any of the other buildigns and assets in the scene". Steps 4 to 8 wait until the snow and the weather are right.
+Tom, 2026-12-19: "we're gonna focus on the snow effects and weather before we block out any of the other buildigns and assets in the scene". Tom moved step 6 forward on 2026-12-20. Steps 4, 5, 7 and 8 wait until the snow and the weather are right.
 
 1. Blockout: building, street, camera, window light on still snow.
 2. The shovel: push, pile, slide, fill.

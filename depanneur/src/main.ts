@@ -12,12 +12,13 @@ import { createSurface } from './snow/surface.ts';
 import { LOOK, snowLook } from './snow/look.ts';
 import { createFlakes } from './snow/flakes.ts';
 import { createWeather, WX } from './snow/weather.ts';
-import { createSky } from './sky.ts';
+import { stateAt } from './night/shift.ts';
+import { createSky, SKYV } from './sky.ts';
 import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL } from './light.ts';
 import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
-import { createBar, H } from './ui/bar.ts';
+import { createBar, H, shift, showTime } from './ui/bar.ts';
 
 if (document.querySelector('.intro')) playIntro({ ready: pageReady(9000) });
 mark('build');
@@ -64,7 +65,16 @@ try {
   view.filming(bar.setting('look')?.value === 'film');
   view.mist(fog);
   view.over(flakes.scene, flakes.size);
+  let lastMinute = -1;
   view.onFrame(dt => {
+    if (!still) shift.step(dt);
+    const minute = Math.floor(shift.hour * 60 + 1e-8);
+    if (minute !== lastMinute) {
+      lastMinute = minute;
+      SKYV.skHour = minute / 60;
+      shop.set(stateAt(SKYV.skHour));
+      showTime(bar, SKYV.skHour);
+    }
     weather.step(dt);
     const held = input.step(dt), box = shovel.step(dt);
     if (box) surface.upload(box);

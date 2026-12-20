@@ -14,6 +14,23 @@ import { GIV, LEVEL } from '../light.ts';
 import { CAM } from '../camera.ts';
 import { SHOTS } from '../shots.ts';
 
+import { OPEN, END, createShift, clockText } from '../night/shift.ts';
+
+export const shift = createShift();
+const seek = (hour: number) => { shift.set(hour); H.wake(); };
+const TIME = { label: 'Time of day', min: OPEN * 60, max: END * 60, step: 1, value: OPEN * 60, onInput: minutes => seek(minutes / 60) };
+
+export function showTime(ui, hour: number) {
+  const text = clockText(hour);
+  ui.slider.set(Math.round(hour * 60));
+  ui.setting('sky.skHour')?.set(hour);
+  for (const input of document.querySelectorAll<HTMLInputElement>('.sg-slider input[min="1260"][max="1470"]')) {
+    input.setAttribute('aria-label', TIME.label);
+    input.setAttribute('aria-valuetext', text);
+    input.previousElementSibling!.textContent = text;
+  }
+}
+
 /** What the bar drives; main.ts fills it once the view stands. */
 export const H = { film: (): unknown => null, look: (_film: boolean) => {}, wake: () => {}, light: () => {}, bounce: () => {}, view: (_id: string) => {}, next: () => {}, home: () => {} };
 
@@ -57,14 +74,15 @@ const DEV = [
   look('sheenRough', 'Sheen spread', 1, 0.01, 'Low is a tight shine, high is a wide one.'),
   ...moduleRows('gi', GIV, () => H.bounce(), { call: 'ssgi' }),
   ...moduleRows('weather', WX, wake),
-  ...moduleRows('sky', SKYV, wake, { only: ['skHour', 'stars'] }),
+  ...moduleRows('sky', { skHour: OPEN }, (_, hour) => seek(hour), { only: ['skHour'], range: { skHour: [OPEN, END, 0.01] }, persist: false }),
+  ...moduleRows('sky', SKYV, wake, { only: ['stars'] }),
   ...moduleRows('precip', FALL, wake),
   ...moduleRows('rushfog', RUSHV, wake),
   ...moduleRows('rushbody', RUSHV, wake),
 ];
 
 export function createBar() {
-  const ui = initPage({ id: 'depanneur', bar: { actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
+  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
   readRows(ui, 'weather', WX);
   readRows(ui, 'sky', SKYV);
