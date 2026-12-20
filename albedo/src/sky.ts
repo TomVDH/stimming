@@ -146,6 +146,9 @@ const nightAt = (y: number) => look(NIGHT_LO.map((c, i) => c + (NIGHT_HI[i] - c)
 // The zenith lights the walls; the low sky colours the haze, so sky and haze meet with no seam.
 const NIGHT_FILL = nightAt(1), NIGHT_HAZE = nightAt(0.1);
 let duskE = 0;
+// The night's share of the fill light, and a count that steps at each change of light.
+export const nightFill = new Vector3();
+export const lightTick = { n: 0 };
 
 // Sets the sun, the sky and the city's lights for SKY.
 export function light() {
@@ -170,6 +173,8 @@ export function light() {
   U.uKeyC.value.set(...v3(moonKey ? a.moonLight : a.sunLight, FOG.sunK * e / Math.PI));
   // The night sky lights the walls, and the glass mirrors it.
   U.uSky.value.set(...a.ambient.map((c, i) => c * e + NIGHT_FILL[i] * 0.6 * n) as [number, number, number]);
+  nightFill.set(...v3(NIGHT_FILL, 0.6 * n));
+  lightTick.n++;
   U.uGlass.value.set(...a.zenith.map((c, i) => c * e + NIGHT_FILL[i] * n) as [number, number, number]);
   // White streets and walls throw a strong bounce onto shaded faces.
   const up = Math.max(d[1], 0) / Math.PI;

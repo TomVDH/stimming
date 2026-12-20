@@ -18,8 +18,8 @@ Only parts Tom approved go in. Approved so far: the quay view and the far city.
 - [x] Open on the quay with the lab sun path. Keep Skyline second.
 - [x] Terrace, parapet, rail, lamp, block and red pipe in front of the bay
 - [x] The sun's shadow map on the city
-- [ ] Runs at day, 17:10 and night; weather, ocean, clouds, mirror, rain, 24 h slider kept
-- [ ] Reduced motion, idle page, Standard quality, phone frame
+- [x] Runs at day, 17:10 and night; weather, ocean, clouds, mirror, rain, 24 h slider kept
+- [x] Reduced motion, idle page, Standard quality, phone frame
 - [x] docs/toys/albedo.md
 - [ ] Tom's yes
 
@@ -34,4 +34,23 @@ Only parts Tom approved go in. Approved so far: the quay view and the far city.
 - The worktree serves `http://localhost:8012/albedo/?dev`. Press V to switch between Quay and Skyline.
 - Both views use the toy's WebGL renderer and weather. Quay opens at 17:10. The first pass uses standard Three.js materials for the terrace.
 - The camera and scene checks used Three.js in Node with a stand-in renderer. They covered both views, day and night, shadow updates, the lamp and the sun's bearing. The lamp stays in frame at 1280 × 800, 375 × 812 and 812 × 375. The pipe falls partly outside the right edge in portrait.
-- The in-app visual and performance checks remain open. Tom reviews the first frame before any further finish work.
+- The in-app visual checks are done (see below). Speed is not measured: it needs a slot from Tom.
+
+## Four faults fixed (Tom, 2026-12-20: 'Yes, fix them')
+
+- Steel: a small sky map replaces the two-colour fill, so the rail and the lamp post reflect the sky.
+- Shade: the sky map is 45% grey in clear weather, more under cloud. The shaded deck is no longer cobalt.
+- Stripes: the shadow offset now clears the filter's width. The terrace map lies along the rail, with the soft filter.
+- Pavers: the shader draws the joints on one slab. The 156 separate tiles are gone.
+
+## Checks (2026-12-20)
+
+- Browser pane: 12:00, 17:10, 19:00, 22:00, storm at 0.9, fog at 0.6, Skyline at 14:39, 375 x 812, 812 x 375, Standard and High. Console clean.
+- Asleep after a minute: 0 frame requests in 5 s. Reduced motion (forced in the page): 0 at rest, 1 for each change.
+- Type check with Railgun's settings: 0 errors in albedo/src. Albedo has no tsconfig, so `npm run check` skips it.
+- Tests: 3 fail, none in a file this branch changes: devwires (glow.neon), gobo (leaf tree), query-flags (line endings).
+
+## Found, not changed
+
+- Reduced motion draws one frame for each change, but the clouds blend in over many. After a time change they keep the old light. The toy did this before the quay view.
+- In portrait the paving fills the lower 40% of the frame.

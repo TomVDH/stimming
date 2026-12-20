@@ -52,8 +52,8 @@ A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.1
 | `albedo/src/water.ts` | The water: `createWaterscape` with Albedo's host GLSL (mirror, shore, fog); a `Reflector` off the scene for the city mirror, drawn by `mirrorPass()`; `stepSea()` runs the sea on Albedo's clock; `rainSea()` softens the mirror in rain |
 | `albedo/src/rain.ts` | The rain: `precipfield.js` drops in their own pass after the scene; `setRain()` takes `weather()`'s air and wind |
 | `albedo/src/view.ts` | Quay and Skyline camera settings, Dev plan view and the far camera with its 20 m near plane |
-| `albedo/src/quay.ts` | Draws the near layer over the bay. The terrace and the city each have a shadow map. The mirror uses the city's map. |
-| `albedo/src/terrace.ts` | Paving, parapet, rail, lamp, block and red pipe in the lab's dimensions, with Three.js 0.170 materials |
+| `albedo/src/quay.ts` | Draws the near layer over the bay. A small sky map from `skyLight()`, partly greyed, lights the terrace and shows in its steel; it is made again when the light changes. The terrace and the city each have a shadow map. The terrace's map lies along the rail, so a low sun draws straight edges. The mirror uses the city's map. |
+| `albedo/src/terrace.ts` | Paving, parapet, rail, lamp, block and red pipe in the lab's dimensions, with Three.js 0.170 materials. The shader draws the paver joints, the contact shade at each wall's foot and the cloud deck's shadow |
 
 ## Open
 

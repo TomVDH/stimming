@@ -9,7 +9,8 @@ import { renderer, stage, U } from './setup.ts';
 const skyline = { h: 60, turn: 8, tilt: 3.5, lens: 38 };
 const quay = { h: 60, turn: 8, tilt: Math.atan(0.02) * 180 / Math.PI, lens: 42 };
 export const QUAY_LOOK = Math.atan2(AHEAD[0], -AHEAD[1]) + quay.turn * Math.PI / 180;
-export const EYE = 1.62;
+// The terrace's deck, and the eye above it, in metres.
+export const DECK_Y = 60, EYE = 1.62;
 export let CAM = quay;
 export type CamKey = keyof typeof CAM;
 

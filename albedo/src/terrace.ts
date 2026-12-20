@@ -6,23 +6,95 @@ import {
 } from 'three';
 import type { BufferGeometry, Material } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { SHADE_GLSL } from '../../shared/clouddeck.js';
+import { NOISE_HASH, NOISE_VALUE } from '../../shared/noise.js';
+import { U } from './setup.ts';
+import { deck as clouds } from './sky.ts';
+import { DECK_Y, QUAY_LOOK } from './view.ts';
 
 const PIPE = { x: 2.72, z: -5.25, r: 0.115 };
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
+
+const FRONT = -7.5, LEFT = -6.2, BLOCK = { x: 4.95, z: -5.5, w: 3.4, d: 2.6 };
+const f = (x: number) => x.toFixed(4);
+
+// vT is the terrace's own metres; vTN is the part's own normal.
+const VS_HEAD = /* glsl */`
+varying vec3 vT, vTW;
+varying float vTUp;
+`;
+const VS_BODY = /* glsl */`
+#include <begin_vertex>
+vec4 tW = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  tW = instanceMatrix * tW;
+#endif
+tW = modelMatrix * tW;
+vTW = tW.xyz + vec3(0.0, ${f(DECK_Y)}, 0.0);
+vT = vec3(${f(Math.cos(QUAY_LOOK))} * tW.x + ${f(Math.sin(QUAY_LOOK))} * tW.z, tW.y, ${f(-Math.sin(QUAY_LOOK))} * tW.x + ${f(Math.cos(QUAY_LOOK))} * tW.z);
+vTUp = abs(normal.y);
+`;
+const FS_HEAD = /* glsl */`
+varying vec3 vT, vTW;
+varying float vTUp;
+uniform vec3 uKeyD;
+uniform float uLampK;
+${SHADE_GLSL}
+${NOISE_HASH}
+${NOISE_VALUE}
+float tNear(float d, float reach) { return exp(-max(d, 0.0) / reach); }
+float tRect(vec2 c, vec2 size) { return length(max(abs(vT.xz - c) - size * 0.5, 0.0)); }
+`;
+// Contact shade: the fill light fades where a wall meets the deck.
+const FOOT = /* glsl */`
+  (1.0 - 0.42 * tNear(vT.z - ${f(FRONT + 0.17)}, 0.3)) * (1.0 - 0.42 * tNear(vT.x - ${f(LEFT + 0.17)}, 0.3))
+  * (1.0 - 0.45 * tNear(tRect(vec2(-5.05, ${f(FRONT + 0.1)}), vec2(2.5, 0.5)), 0.4))
+  * (1.0 - 0.5 * tNear(tRect(vec2(${f(BLOCK.x)}, ${f(BLOCK.z)}), vec2(${f(BLOCK.w)}, ${f(BLOCK.d)})), 0.5))
+  * (1.0 - 0.5 * tNear(length(vT.xz - vec2(${f(PIPE.x)}, ${f(PIPE.z)})) - ${f(PIPE.r)}, 0.12))`;
+// Painted concrete: a faint cloud of dirt, and rain streaks under each edge.
+const PAINT = /* glsl */`
+  float dirt = nsFbm3(vT * 0.9), streak = nsValue3(vec3(vT.x * 9.0, vT.y * 0.7, vT.z * 9.0));
+  diffuseColor.rgb *= 0.93 + dirt * 0.08 - streak * (1.0 - smoothstep(0.3, 0.7, vTUp)) * 0.07;`;
+// Pavers 1.2 m square; each one has its own tone.
+// A joint thinner than a pixel dims instead of breaking up.
+const PAVERS = /* glsl */`
+  vec2 cell = vT.xz / 1.2, jf = abs(fract(cell) - 0.5), jw = fwidth(cell);
+  vec2 jl = smoothstep(0.4955 - jw, 0.4955 + jw, jf) * clamp(0.02 / jw, 0.0, 1.0);
+  float dirt = nsFbm3(vT * 0.9);
+  diffuseColor.rgb *= (0.9 + 0.1 * nsHash12(floor(cell) + 400.0)) * (0.9 + dirt * 0.12) * mix(1.0, 0.35, max(jl.x, jl.y));`;
+
+// Adds the surface, its contact shade and the cloud's shadow to a standard material.
+function dress<T extends MeshStandardMaterial>(m: T, surface = '', ao = '1.0') {
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uKeyD: U.uKeyD, uLampK: U.uLampK }, clouds.shadeU);
+    s.vertexShader = VS_HEAD + s.vertexShader.replace('#include <begin_vertex>', VS_BODY);
+    s.fragmentShader = FS_HEAD + s.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>\n{${surface}\n}`)
+      // The cloud's shadow takes the sun; at night the lamp is the direct light.
+      .replace('#include <lights_fragment_maps>', `float tCloud = mix(cdShade(vTW, uKeyD), 1.0, uLampK);
+reflectedLight.directDiffuse *= tCloud;
+reflectedLight.directSpecular *= tCloud;
+#include <lights_fragment_maps>`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+float tAo = ${ao};
+reflectedLight.indirectDiffuse *= tAo;
+reflectedLight.indirectSpecular *= tAo;`);
+  };
+  m.customProgramCacheKey = () => surface + ao;
+  return m;
+}
 
 export function makeTerrace() {
   const group = new Group();
   const kept: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(o: T) => { kept.push(o); return o; };
-  const FRONT = -7.5, LEFT = -6.2, BLOCK = { x: 4.95, z: -5.5, w: 3.4, d: 2.6 };
-  const paint = keep(new MeshStandardMaterial({ color: new Color(0.8, 0.79, 0.77), roughness: 0.8 }));
-  const deck = keep(new MeshStandardMaterial({ color: new Color(0.7, 0.69, 0.67), roughness: 0.75 }));
-  const joints = keep(new MeshStandardMaterial({ color: 0x787673, roughness: 0.95 }));
-  const steel = keep(new MeshStandardMaterial({ color: 0xbabbbc, metalness: 0.65, roughness: 0.3 }));
-  const red = keep(new MeshPhysicalMaterial({
+  const paint = keep(dress(new MeshStandardMaterial({ color: new Color(0.8, 0.79, 0.77), roughness: 0.8 }), PAINT, '1.0 - 0.4 * tNear(vT.y, 0.3)'));
+  const deck = keep(dress(new MeshStandardMaterial({ color: new Color(0.7, 0.69, 0.67), roughness: 0.75 }), PAVERS, FOOT));
+  const steel = keep(dress(new MeshStandardMaterial({ color: new Color(0.62, 0.62, 0.61), metalness: 1, roughness: 0.3 })));
+  const red = keep(dress(new MeshPhysicalMaterial({
     color: new Color(0.56, 0.018, 0.012), roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.22,
-  }));
-  const opal = keep(new MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.25, emissive: new Color(1, 0.72, 0.42) }));
+  })));
+  const opal = keep(dress(new MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.25, emissive: new Color(1, 0.72, 0.42) })));
 
   const add = (g: BufferGeometry, m: Material, x = 0, y = 0, z = 0) => {
     const o = new Mesh(keep(g), m);
@@ -39,7 +111,7 @@ export function makeTerrace() {
   };
 
   // The deck and its low parapet; the coping stands 4 cm proud.
-  box(joints, 1.4, -0.45, -1, 15.6, 0.4, 14);
+  box(deck, 1.4, -0.4, -1, 15.6, 0.4, 14);
   box(paint, 1.4, -1.6, FRONT, 15.6, 2.02, 0.34);
   box(paint, 1.4, 0.42, FRONT, 15.68, 0.07, 0.42);
   box(paint, LEFT, -1.6, -1, 0.34, 2.02, 13.2);
@@ -64,14 +136,6 @@ export function makeTerrace() {
     keep(o);
     return o;
   };
-  // Narrow joints separate the 1.2 m paving slabs.
-  const tiles: Matrix4[] = [];
-  for (let x = -5; x < 8; x++) {
-    for (let z = -7; z < 5; z++) tiles.push(new Matrix4().makeTranslation((x + 0.5) * 1.2, -0.025, (z + 0.5) * 1.2));
-  }
-  const paving = many(new RoundedBoxGeometry(1.19, 0.05, 1.19, 1, 0.004), deck, tiles);
-  for (let i = 0; i < tiles.length; i++) paving.setColorAt(i, new Color().setScalar(0.91 + (i * 37 % 17) * 0.005));
-
   const xs = Array.from({ length: posts }, (_, i) => x0 + 0.08 + (x1 - x0 - 0.16) * i / (posts - 1));
   many(new CylinderGeometry(0.021, 0.021, top - 0.49, 16), steel, xs.map(x => [x, (top + 0.49) / 2, z0]));
   many(new CylinderGeometry(0.06, 0.06, 0.012, 28), steel, xs.map(x => [x, 0.496, z0]));
