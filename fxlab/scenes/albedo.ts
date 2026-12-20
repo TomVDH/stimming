@@ -55,7 +55,7 @@ export const makeAlbedo: MakeScene = renderer => {
   const u = {
     cam: uniform(new Vector3()), keyD: uniform(new Vector3(0, 1, 0)), keyC: uniform(new Vector3()), sunD: uniform(new Vector3(0, 1, 0)), sunC: uniform(new Vector3()),
     sky: uniform(new Vector3()), bounce: uniform(new Vector3()), e: uniform(1), haze: uniform(1 / 18000), shafts: uniform(1), lampK: uniform(0), px: uniform(0.001),
-    smoke: uniform(0), keyT: uniform(new Vector3()), night: uniform(0), stars: uniform(0), moonD: uniform(new Vector3(0, 1, 0)), t: uniform(0),
+    smoke: uniform(0), keyT: uniform(new Vector3()), night: uniform(0), stars: uniform(0), planeM: uniform(-99), planeBy: uniform(new Vector3()), moonD: uniform(new Vector3(0, 1, 0)), t: uniform(0),
     rx: uniform(new Vector3()), ry: uniform(new Vector3()), rz: uniform(new Vector3()),
     shR: uniform(new Vector3()), shU: uniform(new Vector3()), shF: uniform(new Vector3()), shO: uniform(new Vector3()),
   };
@@ -305,6 +305,7 @@ export const makeAlbedo: MakeScene = renderer => {
   };
 
   let drift = 0;
+  const planeAt = new Vector3();
   const limits = { yaw: 24, pitch: 12, zoom: [0.8, 4] };
   const EYE = 1.62;
   return {
@@ -316,8 +317,9 @@ export const makeAlbedo: MakeScene = renderer => {
       close: { eye: world(1.75, 1.0, -4.0), target: world(2.6, 0.74, -5.25), fov: 34, ...limits },
     },
     lights: () => ({
-      sun: { at: air ? air.sun.dir : [0, 1, 0], far: true, colour: sun.color.toArray(), level: air && air.sun.dir[1] > 0 ? 1 : 0, radius: 0.00465 },
+      sun: { at: air ? air.sun.dir : [0, 1, 0], far: true, colour: sun.color.toArray(), level: air && air.sun.dir[1] > 0 ? 1 - v.cover ** 3 : 0, radius: 0.00465 },
       lamp: { at: lamp.position.toArray(), colour: [1, 0.62, 0.3], level: u.lampK.value, radius: 0.17 },
+      ...(landing => landing && { landing: { at: landing.at, colour: [1, 0.97, 0.9], level: landing.level * (0.25 + 0.75 * u.lampK.value), radius: 0.3 } })(plane.landing(u.cam.value)),
     }),
     subjects: () => ({
       // The tall slab with the open square, from the terrace.
@@ -326,6 +328,12 @@ export const makeAlbedo: MakeScene = renderer => {
       pipe: { at: world(2.72, 1.3, -5.25) },
       ...(plane.on && { plane: { at: plane.at.toArray() } }),
     }),
+    was: (p, at) => {
+      // A far pixel's depth ends at the near layer's far plane; the far target holds its true distance.
+      const dir = normalize(at.sub(u.cam)).toVar(), m = texture(farTarget.texture, p).a.mul(1000).toVar();
+      const own = step(abs(m.sub(u.planeM)), 24);
+      return select(length(at.sub(u.cam)).greaterThan(150), u.cam.add(dir.mul(m)).sub(u.planeBy.mul(own)), at);
+    },
     set(next) { for (const [k, x] of Object.entries(next)) if (k in v && v[k] !== x) { v[k] = x; if (k === 'plane') plane.set(x); else if (k !== 'rail' && k !== 'wind') lit = false; } },
     update(dt) { u.t.value += dt; drift += dt * v.wind; plane.move(dt); },
     settled: () => deck.settled(),
@@ -337,6 +345,11 @@ export const makeAlbedo: MakeScene = renderer => {
       farCam.updateProjectionMatrix();
       u.cam.value.copy(camera.position);
       dome.position.copy(camera.position);
+      // The airplane's move since the last frame; a new trip is a cut.
+      u.planeBy.value.copy(plane.at).sub(planeAt);
+      if (!plane.on || u.planeBy.value.length() > 60) u.planeBy.value.set(0, 0, 0);
+      planeAt.copy(plane.at);
+      u.planeM.value = plane.on ? plane.at.distanceTo(camera.position) : -99;
       u.px.value = 2 / (farCam.projectionMatrix.elements[5] * h);
       if (farTarget.width !== w || farTarget.height !== h) farTarget.setSize(w, h);
       deck.move(drift);

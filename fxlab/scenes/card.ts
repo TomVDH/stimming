@@ -16,11 +16,13 @@ type Opts = {
   scene: string;
   /** The values with the effect switched off. */
   off: Values;
+  /** The knobs that go to the scene; absent, all of them. */
+  sceneKeys?: string[];
   /** The operator camera holds the camera, and a click keys it in on a point. */
   operator?: boolean;
 };
 
-export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off, operator = false }: Opts) {
+export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off, operator = false, sceneKeys }: Opts) {
   const { renderer, backend } = await startRenderer(WebGPURenderer, { canvas: host, antialias: false, search: ctx.backend === 'webgl2' ? '?gl' : '' });
   const canvas = renderer.domElement;
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -29,20 +31,22 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
   const lab = (await SCENES[id].load())(renderer), camera = new PerspectiveCamera(40, 1, lab.near, lab.far);
   const cam = makeCamera(camera, lab), shoot = makeShoot(renderer, lab, camera);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hand = operator ? makeOperate(renderer, lab, camera, shoot.frame, still, () => ctx.view?.({ lens: 0 })) : null;
+  const hand = operator ? makeOperate(renderer, lab, camera, shoot.frame, still, () => ctx.view?.({ tele: 0 }), () => ask()) : null;
   await lab.ready;
 
   let shown = false, playing = false, raf = 0, last = 0, owed = 0, view = -1, drawn = 0, since = 0;
   const loop = (now: number) => {
     raf = 0;
     if (!shown || document.hidden) { last = 0; return; }
+    // The film's frame rate drops the screen frames between two of its own.
+    if (hand && playing && !hand.due(now)) { raf = requestAnimationFrame(loop); return; }
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     if (playing) { lab.update(dt); cam.advance(dt, 1); }
     cam.pose();
     const moving = !!hand?.step(dt, playing);
     shoot.draw(canvas.width, canvas.height);
-    (hand ?? shoot).show();
+    if (hand) hand.show(now); else shoot.show();
     if (owed) owed--;
     if (playing) {
       drawn++;
@@ -71,6 +75,8 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
 
   return {
     canvas, backend,
+    /** The focal length in mm and the focus in dioptres. */
+    optics: () => hand?.optics(),
     size(w: number, h: number) {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / Math.max(1, w * h))));
       renderer.setSize(w, h, false);
@@ -79,7 +85,7 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
     },
     set(values: Record<string, any>, left: 'off' | null) {
       const now = left === 'off' ? { ...values, ...off } : values;
-      lab.set(now);
+      lab.set(sceneKeys ? Object.fromEntries(sceneKeys.map(k => [k, now[k]])) : now);
       hand?.set(now);
       if ((values.view ?? 0) !== view) { view = values.view ?? 0; cam.view(VIEWS[view] ?? 'wide'); }
       cam.move(MOVES[values.move] ?? 'still');

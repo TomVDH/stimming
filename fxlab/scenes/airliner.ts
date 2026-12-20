@@ -177,6 +177,7 @@ export function makeAirliner(w, world) {
   let trip = 0, t = 0;
   const place = () => {
     const p = TRIPS[trip];
+    o.set(...world(0, 0, 0));
     group.visible = !!p;
     if (!p) return;
     way.set(...world(...p.way)).sub(o).normalize();
@@ -189,6 +190,13 @@ export function makeAirliner(w, world) {
   };
   return {
     group, at,
+    /** The landing lights from an eye: their place, and how far they face it, 0 to 1. */
+    landing(eye) {
+      if (trip !== 2) return null;
+      const p = at.clone().addScaledVector(way, 13.5);
+      p.y -= 2.9;
+      return { at: p.toArray(), level: Math.max(0, way.dot(o.copy(eye).sub(p).normalize())) ** 12 };
+    },
     /** 0 off, 1 distant, 2 overhead. */
     set(next) { if (next !== trip) { trip = next; t = TRIPS[trip]?.open ?? 0; place(); } },
     get on() { return trip > 0; },

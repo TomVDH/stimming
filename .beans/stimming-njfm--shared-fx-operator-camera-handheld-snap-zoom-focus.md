@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-20T11:18:19Z
-updated_at: 2026-12-20T12:13:54Z
+updated_at: 2026-12-20T12:32:14Z
 parent: stimming-vmj5
 ---
 
@@ -42,4 +42,14 @@ The card runs in a test copy of the lab, on both backends: a click snaps the zoo
 - [x] A click on the picture snaps in on that point; a click on the airplane follows it
 - [x] A click on another point while in pans to it; a drag moves the frame off the subject; a double click goes back out
 - [x] aimAt() in the module turns a point into angles, so a toy can do the same
+- [ ] Tom's look
+
+## Lens and shutter (Tom, 2026-12-20: "lets ensure we get the full range of fun controls for this one -- we primarily want to test it out with the range of lens / shutter settings availble to us as well")
+
+- [x] Every knob of LENS_FX and FILM_FX stands on the card; the scene draws through shared/film-tsl.ts
+- [x] The lens's aperture sets the depth of field; its blades shape the blurred highlights
+- [x] The sun, the terrace lamp and the airplane's landing lights flare
+- [x] A row of eight cameras, and a row of four operators
+- [x] The front's roll key is bank: Film has a roll of its own
+- [ ] A followed airplane stays sharp while the sky streaks: needs a motion option in film-tsl.ts
 - [ ] Tom's look

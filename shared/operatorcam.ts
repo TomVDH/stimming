@@ -13,15 +13,15 @@
 // update() returns false at rest: a page with no hand can stop drawing.
 import type { FxSpec } from './fx-spec.js';
 
-const D = { sway: 1, rate: 1, roll: 1, zoom: 2, snap: 1.15, over: 0.16, fix: 0.12, lag: 0.4, swing: 0.15, high: 0.3, pull: 0.4, miss: 0.15 };
+const D = { sway: 1, rate: 1, bank: 1, zoom: 2, snap: 1.15, over: 0.16, fix: 0.12, lag: 0.4, swing: 0.15, high: 0.3, pull: 0.4, miss: 0.15 };
 
 export const OPERATOR_FX = {
   id: 'operatorcam', group: 'Operator camera', defaults: D,
-  neutral: { sway: 0, roll: 0, zoom: 1, over: 0, fix: 0, swing: 0, high: 0, miss: 0 },
+  neutral: { sway: 0, bank: 0, zoom: 1, over: 0, fix: 0, swing: 0, high: 0, miss: 0 },
   rows: [
     ['sway', 'Sway', 0, 6, 0.05, D.sway, 'How far the hand moves the camera. 1 is a steady hand; a long lens shows it more.'],
     ['rate', 'Sway speed', 0.2, 3, 0.05, D.rate, 'How fast the hand moves. High is nervous.'],
-    ['roll', 'Roll', 0, 4, 0.05, D.roll, 'How much of the sway tilts the horizon.'],
+    ['bank', 'Roll', 0, 4, 0.05, D.bank, 'How much of the sway tilts the horizon.'],
     ['zoom', 'Zoom, x', 1, 8, 0.1, D.zoom, 'The zoom that a snap lands on.'],
     ['snap', 'Snap time, s', 0.3, 3, 0.05, D.snap, 'The whole snap: the push and both corrections.'],
     ['over', 'Overshoot', 0, 0.5, 0.01, D.over, 'How far the push goes past the mark.'],
@@ -32,7 +32,7 @@ export const OPERATOR_FX = {
     ['pull', 'Focus time, s', 0, 2, 0.01, D.pull, 'How late the focus follows the subject.'],
     ['miss', 'Focus miss, 1/m', 0, 1, 0.01, D.miss, 'How far the focus hunts off the subject in a snap.'],
   ],
-  sections: [['Hand', ['sway', 'rate', 'roll']], ['Snap zoom', ['zoom', 'snap', 'over', 'fix']], ['Follow', ['lag', 'swing', 'high']], ['Focus', ['pull', 'miss']]],
+  sections: [['Hand', ['sway', 'rate', 'bank']], ['Snap zoom', ['zoom', 'snap', 'over', 'fix']], ['Follow', ['lag', 'swing', 'high']], ['Focus', ['pull', 'miss']]],
 } as const satisfies FxSpec;
 
 export type OperatorValues = Record<keyof typeof D, number>;
@@ -114,7 +114,7 @@ export function makeOperator({ still = false }: { still?: boolean } = {}) {
       const w = still ? 0 : v.sway, s = Math.sin;
       out.yaw = yaw.x + w * (0.0026 * s(t * 0.61) + 0.0012 * s(t * 1.73 + 1.3) + 0.0005 * s(t * 4.9 + 0.3));
       out.pitch = pitch.x + w * (0.002 * s(t * 0.83 + 0.4) + 0.001 * s(t * 2.11) + 0.0005 * s(t * 6.3 + 2.1));
-      out.roll = w * v.roll * (0.0014 * s(t * 0.47 + 2) + 0.0004 * s(t * 3.7));
+      out.roll = w * v.bank * (0.0014 * s(t * 0.47 + 2) + 0.0004 * s(t * 3.7));
       return at < END || off < END || !rest || (hand && w > 0);
     },
   };

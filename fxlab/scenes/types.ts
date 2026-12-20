@@ -51,6 +51,8 @@ export type LabScene = {
   lights(): Record<string, NamedLight>;
   /** Things an operator may film, by name; far when `at` is a direction. */
   subjects?(): Record<string, { at: V3; far?: boolean }>;
+  /** TSL: where a pixel's point stood one frame ago. p is its place in the frame, at its point in the world. */
+  was?(p: any, at: any): any;
   set(v: Values): void;
   /** Moves the scene's own clock by dt seconds; the mover's speed is a knob. */
   update(dt: number): void;
