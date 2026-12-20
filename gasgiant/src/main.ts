@@ -16,6 +16,7 @@ import { moduleRows } from '../../shared/devrows.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
+import { BANK_FS, BANK_SIZE } from './ammonia.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_MS, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
 import { wetGlassMotion } from '../../shared/wetglass.js';
@@ -267,7 +268,7 @@ let gl: WebGL2RenderingContext;
 let gpu: Awaited<ReturnType<typeof startGPU>> = null;
 let ready = false, gpuCards = false;
 let P: ProgSet = null as unknown as ProgSet, vao: WebGLVertexArrayObject | null = null, T = {} as Targets, bloom: ReturnType<typeof bloomChain> = null as unknown as ReturnType<typeof bloomChain>, lut: WebGLTexture | null = null, swirl: Target | null = null, wall: WebGLTexture | null = null;
-let vol: WebGLTexture | null = null, funnel: WebGLTexture | null = null;
+let vol: WebGLTexture | null = null, funnel: WebGLTexture | null = null, bank: WebGLTexture | null = null;
 let belts: Target;
 // The first approach starts the distant cards.
 let cards: Awaited<ReturnType<typeof bakeCards>> | null = null, cardsJob: Promise<void> | null = null;
@@ -409,6 +410,7 @@ async function setup() {
   // Only the march zone the eye starts in links before the first frame.
   const zone = zoneFor(S.alt);
   const src = {
+    bank: BANK_FS,
     bake: BAKE_FS, belts: BELTS_FS, funnel: FUNNEL_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
   };
   const set: ProgSet = {};
@@ -425,6 +427,7 @@ async function setup() {
   if (QA) globalThis.__gg.bench = bench;
   watch.step('bake');
   vol = bakeVolume(P.bake, 64, 64, 64);
+  bank = bakeVolume(P.bank, ...BANK_SIZE, vol);
   funnel = bakeVolume(P.funnel, 384, 160, 24, vol);
   belts = bakeTile(P.belts, BELT_WIDTH, BELT_WIDTH / 2, false);
   swirl = bakeTile(P.swirl, 1024, 1024, true);
@@ -808,7 +811,10 @@ function render(dt: number) {
   const flashing = Math.max(flash[3], flash[7], flash[11], flash[15]) > 0.02;
   // Shorten the history where the turning cloud tops would smear.
   const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
-  const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
+  // Nearby banks cross the window faster than the horizon.
+  const parallax = smooth(-8, 2, S.alt) * smooth(45, 22, S.alt);
+  const travel = Math.abs(S.alt - lastView.alt) * (0.8 + 2.8 * parallax);
+  const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0));
   const history = { uK: hk, uJit: jit, uFwd: fw, uRight: b.right, uUp: b.up,
     uOldFwd: lastView.fwd, uOldRight: lastView.right, uOldUp: lastView.up };
   lastView.fwd = fw; lastView.right = b.right; lastView.up = b.up;
@@ -820,7 +826,8 @@ function render(dt: number) {
   // The window clears under the ammonia ceiling, before the distant haze.
   const upperAir = smooth(-40, -33, S.alt);
   const ammonia = smooth(-6, 2, S.alt);
-  const mist = 0.25 - 0.15 * upperAir + 0.02 * ammonia + (0.75 - 0.64 * ammonia) * inDeck;
+  const lid = smooth(15, 20, S.alt) * smooth(25, 21, S.alt);
+  const mist = 0.25 - 0.15 * upperAir + 0.75 * (1 - ammonia) * inDeck + 0.045 * lid;
   cabin.uNear = fx('fxNear', S.alt > -505 ? mist * smooth(40, 24, S.alt) * (frozen ? 0.6 : 1) : 0) * TUNE.near;
   const fd = [flash[0], flash[1] - S.alt, flash[2]], fl = Math.hypot(...fd) || 1;
   const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
@@ -831,7 +838,7 @@ function render(dt: number) {
   cabin.uAir = wgm.speed;
   // No base fog: clear glass stays sharp.
   cabin.uFog = fx('fxFog', (0.25 - 0.16 * ammonia) * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;
-  cabin.uIce = fx('fxIce', 0.48 * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
+  cabin.uIce = fx('fxIce', (0.14 + 0.15 * lid) * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
   // Stress bows and cracks the pane; the crush shatters it, with no white burst under reduced motion.
   cabin.uStress = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 1 : stressAt(S.alt);
   const cr = Math.max(S.crush, S.crushDev);
@@ -928,6 +935,11 @@ function renderGL(f: Frame) {
   gl.bindTexture(gl.TEXTURE_3D, vol);
   gl.uniform1i(u.uVol, 2);
   if (u.uFunnel) gl.uniform1i(u.uFunnel, 3);
+  if (u.uBank) {
+    gl.activeTexture(gl.TEXTURE11);
+    gl.bindTexture(gl.TEXTURE_3D, bank);
+    gl.uniform1i(u.uBank, 11);
+  }
   if (u.uSwirl) bind(gl, M, 'uSwirl', 4, swirl as Target);
   if (u.uWall) {
     gl.activeTexture(gl.TEXTURE5);
