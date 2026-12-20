@@ -43,7 +43,6 @@ caseMesh.visible = false;
 scene.add(caseMesh);
 // p, v: place and speed. w: spin axis times rate. lt: landing time.
 state.spent = null;
-// Real gravity: at this size a true fall reads as weight.
 // The case is 64 m long: stylised gravity, as the debris has, reads as weight.
 const CASE_G = 38;
 export function ejectCase() {
@@ -54,36 +53,53 @@ export function ejectCase() {
   const p = barrelPt(FLAP.a, FLAP.x + 3, FLAP.u - FLAP.h / 2, new THREE.Vector3());
   const side = new THREE.Vector3(state.CY, 0, -state.SY), back = AX.clone().negate();
   const v = side.multiplyScalar(150 + 25 * rnd()).addScaledVector(back, 70 + 10 * rnd()).addScaledVector(AX_UP, 95);
-  const w = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize().multiplyScalar(1.1 + 0.5 * rnd());
+  // Tip the mouth over the base. A smaller roll catches the light on the brass.
+  const w = new THREE.Vector3(state.CY, 0, -state.SY)
+    .addScaledVector(AX_UP, 0.28 * (rnd() - 0.5)).addScaledVector(AX, 0.25 + 0.2 * rnd())
+    .multiplyScalar(1.05 + 0.35 * rnd());
   caseMesh.quaternion.setFromUnitVectors(yUp, AX).multiply(new THREE.Quaternion().setFromAxisAngle(yUp, rnd() * 6));
   state.spent = { t0: state.simT, p, v, w, lt: -1, bounce: 0 };
   caseMesh.position.copy(p); caseMesh.visible = true;
   caseMat.uniforms.uCaseHeat.value = 1;
 }
-const spinQ = new THREE.Quaternion();
+const spinQ = new THREE.Quaternion(), contactQ = new THREE.Quaternion(), restQ = new THREE.Quaternion();
+const axis = new THREE.Vector3(), flat = new THREE.Vector3();
 export function stepCase(dt: number) {
   if (!state.spent) return;
   const s = state.spent, u = caseMat.uniforms;
   u.uCaseHeat.value *= Math.exp(-dt / 3);
   if (s.lt >= 0 && s.bounce >= 2) return;
-  s.v.y -= CASE_G * dt;
-  s.p.addScaledVector(s.v, dt);
-  spinQ.setFromAxisAngle(bq.copy(s.w).normalize(), s.w.length() * dt);
-  caseMesh.quaternion.premultiply(spinQ);
-  // The case hits the plain: a burst of dust, a low, dead hop, no jolt.
-  // A heavy case keeps little of its speed and almost no spin.
-  if (s.p.y < 13.5) {
-    s.p.y = 13.5;
-    if (s.lt < 0) { s.lt = state.simT; state.caseDust = { t0: state.simT, P: s.p.clone() }; }
-    s.bounce++;
-    s.v.multiplyScalar(0.22); s.v.y = s.bounce < 2 ? 14 : 0;
-    s.w.multiplyScalar(0.15);
-    // At rest it lies on its side.
-    if (s.bounce >= 2) {
-      const ax = bq.set(0, 1, 0).applyQuaternion(caseMesh.quaternion);
-      ax.y = 0; ax.normalize();
-      caseMesh.quaternion.setFromUnitVectors(yUp, ax);
-    }
+  if (s.lt < 0) {
+    s.p.addScaledVector(s.v, dt);
+    s.p.y -= 0.5 * CASE_G * dt * dt;
+    s.v.y -= CASE_G * dt;
+    spinQ.setFromAxisAngle(bq.copy(s.w).normalize(), s.w.length() * dt);
+    caseMesh.quaternion.premultiply(spinQ);
+  } else {
+    // The first rim strike kills most of the speed. Settle over one low hop.
+    const t = Math.min(1, (state.simT - s.lt) / 0.8);
+    s.p.addScaledVector(s.v, dt * (1 - t));
+    caseMesh.quaternion.slerpQuaternions(contactQ, restQ, THREE.MathUtils.smoothstep(t, 0, 1));
+    if (t === 1) s.bounce = 2;
+  }
+  // The lower rim touches first, even if the case is nearly upright.
+  axis.copy(yUp).applyQuaternion(caseMesh.quaternion);
+  const radial = Math.hypot(axis.x, axis.z);
+  const base = 32 * axis.y + 13.5 * radial, shoulder = -20 * axis.y + 12 * radial;
+  const h = Math.max(base, shoulder, -32 * axis.y + 10 * radial);
+  if (s.lt < 0 && s.p.y <= h) {
+    s.lt = state.simT; s.bounce = 1;
+    s.v.multiplyScalar(0.2); s.v.y = 0;
+    contactQ.copy(caseMesh.quaternion);
+    flat.set(axis.x, 0, axis.z);
+    if (flat.lengthSq() < 1e-6) flat.set(1, 0, 0);
+    restQ.setFromUnitVectors(axis, flat.normalize()).multiply(contactQ);
+    const rim = h === base ? -32 : h === shoulder ? 20 : 32;
+    state.caseDust = { t0: s.lt, P: s.p.clone().addScaledVector(axis, rim).setY(0) };
+  }
+  if (s.lt >= 0) {
+    const age = Math.min(0.8, state.simT - s.lt);
+    s.p.y = h + 0.5 * CASE_G * age * (0.8 - age);
   }
   caseMesh.position.copy(s.p);
 }

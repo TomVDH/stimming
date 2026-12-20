@@ -149,6 +149,10 @@ export const thing: ThingModule = {
     return {
       root,
       cook(t: number) { ck.value = t; },
+      animate(b) {
+        root.scale.set(1 - 0.12 * b.cook, 1 + 0.33 * b.cook, 1 - 0.08 * b.cook);
+        root.position.y = -0.017 * b.cook;
+      },
       dispose() { geo.dispose(); mat.dispose(); },
     };
   },

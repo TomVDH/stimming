@@ -5,6 +5,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStand
 import { abs, clamp, dot, exp, float, length, mix, mx_noise_float, normalize, positionLocal, sin, step, vec2, vec3 } from 'three/tsl';
 import { col3, latheX, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 // Smoothstep that also runs downhill when e0 > e1, as GLSL does.
 const sst = (e0, e1, x) => { const t = clamp(float(x).sub(e0).div(e1 - e0), 0, 1); return t.mul(t).mul(float(3).sub(t.mul(2))); };
@@ -156,7 +157,15 @@ export const thing: ThingModule = {
 
     const root = new Group();
     root.add(new Mesh(body, skinMat));
-    for (const s of [1, -1]) root.add(new Mesh(keep(new SphereGeometry(0.024, 24, 16).translate(0.118, 0.06, 0.05 * s)), eyeMat));
+    const eyes = [1, -1].map(s => new Mesh(keep(new SphereGeometry(0.024, 24, 16).translate(0.118, 0.06, 0.05 * s)), eyeMat));
+    root.add(...eyes);
+    const throat = spikes.cook ? new Mesh(keep(new SphereGeometry(1, 24, 16)),
+      new MeshStandardNodeMaterial({ color: 0xcbd380, roughness: 0.31 })) : null;
+    if (throat) {
+      throat.position.set(0.108, -0.014, 0);
+      throat.scale.set(0.055, 0.026, 0.049);
+      root.add(throat);
+    }
 
     // Front legs with three short fingers.
     for (const s of [1, -1]) {
@@ -220,13 +229,31 @@ export const thing: ThingModule = {
     let last = -1;
     return {
       root,
+      animate(b, dt, w) {
+        if (!throat) return;
+        const moving = !w.reduced && !b.fly && !b.held;
+        const phase = (b.age + b.seed) % 3.8;
+        const blink = moving ? Math.max(0, 1 - Math.abs(phase - 1.14) / 0.11) : 0;
+        const windup = b.hop?.ph === 1 ? b.hop.sit - b.hop.t : b.tk ?? 1;
+        const crouch = moving && !b.legT ? 1 - smoothstepJ(0, 0.32, windup) : 0;
+        const breath = moving ? Math.sin(b.age * 4.8 + b.seed) * 0.5 + 0.5 : 0;
+        const croak = moving ? Math.max(0, 1 - Math.abs(phase - 2.7) * 3.8) : 0;
+        const puff = 0.16 * breath + 0.55 * croak + 0.28 * crouch;
+        throat.scale.set(0.055 + puff * 0.044, 0.026 + puff * 0.051, 0.049 + puff * 0.04);
+        root.scale.y = 1 + 0.025 * breath - 0.21 * crouch;
+        root.position.y = -0.012 * crouch;
+        for (const eye of eyes) {
+          eye.scale.y = 1 - 0.92 * blink;
+          eye.position.y = 0.054 * blink;
+        }
+      },
       cook(t) {
         const e = Math.min(Math.max(t, 0), 1);
         if (Math.abs(e - last) < 1e-4) return;
         last = e;
         pose(e);
       },
-      dispose() { for (const g of geos) g.dispose(); skinMat.dispose(); legMat.dispose(); limbMat.dispose(); eyeMat.dispose(); },
+      dispose() { for (const g of geos) g.dispose(); skinMat.dispose(); legMat.dispose(); limbMat.dispose(); eyeMat.dispose(); throat?.material.dispose(); },
     };
   },
 };

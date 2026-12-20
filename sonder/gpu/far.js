@@ -1,9 +1,39 @@
 // @ts-check
 // Sonder on WebGPU: the far and middle towers, one node material for the instanced towers.
 // The GLSL twins are FAR_VS and FAR_FS in sonder/field.js, with rmFarWindow in rooms.js.
-// The material needs aCell, aGlass and aBay on the geometry, and aSlot and aShape per instance.
+// The material needs aCell, aGlass and aBay; farGeometry adds the instance data.
+// No InstancedMesh: three compiles a shader for each one.
 // A module imports no three.js code: the page passes THREE and TSL.
 import { makeHaze } from './sky.js';
+
+/**
+ * Draws one tower model many times, with no InstancedMesh.
+ * @param {any} THREE three/webgpu
+ * @param {any} base The model's geometry; its buffers are shared.
+ * @param {{ x: number, z: number, turn: number, height: number, slot: { x0: number, y0: number, cols: number, floors: number }, cut: number, podiumH: number, tint: number }[]} list
+ */
+export function farGeometry(THREE, base, list) {
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setIndex(base.index);
+  for (const k of Object.keys(base.attributes)) geo.setAttribute(k, base.attributes[k]);
+  // One interleaved buffer keeps the vertex buffer count low.
+  const data = new THREE.InstancedInterleavedBuffer(new Float32Array(list.length * 11), 11);
+  base.boundingBox ?? base.computeBoundingBox();
+  const b = base.boundingBox, r = Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z));
+  const box = new THREE.Box3(), at = new THREE.Vector3();
+  list.forEach((it, j) => {
+    data.array.set([it.x, it.z, Math.sin(it.turn), Math.cos(it.turn), it.slot.x0, it.slot.y0, it.slot.cols, it.slot.floors, it.cut, it.podiumH, it.tint], j * 11);
+    box.expandByPoint(at.set(it.x - r, 0, it.z - r)).expandByPoint(at.set(it.x + r, it.height + 10, it.z + r));
+  });
+  geo.setAttribute('aPlace', new THREE.InterleavedBufferAttribute(data, 4, 0));
+  geo.setAttribute('aSlot', new THREE.InterleavedBufferAttribute(data, 4, 4));
+  geo.setAttribute('aShape', new THREE.InterleavedBufferAttribute(data, 3, 8));
+  geo.instanceCount = list.length;
+  // The cull needs the box of all instances.
+  geo.boundingBox = box;
+  geo.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+  return geo;
+}
 
 /**
  * @param {any} THREE three/webgpu
@@ -13,7 +43,7 @@ import { makeHaze } from './sky.js';
  * book: from makeRoomBook. paint: VAN_PAINT. glassU: the records of rooms.js. haze: another haze, in place of sky.js.
  */
 export function makeFar(THREE, T, U, opts) {
-  const { Fn, float, vec2, vec3, vec4, ivec2, int, select, floor, fract, mix, smoothstep, abs, length, dot, sin, exp, clamp, max, min, mod, pow, step, normalize, fwidth, attribute, varying, positionLocal, positionWorld, normalWorld, cameraPosition } = T;
+  const { Fn, float, vec2, vec3, vec4, ivec2, int, select, floor, fract, mix, smoothstep, abs, length, dot, sin, exp, clamp, max, min, mod, pow, step, normalize, fwidth, attribute, varying, positionGeometry, positionWorld, normalGeometry, modelWorldMatrix, cameraPosition } = T;
   const { book, paint } = opts, GU = opts.glassU ?? {};
   const col = hex => T.uniform(new THREE.Color(hex));
   const uGlass = col(paint.glass), uSlab = col(paint.slab), uStone = col(paint.stone), uRoof = col(paint.roof), uWall = col(paint.wall), uSpan = col(paint.spandrel);
@@ -89,14 +119,16 @@ export function makeFar(THREE, T, U, opts) {
   };
 
   /* ---------- the vertex ---------- */
-  const aCell = attribute('aCell', 'vec2'), aGlass = attribute('aGlass', 'float'), aBay = attribute('aBay', 'float'), aSlot = attribute('aSlot', 'vec4'), aShape = attribute('aShape', 'vec3');
+  const aCell = attribute('aCell', 'vec2'), aGlass = attribute('aGlass', 'float'), aBay = attribute('aBay', 'float'), aSlot = attribute('aSlot', 'vec4'), aShape = attribute('aShape', 'vec3'), aPlace = attribute('aPlace', 'vec4');
   // aShape: floors cut from the middle, podium height, glass tint.
-  const pl = positionLocal, g = pl.y.sub(aShape.y).div(3), cut = g.greaterThan(2.01);
+  const pl = positionGeometry, g = pl.y.sub(aShape.y).div(3), cut = g.greaterThan(2.01);
   const material = new THREE.MeshBasicNodeMaterial();
   material.name = 'far-towers';
   material.fog = false;
-  // The instance turns about y only, so the height under the instance is the tower's own.
-  material.positionNode = vec3(pl.x, select(cut, pl.y.sub(aShape.x.mul(3)), pl.y), pl.z);
+  // aPlace: x, z, then sine and cosine of the turn about y.
+  const turn = p => vec3(p.x.mul(aPlace.w).add(p.z.mul(aPlace.z)), p.y, p.z.mul(aPlace.w).sub(p.x.mul(aPlace.z)));
+  material.positionNode = turn(vec3(pl.x, select(cut, pl.y.sub(aShape.x.mul(3)), pl.y), pl.z)).add(vec3(aPlace.x, 0, aPlace.y));
+  const vNormal = varying(modelWorldMatrix.mul(vec4(turn(normalGeometry), 0)).xyz, 'vFarNormal');
   // Only a face that starts on the podium loses cells; a top stack drops whole.
   const cellV = vec2(aCell.x, select(cut.and(aCell.y.greaterThanEqual(0)).and(g.sub(aCell.y).lessThan(1)), aCell.y.sub(aShape.x), aCell.y));
   const vCell = varying(cellV, 'vFarCell'), vGlass = varying(aGlass, 'vFarGlass'), vBay = varying(aBay, 'vFarBay'), vTint = varying(aShape.z, 'vFarTint'), vSlotRaw = varying(aSlot, 'vFarSlot');
@@ -111,7 +143,7 @@ export function makeFar(THREE, T, U, opts) {
   material.fragmentNode = Fn(() => {
     // Interpolation can leave a constant a hair off, so the slot and the kinds round.
     const slot = floor(vSlotRaw.add(0.5)).toVar(), bayK = floor(vBay.add(0.5));
-    const n = normalize(normalWorld), v = normalize(cameraPosition.sub(positionWorld));
+    const n = normalize(vNormal), v = normalize(cameraPosition.sub(positionWorld));
     const foot = fwidth(vCell).toVar(), q = fract(vCell).toVar(), e = max(foot, vec2(0.03)).toVar();
     const far = smoothstep(0.35, 0.9, max(foot.x, foot.y)).toVar();
     const tower = vGlass.greaterThan(0.75);

@@ -223,11 +223,15 @@ export function createActs(fx: Fx): Acts {
       if (!b.out && Math.random() < dt * 1.2) emit(w, b.x + rand(-0.04, 0.04), b.z + rand(-0.04, 0.04), rand(0.02, 0.035), rand(0.3, 0.5), null, 1);
     },
     anti(b, dt, w, all) {
+      let proximity = 0;
       if (Math.random() < dt * 2) emit(w, b.x + rand(-0.03, 0.03), b.z + rand(-0.03, 0.03), 0.04, 0.4, null, 2);
       for (const o of all.list) {
         if (o === b || !free(o) || o.kind === 'hole') continue;
-        if (Math.hypot(o.x - b.x, o.z - b.z) * w.rs < o.rad + b.rad) { annihilate(b, o, w); return; }
+        const gap = Math.hypot(o.x - b.x, o.z - b.z) * w.rs - o.rad - b.rad;
+        if (gap < 0) { annihilate(b, o, w); return; }
+        proximity = Math.max(proximity, 1 - gap / 0.25);
       }
+      if (w.cookFX) b.charge = proximity;
     },
     // A bone never cooks; it boils out a pale stock that thickens the soup.
     bone(b, dt, w) { if (Math.random() < dt * 1.2 * (0.3 + w.heat)) emit(w, b.x + rand(-0.08, 0.08), b.z + rand(-0.08, 0.08), 0.12, 0.05, [0.88, 0.03, 85], 0); },
@@ -237,8 +241,16 @@ export function createActs(fx: Fx): Acts {
       if (b.rt < 0 && !reduced(w)) { b.rollV += rand(-1, 1) < 0 ? -9 : 9; b.rt = rand(3, 6); }
     },
     // A spoonful of sun: the pot boils hard and glows orange, then it is spent.
-    sun(b, dt, w) {
+    sun(b, dt, w, all) {
       const rs = w.rs;
+      if (w.cookFX) {
+        for (const o of all.list) {
+          if (o.kind !== 'ice' || !free(o)) continue;
+          const heat = Math.max(0, 1 - Math.hypot(o.x - b.x, o.z - b.z) / 0.64);
+          o.cook = Math.min(1, o.cook + dt * heat * 0.29);
+          if (heat && !reduced(w) && Math.random() < dt * heat * 4) fx.puff(o.x, o.z, 0.1);
+        }
+      }
       if (!b.lit) {
         b.lit = 1;
         sunSave = sunSave ?? fx.getFire();
@@ -254,8 +266,9 @@ export function createActs(fx: Fx): Acts {
     },
     // The cloud rains on the soup for 25 s, then thins away.
     cloud(b, dt, w) {
-      const rs = w.rs, n = Math.floor(dt * 22 + Math.random());
-      for (let i = 0; i < n && !reduced(w); i++) fx.drop(b.x * rs + rand(-0.12, 0.12), b.y - 0.05, b.z * rs + rand(-0.12, 0.12), 0, -0.8, 0, rand(0.006, 0.01), RAIN);
+      const shower = w.cookFX ? (1 - smooth(19, 25, b.age)) * (1 + 0.47 * Math.sin(b.age * 2)) : 1;
+      const rs = w.rs, n = Math.floor(dt * 22 * shower + Math.random());
+      for (let i = 0; i < n && !reduced(w); i++) fx.drop(b.x * rs + rand(-0.12, 0.12), b.y - 0.05, b.z * rs + rand(-0.12, 0.12), w.cookFX ? b.vx : 0, -0.8, w.cookFX ? b.vz : 0, rand(0.006, 0.01), RAIN);
       if (Math.random() < dt * 10) fx.sound('rainSound', b.x);
       b.vx += Math.sin(b.age * 0.4 + b.seed) * 0.03 * dt;
       if (b.age > 25) b.gone = Math.max(b.gone, 1e-3);
@@ -267,7 +280,7 @@ export function createActs(fx: Fx): Acts {
       if (b.cook > 0.6) b.sink += dt * 0.02;
     },
     // A newt swims slow laps round the wall and keeps clear of the spoon.
-    newt(b, dt) {
+    newt(b, dt, w) {
       b.dir = b.dir ?? (Math.random() < 0.5 ? -1 : 1);
       b.ph = (b.ph ?? Math.atan2(b.z, b.x)) + dt * 0.35 * b.dir;
       const tx = Math.cos(b.ph) * 0.68, tz = Math.sin(b.ph) * 0.68, k = Math.min(1, dt * 2);
@@ -278,12 +291,19 @@ export function createActs(fx: Fx): Acts {
         const dx = b.x - spoon.x, dz = b.z - spoon.z, d = Math.hypot(dx, dz) + 1e-3;
         if (d < 0.35) { b.vx += dx / d * 2 * dt * 10; b.vz += dz / d * 2 * dt * 10; if (d < 0.2 && Math.random() < dt) b.dir = -b.dir; }
       }
-      b.cook = 0.5 + 0.5 * Math.sin(b.age * 9);
+      if (w.cookFX) {
+        const speed = Math.min(1, Math.hypot(b.vx, b.vz));
+        b.stroke = (b.stroke ?? 0) + dt * (5 + 12 * speed);
+        b.cook = w.reduced ? 0.5 : 0.5 + (0.21 + speed * 0.29) * Math.sin(b.stroke);
+      } else b.cook = 0.5 + 0.5 * Math.sin(b.age * 9);
     },
     // The watch ticks once a second of the pot's own time.
-    clock(b, dt) {
+    clock(b, dt, w) {
       b.tick = (b.tick ?? 1) - dt;
-      if (b.tick < 0) { b.tick += 1; fx.sound('tickSound', b.x); }
+      if (b.tick < 0) {
+        b.tick += 1; fx.sound('tickSound', b.x);
+        if (w.cookFX && !reduced(w)) w.imps.push([b.x, b.z, 0.065, -0.004]);
+      }
     },
     // The magnet draws other things in to cluster round it.
     magnet(b, dt, w, all) {
@@ -291,7 +311,9 @@ export function createActs(fx: Fx): Acts {
         if (o === b || !free(o) || o.kind === 'hole') continue;
         const dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz) + 1e-4;
         if (d > 0.9) continue;
-        const k = 0.35 / (d + 0.15);
+        const metal = w.cookFX && (o.kind === 'clock' || o.kind === 'magnet');
+        const k = (metal ? 0.67 : 0.35) / (d + 0.15);
+        if (metal) o.yawV += Math.sin(Math.atan2(-dz, dx) - o.yaw) * dt * 11;
         o.vx += dx / d * k * dt * 3; o.vz += dz / d * k * dt * 3;
       }
     },
@@ -309,6 +331,7 @@ export function createActs(fx: Fx): Acts {
       b.rt = (b.rt ?? rand(1, 2)) - dt;
       if (b.rt > 0 || reduced(w)) return;
       b.rt = rand(3, 5);
+      if (w.cookFX) w.imps.push([b.x, b.z, 0.13, -0.009]);
       const c = Math.cos(b.yaw), s = Math.sin(b.yaw), k = 4.5 / w.rs;
       const strokes = [[0, -0.034, 0, 0.034], [0, 0, -0.026, 0.03], [0, 0, 0.026, 0.03]];
       for (const [ax, az, bx, bz] of strokes) for (let i = 0; i <= 8; i++) {
@@ -332,14 +355,21 @@ export function createActs(fx: Fx): Acts {
     // Quicksilver splits into two beads on a hard stir, and beads that touch merge.
     quick(b, dt, w, all) {
       b.qt = Math.max(0, (b.qt || 0) - dt);
+      if (w.cookFX && (b.gone || b.held || w.draining)) return;
       const spoon = fx.spoon(), sp = Math.hypot(spoon.vx, spoon.vz);
       if (spoon.on && sp > 1.2 && b.scale > 0.45 && !b.qt && Math.hypot(b.x - spoon.x, b.z - spoon.z) < 0.14) {
-        b.scale *= 0.79; b.rad = b.K.W * b.scale; b.qt = 0.6;
+        b.scale *= w.cookFX ? Math.cbrt(0.5) : 0.79;
+        b.rad = b.K.W * b.scale; b.qt = 0.6;
         const p = makeBody('quick', b.x, b.z, { scale: b.scale });
         const nx = -spoon.vz / sp, nz = spoon.vx / sp;
         p.vx = b.vx + nx * 0.25 + spoon.vx * 0.2; p.vz = b.vz + nz * 0.25 + spoon.vz * 0.2;
         b.vx -= nx * 0.25; b.vz -= nz * 0.25;
         p.qt = 0.6; p.age = 0;
+        if (w.cookFX) {
+          p.y = b.y;
+          b.recoil = p.recoil = 1;
+          if (!w.reduced) w.imps.push([b.x, b.z, 0.054, -0.004]);
+        }
         all.list.push(p);
         all.trim();
         return;
@@ -347,7 +377,28 @@ export function createActs(fx: Fx): Acts {
       if (b.qt) return;
       for (const o of all.list) {
         if (o === b || o.kind !== 'quick' || o.gone || o.qt || o.fly) continue;
-        if (Math.hypot(o.x - b.x, o.z - b.z) * w.rs < (o.rad + b.rad) * 0.8) {
+        const dx = o.x - b.x, dz = o.z - b.z;
+        const gap = Math.hypot(dx, dz) * w.rs / (o.rad + b.rad);
+        if (w.cookFX) {
+          if (o.held || gap > 1.7) continue;
+          if (gap > 0.96) {
+            const pull = dt * (1.7 - gap) * 22;
+            b.vx += dx * pull; b.vz += dz * pull;
+            continue;
+          }
+          const volume = b.scale ** 3 + o.scale ** 3;
+          if (volume > 1.4 ** 3) continue;
+          const share = o.scale ** 3 / volume;
+          b.x += dx * share; b.z += dz * share;
+          b.vx += (o.vx - b.vx) * share;
+          b.vz += (o.vz - b.vz) * share;
+          b.scale = Math.cbrt(volume); b.rad = b.K.W * b.scale;
+          b.recoil = 1; b.qt = 0.24;
+          o.gone = 0.999;
+          if (!w.reduced) w.imps.push([b.x, b.z, b.rad, 0.004]);
+          return;
+        }
+        if (gap < 0.8) {
           b.scale = Math.min(1.4, Math.cbrt(b.scale ** 3 + o.scale ** 3)); b.rad = b.K.W * b.scale;
           b.vx = (b.vx + o.vx) / 2; b.vz = (b.vz + o.vz) / 2;
           o.gone = 0.9;
@@ -380,10 +431,17 @@ export function createActs(fx: Fx): Acts {
       b.yawV = 0;
     },
     // A dumpling sits low while raw and bobs up as it cooks through.
-    dumpling(b) {
+    dumpling(b, dt, w) {
       if (b.gone) return;
       const up = smooth(0.35, 0.85, b.cook);
-      if (up > 0.5 && !b.risen) { b.risen = true; b.vy += 0.5; }
+      if (up > 0.5 && !b.risen) {
+        b.risen = true;
+        if (!w.cookFX || !w.reduced) b.vy += 0.5;
+        if (w.cookFX && !w.reduced && !w.draining) {
+          fx.puff(b.x, b.z, 0.13);
+          w.imps.push([b.x, b.z, 0.085, -0.006]);
+        }
+      }
       b.sink = 0.01 * (1 - up);
     },
     // An egg cracks open as it lands, with a splash and a white bloom.
@@ -400,15 +458,22 @@ export function createActs(fx: Fx): Acts {
     lift(b, dt, w, all) {
       if (b.age < 0.7 || b.used) return;
       b.used = true;
-      for (const o of all.list) if (o !== b && free(o)) o.lev = { t: rand(-0.3, 0), dur: rand(2.8, 3.6), h: rand(0.22, 0.42), spin: rand(-1.5, 1.5), y: 0, vy: 0 };
+      for (const o of all.list) if (o !== b && free(o)) {
+        const delay = w.cookFX ? Math.hypot(o.x - b.x, o.z - b.z) * 0.48 : rand(0, 0.3);
+        o.lev = { t: -delay, dur: rand(2.8, 3.6), h: rand(0.22, 0.42), spin: rand(-1.5, 1.5), y: 0, vy: 0 };
+      }
       fx.flash(b.x * w.rs, b.y + 0.05, b.z * w.rs, 2, [0.4, 1.1, 0.8], 0.7, 1.1);
       b.gone = 0.97; b.zap = true;
       fx.sound('liftSound', b.x);
     },
     // The toadstool bursts when it is done.
     toad(b, dt, w) { if (b.cook >= 1) sporePop(b, w); },
-    ice(b) {
+    ice(b, dt, w) {
       if (!frost) frost = { x: b.x, z: b.z, r: 0, a: 0 };
+      if (w.cookFX) {
+        frost.x += (b.x - frost.x) * dt * 1.8;
+        frost.z += (b.z - frost.z) * dt * 1.8;
+      }
       // Cold vapour curls off it now and then.
       if (Math.random() < 0.004) fx.puff(b.x, b.z, 0.08);
     },
@@ -419,7 +484,9 @@ export function createActs(fx: Fx): Acts {
       b.hs = s;
       b.scale = 0.4 + 0.6 * s;
       b.vx *= Math.exp(-dt * 3); b.vz *= Math.exp(-dt * 3);
-      fx.holeDip(b.x * rs, b.z * rs, 0.06 * s, 0.16);
+      const feeding = w.cookFX && !reduced(w) ? Math.max(0, (b.feeding ?? 0) - dt * 2) : 0;
+      b.feeding = feeding;
+      fx.holeDip(b.x * rs, b.z * rs, (0.06 + feeding * 0.045) * s, 0.16 + feeding * 0.055);
       dipOn = true;
       if (b.age >= 20) { holePop(b, w); return; }
       for (const o of all.list) {
@@ -435,7 +502,7 @@ export function createActs(fx: Fx): Acts {
         // The flow alone lets things orbit; a steady drift draws them in.
         const inn = Math.min(d, s * 0.035 / (d + 0.05) * dt);
         o.x += dx / d * inn; o.z += dz / d * inn;
-        if (d < 0.08 + 0.4 * o.rad / rs) { o.gone = 1e-3; o.eaten = b; fx.sound('gulpSound', o); }
+        if (d < 0.08 + 0.4 * o.rad / rs) { o.gone = 1e-3; o.eaten = b; b.feeding = 1; fx.sound('gulpSound', o); }
       }
       // The soup turns round it and runs inward.
       const g = fx.grid();
@@ -514,6 +581,12 @@ export function createActs(fx: Fx): Acts {
       if (b.kind !== 'moon' || b.fly) continue;
       b.ph = (b.ph ?? rand(0, TAU)) + dt * TAU / 7;
       const m = 0.03 * smooth(0, 2, b.age) * (b.gone ? 1 - smooth(0, 1, b.gone) : 1);
+      if (w.cookFX && !reduced(w)) {
+        for (const o of list) if (o !== b && free(o) && !o.K.air) {
+          o.vx -= Math.cos(b.ph) * m * dt * 3;
+          o.vz -= Math.sin(b.ph) * m * dt * 3;
+        }
+      }
       tide[0] += m * Math.cos(b.ph); tide[1] += m * Math.sin(b.ph);
     }
     fx.tide(tide[0], tide[1]);

@@ -5,10 +5,10 @@ import { reduced } from '../../../shared/stim.js';
 import { state } from '../state.ts';
 import { clamp, ui } from '../setup.ts';
 import { U } from '../world/uniforms.ts';
-import { lerp, setSun, skyAt, skyH } from '../sky/sun.ts';
+import { lerp, setSun, skyAt, skyH, sstep } from '../sky/sun.ts';
 import { CLOUD_U } from '../clouds/clouds.ts';
 import { caseMesh } from '../gun/case.ts';
-import { ast, placeAst } from '../rock/asteroid.ts';
+import { ast, astMesh, astSize, placeAst } from '../rock/asteroid.ts';
 import { newShip, shipOff } from '../ship/battleship.ts';
 import { PU } from '../rock/trail.ts';
 import { prewarmEmbers } from '../rock/fragments.ts';
@@ -39,6 +39,7 @@ import { filmCut } from '../view/film-trial.ts'; // film-trial
 // The white then burns off fast, and the image springs back.
 // The game over's rewind runs longer, so its white can clear slowly first.
 const SPIN_T = 1.8, SPIN_GO = 3.4, DAYS_MAX = 1.5;
+const OPENING_FALL = 0.25;
 const spinT = () => (spin && spin.go ? SPIN_GO : SPIN_T);
 // The game over's white clears slower: GO_OUT.
 const FILL_IN = 0.3, FILL_HOLD = 0.1, FILL_OUT = 1.2, GO_OUT = 2.0;
@@ -122,6 +123,16 @@ export function stepSpin(dt: number) {
   stepFill(dt);
   if (!spin) return;
   spin.t += dt;
+  if (spin.go && state.strike?.hit && ast.state === 'struck') {
+    // Let the impact white clear before the rock lifts.
+    // Keep the strike latched so the gun cannot fire again.
+    const lift = sstep(spin.t, 0.65, SPIN_GO - FILL_IN);
+    ast.s = lerp(state.strike.s1, OPENING_FALL, lift);
+    state.rockGlowK = 1;
+    astMesh.visible = true;
+    astSize();
+    placeAst();
+  }
   // The rate grows e-fold every 0.8 s, then holds at DAYS_MAX.
   const w = Math.min(Math.PI * 2 * DAYS_MAX, Math.PI * Math.exp(spin.t / 0.8));
   spin.H -= w * dt;
@@ -168,7 +179,7 @@ function landReset() {
   // The old hit's clock goes too, so the start is clean.
   U.uHitP.value.w = -1e6;
   respawn();
-  ast.s = state.strikeTest ? 0.995 : 0.25;
+  ast.s = state.strikeTest ? 0.995 : OPENING_FALL;
   PU.uTrail.value = 1;
   placeAst();
   // A ship takes the rock's place in the sky.

@@ -17,6 +17,7 @@ export type Uniforms = {
   uStarT: V<number>;
   uCloudSun: V<THREE.Vector3>; uCloudAmb: V<THREE.Vector3>; uGLift: V<THREE.Vector2>;
   uHitP: V<THREE.Vector4>; uHitR: V<number>;
+  uCloudWave: V<THREE.Vector4>;
   uHaze: V<number>; uDustLoad: V<number>; uHazeH: V<number>; uLayer: V<THREE.Vector2>; uDeck: V<number>; uWisp: V<THREE.Vector3>;
   uAst: V<THREE.Vector4>; uAstR: V<number>; uAstC: V<THREE.Vector3>; uFill: V<number>;
   uRockL: V<THREE.Vector4>; uRockR: V<number>;
@@ -61,6 +62,7 @@ export const U = {
   uGLift: { value: new THREE.Vector2(4, 0.25) },
   // The hit: world position and the sim time of the hit.
   uHitP: { value: new THREE.Vector4(0, 0, 0, -1e6) },
+  uCloudWave: { value: new THREE.Vector4(0, 0, 0, 0) },
   uHitR: { value: 1000 },
   // Haze: dust per metre, and the height where it thins.
   uHaze: { value: 0.00013 },

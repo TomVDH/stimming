@@ -6,6 +6,7 @@ import { whenVisible, reduced, onReducedChange } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { aim, fitCamera, TARGET, type Fit } from './scene/stage.ts';
 import { createPost, type Post } from './scene/post.ts';
+import { spikes } from './spikes.ts';
 
 export type View = {
   renderer: WebGPURenderer;
@@ -39,8 +40,16 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
   const shows: ((on: boolean) => void)[] = [];
   let gate = () => true;
   let fit: Fit = fitCamera(1, 1);
+  let macro = spikes.macro;
 
   const place = () => {
+    if (macro) {
+      const yaw = look.x * 0.38;
+      camera.position.set(1.65 * Math.sin(yaw), 0.61 - look.y * 0.11, 1.65 * Math.cos(yaw));
+      camera.up.set(0, 1, 0);
+      camera.lookAt(0, 0.055, 0);
+      return;
+    }
     const e = aim(50, look.x * SWAY_YAW, -look.y * SWAY_PITCH);
     camera.position.set(...e.pos);
     camera.up.set(...e.up);
@@ -59,6 +68,12 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
       camera.fov = 2 * Math.atan(h / 2 / fit.focal) * 180 / Math.PI;
       camera.aspect = w / h;
       camera.setViewOffset(w, h, w / 2 - fit.ppx, h / 2 - fit.ppy, w, h);
+      if (macro) {
+        camera.clearViewOffset();
+        const lens = spikes.ingredient ? 22 : 33;
+        camera.fov = Math.min(62, lens / Math.min(1, w / h));
+      }
+      post.setMacro(macro);
       camera.updateProjectionMatrix();
       post.setSize(w, h, dpr);
       place();
@@ -113,5 +128,11 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
   canvas.addEventListener('pointerleave', () => { look.tx = look.ty = 0; });
   onReducedChange((on: boolean) => { if (on) look.tx = look.ty = look.x = look.y = 0; });
   new ResizeObserver(() => view.resize()).observe(canvas);
+  if (spikes.lens) addEventListener('keydown', e => {
+    if (e.key.toLowerCase() !== 'v' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if ((e.target as Element)?.closest?.('input, textarea, select, [contenteditable]')) return;
+    macro = !macro;
+    view.resize();
+  });
   return view;
 }

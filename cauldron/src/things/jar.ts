@@ -108,6 +108,11 @@ export const thing: ThingModule = {
       root,
       // Only the cork warms a little as it cooks; the glass stays clear.
       cook(t) { corkM.set(t); },
+      animate(b, dt, w) {
+        const pressure = w.reduced ? 0 : b.cook ** 4;
+        boltG.rotation.y = pressure * b.age * 1.5;
+        body.rotation.z = pressure * Math.sin(b.age * 27) * 0.085;
+      },
       dispose() {
         glass.dispose(); rim.dispose(); cork.dispose(); unit.dispose(); bolt.dispose();
         gm.dispose(); corkM.mat.dispose(); core.dispose(); halo.dispose();

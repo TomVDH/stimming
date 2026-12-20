@@ -6,6 +6,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { float, vec2, mix, smoothstep, length, clamp, uniform, positionLocal, mx_noise_float } from 'three/tsl';
 import { lch, col3 } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 type P = [number, number, number];
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
@@ -87,6 +88,10 @@ export const thing: ThingModule = {
         t = Math.min(Math.max(t, 0), 1);
         // Cooking puffs it by 5 per cent.
         mesh.scale.setScalar(1 + 0.05 * t);
+        if (spikes.cook) {
+          const steam = ss(0.25, 0.64, t) - 0.68 * ss(0.72, 1, t);
+          mesh.scale.set(1 + t * 0.06, 1 + steam * 0.35, 1 + steam * 0.18);
+        }
         ck.value = ss(0, 0.8, t);
       },
       dispose() {

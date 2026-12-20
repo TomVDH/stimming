@@ -9,8 +9,9 @@ import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as re
 import { intro as playIntro } from '../../shared/intro.js';
 import { slowTV } from '../../shared/slowtv.js';
 import { skyAt } from '../../shared/sky.js';
+import { dayAt } from '../../shared/daytime.js';
 import { makeVanTower, VAN_TOWERS, FLOOR_H } from '../../shared/megacity/vancouver.js';
-import { makeRoomBook, glassU } from '../../shared/megacity/near/rooms.js';
+import { makeRoomBook, glassU, GLASS, DIM, glassSync } from '../../shared/megacity/near/rooms.js';
 import { NEAR, TIERS, dressTower, kindsAt, turnAt } from '../field.js';
 import { bayShape } from '../van-bay-shape.js';
 import { makeLife } from '../life.js';
@@ -20,8 +21,15 @@ import { makeSky } from './sky.js';
 import { makeShore } from './shore.js';
 import { makeFarField } from './farfield.js';
 import { makePrecip } from './precip.js';
+import { makePane, WET_PANE } from './pane.js';
+import { makeStreet } from '../street.js';
+import { makeMirror } from './mirror.js';
+import { makeRooms } from '../../shared/megacity/near/rooms-tsl.js';
+import { makeFolkGpu } from '../../shared/megacity/near/folk-tsl.js';
+import { makeTv } from '../tv.js';
 import { weather } from '../../shared/weather.js';
 import { makeSurface } from './surface.js';
+import { makePost } from './post.js';
 mark('libs');
 
 const ID = 'sonder';
@@ -40,8 +48,9 @@ const U = {
   uAmb: uniform(new THREE.Vector3()), uSheen: uniform(new THREE.Color()),
   uHazeD: uniform(0.0013), uHazeH: uniform(180), uRoomT: uniform(0),
 };
-// The sky light stands at four times the toy's until the rooms give light.
-const LOOK = { hour: 21.8, amb: 4, glow: 1, sheen: 1, expo: 1.5, veil: 0.2, busy: 0.3 };
+const LOOK = { hour: 21.8, amb: 1, glow: 1, sheen: 1, expo: 1.5, veil: 0.2, busy: 0.3 };
+// ?hour= sets the clock, 0 to 24, until the Dev rows land.
+if (qs.get('hour')) LOOK.hour = (Number(qs.get('hour')) || 0) % 24;
 
 /* ---------- camera state: the values of sonder/main.js ---------- */
 const CAM = { x: 0, y: 42, dist: 190, mm: 250, yaw: 0, ease: 0.26, wobble: 0.6, rise: 0.88, lean: 5, zoomK: 1, dragK: 1, turnK: 1, glide: 0.32, pan: 0.38 };
@@ -80,9 +89,12 @@ const book = makeRoomBook(1024);
 const near = [];
 /** @type {any} */
 let life = null, veil = null;
-// ?gpu shows the rooms, on trial; ?gpu&lite shows the light ones.
+// ?lite keeps the light rooms.
 /** @type {any} */
-let rooms = null, folk = null, tv = null;
+let rooms = null, folk = null, tv = null, mirror = null;
+// Vancouver's towers wear low-e glass with a teal cast.
+GLASS.teal = 0.6;
+glassSync();
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -99,15 +111,13 @@ function addNear() {
   const kind = kindsAt(VISIT)[i], spec = VAN_TOWERS[kind], own = spec.floors + (spec.upper ?? 0);
   const t = i === 0 ? makeVanTower(keep, 'bay', n.seed, { shape: bayShape() })
     : makeVanTower(keep, kind, n.seed + VISIT * 7, { extra: (i === 1 ? Math.round(MAIN_FLOORS * 0.7) : Math.min(own, MAIN_FLOORS / 2)) - own });
-  // WebGPURenderer ignores the GLSL patches this adds, so the glass stays plain.
+  // WebGPURenderer ignores the GLSL patches this adds; the rooms module reads them.
   const slot = dressTower(t, U, keep, book, life);
-  // A faint glow lets the plain glass read; the rooms module replaces it.
-  // The light rooms compile in a twentieth of the time, so the page opens on them.
   folkOut.dress(t.group);
   // The rooms read the WebGL slab materials, so they dress first.
-  const lit = rooms ? t.group.children.filter(o => o.name === 'slabs' || o.name === 'decor').map(o => [o, grain.kindOf(o.material)]) : [];
-  if (rooms) rooms.dress(t, true);
-  else for (const f of t.faces) if (!f.podium) { f.mesh.material.emissive.copy(f.mesh.material.color); f.mesh.material.emissiveIntensity = 0.5; }
+  const lit = t.group.children.filter(o => o.name === 'slabs' || o.name === 'decor').map(o => [o, grain.kindOf(o.material)]);
+  // The light rooms compile in a twentieth of the time, so the page opens on them.
+  rooms.dress(t, true);
   for (const [o, kind] of lit) {
     if (!kind) continue;
     // Grain goes in the lit material; the room light follows it.
@@ -133,6 +143,7 @@ function face(yaw) {
     if (Math.abs(rel) < 0.52 && near[i].half !== undefined) continue;
     const half = at + Math.round(rel), w = half * Math.PI;
     if (half === near[i].half) continue;
+    MIRROR.dirty = true;
     near[i].half = half;
     near[i].group.position.set(HERO.x + dx * Math.cos(w), 0, HERO.z + dz * Math.cos(w));
     near[i].group.rotation.y = turnAt(VISIT, i) + w;
@@ -156,15 +167,28 @@ let sky = null;
 let farField = null;
 /** @type {ReturnType<typeof makePrecip> | null} */
 let precip = null;
+/** @type {ReturnType<typeof makePane> | null} */
+let pane = null;
 // ?storm=, ?snow= and ?fog= set the weather, 0 to 1, until the Dev rows land.
 const WX = { storm: clamp01(new URLSearchParams(location.search).get('storm')), snow: clamp01(new URLSearchParams(location.search).get('snow')), fog: clamp01(new URLSearchParams(location.search).get('fog')) };
 function clamp01(v) { return Math.min(1, Math.max(0, Number(v) || 0)); }
 const tierNow = () => quality() === 'high' ? 'high' : Math.min(innerWidth, innerHeight) < 500 ? 'low' : 'medium';
 /** @type {ReturnType<typeof makeShore> | null} */
 let shore = null;
+/** @type {ReturnType<typeof makeStreet> | null} */
+let street = null;
 function applyLook() {
   const n = nightAt(LOOK.hour), wx = weather(WX.storm, { fog: WX.fog }), wetSky = wx.clouds * Math.min(1, WX.storm * 3 + WX.snow);
-  const s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1 - wetSky, cover: Math.max(0.6, wetSky, WX.snow * 0.8), cloudGlow: 2 }, LOOK.hour) : skyAt(LOOK.hour), day = s.day;
+  const s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1 - wetSky, cover: Math.max(0.6, wetSky, WX.snow * 0.8), cloudGlow: 2 }, LOOK.hour) : skyAt(LOOK.hour), D = dayAt(LOOK.hour), day = D.day;
+  // Daylight drowns the lamps behind the glass.
+  DIM.day = 1 - 0.85 * day;
+  glassSync();
+  // String lights and lamps go out as the day comes.
+  const dusk = 1 - Math.min(1, day * 1.6);
+  for (const t of near) for (const o of t.group.children) {
+    if (o.name === 'halos') o.visible = dusk > 0.3;
+    else if (o.name === 'bulbs') o.material.color.setScalar(0.06 + 0.94 * dusk);
+  }
   // Storm and snow thicken the haze.
   U.uHazeD.value = 0.0013 + wx.fogD * 0.5 + 0.0012 * Math.max(WX.storm, WX.snow * 0.8);
   shore?.water(wx);
@@ -177,11 +201,35 @@ function applyLook() {
   U.uSheen.value.setRGB(s.anti[0] + glow.x * 2, s.anti[1] + glow.y * 2, s.anti[2] + glow.z * 2).multiplyScalar(LOOK.sheen);
   hemi.color.setRGB(s.zen[0], s.zen[1], s.zen[2]).multiplyScalar((10 - 8.2 * day) * LOOK.amb);
   hemi.groundColor.setRGB(glow.x, glow.y, glow.z).multiplyScalar(5 * LOOK.amb);
-  moon.position.set(300, 400, -500);
+  // The key light: the sun by day, brought round to the front; the moon by night.
+  if (day > 0.02) { moon.color.fromArray(D.light); moon.intensity = 2.4 * D.level * day * wx.sunK; moon.position.set(D.sun[0] * 500, Math.max(0.15, D.sun[1]) * 500, 320); }
+  else { moon.color.set(0xb8c8ff); moon.intensity = 0.1; moon.position.set(300, 400, -500); }
+  street?.set(day);
   life.night(n, day);
+  // The horizon city's windows follow the night and the day.
+  if (farField?.city) farField.city.uniforms.uWinK.value = (1 - 0.5 * n) * (1 - 0.85 * day) * (GLASS.light ?? 1);
   renderer.toneMappingExposure = LOOK.expo * (1 - 0.4 * day);
+  MIRROR.dirty = true;
 }
 
+/* ---------- the mirrored city: mirror.js ---------- */
+// A change of sky or towers redraws it, never a frame.
+// ready: its shaders are compiled.
+const MIRROR = { dirty: true, ready: false, at: 0 };
+const cityOf = () => ({ scene, rooms, at: new THREE.Vector3(HERO.x, 55, HERO.z), uCam: U.uCam, uSolid: sky?.uniforms.uSolid,
+  hide: [near[0].group, veil, precip?.object].filter(Boolean), panes: near.slice(1).flatMap(t => t.faces.map(f => f.mesh)) });
+function reflect() {
+  // A dragged slider waits for a quiet moment.
+  if (!MIRROR.ready || !MIRROR.dirty || performance.now() - MIRROR.at < 400) return;
+  MIRROR.dirty = false;
+  // The cube looks all round: nothing is culled for it.
+  for (const t of near) if (t.decor) t.decor.visible = true;
+  mirror.draw(cityOf());
+  MIRROR.at = performance.now();
+}
+
+/** @type {ReturnType<typeof makePost> | null} */
+let post = null;
 async function build() {
   // trackTimestamp costs a query each frame, so only ?stats asks for it.
   ({ renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: true, powerPreference: 'high-performance', trackTimestamp: qs.has('stats') }));
@@ -212,32 +260,45 @@ async function build() {
   veil.renderOrder = 5;
   veil.frustumCulled = false;
   scene.add(veil);
-  if (qs.has('gpu')) {
-    const [{ makeRooms }, { makeFolkGpu }, { makeTv }] = await Promise.all([import('../../shared/megacity/near/rooms-tsl.js'), import('../../shared/megacity/near/folk-tsl.js'), import('../tv.js')]);
-    // Their textures come first: the room shader compiles for them.
-    folk = makeFolkGpu(THREE, TSL, renderer);
-    tv = makeTv('../shared/loops/');
-    book.folkU.value = folk.texture;
-    book.tvU.value = tv.texture;
-    rooms = makeRooms(THREE, TSL, U, { book });
-    LOOK.amb = 1;
-  }
-  addNear();
+  // Their textures come first: the room shader compiles for them.
+  folk = makeFolkGpu(THREE, TSL, renderer);
+  tv = makeTv('../shared/loops/');
+  book.folkU.value = folk.texture;
+  book.tvU.value = tv.texture;
+  // The glass compiles for the cube, so the cube comes first.
+  mirror = makeMirror(THREE, renderer, { book, size: tierNow() === 'low' ? 512 : 1024 });
+  rooms = makeRooms(THREE, TSL, U, { book });
+  // Bokeh reads near once; place() keeps this value.
+  camera.near = Math.max(10, CAM.dist - 62);
+  // The bloom numbers are the WebGL toy's. ?film turns Film on.
+  post = makePost(THREE, TSL, renderer, scene, camera, U, { bloom: { strength: 0.45, radius: 0.55, threshold: 1.2, dirt: 0.6 }, grade: { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: 0.03 }, film: qs.has('film') });
+  pane = WET_PANE ? makePane(THREE, TSL, renderer) : null;
+  if (pane) post.insert(pane.node);
+  const hero = addNear(), pod = hero.podium;
+  // The lamps come before the first compile: the count of lights is in the shaders.
+  street = makeStreet({ group: hero.group, half: [pod.w / 2, pod.d / 2], mid: [pod.cx, pod.cz] });
+  scene.add(street.group);
 }
 
-// The full rooms compile off the main thread, then fade in over the light ones.
+// The full rooms and the mirrored city compile off the main thread, then fade in over the light rooms.
 async function furnished() {
+  const city = mirror.compile(cityOf);
   if (!qs.has('lite')) {
+    // Each use of a room has its own program; all of them compile at once.
+    await rooms.compile(near, m => post.compile(m));
+    mark('rooms compiled');
     near.forEach(t => rooms.dress(t));
     // three lists the meshes and their materials at once, before its first wait.
-    const ready = renderer.compileAsync(scene, camera);
+    const ready = post.compile();
     near.forEach(t => rooms.dress(t, true));
     await ready;
-    if (!renderer) return;
-    if (started) dissolve();
-    near.forEach(t => rooms.dress(t));
-    mark('full rooms');
   }
+  await city;
+  if (!renderer) return;
+  if (started) dissolve();
+  if (!qs.has('lite')) near.forEach(t => rooms.dress(t));
+  MIRROR.ready = true;
+  mark('full rooms');
   await folk.start(clock);
   poke();
 }
@@ -388,6 +449,7 @@ function resize() {
   renderer.setPixelRatio(pr);
   renderer.setSize(W, H, false);
   camera.aspect = W / H;
+  post?.resize(W, H, pr);
   const shown = TIERS[quality() === 'high' ? 'high' : Math.min(W, H) < 500 ? 'low' : 'medium'][0];
   near.forEach((t, i) => { t.group.visible = i < shown; });
   aim();
@@ -403,7 +465,14 @@ const FOLK_MS = 60;
 let folkAt = 0;
 const play = () => tv?.play(visible && !reduced() && slow.state !== 'sleep');
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
-function draw() { cull(); folkOut.update(); if (rooms) { rooms.upload(renderer); rooms.update(); } renderer.render(scene, camera); }
+function draw() { folkOut.update(); rooms.upload(renderer); rooms.update(); reflect(); cull(); lens(); post.render(); }
+// The WebGL toy's lens: 4 times a real one, at f/2.
+const LENS = { bokeh: { focus: CAM.dist, aperture: 0 } };
+function lens() {
+  const f = Math.min(36 * CAM.dist / VIEW.span / 1000, 0.25);
+  LENS.bokeh.aperture = 4 * f * f / (2 * (CAM.dist - f)) / (0.036 * H / W) / 2;
+  post.set(LENS);
+}
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || !started) return;
@@ -414,6 +483,7 @@ function frame(now) {
   life.tick(dt);
   if (!reduced()) sky?.update(dt);
   farField?.update(dt);
+  if (pane) { const w = weather(WX.storm, { fog: WX.fog }); pane.step(dt, { rain: Math.max(w.air, WX.snow * 0.3), wind: w.wind, fog: WX.fog }, reduced()); }
   if (precip) { const wet = weather(WX.storm, { fog: WX.fog }); precip.step(reduced() ? 0 : dt, reduced() ? 3 : clock, { camera, dist: CAM.dist, hero: HERO, rain: wet.air, snow: WX.snow, wind: wet.wind * 1.6, w: W, h: H }); }
   if (!reduced()) {
     tv?.draw(now);
@@ -568,7 +638,7 @@ whenVisible(stage, on => { visible = on; play(); if (on) wake(); else halt(); })
 onReducedChange(() => { play(); poke(); });
 onQuality(() => { farField?.setTier(tierNow()); resize(); });
 new ResizeObserver(() => resize()).observe(stage);
-addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); trash.forEach(o => o.dispose?.()); renderer?.dispose(); }, { once: true });
+addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); mirror?.dispose(); trash.forEach(o => o.dispose?.()); post?.dispose(); renderer?.dispose(); }, { once: true });
 
 mark('build');
 try {
@@ -577,16 +647,17 @@ try {
   resize();
   applyLook();
   life.tick(0);
-  await renderer.compileAsync(scene, camera);
+  await post.compile();
   stepDone();
   // Each neighbour builds in its own step, so the page never freezes.
   for (const _ of NEXT) {
     await rest();
     addNear();
-    life.night(nightAt(LOOK.hour));
+    // The new tower takes the hour's lamps and lit share.
+    applyLook();
     life.tick(0);
     resize();
-    await renderer.compileAsync(scene, camera);
+    await post.compile();
     stepDone();
   }
   draw();
@@ -594,9 +665,9 @@ try {
   // The people and the TV loops load behind the intro.
   tv?.arm();
   play();
-  if (rooms) furnished().catch(err => console.error('sonder: the full rooms failed, the light ones stay', err));
+  furnished().catch(err => console.error('sonder: the full rooms failed, the light ones stay', err));
   if (qs.has('stats')) stats = makeStats();
-  if (qs.has('qa')) Object.assign(globalThis, { __sonder: { THREE, TSL, renderer, backend, scene, camera, CAM, VIEW, HAND, SHOT, LOOK, U, near, book, life, slow, FRAMES, median, aim, place, draw, applyLook, halt, poke, ui } });
+  if (qs.has('qa')) Object.assign(globalThis, { __sonder: { THREE, TSL, renderer, backend, mirror, MIRROR, scene, camera, CAM, VIEW, HAND, SHOT, LOOK, U, near, book, life, slow, FRAMES, median, aim, place, draw, applyLook, halt, poke, ui } });
   await introDone;
   started = true;
   poke();

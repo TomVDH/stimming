@@ -5,6 +5,7 @@ import { BoxGeometry, BufferGeometry, Group, Matrix4, Mesh, MeshPhysicalNodeMate
 import { clamp, float, length, mix, mx_noise_float, positionLocal, sin, uniform, vec2 } from 'three/tsl';
 import { col3, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
 const ss = (a: number, b: number, x) => { const t = clamp(x.sub(a).div(b - a), 0, 1); return t.mul(t).mul(t.mul(-2).add(3)); };
@@ -52,6 +53,10 @@ export const thing: ThingModule = {
 
     const mat = new MeshPhysicalNodeMaterial({ metalness: 0 });
     mat.colorNode = c;
+    if (spikes.cook) {
+      const edge = length(p.xy).mul(18).clamp(0, 1);
+      mat.colorNode = mix(c, C(0.69, 0.12, 12), edge.mul(ck).mul(0.67));
+    }
     mat.roughnessNode = mix(mix(float(0.16), float(0.08), ck), float(0.6), skin);
 
     const root = new Group();

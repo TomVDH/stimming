@@ -6,6 +6,8 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { float, mix, smoothstep, sin, cos, abs, pow, atan, clamp, uniform, positionLocal, mx_noise_float } from 'three/tsl';
 import { lch, col3 } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
+import { bulbPaper } from './paper.ts';
 
 type P = [number, number, number];
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
@@ -38,7 +40,7 @@ function sd(x: number, y: number, z: number, s: number) {
   let d = sdEll(x + 0.005, y, z, 0.088 + s, 0.1 + s, 0.1 + s);
   // Deep seams between the cloves, fading toward the poles.
   const seam = 1 - Math.sqrt(Math.abs(Math.cos(4 * a + x * 3)));
-  d += 0.009 * seam * ss(0.1, 0.06, Math.abs(x + 0.005));
+  d += (0.009 + (spikes.cook ? s * 2 : 0)) * seam * ss(0.1, 0.06, Math.abs(x + 0.005));
   d = Math.max(d, -0.078 - x);
   // The neck: a tapering stalk of dry skin with a twist in it.
   d = smin(d, sdRCone(x, y, z, [0.05, 0, 0], [0.152, 0.004, 0], 0.04, 0.009), 0.045);
@@ -180,6 +182,7 @@ export const thing: ThingModule = {
     const bulbG = morph(skin(SHELLS.raw.rings, SHELLS.raw.p0, SHELLS.raw.p1), skin(SHELLS.done.rings, SHELLS.done.p0, SHELLS.done.p1));
     const roots = rootGeos();
     const bulb = new Mesh(bulbG, M.bulb), root = new Group();
+    const paper = spikes.cook ? bulbPaper(root, true) : null;
     root.add(bulb, ...roots.map(g => new Mesh(g, M.root)));
     return {
       root,
@@ -187,9 +190,11 @@ export const thing: ThingModule = {
         t = Math.min(Math.max(t, 0), 1);
         // Cooking swells the cloves by s.
         bulb.morphTargetInfluences[0] = t;
+        paper?.cook(t);
         ck.value = t;
       },
       dispose() {
+        paper?.dispose();
         for (const g of [bulbG, ...roots]) g.dispose();
         M.bulb.dispose(); M.root.dispose();
       },

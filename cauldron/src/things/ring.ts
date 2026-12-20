@@ -6,6 +6,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { abs, atan, clamp, float, mix, mx_noise_float, positionLocal, sin, uniform } from 'three/tsl';
 import { col3, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
 const ss = (a: number, b: number, x) => { const t = clamp(x.sub(a).div(b - a), 0, 1); return t.mul(t).mul(t.mul(-2).add(3)); };
@@ -59,12 +60,23 @@ export const thing: ThingModule = {
     mat.colorNode = c;
     mat.roughnessNode = mix(float(0.22), float(0.06), ck);
     mat.emissiveNode = C(0.85, 0.06, 85).mul(ck.mul(0.06));
+    if (spikes.cook) {
+      mat.transparent = true;
+      mat.opacityNode = mix(float(0.86), float(0.58), ck);
+      mat.depthWrite = false;
+    }
 
     const root = new Group();
     root.add(new Mesh(outer, mat), new Mesh(inner, mat));
     return {
       root,
-      cook(t: number) { ck.value = t; },
+      cook(t: number) {
+        ck.value = t;
+        if (spikes.cook) {
+          root.children[1].position.x = 0.09 * t * t;
+          root.children[1].rotation.z = Math.sin(t * Math.PI) * 0.32;
+        }
+      },
       dispose() { outer.dispose(); inner.dispose(); mat.dispose(); },
     };
   },

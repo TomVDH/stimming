@@ -164,9 +164,15 @@ void main() {
   // The blast pushes the cloud's pattern outward.
   float rim; vec3 push;
   vec3 hl0 = cloudHit(vP, 0.5, rim, push);
+  vec4 wave = cloudWave(vP);
+  // Keep the card inside its frame as the pressure front passes.
+  if (uCloudWave.x > 0.0) {
+    float reach = min(1.0, 0.00014 * W);
+    push = wave.xyz * reach;
+  }
   X -= vec2(dot(push, vR), push.y);
   // A tower leans away as the blast wave rolls through it, slow and heavy.
-  if (vS.z > 0.5) {
+  if (vS.z > 0.5 && uCloudWave.x == 0.0) {
     float tw = uStarT - uHitP.w, rw = length(vP - uHitP.xyz);
     // The wave front reaches the tower and passes; the push stays, easing back over a minute.
     float front = uBk > 0.0 && tw > 0.0 ? smoothstep(-25000.0, 5000.0, 7000.0 * tw - rw) : 0.0;
@@ -184,7 +190,7 @@ void main() {
   float tc = uStarT - uHitP.w;
   float a = smoothstep(0.0, soft, F) * smoothstep(-0.02 * H, 0.18 * H, vUv.y * H) * (1.0 - 0.7 * smoothstep(600.0, 4000.0, length(push)) * smoothstep(1.0, 9.0, tc));
   // The void blows the cloud away where it reaches; idle until a hit.
-  a *= 1.0 - voidIn(vP);
+  a = min(1.0, a * (1.0 + 1.4 * wave.w)) * (1.0 - voidIn(vP));
   if (a < 0.004) discard;
   // Pillow depth toward the eye gives a normal.
   float e = H * 0.03;
@@ -290,6 +296,7 @@ void main() {
   col += impCloud(P, N, V, X, F) * uImpCK;
   // Towers are tall and catch the blast hardest.
   col += 0.8 * (vS.z > 0.5 ? 2.2 : 1.0) * hl * (0.06 + 0.94 * max(dot(N, Lh), 0.0)) * (0.2 + 0.8 * shH) + rim * (sunC * 0.12 + amb * 0.45 + hl * 0.6 + 0.01);
+  col *= 1.0 + wave.w * (0.32 + 0.6 * thin);
   gl_FragColor = vec4(col, a * (1.0 - (vS.z > 0.5 ? 0.0 : 0.25) * thin));
 }`;
 export const CLOUD_VS = /* glsl */`

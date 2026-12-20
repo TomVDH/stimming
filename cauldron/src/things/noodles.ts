@@ -5,6 +5,8 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { float, vec2, mix, smoothstep, length, clamp, uniform, positionLocal, mx_noise_float } from 'three/tsl';
 import { lch, col3 } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { createStrand } from '../sim/strand.ts';
+import { spikes } from '../spikes.ts';
 
 type P = [number, number, number];
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
@@ -92,17 +94,56 @@ export const thing: ThingModule = {
     mat.colorNode = mix(c, C(0.88, 0.07, 92), ck.mul(0.5));
     mat.roughnessNode = mix(float(0.45), float(0.14), ck);
     // Cooking swells each strand by s.
-    const geos = Array.from({ length: 6 }, (_, i) => morph(strandGeo(i, 0.0085), strandGeo(i, 0.0085 + 0.012)));
+    const geos = Array.from({ length: spikes.cook ? 4 : 6 }, (_, i) => morph(strandGeo(i, 0.0085), strandGeo(i, spikes.cook ? 0.013 : 0.0205)));
     const meshes = geos.map(g => new Mesh(g, mat)), root = new Group();
     root.add(...meshes);
+    const tails = spikes.cook ? [0.2, 3.45].map(phase => {
+      const rope = createStrand(phase), geo = new BufferGeometry(), indices: number[] = [];
+      const pos = new Float32BufferAttribute(new Float32Array(rope.knots.length * 8 * 3), 3);
+      for (let i = 1; i < rope.knots.length; i++) for (let j = 0; j < 8; j++) {
+        const a = (i - 1) * 8 + j, b = (i - 1) * 8 + (j + 1) % 8;
+        indices.push(a, a + 8, b, b, a + 8, b + 8);
+      }
+      geo.setIndex(indices);
+      geo.setAttribute('position', pos);
+      const mesh = new Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      root.add(mesh);
+      return { rope, geo, pos, mesh };
+    }) : [];
     return {
       root,
+      animate(b, dt, w, spoon) {
+        const co = Math.cos(b.yaw), sn = Math.sin(b.yaw);
+        for (const { rope, geo, pos, mesh } of tails) {
+          mesh.visible = !b.fly && !b.lev && !w.draining && !w.reduced;
+          if (!mesh.visible) continue;
+          rope.step(b, dt, w, spoon);
+          const knots = rope.knots;
+          for (let i = 0; i < knots.length; i++) {
+            const knot = knots[i], l = knots[Math.max(0, i - 1)], r = knots[Math.min(i + 1, knots.length - 1)];
+            const theta = Math.atan2(r.z - l.z, r.x - l.x) + b.yaw;
+            const x = (knot.x - b.x) * w.rs, z = (knot.z - b.z) * w.rs;
+            const y = knot.lift + 0.006 + 0.008 * Math.sin(i * 0.86 + b.age * 1.6);
+            const radius = (0.008 + 0.004 * b.cook) * (i === knots.length - 1 ? 0.1 : 1);
+            for (let j = 0; j < 8; j++) {
+              const angle = j * Math.PI / 4, side = radius * Math.cos(angle);
+              pos.setXYZ(i * 8 + j, co * x - sn * z - Math.sin(theta) * side,
+                y + radius * Math.sin(angle), sn * x + co * z + Math.cos(theta) * side);
+            }
+          }
+          pos.needsUpdate = true;
+          geo.computeVertexNormals();
+        }
+      },
       cook(t: number) {
         t = Math.min(Math.max(t, 0), 1);
         for (const m of meshes) m.morphTargetInfluences[0] = t;
         ck.value = t;
       },
       dispose() {
+        for (const tail of tails) tail.geo.dispose();
         for (const g of geos) g.dispose();
         mat.dispose();
       },

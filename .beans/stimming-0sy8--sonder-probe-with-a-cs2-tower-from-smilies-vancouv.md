@@ -7,7 +7,7 @@ priority: normal
 tags:
     - sonder
 created_at: 2026-12-17T21:06:03Z
-updated_at: 2026-12-18T21:48:11Z
+updated_at: 2026-12-20T06:18:56Z
 parent: stimming-msj1
 ---
 
@@ -85,3 +85,7 @@ Tom: one living room and kitchen on the whole south curve; kitchens must not spl
 - [x] Windows back on walls 4, 19, 22, 25 and 28; only walls 5 and 7 stay solid, because that bedroom has wall 6 (Tom: 'Give windows back')
 
 - [x] The viewer has a Storeys slider (6 to 60 plain floors under the penthouses) for our tower (Tom: 'add a slider to add the amount of stories')
+
+- [x] Punched bedroom windows larger (up to 2.4 m wide, sill 0.5 m); one more mullion on each rounded glass corner (Tom, 2026-12-19)
+
+- [x] Slab swings from the south west round bay to the sweep in one curve; roof strips cut to the round glass corners (Tom, 2026-12-19)

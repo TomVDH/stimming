@@ -126,6 +126,11 @@ async function load(browser, url, view, patches) {
   await page.waitForFunction(() => window.__qa && window.__qa.still && window.__qa.stormSolo, null, { timeout: 60000 })
     .catch(() => { throw new Harness(`the toy did not start: ${errs.slice(0, 3).join(' | ') || 'no __qa.still'}`); });
   await page.evaluate(() => window.__qa.freeze(true));
+  // Reproduce the golden stage insets before rendering. Never rescale captures.
+  await page.addStyleTag({ content: `#stage {
+    width: ${view.width - 32}px !important;
+    height: ${view.height - 48}px !important;
+  }` });
   await page.waitForTimeout(7000);
   if (missing.length) throw new Harness(`a patch anchor is missing, so the code moved; update tools/clouds-check.mjs:\n  ${missing.join('\n  ')}`);
   return { ctx, page, errs };
@@ -138,7 +143,9 @@ async function shot(page, sun, solo = null, jpg = false) {
     qa.stormSolo(solo);
     qa.still({ ...still, sun });
     qa.run(0.2);
-    const cv = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    // The full-window wave overlay is larger than the inset WebGL stage.
+    const cv = document.querySelector('#stage > canvas[data-engine]');
+    if (!cv) throw new Error('Railgun scene canvas missing from #stage');
     return { png: cv.toDataURL('image/png'), jpg: jpg ? cv.toDataURL('image/jpeg', 0.95) : null };
   }, { sun, solo, jpg, still: STILL });
 }

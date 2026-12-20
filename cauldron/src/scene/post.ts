@@ -9,11 +9,13 @@ import {
 import { BackSide, Color, DepthTexture, HalfFloatType, NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Vector2, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
 import { reduced } from '../../../shared/stim.js';
 import { POT } from './stage.ts';
+import { spikes } from '../spikes.ts';
 
 export type Post = {
   render(): void;
   setSize(w: number, h: number, dpr: number): void;
   setFlick(k: number): void;
+  setMacro(on: boolean): void;
   compile(): Promise<void>;
 };
 
@@ -45,6 +47,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   // The lens focuses on the pot; the floor softens with distance from it.
   // Only the floor and the haze past it blur; the pot, the soup and the things stay sharp.
   const ro = U.camWorld.mul(vec4(0, 0, 0, 1)).xyz;
+  const macro = uniform(0);
   const floorAt = (u) => {
     const d = tDepth.sample(u);
     const p = U.camWorld.mul(vec4(getViewPosition(u, d, U.projInv), 1)).xyz;
@@ -52,7 +55,9 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   };
   const cocAt = (u) => {
     const f = floorAt(u);
-    return f.x.mul(smoothstep(0.6, 3.4, abs(f.y.sub(length(ro)))));
+    const distance = abs(f.y.sub(length(ro)));
+    const floorBlur = f.x.mul(smoothstep(0.6, 3.4, distance));
+    return spikes.lens ? mix(floorBlur, smoothstep(0.14, 0.85, distance), macro) : floorBlur;
   };
 
   // The back layer: a four-tap box down to half size, the fire taken out.
@@ -143,7 +148,8 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
     const fr = tFront.sample(su);
     const blurred = col.div(wsum).mul(float(1).sub(fr.a)).add(fr.rgb);
     const sharp = tColor.sample(su).rgb.mul(float(1).sub(fr.a)).add(fr.rgb);
-    const lit = mix(sharp, blurred, floorAt(su).x);
+    const mask = floorAt(su).x;
+    const lit = mix(sharp, blurred, spikes.lens ? mix(mask, smoothstep(0, 0.35, bk.a), macro) : mask);
     // Bloom adds on top, at 0.55.
     const c0 = lit.add(tBloom.sample(su).rgb.mul(U.bloomK));
     // grade.js gdGrade: tint, vignette, then grain that eases off in the shadows.
@@ -188,6 +194,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   let seedN = 0, heat = 0.5;
 
   return {
+    setMacro(on) { macro.value = on ? 1 : 0; },
     render() {
       linkFire();
       drawScene();

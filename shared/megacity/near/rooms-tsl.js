@@ -10,9 +10,10 @@ import { MAX_BOXES, MAX_BALLS, MAX_ITEMS } from './layout.js';
 import { MAX_LEAVES } from './props.js';
 import { MAX_PARTS } from './turned.js';
 import { SET_MAX } from './sets.js';
+import { useAt } from './uses.js';
 
 // The most that each loop runs. Uniforms keep the compiler from unrolling.
-const LOOPS = { uRmLQ: MAX_ITEMS, uRmLSet: SET_MAX, uRmLNB: MAX_BOXES, uRmLS: MAX_BALLS, uRmLP: MAX_LEAVES, uRmLT: MAX_PARTS };
+const LOOPS = { uRmLQ: MAX_ITEMS, uRmLSet: SET_MAX, uRmLNB: MAX_BOXES, uRmLS: MAX_BALLS, uRmLW: 2, uRmLP: MAX_LEAVES, uRmLT: MAX_PARTS };
 // What each mesh of glass has for itself.
 const FACE = { uRoomSlot: 'vec4', uRoomGrid: 'vec4', uRoomShell: 'vec3', uRoomTurn: 'float', uMains: 'float', uPaint: 'color', uRough: 'float', uMetal: 'float' };
 
@@ -25,6 +26,45 @@ export function roomsOf(material) {
   const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
   material.onBeforeCompile(shader);
   return shader.uniforms;
+}
+
+/** The use that `roomPatch` gave a WebGL glass material; '' holds them all. @param {any} material */
+function useOf(material) {
+  const m = /^rooms-near-\d+([a-z]*)$/.exec(material.customProgramCacheKey());
+  if (!m) throw new Error('This glass has no rooms');
+  return m[1];
+}
+
+/**
+ * Cuts a bent face along its windows and sorts the pieces by the use of each room.
+ * The cuts lie in the old flat pieces, so the curve stays the same.
+ * @param {any} THREE @param {any} f The face. @param {ArrayLike<number>} plans @param {number} cols Both from the tower.
+ * @returns {{ geometry: any, uses: string[] }} One use for each geometry group.
+ */
+export function cutBent(THREE, f, plans, cols) {
+  const { position, normal } = f.mesh.geometry.attributes, n = f.cols.length, foot = [];
+  for (let i = 0; i < position.count; i++) if (position.getY(i) < 1e-4) foot.push([position.getX(i), position.getZ(i), normal.getX(i), normal.getZ(i)]);
+  foot.sort((a, b) => a[0] - b[0]);
+  for (let c = 1; c < n; c++) {
+    const u = c * f.pitch, k = foot.findIndex(v => v[0] > u);
+    if (k < 1 || u - foot[k - 1][0] < 1e-4) continue;
+    const a = foot[k - 1], b = foot[k], t = (u - a[0]) / (b[0] - a[0]);
+    foot.splice(k, 0, a.map((v, i) => v + (b[i] - v) * t));
+  }
+  const pos = [], nor = [], /** @type {Map<string, number[]>} */ cells = new Map();
+  for (let y = 0; y <= f.floors; y++) for (const [u, z, nx, nz] of foot) { pos.push(u, y * f.floorH, z); nor.push(nx, 0, nz); }
+  for (let y = 0; y < f.floors; y++) for (let i = 0; i + 1 < foot.length; i++) {
+    const c = Math.min(n - 1, Math.max(0, Math.floor((foot[i][0] + foot[i + 1][0]) / 2 / f.pitch))), use = useAt(plans[(y * cols + f.col0 + c) * 4 + 2]);
+    const a = y * foot.length + i, d = a + foot.length;
+    if (!cells.has(use)) cells.set(use, []);
+    cells.get(use)?.push(a, a + 1, d, d, a + 1, d + 1);
+  }
+  const geometry = new THREE.BufferGeometry(), index = [...cells.values()];
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geometry.setIndex(index.flat());
+  index.reduce((from, list, i) => { geometry.addGroup(from, list.length, i); return from + list.length; }, 0);
+  return { geometry, uses: [...cells.keys()] };
 }
 
 /**
@@ -47,13 +87,14 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
   // The slabs and the balcony things use uPorch; no function of the glass does.
   for (const [n, type] of Object.entries({ ...UNIFORMS, uPorch: 'vec2' })) {
     if (n in FACE) continue;
+    if (!(n in LOOPS) && !U[n]?.isNode && !records[n]) throw new Error(`No value for ${n}`);
     if (n in LOOPS) R[n] = T.uniform(LOOPS[n], 'int');
     else if (U[n]?.isNode) R[n] = U[n];
     else if (type === 'sampler2D') maps.push([R[n] = T.texture(records[n].value ?? none), records[n]]);
     else if (type === 'samplerCube') maps.push([R[n] = T.cubeTexture(records[n].value), records[n]]);
     else live.push([R[n] = T.uniform(blank[type]()), records[n]]);
   }
-  // One material serves every pane, so one shader compiles.
+  // One material serves every pane of one use.
   for (const [n, type] of Object.entries(FACE)) {
     R[n] = T.uniform(blank[type]()).onObjectUpdate(({ object }, self) => {
       const v = object.userData.rooms?.[n]?.value;
@@ -71,14 +112,14 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
   // What the first slot works out for the later ones.
   const out = { window: global('vec4', 'rmW'), glow: global('vec3', 'rmGlowOut') };
 
-  function material(lite) {
+  function material(lite, use = '') {
     const m = new THREE.MeshStandardNodeMaterial(look);
-    m.name = lite ? 'rooms-lite' : 'rooms';
+    m.name = lite ? 'rooms-lite' : `rooms${use && '-'}${use}`;
     const at = T.varying(T.positionGeometry, 'vRmP');
     const ray = T.varying(T.positionGeometry.sub(T.modelWorldMatrixInverse.mul(T.vec4(T.cameraPosition, 1)).xyz), 'vRmV');
     m.colorNode = T.Fn(() => {
       // three keeps a function's code for each backend, so each build makes its own.
-      const { rmWetAt, rmWindow, rmGlass } = roomFns(T, R, G, F, ret, pick, lite);
+      const { rmWetAt, rmWindow, rmGlass } = roomFns(T, R, G, F, ret, pick, lite, use);
       G.vRoomP.assign(at);
       G.vRoomV.assign(ray);
       G.vRoomA.assign(T.modelWorldMatrix.element(T.int(0)).xz);
@@ -101,7 +142,11 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
     m.emissiveNode = out.glow;
     return m;
   }
-  const full = material(false), lite = material(true);
+  const lite = material(true);
+  /** @type {Map<string, any>} */
+  const fulls = new Map();
+  /** The full rooms of one use. @param {string} use */
+  const full = use => { if (!fulls.has(use)) fulls.set(use, material(false, use)); return fulls.get(use); };
 
   // The light of one room: its tint, its lamps, and what its blind lets out.
   const lit = ({ rmFetch, rmHash, rmTint }, c, fl, shade) => {
@@ -152,7 +197,7 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
     return T.diffuseColor.rgb.mul(porch);
   }
   /** @type {any[]} */
-  const outside = [];
+  const outside = [], cuts = [];
   /** @type {any} */
   let things = null;
   // The slabs and the balcony things take the light of the rooms.
@@ -215,16 +260,50 @@ export function makeRooms(THREE, TSL, U, { book, look = {}, swap = {} }) {
     book.dirty = false;
   }
   return {
-    material: full, lite, uniforms: R, update, upload,
+    full, lite, uniforms: R, update, upload,
     /**
      * Puts the rooms, and their light on the slabs and balconies, in a tower that `dressTower` dressed for WebGL.
-     * @param {{ faces: any[], group: any }} tower
+     * @param {{ faces: any[], group: any, plans?: ArrayLike<number>, cols?: any }} tower
      * @param {boolean} [light] True takes the light rooms.
      */
     dress(tower, light = false) {
       glow(tower);
-      for (const f of tower.faces) { f.mesh.userData.rooms ??= { uMains: { value: 1 }, ...roomsOf(f.full), uPaint: { value: f.full.color }, uRough: { value: f.full.roughness }, uMetal: { value: f.full.metalness } }; f.mesh.material = light ? lite : full; }
+      for (const f of tower.faces) {
+        // A face with several uses holds one material for each geometry group.
+        const list = [f.full].flat(), [own] = list;
+        f.mesh.userData.rooms ??= { uMains: { value: 1 }, ...roomsOf(own), uPaint: { value: own.color }, uRough: { value: own.roughness }, uMetal: { value: own.metalness } };
+        let uses = f.mesh.userData.uses ??= list.map(useOf);
+        // dressTower leaves the whole shader on a bent face with several uses.
+        if (f.bend && !uses[0] && tower.plans) {
+          const cut = cutBent(THREE, f, tower.plans, tower.cols);
+          f.mesh.geometry = cut.geometry;
+          cuts.push(cut.geometry);
+          uses = f.mesh.userData.uses = cut.uses;
+        }
+        const mats = light ? [lite] : uses.map(full);
+        f.mesh.material = mats.length > 1 ? mats : mats[0];
+      }
     },
-    dispose() { book.mark = mark; full.dispose(); lite.dispose(); outside.forEach(m => m.dispose()); none.dispose(); },
+    /**
+     * Starts the compile of every use at once; three alone compiles one after the other.
+     * @param {any[]} towers Towers that `dress` had.
+     * @param {(mesh: any) => Promise<any>} start Calls compileAsync with the mesh; three lists the mesh before its first wait.
+     */
+    compile(towers, start) {
+      const seen = new Set(), waits = [];
+      for (const { faces } of towers) for (const { mesh } of faces) for (const use of mesh.userData.uses) {
+        if (seen.has(use)) continue;
+        seen.add(use);
+        const was = mesh.material, culled = mesh.frustumCulled;
+        mesh.material = full(use);
+        // A use that the eye cannot see yet compiles too.
+        mesh.frustumCulled = false;
+        waits.push(start(mesh));
+        mesh.material = was;
+        mesh.frustumCulled = culled;
+      }
+      return Promise.all(waits);
+    },
+    dispose() { book.mark = mark; fulls.forEach(m => m.dispose()); lite.dispose(); outside.forEach(m => m.dispose()); cuts.forEach(g => g.dispose()); none.dispose(); },
   };
 }

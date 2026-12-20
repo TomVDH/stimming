@@ -2,7 +2,8 @@
 // Tomato chunk, as sdChunk: a wedge cut from a whole tomato.
 // The skin is on the curve; two flat cut faces meet at the core.
 // The wedge lies on its side, so one cut face looks up.
-import { BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, MeshPhysicalNodeMaterial } from 'three/webgpu';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshPhysicalNodeMaterial } from 'three/webgpu';
+import { spikes } from '../spikes.ts';
 import { abs, atan, clamp, float, length, mix, mx_noise_float, positionLocal, uniform, vec3 } from 'three/tsl';
 import { col3, lch } from './lib.ts';
 import type { ThingModule } from './types.ts';
@@ -20,7 +21,7 @@ export const thing: ThingModule = {
     // In q the tomato's axis runs along z, its radius 0.072, 0.0667 along z.
     // The cut faces open 0.557 rad either side of +y.
     const RX = 0.072, RZ = 0.072 / 1.08, AL = Math.atan2(0.53, 0.85);
-    const NT = 24, NF = 12, NR = 6;
+    const NT = 24, NF = 12, NR = spikes.cook ? 14 : 6;
     const pos: number[] = [], idx: number[] = [];
     const grid = (w: number, h: number, at: (i: number, j: number) => [number, number, number]) => {
       const b = pos.length / 3;
@@ -50,6 +51,15 @@ export const thing: ThingModule = {
       if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; }
     }
     const geo = new BufferGeometry();
+    if (spikes.cook) {
+      for (let i = 0; i < pos.length; i += 3) {
+        const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+        const warp = Math.sin(94 * z + 52 * y) * 0.003 + Math.cos(176 * x - 133 * z) * 0.0018;
+        pos[i] += warp;
+        pos[i + 1] += warp * 0.6;
+        pos[i + 2] += Math.sin(69 * y + 53 * z) * 0.003;
+      }
+    }
     geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
@@ -65,8 +75,14 @@ export const thing: ThingModule = {
     // A thick red wall.
     let c = C(0.5, 0.19, 30);
     // A seed pocket of yellow-green jelly, split by a septum.
-    const pocket = ss(0.28, 0.34, rr).mul(ss(0.78, 0.7, rr)).mul(ss(0.05, 0.14, abs(a)));
-    c = mix(c, C(0.72, 0.12, 95), pocket.mul(0.85));
+    let pocket = ss(0.28, 0.34, rr).mul(ss(0.78, 0.7, rr)).mul(ss(0.05, 0.14, abs(a)));
+    if (spikes.cook) {
+      const radial = rr.sub(0.52).div(0.235), axial = abs(q.z).sub(0.021).div(0.021);
+      const cavity = radial.mul(radial).add(axial.mul(axial)).add(n3(p.mul(117)).mul(0.42));
+      pocket = ss(1.32, 0.86, cavity).mul(ss(0.15, 0.38, abs(a)));
+      c = mix(c, C(0.77, 0.16, 43), n3(p.mul(87)).mul(0.68));
+    }
+    c = mix(c, spikes.cook ? C(0.67, 0.13, 65) : C(0.72, 0.12, 95), pocket.mul(0.85));
     // Pale seeds in the jelly.
     c = mix(c, C(0.9, 0.06, 90), ss(0.62, 0.72, n3(p.mul(140))).mul(pocket));
     // A pale core.
@@ -76,14 +92,40 @@ export const thing: ThingModule = {
 
     const mat = new MeshPhysicalNodeMaterial({ metalness: 0 });
     mat.colorNode = c;
-    mat.roughnessNode = mix(mix(mix(float(0.2), float(0.08), pocket), float(0.12), skin), float(0.06), ck);
+    mat.roughnessNode = mix(mix(mix(float(spikes.cook ? 0.36 : 0.2), float(0.08), pocket), float(0.12), skin), float(0.06), ck);
 
     const root = new Group();
     root.add(new Mesh(geo, mat));
+    // The loose peel rolls back from the upper cut face.
+    const peel = spikes.cook ? new BufferGeometry() : null;
+    const red = peel ? new MeshPhysicalNodeMaterial({ color: 0xb5210b, roughness: 0.19, side: DoubleSide }) : null;
+    if (peel) {
+      const points: number[] = [], faces: number[] = [];
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24, a = t * 4.4;
+        for (let j = -1; j <= 1; j++) {
+          const z = 0.018 * j * (1 - 0.64 * t) + 0.011 * Math.sin(a);
+          const x = -0.033 + 0.004 * j * j - 0.021 * Math.sin(a);
+          const y = 0.01 + 0.018 * (1 - Math.cos(a)) + 0.006 * j * Math.sin(2 * a);
+          points.push(x, y, z);
+          if (i && j > -1) {
+            const k = i * 3 + j + 1;
+            faces.push(k - 4, k - 3, k, k - 4, k, k - 1);
+          }
+        }
+      }
+      peel.setAttribute('position', new Float32BufferAttribute(points, 3));
+      peel.setIndex(faces);
+      peel.computeVertexNormals();
+      root.add(new Mesh(peel, red));
+    }
     return {
       root,
-      cook(t: number) { ck.value = t; },
-      dispose() { geo.dispose(); mat.dispose(); },
+      cook(t: number) {
+        ck.value = t;
+        if (peel) root.scale.y = 1 - t * 0.48;
+      },
+      dispose() { geo.dispose(); mat.dispose(); peel?.dispose(); red?.dispose(); },
     };
   },
 };

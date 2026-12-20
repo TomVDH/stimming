@@ -1,7 +1,6 @@
 // Load order: sound/ship runs first.
 import './ship.ts';
 import { clamp, rad } from '../setup.ts';
-import { aimNow } from '../ship/hit.ts';
 import { blip, burst, filt, jit, kit, track } from './kit.ts';
 
 /* ---------- the traverse motor ---------- */
@@ -36,28 +35,30 @@ function motorStart(ac: BaseAudioContext) {
   for (const s of srcs) s.start();
   motor = { srcs, g, pump, gear, bp, chat, fg, on: false, quiet: false, off: 0, next: 0, n: 0 };
 }
-// The traverse sound is off for now (Tom, 2026-11-12).
-const MOTOR_ON = false;
 // The frame loop feeds the motor the gun's slew speed.
-export function motorUpdate() {
-  if (!MOTOR_ON) return;
-  const s = clamp(Math.hypot(aimNow.vy, aimNow.ve) / SLEW_TOP, 0, 1), ac = kit.live();
+export function motorUpdate(speed: number) {
+  const s = clamp(speed / SLEW_TOP, 0, 1);
+  if (!motor && s <= 0.1) return;
+  const ac = kit.live();
   if (!ac) { motorStop(true); return; }
-  if (!motor) { if (s < 0.1) return; motorStart(ac); }
+  if (!motor) motorStart(ac);
   // motorStart() sets motor.
   const m = motor!, t = ac.currentTime;
   // Two thresholds keep a slow settle from clunking twice.
-  if (!m.on && s > 0.1) { m.on = true; m.quiet = false; clearTimeout(m.off); clunk(ac, 1); m.next = t + 0.12; }
-  else if (m.on && s < 0.025) { m.on = false; clunk(ac, 0.7); m.off = setTimeout(() => { if (motor === m && !m.on) motorStop(); }, 1500); }
-  // The teeth clank in a rhythm: 1.5 a second at a crawl, 7 flat out.
-  // Each clank is scheduled ahead, so the rhythm holds between frames.
-  if (m.on) while (m.next < t + 0.12) { clank(ac, Math.max(t, m.next), m.n++ % 2, s); m.next += 1 / (1.5 + 5.5 * s); }
+  if (!m.on && s > 0.1) { m.on = true; m.quiet = false; clearTimeout(m.off); clunk(ac, 0.28); m.next = t + 0.12; }
+  else if (m.on && s < 0.025) { m.on = false; clunk(ac, 0.4); m.off = setTimeout(() => { if (motor === m && !m.on) motorStop(); }, 1500); }
+  // Skip missed teeth after a slow frame instead of playing them together.
+  if (m.on && m.next < t + 0.06) {
+    const at = Math.max(t, m.next);
+    clank(ac, at, m.n++ % 2, s);
+    m.next = at + 1 / (1.2 + 3.8 * s);
+  }
   if (m.quiet) return;
   m.quiet = !m.on;
   const v = m.on ? s : 0;
-  m.pump.frequency.setTargetAtTime(34 + 60 * v, t, 0.12);
-  m.gear.frequency.setTargetAtTime(220 + 520 * v, t, 0.12);
-  m.bp.frequency.setTargetAtTime(700 + 1400 * v, t, 0.12);
+  m.pump.frequency.setTargetAtTime(34 + 38 * v, t, 0.16);
+  m.gear.frequency.setTargetAtTime(145 + 230 * v, t, 0.14);
+  m.bp.frequency.setTargetAtTime(435 + 690 * v, t, 0.14);
   m.chat.frequency.setTargetAtTime(8 + 34 * v, t, 0.12);
   m.fg.gain.setTargetAtTime(0.1 + 0.4 * v, t, 0.1);
   // The bed sits low; the clanks carry the motion.
@@ -66,7 +67,7 @@ export function motorUpdate() {
 // A metal clank: a gear tooth strikes; tick and tock alternate in pitch.
 // Inharmonic partials ring short, over a click of bright noise.
 function clank(ac: BaseAudioContext, t: number, tock: number, s: number) {
-  const o = kit.out, f = (tock ? 470 : 610) * jit(0.03), k = 1.4 * (0.6 + 0.4 * s) * jit(0.15), lp = filt(ac, 'lowpass', 5200, 0.7);
+  const o = kit.out, f = (tock ? 260 : 310) * jit(0.03), k = 0.44 * (0.6 + 0.4 * s) * jit(0.15), lp = filt(ac, 'lowpass', 3200, 0.7);
   lp.connect(o);
   track(t + 0.4,
     ...[[1, 0.03, 0.22], [2.63, 0.018, 0.14], [4.95, 0.01, 0.08]].map(([r, lv, d]) => blip(ac, lp, t, { f0: f * r, peak: lv * k, a: 0.001, dur: d })),

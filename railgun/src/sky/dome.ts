@@ -27,6 +27,8 @@ export const sky = new THREE.Mesh(new THREE.SphereGeometry(150000, 48, 24), new 
     vec3 Pc = cameraPosition + d * t;
     float rim; vec3 push;
     vec3 hl = cloudHit(Pc, 0.6, rim, push);
+    vec4 wave = cloudWave(Pc);
+    if (uCloudWave.x > 0.0) push = wave.xyz;
     // The heave nudges the cells outward; the void clears a ring.
     // The deck takes a third of the cirrus's push, so its cells keep their shape.
     float pack, hole;
@@ -48,7 +50,7 @@ export const sky = new THREE.Mesh(new THREE.SphereGeometry(150000, 48, 24), new 
     dens *= smoothstep(0.02, 0.12, d.y);
     // The heave clears the air it pushes; packed cells thicken round the hole.
     dens *= 1.0 - 0.4 * smoothstep(800.0, 5000.0, length(push));
-    dens = min(dens * mix(1.0, pack, 0.5), 1.0) * (1.0 - hole) * (1.0 - 0.55 * smoothstep(4.0, 30.0, uVoidT) * smoothstep(1.0, 1.4, pack));
+    dens = min(dens * mix(1.0, pack, 0.5) * (1.0 + wave.w), 1.0) * (1.0 - hole) * (1.0 - 0.55 * smoothstep(4.0, 30.0, uVoidT) * smoothstep(1.0, 1.4, pack));
     if (dens < 0.003) return col;
     // The side of a cell toward the sun goes darker.
     // A soft, wide shade keeps the cells round, not flat discs.

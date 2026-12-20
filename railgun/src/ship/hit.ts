@@ -27,6 +27,7 @@ import { makeFlare, muzzleFlare } from '../fx/flares.ts';
 import { flare, headFlare, hitFlare, hitGlow, muzzleGlow } from '../fx/bowshock.ts';
 import { BOLT_SEG, bolt } from '../fx/bolt.ts';
 import { tracers } from '../fx/ion.ts';
+import { boltMat } from '../fx/bolt.ts';
 import { glint, headGlint, headStreak } from '../fx/glints.ts';
 import { jets, muzzleSkirt, plume, shellMesh, shockRing, spike, warpM } from '../gun/muzzle.ts';
 import { stepMotes } from '../gun/motes.ts';
@@ -34,7 +35,7 @@ import { fireVents, flapSound } from '../gun/vents.ts';
 import { updateMuzzle } from '../gun/beacon.ts';
 import { rumbleDue } from './hulks.ts';
 import { burstLight } from '../fx/volumes.ts';
-import { SALVO_CAP, bp, bq, bv, clearHits, landOf, newest, roundAt, stepRounds, tgtLead } from '../play/shot.ts';
+import { SALVO_CAP, bp, bq, bv, clearHits, ignitionLead, landOf, newest, roundAt, stepRounds, tgtLead } from '../play/shot.ts';
 import type { Round } from '../play/shot.ts';
 import { resetReady } from '../play/reset.ts';
 import { contactS } from '../rock/strike.ts';
@@ -319,6 +320,7 @@ export function stepAim(dt: number, snap = false) {
   // The braking rocks the cradle; the sway rings down in a few seconds.
   stepSway((aimNow.vy - vy0) / dt, (aimNow.ve - ve0) / dt, dt);
   setAim(aimNow.yaw + aimNow.vy * dt, aimNow.elev + aimNow.ve * dt);
+  return Math.hypot(aimNow.vy, aimNow.ve);
 }
 const wrapPi = (a: number) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 // Slew limits per axis: top speed v and acceleration a, in radians.
@@ -485,7 +487,12 @@ export function stepShot(dt: number) {
   // The vent step sets ventT with vented.
   if (!state.shot.flapped && state.shot.vented && age > state.shot.ventT! + 0.7) { state.shot.flapped = true; flapSound(); }
   // The breech throws the spent case just before the gun parks.
-  if (!state.shot.ejected && state.shot.vented && age > state.shot.ventT! + 1.0) { state.shot.ejected = true; ejectCase(); }
+  if (!state.shot.ejected && state.shot.vented && age > state.shot.ventT! + 1.0) {
+    state.shot.ejected = true;
+    ejectCase();
+    const ac = kit.live();
+    if (ac && !reduced()) clunk(ac, 0.55);
+  }
   // After a kill the Reset chip glows; only a press starts the timelapse.
   // A wound leaves the ship alive, so the chip stays dark.
   if (state.lit && state.lit.res !== 'wound' && state.simT - state.lit.t0 > state.lit.hitT + 6) resetReady(true);
@@ -544,6 +551,8 @@ function updateRibbons() {
   return lead;
 }
 export function updateBolt() {
+  const ignition = grade.uniforms.uIgnition.value;
+  ignition.w = 0;
   const lead = updateRibbons();
   if (!state.shot) {
     // A corona spits at the muzzle at rage.
@@ -600,20 +609,38 @@ export function updateBolt() {
   // The blast: a white core, a wide warm glow, two shock shells.
   // A ship's hit draws its own flash in stepShipFx.
   const ha = state.lit ? state.simT - state.lit.t0 - state.lit.hitT : 0, hk = state.lit && state.lit.kind !== 'ship' ? state.lit.bk : 0, R = ast.R, hitP = state.lit ? state.lit.target : MUZZLE;
-  // A short white core; the fireball carries the rest.
-  flare(hitFlare, hitP, R * (2 + 2 * (1 - Math.exp(-ha / 0.4))), hk * 14 * Math.exp(-ha / 0.15));
-  // A gentle globe of glow swells a little and lingers after the flash.
-  // Its tail follows the fire: strong for 8 s, faint to 40 s.
-  flare(hitGlow, hitP, R * (18 + 6 * (1 - Math.exp(-ha / 6))), hk * (0.5 * Math.exp(-ha / 0.5) + 0.1 * Math.exp(-ha / 2.5) + 0.06 * Math.exp(-ha / 8) + 0.01 * Math.exp(-ha / 40)));
-  // The whole frame overexposes for an instant.
-  if (hk > 0) state.flashNow += hk * (0.6 * Math.exp(-ha / 0.14) + 0.1 * Math.exp(-ha / 1.2));
+  // The core peaks before the amber light reaches the outer soot.
+  const calm = reduced(), power = hk * (calm ? 0.4 : 1);
+  const white = Math.exp(-ha / 0.12);
+  const amber = (1 - Math.exp(-ha / 0.65)) * Math.exp(-ha / 5);
+  flare(hitFlare, hitP, R * (2.5 + 4 * (1 - white)), power * 16 * white);
+  flare(hitGlow, hitP, R * (9 + 15 * (1 - Math.exp(-ha / 2))), power * (0.45 * white + 0.19 * amber + 0.025 * Math.exp(-ha / 18)));
   // A ship's hit overexposes the frame for a blink only.
   if (state.lit && state.lit.kind === 'ship') state.flashNow += 0.2 * state.lit.bk * Math.exp(-ha / 0.1);
   // A white lens flare with ghosts, if the hit is in front of the lens.
   bq.copy(hitP).project(camera);
   const lfOn = hk > 0 && bq.z < 1 && Math.abs(bq.x) < 1.4 && Math.abs(bq.y) < 1.4;
-  grade.uniforms.uLF.value.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, lfOn && !sight ? (reduced() ? 0.5 : 1) * hk * (1.3 * Math.exp(-ha / 0.3) + 0.25 * Math.exp(-ha / 2.5)) : 0);
-  // God rays from the core for the hot flash, a few seconds; the sky fills with them.
-  const gk = lfOn && !sight && ha > 0 ? (reduced() ? 0.4 : 1) * hk * (1.4 * Math.exp(-ha / 0.7) + 0.35 * Math.exp(-ha / 3)) : 0;
-  grade.uniforms.uGod.value.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, gk, gk);
+  const lens = lfOn && !sight ? power : 0;
+  // The iris closes after the flash, then opens through the afterglow.
+  if (lens > 0 && !calm) {
+    const iris = THREE.MathUtils.smoothstep(ha, 0.06, 0.38) * Math.exp(-ha / 1.7);
+    state.flashNow += Math.min(1, lens) * (0.55 * white - 0.66 * iris);
+  }
+  grade.uniforms.uLF.value.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, lens * (1.45 * white + 0.15 * amber));
+  // The bright shell already feeds the shafts during expansion.
+  const gk = lens * (0.32 * white + 0.16 * Math.exp(-ha / 1.8));
+  grade.uniforms.uGod.value.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, gk, lens * 0.55 * white);
+  // Let the lens keep the streak as the fireball takes over.
+  if (!calm && !sight) {
+    const left = state.lit ? 0 : ignitionLead();
+    if (left > 0 || (hk > 0 && ha < 0.85)) {
+      if (left > 0) bq.copy(ast.pos).project(camera);
+      const edge = Math.max(Math.abs(bq.x), Math.abs(bq.y));
+      const cover = 1 - THREE.MathUtils.smoothstep(edge, 0.95, 1.25);
+      if (Math.abs(bq.z) < 1) {
+        grade.uniforms.uIgnitionBlue.value.copy(boltMat.uniforms.uBlue.value);
+        ignition.set(bq.x * 0.5 + 0.5, bq.y * 0.5 + 0.5, ha - left, cover);
+      }
+    }
+  }
 }

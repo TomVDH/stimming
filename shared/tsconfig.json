@@ -30,6 +30,7 @@
     "ocean-sky.ts",
     "clouddeck.ts",
     "three-post.ts",
+    "three-post-tsl.ts",
     "probecam.ts",
     "probecam-tsl.ts",
     "fx-spec.ts",

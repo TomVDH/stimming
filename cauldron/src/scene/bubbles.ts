@@ -7,6 +7,7 @@ import {
 } from 'three/tsl';
 import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MeshBasicNodeMaterial, SphereGeometry, Vector3 } from 'three/webgpu';
 import { NBUB, type Bubble } from '../sim/boil.ts';
+import { spikes } from '../spikes.ts';
 
 // The lamp and the soup's own glow, as in soup.ts.
 const KEY = new Vector3(-0.12, 0.45, -0.72).normalize();
@@ -42,6 +43,16 @@ export function createBubbles() {
   };
 
   const mat = new MeshBasicNodeMaterial();
+  if (spikes.boil) {
+    // The centre transmits the local soup colour. The foot stays dark.
+    mat.transparent = true;
+    mat.depthWrite = false;
+    const eye = normalize(cameraPosition.sub(positionWorld));
+    const facing = clamp(dot(normalize(vN), eye), 0, 1);
+    const light = pow(max(dot(normalize(vN), normalize(keyDir.add(eye))), 0), 54);
+    const edge = float(1).sub(smoothstep(0, 0.27, vUp));
+    mat.opacityNode = clamp(float(0.17).add(edge.mul(0.47)).add(light).add(facing.oneMinus().mul(0.62)), 0, 1);
+  }
   mat.positionNode = vec3(bub.x, by.add(h).sub(R), bub.y).add(n.mul(R));
   mat.colorNode = Fn(() => {
     const nn = normalize(vN), rd = normalize(positionWorld.sub(cameraPosition)), v = rd.negate();
@@ -62,6 +73,7 @@ export function createBubbles() {
 
   const geo = new SphereGeometry(1, 20, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   const mesh = new InstancedMesh(geo, mat, NBUB);
+  if (spikes.boil) mesh.renderOrder = 1;
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.name = 'bubbles';

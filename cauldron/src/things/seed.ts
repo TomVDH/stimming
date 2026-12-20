@@ -147,6 +147,11 @@ export const thing: ThingModule = {
     return {
       root,
       cook,
+      animate(b, dt, w) {
+        const sway = w.reduced ? 0 : Math.sin(b.age * 2.1) * 0.032 * Math.min(1, b.cook * 3);
+        vine.rotation.x = leaf.rotation.x = sway;
+        leaf.scale.z = 1 + 0.18 * Math.sin(Math.PI * b.cook);
+      },
       dispose() {
         seedG.dispose(); vine.geometry.dispose(); leaf.geometry.dispose();
         seedM.dispose(); vineM.dispose(); leafM.dispose();

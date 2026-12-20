@@ -5,6 +5,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalNodeMa
 import { float, vec3, mix, smoothstep, pow, abs, max, dot, length, normalize, clamp, uniform, positionLocal, mx_noise_float } from 'three/tsl';
 import { lch, col3 } from './lib.ts';
 import type { ThingModule } from './types.ts';
+import { spikes } from '../spikes.ts';
 
 type P = [number, number, number];
 const C = (L: number, c: number, h: number) => col3(lch(L, c, h));
@@ -161,6 +162,14 @@ function mats(pale) {
   const body = new MeshPhysicalNodeMaterial({ metalness: 0 });
   body.colorNode = mix(c, C(0.84, 0.07, 88), pale);
   body.roughnessNode = mix(float(0.5), float(0.75), dirt);
+  if (spikes.cook) {
+    const split = abs(p.z.sub(p.y.mul(0.65)).add(nz(p.mul(48)).sub(0.5).mul(0.076)).add(p.x.mul(0.24)));
+    const width = pale.mul(0.024).sub(abs(p.x).mul(0.09));
+    const open = smoothstep(0, 0.003, width.sub(split));
+    const lip = smoothstep(0, 0.004, width.add(0.004).sub(split)).mul(smoothstep(0, 0.1, pale));
+    const starch = C(0.96, 0.054, 93).mul(nz(p.mul(260)).mul(0.24).add(0.8));
+    body.colorNode = mix(mix(body.colorNode, C(0.46, 0.07, 54), lip), starch, open);
+  }
   // Sprouts: pale green-white, blushed lilac at the tip.
   const sprout = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.35 });
   sprout.colorNode = mix(mix(C(0.86, 0.05, 120), C(0.72, 0.08, 330), smoothstep(0.1, 0.16, length(p))), C(0.84, 0.07, 88), pale);
