@@ -29,6 +29,7 @@
 // A knob is the module's, or the lab's when lab lists it.
 import { FILM_FIGS, LENS_FIGS } from './figs.js';
 import { GRADE_FIGS } from './gradefigs.js';
+import { SCOPES, SCOPE_NAMES } from './scopes.js';
 import { CHART, LIGHT_AT } from './testchart.js';
 import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
@@ -42,7 +43,7 @@ import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
 import { ALBEDO_KNOBS, LOOKS as ALBEDO_LOOKS } from './scenes/albedo-knobs.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
 import { HOURS } from '../shared/daytime.js';
-import { CURVE_NAMES, GRADE_FX, WHEELS, gradeIdle } from '../shared/grade-fx.js';
+import { CURVES, CURVE_NAMES, CURVE_POINTS, GRADE_FX, HUE_POINTS, WHEELS, gradeIdle } from '../shared/grade-fx.js';
 import { ANGLES, RATES } from './filmdata.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
@@ -255,16 +256,20 @@ export const BENCH = {
     family: 'post', sheet: true, load: () => import('./gradebench.js'), needs: 'WebGL2', off: true,
     looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }], ...CURVE_NAMES.map((n, i) => [n, { curve: i }])],
     start: { curve: 7 },
-    chips: v => [['Scene', 'What the grade draws on.', [pick(v, 'scene', 0, 'Grading chart', '24 colour patches, 10 skin tones, hues from 6 stops under white to 6 over, and grey and colour ramps of 16 stops.'), pick(v, 'scene', 1, 'Dockyard', 'The standard stage, lit.')]]],
-    hide: (k, v) => k === 'scene' || k === 'part' && v.scene > 0 || (k === 'view' || k === 'hour') && !v.scene || gradeIdle(k, v),
-    figs: GRADE_FIGS, rehide: ['offsetC', 'liftC', 'gammaC', 'gainC', 'contrast'],
-    names: { ...GRADE_FX.names, part: ['Full', 'Patches', 'Hue sweep', 'Exposure ramps'], view: ['Quay', 'Water', 'Wide'] },
+    chips: v => [['Scene', 'What the grade draws on.', [pick(v, 'scene', 0, 'Grading chart', '24 colour patches, 10 skin tones, hues from 6 stops under white to 6 over, and grey and colour ramps of 16 stops.'), pick(v, 'scene', 1, 'Dockyard', 'The standard stage, lit.')]],
+      ['Overlay', 'Shows levels in place of the picture.', [pick(v, 'check', 0, 'Off', 'The picture.'), pick(v, 'check', 1, 'False colour', 'A colour for each band of luma, after ARRI\u2019s chart. Green is 18 % grey, pink one stop over it.'), pick(v, 'check', 2, 'Clipping', 'Pixels with a channel at 0 or 255 on an 8-bit screen.')]]],
+    hide: (k, v) => ['scene', 'check', 'scope'].includes(k) || k === 'part' && v.scene > 0 || (k === 'view' || k === 'hour') && !v.scene || gradeIdle(k, v),
+    pinned: { k: 'scope', label: 'Scope', tip: 'Measures the graded picture.', figs: SCOPES },
+    figs: GRADE_FIGS, rehide: ['offsetC', 'liftC', 'gammaC', 'gainC', 'contrast', ...CURVES, 'hueSat', 'shC', 'hiC'],
+    names: { ...GRADE_FX.names, scope: SCOPE_NAMES, part: ['Full', 'Patches', 'Hue sweep', 'Exposure ramps'], view: ['Quay', 'Water', 'Wide'] },
     nameTips: { curve: CURVE_TIPS },
     units: { white: [1, '\u00d7', 1], habWhite: [1, '\u00d7', 1], agxWhite: [1, ' EV', 1], dither: [1, ' LSB', 2], sat: [100, ' %', 0],
-      ...Object.fromEntries(WHEELS.flatMap(k => [[`${k}C`, [100, ' %', 0]], [`${k}H`, [1, '\u00b0', 0]]])) },
-    fmt: { temp: x => `${signed(x, 0)} mired`, tint: x => signed(x, 1), pivot: x => `${signed(x, 2)} EV`, vib: x => `${signed(x * 100, 0)} %`, lift: x => signed(x, 3), offset: x => signed(x, 3), agxBlack: x => `\u2212${(+x).toFixed(1)} EV`, ev: x => `${signed(x, 2)} EV`, mid: x => (x ? `${(x * 100).toFixed(1)} %` : 'Curve') },
-    ...fromFront(GRADE_FX, [['scene', 'Scene', 0, 1, 1, 0], ['part', 'Framing', 0, 3, 1, 0], ['hour', 'Time of day', 0, 24, 0.25, 21], ['view', 'View', 0, 2, 1, 0]],
-      { scene: 'What the grade draws on.', part: 'Part of the chart that fills the frame.', hour: 'Time of day.', view: 'Camera position.' }) },
+      ...Object.fromEntries(WHEELS.flatMap(k => [[`${k}C`, [100, ' %', 0]], [`${k}H`, [1, '\u00b0', 0]]])),
+      ...Object.fromEntries([...CURVES, 'hueSat', 'shC', 'hiC'].map(k => [k, [100, ' %', 0]])), shH: [1, '\u00b0', 0], hiH: [1, '\u00b0', 0] },
+    fmt: { ...Object.fromEntries(CURVES.flatMap(k => CURVE_POINTS.map(i => [`${k}${i}`, x => `${signed(x, 2)} EV`]))), ...Object.fromEntries(HUE_POINTS.map(i => [`hueSat${i}`, x => `${signed(x * 100, 0)} %`])), split: x => `${signed(x, 2)} EV`,
+      temp: x => `${signed(x, 0)} mired`, tint: x => signed(x, 1), pivot: x => `${signed(x, 2)} EV`, vib: x => `${signed(x * 100, 0)} %`, lift: x => signed(x, 3), offset: x => signed(x, 3), agxBlack: x => `\u2212${(+x).toFixed(1)} EV`, ev: x => `${signed(x, 2)} EV`, mid: x => (x ? `${(x * 100).toFixed(1)} %` : 'Curve') },
+    ...fromFront(GRADE_FX, [['scene', 'Scene', 0, 1, 1, 0], ['scope', 'Scope', 0, SCOPE_NAMES.length - 1, 1, 1], ['part', 'Framing', 0, 3, 1, 0], ['hour', 'Time of day', 0, 24, 0.25, 21], ['view', 'View', 0, 2, 1, 0]],
+      { scene: 'What the grade draws on.', scope: 'Measures the graded picture.', part: 'Part of the chart that fills the frame.', hour: 'Time of day.', view: 'Camera position.' }) },
   // The lens in front of the film: faults, flare, spikes, diffusion and dirt. shared/flare.js holds the formula flares.
   // It opens on the test chart with one light that flares, so the first picture has one.
   lens: { ...FILMED, name: 'Lens', file: 'lens-fx.js',

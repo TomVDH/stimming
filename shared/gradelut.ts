@@ -61,6 +61,42 @@ export function toHalf(a: Float32Array): Uint16Array {
   return out;
 }
 
+let HALF: Float32Array | null = null;
+/** Every half float's number. */
+const halves = () => HALF ??= Float32Array.from({ length: 65536 }, (_, h) => {
+  const e = h >> 10 & 31, m = h & 1023;
+  return (h & 0x8000 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + m / 1024) : m * 2 ** -24);
+});
+/** Reads a half-float table for many half-float pixels: readTable() without its arrays. A null table is the sRGB curve alone. */
+export function gradePixels(light: Uint16Array, gain: number, table: GradeLut['table']): Float32Array {
+  const H = halves(), count = light.length >> 2, out = new Float32Array(count * 3), p = [0, 0, 0], step = [4, 0, 0], at = [0, 0, 0];
+  if (table) { step[1] = table.n * 4; step[2] = table.n * table.n * 4; }
+  for (let k = 0; k < count; k++) {
+    if (!table) {
+      for (let c = 0; c < 3; c++) out[k * 3 + c] = toSrgb(Math.min(1, Math.max(0, H[light[k * 4 + c]] * gain)));
+      continue;
+    }
+    const { n, data } = table;
+    let base = 0;
+    for (let c = 0; c < 3; c++) {
+      const x = lutAt(H[light[k * 4 + c]] * gain) * (n - 1), i = Math.min(n - 2, Math.floor(x));
+      p[c] = x - i;
+      base += i * step[c];
+    }
+    // The axes by the size of their fractions: the walk from black's corner to white's.
+    at[0] = 0; at[1] = 1; at[2] = 2;
+    if (p[at[0]] < p[at[1]]) { const s = at[0]; at[0] = at[1]; at[1] = s; }
+    if (p[at[1]] < p[at[2]]) { const s = at[1]; at[1] = at[2]; at[2] = s; }
+    if (p[at[0]] < p[at[1]]) { const s = at[0]; at[0] = at[1]; at[1] = s; }
+    const hi = p[at[0]], mid = p[at[1]], lo = p[at[2]], one = base + step[at[0]], two = one + step[at[1]], end = two + step[at[2]];
+    for (let c = 0; c < 3; c++) {
+      const x = H[data[base + c]] * (1 - hi) + H[data[one + c]] * (hi - mid) + H[data[two + c]] * (mid - lo) + H[data[end + c]] * lo;
+      out[k * 3 + c] = x < 0 ? 0 : x > 1 ? 1 : x;
+    }
+  }
+  return out;
+}
+
 export type GradeLut = {
   /** The look now set. */
   readonly look: GradeLook;
@@ -70,6 +106,8 @@ export type GradeLut = {
   readonly version: number;
   /** Resolves when the full table stands. */
   readonly ready: Promise<void>;
+  /** Grades RGBA half-float pixels as the shaders do, without overlay and dither: three sRGB numbers each. */
+  pixels(light: Uint16Array): Float32Array;
   /** Changes values; missing ones keep theirs. */
   set(next: Partial<GradeLook>): void;
   dispose(): void;
@@ -94,8 +132,8 @@ export function makeGradeLut(look: Partial<GradeLook>, changed: () => void = () 
     changed();
   };
   const start = (quick: boolean) => {
-    // Exposure and dither stand outside the table.
-    const next = gradeBaked(v) ? JSON.stringify({ ...v, ev: 0, dither: 0 }) : '';
+    // Exposure, the overlay and dither stand outside the table.
+    const next = gradeBaked(v) ? JSON.stringify({ ...v, ev: 0, check: 0, dither: 0 }) : '';
     if (next === key) return;
     key = next;
     clearTimeout(timer);
@@ -121,6 +159,7 @@ export function makeGradeLut(look: Partial<GradeLook>, changed: () => void = () 
     get table() { return table; },
     get version() { return version; },
     get ready() { return ready; },
+    pixels: light => gradePixels(light, 2 ** v.ev, table),
     set(next) { v = gradeLook({ ...v, ...next }); start(true); },
     dispose() { dead = true; clearTimeout(timer); done(); },
   };

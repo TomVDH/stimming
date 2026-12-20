@@ -14,15 +14,17 @@
 // It leaves texture units 0 and 1 empty.
 // A lost context kills it: make a new one.
 import { gradeOn, type GradeLook } from './grade-fx.js';
+import { CLIP_COLOURS, CLIP_HIGH, CLIP_LOW, FALSE_BANDS, LUMA } from './gradecheck.js';
 import { LUT_B, LUT_FLOOR, LUT_K, makeGradeLut } from './gradelut.js';
 import { TRI_VS, linked, program, tri } from './gl.js';
 
 const num = (x: number) => { const s = x.toPrecision(9); return /[.e]/.test(s) ? s : `${s}.0`; };
+const vec = (c: readonly number[]) => `vec3(${c.map(num).join(', ')})`;
 /** The grade as GLSL ES 3.0: grade(light, pixel) gives sRGB. */
 export const GRADE_GLSL = /* glsl */`
 uniform highp sampler3D uGradeLut;
-// The light's gain, the table's side (0 is no table) and the dither.
-uniform highp vec3 uGrade;
+// The light's gain, the table's side (0 is no table), the dither and the overlay.
+uniform highp vec4 uGrade;
 vec3 gradeTap(ivec3 p) { return texelFetch(uGradeLut, p, 0).rgb; }
 vec3 gradeRead(vec3 c) {
   vec3 p = clamp(log2(max(c, 0.0) + ${num(LUT_FLOOR)}) * ${num(LUT_K)} + ${num(LUT_B)}, 0.0, 1.0) * (uGrade.y - 1.0);
@@ -34,10 +36,24 @@ vec3 gradeRead(vec3 c) {
   return gradeTap(at) * (1.0 - hi) + gradeTap(at + ivec3(one)) * (hi - mid) + gradeTap(at + ivec3(two)) * (mid - lo) + gradeTap(at + 1) * lo;
 }
 float gradeHash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// gradecheck.ts holds the bands.
+vec3 gradeCheck(vec3 c) {
+  float y = dot(c, ${vec(LUMA)}), hi = max(c.x, max(c.y, c.z)), lo = min(c.x, min(c.y, c.z));
+  if (uGrade.w < 1.5) {
+${FALSE_BANDS.map(([, a, b, c]) => `    if (y >= ${num(a)} && y < ${num(b)}) return ${vec(c)};`).join('\n')}
+    return vec3(y);
+  }
+  if (lo >= ${num(CLIP_HIGH)}) return ${vec(CLIP_COLOURS.white)};
+  if (hi < ${num(CLIP_LOW)}) return ${vec(CLIP_COLOURS.black)};
+  if (hi >= ${num(CLIP_HIGH)}) return ${vec(CLIP_COLOURS.high)};
+  if (lo < ${num(CLIP_LOW)}) return ${vec(CLIP_COLOURS.low)};
+  return vec3(y);
+}
 vec3 grade(vec3 light, vec2 px) {
   vec3 c = light * uGrade.x;
   if (uGrade.y > 1.5) c = gradeRead(c);
   else { c = clamp(c, 0.0, 1.0); c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+  if (uGrade.w > 0.5) return gradeCheck(clamp(c, 0.0, 1.0));
   return clamp(clamp(c, 0.0, 1.0) + (gradeHash(px) - 0.5) * uGrade.z / 255.0, 0.0, 1.0);
 }
 `;
@@ -56,6 +72,8 @@ export type Grade = {
   /** Resolves when the program and the full table stand; null when they do. */
   readonly ready: Promise<void> | null;
   set(next: Partial<GradeLook>): void;
+  /** Grades RGBA half-float pixels on the CPU, for a scope: three sRGB numbers each, with no overlay or dither. */
+  pixels(light: Uint16Array): Float32Array;
   /** Puts the table on a texture unit and sets GRADE_GLSL's uniforms on the program in use. */
   bind(u: Record<string, WebGLUniformLocation>, unit: number): void;
   /** Draws a linear texture of the same size into a target, or the screen. False until the program links. */
@@ -101,13 +119,14 @@ export function makeGrade(gl: WebGL2RenderingContext, opts: { look?: Partial<Gra
     upload();
     gl.bindTexture(gl.TEXTURE_3D, tex);
     gl.uniform1i(u.uGradeLut, unit);
-    gl.uniform3f(u.uGrade, 2 ** lut.look.ev, lut.table?.n ?? 0, lut.look.dither);
+    gl.uniform4f(u.uGrade, 2 ** lut.look.ev, lut.table?.n ?? 0, lut.look.dither, lut.look.check);
   };
   return {
     get look() { return lut.look; },
     get on() { return gradeOn(lut.look); },
     get ready() { return Promise.all([linking, lut.ready]).then(() => {}); },
     set: lut.set,
+    pixels: lut.pixels,
     bind,
     render(src, dst) {
       if (!up) return false;

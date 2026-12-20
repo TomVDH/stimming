@@ -240,14 +240,21 @@ export function cardPanel(o) {
   }
   /** One figure: the drawing, its name and its reading. @param {import('./figs.js').Fig} f */
   function figure(f) {
-    const pic = el('div'), now = el('b'), box = el('figure', { title: f.tip }, el('figcaption', {}, f.name, now), pic);
+    const pic = el('div'), now = el('b'), under = f.paint ? el('canvas') : null;
+    const box = el('figure', { title: f.tip }, el('figcaption', {}, f.name, now), under ? el('div', { className: 'painted' }, under, pic) : pic);
     const show = () => {
       box.hidden = !!f.hide?.(v);
       // A closed group draws when it opens.
       if (box.hidden || box.closest('.sg-dev-rows')?.hasAttribute('hidden')) return;
-      const [svg, reading] = f.draw(v);
+      const [svg, reading] = f.draw(v, frame.live);
       pic.innerHTML = `<svg viewBox="0 0 ${FIG_W} ${f.h ?? FIG_H}" role="${f.parts ? 'group' : 'img'}" aria-label="${f.name}${reading ? `: ${reading}` : ''}">${svg}</svg>`;
       now.textContent = reading;
+      const pen = under?.getContext('2d');
+      if (!under || !pen) return;
+      // Two dots to a unit, so the canvas stays sharp.
+      Object.assign(under, { width: FIG_W * 2, height: (f.h ?? FIG_H) * 2 });
+      pen.scale(2, 2);
+      f.paint?.(pen, v, frame.live);
     };
     figs.push(show);
     show();
@@ -283,7 +290,7 @@ export function cardPanel(o) {
       });
       pic.addEventListener('pointermove', e => { if (held) { const [x, y] = at(e); put(turn(held, x, y)); } });
       for (const n of /** @type {const} */ (['pointerup', 'pointercancel'])) pic.addEventListener(n, () => { held = null; });
-      pic.addEventListener('dblclick', e => { const [x, y] = at(e); put(f.home?.(x, y)); });
+      pic.addEventListener('dblclick', e => { const [x, y] = at(e); put(f.home?.(x, y, v)); });
     }
     if (f.parts) {
       pic.addEventListener('click', go);
@@ -293,6 +300,11 @@ export function cardPanel(o) {
   }
   const plain = (/** @type {number} */ step) => (/** @type {number} */ x) => (+x).toFixed(places(step));
 
+  // A pick and its figure that stay in view over the groups.
+  if (card.pinned) {
+    const { k, label, tip, figs: list } = card.pinned, names = card.names[k].map((/** @type {string} */ n, /** @type {number} */ i) => [String(i), n]);
+    els.push(el('div', { className: 'pin' }, rowOf(label, tip, devChoice(label, [{ list: names }], String(Math.round(+v[k])), i => set({ [k]: +i }), i => card.nameTips?.[k]?.[+i])), el('div', { className: 'figs' }, ...list.map(figure))));
+  }
   // A wired module: the toy's own rows first, each with its formulas; the roots follow.
   if (w) {
     main.append(el('h3', { className: 'wires', textContent: `${w.name} controls` }));
@@ -468,6 +480,8 @@ export function cardPanel(o) {
     rehide();
   }
 
+  /** The live numbers that the pinned figure drew last. */
+  let shownLive = frame.live;
   /** Writes the run state, the numbers and a driven card's roots. */
   function update() {
     playName.textContent = frame.playing ? 'Pause' : 'Play';
@@ -481,6 +495,7 @@ export function cardPanel(o) {
     // Driven roots move with the toy's call: the knobs show what the shader got.
     if (w) for (const s of knobs.values()) s.show();
     extra?.update();
+    if (card.pinned && shownLive !== frame.live) { shownLive = frame.live; redraw(); }
   }
   update();
   return { els, update, follow };
