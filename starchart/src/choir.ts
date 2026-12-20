@@ -38,6 +38,8 @@ export interface VoicePreset {
   vib?: number; vibR?: number;
   // motif: a fixed phrase for the 'motif' melody, in semitones over the key; null is a rest.
   motif?: (number | null)[];
+  // leadLvl: the melody's level over the chord; 1 is the house level.
+  leadLvl?: number;
 }
 export type VoicePatch = Partial<Omit<VoicePreset, 'fx'>> & { fx?: Partial<Record<FxKey, number>> };
 export type ZoomKey = 'choir' | 'rumble' | 'low' | 'mid' | 'high' | 'melody' | 'fx';
@@ -278,9 +280,9 @@ export const VOICES: Record<string, VoicePreset> = {
 // The lab's Normalize every star measures them again and writes this table out.
 export const NORM: Record<string, number> = {
   sun: 1,
-  zetaoph: 0.39,
+  zetaoph: 0.35,
   regulus: 0.75,
-  vega: 0.65,
+  vega: 0.58,
   sirius: 0.51,
   procyon: 0.94,
   epseri: 1.05,
@@ -300,7 +302,7 @@ export const NORM: Record<string, number> = {
   tzo: 0.12,
   cygx1: 0.26,
   sgra: 0.1,
-  qso: 0.09,
+  qso: 0.06,
   s5hvs1: 0.2,
   st218: 0.23,
   wohg64: 0.27,
@@ -405,7 +407,8 @@ export const GLOWNORM: Record<string, number> = {
   ring: 0.4,
 };
 // The new spin (Tom, 2026-12-20: "a completely new spin on all objects; start with the first 5").
-// Each body takes a film instrument, the Score voicing and a tune of its own.
+// Each body takes a film instrument, the Score voicing and a riff of its own.
+// Tom, 2026-12-20: a riff is five or six notes that make sense as a melody; the choir replays it slowly.
 // SPIN lists the bodies that have it; the lab marks them.
 export const SPIN = ['zetaoph', 'vega', 'betelgeuse', 'sgra', 'qso'];
 // The voices these bodies had before, with their measured levels; the lab loads them.
@@ -463,16 +466,16 @@ Object.assign(VOICES, {
   przyb: from('procyon', { ...song('lydian'), wave: 'bell', voice: 0.3, bright: 1.25, det: 14 }),
   // R Leporis: a crimson carbon star in its soot. VY CMa's pad, darker, on a slow swell.
   rlep: from('vycma', { ...song('rain'), wave: 'cs80', vib: 6, bright: 0.5, swR: 0.04, swD: 0.36 }),
-  // Zeta Ophiuchi: a hot blue runaway. A brass synth on Frontier; its tune leaps a fifth and climbs.
-  zetaoph: from('zetaoph', { ...song('frontier'), wave: 'cs80', voicing: 'score', melody: 'motif', motif: [7, 12, 14, 12, 7, 9], step: 8, vib: 5, voice: 0.2, metal: 0.1, fx: { sweep: 0.3 } }),
-  // Vega: a white star. Bells on Lydian float; the tune is a quick plucked run up and down each chord.
-  vega: from('vega', { ...song('lydian'), wave: 'bell', voicing: 'score', melody: 'seq', step: 14, voice: 0.2, metal: 0.1, leadOct: 1 }),
-  // Betelgeuse: a red supergiant. Low strings on Rain city; a slow tune that rises a minor sixth and falls back.
-  betelgeuse: from('betelgeuse', { ...song('rain'), ...ARP, wave: 'strings', voicing: 'score', melody: 'motif', motif: [0, 3, 7, 8, 7, 3], step: 12, vib: 7, leadOct: -1, voice: 0.3, fx: { dark: 0.2 } }),
-  // Sagittarius A*: an organ on Abyss; a tune of four low notes that leans on the half step.
-  sgra: from('sgra', { ...song('abyss'), wave: 'organ', voice: 0.4, voicing: 'score', melody: 'motif', motif: [0, 1, 0, -5], step: 16, leadOct: -1, chorus: 0.3, fx: { dark: 0.4, echo: 0.5 } }),
-  // 3C 273: a far radio source. Glass FM on Far light; a slow plucked signal through the transmission filter.
-  qso: from('qso', { ...song('far'), wave: 'fm', voice: 0.15, voicing: 'score', melody: 'seq', step: 26, metal: 0.2, fx: { radio: 0.4, echo: 0.55 } }),
+  // Zeta Ophiuchi: a hot blue runaway. A brass choir on Frontier; its riff leaps a fifth, climbs and comes back.
+  zetaoph: from('zetaoph', { ...song('frontier'), wave: 'cs80', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [7, 12, 14, 12, 9, 7], step: 10, vib: 5, voice: 0.5, metal: 0.1, fx: { sweep: 0.3 } }),
+  // Vega: a white star. A bell choir on Lydian float; a five-note riff on the raised fourth.
+  vega: from('vega', { ...song('lydian'), wave: 'bell', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [7, 11, 9, 6, 4], step: 10, voice: 0.5, metal: 0.1 }),
+  // Betelgeuse: a red supergiant. A low string choir on Rain city; its riff rises a minor sixth and falls back.
+  betelgeuse: from('betelgeuse', { ...song('rain'), ...ARP, wave: 'strings', voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 3, 7, 8, 7, 3], step: 14, vib: 7, leadOct: -1, voice: 0.6, fx: { dark: 0.2 } }),
+  // Sagittarius A*: an organ choir on Abyss; five low notes that lean on the half step and sink.
+  sgra: from('sgra', { ...song('abyss'), wave: 'organ', voice: 0.5, voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 1, 0, -2, -5], step: 18, leadOct: -1, chorus: 0.3, fx: { dark: 0.4, echo: 0.5 } }),
+  // 3C 273: a far radio source. A glass choir on Far light; a five-note riff through the transmission filter.
+  qso: from('qso', { ...song('far'), wave: 'fm', voice: 0.4, voicing: 'score', melody: 'motif', leadLvl: 2.2, motif: [0, 7, 9, 4, 2], step: 16, metal: 0.2, fx: { radio: 0.4, echo: 0.55 } }),
   // J1407b: shares Fomalhaut's warm ringed choir.
   j1407: from('fomalhaut', { ...song('tide'), wave: 'pulse', det: 8, voice: 0.6 }),
 });
@@ -788,7 +791,8 @@ export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, moti
   const v = { cv, g, sw, ion: [], pen: [], leads: [[], []], slots: [], li: 0, mode: mode0, step: 0, until: t, line: held ? held.line : null, tl: [] } as unknown as ChoirVoice;
   const kk = () => p.step / 8;
   let nextMode = !prog && harmony === 'cross' ? t + (10 + rand() * 2) * kk() : Infinity;
-  let nextLead = p.melody === 'off' ? Infinity : t + (p.melody === 'arp' || p.melody === 'seq' ? arpGap() : p.step);
+  // A riff starts 1.5 s in, so it is heard at once.
+  let nextLead = p.melody === 'off' ? Infinity : t + (p.melody === 'arp' || p.melody === 'seq' ? arpGap() : p.melody === 'motif' ? 1.5 : p.step);
   function arpGap() { return p.melody === 'seq' ? Math.max(0.12, p.step / 40) : Math.max(0.35, p.step / 6); }
 
   // The vibrato: one shared wave on every voice's detune.
@@ -899,8 +903,8 @@ export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, moti
       }
       // Two top voices take turns, so each step crossfades.
       const lo = 2 ** (p.leadOct || 0);
-      v.leads[0].push(note(base * lo * sh, 0.45, 0, p.melody !== 'off' && p.melody !== 'motif', leadG));
-      v.leads[1].push(note(base * lo * sh, 0.45, 0, false, leadG));
+      v.leads[0].push(note(base * lo * sh, 0.45 * (p.leadLvl ?? 1), 0, p.melody !== 'off' && p.melody !== 'motif', leadG));
+      v.leads[1].push(note(base * lo * sh, 0.45 * (p.leadLvl ?? 1), 0, false, leadG));
     }
   }
   if (wob) {
