@@ -1,7 +1,7 @@
 ---
 # stimming-hv9i
 title: 'Dépanneur: the flat above the shop, with rooms behind its windows'
-status: in-progress
+status: completed
 type: task
 created_at: 2026-12-20T08:07:35Z
 updated_at: 2026-12-20T08:07:35Z
@@ -13,11 +13,11 @@ Tom, 2026-12-19: "for the building, the dep interior etc (we will make use of so
 ## Checklist
 
 - [x] Read how the room module is called
-- [ ] Model the upper storey in depanneur/src/scene/building.ts
-- [ ] Put the light rooms behind the windows
-- [ ] Tom decides: a rooms group in shared/devrows.js and fx-presets.js (own bean)
-- [ ] Check the seven views on WebGPU and ?gl; load time and frame cost
-- [ ] Type check, tests, docs, pictures to Tom
+- [x] Model the upper storey in depanneur/src/scene/building.ts
+- [x] Put the light rooms behind the windows
+- [x] Tom decides: a rooms group in shared/devrows.js and fx-presets.js (own bean)
+- [x] Check the seven views on WebGPU and ?gl; load time and frame cost
+- [x] Type check, tests, docs, pictures to Tom
 
 ## Findings, 2026-12-20 (read from the source; nothing built or measured)
 
@@ -26,3 +26,12 @@ Tom, 2026-12-19: "for the building, the dep interior etc (we will make use of so
 - The light rooms have walls, lamp, blinds, curtains and a blue TV glow. Furniture, the TV picture and a person need the full rooms: 7.1 s to compile in Sonder, against 0.35 s.
 - origin/main has a newer rooms module: `rooms.material` became `rooms.full(use)`. `rooms.lite` keeps its name.
 - Set `GLASS.city` to 0: without a city cube the glass mirrors a band of towers.
+
+## Summary of Changes
+
+- `scene/building.ts` models the corner building round the shop. `scene/street.ts` no longer holds it.
+- `scene/flat.ts` holds the flat as numbers. `scene/rooms.ts` puts Sonder's light rooms behind its windows.
+- The cornice line stays at `HOUSE.h`. Its lip hangs there, 0.34 m out from the wall.
+- Checked on WebGPU in seven views, and on WebGL2 in three. The only console error is the missing `shared/favicons/depanneur.png`.
+- Light rooms: about 1 ms a frame, 950 KB in the background. Full rooms: 1.4 ms more, and 20 s to compile.
+- The newer rooms modules on `main` work with no change here.

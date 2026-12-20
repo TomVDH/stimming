@@ -10,12 +10,13 @@ import { THROW } from '../snow/shovel.ts';
 import { SETTLE, WX } from '../snow/weather.ts';
 import { RUSHV } from '../fog.ts';
 import { SKYV } from '../sky.ts';
+import { ROOMV } from '../scene/rooms.ts';
 import { GIV, LEVEL } from '../light.ts';
 import { CAM } from '../camera.ts';
 import { SHOTS } from '../shots.ts';
 
 /** What the bar drives; main.ts fills it once the view stands. */
-export const H = { film: (): unknown => null, look: (_film: boolean) => {}, wake: () => {}, light: () => {}, bounce: () => {}, view: (_id: string) => {}, next: () => {}, home: () => {} };
+export const H = { film: (): unknown => null, look: (_film: boolean) => {}, wake: () => {}, light: () => {}, bounce: () => {}, rooms: () => {}, view: (_id: string) => {}, next: () => {}, home: () => {} };
 
 const KEYS = [['drag', 'Shovel the snow'], ['let go', 'Throw it: a quick hand throws further'], ['scroll', 'Zoom'], ['arrows', 'Shovel with the keyboard'], ['V', 'Next view'], ['home', 'First view, no zoom']];
 const VIEW = { type: 'choice', id: 'view', label: 'View', value: SHOTS[0].id, persist: true, options: SHOTS.map(s => ({ value: s.id, label: s.label })), onPick: v => H.view(v) };
@@ -55,6 +56,7 @@ const DEV = [
   look('sheen', 'Sheen', 1, 0.01, 'How much light glances off the snow.'),
   look('sheenRough', 'Sheen spread', 1, 0.01, 'Low is a tight shine, high is a wide one.'),
   ...moduleRows('gi', GIV, () => H.bounce(), { call: 'ssgi' }),
+  ...moduleRows('rooms', ROOMV, () => H.rooms(), { only: ['light', 'shine', 'city', 'ghost', 'lean', 'wave', 'fuzz', 'dust', 'fog', 'teal'] }),
   ...moduleRows('weather', WX, wake),
   ...moduleRows('sky', SKYV, wake, { only: ['skHour', 'stars'] }),
   ...moduleRows('precip', FALL, wake),
@@ -65,6 +67,7 @@ const DEV = [
 export function createBar() {
   const ui = initPage({ id: 'depanneur', bar: { actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
+  readRows(ui, 'rooms', ROOMV);
   readRows(ui, 'weather', WX);
   readRows(ui, 'sky', SKYV);
   readRows(ui, 'precip', FALL);

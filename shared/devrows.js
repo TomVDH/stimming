@@ -357,6 +357,22 @@ export const DEV_ROWS = {
     ['dnDepth', 'Depth edges', 0, 20, 0.1, 5, 'Keeps edges between near and far things.'],
     ['dnNormal', 'Normal edges', 0, 20, 0.1, 5, 'Keeps edges where surfaces turn.'],
   ] },
+  // GLASS in megacity/near/rooms.js; call glassSync() after a change. Defaults are GLASS's own.
+  rooms: { group: 'Rooms behind glass', rows: [
+    ['light', 'Window light', 0, 3, 0.01, 1, 'How bright the rooms behind the windows are.'],
+    ['shine', 'Shine', 0, 4, 0.01, 1, 'How strongly the glass mirrors the night.'],
+    ['city', 'Mirrored windows', 0, 3, 0.01, 1.2, 'The light of the far windows that the glass mirrors.'],
+    ['ghost', 'Double pane', 0, 1, 0.01, 0.2, 'The faint second reflection of a double pane.'],
+    ['lean', 'Pane lean', 0, 4, 0.01, 1, 'How far each pane tilts, so reflections break between panes.'],
+    ['wave', 'Uneven glass', 0, 3, 0.01, 0.12, 'How far old glass bends the room behind it.'],
+    ['fuzz', 'Fuzziness', 0, 1, 0.01, 0.12, 'How soft the mirrored picture is.'],
+    ['dust', 'Dust', 0, 1, 0.01, 0.2, 'Dull spots on the glass.'],
+    ['fog', 'Fogged panes', 0, 1, 0.01, 0.22, 'Breath and steam on the inside of the glass.'],
+    ['teal', 'Teal glass', 0, 1, 0.01, 0, 'Tints the light through the glass, as coated glass does.'],
+    ['bounce', 'Light bounce', 0, 3, 0.01, 1, 'Light that bounces inside a full room.'],
+    ['porch', 'Balcony light', 0, 3, 0.01, 1, 'Light from the rooms and lamps on the balconies.'],
+    ['far', 'Far window light', 0, 3, 0.01, 1, 'The far towers\u2019 windows against the near rooms.'],
+  ] },
   // shared/screenlight-tsl.ts: the call is the SSR model, Mirror or Stochastic.
   ssr: { group: 'Screen reflections', rows: [
     ['quality', 'Quality', 0, 1, 0.01, 0.5, 'Steps each ray takes. 1 is the most.'],

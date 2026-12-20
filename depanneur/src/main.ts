@@ -6,6 +6,7 @@ import { LAMPS } from './measures.ts';
 import { SHOTS } from './shots.ts';
 import { createView } from './view.ts';
 import { createStreet } from './scene/street.ts';
+import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
 import { createShop } from './scene/shop.ts';
 import { createSnow } from './snow/grid.ts';
 import { createSurface } from './snow/surface.ts';
@@ -31,10 +32,12 @@ try {
   const street = createStreet(look);
   view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
   shop.set({ sign: true, fridge: true, rows: [true, true, true] });
+  let rooms: Rooms | null = null;
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
   const sky = createSky(view.scene), fog = createFog(view, sky), flakes = createFlakes(sky, fog), still = reduced(), weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
   H.light = () => {
     street.dim();
+    rooms?.dim();
     shop.dim();
     // The near lamp on the side street shines into the lens.
     view.lamp({ at: [LAMPS[2].x, 6.3, LAMPS[2].z], col: [1, 0.8, 0.55], k: LEVEL.street.value });
@@ -42,6 +45,7 @@ try {
   };
   H.light();
   H.bounce = () => view.light(view.backend === 'webgpu' ? 'ssgi' : 'off');
+  H.rooms = () => { rooms?.dim(); view.wake(); };
   H.film = () => view.film;
   H.look = film => view.filming(film);
   H.wake = () => view.wake();
@@ -66,16 +70,19 @@ try {
   view.over(flakes.scene, flakes.size);
   view.onFrame(dt => {
     weather.step(dt);
+    rooms?.step(dt);
     const held = input.step(dt), box = shovel.step(dt);
     if (box) surface.upload(box);
     // Snow falls all night; with reduced motion the frame rests.
     if (!still || held || box || shovel.busy) view.wake();
   });
   // The console reads the scene from here.
-  (window as unknown as { __dep: unknown }).__dep = { view, shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, bounce: () => H.bounce() };
+  (window as unknown as { __dep: unknown }).__dep = { view, shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, flat: () => rooms, bounce: () => H.bounce() };
   let shown = false;
   view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
   view.start();
+  // The flat stays dark until its rooms are here.
+  createRooms(view.renderer, street.panes, still).then(r => { rooms = r; view.wake(); }, err => console.error(err));
 } catch (err) {
   // No WebGPU, no WebGL2 or no float targets: the stage says so.
   console.error(err);
