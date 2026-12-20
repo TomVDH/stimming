@@ -389,8 +389,8 @@ async function setup() {
   // No point emitters: the jets and the damp floor feed the gas.
   u.emitTemperature.value = 0;
   u.buoyancy.value = 0.35; u.weight.value = -0.05;
-  u.turbulence.value = 4.0; u.turbFrequency.value = 10.0; u.vorticity.value = 7.0;
-  u.velDamping.value = 0.35; u.cooling.value = 1.6; u.dissipation.value = 0.32;
+  u.turbFrequency.value = 10.0;
+  u.velDamping.value = 0.35; u.cooling.value = 1.6;
   // The pad gas glows orange, never white: its heat caps low.
   u.tMax.value = 2.5;
   u.intensity.value = 1.2; u.glowSpread.value = 2.8; u.glowGain.value = 1.0; u.glowAge.value = 2.0;
@@ -505,6 +505,10 @@ function dress() {
   });
   // Flight: no pad gas, and the gear is up.
   vol.mesh.visible = vol.heatMesh.visible = !FLY;
+  // Clear the Harrier's wash before it blankets the landing gear.
+  gas.u.dissipation.value = veh === 'jet' ? 0.85 : 0.32;
+  gas.u.turbulence.value = veh === 'jet' ? 8 : 4;
+  gas.u.vorticity.value = veh === 'jet' ? 12 : 7;
   if (S.craft.gear) S.craft.gear.visible = !FLY;
 }
 
@@ -872,6 +876,9 @@ function pose() {
   const rh = clamp((eng.rpm - BASE0) / (1 - BASE0), 0, 1);
   // In flight the dry flame is short; the afterburner runs it to full length.
   const FL = tune.xLen * (FLY ? 0.4 + 0.6 * rh : 1), JET_R = tune.xR, JSPEED = Math.min(40, 16 * (0.35 + 0.75 * eng.rpm) * tune.xSpeed);
+  // The Harrier's downwash reaches beyond its luminous plume.
+  const harrier = veh === 'jet';
+  const washReach = tune.reach * (harrier ? 1 + 1.3 * eng.rpm : 1);
   jets.forEach((j, i) => {
     const [pt, kind] = SLOTS[i];
     // An empty slot parks its jet under the ground.
@@ -887,7 +894,6 @@ function pose() {
     else { j.n.copy(pt).applyMatrix4(g.matrixWorld); j.a.copy(axis); }
     const lenG = j.n.y / Math.max(0.2, -j.a.y);
     j.c.copy(j.n).addScaledVector(j.a, lenG);
-    // The pad gas reaches tune.reach metres; it touches the pad only when lower.
     const len = Math.min(lenG, tune.reach);
     const p = P[i];
     // The first plume runs the fluid flame's length and width; First plume blends it in.
@@ -902,16 +908,26 @@ function pose() {
     p.lay(j.n, j.a, fan ? len : Math.min(lenG, FL), camera.position);
     // The gas: each jet drives its core down; the hot ones heat it.
     u.jetP[i].value.copy(j.n);
-    u.jetA[i].value.set(j.a.x, j.a.y, j.a.z, len);
-    u.jetK[i].value.set((fan ? 9 : 16) * (0.35 + 0.75 * eng.rpm), fan ? 0 : (6 + 26 * eng.rpm) * flick, (fan ? 1.2 : 11) * (0.4 + eng.rpm), fan ? 0.75 : Math.max(0.5, V.r));
+    const speed = (fan ? 9 : 16) * (0.35 + 0.75 * eng.rpm);
+    const heat = fan ? 0 : (6 + 26 * eng.rpm) * flick;
+    const radius = fan ? 0.75 : Math.max(0.5, V.r);
+    u.jetA[i].value.set(j.a.x, j.a.y, j.a.z, Math.min(lenG, washReach));
+    if (harrier) {
+      // Faster flow spreads the wash. Limit steam at full lift.
+      const steam = (fan ? 10 : 40) * eng.rpm / (1 + eng.rpm * 0.4);
+      u.jetK[i].value.set((fan ? 17 : 26) * eng.rpm, heat * 0.48, steam, radius);
+    } else {
+      u.jetK[i].value.set(speed, heat, (fan ? 1.2 : 11) * (0.4 + eng.rpm), radius);
+    }
     // The exhaust sim: the hot jets drive most of the flame's length.
     gasF.u.jetP[i].value.copy(j.n);
     if (!fan) {
       gasF.u.jetA[i].value.set(j.a.x, j.a.y, j.a.z, Math.min(FL * 0.8, lenG));
-      gasF.u.jetK[i].value.set(JSPEED, (6 + 26 * eng.rpm) * flick, 0, JET_R);
+      gasF.u.jetK[i].value.set(JSPEED, heat, 0, JET_R);
     } else {
-      gasF.u.jetA[i].value.copy(u.jetA[i].value);
-      gasF.u.jetK[i].value.copy(u.jetK[i].value).setZ(0);
+      // Keep the fan's visible column independent of the floor jet.
+      gasF.u.jetA[i].value.set(j.a.x, j.a.y, j.a.z, len);
+      gasF.u.jetK[i].value.set(speed, 0, 0, radius);
     }
     // The apron: a hot pool under each nozzle; the fan's pool is cold.
     const hot = fan || FLY ? 0 : (0.25 + 1.5 * thr * thr) * clamp(1.4 - j.n.y / 10, 0.3, 1);

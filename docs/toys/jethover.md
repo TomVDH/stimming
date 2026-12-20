@@ -52,6 +52,8 @@ Two vehicles and one flight scene, one at a time (Tom, 2026-11-30: "add new vehi
 
 `scene.js` `VEHICLES` holds each vehicle's model, jet slots, hover, camera and lamp gain. The gas, the apron and the lamps take four jet slots. The exhaust box spans the hot nozzles and holds about 420,000 cells, so the carryall's cells are coarser than the jet's. Each vehicle stores its own Dev values.
 
+The Harrier's pad wash has its own reach. The Gas row sets the base distance. The pad jets multiply it by `1 + 1.3 × rpm`, so the wash still reaches the apron as the jet lifts. The hot rear pair drives a stronger sheet than the cold front pair. The visible plumes keep their own lengths.
+
 ## Controls
 
 Bar v3, from the `bar` spec in `initPage()`.
