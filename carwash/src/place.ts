@@ -82,9 +82,9 @@ const float CZ = -5.2, CXW = 3.6, CY0 = 3.75, CY1 = 4.64;
 // The sodium lamp's head and its pole; the pylon's plane and middle.
 const vec3 LAMP = vec3(4.2, 5.9, -8.0);
 const vec2 POLE = vec2(5.2, -8.0);
-const float PYZ = -4.0, PYX = -7.0;
+const float PYZ = -1.5, PYX = -7.0;
 // The cashier's booth, the canopy bulbs, the road's edges, the telephone line.
-const vec3 BTH0 = vec3(-6.35, 0.0, -8.6), BTH1 = vec3(-5.0, 2.52, -7.4);
+const vec3 BTH0 = vec3(-7.2, 0.0, -7.4), BTH1 = vec3(-5.85, 2.52, -6.2);
 const vec3 BULB1 = vec3(-1.3, 3.45, -2.4), BULB2 = vec3(1.3, 3.5, -2.9);
 const vec3 EXL1 = vec3(-2.7, 1.65, TL + 3.0), EXL2 = vec3(2.7, 1.65, TL + 3.0);
 const float ROAD0 = -15.6, ROAD1 = -9.2, POLEX = -17.0;

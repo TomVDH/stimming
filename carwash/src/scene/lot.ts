@@ -290,25 +290,38 @@ void pylon(vec3 P, vec3 D, inout float t) {
   }
 }
 // The car from outside: a long, low sedan with fins. p is relative to its middle, on the ground.
+float finTop(float z) {
+  float sweep = clamp((-z - 0.32) / 2.38, 0.0, 1.0);
+  return 0.97 + 0.46 * sweep * sweep;
+}
 float carD(vec3 p) {
-  float body = sdBox(p - vec3(0.0, 0.68, 0.0), vec3(0.86, 0.22, 2.55), 0.12);
-  float h = clamp(p.y - 1.0, 0.0, 0.4);
-  float cab = sdBox(p - vec3(0.0, 1.17, -0.3), vec3(0.73 - 0.25 * h, 0.15, 0.95 - 0.5 * h), 0.1);
-  float fin = sdBox(vec3(abs(p.x) - 0.82, p.y - 0.98, p.z + 2.0), vec3(0.04, 0.08 + 0.1 * clamp(-(p.z + 2.0) / 0.5, 0.0, 1.0), 0.5), 0.03);
-  vec2 wq = vec2(p.y - 0.36, abs(p.z) - 1.55);
-  float wheel = max(length(wq) - 0.36, abs(abs(p.x) - 0.78) - 0.11);
-  return min(min(body, cab), min(fin, wheel));
+  float x = abs(p.x);
+  float crown = 0.036 * p.z * p.z * 0.16 + 0.13 * (p.y - 0.7) * (p.y - 0.7);
+  float body = sdBox(vec3(x + crown, p.y - 0.666 + 0.04 * x * x, p.z), vec3(0.86, 0.21, 2.46), 0.145);
+  vec2 axle = vec2(p.y - 0.362, abs(p.z) - 1.575);
+  float radius = length(axle);
+  body = max(body, min(0.405 - radius, x - 0.714));
+  float wheel = length(max(vec2(radius - 0.317, abs(x - 0.842) - 0.057), 0.0)) - 0.045;
+  float hub = (length(vec2((x - 0.927) * 2.9, radius)) - 0.185) / 2.9;
+  float h = clamp(p.y - 0.97, 0.0, 0.47);
+  vec3 q = vec3(x + 0.32 * h, p.y - 1.145 + 0.04 * x * x, p.z + 0.24);
+  float cab = sdBox(q, vec3(0.73, 0.17, 1.25 - h * 0.98), 0.15);
+  float top = finTop(p.z);
+  vec3 f = vec3(x - 0.89 - 0.1 * (p.y - 1.0), p.y - (0.68 + top) * 0.5, p.z + 1.42 + 0.21 * (p.y - 1.0));
+  float fin = sdBox(f, vec3(max(0.014, 0.071 - 0.13 * (p.y - 0.9)), (top - 0.68) * 0.5 - 0.034, 1.215), 0.034);
+  float bumper = sdBox(vec3(x, p.y - 0.437, abs(p.z) - 2.55 + 0.09 * x * x), vec3(0.932, 0.052, 0.119), 0.069);
+  return min(min(body, min(cab, fin)), min(bumper, min(wheel, hub)));
 }
 void carBody(vec3 P, vec3 D, inout float t) {
   vec3 o = P - vec3(0.0, 0.0, uS - 0.2), n;
-  vec2 bb = boxT(o, D, vec3(-1.05, 0.0, -2.8), vec3(1.05, 1.45, 2.8), n);
+  vec2 bb = boxT(o, D, vec3(-1.06, 0.0, -2.86), vec3(1.06, 1.52, 2.8), n);
   if (bb.x >= bb.y || bb.y < 0.0 || bb.x > t) return;
   float s = max(bb.x, 0.0);
   bool hit = false;
   for (int i = 0; i < 56; i++) {
     float d = carD(o + D * s);
-    if (d < 0.003 * (1.0 + s * 0.03)) { hit = true; break; }
-    s += d * 0.9;
+    if (d < 0.0015 * (1.0 + s * 0.03)) { hit = true; break; }
+    s += d * 0.68;
     if (s > bb.y) break;
   }
   if (!hit || s > t) return;
@@ -318,18 +331,70 @@ void carBody(vec3 P, vec3 D, inout float t) {
   vec3 nn = normalize(vec3(carD(p + e.xyy) - carD(p - e.xyy), carD(p + e.yxy) - carD(p - e.yxy), carD(p + e.yyx) - carD(p - e.yyx)));
   vec3 R = reflect(D, nn);
   float fr = 0.04 + 0.96 * pow(clamp(1.0 - dot(-D, nn), 0.0, 1.0), 5.0);
+  float x = abs(p.x);
+  float radius = length(vec2(p.y - 0.362, abs(p.z) - 1.575));
   vec3 env = farView(R) + glareAlong(W, R) * 0.15;
+  // The chrome catches the sky, canopy and sodium-lit concrete.
+  float sky = smoothstep(-0.03, 0.045, R.y);
+  env += mix(vec3(0.092, 0.044, 0.024), vec3(0.12, 0.19, 0.32), sky);
+  env += SOFFIT * uOut.y * smoothstep(0.55, 0.9, R.y);
+  env += WARM * uOut.y * exp(-abs(R.y - 0.31) * 22.0) * 1.55;
+  env += NEONR * uNeon.x * max(-R.x, 0.0) * exp(-abs(R.y - 0.62) * 13.0);
   // Paint under a clear coat: the coat mirrors the night, the paint takes the lamps.
   sfSet(W, nn, uPaint, 0.22, 0.0);
   sfCar = true;
-  sfEmit = env * fr * 0.9;
-  // Glass all round the cabin; chrome on the bumpers and a spear down the side.
-  if (p.y > 1.04 && p.y < 1.33 && abs(nn.y) < 0.75) { sfAlb = vec3(0.015); sfRough = 0.05; sfEmit = env * (0.06 + 0.7 * fr); }
-  if ((abs(p.y - 0.45) < 0.07 && abs(p.z) > 2.5) || abs(p.y - 0.8) < 0.012) { sfAlb = vec3(0.8); sfMetal = 1.0; sfRough = 0.12; sfEmit = env * 0.7; }
-  // The tail lamps glow; the brakes are on.
-  if (p.z < -2.6 && abs(abs(p.x) - 0.76) < 0.1 && p.y > 0.68 && p.y < 1.0) sfGlow(TAILC * 3.0);
-  // Black tyres and the dark wheel wells.
-  if (p.y < 0.5 && abs(abs(p.z) - 1.55) < 0.4) { sfAlb *= 0.12; sfEmit *= 0.12; sfRough = 0.85; sfMetal = 0.0; }
+  sfEmit = env * fr * 0.74 + uPaint * 0.14;
+  bool chrome = abs(p.y - 0.437) < 0.128 && abs(p.z) > 2.37;
+  if (radius < 0.405 && x > 0.7) {
+    float wall = step(0.9, x) * smoothstep(0.18, 0.202, radius) * (1.0 - smoothstep(0.27, 0.285, radius));
+    sfAlb = mix(vec3(0.009), STUCCO, wall);
+    sfEmit = sfAlb * 0.23;
+    sfRough = 0.78;
+    chrome = radius < 0.188 && x > 0.9;
+  } else if (p.y > 1.022 && x < 0.88 && abs(p.z + 0.24) < 1.43 && (x < 0.8 || p.y > finTop(p.z) + 0.006)) {
+    float y = p.y + 0.04 * x * x;
+    float post = abs(p.z + 1.48 - (y - 1.0) * 0.99);
+    chrome = y < 1.059 || abs(y - 1.368) < 0.016 || (post < 0.036 && x > 0.64)
+      || (abs(p.z + 0.31) < 0.019 && x > 0.58);
+    if (y > 1.38) {
+      sfAlb = STUCCO;
+      sfEmit = env * fr + STUCCO * 0.12;
+    } else {
+      sfAlb = vec3(0.006, 0.012, 0.018);
+      sfRough = 0.08;
+      sfEmit = min(env, vec3(0.83)) * (0.042 + 0.16 * fr);
+      sfLit = 0.18;
+    }
+  } else {
+    float spear = 0.816 + 0.21 * smoothstep(0.0, 2.5, -p.z);
+    chrome = chrome || (x > 0.875 && abs(p.y - spear) < 0.019);
+    if (x > 0.94 && p.y < 0.9 && abs(p.z) < 1.17) {
+      if (abs(p.z + 0.31) < 0.012 || abs(p.z - 1.09) < 0.012) sfEmit *= 0.18;
+      if (abs(p.z + 0.14) < 0.092 && abs(p.y - 0.88) < 0.015) chrome = true;
+    }
+    if (x > 0.82 && p.z < -0.42 && abs(p.y - finTop(p.z)) < 0.036) chrome = true;
+    if (p.z < -2.56 && x < 0.81) {
+      chrome = chrome || abs(p.y - 0.76 - x * 0.119) < 0.018;
+      if (x < 0.225 && abs(p.y - 0.644) < 0.073) {
+        sfAlb = vec3(0.07);
+        sfEmit = vec3(0.095, 0.079, 0.046) * (1.0 - 0.83 * step(0.53, fract(p.x * 17.0)) * step(abs(p.y - 0.644), 0.043));
+      }
+    }
+  }
+  // The rear lenses follow the rake of the fin.
+  if (p.z < -2.52 && x > 0.791) {
+    float lens = length(vec2((p.z + 2.674 + 0.21 * (p.y - 1.0)) / 0.083, (p.y - 1.039) / 0.296));
+    if (lens < 1.15) chrome = true;
+    if (lens < 0.96) {
+      sfGlow(TAILC * (1.55 + 1.75 * (1.0 - lens) + 0.27 * sin(p.y * 155.0)));
+      return;
+    }
+  }
+  if (chrome) {
+    sfAlb = vec3(0.77); sfMetal = 1.0; sfRough = 0.16;
+    sfEmit = min(env, vec3(1.5)) * (0.33 + 0.52 * smoothstep(-0.15, 0.12, R.y));
+    if (radius < 0.188) sfEmit += vec3(0.21) * step(0.151, radius);
+  }
 }
 // A ray from outside: tg meets the ground, bt the building, n its face.
 // Returns 0 for a miss, 1 for the building, 2 for the front door.
