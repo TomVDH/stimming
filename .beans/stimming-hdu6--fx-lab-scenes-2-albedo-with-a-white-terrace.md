@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:28:23Z
-updated_at: 2026-12-20T11:28:11Z
+updated_at: 2026-12-20T13:01:11Z
 parent: stimming-nbht
 ---
 
@@ -38,3 +38,15 @@ Tom: "white disc that's weird": the moon was a blurred blob from sky-tsl.ts nigh
 ## 2026-12-20, railing distance
 
 Tom: "Can we get a new slider for this scene -- distance between camera and the bannister of the quay". The knob rail moves the Wide view from 0.6 to 13 m; 7.5 m is the old place. Medium and Close keep their own.
+
+## Open when the chat closed, 2026-12-20
+
+Page: fxlab/scenes/spike.html?scene=albedo.
+
+- [ ] Look a: Tom liked the quay view, the far city and the sky ("sky good for now"). He has not said yes to the PBR concrete or to the whole look
+- [ ] Look b, not built: the city mirrored in the bay (water-tsl.ts with three's reflector(); sky-tsl.ts and water-tsl.ts are read, never edited), a ferry with a speed knob, night lamps along the far shore, weather, fog
+- [ ] Film and Lens cards: they still open on the dockyard and the test chart. Albedo must join their scene pick, and become the default when Tom says so
+- [ ] Grade, Output (tone mapping), Daytime and Sky cards on Albedo: not started
+- [ ] Open and close the scene ten times; renderer.info.memory must return to its start. Not checked
+- [ ] Frame time on both backends: not measured, it needs a slot from Tom
+- [ ] The Version switch and tools/scenewas.mjs: Tom decides whether they stay

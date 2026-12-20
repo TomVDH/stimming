@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-20T11:18:19Z
-updated_at: 2026-12-20T12:41:24Z
+updated_at: 2026-12-20T13:01:07Z
 parent: stimming-vmj5
 ---
 
@@ -35,7 +35,7 @@ Zoom in: 0.42 at 0.45 s (power3.out), 0.56 at 0.8 s, 0.5 at 1.15 s (power2.inOut
 
 ## State, 2026-12-20
 
-The card runs in a test copy of the lab, on both backends: a click snaps the zoom, and the operator follows the tower, the lamp or the pipe. Its entry in cards.js waits with the Clouds card's patch for the FX front session (clouds-card-hook.py in the side-session notes).
+The card is in the lab (commit efe166325): fxlab/?m=operator.
 
 ## Key in on a point (Tom, 2026-12-20: "allow us a way to key it in on a point in the frame")
 
@@ -51,9 +51,20 @@ The card runs in a test copy of the lab, on both backends: a click snaps the zoo
 - [x] The sun, the terrace lamp and the airplane's landing lights flare
 - [x] A row of eight cameras, and a row of four operators
 - [x] The front's roll key is bank: Film has a roll of its own
-- [ ] A followed airplane stays sharp while the sky streaks: needs a motion option in film-tsl.ts
+- [ ] A followed airplane stays sharp while the sky streaks: stimming-w6ks, needs Tom's yes
 - [ ] Tom's look
 
 ## Hook-up, 2026-12-20
 
 The card's entry stands in fxlab/cards.js (operatorcard.js builds it from the Lens and Film cards).
+
+## Open when the chat closed, 2026-12-20
+
+- [x] The card's entry in fxlab/cards.js
+- [ ] WebGL2 for the card: it has no backend switch. operatorbench.js passes ctx.backend on, so `fx.backends` in operatorcard.js, or a switch of the card's own, is the missing part. `fx.backends` names two module files; operatorcam.ts is one file for both. WebGL2 drew the Anamorphic camera at 21:00 the same as WebGPU when made by hand
+- [ ] Look at the cameras Clean, Sports and CCD video: never looked at. 35 mm, Anamorphic, 16 mm news, Super 8 and Phone were looked at on WebGPU; on WebGL2 only Anamorphic
+- [ ] Compare (Effect off is a tripod) and reduced motion with the film on: not checked
+- [ ] Frame time: not measured. It needs a slot from Tom. The "drawn 1 fps" readout came from a hidden browser pane, not from the card's cost
+- [ ] Ten seconds first, then Sonder: each needs Tom's yes and its own bean. The module's defaults are Ten seconds' numbers
+
+Keys: the card's zoom knob is `tele`; the module's roll knob is `bank`, since Film has `roll`. No toy uses the module yet.

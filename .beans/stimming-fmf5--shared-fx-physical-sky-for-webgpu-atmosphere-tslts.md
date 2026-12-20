@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T07:28:26Z
-updated_at: 2026-12-20T11:05:47Z
+updated_at: 2026-12-20T13:01:12Z
 parent: stimming-nbht
 ---
 
@@ -46,3 +46,11 @@ Tom: "can we pls consult papers on the sky".
 ## 2026-12-20, red sunsets
 
 Tom: "we get really red and long golden sunsets -- let's ensure that we can do that too". The WebGPU sky takes smoke (an optical depth; small grains take blue first), and sunAt() gives the light at a height. The Albedo scene has the June sun of Vancouver, and looks: Gold, Red, Afterglow, Smoke. Finding: the red comes from high cloud lit from below, 5 to 20 minutes after sunset. Heavy smoke makes the horizon dark, not red.
+
+## Open when the chat closed, 2026-12-20
+
+- [ ] The Albedo toy on the new sky. The three changes to make together are in stimming-nbht, "the shared sky for whoever holds the Albedo toy". Its levels must then be set again by eye, hour by hour. Tom's yes comes first. Not tried with the fitted air (AIR_FIT)
+- [ ] Tarp wrap on the new sky: same three changes, same yes
+- [ ] The Daytime card still opens on the scene it had. It must open on one that shows the sky; Albedo is the plan's pick
+- [ ] The Sky card does not use atmosphere-tsl.ts
+- [ ] Frame time of makeSkyBake() on a slot from Tom. Only the table was timed: 43 ms for a haze change

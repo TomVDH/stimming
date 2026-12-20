@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T11:57:34Z
-updated_at: 2026-12-20T12:13:54Z
+updated_at: 2026-12-20T13:01:11Z
 parent: stimming-nbht
 ---
 
@@ -17,3 +17,7 @@ Tom, 2026-12-20: "lets also include a moving object in the albedo scene -- a dis
 - [x] The operator camera can follow it
 - [x] Both backends
 - [ ] Tom's look
+
+## Open when the chat closed, 2026-12-20
+
+Only Tom's look: fxlab/?m=operator, Test scene, Airplane Distant or Overhead. A flight starts again after a pause: 14 s for Distant, 8 s for Overhead. The smear of a followed airplane is the Film module's bean, a child of stimming-njfm.
