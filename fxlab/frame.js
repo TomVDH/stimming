@@ -206,7 +206,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView }) {
     twin.canvas.style.clipPath = `inset(0 ${(1 - split) * 100}% 0 0)`;
     twin.canvas.style.pointerEvents = 'none';
     // A drag that moves no knob would turn one copy only.
-    if (!card.dragsKnobs) cur.canvas.style.pointerEvents = 'none';
+    cur.canvas.style.pointerEvents = (typeof card.dragsKnobs === 'function' ? card.dragsKnobs(right.values) : card.dragsKnobs) ? '' : 'none';
     run();
   }
   // A loop stops on a hidden page; it starts again with the page.

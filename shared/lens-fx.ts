@@ -3,11 +3,12 @@
 // Film draws all of it: filmcam-gl.ts on raw WebGL2, filmcam-tsl.ts on WebGPURenderer.
 // They load only when lensOn() says a knob needs them.
 //
-// Flare has four types (FLARE_NAMES):
+// Flare has five types (FLARE_NAMES):
 //   Highlights     every highlight in the picture flares through the traced lens
 //   Key light      only the lights the toy names flare through the traced lens
 //   Spherical      flFlare() at those lights: a veil, a cool streak, orange ghosts
-//   Buoy Business  flBuoy() at those lights: a bright core, a thin hot line, warm ghosts
+//   Anamorphic     flBuoy() at those lights: a bright core, a thin hot line, warm ghosts
+//   Moiré          Moire veils' flare at those lights: a spectral cross for each of two cloths
 //
 // Use:
 //   film.setLens({ flare: 3, veil: 0.5, streak: 0.6, ghost: 0.4 });
@@ -51,7 +52,7 @@ export type LensLook = {
   veil: number; streak: number; ring: number; ghost: number;
   /** The size of the veil and the ring; Spherical scales with it as a whole. */
   size: number;
-  /** The streak's length and width, its anamorphic blue, and Buoy Business's warmth. */
+  /** The streak's length and width, its anamorphic blue, and Anamorphic's warmth. */
   streakLen: number; streakW: number; streakTint: number; warmth: number;
   /** 0 bare glass, 1 a single coat, 2 many coats. */
   coat: number;
@@ -77,7 +78,7 @@ export const LENS_OFF: Readonly<LensLook> = {
 };
 /** The lenses, as lens.ts lists them from 1. */
 export const LENS_NAMES = ['None', 'Biotar', 'Petzval', 'Triplet', 'Planar', 'Anamorphic', 'Fisheye'] as const;
-export const FLARE_NAMES = ['Highlights', 'Key light', 'Spherical', 'Buoy Business'] as const;
+export const FLARE_NAMES = ['Highlights', 'Key light', 'Spherical', 'Anamorphic', 'Moiré'] as const;
 export const COAT_NAMES = ['None', 'Single', 'Multi'] as const;
 /** What gives a highlight its spikes; the first one takes the aperture's blades. */
 export const SPIKE_NAMES = ['Aperture', 'Cross-screen 4', 'Cross-screen 6', 'Cross-screen 8', 'Mirror spider', 'Hexagonal mirror', 'Woven mesh'] as const;
@@ -112,7 +113,7 @@ export const lensOn = (v: LensLook) => v.lens > 0 && v.lensK > 0 || v.bend !== 0
 
 /** True for a knob that does nothing at these values, so a panel can hide it. */
 export function lensIdle(k: string, v: Record<string, number>): boolean {
-  const glass = v.lens > 0, named = v.flare > 0, formula = v.flare > 1, ghosts = v.ghost > 0 || glass && !formula;
+  const glass = v.lens > 0, named = v.flare > 0, formula = v.flare === 2 || v.flare === 3, cloth = v.flare === 4 && v.streak > 0, ghosts = v.ghost > 0 || glass && !formula;
   switch (k) {
     case 'lensK': return !glass;
     // With no lens, aperture, coating and blades shape only the light in the glass.
@@ -123,14 +124,16 @@ export function lensIdle(k: string, v: Record<string, number>): boolean {
     case 'coatVar': case 'coatSat': return lensIdle('coatNm', v) || !(v.coatNm > 0);
     case 'ghostSize': case 'ghostGap': case 'ghostCa': case 'ghostBack': return !ghosts;
     case 'ring': return !named;
-    // Buoy Business sizes its core alone.
+    // Anamorphic sizes its core alone.
     case 'size': return !named || !(v.veil > 0 || v.ring > 0 || v.flare === 2 && (v.streak > 0 || v.ghost > 0));
     case 'warmth': return v.flare !== 3 || !(v.streak > 0 || v.ghost > 0);
-    case 'streakLen': case 'streakTint': return !(v.streak > 0 || glass && v.lens === 5 && !formula);
+    case 'streakTint': return v.flare === 4 || lensIdle('streakLen', v);
+    case 'streakLen': return !(v.streak > 0 || glass && v.lens === 5 && !formula);
     case 'streakW': return !formula || !(v.streak > 0);
     // A closed aperture draws spikes of its own.
-    case 'spikes': case 'spikeLen': case 'spikeTurn': case 'spikeCa': return !(v.star > 0 || glass && v.stop > 0);
-    case 'spikeTwist': return lensIdle('spikes', v) || v.spikes !== 6;
+    case 'spikes': case 'spikeLen': return !(v.star > 0 || glass && v.stop > 0);
+    case 'spikeTurn': case 'spikeCa': return !cloth && lensIdle('spikes', v);
+    case 'spikeTwist': return !cloth && (lensIdle('spikes', v) || v.spikes !== 6);
     case 'dirtScale': case 'dirtArea': case 'dirtSoft': case 'dirtCut': return !(v.smudge > 0);
     default: return false;
   }
@@ -156,8 +159,8 @@ export const LENS_FX = {
     ['swirl', 'Astigmatism', ...r('swirl'), 0.01, D.swirl, 'Tangential blur toward the corners: swirl. Added to the lens\u2019s own.'],
     ['split', 'Lateral colour', ...AMOUNT, 0.01, D.split, 'Lateral chromatic aberration: red and blue separate toward the frame edge. 1 is Star Chart\u2019s.'],
     ['flare', 'Flare type', ...r('flare'), 1, D.flare, 'What flares, and by which model.'],
-    ['veil', 'Veiling glare', ...r('veil'), 0.01, D.veil, 'Scattered light round the source. Buoy Business draws it as a bright core.'],
-    ['streak', 'Streak', ...r('streak'), 0.01, D.streak, 'Horizontal flare through the source.'],
+    ['veil', 'Veiling glare', ...r('veil'), 0.01, D.veil, 'Scattered light round the source. Anamorphic draws it as a bright core.'],
+    ['streak', 'Streak', ...r('streak'), 0.01, D.streak, 'Horizontal flare through the source. Moiré draws a cross for each cloth.'],
     ['streakLen', 'Streak length', ...r('streakLen'), 0.05, D.streakLen, 'Streak length. 1 is the flare type\u2019s own.'],
     ['streakW', 'Streak width', ...r('streakW'), 0.05, D.streakW, 'Streak thickness. 1 is the flare type\u2019s own.'],
     ['streakTint', 'Anamorphic tint', ...r('streakTint'), 0.01, D.streakTint, 'Tints the streak from the light\u2019s colour to anamorphic blue.'],

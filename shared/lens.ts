@@ -81,7 +81,7 @@ export type LensShot = {
   taps: Float32Array; few: Float32Array;
 };
 
-/** What flLens() in flare.js takes. model 0 is the Look rule, 1 is Buoy Business. */
+/** What flLens() in flare.js takes. model 0 is Spherical, 1 is Anamorphic. */
 export type LensFlare = {
   model: 0 | 1; k: [number, number, number]; ring: number; size: number; ghostSize: number; tint: number;
   /** Blades, dispersion, coat from -1 to 1. Then thinness, length, core falloff, spacing. Then warmth and the rear ghost. */
@@ -181,7 +181,7 @@ export function lensShot(v: LensLook, asp: number): LensShot {
 
   // Ghosts shrink as the aperture closes, and the brightest one sets the scale.
   // A formula flare draws its own in their place.
-  const formula = v.flare > 1, named = v.flare > 0;
+  const formula = v.flare === 2 || v.flare === 3, named = v.flare > 0, cloth = v.flare === 4 ? v.streak : 0;
   const ghostK = formula ? 0 : K * coat * 0.16 + v.ghost * 0.3, src = lens ?? LENSES[3];
   const seen = src.ghosts.map(([m, b0, k, ...c]) => ({ m, b: Math.min(0.32, Math.max(0.02, b0 * s)), k: k / ((b0 * s) ** 2 + 0.01), c }));
   const top = Math.max(...seen.map(g => g.k));
@@ -196,7 +196,10 @@ export function lensShot(v: LensLook, asp: number): LensShot {
   });
 
   const blur: [number, number] = [(lens?.blur[0] ?? 0) * K * s + 0.04 * v.swirl, (lens?.blur[1] ?? 0) * K * s + 0.006 * v.swirl];
-  const star = v.star + K * 0.3 * v.stop / 7, streak = formula ? 0 : v.streak + (lens?.squeeze ? 0.4 * K : 0), haze = K * coat * 0.1 + (named ? 0 : v.veil * 0.6);
+  // Moiré adds the two cloths' crosses to the spikes, and each keeps its own share.
+  const own = v.star + K * 0.3 * v.stop / 7, star = own + cloth, share = (l: LensSpike[], k: number) => (k > 0 ? l.map(x => ({ ...x, k: x.k * k / star })) : []);
+  const spikes = cloth ? [...share(lensSpikes(v, blades), own), ...share(lensSpikes({ ...v, spikes: 6, spikeLen: v.streakLen }, blades), cloth)] : lensSpikes(v, blades);
+  const streak = formula ? 0 : (v.flare === 4 ? 0 : v.streak) + (lens?.squeeze ? 0.4 * K : 0), haze = K * coat * 0.1 + (named ? 0 : v.veil * 0.6);
   const flare: LensFlare | null = named && (v.veil > 0 || v.ring > 0 || formula && (v.streak > 0 || v.ghost > 0)) ? {
     model: v.flare === 3 ? 1 : 0, k: formula ? [v.veil, v.streak, v.ghost] : [v.veil, 0, 0], ring: v.ring, size: v.size, ghostSize: v.ghostSize, tint: v.streakTint,
     optics: [Math.round(v.blades), v.ghostCa, Math.round(v.coat) - 1],
@@ -209,7 +212,7 @@ export function lensShot(v: LensLook, asp: number): LensShot {
     on: !!lens && K > 0 || light || !!flare || v.bend !== 0 || v.vig > 0 || v.swirl > 0, light, ...w,
     ca: [(lens?.ca[0] ?? 0) * K, (lens?.ca[1] ?? 0) * K], vig: [b - v4, v4],
     rims: [rims[0] / s, rims[1] / s, rims[2] / s, rims[3] / s], blur, oval: lens?.squeeze ? 1 / lens.squeeze : 1,
-    ghosts, ghostCa: v.ghostCa, haze, star, spikes: lensSpikes(v, blades), spikeCa: v.spikeCa, mist: v.mist,
+    ghosts, ghostCa: v.ghostCa, haze, star, spikes, spikeCa: v.spikeCa, mist: v.mist,
     streak, streakLen: v.streakLen, streakTint: v.streakTint, smudge: v.smudge, dirt: [v.dirtScale, v.dirtArea, v.dirtSoft, v.dirtCut],
     named, iris: [2 * Math.PI / Math.max(3, blades), round], flare,
     taps: lensTaps(LENS_TAPS, blades, round), few: lensTaps(LENS_BLUR, blades, round),

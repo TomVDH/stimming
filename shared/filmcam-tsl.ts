@@ -276,7 +276,7 @@ export function makeFilmcam(T, G, renderer, dirtMap) {
           add.addAssign(one.add(col.mul(F.ring(F.offset(at, K.xy, asp, A.w))).mul(N('ring'))).mul(K.w));
         });
       }
-      // Spherical screens on in display light. Buoy Business adds in linear light.
+      // Spherical screens on in display light. Anamorphic adds in linear light.
       If(N('flare').lessThan(0.5), () => { c.assign(max(c, lin(F.screen(unlin(c), add.mul(pow(gain, 1 / 2.2)))))); }).Else(() => { c.addAssign(add.mul(gain)); });
     });
     const px = screenCoordinate.xy.div(max(1, dpr)).toVar(), whole = floor(px).add(0.5).toVar();

@@ -296,7 +296,7 @@ void main() {
       vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i], uKeyAt[i].w, uFlareK, vec4(uKeyAt[i].xyz, uFlareMore.z), uOptics, 0.0, uLook, uStyle, vec4(uFlareMore.x, 0.0, 48.0, 0.0));
       add += (one + uKeyCol[i] * flcRing(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w)) * uFlareMore.y) * uKey[i].w;
     }
-    // Spherical screens on in display light. Buoy Business adds in linear light.
+    // Spherical screens on in display light. Anamorphic adds in linear light.
     if (uFlare == 0) c = max(c, lin(flScreen(unlin(c), add * pow(uGain, ${f1(1 / 2.2)}))));
     else c += add * uGain;
   }
