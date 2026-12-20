@@ -172,7 +172,6 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Snow globe](https://tomvdh.github.io/stimming/snow/) | Sneeuwbol | A small weather event of your own making. |
 | [Tornado alley](https://tomvdh.github.io/stimming/tornado/) | Tornadosteeg | The sky has chosen violence. |
 | [Subway](https://tomvdh.github.io/stimming/subway/) | Metro | Your train is approaching. Eventually. |
-| [Car wash](https://tomvdh.github.io/stimming/carwash/) |  | Sit back. The brushes have this. |
 | [Harmonograph](https://tomvdh.github.io/stimming/harmono/) | Harmonograaf | A drawing made by things that can't sit still. |
 | [East Van Alley](https://tomvdh.github.io/stimming/wires/) | Kraaiendraden | A perfectly good view if you look up. |
 | [Contour map](https://tomvdh.github.io/stimming/contour/) | Hoogtekaart | Mountains, flattened for your convenience. |
