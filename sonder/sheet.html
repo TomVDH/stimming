@@ -31,7 +31,10 @@ button { cursor: pointer; } button:hover { background: #ffffff1f; }
 header { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; min-height: var(--bar); padding: 10px 20px; background: var(--bg); border-bottom: 1px solid var(--line); }
 #say { color: var(--dim); margin-left: auto; } #say.bad { color: var(--cut); }
 .bench { display: grid; grid-template-columns: 190px minmax(0, 1fr) clamp(300px, 30vw, 460px); align-items: start; }
-nav { position: sticky; top: var(--bar); display: grid; gap: 2px; padding: 16px 10px; }
+.side { position: sticky; top: var(--bar); max-height: calc(100vh - var(--bar)); padding: 16px 10px; overflow: auto; }
+#by { gap: 0; margin-bottom: 10px; } #by button { flex: 1; border-radius: 4px 0 0 4px; } #by button + button { border-left: 0; border-radius: 0 4px 4px 0; }
+#by [aria-pressed="true"] { color: #10131a; background: var(--lamp); }
+nav { display: grid; gap: 2px; }
 nav button { text-align: left; background: none; border-color: transparent; color: var(--dim); }
 nav button:hover { color: var(--ink); background: #ffffff0d; }
 nav [aria-current="true"] { color: var(--ink); background: #ffffff1a; }
@@ -58,10 +61,11 @@ aside { position: sticky; top: var(--bar); display: grid; gap: 12px; max-height:
 textarea { display: block; width: 100%; min-height: 62px; resize: vertical; }
 @media (max-width: 1000px) {
   .bench { grid-template-columns: minmax(0, 1fr); }
-  nav { position: static; display: flex; overflow-x: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); } nav button { flex: none; }
+  .side { position: static; display: flex; gap: 10px; min-width: 0; max-height: none; padding: 8px 12px; border-bottom: 1px solid var(--line); overflow: hidden; }
+  #by { flex: none; margin: 0; } nav { display: flex; min-width: 0; overflow-x: auto; } nav button { flex: none; }
   main { border: 0; }
   aside { order: -1; z-index: 2; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 12px; padding: 10px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
-  #big { grid-row: 1 / span 4; min-width: 0; } #about { display: none; } textarea { min-height: 36px; } nav { order: -2; }
+  #big { grid-row: 1 / span 4; min-width: 0; } #about { display: none; } textarea { min-height: 36px; } .side { order: -2; }
 }
 </style>
 </head>
@@ -70,10 +74,13 @@ textarea { display: block; width: 100%; min-height: 62px; resize: vertical; }
   <h1>Sonder contact sheet</h1>
   <label>Show <select id="show"><option value="all">All</option><option value="none">Not marked</option><option value="keep">Keep</option><option value="redo">Redo</option><option value="cut">Cut</option></select></label>
   <button id="copy">Copy marks</button>
-  <p id="say" role="status">Preparing the rooms. The first visit to a group can take some minutes.</p>
+  <p id="say" role="status">Preparing the rooms. The first visit can take some minutes.</p>
 </header>
 <div class="bench">
-  <nav id="nav" aria-label="Groups"></nav>
+  <div class="side">
+    <div class="row" id="by" role="group" aria-label="Sort by"><button data-by="room">Room</button><button data-by="type">Object</button></div>
+    <nav id="nav" aria-label="Pages"></nav>
+  </div>
   <main id="main"><p id="none" hidden>No items here with this mark.</p></main>
   <aside aria-label="Selected item">
     <canvas id="big" class="view" width="1" height="1" role="img"></canvas>
