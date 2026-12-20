@@ -23,6 +23,8 @@ Hold to charge, release to fire; a full charge shatters the rock. If nobody fire
 
 On a full hit, four large pieces tumble along separate arcs. Debris runs at 65% speed while the blast keeps its timing. After 8 to 17.4 seconds, each airborne core sheds three pairs of splinters. The largest pair shares the core's velocity before the two pieces separate. One takes a smoke ribbon. Reduced motion skips the secondary breaks.
 
+At impact, the white core gives way to amber light. Exposure dips as the fireball opens, then recovers. Hot gas rises through the centre and rolls out over the rim. Reduced motion skips the exposure dip and roll.
+
 ## Rules
 
 - A cloud change needs a gate in its commit message: `clouds-check: PASS` or `look-approved:` with Tom's words. `tools/commit.sh` refuses the commit without one.

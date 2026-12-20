@@ -13,6 +13,7 @@ import { makeVol } from './volfx.ts';
 export const fireball = makeVol(/* glsl */`
 uniform vec3 uBP, uHotC, uFireC, uEmberC, uSootC, uAshC;
 uniform vec4 uFb;
+uniform float uRoll;
 // It swells to twelve radii over about twelve seconds.
 float rb() { return uFb.y * (1.0 + 11.0 * (1.0 - exp(-uFb.x / 4.5))); }
 // The fire sphere blows out to eight radii, most of it in two seconds.
@@ -47,10 +48,15 @@ float dens(vec3 p, out vec3 em) {
     float cool = smoothstep(1.5, 12.0, age);
     // The noise scales with the ball, so every cell runs outward with it.
     vec3 u = qf / Rf;
-    float fn = 0.6 * texture(uVol, u * 0.9 + vec3(uFb.w, 0.0, age * 0.03)).r + 0.4 * texture(uVol, u * 2.3 + vec3(0.0, uFb.w, age * 0.05)).g;
+    // Hot gas climbs up the centre and folds over the rim.
+    float belt = dot(u.xz, u.xz);
+    u.xz *= 1.0 - uRoll * u.y * 0.32;
+    u.y -= uRoll * (0.24 - 0.48 * belt);
+    vec3 cell = texture(uVol, u * 0.9 + vec3(uFb.w, 0.0, age * 0.03)).rgb;
+    float fn = 0.6 * cell.r + 0.4 * texture(uVol, u * 2.3 + vec3(0.0, uFb.w, age * 0.05)).g;
     // A round front with a turbulent skin.
     // Billows push the edge in and out.
-    float ball = smoothstep(1.0, 0.8, rs + (0.6 - fn) * 0.45);
+    float ball = 1.0 - smoothstep(0.8, 1.0, rs + (0.6 - fn) * (0.45 + 0.22 * uRoll));
     // The shock heats the outer shell for the first second only.
     float front = smoothstep(0.55, 0.95, rs) * exp(-age / 0.7);
     // Later the core stays hot and the skin cools.
@@ -63,6 +69,9 @@ float dens(vec3 p, out vec3 em) {
     // Broad cells set the knots: the ball boils in lobes, not grain.
     float kn = texture(uVol, u * 0.42 + vec3(0.5, uFb.w, age * 0.02)).b;
     float knot = smoothstep(0.36, 0.7, 0.65 * kn + 0.35 * fn);
+    // Dark folds split each bright head into smaller pockets.
+    float fold = 1.0 - smoothstep(0.26, 0.53, cell.b);
+    knot *= 1.0 - 0.7 * fold * uRoll;
     // The knots come in after 1 s and ease after 4 s.
     float kk = smoothstep(0.6, 1.8, age) * (1.0 - 0.6 * smoothstep(4.0, 7.0, age));
     float T = fireEnv(age) * (0.6 + 0.8 * front) * core * mix(0.25 + 1.3 * fn * fn, 0.1 + 2.1 * knot * knot, kk);
@@ -76,7 +85,7 @@ float dens(vec3 p, out vec3 em) {
     // Dark soot veins fill the cool cells between the knots.
     // The fire lights them from inside, so they read brown, not black.
     float vein = ball * (1.0 - knot) * smoothstep(0.25, 1.4, age) * (1.0 - smoothstep(3.0, 5.5, age));
-    vd = vein * (0.6 + 0.9 * smoothstep(0.5, 1.0, rs)) * 3.2 / Rf;
+    vd = vein * (0.6 + 0.9 * smoothstep(0.5, 1.0, rs)) * (3.2 + 2.4 * fold * uRoll) / Rf;
   }
   // The cloud rises slowly as it cools.
   vec3 q = p - uBP - vec3(0.0, 25.0 * age, 0.0);
@@ -142,7 +151,7 @@ vec3 vlight(vec3 p) {
   }
   return L;
 }`, {
-  uBP: { value: new THREE.Vector3() }, uFb: { value: new THREE.Vector4() },
+  uBP: { value: new THREE.Vector3() }, uFb: { value: new THREE.Vector4() }, uRoll: { value: 0 },
   uHotC: { value: new THREE.Vector3(...WHITE) }, uFireC: { value: PU.uFireC.value }, uEmberC: { value: new THREE.Vector3(...EMBER) },
   // Dark mid-grey, not black: black smoke shows no light and shadow, so it reads flat.
   uSootC: { value: new THREE.Vector3(...linFit(0.5, 0.012, 50)) }, uAshC: { value: new THREE.Vector3(...ASH_D) },

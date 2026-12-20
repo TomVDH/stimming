@@ -131,6 +131,7 @@ export function updateBlast() {
   const u = fireball.material.uniforms;
   u.uBP.value.copy(state.blastFx.P);
   u.uFb.value.set(ha, R, reduced() ? 0.5 * k : k, state.blastFx.seed);
+  u.uRoll.value = state.strike?.hit || reduced() ? 0 : THREE.MathUtils.smoothstep(ha, 0.18, 3.8);
   const Rb = R * (1 + 11 * (1 - Math.exp(-ha / 4.5)));
   u.uC.value.copy(state.blastFx.P).y += 25 * ha;
   // The bound holds the soot and the faster fire sphere.
