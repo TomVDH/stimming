@@ -20,7 +20,7 @@
 
 An old railgun on a pylon stands over a dusty plain, in one locked-off shot from 2.6 km. A burning asteroid hangs beyond the muzzle.
 
-Wind-packed dune crests reflect more sunlight than the loose sand in the troughs.
+Wind-packed dune crests reflect more sunlight than the loose sand in the troughs. Worn paint exposes polished steel along the barrel plate joints. Dust dulls the metal on ledges.
 
 Hold to charge, release to fire; a full charge shatters the rock. If nobody fires, the rock strikes the planet. As the white clears, the rock and trail climb back along the incoming path. A second white flash hides the reset. Reduced motion skips the climb.
 
