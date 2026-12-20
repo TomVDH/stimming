@@ -104,6 +104,13 @@ shared/lens-fx.js
 /shared/backend.js
 /shared/figures.js
 /shared/wetglass-sim.js
+/shared/colourspace.js
+/shared/aces2.js
+/shared/tonemap.js
+/shared/grade-fx.js
+/shared/gradelut.js
+/shared/grade-gl.js
+/shared/grade-tsl.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

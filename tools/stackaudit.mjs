@@ -8,6 +8,7 @@ import { join, extname, dirname, normalize } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { gradeFromOutput } from '../shared/grade-fx.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const toys = JSON.parse(readFileSync(join(ROOT, 'toys.json'), 'utf8'));
@@ -408,18 +409,20 @@ if (args.includes('--write') && !pick.length) {
   }]));
   lab.plainHand = handOf('gl.js');
   // fxlab/: one record per card's module file: its toys, their read values, own copies.
-  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js'];
+  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js', 'grade-fx.js'];
   // One card shows both backends, so a toy that loads either file counts.
-  const BACKENDS = { 'film.js': ['film-gl.js', 'film-tsl.js'], 'lens-fx.js': ['film-gl.js', 'film-tsl.js', 'flare.js'] };
+  const BACKENDS = { 'film.js': ['film-gl.js', 'film-tsl.js'], 'lens-fx.js': ['film-gl.js', 'film-tsl.js', 'flare.js'], 'grade-fx.js': ['grade-gl.js', 'grade-tsl.js', 'output.js'] };
   // Lens draws flare.js's two formulas: a toy's call becomes Lens's keys.
   const lensSite = ({ values: { mode, via, look, k, orb, ...v }, ...x }) => ({ ...x, values: { flare: mode === 'buoy' ? 3 : 2, veil: orb ?? k, streak: k, ghost: k, ...v, streakTint: 0, ghostBack: mode === 'buoy' ? 0 : 1 } });
-  const sitesOf = (r, f) => (f === 'lens-fx.js' ? r.sites.filter(x => x.module === 'flare').map(lensSite) : r.sites.filter(x => x.module === keyOf[f]));
+  // Grade draws output.js's curves: a toy's exposure and curve become its keys.
+  const gradeSite = x => { const values = gradeFromOutput(x.values); return values ? [{ ...x, values }] : []; };
+  const sitesOf = (r, f) => (f === 'grade-fx.js' ? r.sites.filter(x => x.module === 'output').flatMap(gradeSite) : f === 'lens-fx.js' ? r.sites.filter(x => x.module === 'flare').map(lensSite) : r.sites.filter(x => x.module === keyOf[f]));
   const uses = (r, f) => [f, ...(BACKENDS[f] ?? [])].some(x => r.shared.modules.includes(x));
   const keyOf = Object.fromEntries(Object.entries(LAB).map(([k, m]) => [m.file, k]));
   const fx = { date: out.date, files: Object.fromEntries(FX.map(f => [f, {
     users: rows.filter(r => uses(r, f)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
     sites: rows.filter(r => uses(r, f)).flatMap(r => sitesOf(r, f).map(x => ({ id: r.id, ...x }))),
-    hand: rows.flatMap(r => r.handRolled.filter(h => h.module.split(/ \/ | /).includes(f === 'lens-fx.js' ? 'flare.js' : f) || (f === 'clouds.js' && h.module === 'smoke.js / fire.js')).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
+    hand: rows.flatMap(r => r.handRolled.filter(h => h.module.split(/ \/ | /).includes(f === 'lens-fx.js' ? 'flare.js' : f === 'grade-fx.js' ? 'output.js' : f) || (f === 'clouds.js' && h.module === 'smoke.js / fire.js')).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
   }])) };
   fx.plain = lab.plain; fx.plainHand = lab.plainHand;
   // A toy with a bloom that loads no flash guard skips it.

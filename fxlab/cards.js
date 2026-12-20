@@ -27,6 +27,7 @@
 // marks           values to mark on a knob.
 // A knob is the module's, or the lab's when lab lists it.
 import { FILM_FIGS, LENS_FIGS } from './figs.js';
+import { GRADE_FIGS } from './gradefigs.js';
 import { CHART, LIGHT_AT } from './testchart.js';
 import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
@@ -37,6 +38,7 @@ import { FLARE_KEYS, LENS_FX, LENS_NAMES, lensIdle } from '../shared/lens-fx.js'
 import { LENSES } from '../shared/lens.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
 import { HOURS } from '../shared/daytime.js';
+import { CURVE_NAMES, GRADE_FX, gradeIdle } from '../shared/grade-fx.js';
 import { ANGLES, RATES } from './filmdata.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
@@ -105,10 +107,8 @@ export const FAMILIES = [
   ['film', 'Film and camera'], ['light', 'Light and lens'], ['post', 'Post'], ['sky', 'Sky and weather'],
   ['water', 'Water'], ['fire', 'Fire and smoke'], ['glass', 'Glass'], ['matter', 'Matter'],
 ];
-/** The output curves: the function in output.js, and its name. */
-export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)'], ['ouFilmAgx', 'AgX (ouFilmAgx)']];
-// Glow, Grade and Output run as one post chain.
-const CHAIN = ['glow', 'grade', 'output'];
+// Glow's frame also runs grade.js and output.js, at their defaults (POST in bench.js).
+const CHAIN = ['glow'];
 const HOUR_MARKS = Object.entries(HOURS).map(([n, h]) => [`HOURS.${n}`, h]);
 /** The values to mark on a knob. @param {any} card @param {string} k @returns {[string, number][]} */
 export const marksOf = (card, k) => card.marks?.[k] ?? (k === 'hour' ? HOUR_MARKS : []);
@@ -157,6 +157,13 @@ const LENS_CHIPS = v => {
     ...(own ? [[v.sel < 4 ? `Light ${v.sel}` : 'Rotor', 'This light has flare settings of its own.', [['Follow All', false, { looks: rest }, 'Removes this light\u2019s own settings.']], 'flare']] : []),
   ];
 };
+/** A line for each tone curve of grade-fx.js. */
+const CURVE_TIPS = [
+  'No curve: light over 1 clips.', 'Linear to the shoulder, then an exponential roll-off. ouKnee() in shared/output.js.', 'Extended Reinhard, per channel. Reinhard and others, 2002.',
+  'Filmic curve with toe and shoulder, per channel. John Hable, 2010.', 'Fit of the ACES 1.0 curve, per channel. Krzysztof Narkowicz, 2015. ouAces() in shared/output.js.',
+  'Fit of the ACES 1.0 RRT and ODT with their matrices. Stephen Hill. The ACES Filmic of three.js.', 'Academy output transform for SDR Rec.709 at 100 nits. Tone and chroma compress apart; hue holds.',
+  'Troy Sobotka. Log curve per channel in an inset gamut: bright colours desaturate toward white.', 'Khronos. Colours under the compression start keep their value; highlights desaturate.',
+];
 const JET_CHIPS = v => [
   ['Grid', 'The gas\'s cell size. High looks best and costs the most.', [
     pick(v, 'res', 'low', 'Low', '15 cm cells.'), pick(v, 'res', 'med', 'Medium', '10 cm cells.'), pick(v, 'res', 'high', 'High', '7.5 cm cells: the approved look.'),
@@ -220,7 +227,7 @@ const FILMED_TIPS = {
 };
 
 export const BENCH = {
-  // Glow, grade and output share one test card and one post chain.
+  // Glow draws the lamp test card through its toys’ post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
   // Glow's toy calls replace the pips: the picker sets the roots each toy passes.
   glow: withScene({ name: 'Glow', file: 'glow.js',
@@ -228,10 +235,20 @@ export const BENCH = {
     // Opt-in render() options; no toy row yet.
     ['falloff', 'Falloff', 0, 1, 0.01, 0],
     ['knee', 'Soft knee', 0, 1, 0.01, 0]] }, 'Standard: the street-corner stage through the glow chain. Own: the lamp test card.'),
-  grade: withScene({ name: 'Grade', file: 'grade.js',
-    family: 'post', dev: 'grade', chain: CHAIN, off: { tintR: 0, tintG: 0, tintB: 0, vig: 0, grain: 0 }, knobs: bare('grade') }, 'Standard: the street-corner stage through the grade. Own: the lamp test card.'),
-  output: withScene({ name: 'Output', file: 'output.js',
-    family: 'post', dev: 'output', chain: CHAIN, off: { exposure: 1, curve: 'none' }, picks: [{ key: 'curve', label: 'Curve', list: CURVES }], knobs: bare('output') }, 'Standard: the street-corner stage through the output curve. Own: the lamp test card.'),
+  // Exposure and tone mapping, the last step before the screen: fxlab/gradebench.js draws it on either backend.
+  grade: { name: 'Grade', file: 'grade-fx.js', scene: 'grading chart',
+    family: 'post', sheet: true, load: () => import('./gradebench.js'), needs: 'WebGL2', off: true,
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }], ...CURVE_NAMES.map((n, i) => [n, { curve: i }])],
+    start: { curve: 7 },
+    chips: v => [['Scene', 'What the grade draws on.', [pick(v, 'scene', 0, 'Grading chart', '24 colour patches, 10 skin tones, hues from 6 stops under white to 6 over, and grey and colour ramps of 16 stops.'), pick(v, 'scene', 1, 'Dockyard', 'The standard stage, lit.')]]],
+    hide: (k, v) => k === 'scene' || k === 'part' && v.scene > 0 || (k === 'view' || k === 'hour') && !v.scene || gradeIdle(k, v),
+    figs: GRADE_FIGS,
+    names: { ...GRADE_FX.names, part: ['Full', 'Patches', 'Hue sweep', 'Exposure ramps'], view: ['Quay', 'Water', 'Wide'] },
+    nameTips: { curve: CURVE_TIPS },
+    units: { white: [1, '\u00d7', 1], habWhite: [1, '\u00d7', 1], agxWhite: [1, ' EV', 1], dither: [1, ' LSB', 2] },
+    fmt: { agxBlack: x => `\u2212${(+x).toFixed(1)} EV`, ev: x => `${x > 0 ? '+' : x < 0 ? '\u2212' : ''}${Math.abs(x).toFixed(2)} EV`, mid: x => (x ? `${(x * 100).toFixed(1)} %` : 'Curve') },
+    ...fromFront(GRADE_FX, [['scene', 'Scene', 0, 1, 1, 0], ['part', 'Framing', 0, 3, 1, 0], ['hour', 'Time of day', 0, 24, 0.25, 21], ['view', 'View', 0, 2, 1, 0]],
+      { scene: 'What the grade draws on.', part: 'Part of the chart that fills the frame.', hour: 'Time of day.', view: 'Camera position.' }) },
   // The lens in front of the film: faults, flare, spikes, diffusion and dirt. shared/flare.js holds the formula flares.
   // It opens on the test chart with one light that flares, so the first picture has one.
   lens: { ...FILMED, name: 'Lens', file: 'lens-fx.js',

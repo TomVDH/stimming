@@ -52,8 +52,8 @@ test('an effect with two backends starts on WebGPU, and a toy side keeps the bac
 });
 
 test('an audited call sets numbers, its mode and its curve', () => {
-  assert.deepEqual(toyPatch(BENCH.output, 'x', audit('x', { exposure: 1.4, curve: 'knee' })), { exposure: 1.4, curve: 'knee' });
-  assert.deepEqual(toyPatch(BENCH.output, 'x', audit('x', { exposure: { expr: 'k' }, curve: 'parts' })), null);
+  assert.deepEqual(toyPatch(BENCH.grade, 'x', audit('x', { ev: 0.5, curve: 7 })), { ev: 0.5, curve: 7 });
+  assert.deepEqual(toyPatch(BENCH.grade, 'x', audit('x', { exposure: { expr: 'k' }, curve: 'parts' })), null);
   // A toy with a flare and no film never had Film's split and dirt.
   assert.deepEqual(toyPatch(BENCH.lens, 'x', audit('x', { flare: 3, veil: 0.5 })), { split: 0, dirt: 0, flare: 3, veil: 0.5 });
 });
