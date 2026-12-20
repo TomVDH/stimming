@@ -1,4 +1,5 @@
 // @ts-check
+// `sheet-order.js` sorts this list by room and by object type.
 // The contact sheet's list: every item Sonder can put in or on a home.
 // The room items give the values that `sheet-patch.js` sets in the room shader.
 
@@ -25,16 +26,17 @@
  * @property {'terrace' | 'service'} [roof]
  * @property {number} [seed]
  * @property {number} [kind] Which shape of a turned piece the seed picks.
- * @property {number} [draw] A balcony piece's first or second random number must be below (positive) or above (negative) this.
+ * @property {number} [version] Which version of the balcony piece.
  * @property {boolean} [up] The view looks at the ceiling.
  * @property {any} [home] A whole furnished room: its plan, as the layout module takes it.
- * @property {number} [nth] Which random number `draw` tests, from 0.
  */
 
 import { PICTURES, FRAMES } from '../shared/megacity/near/art.js';
 import { KINDS, turned } from '../shared/megacity/near/turned.js';
+import { LAMPS, LAMP_FROM } from '../shared/megacity/near/lamps.js';
 import { HOBBIES } from '../shared/megacity/near/hobby.js';
 import { SHOPS } from '../shared/megacity/near/shop.js';
+import { BALCONY } from '../shared/megacity/near/balcony.js';
 import { BEDROOM, EGGS, HOBBY, MAIN, OFFICE_ROW, RACK } from '../shared/megacity/near/sets.js';
 import { OFFICE_CEILINGS, TV_FRAMES } from '../shared/megacity/near/tech.js';
 import { CEILINGS, DOORS, FEATURES, PAINTS, PAPERS } from '../shared/megacity/near/surfaces.js';
@@ -126,7 +128,7 @@ export const GROUPS = [
     [29, 'Desk with a screen', { at: 'wall', note: 'Bedside' }], [30, 'Low bookcase with flowers', { at: 'wall', note: 'Bedside' }], [31, 'Plant shelf', { at: 'wall', note: 'Bedside' }],
     [90, 'Lava lamp on a side table', { how: TRACED, note: 'Either corner' }], [99, 'Floor vase', { how: TRACED, note: 'Either corner' }],
   ]) },
-  { key: 'kitchens', name: 'Kitchens, other rooms', items: Array.from({ length: 16 }, (_, i) => ({ id: `kitchen ${i}`, name: `Room ${21 + i * 7}`, how: PAINT, row: [79, 80, 100, 101, 81, 82, 93, 104][i % 8], at: /** @type {'back' | 'left' | 'right'} */ (i % 8 === 6 ? 'left' : i % 8 === 7 ? 'right' : 'back'), kind: i, seed: 21 + i * 7 })) },
+  { key: 'kitchens', name: 'Kitchens, other rooms', items: Array.from({ length: 16 }, (_, i) => ({ id: `kitchen ${i}`, name: `${['Wall units', 'Open shelves and a hood', 'Tall pantry', 'Units and shelves', 'Island', 'Table island', 'Left wall units', 'Right wall pantry'][i % 8]}, room ${21 + i * 7}`, how: PAINT, row: [79, 80, 100, 101, 81, 82, 93, 104][i % 8], at: /** @type {'back' | 'left' | 'right'} */ (i % 8 === 6 ? 'left' : i % 8 === 7 ? 'right' : 'back'), kind: i, seed: 21 + i * 7 })) },
   { key: 'turned', name: 'Turned shapes, every kind', items: SHAPES.flatMap(([row, shape, names]) => names.map((name, kind) => ({ id: `${shape} ${kind}`, name, how: TRACED, row, kind, seed: seedFor(shape, kind) }))) },
   { key: 'rare', name: 'Rare finds', items: [...sets(BOX, [
     [32, 'Grand piano'], [33, 'Telescope'], [34, 'Aquarium'], [35, 'Suit of armour'], [36, 'Giant teddy bear'], [37, 'Arcade cabinet'], [38, 'Pinball machine'],
@@ -138,7 +140,7 @@ export const GROUPS = [
   ]), { id: 'disco', name: 'Disco ball', how: BOX, disco: true }] },
   { key: 'flat', name: 'Pieces by the back wall', items: sets(TRACED, [...HOBBY, RACK].map((row, i) => [row, HOBBIES[i].name, { at: 'rear', ...(row === RACK ? { fix: 17, note: 'Comes with the grow light' } : {}) }])) },
   { key: 'light', name: 'Light fixtures', items: ['Globe pendant', 'Drum pendant', 'Cluster of three', 'Chandelier', 'Cone pendant', 'Paper lantern', 'Bare bulb', 'Downlights', 'Track spots', 'Flush ceiling light', 'Cove strip', 'Under-cabinet strip', 'Arc lamp', 'Tripod lamp', 'Table lamp', 'Desk lamp', 'Fairy lights', 'Grow light', 'Neon ring']
-    .map((name, fix) => ({ id: `light ${fix}`, name, how: 'True 3D shape', fix })) },
+    .map((name, fix) => ({ id: `light ${fix}`, name, how: 'True 3D shape', fix })).concat(LAMPS.map((l, i) => ({ id: `light ${LAMP_FROM + i}`, name: l.name, how: 'True 3D shape', fix: LAMP_FROM + i }))) },
   { key: 'art', name: 'Frames, walls and doorways', items: [
     ...FRAMES.map((name, i) => ({ id: `frame ${i}`, name: `Frame: ${name.toLowerCase()}`, how: RELIEF, art: [0.895, [5, 19, 18, 24, 26, 23, 4, 27, 25, 0][i], 0.9, 0.95, (i + 0.5) / 10] })),
     ...[[0.1, 'Three in a row'], [0.3, 'Grid of six'], [0.4, 'Large canvas'], [0.5, 'Tall picture'], [0.6, 'Wide picture'], [0.7, 'Single picture'], [0.95, 'Round mirror']].map(([a, name], i) => ({ id: `hang ${i}`, name: String(name), how: RELIEF, art: [Number(a), [16, 20, 6, 14, 13, 18, 0][i], 0.9, 0.95, [0.1, 0.4, 0.75, 0.05, 0.45, 0.25, 0][i]], note: 'Way to hang' })),
@@ -172,9 +174,7 @@ export const GROUPS = [
   { key: 'folk', name: 'People and animals', items: ['Standing', 'On the phone', 'Leaning on a rail', 'With a drink', 'Older person', 'Child', 'Dancing', 'Smoking', 'Embrace', 'Kiss', 'Parent and child', 'Argument', 'Party', 'Grief', 'On their knees', 'Dinner', 'Proposal', 'With a baby', 'Guitar', 'Yoga', 'Cat, sitting', 'Cat, walking', 'Cat, loafing', 'Dog', 'Ring light', 'Eating fries', 'On the sofa', 'Reading', 'Scrolling', 'Exercise bike', 'Moving in', 'Birthday', 'Saxophone', 'Harp', 'Drums', 'Cross', 'Gamer', 'Cello', 'Painter', 'Stargazer', 'Lit fir tree']
     .map((name, who) => ({ id: `figure ${who}`, name, how: TURN, who })) },
   { key: 'balcony', name: 'Balcony pieces', items: [
-    ...Object.entries({ plant: 'Potted plants', tree: 'Potted tree', planters: 'Planter box', chairs: 'Two chairs and a table', lounge: 'Outdoor sofa', herbs: 'Herb boxes on the rail', bike: 'Bicycle', laundry: 'Laundry rack', grill: 'Grill', bins: 'Bins', egg: 'Egg chair', hanging: 'Hanging plants' }).map(([show, name]) => ({ id: show, name, how: MESH, show })),
-    { id: 'parasol open', name: 'Parasol, open', how: MESH, show: 'parasol', nth: 1, draw: 0.7 }, { id: 'parasol shut', name: 'Parasol, folded', how: MESH, show: 'parasol', nth: 1, draw: -0.7 },
-    { id: 'surfboard', name: 'Surfboard', how: MESH, show: 'board', nth: 0, draw: 0.5 }, { id: 'skis', name: 'Skis', how: MESH, show: 'board', nth: 0, draw: -0.5 },
+    ...Object.entries(BALCONY).flatMap(([show, { kinds }]) => kinds.map((name, version) => ({ id: `${show} ${version}`, name, how: MESH, show, version }))),
     ...Object.entries({ swags: 'String lights in swags', cross: 'String lights, corner to corner', wound: 'Lights wound on the rail', icicles: 'Icicle lights', strip: 'LED strip', fixture: 'Fitted ceiling bowls' }).map(([show, name]) => ({ id: show, name, how: MESH, show })),
     ...['Wall lamp: bell shade', 'Wall lamp: tube', 'Wall lamp: box'].map((name, lamp) => ({ id: `lamp ${lamp}`, name, how: MESH, lamp })),
     { id: 'terrace', name: 'Roof terrace', how: MESH, roof: 'terrace', note: 'Trees, seats, lights and people' },

@@ -4,10 +4,11 @@
 // White slab edges, glass balcony rails, green-blue glass.
 // The near model is real boxes; the far model is a few lean boxes.
 // Both share one layout, so a tower keeps its rooms at any range.
-import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, Points, DataTexture, LinearFilter, AdditiveBlending, DoubleSide, Vector3, Color } from 'three';
+import { Group, Mesh, BufferGeometry, BufferAttribute, PlaneGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, Points, DataTexture, LinearFilter, AdditiveBlending, DoubleSide, Vector3, Color, Box3, Sphere } from 'three';
 import { rng } from './models.js';
 import { GLOW } from '../glow.js';
 import { vanUnits } from './vanunits.js';
+import { BALCONY, balconyPieces } from './near/balcony.js';
 import { FOLK, FOLK_GLSL } from './near/folk.js';
 
 /** One residential floor, slab to slab, in metres. */
@@ -835,13 +836,6 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     lathe(P, b, u, o, 1.335, [[0.066, 0], [0.069, 0.015], [0.066, 0.03]], 0xe8e2d4, 0.8, 16);
     lathe(P, b, u, o, 2.15, [[0.032, 0], [0.026, 0.03], [0.012, 0.045], [0.022, 0.065], [0.018, 0.09], [0.003, 0.105]], DECOR.teak, 1, 10);
   };
-  // A ring that stands along the balcony: a wheel, or the rim of a chair.
-  const ring = (b, u, o, y, R, rad, hex, n = 14) => {
-    for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2, z = (i + 1) / n * Math.PI * 2;
-      rod(b, [u + Math.cos(a) * R, o, y + Math.sin(a) * R], [u + Math.cos(z) * R, o, y + Math.sin(z) * R], rad, hex);
-    }
-  };
   // One silhouette from the shared figures, on a card that turns to the eye.
   const F = { pos: [], off: [], cell: [], idx: [] };
   const folk = (b, name, u, o, y = 0) => {
@@ -851,25 +845,6 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     F.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
   };
   const leaf = () => pick([DECOR.leaf, DECOR.leaf2, DECOR.leaf3]);
-  // A chair: four legs, a seat, a back; o0 is its back edge.
-  const chair = (b, u, o0, hex) => {
-    for (const du of [-0.2, 0.2]) for (const dd of [0.02, 0.4]) box(P, b, u + du - 0.02, u + du + 0.02, o0 + dd - 0.02, o0 + dd + 0.02, 0, 0.44, hex);
-    box(P, b, u - 0.23, u + 0.23, o0, o0 + 0.44, 0.42, 0.46, hex);
-    box(P, b, u - 0.23, u + 0.23, o0 - 0.02, o0 + 0.02, 0.46, 0.9, hex);
-    for (let y = 0.55; y < 0.88; y += 0.11) box(P, b, u - 0.23, u + 0.23, o0 - 0.025, o0 + 0.025, y, y + 0.05, hex, 1.1);
-  };
-  // A lantern on a table or the floor: its flame lights the bulbs mesh.
-  const lantern = (b, u, o, y) => {
-    box(P, b, u - 0.06, u + 0.06, o - 0.06, o + 0.06, y, y + 0.03, DECOR.iron);
-    box(P, b, u - 0.06, u + 0.06, o - 0.06, o + 0.06, y + 0.2, y + 0.23, DECOR.iron);
-    // Four thin posts, a peaked lid, a candle with its flame.
-    for (const a of [-0.052, 0.052]) for (const d of [-0.052, 0.052]) rod(b, [u + a, o + d, y + 0.03], [u + a, o + d, y + 0.2], 0.005, DECOR.iron);
-    lathe(P, b, u, o, y + 0.23, [[0.062, 0], [0.03, 0.035], [0.012, 0.05]], DECOR.iron, 1, 8);
-    lathe(P, b, u, o, y + 0.03, [[0.026, 0], [0.026, 0.07], [0.002, 0.072]], 0xe8dcc4, 0.9, 8);
-    const hex = pick([0xffb060, 0xffc27a]);
-    lathe(B, b, u, o, y + 0.1, [[0.003, 0], [0.013, 0.016], [0.009, 0.036], [0.001, 0.06]], hex, 4, 6);
-    glint(b, u, o, y + 0.13, hex, 0.3);
-  };
   const pick = a => a[Math.floor(r() * a.length)];
   // A bulb: a small lit box, and a halo point that blooms.
   const G = { pos: [], col: [], size: [], phase: [] };
@@ -955,110 +930,13 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
   // How often each kind hangs out there.
   const HANG = ['swags', 'swags', 'swags', 'swags', 'cross', 'cross', 'wound', 'icicles', 'strip', 'strip', 'fixture', 'fixture', 'fixture'];
   // Each prop sits at a place u along the balcony; o runs -0.7 (glass) to 0.7 (rail).
-  const PROPS = {
-    plant(b, u) {
-      const h = 0.3 + r() * 0.5, pot = pick([DECOR.pot, DECOR.pot2]);
-      box(P, b, u - 0.2, u + 0.2, 0.25, 0.6, 0, 0.4, pot);
-      ball(b, u, 0.42, 0.4 + h, 0.3 + h * 0.3, leaf());
-      ball(b, u + 0.15, 0.35, 0.55 + h * 1.4, 0.22, leaf());
-    },
-    tree(b, u) {
-      // A potted tree: a trunk and a high crown.
-      box(P, b, u - 0.25, u + 0.25, 0.2, 0.65, 0, 0.5, pick([DECOR.pot, DECOR.pot2]));
-      box(P, b, u - 0.03, u + 0.03, 0.4, 0.46, 0.5, 1.4, DECOR.bark);
-      ball(b, u, 0.43, 1.55, 0.42, leaf());
-      ball(b, u - 0.2, 0.4, 1.35, 0.28, leaf());
-      ball(b, u + 0.22, 0.45, 1.4, 0.26, leaf());
-    },
-    planters(b, u, w) {
-      box(P, b, u - w / 2, u + w / 2, 0.4, 0.65, 0, 0.45, DECOR.wood);
-      for (let x = u - w / 2 + 0.2; x < u + w / 2 - 0.1; x += 0.32) ball(b, x, 0.52, 0.55 + r() * 0.15, 0.17 + r() * 0.08, leaf());
-    },
-    chairs(b, u) {
-      const hex = pick([DECOR.iron, DECOR.teak, DECOR.white]);
-      chair(b, u - 0.5, -0.15, hex);
-      chair(b, u + 0.5, -0.15, hex);
-      // A bistro table between them, often with a lantern.
-      box(P, b, u - 0.22, u + 0.22, 0.0, 0.44, 0.7, 0.73, hex);
-      box(P, b, u - 0.03, u + 0.03, 0.19, 0.25, 0, 0.7, hex);
-      if (r() < 0.6) lantern(b, u, 0.22, 0.73);
-    },
-    lounge(b, u) {
-      // An outdoor sofa with cushions, a low table and a lantern.
-      box(P, b, u - 0.8, u + 0.8, -0.65, -0.05, 0, 0.38, DECOR.teak);
-      box(P, b, u - 0.78, u + 0.78, -0.62, -0.08, 0.38, 0.48, pick(DECOR.cloth), 0.8);
-      box(P, b, u - 0.8, u + 0.8, -0.68, -0.55, 0.38, 0.8, DECOR.teak);
-      box(P, b, u - 0.4, u + 0.4, 0.15, 0.55, 0, 0.32, DECOR.teak);
-      lantern(b, u + 0.2, 0.35, 0.32);
-    },
-    bike(b, u) {
-      // A bicycle against the rail: wheels, frame, bars, saddle, cranks.
-      const o = 0.5, hex = pick(DECOR.cloth), k = DECOR.iron, R = [u - 0.52, o, 0.34], W = [u + 0.52, o, 0.34], S = [u - 0.17, o, 0.82], H = [u + 0.36, o, 0.84], Q = [u - 0.05, o, 0.3];
-      ring(b, R[0], o, 0.34, 0.32, 0.018, k); ring(b, W[0], o, 0.34, 0.32, 0.018, k);
-      for (const [p, q] of [[R, S], [R, Q], [Q, S], [Q, [u + 0.39, o, 0.74]], [S, H], [H, W]]) rod(b, p, q, 0.016, hex);
-      rod(b, H, [u + 0.34, o, 0.97], 0.013, k); rod(b, [u + 0.36, o - 0.24, 0.98], [u + 0.36, o + 0.2, 0.98], 0.014, k);
-      rod(b, [u - 0.3, o, 0.9], [u - 0.06, o, 0.9], 0.035, k); rod(b, S, [u - 0.18, o, 0.9], 0.013, k);
-      rod(b, [u - 0.05, o - 0.08, 0.16], [u - 0.05, o + 0.08, 0.44], 0.013, k);
-    },
-    egg(b, u) {
-      // A hanging chair: a stand, a wicker shell, a cushion.
-      const k = DECOR.iron, w = DECOR.teak;
-      rod(b, [u + 0.5, -0.4, 0.03], [u - 0.3, -0.4, 0.03], 0.03, k); rod(b, [u + 0.5, -0.4, 0.03], [u + 0.5, -0.4, 1.7], 0.03, k);
-      rod(b, [u + 0.5, -0.4, 1.7], [u, -0.2, 1.95], 0.03, k); rod(b, [u, -0.2, 1.95], [u, -0.2, 1.65], 0.01, k);
-      for (let i = 0; i < 6; i++) { const c = Math.cos(i / 6 * Math.PI) * 0.44; rod(b, [u + c, -0.2, 1.0], [u, -0.2, 1.65], 0.012, w); rod(b, [u + c, -0.2, 1.0], [u + c * 0.4, -0.2, 0.48], 0.012, w); }
-      ring(b, u, -0.2, 1.05, 0.45, 0.02, w);
-      box(P, b, u - 0.32, u + 0.32, -0.38, 0.05, 0.5, 0.66, pick(DECOR.cloth));
-    },
-    parasol(b, u) {
-      // A parasol, folded or open, over a small table with a bottle and two glasses.
-      lathe(P, b, u, 0, 0, [[0.25, 0], [0.25, 0.05], [0.06, 0.075], [0.035, 0.3]], DECOR.iron, 1, 14);
-      rod(b, [u, 0, 0.05], [u, 0, 2.2], 0.022, DECOR.teak);
-      const hex = pick(DECOR.cloth);
-      if (r() < 0.7) canopy(b, u, 0, 1.95, 0.76, 0.34, hex, r() < 0.6 ? 0xe8e2d4 : hex);
-      else furl(b, u, 0, hex);
-      box(P, b, u - 0.32, u + 0.32, -0.2, 0.42, 0.68, 0.72, DECOR.teak);
-      rod(b, [u + 0.12, 0.2, 0.72], [u + 0.12, 0.2, 0.98], 0.035, 0x1d3a24);
-      for (const d of [-0.2, -0.06]) rod(b, [u + d, 0.3, 0.72], [u + d, 0.3, 0.86], 0.022, 0xb8c4c8);
-      chair(b, u + 0.72, -0.2, DECOR.teak);
-    },
-    hanging(b, u) {
-      // Plants that hang from the slab above, and trail.
-      // One to three pots, at uneven places and drops, each with its own trail.
-      const n = 1 + (r() < 0.6 ? 1 : 0) + (r() < 0.3 ? 1 : 0);
-      for (let i = 0; i < n; i++) {
-        const d = (i - (n - 1) / 2) * 0.5 + (r() - 0.5) * 0.18, y = 1.45 + r() * 0.85, s = 0.8 + r() * 0.5, o = 0.3 + r() * 0.2;
-        // Two ropes hold a pot; one rope holds a small one.
-        rod(b, [u + d - 0.08 * s, o, y - 0.02], [u + d, o, 2.74], 0.006, DECOR.iron);
-        if (s > 1) rod(b, [u + d + 0.08 * s, o, y - 0.02], [u + d, o, 2.74], 0.006, DECOR.iron);
-        box(P, b, u + d - 0.1 * s, u + d + 0.1 * s, o - 0.11, o + 0.11, y - 0.17 * s, y, pick([DECOR.pot, DECOR.pot2]));
-        ball(b, u + d, o, y + 0.05, 0.14 + r() * 0.1, leaf());
-        // Some trail long, some barely.
-        const tr = 2 + Math.floor(r() * 4), len = 0.2 + r() * r() * 1.1;
-        for (let k = 0; k < tr; k++) rod(b, [u + d + (k - tr / 2) * 0.05, o + 0.07, y], [u + d + (k - tr / 2) * 0.09, o + 0.12, y - len * (0.5 + r() * 0.5)], 0.016, leaf());
-      }
-    },
-    board(b, u) {
-      // A surfboard, or a pair of skis, stood by the wall.
-      if (r() < 0.5) for (let i = 0; i < 6; i++) { const w = 0.27 * Math.sin((i + 0.7) / 6.8 * Math.PI); box(P, b, u - w, u + w, -0.6, -0.55, i * 0.34, (i + 1) * 0.34, i === 2 ? 0xb84a3a : 0xd8d0bc); }
-      else for (const d of [-0.08, 0.06]) box(P, b, u + d, u + d + 0.08, -0.6, -0.57, 0, 1.75, pick(DECOR.cloth));
-    },
-    laundry(b, u) { box(P, b, u - 0.6, u + 0.6, -0.3, 0.3, 1.05, 1.08, DECOR.white); for (let x = u - 0.55; x < u + 0.55; x += 0.22) box(P, b, x, x + 0.18, -0.02, 0.02, 0.55 + r() * 0.25, 1.05, pick(DECOR.cloth)); for (const s of [-0.58, 0.58]) box(P, b, u + s - 0.02, u + s + 0.02, -0.3, 0.3, 0, 1.05, DECOR.white, 0.8); },
-    grill(b, u) { box(P, b, u - 0.3, u + 0.3, 0.1, 0.5, 0.2, 0.95, DECOR.iron); box(P, b, u - 0.3, u + 0.3, 0.1, 0.5, 0, 0.2, DECOR.iron, 0.5); },
-    bins(b, u) { box(P, b, u - 0.3, u + 0.3, -0.6, -0.15, 0, 0.7, DECOR.bin); box(P, b, u + 0.35, u + 0.75, -0.6, -0.25, 0, 0.5, pick(DECOR.cloth), 0.5); },
-    herbs(b, u) {
-      // Boxes of herbs hung on the rail.
-      box(P, b, u - 0.5, u + 0.5, 0.58, 0.72, 0.85, 1.0, DECOR.wood);
-      for (let x = u - 0.4; x <= u + 0.4; x += 0.2) ball(b, x, 0.65, 1.05, 0.1, leaf());
-    },
-  };
-  // The room each kind takes to its left and right, in metres.
-  const SIZE = { plant: [0.46, 0.5], tree: [0.5, 0.52], planters: [0.55, 0.55], chairs: [0.75, 0.75], lounge: [0.82, 0.82], bike: [0.88, 0.88], egg: [0.48, 0.55], parasol: [0.78, 0.97], hanging: [0.62, 0.62], board: [0.3, 0.3], laundry: [0.62, 0.62], grill: [0.32, 0.32], bins: [0.32, 0.77], herbs: [0.52, 0.52] };
+  const PROPS = balconyPieces({ P, B, box, rod, lathe, canopy, furl, bulb, glint, r, Color, Vector3 });
   // Places along a balcony: each thing gets its own width, and the rest is left as gaps.
   const places = (kinds, lo, hi, avoid = new Set()) => {
     const want = Math.min(3, Math.max(1, Math.floor((hi - lo) / 1.8))), got = [];
     let left = hi - lo;
     for (let k = 0; k < want * 4 && got.length < want; k++) {
-      const name = pick(kinds), [a, z] = SIZE[name];
+      const name = pick(kinds), [a, z] = BALCONY[name].size;
       if (a + z > left || name !== 'hanging' && got.includes(name) && r() < 0.8 || avoid.has(name) && r() < 0.85) continue;
       got.push(name);
       left -= a + z;
@@ -1066,7 +944,7 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     const gaps = got.map(() => 0.2 + r()), sum = gaps.reduce((a, g) => a + g, 0.2 + r());
     let x = lo;
     return got.map((name, i) => {
-      const gap = gaps[i] / sum * left, [a, z] = SIZE[name], u = x + gap + a;
+      const gap = gaps[i] / sum * left, [a, z] = BALCONY[name].size, u = x + gap + a;
       x = u + z;
       return { name, u };
     });
@@ -1101,7 +979,7 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
       for (let k = 0; k < 3; k++) grid.lamps[(b.floor * grid.cols + c) * 4 + k] += l[3 + k];
     }
   };
-  const KINDS = ['plant', 'plant', 'tree', 'planters', 'chairs', 'chairs', 'lounge', 'herbs', 'bike', 'bike', 'laundry', 'grill', 'bins', 'egg', 'parasol', 'hanging', 'hanging', 'board'];
+  const KINDS = Object.entries(BALCONY).flatMap(([name, { odds }]) => Array.from({ length: odds }, () => name));
   // Who stands out here: most look at the city; the sad and the glad too.
   const WHO = ['stand', 'phone', 'brood', 'brood', 'brood', 'brood', 'drink', 'drink', 'drink', 'smoke', 'smoke', 'smoke', 'smoke', 'old', 'embrace', 'kiss', 'fries', 'parent', 'baby', 'guitar', 'scroll', 'grief', 'dance', 'propose', 'read', 'argue'];
   const PETS = ['catSit', 'catWalk', 'catLoaf', 'catLoaf', 'dog'];
@@ -1336,6 +1214,7 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     aRoom.push(-1, 0, 0);
     aLamp.push(R * m, g * m, B2 * m);
   }
+  const BAND = 24;
   const make = (T, mat, name) => {
     const g = keep(new BufferGeometry());
     if (T === P) {
@@ -1346,9 +1225,22 @@ export function balconyDecor(keep, balconies, seed, shops = [], roofs = [], gear
     g.setAttribute('position', new BufferAttribute(new Float32Array(T.pos), 3));
     g.setAttribute('normal', new BufferAttribute(new Float32Array(T.nor), 3));
     g.setAttribute('color', new BufferAttribute(new Float32Array(T.col), 3));
-    g.setIndex(T.idx);
-    g.computeBoundingSphere();
-    const m = new Mesh(g, mat);
+    // Bands of floors share the buffers.
+    // A close view draws only the bands in its frame.
+    const bands = /** @type {number[][]} */ ([]);
+    for (let i = 0; i < T.idx.length; i += 3) (bands[Math.max(0, Math.floor(T.pos[T.idx[i] * 3 + 1] / BAND))] ??= []).push(T.idx[i], T.idx[i + 1], T.idx[i + 2]);
+    const parts = bands.filter(Boolean).map(idx => {
+      const part = keep(new BufferGeometry()), ball = new Box3(), v = new Vector3();
+      for (const k in g.attributes) part.setAttribute(k, g.attributes[k]);
+      part.setIndex(idx);
+      for (const i of idx) ball.expandByPoint(v.fromArray(T.pos, i * 3));
+      part.boundingBox = ball;
+      part.boundingSphere = ball.getBoundingSphere(new Sphere());
+      return new Mesh(part, mat);
+    });
+    // The first band carries the rest, so one name finds them all.
+    const m = parts[0];
+    if (parts.length > 1) m.add(...parts.slice(1));
     m.name = name;
     return m;
   };

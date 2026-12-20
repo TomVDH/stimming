@@ -10,11 +10,11 @@ import { MAIN, SETS, SET_MAX } from '../shared/megacity/near/sets.js';
 import { layRoom, packRoom, itemBoxes, REC } from '../shared/megacity/near/layout.js';
 import { MAX_LEAVES } from '../shared/megacity/near/props.js';
 import { MAX_PARTS } from '../shared/megacity/near/turned.js';
+import { LAMPS, LAMP_FROM, lampBox } from '../shared/megacity/near/lamps.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
-import { rng } from '../shared/megacity/models.js';
 import { makeTv } from './tv.js';
-import { GROUPS } from './sheet-items.js';
-import { patchRoom, patchTower, shaderKey, stripRoom } from './sheet-patch.js';
+import { ORDER, pagesOf, sectionsOf } from './sheet-order.js';
+import { patchRoom, patchTower, programOf, stripRoom } from './sheet-patch.js';
 
 /** @typedef {import('./sheet-items.js').Item} Item */
 const $ = id => /** @type {any} */ (document.getElementById(id));
@@ -32,11 +32,13 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 /** @typedef {{ item: Item, card: HTMLElement, view: HTMLCanvasElement, ink: CanvasRenderingContext2D, seen: boolean, stale: boolean, yaw: number, t: number, live: number, place: any }} Cell */
 /** @type {Cell[]} */
 const cells = [];
+/** Each tile's cell, and each item's. @type {Map<any, Cell>} */
+const cellOf = new Map();
 const inkOf = view => /** @type {CanvasRenderingContext2D} */ (view.getContext('2d'));
 // Tiles stand still. Only the large view moves: under the pointer, or with Turn on.
 /** @type {Cell} */
-const big = { item: GROUPS[0].items[0], card: $('big'), view: $('big'), ink: inkOf($('big')), seen: true, stale: true, yaw: 0, t: 0.8, live: 0, place: null };
-let turning = false, over = false, group = GROUPS[0].key, chosen = /** @type {Cell | null} */ (null);
+const big = { item: ORDER[0].item, card: $('big'), view: $('big'), ink: inkOf($('big')), seen: true, stale: true, yaw: 0, t: 0.8, live: 0, place: null };
+let turning = false, over = false, by = 'room', page = pagesOf('room')[0][0], chosen = /** @type {Cell | null} */ (null);
 const seen = new IntersectionObserver(list => { for (const e of list) { const c = cells.find(x => x.view === e.target); if (!c) continue; c.seen = c.stale = e.isIntersecting; if (!c.seen) c.view.width = c.view.height = 1; } }, { rootMargin: '300px' });
 const el = (tag, text = '', props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
 const LABEL = { keep: 'Keep', redo: 'Redo', cut: 'Cut' };
@@ -59,47 +61,66 @@ function choose(c) {
   $('note').value = marks[c.item.id]?.note ?? '';
   showMark(c);
 }
-const shown = () => cells.filter(c => !c.card.hidden && !c.card.closest('section')?.hidden);
+/** The tiles on the page, in their order there. */
+const shown = () => [...document.querySelectorAll('.tile:not([hidden])')].map(t => /** @type {Cell} */ (cellOf.get(t)));
 function filter() {
   const want = $('show').value;
   for (const c of cells) c.card.hidden = want !== 'all' && (marks[c.item.id]?.mark ?? 'none') !== want;
-  for (const s of document.querySelectorAll('section')) s.hidden = group !== 'all' && s.id !== group || !s.querySelector('.tile:not([hidden])');
-  for (const b of $('nav').children) b.setAttribute('aria-current', String(b.dataset.g === group));
+  for (const s of document.querySelectorAll('section')) s.hidden = !s.querySelector('.tile:not([hidden])');
   const list = shown();
   $('none').hidden = list.length > 0;
   if (list.length && (!chosen || !list.includes(chosen))) choose(list[0]);
 }
-/** @param {string} key */
-function openGroup(key) {
-  group = key;
-  needRooms();
+/** Lists the pages of the room view or the object view. */
+function listPages() {
+  for (const b of $('by').children) b.setAttribute('aria-pressed', String(b.dataset.by === by));
+  $('nav').replaceChildren(...[...pagesOf(/** @type {'room' | 'type'} */ (by)), ['all', 'Everything']].map(([key, name]) => {
+    const b = el('button', name, { onclick: () => openPage(key) });
+    b.dataset.g = key;
+    b.setAttribute('aria-current', String(key === page));
+    return b;
+  }));
+}
+/** Shows one page: its tiles move into its sections. @param {string} key */
+function openPage(key) {
+  page = key;
+  if (key !== 'all') by = key.split('-')[0];
+  listPages();
+  for (const s of document.querySelectorAll('section')) s.remove();
+  for (const { name, items } of sectionsOf(key)) {
+    const section = el('section'), grid = el('div', '', { className: 'grid' });
+    grid.append(...items.map(it => /** @type {Cell} */ (cellOf.get(it)).card));
+    section.append(el('h2', name), grid);
+    $('main').append(section);
+  }
   history.replaceState(null, '', `#${key}`);
   scrollTo(0, 0);
   filter();
+  needRooms();
 }
-for (const g of [...GROUPS, { key: 'all', name: 'All groups', items: [] }]) {
-  const b = el('button', g.name, { onclick: () => openGroup(g.key) });
-  b.dataset.g = g.key;
-  $('nav').append(b);
-  if (!g.items.length) continue;
-  const section = el('section', '', { id: g.key }), grid = el('div', '', { className: 'grid' });
-  section.append(el('h2', g.name), grid);
-  for (const item of g.items) {
-    const card = el('button', '', { className: 'tile', type: 'button' }), view = /** @type {HTMLCanvasElement} */ (/** @type {any} */ (el('canvas', '', { width: 1, height: 1 })));
-    view.setAttribute('aria-hidden', 'true');
-    card.setAttribute('aria-pressed', 'false');
-    const cell = { item, card, view, ink: inkOf(view), seen: false, stale: true, yaw: 0, t: 0.8, live: 0, place: null };
-    card.onclick = () => choose(cell);
-    card.append(view, el('span', item.name));
-    grid.append(card);
-    cells.push(cell);
-    showMark(cell);
-    seen.observe(view);
-  }
-  $('main').append(section);
+const isPage = (/** @type {string} */ key) => key === 'all' || sectionsOf(key).length > 0;
+for (const { item } of ORDER) {
+  const card = el('button', '', { className: 'tile', type: 'button' }), view = /** @type {HTMLCanvasElement} */ (/** @type {any} */ (el('canvas', '', { width: 1, height: 1 })));
+  view.setAttribute('aria-hidden', 'true');
+  card.setAttribute('aria-pressed', 'false');
+  const cell = { item, card, view, ink: inkOf(view), seen: false, stale: true, yaw: 0, t: 0.8, live: 0, place: null };
+  card.onclick = () => choose(cell);
+  card.append(view, el('span', item.name));
+  cells.push(cell);
+  cellOf.set(card, cell).set(item, cell);
+  showMark(cell);
+  seen.observe(view);
 }
+// The same item stays in view when the sheet turns from rooms to objects.
+for (const b of $('by').children) b.onclick = () => {
+  if (by === b.dataset.by && page !== 'all') return;
+  by = b.dataset.by;
+  const at = ORDER.find(o => o.item === chosen?.item) ?? ORDER[0], was = chosen;
+  openPage(`${by}-${by === 'room' ? at.room : at.type}`);
+  if (was && shown().includes(was)) { choose(was); was.card.scrollIntoView({ block: 'nearest' }); }
+};
 $('show').onchange = filter;
-addEventListener('hashchange', () => { if (location.hash.slice(1) !== group && [...$('nav').children].some(b => b.dataset.g === location.hash.slice(1))) openGroup(location.hash.slice(1)); });
+addEventListener('hashchange', () => { const key = location.hash.slice(1); if (key !== page && isPage(key)) openPage(key); });
 
 /* ---------- the panel ---------- */
 /** @param {string} m */
@@ -168,29 +189,26 @@ const clock = { value: 20 }, camera = new PerspectiveCamera(26, 1, 0.05, 400);
 /* ---------- the rooms ---------- */
 const V4 = () => ({ value: new Vector4() }), V3 = () => ({ value: new Vector3() }), F = v => ({ value: v });
 const R = { uRec: F(Array.from({ length: REC }, () => new Vector4())), uArt: V4(), uPick: V4(), uShopK: F(-1), uRoom: V4(), uSeed: F(12), uKind: F(2), uPxM: F(0.002), uEye: V3(), uAim: V3(), uRight: V3(), uUp: V3() };
-// One material for each shader key, each with its ready flag.
-let roomMat = null, roomsReady = false, quad = null;
-const roomMats = /** @type {Record<string, { mat: any, ready: boolean }>} */ ({});
-const roomScene = new Scene();
-/** Shows the open group's rooms, and compiles their shader on the first visit. */
+// One program for each use of a room, each with its own scene and ready flag.
+const rooms = /** @type {Record<string, { mat: any, scene: Scene, ready: boolean, failed: string }>} */ ({});
+const tri = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+const HELP = 'Drag the large view to turn it. Keys: arrows to step, K keep, R redo, C cut.', WAIT = 'Preparing the rooms. The first visit can take some minutes.';
+/** The programs of the open page. */
+const wanted = () => [...new Set(shown().map(c => programOf(c.item)).filter(Boolean))];
+const roomsReady = () => wanted().every(key => rooms[key]?.ready);
+/** Compiles the programs that the open page needs. */
 function needRooms() {
-  const key = shaderKey(group), had = roomMats[key];
-  if (!had) { try { startRooms(key); } catch (err) { console.error(err); say(String(/** @type {Error} */ (err).message), true); } return; }
-  quad.material = roomMat = had.mat;
-  roomsReady = had.ready;
-  say(had.ready ? HELP : WAIT);
-  if (had.ready) for (const c of [...cells, big]) c.stale = true;
+  for (const key of wanted()) if (!rooms[key]) { try { startRooms(key); } catch (err) { console.error(err); return say(String(/** @type {Error} */ (err).message), true); } }
+  const bad = wanted().some(key => rooms[key].failed);
+  say(bad ? 'The room shader does not compile. The console has the error.' : roomsReady() ? HELP : WAIT, bad);
 }
-const HELP = 'Drag the large view to turn it. Keys: arrows to step, K keep, R redo, C cut.', WAIT = 'Preparing the rooms. The first visit to a group can take some minutes.';
 /** @param {string} key */
 function startRooms(key) {
-  const mine = roomMats[key] = { mat: null, ready: false };
-  roomsReady = false;
-  say(WAIT);
-  mine.mat = roomMat = new ShaderMaterial({
+  const mine = rooms[key] = { mat: /** @type {any} */ (null), scene: new Scene(), ready: false, failed: '' };
+  mine.mat = new ShaderMaterial({
     uniforms: { ...roomUniforms(book, clock, new Vector4(), new Vector4(), F(new Color())), uMains: F(1), uRmLQ: F(1), uRmLSet: F(SET_MAX), uRmLNB: F(40), uRmLS: F(6), uRmLW: F(2), uRmLP: F(MAX_LEAVES), uRmLT: F(MAX_PARTS), ...R },
     vertexShader: 'varying vec2 vAt; varying vec3 vRoomP, vRoomV; varying vec2 vRoomA; void main() { vAt = position.xy; vRoomP = vRoomV = vec3(0.0); vRoomA = vec2(1.0, 0.0); gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `${stripRoom(patchRoom(ROOM_FS), key)}
+    fragmentShader: `${stripRoom(patchRoom(ROOM_FS), /** @type {any} */ (key))}
 varying vec2 vAt;
 // The room's width, depth and height; its use.
 uniform vec4 uRoom;
@@ -211,17 +229,14 @@ void main() {
 }`,
     depthTest: false, depthWrite: false,
   });
-  const tri = quad?.geometry ?? new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  if (quad) quad.material = roomMat;
-  else { quad = new Mesh(tri, roomMat); quad.frustumCulled = false; roomScene.add(quad); }
-  let failed = '';
-  renderer.debug.onShaderError = (gl, _p, _v, fs) => { failed = gl.getShaderInfoLog(fs) || 'link error'; console.error(failed); };
-  renderer.compileAsync(roomScene, camera).then(() => {
+  const quad = new Mesh(tri, mine.mat);
+  quad.frustumCulled = false;
+  mine.scene.add(quad);
+  renderer.compileAsync(mine.scene, camera).then(() => {
+    renderer.debug.onShaderError = (gl, _p, _v, fs) => { mine.failed = gl.getShaderInfoLog(fs) || 'link error'; console.error(mine.failed); };
+    renderer.render(mine.scene, camera);
     mine.ready = true;
-    // Another group can be open by now.
-    if (shaderKey(group) !== key) return;
-    renderer.render(roomScene, camera);
-    if (failed) return say('The room shader does not compile. The console has the error.', true);
+    for (const c of [...cells, big]) c.stale = true;
     needRooms();
   });
 }
@@ -231,7 +246,8 @@ const rec = new Float32Array(REC * 4);
 function setRecord(it, p) {
   if (p.lay) { packRoom(p.lay, rec, 0); R.uRec.value.forEach((v, i) => v.fromArray(rec, i * 4)); return; }
   const { W, D, H } = p, cx = W / 2, z0 = 0.12 - D, deep = D - 0.12, f = it.fix ?? 9, on = it.sill ?? [-1, 0];
-  const lamp = f < 7 ? [cx, H - [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f], -deep * 0.62] : f === 11 ? [cx, 1.42, z0 + 0.3] : f === 12 ? [cx + (cx - 0.12) * 0.3, 1.85, -deep * 0.55]
+  const own = LAMPS[f - LAMP_FROM];
+  const lamp = own ? [cx + own.at[0], own.on === 'ceiling' ? H + own.at[1] : own.on === 'floor' ? own.at[1] : 1.6 + own.at[1], own.on === 'wall' ? z0 + own.at[2] : -deep * 0.62 + own.at[2]] : f < 7 ? [cx, H - [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f], -deep * 0.62] : f === 11 ? [cx, 1.42, z0 + 0.3] : f === 12 ? [cx + (cx - 0.12) * 0.3, 1.85, -deep * 0.55]
     : f === 13 ? [cx, 1.45, -deep * 0.75] : f === 14 ? [cx, 1.05, -deep * 0.8] : f === 15 ? [0.54, 1.06, -D / 2 - 0.6] : f === 17 ? [cx, 1.85, z0 + 0.4] : f === 18 ? [cx, 1.5, z0 + 0.1] : f > 9 ? [cx, H - 0.4, z0 + 0.25] : [cx, H, -deep / 2];
   const who = it.who ?? -1, whoZ = who === 35 ? z0 + 0.4 : who === 33 || who === 34 ? -1.4 : -0.95;
   packRoom({
@@ -297,6 +313,12 @@ function roomPlace(it) {
     p.at.set((1 + (star ? 0.72 : 0.29)) * 1.5, star ? H - 0.45 : it.sill[0] === 1 ? 0.78 : 0.6, -0.2);
     p.r = star ? 0.5 : it.sill[0] === 1 ? 0.62 : 0.42;
     p.el = 5;
+  } else if (LAMPS[(it.fix ?? 0) - LAMP_FROM]) {
+    // The view frames the fixture's own box; a hanging one keeps some ceiling.
+    const l = LAMPS[/** @type {number} */ (it.fix) - LAMP_FROM], [a, b] = lampBox(l), top = Math.min(b[1], 0.02), hang = l.on === 'ceiling', y0 = hang ? H : l.on === 'floor' ? 0 : 1.6;
+    const hi = hang ? top : b[1], lo = l.name.startsWith('Neon') ? -0.26 : a[1], tall = hi - lo, wide = Math.max(b[0], -a[0]) * 2;
+    p.at.set(cx, y0 + (hi + lo) / 2 + (l.on === 'floor' ? 0.04 : 0), l.on === 'wall' ? z0 + 0.06 : -(D - 0.12) * 0.62);
+    p.r = Math.max(0.3, Math.hypot(tall, wide) * 0.56); p.el = hang ? (tall < 0.5 ? -16 : -5) : l.on === 'floor' ? 5 : 3; p.swing = l.on === 'wall' ? 0.7 : 0;
   } else if (it.fix !== undefined) {
     const f = it.fix, drop = [0.45, 0.6, 0.55, 0.5, 0.7, 0.6, 0.5][f];
     if (f < 7) { p.at.set(cx, H - drop * (f < 4 ? 0.62 : f < 6 ? 0.8 : 0.85), -(D - 0.12) * 0.62); p.r = f < 2 ? 0.5 : f < 6 ? 0.6 : 0.4; p.el = -4; p.swing = 0; } else if (f === 7) { p.at.set(cx - (x1 - x0) / 4, H - 0.02, -(D - 0.12) / 2); p.r = 0.32; p.el = -32; } else if (f === 10) { p.at.set(cx, H - 0.6, z0 + 0.2); p.r = 1.75; p.el = -5; p.swing = 0.6; } else if (f === 11) { p.set = [cx, 0, 0, 79]; p.at.set(cx, 1.15, z0 + 0.3); p.r = 1.75; p.el = 4; p.swing = 0.6; } else if (f === 8) { p.at.set(cx, H - 0.5, -(D - 0.12) * 0.35); p.r = 1.35; p.el = -7; } else if (f === 9) { p.at.set(cx, H - 0.06, -(D - 0.12) / 2); p.r = 0.5; p.el = -12; } else if (f === 15) { p.set = [x0, 0, zc, 87]; p.at.set(0.6, 0.95, zc - 0.55); p.r = 0.42; p.el = 10; p.yaw = 0.95; p.swing = 0.5; } else if (f === 14) { p.at.set(cx, 0.62, -(D - 0.12) * 0.8); p.r = 0.72; p.el = 10; p.swing = 0; } else if (f === 12) { p.at.set(cx + (cx - 0.12) * 0.3 + 0.42, 1.08, -(D - 0.12) * 0.55); p.r = 1.3; p.swing = 0; } else if (f < 16 && f > 12) { p.at.set(cx, 0.8, -(D - 0.12) * (f === 13 ? 0.75 : f === 14 ? 0.8 : 0.45)); p.r = 1.05; p.swing = 0; } else if (f === 16) { p.at.set(cx, H - 0.4, z0); p.r = 0.95; p.el = -3; } else { p.at.set(cx, f === 18 ? 1.45 : 1.3, z0 + 0.2); p.r = f === 18 ? 0.55 : 1.15; p.el = f === 18 ? 0 : -2; }
@@ -318,11 +340,8 @@ const part = (scene, w, h, d, x, y, z, hex, o = {}) => { const m = new Mesh(new 
 /** Builds one balcony item on its own stage. @param {Item} it */
 function balconyPlace(it) {
   const scene = new Scene(), w = it.roof ? 15 : 3.2, keep = o => o;
-  // The first seed that gives the wanted version.
-  let seed = 3;
-  for (; it.draw !== undefined && seed < 200; seed++) { const r = rng(seed * 13 + 5); for (let i = 0; i < (it.nth ?? 0); i++) r(); if (it.draw > 0 ? r() < it.draw : r() >= -it.draw) break; }
-  const b = { at: new Vector3(0, 0, 0), normal: new Vector3(0, 0, 1), width: w, face: -1, floor: 0, col0: 0, cols: 1, mid: 0, pitch: 1.5, show: it.show, lamp: it.lamp, back: 4, wall: 9, deep: 7, main: true };
-  const made = it.roof ? tower.balconyDecor(keep, [], 4, [], it.roof === 'terrace' ? [b] : [], it.roof === 'service' ? [b] : []) : tower.balconyDecor(keep, [b], seed);
+  const b = { at: new Vector3(0, 0, 0), normal: new Vector3(0, 0, 1), width: w, face: -1, floor: 0, col0: 0, cols: 1, mid: 0, pitch: 1.5, show: it.show, version: it.version, lamp: it.lamp, back: 4, wall: 9, deep: 7, main: true };
+  const made = it.roof ? tower.balconyDecor(keep, [], 4, [], it.roof === 'terrace' ? [b] : [], it.roof === 'service' ? [b] : []) : tower.balconyDecor(keep, [b], 3);
   const box = new Box3();
   for (const m of made) {
     scene.add(m);
@@ -355,7 +374,7 @@ const aim = new Vector3(), right = new Vector3(), up = new Vector3(), eye = new 
 // Draws one cell, then copies it to the cell's own canvas.
 function draw(c) {
   const it = c.item, real = it.show || it.lamp !== undefined || it.roof, px = Math.round(c.view.clientWidth * ratio);
-  if (!px || (real ? !tower : !roomsReady)) return false;
+  if (!px || (real ? !tower : !rooms[programOf(it)]?.ready)) return false;
   if (renderer.domElement.width !== px) renderer.setSize(px, px, false);
   clock.value = 20 + c.live;
   const p = c.place ??= real ? balconyPlace(it) : roomPlace(it);
@@ -375,7 +394,8 @@ function draw(c) {
   R.uShopK.value = it.shop ?? -1;
   R.uRoom.value.set(p.W, p.D, p.H, p.use);
   // An office floor and a furnished room hold many sets; every other cell holds one.
-  roomMat.uniforms.uRmLQ.value = p.use === 7 || p.lay || it.shop !== undefined ? 8 : 1;
+  const { mat, scene } = rooms[programOf(it)];
+  mat.uniforms.uRmLQ.value = p.use === 7 || p.lay || it.shop !== undefined ? 8 : 1;
   setRecord(it, p);
   R.uArt.value.set(it.art?.[1] ?? 0, it.art?.[2] ?? 0.9, it.art?.[3] ?? 0.95, it.art?.[4] ?? 0.05);
   R.uPick.value.set(it.paint ?? 3, it.pattern ?? 0.1, it.door?.[2] ?? 0, it.sill?.[1] ?? it.style ?? 0);
@@ -383,7 +403,7 @@ function draw(c) {
   R.uKind.value = it.fix !== undefined || it.who !== undefined || it.home ? 1 : 2;
   R.uSeed.value = it.kind === undefined && it.use !== 7 && !it.home && it.shop === undefined ? 12 : it.seed ?? 12;
   R.uPxM.value = Math.max(dist * TAN / px, 0.0008);
-  renderer.render(roomScene, camera);
+  renderer.render(scene, camera);
   return copy(c, px);
 }
 function copy(c, px) {
@@ -406,8 +426,6 @@ function frame(now) {
   let left = 6;
   for (const c of cells) if (left && c.stale && c.seen && !c.card.hidden && draw(c)) { c.stale = false; left--; }
 }
-{ const key = location.hash.slice(1); if ([...$('nav').children].some(b => b.dataset.g === key)) group = key; }
-needRooms();
-filter();
+openPage(isPage(location.hash.slice(1)) ? location.hash.slice(1) : page);
 requestAnimationFrame(frame);
-if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __sheet: { cells, renderer, roomPlace, get ready() { return roomsReady; }, redraw() { for (const c of cells) c.stale = true; } } });
+if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __sheet: { cells, renderer, roomPlace, openPage, get ready() { return roomsReady(); }, redraw() { for (const c of cells) c.stale = true; } } });

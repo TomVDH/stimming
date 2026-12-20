@@ -8,15 +8,18 @@
 const VALUES = /** @type {Record<RoomUse, number[]>} */ ({ living: [1, 3, 4], bedroom: [2, 5], home: [1, 2, 3, 4, 5], street: [0, 6], office: [7] });
 
 const SHOPS = (/** @type {number[]} */ ...keep) => Array.from({ length: 19 }, (_, i) => i).filter(i => !keep.includes(i)).map(i => `rmShop${i}`);
-const HOME = ['rmOfficeKit', 'rmOfficeCeil', 'rmOffice', 'rmShopFloor', 'rmShopSet', 'rmShopOf'];
+// The fixtures of `lamps.js` hang in homes only.
+const LAMPS = ['rmLampSet', 'rmLampRead', 'rmLampLit'];
+const HOME = ['rmOfficeCeil', 'rmOffice', 'rmShopFloor', 'rmShopSet', 'rmShopOf'];
 /** The painters each use never calls. `tests/sonder-uses.test.mjs` checks them against the sets. */
 export const UNSEEN = /** @type {Record<RoomUse, string[]>} */ ({
   // A home takes three shop pieces: shelves, plinths and frames.
-  living: [...HOME, ...SHOPS(0, 13), 'rmBedKit'],
-  bedroom: [...HOME, ...SHOPS(0, 13, 14), 'rmKitchen'],
+  living: [...HOME, 'rmOfficeKit', ...SHOPS(0, 13), 'rmBedKit'],
+  bedroom: [...HOME, 'rmOfficeKit', ...SHOPS(0, 13, 14), 'rmKitchen'],
+  // The sheet shows one office desk at a time in a home.
   home: [...HOME, ...SHOPS(0, 13, 14)],
-  street: ['rmKitchen', 'rmDrawers', 'rmOfficeKit', 'rmOfficeCeil', 'rmOffice', 'rmBehind', 'rmHallWall', 'rmDoor', 'rmHang', 'rmPendant', 'rmStrip', 'rmFairy', 'rmNeon', 'rmRug'],
-  office: ['rmKitchen', 'rmDrawers', 'rmMirror', 'rmPlants', 'rmGadget', 'rmBedKit', 'rmShopKit', 'rmShelved', 'rmShopFloor', 'rmShopSet', 'rmShopOf', 'rmCeiling', 'rmFeature',
+  street: [...LAMPS, 'rmKitchen', 'rmDrawers', 'rmOfficeKit', 'rmOfficeCeil', 'rmOffice', 'rmBehind', 'rmHallWall', 'rmDoor', 'rmHang', 'rmPendant', 'rmStrip', 'rmFairy', 'rmNeon', 'rmRug'],
+  office: [...LAMPS, 'rmKitchen', 'rmDrawers', 'rmMirror', 'rmPlants', 'rmGadget', 'rmBedKit', 'rmShopKit', 'rmShelved', 'rmShopFloor', 'rmShopSet', 'rmShopOf', 'rmCeiling', 'rmFeature',
     'rmBehind', 'rmHallWall', 'rmDoor', 'rmHang', 'rmPendant', 'rmStrip', 'rmFairy', 'rmNeon', 'rmTrack', 'rmDish', 'rmRug', ...SHOPS()],
 });
 
