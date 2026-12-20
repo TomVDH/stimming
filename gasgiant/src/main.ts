@@ -11,6 +11,8 @@ import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
 import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
+import { APPROACH_SECONDS, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
+import { nudge } from '../../shared/nudge.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_MS, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
@@ -32,7 +34,7 @@ interface BakeState {
   dummy: WebGLTexture | null; fb: WebGLFramebuffer | null; ok: boolean; alt: number; near: number; gen: number;
   done: number; at: number; job: BakeJob | null; fade: number;
 }
-interface Resume { alt: number; yaw: number; pitch: number; lean: number; at: number }
+interface Resume { alt: number; approach?: number; yaw: number; pitch: number; lean: number; at: number }
 interface GG {
   backend?: string; gpuBench?: (n: number) => Promise<number>;
   S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
@@ -56,6 +58,7 @@ let frozen = reduced();
 
 /* ---------- state ---------- */
 const S = {
+  approach: QS.has('alt') || BENCH ? 1 : 0,
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
   wispY: 0, crush: -1, crackLvl: 0,
@@ -69,14 +72,14 @@ const B = makeBolts();
 const wgm = wetGlassMotion();
 if (QA) globalThis.__gg = { S, B };
 // ?alt=-70 starts at that height, for checks.
-if (QS.has('alt')) S.alt = clamp(Number(QS.get('alt')) || ALT_TOP, ALT_DEEP, ALT_TOP);
+if (QS.get('alt') && Number.isFinite(Number(QS.get('alt')))) S.alt = clamp(Number(QS.get('alt')), ALT_DEEP, ALT_TOP);
 
 /* ---------- resume ---------- */
 // A reload or a lost GPU context puts the eye back where it was, within 30 minutes.
 // The spot lives in this tab only: a new visit starts at the top.
 const RESUME = 'stimming.gasgiant.resume';
 function saveSpot() {
-  try { sessionStorage.setItem(RESUME, JSON.stringify({ alt: S.alt, yaw: S.yaw, pitch: S.pitch, lean: S.leanT, at: Date.now() })); } catch { /* storage blocked */ }
+  try { sessionStorage.setItem(RESUME, JSON.stringify({ alt: S.alt, approach: S.approach, yaw: S.yaw, pitch: S.pitch, lean: S.leanT, at: Date.now() })); } catch { /* storage blocked */ }
 }
 function loadSpot() {
   try {
@@ -85,9 +88,10 @@ function loadSpot() {
   } catch { /* storage blocked */ }
   return null;
 }
-if (!QS.has('alt')) {
+if (!QS.has('alt') && !BENCH && !QS.has('planet')) {
   const r = loadSpot();
   if (r) { S.alt = clamp(r.alt, ALT_DEEP, ALT_TOP); S.yaw = clamp(+r.yaw || 0, -25, 25); S.pitch = clamp(+r.pitch || 0, -15, 15); S.lean = S.leanT = clamp(+r.lean || 0, 0, 1); }
+  if (r) S.approach = S.alt < ALT_TOP ? 1 : clamp(r.approach ?? 0, 0, 1);
 }
 addEventListener('pagehide', saveSpot);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSpot(); });
@@ -141,6 +145,7 @@ const cabinOff = () => QS.has('out') || TUNE.cabin === 'off';
 // Each layer's middle; a void's view sits a third of the way down.
 const GOTO = [{ value: 'top', label: 'Top, 260 km' }, ...LAYERS.map(l => ({ value: l.id, label: `${l.id[0].toUpperCase()}${l.id.slice(1)}, ${l.top} to ${l.bot} km` }))];
 function goTo(id: string) {
+  S.approach = 1;
   S.alt = DEPTH_STOPS[LAYERS.findIndex(x => x.id === id) + 1].alt;
   S.v = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
   S.lum = luma(lightAt(S.alt));
@@ -198,6 +203,7 @@ const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'dive', label: 'Dive', key: 'Space', hold: true, onDown: () => press('key'), onUp: () => release('key') }],
   slider: { label: 'Depth', min: 0, max: lastStop, step: 0.001, value: trackPosition(S.alt), onInput: v => {
     const i = Math.round(v);
+    S.approach = 1;
     S.slideTo = DEPTH_STOPS[i].alt;
     slideAt = performance.now();
     showDepth(i);
@@ -205,7 +211,7 @@ const ui = initPage({ id: ID, bar: {
   } },
   quality: true,
   dev: DEV as SettingRow[],
-  reset: () => { S.alt = ALT_TOP; S.v = 0; S.slideTo = null; S.yaw = 0; S.pitch = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
+  reset: () => { S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
   keys: [['hold', 'dive'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'dive']],
   help: [
     ['hold', 'Hold to dive into the clouds'],
@@ -257,6 +263,7 @@ let gpu: Awaited<ReturnType<typeof startGPU>> = null;
 let ready = false, gpuCards = false;
 let P: ProgSet = null as unknown as ProgSet, vao: WebGLVertexArrayObject | null = null, T = {} as Targets, bloom: ReturnType<typeof bloomChain> = null as unknown as ReturnType<typeof bloomChain>, lut: WebGLTexture | null = null, swirl: Target | null = null, wall: WebGLTexture | null = null;
 let vol: WebGLTexture | null = null, funnel: WebGLTexture | null = null;
+let belts: Target;
 // The first approach starts the distant cards.
 let cards: Awaited<ReturnType<typeof bakeCards>> | null = null, cardsJob: Promise<void> | null = null;
 // The march settles over frames: each frame blends into the last one.
@@ -397,7 +404,7 @@ async function setup() {
   // Only the march zone the eye starts in links before the first frame.
   const zone = zoneFor(S.alt);
   const src = {
-    bake: BAKE_FS, funnel: FUNNEL_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
+    bake: BAKE_FS, belts: BELTS_FS, funnel: FUNNEL_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
   };
   const set: ProgSet = {};
   for (const [k, fs] of Object.entries(src)) set[k] = program(gl, TRI_VS, pruneGLSL(fs));
@@ -414,7 +421,8 @@ async function setup() {
   watch.step('bake');
   vol = bakeVolume(P.bake, 64, 64, 64);
   funnel = bakeVolume(P.funnel, 384, 160, 24, vol);
-  bakeSwirl(1024);
+  belts = bakeTile(P.belts, BELT_WIDTH, BELT_WIDTH / 2, false);
+  swirl = bakeTile(P.swirl, 1024, 1024, true);
   bakeWall();
   lut = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, lut);
@@ -424,8 +432,14 @@ async function setup() {
   bloom = bloomChain(gl);
 }
 
-// Bakes the flipbook cards in the background, one frame each animation frame.
-// It starts when the eye first nears the upper void, so a stay over the tops costs nothing.
+// Start in the approach to the lid, before the funnels appear.
+function stageCards() {
+  if (cards || gpuCards || cardsJob || TUNE.twMode === 'live' || TUNE.twMode === 'funnels') return;
+  const target = S.slideTo ?? S.alt;
+  if ((S.alt < 12 && S.alt > -55) || (S.diving && S.alt < 70 && S.alt > -40)
+    || (target < 12 && target > -55)) makeCards();
+}
+
 function makeCards() {
   if (cards || gpuCards || cardsJob || !ready) return;
   if (gpu) {
@@ -477,18 +491,19 @@ function bakeVolume(pass: Prog, w: number, h: number, depth: number, noise?: Web
   return tex;
 }
 
-// The top deck's swirls: one draw into a 1024 square tile that repeats, with mips.
-function bakeSwirl(n: number) {
-  swirl = target(gl, n, n, { format: gl.RGBA8, mips: true });
-  gl.useProgram(P.swirl.p);
+// The planetary atlas wraps only in longitude.
+function bakeTile(pass: Prog, w: number, h: number, repeatY: boolean) {
+  const tile = target(gl, w, h, { format: gl.RGBA8, mips: true });
+  gl.useProgram(pass.p);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_3D, vol);
-  gl.uniform1i(P.swirl.u.uVol, 0);
-  tri(gl, swirl, vao);
-  gl.bindTexture(gl.TEXTURE_2D, swirl.tex);
+  gl.uniform1i(pass.u.uVol, 0);
+  tri(gl, tile, vao);
+  gl.bindTexture(gl.TEXTURE_2D, tile.tex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeatY ? gl.REPEAT : gl.CLAMP_TO_EDGE);
   gl.generateMipmap(gl.TEXTURE_2D);
+  return tile;
 }
 
 // The twisters' unrolled walls: one layer per variety, angle across, height up.
@@ -606,7 +621,10 @@ function step(dt: number) {
     S.v += (want - S.v) * (1 - Math.exp(-dt / (S.diving ? 1.1 : 1.0)));
     if (Math.abs(S.v) < 0.002) S.v = 0;
   }
-  const next = clamp(S.alt - S.v * dt, ALT_DEEP, ALT_TOP);
+  if (S.approach < 1 && S.v > 0) {
+    S.approach = frozen ? 1 : Math.min(1, S.approach + dt * S.v / (vMax * APPROACH_SECONDS));
+  }
+  const next = S.approach < 1 ? ALT_TOP : clamp(S.alt - S.v * dt, ALT_DEEP, ALT_TOP);
   // A zone whose program has not linked yet holds the capsule at its edge.
   if (gpu || MZ[zoneFor(next)] || !ready) S.alt = next;
   else S.v = 0;
@@ -630,7 +648,7 @@ function step(dt: number) {
   S.wipe += (wp - S.wipe) * (1 - Math.exp(-dt / TUNE.tWipe));
   S.tWipe += sdt * (frozen ? 0 : 0.08 + 0.45 * clamp(S.v / 5, 0, 1)) * TUNE.wipeSpeed;
   S.tGlass += sdt * (frozen ? 0 : 1);
-  const heat = smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1);
+  const heat = smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1) * smooth(0.92, 1, S.approach);
   S.melt = S.alt > 245 && !S.diving ? Math.max(0, S.melt - dt * TUNE.frostBack) : Math.min(1, S.melt + heat * dt * TUNE.melt);
   // The head eases toward its targets, so moves feel bodily.
   const kh = 1 - Math.exp(-dt / 0.25);
@@ -649,7 +667,8 @@ function step(dt: number) {
   if (S.crush >= 0) {
     S.crush += dt / TUNE.tCrush;
     if (S.crush >= 1) {
-      S.crush = -1; S.alt = ALT_TOP; S.v = 0; S.slideTo = null; S.diving = false; S.lum = luma(lightAt(S.alt)); S.melt = 0;
+      S.crush = -1; S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.slideTo = null; S.diving = false; S.lum = luma(lightAt(S.alt)); S.melt = 0;
+      S.yaw = S.pitch = S.lean = S.leanT = 0;
       B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot();
     }
   }
@@ -685,20 +704,22 @@ const bench = (n: number) => { const t0 = performance.now(); const px = new Uint
 let frameNo = 0, mapAge = 1e9;
 function render(dt: number) {
   const b = basis();
-  const cam = [0, S.alt, 0];
+  const path = S.approach < 1 ? approachView(S.approach, b, S.yaw, S.pitch, S.lean) : null;
+  const cam = path?.cam ?? [0, S.alt, 0];
+  if (path) { b.fwd = path.fwd; b.right = path.right; b.up = path.up; }
   const zone = zoneFor(S.alt);
   const moving = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null;
   mapAge += dt;
-  const updateMap = mapAge > 1 / 30 || frameNo === 0;
+  const updateMap = frameNo === 0 || (mapAge > 1 / 30 && S.approach > 0.42 && S.alt > -92);
   if (updateMap) mapAge = 0;
   const m = marchCut();
-  const march: Values = { uSun: sunV };
+  const march: Values = { uSun: sunV, uGlobe: path?.globe ?? 0 };
   const available = !!cards || gpuCards;
+  if (!available) stageCards();
   march.uTune = [TUNE.ms, TUNE.amb, TUNE.bounce, TUNE.haze];
   march.uRays = TUNE.rays;
   march.uDbg = globalThis.__gg?.dbg || 0;
   if (zone === 'top' || zone === 'mid') {
-    if (!available && (TUNE.twMode === 'cards' || TUNE.twMode === 'mixed' || TUNE.twMode === 'funnelsMix') && S.alt < 12) makeCards();
     twisterUniforms(S.tC, twA, twB, twC);
     // Cards, marched twisters and ceiling funnels have the cards' girth: the wall cloud and dust widen to match.
     const wide = TUNE.twMode !== 'live';
@@ -734,7 +755,7 @@ function render(dt: number) {
   const TM = { w: dim(W), h: dim(H) };
   march.uCam = cam;
   march.uFwd = b.fwd; march.uRight = b.right; march.uUp = b.up;
-  march.uPixA = 2 * Math.hypot(...b.up) / Math.hypot(...b.fwd) / TM.h;
+  march.uPixA = 2 * Math.hypot(...b.up) / Math.hypot(...b.fwd) / (path ? H : TM.h);
   march.uT = S.tC;
   march.uTMap = S.tMap;
   const steps = march.uSteps = Math.min(400, Math.round(m.steps * (1 + 0.3 * voidAt(S.alt))));
@@ -776,11 +797,11 @@ function render(dt: number) {
   const flashing = Math.max(flash[3], flash[7], flash[11], flash[15]) > 0.02;
   // Shorten the history where the turning cloud tops would smear.
   const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
-  const hk = lastView.fresh ? 1 : Math.min(1, Math.max(fresh + dA * 4 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
+  const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
   const history = { uK: hk, uJit: jit, uFwd: fw, uRight: b.right, uUp: b.up,
     uOldFwd: lastView.fwd, uOldRight: lastView.right, uOldUp: lastView.up };
   lastView.fwd = fw; lastView.right = b.right; lastView.up = b.up;
-  lastView.alt = S.alt; lastView.fresh = false;
+  lastView.alt = S.alt; lastView.fresh = path?.globe === 1;
   const cabin: Values = { uSun: sunV };
   // Against the window: the near fog's place, its density, and the brightest flash in capsule metres.
   cabin.uWispP = [0, -S.wispY, 0];
@@ -809,7 +830,7 @@ function render(dt: number) {
   cabin.uTan = b.tan;
   cabin.uBloomK = 0.55;
   // With no frame the clouds fill the screen; bloom and shake stay.
-  cabin.uFrame = cabinOff() ? 0 : 1;
+  cabin.uFrame = cabinOff() ? 0 : path?.frame ?? 1;
   cabin.uTime = S.tGlass;
   cabin.uWipe = fx('fxWipe', S.wipe);
   // Entry heat melts the frost; it forms again only near the top.
@@ -820,7 +841,7 @@ function render(dt: number) {
   cabin.uHeat = frozen ? 0 : fx('fxHeat', smooth(-80, -130, S.alt));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.
-  const entry = fx('fxEntry', Math.max(S.entryDev, smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1)));
+  const entry = fx('fxEntry', Math.max(S.entryDev, smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1) * smooth(0.92, 1, S.approach)));
   cabin.uEntry = entry;
   cabin.uDeck = deckAt(S.alt) * (frozen ? 0.5 : 1);
   cabin.uFlash = Math.min(2.5, (flash[3] + flash[7] * 0.5) / (S.alt > 0 ? 400 : 1.2));
@@ -880,6 +901,13 @@ function renderGL(f: Frame) {
     gl.uniform1i(P.map.u.uFunnel, 3);
     tri(gl, T.map, vao);
   }
+  if (f.march.uGlobe === 1) {
+    compositeGL(f);
+    valuesGL(P.fin, f.final);
+    bind(gl, P.fin, 'uScene', 0, T.scene);
+    tri(gl, null, vao);
+    return;
+  }
   const M = MZ[f.zone] || P.march;
   valuesGL(M, f.march);
   const u = M.u;
@@ -925,9 +953,7 @@ function renderGL(f: Frame) {
   tri(gl, T.hist[0], vao);
   T.hist.reverse();
   // Pass 4: the composite.
-  valuesGL(P.comp, f.march);
-  bind(gl, P.comp, 'uClouds', 0, T.hist[1]);
-  tri(gl, T.scene, vao);
+  compositeGL(f);
   // The scene in discs at half size, for the view through fog on the pane.
   gl.useProgram(P.bok.p);
   bind(gl, P.bok, 'uScene', 0, T.scene);
@@ -948,6 +974,14 @@ function renderGL(f: Frame) {
   valuesGL(P.fin, f.final);
   bind(gl, P.fin, 'uScene', 0, T.cabin);
   tri(gl, null, vao);
+}
+
+function compositeGL(f: Frame) {
+  valuesGL(P.comp, f.march);
+  bind(gl, P.comp, 'uClouds', 0, T.hist[1]);
+  bind(gl, P.comp, 'uBelts', 1, belts);
+  bind(gl, P.comp, 'uMap', 2, T.map);
+  tri(gl, T.scene, vao);
 }
 
 /* ---------- frame loop ---------- */
@@ -1118,3 +1152,7 @@ try {
   mark('first-frame');
 }
 await introDone;
+if (ready && S.approach === 0 && !S.diving) {
+  const touchScreen = matchMedia('(pointer: coarse)').matches;
+  nudge('approach', touchScreen ? 'Hold to descend' : 'Hold Space to descend', { box: 'fade' });
+}

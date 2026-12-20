@@ -2,6 +2,7 @@
 // Composite: the sky behind the half-size clouds. Final: bloom, exposure, shake, grade, the film curve.
 import { COMMON } from './world.js';
 import { SKY } from './sky.js';
+import { GLOBE } from './orbit.js';
 import { GRADE } from '../../shared/grade.js';
 import { OUTPUT } from '../../shared/output.js';
 import { BOKEH } from '../../shared/bokeh.js';
@@ -32,13 +33,15 @@ out vec4 o;
 uniform sampler2D uClouds;
 uniform vec3 uCam, uFwd, uRight, uUp;
 ${COMMON}
+${GLOBE}
 ${SKY}
 void main() {
   vec2 c = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uFwd + c.x * uRight + c.y * uUp);
-  vec4 cl = texture(uClouds, vUv);
   vec3 sky = skyAt(uCam, rd, altOf(uCam));
-  o = vec4(sky * (1.0 - cl.a) + cl.rgb, 1.0);
+  if (uGlobe >= 1.0) { o = vec4(sky, 1.0); return; }
+  vec4 cl = texture(uClouds, vUv);
+  o = vec4(mix(sky * (1.0 - cl.a) + cl.rgb, sky, uGlobe), 1.0);
 }`;
 
 // The final pass: exposure, the grade and the film curve. The cabin pass comes before it.

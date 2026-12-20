@@ -11,16 +11,16 @@
 | Sound | Yes |
 | Legacy build | No |
 | Signed off | No |
-| Size | S tier (Tom, 2026-11-28): up to 10 MB |
+| Size | Supra S: up to 15 MB for the toy's own files |
 
 ## Idea
 
-Idea 367, group C: fall from orbit past the rings into the cloud bands. Bean `stimming-vxno`. Plan: [gasgiant.md](../plans/gasgiant.md). Tom sized the full toy XXXL; this is the MVP cut, "the plunge": from 260 km over the cloud tops to crush depth, 640 km down at about 1,000 bar.
+Idea 367, group C: approach a ringed planet from space, then fall from 260 km above the cloud tops to crush depth, 640 km down at about 1,000 bar. Bean `stimming-vxno`. Plan: [gasgiant.md](../plans/gasgiant.md).
 
 ## Rules
 
 - One descent column. The capsule hangs where the hand lets go; the Depth slider takes it back up.
-- A held dive takes about 3 min 20 s to crush depth: fast in the sky, slow in the decks, a glide through the voids.
+- After the approach, a held dive takes about 3 min 20 s to crush depth: fast in the sky, slow in the decks, a glide through the voids.
 - Units are km and seconds; altitude counts from the 1 bar level. Thunder runs at 1.2 km/s, the speed of sound in hydrogen.
 - No more than three flash starts a second, always. Lightning starts in the water, indigo, salt and last decks and the lightning nest; none under the last deck.
 - The loop runs at full rate while the hand dives, the capsule moves or a flash runs. The bands flow and the storm turns at 30 fps until the toy sleeps.
@@ -32,7 +32,7 @@ Idea 367, group C: fall from orbit past the rings into the cloud bands. Bean `st
 - A fictional giant in green, teal and purple (Tom, 2026-11-23): mint zones, jade and teal belts, a purple storm with a magenta heart and teal filaments.
 - Bright rings arch over the northern sky, seen from their unlit side. Warm sunlight passes through narrow bands of ice. The planet lights their underside blue. With the sun 61.4 degrees east of north and 10 degrees up, the outer A ring shades the far side of the storm. Three samples across the sun soften its shadow.
 - A low sun at the side, 10 degrees up (Tom, 2026-11-23): the heads on the deck throw long shadows.
-- Everything outside is raymarched. The opening storm uses a 3D cloud bake in the storm's own frame, after Star Chart's disc clouds. At load, 384 angles × 160 radial samples × 24 heights hold the banks and billows (RGBA8, 5.625 MiB). The volume wraps in angle and radial travel. Its lookup slides inward along a log spiral, faster around the eye. The march samples height relative to the sloping deck.
+- From space, a 4,096 by 2,048 atlas wraps the globe. The local storm map takes over on approach. The raymarched storm uses a 3D cloud bake in the storm's own frame, after Star Chart's disc clouds. At load, 384 angles × 160 radial samples × 24 heights hold the banks and billows (RGBA8, 5.625 MiB). The volume wraps in angle and radial travel. Its lookup slides inward along a log spiral, faster around the eye. The march samples height relative to the sloping deck.
 - The top deck (Tom, 2026-11-24): whole cover with no holes or breaks, in east-west bands with a few large swirls like Tornado alley's (Tom: "a couple of swirls that otherwise integrate into cloud bands"). A tile 4,096 km square, baked once at load, holds five whirls 300 to 840 km across; each drags the band lines round it and winds them into a calm core. One stands ahead of the start view. A step toward the sun lights each roll's sunward side. On the deck the sun leads; shade keeps little fill and takes a bruised violet in the folds, as under Tornado alley's storm base.
 - Grandeur over the tops (Tom, 2026-11-24): far bands fade into the limb's teal over 1,100 km, brightest toward the sun; the haze over the deck glows with a 40 km scale height, so a band of atmosphere stands over the curve and fades into space.
 - Twisters take Tornado alley's funnel light (Tom, 2026-11-24): a lit flank that falls off into the body, cool slate shade that darkens with depth, a darker top under the ceiling.
@@ -41,7 +41,7 @@ Idea 367, group C: fall from orbit past the rings into the cloud bands. Bean `st
 - Beyond 60 km the relief march stands in until the cards are ready. Each card is a vertical plane through the twister, square to the view. It turns slowly, bends in an S from a fixed foot, sways and churns at the edges. Two scrolled copies cross-fade to make the wall climb. The cards and near volumes share the wider girth, jade cores, mint rims and green reflected light at the foot. The body is opaque. Thin edges transmit backlight and catch flashes. The top fades into the sagging wall cloud.
 - Ceiling funnels (Dev) pull the ceiling's own cloud down to the floor. Deck noise breaks up the wall as it turns. The far cube holds the density and the rolling bake turns it. Light taps shift per pixel to prevent banding. Funnel rim scales the backlight and side light. Funnels near and cards far uses ceiling funnels throughout the bake, then keeps only the close funnels in the density and rebuilds the cube.
 - The upper void is 42 km tall, with a solid base (Tom, 2026-11-24). Narrow rifts let god rays in close by, wide breaks far off. The shafts are not the void's green: pearl under the ceiling, then rose-violet or ice blue by place; each tapers and fades as it falls. The haze is pale white near the eye; the void's green bleeds in with distance, and far shafts take it too. The brown deck under it stays mostly closed, with few breaks. Its towers fray at the rim and fade at each end, so no hard edge shows; near the window's end, 1,600 km out, cloud and haze melt into the end fog, so the far floor draws no line (Tom, 2026-11-24: soft edges). A far funnel's edge widens to about a pixel, so it does not stipple. The march settles over frames (Tom, 2026-11-24: far things dissolved into noise): each frame takes 15% new march over the last; a turn, a fast fall or a flash takes more. The jitter is interleaved gradient noise. The far view bakes (Tom, 2026-11-24: "bake the layer up to a certain distance"): past 25 km the march runs once into a cube map round the eye, 1,280 square per face, three jittered passes per strip, built in strips over a few frames once the eye hangs still and again when it moves 0.1 km. While the eye hangs still the bake rolls (Tom, 2026-11-24): a second cube builds one strip a frame, about 144 frames a pass, then the two swap and the view cross-fades over 1.5 s, so the baked clouds keep drifting. About 0.2 ms a frame; the second cube takes about 98 MB. Each frame then marches only the near 25 km and reads the bake past it; a second cube holds the depth where its clouds reach half cover, so a thin wisp does not hide a twister. The twisters stay live: past the near reach they go over the bake, opaque, tinted toward the horizon's colour by the haze in front, and hidden behind its clouds. While diving the march runs in full. At -20 km on the RTX 3070: 2.3 ms a frame against 4.9 ms. Dev: Render, Bake past, km (0 is off). The history is full size: the half-size march shifts its rays by a sub-pixel each frame (eight Halton steps), so a still view sharpens to near full detail. While the capsule moves, the march runs at 0.7 of its half size, about half the pixels; it returns to half size when the capsule stops (Tom, 2026-11-28).
-- At the first touch the capsule skims the tops to their horizon. Billows at three scales break up the feeder bands. The finest detail fades over distance. Thunderheads have overlapping round crowns on a broad base. Between 42 and 24 km the limb haze gives way to the gas between clouds. Wind combs the haze lid into streaks. Their density blends into the crowns. Inside the ammonia deck, view and shadow rays use the same gaps between nearby banks. The pane takes less mist and rime here.
+- In orbit the capsule skims the tops to their horizon. Billows at three scales break up the feeder bands. The finest detail fades over distance. Thunderheads have overlapping round crowns on a broad base. Between 42 and 24 km the limb haze gives way to the gas between clouds. Wind combs the haze lid into streaks. Their density blends into the crowns. Inside the ammonia deck, view and shadow rays use the same gaps between nearby banks. The pane takes less mist and rime here.
 - Near the eye the white deck shows relief at Juno's scale: popcorn heads and folded ridges along the bands, with shaded valleys (Tom, 2026-11-23).
 - Three decks with a void under each of the upper two (Tom, 2026-11-23). Hourglass towers join each floor to its ceiling, far off in the haze.
 - A deep, majestic, abyssal dive with much variance in the layers (Tom, 2026-11-23). Sixteen layers, top down (diagram: [gasgiant-layers.svg](../plans/gasgiant-layers.svg)):
@@ -82,7 +82,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 |---|---|
 | Actions | Dive (Space, hold) |
 | Slider | Depth: one evenly spaced notch inside each of the 16 layers, between Orbit and Crush. Drag, tap or use the arrow keys to choose a destination. The thumb holds the destination during the glide and follows the capsule during a free dive. On narrow screens Depth is in Settings. |
-| Settings | Quality (shared), Reset (back to the cloud tops) |
+| Settings | Quality (shared), Reset (back to the full planet) |
 
 | Input | Does |
 |---|---|
@@ -97,12 +97,12 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 ## Loading and state
 
-- The opening view frames the storm and rings together. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
+- The opening view frames the planet against space. Hold Space or hold the stage to descend. Depth skips the approach. Reduced motion goes straight to orbit on press. `?planet` starts fresh, `?alt=260` starts in orbit. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
 - At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on.
 - On a turn, the history pass looks up each ray in the previous view. New edges use only the current image. A fast descent or a flash shortens the history.
 - WebGPU runs the full dive by default. The four march zones (tops, top, mid, deep) link in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.
 - Firefox, `?gl`, `?legacy`, the original `?bench` and a failed WebGPU start take WebGL2. On GL only the start zone links before the first frame. The others link in the background. The capsule holds at a zone's edge until it links. `?gpu` requires WebGPU. Device loss saves the spot and retries on GL.
-- Both backends start the cards below 12 km, one frame per animation frame. Three varieties each have 12 frames of 512 by 344 pixels. The bake clips each ray to the funnel's outer bound. RG8 holds light and alpha in 16.1 MiB with mips. Distance sets the mip level. Only `probe-flipbook.html` offers BC5 packing.
+- Both backends start the cards below 70 km during a held dive, on choosing the upper void with Depth, or on arrival near the void, one frame per animation frame. Three varieties each have 12 frames of 512 by 344 pixels. The bake clips each ray to the funnel's outer bound. RG8 holds light and alpha in 16.1 MiB with mips. Distance sets the mip level. Only `probe-flipbook.html` offers BC5 packing.
 - A reload or a lost GPU context resumes at the same depth and look, within 30 minutes, in the same tab.
 
 ## Sound
@@ -118,6 +118,7 @@ Web Audio on the shared kit, muted by default. Wind through a low-pass that fall
 | `src/gpu.ts` | Native WebGPU pipelines, targets, uniform uploads, bakes and frame draws |
 | `src/compile-gpu.mjs`, `gpu/*.json` | Offline translation of the GL passes to WGSL and binding tables |
 | `src/world.ts` | Planet, decks, light table, ring profile, palette, shared GLSL |
+| `src/orbit.ts` | Approach camera, weather atlas and globe shading |
 | `src/map.ts` | Pass 1: bands, the storm, its wake. `FUNNEL_FS` bakes the cyclone volume. `FUNNEL` gives the map and march the same inflow. |
 | `src/clouds.ts` | Pass 3: the cloud march, voids and towers (noise kit from Volcano); `marchFS(zone)` cuts it into four zone programs. `SWIRL_FS` bakes the top deck's swirl tile |
 | `twisters.js` | The upper void's twisters: the wall bake (`WALL_FS`), their march (`TW_MARCH`), the ceiling sag and the foot dust (`TW_DECL`), and the set. The flipbook cards: their bake (`CARD_BAKE_FS`), BC5 packing (`CARD_ENC_FS`, `bakeCards()`) and shading (`CARD_GL`) |

@@ -3,6 +3,7 @@
 import { forceGL, visibleDeadline } from '../../shared/backend.js';
 import { CARD_H, CARD_W, CARD_NF, CARD_NV, CARD_OD, WALL_W, WALL_H, WALL_N } from '../twisters.js';
 import { lightTable, LUT_N } from './world.js';
+import { BELT_WIDTH } from './orbit.js';
 import { ZONES, type Zone } from './clouds.js';
 
 export type Values = Record<string, number | number[] | Float32Array>;
@@ -94,6 +95,7 @@ class DiveGPU {
     this.samplers = {
       clamp: device.createSampler(linear), uFunnel: repeat, uSwirl: repeat,
       uWall: device.createSampler({ ...linear, addressModeU: 'repeat' }),
+      uBelts: device.createSampler({ ...linear, addressModeU: 'repeat' }),
       uVol: device.createSampler({ ...wrap, addressModeW: 'repeat' }),
     };
     this.buffer = device.createBuffer({ size: this.params.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
@@ -179,7 +181,7 @@ class DiveGPU {
     const vs = this.device.createShaderModule({ code: vertex() });
     const screen = this.device.createShaderModule({ code: vertex(true) });
     await Promise.all([
-      ...['bake', 'funnel', 'swirl', 'wall'].map(name => this.link(name, byte, vs)),
+      ...['bake', 'funnel', 'swirl', 'wall', 'belts'].map(name => this.link(name, byte, vs)),
       ...['map', 'hist', 'comp', 'bok', 'down', 'up', 'cabin', ...Object.keys(ZONES)].map(name => this.link(name, hdr, vs)),
       this.link('fin', this.format, screen), this.link('cards', 'rg8unorm', vs),
       this.link('mip', byte, vs, mip), this.link('cardMip', 'rg8unorm', vs, mip),
@@ -192,6 +194,10 @@ class DiveGPU {
       return view;
     };
     this.fixed.uVol = volume('bake', 64, 64, 64);
+    const belts = this.texture(BELT_WIDTH, BELT_WIDTH / 2, byte, 1, true);
+    this.draw('belts', arrayView(belts, 0), {});
+    this.mips('mip', belts, 0);
+    this.fixed.uBelts = belts.createView();
     this.fixed.uFunnel = volume('funnel', 384, 160, 24);
     const swirl = this.texture(1024, 1024, byte, 1, true);
     this.draw('swirl', arrayView(swirl, 0), {});
@@ -260,6 +266,12 @@ class DiveGPU {
     const t = this.targets;
     const m = f.march;
     if (f.updateMap) this.draw('map', this.fixed.uMap, { uT: m.uTMap, uSun: m.uSun });
+    if (m.uGlobe === 1) {
+      this.draw('comp', t.scene, m, { uClouds: t.prev });
+      this.draw('fin', this.ctx.getCurrentTexture().createView(), f.final, { uScene: t.scene });
+      this.submit();
+      return;
+    }
     if (f.strips.length && !this.cubes.length) this.cubes = [this.far(n), this.far(n)];
     const far = (active: boolean) => ({
       uFar: active ? this.cubes[0].view : this.dummy, uFarD: active ? this.cubes[0].dist : this.dummy,

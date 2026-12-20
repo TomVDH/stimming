@@ -195,7 +195,7 @@ void main() {
   vec3 d = uLook * dE;
   vec3 v = -d;
   // The entry's flame and the flashes light the cabin with the window.
-  if (uFrame < 0.5) {
+  if (uFrame <= 0.0) {
     vec3 c0 = outside(clamp(vUv + uShake, 0.001, 0.999));
     c0 = mix(c0, vec3(0.7, 0.74, 0.78), smoothstep(0.0, 0.06, uCrush) * (1.0 - smoothstep(0.06, 0.2, uCrush)));
     o = vec4(c0 * (1.0 - smoothstep(0.15, 0.4, uCrush)), 1.0);
@@ -333,5 +333,6 @@ void main() {
   // The crush: a white burst as the pane goes, then black.
   col = mix(col, vec3(0.7, 0.74, 0.78), smoothstep(0.0, 0.06, uCrush) * (1.0 - smoothstep(0.06, 0.2, uCrush)));
   col *= 1.0 - smoothstep(0.15, 0.4, uCrush);
+  if (uFrame < 1.0) col = mix(outside(vUv), col, uFrame);
   o = vec4(col, 1.0);
 }`;

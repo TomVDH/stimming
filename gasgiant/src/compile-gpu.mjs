@@ -10,6 +10,7 @@ const bundle = await build({
   stdin: { resolveDir: process.cwd(), contents: `
     export * from './gasgiant/src/clouds.ts';
     export * from './gasgiant/src/map.ts';
+    export * from './gasgiant/src/orbit.ts';
     export * from './gasgiant/src/cabin.ts';
     export * from './gasgiant/src/post.ts';
     export * from './gasgiant/twisters.js';
@@ -27,7 +28,7 @@ const bundle = await build({
 });
 const src = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 const sources = {
-  bake: src.BAKE_FS, funnel: src.FUNNEL_FS, swirl: src.SWIRL_FS, wall: src.WALL_FS,
+  bake: src.BAKE_FS, funnel: src.FUNNEL_FS, swirl: src.SWIRL_FS, wall: src.WALL_FS, belts: src.BELTS_FS,
   map: src.MAP_FS, hist: src.HIST_FS, comp: src.COMPOSITE_FS, bok: src.BOKEH_FS,
   down: src.DOWN, up: src.UP, cabin: src.CABIN_FS, fin: src.FINAL_FS, cards: src.CARD_BAKE_FS,
   ...Object.fromEntries(Object.keys(src.ZONES).map(zone => [zone, src.marchFS(zone)])),

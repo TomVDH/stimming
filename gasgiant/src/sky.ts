@@ -24,6 +24,9 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
   c += SUN_C * (smoothstep(0.99996, 0.99999, mu) * 60.0 + pow(max(mu, 0.0), 900.0) * 1.2 + pow(max(mu, 0.0), 60.0) * 0.05) * sunVis;
   // The rings, unless the planet stands in front of them.
   vec2 pl = sphereHit(ro, rd, R);
+  if (uGlobe > 0.0 && pl.x > 0.0 && pl.x < pl.y) {
+    c = globeAt(ro + rd * pl.x, rd, pl.x);
+  }
   float den = dot(rd, AXIS);
   float s = -dot(ro - PC, AXIS) / (abs(den) > 1e-6 ? den : 1e-6);
   if (s > 0.0 && (pl.x > pl.y || pl.x < 0.0 || s < pl.x)) {
@@ -54,7 +57,7 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
   float tangent = 1.0 - smoothstep(-0.045, 0.16, elevation);
   float limb = exp(-max(hMin - 14.0, 0.0) / 40.0) * tangent * smoothstep(-6.0, 26.0, camH);
   float lit = 0.7 + 0.45 * pow(max(mu, 0.0), 3.0);
-  c = mix(c, HAZE_C * 0.63 * lit, 1.0 - exp(-2.15 * limb));
+  c = mix(c, HAZE_C * 0.63 * lit, (1.0 - exp(-2.15 * limb)) * (1.0 - uGlobe));
   // Inside the air, the sky fills with haze light and the rings fade.
   float inAir = 1.0 - smoothstep(10.0, 80.0, camH);
   float up = max(dot(rd, normalize(oc)), 0.0);
