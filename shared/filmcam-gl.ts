@@ -5,13 +5,18 @@
 // Order, as light travels:
 //   hot     the bright light alone, with more range than the screen shows
 //   mips    the bright light again and again at half size, each one a smooth blur
-//   veil    ghosts, diffusion and haze; then each line of a starburst or a streak
+//   ghost   the highlights' ghosts, at half the size of the rest
+//   veil    all ghosts, diffusion and haze; then each ray that the highlights draw
 //   glow    the wide blurs for the dirt and the halation
-//   final   lens, exposure, halation, then the film's curve and grain or the sensor's noise
+//   final   lens, exposure, the named lights' own rays, halation, then the film's curve and grain or the sensor's noise
 import { FILM_COLUMN, FINISH, filmGate, type FilmLook, type FilmMedium, type FinishMul } from './film.js';
 import { FLARE, FLARE_LENS } from './flare.js';
 import { LENS_LIGHTS, LENS_OFF, type LensLight, type LensLook } from './lens-fx.js';
-import { GLOW_LEVELS, GRIME_H, GRIME_W, KEY_GHOST, KEY_HOT, LENS_BLUR, LENS_GHOSTS, LENS_HOT, LENS_TAPS, LINE_TAPS, lensGlow, lensGrime, lensKeys, lensLines, lensPlace, lensShot } from './lens.js';
+import {
+  GLOW_LEVELS, GRIME_H, GRIME_W, KEY_GHOST, KEY_GHOSTS, LENS_BLUR, LENS_GHOSTS, LENS_HOT, LENS_RAYS, LENS_STARS, LENS_TAPS, LINE_FALL, LINE_NORM, LINE_ORDERS, LINE_STEPS, LINE_TAPS, RAY_BLUE, RAY_ORDER, RAY_SPREAD,
+  flarePack, lensGlow, lensGrime, lensLines, lensPlace, lensShot, packFlares, type FlareShot,
+} from './lens.js';
+import { STAR_H, STAR_LAYERS, STAR_MIN, STAR_W, starBank } from './starburst.js';
 import { CURVE_N, CURVE_TOP, DUST_N, TILE_N, TILE_SPAN, bodyShot, filmDust, noiseTile, toneCurve } from './stock.js';
 import { TRI_VS, free, linked, program, renderable, target, tri } from './gl.js';
 
@@ -40,8 +45,9 @@ vec2 warp(vec2 uv) {
 // The bright light stands where the lens puts it, so the glare meets its light.
 const HOT_FS = `${HEAD}${WARP}
 uniform sampler2D uSrc;
+uniform float uLod;
 void main() {
-  vec3 c = max(texture(uSrc, warp(vUv)).rgb, 0.0);
+  vec3 c = max(textureLod(uSrc, warp(vUv), uLod).rgb, 0.0);
   float m = max(c.r, max(c.g, c.b));
   // The screen clips a lamp at white: near-white counts as more light than it shows.
   // White paper stands at 0.95, under most of that gain.
@@ -82,116 +88,212 @@ ${SOFT}void main() {
   o = c;
 }`;
 
-// The lights the toy names: place, radius, strength. uKeys under 0 lets every highlight flare.
+// The lights that flare by name: place, radius, strength. Every uniform array follows FlarePack in lens.ts.
 const KEYS = `
 uniform vec4 uKey[${LENS_LIGHTS}];
 uniform int uKeys;
+uniform vec2 uQ;
+`;
+// Where a light has a look of its own, the highlights leave it alone.
+const BARE = `uniform int uBare;
+float bare(vec2 p) {
+  float k = 1.0;
+  for (int i = 0; i < uBare; i++) { float r = uKey[i].z * 1.5 + 0.012; k *= smoothstep(r * 0.8, r * 1.4, length((p - uKey[i].xy) * uQ) / uQ.y); }
+  return k;
+}
 `;
 
-const VEIL_FS = `${HEAD}${KEYS}
+const GHOST_FS = `${HEAD}${KEYS}${BARE}
 uniform sampler2D uHot;
-uniform vec2 uQ, uIris, uTaps[${LENS_TAPS}];
-uniform vec3 uKeyCol[${LENS_LIGHTS}];
-uniform float uGhostCa;
+uniform vec2 uTaps[${LENS_TAPS}];
+uniform float uGhostCa, uH, uOval;
 uniform vec4 uGhost[${LENS_GHOSTS}];
 uniform vec2 uGhostB[${LENS_GHOSTS}];
-uniform float uGlow[${GLOW_LEVELS + 1}], uH;
-${SOFT}// A named light's ghost is the aperture itself, sharp to the size of the light.
-float iris(vec2 q, float b, float soft) {
-  vec2 t = q / b;
-  float flat2 = cos(uIris.x * 0.5) / cos(mod(atan(t.y, t.x), uIris.x) - uIris.x * 0.5), r = length(t) / mix(flat2, 1.0, uIris.y);
-  return (1.0 - smoothstep(1.0 - soft, 1.0 + soft, r)) * (0.6 + 0.4 * smoothstep(0.55, 1.0, r));
-}
 void main() {
-  vec2 q = (vUv - 0.5) * uQ;
+  vec2 q = (vUv - 0.5) * uQ, wide = vec2(1.0 / uOval, 1.0);
   vec3 c = vec3(0.0);
   for (int i = 0; i < ${LENS_GHOSTS}; i++) {
     if (uGhost[i].g <= 0.0) continue;
     float m = uGhostB[i].x, b = uGhostB[i].y;
     // Glass spreads red and blue along the line through the centre.
     vec3 part = m - (m - 1.0) * vec3(0.09, 0.0, -0.09) * uGhostCa;
-    if (uKeys >= 0) {
-      for (int j = 0; j < uKeys; j++) {
-        vec2 at = (uKey[j].xy - 0.5) * uQ;
-        float soft = clamp(0.02 * abs(m) / b, 0.02, 0.5);
-        c += vec3(iris(q - at * part.r, b, soft), iris(q - at * part.g, b, soft), iris(q - at * part.b, b, soft)) * uKeyCol[j] * uGhost[i].rgb * (uKey[j].w * ${f1(KEY_GHOST)});
-      }
-      continue;
-    }
     // The taps stand this many texels apart, so the mip has no gaps.
     float lod = clamp(log2(b / max(abs(m), 0.04) * uH * 0.36), 0.0, 7.5);
     vec3 g = vec3(0.0);
     for (int k = 0; k < ${LENS_TAPS}; k++) {
-      vec2 p = (q - uTaps[k] * b) / m / uQ + 0.5;
+      vec2 from = q - uTaps[k] * b * wide, p = from / m / uQ + 0.5;
       vec2 in2 = smoothstep(vec2(0.0), vec2(0.03), p) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - p);
       vec3 t = textureLod(uHot, p, lod).rgb;
       if (uGhostCa > 0.0) {
-        t.r = textureLod(uHot, (q - uTaps[k] * b) / part.r / uQ + 0.5, lod).r;
-        t.b = textureLod(uHot, (q - uTaps[k] * b) / part.b / uQ + 0.5, lod).b;
+        t.r = textureLod(uHot, from / part.r / uQ + 0.5, lod).r;
+        t.b = textureLod(uHot, from / part.b / uQ + 0.5, lod).b;
       }
-      g += t * in2.x * in2.y;
+      g += t * in2.x * in2.y * bare(p);
     }
     c += g / ${LENS_TAPS}.0 * uGhost[i].rgb;
+  }
+  o = vec4(c, 1.0);
+}`;
+
+const VEIL_FS = `${HEAD}${KEYS}
+uniform sampler2D uHot, uGhosts;
+uniform bool uAll;
+uniform vec2 uIris;
+uniform float uOval;
+uniform vec3 uKeyCol[${LENS_LIGHTS}];
+uniform int uGhostN;
+uniform vec4 uGhostA[${KEY_GHOSTS}], uGhostB[${KEY_GHOSTS}];
+uniform float uGlow[${GLOW_LEVELS + 1}];
+${SOFT}// A named light's ghost is the aperture itself, sharp to the size of the light.
+float iris(vec2 q, float b, float soft) {
+  vec2 t = q * vec2(uOval, 1.0) / b;
+  if (dot(t, t) > 2.3) return 0.0;
+  float flat2 = cos(uIris.x * 0.5) / cos(mod(atan(t.y, t.x), uIris.x) - uIris.x * 0.5), r = length(t) / mix(flat2, 1.0, uIris.y);
+  return (1.0 - smoothstep(1.0 - soft, 1.0 + soft, r)) * (0.6 + 0.4 * smoothstep(0.55, 1.0, r));
+}
+void main() {
+  vec2 q = (vUv - 0.5) * uQ;
+  vec3 c = uAll ? texture(uGhosts, vUv).rgb : vec3(0.0);
+  for (int i = 0; i < uGhostN; i++) {
+    int j = int(uGhostA[i].w);
+    float m = uGhostB[i].x, b = uGhostB[i].y, soft = clamp(0.02 * abs(m) / b, 0.02, 0.5);
+    vec2 at = (uKey[j].xy - 0.5) * uQ;
+    vec3 part = m - (m - 1.0) * vec3(0.09, 0.0, -0.09) * uGhostB[i].z;
+    c += vec3(iris(q - at * part.r, b, soft), iris(q - at * part.g, b, soft), iris(q - at * part.b, b, soft)) * uKeyCol[j] * uGhostA[i].rgb * (uKey[j].w * ${f1(KEY_GHOST)});
   }
   for (int i = 1; i <= ${GLOW_LEVELS}; i++) if (uGlow[i] > 0.0) c += soft(vUv, i) * uGlow[i];
   o = vec4(c, 1.0);
 }`;
 
-// One pass of a line of light. Three passes or more, each wider, give a long taper.
-const LINE_FS = `${HEAD}${KEYS}
+// One blur of a ray. Each is wider than the one before, and reads it.
+const LINE_FS = `${HEAD}${KEYS}${BARE}
 uniform sampler2D uIn;
 uniform vec2 uStep;
-uniform float uCut, uFan, uFall, uNorm, uArea, uAsp;
-uniform vec4 uKeyAt[${LENS_LIGHTS}];
-uniform vec3 uKeyCol[${LENS_LIGHTS}];
-// The named lights alone, each a dot or a strip: what stands behind one gives no streak.
-vec3 named(vec2 p) {
-  vec3 c = vec3(0.0);
-  for (int i = 0; i < uKeys; i++) {
-    vec2 d = (p - uKey[i].xy) * vec2(uAsp, 1.0), u = vec2(cos(uKeyAt[i].z), sin(uKeyAt[i].z));
-    d -= u * clamp(dot(d, u), -uKeyAt[i].y, uKeyAt[i].y);
-    c += uKeyCol[i] * uKey[i].w / uKey[i].z * (1.0 - smoothstep(uKey[i].z * 0.5, uKey[i].z, length(d)));
-  }
-  return c * ${f1(KEY_HOT)};
-}
+uniform float uCut, uArea;
 vec3 tap(vec2 p) {
   vec2 in2 = step(vec2(0.0), p) * step(p, vec2(1.0));
-  if (uKeys >= 0) return named(p) * in2.x * in2.y;
-  vec3 c = textureLod(uIn, p, 0.0).rgb - uCut;
-  // The mean round a wide light is as bright as the light.
-  if (uArea > 0.0) c -= textureLod(uIn, p, 4.5).rgb * uArea;
+  vec3 c = textureLod(uIn, p, 0.0).rgb;
+  if (uCut > 0.0) {
+    c -= uCut;
+    // The mean round a wide light is as bright as the light.
+    if (uArea > 0.0) c -= textureLod(uIn, p, 4.5).rgb * uArea;
+    c *= bare(p);
+  }
   return max(c, 0.0) * in2.x * in2.y;
 }
 void main() {
   vec3 c = vec3(0.0);
-  for (int i = -${LINE_TAPS}; i <= ${LINE_TAPS}; i++) {
-    vec2 s = uStep * float(i);
-    // Each tap is one order of diffraction, and an order stands further out in red than in blue.
-    vec3 t = uFan > 0.0 ? vec3(tap(vUv + s * (1.0 + 0.3 * uFan)).r, tap(vUv + s).g, tap(vUv + s * (1.0 - 0.25 * uFan)).b) : tap(vUv + s);
-    c += t * exp(-uFall * float(i * i));
-  }
-  o = vec4(c * uNorm, 1.0);
+  for (int i = -${LINE_TAPS}; i <= ${LINE_TAPS}; i++) c += tap(vUv + uStep * float(i)) * exp(-${f1(LINE_FALL)} * float(i * i));
+  o = vec4(c * ${f1(LINE_NORM)}, 1.0);
 }`;
 
-const COPY_FS = `${HEAD}
-uniform sampler2D uIn;
-uniform vec3 uTint;
-void main() { o = vec4(texture(uIn, vUv).rgb * uTint, 1.0); }`;
+// The blurs of one ray in one sum. Woven mesh adds its orders of diffraction.
+const steps6 = Array.from({ length: LINE_STEPS }, (_, i) => i);
+const SUM_FS = `${HEAD}
+uniform sampler2D ${steps6.map(i => `uS${i}`).join(', ')};
+uniform vec3 uRgb[${LINE_STEPS}];
+uniform int uCount;
+uniform vec4 uOrders;
+uniform vec2 uGap;
+uniform float uFan;
+vec3 far(int m, vec2 p) {
+  vec2 in2 = step(vec2(0.0), p) * step(p, vec2(1.0));
+  return (m < 3 ? texture(uS1, p).rgb : texture(uS2, p).rgb) * in2.x * in2.y;
+}
+void main() {
+  vec3 c = texture(uS0, vUv).rgb * uRgb[0];
+${steps6.slice(1).map(i => `  if (uCount > ${i}) c += texture(uS${i}, vUv).rgb * uRgb[${i}];`).join('\n')}
+  if (uGap.x != 0.0 || uGap.y != 0.0) for (int m = 1; m <= ${LINE_ORDERS}; m++) {
+    vec3 sum = vec3(0.0);
+    // Five wavelengths, blue to red, fill each order.
+    for (int j = -2; j <= 2; j++) {
+      float s = 1.0 + float(j) * 0.5 * (uFan + 0.1);
+      vec2 d = uGap * float(m) * s;
+      vec3 w = j == -2 ? vec3(0.06, 0.0, 0.4) : j == -1 ? vec3(0.0, 0.25, 0.4) : j == 0 ? vec3(0.14, 0.5, 0.16) : j == 1 ? vec3(0.4, 0.25, 0.04) : vec3(0.4, 0.0, 0.0);
+      sum += (far(m, vUv + d) + far(m, vUv - d)) * w;
+    }
+    c += sum * uOrders[m - 1];
+  }
+  o = vec4(c, 1.0);
+}`;
 
-const FINAL_FS = `${HEAD}${WARP}${KEYS}${FLARE}${FLARE_LENS}
-uniform int uFlare;
-uniform vec4 uKeyAt[${LENS_LIGHTS}], uOptics, uLook, uStyle, uGrit;
-uniform vec3 uKeyCol[${LENS_LIGHTS}], uFlareK, uFlareMore;
+// The streaks of the named lights: lens.ts rayLight(), with a width.
+const RAYS = `
+uniform int uRays;
+uniform vec4 uRayA[${LENS_RAYS}], uRayB[${LENS_RAYS}], uRayC[${LENS_RAYS}];
+uniform float uPx;
+vec3 rays(vec2 uv) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < uRays; i++) {
+    int j = int(uRayA[i].x);
+    vec4 K = uKey[j], S = uKeyAt[j], B = uRayB[i], C = uRayC[i];
+    vec2 d = (uv - K.xy) * vec2(uAsp, 1.0), e = uRayA[i].yz;
+    // A strip spreads a ray that crosses it, and draws out one that runs along it.
+    vec2 u = vec2(cos(S.z), sin(S.z));
+    float t = max(abs(dot(d, e)) - S.y * abs(dot(u, e)), 0.0), q = max(abs(dot(d, vec2(-e.y, e.x))) - S.y * abs(dot(u, vec2(-e.y, e.x))), 0.0);
+    // A wide light draws a wide ray, and each ray narrows to its end.
+    float base = length(vec2(B.w, K.z * 0.25)) * mix(1.0, 0.45, min(t / B.x, 1.0)), w = max(base, uPx);
+    if (q > w * (C.w > 0.0 ? 40.0 : 3.5) || t > B.x * 2.0) continue;
+    float line = (exp(-q * q / (w * w)) + C.w * exp(-q / (w * 8.0))) * base / w;
+    vec3 s = 1.0 + vec3(${RAY_SPREAD.map(f1).join(', ')}) * B.z, x = t / (B.x * s), c = exp(-C.x * x) / (1.0 + C.y * x) / s;
+    if (B.y > 0.0) {
+      vec3 n = t / (B.y * s), sharp = 1.0 / (39.478 * (n * n * ${f1(RAY_ORDER[0] ** 2)} + ${f1(RAY_ORDER[1] ** 2)}));
+      c *= exp(sharp * (cos(6.2831853 * n) - 1.0));
+    }
+    c *= mix(vec3(1.0), mix(vec3(${RAY_BLUE[0].map(f1).join(', ')}), vec3(${RAY_BLUE[1].map(f1).join(', ')}), min(x.g, 1.0)), C.z);
+    // The end fades out, so nothing cuts it.
+    sum += uKeyCol[j].rgb * c * (line * uRayA[i].w * K.w * (1.0 - smoothstep(1.2, 2.0, t / B.x)));
+  }
+  return sum;
+}
+`;
+
+// The simulated starbursts: starburst.ts holds their pictures, light times radius squared.
+const STARS = `
+uniform int uStars;
+uniform vec4 uStarA[${LENS_STARS}], uStarB[${LENS_STARS}];
+uniform highp sampler2DArray uBurst;
+uniform float uOval;
+vec3 star(vec2 d, vec4 A, vec4 B, float soft) {
+  // An anamorphic lens widens its flare.
+  d.x *= uOval;
+  float r = length(d), x = sqrt(r * r + soft * soft * 0.35) / B.x;
+  if (r > B.x) return vec3(0.0);
+  // A light with a size blurs its own pattern: the wider the turn it covers, the higher the mip.
+  float lod = max(0.0, log2(soft / max(r, 1e-5) * ${f1(2 * STAR_W / Math.PI)}));
+  vec3 s = textureLod(uBurst, vec3((atan(d.y, d.x) - A.y) * ${f1(1 / Math.PI)} + 0.5, 1.0 - log(max(x, ${f1(STAR_MIN)})) * ${f1(1 / Math.log(STAR_MIN))}, A.z), lod).rgb;
+  return s * (A.w / (x * x) * (1.0 - smoothstep(0.7, 1.0, r / B.x)));
+}
+vec3 stars(vec2 uv) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < uStars; i++) {
+    int j = int(uStarA[i].x);
+    vec4 K = uKey[j], S = uKeyAt[j];
+    vec2 d = (uv - K.xy) * vec2(uAsp, 1.0), along = vec2(cos(S.z), sin(S.z)) * S.y;
+    float soft = length(vec2(uStarB[i].y, K.z * 0.7));
+    vec3 one = vec3(0.0);
+    // A strip is a row of lights.
+    if (S.y > 0.0) { for (int k = 0; k < 7; k++) one += star(d + along * (float(k) / 3.0 - 1.0), uStarA[i], uStarB[i], max(soft, S.y * 0.16)) / 7.0; }
+    else one = star(d, uStarA[i], uStarB[i], soft);
+    sum += uKeyCol[j].rgb * one * K.w;
+  }
+  return sum;
+}
+`;
+
+const FINAL_FS = `${HEAD}${KEYS}${WARP.replace('uniform vec2 uQ, uWide;', 'uniform vec2 uWide;')}${FLARE}${FLARE_LENS}
+uniform bool uFormula, uGlow;
+uniform vec4 uKeyAt[${LENS_LIGHTS}], uKeyCol[${LENS_LIGHTS}], uAmt[${LENS_LIGHTS}], uOptics[${LENS_LIGHTS}], uLook[${LENS_LIGHTS}], uStyle[${LENS_LIGHTS}], uGrit;
 uniform sampler2D uSrc, uHot, uVeil, uCurve, uTile, uDirt, uGrime, uGlare;
 uniform vec4 uRims, uTileAt[2], uDust[${DUST_N}];
 uniform vec3 uTemp, uTint, uShot, uRead, uSunCol;
 uniform mat3 uMix;
 uniform vec2 uCa, uVig, uBlur, uWeave, uSunAt, uFew[${LENS_BLUR}], uDustAs[${DUST_N}];
-uniform float uOval, uGain, uSplit, uHal, uSmudge, uMist, uSoftPx, uSmear;
+uniform float uGain, uSplit, uHal, uSmudge, uMist, uSoftPx, uSmear;
 uniform float uGrain, uSize, uMono, uChroma, uBand, uHotPx, uProcess, uCodec, uStar;
 uniform float uDirtK, uKnee, uHalo, uSunK, uSunR, uFall, uHalOut, uRoll, uDpr, uAsp, uHalfPx;
 uniform bool uLight, uFilm, uDigital, uDusty;
-const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+${RAYS}${STARS}const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 vec3 lin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
 vec3 unlin(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
 // Red and blue stand at their own sizes.
@@ -264,12 +366,16 @@ void main() {
     c = lin(y + tone);
   }
   c *= uTemp * (uGain * max(0.0, 1.0 + r2 * (uVig.x + r2 * uVig.y)));
-  if (uLight) {
-    // Diffusion takes from the sharp picture what it spreads.
-    c *= 1.0 - 0.22 * uMist;
+  // Diffusion takes from the sharp picture what it spreads.
+  c *= 1.0 - 0.22 * uMist;
+  if (uGlow || uRays + uStars > 0) {
     // Much glare folds over, so it never hides the picture.
-    vec3 glare = texture(uVeil, vUv).rgb * uGain;
+    vec3 glare = (uGlow ? texture(uVeil, vUv).rgb : vec3(0.0)) * uGain;
+    if (uRays > 0) glare += rays(vUv) * uGain;
+    if (uStars > 0) glare += stars(vUv) * uGain;
     c += glare / (1.0 + 0.9 * max(glare.r, max(glare.g, glare.b)));
+  }
+  if (uLight) {
     // rgb lights the dirt; a is the light that the film base sends back.
     vec4 wide = texture(uGlare, uv);
     if (uSmudge > 0.0) {
@@ -289,16 +395,18 @@ void main() {
       c += vec3(0.95, 0.92, 1.0) * (1.0 - exp(-col / ${FILM_COLUMN}.0 * 0.6 * uGain)) * 0.3 * uSmear;
     }
   }
-  if (uFlare >= 0) {
-    // The formula flare, at each light the toy names.
-    vec3 add = vec3(0.0);
-    for (int i = 0; i < uKeys; i++) {
-      vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i], uKeyAt[i].w, uFlareK, vec4(uKeyAt[i].xyz, uFlareMore.z), uOptics, 0.0, uLook, uStyle, vec4(uFlareMore.x, 0.0, 48.0, 0.0));
-      add += (one + uKeyCol[i] * flcRing(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w)) * uFlareMore.y) * uKey[i].w;
-    }
+  if (uFormula) {
+    // The formula flare, at each light that has one.
     // Spherical screens on in display light. Anamorphic adds in linear light.
-    if (uFlare == 0) c = max(c, lin(flScreen(unlin(c), add * pow(uGain, ${f1(1 / 2.2)}))));
-    else c += add * uGain;
+    vec3 over = vec3(0.0), add = vec3(0.0);
+    for (int i = 0; i < uKeys; i++) {
+      if (uKeyCol[i].w < 0.0) continue;
+      vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i].rgb, uKeyAt[i].w, uAmt[i].xyz, vec4(uKeyAt[i].xyz, uOptics[i].w), vec4(uOptics[i].xyz, 0.0), 0.0, uLook[i], vec4(uKeyCol[i].w, uStyle[i].x, 0.5, uStyle[i].y), vec4(uStyle[i].z, 0.0, 48.0, 0.0));
+      one = (one + uKeyCol[i].rgb * flcRing(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w)) * uAmt[i].w) * uKey[i].w;
+      if (uKeyCol[i].w < 0.5) over += one; else add += one;
+    }
+    c += add * uGain;
+    if (max(over.r, max(over.g, over.b)) > 0.0) c = max(c, lin(flScreen(unlin(c), over * pow(uGain, ${f1(1 / 2.2)}))));
   }
   vec2 px = gl_FragCoord.xy / max(1.0, uDpr);
   c = max(uMix * c, 0.0);
@@ -376,15 +484,17 @@ const GLARE_H = 540;
 
 export function makeFilmcam(gl: WebGL2RenderingContext) {
   const P = {
-    hot: program(gl, TRI_VS, HOT_FS), down: program(gl, TRI_VS, DOWN_FS), veil: program(gl, TRI_VS, VEIL_FS), glow: program(gl, TRI_VS, GLOW_FS), line: program(gl, TRI_VS, LINE_FS),
-    copy: program(gl, TRI_VS, COPY_FS), final: program(gl, TRI_VS, FINAL_FS),
+    hot: program(gl, TRI_VS, HOT_FS), down: program(gl, TRI_VS, DOWN_FS), ghost: program(gl, TRI_VS, GHOST_FS), veil: program(gl, TRI_VS, VEIL_FS), glow: program(gl, TRI_VS, GLOW_FS), line: program(gl, TRI_VS, LINE_FS),
+    sum: program(gl, TRI_VS, SUM_FS), final: program(gl, TRI_VS, FINAL_FS),
   };
   let format: number = gl.RGBA16F;
   type Target = ReturnType<typeof target>;
-  let buf: { hot: Target; veil: Target; wide: Target; a: Target; b: Target } | null = null;
+  /** Each target opens when its first pass needs it. */
+  let buf: Record<string, Target> = {}, size = '';
   // One framebuffer for each smaller level of the bright light.
   let steps: { fb: WebGLFramebuffer; w: number; h: number }[] = [];
-  let live = false, dead = false, curveKey = '', lensKey = '', shot = lensShot(LENS_OFF, 1);
+  let live = false, dead = false, curveKey = '', lensKey = '', shot = lensShot(LENS_OFF, 1), lines: ReturnType<typeof lensLines> = [], linesKey = '';
+  const pack = flarePack(), kept = new Map<object, FlareShot>();
   let tile: WebGLTexture | null = null, curve: WebGLTexture | null = null, grime: WebGLTexture | null = null;
   const hold = (tex: WebGLTexture | null, wrap: number) => {
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -427,12 +537,29 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
   };
-  const drop = () => { if (buf) for (const t of Object.values(buf)) free(gl, t); for (const t of steps) gl.deleteFramebuffer(t.fb); buf = null; steps = []; };
+  const drop = () => { for (const t of Object.values(buf)) free(gl, t); for (const t of steps) gl.deleteFramebuffer(t.fb); buf = {}; steps = []; };
   const gone = () => { for (const q of Object.values(P)) { gl.deleteProgram(q.p); gl.deleteShader(q.v); gl.deleteShader(q.f); } };
   const ready = linked(gl, P).then(
     () => { if (dead) gone(); else live = true; },
     (err: unknown) => { if (dead) gone(); else throw err; },
   );
+  const keyRgb = new Float32Array(LENS_LIGHTS * 3);
+  /** The starbursts, from the first light that needs one. */
+  let starTex: WebGLTexture | null = null;
+  const bank = starBank((layer, texels) => {
+    gl.activeTexture(gl.TEXTURE8);
+    const fresh = !starTex;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, starTex ??= gl.createTexture());
+    if (fresh) {
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(STAR_W) + 1, gl.RGBA16F, STAR_W, STAR_H, STAR_LAYERS);
+      for (const [k, x] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, x);
+    }
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, STAR_W, STAR_H, 1, gl.RGBA, gl.HALF_FLOAT, texels);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+  });
   const put = (unit: number, tex: WebGLTexture | null) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); };
   return {
     ready,
@@ -442,7 +569,7 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
       open();
       const { w, h, ratio, finish } = f, asp = w / h, css = w / Math.max(ratio, 0.1);
       const lk = JSON.stringify(lens) + asp;
-      if (lk !== lensKey) { lensKey = lk; shot = lensShot(lens, asp); }
+      if (lk !== lensKey) { lensKey = lk; linesKey = ''; kept.clear(); shot = lensShot(lens, asp); }
       const ck = [med.body, med.stock, med.push, med.print, med.fade, med.soft].join();
       if (ck !== curveKey) {
         curveKey = ck;
@@ -451,16 +578,15 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
       }
       if (shot.smudge > 0) soil();
       const s = shot, b = bodyShot(med, finish, css, f.tint), gate = filmGate(f.now, med, f.look, f.still);
-      const light = s.light || b.film && b.hal > 0 || b.smear > 0, diag = Math.hypot(asp, 1), qx = 2 * asp / diag, qy = 2 / diag;
-      const keys = lensKeys(s, f.lights, asp), near = f.lights[0];
-      // Every array holds its full count: GL keeps the old values of a short one.
-      const each = (fn: (l: (typeof keys)[number]) => readonly number[], n: number) => { const out = new Float32Array(LENS_LIGHTS * n); keys.forEach((l, i) => out.set(fn(l), i * n)); return out; };
-      const name = (n: typeof P.hot.u) => {
-        gl.uniform1i(n.uKeys, s.named ? keys.length : -1);
-        gl.uniform4fv(n.uKey, each(l => [l.x, l.y, l.r, l.k], 4));
-        gl.uniform4fv(n.uKeyAt, each(l => [l.kind, l.len, l.turn, l.size * (s.flare?.size ?? 1)], 4));
-        gl.uniform3fv(n.uKeyCol, each(l => l.col, 3));
-      };
+      const diag = Math.hypot(asp, 1), qx = 2 * asp / diag, qy = 2 / diag, near = f.lights[0];
+      bank.next();
+      const p = packFlares(pack, s, lens, f.lights, asp, kept, bank.layer);
+      // Old looks would pile up while a knob moves.
+      if (kept.size > 32) kept.clear();
+      // What the highlights draw, and what needs the bright light at all.
+      const all = !s.named, ghosts = all && s.ghostOn, skin = b.film && b.hal > 0, glows = s.mist > 0 || s.haze > 0;
+      const light = ghosts || all && s.rays.length > 0 || glows || s.smudge > 0 || skin || b.smear > 0, veiled = ghosts || all && s.rays.length > 0 || glows || p.ghosts > 0;
+      const name = (n: typeof P.hot.u) => { gl.uniform1i(n.uKeys, p.lights); gl.uniform4fv(n.uKey, p.key); gl.uniform2f(n.uQ, qx, qy); };
       const k = Math.min(0.5, GLARE_H / h), gw = Math.max(1, Math.round(w * k)), gh = Math.max(1, Math.round(h * k));
       const bend = (n: typeof P.hot.u) => {
         gl.uniform1i(n.uLens, s.on ? 1 : 0);
@@ -472,26 +598,23 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
         gl.uniform1f(n.uFit, s.fit);
       };
       gl.bindVertexArray(f.vao);
+      if (size !== `${gw} ${gh}`) { drop(); size = `${gw} ${gh}`; }
+      const room = (key: string, part = 1, mips = false) => (buf[key] ??= (gl.activeTexture(gl.TEXTURE0), target(gl, Math.max(1, Math.round(gw * part)), Math.max(1, Math.round(gh * part)), { format, mips })));
       if (light) {
-        if (!buf || buf.hot.w !== gw || buf.hot.h !== gh) {
-          drop();
-          gl.activeTexture(gl.TEXTURE0);
-          const t = (mips = false) => target(gl, gw, gh, { format, mips });
-          buf = { hot: t(true), veil: t(), wide: t(), a: t(), b: t() };
-          const { tex } = buf.hot, top = Math.min(GLOW_LEVELS, Math.floor(Math.log2(Math.max(gw, gh))));
-          steps = Array.from({ length: top }, (_, i) => {
-            const fb = gl.createFramebuffer()!;
-            gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, i + 1);
-            return { fb, w: Math.max(1, gw >> i + 1), h: Math.max(1, gh >> i + 1) };
-          });
-        }
+        const hot = room('hot', 1, true);
+        if (!steps.length) steps = Array.from({ length: Math.min(GLOW_LEVELS, Math.floor(Math.log2(Math.max(gw, gh)))) }, (_, i) => {
+          const fb = gl.createFramebuffer()!;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, hot.tex, i + 1);
+          return { fb, w: Math.max(1, gw >> i + 1), h: Math.max(1, gh >> i + 1) };
+        });
         gl.useProgram(P.hot.p);
         bend(P.hot.u);
         put(0, f.src);
         gl.uniform1i(P.hot.u.uSrc, 0);
-        tri(gl, buf.hot);
-        put(0, buf.hot.tex);
+        gl.uniform1f(P.hot.u.uLod, Math.max(0, Math.log2(h / gh) - 1));
+        tri(gl, hot);
+        put(0, hot.tex);
         gl.useProgram(P.down.p);
         gl.uniform1i(P.down.u.uHot, 0);
         steps.forEach((t, i) => {
@@ -502,67 +625,98 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
           tri(gl, t);
         });
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, steps.length);
-        const g = lensGlow(s, b.film ? b.hal : 0, b.reach, gw, gh);
-        const v = P.veil.u;
-        gl.useProgram(P.veil.p);
-        gl.uniform1i(v.uHot, 0);
-        gl.uniform2f(v.uQ, qx, qy);
-        gl.uniform2fv(v.uTaps, s.taps);
-        gl.uniform4fv(v.uGhost, s.ghosts.flatMap(g => [...g.rgb, 1]));
-        gl.uniform2fv(v.uGhostB, s.ghosts.flatMap(g => [g.m, g.b]));
-        gl.uniform1fv(v.uGlow, g.veil);
-        name(v);
-        gl.uniform2f(v.uIris, s.iris[0], s.iris[1]);
-        gl.uniform1f(v.uGhostCa, s.ghostCa);
-        gl.uniform1f(v.uH, gh * diag / 2);
-        tri(gl, buf.veil);
-        if (s.smudge > 0 || b.film && b.hal > 0) {
+      }
+      if (light || veiled) {
+        const g = lensGlow(s, skin ? b.hal : 0, b.reach, gw, gh), hot = light ? buf.hot.tex : f.src;
+        if (ghosts) {
+          // A new target takes unit 0, so it opens before the pass binds.
+          const n = P.ghost.u, to = room('ghost', 0.5);
+          put(0, hot);
+          gl.useProgram(P.ghost.p);
+          name(n);
+          gl.uniform1i(n.uBare, p.lights);
+          gl.uniform1i(n.uHot, 0);
+          gl.uniform2fv(n.uTaps, s.taps);
+          gl.uniform4fv(n.uGhost, s.ghosts.flatMap(x => [...x.rgb, 1]));
+          gl.uniform2fv(n.uGhostB, s.ghosts.flatMap(x => [x.m, x.b]));
+          gl.uniform1f(n.uGhostCa, s.ghostCa);
+          gl.uniform1f(n.uOval, s.oval);
+          gl.uniform1f(n.uH, gh * diag / 2);
+          tri(gl, to);
+        }
+        if (veiled) {
+          const v = P.veil.u, to = room('veil');
+          gl.useProgram(P.veil.p);
+          name(v);
+          put(1, ghosts ? buf.ghost.tex : f.src);
+          put(0, hot);
+          gl.uniform1i(v.uHot, 0);
+          gl.uniform1i(v.uGhosts, 1);
+          gl.uniform1i(v.uAll, ghosts ? 1 : 0);
+          gl.uniform1i(v.uGhostN, p.ghosts);
+          gl.uniform4fv(v.uGhostA, p.ghostA);
+          gl.uniform4fv(v.uGhostB, p.ghostB);
+          for (let i = 0; i < LENS_LIGHTS; i++) keyRgb.set(p.col.subarray(i * 4, i * 4 + 3), i * 3);
+          gl.uniform3fv(v.uKeyCol, keyRgb);
+          gl.uniform1fv(v.uGlow, g.veil);
+          gl.uniform2f(v.uIris, s.iris[0], s.iris[1]);
+          gl.uniform1f(v.uOval, s.oval);
+          tri(gl, to);
+        }
+        if (s.smudge > 0 || skin) {
+          const to = room('wide');
           gl.useProgram(P.glow.p);
+          put(0, hot);
           gl.uniform1i(P.glow.u.uHot, 0);
           gl.uniform1fv(P.glow.u.uLit, g.lit);
           gl.uniform1fv(P.glow.u.uSkin, g.skin);
-          tri(gl, buf.wide);
+          tri(gl, to);
         }
-        // Each line widens pass by pass, and each pass adds to the veil.
-        const lines = lensLines(s, asp, gh);
-        // A raw host sets its blend function once, so it goes back as it was.
-        const was = lines.length ? [gl.BLEND_SRC_RGB, gl.BLEND_DST_RGB, gl.BLEND_SRC_ALPHA, gl.BLEND_DST_ALPHA, gl.BLEND_EQUATION_RGB, gl.BLEND_EQUATION_ALPHA].map(e => gl.getParameter(e) as number) : null;
-        for (const l of lines) {
-          let from = buf.hot.tex, a = buf.a, c = buf.b;
-          for (const [i, { px, rgb }] of l.passes.entries()) {
+        // Each ray widens blur by blur, then one pass adds all its blurs to the veil.
+        if (all && s.rays.length) {
+          const key = `${gh}`;
+          if (key !== linesKey) { linesKey = key; lines = lensLines(s.rays, gh); }
+          // A raw host sets its blend function once, so it goes back as it was.
+          const was = [gl.BLEND_SRC_RGB, gl.BLEND_DST_RGB, gl.BLEND_SRC_ALPHA, gl.BLEND_DST_ALPHA, gl.BLEND_EQUATION_RGB, gl.BLEND_EQUATION_ALPHA].map(e => gl.getParameter(e) as number);
+          const L = P.line.u, S = P.sum.u;
+          for (const l of lines) {
+            const x = Math.cos(l.a) / gw, y = Math.sin(l.a) / gh;
             gl.useProgram(P.line.p);
-            put(0, from);
-            gl.uniform1i(P.line.u.uIn, 0);
-            gl.uniform2f(P.line.u.uStep, Math.cos(l.a) * px / gw, Math.sin(l.a) * px / gh);
-            gl.uniform1f(P.line.u.uCut, i ? 0 : 2.4);
-            gl.uniform1f(P.line.u.uFan, i === l.passes.length - 1 ? l.ca : 0);
-            gl.uniform1f(P.line.u.uFall, l.fall);
-            gl.uniform1f(P.line.u.uNorm, l.norm);
-            gl.uniform1f(P.line.u.uArea, i ? 0 : l.area);
-            // Only the first pass reads the lights; the rest read the pass before.
-            if (i) gl.uniform1i(P.line.u.uKeys, -1);
-            else { name(P.line.u); gl.uniform1f(P.line.u.uAsp, asp); }
-            tri(gl, a);
-            gl.useProgram(P.copy.p);
-            put(0, a.tex);
-            gl.uniform1i(P.copy.u.uIn, 0);
-            gl.uniform3f(P.copy.u.uTint, rgb[0], rgb[1], rgb[2]);
+            name(L);
+            gl.uniform1i(L.uBare, p.lights);
+            gl.uniform1i(L.uIn, 0);
+            gl.uniform1f(L.uArea, l.area);
+            l.px.forEach((px, i) => {
+              const to = room(`s${i}`);
+              put(0, i ? buf[`s${i - 1}`].tex : hot);
+              gl.uniform2f(L.uStep, x * px, y * px);
+              gl.uniform1f(L.uCut, i ? 0 : 2.4);
+              tri(gl, to);
+            });
+            gl.useProgram(P.sum.p);
+            for (let i = LINE_STEPS - 1; i >= 0; i--) { put(i, buf[`s${Math.min(i, l.px.length - 1)}`].tex); gl.uniform1i(S[`uS${i}`], i); }
+            gl.uniform3fv(S.uRgb, l.rgb.flat());
+            gl.uniform1i(S.uCount, l.px.length);
+            gl.uniform4f(S.uOrders, l.orders[0], l.orders[1], l.orders[2], l.orders[3]);
+            gl.uniform2f(S.uGap, x * l.gap, y * l.gap);
+            gl.uniform1f(S.uFan, l.fan);
             gl.enable(gl.BLEND);
             gl.blendEquation(gl.FUNC_ADD);
             gl.blendFunc(gl.ONE, gl.ONE);
             tri(gl, buf.veil);
             gl.disable(gl.BLEND);
-            from = a.tex; [a, c] = [c, a];
           }
+          gl.blendFuncSeparate(was[0], was[1], was[2], was[3]);
+          gl.blendEquationSeparate(was[4], was[5]);
         }
-        if (was) { gl.blendFuncSeparate(was[0], was[1], was[2], was[3]); gl.blendEquationSeparate(was[4], was[5]); }
       }
       const u = P.final.u, set = (n: string, x: number) => gl.uniform1f(u[n], x), v3 = (n: string, x: ArrayLike<number>) => gl.uniform3f(u[n], x[0], x[1], x[2]);
       gl.useProgram(P.final.p);
-      [f.src, light ? buf!.hot.tex : f.src, light ? buf!.veil.tex : f.src, curve, tile, f.dirt, grime, light ? buf!.wide.tex : f.src].forEach((t, i) => put(i, t));
+      [f.src, light ? buf.hot.tex : f.src, veiled ? buf.veil.tex : f.src, curve, tile, f.dirt, grime, buf.wide?.tex ?? f.src].forEach((t, i) => put(i, t));
       ['uSrc', 'uHot', 'uVeil', 'uCurve', 'uTile', 'uDirt', 'uGrime', 'uGlare'].forEach((n, i) => gl.uniform1i(u[n], i));
       bend(u);
       gl.uniform1i(u.uLight, light ? 1 : 0);
+      gl.uniform1i(u.uGlow, veiled ? 1 : 0);
       gl.uniform1i(u.uFilm, b.film ? 1 : 0);
       gl.uniform1i(u.uDigital, b.digital ? 1 : 0);
       gl.uniform4f(u.uRims, s.rims[0], s.rims[1], s.rims[2], s.rims[3]);
@@ -582,15 +736,21 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
       // GL reads a matrix column by column.
       gl.uniformMatrix3fv(u.uMix, true, b.mix);
       v3('uTemp', b.temp); v3('uTint', b.tint); v3('uShot', b.shot); v3('uRead', b.read); v3('uSunCol', near?.col ?? [1, 1, 1]);
-      const fl = s.flare, sun = near ? lensPlace(s, near.at, asp) : [-9, -9];
-      gl.uniform1i(u.uFlare, fl ? fl.model : -1);
-      if (fl) {
+      const sun = near ? lensPlace(s, near.at, asp) : [-9, -9];
+      gl.uniform1i(u.uRays, p.rays);
+      gl.uniform1i(u.uStars, p.stars);
+      // Two samplers of two kinds may not share a unit.
+      gl.uniform1i(u.uBurst, 8);
+      gl.activeTexture(gl.TEXTURE8);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, starTex);
+      gl.uniform1i(u.uFormula, p.formula ? 1 : 0);
+      if (p.lights) {
         name(u);
-        v3('uFlareK', fl.k);
-        gl.uniform3f(u.uFlareMore, fl.ghostSize, fl.ring, fl.tint);
-        gl.uniform4f(u.uOptics, ...fl.optics, 0);
-        gl.uniform4f(u.uLook, ...fl.look);
-        gl.uniform4f(u.uStyle, fl.model, fl.style[0], 0.5, fl.style[1]);
+        gl.uniform4fv(u.uKeyAt, p.at);
+        gl.uniform4fv(u.uKeyCol, p.col);
+        if (p.rays) { gl.uniform4fv(u.uRayA, p.rayA); gl.uniform4fv(u.uRayB, p.rayB); gl.uniform4fv(u.uRayC, p.rayC); gl.uniform1f(u.uPx, 0.8 / h); }
+        if (p.stars) { gl.uniform4fv(u.uStarA, p.starA); gl.uniform4fv(u.uStarB, p.starB); }
+        if (p.formula) { gl.uniform4fv(u.uAmt, p.amt); gl.uniform4fv(u.uOptics, p.opt); gl.uniform4fv(u.uLook, p.look); gl.uniform4fv(u.uStyle, p.style); }
       }
       gl.uniform4f(u.uGrit, ...s.dirt);
       gl.uniform2f(u.uSunAt, sun[0], sun[1]);
@@ -601,13 +761,15 @@ export function makeFilmcam(gl: WebGL2RenderingContext) {
         uFall: near?.fall || FINISH.dirtFall, uHalOut: near?.r ? near.halOut ?? 1 : 1, uRoll: finish.roll, uDpr: ratio, uAsp: asp, uHalfPx: diag / 2 * h,
       })) set(name, x);
       tri(gl, null);
-      for (const unit of [7, 6, 5, 4, 3, 2, 1, 0]) put(unit, null);
+      gl.activeTexture(gl.TEXTURE8);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+      for (let unit = 7; unit >= 0; unit--) put(unit, null);
     },
     dispose() {
       if (dead) return;
       dead = true;
       drop();
-      gl.deleteTexture(tile); gl.deleteTexture(curve); gl.deleteTexture(grime);
+      gl.deleteTexture(starTex); gl.deleteTexture(tile); gl.deleteTexture(curve); gl.deleteTexture(grime);
       if (live) gone();
     },
   };

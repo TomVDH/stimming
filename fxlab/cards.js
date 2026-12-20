@@ -25,7 +25,7 @@
 // chain           the cards whose values the same frame also takes.
 // dragsKnobs      a drag on the picture moves knobs.
 // marks           values to mark on a knob.
-// A knob made by bare() or row() is a root: a Dev row of shared/devrows.js (isRoot).
+// A knob is the module's, or the lab's when lab lists it.
 import { FILM_FIGS, LENS_FIGS } from './figs.js';
 import { CHART, LIGHT_AT } from './testchart.js';
 import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
@@ -33,7 +33,7 @@ import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { BODY_NAMES, FILM_FX, PHOTO_FROM, filmIdle, filmTrail } from '../shared/film.js';
-import { LENS_FX, LENS_NAMES, lensIdle } from '../shared/lens-fx.js';
+import { FLARE_KEYS, LENS_FX, LENS_NAMES, lensIdle } from '../shared/lens-fx.js';
 import { LENSES } from '../shared/lens.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
 import { HOURS } from '../shared/daytime.js';
@@ -46,12 +46,8 @@ import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probeca
 
 // A module's Dev rows as bench knobs, with no notes.
 // A knob keeps its call at index 7, so the call switch still works.
-// Every knob made from a Dev row is a root (a module argument); the rest are the lab's own scene knobs.
-const ROOTS = new WeakSet();
-export const bare = mod => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => { const r = c ? [k, l, lo, hi, st, d, '', c] : [k, l, lo, hi, st, d]; ROOTS.add(r); return r; });
+export const bare = mod => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, '', c] : [k, l, lo, hi, st, d]));
 const row = (mod, key) => bare(mod).find(([k]) => k === key);
-/** True for a knob that is a module root (a Dev row); false for the lab's scene knobs. */
-export const isRoot = knob => ROOTS.has(knob);
 // Drops at a kind's count 1; snow's 1.5 gives the card's first 6000.
 export const PF_N = 4000;
 // The card fields an effect's front gives: its knobs, then the lab's own, and a tip for each.
@@ -60,12 +56,6 @@ const fromFront = (fx, lab, tips = {}) => ({
   tips: { ...Object.fromEntries(fx.rows.map(r => [r[0], r[6]])), ...tips },
 });
 // The settings each mode brings; the panel marks them as that mode's.
-const LENS_MODES = [
-  { by: 'flare', always: true, name: () => 'Flare settings', keys: v => (v.flare === 4 ? ['streakLen', 'spikeTurn', 'spikeCa', 'spikeTwist', 'ring', 'size'] : ['streakLen', 'streakW', 'streakTint', 'ring', 'size', 'warmth']) },
-  { by: 'coat', name: () => 'Thin film', keys: () => ['coatNm', 'coatVar', 'coatSat'] },
-  { by: 'star', always: true, name: () => 'Spike settings', keys: () => ['spikes', 'spikeLen', 'spikeTurn', 'spikeCa', 'spikeTwist'] },
-  { by: 'lens', name: v => `${LENS_NAMES[v.lens]} lens`, keys: () => ['lensK', 'stop'] },
-];
 const FILM_MODES = [
   { by: 'body', name: v => `${BODY_NAMES[v.body]} settings`, keys: v => (v.body === 1
     ? ['stock', 'gauge', 'push', 'print', 'grain', 'grainSize', 'hal', 'halo', 'weave', 'flicker', 'dust', 'fade']
@@ -133,17 +123,40 @@ const FLARE_TIPS = [
   'Every highlight in the frame flares. Ghosts are ray-traced through the lens.',
   'Only the lights the toy names flare. Ghosts are ray-traced through the lens and take the shape of the aperture.',
   'A formula at each light the toy names: veil, cool three-band streak, orange ghosts. flFlare() in shared/flare.js.',
-  'A formula at each light the toy names: bright core, thin hot line, warm ghosts. The Buoy Business flare, flBuoy() in shared/flare.js.',
-  'The flare of Moire veils at each light the toy names: two sheer cloths, each with a cross of spikes in spectral orders.',
+  'A formula at each light the toy names: bright core, thin streak, soft ghosts. flBuoy() in shared/flare.js.',
+  'The flare of Moire veils at each light the toy names: light through two layers of woven mesh. Diffraction spikes sets its intensity.',
 ];
 const BODY_TIPS = ['Display image, no recording medium.', 'Photochemical film: tone curve, granularity, halation.', 'Digital sensor: shot noise, read noise, ISO, readout.'];
 const FILM_CHIPS = v => [
-  ['Scene', 'What the camera films.', [pick(v, 'subject', 0, 'Dockyard', 'A lit night scene with moving highlights.', { call: 'sweep' }), pick(v, 'subject', 1, 'Test chart', 'Grid, 24 colour patches, grey scale, Siemens stars, point lights and a rotor, at known sRGB values.', { call: 'still' })]],
+  ['Scene', 'What the camera films.', [pick(v, 'subject', 0, 'Dockyard', 'A lit night scene with moving highlights.', { call: 'sweep', sel: 0 }), pick(v, 'subject', 1, 'Test chart', 'Grid, 24 colour patches, grey scale, Siemens stars, point lights and a rotor, at known sRGB values.', { call: 'still' })]],
   ...(v.subject ? [
-    ['Chart lights', 'Light sources on the chart. Each one that is on flares, with every flare type. Drag one on the picture to move it; click it to switch it.', CHART_LIT.map((k, i) => flip(v, k, CHART_NAMES[i], i < 3 ? 'Light source on the chart. Drag it on the picture to move it.' : 'Lamp on the rim of the rotor. It moves with the rotor.'))],
+    ['Chart lights', 'Switches each light source on the chart. Drag one on the picture to move it.', CHART_LIT.map((k, i) => flip(v, k, CHART_NAMES[i], i < 3 ? 'Light source on the chart.' : 'Lamp on the rim of the rotor. It moves with the rotor.'))],
     ['Light positions', 'Where lights 1 to 3 stand.', [['Reset', false, CHART_HOME, 'Puts lights 1 to 3 back at their first positions.']]],
   ] : []),
 ];
+// The keys that one light may hold for itself, and the light that the group edits: 0 is all of them.
+const OWN = new Set(FLARE_KEYS);
+/** The card's values as the picked light has them. A write goes to that light alone. */
+const lightView = v => new Proxy(v, {
+  get: (t, k) => (t.sel && OWN.has(k) ? t.looks?.[t.sel]?.[k] ?? t[k] : t[k]),
+  set(t, k, x) {
+    // A new object for each change: the renderer keeps a flare by its object.
+    if (t.sel && OWN.has(k)) t.looks = { ...t.looks, [t.sel]: { ...t.looks?.[t.sel], [k]: x } };
+    else t[k] = x;
+    return true;
+  },
+});
+const LENS_CHIPS = v => {
+  if (!v.subject) return FILM_CHIPS(v);
+  const own = v.looks?.[v.sel], rest = { ...v.looks };
+  delete rest[v.sel];
+  return [
+    ...FILM_CHIPS(v),
+    ['Flare of', 'Which light source the settings below belong to. All is the default; a light with settings of its own keeps them. A click on a light in the picture picks it.',
+      ['All', ...CHART_NAMES].map((n, i) => [n, v.sel === i, { sel: i, ...(i && { [CHART_LIT[i - 1]]: 1 }) }, i ? `${i < 4 ? `Light ${n}` : 'Rotor lamp'}: ${v.looks?.[i] ? 'has settings of its own' : 'follows All'}.` : 'Every light source with no settings of its own.']), 'flare'],
+    ...(own ? [[v.sel < 4 ? `Light ${v.sel}` : 'Rotor', 'This light has flare settings of its own.', [['Follow All', false, { looks: rest }, 'Removes this light\u2019s own settings.']], 'flare']] : []),
+  ];
+};
 const JET_CHIPS = v => [
   ['Grid', 'The gas\'s cell size. High looks best and costs the most.', [
     pick(v, 'res', 'low', 'Low', '15 cm cells.'), pick(v, 'res', 'med', 'Medium', '10 cm cells.'), pick(v, 'res', 'high', 'High', '7.5 cm cells: the approved look.'),
@@ -180,7 +193,7 @@ const backendRead = (_v, { live, inst }) => [
 
 // Film and Lens share one bench: one scene, seen through one stage on either backend.
 const FILMED = {
-  scene: 'dockyard', load: () => import('./filmbench.js'), key: 'film', needs: 'WebGL2', dragsKnobs: v => !!v.subject, run: ['play', 'step'], autoplay: true, off: true,
+  scene: 'dockyard', load: () => import('./filmbench.js'), key: 'film', needs: 'WebGL2', dragsKnobs: v => !!v.subject || v.call === 'hand', run: ['play', 'step'], autoplay: true, off: true,
   looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
   sheet: true, chips: FILM_CHIPS,
   callLabel: 'Camera', calls: [['sweep', 'Sweep'], ['pan', 'Pan'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Locked'], ['hand', 'Manual']],
@@ -220,26 +233,26 @@ export const BENCH = {
   output: withScene({ name: 'Output', file: 'output.js',
     family: 'post', dev: 'output', chain: CHAIN, off: { exposure: 1, curve: 'none' }, picks: [{ key: 'curve', label: 'Curve', list: CURVES }], knobs: bare('output') }, 'Standard: the street-corner stage through the output curve. Own: the lamp test card.'),
   // The lens in front of the film: faults, flare, spikes, diffusion and dirt. shared/flare.js holds the formula flares.
-  // It opens on the Anamorphic flare, so the first picture has one.
+  // It opens on the test chart with one light that flares, so the first picture has one.
   lens: { ...FILMED, name: 'Lens', file: 'lens-fx.js',
     family: 'light', read: lensRead,
-    start: { flare: 3, veil: 0.5, streak: 0.6, ghost: 0.4, ghostBack: 0, streakTint: 0 },
-    hide: (k, v) => offScene(k, v) || lensIdle(k, v), figs: LENS_FIGS, modes: LENS_MODES,
-    rehide: ['veil', 'streak', 'ring', 'ghost', 'star', 'smudge', 'coatNm', 'stop'],
-    // A flare type starts from its own numbers. The cloth's cross shows in full colour, as in the toy.
+    start: { flare: 1, veil: 0.4, star: 1, ghost: 0.8, subject: 1, call: 'still', sel: 0, looks: {} },
+    chips: LENS_CHIPS, edit: lightView, ownKeys: OWN,
+    hide: (k, v) => offScene(k, v) || v.sel > 0 && k.startsWith('coat') || lensIdle(k, v), figs: LENS_FIGS,
+    rehide: ['veil', 'streak', 'ring', 'ghost', 'star', 'smudge', 'coatNm', 'stop', 'twistK'],
+    // A flare type starts from its own numbers, and each sets every amount: none stays behind from the last.
     loads: {
       flare: {
-        0: { veil: 0.15, streak: 0.15, ghost: 1, ghostBack: 1, streakTint: 1 }, 1: { veil: 0.4, streak: 0.5, ghost: 1, ghostBack: 1, streakTint: 1 },
-        2: { veil: 0.4, streak: 0.6, ghost: 0.4, ghostBack: 1, streakTint: 0 }, 3: { veil: 0.5, streak: 0.6, ghost: 0.4, ghostBack: 0, streakTint: 0 },
-        4: { veil: 0.6, streak: 1, streakLen: 1, ghost: 0, spikeCa: 1 },
+        0: { star: 0, veil: 0.15, streak: 0.15, ghost: 1, ghostBack: 1, streakTint: 1, ring: 0 }, 1: { star: 1, veil: 0.4, streak: 0, ghost: 0.8, ghostBack: 1, streakTint: 1, ring: 0 },
+        2: { star: 0, veil: 0.4, streak: 0.6, ghost: 0.6, ghostBack: 1, streakTint: 0, ring: 0 }, 3: { star: 0, veil: 0.4, streak: 0.5, ghost: 0.4, ghostBack: 0, streakTint: 0.85, warmth: 0.3, ring: 0 },
+        4: { star: 1, veil: 0.4, streak: 0, ghost: 0, ring: 0 },
       },
-      spikes: { 6: { spikeCa: 1 } },
     },
     names: { ...LENS_FX.names, ...FILMED_NAMES, kind: ['Point', 'Disc', 'Strip', 'Pair'] },
     nameTips: { lens: LENS_TIPS, flare: FLARE_TIPS, spikes: SPIKE_TIPS },
     units: { lensK: [1, '\u00d7', 2], size: [1, '\u00d7', 2], streakLen: [1, '\u00d7', 2], streakW: [1, '\u00d7', 2], streakTint: [100, '%', 0],
       ghostSize: [1, '\u00d7', 2], ghostGap: [1, '\u00d7', 2], ghostCa: [100, '%', 0], ghostBack: [100, '%', 0], coatVar: [1, ' nm', 0], coatSat: [100, '%', 0],
-      spikeLen: [1, '\u00d7', 2], spikeTurn: [1, '\u00b0', 0], spikeCa: [100, '%', 0], spikeTwist: [1, '\u00b0', 1], dirtScale: [1, '\u00d7', 2], dirtArea: [1, '\u00d7', 2], ...FILMED_UNITS },
+      spikeLen: [1, '\u00d7', 2], spikeTurn: [1, '\u00b0', 0], spikeCa: [100, '%', 0], spikeTwist: [1, '\u00b0', 1], spikeW: [1, '\u00d7', 2], spikeGap: [1, '\u00d7', 2], twistLen: [1, '\u00d7', 2], twistGap: [1, '\u00d7', 2], twistCa: [100, '%', 0], dirtScale: [1, '\u00d7', 2], dirtArea: [1, '\u00d7', 2], ...FILMED_UNITS },
     fmt: { stop: x => (x ? `\u2212${x}` : 'Open'), blades: x => (x < 3 ? 'Lens' : `${x}`), coatNm: x => (x ? `${x} nm` : 'Lens'), warmth: x => `${x > 0 ? '+' : ''}${(+x).toFixed(2)}` },
     ...fromFront(LENS_FX, [
       ...FILMED_LAB.slice(0, 3), ['kind', 'Light source', 0, 3, 1, 0], ...FILMED_LAB.slice(3), ...chartLab(0),

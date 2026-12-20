@@ -77,6 +77,15 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 .mode > h3 { margin: 8px 0 4px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--acc); }
 .mode > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 2px 0; }
 .mode > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+/* An amount's own settings, set in under it. */
+.sub { margin: 0 0 10px; padding-left: 14px; }
+.found { animation: found 1.2s steps(6, end); }
+@keyframes found { from { background: color-mix(in oklch, var(--acc) 45%, transparent); } }
+.figs [data-go] { cursor: pointer; }
+.figs [data-go] text { fill: var(--fg); }
+.figs [data-go].off text { fill: var(--muted); }
+.figs [data-go]:hover text, .figs [data-go]:focus-visible text { fill: var(--acc); }
+.figs [data-go]:focus-visible { outline: none; }
 .mode.fresh { animation: modeIn 0.9s steps(6, end); }
 @keyframes modeIn { from { background: color-mix(in oklch, var(--acc) 42%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .mode.fresh { animation: none; } }
@@ -1260,7 +1269,7 @@ const frame = cardFrame({
   onView: p => {
     Object.assign(bval[benchId], p);
     // A choice draws its buttons again; a slider follows.
-    if (Object.keys(p).some(k => BENCH[benchId].names?.[k])) benchPanel(); else panel?.follow(p);
+    if (Object.keys(p).some(k => k === 'sel' || BENCH[benchId].names?.[k])) benchPanel(); else panel?.follow(p);
     if (frame.pair) touch();
   },
 });
@@ -1275,7 +1284,8 @@ const benchCtx = id => {
     // A wired card takes the toy's call; another card takes its values.
     // Either way the Tune tab opens on the result.
     pick: toy => {
-      Object.assign(bval[id], card.wires && { call: 'roots' }, toyPatch(card, toy, audit));
+      // The same numbers as Compare shows for this toy.
+      Object.assign(bval[id], sideValues(card, `toy:${toy}`, bval[id], audit).values);
       setMode('bench', 'tune');
     },
     // The toy's own numbers in FX_PRESETS; an empty one runs the module's defaults.

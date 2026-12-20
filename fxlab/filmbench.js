@@ -6,7 +6,7 @@
 // The other scene is the test chart (testchart.js), at known values and without tone mapping.
 import { FILM, FILM_FX, filmClock, filmTrail } from '../shared/film.js';
 import { LENS_FX, lensLook } from '../shared/lens-fx.js';
-import { lensPlace, lensShot } from '../shared/lens.js';
+import { lensPlace, lensShot, lensWarp } from '../shared/lens.js';
 import { startRenderer } from '../shared/backend.js';
 import { oklchRgb } from '../shared/stim.js';
 import { standardStage } from './stages.js';
@@ -25,7 +25,7 @@ const REACH = { pan: 22, sweep: 16, track: 2, orbit: 35 };
 // Frames that lead up to a still: enough for the blend, few enough to draw at once.
 const RUN_IN = 24;
 // What a card does not set: both effects at neutral, on the dockyard.
-const BASE = { ...FILM_FX.defaults, ...FILM_FX.neutral, fps: 60, ...LENS_FX.defaults, ...LENS_FX.neutral, call: 'sweep', speed: 0.3, turns: 0.5, lamp: 1, kind: 0, hour: 21, view: 0, subject: 0, on1: 1, on2: 1, on3: 1, on4: 1, ...Object.fromEntries(LIGHT_AT.flatMap(([x, y], i) => [[`x${i + 1}`, x], [`y${i + 1}`, y]])) };
+const BASE = { ...FILM_FX.defaults, ...FILM_FX.neutral, fps: 60, ...LENS_FX.defaults, ...LENS_FX.neutral, call: 'sweep', speed: 0.3, turns: 0.5, lamp: 1, kind: 0, hour: 21, view: 0, subject: 0, sel: 0, on1: 1, on2: 1, on3: 1, on4: 1, ...Object.fromEntries(LIGHT_AT.flatMap(([x, y], i) => [[`x${i + 1}`, x], [`y${i + 1}`, y]])) };
 // The lamp's shapes, in metres: the disc's radius, and half the strip's length.
 const DISC = 0.16, STRIP = 0.3;
 /** A triangle wave from -a to a: p is the distance run, so its slope is 1. */
@@ -46,7 +46,7 @@ async function gpuRig(canvas) {
     const film = makeToyFilm(TSL, THREE, renderer, { camera, depth: TSL.texture(shot.depthTexture), look: FILM });
     const bare = new THREE.RenderPipeline(renderer, TSL.texture(film.frame(0).texture));
     bare.outputColorTransform = false;
-    return { film, draw(now, cut, w, h, scene, chart) {
+    return { film, dispose() { for (const x of [shot.depthTexture, shot, pipe, flat, bare]) x.dispose(); }, draw(now, cut, w, h, scene, chart) {
       renderer.getDrawingBufferSize(size);
       shot.setSize(size.x, size.y);
       renderer.setRenderTarget(shot);
@@ -81,7 +81,7 @@ async function glRig(canvas) {
       proj: camera.projectionMatrix.elements, projInv: camera.projectionMatrixInverse.elements,
       view: camera.matrixWorldInverse.elements, world: camera.matrixWorld.elements,
     };
-    return { film, draw(now, cut, w, h, scene) {
+    return { film, dispose() { for (const x of [deep.depthTexture, deep, flat]) x.dispose(); }, draw(now, cut, w, h, scene) {
       renderer.resetState();
       renderer.getDrawingBufferSize(size);
       deep.setSize(size.x, size.y);
@@ -162,28 +162,29 @@ export async function make(host, ctx) {
 
   /* ---------- the camera ---------- */
   const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 400);
-  const { film, draw: shoot } = rig.film(camera);
+  const { film, draw: shoot, dispose: free } = rig.film(camera);
   /** The test chart, from the first time the Scene row picks it. @type {ReturnType<typeof buildChart> | null} */
   let chart = null;
   const up = new THREE.Vector3(0, 1, 0), arm = new THREE.Vector3(), side = new THREE.Vector3(), spot = new THREE.Vector3();
   let v = { ...BASE }, clean = false, cut = 0, w = 1, h = 1;
   // Each clock runs in its own units, so a new speed never jumps the picture.
-  let path = 0, spin = 0, handYaw = 0, handPitch = 0;
-  const advance = dt => { path += dt * v.speed * (RATE[v.call] ?? 0); spin += dt * v.turns * Math.PI * 2; };
+  // Two copies side by side share the clocks and the hand, so both show one moment.
+  const t = Object.assign(ctx.clock, { path: 0, spin: 0, yaw: 0, pitch: 0, now: 0, ...ctx.clock });
+  const advance = dt => { t.path += dt * v.speed * (RATE[v.call] ?? 0); t.spin += dt * v.turns * Math.PI * 2; };
   const pose = () => {
     const on = v.subject ? chart : null, at = on?.view ?? st.views[VIEWS[Math.round(v.view)]] ?? st.views.gi;
     arm.copy(at.eye).sub(at.target);
     side.crossVectors(up, arm).normalize();
-    (on?.rotor ?? wheel).rotation.z = -spin;
+    (on?.rotor ?? wheel).rotation.z = -t.spin;
     let yaw = 0, slide = 0;
-    if (v.call === 'pan') yaw = tri(path, REACH.pan);
-    else if (v.call === 'sweep') { const a = path / REACH.sweep; yaw = REACH.sweep * Math.sin(a); slide = 0.08 * Math.sin(a / 2); }
-    else if (v.call === 'track') slide = tri(path, REACH.track) / arm.length();
-    else if (v.call === 'orbit') arm.applyAxisAngle(up, tri(path, REACH.orbit) * DEG);
+    if (v.call === 'pan') yaw = tri(t.path, REACH.pan);
+    else if (v.call === 'sweep') { const a = t.path / REACH.sweep; yaw = REACH.sweep * Math.sin(a); slide = 0.08 * Math.sin(a / 2); }
+    else if (v.call === 'track') slide = tri(t.path, REACH.track) / arm.length();
+    else if (v.call === 'orbit') arm.applyAxisAngle(up, tri(t.path, REACH.orbit) * DEG);
     camera.position.copy(at.target).add(arm).addScaledVector(side, slide * arm.length());
     spot.copy(at.target).addScaledVector(side, slide * arm.length());
     camera.lookAt(spot);
-    if (v.call === 'hand') { camera.rotateOnWorldAxis(up, handYaw); camera.rotateX(handPitch); } else if (yaw) camera.rotateOnWorldAxis(up, yaw * DEG);
+    if (v.call === 'hand') { camera.rotateOnWorldAxis(up, t.yaw); camera.rotateX(t.pitch); } else if (yaw) camera.rotateOnWorldAxis(up, yaw * DEG);
     const fov = on ? on.fov(camera.aspect) : at.fov;
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
@@ -197,7 +198,7 @@ export async function make(host, ctx) {
     const at = () => { spot.project(camera); return [spot.x / 2 + 0.5, spot.y / 2 + 0.5]; };
     const seen = l => spot.z < 1 && Math.abs(spot.x) < 1.2 && Math.abs(spot.y) < 1.2 && l;
     if (on) {
-      const lit = on.lamps.map((l, i) => { l.mesh.getWorldPosition(spot); return v[`on${i + 1}`] > 0 && seen({ at: at(), k, col: l.col, r: l.r / (2 * CHART.away * Math.tan(camera.fov * DEG / 2)) }); }).filter(Boolean);
+      const lit = on.lamps.map((l, i) => { l.mesh.getWorldPosition(spot); return v[`on${i + 1}`] > 0 && seen({ at: at(), k, col: l.col, look: v.looks?.[i + 1], r: l.r / (2 * CHART.away * Math.tan(camera.fov * DEG / 2)) }); }).filter(Boolean);
       return lit.length ? lit : null;
     }
     if (kind === 3) return pair.map(p => { p.mesh.getWorldPosition(spot); return seen({ at: at(), k, col: p.col }); }).filter(Boolean);
@@ -218,7 +219,10 @@ export async function make(host, ctx) {
   /* ---------- the loop ---------- */
   let shown = false, playing = false, up2 = !film.ready, raf = 0, last = 0, told = 0, clock = filmClock(FILM.fps), at = 0;
   // A held frame shows the blend, the blur and the trails: a short run leads up to it.
-  const still = () => {
+  // Many changes in one screen refresh draw once.
+  let soon = 0;
+  const still = () => { soon ||= requestAnimationFrame(() => { soon = 0; stillNow(); }); };
+  const stillNow = () => {
     if (!shown || playing || !up2) return;
     const dt = 1 / film.look.fps, n = Math.min(RUN_IN, filmTrail(film.look.blend) + 2 + (film.medium.bulb > 0 ? RUN_IN : 0));
     at = performance.now();
@@ -230,8 +234,9 @@ export async function make(host, ctx) {
     raf = 0;
     if (!playing || !shown || document.hidden) { last = 0; return; }
     raf = requestAnimationFrame(run);
-    if (last) advance(Math.min(0.1, (now - last) / 1000));
-    last = now;
+    // The first copy to wake moves the clock; the other finds it moved.
+    if (last && t.now !== now) advance(Math.min(0.1, (now - last) / 1000));
+    t.now = last = now;
     if (!up2 || !clock.due(now)) return;
     at = now;
     draw(now);
@@ -239,7 +244,7 @@ export async function make(host, ctx) {
   };
   const kick = () => { if (!raf && playing && shown && !document.hidden) { last = 0; raf = requestAnimationFrame(run); } };
   // A lens or a medium loads its own stage, and then the still draws again.
-  let seen = null;
+  let seen = null, told2 = '';
   const wait = () => {
     if (!film.ready || film.ready === seen) return;
     seen = film.ready;
@@ -248,9 +253,10 @@ export async function make(host, ctx) {
   wait();
   // The diorama loads after the first frame.
   st.ready.then(still);
-  document.addEventListener('visibilitychange', () => { film.reset(); kick(); });
+  const wake = () => { film.reset(); kick(); };
+  document.addEventListener('visibilitychange', wake);
 
-  /* ---------- the chart's lights: drag one to move it, click it to switch it ---------- */
+  /* ---------- the chart's lights: click one to pick it, drag it to move it ---------- */
   const layer = document.createElement('div');
   layer.style.cssText = 'position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .15s';
   const rings = LIGHT_AT.concat([[0, 0]]).map((_, i) => {
@@ -269,7 +275,7 @@ export async function make(host, ctx) {
   };
   const places = () => { const s = lensShot(lensLook(v), camera.aspect); return chart ? chart.lamps.map(l => onPicture(l, s)) : []; };
   function ring() {
-    places().forEach(([x, y], i) => { rings[i].style.transform = `translate(${x}px,${y}px)`; rings[i].style.borderStyle = v[`on${i + 1}`] ? 'solid' : 'dashed'; });
+    places().forEach(([x, y], i) => { rings[i].style.transform = `translate(${x}px,${y}px)`; rings[i].style.borderStyle = v[`on${i + 1}`] ? 'solid' : 'dashed'; rings[i].style.borderWidth = v.sel === i + 1 ? '3px' : '1.5px'; });
   }
   const show = on => { if (on) ring(); layer.style.opacity = on ? '1' : '0'; };
   /** The light under the pointer, from 0, or -1. @param {{ clientX: number, clientY: number, pointerType?: string }} e */
@@ -280,13 +286,26 @@ export async function make(host, ctx) {
     const i = far.indexOf(Math.min(...far));
     return far[i] < near ? i : -1;
   };
+  const ray = new THREE.Raycaster(), face = new THREE.Plane(), toward = new THREE.Vector3(), flat = new THREE.Vector2();
+  /** The place on the chart under the pointer: back through the lens, then through the camera. */
+  const onChart = (e, l) => {
+    const b = canvas.getBoundingClientRect(), s = lensShot(lensLook(v), camera.aspect), hd = Math.hypot(camera.aspect, 1) / 2;
+    const [x, y] = lensWarp(s, ((e.clientX - b.left) / b.width - 0.5) * camera.aspect / hd, (0.5 - (e.clientY - b.top) / b.height) / hd);
+    ray.setFromCamera(flat.set(x * hd / camera.aspect * 2, y * hd * 2), camera);
+    l.mesh.getWorldPosition(spot);
+    const p = ray.ray.intersectPlane(face.setFromNormalAndCoplanarPoint(toward.set(0, 0, 1), spot), spot);
+    return p ? [p.x, p.y] : null;
+  };
   /** @type {{ id: number, i: number, x: number, y: number, at: [number, number], moved: boolean } | null} */
   let held = null;
-  const again = () => { if (!playing && shown && up2) draw(performance.now()); };
+  let next1 = 0;
+  const again = () => { next1 ||= requestAnimationFrame(() => { next1 = 0; if (!playing && shown && up2) draw(performance.now()); }); };
   canvas.addEventListener('pointerdown', e => {
     const i = e.button || held ? -1 : under(e);
     if (i < 0) return;
-    held = { id: e.pointerId, i, x: e.clientX, y: e.clientY, at: [v[`x${i + 1}`] ?? 0, v[`y${i + 1}`] ?? 0], moved: false };
+    // The light keeps its distance to the pointer, so a grab never jumps it.
+    const at = onChart(e, chart.lamps[i]) ?? [0, 0];
+    held = { id: e.pointerId, i, x: e.clientX, y: e.clientY, at: [(v[`x${i + 1}`] ?? 0) - at[0], (v[`y${i + 1}`] ?? 0) - at[1]], moved: false };
     try { canvas.setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
     show(true);
     e.preventDefault();
@@ -303,8 +322,9 @@ export async function make(host, ctx) {
     held.moved = true;
     // The rotor turns its own lamp.
     if (n > LIGHT_AT.length) return;
-    const b = canvas.getBoundingClientRect(), k = 2 * CHART.away * Math.tan(camera.fov * DEG / 2) / b.height, to = (x, m) => Math.round(Math.max(-m, Math.min(m, x)) * 100) / 100;
-    const put = { [`x${n}`]: to(held.at[0] + dx * k, CHART.x), [`y${n}`]: to(held.at[1] - dy * k, CHART.y) };
+    const p = onChart(e, chart.lamps[held.i]), to = (x, m) => Math.round(Math.max(-m, Math.min(m, x)) * 100) / 100;
+    if (!p) return;
+    const put = { [`x${n}`]: to(held.at[0] + p[0], CHART.x), [`y${n}`]: to(held.at[1] + p[1], CHART.y) };
     v = { ...v, ...put };
     setLights();
     canvas.style.cursor = 'grabbing';
@@ -313,8 +333,9 @@ export async function make(host, ctx) {
   });
   canvas.addEventListener('pointerup', e => {
     if (e.pointerId !== held?.id) return;
-    const key = `on${held.i + 1}`, put = { [key]: v[key] ? 0 : 1 };
-    if (!held.moved) { v = { ...v, ...put }; setLights(); ctx.view(put); }
+    // A light that a hand touches becomes the one the flare settings edit.
+    const put = { sel: held.i + 1, [`on${held.i + 1}`]: 1 };
+    if (v.sel !== put.sel || !v[`on${put.sel}`]) { v = { ...v, ...put }; setLights(); ctx.view(put); }
     held = null;
     canvas.style.cursor = '';
     ring();
@@ -333,23 +354,25 @@ export async function make(host, ctx) {
   }
 
   // Hand: a drag on the picture turns the camera.
-  /** @type {[number, number] | null} */
+  /** @type {{ id: number, x: number, y: number } | null} */
   let grab = null;
   canvas.addEventListener('pointerdown', e => {
-    if (v.call !== 'hand' || held) return;
-    grab = [e.clientX, e.clientY];
+    if (v.call !== 'hand' || held || grab) return;
+    grab = { id: e.pointerId, x: e.clientX, y: e.clientY };
     try { canvas.setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
     e.preventDefault();
   });
   canvas.addEventListener('pointermove', e => {
-    if (!grab) return;
+    if (e.pointerId !== grab?.id) return;
     const k = camera.fov * DEG / Math.max(1, h);
-    handYaw += (e.clientX - grab[0]) * k;
-    handPitch = Math.max(-0.6, Math.min(0.6, handPitch + (e.clientY - grab[1]) * k));
-    grab = [e.clientX, e.clientY];
-    if (!playing && shown && up2) draw(performance.now());
+    t.yaw += (e.clientX - grab.x) * k;
+    t.pitch = Math.max(-0.6, Math.min(0.6, t.pitch + (e.clientY - grab.y) * k));
+    Object.assign(grab, { x: e.clientX, y: e.clientY });
+    again();
+    // The other copy turns with this one.
+    if (!playing) ctx.view({});
   });
-  for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { grab = null; });
+  for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => { if (e.pointerId === grab?.id) grab = null; });
 
   return {
     canvas, backend,
@@ -369,6 +392,10 @@ export async function make(host, ctx) {
      * @param {number} split
      */
     set(next, left, split) {
+      // A new place of the dividing line needs no new still.
+      const key = JSON.stringify([next, left, t.yaw, t.pitch]);
+      if (key === told2) { cut = split; if (left === 'off') again(); return; }
+      told2 = key;
       v = { ...BASE, ...next };
       if (v.subject && !chart) chart = buildChart(THREE);
       setLights();
@@ -395,11 +422,22 @@ export async function make(host, ctx) {
     /** One film frame on, while paused: the blend and the trails carry over. */
     step() {
       if (playing || !shown || !up2) return;
-      advance(1 / film.look.fps);
+      if (ctx.lead) advance(1 / film.look.fps);
       at += 1000 / film.look.fps;
       draw(at);
     },
-    dispose() { layer.remove(); film.dispose?.(); renderer.dispose(); },
+    dispose() {
+      document.removeEventListener('visibilitychange', wake);
+      for (const id of [raf, soon, next1]) cancelAnimationFrame(id);
+      layer.remove();
+      free?.();
+      film.dispose?.();
+      for (const root of [scene, chart?.scene]) root?.traverse(o => {
+        o.geometry?.dispose();
+        for (const m of [o.material ?? []].flat()) { for (const x of Object.values(m)) if (x?.isTexture) x.dispose(); m.dispose(); }
+      });
+      renderer.dispose();
+    },
     show(on) { const was = shown; shown = on; if (!on) show(false); if (on && !was) still(); kick(); },
     play(on) { playing = on; last = 0; kick(); },
   };

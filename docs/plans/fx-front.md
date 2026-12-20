@@ -120,6 +120,7 @@ Each step has its own bean under `stimming-vmj5` and ends with Tom's look. Steps
 - A professional test scene gets a Q and A first (`stimming-nbht`). The Film card's test chart is its first part.
 - One Lens card takes in the Flare module, and Film keeps the medium (bean `stimming-8iij`; Tom: "Build the Lens card"). The cards stand in the order light travels: Lens, Film, Grade, Tone mapping (today's Output, renamed in step 4). Bokeh joins Lens later.
 - Lens takes the methods of Lens Sim and Lazy Composer in full, as our own code (Tom: "We are not copying but we're taking direct engineering from it -- fully").
+- Lens is the pattern for the other cards (Tom: "the absolute pattern going forward"); `fxlab/AGENTS.md` lists its seven rules. Diffraction spikes are simulated (`shared/starburst.ts`).
 
 ## Critical files
 

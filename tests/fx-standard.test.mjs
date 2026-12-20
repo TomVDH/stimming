@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { BENCH, FAMILIES, isRoot } from '../fxlab/cards.js';
+import { BENCH, FAMILIES } from '../fxlab/cards.js';
 import { DEV_ROWS } from '../shared/devrows.js';
 import { neutralValues, sidesOf } from '../fxlab/values.js';
 
@@ -46,7 +46,7 @@ test('every card has a family, a scene and a module file', () => {
 
 test('a card holds known fields only, so no flag comes back', () => {
   const known = new Set(['name', 'file', 'family', 'fx', 'scene', 'load', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
-    'chips', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips']);
+    'chips', 'edit', 'ownKeys', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips']);
   for (const [id, c] of cards) for (const k of Object.keys(c)) assert.ok(known.has(k), `${id}.${k} is not a card field`);
 });
 
@@ -89,7 +89,8 @@ test('a front writes each default once, and a pair names two module files', () =
 test('each effect has one card', () => holds('merge', (id, c) =>
   cards.some(([o, x]) => o !== id && (x.file === c.file || [x.dev ?? []].flat().some(m => [c.dev ?? []].flat().includes(m))))));
 
-test('a card takes its module knobs from the module', () => holds('knobs', (_id, c) => c.knobs.some(k => !isRoot(k) && !c.lab?.includes(k[0]))));
+const ROWS = new Set(Object.values(DEV_ROWS).flatMap(m => m.rows.map(r => JSON.stringify(r.slice(0, 6)))));
+test('a card takes its module knobs from the module', () => holds('knobs', (_id, c) => c.knobs.some(k => !ROWS.has(JSON.stringify(k.slice(0, 6))) && !c.lab?.includes(k[0]))));
 
 test('each card wears the Dev sheet', () => holds('sheet', (_id, c) => !c.sheet));
 

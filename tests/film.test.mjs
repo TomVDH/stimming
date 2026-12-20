@@ -189,12 +189,13 @@ test('a panel hides the knobs of the other medium', () => {
 
 test('a panel shows a flare type its own knobs only', () => {
   const at = o => k => lensIdle(k, { ...LENS_FX.defaults, ...o });
-  assert.deepEqual(['lensK', 'stop', 'coat', 'blades'].map(at({ lens: 1 })), [false, false, false, false]);
+  // The coating shapes the flare alone.
+  assert.deepEqual(['lensK', 'stop', 'coat', 'blades'].map(at({ lens: 1 })), [false, false, true, false]);
   assert.deepEqual(['lensK', 'stop', 'ghostSize', 'warmth'].map(at({})), [true, true, true, true]);
   const on = { veil: 1, streak: 1, ghost: 1 };
   const own = ['ring', 'size', 'warmth', 'streakW', 'coatNm'];
   assert.deepEqual(own.map(at({ ...on })), [true, true, true, true, false]);
-  assert.deepEqual(own.map(at({ ...on, flare: 1 })), [false, false, true, true, false]);
+  assert.deepEqual(own.map(at({ ...on, flare: 1 })), [false, false, true, false, false]);
   assert.deepEqual(own.map(at({ ...on, flare: 2 })), [false, false, true, false, true]);
   assert.deepEqual(own.map(at({ ...on, flare: 3 })), [false, false, false, false, true]);
 });

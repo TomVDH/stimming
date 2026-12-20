@@ -12,7 +12,7 @@ blocked_by:
 ---
 
 - [ ] Glow, Flare, Volume noise: front, one card per pair; pilot Star Chart
-- [ ] Grade, Output: front; pilot Deep Field
+- [ ] Grade, Output: front; pilot Deep Field (the card: `stimming-rh6k`)
 - [ ] Three post, Flash guard, Gobo: front, own card file
 - [ ] Bokeh: one effect, two backends
 - [ ] Screen light: GI and reflections on one card

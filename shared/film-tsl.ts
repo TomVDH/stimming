@@ -109,6 +109,7 @@ export function makeFilm(T, G, renderer, opts: Options): Film {
   })();
   const pipe = new G.RenderPipeline(renderer, node);
   pipe.outputColorTransform = false;
+  let copy = null;
   const rgb = shown.sample(uv()).rgb;
   const out = new G.RenderPipeline(renderer, opts.show ? opts.show(shown) : vec4(opts.grade ? opts.grade(rgb) : rgb, 1));
   out.outputColorTransform = false;
@@ -151,7 +152,13 @@ export function makeFilm(T, G, renderer, opts: Options): Film {
       }
       prev.value = hist[k ^ 1].texture;
       renderer.setRenderTarget(hist[k]);
-      pipe.render();
+      // With nothing to blend or blur, one tap copies the frame; the lens needs its mips.
+      const plain = !show && look.blend === 0 && look.shutter === 0 && shot.roll === 0 && shot.keep === 0;
+      if (plain && !copy) {
+        copy = new G.RenderPipeline(renderer, vec4(src.sample(uv()).rgb, 1));
+        copy.outputColorTransform = false;
+      }
+      (plain ? copy : pipe).render();
       shown.value = hist[k].texture;
       renderer.setRenderTarget(null);
       if (show) out.render();
@@ -161,7 +168,7 @@ export function makeFilm(T, G, renderer, opts: Options): Film {
     },
     reset() { on = false; at = 0; },
     dispose() {
-      pipe.dispose?.(); out.dispose?.();
+      pipe.dispose?.(); copy?.dispose?.(); out.dispose?.();
       for (const t of hist) t.dispose();
       if (!opts.input) input.dispose();
     },

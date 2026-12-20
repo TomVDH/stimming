@@ -8,7 +8,7 @@
 //   Key light      only the lights the toy names flare through the traced lens
 //   Spherical      flFlare() at those lights: a veil, a cool streak, orange ghosts
 //   Anamorphic     flBuoy() at those lights: a bright core, a thin hot line, warm ghosts
-//   Moiré          Moire veils' flare at those lights: a spectral cross for each of two cloths
+//   Moiré          Moire veils' flare at those lights: woven mesh draws the spikes, a cross for each layer
 //
 // Use:
 //   film.setLens({ flare: 3, veil: 0.5, streak: 0.6, ghost: 0.4 });
@@ -30,6 +30,8 @@ export type LensLight = {
   size?: number;
   /** A strip light: its half length in frame heights, and its angle in radians. */
   len?: number; turn?: number;
+  /** Its own flare, over the lens's. A change needs a new object: its shot is kept by this one. */
+  look?: Readonly<Partial<FlareLook>>;
 };
 /** As many lights flare at once. The first one also lights the dirt and the halation. */
 export const LENS_LIGHTS = 4;
@@ -62,18 +64,28 @@ export type LensLook = {
   ghostSize: number; ghostGap: number; ghostCa: number; ghostBack: number;
   /** The starburst, and what draws it: a place in SPIKE_NAMES. */
   star: number; spikes: number;
-  /** Its length, its turn in degrees, its dispersion, and the degrees between two cloths. */
-  spikeLen: number; spikeTurn: number; spikeCa: number; spikeTwist: number;
+  /** Its length, width, turn in degrees and dispersion. */
+  spikeLen: number; spikeW: number; spikeTurn: number; spikeCa: number;
+  /** Woven mesh: the distance between its orders, and the degrees to its second layer. */
+  spikeGap: number; spikeTwist: number;
+  /** The second layer's own light, length, dispersion and order distance. */
+  twistK: number; twistLen: number; twistCa: number; twistGap: number;
   /** The diffusion filter. */
   mist: number;
   /** Dirt that every highlight lights: its amount, scale, reach, blur and contrast. */
   smudge: number; dirtScale: number; dirtArea: number; dirtSoft: number; dirtCut: number;
 };
+/** The keys that one light may hold for itself. The rest belong to the glass. */
+export const FLARE_KEYS = [
+  'flare', 'star', 'spikes', 'spikeLen', 'spikeW', 'spikeTurn', 'spikeCa', 'spikeGap', 'spikeTwist', 'twistK', 'twistLen', 'twistCa', 'twistGap',
+  'streak', 'streakLen', 'streakW', 'streakTint', 'warmth', 'veil', 'ghost', 'ghostSize', 'ghostGap', 'ghostCa', 'ghostBack', 'ring', 'size',
+] as const satisfies readonly (keyof LensLook)[];
+export type FlareLook = Pick<LensLook, (typeof FLARE_KEYS)[number]>;
 export const LENS_OFF: Readonly<LensLook> = {
   lens: 0, lensK: 1, stop: 0, blades: 0, bend: 0, vig: 0, swirl: 0,
   flare: 0, veil: 0, streak: 0, ring: 0, ghost: 0, size: 1, streakLen: 1, streakW: 1, streakTint: 1, warmth: 0,
   coat: 1, coatNm: 0, coatVar: 60, coatSat: 1, ghostSize: 1, ghostGap: 1, ghostCa: 0, ghostBack: 1,
-  star: 0, spikes: 0, spikeLen: 1, spikeTurn: 0, spikeCa: 0.35, spikeTwist: 1.2,
+  star: 0, spikes: 0, spikeLen: 1, spikeW: 1, spikeTurn: 0, spikeCa: 1, spikeGap: 1, spikeTwist: 1.2, twistK: 1, twistLen: 1, twistCa: 1, twistGap: 1,
   mist: 0, smudge: 0, dirtScale: 1, dirtArea: 1, dirtSoft: 0, dirtCut: 1,
 };
 /** The lenses, as lens.ts lists them from 1. */
@@ -90,7 +102,7 @@ export const LENS_RANGE: Readonly<Record<keyof LensLook, readonly [number, numbe
   streakLen: [0.2, 4], streakW: [0.3, 4], streakTint: [0, 1], warmth: [-1, 1],
   coat: [0, COAT_NAMES.length - 1], coatNm: [0, 600], coatVar: [0, 300], coatSat: [0, 1],
   ghostSize: [0.2, 3], ghostGap: [0, 2.5], ghostCa: [0, 1], ghostBack: [0, 1],
-  star: [0, 1], spikes: [0, SPIKE_NAMES.length - 1], spikeLen: [0.2, 3], spikeTurn: [-90, 90], spikeCa: [0, 1], spikeTwist: [0, 8],
+  star: [0, 2], spikes: [0, SPIKE_NAMES.length - 1], spikeLen: [0.2, 3], spikeW: [0.3, 6], spikeTurn: [-90, 90], spikeCa: [0, 1], spikeGap: [0.2, 3], spikeTwist: [-45, 45], twistK: [0, 2], twistLen: [0.2, 3], twistCa: [0, 1], twistGap: [0.2, 3],
   mist: [0, 1], smudge: [0, 1], dirtScale: [0.5, 3], dirtArea: [0.25, 3], dirtSoft: [0, 1], dirtCut: [0.4, 3],
 };
 /** Star Chart's finish gives the lens two amounts, each 1 at its look. The range is FINISH_RANGE's. */
@@ -113,13 +125,14 @@ export const lensOn = (v: LensLook) => v.lens > 0 && v.lensK > 0 || v.bend !== 0
 
 /** True for a knob that does nothing at these values, so a panel can hide it. */
 export function lensIdle(k: string, v: Record<string, number>): boolean {
-  const glass = v.lens > 0, named = v.flare > 0, formula = v.flare === 2 || v.flare === 3, cloth = v.flare === 4 && v.streak > 0, ghosts = v.ghost > 0 || glass && !formula;
+  const glass = v.lens > 0, named = v.flare > 0, formula = v.flare === 2 || v.flare === 3, ghosts = v.ghost > 0;
+  const rays = v.star > 0, cloth = rays && (v.flare === 4 || v.spikes === 6), blades = rays && !cloth && !v.spikes;
   switch (k) {
     case 'lensK': return !glass;
     // With no lens, aperture, coating and blades shape only the light in the glass.
-    case 'stop': return !(glass || v.ghost > 0 && !formula || v.star > 0 && !v.spikes);
-    case 'blades': return !(glass || v.ghost > 0 || v.star > 0 && !v.spikes);
-    case 'coat': return !(ghosts || formula && v.veil > 0);
+    case 'stop': return !(glass || v.ghost > 0 && !formula || blades);
+    case 'blades': return !(glass || v.ghost > 0 || blades);
+    case 'coat': return !(ghosts || v.veil > 0 && (formula || !named));
     case 'coatNm': return formula || !ghosts || !(v.coat > 0);
     case 'coatVar': case 'coatSat': return lensIdle('coatNm', v) || !(v.coatNm > 0);
     case 'ghostSize': case 'ghostGap': case 'ghostCa': case 'ghostBack': return !ghosts;
@@ -127,13 +140,15 @@ export function lensIdle(k: string, v: Record<string, number>): boolean {
     // Anamorphic sizes its core alone.
     case 'size': return !named || !(v.veil > 0 || v.ring > 0 || v.flare === 2 && (v.streak > 0 || v.ghost > 0));
     case 'warmth': return v.flare !== 3 || !(v.streak > 0 || v.ghost > 0);
-    case 'streakTint': return v.flare === 4 || lensIdle('streakLen', v);
-    case 'streakLen': return !(v.streak > 0 || glass && v.lens === 5 && !formula);
-    case 'streakW': return !formula || !(v.streak > 0);
-    // A closed aperture draws spikes of its own.
-    case 'spikes': case 'spikeLen': return !(v.star > 0 || glass && v.stop > 0);
-    case 'spikeTurn': case 'spikeCa': return !cloth && lensIdle('spikes', v);
-    case 'spikeTwist': return !cloth && (lensIdle('spikes', v) || v.spikes !== 6);
+    case 'streakLen': case 'streakTint': return !(v.streak > 0);
+    // A highlight draws its own width.
+    case 'streakW': return !named || !(v.streak > 0);
+    // Moiré is woven mesh by definition.
+    case 'spikes': return !rays || v.flare === 4;
+    case 'spikeLen': case 'spikeTurn': case 'spikeCa': return !rays;
+    case 'spikeW': return !rays || !named;
+    case 'spikeGap': case 'twistK': return !cloth;
+    case 'spikeTwist': case 'twistLen': case 'twistCa': case 'twistGap': return !cloth || !(v.twistK > 0);
     case 'dirtScale': case 'dirtArea': case 'dirtSoft': case 'dirtCut': return !(v.smudge > 0);
     default: return false;
   }
@@ -159,29 +174,35 @@ export const LENS_FX = {
     ['swirl', 'Astigmatism', ...r('swirl'), 0.01, D.swirl, 'Tangential blur toward the corners: swirl. Added to the lens\u2019s own.'],
     ['split', 'Lateral colour', ...AMOUNT, 0.01, D.split, 'Lateral chromatic aberration: red and blue separate toward the frame edge. 1 is Star Chart\u2019s.'],
     ['flare', 'Flare type', ...r('flare'), 1, D.flare, 'What flares, and by which model.'],
-    ['veil', 'Veiling glare', ...r('veil'), 0.01, D.veil, 'Scattered light round the source. Anamorphic draws it as a bright core.'],
-    ['streak', 'Streak', ...r('streak'), 0.01, D.streak, 'Horizontal flare through the source. Moiré draws a cross for each cloth.'],
-    ['streakLen', 'Streak length', ...r('streakLen'), 0.05, D.streakLen, 'Streak length. 1 is the flare type\u2019s own.'],
-    ['streakW', 'Streak width', ...r('streakW'), 0.05, D.streakW, 'Streak thickness. 1 is the flare type\u2019s own.'],
+    ['star', 'Diffraction spikes', ...r('star'), 0.01, D.star, 'Starburst round the source: light that bends at a straight edge in its path.'],
+    ['spikes', 'Spike source', ...r('spikes'), 1, D.spikes, 'The edges that diffract: aperture blades, a cross-screen filter, a telescope\u2019s mirror, or woven mesh.'],
+    ['spikeLen', 'Spike length', ...r('spikeLen'), 0.05, D.spikeLen, '1 is the source\u2019s own.'],
+    ['spikeW', 'Spike width', ...r('spikeW'), 0.05, D.spikeW, 'Width of one spike at the source.'],
+    ['spikeTurn', 'Spike rotation', ...r('spikeTurn'), 1, D.spikeTurn, 'In degrees.'],
+    ['spikeCa', 'Spike dispersion', ...r('spikeCa'), 0.01, D.spikeCa, 'Spectral separation along the spike: red diffracts further than blue.'],
+    ['spikeGap', 'Order spacing', ...r('spikeGap'), 0.05, D.spikeGap, 'Distance between diffraction orders. A finer mesh spreads them further.'],
+    ['twistK', 'Second layer', ...r('twistK'), 0.01, D.twistK, 'Intensity of the second mesh layer\u2019s cross.'],
+    ['spikeTwist', 'Layer twist', ...r('spikeTwist'), 0.1, D.spikeTwist, 'Angle of the second layer to the first, in degrees.'],
+    ['twistLen', 'Layer length', ...r('twistLen'), 0.05, D.twistLen, 'Spike length of the second layer.'],
+    ['twistCa', 'Layer dispersion', ...r('twistCa'), 0.01, D.twistCa, 'Spectral separation of the second layer.'],
+    ['twistGap', 'Layer order spacing', ...r('twistGap'), 0.05, D.twistGap, 'Distance between the second layer\u2019s diffraction orders.'],
+    ['streak', 'Streak', ...r('streak'), 0.01, D.streak, 'Horizontal flare through the source.'],
+    ['streakLen', 'Streak length', ...r('streakLen'), 0.05, D.streakLen, '1 is the flare type\u2019s own.'],
+    ['streakW', 'Streak width', ...r('streakW'), 0.05, D.streakW, '1 is the flare type\u2019s own.'],
     ['streakTint', 'Anamorphic tint', ...r('streakTint'), 0.01, D.streakTint, 'Tints the streak from the light\u2019s colour to anamorphic blue.'],
-    ['ring', 'Spectral ring', ...r('ring'), 0.01, D.ring, 'Circular rainbow round the source, red outside.'],
-    ['size', 'Flare size', ...r('size'), 0.01, D.size, 'Scale of the flare round its source.'],
     ['warmth', 'Temperature', ...r('warmth'), 0.01, D.warmth, 'Streak and ghost colour: positive is orange, negative is cream.'],
+    ['veil', 'Veiling glare', ...r('veil'), 0.01, D.veil, 'Scattered light round the source. Anamorphic draws it as a bright core.'],
     ['ghost', 'Ghosting', ...r('ghost'), 0.01, D.ghost, 'Internal reflections between lens surfaces.'],
-    ['coat', 'Coating', ...r('coat'), 1, D.coat, 'Anti-reflection coating of the elements. Sets ghost intensity and veiling glare.'],
-    ['coatNm', 'Coating thickness', ...r('coatNm'), 5, D.coatNm, 'Thickness of a magnesium fluoride layer, in nm. Thin-film interference gives each ghost its colour. 0 is the lens\u2019s own.'],
-    ['coatVar', 'Thickness spread', ...r('coatVar'), 5, D.coatVar, 'Variation of the thickness from surface to surface, in nm.'],
-    ['coatSat', 'Coating saturation', ...r('coatSat'), 0.01, D.coatSat, 'Saturation of the interference colours.'],
     ['ghostSize', 'Ghost size', ...r('ghostSize'), 0.05, D.ghostSize, 'Scale of each ghost.'],
     ['ghostGap', 'Ghost spacing', ...r('ghostGap'), 0.05, D.ghostGap, 'Distance of the ghosts from the source along the line through the frame centre.'],
     ['ghostCa', 'Ghost dispersion', ...r('ghostCa'), 0.01, D.ghostCa, 'Spectral separation of the ghosts along that line.'],
     ['ghostBack', 'Rear ghosts', ...r('ghostBack'), 0.05, D.ghostBack, 'Intensity of the ghosts beyond the source, away from the frame centre.'],
-    ['star', 'Diffraction spikes', ...r('star'), 0.01, D.star, 'Starburst round highlights: light that bends at a straight edge in its path.'],
-    ['spikes', 'Spike source', ...r('spikes'), 1, D.spikes, 'The edges that diffract: aperture blades, a cross-screen filter, a telescope\u2019s mirror, or woven cloth.'],
-    ['spikeLen', 'Spike reach', ...r('spikeLen'), 0.05, D.spikeLen, 'Spike length. 1 is the source\u2019s own.'],
-    ['spikeTurn', 'Spike rotation', ...r('spikeTurn'), 1, D.spikeTurn, 'Rotation of the spikes, in degrees.'],
-    ['spikeCa', 'Spike dispersion', ...r('spikeCa'), 0.01, D.spikeCa, 'Spectral separation along the spike: red diffracts further than blue.'],
-    ['spikeTwist', 'Weave twist', ...r('spikeTwist'), 0.1, D.spikeTwist, 'Angle between the two cloth layers, in degrees. Each layer draws its own cross.'],
+    ['coat', 'Coating', ...r('coat'), 1, D.coat, 'Anti-reflection coating of the elements. Sets ghost intensity and veiling glare.'],
+    ['coatNm', 'Coating thickness', ...r('coatNm'), 5, D.coatNm, 'Thickness of a magnesium fluoride layer, in nm. Thin-film interference gives each ghost its colour. 0 is the lens\u2019s own.'],
+    ['coatVar', 'Thickness spread', ...r('coatVar'), 5, D.coatVar, 'Variation of the thickness from surface to surface, in nm.'],
+    ['coatSat', 'Coating saturation', ...r('coatSat'), 0.01, D.coatSat, 'Saturation of the interference colours.'],
+    ['ring', 'Spectral ring', ...r('ring'), 0.01, D.ring, 'Circular rainbow round the source, red outside.'],
+    ['size', 'Flare size', ...r('size'), 0.01, D.size, 'Scale of the veiling glare and the spectral ring. Spherical scales as a whole.'],
     ['mist', 'Diffusion filter', ...r('mist'), 0.01, D.mist, 'Highlight bloom and lifted blacks.'],
     ['smudge', 'Lens dirt', ...r('smudge'), 0.01, D.smudge, 'Smudges and dust on the front element, lit by every highlight in the frame.'],
     ['dirtScale', 'Dirt scale', ...r('dirtScale'), 0.05, D.dirtScale, 'Size of the marks.'],
@@ -191,12 +212,22 @@ export const LENS_FX = {
     ['dirt', 'Dirt, key light', ...AMOUNT, 0.01, D.dirt, 'Smudges lit only by the light the toy names. 1 is Star Chart\u2019s.'],
   ],
   sections: [
-    ['Lens flare', ['flare', 'veil', 'streak', 'streakLen', 'streakW', 'streakTint', 'ring', 'size', 'warmth']],
-    ['Ghosts', ['ghost', 'ghostSize', 'ghostGap', 'ghostCa', 'ghostBack', 'coat', 'coatNm', 'coatVar', 'coatSat']],
-    ['Diffraction spikes', ['star', 'spikes', 'spikeLen', 'spikeTurn', 'spikeCa', 'spikeTwist']],
+    ['Lens flare', [
+      'flare', 'star', 'spikes', 'spikeLen', 'spikeW', 'spikeTurn', 'spikeCa', 'spikeGap', 'twistK', 'spikeTwist', 'twistLen', 'twistCa', 'twistGap',
+      'streak', 'streakLen', 'streakW', 'streakTint', 'warmth', 'veil', 'ghost', 'ghostSize', 'ghostGap', 'ghostCa', 'ghostBack', 'coat', 'coatNm', 'coatVar', 'coatSat', 'ring', 'size',
+    ]],
     ['Glass', ['lens', 'lensK', 'stop', 'blades', 'bend', 'vig', 'swirl', 'split']],
     ['Diffusion and dirt', ['mist', 'smudge', 'dirtScale', 'dirtArea', 'dirtSoft', 'dirtCut', 'dirt']],
   ],
+  // Each amount stays in view; its own settings stand under it.
+  parts: {
+    star: ['spikes', 'spikeLen', 'spikeW', 'spikeTurn', 'spikeCa', 'spikeGap', 'twistK', 'spikeTwist', 'twistLen', 'twistCa', 'twistGap'],
+    streak: ['streakLen', 'streakW', 'streakTint', 'warmth'],
+    ghost: ['ghostSize', 'ghostGap', 'ghostCa', 'ghostBack'],
+    coat: ['coatNm', 'coatVar', 'coatSat'],
+    smudge: ['dirtScale', 'dirtArea', 'dirtSoft', 'dirtCut'],
+    lens: ['lensK', 'stop', 'blades'],
+  },
   names: { lens: LENS_NAMES, flare: FLARE_NAMES, coat: COAT_NAMES, spikes: SPIKE_NAMES },
   backends: { webgl2: 'film-gl.js', webgpu: 'film-tsl.js' },
 } satisfies FxSpec;

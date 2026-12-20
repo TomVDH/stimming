@@ -14,7 +14,7 @@ export const PATCHES = [
 const AWAY = 5, SEE = [8.29, 4.66];
 // The target runs past the frame, so a moving camera never leaves it.
 const W = 18, H = 10.125, PX = 3072 / W;
-const ROTOR = [2.55, -0.1], LIGHTS = [[-2.3, 1.62, 0.075, '#fff'], [0.35, 1.72, 0.05, '#ffb45a'], [2.2, 1.62, 0.028, '#fff']];
+const ROTOR = [2.55, -0.1], LIGHTS = [[-2.3, 1.62, 0.05, '#fff'], [0.35, 1.72, 0.04, '#ffb45a'], [2.2, 1.62, 0.028, '#fff']];
 /** The chart's distance from the camera, and half of its width and height. */
 export const CHART = { away: AWAY, x: W / 2, y: H / 2 };
 /** Where each light stands until a drag moves it. The last lamp rides on the rotor. */
