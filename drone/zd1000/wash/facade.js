@@ -146,9 +146,9 @@ function surface(U, t = {}) {
   const spand = onGlass.sub(vision).clamp(0, 1);
   // A washed edge keeps a thin line of residue where the jet stopped.
   const edge = smoothstep(0.04, 0.1, f).mul(float(1).sub(smoothstep(0.16, 0.3, f)));
-  // The film stays thin: dirty glass still reads as glass.
-  const gFilm = max(smoothstep(0.12, 1.05, load).mul(mix(0.46, 0.32, spand)), edge.mul(0.22));
-  const dirtC = mix(vec3(0.24, 0.245, 0.235), vec3(0.15, 0.12, 0.09), thick).mul(hz.mul(0.3).add(0.85)).mul(pane.mul(0.2).add(0.9)).mul(mix(1, 0.5, spand));
+  // Warm mineral haze separates the dirt from the cool glass.
+  const gFilm = max(smoothstep(0.12, 1.05, load).mul(mix(0.68, 0.32, spand)), edge.mul(0.22));
+  const dirtC = mix(vec3(0.4, 0.32, 0.22), vec3(0.16, 0.1, 0.055), thick).mul(hz.mul(0.5).add(0.75)).mul(pane.mul(0.2).add(0.9)).mul(mix(1, 0.5, spand));
   const glassC = mix(base, dirtC, gFilm);
   // Concrete darkens and browns in streaks; the frame dulls to grey-brown.
   const concC = base.mul(mix(vec3(1), vec3(0.50, 0.45, 0.38).mul(mott), f.mul(0.9)));
@@ -303,17 +303,15 @@ export function createFacade(renderer, { rooms = null, mirror = true, env = null
   if (env) {
     // The reflected ray off the tilted pane; dirt blurs it and wet glass sharpens it.
     const R = Ng.mul(Ng.dot(V).mul(2)).sub(V);
-    // Even clean glass reads soft, so the street blends into the pane instead of cutting it.
-    // The street stays a soft blur, as in Sonder; the dirt film smears it more.
-    const rough = mix(float(0.7).add(S.gFilm.mul(0.3)), float(0.4), washed).mul(float(1).sub(S.wfilm.mul(0.25)));
-    // Dirty glass keeps a quarter of the street; washed glass most of it.
-    const keep = mix(0.25, 0.9, washed).mul(float(1).sub(S.wfilm.mul(0.3)));
+    // The jet reveals the tower edges through the haze.
+    const rough = mix(float(0.7).add(S.gFilm.mul(0.3)), float(0.075), washed).mul(float(1).sub(S.wfilm.mul(0.25)));
+    const keep = mix(0.25, 2.4, washed);
     glassLight = glassLight.add(env.lookup(positionWorld, R, rough).mul(coatTint).mul(fres).mul(U.streetK).mul(S.onGlass).mul(keep));
   }
   // Clean glass mirrors a soft sky: bright above, street haze below.
   // Each pane's tilt shifts it, so washed panes catch the light one by one.
   const Rs = Ng.mul(Ng.dot(V).mul(2)).sub(V);
-  const skyC = mix(vec3(0.05, 0.1, 0.11), vec3(0.17, 0.29, 0.3), smoothstep(-0.2, 0.3, Rs.y));
+  const skyC = mix(vec3(0.025, 0.13, 0.18), vec3(0.17, 0.45, 0.68), smoothstep(-0.2, 0.3, Rs.y));
   // Washed glass takes it fully; dirty glass keeps a dull trace of it.
   const polish = S.onGlass.mul(mix(0.06, 1.2, washed));
   // Broad sky patches vary it across the wall, as real panes do.

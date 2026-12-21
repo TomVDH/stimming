@@ -36,14 +36,14 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 - The street cube is fainter (`streetK` 0.45) and softer (a blur floor of 0.14), apart from the planar mirror (`mirrorK`).
 - The glass runs 24 m past each side of the washable wall (`SIDE`), with its first dirt; the plain bay is gone. The camera keeps the frame's corners on that glass, so no tower edge or side building shows.
 - Easter egg (`egg.js`, `egg.webp`): one random pane, within two floors of the start, hides a face cut-out 35 cm behind the glass. The dirt hides it until you wash it. Its pupils are drawn in the shader and follow the pointer. `?dev&egg` puts one in every pane.
-- Dirty glass keeps reading as glass: a thinner film (0.46 at most), more reflection and room through it, and a dull fifth of the sky sheen.
+- Warm mineral film covers up to 68% of the vision glass. The spandrel cap is 32%.
 - Washed glass: broad patches vary its sheen, its rooms show a touch brighter, and a thin residue line marks where the jet stopped. The face shows only through washed glass.
 - A gimballed lance under the nose swings with the jet, and with the aim while you hover.
 - The jet is heavy: its aim rides a spring a little under critical (`heavyStep`, omega 5.5, zeta 0.72, 14 m/s at most). It trails the pointer, swings past a little, and the craft leans against it.
 - Dirty against washed: dirty glass keeps a quarter of the street, a trace of the sky, an eighth of the drone's mirror and little sun glint, all smeared. Washed glass mirrors crisp and full.
 - The rooms read dark by day: the glass passes about a sixth of their light (0.16, 0.19, 0.19). The face stands in daylight by the glass, so it stays bright.
 - Glass is a deep Vancouver teal; the rooms behind it read near black by day.
-- The street reflection is soft and faint (strength 0.3, blur 0.4 to 1).
+- The street reflection sharpens under the jet (roughness 0.075 on clean dry glass). The blue sky sheen separates clean glass from warm dirt.
 - The drone has a clear-coated paint; the hose is coated rubber with a spiral.
 - Water: fine wavelets on thin film, silt lines on depth contours, suds trail along the flow, bubble lace, a bright meniscus at rivulet edges.
 - Run-off surges: speed waves down the wall bunch the water into lumps.
