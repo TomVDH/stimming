@@ -119,7 +119,7 @@ const BK_FADE_S = 1.5;
 // ?dev shows the Dev sheet: jump to a layer, render sharper, tune the light and the window.
 const TUNE_DEF = {
   cabin: 'on', devPitch: 0, devYaw: 0, cant: 8, gi: 1, workLight: 1, reflection: 1,
-  rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34,
+  rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34, slipstream: 1,
   slitSide: 'left', slitLight: 1, slitAngle: -18, slitWidth: 30, slitOffset: 0,
   crackStart: 120,
   pix: 'auto', march: 'half', steps: '1',
@@ -188,6 +188,7 @@ const DEV = [
   slider('Glass rain', 'rainRate', 'Rain rate', 0, 120, 1),
   slider('Glass rain', 'sprayRate', 'Spray rate', 0, 900, 5),
   slider('Glass rain', 'crosswind', 'Crosswind', -1, 1, 0.01),
+  slider('Glass rain', 'slipstream', 'Vertical airflow', 0, 2, 0.01),
   choice('Render', 'pix', 'Pixels', [['auto', 'Auto'], ['native', 'Native']]),
   choice('Render', 'march', 'Clouds', [['half', 'Half size'], ['full', 'Full size']]),
   choice('Render', 'steps', 'Steps', [['1', '1x'], ['1.5', '1.5x'], ['2', '2x']]),
@@ -735,7 +736,11 @@ function step(dt: number) {
     const d = Math.hypot(hd.pos[0], hd.pos[1] - S.alt, hd.pos[2]);
     snd.thunder(d, hd.level, clamp(hd.pos[0] / Math.max(d, 1), -1, 1));
   }
-  snd.update(dt, S.approach < 1 ? 0 : Math.abs(S.v), depthOf(S.alt), S.approach === 1 && S.diving);
+  // Air loads the hull during entry, then buffets it in clouds.
+  const speed = S.approach < 1 ? 0 : Math.abs(S.v);
+  const load = cabinOff() || S.crush >= 0 ? 0 : smooth(245, 110, S.alt)
+    * clamp(speed / 6 * (1 + 0.8 * deckAt(S.alt)), 0, 1);
+  snd.update(dt, speed, depthOf(S.alt), S.approach === 1 && S.diving, load);
   return S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
 }
@@ -930,12 +935,15 @@ function render(dt: number) {
     if (++j.p >= BK_PASS) { j.p = 0; if (++j.k >= Math.ceil(n / BK_STRIP)) { j.k = 0; j.f++; } }
   }
   const swap = !!j && j.f === 6;
+  // Positive velocity means descent. Pane coordinates count down from above.
+  const windY = -clamp(S.v / 5 * TUNE.slipstream, -1, 1);
   const rain = {
     active: cabin.uFrame > 0 && cabin.uWet > 0.001,
     scale: TUNE.dropScale,
     dt: frozen ? 0 : Math.min(0.05, dt * timeK), reduce: frozen,
     rain: TUNE.rainRate * cabin.uWet, mist: TUNE.sprayRate * cabin.uWet,
-    wind: Math.abs(TUNE.crosswind), side: Math.sign(TUNE.crosswind), fog: Math.min(1, cabin.uFog),
+    wind: Math.min(1, Math.hypot(TUNE.crosswind, windY)), windDir: Math.atan2(windY, TUNE.crosswind),
+    fog: Math.min(1, cabin.uFog),
   };
   const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, baked, strips, swap, rain,
     history, cabin, final: { uLight: approach?.light ?? 1, uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
