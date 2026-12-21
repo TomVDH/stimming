@@ -5,6 +5,7 @@
 import { PANE } from './port.js';
 import { RUSH_FOG } from '../../shared/fogvolume.js';
 import { PRECIPFIELD } from '../../shared/precipfield.js';
+import { SMOKE } from '../../shared/smoke.js';
 
 // Integrate the port's solid angle once for each half.
 export const PORT_W = 12, PORT_H = 8;
@@ -47,6 +48,8 @@ uniform sampler3D uVol;
 uniform vec3 uFlashP;
 uniform vec3 uGauge;
 uniform float uMeter;
+uniform vec3 uShort;
+uniform vec4 uSmoke;
 uniform vec2 uCabin;
 uniform float uPortGain, uFog;
 // Ice in the white deck, stress 0 to 1, the crush 0 to 1, the near fog's density.
@@ -79,6 +82,75 @@ vec3 fireRamp(float t) {
   return mix(c, RAMP_S, smoothstep(0.65, 1.0, t));
 }
 ${PRECIPFIELD}
+${SMOKE}
+vec2 h22(vec2 p) { return vec2(h12(p), h12(p + 19.7)); }
+// Electrical failure at the top of the recessed instrument. Project the
+// sightline onto the plane through the contact, in capsule metres.
+vec3 shortCircuit(vec3 d) {
+  float age = uShort.x;
+  vec3 contact = vec3(0.433,0.078,-0.056);
+  vec3 axis = normalize(contact-uEye);
+  float facing = dot(d,axis);
+  if (facing<0.68) return vec3(0);
+  vec3 right = normalize(cross(axis,vec3(0,1,0)));
+  vec3 hit = uEye+d*(length(contact-uEye)/facing)-contact;
+  vec2 p = vec2(dot(hit,right),dot(hit,cross(right,axis)));
+  float r2 = dot(p,p);
+  float fade = 1.0-smoothstep(0.35,2.05,age);
+  vec3 ember = vec3(1.0,0.28,0.055)*fade;
+  vec3 light = ember*pfPoint(0.00019,r2,0.00007,16.0);
+  if (uShort.y==0.0) return light*0.36;
+  // One discharge, then hot fragments move into the cabin.
+  vec3 arc = vec3(0.34,0.66,1.0)*exp(-age*15.0);
+  light += arc*pfPoint(0.009,r2,0.000035,6.0);
+  // The bus arcs down the face to the lower contact. The branches share
+  // one ignition and one decay, with no second flash.
+  if (age<0.29 && r2<0.024) {
+    float h = -p.y/0.085;
+    for (int i=0; i<3; i++) {
+      float k = float(i)-1.0;
+      float bend = sin(3.14159*clamp(h,0.0,1.0));
+      vec2 cable = vec2(h*12.0,k*9.0+age*8.0);
+      float notch = vn(cable)+0.4*vn(cable*3.6)-0.7;
+      float x = bend*((k-0.4)*0.025+0.032*notch)-0.009*h;
+      float gap = length(vec2(p.x-x,0.085*(h-clamp(h,0.0,1.0))));
+      light += arc*(44.0*exp(-gap*970.0)+2.8*exp(-gap*138.0));
+    }
+  }
+  if (age<0.8 && r2<0.55) for (int i=0; i<42; i++) {
+    vec2 seed = h22(vec2(float(i),31.4));
+    vec2 scatter = h22(vec2(7.7,float(i)));
+    float t = age-scatter.x*0.115;
+    if (t<0.0) continue;
+    float life = 0.2+0.47*scatter.y;
+    if (t>life) continue;
+    vec2 velocity = vec2(0.09-1.4*seed.x,seed.y*1.63-0.62);
+    vec2 delta = p-t*velocity+vec2(0,1.48*t*t+0.063*scatter.x*scatter.x);
+    vec2 tangent = velocity-vec2(0,2.96*t);
+    vec2 along = normalize(tangent);
+    vec2 at = vec2(-dot(delta,along),dot(delta,vec2(-along.y,along.x)))*1200.0;
+    float len = length(tangent)*mix(23.0,3.0,t/life);
+    float hot = 1.0-smoothstep(0.04,life,t);
+    float width = 0.85+scatter.y*0.95;
+    vec3 metal = mix(vec3(1.0,0.13,0.02),vec3(1.0,0.65,0.25),hot*hot);
+    light += hot*metal*(8.0*pfCover(at,len,width)+0.48*pfCover(at,len,width*4.0));
+  }
+  // A short puff rises from the terminal. The dying contact lights its folds.
+  float y = p.y;
+  if (y>0.0 && y<0.24 && abs(p.x)<0.17) {
+    float width = 0.005+0.26*y;
+    vec2 air = vec2(p.x,y-age*0.135);
+    float x = p.x+0.36*y+width*(vn(air*31.0)-0.5)*2.6;
+    float density = exp(-x*x/(width*width))*smoothstep(0.0,0.035,age*0.17-y)
+      * (1.0-smoothstep(0.0,0.12,age*0.10-y-0.045));
+    float folds = vf(air*65.0+vn(air*22.0)*2.2);
+    density *= smoothstep(0.18,0.79,folds);
+    float scatter = smLight(density*uSmoke.x,uSmoke.y,uSmoke.z,uSmoke.w);
+    float phase = smPhase(0.52,uShort.z)*12.56637;
+    light += (ember*vec3(1.1,1.85,4.0)+arc)*density*scatter*phase*exp(-y*7.0);
+  }
+  return light*smoothstep(0.68,0.80,facing);
+}
 // Hot fragments follow the same vertical slipstream as the sheets.
 vec3 ablation(vec2 p, float layer) {
   vec2 flow = vec2(p.x,p.y-uTime*(3.6+1.7*layer));
@@ -186,7 +258,6 @@ vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
 // Cracks on the outer pane: long jagged lines that run in from the edges as stress grows.
 // Each crack starts at its own stress and lengthens; two branch off it; arcs join them late.
 // It returns the crack's strength; dir bends the view across it.
-vec2 h22(vec2 p) { return vec2(h12(p), h12(p + 19.7)); }
 float wander(float u, float seed) {
   return 0.018*(vn(vec2(u*18.0,seed*7.0))-0.5) + 0.006*(vn(vec2(u*90.0,seed*3.0))-0.5);
 }
@@ -520,6 +591,14 @@ void main() {
       float returnLip = slit(z-0.094,0.002);
       col += W*returnLip*(0.04+0.12*grain)*(0.4+0.6*abs(g.y));
       col += W * (0.18*slit(z-0.112,0.0009)+0.025*exp(-abs(z-0.111)*105.0));
+      if (uShort.x>=0.0 && uShort.x<2.1) {
+        vec3 toArc = vec3(0.416,0.078,-0.056)-Q;
+        float pool = pfPoint(0.002,dot(toArc,toArc),0.0004,7.0);
+        float incidence = max(0.0,dot(n,normalize(toArc)));
+        vec3 hot = vec3(0.56,0.78,1.0)*uShort.y*exp(-uShort.x*12.0);
+        hot += vec3(0.16,0.044,0.009)*(1.0-smoothstep(0.1,1.7,uShort.x));
+        col += hot*pool*(0.18+incidence)*uGauge.z*(0.28+0.72*grain)*(1.0-0.86*band);
+      }
       if (Q.x>0.36 && abs(Q.y-0.037)<0.11) col = instrument(col,vec2(0.056-z,0.037-Q.y)*1000.0);
     } else {
       // The panes. The outer pane at the foot of the recess carries the weather.
@@ -601,6 +680,7 @@ void main() {
     }
   }
   // A flash outside lights the cabin for a moment: it is already in W.
+  if (uShort.x>=0.0 && uShort.x<2.1) col += shortCircuit(d)*uGauge.z;
   // The crush: a white burst as the pane goes, then black.
   col = mix(col, vec3(0.7, 0.74, 0.78), smoothstep(0.0, 0.06, uCrush) * (1.0 - smoothstep(0.06, 0.2, uCrush)));
   col *= 1.0 - smoothstep(0.15, 0.4, uCrush);

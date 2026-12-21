@@ -229,7 +229,13 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     }
     setTimeout(() => { b.out.disconnect(); b.outside.disconnect(); }, 1200);
   }
+  const alarm = new Set<OscillatorNode>();
+  function silenceAlarm() {
+    for (const tone of alarm) tone.stop();
+    alarm.clear();
+  }
   function cancel() {
+    silenceAlarm();
     if (bed && kit.ac) {
       bed.nextCreak = 0;
       for (const g of [bed.vibration, bed.rattle, bed.panels, bed.fittings, bed.creak])
@@ -240,13 +246,16 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   }
   return {
     tunePod() { pod?.tune(); },
+    silenceAlarm,
     masterAlarm() {
       const ac = live();
       if (!ac || !kit.out) return;
-      // Two short local tones, leaving the hull audible between them.
-      for (const [delay, hz] of [[0, 660], [0.26, 495]]) {
-        const start = ac.currentTime + delay;
+      // Three pairs, a little over two seconds in all.
+      for (const delay of [0, 0.82, 1.64]) for (const [offset, hz] of [[0, 660], [0.26, 495]]) {
+        const start = ac.currentTime + delay + offset;
         const osc = ac.createOscillator(), amp = gain(ac);
+        alarm.add(osc);
+        osc.onended = () => alarm.delete(osc);
         osc.frequency.value = hz;
         amp.gain.setValueAtTime(0, start);
         amp.gain.linearRampToValueAtTime(0.036, start + 0.012);

@@ -24,12 +24,15 @@ test('indirect light returns to the front wall from both halves of the port', ()
 test('instrument warns, shorts and stays dark for the last 2.5 seconds at each held rate', () => {
   for (const speed of [2.5, 5, 10]) {
     let state = 0;
+    let warningSeconds = 0;
     const seen = new Set();
     for (let h = -500; h > ALT_DEEP; h -= speed / 30) {
       state = meterState(h, speed, state, false);
+      if (state >= 3 && state < 4) warningSeconds += 1 / 30;
       seen.add(Math.floor(state));
       if (state === 4) {
         assert.ok(Math.abs((h - ALT_DEEP) / speed - 2.5) < 0.04);
+        assert.ok(Math.abs(warningSeconds - 2.5) < 0.04);
         assert.equal(meterState(h, 2.5, state, false), 4);
         assert.equal(meterState(ALT_TOP, speed, state, false), 0);
         break;

@@ -37,10 +37,12 @@ export function meterState(h: number, speed: number, previous: number, seekingCr
   if (165 * (1 - h / 105.6) < 1080) return 1;
   const remaining = h - ALT_DEEP;
   // The Depth slider brakes near its stop. A held dive keeps its selected speed.
-  const travel = seekingCrush ? 38 : 2.5 * speed;
-  if (remaining > (seekingCrush ? 54 : 30)) return 2;
+  // The final glide runs at 10 km/s and takes another 0.5 s to brake.
+  const travel = seekingCrush ? 20 : 2.5 * speed;
+  if (remaining > 54) return 2;
+  if (previous < 3 && remaining > (seekingCrush ? 45 : speed * 5)) return 2;
   // A release must not bring the screen back after a short.
-  const loss = Math.min(1, Math.max(0, 1 - (remaining - travel) / (0.65 * speed)));
+  const loss = Math.min(1, Math.max(0, 1 - (remaining - travel) / (0.65 * (seekingCrush ? 10 : speed))));
   return Math.max(3 + loss, previous);
 }
 
