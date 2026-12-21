@@ -118,11 +118,9 @@ const scene = new Scene();
 const camera = new PerspectiveCamera(50, 1, 0.05, 3000);
 
 /* ---------- sky and sun ---------- */
-// A clear late afternoon from the shared sky palette.
-const SKYP = skyAt(16.5);
-// The sun comes from the left and in front, about 25 degrees up.
-// It rakes across the facade for glints.
-const sunDir = new Vector3(-0.75, 0.42, 0.52).normalize();
+const SKYP = skyAt(17.45);
+// The facade faces west. Keep the shared sun's elevation.
+const sunDir = new Vector3().fromArray(SKYP.sun).applyAxisAngle(new Vector3(0, 1, 0), 3.34);
 scene.fogNode = fog(tslColor(new Color().fromArray(SKYP.mid)), densityFogFactor(0.0035));
 
 const skyCol = skyNode(SKYP, sunDir), skyDisc = skyNode(SKYP, sunDir, { disc: true });
@@ -148,7 +146,7 @@ let skyEnv = null;
   open.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
   pm.dispose();
 }
-const sun = new DirectionalLight(new Color(1, 0.88, 0.74), 3.2);
+const sun = new DirectionalLight(new Color(1, 0.61, 0.29), 4.1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 90 });
@@ -163,7 +161,7 @@ const cityEnv = createCityEnv(renderer, {
   size: touch ? 512 : 1024,
   objects: [Object.assign(skyMesh(skyDisc), { renderOrder: -1 }), canyon(true, MeshStandardNodeMaterial)],
   environment: skyEnv, envK: 1, fogNode: scene.fogNode,
-  sun: { dir: sunDir, color: new Color(1, 0.88, 0.74), intensity: 3.2 }
+  sun: { dir: sunDir, color: sun.color, intensity: sun.intensity }
 });
 // One face hides near the start; ?dev&egg puts one behind every pane.
 const egg = createEgg({ near: WALL.h / 2, every: q.has('dev') && q.has('egg') });
@@ -584,7 +582,7 @@ async function bakeRooms() {
   } catch (e) { console.warn('wash: rooms did not bake', e); }
 }
 // The rooms' light against the day outside.
-const ROOM_LIGHT = 0.85;
+const ROOM_LIGHT = 1.45;
 function wake() {
   idle = 0;
   if (running || !visible) return;

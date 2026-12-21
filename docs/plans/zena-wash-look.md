@@ -42,7 +42,7 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 - A gimballed lance under the nose swings with the jet, and with the aim while you hover.
 - The jet is heavy: its aim rides a spring a little under critical (`heavyStep`, omega 5.5, zeta 0.72, 14 m/s at most). It trails the pointer, swings past a little, and the craft leans against it.
 - Dirty against washed: dirty glass keeps a quarter of the street, a trace of the sky, an eighth of the drone's mirror and little sun glint, all smeared. Washed glass mirrors crisp and full.
-- The rooms read dark by day: the glass passes about a sixth of their light (0.16, 0.19, 0.19). The face stands in daylight by the glass, so it stays bright.
+- The shared sky at 17:27 sets the sun elevation. The glass, street cube, mist and drone share the low amber light. The offices show more light at dusk.
 - Glass is a deep Vancouver teal; the rooms behind it read near black by day.
 - The street reflection sharpens under the jet (roughness 0.075 on clean dry glass). The blue sky sheen separates clean glass from warm dirt.
 - The drone has a clear-coated paint; the hose is coated rubber with a spiral.
