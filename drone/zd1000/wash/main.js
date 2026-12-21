@@ -542,15 +542,13 @@ function frame(now, g) {
   // A held pointer steers: the drone glides to face its spot, the nozzle swings to it now.
   target = inp.at;
   hoverAt = inp.hover;
-  // The face's eyes glide after the pointer, or the drone with no pointer.
-  const lk = hoverAt || target || [pose.x, pose.y], ev = egg.U.look.value, ek = 1 - Math.exp(-6 * dt);
-  ev.set(ev.x + (lk[0] - ev.x) * ek, ev.y + (lk[1] - ev.y) * ek);
   if (target && !inp.precision) pilot.aim(target[0], target[1] - NOZZLE.dy);
   pose = pilot.step(dt, t, spraying);
   place();
   // A press flies dry to its point, then the jet opens.
   follow();
   const wet = wash(dt, spray(dt, inp.spray));
+  egg.update(dt, inp.watching ? target || hoverAt : null, pose, shot, FU.still.value, idle);
   look(dt, t);
   aimLance(dt);
   updateCam(dt);

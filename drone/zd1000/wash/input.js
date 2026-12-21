@@ -22,7 +22,7 @@ export function createInput(canvas, camera, on) {
   // The last two-finger centre: that drag moves by its change.
   let last = null;
   // The mouse over the canvas, pressed or not, in client pixels.
-  let hover = null;
+  let hover = null, attention = 0;
   let mode = null, pinch = 0, padSpray = false, padBtn = [false, false], padLive = false;
   const v = new Vector3();
 
@@ -45,6 +45,7 @@ export function createInput(canvas, camera, on) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
   canvas.addEventListener('pointerdown', e => {
+    attention = 1.6;
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size >= 2) { mode = 'move'; pinch = spread(); last = mid(); }
@@ -53,6 +54,7 @@ export function createInput(canvas, camera, on) {
     on.wake();
   });
   canvas.addEventListener('pointermove', e => {
+    attention = 1.6;
     if (e.pointerType === 'mouse') hover = [e.clientX, e.clientY];
     const p = ptrs.get(e.pointerId);
     if (!p) { if (hover) on.wake(); return; }
@@ -97,13 +99,14 @@ export function createInput(canvas, camera, on) {
   addEventListener('keyup', e => { held.delete(e.code); });
 
   function releaseAll() {
-    ptrs.clear(); held.clear(); last = null; hover = null;
+    ptrs.clear(); held.clear(); last = null; hover = null; attention = 0;
     mode = null; padSpray = false;
   }
   addEventListener('blur', releaseAll);
 
   return {
     read(dt) {
+      attention = Math.max(0, attention - dt);
       let dx = 0, dy = 0;
       for (const k of held) if (KEYS[k]) { dx += KEYS[k][0]; dy += KEYS[k][1]; }
       const pad = navigator.getGamepads?.()[0];
@@ -128,6 +131,7 @@ export function createInput(canvas, camera, on) {
       const [p] = ptrs.values();
       const at = steer ? toWall(p.x, p.y) : null;
       return {
+        watching: attention > 0,
         precision,
         spray: mode === 'spray' || held.has('Space') || padSpray,
         /** The wall point the pointer steers to, or null. */

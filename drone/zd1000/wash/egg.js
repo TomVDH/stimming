@@ -2,7 +2,7 @@
 // Its eyes turn to follow the pointer across the wall.
 import { TextureLoader, SRGBColorSpace, Vector2, Vector3 } from 'three/webgpu';
 import { texture, uniform, vec2, vec3, float, floor, hash, smoothstep, length, normalize, mix, min, select } from 'three/tsl';
-import { WALL } from './layout.js';
+import { WALL, partAt } from './layout.js';
 
 const F = WALL.floor, BAY = WALL.bay, SILL = WALL.sill;
 // The cut-out in metres, and its depth behind the glass.
@@ -20,6 +20,8 @@ export function createEgg({ near = WALL.h / 2, every = false } = {}) {
   const tex = new TextureLoader().load(new URL('./egg.webp', import.meta.url).href);
   tex.colorSpace = SRGBColorSpace;
   const U = {
+    blink: uniform(0),
+    hit: uniform(new Vector3()),
     // The wall point the eyes look at, in metres.
     look: uniform(new Vector2(WALL.w / 2, WALL.h / 2)),
     // The one pane on this visit: bay, floor, and 1 for every pane.
@@ -29,6 +31,24 @@ export function createEgg({ near = WALL.h / 2, every = false } = {}) {
       every ? 1 : 0))
   };
   const t = texture(tex);
+  let nextBlink = 2 + Math.random() * 3;
+  function update(dt, pointer, pose, shot, still, idle) {
+    const eye = U.look.value, hit = U.hit.value;
+    const ease = 1 - Math.exp(-6 * dt);
+    eye.x += ((pointer?.[0] ?? pose.x) - eye.x) * ease;
+    eye.y += ((pointer?.[1] ?? pose.y) - eye.y) * ease;
+    if (still) { U.blink.value = hit.z = 0; return; }
+    const onGlass = shot && partAt(...shot.hit) === 'glass';
+    if (onGlass) {
+      hit.x = Math.floor(shot.hit[0] / BAY);
+      hit.y = Math.floor(shot.hit[1] / F);
+    }
+    hit.z += ((onGlass ? 0.72 : 0) - hit.z) * (1 - Math.exp(-(onGlass ? 18 : 6) * dt));
+    // Leave the eyes open when the frame loop sleeps.
+    nextBlink -= dt;
+    if (nextBlink < -0.14) nextBlink = 2.5 + Math.random() * 4;
+    U.blink.value = idle > 28 ? 0 : Math.max(0, 1 - Math.abs(nextBlink) / 0.14);
+  }
 
   /**
    * The room light with the face over it, where a pane holds one.
@@ -42,6 +62,8 @@ export function createEgg({ near = WALL.h / 2, every = false } = {}) {
     // Only the washable wall holds faces.
     const one = bx.equal(U.pane.x).and(k.equal(U.pane.y)).or(U.pane.z.greaterThan(0.5));
     const pick = one.and(p.x.greaterThanEqual(0)).and(p.x.lessThan(WALL.w));
+    const squint = select(bx.equal(U.hit.x).and(k.equal(U.hit.y)), U.hit.z, float(0));
+    const open = U.blink.max(squint).oneMinus();
     // The view ray meets the cut-out's plane behind the glass.
     const q = p.add(d.xy.mul(float(DEPTH).div(d.z.negate().max(0.2))));
     // Each face stands at its own spot in its pane.
@@ -64,11 +86,17 @@ export function createEgg({ near = WALL.h / 2, every = false } = {}) {
       col = mix(col, IRIS, iris.mul(inWhite));
       col = mix(col, PUPIL, pupil.mul(inWhite));
       col = mix(col, GLINT, glint.mul(inWhite));
+      // The lids meet along a curved ink line.
+      const u = e.div(r);
+      const seam = u.y.sub(u.x.mul(u.x).mul(0.16)).add(0.08).abs();
+      const edge = seam.sub(open.mul(1.28));
+      const lid = smoothstep(-0.05, 0.02, edge).mul(smoothstep(0.9, 1.04, length(u)).oneMinus());
+      col = mix(col, mix(PUPIL, vec3(0.44, 0.19, 0.11), smoothstep(0.04, 0.12, edge)), lid);
     }
     const a = select(pick.and(inside), s.a, float(0));
     // The cut-out stands close to the glass, in daylight: brighter than the dim room.
     return mix(c, col.mul(2.4), a);
   }
 
-  return { U, over, dispose: () => tex.dispose() };
+  return { U, update, over, dispose: () => tex.dispose() };
 }
