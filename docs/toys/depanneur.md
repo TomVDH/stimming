@@ -32,9 +32,10 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 
 ## Controls
 
-- Drag: shovel. One scoop takes a layer of 0.1 m: the walk needs about five to reach the ground, the bank seven. The blade holds 0.045 m³; the rest falls off both ends as lumps. Let go: it throws the load, farther for a quick hand. Arrow keys: shovel at walking pace, with a short throw at the end.
-- Move the mouse: the eye leans up to 0.9 m aside and 0.35 m up, over 2.2 s, as in Sonder. It holds still while the hand shovels. Wheel: zoom, up to 2.2 times (Tom, 2026-12-19: "for now"). The camera always sways a little, at Sonder's size on the screen. With reduced motion it neither sways nor leans.
-- View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home goes back to the first view and opens the zoom. The shovel works in every view.
+- Drag on snow: shovel. One scoop takes a layer of 0.1 m: the walk needs about five to reach the ground, the bank seven. The blade holds 0.045 m³; the rest falls off both ends as lumps. Let go: it throws the load, farther for a quick hand. Arrow keys: shovel at walking pace, with a short throw at the end.
+- Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
+- The eye leans after the cursor and sways a little, as in Sonder. It holds still while the hand shovels. Reduced motion cuts the sway, lean and easing.
+- View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Lively.
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
 - Settings and Dev share Storm and Fog.
@@ -70,7 +71,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/light.ts` | The light levels, the lamp and tube colours, the panes, and the shop's beams with the shadow of their bars and posters |
 | `src/fog.ts` | The rushing fog's light (city, street lamps, shop beams), its path round the corner, and the shop, which it stays out of |
 | `src/shots.ts` | The seven views: place, aim, lens, and how far each leans |
-| `src/camera.ts` | The camera's sway, lean, zoom and cut, pure |
+| `src/camera.ts` | The camera's sway, lean, damped pan, dolly and cut, pure |
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
 | `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |
 | `src/scene/print.ts`, `threshold.ts` | Lanterne light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, crates and newspaper box |
@@ -101,7 +102,7 @@ Icicles grow in separate runs along the outer lip of the cornices. The crystals 
 
 The street pass tests the crystals against its depth. `view.ts` blends the pass's normal and colour layers, so a glint leaves the snow's own values for the bounce light. The sky, lamps and shop windows light them. The falling flakes keep their own pass.
 
-One scene pass, then the bounce light and its smoothing (`screenlight-tsl.ts`). The rushing fog goes over that frame, then the flakes, a second scene: the smoothing would smear both. AgX tone map. With Look Film, shared Film takes that finished frame: 30 frames a second, the blend and the finish; the near lamp on the side street lights the lens dirt. The camera hardly moves, so Film's blur moves nothing; its shutter sets the flakes' streak instead. Four shadow maps: the shop's three beams and the street lamp.
+One scene pass, then the bounce light and its smoothing (`screenlight-tsl.ts`). The rushing fog goes over that frame, then the flakes, a second scene: the smoothing would smear both. AgX tone map. With Look Film, shared Film takes that finished frame: 30 frames a second, the blend and the finish; the near lamp on the side street lights the lens dirt. Film and the flakes follow the camera's focus distance. The flake boxes follow the eye, but the flakes stay in world space. Four shadow maps: the shop's three beams and the street lamp.
 
 The shop lights the street through three panes: the front, the side and the door. Each pane throws one beam from a point behind the glass. A mask of the pane (bars black, posters in their colours) shades the beam, and the shade blurs with distance. The snow, the fog and the flakes read the same beam, so a window bar shades all three. People, the near car, the shovel and the snowbanks throw shadows in the beams (layer `CASTS`).
 
@@ -137,7 +138,7 @@ Street reference: [rue Villeneuve, Images Montréal](https://imtl.org/rue_montre
 
 ## Tests and QA
 
-`tests/depanneur-snow.test.mjs`: 28 tests. The blade keeps the snow's volume and scrapes to the ground; a throw clears a deep bank and goes as far as the hand is quick; fast sweeps leave no high mound; no lump pops off; every mesh that a shader moves keeps its last place; a pile holds no slope that is too steep; a wall shows no grid steps; the snowfall refills and stops; every light level has its Dev row. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, the zoom, the cut, reduced motion, and that no view stands in a wall or centres the shop.
+`tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates and paper box. A throw clears a deep bank. The tests also cover slopes, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
 
 `tests/depanneur-flat.test.mjs`: 5 tests. Each window looks into one room, fits its wall and has its cover; the rooms do not overlap; the shared rows hold the module's defaults.
 

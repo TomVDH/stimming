@@ -98,9 +98,8 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     ssgi: a.ssgi, ao: b.ao, ssr: c.ssr, traa: d.traa, denoise: e.denoise, temporalReproject: f.temporalReproject, recurrentDenoise: g.recurrentDenoise,
   });
 
-  // The camera hardly moves: the blur only needs the distance to the shop.
-  const reach = () => Math.hypot(shot.aim[0] - shot.pos[0], shot.aim[1] - shot.pos[1], shot.aim[2] - shot.pos[2]);
-  const film = makeToyFilm(TSL, GPU, renderer, { toy: 'depanneur', camera, dist: reach, reduced, look: null });
+  const rig = createRig(reduced()), pose: Pose = { pos: shot.pos, aim: shot.aim, fov: shot.fov };
+  const film = makeToyFilm(TSL, GPU, renderer, { toy: 'depanneur', camera, dist: () => rig.focus, reduced, look: null });
   const beat = filmClock(film.look.fps), spot = new GPU.Vector3();
   let lens: Lamp | null = null;
   const dirt = () => {
@@ -113,7 +112,6 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   const el = () => renderer.domElement;
   const fns: ((dt: number) => void)[] = [];
   let awake = SETTLE, visible = false, fog: Fog | null = null, step = 1 / 60;
-  const rig = createRig(reduced()), pose: Pose = { pos: shot.pos, aim: shot.aim, fov: shot.fov };
   const place = (dt: number) => {
     const moves = rig.place(camera, pose, dt);
     steady.position.copy(camera.position);

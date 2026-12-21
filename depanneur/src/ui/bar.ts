@@ -37,7 +37,7 @@ export function showTime(ui, hour: number) {
 /** What the bar drives; main.ts fills it once the view stands. */
 export const H = { film: (): unknown => null, look: (_film: boolean) => {}, wake: () => {}, light: () => {}, bounce: () => {}, rooms: () => {}, view: (_id: string) => {}, next: () => {}, home: () => {} };
 
-const KEYS = [['drag', 'Shovel the snow'], ['let go', 'Throw it: a quick hand throws further'], ['scroll', 'Zoom'], ['arrows', 'Shovel with the keyboard'], ['V', 'Next view'], ['home', 'First view, no zoom']];
+const KEYS = [['drag', 'Pan on the shop, shovel on the snow'], ['right drag', 'Pan anywhere, or drag with two fingers'], ['scroll', 'Move closer or back, or pinch'], ['let go', 'Throw the snow'], ['arrows', 'Shovel with the keyboard'], ['V', 'Next view'], ['home', 'Reset the camera']];
 const VIEW = { type: 'choice', id: 'view', label: 'View', value: SHOTS[0].id, persist: true, options: SHOTS.map(s => ({ value: s.id, label: s.label })), onPick: v => H.view(v) };
 const FILM = { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blend, a touch of blur and a film finish.', value: 'lively', persist: true,
   options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: v => H.look(v === 'film') };
@@ -66,7 +66,8 @@ const DEV = [
   cam('lean', 'Follows sideways (m)', 0, 3, 0.05, 'How far the eye goes aside with the cursor.'),
   cam('rise', 'Follows up (m)', 0, 1.5, 0.05, 'How far the eye goes up with the cursor.'),
   cam('ease', 'Follow ease (s)', 0.1, 5, 0.1, 'How long the eye takes to follow.'),
-  cam('zoom', 'Closest zoom', 1, 4, 0.1, 'How close the wheel goes.'),
+  cam('weight', 'Pan damping (s)', .08, .8, .01, 'How long the camera takes to follow a drag.'),
+  cam('distance', 'Closest distance (m)', 3, 6, .1, 'The closest the camera can move to the doorway.'),
   row('settle', 'Settles (m/h)', 12, 0.1, SETTLE.rate, 'New snow on cleared ground, in a full storm.', v => { SETTLE.rate = v; }),
   row('holds', 'Blade holds (m³)', 0.12, 0.001, BLADE.holds, 'A full blade spills to its sides.', v => { BLADE.holds = Math.max(0.005, v); }),
   row('bite', 'Scoop depth (m)', 0.4, 0.005, BLADE.bite, 'Snow that one scoop takes off.', v => { BLADE.bite = Math.max(0.01, v); }),

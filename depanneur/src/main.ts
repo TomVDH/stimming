@@ -60,7 +60,6 @@ try {
   H.wake = () => view.wake();
   H.view = id => {
     shot = shotOf(id);
-    flakes.frame(shot.pos, shot.aim);
     shovel.hide();
     view.cut(shot);
   };
@@ -73,7 +72,7 @@ try {
     e.preventDefault();
     H.home();
   });
-  flakes.frame(shot.pos, shot.aim);
+  const ahead = view.camera.position.clone();
   view.filming(bar.setting('look')?.value === 'film');
   view.mist(fog);
   view.over(flakes.scene, flakes.size);
@@ -87,6 +86,7 @@ try {
       shop.set(stateAt(SKYV.skHour));
       showTime(bar, SKYV.skHour);
     }
+    flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);
     plume?.step(dt, weather.wind.length());
     rooms?.step(dt);
