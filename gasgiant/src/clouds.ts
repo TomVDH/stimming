@@ -1168,7 +1168,8 @@ void main() {
   // The slab of cloud between the top shell and the bottom shell.
   // Rays stop at the zone's floor: nothing under it shows from this zone.
   vec2 hT = sphereHit(ro, rd, R + TOP), hB = sphereHit(ro, rd, R + max(BOT, ZLO));
-  float t0 = camH > TOP ? hT.x : 0.0;
+  // Both intersections are behind the eye when looking up from orbit.
+  float t0 = camH > TOP ? max(0.0,hT.x) : 0.0;
   float t1 = hB.x > 0.0 && hB.x < 1e8 ? hB.x : hT.y;
   if (camH > TOP && hT.x > hT.y) t1 = -1.0;
   float air = 1.0 - smoothstep(24.0, 42.0, camH);
@@ -1216,6 +1217,17 @@ void main() {
     float sk = 1.0;
     bool refined = false;
     int n = int(uSteps);
+    // Near the top of the shell, grazing rays start close to the eye but
+    // travel thousands of km. Reach the floor or tangent in 80% of the
+    // budget. Clear steps advance 1.6 * ds. Keep the rest for the skin.
+    float clearGrow = 0.0;
+    // @seg ammonia
+    if (camH>24.0 && !nearOnly) {
+      float goal = min(t1,-dot(ro-PC,rd));
+      float span = (max(goal,t0)+32.0)/(t0+32.0);
+      clearGrow = (pow(span,1.25/max(1.0,uSteps))-1.0)/1.6;
+    }
+    // @end
     for (int i = 0; i < 400; i++) {
       if (i >= n || t > t1 || T < 0.02) break;
       // @seg upper
@@ -1224,7 +1236,8 @@ void main() {
       if (twT2 > 0.0 && t >= twT2) { col += T * twC2.rgb; T *= 1.0 - twC2.a; twT2 = -1.0; }
       // @end
       vec3 p = ro + rd * t;
-      float ds = min(0.3 + mix(0.0075, grow, air) * t, cap + (0.004 + 0.006 * vw) * t) * sk;
+      float ds = min(0.3 + mix(0.0075, grow, air) * t, cap + (0.004 + 0.006 * vw) * t);
+      ds = (refined ? ds : max(ds,clearGrow*(t+32.0)))*sk;
       sk = min(1.0, sk * 1.3);
       float lod = clamp(log2(1.0 + t / 120.0), 0.0, 4.0);
       float local = 0.0;
@@ -1275,7 +1288,7 @@ void main() {
       if (dn > 0.003 && !refined && ds > 0.5) {
         refined = true;
         // The loop's end adds this step back, so step back two.
-        t -= ds * 3.2;
+        t = max(t0-ds,t-ds*3.2);
         sk = 0.2;
         dn = 0.0;
       }
