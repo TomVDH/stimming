@@ -215,20 +215,23 @@ float band(float h, float lo, float hi, float w) { return smoothstep(lo - w, lo 
 // The gyre: a vast vortex in the abyss, its eyewall 280 km across, far ahead.
 const vec2 GY_C = vec2(-120.0, -420.0);
 float gyreEye(vec2 xz) { return 1.0 - smoothstep(110.0, 135.0, length(xz - GY_C)); }
-// One thin patch in the ammonia undercast between the two close columns.
-const vec2 RIFT = vec2(-6.0, -76.0);
+// The break lies beyond the right-hand column. Its light travels across the void.
+const vec2 RIFT = vec2(77.0, -117.0);
+vec3 riftDir(vec2 xz, float h) {
+  return normalize(vec3(RIFT.x - xz.x, max(2.0 - h, 0.1), RIFT.y - xz.y));
+}
 // Project the ragged shade of the lip along the rays from the opening.
 // The finite width at the throat keeps the source soft at grazing angles.
 float riftLight(vec2 xz, float h) {
   float drop = max(0.0, -h);
   vec2 slope = (xz - RIFT) / (drop + 2.0);
-  vec2 edge = (slope + vec2(0.24, -0.32)) * vec2(0.92, 2.8);
+  vec2 edge = (slope + vec2(2.36, -1.12)) * vec2(0.52, 1.7);
   float r2 = dot(edge, edge);
   if (r2 >= 1.0) return 0.0;
-  vec4 lip = textureLod(uVol, vec3(slope * vec2(1.18, 0.09) + vec2(0.21, 0.62), 0.47 + uT * 0.0008), 0.0);
+  vec4 lip = textureLod(uVol, vec3(edge * vec2(1.18, 0.09) + vec2(0.21, 0.62), 0.47 + uT * 0.0008), 0.0);
   // Unequal gaps in the same lip. The finer structure drifts across them.
-  vec4 x = (slope.x + 0.065 * (lip.g - 0.5) - vec4(-0.83, -0.54, -0.23, 0.17))
-    / vec4(0.09, 0.15, 0.065, 0.105);
+  vec4 x = (edge.x + 0.09 * (lip.g - 0.5) - vec4(-0.63, -0.17, 0.24, 0.56))
+    / vec4(0.1, 0.135, 0.075, 0.105);
   float slits = dot(exp(-x * x), vec4(0.65, 1.0, 0.78, 0.58));
   float lanes = 0.024 + slits * (0.34 + 0.86 * smoothstep(0.25, 0.75, lip.a));
   return (1.0 - smoothstep(0.12, 1.0, r2)) * mix(1.0, lanes, smoothstep(0.0, 5.0, drop));
@@ -949,9 +952,9 @@ void main() {
         // Transmitted light catches the ragged lip and the banks below the opening.
         if (h > BROWN_TOP - 6.0 && h < 5.0) {
           vec3 gap = vec3(p.x - RIFT.x, h, p.z - RIFT.y);
-          float lip = exp(-dot(gap, gap) / 46.0);
+          float lip = exp(-dot(gap, gap) / 78.0);
           float pool = riftLight(p.xz, h) * smoothstep(BROWN_TOP - 6.0, BROWN_TOP, h);
-          diffuse += vec3(1.0, 0.92, 0.78) * (5.6 * lip + 0.86 * pool) * (0.36 + lit)
+          diffuse += vec3(1.0, 0.92, 0.78) * (9.0 * lip + 0.86 * pool) * (0.36 + lit)
             * (1.0 - smoothstep(0.0, 5.0, h)) * uRays;
         }
         vec3 sky = SKY_C * L.a * (0.25 + 0.75 * open) * (0.6 + 0.4 * ring);
@@ -982,12 +985,12 @@ void main() {
           // Ceiling funnels are backlit and side-lit (Tom, 2026-11-24): the thin outer wall glows
           // toward the light behind them, the side to the light lifts, and the body is brighter.
           if (tw.w > 1.5) {
-            vec3 lb = normalize(normalize(vec3(rd.x, 0.0, rd.z) + 1e-5) + vec3(0.0, 0.35, 0.0));
+            vec3 lb = riftDir(p.xz, h);
             float back = min(clPhase(dot(rd, lb)), 4.0);
             // The rim is where the view grazes the wall: the silhouette, not the face.
             float fa = (tw.w - 2.0) * 6.2831853;
             float graze = 1.0 - abs(dot(vec2(cos(fa), sin(fa)), normalize(rd.xz + 1e-5)));
-            float rim = smoothstep(0.4, 1.0, tw.y) * graze * graze;
+            float rim = smoothstep(0.4, 1.0, tw.y) * graze * graze * smoothstep(-0.2, 0.3, tw.x);
             vec3 lv = L.rgb * mix(1.0, 0.85, L.a) * uTune.y;
             Lc = Lc * mix(1.0, 1.2, uRimK) + alb * lv * (rim * back * 1.6 + rim * (0.5 + 0.5 * tw.x) * 0.6 + 0.15 * (0.5 + 0.5 * tw.x)) * uRimK;
           }
@@ -1052,9 +1055,9 @@ void main() {
             float fan = riftLight(p.xz, hg);
             float shT = 0.36 * pow(sh, 1.5 + 3.0 * fall) * phS;
             if (fan > 0.0) {
-              vec3 toGap = normalize(vec3(RIFT.x - p.x, vo.x - hg, RIFT.y - p.z));
+              vec3 toGap = riftDir(p.xz, hg);
               float phase = mix(1.0, clPhase(dot(rd, toGap)), 0.38);
-              shT += 22.0 * fan * phase / (1.0 - hg * 0.095);
+              shT += 17.0 * fan * phase / (1.0 - hg * 0.14);
             }
             // Not the void's green: pearl under the ceiling, then rose-violet or ice blue by place.
             float hue = textureLod(uVol, vec3(p.xz / 340.0, 0.47), 0.0).b;

@@ -579,8 +579,8 @@ function basis() {
   const voidAim = cabinOff() ? 0 : smooth(6, -6, S.alt) * smooth(BROWN_TOP - 4, BROWN_TOP + 8, S.alt);
   // Clear the upper rim of the port as the opening rises above the probe.
   const riftAim = voidAim * smooth(-3, -17, S.alt) * smooth(BROWN_TOP + 9, -22, S.alt);
-  const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) - (2 + 6 * wide) * riftAim) * DEG;
-  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (12 - wide) * riftAim) * DEG;
+  const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim) * DEG;
+  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim) * DEG;
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
   const X = [ca, 0, sa];

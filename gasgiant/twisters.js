@@ -144,7 +144,7 @@ float ceilFunnel(vec3 p, float h, vec4 n1, vec4 n2, out vec4 tw) {
     twd *= mix(0.45, 1.0, smoothstep(0.0, 0.15, f));
     if (twd > res) {
       res = twd;
-      vec3 lt = deepLight(normalize(p - PC));
+      vec3 lt = riftDir(p.xz, h);
       tw = vec4(dot(q / max(rr, 1e-3), normalize(lt.xz + 1e-5)), clamp(rr / (edge * 1.25 + 0.3), 0.0, 1.0), f, 2.0 + fract(atan(q.y, q.x) / 6.2831853 + 1.0));
     }
   }
@@ -193,10 +193,8 @@ vec4 twister(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout flo
   // Some taper to a tip wherever they stand (Tom, 2026-11-24).
   float gr = A.w > 3.5 ? 0.0 : twGround(A.xy);
   vec3 upv = normalize(vec3(A.x, 0.0, A.y) - PC);
-  // Backlit (Tom, 2026-11-24): the light comes from behind the twister, as the eye sees it, and from above.
-  vec3 bk = normalize(vec3(A.x - ro.x, 0.0, A.y - ro.z) + 1e-4);
-  vec3 ld = normalize(mix(deepLight(upv), normalize(bk + upv * 0.8), 0.75));
-  float phL = clPhase(dot(rd, ld));
+  vec3 ld = riftDir(A.xy, B.x + 0.5 * B.y);
+  float phL = min(4.0, clPhase(dot(rd, ld)));
   vec3 alb0 = mix(pal(0.5), vec3(0.85), 0.35);
   vec3 col = vec3(0.0);
   vec3 ceilC = mix(pal(0.05), vec3(0.8), 0.25);
@@ -250,7 +248,7 @@ vec4 twister(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout flo
       vec3 amb = L.rgb * (0.05 + 0.1 * (1.0 - L.a)) * vec3(0.7, 0.85, 1.2) * (0.3 + 0.55 * f) * exp(-(1.0 - depth) * 1.6);
       amb += lut(B.x + 3.0).rgb * 0.12 * (1.0 - f) * max(0.0, -N.y + 0.3) * uTune.z;
       // Rim: the thin grazing edge glows toward the light.
-      float rim = pow(1.0 - abs(dot(N, rd)), 3.0) * depth * phL;
+      float rim = pow(1.0 - abs(dot(N, rd)), 3.0) * depth * phL * smoothstep(-0.2, 0.3, side);
       // Volumetric backlight: the light behind shines through what column lies toward it.
       // The path to the wall along the light's level way gives the depth; thin edges glow, the core stays dark.
       vec2 lh = normalize(ld.xz + 1e-5);
@@ -327,14 +325,6 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
   ta = max(ta, ta0);
   tb = min(tb, tb0);
   if (ta >= tb) return vec4(0.0);
-  // The light comes from behind the twister as the eye sees it, a little above and to the left: the spike's.
-  vec3 bk = normalize(vec3(A.x - ro.x, 0.0, A.y - ro.z) + 1e-4);
-  vec3 sd = normalize(cross(bk, vec3(0.0, 1.0, 0.0)));
-  vec3 ld = normalize(bk * 0.9 + vec3(0.0, 0.35, 0.0) + sd * 0.25);
-  // Diffuse light enters through the ceiling on the sunward flank.
-  vec3 side = normalize(vec3(SUN.x,0.93,SUN.z)-0.52*bk);
-  float pha = tvPhase(dot(rd, ld));
-  float scatter = 0.15 * tvPhase(dot(rd, ld) * 0.5);
   // Over cloud the foot melts into the deck; over a hole, or for a tip twister, the funnel tapers to a tip.
   float gr = A.w > 3.5 ? 0.0 : twGround(A.xy);
   // Steps of 0.18 shape km; the jitter and the frame history fill between them.
@@ -344,7 +334,7 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
   for (int k = 0; k < 160; k++) {
     if (t > tb || Tt < 0.03) break;
     vec3 p = ro + rd * t;
-    float Y = (altOf(p) - B.x) / s;
+    float h = altOf(p), Y = (h - B.x) / s;
     vec2 axis = twAxis(Y, v, ph);
     vec2 q = (p.xz - A.xy) / s - axis;
     float f0 = Y / TW_H;
@@ -354,7 +344,11 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
     if (r > R * 1.7 + 0.8) { t += max((r - R * 1.7 - 0.8) * 0.6, st) * s; continue; }
     float d = tvDens(q, Y, v, R, turn);
     if (d > 0.002) {
-      // The light's depth toward the light behind, over four growing taps.
+      // Trace through the wall toward the opening, including the bend at this height.
+      vec3 ld = riftDir(p.xz, h);
+      float mu = dot(rd, ld);
+      float pha = 1.8 + min(4.5, tvPhase(mu)) * 0.5;
+      float scatter = 0.15 * tvPhase(mu * 0.5);
       float od = 0.0, ls = 0.35;
       vec3 pl = vec3(q.x, Y, q.y);
       for (int j = 0; j < 4; j++) {
@@ -366,8 +360,11 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
       float f = Y / TW_H;
       float shade = smoothstep(0.53,0.92,f);
       od = od * (v == 2 ? 12.0 : 7.0) + shade * 1.5;
-      float sun = 0.22 * exp(-od) * pha * uRimK + exp(-od * 0.25) * scatter;
+      float facing = dot(q, ld.xz) / max(0.001, r);
+      float rim = smoothstep(-0.35, 0.26, facing);
+      float sun = 0.22 * exp(-od) * pha * rim * uRimK + exp(-od * 0.25) * scatter;
       // A short second path resolves shadows under the collars.
+      vec3 side = normalize(ld + vec3(0.0, 1.2, 0.0));
       float cover = 0.0;
       for (int j=0; j<3; j++) {
         float reach = j == 0 ? 0.23 : j == 1 ? 0.61 : 1.36;
@@ -420,7 +417,10 @@ vec4 twCard(int i, vec3 ro, vec3 rd, float ta, float tb, inout float tF) {
   if (vT.x < 0.0 || vT.x > 1.0 || vT.y < 0.0 || vT.y > 1.0) return vec4(0.0);
   // The mip level from the distance: frame texels over a pixel's width at t (Tom, 2026-11-24: flicker).
   float lod = log2(max(1.0, t * uPixA * CD_W / (2.0 * CD_FX * s * A.z)));
-  vec4 c = card(int(A.w + 0.5) % 4, vT, uT, B.w, B.z, lod);
+  // Project the same world light across this column, independent of the camera turn.
+  vec2 right = normalize(vec2(ro.z - A.y, A.x - ro.x));
+  float lightSide = dot(riftDir(A.xy, h).xz, right);
+  vec4 c = card(int(A.w + 0.5) % 4, vT, uT, B.w, B.z, lod, lightSide * uRimK);
   if (c.a < 1e-3) return vec4(0.0);
   // The void's light sets the card's level; the hue stays the card's own.
   c.rgb *= dot(lut(h).rgb, vec3(0.3, 0.5, 0.2)) * uCardK;
@@ -610,8 +610,8 @@ float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / (4.0 * PI * 
 float phase(float mu) { return mix(hg(mu, 0.75), hg(mu, -0.2), 0.3) * 4.0 * PI; }
 void main() {
   gV = uV;
-  // The spike's light from behind: the eye looks along -z, the light comes toward it.
-  vec3 L = normalize(vec3(-0.25, 0.35, -0.9));
+  // Bake neutral backlight. The card selects the lit edge for each column.
+  vec3 L = normalize(vec3(0.0, 0.35, -0.9));
   vec3 Lc = vec3(0.85, 1.0, 0.95) * 1.1;
   // Parallel rays: a card has no perspective of its own.
   vec3 ro = vec3((vUv.x - 0.5) * 2.0 * CD_FX, vUv.y * CD_FY, CD_FX), rd = vec3(0.0, 0.0, -1.0);
@@ -644,8 +644,8 @@ void main() {
       od = od * uOd * (gV == 2 ? 2.0 : 1.0) + smoothstep(0.55, 1.0, f) * 1.5;
       float mu = dot(rd, L);
       float sunL = 0.24 * exp(-od) * phase(mu) + 0.15 * exp(-od * 0.25) * phase(mu * 0.5);
-      // Spend the last two taps on the sunward folds.
-      vec3 side = normalize(vec3(0.85,0.93,0.28));
+      // The last two taps keep the folds under the overhead light.
+      vec3 side = normalize(vec3(0.0,0.93,0.28));
       float cover = 0.37*dens(p+0.37*side,3) + 1.15*dens(p+1.15*side,3);
       float flank = 0.24*exp(-2.8*cover)*(1.0-0.72*smoothstep(0.53,0.92,f));
       vec2 qa = p.xz - axisAt(p.y);
@@ -719,7 +719,7 @@ vec3 cardTint(float Lu, float f) {
 }
 // v: the variety. t: the time in s. ph: the twister's phase. spin: its spin in rad/s.
 // lod is the mip level: the caller works it out, since a read in a branch has no derivatives.
-vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod) {
+vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod, float lightSide) {
   // Half the twister's spin: massive columns turn slowly (Tom, 2026-11-24).
   float ft = fract(t * spin * 0.5 / 6.2831853 + ph * 0.1) * float(CD_NF);
   int f0 = int(ft), f1 = (f0 + 1) % CD_NF;
@@ -744,8 +744,12 @@ vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod) {
     vec2 cb = textureLod(uBook, vec3(u, float(v * CD_NF + f1)), lod).rg;
     c += mix(ca, cb, fract(ft)) * (k == 0 ? 1.0 - wf : wf);
   }
-  float f = vT.y * CD_FY / 24.0;
-  float L = c.r * c.r * 4.0;
+  // Follow the bent axis of each scrolled copy, not the centre of the rectangle.
+  float f = max(0.0, (uv.y - 0.035 * mix(p0, p1, wf)) * CD_FY / 24.0);
+  float bend = v == 1 ? 0.45 : v == 2 ? 1.25 : 1.0;
+  float x = (uv.x - 0.5) * 2.0 * CD_FX - bend * 4.2 * sin(f * 3.0 + 0.3) * f;
+  float flank = clamp(x / (v == 1 ? 4.0 : 1.4), -1.0, 1.0);
+  float L = c.r * c.r * 4.0 * clamp(0.87 + 1.35 * flank * lightSide, 0.25, 2.0);
   vec3 rgb = cardTint(L / max(c.g, 1e-3), f) * (L + 0.05 * c.g);
   // Alpha gradients mask the top and the foot (Tom, 2026-11-24).
   // A slow wobble across the card keeps each fade off a straight line.
