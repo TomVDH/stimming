@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -952,7 +952,7 @@ function render(dt: number) {
   cabin.uSlit = [TUNE.slitSide === 'left' ? -1 : TUNE.slitSide === 'right' ? 1 : 0, TUNE.slitAngle * DEG, TUNE.slitWidth / 1000, TUNE.slitOffset / 100];
   cabin.uSlitLight = TUNE.slitLight;
   cabin.uPortGain = 0.35 * gainAt(S.lum);
-  cabin.uGauge = [bar(S.alt), -S.alt, 1 / gainAt(S.lum)];
+  cabin.uGauge = [bar(S.alt), -S.alt, 1 / gainAt(S.lum), gasKelvin(S.alt)];
   cabin.uMeter = alarmPreview < 0 ? meter : 3 + clamp((alarmPreview - 1.85) / 0.65, 0, 1);
   cabin.uShort = [alarmPreview < 0 ? shortAge : alarmPreview - 2.5, frozen ? 0 : 1, smoke.g];
   cabin.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];

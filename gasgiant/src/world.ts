@@ -30,11 +30,19 @@ export const ALT_TOP = 260, ALT_DEEP = -640;
 // Under the 1 bar level the gas warms on an adiabat: 22 bar at -150 km, 1,000 bar at -640 km.
 export const bar = (h: number) => h > 0 ? Math.exp(-h / 27) : Math.pow(1 - h / 105.6, 3.5);
 
-// The same model as bar(): 165 K at one bar, T proportional to P^(2/7).
-// The instrument trips on ambient conditions, not the temperature inside.
+// Ambient gas in kelvin, independent of entry heating on the shield.
+// A cold tropopause near 0.1 bar separates the warmer upper air from the
+// convective column. Below one bar, T = 165 K * P^(2/7), using bar() above.
+export function gasKelvin(h: number) {
+  if (h <= 0) return 165 * (1 - h / 105.6);
+  if (h < 60) return 110 + 55 * (1 - h / 60) ** 2;
+  const t = Math.min(1, (h - 60) / 200);
+  return 110 + 65 * t * t * (3 - 2 * t);
+}
+
 export function meterState(h: number, speed: number, previous: number, seekingCrush: boolean) {
   if (bar(h) < 500) return 0;
-  if (165 * (1 - h / 105.6) < 1080) return 1;
+  if (gasKelvin(h) < 1080) return 1;
   const remaining = h - ALT_DEEP;
   // The Depth slider brakes near its stop. A held dive keeps its selected speed.
   // The final glide runs at 10 km/s and takes another 0.5 s to brake.
