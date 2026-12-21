@@ -16,7 +16,7 @@
 
 ## Idea
 
-A signed-distance shape melts between twenty forms while candy-coloured blobs orbit, collide and dissolve into it. The pointer is a soft pip with a trailing spring; dragging the middle stretches the shape like rubber.
+A signed-distance shape melts between twenty built-in forms and a freehand drawing while candy-coloured blobs orbit, collide and dissolve into it. Pull the shape to stretch it, then pull farther to break off a blob.
 Changing roams eight hidden forms. Twelve named forms can also be picked directly, and Blend controls how readily separate fields join.
 
 ## Rules
@@ -41,11 +41,11 @@ Bar: v3 (`src/main.ts`).
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Shape`, stepper: Changing plus twelve named forms |
-| Bottom left (actions) | Clear (C), enabled only while blobs remain |
+| Top left (choice) | `Shape`, stepper: Changing, twelve named forms and Drawing |
+| Bottom left (actions) | Draw (D), Split or Merge (P), Clear (C) while blobs or a drawing remain |
 | Bottom right (slider) | `Blend`, 0.02 to 0.3, default 0.14 |
 | Key strip | click add a blob; drag throw a blob; drag stretch the shape; arrows move the aim |
-| How to play (`help`) | Move the aim; add or throw a blob; stretch the shape; arrows and Shift arrows move the aim; Space adds; C clears |
+| How to play (`help`) | Move the aim; add, throw or pull off a blob; D draws; P splits or merges; arrows and Shift arrows move the aim; Space adds; C clears |
 | Settings | Shape, Blend, Look (Candy or Liquid) and Quality; Clear is an action |
 | Dev (`?dev`) | None |
 <!-- /gen:bar -->
@@ -53,7 +53,9 @@ Bar: v3 (`src/main.ts`).
 | Gesture | Does |
 |---|---|
 | Click or tap | Adds a blob at the pip |
-| Drag | Throws a blob with pointer velocity, or stretches the shape when grabbed near its middle |
+| Drag | Stretch the shape, pull a blob free or catch and throw an existing blob |
+| Draw (D) | Trace one stroke. Close it for a filled shape or leave it open for a rope. Drawing recalls the last stroke until cleared. |
+| Split (P) | Separate the shape into two smaller copies along the longer axis. Merge brings them back together. |
 | Keys | Arrows move the aim, Shift takes larger steps, Space adds a blob, C clears |
 | Wheel, pinch, tilt | None |
 
@@ -87,7 +89,8 @@ The existing renderer draws one full-screen `ShaderMaterial`; three.js supplies 
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 78 | Page, stage, contour figure, importmap and bundle entry |
-| `src/main.ts` | 875 | Shader, morph physics, blobs, input, renderer and vignette in strict TypeScript |
+| `src/main.ts` | 1088 | Shader, morph physics, blobs, input, renderer and vignette in strict TypeScript |
+| `src/drawing.ts` | 58 | Converts a freehand stroke to a signed-distance field |
 | `tsconfig.json` | 12 | The toy's strict TypeScript project |
 <!-- /gen:files -->
 
@@ -95,7 +98,7 @@ The existing renderer draws one full-screen `ShaderMaterial`; three.js supplies 
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Shape and blobs | Stage canvas | `FRAG` in a three.js `ShaderMaterial` | Blends twenty signed-distance forms, the pip, trails and up to 32 field entries |
+| Shape and blobs | Stage canvas | `FRAG` in a three.js `ShaderMaterial` | Blends twenty built-in forms, a drawing, the pip, trails and up to 32 field entries |
 | Contours | Vignette canvas | Canvas 2D marching squares | Draws circle and square distance contours with the same smooth minimum |
 
 ### Uniforms
@@ -104,7 +107,9 @@ The existing renderer draws one full-screen `ShaderMaterial`; three.js supplies 
 |---|---|---|---|
 | `uRes` | `vec2` | Drawing-buffer size | Renderer size |
 | `uK` | `float` | Field blend width | 0.02 to 0.3 |
-| `uW[5]` | `vec4[]` | Weights for all twenty forms | Spring-interpolated, one active target |
+| `uW[6]` | `vec4[]` | Weights for all 21 forms | Spring-interpolated, one active target |
+| `uSplit` | `vec2` | Separation along the longer axis | Zero when merged |
+| `uSketch` | `sampler2D` | Signed distance to the drawing | `src/drawing.ts` builds the field on release |
 | `uPip`, `uVel`, `uPC` | `vec4`, `vec2`, `vec3` | Pip position, radius, visibility, tail and next colour | Pointer state |
 | `uPull` | `vec4` | Shape stretch vector and grab origin | Limited to 0.42 |
 | `uBl[32]`, `uBc[32]` | `vec4[]`, `vec4[]` | Blob capsules, OKLab colours and radii | Up to 24 live blobs plus pip trail |

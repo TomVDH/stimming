@@ -7,13 +7,13 @@ import { OUTPUT } from '../../shared/output.js';
 import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { bloomPass, type Bloom } from '../../shared/three-post.js';
-import { createPhoton2D, PHOTON2D_DEFAULTS, type Photon2D, type Photon2DParams } from '../../shared/photon2d.js';
-import { moduleRows } from '../../shared/devrows.js';
+import { createPhoton2D, PHOTON2D_DEFAULTS, type Photon2D } from '../../shared/photon2d.js';
+import { moduleRows, PHOTON_VIEWS } from '../../shared/devrows.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { createHandles, onRing as onHandleRing, arcHit as handleArcHit, arcValue, type HandleArc, type HandleRing } from '../../shared/handles.js';
 import type { SettingRow } from '../../shared/stim.js';
 
-type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'drop' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
+type Kind = 'source' | 'gem' | 'prism' | 'lens' | 'dlens' | 'drop' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
 type RGB = [number, number, number];
 type WeightedBin = [number, number];
 type Point = [number, number, number];
@@ -28,6 +28,7 @@ interface Geometry {
   L: number; s0: number;
 }
 interface Piece {
+  cut: number; spin: number; focus: number; bright: number;
   kind: Kind; w: number; h: number; side: number; a: number; t: number; tc: number; rl: number;
   len: number; th: number; rc: number; u: number; v: number; rot: number; k: number;
   x: number; y: number; r: number; g: Geometry; snap: number | null;
@@ -41,6 +42,7 @@ interface Strip {
 }
 interface Carry { kind: Kind; id: number; x0: number; y0: number; p: Piece | null; seg: Float64Array; }
 interface Drag {
+  velocity: number; lastTurn: number; travel: number;
   i: number; id: number; turn: boolean; shift: boolean; ox: number; oy: number; raw: number; aPrev: number;
   size: boolean; k0: number; d0: number; lamp?: 'focus' | 'bright';
 }
@@ -106,8 +108,11 @@ const DL_R = arc(21.65, 8, 12.05, 209.86, 150.14), DL_L = arc(-5.65, 8, 12.05, 2
 const CVX = arc(20, 8, 10, 216.87, 143.13, 6), CCV = arc(-1, 8, 10, -36.87, 36.87, 6);
 const FLAT: Pt[] = Array.from({ length: 6 }, (_, i) => [11.4 - i * 1.36, 2.8 + i * 2.08] as Pt);
 // Each pick in the Piece tray adds one piece.
-const KINDS: { value: Exclude<Kind, 'source'>; label: string; icon: string }[] = [
+const jewelIcon = '<path d="M1 6l3-3h8l3 3-7 8zM1 6h14M4 3l1.6 3L8 14l2.4-8L12 3M5.6 6L8 3l2.4 3"/>';
+const KINDS: { value: Kind; label: string; icon: string }[] = [
   { value: 'prism', label: 'Prism', icon: poly(TRI) + hatch([TRI[0], TRI[1], [8, 12.8]]) },
+  { value: 'gem', label: 'Gem', icon: jewelIcon },
+  { value: 'source', label: 'Lamp', icon: '<rect x="1" y="5.5" width="7" height="5" rx="1"/><path d="M6 5.5v5M9 6l6-3M9 8h6M9 10l6 3"/>' },
   { value: 'lens', label: 'Convex lens', icon: poly([...LENS_R, ...LENS_L]) + hatch(LENS_R) },
   { value: 'drop', label: 'Water drop', icon: '<circle cx="8" cy="8" r="5.4"/>' + hatch(DISC_R) },
   { value: 'dlens', label: 'Concave lens', icon: poly([...DL_R, ...DL_L]) + hatch([[8, 2], ...DL_R, [8, 14]]) },
@@ -152,8 +157,10 @@ const LIGHTS = [
 const LOOKS = [
   { value: 'lit', label: 'Lit', about: 'The glass and the light in their natural colours.',
     preview: whiteIcon },
-  { value: 'waves', label: 'Waves', about: 'The light is shown as waves. The picture builds over a few seconds, one colour at a time, and shows where waves spread and overlap.',
+  { value: 'waves', label: 'Waves', about: 'Hold still as the picture builds, one colour at a time. Overlapping waves leave bright and dark bands.',
     preview: `${SV}<path d="M1 5c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0"/><path d="M1 10c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0" stroke-width="${HAIR}"/></svg>` },
+  { value: 'paths', label: 'Ray paths', about: 'Tap a coloured ray to follow its wavelength through the glass. Tap empty space to show all rays.',
+    preview: `${SV}<path d="M1 8h5l4-2 5-4M6 8h4l5 1M6 8l4 2 5 4"/><circle cx="6" cy="8" r=".85" fill="currentColor"/></svg>` },
   { value: 'false', label: 'False colour', about: 'Each colour of the rainbow gets its own shade on a smooth scale, so neighbouring colours are easy to tell apart.',
     preview: `${SV}<path d="M2 12.5L8 3.5l6 9z"/>${['oklch(0.4 0.16 290)', 'oklch(0.58 0.14 230)', 'oklch(0.72 0.15 165)', 'oklch(0.85 0.16 110)', 'oklch(0.94 0.12 95)'].map((c, i) => `<path d="M${3 + i * 2.5} 14.5h2" stroke="${c}" stroke-width="1.2" stroke-linecap="butt"/>`).join('')}</svg>` },
   { value: 'index', label: 'Refractive index', about: 'Each piece of glass is tinted by how strongly it bends light, and its value is written on it.',
@@ -175,6 +182,8 @@ const readLook = () => {
   } catch { return 'lit'; }
 };
 let look = readLook();
+let beforeWaves = 'lit';
+let pathBin = -1;
 // The bar icon: Star Chart's filter in its mount.
 // The bar icon for Piece: a prism (Tom, 2026-12-14).
 const PIECE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6l8 13.8H4z"/><path d="M12 4.6v13.8"/></svg>';
@@ -183,12 +192,15 @@ const lookLabel = () => `View: ${LOOKS.find(v => v.value === look)!.label}`;
 interface LookTray { toggle(): void; sync(): void; }
 const lookTray = () => { try { return ui.action('view')?.tray as LookTray | null ?? null; } catch { return null; } };
 function setLook(v: string) {
+  pathBin = -1;
+  if (look !== 'waves') beforeWaves = look;
   look = v;
   wire = v === 'rays';
   geomDirty = true;
   try { localStorage.setItem(LOOK_KEY, v); } catch { /* storage is optional */ }
   const act = ui.action('view');
   if (act) act.label = lookLabel();
+  lookTray()?.sync();
   wake();
 }
 // Sellmeier terms per glass: [B, C] pairs, wavelength in micrometres.
@@ -225,11 +237,13 @@ const EXPERIMENTS = [
     preview: `${SV}<circle cx="9" cy="8" r="5"/><path d="M1 4.5l7.5-.3 5 4.5-7.5 4"/></svg>` },
   { value: 'screen', label: 'Spectrum', about: 'A screen catches the band of colours and shows which colours the lamp gives off.',
     preview: `${SV}<path d="M5 4l3 5.5H2z"/><path d="M7 7l6 2M7 7l6 4"/><path d="M14 6.5v6.5"/></svg>` },
+  { value: 'jewels', label: 'Jewelry Box', about: 'Three lamps shine through cut gems. Flick a ring to spin the colours, then tap the gem to stop.',
+    preview: `${SV}${jewelIcon}</svg>` },
 ];
 // A click already toggles a ribbon tray; only a key press should.
 let byKey = false;
 addEventListener('keydown', () => { byKey = true; setTimeout(() => { byKey = false; }); }, true);
-const isGlass = (p: Piece | undefined) => !!p && (p.kind === 'prism' || p.kind === 'lens' || p.kind === 'dlens' || p.kind === 'drop');
+const isGlass = (p: Piece | undefined) => !!p && (p.kind === 'gem' || p.kind === 'prism' || p.kind === 'lens' || p.kind === 'dlens' || p.kind === 'drop');
 // The picked glass piece shows its own glass; otherwise the last pick.
 const glassOf = () => (isGlass(pieces[sel]) ? pieces[sel].glass : glassPick);
 const glassLabel = () => `${FILTER}<span>${GLASSES[glassOf()].label}</span>`;
@@ -249,42 +263,44 @@ function syncGlass() {
 // Photon2D values: the module's default, then the preset, then Dev.
 const phoVals: Record<string, number> = { ...PHOTON2D_DEFAULTS, ...fxPreset('prism', 'photon2d'), ...fxStored('prism', 'photon2d', Object.keys(PHOTON2D_DEFAULTS)) };
 // The Waves view's own choices; Dev keeps the solver's tuning.
-// Crests, pulses and the live drag stay in Dev for now (Tom, 2026-12-13).
-const WAVE_KEYS = ['pol'];
-const phoSet = { width: 1, live: false, sharp: 0.3 };
+// The FX lab has time-dependent views. Prism shows only the steady result.
+const WAVE_KEYS = ['pol', 'view', 'live', 'show', 'pulse', 'pulseLen'];
+const DEFAULT_SHARP = 0.7, DEFAULT_WIDTH = 2.25;
+const phoSet = { width: DEFAULT_WIDTH, sharp: DEFAULT_SHARP };
 let sharpT = 0;
 // Saved rows come back on load without their handlers, so read them here.
 try {
   const got = (k: string) => localStorage.getItem(`stimming.prism.${k}`);
   const num = (k: string, d: number) => { const v = Number(got(k)); return got(k) != null && Number.isFinite(v) ? v : d; };
-  phoSet.width = num('wavewidth', 1);
-  phoSet.sharp = num('wavesharp', 0.3);
-  phoSet.live = got('wavelive') === '1';
+  phoSet.width = num('wavewidth', DEFAULT_WIDTH);
+  phoSet.sharp = Math.min(1, Math.max(0, num('wavesharp', DEFAULT_SHARP)));
   if (got('wavepol') === '0' || got('wavepol') === '1') phoVals.pol = Number(got('wavepol'));
 } catch { /* storage is optional */ }
 const waveRows: SettingRow[] = [
   { id: 'wavepol', group: 'Waves', label: 'Polarisation', type: 'choice', persist: true, value: String(phoVals.pol),
     hint: 'The direction the light vibrates in. Flat light hardly reflects at one exact angle.',
     options: [{ value: '0', label: 'Upright' }, { value: '1', label: 'Flat' }], onPick: x => { phoVals.pol = +x; phoTune(); } },
-  { id: 'wavewidth', group: 'Waves', label: 'Beam width', type: 'slider', persist: true, min: 0.5, max: 4, step: 0.05, value: 1,
+  { id: 'wavewidth', group: 'Waves', label: 'Beam width', type: 'slider', persist: true, min: 0.5, max: 4, step: 0.05, value: DEFAULT_WIDTH,
     hint: 'A narrow beam spreads out more as it travels.', onInput: x => { phoSet.width = x; phoTune(); } },
 ];
 // Sharpness trades build time for a finer picture, so it sits under Performance.
 const wavePerf: SettingRow[] = [
-  // Sharper light has shorter waves on a finer grid, so it spreads less.
+  // A finer grid fits more wavelengths across the table.
   // The grid is built again only once the slider rests.
-  { id: 'wavesharp', label: 'Beam sharpness', type: 'slider', persist: true, min: 0, max: 1, step: 0.05, value: 0.3,
+  { id: 'wavesharp', label: 'Beam sharpness', type: 'slider', persist: true, min: 0, max: 1, step: 0.05, value: DEFAULT_SHARP,
     hint: 'A sharper beam spreads less, but the picture takes longer to build.',
     onInput: x => { clearTimeout(sharpT); sharpT = window.setTimeout(() => { phoSet.sharp = x; phoTune(); }, 250); } },
-];
-const waveDev: SettingRow[] = [
-  { id: 'wavelive', group: 'Photon2D', label: 'Live drag', type: 'toggle', persist: true, value: false,
-    hint: 'A coarse grid runs live while a piece moves.', onToggle: on => { phoSet.live = on; phoTune(); } },
 ];
 const ui = initPage({ id: 'prism', bar: {
   settings: waveRows,
   performance: wavePerf,
-  dev: [...waveDev, ...moduleRows('photon2d', phoVals, () => phoTune(), { only: Object.keys(PHOTON2D_DEFAULTS).filter(k => !WAVE_KEYS.includes(k)) }) as SettingRow[]],
+  dev: [
+    { id: 'photon2d.view', group: 'Photon2D', label: 'Picture', type: 'choice', persist: true, value: String(phoVals.view),
+      options: PHOTON_VIEWS.map((label, i) => ({ label, value: String(i) })),
+      onPick: v => { phoVals.view = Number(v); phoDisplay(); } },
+    ...moduleRows('photon2d', phoVals, (key: string) => key === 'exposure' ? phoDisplay() : phoTune(),
+      { only: Object.keys(PHOTON2D_DEFAULTS).filter(k => !WAVE_KEYS.includes(k)) }) as SettingRow[],
+  ],
   choice: { label: 'Light', display: 'stepper', ribbon: true, value: '-1', options: LIGHTS, onPick: v => setLight(v) },
   actions: [
     // A tile drops the piece into the light; a drag up places it.
@@ -297,8 +313,8 @@ const ui = initPage({ id: 'prism', bar: {
       ribbon: true, title: 'Glass', options: GLASSES.map(({ value, label, about }) => ({ value, label, about, preview: glassIcon(value) })), closeKey: 'G',
       get: () => GLASSES[glassOf()].value, onPick: v => { setGlass(v); panel.focus({ preventScroll: true }); } } },
     // The View tray picks how the table draws (Tom, 2026-12-13).
-    { verb: 'view', label: lookLabel(), key: 'W', onPress: () => { if (byKey) lookTray()?.toggle(); }, tray: {
-      ribbon: true, title: 'View', options: LOOKS, closeKey: 'W', get: () => look, onPick: v => { setLook(v); panel.focus({ preventScroll: true }); } } },
+    { verb: 'view', label: lookLabel(), tray: {
+      ribbon: true, title: 'View', options: LOOKS, get: () => look, onPick: v => { setLook(v); panel.focus({ preventScroll: true }); } } },
     // An experiment rebuilds the table from the opening layout.
     { verb: 'experiment', noun: 'Experiment', key: 'X', onPress: () => { if (byKey) (ui.action('experiment')?.tray as LookTray | null)?.toggle(); }, tray: {
       ribbon: true, title: 'Experiments', options: EXPERIMENTS, closeKey: 'X', get: () => '', onPick: v => { loadExperiment(v); panel.focus({ preventScroll: true }); } } },
@@ -310,7 +326,7 @@ const ui = initPage({ id: 'prism', bar: {
   keys: [['drag', 'move a piece'], ['drag ring', 'turn a piece'], ['scroll', 'size, zoom'], ['delete', 'remove the piece']],
   // How to play names pointer and touch input only, by what it acts on (Tom, 2026-12-14).
   // The bar's own buttons and their keys explain themselves, so they stay out.
-  help: [['drag', 'Move', 'Piece'], ['drag ring', 'Turn, by its ring', 'Piece'], ['scroll', 'Size', 'Piece'], ['drag', 'Remove: drag it off the table', 'Piece'],
+  help: [['drag', 'Move', 'Piece'], ['drag ring', 'Turn, by its ring', 'Piece'], ['flick ring', 'Spin, then tap to stop', 'Piece'], ['scroll', 'Size', 'Piece'], ['drag', 'Remove: drag it off the table', 'Piece'],
     ['drag', 'Move', 'View'], ['scroll', 'Zoom', 'View'], ['double-click', 'Reset', 'View']],
 } });
 const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
@@ -338,7 +354,7 @@ let lightBin = -1, wire = look === 'rays';
 const dropB = panel.querySelector<HTMLButtonElement>('.drop')!;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
-RM.addEventListener?.('change', e => { reduce = e.matches; });
+RM.addEventListener?.('change', e => { reduce = e.matches; phoTune(); });
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -392,7 +408,8 @@ const LAM = Float64Array.from({ length: NT }, (_, k) => (k < NK ? L0 + ((L1 - L0
 // One factor widens every glass alike, so crown fans as it did before.
 const DX = 0.112 / (sellmeier(GLASSES[CROWN].t, L0) - sellmeier(GLASSES[CROWN].t, L1));
 const NWG = GLASSES.map(g => sellmeier(g.t, 0.55));
-const NIG = GLASSES.map((g, i) => LAM.map(l => NWG[i] + DX * (sellmeier(g.t, l) - NWG[i])));
+const physicalIndex = GLASSES.map(g => LAM.map(l => sellmeier(g.t, l)));
+const NIG = physicalIndex.map((ns, i) => ns.map(n => NWG[i] + DX * (n - NWG[i])));
 const NW = NWG[CROWN];
 // COL holds one sRGB colour per wavelength.
 // The last entry is white.
@@ -448,6 +465,7 @@ const WHITE = NK;
 const WSPLIT: WeightedBin[] = Array.from({ length: NK }, (_, k) => [k, 1]);
 let WCI = WHITE, WLIN = LINC[WHITE], SPLIT = WSPLIT, elem: Salt | null = null;
 function setLight(v: string) {
+  pathBin = -1;
   elem = SALTS.find(e => e.id === v) || null;
   lightBin = elem ? -1 : +v;
   WCI = elem ? elem.ci : WHITE;
@@ -461,6 +479,7 @@ function setLight(v: string) {
 // Sizes are fractions of S, the short side of the table.
 const SPEC = {
   source: { w: 0.11, h: 0.05 },
+  gem: { a: 0.115 },
   prism: { side: 0.2 },
   lens: { a: 0.12, t: 0.08 },
   dlens: { a: 0.12, tc: 0.016, rl: 0.2 },
@@ -471,21 +490,23 @@ const SPEC = {
   sensor: { len: 0.2, th: 0.028 },
   gram: { len: 0.24, th: 0.028 },
 };
-const NAMES: Record<string, string> = { prism: 'prism', lens: 'convex lens', dlens: 'concave lens', drop: 'water drop', mirror: 'flat mirror', convex: 'convex mirror', concave: 'concave mirror', sensor: 'sensor pad', gram: 'spectrogram' };
+const NAMES: Record<string, string> = { gem: 'gem', source: 'lamp', prism: 'prism', lens: 'convex lens', dlens: 'concave lens', drop: 'water drop', mirror: 'flat mirror', convex: 'convex mirror', concave: 'concave mirror', sensor: 'sensor pad', gram: 'spectrogram' };
 // Pads catch light on their front face: the sensor pad and the spectrogram.
 const isPad = (p: Piece) => p.kind === 'sensor' || p.kind === 'gram';
-const BASE_SIDE = 0.3, MAXADD = 10, BEAM = 0.028;
+const BASE_SIDE = 0.3, MAXADD = 16, BEAM = 0.028;
 const curved = (p: Piece) => p.kind === 'convex' || p.kind === 'concave';
 // New glass pieces take the last glass picked.
 let glassPick = CROWN;
 const make = (kind: Kind, extra: Partial<Piece> = {}): Piece => ({
+  cut: 0, spin: 0, focus: 0, bright: 1,
   kind, glass: glassPick, ...SPEC[kind], u: 0.5, v: 0.5, rot: 0, k: 1, x: 0, y: 0, r: 0, g: {}, snap: null, z: 1, z0: 1, zp: 1, base: false, dying: false, ...extra,
 } as Piece);
 let pieces: Piece[] = [make('source', { base: true }), make('prism', { side: BASE_SIDE, base: true })];
 // The view zooms and pans the table: screen = table * VZ + (VX, VY).
 // S0 is the short side at rest; S follows the zoom.
 let VZ = 1, VX = 0, VY = 0, S0 = 1;
-const ZMAX = 3;
+// The opening layout still uses 0..1. The extra table surrounds it equally.
+const ZMIN = 0.6, ZMAX = 3, MARGIN = (1 / ZMIN - 1) / 2;
 const wu = (x: number) => (x - VX) / (VZ * W), wv = (y: number) => (y - VY) / (VZ * H);
 let W = 0, H = 0, S = 1, pr = 1, cw = 0, ch = 0, ready = false, lowDpr = false, baseMoved = false, safeT = 0, safeB = 0, pipB = 0;
 
@@ -511,6 +532,12 @@ function normals(v: Float64Array) {
   }
   return out;
 }
+// Each polished edge is a refracting face in both the ray and wave views.
+const CUTS: Pt[][] = [
+  [[-0.98,-0.22],[-0.58,-0.66],[0.58,-0.66],[0.98,-0.22],[0,1]],
+  [[-0.74,-0.63],[0.74,-0.63],[0.96,-0.4],[0.96,0.4],[0.74,0.63],[-0.74,0.63],[-0.96,0.4],[-0.96,-0.4]],
+  Array.from({ length: 7 }, (_, j) => [Math.sin(j * TAU / 7), -Math.cos(j * TAU / 7)] as Pt),
+];
 // Local -y is the front of mirrors and pads.
 // The knob sits on the front.
 function build(p: Piece) {
@@ -518,13 +545,22 @@ function build(p: Piece) {
   p.y = p.v * H * VZ + VY;
   const g = p.g, c = Math.cos(p.rot), s = Math.sin(p.rot), Sz = S * Math.max(0.02, p.z) * p.k;
   if (p.kind === 'source') {
-    g.hw = (p.w * S) / 2;
-    g.hh = (p.h * S) / 2;
+    g.hw = (p.w * Sz) / 2;
+    g.hh = (p.h * Sz) / 2;
     g.v = corners(p, g.hw, g.hh);
     g.n = normals(g.v);
     g.ex = p.x + c * (g.hw + 0.5);
     g.ey = p.y + s * (g.hw + 0.5);
     p.r = Math.hypot(g.hw, g.hh);
+  } else if (p.kind === 'gem') {
+    const cut = CUTS[p.cut], r = p.a * Sz;
+    g.v = new Float64Array(cut.length * 2);
+    cut.forEach(([x, y], j) => {
+      g.v[2 * j] = p.x + r * (x * c - y * s);
+      g.v[2 * j + 1] = p.y + r * (x * s + y * c);
+    });
+    g.n = normals(g.v);
+    p.r = 1.05 * r;
   } else if (p.kind === 'prism') {
     const R = (p.side * Sz) / Math.sqrt(3);
     g.v = new Float64Array(6);
@@ -714,10 +750,11 @@ function nearest(ox: number, oy: number, dx: number, dy: number) {
     } else polyHit(g.v, g.n, i, ox, oy, dx, dy);
   }
 }
-// Light runs to the table's edge, which a zoom can push off screen.
+// Keep the opening layout's edges, extending them wherever more table is visible.
 function toEdge(ox: number, oy: number, dx: number, dy: number) {
   let t = Infinity;
-  const x0 = VX, y0 = VY, x1 = VX + W * VZ, y1 = VY + H * VZ;
+  const x0 = Math.min(0, VX), y0 = Math.min(0, VY);
+  const x1 = Math.max(W, VX + W * VZ), y1 = Math.max(H, VY + H * VZ);
   if (dx > 1e-9) { const u = (x1 - ox) / dx; if (u < t) { t = u; eSide = 1; } }
   else if (dx < -1e-9) { const u = (x0 - ox) / dx; if (u < t) { t = u; eSide = 3; } }
   if (dy > 1e-9) { const u = (y1 - oy) / dy; if (u < t) { t = u; eSide = 2; } }
@@ -743,7 +780,8 @@ function fresS(n1: number, n2: number, ci: number) {
 // Light refracts by Snell's law and loses a Fresnel share.
 // Past the critical angle, light reflects fully.
 function bend(gl: number, hx: number, hy: number, dx: number, dy: number, nx: number, ny: number, ci: number, enter: boolean, k: number, I: number, d: number, prim: number, part: boolean, fam: number, sig: number, code: number) {
-  const n = NIG[gl][k], eta = enter ? 1 / n : n, st2 = eta * eta * (1 - ci * ci);
+  const indices = look === 'waves' || look === 'paths' ? physicalIndex : NIG;
+  const n = indices[gl][k], eta = enter ? 1 / n : n, st2 = eta * eta * (1 - ci * ci);
   const rx = dx + 2 * ci * nx, ry = dy + 2 * ci * ny;
   if (st2 >= 1) { push(hx, hy, rx, ry, k, I, d + 1, 1, prim, fam, mix(sig, code + 2)); return; }
   const ct = Math.sqrt(1 - st2), m = eta * ci - ct;
@@ -765,10 +803,13 @@ function bend(gl: number, hx: number, hy: number, dx: number, dy: number, nx: nu
 function trace() {
   nSeg = nGl = nEd = nSH = sp = nFam = 0;
   fin.fill(NaN);
-  const s = pieces[0];
   const k0 = lightBin;
   pol = pushP = 0.5;
-  push(s.g.ex, s.g.ey, Math.cos(s.rot), Math.sin(s.rot), k0, lampBright, 0, 0, 1, k0 < 0 ? -1 : nFam++, 0);
+  for (let i = pieces.length - 1; i >= 0; i--) {
+    const s = pieces[i];
+    if (s.kind !== 'source' || s.dying) continue;
+    push(s.g.ex, s.g.ey, Math.cos(s.rot), Math.sin(s.rot), k0, s.bright * s.z, 0, 0, i === 0 ? 1 : 0, k0 < 0 ? -1 : nFam++, 0);
+  }
   while (sp > 0) {
     const o = --sp * SK;
     const ox = STK[o], oy = STK[o + 1], dx = STK[o + 2], dy = STK[o + 3], k = STK[o + 4], I = STK[o + 5];
@@ -1479,12 +1520,43 @@ function indexBody(p: Piece) {
   c.fillStyle = 'rgba(255,255,255,0.62)';
   c.fillText(GLASSES[p.glass].label.toUpperCase(), cx, cy + fs * 0.55);
 }
+// The crown breaks into alternating triangular facets around a flat table.
+function facets(c: CanvasRenderingContext2D, p: Piece) {
+  const { v, n } = p.g, count = v.length / 2;
+  const hue = [282, 171, 348][p.cut];
+  const point = (j: number, t: number): Pt => [
+    p.x + t * (v[j * 2] - p.x), p.y + t * (v[j * 2 + 1] - p.y),
+  ];
+  c.save();
+  c.lineWidth = 0.7;
+  c.strokeStyle = edge(0.24);
+  for (let j = 0; j < count; j++) {
+    const k = (j + 1) % count;
+    const shine = 0.5 + 0.5 * (LDX * n[j * 2] + LDY * n[j * 2 + 1]);
+    const a = point(j, 1), b = point(k, 1), d = point(j, 0.46), e = point(k, 0.46);
+    const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const tri = (x: Pt, y: Pt, z: Pt, light: number) => {
+      c.beginPath(); c.moveTo(...x); c.lineTo(...y); c.lineTo(...z); c.closePath();
+      c.fillStyle = css(0.34 + light * 0.62, 0.15 - light * 0.09, hue + j * 4, 0.54);
+      c.fill(); c.stroke();
+    };
+    tri(a, mid, d, shine ** 3);
+    tri(d, mid, e, 0.12 + 0.7 * (1 - shine));
+    tri(e, mid, b, (1 - shine) ** 4);
+  }
+  c.beginPath();
+  for (let j = 0; j < count; j++) c.lineTo(...point(j, 0.46));
+  c.closePath();
+  c.fillStyle = css(0.58, 0.17, hue, 0.32); c.fill(); c.stroke();
+  c.restore();
+}
 function glassBody(p: Piece, i: number) {
   const c = ctx;
   if (look === 'index') { indexBody(p); return; }
   glassPath(c, p);
   c.fillStyle = thickFill(c, p);
   c.fill();
+  if (p.kind === 'gem') facets(c, p);
   // An inner rim and the passing light brighten the glass.
   c.save();
   c.clip();
@@ -1611,6 +1683,7 @@ function wireBody(p: Piece) {
   else marks(c, [p.x, p.y]);
 }
 function drawBody(p: Piece, i: number) {
+  if (p.kind === 'source') return;
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   if (wire) return wireBody(p);
@@ -1635,6 +1708,7 @@ function chrome(p: Piece, half: number, path: () => void) {
   c.stroke();
 }
 function rims(p: Piece) {
+  if (p.kind === 'source') return;
   const c = ctx, g = p.g;
   if (wire && !isPad(p)) return;
   if (p.kind === 'gram') return;
@@ -1968,26 +2042,24 @@ const ringOf = (p: Piece): HandleRing => ({ x: p.x, y: p.y, R: ringR(p) });
 // Brightness sits on one side, focus on the other; the focus dot only shows.
 // Focus 0 is a straight beam; 1 brings the light to a point at the ring.
 const LAMP_KEY = 'stimming.prism.lamp', BR0 = 0.25, BR1 = 2, ARC = 0.9, FAR = 1.5;
-let lampF = 0, lampBright = 1;
 try {
   const v = JSON.parse(localStorage.getItem(LAMP_KEY) || '{}');
-  lampF = clamp(+v.f || 0);
-  lampBright = clamp(+v.b || 1, BR0, BR1);
+  pieces[0].focus = clamp(+v.f || 0);
+  pieces[0].bright = clamp(+v.b || 1, BR0, BR1);
 } catch { /* storage is optional */ }
-const saveLamp = () => { try { localStorage.setItem(LAMP_KEY, JSON.stringify({ f: lampF, b: lampBright })); } catch { /* storage is optional */ } };
+const saveLamp = (p: Piece) => { try { localStorage.setItem(LAMP_KEY, JSON.stringify({ f: p.focus, b: p.bright })); } catch { /* storage is optional */ } };
 // The focus distance from the lamp's centre, in units of S; 0 is none.
-const lampFocusAt = (p: Piece) => (lampF > 0 ? ringR(p) / S + (1 - lampF) * FAR : 0);
-let lampFocus = 0;
+const lampFocusAt = (p: Piece) => (p.focus > 0 ? ringR(p) / S + (1 - p.focus) * FAR : 0);
 function focusAt(p: Piece) {
-  const t = Math.max(ringR(p), lampFocus * S);
+  const t = Math.max(ringR(p), lampFocusAt(p) * S);
   return [p.x + Math.cos(p.rot) * t, p.y + Math.sin(p.rot) * t];
 }
 // Each arc spans a side of the ring, centred square to the beam.
 // The focus arc fills the other way, so both grow toward the beam.
 const LAMP_MODES = ['bright', 'focus'] as const;
 const lampArcs = (p: Piece): HandleArc[] => [
-  { mid: p.rot - Math.PI / 2, span: ARC, dir: 1, v: (lampBright - BR0) / (BR1 - BR0), label: 'LIGHT' },
-  { mid: p.rot + Math.PI / 2, span: ARC, dir: -1, v: lampF, label: 'FOCUS' },
+  { mid: p.rot - Math.PI / 2, span: ARC, dir: 1, v: (p.bright - BR0) / (BR1 - BR0), label: 'LIGHT' },
+  { mid: p.rot + Math.PI / 2, span: ARC, dir: -1, v: p.focus, label: 'FOCUS' },
 ];
 function lampHit(p: Piece, x: number, y: number, band: number): 'focus' | 'bright' | null {
   if (p.kind !== 'source') return null;
@@ -1995,19 +2067,17 @@ function lampHit(p: Piece, x: number, y: number, band: number): 'focus' | 'brigh
 }
 function lampDrag(p: Piece, mode: 'focus' | 'bright', x: number, y: number) {
   const v = arcValue(ringOf(p), lampArcs(p)[LAMP_MODES.indexOf(mode)], x, y);
-  if (mode === 'bright') lampBright = BR0 + v * (BR1 - BR0);
-  else lampF = v < 0.02 ? 0 : v;
-  lampFocus = lampFocusAt(p);
-  saveLamp();
+  if (mode === 'bright') p.bright = BR0 + v * (BR1 - BR0);
+  else p.focus = v < 0.02 ? 0 : v;
+  if (p.base) saveLamp(p);
   phoTune();
   geomDirty = true;
   wake();
 }
 function lampRing(p: Piece, A: number) {
   const c = over, r = ringOf(p);
-  lampFocus = lampFocusAt(p);
   for (const s of lampArcs(p)) HD[+coarse].arc(c, r, s, A);
-  if (lampF <= 0) return;
+  if (p.focus <= 0) return;
   // The focus point shows where the light comes to a point.
   const [fx, fy] = focusAt(p), h = HD[+coarse].box;
   c.save();
@@ -2118,7 +2188,70 @@ function dotGrid(c: CanvasRenderingContext2D) {
   c.fillStyle = gridPat;
   c.fillRect(0, 0, cw, ch);
 }
-let geomDirty = true, slowN = 0;
+// Pick against the traced segments so reflections can be inspected too.
+function pickPath(x: number, y: number) {
+  let bin = -1, best = 14;
+  for (let o = 0; o < nSeg * SG; o += SG) {
+    const k = SEG[o + 4];
+    if (k < 0 || k === WHITE || k >= NT) continue;
+    const ax = SEG[o], ay = SEG[o + 1], dx = SEG[o + 2] - ax, dy = SEG[o + 3] - ay;
+    const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1));
+    const dist = Math.hypot(x - ax - t * dx, y - ay - t * dy);
+    if (dist < best) { best = dist; bin = k; }
+  }
+  return bin;
+}
+
+function drawPaths(c: CanvasRenderingContext2D) {
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.lineCap = 'round';
+  let longest = 0, tx = 0, ty = 0;
+  // Draw the selected wavelength last, over the other branches.
+  for (let pass = 0; pass <= Number(pathBin >= 0); pass++) {
+    for (let o = 0; o < nSeg * SG; o += SG) {
+      const k = SEG[o + 4], chosen = pathBin >= 0 && k === pathBin;
+      if (chosen !== (pass === 1)) continue;
+      const x = SEG[o], y = SEG[o + 1], u = SEG[o + 2], v = SEG[o + 3];
+      const colour = (chosen ? CORE : COL)[k < 0 ? WCI : k];
+      c.strokeStyle = c.fillStyle = `rgb(${colour.join(',')})`;
+      const dim = pathBin >= 0 && !chosen && k >= 0;
+      c.globalAlpha = Math.min(1, Math.sqrt(SEG[o + 5]) * 1.35) * (dim ? 0.14 : 1);
+      c.lineWidth = chosen ? 2 : k < 0 ? 1.4 : 0.9;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(u, v);
+      c.stroke();
+      if (!chosen) continue;
+      if (SEG[o + 9] < 1000) {
+        c.beginPath();
+        c.arc(u, v, 2.6, 0, Math.PI * 2);
+        c.fill();
+      }
+      const weight = Math.hypot(u - x, v - y) * SEG[o + 5];
+      if (weight > longest) { longest = weight; tx = (x + u) / 2; ty = (y + v) / 2; }
+    }
+  }
+  if (longest) {
+    c.globalAlpha = 1;
+    c.font = '12px monospace';
+    c.textAlign = 'center';
+    c.lineWidth = 4;
+    c.strokeStyle = '#080910';
+    c.fillStyle = `rgb(${CORE[pathBin].join(',')})`;
+    const nm = `${Math.round(LAM[pathBin] * 1000)} nm`;
+    tx = clamp(tx, 32, W - 32);
+    ty = clamp(ty - 12, safeT + 16, H - safeB - 8);
+    c.strokeText(nm, tx, ty);
+    c.fillText(nm, tx, ty);
+  } else pathBin = -1;
+  c.restore();
+}
+let geomDirty = true, slowN = 0, tableDirty = true;
+function canSolve() {
+  if (look !== 'waves' || phoFail) return false;
+  return !ptrs.size && !tween && !viewTween && !carry && !pieces.some(p => p.spin || p.zp < 1);
+}
 function render() {
   pipStamp++;
   if (geomDirty) {
@@ -2126,12 +2259,13 @@ function render() {
     trace();
     expose();
     for (const p of pieces) if (p.kind === 'sensor') develop(p); else if (p.kind === 'gram') p.pc ||= true;
-    pack();
-    bleed();
+    if (look !== 'paths') { pack(); bleed(); }
     geomDirty = false;
     voiceTrack();
     phoDirty = true;
   }
+  const beams = look !== 'paths' && !(canSolve() && !phoDirty && photon?.completed);
+  halo.hidden = !beams;
   const c = ctx, n = pieces.length;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.globalCompositeOperation = 'copy';
@@ -2142,12 +2276,15 @@ function render() {
   for (let i = 1; i < n; i++) drawBody(pieces[i], i);
   c.setTransform(pr, 0, 0, pr, 0, 0);
   for (let i = 1; i < n; i++) rims(pieces[i]);
-  edgeLight();
-  if (G && lightDirty) { drawLight(); lightDirty = false; }
+  if (look === 'paths') drawPaths(c);
+  else if (beams) {
+    edgeLight();
+    if (G && lightDirty) { drawLight(); lightDirty = false; }
+  }
   // The lamp, pictures and ring sit over the light.
   over.setTransform(1, 0, 0, 1, 0, 0);
   over.clearRect(0, 0, cw, ch);
-  drawSource(pieces[0]);
+  for (const p of pieces) if (p.kind === 'source') drawSource(p);
   for (let i = 1; i < n; i++) if (isPad(pieces[i])) drawPip(pieces[i]);
   placeGlass();
   if (sel >= 0 && ringA > 0) ring(pieces[sel]);
@@ -2159,7 +2296,7 @@ function render() {
 const SLOTS = [-Math.PI / 4, (-3 * Math.PI) / 4, Math.PI / 4, (3 * Math.PI) / 4];
 let dropOn = false, dropFor: Piece | null = null;
 function placeDrop() {
-  const p = sel >= 0 ? pieces[sel] : null, show = !!p && p.kind !== 'source' && !p.dying && ringA > 0.3;
+  const p = sel >= 0 ? pieces[sel] : null, show = !!p && p !== pieces[0] && !p.dying && ringA > 0.3;
   if (show !== dropOn) { dropOn = show; dropB.hidden = !show; }
   if (!show) return;
   if (dropFor !== p) {
@@ -2286,6 +2423,8 @@ function composition(): Point[] {
 }
 const basePrism = () => pieces.find(p => p.base && p.kind === 'prism' && !p.dying);
 const liveAdded = () => pieces.reduce((n, p) => n + (!p.base && !p.dying ? 1 : 0), 0);
+const lamps = () => pieces.filter(p => p.kind === 'source' && !p.dying);
+const roomFor = (kind: Kind) => liveAdded() < MAXADD && (kind !== 'source' || lamps().length < 4);
 const pristine = () => !baseMoved && !!basePrism() && !liveAdded();
 function applyLayout() {
   const [a, b] = composition(), src = pieces[0], pz = basePrism();
@@ -2301,6 +2440,22 @@ function sync() {
 const backOut = (t: number) => { const u = t - 1; return 1 + 2.5 * u * u * u + 1.5 * u * u; };
 // A new piece drops into the light, turned to meet it.
 function spot(kind: Kind) {
+  if (kind === 'source') {
+    // Start at an open edge, aimed through the nearest glass to the centre.
+    const cx = W / 2, cy = (safeT + H - safeB) / 2;
+    const target = pieces.filter(p => isGlass(p) && !p.dying)
+      .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
+    let best = [cx, cy, 0], clearance = -Infinity;
+    for (let i = 0; i < 16; i++) {
+      const a = (i + 1) * TAU / 16;
+      const x = cx + W * 0.38 * Math.cos(a), y = cy + (H - safeB - safeT) * 0.38 * Math.sin(a);
+      const gap = Math.min(...pieces.filter(p => !p.dying).map(p => Math.hypot(x - p.x, y - p.y) - p.r));
+      if (gap <= clearance) continue;
+      clearance = gap;
+      best = [x, y, Math.atan2((target?.y ?? cy) - y, (target?.x ?? cx) - x)];
+    }
+    return best;
+  }
   const tmp = make(kind);
   tmp.u = tmp.v = 0.5;
   build(tmp);
@@ -2366,6 +2521,7 @@ function spot(kind: Kind) {
 }
 // Each kind turns so its output heads toward the open table.
 function aim(kind: Kind, th: number, x: number, y: number, cx: number, cy: number) {
+  if (kind === 'source') return Math.atan2(cy - y, cx - x);
   const tx = cx - x, ty = cy - y, toward = (a: number) => Math.cos(a) * tx + Math.sin(a) * ty;
   const pickA = (a: number, b: number, outA: number, outB: number) => (toward(outA) >= toward(outB) ? a : b);
   if (kind === 'sensor' || kind === 'gram') return th - Math.PI / 2;
@@ -2376,7 +2532,7 @@ function aim(kind: Kind, th: number, x: number, y: number, cx: number, cy: numbe
   return pickA(th - Math.PI / 2 + tilt, th - Math.PI / 2 - tilt, th + Math.PI + 2 * tilt, th + Math.PI - 2 * tilt);
 }
 function addPiece(kind: Kind) {
-  if (!ready || liveAdded() >= MAXADD) return;
+  if (!ready || !roomFor(kind)) return;
   measureBar();
   const p = make(kind), [x, y, rot] = spot(kind);
   p.u = wu(x);
@@ -2411,7 +2567,7 @@ function carryAim(kind: Kind, x: number, y: number) {
 }
 function carryStart(e: PointerEvent) {
   const kind = (carry as Carry).kind;
-  if (!ready || liveAdded() >= MAXADD) { carry = null; return; }
+  if (!ready || !roomFor(kind)) { carry = null; return; }
   measureBar();
   (carry as Carry).seg = SEG.slice(0, nSeg * SG);
   const [x, y] = at(e), p = make(kind);
@@ -2471,7 +2627,8 @@ document.addEventListener('click', e => {
   if (performance.now() - carryEnd < 400 && (e.target as Element).closest?.('.sgt-ribbon, .sg-tray')) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 function kill(p: Piece) {
-  if (p.dying || p.kind === 'source') return;
+  if (p.dying || p === pieces[0]) return;
+  p.spin = 0;
   p.dying = true;
   p.z0 = p.z;
   p.zp = reduce ? 1 : 0;
@@ -2480,7 +2637,7 @@ function kill(p: Piece) {
 }
 function remove(i: number) {
   const p = pieces[i];
-  if (!p || p.kind === 'source' || p.dying) return;
+  if (!p || p === pieces[0] || p.dying) return;
   if (sel === i) select(-1);
   kill(p);
   sync();
@@ -2541,7 +2698,10 @@ function setSize(p: Piece, k: number) {
 }
 function moveTo(p: Piece, x: number, y: number) {
   // Pieces stay on the table, which runs past the screen when zoomed.
-  const m = 0.03 * S, nx = clamp(x, VX + m, VX + W * VZ - m), ny = clamp(y, VY + m, VY + H * VZ - m), d = Math.hypot(nx - p.x, ny - p.y) / S;
+  const m = 0.03 * S;
+  const nx = clamp(x, VX - MARGIN * W * VZ + m, VX + (1 + MARGIN) * W * VZ - m);
+  const ny = clamp(y, VY - MARGIN * H * VZ + m, VY + (1 + MARGIN) * H * VZ - m);
+  const d = Math.hypot(nx - p.x, ny - p.y) / S;
   p.x = nx;
   p.y = ny;
   p.u = wu(nx);
@@ -2562,13 +2722,14 @@ function select(i: number) {
 // The view never shows past the table's edge.
 let viewTween: ViewTween | null = null, zoomChip: HTMLButtonElement | null = null;
 function setView(z: number, x: number, y: number, quiet?: boolean) {
-  VZ = clamp(z, 1, ZMAX);
-  VX = clamp(x, W - W * VZ, 0);
-  VY = clamp(y, H - H * VZ, 0);
+  VZ = clamp(z, ZMIN, ZMAX);
+  const min = 1 - (1 + MARGIN) * VZ, max = MARGIN * VZ;
+  VX = clamp(x, W * min, W * max);
+  VY = clamp(y, H * min, H * max);
   S = S0 * VZ;
   geomDirty = true;
   if (zoomChip) {
-    zoomChip.hidden = VZ < 1.01;
+    zoomChip.hidden = Math.abs(VZ - 1) < 0.001 && Math.abs(VX) < 1 && Math.abs(VY) < 1;
     zoomChip.firstChild!.textContent = `${VZ.toFixed(1)}×`;
     zoomChip.style.top = `${Math.round(safeT + 8)}px`;
   }
@@ -2576,7 +2737,7 @@ function setView(z: number, x: number, y: number, quiet?: boolean) {
 }
 // A zoom keeps the table point under (sx, sy) in place.
 function zoomAt(z: number, sx: number, sy: number) {
-  const nz = clamp(z, 1, ZMAX), wx = (sx - VX) / VZ, wy = (sy - VY) / VZ;
+  const nz = clamp(z, ZMIN, ZMAX), wx = (sx - VX) / VZ, wy = (sy - VY) / VZ;
   viewTween = null;
   setView(nz, sx - wx * nz, sy - wy * nz);
 }
@@ -2592,6 +2753,9 @@ function stepView(dt: number) {
   if ((viewTween as ViewTween).t >= 1) viewTween = null;
 }
 function reset() {
+  for (const p of pieces) p.spin = 0;
+  if (pathBin >= 0) { pathBin = -1; wake(); }
+  if (look === 'waves') setLook('lit');
   resetView();
   if (!ready || (pristine() && !tween)) return;
   select(-1);
@@ -2607,6 +2771,7 @@ function reset() {
     pieces.splice(1, 0, pz);
     drag = twist = null;
   }
+  pz.k = 1;
   const src = pieces[0];
   tween = { t: 0, dur: reduce ? 0.2 : 0.8, items: [[src, [src.u, src.v, src.rot], a], [pz, [pz.u, pz.v, pz.rot], b]] };
   sync();
@@ -2615,7 +2780,9 @@ function reset() {
 // Experiments start from the opening layout, laid out in the base prism's frame.
 // At minimum deviation light enters mid left face and leaves mid right face.
 function loadExperiment(v: string) {
+  pathBin = -1;
   if (!ready) return;
+  for (const p of pieces) p.spin = 0;
   resetView();
   select(-1);
   tween = null;
@@ -2636,7 +2803,30 @@ function loadExperiment(v: string) {
   const phi = b[2], cx = b[0] * W, cy = b[1] * H, R = (BASE_SIDE * S0) / Math.sqrt(3), cp = Math.cos(phi), sn = Math.sin(phi);
   const inc = Math.asin(NWG[pz.glass] * 0.5);
   const put = (p: Piece, x: number, y: number) => { p.u = (cx + x * cp - y * sn) / W; p.v = (cy + x * sn + y * cp) / H; };
-  if (v === 'tir') {
+  if (v === 'jewels') {
+    kill(pz);
+    // Turn the whole arrangement a quarter turn on a portrait table.
+    const portrait = H > W;
+    const place = (p: Piece, x: number, y: number, rot: number) => {
+      p.u = 0.5 + (portrait ? -y : x) * S0 / W;
+      p.v = 0.48 + (portrait ? x : y) * S0 / H;
+      p.rot = rot + (portrait ? Math.PI / 2 : 0);
+    };
+    const set = [
+      // Lamp, gem, cut angle, size, glass.
+      [-0.41, 0.14, -0.04, 0.04, 0.16, 1.35, 2],
+      [0.40, -0.24, 0.18, -0.18, -0.48, 0.91, 3],
+      [-0.32, -0.28, 0.01, 0.31, 0.37, 0.85, 1],
+    ];
+    set.forEach(([x, y, gx, gy, rot, k, glass], cut) => {
+      const lamp = cut ? make('source', { bright: 0.78 }) : src;
+      const gem = make('gem', { cut, k, glass });
+      place(lamp, x, y, cut === 2 ? 0.716 : Math.atan2(gy - y, gx - x));
+      place(gem, gx, gy, rot);
+      if (cut) pieces.push(lamp);
+      pieces.push(gem);
+    });
+  } else if (v === 'tir') {
     // The beam enters square to the face and meets the back face at 60 degrees.
     pz.rot = phi - inc;
   } else if (v === 'rainbow') {
@@ -2696,58 +2886,53 @@ function stepTween(dt: number) {
 
 /* ---------- waves: light as waves on a GPU grid ---------- */
 // The Waves view runs the shared Photon2D solver (stimming-wl8s).
-// A drag shows the rays; Dev's Live drag runs a coarse grid instead.
-// After it the fine grid builds again, three colours at a time.
-// Crests and pulses run on the fine grid, live, all the time.
-interface PhoRun { w: Photon2D | null; c: HTMLCanvasElement | null; spec: string; dirty: boolean }
-const phoFine: PhoRun = { w: null, c: null, spec: '', dirty: true }, phoLive: PhoRun = { w: null, c: null, spec: '', dirty: true };
-let phoDirty = true, phoFail = false, phoShown = false, phoSteps = 40, phoLast = 0;
+// Rays answer a drag. Each completed wavelength adds to the still image.
+let photon: Photon2D | null = null;
+const waveCanvas = document.createElement('canvas');
+waveCanvas.className = 'wave on';
+waveCanvas.style.display = 'none';
+waveCanvas.setAttribute('aria-hidden', 'true');
+waveCanvas.addEventListener('webglcontextlost', () => { phoFail = true; photon = null; wake(); });
+glc.before(waveCanvas);
+let phoDirty = true, phoFail = false, phoSteps = 32, phoLast = 0;
 const medC = document.createElement('canvas'), medX = medC.getContext('2d')!;
-const phoMoving = () => !reduce && (phoVals.show > 0.5 || phoVals.pulse > 0.5);
-// Reduced motion shows no moving wave, crest or pulse.
-function phoParams(r: PhoRun) {
-  const w = r.w;
-  if (!w) return;
-  Object.assign(w.params, phoVals as unknown as Photon2DParams);
-  w.params.exposure = phoVals.exposure * lampBright;
-  if (reduce) Object.assign(w.params, { live: 0, show: 0, pulse: 0 });
-  // The drag grid is coarse and quick: longer waves, a shorter mean.
-  if (r === phoFine) w.params.cellsPerWave = phoVals.cellsPerWave * lerp(1, 0.75, phoSet.sharp);
-  if (r === phoLive) Object.assign(w.params, { cellsPerWave: Math.min(6, phoVals.cellsPerWave), average: 40, live: 0.15, show: 0, pulse: 0 });
+// Colour and exposure only change how we read the field.
+function phoDisplay() {
+  if (!photon) return;
+  photon.params.view = phoVals.view;
+  photon.params.exposure = phoVals.exposure;
+  if (look === 'waves' && photon.settled) photon.step(0);
 }
-// A setting or Dev row runs the waves again.
+// A physics setting runs the waves again.
 function phoTune() {
-  phoParams(phoFine);
-  phoParams(phoLive);
   phoDirty = true;
   wake();
 }
-function phoEnsure(r: PhoRun, mp: number) {
-  if (phoFail) return null;
+function phoEnsure() {
+  const mp = lerp(0.25e6, 0.8e6, phoSet.sharp) * (lowDpr ? 0.6 : 1);
   const gw = Math.round(Math.sqrt((mp * W) / H)), gh = Math.round((gw * H) / W);
-  if (r.w && r.w.width === gw && r.w.height === gh) return r.w;
-  r.w?.dispose();
-  if (!r.c) {
-    r.c = document.createElement('canvas');
-    r.c.className = 'wave on';
-    r.c.setAttribute('aria-hidden', 'true');
-    // A lost context falls back to the rays.
-    r.c.addEventListener('webglcontextlost', () => { phoFail = true; phoFine.w = phoLive.w = null; wake(); });
-    glc.before(r.c);
-  }
-  r.w = createPhoton2D(r.c, { width: gw, height: gh });
-  if (!r.w) { phoFail = true; return null; }
-  phoParams(r);
-  r.dirty = true;
-  r.spec = '';
-  return r.w;
+  if (photon && photon.width === gw && photon.height === gh) return photon;
+  photon?.dispose();
+  photon = createPhoton2D(waveCanvas, { width: gw, height: gh });
+  if (!photon) phoFail = true;
+  phoDirty = true;
+  return photon;
 }
 // The medium map: glass by its id, mirrors reflect, pads and the lamp absorb.
-// Flow keeps the running waves; else the build starts from black.
-function phoLoad(r: PhoRun, group: number, flow: boolean) {
-  const w = r.w!, k = w.width / W, c = medX;
-  medC.width = w.width;
-  medC.height = w.height;
+function phoLoad(w: Photon2D) {
+  const k = w.width / W, c = medX;
+  Object.assign(w.params, phoVals, { live: 0, show: 0, pulse: 0 });
+  const nw = 9;
+  const lines = elem ? elem.ks.map(([b, wt]) => ({ um: LAM[b], weight: wt }))
+    : lightBin >= 0 ? [{ um: LAM[lightBin], weight: 1 }]
+    : Array.from({ length: nw }, (_, i) => ({ um: L0 + ((L1 - L0) * i) / (nw - 1), weight: 1 }));
+  // The in-glass wavelength is λ/n. Keep at least five cells across the shortest.
+  const shortest = Math.min(...lines.map(l => l.um));
+  const highest = Math.max(1, ...pieces.filter(isGlass).map(p => sellmeier(GLASSES[p.glass].t, shortest)));
+  w.params.cellsPerWave = Math.max(phoVals.cellsPerWave, 5 * 0.55 * highest / shortest);
+  if (medC.width !== w.width) medC.width = w.width;
+  if (medC.height !== w.height) medC.height = w.height;
+  c.resetTransform();
   c.fillStyle = '#000';
   c.fillRect(0, 0, w.width, w.height);
   c.setTransform(k, 0, 0, k, 0, 0);
@@ -2758,51 +2943,47 @@ function phoLoad(r: PhoRun, group: number, flow: boolean) {
     c.fill();
   }
   w.medium(medC);
-  w.glass(um => GLASSES.map((g, i) => NWG[i] + DX * (sellmeier(g.t, um) - NWG[i])));
+  w.glass(um => GLASSES.map(g => sellmeier(g.t, um)));
   // The beam fills the lamp's face; a narrow beam spreads more.
-  const s = pieces[0], dx = Math.cos(s.rot), dy = Math.sin(s.rot), lc = w.params.cellsPerWave;
-  const sig = Math.max(0.5 * lc, (s.g.hh / 2) * k * phoSet.width);
-  // The lamp's focus point, measured from the beam's start.
-  const fd = lampFocusAt(s), focus = fd > 0 ? Math.max(1, fd * S - s.g.hw) * k : 0;
-  w.sources([{ x: s.g.ex * k + dx * 4, y: s.g.ey * k + dy * 4, dx, dy, width: sig, focus }]);
-  const spec = JSON.stringify([elem?.id, lightBin, phoVals, reduce, group, w.params.cellsPerWave]);
-  if (flow && spec === r.spec) { w.change(); return; }
-  r.spec = spec;
-  // White light runs nine colours three at a time, or twelve four at a time.
-  const nw = group === 3 ? 9 : 12;
-  const lines = elem ? elem.ks.slice(0, 8).map(([b, wt]) => ({ um: LAM[b], weight: wt }))
-    : lightBin >= 0 ? [{ um: LAM[lightBin], weight: 1 }]
-    : Array.from({ length: nw }, (_, i) => ({ um: L0 + ((L1 - L0) * i) / (nw - 1), weight: 1 }));
-  w.spectrum(lines, { white: !elem && lightBin < 0, group });
+  w.sources(lamps().map(s => {
+    const dx = Math.cos(s.rot), dy = Math.sin(s.rot);
+    const width = Math.max(0.5 * w.params.cellsPerWave, (s.g.hh / 2) * k * phoSet.width);
+    const fd = lampFocusAt(s), focus = fd > 0 ? Math.max(1, fd * S - s.g.hw) * k : 0;
+    return { x: s.g.ex * k + dx * 4, y: s.g.ey * k + dy * 4, dx, dy, width, focus, amp: Math.sqrt(s.bright) };
+  }));
+  w.spectrum(lines, { white: !elem && lightBin < 0, stepped: true });
   w.restart();
 }
-// Returns true while the waves still run.
+function showWaves(active: boolean) {
+  waveCanvas.style.display = active ? '' : 'none';
+  glc.style.visibility = active || look === 'paths' ? 'hidden' : '';
+}
 function phoRun() {
-  const on = look === 'waves' && !phoFail, mov = phoMoving();
-  if (phoDirty) { phoFine.dirty = phoLive.dirty = true; phoDirty = false; }
-  const act = on && !mov && (ptrs.size > 0 || !!tween || !!carry);
-  const r = act ? phoLive : phoFine;
-  let w: Photon2D | null = null;
-  if (act && !phoSet.live) phoFine.dirty = true;
-  else if (on) {
-    w = phoEnsure(r, act ? 0.12e6 : lerp(0.25e6, 0.8e6, phoSet.sharp) * (lowDpr ? 0.6 : 1));
-    if (w && r.dirty) { phoLoad(r, act || mov ? 4 : 3, act || mov); r.dirty = false; }
+  const w = canSolve() ? phoEnsure() : null;
+  if (!w) {
+    showWaves(false);
+    phoLast = 0;
+    return false;
   }
-  phoShown = !!w;
-  for (const x of [phoFine, phoLive]) if (x.c) x.c.style.display = phoShown && x === r ? '' : 'none';
-  glc.style.visibility = phoShown ? 'hidden' : '';
-  if (!w || w.settled) { phoLast = 0; return false; }
+  if (phoDirty) { phoLoad(w); phoDirty = false; }
+  if (w.settled) { showWaves(true); return false; }
+  const previous = w.completed;
   // Steps per frame follow the frame time, so a drag stays smooth.
   const now = performance.now(), gap = phoLast ? now - phoLast : 16;
   phoLast = now;
   // A slow frame cuts the steps at once; a quick one adds a few.
-  phoSteps = clamp(phoSteps * clamp(17 / gap, 0.4, 1.06), 8, 240);
-  return w.step(Math.round(phoSteps * (act ? 2 : 1)));
+  phoSteps = clamp(phoSteps * clamp(25 / gap, 0.4, 1.06), 24, 240);
+  const busy = w.step(Math.round(phoSteps));
+  if (!previous && w.completed) render();
+  showWaves(w.completed > 0);
+  if (!busy) phoLast = 0;
+  return busy;
 }
 
 /* ---------- one loop, only while something moves ---------- */
 let raf = 0, last = 0, onScreen = true;
 function wake() {
+  tableDirty = true;
   if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }
 }
 // Long gaps between close frames drop the pixel ratio.
@@ -2820,20 +3001,32 @@ function watch(ms: number) {
 }
 function frame(ms: number) {
   raf = 0;
-  watch(ms);
+  if (!onScreen || document.hidden) return;
+  // Refinement has its own step budget. Resizing here discards the accumulated light.
+  if (tableDirty || geomDirty) watch(ms);
+  else lastDraw = ms;
   const dt = Math.min(Math.max(0, (ms - last) / 1000), 1 / 30);
   last = ms;
   let busy = false;
   if (tween) { stepTween(dt); busy = true; }
   if (viewTween) { stepView(dt); busy = true; }
   if (stepPop(dt)) busy = true;
+  for (const p of pieces) {
+    if (!p.spin) continue;
+    if (reduce || Math.abs(p.spin) < 0.055) { p.spin = 0; continue; }
+    p.rot = wrapA(p.rot + p.spin * dt);
+    p.spin *= Math.exp(-0.42 * dt);
+    geomDirty = busy = true;
+  }
   if (sel >= 0 && ringA < 1) { ringA = reduce ? 1 : Math.min(1, ringA + dt / 0.18); busy = true; }
   const want = performance.now() < turnUntil ? 1 : 0;
   if (turnA !== want) { turnA = reduce ? want : clamp(turnA + (want ? dt / 0.12 : -dt / 0.35)); busy = true; }
   if (turnA > 0 && want) busy = true;
-  render();
+  // The solver owns its canvas. Refining the light needs no table redraw.
+  if (tableDirty || busy || geomDirty) render();
+  tableDirty = busy;
   if (phoRun()) busy = true;
-  if (busy && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
+  if (busy && !raf && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   else rest();
 }
 
@@ -2874,7 +3067,9 @@ const ptrs = new Map<number, { x: number; y: number; x0: number; y0: number }>()
 let drag: Drag | null = null, twist: Twist | null = null, tapDown: Tap | null = null, pan: Pan | null = null, lastTap: LastTap | null = null;
 function startDrag(i: number, x: number, y: number, id: number, turn: boolean, shift: boolean) {
   const p = pieces[i];
-  drag = { i, id, turn, shift, ox: p.x - x, oy: p.y - y, raw: p.rot, aPrev: Math.atan2(y - p.y, x - p.x) } as Drag;
+  p.spin = 0;
+  drag = { i, id, turn, shift, ox: p.x - x, oy: p.y - y, raw: p.rot, aPrev: Math.atan2(y - p.y, x - p.x),
+    lastTurn: performance.now(), velocity: 0, travel: 0 } as Drag;
   if (turn) turning();
   panel.style.cursor = 'grabbing';
 }
@@ -2907,7 +3102,7 @@ panel.addEventListener('pointerdown', e => {
   if (!ready) return;
   // A right or middle drag pans a zoomed view from anywhere.
   if (e.pointerType === 'mouse' && e.button !== 0) {
-    if ((e.button === 1 || e.button === 2) && VZ > 1.01 && !ptrs.size) {
+    if ((e.button === 1 || e.button === 2) && VZ > ZMIN && !ptrs.size) {
       e.preventDefault();
       try { panel.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
       const [x, y] = at(e);
@@ -2925,8 +3120,8 @@ panel.addEventListener('pointerdown', e => {
   const pad = coarse ? 14 : 4;
   const gp = sel > 0 ? gripAt(pieces[sel]) : null;
   if (gp && ringA > 0.3 && Math.hypot(x - gp[0], y - gp[1]) < (coarse ? 22 : 12)) { startSize(sel, x, y, e.pointerId); return; }
-  const lh = sel === 0 && ringA > 0.3 ? lampHit(pieces[0], x, y, coarse ? 20 : 10) : null;
-  if (lh) { drag = { i: 0, id: e.pointerId, lamp: lh } as Drag; lampDrag(pieces[0], lh, x, y); return; }
+  const lh = sel >= 0 && ringA > 0.3 ? lampHit(pieces[sel], x, y, coarse ? 20 : 10) : null;
+  if (lh) { drag = { i: sel, id: e.pointerId, lamp: lh } as Drag; lampDrag(pieces[sel], lh, x, y); return; }
   if (sel >= 0 && onRing(pieces[sel], x, y, coarse ? 20 : 10)) { startDrag(sel, x, y, e.pointerId, true, false); return; }
   const pq = pipHit(x, y);
   // An enlarged picture lets go of its pad, so the ring does not sit under it.
@@ -2934,7 +3129,7 @@ panel.addEventListener('pointerdown', e => {
   const i = pick(x, y, pad);
   if (i < 0) {
     tapDown = { x, y };
-    if (VZ > 1.01) pan = { id: e.pointerId, x0: x, y0: y, vx: VX, vy: VY, on: false };
+    if (VZ > ZMIN) pan = { id: e.pointerId, x0: x, y0: y, vx: VX, vy: VY, on: false };
     return;
   }
   tapDown = null;
@@ -2948,7 +3143,7 @@ panel.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || !ready || e.target === dropB || dropB.contains(e.target as Node | null)) return;
     const [x, y] = at(e), gp = sel > 0 ? gripAt(pieces[sel]) : null;
     if (gp && Math.hypot(x - gp[0], y - gp[1]) < 12) { panel.style.cursor = 'nwse-resize'; return; }
-    if (sel === 0 && lampHit(pieces[0], x, y, 10)) { panel.style.cursor = 'pointer'; return; }
+    if (sel >= 0 && lampHit(pieces[sel], x, y, 10)) { panel.style.cursor = 'pointer'; return; }
     const pq = pipHit(x, y);
     if (pq) { panel.style.cursor = pq.big ? 'zoom-out' : 'zoom-in'; return; }
     const hot = pick(x, y, 4) >= 0 || (sel >= 0 && onRing(pieces[sel], x, y, 10));
@@ -2958,7 +3153,7 @@ panel.addEventListener('pointermove', e => {
   [q.x, q.y] = at(e);
   if (pinch) {
     if (ptrs.size < 2) return;
-    const [a, b] = [...ptrs.values()], z = clamp(pinch.z0 * Math.hypot(b.x - a.x, b.y - a.y) / pinch.d0, 1, ZMAX);
+    const [a, b] = [...ptrs.values()], z = clamp(pinch.z0 * Math.hypot(b.x - a.x, b.y - a.y) / pinch.d0, ZMIN, ZMAX);
     setView(z, (a.x + b.x) / 2 - pinch.wx * z, (a.y + b.y) / 2 - pinch.wy * z);
     return;
   }
@@ -2990,7 +3185,11 @@ panel.addEventListener('pointermove', e => {
   }
   if (drag.turn) {
     const a = Math.atan2(q.y - p.y, q.x - p.x);
-    drag.raw += wrapA(a - drag.aPrev);
+    const now = performance.now(), delta = wrapA(a - drag.aPrev);
+    drag.travel += Math.abs(delta);
+    drag.velocity = lerp(drag.velocity, delta * 1000 / Math.max(8, now - drag.lastTurn), 0.55);
+    drag.lastTurn = now;
+    drag.raw += delta;
     drag.aPrev = a;
     setRot(p, drag.raw);
   } else moveTo(p, q.x + drag.ox, q.y + drag.oy);
@@ -3002,9 +3201,19 @@ function lift(e: PointerEvent) {
   if (twist && ptrs.size < 2) twist = null;
   if (pinch && ptrs.size < 2) pinch = null;
   if (pan && pan.id === e.pointerId) { if (pan.on) { tapDown = null; panel.style.cursor = ''; } pan = null; }
-  if (drag && drag.id === e.pointerId) { drag = null; panel.style.cursor = e.pointerType === 'mouse' ? 'grab' : ''; }
+  if (drag && drag.id === e.pointerId) {
+    if (drag.turn && !reduce && e.type === 'pointerup' && drag.travel > 0.34 &&
+        performance.now() - drag.lastTurn < 85 && Math.abs(drag.velocity) > 3.8) {
+      const p = pieces[drag.i];
+      p.spin = clamp(drag.velocity * 0.32, -3.5, 3.5);
+      p.snap = null;
+    }
+    drag = null;
+    panel.style.cursor = e.pointerType === 'mouse' ? 'grab' : '';
+  }
   // A tap on bare table clears the selection; a double tap resets the view.
   if (tapDown && !ptrs.size && Math.hypot(q.x - tapDown.x, q.y - tapDown.y) < 8) {
+    if (look === 'paths' && e.type === 'pointerup') pathBin = pickPath(q.x, q.y);
     select(-1);
     const now = performance.now();
     if (lastTap && now - lastTap.t < 320 && Math.hypot(q.x - lastTap.x, q.y - lastTap.y) < 24) { resetView(); lastTap = null; }
@@ -3052,6 +3261,10 @@ addEventListener('keydown', e => {
   if ((e.target as Element).closest?.('input, textarea, select, [contenteditable], button, a')) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && sel > 0) { e.preventDefault(); remove(sel); return; }
   const k = e.key.toLowerCase(), arrow = ARROWS[e.key];
+  if (k === 'w') {
+    if (!e.repeat) setLook(look === 'waves' ? beforeWaves : 'waves');
+    return;
+  }
   const grow = e.key === '+' || e.key === '=' ? 1 : e.key === '-' || e.key === '_' ? -1 : 0;
   if (e.key === '0') { resetView(); return; }
   if (!arrow && !grow && k !== 'q' && k !== 'e' && e.key !== 'Escape') return;
@@ -3085,7 +3298,11 @@ function fit(force?: boolean) {
   rect = null;
   const p = pixelRatio(w, h, { budget: 2.2e6, low: lowDpr });
   const nw = Math.floor(w * p), nh = Math.floor(h * p);
-  if (w !== W || h !== H) { W = w; H = h; S0 = Math.min(w, h); setView(VZ, VX, VY, true); geomDirty = true; }
+  if (w !== W || h !== H) {
+    const x = W ? VX * w / W : 0, y = H ? VY * h / H : 0;
+    W = w; H = h; S0 = Math.min(w, h);
+    setView(VZ, x, y, true);
+  }
   measureBar();
   placeHalo();
   if (pristine() && !tween) applyLayout();
@@ -3101,7 +3318,7 @@ function fit(force?: boolean) {
     bake();
     sizeGL();
   } else pr = cw / W;
-  if (ready) render();
+  if (ready) { render(); if (look === 'waves') wake(); }
 }
 function failed() {
   panel.querySelector<HTMLElement>('.fail')!.hidden = false;

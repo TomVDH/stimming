@@ -55,9 +55,9 @@
 /* A drag from the tray carries a piece; the open sheet fades meanwhile. */
 /* A carried piece needs a clear table: the tray and Bar v3's sheet and glass step aside. */
 html[data-carry] :is(.sgt-tray, .sgt-glass, .sg-glass) { opacity: 0; pointer-events: none; }
-/* The zoom chip shows only while the view is zoomed; a press resets it. */
+/* Keep the view reset clear of the centred menu button. */
 .zoomchip {
-  position: absolute; left: 50%; top: 8px; z-index: 1; transform: translateX(-50%);
+  position: absolute; left: max(12px, env(safe-area-inset-left)); top: 8px; z-index: 1;
   box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
   height: var(--chip); min-width: var(--chip); margin: 0; padding: 0 10px; white-space: nowrap;
   font: 500 11px/1 var(--slab); letter-spacing: 0.07em; text-transform: uppercase; gap: 6px;

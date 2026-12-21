@@ -43,6 +43,8 @@ export interface Photon2DParams {
   sponge: number;
   /** Exposure of the colour image. Default 1.6. */
   exposure: number;
+  /** Display only: colour, brightness, heat or faint light. */
+  view: number;
   /** Strength of the moving wave over the glow while it runs. Default 0.3. */
   live: number;
   /** 0 shows the glow, the mean brightness; 1 shows the wave crests. */
@@ -55,7 +57,7 @@ export interface Photon2DParams {
   pol: number;
 }
 export const PHOTON2D_DEFAULTS: Photon2DParams = {
-  cellsPerWave: 8, average: 80, warm: 1.75, sponge: 48, exposure: 1.6, live: 0.3, show: 0, pulse: 0, pulseLen: 3, pol: 0,
+  cellsPerWave: 8, average: 80, warm: 1.75, sponge: 48, exposure: 1.6, view: 0, live: 0.3, show: 0, pulse: 0, pulseLen: 3, pol: 0,
 };
 
 export interface WaveSource {
@@ -84,13 +86,15 @@ export interface Photon2D {
   readonly params: Photon2DParams;
   /** 0 to 1 across all batches. */
   readonly progress: number;
+  /** Number of complete wavelength batches in the displayed image. */
+  readonly completed: number;
   /** True when no work is left; crests and pulses never settle. */
   readonly settled: boolean;
   medium(src: TexImageSource): void;
   glass(nOf: (um: number) => number[]): void;
   sources(list: WaveSource[]): void;
-  /** Group is colours per batch, 1 to 4; 1 builds one colour at a time. */
-  spectrum(lines: WaveLine[], opts?: { white?: boolean; group?: number }): void;
+  /** Stepped exposes only complete averages after warm-up, in wavelength order. */
+  spectrum(lines: WaveLine[], opts?: { white?: boolean; group?: number; stepped?: boolean }): void;
   /** Clears every field and the image, then runs again. */
   restart(): void;
   /** Keeps the waves; call after a new medium, glass or beam. */
@@ -185,7 +189,7 @@ void main() {
 const FS_SHOW = HEAD + `
 uniform sampler2D uC, uI;
 uniform vec3 uRGB[4], uNorm;
-uniform float uLive, uExp, uCur, uCrest;
+uniform float uLive, uExp, uCur, uCrest, uView;
 out vec4 o;
 vec3 mixc(vec4 v) { return uRGB[0] * v.x + uRGB[1] * v.y + uRGB[2] * v.z + uRGB[3] * v.w; }
 void main() {
@@ -203,6 +207,23 @@ void main() {
   vec3 k = c * uNorm * uExp;
   c = 1.0 - exp(-k * k);
   c += uLive * uCur * (1.0 - uCrest) * mixc(abs(s)) * uNorm;
+  // Each view reads the same accumulated field. Never re-run the solver for a palette.
+  if (uView > 0.5) {
+    float power = dot(k, vec3(0.2126, 0.7152, 0.0722));
+    if (uView < 1.5) {
+      c = vec3(1.0 - exp(-power));
+    } else if (uView < 2.5) {
+      float t = 1.0 - exp(-power);
+      c = mix(vec3(0.0), vec3(0.035, 0.11, 0.74), smoothstep(0.0, 0.22, t));
+      c = mix(c, vec3(0.94, 0.07, 0.025), smoothstep(0.2, 0.58, t));
+      c = mix(c, vec3(1.0, 0.92, 0.36), smoothstep(0.55, 0.87, t));
+      c = mix(c, vec3(1.0), smoothstep(0.86, 1.0, t));
+    } else {
+      // Compress the brightest beams without clipping the weaker reflections.
+      float peak = max(k.r, max(k.g, k.b));
+      c = k * (log(1.0 + 32.0 * peak) / (max(peak, 1e-6) * log(33.0)));
+    }
+  }
   o = vec4(pow(c, vec3(1.0 / 2.2)), 1);
 }`;
 
@@ -249,16 +270,16 @@ export function createPhoton2D(canvas: HTMLCanvasElement, { width, height }: Pho
   let v = 0, s = 0, c = 0;
   // b is the batch, n its steps, q steps since a change, t all steps.
   let b = 0, n = 0, q = 0, t = 0, inC = 0, hold = false, done = false;
-  let nOf: (um: number) => number[] = () => [1.5];
-  let src: WaveSource[] = [], lines: Line[] = [], white = false, batches: Line[][] = [];
+  let nOf: (um: number) => number[] = _um => [1.5];
+  let src: WaveSource[] = [], lines: Line[] = [], white = false, stepped = false, batches: Line[][] = [];
   let nTab = new Float32Array(MAXG * 4);
 
   const clearT = (x: Target) => { gl.bindFramebuffer(gl.FRAMEBUFFER, x.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
   const clearFields = () => [...Sb, ...Xb, ...Yb, ...Ib].forEach(clearT);
   const warmSteps = () => Math.round(params.warm * (width + height));
-  const settleSteps = () => warmSteps() + 5 * params.average;
+  const settleSteps = () => warmSteps() + (stepped ? 1 : 5) * params.average;
   // Crests and pulses move all the time, so they use one batch.
-  const moving = () => params.show > 0.5 || params.pulse > 0.5;
+  const moving = () => !stepped && (params.show > 0.5 || params.pulse > 0.5);
   const nB = () => (moving() ? 1 : batches.length);
   const batch = () => batches[Math.min(b, batches.length - 1)] ?? [];
   // Index per channel and glass, for the batch in hand.
@@ -301,14 +322,17 @@ export function createPhoton2D(canvas: HTMLCanvasElement, { width, height }: Pho
     // Time counts in steps times the Courant number.
     gl.uniform1f(PS.u.uT, t * C);
     let gain = Math.min(1, n / 80);
-    if (params.pulse > 0.5) {
+    if (!stepped && params.pulse > 0.5) {
       // A pulse every crossing of the grid; the envelope is Gaussian.
       const per = cpw / C, tau = Math.max(1, params.pulseLen) * per, gap = Math.max(8 * tau, 1.5 * (width + height) / C);
       const tm = (t % gap) - 3 * tau;
       gain = Math.exp(-((tm / tau) ** 2));
     }
     gl.uniform1f(PS.u.uGain, gain);
-    gl.uniform1f(PS.u.uA, 1 / Math.max(1, params.average));
+    // The first sample after warm-up replaces all transient energy.
+    // Then 1/k gives the arithmetic mean of the k samples in this exposure.
+    const samples = (b ? n : q) - warmSteps() + 1;
+    gl.uniform1f(PS.u.uA, 1 / Math.max(1, stepped ? samples : params.average));
     gl.uniform4fv(PS.u.uW, [0, 1, 2, 3].map(ch => (L[ch] ? (2 * Math.PI) / (cpw * L[ch].um / 0.55) : 1)));
     gl.uniform4fv(PS.u.uAmp, [0, 1, 2, 3].map(ch => (L[ch] ? 1 : 0)));
     gl.uniform1i(PS.u.uNS, src.length);
@@ -333,13 +357,15 @@ export function createPhoton2D(canvas: HTMLCanvasElement, { width, height }: Pho
   function show() {
     common(PD);
     rgbs(PD);
-    const live = !done && !hold;
-    const nm = norm(hold || done ? inC : inC + 1);
+    const live = !stepped && !done && !hold;
+    // One white balance for the entire exposure preserves the early colours.
+    const nm = norm(stepped ? batches.length : live ? inC + 1 : inC);
     gl.uniform3f(PD.u.uNorm, nm[0], nm[1], nm[2]);
     gl.uniform1f(PD.u.uLive, params.live);
     gl.uniform1f(PD.u.uExp, params.exposure);
+    gl.uniform1f(PD.u.uView, params.view);
     gl.uniform1f(PD.u.uCur, live ? 1 : 0);
-    gl.uniform1f(PD.u.uCrest, params.show > 0.5 ? 1 : 0);
+    gl.uniform1f(PD.u.uCrest, !stepped && params.show > 0.5 ? 1 : 0);
     bind(gl, PD, 'uS', 0, Sb[s]);
     bind(gl, PD, 'uI', 4, Ib[s]);
     bind(gl, PD, 'uC', 5, Cb[c]);
@@ -349,6 +375,7 @@ export function createPhoton2D(canvas: HTMLCanvasElement, { width, height }: Pho
     canvas, width, height, params,
     get progress() { return done ? 1 : Math.min(1, (b + Math.min(1, (b ? n : q) / settleSteps())) / Math.max(1, nB())); },
     get settled() { return done; },
+    get completed() { return inC; },
     medium(m) {
       gl.bindTexture(gl.TEXTURE_2D, mtex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m);
@@ -357,10 +384,11 @@ export function createPhoton2D(canvas: HTMLCanvasElement, { width, height }: Pho
     sources(list) { src = list.slice(0, MAXS); },
     spectrum(ls, opts = {}) {
       white = !!opts.white;
+      stepped = !!opts.stepped;
       const raw = ls.map(l => waveRGB(l.um * 1000).map(x => x * l.weight));
       lines = ls.map((l, i) => ({ um: l.um, rgb: white ? raw[i] : raw[i].map(x => x / Math.max(1e-6, ...raw[i])) }));
       // Each batch spans the spectrum, so the first alone reads as white.
-      const k = Math.ceil(lines.length / Math.max(1, Math.min(4, opts.group ?? 4)));
+      const k = stepped ? lines.length : Math.ceil(lines.length / Math.max(1, Math.min(4, opts.group ?? 4)));
       batches = Array.from({ length: k }, (_, j) => lines.filter((_, i) => i % k === j));
       b = 0;
       loadN();
@@ -391,6 +419,7 @@ export function createPhoton2D(canvas: HTMLCanvasElement, { width, height }: Pho
     },
     step(count) {
       gl.bindVertexArray(vao);
+      const previous = inC;
       for (let k = 0; k < count && !done; k++) {
         oneStep();
         if (hold && n >= warmSteps()) { hold = false; Cb.forEach(clearT); inC = 0; }
@@ -399,7 +428,7 @@ export function createPhoton2D(canvas: HTMLCanvasElement, { width, height }: Pho
         addBatch();
         if (b + 1 < nB()) { clearFields(); b++; n = 0; loadN(); } else done = true;
       }
-      show();
+      if (!stepped || count === 0 || previous !== inC) show();
       return !done;
     },
     dispose() {
