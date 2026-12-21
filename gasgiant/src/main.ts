@@ -17,6 +17,7 @@ import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
+import { SHELF_FS, SHELF_SIZE } from './shelves.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, nearCount, twisterUniforms, CARD_BAKE_FS, CARD_MS, loadBook, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
 import { wetGlassMotion } from '../../shared/wetglass.js';
@@ -273,6 +274,7 @@ let gpu: Awaited<ReturnType<typeof startGPU>> = null;
 let ready = false, gpuCards = false;
 let P: ProgSet = null as unknown as ProgSet, vao: WebGLVertexArrayObject | null = null, T = {} as Targets, bloom: ReturnType<typeof bloomChain> = null as unknown as ReturnType<typeof bloomChain>, lut: WebGLTexture | null = null, swirl: Target | null = null, wall: WebGLTexture | null = null;
 let vol: WebGLTexture | null = null, funnel: WebGLTexture | null = null, bank: WebGLTexture | null = null;
+let shelf: WebGLTexture | null = null;
 let belts: Target;
 // The first approach starts the distant cards.
 let cards: Awaited<ReturnType<typeof bakeCards>> | null = null, cardsJob: Promise<void> | null = null;
@@ -417,7 +419,7 @@ async function setup() {
   // Only the march zone the eye starts in links before the first frame.
   const zone = zoneFor(S.alt);
   const src = {
-    bank: BANK_FS,
+    bank: BANK_FS, shelf: SHELF_FS,
     bake: BAKE_FS, belts: BELTS_FS, funnel: FUNNEL_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
   };
   const set: ProgSet = {};
@@ -435,6 +437,7 @@ async function setup() {
   watch.step('bake');
   vol = bakeVolume(P.bake, 64, 64, 64);
   bank = bakeVolume(P.bank, ...BANK_SIZE, vol);
+  shelf = bakeVolume(P.shelf, ...SHELF_SIZE, vol);
   funnel = bakeVolume(P.funnel, 384, 160, 24, vol);
   belts = bakeTile(P.belts, BELT_WIDTH, BELT_WIDTH / 2, false);
   swirl = bakeTile(P.swirl, 1024, 1024, true);
@@ -819,7 +822,7 @@ function render(dt: number) {
   // Shorten the history where the turning cloud tops would smear.
   const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
   // Nearby banks cross the window faster than the horizon.
-  const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(WATER_BASE - 3, WATER_BASE, S.alt);
+  const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(-140, -136, S.alt);
   const parallax = Math.max(passage, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
   const travel = Math.abs(S.alt - lastView.alt) * (0.8 + 2.8 * parallax);
   const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0));
@@ -950,6 +953,11 @@ function renderGL(f: Frame) {
     gl.activeTexture(gl.TEXTURE11);
     gl.bindTexture(gl.TEXTURE_3D, bank);
     gl.uniform1i(u.uBank, 11);
+  }
+  if (u.uShelf) {
+    gl.activeTexture(gl.TEXTURE12);
+    gl.bindTexture(gl.TEXTURE_3D, shelf);
+    gl.uniform1i(u.uShelf, 12);
   }
   if (u.uSwirl) bind(gl, M, 'uSwirl', 4, swirl as Target);
   if (u.uWall) {
