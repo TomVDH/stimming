@@ -16,6 +16,7 @@ import { useAt } from '../shared/megacity/near/uses.js';
 import { bayShape } from './van-bay-shape.js';
 import { makeMegacity } from '../shared/megacity/city.js';
 import { makeNorthShore } from './northshore.js';
+import { balconyBands, cityBatch } from './visibility.js';
 
 /** The near towers' places. The first is the hero; turn is the most each one turns. */
 export const NEAR = [
@@ -50,7 +51,7 @@ const floorsAt = (visit, i, own, hero = heroFloors(visit)) => {
 /** The far field: how deep it runs, and the most towers it holds. */
 export const FIELD = { near: 290, far: 2300, most: 210 };
 /** Balcony things a near tower hides under two pixels: name, and the metres one pixel spans where it vanishes. */
-const SMALL = [['decor', 0.15], ['folk', 0.6]];
+const SMALL = /** @type {const} */ ([['decor', 0.15], ['folk', 0.6]]);
 /** The far ring is cut into this many slices, each its own mesh. */
 const SLICES = 16;
 /** The far field per tier: near towers shown, far towers shown. */
@@ -366,7 +367,7 @@ void main() {
 
 export function makeField(U, keep, book, life, { seed = 604, city: withCity = true, visit = 0, terrace = false, main = null } = {}) {
   const group = new Group(), r = rng(seed);
-  /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, near: true, small?: any, held?: boolean }[]} */
+  /** @type {{ kind: string, slot: any, faces: any[], plans: any, balconies: any[], group: Group, bands: ReturnType<typeof balconyBands>, near: true, small?: any, held?: boolean, half?: number }[]} */
   const near = [];
   const kinds4 = kindsAt(visit);
   let shown = NEAR.length, lite = false;
@@ -387,9 +388,10 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     // A tap finds its tower from the mesh it lands on.
     t.group.traverse(o => { o.userData.tower = i; });
     const tower = { kind: own ? t.kind : kinds4[i], slot, homes: t.homes, faces: t.faces, plans: t.plans, balconies: t.balconies, mains: t.mains, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
-    near.push(tower);
+    const entry = { ...tower, bands: balconyBands(t.group) };
+    near.push(entry);
     glaze(tower);
-    return tower;
+    return entry;
   };
   addNear();
 
@@ -424,7 +426,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
       uWall: { value: new Color(VAN_PAINT.wall) }, uSpan: { value: new Color(VAN_PAINT.spandrel) },
     },
   }));
-  /** @type {{ mesh: InstancedMesh, towers: { slot: any, faces: any[], rank: number }[] }[]} */
+  /** @type {{ mesh: InstancedMesh, towers: { slot: any, faces: any[], rank: number, at: Vector3, height: number, box: Box3 }[] }[]} */
   const far = [];
   const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(1, 1, 1), UP = new Vector3(0, 1, 0);
   const beacons = { pos: [], beat: [] };
@@ -433,6 +435,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     // The far rank decides who stays on a lower tier.
     list.sort((a, b) => a.rank - b.rank);
     const model = vanTowerFar(keep, kind, 1);
+    model.geometry.computeBoundingBox();
     // One mesh per slice of the ring: a slice out of view draws nothing.
     const slices = Array.from({ length: SLICES }, () => []);
     for (const s of list) {
@@ -465,7 +468,9 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
         mesh.setMatrixAt(j, it.m);
         slots.set([it.slot.x0, it.slot.y0, it.slot.cols, it.slot.floors], j * 4);
         shapes.set([it.cut, model.podiumH, it.tint], j * 3);
-        towers.push({ slot: it.slot, faces: model.faces, rank: it.rank, at: it.at, height: it.height });
+        const box = model.geometry.boundingBox.clone().applyMatrix4(it.m);
+        box.max.y += Math.max(0, -it.cut * FLOOR_H);
+        towers.push({ slot: it.slot, faces: model.faces, rank: it.rank, at: it.at, height: it.height, box });
       });
       mesh.geometry.setAttribute('aSlot', new InstancedBufferAttribute(slots, 4));
       mesh.geometry.setAttribute('aShape', new InstancedBufferAttribute(shapes, 3));
@@ -496,6 +501,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   group.add(ground);
   let city = null;
   // The Megacity and its two turned copies, each with the box it fills.
+  /** @type {{node: Group, box: Box3, batches: ReturnType<typeof cityBatch>[]}[]} */
   const copies = [];
   if (withCity) {
     // The Megacity's towers and downtown, past the field, soft in the haze.
@@ -508,7 +514,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     // Vancouver scale: each tower shrinks to under about 230 m.
     capCity(city.group);
     group.add(city.group);
-    copies.push({ node: city.group, box: null });
+    copies.push({ node: city.group, box: null, batches: [] });
     // Two turned copies close the horizon behind the viewer.
     for (const k of [1, 2]) {
       const pivot = new Group(), copy = city.group.clone();
@@ -517,10 +523,25 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
       copy.position.z -= NEAR[0].z;
       pivot.add(copy);
       group.add(pivot);
-      copies.push({ node: pivot, box: null });
+      copies.push({ node: pivot, box: null, batches: [] });
     }
   }
 
+  const bounds = new Map();
+  group.updateMatrixWorld(true);
+  for (const c of copies) {
+    c.box = new Box3().setFromObject(c.node);
+    c.node.traverse(o => {
+      if (!(o instanceof InstancedMesh)) return;
+      // Copies share the vehicle vertices, but not their route order.
+      const run = o.geometry.getAttribute('aRun');
+      if (run) {
+        o.geometry = keep(sharedGeometry(o.geometry));
+        o.geometry.setAttribute('aRun', run.clone());
+      }
+      c.batches.push(cityBatch(o, bounds));
+    });
+  }
   const FRUSTUM = new Frustum(), PV = new Matrix4();
   let share = 1;
   // A mid tower in the picture, with the floors it shows; nearer ones come up more.
@@ -560,19 +581,23 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     cull(camera, px = 1080) {
       // Metres one pixel spans, at the distance of each near tower.
       const per = camera ? 2 * Math.tan(camera.fov * Math.PI / 360) / px : 0;
+      if (camera) FRUSTUM.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       for (const t of near) {
         const d = camera ? Math.hypot(camera.position.x - t.group.position.x, camera.position.z - t.group.position.z) : 0;
+        t.bands(camera ? PV : null, d * per);
         for (const [name, size] of SMALL) {
           const o = (t.small ??= {})[name] ??= t.group.getObjectByName(name);
           // A band round the limit keeps a thing from flickering at it.
           if (o) o.visible = !camera || d * per < size * (o.visible ? 1.1 : 0.9);
         }
       }
-      if (camera) FRUSTUM.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      // Keep the instance order: picking uses the same slot numbers.
+      for (const { mesh, towers } of far) {
+        mesh.visible = !camera || towers.some((t, i) => i < mesh.count && FRUSTUM.intersectsBox(t.box));
+      }
       for (const c of copies) {
-        // The boxes stand still, so each is measured once.
-        c.box ??= (group.updateMatrixWorld(true), new Box3().setFromObject(c.node));
         c.node.visible = !camera || FRUSTUM.intersectsBox(c.box);
+        if (c.node.visible) for (const batch of c.batches) batch(camera ? FRUSTUM : null);
       }
     },
     /**

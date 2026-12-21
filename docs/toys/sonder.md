@@ -139,7 +139,8 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 |---|---|---|
 | `index.html` | 90 | The page and importmap |
 | `main.js` | 951 | Controls, camera, look, loop, load, slow-frame rungs |
-| `field.js` | 457 | Near towers, far field in 16 frustum slices, culling, `inView` |
+| `field.js` | 640 | Near towers, far field in 16 slices, `inView`. A slice draws only if a tower on the current tier meets the view |
+| `visibility.js` | 143 | WebGL: tests glass faces and balcony bands against the view. Decor and bulbs use the original triangles up close and two simpler index sets at 2 and 6 cm per pixel, with a 10% margin. Each city copy draws only the buildings and vehicles in view. Mirror captures restore every instance and full detail |
 | `life.js` | 439 | Window lights, dimmer, blinds, near and mid clocks |
 | `lives.js` | 438 | The lives layer: households, labels by zoom, the card |
 | `lives-text.js` | 66 | The stories. Generated: `node tools/sonder-lives.mjs [batch.csv]` writes it from `docs/toys/sonder-lives/lives.csv` |
