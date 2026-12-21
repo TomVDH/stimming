@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 -76 980 1070" role="img" aria-labelledby="title description">
   <title id="title">Gas giant dive: development status from orbit to crush</title>
-  <desc id="description">The new descent reaches the base of the violet clouds at −112 km. The original shelves, veil, nave and indigo deck run to −262 km. The ultra-cyclone pit, shear and all pink signs of life are planned. The original dive already reaches hull failure at −640 km.</desc>
+  <desc id="description">The new descent reaches the bottom of the violet shelves at −140 km. The original veil, nave and indigo deck run to −262 km. The ultra-cyclone pit, shear and all pink signs of life are planned. The original dive already reaches hull failure at −640 km.</desc>
   <style>
     svg { --t: #273446; background: #fff; font: 12px Arial, sans-serif; font-variant-numeric: tabular-nums; }
     text { fill: var(--t); }
@@ -41,7 +41,7 @@
     </marker>
   </defs>
   <text class="title" x="40" y="-36">Gas giant dive</text>
-  <text x="40" y="-12" font-size="14">The new descent reaches −112 km. The original dive continues to −640 km.</text>
+  <text x="40" y="-12" font-size="14">The new descent reaches −140 km. The original dive continues to −640 km.</text>
   <g class="status" transform="translate(549 -43)">
     <use href="#built"/><text class="built" x="14" y="4">Reworked</text>
     <use href="#original" x="106"/><text class="original" x="120" y="4">Original</text>
@@ -115,7 +115,7 @@
   <g class="c-gray">
     <text class="th" x="112" y="402" dominant-baseline="central">Shelves</text>
     <text class="ts" x="240" y="402" dominant-baseline="central">-112 to -140</text>
-    <text class="ts" x="112" y="419" dominant-baseline="central">Violet sheets</text>
+    <text class="ts" x="112" y="419" dominant-baseline="central">Three broken violet sheets</text>
   </g>
   <text class="ts" x="40" y="442" dominant-baseline="central">1:19</text>
   <g class="c-gray">
@@ -227,8 +227,8 @@
     <text x="684" y="326">Hail and openings into violet</text>
     <use href="#built" x="666" y="362"/>
     <text x="684" y="366">32 km of thickening violet cloud</text>
-    <use href="#original" x="666" y="402"/>
-    <text x="684" y="406">Original sheets</text>
+    <use href="#built" x="666" y="402"/>
+    <text x="684" y="406">Staggered gaps and crosswinds</text>
     <use href="#original" x="666" y="442.5"/>
     <text x="684" y="447">Original purple haze</text>
     <use href="#original" x="666" y="471"/>

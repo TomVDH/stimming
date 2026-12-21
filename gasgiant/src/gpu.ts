@@ -5,6 +5,7 @@ import { CARD_H, CARD_W, CARD_NF, CARD_NV, CARD_OD, WALL_W, WALL_H, WALL_N } fro
 import { lightTable, LUT_N } from './world.js';
 import { BELT_WIDTH } from './orbit.js';
 import { BANK_SIZE } from './ammonia.js';
+import { SHELF_SIZE } from './shelves.js';
 import { ZONES, type Zone } from './clouds.js';
 
 export type Values = Record<string, number | number[] | Float32Array>;
@@ -182,7 +183,7 @@ class DiveGPU {
     const vs = this.device.createShaderModule({ code: vertex() });
     const screen = this.device.createShaderModule({ code: vertex(true) });
     await Promise.all([
-      ...['bake', 'bank', 'funnel', 'swirl', 'wall', 'belts'].map(name => this.link(name, byte, vs)),
+      ...['bake', 'bank', 'shelf', 'funnel', 'swirl', 'wall', 'belts'].map(name => this.link(name, byte, vs)),
       ...['map', 'hist', 'comp', 'bok', 'down', 'up', 'cabin', ...Object.keys(ZONES)].map(name => this.link(name, hdr, vs)),
       this.link('fin', this.format, screen),
       this.link('mip', byte, vs, mip), this.link('cardMip', 'rg8unorm', vs, mip),
@@ -196,6 +197,7 @@ class DiveGPU {
     };
     this.fixed.uVol = volume('bake', 64, 64, 64);
     this.fixed.uBank = volume('bank', ...BANK_SIZE);
+    this.fixed.uShelf = volume('shelf', ...SHELF_SIZE);
     const belts = this.texture(BELT_WIDTH, BELT_WIDTH / 2, byte, 1, true);
     this.draw('belts', arrayView(belts, 0), {});
     this.mips('mip', belts, 0);

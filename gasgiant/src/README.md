@@ -11,6 +11,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/
 | `world.ts` | Planet, decks, light table, ring profile, palette and shared GLSL |
 | `map.ts` | Pass 1: bands, storm and wake |
 | `clouds.ts` | Pass 3: cloud march, voids, towers and zone programs |
+| `shelves.ts` | Violet shelf shapes, light bake and crosswinds |
 | `sky.ts` | Space, sun, rings and limb haze |
 | `post.ts` | Pass 4: composite and final grade |
 | `cabin.ts` | Capsule, window layers, weather, cracks and crush |

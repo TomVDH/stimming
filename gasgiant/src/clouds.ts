@@ -3,6 +3,7 @@
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
 import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, COMMON } from './world.js';
+import { SHELVES } from './shelves.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
 import { BANK } from './ammonia.js';
@@ -139,6 +140,9 @@ ${FUNNEL}
 ${CLOUDS}
 // @seg ammonia
 ${BANK}
+// @end
+// @seg shelves
+${SHELVES}
 // @end
 const float SIG = 1.1;
 const float SW_TILE = ${SW_TILE.toFixed(1)};
@@ -734,12 +738,14 @@ float dens(vec3 p, float lod, float fine, float full) {
     // @end
     // @seg shelves
     if (h > -140.0) {
-      // The shelves: violet sheets 16 km apart, some whole, some lace.
-      vec3 id;
-      d = sheets(h, -140.0, 16.0, 1.6, nb, nc.a, lod, id) * (0.5 + 0.5 * n1.b);
-      d *= smoothstep(0.0, 1.5, WATER_BASE - h);
-      gAlb = pal(0.9 + 0.3 * id.x + 0.1 * n1.a);
-      gOpen = 0.6 + 0.4 * id.y;
+      // Beyond the bake, carry the same three levels into haze.
+      float y = mod(shelfHeight(p.xz, h + 140.0), SHELF_GAP) - 4.5;
+      float level = y - 2.7*(nc.a-0.5) - 0.85*(n1.a-0.5);
+      float skin = 1.8 + 2.2*(n1.b-0.46) + 1.2*(n2.b-0.46) - abs(level);
+      d = smoothstep(-0.8-lod,0.8+lod,skin) * smoothstep(0.24,0.55,nc.a);
+      d *= 0.8*(1.0-smoothstep(3.35,4.46,abs(y)));
+      gAlb = mix(vec3(0.61,0.47,0.89),vec3(0.94,0.83,0.99),n1.a);
+      gOpen = smoothstep(-1.6,1.6,level);
     } else
     // @end
     // @seg veil
@@ -1091,6 +1097,18 @@ void main() {
         if (local > 0.0) bank = passageBank(p);
       }
       // @end
+      // @seg shelves
+      if (p.y < WATER_BASE && p.y > -140.0) {
+        // Keep distant cloud out of the gap between banks.
+        float weight = (1.0 - local) * (1.0 - smoothstep(31.0, 42.0, length(p.xz - SHELF_C)));
+        if (weight > 0.0) {
+          vec4 shelf = shelfBank(p, uFine);
+          float mass = local*bank.r + weight*shelf.r;
+          local += weight;
+          bank = vec4(mass/local, mix(bank.gba, shelf.gba, weight*shelf.r/max(mass,1e-5)));
+        }
+      }
+      // @end
       float dn = 0.0;
       if (local < 1.0) dn = dens(p, lod, uFine * (1.0 - smoothstep(1.5, 3.0, lod)), 1.0);
       dn = mix(dn,bank.r*1.12,local);
@@ -1217,6 +1235,15 @@ void main() {
         if (local > 0.0 && p.y < BROWN_TOP) {
           float incidence = dot(rd, normalize(vec3(0.55, 1.0, -0.29)));
           Lc = mix(Lc, passageLight(bank, p.y, incidence), local * bank.r * 1.12 / dn);
+        }
+        // @end
+        // @seg shelves
+        if (local > 0.0 && p.y < WATER_BASE) {
+          // Scattered light turns lilac on the exposed shelf crests.
+          float crest = smoothstep(0.27, 0.74, bank.b) * bank.g;
+          float weight = local * bank.r * 1.12 / dn;
+          Lc += lut(p.y + 6.0).rgb * vec3(2.7, 3.7, 2.1) * crest * uTune.y
+              * weight * smoothstep(0.0, 3.0, WATER_BASE - p.y);
         }
         // @end
         // Flashes light the cloud round them, with no shadow.

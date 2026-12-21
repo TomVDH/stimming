@@ -50,6 +50,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - A downdraft parts the ammonia banks below a short whiteout. At load a 144 × 144 × 112 RGBA8 volume (8.86 MiB on the GPU) stores their density, two light transmissions and rim relief. The march moves the fine billows and their shadows together. The pane takes less mist and rime here. The banks blend into the upper void ceiling from 0 to −4 km.
 - Below the rolling −58 km floor, the same baked volume fills the 22 km passage through the brown deck and mushball fall. Wind shears the banks around a downdraft. Irregular holes open onto the violet water deck at −80 km. The two volumes overlap along a ragged boundary. Each bank contributes light in proportion to its density. The pane stays clear through both decks.
 - The violet front spans 32 km. Its folds follow the tangent of the deep gyre. Halfway down, the downdraft narrows and cloud fills the openings. Exposed crowns catch light from 6 km above. The bake supplies long shadows and scattered light. Short taps shade the folds and the moving edges of the passage.
+- Three violet shelves span the next 28 km. The middle sheet dips under the probe. Its edges drift against the other two. Staggered gaps reveal the darker veil below. At load, a 160 × 160 × 96 RGBA8 volume (9.375 MiB on the GPU) stores density, rim relief and two light transmissions. A break to the right lights the crests. The march carries the same folds into the distant haze.
 - Near the eye the white deck shows relief at Juno's scale: popcorn heads and folded ridges along the bands, with shaded valleys (Tom, 2026-11-23).
 - Three decks with a void under each of the upper two (Tom, 2026-11-23). Hourglass towers join each floor to its ceiling, far off in the haze.
 - A deep, majestic, abyssal dive with much variance in the layers (Tom, 2026-11-23). Sixteen layers, top down (diagram: [gasgiant-layers.svg](../plans/gasgiant-layers.svg)):
@@ -62,7 +63,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 | -58 to -68 | Brown | Cloud banks around a downdraft |
 | -68 to -80 | Mushball fall | Open pockets between banks, streaks of slush hail farther out |
 | -80 to -112 | Water | Violet banks close into dense cloud, lightning |
-| -112 to -140 | Shelves | Violet sheets 16 km apart, some whole, some lace |
+| -112 to -140 | Shelves | Three violet sheets with staggered openings |
 | -140 to -158 | Veil | Purple gauze |
 | -158 to -230 | Nave | A forest of columns 72 km tall |
 | -230 to -262 | Indigo | Heaped deck, lightning |
@@ -131,6 +132,7 @@ Web Audio on the shared kit, muted by default. Wind through a low-pass that fall
 | `src/map.ts` | Pass 1: bands, the storm, its wake. `FUNNEL_FS` bakes the cyclone volume. `FUNNEL` gives the map and march the same inflow. |
 | `src/clouds.ts` | Pass 3: the cloud march, voids and towers (noise kit from Volcano); `marchFS(zone)` cuts it into four zone programs. `SWIRL_FS` bakes the top deck's swirl tile |
 | `src/ammonia.ts` | Local ammonia density and light bake, moving edges and shading |
+| `src/shelves.ts` | Violet shelf shapes, light bake and crosswinds |
 | `twisters.js` | The upper void's twisters: the wall bake (`WALL_FS`), their march (`TW_MARCH`), the ceiling sag and the foot dust (`TW_DECL`), and the set. The flipbook cards: their bake (`CARD_BAKE_FS`), BC5 packing (`CARD_ENC_FS`, `bakeCards()`) and shading (`CARD_GL`) |
 | `probe-flipbook.html` | Dev probe (`noindex`): the cards alone over a painted void, timed |
 | `src/sky.ts` | Space, sun, rings, limb haze |
