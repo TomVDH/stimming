@@ -47,6 +47,35 @@ vec3 fireRamp(float t) {
   c = mix(c, RAMP_M, smoothstep(0.35, 0.65, t));
   return mix(c, RAMP_S, smoothstep(0.65, 1.0, t));
 }
+// March the first 1.2 m of hot gas outside the pane.
+vec4 entrySheath(vec3 ray, out vec2 bend) {
+  vec3 fl = vec3(0.0);
+  float tr = 1.0;
+  bend = vec2(0.0);
+  float jitter = 0.5 + 0.22*(h12(gl_FragCoord.xy)-0.5);
+  for (int k = 0; k < 10; k++) {
+    float z = -DEPTH - 0.12*(float(k)+jitter);
+    vec3 p = uEye + ray*((z-uEye.z)/ray.z);
+    // Gas turns outwards over the shoulders of the shield.
+    float x = p.x / (1.0+0.38*clamp(p.y,-0.6,1.0));
+    float side = smoothstep(0.14,0.54,abs(x));
+    vec3 q = vec3(x*3.0,p.y*1.1-uTime*2.6,z*2.5);
+    float roll = vn3(q*vec3(1.8,1.7,1.2));
+    q.x += (roll-0.5)*0.62;
+    float fold = vn3(q*vec3(4.3,2.5,2.1)+7.1);
+    float fine = vn3(q*vec3(10.0,4.0,3.8)+3.3);
+    float n = roll*0.48 + fold*0.34 + fine*0.18;
+    float heat = clamp((n-0.38)*2.4 + clamp(0.2-1.25*p.y,-0.75,0.62) + 0.17*side,0.0,1.0)*uEntry;
+    float den = smoothstep(0.12,0.66,heat);
+    // The nearest folds stay distinct through the diffuse glow.
+    float near = 1.0-smoothstep(0.0,0.54,-z-DEPTH);
+    float glow = 1.24 + (0.28+side)*near*smoothstep(0.4,0.77,n)*6.5;
+    fl += tr * fireRamp(heat*(0.83+0.17*near)) * pow(heat,1.1) * glow * den * 0.12;
+    bend += tr * den * vec2(fold-0.5,roll-0.5) * 0.0025;
+    tr *= exp(-den*(0.08+near*0.14));
+  }
+  return vec4(fl,tr);
+}
 const vec3 FLASH_C = vec3(0.64, 0.72, 1.0);
 ${RUSH_FOG}
 // Shorten the curtains to fit the window's vertical field.
@@ -321,6 +350,12 @@ void main() {
         fog = rfMarch(vec3(p.y, 0.0, p.x), ray, max(uRfFar, uRfTail), jitter);
         fog.rgb += W * (1.0 - fog.a) * 1.15;
       }
+      vec4 plasma = vec4(0.0,0.0,0.0,1.0);
+      if (uEntry > 0.001) {
+        vec2 bend;
+        plasma = entrySheath(d,bend);
+        at += bend;
+      }
       vec3 sharp = outside(at);
       vec3 bok = texture(uBok, clamp(at, 0.001, 0.999)).rgb;
       vec3 out_ = mix(sharp, bok, min(1.0,uFog)*(0.24+0.7*exp(-edge*26.0)));
@@ -340,23 +375,7 @@ void main() {
       vec3 hue = mix(vec3(0.82, 1.1, 1.06), vec3(1.12, 0.84, 1.16), smoothstep(0.3, 0.7, w2));
       hue = mix(hue, vec3(0.9, 1.16, 0.9), smoothstep(0.55, 0.8, w1) * 0.6);
       out_ *= mix(vec3(1.0), hue, uWipe * 0.8) * (1.0 + uWipe * (w1 - 0.5) * 1.3);
-      // Entry: the plasma round the hull, marched through 1.2 m outside the pane.
-      // It streams up from the heat shield below; Fire's ramp colours it by heat.
-      if (uEntry > 0.01) {
-        vec3 fl = vec3(0.0);
-        float tr = 1.0;
-        for (int k = 0; k < 10; k++) {
-          float zk = -DEPTH - 0.06 - 0.12 * (float(k) + h12(gl_FragCoord.xy));
-          vec3 Xk = uEye + d * ((zk - uEye.z) / d.z);
-          vec3 q = vec3(Xk.x * 3.0, Xk.y * 1.1 - uTime * 2.6, zk * 3.0);
-          float n3 = vn3(q * 2.0) * 0.55 + vn3(q * 4.3 + 7.1) * 0.3 + vn3(q * 9.1 + 3.3) * 0.15;
-          float heat = clamp((n3 - 0.35) * 2.2 + (0.25 - Xk.y) * 1.4, 0.0, 1.0) * uEntry;
-          float den = smoothstep(0.1, 0.5, heat);
-          fl += tr * fireRamp(heat) * pow(heat, 1.1) * 1.5 * den * 0.12;
-          tr *= 1.0 - den * 0.08;
-        }
-        out_ = out_ * tr + fl;
-      }
+      out_ = out_*plasma.a + plasma.rgb;
       // Frost grows in from the edge of the outer pane, high and cold.
       // In the white deck ammonia rime streaks up the glass instead, combed by the air.
       float fr = vf(p * 90.0) * 0.6 + vf(p * 300.0) * 0.4;

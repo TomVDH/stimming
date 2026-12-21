@@ -744,7 +744,9 @@ function step(dt: number) {
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
 }
 
-const entryHeat = () => S.approach < 1 ? 0 : smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1);
+// Compression peaks below orbit, before the shield cools.
+const entryHeat = () => S.approach < 1 ? 0 : smooth(200, 158, S.alt) * smooth(110, 147, S.alt)
+  * smooth(2, 9, S.v);
 // How far into a void the eye is: 0 in the decks, the sky and the dark.
 const voidAt = (h: number) => (1 - deckAt(h)) * (1 - smooth(-6, 0, h)) * smooth(-505, -495, h);
 // The outer laminate crazes before the pressure window fails.
@@ -922,8 +924,8 @@ function render(dt: number) {
   cabin.uHeat = frozen ? 0 : fx('fxHeat', smooth(-80, -130, S.alt));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.
-  const entry = fx('fxEntry', Math.max(S.entryDev, entryHeat()));
-  cabin.uEntry = entry;
+  const preview = smooth(1, 0.62, S.entryDev) * smooth(0, 0.43, S.entryDev);
+  cabin.uEntry = fx('fxEntry', Math.max(preview, entryHeat()));
   cabin.uFlash = Math.min(0.6, fogFlash * 0.32);
   const a = approach || frozen ? 0 : S.shake * 0.0035, ph = performance.now() / 1000;
   cabin.uShake = [a * (Math.sin(ph * 37) + 0.5 * Math.sin(ph * 61)), a * (Math.sin(ph * 41 + 1) + 0.5 * Math.sin(ph * 73))];
