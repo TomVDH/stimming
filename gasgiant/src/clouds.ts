@@ -603,6 +603,24 @@ float dens(vec3 p, float lod, float fine, float full) {
   gFold = 0.0;
   gFace = 1.0;
   gTw = vec4(0.0);
+  // @seg upper
+  // Between the sagging ceiling and the highest floor billow only
+  // towers and rain curtains have density. Test the coarse cells before
+  // fetching the warped noise field. The gas still scatters at every step.
+  if (h > BROWN_TOP + 8.0 && h < (full < 0.5 ? 0.0 : -8.0) && uTwCard < 2.5) {
+    // At most 1 + 0.3 * 0.5. The largest noise value gives the
+    // widest possible rim, including the windward fringe.
+    float height;
+    float bound = tower(p,h,BROWN_TOP,2.0,3.1,1.15,48.0,0.5,height);
+    if (bound == 0.0) {
+      if (full < 0.5) return 0.0;
+      if (h < -17.0 || h < -8.0 - twSag(p.xz)) {
+        // Curtains cast no shadow and have no twister in this cavity.
+        if (stormsIn(p,h,BROWN_TOP,2.0,3.1,70.0,0.0,0.35,lod) <= 0.0) return 0.0;
+      }
+    }
+  }
+  // @end
   if (h < min(TOP, ZHI) && h > max(BOT, ZLO)) {
     vec4 m = mapAt(p.xz);
     // A slow, wide warp breaks the noise lattice; the fine octave turns off its axes.
