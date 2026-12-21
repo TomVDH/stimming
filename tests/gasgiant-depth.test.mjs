@@ -32,7 +32,7 @@ test('instrument warns, shorts and stays dark for the last 2.5 seconds at each h
       seen.add(Math.floor(state));
       if (state === 4) {
         assert.ok(Math.abs((h - ALT_DEEP) / speed - 2.5) < 0.04);
-        assert.ok(Math.abs(warningSeconds - 2.5) < 0.04);
+        assert.ok(Math.abs(warningSeconds - 2.9) < 0.04);
         assert.equal(meterState(h, 2.5, state, false), 4);
         assert.equal(meterState(ALT_TOP, speed, state, false), 0);
         break;

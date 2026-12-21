@@ -49,7 +49,7 @@ uniform sampler3D uVol;
 uniform vec3 uFlashP;
 uniform vec4 uGauge;
 uniform float uMeter;
-uniform vec3 uShort;
+uniform vec4 uShort;
 uniform vec4 uSmoke;
 uniform vec2 uCabin;
 uniform float uPortGain, uFog;
@@ -469,6 +469,11 @@ vec3 instrument(vec3 liner, vec2 mm) {
   float edge = length(max(q,0.0))+min(max(q.x,q.y),0.0)-3.0;
   bool master = uMeter>=3.0;
   vec3 lamp = (master ? vec3(1.0,0.045,0.012) : vec3(1.0,0.37,0.045))*uGauge.z*clamp(4.0-uMeter,0.0,1.0);
+  // The recorded horn sounds for roughly 0.4 s every 0.8 s.
+  if (master && uShort.y>0.0) {
+    float beat = mod(uShort.w,0.8);
+    lamp *= mix(0.055,1.25,1.0-smoothstep(0.16,0.24,abs(beat-0.37)));
+  }
   if (uMeter>=1.0) {
     float mask = uMeter<2.0 ? 1.0-smoothstep(-10.0,24.0,mm.y) : 1.0;
     float spill = exp(-max(edge,0.0)/16.0)*(1.0-smoothstep(18.0,32.0,edge));

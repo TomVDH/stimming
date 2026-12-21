@@ -40,6 +40,7 @@ export function gasKelvin(h: number) {
   return 110 + 65 * t * t * (3 - 2 * t);
 }
 
+export const ALARM_SECONDS = 2.9;
 export function meterState(h: number, speed: number, previous: number, seekingCrush: boolean) {
   if (bar(h) < 500) return 0;
   if (gasKelvin(h) < 1080) return 1;
@@ -48,7 +49,7 @@ export function meterState(h: number, speed: number, previous: number, seekingCr
   // The final glide runs at 10 km/s and takes another 0.5 s to brake.
   const travel = seekingCrush ? 20 : 2.5 * speed;
   if (remaining > 54) return 2;
-  if (previous < 3 && remaining > (seekingCrush ? 45 : speed * 5)) return 2;
+  if (previous < 3 && remaining > travel + ALARM_SECONDS * (seekingCrush ? 10 : speed)) return 2;
   // A release must not bring the screen back after a short.
   const loss = Math.min(1, Math.max(0, 1 - (remaining - travel) / (0.65 * (seekingCrush ? 10 : speed))));
   return Math.max(3 + loss, previous);

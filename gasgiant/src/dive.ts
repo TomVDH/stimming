@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -687,7 +687,7 @@ function aimOnDeck(b: ReturnType<typeof basis>): Vec2 {
 
 /* ---------- step ---------- */
 let timeK = 1, lastInput = performance.now(), saveT = 0;
-let meter = 0, shortAge = -1, alarmPreview = -1;
+let meter = 0, shortAge = -1, alarmPreview = -1, alarmAge = 0;
 function step(dt: number) {
   const sdt = dt * timeK;
   // The fall: fast through the empty sky, slow in the decks, a glide through the voids.
@@ -772,12 +772,13 @@ function step(dt: number) {
   const speed = S.approach < 1 ? 0 : Math.abs(S.v);
   const inCabin = S.approach === 1 && !cabinOff() && S.crush < 0;
   const nextMeter = meterState(S.alt, vMax * rate, meter, S.slideTo === ALT_DEEP);
+  alarmAge = meter >= 3 && nextMeter >= 3 && nextMeter < 4 ? alarmAge + dt : 0;
   if (inCabin && nextMeter >= 3 && nextMeter < 4 && meter < 3) snd.masterAlarm();
   if (alarmPreview >= 0) {
     const before = alarmPreview;
     alarmPreview += dt;
-    if (alarmPreview >= 5 || !inCabin || S.diving || S.slideTo != null) alarmPreview = -1;
-    if (before < 2.5 && alarmPreview >= 2.5) snd.shortCircuit();
+    if (alarmPreview >= ALARM_SECONDS + 2.5 || !inCabin || S.diving || S.slideTo != null) alarmPreview = -1;
+    if (before < ALARM_SECONDS && alarmPreview >= ALARM_SECONDS) snd.shortCircuit();
   }
   if (alarmPreview < 0 && (!inCabin || nextMeter < 3 || nextMeter >= 4)) snd.silenceAlarm();
   if (nextMeter < 4) shortAge = -1;
@@ -953,8 +954,9 @@ function render(dt: number) {
   cabin.uSlitLight = TUNE.slitLight;
   cabin.uPortGain = 0.35 * gainAt(S.lum);
   cabin.uGauge = [bar(S.alt), -S.alt, 1 / gainAt(S.lum), gasKelvin(S.alt)];
-  cabin.uMeter = alarmPreview < 0 ? meter : 3 + clamp((alarmPreview - 1.85) / 0.65, 0, 1);
-  cabin.uShort = [alarmPreview < 0 ? shortAge : alarmPreview - 2.5, frozen ? 0 : 1, smoke.g];
+  cabin.uMeter = alarmPreview < 0 ? meter : 3 + clamp((alarmPreview - ALARM_SECONDS + 0.65) / 0.65, 0, 1);
+  cabin.uShort = [alarmPreview < 0 ? shortAge : alarmPreview - ALARM_SECONDS, frozen ? 0 : 1, smoke.g,
+    alarmPreview < 0 ? alarmAge : alarmPreview];
   cabin.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];
   // No base fog: clear glass stays sharp.
   cabin.uFog = fx('fxFog', (0.25 - 0.16 * banks) * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;

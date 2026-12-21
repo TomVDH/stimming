@@ -3,7 +3,7 @@
 // Raw Web Audio on the shared kit; muted until the toy's sound is on.
 import { sound } from '../../shared/stim.js';
 import type { audioKit } from '../../shared/stim.js';
-import { cavityRattle, deckWind, pressureLoad, ALT_TOP, ALT_DEEP } from './world.js';
+import { cavityRattle, deckWind, pressureLoad, ALT_TOP, ALT_DEEP, ALARM_SECONDS } from './world.js';
 
 export const C_SOUND = 1.2;
 export const MIX = {
@@ -273,14 +273,14 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const src = alarm = ac.createBufferSource();
       const at = ac.currentTime, out = kit.out;
       clip(ac, 'alarm.mp3').then(buffer => {
-        if (alarm !== src || !sound.on || ac.currentTime >= at + 2.5) return;
+        if (alarm !== src || !sound.on || ac.currentTime >= at + ALARM_SECONDS) return;
         src.buffer = buffer;
         const pan = ac.createStereoPanner();
         pan.pan.value = 0.46;
         src.connect(pan).connect(gain(ac, mix.alarm)).connect(out);
         src.onended = () => { if (alarm === src) alarm = undefined; };
         src.start(ac.currentTime, ac.currentTime - at);
-        src.stop(at + 2.5);
+        src.stop(at + ALARM_SECONDS);
       }, () => { if (alarm === src) alarm = undefined; });
     },
     shortCircuit(delay = 0) {
