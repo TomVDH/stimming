@@ -154,6 +154,7 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 | Reduced motion | No ambient drift; gestures still answer, more softly |
 
 - Budgets: 30 fps or better. First frame under 3 s on a cold load (`tools/loadtime.mjs`). Toy's own files (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces (replaces the 1 MB cap). Idle: no rAF loop and no running audio nodes.
+- Gas giant dive has a 15 MB allowance as a Supra S toy.
 - A toy that idles on purpose uses `shared/slowtv` (calm, run-out, sleep). It never writes its own idle timer.
 - Slow-frame step: after 4 s, a frame-time average above 1/38 s for 2 s steps down one rung (pixel ratio, then effect buffers, then counts). It never steps up live and never writes `stimming.quality`. A toy may remember its rung per device and lower it after sustained fast frames, for the next visit only (Tom, 2026-11-25). On High it falls back to Standard.
 - Same frame: a shift of 1/255 on a few pixels. A larger change needs Tom's look.

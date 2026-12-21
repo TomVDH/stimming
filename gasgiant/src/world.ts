@@ -13,10 +13,10 @@ export type StormLayer = Layer & { bolts: number };
 export const AXIS: Vec3 = [0, Math.sin(LAT), -Math.cos(LAT)];
 
 const norm = (a: Vec3): Vec3 => { const l = Math.hypot(...a); return a.map(x => x / l) as Vec3; };
-// A low sun at the side of the view: 65 degrees east of north, 10 degrees up.
+// At 61.4 degrees the outer A ring shades the far side of the storm.
 // Its long light throws the heads' shadows across the deck.
-// It stands 14 degrees over the ring plane, so the rings still show their unlit face.
-export const SUN_AZ = 65, SUN_EL = 10;
+// It stands 17 degrees over the ring plane, so the rings still show their unlit face.
+export const SUN_AZ = 61.4, SUN_EL = 10;
 /** The sun's direction from its azimuth and elevation in degrees. */
 export const sunDir = (az: number, el: number) => {
   const a = az * Math.PI / 180, e = el * Math.PI / 180;
@@ -31,16 +31,18 @@ export const ALT_TOP = 260, ALT_DEEP = -640;
 export const bar = (h: number) => h > 0 ? Math.exp(-h / 27) : Math.pow(1 - h / 105.6, 3.5);
 
 // The layers, top down, km over the 1 bar level.
+export const BROWN_TOP = -58, BROWN_BASE = BROWN_TOP - 10;
+export const WATER_TOP = BROWN_BASE - 12, WATER_BASE = WATER_TOP - 32;
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).
 // bolts: lightning starts in it. The march in clouds.js holds the same bounds.
 export const LAYERS: Layer[] = [
   { id: 'haze lid', kind: 'lid', top: 40, bot: 22 },
   { id: 'ammonia', kind: 'deck', top: 22, bot: 0 },
-  { id: 'upper void', kind: 'void', top: 0, bot: -40 },
-  { id: 'brown', kind: 'deck', top: -40, bot: -50 },
-  { id: 'mushball fall', kind: 'void', top: -50, bot: -64 },
-  { id: 'water', kind: 'deck', top: -64, bot: -92, bolts: 1 },
-  { id: 'shelves', kind: 'sheets', top: -92, bot: -140 },
+  { id: 'upper void', kind: 'void', top: 0, bot: BROWN_TOP },
+  { id: 'brown', kind: 'deck', top: BROWN_TOP, bot: BROWN_BASE },
+  { id: 'mushball fall', kind: 'void', top: BROWN_BASE, bot: WATER_TOP },
+  { id: 'water', kind: 'deck', top: WATER_TOP, bot: WATER_BASE, bolts: 1 },
+  { id: 'shelves', kind: 'sheets', top: WATER_BASE, bot: -140 },
   { id: 'veil', kind: 'haze', top: -140, bot: -158 },
   { id: 'nave', kind: 'void', top: -158, bot: -230 },
   { id: 'indigo', kind: 'deck', top: -230, bot: -262, bolts: 1 },
@@ -54,6 +56,30 @@ export const LAYERS: Layer[] = [
 /** The layer that holds altitude h. */
 export const layerAt = (h: number) => LAYERS.find(l => h > l.bot) || LAYERS[LAYERS.length - 1];
 
+// Each notch lands inside its layer, at the same view as Dev > Go to.
+export const DEPTH_STOPS = [
+  { name: 'Orbit', alt: ALT_TOP },
+  ...LAYERS.map(l => ({
+    name: l.id[0].toUpperCase() + l.id.slice(1),
+    alt: l.top - (l.top - l.bot) * (l.kind === 'void' ? 0.35 : 0.5),
+  })),
+  { name: 'Crush', alt: ALT_DEEP },
+];
+
+// A layer starts halfway between notches. Its viewpoint sits on the notch.
+export function trackPosition(alt: number) {
+  if (alt >= ALT_TOP) return 0;
+  const first = LAYERS[0].top;
+  if (alt > first) return 0.5 * (ALT_TOP - alt) / (ALT_TOP - first);
+  const i = LAYERS.findIndex(l => alt > l.bot);
+  if (i < 0) return DEPTH_STOPS.length - 1;
+  const { top, bot } = LAYERS[i];
+  const view = DEPTH_STOPS[i + 1].alt;
+  if (alt > view) return i + 1 - 0.5 * (alt - view) / (top - view);
+  // The last layer runs all the way to the crush stop.
+  return i + 1 + (i === LAYERS.length - 1 ? 1 : 0.5) * (view - alt) / (view - bot);
+}
+
 // The light table: diffuse light by altitude, rgb, from the keyframes below.
 // Each layer tints the light: teal, green, violet, magenta, deep teal, indigo, jade, violet.
 // The light fades slowly through the abyss and fails under the last deck, at -500 km.
@@ -63,10 +89,10 @@ const KEYS: [number, Vec3][] = [
   [30, [0.97, 0.99, 0.99]],
   [15, [0.86, 0.95, 0.93]],
   [0, [0.5, 0.66, 0.62]],
-  [-40, [0.3, 0.48, 0.38]],
-  [-50, [0.18, 0.32, 0.22]],
-  [-64, [0.1, 0.1, 0.16]],
-  [-92, [0.08, 0.06, 0.12]],
+  [BROWN_TOP, [0.3, 0.48, 0.38]],
+  [BROWN_BASE, [0.18, 0.32, 0.22]],
+  [WATER_TOP, [0.1, 0.1, 0.16]],
+  [WATER_BASE, [0.08, 0.06, 0.12]],
   [-140, [0.075, 0.045, 0.1]],
   [-158, [0.065, 0.04, 0.085]],
   [-230, [0.04, 0.062, 0.066]],
@@ -106,10 +132,17 @@ export function lightTable() {
 
 export const luma = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
-// The map's square, km: it covers what the eye sees from the top.
-export const MAP_C: Vec2 = [0, -2800], MAP_S = 16000;
 // The great storm: centre and half axes, km.
-export const STORM: { c: Vec2; ax: Vec2 } = { c: [750, -950], ax: [1500, 1000] };
+export const STORM: { c: Vec2; ax: Vec2 } = { c: [180, -730], ax: [960, 780] };
+
+// Both weather maps measure southward distance from the same parallel.
+export const JETS = /* glsl */`
+float southKm(float lat) { return (${LAT.toFixed(9)} - lat) * ${R.toFixed(1)}; }
+float jetBelt(float z) {
+  return smoothstep(-0.25, 0.45, sin(z/260.0+1.0) + 0.45*sin(z/97.0));
+}
+float jetKind(float z) { return smoothstep(-0.3, 0.3, sin(z/520.0+0.3)); }
+`;
 
 // The GLSL every pass shares: the planet, the rings, the ring shadow, the palette.
 export const COMMON = /* glsl */`
@@ -127,10 +160,18 @@ const vec3 AXIS = vec3(${AXIS.map(v => v.toFixed(6)).join(', ')});
 // The sun is a uniform, so the dev panel can move it.
 uniform vec3 uSun;
 #define SUN uSun
-const vec2 MAP_C = vec2(${MAP_C[0].toFixed(1)}, ${MAP_C[1].toFixed(1)});
 const vec2 ST_C = vec2(${STORM.c[0].toFixed(1)}, ${STORM.c[1].toFixed(1)});
 const vec2 ST_AX = vec2(${STORM.ax[0].toFixed(1)}, ${STORM.ax[1].toFixed(1)});
-const float MAP_S = ${MAP_S.toFixed(1)};
+// Pack the most texels around the eye. The horizon needs fewer.
+const float MAP_K = 800.0, MAP_EDGE = 1.1;
+vec2 mapPoint(vec2 uv) {
+  vec2 v = uv * 2.0 - 1.0;
+  return ST_C + MAP_K * v / (MAP_EDGE - abs(v));
+}
+vec2 mapUV(vec2 xz) {
+  vec2 d = xz - ST_C;
+  return 0.5 + 0.5 * MAP_EDGE * d / (MAP_K + abs(d));
+}
 const float LUT_LO = ${LUT_LO.toFixed(1)}, LUT_HI = ${LUT_HI.toFixed(1)};
 float altOf(vec3 p) { return length(p - PC) - R; }
 // The near and far hit of a ray on a sphere round the centre; x > y means a miss.
@@ -146,9 +187,19 @@ float rn1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * 
 // The rings' normal optical depth at radius r, in planet radii.
 // C ring, dense B ring, the division, A ring with its gap, the thin F ring.
 float ringTau(float r) {
-  float ringlets = 0.7 + 0.3 * rn1(r * 900.0);
+  if (r < 1.23 || r > 2.445) return 0.0;
+  float ringlets = 0.78 + 0.22 * rn1(r * 820.0);
   float tau = 0.0;
-  tau += 0.09 * step(1.29, r) * step(r, 1.59) * (0.6 + 0.8 * rn1(r * 260.0));
+  // The C ring has broad shelves separated by narrow clear lanes.
+  float shelf = smoothstep(1.305, 1.316, r) - smoothstep(1.395, 1.40, r);
+  float lane = smoothstep(1.382, 1.384, r) - smoothstep(1.391, 1.393, r);
+  float dust = smoothstep(1.336, 1.338, r) - smoothstep(1.347, 1.352, r);
+  float bands = 0.45 + 0.75 * rn1(r * 64.0) + 0.48 * rn1(r * 260.0);
+  tau += smoothstep(1.255, 1.265, r) * (1.0 - smoothstep(1.58, 1.59, r))
+       * (0.041 + 0.115 * shelf + 0.32 * smoothstep(1.4, 1.55, r)) * bands
+       * (1.0 - 0.98 * lane) * (1.0 - 0.72 * dust);
+  float inner = (r - 1.243) / 0.0018;
+  tau += 0.085 * exp(-inner * inner);
   tau += mix(1.1, 2.6, smoothstep(1.59, 1.8, r)) * step(1.59, r) * step(r, 2.04) * (0.75 + 0.5 * rn1(r * 420.0));
   tau += 0.08 * step(2.04, r) * step(r, 2.11);
   tau += 0.38 * smoothstep(2.11, 2.13, r) * (1.0 - smoothstep(2.355, 2.37, r)) * (1.0 - step(2.307, r) * step(r, 2.313)) * (0.5 + rn1(r * 1700.0));
@@ -159,9 +210,15 @@ float ringTau(float r) {
 // The share of sunlight that passes the rings to the point p.
 float ringShadow(vec3 p) {
   float mu = dot(SUN, AXIS);
+  if (abs(mu) < 1e-5) return 1.0;
   float s = -dot(p - PC, AXIS) / mu;
-  float r = length(p - PC + SUN * max(s, 0.0)) / R;
+  if (s <= 0.0) return 1.0;
+  float r = length(p - PC + SUN * s) / R;
+  if (r < 1.22 || r > 2.46) return 1.0;
+  // The deck sees a finite sun. Smooth the penumbra without projecting every ringlet.
+  float w = min(0.006, 0.0019 * s / R);
+  float tau = 0.5 * ringTau(r) + 0.25 * (ringTau(r - w) + ringTau(r + w));
   // Light the ring scatters fills its own shadow a little.
-  return s > 0.0 ? mix(exp(-ringTau(r) / max(mu, 0.05)), 1.0, 0.22) : 1.0;
+  return mix(exp(-tau / max(abs(mu), 0.05)), 1.0, 0.22);
 }
 `;

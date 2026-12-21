@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition } from '../gasgiant/src/world.ts';
+import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
+
+test('the upper void keeps both close funnels live when the second drifts past 60 km', () => {
+  const positions = new Float32Array(TW_MAX * 4);
+  const axis = new Float32Array(positions.length);
+  const bounds = new Float32Array(positions.length);
+  twisterUniforms(165, positions, axis, bounds, BROWN_TOP);
+  assert.ok(Math.hypot(positions[4], positions[5]) > 60);
+  assert.equal(nearCount(60), 2);
+  assert.equal(nearCount(0), 0);
+  assert.equal(nearCount(110), 3);
+  assert.equal(nearCount(1000), TW_MAX);
+});
+
+test('lowering the floor extends each funnel without moving its ceiling or widening its wall cloud', () => {
+  const columns = floor => {
+    const arrays = Array.from({ length: 3 }, () => new Float32Array(TW_MAX * 4));
+    twisterUniforms(0, ...arrays, floor);
+    return arrays;
+  };
+  const [, oldAxis, oldBounds] = columns(-40);
+  const [, axis, bounds] = columns(LAYERS.find(l => l.id === 'upper void').bot);
+  for (let i = 0; i < axis.length; i += 4) {
+    assert.ok(axis[i] < BROWN_TOP && axis[i + 1] > oldAxis[i + 1]);
+    assert.equal(axis[i] + axis[i + 1], oldAxis[i] + oldAxis[i + 1]);
+    assert.equal(bounds[i + 2], oldBounds[i + 2]);
+  }
+});
+
+test('each Depth notch reaches an interior view and the free dive passes through it', () => {
+  assert.equal(DEPTH_STOPS.length, LAYERS.length + 2);
+  assert.equal(DEPTH_STOPS[0].alt, ALT_TOP);
+  assert.equal(DEPTH_STOPS.at(-1).alt, ALT_DEEP);
+  for (const [i, layer] of LAYERS.entries()) {
+    const { alt } = DEPTH_STOPS[i + 1];
+    assert.ok(alt < layer.top && alt > layer.bot, layer.id);
+    assert.equal(trackPosition(alt), i + 1);
+    assert.equal(trackPosition(layer.top), i + 0.5);
+  }
+});
+
+test('Depth increases continuously across thin decks, voids and the final descent', () => {
+  assert.equal(trackPosition(ALT_TOP), 0);
+  assert.equal(trackPosition(ALT_DEEP), DEPTH_STOPS.length - 1);
+  for (const { top } of LAYERS) {
+    const before = trackPosition(top + 0.001);
+    const after = trackPosition(top - 0.001);
+    assert.ok(after > before && after - before < 0.001, `${top} km`);
+  }
+});

@@ -1,14 +1,64 @@
 // Gas giant dive, pass 1: the map. Bands, the great storm and its wake, seen from above.
 // One 1024 x 1024 RGBA16F target over the square the eye can see.
-// R: cloud-top height, 0 to 1. G: hue, 0 to 1.2 on the palette. B: colour strength. A: storm activity.
-import { COMMON } from './world.js';
+// R: height from -0.13 to 1.52. G: hue. B: saturation. A: storm activity.
+import { COMMON, JETS } from './world.js';
+
+// Star Chart's polar bake, with a repeating radial axis for inflow.
+export const MAP_START = 2600;
+const CIRCLE = (2 * Math.PI).toFixed(10);
+export const FUNNEL_FS = /* glsl */`#version 300 es
+precision highp float;
+precision highp sampler3D;
+in vec2 vUv;
+out vec4 o;
+uniform sampler3D uVol;
+uniform float uZ;
+vec4 billows(vec3 p) {
+  vec4 a = textureLod(uVol, p, 0.0);
+  vec4 b = textureLod(uVol, p.yzx * 2.0 + 0.31, 0.0);
+  vec4 c = textureLod(uVol, p.zxy * 4.0 + 0.57, 0.0);
+  return 0.55 * a + 0.30 * b + 0.15 * c;
+}
+void main() {
+  // Integer turns keep both seams continuous, even through the warp.
+  vec3 p = vec3(vUv, uZ - 0.5);
+  vec4 roll = billows(p * vec3(3.0, 3.0, 0.48));
+  p += (roll.aga - 0.5) * vec3(0.073, 0.031, 0.22);
+  // Undo part of the shear so billows retain round crowns.
+  vec3 cell = vec3(vUv.x + 5.0 * vUv.y, vUv.y, p.z);
+  cell += (roll.gba - 0.45) * vec3(0.009, 0.012, 0.08);
+  vec4 tuft = billows(cell * vec3(14.0, 7.0, 0.89));
+  vec4 ice = billows(cell * vec3(24.0, 14.0, 1.6));
+  float phase = ${CIRCLE} * (3.0 * p.x + 0.09 * p.z);
+  float arm = sin(phase + 2.8 * (roll.a - 0.5) + 0.6 * sin(${CIRCLE} * p.x));
+  float ribs = sin(phase * 3.0 + 5.0 * roll.g + 1.8 * tuft.a);
+  float bank = 0.48 + 0.29 * arm + 0.09 * ribs + 1.18 * (roll.a - 0.5);
+  // Keep the cloud banks, lobes, fine cells and ribbons separate.
+  o = vec4(bank, tuft.b, ice.g, 0.5 + 1.6 * (tuft.a - 0.5));
+}`;
+
+export const FUNNEL = /* glsl */`
+uniform sampler3D uFunnel;
+// A parcel follows a spiral as its log radius falls.
+// The outer clouds take longer to cross the same radius ratio.
+vec4 inflow(vec2 e, float r, float time, float turn, float height) {
+  float lr = log(max(r, 0.012));
+  float a = atan(e.y, e.x + 1e-7) - turn - 2.35 * lr + time * 0.00105;
+  float travel = lr + 1.65 * r + time * 0.00076;
+  return textureLod(uFunnel, vec3(a / ${CIRCLE}, travel / 3.5, height), 0.0);
+}
+`;
 
 export const MAP_FS = /* glsl */`#version 300 es
 precision highp float;
+precision highp sampler3D;
 in vec2 vUv;
 out vec4 o;
 uniform float uT;
+uniform sampler3D uVol;
 ${COMMON}
+${JETS}
+${FUNNEL}
 vec2 h22(vec2 p) {
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
   return fract(sin(p) * 43758.5453) * 2.0 - 1.0;
@@ -35,24 +85,79 @@ vec4 bands(vec2 q) {
   vec2 s = q * vec2(0.0032, 0.016) + w * vec2(1.6, 0.9);
   float fil = fbm(s);
   float fil2 = fbm(s * 2.7 + 3.1);
-  float zw = q.y + 160.0 * w.x + 60.0 * fil;
-  float belt = smoothstep(-0.25, 0.45, sin(zw / 260.0 + 1.0) + 0.45 * sin(zw / 97.0));
+  float zw = q.y + 260.0*w.x + 105.0*fil + 195.0*fbm(q*0.00064);
+  float belt = jetBelt(zw);
   float top = mix(0.62, 0.28, belt) + 0.2 * fil + 0.08 * fil2;
   // Belts take jade or teal by turns; filaments shift the hue along them.
-  float kind = smoothstep(-0.3, 0.3, sin(zw / 520.0 + 0.3));
+  float kind = jetKind(zw);
   // A slow drift of hue across the disc, so no two regions match.
   float drift = 0.22 * fbm(q * 0.00035 + 4.0);
   float hue = mix(0.06 + drift, mix(0.36, 0.7, kind) + drift, belt) + 0.16 * fil + 0.07 * fil2;
   float sat = clamp(mix(0.5, 0.95, belt) * (0.75 + 0.35 * fil), 0.0, 1.0);
   // White ovals ride one latitude of the belt edge.
   vec2 oc = vec2(mod(q.x, 1300.0) - 650.0, q.y + 1650.0 + 120.0 * gn(vec2(floor(q.x / 1300.0), 1.7)));
-  float oval = smoothstep(1.0, 0.55, length(oc / vec2(160.0, 100.0)));
+  float oval = 1.0 - smoothstep(0.55, 1.0, length(oc / vec2(160.0, 100.0)));
   top = mix(top, 0.8, oval);
   sat *= 1.0 - 0.85 * oval;
   return vec4(clamp(top, 0.0, 1.0), hue, sat, 0.08 * smoothstep(0.3, 0.8, fil2));
 }
+vec2 turn(vec2 v, float a) {
+  float c = cos(a), s = sin(a);
+  return mat2(c, s, -s, c) * v;
+}
+// Small vortices roll up the edges of the feeder bands.
+vec2 eddy(vec2 p, vec2 centre, float radius, float spin) {
+  vec2 d = p - centre;
+  return centre + turn(d, spin * exp(-dot(d, d) / (radius * radius)));
+}
+vec4 cyclone(vec2 e, out float cover) {
+  float time = uT - ${MAP_START.toFixed(1)};
+  float drift = time * 0.00065;
+  vec2 p = turn(e, drift);
+  vec4 swell = textureLod(uVol, vec3(p * 0.86, 0.31), 0.0);
+  vec4 curl = textureLod(uVol, vec3(p * 3.8, 0.63), 0.0);
+  vec2 warp = (swell.ag - 0.5) * 0.128 + (curl.ag - 0.5) * 0.041;
+  p += warp * smoothstep(0.04, 0.42, length(p));
+  float r = length(p);
+  p = eddy(p, vec2(-0.38, 0.32), 0.115, -2.8);
+  p = eddy(p, vec2(0.45, 0.14), 0.09, 3.1);
+  p = eddy(p, vec2(0.08, 0.65), 0.15, -2.5);
+  p = eddy(p, vec2(-0.27, -0.16), 0.065, 2.4);
+  // The winding banks descend into a narrow, closed throat.
+  vec4 cloud = inflow(p, length(p), time, drift, 0.5);
+  float arm = cloud.r;
+  float folds = cloud.a - 0.5 + 1.25 * (cloud.g - 0.45);
+  float crest = smoothstep(0.23, 0.89, arm + 0.48 * folds);
+  float rise = smoothstep(0.024, 0.25, r + 0.034 * (arm - 0.5));
+  float wall = rise * (1.0 - smoothstep(0.22, 0.52, r));
+  // The crests reach into the belts. Gaps admit the jets.
+  cover = 1.0 - smoothstep(0.37, 1.30, r - 0.23 * (arm - 0.5) - 0.07 * folds);
+  float height = mix(-0.13, 0.30 + 0.57 * arm + 0.46 * folds, rise);
+  height += wall * (0.38 + 0.41 * crest);
+  // Carry teal ribbons down the spiral and violet filaments outward.
+  float tint = smoothstep(0.045, 0.72, r + 0.34 * (arm - 0.5) + 0.12 * folds);
+  float hue = mix(0.95, 0.60, tint);
+  float ice = clamp(0.70 * crest + 0.12 * wall, 0.0, 1.0) * (0.27 + 0.73 * rise);
+  return vec4(clamp(height, -0.13, 1.52), mix(hue, 0.04, ice * ice),
+              1.0 - 0.77 * ice, 0.05 + 0.1 * (1.0 - arm) * (1.0 - smoothstep(0.5, 0.9, r)));
+}
 void main() {
-  vec2 xz = MAP_C + (vUv - 0.5) * MAP_S;
+  vec2 xz = mapPoint(vUv);
+  vec2 e = (xz - ST_C) / ST_AX;
+  float inS = 0.0;
+  vec4 sm = vec4(0.0);
+  if (dot(e, e) < 2.25) {
+    sm = cyclone(e, inS);
+    if (inS >= 1.0) { o = sm; return; }
+  }
+  // Bend the jets along the spiral before they join its arms.
+  float bend = 1.0 - smoothstep(0.3, 2.05, length(e));
+  vec2 jetPos = turn(e, bend * bend * 1.85);
+  jetPos.y *= 1.0 - 0.38 * exp(-0.72 * dot(e, e));
+  xz = ST_C + ST_AX * jetPos;
+  // Follow the globe's curvature away from the eye.
+  vec3 normal = vec3(xz.x, sqrt(R*R-dot(xz,xz)), xz.y)/R;
+  xz.y = mix(xz.y, southKm(asin(dot(normal, AXIS))), smoothstep(1.3,3.0,length(e)));
   // Bands by flow map: two phases, cross-faded, so the shear never winds up.
   const float PH = 900.0;
   float jit = 0.25 * gn(xz * 0.0003);
@@ -61,34 +166,6 @@ void main() {
   vec4 b1 = bands(xz - vec2(u * f1 * PH, 0.0));
   vec4 b2 = bands(xz - vec2(u * f2 * PH, 0.0) + vec2(5100.0, 0.0));
   vec4 m = mix(b1, b2, abs(2.0 * f1 - 1.0));
-  // The storm: spiral arms on angle and log radius, as in the cloud volume.
-  // The arms trail by a twist; the collar turns fastest; folds bend each filament.
-  vec2 e = (xz - ST_C) / ST_AX;
-  float q = length(e), a = atan(e.y, e.x);
-  float om = 0.0014 * smoothstep(0.0, 0.75, q) * (1.0 - smoothstep(0.85, 1.25, q)) + 0.0002;
-  float lr = log(max(q, 0.02));
-  float ar = a + om * uT - 2.6 * lr;
-  vec2 cs = vec2(cos(ar), sin(ar));
-  vec2 sp = cs * 1.8 + vec2(lr * 5.0, 0.0);
-  // Folds: a warp of the spiral point, so filaments kink and roll up into small eddies.
-  sp += 0.55 * vec2(fbm(sp * 0.8 + 1.3), fbm(sp * 0.8 + 6.1));
-  float st = fbm(sp * 1.2) + 0.5 * fbm(sp * 3.1 + 2.2);
-  // Arms: two broad bands round the spiral, with dark lanes between them.
-  float arm = 0.5 + 0.5 * sin(2.0 * ar + 1.4 * st);
-  float core = 1.0 - smoothstep(0.5, 0.9, q);
-  float heart = 1.0 - smoothstep(0.0, 0.3, q);
-  float collar = smoothstep(0.72, 0.9, q) * (1.0 - smoothstep(0.98, 1.18, q));
-  float inS = 1.0 - smoothstep(0.95, 1.25, q);
-  vec4 sm = vec4(0.0);
-  // Tops: a dome, arms high and lanes low, a dimple at the quiet heart.
-  sm.r = clamp(0.62 + 0.3 * arm * (1.0 - collar) + 0.22 * st + 0.18 * core - 0.2 * heart - 0.2 * collar, 0.0, 1.0);
-  // Hue: magenta heart, purple core, teal in the lanes and outer filaments, a mint collar.
-  float hs = mix(0.88, 1.15, heart) + 0.1 * st;
-  hs = mix(hs, 0.62, (1.0 - arm) * 0.55 * (0.4 + 0.6 * core));
-  hs = mix(hs, 0.7, smoothstep(0.55, 0.85, q) * smoothstep(0.1, 0.6, st) * 0.7);
-  sm.g = mix(hs, 0.1, collar);
-  sm.b = clamp(mix(0.5, 0.95, core) * (0.7 + 0.3 * arm) * (1.0 - 0.75 * collar), 0.0, 1.0);
-  sm.a = 0.05 + 0.1 * (1.0 - arm) * core;
   m = mix(m, sm, inS);
   // The wake: a turbulent band west of the storm, full of towers and lightning.
   vec2 wk = (xz - ST_C - vec2(-2300.0, 350.0)) / vec2(1700.0, 600.0);

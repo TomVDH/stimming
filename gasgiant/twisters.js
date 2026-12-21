@@ -72,12 +72,13 @@ uniform mediump sampler2DArray uWall;
 uniform vec4 uTwA[${TW_MAX}];
 uniform vec4 uTwB[${TW_MAX}];
 uniform vec4 uTwC[${TW_MAX}];
+// -1 keeps near volumes live while distant cards bake.
 // Dev (Tom, 2026-11-24): 0 draws the relief march, 1 flipbook cards,
-// 2 the full march within uTwMix km of the eye and cards past it,
+// 2 the full march for the near set and cards beyond,
 // 3 ceiling funnels in the cloud density, with no twister layers,
-// 4 ceiling funnels within uTwMix km and cards past it.
+// 4 ceiling funnels for the near set and cards beyond.
 // uCardK scales the cards' light to the void's.
-uniform float uTwCard, uCardK, uTwMix;
+uniform float uTwCard, uCardK, uFunnelCount;
 // The ceiling funnels' rim and back light.
 uniform float uRimK;
 // The angle one march pixel spans, in radians.
@@ -93,22 +94,22 @@ float twR(float Y, int v, float w, float ph) { return twRad(Y, v) * w * (1.0 + 0
 // The brown deck's cover at xz, 0 to 1: 0 over an open hole.
 // It reads the deck's own noise at its top, as dens() does.
 float twGround(vec2 xz) {
-  vec4 nw = textureLod(uVol, vec3(xz.x, -40.0, xz.y) / 1300.0 + vec3(0.3, 0.1, 0.7), 0.0);
-  vec3 q = vec3(xz.x, -100.0, xz.y) + (nw.xyz - 0.5) * 110.0;
-  vec4 nc = textureLod(uVol, vec3(0.6 * q.x + 0.8 * q.z, -160.0, 0.8 * q.x - 0.6 * q.z) / 157.0 + vec3(0.11, 0.0, 0.53), 0.0);
+  vec4 nw = textureLod(uVol, vec3(xz.x, BROWN_TOP, xz.y) / 1300.0 + vec3(0.3, 0.1, 0.7), 0.0);
+  vec3 q = vec3(xz.x, BROWN_TOP * 2.5, xz.y) + (nw.xyz - 0.5) * 110.0;
+  vec4 nc = textureLod(uVol, vec3(0.6 * q.x + 0.8 * q.z, BROWN_TOP * 4.0, 0.8 * q.x - 0.6 * q.z) / 157.0 + vec3(0.11, 0.0, 0.53), 0.0);
   return smoothstep(0.18, 0.36, 1.0 - nc.a) * (1.0 - breakAt(xz, 7.7, 0.0));
 }
 // How far the ceiling sags at xz, in km: a wall cloud round each twister's top.
 // uTwC holds each top's place and the sag's and the dust's reach, set in JS.
 float twSag(vec2 xz) {
-  float g = 0.0;
+  float nearest = 1e6;
   for (int i = 0; i < ${TW_MAX}; i++) {
     vec4 C = uTwC[i];
     if (C.z <= 0.0) continue;
     vec2 d = xz - C.xy;
-    g = max(g, exp(-dot(d, d) / (C.z * C.z)));
+    nearest = min(nearest, dot(d, d) / (C.z * C.z));
   }
-  return 9.0 * g;
+  return 9.0 * exp(-nearest);
 }
 // Ceiling funnels (Tom, 2026-11-24: "the cloud layer warped down as a contiguous piece").
 // At each twister the ceiling's own cloud is pulled down to the floor, as in Tornado alley.
@@ -119,10 +120,10 @@ float ceilFunnel(vec3 p, float h, vec4 n1, vec4 n2, out vec4 tw) {
   float res = 0.0;
   tw = vec4(0.0);
   for (int i = 0; i < ${TW_MAX}; i++) {
+    if (i >= int(uFunnelCount)) break;
     vec4 A = uTwA[i], B = uTwB[i];
     if (B.y <= 0.0) continue;
     // In mode 4 the far ones are cards.
-    if (uTwCard > 3.5 && length(A.xy - uCam.xz) > uTwMix) continue;
     // 1.5 is the cards' girth, CARD_MS.
     float s = B.y / TW_H, w = A.z * 1.5;
     vec2 d0 = (p.xz - A.xy) / s;
@@ -143,7 +144,7 @@ float ceilFunnel(vec3 p, float h, vec4 n1, vec4 n2, out vec4 tw) {
     twd *= mix(0.45, 1.0, smoothstep(0.0, 0.15, f));
     if (twd > res) {
       res = twd;
-      vec3 lt = deepLight(normalize(p - PC));
+      vec3 lt = riftDir(p.xz, h);
       tw = vec4(dot(q / max(rr, 1e-3), normalize(lt.xz + 1e-5)), clamp(rr / (edge * 1.25 + 0.3), 0.0, 1.0), f, 2.0 + fract(atan(q.y, q.x) / 6.2831853 + 1.0));
     }
   }
@@ -151,14 +152,14 @@ float ceilFunnel(vec3 p, float h, vec4 n1, vec4 n2, out vec4 tw) {
 }
 // The dust heap round each twister's foot: its height over the floor, in km.
 float twDust(vec2 xz) {
-  float g = 0.0;
+  float nearest = 1e6;
   for (int i = 0; i < ${TW_MAX}; i++) {
     float rf = uTwC[i].w;
     if (rf <= 0.0) continue;
     vec2 d = xz - uTwA[i].xy;
-    g = max(g, exp(-dot(d, d) / (rf * rf)));
+    nearest = min(nearest, dot(d, d) / (rf * rf));
   }
-  return 4.5 * g;
+  return 4.5 * exp(-nearest);
 }`;
 export const TW_MARCH = /* glsl */`// The wall's radius at a shape point, in shape km.
 float twWall(vec2 q, float Y, int v, float R, float spin, out vec4 wl) {
@@ -192,10 +193,8 @@ vec4 twister(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout flo
   // Some taper to a tip wherever they stand (Tom, 2026-11-24).
   float gr = A.w > 3.5 ? 0.0 : twGround(A.xy);
   vec3 upv = normalize(vec3(A.x, 0.0, A.y) - PC);
-  // Backlit (Tom, 2026-11-24): the light comes from behind the twister, as the eye sees it, and from above.
-  vec3 bk = normalize(vec3(A.x - ro.x, 0.0, A.y - ro.z) + 1e-4);
-  vec3 ld = normalize(mix(deepLight(upv), normalize(bk + upv * 0.8), 0.75));
-  float phL = clPhase(dot(rd, ld));
+  vec3 ld = riftDir(A.xy, B.x + 0.5 * B.y);
+  float phL = min(4.0, clPhase(dot(rd, ld)));
   vec3 alb0 = mix(pal(0.5), vec3(0.85), 0.35);
   vec3 col = vec3(0.0);
   vec3 ceilC = mix(pal(0.05), vec3(0.8), 0.25);
@@ -249,7 +248,7 @@ vec4 twister(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout flo
       vec3 amb = L.rgb * (0.05 + 0.1 * (1.0 - L.a)) * vec3(0.7, 0.85, 1.2) * (0.3 + 0.55 * f) * exp(-(1.0 - depth) * 1.6);
       amb += lut(B.x + 3.0).rgb * 0.12 * (1.0 - f) * max(0.0, -N.y + 0.3) * uTune.z;
       // Rim: the thin grazing edge glows toward the light.
-      float rim = pow(1.0 - abs(dot(N, rd)), 3.0) * depth * phL;
+      float rim = pow(1.0 - abs(dot(N, rd)), 3.0) * depth * phL * smoothstep(-0.2, 0.3, side);
       // Volumetric backlight: the light behind shines through what column lies toward it.
       // The path to the wall along the light's level way gives the depth; thin edges glow, the core stays dark.
       vec2 lh = normalize(ld.xz + 1e-5);
@@ -278,38 +277,31 @@ vec4 twister(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout flo
 }
 // The fully marched twister (Tom, 2026-11-24: "fully marched ones for the close ones").
 // It marches the spike's density and backlight live, at the cards' girth and in their colours.
-// Value noise on a hash, as the spike and the card bake have it.
-float tvH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float tvN(vec3 p) {
-  vec3 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(tvH(i), tvH(i + vec3(1, 0, 0)), f.x), mix(tvH(i + vec3(0, 1, 0)), tvH(i + vec3(1, 1, 0)), f.x), f.y),
-             mix(mix(tvH(i + vec3(0, 0, 1)), tvH(i + vec3(1, 0, 1)), f.x), mix(tvH(i + vec3(0, 1, 1)), tvH(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-float tvF(vec3 p, int oct) {
-  float a = 0.5, s = 0.0;
-  for (int i = 0; i < 4; i++) { if (i >= oct) break; s += a * tvN(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; }
-  return s;
-}
 // The spike's density at shape point q (off the axis) and height Y; R is the radius; turn is in turns.
-float tvDens(vec2 q, float Y, int v, float R, float turn, int oct) {
+float tvDens(vec2 q, float Y, int v, float R, float turn) {
   float r = length(q);
-  if (r > R * 1.7 + 0.8) return 0.0;
+  if (R <= 0.0 || r > R * 1.7 + 0.8) return 0.0;
   float f = Y / TW_H;
   float a = atan(q.y, q.x) - turn * 6.2831853 - f * 6.0;
-  float n = tvF(vec3(cos(a) * 1.4, sin(a) * 1.4, Y * 0.3) * 1.7 + vec3(0.0, 0.0, r * 0.4), oct);
+  // The same cells climb the spiral in both light paths.
+  vec3 wall = vec3(cos(a),sin(a),0.0)*(0.28+0.11*r);
+  wall.z = Y*0.128 - turn*0.22 + r*0.043;
+  vec4 roll = textureLod(uVol,wall,0.0);
+  vec4 curls = textureLod(uVol,wall*3.4+0.32*roll.agb,0.0);
+  float n = 0.58*roll.b + 0.29*curls.b + 0.13*roll.a;
   float hel = 0.5 + 0.5 * cos(2.0 * a + Y * 0.9);
-  float ph = (Y / 2.6 - turn * 2.0) * 6.2831853 + a + 1.4 * sin(a + Y * 0.25) + n * 4.0;
+  float ph = (Y / 3.6 - turn * 1.5) * 6.2831853 + a + 1.2 * sin(a + Y * 0.25) + n * 3.4;
   float bands = smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(ph));
-  float rough = v == 2 ? 0.25 : v == 1 ? 0.8 : 1.0, bandK = v == 2 ? 0.35 : v == 1 ? 0.6 : 1.0;
-  float edge = R * (0.62 + (1.0 - rough) * 0.32 + 0.5 * n * rough + 0.32 * hel * rough + 0.26 * bands * bandK) - r;
+  float rough = v == 2 ? 0.48 : v == 1 ? 0.8 : 1.0, bandK = v == 0 ? 1.0 : 0.6;
+  float lobe = (0.91*(n-0.47)+0.18*(curls.g-0.46))*(0.42+0.58*rough);
+  float edge = R * (0.82 + (1.0 - rough) * 0.23 + 0.23 * hel * rough + 0.32 * bands * bandK) + min(R,1.8)*lobe - r;
   float d = smoothstep(0.0, (0.5 + 0.6 * f) * (v == 2 ? 0.9 : 1.0), edge);
   float skirt = 1.0 - smoothstep(0.02, 0.16, f);
   d *= mix(1.0, smoothstep(0.35, 0.75, n + 0.2 * hel), skirt * 0.8);
   d *= mix(1.0, smoothstep(0.3, 0.7, n), smoothstep(0.75, 1.0, f) * 0.7);
   // The top thins out over a long reach, ragged by the noise, so it melts into the wall cloud.
   d *= 1.0 - smoothstep(0.6, 0.9, f + 0.45 * (n - 0.5));
-  return d * (0.6 + 0.5 * mix(0.5, n, rough) + 0.35 * bands * bandK + 0.2 * hel);
+  return d * (0.38 + 0.73*n + 0.33 * bands * bandK + 0.2 * hel);
 }
 float tvHG(float mu, float g) { float g2 = g * g; return (1.0 - g2) / (12.566371 * pow(1.0 + g2 - 2.0 * g * mu, 1.5)); }
 float tvPhase(float mu) { return mix(tvHG(mu, 0.75), tvHG(mu, -0.2), 0.3) * 12.566371; }
@@ -317,7 +309,7 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
   vec4 A = uTwA[i], B = uTwB[i];
   int v = int(A.w + 0.5) % 4;
   float s = B.y / TW_H, w = A.z * CD_MS, ph = B.w;
-  // Half the twister's spin, as the cards turn.
+  // Match the card's rotation when the live range changes.
   float turn = uT * B.z * 0.5 / 6.2831853 + ph * 0.1;
   float Rb = s * (w * twRad(TW_H * 0.9, v) * 1.7 + 7.0);
   vec2 oc = ro.xz - A.xy;
@@ -333,11 +325,6 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
   ta = max(ta, ta0);
   tb = min(tb, tb0);
   if (ta >= tb) return vec4(0.0);
-  // The light comes from behind the twister as the eye sees it, a little above and to the left: the spike's.
-  vec3 bk = normalize(vec3(A.x - ro.x, 0.0, A.y - ro.z) + 1e-4);
-  vec3 sd = normalize(cross(bk, vec3(0.0, 1.0, 0.0)));
-  vec3 ld = normalize(bk * 0.9 + vec3(0.0, 0.35, 0.0) + sd * 0.25);
-  float pha = tvPhase(dot(rd, ld));
   // Over cloud the foot melts into the deck; over a hole, or for a tip twister, the funnel tapers to a tip.
   float gr = A.w > 3.5 ? 0.0 : twGround(A.xy);
   // Steps of 0.18 shape km; the jitter and the frame history fill between them.
@@ -347,31 +334,48 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
   for (int k = 0; k < 160; k++) {
     if (t > tb || Tt < 0.03) break;
     vec3 p = ro + rd * t;
-    float Y = (altOf(p) - B.x) / s;
-    vec2 q = (p.xz - A.xy) / s - twAxis(Y, v, ph);
+    float h = altOf(p), Y = (h - B.x) / s;
+    vec2 axis = twAxis(Y, v, ph);
+    vec2 q = (p.xz - A.xy) / s - axis;
     float f0 = Y / TW_H;
     float tip = mix(pow(smoothstep(0.0, 0.45, f0), 0.8), 1.0, gr);
     float R = twRad(Y, v) * w * tip, r = length(q);
     // Far from the column, step by the gap to its widest wall.
     if (r > R * 1.7 + 0.8) { t += max((r - R * 1.7 - 0.8) * 0.6, st) * s; continue; }
-    float d = tvDens(q, Y, v, R, turn, 3);
+    float d = tvDens(q, Y, v, R, turn);
     if (d > 0.002) {
-      // The light's depth toward the light behind, over four growing taps.
+      // Trace through the wall toward the opening, including the bend at this height.
+      vec3 ld = riftDir(p.xz, h);
+      float mu = dot(rd, ld);
+      float pha = 1.8 + min(4.5, tvPhase(mu)) * 0.5;
+      float scatter = 0.15 * tvPhase(mu * 0.5);
       float od = 0.0, ls = 0.35;
       vec3 pl = vec3(q.x, Y, q.y);
       for (int j = 0; j < 4; j++) {
         pl += ld * ls;
-        vec2 ql = pl.xz + twAxis(Y, v, ph) - twAxis(pl.y, v, ph);
-        od += tvDens(ql, pl.y, v, twRad(pl.y, v) * w * tip, turn, 2) * ls;
+        vec2 ql = pl.xz + axis - twAxis(pl.y, v, ph);
+        od += tvDens(ql, pl.y, v, twRad(pl.y, v) * w * tip, turn) * ls;
         ls *= 1.8;
       }
       float f = Y / TW_H;
-      // The card bake's rate: the body goes dark, thin edges pass the light.
-      od = od * 8.0 * (v == 2 ? 2.0 : 1.0) + smoothstep(0.55, 1.0, f) * 1.5;
-      float sun = exp(-od) * pha + 0.15 * exp(-od * 0.25) * tvPhase(dot(rd, ld) * 0.5) + 0.03 * exp(-od * 0.1);
-      float amb = mix(0.04, 0.09, f) * exp(-max(0.0, 1.0 - r / R) * 1.6);
+      float shade = smoothstep(0.53,0.92,f);
+      od = od * (v == 2 ? 12.0 : 7.0) + shade * 1.5;
+      float facing = dot(q, ld.xz) / max(0.001, r);
+      float rim = smoothstep(-0.35, 0.26, facing);
+      float sun = 0.22 * exp(-od) * pha * rim * uRimK + exp(-od * 0.25) * scatter;
+      // A short second path resolves shadows under the collars.
+      vec3 side = normalize(ld + vec3(0.0, 1.2, 0.0));
+      float cover = 0.0;
+      for (int j=0; j<3; j++) {
+        float reach = j == 0 ? 0.23 : j == 1 ? 0.61 : 1.36;
+        float y = Y+side.y*reach;
+        vec2 qr = q+side.xz*reach+axis-twAxis(y,v,ph);
+        cover += tvDens(qr,y,v,twRad(y,v)*w*tip,turn)*reach;
+      }
+      float flank = 0.39*exp(-3.3*cover)*(1.0-0.72*shade);
+      float amb = (0.078+0.09*exp(-cover))*exp(-max(0.0,1.0-r/R)*1.6);
       float al = 1.0 - exp(-d * 6.0 * st);
-      lum += Tt * (sun + amb) * al;
+      lum += Tt * (sun + flank + amb) * al;
       Tt *= 1.0 - al;
       if (fF < 0.0) fF = f;
       if (tF < 0.0 && Tt < 0.97) tF = t;
@@ -413,7 +417,10 @@ vec4 twCard(int i, vec3 ro, vec3 rd, float ta, float tb, inout float tF) {
   if (vT.x < 0.0 || vT.x > 1.0 || vT.y < 0.0 || vT.y > 1.0) return vec4(0.0);
   // The mip level from the distance: frame texels over a pixel's width at t (Tom, 2026-11-24: flicker).
   float lod = log2(max(1.0, t * uPixA * CD_W / (2.0 * CD_FX * s * A.z)));
-  vec4 c = card(int(A.w + 0.5) % 4, vT, uT, B.w, B.z, lod);
+  // Project the same world light across this column, independent of the camera turn.
+  vec2 right = normalize(vec2(ro.z - A.y, A.x - ro.x));
+  float lightSide = dot(riftDir(A.xy, h).xz, right);
+  vec4 c = card(int(A.w + 0.5) % 4, vT, uT, B.w, B.z, lod, lightSide * uRimK);
   if (c.a < 1e-3) return vec4(0.0);
   // The void's light sets the card's level; the hue stays the card's own.
   c.rgb *= dot(lut(h).rgb, vec3(0.3, 0.5, 0.2)) * uCardK;
@@ -438,17 +445,18 @@ vec4 twisters(vec3 ro, vec3 rd, float ta, float tb, out float tA, out vec4 cB, o
   tA = -1.0; tB = -1.0;
   vec4 cA = vec4(0.0);
   cB = vec4(0.0);
+  if (uTwHi <= uTwLo) return cA;
   // Interleaved gradient noise: an even spread, with less grain than a hash.
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 5.588, vec2(0.06711056, 0.00583715))));
   for (int i = 0; i < ${TW_MAX}; i++) {
     if (uTwB[i].y <= 0.0 || float(i) < uTwLo || float(i) >= uTwHi) continue;
     float tf = -1.0;
-    // Mixed: the full march within uTwMix km, cards past it.
-    bool near = length(uTwA[i].xy - ro.xz) <= uTwMix;
+    bool near = i < int(uFunnelCount);
     // Mode 4: the near ones are funnels in the cloud density.
     if (uTwCard > 3.5 && near) continue;
-    vec4 r = uTwCard < 0.5 ? twister(i, ro, rd, ta, tb, jit, tf)
-      : uTwCard > 1.5 && uTwCard < 2.5 && near ? twVol(i, ro, rd, ta, tb, jit, tf)
+    bool volume = near && (uTwCard < -0.5 || (uTwCard > 1.5 && uTwCard < 2.5));
+    vec4 r = volume ? twVol(i, ro, rd, ta, tb, jit, tf)
+      : uTwCard < 0.5 ? twister(i, ro, rd, ta, tb, jit, tf)
       : twCard(i, ro, rd, ta, tb, tf);
     if (tf < 0.0) continue;
     // A nearer one takes layer A; the old A joins layer B in depth order.
@@ -472,7 +480,7 @@ const NEAR = [
   { az: 16, d: 42, v: 2, w: 0.85, tip: 1, spin: 0.16 },
   { az: -30, d: 58, v: 0, w: 0.7, tip: 0, spin: 0.22 },
   { az: -46, d: 110, v: 2, w: 0.9, tip: 1, spin: 0.2 },
-  { az: 2, d: 140, v: 1, w: 0.8, tip: 0, spin: 0.1 },
+  { az: 2, d: 140, v: 1, w: 0.8, tip: 0, spin: 0.24 },
   { az: 44, d: 125, v: 0, w: 0.75, tip: 1, spin: 0.14 },
   { az: -20, d: 165, v: 2, w: 0.8, tip: 0, spin: 0.18 },
   { az: 24, d: 185, v: 0, w: 0.8, tip: 1, spin: 0.15 },
@@ -494,8 +502,12 @@ function seeded(n) {
 }
 const SET = [...NEAR, ...seeded(TW_MAX - NEAR.length)].sort((a, b) => a.d - b.d);
 
-// The foot sinks 1.5 km into the floor; the top reaches the ceiling.
-const FLO = -41.5, HT = 42.5, SH = 24;
+/** Drift must not switch a live funnel to a card. */
+export function nearCount(range) {
+  const firstFar = SET.findIndex(e => e.d > range);
+  return firstFar < 0 ? SET.length : firstFar;
+}
+
 // The shape in JS, as in TW_SHAPE: the bend, the radius.
 const bendK = v => (v === 1 ? 0.45 : v === 2 ? 1.25 : 1);
 const radAt = (f, v) => {
@@ -505,19 +517,22 @@ const radAt = (f, v) => {
   return 0.55 + 2.4 * Math.pow(f, 1.6) + 2.2 * Math.exp(-f * 16) + 6 * fl;
 };
 /** Fills the twister uniforms for time t (s): each wanders slowly round its spot. */
-export function twisterUniforms(t, a, b, c) {
-  const s = HT / SH;
+export function twisterUniforms(t, a, b, c, floor) {
+  // Anchor the top at +1 km. Stretch the 24 km shape down into the floor.
+  const foot = floor - 1.5, height = 1 - foot, s = height / 24;
   SET.forEach((e, i) => {
     const r = e.az * Math.PI / 180;
     const x = Math.sin(r) * e.d + 3 * Math.sin(t * 0.008 + i * 1.7);
     const z = -Math.cos(r) * e.d + 3 * Math.cos(t * 0.006 + i * 2.3);
     const ph = i * 1.9, k = bendK(e.v);
-    a.set([x, z, e.w, e.v + 4 * e.tip], i * 4);
-    b.set([FLO, HT, e.spin, ph], i * 4);
+    // Preserve the girth of the original 42.5 km columns.
+    const width = e.w * 42.5 / height;
+    a.set([x, z, width, e.v + 4 * e.tip], i * 4);
+    b.set([foot, height, e.spin, ph], i * 4);
     // The top's place: the bend and the sway at the top, as twAxis() has them.
     const tx = k * 4.2 * Math.sin(3.3) + 0.7 * Math.sin(t * 0.05 + ph + 3);
     const tz = k * 2.4 * Math.sin(5.0) + 0.7 * Math.cos(t * 0.04 + ph * 1.3 + 2);
-    c.set([x + tx * s, z + tz * s, s * e.w * radAt(0.9, e.v) * 1.4, e.tip ? 0 : s * e.w * radAt(0, e.v) * 2.4], i * 4);
+    c.set([x + tx * s, z + tz * s, s * width * radAt(0.9, e.v) * 1.4, e.tip ? 0 : s * width * radAt(0, e.v) * 2.4], i * 4);
   });
 }
 
@@ -526,10 +541,10 @@ export function twisterUniforms(t, a, b, c) {
 // The top fades out by 0.86 of the height, so the frame stops at 0.9.
 // CARD_MS scales the girth (Tom, 2026-11-24: "more massive"); the frame widens to hold it.
 export const CARD_MS = 1.5, CARD_FX = 16, CARD_FY = 21.6;
-// 32 pixels a km; 12 frames a turn, neighbours cross-fade; one set per variety.
-export const CARD_W = 1024, CARD_H = Math.round(CARD_W * CARD_FY / (2 * CARD_FX) / 4) * 4, CARD_NF = 12, CARD_NV = 3;
+// Distant cards use 16 pixels per km and twelve frames per turn.
+export const CARD_W = 512, CARD_H = Math.round(CARD_W * CARD_FY / (2 * CARD_FX) / 4) * 4, CARD_NF = 12, CARD_NV = 3;
 // How fast a column swallows the light behind it: the body goes dark, the rim glows.
-const CARD_OD = 8;
+export const CARD_OD = 8;
 const CARD_K = `const float CD_FX = ${CARD_FX.toFixed(1)}, CD_FY = ${CARD_FY.toFixed(1)}, CD_MS = ${CARD_MS.toFixed(2)};
 const float CD_W = ${CARD_W.toFixed(1)}, CD_H = ${CARD_H.toFixed(1)};
 const int CD_NF = ${CARD_NF};`;
@@ -577,9 +592,10 @@ float dens(vec3 p, int oct) {
   vec3 c = vec3(cos(a) * 1.4, sin(a) * 1.4, p.y * 0.3);
   float n = fbm(c * 1.7 + vec3(0.0, 0.0, r * 0.4), oct);
   float hel = 0.5 + 0.5 * cos(2.0 * a + p.y * 0.9);
-  float ph = (p.y / 2.6 - uT * 2.0) * 2.0 * PI + a + 1.4 * sin(a + p.y * 0.25) + n * 4.0;
+  // Two broad spirals climb the wedge without stacking horizontal rings.
+  float ph = 1.58*p.y + 2.0*a - uT*2.0*PI + 1.4*sin(a+p.y*0.25) + n*5.6;
   float bands = smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(ph));
-  float rough = gV == 2 ? 0.25 : gV == 1 ? 0.8 : 1.0, bandK = gV == 2 ? 0.35 : gV == 1 ? 0.6 : 1.0;
+  float rough = gV == 2 ? 0.25 : gV == 1 ? 0.8 : 1.0, bandK = gV == 2 ? 0.35 : gV == 1 ? 0.4 : 1.0;
   float edge = R * (0.62 + (1.0 - rough) * 0.32 + 0.5 * n * rough + 0.32 * hel * rough + 0.26 * bands * bandK) - r;
   // The rope's edge stays tight, so it has a dense core to shade.
   float d = smoothstep(0.0, (0.5 + 0.6 * f) * (gV == 2 ? 0.9 : 1.0), edge);
@@ -594,8 +610,8 @@ float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / (4.0 * PI * 
 float phase(float mu) { return mix(hg(mu, 0.75), hg(mu, -0.2), 0.3) * 4.0 * PI; }
 void main() {
   gV = uV;
-  // The spike's light from behind: the eye looks along -z, the light comes toward it.
-  vec3 L = normalize(vec3(-0.25, 0.35, -0.9));
+  // Bake neutral backlight. The card selects the lit edge for each column.
+  vec3 L = normalize(vec3(0.0, 0.35, -0.9));
   vec3 Lc = vec3(0.85, 1.0, 0.95) * 1.1;
   // Parallel rays: a card has no perspective of its own.
   vec3 ro = vec3((vUv.x - 0.5) * 2.0 * CD_FX, vUv.y * CD_FY, CD_FX), rd = vec3(0.0, 0.0, -1.0);
@@ -603,25 +619,40 @@ void main() {
   float lum = 0.0;
   float T = 1.0;
   float t = 0.12 * h13(vec3(gl_FragCoord.xy, 3.0 + uT));
+  // Parallel rays cross a fixed height. Clip to dens()'s outer cylinder.
+  vec2 axis = axisAt(ro.y);
+  float radius = radAt(ro.y) * 1.7 + 0.8;
+  float dx = ro.x - axis.x;
+  float chord = radius * radius - dx * dx;
+  if (chord <= 0.0) { o = vec4(0.0); return; }
+  float halfSpan = sqrt(chord);
+  float centre = ro.z - axis.y;
+  float end = min(centre + halfSpan, 2.0 * CD_FX);
+  // Keep the jitter on the original sample grid.
+  t += max(0.0, ceil((centre - halfSpan - t) / 0.08)) * 0.08;
   for (int i = 0; i < 400; i++) {
-    if (t > 2.0 * CD_FX || T < 0.01) break;
+    if (t > end || T < 0.01) break;
     vec3 p = ro + rd * t;
     float d = dens(p, 6);
     if (d > 0.002) {
       float od = 0.0, st = 0.25;
       vec3 q = p;
-      for (int j = 0; j < 8; j++) { q += L * st; od += dens(q, 4) * st; st *= 1.45; }
+      for (int j = 0; j < 6; j++) { q += L * st; od += dens(q, 4) * st; st *= 1.45; }
       float f = p.y / H;
       // A thicker light path darkens the body; only thin edges pass the light.
       // The thin rope takes twice the rate, or the light passes all of it.
       od = od * uOd * (gV == 2 ? 2.0 : 1.0) + smoothstep(0.55, 1.0, f) * 1.5;
       float mu = dot(rd, L);
-      float sunL = exp(-od) * phase(mu) + 0.15 * exp(-od * 0.25) * phase(mu * 0.5) + 0.03 * exp(-od * 0.1);
+      float sunL = 0.24 * exp(-od) * phase(mu) + 0.15 * exp(-od * 0.25) * phase(mu * 0.5);
+      // The last two taps keep the folds under the overhead light.
+      vec3 side = normalize(vec3(0.0,0.93,0.28));
+      float cover = 0.37*dens(p+0.37*side,3) + 1.15*dens(p+1.15*side,3);
+      float flank = 0.24*exp(-2.8*cover)*(1.0-0.72*smoothstep(0.53,0.92,f));
       vec2 qa = p.xz - axisAt(p.y);
       float depth = max(0.0, 1.0 - length(qa) / radAt(p.y));
-      float amb = mix(0.04, 0.09, f) * exp(-depth * 1.6);
+      float amb = (0.078+0.09*exp(-cover))*exp(-depth*1.6);
       float a = 1.0 - exp(-d * 6.0 * 0.08);
-      lum += T * (sunL + amb) * a;
+      lum += T * (sunL + flank + amb) * a;
       T *= 1.0 - a;
     }
     t += 0.08;
@@ -688,7 +719,7 @@ vec3 cardTint(float Lu, float f) {
 }
 // v: the variety. t: the time in s. ph: the twister's phase. spin: its spin in rad/s.
 // lod is the mip level: the caller works it out, since a read in a branch has no derivatives.
-vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod) {
+vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod, float lightSide) {
   // Half the twister's spin: massive columns turn slowly (Tom, 2026-11-24).
   float ft = fract(t * spin * 0.5 / 6.2831853 + ph * 0.1) * float(CD_NF);
   int f0 = int(ft), f1 = (f0 + 1) % CD_NF;
@@ -696,6 +727,13 @@ vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod) {
   // The foot stays put; the bend grows with height and drifts over minutes.
   vec2 uv = vT;
   float lift = smoothstep(0.0, 0.7, vT.y);
+  // Advect the broad wedge's folds between turn frames. Pin both ends.
+  if (v == 1) {
+    float collar = vT.y * 21.0 - t * 0.63 + ph;
+    float flow = lift * (1.0 - smoothstep(0.6, 0.92, vT.y));
+    uv.x += flow * (0.024 * sin(collar) + 0.011 * sin(collar * 1.8 + ph));
+    uv.y += flow * 0.016 * sin(0.74 * collar + 8.0 * vT.x);
+  }
   uv.x += lift * (0.07 * sin(vT.y * 2.6 + ph + t * 0.035) + 0.03 * sin(vT.y * 5.3 - t * 0.06 + ph * 2.3));
   // A faster sway on top of it; the top swings most.
   uv.x += vT.y * (0.014 * sin(vT.y * 3.6 + t * 0.11 + ph) + 0.007 * sin(vT.y * 8.5 - t * 0.19 + ph * 1.7));
@@ -713,8 +751,12 @@ vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod) {
     vec2 cb = textureLod(uBook, vec3(u, float(v * CD_NF + f1)), lod).rg;
     c += mix(ca, cb, fract(ft)) * (k == 0 ? 1.0 - wf : wf);
   }
-  float f = vT.y * CD_FY / 24.0;
-  float L = c.r * c.r * 4.0;
+  // Follow the bent axis of each scrolled copy, not the centre of the rectangle.
+  float f = max(0.0, (uv.y - 0.035 * mix(p0, p1, wf)) * CD_FY / 24.0);
+  float bend = v == 1 ? 0.45 : v == 2 ? 1.25 : 1.0;
+  float x = (uv.x - 0.5) * 2.0 * CD_FX - bend * 4.2 * sin(f * 3.0 + 0.3) * f;
+  float flank = clamp(x / (v == 1 ? 4.0 : 1.4), -1.0, 1.0);
+  float L = c.r * c.r * 4.0 * clamp(0.87 + 1.35 * flank * lightSide, 0.25, 2.0);
   vec3 rgb = cardTint(L / max(c.g, 1e-3), f) * (L + 0.05 * c.g);
   // Alpha gradients mask the top and the foot (Tom, 2026-11-24).
   // A slow wobble across the card keeps each fade off a straight line.
@@ -727,14 +769,27 @@ vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod) {
   return vec4(rgb / max(c.g, 1e-3) * a, a) * mask;
 }`;
 
+// probe-flipbook.html?export writes the 36 RG8 layers, without mipmaps.
+// Fall back to the staged GPU bake if the book is missing or incompatible.
+export async function loadBook() {
+  if (typeof DecompressionStream === 'undefined') return null;
+  try {
+    const response = await fetch('./funnels.bin');
+    if (!response.ok || !response.body) return null;
+    const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+    const data = new Uint8Array(await new Response(stream).arrayBuffer());
+    return data.length === CARD_W * CARD_H * CARD_NV * CARD_NF * 2 ? data : null;
+  } catch { return null; }
+}
+
 /**
- * Bakes the card frames and packs them as BC5 where the browser has RGTC.
+ * Loads or bakes the card frames. The probe can also pack them as BC5.
  * The programs come from CARD_BAKE_FS and CARD_ENC_FS, linked.
  * @param {WebGL2RenderingContext} gl
- * @param {{ bake: any, enc: any }} prog
- * @param {{ wait?: () => Promise<any>, raw?: boolean }} [opt] wait runs between frames; raw keeps RG8.
+ * @param {{ bake?: any, enc?: any }} prog
+ * @param {{ wait?: () => Promise<any>, raw?: boolean, data?: Uint8Array | null }} [opt] wait runs between frames; raw keeps RG8.
  */
-export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTimeout(r, 0)), raw = false } = {}) {
+export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTimeout(r, 0)), raw = false, data = null } = {}) {
   const W = CARD_W, H = CARD_H, N = CARD_NV * CARD_NF;
   const LV = Math.floor(Math.log2(Math.max(W, H))) + 1;
   const arrayTex = fmt => {
@@ -744,11 +799,11 @@ export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTim
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
     return t;
   };
-  const rawTex = arrayTex(gl.RG8), fb = gl.createFramebuffer(), px = new Uint8Array(4);
+  const rawTex = arrayTex(gl.RG8), fb = gl.createFramebuffer();
   const t0 = performance.now();
-  // Four bands a frame, so no draw trips the driver's timeout.
-  const TL = 4;
-  for (let v = 0; v < CARD_NV; v++) for (let f = 0; f < CARD_NF; f++) {
+  if (data) {
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, W, H, N, gl.RG, gl.UNSIGNED_BYTE, data);
+  } else for (let v = 0; v < CARD_NV; v++) for (let f = 0; f < CARD_NF; f++) {
     gl.useProgram(prog.bake.p);
     gl.uniform1f(prog.bake.u.uOd, CARD_OD);
     gl.uniform1i(prog.bake.u.uV, v);
@@ -756,13 +811,7 @@ export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTim
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, rawTex, 0, v * CARD_NF + f);
     gl.viewport(0, 0, W, H);
-    gl.enable(gl.SCISSOR_TEST);
-    for (let j = 0; j < TL; j++) {
-      gl.scissor(0, Math.floor(j * H / TL), W, Math.ceil(H / TL));
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    }
-    gl.disable(gl.SCISSOR_TEST);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     await wait();
   }
@@ -773,7 +822,7 @@ export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTim
   let bytes = 0;
   for (let l = 0, w = W, h = H; l < LV; l++, w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) bytes += w * h * 2 * N;
   // BC5: the GPU packs each 4x4 block; the blocks come back and upload as a compressed texture.
-  const RG = !raw && gl.getExtension('EXT_texture_compression_rgtc');
+  const RG = !raw && prog.enc && gl.getExtension('EXT_texture_compression_rgtc');
   if (!RG) { gl.deleteFramebuffer(fb); return { tex: rawTex, fmt: 'RG8', bytes, bakeMs, encMs: 0 }; }
   const e0 = performance.now();
   const tex = arrayTex(RG.COMPRESSED_RED_GREEN_RGTC2_EXT);

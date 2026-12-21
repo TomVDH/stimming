@@ -5,7 +5,7 @@
 export const SKY = /* glsl */`
 const vec3 SUN_C = vec3(1.0, 0.97, 0.92);
 const vec3 HAZE_C = vec3(0.38, 0.66, 0.68);
-const vec3 RING_C = vec3(0.8, 0.8, 0.88);
+const vec3 RING_C = vec3(1.0, 0.94, 0.86);
 float skHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 // Faint stars, one per cell on a sphere grid.
 float stars(vec3 rd) {
@@ -24,6 +24,9 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
   c += SUN_C * (smoothstep(0.99996, 0.99999, mu) * 60.0 + pow(max(mu, 0.0), 900.0) * 1.2 + pow(max(mu, 0.0), 60.0) * 0.05) * sunVis;
   // The rings, unless the planet stands in front of them.
   vec2 pl = sphereHit(ro, rd, R);
+  if (uGlobe > 0.0 && pl.x > 0.0 && pl.x < pl.y) {
+    c = globeAt(ro + rd * pl.x, rd, pl.x);
+  }
   float den = dot(rd, AXIS);
   float s = -dot(ro - PC, AXIS) / (abs(den) > 1e-6 ? den : 1e-6);
   if (s > 0.0 && (pl.x > pl.y || pl.x < 0.0 || s < pl.x)) {
@@ -33,28 +36,28 @@ vec3 skyAt(vec3 ro, vec3 rd, float camH) {
     if (tau > 0.0) {
       float muV = max(abs(den), 0.02), muS = max(dot(SUN, AXIS), 0.02);
       // Light through a ring: thin parts pass it, dense parts drown it.
-      float pass = tau / muS * exp(-tau / muS) * 0.6;
+      float pass = tau / muS * exp(-tau / muS);
       // Fine dust throws light forward, round the sun.
-      float fwd = 0.2 + 3.0 * pow(max(mu, 0.0), 8.0);
+      float fwd = 0.54 + 2.2 * pow(max(mu, 0.0), 3.0);
       // The planet's shadow on the rings.
       vec2 ps = sphereHit(hp, SUN, R + 60.0);
       float lit = ps.x < ps.y && ps.x > 0.0 ? 0.0 : 1.0;
       float cover = 1.0 - exp(-tau / muV);
-      // The low sun leaves the rings faint, so they take a little more light.
-      c = c * (1.0 - cover) + RING_C * pass * fwd * lit * 1.1;
+      // Light from the deck reaches the underside of the ice.
+      vec3 reflected = vec3(0.38, 0.68, 0.86) * cover * (0.34 / (r * r));
+      vec3 ice = mix(vec3(0.52, 0.67, 0.84), RING_C, smoothstep(0.02, 0.19, tau));
+      c = c * (1.0 - cover) + reflected + ice * pass * fwd * lit * 1.88;
     }
   }
-  // The limb: haze over the horizon, and a thin detached layer above it.
+  // The limb has a long column along a tangent, a short one looking up.
   vec3 oc = ro - PC;
   float b = dot(oc, rd);
   float hMin = (b < 0.0 ? length(oc - rd * b) : length(oc)) - R;
-  if (hMin > 0.0) {
-    float lit = 0.6 + 0.4 * max(dot(normalize(oc - rd * b), SUN), 0.0);
-    // A thick glowing band over the deck's horizon gives the limb its depth.
-    // The haze over the deck tops has a 40 km scale height: a glowing band that fades into space.
-    float lm = exp(-max(hMin - 18.0, 0.0) / 40.0) * 1.8 + 0.14 * exp(-pow(abs(hMin - 120.0) / 7.0, 2.0));
-    c += HAZE_C * lm * lit;
-  }
+  float elevation = b / length(oc);
+  float tangent = 1.0 - smoothstep(-0.045, 0.16, elevation);
+  float limb = exp(-max(hMin - 14.0, 0.0) / 40.0) * tangent * smoothstep(-6.0, 26.0, camH);
+  float lit = 0.7 + 0.45 * pow(max(mu, 0.0), 3.0);
+  c = mix(c, HAZE_C * 0.63 * lit, (1.0 - exp(-2.15 * limb)) * (1.0 - uGlobe));
   // Inside the air, the sky fills with haze light and the rings fade.
   float inAir = 1.0 - smoothstep(10.0, 80.0, camH);
   float up = max(dot(rd, normalize(oc)), 0.0);

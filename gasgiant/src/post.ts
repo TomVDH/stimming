@@ -2,9 +2,30 @@
 // Composite: the sky behind the half-size clouds. Final: bloom, exposure, shake, grade, the film curve.
 import { COMMON } from './world.js';
 import { SKY } from './sky.js';
+import { GLOBE } from './orbit.js';
+import { PROBE } from './probe.js';
 import { GRADE } from '../../shared/grade.js';
 import { OUTPUT } from '../../shared/output.js';
 import { BOKEH } from '../../shared/bokeh.js';
+
+export const HIST_FS = /* glsl */`#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 o;
+uniform sampler2D uCur, uPrev;
+uniform float uK;
+uniform vec2 uJit;
+uniform vec3 uFwd, uRight, uUp, uOldFwd, uOldRight, uOldUp;
+void main() {
+  // Find this ray in the last view. The axes include the field of view.
+  vec2 xy = vUv * 2.0 - 1.0;
+  vec3 ray = uFwd + xy.x * uRight + xy.y * uUp;
+  float z = dot(ray, uOldFwd);
+  vec2 old = 0.5 + 0.5 / max(z, 0.001) * vec2(dot(ray, uOldRight) / dot(uOldRight, uOldRight),
+                                            dot(ray, uOldUp) / dot(uOldUp, uOldUp));
+  float k = z <= 0.0 || any(greaterThan(abs(old - 0.5), vec2(0.5))) ? 1.0 : uK;
+  o = mix(texture(uPrev, old), texture(uCur, vUv - uJit), k);
+}`;
 
 export const COMPOSITE_FS = /* glsl */`#version 300 es
 precision highp float;
@@ -13,13 +34,19 @@ out vec4 o;
 uniform sampler2D uClouds;
 uniform vec3 uCam, uFwd, uRight, uUp;
 ${COMMON}
+${GLOBE}
 ${SKY}
+${PROBE}
 void main() {
   vec2 c = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uFwd + c.x * uRight + c.y * uUp);
-  vec4 cl = texture(uClouds, vUv);
   vec3 sky = skyAt(uCam, rd, altOf(uCam));
-  o = vec4(sky * (1.0 - cl.a) + cl.rgb, 1.0);
+  if (uGlobe < 1.0) {
+    vec4 cl = texture(uClouds, vUv);
+    sky = mix(sky * (1.0 - cl.a) + cl.rgb, sky, uGlobe);
+  }
+  if (uProbe.z > 0.0) sky = probeAt(sky, c);
+  o = vec4(sky, 1.0);
 }`;
 
 // The final pass: exposure, the grade and the film curve. The cabin pass comes before it.
@@ -28,7 +55,7 @@ precision highp float;
 in vec2 vUv;
 out vec4 o;
 uniform sampler2D uScene;
-uniform float uExp, uSeed, uAsp;
+uniform float uExp, uSeed, uAsp, uLight;
 ${GRADE}
 ${OUTPUT}
 void main() {
@@ -37,7 +64,7 @@ void main() {
   float lu = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = max(mix(vec3(lu), c, 1.3), 0.0);
   c = gdGrade(c * uExp, vUv, uAsp, gl_FragCoord.xy + vec2(uSeed * 37.0, uSeed * 91.0), vec3(0.0005, 0.0004, 0.0006), 0.42, 0.45, 0.035);
-  o = vec4(ouFilmAces(c, 1.0, gl_FragCoord.xy), 1.0);
+  o = vec4(ouFilmAces(c, 1.0, gl_FragCoord.xy) * uLight, 1.0);
 }`;
 
 // The scene in round discs at half size: the view through fog on the pane.
