@@ -80,12 +80,12 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Click or tap | Tap works a window's shutters; hold lights the room at full; twice starts a party, three times a light show |
 | Bar | Opening Settings or any bar control does not break off the opening cut; a drag, a key or the wheel on the picture does, and the view then eases over to the hand for about two seconds while the name fades out in a third of a second |
 | Focus | Tower by default, not stored between visits; it reads the face at the middle of the picture five times a second |
-| Drag | Press to catch the view. Drag vertically to climb, sideways to turn. Release in motion for a short glide, pause to stop. Right-drag shifts the view; Shift-drag sends a wave of lights |
+| Drag | Press to catch the view. Drag vertically to climb, sideways to turn. Release in motion for a slow glide, pause to stop. Right-drag shifts the view; Shift-drag sends a wave of lights |
 | Nudge | One line, with the hold glyph: "Long press on an apartment to turn the lights on" (`toys.json`) |
 | Keys | Up and Down move one floor, Page keys ten, Home and End to the ends, Left and Right turn 5 degrees, `I` twice opens the article, `L` shows names and lives |
 | Wheel and pinch | Zoom towards the pointer or the centre of two fingers. Move both fingers to reframe. Lift one to continue dragging |
 
-On WebGPU, sway slows while aiming and shrinks on a long lens. Reduced motion removes sway, glide and spring easing. Dev → Hand and weight tunes turn, drag and zoom speed, weight, glide, mouse lean and sway.
+On WebGPU, the tower follows the direction of a turn across the frame. It holds its place when you stop. Wide shots leave space ahead of the turn; close-ups keep the window near the centre. Sway slows while aiming and shrinks on a long lens. Reduced motion removes sway, glide and spring easing. Dev → Hand and weight tunes turn, drag and zoom speed, weight, glide, swivel framing, mouse lean and sway.
 
 ## Renderer and libraries
 
