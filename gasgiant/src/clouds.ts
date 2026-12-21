@@ -245,15 +245,24 @@ float riftLight(vec2 xz, float h) {
   return (1.0 - smoothstep(0.12, 1.0, r2)) * mix(1.0, lanes, smoothstep(0.0, 5.0, drop));
 }
 // @seg brown
+// Wind cuts a narrowing passage through the last banks.
+float violetWall(vec3 p, float width, vec4 eddy, vec3 wind) {
+  float lip = length(p.xz + 3.4 * (eddy.ag - 0.5)) + 3.0 * (eddy.b - 0.5);
+  float fringe = textureLod(uVol, (p + 0.5 * eddy.agb) / 2.6 - wind, 0.0).g;
+  return smoothstep(width - 0.65, width + 0.6, lip + 1.7 * (fringe - 0.48));
+}
 // The lower current follows the tangent of the deep gyre.
 vec4 passageCell(vec3 p, bool water) {
   vec3 q;
+  float depth = (WATER_TOP - p.y) / (WATER_TOP - WATER_BASE);
+  float closeIn = smoothstep(0.48, 1.0, depth);
   if (water) {
     vec2 radial = normalize(-GY_C);
-    float y = p.y - WATER_BASE;
+    float y = 16.0 * (1.0 - depth) - 1.6 * sin(3.14159 * depth);
     float along = dot(p.xz, vec2(radial.y, -radial.x));
     float across = dot(p.xz, radial);
-    q = vec3(0.74 * along - 0.22 * (y - 8.0), 0.91 * y, 0.78 * across - 0.8);
+    // The lower shelf curls across the descent column.
+    q = vec3(0.74 * along - 0.22 * (y - 8.0), 0.91 * y, 0.78 * across - 0.8 - 5.2 * closeIn);
   } else {
     float y = (p.y - WATER_TOP) * (18.0 / (BROWN_TOP - WATER_TOP));
     q = vec3(0.8 * p.x + 0.14 * (y - 6.0), y * 0.94, p.z * 0.86);
@@ -261,6 +270,9 @@ vec4 passageCell(vec3 p, bool water) {
   vec4 fold = textureLod(uVol, q / 31.0 - vec3(uT * 0.001, 0.0, 0.0), 0.0);
   q += (fold.agb - 0.5) * vec3(4.2, 3.0, 3.0);
   vec4 bank = ammoniaBank(q, uFine);
+  // The bake holds the long shadow. A nearer fold screens skylight.
+  float cover = textureLod(uBank, (q.xzy + vec3(0.46, -0.22, 0.72) - BANK_LO) / BANK_SPAN, 0.0).r;
+  bank.g *= 1.0 - 0.66 * smoothstep(0.3, 0.86, cover);
   // The downdraft cuts through the shelf towards the violet deck.
   vec2 centre = water ? vec2(-0.6 + 0.15 * q.z, 10.0 + 0.23 * q.z)
                       : vec2(1.2 - 0.18 * q.z, 9.2 + 0.32 * q.z);
@@ -268,8 +280,26 @@ vec4 passageCell(vec3 p, bool water) {
   float pocket = length(throat * vec2(0.24, 0.32)) + 0.78 * (fold.g - 0.5);
   float gap = max(1.0 - smoothstep(0.52, 1.25, pocket),
                   smoothstep(0.5, 0.74, fold.a + 0.35 * (fold.b - 0.5)));
-  bank.r = smoothstep(0.06, 0.94, bank.r * (1.0 - gap));
+  gap *= 1.0 - closeIn;
+  bank.r = smoothstep(0.05, 0.96, bank.r * (1.0 - gap));
   bank.ga = mix(bank.ga, vec2(1.0), gap);
+  if (water) {
+    vec3 wind = vec3(uT * 0.004, 0.0, 0.0);
+    vec4 eddy = textureLod(uVol, p / 9.0 - wind, 0.0);
+    float width = 4.6 * (1.0 - closeIn * closeIn);
+    float wall = violetWall(p, width, eddy, wind);
+    float veil = closeIn * smoothstep(0.26, 0.85, eddy.g + 0.23 * closeIn);
+    bank.r = mix(bank.r, 1.0, 0.52 * veil) * wall;
+    bank.ga *= 1.0 - veil * vec2(0.64, 0.27);
+    // The new cuts expose ridges that the original bake shaded.
+    if (bank.r > 0.0) {
+      vec3 above = p + vec3(0.21, 0.38, -0.11);
+      float shade = violetWall(above, width, textureLod(uVol, above / 9.0 - wind, 0.0), wind);
+      float exposed = max(0.0, wall - shade);
+      bank.g = mix(bank.g, 0.94, exposed) * (1.0 - 0.42 * shade * closeIn);
+      bank.b = clamp(bank.b + 0.58 * (wall - shade), 0.0, 1.0);
+    }
+  }
   return bank;
 }
 // Overlap the ragged edges, keeping each cell's light with its density.
@@ -282,6 +312,19 @@ vec4 passageBank(vec3 p) {
   vec4 a = passageCell(p, false), b = passageCell(p, true);
   float density = mix(b.r, a.r, green);
   return vec4(density, mix(b.gba, a.gba, green * a.r / max(density, 1e-5)));
+}
+// The bright lip sees light from higher, greener cloud.
+vec3 passageLight(vec4 bank, float h, float mu) {
+  float violet = 1.0 - smoothstep(WATER_TOP - 5.0, WATER_TOP + 8.0, h);
+  float crest = smoothstep(0.18, 0.82, bank.b);
+  float open = bank.g * (0.14 + 2.2 * crest) * (1.0 - 0.62 * bank.r);
+  float powder = 1.0 - 0.48 * (1.0 - max(mu, 0.0)) * exp(-5.0 * bank.r);
+  vec3 sky = lut(h + 6.0).rgb;
+  vec3 body = lut(h).rgb * mix(vec3(0.79, 1.0, 0.94), vec3(1.32, 0.86, 1.27), violet);
+  // Scattered light penetrates the banks below the last bright ridges.
+  vec3 fill = body * (vec3(0.05, 0.06, 0.12) + bank.a * (0.12 + 0.64 * uTune.x)) * uTune.y;
+  vec3 rim = mix(body, sky, 0.68) * open * powder * (1.46 + 0.72 * clPhase(mu));
+  return fill + rim;
 }
 // @end
 // A break in a void's ceiling: ragged gaps 20 to 40 km across that drift slowly.
@@ -1166,11 +1209,14 @@ void main() {
       }
       if (dn > 0.003) {
         // @seg ammonia
-        if (local > 0.0) {
-          vec3 glow = bankLight(bank, ph, ring);
-          float violet = 1.0 - smoothstep(WATER_TOP - 2.0, WATER_TOP + 6.0, p.y);
-          glow *= mix(vec3(1.0), vec3(1.55, 0.87, 1.28), violet);
-          Lc = mix(Lc, lut(p.y).rgb * glow, local * bank.r * 1.12 / dn);
+        if (local > 0.0 && p.y > -4.0) {
+          Lc = mix(Lc, lut(p.y).rgb * bankLight(bank, ph, ring), local * bank.r * 1.12 / dn);
+        }
+        // @end
+        // @seg brown
+        if (local > 0.0 && p.y < BROWN_TOP) {
+          float incidence = dot(rd, normalize(vec3(0.55, 1.0, -0.29)));
+          Lc = mix(Lc, passageLight(bank, p.y, incidence), local * bank.r * 1.12 / dn);
         }
         // @end
         // Flashes light the cloud round them, with no shadow.

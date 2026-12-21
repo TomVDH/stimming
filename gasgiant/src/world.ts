@@ -32,7 +32,7 @@ export const bar = (h: number) => h > 0 ? Math.exp(-h / 27) : Math.pow(1 - h / 1
 
 // The layers, top down, km over the 1 bar level.
 export const BROWN_TOP = -58, BROWN_BASE = BROWN_TOP - 10;
-export const WATER_TOP = BROWN_BASE - 12, WATER_BASE = WATER_TOP - 16;
+export const WATER_TOP = BROWN_BASE - 12, WATER_BASE = WATER_TOP - 32;
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).
 // bolts: lightning starts in it. The march in clouds.js holds the same bounds.
 export const LAYERS: Layer[] = [
