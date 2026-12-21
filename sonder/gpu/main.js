@@ -58,8 +58,8 @@ const U = {
 };
 const LOOK = { hour: 21.8, amb: 1, glow: 1, sheen: 1, expo: 1.5, veil: 0.2, busy: 0.3, shadows: 1, folkMs: 60, res: 0, storm: 0, snow: 0, fogK: 0, grain: 0.03, bloom: 0.45, threshold: 1.2, cloudGlow: 2 };
 
-/* ---------- camera state: the values of sonder/main.js ---------- */
-const CAM = { x: 0, y: 42, dist: 190, mm: 250, yaw: 0, ease: 0.26, wobble: 0.6, rise: 0.88, lean: 5, zoomK: 1, dragK: 1, turnK: 1, glide: 0.32, pan: 0.38 };
+/* ---------- camera state ---------- */
+const CAM = { x: 0, y: 42, dist: 190, mm: 250, yaw: 0, ease: 0.19, wobble: 0.6, rise: 0.88, lean: 2, zoomK: 1, dragK: 1, turnK: 1, glide: 0.22, pan: 0.38 };
 // The side pan: degrees where it is full, starts back, and is gone.
 const PAN = [34, 45, 180], MM = [70, 1200];
 // Metres seen across at the hero's face.
@@ -70,6 +70,7 @@ const SPEED = { y: 0, yaw: 0, span: 0, side: 0, px: 0, py: 0 };
 // The hand: its place, and its speed in metres and degrees a second; the speed outlives a throw.
 // home: true while the picture's shift drifts back.
 const HAND = { side: 0, px: 0, py: 0, home: false, vy: 0, vyaw: 0, at: 0, ease: CAM.ease };
+let swayTime = 0, swayRate = 1, steadyUntil = 0;
 const HERO = NEAR[0];
 let VISIT = Number(qs.get('tower') ?? NaN);
 if (!(VISIT >= 0)) { VISIT = 0; try { VISIT = (Number(localStorage.getItem(`stimming.${ID}.visit`)) || 0) % 5; localStorage.setItem(`stimming.${ID}.visit`, String(VISIT + 1)); } catch { /* storage is off */ } }
@@ -78,6 +79,10 @@ const beat = filmClock(30);
 let filmOn = qs.has('film');
 const slow = slowTV({ toy: ID, el: stage, onCalm: () => startCuts(), onWake: () => { endCuts(); play(); air.show(visible); poke(); }, onSleep: () => { tv?.play(false); air.show(false); } });
 const focus = { on: 'tower', x: 0, y: 0, next: 0 };
+const camRow = (id, label, min, max, step) => ({
+  id: `cam.${id}`, label, group: 'Hand and weight', type: 'slider', min, max, step, value: CAM[id], persist: true,
+  onInput: v => { CAM[id] = v; HAND.ease = CAM.ease; poke(); },
+});
 const lookRow = (id, label, min, max, step, group = 'Picture') => ({
   id, label, group, type: 'slider', min, max, step, value: LOOK[id], persist: true,
   onInput: v => {
@@ -107,6 +112,13 @@ const ui = initPage({ id: ID, bar: {
     { id: 'roof', label: 'Roof terrace (reloads)', type: 'toggle', group: 'Tower', value: false, persist: true, onToggle: () => location.reload() },
     lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
     ...slow.devRows(),
+    camRow('turnK', 'Turn speed', 0.2, 3, 0.05),
+    camRow('dragK', 'Drag speed', 0.2, 3, 0.05),
+    camRow('zoomK', 'Zoom speed', 0.2, 3, 0.05),
+    camRow('ease', 'Weight (s)', 0.05, 2, 0.01),
+    camRow('glide', 'Glide (s)', 0, 1.2, 0.01),
+    camRow('lean', 'Mouse lean (m)', 0, 20, 0.1),
+    camRow('wobble', 'Handheld sway', 0, 2, 0.01),
     lookRow('hour', 'Hour', 0, 24, 0.05, 'Time and weather'),
     lookRow('storm', 'Rain', 0, 1, 0.01, 'Time and weather'),
     lookRow('snow', 'Snow', 0, 1, 0.01, 'Time and weather'),
@@ -128,6 +140,8 @@ const ui = initPage({ id: ID, bar: {
   help: [['click', 'Click: shutter'], ['hold', 'Hold: light'], ['double-click', 'Twice: party. Three times: light show'], ['shift + drag', 'Shift-drag: a wave of lights'], ['drag', 'Drag: move and turn'], ['right-drag', 'Right-drag: shift the view'], ['scroll', 'Scroll or pinch: zoom'], ['↑ ↓', 'Move one floor'], ['← →', 'Turn round the tower'], ['Home End', 'Go to the foot or the roof'], ['L', 'Show names and lives'], ['i i', 'Read the article']],
 } });
 for (const k of Object.keys(LOOK)) LOOK[k] = ui.setting(k)?.value ?? LOOK[k];
+if (qs.has('dev')) for (const k of Object.keys(CAM)) CAM[k] = ui.setting(`cam.${k}`)?.value ?? CAM[k];
+HAND.ease = CAM.ease;
 if (!qs.has('dev')) LOOK.hour = 21.8;
 if (qs.get('hour')) LOOK.hour = (Number(qs.get('hour')) || 0) % 24;
 for (const k of ['storm', 'snow', 'fog']) if (qs.has(k)) LOOK[k === 'fog' ? 'fogK' : k] = clamp01(qs.get(k));
@@ -396,7 +410,7 @@ function dissolve() {
 const SHOT = { on: false, k: 0, low: 0, t: 0, now: null, next: null };
 // How much of the last shot is left: it goes softly, over 2.5 s.
 const soft = v => v * v * (3 - 2 * v), left = () => SHOT.on ? 1 : soft(SHOT.k);
-let lowFrom = 0;
+let lowFrom = 0, panFrom = 0;
 const DIP_S = 1.05;
 /** @type {any} */
 let rare = null;
@@ -418,7 +432,12 @@ function endCuts() {
   lowFrom = SHOT.low;
   word.classList.remove('on');
   dip.classList.remove('on');
-  HAND.home = true;
+  // Keep the shot's composition until the user turns. The pan otherwise
+  // moves the window away from a tap as the automatic shot fades.
+  HAND.home = false;
+  panFrom = panAt(VIEW.yaw);
+  VIEW.px -= panFrom;
+  HAND.px = VIEW.px;
   aim();
 }
 // Moves the shot on. The end of one is a straight cut to the next.
@@ -447,6 +466,7 @@ let article = null, noteWas = null, noteKey = -Infinity;
 function openNote() {
   if (!started || noteWas) return;
   endCuts();
+  catchView();
   article ??= makeArticle({ stage, toy: 'Sonder', base: new URL('../', import.meta.url).href, load: () => import('../article.js') });
   noteWas = { y: CAM.y, yaw: CAM.yaw, mm: CAM.mm, px: HAND.px, py: HAND.py, mode: focus.on };
   focus.on = 'tower';
@@ -470,6 +490,7 @@ function closeNote(back = true) {
 stage.addEventListener('click', e => { if (e.target instanceof Element && e.target.closest('.a-hint')) closeNote(); });
 function lookIn(at) {
   endCuts();
+  catchView();
   if (at) {
     lookWas ??= { y: CAM.y, yaw: CAM.yaw, mm: CAM.mm, px: HAND.px, py: HAND.py };
     CAM.mm = 620; CAM.y = at.y; CAM.yaw = at.yaw;
@@ -514,34 +535,41 @@ function place(dt, snap) {
     VIEW[key] = to + (off + v) * e;
   };
   // Under the hand the picture keeps to the hand; keys and the wheel ease.
-  const held = stroke && stroke.kind !== 'tap' || HAND.vy || HAND.vyaw, slowly = (held ? 0.05 : HAND.ease) + (SHOT.on ? 0 : 0.5 * left());
+  const held = stroke?.kind === 'look' || stroke?.kind === 'shift' || touches.size >= 2;
+  const slowly = held ? 0.032 : HAND.vy || HAND.vyaw ? 0.065 : HAND.ease;
   pull('y', CAM.y, slowly);
   pull('yaw', CAM.yaw, slowly);
-  pull('span', spanOf(), Math.max(0.2, slowly));
-  if (HAND.home) {
-    const k = Math.exp(-dt / 2.6);
+  pull('span', spanOf(), touches.size >= 2 ? 0.04 : Math.min(HAND.ease, CAM.ease));
+  if (HAND.home && !stroke) {
+    const k = reduced() ? 0 : Math.exp(-dt / 0.85);
     HAND.px *= k; HAND.py *= k;
     if (Math.abs(HAND.px) + Math.abs(HAND.py) < 0.02) { HAND.px = HAND.py = 0; HAND.home = false; }
   }
   pull('px', HAND.px, slowly);
   pull('py', HAND.py, slowly);
-  pull('side', reduced() || SHOT.on ? 0 : HAND.side, 2.2);
+  pull('side', reduced() || SHOT.on ? 0 : HAND.side, 0.42);
   camera.fov = 2 * Math.atan(tall(VIEW.span, W / H) / 2 / CAM.dist) / DEG;
   // Nothing stands between the eye and the hero: the lens cuts it away.
   camera.near = Math.max(10, CAM.dist - 62);
   camera.updateProjectionMatrix();
+  const eyeShift = VIEW.px + (SHOT.on ? 0 : panFrom * left());
   const top = near[0].top, up = clamp((VIEW.y - top + 24) / 24, 0, 1), lv = clamp((VIEW.y - top + 60) / 36, 0, 1),
     // Near the roof the eye rises to the aim's height, so the rooms there are seen level.
     drop = CAM.rise * tall(VIEW.span, W / H) / 2 * (1 - lv * lv * (3 - 2 * lv)),
     // At the top the eye climbs over the edge and looks down on the roof.
-    own = Math.max(4, VIEW.y - drop * (1 - up) + 46 * up * up * (3 - 2 * up)), eye = own + (7 - own) * SHOT.low, lean = VIEW.side * CAM.lean + VIEW.px * 0.3;
-  const yaw = VIEW.yaw * DEG, w = reduced() ? 0 : CAM.wobble, t = clock, hx = heroX();
+    own = Math.max(4, VIEW.y - drop * (1 - up) + 46 * up * up * (3 - 2 * up)), eye = own + (7 - own) * SHOT.low, lean = VIEW.side * CAM.lean * Math.min(1, VIEW.span / 32) + eyeShift * 0.3;
+  // Slow the phase instead of snapping the camera back to centre under a finger.
+  const steady = !SHOT.on && (stroke || touches.size || noteWas || performance.now() < steadyUntil);
+  swayRate += ((steady ? 0 : 1) - swayRate) * (1 - Math.exp(-dt / (steady ? 0.08 : 0.65)));
+  swayTime += dt * swayRate;
+  const yaw = VIEW.yaw * DEG, w = reduced() ? 0 : CAM.wobble * Math.min(1, VIEW.span / 42), t = swayTime, hx = heroX();
   camera.position.set(hx + Math.sin(yaw) * CAM.dist + Math.cos(yaw) * lean, Math.max(4, eye + VIEW.py * 0.3) + w * 0.2 * sway(t, 0.21, 0.47, 0.83), HERO.z + Math.cos(yaw) * CAM.dist - Math.sin(yaw) * lean);
   // The view pans with the swing: the tower leaves the centre.
   // It comes back to the centre at the tower's far side.
-  const pan = panAt(VIEW.yaw) * (1 - left());
+  const pan = SHOT.on ? 0 : panAt(VIEW.yaw);
   face(yaw);
-  const aside = VIEW.side * CAM.lean * 0.25 + pan + VIEW.px;
+  // Move the eye for parallax, keeping the point of aim still.
+  const aside = pan + VIEW.px;
   camera.lookAt(hx + Math.cos(yaw) * aside, VIEW.y + VIEW.py, HERO.z - Math.sin(yaw) * aside);
   camera.rotateX(w * 0.06 * DEG * sway(t, 0.17, 0.39, 0.71));
   camera.rotateY(w * 0.08 * DEG * sway(t, 0.13, 0.31, 0.62));
@@ -617,9 +645,10 @@ function frame(now) {
     tv?.draw(now, distant ? 100 : 33);
     if (folk && now - folkAt > (distant ? Math.max(120, LOOK.folkMs) : LOOK.folkMs)) { folkAt = now; folk.step(clock); }
   }
-  coast(dt);
+  const motionDt = clamp(raw, 0, 0.12);
+  coast(motionDt);
   cuts(dt);
-  const snap = !shown && (SHOT.now ? ++warm > 1 : ++warm > 6), moving = place(dt, snap);
+  const snap = !shown && (SHOT.now ? ++warm > 1 : ++warm > 6), moving = place(motionDt, snap);
   setClock();
   if (hands.step(life, stroke, clock, dt, now)) lastInput = now;
   soundAt(clock);
@@ -682,63 +711,99 @@ function windowAt(x, y) {
 }
 // Metres of tower per screen pixel at the hero's face.
 const perPixel = () => 2 * CAM.dist * Math.tan(camera.fov * Math.PI / 360) / H;
+// At long focal lengths the edge apartments still need to be reachable.
+const shiftLimit = span => Math.max(12, span * 0.45);
 const scan = dy => { CAM.y += dy; aim(); poke(); };
 // Degrees of turn per screen pixel: the hero's face keeps under the hand.
 // A degree moves the face by the pan and by the turn of a 12 m radius.
-const turnPx = () => perPixel() / Math.max(0.15, panAt(CAM.yaw + 0.5) - panAt(CAM.yaw - 0.5) + 12 * DEG) * CAM.turnK;
+const turnPx = () => perPixel() / Math.max(0.18, panAt(CAM.yaw + 0.5) - panAt(CAM.yaw - 0.5) + 12 * DEG) * CAM.turnK;
 /** @type {any} */
 let stroke = null;
 const touches = new Map();
-let pinch = 0;
-const zoom = k => { closeNote(false); HAND.ease = CAM.ease; CAM.mm /= k; aim(); poke(); };
+const fingers = () => {
+  const [a, b] = touches.values();
+  return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, gap: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)) };
+};
+function catchView() {
+  CAM.y = VIEW.y; CAM.yaw = VIEW.yaw; CAM.mm = 36 * CAM.dist / VIEW.span;
+  HAND.px = VIEW.px; HAND.py = VIEW.py; HAND.side = VIEW.side;
+  HAND.home = false; HAND.vy = HAND.vyaw = 0; HAND.ease = CAM.ease;
+  for (const k of Object.keys(SPEED)) SPEED[k] = 0;
+}
+// Keep the point under the wheel or pinch centre on the same screen pixel.
+// Use target spans so a burst of wheel events adds up before the next frame.
+function zoom(k, x, y, dx = 0, dy = 0) {
+  closeNote(false);
+  const r = stage.getBoundingClientRect(), aspect = W / H, before = spanOf();
+  CAM.mm = clamp(CAM.mm / k, MM[0], MM[1]);
+  const after = spanOf(), high = tall(after, aspect), delta = tall(before, aspect) - high;
+  HAND.vy = HAND.vyaw = 0; HAND.home = false; HAND.ease = touches.size >= 2 ? 0.04 : CAM.ease;
+  const shift = panAt(CAM.yaw, before) - panAt(CAM.yaw, after);
+  const wide = shiftLimit(after);
+  HAND.px = clamp(HAND.px + shift + ((x - r.left) / r.width - 0.5) * delta * aspect - dx * high / r.height, -wide, wide);
+  CAM.y += (0.5 - (y - r.top) / r.height) * delta + dy * high / r.height;
+  HAND.py = clamp(HAND.py, -high * 0.35, high * 0.35);
+  steadyUntil = performance.now() + 900;
+  aim(); poke();
+}
 stage.addEventListener('pointerdown', e => {
   if (!started || e.button === 1) return;
   if (e.target instanceof Element && e.target.closest('.cat-art, .lives')) return;
   closeNote(false);
+  catchView();
+  steadyUntil = performance.now() + 900;
   const hit = e.button === 2 ? null : windowAt(e.clientX, e.clientY);
   stroke = { id: e.pointerId, hit, last: hit, t0: performance.now(), x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, kind: e.button === 2 ? 'shift' : e.shiftKey && hit ? 'wave' : 'tap' };
   poke();
-  if (e.button === 2) HAND.home = false;
-  // A press catches the picture where it is.
-  if (!SHOT.on) { CAM.y = VIEW.y; CAM.yaw = VIEW.yaw; }
-  HAND.vy = HAND.vyaw = 0;
   try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer has no capture */ }
   // Two fingers zoom.
   if (e.pointerType === 'touch') touches.set(e.pointerId, e);
-  if (touches.size === 2) { stroke = null; pinch = 0; }
+  if (touches.size >= 2) stroke = null;
 });
 stage.addEventListener('pointerleave', () => { HAND.side = 0; });
 stage.addEventListener('pointermove', e => {
   focus.x = e.clientX; focus.y = e.clientY;
-  if (touches.has(e.pointerId)) touches.set(e.pointerId, e);
-  if (touches.size === 2) {
-    const [a, b] = [...touches.values()], gap = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-    if (pinch) zoom(pinch / Math.max(1, gap));
-    pinch = gap;
+  if (touches.size === 2 && touches.has(e.pointerId)) {
+    const from = fingers();
+    touches.set(e.pointerId, e);
+    const to = fingers();
+    zoom(from.gap / to.gap, from.x, from.y, to.x - from.x, to.y - from.y);
     return;
   }
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, e);
+  if (touches.size >= 2) return;
   // The mouse's place on the page leans the eye a little.
-  if (e.pointerType !== 'touch' && !stroke) { const r = stage.getBoundingClientRect(); HAND.side = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); wake(); }
+  if (e.pointerType !== 'touch' && !stroke && !noteWas) {
+    const r = stage.getBoundingClientRect();
+    HAND.side = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+    steadyUntil = performance.now() + 750;
+    wake();
+  }
   if (!stroke || e.pointerId !== stroke.id) return;
   // A release outside the page sends no pointerup.
-  if (e.pointerType === 'mouse' && !e.buttons && e.isTrusted) { stroke = null; return; }
-  if (stroke.kind === 'tap' && Math.hypot(e.clientX - stroke.x0, e.clientY - stroke.y0) > 4) { stroke.kind = 'look'; HAND.vy = HAND.vyaw = 0; HAND.at = performance.now(); }
+  if (e.pointerType === 'mouse' && !e.buttons && e.isTrusted) { stroke = null; HAND.vy = HAND.vyaw = 0; return; }
+  if (stroke.kind === 'tap') {
+    if (Math.hypot(e.clientX - stroke.x0, e.clientY - stroke.y0) <= (e.pointerType === 'touch' ? 8 : 4)) return;
+    stroke.kind = 'look';
+    HAND.at = stroke.t0;
+  }
   const mx = e.clientX - stroke.x, my = e.clientY - stroke.y;
   if (stroke.kind === 'look') {
-    // The first 12 px sideways do not turn, so a climb stays straight.
-    stroke.turns ||= Math.abs(e.clientX - stroke.x0) > 12;
+    // Ignore sideways noise while climbing. A deliberate turn starts immediately.
+    const across = Math.abs(e.clientX - stroke.x0), climb = Math.abs(e.clientY - stroke.y0);
+    stroke.turns ||= across > Math.min(16, climb * 0.45);
     const dy = my * perPixel() * CAM.dragK, dd = stroke.turns ? -mx * turnPx() : 0;
     CAM.yaw += dd;
-    if (dd) HAND.home = true;
+    if (dd && Math.abs(HAND.px) > 0.01) HAND.home = true;
     scan(dy);
     // The hand's speed, smoothed: a release carries on with it.
-    const t = performance.now(), s = Math.max(0.004, (t - HAND.at) / 1000), m = Math.min(1, s / 0.06);
+    const t = performance.now(), s = Math.max(0.004, (t - HAND.at) / 1000), m = 1 - Math.exp(-s / 0.055);
     HAND.vy += (dy / s - HAND.vy) * m;
     HAND.vyaw += (dd / s - HAND.vyaw) * m;
     HAND.at = t;
   }
   if (stroke.kind === 'shift') {
-    const high = tall(VIEW.span, W / H), wide = VIEW.span * 0.45;
+    const high = tall(VIEW.span, W / H), wide = shiftLimit(VIEW.span);
     HAND.px = clamp(HAND.px - mx * perPixel(), -wide, wide);
     // The shift never shows the ground.
     HAND.py = clamp(HAND.py + my * perPixel(), Math.max(-high * 0.35, Math.min(0, near[0].podiumH + high * 0.42 - CAM.y)), high * 0.35);
@@ -756,7 +821,8 @@ stage.addEventListener('pointermove', e => {
 });
 // A thrown view runs on at the hand's speed and slows to a stop.
 function coast(dt) {
-  if (stroke || !HAND.vy && !HAND.vyaw) return;
+  if (stroke || touches.size || !HAND.vy && !HAND.vyaw) return;
+  if (!CAM.glide || reduced()) { HAND.vy = HAND.vyaw = 0; return; }
   const run = CAM.glide * (1 - Math.exp(-dt / CAM.glide)), to = CAM.y + HAND.vy * run;
   CAM.y = to;
   CAM.yaw += HAND.vyaw * run;
@@ -769,19 +835,43 @@ function coast(dt) {
 }
 stage.addEventListener('pointerup', e => {
   if (stroke?.id !== e.pointerId) return;
-  if (stroke.kind === 'tap' && stroke.hit && !stroke.held) { hands.press(life, stroke.hit, e, clock); poke(); }
+  if (stroke.kind === 'tap' && stroke.hit && !stroke.held) {
+    // A slow frame can straddle the hold threshold and the release.
+    if (!hands.step(life, stroke, clock, 0, performance.now())) hands.press(life, stroke.hit, e, clock);
+    poke();
+  }
   if (stroke.kind !== 'look') return;
   // A hand at rest leaves the view there.
-  if (reduced() || performance.now() - HAND.at > 70) HAND.vy = HAND.vyaw = 0;
-  HAND.vy = clamp(HAND.vy, -1.5 * VIEW.span, 1.5 * VIEW.span);
-  HAND.vyaw = clamp(HAND.vyaw, -70, 70);
+  const carry = reduced() ? 0 : soft(clamp((110 - (performance.now() - HAND.at)) / 90, 0, 1));
+  const speed = 1.35 * tall(VIEW.span, W / H);
+  HAND.vy = carry * speed * Math.tanh(HAND.vy / speed);
+  HAND.vyaw = carry * 65 * Math.tanh(HAND.vyaw / 65);
+  HAND.ease = 0.085;
   poke();
 });
-for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(n, e => { touches.delete(/** @type {PointerEvent} */ (e).pointerId); pinch = 0; if (stroke?.id === /** @type {PointerEvent} */ (e).pointerId) stroke = null; });
-stage.addEventListener('pointercancel', () => { HAND.vy = HAND.vyaw = 0; });
-addEventListener('blur', () => { stroke = null; HAND.vy = HAND.vyaw = 0; });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(n, e => {
+  const id = /** @type {PointerEvent} */ (e).pointerId;
+  if (stroke?.id === id) {
+    if (n !== 'pointerup') HAND.vy = HAND.vyaw = 0;
+    stroke = null;
+  }
+  if (touches.delete(id) && touches.size === 1 && n === 'pointerup') {
+    // The remaining finger can drag, but lifting it cannot tap a window.
+    const [p] = touches.values();
+    stroke = { id: p.pointerId, kind: 'look', x: p.clientX, y: p.clientY, x0: p.clientX, y0: p.clientY };
+    HAND.at = performance.now();
+  }
+});
+addEventListener('blur', () => { touches.clear(); stroke = null; HAND.vy = HAND.vyaw = 0; });
 stage.addEventListener('contextmenu', e => e.preventDefault());
-stage.addEventListener('wheel', e => { e.preventDefault(); if (started) zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0012 * CAM.zoomK)); }, { passive: false });
+stage.addEventListener('wheel', e => {
+  if (e.target instanceof Element && e.target.closest('.cat-art, .lives')) return;
+  e.preventDefault();
+  if (!started || stroke || touches.size || !e.deltaY) return;
+  const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? H : 1;
+  const delta = clamp(e.deltaY * unit * (e.ctrlKey ? 5 : 1), -220, 220);
+  zoom(Math.exp(delta * 0.0012 * CAM.zoomK), e.clientX, e.clientY);
+}, { passive: false });
 addEventListener('keydown', e => {
   if (!started || e.ctrlKey || e.metaKey || e.altKey || /** @type {Element} */ (e.target)?.closest?.('input, textarea, select, [contenteditable], [role="dialog"]')) return;
   if (e.key.toLowerCase() === 'i' && !e.repeat) {
