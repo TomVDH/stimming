@@ -183,7 +183,9 @@ class DiveGPU {
     draw('hist', t.cur, f.history, { uCur: march.texture, uPrev: t.prev.texture });
     [t.cur, t.prev] = [t.prev, t.cur];
     comp(t.scene, m, t.prev);
-    draw('bok', t.bok, { uRad: [0.012 * this.h / this.w, 0.012] }, { uScene: t.scene.texture });
+    if (f.cabin.uFrame && f.cabin.uFog) {
+      draw('bok', t.bok, { uRad: [0.012 * this.h / this.w, 0.012] }, { uScene: t.scene.texture });
+    }
     const texel = (i: number) => [1 / Math.max(1, this.w >> i), 1 / Math.max(1, this.h >> i)];
     let src = t.scene;
     for (let i = 0; i < f.levels; i++) {

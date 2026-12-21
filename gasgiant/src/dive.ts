@@ -46,6 +46,7 @@ interface BakeState {
 }
 interface Resume { alt: number; approach?: number; yaw: number; pitch: number; lean: number; at: number }
 interface GG {
+  detail?: () => { rung: number; width: number; height: number; scale: number };
   backend?: string; gpuBench?: (n: number) => Promise<number>;
   S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
   link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number; precomputed: boolean };
@@ -425,7 +426,8 @@ async function setup() {
     canvas = candidate;
   }
   const backend = canvas.dataset.backend = gpu ? 'webgpu' : 'webgl2';
-  if (QA) Object.assign(globalThis.__gg, { backend, tune, BK, link });
+  if (QA) Object.assign(globalThis.__gg, { backend, tune, BK, link,
+    detail: () => ({ rung: D.rung, width: W, height: H, scale: marchCut().scale }) });
   if (gpu) {
     const { device } = gpu;
     link.all = Math.round(performance.now() - start);
@@ -1139,10 +1141,12 @@ function renderGL(f: Frame) {
   // Pass 4: the composite.
   compositeGL(f.march, T.hist[1], T.scene);
   // The scene in discs at half size, for the view through fog on the pane.
-  gl.useProgram(P.bok.p);
-  bind(gl, P.bok, 'uScene', 0, T.scene);
-  gl.uniform2f(P.bok.u.uRad, 0.012 * H / W, 0.012);
-  tri(gl, T.bok, vao);
+  if (f.cabin.uFrame && f.cabin.uFog) {
+    gl.useProgram(P.bok.p);
+    bind(gl, P.bok, 'uScene', 0, T.scene);
+    gl.uniform2f(P.bok.u.uRad, 0.012 * H / W, 0.012);
+    tri(gl, T.bok, vao);
+  }
   // Pass 5: bloom on the outside, then the cabin, then the grade to the screen.
   const bl = bloom.render(T.scene.tex, W, H, { threshold: 1.1, cap: 8, levels: f.levels });
   if (f.rain.active) {
@@ -1180,7 +1184,7 @@ function compositeGL(view: Values, clouds: Target, scene: Target) {
 }
 
 /* ---------- frame loop ---------- */
-let visible = true, raf = 0, timer = 0, last = 0;
+let visible = true, raf = 0, timer = 0, last = 0, paced = false;
 function frame(now: number) {
   raf = 0;
   if (!visible || !ready || benchHold) return;
@@ -1192,7 +1196,8 @@ function frame(now: number) {
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     const live = step(dt);
     render(dt);
-    D.frame(dt);
+    // A deliberate wait for the next 30 Hz drift frame is not GPU load.
+    if (!paced) D.frame(dt);
     lively = live || down || keyDown;
     // The bands flow and the storm turns at 30 fps until the toy sleeps.
     const drifting = !frozen && timeK > 0;
@@ -1205,6 +1210,7 @@ function frame(now: number) {
 }
 function schedule(delay: number) {
   if (raf || timer || !visible || !ready) return;
+  paced = delay > 0;
   if (delay > 0) timer = setTimeout(() => { timer = 0; raf = requestAnimationFrame(frame); }, delay);
   else raf = requestAnimationFrame(frame);
 }

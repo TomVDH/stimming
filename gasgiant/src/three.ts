@@ -116,9 +116,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
     }
     return pass;
   }
-  function draw(name: string, dest: RenderTarget | null, values: Values, images: Images, layer = 0, strip?: Strip) {
-    const pass = materialFor(name, dest, images, strip?.weight);
-    const { node } = pass;
+  function bind(node: Fragment, values: Values, images: Images) {
     for (const [key, slot] of Object.entries(node.shader.slots)) {
       const value = values[key];
       const first = slot / 4;
@@ -131,6 +129,10 @@ export async function openThree(canvas: HTMLCanvasElement) {
       }
     }
     for (const [key, map] of Object.entries(node.maps)) map.value = images[key];
+  }
+  function draw(name: string, dest: RenderTarget | null, values: Values, images: Images, layer = 0, strip?: Strip) {
+    const pass = materialFor(name, dest, images, strip?.weight);
+    bind(pass.node, values, images);
     if (strip && dest) {
       pass.quad.material.blendColor.setScalar(strip.weight);
       pass.quad.material.blendAlpha = strip.weight;
@@ -149,16 +151,32 @@ export async function openThree(canvas: HTMLCanvasElement) {
   sim.layout(PW, PH);
   const glass = makeWetGlassTSL(T, GPU, renderer, sim);
   glass.advance(7, { rain: 0, mist: 0, wind: 0, fog: 0, reduce: true });
-  const sharp = target(PW, PH), wet = target(PW, PH);
-  let scale = 0, composite: ReturnType<typeof quad> | undefined;
+  const wet = target(PW, PH);
+  let scale = 0, composite: ReturnType<typeof quad> | undefined, port: Fragment | undefined;
   function pane(rain: RainFrame, cabin: Values, scene: Texture) {
     if (scale !== rain.scale) {
       scale = rain.scale;
       const ratio = scale * Math.sqrt(PW * PH) / (870 * 1.2);
       glass.size(PW, PH, PW / ratio, PH / ratio, ratio, rain);
     }
-    composite ??= quad(glass.node(T.texture(sharp.texture, T.screenUV)));
-    draw('port', sharp, cabin, { uScene: scene });
+    const images = { uScene: scene };
+    if (!port || !composite) {
+      // Project straight into the wet pane's sharp RTT. Its default auto-size
+      // follows the canvas, but the drop field lives in fixed pane pixels.
+      port = new Fragment('port', shaders.get('port')!, images);
+      const stage = glass.node(port);
+      stage.traverse((child: InstanceType<typeof GPU.Node>) => {
+        const rt = child as typeof child & { isRTTNode?: boolean; node: unknown;
+          width: number; height: number; setSize(w: number, h: number): void };
+        if (rt.isRTTNode && rt.node === port) {
+          rt.width = PW;
+          rt.height = PH;
+          rt.setSize(PW, PH);
+        }
+      });
+      composite = quad(stage);
+    }
+    bind(port, cabin, images);
     if (rain.dt > 0) glass.advance(rain.dt, { ...rain, rain: rain.rain * scale, mist: rain.mist * scale * scale });
     glass.draw(rain.dt);
     renderer.setRenderTarget(wet);
