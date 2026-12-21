@@ -94,9 +94,9 @@ float twR(float Y, int v, float w, float ph) { return twRad(Y, v) * w * (1.0 + 0
 // The brown deck's cover at xz, 0 to 1: 0 over an open hole.
 // It reads the deck's own noise at its top, as dens() does.
 float twGround(vec2 xz) {
-  vec4 nw = textureLod(uVol, vec3(xz.x, -40.0, xz.y) / 1300.0 + vec3(0.3, 0.1, 0.7), 0.0);
-  vec3 q = vec3(xz.x, -100.0, xz.y) + (nw.xyz - 0.5) * 110.0;
-  vec4 nc = textureLod(uVol, vec3(0.6 * q.x + 0.8 * q.z, -160.0, 0.8 * q.x - 0.6 * q.z) / 157.0 + vec3(0.11, 0.0, 0.53), 0.0);
+  vec4 nw = textureLod(uVol, vec3(xz.x, BROWN_TOP, xz.y) / 1300.0 + vec3(0.3, 0.1, 0.7), 0.0);
+  vec3 q = vec3(xz.x, BROWN_TOP * 2.5, xz.y) + (nw.xyz - 0.5) * 110.0;
+  vec4 nc = textureLod(uVol, vec3(0.6 * q.x + 0.8 * q.z, BROWN_TOP * 4.0, 0.8 * q.x - 0.6 * q.z) / 157.0 + vec3(0.11, 0.0, 0.53), 0.0);
   return smoothstep(0.18, 0.36, 1.0 - nc.a) * (1.0 - breakAt(xz, 7.7, 0.0));
 }
 // How far the ceiling sags at xz, in km: a wall cloud round each twister's top.
@@ -508,8 +508,6 @@ export function nearCount(range) {
   return firstFar < 0 ? SET.length : firstFar;
 }
 
-// The foot sinks 1.5 km into the floor; the top reaches the ceiling.
-const FLO = -41.5, HT = 42.5, SH = 24;
 // The shape in JS, as in TW_SHAPE: the bend, the radius.
 const bendK = v => (v === 1 ? 0.45 : v === 2 ? 1.25 : 1);
 const radAt = (f, v) => {
@@ -519,19 +517,22 @@ const radAt = (f, v) => {
   return 0.55 + 2.4 * Math.pow(f, 1.6) + 2.2 * Math.exp(-f * 16) + 6 * fl;
 };
 /** Fills the twister uniforms for time t (s): each wanders slowly round its spot. */
-export function twisterUniforms(t, a, b, c) {
-  const s = HT / SH;
+export function twisterUniforms(t, a, b, c, floor) {
+  // Anchor the top at +1 km. Stretch the 24 km shape down into the floor.
+  const foot = floor - 1.5, height = 1 - foot, s = height / 24;
   SET.forEach((e, i) => {
     const r = e.az * Math.PI / 180;
     const x = Math.sin(r) * e.d + 3 * Math.sin(t * 0.008 + i * 1.7);
     const z = -Math.cos(r) * e.d + 3 * Math.cos(t * 0.006 + i * 2.3);
     const ph = i * 1.9, k = bendK(e.v);
-    a.set([x, z, e.w, e.v + 4 * e.tip], i * 4);
-    b.set([FLO, HT, e.spin, ph], i * 4);
+    // Preserve the girth of the original 42.5 km columns.
+    const width = e.w * 42.5 / height;
+    a.set([x, z, width, e.v + 4 * e.tip], i * 4);
+    b.set([foot, height, e.spin, ph], i * 4);
     // The top's place: the bend and the sway at the top, as twAxis() has them.
     const tx = k * 4.2 * Math.sin(3.3) + 0.7 * Math.sin(t * 0.05 + ph + 3);
     const tz = k * 2.4 * Math.sin(5.0) + 0.7 * Math.cos(t * 0.04 + ph * 1.3 + 2);
-    c.set([x + tx * s, z + tz * s, s * e.w * radAt(0.9, e.v) * 1.4, e.tip ? 0 : s * e.w * radAt(0, e.v) * 2.4], i * 4);
+    c.set([x + tx * s, z + tz * s, s * width * radAt(0.9, e.v) * 1.4, e.tip ? 0 : s * width * radAt(0, e.v) * 2.4], i * 4);
   });
 }
 

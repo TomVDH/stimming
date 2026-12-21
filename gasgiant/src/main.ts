@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -444,8 +444,8 @@ async function setup() {
 function stageCards() {
   if (cards || gpuCards || cardsJob || TUNE.twMode === 'live' || TUNE.twMode === 'funnels') return;
   const target = S.slideTo ?? S.alt;
-  if ((S.alt < 12 && S.alt > -55) || (S.diving && S.alt < 70 && S.alt > -40)
-    || (target < 12 && target > -55)) makeCards();
+  if ((S.alt < 12 && S.alt > BROWN_BASE - 5) || (S.diving && S.alt < 70 && S.alt > BROWN_TOP)
+    || (target < 12 && target > BROWN_BASE - 5)) makeCards();
 }
 
 function makeCards() {
@@ -576,9 +576,11 @@ function basis() {
   // Keep the eye inside the port as the seat moves inboard.
   const orbit = smooth(36, 260, S.alt);
   // Keep the closest funnel inside the narrow port.
-  const voidAim = cabinOff() ? 0 : smooth(6, -6, S.alt) * smooth(-44, -32, S.alt);
-  const yawC = (1 - wide) * (11 * orbit + 13 * voidAim) * DEG;
-  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit) * DEG;
+  const voidAim = cabinOff() ? 0 : smooth(6, -6, S.alt) * smooth(BROWN_TOP - 4, BROWN_TOP + 8, S.alt);
+  // Clear the upper rim of the port as the opening rises above the probe.
+  const riftAim = voidAim * smooth(-3, -17, S.alt) * smooth(BROWN_TOP + 9, -22, S.alt);
+  const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) - (2 + 6 * wide) * riftAim) * DEG;
+  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (12 - wide) * riftAim) * DEG;
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
   const X = [ca, 0, sa];
@@ -650,7 +652,7 @@ function step(dt: number) {
   const lum = luma(lightAt(S.alt));
   S.lum += (lum - S.lum) * (1 - Math.exp(-dt / 2.0));
   // Shake: buffets that grow with the speed and the thick air.
-  const sh = frozen || S.approach < 1 ? 0 : clamp(S.v / 9, 0, 1) * (0.4 + 0.6 * smooth(30, -40, S.alt)) * (S.diving ? 1 : 0.4);
+  const sh = frozen || S.approach < 1 ? 0 : clamp(S.v / 9, 0, 1) * (0.4 + 0.6 * smooth(30, BROWN_TOP, S.alt)) * (S.diving ? 1 : 0.4);
   S.shake += (sh - S.shake) * (1 - Math.exp(-dt / 0.3));
   // The wipes: veils rush up the glass in the air, faster with the fall.
   const inAir = smooth(40, 10, S.alt) * (1 - smooth(-100, -130, S.alt));
@@ -734,7 +736,7 @@ function render(dt: number) {
   march.uRays = TUNE.rays;
   march.uDbg = globalThis.__gg?.dbg || 0;
   if (zone === 'top' || zone === 'mid') {
-    twisterUniforms(S.tC, twA, twB, twC);
+    twisterUniforms(S.tC, twA, twB, twC, BROWN_TOP);
     // Cards, marched twisters and ceiling funnels have the cards' girth: the wall cloud and dust widen to match.
     const wide = TUNE.twMode !== 'live';
     if (wide) for (let i = 0; i < TW_MAX; i++) { twC[i * 4 + 2] *= CARD_MS; twC[i * 4 + 3] *= CARD_MS; }
@@ -818,7 +820,7 @@ function render(dt: number) {
   cabin.uWispP = [0, -S.wispY, 0];
   const inDeck = deckAt(S.alt);
   // The window clears under the ammonia ceiling, before the distant haze.
-  const upperAir = smooth(-40, -33, S.alt);
+  const upperAir = smooth(BROWN_TOP, BROWN_TOP + 7, S.alt);
   const ammonia = smooth(-6, 2, S.alt);
   const lid = smooth(15, 20, S.alt) * smooth(25, 21, S.alt);
   const mist = 0.25 - 0.15 * upperAir + 0.75 * (1 - ammonia) * inDeck + 0.045 * lid;

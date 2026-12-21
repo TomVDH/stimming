@@ -2,7 +2,7 @@
 // Fourteen layers to 640 km down: decks, voids with towers, sheets, a veil. LAYERS in world.js lists them.
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
-import { COMMON } from './world.js';
+import { BROWN_TOP, BROWN_BASE, COMMON } from './world.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
 import { BANK } from './ammonia.js';
@@ -138,6 +138,7 @@ ${BANK}
 const float SIG = 1.1;
 const float SW_TILE = ${SW_TILE.toFixed(1)};
 const float TOP = 42.0, BOT = -505.0;
+const float BROWN_TOP = ${BROWN_TOP.toFixed(1)}, BROWN_BASE = ${BROWN_BASE.toFixed(1)};
 // This program's zone: it holds only the layers in it.
 const float ZLO = 0.0, ZHI = 0.0;
 const vec3 FLASH_C = vec3(0.64, 0.74, 1.0);
@@ -214,6 +215,24 @@ float band(float h, float lo, float hi, float w) { return smoothstep(lo - w, lo 
 // The gyre: a vast vortex in the abyss, its eyewall 280 km across, far ahead.
 const vec2 GY_C = vec2(-120.0, -420.0);
 float gyreEye(vec2 xz) { return 1.0 - smoothstep(110.0, 135.0, length(xz - GY_C)); }
+// One thin patch in the ammonia undercast between the two close columns.
+const vec2 RIFT = vec2(-6.0, -76.0);
+// Project the ragged shade of the lip along the rays from the opening.
+// The finite width at the throat keeps the source soft at grazing angles.
+float riftLight(vec2 xz, float h) {
+  float drop = max(0.0, -h);
+  vec2 slope = (xz - RIFT) / (drop + 2.0);
+  vec2 edge = (slope + vec2(0.24, -0.32)) * vec2(0.92, 2.8);
+  float r2 = dot(edge, edge);
+  if (r2 >= 1.0) return 0.0;
+  vec4 lip = textureLod(uVol, vec3(slope * vec2(1.18, 0.09) + vec2(0.21, 0.62), 0.47 + uT * 0.0008), 0.0);
+  // Unequal gaps in the same lip. The finer structure drifts across them.
+  vec4 x = (slope.x + 0.065 * (lip.g - 0.5) - vec4(-0.83, -0.54, -0.23, 0.17))
+    / vec4(0.09, 0.15, 0.065, 0.105);
+  float slits = dot(exp(-x * x), vec4(0.65, 1.0, 0.78, 0.58));
+  float lanes = 0.024 + slits * (0.34 + 0.86 * smoothstep(0.25, 0.75, lip.a));
+  return (1.0 - smoothstep(0.12, 1.0, r2)) * mix(1.0, lanes, smoothstep(0.0, 5.0, drop));
+}
 // A break in a void's ceiling: ragged gaps 20 to 40 km across that drift slowly.
 // The same gap runs through the deck above, so light falls through it.
 // soft widens the edge: light through a thick deck spreads into a penumbra.
@@ -230,12 +249,13 @@ float breakAt(vec2 xz, float seed, float soft) {
     float w2 = textureLod(uVol, vec3(xr / 53.0 + vec2(0.61, uT * 0.00007), 0.17), 0.0).g;
     float rift = smoothstep(0.71 - 0.6 * soft, 0.81 + 0.2 * soft, w1 * 0.65 + w2 * 0.45);
     b = max(b * (0.51 + 0.49 * smoothstep(0.19,0.72,w2)), rift);
+    if (soft == 0.0) b = max(b, 1.0 - smoothstep(2.0, 5.5, length(xz - RIFT) + 2.0 * (w2 - 0.5)));
   }
   return b;
 }
 // The void round a height, floor included: its ceiling and its seed. x under -1000 means none.
 vec2 voidOver(float h) {
-  return h > -46.0 && h < 0.0 ? vec2(2.0, 3.1) : h > -70.0 && h < -50.0 ? vec2(-50.0, 7.7)
+  return h > BROWN_TOP - 6.0 && h < 0.0 ? vec2(2.0, 3.1) : h > -70.0 && h < BROWN_BASE ? vec2(BROWN_BASE, 7.7)
     : h > -236.0 && h < -158.0 ? vec2(-158.0, 11.3) : h > -366.0 && h < -262.0 ? vec2(-262.0, 5.9)
     : h > -431.0 && h < -385.0 ? vec2(-385.0, 9.4) : vec2(-1e4, 0.0);
 }
@@ -522,32 +542,31 @@ float dens(vec3 p, float lod, float fine, float full) {
     } else
     // @end
     // @seg upper
-    if (h > -40.0) {
+    if (h > BROWN_TOP) {
       // The upper void: towers stand between the brown floor and the white ceiling.
-      // It is 42 km tall, the tallest void under the tops (Tom, 2026-11-24).
-      d = tower(p, h, -40.0, 2.0, 3.1, nb, 48.0, 0.5, f) * (0.6 + 0.4 * n1.b);
+      d = tower(p, h, BROWN_TOP, 2.0, 3.1, nb, 48.0, 0.5, f) * (0.6 + 0.4 * n1.b);
       gAlb = mix(pal(0.5 + 0.3 * n1.a), pal(0.1), f);
       gOpen = f;
       // Dust heaps round the twisters' feet, ragged and torn by the noise.
-      if (full > 0.5 && h < -34.0) {
+      if (full > 0.5 && h < BROWN_TOP + 6.0) {
         // Over a hole in the deck no dust rises.
         float dh = twDust(p.xz);
         if (dh > 0.05) dh *= twGround(p.xz);
-        float du = smoothstep(0.0, 1.2, -40.0 + dh * (0.5 + 0.7 * n1.b) - h) * smoothstep(0.3, 0.6, n2.r + 0.25) * 0.8;
+        float du = smoothstep(0.0, 1.2, BROWN_TOP + dh * (0.5 + 0.7 * n1.b) - h) * smoothstep(0.3, 0.6, n2.r + 0.25) * 0.8;
         if (du > d) { d = du; gAlb = mix(pal(0.34), pal(0.6), n1.a); gOpen = 0.4; }
       }
-      vd = vec4(-40.0, 2.0, 3.1, 0.5);
+      vd = vec4(BROWN_TOP, 2.0, 3.1, 0.5);
       vk = vec4(70.0, 0.0, 0.35, 0.05);
     } else
     // @end
     // @seg brown
     // The floor below spans both sides of the pressure boundary.
-    if (h > -50.0) {} else
+    if (h > BROWN_BASE) {} else
     // @end
     // @seg mushball
     if (h > -64.0) {
       // The mushball fall: darker towers, and slush hail falling in streaks.
-      d = tower(p, h, -64.0, -50.0, 7.7, nb, 48.0, 0.5, f) * (0.6 + 0.4 * n1.b);
+      d = tower(p, h, -64.0, BROWN_BASE, 7.7, nb, 48.0, 0.5, f) * (0.6 + 0.4 * n1.b);
       gAlb = mix(pal(0.95 + 0.15 * n1.a), pal(0.45), f);
       gOpen = f;
       // The hail falls in patches 50 to 100 km across, at 0.6 km/s.
@@ -557,7 +576,7 @@ float dens(vec3 p, float lod, float fine, float full) {
         float mb = 0.18 * mp * smoothstep(0.62, 0.85, st);
         if (mb > d) { d = mb; gAlb = vec3(0.85, 0.9, 0.95); gOpen = 0.6; }
       }
-      vd = vec4(-64.0, -50.0, 7.7, 0.95);
+      vd = vec4(-64.0, BROWN_BASE, 7.7, 0.95);
       vk = vec4(60.0, 0.15, 0.4, 0.45);
     } else
     // @end
@@ -670,9 +689,9 @@ float dens(vec3 p, float lod, float fine, float full) {
     // @end
     {}
     // @seg brown
-    if (h > -50.0 && h < -32.0) {
+    if (h > BROWN_BASE && h < BROWN_TOP + 8.0) {
       // Shear stretches the lower banks across the funnel roots.
-      vec3 base = vec3(p.x-0.047*uT,h+40.0,p.z);
+      vec3 base = vec3(p.x-0.047*uT,h-BROWN_TOP,p.z);
       vec4 roll = textureLod(uVol,base/vec3(68.0,61.0,33.0)+0.43,0.0);
       base += (roll.agb-0.5)*4.2;
       vec4 bulb = textureLod(uVol,base/14.0,0.0);
@@ -680,7 +699,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       float rise = 5.6*crown + 2.8*(bulb.b-0.45) + 1.5*(n1.a-0.5);
       float fringe = 1.0-smoothstep(0.4,1.8,lod);
       if (fringe > 0.0) rise += fringe*1.35*(textureLod(uVol,(base+bulb.agb)/4.6,0.0).g-0.45);
-      float sh = min(-41.3+rise-h,(h+52.0)*0.8);
+      float sh = min(BROWN_TOP-1.3+rise-h,(h-BROWN_BASE+2.0)*0.8);
       if (sh > -0.45) {
         float cov = smoothstep(0.18,0.36,1.0-nc.a+0.08*(nb-0.5));
         float floorD = smoothstep(-0.45,1.05+lod,sh)*cov*0.85*(1.0-breakAt(p.xz,7.7,0.0));
@@ -689,7 +708,7 @@ float dens(vec3 p, float lod, float fine, float full) {
           gOpen = clamp(1.0-sh/4.0,0.0,1.0);
           float crest = smoothstep(0.35,4.6,rise);
           gAlb = mix(pal(0.38+0.26*n1.a),vec3(0.83,0.84,0.73),0.65*crest);
-          gFold = (1.0-crest)*0.66*smoothstep(-47.0,-40.0,h);
+          gFold = (1.0-crest)*0.66*smoothstep(BROWN_TOP-7.0,BROWN_TOP,h);
         }
       }
     }
@@ -927,6 +946,14 @@ void main() {
         // In a void the light comes mostly through the breaks: pools of light, wide shade.
         vec2 vo = voidOver(h);
         if (vo.x > -1e3) diffuse *= mix(0.5, 1.0 + 0.9 * uRays, shaftAt(p, h, ld, upv, vo));
+        // Transmitted light catches the ragged lip and the banks below the opening.
+        if (h > BROWN_TOP - 6.0 && h < 5.0) {
+          vec3 gap = vec3(p.x - RIFT.x, h, p.z - RIFT.y);
+          float lip = exp(-dot(gap, gap) / 46.0);
+          float pool = riftLight(p.xz, h) * smoothstep(BROWN_TOP - 6.0, BROWN_TOP, h);
+          diffuse += vec3(1.0, 0.92, 0.78) * (5.6 * lip + 0.86 * pool) * (0.36 + lit)
+            * (1.0 - smoothstep(0.0, 5.0, h)) * uRays;
+        }
         vec3 sky = SKY_C * L.a * (0.25 + 0.75 * open) * (0.6 + 0.4 * ring);
         // The lit floor bounces its light up onto the ceiling's underside.
         vec3 bounce = L.rgb * mix(vec3(1.0), bc * 1.3, 0.5) * (1.0 - L.a) * uTune.z * 2.0 * under;
@@ -997,14 +1024,14 @@ void main() {
         float hg = altOf(p);
         // The voids stay clear to the horizon; the gaps between sheets stay fairly clear.
         // Over the tops the air clears, so the deck runs to its far horizon.
-        float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 520.0 * band(hg, -40.0, 0.0, 3.0) + 300.0 * band(hg, -64.0, -50.0, 3.0)
+        float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 520.0 * band(hg, BROWN_TOP, 0.0, 3.0) + 300.0 * band(hg, -64.0, BROWN_BASE, 3.0)
           + 500.0 * band(hg, -230.0, -158.0, 6.0) + 700.0 * band(hg, -360.0, -262.0, 6.0)
           + 60.0 * band(hg, -140.0, -92.0, 6.0) + 60.0 * band(hg, -470.0, -425.0, 6.0) + 300.0 * band(hg, -425.0, -385.0, 3.0) + 40.0 * step(hg, -500.0);
         float sg = air / (mfp * uTune.w);
         vec3 gs = lut(hg).rgb * vec3(0.38, 0.42, 0.44);
         // Under the top deck: white haze near the eye, the void's green bleeding in far off.
         float nearK = 1.0 - smoothstep(8.0, 110.0, t);
-        if (hg > -42.0 && hg < 0.0) {
+        if (hg > BROWN_TOP - 2.0 && hg < 0.0) {
           float lw = dot(lut(hg).rgb, vec3(0.3, 0.5, 0.2));
           sg += nearK * nearK / (420.0 * uTune.w);
           gs = mix(lut(hg).rgb * vec3(0.36, 0.72, 0.5), vec3(lw * 0.66), nearK * nearK);
@@ -1020,17 +1047,22 @@ void main() {
           float phS = mix(1.0, clPhase(dot(rd, lg)), 0.8);
           if (vo.y != 3.1) gs = gs * 0.55 + lut(vo.x + 6.0).rgb * sh * phS * 4.0 * uRays;
           else {
-            // Under the top deck the shafts stand out on their own, near and far.
-            // Each tapers as it falls: its soft edge tightens and it fades toward the floor.
-            float fall = clamp((vo.x - hg) / 42.0, 0.0, 1.0);
-            float shT = pow(sh, 1.5 + 3.0 * fall);
+            // Let the broad breaks recede behind the light from the near opening.
+            float fall = clamp((vo.x - hg) / (vo.x - BROWN_TOP), 0.0, 1.0);
+            float fan = riftLight(p.xz, hg);
+            float shT = 0.36 * pow(sh, 1.5 + 3.0 * fall) * phS;
+            if (fan > 0.0) {
+              vec3 toGap = normalize(vec3(RIFT.x - p.x, vo.x - hg, RIFT.y - p.z));
+              float phase = mix(1.0, clPhase(dot(rd, toGap)), 0.38);
+              shT += 22.0 * fan * phase / (1.0 - hg * 0.095);
+            }
             // Not the void's green: pearl under the ceiling, then rose-violet or ice blue by place.
             float hue = textureLod(uVol, vec3(p.xz / 340.0, 0.47), 0.0).b;
             vec3 rc = mix(vec3(1.0, 0.88, 0.72), mix(vec3(0.86, 0.62, 1.0), vec3(0.55, 0.84, 1.0), smoothstep(0.35, 0.65, hue)), smoothstep(0.05, 0.7, fall));
             float lum = dot(lut(vo.x + 6.0).rgb, vec3(0.3, 0.5, 0.2));
             // Far off, the shafts take the void's green too.
             rc = mix(rc, normalize(lut(hg).rgb * vec3(0.36, 0.72, 0.5)) * 1.5, smoothstep(60.0, 420.0, t) * 0.75);
-            col += T * rc * lum * shT * phS * min(ds, 6.0) * 0.029 * uRays * (1.0 - 0.7 * fall);
+            col += T * rc * lum * shT * min(ds, 6.0) * 0.029 * uRays * (1.0 - 0.7 * fall);
             // The haze glows in the light: pale near the eye, green far off.
             gs = gs * 0.55 + mix(lut(vo.x + 6.0).rgb, vec3(lum * 1.3), 0.1 + 0.6 * nearK) * sh * phS * 2.8 * uRays;
           }
