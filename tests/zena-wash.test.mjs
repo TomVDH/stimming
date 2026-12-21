@@ -26,6 +26,17 @@ test('descending below zero then climbing clears only recycled floors', () => {
   assert.equal(times[BAYS], 1);
 });
 
+test('a return trip restores only completed bays on the same floor', () => {
+  const times = new Float32Array(BAYS * FLOORS);
+  const history = new Map([[-1, (1 << 2) | (1 << 9)]]);
+  renewPanes(times, 0, -1, history);
+  assert.equal(times.at(-8), 1);
+  assert.equal(times.at(-1), 1);
+  assert.equal(times.filter(Boolean).length, 2);
+  renewPanes(times, -1, 0, history);
+  assert.ok(times.every(v => !v));
+});
+
 const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
 
 test('toUV and toXY round-trip', () => {

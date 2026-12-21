@@ -27,6 +27,7 @@
 <link rel="modulepreload" href="../../../shared/stim.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js">
+<link rel="stylesheet" href="../../../shared/type.css">
 <style>
 /* ZenaDrone 1000, Wash: a drone cleans an office facade. Link only. */
 :root { --stage: oklch(0.2 0.02 60); }
@@ -35,6 +36,18 @@
   opacity: 0; transition: opacity 0.8s ease; touch-action: none; cursor: crosshair;
 }
 .stage--wash canvas.on { opacity: 1; }
+.wash-floor {
+  position: absolute; top: clamp(16px, 3vmin, 32px); left: clamp(16px, 3vmin, 32px);
+  pointer-events: none; user-select: none; width: 10em;
+}
+.wash-floor .tx-head { display: flex; justify-content: space-between; }
+.wash-panes { display: flex; gap: 3px; margin-top: 7px; }
+.wash-panes i {
+  flex: 1; height: 0.6em; border: 1px solid currentColor;
+  box-shadow: var(--tx-halo); background: oklch(0.1 0.01 275 / 0.32);
+}
+.wash-panes .clean { background: currentColor; }
+.wash-panes .here { border-bottom-width: 3px; }
 /* A shared link leads nowhere else: no site mark, no way out to the menu. */
 .sg-home { display: none !important; }
 /* Quality stays; its site group label goes. */
@@ -47,6 +60,10 @@
   <main>
     <div class="stage stage--wash" id="stage" tabindex="0" role="application" aria-label="A drone cleans an office facade. Hold on the wall to spray there.">
       <p class="fail" hidden>This page needs WebGL, which this browser has turned off.</p>
+      <div class="wash-floor tx" hidden>
+        <div class="tx-head" role="status"><span id="floor-name"></span><span id="floor-count"></span></div>
+        <div class="wash-panes" aria-hidden="true"></div>
+      </div>
     </div>
   </main>
 </div>

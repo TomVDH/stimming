@@ -26,6 +26,7 @@ import { createMist } from './mist.js';
 import { envCity, canyon } from './city.js';
 import { followRing, startRing, ringBase, ringOld } from './ring.js';
 import { createProgress } from './progress.js';
+import { BAYS, ALL } from './panes.js';
 import { createRooms } from './interior.js';
 import { createCityEnv } from './env.js';
 
@@ -190,6 +191,32 @@ FU.dirt.value = grime.texture;
 FU.dirtHi.value = grime.hi;
 const progress = createProgress(renderer, grime.texture, chime);
 FU.done.value = progress.done;
+const readout = stageEl.querySelector('.wash-floor');
+const floorName = readout.querySelector('#floor-name'), floorCount = readout.querySelector('#floor-count');
+const strip = readout.querySelector('.wash-panes');
+const panes = Array.from({ length: BAYS }, () => strip.appendChild(document.createElement('i')));
+let shownFloor, shownBay, shownMask;
+function showFloor() {
+  const x = shot ? shot.hit[0] : pose.x;
+  const y = shot ? shot.hit[1] : pose.y + NOZZLE.dy;
+  const floor = Math.floor(y / WALL.floor);
+  const bay = clamp(Math.floor(x / WALL.bay), 0, BAYS - 1);
+  const mask = FU.clean.value ? ALL : progress.mask(floor);
+  if (shownFloor === floor && shownMask === mask && shownBay === bay) return;
+  let count = 0;
+  panes.forEach((pane, i) => {
+    const clean = !!(mask & (1 << i));
+    if (clean) count++;
+    pane.classList.toggle('clean', clean);
+    pane.classList.toggle('here', i === bay);
+  });
+  if (floor !== shownFloor) floorName.textContent = `Floor ${floor < 0 ? 'B' + -floor : floor + 1}`;
+  if (mask !== shownMask) floorCount.textContent = mask === ALL ? 'Clean' : `${count} / ${BAYS}`;
+  shownFloor = floor;
+  shownMask = mask;
+  shownBay = bay;
+  readout.hidden = false;
+}
 // The water maps' sizes follow quality; touch devices get the light ones.
 const waterSizes = () => touch ? [512, 512] : quality() === 'high' ? [1024, 2048] : [1024, 1024];
 let water = null, waterKey = '';
@@ -418,14 +445,14 @@ const input = createInput(canvas, camera, {
   wake: () => wake()
 });
 const kit = audioKit({ gain: 0.6 });
-function chime(floor) {
+function chime(floor, complete) {
   if (blurred || document.hidden) return;
   const ac = kit.live();
   if (!ac) return;
   const notes = [523.25, 587.33, 659.25, 783.99, 880];
   const hz = notes[((floor % notes.length) + notes.length) % notes.length];
   const t = ac.currentTime;
-  for (const ratio of [1, 2.01]) {
+  for (const ratio of complete ? [1, 1.25, 1.5, 2.01] : [1, 2.01]) {
     const bell = ac.createOscillator(), gain = ac.createGain();
     bell.frequency.value = hz * ratio;
     gain.gain.setValueAtTime(0, t);
@@ -584,6 +611,7 @@ function frame(now, g) {
   // A press flies dry to its point, then the jet opens.
   follow();
   const wet = wash(dt, spray(dt, inp.spray));
+  showFloor();
   egg.update(dt, inp.watching ? target || hoverAt : null, pose, shot, FU.still.value, idle);
   look(dt, t);
   aimLance(dt);

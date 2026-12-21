@@ -2,10 +2,11 @@ import { RenderTarget, DataTexture, FloatType, RedFormat } from 'three/webgpu';
 import { screenUV, texture, vec2, vec4, floor, fract } from 'three/tsl';
 import { WALL } from './layout.js';
 import { createPass } from './pass.js';
-import { BAYS, FLOORS, SAMPLES, scorePanes, renewPanes } from './panes.js';
+import { ALL, BAYS, FLOORS, SAMPLES, floorForRow, scorePanes, renewPanes } from './panes.js';
 
 export function createProgress(renderer, dirt, chime) {
   const times = new Float32Array(BAYS * FLOORS);
+  const history = new Map();
   const done = new DataTexture(times, BAYS, FLOORS, RedFormat, FloatType);
   done.needsUpdate = true;
   const pass = createPass(renderer);
@@ -26,9 +27,10 @@ export function createProgress(renderer, dirt, chime) {
   }
   return {
     done,
-    reset() { times.fill(0); invalidate(); },
+    mask(floor) { return history.get(floor) ?? 0; },
+    reset() { history.clear(); times.fill(0); invalidate(); },
     renew(oldY, y) {
-      renewPanes(times, Math.round(oldY / WALL.floor), Math.round(y / WALL.floor));
+      renewPanes(times, Math.round(oldY / WALL.floor), Math.round(y / WALL.floor), history);
       invalidate();
     },
     async check(now, base) {
@@ -44,7 +46,10 @@ export function createProgress(renderer, dirt, chime) {
           done.needsUpdate = true;
           const row = Math.floor(index / BAYS);
           const first = Math.round(base / WALL.floor);
-          chime(first + ((row - first) % FLOORS + FLOORS) % FLOORS);
+          const floor = floorForRow(row, first);
+          const mask = (history.get(floor) ?? 0) | (1 << (index % BAYS));
+          history.set(floor, mask);
+          chime(floor, mask === ALL);
         });
       } finally { pending = false; }
     }

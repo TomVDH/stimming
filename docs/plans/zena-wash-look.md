@@ -21,6 +21,7 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 - Controls: 1 to 4 pick Pencil, Fan, Wide or Turbo. Shift holds the drone while the lance aims. Reset restores Fan.
 - V cycles Chase, Nozzle and Survey. Home restores Chase. In Nozzle view the pointer moves only the lance during spray. Fly dry to move the drone.
 - Each pane finishes at 97% clean. A sweep crosses it unless motion is reduced. With sound on, the floor sets the chime pitch.
+- The upper left strip maps ten panes from left to right. A filled mark means clean. A heavy foot marks the current bay. A full floor plays a chord. Finished panes stay clean until Reset or reload.
 - The full `npm test` has 3 failures outside Wash: `tests/devwires.test.mjs`, the leaf tree test and `docs/query-flags.md`.
 - Wash tests: `node --test tests/zena-wash.test.mjs`, 41 pass.
 - Look items for Tom's eye: how faint the street should be (`mirrorK`, `fres` F0 in `facade.js`), grime strength (`dirtAt` base and `gFilm` cap), blind share, the blank bay (flat precast).
