@@ -49,53 +49,56 @@ vec3 fireRamp(float t) {
   return mix(c, RAMP_S, smoothstep(0.65, 1.0, t));
 }
 ${PRECIPFIELD}
-// Hot fragments leave the shield along diverging paths.
+// Hot fragments follow the same vertical slipstream as the sheets.
 vec3 ablation(vec2 p, float layer) {
-  float fan = 1.0 + (0.56+0.25*layer)*p.y;
-  vec2 flow = vec2(p.x/fan+(0.18*layer-0.09)*p.y,p.y-uTime*(3.6+1.7*layer));
+  vec2 flow = vec2(p.x,p.y-uTime*(3.6+1.7*layer));
   vec2 tile = vec2(0.031,0.175)*(1.0+0.38*layer);
   vec2 id = floor(flow/tile);
   vec2 seed = id + layer*83.2;
   float r = h12(seed);
-  if (r < 0.51) return vec3(0.0);
+  if (r < 0.67) return vec3(0.0);
   vec2 q = (fract(flow/tile)-0.5)*tile;
   q.x -= (h12(seed+7.1)-0.5)*tile.x*0.64;
   float len = 0.006 + 0.068*pow(h12(seed+2.5),2.0);
   q.y += 0.5*len + (h12(seed+4.2)-0.5)*(tile.y-len-0.012);
   // Streak dimensions use the pane's reference pixel pitch.
   vec2 at = q.yx*1300.0;
-  float width = 1.0 + 0.78*h12(seed+9.2);
+  float width = 0.95 + 0.54*h12(seed+9.2);
   float core = pfCover(at,len*1300.0,width);
   float glow = pfCover(at,len*1300.0,width*3.8);
   float tip = clamp(q.y/len,0.0,1.0);
-  float hot = (0.09+tip*tip)*smoothstep(0.51,0.96,r);
-  return hot*(core*vec3(24.0,9.6,2.4)+glow*vec3(2.9,0.37,0.04));
+  float hot = (0.09+tip*tip)*smoothstep(0.67,0.96,r);
+  return hot*(core*vec3(15.0,8.6,3.4)+glow*vec3(1.6,0.57,0.1));
 }
-// A ripple travels from the shield to the roof in 0.2 s.
-vec4 entrySheet(vec2 p, float layer, inout vec2 bend) {
-  float y = p.y - uTime*(2.7+0.85*layer);
-  float x = p.x/(1.0+0.66*p.y);
-  float h = smoothstep(-0.32,0.34,p.y);
-  // Carry each lateral snap up the sheet with the gas.
-  vec3 q = vec3(x,y,layer*0.41+0.13*uTime);
-  vec4 surge = textureLod(uVol,q*vec3(0.84,0.56,1.0),0.0);
-  q.x += (surge.a-0.5)*(0.09+0.21*h);
-  vec4 fold = textureLod(uVol,q*vec3(2.6,0.94,1.0),0.0);
-  q.x += (fold.a-0.5)*0.052;
-  vec4 seam = textureLod(uVol,q*vec3(8.3,0.73,1.0),0.0);
-  q.x += (seam.a-0.5)*0.012;
-  float fibre = textureLod(uVol,q*vec3(24.0,1.5,1.0),0.0).a;
-  // A fold seen edge-on has a thin white core.
-  float edge = abs(q.x) - (0.082+0.14*h+0.078*layer+0.15*(1.0-uEntry));
-  float curtain = smoothstep(-0.055,0.072,edge+0.09*(fold.a-0.5));
-  float ridge = exp(-abs(edge)*95.0);
-  float band = 0.48*fold.a + 0.35*seam.a + 0.17*fibre;
-  float flame = smoothstep(0.37,0.7,band+0.063-0.105*h);
-  float mass = uEntry*(curtain*(0.14+1.17*flame)+ridge*(0.24+flame));
-  float hot = clamp(uEntry*(0.23+0.53*flame+0.31*ridge+0.19*(fibre-0.5)),0.0,1.0);
-  vec3 col = fireRamp(hot)*vec3(1.0,0.68,0.62);
-  bend += (seam.ag-0.5)*mass*0.014;
-  return vec4(col*mass*(1.8+4.9*hot),exp(-mass*1.14));
+// Each sheet keeps its bearing as the tip advances and retreats.
+vec4 entrySheet(vec2 p, float layer) {
+  float side = sign(p.x);
+  float breadth = mix(0.58,1.0,smoothstep(0.48,1.2,uAsp));
+  float x = abs(p.x)/breadth - (0.225+0.151*layer+0.016*side);
+  float span = 0.055+0.028*layer;
+  float lane = x/span;
+  float seed = 4.1*layer+1.7*side;
+  float phase = uTime*(4.6+1.17*layer+0.34*side)+seed;
+  phase += 0.32*vn(vec2(uTime*3.0,seed));
+  float strength = h12(vec2(floor(phase),seed));
+  float t = fract(phase);
+  float pulse = smoothstep(0.0,0.26,t)*(1.0-smoothstep(0.29,1.0,t));
+  float surge = pulse*(0.48+0.52*strength);
+  // Fine parallel strands share a surge but end at different heights.
+  float fibre = vf(vec2(x*116.0,seed));
+  float y = p.y-uTime*(3.4+0.9*layer);
+  float flow = vn(vec2(x*61.0+seed,y*3.0));
+  float reach = uEntry*(0.225+0.49*surge+0.22*(fibre-0.5)+0.08*(flow-0.5));
+  float h = p.y+0.29+0.08*layer;
+  float front = reach-h;
+  float distanceToLip = front-abs(lane)*max(0.16,reach)*0.76;
+  float sheet = smoothstep(-0.045,0.12,distanceToLip)*exp(-1.28*abs(lane));
+  float halo = exp(-1.25*abs(lane))*smoothstep(-0.15,0.2,front);
+  float stripe = smoothstep(0.22,0.83,fibre*0.72+flow*0.28);
+  float core = sheet*(0.09+1.42*stripe)*(0.47+0.68*surge);
+  float mass = uEntry*(0.26*halo+core);
+  vec3 col = mix(vec3(1.0,0.52,0.09),vec3(1.0,0.93,0.65),smoothstep(0.22,1.28,mass));
+  return vec4(col*mass*(1.6+2.9*uEntry),exp(-mass*0.92));
 }
 // March the first 1.2 m of hot gas outside the pane.
 vec4 entrySheath(vec3 ray, out vec2 bend) {
@@ -106,12 +109,10 @@ vec4 entrySheath(vec3 ray, out vec2 bend) {
   for (int k = 0; k < 10; k++) {
     float z = -DEPTH - 0.12*(float(k)+jitter);
     vec3 p = uEye + ray*((z-uEye.z)/ray.z);
-    // Gas turns outwards over the shoulders of the shield.
-    float x = p.x / (1.0+0.38*clamp(p.y,-0.6,1.0));
+    float x = p.x;
     float side = smoothstep(0.14,0.54,abs(x));
     vec3 q = vec3(x*3.0,p.y*1.1-uTime*2.6,z*2.5);
     float roll = vn3(q*vec3(1.8,1.7,1.2));
-    q.x += (roll-0.5)*0.62;
     float fold = vn3(q*vec3(4.3,2.5,2.1)+7.1);
     float fine = vn3(q*vec3(10.0,4.0,3.8)+3.3);
     float n = roll*0.48 + fold*0.34 + fine*0.18;
@@ -119,9 +120,9 @@ vec4 entrySheath(vec3 ray, out vec2 bend) {
     float den = smoothstep(0.12,0.66,heat);
     // The nearest folds stay distinct through the diffuse glow.
     float near = 1.0-smoothstep(0.0,0.54,-z-DEPTH);
-    float glow = 1.24 + (0.28+side)*near*smoothstep(0.4,0.77,n)*6.5;
-    fl += tr * fireRamp(heat*(0.83+0.17*near)) * pow(heat,1.1) * glow * den * 0.12;
-    bend += tr * den * vec2(fold-0.5,roll-0.5) * 0.0025;
+    float glow = 1.16 + (0.28+side)*near*smoothstep(0.4,0.77,n)*2.4;
+    fl += tr * fireRamp(heat) * pow(heat,1.1) * glow * den * 0.12;
+    bend.y += tr * den * (roll-0.5) * 0.001;
     tr *= exp(-den*(0.08+near*0.14));
   }
   // The fast boundary layer lies between the hot gas and glass.
@@ -129,7 +130,7 @@ vec4 entrySheath(vec3 ray, out vec2 bend) {
     float layer = float(i);
     float z = -DEPTH-0.055-0.13*layer;
     vec2 p = uEye.xy + ray.xy*((z-uEye.z)/ray.z);
-    vec4 sheet = entrySheet(p,layer,bend);
+    vec4 sheet = entrySheet(p,layer);
     fl = fl*sheet.a + sheet.rgb + ablation(p,layer)*uEntry*uEntry;
     tr *= sheet.a;
   }
