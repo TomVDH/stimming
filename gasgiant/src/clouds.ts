@@ -255,12 +255,18 @@ float breakAt(vec2 xz, float seed, float soft) {
   // Under the top deck, narrow rifts 2 to 8 km across let shafts in close by.
   // Two crossed scales hide the noise tile's repeat.
   if (seed == 3.1) {
+    // At grazing range the march cannot resolve the narrow gaps. Keep the
+    // wide field and the mean transmission of the smaller openings.
+    float farK = smoothstep(110.0, 390.0, length(xz - uCam.xz));
+    float broad = 0.72 * b + (soft > 0.0 ? 0.045 : 0.02);
+    if (farK >= 1.0) return broad;
     vec2 xr = vec2(0.8 * xz.x - 0.6 * xz.y, 0.6 * xz.x + 0.8 * xz.y);
     float w1 = textureLod(uVol, vec3(xz / 37.0 + vec2(uT * 0.0001, 0.29), 0.83), 0.0).a;
     float w2 = textureLod(uVol, vec3(xr / 53.0 + vec2(0.61, uT * 0.00007), 0.17), 0.0).g;
     float rift = smoothstep(0.71 - 0.6 * soft, 0.81 + 0.2 * soft, w1 * 0.65 + w2 * 0.45);
     b = max(b * (0.51 + 0.49 * smoothstep(0.19,0.72,w2)), rift);
     if (soft == 0.0) b = max(b, 1.0 - smoothstep(2.0, 5.5, length(xz - RIFT) + 2.0 * (w2 - 0.5)));
+    b = mix(b, broad, farK);
   }
   return b;
 }
@@ -300,10 +306,48 @@ vec3 deepLight(vec3 upv) { return normalize(upv * 0.75 + normalize(SUN - upv * d
 // @seg upper
 ${TW_DECL}
 // @end
+// @seg upper
+const vec4 CROSSWIND = vec4(77.0, 27.0, -24.0, -0.15);
+const vec3 ICE_TINT = vec3(0.81, 0.98, 0.9);
+// Condensation in three wind layers. The middle current crosses the flatter
+// ones. Sample in wind coordinates so the filaments travel with their folds.
+float shearMist(vec3 p, float h, float t, float ds) {
+  if (h > -6.0 || h < BROWN_TOP + 6.0 || t > 320.0) return 0.0;
+  float z = -p.z + 0.13 * p.x;
+  // Centre downwind, half depth, height and crosswind slope in km.
+  vec4 layer = z < 40.0 ? vec4(18.0, 9.0, -22.0, 0.044)
+             : z < 118.0 ? CROSSWIND
+             : vec4(196.0, 72.0, -30.0, 0.018);
+  float depth = (z - layer.x) / layer.y;
+  float scale = 0.36 + layer.x * 0.009;
+  float y = h - layer.z - layer.w * p.x;
+  // A second pocket condenses beneath the main stream as the wind turns.
+  if (z < 118.0 && y < -8.0) y += 15.0 + clamp(0.065 * p.x, -2.0, 5.0);
+  y /= scale;
+  if (abs(depth) >= 1.0 || abs(y) > 7.0) return 0.0;
+  float x = (p.x - uT * (0.33 + layer.w)) / scale;
+  vec4 roll = textureLod(uVol, vec3(x / 113.0, z / 240.0, 0.61), 0.0);
+  y += 4.1 * (roll.a - 0.5) + depth * 0.7 + 1.4 * (roll.g - 0.5);
+  float w = 1.0 - smoothstep(0.15, 1.0, abs(depth));
+  // A gust peels a second, thinner strand from the cloud.
+  float strand = y + 2.8 + 2.2 * (roll.b - 0.5);
+  float sheet = 1.0 - smoothstep(0.0, 1.0 + 1.65 * roll.b, abs(y))
+              + 0.55 * (1.0 - smoothstep(0.0, 1.1, abs(strand)));
+  if (sheet * w <= 0.0) return 0.0;
+  vec3 q = vec3(x / 97.0, y / 4.5, z / 175.0) + 0.12 * roll.bag;
+  vec4 streak = textureLod(uVol, q, 0.0);
+  // Lose fine strands before a step spans an entire strand.
+  float detail = 1.0 - smoothstep(0.9, 4.0, ds);
+  float thread = textureLod(uVol, q * vec3(2.1, 3.4, 1.4) + 0.15 * streak.bag, 0.0).b;
+  float veil = smoothstep(0.38, 0.8, streak.a + 0.45 * (roll.b - 0.5) + detail * 0.44 * (thread - 0.5));
+  return w * sheet * veil * (0.51 / layer.y) * (1.0 - smoothstep(210.0, 320.0, t))
+    * band(h, BROWN_TOP + 8.0, -8.0, 2.0);
+}
+// @end
 // Storm curtains and rare twisters in a void from flo to cei.
 // cu is the share of storm cells with a curtain; tw the share of curtains with a twister.
 // Storms gather where convection does, as the towers do.
-float stormsIn(vec3 p, float h, float flo, float cei, float seed, float cs, float tw, float cu) {
+float stormsIn(vec3 p, float h, float flo, float cei, float seed, float cs, float tw, float cu, float lod) {
   float H = cei - flo;
   float f = clamp((h - flo) / H, 0.0, 1.0);
   float res = 0.0;
@@ -320,7 +364,14 @@ float stormsIn(vec3 p, float h, float flo, float cei, float seed, float cs, floa
       float st = textureLod(uVol, vec3(p.x / 4.0, h / 60.0 - uT * 0.004, p.z / 4.0) + r, 0.0).g;
       float reach = 0.3 + 0.6 * r.x;
       float hang = smoothstep(1.0 - reach, 1.0 - reach + 0.35, f);
-      res = 0.3 * smoothstep(rc, rc * 0.4, e) * smoothstep(0.45, 0.8, st) * hang;
+      // A distant step spans many rain streaks. Resolve the curtain's broad
+      // folds instead of baking isolated opaque drops into the horizon.
+      float rain = smoothstep(0.45, 0.8, st);
+      if (seed == 3.1) {
+        float wide = textureLod(uVol, vec3(p.x / 55.0, h / 160.0 - uT * 0.001, p.z / 88.0) + r, 0.0).a;
+        rain = mix(rain, 0.065 + 0.18 * wide, smoothstep(0.1, 0.65, lod));
+      }
+      res = 0.3 * smoothstep(rc, rc * 0.4, e) * rain * hang;
     }
     // A twister drops from the rain-free base at the curtain's edge.
     // ?qa view 9 drops a twister at every curtain.
@@ -762,7 +813,7 @@ float dens(vec3 p, float lod, float fine, float full) {
         gUnder = (1.0 - smoothstep(cb + 0.3, cb + 1.6, h)) * (0.06 + 1.4 * ex * ex);
         gBounceC = pal(vd.w);
       }
-      float sd = stormsIn(p, h, vd.x, vd.y, vd.z, vk.x, vk.y, vk.z);
+      float sd = stormsIn(p, h, vd.x, vd.y, vd.z, vk.x, vk.y, vk.z, lod);
       // @seg upper
       // Dev mode 3: the upper void's twisters are the ceiling's own cloud, pulled down.
       if (vd.z == 3.1 && uTwCard > 2.5) {
@@ -819,13 +870,31 @@ ${TW_MARCH}
 // A twister layer over the baked far view. fd is the depth where the bake's clouds reach half cover.
 // The twister stays opaque (Tom, 2026-11-24): the haze in front tints it toward the horizon's colour,
 // and behind the bake's clouds only what shows through counts.
-vec4 twFar(vec4 f, float fd, vec4 L, float tL, vec3 hz) {
+vec4 twFar(vec4 f, float fd, vec4 L, float tL, vec3 hz, vec3 rd) {
   if (tL <= 0.0 || L.a < 1e-3) return f;
   // The glow of the lit haze in front counts as haze too, so the fade runs faster than the gas alone.
-  float th = exp(-max(tL - uNear, 0.0) * 2.5 / (690.0 * uTune.w));
+  float th = exp(-max(tL - uNear, 0.0) * 1.95 / (920.0 * uTune.w));
   // A twister that enters a cloud fades into it over a few km.
   float k = L.a * mix(1.0, 1.0 - f.a, smoothstep(fd - 4.0, fd + 4.0, tL));
-  return vec4(mix(f.rgb, mix(hz, L.rgb / L.a, th), k), mix(f.a, 1.0, k));
+  vec3 wall = mix(hz, L.rgb / L.a, th);
+  // The live card covers the cube. Restore the crossing strand in front
+  // of it with two samples across the middle layer, only on the silhouette.
+  float along = 0.13 * rd.x - rd.z;
+  if (along * tL > CROSSWIND.x - CROSSWIND.y && along > 0.2) {
+    float a = max(uNear, (CROSSWIND.x - 0.66 * CROSSWIND.y) / along);
+    float b = min(tL, (CROSSWIND.x + 0.66 * CROSSWIND.y) / along);
+    if (b > a) {
+      float mist = 0.0;
+      for (int j = 0; j < 2; j++) {
+        float t = mix(a, b, 0.25 + 0.5 * float(j));
+        vec3 p = uCam + t * rd;
+        mist += shearMist(p, altOf(p), t, 0.3 + 0.024 * t);
+      }
+      float lum = dot(lut(8.0).rgb, vec3(0.3, 0.5, 0.2));
+      wall = mix(wall, ICE_TINT * lum, 1.0 - exp(-mist * (b - a) * 0.36));
+    }
+  }
+  return vec4(mix(f.rgb, wall, k), mix(f.a, 1.0, k));
 }
 // @end
 void main() {
@@ -1053,7 +1122,7 @@ void main() {
         float hg = altOf(p);
         // The voids stay clear to the horizon; the gaps between sheets stay fairly clear.
         // Over the tops the air clears, so the deck runs to its far horizon.
-        float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 520.0 * band(hg, BROWN_TOP, 0.0, 3.0) + 300.0 * band(hg, WATER_TOP, BROWN_BASE, 3.0)
+        float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 780.0 * band(hg, BROWN_TOP, 0.0, 3.0) + 300.0 * band(hg, WATER_TOP, BROWN_BASE, 3.0)
           + 500.0 * band(hg, -230.0, -158.0, 6.0) + 700.0 * band(hg, -360.0, -262.0, 6.0)
           + 60.0 * band(hg, -140.0, -92.0, 6.0) + 60.0 * band(hg, -470.0, -425.0, 6.0) + 300.0 * band(hg, -425.0, -385.0, 3.0) + 40.0 * step(hg, -500.0);
         float sg = air / (mfp * uTune.w);
@@ -1079,7 +1148,7 @@ void main() {
             // Let the broad breaks recede behind the light from the near opening.
             float fall = clamp((vo.x - hg) / (vo.x - BROWN_TOP), 0.0, 1.0);
             float fan = riftLight(p.xz, hg);
-            float shT = 0.36 * pow(sh, 1.5 + 3.0 * fall) * phS;
+            float shT = mix(0.36, 0.13, smoothstep(125.0, 510.0, t)) * pow(sh, 1.5 + 3.0 * fall) * phS;
             if (fan > 0.0) {
               vec3 toGap = riftDir(p.xz, hg);
               float phase = mix(1.0, clPhase(dot(rd, toGap)), 0.38);
@@ -1088,6 +1157,15 @@ void main() {
             // The green filter strengthens along the path through the gas.
             vec3 rc = mix(vec3(0.94, 1.0, 0.84), vec3(0.61, 0.93, 0.77), smoothstep(0.0, 0.65, fall));
             float lum = dot(lut(vo.x + 6.0).rgb, vec3(0.3, 0.5, 0.2));
+            // @seg upper
+            // Thin ice scatters light without a second cloud shadow march.
+            float mist = shearMist(p, hg, t, ds);
+            if (mist > 0.0) {
+              float a = 1.0 - exp(-mist * ds * 1.6);
+              col += T * a * lum * ICE_TINT * (0.99 + 0.34 * fan * uRays);
+              T *= 1.0 - a;
+            }
+            // @end
             // Far off, the shafts take the void's green too.
             rc = mix(rc, normalize(lut(hg).rgb * vec3(0.36, 0.72, 0.5)) * 1.5, smoothstep(60.0, 420.0, t) * 0.75);
             col += T * rc * lum * shT * min(ds, 6.0) * 0.029 * uRays * (1.0 - 0.7 * fall);
@@ -1163,8 +1241,8 @@ void main() {
     if (uFarMix < 0.999) fd = mix(texture(uFarDO, rd).r, fd, uFarMix);
     // The horizon's colour in this bearing: what the haze turns a far twister to.
     vec3 hz = texture(uFar, normalize(vec3(rd.x, 0.02, rd.z))).rgb;
-    far = twFar(far, fd, twC2, twT2, hz);
-    far = twFar(far, fd, twC, twT, hz);
+    far = twFar(far, fd, twC2, twT2, hz, rd);
+    far = twFar(far, fd, twC, twT, hz, rd);
     // @end
     res = vec4(res.rgb + (1.0 - res.a) * far.rgb, res.a + (1.0 - res.a) * far.a);
   }
