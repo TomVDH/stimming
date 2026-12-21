@@ -35,6 +35,24 @@ export const row = y => floor(y.sub(SILL).div(F));
 /** True near a mullion, where a ledge pours. */
 export const dripAt = x => abs(floor(x.div(BAY).add(0.5)).mul(BAY).sub(x)).lessThan(0.06);
 
+// Dry mineral rings above, moss along the damp sill.
+export const deposits = Fn(([p]) => {
+  const pane = floor(p.div(vec2(BAY, F)));
+  const h = p.y.sub(pane.y.mul(F)).sub(SILL);
+  const grain = gn(p.mul(34));
+  const cell = p.mul(1.8);
+  const seed = floor(cell);
+  const center = vec2(gh(seed), gh(seed.add(8.1))).mul(0.28).add(0.36);
+  const size = gh(seed.add(6.2)).mul(1.1).add(0.85);
+  const radius = fract(cell).sub(center).mul(vec2(1.2, 1)).length().mul(size).add(grain.mul(0.12));
+  const rim = smoothstep(0.17, 0.26, radius).mul(0.7).add(0.3);
+  const scale = smoothstep(0.28, 0.35, radius).oneMinus().mul(rim)
+    .mul(smoothstep(0.86, 0.97, gh(seed.add(3.2))));
+  const growth = gn(p.mul(vec2(2.5, 5))).add(grain.mul(0.32)).sub(h.mul(1.65));
+  const moss = smoothstep(0.34, 0.62, growth).mul(smoothstep(0.2, 0.6, gh(pane.add(12))));
+  return select(wallPart(p).equal(0), vec2(scale, moss), vec2(0));
+});
+
 /**
  * The dirt a long-neglected tower carries, 0 clean to 1 caked; p in wall metres.
  * Glass: a milky traffic film per pane, run-off from the transom, water spots, more low down.

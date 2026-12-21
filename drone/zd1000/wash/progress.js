@@ -17,7 +17,8 @@ export function createProgress(renderer, dirt, chime) {
   const bay = i.mod(BAYS), row = floor(i.div(BAYS));
   const x = bay.mul(WALL.bay).add(cell.x.mul(WALL.bay - 0.1)).add(0.05);
   const y = row.mul(WALL.floor).add(WALL.sill + 0.05).add(cell.y.mul(WALL.floor - WALL.sill - 0.1));
-  const sample = pass.mat(vec4(texture(dirt, vec2(x.div(WALL.w), y.div(WALL.h))).r, 0, 0, 1));
+  const film = texture(dirt, vec2(x.div(WALL.w), y.div(WALL.h)));
+  const sample = pass.mat(vec4(film.r.max(film.g).max(film.b), 0, 0, 1));
   let version = 0, pending = false, next = 0;
   function invalidate() {
     version++;

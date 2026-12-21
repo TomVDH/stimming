@@ -138,7 +138,9 @@ function surface(U, t = {}) {
   const baseM = frame ? float(1) : tile(t.orm, zuv).b;
   const finish = select(onMap(zuv).and(inRing(zp.y)), U.done.sample(vec2(zuv.x, fract(zuv.y))).r, float(0));
   const complete = finish.greaterThan(0).select(vision, float(0));
-  const f = drt(ruv).x.mul(complete.oneMinus());
+  const grime = drt(ruv).rgb.mul(complete.oneMinus());
+  const crust = select(onMap(ruv).and(inRing(zp.y)), grime.gb, vec2(0)).mul(vision);
+  const f = max(grime.r, max(crust.x, crust.y));
   // Dirty glass: a film that scatters. Thin film is a pale haze, thick film browns, dried deposits turn dark.
   // The mottle and each pane's own load keep it from reading as one grey.
   const hz = gn(zp.mul(2.3)).mul(0.6).add(gn(vec2(zp.x.mul(14), zp.y.mul(3))).mul(0.4));
@@ -152,7 +154,8 @@ function surface(U, t = {}) {
   // Warm mineral haze separates the dirt from the cool glass.
   const gFilm = max(smoothstep(0.12, 1.05, load).mul(mix(0.68, 0.32, spand)), edge.mul(0.22));
   const dirtC = mix(vec3(0.4, 0.32, 0.22), vec3(0.16, 0.1, 0.055), thick).mul(hz.mul(0.5).add(0.75)).mul(pane.mul(0.2).add(0.9)).mul(mix(1, 0.5, spand));
-  const glassC = mix(base, dirtC, gFilm);
+  const chalk = mix(mix(base, dirtC, gFilm), vec3(0.77, 0.69, 0.52).mul(mott), crust.x);
+  const glassC = mix(chalk, vec3(0.063, 0.095, 0.025).mul(mott), crust.y);
   // Concrete darkens and browns in streaks; the frame dulls to grey-brown.
   const concC = base.mul(mix(vec3(1), vec3(0.50, 0.45, 0.38).mul(mott), f.mul(0.9)));
   const frameC = mix(base, vec3(0.40, 0.38, 0.34).mul(mott), f.mul(0.8));

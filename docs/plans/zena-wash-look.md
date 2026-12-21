@@ -49,4 +49,5 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 - Water: fine wavelets on thin film, silt lines on depth contours, suds trail along the flow, bubble lace, a bright meniscus at rivulet edges.
 - Run-off surges: speed waves down the wall bunch the water into lumps.
 - Running water thins the dirt under it; muddy water thins it less.
+- The jet core removes mineral rings and moss. Moss grows above the sill and lifts faster than scale. The completion check reads all three dirt channels.
 - The clean edge feathers: a wide skirt thins the dirt part way, frayed by the grain.

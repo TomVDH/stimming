@@ -1,12 +1,12 @@
 // The dirt on the facade, at two levels of detail, as WebGPU passes.
 // The full map covers the wall; the patch map covers the square round the drone.
-// R holds film: 0 clean, 1 dirty. G is kept for crust (phase 4).
+// R holds film, G mineral scale and B moss.
 // The jet stamps the patch; the patch writes back into the full map each frame.
 import * as THREE from 'three/webgpu';
 import { Fn, uv, vec2, vec4, float, uniform, texture, mix, max, min, select, smoothstep } from 'three/tsl';
 import { WALL } from './layout.js';
 import { createPass, fanUniforms, fanHit, fanSkirt, setFan, mapUV } from './pass.js';
-import { dirtAt } from './nodes.js';
+import { dirtAt, deposits } from './nodes.js';
 import { ringP, renewed, unwrapV, inRing } from './ring.js';
 
 const { Vector2, Vector4, DataTexture, RepeatWrapping } = THREE;
@@ -36,16 +36,18 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
   const wallUV = p => mix(U.rect.xy, U.rect.zw, p);
   const dirt = (p, fine) => dirtAt(p, fine).mul(float(1).sub(U.clean));
 
-  const init = P.mat(Fn(() => vec4(dirt(ringP(mapUV()), 0), 0, 0, 1))());
+  const initial = (p, fine) => vec4(dirt(p, fine), deposits(p).mul(U.clean.oneMinus()), 1);
+  // Initialization writes directly. Later passes flip twice through scratch.
+  const init = P.mat(Fn(() => initial(ringP(uv()), 0))());
   // Rows that took a new floor start dirty; the rest keep their dirt.
-  const renewM = P.mat(Fn(() => select(renewed(mapUV().y), vec4(dirt(ringP(mapUV()), 0), 0, 0, 1), T.lo.sample(mapUV())))());
+  const renewM = P.mat(Fn(() => select(renewed(mapUV().y), initial(ringP(mapUV()), 0), T.lo.sample(mapUV())))());
   // A new patch: the old patch where they overlap, else the full map with fresh grain.
   const fillM = P.mat(Fn(() => {
     const w = wallUV(mapUV());
     const o = w.sub(U.old.xy).div(U.old.zw.sub(U.old.xy));
     const p = w.mul(WM);
     const f = T.lo.sample(vec2(w.x.clamp(0, 1), w.y));
-    const fresh = select(inRing(p.y), vec4(f.r.add(dirt(p, 1)).sub(dirt(p, 0)).clamp(0, 1), f.g, f.b, 1), vec4(dirt(p, 1), 0, 0, 1));
+    const fresh = select(inRing(p.y), vec4(f.r.add(dirt(p, 1)).sub(dirt(p, 0)).clamp(0, 1), f.g, f.b, 1), initial(p, 1));
     return select(U.haveOld.greaterThan(0.5).and(inside(o)), T.hi.sample(o), fresh);
   })());
   // The full map under the patch takes the patch's mean.
@@ -58,25 +60,28 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
   })());
   const stampM = P.mat(Fn(() => {
     const s = T.hi.sample(mapUV());
-    const core = s.r.sub(U.amt.mul(fanHit(F)(mapUV())));
+    const force = U.amt.mul(fanHit(F)(mapUV()));
+    const core = s.r.sub(force);
     // The skirt thins the dirt only part way, less with distance: a feathered edge.
     // The grain frays the skirt.
     const fray = dirtAt(wallUV(mapUV()).mul(WM), 1).mul(0.6).add(0.55).clamp(0, 1);
     const k = fanSkirt(F)(mapUV()).mul(fray);
     const floorK = dirt(wallUV(mapUV()).mul(WM), 1).mul(float(1).sub(k.mul(0.9)));
     const skirt = max(floorK, s.r.sub(U.amt.mul(k).mul(0.6)));
-    return vec4(max(0, min(core, min(s.r, skirt))), s.g, s.b, s.a);
+    // Only the jet core cuts the deposits.
+    const left = max(s.gb.sub(force.mul(vec2(0.014, 0.029))), vec2(0));
+    return vec4(max(0, min(core, min(s.r, skirt))), left, s.a);
   })());
   const copyLo = P.mat(Fn(() => T.dst.sample(mapUV()))());
   const copyHi = P.mat(Fn(() => T.hiDst.sample(mapUV()))());
   // Regrow: the dirt comes back toward its start, never above it.
   const regrowLo = P.mat(Fn(() => {
     const s = T.lo.sample(mapUV());
-    return vec4(max(s.r, dirt(ringP(mapUV()), 0).mul(U.s)), s.g, s.b, s.a);
+    return max(s, initial(ringP(mapUV()), 0).mul(U.s));
   })());
   const regrowHi = P.mat(Fn(() => {
     const s = T.hi.sample(mapUV());
-    return vec4(max(s.r, dirt(wallUV(mapUV()).mul(WM), 1).mul(U.s)), s.g, s.b, s.a);
+    return max(s, initial(wallUV(mapUV()).mul(WM), 1).mul(U.s));
   })());
   // Running water thins the dirt it runs over; muddy water thins it less.
   // Thin muddy water leaves its silt as it dries: a streak under the clean patch.
