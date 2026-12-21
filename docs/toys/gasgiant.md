@@ -29,8 +29,8 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 
 - The spark marks a stationary probe above the storm at 260 km. The camera closes on its black and white hull. The raymarched clouds appear before the camera reaches the probe. A short cut through black opens inside at the same altitude. Releasing during the cut finishes it at rest.
 - The shell has a satin ceramic skin, a carbon shield, a recessed radiator and metal edges. GGX shading uses sunlight through the rings, reflected clouds and ice. The shared Flare lights the unresolved probe. Dev > Flare sets size, veil, streak and ghosts.
-- Seen from a capsule window (Tom, 2026-11-23), after Window seat: an angled view across a curved wall, a machined bezel, a tapered liner, two panes. The window lights the cabin, with one bounce of its light off the liner and wall; a dim lamp behind the eye shows the metal and paint.
-- Entry: between 200 and 110 km, while the capsule falls fast, plasma streams past the pane in Fire's flame colours. It lights the cabin and melts the frost.
+- The faceted port sits left of centre on wide screens. A flush compression band holds a ceramic liner and two panes. All cabin light comes from outside. A single slit behind the observer faces the window. Each pane reflects it from the eye's angle. Its colour and brightness follow the clouds, lightning and entry glow on that side. A 10 cm patch model of the six walls bakes four diffuse bounces at load for both halves of the port and either slit position.
+- Entry: during fast descent from 200 to 110 km, plasma streams up from the heat shield. The view crosses 1.2 m of hot gas. Gold and white sheets hold their bearing as their tips surge up and retreat. Reference: [NASA’s Artemis I reentry footage](https://images.nasa.gov/details/art001m1203451716), 5:33. Hot fragments streak straight up. The shared `PRECIPFIELD` part draws each streak with `pfCover`. The heat bends the view vertically, lights the cabin and melts the frost. The burn peaks from 158 to 147 km. Reduced motion holds the flow and sparks still.
 - A fictional giant in green, teal and purple (Tom, 2026-11-23): mint zones, jade and teal belts, a purple storm with a magenta heart and teal filaments.
 - Bright rings arch over the northern sky, seen from their unlit side. Warm sunlight passes through narrow bands of ice. The planet lights their underside blue. With the sun 61.4 degrees east of north and 10 degrees up, the outer A ring shades the far side of the storm. Three samples across the sun soften its shadow.
 - A low sun at the side, 10 degrees up (Tom, 2026-11-23): the heads on the deck throw long shadows.
@@ -79,9 +79,9 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - Each void's ceiling is a storm base after Tornado alley's (Tom, 2026-11-23): folded lumps on a warped field, broad rolls, scud; the lit floor lights the crests, the folds go black.
 - God rays and scale (Tom, 2026-11-23): ragged breaks 20 to 40 km across cut through each void's ceiling and the deck above. Light falls through them in slanted shafts that glow in the gas, brightest toward the light, and lands in soft pools on the floors and towers; the rest lies in shade. From above, the top deck stays whole; a break in a lower deck opens onto the lit void below.
 - Each layer tints the light. The light fades slowly through the abyss and fails under the last deck. The eye opens up to 8 times as the light fails; flashes dim to match.
-- The window has two layers. Outside it, shared Rushing fog uses the Window seat preset in the nearest 32 m. The curtains stream up as the probe falls, slow to a drift at rest and reverse on ascent. Reduced motion holds them still. The clouds light the fog and each flash lights it from its own bearing. Dev > Rushing fog sets the layers and sampling. On the glass: beads, runs and condensation from the shared wet pane, frost in orbit, ammonia rime in the white deck, mist deep down, veils of hue and brightness, heat shimmer.
-- Under stress the pane bows in and the view swells; from 120 km down long jagged cracks run in from the rim, branch and join in a web; each new crack jolts the capsule. At 640 km the hull fails: a burst, then black, and the toy wakes at the top.
-- Inside a deck, flashes come three times as often.
+- The window has two layers. Outside it, shared Rushing fog uses the Window seat preset in the nearest 32 m. The curtains stream up as the probe falls, slow to a drift at rest and reverse on ascent. The clouds light the fog and each flash lights it from its own bearing. Dev > Rushing fog sets the layers and sampling. On the glass, the simulated pane combines crosswind with the capsule's vertical slipstream. Runs turn upward during descent and downward during ascent. Gravity takes over at rest. Reduced motion holds both layers still. The glass also carries frost in orbit, ammonia rime in the white deck, mist deep down, veils of hue and brightness and heat shimmer.
+- The outer laminate starts to crack at 120 km down. Branches stay attached as the tips run in from the seal. As the outer pane bows, its slit reflection shifts away from the inner one. At 640 km the hull fails: a burst, then black, and the toy wakes at the top. These are story beats, not a structural failure prediction.
+- Inside a deck, flashes come three times as often. Their cold cores and wider halos light dense folds more than open edges. The distant cube takes the flash at its half-opacity depth. Only close strikes light the mist near the pane.
 
 ## Controls
 
@@ -99,7 +99,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 | Release | The fall eases to a hang over about 3 s |
 | Drag | Looks round: 25 degrees each way, 15 up and down; the head moves a little |
 | Hover (mouse) | The head sways up to 2 cm with the pointer, as in Window seat; the aim follows a third of the way. Still under reduced motion |
-| Scroll | Leans to the glass or back into the seat, as in Window seat; leaning in turns the angled view straight out through the port |
+| Scroll | Leans to the glass or back into the seat. Leaning in levels the view, widens the field and looks straight out through the sealed port |
 | Pinch (two fingers) | Leans, as the scroll does; a pinch never dives |
 | Click | A short sink |
 | Space (hold) | The same as a hold |
@@ -109,14 +109,16 @@ Bar v3, from the `bar` spec in `initPage()`.
 - The opening view frames the planet against space. Hold Space or hold the stage to descend. Depth skips the approach. Reduced motion goes straight to orbit on press. `?planet` starts fresh, `?alt=260` starts in orbit. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
 - At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on.
 - On a turn, the history pass looks up each ray in the previous view. New edges use only the current image. A fast descent or a flash shortens the history.
-- WebGPU runs the full dive by default. The four march zones (tops, top, mid, deep) link in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.
+- WebGPU runs the dive by default. The shared simulated pane uses WebGL2 on both paths. WebGPU passes it a 960 × 656 projection on an offscreen canvas and imports the refracted image. Dry frames skip this exchange. The four march zones (tops, top, mid, deep) link in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.
 - Firefox, `?gl`, `?legacy`, the original `?bench` and a failed WebGPU start take WebGL2. On GL only the start zone links before the first frame. The others link in the background. The capsule holds at a zone's edge until it links. `?gpu` requires WebGPU. Device loss saves the spot and retries on GL.
 - Both backends load `funnels.bin` below 70 km during a held dive, on choosing the upper void with Depth, or on arrival near the void. The gzip stream holds three varieties with 12 frames each at 512 by 344 pixels. RG8 holds light and alpha in 16.1 MiB with mips. Distance sets the mip level. To regenerate after changing the card bake, open `gasgiant/probe-flipbook.html?export` locally and save `funnels.bin` in `gasgiant/`. If the asset cannot load, the GPU bakes one layer per animation frame. Only the probe offers BC5 packing.
 - A reload or a lost GPU context resumes at the same depth and look, within 30 minutes, in the same tab.
 
 ## Sound
 
-Web Audio on the shared kit, muted by default. Wind through a low-pass that falls with pressure, buffets in the dive, a low hum that climbs with depth. Thunder from flashes within 45 km, late by distance at 1.2 km/s, scheduled on the audio clock. Mute and a hidden tab stop every pending sound; the context sleeps after the last one.
+Web Audio on the shared kit, muted by default. Wind darkens with pressure and a low hum climbs with depth. The cabin rattle splits one 45 s recording into a bass-heavy muffled layer and a dry layer. A single load estimate drives vibration, shake and rattle. It uses speed and the descent column's layer depths, with peaks at the boundaries and separate pulses for the shelves and stairs. It settles in clear gaps and falls to zero at rest. Fracture jolts lift the rattle and open the filter. Reduced motion keeps the sound without moving the view.
+
+Thunder travels at 1.2 km/s, scheduled on the audio clock. A close impact plays within 16 km, a distant roll out to 45 km. Each strike varies in pitch, attack, brightness and duration. If two impacts would arrive within 1.8 s, the closer one takes priority until playback starts. Mute and a hidden tab cancel pending sounds. The context sleeps after the last roll.
 
 ## Files
 
@@ -137,11 +139,17 @@ Web Audio on the shared kit, muted by default. Wind through a low-pass that fall
 | `probe-flipbook.html` | Dev probe (`noindex`): the cards alone over a painted void, timed |
 | `src/sky.ts` | Space, sun, rings, limb haze |
 | `src/post.ts` | Pass 4: the composite. The final grade |
-| `src/cabin.ts` | The capsule: wall, bezel, liner, panes; vertical Rushing fog from `shared/fogvolume.js`, wet pane from `shared/wetglass.js`, cracks, the crush |
+| `src/cabin.ts` | The shell, liner and glazing, vertical Rushing fog, reflections, cracks and crush |
+| `src/port.ts` | Pane projection, `shared/wetglass-sim.ts` and the aft slit mask from `shared/gobo.js` |
+| `src/bulkhead.ts` | Diffuse light transfer for the sealed bay |
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
+| `hull.mp3` | Mono cabin rattle with a one-second crossfade |
+| `thunder.mp3`, `thunder-far.mp3` | Close and distant stereo thunder |
 
 Dev: `?dev` shows the Dev sheet (Tom, 2026-11-23), in groups: Go to (any layer); View (window frame on or off: off takes away wall, bezel, liner, panes and the pane's weather, so the clouds fill the screen; pitch, yaw past the drag's limits); Render (pixels auto or native, clouds at half or full size, steps 1x to 2x, bake past); Twisters (draw as the relief march, flipbook cards, marched near and cards far, ceiling funnels, or funnels near and cards far; near within, km; card light; funnel rim); Sun (azimuth, elevation); Exposure (exposure, eye gain cap); Clouds (light into cloud, ambient, floor bounce, haze reach, god rays); Storm (flash strength); Window (near fog, drops, pane fog, cracks by depth, off or full); Window effects (Tom, 2026-11-24: frost, entry glow, wipes, rime, rain and drops, pane fog, heat shimmer, near fog, each by depth, off or full); Window timing (crush length, wipe rise and speed, frost melt and return, crack jolt, near fog rush); Window play (crush, entry burn and crack jolt on demand; the crush preview does not return to the top); Reset. The values persist, and apply without `?dev` too.
+
+Dev > Cabin sets roll, bounce light and glass reflection. Gobo sets slit side, outside light, slit angle, width and height offset. Glass rain sets drop scale (0.34 by default), rain and spray rates, crosswind and vertical airflow. Set Vertical airflow to 0 to isolate gravity and crosswind. Window sets the first fracture depth.
 
 Links: `?bench` times the frame by depth and by part: default settings (stored ones are neither read nor written), 1.5 MP, forced frames, a table to copy (`src/bench.ts`, `src/benchmode.ts`); `?alt=-14` starts at that height; `?out` shows the outside with no cabin; `?qa` exposes the state as `__gg`, times each shader link, and `__gg.bench(n)` times n frames on the GPU. `__gg.tune(id, v)` sets a dev value; `__gg.dbg` shows one light term on the clouds (1 slope, 2 fold, 3 sun, 4 inner, 5 sky and diffuse) or 9, a twister at every curtain.
 

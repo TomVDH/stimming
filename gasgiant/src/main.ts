@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, airLoad, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -20,7 +20,8 @@ import { BANK_FS, BANK_SIZE } from './ammonia.js';
 import { SHELF_FS, SHELF_SIZE } from './shelves.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, nearCount, twisterUniforms, CARD_BAKE_FS, CARD_MS, loadBook, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
-import { wetGlassMotion } from '../../shared/wetglass.js';
+import { makePort, slitMask, PORT_FS } from './port.js';
+import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { RUSH, rushUniforms } from '../../shared/fogvolume.js';
 import { CABIN_FS } from './cabin.js';
 import { makeBolts, stepBolts, flashUniform, busyBolts } from './bolts.js';
@@ -74,7 +75,9 @@ const S = {
 };
 const B = makeBolts();
 // The wet pane's runs: they flow, and the air slants them.
-const wgm = wetGlassMotion();
+let port: ReturnType<typeof makePort>;
+let transfer: WebGLTexture;
+let slitTexture: WebGLTexture;
 if (QA) globalThis.__gg = { S, B };
 // ?alt=-70 starts at that height, for checks.
 if (QS.get('alt') && Number.isFinite(Number(QS.get('alt')))) S.alt = clamp(Number(QS.get('alt')), ALT_DEEP, ALT_TOP);
@@ -115,7 +118,10 @@ const BK: BakeState = { N: 896, tex: null, texD: null, bTex: null, bTexD: null, 
 const BK_FADE_S = 1.5;
 // ?dev shows the Dev sheet: jump to a layer, render sharper, tune the light and the window.
 const TUNE_DEF = {
-  cabin: 'on', devPitch: 0, devYaw: 0,
+  cabin: 'on', devPitch: 0, devYaw: 0, cant: 8, gi: 1, reflection: 1,
+  rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34, slipstream: 1,
+  slitSide: 'right', slitLight: 1, slitAngle: -46, slitWidth: 32, slitOffset: 0,
+  crackStart: 120,
   pix: 'auto', march: 'half', steps: '1',
   sunAz: SUN_AZ, sunEl: SUN_EL,
   expo: 1, gainMax: 8,
@@ -152,7 +158,7 @@ const GOTO = [{ value: 'top', label: 'Top, 260 km' }, ...LAYERS.map(l => ({ valu
 function goTo(id: string) {
   S.approach = 1;
   S.alt = DEPTH_STOPS[LAYERS.findIndex(x => x.id === id) + 1].alt;
-  S.v = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
+  S.v = S.shake = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
   S.lum = luma(lightAt(S.alt));
   showDepth(trackPosition(S.alt));
   touch();
@@ -169,6 +175,19 @@ const DEV = [
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
   slider('View', 'devPitch', 'Pitch', -60, 60, 1),
   slider('View', 'devYaw', 'Yaw', -180, 180, 1),
+  slider('Cabin', 'cant', 'Roll (°)', -25, 25, 1),
+  slider('Cabin', 'gi', 'Bounce light', 0, 3, 0.01),
+  slider('Cabin', 'reflection', 'Glass reflection', 0, 3, 0.01),
+  choice('Gobo', 'slitSide', 'Slit side', [['left', 'Left'], ['right', 'Right']]),
+  slider('Gobo', 'slitLight', 'Outside light', 0, 3, 0.01),
+  slider('Gobo', 'slitAngle', 'Slit angle (°)', -90, 90, 1),
+  slider('Gobo', 'slitWidth', 'Slit width (mm)', 5, 80, 1),
+  slider('Gobo', 'slitOffset', 'Height offset (cm)', -20, 20, 0.1),
+  slider('Glass rain', 'dropScale', 'Drop scale', 0.24, 1, 0.01),
+  slider('Glass rain', 'rainRate', 'Rain rate', 0, 120, 1),
+  slider('Glass rain', 'sprayRate', 'Spray rate', 0, 900, 5),
+  slider('Glass rain', 'crosswind', 'Crosswind', -1, 1, 0.01),
+  slider('Glass rain', 'slipstream', 'Vertical airflow', 0, 2, 0.01),
   choice('Render', 'pix', 'Pixels', [['auto', 'Auto'], ['native', 'Native']]),
   choice('Render', 'march', 'Clouds', [['half', 'Half size'], ['full', 'Full size']]),
   choice('Render', 'steps', 'Steps', [['1', '1x'], ['1.5', '1.5x'], ['2', '2x']]),
@@ -192,6 +211,7 @@ const DEV = [
   slider('Window', 'wet', 'Drops', 0, 2, 0.01),
   slider('Window', 'fogK', 'Pane fog', 0, 2, 0.01),
   choice('Window', 'cracks', 'Cracks', [['depth', 'By depth'], ['off', 'Off'], ['full', 'Full']]),
+  slider('Window', 'crackStart', 'First fracture (km down)', 50, 560, 5),
   ...moduleRows('rushfog', rush, () => touch()),
   ...[['fxFrost', 'Frost'], ['fxEntry', 'Entry glow'], ['fxWipe', 'Wipes'], ['fxIce', 'Rime'], ['fxWet', 'Rain and drops'], ['fxFog', 'Pane fog'], ['fxHeat', 'Heat shimmer'], ['fxNear', 'Near fog']]
     .map(([id, l]) => choice('Window effects', id, l, [['auto', 'By depth'], ['off', 'Off'], ['on', 'Full']])),
@@ -261,7 +281,7 @@ window.addEventListener('keydown', e => {
 for (const id of Object.keys(TUNE_DEF)) { const v = ui.setting?.('gg_' + id)?.value; if (v != null && typeof v === typeof (TUNE_DEF as Record<string, string | number>)[id]) TUNE[id] = v as string | number; }
 sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
-const kit = audioKit({ sleepMs: 1500, keys: new Set([' ']) });
+const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const snd = diveSound(kit);
 
 /* ---------- GL ---------- */
@@ -415,11 +435,12 @@ async function setup() {
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
   gl.getExtension('OES_texture_float_linear');
   vao = gl.createVertexArray();
+  port = makePort(gl);
   const t0 = performance.now();
   // Only the march zone the eye starts in links before the first frame.
   const zone = zoneFor(S.alt);
   const src = {
-    bank: BANK_FS, shelf: SHELF_FS,
+    bank: BANK_FS, shelf: SHELF_FS, port: PORT_FS,
     bake: BAKE_FS, belts: BELTS_FS, funnel: FUNNEL_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
   };
   const set: ProgSet = {};
@@ -429,6 +450,12 @@ async function setup() {
     for (const [k, p] of Object.entries(set)) { const a = performance.now(); await linked(gl, { [k]: p }); link[k] = Math.round(performance.now() - a); }
     P = set;
   } else P = await linked(gl, set);
+  port.finish();
+  slitTexture = (await slitMask(gl)).far.tex;
+  transfer = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, transfer);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, GI_W, GI_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, cabinTransfer());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   link.all = Math.round(performance.now() - t0);
   // ?qa: the GL context, the swirl tile and the bake state, for checks.
   if (QA) Object.assign(globalThis.__gg, { gl, tune, swirlTex: () => swirl, BK });
@@ -578,7 +605,7 @@ function resize(force = false) {
 // The capsule holds its own frame; the drag turns the eye in it and moves the head a little.
 const DEG = Math.PI / 180;
 function basis() {
-  // A narrow stage eases the angle and moves the eye back, so the whole window shows.
+  // A narrow stage eases the angle and brings the eye forward.
   const wide = cabinOff() ? 0 : smooth(0.6, 1.4, W / H);
   // Keep the eye inside the port as the seat moves inboard.
   const orbit = smooth(36, 260, S.alt);
@@ -595,7 +622,7 @@ function basis() {
   const Z = [-sa * Math.cos(pitchC), -Math.sin(pitchC), ca * Math.cos(pitchC)];
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
-  const ly = (S.yaw + 21 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
+  const ly = (S.yaw + 18 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
   const cy = Math.cos(ly), sy = Math.sin(ly), cp = Math.cos(lp), sp = Math.sin(lp);
   const look = [cy, 0, -sy, sy * sp, cp, cy * sp, sy * cp, -sp, cy * cp];
   const col = (i: number): Vec3 => [look[i], look[3 + i], look[6 + i]];
@@ -604,12 +631,21 @@ function basis() {
   // A narrow stage keeps 50 degrees across.
   let ty = Math.tan(29 * DEG), tx = ty * asp;
   if (tx < Math.tan(25 * DEG)) { tx = Math.tan(25 * DEG); ty = tx / asp; }
-  const r = col(0), u = col(1), z = col(2);
+  if (S.approach === 1 && !cabinOff()) {
+    tx *= 1 + near * 0.19;
+    ty *= 1 + near * 0.19;
+  }
+  // Roll the camera around its sightline, not the cloud field alone.
+  const roll = cabinOff() ? 0 : TUNE.cant * DEG * (1 - near) * (0.68 + 0.32 * wide);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  const r0 = col(0), u0 = col(1), z = col(2);
+  const r: Vec3 = [0, 1, 2].map(i => cr * r0[i] + sr * u0[i]) as Vec3;
+  const u: Vec3 = [0, 1, 2].map(i => cr * u0[i] - sr * r0[i]) as Vec3;
   const fwd = world([-z[0], -z[1], -z[2]]);
   // The head sways 2 cm with the mouse; leaning in moves it to the port's centre, 2 cm off the wall.
   // In portrait, lean closer until the rings clear the frosted rim.
-  const seat = 0.4 + (0.3 - 0.11 * orbit) * (1 - wide);
-  const rest = [-0.2 * wide - 0.0025 * S.yaw, 0.01 + 0.002 * S.pitch, seat];
+  const seat = 0.215 + 0.15 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
+  const rest = [-0.16 * wide - 0.0025 * S.yaw, 0.009 + 0.002 * S.pitch, seat];
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
   const lookM = new Float32Array([r[0], r[1], r[2], u[0], u[1], u[2], z[0], z[1], z[2]]);
@@ -658,9 +694,10 @@ function step(dt: number) {
   // The eye adapts slowly, and never fully.
   const lum = luma(lightAt(S.alt));
   S.lum += (lum - S.lum) * (1 - Math.exp(-dt / 2.0));
-  // Shake: buffets that grow with the speed and the thick air.
-  const sh = frozen || S.approach < 1 ? 0 : clamp(S.v / 9, 0, 1) * (0.4 + 0.6 * smooth(30, BROWN_TOP, S.alt)) * (S.diving ? 1 : 0.4);
-  S.shake += (sh - S.shake) * (1 - Math.exp(-dt / 0.3));
+  // Load rises quickly at a cloud edge and settles more slowly.
+  const load = S.approach < 1 || S.crush >= 0 ? 0 : airLoad(S.alt, S.v);
+  const sh = frozen ? 0 : load;
+  S.shake += (sh - S.shake) * (1 - Math.exp(-dt / (sh > S.shake ? 0.09 : 0.3)));
   // The wipes: veils rush up the glass in the air, faster with the fall.
   const inAir = smooth(40, 10, S.alt) * (1 - smooth(-100, -130, S.alt));
   const wp = inAir * (0.3 + 0.6 * clamp(S.v / 6, 0, 1)) * (frozen ? 0.4 : 1);
@@ -676,7 +713,6 @@ function step(dt: number) {
   if (Math.abs(S.leanT - S.lean) < 1e-4) S.lean = S.leanT;
   // The flow reverses when the Depth slider lifts the capsule.
   if (!frozen) S.wispY += sdt * (1.5 + 22 * clamp(S.v / 5, -1, 1)) * TUNE.rushK;
-  wgm.step(sdt, Math.min(60, Math.abs(S.v) * 10));
   // Each new crack jolts the capsule.
   const lvl = Math.floor(stressAt(S.alt) * 12);
   if (lvl > S.crackLvl && !frozen) S.shake += TUNE.jolt;
@@ -700,16 +736,21 @@ function step(dt: number) {
     const d = Math.hypot(hd.pos[0], hd.pos[1] - S.alt, hd.pos[2]);
     snd.thunder(d, hd.level, clamp(hd.pos[0] / Math.max(d, 1), -1, 1));
   }
-  snd.update(dt, S.approach < 1 ? 0 : Math.abs(S.v), depthOf(S.alt), S.approach === 1 && S.diving);
+  // Air loads the hull during entry, then buffets it in clouds.
+  const speed = S.approach < 1 ? 0 : Math.abs(S.v);
+  const inCabin = S.approach === 1 && !cabinOff() && S.crush < 0;
+  snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0);
   return S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
 }
 
-const entryHeat = () => S.approach < 1 ? 0 : smooth(110, 200, S.alt) * clamp((S.v - 2) / 6, 0, 1);
+// Compression peaks below orbit, before the shield cools.
+const entryHeat = () => S.approach < 1 ? 0 : smooth(200, 158, S.alt) * smooth(110, 147, S.alt)
+  * smooth(2, 9, S.v);
 // How far into a void the eye is: 0 in the decks, the sky and the dark.
 const voidAt = (h: number) => (1 - deckAt(h)) * (1 - smooth(-6, 0, h)) * smooth(-505, -495, h);
-// The stress on the pane: none above 120 km down, full at the crush.
-const stressAt = (h: number) => Math.pow(clamp((-120 - h) / (-120 - ALT_DEEP), 0, 1), 1.2);
+// The outer laminate crazes before the pressure window fails.
+const stressAt = (h: number) => Math.pow(clamp((-TUNE.crackStart - h) / (-TUNE.crackStart - ALT_DEEP), 0, 1), 1.2);
 // The eye's gain: it opens as the light fails, up to 8 times.
 const gainAt = (lum: number) => clamp(Math.pow(Math.max(lum, 1e-7), -0.5), 1, TUNE.gainMax);
 // How deep in a deck the eye is: 0 in the air and the voids, 1 inside cloud.
@@ -846,13 +887,21 @@ function render(dt: number) {
   cabin.uRfDrift = rush.drift * density;
   cabin.uRfCurtain = rush.curtain * density;
   cabin.uRfBank = rush.bank * density * (0.3 + 0.7 * inDeck);
-  const fd = [flash[0], flash[1] - S.alt, flash[2]], fl = Math.hypot(...fd) || 1;
+  // Only a nearby stroke lights the mist against the pane.
+  let brightest = 0, fogFlash = 0;
+  for (let i = 0; i < flash.length; i += 4) {
+    const km = Math.hypot(flash[i], flash[i + 1] - S.alt, flash[i + 2]);
+    const light = flash[i + 3] * Math.exp(-km / 12);
+    if (light > fogFlash) { brightest = i; fogFlash = light; }
+  }
+  const fd = [flash[brightest], flash[brightest + 1] - S.alt, flash[brightest + 2]], fl = Math.hypot(...fd) || 1;
   const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
   cabin.uFlashP = [fc('X'), fc('Y'), fc('Z')];
   // On the window: runs, beads and fog; rime in the white deck; mist on the glass deep down.
-  cabin.uM = wgm.m;
-  cabin.uFlow = wgm.flow;
-  cabin.uAir = wgm.speed;
+  cabin.uCabin = [TUNE.gi, TUNE.reflection];
+  cabin.uSlit = [TUNE.slitSide === 'left' ? -1 : 1, TUNE.slitAngle * DEG, TUNE.slitWidth / 1000, TUNE.slitOffset / 100];
+  cabin.uSlitLight = TUNE.slitLight;
+  cabin.uPortGain = 0.35 * gainAt(S.lum);
   // No base fog: clear glass stays sharp.
   cabin.uFog = fx('fxFog', (0.25 - 0.16 * banks) * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;
   cabin.uIce = fx('fxIce', (0.14 + 0.15 * lid) * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
@@ -875,11 +924,10 @@ function render(dt: number) {
   cabin.uHeat = frozen ? 0 : fx('fxHeat', smooth(-80, -130, S.alt));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.
-  const entry = fx('fxEntry', Math.max(S.entryDev, entryHeat()));
-  cabin.uEntry = entry;
-  cabin.uDeck = deckAt(S.alt) * (frozen ? 0.5 : 1);
-  cabin.uFlash = Math.min(2.5, (flash[3] + flash[7] * 0.5) / (S.alt > 0 ? 400 : 1.2));
-  const a = approach ? 0 : S.shake * 0.0035, ph = performance.now() / 1000;
+  const preview = smooth(1, 0.62, S.entryDev) * smooth(0, 0.43, S.entryDev);
+  cabin.uEntry = fx('fxEntry', Math.max(preview, entryHeat()));
+  cabin.uFlash = Math.min(0.6, fogFlash * 0.32);
+  const a = approach || frozen ? 0 : S.shake * 0.0035, ph = performance.now() / 1000;
   cabin.uShake = [a * (Math.sin(ph * 37) + 0.5 * Math.sin(ph * 61)), a * (Math.sin(ph * 41 + 1) + 0.5 * Math.sin(ph * 73))];
   const strips: Strip[] = [];
   const j = BK.job;
@@ -894,7 +942,17 @@ function render(dt: number) {
     if (++j.p >= BK_PASS) { j.p = 0; if (++j.k >= Math.ceil(n / BK_STRIP)) { j.k = 0; j.f++; } }
   }
   const swap = !!j && j.f === 6;
-  const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, baked, strips, swap,
+  // Positive velocity means descent. Pane coordinates count down from above.
+  const windY = -clamp(S.v / 5 * TUNE.slipstream, -1, 1);
+  const rain = {
+    active: cabin.uFrame > 0 && cabin.uWet > 0.001,
+    scale: TUNE.dropScale,
+    dt: frozen ? 0 : Math.min(0.05, dt * timeK), reduce: frozen,
+    rain: TUNE.rainRate * cabin.uWet, mist: TUNE.sprayRate * cabin.uWet,
+    wind: Math.min(1, Math.hypot(TUNE.crosswind, windY)), windDir: Math.atan2(windY, TUNE.crosswind),
+    fog: Math.min(1, cabin.uFog),
+  };
+  const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, baked, strips, swap, rain,
     history, cabin, final: { uLight: approach?.light ?? 1, uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   if (gpu) gpu.render(f, BK.N);
   else renderGL(f);
@@ -1003,12 +1061,21 @@ function renderGL(f: Frame) {
   tri(gl, T.bok, vao);
   // Pass 5: bloom on the outside, then the cabin, then the grade to the screen.
   const bl = bloom.render(T.scene.tex, W, H, { threshold: 1.1, cap: 8, levels: f.levels });
+  if (f.rain.active) {
+    valuesGL(P.port, f.cabin);
+    bind(gl, P.port, 'uScene', 0, T.scene);
+    tri(gl, port.sharp, vao);
+    port.draw(f.rain);
+  }
   gl.bindVertexArray(vao);
   valuesGL(P.cabin, f.cabin);
   const c = P.cabin.u;
   bind(gl, P.cabin, 'uScene', 0, T.scene);
   bind(gl, P.cabin, 'uBloom', 1, { tex: bl });
   bind(gl, P.cabin, 'uBok', 2, T.bok);
+  bind(gl, P.cabin, 'uPane', 4, port.wet ?? T.scene);
+  bind(gl, P.cabin, 'uBounceMap', 5, { tex: transfer });
+  bind(gl, P.cabin, 'uSlitMask', 6, { tex: slitTexture });
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, vol);
   gl.uniform1i(c.uVol, 3);
@@ -1161,7 +1228,7 @@ whenVisible(stage, on => {
   else { halt(); snd.hide(); }
 });
 onReducedChange(on => { frozen = on; wake(); });
-sound.onChange(on => { if (on) touch(); else snd.cancel(); });
+sound.onChange(on => { if (on) touch(); else snd.hide(); });
 new ResizeObserver(() => resize()).observe(stage);
 // A lost context saves the spot; the reload resumes there.
 onContextLoss(canvas, { lost: () => { saveSpot(); halt(); }, restored: () => location.reload(), failed: () => { fail.hidden = false; } });

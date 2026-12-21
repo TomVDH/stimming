@@ -6,6 +6,8 @@ import { lightTable, LUT_N } from './world.js';
 import { BELT_WIDTH } from './orbit.js';
 import { BANK_SIZE } from './ammonia.js';
 import { SHELF_SIZE } from './shelves.js';
+import { gpuPort, type RainFrame } from './port.js';
+import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { ZONES, type Zone } from './clouds.js';
 
 export type Values = Record<string, number | number[] | Float32Array>;
@@ -21,6 +23,7 @@ export interface Strip { face: number; y: number; height: number; weight: number
 export interface Frame {
   zone: Zone; updateMap: boolean; moving: boolean; levels: number; baked: boolean;
   march: Values; history: Values; cabin: Values; final: Values;
+  rain: RainFrame;
   strips: Strip[]; swap: boolean;
 }
 
@@ -90,7 +93,9 @@ class DiveGPU {
   private params = new Float32Array(65536);
   private used = 0;
   private cmd!: GPUCommandEncoder;
+  private port: ReturnType<typeof gpuPort>;
   constructor(readonly device: GPUDevice) {
+    this.port = gpuPort(device);
     const linear: GPUSamplerDescriptor = { minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear' };
     const wrap = { ...linear, addressModeU: 'repeat' as const, addressModeV: 'repeat' as const };
     const repeat = device.createSampler(wrap);
@@ -184,10 +189,17 @@ class DiveGPU {
     const screen = this.device.createShaderModule({ code: vertex(true) });
     await Promise.all([
       ...['bake', 'bank', 'shelf', 'funnel', 'swirl', 'wall', 'belts'].map(name => this.link(name, byte, vs)),
+      this.link('port', this.format, vs),
       ...['map', 'hist', 'comp', 'bok', 'down', 'up', 'cabin', ...Object.keys(ZONES)].map(name => this.link(name, hdr, vs)),
       this.link('fin', this.format, screen),
       this.link('mip', byte, vs, mip), this.link('cardMip', 'rg8unorm', vs, mip),
     ]);
+    this.port.finish();
+    this.fixed.uPane = this.port.view;
+    this.fixed.uSlitMask = await this.port.slit();
+    const transfer = this.texture(GI_W, GI_H, byte);
+    this.device.queue.writeTexture({ texture: transfer }, cabinTransfer(), { bytesPerRow: GI_W * 4 }, [GI_W, GI_H]);
+    this.fixed.uBounceMap = transfer.createView();
     this.device.pushErrorScope('validation');
     this.begin();
     const volume = (name: string, w: number, h: number, n: number) => {
@@ -310,6 +322,12 @@ class DiveGPU {
     for (let i = f.levels - 2; i >= 0; i--) {
       this.draw('up', t['u' + i], { uTex: texel(i + 2), uGain: 1, uW: 1 }, { uSrc: src, uAdd: t['d' + i] });
       src = t['u' + i];
+    }
+    if (f.rain.active) {
+      this.draw('port', this.port.ctx.getCurrentTexture().createView(), f.cabin, { uScene: t.scene });
+      this.submit();
+      this.port.draw(f.rain);
+      this.begin();
     }
     this.draw('cabin', t.cabin, f.cabin, { uScene: t.scene, uBloom: src, uBok: t.bok });
     this.draw('fin', this.ctx.getCurrentTexture().createView(), f.final, { uScene: t.cabin });

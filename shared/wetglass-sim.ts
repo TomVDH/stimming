@@ -50,6 +50,8 @@
  */
 
 const TAU = Math.PI * 2;
+// Follow the short arc across the upward heading.
+const shortTurn = (a: number) => a - TAU * Math.round(a / TAU);
 const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -277,7 +279,9 @@ export interface WetProgram {
 export interface WetOut { fb: WebGLFramebuffer | null; w: number; h: number; linear?: boolean }
 // fog, 0 to 1, caps the fog; a warm carriage pane stays clear.
 // side: 1 blows drops right, -1 left; a train's run picks it.
-export interface WetDrive { rain: number; mist: number; wind: number; reduce: boolean; fog?: number; side?: number }
+// windDir replaces side: radians clockwise from right, negative points up.
+export interface WetDrive { rain: number; mist: number; wind: number; reduce: boolean; fog?: number; side?: number; windDir?: number }
+
 export interface WetOptions {
   // Linear sRGB haze colour that fog lifts the darks toward.
   haze: number[];
@@ -310,7 +314,7 @@ export function createWetGlassSim(opts: WetOptions) {
   // Wind runs from still air to a side window at speed.
   // At full wind the path tilts 1.28 radians, nearly level.
   const WIND_TILT = 1.28, UPWIND = 0.35;
-  let wind = 0, windT = 0, side = 1;
+  let wind = 0, windT = 0, side = 1, windX = 0, windY = 0;
   // The airflow bends across the glass and shifts, so paths arc.
   const flowAt = (x: number, y: number) => wind * side * (WIND_TILT + 0.55 * (2 * vnoise(x / (260 * S), y / (260 * S) + windT * 0.22) - 1));
   // Each drop has its own top speed: size, wind and a per-drop spread.
@@ -461,20 +465,33 @@ export function createWetGlassSim(opts: WetOptions) {
     const ts = dt * 60, slow = rt.reduce ? 0.55 : 1;
     // The slider's wind arrives gradually, and gusts come and go.
     windT += dt;
-    wind += (rt.wind - wind) * (1 - 0.97 ** ts);
-    side = rt.side ?? 1;
+    const dir = rt.windDir, directed = dir !== undefined;
+    if (directed) {
+      // Ease the components through a reversal, not the compass angle.
+      const k = 1 - Math.exp(-dt / 0.14);
+      windX += (rt.wind * Math.cos(dir) - windX) * k;
+      windY += (rt.wind * Math.sin(dir) - windY) * k;
+      wind = Math.hypot(windX, windY);
+      side = wind > 0 ? windX / wind : 0;
+    } else {
+      wind += (rt.wind - wind) * (1 - 0.97 ** ts);
+      side = rt.side ?? 1;
+      windX = wind * side;
+      windY = 0;
+    }
     const gust = wind * (0.7 + 0.6 * vnoise(windT * 0.4, 3.7)), loose = 20 - 11 * wind;
     gustNow = gust;
     born.length = 0;
     // Rain also lands upwind, so the near edge stays wet.
-    const reach = UPWIND * wind;
+    const reach = UPWIND * (directed ? Math.abs(windX) : wind);
+    const rises = windY < -0.25;
     rainAcc += rt.rain * area * (1 + reach) * dt;
     while (rainAcc >= 1) {
       rainAcc--;
       // Fresh drops land a little splayed and already sliding.
       // The impact spread lasts milliseconds, so a frame shows little of it.
       const r = R_MIN + (R_MAX - R_MIN) * Math.random() ** 3;
-      const d = makeDrop({ x: W * (side > 0 ? rand(-reach, 1) : rand(0, 1 + reach)), y: H * rand(-0.1, 0.95), r, m: S * (1 + (r / RK - 20) * 0.1 + rand(0, 2)), sx: 0.25, sy: 0.15 });
+      const d = makeDrop({ x: W * (side > 0 ? rand(-reach, 1) : rand(0, 1 + reach)), y: H * (rises ? rand(0.05, 1.1) : rand(-0.1, 0.95)), r, m: S * (1 + (r / RK - 20) * 0.1 + rand(0, 2)), sx: 0.25, sy: 0.15 });
       if (d) born.push(d);
     }
     mistAcc += rt.mist * area * dt;
@@ -531,15 +548,20 @@ export function createWetGlassSim(opts: WetOptions) {
           // Fast drops ride the wind; slow ones sag, so paths arc.
           const ride = 0.5 + 0.5 * Math.min(1, d.m / (9 * S));
           a = (flowAt(d.x, d.y) + d.bias * 0.2 * wind * side) * ride;
+          // Vertical drag can overcome gravity, first on the faster runs.
+          if (directed) a = Math.atan2(Math.sin(a), Math.cos(a) + windY * (3 + 2 * ride + d.bias * 0.5));
         }
-        // A blown-off droplet skims level and leaves the glass.
-        if (d.fly) a = WIND_TILT * 1.15 * side;
+        if (d.fly) a = directed ? Math.atan2(windX, windY) : WIND_TILT * 1.15 * side;
         // A running drop holds its old track after the wind turns.
         // It breaks into the new course at a random moment.
         if (Number.isNaN(d.ha) || d.fly) d.ha = a;
         else {
-          const diff = a - d.ha;
-          if (d.brk > 0) {
+          const diff = directed ? shortTurn(a - d.ha) : a - d.ha;
+          if (directed && Math.abs(diff) > 1.5) {
+            // A reversing run loses momentum before it changes course.
+            d.m *= 0.45;
+            d.ha = a;
+          } else if (d.brk > 0) {
             d.brk -= ts;
             d.ha += diff * (1 - 0.85 ** ts);
           } else if (Math.abs(diff) > 0.2) {
@@ -565,8 +587,8 @@ export function createWetGlassSim(opts: WetOptions) {
             d.aim = clamp(0.55 * d.jag + pickTurn(d, base + d.jag, false), -0.8, 0.8);
           }
           d.jag += (d.aim - d.jag) * (1 - 0.82 ** ts);
-          // Steering never turns a path uphill.
-          a = clamp(base + d.jag / (1 + d.m / (30 * S)), -1.45, Math.max(1.45, base));
+          a = base + d.jag / (1 + d.m / (30 * S));
+          if (!directed) a = clamp(a, -1.45, Math.max(1.45, base));
           cell = cellAt(d.x, d.y);
         }
         // Grease and dirt drag water out of a dry-running drop.
@@ -583,7 +605,7 @@ export function createWetGlassSim(opts: WetOptions) {
         }
         const ds = d.m * ts * slow, sa = Math.sin(a), ca = Math.cos(a), dx = ds * sa + d.mx * ts * slow, dy = ds * ca;
         // The drop turns its head along the path and grows a tail.
-        d.rot = lerp(d.rot, -a, 1 - 0.7 ** ts);
+        d.rot = lerp(d.rot, directed ? d.rot + shortTurn(-a - d.rot) : -a, 1 - 0.7 ** ts);
         d.lean = lerp(d.lean, wind * Math.min(1, d.m / (10 * S)), 1 - 0.8 ** ts);
         const fromX = d.x, fromY = d.y;
         // Fast drops hop in short steps, and meet all in their path.
@@ -607,7 +629,8 @@ export function createWetGlassSim(opts: WetOptions) {
         }
         // Drops upwind of the glass may still blow onto it.
         const up = W * UPWIND;
-        if (d.y > H + d.r || d.y < -0.2 * H || d.x < (side > 0 ? -up : 0) - d.r || d.x > W + (side > 0 ? 0 : up) + d.r) { d.dead = true; continue; }
+        const offY = rises ? d.y < -d.r || d.y > 1.2 * H : d.y > H + d.r || d.y < -0.2 * H;
+        if (offY || d.x < (side > 0 ? -up : 0) - d.r || d.x > W + (side > 0 ? 0 : up) + d.r) { d.dead = true; continue; }
         if (!d.ran && d.m > 2.5 * S && d.r > R_MAX * 0.55) {
           d.ran = true;
           if (Math.random() < 0.35) drip(clamp(d.x / W), (d.r - R_MIN) / (R_MAX - R_MIN));

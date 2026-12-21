@@ -56,6 +56,43 @@ export const LAYERS: Layer[] = [
 /** The layer that holds altitude h. */
 export const layerAt = (h: number) => LAYERS.find(l => h > l.bot) || LAYERS[LAYERS.length - 1];
 
+// Estimate load along the descent column without a GPU readback.
+export function airLoad(h: number, velocity: number) {
+  if (!velocity || h >= 245) return 0;
+  const speed = Math.abs(velocity);
+  const ramp = (x: number) => Math.max(0, Math.min(1, x));
+  const peak = (distance: number, width: number) => Math.exp(-((distance / width) ** 2));
+  const gust = 0.78 + 0.14 * Math.sin(h * 2.1) + 0.08 * Math.sin(h * 5.3);
+  const entry = ramp((245 - h) / 135) * Math.min(1, speed / 9);
+  let load = entry * (0.24 + 0.24 * ramp((h - 30) / 60)) * gust;
+  // Dense decks slow the probe but transmit more turbulence.
+  const motion = Math.min(1, speed / 2.4);
+  for (const layer of LAYERS) {
+    const { top, bot, kind } = layer;
+    if (h > top + 5 || h < bot - 5) continue;
+    const edge = Math.min(top - h, h - bot);
+    const shear = peak(edge, 1.45);
+    let body = 0;
+    if (kind === 'deck') {
+      body = 0.72 * ramp((edge + 1) / 2);
+      // The water passage narrows towards its floor.
+      if (layer.id === 'water') body *= 0.45 + 0.55 * ramp((top - h) / (top - bot));
+    } else if (kind === 'sheets' || kind === 'lid') {
+      // The curved violet shelves cross the column below their mean heights.
+      if (layer.id === 'shelves') {
+        body = 0.86 * (peak(h + 118.7, 2.1) + peak(h + 129, 2.1) + peak(h + 136.4, 1.7));
+      } else {
+        const gap = kind === 'lid' ? 5.5 : 9;
+        const y = (h - bot) / gap;
+        body = (kind === 'lid' ? 0.28 : 0.92) * peak((y - Math.floor(y) - 0.5) * gap, 1.15);
+      }
+      body *= ramp(edge);
+    } else if (kind === 'haze') body = 0.2 * ramp(edge);
+    load = Math.max(load, motion * (body * gust + (kind === 'deck' ? 0.68 : 0.36) * shear));
+  }
+  return Math.min(1, load);
+}
+
 // Each notch lands inside its layer, at the same view as Dev > Go to.
 export const DEPTH_STOPS = [
   { name: 'Orbit', alt: ALT_TOP },
