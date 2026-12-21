@@ -64,6 +64,8 @@ Each toy's annex shows the page's rows that name that toy under `Used in` (`shar
 | `11835-CAR_RATTLING-INT.mp3` from Soundsnap, supplied by Tom: crossfaded into a 45 s mono loop, 112 kbps (`gasgiant/hull.mp3`) | Gas giant dive | <https://www.soundsnap.com/> | [Soundsnap licence](https://www.soundsnap.com/licence) | Credits page |
 | Soundsnap 531536 (close thunder impact) and 531522 (medium-far thunder rumble), supplied by Tom: trimmed, filtered and faded to 9 and 6 s, stereo 128 kbps (`gasgiant/thunder.mp3`, `gasgiant/thunder-far.mp3`) | Gas giant dive | <https://www.soundsnap.com/> | [Soundsnap licence](https://www.soundsnap.com/licence) | Credits page |
 | `269299-STFX_Creak_Metal_soft_large.mp3`: filtered stereo hull strains (`gasgiant/creak.mp3`) | Gas giant dive | Supplied by Tom | Source recording | Credits page |
+| Electrical spark 323174 and engine spark 239182: trimmed and mixed instrument failure (`gasgiant/short.mp3`) | Gas giant dive | Supplied by Tom | Source recordings | Credits page |
+| Pole Position Production, Cessna 208 Caravan fire detection alarm 1166555 (2023), trimmed and filtered (`gasgiant/alarm.mp3`) | Gas giant dive | Supplied by Tom | Source recording | Credits page |
 | Chrysalyn 543529: filtered and crossfaded stereo drone (`gasgiant/echo.mp3`) | Gas giant dive | Supplied by Tom | Source recording | Credits page |
 | freesound_community 99753 and 30291, soundmarker33 512544: three trimmed thunder strikes (`gasgiant/split.mp3`, `peal.mp3`, `clap.mp3`) | Gas giant dive | Supplied by Tom | Source recordings | Credits page |
 | placidplace 106800 and freesound_community 17267: filtered storm and low rumble (`gasgiant/aftershock.mp3`) | Gas giant dive | Supplied by Tom | Source recordings | Credits page |

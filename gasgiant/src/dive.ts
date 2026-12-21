@@ -182,7 +182,6 @@ const DEV = [
   { type: 'button', id: 'gg_playJolt', group: 'Preview', label: 'Fracture jolt', text: 'Play', onClick: () => { S.shake += TUNE.jolt; touch(); } },
   { type: 'button', id: 'gg_playAlarm', group: 'Preview', label: 'Master alarm', text: 'Play', onClick: () => {
     alarmPreview = 0;
-    snd.silenceAlarm();
     snd.masterAlarm();
     touch();
   } },
@@ -775,12 +774,17 @@ function step(dt: number) {
   const nextMeter = meterState(S.alt, vMax * rate, meter, S.slideTo === ALT_DEEP);
   if (inCabin && nextMeter >= 3 && nextMeter < 4 && meter < 3) snd.masterAlarm();
   if (alarmPreview >= 0) {
+    const before = alarmPreview;
     alarmPreview += dt;
     if (alarmPreview >= 5 || !inCabin || S.diving || S.slideTo != null) alarmPreview = -1;
+    if (before < 2.5 && alarmPreview >= 2.5) snd.shortCircuit();
   }
   if (alarmPreview < 0 && (!inCabin || nextMeter < 3 || nextMeter >= 4)) snd.silenceAlarm();
   if (nextMeter < 4) shortAge = -1;
-  else if (meter >= 3 && meter < 4 && inCabin) shortAge = 0;
+  else if (meter >= 3 && meter < 4 && inCabin) {
+    shortAge = 0;
+    snd.shortCircuit();
+  }
   else if (shortAge >= 0) shortAge += dt;
   meter = nextMeter;
   const orbit = (1 - 0.55 * smooth(0.35, 1, S.approach)) * smooth(40, ALT_TOP, S.alt);

@@ -12,7 +12,7 @@ export const MIX = {
   echo: 0.16, echoRate: 0.9, echoTone: 2600,
   howl: 0.65, howlPitch: 0.84, howlOpen: 0.38,
   muffle: 0.72, surround: 0.75,
-  rumble: 1, cavity: 1, creak: 1, orbit: 1,
+  rumble: 1, cavity: 1, creak: 1, orbit: 1, short: 0.78, alarm: 0.063,
 };
 export const MIX_KEY = 'stimming.gasgiant.mix';
 export function readMix() {
@@ -20,7 +20,7 @@ export function readMix() {
   try {
     const stored = JSON.parse(localStorage.getItem(MIX_KEY) || '{}');
     for (const key of Object.keys(mix) as (keyof typeof MIX)[]) {
-      const max = key === 'muffle' || key === 'surround' ? 1 :
+      const max = key === 'alarm' ? 0.3 : key === 'short' ? 1.5 : key === 'muffle' || key === 'surround' ? 1 :
         key === 'echoTone' ? 6000 : key === 'windCut' ? 1600 : key === 'windCenter' ? 650 : 5;
       const min = key === 'echoRate' ? 0.5 : 0;
       if (Number.isFinite(stored[key]) && stored[key] >= min && stored[key] <= max) mix[key] = stored[key];
@@ -229,13 +229,19 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     }
     setTimeout(() => { b.out.disconnect(); b.outside.disconnect(); }, 1200);
   }
-  const alarm = new Set<OscillatorNode>();
+  let alarm: AudioBufferSourceNode | undefined;
+  let arc: AudioBufferSourceNode | undefined;
+  function stopArc() {
+    if (arc?.buffer) arc.stop();
+    arc = undefined;
+  }
   function silenceAlarm() {
-    for (const tone of alarm) tone.stop();
-    alarm.clear();
+    if (alarm?.buffer) alarm.stop();
+    alarm = undefined;
   }
   function cancel() {
     silenceAlarm();
+    stopArc();
     if (bed && kit.ac) {
       bed.nextCreak = 0;
       for (const g of [bed.vibration, bed.rattle, bed.panels, bed.fittings, bed.creak])
@@ -248,22 +254,43 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     tunePod() { pod?.tune(); },
     silenceAlarm,
     masterAlarm() {
+      silenceAlarm();
+      stopArc();
       const ac = live();
       if (!ac || !kit.out) return;
-      // Three pairs, a little over two seconds in all.
-      for (const delay of [0, 0.82, 1.64]) for (const [offset, hz] of [[0, 660], [0.26, 495]]) {
-        const start = ac.currentTime + delay + offset;
-        const osc = ac.createOscillator(), amp = gain(ac);
-        alarm.add(osc);
-        osc.onended = () => alarm.delete(osc);
-        osc.frequency.value = hz;
-        amp.gain.setValueAtTime(0, start);
-        amp.gain.linearRampToValueAtTime(0.036, start + 0.012);
-        amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.21);
-        osc.connect(amp).connect(kit.out);
-        osc.start(start);
-        osc.stop(start + 0.22);
-      }
+      // Decode during the warning so the discharge can start on its frame.
+      void clip(ac, 'short.mp3').catch(() => {});
+      const src = alarm = ac.createBufferSource();
+      const at = ac.currentTime, out = kit.out;
+      clip(ac, 'alarm.mp3').then(buffer => {
+        if (alarm !== src || !sound.on || ac.currentTime >= at + 2.5) return;
+        src.buffer = buffer;
+        const pan = ac.createStereoPanner();
+        pan.pan.value = 0.46;
+        src.connect(pan).connect(gain(ac, mix.alarm)).connect(out);
+        src.onended = () => { if (alarm === src) alarm = undefined; };
+        src.start(ac.currentTime, ac.currentTime - at);
+        src.stop(at + 2.5);
+      }, () => { if (alarm === src) alarm = undefined; });
+    },
+    shortCircuit(delay = 0) {
+      // Live failures interrupt even a tone that has not finished decoding.
+      if (delay === 0) silenceAlarm();
+      const ac = live();
+      if (!ac || !kit.out) return;
+      stopArc();
+      const src = arc = ac.createBufferSource();
+      const at = ac.currentTime + delay;
+      const out = kit.out;
+      clip(ac, 'short.mp3').then(buffer => {
+        if (src !== arc || !sound.on) return;
+        src.buffer = buffer;
+        const pan = ac.createStereoPanner();
+        pan.pan.value = 0.46;
+        src.connect(pan).connect(gain(ac, mix.short)).connect(out);
+        src.onended = () => { if (arc === src) arc = undefined; };
+        src.start(Math.max(at, ac.currentTime));
+      }, () => { if (arc === src) arc = undefined; });
     },
     update(speed: number, depth: number, load: number, shake: number, solo?: 'wind' | 'echo',
       altitude = ALT_TOP + depth * (ALT_DEEP - ALT_TOP), orbit = 0) {

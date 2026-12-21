@@ -20,7 +20,7 @@ function slider(group: string, key: keyof typeof mix | keyof typeof test, title:
   input.setAttribute('aria-label', title);
   const paint = () => {
     input.value = String(values[key]);
-    out.value = values[key].toFixed(step >= 1 ? 0 : 2);
+    out.value = values[key].toFixed(step >= 1 ? 0 : step < 0.01 ? 3 : 2);
     input.style.setProperty('--v', `${100 * (values[key] - min) / (max - min)}%`);
   };
   input.oninput = () => {
@@ -50,6 +50,8 @@ slider('hull', 'rumble', 'Pressure', 0, 2);
 slider('hull', 'orbit', 'Orbit rumble', 0, 2);
 slider('hull', 'cavity', 'Cavity rattle', 0, 2);
 slider('hull', 'creak', 'Metal creak', 0, 2);
+slider('hull', 'alarm', 'Master alarm level', 0, 0.3, 0.001);
+slider('hull', 'short', 'Electrical short', 0, 1.5, 0.01);
 slider('hull', 'muffle', 'Muffling', 0, 1, 0.01);
 slider('hull', 'surround', 'Surround', 0, 1, 0.01);
 slider('drone', 'echo', 'Echo level', 0, 1, 0.01);
@@ -140,6 +142,11 @@ function button(group: string, text: string, click: () => void) {
   el(group).append(b);
 }
 button('hull', 'Jolt', () => { play('cabin'); jolt = kit.ac?.currentTime ?? -10; });
+button('hull', 'Master alarm', () => {
+  play('cabin');
+  snd.masterAlarm();
+  snd.shortCircuit(2.5);
+});
 button('conditions', 'Full planet', () => {
   Object.assign(test, { depth: 0, load: 0, speed: 0 });
   refresh.forEach(paint => paint());
