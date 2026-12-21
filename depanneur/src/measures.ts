@@ -33,12 +33,17 @@ export const PARKED = { x: 4.5, z: -7.7, long: 4, wide: 1.7 };
 export const HYDRANT = { x: -7.6, z: 2.75, r: 0.2 };
 export const SIGNPOST = { x: -9.3, z: 3.2, r: 0.07 };
 
-/** The street lamps: how far down each street they stand, their strengths, their line, and the arm's reach. */
-export const POSTS = { front: [-11.6, -25], side: [8.2, 23], frontK: [130, 90], sideK: [170, 90], line: 3.5, arm: 0.95 };
+/** The cast bases sit inside the kerb. The swan neck carries the bowl out over the road. */
+export const POSTS = { front: [-11.6, -25], side: [8.2, 23], frontK: [130, 90], sideK: [170, 90],
+  line: WALK - .28, radius: .16, arm: 2.78, height: 7.05 };
+export const POST_BASES = [
+  ...POSTS.front.map(x => ({ x, z: POSTS.line, r: POSTS.radius })),
+  ...POSTS.side.map(d => ({ x: POSTS.line, z: -d, r: POSTS.radius })),
+];
 /** The lamp heads, seen from above. Down the side street, the distance runs to -z. */
 export const LAMPS = [
-  ...POSTS.front.map((d, i) => ({ x: d, z: POSTS.line + POSTS.arm, k: POSTS.frontK[i] })),
-  ...POSTS.side.map((d, i) => ({ x: POSTS.line + POSTS.arm, z: -d, k: POSTS.sideK[i] })),
+  ...POSTS.front.map((d, i) => ({ x: d, y: POSTS.height, z: POSTS.line + POSTS.arm, k: POSTS.frontK[i] })),
+  ...POSTS.side.map((d, i) => ({ x: POSTS.line + POSTS.arm, y: POSTS.height, z: -d, k: POSTS.sideK[i] })),
 ];
 
 /** The shovel's blade, in metres, and how fast it goes empty and full. */

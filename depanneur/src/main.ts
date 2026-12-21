@@ -16,7 +16,7 @@ import { createWeather, WX } from './snow/weather.ts';
 import { stateAt } from './night/shift.ts';
 import { createSky, SKYV } from './sky.ts';
 import { createFog, RUSHV } from './fog.ts';
-import { GIV, LEVEL } from './light.ts';
+import { GIV, LEVEL, MERCURY } from './light.ts';
 import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
 import { createBar, H, shift, showTime } from './ui/bar.ts';
@@ -49,7 +49,8 @@ try {
     rooms?.dim();
     shop.dim();
     // The near lamp on the side street shines into the lens.
-    view.lamp({ at: [LAMPS[2].x, 6.3, LAMPS[2].z], col: [1, 0.8, 0.55], k: LEVEL.street.value });
+    const { x, y, z } = LAMPS[2];
+    view.lamp({ at: [x, y, z], col: [MERCURY.r, MERCURY.g, MERCURY.b], k: LEVEL.street.value });
     view.wake();
   };
   H.light();

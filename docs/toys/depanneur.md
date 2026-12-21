@@ -136,6 +136,10 @@ Measured 2026-12-20, WebGPU, at 1309 x 1068, with the flat filling the frame, th
 
 Street reference: [rue Villeneuve, Images Montréal](https://imtl.org/rue_montreal.php?rue=Villeneuve). In the toy, rue Villeneuve Ouest meets the fictional chaussée C. Maridat. The signs and notices are drawn in the toy. The two enamel signs catch the light of the canopy until 23:00.
 
+The street lamps follow the long *col de cygne* and glass bowl in [Denis Giroux's Montréal photograph](https://denisgiroux.ca/galleries/villes/montreal_1970/photos/Denis_Giroux_Image-3-.jpg). The [city's lighting guide](https://fr.readkong.com/page/clairage-ville-de-montreal-3984831) dates the change from mercury to high-pressure sodium to 1990. Here the lamps cast a cool mercury light. The bowls, fog, snow and lens use the same positions and colour.
+
+The condensation catches street light. Its backlight drops with each row of tubes and goes out at 23:02. Air trapped in the ice clouds the roots more than the ribbed tips. The plume takes its light from the sky and the street.
+
 ## Tests and QA
 
 `tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates and paper box. A throw clears a deep bank. The tests also cover slopes, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.

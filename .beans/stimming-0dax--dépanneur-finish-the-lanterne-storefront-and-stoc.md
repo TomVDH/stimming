@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-21T06:40:57Z
-updated_at: 2026-12-21T07:40:48Z
+updated_at: 2026-12-21T07:46:42Z
 parent: stimming-sayr
 ---
 
@@ -42,4 +42,6 @@ Relettered the front and side light boxes for Dépanneur Maridat and Tabagerie G
 Tom: one more fidelity pass.
 - [x] No glowing condensation after closing.
 - [x] Dim the plume and refine icicles.
-- [ ] Match the street lights to 1970s Montréal.
+- [x] Match the street lights to 1970s Montréal.
+
+- [ ] Fit artwork from Tom’s two poster collages to the folded window sheets.

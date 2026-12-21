@@ -21,7 +21,7 @@ export const CASTS = 1;
 export const TUBES: { value: number } & N = uniform(1);
 
 /** The colours: the street lamps, and the shop's tubes. */
-export const SODIUM = ok(0.82, 0.12, 62), TUBE = ok(0.96, 0.035, 130);
+export const MERCURY = ok(.8, .045, 185), TUBE = ok(0.96, 0.035, 130);
 export const rgb = (c: Color, k = 1): N => vec3(c.r * k, c.g * k, c.b * k);
 
 /** Colours of the posters, as the light comes through them. */

@@ -273,9 +273,9 @@ test('the wall of an oblique lane shows no grid steps', whole(() => {
   }
 }));
 
-test('the blade leaves the snow under the car, paper box and crates', () => {
+test('the blade leaves the snow under the car, paper box, crates and lamp base', () => {
   const s = createSnow();
-  for (const { x, z } of [G.PARKED, G.NEWS, G.EMPTIES]) {
+  for (const { x, z } of [G.PARKED, G.NEWS, G.EMPTIES, { x: G.POSTS.line, z: -G.POSTS.side[0] }]) {
     const was = heightAt(s, x, z);
     assert.ok(was > PACKED);
     push(s, x - 2, z, x + 2, z, 0.7);

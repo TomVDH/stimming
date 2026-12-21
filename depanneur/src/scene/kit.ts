@@ -2,6 +2,7 @@
 import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RectAreaLight, type Material, type Object3D, type SpotLight } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ok } from '../color.ts';
+import { MERCURY } from '../light.ts';
 import { iceEdge } from './ice.ts';
 
 export const matte = (L: number, C: number, h: number, roughness = 0.9) =>
@@ -22,7 +23,7 @@ export const M = {
   steel: matte(0.5, 0.006, 250, 0.55), bark: matte(0.27, 0.014, 60), hydrant: matte(0.46, 0.17, 28, 0.5), flag: matte(0.72, 0.18, 50, 0.6),
   // A dark pane still shows a little sky.
   dark: glow(0.3, 0.02, 265, 0.25), warm: glow(0.72, 0.1, 75, 0.55), dim: glow(0.5, 0.07, 60, 0.3), tv: glow(0.6, 0.07, 240, 0.35),
-  fridge: glow(0.93, 0.03, 225, 1.5), tube: glow(0.97, 0.02, 160, 2.6), lamp: glow(0.86, 0.11, 70, 3),
+  fridge: glow(0.93, 0.03, 225, 1.5), tube: glow(0.97, 0.02, 160, 2.6), lamp: new MeshBasicMaterial({ color: MERCURY.clone().multiplyScalar(4) }),
 };
 export const PACKS = [matte(0.6, 0.19, 28), matte(0.8, 0.15, 90), matte(0.55, 0.12, 150), matte(0.5, 0.14, 255), matte(0.86, 0.03, 90), matte(0.68, 0.17, 50)];
 
