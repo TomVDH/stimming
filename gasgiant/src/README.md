@@ -7,7 +7,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/
 
 | Module | Holds |
 |---|---|
-| `main.ts` | Bar, capsule and eye, gestures, frame loop and ladder |
+| `main.ts` | Page selection for the dive and `sound.html` |
+| `dive.ts` | Bar, capsule and eye, gestures, frame loop and ladder |
+| `soundlab.ts` | Standalone mixer and audio preview |
 | `world.ts` | Planet, decks, light table, ring profile, palette and shared GLSL |
 | `map.ts` | Pass 1: bands, storm and wake |
 | `clouds.ts` | Pass 3: cloud march, voids, towers and zone programs |

@@ -116,16 +116,20 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 ## Sound
 
-Web Audio on the shared kit, muted by default. Wind darkens with pressure and a low hum climbs with depth. The cabin rattle splits one 45 s recording into a bass-heavy muffled layer and a dry layer. A single load estimate drives vibration, shake and rattle. It uses speed and the descent column's layer depths, with peaks at the boundaries and separate pulses for the shelves and stairs. It settles in clear gaps and falls to zero at rest. Fracture jolts lift the rattle and open the filter. Reduced motion keeps the sound without moving the view.
+Web Audio on the shared kit, muted by default. Wind gusts and darkens with pressure. A low hum climbs with depth. The cabin rattle splits one 45 s recording into a bass-heavy muffled layer and a dry layer. Two independent reads add slow panel rumble under sustained load and bright fittings on jolts. A single load estimate drives vibration, shake and rattle. It uses speed and the descent column's layer depths, with peaks at the boundaries and separate pulses for the shelves and stairs. It settles in clear gaps and falls to zero at rest. Fracture jolts lift the rattle and open the filter. Reduced motion keeps the sound without moving the view.
 
-Thunder travels at 1.2 km/s, scheduled on the audio clock. A close impact plays within 16 km, a distant roll out to 45 km. Each strike varies in pitch, attack, brightness and duration. If two impacts would arrive within 1.8 s, the closer one takes priority until playback starts. Mute and a hidden tab cancel pending sounds. The context sleeps after the last roll.
+Thunder travels at 1.2 km/s, scheduled on the audio clock. Filtered noise gives each strike a crack, a pressure thump and five staggered reflections. Distance softens the crack and slows the attack out to 45 km. If two impacts would arrive within 1.8 s, the closer one takes priority until playback starts. Mute and a hidden tab cancel pending sounds. The context sleeps after the last roll.
+
+The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wind alone or the cabin mix at a chosen speed, load and depth. Jolt shakes the fittings. Near and far thunder play without travel time. Wind and hull sliders act live. Thunder levels apply to the next strike. Save mix sets this browser's dive mix, including open tabs. Defaults resets the lab until saved.
 
 ## Files
 
 | File | Holds |
 |---|---|
 | `index.html` | Page skeleton |
-| `src/main.ts` | Bar, capsule and eye, gestures, frame loop, ladder |
+| `src/main.ts` | Starts the dive or sound lab |
+| `src/dive.ts` | Bar, capsule and eye, gestures, frame loop, ladder |
+| `sound.html`, `src/soundlab.ts` | Standalone sound lab |
 | `src/gpu.ts` | Native WebGPU pipelines, targets, uniform uploads, bakes and frame draws |
 | `src/compile-gpu.mjs`, `gpu/*.json` | Offline translation of the GL passes to WGSL and binding tables |
 | `src/world.ts` | Planet, decks, light table, ring profile, palette, shared GLSL |
@@ -145,7 +149,7 @@ Thunder travels at 1.2 km/s, scheduled on the audio clock. A close impact plays 
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
 | `hull.mp3` | Mono cabin rattle with a one-second crossfade |
-| `thunder.mp3`, `thunder-far.mp3` | Close and distant stereo thunder |
+| `thunder.mp3`, `thunder-far.mp3` | Retired recordings, no longer loaded |
 
 Dev: `?dev` shows the Dev sheet (Tom, 2026-11-23), in groups: Go to (any layer); View (window frame on or off: off takes away wall, bezel, liner, panes and the pane's weather, so the clouds fill the screen; pitch, yaw past the drag's limits); Render (pixels auto or native, clouds at half or full size, steps 1x to 2x, bake past); Twisters (draw as the relief march, flipbook cards, marched near and cards far, ceiling funnels, or funnels near and cards far; near within, km; card light; funnel rim); Sun (azimuth, elevation); Exposure (exposure, eye gain cap); Clouds (light into cloud, ambient, floor bounce, haze reach, god rays); Storm (flash strength); Window (near fog, drops, pane fog, cracks by depth, off or full); Window effects (Tom, 2026-11-24: frost, entry glow, wipes, rime, rain and drops, pane fog, heat shimmer, near fog, each by depth, off or full); Window timing (crush length, wipe rise and speed, frost melt and return, crack jolt, near fog rush); Window play (crush, entry burn and crack jolt on demand; the crush preview does not return to the top); Reset. The values persist, and apply without `?dev` too.
 
