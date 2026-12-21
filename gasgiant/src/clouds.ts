@@ -244,6 +244,31 @@ float riftLight(vec2 xz, float h) {
   float lanes = 0.09 + slits * (0.45 + 0.6 * smoothstep(0.2, 0.8, lip.a));
   return (1.0 - smoothstep(0.12, 1.0, r2)) * mix(1.0, lanes, smoothstep(0.0, 5.0, drop));
 }
+// @seg brown
+// Stretch the two baked cells across the funnel feet.
+// Smaller cells flank the capsule's path through the deck.
+float floorBank(vec3 p, out vec4 bank) {
+  bank = vec4(0.0);
+  float y = p.y - BROWN_TOP;
+  float z = p.z - 0.24 * p.x;
+  bool roots = z < -19.0;
+  vec3 q = roots ? vec3((p.x + 11.0) * 0.32, 8.0 + 0.79 * y, (z + 28.0) * 0.32)
+                 : vec3(p.x * 0.88, 6.8 + 1.11 * y, 2.0 + z * 0.68);
+  // Round the crowns before they reach the bake's solid lid.
+  vec2 west = (q.xz - vec2(-5.6, -5.6)) * vec2(0.16, 0.17);
+  vec2 east = (q.xz - vec2(7.8, -3.2)) * vec2(0.14, 0.18);
+  float r2 = min(dot(west, west), dot(east, east));
+  if (r2 >= 1.0) return 0.0;
+  vec4 curl = textureLod(uVol, q / 19.0 - vec3(uT * 0.003, 0.0, 0.0), 0.0);
+  q.y += 6.0 * r2 + 4.0 * (curl.a - 0.5) + 2.5 * (curl.g - 0.5);
+  float mask = (1.0 - smoothstep(0.45, 1.0, r2)) * (1.0 - smoothstep(14.0, 17.4, q.y));
+  if (mask <= 0.0) return 0.0;
+  bank = ammoniaBank(q, uFine);
+  bank.r = smoothstep(0.12, 0.94, bank.r + 0.44 * (curl.b - 0.5));
+  // Merge the roots with the rolling deck below.
+  return mask * smoothstep(-2.0, 1.0, y) * smoothstep(0.0, 0.42, bank.r);
+}
+// @end
 // A break in a void's ceiling: ragged gaps 20 to 40 km across that drift slowly.
 // The same gap runs through the deck above, so light falls through it.
 // soft widens the edge: light through a thick deck spreads into a penumbra.
@@ -875,7 +900,22 @@ vec4 twFar(vec4 f, float fd, vec4 L, float tL, vec3 hz, vec3 rd) {
   // The glow of the lit haze in front counts as haze too, so the fade runs faster than the gas alone.
   float th = exp(-max(tL - uNear, 0.0) * 1.95 / (920.0 * uTune.w));
   // A twister that enters a cloud fades into it over a few km.
-  float k = L.a * mix(1.0, 1.0 - f.a, smoothstep(fd - 4.0, fd + 4.0, tL));
+  float cover = smoothstep(fd - 4.0, fd + 4.0, tL);
+  // A grazing ray can miss the entire bank one pixel higher.
+  // Filter cover across the crown, not kilometres of empty space.
+  float floorY = uCam.y + rd.y * min(tL, 46.0) - BROWN_TOP;
+  if (floorY > -4.0 && floorY < 22.0) {
+    float sum = 0.0;
+    for (int j = -4; j <= 4; j++) {
+      if (j == 0) continue;
+      vec3 ray = rd + vec3(0.0, float(j) * 0.009, 0.0);
+      float depth = textureLod(uFarD, ray, 0.0).r;
+      if (uFarMix < 0.999) depth = mix(textureLod(uFarDO, ray, 0.0).r, depth, uFarMix);
+      sum += (5.0 - abs(float(j))) * smoothstep(depth - 4.0, depth + 4.0, tL);
+    }
+    cover = mix(cover, (sum + 5.0 * cover) / 25.0, band(floorY, 0.0, 18.0, 4.0));
+  }
+  float k = L.a * (1.0 - f.a * cover);
   vec3 wall = mix(hz, L.rgb / L.a, th);
   // The live card covers the cube. Restore the crossing strand in front
   // of it with two samples across the middle layer, only on the silhouette.
@@ -983,6 +1023,11 @@ void main() {
         float radius = length(p.xz-vec2(2.0,-5.0));
         local = (1.0-smoothstep(12.0,17.0,radius))*band(p.y,-2.0,20.0,2.0);
         if (local > 0.0) bank = ammoniaBank(p,uFine);
+      }
+      // @end
+      // @seg brown
+      if (p.y > BROWN_TOP - 2.0 && p.y < BROWN_TOP + 17.0 && p.z > -80.0) {
+        local = floorBank(p, bank);
       }
       // @end
       float dn = 0.0;
@@ -1098,6 +1143,14 @@ void main() {
         if (uDbg > 0.5 && uDbg < 8.5) Lc = uDbg < 1.5 ? vec3(face * 0.25) : uDbg < 2.5 ? vec3(fold * 0.5) : uDbg < 3.5 ? alb * sun : uDbg < 4.5 ? alb * inner : alb * (sky + diffuse);
       }
       if (dn > 0.003) {
+        // @seg brown
+        if (local > 0.0 && p.y < -4.0) {
+          float back = min(4.0, clPhase(dot(rd, riftDir(p.xz, p.y))));
+          float key = 1.1 + riftLight(p.xz, p.y) * uRays;
+          vec3 light = lut(p.y).rgb * vec3(1.1, 1.0, 1.08) * (0.9 + 0.62 * smoothstep(0.38, 0.74, bank.b));
+          Lc = mix(Lc, light * bankLight(bank, back, key), local * bank.r * 1.12 / dn);
+        } else
+        // @end
         // @seg ammonia
         if (local > 0.0) Lc = mix(Lc,lut(p.y).rgb*bankLight(bank,ph,ring),local*bank.r*1.12/dn);
         // @end
