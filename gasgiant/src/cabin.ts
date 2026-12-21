@@ -4,6 +4,7 @@
 // Output: one RGBA16F target, linear light before the grade.
 import { PANE } from './port.js';
 import { RUSH_FOG } from '../../shared/fogvolume.js';
+import { PRECIPFIELD } from '../../shared/precipfield.js';
 
 export const CABIN_FS = /* glsl */`#version 300 es
 precision highp float;
@@ -47,6 +48,55 @@ vec3 fireRamp(float t) {
   c = mix(c, RAMP_M, smoothstep(0.35, 0.65, t));
   return mix(c, RAMP_S, smoothstep(0.65, 1.0, t));
 }
+${PRECIPFIELD}
+// Hot fragments leave the shield along diverging paths.
+vec3 ablation(vec2 p, float layer) {
+  float fan = 1.0 + (0.56+0.25*layer)*p.y;
+  vec2 flow = vec2(p.x/fan+(0.18*layer-0.09)*p.y,p.y-uTime*(3.6+1.7*layer));
+  vec2 tile = vec2(0.031,0.175)*(1.0+0.38*layer);
+  vec2 id = floor(flow/tile);
+  vec2 seed = id + layer*83.2;
+  float r = h12(seed);
+  if (r < 0.51) return vec3(0.0);
+  vec2 q = (fract(flow/tile)-0.5)*tile;
+  q.x -= (h12(seed+7.1)-0.5)*tile.x*0.64;
+  float len = 0.006 + 0.068*pow(h12(seed+2.5),2.0);
+  q.y += 0.5*len + (h12(seed+4.2)-0.5)*(tile.y-len-0.012);
+  // Streak dimensions use the pane's reference pixel pitch.
+  vec2 at = q.yx*1300.0;
+  float width = 1.0 + 0.78*h12(seed+9.2);
+  float core = pfCover(at,len*1300.0,width);
+  float glow = pfCover(at,len*1300.0,width*3.8);
+  float tip = clamp(q.y/len,0.0,1.0);
+  float hot = (0.09+tip*tip)*smoothstep(0.51,0.96,r);
+  return hot*(core*vec3(24.0,9.6,2.4)+glow*vec3(2.9,0.37,0.04));
+}
+// A ripple travels from the shield to the roof in 0.2 s.
+vec4 entrySheet(vec2 p, float layer, inout vec2 bend) {
+  float y = p.y - uTime*(2.7+0.85*layer);
+  float x = p.x/(1.0+0.66*p.y);
+  float h = smoothstep(-0.32,0.34,p.y);
+  // Carry each lateral snap up the sheet with the gas.
+  vec3 q = vec3(x,y,layer*0.41+0.13*uTime);
+  vec4 surge = textureLod(uVol,q*vec3(0.84,0.56,1.0),0.0);
+  q.x += (surge.a-0.5)*(0.09+0.21*h);
+  vec4 fold = textureLod(uVol,q*vec3(2.6,0.94,1.0),0.0);
+  q.x += (fold.a-0.5)*0.052;
+  vec4 seam = textureLod(uVol,q*vec3(8.3,0.73,1.0),0.0);
+  q.x += (seam.a-0.5)*0.012;
+  float fibre = textureLod(uVol,q*vec3(24.0,1.5,1.0),0.0).a;
+  // A fold seen edge-on has a thin white core.
+  float edge = abs(q.x) - (0.082+0.14*h+0.078*layer+0.15*(1.0-uEntry));
+  float curtain = smoothstep(-0.055,0.072,edge+0.09*(fold.a-0.5));
+  float ridge = exp(-abs(edge)*95.0);
+  float band = 0.48*fold.a + 0.35*seam.a + 0.17*fibre;
+  float flame = smoothstep(0.37,0.7,band+0.063-0.105*h);
+  float mass = uEntry*(curtain*(0.14+1.17*flame)+ridge*(0.24+flame));
+  float hot = clamp(uEntry*(0.23+0.53*flame+0.31*ridge+0.19*(fibre-0.5)),0.0,1.0);
+  vec3 col = fireRamp(hot)*vec3(1.0,0.68,0.62);
+  bend += (seam.ag-0.5)*mass*0.014;
+  return vec4(col*mass*(1.8+4.9*hot),exp(-mass*1.14));
+}
 // March the first 1.2 m of hot gas outside the pane.
 vec4 entrySheath(vec3 ray, out vec2 bend) {
   vec3 fl = vec3(0.0);
@@ -73,6 +123,15 @@ vec4 entrySheath(vec3 ray, out vec2 bend) {
     fl += tr * fireRamp(heat*(0.83+0.17*near)) * pow(heat,1.1) * glow * den * 0.12;
     bend += tr * den * vec2(fold-0.5,roll-0.5) * 0.0025;
     tr *= exp(-den*(0.08+near*0.14));
+  }
+  // The fast boundary layer lies between the hot gas and glass.
+  for (int i = 1; i >= 0; i--) {
+    float layer = float(i);
+    float z = -DEPTH-0.055-0.13*layer;
+    vec2 p = uEye.xy + ray.xy*((z-uEye.z)/ray.z);
+    vec4 sheet = entrySheet(p,layer,bend);
+    fl = fl*sheet.a + sheet.rgb + ablation(p,layer)*uEntry*uEntry;
+    tr *= sheet.a;
   }
   return vec4(fl,tr);
 }
@@ -174,7 +233,7 @@ vec3 outside(vec2 uv) {
 // The two halves of the aperture light opposite sides independently.
 vec3 west, east, sideLight;
 vec3 winLight() {
-  vec3 spill = uEntry * vec3(0.9, 0.3, 0.09);
+  vec3 spill = uEntry * vec3(1.4, 0.38, 0.07);
   vec3 mid = texture(uBloom, vec2(0.5)).rgb * 0.25 + texture(uBok, vec2(0.5)).rgb * 0.5;
   west = (mid + texture(uBok, vec2(0.36, 0.64)).rgb + texture(uBok, vec2(0.36)).rgb) / 2.75 + spill;
   east = (mid + texture(uBok, vec2(0.64)).rgb + texture(uBok, vec2(0.64, 0.36)).rgb) / 2.75 + spill;
