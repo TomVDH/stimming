@@ -48,6 +48,7 @@ slider('hull', 'fittings', 'Fittings');
 slider('hull', 'vibration', 'Vibration');
 slider('hull', 'rumble', 'Pressure', 0, 2);
 slider('hull', 'cavity', 'Cavity rattle', 0, 2);
+slider('hull', 'creak', 'Metal creak', 0, 2);
 slider('hull', 'muffle', 'Muffling', 0, 1, 0.01);
 slider('hull', 'surround', 'Surround', 0, 1, 0.01);
 slider('drone', 'echo', 'Echo level', 0, 1, 0.01);
@@ -137,6 +138,12 @@ function button(group: string, text: string, click: () => void) {
   el(group).append(b);
 }
 button('hull', 'Jolt', () => { play('cabin'); jolt = kit.ac?.currentTime ?? -10; });
+button('hull', 'Deep hold', () => {
+  Object.assign(test, { depth: 0.94, load: 0, speed: 0 });
+  refresh.forEach(paint => paint());
+  jolt = -10;
+  play('cabin');
+});
 button('conditions', 'Quiet cavity', () => {
   Object.assign(test, { depth: 0.6, load: 0, speed: 0 });
   refresh.forEach(paint => paint());

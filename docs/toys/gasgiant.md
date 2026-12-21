@@ -157,6 +157,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
 | `hull.mp3` | Mono cabin rattle with a one-second crossfade |
+| `creak.mp3` | Four local strains from Tom's metal recording. Below 300 km they play at intervals even at rest. They slow in pitch and come closer together with pressure. Sound lab > Deep hold previews them. |
 | `echo.mp3` | Crossfaded stereo drone |
 | `clap.mp3`, `split.mp3`, `peal.mp3` | Three trimmed, levelled strikes |
 | `aftershock.mp3` | Stereo storm and low rumble for the rolling tail |

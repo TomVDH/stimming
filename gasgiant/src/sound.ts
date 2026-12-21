@@ -12,7 +12,7 @@ export const MIX = {
   echo: 0.16, echoRate: 0.9, echoTone: 2600,
   howl: 0.65, howlPitch: 0.84, howlOpen: 0.38,
   muffle: 0.72, surround: 0.75,
-  rumble: 1, cavity: 1,
+  rumble: 1, cavity: 1, creak: 1,
 };
 export const MIX_KEY = 'stimming.gasgiant.mix';
 export function readMix() {
@@ -38,6 +38,7 @@ interface Bed {
   echo: AudioBufferSourceNode; tone: BiquadFilterNode; veil: GainNode;
   undertone: AudioBufferSourceNode; undertoneGain: GainNode; rumble: GainNode;
   outside: GainNode;
+  creak: GainNode; nextCreak: number; lastCreak: number;
   throat: BiquadFilterNode; mouth: BiquadFilterNode; howl: GainNode;
 }
 interface Arrival { at: number; sources: AudioBufferSourceNode[] }
@@ -95,6 +96,30 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     pending.delete(hit);
     if (resting && !pending.size) kit.rest(() => resting && !pending.size);
   }
+  // Quiet gaps in the supplied take separate four independent strains.
+  const strains = [0, 3.35, 5.91, 8.15, 10.16];
+  function strain(ac: AudioContext, b: Bed, stress: number) {
+    const pick = (b.lastCreak + 1 + Math.floor(Math.random() * 3)) % 4;
+    b.lastCreak = pick;
+    const rate = 0.97 - 0.25 * stress + 0.1 * Math.random();
+    const duration = (strains[pick + 1] - strains[pick]) / rate;
+    b.nextCreak = ac.currentTime + duration + (3 + Math.random() * 6) * (2 - 1.5 * stress);
+    clip(ac, 'creak.mp3').then(buffer => {
+      if (bed !== b || !b.nextCreak || !sound.on) return;
+      const src = ac.createBufferSource(), side = ac.createStereoPanner(), env = gain(ac);
+      src.buffer = buffer;
+      src.playbackRate.value = rate;
+      side.pan.value = (Math.random() - 0.5) * 0.85;
+      const t = ac.currentTime, peak = (0.10 + 0.32 * stress) * (pick === 1 ? 1.55 : 1);
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(peak, t + 0.09);
+      env.gain.setValueAtTime(peak, t + duration - 0.24);
+      env.gain.linearRampToValueAtTime(0, t + duration);
+      src.connect(env).connect(side).connect(b.creak);
+      src.start(t, strains[pick]);
+      src.stop(t + duration);
+    }, () => { /* Other hull layers continue offline. */ });
+  }
   // The bed: wind noise through a low-pass that falls with pressure, and a low hum.
   function startBed(ac: AudioContext) {
     if (bed || !kit.noise) return;
@@ -148,7 +173,10 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     o.connect(gO).connect(out);
     out.connect(kit.out as AudioNode);
     s.start(); o.start();
+    const creak = gain(ac);
+    creak.connect(filt(ac, 'lowpass', 2400)).connect(out);
     bed = { s, o, lp, bp, gW, gO, vibration, out, outside, hull, muffle, rattle, layers, panels, fittings,
+      creak, nextCreak: 0, lastCreak: Math.floor(Math.random() * 4),
       echo, tone, veil, undertone, undertoneGain, rumble, throat, mouth, howl };
     clip(ac, 'echo.mp3').then(buffer => {
       if (bed?.echo !== echo) return;
@@ -182,7 +210,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   }
   function cancel() {
     if (bed && kit.ac) {
-      for (const g of [bed.vibration, bed.rattle, bed.panels, bed.fittings])
+      bed.nextCreak = 0;
+      for (const g of [bed.vibration, bed.rattle, bed.panels, bed.fittings, bed.creak])
         g.gain.setTargetAtTime(0, kit.ac.currentTime, 0.035);
     }
     for (const hit of pending) for (const src of hit.sources) src.stop();
@@ -216,6 +245,12 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       if (!bed) return;
       const t = ac.currentTime;
       const pressure = pressureLoad(altitude);
+      // The structure strains even when the capsule hangs still.
+      const stress = Math.min(1, (altitude + 300) / (ALT_DEEP + 300));
+      const loaded = !solo && stress > 0 && altitude > ALT_DEEP;
+      bed.creak.gain.setTargetAtTime(loaded ? mix.creak : 0, t, 0.12);
+      if (!loaded) bed.nextCreak = 0;
+      else if (mix.creak && t >= bed.nextCreak) strain(ac, bed, stress);
       const weight = 1 + 0.28 * pressure;
       // Thick air sounds darker: the cut-off falls as the pressure grows.
       const gust = mix.gust * (0.52 * Math.sin(t * 1.71) + 0.31 * Math.sin(t * 3.21) + 0.17 * Math.sin(t * 7.8));
