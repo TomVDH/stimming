@@ -37,7 +37,7 @@
 <link rel="modulepreload" href="../shared/intro.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm">
 <style>
-/* Wind map: a chart with no land, and the wind drawn in silk. */
+/* Wind map: a dark chart with the wind drawn in silk. */
 :root { --stage: oklch(0.17 0.015 250); }
 .stage--windmap { cursor: crosshair; }
 .stage--windmap canvas {
@@ -47,8 +47,9 @@
 .stage--windmap canvas.on { opacity: 1; }
 /* The chart layer draws over the wind and lets the pointer through. */
 .stage--windmap canvas.chart { pointer-events: none; }
-/* While + Cyclone is armed, the pointer reads as a placing tool. */
+/* The brush cursor shows that a tap places a mark. */
 .stage--windmap.placing { cursor: cell; }
+.sg-ui[data-v5] .sgt-tray { --v5-h: 0px; }
 @media (prefers-reduced-motion: reduce) { .stage--windmap canvas { transition: none; } }
 </style>
 </head>
@@ -59,7 +60,7 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--windmap" id="stage" tabindex="0" role="application" aria-label="A wind chart with no land. Silk lines trace the wind. Drag in circles to spin a storm. Click to add a gust. Hold to add a high. Drag a straight line to draw a jet. Drag a storm to move it. Drag off the globe to turn it. Press Space to add a cyclone.">
+    <div class="stage stage--windmap" id="stage" tabindex="0" role="application" aria-label="A simulated wind chart. Drag in circles to spin a storm. Click to add a gust. Hold to add a high. Drag a straight line to draw a jet. Drag a storm to move it. Drag off the globe to turn it. Press Space to add a cyclone. T selects a brush or balloon.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
@@ -104,20 +105,55 @@ const COUNT_OPTS = [{ value: 'few', label: 'Few' }, { value: 'some', label: 'Som
 // Icons for the view choice: a globe with its axis, and a flat chart.
 const ICON_GLOBE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.5"/><ellipse cx="8" cy="8" rx="2.4" ry="5.5"/><path d="M2.5 8h11M8 0.8v2.2M8 13v2.2"/></svg>';
 const ICON_FLAT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="3.5" width="13" height="9"/><path d="M1.5 8h13M6 3.5v9M10.5 3.5v9"/></svg>';
+let weather = 'silk', tool = 'hand', layer = 'wind', earth = false, frozen = false;
+let timeScale = 1;
+const balloons = [];
+const menu = (title, key, get, onPick, entries) => ({
+  title, ribbon: true, closeKey: key, get, onPick,
+  options: entries.map(([value,label,d]) => ({ value, label, size: .6,
+    preview: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>` })),
+});
 const ui = initPage({ id: 'windmap', bar: {
   choice: { label: 'View', value: opts.proj, options: [
     { value: 'globe', label: 'Globe', icon: ICON_GLOBE },
     { value: 'chart', label: 'Flat', icon: ICON_FLAT },
   ], onPick: v => setProj(v) },
   slider: { label: 'Wind', min: 0, max: 1, step: 0.01, value: opts.wind, onInput: v => setWind(v) },
-  // Isobars and Fronts are quick toggles; their chips stay pressed while on.
   actions: [
-    { verb: 'add', noun: 'Cyclone', onPress: () => setPlacing(!placing) },
-    { verb: 'isobars', onPress: () => setIso(!opts.iso) },
-    { verb: 'fronts', onPress: () => setFronts(!opts.chart) },
+    { verb:'weather', label:'Weather', key:'W', tray:menu('Weather','W',()=>weather, startWeather,[
+      ['silk','Original','M2 9Q8 4 13 8T22 7M2 14Q8 9 13 13T22 12M2 19Q8 14 13 18T22 17'],
+      ['hurricane','Hurricane','M19 2C1 4 3 19 13 16C20 14 18 6 11 8C4 10 6 17 11 16M5 22Q18 21 18 11M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0'],
+      ['monsoon','Monsoon','M4 13C0 9 4 6 7 7C9 0 18 3 18 8Q24 9 20 13H4M7 16L5 20M13 16L11 20M19 16L17 20'],
+      ['polar','Polar vortex','M12 2V22M3 7L21 17M3 17L21 7M8 4L12 7L16 4M8 20L12 17L16 20M3 11L7 9L6 5M18 19L17 15L21 13'],
+      ['jet','Jet stream','M2 16C9 16 13 6 21 6M2 20C10 20 13 10 21 10M2 12C8 12 12 2 21 2'],
+      ['calm','Calm','M3 15H21M6 19H18M6 12a6 6 0 0 1 12 0'],
+    ]) },
+    { verb:'tool', label:'Hand', key:'T', tray:menu('Tools','T',()=>tool, setTool,[
+      ['hand','Hand','M7 13V6a1.5 1.5 0 0 1 3 0v5V4a1.5 1.5 0 0 1 3 0v7V6a1.5 1.5 0 0 1 3 0v6V9a1.5 1.5 0 0 1 3 0v6c0 7-9 9-13 3l-3-5q-1-4 4 0'],
+      ['cyclone','Cyclone','M20 3C1 3 3 20 14 16Q20 13 15 9Q10 6 7 11Q4 21 17 21M12 10v4M10 12h4'],
+      ['current','Current','M2 18C10 18 11 5 21 5M17 2L22 5L18 9M2 22C12 22 14 11 21 12'],
+      ['high','High pressure','M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 8V16M15 8V16M9 12H15'],
+      ['wake','Turbulence','M2 12Q7 4 11 10T22 11M3 17C10 23 14 14 8 14Q5 14 7 17M20 6C18 1 12 2 13 6Q14 9 17 6'],
+      ['balloon','Balloon','M12 16C3 12 5 2 12 2S21 12 12 16V19M10 19H14V22H10ZM9 8Q9 6 11 5'],
+    ]) },
+    { verb:'layer', label:'Layers', key:'L', tray:menu('Layers','L',()=>layer, v=>{layer=v; wake();},[
+      ['wind','Wind','M3 9H14a3 3 0 1 0-3-3M2 13H19a2 2 0 1 0-2-2M4 17H12a2 2 0 1 1-2 2'],
+      ['temperature','Temperature','M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0M12 17V9M17 6h3M17 10h2'],
+      ['pressure','Pressure','M2 12a10 8 0 1 0 20 0a10 8 0 1 0-20 0M6 12a6 5 0 1 0 12 0a6 5 0 1 0-12 0M11 10v4h3'],
+      ['moisture','Moisture','M12 2C10 6 5 10 5 15a7 7 0 1 0 14 0C19 10 14 6 12 2ZM9 15Q9 18 12 18'],
+      ['light','Luminous','M12 1Q12 12 22 12Q12 12 12 23Q12 12 2 12Q12 12 12 1M18 3V7M16 5H20'],
+    ]) },
+    { verb:'freeze', label:'Freeze', key:'F', rail:false, onPress:toggleFreeze },
   ],
   reset: () => clearAll(),
   settings: [
+    { type:'toggle', id:'earth', group:'Map', label:'Earth', value:earth, onToggle:on=>{ earth=on; wake(); } },
+    { type:'toggle', id:'iso', group:'Map', label:'Isobars', value:opts.iso, persist:true, onToggle:on=>{ opts.iso=on; wake(); } },
+    { type:'toggle', id:'chart', group:'Map', label:'Fronts', value:opts.chart, persist:true, onToggle:on=>{ opts.chart=on; wake(); } },
+    { type:'toggle', id:'marks', group:'Map', label:'Pressure labels', value:opts.marks, persist:true, onToggle:on=>{ opts.marks=on; wake(); } },
+    { type:'choice', id:'speed', group:'Time', label:'Speed', value:'1',
+      options:[{value:'.25',label:'Slow'},{value:'1',label:'Normal'},{value:'3',label:'Fast'}],
+      onPick:v=>{timeScale=Number(v); wake();} },
     { type: 'choice', id: 'look', group: 'Lines', label: 'Look', value: opts.look, options: [
       { value: 'silk', label: 'Silk', dot: 'oklch(0.95 0.01 250)' },
       { value: 'heat', label: 'Heat', dot: 'oklch(0.8 0.15 110)' },
@@ -126,14 +162,15 @@ const ui = initPage({ id: 'windmap', bar: {
     { type: 'choice', id: 'count', group: 'Lines', label: 'Particles', value: opts.count, options: COUNT_OPTS, persist: true, onPick: v => setCount(v) },
     { type: 'choice', id: 'trail', group: 'Lines', label: 'Trails', value: opts.trail, options: [{ value: 'short', label: 'Short' }, { value: 'long', label: 'Long' }], persist: true, onPick: v => { opts.trail = v; wake(); } },
     { type: 'choice', id: 'hemi', group: 'Chart', label: 'Hemisphere', value: opts.hemi, options: [{ value: 'north', label: 'North' }, { value: 'south', label: 'South' }], persist: true, onPick: v => { opts.hemi = v; wake(); } },
-    { type: 'toggle', id: 'marks', group: 'Chart', label: 'Pressure', value: opts.marks, persist: true, onToggle: on => { opts.marks = on; render(); wake(); } },
   ],
   quality: true,
   keys: [['drag', 'spin a storm'], ['click', 'add a gust'], ['hold', 'add a high'], ['space', 'add a cyclone']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['circle', 'Spin a storm'], ['click', 'Add a gust'], ['hold', 'Add a high'], ['drag', 'Draw a jet'],
     ['drag', 'Move a storm'], ['drag fast', 'Throw a storm'], ['drag', 'Turn the globe'],
-    ['space', 'Add a cyclone'], ['esc', 'Stop adding cyclones']],
+    ['W','Start a weather pattern'], ['T','Choose a tool'], ['drag','Paint a current or a turbulent wake'],
+    ['click','Release a balloon with the Balloon tool'], ['L','Show a simulated weather layer'],
+    ['E','Show coastlines and cities'], ['F','Freeze or resume'], ['space', 'Add a cyclone'], ['esc', 'Return to the hand']],
 } });
 let reduce = reduced();
 onReducedChange(v => { reduce = v; wake(); });
@@ -146,7 +183,7 @@ const TRAILS = { short: 0.6, long: 2.5 };
 const tau = () => (reduce ? TRAILS.long : TRAILS[opts.trail]);
 const pace = () => (reduce ? 0.4 : 1);
 // The base wind in world units per second.
-const windU = () => lerp(0.025, 0.16, opts.wind);
+const windU = () => lerp(0.025, 0.16, opts.wind) * (weather === 'calm' ? .15 : weather === 'monsoon' ? 1.45 : 1);
 // Speed at the top of the colour ramp, in world units per second.
 const VREF = 0.3;
 // Particles live 2 to 6 s; Dye lives 6 to 14 s, so the mixing shows.
@@ -556,6 +593,9 @@ uniform vec3 uBg, uGrid, uIsoCol, uGlowCol, uGustCol, uRimCol;
 uniform vec4 uFlash[8]; uniform int uNF;
 // The globe: an orthographic sphere of radius uDisc px, turned by yaw and pitch.
 uniform float uGlobe, uDisc, uYaw, uPitch;
+uniform sampler2D uLand;
+uniform int uLayer;
+uniform float uEarth, uWet;
 in vec2 vUv; out vec4 o;
 ${FIELD}
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -601,6 +641,27 @@ void main() {
     uv = vec2(wp.x * 0.5, wp.y);
     rim = pow(1.0 - n.z, 3.0);
   }
+  // Diagnostic colours are relative to this simulated field, not live observations.
+  if (uLayer > 0 && uLayer < 4) {
+    float latitude = abs(uv.y * 2.0 - 1.0);
+    float air = psiN(wp), low = 0.0;
+    for (int k = 0; k < ${MAXV}; k++) {
+      if (k >= uNV) break;
+      vec4 q = uVort[k];
+      vec2 d = wd(wp - q.xy);
+      low += sign(q.w) * abs(q.z) * 6.0 * exp(-dot(d,d) / (8.0*q.w*q.w));
+    }
+    float heat = clamp(1.0-latitude + .19*air - .18*low,0.0,1.0);
+    float wet = clamp(.35 + uWet + .35*air + .48*low - .28*latitude,0.0,1.0);
+    if (uLayer == 1) c += mix(mix(vec3(.03,.04,.24),vec3(.01,.19,.18),smoothstep(.05,.65,heat)),vec3(.36,.066,.025),smoothstep(.62,1.0,heat));
+    if (uLayer == 2) c += mix(vec3(.025,.018,.06),low>0.0 ? vec3(.08,.055,.38) : vec3(.32,.12,.018),smoothstep(.0,.8,abs(low+.12*air)));
+    if (uLayer == 3) c += mix(vec3(.007,.016,.05),vec3(.01,.31,.24),wet*wet);
+  }
+  if (uEarth > .5) {
+    vec2 geo = vec2(uGlobe>.5 ? fract(uv.x+.5) : uv.x, 1.0-uv.y);
+    float land = texture(uLand,geo).r;
+    c += vec3(.055,.17,.18)*land + vec3(.15,.3,.28)*smoothstep(.37,.95,land);
+  }
   // Isobars: contours of the stream function, faded where they crowd.
   if (uIso > 0.0) {
     float k = psi(wp) / 0.008, fw = fwidth(k);
@@ -612,6 +673,7 @@ void main() {
   vec3 acc = texture(uSrc, uv).rgb;
   float L = max(max(acc.r, acc.g), acc.b), m = 1.0 - exp(-L * uExpo);
   vec3 lit = acc * (m / max(L, 1e-5));
+  if (uLayer == 4) lit = mix(vec3(.04,.72,1.4),vec3(.6,1.6,.94),m)*m*1.6;
   // Very bright light bleeds toward white, as film does.
   c += mix(lit, vec3(m), uBleed * smoothstep(1.0, 4.0, L * uExpo));
   // Each eye wears a soft ring of light that breathes with its strength.
@@ -779,13 +841,16 @@ function buildGrid() {
   cpu.at = t;
 }
 // Velocity at (x, y): grid wind, then storms with inflow, then gusts.
-function cpuVel(x, y, out) {
+function gridVel(x, y, out) {
   const { gx, gy, grid } = cpu;
   const fx = clamp(wrapX(x) / AX, 0, 1) * (gx - 1), fy = clamp(y / AY, 0, 1) * (gy - 1);
   const i = Math.min(gx - 2, fx | 0), j = Math.min(gy - 2, fy | 0), u = fx - i, w = fy - j;
   const a = (j * gx + i) * 2, b = a + gx * 2;
   out[0] = lerp(lerp(grid[a], grid[a + 2], u), lerp(grid[b], grid[b + 2], u), w);
   out[1] = lerp(lerp(grid[a + 1], grid[a + 3], u), lerp(grid[b + 1], grid[b + 3], u), w);
+}
+function cpuVel(x, y, out, direct = false) {
+  if (direct) baseVel(x,y,out); else gridVel(x,y,out);
   for (const v of vortices) {
     if (v.kind !== 'high') continue;
     const d2 = wdx(x - v.x) ** 2 + (y - v.y) ** 2, calm = 1 - 0.85 * clamp(Math.abs(v.g * v.amp) / HIGH_G) * Math.exp(-d2 / (v.rc * v.rc));
@@ -871,7 +936,7 @@ function snoise3(x, y, z) {
   }
   return 42 * sum;
 }
-const NOISE_A = 0.009;
+const noiseStrength = () => weather === 'calm' ? .0018 : .009;
 const R1 = 1.6 / Math.PI, R2 = 3.9 / Math.PI;
 // The same field as the GLSL psiN, on a cylinder when the globe is on.
 const psiN = (x, y) => {
@@ -886,8 +951,8 @@ const wdx = dx => (GLOBE() ? dx - 2 * Math.floor(dx / 2 + 0.5) : dx);
 const wrapX = x => (GLOBE() ? x - 2 * Math.floor(x / 2) : x);
 function baseVel(x, y, out) {
   const e = 0.004;
-  out[0] = windU() + NOISE_A * (psiN(x, y + e) - psiN(x, y - e)) / (2 * e);
-  out[1] = -NOISE_A * (psiN(x + e, y) - psiN(x - e, y)) / (2 * e);
+  out[0] = windU() + noiseStrength() * (psiN(x, y + e) - psiN(x, y - e)) / (2 * e);
+  out[1] = -noiseStrength() * (psiN(x + e, y) - psiN(x - e, y)) / (2 * e);
   return out;
 }
 
@@ -992,7 +1057,12 @@ function stepStorms(dt) {
       if (a.held) a.g = -spin() * Math.min(HIGH_G, Math.abs(a.g) + HIGH_G * dt / 3);
       else a.amp = Math.max(0, a.amp - dt / (a.dying || out ? 0.6 : 8));
     } else {
-      if (!a.held) a.g *= Math.exp(-dt / 45);
+      if (!a.held) {
+        a.life = (a.life || 0) + dt;
+        const growing = a.life < 5 && !a.eddy;
+        a.g = clamp(a.g * Math.exp(dt / (a.eddy ? -3 : growing ? 16 : -45)), -G_MAX, G_MAX);
+        if (growing) a.rc = Math.min(RC_MAX, a.rc + dt * .002);
+      }
       if (a.dying || out) a.amp = Math.max(0, a.amp - dt / 0.6);
       else a.amp = Math.min(1, a.amp + dt / 1.2);
     }
@@ -1018,6 +1088,8 @@ function mergeStorms() {
       if (!k.held) { k.x = wrapX(k.x + wdx(o.x - k.x) * w); k.y = lerp(k.y, o.y, w); }
       k.g = clamp(k.g * k.amp + o.g * o.amp, -G_MAX, G_MAX); k.amp = 1;
       k.rc = Math.min(RC_MAX, Math.hypot(k.rc, o.rc));
+      k.life = 0;
+      k.eddy = k.eddy && o.eddy;
       vortices.splice(vortices.indexOf(o), 1);
       onMerge(k);
       return mergeStorms();
@@ -1083,7 +1155,7 @@ let areaK = 1;
 
 function setField(u) {
   gl.uniform1f(u.uU, windU());
-  gl.uniform1f(u.uA, NOISE_A);
+  gl.uniform1f(u.uA, noiseStrength());
   gl.uniform1f(u.uT, t);
   gl.uniform1f(u.uWrap, GLOBE() ? 1 : 0);
   packVorts();
@@ -1159,13 +1231,28 @@ function simStep(dt) {
   ageFlashes(dt);
   decayPass(dt);
   const adv = dt * pace();
-  if (!holdStorms) { stepStorms(adv); stepTracks(); }
+  if (!holdStorms) { stepStorms(adv); stepTracks(); stepBalloons(adv); }
   eyePass(dt);
   if (CPU) { cpuStep(adv); return; }
   updatePass(adv);
   segTexPass(adv);
   [stA, stB] = [stB, stA];
 }
+// Public-domain Natural Earth 1:110m land, rasterized with a brighter coast.
+// https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/
+const land = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, land);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array([0]));
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+const mapImage = new Image();
+mapImage.onload = () => {
+  gl.bindTexture(gl.TEXTURE_2D,land);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mapImage);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  if (earth) wake();
+};
+mapImage.src = 'land.png';
 function render() {
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame.fb); gl.viewport(0, 0, W, H);
   gl.useProgram(P.out.p); gl.bindVertexArray(quadVao);
@@ -1174,7 +1261,12 @@ function render() {
   gl.uniform1i(u.uSrc, 0);
   gl.uniform2f(u.uRes, W, H);
   gl.uniform1f(u.uTime, t);
-  gl.uniform1f(u.uExpo, 1.5);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, land);
+  gl.uniform1i(u.uLand,3); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1f(u.uEarth,earth ? 1 : 0);
+  gl.uniform1f(u.uWet,weather === 'monsoon' ? .26 : 0);
+  gl.uniform1i(u.uLayer,['wind','temperature','pressure','moisture','light'].indexOf(layer));
+  gl.uniform1f(u.uExpo, layer === 'light' ? 2.2 : 1.5);
   gl.uniform1f(u.uBleed, BLEED[opts.look]);
   gl.uniform3fv(u.uBg, BG); gl.uniform3fv(u.uGrid, GRID);
   gl.uniform1f(u.uScale, S);
@@ -1271,19 +1363,31 @@ function setProj(v) {
   if (v === opts.proj) return;
   save('proj', v);
   endPress(false);
-  // Storms keep their place on screen where the new view allows it.
-  const spots = vortices.map(o => { const s = toScreen(o.x, o.y); return s && [s[0] / W, s[1] / H]; });
+  // Earth keeps geographic positions. The abstract chart keeps screen positions.
+  const bodies = [...vortices, ...balloons, ...jets.flatMap(j=>j.pts.map(p=>({x:p[0],y:p[1],point:p})))];
+  const spots = bodies.map(o => {
+    const geo = GLOBE() ? [((o.x/2+.5)%1+1)%1,o.y] : [o.x/AX,o.y/AY];
+    const s = toScreen(o.x,o.y);
+    return {geo, screen:s && [s[0]/W,s[1]/H]};
+  });
   opts.proj = v;
-  jets.length = 0; gusts.length = 0; flashes.length = 0;
+  gusts.length = 0; flashes.length = 0;
+  hoverW=null;
   resize(true, true);
-  vortices.forEach((o, k) => {
-    const f = spots[k] || [0.5, 0.5];
-    let w = pxToWorld(f[0] * W, f[1] * H);
+  bodies.forEach((o, k) => {
+    const {geo:[u,v],screen:f} = spots[k];
+    let w = earth || !f ? (GLOBE() ? [wrapX(2*u-1),v] : [u*AX,v*AY]) : pxToWorld(f[0]*W,f[1]*H);
     // Off the disc, a storm moves in toward the centre.
     for (let s = 0.9; !w && s > 0; s -= 0.1) w = pxToWorld(W / 2 + (f[0] - 0.5) * W * s * 0.5, H / 2 + (f[1] - 0.5) * H * s * 0.5);
     if (w) { o.x = w[0]; o.y = w[1]; }
+    if (o.point) { o.point[0]=o.x; o.point[1]=o.y; }
     o.track = [];
   });
+  // Keep adjacent jet segments short across the longitude seam.
+  for (const {pts} of jets) for (let i=1;i<pts.length;i++) {
+    const dx=pts[i][0]-pts[i-1][0];
+    pts[i][0]-=AX*Math.round(dx/AX);
+  }
   seedState(); clearAcc(); preroll(1); render(); wake();
 }
 
@@ -1314,13 +1418,84 @@ function stepTracks() {
     }
   }
 }
+const cities = [
+  ['London',-.13,51.5],['Cairo',31.2,30],['Nairobi',36.8,-1.3],['Cape Town',18.4,-33.9],
+  ['Tokyo',139.7,35.7],['Mumbai',72.9,19.1],['Sydney',151.2,-33.9],['Singapore',103.8,1.3],
+  ['New York',-74,40.7],['Vancouver',-123.1,49.3],['Lima',-77,-12],['Rio',-43.2,-22.9],
+  ['Dakar',-17.4,14.7],['Reykjavík',-21.9,64.1],['Honolulu',-157.9,21.3],
+];
+function drawCities(c) {
+  c.save();
+  c.font = `${11*dpr}px "Iosevka Term Slab", monospace`;
+  c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.fillStyle = '#c1eeeb'; c.shadowColor = '#021322'; c.shadowBlur = 4*dpr;
+  const boxes = [];
+  for (const [name,lon,lat] of cities) {
+    const x = GLOBE() ? wrapX(lon/180) : (lon/360+.5)*AX, y = (lat/180+.5)*AY;
+    const p = toScreen(x,y);
+    if (!p || (GLOBE() && worldToView(x,y)[2] < .34)) continue;
+    const [a,b] = p;
+    if (boxes.some(([u,v])=>Math.abs(u-a)<80*dpr && Math.abs(v-b)<16*dpr)) continue;
+    boxes.push(p);
+    c.beginPath(); c.arc(a,b,1.7*dpr,0,TAU); c.fill();
+    c.fillText(name,a+5*dpr,b);
+  }
+  c.restore();
+}
+function releaseBalloon([x,y]) {
+  if (balloons.length >= 24) balloons.shift();
+  balloons.push({x,y,track:[],last:-1,age:0});
+}
+function stepBalloons(dt) {
+  for (let i=balloons.length-1;i>=0;i--) {
+    const b=balloons[i];
+    b.age+=dt;
+    if (b.age-b.last>.08) {
+      b.track.push([b.x,b.y]); b.last=b.age;
+      if (b.track.length>36) b.track.shift();
+    }
+    cpuVel(b.x,b.y,cv,true);
+    cpuVel(wrapX(b.x+cv[0]*dt*.5),b.y+cv[1]*dt*.5,cv,true);
+    b.x=wrapX(b.x+cv[0]*dt); b.y+=cv[1]*dt;
+    if (b.x<0 || b.x>AX || b.y<0 || b.y>AY || b.age>90) balloons.splice(i,1);
+  }
+}
+function drawBalloons(c) {
+  c.save();
+  for (const b of balloons) {
+    const p=toScreen(b.x,b.y);
+    c.strokeStyle='#ffd99a'; c.lineWidth=dpr;
+    c.globalAlpha=.6; c.beginPath();
+    let pen=false;
+    for (const point of b.track) {
+      const s=toScreen(...point);
+      if (s) { if (pen) c.lineTo(...s); else c.moveTo(...s); }
+      pen=!!s;
+    }
+    c.stroke();
+    if (!p) continue;
+    c.save(); c.translate(...p); c.scale(dpr,dpr); c.globalAlpha=1;
+    c.fillStyle='#ffd68a'; c.strokeStyle='#492712';
+    c.beginPath(); c.ellipse(0,-6,5,6,0,0,TAU); c.fill(); c.stroke();
+    c.fillRect(-1.5,2,3,3); c.fillStyle='#fff9d7'; c.fillRect(-2.5,-9,1.6,3);
+    c.restore();
+  }
+  c.restore();
+}
 function drawChart() {
   const c = chart.ctx;
   c.clearRect(0, 0, W, H);
   if (GLOBE()) drawAxis(c);
-  if (!opts.chart) return;
+  if (earth) drawCities(c);
+  if (balloons.length) drawBalloons(c);
+  if (press?.mode==='current') {
+    c.save(); c.strokeStyle='#bdeaff'; c.lineWidth=1.5*dpr; c.beginPath();
+    for (const point of press.path) { const p=toScreen(...point); if (p) c.lineTo(...p); }
+    c.stroke(); c.restore();
+  }
+  if (!opts.chart && !opts.marks) return;
   // Dots grow with strength and fade over 30 s.
-  for (const v of vortices) {
+  if (opts.chart) for (const v of vortices) {
     for (const d of v.track || []) {
       const sp = toScreen(d.x, d.y), a = 0.6 * Math.exp(-(t - d.t) / 30) * v.amp;
       if (!sp) continue;
@@ -1329,7 +1504,7 @@ function drawChart() {
       c.beginPath(); c.arc(px, py, (1 + 4 * clamp(d.g / 0.3)) * dpr, 0, TAU); c.fill();
     }
   }
-  drawFronts(c);
+  if (opts.chart) drawFronts(c);
   if (!opts.marks) return;
   // L at each low and H at each high, in the slab face.
   c.font = `600 ${14 * dpr}px "Iosevka Term Slab", ui-monospace, monospace`;
@@ -1601,6 +1776,7 @@ const SLEEP_AFTER = 60000, EASE_OUT = 2000;
 let raf = 0, last = 0, visible = true, ready = false, lastInput = performance.now();
 function frameFn(now) {
   raf = 0;
+  if (frozen) { render(); return; }
   const quiet = now - lastInput;
   if (quiet > SLEEP_AFTER + EASE_OUT) { hush(); return; }
   // Drifting frames hold to 30 fps; input and gusts run at full rate.
@@ -1614,7 +1790,9 @@ function frameFn(now) {
   const ease = quiet > SLEEP_AFTER ? 1 - (quiet - SLEEP_AFTER) / EASE_OUT : 1;
   try {
     turnGlobe(dt, clamp(ease));
-    simStep(dt * clamp(ease) ** 2);
+    const elapsed = dt * timeScale * clamp(ease) ** 2;
+    const steps = Math.max(1, Math.ceil(elapsed / .05));
+    for (let i=0;i<steps;i++) simStep(elapsed / steps);
     render();
     soundFrame(clamp(ease));
   } finally {
@@ -1665,8 +1843,12 @@ function resize(force = false, keep = false) {
   chart.canvas.width = W; chart.canvas.height = H;
   makeBloom();
   // Storms keep their place relative to the frame width.
-  if (!keep && !GLOBE()) vortices.forEach(v => { v.x *= AX / wx; v.y *= AY / wy; });
+  if (!keep && !GLOBE()) [...vortices,...balloons].forEach(v => {
+    v.x *= AX / wx; v.y *= AY / wy;
+    if (v.track) v.track.length = 0;
+  });
   cpu.at = -1;
+  if (keep) return; // The projection switch seeds after mapping all bodies.
   if (!seeded) { seedState(); seedCyclone(); seeded = true; }
   preroll(ready ? 1 : 3);
   if (ready) { render(); wake(); }
@@ -1674,25 +1856,70 @@ function resize(force = false, keep = false) {
 
 /* ---------- bar ---------- */
 function setLook(v) { opts.look = v; save('look', v); bakeRamp(); wake(); }
-// Quick toggles keep their action pressed while on, and persist.
-const pressAct = (verb, on) => { const a = ui.action(verb); if (a) a.pressed = on; };
-function setIso(on) { opts.iso = on; save('iso', on ? '1' : '0'); pressAct('isobars', on); render(); wake(); }
-function setFronts(on) { opts.chart = on; save('chart', on ? '1' : '0'); pressAct('fronts', on); render(); wake(); }
-// The actions show their saved state from the first frame.
-pressAct('isobars', opts.iso);
-pressAct('fronts', opts.chart);
+ui.action('freeze').pressed = false;
+addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'e') return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  ui.setting('earth').set(!earth, true);
+});
 function setWind(v) { opts.wind = v; save('wind', v); wake(); }
 function setCount(v) { opts.count = v; seedState(); clearAcc(); preroll(1); render(); wake(); }
-function clearAll() { vortices.forEach(v => { v.dying = true; v.held = false; }); gusts.length = 0; jets.length = 0; clearAcc(); wake(); }
-// + Cyclone arms placement: each tap on the map drops a storm there.
-// It stays armed until + Cyclone is pressed again or Escape.
-let placing = false, hoverW = null;
-function setPlacing(on) {
-  placing = on;
-  pressAct('add', on);
-  stage.classList.toggle('placing', on);
+function clearAll() {
+  endPress(false);
+  vortices.length = gusts.length = jets.length = flashes.length = balloons.length = 0;
+  weather='silk'; cpu.at=-1;
+  clearAcc(); wake();
 }
-addEventListener('keydown', e => { if (e.key === 'Escape' && placing) setPlacing(false); });
+function startWeather(value) {
+  clearAll();
+  weather=value;
+  globe.yaw=.6; globe.pitch=value==='polar' ? spin()*1.03 : .25;
+  globe.vy=globe.vp=0;
+  const at=(x,y)=>GLOBE() ? viewToWorld(x,y) : [AX*.5+x*.4,AY*.5+y*.4];
+  const low=(x,y,g,r)=>{ spawnCyclone(...at(x,y),spin()*g,r).amp=1; };
+  const jet=points=>{
+    addJet(points.map(([x,y])=>at(x,y)));
+    Object.assign(jets.at(-1),{amp:1,age:.5});
+  };
+  if (value==='silk') seedCyclone();
+  if (value==='hurricane') {
+    low(-.1,0,.29,.075);
+    low(.43,-.23,.07,.034);
+  }
+  if (value==='monsoon') {
+    low(.24,.21,.18,.067); low(-.34,.12,.11,.04);
+    const high=spawnHigh(...at(-.42,-.5));
+    Object.assign(high,{held:false,g:-spin()*HIGH_G});
+    jet([[-.75,-.48],[-.16,-.36],[.35,-.06],[.56,.36]]);
+  }
+  if (value==='polar') {
+    low(0,.36*spin(),.26,.105);
+    low(-.45,-.12,.08,.035); low(.44,-.19,.094,.04);
+  }
+  if (value==='jet') {
+    jet([[-.89,.04],[-.55,.31],[-.2,.12],[.13,-.19],[.49,-.13],[.9,.21]]);
+    jet([[-.7,-.5],[-.3,-.28],[.18,-.55],[.65,-.43]]);
+  }
+  seedState(); preroll(1); wake();
+}
+function toggleFreeze() {
+  endPress(false);
+  frozen=!frozen;
+  ui.action('freeze').pressed=frozen;
+  ui.action('freeze').label=frozen?'Resume':'Freeze';
+  if (frozen) { cancelAnimationFrame(raf); raf=0; hush(); render(); }
+  else wake();
+}
+// Brushes stay armed until the next selection or Escape.
+let hoverW = null;
+function setTool(value) {
+  endPress(false);
+  tool=value;
+  ui.action('tool').label=({hand:'Hand',cyclone:'Cyclone',current:'Current',high:'High pressure',wake:'Turbulence',balloon:'Balloon'})[tool];
+  stage.classList.toggle('placing',tool!=='hand');
+  stage.focus({preventScroll:true});
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && tool!=='hand') setTool('hand'); });
 // A placed storm spins the hemisphere's way; a ring marks the spot at once.
 function placeCyclone(w) {
   spawnCyclone(w[0], w[1], (0.12 + 0.05 * Math.random()) * spin(), 0.045 + 0.015 * Math.random());
@@ -1785,7 +2012,10 @@ function endPress(tap) {
   const p = press;
   if (!p) return;
   press = null;
-  if (p.mode === 'spin') {
+  if (p.mode === 'current') {
+    if (tap && p.path.length>1) { addJet(p.path); jetSweep(p.path); }
+    else if (tap) gust(...p.w0);
+  } else if (p.mode === 'spin') {
     if (tap && isJet(p)) {
       vortices.splice(vortices.indexOf(p.v), 1);
       addJet(p.path);
@@ -1806,14 +2036,19 @@ function endPress(tap) {
     // A hand that rests 80 ms before release throws nothing.
     const fresh = performance.now() - p.tl < 80, cap = v => clamp(v, -1.5, 1.5);
     if (tap && fresh) { globe.vy = cap(p.tv[0]); globe.vp = cap(p.tv[1]); }
-  } else if (tap) {
-    if (placing) placeCyclone(p.w0); else gust(p.w0[0], p.w0[1]);
+  } else if (tap && p.mode === 'press') {
+    gust(...p.w0);
   }
   wake();
 }
 // The hold timer runs on frame time, so it stays in step with the sim.
 function checkHold(now) {
   if (press?.mode === 'press' && now - press.t0 >= HOLD_MS) startHigh();
+}
+function paintWake(w) {
+  const v=spawnCyclone(...w,press.sign*.079,.024);
+  v.eddy=true; v.amp=1; press.sign*=-1;
+  press.wl=w;
 }
 stage.addEventListener('pointerdown', e => {
   if (e.button > 0 || press) return;
@@ -1822,6 +2057,16 @@ stage.addEventListener('pointerdown', e => {
   press = { id: e.pointerId, x0: e.clientX, y0: e.clientY, hx: e.clientX, hy: e.clientY, w0: w, wl: w, tl: now, t0: now, mode: 'press' };
   // Off the globe's disc, a drag turns the globe.
   if (!w) { Object.assign(press, { mode: 'turn', xl: e.clientX, yl: e.clientY, tv: [0, 0] }); globe.vy = globe.vp = 0; wake(); return; }
+  if (frozen) { press=null; return; }
+  if (tool!=='hand') {
+    press.mode=tool;
+    if (tool==='current') press.path=[w];
+    if (tool==='high') { startHigh(); press.v.g=-spin()*HIGH_G; }
+    if (tool==='wake') { press.sign=spin(); paintWake(w); }
+    if (tool==='balloon') releaseBalloon(w);
+    if (tool==='cyclone') placeCyclone(w);
+    wake(); return;
+  }
   // A press inside a storm's core, or a high's calm centre, grabs it.
   const core = live().find(v => Math.hypot(wdx(v.x - w[0]), v.y - w[1]) < Math.max(0.03, 1.5 * v.rc));
   if (core) {
@@ -1855,6 +2100,10 @@ stage.addEventListener('pointermove', e => {
     checkHold(now);
     if (press.mode === 'press' && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > 8) startSpin();
   }
+  const travel=Math.hypot(wdx(w[0]-press.wl[0]),w[1]-press.wl[1]);
+  if (press.mode==='current' && travel>.004) { press.path.push(w); press.wl=w; }
+  if (press.mode==='wake' && travel>.048) paintWake(w);
+  if (press.mode==='balloon' && travel>.085) { releaseBalloon(w); press.wl=w; }
   if (press.mode === 'spin') feed(w, now);
   else if (press.mode === 'grab') drag(w, now);
   else if (press.mode === 'high') { press.off ||= [0, 0]; drag(w, now); }
@@ -1868,7 +2117,10 @@ stage.addEventListener('keydown', e => {
   wake();
   if (e.key !== ' ') return;
   e.preventDefault();
-  if (!e.repeat) { if (hoverW) placeCyclone(hoverW); else addCyclone(); }
+  if (!frozen && !e.repeat) {
+    if (tool==='balloon') releaseBalloon(hoverW || pxToWorld(W/2,H/2));
+    else if (hoverW) placeCyclone(hoverW); else addCyclone();
+  }
 });
 
 /* ---------- start ---------- */
