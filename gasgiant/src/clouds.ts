@@ -151,7 +151,22 @@ const float BROWN_TOP = ${BROWN_TOP.toFixed(1)}, BROWN_BASE = ${BROWN_BASE.toFix
 const float WATER_TOP = ${WATER_TOP.toFixed(1)}, WATER_BASE = ${WATER_BASE.toFixed(1)};
 // This program's zone: it holds only the layers in it.
 const float ZLO = 0.0, ZHI = 0.0;
-const vec3 FLASH_C = vec3(0.64, 0.74, 1.0);
+const vec3 FLASH_C = vec3(0.64, 0.72, 1.0);
+// Light the dense folds from inside, leaving the skin translucent.
+vec3 stormLight(vec3 p, float body) {
+  float light = 0.0;
+  for (int k = 0; k < 4; k++) {
+    vec4 f = uFlash[k];
+    if (f.w <= 0.0) continue;
+    vec3 delta = f.xyz - p;
+    float d2 = dot(delta,delta);
+    float radius = 4.0 + 2.2 * smoothstep(0.0,1.2,f.w);
+    float core = exp(-d2/(radius*radius));
+    float halo = exp(-sqrt(d2)/(2.2*radius));
+    light += f.w * (2.8*core + 0.44*halo);
+  }
+  return FLASH_C * light * mix(0.28,1.55,body);
+}
 const vec3 SKY_C = vec3(0.07, 0.14, 0.17);
 vec4 lut(float h) { return textureLod(uLut, vec2(clamp((h - LUT_LO) / (LUT_HI - LUT_LO), 0.0, 1.0), 0.5), 0.0); }
 vec4 mapAt(vec2 xz) {
@@ -1129,6 +1144,8 @@ void main() {
       }
       if (dn > 0.003 && tHit < 0.0) { tHit = t; ring = ringShadow(p); }
       vec3 Lc = vec3(0.0);
+      // Shadow samples below overwrite the cloud's local openness.
+      float exposure = local >= 1.0 ? bank.g : mix(gOpen,bank.g,local);
       if (dn > 0.003 && local < 1.0) {
         float h = altOf(p);
         vec4 L = lut(h);
@@ -1246,15 +1263,9 @@ void main() {
               * weight * smoothstep(0.0, 3.0, WATER_BASE - p.y);
         }
         // @end
-        // Flashes light the cloud round them, with no shadow.
-        for (int k = 0; k < 4; k++) {
-          vec4 f = uFlash[k];
-          if (f.w <= 0.0) continue;
-          vec3 fq = f.xyz - p;
-          float d2 = dot(fq, fq);
-          Lc += FLASH_C * f.w * (1.8 * exp(-d2 / 60.0) + 0.5 * exp(-sqrt(d2) / 14.0));
-        }
         Lc = mix(Lc, fogC, smoothstep(fogA, fogB, t) * vw);
+        float body = smoothstep(0.03,0.64,dn) * (1.0-0.6*clamp(exposure,0.0,1.0));
+        Lc += stormLight(p,body);
         float di = min(ds, 4.0 + 0.004 * t);
         float a = 1.0 - exp(-SIG * dn * di);
         col += T * Lc * a;
@@ -1383,10 +1394,12 @@ void main() {
   if (nearOnly) {
     vec4 far = texture(uFar, rd);
     if (uFarMix < 0.999) far = mix(texture(uFarO, rd), far, uFarMix);
-    // @seg upper
-    // Twisters past the near reach go over the bake, the farther first.
+    // The cube stores the first half-opaque cloud depth without lightning.
     float fd = texture(uFarD, rd).r;
     if (uFarMix < 0.999) fd = mix(texture(uFarDO, rd).r, fd, uFarMix);
+    if (fd < 1e4) far.rgb += far.a * stormLight(ro + rd*fd,0.55);
+    // @seg upper
+    // Twisters past the near reach go over the bake, the farther first.
     // The horizon's colour in this bearing: what the haze turns a far twister to.
     vec3 hz = texture(uFar, normalize(vec3(rd.x, 0.02, rd.z))).rgb;
     far = twFar(far, fd, twC2, twT2, hz, rd);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, airLoad } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -13,9 +13,23 @@ test('indirect light returns to the front wall from both halves of the port', ()
     assert.ok(left > right && right > 0);
     assert.equal(left, at(12, row, 1));
     assert.equal(right, at(12, row, 0));
+    // Switching the side slit mirrors its contribution to the wall.
+    assert.equal(at(1, row, 2), at(12, row, 3));
+    assert.equal(at(1, row, 3), at(12, row, 2));
   }
   assert.ok(at(11, 5, 3) > at(1, 5, 3));
   assert.ok(Math.max(...map) < 255, 'no clipped bounce weights');
+});
+
+test('load peaks through cloud and shear even as the dive slows', () => {
+  const clear = airLoad(-25, 5);
+  for (const h of [22, 12, -58, -63, -110, -118.7, -129, -136.4, -244, -438.5]) {
+    assert.equal(airLoad(h, 0), 0);
+    assert.ok(airLoad(h, 2.4) > clear * 2);
+    assert.equal(airLoad(h, -2.4), airLoad(h, 2.4));
+  }
+  assert.ok(airLoad(-124, 5) < airLoad(-129, 2.4) / 2);
+  assert.ok(airLoad(-58, 5) > airLoad(-53, 5) * 3);
 });
 
 test('the upper void keeps both close funnels live when the second drifts past 60 km', () => {

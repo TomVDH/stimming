@@ -16,7 +16,7 @@ uniform vec4 uSlit;
 uniform float uSlitLight;
 uniform sampler3D uVol;
 uniform vec3 uFlashP;
-uniform vec3 uCabin;
+uniform vec2 uCabin;
 uniform float uPortGain, uFog;
 // Ice in the white deck, stress 0 to 1, the crush 0 to 1, the near fog's density.
 uniform float uIce, uStress, uCrush, uNear;
@@ -25,13 +25,12 @@ uniform mat3 uLook;
 uniform vec2 uTan, uShake;
 // uFrame: 0 takes the window away, so the outside fills the screen.
 uniform float uFrame;
-uniform float uBloomK, uTime, uWipe, uFrost, uWet, uHeat, uFlash, uAsp, uEntry, uDeck;
+uniform float uBloomK, uTime, uWipe, uFrost, uWet, uHeat, uFlash, uAsp, uEntry;
 const float PI = 3.14159265;
 // The window, metres: the rim opening narrows to the outer pane.
 ${PANE}
 const vec2 OUTB = vec2(0.419, 0.293);
 const float BZW = 0.026;
-const vec3 LAMP = vec3(0.032, 0.045, 0.055);
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h12(i), h12(i + vec2(1, 0)), f.x), mix(h12(i + vec2(0, 1)), h12(i + vec2(1, 1)), f.x), f.y); }
 float vf(vec2 p) { return vn(p) * 0.55 + vn(p * 2.1 + 3.7) * 0.3 + vn(p * 4.3 + 7.1) * 0.15; }
@@ -48,7 +47,7 @@ vec3 fireRamp(float t) {
   c = mix(c, RAMP_M, smoothstep(0.35, 0.65, t));
   return mix(c, RAMP_S, smoothstep(0.65, 1.0, t));
 }
-const vec3 FLASH_C = vec3(0.64, 0.74, 1.0);
+const vec3 FLASH_C = vec3(0.64, 0.72, 1.0);
 ${RUSH_FOG}
 // Shorten the curtains to fit the window's vertical field.
 vec4 rfNoise(vec3 s) {
@@ -146,7 +145,7 @@ vec3 outside(vec2 uv) {
 // The two halves of the aperture light opposite sides independently.
 vec3 west, east, sideLight;
 vec3 winLight() {
-  vec3 spill = uEntry * vec3(0.9, 0.3, 0.09) + uFlash * FLASH_C * 0.6 * uDeck;
+  vec3 spill = uEntry * vec3(0.9, 0.3, 0.09);
   vec3 mid = texture(uBloom, vec2(0.5)).rgb * 0.25 + texture(uBok, vec2(0.5)).rgb * 0.5;
   west = (mid + texture(uBok, vec2(0.36, 0.64)).rgb + texture(uBok, vec2(0.36)).rgb) / 2.75 + spill;
   east = (mid + texture(uBok, vec2(0.64)).rgb + texture(uBok, vec2(0.64, 0.36)).rgb) / 2.75 + spill;
@@ -162,23 +161,22 @@ vec2 wallUV(vec3 p) {
   return uv / vec2(16,36);
 }
 vec3 indirect(vec3 p) {
-  vec4 f = texture(uBounceMap, wallUV(p));
-  if (uSlit.x < 0.0) f.a = texture(uBounceMap, wallUV(vec3(-p.x,p.yz))).a;
-  f *= 0.25;
+  vec4 f = texture(uBounceMap, wallUV(p)) * 0.25;
   f *= f;
-  // The slit fills a fraction of three ten-centimetre patches.
-  return uCabin.x * (2.3 * (west*f.r + east*f.g) + uCabin.y * LAMP * 35.0*f.b
-    + sideLight * (0.28*uSlit.z/0.03) * f.a);
+  // Seven aft patches share the narrow opening.
+  float side = (uSlit.x < 0.0 ? f.b : f.a) * (0.88*uSlit.z/0.07);
+  return uCabin.x * (2.3 * (west*f.r + east*f.g) + sideLight*side);
 }
-// Trace both incident and reflected light to the same side opening.
+// Trace the opening and its reflections through the same mask.
 float throughSlit(vec3 p, vec3 ray) {
-  float dx = ray.x * uSlit.x;
-  if (dx <= 0.0) return 0.0;
-  vec2 q = p.zy + ray.zy * ((0.7-p.x*uSlit.x)/dx) - vec2(0.35,0.23+uSlit.w);
+  if (ray.z <= 0.0) return 0.0;
+  vec2 hit = p.xy + ray.xy * ((0.8-p.z)/ray.z);
+  vec2 q = vec2(hit.x*uSlit.x-0.35,hit.y-0.05-uSlit.w);
   float s = sin(uSlit.y), c = cos(uSlit.y);
   vec2 at = mat2(c,-s,s,c)*q;
-  at.y *= 0.03/uSlit.z;
-  return textureLod(uSlitMask,clamp(0.5+at,0.001,0.999),0.0).r;
+  at *= vec2(0.28/0.88,0.03/uSlit.z);
+  float edge = min(0.7-abs(hit.x),0.5-abs(hit.y));
+  return textureLod(uSlitMask,clamp(0.5+at,0.001,0.999),0.0).r * smoothstep(0.0,0.015,edge);
 }
 // A lit surface: base colour, roughness, metalness; the window is an area light.
 vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) {
@@ -198,26 +196,12 @@ vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) 
   vec3 spec = F * ggx(max(dot(n, h), 0.0), a) * vis(nl, nv, a);
   vec3 diff = (1.0 - F) * (1.0 - metal) * base / PI;
   vec3 c = W * E * nl * (diff + spec) * PI;
-  // A dim cabin lamp above and behind the eye, so the metal and paint read.
-  vec3 Lm = vec3(0.2, 0.49, 0.25) - P;
-  float m2 = dot(Lm, Lm);
-  vec3 lm = Lm * inversesqrt(m2);
-  vec3 hm = normalize(lm + v);
-  float ml = max(dot(n, lm), 0.0);
-  float am = max(rough * rough, 0.12);
-  vec3 Fm = fres(f0, dot(hm, v));
-  c += uCabin.y * LAMP * (ml / (m2 + 0.085)) * ((1.0 - Fm) * (1.0 - metal) * base / PI + Fm * ggx(max(dot(n, hm), 0.0), am) * vis(ml, nv, am)) * PI;
   c += base * indirect(P) * (1.0 - 0.42 * metal);
-  vec3 beam = normalize(vec3(uSlit.x,0.18,0.36));
-  c += sideLight * base * throughSlit(P,beam) * max(0.0,dot(n,beam));
-  // Broad reflections of the aperture and the overhead work strip.
+  // The port reflects in the brushed rim.
   vec3 r = reflect(-v,n);
-  vec2 roof = P.xz + r.xz * (0.5-P.y) / max(0.01,r.y);
-  float strip = sdBox(roof-vec2(0.2,0.25), vec2(0.2,0.03),0.02);
   float blur = rough*rough*0.34;
-  vec3 env = LAMP * 17.0 * uCabin.y * (1.0-smoothstep(-blur,blur,strip)) * step(0.0,r.y);
   vec2 port = P.xy + r.xy * (P.z + DEPTH) / max(0.01,-r.z);
-  env += W * (1.0-smoothstep(-blur,blur,sdRecess(port,-DEPTH))) * step(r.z,0.0);
+  vec3 env = W * (1.0-smoothstep(-blur,blur,sdRecess(port,-DEPTH))) * step(r.z,0.0);
   c += env * fres(f0,nv) * (1.0 - rough*0.75);
   return c;
 }
@@ -276,8 +260,7 @@ void main() {
       col = shade(P,n,v,base,0.47+0.15*peel,0.16,W);
       col *= (0.1+0.9*smoothstep(0.0,0.006,joint))*bolt(abs(tile)-vec2(0.16,0.15));
       col *= 0.16+0.84*smoothstep(0.0,0.044,sdw-BZW);
-      if (wall.x == t) col = mix(col,sideLight,throughSlit(uEye,d));
-      if (P.y>0.499) col += LAMP*24.0*uCabin.y*slit(P.z-0.25,0.03)*slit(P.x-0.2,0.2);
+      if (wall.z == t && d.z > 0.0) col = mix(col,sideLight,throughSlit(uEye,d));
     }
   } else {
     // The tunnel is convex. Only a blocked ray needs refinement.
@@ -380,22 +363,23 @@ void main() {
       float rime = vf(vec2(p.x * 160.0, p.y * 14.0 - uTime * 0.05)) * 0.7 + vf(p * 260.0) * 0.3;
       float frost = max(uFrost * smoothstep(0.03, 0.0, edge - fr * 0.035), uIce * smoothstep(0.55, 0.8, rime) * smoothstep(0.0, 0.06, edge) * 0.8);
       out_ = mix(out_, (W * 1.6 + vec3(0.04)) * vec3(0.85, 0.95, 1.0) * (0.5 + 0.9 * fr) + out_ * 0.3, frost * 0.85);
-      // A crack: a dark core with a bright lip where the lamp and the window catch it.
-      out_ = mix(out_, out_ * 0.3 + (W * 0.5 + LAMP * 4.0) * (0.3 + 0.7 * h12(floor(p * 400.0))), crack * 0.8);
+      // The fracture lip catches the sky and reflected hull light.
+      vec3 bounce = indirect(X);
+      out_ = mix(out_, out_ * 0.3 + (W * 0.5 + bounce) * (0.3 + 0.7 * h12(floor(p * 400.0))), crack * 0.8);
       // The pane's edge sits in the gasket's shade.
       out_ *= smoothstep(0.0, 0.012, edge);
       // Pressure bows the outer reflection away from the inner one.
       vec3 normal = normalize(vec3(pn*bow*uStress*0.14,1.0));
       vec3 r = reflect(d,normal);
-      vec3 refl = sideLight * throughSlit(X,r);
-      vec2 roof = p + r.xy * 1.0/max(0.05,r.z);
-      float lamp = sdBox(roof-vec2(0.21,0.49),vec2(0.19,0.018),0.01);
-      refl += LAMP*uCabin.y*(9.0*exp(-abs(lamp)*85.0)+2.2*exp(-abs(lamp+0.035)*60.0));
+      vec3 inner = X - d * (0.014/max(0.05,-d.z));
+      float outerBand = throughSlit(X,r);
+      float innerBand = throughSlit(inner,vec3(d.xy,-d.z));
       float dirt = smoothstep(0.5,0.85,vf(p*18.0))+0.25*fr;
-      refl += W*(0.055+dirt*0.22)+indirect(X)*0.4;
+      vec3 refl = sideLight * (3.4*outerBand + 1.1*innerBand) * (1.0-0.32*dirt);
+      refl += W*(0.055+dirt*0.22)+bounce*0.4;
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);
-      col = out_*(1.0-F-tint) + refl*F*uCabin.z;
+      col = out_*(1.0-F-tint) + refl*F*uCabin.y;
     }
   }
   // A flash outside lights the cabin for a moment: it is already in W.

@@ -28,7 +28,7 @@ void main() {
 
 export interface RainFrame extends WetDrive { dt: number; active: boolean; scale: number }
 
-// Four opaque edges leave a 28 by 3 cm side aperture.
+// The aft slit scales this 28 by 3 cm mask.
 // Bake the shared gobo once on the pane's GL context.
 export async function slitMask(gl: WebGL2RenderingContext) {
   const plate = (x: number, y: number, length: number, half: number) =>
