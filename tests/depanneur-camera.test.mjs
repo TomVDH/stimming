@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CAM, createRig } from '../depanneur/src/camera.ts';
 import { SHOTS } from '../depanneur/src/shots.ts';
+import { CUT } from '../depanneur/src/measures.ts';
 import { groundAt, inside } from '../depanneur/src/snow/grid.ts';
 
 const POSE = { pos: [8.4, 4.3, 15.4], aim: [-1.5, 2.1, -1.6], fov: 38 };
@@ -38,14 +39,49 @@ test('the eye stays where it is while the hand shovels', () => {
   assert.ok(cam.at[0] < POSE.pos[0]);
 });
 
-test('the zoom stays between the open lens and the closest zoom', () => {
+test('the wheel moves up to the door and back with the same focal length', () => {
   cam = camera();
-  const rig = createRig(true), open = POSE.fov;
+  const rig = createRig(true);
+  run(rig, .1);
+  const fromDoor = () => Math.hypot(cam.at[0] + CUT / 2, cam.at[2] + CUT / 2);
+  const start = fromDoor();
+  rig.zoom(2); run(rig, .1);
+  assert.ok(Math.abs(fromDoor() - start / 2) < 1e-6);
+  assert.equal(cam.fov, POSE.fov);
   rig.zoom(100); run(rig, 0.1);
-  const close = Math.tan(open / 2 * Math.PI / 180) / Math.tan(cam.fov / 2 * Math.PI / 180);
-  assert.ok(Math.abs(close - CAM.zoom) < 1e-6);
+  assert.ok(Math.abs(fromDoor() - CAM.distance) < 1e-6);
+  assert.equal(cam.fov, POSE.fov);
   rig.zoom(0.001); run(rig, 0.1);
-  assert.ok(Math.abs(cam.fov - open) < 1e-9);
+  assert.ok(Math.abs(fromDoor() - start) < 1e-6);
+});
+
+test('a drag builds speed, settles, then holds its framing until a cut', () => {
+  cam = camera();
+  const rig = createRig(false);
+  run(rig, .1);
+  rig.pan(-.4, .3);
+  assert.ok(run(rig, .05));
+  const first = cam.at[0];
+  run(rig, .4);
+  const next = cam.at[0];
+  assert.equal(run(rig, 2), false);
+  assert.ok(POSE.pos[0] < first && first < next && next < cam.at[0]);
+  assert.ok(cam.aim[1] > POSE.aim[1]);
+  rig.cut(); run(rig, .1);
+  assert.ok(Math.abs(cam.at[0] - POSE.pos[0]) < 1e-6);
+});
+
+test('every view can pan to both streets at any distance without entering the walls or ground', () => {
+  for (const shot of SHOTS) for (const pan of [-2, -.35, 0, .35, 2]) for (const zoom of [1, 1.6, 3, 100]) {
+    cam = camera();
+    const rig = createRig(true);
+    rig.place(cam, shot, 0);
+    rig.pan(pan, -2); rig.zoom(zoom);
+    assert.equal(rig.place(cam, shot, .016), false);
+    const [x, y, z] = cam.at;
+    assert.ok(!inside(x, z) && y > groundAt(x, z) + .2, shot.id);
+    assert.equal(cam.fov, shot.fov);
+  }
 });
 
 test('with reduced motion nothing sways or leans', () => {
@@ -53,7 +89,7 @@ test('with reduced motion nothing sways or leans', () => {
   const rig = createRig(true);
   rig.point(1, 1);
   assert.equal(run(rig, 5), false);
-  assert.deepEqual(cam.at, POSE.pos);
+  assert.ok(cam.at.every((value, i) => Math.abs(value - POSE.pos[i]) < 1e-9));
   assert.ok(cam.turns.every(a => Math.abs(a) === 0));
 });
 

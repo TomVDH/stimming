@@ -3,6 +3,7 @@ import { BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Cylinder
 import { POSTS } from '../measures.ts';
 import { SODIUM } from '../light.ts';
 import { M, PACKS, box, put, shade } from './kit.ts';
+import { paint, sticker } from './print.ts';
 import { line, skin, type Point } from './loft.ts';
 
 /** A straight iron stair along the front, down from a landing. dir is the way down. */
@@ -76,31 +77,40 @@ export function person(g: Group, x: number, y: number, z: number, turn: number, 
   g.add(p);
 }
 
-/** A street lamp: a tapered steel pole, a swept arm, a cobra head. One lamp in the frame casts shadows. */
+/** Montréal's col de cygne. The long arm levels out before the glass bowl. */
 export function lamp(g: Group, x: number, z: number, o: { k?: number; shadow?: boolean; dx?: number } = {}): SpotLight {
-  const { k = 170, shadow = false, dx = 0 } = o, y = 6.4, hz = z + POSTS.arm;
-  put(g, new CylinderGeometry(0.055, 0.1, 5.9, 18), M.steel, x, 2.8, z);
-  put(g, new CylinderGeometry(0.15, 0.17, 0.5, 18), M.steel, x, 0.1, z);
-  put(g, new SphereGeometry(0.06, 14, 8), M.steel, x, 5.75, z);
-  // The hatch to the wires.
-  box(g, M.steel, [x - 0.05, x + 0.05], [0.75, 1.05], [z + 0.08, z + 0.1]);
-  const arm = new CatmullRomCurve3([new Vector3(x, 5.6, z), new Vector3(x, 6.05, z + 0.08), new Vector3(x, 6.36, z + 0.34), new Vector3(x, 6.48, hz - 0.24)]);
-  put(g, new TubeGeometry(arm, 24, 0.034, 10), M.steel);
-  const ridge = arm.getPoints(24).slice(13).map(p => p.add(new Vector3(0, 0.035, 0)));
-  put(g, new TubeGeometry(new CatmullRomCurve3(ridge), 14, 0.032, 8), M.snow);
+  const { k = 170, shadow = false, dx = 0 } = o, y = POSTS.height + .14, hz = z + POSTS.arm;
+  const join = y - 1.84;
+  put(g, new CylinderGeometry(.06, .116, join, 16), M.steel, x, join / 2, z);
+  put(g, new CylinderGeometry(.125, POSTS.radius, .56, 12), M.steel, x, .28, z);
+  for (const [at, r, h] of [[.54, .136, .05], [join - .06, .068, .17], [join + .04, .062, .04]]) {
+    put(g, new CylinderGeometry(r, r, h, 16), M.trim, x, at, z);
+  }
+  box(g, M.iron, [x - .052, x + .052], [.74, 1.06], [z + .09, z + .111]);
+  box(g, M.steel, [x - .044, x + .044], [.75, 1.05], [z + .11, z + .115]);
+  const arm = new CatmullRomCurve3([
+    new Vector3(x, join, z), new Vector3(x, join + .55, z + .08),
+    new Vector3(x, y - .67, z + .47), new Vector3(x, y - .16, z + 1.15),
+    new Vector3(x, y + .055, hz - .96), new Vector3(x, y + .075, hz - .34),
+  ]);
+  put(g, new TubeGeometry(arm, 28, .042, 10), M.steel);
+  const ridge = arm.getPoints(28).slice(12).map(p => p.add(new Vector3(0, .045, 0)));
+  put(g, new TubeGeometry(new CatmullRomCurve3(ridge), 16, .036, 8), M.snow);
   // Seen from above, the head is a long drop: narrow at the arm, round at the end.
   const head = line([[0, 0.045], [0.14, 0.075], [0.3, 0.135], [0.5, 0.145], [0.62, 0.09], [0.66, 0.02]]), crown = line([[0, 0.05], [0.2, 0.09], [0.42, 0.1], [0.6, 0.06], [0.66, 0.015]]);
   const shell = (over: number, lift: number, from: number): Point[][] => Array.from({ length: 19 }, (_, i) => {
     const u = 0.66 * i / 18, w = head(u) * over, c = crown(u) + lift * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.min(1, (u + 0.02) / 0.7))));
-    return Array.from({ length: 17 }, (_, j): Point => { const a = from + (Math.PI - from * 2) * j / 16; return [x - Math.cos(a) * w, y + 0.03 + Math.sin(a) * c, hz - 0.36 + u]; });
+    return Array.from({ length: 17 }, (_, j): Point => { const a = from + (Math.PI - from * 2) * j / 16; return [x + Math.cos(a) * w * 1.18, y + .03 + Math.sin(a) * c, hz - .5 + u * 1.16]; });
   });
   skin(g, shell(1, 0, 0), () => M.steel);
-  skin(g, shell(0.94, 0.09, 0.35), () => M.snow);
-  box(g, M.steel, [x - 0.1, x + 0.1], [y + 0.005, y + 0.035], [hz - 0.3, hz + 0.24]);
-  // The lens hangs under it.
-  put(g, new SphereGeometry(0.12, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.lamp, x, y + 0.01, hz + 0.04).scale.set(0.95, 0.75, 1.5);
+  skin(g, shell(.97, .055, .32), () => M.snow);
+  // A dark gasket separates the pressed glass from the aluminium reflector.
+  put(g, new CylinderGeometry(.164, .151, .04, 24), M.steel, x, y + .016, hz).scale.z = 1.38;
+  put(g, new CylinderGeometry(.148, .142, .017, 24), M.iron, x, y - .011, hz).scale.z = 1.34;
+  box(g, M.steel, [x - .058, x + .058], [y, y + .036], [hz - .425, hz - .14]);
+  put(g, new SphereGeometry(.14, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.lamp, x, y - .018, hz).scale.set(.97, .92, 1.31);
   const l = new SpotLight(SODIUM, k, 22, 1.05, 0.7, 2);
-  l.position.set(x, y - 0.1, hz);
+  l.position.set(x, POSTS.height, hz);
   l.target.position.set(x + dx, 0, hz + 0.4);
   if (shadow) shade(l);
   g.add(l, l.target);
@@ -162,6 +172,16 @@ export function noParking(g: Group, x: number, z: number, turn: number) {
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 8;
   put(s, new PlaneGeometry(w - 0.01, h - 0.01), new MeshStandardMaterial({ map, roughness: 0.6 }), 0, 2.25 + h / 2, 0.008);
+  // A temporary orange snow-loading ban, wired below the permanent sign.
+  const tow = paint(480, 264, d => {
+    d.fillStyle = '#ff6714'; d.fillRect(0, 0, 480, 264);
+    d.drawImage(c, 0, 0, c.width, c.width, 12, 12, 137, 137);
+    d.fillStyle = '#171310'; d.textAlign = 'center';
+    d.font = 'bold 92px Arial'; d.fillText('19 h - 7 h', 307, 109, 290);
+    d.font = 'bold 56px Arial'; d.fillText('DÉNEIGEMENT  →', 240, 226, 447);
+  });
+  sticker(s, tow, .015, 1.92, .013, .47, .26, -.055);
+  for (const y of [1.825, 2.01]) box(s, M.iron, [-.04, .04], [y, y + .008], [-.06, .02]);
   s.position.set(x, 0, z);
   s.rotation.y = turn;
   g.add(s);

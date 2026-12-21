@@ -4,11 +4,11 @@ import * as TSL from 'three/tsl';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 import { reduced, whenVisible } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
-import { startRenderer } from '../../shared/backend.js';
+import { forceGL, startRenderer } from '../../shared/backend.js';
 import { makeScreenLight } from '../../shared/screenlight-tsl.js';
 import { makeToyFilm, type ToyFilm, type ToyFilmLight } from '../../shared/film-tsl.js';
 import { filmClock } from '../../shared/film.js';
-import { GIV } from './light.ts';
+import { GIV, SSR } from './light.ts';
 import type { Fog } from './fog.ts';
 import { createRig, type Pose, type Rig } from './camera.ts';
 
@@ -65,7 +65,11 @@ export interface View {
 const SETTLE = 1.2;
 
 export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise<View> {
-  const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas, antialias: false });
+  // SSGI fills the default 32 bytes per sample. Mirror needs one more attachment.
+  const adapter = forceGL(location.search, navigator.userAgent) ? null : await navigator.gpu?.requestAdapter().catch(() => null);
+  const mirror = (adapter?.limits.maxColorAttachmentBytesPerSample ?? 0) >= 40;
+  const requiredLimits = mirror ? { maxColorAttachmentBytesPerSample: 40 } : undefined;
+  const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas, antialias: false, requiredLimits });
   renderer.toneMapping = GPU.AgXToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
@@ -87,15 +91,15 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   const mrt = (out: Parameters<typeof TSL.mrt>[0]) => {
     const m: any = TSL.mrt(out);
     for (const k of ['normal', 'diffuseColor']) m.setBlendMode(k, m.getBlendMode('output'));
+    if ('metalrough' in out) m.setBlendMode('metalrough', m.getBlendMode('output'));
     return m;
   };
   const sl = makeScreenLight({ ...TSL, mrt }, GPU, renderer, scene, camera, {
     ssgi: a.ssgi, ao: b.ao, ssr: c.ssr, traa: d.traa, denoise: e.denoise, temporalReproject: f.temporalReproject, recurrentDenoise: g.recurrentDenoise,
   });
 
-  // The camera hardly moves: the blur only needs the distance to the shop.
-  const reach = () => Math.hypot(shot.aim[0] - shot.pos[0], shot.aim[1] - shot.pos[1], shot.aim[2] - shot.pos[2]);
-  const film = makeToyFilm(TSL, GPU, renderer, { toy: 'depanneur', camera, dist: reach, reduced, look: null });
+  const rig = createRig(reduced()), pose: Pose = { pos: shot.pos, aim: shot.aim, fov: shot.fov };
+  const film = makeToyFilm(TSL, GPU, renderer, { toy: 'depanneur', camera, dist: () => rig.focus, reduced, look: null });
   const beat = filmClock(film.look.fps), spot = new GPU.Vector3();
   let lens: Lamp | null = null;
   const dirt = () => {
@@ -108,7 +112,6 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   const el = () => renderer.domElement;
   const fns: ((dt: number) => void)[] = [];
   let awake = SETTLE, visible = false, fog: Fog | null = null, step = 1 / 60;
-  const rig = createRig(reduced()), pose: Pose = { pos: shot.pos, aim: shot.aim, fov: shot.fov };
   const place = (dt: number) => {
     const moves = rig.place(camera, pose, dt);
     steady.position.copy(camera.position);
@@ -193,7 +196,8 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       if (visible && asleep) renderer.setAnimationLoop(loop);
     },
     light(mode) {
-      sl.set({ gi: mode, ssr: 'off', view: 'lit', cut: 0 }, GIV, {});
+      const ssr = backend === 'webgpu' && mirror && SSR.amount > 0 ? 'mirror' : 'off';
+      sl.set({ gi: mode, ssr, view: 'lit', cut: 0 }, GIV, SSR);
       // A new value alone keeps the graph, so nothing compiles again.
       if ((sl.pipe as { outputNode: unknown }).outputNode !== joined) join();
       view.wake();

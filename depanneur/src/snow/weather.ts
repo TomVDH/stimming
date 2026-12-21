@@ -18,7 +18,7 @@ export const SETTLE = { rate: 3 };
 const SWEEP = 32;
 const SKY = DEV_WIRES.sky.depanneur, FLAKE = DEV_WIRES.precip.depanneur, RUSHES = DEV_WIRES.rushfog.depanneur, NONE = {};
 // The wind blows from the front street across the crossing.
-const WAY = [0.86, -0.5] as const;
+export const WAY = [0.86, -0.5] as const;
 
 /** Film, as the flakes need it: while it is on, its shutter sets their streak. */
 export interface Shutter { readonly on: boolean; readonly look: { fps: number; shutter: number } }

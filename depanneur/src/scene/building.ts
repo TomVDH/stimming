@@ -1,7 +1,7 @@
 // The corner building above the shop: brick, deep windows, a bracketed cornice, the flat's door and stair.
 // HOUSE in measures.ts holds its outer size.
 import { CubicBezierCurve, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Path, PlaneGeometry, Shape, Vector2, type Group, type Material, type Mesh } from 'three/webgpu';
-import { CUT, FRONT, HOUSE } from '../measures.ts';
+import { CUT, FLUE, FRONT, HOUSE } from '../measures.ts';
 import { GLASS, OPENINGS, type Opening } from './flat.ts';
 import { M, box, icicles, live, matte, put, type Span } from './kit.ts';
 import { brick, stone } from './houses.ts';
@@ -158,6 +158,10 @@ export function building(g: Group, front: Group, side: Group): Pane[] {
   box(g, wall, [-1.5, -0.7], [H, H + 1.25], [-6.9, -6.1]);
   box(g, stone, [-1.56, -0.64], [H + 1.25, H + 1.34], [-6.96, -6.04]);
   box(g, M.snow, [-1.53, -0.67], [H + 1.34, H + 1.46], [-6.93, -6.07]);
+  const { x, y, z, radius } = FLUE;
+  put(g, new CylinderGeometry(radius, .2, .34, 20), M.paint, x, y - .17, z);
+  put(g, new CylinderGeometry(.18, .18, .06, 20), M.iron, x, y - .03, z);
+  put(g, new CylinderGeometry(radius, radius, .01, 20), M.black, x, y, z);
   put(g, new CylinderGeometry(0.06, 0.06, 0.7, 10), M.steel, -5.8, H + 0.55, -3.2);
   return OPENINGS.map(o => fit(o.wall === 'front' ? front : side, o));
 }

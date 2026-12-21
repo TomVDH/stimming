@@ -1,5 +1,4 @@
 // Dépanneur: one shift of a corner store, in the snow.
-// The shop and the people are a blockout: plain shapes at true size.
 import { pageReady, reduced, stage as mark } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { LAMPS } from './measures.ts';
@@ -8,6 +7,7 @@ import { createView } from './view.ts';
 import { createStreet } from './scene/street.ts';
 import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
 import { createShop } from './scene/shop.ts';
+import { chimney } from './scene/chimney.ts';
 import { createSnow } from './snow/grid.ts';
 import { createSurface } from './snow/surface.ts';
 import { LOOK, snowLook } from './snow/look.ts';
@@ -19,7 +19,7 @@ import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL } from './light.ts';
 import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
-import { createBar, H, shift, showTime } from './ui/bar.ts';
+import { createBar, H, readPosters, shift, showTime } from './ui/bar.ts';
 
 if (document.querySelector('.intro')) playIntro({ ready: pageReady(9000) });
 mark('build');
@@ -29,8 +29,10 @@ try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
   let shot = shotOf(bar.setting('view')?.value);
   const view = await createView(document.getElementById('view') as HTMLCanvasElement, shot);
-  const shop = createShop(), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
+  const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
   const street = createStreet(look);
+  H.posters = shop.posters;
+  shop.posters(readPosters(bar));
   view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
   shop.set({ sign: true, fridge: true, rows: [true, true, true] });
   let rooms: Rooms | null = null;
@@ -42,12 +44,15 @@ try {
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
   const still = reduced(), weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
+  const plume = chimney(view.scene, still);
   H.light = () => {
+    plume?.relight();
     street.dim();
     rooms?.dim();
     shop.dim();
     // The near lamp on the side street shines into the lens.
-    view.lamp({ at: [LAMPS[2].x, 6.3, LAMPS[2].z], col: [1, 0.8, 0.55], k: LEVEL.street.value });
+    const { x, y, z } = LAMPS[2];
+    view.lamp({ at: [x, y, z], col: [1, .8, .55], k: LEVEL.street.value });
     view.wake();
   };
   H.light();
@@ -58,7 +63,6 @@ try {
   H.wake = () => view.wake();
   H.view = id => {
     shot = shotOf(id);
-    flakes.frame(shot.pos, shot.aim);
     shovel.hide();
     view.cut(shot);
   };
@@ -71,7 +75,7 @@ try {
     e.preventDefault();
     H.home();
   });
-  flakes.frame(shot.pos, shot.aim);
+  const ahead = view.camera.position.clone();
   view.filming(bar.setting('look')?.value === 'film');
   view.mist(fog);
   view.over(flakes.scene, flakes.size);
@@ -85,7 +89,9 @@ try {
       shop.set(stateAt(SKYV.skHour));
       showTime(bar, SKYV.skHour);
     }
+    flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);
+    plume?.step(dt, weather.wind.length());
     rooms?.step(dt);
     const held = input.step(dt), box = shovel.step(dt);
     if (box) surface.upload(box);

@@ -12,9 +12,11 @@ import { SETTLE, WX } from '../snow/weather.ts';
 import { RUSHV } from '../fog.ts';
 import { SKYV } from '../sky.ts';
 import { ROOMV } from '../scene/rooms.ts';
-import { GIV, LEVEL } from '../light.ts';
+import { SMOKEV } from '../scene/chimney.ts';
+import { GIV, LEVEL, SSR } from '../light.ts';
 import { CAM } from '../camera.ts';
 import { SHOTS } from '../shots.ts';
+import { ART, QUARTIER, SLOTS, TABAGERIE, type Print } from '../posters.ts';
 
 import { OPEN, END, createShift, clockText } from '../night/shift.ts';
 
@@ -34,9 +36,30 @@ export function showTime(ui, hour: number) {
 }
 
 /** What the bar drives; main.ts fills it once the view stands. */
-export const H = { film: (): unknown => null, look: (_film: boolean) => {}, wake: () => {}, light: () => {}, bounce: () => {}, rooms: () => {}, view: (_id: string) => {}, next: () => {}, home: () => {} };
+export const H = { film: (): unknown => null, look: (_film: boolean) => {}, wake: () => {}, light: () => {}, bounce: () => {}, rooms: () => {}, posters: (_prints: Print[]) => {}, view: (_id: string) => {}, next: () => {}, home: () => {} };
 
-const KEYS = [['drag', 'Shovel the snow'], ['let go', 'Throw it: a quick hand throws further'], ['scroll', 'Zoom'], ['arrows', 'Shovel with the keyboard'], ['V', 'Next view'], ['home', 'First view, no zoom']];
+const prints = [...Object.entries(ART).map(([value, [label]]) => ({ value, label })), { value: 'empty', label: 'Clear' }];
+const slotKey = (i: number) => `posters.slot${i}`;
+export function readPosters(ui): Print[] {
+  return SLOTS.map((_, i) => ui.setting(slotKey(i)).value);
+}
+
+function posterRows(change: (set?: Print[]) => void) {
+  const group = 'Posters';
+  const preset = (label: string, set: Print[]) => ({
+    group, type: 'button', id: `posters.${label}`, label, text: 'Apply set',
+    hint: 'Replace all seven posters with this arrangement.', onClick: () => change(set),
+  });
+  return [
+    preset('Quartier', QUARTIER), preset('Tabagerie', TABAGERIE),
+    ...SLOTS.map((label, i) => ({
+      type: 'choice', group, label, id: slotKey(i), value: QUARTIER[i], persist: true,
+      options: prints, onPick: () => change(),
+    })),
+  ];
+}
+
+const KEYS = [['drag', 'Pan on the shop, shovel on the snow'], ['right drag', 'Pan anywhere, or drag with two fingers'], ['scroll', 'Move closer or back, or pinch'], ['let go', 'Throw the snow'], ['arrows', 'Shovel with the keyboard'], ['V', 'Next view'], ['home', 'Reset the camera']];
 const VIEW = { type: 'choice', id: 'view', label: 'View', value: SHOTS[0].id, persist: true, options: SHOTS.map(s => ({ value: s.id, label: s.label })), onPick: v => H.view(v) };
 const FILM = { type: 'choice', id: 'look', label: 'Look', hint: 'Film: 30 frames a second, a light blend, a touch of blur and a film finish.', value: 'lively', persist: true,
   options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: v => H.look(v === 'film') };
@@ -65,7 +88,8 @@ const DEV = [
   cam('lean', 'Follows sideways (m)', 0, 3, 0.05, 'How far the eye goes aside with the cursor.'),
   cam('rise', 'Follows up (m)', 0, 1.5, 0.05, 'How far the eye goes up with the cursor.'),
   cam('ease', 'Follow ease (s)', 0.1, 5, 0.1, 'How long the eye takes to follow.'),
-  cam('zoom', 'Closest zoom', 1, 4, 0.1, 'How close the wheel goes.'),
+  cam('weight', 'Pan damping (s)', .08, .8, .01, 'How long the camera takes to follow a drag.'),
+  cam('distance', 'Closest distance (m)', 3, 6, .1, 'The closest the camera can move to the doorway.'),
   row('settle', 'Settles (m/h)', 12, 0.1, SETTLE.rate, 'New snow on cleared ground, in a full storm.', v => { SETTLE.rate = v; }),
   row('holds', 'Blade holds (m³)', 0.12, 0.001, BLADE.holds, 'A full blade spills to its sides.', v => { BLADE.holds = Math.max(0.005, v); }),
   row('bite', 'Scoop depth (m)', 0.4, 0.005, BLADE.bite, 'Snow that one scoop takes off.', v => { BLADE.bite = Math.max(0.01, v); }),
@@ -84,6 +108,8 @@ const DEV = [
   glint('spread', 'Spread', 0.2, 0.005, 'A wider reflection catches the eye from more angles.'),
   glint('lift', 'Wind lift', 2, 0.01, 'How many crystals a gust lifts. Zero keeps them on the snow.'),
   ...moduleRows('gi', GIV, () => H.bounce(), { call: 'ssgi' }),
+  ...moduleRows('ssr', SSR, () => H.bounce(), { call: 'mirror' }),
+  ...moduleRows('smoke', SMOKEV, () => H.light()),
   ...moduleRows('rooms', ROOMV, () => H.rooms(), { only: ['light', 'shine', 'city', 'ghost', 'lean', 'wave', 'fuzz', 'dust', 'fog', 'teal'] }),
   ...moduleRows('weather', WX, wake),
   ...moduleRows('sky', { skHour: OPEN }, (_, hour) => seek(hour), { only: ['skHour'], range: { skHour: [OPEN, END, 0.01] }, persist: false }),
@@ -94,8 +120,14 @@ const DEV = [
 ];
 
 export function createBar() {
-  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
+  const posters = posterRows(set => {
+    set?.forEach((id, i) => ui.setting(slotKey(i)).set(id));
+    H.posters(readPosters(ui));
+  });
+  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
+  readRows(ui, 'ssr', SSR);
+  readRows(ui, 'smoke', SMOKEV);
   readRows(ui, 'rooms', ROOMV);
   readRows(ui, 'weather', WX);
   readRows(ui, 'sky', SKYV);

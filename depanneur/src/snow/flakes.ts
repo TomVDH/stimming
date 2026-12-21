@@ -21,8 +21,6 @@ const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix
 const BOXES: [number, number, number][] = [[4.2, 6, 620], [12, 15, 6000], [27, 32, 11000]];
 /** A flake is under one pixel: this gain keeps its light in view. */
 const GAIN = 380;
-/** The lens is sharp at the shop's door, in metres. */
-const FOCUS = 18;
 const { fall, radius, radiusVar, flutter, rate, rateVar, lobe, expo } = PF_KINDS.snow;
 
 /** The shared module's values for this toy. */
@@ -36,8 +34,7 @@ export interface Flakes {
   /** Moves the flakes. wind is in metres a second; amount is 0 to 1; expo is in seconds. */
   step(dt: number, wind: Vector2, amount: number, expo: number, gust: number): void;
   size(w: number, h: number): void;
-  /** Stands the snow before a camera at pos that looks at aim. */
-  frame(pos: [number, number, number], aim: [number, number, number]): void;
+  frame(eye: Vector3, ahead: Vector3, distance: number): void;
 }
 
 // Both crowds see the same lamps, beam masks and shutters.
@@ -51,7 +48,7 @@ function lightAt(P: N, p: N, lobe: N, facet?: (dir: N) => N) {
     const beam = c.mul(mask(dir)).mul(P.point(float(1), d2, 0.6, 0.03)).mul(P.phase(dot(dir, view), lobe));
     lit = lit.add(facet ? beam.mul(facet(dir)) : beam);
   };
-  for (const l of LAMPS) from(l.x, 6.3, l.z, rgb(SODIUM, 110).mul(LEVEL.street), dir => smoothstep(0.42, 0.75, dir.y.negate()).mul(round(p, l)));
+  for (const l of LAMPS) from(l.x, l.y, l.z, rgb(SODIUM, .75 * l.k).mul(LEVEL.street), dir => smoothstep(0.42, 0.75, dir.y.negate()).mul(round(p, l)));
   // A flake shines in a beam and goes dark in the shadow of a bar.
   for (const { from: at, pane, cast } of BEAMS) from(at.x, at.y, at.z, rgb(ok(0.95, 0.02, 180), pane.k * 0.5).mul(LEVEL.shop).mul(TUBES), () => cast(p));
   return lit;
@@ -60,7 +57,7 @@ function lightAt(P: N, p: N, lobe: N, facet?: (dir: N) => N) {
 export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Flakes {
   const P: N = makePrecipFieldTSL(TSL), scene = new Scene(), group = new Group();
   const U: Record<string, N> = Object.fromEntries(Object.entries({ ...FALL, ...LIGHT }).map(([k, v]) => [k, uniform(v)]));
-  const res: N = uniform(new Vector2(1, 1)), t: N = uniform(0), air: N = uniform(new Vector3());
+  const res: N = uniform(new Vector2(1, 1)), t: N = uniform(0), air: N = uniform(new Vector3()), focus = uniform(18);
   const own = (v: unknown, key: string): N => uniform(v).setGroup(objectGroup).onObjectUpdate(({ object }: { object: Mesh }, self: { value: unknown }) => { self.value = object.userData[key]; });
   const mid = own(new Vector3(), 'mid'), phase = own(new Vector3(), 'phase'), edge = own(1, 'edge');
 
@@ -79,7 +76,7 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
 
   const perM = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(c1.w.mul(2));
   const rad = U.radius.add(U.radiusVar.mul(seed.x)).mul(big).mul(perM);
-  const w = P.width(rad, P.coc(c1.w, float(FOCUS), float(0.006), res.y), 6);
+  const w = P.width(rad, P.coc(c1.w, focus, float(0.006), res.y), 6);
   const s = P.streak(P.px(c0, res), P.px(c1, res), w, P.planeCorner(positionGeometry.xy), res, float(0.5));
   const q = varying(s.q, 'vFlakeQ'), len = varying(s.len, 'vFlakeL'), wide = varying(s.w, 'vFlakeW');
   // The flakes nearest the lens stay faint: they are only blur.
@@ -147,12 +144,21 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   const glints = new Mesh(g, crystal);
   glints.frustumCulled = false;
 
+  const next = new Vector3();
   return {
     scene, glints,
     size(wide, high) { res.value.set(wide, high); },
-    frame(pos, aim) {
-      const eye = new Vector3(...pos), ahead = new Vector3(...aim).sub(eye).normalize();
-      for (const { mesh, far } of boxes) (mesh.userData.mid as Vector3).copy(eye).addScaledVector(ahead, far);
+    frame(eye, ahead, distance) {
+      focus.value = distance;
+      // Move the wrap bounds, not the snow. The vertical phase counts down.
+      for (const { mesh, far } of boxes) {
+        const { mid, phase } = mesh.userData as { mid: Vector3; phase: Vector3 };
+        next.copy(eye).addScaledVector(ahead, far);
+        phase.x += mid.x - next.x;
+        phase.y += next.y - mid.y;
+        phase.z += mid.z - next.z;
+        mid.copy(next);
+      }
     },
     step(dt, wind, amount, streak, gust) {
       glints.visible = GLINT.amount > 0 && GLINT.count > 0 && GLINT.size > 0;

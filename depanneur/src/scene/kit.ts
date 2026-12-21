@@ -1,8 +1,7 @@
 // Small parts for the set: materials, boxes, windows, signs and light panels.
-import { BoxGeometry, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, RectAreaLight, SRGBColorSpace, type Material, type Object3D, type SpotLight } from 'three/webgpu';
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RectAreaLight, type Material, type Object3D, type SpotLight } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ok } from '../color.ts';
-import { HUES, type Sheet } from '../light.ts';
 import { iceEdge } from './ice.ts';
 
 export const matte = (L: number, C: number, h: number, roughness = 0.9) =>
@@ -31,7 +30,8 @@ export const PACKS = [matte(0.6, 0.19, 28), matte(0.8, 0.15, 90), matte(0.55, 0.
 export function put(g: Object3D, geo: BufferGeometry, mat: Material, x = 0, y = 0, z = 0): Mesh {
   const m = new Mesh(geo, mat);
   m.position.set(x, y, z);
-  m.castShadow = m.receiveShadow = !(mat instanceof MeshBasicMaterial);
+  m.receiveShadow = !(mat instanceof MeshBasicMaterial);
+  m.castShadow = m.receiveShadow && !mat.transparent;
   g.add(m);
   return m;
 }
@@ -44,7 +44,7 @@ export function bake(root: Group): Group {
     const m = o as Mesh;
     if (!m.isMesh || m.userData.keep) return;
     const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
     const mat = m.material as Material, list = sets.get(mat) ?? [];
     list.push(g.applyMatrix4(m.matrixWorld));
     sets.set(mat, list);
@@ -73,44 +73,19 @@ export function win(g: Group, x: number, y: number, w: number, h: number, pane: 
 }
 // One ice material lets bake merge every edge on both streets.
 const ice = new MeshPhysicalMaterial({
-  color: ok(0.84, 0.024, 235), roughness: 0.19, ior: 1.31, clearcoat: 0.65,
-  clearcoatRoughness: 0.13, transparent: true, opacity: 0.72, depthWrite: false,
+  color: ok(0.82, 0.019, 225), roughness: 0.14, ior: 1.31, clearcoat: 0.48,
+  clearcoatRoughness: 0.09, transparent: true, vertexColors: true, depthWrite: false,
 });
 
 export function icicles(g: Group, x0: number, x1: number, y: number, z: number) {
-  const { positions, indices } = iceEdge(x0, x1, y, z);
+  const { positions, indices, colors } = iceEdge(x0, x1, y, z);
   if (!indices.length) return;
   const geo = new BufferGeometry();
   geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new Float32BufferAttribute(colors, 4));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   put(g, geo, ice);
-}
-
-/** A lit plastic sign, w by h metres. It faces +z. Each line: text, height from the top, size. */
-export function sign(lines: [string, number, number][], w: number, h: number, back: string, ink: string, k = 1.6): Mesh {
-  const c = document.createElement('canvas'), px = 300;
-  c.width = Math.round(w * px); c.height = Math.round(h * px);
-  const g = c.getContext('2d')!;
-  g.fillStyle = back; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const [text, at, size] of lines) {
-    g.font = `800 ${size * px}px "Arial Narrow", Arial, sans-serif`;
-    g.fillText(text, c.width / 2, at * px, c.width * 0.94);
-  }
-  const map = new CanvasTexture(c);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
-  const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map }));
-  (m.material as MeshBasicMaterial).color.setScalar(k);
-  m.userData.keep = true;
-  return m;
-}
-
-/** The posters, lit through from the shop. */
-export const PAPERS = HUES.map(c => new MeshBasicMaterial({ color: c.clone().multiplyScalar(1.5) }));
-export function posters(g: Group, sheets: Sheet[], z: number) {
-  for (const [x, y, w, h, i] of sheets) put(g, new PlaneGeometry(w, h), PAPERS[i], x + w / 2, y + h / 2, z);
 }
 
 /** A broad soft light that shines the way its parent's +z runs, tipped down. */

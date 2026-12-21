@@ -23,7 +23,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - The design and the build plan: `docs/plans/depanneur.md`. Tom judges each step before the next.
 - `src/measures.ts` holds every size.
 - Snow and weather came first. The street, the cars and the lamps followed; the shop and its building came after (Tom, 2026-12-19: "not yet the store and corner building"; then "for the building, the dep interior etc (we will make use of sonder shaders for apartments above").
-- No brand on the sign or the posters.
+- The shop name is fictional. Tom supplied two poster sheets and asked for their logos in the windows (2026-12-21).
 
 ## Direction
 
@@ -32,18 +32,20 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 
 ## Controls
 
-- Drag: shovel. One scoop takes a layer of 0.1 m: the walk needs about five to reach the ground, the bank seven. The blade holds 0.045 m³; the rest falls off both ends as lumps. Let go: it throws the load, farther for a quick hand. Arrow keys: shovel at walking pace, with a short throw at the end.
-- Move the mouse: the eye leans up to 0.9 m aside and 0.35 m up, over 2.2 s, as in Sonder. It holds still while the hand shovels. Wheel: zoom, up to 2.2 times (Tom, 2026-12-19: "for now"). The camera always sways a little, at Sonder's size on the screen. With reduced motion it neither sways nor leans.
-- View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home goes back to the first view and opens the zoom. The shovel works in every view.
+- Drag on snow: shovel. One scoop takes a layer of 0.1 m: the walk needs about five to reach the ground, the bank seven. The blade holds 0.045 m³; the rest falls off both ends as lumps. Let go: it throws the load, farther for a quick hand. Arrow keys: shovel at walking pace, with a short throw at the end.
+- Drag on the building, right-drag anywhere or drag with two fingers: pan round the corner and up or down. The camera eases to a stop. The wheel or a pinch moves the eye to within 3.6 m of the door at the same focal length. Near the glass, the camera tracks along each wall.
+- The eye leans after the cursor and sways a little, as in Sonder. It holds still while the hand shovels. Reduced motion cuts the sway, lean and easing.
+- View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Lively.
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
 - Settings and Dev share Storm and Fog.
-- Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
+- Dev > Posters: apply Quartier or Tabagerie to all seven slots. Use the arrows on a slot to choose a print or Clear. The three front slots run from the stairs to the neon, the three side slots from the door down Maridat. The last slot is beside the door.
+- Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Screen reflections, Smoke, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
 - Snow crystals has Brightness, Radius, Density, Spread and Wind lift. Set Wind lift to zero for still glints. Set Brightness to zero to hide them.
 
 ## Renderer and libraries
 
-three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`). The importmap is ramen's, word for word. Bounce light: `shared/screenlight-tsl.ts`, SSGI on WebGPU, off on WebGL2. It runs on the module's defaults; the toy's own values go in `FX_PRESETS.depanneur.gi`.
+three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`). The importmap is ramen's, word for word. `shared/screenlight-tsl.ts` runs SSGI on WebGPU and adds Mirror on adapters with at least 40 colour attachment bytes per sample. Both are off on WebGL2. Presets: `FX_PRESETS.depanneur.gi` and `.ssr`.
 
 ## Shared modules
 
@@ -70,11 +72,16 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/light.ts` | The light levels, the lamp and tube colours, the panes, and the shop's beams with the shadow of their bars and posters |
 | `src/fog.ts` | The rushing fog's light (city, street lamps, shop beams), its path round the corner, and the shop, which it stays out of |
 | `src/shots.ts` | The seven views: place, aim, lens, and how far each leans |
-| `src/camera.ts` | The camera's sway, lean, zoom and cut, pure |
+| `src/camera.ts` | The camera's sway, lean, damped pan, dolly and cut, pure |
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
-| `src/scene/shop.ts`, `kit.ts` | The shop and its lights, a blockout; materials and small parts |
+| `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |
+| `src/scene/print.ts`, `threshold.ts` | Dépanneur Maridat and Tabagerie Gardavoux light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, crates and newspaper box |
+| `src/posters.ts`, `posters.webp` | The 19 crops from Tom's sheets, their ink colours and the two sets. The paper and its shadow fit the same rectangle. |
+| `src/scene/decals.ts`, `decals.webp` | Seven small stickers from Tom's sheets and three painted payment marks. One cutout spans the door and the two narrow panes. |
+| `src/scene/stock.ts`, `bake/cooler.py` | Aisles, wrappers, checkout and refrigerated stock. Blender bakes the cooler to `cooler.webp` |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door, landing and stair |
+| `src/scene/chimney.ts` | The flue's plume on `shared/smoke2d.ts`, `fluid2d.ts` and `smoke.js`. A 144 × 96 grid on WebGL2 with float targets feeds both backends. The snow's wind drives it at up to 20 steps a second. Reduced motion holds the first warm frame. |
 | `src/scene/flat.ts` | The flat as numbers: its openings, its rooms, its curtains, pure |
 | `src/scene/rooms.ts` | Sonder's rooms behind the flat's windows: their light, the TV, the Dev values |
 | `src/scene/cars.ts`, `loft.ts` | Parked cars in three plain shapes, no make; smooth skins from rows of points |
@@ -98,7 +105,7 @@ Icicles grow in separate runs along the outer lip of the cornices. The crystals 
 
 The street pass tests the crystals against its depth. `view.ts` blends the pass's normal and colour layers, so a glint leaves the snow's own values for the bounce light. The sky, lamps and shop windows light them. The falling flakes keep their own pass.
 
-One scene pass, then the bounce light and its smoothing (`screenlight-tsl.ts`). The rushing fog goes over that frame, then the flakes, a second scene: the smoothing would smear both. AgX tone map. With Look Film, shared Film takes that finished frame: 30 frames a second, the blend and the finish; the near lamp on the side street lights the lens dirt. The camera hardly moves, so Film's blur moves nothing; its shutter sets the flakes' streak instead. Four shadow maps: the shop's three beams and the street lamp.
+One scene pass, then the bounce light and its smoothing (`screenlight-tsl.ts`). The rushing fog goes over that frame, then the flakes, a second scene: the smoothing would smear both. AgX tone map. With Look Film, shared Film takes that finished frame: 30 frames a second, the blend and the finish; the near lamp on the side street lights the lens dirt. Film and the flakes follow the camera's focus distance. The flake boxes follow the eye, but the flakes stay in world space. Four shadow maps: the shop's three beams and the street lamp.
 
 The shop lights the street through three panes: the front, the side and the door. Each pane throws one beam from a point behind the glass. A mask of the pane (bars black, posters in their colours) shades the beam, and the shade blurs with distance. The snow, the fog and the flakes read the same beam, so a window bar shades all three. People, the near car, the shovel and the snowbanks throw shadows in the beams (layer `CASTS`).
 
@@ -128,19 +135,29 @@ Measured 2026-12-20, WebGPU, at 1309 x 1068, with the flat filling the frame, th
 
 `stimming.depanneur.look` keeps the Look.
 
+`stimming.depanneur.posters.slot0` through `slot6` keep the seven picks. A new visit with no picks starts with Quartier.
+
 ## Attributions
 
-None.
+Street reference: [rue Villeneuve, Images Montréal](https://imtl.org/rue_montreal.php?rue=Villeneuve). In the toy, rue Villeneuve Ouest meets the fictional chaussée C. Maridat. The signs and notices are drawn in the toy. The two enamel signs catch the light of the canopy until 23:00.
+
+The street lamps follow the long *col de cygne* and glass bowl in [Denis Giroux's Montréal photograph](https://denisgiroux.ca/galleries/villes/montreal_1970/photos/Denis_Giroux_Image-3-.jpg). Tom chose the orange sodium light for these fixtures. The bowls, fog, snow and lens use the same lamp positions.
+
+The condensation catches street light. Its backlight drops with each row of tubes and goes out at 23:02. Air trapped in the ice clouds the roots more than the ribbed tips. The plume takes its light from the sky and the street.
+
+The payment stack uses Chargex and Visa together, as in the [17 September 1977 supplement to La Presse](https://numerique.banq.qc.ca/patrimoine/details/52327/2610726), above Master Charge and American Express.
 
 ## Tests and QA
 
-`tests/depanneur-snow.test.mjs`: 28 tests. The blade keeps the snow's volume and scrapes to the ground; a throw clears a deep bank and goes as far as the hand is quick; fast sweeps leave no high mound; no lump pops off; every mesh that a shader moves keeps its last place; a pile holds no slope that is too steep; a wall shows no grid steps; the snowfall refills and stops; every light level has its Dev row. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, the zoom, the cut, reduced motion, and that no view stands in a wall or centres the shop.
+`tests/depanneur-posters.test.mjs`: both sets fill the seven slots. Each print fits tall and wide glass without distortion. Clear removes the print from the light mask.
+
+`tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates and paper box. A throw clears a deep bank. The tests also cover slopes, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
 
 `tests/depanneur-flat.test.mjs`: 5 tests. Each window looks into one room, fits its wall and has its cover; the rooms do not overlap; the shared rows hold the module's defaults.
 
 ## Known issues
 
-- The shop is a blockout: plain boxes, blank posters. The people stand still.
+- The people stand still.
 - The flat's rooms are bare: walls, a lamp, curtains, a blind and a TV's glow. Tom keeps the light rooms (2026-12-20: "Keep light rooms"). Furniture needs the full rooms; a person also needs their figures.
 - A check that draws by hand in a hidden tab shows the fog and the flakes on black. Three.js draws a scene pass once per screen frame, and a hidden tab has none. Bring the tab to the front to check.
 

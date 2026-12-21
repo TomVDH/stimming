@@ -1,4 +1,4 @@
-// The hand: a drag pushes the shovel and letting go throws the snow. The arrow keys push it too.
+// Snow takes the shovel. The rest of the frame takes the camera.
 import { Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three/webgpu';
 import { HOUSE } from './measures.ts';
 import { groundAt, inside, topAt, type Snow } from './snow/grid.ts';
@@ -45,6 +45,12 @@ export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: Per
   const pick = picker(camera, snow, canvas), keys = new Set<string>();
   // The blade runs on the ground: a drag keeps the gap it starts with.
   let drag = -1, gapX = 0, gapZ = 0;
+  const fingers = new Map<number, PointerEvent>();
+  const grip = () => {
+    const [a, b = a] = fingers.values();
+    return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2,
+      span: Math.max(12, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)) };
+  };
   // The last places of the hand: they give its pace when it lets go.
   const trail: { t: number; x: number; z: number }[] = [];
   const pace = (t: number): [number, number] => {
@@ -59,27 +65,51 @@ export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: Per
   };
   canvas.addEventListener('wheel', e => {
     // Shift and the wheel scroll the page.
-    if (e.ctrlKey || e.shiftKey) return;
+    if (e.shiftKey || drag >= 0) return;
     e.preventDefault();
-    rig.zoom(Math.exp(-Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 30 : 1))) * 0.0012));
+    // A trackpad pinch arrives as a control-wheel event.
+    const wheel = e.deltaY * (e.deltaMode ? 30 : 1) * (e.ctrlKey ? .01 : .0017);
+    rig.zoom(Math.exp(-Math.max(-.5, Math.min(.5, wheel))));
+    shovel.hide();
     wake();
   }, { passive: false });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {
-    if (e.button || drag >= 0) return;
-    const p = pick(e, 'top'), g = pick(e, 'ground');
-    if (!p) return;
-    drag = e.pointerId;
+    if (fingers.size >= 2 || (fingers.size && e.pointerType !== 'touch')) return;
+    fingers.set(e.pointerId, e);
+    canvas.setPointerCapture(e.pointerId);
     keys.clear();
+    const p = !e.button && fingers.size === 1 ? pick(e, 'top') : null;
+    if (!p) {
+      drag = -1;
+      rig.hold(false);
+      rig.point(0, 0);
+      shovel.hide();
+      wake();
+      return;
+    }
+    const g = pick(e, 'ground');
+    drag = e.pointerId;
     gapX = g ? p[0] - g[0] : 0; gapZ = g ? p[1] - g[1] : 0;
     trail.length = 0;
-    canvas.setPointerCapture(drag);
     // A moving eye would drag the blade along.
     rig.hold(true);
     shovel.down(...p);
     wake();
   });
   canvas.addEventListener('pointermove', e => {
-    if (drag >= 0 && e.pointerId !== drag) return;
+    if (fingers.size && !fingers.has(e.pointerId)) return;
+    if (fingers.size) {
+      const previous = grip();
+      fingers.set(e.pointerId, e);
+      if (drag < 0) {
+        const now = grip();
+        rig.pan((now.x - previous.x) / canvas.clientWidth, (now.y - previous.y) / canvas.clientHeight);
+        if (fingers.size === 2) rig.zoom(now.span / previous.span);
+        wake();
+        return;
+      }
+    }
     if (e.pointerType === 'mouse') lookAt(e);
     // A fast hand gives several places per event.
     for (const c of drag >= 0 && e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
@@ -95,6 +125,7 @@ export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: Per
     wake();
   });
   const end = (e: PointerEvent) => {
+    fingers.delete(e.pointerId);
     if (e.pointerId !== drag) return;
     drag = -1;
     rig.hold(false);
@@ -103,13 +134,14 @@ export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: Per
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('lostpointercapture', end);
   canvas.addEventListener('pointerleave', () => { rig.point(0, 0); if (drag < 0 && !keys.size) { shovel.hide(); wake(); } });
 
   stage.addEventListener('keydown', e => {
     if (!e.key.startsWith('Arrow') || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     // One hand holds the blade: the keys wait for the drag to end.
-    if (drag >= 0) return;
+    if (fingers.size) return;
     if (!keys.size) shovel.down(shovel.x, shovel.z);
     keys.add(e.key);
     wake();

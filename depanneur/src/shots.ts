@@ -7,7 +7,7 @@ const near = 0.3, far = 90;
 /** In the order that V takes. The first one opens the toy. */
 export const SHOTS: Shot[] = [
   // One floor up, across the crossing.
-  { id: 'crossing', label: 'Crossing', pos: [8.4, 4.3, 15.4], aim: [-1.5, 2.1, -1.6], fov: 38, width: 10.5, near, far },
+  { id: 'crossing', label: 'Crossing', pos: [8.4, 4.3, 15.4], aim: [-1.5, 3.25, -1.6], fov: 38, width: 10.5, near, far },
   // Square to the wall and dead level: the sign sits right, the block runs left.
   { id: 'opposite', label: 'Opposite', pos: [-7.8, 1.7, 19.5], aim: [-7.8, 3.1, 0], fov: 38, width: 17, loose: 0.4, near, far },
   // The front street from its middle: a dark figure against the glass.

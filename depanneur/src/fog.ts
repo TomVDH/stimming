@@ -58,7 +58,7 @@ export function createFog(view: View, sky: Sky): Fog {
       return k.mul(up * EVERY).mul(LEVEL.snow).mul(max(v.y, 0)).mul(inverseSqrt(d2)).div(d2);
     };
     for (const l of LAMPS) {
-      const v = p.sub(vec3(l.x, 6.3, l.z)).toVar(), d2 = dot(v, v).toVar(), way = v.mul(inverseSqrt(max(d2, 1e-3)));
+      const v = p.sub(vec3(l.x, l.y, l.z)).toVar(), d2 = dot(v, v).toVar(), way = v.mul(inverseSqrt(max(d2, 1e-3)));
       const ends = float(1).sub(d2.mul(d2).div(REACH ** 4)).max(0);
       // The block on the corner stands in the way of the lamp and of its patch.
       const k = rgb(SODIUM, l.k).mul(LEVEL.street).mul(round(p, l)).toVar();

@@ -273,10 +273,14 @@ test('the wall of an oblique lane shows no grid steps', whole(() => {
   }
 }));
 
-test('the snow under the parked car stays', () => {
-  const s = createSnow(), { x, z } = G.PARKED, was = heightAt(s, x, z);
-  push(s, x - 2, z, x + 2, z, 0.7);
-  assert.equal(heightAt(s, x, z), was);
+test('the blade leaves the snow under the car, paper box, crates and lamp base', () => {
+  const s = createSnow();
+  for (const { x, z } of [G.PARKED, G.NEWS, G.EMPTIES, { x: G.POSTS.line, z: -G.POSTS.side[0] }]) {
+    const was = heightAt(s, x, z);
+    assert.ok(was > PACKED);
+    push(s, x - 2, z, x + 2, z, 0.7);
+    assert.equal(heightAt(s, x, z), was);
+  }
 });
 
 test('a fallen lump lies on the snow, sinks away, and goes with the snow under it', whole(() => {
@@ -390,12 +394,15 @@ test('every level of the light has its Dev row, and the set, the fog and the fla
   assert.ok(src('fog.ts').includes('LEVEL.snow'));
 });
 
-test('the bounce light takes its values from the shared rows, and WebGL2 keeps it off', () => {
+test('screen light and wet reflections use the shared rows on WebGPU only', () => {
   const src = f => readFileSync(new URL(`../depanneur/src/${f}`, import.meta.url), 'utf8');
   const bar = src('ui/bar.ts'), view = src('view.ts'), main = src('main.ts');
   assert.match(bar, /moduleRows\('gi', GIV, \(\) => H\.bounce\(\)/);
   assert.match(bar, /readRows\(ui, 'gi', GIV\)/);
   assert.match(src('light.ts'), /GIV.*= fxPreset\('depanneur', 'gi'\)/);
-  assert.match(view, /sl\.set\(\{ gi: mode, ssr: 'off'.*\}, GIV, \{\}\)/);
+  assert.match(bar, /moduleRows\('ssr', SSR, \(\) => H\.bounce\(\)/);
+  assert.match(bar, /readRows\(ui, 'ssr', SSR\)/);
+  assert.match(view, /ssr = backend === 'webgpu' && mirror && SSR.amount > 0 \? 'mirror' : 'off'/);
+  assert.match(view, /sl\.set\(\{ gi: mode, ssr,.*\}, GIV, SSR\)/);
   for (const f of [view, main]) assert.match(f, /light\(.*backend === 'webgpu' \? 'ssgi' : 'off'\)/);
 });
