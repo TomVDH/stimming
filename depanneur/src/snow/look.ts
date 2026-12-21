@@ -82,8 +82,10 @@ export function snowLook(renderer: WebGPURenderer): SnowLook {
 
     const mat = new MeshPhysicalNodeMaterial({ metalness: 0 });
     mat.colorNode = mix(mix(ground, slush, damp.mul(0.75)), white.mul(hollow), cover) as unknown as Node;
-    // The ground is dull with damp patches; snow is rough, less so where it is packed.
-    const pool: N = smoothstep(0.72, 0.92, broad.a.mul(0.7).add(big.a.mul(0.3))), wet: N = mix(float(0.92), float(0.45), pool), dry: N = mix(float(0.7), float(0.95), loose.mul(0.6).add(grain.mul(0.4)));
+    // The mirror pass reads metalness as the wet film's weight.
+    const pool: N = smoothstep(.32, .78, broad.a.mul(.62).add(big.a.mul(.38)));
+    const wet: N = mix(float(.46), float(.13), pool), dry: N = mix(float(.7), float(.95), loose.mul(.6).add(grain.mul(.4)));
+    mat.metalnessNode = cover.oneMinus().mul(pool.mul(.48).add(.13)) as unknown as Node;
     mat.roughnessNode = mix(wet, dry, cover) as unknown as Node;
     mat.specularIntensityNode = mix(mix(float(0.08), float(0.4), pool), float(0.6), cover) as unknown as Node;
 

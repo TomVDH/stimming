@@ -1,8 +1,7 @@
 // Small parts for the set: materials, boxes, windows, signs and light panels.
-import { BoxGeometry, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, RectAreaLight, SRGBColorSpace, type Material, type Object3D, type SpotLight } from 'three/webgpu';
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RectAreaLight, type Material, type Object3D, type SpotLight } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ok } from '../color.ts';
-import { HUES, type Sheet } from '../light.ts';
 import { iceEdge } from './ice.ts';
 
 export const matte = (L: number, C: number, h: number, roughness = 0.9) =>
@@ -85,32 +84,6 @@ export function icicles(g: Group, x0: number, x1: number, y: number, z: number) 
   geo.setIndex(indices);
   geo.computeVertexNormals();
   put(g, geo, ice);
-}
-
-/** A lit plastic sign, w by h metres. It faces +z. Each line: text, height from the top, size. */
-export function sign(lines: [string, number, number][], w: number, h: number, back: string, ink: string, k = 1.6): Mesh {
-  const c = document.createElement('canvas'), px = 300;
-  c.width = Math.round(w * px); c.height = Math.round(h * px);
-  const g = c.getContext('2d')!;
-  g.fillStyle = back; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const [text, at, size] of lines) {
-    g.font = `800 ${size * px}px "Arial Narrow", Arial, sans-serif`;
-    g.fillText(text, c.width / 2, at * px, c.width * 0.94);
-  }
-  const map = new CanvasTexture(c);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
-  const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map }));
-  (m.material as MeshBasicMaterial).color.setScalar(k);
-  m.userData.keep = true;
-  return m;
-}
-
-/** The posters, lit through from the shop. */
-export const PAPERS = HUES.map(c => new MeshBasicMaterial({ color: c.clone().multiplyScalar(1.5) }));
-export function posters(g: Group, sheets: Sheet[], z: number) {
-  for (const [x, y, w, h, i] of sheets) put(g, new PlaneGeometry(w, h), PAPERS[i], x + w / 2, y + h / 2, z);
 }
 
 /** A broad soft light that shines the way its parent's +z runs, tipped down. */

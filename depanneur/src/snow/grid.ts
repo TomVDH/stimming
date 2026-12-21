@@ -1,6 +1,6 @@
 // The snow as a height grid: metres of snow over the bare ground.
 // Pure: no three.js and no DOM.
-import { CUT, HYDRANT, PARKED, ROAD_Y, SIGNPOST, SNOW, STEPS, WALK } from '../measures.ts';
+import { CUT, EMPTIES, HYDRANT, NEWS, PARKED, ROAD_Y, SIGNPOST, SNOW, STEPS, WALK } from '../measures.ts';
 
 /** The blade leaves this much snow: the ground shows. */
 export const PACKED = 0.002;
@@ -17,7 +17,7 @@ export interface Snow {
   readonly h: Float32Array;
   /** The bare ground's height per cell. */
   readonly ground: Float32Array;
-  /** 1 where snow cannot move: buildings, the steps, the parked car, the hydrant, the signpost. */
+  /** 1 where buildings, steps, the car or street fixtures block the blade. */
   readonly solid: Uint8Array;
   /** 0 for snow as it fell, 1 for dumped snow at rest; over 1 counts the passes it still rounds off. */
   readonly loose: Uint8Array;
@@ -54,6 +54,7 @@ export const out = (x: number, z: number) => (x > 0 && z > 0 ? Math.hypot(x, z) 
 export const inside = (x: number, z: number) => x < -0.1 && z < -0.1 && x + z < -CUT;
 
 const isSolid = (x: number, z: number) => inside(x, z)
+  || [NEWS, EMPTIES].some(p => Math.abs(x - p.x) < p.width / 2 && Math.abs(z - p.z) < p.depth / 2)
   || [HYDRANT, SIGNPOST].some(p => Math.hypot(x - p.x, z - p.z) < p.r)
   || (Math.abs(x - PARKED.x) < PARKED.wide / 2 && Math.abs(z - PARKED.z) < PARKED.long / 2)
   || (Math.abs(x - z) * Math.SQRT1_2 < STEPS.half && (x + z + CUT) * Math.SQRT1_2 < STEPS.out && x + z > -CUT - 0.2);

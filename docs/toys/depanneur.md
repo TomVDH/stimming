@@ -43,7 +43,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 
 ## Renderer and libraries
 
-three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`). The importmap is ramen's, word for word. Bounce light: `shared/screenlight-tsl.ts`, SSGI on WebGPU, off on WebGL2. It runs on the module's defaults; the toy's own values go in `FX_PRESETS.depanneur.gi`.
+three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`). The importmap is ramen's, word for word. `shared/screenlight-tsl.ts` runs SSGI on WebGPU and adds Mirror on adapters with at least 40 colour attachment bytes per sample. Both are off on WebGL2. Presets: `FX_PRESETS.depanneur.gi` and `.ssr`.
 
 ## Shared modules
 
@@ -72,7 +72,9 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/shots.ts` | The seven views: place, aim, lens, and how far each leans |
 | `src/camera.ts` | The camera's sway, lean, zoom and cut, pure |
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
-| `src/scene/shop.ts`, `kit.ts` | The shop and its lights, a blockout; materials and small parts |
+| `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |
+| `src/scene/print.ts`, `threshold.ts` | Lanterne light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, crates and newspaper box |
+| `src/scene/stock.ts`, `bake/cooler.py` | Aisles, wrappers, checkout and refrigerated stock. Blender bakes the cooler to `cooler.webp` |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door, landing and stair |
 | `src/scene/flat.ts` | The flat as numbers: its openings, its rooms, its curtains, pure |
@@ -130,7 +132,7 @@ Measured 2026-12-20, WebGPU, at 1309 x 1068, with the flat filling the frame, th
 
 ## Attributions
 
-None.
+Street reference: [rue Villeneuve, Images Montréal](https://imtl.org/rue_montreal.php?rue=Villeneuve). The signs and notices are drawn in the toy.
 
 ## Tests and QA
 
@@ -140,7 +142,7 @@ None.
 
 ## Known issues
 
-- The shop is a blockout: plain boxes, blank posters. The people stand still.
+- The people stand still.
 - The flat's rooms are bare: walls, a lamp, curtains, a blind and a TV's glow. Tom keeps the light rooms (2026-12-20: "Keep light rooms"). Furniture needs the full rooms; a person also needs their figures.
 - A check that draws by hand in a hidden tab shows the fog and the flakes on black. Three.js draws a scene pass once per screen frame, and a hidden tab has none. Bring the tab to the front to check.
 

@@ -11,6 +11,10 @@ export const CUT = 1.9;
 /** The glass on each street runs from the cut to here. */
 export const FRONT = 6.6;
 
+/** Fixtures against the walls: centre on the street, width and depth. */
+export const NEWS = { x: -6.14, z: .36, width: .63, depth: .54 };
+export const EMPTIES = { x: .3, z: -2.54, width: .46, depth: .9 };
+
 /** The ground: the walk, then the kerb, then the road. */
 export const WALK = 3;
 export const ROAD_Y = -0.15;

@@ -3,6 +3,7 @@ import { BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Cylinder
 import { POSTS } from '../measures.ts';
 import { SODIUM } from '../light.ts';
 import { M, PACKS, box, put, shade } from './kit.ts';
+import { paint, sticker } from './print.ts';
 import { line, skin, type Point } from './loft.ts';
 
 /** A straight iron stair along the front, down from a landing. dir is the way down. */
@@ -162,6 +163,16 @@ export function noParking(g: Group, x: number, z: number, turn: number) {
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 8;
   put(s, new PlaneGeometry(w - 0.01, h - 0.01), new MeshStandardMaterial({ map, roughness: 0.6 }), 0, 2.25 + h / 2, 0.008);
+  // A temporary orange snow-loading ban, wired below the permanent sign.
+  const tow = paint(480, 264, d => {
+    d.fillStyle = '#ff6714'; d.fillRect(0, 0, 480, 264);
+    d.drawImage(c, 0, 0, c.width, c.width, 12, 12, 137, 137);
+    d.fillStyle = '#171310'; d.textAlign = 'center';
+    d.font = 'bold 92px Arial'; d.fillText('19 h - 7 h', 307, 109, 290);
+    d.font = 'bold 56px Arial'; d.fillText('DÉNEIGEMENT  →', 240, 226, 447);
+  });
+  sticker(s, tow, .015, 1.92, .013, .47, .26, -.055);
+  for (const y of [1.825, 2.01]) box(s, M.iron, [-.04, .04], [y, y + .008], [-.06, .02]);
   s.position.set(x, 0, z);
   s.rotation.y = turn;
   g.add(s);

@@ -11,6 +11,7 @@ const { Fn, If, float, log2, max, mix, select, smoothstep, texture, uniform, vec
 
 /** The bounce light's values: the shared rows `gi`. A missing one takes the module's default. */
 export const GIV: Record<string, number> = fxPreset('depanneur', 'gi');
+export const SSR: Record<string, number> = { res: .5, reach: 26, amount: .65, quality: .33, nonMetal: 0, denoise: 0, ...fxPreset('depanneur', 'ssr') };
 
 /** Each level is a share of the set's own light. shadow is 0 to 1; soft is in metres. */
 export const LEVEL: Record<'street' | 'shop' | 'sky' | 'snow' | 'shadow' | 'soft', { value: number } & N> = { street: uniform(1), shop: uniform(1), sky: uniform(1), snow: uniform(0.4), shadow: uniform(0.9), soft: uniform(0.1) };
@@ -43,7 +44,7 @@ export interface Pane {
 }
 
 const a = CUT + 0.3, b = FRONT - 0.3, mid = (a + b) / 2, w = CUT * Math.SQRT1_2, post = (x: number): [Span, Span] => [[x - 0.04, x + 0.04], [0.65, 2.75]];
-export const FRONT_PANE: Pane = { at: [0, 0], turn: 0, x: [-b, -a], y: [0.7, 2.75], bars: [post(-mid)], sheets: [[-6.1, 1.5, 0.6, 0.9, 0], [-5.4, 1.9, 0.7, 0.5, 1], [-3.5, 1.3, 0.7, 1, 2]], from: [-mid, 2.78, 1.5], k: 150 };
+export const FRONT_PANE: Pane = { at: [0, 0], turn: 0, x: [-b, -a], y: [0.7, 2.75], bars: [post(-mid), [[-4, -2.51], [2, 2.64]]], sheets: [[-6.1, 1.5, 0.6, 0.9, 0], [-5.4, 1.9, 0.7, 0.5, 1], [-3.99, .97, .63, .91, 2]], from: [-mid, 2.78, 1.5], k: 150 };
 export const SIDE_PANE: Pane = { at: [0, 0], turn: Math.PI / 2, x: [a, b], y: [0.7, 2.75], bars: [post(mid)], sheets: [[2.6, 1.9, 0.8, 0.5, 3], [3.6, 1.35, 0.6, 0.95, 5], [5.2, 1.8, 0.75, 0.6, 4]], from: [mid, 2.78, 1.7], k: 150 };
 /** The door and the pane on each side of it, across the corner. */
 export const DOOR_PANE: Pane = {

@@ -1,5 +1,4 @@
 // Dépanneur: one shift of a corner store, in the snow.
-// The shop and the people are a blockout: plain shapes at true size.
 import { pageReady, reduced, stage as mark } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { LAMPS } from './measures.ts';
@@ -29,7 +28,7 @@ try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
   let shot = shotOf(bar.setting('view')?.value);
   const view = await createView(document.getElementById('view') as HTMLCanvasElement, shot);
-  const shop = createShop(), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
+  const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
   const street = createStreet(look);
   view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
   shop.set({ sign: true, fridge: true, rows: [true, true, true] });
