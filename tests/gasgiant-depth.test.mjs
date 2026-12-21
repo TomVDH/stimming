@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, airLoad } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, airLoad, deckWind } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -19,6 +19,21 @@ test('indirect light returns to the front wall from both halves of the port', ()
   }
   assert.ok(at(11, 5, 3) > at(1, 5, 3));
   assert.ok(Math.max(...map) < 255, 'no clipped bounce weights');
+});
+
+test('wind opens into each thick deck and fades past both boundaries', () => {
+  for (const { top, bot } of LAYERS.filter(layer => layer.kind === 'deck')) {
+    for (const [h, inward] of [[top, -1], [bot, 1]]) {
+      const outside = deckWind(h - 5 * inward, 3);
+      const edge = deckWind(h, 3);
+      const inside = deckWind(h + 4 * inward, 3);
+      assert.ok(outside.open < edge.open && edge.open < inside.open);
+      assert.ok(edge.level > 3 * outside.level && edge.level > inside.level);
+      assert.equal(deckWind(h, 0).level, 0);
+      assert.deepEqual(edge, deckWind(h, -3));
+    }
+  }
+  assert.ok(deckWind(-25, 4).level < 0.001);
 });
 
 test('load peaks through cloud and shear even as the dive slows', () => {

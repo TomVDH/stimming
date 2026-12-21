@@ -56,6 +56,17 @@ export const LAYERS: Layer[] = [
 /** The layer that holds altitude h. */
 export const layerAt = (h: number) => LAYERS.find(l => h > l.bot) || LAYERS[LAYERS.length - 1];
 
+// Positive distances put the capsule inside a dense deck.
+const decks = LAYERS.filter(layer => layer.kind === 'deck');
+export function deckWind(h: number, speed: number) {
+  let edge = -Infinity;
+  for (const { top, bot } of decks) edge = Math.max(edge, Math.min(top - h, h - bot));
+  const x = Math.max(0, Math.min(1, (edge + 3) / 7));
+  const open = x * x * (3 - 2 * x);
+  const swell = Math.exp(-(((edge - 0.6) / 4.3) ** 2));
+  return { open, level: Math.min(1, Math.abs(speed) / 2.4) * (0.84 * swell + 0.16 * open) };
+}
+
 // Estimate load along the descent column without a GPU readback.
 export function airLoad(h: number, velocity: number) {
   if (!velocity || h >= 245) return 0;

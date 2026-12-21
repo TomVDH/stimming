@@ -46,6 +46,7 @@ output { text-align:right; color:var(--acc-ink); }
   <canvas width="1440" height="132" aria-hidden="true"></canvas>
   <nav aria-label="Listen">
     <button class="sg-btn" id="wind" aria-pressed="false"><span>Wind only</span></button>
+    <button class="sg-btn" id="echo" aria-pressed="false"><span>Echo</span></button>
     <button class="sg-btn" id="cabin" aria-pressed="false"><span>Cabin mix</span></button>
     <button class="sg-btn" id="stop"><span>Stop</span></button>
     <span id="status" role="status">Stopped</span>
@@ -53,8 +54,10 @@ output { text-align:right; color:var(--acc-ink); }
   <div id="groups">
     <section id="air"><h2>Wind</h2></section>
     <section id="hull"><h2>Cabin</h2></section>
-    <section id="conditions"><h2>Preview conditions</h2></section>
+    <section id="drone"><h2>Eerie echo</h2></section>
     <section id="storm"><h2>Thunder</h2></section>
+    <section id="conditions"><h2>Preview conditions</h2></section>
+    <section id="crossing"><h2>Cloud crossing</h2></section>
   </div>
   <footer>
     <p id="message" role="status">Save this mix for the dive in this browser.</p>

@@ -1,5 +1,6 @@
 import { audioKit, sound } from '../../shared/stim.js';
-import { diveSound, MIX, MIX_KEY, readMix } from './sound.js';
+import { diveSound, MIX, MIX_KEY, readMix, STRIKES, type Strike } from './sound.js';
+import { LAYERS } from './world.js';
 
 const el = (id: string) => document.getElementById(id)!;
 const mix = readMix();
@@ -37,10 +38,16 @@ slider('air', 'windCenter', 'Centre (Hz)', 50, 650, 5);
 slider('air', 'windCut', 'Cutoff (Hz)', 100, 1600, 5);
 slider('air', 'windQ', 'Resonance', 0.2, 5);
 slider('air', 'gust', 'Gusts', 0, 1, 0.01);
+slider('crossing', 'howl', 'Howl level');
+slider('crossing', 'howlPitch', 'Pitch', 0.55, 1.5, 0.01);
+slider('crossing', 'howlOpen', 'Openness', 0, 1, 0.01);
 slider('hull', 'hullLevel', 'Hull rattle');
 slider('hull', 'panels', 'Panels');
 slider('hull', 'fittings', 'Fittings');
 slider('hull', 'vibration', 'Vibration');
+slider('drone', 'echo', 'Echo level', 0, 1, 0.01);
+slider('drone', 'echoRate', 'Speed', 0.5, 1.3, 0.01);
+slider('drone', 'echoTone', 'Cutoff (Hz)', 200, 6000, 50);
 slider('conditions', 'speed', 'Speed', 0, 1, 0.01);
 slider('conditions', 'load', 'Load', 0, 1, 0.01);
 slider('conditions', 'depth', 'Depth', 0, 1, 0.01);
@@ -51,7 +58,9 @@ const canvas = document.querySelector('canvas')!, ctx = canvas.getContext('2d')!
 const samples = new Float32Array(2048);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 let meter: AnalyserNode | undefined, timer = 0, jolt = -10;
-let mode: 'wind' | 'cabin' | null = null;
+let mode: 'wind' | 'echo' | 'cabin' | null = null;
+const ammonia = LAYERS.find(layer => layer.id === 'ammonia')!;
+let crossing: { at: number; distance: number } | null = null;
 function trace() {
   const { width, height } = canvas;
   ctx.clearRect(0, 0, width, height);
@@ -67,25 +76,38 @@ function stop() {
   clearInterval(timer);
   timer = 0;
   mode = null;
+  crossing = null;
+  el('phase').textContent = '';
   jolt = -10;
   snd.hide();
   sound.set(false);
   samples.fill(0);
   trace();
   el('status').textContent = 'Stopped';
-  for (const id of ['wind', 'cabin']) el(id).setAttribute('aria-pressed', 'false');
+  for (const id of ['wind', 'echo', 'cabin']) el(id).setAttribute('aria-pressed', 'false');
 }
 function tick() {
   if (!mode && !snd.busy) return stop();
   const t = kit.ac!.currentTime;
   if (mode) {
-    const stress = mode === 'wind' ? 0 : test.load;
+    const stress = mode === 'cabin' ? test.load : 0;
     const shake = stress * (0.5 + 0.42 * Math.sin(t * 2.1)) + Math.exp(-6 * (t - jolt));
-    snd.update(7 * test.speed, test.depth, stress, mode === 'wind' ? 0 : shake, mode === 'wind');
+    const speed = 7 * test.speed;
+    let altitude: number | undefined;
+    if (crossing !== null) {
+      const span = ammonia.top - ammonia.bot + 16;
+      crossing.distance = (crossing.distance + (t - crossing.at) * speed) % span;
+      crossing.at = t;
+      altitude = ammonia.top + 8 - crossing.distance;
+      const label = !speed ? 'Paused' : altitude > ammonia.top ? 'Approaching' : altitude < ammonia.bot ? 'Leaving' :
+        altitude > ammonia.top - 5 ? 'Entering' : altitude < ammonia.bot + 5 ? 'Breaking through' : 'Inside';
+      if (phase.textContent !== label) phase.textContent = label;
+    }
+    snd.update(speed, test.depth, stress, mode === 'cabin' ? shake : 0, mode === 'cabin' ? undefined : mode, altitude);
   }
   if (!still.matches) { meter?.getFloatTimeDomainData(samples); trace(); }
 }
-function play(next: typeof mode, distance?: number) {
+function play(next: typeof mode, distance?: number, take?: Strike) {
   if (!sound.on) sound.set(true);
   if (!kit.ac || !kit.out) { el('status').textContent = 'Audio unavailable'; return; }
   if (!meter) {
@@ -93,10 +115,11 @@ function play(next: typeof mode, distance?: number) {
     kit.out.connect(meter);
   }
   mode = next;
-  if (distance) snd.thunder(distance, 1, 0, true);
-  else if (next === 'wind') snd.cancel();
-  el('status').textContent = mode === 'wind' ? 'Wind' : mode ? 'Cabin' : 'Thunder';
-  for (const id of ['wind', 'cabin']) el(id).setAttribute('aria-pressed', String(id === mode));
+  if (!distance) { crossing = null; el('phase').textContent = ''; }
+  if (distance) snd.thunder(distance, 1, 0, true, take);
+  else if (next !== 'cabin') snd.cancel();
+  el('status').textContent = mode ?? 'Thunder';
+  for (const id of ['wind', 'echo', 'cabin']) el(id).setAttribute('aria-pressed', String(id === mode));
   if (!timer) timer = window.setInterval(tick, 33);
   tick();
 }
@@ -109,9 +132,19 @@ function button(group: string, text: string, click: () => void) {
   el(group).append(b);
 }
 button('hull', 'Jolt', () => { play('cabin'); jolt = kit.ac?.currentTime ?? -10; });
+button('crossing', 'Cross deck', () => {
+  play('wind');
+  if (kit.ac) crossing = { at: kit.ac.currentTime, distance: 0 };
+});
+const phase = document.createElement('span');
+phase.id = 'phase';
+el('crossing').append(phase);
 button('storm', 'Near strike', () => play(mode, 3));
 button('storm', 'Far strike', () => play(mode, 32));
+el('storm').append(document.createElement('br'));
+for (const take of STRIKES) button('storm', take, () => play(mode, 3, take));
 el('wind').onclick = () => play('wind');
+el('echo').onclick = () => play('echo');
 el('cabin').onclick = () => play('cabin');
 el('stop').onclick = stop;
 el('reset').onclick = () => {
