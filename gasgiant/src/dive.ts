@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, airLoad, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -23,9 +23,9 @@ import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
 import { makePort, slitMask, PORT_FS } from './port.js';
 import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { RUSH, rushUniforms } from '../../shared/fogvolume.js';
-import { CABIN_FS } from './cabin.js';
+import { CABIN_FS, LIGHT_FS, PORT_W, PORT_H } from './cabin.js';
 import { makeBolts, stepBolts, flashUniform, busyBolts } from './bolts.js';
-import { diveSound, C_SOUND, readMix, MIX_KEY } from './sound.js';
+import { diveSound, readMix, MIX_KEY } from './sound.js';
 import type { SettingRow } from '../../shared/stim.js';
 import type { Vec2, Vec3 } from './world.js';
 import type { Zone } from './clouds.js';
@@ -33,7 +33,10 @@ import type { Zone } from './clouds.js';
 type Prog = ReturnType<typeof program> & { u: Record<string, WebGLUniformLocation> };
 type ProgSet = Record<string, Prog>;
 type Target = ReturnType<typeof target>;
-interface Targets { map: Target; march: Target; marchS: Target; scene: Target; cabin: Target; bok: Target; hist: Target[] }
+interface Targets {
+  map: Target; march: Target; marchS: Target; scene: Target; cabin: Target; bok: Target; hist: Target[];
+  portMarch: Target; portView: Target; portLight: Target;
+}
 interface BakeJob { f: number; k: number; p: number; roll: boolean; gen: number }
 interface BakeState {
   N: number; tex: WebGLTexture | null; texD: WebGLTexture | null; bTex: WebGLTexture | null; bTexD: WebGLTexture | null;
@@ -149,12 +152,14 @@ const tune = (id: string, v: string | number) => {
   if (id === 'twMode' && (v === 'cards' || v === 'mixed' || v === 'funnelsMix')) makeCards();
   if (id === 'sunAz' || id === 'sunEl') sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
   if (RESIZE.has(id) && ready) resize(true);
-  BK.gen++;
+  if (['sunAz', 'sunEl', 'ms', 'amb', 'bounce', 'haze', 'rays', 'steps', 'twMode', 'rimK', 'cardK', 'twMix'].includes(id)) BK.gen++;
   touch();
 };
 const cabinOff = () => QS.has('out') || TUNE.cabin === 'off';
 // Each layer's middle; a void's view sits a third of the way down.
-const GOTO = [{ value: 'top', label: 'Top, 260 km' }, ...LAYERS.map(l => ({ value: l.id, label: `${l.id[0].toUpperCase()}${l.id.slice(1)}, ${l.top} to ${l.bot} km` }))];
+const GOTO = DEPTH_STOPS.slice(0, -1).map(({ name, alt }, i) => ({
+  value: i ? LAYERS[i - 1].id : 'top', label: `${name} · ${alt} km`,
+}));
 function goTo(id: string) {
   S.approach = 1;
   S.alt = DEPTH_STOPS[LAYERS.findIndex(x => x.id === id) + 1].alt;
@@ -170,19 +175,23 @@ const glint = { size: 1, veil: 0.4, streak: 0.6, ghost: 0.04, ...fxPreset(ID, 'f
 // Use the shared Window seat curtains, with Gas Giant's own controls.
 const rush = { ...RUSH, ...fxPreset('window', 'rushfog'), ...fxPreset(ID, 'rushfog'), ...fxStored(ID, 'rushfog', Object.keys(RUSH)) };
 const DEV = [
-  { type: 'choice', group: 'Go to', id: 'gg_goto', label: 'Layer', value: 'top', options: GOTO, onPick: goTo },
+  { type: 'choice', group: 'Preview', id: 'gg_goto', label: 'Jump to', value: 'top', options: GOTO, onPick: goTo },
+  { type: 'button', id: 'gg_playEntry', group: 'Preview', label: 'Entry burn', text: 'Play', onClick: () => { S.entryDev = 1; touch(); } },
+  { type: 'button', id: 'gg_playJolt', group: 'Preview', label: 'Fracture jolt', text: 'Play', onClick: () => { S.shake += TUNE.jolt; touch(); } },
+  { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; touch(); } },
+  { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
-  slider('View', 'devPitch', 'Pitch', -60, 60, 1),
-  slider('View', 'devYaw', 'Yaw', -180, 180, 1),
-  slider('Cabin', 'cant', 'Roll (°)', -25, 25, 1),
-  slider('Cabin', 'gi', 'Bounce light', 0, 3, 0.01),
-  slider('Cabin', 'reflection', 'Glass reflection', 0, 3, 0.01),
-  choice('Gobo', 'slitSide', 'Slit position', [['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']]),
-  slider('Gobo', 'slitLight', 'Outside light', 0, 3, 0.01),
-  slider('Gobo', 'slitAngle', 'Slit angle (°)', -90, 90, 1),
-  slider('Gobo', 'slitWidth', 'Slit width (mm)', 5, 80, 1),
-  slider('Gobo', 'slitOffset', 'Height offset (cm)', -20, 20, 0.1),
+  slider('View', 'devPitch', 'Pitch (°)', -60, 60, 1),
+  slider('View', 'devYaw', 'Yaw (°)', -180, 180, 1),
+  slider('View', 'cant', 'Roll (°)', -25, 25, 1),
+  slider('Cabin light', 'gi', 'Indirect light', 0, 3, 0.01),
+  slider('Cabin light', 'reflection', 'Glass reflection', 0, 3, 0.01),
+  choice('Cabin light', 'slitSide', 'Rear slit', [['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']]),
+  slider('Cabin light', 'slitLight', 'Slit brightness', 0, 3, 0.01),
+  slider('Cabin light', 'slitAngle', 'Slit angle (°)', -90, 90, 1),
+  slider('Cabin light', 'slitWidth', 'Slit width (mm)', 5, 80, 1),
+  slider('Cabin light', 'slitOffset', 'Slit height (cm)', -20, 20, 0.1),
   slider('Glass rain', 'dropScale', 'Drop scale', 0.24, 1, 0.01),
   slider('Glass rain', 'rainRate', 'Rain rate', 0, 120, 1),
   slider('Glass rain', 'sprayRate', 'Spray rate', 0, 900, 5),
@@ -196,36 +205,32 @@ const DEV = [
   slider('Twisters', 'twMix', 'Near within, km', 0, 400, 5),
   slider('Twisters', 'cardK', 'Card light', 0, 12, 0.1),
   slider('Twisters', 'rimK', 'Funnel rim', 0, 3, 0.05),
-  slider('Sun', 'sunAz', 'Azimuth', -180, 180, 0.1),
-  slider('Sun', 'sunEl', 'Elevation', 2, 60, 1),
+  slider('Sky light', 'sunAz', 'Sun azimuth (°)', -180, 180, 0.1),
+  slider('Sky light', 'sunEl', 'Sun elevation (°)', 2, 60, 1),
+  slider('Sky light', 'expo', 'Exposure', 0.25, 4, 0.01),
+  slider('Sky light', 'gainMax', 'Eye gain cap', 1, 30, 0.5),
+  slider('Sky light', 'flash', 'Lightning', 0, 3, 0.01),
   ...moduleRows('flare', glint, () => touch(), { only: flareKeys }),
-  slider('Exposure', 'expo', 'Exposure', 0.25, 4, 0.01),
-  slider('Exposure', 'gainMax', 'Eye gain cap', 1, 30, 0.5),
   slider('Clouds', 'ms', 'Light into cloud', 0, 1.2, 0.01),
   slider('Clouds', 'amb', 'Ambient from above', 0, 3, 0.01),
   slider('Clouds', 'bounce', 'Floor bounce', 0, 1.5, 0.01),
   slider('Clouds', 'haze', 'Haze reach', 0.2, 4, 0.01),
   slider('Clouds', 'rays', 'God rays', 0, 4, 0.01),
-  slider('Storm', 'flash', 'Flash strength', 0, 3, 0.01),
-  slider('Window', 'near', 'Near fog', 0, 2, 0.01),
-  slider('Window', 'wet', 'Drops', 0, 2, 0.01),
-  slider('Window', 'fogK', 'Pane fog', 0, 2, 0.01),
-  choice('Window', 'cracks', 'Cracks', [['depth', 'By depth'], ['off', 'Off'], ['full', 'Full']]),
-  slider('Window', 'crackStart', 'First fracture (km down)', 50, 560, 5),
+  slider('Glass rain', 'wet', 'Drop strength', 0, 2, 0.01),
+  slider('Glass rain', 'fogK', 'Pane mist', 0, 2, 0.01),
+  choice('Pressure', 'cracks', 'Cracks', [['depth', 'By depth'], ['off', 'Off'], ['full', 'Full']]),
+  slider('Pressure', 'crackStart', 'First crack (km down)', 50, 560, 5),
+  slider('Pressure', 'jolt', 'Fracture jolt', 0, 3, 0.05),
+  slider('Pressure', 'tCrush', 'Crush (s)', 0.5, 8, 0.1),
   ...moduleRows('rushfog', rush, () => touch()),
   ...[['fxFrost', 'Frost'], ['fxEntry', 'Entry glow'], ['fxWipe', 'Wipes'], ['fxIce', 'Rime'], ['fxWet', 'Rain and drops'], ['fxFog', 'Pane fog'], ['fxHeat', 'Heat shimmer'], ['fxNear', 'Near fog']]
     .map(([id, l]) => choice('Window effects', id, l, [['auto', 'By depth'], ['off', 'Off'], ['on', 'Full']])),
-  slider('Window timing', 'tCrush', 'Crush, s', 0.5, 8, 0.1),
-  slider('Window timing', 'tWipe', 'Wipe rise, s', 0.1, 3, 0.05),
-  slider('Window timing', 'wipeSpeed', 'Wipe speed', 0.2, 3, 0.05),
-  slider('Window timing', 'melt', 'Frost melt, per s', 0.1, 3, 0.05),
-  slider('Window timing', 'frostBack', 'Frost back, per s', 0.05, 1, 0.01),
-  slider('Window timing', 'jolt', 'Crack jolt', 0, 3, 0.05),
-  slider('Window timing', 'rushK', 'Near fog rush', 0.2, 3, 0.05),
-  { type: 'button', id: 'gg_playCrush', group: 'Window play', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; touch(); } },
-  { type: 'button', id: 'gg_playEntry', group: 'Window play', label: 'Entry burn', text: 'Play', onClick: () => { S.entryDev = 1; touch(); } },
-  { type: 'button', id: 'gg_playJolt', group: 'Window play', label: 'Crack jolt', text: 'Play', onClick: () => { S.shake += TUNE.jolt; touch(); } },
-  { type: 'button', id: 'gg_defaults', group: 'Reset', label: 'All dev values', text: 'Defaults', onClick: () => { for (const [id, v] of Object.entries(TUNE_DEF)) ui.setting('gg_' + id)?.set(v, true); } },
+  slider('Air and ice', 'near', 'Fog density', 0, 2, 0.01),
+  slider('Air and ice', 'rushK', 'Fog speed', 0.2, 3, 0.05),
+  slider('Air and ice', 'tWipe', 'Wipe rise (s)', 0.1, 3, 0.05),
+  slider('Air and ice', 'wipeSpeed', 'Wipe speed', 0.2, 3, 0.05),
+  slider('Air and ice', 'melt', 'Melt rate', 0.1, 3, 0.05),
+  slider('Air and ice', 'frostBack', 'Refreeze rate', 0.05, 1, 0.01),
 ];
 
 /* ---------- bar ---------- */
@@ -241,15 +246,20 @@ const ui = initPage({ id: ID, bar: {
     touch();
   } },
   quality: true,
+  settings: [{
+    type: 'choice', id: 'diveRate', label: 'Dive rate', value: '1', display: 'segments', persist: true,
+    options: ['0.5', '1', '2'].map(value => ({ value, label: `${value}×` })),
+    onPick: () => touch(),
+  }],
   dev: DEV as SettingRow[],
   reset: () => { S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
   keys: [['hold', 'dive'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'dive']],
   help: [
-    ['hold', 'Hold to dive into the clouds'],
+    ['hold', 'Hold to dive. Set the dive rate in Settings.'],
     ['release', 'Let go to hang where you are'],
     ['drag', 'Drag to look round'],
     ['scroll', 'Scroll to lean to the glass, or back into the seat'],
-    ['space', 'Hold Space to dive. Each Depth notch takes you to a layer.'],
+    ['space', 'Hold Space to dive. Use Depth to jump between layers.'],
   ],
 } });
 // Signal draws the range twice: in the bar and in Settings on a narrow stage.
@@ -444,7 +454,7 @@ async function setup() {
   // Only the march zone the eye starts in links before the first frame.
   const zone = zoneFor(S.alt);
   const src = {
-    bank: BANK_FS, shelf: SHELF_FS, port: PORT_FS,
+    bank: BANK_FS, shelf: SHELF_FS, port: PORT_FS, light: LIGHT_FS,
     bake: BAKE_FS, belts: BELTS_FS, funnel: FUNNEL_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
   };
   const set: ProgSet = {};
@@ -478,6 +488,9 @@ async function setup() {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, LUT_N, 1, 0, gl.RGBA, gl.FLOAT, lightTable());
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   T.map = target(gl, 1024, 1024);
+  T.portMarch = target(gl, PORT_W, PORT_H);
+  T.portView = target(gl, PORT_W, PORT_H);
+  T.portLight = target(gl, 2, 1);
   bloom = bloomChain(gl);
 }
 
@@ -674,7 +687,8 @@ function step(dt: number) {
     S.v += (-want - S.v) * (1 - Math.exp(-dt / 0.25));
     if (Math.abs(gap) < 0.05 && performance.now() - slideAt > 400) { S.alt = S.slideTo; S.slideTo = null; S.v = 0; }
   } else {
-    const want = S.diving ? vMax : 0;
+    const rate = S.approach < 1 ? 1 : Number(ui.setting('diveRate')?.value ?? 1);
+    const want = S.diving ? vMax * rate : 0;
     S.v += (want - S.v) * (1 - Math.exp(-dt / (S.diving ? 1.1 : 1.0)));
     if (Math.abs(S.v) < 0.002) S.v = 0;
   }
@@ -735,10 +749,11 @@ function step(dt: number) {
   if (S.crushDev >= 0) { S.crushDev += dt / TUNE.tCrush; if (S.crushDev >= 1) S.crushDev = -1; }
   S.entryDev = Math.max(0, S.entryDev - dt / 4);
   const b = basis();
-  stepBolts(B, dt, { alt: S.alt, aim: aimOnDeck(b), soft: frozen, live: timeK > 0, deck: deckAt(S.alt) });
+  const bearing: Vec2 = S.alt > 0 ? aimOnDeck(b) : [-b.Z[0], -b.Z[2]];
+  stepBolts(B, dt, { alt: S.alt, aim: bearing, soft: frozen, live: timeK > 0 && TUNE.flash > 0, deck: deckAt(S.alt) });
   for (const hd of B.heard.splice(0)) {
-    const d = Math.hypot(hd.pos[0], hd.pos[1] - S.alt, hd.pos[2]);
-    snd.thunder(d, hd.level, clamp(hd.pos[0] / Math.max(d, 1), -1, 1));
+    const side = hd.pos[0] * b.X[0] + hd.pos[2] * b.X[2];
+    snd.thunder(hd.distance, hd.level, clamp(side / hd.distance, -1, 1), { returning: hd.returning });
   }
   // Air loads the hull during entry, then buffets it in clouds.
   const speed = S.approach < 1 ? 0 : Math.abs(S.v);
@@ -895,7 +910,7 @@ function render(dt: number) {
   let brightest = 0, fogFlash = 0;
   for (let i = 0; i < flash.length; i += 4) {
     const km = Math.hypot(flash[i], flash[i + 1] - S.alt, flash[i + 2]);
-    const light = flash[i + 3] * Math.exp(-km / 12);
+    const light = flash[i + 3] * Math.exp(-km / 8) * (1 - smooth(10, 19, km));
     if (light > fogFlash) { brightest = i; fogFlash = light; }
   }
   const fd = [flash[brightest], flash[brightest + 1] - S.alt, flash[brightest + 2]], fl = Math.hypot(...fd) || 1;
@@ -906,6 +921,7 @@ function render(dt: number) {
   cabin.uSlit = [TUNE.slitSide === 'left' ? -1 : TUNE.slitSide === 'right' ? 1 : 0, TUNE.slitAngle * DEG, TUNE.slitWidth / 1000, TUNE.slitOffset / 100];
   cabin.uSlitLight = TUNE.slitLight;
   cabin.uPortGain = 0.35 * gainAt(S.lum);
+  cabin.uGauge = [bar(S.alt), -S.alt, 1 / gainAt(S.lum)];
   // No base fog: clear glass stays sharp.
   cabin.uFog = fx('fxFog', (0.25 - 0.16 * banks) * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;
   cabin.uIce = fx('fxIce', (0.14 + 0.15 * lid) * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
@@ -925,7 +941,7 @@ function render(dt: number) {
   cabin.uFrost = fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt));
   // Rain and drops below the white deck, heaviest in the decks, gone under the last deck.
   cabin.uWet = fx('fxWet', Math.min(1, smooth(2, -6, S.alt) * (1 - smooth(-480, -520, S.alt)) * (0.35 + 0.65 * deckAt(S.alt)))) * TUNE.wet;
-  cabin.uHeat = frozen ? 0 : fx('fxHeat', smooth(-80, -130, S.alt));
+  cabin.uHeat = frozen ? 0 : fx('fxHeat', 0.32 * smooth(-80, -150, S.alt) + 0.68 * smooth(-150, ALT_DEEP, S.alt));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.
   const preview = smooth(1, 0.62, S.entryDev) * smooth(0, 0.43, S.entryDev);
@@ -956,7 +972,13 @@ function render(dt: number) {
     wind: Math.min(1, Math.hypot(TUNE.crosswind, windY)), windDir: Math.atan2(windY, TUNE.crosswind),
     fog: Math.min(1, cabin.uFog),
   };
-  const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, baked, strips, swap, rain,
+  // The capsule axes precede head rotation, roll, lean and sway.
+  const portView = cabin.uFrame ? {
+    ...march, uFwd: b.Z.map(v => -v), uRight: b.X.map(v => v * 0.92), uUp: b.Y.map(v => v * 0.63),
+    uEye: [0, 0, 0], uJit: [0, 0], uSeed: 0, uPixA: 1.26 / PORT_H,
+    uMode: 0, uFine: 0, uSteps: 190, uDbg: 0,
+  } : undefined;
+  const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, baked, strips, swap, rain,
     history, cabin, final: { uLight: approach?.light ?? 1, uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   if (gpu) gpu.render(f, BK.N);
   else renderGL(f);
@@ -996,7 +1018,7 @@ function renderGL(f: Frame) {
     tri(gl, T.map, vao);
   }
   if (f.march.uGlobe === 1) {
-    compositeGL(f);
+    compositeGL(f.march, T.hist[1], T.scene);
     valuesGL(P.fin, f.final);
     bind(gl, P.fin, 'uScene', 0, T.scene);
     tri(gl, null, vao);
@@ -1051,13 +1073,21 @@ function renderGL(f: Frame) {
   gl.uniform1i(u.uFarDO, 10);
   tri(gl, TM, vao);
   if (f.strips.length) bakeStrips(M, f);
+  if (f.portView) {
+    valuesGL(M, f.portView);
+    tri(gl, T.portMarch, vao);
+    compositeGL(f.portView, T.portMarch, T.portView);
+    gl.useProgram(P.light.p);
+    bind(gl, P.light, 'uPortView', 0, T.portView);
+    tri(gl, T.portLight, vao);
+  }
   valuesGL(P.hist, f.history);
   bind(gl, P.hist, 'uCur', 0, TM);
   bind(gl, P.hist, 'uPrev', 1, T.hist[1]);
   tri(gl, T.hist[0], vao);
   T.hist.reverse();
   // Pass 4: the composite.
-  compositeGL(f);
+  compositeGL(f.march, T.hist[1], T.scene);
   // The scene in discs at half size, for the view through fog on the pane.
   gl.useProgram(P.bok.p);
   bind(gl, P.bok, 'uScene', 0, T.scene);
@@ -1080,6 +1110,7 @@ function renderGL(f: Frame) {
   bind(gl, P.cabin, 'uPane', 4, port.wet ?? T.scene);
   bind(gl, P.cabin, 'uBounceMap', 5, { tex: transfer });
   bind(gl, P.cabin, 'uSlitMask', 6, { tex: slitTexture });
+  bind(gl, P.cabin, 'uPortLight', 7, T.portLight);
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, vol);
   gl.uniform1i(c.uVol, 3);
@@ -1089,12 +1120,12 @@ function renderGL(f: Frame) {
   tri(gl, null, vao);
 }
 
-function compositeGL(f: Frame) {
-  valuesGL(P.comp, f.march);
-  bind(gl, P.comp, 'uClouds', 0, T.hist[1]);
+function compositeGL(view: Values, clouds: Target, scene: Target) {
+  valuesGL(P.comp, view);
+  bind(gl, P.comp, 'uClouds', 0, clouds);
   bind(gl, P.comp, 'uBelts', 1, belts);
   bind(gl, P.comp, 'uMap', 2, T.map);
-  tri(gl, T.scene, vao);
+  tri(gl, scene, vao);
 }
 
 /* ---------- frame loop ---------- */
@@ -1179,8 +1210,6 @@ stage.addEventListener('pointerdown', e => {
   }
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
   pid = e.pointerId; down = true; mode = 'press'; px = e.clientX; py = e.clientY;
-  // The first frame answers: the eye tips a little toward the fall.
-  S.v = Math.max(S.v, 0.4);
   clearTimeout(holdT);
   holdT = setTimeout(() => { if (down && mode === 'press') { mode = 'hold'; press('pointer'); } }, 260);
   touch();
@@ -1215,7 +1244,7 @@ function end(e: PointerEvent) {
   if (!down || (e && e.pointerId !== pid)) return;
   down = false; pid = null; clearTimeout(holdT);
   // A tap sinks the eye a little.
-  if (mode === 'press' && e.type === 'pointerup') S.v = Math.max(S.v, 2.5);
+  if (mode === 'press' && e.type === 'pointerup') { S.slideTo = null; S.v = Math.max(S.v, 2.5); }
   if (mode === 'hold') release('pointer');
   mode = '';
   touch();
@@ -1223,7 +1252,12 @@ function end(e: PointerEvent) {
 (['pointerup', 'pointercancel', 'lostpointercapture'] as const).forEach(t => stage.addEventListener(t, end));
 stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { S.thx = 0; S.thy = 0; wake(); } });
 // The wheel leans toward the glass or back into the seat.
-stage.addEventListener('wheel', e => { e.preventDefault(); S.leanT = clamp(S.leanT - e.deltaY * 0.0012, 0, 1); touch(); }, { passive: false });
+stage.addEventListener('wheel', e => {
+  if (e.target !== canvas && e.target !== stage) return;
+  e.preventDefault();
+  S.leanT = clamp(S.leanT - e.deltaY * 0.0012, 0, 1);
+  touch();
+}, { passive: false });
 
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => {

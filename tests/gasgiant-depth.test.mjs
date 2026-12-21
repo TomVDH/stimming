@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, airLoad, deckWind } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, airLoad, deckWind, cavityRattle, pressureLoad } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -19,6 +19,20 @@ test('indirect light returns to the front wall from both halves of the port', ()
   }
   assert.ok(at(11, 5, 3) > at(1, 5, 3));
   assert.ok(Math.max(...map) < 255, 'no clipped bounce weights');
+});
+
+test('pressure builds through the voids without masking transition rattles', () => {
+  assert.ok(pressureLoad(0) < pressureLoad(-250));
+  assert.ok(pressureLoad(-250) < pressureLoad(-550));
+  assert.equal(pressureLoad(ALT_DEEP), 1);
+  for (const { top, bot, kind } of LAYERS) {
+    const middle = (top + bot) / 2;
+    assert.equal(cavityRattle(top, 0, 1), 0);
+    assert.equal(cavityRattle(middle, 1, 1), 0);
+    const quiet = cavityRattle(middle, 0, 1);
+    if (kind === 'void' || kind === 'dark') assert.ok(quiet > 0 && quiet < 0.32);
+    else assert.equal(quiet, 0);
+  }
 });
 
 test('wind opens into each thick deck and fades past both boundaries', () => {

@@ -6,17 +6,44 @@ import { PANE } from './port.js';
 import { RUSH_FOG } from '../../shared/fogvolume.js';
 import { PRECIPFIELD } from '../../shared/precipfield.js';
 
+// Integrate the port's solid angle once for each half.
+export const PORT_W = 12, PORT_H = 8;
+export const LIGHT_FS = /* glsl */`#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 o;
+uniform sampler2D uPortView;
+void main() {
+  vec3 sum = vec3(0.0);
+  float weight = 0.0;
+  for (int y=0; y<${PORT_H}; ++y) {
+    for (int x=0; x<${PORT_W / 2}; ++x) {
+      vec2 uv = (vec2(x,y)+0.5)/vec2(${PORT_W},${PORT_H});
+      uv.x += 0.5*step(0.5,vUv.x);
+      vec2 ray = (uv*2.0-1.0)*vec2(0.92,0.63);
+      float cosine2 = 1.0/(1.0+dot(ray,ray));
+      float w = cosine2*cosine2;
+      vec3 radiance = texture(uPortView,uv).rgb;
+      // Keep a single sun sample from bleaching the cabin.
+      sum += w*radiance/(1.0+dot(radiance,vec3(0.025,0.05,0.01)));
+      weight += w;
+    }
+  }
+  o = vec4(sum/weight,1.0);
+}`;
+
 export const CABIN_FS = /* glsl */`#version 300 es
 precision highp float;
 precision highp sampler3D;
 in vec2 vUv;
 out vec4 o;
 uniform sampler2D uScene, uBloom, uBok, uPane;
-uniform sampler2D uBounceMap, uSlitMask;
+uniform sampler2D uBounceMap, uSlitMask, uPortLight;
 uniform vec4 uSlit;
 uniform float uSlitLight;
 uniform sampler3D uVol;
 uniform vec3 uFlashP;
+uniform vec3 uGauge;
 uniform vec2 uCabin;
 uniform float uPortGain, uFog;
 // Ice in the white deck, stress 0 to 1, the crush 0 to 1, the near fog's density.
@@ -234,9 +261,8 @@ vec3 outside(vec2 uv) {
 vec3 west, east, sideLight;
 vec3 winLight() {
   vec3 spill = uEntry * vec3(1.4, 0.38, 0.07);
-  vec3 mid = texture(uBloom, vec2(0.5)).rgb * 0.25 + texture(uBok, vec2(0.5)).rgb * 0.5;
-  west = (mid + texture(uBok, vec2(0.36, 0.64)).rgb + texture(uBok, vec2(0.36)).rgb) / 2.75 + spill;
-  east = (mid + texture(uBok, vec2(0.64)).rgb + texture(uBok, vec2(0.64, 0.36)).rgb) / 2.75 + spill;
+  west = texture(uPortLight,vec2(0.25,0.5)).rgb + spill;
+  east = texture(uPortLight,vec2(0.75,0.5)).rgb + spill;
   sideLight = mix(west,east,0.5+0.5*uSlit.x) * uSlitLight;
   return (west + east) * 0.5;
 }
@@ -271,7 +297,64 @@ float throughSlit(vec3 p, vec3 ray) {
   float falloff = 1.0-0.38*smoothstep(0.14,0.30,abs(at.x));
   return aperture * falloff * (0.13 + 0.87*light);
 }
-// A lit surface: base colour, roughness, metalness; the window is an area light.
+float traceLine(vec2 p, vec2 a, vec2 b) {
+  vec2 v = b-a;
+  return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.0,1.0));
+}
+float readout(vec2 p, bool pressure, bool units) {
+  if (abs(p.y)>3.1) return 0.0;
+  float value = pressure ? uGauge.x : abs(uGauge.y);
+  float places = !pressure ? 0.0 : value < 9.995 ? 2.0 : value < 99.95 ? 1.0 : 0.0;
+  float whole = floor(value*pow(10.0,places)+0.5);
+  p += vec2(units && !pressure ? 3.5 : 5.5,2.5);
+  if (!units && !pressure) {
+    bool minus = uGauge.y <= -0.5;
+    float pad = whole<10.0 ? 4.0 : whole<100.0 ? 2.0 : 0.0;
+    p.x += pad-(minus ? 1.15 : 0.0);
+    if (minus && abs(p.x-2.0*pad+1.35)<0.76 && abs(p.y-2.5)<0.24) return 1.0;
+  }
+  if (!units && places>0.0 && length(p-vec2(11.5-4.0*places,5.0))<0.38) return 1.0;
+  int cell = int(floor(p.x/4.0));
+  p.x -= float(cell)*4.0;
+  if (cell<0 || cell>2 || (units && !pressure && cell==2)) return 0.0;
+  float scale = cell==0 ? 100.0 : cell==1 ? 10.0 : 1.0;
+  if (!units && whole<scale && float(2-cell)>places) return 0.0;
+  int code = units ? (pressure ? 10 : 13)+cell : int(mod(floor(whole/scale),10.0));
+  // Individual contacts fail in a fixed order as the load rises.
+  float loss = smoothstep(550.0,590.0,uGauge.y);
+  if (loss>h12(vec2(float(cell),floor(p.y/1.5)+(pressure ? 0.0 : 17.0)))) return 0.0;
+  p = (p-vec2(0.4,0.0))*vec2(2.72,2.0);
+  float d = 50.0;
+  // Engraved paths for 0-9, BAR and KM. Each pair is x,y in a 6 by 10 cell.
+  ${[
+    '105061695A1A090110','02303A','0110506163090A6A','005061645515 5566695A0A',
+    '404A 400666','6000055566695A0A','501001091A5A69665505','00602A',
+    '105061645515040110 1506091A5A696655','6555150401105061695A1A',
+    '0A005061645505 5566695A0A','0A021050626A 0666','0A005061645505 356A',
+    '000A 6006 256A','0A0035606A',
+  ].map((paths, code) => {
+    const lines = paths.split(' ').map(path => {
+      const points = path.match(/../g)!.map(([x,y]) => `vec2(${x},${parseInt(y,16)})`);
+      return points.slice(1).map((end,i) => `d=min(d,traceLine(p,${points[i]},${end}));`).join('');
+    });
+    return `if (code==${code}) {${lines.join('')}}`;
+  }).join('\n')}
+  return units ? 1.0-smoothstep(0.18,1.48,d) : 1.0-smoothstep(0.18,1.02,d);
+}
+vec3 instrument(vec3 liner, vec2 mm) {
+  vec2 q = abs(mm)-vec2(20.0,40.0);
+  float edge = length(max(q,0.0))+min(max(q.x,q.y),0.0)-3.0;
+  if (edge>0.0) return liner;
+  if (edge>-2.0) return liner*(0.22+1.3*exp(-abs(edge+1.2)*2.8));
+  bool pressure = mm.y<0.0;
+  vec2 row = mm-vec2(0.0,pressure ? -18.0 : 18.0);
+  float digits = readout((row+vec2(0.0,5.0))/vec2(2.65,2.6),pressure,false);
+  float units = readout((row-vec2(0.0,9.0))/vec2(1.95,1.55),pressure,true);
+  float power = 1.0-smoothstep(570.0,590.0,uGauge.y);
+  vec3 phosphor = vec3(0.68,0.94,0.91)*uGauge.z*power;
+  return liner*0.33+phosphor*(0.008+1.38*digits+0.78*units);
+}
+// The window is an area light.
 vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) {
   vec3 Lp = vec3(0.0, 0.0, -DEPTH) - P;
   float d2 = dot(Lp, Lp);
@@ -288,13 +371,15 @@ vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) 
   vec3 F = fres(f0, dot(h, v));
   vec3 spec = F * ggx(max(dot(n, h), 0.0), a) * vis(nl, nv, a);
   vec3 diff = (1.0 - F) * (1.0 - metal) * base / PI;
-  vec3 c = W * E * nl * (diff + spec) * PI;
+  vec3 incident = mix(west,east,smoothstep(-0.36,0.36,P.x));
+  vec3 c = incident * E * nl * (diff + spec) * PI;
   c += base * indirect(P) * (1.0 - 0.42 * metal);
   // The port reflects in the brushed rim.
   vec3 r = reflect(-v,n);
   float blur = rough*rough*0.34;
   vec2 port = P.xy + r.xy * (P.z + DEPTH) / max(0.01,-r.z);
-  vec3 env = W * (1.0-smoothstep(-blur,blur,sdRecess(port,-DEPTH))) * step(r.z,0.0);
+  vec3 env = mix(west,east,smoothstep(-0.3,0.3,port.x))
+    * (1.0-smoothstep(-blur,blur,sdRecess(port,-DEPTH))) * step(r.z,0.0);
   c += env * fres(f0,nv) * (1.0 - rough*0.75);
   return c;
 }
@@ -383,6 +468,7 @@ void main() {
       float returnLip = slit(z-0.094,0.002);
       col += W*returnLip*(0.04+0.12*grain)*(0.4+0.6*abs(g.y));
       col += W * (0.18*slit(z-0.112,0.0009)+0.025*exp(-abs(z-0.111)*105.0));
+      if (Q.x>0.34 && abs(Q.y)<0.08) col = instrument(col,vec2(0.056-z,-Q.y)*1000.0);
     } else {
       // The panes. The outer pane at the foot of the recess carries the weather.
       vec3 X = pane;
@@ -395,7 +481,8 @@ void main() {
       uv -= pn * vec2(1.0 / uAsp, 1.0) * uStress * uStress * 0.06 * bow;
       uv += uStress * 0.002 * vec2(vn(p * 8.0 + uTime * 0.7) - 0.5, vn(p * 8.0 + 3.1 - uTime * 0.6) - 0.5);
       // Heat deep down: the air outside wavers.
-      uv += uHeat * 0.004 * vec2(vn(p * 30.0 + vec2(0.0, uTime * 3.0)) - 0.5, vn(p * 30.0 + vec2(5.0, uTime * 2.5)) - 0.5);
+      float shimmer = uHeat * (1.0-smoothstep(0.0,0.06+0.34*uHeat,edge));
+      uv += shimmer * 0.006 * vec2(vn(p * 30.0 + vec2(0.0, uTime * 3.0)) - 0.5, vn(p * 30.0 + vec2(5.0, uTime * 2.5)) - 0.5);
       // Cracks bend the view along them; cracked facets each tilt their piece of it.
       vec2 cdir;
       float crack = cracks(p, min(uStress + 2.0 * uCrush, 1.0), cdir);

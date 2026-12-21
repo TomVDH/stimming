@@ -3,7 +3,7 @@
 // Raw Web Audio on the shared kit; muted until the toy's sound is on.
 import { sound } from '../../shared/stim.js';
 import type { audioKit } from '../../shared/stim.js';
-import { deckWind, ALT_TOP, ALT_DEEP } from './world.js';
+import { cavityRattle, deckWind, pressureLoad, ALT_TOP, ALT_DEEP } from './world.js';
 
 export const C_SOUND = 1.2;
 export const MIX = {
@@ -12,6 +12,7 @@ export const MIX = {
   echo: 0.16, echoRate: 0.9, echoTone: 2600,
   howl: 0.65, howlPitch: 0.84, howlOpen: 0.38,
   muffle: 0.72, surround: 0.75,
+  rumble: 1, cavity: 1,
 };
 export const MIX_KEY = 'stimming.gasgiant.mix';
 export function readMix() {
@@ -35,10 +36,12 @@ interface Bed {
   hull: AudioBufferSourceNode; muffle: BiquadFilterNode; rattle: GainNode;
   panels: GainNode; fittings: GainNode; layers: AudioBufferSourceNode[];
   echo: AudioBufferSourceNode; tone: BiquadFilterNode; veil: GainNode;
+  undertone: AudioBufferSourceNode; undertoneGain: GainNode; rumble: GainNode;
   outside: GainNode;
   throat: BiquadFilterNode; mouth: BiquadFilterNode; howl: GainNode;
 }
-interface Arrival { at: number; dist: number; sources: AudioBufferSourceNode[] }
+interface Arrival { at: number; sources: AudioBufferSourceNode[] }
+interface StrikeOptions { preview?: boolean; take?: Strike; returning?: boolean; delay?: number }
 export const STRIKES = ['clap', 'split', 'peal'] as const;
 export type Strike = typeof STRIKES[number];
 
@@ -136,16 +139,23 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     const panels = layer(0.68, 55, 310, -0.3);
     const fittings = layer(1.28, 820, 4600, 0.4);
     const echo = ac.createBufferSource(), tone = filt(ac, 'lowpass', mix.echoTone), veil = gain(ac);
+    const undertone = ac.createBufferSource(), undertoneGain = gain(ac), rumble = gain(ac);
+    undertone.loop = true;
+    undertone.connect(filt(ac, 'lowpass', 410)).connect(undertoneGain).connect(tone);
+    s.connect(filt(ac, 'bandpass', 74, 1.4)).connect(filt(ac, 'lowpass', 155)).connect(rumble).connect(outside);
     echo.loop = true;
     echo.connect(tone).connect(veil).connect(outside);
     o.connect(gO).connect(out);
     out.connect(kit.out as AudioNode);
     s.start(); o.start();
-    bed = { s, o, lp, bp, gW, gO, vibration, out, outside, hull, muffle, rattle, layers, panels, fittings, echo, tone, veil, throat, mouth, howl };
+    bed = { s, o, lp, bp, gW, gO, vibration, out, outside, hull, muffle, rattle, layers, panels, fittings,
+      echo, tone, veil, undertone, undertoneGain, rumble, throat, mouth, howl };
     clip(ac, 'echo.mp3').then(buffer => {
       if (bed?.echo !== echo) return;
-      echo.buffer = buffer;
-      echo.start(0, Math.random() * buffer.duration);
+      const start = Math.random() * buffer.duration;
+      echo.buffer = undertone.buffer = buffer;
+      echo.start(0, start);
+      undertone.start(0, (start + 0.43 * buffer.duration) % buffer.duration);
     }, () => { /* Keep the cabin audible offline. */ });
     clip(ac, 'hull.mp3').then(buffer => {
       // Mute or sleep can retire this bed during decoding.
@@ -166,7 +176,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const end = ac.currentTime + (ac.state === 'running' && sound.on ? 1 : 0);
       b.s.stop(end);
       b.o.stop(end);
-      for (const src of [b.hull, b.echo, ...b.layers]) if (src.buffer) src.stop(end);
+      for (const src of [b.hull, b.echo, b.undertone, ...b.layers]) if (src.buffer) src.stop(end);
     }
     setTimeout(() => { b.out.disconnect(); b.outside.disconnect(); }, 1200);
   }
@@ -186,15 +196,17 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const ac = live();
       if (!ac) { if (bed) stopBed(); return; }
       const loud = solo === 'echo' ? 0 : Math.min(1, speed / 7);
-      if (solo || loud > 0.01 || shake > 0.01) startBed(ac);
+      if (solo || depth > 0.01 || loud > 0.01 || shake > 0.01) startBed(ac);
       if (!bed) return;
       const t = ac.currentTime;
+      const pressure = pressureLoad(altitude);
+      const weight = 1 + 0.28 * pressure;
       // Thick air sounds darker: the cut-off falls as the pressure grows.
       const gust = mix.gust * (0.52 * Math.sin(t * 1.71) + 0.31 * Math.sin(t * 3.21) + 0.17 * Math.sin(t * 7.8));
       bed.lp.frequency.setTargetAtTime(mix.windCut * (0.8 * Math.exp(-2.6 * depth) + 0.2) * (1 + gust * 0.5), t, 0.1);
       bed.bp.frequency.setTargetAtTime(mix.windCenter * (0.71 * Math.exp(-1.6 * depth) + 0.29), t, 0.1);
       bed.bp.Q.setTargetAtTime(mix.windQ, t, 0.08);
-      bed.gW.gain.setTargetAtTime(0.3 * loud * mix.windLevel * (1 + gust), t, 0.12);
+      bed.gW.gain.setTargetAtTime(0.3 * loud * mix.windLevel * (1 + gust) * weight, t, 0.12);
       const edge = deckWind(altitude, speed);
       const vowel = Math.min(1, edge.open * mix.howlOpen);
       const pitch = mix.howlPitch * (1 - 0.21 * depth) * (1 + gust * 0.09 + 0.027 * Math.sin(t * 2.6));
@@ -202,39 +214,44 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       bed.mouth.frequency.setTargetAtTime((735 + 440 * vowel) * pitch, t, 0.23);
       const voice = solo === 'echo' ? 0 : mix.howl * edge.level * (1 + gust * 0.6);
       bed.howl.gain.setTargetAtTime(voice, t, voice > bed.howl.gain.value ? 0.14 : 0.42);
-      bed.o.frequency.setTargetAtTime(26 + 26 * depth, t, 0.5);
-      bed.gO.gain.setTargetAtTime(solo ? 0 : 0.12 * depth * (0.4 + 0.6 * loud), t, 0.15);
+      bed.o.frequency.setTargetAtTime(30 + 16 * pressure, t, 0.5);
+      bed.gO.gain.setTargetAtTime(solo ? 0 : 0.095 * depth * (0.5 + 0.5 * loud) * mix.rumble, t, 0.35);
+      bed.rumble.gain.setTargetAtTime(solo ? 0 : mix.rumble * 0.75 * pressure * (1 + 0.3 * gust), t, 0.6);
       // Let the metallic tail surface in the quiet gaps.
       const space = solo === 'wind' ? 0 : solo === 'echo' ? 1 :
         Math.min(1, depth * 3.5) * (1 - 0.68 * Math.min(1, load));
-      bed.veil.gain.setTargetAtTime(mix.echo * space, t, solo ? 0.13 : 0.65);
+      bed.veil.gain.setTargetAtTime(mix.echo * space * weight, t, solo ? 0.13 : 0.65);
       bed.tone.frequency.setTargetAtTime(mix.echoTone * (1 - 0.45 * depth), t, 0.15);
-      bed.echo.playbackRate.setTargetAtTime(mix.echoRate * (1 - 0.18 * depth), t, 0.4);
+      const rate = mix.echoRate * (1 - 0.12 * pressure);
+      bed.echo.playbackRate.setTargetAtTime(rate, t, 0.4);
+      bed.undertone.playbackRate.setTargetAtTime(rate * 0.749, t, 0.55);
+      bed.undertoneGain.gain.setTargetAtTime(0.13 + 0.34 * pressure, t, 0.6);
       bed.vibration.gain.setTargetAtTime(0.35 * load * load * mix.vibration, t, 0.08);
       bed.panels.gain.setTargetAtTime(1.8 * load ** 2 * mix.panels, t, 0.16);
       const chatter = Math.max(0, shake - 0.55 * load + 0.18 * load * Math.sin(t * 16));
       bed.fittings.gain.setTargetAtTime(Math.min(1.5, chatter * 2) * mix.fittings, t, 0.02);
       // Leave headroom for a fracture during a hard descent.
-      bed.rattle.gain.setTargetAtTime(Math.min(1.65, 0.34 * load + 1.4 * shake) * mix.hullLevel, t, 0.035);
+      const cavity = solo ? 0 : cavityRattle(altitude, load, t) * mix.cavity;
+      bed.rattle.gain.setTargetAtTime(Math.min(1.65, Math.max(cavity, 0.34 * load + 1.4 * shake)) * mix.hullLevel, t, 0.035);
       bed.muffle.frequency.setTargetAtTime(680 + 620 * Math.min(1, shake), t, 0.045);
     },
-    thunder(dist: number, level: number, pan: number, preview = false, take?: Strike) {
+    thunder(dist: number, level: number, pan: number, { preview, take, returning, delay = 0 }: StrikeOptions = {}) {
       const ac = live();
       if (!ac || dist > 45) return;
-      const at = ac.currentTime + (preview ? 0.02 : dist / C_SOUND);
-      // Keep the closer strike when two impacts would mask each other.
-      const overlaps = [...pending].filter(other => preview || Math.abs(other.at - at) < 1.8);
-      if (!preview && overlaps.some(other => other.dist <= dist || other.at < ac.currentTime + 0.5)) return;
-      for (const other of overlaps) {
+      const at = ac.currentTime + (preview ? 0.02 + delay : dist / C_SOUND);
+      if (preview && !returning) for (const other of pending) {
         pending.delete(other);
         for (const src of other.sources) src.stop();
       }
-      const hit: Arrival = { at, dist, sources: [] };
+      // Soften collisions without deleting the rhythm of a return train.
+      if (!returning && dist > 1 && [...pending].some(other => Math.abs(other.at - at) < 0.45)) level *= 0.55;
+      const hit: Arrival = { at, sources: [] };
       pending.add(hit);
       const options = STRIKES.filter(name => name !== lastStrike);
-      const name = lastStrike = take ?? options[Math.floor(Math.random() * options.length)];
-      const near = 1 - dist / 45;
-      const rate = take ? 1 : 0.72 + 0.14 * near + Math.random() * 0.16;
+      const close = dist < 1, far = dist >= 16;
+      const name = lastStrike = take ?? (close ? 'clap' : far ? 'peal' : options[Math.floor(Math.random() * options.length)]);
+      const near = Math.exp(-dist / 12);
+      const rate = take ? 1 : close ? 1.08 : 0.73 + 0.21 * near + Math.random() * 0.12;
       Promise.all([clip(ac, name + '.mp3'), clip(ac, 'aftershock.mp3')]).then(([strike, tail]) => {
         if (!pending.has(hit)) return;
         const start = Math.max(at, ac.currentTime + 0.01);
@@ -262,10 +279,11 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
           src.start(start, offset);
           src.stop(start + duration);
         };
-        layer(strike, 0, strike.duration / rate, 0.008 + 0.19 * (1 - near) ** 2,
-          mix.crack * (0.14 + 0.94 * near), 280 + 6500 * near ** 2);
-        layer(tail, Math.random() * 9, 7.5 / rate, 0.18 + 0.55 * (1 - near),
-          mix.roll * (0.12 + 0.24 * near), 125 + 180 * near);
+        const attack = close ? 0.003 : far ? 0.32 : 0.016 + 0.034 * (1 - near);
+        layer(strike, 0, returning ? 0.68 : strike.duration / rate, attack,
+          mix.crack * (close ? 1.35 : 0.12 + 0.86 * near) * (returning ? 0.74 : 1), 210 + 6600 * near ** 2);
+        if (!returning) layer(tail, Math.random() * 9, 7.5 / rate, 0.18 + 0.55 * (1 - near),
+          mix.roll * (0.11 + 0.25 * near), 125 + 180 * near);
       }).catch(() => finish(hit));
     },
     // Thunder still on its way keeps the context awake.

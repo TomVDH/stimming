@@ -1,5 +1,5 @@
 // Gas giant dive: lightning in the decks marked bolts in LAYERS, from 64 to 500 km down.
-// Burst timing after Railgun (railgun/src/clouds/lightning.ts): 1 to 5 strokes, log-normal brightness.
+// A return stroke shares the first stroke's acoustic path.
 // From above, a flash is a soft patch under the deck; from inside, it lights the cloud round you.
 import { R, LAYERS } from './world.js';
 import type { StormLayer, Vec2, Vec3 } from './world.js';
@@ -16,8 +16,12 @@ const MAX_PER_S = 3;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const logn = (mu: number, sd: number) => Math.exp(mu + sd * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
 
-interface Stroke { pos: Vec3; level: number; wait: number; on: boolean; age: number }
-interface Heard { pos: Vec3; level: number; t: number }
+interface Discharge { distance?: number }
+interface Stroke {
+  pos: Vec3; level: number; wait: number; on: boolean; age: number;
+  discharge: Discharge; returning: boolean;
+}
+interface Heard { pos: Vec3; level: number; distance: number; returning: boolean }
 export interface BoltState { strokes: Stroke[]; next: number; starts: number[]; heard: Heard[]; clock?: number }
 
 export function makeBolts(): BoltState {
@@ -44,44 +48,56 @@ export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck
   // Inside a deck the storm is all round: flashes come three times as often.
   const rate = st ? (0.22 + 0.55 * deep) * (1 + 2 * deck) * st.bolts * (soft ? 0.5 : 1) : 0;
   B.next -= dt;
-  if (live && rate > 0 && B.next <= 0) {
-    B.next = -Math.log(1 - Math.random()) / rate;
-    burst(B, alt, aim, soft, now, deep, st as StormLayer);
+  if (live && st && rate > 0 && B.next <= 0 && !B.strokes.some(s => !s.on)) {
+    B.next = 1.5 - Math.log(1 - Math.random()) / rate;
+    burst(B, alt, aim, soft, st);
   }
+  if (!st) B.strokes = B.strokes.filter(s => s.on);
   for (const s of B.strokes) {
     s.wait -= dt;
     if (s.wait > 0) continue;
     if (!s.on) {
       if (B.starts.length >= MAX_PER_S) { s.wait = 0.34; continue; }
       s.on = true; s.age = 0; B.starts.push(now);
+      // Schedule only when the flash guard actually admits the stroke.
+      const distance = s.discharge.distance ??= Math.hypot(s.pos[0], s.pos[1] - alt, s.pos[2]);
+      if (distance <= 45) {
+        B.heard.push({ pos: s.pos, distance, level: Math.min(1.15, Math.sqrt(s.level)), returning: s.returning });
+      }
     }
     s.age += dt;
   }
   B.strokes = B.strokes.filter(s => !s.on || s.age < 0.9);
 }
 
-function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, now: number, deep: number, st: StormLayer) {
-  let x, z, h = rnd(st.bot + 4, st.top - 2);
+function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLayer) {
+  let x, z, h: number;
+  const chance = Math.random();
+  const close = !soft && alt <= st.top && chance < 0.08;
+  const far = chance >= 0.79 || alt > st.top + 10;
   if (alt > 0) {
     // From above: somewhere on the deck ahead, near the view's aim.
     const d = Math.hypot(aim[0], aim[1]) || 300;
     x = aim[0] + rnd(-0.6, 0.6) * d;
     z = aim[1] + rnd(-0.5, 0.7) * d;
+    h = rnd(st.bot + 4, st.top - 2);
   } else {
-    // From inside: near the eye, mostly below and ahead.
-    const r = rnd(6, 38), a = rnd(-Math.PI, Math.PI);
-    x = aim[0] * 0.3 + Math.cos(a) * r;
-    z = aim[1] * 0.3 + Math.sin(a) * r;
-    h = Math.min(h, alt - rnd(4, 18));
+    const r = close ? rnd(0.24, 0.8) : far ? rnd(19, 36) : rnd(2.4, 7.2);
+    const a = Math.atan2(aim[0], -aim[1]) + rnd(-0.55, 0.55);
+    x = Math.sin(a) * r;
+    z = -Math.cos(a) * r;
+    h = Math.max(st.bot + 0.1, Math.min(st.top - 0.1, alt + r*rnd(-0.3, 0.12)));
   }
-  const n = soft ? 1 : 1 + Math.floor(Math.random() * Math.random() * 5);
-  const base = (soft ? 0.5 : 1) * (alt > 0 ? 420 : 0.5 + 0.7 * deep);
+  const n = !soft && !close && !far && Math.random() < 0.34 ? (Math.random() < 0.5 ? 2 : 3) : 1;
+  const base = (soft ? 0.46 : 1) * (alt > 0 ? 420 : close ? 1.45 : far ? 0.72 : 1.05);
+  const discharge: Discharge = {};
   let wait = 0;
   for (let i = 0; i < n; i++) {
-    B.strokes.push({ pos: at(x + rnd(-3, 3), z + rnd(-3, 3), h + rnd(-3, 3)), level: base * Math.min(3, logn(0, 0.5)), wait, on: false, age: 0 });
-    wait += rnd(0.05, 0.22);
+    const drift = i ? rnd(-0.35, 0.35) : 0;
+    const level = base * Math.min(1.35, logn(0, 0.28)) * (i ? 0.72 : 1);
+    B.strokes.push({ pos: at(x + drift, z, h), level, wait, on: false, age: 0, discharge, returning: i > 0 });
+    wait += rnd(0.19, 0.39);
   }
-  B.heard.push({ pos: at(x, z, h), level: alt > 0 ? 0.3 : 0.6 + 0.4 * deep, t: now });
 }
 
 /** Fills a Float32Array(16) with the brightest live flashes: x, y, z, level. */

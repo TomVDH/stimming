@@ -46,6 +46,8 @@ slider('hull', 'hullLevel', 'Hull rattle');
 slider('hull', 'panels', 'Panels');
 slider('hull', 'fittings', 'Fittings');
 slider('hull', 'vibration', 'Vibration');
+slider('hull', 'rumble', 'Pressure', 0, 2);
+slider('hull', 'cavity', 'Cavity rattle', 0, 2);
 slider('hull', 'muffle', 'Muffling', 0, 1, 0.01);
 slider('hull', 'surround', 'Surround', 0, 1, 0.01);
 slider('drone', 'echo', 'Echo level', 0, 1, 0.01);
@@ -119,7 +121,7 @@ function play(next: typeof mode, distance?: number, take?: Strike) {
   }
   mode = next;
   if (!distance) { crossing = null; el('phase').textContent = ''; }
-  if (distance) snd.thunder(distance, 1, 0, true, take);
+  if (distance) snd.thunder(distance, 1, 0, { preview: true, take });
   else if (next !== 'cabin') snd.cancel();
   el('status').textContent = mode ?? 'Thunder';
   for (const id of ['wind', 'echo', 'cabin']) el(id).setAttribute('aria-pressed', String(id === mode));
@@ -135,6 +137,12 @@ function button(group: string, text: string, click: () => void) {
   el(group).append(b);
 }
 button('hull', 'Jolt', () => { play('cabin'); jolt = kit.ac?.currentTime ?? -10; });
+button('conditions', 'Quiet cavity', () => {
+  Object.assign(test, { depth: 0.6, load: 0, speed: 0 });
+  refresh.forEach(paint => paint());
+  jolt = -10;
+  play('cabin');
+});
 button('crossing', 'Cross deck', () => {
   play('wind');
   if (kit.ac) crossing = { at: kit.ac.currentTime, distance: 0 };
@@ -142,7 +150,11 @@ button('crossing', 'Cross deck', () => {
 const phase = document.createElement('span');
 phase.id = 'phase';
 el('crossing').append(phase);
-button('storm', 'Near strike', () => play(mode, 3));
+button('storm', 'Close', () => play(mode, 0.5));
+button('storm', 'Mid burst', () => {
+  play(mode, 5);
+  for (const delay of [0.24, 0.58]) snd.thunder(5, 0.85, 0, { preview: true, returning: true, delay });
+});
 button('storm', 'Far strike', () => play(mode, 32));
 el('storm').append(document.createElement('br'));
 for (const take of STRIKES) button('storm', take, () => play(mode, 3, take));

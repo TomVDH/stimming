@@ -56,6 +56,16 @@ export const LAYERS: Layer[] = [
 /** The layer that holds altitude h. */
 export const layerAt = (h: number) => LAYERS.find(l => h > l.bot) || LAYERS[LAYERS.length - 1];
 
+// Log pressure keeps the first decks audible before crush depth.
+export const pressureLoad = (h: number) => Math.min(1, Math.log1p(bar(h)) / Math.log1p(bar(ALT_DEEP)));
+export function cavityRattle(h: number, load: number, time: number) {
+  const layer = layerAt(h);
+  if (layer.kind !== 'void' && layer.kind !== 'dark') return 0;
+  const gap = Math.min(1, Math.max(0, Math.min(layer.top - h, h - layer.bot) / 4));
+  const pulse = 0.5 + 0.29 * Math.sin(1.71*time) + 0.21 * Math.sin(3.87*time+0.6);
+  return gap * (1 - load) ** 2 * (0.06 + 0.15 * pressureLoad(h)) * (0.45 + pulse * pulse);
+}
+
 // Positive distances put the capsule inside a dense deck.
 const decks = LAYERS.filter(layer => layer.kind === 'deck');
 export function deckWind(h: number, speed: number) {

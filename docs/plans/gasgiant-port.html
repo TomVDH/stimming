@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gas giant dive · Observation bay studies</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1560px;background:#111719;color:#e1e8e7;font:15px/1.5 system-ui,sans-serif}
+header,section{border-top:1px solid #435052;padding:20px 0 32px}
+header,article{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(26px,3vw,46px);font-weight:450;letter-spacing:-.04em}h2,h3{font-size:18px;font-weight:500}
+small,b,svg text{font:12px ui-monospace,monospace;letter-spacing:.05em;color:#9ed9cd;fill:#9ed9cd}
+p{color:#acbabc;max-width:62ch;margin-top:6px}main{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw}
+svg{display:block;width:100%;fill:none;stroke:#889b9d;stroke-width:1}svg text{stroke:none}
+.glass{fill:#223739;stroke:#a7dbd1}.metal{fill:#263033}.guide{stroke:#435052;stroke-dasharray:4 5}
+.accent{stroke:#9ed9cd}.cut{fill:url(#hatch)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:4vw;margin-top:24px}
+@media(max-width:900px){main{grid-template-columns:1fr 1fr;gap:32px 20px}.pair{grid-template-columns:1fr}}
+@media(max-width:490px){main{grid-template-columns:1fr}main svg{max-width:310px;margin:auto}}
+</style>
+<header><h1>Observation bay</h1><small>GAS GIANT DIVE &nbsp; / &nbsp; DESIGN STUDY &nbsp; 01</small></header>
+<section>
+<article><h2>Port profiles</h2><p>Same scale. Dimensions in mm at the glass. Dashed outline: current port.</p></article>
+<main id="profiles"></main>
+</section>
+<section>
+<article><h2>Inside the capsule</h2><small>PROPOSED &nbsp; / &nbsp; B</small></article>
+<div class="pair">
+<figure>
+<svg viewBox="0 0 560 335" role="img" aria-label="Front elevation showing the narrowed port, one continuous surround, liner instrument and a curved lower shelf">
+<defs>
+<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7L7 0" stroke="#536164"/></pattern>
+<path id="mouth" d="M-70 -90H70Q77 -90 83 -84L116 -51Q121 -46 120 -38L112 59Q111 66 107 70L91 86Q87 90 81 90H-81Q-87 90 -91 86L-107 70Q-111 66 -112 59L-120 -38Q-121 -46 -116 -51L-83 -84Q-77 -90 -70 -90Z"/>
+</defs>
+<rect x="65" y="14" width="430" height="307" rx="75" class="metal"/>
+<rect x="76" y="25" width="408" height="285" rx="68" stroke="#4b5b5f"/>
+<g transform="translate(280 162)">
+<use href="#mouth" transform="scale(1.29 1.34)" fill="#1a2225"/>
+<use href="#mouth" transform="scale(1.18 1.22)" stroke="#bac7c7"/>
+<use href="#mouth" transform="scale(1.15 1.18)" class="metal"/>
+<use href="#mouth" transform="scale(1.05)" fill="#111719"/>
+<use href="#mouth" class="glass"/>
+<path class="guide" d="M-160 0H160M0 -120V120"/>
+<path d="M-132 85Q-127 111 -94 115H94Q127 111 132 85Q119 129 91 131H-91Q-119 129 -132 85Z" fill="#3f5052"/>
+<g transform="translate(126 -12) skewX(-5)"><rect width="11" height="25" fill="#111719"/><path d="M2 5h7m-6 3h5m-6 7h7m-6 3h5" class="accent"/></g>
+</g>
+<path d="M163 80L125 46H14M412 162L458 119H546M312 284L363 307H534" class="accent"/>
+<text x="14" y="39">01</text><text x="531" y="112">02</text><text x="519" y="300">03</text>
+</svg>
+<figcaption><h3>Front elevation</h3><p><b>01</b> Form the wall and shoulders as a single shell. <b>02</b> Keep the instrument flush with the right reveal. <b>03</b> Roll the sill inward to catch a narrow band of cloud light.</p></figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 560 335" role="img" aria-label="Side section of rear light slit, observer sightlines, deeper upper hood, two panes and lower light shelf">
+<path class="cut" d="M60 24H451V81L397 69Q367 46 339 46H82V108H60ZM60 119H82V282H348Q370 282 390 258L451 246V304H60Z"/>
+<path d="M82 108H45V119H82M45 113H13" class="accent"/>
+<path d="M451 81V246M439 78V249" stroke="#a7dbd1" stroke-width="3"/>
+<path d="M397 69L436 91H451M390 258Q365 279 331 268L308 274Q317 282 348 282" class="metal"/>
+<path d="M274 162L440 91V248Z" fill="#9ed9cd" fill-opacity=".065" class="guide"/>
+<path d="M82 113L451 148L274 162" class="accent"/>
+<circle cx="274" cy="162" r="4" fill="#9ed9cd"/>
+<path d="M270 171L236 203H180M425 84L479 51H548M362 270L476 280H548M439 214L488 190H548"/>
+<text x="11" y="95">SLIT</text><text x="180" y="220">EYE</text><text x="495" y="44">HOOD</text>
+<text x="463" y="183">38 GAP</text><text x="493" y="273">SILL</text>
+<path d="M397 21V8M451 21V8M397 13H451"/><text x="367" y="16">155</text>
+</svg>
+<figcaption><h3>Section through the eye</h3><p>Extend the reveal from 123 to 155 mm. Let the upper lip shade the glass and keep the lower edge open. The rear slit still reflects in both panes. The deeper recess will crop the view when you look sideways.</p></figcaption>
+</figure>
+</div>
+</section>
+<script>
+const designs = [
+  ['A','Current',736,504,145,74,'Long upper facets and a wide field. Little of the shell remains in view on a wide screen.'],
+  ['B','Deep shoulder',660,510,122,62,'My pick. More wall beside the glass, almost the same vertical view. The sill stays visible during descent.'],
+  ['C','Horizon',804,408,84,84,'A flatter opening gives the cloud bands room. It hides more of the approaching deck below.'],
+  ['D','Oculus',550,550,0,0,'The smallest view. A circular seal makes the pod feel enclosed, at the cost of peripheral vision.'],
+];
+function aperture([,,w,h,a,b],rim=0){
+  const x=w/2+rim,y=h/2+rim;
+  if(!a)return `<circle r="${x}"/>`;
+  const taper=0.075;
+  const points=[[x-a+taper*y,-y],[x+taper*(y-a),a-y],[x-taper*(y-b),y-b],[x-b-taper*y,y]];
+  return `<polygon points="${points.concat([...points].reverse().map(([x,y])=>[-x,y])).map(p=>p.join(',')).join(' ')}"/>`;
+}
+for(const design of designs){
+  const [id,title,w,h,,,copy]=design;
+  document.querySelector('main').insertAdjacentHTML('beforeend',`<figure>
+  <svg viewBox="0 0 300 245" role="img" aria-label="${title}, ${w} by ${h} millimetres">
+    <g transform="translate(150 126) scale(.29)" stroke-width="3" stroke-linejoin="round">
+      <g class="metal">${aperture(design,62)}</g>${aperture(design,43)}${aperture(design,12)}
+      <g class="glass">${aperture(design)}</g>
+      <g stroke-dasharray="12 12" stroke="#90aaa8" opacity=".65">${id==='A'?'':aperture(designs[0])}</g>
+      <path d="M-480 0H480M0 -335V345" stroke="#596d70" stroke-dasharray="12 16"/>
+    </g>
+    <path d="M${150-w*.145} 23h${w*.29}m0 -5v10M${150-w*.145} 18v10"/>
+    <text x="150" y="15" text-anchor="middle">${w} × ${h}</text>
+  </svg><figcaption><h3><b>${id}</b> &nbsp; ${title}</h3><p>${copy}</p></figcaption></figure>`);
+}
+</script>
+</html>

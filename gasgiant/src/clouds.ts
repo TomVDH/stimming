@@ -1020,8 +1020,7 @@ vec4 twFar(vec4 f, float fd, vec4 L, float tL, vec3 hz, vec3 rd) {
 void main() {
   vec3 ro = uCam;
   vec2 c = (vUv + uJit) * 2.0 - 1.0;
-  // Skip rays hidden by the wall. Leave room for the wet glass, bloom and
-  // the five central cabin light taps. Cube faces need the whole view.
+  // Leave room for wet glass and bloom around the port.
   if (uEye.z > 0.0 && uMode < 1.5 && max(abs(c.x), abs(c.y)) > 0.31) {
     vec3 d = uLook * vec3(c * uTan, -1.0);
     vec2 pane = uEye.xy * -d.z + d.xy * (DEPTH + uEye.z);
@@ -1406,6 +1405,20 @@ void main() {
     far = twFar(far, fd, twC, twT, hz, rd);
     // @end
     res = vec4(res.rgb + (1.0 - res.a) * far.rgb, res.a + (1.0 - res.a) * far.a);
+  }
+  // A distant discharge shows through a small bank, not the foreground mist.
+  if (uMode < 1.5 && camH <= 0.0) {
+    for (int k = 0; k < 4; k++) {
+      vec4 fl = uFlash[k];
+      if (fl.w <= 0.0) continue;
+      vec3 delta = fl.xyz - ro;
+      float km = length(delta);
+      if (km < 14.0 || km > 55.0) continue;
+      float angle = max(0.0,1.0-dot(rd,delta/km));
+      float bank = exp(-angle*km*km/18.0);
+      float scatter = min(res.a,1.0)*smoothstep(14.0,20.0,km)*exp(-km/38.0);
+      res.rgb += FLASH_C * fl.w * bank * scatter * 0.34;
+    }
   }
   o = res;
   oD = vec4(hitD, 0.0, 0.0, 1.0);

@@ -8,6 +8,7 @@ import { BANK_SIZE } from './ammonia.js';
 import { SHELF_SIZE } from './shelves.js';
 import { gpuPort, type RainFrame } from './port.js';
 import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
+import { PORT_W, PORT_H } from './cabin.js';
 import { ZONES, type Zone } from './clouds.js';
 
 export type Values = Record<string, number | number[] | Float32Array>;
@@ -22,7 +23,7 @@ type Maps = Record<string, GPUTextureView>;
 export interface Strip { face: number; y: number; height: number; weight: number; clear: boolean; values: Values }
 export interface Frame {
   zone: Zone; updateMap: boolean; moving: boolean; levels: number; baked: boolean;
-  march: Values; history: Values; cabin: Values; final: Values;
+  march: Values; portView?: Values; history: Values; cabin: Values; final: Values;
   rain: RainFrame;
   strips: Strip[]; swap: boolean;
 }
@@ -190,7 +191,7 @@ class DiveGPU {
     await Promise.all([
       ...['bake', 'bank', 'shelf', 'funnel', 'swirl', 'wall', 'belts'].map(name => this.link(name, byte, vs)),
       this.link('port', this.format, vs),
-      ...['map', 'hist', 'comp', 'bok', 'down', 'up', 'cabin', ...Object.keys(ZONES)].map(name => this.link(name, hdr, vs)),
+      ...['map', 'hist', 'comp', 'bok', 'down', 'up', 'light', 'cabin', ...Object.keys(ZONES)].map(name => this.link(name, hdr, vs)),
       this.link('fin', this.format, screen),
       this.link('mip', byte, vs, mip), this.link('cardMip', 'rg8unorm', vs, mip),
     ]);
@@ -270,6 +271,10 @@ class DiveGPU {
     const t = this.targets;
     for (const key of ['scene', 'cabin', 'cur', 'prev']) t[key] = alloc();
     t.bok = alloc(w >> 1, h >> 1);
+    t.portMarch = alloc(PORT_W, PORT_H);
+    t.portDepth = alloc(PORT_W, PORT_H, 'r16float');
+    t.portView = alloc(PORT_W, PORT_H);
+    t.portLight = alloc(2, 1);
     for (const suffix of ['', 'S']) {
       const k = suffix ? travelScale : 1;
       const x = Math.round(mw * k), y = Math.round(mh * k);
@@ -304,6 +309,11 @@ class DiveGPU {
     const suffix = f.moving ? 'S' : '';
     const march = t['march' + suffix];
     this.draw(f.zone, march, m, far(f.baked), t['depth' + suffix]);
+    if (f.portView) {
+      this.draw(f.zone, t.portMarch, f.portView, far(false), t.portDepth);
+      this.draw('comp', t.portView, f.portView, { uClouds: t.portMarch });
+      this.draw('light', t.portLight, {}, { uPortView: t.portView });
+    }
     for (const s of f.strips) {
       const back = this.cubes[1];
       this.draw(f.zone, arrayView(back.colour, s.face), { ...m, ...s.values }, far(false), arrayView(back.depth, s.face), s);
@@ -329,7 +339,7 @@ class DiveGPU {
       this.port.draw(f.rain);
       this.begin();
     }
-    this.draw('cabin', t.cabin, f.cabin, { uScene: t.scene, uBloom: src, uBok: t.bok });
+    this.draw('cabin', t.cabin, f.cabin, { uScene: t.scene, uBloom: src, uBok: t.bok, uPortLight: t.portLight });
     this.draw('fin', this.ctx.getCurrentTexture().createView(), f.final, { uScene: t.cabin });
     this.submit();
   }
