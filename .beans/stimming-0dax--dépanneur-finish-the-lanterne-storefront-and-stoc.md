@@ -1,11 +1,11 @@
 ---
 # stimming-0dax
 title: 'Dépanneur: finish the Lanterne storefront and stock the shop'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-21T06:40:57Z
-updated_at: 2026-12-21T08:03:52Z
+updated_at: 2026-12-21T08:10:25Z
 parent: stimming-sayr
 ---
 
@@ -50,4 +50,6 @@ Tom: extract logos too and let me select the poster slots. Make a couple of vari
 - [x] Two arrangements, individually selectable slots, and light through the current posters.
 
 Tom: add stacks and clusters of small stickers by the doorway, including credit cards.
-- [ ] Fit period payment decals and small window stickers.
+- [x] Fit period payment decals and small window stickers.
+
+Verified the seven saved slots and both arrangements. Checked the payment stack and clusters in WebGPU and WebGL2, lit and after hours. TypeScript, build and 50 focused tests pass.

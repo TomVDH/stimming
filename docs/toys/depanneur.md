@@ -77,6 +77,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |
 | `src/scene/print.ts`, `threshold.ts` | Dépanneur Maridat and Tabagerie Gardavoux light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, crates and newspaper box |
 | `src/posters.ts`, `posters.webp` | The 19 crops from Tom's sheets, their ink colours and the two sets. The paper and its shadow fit the same rectangle. |
+| `src/scene/decals.ts`, `decals.webp` | Seven small stickers from Tom's sheets and three painted payment marks. One cutout spans the door and the two narrow panes. |
 | `src/scene/stock.ts`, `bake/cooler.py` | Aisles, wrappers, checkout and refrigerated stock. Blender bakes the cooler to `cooler.webp` |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door, landing and stair |
@@ -144,7 +145,11 @@ The street lamps follow the long *col de cygne* and glass bowl in [Denis Giroux'
 
 The condensation catches street light. Its backlight drops with each row of tubes and goes out at 23:02. Air trapped in the ice clouds the roots more than the ribbed tips. The plume takes its light from the sky and the street.
 
+The payment stack uses Chargex and Visa together, as in the [17 September 1977 supplement to La Presse](https://numerique.banq.qc.ca/patrimoine/details/52327/2610726), above Master Charge and American Express.
+
 ## Tests and QA
+
+`tests/depanneur-posters.test.mjs`: both sets fill the seven slots. Each print fits tall and wide glass without distortion. Clear removes the print from the light mask.
 
 `tests/depanneur-snow.test.mjs`: the blade keeps the snow's volume, scrapes to the ground and stops at the car, crates and paper box. A throw clears a deep bank. The tests also cover slopes, motion history, snowfall, light levels and reflections. `tests/devwires.test.mjs` checks the toy's links. `tests/fogvolume-tsl.test.mjs` checks the rushing fog. `tests/depanneur-camera.test.mjs` checks the lean, the hold, pan damping, the fixed lens, the cut, reduced motion and clearance at every view.
 
