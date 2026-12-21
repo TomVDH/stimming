@@ -2,6 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
+import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
+
+test('indirect light returns to the front wall from both halves of the port', () => {
+  const map = cabinTransfer();
+  const at = (x, y, source) => map[4 * (y * GI_W + x) + source];
+  // The aperture and wall are coplanar. Direct light cannot reach here.
+  for (const row of [2, 5, 7]) {
+    const left = at(1, row, 0), right = at(1, row, 1);
+    assert.ok(left > right && right > 0);
+    assert.equal(left, at(12, row, 1));
+    assert.equal(right, at(12, row, 0));
+  }
+  assert.ok(at(11, 5, 3) > at(1, 5, 3));
+  assert.ok(Math.max(...map) < 255, 'no clipped bounce weights');
+});
 
 test('the upper void keeps both close funnels live when the second drifts past 60 km', () => {
   const positions = new Float32Array(TW_MAX * 4);

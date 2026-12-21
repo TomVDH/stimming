@@ -7,7 +7,7 @@ import { SHELVES } from './shelves.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
 import { BANK } from './ammonia.js';
-import { PANE } from './cabin.js';
+import { PANE } from './port.js';
 import { TW_DECL, TW_MARCH, CARD_GL } from '../twisters.js';
 
 /* ---------- K: Railgun's tiled 3D billow noise (copied from volcano/clouds.js) ---------- */

@@ -14,6 +14,7 @@ const bundle = await build({
     export * from './gasgiant/src/map.ts';
     export * from './gasgiant/src/orbit.ts';
     export * from './gasgiant/src/cabin.ts';
+    export * from './gasgiant/src/port.ts';
     export * from './gasgiant/src/post.ts';
     export * from './gasgiant/twisters.js';
     export * from './shared/glsl-prune.js';
@@ -32,7 +33,7 @@ const src = await import('data:text/javascript;base64,' + Buffer.from(bundle.out
 const sources = {
   bake: src.BAKE_FS, funnel: src.FUNNEL_FS, swirl: src.SWIRL_FS, wall: src.WALL_FS, belts: src.BELTS_FS,
   bank: src.BANK_FS, shelf: src.SHELF_FS, map: src.MAP_FS, hist: src.HIST_FS, comp: src.COMPOSITE_FS, bok: src.BOKEH_FS,
-  down: src.DOWN, up: src.UP, cabin: src.CABIN_FS, fin: src.FINAL_FS, cards: src.CARD_BAKE_FS,
+  down: src.DOWN, up: src.UP, port: src.PORT_FS, cabin: src.CABIN_FS, fin: src.FINAL_FS, cards: src.CARD_BAKE_FS,
   ...Object.fromEntries(Object.keys(src.ZONES).map(zone => [zone, src.marchFS(zone)])),
 };
 
