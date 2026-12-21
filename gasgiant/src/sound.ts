@@ -7,10 +7,10 @@ import { deckWind, ALT_TOP, ALT_DEEP } from './world.js';
 
 export const C_SOUND = 1.2;
 export const MIX = {
-  windLevel: 1, windCenter: 205, windCut: 475, windQ: 0.5, gust: 0.32,
+  windLevel: 1.2, windCenter: 155, windCut: 340, windQ: 0.5, gust: 0.26,
   hullLevel: 1, panels: 1, fittings: 1, vibration: 1, crack: 1, roll: 1,
   echo: 0.16, echoRate: 0.9, echoTone: 2600,
-  howl: 1, howlPitch: 1, howlOpen: 1,
+  howl: 0.65, howlPitch: 0.84, howlOpen: 0.38,
   muffle: 0.72, surround: 0.75,
 };
 export const MIX_KEY = 'stimming.gasgiant.mix';
@@ -104,13 +104,15 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     const outside = gain(ac, 1);
     outside.connect(throughHull(ac));
     // The pressure shell screens the hiss above the low rush.
-    s.connect(lp).connect(bp).connect(filt(ac, 'lowpass', 900)).connect(gW).connect(outside);
+    const shell = filt(ac, 'lowpass', 450, -2);
+    shell.connect(outside);
+    s.connect(lp).connect(bp).connect(gW).connect(shell);
     // Two moving resonances give the same wind its vowel.
-    const throat = filt(ac, 'bandpass', 260, 20), mouth = filt(ac, 'bandpass', 760, 13);
+    const throat = filt(ac, 'bandpass', 220, 12), mouth = filt(ac, 'bandpass', 620, 9);
     const howl = gain(ac);
     s.connect(throat).connect(howl);
-    s.connect(mouth).connect(gain(ac, 0.34)).connect(howl);
-    howl.connect(outside);
+    s.connect(mouth).connect(gain(ac, 0.16)).connect(howl);
+    howl.connect(shell);
     // A narrow resonance carries vibration through the pressure shell.
     const vibration = gain(ac);
     s.connect(filt(ac, 'bandpass', 178, 3.5)).connect(filt(ac, 'lowpass', 440)).connect(vibration).connect(out);
