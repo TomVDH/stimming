@@ -1024,13 +1024,16 @@ function render(dt: number) {
     const n = BK.N;
     const [uFwd, uRight, uUp] = FACES[j.f];
     const shift = JIT[(j.p * 3 + 1) % JIT.length];
-    const y = j.k * BK_STRIP;
-    strips.push({ face: j.f, y, height: Math.min(n - y, BK_STRIP), clear: !j.k && !j.p, weight: 1 / BK_PASS,
+    // The first cavity sees up to 1,600 km. Spread its long rays over
+    // more frames without changing the cube resolution or sample count.
+    const rows = BK.alt < 0 && BK.alt > BROWN_TOP ? BK_STRIP / 2 : BK_STRIP;
+    const y = j.k * rows;
+    strips.push({ face: j.f, y, height: Math.min(n - y, rows), clear: !j.k && !j.p, weight: 1 / BK_PASS,
       // Freeze the moving plumes across all six faces, not the live near march.
       values: { uFwd, uRight, uUp, uT: S.alt < -135 && S.alt > -270 ? j.time : S.tC,
         uMode: 2, uTwHi: 0, uFlash: new Float32Array(16),
         uSteps: Math.min(400, Math.round(steps * 1.5)), uJit: shift.map(x => x / n), uSeed: j.p * 23 + j.k * 7 + j.f * 3 } });
-    if (++j.p >= BK_PASS) { j.p = 0; if (++j.k >= Math.ceil(n / BK_STRIP)) { j.k = 0; j.f++; } }
+    if (++j.p >= BK_PASS) { j.p = 0; if (++j.k >= Math.ceil(n / rows)) { j.k = 0; j.f++; } }
   }
   const swap = !!j && j.f === 6;
   // Positive velocity means descent. Pane coordinates count down from above.

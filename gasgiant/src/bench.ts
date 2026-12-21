@@ -62,7 +62,7 @@ export async function run(api: BenchApi) {
   await part('Dive, no cabin', -20, true, () => tune('cabin', 'off'), () => tune('cabin', 'on'));
   await part('Half-size march, no bake', -20, false, ...bakeOff);
   await part('Full-size march, no bake', -20, false, () => { tune('bake', 0); tune('march', 'full'); }, () => { tune('march', 'half'); tune('bake', 25); });
-  // The far bake builds over 96 frames, then it rolls.
+  // The first cavity spreads the far bake over 192 frames.
   S.alt = -20; S.v = 0;
   show('Building the far bake');
   for (let i = 0; i < 300 && !BK.ok; i++) { one(); if (i % 20 === 0) await wait(10); }
