@@ -354,6 +354,23 @@ float breakAt(vec2 xz, float seed, float soft) {
   // The brown deck under the upper void stays mostly closed (Tom, 2026-11-24).
   float th = seed == 7.7 ? 0.08 : 0.0;
   float b = smoothstep(0.64 + th - soft, 0.72 + th + 0.3 * soft, v.a + 0.1 * (v.r - 0.5));
+  // @seg nave
+  // Slots in the veil also admit the shafts that cross the nave.
+  if (seed == 11.3) {
+    vec2 q = xz + (v.gb-0.5)*8.0 + vec2(2.3,-0.8)*sin(0.052*uT+0.026*xz.y);
+    float slot = min(length((q-vec2(22.0,-42.0))*vec2(1.0,0.36)),
+                     length((q-vec2(49.0,-93.0))*vec2(1.0,0.52)));
+    b = max(0.66*b,1.0-smoothstep(3.0-14.0*soft,7.0+34.0*soft,slot));
+    b = max(b,1.0-smoothstep(3.5,10.0+12.0*soft,length(q*vec2(1.0,0.52))));
+  }
+  // @end
+  // @seg indigo
+  // The storm below sees the same opening as the descending probe.
+  if (seed == 5.9) {
+    float mouth = length((xz-vec2(3.0,-9.0))*vec2(1.0,0.58))+4.0*(v.g-0.5);
+    b = max(b,1.0-smoothstep(8.0,14.0+20.0*soft,mouth));
+  }
+  // @end
   // Under the top deck, narrow rifts 2 to 8 km across let shafts in close by.
   // Two crossed scales hide the noise tile's repeat.
   if (seed == 3.1) {
@@ -766,33 +783,64 @@ float dens(vec3 p, float lod, float fine, float full) {
     // @end
     // @seg veil
     if (h > -158.0) {
-      // The veil: a thin purple gauze, combed into streaks.
-      d = 0.14 * smoothstep(0.35, 0.75, nb) * band(h, -158.0, -140.0, 3.0);
-      gAlb = mix(pal(1.0), pal(1.15), n1.a);
-      gOpen = 0.5;
+      // The veil overlaps both neighbours below.
+      d = 0.0;
     } else
     // @end
     // @seg nave
     if (h > -230.0) {
-      // The nave: a forest of columns 72 km tall, close set.
+      // A downdraft separates two lanes of buoyant gas. The upper flow
+      // bends across the lower one. Advect the cell coordinates before
+      // selecting a plume so both sides of each boundary move together.
       d = tower(p, h, -230.0, -158.0, 11.3, nb, 64.0, 0.75, f) * (0.55 + 0.45 * n1.b);
-      gAlb = mix(pal(0.55 + 0.1 * n1.a), pal(0.95), f);
-      gOpen = 0.3 + 0.7 * f;
+      vec2 aisle = vec2(0.97*p.x+0.243*p.z,0.243*p.x-0.97*p.z);
+      float shear = smoothstep(0.12,0.93,f);
+      aisle.x += (shear-0.5)*6.0+2.8*sin(aisle.y*0.037+f*4.0-uT*0.047);
+      aisle.y += 4.5*sin(0.031*uT+aisle.x*0.022)-3.5*shear;
+      float flank = abs(aisle.x);
+      float reach = 1.0-smoothstep(125.0,200.0,abs(aisle.y));
+      d *= 1.0-reach*(1.0-smoothstep(18.0,50.0,flank));
+      float pillar = 0.0;
+      if (flank<65.0 && reach>0.0) {
+        float z = aisle.y+step(0.0,aisle.x)*14.0;
+        float row = floor(z/39.0);
+        vec3 seed = th3(vec2(row,sign(aisle.x)+13.4));
+        vec2 r = vec2(flank-17.0-16.0*seed.x,mod(z,39.0)-13.0-13.0*seed.y);
+        float rise = h-uT*(0.21+0.16*seed.z);
+        r.x += (f-0.5)*(seed.z-0.5)*11.0+1.9*sin(0.104*rise+seed.x*9.0);
+        float radial = length(r);
+        if (radial<22.0) {
+          vec3 wall = vec3(r.x,rise,r.y);
+          vec4 ribs = textureLod(uVol,wall/vec3(17.0,42.0,17.0)+seed,0.0);
+          // The warming column expands into thinner gas. Only the
+          // strongest plumes reach the ceiling and spread beneath it.
+          float cap = 0.60+0.57*seed.y+0.12*(ribs.g-0.5);
+          float head = smoothstep(cap-0.22,cap,f);
+          float flare = 4.4*head+3.6*pow(1.0-f,4.0)+1.7*f;
+          float radius = 4.4+3.2*seed.y+flare+6.5*(ribs.a-0.5)+1.6*(n2.b-0.5);
+          float rim = radius-radial;
+          if (abs(rim)<5.0 && fine>0.0 && lod<1.4) {
+            // A faster updraft feeds curls that peel off downwind.
+            wall += 2.6*(ribs.agb-0.5)+vec3(-0.16*uT,-0.13*uT,0.0);
+            float wisp = textureLod(uVol,wall/vec3(7.8,9.6,5.4),0.0).g;
+            rim += (wisp-0.46)*3.4*fine*(1.0-smoothstep(0.6,1.4,lod))*(1.0-smoothstep(3.0,5.0,abs(rim)));
+          }
+          pillar = smoothstep(-1.6,2.4+lod,rim)*reach*smoothstep(0.0,4.0,19.5-abs(mod(z,39.0)-19.5));
+          pillar *= (0.42+0.54*ribs.b)*(1.0-smoothstep(cap-0.04,cap+0.08,f));
+          d = max(d,pillar);
+        }
+      }
+      gAlb = mix(vec3(0.23,0.34,0.54),vec3(0.74,0.59,0.97),f);
+      gAlb += vec3(0.26,0.32,0.29)*(1.0-pillar)*n2.a;
+      gOpen = 0.18+0.52*f+0.25*(1.0-pillar);
       vd = vec4(-230.0, -158.0, 11.3, 0.55);
-      vk = vec4(110.0, 0.1, 0.3, 1.05);
+      vk = vec4(110.0, 0.0, 0.14, 1.05);
     } else
     // @end
     // @seg indigo
     if (h > -262.0) {
-      // The indigo deck: heaped on top, pouches hang from its base.
-      float pop = max(n2.b - 0.4, 0.0) / 0.6;
-      float top = -230.0 + 6.0 * (nb - 0.5) + 5.0 * pop * pop;
-      float base = -265.0;
-      float sh = min(top - h, (h - base) * 0.8);
-      float cov = smoothstep(0.22, 0.42, nc.a + 0.12);
-      d = smoothstep(0.0, 1.2 + lod, sh) * (0.5 + 0.5 * n1.b) * cov * (1.0 - breakAt(p.xz, 5.9, 0.0)) * (1.0 - gyreEye(p.xz));
-      gAlb = mix(vec3(0.36, 0.34, 0.74), pal(0.5), 0.35 * n1.a);
-      gOpen = clamp(1.0 - (top - h) / 8.0, 0.0, 1.0);
+      // The deck below also reaches up between the feet of the columns.
+      d = 0.0;
     } else
     // @end
     // @seg gyre
@@ -883,6 +931,9 @@ float dens(vec3 p, float lod, float fine, float full) {
       float br = 0.0;
       if (dc > 0.0 || sc > 0.0) br = max(breakAt(p.xz, vd.z, 0.0), vd.z == 5.9 ? gyreEye(p.xz) : 0.0);
       float dd = max(dc * (1.0 - br), sc * (1.0 - 0.5 * br));
+      // @seg nave
+      if (vd.z == 11.3) dd *= smoothstep(0.0,1.8,vd.y-h);
+      // @end
       if (dd > d) {
         d = dd;
         gAlb = mix(pal(vk.w + 0.08 * n1.a), vec3(0.8), 0.25);
@@ -911,6 +962,87 @@ float dens(vec3 p, float lod, float fine, float full) {
         gOpen = 0.5;
       }
     }
+    // @seg nave
+    if (h > -230.0 && h < -158.0) {
+      // Erode the caps into the veil and bury the roots in Indigo.
+      d *= band(h,-228.0,-160.0,2.0);
+    }
+    // @end
+    // @seg veil
+    if (h > -164.0 && h < -137.0 && d<0.92) {
+      // Two crosswinds stretch the last shelf into overlapping, torn folds.
+      float y = h+149.0;
+      vec3 wind = vec3(p.x-0.29*uT+0.83*y,y,p.z+0.12*uT);
+      vec4 roll = textureLod(uVol,wind/vec3(58.0,24.0,32.0),0.0);
+      wind += 3.2*(roll.agb-0.5);
+      vec4 silk = textureLod(uVol,(wind+vec3(0.0,0.0,0.16*uT))/vec3(27.0,4.6,8.0),0.0);
+      float fold = y+6.0*(roll.a-0.5)+1.8*(silk.g-0.5);
+      float ribbons = exp(-0.68*abs(fold-3.2))+0.8*exp(-0.64*abs(fold+5.3));
+      float part = breakAt(p.xz+vec2(y+9.0,0.0)*0.30,11.3,0.0);
+      float strands = smoothstep(0.24,0.77,roll.b+0.53*(silk.a-0.5)+0.23*(n2.r-0.5));
+      float veil = (0.003+0.16*strands)*ribbons*band(y,-11.0,8.0,4.0)*(1.0-part)*(1.0-d);
+      d += veil;
+      float mixK = veil/max(0.001,d);
+      vec3 tint = mix(vec3(0.29,0.16,0.47),vec3(0.96,0.81,1.0),smoothstep(0.24,0.75,silk.b));
+      gAlb = mix(gAlb,tint,mixK);
+      gOpen = mix(gOpen,0.22+0.74*max(part,smoothstep(-6.0,6.0,fold)),mixK);
+      gFold = mix(gFold,0.78*strands,mixK);
+    }
+    // @end
+    // @seg indigo
+    if (h > -262.0 && h < -221.0) {
+      // Overlapping lobes build the floor. Wind turns their inner faces
+      // around a narrowing downdraft before the gap opens into the gyre.
+      float depth = -230.0-h;
+      vec2 axis = vec2(3.0,-9.0)+vec2(-3.4,6.2)*sin(0.09817*depth);
+      vec2 r = (p.xz-axis)*vec2(1.0,0.58);
+      // Descending gas tightens its turn toward the core.
+      float dist = length(r);
+      float turn = 0.038*depth+0.018*uT;
+      vec2 spiral = mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*r;
+      vec3 qd = vec3(spiral.x,depth-0.26*uT,spiral.y*1.72);
+      float outer = smoothstep(12.0,36.0,dist);
+      vec3 drift = vec3(p.x-0.10*uT,depth,p.z+0.06*uT);
+      vec3 span = vec3(39.0,27.0,32.0);
+      // Distant banks need only the prevailing wind.
+      vec3 sampleAt = outer>=1.0 ? drift : qd;
+      vec4 lobe = textureLod(uVol,sampleAt/span,0.0);
+      if (outer>0.0 && outer<1.0) lobe = mix(lobe,textureLod(uVol,drift/span,0.0),outer);
+      vec4 frill = textureLod(uVol,(sampleAt+4.0*lobe.agb)/9.5,0.0);
+      if (outer>0.0 && outer<1.0) frill = mix(frill,textureLod(uVol,(drift+4.0*lobe.agb)/9.5,0.0),outer);
+      float billow = 6.0*(lobe.b-0.46)+2.2*(frill.g-0.5)+1.3*(n2.a-0.5);
+      float sh = depth+billow+2.0*(nb-0.5);
+      float radius = 6.8+7.0*smoothstep(11.0,30.0,depth)+1.6*cos(depth*0.36);
+      float relief = frill.b;
+      if (full>0.5 && abs(dist-radius)<7.0 && lod<1.0) {
+        vec3 shear = (qd+1.5*frill.agb)/vec3(3.8,2.9,4.4);
+        float detail = (1.0-smoothstep(0.5,1.0,lod))*(1.0-smoothstep(4.0,7.0,abs(dist-radius)));
+        float fineRoll = textureLod(uVol,shear,0.0).g;
+        relief = mix(relief,fineRoll,detail);
+        billow += 1.6*(fineRoll-0.46)*detail;
+      }
+      float lip = dist-radius+billow;
+      float cover = smoothstep(-0.55,1.5,lip);
+      if (depth>25.0) {
+        float gap = max(breakAt(p.xz,5.9,0.0),gyreEye(p.xz));
+        cover = mix(cover,1.0-gap,smoothstep(25.0,32.0,depth));
+      }
+      float indigo = smoothstep(-0.5,1.6+lod,sh)*cover*(0.55+0.44*lobe.a);
+      if (indigo>0.0) {
+        float k = indigo/max(d+indigo,0.001);
+        d += indigo*(1.0-d);
+        float skin = max(0.0,min(sh,lip));
+        float curl = smoothstep(0.27,0.78,mix(frill.b,relief,0.45)+0.22*(n2.a-0.5));
+        vec3 tint = mix(vec3(0.16,0.13,0.48),vec3(0.61,0.72,1.0),0.52*curl+0.48*smoothstep(-1.5,2.6,billow));
+        gAlb = mix(gAlb,tint,k);
+        gOpen = mix(gOpen,0.1+0.83*exp(-0.21*skin),k);
+        gFold = mix(gFold,0.78*(1.0-curl),k);
+        gDeep = skin;
+        gUnder = 0.0;
+        gTw = vec4(0.0);
+      }
+    }
+    // @end
     // @seg water
     // The distant water deck rises through the same broken boundary.
     if (h > WATER_BASE && h < WATER_TOP + 5.0) {
@@ -1194,6 +1326,19 @@ void main() {
           if (vo.y == 7.7) shade = mix(1.0, shade, fallLight(h));
           diffuse *= shade;
         }
+        // @seg veil
+        if (h < -137.0 && h > -162.0) {
+          diffuse += L.rgb*vec3(1.1,0.92,1.35)*lit*open*open*1.8*uRays*band(h,-158.0,-141.0,4.0);
+        }
+        // @end
+        // @seg indigo
+        if (h < -226.0 && h > -262.0) {
+          // Light scatters down the open core onto the exposed sides.
+          float well = band(h,-259.0,-229.0,3.0)*exp(-length(p.xz)*0.024);
+          float side = smoothstep(-9.0,10.0,p.x+0.19*p.z);
+          diffuse += L.rgb*vec3(0.58,0.87,1.32)*well*open*open*(0.35+2.2*lit)*(0.45+3.8*side)*uRays;
+        }
+        // @end
         // Transmitted light catches the ragged lip and the banks below the opening.
         if (h > BROWN_TOP - 6.0 && h < 5.0) {
           vec3 gap = vec3(p.x - RIFT.x, h, p.z - RIFT.y);
@@ -1306,6 +1451,12 @@ void main() {
           float phS = mix(1.0, clPhase(dot(rd, lg)), 0.8);
           if (vo.y != 3.1) {
             vec3 shafts = gs * 0.55 + lut(vo.x + 6.0).rgb * sh * phS * 4.0 * uRays;
+            // @seg nave
+            if (vo.y == 11.3) {
+              float beam = sh*sh*exp(-0.010*t)*band(hg,-230.0,-160.0,5.0);
+              shafts += vec3(0.068,0.065,0.108)*beam*18.0*phS*uRays;
+            }
+            // @end
             if (vo.y == 7.7) shafts = mix(gs, shafts, fallLight(hg));
             gs = shafts;
           } else {

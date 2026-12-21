@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 -76 980 1070" role="img" aria-labelledby="title description">
   <title id="title">Gas giant dive: development status from orbit to crush</title>
-  <desc id="description">The next three studies span 122 km. The veil parts above a forest of columns in the nave. Lightning reveals the indigo deck and a gap opens toward the cyclone. These three layers still use the original rendering. The pit, shear and pink signs of life are planned.</desc>
+  <desc id="description">The reworked descent reaches −262 km. The veil parts above rising plumes in the nave. Lightning reveals the indigo deck and a gap opens toward the gyre. The cyclone pit, shear and pink signs of life are planned.</desc>
   <style>
     svg { --t: #273446; background: #fff; font: 12px Arial, sans-serif; font-variant-numeric: tabular-nums; }
     text { fill: var(--t); }
@@ -41,7 +41,7 @@
     </marker>
   </defs>
   <text class="title" x="40" y="-36">Gas giant dive</text>
-  <text x="40" y="-12" font-size="14">Reworked to −140 km. Next: Veil, Nave and Indigo, down to −262 km.</text>
+  <text x="40" y="-12" font-size="14">Reworked through Indigo to −262 km. The original gyre lies below.</text>
   <g class="status" transform="translate(549 -43)">
     <use href="#built"/><text class="built" x="14" y="4">Reworked</text>
     <use href="#original" x="106"/><text class="original" x="120" y="4">Original</text>
@@ -126,7 +126,7 @@
   <g class="c-purple">
     <text class="th" x="112" y="471" dominant-baseline="central">Nave</text>
     <text class="ts" x="240" y="471" dominant-baseline="central">-158 to -230</text>
-    <text class="ts" x="112" y="491" dominant-baseline="central">Columns 72 km tall</text>
+    <text class="ts" x="112" y="491" dominant-baseline="central">Rising plumes, 72 km cavity</text>
   </g>
   <text class="ts" x="40" y="537" dominant-baseline="central">1:40</text>
   <g class="c-teal">
@@ -164,8 +164,7 @@
   <path d="M408 197 L432 197 L423 283 L417 283 Z" fill="#7F77DD" opacity="0.75"/>
   <path d="M493 197 L517 197 L508 283 L502 283 Z" fill="#7F77DD" opacity="0.75"/>
   <path d="M578 197 L602 197 L593 283 L587 283 Z" fill="#7F77DD" opacity="0.75"/>
-  <g id="next-three">
-    <path d="M94 431H88V559H94" fill="none" stroke="#b95c16" stroke-width="2"/>
+  <g id="veil-nave-indigo">
     <g fill="#aa8ccc">
       <path d="M362 433 Q420 431 486 443 Q423 438 362 449Z"/>
       <path d="M634 434 Q560 449 484 448 Q554 439 581 434Z" opacity=".72"/>
@@ -223,8 +222,7 @@
   <circle cx="330" cy="712" r="4.5" fill="#EF9F27"/>
   <circle cx="330" cy="815" r="4.5" fill="#D85A30"/>
   <circle cx="330" cy="926" r="4.5" fill="#E24B4A"/>
-  <path d="M666 56V362" stroke="#9bcfbe" stroke-width="2"/>
-  <path d="M666 402V541" stroke="#bac7d7" stroke-width="2"/>
+  <path d="M666 56V541" stroke="#9bcfbe" stroke-width="2"/>
   <path d="M666 576V853" stroke="#ddad84" stroke-width="2" stroke-dasharray="3 5"/>
   <g class="status">
     <use href="#built" x="666" y="56"/>
@@ -243,12 +241,12 @@
     <text x="684" y="366">32 km of thickening violet cloud</text>
     <use href="#built" x="666" y="402"/>
     <text x="684" y="406">Staggered gaps and crosswinds</text>
-    <use href="#original" x="666" y="442.5"/>
-    <text class="planned" x="684" y="447">01  Veil: crosswinds part the haze</text>
-    <use href="#original" x="666" y="471"/>
-    <text class="planned" x="684" y="475">02  Nave: shafts between columns</text>
-    <use href="#original" x="666" y="541"/>
-    <text class="planned" x="684" y="545">03  Indigo: lightning inside the deck</text>
+    <use href="#built" x="666" y="442.5"/>
+    <text x="684" y="447">Crosswinds part the haze</text>
+    <use href="#built" x="666" y="471"/>
+    <text x="684" y="475">Shafts between rising plumes</text>
+    <use href="#built" x="666" y="541"/>
+    <text x="684" y="545">Lightning in a turning downdraft</text>
     <use href="#planned" x="666" y="576"/>
     <text class="planned" x="684" y="580">Planned: descent into the pit</text>
     <use href="#planned" x="666" y="796"/>
@@ -262,7 +260,7 @@
     <text x="684" y="235">Two live funnels, twelve distant ones,</text>
     <text x="684" y="252">crossing wisps and a rolling sky bake.</text>
     <text x="684" y="511">A clear aisle opens onto the deck below.</text>
-    <text x="684" y="562">A break in the floor reveals the pit.</text>
+    <text x="684" y="562">A break in the floor reveals the gyre.</text>
     <text x="684" y="601">The current dive still passes through:</text>
     <text x="684" y="622">−262 to −360</text><text x="776" y="622">Distant gyre</text>
     <text x="684" y="640">−360 to −385</text><text x="776" y="640">Salt deck</text>
@@ -281,7 +279,7 @@
     <text x="684" y="493">Planned: a manta among the columns</text>
     <text x="684" y="735">Planned: shapes in the lightning</text>
   </g>
-  <path d="M100 430H640" stroke="#08755d" stroke-width="2"/>
+  <path d="M100 560H640" stroke="#08755d" stroke-width="2"/>
   <path d="M40 943H944" stroke="#cbd4df"/>
   <text class="note" x="40" y="962">Times estimate the planned dive with Space held. Depths are not to scale.</text>
   <text class="life" x="660" y="962">Pink marks planned signs of life.</text>

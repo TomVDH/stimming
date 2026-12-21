@@ -56,7 +56,9 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - Three violet shelves span the next 28 km. The middle sheet dips under the probe. Its edges drift against the other two. Staggered gaps reveal the darker veil below. At load, a 160 × 160 × 96 RGBA8 volume (9.375 MiB on the GPU) stores density, rim relief and two light transmissions. A break to the right lights the crests. The march carries the same folds into the distant haze.
 - Near the eye the white deck shows relief at Juno's scale: popcorn heads and folded ridges along the bands, with shaded valleys (Tom, 2026-11-23).
 - Three decks with a void under each of the upper two (Tom, 2026-11-23). Hourglass towers join each floor to its ceiling, far off in the haze.
-- A deep, majestic, abyssal dive with much variance in the layers (Tom, 2026-11-23). The [descent diagram](../plans/gasgiant-deep-dive.svg) shows the next three studies: Veil, Nave and Indigo. Sixteen live layers, top down:
+- Veil, Nave and Indigo share a volume march. Two crosswinds draw out the last violet shelf. Openings in the folds admit shafts into the Nave. A downdraft runs between lanes of rising plumes. The gas expands, bends in the shear and sheds curls. Stronger plumes spread beneath the ceiling. The roots overlap the Indigo banks, where a turning downdraft opens onto the gyre. The view tips down to follow the opening except under reduced motion.
+- The march samples the same moving density for the view and the four shadow taps, omitting fine edge detail for shadows. At rest, the distant cube takes one cloud timestamp for all 96 strips around these layers. The near march and lightning stay live while the next cube builds and crossfades.
+- The [descent diagram](../plans/gasgiant-deep-dive.svg) tracks the reworked layers through Indigo. Sixteen live layers, top down:
 
 | km | Layer | Kind |
 |---|---|---|
@@ -67,9 +69,9 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 | -68 to -80 | Mushball fall | Open pockets between banks, streaks of slush hail farther out |
 | -80 to -112 | Water | Violet banks close into dense cloud, lightning |
 | -112 to -140 | Shelves | Three violet sheets with staggered openings |
-| -140 to -158 | Veil | Purple gauze |
-| -158 to -230 | Nave | A forest of columns 72 km tall |
-| -230 to -262 | Indigo | Heaped deck, lightning |
+| -140 to -158 | Veil | Torn violet folds with moving openings |
+| -158 to -230 | Nave | A 72 km cavity with rising plumes and light shafts |
+| -230 to -262 | Indigo | Turning downdraft, lightning and a gap into the gyre |
 | -262 to -360 | Gyre | Void: colossal towers, a vast eyewall 440 km off, rays down its eye |
 | -360 to -385 | Salt | Pale jade deck in long wave rows, lightning |
 | -385 to -425 | Lightning nest | Void: floor-to-ceiling bolts, three flash starts a second |

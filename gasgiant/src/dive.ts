@@ -38,7 +38,7 @@ interface Targets {
   map: Target; march: Target; marchS: Target; scene: Target; cabin: Target; bok: Target; hist: Target[];
   portMarch: Target; portView: Target; portLight: Target; aftLight: Target;
 }
-interface BakeJob { f: number; k: number; p: number; roll: boolean; gen: number }
+interface BakeJob { f: number; k: number; p: number; roll: boolean; gen: number; time: number }
 interface BakeState {
   N: number; tex: WebGLTexture | null; texD: WebGLTexture | null; bTex: WebGLTexture | null; bTexD: WebGLTexture | null;
   dummy: WebGLTexture | null; fb: WebGLFramebuffer | null; ok: boolean; alt: number; near: number; gen: number;
@@ -648,7 +648,9 @@ function basis() {
   // Clear the upper rim of the port as the opening rises above the probe.
   const riftAim = voidAim * smooth(-3, -17, S.alt) * smooth(BROWN_TOP + 9, -22, S.alt);
   const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim) * DEG;
-  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim) * DEG;
+  // Follow the downdraft through the break in Indigo, then level out.
+  const well = frozen ? 0 : smooth(-218, -250, S.alt) * smooth(-287, -258, S.alt);
+  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim - 20 * well) * DEG;
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
   const X = [ca, 0, sa];
@@ -915,9 +917,9 @@ function render(dt: number) {
   BK.fade = Math.min(1, BK.fade + dt / BK_FADE_S);
   if (TUNE.bake > 0 && settled && !BK.job) {
     if (rebuild) {
-      BK.job = { f: 0, k: 0, p: 0, roll: false, gen: BK.gen }; BK.ok = false; BK.fade = 1; BK.alt = S.alt; BK.near = TUNE.bake;
+      BK.job = { f: 0, k: 0, p: 0, roll: false, gen: BK.gen, time: S.tC }; BK.ok = false; BK.fade = 1; BK.alt = S.alt; BK.near = TUNE.bake;
     // ?qa: __gg.noRoll = true holds the rolling rebake, to time it.
-    } else if (BK.fade >= 1 && !globalThis.__gg?.noRoll) BK.job = { f: 0, k: 0, p: 0, roll: true, gen: BK.gen };
+    } else if (BK.fade >= 1 && !globalThis.__gg?.noRoll) BK.job = { f: 0, k: 0, p: 0, roll: true, gen: BK.gen, time: S.tC };
   }
   const baked = settled && TUNE.bake > 0 && BK.ok && (!BK.job || BK.job.roll) && Math.abs(S.alt - BK.alt) < 0.4;
   const fading = baked && BK.fade < 1;
@@ -947,7 +949,9 @@ function render(dt: number) {
   const lid = smooth(15, 20, S.alt) * smooth(25, 21, S.alt);
   // Keep the long sightline through the upper void.
   const speed = clamp(Math.abs(S.v) / 5, 0, 1);
-  const mist = 0.09 - 0.055 * Math.max(upperAir, passage) + 0.32 * (1 - banks) * inDeck + 0.09 * lid + 0.085 * speed;
+  const opening = Math.max(smooth(-140,-148,S.alt)*smooth(-162,-157,S.alt),
+    smooth(-230,-239,S.alt)*smooth(-264,-258,S.alt));
+  const mist = 0.09 - 0.055 * Math.max(upperAir, passage) + 0.32 * (1 - banks) * inDeck * (1 - 0.8 * opening) + 0.09 * lid + 0.085 * speed;
   const air = smooth(40, 24, S.alt) * smooth(-505, -495, S.alt);
   const density = fx('fxNear', mist * air * (frozen ? 0.6 : 1)) * TUNE.near;
   cabin.uNear = density;
@@ -1012,7 +1016,9 @@ function render(dt: number) {
     const shift = JIT[(j.p * 3 + 1) % JIT.length];
     const y = j.k * BK_STRIP;
     strips.push({ face: j.f, y, height: Math.min(n - y, BK_STRIP), clear: !j.k && !j.p, weight: 1 / BK_PASS,
-      values: { uFwd, uRight, uUp, uMode: 2, uTwHi: 0, uFlash: new Float32Array(16),
+      // Freeze the moving plumes across all six faces, not the live near march.
+      values: { uFwd, uRight, uUp, uT: S.alt < -135 && S.alt > -270 ? j.time : S.tC,
+        uMode: 2, uTwHi: 0, uFlash: new Float32Array(16),
         uSteps: Math.min(400, Math.round(steps * 1.5)), uJit: shift.map(x => x / n), uSeed: j.p * 23 + j.k * 7 + j.f * 3 } });
     if (++j.p >= BK_PASS) { j.p = 0; if (++j.k >= Math.ceil(n / BK_STRIP)) { j.k = 0; j.f++; } }
   }
