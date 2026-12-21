@@ -322,7 +322,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       bed.creak.gain.setTargetAtTime(loaded ? mix.creak * level : 0, t, 0.16);
       bed.creakTone.frequency.setTargetAtTime(820 + 1950 * stress, t, 0.35);
       if (!loaded && bed.nextCreak) releaseStrain(bed);
-      else if (mix.creak && t >= bed.nextCreak) strain(ac, bed, stress);
+      else if (loaded && mix.creak && t >= bed.nextCreak) strain(ac, bed, stress);
       const weight = 1 + 0.28 * pressure;
       // Thick air sounds darker: the cut-off falls as the pressure grows.
       const gust = mix.gust * (0.52 * Math.sin(t * 1.71) + 0.31 * Math.sin(t * 3.21) + 0.17 * Math.sin(t * 7.8));
