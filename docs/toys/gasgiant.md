@@ -160,7 +160,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
 | `hull.mp3` | Mono cabin rattle with a one-second crossfade |
-| `creak.mp3` | Four local strains from Tom's metal recording. Below 300 km they play at intervals even at rest. They slow in pitch and come closer together with pressure. Sound lab > Deep hold previews them. |
+| `creak.mp3` | Four local strains from Tom's metal recording. At halfway (190 km down) soft, muffled creaks leave 10–23 s gaps. They grow louder, longer and more distinct until the gaps narrow to about a second near crush, even at rest. Compare Halfway and Deep hold in Sound lab. |
 | `short.mp3` | Arc impact and a fading engine spark at the right-hand instrument. Sound lab > Master alarm previews the warning and short. Dev > Preview > Master alarm replays the sequence in the cabin. |
 | `alarm.mp3` | Filtered mono aircraft fire alarm at −24 dB by default. An early failure stops it immediately. |
 | `echo.mp3` | Crossfaded stereo drone |

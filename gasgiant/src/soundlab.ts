@@ -147,24 +147,15 @@ button('hull', 'Master alarm', () => {
   snd.masterAlarm();
   snd.shortCircuit(2.5);
 });
-button('conditions', 'Full planet', () => {
-  Object.assign(test, { depth: 0, load: 0, speed: 0 });
-  refresh.forEach(paint => paint());
-  jolt = -10;
-  play('cabin');
-});
-button('hull', 'Deep hold', () => {
-  Object.assign(test, { depth: 0.94, load: 0, speed: 0 });
-  refresh.forEach(paint => paint());
-  jolt = -10;
-  play('cabin');
-});
-button('conditions', 'Quiet cavity', () => {
-  Object.assign(test, { depth: 0.6, load: 0, speed: 0 });
-  refresh.forEach(paint => paint());
-  jolt = -10;
-  play('cabin');
-});
+for (const [label, depth] of [['Full planet', 0], ['Halfway', 0.5], ['Quiet cavity', 0.6], ['Deep hold', 0.94]] as const) {
+  button('conditions', label, () => {
+    snd.cancel();
+    Object.assign(test, { depth, load: 0, speed: 0 });
+    refresh.forEach(paint => paint());
+    jolt = -10;
+    play('cabin');
+  });
+}
 button('crossing', 'Cross deck', () => {
   play('wind');
   if (kit.ac) crossing = { at: kit.ac.currentTime, distance: 0 };
