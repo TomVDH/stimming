@@ -817,17 +817,23 @@ function step(dt: number) {
 const entryHeat = () => S.approach < 1 ? 0 : smooth(200, 158, S.alt) * smooth(110, 147, S.alt)
   * smooth(2, 9, S.v);
 // How far into a void the eye is: 0 in the decks, the sky and the dark.
-const voidAt = (h: number) => (1 - deckAt(h)) * (1 - smooth(-6, 0, h)) * smooth(-505, -495, h);
 // The outer laminate crazes before the pressure window fails.
 const stressAt = (h: number) => Math.pow(clamp((-TUNE.crackStart - h) / (-TUNE.crackStart - ALT_DEEP), 0, 1), 1.2);
 const BREAKS = [0.16, 0.31, 0.46, 0.59, 0.7, 0.79, 0.86, 0.92, 0.96, 0.98, 0.994];
 // The eye's gain: it opens as the light fails, up to 8 times.
 const gainAt = (lum: number) => clamp(Math.pow(Math.max(lum, 1e-7), -0.5), 1, TUNE.gainMax);
 // How deep in a deck the eye is: 0 in the air and the voids, 1 inside cloud.
-const bump = (a: number, b: number, x: number) => smooth(a - 1, a + 2, x) * (1 - smooth(b - 2, b + 1, x));
+// Light crosses the boundaries from the water deck through Indigo over
+// several kilometres. Keep the shorter response for wind, rain and speed.
+function bump(a: number, b: number, x: number, optical: boolean) {
+  const wide = (edge: number) => optical && edge <= WATER_BASE && edge >= -230;
+  const enter = wide(a) ? smooth(a - 7, a + 7, x) : smooth(a - 1, a + 2, x);
+  const leave = wide(b) ? smooth(b - 7, b + 7, x) : smooth(b - 2, b + 1, x);
+  return enter * (1 - leave);
+}
 // Decks and the veil count whole; sheets count in part.
 const DECK_K: Record<string, number> = { deck: 1, haze: 1, sheets: 0.4 };
-const deckAt = (h: number) => Math.min(1, LAYERS.reduce((a, l) => a + (DECK_K[l.kind] || 0) * bump(l.bot + (l.id === 'ammonia' ? 2 : 0), l.top, h), 0));
+const deckAt = (h: number, optical = false) => Math.min(1, LAYERS.reduce((a, l) => a + (DECK_K[l.kind] || 0) * bump(l.bot + (l.id === 'ammonia' ? 2 : 0), l.top, h, optical), 0));
 
 /* ---------- render ---------- */
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
@@ -851,6 +857,10 @@ function render(dt: number) {
   if (updateMap) mapAge = 0;
   const m = marchCut();
   const march: Values = { uSun: sunV, uGlobe: path?.globe ?? 0 };
+  // Match the march's distant fog. Fade out the sky inside the ammonia.
+  const [r, g, blue, direct] = lightAt(S.alt - 33);
+  const scatter = 1 - 0.5 * direct;
+  march.uGasTail = [0.74 * r * scatter, 0.8 * g * scatter, 0.82 * blue * scatter, smooth(12, 0, S.alt)];
   march.uProbe = path?.probe ?? [0, 0, 0];
   march.uGlint = [glint.size, glint.veil, glint.streak, glint.ghost];
   const available = !!cards || gpuCards;
@@ -894,10 +904,11 @@ function render(dt: number) {
   march.uPixA = 2 * Math.hypot(...b.up) / Math.hypot(...b.fwd) / (path ? H : TM.h);
   march.uT = S.tC;
   march.uTMap = S.tMap;
-  const steps = march.uSteps = Math.min(400, Math.round(m.steps * (1 + 0.3 * voidAt(S.alt))));
+  const inDeck = deckAt(S.alt, true);
+  const vk = (1 - inDeck) * (1 - smooth(-6, 0, S.alt)) * smooth(-505, -495, S.alt);
+  const steps = march.uSteps = Math.min(400, Math.round(m.steps * (1 + 0.3 * vk)));
   march.uFine = m.fine;
   // In a void the eye sees to the horizon, 1,600 km; in a deck, 220 km.
-  const vk = voidAt(S.alt);
   // Over the tops the window opens as wide as in a void.
   march.uWin = 220 + 1380 * Math.max(vk, smooth(14, 30, S.alt));
   march.uSeed = frameNo % 64;
@@ -933,7 +944,7 @@ function render(dt: number) {
   // Shorten the history where the turning cloud tops would smear.
   const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
   // Nearby banks cross the window faster than the horizon.
-  const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(-140, -136, S.alt);
+  const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(-150, -134, S.alt);
   const parallax = Math.max(passage, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
   const travel = Math.abs(S.alt - lastView.alt) * (0.8 + 2.8 * parallax);
   const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0));
@@ -942,15 +953,14 @@ function render(dt: number) {
   lastView.fwd = fw; lastView.right = b.right; lastView.up = b.up;
   lastView.alt = S.alt; lastView.fresh = path?.globe === 1;
   const cabin: Values = { uSun: sunV, ...rushUniforms(rush), uRfFlow: [1, 0, 0], uRfTravel: S.wispY };
-  const inDeck = deckAt(S.alt);
   // The window clears under the ammonia ceiling, before the distant haze.
   const upperAir = smooth(BROWN_TOP, BROWN_TOP + 7, S.alt);
   const banks = Math.max(passage, smooth(-6, 2, S.alt));
   const lid = smooth(15, 20, S.alt) * smooth(25, 21, S.alt);
   // Keep the long sightline through the upper void.
   const speed = clamp(Math.abs(S.v) / 5, 0, 1);
-  const opening = Math.max(smooth(-140,-148,S.alt)*smooth(-162,-157,S.alt),
-    smooth(-230,-239,S.alt)*smooth(-264,-258,S.alt));
+  const opening = Math.max(smooth(-134,-146,S.alt)*smooth(-169,-161,S.alt),
+    smooth(-224,-239,S.alt)*smooth(-264,-258,S.alt));
   const mist = 0.09 - 0.055 * Math.max(upperAir, passage) + 0.32 * (1 - banks) * inDeck * (1 - 0.8 * opening) + 0.09 * lid + 0.085 * speed;
   const air = smooth(40, 24, S.alt) * smooth(-505, -495, S.alt);
   const density = fx('fxNear', mist * air * (frozen ? 0.6 : 1)) * TUNE.near;

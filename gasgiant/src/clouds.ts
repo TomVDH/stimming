@@ -391,6 +391,10 @@ float breakAt(vec2 xz, float seed, float soft) {
 }
 // The void round a height, floor included: its ceiling and its seed. x under -1000 means none.
 vec2 voidOver(float h) {
+  // @seg nave
+  // Start transmitting shaft light in the last six km of the Veil.
+  if (h >= -158.0 && h < -152.0) return vec2(-158.0, 11.3);
+  // @end
   return h > BROWN_TOP - 6.0 && h < 0.0 ? vec2(2.0, 3.1) : h > WATER_TOP - 6.0 && h < BROWN_BASE ? vec2(BROWN_BASE, 7.7)
     : h > -236.0 && h < -158.0 ? vec2(-158.0, 11.3) : h > -366.0 && h < -262.0 ? vec2(-262.0, 5.9)
     : h > -431.0 && h < -385.0 ? vec2(-385.0, 9.4) : vec2(-1e4, 0.0);
@@ -1318,6 +1322,9 @@ void main() {
         if (vo.x > -1e3) {
           float shade = mix(0.5, 1.0 + 0.9 * uRays, shaftAt(p, h, ld, upv, vo));
           if (vo.y == 7.7) shade = mix(1.0, shade, fallLight(h));
+          // @seg nave
+          if (vo.y == 11.3) shade = mix(1.0,shade,band(h,-230.0,-158.0,6.0));
+          // @end
           diffuse *= shade;
         }
         // @seg veil
@@ -1449,6 +1456,7 @@ void main() {
             if (vo.y == 11.3) {
               float beam = sh*sh*exp(-0.010*t)*band(hg,-230.0,-160.0,5.0);
               shafts += vec3(0.068,0.065,0.108)*beam*18.0*phS*uRays;
+              shafts = mix(gs,shafts,band(hg,-230.0,-158.0,6.0));
             }
             // @end
             if (vo.y == 7.7) shafts = mix(gs, shafts, fallLight(hg));
@@ -1586,7 +1594,8 @@ export const ZONES = {
 };
 export type Zone = keyof typeof ZONES;
 /** The zone the eye at altitude h needs. */
-export const zoneFor = (h: number): Zone => (h > 12 ? 'tops' : h > -20 ? 'top' : h > -245 ? 'mid' : 'deep');
+// Include the gyre before the window tips into the opening in Indigo.
+export const zoneFor = (h: number): Zone => (h > 12 ? 'tops' : h > -20 ? 'top' : h > -218 ? 'mid' : 'deep');
 /** The march source for one zone: the segments it holds and its height range. */
 export function marchFS(zone: Zone) {
   const z = ZONES[zone];

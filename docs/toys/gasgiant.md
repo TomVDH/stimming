@@ -58,6 +58,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - Three decks with a void under each of the upper two (Tom, 2026-11-23). Hourglass towers join each floor to its ceiling, far off in the haze.
 - Veil, Nave and Indigo share a volume march. Two crosswinds draw out the last violet shelf. Openings in the folds admit shafts into the Nave. A downdraft runs between lanes of rising plumes. The gas expands, bends in the shear and sheds curls. Stronger plumes spread beneath the ceiling. The roots overlap the Indigo banks, where a turning downdraft opens onto the gyre. The view tips down to follow the opening except under reduced motion.
 - The march samples the same moving density for the view and the four shadow taps, omitting fine edge detail for shadows. At rest, the distant cube takes one cloud timestamp for all 96 strips around these layers. The near march and lightning stay live while the next cube builds and crossfades.
+- Below the ammonia, a ray that runs out of steps sees the gas at depth instead of the sky. The composite applies this after the near march and distant cube join. The view range and pane mist blend across 14 km at the water floor, shelves, Veil and Nave floor. The deep march starts at −218 km, before the view tips into Indigo.
 - The [descent diagram](../plans/gasgiant-deep-dive.svg) tracks the reworked layers through Indigo. Sixteen live layers, top down:
 
 | km | Layer | Kind |

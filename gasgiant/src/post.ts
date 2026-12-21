@@ -33,6 +33,7 @@ in vec2 vUv;
 out vec4 o;
 uniform sampler2D uClouds;
 uniform vec3 uCam, uFwd, uRight, uUp;
+uniform vec4 uGasTail;
 ${COMMON}
 ${GLOBE}
 ${SKY}
@@ -40,7 +41,10 @@ ${PROBE}
 void main() {
   vec2 c = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uFwd + c.x * uRight + c.y * uUp);
-  vec3 sky = skyAt(uCam, rd, altOf(uCam));
+  // A ray that exhausts its steps below the deck still sees gas.
+  // Resolve it after the near and far marches have been combined.
+  vec3 sky = uGasTail.rgb;
+  if (uGasTail.a < 1.0) sky = mix(skyAt(uCam, rd, altOf(uCam)), sky, uGasTail.a);
   if (uGlobe < 1.0) {
     vec4 cl = texture(uClouds, vUv);
     sky = mix(sky * (1.0 - cl.a) + cl.rgb, sky, uGlobe);
