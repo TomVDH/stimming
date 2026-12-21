@@ -12,8 +12,8 @@ export function cabinTransfer() {
       const port = Math.abs(x) < 4 && Math.abs(y) < 3 && Math.abs(x)+Math.abs(y) < 6;
       hull.push({ x, y, z: 0, nx: 0, ny: 0, nz: 1, cell: j * GI_W + i,
         albedo: port ? 0.04 : 0.24, source: port ? (x < 0 ? 0 : 1) : -1 });
-      // The diagonal opening faces the port from behind the seat.
-      const slit = j === 8 - Math.floor(Math.abs(x));
+      // Each half of the aft slit lights the cabin independently.
+      const slit = j === 6 && Math.abs(x) < 3;
       hull.push({ x, y, z: NZ, nx: 0, ny: 0, nz: -1, cell: -1, albedo: 0.43,
         source: slit ? (x < 0 ? 2 : 3) : -1 });
     }

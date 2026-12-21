@@ -120,7 +120,7 @@ const BK_FADE_S = 1.5;
 const TUNE_DEF = {
   cabin: 'on', devPitch: 0, devYaw: 0, cant: 8, gi: 1, reflection: 1,
   rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34, slipstream: 1,
-  slitSide: 'right', slitLight: 1, slitAngle: -46, slitWidth: 32, slitOffset: 0,
+  slitSide: 'centre', slitLight: 1.45, slitAngle: 0, slitWidth: 36, slitOffset: 0,
   crackStart: 120,
   pix: 'auto', march: 'half', steps: '1',
   sunAz: SUN_AZ, sunEl: SUN_EL,
@@ -178,7 +178,7 @@ const DEV = [
   slider('Cabin', 'cant', 'Roll (°)', -25, 25, 1),
   slider('Cabin', 'gi', 'Bounce light', 0, 3, 0.01),
   slider('Cabin', 'reflection', 'Glass reflection', 0, 3, 0.01),
-  choice('Gobo', 'slitSide', 'Slit side', [['left', 'Left'], ['right', 'Right']]),
+  choice('Gobo', 'slitSide', 'Slit position', [['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']]),
   slider('Gobo', 'slitLight', 'Outside light', 0, 3, 0.01),
   slider('Gobo', 'slitAngle', 'Slit angle (°)', -90, 90, 1),
   slider('Gobo', 'slitWidth', 'Slit width (mm)', 5, 80, 1),
@@ -903,7 +903,7 @@ function render(dt: number) {
   cabin.uFlashP = [fc('X'), fc('Y'), fc('Z')];
   // On the window: runs, beads and fog; rime in the white deck; mist on the glass deep down.
   cabin.uCabin = [TUNE.gi, TUNE.reflection];
-  cabin.uSlit = [TUNE.slitSide === 'left' ? -1 : 1, TUNE.slitAngle * DEG, TUNE.slitWidth / 1000, TUNE.slitOffset / 100];
+  cabin.uSlit = [TUNE.slitSide === 'left' ? -1 : TUNE.slitSide === 'right' ? 1 : 0, TUNE.slitAngle * DEG, TUNE.slitWidth / 1000, TUNE.slitOffset / 100];
   cabin.uSlitLight = TUNE.slitLight;
   cabin.uPortGain = 0.35 * gainAt(S.lum);
   // No base fog: clear glass stays sharp.

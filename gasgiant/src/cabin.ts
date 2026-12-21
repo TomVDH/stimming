@@ -237,7 +237,7 @@ vec3 winLight() {
   vec3 mid = texture(uBloom, vec2(0.5)).rgb * 0.25 + texture(uBok, vec2(0.5)).rgb * 0.5;
   west = (mid + texture(uBok, vec2(0.36, 0.64)).rgb + texture(uBok, vec2(0.36)).rgb) / 2.75 + spill;
   east = (mid + texture(uBok, vec2(0.64)).rgb + texture(uBok, vec2(0.64, 0.36)).rgb) / 2.75 + spill;
-  sideLight = (uSlit.x < 0.0 ? west : east) * uSlitLight;
+  sideLight = mix(west,east,0.5+0.5*uSlit.x) * uSlitLight;
   return (west + east) * 0.5;
 }
 vec2 wallUV(vec3 p) {
@@ -251,20 +251,25 @@ vec2 wallUV(vec3 p) {
 vec3 indirect(vec3 p) {
   vec4 f = texture(uBounceMap, wallUV(p)) * 0.25;
   f *= f;
-  // Seven aft patches share the narrow opening.
-  float side = (uSlit.x < 0.0 ? f.b : f.a) * (0.88*uSlit.z/0.07);
-  return uCabin.x * (2.3 * (west*f.r + east*f.g) + sideLight*side);
+  vec3 aft = (west*f.b + east*f.a)*uSlitLight;
+  if (abs(uSlit.x) > 0.5) aft = 2.0*sideLight*(uSlit.x < 0.0 ? f.b : f.a);
+  return uCabin.x * (2.3 * (west*f.r + east*f.g) + aft*(uSlit.z/0.1));
 }
-// Trace the opening and its reflections through the same mask.
+// The back lip masks the opening as the eye moves.
 float throughSlit(vec3 p, vec3 ray) {
   if (ray.z <= 0.0) return 0.0;
   vec2 hit = p.xy + ray.xy * ((0.8-p.z)/ray.z);
-  vec2 q = vec2(hit.x*uSlit.x-0.35,hit.y-0.05-uSlit.w);
+  vec2 q = hit - vec2(0.35*uSlit.x,0.15+uSlit.w);
   float s = sin(uSlit.y), c = cos(uSlit.y);
-  vec2 at = mat2(c,-s,s,c)*q;
-  at *= vec2(0.28/0.88,0.03/uSlit.z);
-  float edge = min(0.7-abs(hit.x),0.5-abs(hit.y));
-  return textureLod(uSlitMask,clamp(0.5+at,0.001,0.999),0.0).r * smoothstep(0.0,0.015,edge);
+  mat2 axes = mat2(c,-s,s,c);
+  vec2 at = axes*q;
+  vec2 back = at + axes*ray.xy*(0.038/ray.z);
+  vec2 gap = vec2(0.30,0.5*uSlit.z) - abs(at);
+  float aperture = smoothstep(-0.007,0.007,min(gap.x,gap.y));
+  vec2 uv = 0.5 + back*vec2(0.28/0.60,0.03/uSlit.z);
+  float light = textureLod(uSlitMask,clamp(uv,0.001,0.999),0.0).r;
+  float falloff = 1.0-0.38*smoothstep(0.14,0.30,abs(at.x));
+  return aperture * falloff * (0.13 + 0.87*light);
 }
 // A lit surface: base colour, roughness, metalness; the window is an area light.
 vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) {
@@ -333,8 +338,15 @@ void main() {
       float peel = vf(q*260.0);
       n = normalize(n+x*0.04*(peel-0.5));
       vec3 base = vec3(0.15,0.163,0.17);
-      col = shade(P,n,v,base,0.47+0.15*peel,0.16,W);
-      col *= 0.16+0.84*smoothstep(0.0,0.044,sdw-BZW);
+      // The wall curves into a recessed seat under the band.
+      float seat = sdw-BZW;
+      float roll = 1.0-smoothstep(0.0,0.048,seat);
+      if (roll > 0.0) {
+        vec2 radial = normalize(vec2(sdRecess(P.xy+vec2(0.001,0),0.0),sdRecess(P.xy+vec2(0,0.001),0.0))-sdw);
+        n = normalize(n-vec3(radial,0.0)*roll*0.72);
+      }
+      col = shade(P,n,v,base,0.47+0.15*peel-0.06*roll,0.16,W);
+      col *= 0.18+0.82*smoothstep(0.002,0.028,seat);
       if (wall.z == t && d.z > 0.0) col = mix(col,sideLight,throughSlit(uEye,d));
     }
   } else {
@@ -367,7 +379,9 @@ void main() {
       col += base*W*(0.03+0.36*deep)*(1.0-0.9*band);
       col *= (1.0-0.77*slit(seam,0.005))*(1.0+1.2*rim);
       col *= 0.12+0.88*(1.0-smoothstep(0.88,0.98,deep));
-      col *= 1.0-slit(Q.y+0.045,0.0009)*0.5*sill;
+      // The liner turns into the dark seal on a polished edge.
+      float returnLip = slit(z-0.094,0.002);
+      col += W*returnLip*(0.04+0.12*grain)*(0.4+0.6*abs(g.y));
       col += W * (0.18*slit(z-0.112,0.0009)+0.025*exp(-abs(z-0.111)*105.0));
     } else {
       // The panes. The outer pane at the foot of the recess carries the weather.
@@ -436,11 +450,11 @@ void main() {
       // Pressure bows the outer reflection away from the inner one.
       vec3 normal = normalize(vec3(pn*bow*uStress*0.14,1.0));
       vec3 r = reflect(d,normal);
-      vec3 inner = X - d * (0.014/max(0.05,-d.z));
+      vec3 inner = X - d * (0.038/max(0.05,-d.z));
       float outerBand = throughSlit(X,r);
       float innerBand = throughSlit(inner,vec3(d.xy,-d.z));
       float dirt = smoothstep(0.5,0.85,vf(p*18.0))+0.25*fr;
-      vec3 refl = sideLight * (3.4*outerBand + 1.1*innerBand) * (1.0-0.32*dirt);
+      vec3 refl = sideLight * (1.05*outerBand + 2.9*innerBand) * (1.0-0.32*dirt);
       refl += W*(0.055+dirt*0.22)+bounce*0.4;
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);
