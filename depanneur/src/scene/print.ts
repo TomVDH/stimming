@@ -96,19 +96,18 @@ export function transom() {
   });
 }
 
-/** The rosette always sits beside the clamp at the corner. */
+/** Both street names read left to right with the rosette at the right. */
 export function streetBlade(side: boolean) {
   const map = paint(960, 200, g => {
     g.fillStyle = '#ecefe9'; g.fillRect(0, 0, 960, 200);
     g.strokeStyle = '#111421'; g.lineWidth = 5; g.strokeRect(9, 9, 942, 182);
     g.fillStyle = '#060910'; g.font = 'bold 45px Helvetica, Arial, sans-serif';
-    const left = side ? 235 : 50;
-    g.fillText(side ? 'Chaussée' : 'Rue', left + 6, 58);
+    g.fillText(side ? 'Chaussée' : 'Rue', 56, 58);
     if (!side) { g.textAlign = 'right'; g.fillText('ouest', 718, 58); }
     g.textAlign = 'left'; g.font = 'bold 140px Helvetica, Arial, sans-serif';
-    g.fillText(side ? 'C. Maridat' : 'Villeneuve', left, 168, 674);
+    g.fillText(side ? 'C. Maridat' : 'Villeneuve', 50, 168, 674);
     // Four adjoining hearts. Each loop returns to its own petal.
-    g.save(); g.translate(side ? 123 : 837, 100);
+    g.save(); g.translate(837, 100);
     g.strokeStyle = g.fillStyle = '#af122d'; g.lineWidth = 7;
     for (let i = 0; i < 4; i++) {
       g.beginPath(); g.moveTo(0, 0); g.lineTo(47, 0);

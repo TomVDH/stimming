@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-21T06:40:57Z
-updated_at: 2026-12-21T07:22:29Z
+updated_at: 2026-12-21T07:25:16Z
 parent: stimming-sayr
 ---
 
@@ -30,3 +30,7 @@ Tom: smaller, shaded street signs. Rue Villeneuve ouest meets the fictional Chau
 ## Summary of Changes
 
 Built the storefront, baked the cooler and fitted the folded adverts. Added the shared chimney fluid, damped pan, fixed-lens dolly and two smaller street blades with canopy bounce. Verified WebGPU and WebGL2, the closing sequence, the TypeScript build and 48 focused tests. Preview: http://localhost:8000/.worktrees/stimming-0dax/depanneur/?dev
+
+Tom: correct the side of the rosette on Chaussée C. Maridat.
+
+Moved the C. Maridat rosette to the right of the name. Checked both rendered sign textures on WebGPU.
