@@ -25,6 +25,7 @@ function slider(group: string, key: keyof typeof mix | keyof typeof test, title:
   };
   input.oninput = () => {
     values[key] = input.valueAsNumber;
+    if (key === 'muffle' || key === 'surround') snd.tunePod();
     if (values === mix) message.textContent = 'Unsaved mix';
     paint();
   };
@@ -45,6 +46,8 @@ slider('hull', 'hullLevel', 'Hull rattle');
 slider('hull', 'panels', 'Panels');
 slider('hull', 'fittings', 'Fittings');
 slider('hull', 'vibration', 'Vibration');
+slider('hull', 'muffle', 'Muffling', 0, 1, 0.01);
+slider('hull', 'surround', 'Surround', 0, 1, 0.01);
 slider('drone', 'echo', 'Echo level', 0, 1, 0.01);
 slider('drone', 'echoRate', 'Speed', 0.5, 1.3, 0.01);
 slider('drone', 'echoTone', 'Cutoff (Hz)', 200, 6000, 50);
@@ -149,6 +152,7 @@ el('cabin').onclick = () => play('cabin');
 el('stop').onclick = stop;
 el('reset').onclick = () => {
   Object.assign(mix, MIX);
+  snd.tunePod();
   refresh.forEach(paint => paint());
   message.textContent = 'Default mix loaded. Save to apply it to the dive.';
 };

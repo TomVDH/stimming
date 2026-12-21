@@ -11,6 +11,7 @@ export const MIX = {
   hullLevel: 1, panels: 1, fittings: 1, vibration: 1, crack: 1, roll: 1,
   echo: 0.16, echoRate: 0.9, echoTone: 2600,
   howl: 1, howlPitch: 1, howlOpen: 1,
+  muffle: 0.72, surround: 0.75,
 };
 export const MIX_KEY = 'stimming.gasgiant.mix';
 export function readMix() {
@@ -18,7 +19,8 @@ export function readMix() {
   try {
     const stored = JSON.parse(localStorage.getItem(MIX_KEY) || '{}');
     for (const key of Object.keys(mix) as (keyof typeof MIX)[]) {
-      const max = key === 'echoTone' ? 6000 : key === 'windCut' ? 1600 : key === 'windCenter' ? 650 : 5;
+      const max = key === 'muffle' || key === 'surround' ? 1 :
+        key === 'echoTone' ? 6000 : key === 'windCut' ? 1600 : key === 'windCenter' ? 650 : 5;
       const min = key === 'echoRate' ? 0.5 : 0;
       if (Number.isFinite(stored[key]) && stored[key] >= min && stored[key] <= max) mix[key] = stored[key];
     }
@@ -33,6 +35,7 @@ interface Bed {
   hull: AudioBufferSourceNode; muffle: BiquadFilterNode; rattle: GainNode;
   panels: GainNode; fittings: GainNode; layers: AudioBufferSourceNode[];
   echo: AudioBufferSourceNode; tone: BiquadFilterNode; veil: GainNode;
+  outside: GainNode;
   throat: BiquadFilterNode; mouth: BiquadFilterNode; howl: GainNode;
 }
 interface Arrival { at: number; dist: number; sources: AudioBufferSourceNode[] }
@@ -48,6 +51,34 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   const live = () => (sound.on ? kit.live() : null);
   const gain = (ac: AudioContext, g = 0) => { const n = ac.createGain(); n.gain.value = g; return n; };
   const filt = (ac: AudioContext, type: BiquadFilterType, f: number, q = 0.7) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
+  // The pressure wall passes bass. Short returns wrap around the seat.
+  function cabin(ac: AudioContext) {
+    const input = filt(ac, 'lowpass', 12000, -2);
+    const direct = gain(ac), returns = gain(ac);
+    input.connect(direct).connect(kit.out as AudioNode);
+    const diffuse = filt(ac, 'highpass', 105);
+    input.connect(diffuse);
+    for (const [ms, pan, weight] of [[5.3, -0.84, 0.46], [8.7, 0.89, 0.43], [15.9, 0.67, 0.29], [23.1, -0.72, 0.26]]) {
+      const delay = ac.createDelay(0.05), side = ac.createStereoPanner();
+      delay.delayTime.value = ms / 1000;
+      side.pan.value = pan;
+      diffuse.connect(delay).connect(side).connect(gain(ac, weight)).connect(returns);
+    }
+    returns.connect(kit.out as AudioNode);
+    function tune(initial = false) {
+      const set = (p: AudioParam, value: number) => {
+        if (initial) p.value = value;
+        else p.setTargetAtTime(value, ac.currentTime, 0.06);
+      };
+      set(input.frequency, 12000 * Math.pow(0.045, mix.muffle));
+      set(direct.gain, 1 - 0.24 * mix.surround);
+      set(returns.gain, mix.surround);
+    }
+    tune(true);
+    return { input, tune, disconnect() { direct.disconnect(); returns.disconnect(); } };
+  }
+  let pod: ReturnType<typeof cabin> | undefined;
+  const throughHull = (ac: AudioContext) => (pod ??= cabin(ac)).input;
   function clip(ac: AudioContext, file: string) {
     let buffer = clips.get(file);
     if (!buffer) {
@@ -70,14 +101,16 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     const o = ac.createOscillator();
     o.type = 'sine'; o.frequency.value = 30;
     const gW = gain(ac), gO = gain(ac), out = gain(ac, 1);
+    const outside = gain(ac, 1);
+    outside.connect(throughHull(ac));
     // The pressure shell screens the hiss above the low rush.
-    s.connect(lp).connect(bp).connect(filt(ac, 'lowpass', 900)).connect(gW).connect(out);
+    s.connect(lp).connect(bp).connect(filt(ac, 'lowpass', 900)).connect(gW).connect(outside);
     // Two moving resonances give the same wind its vowel.
     const throat = filt(ac, 'bandpass', 260, 20), mouth = filt(ac, 'bandpass', 760, 13);
     const howl = gain(ac);
     s.connect(throat).connect(howl);
     s.connect(mouth).connect(gain(ac, 0.34)).connect(howl);
-    howl.connect(out);
+    howl.connect(outside);
     // A narrow resonance carries vibration through the pressure shell.
     const vibration = gain(ac);
     s.connect(filt(ac, 'bandpass', 178, 3.5)).connect(filt(ac, 'lowpass', 440)).connect(vibration).connect(out);
@@ -102,11 +135,11 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     const fittings = layer(1.28, 820, 4600, 0.4);
     const echo = ac.createBufferSource(), tone = filt(ac, 'lowpass', mix.echoTone), veil = gain(ac);
     echo.loop = true;
-    echo.connect(tone).connect(veil).connect(out);
+    echo.connect(tone).connect(veil).connect(outside);
     o.connect(gO).connect(out);
     out.connect(kit.out as AudioNode);
     s.start(); o.start();
-    bed = { s, o, lp, bp, gW, gO, vibration, out, hull, muffle, rattle, layers, panels, fittings, echo, tone, veil, throat, mouth, howl };
+    bed = { s, o, lp, bp, gW, gO, vibration, out, outside, hull, muffle, rattle, layers, panels, fittings, echo, tone, veil, throat, mouth, howl };
     clip(ac, 'echo.mp3').then(buffer => {
       if (bed?.echo !== echo) return;
       echo.buffer = buffer;
@@ -127,12 +160,13 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     bed = null;
     if (ac) {
       b.out.gain.setTargetAtTime(0, ac.currentTime, 0.2);
+      b.outside.gain.setTargetAtTime(0, ac.currentTime, 0.2);
       const end = ac.currentTime + (ac.state === 'running' && sound.on ? 1 : 0);
       b.s.stop(end);
       b.o.stop(end);
       for (const src of [b.hull, b.echo, ...b.layers]) if (src.buffer) src.stop(end);
     }
-    setTimeout(() => b.out.disconnect(), 1200);
+    setTimeout(() => { b.out.disconnect(); b.outside.disconnect(); }, 1200);
   }
   function cancel() {
     if (bed && kit.ac) {
@@ -143,6 +177,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     pending.clear();
   }
   return {
+    tunePod() { pod?.tune(); },
     update(speed: number, depth: number, load: number, shake: number, solo?: 'wind' | 'echo',
       altitude = ALT_TOP + depth * (ALT_DEEP - ALT_TOP)) {
       resting = false;
@@ -203,7 +238,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
         const start = Math.max(at, ac.currentTime + 0.01);
         const p = ac.createStereoPanner();
         p.pan.value = pan * 0.65;
-        p.connect(kit.out as AudioNode);
+        p.connect(throughHull(ac));
         const layer = (buffer: AudioBuffer, offset: number, duration: number, attack: number, peak: number, hz: number) => {
           const src = ac.createBufferSource(), g = gain(ac);
           src.buffer = buffer;
@@ -234,7 +269,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     // Thunder still on its way keeps the context awake.
     get busy() { return pending.size > 0; },
     cancel,
-    hide() { cancel(); stopBed(); },
+    hide() { cancel(); stopBed(); pod?.disconnect(); pod = undefined; },
     rest() { resting = true; stopBed(); kit.rest(() => resting && !pending.size); },
   };
 }

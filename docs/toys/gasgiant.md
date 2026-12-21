@@ -116,6 +116,8 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 ## Sound
 
+The listener sits inside the pod. Wind, echo and thunder pass through a low-pass filter and four short stereo reflections. Vibration, hum and the rattle layers stay local. Sound lab > Cabin sets Muffling and Surround.
+
 Web Audio on the shared kit, muted by default. Wind gusts and darkens with pressure. A low hum climbs with depth. The cabin rattle splits one 45 s recording into a bass-heavy muffled layer and a dry layer. Two independent reads add slow panel rumble under sustained load and bright fittings on jolts. A single load estimate drives vibration, shake and rattle. It uses speed and the descent column's layer depths, with peaks at the boundaries and separate pulses for the shelves and stairs. It settles in clear gaps and falls to zero at rest. Fracture jolts lift the rattle and open the filter. Reduced motion keeps the sound without moving the view.
 
 Thunder travels at 1.2 km/s, scheduled on the audio clock. Three recorded strikes alternate without immediate repeats. Each takes a different cut of a low storm and rumble mix. Distance softens the crack and slows the attack out to 45 km. If two impacts would arrive within 1.8 s, the closer one takes priority until playback starts. Mute and a hidden tab cancel pending sounds. The context sleeps after the last roll.

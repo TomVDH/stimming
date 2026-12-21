@@ -285,7 +285,7 @@ const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
 const snd = diveSound(kit, mix);
 addEventListener('storage', e => {
-  if (e.key === MIX_KEY) Object.assign(mix, readMix());
+  if (e.key === MIX_KEY) { Object.assign(mix, readMix()); snd.tunePod(); }
 });
 
 /* ---------- GL ---------- */
