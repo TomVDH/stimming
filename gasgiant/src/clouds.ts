@@ -706,16 +706,15 @@ float dens(vec3 p, float lod, float fine, float full) {
       gDeep = mix(gDeep, max(depth, 0.0), joinK);
       gFold *= 1.0 - joinK;
       gFace = mix(gFace, 1.0, joinK);
-      // Ice spilling off the crowns stretches downwind. Vary height and
-      // thickness together so a grazing ray never sees a stack of planes.
-      if (full > 0.5 && h > 17.0 && lod < 1.85 && d < 0.25) {
-        float crest = 26.0+7.0*(sw.a-0.5)+8.0*(nc.a-0.5)+3.0*(n1.g-0.5);
-        float y = h-crest;
-        float plume = 1.0-smoothstep(0.0,3.0+6.0*n1.b,abs(y));
-        vec3 wind = vec3(qr.x-0.17*uT-1.7*y,y+1.3*(n2.b-0.5),qr.z+3.8*(n1.a-0.5));
+      // The haze lid: thin teal sheets over the tops.
+      if (full > 0.5 && h > 20.0) {
+        vec3 hid;
+        // Near the eye the sheets read as veils; far off they stay faint, so the horizon stays clear.
+        float hz = sheets(h, 22.0, 5.5, 0.6, nb, nc.a - 0.05, lod, hid) * mix(0.07, 0.0, smoothstep(0.1, 2.0, lod)) * band(h, 22.0, 40.0, 2.0);
+        // Shear bends the streaks around the rising heads.
+        vec3 wind = vec3(qr.x-0.17*uT,h+0.8*(nc.a-0.5),qr.z+2.2*(n1.a-0.5));
         vec4 ice = textureLod(uVol,wind/vec3(60.0,9.0,3.0)+vec3(0.13,0.0,0.41),0.0);
-        float fray = smoothstep(0.42,0.77,ice.a+0.32*(ice.g-0.5)+0.4*(nb-0.5));
-        float hz = 0.036*plume*fray*band(h,21.0,36.0,4.0)*(1.0-smoothstep(0.1,1.85,lod));
+        hz *= smoothstep(0.41,0.82,ice.a+0.31*(ice.g-0.48));
         // Veils catch light between crowns without replacing their colour.
         float veil = hz * (1.0 - smoothstep(0.0, 0.25, d));
         d += veil;
@@ -1168,8 +1167,7 @@ void main() {
   // The slab of cloud between the top shell and the bottom shell.
   // Rays stop at the zone's floor: nothing under it shows from this zone.
   vec2 hT = sphereHit(ro, rd, R + TOP), hB = sphereHit(ro, rd, R + max(BOT, ZLO));
-  // Both intersections are behind the eye when looking up from orbit.
-  float t0 = camH > TOP ? max(0.0,hT.x) : 0.0;
+  float t0 = camH > TOP ? hT.x : 0.0;
   float t1 = hB.x > 0.0 && hB.x < 1e8 ? hB.x : hT.y;
   if (camH > TOP && hT.x > hT.y) t1 = -1.0;
   float air = 1.0 - smoothstep(24.0, 42.0, camH);
@@ -1217,17 +1215,6 @@ void main() {
     float sk = 1.0;
     bool refined = false;
     int n = int(uSteps);
-    // Near the top of the shell, grazing rays start close to the eye but
-    // travel thousands of km. Reach the floor or tangent in 80% of the
-    // budget. Clear steps advance 1.6 * ds. Keep the rest for the skin.
-    float clearGrow = 0.0;
-    // @seg ammonia
-    if (camH>24.0 && !nearOnly) {
-      float goal = min(t1,-dot(ro-PC,rd));
-      float span = (max(goal,t0)+32.0)/(t0+32.0);
-      clearGrow = (pow(span,1.25/max(1.0,uSteps))-1.0)/1.6;
-    }
-    // @end
     for (int i = 0; i < 400; i++) {
       if (i >= n || t > t1 || T < 0.02) break;
       // @seg upper
@@ -1236,8 +1223,7 @@ void main() {
       if (twT2 > 0.0 && t >= twT2) { col += T * twC2.rgb; T *= 1.0 - twC2.a; twT2 = -1.0; }
       // @end
       vec3 p = ro + rd * t;
-      float ds = min(0.3 + mix(0.0075, grow, air) * t, cap + (0.004 + 0.006 * vw) * t);
-      ds = (refined ? ds : max(ds,clearGrow*(t+32.0)))*sk;
+      float ds = min(0.3 + mix(0.0075, grow, air) * t, cap + (0.004 + 0.006 * vw) * t) * sk;
       sk = min(1.0, sk * 1.3);
       float lod = clamp(log2(1.0 + t / 120.0), 0.0, 4.0);
       float local = 0.0;
@@ -1246,12 +1232,7 @@ void main() {
       // The banks replace the broad storm field near the descent.
       if (p.y > -4.0 && p.y < 22.0) {
         float radius = length(p.xz-vec2(2.0,-5.0));
-        local = (1.0-smoothstep(12.0,17.0,radius))*smoothstep(-4.0,0.0,p.y);
-        if (local>0.0 && p.y>16.0) {
-          vec4 roll = textureLod(uVol,p/vec3(15.0,11.0,19.0)+vec3(0.0,0.0,0.002*uT),0.0);
-          float crown = 19.0+2.8*(roll.b-0.5)+1.2*(roll.g-0.5);
-          local *= 1.0-smoothstep(max(16.0,crown-1.8),min(22.0,crown+1.8),p.y);
-        }
+        local = (1.0-smoothstep(12.0,17.0,radius))*band(p.y,-2.0,20.0,2.0);
         if (local > 0.0) bank = ammoniaBank(p,uFine);
       }
       // @end
@@ -1288,7 +1269,7 @@ void main() {
       if (dn > 0.003 && !refined && ds > 0.5) {
         refined = true;
         // The loop's end adds this step back, so step back two.
-        t = max(t0-ds,t-ds*3.2);
+        t -= ds * 3.2;
         sk = 0.2;
         dn = 0.0;
       }
