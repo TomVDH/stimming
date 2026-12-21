@@ -1,6 +1,7 @@
 /// <reference types="@webgpu/types" />
 // Three.js WebGPU frame graph. The WebGL2 fallback shares the shader sources.
 import type { RenderTarget, Texture } from 'three/webgpu';
+import type { FilmCamera } from '../../shared/film-gl.js';
 import { forceGL, visibleDeadline } from '../../shared/backend.js';
 import { CARD_H, CARD_W, CARD_NF, CARD_NV, CARD_OD, WALL_W, WALL_H, WALL_N } from '../twisters.js';
 import { lightTable, LUT_N } from './world.js';
@@ -59,6 +60,7 @@ export async function startGPU(canvas: HTMLCanvasElement, skip: boolean) {
 }
 
 class DiveGPU {
+  get film() { return this.host.film; }
   readonly device: GPUDevice;
   private targets: Record<string, RenderTarget> = {};
   private images: Record<string, Texture> = {};
@@ -156,7 +158,7 @@ class DiveGPU {
     const [front, back] = active ? this.cubes : this.dummy;
     return { ...this.images, uFar: front.texture, uFarD: front.textures[1], uFarO: back.texture, uFarDO: back.textures[1] };
   }
-  render(f: Frame, n: number) {
+  render(f: Frame, n: number, camera?: FilmCamera) {
     const { draw, target } = this.host;
     const t = this.targets, m = f.march;
     const comp = (to: RenderTarget, view: Values, clouds: RenderTarget) =>
@@ -164,7 +166,7 @@ class DiveGPU {
     if (f.updateMap) draw('map', this.map, { uT: m.uTMap, uSun: m.uSun }, this.images);
     if (m.uGlobe === 1) {
       comp(t.scene, m, t.prev);
-      draw('fin', null, f.final, { uScene: t.scene.texture });
+      this.host.finish(f.final, t.scene.texture, camera);
       return;
     }
     if (f.strips.length && !this.cubes.length) this.cubes = [target(n, n, 'cube'), target(n, n, 'cube')];
@@ -199,6 +201,6 @@ class DiveGPU {
     if (f.rain.active) this.host.pane(f.rain, f.cabin, t.scene.texture);
     draw('cabin', t.cabin, f.cabin, { ...this.images, uScene: t.scene.texture, uBloom: src.texture,
       uBok: t.bok.texture, uPortLight: t.portLight.texture, uAftLight: t.aftLight.texture });
-    draw('fin', null, f.final, { uScene: t.cabin.texture });
+    this.host.finish(f.final, t.cabin.texture, camera);
   }
 }

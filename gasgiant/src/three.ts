@@ -1,6 +1,8 @@
 import type { NodeBuilder, RenderTarget, Texture, WebGPURenderer } from 'three/webgpu';
 import { createWetGlassSim } from '../../shared/wetglass-sim.js';
 import { makeWetGlassTSL } from '../../shared/wetglass-tsl.js';
+import { makeToyFilm } from '../../shared/film-tsl.js';
+import type { FilmCamera } from '../../shared/film-gl.js';
 import { PH, PW, type RainFrame } from './port.js';
 import type { Shader, Strip, Values } from './gpu.js';
 
@@ -23,6 +25,8 @@ export async function openThree(canvas: HTMLCanvasElement) {
   // The existing film pass already encodes sRGB.
   renderer.outputColorSpace = GPU.LinearSRGBColorSpace;
   renderer.setClearColor(new GPU.Color(0), 0);
+  const camera = new GPU.PerspectiveCamera();
+  const film = makeToyFilm(T, GPU, renderer, { toy: 'gasgiant', camera, look: null, dist: () => 10 });
   function sampler(image: Texture) {
     if ('isCubeTexture' in image) return T.cubeTexture(image as InstanceType<typeof GPU.CubeTexture>);
     if ('isData3DTexture' in image) return T.texture3D(image as InstanceType<typeof GPU.Data3DTexture>);
@@ -184,7 +188,17 @@ export async function openThree(canvas: HTMLCanvasElement) {
     composite.render(renderer);
   }
   return {
-    device: backend.device, target, draw, pane, wet, shaders,
+    device: backend.device, target, draw, pane, wet, shaders, film,
+    finish(values: Values, uScene: Texture, motion?: FilmCamera) {
+      if (!motion) return draw('fin', null, values, { uScene });
+      camera.matrixWorld.fromArray(motion.world);
+      camera.matrixWorldInverse.fromArray(motion.view);
+      camera.projectionMatrix.fromArray(motion.proj);
+      camera.projectionMatrixInverse.fromArray(motion.projInv);
+      const now = performance.now();
+      draw('fin', film.frame(now) as RenderTarget, values, { uScene });
+      film.render(now);
+    },
     async warm(zones: string[], rt: RenderTarget, images: Images) {
       renderer.setRenderTarget(rt);
       try {
@@ -226,6 +240,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
       return tex;
     },
     dispose() {
+      film.dispose();
       for (const { quad } of passes.values()) quad.material.dispose();
       composite?.material.dispose();
       glass.dispose();

@@ -13,6 +13,10 @@ import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP,
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
+import { filmClock } from '../../shared/film.js';
+import { filmRows } from '../../shared/film-dev.js';
+import { makeFilm, type FilmCamera, type FilmGl } from '../../shared/film-gl.js';
+import type { ToyFilm } from '../../shared/film-tsl.js';
 import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
@@ -66,6 +70,15 @@ const QS = new URLSearchParams(location.search);
 const BENCH = QS.has('bench'), QA = QS.has('qa') || BENCH;
 let benchHold = false;
 let frozen = reduced();
+let film: FilmGl | ToyFilm | null = null;
+const filmBeat = filmClock(30);
+let exposureTime = 0;
+function setLook(value: string) {
+  film?.set(value === 'film' ? film.look : null);
+  filmBeat.reset();
+  exposureTime = 0;
+  touch();
+}
 
 /* ---------- state ---------- */
 const S = {
@@ -164,6 +177,7 @@ const GOTO = DEPTH_STOPS.slice(0, -1).map(({ name, alt }, i) => ({
   value: i ? LAYERS[i - 1].id : 'top', label: `${name} · ${alt} km`,
 }));
 function goTo(id: string) {
+  film?.reset();
   S.approach = 1;
   S.alt = DEPTH_STOPS[LAYERS.findIndex(x => x.id === id) + 1].alt;
   S.v = S.shake = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
@@ -258,13 +272,19 @@ const ui = initPage({ id: ID, bar: {
     touch();
   } },
   quality: true,
+  performance: [{
+    type: 'choice', id: 'look', label: 'Look', value: 'lively', persist: true,
+    hint: 'Film adds shutter blur, frame blending and grain at 30 frames per second.',
+    options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }],
+    onPick: setLook,
+  }],
   settings: [{
     type: 'choice', id: 'diveRate', label: 'Dive rate', value: '1', display: 'segments', persist: true,
     options: ['0.5', '1', '2'].map(value => ({ value, label: `${value}×` })),
     onPick: () => touch(),
   }],
-  dev: DEV as SettingRow[],
-  reset: () => { S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
+  dev: [...DEV, ...filmRows(() => film, ID, () => touch())] as SettingRow[],
+  reset: () => { film?.reset(); S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.crush = -1; S.slideTo = null; S.yaw = 0; S.pitch = 0; S.lean = S.leanT = 0; B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot(); touch(); },
   keys: [['hold', 'dive'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'dive']],
   help: [
     ['hold', 'Hold to dive. Set the dive rate in Settings.'],
@@ -425,6 +445,7 @@ async function setup() {
   const candidate = canvas.cloneNode(false) as HTMLCanvasElement;
   gpu = await startGPU(candidate, BENCH || QS.has('legacy'));
   if (gpu) {
+    film = gpu.film;
     canvas.replaceWith(candidate);
     canvas = candidate;
   }
@@ -463,6 +484,7 @@ async function setup() {
   }
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext;
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
+  film = makeFilm(gl, { toy: ID, look: null });
   gl.getExtension('OES_texture_float_linear');
   vao = gl.createVertexArray();
   port = makePort(gl);
@@ -686,6 +708,23 @@ function basis() {
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
   const lookM = new Float32Array([r[0], r[1], r[2], u[0], u[1], u[2], z[0], z[1], z[2]]);
   return { fwd, right: world(r).map(v => v * tx), up: world(u).map(v => v * ty), tan: [tx, ty], eye, lookM, X, Y, Z };
+}
+// The shutter follows head turns and lean. Use rotation only: the cabin
+// travels with the probe, so descent must not smear the instruments.
+function filmCamera(b: ReturnType<typeof basis>): FilmCamera {
+  const x = Math.hypot(...b.right), y = Math.hypot(...b.up);
+  const [rx, ry, rz] = b.right.map(v => v / x);
+  const [ux, uy, uz] = b.up.map(v => v / y);
+  const [zx, zy, zz] = b.fwd.map(v => -v);
+  // Infinite far plane. WebGPU clips at zero, WebGL at minus one.
+  const z = gpu ? -1 : -2;
+  return {
+    world: [rx,ry,rz,0, ux,uy,uz,0, zx,zy,zz,0, 0,0,0,1],
+    view: [rx,ux,zx,0, ry,uy,zy,0, rz,uz,zz,0, 0,0,0,1],
+    proj: [1/x,0,0,0, 0,1/y,0,0, 0,0,-1,-1, 0,0,z,0],
+    projInv: [x,0,0,0, 0,y,0,0, 0,0,0,1/z, 0,0,-1,-1/z],
+    dist: 10,
+  };
 }
 // Where the view's aim meets the deck, for the lightning.
 function aimOnDeck(b: ReturnType<typeof basis>): Vec2 {
@@ -1060,8 +1099,12 @@ function render(dt: number) {
   } : undefined;
   const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
     history, cabin, final: { uLight: approach?.light ?? 1, uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
-  if (gpu) gpu.render(f, BK.N);
-  else renderGL(f);
+  const camera = film?.on ? filmCamera(b) : undefined;
+  if (gpu) gpu.render(f, BK.N, camera);
+  else {
+    renderGL(f);
+    if (camera) film?.render(performance.now(), camera);
+  }
   if (swap && j) {
     BK.fade = j.roll ? 0 : 1;
     BK.job = null; BK.ok = true; BK.done = BK.gen;
@@ -1229,18 +1272,22 @@ function frame(now: number) {
   try {
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
-    const live = step(dt);
-    render(dt);
-    // A deliberate wait for the next 30 Hz drift frame is not GPU load.
-    if (!paced) D.frame(dt);
-    lively = live || down || keyDown;
-    // The bands flow and the storm turns at 30 fps until the toy sleeps.
+    lively = step(dt) || down || keyDown;
     const drifting = !frozen && timeK > 0;
     again = lively || drifting || (frozen && timeK > 0 && busyBolts(B));
+    // Keep simulation, sound and the alarm on the live clock.
+    exposureTime += dt;
+    if (film?.on) filmBeat.fps = film.look.fps;
+    if (!film?.on || filmBeat.due(now) || !again) {
+      render(exposureTime);
+      exposureTime = 0;
+    }
+    // A deliberate wait for the next 30 Hz drift frame is not GPU load.
+    if (!paced && !film?.on) D.frame(dt);
   } finally {
     // A thrown error still leaves the loop able to wake.
     if (!again) snd.rest();
-    else schedule(lively ? 0 : Math.max(0, 31 - (performance.now() - now)));
+    else schedule(lively || film?.on ? 0 : Math.max(0, 31 - (performance.now() - now)));
   }
 }
 function schedule(delay: number) {
@@ -1371,6 +1418,7 @@ async function finishFrame() {
 mark('build');
 try {
   await setup();
+  if (!BENCH && ui.setting('look')?.value === 'film') setLook('film');
   ready = true;
   resize(true);
   watch.step('first-frame');

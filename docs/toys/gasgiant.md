@@ -98,7 +98,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 |---|---|
 | Actions | Dive (Space, hold) |
 | Slider | Depth: one evenly spaced notch inside each of the 16 layers, between Orbit and Crush. Drag, tap or use the arrow keys to choose a destination. The thumb holds the destination during the glide and follows the capsule during a free dive. On narrow screens Depth is in Settings. |
-| Settings | Dive rate (0.5×, 1× or 2× for a held dive), Quality (shared), Reset (back to the full planet) |
+| Settings | Dive rate (0.5×, 1× or 2× for a held dive), Performance (Look and Quality), Reset (back to the full planet) |
 
 | Input | Does |
 |---|---|
@@ -115,6 +115,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 - The opening view frames the planet against space. Hold Space or hold the stage to descend. Depth skips the approach. Reduced motion goes straight to orbit on press. `?planet` starts fresh, `?alt=260` starts in orbit. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
 - At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on.
+- Look starts on Lively. Film uses the shared Film card on both renderers. It defaults to 30 fps, with shutter blur on turns and lean, frame blending and grain. The capsule, alarms and sound keep their own clock. Dev exposes the Film and Lens settings.
 - On a turn, the history pass looks up each ray in the previous view. New edges use only the current image. A fast descent or a flash shortens the history.
 - Three.js 0.186.1 WebGPURenderer runs the dive by default. The cloud volumes, distant cube strips, cabin and final grade use Three render targets and node materials. The shared TSL pane refracts a 960 × 500 projection on the same device. Dry frames skip that pass. The four march zones (tops, top, mid, deep) compile in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.
 - Firefox, `?gl`, `?legacy`, the original `?bench` and a failed WebGPU start take WebGL2. On GL only the start zone links before the first frame. The others link in the background. The capsule holds at a zone's edge until it links. `?gpu` requires WebGPU. Device loss saves the spot and retries on GL.
