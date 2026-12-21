@@ -27,16 +27,20 @@ Bar: v3, the Signal bar, over Bar v2 (`galaxy/index.html:89`, `signal: true`). G
 | Slot | Holds |
 |---|---|
 | Top left (choice) | `Objects`, ribbon tray, 17 icons in four groups (Stars, Clouds, Blasts, Strange), default `star`; the last is `Black hole` |
-| Bottom left (actions) | `Clear` (C) |
-| Bottom right (slider) | `Speed`, 0.3 to 1.2, default 0.3: the sim pace |
+| Bottom left (actions) | `Galaxies` (G), `Gravity brush` (B), `Colour` (V), `Freeze` or `Resume` (F), `Clear` (C) |
+| Bottom right (slider) | `Speed`, 0.05 to 2.4, default 0.3: the sim pace |
 | Key strip (Bar v2) | click add an object; hold and drag throw a star cluster; drag move an object; scroll zoom the view |
-| How to play (Bar v3) | Click: Add an object. Hold: Grow a star cluster. Hold and drag: Throw the star cluster. Drag: Move an object. Scroll: Zoom the view. Space: Add an object at the centre. + and -: Zoom the view. C: Clear the sky. R: Reset the toy. |
+| How to play (Bar v3) | Click: Add an object. Hold: Grow a star cluster. Hold and drag: Throw the star cluster. Drag: Move an object. G: Start a galaxy. B: Gravity brush. V: Change the star colours. F: Freeze or resume. Scroll: Zoom the view. Space: Add an object at the centre. + and -: Zoom the view. C: Clear the sky. R: Restart this galaxy. |
 | Settings | `Star streaks` (0 to 1, 0.18), `Effect streaks` (0 to 1.2, 0.18), Quality; Reset in the footer |
 | Dev (`?dev`) | None |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
+| Galaxies | Start a colliding pair, spiral, barred spiral, elliptical galaxy or flyby. Merging large wells send out a shell and can seed a star cluster. |
+| Colour | Natural, Infrared, Ultraviolet or False colour. These map star speed to colour. |
+| Gravity brush | Drag to pull existing stars into streams. Choose an object to leave brush mode. |
+| Freeze | Stops the animation loop. Zoom, colour and formation still work. |
 | Click or tap | Places the chosen object |
 | Press on a well | Picks it up; release throws it with the drag speed |
 | Hold on empty sky | After 180 ms or 7 px, streams a cluster of stars while held |
