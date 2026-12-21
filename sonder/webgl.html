@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.13 0.025 250); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sonder</title>
+<meta name="robots" content="noindex">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<link rel="stylesheet" href="../shared/type.css">
+<!-- Staged loading: the importmap comes first, then every module downloads in parallel. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<link rel="modulepreload" href="../shared/stim.js">
+<link rel="modulepreload" href="../shared/intro.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="../shared/megacity/near/rooms.js">
+<link rel="modulepreload" href="../shared/megacity/vancouver.js">
+<link rel="modulepreload" href="../shared/megacity/city.js">
+<link rel="modulepreload" href="../shared/sky.js">
+<link rel="modulepreload" href="../shared/three-post.js">
+<link rel="modulepreload" href="./life.js">
+<link rel="modulepreload" href="./field.js">
+<link rel="modulepreload" href="./sky.js">
+<style>
+/* Sonder: Vancouver towers at night, every window a home. */
+:root { --stage: oklch(0.13 0.025 250); }
+.stage--sonder { background: var(--stage); cursor: pointer; }
+.stage--sonder.drag { cursor: grabbing; }
+.stage--sonder canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 0.9s ease; touch-action: none;
+}
+.stage--sonder canvas.on { opacity: 1; }
+/* The last light-room picture, fading off the full rooms. */
+.stage--sonder canvas.still { pointer-events: none; transition: opacity 1.6s ease; }
+/* The name in the opening shot: plain type, left of the tower. */
+.stage--sonder { container-type: inline-size; }
+.word {
+  position: absolute; left: 8%; top: 50%; z-index: 2; pointer-events: none; transform: translateY(-50%);
+  color: #fff; font: 700 clamp(26px, 6cqw, 110px)/1 var(--slab, ui-monospace, monospace); letter-spacing: -0.02em;
+  opacity: 0; transition: opacity 2.4s ease;
+}
+.dip {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #000;
+  opacity: 0; transition: opacity 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.dip.on { opacity: 1; }
+.word.on { opacity: 0.95; animation: word-flash 3.2s ease-out; }
+/* The type lights up, then its glow sinks. */
+@keyframes word-flash {
+  0% { text-shadow: 0 0 0 transparent; }
+  35% { text-shadow: 0 0 0.12em oklch(0.96 0.05 80 / 0.9), 0 0 0.7em oklch(0.88 0.1 75 / 0.6); }
+  100% { text-shadow: 0 0 0.3em transparent, 0 0 1em transparent; }
+}
+.stage--sonder .cat-art { cursor: auto; }
+/* The article is one text under its name: no section head, no type line. */
+.stage--sonder .cat-art :is(.a-label, .a-type) { display: none; }
+.note-row { cursor: pointer; }
+.note-row:is(:hover, :focus-visible) > :last-child { outline: none; text-decoration: underline; text-underline-offset: 4px; }
+/* Names and lives: labels by the windows, and one card close up. */
+.lives { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.lives-list { margin: 0; padding: 0; list-style: none; }
+.lives-label, .lives-card { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.9s ease; }
+.lives :is(.lives-label, .lives-card).on { opacity: 1; }
+.lives-label { width: max-content; max-width: 210px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-shadow: inherit; cursor: pointer; }
+.lives-label.on { pointer-events: auto; }
+.lives-label[data-side="left"] { text-align: right; }
+.lives-label > * { display: block; text-wrap: balance; }
+/* A soft shade holds the words over lit windows. */
+.lives :is(.lives-label, .lives-card)::before { content: ""; position: absolute; inset: -10px -14px; z-index: -1; border-radius: 24px; background: oklch(0.1 0.02 250 / 0.66); filter: blur(14px); }
+/* Far off the words are small and stand in columns, each with a line to its window. */
+.lives[data-view="far"] .lives-label { max-width: 170px; font-size: 0.88em; }
+.lives .lives-label.on.is-dark { opacity: 0.62; }
+.lives-lead { position: absolute; left: 0; top: 0; height: 1px; background: var(--fg); opacity: 0; transform-origin: 0 50%; transition: opacity 0.9s ease; }
+.lives-lead.on { opacity: 0.38; }
+.lives-lead[hidden] { display: none; }
+.lives :is(button, .lives-card):focus-visible { outline: none; }
+.lives :is(button, .lives-card):focus-visible > :first-child, .lives-back:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.lives-card { width: min(300px, calc(100% - 32px)); }
+.lives-line { font: 400 1em/1.4 var(--sans); text-wrap: balance; }
+.lives .lives-card .lives-line { margin-top: 4px; }
+.lives .lives-people { margin-top: 16px; }
+.lives .lives-people dd { margin: 2px 0 12px; }
+.lives-back { padding: 8px 0; border: 0; background: none; text-shadow: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.lives-card.on .lives-back { pointer-events: auto; }
+/* A narrow screen has no room beside the tower. */
+@media (max-width: 640px) { .word { left: 50%; top: 16%; transform: translate(-50%, -50%); } }
+@media (prefers-reduced-motion: reduce) { .stage--sonder canvas, .lives-label, .lives-card, .lives-lead { transition: none; } .word.on { animation: none; } }
+/* The debug flag: the renderer, while the toy has two. */
+.flag { position: absolute; right: 12px; top: 12px; z-index: 3; margin: 0; pointer-events: none; color: #fff; opacity: 0.6; font: 400 11px/1.4 var(--slab, monospace); }
+</style>
+</head>
+<body>
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Sonder</span></div></div>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--sonder" id="stage" tabindex="0" role="application" aria-label="A glass residential tower at night, seen across the street through a long lens, with more towers behind it. Each window is a lit or dark home. Drag or use the arrow keys to move along the tower and turn round it. Scroll to zoom. Tap a window to work its shutters; hold it to switch its light. Tap twice for a party in the room, three times for a light show on the whole tower. Hold Shift and drag along a floor to send a wave of lights along it.">
+      <div class="dip" id="dip" aria-hidden="true"></div>
+      <div class="word" id="word" aria-hidden="true">Sonder</div>
+      <p class="flag" id="flag" aria-hidden="true">WebGL2</p>
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Sonder</h1>
+    <div class="vignette" hidden></div>
+  </section>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

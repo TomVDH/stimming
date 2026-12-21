@@ -4,6 +4,7 @@
 // The GLSL twin is cityMaterial in shared/megacity/protos.js.
 import { makeMegacity } from '../../shared/megacity/city.js';
 import { NEAR } from '../field.js';
+import { cityBounds, compactInstances } from '../visibility.js';
 
 /** The far city's tallest tower, in metres; see capCity in field.js. */
 const CITY_CAP = 230;
@@ -136,17 +137,17 @@ export function makeFarCity(THREE, T, U, { keep = o => o, hero = NEAR[0] } = {})
   // The grid runs along (0.6, -0.8); this turn makes it run along -z.
   const yaw = Math.atan2(0.6, 0.8);
   const copies = [0, 1, 2].map(i => i ? at(hero.z, i * Math.PI * 2 / 3).multiply(at(-500 - hero.z, yaw)) : at(-500, yaw));
-  const I = new THREE.Matrix4(), W = new THREE.Matrix4(), box = new THREE.Box3();
+  const I = new THREE.Matrix4(), W = new THREE.Matrix4(), batches = [];
   for (const src of city.group.children.filter(o => o.isMesh)) {
     const base = src.geometry, n = src.isInstancedMesh ? src.count : 1, run = base.attributes.aRun;
-    base.boundingBox ?? base.computeBoundingBox();
+    const bounds = cityBounds(base);
     const still = base.attributes.aTurn ?? new THREE.BufferAttribute(new Float32Array(base.attributes.position.count * 3), 3);
     for (const copy of copies) {
       const geo = keep(new THREE.InstancedBufferGeometry());
       geo.setIndex(base.index);
       for (const key of ['position', 'normal', 'aCol', 'aInfo']) geo.setAttribute(key, base.attributes[key]);
       geo.setAttribute('aTurn', still);
-      const data = new THREE.InstancedInterleavedBuffer(new Float32Array(n * 6), 6), all = new THREE.Box3();
+      const data = new THREE.InstancedInterleavedBuffer(new Float32Array(n * 6), 6), all = new THREE.Box3(), boxes = [];
       for (let i = 0; i < n; i++) {
         if (src.isInstancedMesh) src.getMatrixAt(i, I); else I.identity();
         W.multiplyMatrices(copy, I);
@@ -155,21 +156,31 @@ export function makeFarCity(THREE, T, U, { keep = o => o, hero = NEAR[0] } = {})
         const go = run ? run.getZ(i) % Math.max(run.getY(i), 1) : 0, len = Math.hypot(e[0], e[2]) || 1;
         const x = e[12] + e[0] / len * go, z = e[14] + e[2] / len * go;
         data.array.set([x, z, e[8], e[10], e[13], s], i * 6);
-        box.copy(base.boundingBox).applyMatrix4(W);
+        const box = bounds.clone().applyMatrix4(W).expandByScalar(5);
         box.min.x += x - e[12]; box.max.x += x - e[12]; box.min.z += z - e[14]; box.max.z += z - e[14];
         all.union(box);
+        boxes.push(box);
       }
       geo.setAttribute('aPlace', new THREE.InterleavedBufferAttribute(data, 4, 0));
       geo.setAttribute('aUp', new THREE.InterleavedBufferAttribute(data, 2, 4));
       geo.instanceCount = n;
       geo.boundingBox = all;
       geo.boundingSphere = all.getBoundingSphere(new THREE.Sphere());
-      group.add(new THREE.Mesh(geo, material));
+      const mesh = new THREE.Mesh(geo, material), source = data.array.slice();
+      group.add(mesh);
+      batches.push(compactInstances(boxes, (dst, src) => {
+        data.array.set(source.subarray(src * 6, src * 6 + 6), dst * 6);
+      }, (count, changed) => {
+        mesh.visible = count > 0;
+        geo.instanceCount = count;
+        if (changed) data.needsUpdate = true;
+      }));
     }
   }
 
   return {
     object: group,
+    cull(frustum) { for (const batch of batches) batch(frustum); },
     material,
     /** uWinK: how strong the windows glow. uLampK: the lamps. */
     uniforms: { uWinK, uLampK },

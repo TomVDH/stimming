@@ -20,19 +20,20 @@ const median = a => [...a].sort((x, y) => x - y)[a.length >> 1];
  */
 export async function runBench(api) {
   const { CAM, aim, place, render, renderer } = api;
-  const gl = renderer.getContext();
+  const queue = renderer.backend?.device?.queue;
+  const gl = queue ? null : renderer.backend?.gl ?? renderer.getContext();
   const info = renderer.info;
   const px = new Uint8Array(4);
   // finish() can return at once; reading one pixel waits for the GPU.
-  const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const sync = () => queue ? queue.onSubmittedWorkDone() : gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const saved = { ...CAM };
   info.autoReset = false;
-  const pass = () => VIEWS.map(v => {
+  const measure = async v => {
     CAM.mm = v.mm; CAM.y = v.y; CAM.yaw = v.yaw; CAM.wobble = 0;
     aim();
     place(0, true);
     for (let i = 0; i < WARM; i++) { place(0, true); render(); }
-    sync();
+    await sync();
     const ms = [];
     let calls = 0, tris = 0;
     for (let i = 0; i < FRAMES; i++) {
@@ -41,16 +42,21 @@ export async function runBench(api) {
       const t0 = performance.now();
       render();
       // The read waits for the GPU, so the time covers both sides.
-      sync();
+      await sync();
       ms.push(performance.now() - t0);
-      calls = info.render.calls;
+      calls = info.render.drawCalls ?? info.render.calls;
       tris = info.render.triangles;
     }
     return { view: v.name, median: +median(ms).toFixed(2), worst: +Math.max(...ms).toFixed(2), calls, triangles: tris };
-  });
+  };
+  const pass = async () => {
+    const rows = [];
+    for (const v of VIEWS) rows.push(await measure(v));
+    return rows;
+  };
   // Two passes: a run is trusted when the medians agree within 10%.
-  const a = pass();
-  const b = pass();
+  const a = await pass();
+  const b = await pass();
   const rows = a.map((r, i) => ({ ...r, median2: b[i].median, worst2: b[i].worst, agree: Math.abs(r.median - b[i].median) <= 0.1 * Math.max(r.median, b[i].median) }));
   info.autoReset = true;
   Object.assign(CAM, saved);

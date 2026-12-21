@@ -8,6 +8,7 @@ import BloomNode from 'three/addons/tsl/display/BloomNode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { bloomPass, bokehPass, filmGrade } from '../../shared/three-post-tsl.js';
+import { GRADE_DEFAULTS } from '../../shared/three-post.js';
 import { makeToyFilm } from '../../shared/film-tsl.js';
 
 /**
@@ -42,12 +43,18 @@ export function makePost(THREE, TSL, renderer, scene, camera, _U, opts) {
   const film = makeToyFilm(TSL, THREE, renderer, { toy, camera, depth, look: opts.film ? {} : null });
   /** @type {any} */
   let grade = null;
+  let lift = 0;
+  const shadows = () => {
+    grade.uniforms.uCon.value = GRADE_DEFAULTS.con - 0.08 * lift;
+    grade.uniforms.uTint.value.fromArray(opts.grade.tint).addScalar(0.0015 * lift);
+  };
   /** @type {((node: any) => any)[]} */
   const inserts = [];
   const build = () => {
     const base = blur ? softTex : sharp;
     glow.inputNode = base;
     grade = filmGrade(THREE, TSL, TSL.vec4(base.rgb.add(glow.rgb), 1), opts.grade);
+    shadows();
     let linear = grade.node;
     for (const fn of inserts) linear = fn(linear);
     // The renderer's exposure drives the curve.
@@ -98,6 +105,7 @@ export function makePost(THREE, TSL, renderer, scene, camera, _U, opts) {
       }
       aim(next.bokeh);
       if (next.grade?.grain !== undefined) grain = next.grade.grain;
+      if (next.grade?.lift !== undefined) { lift = next.grade.lift; shadows(); }
       if (next.film !== undefined) film.set(next.film);
       const on = next.bokeh === undefined ? blur : next.bokeh !== false, edges = next.aa ?? aa;
       if (on !== blur || edges !== aa) { blur = on; aa = edges; build(); }

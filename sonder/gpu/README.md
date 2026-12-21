@@ -1,6 +1,6 @@
 # Sonder on WebGPU: the module contract
 
-`../next.html` is the page. `main.js` builds the towers, holds the camera and the cuts, and joins the modules.
+`../index.html` is the main page. `../next.html` forwards to it. `main.js` builds the towers, holds the camera and the cuts, and joins the modules.
 Plan and file owners: `docs/plans/sonder-webgpu.md`.
 
 ## Open it
@@ -10,6 +10,7 @@ Plan and file owners: `docs/plans/sonder-webgpu.md`.
 | none | WebGPU; Firefox and browsers with no WebGPU take WebGL2 |
 | `?gl`, `?gpu` | Forces one backend |
 | `?stats` | Shows the backend, the medians of 120 frames, the draws and the triangles |
+| `?bench` | Measures five views on the selected backend after room compilation |
 | `?qa` | Puts the scene on `globalThis.__sonder` |
 | `?hour=0` to `24` | Sets the clock; the opening is 21.8 |
 | `?tower=0` to `4` | Picks the neighbours' kinds |

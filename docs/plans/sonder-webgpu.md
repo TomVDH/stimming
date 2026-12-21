@@ -1,13 +1,13 @@
 # Sonder on WebGPU and TSL
 
-Status: in progress (Tom, 2026-12-18). Epic `stimming-46nv`.
+Status: WebGPU primary (Tom, 2026-12-21, `stimming-01c0`). Parity work continues under `stimming-46nv`.
 
-Sonder runs on three.js 0.170.0 and `WebGLRenderer`. Its looks are GLSL strings; many are patched into built-in materials.
+The original Sonder runs on three.js 0.170.0 and `WebGLRenderer`. Its looks are GLSL strings; many are patched into built-in materials.
 WebGPURenderer does not run those. A port rewrites them as TSL node modules.
 
 ## Rules
 
-1. The WebGL toy (`sonder/index.html`) stays live and unchanged. The port lives at `sonder/next.html` until Tom moves the default.
+1. `sonder/index.html` runs `gpu/main.js`. Bring fixes here first. `next.html` forwards to it. `webgl.html` retains the GLSL version for PSX, egg and alternate tower previews.
 2. three.js 0.186.1, the Compute importmap: copy it word for word from `galaxy/index.html`.
 3. The backend comes from `shared/backend.ts`: Firefox and `?gl` take WebGL2, `?gpu` takes WebGPU.
 4. One module per look, in `sonder/gpu/`. A module imports no three.js code: the page passes `THREE` and `TSL`, as `shared/film-tsl.ts` does.

@@ -11,8 +11,16 @@ import { slowTV } from '../../shared/slowtv.js';
 import { skyAt } from '../../shared/sky.js';
 import { dayAt } from '../../shared/daytime.js';
 import { makeVanTower, VAN_TOWERS, FLOOR_H } from '../../shared/megacity/vancouver.js';
-import { makeRoomBook, glassU, GLASS, DIM, glassSync } from '../../shared/megacity/near/rooms.js';
+import { makeRoomBook, glassU, GLASS, DIM, glassSync, setClock } from '../../shared/megacity/near/rooms.js';
 import { NEAR, TIERS, dressTower, kindsAt, turnAt } from '../field.js';
+import { balconyBands } from '../visibility.js';
+import { makeSound } from '../sound.js';
+import { filmClock } from '../../shared/film.js';
+import { filmRows } from '../../shared/film-dev.js';
+import { makeArticle } from '../../shared/catalog/article.js';
+import { makeLives } from '../lives.js';
+import { pickWindow } from '../pick.js';
+import { windowHands } from '../windows.js';
 import { bayShape } from '../van-bay-shape.js';
 import { makeLife } from '../life.js';
 import { makeCutter, rareRooms } from '../shots.js';
@@ -48,9 +56,7 @@ const U = {
   uAmb: uniform(new THREE.Vector3()), uSheen: uniform(new THREE.Color()),
   uHazeD: uniform(0.0013), uHazeH: uniform(180), uRoomT: uniform(0),
 };
-const LOOK = { hour: 21.8, amb: 1, glow: 1, sheen: 1, expo: 1.5, veil: 0.2, busy: 0.3 };
-// ?hour= sets the clock, 0 to 24, until the Dev rows land.
-if (qs.get('hour')) LOOK.hour = (Number(qs.get('hour')) || 0) % 24;
+const LOOK = { hour: 21.8, amb: 1, glow: 1, sheen: 1, expo: 1.5, veil: 0.2, busy: 0.3, shadows: 1, folkMs: 60, res: 0, storm: 0, snow: 0, fogK: 0, grain: 0.03, bloom: 0.45, threshold: 1.2, cloudGlow: 2 };
 
 /* ---------- camera state: the values of sonder/main.js ---------- */
 const CAM = { x: 0, y: 42, dist: 190, mm: 250, yaw: 0, ease: 0.26, wobble: 0.6, rise: 0.88, lean: 5, zoomK: 1, dragK: 1, turnK: 1, glide: 0.32, pan: 0.38 };
@@ -66,13 +72,71 @@ const SPEED = { y: 0, yaw: 0, span: 0, side: 0, px: 0, py: 0 };
 const HAND = { side: 0, px: 0, py: 0, home: false, vy: 0, vyaw: 0, at: 0, ease: CAM.ease };
 const HERO = NEAR[0];
 let VISIT = Number(qs.get('tower') ?? NaN);
-if (!(VISIT >= 0)) { VISIT = 0; try { VISIT = (Number(localStorage.getItem(`stimming.${ID}.visit`)) || 0) % 5; } catch { /* storage is off */ } }
+if (!(VISIT >= 0)) { VISIT = 0; try { VISIT = (Number(localStorage.getItem(`stimming.${ID}.visit`)) || 0) % 5; localStorage.setItem(`stimming.${ID}.visit`, String(VISIT + 1)); } catch { /* storage is off */ } }
 
+const beat = filmClock(30);
+let filmOn = qs.has('film');
+const slow = slowTV({ toy: ID, el: stage, onCalm: () => startCuts(), onWake: () => { endCuts(); play(); air.show(visible); poke(); }, onSleep: () => { tv?.play(false); air.show(false); } });
+const focus = { on: 'tower', x: 0, y: 0, next: 0 };
+const lookRow = (id, label, min, max, step, group = 'Picture') => ({
+  id, label, group, type: 'slider', min, max, step, value: LOOK[id], persist: true,
+  onInput: v => {
+    LOOK[id] = v;
+    if (!started) return;
+    if (id === 'res') resize(); else applyLook();
+    wake();
+  },
+});
 const ui = initPage({ id: ID, bar: {
-  actions: [], settings: [], quality: true,
-  keys: [['drag', 'look'], ['right-drag', 'shift'], ['scroll', 'zoom']],
-  help: [['drag', 'Drag: move and turn'], ['right-drag', 'Right-drag: shift the view'], ['scroll', 'Scroll or pinch: zoom'], ['↑ ↓', 'Move one floor'], ['← →', 'Turn round the tower'], ['Home End', 'Go to the foot or the roof']],
+  actions: [{ verb: 'lives', key: 'L', onPress: () => { ui.action('lives').pressed = lives.toggle(); poke(); } }],
+  settings: [
+    { type: 'choice', id: 'focusOn', label: 'Focus', value: 'tower',
+      options: [{ value: 'tower', label: 'Tower' }, { value: 'near', label: 'Neighbour' }, { value: 'far', label: 'Far towers' }, { value: 'city', label: 'City' }, { value: 'point', label: 'Pointer' }, { value: 'all', label: 'All sharp' }],
+      onPick: v => { focus.on = v; focus.next = 0; poke(); } },
+    { id: 'busy', label: 'Light changes', type: 'slider', min: 0, max: 1, step: 0.01, value: LOOK.busy, persist: true, onInput: v => { LOOK.busy = v; life?.busy(v); wake(); } },
+    { id: 'light', label: 'Window light', type: 'slider', min: 0.1, max: 1.5, step: 0.01, value: 1, persist: true, onInput: v => { GLASS.light = v; if (started) applyLook(); wake(); } },
+  ], quality: true,
+  performance: [
+    { type: 'choice', id: 'look', label: 'Look', value: filmOn ? 'film' : 'lively', persist: true,
+      options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: v => { filmOn = v === 'film'; syncFilm(); wake(); } },
+    { id: 'aa', label: 'Edges', type: 'choice', value: 'smaa', persist: true,
+      options: [{ value: 'smaa', label: 'SMAA' }, { value: 'fxaa', label: 'FXAA' }, { value: 'off', label: 'Off' }], onPick: v => { post?.set({ aa: v }); wake(); } },
+  ],
+  dev: [
+    { id: 'viewer', label: 'Tower model viewer', type: 'link', href: './viewer.html', group: 'Tower' },
+    { id: 'roof', label: 'Roof terrace (reloads)', type: 'toggle', group: 'Tower', value: false, persist: true, onToggle: () => location.reload() },
+    lookRow('veil', 'Darken the rest', 0, 0.7, 0.01, 'Tower'),
+    ...slow.devRows(),
+    lookRow('hour', 'Hour', 0, 24, 0.05, 'Time and weather'),
+    lookRow('storm', 'Rain', 0, 1, 0.01, 'Time and weather'),
+    lookRow('snow', 'Snow', 0, 1, 0.01, 'Time and weather'),
+    lookRow('fogK', 'Fog', 0, 1, 0.01, 'Time and weather'),
+    lookRow('glow', 'City glow', 0, 3, 0.01, 'Night light'),
+    lookRow('cloudGlow', 'City glow on clouds', 0, 5, 0.05, 'Night light'),
+    lookRow('amb', 'Sky light', 0, 4, 0.01, 'Night light'),
+    lookRow('sheen', 'Glass sheen', 0, 4, 0.01, 'Night light'),
+    lookRow('res', 'Render scale (%)', 0, 200, 5),
+    lookRow('folkMs', 'Figures redraw (ms)', 15, 250, 5),
+    lookRow('expo', 'Exposure', 0.1, 4, 0.01),
+    lookRow('bloom', 'Bloom', 0, 2, 0.01),
+    lookRow('threshold', 'Bloom threshold', 0, 5, 0.01),
+    lookRow('grain', 'Grain', 0, 0.3, 0.005),
+    lookRow('shadows', 'Night shadows', 0, 2, 0.05),
+    ...filmRows(() => post?.film, ID, () => wake()),
+  ],
+  keys: [['click', 'shutter'], ['hold', 'light'], ['double-click', 'party'], ['drag', 'look'], ['right-drag', 'shift'], ['scroll', 'zoom']],
+  help: [['click', 'Click: shutter'], ['hold', 'Hold: light'], ['double-click', 'Twice: party. Three times: light show'], ['shift + drag', 'Shift-drag: a wave of lights'], ['drag', 'Drag: move and turn'], ['right-drag', 'Right-drag: shift the view'], ['scroll', 'Scroll or pinch: zoom'], ['↑ ↓', 'Move one floor'], ['← →', 'Turn round the tower'], ['Home End', 'Go to the foot or the roof'], ['L', 'Show names and lives'], ['i i', 'Read the article']],
 } });
+for (const k of Object.keys(LOOK)) LOOK[k] = ui.setting(k)?.value ?? LOOK[k];
+if (!qs.has('dev')) LOOK.hour = 21.8;
+if (qs.get('hour')) LOOK.hour = (Number(qs.get('hour')) || 0) % 24;
+for (const k of ['storm', 'snow', 'fog']) if (qs.has(k)) LOOK[k === 'fog' ? 'fogK' : k] = clamp01(qs.get(k));
+filmOn ||= ui.setting('look')?.value === 'film';
+GLASS.light = ui.setting('light')?.value ?? 1;
+const air = makeSound();
+try { if (localStorage.getItem(`stimming.${ID}.sound`) === null) ui.sound.set(true); } catch { /* storage is optional */ }
+const lives = makeLives({ stage, reduced, wake: () => wake(), cover: () => ui.cover(), state: (s, f, c) => life.state(s, f, c), bare: (s, f, c) => life.bare(s, f, c), go: lookIn });
+ui.action('lives').pressed = false;
 const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- three ---------- */
@@ -83,7 +147,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 10,
 const hemi = new THREE.HemisphereLight(0xffffff, 0x101010, 1), moon = new THREE.DirectionalLight(0xb8c8ff, 0.1);
 const fog = new THREE.FogExp2(0x000000, 0.0012), trash = [];
 const keep = o => { trash.push(o); return o; };
-// The book's data drives the shots; slice B sends it to the GPU.
+// The book drives both the shots and the room textures.
 const book = makeRoomBook(1024);
 /** @type {any[]} */
 const near = [];
@@ -100,8 +164,6 @@ function seeded(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-// These use ShaderMaterial, which WebGPURenderer cannot draw; slice D replaces them.
-const PARKED = [];
 const folkOut = makeFolk(THREE, TSL, U, { folkU: book.folkU }), grain = makeSurface(THREE, TSL, U, { floorH: FLOOR_H });
 // The model hero is this many floors tall; the neighbours size themselves to it.
 const MAIN_FLOORS = 38;
@@ -109,7 +171,7 @@ function addNear() {
   const i = near.length, n = NEAR[i];
   if (!n) return null;
   const kind = kindsAt(VISIT)[i], spec = VAN_TOWERS[kind], own = spec.floors + (spec.upper ?? 0);
-  const t = i === 0 ? makeVanTower(keep, 'bay', n.seed, { shape: bayShape() })
+  const t = i === 0 ? makeVanTower(keep, 'bay', n.seed, { shape: bayShape(), terrace: ui.setting('roof')?.value === true })
     : makeVanTower(keep, kind, n.seed + VISIT * 7, { extra: (i === 1 ? Math.round(MAIN_FLOORS * 0.7) : Math.min(own, MAIN_FLOORS / 2)) - own });
   // WebGPURenderer ignores the GLSL patches this adds; the rooms module reads them.
   const slot = dressTower(t, U, keep, book, life);
@@ -127,11 +189,11 @@ function addNear() {
     o.material.normalNode = g.normal;
   }
   t.group.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && !lit.some(l => l[0] === o)) o.material = grain.dress(o.material, t.podiumH); });
-  for (const o of t.group.children) if (PARKED.includes(o.name)) o.visible = false;
   t.group.position.set(n.x, 0, n.z);
   t.group.rotation.y = turnAt(VISIT, i);
   scene.add(t.group);
-  const tower = Object.assign(t, { slot, decor: t.group.getObjectByName('decor'), half: undefined });
+  t.group.traverse(o => { o.userData.tower = i; });
+  const tower = Object.assign(t, { slot, decor: t.group.getObjectByName('decor'), half: undefined, bands: balconyBands(t.group), distant: false });
   near.push(tower);
   return tower;
 }
@@ -149,12 +211,20 @@ function face(yaw) {
     near[i].group.rotation.y = turnAt(VISIT, i) + w;
   }
 }
-// Balcony things go once they shrink under two pixels.
+const pv = new THREE.Matrix4(), frustum = new THREE.Frustum();
 function cull() {
+  pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(pv, camera.coordinateSystem);
+  farField?.cull(frustum);
   const per = 2 * Math.tan(camera.fov * Math.PI / 360) / (H * renderer.getPixelRatio());
-  for (const t of near) if (t.decor) {
+  for (const t of near) {
     const d = Math.hypot(camera.position.x - t.group.position.x, camera.position.z - t.group.position.z);
-    t.decor.visible = d * per < 0.15 * (t.decor.visible ? 1.1 : 0.9);
+    t.bands(pv, d * per, camera.coordinateSystem);
+    if (t.decor) t.decor.visible = d * per < 0.15 * (t.decor.visible ? 1.1 : 0.9);
+    if (t !== near[0] && MIRROR.ready && !qs.has('lite')) {
+      const distant = d * per > (t.distant ? 0.20 : 0.24);
+      if (distant !== t.distant) { rooms.dress(t, distant); t.distant = distant; }
+    }
   }
 }
 
@@ -169,8 +239,7 @@ let farField = null;
 let precip = null;
 /** @type {ReturnType<typeof makePane> | null} */
 let pane = null;
-// ?storm=, ?snow= and ?fog= set the weather, 0 to 1, until the Dev rows land.
-const WX = { storm: clamp01(new URLSearchParams(location.search).get('storm')), snow: clamp01(new URLSearchParams(location.search).get('snow')), fog: clamp01(new URLSearchParams(location.search).get('fog')) };
+const WX = { get storm() { return LOOK.storm; }, get snow() { return LOOK.snow; }, get fog() { return LOOK.fogK; } };
 function clamp01(v) { return Math.min(1, Math.max(0, Number(v) || 0)); }
 const tierNow = () => quality() === 'high' ? 'high' : Math.min(innerWidth, innerHeight) < 500 ? 'low' : 'medium';
 /** @type {ReturnType<typeof makeShore> | null} */
@@ -179,7 +248,7 @@ let shore = null;
 let street = null;
 function applyLook() {
   const n = nightAt(LOOK.hour), wx = weather(WX.storm, { fog: WX.fog }), wetSky = wx.clouds * Math.min(1, WX.storm * 3 + WX.snow);
-  const s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1 - wetSky, cover: Math.max(0.6, wetSky, WX.snow * 0.8), cloudGlow: 2 }, LOOK.hour) : skyAt(LOOK.hour), D = dayAt(LOOK.hour), day = D.day;
+  const s = sky ? sky.set(n, { glow: LOOK.glow, stars: 1 - wetSky, cover: Math.max(0.6, wetSky, WX.snow * 0.8), cloudGlow: LOOK.cloudGlow }, LOOK.hour) : skyAt(LOOK.hour), D = dayAt(LOOK.hour), day = D.day;
   // Daylight drowns the lamps behind the glass.
   DIM.day = 1 - 0.85 * day;
   glassSync();
@@ -209,6 +278,8 @@ function applyLook() {
   // The horizon city's windows follow the night and the day.
   if (farField?.city) farField.city.uniforms.uWinK.value = (1 - 0.5 * n) * (1 - 0.85 * day) * (GLASS.light ?? 1);
   renderer.toneMappingExposure = LOOK.expo * (1 - 0.4 * day);
+  veil.material.opacity = LOOK.veil;
+  post?.set({ grade: { lift: (1 - day) * LOOK.shadows, grain: LOOK.grain }, bloom: { strength: LOOK.bloom, threshold: LOOK.threshold } });
   MIRROR.dirty = true;
 }
 
@@ -223,13 +294,17 @@ function reflect() {
   if (!MIRROR.ready || !MIRROR.dirty || performance.now() - MIRROR.at < 400) return;
   MIRROR.dirty = false;
   // The cube looks all round: nothing is culled for it.
-  for (const t of near) if (t.decor) t.decor.visible = true;
+  farField?.cull(null);
+  for (const t of near) { t.bands(null, 0); if (t.decor) t.decor.visible = true; }
   mirror.draw(cityOf());
   MIRROR.at = performance.now();
 }
 
 /** @type {ReturnType<typeof makePost> | null} */
 let post = null;
+function syncFilm() {
+  if (post) post.set({ film: filmOn && !reduced() ? post.film.look : null });
+}
 async function build() {
   // trackTimestamp costs a query each frame, so only ?stats asks for it.
   ({ renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: true, powerPreference: 'high-performance', trackTimestamp: qs.has('stats') }));
@@ -238,7 +313,6 @@ async function build() {
   const lost = renderer.onDeviceLost;
   renderer.onDeviceLost = info => { lost.call(renderer, info); halt(); renderer = /** @type {any} */ (null); fail.removeAttribute('hidden'); };
   stage.appendChild(renderer.domElement);
-  // Goes when one renderer is left.
   /** @type {HTMLElement} */ (document.getElementById('flag')).textContent = backend === 'webgpu' ? 'WebGPU' : 'WebGL2';
   scene.fog = fog;
   scene.background = new THREE.Color();
@@ -271,7 +345,7 @@ async function build() {
   // Bokeh reads near once; place() keeps this value.
   camera.near = Math.max(10, CAM.dist - 62);
   // The bloom numbers are the WebGL toy's. ?film turns Film on.
-  post = makePost(THREE, TSL, renderer, scene, camera, U, { bloom: { strength: 0.45, radius: 0.55, threshold: 1.2, dirt: 0.6 }, grade: { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: 0.03 }, film: qs.has('film') });
+  post = makePost(THREE, TSL, renderer, scene, camera, U, { bloom: { strength: 0.45, radius: 0.55, threshold: 1.2, dirt: 0.6 }, grade: { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: 0.03 }, film: filmOn && !reduced(), aa: ui.setting('aa')?.value ?? 'smaa' });
   pane = WET_PANE ? makePane(THREE, TSL, renderer) : null;
   if (pane) post.insert(pane.node);
   const hero = addNear(), pod = hero.podium;
@@ -324,9 +398,8 @@ let lowFrom = 0;
 const DIP_S = 1.05;
 /** @type {any} */
 let rare = null;
-const slow = slowTV({ toy: ID, el: stage, onCalm: () => startCuts(), onWake: () => { endCuts(); play(); poke(); }, onSleep: () => tv?.play(false) });
 function startCuts() {
-  if (!started || reduced() || SHOT.on) return;
+  if (!started || reduced() || SHOT.on || noteWas) return;
   const t = near[0];
   t.group.updateMatrixWorld();
   rare ??= rareRooms(t.homes);
@@ -367,6 +440,47 @@ function cuts(dt) {
 /* ---------- camera ---------- */
 let W = 1, H = 1, rung = 0;
 const heroX = () => HERO.x + CAM.x + near[0].cx * Math.cos(near[0].group.rotation.y);
+let lookWas = null;
+let article = null, noteWas = null, noteKey = -Infinity;
+function openNote() {
+  if (!started || noteWas) return;
+  endCuts();
+  article ??= makeArticle({ stage, toy: 'Sonder', base: new URL('../', import.meta.url).href, load: () => import('../article.js') });
+  noteWas = { y: CAM.y, yaw: CAM.yaw, mm: CAM.mm, px: HAND.px, py: HAND.py, mode: focus.on };
+  focus.on = 'tower';
+  CAM.mm = MM[0]; CAM.yaw = 28;
+  CAM.y = near[0].top - tall(spanOf(), W / H) * (W <= 640 ? 0.36 : 0.22);
+  HAND.home = false; HAND.py = 0;
+  HAND.px = (W <= 640 ? 0 : 0.265) * spanOf() - panAt(CAM.yaw, spanOf());
+  aim(); poke();
+  article.setView('wide');
+  article.open({ id: 'sonder', name: 'Sonder', type: '', place: null, latin: null, rows: [], wiki: null, colour: null, compare: null });
+}
+function closeNote(back = true) {
+  if (!noteWas) return;
+  article.close();
+  const { mode, px, py, ...cam } = noteWas;
+  focus.on = mode;
+  if (back) { Object.assign(CAM, cam); HAND.px = px; HAND.py = py; }
+  noteWas = null; noteKey = -Infinity;
+  aim(); poke();
+}
+stage.addEventListener('click', e => { if (e.target instanceof Element && e.target.closest('.a-hint')) closeNote(); });
+function lookIn(at) {
+  endCuts();
+  if (at) {
+    lookWas ??= { y: CAM.y, yaw: CAM.yaw, mm: CAM.mm, px: HAND.px, py: HAND.py };
+    CAM.mm = 620; CAM.y = at.y; CAM.yaw = at.yaw;
+    const a = CAM.yaw * DEG;
+    HAND.px = (at.x - heroX()) * Math.cos(a) - (at.z - HERO.z) * Math.sin(a) - panAt(CAM.yaw, spanOf());
+    HAND.py = 0;
+  } else if (lookWas) {
+    const { px, py, ...cam } = lookWas;
+    Object.assign(CAM, cam); HAND.px = px; HAND.py = py; lookWas = null;
+  }
+  HAND.home = false;
+  aim(); poke();
+}
 // The lens fits the span across; a wide screen still sees ten floors.
 const tall = (span, aspect) => Math.max(span / aspect, span * 0.65);
 function aim() {
@@ -381,9 +495,9 @@ function aim() {
   if (!started) place(0, true);
 }
 // The side pan in metres at a yaw, for the span in view.
-function panAt(yaw) {
+function panAt(yaw, span = VIEW.span) {
   const arc = yaw - Math.round(yaw / 360) * 360, x = clamp((Math.abs(arc) - PAN[1]) / (PAN[2] - PAN[1]), 0, 1);
-  return Math.sign(arc) * Math.sin(Math.min(1, Math.abs(arc) / PAN[0]) * Math.PI / 2) * (1 - soft(x)) * CAM.pan * VIEW.span * Math.min(1, W / H);
+  return Math.sign(arc) * Math.sin(Math.min(1, Math.abs(arc) / PAN[0]) * Math.PI / 2) * (1 - soft(x)) * CAM.pan * span * Math.min(1, W / H);
 }
 // Slow sines only: a long lens turns fast ones into a judder.
 const sway = (t, a, b, c) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.7) * 0.3 + Math.sin(t * c + 4.1) * 0.1;
@@ -445,11 +559,12 @@ function resize() {
   const r = stage.getBoundingClientRect();
   W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
   // A small plain screen draws at up to 1.5 times its size, for smooth edges.
-  const pr = rung ? pixelRatio(W, H) * RUNG_PR[rung] : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
+  const pr = LOOK.res > 0 ? Math.min(3, devicePixelRatio * LOOK.res / 100) * RUNG_PR[rung] : rung ? pixelRatio(W, H) * RUNG_PR[rung] : Math.max(pixelRatio(W, H), Math.min(1.5, Math.sqrt(1.5e6 / (W * H))));
   renderer.setPixelRatio(pr);
   renderer.setSize(W, H, false);
   camera.aspect = W / H;
   post?.resize(W, H, pr);
+  lives.resize();
   const shown = TIERS[quality() === 'high' ? 'high' : Math.min(W, H) < 500 ? 'low' : 'medium'][0];
   near.forEach((t, i) => { t.group.visible = i < shown; });
   aim();
@@ -460,8 +575,6 @@ function resize() {
 
 /* ---------- frame loop ---------- */
 let raf = 0, last = 0, visible = true, started = false, clock = 0, shown = false, warm = 0;
-// The figures redraw a third at a time, this often.
-const FOLK_MS = 60;
 let folkAt = 0;
 const play = () => tv?.play(visible && !reduced() && slow.state !== 'sleep');
 let lastInput = performance.now(), slowT = 0, slowAvg = 0, upT = 0;
@@ -470,12 +583,24 @@ function draw() { folkOut.update(); rooms.upload(renderer); rooms.update(); refl
 const LENS = { bokeh: { focus: CAM.dist, aperture: 0 } };
 function lens() {
   const f = Math.min(36 * CAM.dist / VIEW.span / 1000, 0.25);
-  LENS.bokeh.aperture = 4 * f * f / (2 * (CAM.dist - f)) / (0.036 * H / W) / 2;
+  const b = LENS.bokeh;
+  b.aperture = focus.on === 'all' ? 0 : 4 * f * f / (2 * (CAM.dist - f)) / (0.036 * H / W) / 2;
+  if (focus.on === 'point') {
+    const now = performance.now();
+    if (now >= focus.next) {
+      focus.next = now + 200;
+      const hit = windowAt(focus.x, focus.y);
+      b.focus = hit ? -hit.tower.group.position.clone().applyMatrix4(camera.matrixWorldInverse).z - 10 : CAM.dist + 1500;
+    }
+  } else if (focus.on === 'near' && near[1]) b.focus = -near[1].group.position.clone().applyMatrix4(camera.matrixWorldInverse).z - 12;
+  else b.focus = CAM.dist + (focus.on === 'far' ? 330 : focus.on === 'city' ? 1500 : 0);
   post.set(LENS);
 }
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || !started) return;
+  beat.fps = post.film.look.fps;
+  if (post.film.on && !beat.due(now)) { raf = requestAnimationFrame(frame); return; }
   const raw = (now - last) / 1000, lively = now - lastInput < 3000, dt = clamp(raw, 0, 1 / 15);
   last = now;
   clock += dt;
@@ -486,12 +611,17 @@ function frame(now) {
   if (pane) { const w = weather(WX.storm, { fog: WX.fog }); pane.step(dt, { rain: Math.max(w.air, WX.snow * 0.3), wind: w.wind, fog: WX.fog }, reduced()); }
   if (precip) { const wet = weather(WX.storm, { fog: WX.fog }); precip.step(reduced() ? 0 : dt, reduced() ? 3 : clock, { camera, dist: CAM.dist, hero: HERO, rain: wet.air, snow: WX.snow, wind: wet.wind * 1.6, w: W, h: H }); }
   if (!reduced()) {
-    tv?.draw(now);
-    if (folk && now - folkAt > FOLK_MS) { folkAt = now; folk.step(clock); }
+    const distant = perPixel() / renderer.getPixelRatio() > 0.07;
+    tv?.draw(now, distant ? 100 : 33);
+    if (folk && now - folkAt > (distant ? Math.max(120, LOOK.folkMs) : LOOK.folkMs)) { folkAt = now; folk.step(clock); }
   }
   coast(dt);
   cuts(dt);
   const snap = !shown && (SHOT.now ? ++warm > 1 : ++warm > 6), moving = place(dt, snap);
+  setClock();
+  if (hands.step(life, stroke, clock, dt, now)) lastInput = now;
+  soundAt(clock);
+  lives.step(dt, { camera, W, H, span: VIEW.span, tower: near[0], quiet: !!noteWas || word.classList.contains('on') });
   const t0 = performance.now();
   draw();
   stats?.(raw * 1000, performance.now() - t0);
@@ -513,6 +643,9 @@ function watch(raw, lively) {
 function wake() { if (raf || !visible || !renderer || !started) return; last = performance.now(); raf = requestAnimationFrame(frame); }
 function poke() { lastInput = performance.now(); wake(); }
 function halt() { cancelAnimationFrame(raf); raf = 0; }
+function soundAt(t) {
+  if (visible && slow.state !== 'sleep') air.step(t, { h: clamp(VIEW.y / near[0].top, 0, 1), late: nightAt(LOOK.hour), yaw: VIEW.yaw * DEG });
+}
 
 // ?stats: the backend, and the medians of the last 120 frames.
 /** @type {((gap: number, cpu: number) => void) | null} */
@@ -531,11 +664,20 @@ function makeStats() {
     if (!busy) { busy = true; renderer.resolveTimestampsAsync('render').then(ms => { if (ms) add(FRAMES.gpu, ms); }).catch(() => {}).finally(() => { busy = false; }); }
     if (n++ % 30) return;
     const i = renderer.info.render, c = renderer.domElement;
-    el.textContent = `${backend}  ${c.width} x ${c.height}\nframe ${median(FRAMES.gap).toFixed(1)} ms  cpu ${median(FRAMES.cpu).toFixed(1)} ms  gpu ${median(FRAMES.gpu).toFixed(2)} ms\n${i.drawCalls} draws  ${i.triangles} triangles`;
+    const gpu = FRAMES.gpu.length ? `  gpu ${median(FRAMES.gpu).toFixed(2)} ms` : '';
+    el.textContent = `${backend}  ${c.width} x ${c.height}\nframe ${median(FRAMES.gap).toFixed(1)} ms  cpu ${median(FRAMES.cpu).toFixed(1)} ms${gpu}\n${i.drawCalls} draws  ${i.triangles} triangles`;
   };
 }
 
 /* ---------- input ---------- */
+const hands = windowHands(book), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function windowAt(x, y) {
+  const r = stage.getBoundingClientRect();
+  ndc.set(2 * (x - r.left) / r.width - 1, 1 - 2 * (y - r.top) / r.height);
+  ray.setFromCamera(ndc, camera);
+  const pickables = near.filter(t => t.group.visible).flatMap(t => t.group.children.filter(o => o.visible && !['rails', 'screens', 'decor', 'bulbs', 'halos', 'folk', 'lamps', 'awnings'].includes(o.name)));
+  return pickWindow(ray, { near, pickables });
+}
 // Metres of tower per screen pixel at the hero's face.
 const perPixel = () => 2 * CAM.dist * Math.tan(camera.fov * Math.PI / 360) / H;
 const scan = dy => { CAM.y += dy; aim(); poke(); };
@@ -546,10 +688,14 @@ const turnPx = () => perPixel() / Math.max(0.15, panAt(CAM.yaw + 0.5) - panAt(CA
 let stroke = null;
 const touches = new Map();
 let pinch = 0;
-const zoom = k => { HAND.ease = CAM.ease; CAM.mm /= k; aim(); poke(); };
+const zoom = k => { closeNote(false); HAND.ease = CAM.ease; CAM.mm /= k; aim(); poke(); };
 stage.addEventListener('pointerdown', e => {
   if (!started || e.button === 1) return;
-  stroke = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, kind: e.button === 2 ? 'shift' : 'tap' };
+  if (e.target instanceof Element && e.target.closest('.cat-art, .lives')) return;
+  closeNote(false);
+  const hit = e.button === 2 ? null : windowAt(e.clientX, e.clientY);
+  stroke = { id: e.pointerId, hit, last: hit, t0: performance.now(), x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, kind: e.button === 2 ? 'shift' : e.shiftKey && hit ? 'wave' : 'tap' };
+  poke();
   if (e.button === 2) HAND.home = false;
   // A press catches the picture where it is.
   if (!SHOT.on) { CAM.y = VIEW.y; CAM.yaw = VIEW.yaw; }
@@ -561,6 +707,7 @@ stage.addEventListener('pointerdown', e => {
 });
 stage.addEventListener('pointerleave', () => { HAND.side = 0; });
 stage.addEventListener('pointermove', e => {
+  focus.x = e.clientX; focus.y = e.clientY;
   if (touches.has(e.pointerId)) touches.set(e.pointerId, e);
   if (touches.size === 2) {
     const [a, b] = [...touches.values()], gap = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -596,6 +743,14 @@ stage.addEventListener('pointermove', e => {
     poke();
   }
   stroke.x = e.clientX; stroke.y = e.clientY;
+  if (stroke.kind === 'wave') {
+    const h = windowAt(e.clientX, e.clientY), a = stroke.last;
+    if (h && h.slot === a.slot && h.floor === a.floor && h.col !== a.col) {
+      life.wave(h.slot, h.floor, a.col, h.col);
+      stroke.last = h;
+      poke();
+    }
+  }
 });
 // A thrown view runs on at the hand's speed and slows to a stop.
 function coast(dt) {
@@ -611,7 +766,9 @@ function coast(dt) {
   lastInput = performance.now();
 }
 stage.addEventListener('pointerup', e => {
-  if (stroke?.id !== e.pointerId || stroke.kind !== 'look') return;
+  if (stroke?.id !== e.pointerId) return;
+  if (stroke.kind === 'tap' && stroke.hit && !stroke.held) { hands.press(life, stroke.hit, e, clock); poke(); }
+  if (stroke.kind !== 'look') return;
   // A hand at rest leaves the view there.
   if (reduced() || performance.now() - HAND.at > 70) HAND.vy = HAND.vyaw = 0;
   HAND.vy = clamp(HAND.vy, -1.5 * VIEW.span, 1.5 * VIEW.span);
@@ -625,6 +782,18 @@ stage.addEventListener('contextmenu', e => e.preventDefault());
 stage.addEventListener('wheel', e => { e.preventDefault(); if (started) zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0012 * CAM.zoomK)); }, { passive: false });
 addEventListener('keydown', e => {
   if (!started || e.ctrlKey || e.metaKey || e.altKey || /** @type {Element} */ (e.target)?.closest?.('input, textarea, select, [contenteditable], [role="dialog"]')) return;
+  if (e.key.toLowerCase() === 'i' && !e.repeat) {
+    if (noteWas) closeNote();
+    else if (performance.now() - noteKey < 500) openNote();
+    else noteKey = performance.now();
+    return;
+  }
+  if (noteWas) {
+    if (e.key === 'Escape') closeNote();
+    const by = { ArrowUp: -60, ArrowDown: 60, PageUp: -300, PageDown: 300, Home: -1e5, End: 1e5 }[e.key];
+    if (by) { e.preventDefault(); stage.querySelector('.cat-art .a-body')?.scrollBy({ top: by, behavior: reduced() ? 'auto' : 'smooth' }); }
+    return;
+  }
   // One floor per press; Page keys move ten.
   const step = { ArrowUp: 3, ArrowDown: -3, PageUp: 30, PageDown: -30, Home: -999, End: 999 }[e.key];
   // A long way takes longer.
@@ -634,8 +803,8 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- life cycle ---------- */
-whenVisible(stage, on => { visible = on; play(); if (on) wake(); else halt(); });
-onReducedChange(() => { play(); poke(); });
+whenVisible(stage, on => { visible = on; play(); air.show(visible && slow.state !== 'sleep'); if (on) wake(); else halt(); });
+onReducedChange(() => { syncFilm(); play(); poke(); });
 onQuality(() => { farField?.setTier(tierNow()); resize(); });
 new ResizeObserver(() => resize()).observe(stage);
 addEventListener('pagehide', () => { halt(); tv?.play(false); folk?.dispose(); rooms?.dispose(); mirror?.dispose(); trash.forEach(o => o.dispose?.()); post?.dispose(); renderer?.dispose(); }, { once: true });
@@ -664,15 +833,35 @@ try {
   mark('first-frame');
   // The people and the TV loops load behind the intro.
   tv?.arm();
+  air.preload();
   play();
-  furnished().catch(err => console.error('sonder: the full rooms failed, the light ones stay', err));
+  const first = performance.now(), full = furnished().then(() => performance.now() - first);
+  full.catch(err => console.error('sonder: the full rooms failed, the light ones stay', err));
   if (qs.has('stats')) stats = makeStats();
-  if (qs.has('qa')) Object.assign(globalThis, { __sonder: { THREE, TSL, renderer, backend, mirror, MIRROR, scene, camera, CAM, VIEW, HAND, SHOT, LOOK, U, near, book, life, slow, FRAMES, median, aim, place, draw, applyLook, halt, poke, ui } });
-  await introDone;
-  started = true;
-  poke();
-  // Every visit opens on the first cut; a press, scroll or key ends it.
-  if (slow.state === 'calm') startCuts(); else if (!reduced()) slow.jump('calm');
+  if (qs.has('qa')) Object.assign(globalThis, { __sonder: { THREE, TSL, renderer, backend, mirror, MIRROR, scene, camera, CAM, VIEW, HAND, SHOT, LOOK, U, near, book, life, slow, FRAMES, median, aim, place, draw, applyLook, halt, poke, ui, lives, openNote, closeNote, pick: windowAt, get started() { return started; } } });
+  const introSound = qs.has('bench') ? undefined : setInterval(() => soundAt(performance.now() / 1000 - 1e4), 250);
+  try { await introDone; } finally { clearInterval(introSound); }
+  if (qs.has('bench')) {
+    const compile = await full;
+    renderer.domElement.classList.add('on');
+    const load = { first, compile };
+    const { runBench } = await import('../bench.js');
+    await runBench({ CAM, aim, place, render: draw, renderer, load, tier: tierNow() });
+  } else {
+    started = true;
+    for (const row of document.querySelectorAll('.sg-how-row')) {
+      if (!(row instanceof HTMLElement) || row.lastElementChild?.textContent !== 'Read the article') continue;
+      row.classList.add('note-row');
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
+      const go = () => { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); openNote(); };
+      row.addEventListener('click', go);
+      row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    }
+    poke();
+    // Every visit opens on the first cut; a press, scroll or key ends it.
+    if (slow.state === 'calm') startCuts(); else if (!reduced()) slow.jump('calm');
+  }
 } catch (err) {
   console.error(err);
   fail.removeAttribute('hidden');

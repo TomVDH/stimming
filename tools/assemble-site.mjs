@@ -10,6 +10,7 @@ export const PUBLIC_NESTED_HTML = [
   'eastvan/postcard/index.html',
   'observatory/sim.html',
   'sonder/next.html',
+  'sonder/webgl.html',
   'sonder/plan.html',
   'sonder/viewer.html',
   'tvtree/channels.html',

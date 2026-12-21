@@ -22,6 +22,9 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 
 ## Rules
 
+- WebGPU is primary (Tom, 2026-12-21). Make and verify fixes in `gpu/main.js` and its modules first. `/sonder/` uses `shared/backend.js` and runs the same TSL scene on WebGL2 when needed. `?gpu` and `?gl` force a backend. `next.html` forwards to the main page.
+- `webgl.html` runs the older GLSL implementation in `main.js`. `?psx`, `?egg` and `?main` open it for their special previews. The GLSL shader keys and compile instructions below apply to that implementation.
+
 - Rooms are drawn in a shader, not as meshes. Keep new room things as set rows in `shared/megacity/near/sets.js` where possible.
 - `near/layout.js` furnishes each room once, before drawing. Each piece claims its space, so no two overlap. The shader reads the result and picks no furniture. A new piece needs a set row and a rule there; `tests/sonder-layout.test.mjs` checks the rules.
 - Bump the shader cache key (`rooms-near-N`, `rooms-slab-N`) on every shader change.
@@ -30,7 +33,7 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 - Compile with `compileFor`: it sets the scene target, so each shader compiles once.
 - Contact sheet: `sonder/sheet.html`. A new set or figure needs a line in `sonder/sheet-items.js`; `tests/sonder-sheet.test.mjs` fails without it. A new balcony piece goes in `BALCONY` and a new light fixture in `LAMPS`: the sheet lists both by itself. `sonder/sheet-order.js` gives each item one room and one object type, so a new set also needs a place there; the sheet opens by either (`#room-bedroom`, `#type-beds`). `sheet-patch.js` replaces exact lines of the room shader and `balconyDecor`: change them there too when the test says so.
 - Two room shaders: `rooms-lite-N` (box, paint, lamp, glass; no furniture) and `rooms-near-N` (full). A cold load shows the light one after 1.2 s, and the full one dissolves in when it is ready. The cuts wait for the full one (`field.lite`).
-- Neighbours switch to light rooms above 24 cm per pixel and back below 20 cm. The hero and reflections keep full rooms after loading.
+- Neighbours switch to light rooms above 24 cm per pixel and back below 20 cm. The hero keeps full rooms after loading. The TSL mirror uses light rooms and restores the full geometry for its six views.
 - Bump both keys when the window code they share changes.
 - Never write to a shader array at a running index from many places: D3D11 took 10 s more over it. Read the list from a texture instead (`tLayout`).
 - A tower stays `held` until its shader is ready. Drawing it earlier freezes the page for the whole compile.
@@ -69,7 +72,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | Light changes: how often windows turn on and off. Window light |
 | How to play | "Tap a window to work its shutters." |
 | Settings | Focus (tower, neighbour, far towers, city, point), Light changes, Window light, then Quality and Reset |
-| Dev (`?dev`) | Save and reset, Tower (roof, viewer, Darken the rest), Slow TV, Time and weather, Night light (City glow, City glow on clouds, Sky light, Glass sheen, Room dimmer), Lens and blur, Picture, Film, Sky, Rain, Snow, Street |
+| Dev (`?dev`) | Tower, Slow TV, Time and weather, Night light, Picture, Film and Lens. The GLSL page also has Save and reset, Room dimmer, camera, Sky, Rain, Snow and Street controls |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -89,7 +92,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Stack type | Scene |
 | Tier | three.js |
-| Libraries | `three` 0.170.0; addons EffectComposer, UnrealBloomPass, SMAAPass, ShaderPass, Pass; FXAAShader |
+| Libraries | `three` 0.186.1 WebGPURenderer and TSL, BloomNode, SMAANode and FXAANode. `webgl.html` uses `three` 0.170.0 and EffectComposer |
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
@@ -138,10 +141,12 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 90 | The page and importmap |
-| `main.js` | 951 | Controls, camera, look, loop, load, slow-frame rungs |
+| `index.html` | | Main WebGPU page and importmap |
+| `gpu/main.js` | | Primary renderer, controls, camera, cuts, loop, load and slow-frame rungs |
+| `windows.js` | | Shutters, held lights, parties and tower shows for both implementations |
+| `main.js` | | GLSL implementation for `webgl.html` |
 | `field.js` | 640 | Near towers, far field in 16 slices, `inView`. A slice draws only if a tower on the current tier meets the view |
-| `visibility.js` | 143 | WebGL: tests glass faces and balcony bands against the view. Decor and bulbs use the original triangles up close and two simpler index sets at 2 and 6 cm per pixel, with a 10% margin. Each city copy draws only the buildings and vehicles in view. Mirror captures restore every instance and full detail |
+| `visibility.js` | | Both renderers test glass faces and balcony bands against the view. Decor and bulbs use the original triangles up close and two simpler index sets at 2 and 6 cm per pixel, with a 10% margin. Each city copy draws only the buildings and vehicles in view. Mirror captures restore every instance and full detail |
 | `life.js` | 439 | Window lights, dimmer, blinds, near and mid clocks |
 | `lives.js` | 438 | The lives layer: households, labels by zoom, the card |
 | `lives-text.js` | 66 | The stories. Generated: `node tools/sonder-lives.mjs [batch.csv]` writes it from `docs/toys/sonder-lives/lives.csv` |
@@ -159,6 +164,8 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 <!-- /gen:files -->
 
 ## Render pipeline
+
+`gpu/post.js` runs the TSL picture chain. Only the scene uses 4× MSAA. Bokeh, bloom, grade and edge smoothing use single-sample targets. The TSL slab shader interpolates the same `aRoom` coordinates and curved normals as the GLSL version. The table below describes the GLSL composer.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
@@ -212,7 +219,7 @@ Dev values persist through `devrows`.
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
 | Five ambience loops, by freesound_community, davidgallie and others (`CREDITS.md`) | Audio | Pixabay Content License | Credits page |
-| three.js 0.170.0 | Library | MIT | Credits page |
+| three.js 0.186.1 and 0.170.0 | Library | MIT | Credits page |
 
 ## Tests and QA
 

@@ -63,10 +63,10 @@ export function balconyBands(group) {
   }
   const local = new Frustum(), matrix = new Matrix4();
   let level = 0;
-  return (pv, metres) => {
+  return (pv, metres, coordinates = undefined) => {
     if (pv) {
       group.updateWorldMatrix(true, false);
-      local.setFromProjectionMatrix(matrix.multiplyMatrices(pv, group.matrixWorld));
+      local.setFromProjectionMatrix(matrix.multiplyMatrices(pv, group.matrixWorld), coordinates);
       // Keep a ten percent band around each zoom threshold.
       level = metres > (level === 2 ? 0.054 : 0.066) ? 2
         : metres > (level ? 0.018 : 0.022) ? 1 : 0;
@@ -82,7 +82,7 @@ export function balconyBands(group) {
 }
 
 // A crane can swing outside the bounds of its resting arm.
-function cityBounds(g) {
+export function cityBounds(g) {
   g.boundingBox ?? g.computeBoundingBox();
   const box = g.boundingBox.clone(), { position, aTurn } = g.attributes;
   for (let i = 0; aTurn && i < aTurn.count; i++) {
@@ -107,9 +107,8 @@ export function cityBatch(mesh, bounds) {
   const base = bounds.get(geometry);
   const matrices = mesh.instanceMatrix.array.slice(), world = new Matrix4();
   const run = geometry.getAttribute('aRun'), routes = run?.array.slice();
-  const ids = new Int32Array(mesh.count), offset = new Vector3();
-  const boxes = Array.from(ids, (_, i) => {
-    ids[i] = i;
+  const offset = new Vector3();
+  const boxes = Array.from({ length: mesh.count }, (_, i) => {
     mesh.getMatrixAt(i, world);
     world.premultiply(mesh.matrixWorld);
     const box = base.clone().applyMatrix4(world);
@@ -121,23 +120,33 @@ export function cityBatch(mesh, bounds) {
     // Allow for the shader's one-pixel expansion of thin struts.
     return box.expandByScalar(5);
   });
-  return (frustum) => {
-    let count = 0, changed = false;
-    for (let i = 0; i < boxes.length; i++) {
-      if (frustum && !frustum.intersectsBox(boxes[i])) continue;
-      if (ids[count] !== i) {
-        ids[count] = i;
-        mesh.instanceMatrix.array.set(matrices.subarray(i * 16, i * 16 + 16), count * 16);
-        if (run) run.array.set(routes.subarray(i * 4, i * 4 + 4), count * 4);
-        changed = true;
-      }
-      count++;
-    }
+  return compactInstances(boxes, (dst, src) => {
+    mesh.instanceMatrix.array.set(matrices.subarray(src * 16, src * 16 + 16), dst * 16);
+    if (run) run.array.set(routes.subarray(src * 4, src * 4 + 4), dst * 4);
+  }, (count, changed) => {
     mesh.count = count;
     mesh.visible = count > 0;
     if (changed) {
       mesh.instanceMatrix.needsUpdate = true;
       if (run) run.needsUpdate = true;
     }
+  });
+}
+
+/** Pack visible instances in source order. A null frustum restores the mirror view. */
+export function compactInstances(boxes, copy, finish) {
+  const ids = Int32Array.from(boxes, (_, i) => i);
+  return (frustum) => {
+    let count = 0, changed = false;
+    for (let i = 0; i < boxes.length; i++) {
+      if (frustum && !frustum.intersectsBox(boxes[i])) continue;
+      if (ids[count] !== i) {
+        ids[count] = i;
+        copy(count, i);
+        changed = true;
+      }
+      count++;
+    }
+    finish(count, changed);
   };
 }

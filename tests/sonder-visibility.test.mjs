@@ -1,10 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BoxGeometry, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PerspectiveCamera } from 'three';
+import { BoxGeometry, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, WebGPUCoordinateSystem } from 'three';
 import { balconyBands, cityBatch } from '../sonder/visibility.js';
 
 const camera = new PerspectiveCamera(45, 1, 0.1, 100);
 const pv = camera.projectionMatrix;
+
+test('WebGPU culls faces before the near plane and restores them in a mirror', () => {
+  const eye = new PerspectiveCamera(45, 1, 10, 100);
+  eye.coordinateSystem = WebGPUCoordinateSystem;
+  eye.updateProjectionMatrix();
+  const group = new Group();
+  const faces = [8, 12].map((depth, i) => {
+    const face = new Mesh(new BoxGeometry(1, 1, 1));
+    face.name = `face${i}`;
+    face.position.z = -depth;
+    group.add(face);
+    return face;
+  });
+  const cull = balconyBands(group);
+  cull(eye.projectionMatrix, 0.04, eye.coordinateSystem);
+  assert.deepEqual(faces.map(f => f.visible), [false, true]);
+  cull(null, 0);
+  assert.ok(faces.every(f => f.visible));
+});
 
 test('a visible upper balcony survives a hidden first band and a mirror capture', () => {
   const group = new Group();

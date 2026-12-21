@@ -21,7 +21,8 @@ import { bloomPass, bokehPass, filmGrade, GRADE_DEFAULTS } from '../shared/three
 import { moduleRows, readRows } from '../shared/devrows.js';
 import { makeFilm } from '../shared/film-gl.js';
 import { filmRows } from '../shared/film-dev.js';
-import { makeRoomBook, roomParty, setClock, GLASS, glassSync, DIM, glassU } from '../shared/megacity/near/rooms.js';
+import { makeRoomBook, setClock, GLASS, glassSync, DIM, glassU } from '../shared/megacity/near/rooms.js';
+import { windowHands } from './windows.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { makeLife } from './life.js';
@@ -885,7 +886,7 @@ function frame(now) {
   life.tick(dt);
   eggs.tick(dt, clock);
   creep(dt);
-  hands(dt, now);
+  if (hands.step(life, stroke, clock, dt, now, eggs.party)) lastInput = now;
   cuts(dt);
   const snap = !shown && (SHOT.now ? ++warm > 1 : ++warm > 6);
   const moving = place(dt, snap);
@@ -1015,35 +1016,10 @@ function creep(dt) {
   aim();
   lastInput = performance.now();
 }
-// One tap works a room's shutter; two throw a party; three put on a tower's light show.
-// A hold switches the light.
-const HOLD_MS = 420, PARTY = { x: -1, y: -1, k: 0, end: 0 };
-function party(h) {
-  const x = h.slot.x0 + h.col, y = h.slot.y0 + h.floor;
-  PARTY.x = book.planOwner(x, y); PARTY.y = y; PARTY.end = clock + 9;
-}
-// The party fades in and out; a held tap switches the light.
-function hands(dt, now) {
-  const to = clock < PARTY.end ? 1 : 0;
-  if (PARTY.k !== to) { PARTY.k = clamp(PARTY.k + (to ? dt : -dt) / 0.5, 0, 1); roomParty(PARTY.x, PARTY.y, PARTY.k); }
-  // With no party by hand, the one on the 16th floor goes on.
-  else if (!PARTY.k) roomParty(eggs.party.x, eggs.party.y, eggs.party.k);
-  if (stroke?.kind === 'tap' && stroke.hit && !stroke.held && now - stroke.t0 > HOLD_MS) { stroke.held = true; const h = stroke.hit; life.tap(h.slot, h.floor, h.col); lastInput = now; }
-}
-// Each tap acts at once, so a single tap never waits.
-const taps = { n: 0, at: 0, x: 0, y: 0, hit: null, was: false };
-function press(hit, e) {
-  const now = performance.now(), again = now - taps.at < 380 && Math.hypot(e.clientX - taps.x, e.clientY - taps.y) < 24;
-  if (!again) Object.assign(taps, { n: 0, hit, was: life.shut(hit.slot, hit.floor, hit.col) });
-  taps.n++; taps.at = now; taps.x = e.clientX; taps.y = e.clientY;
-  const h = taps.hit;
-  if (taps.n === 1) life.blind(h.slot, h.floor, h.col, !taps.was);
-  else if (taps.n === 2) { life.blind(h.slot, h.floor, h.col, false); party(h); }
-  else if (taps.n === 3) { PARTY.end = 0; life.show(h.slot, h.floor); }
-}
+const hands = windowHands(book), PARTY = hands.party;
 const endStroke = e => {
   if (!stroke || e.pointerId !== stroke.id) return;
-  if (stroke.kind === 'tap' && stroke.hit && !stroke.held) { press(stroke.hit, e); poke(); }
+  if (stroke.kind === 'tap' && stroke.hit && !stroke.held) { hands.press(life, stroke.hit, e, clock); poke(); }
   // A moving hand throws the view; a hand at rest leaves it there.
   if (stroke.kind === 'look' && !reduced() && performance.now() - HAND.at < 90) { CAM.yaw += clamp(HAND.vyaw * CAM.glide, -24, 24); scan(clamp(HAND.vy * CAM.glide, -25, 25)); }
   stroke = null;

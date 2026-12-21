@@ -53,7 +53,7 @@ export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o,
   for (const s of spots.slice(0, keepN)) byKind.get(kinds[Math.floor(r() * kinds.length)]).push(s);
 
   /* ---------- the instances ---------- */
-  /** @type {{ mesh: any, towers: { slot: any, faces: any[], rank: number, at: any, height: number }[] }[]} */
+  /** @type {{ mesh: any, towers: { slot: any, faces: any[], rank: number, at: any, height: number, box: any }[] }[]} */
   const slices = [];
   const P = new THREE.Vector3();
   const beacons = { pos: /** @type {number[]} */ ([]), beat: /** @type {number[]} */ ([]) };
@@ -89,7 +89,11 @@ export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o,
       // The slices share the model's buffers and hold their own instance data.
       const geo = keep(farGeometry(THREE, model.geometry, items));
       const mesh = new THREE.Mesh(geo, far.material);
-      const towers = items.map(it => ({ slot: it.slot, faces: model.faces, rank: it.rank, at: it.at, height: it.height }));
+      const b = model.geometry.boundingBox, radius = Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z));
+      const towers = items.map(it => ({
+        slot: it.slot, faces: model.faces, rank: it.rank, at: it.at, height: it.height,
+        box: new THREE.Box3(new THREE.Vector3(it.x - radius, 0, it.z - radius), new THREE.Vector3(it.x + radius, it.height + 10, it.z + radius)),
+      }));
       mesh.userData.kind = kind;
       mesh.userData.far = slices.length;
       group.add(mesh);
@@ -157,6 +161,13 @@ export function makeFarField(THREE, T, U, { book, hero = NEAR[0], keep = o => o,
     uniforms: far.uniforms,
     /** The horizon city, or null: its uniforms hold uWinK and uLampK. */
     city: horizon,
+    cull(frustum) {
+      horizon?.cull(frustum);
+      for (const { mesh, towers } of slices) {
+        const count = mesh.geometry.instanceCount;
+        mesh.visible = count > 0 && (!frustum || towers.some((t, i) => i < count && frustum.intersectsBox(t.box)));
+      }
+    },
     setTier,
     /** Takes the room records from the page. Call before each drawn frame. @param {number} [dt] */
     update(dt) { far.update(); },
