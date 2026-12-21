@@ -20,7 +20,9 @@ void main() {
     for (int x=0; x<${PORT_W / 2}; ++x) {
       vec2 uv = (vec2(x,y)+0.5)/vec2(${PORT_W},${PORT_H});
       uv.x += 0.5*step(0.5,vUv.x);
-      vec2 ray = (uv*2.0-1.0)*vec2(0.92,0.63);
+      vec2 pane = (uv*2.0-1.0)*vec2(0.410,0.213);
+      if (abs(pane.x)+pane.y>0.541 || -pane.y+0.468*(abs(pane.x)-0.066)>0.213) continue;
+      vec2 ray = pane/0.4;
       float cosine2 = 1.0/(1.0+dot(ray,ray));
       float w = cosine2*cosine2;
       vec3 radiance = texture(uPortView,uv).rgb;
@@ -58,7 +60,7 @@ uniform float uBloomK, uTime, uWipe, uFrost, uWet, uHeat, uFlash, uAsp, uEntry;
 const float PI = 3.14159265;
 // The window, metres: the rim opening narrows to the outer pane.
 ${PANE}
-const vec2 OUTB = vec2(0.419, 0.293);
+const vec2 OUTB = vec2(0.461, 0.254);
 const float BZW = 0.026;
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h12(i), h12(i + vec2(1, 0)), f.x), mix(h12(i + vec2(0, 1)), h12(i + vec2(1, 1)), f.x), f.y); }
@@ -197,14 +199,13 @@ float cracks(vec2 p, float s, out vec2 dir) {
       vec2 r = h22(vec2(fi, 3.7));
       // It starts on the rim, most near the corners, and heads inward.
       float side = floor(r.x * 4.0);
-    // A flaw at the bond starts each fracture on the seal.
-    vec2 o = vec2(side < 2.0 ? -1.0 : 1.0, mod(side,2.0)*2.0-1.0) * INB;
-    float inset = mix(0.074,0.145,step(0.0,o.y));
-    o.x = sign(o.x)*(INB.x+o.y*0.075-inset-0.085*r.y);
-    if (i==0 || i==4 || i==7) {
-      o.y = r.y*0.14-0.08;
-      o.x = sign(o.x)*(INB.x+o.y*0.075);
-    }
+      vec2 o = vec2(0.328-0.085*r.y,INB.y);
+      if (mod(side,2.0)<1.0) {
+        o.x = 0.085+0.30*r.y;
+        o.y = -INB.y+0.468*(o.x-0.066);
+      }
+      if (i==0 || i==4 || i==7) o = vec2(INB.x,r.y*0.16-0.04);
+      if (side<2.0) o.x = -o.x;
       float ang = atan(-o.y, -o.x) + (r.y - 0.5) * 1.6;
       vec2 dv = vec2(cos(ang), sin(ang));
       vec2 q = p - o;
@@ -238,16 +239,19 @@ float cracks(vec2 p, float s, out vec2 dir) {
   }
   return res;
 }
-// Two long shoulders, short lower facets and a slight taper.
+// Low delta: straight cheeks, clipped upper corners and a shallow keel.
 float joinFaces(float a, float b) {
   float h = max(0.012-abs(a-b),0.0);
   return max(a,b) + h*h/0.048;
 }
 float sdRecess(vec2 p, float z) {
   vec2 b = mix(OUTB, INB, clamp(-z/DEPTH,0.0,1.0));
-  vec2 q = vec2(abs(p.x)-p.y*0.075, abs(p.y))-b;
-  float slope = p.y>0.0 ? 0.145 : 0.074;
-  return joinFaces(max(q.x,q.y),(q.x+q.y+slope)*0.7071);
+  float side = abs(p.x)-b.x;
+  float crown = p.y-b.y;
+  float keel = -p.y-b.y;
+  float cheek = joinFaces(side,(side+crown+0.082)*0.7071);
+  float sill = joinFaces(keel,(keel+0.468*(side+0.344))*0.9058);
+  return joinFaces(max(cheek,crown),sill);
 }
 // GGX with Smith visibility and Schlick's Fresnel.
 float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (PI * d * d); }
@@ -356,24 +360,46 @@ float legend(vec2 p, int word) {
   if (i<0 || i>=count || abs(p.y)>6.5) return 0.0;
   return engraving(vec2(fract(p.x)*10.0-2.0,p.y+5.0),letters[start+i],true);
 }
+// Recessed annunciators. Their light falls across the ceramic cheek.
 vec3 instrument(vec3 liner, vec2 mm) {
   vec2 q = abs(mm)-vec2(20.0,40.0);
   float edge = length(max(q,0.0))+min(max(q.x,q.y),0.0)-3.0;
+  bool master = uMeter>=3.0;
+  vec3 lamp = (master ? vec3(1.0,0.045,0.012) : vec3(1.0,0.37,0.045))*uGauge.z*clamp(4.0-uMeter,0.0,1.0);
+  if (uMeter>=1.0) {
+    float mask = uMeter<2.0 ? 1.0-smoothstep(-10.0,24.0,mm.y) : 1.0;
+    float spill = exp(-max(edge,0.0)/16.0)*(1.0-smoothstep(18.0,32.0,edge));
+    liner += lamp*mask*(master ? 0.36 : 0.105)*spill;
+  }
   if (edge>0.0) return liner;
   if (edge>-2.0) return liner*(0.22+1.3*exp(-abs(edge+1.2)*2.8));
   bool pressure = mm.y<0.0;
   vec2 row = mm-vec2(0.0,pressure ? -18.0 : 18.0);
   vec3 dark = liner*0.33;
   if (uMeter>=4.0) return dark;
-  if (uMeter>=3.0) {
+  if (master) {
     float loss = uMeter-3.0;
     if (loss>h12(floor(mm/vec2(6.5,3.0)))) return dark;
-    float text = legend(vec2(mm.x,mm.y-(pressure ? -9.0 : 9.0)),pressure ? 3 : 4);
-    return dark+vec3(1.0,0.105,0.04)*uGauge.z*(0.14+3.1*text)*(1.0-loss);
+    // Raised triangular telltale and a single red, reverse-lit legend plate.
+    vec2 a = vec2(abs(mm.x),mm.y+21.0);
+    float tri = max(a.y-9.0,(a.x*1.72-a.y-11.0)*0.5);
+    float icon = 1.0-smoothstep(0.6,1.45,abs(tri));
+    icon = max(icon,1.0-smoothstep(0.8,1.5,min(traceLine(a,vec2(0,-3),vec2(0,2)),length(a-vec2(0,5.5)))));
+    vec2 panel = abs(mm-vec2(0,12))-vec2(19.5,17.0);
+    float plate = 1.0-smoothstep(-0.55,0.55,max(max(panel.x,panel.y),panel.x+panel.y+2.3));
+    bool top = mm.y<12.0;
+    float text = legend(vec2(mm.x*1.09,mm.y-(top ? 4.5 : 19.5)),top ? 3 : 4);
+    float bus = (1.0-smoothstep(0.45,1.25,abs(mm.y-34.0)))*(1.0-smoothstep(12.0,13.0,a.x));
+    return dark+lamp*(0.075+3.4*icon+2.4*plate*(1.0-text)+1.6*bus);
   }
   if (uMeter>=(pressure ? 1.0 : 2.0)) {
-    float text = legend(row+vec2(0.0,row.y<0.0 ? 7.0 : -7.0),row.y<0.0 ? (pressure ? 0 : 2) : 1);
-    return dark+vec3(1.0,0.48,0.1)*uGauge.z*(0.012+1.85*text);
+    bool header = row.y<0.0;
+    float text = legend(row+vec2(0.0,header ? 7.5 : -7.5),header ? (pressure ? 0 : 2) : 1);
+    vec2 lens = abs(row)-vec2(18.8,14.9);
+    float face = max(max(lens.x,lens.y),lens.x+lens.y+2.0);
+    float frame = 1.0-smoothstep(0.25,0.95,abs(face));
+    float ink = header ? 2.0*(1.0-text) : 2.4*text;
+    return dark+lamp*(frame+ink*(1.0-smoothstep(-0.65,0.0,face)));
   }
   bool units = row.y>3.0;
   vec2 p = units ? (row-vec2(0.0,9.0))/vec2(1.95,1.55) : (row+vec2(0.0,5.0))/vec2(2.65,2.6);
@@ -494,7 +520,7 @@ void main() {
       float returnLip = slit(z-0.094,0.002);
       col += W*returnLip*(0.04+0.12*grain)*(0.4+0.6*abs(g.y));
       col += W * (0.18*slit(z-0.112,0.0009)+0.025*exp(-abs(z-0.111)*105.0));
-      if (Q.x>0.34 && abs(Q.y)<0.08) col = instrument(col,vec2(0.056-z,-Q.y)*1000.0);
+      if (Q.x>0.36 && abs(Q.y-0.037)<0.11) col = instrument(col,vec2(0.056-z,0.037-Q.y)*1000.0);
     } else {
       // The panes. The outer pane at the foot of the recess carries the weather.
       vec3 X = pane;

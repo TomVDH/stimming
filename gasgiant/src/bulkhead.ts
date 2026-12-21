@@ -9,7 +9,9 @@ export function cabinTransfer() {
   for (let j = 0; j < NY; j++) {
     for (let i = 0; i < NX; i++) {
       const x = i - 6.5, y = j - 4.5;
-      const port = Math.abs(x) < 4 && Math.abs(y) < 3 && Math.abs(x)+Math.abs(y) < 6;
+      // Low delta, in patch units: clipped shoulders and a shallow keel.
+      const port = Math.abs(x) < 4.1 && Math.abs(y) < 2.13 && Math.abs(x)+y < 5.41
+        && -y + 0.468 * (Math.abs(x)-0.66) < 2.13;
       hull.push({ x, y, z: 0, nx: 0, ny: 0, nz: 1, cell: j * GI_W + i,
         albedo: port ? 0.04 : 0.24, source: port ? (x < 0 ? 0 : 1) : -1 });
       // Each half of the aft slit lights the cabin independently.

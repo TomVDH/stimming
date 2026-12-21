@@ -3,10 +3,10 @@ import { target } from '../../shared/gl.js';
 import { goboRenderer, goboSun } from '../../shared/gobo.js';
 
 // Keep the water in pane coordinates when the observer turns.
-export const PW = 960, PH = 656;
+export const PW = 960, PH = 500;
 export const PANE = /* glsl */`
-const vec2 INB = vec2(0.368, 0.252);
-const vec2 GLASS = vec2(0.378, 0.252);
+const vec2 INB = vec2(0.410, 0.213);
+const vec2 GLASS = INB;
 const float DEPTH = 0.123;`;
 
 // The simulated pane expects linear light near display exposure.

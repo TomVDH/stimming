@@ -661,7 +661,7 @@ function basis() {
   const fwd = world([-z[0], -z[1], -z[2]]);
   // The head sways 2 cm with the mouse; leaning in moves it to the port's centre, 2 cm off the wall.
   // In portrait, lean closer until the rings clear the frosted rim.
-  const seat = 0.215 + 0.15 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
+  const seat = 0.215 + 0.19 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
   const rest = [-0.16 * wide - 0.0025 * S.yaw, 0.009 + 0.002 * S.pitch, seat];
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
@@ -979,8 +979,8 @@ function render(dt: number) {
   };
   // The capsule axes precede head rotation, roll, lean and sway.
   const portView = cabin.uFrame ? {
-    ...march, uFwd: b.Z.map(v => -v), uRight: b.X.map(v => v * 0.92), uUp: b.Y.map(v => v * 0.63),
-    uEye: [0, 0, 0], uJit: [0, 0], uSeed: 0, uPixA: 1.26 / PORT_H,
+    ...march, uFwd: b.Z.map(v => -v), uRight: b.X.map(v => v * 1.025), uUp: b.Y.map(v => v * 0.5325),
+    uEye: [0, 0, 0], uJit: [0, 0], uSeed: 0, uPixA: 1.065 / PORT_H,
     uMode: 0, uFine: 0, uSteps: 190, uDbg: 0,
   } : undefined;
   const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, baked, strips, swap, rain,
