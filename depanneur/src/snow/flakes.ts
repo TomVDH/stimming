@@ -7,7 +7,7 @@ import { PF_KINDS } from '../../../shared/precipfield.js';
 import { fxPreset } from '../../../shared/fx-presets.js';
 import { CUT, LAMPS } from '../measures.ts';
 import { ok } from '../color.ts';
-import { BEAMS, LEVEL, MERCURY, TUBES, rgb, round } from '../light.ts';
+import { BEAMS, LEVEL, SODIUM, TUBES, rgb, round } from '../light.ts';
 import type { Sky } from '../sky.ts';
 import type { Fog } from '../fog.ts';
 import { crystals, GLINT, type Site } from './crystals.ts';
@@ -48,7 +48,7 @@ function lightAt(P: N, p: N, lobe: N, facet?: (dir: N) => N) {
     const beam = c.mul(mask(dir)).mul(P.point(float(1), d2, 0.6, 0.03)).mul(P.phase(dot(dir, view), lobe));
     lit = lit.add(facet ? beam.mul(facet(dir)) : beam);
   };
-  for (const l of LAMPS) from(l.x, l.y, l.z, rgb(MERCURY, .75 * l.k).mul(LEVEL.street), dir => smoothstep(0.42, 0.75, dir.y.negate()).mul(round(p, l)));
+  for (const l of LAMPS) from(l.x, l.y, l.z, rgb(SODIUM, .75 * l.k).mul(LEVEL.street), dir => smoothstep(0.42, 0.75, dir.y.negate()).mul(round(p, l)));
   // A flake shines in a beam and goes dark in the shadow of a bar.
   for (const { from: at, pane, cast } of BEAMS) from(at.x, at.y, at.z, rgb(ok(0.95, 0.02, 180), pane.k * 0.5).mul(LEVEL.shop).mul(TUBES), () => cast(p));
   return lit;

@@ -49,7 +49,7 @@ export function chimney(scene: Scene, still: boolean) {
   // Above the lamps the flue gets only reflected street light and cloud cover.
   const light = { sun: [0, 0, 0], sky: [0, 0, 0] };
   function relight() {
-    light.sun = [.078, .094, .092].map(v => v * LEVEL.street.value);
+    light.sun = [.13, .084, .052].map(v => v * LEVEL.street.value);
     light.sky = [.048, .044, .047].map(v => v * LEVEL.sky.value);
     dirty = true;
   }

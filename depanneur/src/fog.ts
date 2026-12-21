@@ -6,7 +6,7 @@ import { makeRushFog, rushPhase, type RushFog } from '../../shared/fogvolume-tsl
 import { BODY, RUSH } from '../../shared/fogvolume.js';
 import { fxPreset } from '../../shared/fx-presets.js';
 import { LAMPS } from './measures.ts';
-import { BEAMS, LEVEL, MERCURY, TUBES, outside, rgb, round } from './light.ts';
+import { BEAMS, LEVEL, SODIUM, TUBES, outside, rgb, round } from './light.ts';
 import { ok } from './color.ts';
 import type { Sky } from './sky.ts';
 import type { View } from './view.ts';
@@ -61,7 +61,7 @@ export function createFog(view: View, sky: Sky): Fog {
       const v = p.sub(vec3(l.x, l.y, l.z)).toVar(), d2 = dot(v, v).toVar(), way = v.mul(inverseSqrt(max(d2, 1e-3)));
       const ends = float(1).sub(d2.mul(d2).div(REACH ** 4)).max(0);
       // The block on the corner stands in the way of the lamp and of its patch.
-      const k = rgb(MERCURY, l.k).mul(LEVEL.street).mul(round(p, l)).toVar();
+      const k = rgb(SODIUM, l.k).mul(LEVEL.street).mul(round(p, l)).toVar();
       sum = sum.add(glow(l.x, l.z, k, GLOW.lamp)).add(k.mul(from(way, smoothstep(CONE[0], CONE[1], way.y.negate()).mul(ends.mul(ends)).mul(exp(sqrt(d2).mul(-DIM.lamp))).div(d2.add(0.15)), LOBE.lamp)));
     }
     sum = sum.add(glow(GLOW.shop.at[0], GLOW.shop.at[1], rgb(white, BEAMS.reduce((a, b) => a + b.pane.k, 0)).mul(LEVEL.shop).mul(TUBES), GLOW.shop));

@@ -1,7 +1,7 @@
 // Things on the street: stairs, people, lamps, trees, a hydrant, signs.
 import { BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, Group, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, SphereGeometry, SpotLight, TubeGeometry, Vector3, type Material } from 'three/webgpu';
 import { POSTS } from '../measures.ts';
-import { MERCURY } from '../light.ts';
+import { SODIUM } from '../light.ts';
 import { M, PACKS, box, put, shade } from './kit.ts';
 import { paint, sticker } from './print.ts';
 import { line, skin, type Point } from './loft.ts';
@@ -77,7 +77,7 @@ export function person(g: Group, x: number, y: number, z: number, turn: number, 
   g.add(p);
 }
 
-/** Montréal's col de cygne. The long arm levels out before the mercury bowl. */
+/** Montréal's col de cygne. The long arm levels out before the glass bowl. */
 export function lamp(g: Group, x: number, z: number, o: { k?: number; shadow?: boolean; dx?: number } = {}): SpotLight {
   const { k = 170, shadow = false, dx = 0 } = o, y = POSTS.height + .14, hz = z + POSTS.arm;
   const join = y - 1.84;
@@ -109,7 +109,7 @@ export function lamp(g: Group, x: number, z: number, o: { k?: number; shadow?: b
   put(g, new CylinderGeometry(.148, .142, .017, 24), M.iron, x, y - .011, hz).scale.z = 1.34;
   box(g, M.steel, [x - .058, x + .058], [y, y + .036], [hz - .425, hz - .14]);
   put(g, new SphereGeometry(.14, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.lamp, x, y - .018, hz).scale.set(.97, .92, 1.31);
-  const l = new SpotLight(MERCURY, k, 22, 1.05, 0.7, 2);
+  const l = new SpotLight(SODIUM, k, 22, 1.05, 0.7, 2);
   l.position.set(x, POSTS.height, hz);
   l.target.position.set(x + dx, 0, hz + 0.4);
   if (shadow) shade(l);
