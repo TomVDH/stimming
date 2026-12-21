@@ -32,19 +32,23 @@ export async function openThree(canvas: HTMLCanvasElement) {
   // Each translated fragment is a Three node. Three assigns all bindings,
   // keeps the texture inputs live and builds the quad's vertex stage.
   class Fragment extends GPU.Node {
-    readonly rows;
+    readonly params;
+    readonly buffer;
     readonly maps;
     readonly uv = T.screenUV;
     readonly pixel = T.screenCoordinate;
     constructor(readonly name: string, readonly shader: Shader, images: Images) {
       super('vec4');
-      this.rows = Array.from({ length: shader.size }, () => T.uniform(new GPU.Vector4()));
+      this.params = new Float32Array(shader.size * 4);
+      this.buffer = shader.size ? T.buffer(this.params, 'vec4', shader.size) : null;
       this.maps = Object.fromEntries(Object.keys(shader.textures).map(key => [key, sampler(images[key])]));
     }
     generate(builder: NodeBuilder) {
       const code = builder.getCodeFromNode(this, 'code') as unknown as { code: string };
-      let src = this.shader.code.replace('// THREE_UNIFORMS',
-        this.rows.map((row, i) => `unnamed.params[${i}] = ${row.build(builder, 'vec4')};`).join('\n'));
+      // Keep dynamic funnel indices in uniform memory. A private copy forces
+      // each fragment to initialise the entire 76-vector table.
+      let src = this.shader.code;
+      if (this.buffer) src = src.replaceAll('unnamed.params', this.buffer.build(builder, 'property')!);
       for (const [key, map] of Object.entries(this.maps)) {
         src = src.replaceAll(key + 'Tex', map.build(builder, 'property')!)
           .replaceAll(key + 'Sampler', map.build(builder, 'sampler')!);
@@ -117,16 +121,13 @@ export async function openThree(canvas: HTMLCanvasElement) {
     return pass;
   }
   function bind(node: Fragment, values: Values, images: Images) {
+    node.params.fill(0);
     for (const [key, slot] of Object.entries(node.shader.slots)) {
       const value = values[key];
-      const first = slot / 4;
-      if (typeof value === 'number' || value == null) node.rows[first].value.set(value ?? 0, 0, 0, 0);
-      else if (value) {
-        const stride = key === 'uLook' ? 3 : 4;
-        for (let i = 0; i < value.length; i += stride) {
-          node.rows[first + i / stride].value.set(value[i], value[i+1] ?? 0, value[i+2] ?? 0, stride === 4 ? value[i+3] ?? 0 : 0);
-        }
-      }
+      if (typeof value === 'number') node.params[slot] = value;
+      else if (value && key === 'uLook') {
+        for (let i = 0; i < 9; i++) node.params[slot + i + Math.floor(i / 3)] = value[i];
+      } else if (value) node.params.set(value, slot);
     }
     for (const [key, map] of Object.entries(node.maps)) map.value = images[key];
   }
