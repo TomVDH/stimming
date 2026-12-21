@@ -19,6 +19,7 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 ## Open
 
 - Controls: 1 to 4 pick Pencil, Fan, Wide or Turbo. Shift holds the drone while the lance aims. Reset restores Fan.
+- V cycles Chase, Nozzle and Survey. Home restores Chase. In Nozzle view the pointer moves only the lance during spray. Fly dry to move the drone.
 - Each pane finishes at 97% clean. A sweep crosses it unless motion is reduced. With sound on, the floor sets the chime pitch.
 - The full `npm test` has 3 failures outside Wash: `tests/devwires.test.mjs`, the leaf tree test and `docs/query-flags.md`.
 - Wash tests: `node --test tests/zena-wash.test.mjs`, 41 pass.

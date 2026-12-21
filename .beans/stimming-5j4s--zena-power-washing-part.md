@@ -31,7 +31,7 @@ Plan: docs/plans/zena-wash.md (Tom's yes, 2026-12-18). Rooms behind the glass (p
 - [x] Increase contrast between warm deposits and blue washed glass.
 - [x] Golden hour: low amber key, shared sky and brighter offices.
 - [x] Mineral scale and sill moss resist run-off. Correct the initial dirt orientation.
-- [ ] Switch views.
+- [x] Switch views: Chase, Nozzle, Survey.
 - [ ] Show floor progress.
 - [ ] Water reads the surface's height, porosity and joints, as in Pressure washer (phase 6)
 - [x] Jet, nozzle and tether (phase 3, docs/plans/zena-wash-p3.md; fluid-smoke mist waits on stimming-y5dy)

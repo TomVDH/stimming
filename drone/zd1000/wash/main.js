@@ -38,12 +38,13 @@ let running = false, visible = true, last = 0, idle = 0, first = true;
 mark('build');
 
 /* ---------- bar ---------- */
-const act = { reset() {}, pick() {} };
+const act = { reset() {}, pick() {}, view() {} };
 const tips = ['Pencil', 'Fan', 'Wide', 'Turbo'];
 const help = touch ? [
   ['hold', 'Spray where your finger is; the drone follows it'],
   ['drag', 'Two fingers: move the drone without spraying'],
   ['pinch', 'Move closer to the wall or further away'],
+  ['View', 'Cycle Chase, Nozzle and Survey'],
   ['Nozzle', 'Pick a point, fan, wide sweep or rotating jet']
 ] : [
   ['left hold', 'Spray where the pointer is; the drone follows it'],
@@ -52,6 +53,8 @@ const help = touch ? [
   ['space', 'Spray where the drone is'],
   ['Shift', 'Hold position while aiming the jet'],
   ['1–4', 'Pick Pencil, Fan, Wide or Turbo'],
+  ['V', 'Cycle Chase, Nozzle and Survey'],
+  ['Home', 'Return to Chase view'],
   ['Q', 'Closer to the wall'],
   ['E', 'Further from the wall'],
   ['scroll', 'Closer or further'],
@@ -66,6 +69,8 @@ const ui = initPage({ id: 'drone', home: location.href, signal: true, bar: {
     onPick: value => act.pick(value)
   },
   actions: [
+    { verb: 'view', rail: 'View', label: 'Chase', key: 'V', onPress: () => act.view() },
+    { verb: 'home', key: 'Home', onPress: () => act.view(0) },
     // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
     { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() }
   ],
@@ -74,6 +79,7 @@ const ui = initPage({ id: 'drone', home: location.href, signal: true, bar: {
   quality: true,
   reset: () => act.reset()
 } });
+ui.action('home').hidden = true;
 // The page keeps its own drop icon; the shared shell draws a site mark.
 const icon = /** @type {HTMLLinkElement | null} */ (document.getElementById('wash-icon'));
 if (icon) {
@@ -394,6 +400,7 @@ function wash(dt, stroke) {
 }
 
 act.reset = () => {
+  act.view(0);
   ui.choice.set('fan', true);
   progress.reset(); grime.regrow(); water.clear(); jet.clear(); mist.clear();
   sinceSpray = 1e9;
@@ -445,21 +452,43 @@ function hear(dt, t) {
 /* ---------- camera ---------- */
 // Chase: back and to one side, looking at the wall ahead of the drone.
 // The view is oblique: glass mirrors most at an angle, and the rooms show their depth.
-const CHASE = { side: 3.6, up: 0.5, back: 6.2 };
+const views = [
+  { name: 'Chase', side: 3.6, up: 0.5, back: 6.2 },
+  { name: 'Nozzle', side: 0, up: 0.03, back: -0.54 },
+  { name: 'Survey', side: -2, up: 2.8, back: 14 }
+];
+let view = 0;
 // The frame holds still while the drone works near its middle, so the pointer's spot holds still.
 // Past this many metres off centre, the frame pans after the drone.
 const ZONE = { x: 2.6, y: 1.4 };
 const frameC = { x: 0, y: 0 };
 const camPos = new Vector3(), camAim = new Vector3(), want = new Vector3(), wantAim = new Vector3();
 function chaseWant() {
+  const { side, up, back } = views[view];
+  if (view === 1) {
+    want.set(pose.x, pose.y + up, pose.z + back);
+    wantAim.set(pose.x, pose.y + NOZZLE.dy, 0);
+    return;
+  }
   frameC.x = deadZone(frameC.x, pose.x, ZONE.x);
   frameC.y = deadZone(frameC.y, pose.y, ZONE.y);
-  want.set(frameC.x + CHASE.side, frameC.y + CHASE.up, pose.z + CHASE.back);
+  want.set(frameC.x + side, frameC.y + up, pose.z + back);
   wantAim.set(frameC.x, frameC.y - 0.3, 0);
 }
 function snapCam() { frameC.x = pose.x; frameC.y = pose.y; chaseWant(); camPos.copy(want); camAim.copy(wantAim); }
 // The camera rides a soft spring, so its pans glide.
 const camV = new Vector3(), aimV = new Vector3(), CAM_W = 2.4;
+act.view = (next = (view + 1) % views.length) => {
+  view = next;
+  ui.action('view').label = views[view].name;
+  // Cut between views so the lens never crosses the airframe.
+  camV.setScalar(0);
+  aimV.setScalar(0);
+  snapCam();
+  updateCam(0);
+  lastUV = null;
+  wake();
+};
 function springTo(x, xv, goal, dt) {
   // Critically damped: no wobble, no lag at the start.
   const f = CAM_W * CAM_W, d = 2 * CAM_W;
@@ -488,7 +517,12 @@ function keepOnWall() {
 }
 function updateCam(dt) {
   chaseWant();
-  springTo(camPos, camV, want, dt); springTo(camAim, aimV, wantAim, dt);
+  if (view === 1) {
+    camPos.copy(want);
+    camAim.copy(wantAim);
+  } else {
+    springTo(camPos, camV, want, dt); springTo(camAim, aimV, wantAim, dt);
+  }
   camera.position.copy(camPos);
   camera.lookAt(camAim);
   keepOnWall();
@@ -542,7 +576,9 @@ function frame(now, g) {
   // A held pointer steers: the drone glides to face its spot, the nozzle swings to it now.
   target = inp.at;
   hoverAt = inp.hover;
-  if (target && !inp.precision) pilot.aim(target[0], target[1] - NOZZLE.dy);
+  // In Nozzle view the lance aims independently of the craft.
+  if (target && !inp.precision && !(view === 1 && inp.spray))
+    pilot.aim(target[0], target[1] - NOZZLE.dy);
   pose = pilot.step(dt, t, spraying);
   place();
   // A press flies dry to its point, then the jet opens.
