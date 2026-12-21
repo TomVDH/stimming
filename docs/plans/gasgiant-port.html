@@ -10,17 +10,21 @@ header,section{border-top:1px solid #435052;padding:20px 0 32px}
 header,article{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
 h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(26px,3vw,46px);font-weight:450;letter-spacing:-.04em}h2,h3{font-size:18px;font-weight:500}
 small,b,svg text{font:12px ui-monospace,monospace;letter-spacing:.05em;color:#9ed9cd;fill:#9ed9cd}
-p{color:#acbabc;max-width:62ch;margin-top:6px}main{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw}
+p{color:#acbabc;max-width:62ch;margin-top:6px}main,#profiles{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw}
 svg{display:block;width:100%;fill:none;stroke:#889b9d;stroke-width:1}svg text{stroke:none}
 .glass{fill:#223739;stroke:#a7dbd1}.metal{fill:#263033}.guide{stroke:#435052;stroke-dasharray:4 5}
 .accent{stroke:#9ed9cd}.cut{fill:url(#hatch)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:4vw;margin-top:24px}
-@media(max-width:900px){main{grid-template-columns:1fr 1fr;gap:32px 20px}.pair{grid-template-columns:1fr}}
-@media(max-width:490px){main{grid-template-columns:1fr}main svg{max-width:310px;margin:auto}}
+@media(max-width:900px){main,#profiles{grid-template-columns:1fr 1fr;gap:32px 20px}.pair{grid-template-columns:1fr}}
+@media(max-width:490px){main,#profiles{grid-template-columns:1fr}figure svg{max-width:340px;margin:auto}}
 </style>
-<header><h1>Observation bay</h1><small>GAS GIANT DIVE &nbsp; / &nbsp; DESIGN STUDY &nbsp; 01</small></header>
+<header><h1>Observation bay</h1><small>GAS GIANT DIVE &nbsp; / &nbsp; DESIGN STUDY &nbsp; 02</small></header>
+<section>
+<article><h2>Horizon and delta studies</h2><p>Glass size in mm. Dashed line: Horizon, 804 × 408.</p></article>
+<main></main>
+</section>
 <section>
 <article><h2>Port profiles</h2><p>Same scale. Dimensions in mm at the glass. Dashed outline: current port.</p></article>
-<main id="profiles"></main>
+<div id="profiles"></div>
 </section>
 <section>
 <article><h2>Inside the capsule</h2><small>PROPOSED &nbsp; / &nbsp; B</small></article>
@@ -69,30 +73,50 @@ svg{display:block;width:100%;fill:none;stroke:#889b9d;stroke-width:1}svg text{st
 <script>
 const designs = [
   ['A','Current',736,504,145,74,'Long upper facets and a wide field. Little of the shell remains in view on a wide screen.'],
-  ['B','Deep shoulder',660,510,122,62,'My pick. More wall beside the glass, almost the same vertical view. The sill stays visible during descent.'],
+  ['B','Deep shoulder',660,510,122,62,'More wall beside the glass, almost the same vertical view. The sill stays visible during descent.'],
   ['C','Horizon',804,408,84,84,'A flatter opening gives the cloud bands room. It hides more of the approaching deck below.'],
   ['D','Oculus',550,550,0,0,'The smallest view. A circular seal makes the pod feel enclosed, at the cost of peripheral vision.'],
 ];
-function aperture([,,w,h,a,b],rim=0){
+const wide = [
+  designs[2],
+  ['E','Delta',760,496,0,0,'A broad sill frames the descent. The clipped apex leaves a deep hood over the observer.',
+    'M-60 -248H60Q84 -248 100 -226L368 146Q380 163 380 181V207Q380 248 339 248H-339Q-380 248 -380 207V181Q-380 163 -368 146L-100 -226Q-84 -248 -60 -248Z'],
+  ['F','Inverted delta',800,480,0,0,'The upper edge holds the horizon. A narrow keel below points into the next cloud layer.',
+    'M-335 -240H335Q400 -240 400 -175Q400 -147 368 -117L62 215Q0 265 -62 215L-368 -117Q-400 -147 -400 -175Q-400 -240 -335 -240Z'],
+  ['G','Low delta',820,426,0,0,'A wide horizon with a shallow point below. The short vertical cheeks leave space for the meter.',
+    'M-328 -213H328L410 -131V52L79 207Q65 213 46 213H-46Q-65 213 -79 207L-410 52V-131Z'],
+  ['H','Visor',836,364,0,0,'One curve carries the seal around each end. Almost no corners catch light.',
+    'M-249 -182H249C474 -182 474 182 249 182H-249C-474 182 -474 -182 -249 -182Z'],
+  ['J','Keystone',794,454,0,0,'A wide sill and shorter crown expose more of the falling cloud than a flat slot.',
+    'M-242 -227H242Q266 -227 275 -202L394 147Q397 157 397 168V176Q397 227 346 227H-346Q-397 227 -397 176V168Q-397 157 -394 147L-275 -202Q-266 -227 -242 -227Z'],
+  ['K','Split brow',820,406,0,0,'Two shallow facets meet over the centreline. The top lip catches two separate reflections.',
+    'M-410 -34L-341 -147L0 -203L341 -147L410 -34V121L328 203H-328L-410 121Z'],
+  ['L','Offset',816,420,0,0,'One steep shoulder makes room for the instrument on the right. The long left edge opens the view.',
+    'M-408 -85L-276 -210H206L408 -8V129L327 210H-332L-408 134Z'],
+];
+function aperture([,,w,h,a,b,,path],rim=0){
   const x=w/2+rim,y=h/2+rim;
+  if(path)return `<path d="${path}" transform="scale(${x*2/w} ${y*2/h})"/>`;
   if(!a)return `<circle r="${x}"/>`;
   const taper=0.075;
   const points=[[x-a+taper*y,-y],[x+taper*(y-a),a-y],[x-taper*(y-b),y-b],[x-b-taper*y,y]];
   return `<polygon points="${points.concat([...points].reverse().map(([x,y])=>[-x,y])).map(p=>p.join(',')).join(' ')}"/>`;
 }
-for(const design of designs){
+function draw(target,design,reference){
   const [id,title,w,h,,,copy]=design;
-  document.querySelector('main').insertAdjacentHTML('beforeend',`<figure>
+  target.insertAdjacentHTML('beforeend',`<figure>
   <svg viewBox="0 0 300 245" role="img" aria-label="${title}, ${w} by ${h} millimetres">
     <g transform="translate(150 126) scale(.29)" stroke-width="3" stroke-linejoin="round">
       <g class="metal">${aperture(design,62)}</g>${aperture(design,43)}${aperture(design,12)}
       <g class="glass">${aperture(design)}</g>
-      <g stroke-dasharray="12 12" stroke="#90aaa8" opacity=".65">${id==='A'?'':aperture(designs[0])}</g>
+      <g stroke-dasharray="12 12" stroke="#90aaa8" opacity=".65">${design===reference?'':aperture(reference)}</g>
       <path d="M-480 0H480M0 -335V345" stroke="#596d70" stroke-dasharray="12 16"/>
     </g>
     <path d="M${150-w*.145} 23h${w*.29}m0 -5v10M${150-w*.145} 18v10"/>
     <text x="150" y="15" text-anchor="middle">${w} × ${h}</text>
   </svg><figcaption><h3><b>${id}</b> &nbsp; ${title}</h3><p>${copy}</p></figcaption></figure>`);
 }
+for(const design of wide)draw(document.querySelector('main'),design,designs[2]);
+for(const design of designs)draw(document.querySelector('#profiles'),design,designs[0]);
 </script>
 </html>

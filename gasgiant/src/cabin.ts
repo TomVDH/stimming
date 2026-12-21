@@ -44,6 +44,7 @@ uniform float uSlitLight;
 uniform sampler3D uVol;
 uniform vec3 uFlashP;
 uniform vec3 uGauge;
+uniform float uMeter;
 uniform vec2 uCabin;
 uniform float uPortGain, uFog;
 // Ice in the white deck, stress 0 to 1, the crush 0 to 1, the near fog's density.
@@ -301,6 +302,7 @@ float traceLine(vec2 p, vec2 a, vec2 b) {
   vec2 v = b-a;
   return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.0,1.0));
 }
+float engraving(vec2 p, int code, bool small);
 float readout(vec2 p, bool pressure, bool units) {
   if (abs(p.y)>3.1) return 0.0;
   float value = pressure ? uGauge.x : abs(uGauge.y);
@@ -320,10 +322,9 @@ float readout(vec2 p, bool pressure, bool units) {
   float scale = cell==0 ? 100.0 : cell==1 ? 10.0 : 1.0;
   if (!units && whole<scale && float(2-cell)>places) return 0.0;
   int code = units ? (pressure ? 10 : 13)+cell : int(mod(floor(whole/scale),10.0));
-  // Individual contacts fail in a fixed order as the load rises.
-  float loss = smoothstep(550.0,590.0,uGauge.y);
-  if (loss>h12(vec2(float(cell),floor(p.y/1.5)+(pressure ? 0.0 : 17.0)))) return 0.0;
-  p = (p-vec2(0.4,0.0))*vec2(2.72,2.0);
+  return engraving((p-vec2(0.4,0.0))*vec2(2.72,2.0),code,units);
+}
+float engraving(vec2 p, int code, bool small) {
   float d = 50.0;
   // Engraved paths for 0-9, BAR and KM. Each pair is x,y in a 6 by 10 cell.
   ${[
@@ -332,6 +333,9 @@ float readout(vec2 p, bool pressure, bool units) {
     '105061645515040110 1506091A5A696655','6555150401105061695A1A',
     '0A005061645505 5566695A0A','0A021050626A 0666','0A005061645505 356A',
     '000A 6006 256A','0A0035606A',
+    // P E S T W N L
+    '0A005061645505','60000A6A 0555','60100104155566695A0A','0060 303A',
+    '000A356A60','0A006A60','000A6A',
   ].map((paths, code) => {
     const lines = paths.split(' ').map(path => {
       const points = path.match(/../g)!.map(([x,y]) => `vec2(${x},${parseInt(y,16)})`);
@@ -339,7 +343,18 @@ float readout(vec2 p, bool pressure, bool units) {
     });
     return `if (code==${code}) {${lines.join('')}}`;
   }).join('\n')}
-  return units ? 1.0-smoothstep(0.18,1.48,d) : 1.0-smoothstep(0.18,1.02,d);
+  return small ? 1.0-smoothstep(0.18,1.48,d) : 1.0-smoothstep(0.18,1.02,d);
+}
+float legend(vec2 p, int word) {
+  // PRESS, WARN, TEMP, MASTER, ALARM
+  const int letters[24] = int[24](15,12,16,17,17, 19,11,12,20, 18,16,14,15,
+    14,11,17,18,16,12, 11,21,11,12,14);
+  int start = word==0 ? 0 : word==1 ? 5 : word==2 ? 9 : word==3 ? 13 : 19;
+  int count = word==3 ? 6 : word==1 || word==2 ? 4 : 5;
+  p.x = p.x/6.5 + float(count)*0.5;
+  int i = int(floor(p.x));
+  if (i<0 || i>=count || abs(p.y)>6.5) return 0.0;
+  return engraving(vec2(fract(p.x)*10.0-2.0,p.y+5.0),letters[start+i],true);
 }
 vec3 instrument(vec3 liner, vec2 mm) {
   vec2 q = abs(mm)-vec2(20.0,40.0);
@@ -348,11 +363,22 @@ vec3 instrument(vec3 liner, vec2 mm) {
   if (edge>-2.0) return liner*(0.22+1.3*exp(-abs(edge+1.2)*2.8));
   bool pressure = mm.y<0.0;
   vec2 row = mm-vec2(0.0,pressure ? -18.0 : 18.0);
-  float digits = readout((row+vec2(0.0,5.0))/vec2(2.65,2.6),pressure,false);
-  float units = readout((row-vec2(0.0,9.0))/vec2(1.95,1.55),pressure,true);
-  float power = 1.0-smoothstep(570.0,590.0,uGauge.y);
-  vec3 phosphor = vec3(0.68,0.94,0.91)*uGauge.z*power;
-  return liner*0.33+phosphor*(0.008+1.38*digits+0.78*units);
+  vec3 dark = liner*0.33;
+  if (uMeter>=4.0) return dark;
+  if (uMeter>=3.0) {
+    float loss = uMeter-3.0;
+    if (loss>h12(floor(mm/vec2(6.5,3.0)))) return dark;
+    float text = legend(vec2(mm.x,mm.y-(pressure ? -9.0 : 9.0)),pressure ? 3 : 4);
+    return dark+vec3(1.0,0.105,0.04)*uGauge.z*(0.14+3.1*text)*(1.0-loss);
+  }
+  if (uMeter>=(pressure ? 1.0 : 2.0)) {
+    float text = legend(row+vec2(0.0,row.y<0.0 ? 7.0 : -7.0),row.y<0.0 ? (pressure ? 0 : 2) : 1);
+    return dark+vec3(1.0,0.48,0.1)*uGauge.z*(0.012+1.85*text);
+  }
+  bool units = row.y>3.0;
+  vec2 p = units ? (row-vec2(0.0,9.0))/vec2(1.95,1.55) : (row+vec2(0.0,5.0))/vec2(2.65,2.6);
+  vec3 phosphor = vec3(0.68,0.94,0.91)*uGauge.z;
+  return dark+phosphor*(0.008+(units ? 0.78 : 1.38)*readout(p,pressure,units));
 }
 // The window is an area light.
 vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) {

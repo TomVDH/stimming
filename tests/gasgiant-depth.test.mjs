@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, airLoad, deckWind, cavityRattle, pressureLoad } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -19,6 +19,24 @@ test('indirect light returns to the front wall from both halves of the port', ()
   }
   assert.ok(at(11, 5, 3) > at(1, 5, 3));
   assert.ok(Math.max(...map) < 255, 'no clipped bounce weights');
+});
+
+test('instrument warns, shorts and stays dark for the last 2.5 seconds at each held rate', () => {
+  for (const speed of [2.5, 5, 10]) {
+    let state = 0;
+    const seen = new Set();
+    for (let h = -500; h > ALT_DEEP; h -= speed / 30) {
+      state = meterState(h, speed, state, false);
+      seen.add(Math.floor(state));
+      if (state === 4) {
+        assert.ok(Math.abs((h - ALT_DEEP) / speed - 2.5) < 0.04);
+        assert.equal(meterState(h, 2.5, state, false), 4);
+        assert.equal(meterState(ALT_TOP, speed, state, false), 0);
+        break;
+      }
+    }
+    assert.deepEqual([...seen], [0, 1, 2, 3, 4]);
+  }
 });
 
 test('pressure builds through the voids without masking transition rattles', () => {

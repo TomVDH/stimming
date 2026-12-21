@@ -190,6 +190,22 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   }
   return {
     tunePod() { pod?.tune(); },
+    masterAlarm() {
+      const ac = live();
+      if (!ac || !kit.out) return;
+      // Two short local tones, leaving the hull audible between them.
+      for (const [delay, hz] of [[0, 660], [0.26, 495]]) {
+        const start = ac.currentTime + delay;
+        const osc = ac.createOscillator(), amp = gain(ac);
+        osc.frequency.value = hz;
+        amp.gain.setValueAtTime(0, start);
+        amp.gain.linearRampToValueAtTime(0.036, start + 0.012);
+        amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.21);
+        osc.connect(amp).connect(kit.out);
+        osc.start(start);
+        osc.stop(start + 0.22);
+      }
+    },
     update(speed: number, depth: number, load: number, shake: number, solo?: 'wind' | 'echo',
       altitude = ALT_TOP + depth * (ALT_DEEP - ALT_TOP)) {
       resting = false;

@@ -30,6 +30,20 @@ export const ALT_TOP = 260, ALT_DEEP = -640;
 // Under the 1 bar level the gas warms on an adiabat: 22 bar at -150 km, 1,000 bar at -640 km.
 export const bar = (h: number) => h > 0 ? Math.exp(-h / 27) : Math.pow(1 - h / 105.6, 3.5);
 
+// The same model as bar(): 165 K at one bar, T proportional to P^(2/7).
+// The instrument trips on ambient conditions, not the temperature inside.
+export function meterState(h: number, speed: number, previous: number, seekingCrush: boolean) {
+  if (bar(h) < 500) return 0;
+  if (165 * (1 - h / 105.6) < 1080) return 1;
+  const remaining = h - ALT_DEEP;
+  // The Depth slider brakes near its stop. A held dive keeps its selected speed.
+  const travel = seekingCrush ? 38 : 2.5 * speed;
+  if (remaining > (seekingCrush ? 54 : 30)) return 2;
+  // A release must not bring the screen back after a short.
+  const loss = Math.min(1, Math.max(0, 1 - (remaining - travel) / (0.65 * speed)));
+  return Math.max(3 + loss, previous);
+}
+
 // The layers, top down, km over the 1 bar level.
 export const BROWN_TOP = -58, BROWN_BASE = BROWN_TOP - 10;
 export const WATER_TOP = BROWN_BASE - 12, WATER_BASE = WATER_TOP - 32;
