@@ -4,6 +4,7 @@
 
 /** The building: its side along each street, its height, the upper floor. */
 export const HOUSE = { side: 9.5, h: 7.2, floor2: 3.6 };
+export const FLUE = { x: -1.1, y: HOUSE.h + 1.7, z: -6.5, radius: .16 };
 
 /** The door's face cuts the corner, from (-CUT, 0) to (0, -CUT). */
 export const CUT = 1.9;

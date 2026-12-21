@@ -38,7 +38,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Lively.
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
 - Settings and Dev share Storm and Fog.
-- Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
+- Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Screen reflections, Smoke, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
 - Snow crystals has Brightness, Radius, Density, Spread and Wind lift. Set Wind lift to zero for still glints. Set Brightness to zero to hide them.
 
 ## Renderer and libraries
@@ -77,6 +77,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/stock.ts`, `bake/cooler.py` | Aisles, wrappers, checkout and refrigerated stock. Blender bakes the cooler to `cooler.webp` |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door, landing and stair |
+| `src/scene/chimney.ts` | The flue's plume on `shared/smoke2d.ts`, `fluid2d.ts` and `smoke.js`. A 144 × 96 grid on WebGL2 with float targets feeds both backends. The snow's wind drives it at up to 20 steps a second. Reduced motion holds the first warm frame. |
 | `src/scene/flat.ts` | The flat as numbers: its openings, its rooms, its curtains, pure |
 | `src/scene/rooms.ts` | Sonder's rooms behind the flat's windows: their light, the TV, the Dev values |
 | `src/scene/cars.ts`, `loft.ts` | Parked cars in three plain shapes, no make; smooth skins from rows of points |

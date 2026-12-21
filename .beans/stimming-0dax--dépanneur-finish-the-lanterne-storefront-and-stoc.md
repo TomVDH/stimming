@@ -21,5 +21,5 @@ Tom adds #5: cinematic fidelity and Montréal details for one snowbound corner. 
 Tom: match the Montréal street blade, rebuild the inset over the door, PBR on posters, try GPT Image.
 
 Tom: refine the street blade, use the shared fluid smoke on the chimney, add heavy panning and dolly instead of optical zoom.
-- [ ] Plume follows the storm.
+- [x] Plume follows the storm.
 - [ ] Weighted pan and physical dolly, preserve shovelling.

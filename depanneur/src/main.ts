@@ -7,6 +7,7 @@ import { createView } from './view.ts';
 import { createStreet } from './scene/street.ts';
 import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
 import { createShop } from './scene/shop.ts';
+import { chimney } from './scene/chimney.ts';
 import { createSnow } from './snow/grid.ts';
 import { createSurface } from './snow/surface.ts';
 import { LOOK, snowLook } from './snow/look.ts';
@@ -41,7 +42,9 @@ try {
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
   const still = reduced(), weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
+  const plume = chimney(view.scene, still);
   H.light = () => {
+    plume?.relight();
     street.dim();
     rooms?.dim();
     shop.dim();
@@ -85,6 +88,7 @@ try {
       showTime(bar, SKYV.skHour);
     }
     weather.step(dt);
+    plume?.step(dt, weather.wind.length());
     rooms?.step(dt);
     const held = input.step(dt), box = shovel.step(dt);
     if (box) surface.upload(box);

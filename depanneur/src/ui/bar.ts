@@ -12,6 +12,7 @@ import { SETTLE, WX } from '../snow/weather.ts';
 import { RUSHV } from '../fog.ts';
 import { SKYV } from '../sky.ts';
 import { ROOMV } from '../scene/rooms.ts';
+import { SMOKEV } from '../scene/chimney.ts';
 import { GIV, LEVEL, SSR } from '../light.ts';
 import { CAM } from '../camera.ts';
 import { SHOTS } from '../shots.ts';
@@ -85,6 +86,7 @@ const DEV = [
   glint('lift', 'Wind lift', 2, 0.01, 'How many crystals a gust lifts. Zero keeps them on the snow.'),
   ...moduleRows('gi', GIV, () => H.bounce(), { call: 'ssgi' }),
   ...moduleRows('ssr', SSR, () => H.bounce(), { call: 'mirror' }),
+  ...moduleRows('smoke', SMOKEV, () => H.light()),
   ...moduleRows('rooms', ROOMV, () => H.rooms(), { only: ['light', 'shine', 'city', 'ghost', 'lean', 'wave', 'fuzz', 'dust', 'fog', 'teal'] }),
   ...moduleRows('weather', WX, wake),
   ...moduleRows('sky', { skHour: OPEN }, (_, hour) => seek(hour), { only: ['skHour'], range: { skHour: [OPEN, END, 0.01] }, persist: false }),
@@ -98,6 +100,7 @@ export function createBar() {
   const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
   readRows(ui, 'ssr', SSR);
+  readRows(ui, 'smoke', SMOKEV);
   readRows(ui, 'rooms', ROOMV);
   readRows(ui, 'weather', WX);
   readRows(ui, 'sky', SKYV);
