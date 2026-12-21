@@ -245,28 +245,21 @@ float riftLight(vec2 xz, float h) {
   return (1.0 - smoothstep(0.12, 1.0, r2)) * mix(1.0, lanes, smoothstep(0.0, 5.0, drop));
 }
 // @seg brown
-// Stretch the two baked cells across the funnel feet.
-// Smaller cells flank the capsule's path through the deck.
-float floorBank(vec3 p, out vec4 bank) {
-  bank = vec4(0.0);
-  float y = p.y - BROWN_TOP;
-  float z = p.z - 0.24 * p.x;
-  bool roots = z < -19.0;
-  vec3 q = roots ? vec3((p.x + 11.0) * 0.32, 8.0 + 0.79 * y, (z + 28.0) * 0.32)
-                 : vec3(p.x * 0.88, 6.8 + 1.11 * y, 2.0 + z * 0.68);
-  // Round the crowns before they reach the bake's solid lid.
-  vec2 west = (q.xz - vec2(-5.6, -5.6)) * vec2(0.16, 0.17);
-  vec2 east = (q.xz - vec2(7.8, -3.2)) * vec2(0.14, 0.18);
-  float r2 = min(dot(west, west), dot(east, east));
-  if (r2 >= 1.0) return 0.0;
-  vec4 curl = textureLod(uVol, q / 19.0 - vec3(uT * 0.003, 0.0, 0.0), 0.0);
-  q.y += 6.0 * r2 + 4.0 * (curl.a - 0.5) + 2.5 * (curl.g - 0.5);
-  float mask = (1.0 - smoothstep(0.45, 1.0, r2)) * (1.0 - smoothstep(14.0, 17.4, q.y));
-  if (mask <= 0.0) return 0.0;
-  bank = ammoniaBank(q, uFine);
-  bank.r = smoothstep(0.12, 0.94, bank.r + 0.44 * (curl.b - 0.5));
-  // Merge the roots with the rolling deck below.
-  return mask * smoothstep(-2.0, 1.0, y) * smoothstep(0.0, 0.42, bank.r);
+// Shear the passage sideways between the brown and violet decks.
+vec4 lowerBank(vec3 p) {
+  float y = p.y - WATER_TOP;
+  vec3 q = vec3(0.8 * p.x + 0.14 * (y - 6.0), y * 0.94, p.z * 0.86);
+  vec4 fold = textureLod(uVol, q / 31.0 - vec3(uT * 0.001, 0.0, 0.0), 0.0);
+  q += (fold.agb - 0.5) * vec3(4.2, 3.0, 3.0);
+  vec4 bank = ammoniaBank(q, uFine);
+  // The downdraft cuts through the shelf towards the violet deck.
+  vec2 throat = q.xy - vec2(1.2 - 0.18 * q.z, 9.2 + 0.32 * q.z);
+  float pocket = length(throat * vec2(0.24, 0.32)) + 0.78 * (fold.g - 0.5);
+  float gap = max(1.0 - smoothstep(0.52, 1.25, pocket),
+                  smoothstep(0.5, 0.74, fold.a + 0.35 * (fold.b - 0.5)));
+  bank.r = smoothstep(0.06, 0.94, bank.r * (1.0 - gap));
+  bank.ga = mix(bank.ga, vec2(1.0), gap);
+  return bank;
 }
 // @end
 // A break in a void's ceiling: ragged gaps 20 to 40 km across that drift slowly.
@@ -775,31 +768,6 @@ float dens(vec3 p, float lod, float fine, float full) {
     }
     // @end
     {}
-    // @seg brown
-    if (h > BROWN_BASE && h < BROWN_TOP + 8.0) {
-      // Shear stretches the lower banks across the funnel roots.
-      vec3 base = vec3(p.x-0.047*uT,h-BROWN_TOP,p.z);
-      vec4 roll = textureLod(uVol,base/vec3(68.0,61.0,33.0)+0.43,0.0);
-      base += (roll.agb-0.5)*4.2;
-      vec4 bulb = textureLod(uVol,base/14.0,0.0);
-      float crown = smoothstep(0.31,0.88,roll.b);
-      float rise = 5.6*crown + 2.8*(bulb.b-0.45) + 1.5*(n1.a-0.5);
-      float fringe = 1.0-smoothstep(0.4,1.8,lod);
-      if (fringe > 0.0) rise += fringe*1.35*(textureLod(uVol,(base+bulb.agb)/4.6,0.0).g-0.45);
-      float sh = min(BROWN_TOP-1.3+rise-h,(h-BROWN_BASE+2.0)*0.8);
-      if (sh > -0.45) {
-        float cov = smoothstep(0.18,0.36,1.0-nc.a+0.08*(nb-0.5));
-        float floorD = smoothstep(-0.45,1.05+lod,sh)*cov*0.85*(1.0-breakAt(p.xz,7.7,0.0));
-        if (floorD > d) {
-          d = floorD;
-          gOpen = clamp(1.0-sh/4.0,0.0,1.0);
-          float crest = smoothstep(0.35,4.6,rise);
-          gAlb = mix(pal(0.38+0.26*n1.a),vec3(0.83,0.84,0.73),0.65*crest);
-          gFold = (1.0-crest)*0.66*smoothstep(BROWN_TOP-7.0,BROWN_TOP,h);
-        }
-      }
-    }
-    // @end
     // One call for every void: the storms in it.
     if (full > 0.5 && vk.x > 0.0) {
       // The ceiling is a storm base, after Tornado alley's: deep folded lumps on a warped field,
@@ -859,6 +827,35 @@ float dens(vec3 p, float lod, float fine, float full) {
         gOpen = 0.5;
       }
     }
+    // @seg brown
+    if (h > BROWN_BASE - 2.0 && h < BROWN_TOP + 8.0) {
+      // Shear stretches the lower banks across the funnel roots.
+      vec3 base = vec3(p.x-0.047*uT,h-BROWN_TOP,p.z);
+      vec4 roll = textureLod(uVol,base/vec3(68.0,61.0,33.0)+0.43,0.0);
+      base += (roll.agb-0.5)*4.2;
+      vec4 bulb = textureLod(uVol,base/14.0,0.0);
+      float crown = smoothstep(0.31,0.88,roll.b);
+      float rise = 5.6*crown + 2.8*(bulb.b-0.45) + 1.5*(n1.a-0.5);
+      float fringe = 1.0-smoothstep(0.4,1.8,lod);
+      if (fringe > 0.0) rise += fringe*1.35*(textureLod(uVol,(base+bulb.agb)/4.6,0.0).g-0.45);
+      float sh = min(BROWN_TOP-1.3+rise-h,(h-BROWN_BASE+2.0)*0.8);
+      if (sh > -0.45) {
+        float cov = smoothstep(0.18,0.36,1.0-nc.a+0.08*(nb-0.5));
+        float floorD = smoothstep(-0.45,1.05+lod,sh)*cov*0.85*(1.0-breakAt(p.xz,7.7,0.0));
+        // Blend the underside into the hanging folds below the deck.
+        if (floorD > d || h < BROWN_BASE) {
+          float k = smoothstep(BROWN_BASE - 2.0, BROWN_BASE, h);
+          d = mix(d, floorD, k);
+          gOpen = mix(gOpen, clamp(1.0-sh/4.0,0.0,1.0), k);
+          float crest = smoothstep(0.35,4.6,rise);
+          gAlb = mix(gAlb, mix(pal(0.38+0.26*n1.a),vec3(0.83,0.84,0.73),0.65*crest), k);
+          gFold = (1.0-crest)*0.66*smoothstep(BROWN_TOP-7.0,BROWN_TOP,h);
+          gUnder *= 1.0 - k;
+          gTw.w *= 1.0 - k;
+        }
+      }
+    }
+    // @end
   }
   return d;
 }
@@ -900,22 +897,7 @@ vec4 twFar(vec4 f, float fd, vec4 L, float tL, vec3 hz, vec3 rd) {
   // The glow of the lit haze in front counts as haze too, so the fade runs faster than the gas alone.
   float th = exp(-max(tL - uNear, 0.0) * 1.95 / (920.0 * uTune.w));
   // A twister that enters a cloud fades into it over a few km.
-  float cover = smoothstep(fd - 4.0, fd + 4.0, tL);
-  // A grazing ray can miss the entire bank one pixel higher.
-  // Filter cover across the crown, not kilometres of empty space.
-  float floorY = uCam.y + rd.y * min(tL, 46.0) - BROWN_TOP;
-  if (floorY > -4.0 && floorY < 22.0) {
-    float sum = 0.0;
-    for (int j = -4; j <= 4; j++) {
-      if (j == 0) continue;
-      vec3 ray = rd + vec3(0.0, float(j) * 0.009, 0.0);
-      float depth = textureLod(uFarD, ray, 0.0).r;
-      if (uFarMix < 0.999) depth = mix(textureLod(uFarDO, ray, 0.0).r, depth, uFarMix);
-      sum += (5.0 - abs(float(j))) * smoothstep(depth - 4.0, depth + 4.0, tL);
-    }
-    cover = mix(cover, (sum + 5.0 * cover) / 25.0, band(floorY, 0.0, 18.0, 4.0));
-  }
-  float k = L.a * (1.0 - f.a * cover);
+  float k = L.a * mix(1.0, 1.0 - f.a, smoothstep(fd - 4.0, fd + 4.0, tL));
   vec3 wall = mix(hz, L.rgb / L.a, th);
   // The live card covers the cube. Restore the crossing strand in front
   // of it with two samples across the middle layer, only on the silhouette.
@@ -1026,8 +1008,10 @@ void main() {
       }
       // @end
       // @seg brown
-      if (p.y > BROWN_TOP - 2.0 && p.y < BROWN_TOP + 17.0 && p.z > -80.0) {
-        local = floorBank(p, bank);
+      if (p.y < BROWN_TOP && p.y > WATER_TOP - 3.0) {
+        float radius = length(p.xz - vec2(1.0, -5.0));
+        local = (1.0 - smoothstep(11.0, 16.0, radius)) * band(p.y, WATER_TOP - 1.5, BROWN_TOP - 1.5, 1.5);
+        if (local > 0.0) bank = lowerBank(p);
       }
       // @end
       float dn = 0.0;
@@ -1088,7 +1072,11 @@ void main() {
         vec3 diffuse = L.rgb * (1.0 - L.a) * (0.07 + 0.45 * open * open + 1.0 * lit * phD) * uTune.y;
         // In a void the light comes mostly through the breaks: pools of light, wide shade.
         vec2 vo = voidOver(h);
-        if (vo.x > -1e3) diffuse *= mix(0.5, 1.0 + 0.9 * uRays, shaftAt(p, h, ld, upv, vo));
+        if (vo.x > -1e3) {
+          float shade = mix(0.5, 1.0 + 0.9 * uRays, shaftAt(p, h, ld, upv, vo));
+          if (vo.y == 7.7) shade = mix(1.0, shade, smoothstep(0.0, 2.0, BROWN_BASE - h));
+          diffuse *= shade;
+        }
         // Transmitted light catches the ragged lip and the banks below the opening.
         if (h > BROWN_TOP - 6.0 && h < 5.0) {
           vec3 gap = vec3(p.x - RIFT.x, h, p.z - RIFT.y);
@@ -1143,14 +1131,6 @@ void main() {
         if (uDbg > 0.5 && uDbg < 8.5) Lc = uDbg < 1.5 ? vec3(face * 0.25) : uDbg < 2.5 ? vec3(fold * 0.5) : uDbg < 3.5 ? alb * sun : uDbg < 4.5 ? alb * inner : alb * (sky + diffuse);
       }
       if (dn > 0.003) {
-        // @seg brown
-        if (local > 0.0 && p.y < -4.0) {
-          float back = min(4.0, clPhase(dot(rd, riftDir(p.xz, p.y))));
-          float key = 1.1 + riftLight(p.xz, p.y) * uRays;
-          vec3 light = lut(p.y).rgb * vec3(1.1, 1.0, 1.08) * (0.9 + 0.62 * smoothstep(0.38, 0.74, bank.b));
-          Lc = mix(Lc, light * bankLight(bank, back, key), local * bank.r * 1.12 / dn);
-        } else
-        // @end
         // @seg ammonia
         if (local > 0.0) Lc = mix(Lc,lut(p.y).rgb*bankLight(bank,ph,ring),local*bank.r*1.12/dn);
         // @end
@@ -1196,8 +1176,14 @@ void main() {
           vec3 lg = deepLight(upg);
           float sh = shaftAt(p, hg, lg, upg, vo);
           float phS = mix(1.0, clPhase(dot(rd, lg)), 0.8);
-          if (vo.y != 3.1) gs = gs * 0.55 + lut(vo.x + 6.0).rgb * sh * phS * 4.0 * uRays;
-          else {
+          if (vo.y != 3.1) {
+            vec3 shafts = gs * 0.55 + lut(vo.x + 6.0).rgb * sh * phS * 4.0 * uRays;
+            // @seg brown
+            // Light fades through the holes at the brown deck's base.
+            if (vo.y == 7.7) shafts = mix(gs, shafts, smoothstep(0.0, 2.0, BROWN_BASE - hg));
+            // @end
+            gs = shafts;
+          } else {
             // Let the broad breaks recede behind the light from the near opening.
             float fall = clamp((vo.x - hg) / (vo.x - BROWN_TOP), 0.0, 1.0);
             float fan = riftLight(p.xz, hg);

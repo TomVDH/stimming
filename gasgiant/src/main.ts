@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, WATER_TOP, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -815,7 +815,8 @@ function render(dt: number) {
   // Shorten the history where the turning cloud tops would smear.
   const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
   // Nearby banks cross the window faster than the horizon.
-  const parallax = smooth(-8, 2, S.alt) * smooth(45, 22, S.alt);
+  const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(WATER_TOP - 3, WATER_TOP, S.alt);
+  const parallax = Math.max(passage, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
   const travel = Math.abs(S.alt - lastView.alt) * (0.8 + 2.8 * parallax);
   const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0));
   const history = { uK: hk, uJit: jit, uFwd: fw, uRight: b.right, uUp: b.up,
@@ -828,9 +829,9 @@ function render(dt: number) {
   const inDeck = deckAt(S.alt);
   // The window clears under the ammonia ceiling, before the distant haze.
   const upperAir = smooth(BROWN_TOP, BROWN_TOP + 7, S.alt);
-  const ammonia = smooth(-6, 2, S.alt);
+  const banks = Math.max(passage, smooth(-6, 2, S.alt));
   const lid = smooth(15, 20, S.alt) * smooth(25, 21, S.alt);
-  const mist = 0.25 - 0.15 * upperAir + 0.75 * (1 - ammonia) * inDeck + 0.045 * lid;
+  const mist = 0.25 - 0.15 * Math.max(upperAir, passage) + 0.75 * (1 - banks) * inDeck + 0.045 * lid;
   cabin.uNear = fx('fxNear', S.alt > -505 ? mist * smooth(40, 24, S.alt) * (frozen ? 0.6 : 1) : 0) * TUNE.near;
   const fd = [flash[0], flash[1] - S.alt, flash[2]], fl = Math.hypot(...fd) || 1;
   const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
@@ -840,7 +841,7 @@ function render(dt: number) {
   cabin.uFlow = wgm.flow;
   cabin.uAir = wgm.speed;
   // No base fog: clear glass stays sharp.
-  cabin.uFog = fx('fxFog', (0.25 - 0.16 * ammonia) * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;
+  cabin.uFog = fx('fxFog', (0.25 - 0.16 * banks) * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;
   cabin.uIce = fx('fxIce', (0.14 + 0.15 * lid) * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
   // Stress bows and cracks the pane; the crush shatters it, with no white burst under reduced motion.
   cabin.uStress = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 1 : stressAt(S.alt);

@@ -48,7 +48,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - The cloud march skips rays behind the cabin wall, with a margin for the glass and five cabin light taps. It takes longer steps in clear gas between the upper banks. The default target is at most half size and 360,000 pixels. During descent and the initial cube build the limit is 70% of that width and height. The pane and history stay full size. Eight Halton shifts recover detail; each frame takes 15% new march over the last, more on a turn, fast fall or flash.
 - In orbit the capsule skims the tops to their horizon. Billows at three scales break up the feeder bands. The finest detail fades over distance. Thunderheads have overlapping round crowns on a broad base. Between 42 and 24 km the limb haze gives way to the gas between clouds. Wind bends the ice streaks around the crowns.
 - A downdraft parts the ammonia banks below a short whiteout. At load a 144 × 144 × 112 RGBA8 volume (8.86 MiB on the GPU) stores their density, two light transmissions and rim relief. The march moves the fine billows and their shadows together. The pane takes less mist and rime here. The banks blend into the upper void ceiling from 0 to −4 km.
-- At the −58 km floor the brown deck rises in rolls. The same volume supplies wider crowns around the two near funnel roots and smaller banks on either side of the descent. The gap between them frames the distant wedge. The crowns catch the rear-right light. Where the funnels meet the baked floor, the renderer softens their cover across the cloud edge.
+- Below the rolling −58 km floor, the same baked volume fills the passage through the brown deck and mushball fall. Wind shears the banks around a downdraft. Irregular holes open onto the violet water deck at −76 km. The pane clears as in the ammonia passage.
 - Near the eye the white deck shows relief at Juno's scale: popcorn heads and folded ridges along the bands, with shaded valleys (Tom, 2026-11-23).
 - Three decks with a void under each of the upper two (Tom, 2026-11-23). Hourglass towers join each floor to its ceiling, far off in the haze.
 - A deep, majestic, abyssal dive with much variance in the layers (Tom, 2026-11-23). Sixteen layers, top down (diagram: [gasgiant-layers.svg](../plans/gasgiant-layers.svg)):
@@ -58,8 +58,8 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 | 40 to 22 | Haze lid | Thin teal sheets over the tops |
 | 22 to 0 | Ammonia | White deck, popcorn heads and ridges |
 | 0 to -58 | Upper void | Storm ceiling, shafts from one bright opening, towers, fourteen twisters |
-| -58 to -66 | Brown | Deck |
-| -66 to -76 | Mushball fall | Void: slush hail falls in streaks |
+| -58 to -66 | Brown | Cloud banks around a downdraft |
+| -66 to -76 | Mushball fall | Open pockets between banks, streaks of slush hail farther out |
 | -76 to -92 | Water | Deck, lightning |
 | -92 to -140 | Shelves | Violet sheets 16 km apart, some whole, some lace |
 | -140 to -158 | Veil | Purple gauze |
