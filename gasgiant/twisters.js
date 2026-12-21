@@ -292,7 +292,7 @@ float tvDens(vec2 q, float Y, int v, float R, float turn) {
   float hel = 0.5 + 0.5 * cos(2.0 * a + Y * 0.9);
   float ph = (Y / 3.6 - turn * 1.5) * 6.2831853 + a + 1.2 * sin(a + Y * 0.25) + n * 3.4;
   float bands = smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(ph));
-  float rough = v == 2 ? 0.25 : v == 1 ? 0.8 : 1.0, bandK = v == 2 ? 0.35 : v == 1 ? 0.6 : 1.0;
+  float rough = v == 2 ? 0.48 : v == 1 ? 0.8 : 1.0, bandK = v == 0 ? 1.0 : 0.6;
   float lobe = (0.91*(n-0.47)+0.18*(curls.g-0.46))*(0.42+0.58*rough);
   float edge = R * (0.82 + (1.0 - rough) * 0.23 + 0.23 * hel * rough + 0.32 * bands * bandK) + min(R,1.8)*lobe - r;
   float d = smoothstep(0.0, (0.5 + 0.6 * f) * (v == 2 ? 0.9 : 1.0), edge);
@@ -309,7 +309,7 @@ vec4 twVol(int i, vec3 ro, vec3 rd, float ta0, float tb0, float jit, inout float
   vec4 A = uTwA[i], B = uTwB[i];
   int v = int(A.w + 0.5) % 4;
   float s = B.y / TW_H, w = A.z * CD_MS, ph = B.w;
-  // Half the twister's spin, as the cards turn.
+  // Match the card's rotation when the live range changes.
   float turn = uT * B.z * 0.5 / 6.2831853 + ph * 0.1;
   float Rb = s * (w * twRad(TW_H * 0.9, v) * 1.7 + 7.0);
   vec2 oc = ro.xz - A.xy;
@@ -480,7 +480,7 @@ const NEAR = [
   { az: 16, d: 42, v: 2, w: 0.85, tip: 1, spin: 0.16 },
   { az: -30, d: 58, v: 0, w: 0.7, tip: 0, spin: 0.22 },
   { az: -46, d: 110, v: 2, w: 0.9, tip: 1, spin: 0.2 },
-  { az: 2, d: 140, v: 1, w: 0.8, tip: 0, spin: 0.1 },
+  { az: 2, d: 140, v: 1, w: 0.8, tip: 0, spin: 0.24 },
   { az: 44, d: 125, v: 0, w: 0.75, tip: 1, spin: 0.14 },
   { az: -20, d: 165, v: 2, w: 0.8, tip: 0, spin: 0.18 },
   { az: 24, d: 185, v: 0, w: 0.8, tip: 1, spin: 0.15 },
@@ -727,6 +727,13 @@ vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod, float lightS
   // The foot stays put; the bend grows with height and drifts over minutes.
   vec2 uv = vT;
   float lift = smoothstep(0.0, 0.7, vT.y);
+  // Advect the broad wedge's folds between turn frames. Pin both ends.
+  if (v == 1) {
+    float collar = vT.y * 21.0 - t * 0.63 + ph;
+    float flow = lift * (1.0 - smoothstep(0.6, 0.92, vT.y));
+    uv.x += flow * (0.024 * sin(collar) + 0.011 * sin(collar * 1.8 + ph));
+    uv.y += flow * 0.016 * sin(0.74 * collar + 8.0 * vT.x);
+  }
   uv.x += lift * (0.07 * sin(vT.y * 2.6 + ph + t * 0.035) + 0.03 * sin(vT.y * 5.3 - t * 0.06 + ph * 2.3));
   // A faster sway on top of it; the top swings most.
   uv.x += vT.y * (0.014 * sin(vT.y * 3.6 + t * 0.11 + ph) + 0.007 * sin(vT.y * 8.5 - t * 0.19 + ph * 1.7));
@@ -762,14 +769,27 @@ vec4 card(int v, vec2 vT, float t, float ph, float spin, float lod, float lightS
   return vec4(rgb / max(c.g, 1e-3) * a, a) * mask;
 }`;
 
+// probe-flipbook.html?export writes the 36 RG8 layers, without mipmaps.
+// Fall back to the staged GPU bake if the book is missing or incompatible.
+export async function loadBook() {
+  if (typeof DecompressionStream === 'undefined') return null;
+  try {
+    const response = await fetch('./funnels.bin');
+    if (!response.ok || !response.body) return null;
+    const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+    const data = new Uint8Array(await new Response(stream).arrayBuffer());
+    return data.length === CARD_W * CARD_H * CARD_NV * CARD_NF * 2 ? data : null;
+  } catch { return null; }
+}
+
 /**
- * Bakes the card frames and packs them as BC5 where the browser has RGTC.
+ * Loads or bakes the card frames. The probe can also pack them as BC5.
  * The programs come from CARD_BAKE_FS and CARD_ENC_FS, linked.
  * @param {WebGL2RenderingContext} gl
- * @param {{ bake: any, enc?: any }} prog
- * @param {{ wait?: () => Promise<any>, raw?: boolean }} [opt] wait runs between frames; raw keeps RG8.
+ * @param {{ bake?: any, enc?: any }} prog
+ * @param {{ wait?: () => Promise<any>, raw?: boolean, data?: Uint8Array | null }} [opt] wait runs between frames; raw keeps RG8.
  */
-export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTimeout(r, 0)), raw = false } = {}) {
+export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTimeout(r, 0)), raw = false, data = null } = {}) {
   const W = CARD_W, H = CARD_H, N = CARD_NV * CARD_NF;
   const LV = Math.floor(Math.log2(Math.max(W, H))) + 1;
   const arrayTex = fmt => {
@@ -781,7 +801,9 @@ export async function bakeCards(gl, prog, { wait = () => new Promise(r => setTim
   };
   const rawTex = arrayTex(gl.RG8), fb = gl.createFramebuffer();
   const t0 = performance.now();
-  for (let v = 0; v < CARD_NV; v++) for (let f = 0; f < CARD_NF; f++) {
+  if (data) {
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, W, H, N, gl.RG, gl.UNSIGNED_BYTE, data);
+  } else for (let v = 0; v < CARD_NV; v++) for (let f = 0; f < CARD_NF; f++) {
     gl.useProgram(prog.bake.p);
     gl.uniform1f(prog.bake.u.uOd, CARD_OD);
     gl.uniform1i(prog.bake.u.uV, v);

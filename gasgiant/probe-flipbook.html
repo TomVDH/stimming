@@ -141,11 +141,35 @@ gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.ST
 gl.enableVertexAttribArray(0);
 gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-/* The bake and the compression, as the toy runs them. */
+/* The reference bake and the optional BC5 experiment. */
 const note = document.getElementById('note');
 const px = new Uint8Array(4);
 // ?raw keeps the two-channel frames as they are, for a same-frame check.
-const book = await bakeCards(gl, P, { raw: QS.has('raw') });
+const book = await bakeCards(gl, P, { raw: QS.has('raw') || QS.has('export') });
+// ?export makes the toy's RG8 array. Keep the native row order for both renderers.
+if (QS.has('export')) {
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  const pixels = CARD_W * CARD_H, layers = CARD_NV * CARD_NF;
+  const rgba = new Uint8Array(pixels * 4), rg = new Uint8Array(pixels * layers * 2);
+  for (let layer = 0; layer < layers; layer++) {
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, book.tex, 0, layer);
+    gl.readPixels(0, 0, CARD_W, CARD_H, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+    if (gl.getError()) throw Error(`Cannot export layer ${layer}`);
+    for (let i = 0, j = layer * pixels * 2; i < rgba.length; i += 4) {
+      rg[j++] = rgba[i];
+      rg[j++] = rgba[i + 1];
+    }
+  }
+  gl.deleteFramebuffer(fb);
+  const stream = new Blob([rg]).stream().pipeThrough(new CompressionStream('gzip'));
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(await new Response(stream).blob());
+  link.download = 'funnels.bin';
+  link.textContent = 'Save funnels.bin';
+  link.style.cssText = 'position:fixed;bottom:20px;left:20px;color:white;background:black;padding:12px';
+  document.body.append(link);
+}
 const glErr = gl.getError();
 
 /* The scene target: half float, as the toy's composite. */

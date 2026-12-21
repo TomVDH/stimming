@@ -17,7 +17,7 @@ import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
-import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, nearCount, twisterUniforms, CARD_BAKE_FS, CARD_MS, bakeCards } from '../twisters.js';
+import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, nearCount, twisterUniforms, CARD_BAKE_FS, CARD_MS, loadBook, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
 import { wetGlassMotion } from '../../shared/wetglass.js';
 import { CABIN_FS } from './cabin.js';
@@ -41,7 +41,7 @@ interface Resume { alt: number; approach?: number; yaw: number; pitch: number; l
 interface GG {
   backend?: string; gpuBench?: (n: number) => Promise<number>;
   S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
-  link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number };
+  link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number; precomputed: boolean };
   dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
 }
 declare global { var __gg: GG; }
@@ -107,10 +107,10 @@ const lastStop = DEPTH_STOPS.length - 1;
 // The far view's bake state (see bakeStrips); Dev changes start a new bake.
 // tex and texD are the front pair the march reads; bTex and bTexD the back pair a job builds.
 // fade runs from 0 to 1 as the view moves from the old bake to the new one.
-const BK: BakeState = { N: 1280, tex: null, texD: null, bTex: null, bTexD: null, dummy: null, fb: null, ok: false, alt: 0, near: 0, gen: 0, done: -1, at: -1e9, job: null, fade: 1 };
+const BK: BakeState = { N: 896, tex: null, texD: null, bTex: null, bTexD: null, dummy: null, fb: null, ok: false, alt: 0, near: 0, gen: 0, done: -1, at: -1e9, job: null, fade: 1 };
 // The rolling rebake (Tom, 2026-11-24): one strip a frame, so the baked clouds keep drifting.
-// A full pass takes about 144 frames; the swap cross-fades over 1.5 s.
-const BK_ROLL_DRAWS = 1, BK_FADE_S = 1.5;
+// A full pass takes 96 frames; the swap cross-fades over 1.5 s.
+const BK_FADE_S = 1.5;
 // ?dev shows the Dev sheet: jump to a layer, render sharper, tune the light and the window.
 const TUNE_DEF = {
   cabin: 'on', devPitch: 0, devYaw: 0,
@@ -281,8 +281,8 @@ const JIT: Vec2[] = Array.from({ length: 8 }, (_, i) => [halton(i + 1, 2) - 0.5,
 // The far view's bake: a cube map round the eye, marched from the near reach out.
 // It builds in strips over a few frames once the eye hangs still, and again when the eye moves.
 // Each strip averages a few jittered passes, so the bake holds no grain.
-// Two draws a frame keep the build's frames near the dive's cost.
-const BK_STRIP = 160, BK_PASS = 3, BK_DRAWS = 2;
+// Each frame draws one strip, including the first build after a stop.
+const BK_STRIP = 112, BK_PASS = 2;
 // Cube faces as GL samples them: the major axis, then the s and t axes.
 const FACES: [Vec3, Vec3, Vec3][] = [
   [[1, 0, 0], [0, 0, -1], [0, -1, 0]], [[-1, 0, 0], [0, 0, 1], [0, -1, 0]],
@@ -341,9 +341,12 @@ const link: Record<string, number> = {};
 function marchCut() {
   const r = D.rung;
   // The dev sheet can pin the clouds at full size and scale the steps.
-  const scale = TUNE.march === 'full' ? 1 : r >= 2 ? 0.34 : 0.5;
+  // Bound the ray count on high-DPI displays independently of the sharp pane.
+  const budget = Math.min(0.5, Math.sqrt(360000 / (W * H)));
+  const scale = TUNE.march === 'full' ? 1 : r >= 2 ? Math.min(0.34, budget) : budget;
+  const travelScale = scale === 1 ? 1 : Math.min(1, 0.7 * budget / scale);
   const steps = (r >= 3 ? 96 : D.level >= 2 ? 190 : 150) * Number(TUNE.steps);
-  return { scale, steps, fine: r >= 3 && TUNE.march !== 'full' ? 0 : 1 };
+  return { scale, travelScale, steps, fine: r >= 3 && TUNE.march !== 'full' ? 0 : 1 };
 }
 
 // The march programs by zone; the deeper ones link after the first frame.
@@ -450,25 +453,22 @@ function stageCards() {
 
 function makeCards() {
   if (cards || gpuCards || cardsJob || !ready) return;
-  if (gpu) {
-    cardsJob = gpu.cards().then(stats => {
-      if (QA) globalThis.__gg.cards = stats;
-      gpuCards = true;
-      if (TUNE.twMode === 'funnelsMix') BK.gen++;
-      touch();
-    });
-    return;
-  }
   cardsJob = (async () => {
-    const pr = await linked(gl, { bake: program(gl, TRI_VS, CARD_BAKE_FS) });
-    gl.bindVertexArray(vao);
-    const r = await bakeCards(gl, pr, { raw: true, wait: () => new Promise(res => requestAnimationFrame(res)) });
-    for (const q of Object.values(pr)) gl.deleteProgram(q.p);
-    cards = r;
+    const data = await loadBook();
+    if (gpu) {
+      const stats = await gpu.cards(data);
+      if (QA) globalThis.__gg.cards = { ...stats, precomputed: !!data };
+      gpuCards = true;
+    } else {
+      const pr: ProgSet = data ? {} : await linked(gl, { bake: program(gl, TRI_VS, CARD_BAKE_FS) });
+      gl.bindVertexArray(vao);
+      const r = await bakeCards(gl, pr, { raw: true, data, wait: () => new Promise(res => requestAnimationFrame(res)) });
+      for (const q of Object.values(pr)) gl.deleteProgram(q.p);
+      cards = r;
+      if (QA) globalThis.__gg.cards = { fmt: r.fmt, mb: +(r.bytes / 1048576).toFixed(1), bakeMs: Math.round(r.bakeMs), encMs: 0, precomputed: !!data };
+    }
     // Only ceiling funnels change the distant cloud density after warmup.
     if (TUNE.twMode === 'funnelsMix') BK.gen++;
-    // ?qa: the cards' format, size and bake times.
-    if (QA) globalThis.__gg.cards = { fmt: r.fmt, mb: +(r.bytes / 1048576).toFixed(1), bakeMs: Math.round(r.bakeMs), encMs: Math.round(r.encMs) };
     touch();
   })();
 }
@@ -549,7 +549,7 @@ function resize(force = false) {
   const mw = Math.max(1, Math.round(W * m.scale)), mh = Math.max(1, Math.round(H * m.scale));
   lastView.fresh = true;
   if (gpu) {
-    gpu.resize(W, H, mw, mh, m.scale, D.level > 0 ? 5 : 3);
+    gpu.resize(W, H, mw, mh, m.travelScale, D.level > 0 ? 5 : 3);
     wake();
     return;
   }
@@ -558,7 +558,7 @@ function resize(force = false) {
   for (const h of T.hist || []) free(gl, h);
   T.march = target(gl, mw, mh);
   // A dive marches at 0.7 of that size; the history sharpens it once the capsule stops.
-  T.marchS = m.scale === 0.5 ? target(gl, Math.max(1, Math.round(mw * 0.7)), Math.max(1, Math.round(mh * 0.7))) : T.march;
+  T.marchS = m.travelScale < 1 ? target(gl, Math.max(1, Math.round(mw * m.travelScale)), Math.max(1, Math.round(mh * m.travelScale))) : T.march;
   T.hist = [target(gl, W, H), target(gl, W, H)];
   T.scene = target(gl, W, H);
   T.cabin = target(gl, W, H);
@@ -722,9 +722,14 @@ function render(dt: number) {
   const cam = path?.cam ?? [0, S.alt, 0];
   if (path) { b.fwd = path.fwd; b.right = path.right; b.up = path.up; }
   const zone = zoneFor(S.alt);
-  const moving = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null;
+  const travelling = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null;
+  const settled = S.alt < 42 && !travelling;
+  const rebuild = !BK.ok || Math.abs(S.alt - BK.alt) > 0.1 || BK.done !== BK.gen || BK.near !== TUNE.bake;
+  // Keep the descent target until the first cube can take the far march.
+  const moving = travelling || (settled && TUNE.bake > 0 && rebuild);
   mapAge += dt;
-  const updateMap = frameNo === 0 || (mapAge > 1 / 30 && S.approach > 0.06 && S.alt > -92);
+  // Below the ammonia only the slow, large-scale weather needs this map.
+  const updateMap = frameNo === 0 || (mapAge >= (S.alt < -4 ? 0.25 : 1 / 30) && S.approach > 0.06 && S.alt > -92);
   if (updateMap) mapAge = 0;
   const m = marchCut();
   const march: Values = { uSun: sunV, uGlobe: path?.globe ?? 0 };
@@ -760,10 +765,13 @@ function render(dt: number) {
     march.uCardK = TUNE.cardK;
     march.uRimK = TUNE.rimK;
   }
-  const scale = moving && m.scale === 0.5 ? 0.7 : 1;
+  const scale = moving ? m.travelScale : 1;
   const dim = (n: number) => Math.max(1, Math.round(Math.round(n * m.scale) * scale));
   const TM = { w: dim(W), h: dim(H) };
   march.uCam = cam;
+  march.uEye = cabinOff() || path ? [0, 0, 0] : b.eye;
+  march.uTan = b.tan;
+  march.uLook = b.lookM;
   march.uFwd = b.fwd; march.uRight = b.right; march.uUp = b.up;
   march.uPixA = 2 * Math.hypot(...b.up) / Math.hypot(...b.fwd) / (path ? H : TM.h);
   march.uT = S.tC;
@@ -786,12 +794,11 @@ function render(dt: number) {
   march.uFlash = flash;
   // The bake: start one when the eye hangs still and the old one no longer fits; stop it when the eye moves.
   // The rolling cube would freeze rotating arms in separate strips.
-  const settled = S.alt < 42 && !S.diving && Math.abs(S.v) < 0.05 && S.slideTo == null;
   // A move stops any job; a rolling one leaves the front bake in use.
   if (BK.job && (!settled || TUNE.bake <= 0 || BK.job.gen !== BK.gen)) { if (!BK.job.roll) BK.ok = false; BK.job = null; }
   BK.fade = Math.min(1, BK.fade + dt / BK_FADE_S);
   if (TUNE.bake > 0 && settled && !BK.job) {
-    if (!BK.ok || Math.abs(S.alt - BK.alt) > 0.1 || BK.done !== BK.gen || BK.near !== TUNE.bake) {
+    if (rebuild) {
       BK.job = { f: 0, k: 0, p: 0, roll: false, gen: BK.gen }; BK.ok = false; BK.fade = 1; BK.alt = S.alt; BK.near = TUNE.bake;
     // ?qa: __gg.noRoll = true holds the rolling rebake, to time it.
     } else if (BK.fade >= 1 && !globalThis.__gg?.noRoll) BK.job = { f: 0, k: 0, p: 0, roll: true, gen: BK.gen };
@@ -865,15 +872,13 @@ function render(dt: number) {
   const j = BK.job;
   if (j) {
     const n = BK.N;
-    for (let i = 0; i < (j.roll ? BK_ROLL_DRAWS : BK_DRAWS) && j.f < 6; i++) {
-      const [uFwd, uRight, uUp] = FACES[j.f];
-      const shift = JIT[(j.p * 3 + 1) % JIT.length];
-      const y = j.k * BK_STRIP;
-      strips.push({ face: j.f, y, height: Math.min(n - y, BK_STRIP), clear: !j.k && !j.p, weight: 1 / BK_PASS,
-        values: { uFwd, uRight, uUp, uMode: 2, uTwHi: 0, uFlash: new Float32Array(16),
-          uSteps: Math.min(400, Math.round(steps * 1.5)), uJit: shift.map(x => x / n), uSeed: j.p * 23 + j.k * 7 + j.f * 3 } });
-      if (++j.p >= BK_PASS) { j.p = 0; if (++j.k >= Math.ceil(n / BK_STRIP)) { j.k = 0; j.f++; } }
-    }
+    const [uFwd, uRight, uUp] = FACES[j.f];
+    const shift = JIT[(j.p * 3 + 1) % JIT.length];
+    const y = j.k * BK_STRIP;
+    strips.push({ face: j.f, y, height: Math.min(n - y, BK_STRIP), clear: !j.k && !j.p, weight: 1 / BK_PASS,
+      values: { uFwd, uRight, uUp, uMode: 2, uTwHi: 0, uFlash: new Float32Array(16),
+        uSteps: Math.min(400, Math.round(steps * 1.5)), uJit: shift.map(x => x / n), uSeed: j.p * 23 + j.k * 7 + j.f * 3 } });
+    if (++j.p >= BK_PASS) { j.p = 0; if (++j.k >= Math.ceil(n / BK_STRIP)) { j.k = 0; j.f++; } }
   }
   const swap = !!j && j.f === 6;
   const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, baked, strips, swap,

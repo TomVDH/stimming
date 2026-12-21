@@ -62,13 +62,13 @@ export async function run(api: BenchApi) {
   await part('Dive, no cabin', -20, true, () => tune('cabin', 'off'), () => tune('cabin', 'on'));
   await part('Half-size march, no bake', -20, false, ...bakeOff);
   await part('Full-size march, no bake', -20, false, () => { tune('bake', 0); tune('march', 'full'); }, () => { tune('march', 'half'); tune('bake', 25); });
-  // The far bake builds over about 72 frames, then it rolls.
+  // The far bake builds over 96 frames, then it rolls.
   S.alt = -20; S.v = 0;
   show('Building the far bake');
   for (let i = 0; i < 300 && !BK.ok; i++) { one(); if (i % 20 === 0) await wait(10); }
   await part('Still, bake ready, rolling', -20, false);
   await part('Still, bake ready, no roll', -20, false, () => { flags.noRoll = true; }, () => { flags.noRoll = false; });
-  for (const [alt, label] of ([[10, 'tops'], [-57, 'mushball fall'], [-80, 'water deck'], [-120, 'shelves'], [-200, 'nave'], [-300, 'gyre'], [-400, 'nest'], [-520, 'dark']] as [number, string][])) await part(`Dive at ${alt} km (${label})`, alt, true);
+  for (const [alt, label] of ([[10, 'tops'], [-70, 'mushball fall'], [-84, 'water deck'], [-120, 'shelves'], [-200, 'nave'], [-300, 'gyre'], [-400, 'nest'], [-520, 'dark']] as [number, string][])) await part(`Dive at ${alt} km (${label})`, alt, true);
   await part('Dive at -20 km again (drift)', -20, true);
   S.alt = -20; S.v = 0;
   const out = { toy: 'gasgiant', when: head[0], gpu: head[1], frame: [canvas.width, canvas.height], hidden: document.hidden, cards: !!flags.cards, rows: rows.map(({ name, med, min }) => ({ name, med, min })) };

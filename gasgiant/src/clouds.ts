@@ -2,10 +2,11 @@
 // Fourteen layers to 640 km down: decks, voids with towers, sheets, a veil. LAYERS in world.js lists them.
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
-import { BROWN_TOP, BROWN_BASE, COMMON } from './world.js';
+import { BROWN_TOP, BROWN_BASE, WATER_TOP, COMMON } from './world.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
 import { BANK } from './ammonia.js';
+import { PANE } from './cabin.js';
 import { TW_DECL, TW_MARCH, CARD_GL } from '../twisters.js';
 
 /* ---------- K: Railgun's tiled 3D billow noise (copied from volcano/clouds.js) ---------- */
@@ -110,6 +111,10 @@ uniform sampler3D uVol;
 // The top deck's baked swirls: SWIRL_FS.
 uniform sampler2D uSwirl;
 uniform vec3 uCam, uFwd, uRight, uUp;
+${PANE}
+uniform mat3 uLook;
+uniform vec3 uEye;
+uniform vec2 uTan;
 uniform float uT, uTMap, uSteps, uFine, uWin, uSeed;
 // A sub-pixel shift each frame; the history pass builds full detail from it.
 uniform vec2 uJit;
@@ -139,6 +144,7 @@ const float SIG = 1.1;
 const float SW_TILE = ${SW_TILE.toFixed(1)};
 const float TOP = 42.0, BOT = -505.0;
 const float BROWN_TOP = ${BROWN_TOP.toFixed(1)}, BROWN_BASE = ${BROWN_BASE.toFixed(1)};
+const float WATER_TOP = ${WATER_TOP.toFixed(1)};
 // This program's zone: it holds only the layers in it.
 const float ZLO = 0.0, ZHI = 0.0;
 const vec3 FLASH_C = vec3(0.64, 0.74, 1.0);
@@ -225,15 +231,17 @@ vec3 riftDir(vec2 xz, float h) {
 float riftLight(vec2 xz, float h) {
   float drop = max(0.0, -h);
   vec2 slope = (xz - RIFT) / (drop + 2.0);
-  vec2 edge = (slope + vec2(2.36, -1.12)) * vec2(0.52, 1.7);
+  vec2 edge = (slope + vec2(2.36, -1.12)) * vec2(0.52, 2.6);
   float r2 = dot(edge, edge);
   if (r2 >= 1.0) return 0.0;
   vec4 lip = textureLod(uVol, vec3(edge * vec2(1.18, 0.09) + vec2(0.21, 0.62), 0.47 + uT * 0.0008), 0.0);
-  // Unequal gaps in the same lip. The finer structure drifts across them.
-  vec4 x = (edge.x + 0.09 * (lip.g - 0.5) - vec4(-0.63, -0.17, 0.24, 0.56))
-    / vec4(0.1, 0.135, 0.075, 0.105);
-  float slits = dot(exp(-x * x), vec4(0.65, 1.0, 0.78, 0.58));
-  float lanes = 0.024 + slits * (0.34 + 0.86 * smoothstep(0.25, 0.75, lip.a));
+  // The broad gaps overlap in the haze. Smaller breaks split the bright bands.
+  float u = edge.x + 0.07 * (lip.g - 0.5);
+  vec4 x = (u - vec4(-0.63, -0.17, 0.24, 0.56)) / vec4(0.105, 0.125, 0.085, 0.11);
+  vec3 y = (u - vec3(-0.39, 0.055, 0.405)) / vec3(0.065, 0.055, 0.045);
+  float slits = dot(exp(-x * x), vec4(0.52, 0.83, 0.6, 0.46))
+              + dot(exp(-y * y), vec3(0.48, 0.38, 0.3));
+  float lanes = 0.09 + slits * (0.45 + 0.6 * smoothstep(0.2, 0.8, lip.a));
   return (1.0 - smoothstep(0.12, 1.0, r2)) * mix(1.0, lanes, smoothstep(0.0, 5.0, drop));
 }
 // A break in a void's ceiling: ragged gaps 20 to 40 km across that drift slowly.
@@ -258,7 +266,7 @@ float breakAt(vec2 xz, float seed, float soft) {
 }
 // The void round a height, floor included: its ceiling and its seed. x under -1000 means none.
 vec2 voidOver(float h) {
-  return h > BROWN_TOP - 6.0 && h < 0.0 ? vec2(2.0, 3.1) : h > -70.0 && h < BROWN_BASE ? vec2(BROWN_BASE, 7.7)
+  return h > BROWN_TOP - 6.0 && h < 0.0 ? vec2(2.0, 3.1) : h > WATER_TOP - 6.0 && h < BROWN_BASE ? vec2(BROWN_BASE, 7.7)
     : h > -236.0 && h < -158.0 ? vec2(-158.0, 11.3) : h > -366.0 && h < -262.0 ? vec2(-262.0, 5.9)
     : h > -431.0 && h < -385.0 ? vec2(-385.0, 9.4) : vec2(-1e4, 0.0);
 }
@@ -567,9 +575,9 @@ float dens(vec3 p, float lod, float fine, float full) {
     if (h > BROWN_BASE) {} else
     // @end
     // @seg mushball
-    if (h > -64.0) {
+    if (h > WATER_TOP) {
       // The mushball fall: darker towers, and slush hail falling in streaks.
-      d = tower(p, h, -64.0, BROWN_BASE, 7.7, nb, 48.0, 0.5, f) * (0.6 + 0.4 * n1.b);
+      d = tower(p, h, WATER_TOP, BROWN_BASE, 7.7, nb, 48.0, 0.5, f) * (0.6 + 0.4 * n1.b);
       gAlb = mix(pal(0.95 + 0.15 * n1.a), pal(0.45), f);
       gOpen = f;
       // The hail falls in patches 50 to 100 km across, at 0.6 km/s.
@@ -579,14 +587,14 @@ float dens(vec3 p, float lod, float fine, float full) {
         float mb = 0.18 * mp * smoothstep(0.62, 0.85, st);
         if (mb > d) { d = mb; gAlb = vec3(0.85, 0.9, 0.95); gOpen = 0.6; }
       }
-      vd = vec4(-64.0, BROWN_BASE, 7.7, 0.95);
+      vd = vec4(WATER_TOP, BROWN_BASE, 7.7, 0.95);
       vk = vec4(60.0, 0.15, 0.4, 0.45);
     } else
     // @end
     // @seg water
     if (h > -92.0) {
       // The water deck, heaped where the storm's wake churns.
-      float top = -64.0 + 22.0 * m.a * n1.a + 5.0 * (nb - 0.5);
+      float top = WATER_TOP + 22.0 * m.a * n1.a + 5.0 * (nb - 0.5);
       float sh = min(top - h, (h + 92.0) * 0.8);
       float cov = smoothstep(0.3, 0.5, nc.a + 0.4 * m.a + 0.08 * (nb - 0.5));
       d = smoothstep(0.0, 1.6 + lod, sh) * (0.5 + 0.5 * n1.b) * cov;
@@ -823,6 +831,17 @@ vec4 twFar(vec4 f, float fd, vec4 L, float tL, vec3 hz) {
 void main() {
   vec3 ro = uCam;
   vec2 c = (vUv + uJit) * 2.0 - 1.0;
+  // Skip rays hidden by the wall. Leave room for the wet glass, bloom and
+  // the five central cabin light taps. Cube faces need the whole view.
+  if (uEye.z > 0.0 && uMode < 1.5 && max(abs(c.x), abs(c.y)) > 0.31) {
+    vec3 d = uLook * vec3(c * uTan, -1.0);
+    vec2 pane = uEye.xy * -d.z + d.xy * (DEPTH + uEye.z);
+    if (any(greaterThan(abs(pane), (INB + 0.05) * -d.z))) {
+      o = vec4(0.0, 0.0, 0.0, 1.0);
+      oD = vec4(0.0);
+      return;
+    }
+  }
   vec3 rd = normalize(uFwd + c.x * uRight + c.y * uUp);
   float camH = altOf(ro);
   // The slab of cloud between the top shell and the bottom shell.
@@ -900,6 +919,13 @@ void main() {
       float dn = 0.0;
       if (local < 1.0) dn = dens(p, lod, uFine * (1.0 - smoothstep(1.5, 3.0, lod)), 1.0);
       dn = mix(dn,bank.r*1.12,local);
+      // Cross the open gas in longer steps. Keep the first cloud hit, the
+      // floor, ceiling and the separately marched funnels at full detail.
+      // @seg upper
+      if (dn <= 0.003 && sk >= 1.0 && uTwCard < 2.5 && p.y < -8.0 && p.y > BROWN_TOP + 9.0) {
+        ds += min(ds * 0.8, max(0.0, 2.2 - ds));
+      }
+      // @end
       // At the first hit, step back and come in again at a fifth of the step.
       if (dn > 0.003 && !refined && ds > 0.5) {
         refined = true;
@@ -954,7 +980,7 @@ void main() {
           vec3 gap = vec3(p.x - RIFT.x, h, p.z - RIFT.y);
           float lip = exp(-dot(gap, gap) / 78.0);
           float pool = riftLight(p.xz, h) * smoothstep(BROWN_TOP - 6.0, BROWN_TOP, h);
-          diffuse += vec3(1.0, 0.92, 0.78) * (9.0 * lip + 0.86 * pool) * (0.36 + lit)
+          diffuse += vec3(0.88, 1.0, 0.81) * (8.0 * lip + 0.86 * pool) * (0.36 + lit)
             * (1.0 - smoothstep(0.0, 5.0, h)) * uRays;
         }
         vec3 sky = SKY_C * L.a * (0.25 + 0.75 * open) * (0.6 + 0.4 * ring);
@@ -1027,7 +1053,7 @@ void main() {
         float hg = altOf(p);
         // The voids stay clear to the horizon; the gaps between sheets stay fairly clear.
         // Over the tops the air clears, so the deck runs to its far horizon.
-        float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 520.0 * band(hg, BROWN_TOP, 0.0, 3.0) + 300.0 * band(hg, -64.0, BROWN_BASE, 3.0)
+        float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 520.0 * band(hg, BROWN_TOP, 0.0, 3.0) + 300.0 * band(hg, WATER_TOP, BROWN_BASE, 3.0)
           + 500.0 * band(hg, -230.0, -158.0, 6.0) + 700.0 * band(hg, -360.0, -262.0, 6.0)
           + 60.0 * band(hg, -140.0, -92.0, 6.0) + 60.0 * band(hg, -470.0, -425.0, 6.0) + 300.0 * band(hg, -425.0, -385.0, 3.0) + 40.0 * step(hg, -500.0);
         float sg = air / (mfp * uTune.w);
@@ -1057,11 +1083,10 @@ void main() {
             if (fan > 0.0) {
               vec3 toGap = riftDir(p.xz, hg);
               float phase = mix(1.0, clPhase(dot(rd, toGap)), 0.38);
-              shT += 17.0 * fan * phase / (1.0 - hg * 0.14);
+              shT += 21.0 * fan * phase / (1.0 - hg * 0.14);
             }
-            // Not the void's green: pearl under the ceiling, then rose-violet or ice blue by place.
-            float hue = textureLod(uVol, vec3(p.xz / 340.0, 0.47), 0.0).b;
-            vec3 rc = mix(vec3(1.0, 0.88, 0.72), mix(vec3(0.86, 0.62, 1.0), vec3(0.55, 0.84, 1.0), smoothstep(0.35, 0.65, hue)), smoothstep(0.05, 0.7, fall));
+            // The green filter strengthens along the path through the gas.
+            vec3 rc = mix(vec3(0.94, 1.0, 0.84), vec3(0.61, 0.93, 0.77), smoothstep(0.0, 0.65, fall));
             float lum = dot(lut(vo.x + 6.0).rgb, vec3(0.3, 0.5, 0.2));
             // Far off, the shafts take the void's green too.
             rc = mix(rc, normalize(lut(hg).rgb * vec3(0.36, 0.72, 0.5)) * 1.5, smoothstep(60.0, 420.0, t) * 0.75);

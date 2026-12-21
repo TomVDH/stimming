@@ -41,6 +41,11 @@ vec3 nearFog(vec3 c, vec3 d, vec3 X0, vec3 air, out float Tn) {
 }`;
 /* ---------- end K ---------- */
 
+// Both the liner and the cloud march use the outer pane in capsule metres.
+export const PANE = /* glsl */`
+const vec2 INB = vec2(0.305, 0.225);
+const float DEPTH = 0.16;`;
+
 export const CABIN_FS = /* glsl */`#version 300 es
 precision highp float;
 precision highp sampler3D;
@@ -63,8 +68,9 @@ uniform float uFrame;
 uniform float uBloomK, uTime, uWipe, uFrost, uWet, uRush, uHeat, uFlash, uAsp, uEntry, uDeck;
 const float PI = 3.14159265;
 // The window, metres: the rim opening narrows to the outer pane.
-const vec2 OUTB = vec2(0.37, 0.275), INB = vec2(0.305, 0.225);
-const float ROUT = 0.12, RIN = 0.09, DEPTH = 0.16;
+${PANE}
+const vec2 OUTB = vec2(0.37, 0.275);
+const float ROUT = 0.12, RIN = 0.09;
 // The wall bows toward the eye at its sides.
 const float BOW = 0.06;
 // The bezel: a raised ring 3 cm wide round the rim.

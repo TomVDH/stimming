@@ -184,7 +184,7 @@ class DiveGPU {
     await Promise.all([
       ...['bake', 'bank', 'funnel', 'swirl', 'wall', 'belts'].map(name => this.link(name, byte, vs)),
       ...['map', 'hist', 'comp', 'bok', 'down', 'up', 'cabin', ...Object.keys(ZONES)].map(name => this.link(name, hdr, vs)),
-      this.link('fin', this.format, screen), this.link('cards', 'rg8unorm', vs),
+      this.link('fin', this.format, screen),
       this.link('mip', byte, vs, mip), this.link('cardMip', 'rg8unorm', vs, mip),
     ]);
     this.device.pushErrorScope('validation');
@@ -223,20 +223,28 @@ class DiveGPU {
     const error = await this.device.popErrorScope();
     if (error) throw Error(error.message);
   }
-  async cards() {
+  async cards(data: Uint8Array<ArrayBuffer> | null) {
     const start = performance.now(), layers = CARD_NF * CARD_NV;
     const book = this.texture(CARD_W, CARD_H, 'rg8unorm', layers, true);
-    for (let i = 0; i < layers; i++) {
-      await new Promise(requestAnimationFrame);
+    if (data) {
+      this.device.queue.writeTexture({ texture: book }, data, { bytesPerRow: CARD_W * 2, rowsPerImage: CARD_H },
+        [CARD_W, CARD_H, layers]);
+    } else {
+      await this.link('cards', 'rg8unorm', this.device.createShaderModule({ code: vertex() }));
+    }
+    // Keep mip generation in small batches on the first descent.
+    const batch = data ? 6 : 1;
+    for (let i = 0; i < layers; i += batch) {
+      if (i || !data) await new Promise(requestAnimationFrame);
       this.begin();
-      this.draw('cards', arrayView(book, i), { uV: Math.floor(i / CARD_NF), uT: (i % CARD_NF) / CARD_NF, uOd: CARD_OD });
-      this.mips('cardMip', book, i);
+      if (!data) this.draw('cards', arrayView(book, i), { uV: Math.floor(i / CARD_NF), uT: (i % CARD_NF) / CARD_NF, uOd: CARD_OD });
+      for (let k = i; k < Math.min(i + batch, layers); k++) this.mips('cardMip', book, k);
       this.submit();
     }
     this.fixed.uBook = book.createView({ dimension: '2d-array' });
     return { fmt: 'RG8', mb: CARD_W * CARD_H * layers * 8 / 3 / 1048576, bakeMs: performance.now() - start, encMs: 0 };
   }
-  resize(w: number, h: number, mw: number, mh: number, scale: number, levels: number) {
+  resize(w: number, h: number, mw: number, mh: number, travelScale: number, levels: number) {
     this.w = w; this.h = h;
     for (const t of this.pool) t.destroy();
     this.pool = [];
@@ -249,7 +257,7 @@ class DiveGPU {
     for (const key of ['scene', 'cabin', 'cur', 'prev']) t[key] = alloc();
     t.bok = alloc(w >> 1, h >> 1);
     for (const suffix of ['', 'S']) {
-      const k = suffix && scale === 0.5 ? 0.7 : 1;
+      const k = suffix ? travelScale : 1;
       const x = Math.round(mw * k), y = Math.round(mh * k);
       t['march' + suffix] = alloc(x, y);
       t['depth' + suffix] = alloc(x, y, 'r16float');
