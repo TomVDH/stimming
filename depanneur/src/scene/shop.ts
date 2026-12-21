@@ -3,7 +3,8 @@ import { ExtrudeGeometry, Group, MeshBasicMaterial, PlaneGeometry, PointLight, S
 import { Fn, positionWorld } from 'three/tsl';
 import { CUT, FRONT, HOUSE } from '../measures.ts';
 import { ok } from '../color.ts';
-import { BEAMS, CASTS, FRONT_PANE, LEVEL, SIDE_PANE, TUBE, TUBES, indoors, rgb, type Pane } from '../light.ts';
+import { BEAMS, CASTS, DOOR_PANE, FRONT_PANE, LEVEL, SIDE_PANE, TUBE, TUBES, indoors, rgb, type Pane } from '../light.ts';
+import { QUARTIER, type Print } from '../posters.ts';
 import { M, bake, box, icicles, live, panel, put, shade } from './kit.ts';
 import { advert, fascia, mottledGlass, ouvert, transom } from './print.ts';
 import { stock } from './stock.ts';
@@ -17,6 +18,7 @@ export interface ShopState {
 }
 export interface Shop {
   group: Group;
+  posters(prints: Print[]): void;
   set(on: ShopState): void;
   /** Takes the shop's level from LEVEL. */
   dim(): void;
@@ -96,9 +98,7 @@ export function createShop(wake: () => void): Shop {
     for (const x of [(a + mid) / 2, (mid + b) / 2]) {
       put(f, new PlaneGeometry((b - a) / 2, 2.05), glass, x, 1.725, 0);
     }
-    for (const [x, y, w, h, i] of pane.sheets) {
-      papers.push(advert(f, i, x, y, w, h));
-    }
+    for (const slot of pane.sheets) papers.push(advert(f, slot));
     for (let x = a; x < b; x += .24) box(f, M.iron, [x, x + .01], [.06, .63], [0, .015]);
     box(f, M.steel, [a, b], [.57, .64], [0, .12]);
     // The beam does the rest: this is the light that the glass scatters.
@@ -121,6 +121,18 @@ export function createShop(wake: () => void): Shop {
   box(cut, M.green, [0.55, w], [0, 0.65], [-0.2, 0]);
   box(cut, M.trim, [-0.55, 0.55], [1.15, 1.21], [0, 0.05]);
   const { sheets, blades, doorGlass } = threshold(front, side, cut);
+  for (const slot of DOOR_PANE.sheets) papers.push(advert(cut, slot));
+  const sheet = new Image();
+  let selection = QUARTIER;
+  const posters = (prints: Print[]) => {
+    selection = prints;
+    if (!sheet.naturalWidth) return;
+    for (const p of papers) p.set(sheet, prints[p.index]);
+    for (const beam of BEAMS) beam.repaint(prints);
+    wake();
+  };
+  sheet.onload = () => posters(selection);
+  sheet.src = './posters.webp';
   byTubes.push(panel(cut, TUBE, 2.2, 1.1, 2.1, 0, 1.5, 0.05));
   bySign.push(panel(cut, ok(.93, .07, 76), 12, 1.45, .22, 0, 2.72, .37, 1.55));
 
@@ -172,13 +184,13 @@ export function createShop(wake: () => void): Shop {
     glass.emissiveIntensity = doorGlass.emissiveIntensity = .32 * k * TUBES.value;
     for (const m of [...sheets, ...labels]) m.emissiveIntensity = .44 * k * TUBES.value;
     for (const blade of blades) blade.emissiveIntensity = open ? .21 * k : 0;
-    for (const paper of papers) paper.emissiveIntensity = .96 * k * TUBES.value;
+    for (const paper of papers) paper.material.emissiveIntensity = .96 * k * TUBES.value;
     bySign.forEach((l, i) => { l.intensity = open ? lit[i] * k : 0; });
     for (const s of signs) s.color.setScalar(open ? 2.1 * k : .02);
     neon.color.setScalar(open ? 4 * k : .006);
   };
   return {
-    group: g,
+    group: g, posters,
     dim,
     set(on) {
       TUBES.value = on.rows.filter(Boolean).length / 3;

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-21T06:40:57Z
-updated_at: 2026-12-21T07:46:42Z
+updated_at: 2026-12-21T08:03:52Z
 parent: stimming-sayr
 ---
 
@@ -44,4 +44,10 @@ Tom: one more fidelity pass.
 - [x] Dim the plume and refine icicles.
 - [x] Match the street lights to 1970s Montréal.
 
-- [ ] Fit artwork from Tom’s two poster collages to the folded window sheets.
+- [x] Fit artwork from Tom’s two poster collages to the folded window sheets.
+
+Tom: extract logos too and let me select the poster slots. Make a couple of variations.
+- [x] Two arrangements, individually selectable slots, and light through the current posters.
+
+Tom: add stacks and clusters of small stickers by the doorway, including credit cards.
+- [ ] Fit period payment decals and small window stickers.

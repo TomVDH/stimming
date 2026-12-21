@@ -23,7 +23,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - The design and the build plan: `docs/plans/depanneur.md`. Tom judges each step before the next.
 - `src/measures.ts` holds every size.
 - Snow and weather came first. The street, the cars and the lamps followed; the shop and its building came after (Tom, 2026-12-19: "not yet the store and corner building"; then "for the building, the dep interior etc (we will make use of sonder shaders for apartments above").
-- No brand on the sign or the posters.
+- The shop name is fictional. Tom supplied two poster sheets and asked for their logos in the windows (2026-12-21).
 
 ## Direction
 
@@ -39,6 +39,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Lively.
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
 - Settings and Dev share Storm and Fog.
+- Dev > Posters: apply Quartier or Tabagerie to all seven slots. Use the arrows on a slot to choose a print or Clear. The three front slots run from the stairs to the neon, the three side slots from the door down Maridat. The last slot is beside the door.
 - Dev (`?dev`): Light (Street light, Shop light, Sky light, Snow glow, Window shadows, Shadow softness), Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Screen reflections, Smoke, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
 - Snow crystals has Brightness, Radius, Density, Spread and Wind lift. Set Wind lift to zero for still glints. Set Brightness to zero to hide them.
 
@@ -75,6 +76,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
 | `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |
 | `src/scene/print.ts`, `threshold.ts` | Dépanneur Maridat and Tabagerie Gardavoux light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, crates and newspaper box |
+| `src/posters.ts`, `posters.webp` | The 19 crops from Tom's sheets, their ink colours and the two sets. The paper and its shadow fit the same rectangle. |
 | `src/scene/stock.ts`, `bake/cooler.py` | Aisles, wrappers, checkout and refrigerated stock. Blender bakes the cooler to `cooler.webp` |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door, landing and stair |
@@ -131,6 +133,8 @@ Measured 2026-12-20, WebGPU, at 1309 x 1068, with the flat filling the frame, th
 ## State and storage
 
 `stimming.depanneur.look` keeps the Look.
+
+`stimming.depanneur.posters.slot0` through `slot6` keep the seven picks. A new visit with no picks starts with Quartier.
 
 ## Attributions
 

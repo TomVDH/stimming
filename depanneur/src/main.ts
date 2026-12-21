@@ -19,7 +19,7 @@ import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL, MERCURY } from './light.ts';
 import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
-import { createBar, H, shift, showTime } from './ui/bar.ts';
+import { createBar, H, readPosters, shift, showTime } from './ui/bar.ts';
 
 if (document.querySelector('.intro')) playIntro({ ready: pageReady(9000) });
 mark('build');
@@ -31,6 +31,8 @@ try {
   const view = await createView(document.getElementById('view') as HTMLCanvasElement, shot);
   const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
   const street = createStreet(look);
+  H.posters = shop.posters;
+  shop.posters(readPosters(bar));
   view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
   shop.set({ sign: true, fridge: true, rows: [true, true, true] });
   let rooms: Rooms | null = null;

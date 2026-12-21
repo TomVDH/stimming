@@ -16,6 +16,7 @@ import { SMOKEV } from '../scene/chimney.ts';
 import { GIV, LEVEL, SSR } from '../light.ts';
 import { CAM } from '../camera.ts';
 import { SHOTS } from '../shots.ts';
+import { ART, QUARTIER, SLOTS, TABAGERIE, type Print } from '../posters.ts';
 
 import { OPEN, END, createShift, clockText } from '../night/shift.ts';
 
@@ -35,7 +36,28 @@ export function showTime(ui, hour: number) {
 }
 
 /** What the bar drives; main.ts fills it once the view stands. */
-export const H = { film: (): unknown => null, look: (_film: boolean) => {}, wake: () => {}, light: () => {}, bounce: () => {}, rooms: () => {}, view: (_id: string) => {}, next: () => {}, home: () => {} };
+export const H = { film: (): unknown => null, look: (_film: boolean) => {}, wake: () => {}, light: () => {}, bounce: () => {}, rooms: () => {}, posters: (_prints: Print[]) => {}, view: (_id: string) => {}, next: () => {}, home: () => {} };
+
+const prints = [...Object.entries(ART).map(([value, [label]]) => ({ value, label })), { value: 'empty', label: 'Clear' }];
+const slotKey = (i: number) => `posters.slot${i}`;
+export function readPosters(ui): Print[] {
+  return SLOTS.map((_, i) => ui.setting(slotKey(i)).value);
+}
+
+function posterRows(change: (set?: Print[]) => void) {
+  const group = 'Posters';
+  const preset = (label: string, set: Print[]) => ({
+    group, type: 'button', id: `posters.${label}`, label, text: 'Apply set',
+    hint: 'Replace all seven posters with this arrangement.', onClick: () => change(set),
+  });
+  return [
+    preset('Quartier', QUARTIER), preset('Tabagerie', TABAGERIE),
+    ...SLOTS.map((label, i) => ({
+      type: 'choice', group, label, id: slotKey(i), value: QUARTIER[i], persist: true,
+      options: prints, onPick: () => change(),
+    })),
+  ];
+}
 
 const KEYS = [['drag', 'Pan on the shop, shovel on the snow'], ['right drag', 'Pan anywhere, or drag with two fingers'], ['scroll', 'Move closer or back, or pinch'], ['let go', 'Throw the snow'], ['arrows', 'Shovel with the keyboard'], ['V', 'Next view'], ['home', 'Reset the camera']];
 const VIEW = { type: 'choice', id: 'view', label: 'View', value: SHOTS[0].id, persist: true, options: SHOTS.map(s => ({ value: s.id, label: s.label })), onPick: v => H.view(v) };
@@ -98,7 +120,11 @@ const DEV = [
 ];
 
 export function createBar() {
-  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
+  const posters = posterRows(set => {
+    set?.forEach((id, i) => ui.setting(slotKey(i)).set(id));
+    H.posters(readPosters(ui));
+  });
+  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
   readRows(ui, 'ssr', SSR);
   readRows(ui, 'smoke', SMOKEV);

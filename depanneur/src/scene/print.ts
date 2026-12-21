@@ -1,6 +1,7 @@
 // The shop's printed matter, painted once at opening.
 import { CanvasTexture, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace } from 'three/webgpu';
-import { put } from './kit.ts';
+import { fitPrint, type Print, type Slot } from '../posters.ts';
+import { live, put } from './kit.ts';
 
 type Ink = CanvasRenderingContext2D;
 const cream = '#fff1cb', red = '#bd1716', black = '#20191a';
@@ -151,74 +152,18 @@ export function ouvert() {
   });
 }
 
-// Order matches the six colours of paper in the window masks.
-const specials = [
-  ['#c92718', 'BIÈRE', '12,99 $', '6 × 341 ml', cream],
-  ['#ffce35', 'SPÉCIAL', '2 / 5 $', 'CROUSTILLES', black],
-  ['#114081', 'LOTO', '8 M$', 'TIRAGE CE SOIR', '#fff4cd'],
-  ['#fff2ca', 'BAGELS', '6 / 4 $', 'AU SÉSAME', red],
-  ['#157049', 'LAIT', '4 L', 'EN SACS', '#fff9e1'],
-  ['#ed7426', 'GLACE', '3,49 $', 'LE SAC', black],
-];
+function tape(g: Ink, colour: string) {
+  g.fillStyle = colour;
+  for (const x of [48, 350]) {
+    g.save(); g.translate(x, 7); g.rotate(x < 200 ? -.27 : .16);
+    g.fillRect(-42, -14, 84, 39); g.restore();
+  }
+}
+
 /** The paper bows inwards between the taped corners. */
-export function advert(g: Group, i: number, x: number, y: number, width: number, height: number) {
-  const [base, title, amount, note, ink] = specials[i];
-  const h = i === 0 || i === 2 || i === 5 ? 570 : 290;
-  const rand = scatter(529 + i);
-  const tape = (g: Ink, colour: string) => {
-    g.fillStyle = colour;
-    for (const x of [48, 350]) {
-      g.save(); g.translate(x, 7); g.rotate(x < 200 ? -.27 : .16);
-      g.fillRect(-42, -14, 84, 39); g.restore();
-    }
-  };
-  const map = paint(400, h, g => {
-    g.fillStyle = base; g.fillRect(0, 0, 400, h);
-    g.strokeStyle = ink; g.lineWidth = 6; g.strokeRect(12, 12, 376, h - 24);
-    word(g, title, 200, h * .21, h * .235, 345, ink);
-    if (i === 0) {
-      for (const x of [83, 151, 220]) {
-        g.save(); g.translate(x, 183); g.rotate((x - 151) / 530);
-        g.fillStyle = '#401c13'; g.beginPath(); g.roundRect(-27, 38, 54, 131, 16); g.fill();
-        g.fillRect(-13, 0, 26, 50); g.fillStyle = '#deb25c'; g.fillRect(-16, 0, 32, 9);
-        g.fillStyle = cream; g.fillRect(-27, 69, 54, 66); g.fillStyle = red;
-        g.fillRect(-27, 89, 54, 23); g.fillStyle = '#fff8c759'; g.fillRect(-20, 51, 7, 106);
-        g.restore();
-      }
-      word(g, '6', 314, 264, 150, 95, cream);
-    }
-    if (i === 5) for (let k = 0; k < 5; k++) {
-      g.save(); g.translate(66 + 65 * k, 237 + rand() * 42); g.rotate(rand());
-      g.fillStyle = '#a1d4db'; g.strokeStyle = '#f9fffb';
-      g.beginPath(); g.roundRect(-45, -45, 90, 90, 13); g.fill(); g.stroke();
-      g.fillStyle = '#f9fffb'; g.fillRect(-32, -32, 42, 9); g.restore();
-    }
-    if (i === 2) for (let k = 0; k < 14; k++) {
-      const x = 26 + 87 * (k % 5), y = 186 + 120 * Math.floor(k / 5) + rand() * 40;
-      g.fillStyle = k % 2 ? '#e83612' : cream;
-      g.beginPath(); g.arc(x, y, 31, 0, Math.PI * 2); g.fill();
-      word(g, `${3 * k + 2}`, x, y, 32, 49, k % 2 ? cream : black);
-    }
-    g.save(); g.translate(200, h * .54); g.rotate(-.065);
-    if (i === 2) {
-      g.fillStyle = '#f7c21b'; g.beginPath();
-      for (let n = 0; n < 32; n++) {
-        const r = n % 2 ? .77 : 1, a = Math.PI * n / 16;
-        g.lineTo(194 * r * Math.cos(a), 125 * r * Math.sin(a));
-      }
-      g.fill();
-    }
-    const low = i === 0 || i === 5;
-    word(g, amount, 0, low ? 99 : 0, h * (low ? .2 : .36), i === 2 ? 260 : 344, i === 2 ? '#901408' : ink, i === 2 ? 'Arial' : '"Marker Felt", "Comic Sans MS", cursive');
-    g.restore();
-    word(g, note, 200, h * (low ? .9 : .855), h * (low ? .092 : .14), 340, ink);
-    for (let n = 0; n < 7600; n++) {
-      g.fillStyle = n % 3 ? '#ede4bb25' : '#2c232326';
-      g.fillRect(rand() * 400, rand() * h, 1 + rand() * 3, 1 + rand());
-    }
-    g.fillStyle = '#1b090930'; g.fillRect(0, h / 2, 400, 3);
-    tape(g, '#eadab480');
-  });
+export function advert(g: Group, slot: Slot) {
+  const [x, y, , , i] = slot, h = 400, rand = scatter(529 + i);
+  const map = paint(400, h, () => {});
   // Data maps are linear. Tape catches the lamp; the uncoated stock scatters it.
   const roughnessMap = paint(400, h, g => {
     g.fillStyle = '#d7d7d7'; g.fillRect(0, 0, 400, h);
@@ -235,14 +180,32 @@ export function advert(g: Group, i: number, x: number, y: number, width: number,
   });
   roughnessMap.colorSpace = bumpMap.colorSpace = NoColorSpace;
   const m = new MeshStandardMaterial({ map, bumpMap, bumpScale: .001, roughnessMap, emissiveMap: map, emissive: 0xffffff });
-  const geo = new PlaneGeometry(width, height, 12, 16), pos = geo.attributes.position;
+  const geo = new PlaneGeometry(1, 1, 12, 16), pos = geo.attributes.position;
   for (let j = 0; j < pos.count; j++) {
-    const u = pos.getX(j) / width, v = .5 - pos.getY(j) / height;
+    const u = pos.getX(j), v = .5 - pos.getY(j);
     pos.setZ(j, -.006 * Math.abs(Math.sin(v * Math.PI * 2)) - v * v * (.02 + .015 * Math.sin(i + 13 * u)));
   }
   geo.computeVertexNormals();
-  put(g, geo, m, x + width / 2, y + height / 2, -.005).rotation.z = Math.sin(i * 5) * .035;
-  return m;
+  const mesh = live(put(g, geo, m, x, y, -.005));
+  mesh.rotation.z = Math.sin(i * 5) * .035;
+  mesh.visible = false;
+  let current: Print | undefined;
+  return {
+    material: m, index: i,
+    set(sheet: HTMLImageElement, id: Print) {
+      if (id === current) return;
+      current = id;
+      const art = fitPrint(slot, id);
+      mesh.visible = !!art;
+      if (!art) return;
+      mesh.scale.set(art.w, art.h, 1);
+      const ink: Ink = map.image.getContext('2d');
+      ink.drawImage(sheet, art.sx, art.sy, art.sw, art.sh, 0, 0, 400, h);
+      ink.fillStyle = '#1b090925'; ink.fillRect(0, h / 2, 400, 3);
+      tape(ink, '#eadab459');
+      map.needsUpdate = true;
+    },
+  };
 }
 
 /** Frost clings to the putty. Old thumbprints cluster round the pull. */
@@ -303,7 +266,6 @@ export function notices() {
   return {
     cat,
     lease: paper('3 ½', 'À LOUER', '1er JUILLET • PAS DE COUPLE', black, '#f6c14c'),
-    tobacco: paper('18 +', 'TABAC', 'PIÈCE D’IDENTITÉ EXIGÉE', red),
     hours: paper('7 h à 23 h', '7 JOURS', 'POUSSEZ', cream, '#153147'),
     returns: paper('ON REPREND', 'LES VIDES', 'À LA CAISSE', '#144279'),
     daily: paper('LE SOIR', 'Le pont fermé', 'MONTRÉAL       1,50 $', black, '#e7dfce'),

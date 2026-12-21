@@ -68,7 +68,6 @@ export function threshold(front: Group, side: Group, cut: Group) {
     sticker(front, paper.cat, -2.56, 1.63, .012, .39, .56, -.048),
     sticker(front, paper.lease, -3.06, 1.06, .012, .385, .245, .057),
     sticker(cut, paper.hours, 0, 1.81, .02, .45, .3),
-    sticker(cut, paper.tobacco, .92, 1.56, .02, .38, .25, -.025),
   ];
   const blades = [streetSign(front, false), streetSign(side, true)];
 

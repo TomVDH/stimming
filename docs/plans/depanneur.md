@@ -35,7 +35,7 @@ So you look down from the balcony across the street. The camera does not move.
 |---|---|
 | Building | Two storeys of dark brick, a flat roof with a cornice, two dim windows upstairs. The shop fills the ground floor. |
 | Sign | A lit band around the corner: DÉPANNEUR MARIDAT on Villeneuve, BIÈRE & VIN above the door, TABAGERIE GARDAVOUX on the side street. |
-| Windows | Posters cover part of the glass, lit from behind. Light comes out in coloured patches on the snow. Posters are shapes and prices: no brand. |
+| Windows | Posters cover part of the glass, lit from behind. Light comes out in coloured patches on the snow. Tom supplied the posters and asked for the logos and selectable slots on 2026-12-21. |
 | Inside | White tubes, shelves, a counter, a beer fridge at the back. |
 | Door | Recessed, left of the windows. One step up from the walk. |
 | Neighbour | A dark house with an outside iron staircase that catches the snow. |
@@ -146,7 +146,7 @@ Lens, exact sizes, snowfall rate, blade width, figure count, quality steps, post
 ## Global constraints
 
 - Importmap: ramen's block, word for word. No other library. No edit in `shared/` from this toy's branch.
-- Code comments: `.claude/rules/adjudant-code.md`. No em dashes. No brand names. Stage text: the sign and posters only.
+- Code comments: `.claude/rules/adjudant-code.md`. No em dashes. The shop name is fictional. The window ads may use the logos in Tom's sheets.
 - Units are metres. x is right, y is up, z comes toward the camera. The shop front stands at z = 0.
 - `src/measures.ts` is the one source for sizes. No module repeats a number from it.
 - 30 fps or better at 1280 x 800, Standard. `npm run check` gives 0 errors. Clean console.
