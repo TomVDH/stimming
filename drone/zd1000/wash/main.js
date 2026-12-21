@@ -23,7 +23,8 @@ import { createTether } from './tether.js';
 import { createJet } from './jet.js';
 import { createMist } from './mist.js';
 import { envCity, canyon } from './city.js';
-import { followRing, startRing } from './ring.js';
+import { followRing, startRing, ringBase, ringOld } from './ring.js';
+import { createProgress } from './progress.js';
 import { createRooms } from './interior.js';
 import { createCityEnv } from './env.js';
 
@@ -173,6 +174,8 @@ const grime = createGrime(renderer, { size: touch ? 1024 : 2048, patchSize: touc
 FU.clean.value = q.has('dev') && q.has('clean') ? 1 : 0;
 FU.dirt.value = grime.texture;
 FU.dirtHi.value = grime.hi;
+const progress = createProgress(renderer, grime.texture, chime);
+FU.done.value = progress.done;
 // The water maps' sizes follow quality; touch devices get the light ones.
 const waterSizes = () => touch ? [512, 512] : quality() === 'high' ? [1024, 2048] : [1024, 1024];
 let water = null, waterKey = '';
@@ -193,7 +196,7 @@ FU.still.value = reduced() ? 1 : 0;
 /** Keep the patch round the jet; carry both maps over when it moves. */
 function follow() {
   // The ring steps a floor as the drone climbs; freed rows take a fresh floor.
-  if (followRing(pose.y)) { grime.renew(); water.renew(); }
+  if (followRing(pose.y)) { grime.renew(); water.renew(); progress.renew(ringOld.value, ringBase.value); }
   if (!patch.follow(pose.x, pose.y + NOZZLE.dy)) return;
   grime.setPatch(patch);
   water.setPatch(patch);
@@ -370,10 +373,11 @@ function wash(dt, stroke) {
   if (stroke) grime.stamp(stroke, dt);
   grime.deposit(water.hi, water.texture, dt);
   grime.writeBack();
+  if (sinceSpray < 1 && !FU.clean.value && !grime.regrowing) progress.check(wclock, ringBase.value);
   return true;
 }
 
-act.reset = () => { grime.regrow(); water.clear(); jet.clear(); mist.clear(); sinceSpray = 1e9; wake(); };
+act.reset = () => { progress.reset(); grime.regrow(); water.clear(); jet.clear(); mist.clear(); sinceSpray = 1e9; wake(); };
 
 /* ---------- input and sound ---------- */
 const input = createInput(canvas, camera, {
@@ -386,6 +390,24 @@ const input = createInput(canvas, camera, {
   wake: () => wake()
 });
 const kit = audioKit({ gain: 0.6 });
+function chime(floor) {
+  if (blurred || document.hidden) return;
+  const ac = kit.live();
+  if (!ac) return;
+  const notes = [523.25, 587.33, 659.25, 783.99, 880];
+  const hz = notes[((floor % notes.length) + notes.length) % notes.length];
+  const t = ac.currentTime;
+  for (const ratio of [1, 2.01]) {
+    const bell = ac.createOscillator(), gain = ac.createGain();
+    bell.frequency.value = hz * ratio;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.09 / (ratio * ratio), t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.75 / ratio);
+    bell.connect(gain).connect(kit.out);
+    bell.start(t);
+    bell.stop(t + 0.76 / ratio);
+  }
+}
 const rotorSound = createRotorSound(kit, U.props.length);
 const rps = U.props.map(() => HOVER_RPS);
 const proj = new Vector3();

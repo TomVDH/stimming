@@ -9,6 +9,7 @@ import {
 } from 'three/tsl';
 import { WALL, SIDE, partAt, frameBoxes } from './layout.js';
 import { gn, dirtAt } from './nodes.js';
+import { inRing } from './ring.js';
 
 const { Group, Mesh, PlaneGeometry, BoxGeometry, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial,
   CanvasTexture, SRGBColorSpace, NoColorSpace, BufferGeometry, Float32BufferAttribute, DataTexture, Vector4, RepeatWrapping } = THREE;
@@ -135,7 +136,9 @@ function surface(U, t = {}) {
   const base = frame ? vec3(0.16, 0.17, 0.19) : tile(t.map, ruv).rgb.mul(mix(1, pane.mul(0.3).add(0.85), onGlass));
   const baseR = frame ? float(0.38) : tile(t.orm, zuv).g;
   const baseM = frame ? float(1) : tile(t.orm, zuv).b;
-  const f = drt(ruv).x;
+  const finish = select(onMap(zuv).and(inRing(zp.y)), U.done.sample(vec2(zuv.x, fract(zuv.y))).r, float(0));
+  const complete = finish.greaterThan(0).select(vision, float(0));
+  const f = drt(ruv).x.mul(complete.oneMinus());
   // Dirty glass: a film that scatters. Thin film is a pale haze, thick film browns, dried deposits turn dark.
   // The mottle and each pane's own load keep it from reading as one grey.
   const hz = gn(zp.mul(2.3)).mul(0.6).add(gn(vec2(zp.x.mul(14), zp.y.mul(3))).mul(0.4));
@@ -217,7 +220,13 @@ function surface(U, t = {}) {
   const ad = length(zp.sub(U.aim.xy));
   const ring = float(1).sub(smoothstep(0.006, 0.016, ad.sub(0.17).abs())).add(float(1).sub(smoothstep(0.01, 0.025, ad)));
   const aimE = vec3(0.75, 0.9, 1).mul(ring).mul(U.aim.z).mul(0.55);
-  return { color, rough, metal, coat, coatR: mix(0.24, 0.06, wfilm), wN, emissive: jetE.add(aimE), onGlass, vision, specK, zp, gFilm, wfilm, foam, f };
+  // The highlight leaves the pane before the next stroke.
+  const age = U.time.add(1).sub(finish);
+  const local = fract(zp.div(vec2(WALL.bay, WALL.floor)));
+  const line = local.x.add(local.y.mul(0.32)).add(0.15).sub(age.mul(2.6));
+  const glint = exp(line.mul(line).mul(-85)).mul(complete).mul(U.still.oneMinus());
+  const emissive = jetE.add(aimE).add(vec3(0.18, 0.32, 0.4).mul(glint));
+  return { color, rough, metal, coat, coatR: mix(0.24, 0.06, wfilm), wN, emissive, onGlass, vision, specK, zp, gFilm, wfilm, foam, f };
 }
 
 const makeU = () => {
@@ -225,7 +234,7 @@ const makeU = () => {
   const none = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   none.needsUpdate = true;
   return {
-    none,
+    none, done: texture(none),
     dirt: texture(none), dirtHi: texture(none), water: texture(none), waterHi: texture(none),
     patch: uniform(new Vector4(0, 0, 0, 0)), patchM: uniform(10), time: uniform(0), still: uniform(0),
     // 1 starts the glass past the washable wall clean too (?dev&clean).

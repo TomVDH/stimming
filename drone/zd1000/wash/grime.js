@@ -133,6 +133,7 @@ export function createGrime(renderer, { size = 2048, patchSize = 2048, clean = f
       hiPass(depHi);
       loPass(depLo);
     },
+    get regrowing() { return regrowT >= 0; },
     regrow() { regrowT = 0; },
     /** @returns {boolean} true while the dirt grows back */
     update(dt) {

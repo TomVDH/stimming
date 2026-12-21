@@ -2,6 +2,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WALL, toUV, toXY, partAt, rayToWall } from '../drone/zd1000/wash/layout.js';
+import { scorePanes, renewPanes, BAYS, FLOORS, SAMPLES } from '../drone/zd1000/wash/panes.js';
+
+test('pane chimes once at 97%, even across repeated reads', () => {
+  const times = new Float32Array(2), hits = [];
+  const pixels = new Uint8Array(2 * SAMPLES * 4).fill(255);
+  pixels.fill(0, 0, 248 * 4);
+  pixels.fill(0, SAMPLES * 4, (SAMPLES + 249) * 4);
+  for (const now of [0, 1]) scorePanes(pixels, times, now, i => hits.push(i));
+  assert.deepEqual(hits, [1]);
+  assert.equal(times[1], 1);
+});
+
+test('descending below zero then climbing clears only recycled floors', () => {
+  const times = new Float32Array(BAYS * FLOORS).fill(1);
+  renewPanes(times, 0, -1);
+  assert.equal(times.filter(Boolean).length, BAYS * (FLOORS - 1));
+  assert.equal(times.at(-1), 0);
+  times.fill(1);
+  renewPanes(times, -1, 1);
+  assert.equal(times[0], 0);
+  assert.equal(times.at(-1), 0);
+  assert.equal(times[BAYS], 1);
+});
 
 const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
 
