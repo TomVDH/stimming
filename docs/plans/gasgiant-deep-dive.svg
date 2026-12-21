@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 -76 980 1070" role="img" aria-labelledby="title description">
   <title id="title">Gas giant dive: development status from orbit to crush</title>
-  <desc id="description">The new descent reaches the bottom of the violet shelves at −140 km. The original veil, nave and indigo deck run to −262 km. The ultra-cyclone pit, shear and all pink signs of life are planned. The original dive already reaches hull failure at −640 km.</desc>
+  <desc id="description">The next three studies span 122 km. The veil parts above a forest of columns in the nave. Lightning reveals the indigo deck and a gap opens toward the cyclone. These three layers still use the original rendering. The pit, shear and pink signs of life are planned.</desc>
   <style>
     svg { --t: #273446; background: #fff; font: 12px Arial, sans-serif; font-variant-numeric: tabular-nums; }
     text { fill: var(--t); }
@@ -41,7 +41,7 @@
     </marker>
   </defs>
   <text class="title" x="40" y="-36">Gas giant dive</text>
-  <text x="40" y="-12" font-size="14">The new descent reaches −140 km. The original dive continues to −640 km.</text>
+  <text x="40" y="-12" font-size="14">Reworked to −140 km. Next: Veil, Nave and Indigo, down to −262 km.</text>
   <g class="status" transform="translate(549 -43)">
     <use href="#built"/><text class="built" x="14" y="4">Reworked</text>
     <use href="#original" x="106"/><text class="original" x="120" y="4">Original</text>
@@ -164,16 +164,30 @@
   <path d="M408 197 L432 197 L423 283 L417 283 Z" fill="#7F77DD" opacity="0.75"/>
   <path d="M493 197 L517 197 L508 283 L502 283 Z" fill="#7F77DD" opacity="0.75"/>
   <path d="M578 197 L602 197 L593 283 L587 283 Z" fill="#7F77DD" opacity="0.75"/>
-  <rect x="395" y="457" width="9" height="66" rx="3" fill="#7F77DD" opacity="0.6"/>
-  <rect x="430" y="457" width="9" height="66" rx="3" fill="#7F77DD" opacity="0.6"/>
-  <rect x="470" y="457" width="9" height="66" rx="3" fill="#7F77DD" opacity="0.6"/>
-  <rect x="520" y="457" width="9" height="66" rx="3" fill="#7F77DD" opacity="0.6"/>
-  <rect x="560" y="457" width="9" height="66" rx="3" fill="#7F77DD" opacity="0.6"/>
-  <rect x="605" y="457" width="9" height="66" rx="3" fill="#7F77DD" opacity="0.6"/>
+  <g id="next-three">
+    <path d="M94 431H88V559H94" fill="none" stroke="#b95c16" stroke-width="2"/>
+    <g fill="#aa8ccc">
+      <path d="M362 433 Q420 431 486 443 Q423 438 362 449Z"/>
+      <path d="M634 434 Q560 449 484 448 Q554 439 581 434Z" opacity=".72"/>
+      <path d="M367 453 Q427 441 474 449 Q428 447 400 454Z" opacity=".62"/>
+      <path d="M535 453 Q575 443 632 443 L632 451Z"/>
+    </g>
+    <path d="M450 456L513 524H546L467 456ZM495 456L568 524H578L506 456Z" fill="white" opacity=".94"/>
+    <g fill="#8575c9">
+      <path d="M364 456H423Q398 467 404 492T421 524H368Q387 506 382 488T364 456Z"/>
+      <path d="M417 524Q436 510 432 480Q450 489 451 504L466 524Z" opacity=".66"/>
+      <path d="M422 456H457Q448 468 450 485Q432 469 422 456Z" opacity=".46"/>
+      <path d="M550 456H591Q570 470 580 512Q563 507 563 488T550 456Z" opacity=".55"/>
+      <path d="M594 456H637Q613 484 635 524H583Q610 504 603 483T594 456Z"/>
+      <path d="M465 524Q478 517 482 502Q499 512 501 524Z" opacity=".5"/>
+    </g>
+    <path d="M363 559V537Q380 516 411 534Q439 518 465 535Q487 528 506 544L484 559Z M541 559Q555 524 582 533Q603 514 635 536V559Z" fill="#494889" opacity=".84"/>
+    <path d="M363 554Q418 536 478 552L465 559H363Z M564 559Q583 542 635 546V559Z" fill="#363563"/>
+    <path d="M513 531V564M508 559L513 564L518 559" fill="none" stroke="#534ab7" stroke-width="1.6"/>
+  </g>
   <polyline points="440,352 446,362 440,370 448,382" fill="none" stroke="#EF9F27" stroke-width="1.5" stroke-linejoin="round"/>
   <polyline points="560,358 566,368 560,376 568,388" fill="none" stroke="#EF9F27" stroke-width="1.5" stroke-linejoin="round"/>
-  <polyline points="470,527 476,537 470,545 478,557" fill="none" stroke="#EF9F27" stroke-width="1.5" stroke-linejoin="round"/>
-  <polyline points="590,531 596,541 590,549 598,561" fill="none" stroke="#EF9F27" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M393 543L417 537L411 545L447 539M423 543L436 552M573 547L590 537L588 544L619 539" stroke="#ffe0a0" stroke-width="1.7" fill="none"/>
   <path d="M372 600 Q505 548 636 600 L604 776 L420 776 Z" fill="#534AB7" opacity="0.6"/>
   <path d="M389 625 Q505 599 624 629" fill="none" stroke="#CECBF6" stroke-width="1.5" opacity="0.85"/>
   <path d="M398 680 Q505 654 618 684" fill="none" stroke="#CECBF6" stroke-width="1.5" opacity="0.7"/>
@@ -230,11 +244,11 @@
     <use href="#built" x="666" y="402"/>
     <text x="684" y="406">Staggered gaps and crosswinds</text>
     <use href="#original" x="666" y="442.5"/>
-    <text x="684" y="447">Original purple haze</text>
+    <text class="planned" x="684" y="447">01  Veil: crosswinds part the haze</text>
     <use href="#original" x="666" y="471"/>
-    <text x="684" y="475">Original cloud columns</text>
+    <text class="planned" x="684" y="475">02  Nave: shafts between columns</text>
     <use href="#original" x="666" y="541"/>
-    <text x="684" y="545">Original deck and lightning</text>
+    <text class="planned" x="684" y="545">03  Indigo: lightning inside the deck</text>
     <use href="#planned" x="666" y="576"/>
     <text class="planned" x="684" y="580">Planned: descent into the pit</text>
     <use href="#planned" x="666" y="796"/>
@@ -247,6 +261,8 @@
     <text x="684" y="97">then cuts to the cabin at 260 km.</text>
     <text x="684" y="235">Two live funnels, twelve distant ones,</text>
     <text x="684" y="252">crossing wisps and a rolling sky bake.</text>
+    <text x="684" y="511">A clear aisle opens onto the deck below.</text>
+    <text x="684" y="562">A break in the floor reveals the pit.</text>
     <text x="684" y="601">The current dive still passes through:</text>
     <text x="684" y="622">−262 to −360</text><text x="776" y="622">Distant gyre</text>
     <text x="684" y="640">−360 to −385</text><text x="776" y="640">Salt deck</text>
@@ -265,7 +281,7 @@
     <text x="684" y="493">Planned: a manta among the columns</text>
     <text x="684" y="735">Planned: shapes in the lightning</text>
   </g>
-  <path d="M100 390H640" stroke="#08755d" stroke-width="2"/>
+  <path d="M100 430H640" stroke="#08755d" stroke-width="2"/>
   <path d="M40 943H944" stroke="#cbd4df"/>
   <text class="note" x="40" y="962">Times estimate the planned dive with Space held. Depths are not to scale.</text>
   <text class="life" x="660" y="962">Pink marks planned signs of life.</text>
