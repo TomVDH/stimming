@@ -33,7 +33,9 @@ Plan: docs/plans/zena-wash.md (Tom's yes, 2026-12-18). Rooms behind the glass (p
 - [x] Jet, nozzle and tether (phase 3, docs/plans/zena-wash-p3.md; fluid-smoke mist waits on stimming-y5dy)
 - [x] Grime, wet and dry on the facade (phase 2, docs/plans/zena-wash-p2.md)
 - [ ] Hidden picture
-- [ ] Progress or score
+- [x] Per-pane completion at 97% (stimming-iqy8)
+- [x] Four nozzle choices, keys 1 to 4 and Shift for precision hover.
+- [ ] Tom tries the nozzles and completion cue.
 - [ ] Sound: jet, splash, rotors near a wall
 - [ ] Reduced motion; 1280 x 800, 375 x 812, 812 x 375; clean console
 - [ ] Tom looks

@@ -37,16 +37,20 @@ let running = false, visible = true, last = 0, idle = 0, first = true;
 mark('build');
 
 /* ---------- bar ---------- */
-const act = { reset() {} };
+const act = { reset() {}, pick() {} };
+const tips = ['Pencil', 'Fan', 'Wide', 'Turbo'];
 const help = touch ? [
   ['hold', 'Spray where your finger is; the drone follows it'],
   ['drag', 'Two fingers: move the drone without spraying'],
-  ['scroll', 'Closer to the wall or further away']
+  ['pinch', 'Move closer to the wall or further away'],
+  ['Nozzle', 'Pick a point, fan, wide sweep or rotating jet']
 ] : [
   ['left hold', 'Spray where the pointer is; the drone follows it'],
   ['right hold', 'Fly to the pointer without spraying'],
   ['WASD', 'Move along the wall'],
   ['space', 'Spray where the drone is'],
+  ['Shift', 'Hold position while aiming the jet'],
+  ['1–4', 'Pick Pencil, Fan, Wide or Turbo'],
   ['Q', 'Closer to the wall'],
   ['E', 'Further from the wall'],
   ['scroll', 'Closer or further'],
@@ -55,6 +59,11 @@ const help = touch ? [
 // A shared link shows no site notice on phones.
 try { sessionStorage.setItem('stimming.mobile.continue', '1'); } catch {}
 const ui = initPage({ id: 'drone', home: location.href, signal: true, bar: {
+  choice: {
+    label: 'Nozzle', value: 'fan', display: 'segments',
+    options: tips.map((label, i) => ({ label, value: label.toLowerCase(), key: String(i + 1) })),
+    onPick: value => act.pick(value)
+  },
   actions: [
     // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
     { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() }
@@ -311,6 +320,8 @@ let shot = null;
 const shotNozzle = [0, 0, 0], shotHit = [0, 0];
 const nozzle = [0, 0, 0], ahead = [0, 0, -1];
 let angle = 0, lastUV = null;
+let turnPhase = 0;
+act.pick = () => { lastUV = null; turnPhase = 0; wake(); };
 // The nozzle swings this far off straight, in radians, toward the pointer.
 const CONE = 0.6;
 // The wall point the jet aims at this frame, or null for straight ahead.
@@ -332,6 +343,12 @@ function spray(dt, on) {
   jetGoal[1] = target ? target[1] : nozzle[1];
   heavyStep(jetAim, jetGoal, dt);
   jetGoal[0] = jetAim.x; jetGoal[1] = jetAim.y;
+  const tip = ui.choice.value;
+  if (on && tip === 'turbo') {
+    turnPhase += dt * 16;
+    jetGoal[0] += Math.cos(turnPhase) * nozzle[2] * 0.085;
+    jetGoal[1] += Math.sin(turnPhase) * nozzle[2] * 0.085;
+  }
   const d = aimDir(nozzle, jetGoal, CONE);
   dir[0] = d[0]; dir[1] = d[1]; dir[2] = d[2];
   const hit = on ? rayToWall(nozzle, dir) : null;
@@ -343,7 +360,7 @@ function spray(dt, on) {
   const show = hit || !dry ? 0 : hoverAt ? 1 : clamp(1 - pose.speed / 2, 0.25, 1);
   if (dry) aim.set(dry.x, dry.y, aim.z + (show - aim.z) * (1 - Math.exp(-8 * dt)));
   if (!hit) { lastUV = null; shot = null; prevHit[0] = NaN; return null; }
-  const fp = footprint(hit.t), uv = [hit.u, hit.v];
+  const fp = footprint(hit.t, tip), uv = [hit.u, hit.v];
   const from = lastUV || uv;
   // The fan lies across the hit's travel; a slow ease hides the pointer's wobble.
   const hvx = (hit.x - prevHit[0]) / Math.max(dt, 1e-3), hvy = (hit.y - prevHit[1]) / Math.max(dt, 1e-3);
@@ -377,7 +394,12 @@ function wash(dt, stroke) {
   return true;
 }
 
-act.reset = () => { progress.reset(); grime.regrow(); water.clear(); jet.clear(); mist.clear(); sinceSpray = 1e9; wake(); };
+act.reset = () => {
+  ui.choice.set('fan', true);
+  progress.reset(); grime.regrow(); water.clear(); jet.clear(); mist.clear();
+  sinceSpray = 1e9;
+  wake();
+};
 
 /* ---------- input and sound ---------- */
 const input = createInput(canvas, camera, {
@@ -503,20 +525,25 @@ new ResizeObserver(resize).observe(stageEl);
 onQuality(resize);
 
 // One loop at a time: a stale frame from before a hide sees an old generation.
-let gen = 0, blurred = false;
+let gen = 0, blurred = false, locked = false;
 function frame(now, g) {
   if (!running || g !== gen) return;
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   const t = now / 1000;
   const inp = input.read(dt);
+  if (inp.precision && !locked) {
+    pilot.hold();
+    pilot.aim(pose.x, pose.y);
+  }
+  locked = inp.precision;
   // A held pointer steers: the drone glides to face its spot, the nozzle swings to it now.
   target = inp.at;
   hoverAt = inp.hover;
   // The face's eyes glide after the pointer, or the drone with no pointer.
   const lk = hoverAt || target || [pose.x, pose.y], ev = egg.U.look.value, ek = 1 - Math.exp(-6 * dt);
   ev.set(ev.x + (lk[0] - ev.x) * ek, ev.y + (lk[1] - ev.y) * ek);
-  if (target) pilot.aim(target[0], target[1] - NOZZLE.dy);
+  if (target && !inp.precision) pilot.aim(target[0], target[1] - NOZZLE.dy);
   pose = pilot.step(dt, t, spraying);
   place();
   // A press flies dry to its point, then the jet opens.

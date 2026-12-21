@@ -132,6 +132,14 @@ import { footprint, fanAngle, substeps } from '../drone/zd1000/wash/fan.js';
 // Angles of a line: a and a + PI are the same.
 const sameLine = (a, b) => Math.abs(Math.sin(a - b)) < 1e-9;
 
+test('narrower nozzles trade coverage for more cleaning power', () => {
+  const tips = ['pencil', 'turbo', 'fan', 'wide'].map(tip => footprint(4, tip));
+  for (let i = 1; i < tips.length; i++) {
+    assert.ok(tips[i].half > tips[i - 1].half);
+    assert.ok(tips[i].rate < tips[i - 1].rate);
+  }
+});
+
 test('footprint widens and weakens with distance', () => {
   const a = footprint(1.2), b = footprint(5);
   assert.ok(b.half > a.half && b.sig > a.sig);

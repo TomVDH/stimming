@@ -18,7 +18,8 @@ Tom, 2026-12-18: "gaps in building reflections -- we can just use cubemaps for n
 
 ## Open
 
-- Controls and presentation: not started.
+- Controls: 1 to 4 pick Pencil, Fan, Wide or Turbo. Shift holds the drone while the lance aims. Reset restores Fan.
+- Each pane finishes at 97% clean. A sweep crosses it unless motion is reduced. With sound on, the floor sets the chime pitch.
 - The full `npm test` has 3 failures outside Wash: `tests/devwires.test.mjs`, the leaf tree test and `docs/query-flags.md`.
 - Wash tests: `node --test tests/zena-wash.test.mjs`, 41 pass.
 - Look items for Tom's eye: how faint the street should be (`mirrorK`, `fres` F0 in `facade.js`), grime strength (`dirtAt` base and `gFilm` cap), blind share, the blank bay (flat precast).

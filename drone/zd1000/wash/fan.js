@@ -7,9 +7,10 @@ const MAX_STEPS = 40;
  * A close jet is narrow and strong; a far jet is wide and weak.
  * @returns {{ half: number, sig: number, rate: number }} rate: film removed per second
  */
-export function footprint(dist) {
+export function footprint(dist, tip = 'fan') {
   // The cut is a hand-width stripe from the 4 m spraying stand-off.
-  const half = 0.1 * dist, sig = 0.035 * dist;
+  const half = dist * (tip === 'wide' ? 0.22 : tip === 'pencil' ? 0.027 : tip === 'turbo' ? 0.04 : 0.1);
+  const sig = dist * (tip === 'pencil' ? 0.013 : tip === 'turbo' ? 0.019 : 0.035);
   // The Pressure washer's rate law: thinner fans cut faster.
   const rate = Math.min(1500, 300 * Math.sqrt(0.09 / half));
   return { half, sig, rate };

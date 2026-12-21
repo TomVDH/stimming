@@ -89,6 +89,7 @@ export function createInput(canvas, camera, on) {
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement) return;
     if (KEYS[e.code] || e.code === 'Space') { held.add(e.code); e.preventDefault(); }
+    if (e.key === 'Shift') held.add(e.code);
     if (e.code === 'KeyQ') on.dist(-DIST_STEP);
     if (e.code === 'KeyE') on.dist(DIST_STEP);
     on.wake();
@@ -102,7 +103,6 @@ export function createInput(canvas, camera, on) {
   addEventListener('blur', releaseAll);
 
   return {
-    /** @returns {{ spray: boolean }} */
     read(dt) {
       let dx = 0, dy = 0;
       for (const k of held) if (KEYS[k]) { dx += KEYS[k][0]; dy += KEYS[k][1]; }
@@ -120,12 +120,15 @@ export function createInput(canvas, camera, on) {
         }
         padLive = !!(ax || ay || padSpray || padBtn[0] || padBtn[1]);
       }
-      if (dx || dy) on.nudge(dx * NUDGE * dt, dy * NUDGE * dt);
+      const precision = held.has('ShiftLeft') || held.has('ShiftRight');
+      const step = NUDGE * dt * (precision ? 0.3 : 1);
+      if (dx || dy) on.nudge(dx * step, dy * step);
       // One pointer steers: it names the wall point under it each frame.
       const steer = ptrs.size === 1 && (mode === 'spray' || mode === 'fly');
       const [p] = ptrs.values();
       const at = steer ? toWall(p.x, p.y) : null;
       return {
+        precision,
         spray: mode === 'spray' || held.has('Space') || padSpray,
         /** The wall point the pointer steers to, or null. */
         at,
