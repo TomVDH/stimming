@@ -120,7 +120,7 @@ export function createShop(wake: () => void): Shop {
   box(cut, M.green, [-w, -0.55], [0, 0.65], [-0.2, 0]);
   box(cut, M.green, [0.55, w], [0, 0.65], [-0.2, 0]);
   box(cut, M.trim, [-0.55, 0.55], [1.15, 1.21], [0, 0.05]);
-  const notices = threshold(front, side, cut);
+  const { sheets, blades } = threshold(front, side, cut);
   byTubes.push(panel(cut, TUBE, 2.2, 1.1, 2.1, 0, 1.5, 0.05));
   bySign.push(panel(cut, ok(.93, .07, 76), 12, 1.45, .22, 0, 2.72, .37, 1.55));
 
@@ -168,7 +168,8 @@ export function createShop(wake: () => void): Shop {
     M.tube.color.copy(tube).multiplyScalar(k);
     M.fridge.color.copy(led).multiplyScalar(cold ? k : 0);
     fridge.color.setScalar(cold ? 1.8 * k : .009);
-    for (const m of [...notices, ...labels]) m.emissiveIntensity = .44 * k * TUBES.value;
+    for (const m of [...sheets, ...labels]) m.emissiveIntensity = .44 * k * TUBES.value;
+    for (const blade of blades) blade.emissiveIntensity = open ? .21 * k : 0;
     for (const paper of papers) paper.emissiveIntensity = .96 * k * TUBES.value;
     bySign.forEach((l, i) => { l.intensity = open ? lit[i] * k : 0; });
     for (const s of signs) s.color.setScalar(open ? 2.1 * k : .02);

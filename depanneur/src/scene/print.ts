@@ -96,17 +96,19 @@ export function transom() {
   });
 }
 
-/** The Montréal street blade, with the mounting bracket on the right. */
-export function streetBlade() {
-  return paint(960, 200, g => {
-    g.fillStyle = '#f9fcff'; g.fillRect(0, 0, 960, 200);
+/** The rosette always sits beside the clamp at the corner. */
+export function streetBlade(side: boolean) {
+  const map = paint(960, 200, g => {
+    g.fillStyle = '#ecefe9'; g.fillRect(0, 0, 960, 200);
     g.strokeStyle = '#111421'; g.lineWidth = 5; g.strokeRect(9, 9, 942, 182);
     g.fillStyle = '#060910'; g.font = 'bold 45px Helvetica, Arial, sans-serif';
-    g.fillText('Rue', 56, 58); g.textAlign = 'right'; g.fillText('ouest', 718, 58);
+    const left = side ? 235 : 50;
+    g.fillText(side ? 'Chaussée' : 'Rue', left + 6, 58);
+    if (!side) { g.textAlign = 'right'; g.fillText('ouest', 718, 58); }
     g.textAlign = 'left'; g.font = 'bold 140px Helvetica, Arial, sans-serif';
-    g.fillText('Villeneuve', 50, 168, 674);
+    g.fillText(side ? 'C. Maridat' : 'Villeneuve', left, 168, 674);
     // Four adjoining hearts. Each loop returns to its own petal.
-    g.translate(837, 100);
+    g.save(); g.translate(side ? 123 : 837, 100);
     g.strokeStyle = g.fillStyle = '#af122d'; g.lineWidth = 7;
     for (let i = 0; i < 4; i++) {
       g.beginPath(); g.moveTo(0, 0); g.lineTo(47, 0);
@@ -116,7 +118,36 @@ export function streetBlade() {
       g.bezierCurveTo(14, 24, 24, 14, 36, 30); g.fill();
       g.rotate(Math.PI / 2);
     }
+    g.restore();
+    const rand = scatter(side ? 80 : 251);
+    if (side) { g.translate(960, 0); g.scale(-1, 1); }
+    // Melt runs off the top lip. The clamp and the snow leave narrow shadows.
+    for (let i = 0; i < 480; i++) {
+      g.fillStyle = `rgba(73,55,35,${rand() * .08})`;
+      g.fillRect(rand() * 960, 0, rand() * 4, 6 + 125 * rand() ** 5);
+    }
+    const shade = g.createLinearGradient(0, 0, 0, 200);
+    shade.addColorStop(0, '#0b1525a0'); shade.addColorStop(.15, '#18304d32');
+    shade.addColorStop(.65, '#35352708'); shade.addColorStop(1, '#83593230');
+    g.fillStyle = shade; g.fillRect(0, 0, 960, 200);
+    const clamp = g.createLinearGradient(875, 0, 960, 0);
+    clamp.addColorStop(0, '#35251100'); clamp.addColorStop(.85, '#47372d38'); clamp.addColorStop(1, '#160e0bb0');
+    g.fillStyle = clamp; g.fillRect(875, 0, 85, 200);
+    for (let i = 0; i < 2800; i++) {
+      g.fillStyle = i % 2 ? '#59473436' : '#f5ffff40';
+      g.fillRect(rand() * 960, rand() * 200, 1 + rand() * 2, 1 + rand());
+    }
   });
+  // Only the bounced light from the fascia goes out at closing.
+  const bounce = paint(960, 200, g => {
+    g.drawImage(map.image, 0, 0);
+    g.globalCompositeOperation = 'multiply';
+    const x = side ? 615 : 345;
+    const wash = g.createRadialGradient(x, 310, 0, x, 310, 670);
+    wash.addColorStop(0, '#ffebc6'); wash.addColorStop(.48, '#b9a897'); wash.addColorStop(1, '#39241f');
+    g.fillStyle = wash; g.fillRect(0, 0, 960, 200);
+  });
+  return new MeshStandardMaterial({ map, metalness: .08, roughness: .46, emissiveMap: bounce, emissive: 0xffffff });
 }
 
 /** Bent red tubes on a dark backing, hung inside the window. */

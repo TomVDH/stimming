@@ -35,6 +35,23 @@ function crates(side: Group) {
   }
 }
 
+function streetSign(wall: Group, side: boolean) {
+  const blade = new Group(), dir = side ? 1 : -1;
+  blade.position.set(dir * .14, 4.06, .1);
+  blade.rotation.y = -dir * .1;
+  wall.add(blade);
+  box(blade, M.iron, [-.033, .033], [-.131, .131], [-.118, .019]);
+  for (const y of [-.09, .09]) {
+    put(blade, new CylinderGeometry(.01, .01, .012, 8), M.frame, 0, y, .022).rotation.x = Math.PI / 2;
+  }
+  const x = dir * .606;
+  box(blade, M.steel, [x - .606, x + .606], [-.124, .124], [-.01, .007]);
+  box(blade, M.snow, [x - .56, x + .56], [.124, .14], [-.015, .019]);
+  const enamel = streetBlade(side);
+  put(blade, new PlaneGeometry(1.152, .24), enamel, x, 0, .009);
+  return enamel;
+}
+
 export function threshold(front: Group, side: Group, cut: Group) {
   const paper = notices();
   const { x, z, width, depth } = NEWS, face = z + depth / 2;
@@ -53,22 +70,7 @@ export function threshold(front: Group, side: Group, cut: Group) {
     sticker(cut, paper.hours, 0, 1.81, .02, .45, .3),
     sticker(cut, paper.tobacco, .92, 1.56, .02, .38, .25, -.025),
   ];
-  // The blade sits clear of the masonry and above the snowy drip course.
-  const blade = new Group();
-  blade.position.set(-.17, 4.07, .14);
-  blade.rotation.y = .14;
-  front.add(blade);
-  box(front, M.iron, [-.19, -.08], [3.86, 4.28], [0, .05]);
-  for (const y of [-.135, .135]) {
-    box(blade, M.iron, [-.045, .045], [y - .026, y + .026], [-.13, 0]);
-    put(blade, new CylinderGeometry(.014, .014, .016, 8), M.frame, 0, y, .031).rotation.x = Math.PI / 2;
-  }
-  box(blade, M.iron, [-.044, .044], [-.19, .19], [-.023, .027]);
-  box(blade, M.steel, [-1.77, 0], [-.18, .18], [-.013, .009]);
-  box(blade, M.snow, [-1.75, -.05], [.18, .201], [-.018, .016]);
-  const enamel = sticker(blade, streetBlade(), -.906, 0, .011, 1.728, .36);
-  enamel.roughness = .39;
-  enamel.emissiveIntensity = .36;
+  const blades = [streetSign(front, false), streetSign(side, true)];
 
   const step = concrete();
   box(cut, step, [-.95, .95], [0, .3], [-.3, .45]);
@@ -91,5 +93,5 @@ export function threshold(front: Group, side: Group, cut: Group) {
   box(cut, M.iron, [.32, .44], [1.02, 1.52], [.005, .048]);
   for (const y of [1.08, 1.46]) box(cut, M.steel, [.36, .4], [y - .02, y + .02], [.04, .15]);
   put(cut, new CylinderGeometry(.026, .026, .42, 12), M.frame, .38, 1.27, .14);
-  return sheets;
+  return { sheets, blades };
 }

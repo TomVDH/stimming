@@ -1,11 +1,11 @@
 ---
 # stimming-0dax
 title: 'Dépanneur: finish the Lanterne storefront and stock the shop'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-21T06:40:57Z
-updated_at: 2026-12-21T07:19:12Z
+updated_at: 2026-12-21T07:22:29Z
 parent: stimming-sayr
 ---
 
@@ -25,3 +25,8 @@ Tom: refine the street blade, use the shared fluid smoke on the chimney, add hea
 - [x] Weighted pan and physical dolly, preserve shovelling.
 
 Tom: smaller, shaded street signs. Rue Villeneuve ouest meets the fictional Chaussée C. Maridat.
+
+
+## Summary of Changes
+
+Built the storefront, baked the cooler and fitted the folded adverts. Added the shared chimney fluid, damped pan, fixed-lens dolly and two smaller street blades with canopy bounce. Verified WebGPU and WebGL2, the closing sequence, the TypeScript build and 48 focused tests. Preview: http://localhost:8000/.worktrees/stimming-0dax/depanneur/?dev

@@ -134,7 +134,7 @@ Measured 2026-12-20, WebGPU, at 1309 x 1068, with the flat filling the frame, th
 
 ## Attributions
 
-Street reference: [rue Villeneuve, Images Montréal](https://imtl.org/rue_montreal.php?rue=Villeneuve). The signs and notices are drawn in the toy.
+Street reference: [rue Villeneuve, Images Montréal](https://imtl.org/rue_montreal.php?rue=Villeneuve). In the toy, rue Villeneuve Ouest meets the fictional chaussée C. Maridat. The signs and notices are drawn in the toy. The two enamel signs catch the light of the canopy until 23:00.
 
 ## Tests and QA
 
