@@ -50,8 +50,8 @@ function canopy(g: Group, front: Group, cut: Group, side: Group) {
     }
     icicles(f, mid - width / 2, mid + width / 2, 2.79, z + .022);
   };
-  panelFace(front, 'DÉPANNEUR', -(end + bend) / 2, end - bend, nose);
-  panelFace(side, 'LANTERNE', (end + bend) / 2, end - bend, nose);
+  panelFace(front, 'DÉPANNEUR MARIDAT', -(end + bend) / 2, end - bend, nose);
+  panelFace(side, 'TABAGERIE GARDAVOUX', (end + bend) / 2, end - bend, nose);
   panelFace(cut, 'BIÈRE & VIN', 0, (bend + nose) * Math.SQRT2, (CUT - bend + nose) * Math.SQRT1_2);
   const number = new MeshBasicMaterial({ map: transom() });
   box(cut, M.iron, [-1.24, 1.24], [2.54, 2.76], [-.04, .05]);

@@ -74,7 +74,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/camera.ts` | The camera's sway, lean, damped pan, dolly and cut, pure |
 | `src/input.ts` | The pointer, the wheel and the arrow keys |
 | `src/scene/shop.ts`, `kit.ts` | The diagonal shop, its canopy and lights; materials and small parts |
-| `src/scene/print.ts`, `threshold.ts` | Lanterne light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, crates and newspaper box |
+| `src/scene/print.ts`, `threshold.ts` | Dépanneur Maridat and Tabagerie Gardavoux light boxes, neon, glass, folded paper with roughness and bump maps, door, signs, crates and newspaper box |
 | `src/scene/stock.ts`, `bake/cooler.py` | Aisles, wrappers, checkout and refrigerated stock. Blender bakes the cooler to `cooler.webp` |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door, landing and stair |

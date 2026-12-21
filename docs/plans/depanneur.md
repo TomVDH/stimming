@@ -34,7 +34,7 @@ So you look down from the balcony across the street. The camera does not move.
 | Part | Design |
 |---|---|
 | Building | Two storeys of dark brick, a flat roof with a cornice, two dim windows upstairs. The shop fills the ground floor. |
-| Sign | A lit band across the front: DÉPANNEUR LANTERNE, BIÈRE FROIDE, VIN. The name is a proposal; one web search found no shop with it, which proves little. |
+| Sign | A lit band around the corner: DÉPANNEUR MARIDAT on Villeneuve, BIÈRE & VIN above the door, TABAGERIE GARDAVOUX on the side street. |
 | Windows | Posters cover part of the glass, lit from behind. Light comes out in coloured patches on the snow. Posters are shapes and prices: no brand. |
 | Inside | White tubes, shelves, a counter, a beer fridge at the back. |
 | Door | Recessed, left of the windows. One step up from the walk. |

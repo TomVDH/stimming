@@ -51,20 +51,7 @@ export function fascia(text: string, small = false) {
       for (const y of [10, 209]) {
         g.fillRect(0, y, width, 15); g.fillRect(0, y + 18, width, 4);
       }
-      // A storm lantern inside the red lozenge.
-      g.save(); g.translate(128, 120);
-      g.beginPath(); g.moveTo(0, -110); g.lineTo(105, 0); g.lineTo(0, 110); g.lineTo(-105, 0); g.fill();
-      g.strokeStyle = cream; g.lineWidth = 8;
-      g.beginPath(); g.arc(0, -40, 24, Math.PI, 2 * Math.PI); g.stroke();
-      g.fillStyle = cream;
-      g.fillRect(-37, -40, 74, 12); g.fillRect(-36, 41, 72, 12);
-      g.beginPath(); g.roundRect(-25, -22, 50, 57, 13); g.fill();
-      g.fillStyle = '#e04910'; g.beginPath(); g.moveTo(5, -14);
-      g.bezierCurveTo(1, 5, 27, 21, 0, 31); g.bezierCurveTo(-24, 21, -7, 7, 5, -14); g.fill();
-      g.restore();
-      g.save(); g.transform(1, 0, -0.095, 1, 12, 0);
-      word(g, text, 870, 136, 176, 1210, '#ab100c', '"Arial Black", Arial, sans-serif');
-      g.restore();
+      word(g, text, width / 2, 133, 166, width - 88, '#ab100c', '"Arial Black", Arial, sans-serif');
     }
     const light = g.createLinearGradient(0, 0, 0, 240);
     for (const [stop, value] of [[0, .56], [.23, .01], [.52, .16], [.78, .02], [1, .48]]) {
