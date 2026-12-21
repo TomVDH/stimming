@@ -112,7 +112,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 - The opening view frames the planet against space. Hold Space or hold the stage to descend. Depth skips the approach. Reduced motion goes straight to orbit on press. `?planet` starts fresh, `?alt=260` starts in orbit. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
 - At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on.
 - On a turn, the history pass looks up each ray in the previous view. New edges use only the current image. A fast descent or a flash shortens the history.
-- WebGPU runs the dive by default. The shared simulated pane uses WebGL2 on both paths. WebGPU passes it a 960 × 500 projection on an offscreen canvas and imports the refracted image. Dry frames skip this exchange. The four march zones (tops, top, mid, deep) link in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.
+- Three.js 0.186.1 WebGPURenderer runs the dive by default. The cloud volumes, distant cube strips, cabin and final grade use Three render targets and node materials. The shared TSL pane refracts a 960 × 500 projection on the same device. Dry frames skip that pass. The four march zones (tops, top, mid, deep) compile in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.
 - Firefox, `?gl`, `?legacy`, the original `?bench` and a failed WebGPU start take WebGL2. On GL only the start zone links before the first frame. The others link in the background. The capsule holds at a zone's edge until it links. `?gpu` requires WebGPU. Device loss saves the spot and retries on GL.
 - Both backends load `funnels.bin` below 70 km during a held dive, on choosing the upper void with Depth, or on arrival near the void. The gzip stream holds three varieties with 12 frames each at 512 by 344 pixels. RG8 holds light and alpha in 16.1 MiB with mips. Distance sets the mip level. To regenerate after changing the card bake, open `gasgiant/probe-flipbook.html?export` locally and save `funnels.bin` in `gasgiant/`. If the asset cannot load, the GPU bakes one layer per animation frame. Only the probe offers BC5 packing.
 - A reload or a lost GPU context resumes at the same depth and look, within 30 minutes, in the same tab.
@@ -141,8 +141,10 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/main.ts` | Starts the dive or sound lab |
 | `src/dive.ts` | Bar, capsule and eye, gestures, frame loop, ladder |
 | `sound.html`, `src/soundlab.ts` | Standalone sound lab |
-| `src/gpu.ts` | Native WebGPU pipelines, targets, uniform uploads, bakes and frame draws |
-| `src/compile-gpu.mjs`, `gpu/*.json` | Offline translation of the GL passes to WGSL and binding tables |
+| `src/gpu.ts` | Three.js frame order, texture bakes, distant cloud maps and layer changes |
+| `src/three.ts` | Three WebGPURenderer, shader nodes, render targets and the shared TSL wet pane |
+| `src/port.ts`, `gpu/slit.png` | Pane geometry and GL fallback. WebGPU loads the fixed slit mask: the red channel of `slitMask(gl).far` at 384 × 384, in GL readback row order. Regenerate after changing the gobo plates or sun. |
+| `src/compile-gpu.mjs`, `gpu/*.json` | Offline translation of the GL passes to WGSL functions for Three nodes and their binding tables |
 | `src/world.ts` | Planet, decks, light table, ring profile, palette, shared GLSL |
 | `src/orbit.ts` | Approach camera, weather atlas and globe shading |
 | `src/probe.ts` | Exterior hull distance field, material response and glint |

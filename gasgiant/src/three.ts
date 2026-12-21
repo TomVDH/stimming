@@ -1,0 +1,217 @@
+import type { NodeBuilder, RenderTarget, Texture, WebGPURenderer } from 'three/webgpu';
+import { createWetGlassSim } from '../../shared/wetglass-sim.js';
+import { makeWetGlassTSL } from '../../shared/wetglass-tsl.js';
+import { PH, PW, type RainFrame } from './port.js';
+import type { Shader, Strip, Values } from './gpu.js';
+
+type Images = Record<string, Texture>;
+
+interface Backend {
+  device: GPUDevice;
+  isWebGPUBackend: boolean;
+}
+
+export async function openThree(canvas: HTMLCanvasElement) {
+  const [GPU, T] = await Promise.all([import('three/webgpu'), import('three/tsl')]);
+  const renderer = new GPU.WebGPURenderer({ canvas, alpha: false, antialias: false, powerPreference: 'high-performance' });
+  await renderer.init();
+  const backend = renderer.backend as unknown as Backend;
+  if (!backend.isWebGPUBackend) {
+    renderer.dispose();
+    throw Error('Three.js WebGPU backend unavailable');
+  }
+  // The existing film pass already encodes sRGB.
+  renderer.outputColorSpace = GPU.LinearSRGBColorSpace;
+  renderer.setClearColor(new GPU.Color(0), 0);
+  function sampler(image: Texture) {
+    if ('isCubeTexture' in image) return T.cubeTexture(image as InstanceType<typeof GPU.CubeTexture>);
+    if ('isData3DTexture' in image) return T.texture3D(image as InstanceType<typeof GPU.Data3DTexture>);
+    return T.texture(image);
+  }
+
+  // Each translated fragment is a Three node. Three assigns all bindings,
+  // keeps the texture inputs live and builds the quad's vertex stage.
+  class Fragment extends GPU.Node {
+    readonly rows;
+    readonly maps;
+    readonly uv = T.screenUV;
+    readonly pixel = T.screenCoordinate;
+    constructor(readonly name: string, readonly shader: Shader, images: Images) {
+      super('vec4');
+      this.rows = Array.from({ length: shader.size }, () => T.uniform(new GPU.Vector4()));
+      this.maps = Object.fromEntries(Object.keys(shader.textures).map(key => [key, sampler(images[key])]));
+    }
+    generate(builder: NodeBuilder) {
+      const code = builder.getCodeFromNode(this, 'code') as unknown as { code: string };
+      let src = this.shader.code.replace('// THREE_UNIFORMS',
+        this.rows.map((row, i) => `unnamed.params[${i}] = ${row.build(builder, 'vec4')};`).join('\n'));
+      for (const [key, map] of Object.entries(this.maps)) {
+        src = src.replaceAll(key + 'Tex', map.build(builder, 'property')!)
+          .replaceAll(key + 'Sampler', map.build(builder, 'sampler')!);
+      }
+      code.code = src;
+      const uv = this.uv.build(builder, 'vec2');
+      // March buffers have south at row zero. Screen and wet pane have north.
+      const flip = this.name === 'fin' || this.name === 'port';
+      return `divePass(${flip ? `vec2f((${uv}).x, 1.0 - (${uv}).y)` : uv}, vec4f(${this.pixel.build(builder, 'vec2')},0,1))`;
+    }
+  }
+
+  const targets = new Set<RenderTarget>();
+  // The project declarations are r170. These target names are from r186.
+  const { RenderTarget3D, CubeRenderTarget } = GPU as unknown as {
+    RenderTarget3D: new(w: number, h: number, d: number) => RenderTarget;
+    CubeRenderTarget: new(w: number) => RenderTarget;
+  };
+  function target(w: number, h: number, kind: 'frame'|'volume'|'belts'|'swirl'|'wall'|'cards'|'march'|'cube' = 'frame', depth = 1) {
+    const rt = kind === 'volume' ? new RenderTarget3D(w, h, depth)
+      : kind === 'cube' ? new CubeRenderTarget(w)
+      : kind === 'wall' || kind === 'cards' ? new GPU.WebGLArrayRenderTarget(w, h, depth)
+      : new GPU.RenderTarget(w, h);
+    rt.depthBuffer = false;
+    const tex = rt.texture;
+    tex.type = ['frame','march','cube'].includes(kind) ? GPU.HalfFloatType : GPU.UnsignedByteType;
+    tex.generateMipmaps = kind === 'swirl' || kind === 'belts' || kind === 'cards';
+    tex.magFilter = GPU.LinearFilter;
+    tex.minFilter = tex.generateMipmaps ? GPU.LinearMipmapLinearFilter : GPU.LinearFilter;
+    if (kind === 'cards') tex.format = GPU.RGFormat;
+    if (['swirl','belts','volume','wall'].includes(kind)) tex.wrapS = GPU.RepeatWrapping;
+    if (kind === 'volume' || kind === 'swirl') tex.wrapT = GPU.RepeatWrapping;
+    if (kind === 'volume') (tex as InstanceType<typeof GPU.Data3DTexture>).wrapR = GPU.RepeatWrapping;
+    if (kind === 'march' || kind === 'cube') {
+      const distance = tex.clone();
+      distance.format = GPU.RedFormat;
+      distance.isRenderTargetTexture = true;
+      rt.textures.push(distance);
+    }
+    targets.add(rt);
+    return rt;
+  }
+  const shaders = new Map<string, Shader>();
+  const passes = new Map<string, { node: Fragment; quad: ReturnType<typeof quad> }>();
+  function quad(node: InstanceType<typeof GPU.Node>) {
+    const material = new GPU.NodeMaterial();
+    material.depthTest = material.depthWrite = false;
+    material.fragmentNode = node;
+    return new GPU.QuadMesh(material) as InstanceType<typeof GPU.QuadMesh> & { material: typeof material };
+  }
+  function materialFor(name: string, dest: RenderTarget | null, images: Images, weight?: number) {
+    const key = weight ? name + 'Strip' : name;
+    let pass = passes.get(key);
+    if (!pass) {
+      const node = new Fragment(name, shaders.get(name)!, images);
+      // The cloud shader writes both radiance and first-hit distance.
+      const mesh = quad(dest?.textures.length === 2 ? T.outputStruct(node, T.expression('oD', 'vec4')) : node);
+      if (weight) {
+        const mat = mesh.material;
+        mat.transparent = true;
+        mat.blending = GPU.CustomBlending;
+        mat.blendSrc = GPU.ConstantColorFactor;
+        mat.blendDst = GPU.OneFactor;
+        mat.blendColor.setScalar(weight);
+        mat.blendAlpha = weight;
+      }
+      pass = { node, quad: mesh };
+      passes.set(key, pass);
+    }
+    return pass;
+  }
+  function draw(name: string, dest: RenderTarget | null, values: Values, images: Images, layer = 0, strip?: Strip) {
+    const pass = materialFor(name, dest, images, strip?.weight);
+    const { node } = pass;
+    for (const [key, slot] of Object.entries(node.shader.slots)) {
+      const value = values[key];
+      const first = slot / 4;
+      if (typeof value === 'number' || value == null) node.rows[first].value.set(value ?? 0, 0, 0, 0);
+      else if (value) {
+        const stride = key === 'uLook' ? 3 : 4;
+        for (let i = 0; i < value.length; i += stride) {
+          node.rows[first + i / stride].value.set(value[i], value[i+1] ?? 0, value[i+2] ?? 0, stride === 4 ? value[i+3] ?? 0 : 0);
+        }
+      }
+    }
+    for (const [key, map] of Object.entries(node.maps)) map.value = images[key];
+    if (strip && dest) {
+      pass.quad.material.blendColor.setScalar(strip.weight);
+      pass.quad.material.blendAlpha = strip.weight;
+      dest.scissor.set(0, strip.y, dest.width, strip.height);
+      renderer.setScissorTest(true);
+      renderer.autoClear = strip.clear;
+    }
+    renderer.setRenderTarget(dest, layer);
+    pass.quad.render(renderer);
+    if (strip) {
+      renderer.setScissorTest(false);
+      renderer.autoClear = true;
+    }
+  }
+  const sim = createWetGlassSim({ haze: [0.075, 0.095, 0.1] });
+  sim.layout(PW, PH);
+  const glass = makeWetGlassTSL(T, GPU, renderer, sim);
+  glass.advance(7, { rain: 0, mist: 0, wind: 0, fog: 0, reduce: true });
+  const sharp = target(PW, PH), wet = target(PW, PH);
+  let scale = 0, composite: ReturnType<typeof quad> | undefined;
+  function pane(rain: RainFrame, cabin: Values, scene: Texture) {
+    if (scale !== rain.scale) {
+      scale = rain.scale;
+      const ratio = scale * Math.sqrt(PW * PH) / (870 * 1.2);
+      glass.size(PW, PH, PW / ratio, PH / ratio, ratio, rain);
+    }
+    composite ??= quad(glass.node(T.texture(sharp.texture, T.screenUV)));
+    draw('port', sharp, cabin, { uScene: scene });
+    if (rain.dt > 0) glass.advance(rain.dt, { ...rain, rain: rain.rain * scale, mist: rain.mist * scale * scale });
+    glass.draw(rain.dt);
+    renderer.setRenderTarget(wet);
+    composite.render(renderer);
+  }
+  return {
+    device: backend.device, target, draw, pane, wet, shaders,
+    async warm(zones: string[], rt: RenderTarget, images: Images) {
+      renderer.setRenderTarget(rt);
+      try {
+        await Promise.all(zones.map(name => {
+          const { quad } = materialFor(name, rt, images);
+          return renderer.compileAsync(quad, quad.camera);
+        }));
+      } finally { renderer.setRenderTarget(null); }
+    },
+    resize(w: number, h: number) { renderer.setSize(w, h, false); },
+    free(rt: RenderTarget) { targets.delete(rt); rt.dispose(); },
+    async slit() {
+      const tex = await new GPU.TextureLoader().loadAsync('./gpu/slit.png');
+      tex.flipY = tex.generateMipmaps = false;
+      tex.minFilter = GPU.LinearFilter;
+      return tex;
+    },
+    data(bytes: Uint8Array<ArrayBuffer>, w: number, h: number) {
+      const tex = new GPU.DataTexture(bytes, w, h);
+      tex.minFilter = tex.magFilter = GPU.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    },
+    lut(values: Float32Array, w: number) {
+      const half = Uint16Array.from(values, v => GPU.DataUtils.toHalfFloat(v));
+      const tex = new GPU.DataTexture(half, w, 1, GPU.RGBAFormat, GPU.HalfFloatType);
+      tex.minFilter = tex.magFilter = GPU.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    },
+    cards(bytes: Uint8Array<ArrayBuffer>, w: number, h: number, layers: number) {
+      const tex = new GPU.DataArrayTexture(bytes, w, h, layers);
+      tex.format = GPU.RGFormat;
+      tex.magFilter = GPU.LinearFilter;
+      tex.minFilter = GPU.LinearMipmapLinearFilter;
+      tex.generateMipmaps = true;
+      tex.needsUpdate = true;
+      (renderer as WebGPURenderer & { initTexture(t: Texture): void }).initTexture(tex);
+      return tex;
+    },
+    dispose() {
+      for (const { quad } of passes.values()) quad.material.dispose();
+      composite?.material.dispose();
+      glass.dispose();
+      for (const rt of targets) rt.dispose();
+      renderer.dispose();
+    },
+  };
+}

@@ -9,6 +9,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/
 |---|---|
 | `main.ts` | Page selection for the dive and `sound.html` |
 | `dive.ts` | Bar, capsule and eye, gestures, frame loop and ladder |
+| `gpu.ts`, `three.ts` | Three.js WebGPU frame graph, materials, targets and simulated pane |
+| `port.ts` | Pane projection and WebGL2 fallback |
 | `soundlab.ts` | Standalone mixer and audio preview |
 | `world.ts` | Planet, decks, light table, ring profile, palette and shared GLSL |
 | `map.ts` | Pass 1: bands, storm and wake |

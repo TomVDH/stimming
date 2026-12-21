@@ -4887,7 +4887,7 @@
     },
     "a11y": "partial",
     "tech": {
-      "tier": "webgl2",
+      "tier": "three",
       "webgpu": true
     },
     "tier": "S",

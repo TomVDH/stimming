@@ -430,7 +430,9 @@ async function setup() {
     const { device } = gpu;
     link.all = Math.round(performance.now() - start);
     device.addEventListener('uncapturederror', e => console.error(e.error.message));
-    void device.lost.then(() => {
+    addEventListener('pagehide', e => { if (!e.persisted) gpu?.dispose(); });
+    void device.lost.then(info => {
+      if (info.reason === 'destroyed') return;
       ready = false;
       halt();
       saveSpot();
@@ -605,7 +607,6 @@ function resize(force = false) {
   // ?bench draws 1.5 MP on every screen.
   const dpr = BENCH ? Math.sqrt(1.5e6 / (w * h)) : TUNE.pix === 'native' ? (window.devicePixelRatio || 1) : D.dpr(w, h);
   W = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));
-  canvas.width = W; canvas.height = H;
   const m = marchCut();
   const mw = Math.max(1, Math.round(W * m.scale)), mh = Math.max(1, Math.round(H * m.scale));
   lastView.fresh = true;
@@ -614,6 +615,7 @@ function resize(force = false) {
     wake();
     return;
   }
+  canvas.width = W; canvas.height = H;
   if (T.marchS && T.marchS !== T.march) free(gl, T.marchS);
   free(gl, T.march); free(gl, T.scene); free(gl, T.cabin); free(gl, T.bok);
   for (const h of T.hist || []) free(gl, h);

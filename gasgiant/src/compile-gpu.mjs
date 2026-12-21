@@ -43,6 +43,8 @@ function compile(name, shader, dir) {
   let size = 0, binding = 1;
   const globals = ['#define texture(s,uv) textureLod(s,uv,0.0)'];
   let body = src.pruneGLSL(shader)
+    // The TSL wet pane has north at row zero, unlike the GL pane.
+    .replace('texture(uPane,st)', 'texture(uPane,vec2(st.x,1.0-st.y))')
     // The guard's second test already catches NaNs.
     .replace('any(isnan(c)) || ', '')
     .replace(/^#version.*|^precision.*;/gm, '')
@@ -87,9 +89,25 @@ function compile(name, shader, dir) {
     '--simplify-instructions', '--eliminate-dead-code-aggressive', '--eliminate-dead-functions',
     spv, '-o', spv], { stdio: 'inherit' });
   execFileSync('naga', ['--compact', spv, out], { stdio: 'inherit' });
-  const code = readFileSync(out, 'utf8');
+  let code = readFileSync(out, 'utf8');
   for (const [key, b] of Object.entries(textures)) {
     if (!code.includes(`@binding(${b})`)) delete textures[key];
+  }
+  // Three supplies the bindings and fragment entry. Its outputStruct reads
+  // the cloud's second output (oD) immediately after the colour function.
+  code = code
+    .replace(/struct FragmentOutput \{[^}]+\}/, '')
+    .replace(/return FragmentOutput\((\w+), \w+\);/, 'return $1;')
+    .replace(/@group\(0\) @binding\(\d+\)\s+var \w+: [^;]+;/g, '')
+    .replace(/@group\(0\) @binding\(0\)\s+var<uniform>/, 'var<private>')
+    .replace(/@fragment\s+fn main\([^{]+{/, 'fn divePass(vUv: vec2f, gl_FragCoord: vec4f) -> vec4f {\n// THREE_UNIFORMS');
+  if (!code.includes('// THREE_UNIFORMS') || /@binding|FragmentOutput/.test(code) ||
+      (size && !code.includes('var<private> unnamed: Data;')) ||
+      (name in src.ZONES && !code.includes('var<private> oD: vec4<f32>;'))) {
+    throw Error(`Unexpected WGSL layout for ${name}`);
+  }
+  for (const key of Object.keys(textures)) {
+    if (!code.includes(key + 'Tex') || !code.includes(key + 'Sampler')) throw Error(`Missing ${key} in ${name}`);
   }
   return { size, slots, textures, code };
 }
