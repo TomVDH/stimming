@@ -210,7 +210,6 @@ float cracks(vec2 p, float s, out vec2 dir) {
   }
   return res;
 }
-float sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 // Two long shoulders, short lower facets and a slight taper.
 float joinFaces(float a, float b) {
   float h = max(0.012-abs(a-b),0.0);
@@ -295,15 +294,6 @@ vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) 
   return c;
 }
 float slit(float x, float h) { return 1.0-smoothstep(h-0.0005,h+0.0005,abs(x)); }
-// Captive fasteners have a counterbore, washer and hex socket.
-float bolt(vec2 q) {
-  float r = length(q);
-  vec2 a = abs(q);
-  float hex = max(a.x,dot(a,vec2(0.5,0.866)));
-  float head = 0.65+0.35*clamp(q.y*160.0,-1.0,1.0);
-  return mix(1.0,0.08,slit(r,0.009)) + 1.3*slit(r-0.0089,0.0006)
-    + head * 1.6 * slit(r,0.0065)*smoothstep(0.002,0.003,hex);
-}
 void main() {
   vec2 cc = (vUv + uShake) * 2.0 - 1.0;
   vec3 dE = normalize(vec3(cc.x * uTan.x, cc.y * uTan.y, -1.0));
@@ -340,14 +330,10 @@ void main() {
       vec3 x = n.x != 0.0 ? vec3(0,0,1) : vec3(1,0,0);
       vec3 y = abs(cross(x,n));
       vec2 q = vec2(dot(x,P),dot(y,P));
-      vec2 tile = mod(q+vec2(0.18,0.17),vec2(0.36,0.34))-vec2(0.18,0.17);
-      float joint = -sdBox(tile,vec2(0.178,0.168),0.008);
       float peel = vf(q*260.0);
-      vec2 lip = sign(tile)*smoothstep(vec2(0.172,0.162),vec2(0.178,0.168),abs(tile));
-      n = normalize(n+x*(lip.x+0.04*(peel-0.5))+y*lip.y);
+      n = normalize(n+x*0.04*(peel-0.5));
       vec3 base = vec3(0.15,0.163,0.17);
       col = shade(P,n,v,base,0.47+0.15*peel,0.16,W);
-      col *= (0.1+0.9*smoothstep(0.0,0.006,joint))*bolt(abs(tile)-vec2(0.16,0.15));
       col *= 0.16+0.84*smoothstep(0.0,0.044,sdw-BZW);
       if (wall.z == t && d.z > 0.0) col = mix(col,sideLight,throughSlit(uEye,d));
     }
