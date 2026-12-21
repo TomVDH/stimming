@@ -93,5 +93,5 @@ export function threshold(front: Group, side: Group, cut: Group) {
   box(cut, M.iron, [.32, .44], [1.02, 1.52], [.005, .048]);
   for (const y of [1.08, 1.46]) box(cut, M.steel, [.36, .4], [y - .02, y + .02], [.04, .15]);
   put(cut, new CylinderGeometry(.026, .026, .42, 12), M.frame, .38, 1.27, .14);
-  return { sheets, blades };
+  return { sheets, blades, doorGlass: glass };
 }

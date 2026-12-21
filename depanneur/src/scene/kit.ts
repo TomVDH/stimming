@@ -30,7 +30,8 @@ export const PACKS = [matte(0.6, 0.19, 28), matte(0.8, 0.15, 90), matte(0.55, 0.
 export function put(g: Object3D, geo: BufferGeometry, mat: Material, x = 0, y = 0, z = 0): Mesh {
   const m = new Mesh(geo, mat);
   m.position.set(x, y, z);
-  m.castShadow = m.receiveShadow = !(mat instanceof MeshBasicMaterial);
+  m.receiveShadow = !(mat instanceof MeshBasicMaterial);
+  m.castShadow = m.receiveShadow && !mat.transparent;
   g.add(m);
   return m;
 }

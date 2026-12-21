@@ -1,11 +1,11 @@
 ---
 # stimming-0dax
 title: 'Dépanneur: finish the Lanterne storefront and stock the shop'
-status: completed
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-21T06:40:57Z
-updated_at: 2026-12-21T07:28:08Z
+updated_at: 2026-12-21T07:38:25Z
 parent: stimming-sayr
 ---
 
@@ -38,3 +38,8 @@ Moved the C. Maridat rosette to the right of the name. Checked both rendered sig
 Tom: Dépanneur Maridat. We are a Tabagerie Gardavoux.
 
 Relettered the front and side light boxes for Dépanneur Maridat and Tabagerie Gardavoux. Kept BIÈRE & VIN on the cut. Build and type check pass.
+
+Tom: one more fidelity pass.
+- [x] No glowing condensation after closing.
+- [ ] Dim the plume and refine icicles.
+- [ ] Match the street lights to 1970s Montréal.

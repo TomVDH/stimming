@@ -1,5 +1,5 @@
 // The shop's printed matter, painted once at opening.
-import { CanvasTexture, Group, MeshBasicMaterial, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace } from 'three/webgpu';
+import { CanvasTexture, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace } from 'three/webgpu';
 import { put } from './kit.ts';
 
 type Ink = CanvasRenderingContext2D;
@@ -249,16 +249,21 @@ export function advert(g: Group, i: number, x: number, y: number, width: number,
 export function mottledGlass(door: boolean) {
   const w = door ? 280 : 512, h = 512;
   const map = paint(w, h, g => {
-    const rand = scatter(109);
-    const edge = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * .69);
-    edge.addColorStop(0, '#55788008'); edge.addColorStop(.67, '#68959c10'); edge.addColorStop(1, '#c2d8d99a');
-    g.save(); g.scale(1, h / w); g.fillStyle = edge; g.fillRect(0, 0, w, w); g.restore();
+    const rand = scatter(door ? 109 : 117);
+    // Each seal chills a narrow strip. Water collects at the sill.
+    for (const [x, y, dx, dy] of [[0, 0, 43, 0], [w, 0, -43, 0], [0, 0, 0, 37], [0, h, 0, -92]]) {
+      const edge = g.createLinearGradient(x, y, x + dx, y + dy);
+      edge.addColorStop(0, '#b9cccf99'); edge.addColorStop(.42, '#91aaae34'); edge.addColorStop(1, '#779da000');
+      g.fillStyle = edge; g.fillRect(0, 0, w, h);
+    }
     for (let i = 0; i < 5800; i++) {
       const x = rand() * w, y = rand() * h;
       const rim = Math.min(x, w - x, y, (h - y) * .46);
       if (rim > 60 * rand() && rand() > .03) continue;
-      g.fillStyle = `rgba(222,235,238,${rand() * .37})`;
-      g.fillRect(x, y, 1 + rand() * 3, 1 + rand() ** 5 * 19);
+      const r = .4 + rand() ** 3 * 1.6, run = rand() ** 9 * 26;
+      if (run > 2) { g.fillStyle = '#92afbc31'; g.fillRect(x - r * .6, y - run, r * 1.2, run); }
+      g.fillStyle = `rgba(222,235,238,${rand() * .4})`;
+      g.beginPath(); g.ellipse(x, y, r, r * 1.4, 0, 0, Math.PI * 2); g.fill();
     }
     if (door) for (let i = 0; i < 12; i++) {
       g.save(); g.translate(200 + rand() * 55, 222 + rand() * 98); g.rotate(rand() - .5);
@@ -269,7 +274,8 @@ export function mottledGlass(door: boolean) {
       g.restore();
     }
   });
-  return new MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  return new MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .36,
+    emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 });
 }
 
 export function notices() {
