@@ -12,7 +12,7 @@ export const MIX = {
   echo: 0.16, echoRate: 0.9, echoTone: 2600,
   howl: 0.65, howlPitch: 0.84, howlOpen: 0.38,
   muffle: 0.72, surround: 0.75,
-  rumble: 1, cavity: 1, creak: 1,
+  rumble: 1, cavity: 1, creak: 1, orbit: 1,
 };
 export const MIX_KEY = 'stimming.gasgiant.mix';
 export function readMix() {
@@ -39,6 +39,7 @@ interface Bed {
   undertone: AudioBufferSourceNode; undertoneGain: GainNode; rumble: GainNode;
   outside: GainNode;
   creak: GainNode; nextCreak: number; lastCreak: number;
+  orbit?: GainNode; space?: AudioBufferSourceNode;
   throat: BiquadFilterNode; mouth: BiquadFilterNode; howl: GainNode;
 }
 interface Arrival { at: number; sources: AudioBufferSourceNode[] }
@@ -51,6 +52,25 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   const clips = new Map<string, Promise<AudioBuffer>>();
   let lastStrike: Strike | undefined;
   let bed: Bed | null = null;
+  let spaceLoop: Promise<AudioBuffer> | undefined;
+  function orbitBed(ac: AudioContext, b: Bed, level: number) {
+    if (level > 0 && !b.orbit) {
+      const bus = b.orbit = gain(ac);
+      bus.connect(b.out);
+      // Star Chart publishes the choir as a standalone module. Use the Sun's root.
+      const modulePath = '../../starchart/dist/choir.js';
+      spaceLoop ??= import(modulePath).then(({ renderBed }) => renderBed(ac, 233.08));
+      spaceLoop.then(buffer => {
+        if (bed !== b) return;
+        const source = b.space = ac.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(bus);
+        source.start(0, Math.random() * buffer.duration);
+      }, () => { spaceLoop = undefined; });
+    }
+    b.orbit?.gain.setTargetAtTime(0.12 * mix.orbit * level, ac.currentTime, 0.45);
+  }
   let resting = false;
   const live = () => (sound.on ? kit.live() : null);
   const gain = (ac: AudioContext, g = 0) => { const n = ac.createGain(); n.gain.value = g; return n; };
@@ -204,6 +224,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const end = ac.currentTime + (ac.state === 'running' && sound.on ? 1 : 0);
       b.s.stop(end);
       b.o.stop(end);
+      b.space?.stop(end);
       for (const src of [b.hull, b.echo, b.undertone, ...b.layers]) if (src.buffer) src.stop(end);
     }
     setTimeout(() => { b.out.disconnect(); b.outside.disconnect(); }, 1200);
@@ -236,13 +257,14 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       }
     },
     update(speed: number, depth: number, load: number, shake: number, solo?: 'wind' | 'echo',
-      altitude = ALT_TOP + depth * (ALT_DEEP - ALT_TOP)) {
+      altitude = ALT_TOP + depth * (ALT_DEEP - ALT_TOP), orbit = 0) {
       resting = false;
       const ac = live();
       if (!ac) { if (bed) stopBed(); return; }
       const loud = solo === 'echo' ? 0 : Math.min(1, speed / 7);
-      if (solo || depth > 0.01 || loud > 0.01 || shake > 0.01) startBed(ac);
+      if (solo || orbit > 0 || depth > 0.01 || loud > 0.01 || shake > 0.01) startBed(ac);
       if (!bed) return;
+      orbitBed(ac, bed, orbit);
       const t = ac.currentTime;
       const pressure = pressureLoad(altitude);
       // The structure strains even when the capsule hangs still.

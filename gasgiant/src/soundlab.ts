@@ -47,6 +47,7 @@ slider('hull', 'panels', 'Panels');
 slider('hull', 'fittings', 'Fittings');
 slider('hull', 'vibration', 'Vibration');
 slider('hull', 'rumble', 'Pressure', 0, 2);
+slider('hull', 'orbit', 'Orbit rumble', 0, 2);
 slider('hull', 'cavity', 'Cavity rattle', 0, 2);
 slider('hull', 'creak', 'Metal creak', 0, 2);
 slider('hull', 'muffle', 'Muffling', 0, 1, 0.01);
@@ -109,7 +110,8 @@ function tick() {
         altitude > ammonia.top - 5 ? 'Entering' : altitude < ammonia.bot + 5 ? 'Breaking through' : 'Inside';
       if (phase.textContent !== label) phase.textContent = label;
     }
-    snd.update(speed, test.depth, stress, mode === 'cabin' ? shake : 0, mode === 'cabin' ? undefined : mode, altitude);
+    const orbit = mode === 'cabin' ? Math.max(0, 1 - test.depth / 0.24) : 0;
+    snd.update(speed, test.depth, stress, mode === 'cabin' ? shake : 0, mode === 'cabin' ? undefined : mode, altitude, orbit);
   }
   if (!still.matches) { meter?.getFloatTimeDomainData(samples); trace(); }
 }
@@ -138,6 +140,12 @@ function button(group: string, text: string, click: () => void) {
   el(group).append(b);
 }
 button('hull', 'Jolt', () => { play('cabin'); jolt = kit.ac?.currentTime ?? -10; });
+button('conditions', 'Full planet', () => {
+  Object.assign(test, { depth: 0, load: 0, speed: 0 });
+  refresh.forEach(paint => paint());
+  jolt = -10;
+  play('cabin');
+});
 button('hull', 'Deep hold', () => {
   Object.assign(test, { depth: 0.94, load: 0, speed: 0 });
   refresh.forEach(paint => paint());

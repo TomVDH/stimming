@@ -294,6 +294,7 @@ const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
 const snd = diveSound(kit, mix);
+if (sound.on && S.approach === 0) kit.wake();
 addEventListener('storage', e => {
   if (e.key === MIX_KEY) { Object.assign(mix, readMix()); snd.tunePod(); }
 });
@@ -762,7 +763,9 @@ function step(dt: number) {
   const nextMeter = meterState(S.alt, vMax * rate, meter, S.slideTo === ALT_DEEP);
   if (inCabin && nextMeter >= 3 && nextMeter < 4 && meter < 3) snd.masterAlarm();
   meter = nextMeter;
-  snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0);
+  const orbit = (1 - 0.55 * smooth(0.35, 1, S.approach)) * smooth(40, ALT_TOP, S.alt);
+  snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
+    undefined, S.alt, orbit);
   return S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
 }
