@@ -6,40 +6,7 @@
 // Output: one RGBA16F target, linear light before the grade.
 import { GLASS_RAIN } from '../../shared/glassrain.js';
 import { WET_GLASS } from '../../shared/wetglass.js';
-
-/* ---------- K: Window seat's near fog (copied from window/src/shader.ts wispDens and nearFog) ---------- */
-// Curtains and banks in the near 32 m, turned for a fall: they run along the fall line.
-// p is in metres; uWispP moves the field up past the capsule.
-const NEAR_FOG = /* glsl */`
-float wispDens(vec3 p) {
-  float n = textureLod(uVol, p / vec3(30.0, 136.0, 9.0), 0.0).r * 0.78 + textureLod(uVol, p / vec3(10.0, 68.0, 3.2) + 0.37, 0.0).g * 0.22;
-  float bank = textureLod(uVol, p / vec3(80.0, 408.0, 26.0) + 0.71, 0.0).b;
-  float d = max(smoothstep(0.64 - 0.16 * uNear, 0.78 - 0.14 * uNear, n), smoothstep(0.62 - 0.2 * uNear, 0.76 - 0.2 * uNear, bank) * 0.85);
-  return d * smoothstep(0.05, 0.5, uNear);
-}
-// air is the storm's own light; flashes light the murk from their bearing.
-vec3 nearFog(vec3 c, vec3 d, vec3 X0, vec3 air, out float Tn) {
-  Tn = 1.0;
-  if (uNear <= 0.05) return c;
-  float t1 = 32.0, T = 1.0;
-  vec3 col = vec3(0.0);
-  // Sixteen even steps, jittered per pixel.
-  float dt = (t1 - 0.5) / 16.0, t = 0.5 + dt * h12(gl_FragCoord.xy + 5.3);
-  for (int i = 0; i < 16; i++) {
-    vec3 x = X0 + d * t;
-    float dn = wispDens(x + uWispP);
-    // A flash lights the curtains on its side most.
-    float fk = 1.0 / (1.0 + dot(x - uFlashP, x - uFlashP) / 900.0);
-    vec3 L = air + FLASH_C * uFlash * (0.4 + 3.0 * fk);
-    float a = 1.0 - exp(-0.22 * dn * dt);
-    col += T * L * a;
-    T *= 1.0 - a;
-    t += dt;
-  }
-  Tn = T;
-  return c * T + col;
-}`;
-/* ---------- end K ---------- */
+import { RUSH_FOG } from '../../shared/fogvolume.js';
 
 // Both the liner and the cloud march use the outer pane in capsule metres.
 export const PANE = /* glsl */`
@@ -53,8 +20,7 @@ in vec2 vUv;
 out vec4 o;
 uniform sampler2D uScene, uBloom, uBok;
 uniform sampler3D uVol;
-// The near fog's place, and the brightest flash, in capsule metres.
-uniform vec3 uWispP, uFlashP;
+uniform vec3 uFlashP;
 // The wet pane: run direction, run flow, air speed in m/s, fog on the pane.
 uniform vec2 uM;
 uniform float uFlow, uAir, uFog;
@@ -65,7 +31,7 @@ uniform mat3 uLook;
 uniform vec2 uTan, uShake;
 // uFrame: 0 takes the window away, so the outside fills the screen.
 uniform float uFrame;
-uniform float uBloomK, uTime, uWipe, uFrost, uWet, uRush, uHeat, uFlash, uAsp, uEntry, uDeck;
+uniform float uBloomK, uTime, uWipe, uFrost, uWet, uHeat, uFlash, uAsp, uEntry, uDeck;
 const float PI = 3.14159265;
 // The window, metres: the rim opening narrows to the outer pane.
 ${PANE}
@@ -96,7 +62,22 @@ vec3 fireRamp(float t) {
 const vec3 FLASH_C = vec3(0.64, 0.74, 1.0);
 ${GLASS_RAIN}
 ${WET_GLASS}
-${NEAR_FOG}
+${RUSH_FOG}
+// Shorten the curtains to fit the window's vertical field.
+vec4 rfNoise(vec3 s) {
+  vec3 q = vec3(3.2 * s.x, s.y + 0.43 * s.x, 0.75 * s.z);
+  // Alpha holds soft Perlin. Green and blue hold cells.
+  return textureLod(uVol, q, 0.0).agbr;
+}
+float rfGust(float u) {
+  if (uRfGust == 0.0 && uRfDrift == 0.0) return 0.0;
+  return smoothstep(0.55, 0.85, rfNoise(vec3((u - uRfTravel) / 180.0, 0.2, 0.6)).r);
+}
+// Only lightning varies along a ray. Add skylight after the march.
+vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
+  vec3 delta = vec3(p.z, p.x, -p.y - DEPTH) - uFlashP;
+  return FLASH_C * uFlash * (0.08 + 0.6 / (1.0 + dot(delta, delta) / 900.0));
+}
 // Cracks on the outer pane: long jagged lines that run in from the edges as stress grows.
 // Each crack starts at its own stress and lengthens; two branch off it; arcs join them late.
 // It returns the crack's strength; dir bends the view across it.
@@ -288,11 +269,16 @@ void main() {
       // On the window: beads, runs and fog from the shared wet pane.
       WgPane g = wgPane(p, 1.0, uM, uFlow, uWet, uAir, 0.4, uFog, 0.5 * uFog, -edge);
       vec2 at = uv + g.off * vec2(1.0 / uAsp, 1.0) * 1.2;
-      // Against the window: the storm's near fog streams past, lit by the flashes.
-      float Tn;
-      vec3 behind = outside(at);
-      vec3 sharp = nearFog(behind, d, X, W * 0.9, Tn);
-      vec3 bok = texture(uBok, clamp(at, 0.001, 0.999)).rgb * Tn + (sharp - behind * Tn);
+      // Fog axes: up the pane, out from it, across it.
+      vec4 fog = vec4(0.0, 0.0, 0.0, 1.0);
+      if (uNear > 0.001) {
+        vec3 ray = vec3(d.y, -d.z, d.x);
+        float jitter = 0.35 + 0.3 * h12(gl_FragCoord.xy + 5.3);
+        fog = rfMarch(vec3(p.y, 0.0, p.x), ray, max(uRfFar, uRfTail), jitter);
+        fog.rgb += W * (1.0 - fog.a) * 1.15;
+      }
+      vec3 sharp = outside(at) * fog.a + fog.rgb;
+      vec3 bok = texture(uBok, clamp(at, 0.001, 0.999)).rgb * fog.a + fog.rgb;
       vec3 out_ = wgView(g, sharp, bok, 0.0, vec3(0.95, 0.98, 0.97), W * 0.06, LAMP * 3.0 + W * 0.4);
       // Veils of hue and brightness rush up the glass in the air.
       vec2 wp = vec2(p.x * 5.0, p.y * 1.0 - uTime * 0.9);

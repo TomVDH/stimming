@@ -78,7 +78,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - Each void's ceiling is a storm base after Tornado alley's (Tom, 2026-11-23): folded lumps on a warped field, broad rolls, scud; the lit floor lights the crests, the folds go black.
 - God rays and scale (Tom, 2026-11-23): ragged breaks 20 to 40 km across cut through each void's ceiling and the deck above. Light falls through them in slanted shafts that glow in the gas, brightest toward the light, and lands in soft pools on the floors and towers; the rest lies in shade. From above, the top deck stays whole; a break in a lower deck opens onto the lit void below.
 - Each layer tints the light. The light fades slowly through the abyss and fails under the last deck. The eye opens up to 8 times as the light fails; flashes dim to match.
-- The window has two layers (Tom, 2026-11-23). Against it: the storm's near fog streams past, curtains and banks in the near 32 m after Window seat's, lit by the flashes from their bearing. On it: beads, runs and fog from the shared wet pane, frost in orbit, ammonia rime in the white deck, mist deep down, veils of hue and brightness, heat shimmer.
+- The window has two layers. Outside it, shared Rushing fog uses the Window seat preset in the nearest 32 m. The curtains stream up as the probe falls, slow to a drift at rest and reverse on ascent. Reduced motion holds them still. The clouds light the fog and each flash lights it from its own bearing. Dev > Rushing fog sets the layers and sampling. On the glass: beads, runs and condensation from the shared wet pane, frost in orbit, ammonia rime in the white deck, mist deep down, veils of hue and brightness, heat shimmer.
 - Under stress the pane bows in and the view swells; from 120 km down long jagged cracks run in from the rim, branch and join in a web; each new crack jolts the capsule. At 640 km the hull fails: a burst, then black, and the toy wakes at the top.
 - Inside a deck, flashes come three times as often.
 
@@ -135,7 +135,7 @@ Web Audio on the shared kit, muted by default. Wind through a low-pass that fall
 | `probe-flipbook.html` | Dev probe (`noindex`): the cards alone over a painted void, timed |
 | `src/sky.ts` | Space, sun, rings, limb haze |
 | `src/post.ts` | Pass 4: the composite. The final grade |
-| `src/cabin.ts` | The capsule: wall, bezel, liner, panes; the window's two layers (near fog copied from Window seat, wet pane from `shared/wetglass.js`), cracks, the crush |
+| `src/cabin.ts` | The capsule: wall, bezel, liner, panes; vertical Rushing fog from `shared/fogvolume.js`, wet pane from `shared/wetglass.js`, cracks, the crush |
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
 

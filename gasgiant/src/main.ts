@@ -20,6 +20,7 @@ import { BANK_FS, BANK_SIZE } from './ammonia.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, nearCount, twisterUniforms, CARD_BAKE_FS, CARD_MS, loadBook, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
 import { wetGlassMotion } from '../../shared/wetglass.js';
+import { RUSH, rushUniforms } from '../../shared/fogvolume.js';
 import { CABIN_FS } from './cabin.js';
 import { makeBolts, stepBolts, flashUniform, busyBolts } from './bolts.js';
 import { diveSound, C_SOUND } from './sound.js';
@@ -159,6 +160,8 @@ const slider = (group: string, id: string, label: string, min: number, max: numb
 const choice = (group: string, id: string, label: string, options: [string, string][]) => ({ type: 'choice' as const, group, id: 'gg_' + id, label, value: (TUNE_DEF as Record<string, string | number>)[id] as string, persist: true, options: options.map(([value, l]) => ({ value, label: l })), onPick: (v: string) => tune(id, v) });
 const flareKeys = ['size', 'veil', 'streak', 'ghost'];
 const glint = { size: 1, veil: 0.4, streak: 0.6, ghost: 0.04, ...fxPreset(ID, 'flare'), ...fxStored(ID, 'flare', flareKeys) };
+// Use the shared Window seat curtains, with Gas Giant's own controls.
+const rush = { ...RUSH, ...fxPreset('window', 'rushfog'), ...fxPreset(ID, 'rushfog'), ...fxStored(ID, 'rushfog', Object.keys(RUSH)) };
 const DEV = [
   { type: 'choice', group: 'Go to', id: 'gg_goto', label: 'Layer', value: 'top', options: GOTO, onPick: goTo },
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
@@ -188,6 +191,7 @@ const DEV = [
   slider('Window', 'wet', 'Drops', 0, 2, 0.01),
   slider('Window', 'fogK', 'Pane fog', 0, 2, 0.01),
   choice('Window', 'cracks', 'Cracks', [['depth', 'By depth'], ['off', 'Off'], ['full', 'Full']]),
+  ...moduleRows('rushfog', rush, () => touch()),
   ...[['fxFrost', 'Frost'], ['fxEntry', 'Entry glow'], ['fxWipe', 'Wipes'], ['fxIce', 'Rime'], ['fxWet', 'Rain and drops'], ['fxFog', 'Pane fog'], ['fxHeat', 'Heat shimmer'], ['fxNear', 'Near fog']]
     .map(([id, l]) => choice('Window effects', id, l, [['auto', 'By depth'], ['off', 'Off'], ['on', 'Full']])),
   slider('Window timing', 'tCrush', 'Crush, s', 0.5, 8, 0.1),
@@ -667,8 +671,8 @@ function step(dt: number) {
   S.hx += (S.thx - S.hx) * kh; S.hy += (S.thy - S.hy) * kh;
   S.lean += (S.leanT - S.lean) * (1 - Math.exp(-dt / 0.35));
   if (Math.abs(S.leanT - S.lean) < 1e-4) S.lean = S.leanT;
-  // The near fog streams up past the glass, faster with the fall.
-  S.wispY += sdt * (3 + 50 * clamp(S.v / 5, 0, 1)) * TUNE.rushK;
+  // The flow reverses when the Depth slider lifts the capsule.
+  if (!frozen) S.wispY += sdt * (1.5 + 22 * clamp(S.v / 5, -1, 1)) * TUNE.rushK;
   wgm.step(sdt, Math.min(60, Math.abs(S.v) * 10));
   // Each new crack jolts the capsule.
   const lvl = Math.floor(stressAt(S.alt) * 12);
@@ -823,16 +827,22 @@ function render(dt: number) {
     uOldFwd: lastView.fwd, uOldRight: lastView.right, uOldUp: lastView.up };
   lastView.fwd = fw; lastView.right = b.right; lastView.up = b.up;
   lastView.alt = S.alt; lastView.fresh = path?.globe === 1;
-  const cabin: Values = { uSun: sunV };
-  // Against the window: the near fog's place, its density, and the brightest flash in capsule metres.
-  cabin.uWispP = [0, -S.wispY, 0];
+  const cabin: Values = { uSun: sunV, ...rushUniforms(rush), uRfFlow: [1, 0, 0], uRfTravel: S.wispY };
   const inDeck = deckAt(S.alt);
   // The window clears under the ammonia ceiling, before the distant haze.
   const upperAir = smooth(BROWN_TOP, BROWN_TOP + 7, S.alt);
   const banks = Math.max(passage, smooth(-6, 2, S.alt));
   const lid = smooth(15, 20, S.alt) * smooth(25, 21, S.alt);
-  const mist = 0.25 - 0.15 * Math.max(upperAir, passage) + 0.75 * (1 - banks) * inDeck + 0.045 * lid;
-  cabin.uNear = fx('fxNear', S.alt > -505 ? mist * smooth(40, 24, S.alt) * (frozen ? 0.6 : 1) : 0) * TUNE.near;
+  // Keep the long sightline through the upper void.
+  const speed = clamp(Math.abs(S.v) / 5, 0, 1);
+  const mist = 0.09 - 0.055 * Math.max(upperAir, passage) + 0.32 * (1 - banks) * inDeck + 0.09 * lid + 0.085 * speed;
+  const air = smooth(40, 24, S.alt) * smooth(-505, -495, S.alt);
+  const density = fx('fxNear', mist * air * (frozen ? 0.6 : 1)) * TUNE.near;
+  cabin.uNear = density;
+  cabin.uRfPuff = rush.puff * density;
+  cabin.uRfDrift = rush.drift * density;
+  cabin.uRfCurtain = rush.curtain * density;
+  cabin.uRfBank = rush.bank * density * (0.3 + 0.7 * inDeck);
   const fd = [flash[0], flash[1] - S.alt, flash[2]], fl = Math.hypot(...fd) || 1;
   const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
   cabin.uFlashP = [fc('X'), fc('Y'), fc('Z')];
@@ -859,7 +869,6 @@ function render(dt: number) {
   cabin.uFrost = fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt));
   // Rain and drops below the white deck, heaviest in the decks, gone under the last deck.
   cabin.uWet = fx('fxWet', Math.min(1, smooth(2, -6, S.alt) * (1 - smooth(-480, -520, S.alt)) * (0.35 + 0.65 * deckAt(S.alt)))) * TUNE.wet;
-  cabin.uRush = clamp(S.v / 5, 0, 1);
   cabin.uHeat = frozen ? 0 : fx('fxHeat', smooth(-80, -130, S.alt));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.
