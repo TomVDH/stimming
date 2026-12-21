@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, WATER_TOP, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -729,7 +729,7 @@ function render(dt: number) {
   const moving = travelling || (settled && TUNE.bake > 0 && rebuild);
   mapAge += dt;
   // Below the ammonia only the slow, large-scale weather needs this map.
-  const updateMap = frameNo === 0 || (mapAge >= (S.alt < -4 ? 0.25 : 1 / 30) && S.approach > 0.06 && S.alt > -92);
+  const updateMap = frameNo === 0 || (mapAge >= (S.alt < -4 ? 0.25 : 1 / 30) && S.approach > 0.06 && S.alt > WATER_BASE);
   if (updateMap) mapAge = 0;
   const m = marchCut();
   const march: Values = { uSun: sunV, uGlobe: path?.globe ?? 0 };
@@ -815,7 +815,7 @@ function render(dt: number) {
   // Shorten the history where the turning cloud tops would smear.
   const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
   // Nearby banks cross the window faster than the horizon.
-  const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(WATER_TOP - 3, WATER_TOP, S.alt);
+  const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(WATER_BASE - 3, WATER_BASE, S.alt);
   const parallax = Math.max(passage, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
   const travel = Math.abs(S.alt - lastView.alt) * (0.8 + 2.8 * parallax);
   const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0));

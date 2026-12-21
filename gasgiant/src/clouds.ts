@@ -2,7 +2,7 @@
 // Fourteen layers to 640 km down: decks, voids with towers, sheets, a veil. LAYERS in world.js lists them.
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
-import { BROWN_TOP, BROWN_BASE, WATER_TOP, COMMON } from './world.js';
+import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, COMMON } from './world.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
 import { BANK } from './ammonia.js';
@@ -144,7 +144,7 @@ const float SIG = 1.1;
 const float SW_TILE = ${SW_TILE.toFixed(1)};
 const float TOP = 42.0, BOT = -505.0;
 const float BROWN_TOP = ${BROWN_TOP.toFixed(1)}, BROWN_BASE = ${BROWN_BASE.toFixed(1)};
-const float WATER_TOP = ${WATER_TOP.toFixed(1)};
+const float WATER_TOP = ${WATER_TOP.toFixed(1)}, WATER_BASE = ${WATER_BASE.toFixed(1)};
 // This program's zone: it holds only the layers in it.
 const float ZLO = 0.0, ZHI = 0.0;
 const vec3 FLASH_C = vec3(0.64, 0.74, 1.0);
@@ -245,21 +245,43 @@ float riftLight(vec2 xz, float h) {
   return (1.0 - smoothstep(0.12, 1.0, r2)) * mix(1.0, lanes, smoothstep(0.0, 5.0, drop));
 }
 // @seg brown
-// Shear the passage sideways between the brown and violet decks.
-vec4 lowerBank(vec3 p) {
-  float y = p.y - WATER_TOP;
-  vec3 q = vec3(0.8 * p.x + 0.14 * (y - 6.0), y * 0.94, p.z * 0.86);
+// The lower current follows the tangent of the deep gyre.
+vec4 passageCell(vec3 p, bool water) {
+  vec3 q;
+  if (water) {
+    vec2 radial = normalize(-GY_C);
+    float y = p.y - WATER_BASE;
+    float along = dot(p.xz, vec2(radial.y, -radial.x));
+    float across = dot(p.xz, radial);
+    q = vec3(0.74 * along - 0.22 * (y - 8.0), 0.91 * y, 0.78 * across - 0.8);
+  } else {
+    float y = (p.y - WATER_TOP) * (18.0 / (BROWN_TOP - WATER_TOP));
+    q = vec3(0.8 * p.x + 0.14 * (y - 6.0), y * 0.94, p.z * 0.86);
+  }
   vec4 fold = textureLod(uVol, q / 31.0 - vec3(uT * 0.001, 0.0, 0.0), 0.0);
   q += (fold.agb - 0.5) * vec3(4.2, 3.0, 3.0);
   vec4 bank = ammoniaBank(q, uFine);
   // The downdraft cuts through the shelf towards the violet deck.
-  vec2 throat = q.xy - vec2(1.2 - 0.18 * q.z, 9.2 + 0.32 * q.z);
+  vec2 centre = water ? vec2(-0.6 + 0.15 * q.z, 10.0 + 0.23 * q.z)
+                      : vec2(1.2 - 0.18 * q.z, 9.2 + 0.32 * q.z);
+  vec2 throat = q.xy - centre;
   float pocket = length(throat * vec2(0.24, 0.32)) + 0.78 * (fold.g - 0.5);
   float gap = max(1.0 - smoothstep(0.52, 1.25, pocket),
                   smoothstep(0.5, 0.74, fold.a + 0.35 * (fold.b - 0.5)));
   bank.r = smoothstep(0.06, 0.94, bank.r * (1.0 - gap));
   bank.ga = mix(bank.ga, vec2(1.0), gap);
   return bank;
+}
+// Overlap the ragged edges, keeping each cell's light with its density.
+vec4 passageBank(vec3 p) {
+  float above = p.y - WATER_TOP;
+  if (above >= 5.0) return passageCell(p, false);
+  if (above <= -3.0) return passageCell(p, true);
+  float roll = textureLod(uVol, p / 26.0 - vec3(uT * 0.001, 0.0, 0.0), 0.0).a;
+  float green = smoothstep(-2.0, 4.0, above + 2.0 * (roll - 0.5));
+  vec4 a = passageCell(p, false), b = passageCell(p, true);
+  float density = mix(b.r, a.r, green);
+  return vec4(density, mix(b.gba, a.gba, green * a.r / max(density, 1e-5)));
 }
 // @end
 // A break in a void's ceiling: ragged gaps 20 to 40 km across that drift slowly.
@@ -293,6 +315,10 @@ vec2 voidOver(float h) {
   return h > BROWN_TOP - 6.0 && h < 0.0 ? vec2(2.0, 3.1) : h > WATER_TOP - 6.0 && h < BROWN_BASE ? vec2(BROWN_BASE, 7.7)
     : h > -236.0 && h < -158.0 ? vec2(-158.0, 11.3) : h > -366.0 && h < -262.0 ? vec2(-262.0, 5.9)
     : h > -431.0 && h < -385.0 ? vec2(-385.0, 9.4) : vec2(-1e4, 0.0);
+}
+// The hanging folds and water crowns soften both light boundaries.
+float fallLight(float h) {
+  return smoothstep(0.0, 2.0, BROWN_BASE - h) * smoothstep(WATER_TOP - 4.0, WATER_TOP + 3.0, h);
 }
 // The share of the light from above that reaches p through a break.
 float shaftAt(vec3 p, float h, vec3 ld, vec3 upv, vec2 vo) {
@@ -661,21 +687,14 @@ float dens(vec3 p, float lod, float fine, float full) {
     } else
     // @end
     // @seg water
-    if (h > -92.0) {
-      // The water deck, heaped where the storm's wake churns.
-      float top = WATER_TOP + 22.0 * m.a * n1.a + 5.0 * (nb - 0.5);
-      float sh = min(top - h, (h + 92.0) * 0.8);
-      float cov = smoothstep(0.3, 0.5, nc.a + 0.4 * m.a + 0.08 * (nb - 0.5));
-      d = smoothstep(0.0, 1.6 + lod, sh) * (0.5 + 0.5 * n1.b) * cov;
-      gAlb = mix(vec3(0.72, 0.66, 0.84), pal(0.9), 0.4 * n1.a);
-      gOpen = clamp(1.0 - (top - h) / 8.0, 0.0, 1.0);
-    } else
+    if (h > WATER_BASE) {} else
     // @end
     // @seg shelves
     if (h > -140.0) {
       // The shelves: violet sheets 16 km apart, some whole, some lace.
       vec3 id;
       d = sheets(h, -140.0, 16.0, 1.6, nb, nc.a, lod, id) * (0.5 + 0.5 * n1.b);
+      d *= smoothstep(0.0, 1.5, WATER_BASE - h);
       gAlb = pal(0.9 + 0.3 * id.x + 0.1 * n1.a);
       gOpen = 0.6 + 0.4 * id.y;
     } else
@@ -827,6 +846,21 @@ float dens(vec3 p, float lod, float fine, float full) {
         gOpen = 0.5;
       }
     }
+    // @seg water
+    // The distant water deck rises through the same broken boundary.
+    if (h > WATER_BASE && h < WATER_TOP + 5.0) {
+      float top = WATER_TOP + 3.5 * m.a * n1.a + 6.0 * (nb - 0.5) + 2.0 * (n2.b - 0.5);
+      float sh = min(top - h, (h - WATER_BASE) * 0.8);
+      float cov = smoothstep(0.3, 0.5, nc.a + 0.4 * m.a + 0.08 * (nb - 0.5));
+      float water = smoothstep(0.0, 1.6 + lod, sh) * (0.5 + 0.5 * n1.b) * cov;
+      float k = smoothstep(0.0, 5.0, WATER_TOP + 5.0 - h);
+      d = mix(d, water, k);
+      gAlb = mix(gAlb, mix(vec3(0.72, 0.66, 0.84), pal(0.9), 0.4 * n1.a), k);
+      gOpen = mix(gOpen, clamp(1.0 - (top - h) / 8.0, 0.0, 1.0), k);
+      gUnder *= 1.0 - k;
+      gTw.w *= 1.0 - k;
+    }
+    // @end
     // @seg brown
     if (h > BROWN_BASE - 2.0 && h < BROWN_TOP + 8.0) {
       // Shear stretches the lower banks across the funnel roots.
@@ -1008,10 +1042,10 @@ void main() {
       }
       // @end
       // @seg brown
-      if (p.y < BROWN_TOP && p.y > WATER_TOP - 3.0) {
+      if (p.y < BROWN_TOP && p.y > WATER_BASE - 3.0) {
         float radius = length(p.xz - vec2(1.0, -5.0));
-        local = (1.0 - smoothstep(11.0, 16.0, radius)) * band(p.y, WATER_TOP - 1.5, BROWN_TOP - 1.5, 1.5);
-        if (local > 0.0) bank = lowerBank(p);
+        local = (1.0 - smoothstep(11.0, 16.0, radius)) * band(p.y, WATER_BASE - 1.5, BROWN_TOP - 1.5, 1.5);
+        if (local > 0.0) bank = passageBank(p);
       }
       // @end
       float dn = 0.0;
@@ -1074,7 +1108,7 @@ void main() {
         vec2 vo = voidOver(h);
         if (vo.x > -1e3) {
           float shade = mix(0.5, 1.0 + 0.9 * uRays, shaftAt(p, h, ld, upv, vo));
-          if (vo.y == 7.7) shade = mix(1.0, shade, smoothstep(0.0, 2.0, BROWN_BASE - h));
+          if (vo.y == 7.7) shade = mix(1.0, shade, fallLight(h));
           diffuse *= shade;
         }
         // Transmitted light catches the ragged lip and the banks below the opening.
@@ -1132,7 +1166,12 @@ void main() {
       }
       if (dn > 0.003) {
         // @seg ammonia
-        if (local > 0.0) Lc = mix(Lc,lut(p.y).rgb*bankLight(bank,ph,ring),local*bank.r*1.12/dn);
+        if (local > 0.0) {
+          vec3 glow = bankLight(bank, ph, ring);
+          float violet = 1.0 - smoothstep(WATER_TOP - 2.0, WATER_TOP + 6.0, p.y);
+          glow *= mix(vec3(1.0), vec3(1.55, 0.87, 1.28), violet);
+          Lc = mix(Lc, lut(p.y).rgb * glow, local * bank.r * 1.12 / dn);
+        }
         // @end
         // Flashes light the cloud round them, with no shadow.
         for (int k = 0; k < 4; k++) {
@@ -1157,7 +1196,7 @@ void main() {
         // Over the tops the air clears, so the deck runs to its far horizon.
         float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 780.0 * band(hg, BROWN_TOP, 0.0, 3.0) + 300.0 * band(hg, WATER_TOP, BROWN_BASE, 3.0)
           + 500.0 * band(hg, -230.0, -158.0, 6.0) + 700.0 * band(hg, -360.0, -262.0, 6.0)
-          + 60.0 * band(hg, -140.0, -92.0, 6.0) + 60.0 * band(hg, -470.0, -425.0, 6.0) + 300.0 * band(hg, -425.0, -385.0, 3.0) + 40.0 * step(hg, -500.0);
+          + 60.0 * band(hg, -140.0, WATER_BASE, 6.0) + 60.0 * band(hg, -470.0, -425.0, 6.0) + 300.0 * band(hg, -425.0, -385.0, 3.0) + 40.0 * step(hg, -500.0);
         float sg = air / (mfp * uTune.w);
         vec3 gs = lut(hg).rgb * vec3(0.38, 0.42, 0.44);
         // Under the top deck: white haze near the eye, the void's green bleeding in far off.
@@ -1178,10 +1217,7 @@ void main() {
           float phS = mix(1.0, clPhase(dot(rd, lg)), 0.8);
           if (vo.y != 3.1) {
             vec3 shafts = gs * 0.55 + lut(vo.x + 6.0).rgb * sh * phS * 4.0 * uRays;
-            // @seg brown
-            // Light fades through the holes at the brown deck's base.
-            if (vo.y == 7.7) shafts = mix(gs, shafts, smoothstep(0.0, 2.0, BROWN_BASE - hg));
-            // @end
+            if (vo.y == 7.7) shafts = mix(gs, shafts, fallLight(hg));
             gs = shafts;
           } else {
             // Let the broad breaks recede behind the light from the near opening.
@@ -1294,7 +1330,7 @@ void main() {
 export const ZONES = {
   // Over the top deck only the deck shows: its cover is whole (Tom, 2026-11-24).
   tops: { lo: -2, hi: 42, segs: ['ammonia'] },
-  top: { lo: -92, hi: 42, segs: ['ammonia', 'upper', 'brown', 'mushball', 'water'] },
+  top: { lo: WATER_BASE, hi: 42, segs: ['ammonia', 'upper', 'brown', 'mushball', 'water'] },
   mid: { lo: -262, hi: 22, segs: ['ammonia', 'upper', 'brown', 'mushball', 'water', 'shelves', 'veil', 'nave', 'indigo'] },
   deep: { lo: -505, hi: -140, segs: ['veil', 'nave', 'indigo', 'gyre', 'salt', 'nest', 'stairs', 'last'] },
 };
