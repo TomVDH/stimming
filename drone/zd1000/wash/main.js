@@ -306,7 +306,11 @@ const scenePass = pass(scene, camera);
 const sceneDepth = scenePass.getTextureNode('depth');
 // The mist hides behind the wall and the drone by the scene's depth.
 const sceneZ = () => perspectiveDepthToViewZ(sceneDepth.sample(screenUV).x, cameraNear, cameraFar);
-const mist = await createMist(renderer, mistScene, { sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), touch, sceneZ });
+// The jet can wash while the mist kernels compile.
+let mist = null;
+createMist(renderer, mistScene, { sunDir, sunCol: sun.color, sky: new Color(0.62, 0.66, 0.72), touch, sceneZ })
+  .then(volume => { mist = volume; })
+  .catch(error => console.warn('Wash: mist unavailable', error));
 // A pale yellow rubber hose, lightly coated, with a darker reinforcing spiral.
 const hoseM = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.3, sheen: 0.4, sheenRoughness: 0.5 });
 const turn = fract(uv().y.mul(3).add(uv().x));
@@ -429,7 +433,7 @@ function wash(dt, stroke) {
 act.reset = () => {
   act.view(0);
   ui.choice.set('fan', true);
-  progress.reset(); grime.regrow(); water.clear(); jet.clear(); mist.clear();
+  progress.reset(); grime.regrow(); water.clear(); jet.clear(); mist?.clear();
   sinceSpray = 1e9;
   wake();
 };
@@ -620,7 +624,7 @@ function frame(now, g) {
   // The jet and the hose draw on their own clock of capped steps.
   jclock += dt;
   const flying = jet.update(dt, jclock, shot);
-  const misty = mist.update(dt, shot);
+  const misty = mist?.update(dt, shot);
   rig.updateMatrixWorld();
   fitW.copy(FIT).applyMatrix4(rig.matrixWorld);
   hoseEnd.x = fitW.x; hoseEnd.y = fitW.y; hoseEnd.z = fitW.z; hoseEnd.vx = pose.vx;

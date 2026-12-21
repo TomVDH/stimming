@@ -33,6 +33,7 @@ Plan: docs/plans/zena-wash.md (Tom's yes, 2026-12-18). Rooms behind the glass (p
 - [x] Mineral scale and sill moss resist run-off. Correct the initial dirt orientation.
 - [x] Switch views: Chase, Nozzle, Survey.
 - [x] Show floor progress and restore completed panes on return until Reset.
+- [x] Start washing while the mist compiles. Check the floor strip at all three sizes.
 - [ ] Water reads the surface's height, porosity and joints, as in Pressure washer (phase 6)
 - [x] Jet, nozzle and tether (phase 3, docs/plans/zena-wash-p3.md; fluid-smoke mist waits on stimming-y5dy)
 - [x] Grime, wet and dry on the facade (phase 2, docs/plans/zena-wash-p2.md)
