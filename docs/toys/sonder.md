@@ -164,7 +164,7 @@ Local copies of shared code: `sonder/precip.js` (rain and snow) and `sonder/stre
 | Scene | Composer target | Room shader (`rmWindow`, `rmRoom`), slab patch, far field shader, surface patch | Draws towers, rooms, far city, rain, street |
 | Bokeh | Composer target | `bokehPass` | Depth of field; blur stops growing past 250 mm; the pass is off when the lens blurs under a pixel |
 | Bloom | Composer target | `UnrealBloomPass` | Lamps and red lights |
-| Grade | Composer target | `filmGrade` | Exposure, grade, grain |
+| Grade | Composer target | `filmGrade` | Exposure, grade, grain. Picture › Night shadows eases contrast and lifts the shadow tint after dusk. Zero restores the original grade |
 | Output | Screen | Output pass | Tone map and colour space |
 | SMAA, FXAA | Screen | `SMAAPass`, `FXAAShader` | Edges; the Edges setting picks one or none; the dither is a last pass |
 | Film | Overlay | `makeFilm` | Film look on an even beat; off by default (Tom, 2026-12-15), the Look setting turns it on |

@@ -498,6 +498,39 @@ export function vanPlans(L, seed, variants = 4) {
 }
 
 // Collects boxes into one indexed geometry.
+// Reuse the same lighting coordinates on every floor of a stack.
+function plateEdges(ring, column) {
+  const edges = [];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length], dx = b.p[0] - a.p[0], dz = b.p[1] - a.p[1], len = Math.hypot(dx, dz);
+    const n = Math.max(1, Math.ceil(len / 1.2));
+    const point = (e, s) => a[e].map((v, k) => v + (b[e][k] - v) * s / n);
+    for (let s = 0; s < n; s++) {
+      const P = point('p', s), R = point('p', s + 1), Q = point('q', s), S = point('q', s + 1);
+      const { col, tall } = column((Q[0] + S[0]) / 2, (Q[1] + S[1]) / 2);
+      const normal = len > 0.01 ? [-dz / len, 0, dx / len] : null;
+      edges.push({ P, R, Q, S, tall, col, left: col, right: col, normal, start: normal, end: normal });
+    }
+  });
+  edges.forEach((a, i) => {
+    if (!a.normal) return;
+    // A fan of underside triangles can share one outer corner.
+    let j = (i + 1) % edges.length;
+    while (!edges[j].normal) j = (j + 1) % edges.length;
+    const b = edges[j];
+    // Never interpolate through unrelated rooms across the column numbering seam.
+    if (Math.abs(a.col - b.col) < 2) {
+      a.right = b.left = (a.col + b.col) / 2;
+      for (let k = (i + 1) % edges.length; k !== j; k = (k + 1) % edges.length) edges[k].left = edges[k].right = a.right;
+    }
+    const [x, , z] = a.normal, [u, , v] = b.normal;
+    if (x * u + z * v < Math.cos(Math.PI / 6)) return;
+    const length = Math.hypot(x + u, z + v);
+    a.end = b.start = [(x + u) / length, 0, (z + v) / length];
+  });
+  return edges;
+}
+
 // Each box may carry its room: the column and floor of the slab line it belongs to.
 function boxes() {
   const pos = [], nor = [], idx = [], room = [];
@@ -574,26 +607,20 @@ function boxes() {
       quad(p(0, 1, y1), p(1, 1, y1), p(1, -1, y1), p(0, -1, y1), [0, 1, 0]);
       quad(p(0, -1, y0), p(1, -1, y0), p(1, 1, y0), p(0, 1, y0), [0, -1, 0]);
     },
-    /**
-     * A slab edge round a building: the band, its top and its underside.
-     * @param {{ p: number[], q: number[] }[]} ring `p` runs along the edge, `q` along the wall.
-     * @param {(x: number, z: number) => number} col The column place of a point on the wall.
-     * @param {(depth: number) => boolean} [skip] True leaves out the piece that `col` just placed; `depth` is its reach.
-     */
-    plate(ring, y0, y1, fl, col, skip) {
-      ring.forEach((a, i) => {
-        const b = ring[(i + 1) % ring.length], dx = b.p[0] - a.p[0], dz = b.p[1] - a.p[1], len = Math.hypot(dx, dz);
-        // Short steps keep each piece with the room beside it.
-        const n = Math.max(1, Math.ceil(len / 1.2)), m = (e, k, s) => a[e][k] + (b[e][k] - a[e][k]) * s / n;
-        for (let s = 0; s < n; s++) {
-          const [P, R, Q, S] = [['p', s], ['p', s + 1], ['q', s], ['q', s + 1]].map(([e, t]) => [m(e, 0, t), m(e, 1, t)]);
-          cur = [col((Q[0] + S[0]) / 2, (Q[1] + S[1]) / 2), fl];
-          if (skip?.(Math.hypot(P[0] - Q[0], P[1] - Q[1]))) continue;
-          if (len > 0.01) quad([P[0], y0, P[1]], [R[0], y0, R[1]], [R[0], y1, R[1]], [P[0], y1, P[1]], [-dz / len, 0, dx / len]);
-          quad([P[0], y1, P[1]], [R[0], y1, R[1]], [S[0], y1, S[1]], [Q[0], y1, Q[1]], [0, 1, 0]);
-          quad([Q[0], y0, Q[1]], [S[0], y0, S[1]], [R[0], y0, R[1]], [P[0], y0, P[1]], [0, -1, 0]);
-        }
-      });
+    plate(edges, y0, y1, fl, split) {
+      for (const { P, R, Q, S, tall, left, right, start, end } of edges) {
+        if (split && (tall || Math.hypot(P[0] - Q[0], P[1] - Q[1]) > 0.75)) continue;
+        const strip = (a, b, c, d, y, h, n, m = n) => {
+          const i = pos.length / 3;
+          pos.push(a[0], y, a[1], b[0], y, b[1], c[0], h, c[1], d[0], h, d[1]);
+          nor.push(...n, ...m, ...m, ...n);
+          room.push(left, fl, right, fl, right, fl, left, fl);
+          idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+        };
+        if (start) strip(P, R, R, P, y0, y1, start, end);
+        strip(P, R, S, Q, y1, y1, [0, 1, 0]);
+        strip(Q, S, R, P, y0, y0, [0, -1, 0]);
+      }
     },
     get count() { return idx.length / 36; },
     finish() {
@@ -1478,16 +1505,14 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
   if (L.shape) L.stacks.forEach((st, si) => {
     const y0 = L.podiumH + st.f0 * FLOOR_H;
     // The column in front of a point: the nearest bay of this stack.
-    let near = null;
-    const col = (x, z) => {
-      let best = Infinity, c = 0;
-      near = null;
+    const edges = plateEdges(st.ring, (x, z) => {
+      let best = Infinity, c = 0, near = null;
       for (const f of st.faces) {
         const u = Math.min(f.width - 0.01, Math.max(0.01, (x - f.origin.x) * f.tangent.x + (z - f.origin.z) * f.tangent.z)), d = Math.hypot(x - f.origin.x - f.tangent.x * u, z - f.origin.z - f.tangent.z * u);
         if (d < best) { best = d; c = f.col0 + u / f.pitch; near = f; }
       }
-      return c;
-    };
+      return { col: c, tall: !!near?.tall };
+    });
     // Concrete strips run the whole height, in front of the slab edges.
     for (const f of st.faces) for (const [a, b] of f.fins ?? []) faceBox(walls, f, a, b, y0 - (si ? 0.12 : 0), y0 + st.floors * FLOOR_H + 0.5, 0.02, 0.54);
     // A punched wall: flush concrete over the slab edges, one window hole a bay.
@@ -1515,7 +1540,7 @@ export function makeVanTower(keep, kind, seed, { extra = 0, terrace = false, sha
       if (fl === st.floors && si < L.stacks.length - 1) continue;
       const y = y0 + fl * FLOOR_H, last = fl === st.floors;
       // No slab edge crosses a room two floors high.
-      slabs.plate(st.ring, y - 0.12, y + (last ? 0.5 : 0.13), Math.min(fl, st.floors - 1), col, depth => fl === 1 && !last && st.faces.some(f => f.tall) && (!!near?.tall || depth > 0.75));
+      slabs.plate(edges, y - 0.12, y + (last ? 0.5 : 0.13), Math.min(fl, st.floors - 1), fl === 1 && !last && st.faces.some(f => f.tall));
       if (last) for (const [x0, z0, x1, z1] of st.solid) roof.box(x0, y - 0.1, z0, x1, y + 0.12, z1);
       if ((!fl && !si) || last) continue;
       // The upper floor of a two-floor home has no balcony of its own.

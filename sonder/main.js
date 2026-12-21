@@ -18,7 +18,7 @@ import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as re
 import { loadWatch } from '../shared/loadwatch.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
 import { intro as playIntro } from '../shared/intro.js';
-import { bloomPass, bokehPass, filmGrade } from '../shared/three-post.js';
+import { bloomPass, bokehPass, filmGrade, GRADE_DEFAULTS } from '../shared/three-post.js';
 import { moduleRows, readRows } from '../shared/devrows.js';
 import { makeFilm } from '../shared/film-gl.js';
 import { filmRows } from '../shared/film-dev.js';
@@ -72,7 +72,8 @@ void main() {
 const DITHER_FS = `uniform sampler2D tDiffuse; varying vec2 vUv;
 ${OUTPUT}
 void main() { gl_FragColor = vec4(ouDither(texture2D(tDiffuse, vUv).rgb, gl_FragCoord.xy), 1.0); }`;
-const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, cloudGlow: 2, amb: 1, sheen: 1, grain: 0.03, fov: 0, fps: 30, res: 0, folkMs: 60, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
+const LOOK = { curve: 0, busy: 0.3, expo: 1.5, bloom: 0.45, threshold: 1.2, glow: 1, cloudGlow: 2, amb: 1, sheen: 1, grain: 0.03, shadows: 1, fov: 0, fps: 30, res: 0, folkMs: 60, hour: 21.8, storm: 0, snow: 0, fogK: 0, veil: 0.2, dimmer: 1 };
+const SHADOW_TINT = /** @type {[number, number, number]} */ ([0.0006, 0.0008, 0.0016]);
 // The shared sky module's values: its Dev rows write here.
 const SKYV = { skCover: 0.6, stars: 1, hazeD: 0.0013, hazeH: 180 };
 // A long lens faces the hero tower from across the street (Tom, 2026-12-13).
@@ -440,6 +441,7 @@ const ui = initPage({ id: ID, bar: {
     lookRow('bloom', 'Bloom', 0, 1.5, 0.01, 'Picture'),
     lookRow('threshold', 'Bloom threshold', 0, 4, 0.01, 'Picture'),
     lookRow('grain', 'Grain', 0, 0.3, 0.005, 'Picture'),
+    ...(!psx ? [lookRow('shadows', 'Night shadows', 0, 2, 0.05, 'Picture')] : []),
     ...filmRows(() => film, ID),
     mixRow('volume', 'City volume', 'Sound'),
     mixRow('street', 'Street traffic'),
@@ -573,7 +575,7 @@ function build() {
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; ${FLASHGUARD} void main() { vec4 t = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fgSafe(t.rgb), t.a); }` }));
   bloom = bloomPass(THREE, UnrealBloomPass, { strength: LOOK.bloom, radius: 0.55, threshold: LOOK.threshold, renderer, dirt: 0.6 });
   composer.addPass(bloom);
-  grade = filmGrade(THREE, ShaderPass, { tint: [0.0006, 0.0008, 0.0016], vig: 0.5, vigIn: 0.4, grain: LOOK.grain });
+  grade = filmGrade(THREE, ShaderPass, { tint: SHADOW_TINT, vig: 0.5, vigIn: 0.4, grain: LOOK.grain });
   composer.addPass(grade);
   // Trial, ?pane=lens: the view through a wet lens, Rain on glass's pane.
   if (WET_PANE) composer.addPass(wetPanePass(() => { const w = weather(LOOK.storm, { fog: LOOK.fogK }); return { rain: Math.max(w.air, LOOK.snow * 0.3), wind: w.wind, fog: LOOK.fogK }; }));
@@ -642,6 +644,10 @@ function applyLook() {
   output.uniforms.uCurve.value = LOOK.curve;
   bloom.strength = LOOK.bloom;
   bloom.threshold = LOOK.threshold;
+  // Ease the night grade before ACES closes the deepest shadows.
+  const lift = psx ? 0 : (1 - day) * LOOK.shadows;
+  grade.uniforms.uCon.value = GRADE_DEFAULTS.con - 0.08 * lift;
+  grade.uniforms.uTint.value.fromArray(SHADOW_TINT).addScalar(0.0015 * lift);
   // Film brings its own grain, so the grade's grain stops.
   grade.uniforms.uGrain.value = filmLive() ? 0 : LOOK.grain;
   if (field.city) {
