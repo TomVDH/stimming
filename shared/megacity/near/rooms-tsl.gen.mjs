@@ -360,6 +360,20 @@ function encoder(prog) {
   return { encode, used, extra, constant: v => { fn = null; scopes = [new Map()]; return `  const ${v.n} = () => ${expr(v.e).js};`; } };
 }
 
+// WGSL gives each vec3 array element a 16-byte stride. Keep the material
+// in the fourth lane of the lower corner, saving one private array per pixel.
+function packBoxes(src) {
+  const packed = src
+    .replace('vec3 rmB0[RM_NB];', 'vec4 rmBoxMin[RM_NB];')
+    .replace('float rmBM[RM_NB];', '')
+    .replace('rmB0[rmNB] = a;', 'rmBoxMin[rmNB] = vec4(a, m);')
+    .replace('rmBM[rmNB] = m;', '')
+    .replace(/\brmB0\[(\w+)\]/g, 'rmBoxMin[$1].xyz')
+    .replace(/\brmBM\[(\w+)\]/g, 'rmBoxMin[$1].w');
+  if (/\brmB[0M]\b/.test(packed) || !packed.includes('rmBoxMin[rmNB] = vec4(a, m);')) throw new Error('Check the room box layout');
+  return packed;
+}
+
 /**
  * @param {Record<string, string>} full The shader for each use. @param {string} lite
  * @returns {string} The module's text.
@@ -368,7 +382,7 @@ export function generate(full, lite) {
   /** @type {Map<string, Map<string, string[]>>} */
   const done = new Map(), encs = [];
   for (const use of USES) {
-    const enc = encoder(parse(full[use])), seen = new Set();
+    const enc = encoder(parse(packBoxes(full[use]))), seen = new Set();
     encs.push(enc);
     const visit = n => {
       if (seen.has(n)) return;
@@ -383,7 +397,7 @@ export function generate(full, lite) {
     };
     ENTRIES.forEach(visit);
   }
-  const prog = parse(full['']), enc = encs.at(-1), encL = encoder(parse(lite));
+  const prog = parse(packBoxes(full[''])), enc = encs.at(-1), encL = encoder(parse(lite));
   const roomL = encL.encode('rmRoom', 'rmRoomLite');
   for (const n of encL.used) if (!done.get(n) || ![...done.get(n).values()].flat().includes('')) throw new Error('lite: no ' + n);
   const globals = [...prog.globals, ...prog.varyings].map(v => [v.n, v.t, v.size]);

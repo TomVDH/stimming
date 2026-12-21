@@ -12,9 +12,8 @@ export const GLOBALS = [
   ['rmLk1', 'vec4'],
   ['rmLk2', 'vec4'],
   ['rmCounter', 'float'],
-  ['rmB0', 'vec3', 40],
+  ['rmBoxMin', 'vec4', 40],
   ['rmB1', 'vec3', 40],
-  ['rmBM', 'float', 40],
   ['rmNB', 'int'],
   ['rmS', 'vec4', 6],
   ['rmSM', 'float', 6],
@@ -163,9 +162,8 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     T.If(T.any(a.greaterThanEqual(b)), () => {
       ret();
     });
-    G.rmB0.element(G.rmNB).assign(a);
+    G.rmBoxMin.element(G.rmNB).assign(T.vec4(a, m));
     G.rmB1.element(G.rmNB).assign(b);
-    G.rmBM.element(G.rmNB).assign(m);
     G.rmNB.assign(G.rmNB.add(T.int(1)));
   })
     : use === 'living' || use === 'bedroom' ? F('rmBx', 'void', [['float', 'x0'], ['float', 'x1'], ['float', 'y0'], ['float', 'y1'], ['float', 'z0'], ['float', 'z1'], ['float', 'm']], ([x0, x1, y0, y1, z0, z1, m]) => {
@@ -177,9 +175,8 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     T.If(T.any(a.greaterThanEqual(b)), () => {
       ret();
     });
-    G.rmB0.element(G.rmNB).assign(a);
+    G.rmBoxMin.element(G.rmNB).assign(T.vec4(a, m));
     G.rmB1.element(G.rmNB).assign(b);
-    G.rmBM.element(G.rmNB).assign(m);
     G.rmNB.assign(G.rmNB.add(T.int(1)));
   })
     : F('rmBx', 'void', [['float', 'x0'], ['float', 'x1'], ['float', 'y0'], ['float', 'y1'], ['float', 'z0'], ['float', 'z1'], ['float', 'm']], ([x0, x1, y0, y1, z0, z1, m]) => {
@@ -193,9 +190,8 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     T.If(T.any(a.greaterThanEqual(b)), () => {
       ret();
     });
-    G.rmB0.element(G.rmNB).assign(a);
+    G.rmBoxMin.element(G.rmNB).assign(T.vec4(a, m));
     G.rmB1.element(G.rmNB).assign(b);
-    G.rmBM.element(G.rmNB).assign(m);
     G.rmNB.assign(G.rmNB.add(T.int(1)));
   });
   const rmBall = F('rmBall', 'void', [['vec3', 'c'], ['float', 'r'], ['float', 'm']], ([c, r, m]) => {
@@ -561,13 +557,13 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       j.assign(pick(i.lessThan(R.uRmLP), i, i.sub(R.uRmLP), 'int'));
       T.If(j.equal(T.int(0)), () => {
         const b = pick(i.equal(T.int(0)), pa.y, pa.x, 'int').toVar();
-        const e = G.rmB1.element(b).sub(G.rmB0.element(b)).mul(0.5).toVar();
-        kind.assign(G.rmBM.element(b).sub(40));
+        const e = G.rmB1.element(b).sub(G.rmBoxMin.element(b).xyz).mul(0.5).toVar();
+        kind.assign(G.rmBoxMin.element(b).w.sub(40));
         R_2.assign(T.min(e.x, e.z));
         H.assign(e.y.mul(2));
-        at.assign(T.vec3(G.rmB0.element(b).x.add(e.x), G.rmB0.element(b).y, G.rmB0.element(b).z.add(e.z)));
+        at.assign(T.vec3(G.rmBoxMin.element(b).xyz.x.add(e.x), G.rmBoxMin.element(b).xyz.y, G.rmBoxMin.element(b).xyz.z.add(e.z)));
         o.assign(p.sub(at));
-        s.assign(rmPick(seed, G.rmBM.element(b)));
+        s.assign(rmPick(seed, G.rmBoxMin.element(b).w));
         rp.assign(pick(kind.greaterThan(0.5).and(kind.lessThan(1.5)), T.float(0.62).mul(R_2), T.min(T.float(0.46).mul(R_2), 0.19), 'float'));
         hp.assign(T.min(0.3, T.float(0.27).mul(H)));
         count.assign(pick(kind.lessThan(0.5), T.int(20), pick(kind.lessThan(1.5), T.int(14), pick(kind.lessThan(2.5), T.int(28), pick(kind.lessThan(3.5), T.int(26), T.int(12), 'int'), 'int'), 'int'), 'int'));
@@ -816,12 +812,12 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
         T.If(b.lessThan(T.int(0)), () => {
           T.Break();
         });
-        const e = G.rmB1.element(b).sub(G.rmB0.element(b)).mul(0.5).toVar();
+        const e = G.rmB1.element(b).sub(G.rmBoxMin.element(b).xyz).mul(0.5).toVar();
         R_2.assign(T.min(e.x, e.z));
         H.assign(e.y.mul(2));
-        at.assign(T.vec3(G.rmB0.element(b).x.add(e.x), G.rmB0.element(b).y, G.rmB0.element(b).z.add(e.z)));
-        const g = T.floor(G.rmBM.element(b).add(0.05)).sub(50).toVar();
-        const fc = T.fract(G.rmBM.element(b)).toVar();
+        at.assign(T.vec3(G.rmBoxMin.element(b).xyz.x.add(e.x), G.rmBoxMin.element(b).xyz.y, G.rmBoxMin.element(b).xyz.z.add(e.z)));
+        const g = T.floor(G.rmBoxMin.element(b).w.add(0.05)).sub(50).toVar();
+        const fc = T.fract(G.rmBoxMin.element(b).w).toVar();
         gs.assign(pick(g.equal(2).or(g.equal(6)), g.sub(1), g, 'float'));
         sd.assign(pick(b.greaterThanEqual(G.rmSillFrom).and(b.lessThan(G.rmSillTo)), G.rmSillSeed, seed, 'float'));
         T.If(g.equal(18), () => {
@@ -1201,15 +1197,15 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(i.greaterThanEqual(G.rmNB), () => {
         T.Break();
       });
-      T.If(i.equal(skip).or(G.rmBM.element(i).greaterThan(36.5).and(G.rmBM.element(i).lessThan(39.5))), () => {
+      T.If(i.equal(skip).or(G.rmBoxMin.element(i).w.greaterThan(36.5).and(G.rmBoxMin.element(i).w.lessThan(39.5))), () => {
         T.Continue();
       });
-      const c = G.rmB0.element(i).add(G.rmB1.element(i)).mul(0.5).toVar();
-      const e = G.rmB1.element(i).sub(G.rmB0.element(i)).mul(0.5).toVar();
-      T.If(G.rmBM.element(i).greaterThan(49.5).and(G.rmBM.element(i).lessThan(89.95)), () => {
+      const c = G.rmBoxMin.element(i).xyz.add(G.rmB1.element(i)).mul(0.5).toVar();
+      const e = G.rmB1.element(i).sub(G.rmBoxMin.element(i).xyz).mul(0.5).toVar();
+      T.If(G.rmBoxMin.element(i).w.greaterThan(49.5).and(G.rmBoxMin.element(i).w.lessThan(89.95)), () => {
         e.xz.assign(e.xz.mul(0.6));
-      }).ElseIf(G.rmBM.element(i).greaterThan(39.5).and(G.rmBM.element(i).lessThan(44.5)), () => {
-        c.y.assign(G.rmB0.element(i).y.add(0.14));
+      }).ElseIf(G.rmBoxMin.element(i).w.greaterThan(39.5).and(G.rmBoxMin.element(i).w.lessThan(44.5)), () => {
+        c.y.assign(G.rmBoxMin.element(i).xyz.y.add(0.14));
         e.assign(T.vec3(T.min(T.float(0.46).mul(e.x), 0.17), 0.14, T.min(T.float(0.46).mul(e.z), 0.17)));
       });
       const dd = T.length(T.max(T.abs(q.sub(c)).sub(e), 0)).toVar();
@@ -6022,23 +6018,23 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(i.greaterThanEqual(G.rmNB).or(G.rmSkip.greaterThan(0.5)), () => {
         T.Break();
       });
-      const ia = G.rmB0.element(i).sub(p).div(d).toVar();
+      const ia = G.rmBoxMin.element(i).xyz.sub(p).div(d).toVar();
       const ib = G.rmB1.element(i).sub(p).div(d).toVar();
       const mn = T.min(ia, ib).toVar();
       const mx = T.max(ia, ib).toVar();
       const tn = T.max(T.max(mn.x, mn.y), mn.z).toVar();
       const tm = T.min(T.min(mx.x, mx.y), mx.z).toVar();
       T.If(tm.greaterThan(tn).and(tn.greaterThan(0)).and(tn.lessThan(tf)), () => {
-        T.If(G.rmBM.element(i).greaterThan(36.5).and(G.rmBM.element(i).lessThan(44.5).or(G.rmBM.element(i).greaterThan(49.5))).and(G.rmBM.element(i).lessThan(89.95)), () => {
-          T.If(G.rmBM.element(i).lessThan(39.5), () => {
-            const tp = rmMirror(p, d, G.rmB0.element(i).add(G.rmB1.element(i)).mul(0.5), G.rmB1.element(i).sub(G.rmB0.element(i)).mul(0.5), G.rmBM.element(i), seed).toVar();
+        T.If(G.rmBoxMin.element(i).w.greaterThan(36.5).and(G.rmBoxMin.element(i).w.lessThan(44.5).or(G.rmBoxMin.element(i).w.greaterThan(49.5))).and(G.rmBoxMin.element(i).w.lessThan(89.95)), () => {
+          T.If(G.rmBoxMin.element(i).w.lessThan(39.5), () => {
+            const tp = rmMirror(p, d, G.rmBoxMin.element(i).xyz.add(G.rmB1.element(i)).mul(0.5), G.rmB1.element(i).sub(G.rmBoxMin.element(i).xyz).mul(0.5), G.rmBoxMin.element(i).w, seed).toVar();
             T.If(tp.greaterThan(0).and(tp.lessThan(tf)), () => {
               tf.assign(tp);
-              mf.assign(G.rmBM.element(i));
+              mf.assign(G.rmBoxMin.element(i).w);
               hit.assign(i);
               nf.assign(G.rmPrN);
             });
-          }).ElseIf(G.rmBM.element(i).greaterThan(49.5), () => {
+          }).ElseIf(G.rmBoxMin.element(i).w.greaterThan(49.5), () => {
             T.If(ta.x.lessThan(T.int(0)), () => {
               ta.x.assign(i);
             }).ElseIf(ta.y.lessThan(T.int(0)), () => {
@@ -6060,7 +6056,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           T.Continue();
         });
         tf.assign(tn);
-        mf.assign(G.rmBM.element(i));
+        mf.assign(G.rmBoxMin.element(i).w);
         hit.assign(i);
         nf.assign(pick(tn.equal(mn.x), T.vec3(T.sign(d.x).negate(), 0, 0), pick(tn.equal(mn.y), T.vec3(0, T.sign(d.y).negate(), 0), T.vec3(0, 0, T.sign(d.z).negate()), 'vec3'), 'vec3'));
       });
@@ -6088,7 +6084,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(tp.greaterThan(0), () => {
         tf.assign(tp);
         hit.assign(G.rmPrHit);
-        mf.assign(G.rmBM.element(hit));
+        mf.assign(G.rmBoxMin.element(hit).w);
         nf.assign(G.rmPrN);
       }).Else(() => {
         G.rmPrC.assign(was);
@@ -6099,7 +6095,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(tp.greaterThan(0), () => {
         tf.assign(tp);
         hit.assign(G.rmPrHit);
-        mf.assign(G.rmBM.element(hit));
+        mf.assign(G.rmBoxMin.element(hit).w);
         nf.assign(G.rmPrN);
       });
     });
@@ -6157,14 +6153,14 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(mf.greaterThan(-0.5), () => {
         alb.assign(rmFurn(mf, q, fab, seed));
         T.If(mf.greaterThan(34.5).and(mf.lessThan(36.5)), () => {
-          alb.assign(rmDrawers(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed));
+          alb.assign(rmDrawers(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed));
         });
         T.If(mf.greaterThan(36.5).and(mf.lessThan(44.5).or(mf.greaterThan(49.5))).and(mf.lessThan(89.95)), () => {
           alb.assign(G.rmPrC);
         });
         T.If(mf.greaterThan(96.5), () => {
-          const tb_2 = G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5).toVar();
-          const te = G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5).toVar();
+          const tb_2 = G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5).toVar();
+          const te = G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5).toVar();
           const tc = pick(mf.greaterThan(98.975), rmShopKit(q, n, tb_2, te, mf, seed), pick(mf.greaterThan(98.55), rmBedKit(q, n, tb_2, te, mf, seed), pick(mf.lessThan(97.95), rmTech(q, n, tb_2, te, mf, seed, cell), rmOfficeKit(q, n, tb_2, te, mf, seed), 'vec4', true), 'vec4', true), 'vec4', true).toVar();
           T.If(mf.greaterThan(98.55).and(mf.lessThan(98.975)), () => {
             G.rmKitG.assign(T.vec3(0));
@@ -6174,15 +6170,15 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           G.rmPrS.assign(tc.w);
           G.rmPrN.assign(n);
         }).ElseIf(mf.greaterThan(95.5), () => {
-          dask.assign(pick(T.abs(n.x).greaterThan(0.5), T.vec4(q.z.sub(G.rmB0.element(hit).z).sub(0.425), q.y.sub(floorY), 0.85, dStyle), T.vec4(0.2, 1.95, 0.85, 0.55), 'vec4'));
+          dask.assign(pick(T.abs(n.x).greaterThan(0.5), T.vec4(q.z.sub(G.rmBoxMin.element(hit).xyz.z).sub(0.425), q.y.sub(floorY), 0.85, dStyle), T.vec4(0.2, 1.95, 0.85, 0.55), 'vec4'));
         }).ElseIf(mf.greaterThan(89.95), () => {
-          const fc = rmFurnPaint(d, q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed).toVar();
+          const fc = rmFurnPaint(d, q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed).toVar();
           alb.assign(fc.xyz);
           G.rmPrS.assign(fc.w);
           G.rmPrN.assign(n);
         });
         T.If(mf.greaterThan(44.5).and(mf.lessThan(49.5)), () => {
-          const gc = rmGadget(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, pick(hit.greaterThanEqual(G.rmSillFrom).and(hit.lessThan(G.rmSillTo)), G.rmSillSeed, seed, 'float')).toVar();
+          const gc = rmGadget(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, pick(hit.greaterThanEqual(G.rmSillFrom).and(hit.lessThan(G.rmSillTo)), G.rmSillSeed, seed, 'float')).toVar();
           alb.assign(gc.xyz);
           glow.assign(G.rmKitG);
           G.rmPrS.assign(gc.w);
@@ -6192,7 +6188,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           glow.assign(G.rmPrG);
         });
         T.If(mf.greaterThan(30.5).and(mf.lessThan(34.45)), () => {
-          const kc = rmKitchen(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed, G.rmX0.add(G.rmX1).mul(0.5)).toVar();
+          const kc = rmKitchen(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed, G.rmX0.add(G.rmX1).mul(0.5)).toVar();
           alb.assign(kc.xyz);
           glow.assign(G.rmKitG);
           G.rmPrS.assign(kc.w);
@@ -6246,9 +6242,9 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
         });
         T.If(mf.greaterThan(27.5).and(mf.lessThan(28.5)), () => {
           glow.assign(T.vec3(1, 0.8, 0.4).mul(1.5));
-          const le = pick(hit.lessThan(T.int(0)), T.vec3(0), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), 'vec3').toVar();
+          const le = pick(hit.lessThan(T.int(0)), T.vec3(0), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), 'vec3').toVar();
           T.If(le.y.greaterThan(0.09).and(T.max(le.x, le.z).lessThan(0.3)), () => {
-            const lq = q.sub(G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5)).div(le).toVar();
+            const lq = q.sub(G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5)).div(le).toVar();
             const side = pick(T.abs(n.x).greaterThan(0.5), lq.z, lq.x, 'float').toVar();
             const up = T.abs(n.y).toVar();
             alb.assign(T.vec3(0.7, 0.62, 0.5));
@@ -6637,23 +6633,23 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(i.greaterThanEqual(G.rmNB).or(G.rmSkip.greaterThan(0.5)), () => {
         T.Break();
       });
-      const ia = G.rmB0.element(i).sub(p).div(d).toVar();
+      const ia = G.rmBoxMin.element(i).xyz.sub(p).div(d).toVar();
       const ib = G.rmB1.element(i).sub(p).div(d).toVar();
       const mn = T.min(ia, ib).toVar();
       const mx = T.max(ia, ib).toVar();
       const tn = T.max(T.max(mn.x, mn.y), mn.z).toVar();
       const tm = T.min(T.min(mx.x, mx.y), mx.z).toVar();
       T.If(tm.greaterThan(tn).and(tn.greaterThan(0)).and(tn.lessThan(tf)), () => {
-        T.If(G.rmBM.element(i).greaterThan(36.5).and(G.rmBM.element(i).lessThan(44.5).or(G.rmBM.element(i).greaterThan(49.5))).and(G.rmBM.element(i).lessThan(89.95)), () => {
-          T.If(G.rmBM.element(i).lessThan(39.5), () => {
-            const tp = rmMirror(p, d, G.rmB0.element(i).add(G.rmB1.element(i)).mul(0.5), G.rmB1.element(i).sub(G.rmB0.element(i)).mul(0.5), G.rmBM.element(i), seed).toVar();
+        T.If(G.rmBoxMin.element(i).w.greaterThan(36.5).and(G.rmBoxMin.element(i).w.lessThan(44.5).or(G.rmBoxMin.element(i).w.greaterThan(49.5))).and(G.rmBoxMin.element(i).w.lessThan(89.95)), () => {
+          T.If(G.rmBoxMin.element(i).w.lessThan(39.5), () => {
+            const tp = rmMirror(p, d, G.rmBoxMin.element(i).xyz.add(G.rmB1.element(i)).mul(0.5), G.rmB1.element(i).sub(G.rmBoxMin.element(i).xyz).mul(0.5), G.rmBoxMin.element(i).w, seed).toVar();
             T.If(tp.greaterThan(0).and(tp.lessThan(tf)), () => {
               tf.assign(tp);
-              mf.assign(G.rmBM.element(i));
+              mf.assign(G.rmBoxMin.element(i).w);
               hit.assign(i);
               nf.assign(G.rmPrN);
             });
-          }).ElseIf(G.rmBM.element(i).greaterThan(49.5), () => {
+          }).ElseIf(G.rmBoxMin.element(i).w.greaterThan(49.5), () => {
             T.If(ta.x.lessThan(T.int(0)), () => {
               ta.x.assign(i);
             }).ElseIf(ta.y.lessThan(T.int(0)), () => {
@@ -6675,7 +6671,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           T.Continue();
         });
         tf.assign(tn);
-        mf.assign(G.rmBM.element(i));
+        mf.assign(G.rmBoxMin.element(i).w);
         hit.assign(i);
         nf.assign(pick(tn.equal(mn.x), T.vec3(T.sign(d.x).negate(), 0, 0), pick(tn.equal(mn.y), T.vec3(0, T.sign(d.y).negate(), 0), T.vec3(0, 0, T.sign(d.z).negate()), 'vec3'), 'vec3'));
       });
@@ -6703,7 +6699,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(tp.greaterThan(0), () => {
         tf.assign(tp);
         hit.assign(G.rmPrHit);
-        mf.assign(G.rmBM.element(hit));
+        mf.assign(G.rmBoxMin.element(hit).w);
         nf.assign(G.rmPrN);
       }).Else(() => {
         G.rmPrC.assign(was);
@@ -6714,7 +6710,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(tp.greaterThan(0), () => {
         tf.assign(tp);
         hit.assign(G.rmPrHit);
-        mf.assign(G.rmBM.element(hit));
+        mf.assign(G.rmBoxMin.element(hit).w);
         nf.assign(G.rmPrN);
       });
     });
@@ -6773,14 +6769,14 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(mf.greaterThan(-0.5), () => {
         alb.assign(rmFurn(mf, q, fab, seed));
         T.If(mf.greaterThan(34.5).and(mf.lessThan(36.5)), () => {
-          alb.assign(rmDrawers(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed));
+          alb.assign(rmDrawers(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed));
         });
         T.If(mf.greaterThan(36.5).and(mf.lessThan(44.5).or(mf.greaterThan(49.5))).and(mf.lessThan(89.95)), () => {
           alb.assign(G.rmPrC);
         });
         T.If(mf.greaterThan(96.5), () => {
-          const tb_2 = G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5).toVar();
-          const te = G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5).toVar();
+          const tb_2 = G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5).toVar();
+          const te = G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5).toVar();
           const tc = pick(mf.greaterThan(98.975), rmShopKit(q, n, tb_2, te, mf, seed), pick(mf.greaterThan(98.55), rmBedKit(q, n, tb_2, te, mf, seed), pick(mf.lessThan(97.95), rmTech(q, n, tb_2, te, mf, seed, cell), rmOfficeKit(q, n, tb_2, te, mf, seed), 'vec4', true), 'vec4', true), 'vec4', true).toVar();
           T.If(mf.greaterThan(98.55).and(mf.lessThan(98.975)), () => {
             G.rmKitG.assign(T.vec3(0));
@@ -6790,15 +6786,15 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           G.rmPrS.assign(tc.w);
           G.rmPrN.assign(n);
         }).ElseIf(mf.greaterThan(95.5), () => {
-          dask.assign(pick(T.abs(n.x).greaterThan(0.5), T.vec4(q.z.sub(G.rmB0.element(hit).z).sub(0.425), q.y.sub(floorY), 0.85, dStyle), T.vec4(0.2, 1.95, 0.85, 0.55), 'vec4'));
+          dask.assign(pick(T.abs(n.x).greaterThan(0.5), T.vec4(q.z.sub(G.rmBoxMin.element(hit).xyz.z).sub(0.425), q.y.sub(floorY), 0.85, dStyle), T.vec4(0.2, 1.95, 0.85, 0.55), 'vec4'));
         }).ElseIf(mf.greaterThan(89.95), () => {
-          const fc = rmFurnPaint(d, q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed).toVar();
+          const fc = rmFurnPaint(d, q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed).toVar();
           alb.assign(fc.xyz);
           G.rmPrS.assign(fc.w);
           G.rmPrN.assign(n);
         });
         T.If(mf.greaterThan(44.5).and(mf.lessThan(49.5)), () => {
-          const gc = rmGadget(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, pick(hit.greaterThanEqual(G.rmSillFrom).and(hit.lessThan(G.rmSillTo)), G.rmSillSeed, seed, 'float')).toVar();
+          const gc = rmGadget(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, pick(hit.greaterThanEqual(G.rmSillFrom).and(hit.lessThan(G.rmSillTo)), G.rmSillSeed, seed, 'float')).toVar();
           alb.assign(gc.xyz);
           glow.assign(G.rmKitG);
           G.rmPrS.assign(gc.w);
@@ -6808,7 +6804,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           glow.assign(G.rmPrG);
         });
         T.If(mf.greaterThan(30.5).and(mf.lessThan(34.45)), () => {
-          const kc = rmKitchen(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed, G.rmX0.add(G.rmX1).mul(0.5)).toVar();
+          const kc = rmKitchen(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed, G.rmX0.add(G.rmX1).mul(0.5)).toVar();
           alb.assign(kc.xyz);
           glow.assign(G.rmKitG);
           G.rmPrS.assign(kc.w);
@@ -6862,9 +6858,9 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
         });
         T.If(mf.greaterThan(27.5).and(mf.lessThan(28.5)), () => {
           glow.assign(T.vec3(1, 0.8, 0.4).mul(1.5));
-          const le = pick(hit.lessThan(T.int(0)), T.vec3(0), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), 'vec3').toVar();
+          const le = pick(hit.lessThan(T.int(0)), T.vec3(0), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), 'vec3').toVar();
           T.If(le.y.greaterThan(0.09).and(T.max(le.x, le.z).lessThan(0.3)), () => {
-            const lq = q.sub(G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5)).div(le).toVar();
+            const lq = q.sub(G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5)).div(le).toVar();
             const side = pick(T.abs(n.x).greaterThan(0.5), lq.z, lq.x, 'float').toVar();
             const up = T.abs(n.y).toVar();
             alb.assign(T.vec3(0.7, 0.62, 0.5));
@@ -7242,23 +7238,23 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(i.greaterThanEqual(G.rmNB).or(G.rmSkip.greaterThan(0.5)), () => {
         T.Break();
       });
-      const ia = G.rmB0.element(i).sub(p).div(d).toVar();
+      const ia = G.rmBoxMin.element(i).xyz.sub(p).div(d).toVar();
       const ib = G.rmB1.element(i).sub(p).div(d).toVar();
       const mn = T.min(ia, ib).toVar();
       const mx = T.max(ia, ib).toVar();
       const tn = T.max(T.max(mn.x, mn.y), mn.z).toVar();
       const tm = T.min(T.min(mx.x, mx.y), mx.z).toVar();
       T.If(tm.greaterThan(tn).and(tn.greaterThan(0)).and(tn.lessThan(tf)), () => {
-        T.If(G.rmBM.element(i).greaterThan(36.5).and(G.rmBM.element(i).lessThan(44.5).or(G.rmBM.element(i).greaterThan(49.5))).and(G.rmBM.element(i).lessThan(89.95)), () => {
-          T.If(G.rmBM.element(i).lessThan(39.5), () => {
-            const tp = rmMirror(p, d, G.rmB0.element(i).add(G.rmB1.element(i)).mul(0.5), G.rmB1.element(i).sub(G.rmB0.element(i)).mul(0.5), G.rmBM.element(i), seed).toVar();
+        T.If(G.rmBoxMin.element(i).w.greaterThan(36.5).and(G.rmBoxMin.element(i).w.lessThan(44.5).or(G.rmBoxMin.element(i).w.greaterThan(49.5))).and(G.rmBoxMin.element(i).w.lessThan(89.95)), () => {
+          T.If(G.rmBoxMin.element(i).w.lessThan(39.5), () => {
+            const tp = rmMirror(p, d, G.rmBoxMin.element(i).xyz.add(G.rmB1.element(i)).mul(0.5), G.rmB1.element(i).sub(G.rmBoxMin.element(i).xyz).mul(0.5), G.rmBoxMin.element(i).w, seed).toVar();
             T.If(tp.greaterThan(0).and(tp.lessThan(tf)), () => {
               tf.assign(tp);
-              mf.assign(G.rmBM.element(i));
+              mf.assign(G.rmBoxMin.element(i).w);
               hit.assign(i);
               nf.assign(G.rmPrN);
             });
-          }).ElseIf(G.rmBM.element(i).greaterThan(49.5), () => {
+          }).ElseIf(G.rmBoxMin.element(i).w.greaterThan(49.5), () => {
             T.If(ta.x.lessThan(T.int(0)), () => {
               ta.x.assign(i);
             }).ElseIf(ta.y.lessThan(T.int(0)), () => {
@@ -7280,7 +7276,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           T.Continue();
         });
         tf.assign(tn);
-        mf.assign(G.rmBM.element(i));
+        mf.assign(G.rmBoxMin.element(i).w);
         hit.assign(i);
         nf.assign(pick(tn.equal(mn.x), T.vec3(T.sign(d.x).negate(), 0, 0), pick(tn.equal(mn.y), T.vec3(0, T.sign(d.y).negate(), 0), T.vec3(0, 0, T.sign(d.z).negate()), 'vec3'), 'vec3'));
       });
@@ -7308,7 +7304,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(tp.greaterThan(0), () => {
         tf.assign(tp);
         hit.assign(G.rmPrHit);
-        mf.assign(G.rmBM.element(hit));
+        mf.assign(G.rmBoxMin.element(hit).w);
         nf.assign(G.rmPrN);
       }).Else(() => {
         G.rmPrC.assign(was);
@@ -7319,7 +7315,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(tp.greaterThan(0), () => {
         tf.assign(tp);
         hit.assign(G.rmPrHit);
-        mf.assign(G.rmBM.element(hit));
+        mf.assign(G.rmBoxMin.element(hit).w);
         nf.assign(G.rmPrN);
       });
     });
@@ -7385,14 +7381,14 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(mf.greaterThan(-0.5), () => {
         alb.assign(rmFurn(mf, q, fab, seed));
         T.If(mf.greaterThan(34.5).and(mf.lessThan(36.5)), () => {
-          alb.assign(rmDrawers(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed));
+          alb.assign(rmDrawers(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed));
         });
         T.If(mf.greaterThan(36.5).and(mf.lessThan(44.5).or(mf.greaterThan(49.5))).and(mf.lessThan(89.95)), () => {
           alb.assign(G.rmPrC);
         });
         T.If(mf.greaterThan(96.5), () => {
-          const tb_2 = G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5).toVar();
-          const te = G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5).toVar();
+          const tb_2 = G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5).toVar();
+          const te = G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5).toVar();
           const tc = pick(mf.greaterThan(98.975), rmShopKit(q, n, tb_2, te, mf, seed), pick(mf.greaterThan(98.55), rmBedKit(q, n, tb_2, te, mf, seed), pick(mf.lessThan(97.95), rmTech(q, n, tb_2, te, mf, seed, cell), rmOfficeKit(q, n, tb_2, te, mf, seed), 'vec4', true), 'vec4', true), 'vec4', true).toVar();
           T.If(mf.greaterThan(98.55).and(mf.lessThan(98.975)), () => {
             G.rmKitG.assign(T.vec3(0));
@@ -7402,15 +7398,15 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           G.rmPrS.assign(tc.w);
           G.rmPrN.assign(n);
         }).ElseIf(mf.greaterThan(95.5), () => {
-          dask.assign(pick(T.abs(n.x).greaterThan(0.5), T.vec4(q.z.sub(G.rmB0.element(hit).z).sub(0.425), q.y.sub(floorY), 0.85, dStyle), T.vec4(0.2, 1.95, 0.85, 0.55), 'vec4'));
+          dask.assign(pick(T.abs(n.x).greaterThan(0.5), T.vec4(q.z.sub(G.rmBoxMin.element(hit).xyz.z).sub(0.425), q.y.sub(floorY), 0.85, dStyle), T.vec4(0.2, 1.95, 0.85, 0.55), 'vec4'));
         }).ElseIf(mf.greaterThan(89.95), () => {
-          const fc = rmFurnPaint(d, q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed).toVar();
+          const fc = rmFurnPaint(d, q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed).toVar();
           alb.assign(fc.xyz);
           G.rmPrS.assign(fc.w);
           G.rmPrN.assign(n);
         });
         T.If(mf.greaterThan(44.5).and(mf.lessThan(49.5)), () => {
-          const gc = rmGadget(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, pick(hit.greaterThanEqual(G.rmSillFrom).and(hit.lessThan(G.rmSillTo)), G.rmSillSeed, seed, 'float')).toVar();
+          const gc = rmGadget(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, pick(hit.greaterThanEqual(G.rmSillFrom).and(hit.lessThan(G.rmSillTo)), G.rmSillSeed, seed, 'float')).toVar();
           alb.assign(gc.xyz);
           glow.assign(G.rmKitG);
           G.rmPrS.assign(gc.w);
@@ -7420,7 +7416,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           glow.assign(G.rmPrG);
         });
         T.If(mf.greaterThan(30.5).and(mf.lessThan(34.45)), () => {
-          const kc = rmKitchen(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed, G.rmX0.add(G.rmX1).mul(0.5)).toVar();
+          const kc = rmKitchen(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed, G.rmX0.add(G.rmX1).mul(0.5)).toVar();
           alb.assign(kc.xyz);
           glow.assign(G.rmKitG);
           G.rmPrS.assign(kc.w);
@@ -7474,9 +7470,9 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
         });
         T.If(mf.greaterThan(27.5).and(mf.lessThan(28.5)), () => {
           glow.assign(T.vec3(1, 0.8, 0.4).mul(1.5));
-          const le = pick(hit.lessThan(T.int(0)), T.vec3(0), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), 'vec3').toVar();
+          const le = pick(hit.lessThan(T.int(0)), T.vec3(0), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), 'vec3').toVar();
           T.If(le.y.greaterThan(0.09).and(T.max(le.x, le.z).lessThan(0.3)), () => {
-            const lq = q.sub(G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5)).div(le).toVar();
+            const lq = q.sub(G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5)).div(le).toVar();
             const side = pick(T.abs(n.x).greaterThan(0.5), lq.z, lq.x, 'float').toVar();
             const up = T.abs(n.y).toVar();
             alb.assign(T.vec3(0.7, 0.62, 0.5));
@@ -7912,23 +7908,23 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(i.greaterThanEqual(G.rmNB).or(G.rmSkip.greaterThan(0.5)), () => {
         T.Break();
       });
-      const ia = G.rmB0.element(i).sub(p).div(d).toVar();
+      const ia = G.rmBoxMin.element(i).xyz.sub(p).div(d).toVar();
       const ib = G.rmB1.element(i).sub(p).div(d).toVar();
       const mn = T.min(ia, ib).toVar();
       const mx = T.max(ia, ib).toVar();
       const tn = T.max(T.max(mn.x, mn.y), mn.z).toVar();
       const tm = T.min(T.min(mx.x, mx.y), mx.z).toVar();
       T.If(tm.greaterThan(tn).and(tn.greaterThan(0)).and(tn.lessThan(tf)), () => {
-        T.If(G.rmBM.element(i).greaterThan(36.5).and(G.rmBM.element(i).lessThan(44.5).or(G.rmBM.element(i).greaterThan(49.5))).and(G.rmBM.element(i).lessThan(89.95)), () => {
-          T.If(G.rmBM.element(i).lessThan(39.5), () => {
-            const tp = rmMirror(p, d, G.rmB0.element(i).add(G.rmB1.element(i)).mul(0.5), G.rmB1.element(i).sub(G.rmB0.element(i)).mul(0.5), G.rmBM.element(i), seed).toVar();
+        T.If(G.rmBoxMin.element(i).w.greaterThan(36.5).and(G.rmBoxMin.element(i).w.lessThan(44.5).or(G.rmBoxMin.element(i).w.greaterThan(49.5))).and(G.rmBoxMin.element(i).w.lessThan(89.95)), () => {
+          T.If(G.rmBoxMin.element(i).w.lessThan(39.5), () => {
+            const tp = rmMirror(p, d, G.rmBoxMin.element(i).xyz.add(G.rmB1.element(i)).mul(0.5), G.rmB1.element(i).sub(G.rmBoxMin.element(i).xyz).mul(0.5), G.rmBoxMin.element(i).w, seed).toVar();
             T.If(tp.greaterThan(0).and(tp.lessThan(tf)), () => {
               tf.assign(tp);
-              mf.assign(G.rmBM.element(i));
+              mf.assign(G.rmBoxMin.element(i).w);
               hit.assign(i);
               nf.assign(G.rmPrN);
             });
-          }).ElseIf(G.rmBM.element(i).greaterThan(49.5), () => {
+          }).ElseIf(G.rmBoxMin.element(i).w.greaterThan(49.5), () => {
             T.If(ta.x.lessThan(T.int(0)), () => {
               ta.x.assign(i);
             }).ElseIf(ta.y.lessThan(T.int(0)), () => {
@@ -7950,7 +7946,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           T.Continue();
         });
         tf.assign(tn);
-        mf.assign(G.rmBM.element(i));
+        mf.assign(G.rmBoxMin.element(i).w);
         hit.assign(i);
         nf.assign(pick(tn.equal(mn.x), T.vec3(T.sign(d.x).negate(), 0, 0), pick(tn.equal(mn.y), T.vec3(0, T.sign(d.y).negate(), 0), T.vec3(0, 0, T.sign(d.z).negate()), 'vec3'), 'vec3'));
       });
@@ -7978,7 +7974,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(tp.greaterThan(0), () => {
         tf.assign(tp);
         hit.assign(G.rmPrHit);
-        mf.assign(G.rmBM.element(hit));
+        mf.assign(G.rmBoxMin.element(hit).w);
         nf.assign(G.rmPrN);
       }).Else(() => {
         G.rmPrC.assign(was);
@@ -7989,7 +7985,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(tp.greaterThan(0), () => {
         tf.assign(tp);
         hit.assign(G.rmPrHit);
-        mf.assign(G.rmBM.element(hit));
+        mf.assign(G.rmBoxMin.element(hit).w);
         nf.assign(G.rmPrN);
       });
     });
@@ -8047,14 +8043,14 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
       T.If(mf.greaterThan(-0.5), () => {
         alb.assign(rmFurn(mf, q, fab, seed));
         T.If(mf.greaterThan(34.5).and(mf.lessThan(36.5)), () => {
-          alb.assign(rmDrawers(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed));
+          alb.assign(rmDrawers(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed));
         });
         T.If(mf.greaterThan(36.5).and(mf.lessThan(44.5).or(mf.greaterThan(49.5))).and(mf.lessThan(89.95)), () => {
           alb.assign(G.rmPrC);
         });
         T.If(mf.greaterThan(96.5), () => {
-          const tb_2 = G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5).toVar();
-          const te = G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5).toVar();
+          const tb_2 = G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5).toVar();
+          const te = G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5).toVar();
           const tc = pick(mf.greaterThan(98.975), rmShopKit(q, n, tb_2, te, mf, seed), pick(mf.greaterThan(98.55), rmBedKit(q, n, tb_2, te, mf, seed), pick(mf.lessThan(97.95), rmTech(q, n, tb_2, te, mf, seed, cell), rmOfficeKit(q, n, tb_2, te, mf, seed), 'vec4', true), 'vec4', true), 'vec4', true).toVar();
           T.If(mf.greaterThan(98.55).and(mf.lessThan(98.975)), () => {
             G.rmKitG.assign(T.vec3(0));
@@ -8064,15 +8060,15 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           G.rmPrS.assign(tc.w);
           G.rmPrN.assign(n);
         }).ElseIf(mf.greaterThan(95.5), () => {
-          dask.assign(pick(T.abs(n.x).greaterThan(0.5), T.vec4(q.z.sub(G.rmB0.element(hit).z).sub(0.425), q.y.sub(floorY), 0.85, dStyle), T.vec4(0.2, 1.95, 0.85, 0.55), 'vec4'));
+          dask.assign(pick(T.abs(n.x).greaterThan(0.5), T.vec4(q.z.sub(G.rmBoxMin.element(hit).xyz.z).sub(0.425), q.y.sub(floorY), 0.85, dStyle), T.vec4(0.2, 1.95, 0.85, 0.55), 'vec4'));
         }).ElseIf(mf.greaterThan(89.95), () => {
-          const fc = rmFurnPaint(d, q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed).toVar();
+          const fc = rmFurnPaint(d, q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed).toVar();
           alb.assign(fc.xyz);
           G.rmPrS.assign(fc.w);
           G.rmPrN.assign(n);
         });
         T.If(mf.greaterThan(44.5).and(mf.lessThan(49.5)), () => {
-          const gc = rmGadget(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, pick(hit.greaterThanEqual(G.rmSillFrom).and(hit.lessThan(G.rmSillTo)), G.rmSillSeed, seed, 'float')).toVar();
+          const gc = rmGadget(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, pick(hit.greaterThanEqual(G.rmSillFrom).and(hit.lessThan(G.rmSillTo)), G.rmSillSeed, seed, 'float')).toVar();
           alb.assign(gc.xyz);
           glow.assign(G.rmKitG);
           G.rmPrS.assign(gc.w);
@@ -8082,7 +8078,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
           glow.assign(G.rmPrG);
         });
         T.If(mf.greaterThan(30.5).and(mf.lessThan(34.45)), () => {
-          const kc = rmKitchen(q, n, G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), mf, seed, G.rmX0.add(G.rmX1).mul(0.5)).toVar();
+          const kc = rmKitchen(q, n, G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), mf, seed, G.rmX0.add(G.rmX1).mul(0.5)).toVar();
           alb.assign(kc.xyz);
           glow.assign(G.rmKitG);
           G.rmPrS.assign(kc.w);
@@ -8136,9 +8132,9 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
         });
         T.If(mf.greaterThan(27.5).and(mf.lessThan(28.5)), () => {
           glow.assign(T.vec3(1, 0.8, 0.4).mul(1.5));
-          const le = pick(hit.lessThan(T.int(0)), T.vec3(0), G.rmB1.element(hit).sub(G.rmB0.element(hit)).mul(0.5), 'vec3').toVar();
+          const le = pick(hit.lessThan(T.int(0)), T.vec3(0), G.rmB1.element(hit).sub(G.rmBoxMin.element(hit).xyz).mul(0.5), 'vec3').toVar();
           T.If(le.y.greaterThan(0.09).and(T.max(le.x, le.z).lessThan(0.3)), () => {
-            const lq = q.sub(G.rmB0.element(hit).add(G.rmB1.element(hit)).mul(0.5)).div(le).toVar();
+            const lq = q.sub(G.rmBoxMin.element(hit).xyz.add(G.rmB1.element(hit)).mul(0.5)).div(le).toVar();
             const side = pick(T.abs(n.x).greaterThan(0.5), lq.z, lq.x, 'float').toVar();
             const up = T.abs(n.y).toVar();
             alb.assign(T.vec3(0.7, 0.62, 0.5));
