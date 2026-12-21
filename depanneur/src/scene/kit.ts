@@ -44,7 +44,7 @@ export function bake(root: Group): Group {
     const m = o as Mesh;
     if (!m.isMesh || m.userData.keep) return;
     const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
     const mat = m.material as Material, list = sets.get(mat) ?? [];
     list.push(g.applyMatrix4(m.matrixWorld));
     sets.set(mat, list);
@@ -73,15 +73,16 @@ export function win(g: Group, x: number, y: number, w: number, h: number, pane: 
 }
 // One ice material lets bake merge every edge on both streets.
 const ice = new MeshPhysicalMaterial({
-  color: ok(0.84, 0.024, 235), roughness: 0.19, ior: 1.31, clearcoat: 0.65,
-  clearcoatRoughness: 0.13, transparent: true, opacity: 0.72, depthWrite: false,
+  color: ok(0.82, 0.019, 225), roughness: 0.14, ior: 1.31, clearcoat: 0.48,
+  clearcoatRoughness: 0.09, transparent: true, vertexColors: true, depthWrite: false,
 });
 
 export function icicles(g: Group, x0: number, x1: number, y: number, z: number) {
-  const { positions, indices } = iceEdge(x0, x1, y, z);
+  const { positions, indices, colors } = iceEdge(x0, x1, y, z);
   if (!indices.length) return;
   const geo = new BufferGeometry();
   geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new Float32BufferAttribute(colors, 4));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   put(g, geo, ice);

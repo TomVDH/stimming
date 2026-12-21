@@ -30,11 +30,13 @@ export function runs(x0: number, x1: number): Lip[] {
 
 /** Local +z points out of the wall. Lengths are in metres. */
 export function iceEdge(x0: number, x1: number, y: number, z: number) {
-  const positions: number[] = [], indices: number[] = [];
+  const positions: number[] = [], indices: number[] = [], colors: number[] = [];
   const sides = 7;
   let pole = false;
-  function ring(x: number, h: number, depth: number, r: number, across: boolean, first: boolean) {
+  function ring(x: number, h: number, depth: number, r: number, across: boolean, first: boolean, opacity = .7) {
     const base = positions.length / 3;
+    // Trapped air clouds the root. The hanging shafts let the sign show through.
+    for (let i = 0; i < (r ? sides : 1); i++) colors.push(1, 1, 1, opacity);
     if (!r) {
       positions.push(x, h, depth);
       if (!first) for (let i = 0; i < sides; i++) {
@@ -44,7 +46,7 @@ export function iceEdge(x0: number, x1: number, y: number, z: number) {
       return;
     }
     for (let i = 0; i < sides; i++) {
-      const angle = i * 2 * Math.PI / sides;
+      const angle = i * 2 * Math.PI / sides + (across ? 0 : x * 11 + h * 1.3);
       const a = r * Math.cos(angle), b = r * Math.sin(angle);
       positions.push(across ? x : x + a, across ? h + a * 1.3 : h, depth + b);
       if (first) continue;
@@ -61,11 +63,18 @@ export function iceEdge(x0: number, x1: number, y: number, z: number) {
     }
     ring(end, y, z, 0, true, false);
     for (const d of drops) {
-      // The neck narrows quickly. The tip tapers more slowly.
-      for (const [t, width] of [[0, 1.23], [0.18, 0.91], [0.48, 0.68], [0.84, 0.31], [1, 0]]) {
-        ring(d.x + d.lean * t, y - d.length * t, z + 0.008 + 0.006 * t, d.radius * width, false, !t);
+      // Successive freezes leave shallow ribs on the longer drops.
+      const n = 3 + Math.floor(d.length * 18);
+      for (let i = 0; i <= n; i++) {
+        const t = .92 * i / n, rib = Math.sin(d.x * 41 + i * 2.7);
+        const width = (1 - t) ** .72 * (1 + .08 * rib) + .23 * Math.exp(-18 * t);
+        ring(d.x + d.lean * t, y - d.length * t, z + .008 + .006 * t, d.radius * width, false, !i,
+          .39 + .36 * Math.exp(-6 * t) + .08 * rib);
       }
+      const tip = d.x + d.lean, low = y - d.length;
+      ring(tip, low + .004, z + .014, Math.min(.004, d.radius * .21), false, false, .53);
+      ring(tip, low, z + .014, 0, false, false, .64);
     }
   }
-  return { positions, indices };
+  return { positions, indices, colors };
 }

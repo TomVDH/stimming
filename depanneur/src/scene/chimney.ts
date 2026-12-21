@@ -4,6 +4,7 @@ import { TRI_VS, program, uniforms } from '../../../shared/gl.js';
 import { SMOKE, SM_FIRE } from '../../../shared/smoke.js';
 import { createSmoke2D, setSmoke2D, SMOKE2D_GLSL } from '../../../shared/smoke2d.js';
 import { fxPreset } from '../../../shared/fx-presets.js';
+import { LEVEL } from '../light.ts';
 import { FLUE } from '../measures.ts';
 import { WAY } from '../snow/weather.ts';
 
@@ -45,10 +46,17 @@ export function chimney(scene: Scene, still: boolean) {
   // The fog depth pass must not treat the whole plane as a wall.
   plane.layers.set(2);
   scene.add(plane);
-  const light = { sun: [.35, .23, .14], sky: [.065, .074, .09] };
+  // Above the lamps the flue gets only reflected street light and cloud cover.
+  const light = { sun: [0, 0, 0], sky: [0, 0, 0] };
+  function relight() {
+    light.sun = [.078, .094, .092].map(v => v * LEVEL.street.value);
+    light.sky = [.048, .044, .047].map(v => v * LEVEL.sky.value);
+    dirty = true;
+  }
   let due = 0, first = true, dirty = true;
+  relight();
   return {
-    relight() { dirty = true; },
+    relight,
     step(dt: number, wind: number) {
       smoke.wind = wind * 2.5;
       if (first) { smoke.warm(3, STEP); first = false; }
