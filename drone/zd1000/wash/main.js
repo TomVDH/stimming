@@ -10,6 +10,7 @@ import { skyAt } from '../../../shared/sky.js';
 import { skyNode } from './sky.js';
 import { airframe } from '../../airframe.js';
 import { createRotorSound } from '../../sound.js';
+import { createSpraySound } from './spray-sound.js';
 import { WALL, SIDE, rayToWall, dragToWall, aimDir, deadZone, heavyStep } from './layout.js';
 import { footprint, fanAngle, easeAngle, substeps } from './fan.js';
 import { createInput } from './input.js';
@@ -429,6 +430,7 @@ function chime(floor) {
   }
 }
 const rotorSound = createRotorSound(kit, U.props.length);
+const spraySound = createSpraySound(kit);
 const rps = U.props.map(() => HOVER_RPS);
 const proj = new Vector3();
 function hear(dt, t) {
@@ -436,6 +438,8 @@ function hear(dt, t) {
   // The rotors work harder as the craft speeds up or brakes.
   rotorSound.update({ rps, load: 1 + Math.min(0.8, Math.hypot(pose.ax, pose.ay) * 0.12), dist: camera.position.distanceTo(rig.position), pan: proj.z < 1 ? proj.x : 0,
     closing: 0, onboard: false, near: clamp(1 - pose.y / 3, 0, 1) }, dt, t);
+  if (shot) proj.set(shot.hit[0], shot.hit[1], 0).project(camera);
+  spraySound.update(spraying, shot, ui.choice.value, proj.x * 0.8);
 }
 
 /* ---------- camera ---------- */
@@ -591,7 +595,7 @@ function wake() {
   const g = ++gen;
   requestAnimationFrame(n => frame(n, g));
 }
-function hush() { input.releaseAll(); spray(0, false); rotorSound.stop(); }
+function hush() { input.releaseAll(); spray(0, false); spraySound.stop(); rotorSound.stop(); }
 whenVisible(stageEl, v => {
   visible = v;
   if (v) wake();
