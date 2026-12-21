@@ -29,7 +29,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 
 - The spark marks a stationary probe above the storm at 260 km. The camera closes on its black and white hull. The raymarched clouds appear before the camera reaches the probe. A short cut through black opens inside at the same altitude. Releasing during the cut finishes it at rest.
 - The shell has a satin ceramic skin, a carbon shield, a recessed radiator and metal edges. GGX shading uses sunlight through the rings, reflected clouds and ice. The shared Flare lights the unresolved probe. Dev > Flare sets size, veil, streak and ghosts.
-- The observer looks into the right corner through a faceted port. A flush compression band holds a ceramic liner and two panes. A cold inspection light projects a slotted grille across the left edge. The window, an overhead lamp and a side strip light the cabin. A 10 cm patch model of the six walls bakes four diffuse bounces at load. The two halves of the window carry live cloud colour, lightning and entry light separately.
+- The faceted port sits left of centre on wide screens. A flush compression band holds a ceramic liner and two panes. One slit beside the observer admits light from outside. By default it sits on the left and casts a narrow band across the right liner. Its colour and brightness follow the clouds, lightning and entry glow on that side. A 10 cm patch model of the six walls bakes four diffuse bounces at load for both halves of the port, the overhead lamp and the slit.
 - Entry: between 200 and 110 km, while the capsule falls fast, plasma streams past the pane in Fire's flame colours. It lights the cabin and melts the frost.
 - A fictional giant in green, teal and purple (Tom, 2026-11-23): mint zones, jade and teal belts, a purple storm with a magenta heart and teal filaments.
 - Bright rings arch over the northern sky, seen from their unlit side. Warm sunlight passes through narrow bands of ice. The planet lights their underside blue. With the sun 61.4 degrees east of north and 10 degrees up, the outer A ring shades the far side of the storm. Three samples across the sun soften its shadow.
@@ -138,14 +138,14 @@ Web Audio on the shared kit, muted by default. Wind through a low-pass that fall
 | `src/sky.ts` | Space, sun, rings, limb haze |
 | `src/post.ts` | Pass 4: the composite. The final grade |
 | `src/cabin.ts` | The shell, liner and glazing, vertical Rushing fog, reflections, cracks and crush |
-| `src/port.ts` | Pane projection, `shared/wetglass-sim.ts` and the inspection grille from `shared/gobo.js` |
+| `src/port.ts` | Pane projection, `shared/wetglass-sim.ts` and the side slit mask from `shared/gobo.js` |
 | `src/bulkhead.ts` | Diffuse light transfer for the sealed bay |
 | `src/bolts.ts` | Lightning timing |
 | `src/sound.ts` | Web Audio |
 
 Dev: `?dev` shows the Dev sheet (Tom, 2026-11-23), in groups: Go to (any layer); View (window frame on or off: off takes away wall, bezel, liner, panes and the pane's weather, so the clouds fill the screen; pitch, yaw past the drag's limits); Render (pixels auto or native, clouds at half or full size, steps 1x to 2x, bake past); Twisters (draw as the relief march, flipbook cards, marched near and cards far, ceiling funnels, or funnels near and cards far; near within, km; card light; funnel rim); Sun (azimuth, elevation); Exposure (exposure, eye gain cap); Clouds (light into cloud, ambient, floor bounce, haze reach, god rays); Storm (flash strength); Window (near fog, drops, pane fog, cracks by depth, off or full); Window effects (Tom, 2026-11-24: frost, entry glow, wipes, rime, rain and drops, pane fog, heat shimmer, near fog, each by depth, off or full); Window timing (crush length, wipe rise and speed, frost melt and return, crack jolt, near fog rush); Window play (crush, entry burn and crack jolt on demand; the crush preview does not return to the top); Reset. The values persist, and apply without `?dev` too.
 
-Dev > Cabin sets roll, bounce light, work light and glass reflection. Gobo sets inspection light, angle, slot spacing and offset. Glass rain sets drop scale (0.34 by default), rain and spray rates and crosswind. Window sets the first fracture depth.
+Dev > Cabin sets roll, bounce light, work light and glass reflection. Gobo sets slit side, outside light, slit angle, width and height offset. Glass rain sets drop scale (0.34 by default), rain and spray rates and crosswind. Window sets the first fracture depth.
 
 Links: `?bench` times the frame by depth and by part: default settings (stored ones are neither read nor written), 1.5 MP, forced frames, a table to copy (`src/bench.ts`, `src/benchmode.ts`); `?alt=-14` starts at that height; `?out` shows the outside with no cabin; `?qa` exposes the state as `__gg`, times each shader link, and `__gg.bench(n)` times n frames on the GPU. `__gg.tune(id, v)` sets a dev value; `__gg.dbg` shows one light term on the clouds (1 slope, 2 fold, 3 sun, 4 inner, 5 sky and diffuse) or 9, a twister at every curtain.
 

@@ -28,16 +28,17 @@ void main() {
 
 export interface RainFrame extends WetDrive { dt: number; active: boolean; scale: number }
 
-// The inspection light shines through seven rigid vanes.
+// Four opaque edges leave a 28 by 3 cm side aperture.
 // Bake the shared gobo once on the pane's GL context.
-export async function inspectionMask(gl: WebGL2RenderingContext) {
-  const count = 7;
-  const data = new Float32Array(count * 12);
-  for (let i = 0; i < count; i++) {
-    data.set([-0.6, (i-3)*0.073, 1.2, 0, 0, 0, 0, 0, 1.2, 0.027, 0.027, 0], i*12);
-  }
+export async function slitMask(gl: WebGL2RenderingContext) {
+  const plate = (x: number, y: number, length: number, half: number) =>
+    [x, y, length, 0, 0, 0, 0, 0, 1.2, half, half, 0];
+  const data = new Float32Array([
+    ...plate(-0.6, 0.315, 1.2, 0.3), ...plate(-0.6, -0.315, 1.2, 0.3),
+    ...plate(-0.6, 0, 0.46, 0.6), ...plate(0.14, 0, 0.46, 0.6),
+  ]);
   const mask = await goboRenderer(gl, {
-    tree: { branches: [], layers: [{ data, count }] },
+    tree: { branches: [], layers: [{ data, count: 4 }] },
     layers: [{ d: 0.22, scale: 1, taps: 48 }], sun: goboSun(27, 32, 6),
   });
   // The renderer adds a 16 cm margin at each edge.
@@ -105,8 +106,8 @@ export function gpuPort(device: GPUDevice) {
   });
   return {
     ctx, finish: port.finish, view: wet.createView(),
-    async inspection() {
-      const mask = await inspectionMask(gl);
+    async slit() {
+      const mask = await slitMask(gl);
       const { fb, w, h } = mask.far;
       const data = new Uint8Array(w * h * 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb);

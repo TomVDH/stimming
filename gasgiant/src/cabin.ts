@@ -11,8 +11,9 @@ precision highp sampler3D;
 in vec2 vUv;
 out vec4 o;
 uniform sampler2D uScene, uBloom, uBok, uPane;
-uniform sampler2D uBounceMap, uInspection;
-uniform vec4 uGrille;
+uniform sampler2D uBounceMap, uSlitMask;
+uniform vec4 uSlit;
+uniform float uSlitLight;
 uniform sampler3D uVol;
 uniform vec3 uFlashP;
 uniform vec3 uCabin;
@@ -31,7 +32,6 @@ ${PANE}
 const vec2 OUTB = vec2(0.419, 0.293);
 const float BZW = 0.026;
 const vec3 LAMP = vec3(0.032, 0.045, 0.055);
-const vec3 STRIP = vec3(0.52, 0.74, 0.81);
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h12(i), h12(i + vec2(1, 0)), f.x), mix(h12(i + vec2(0, 1)), h12(i + vec2(1, 1)), f.x), f.y); }
 float vf(vec2 p) { return vn(p) * 0.55 + vn(p * 2.1 + 3.7) * 0.3 + vn(p * 4.3 + 7.1) * 0.15; }
@@ -144,32 +144,41 @@ vec3 outside(vec2 uv) {
   return texture(uScene, uv).rgb + texture(uBloom, uv).rgb * uBloomK;
 }
 // The two halves of the aperture light opposite sides independently.
-vec3 west, east;
+vec3 west, east, sideLight;
 vec3 winLight() {
   vec3 spill = uEntry * vec3(0.9, 0.3, 0.09) + uFlash * FLASH_C * 0.6 * uDeck;
   vec3 mid = texture(uBloom, vec2(0.5)).rgb * 0.25 + texture(uBok, vec2(0.5)).rgb * 0.5;
   west = (mid + texture(uBok, vec2(0.36, 0.64)).rgb + texture(uBok, vec2(0.36)).rgb) / 2.75 + spill;
   east = (mid + texture(uBok, vec2(0.64)).rgb + texture(uBok, vec2(0.64, 0.36)).rgb) / 2.75 + spill;
+  sideLight = (uSlit.x < 0.0 ? west : east) * uSlitLight;
   return (west + east) * 0.5;
 }
-vec3 indirect(vec3 p) {
+vec2 wallUV(vec3 p) {
   // Each wall occupies one rectangle in the radiosity atlas.
   vec3 cell = clamp(10.0*p + vec3(7,5,0),vec3(0.5),vec3(13.5,9.5,7.5));
   vec2 uv = cell.xy;
   if (abs(p.x) >= 0.699) uv = cell.zy + vec2(p.x > 0.0 ? 0.0 : 8.0,10.0);
   if (abs(p.y) >= 0.499) uv = cell.xz + vec2(0.0,p.y > 0.0 ? 20.0 : 28.0);
-  vec4 f = texture(uBounceMap, uv / vec2(16,36)) * 0.25;
-  f *= f;
-  return uCabin.x * (2.3 * (west*f.r + east*f.g) + uCabin.y * (LAMP * 35.0*f.b + STRIP * 0.4*f.a));
+  return uv / vec2(16,36);
 }
-// The grille casts its shadow across the wall and into the throat.
-float inspection(vec3 p) {
-  vec2 q = p.xy - vec2(-0.43,0.06) + vec2(-0.36,0.44)*p.z;
-  float s = sin(uGrille.y), c = cos(uGrille.y);
+vec3 indirect(vec3 p) {
+  vec4 f = texture(uBounceMap, wallUV(p));
+  if (uSlit.x < 0.0) f.a = texture(uBounceMap, wallUV(vec3(-p.x,p.yz))).a;
+  f *= 0.25;
+  f *= f;
+  // The slit fills a fraction of three ten-centimetre patches.
+  return uCabin.x * (2.3 * (west*f.r + east*f.g) + uCabin.y * LAMP * 35.0*f.b
+    + sideLight * (0.28*uSlit.z/0.03) * f.a);
+}
+// Trace both incident and reflected light to the same side opening.
+float throughSlit(vec3 p, vec3 ray) {
+  float dx = ray.x * uSlit.x;
+  if (dx <= 0.0) return 0.0;
+  vec2 q = p.zy + ray.zy * ((0.7-p.x*uSlit.x)/dx) - vec2(0.35,0.23+uSlit.w);
+  float s = sin(uSlit.y), c = cos(uSlit.y);
   vec2 at = mat2(c,-s,s,c)*q;
-  at.y = (at.y-uGrille.w)/uGrille.z;
-  float m = texture(uInspection,clamp(0.5+at,0.001,0.999)).r;
-  return m*uGrille.x*(1.0-smoothstep(0.16,0.215,abs(at.y)))*exp(-dot(q,q)*17.0);
+  at.y *= 0.03/uSlit.z;
+  return textureLod(uSlitMask,clamp(0.5+at,0.001,0.999),0.0).r;
 }
 // A lit surface: base colour, roughness, metalness; the window is an area light.
 vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) {
@@ -199,8 +208,8 @@ vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) 
   vec3 Fm = fres(f0, dot(hm, v));
   c += uCabin.y * LAMP * (ml / (m2 + 0.085)) * ((1.0 - Fm) * (1.0 - metal) * base / PI + Fm * ggx(max(dot(n, hm), 0.0), am) * vis(ml, nv, am)) * PI;
   c += base * indirect(P) * (1.0 - 0.42 * metal);
-  vec3 beam = normalize(vec3(0.36,-0.44,1.0));
-  c += vec3(0.33,0.38,0.55)*base*inspection(P)*max(0.0,dot(n,beam))/uPortGain;
+  vec3 beam = normalize(vec3(uSlit.x,0.18,0.36));
+  c += sideLight * base * throughSlit(P,beam) * max(0.0,dot(n,beam));
   // Broad reflections of the aperture and the overhead work strip.
   vec3 r = reflect(-v,n);
   vec2 roof = P.xz + r.xz * (0.5-P.y) / max(0.01,r.y);
@@ -267,11 +276,7 @@ void main() {
       col = shade(P,n,v,base,0.47+0.15*peel,0.16,W);
       col *= (0.1+0.9*smoothstep(0.0,0.006,joint))*bolt(abs(tile)-vec2(0.16,0.15));
       col *= 0.16+0.84*smoothstep(0.0,0.044,sdw-BZW);
-      if (front && P.x>0.5) {
-        float line = sdBox(P.xy-vec2(0.55,0.0),vec2(0.002,0.134),0.002);
-        col *= 0.2+0.8*smoothstep(0.003,0.008,line);
-        col += STRIP*uCabin.y*(0.09*(1.0-smoothstep(0.0,0.001,line))+0.012*exp(-abs(line)*65.0))/uPortGain;
-      }
+      if (wall.x == t) col = mix(col,sideLight,throughSlit(uEye,d));
       if (P.y>0.499) col += LAMP*24.0*uCabin.y*slit(P.z-0.25,0.03)*slit(P.x-0.2,0.2);
     }
   } else {
@@ -382,9 +387,7 @@ void main() {
       // Pressure bows the outer reflection away from the inner one.
       vec3 normal = normalize(vec3(pn*bow*uStress*0.14,1.0));
       vec3 r = reflect(d,normal);
-      vec2 ghost = p + r.xy * 0.205 / max(0.05,r.z);
-      float glint = sdBox(ghost-vec2(0.55,0),vec2(0.003,0.134),0.003);
-      vec3 refl = STRIP*uCabin.y*0.18*exp(-abs(glint)*140.0)/uPortGain;
+      vec3 refl = sideLight * throughSlit(X,r);
       vec2 roof = p + r.xy * 1.0/max(0.05,r.z);
       float lamp = sdBox(roof-vec2(0.21,0.49),vec2(0.19,0.018),0.01);
       refl += LAMP*uCabin.y*(9.0*exp(-abs(lamp)*85.0)+2.2*exp(-abs(lamp+0.035)*60.0));

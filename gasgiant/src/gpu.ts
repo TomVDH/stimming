@@ -196,7 +196,7 @@ class DiveGPU {
     ]);
     this.port.finish();
     this.fixed.uPane = this.port.view;
-    this.fixed.uInspection = await this.port.inspection();
+    this.fixed.uSlitMask = await this.port.slit();
     const transfer = this.texture(GI_W, GI_H, byte);
     this.device.queue.writeTexture({ texture: transfer }, cabinTransfer(), { bytesPerRow: GI_W * 4 }, [GI_W, GI_H]);
     this.fixed.uBounceMap = transfer.createView();

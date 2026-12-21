@@ -20,7 +20,7 @@ import { BANK_FS, BANK_SIZE } from './ammonia.js';
 import { SHELF_FS, SHELF_SIZE } from './shelves.js';
 import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, nearCount, twisterUniforms, CARD_BAKE_FS, CARD_MS, loadBook, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS, HIST_FS } from './post.js';
-import { makePort, inspectionMask, PORT_FS } from './port.js';
+import { makePort, slitMask, PORT_FS } from './port.js';
 import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { RUSH, rushUniforms } from '../../shared/fogvolume.js';
 import { CABIN_FS } from './cabin.js';
@@ -77,7 +77,7 @@ const B = makeBolts();
 // The wet pane's runs: they flow, and the air slants them.
 let port: ReturnType<typeof makePort>;
 let transfer: WebGLTexture;
-let inspection: WebGLTexture;
+let slitTexture: WebGLTexture;
 if (QA) globalThis.__gg = { S, B };
 // ?alt=-70 starts at that height, for checks.
 if (QS.get('alt') && Number.isFinite(Number(QS.get('alt')))) S.alt = clamp(Number(QS.get('alt')), ALT_DEEP, ALT_TOP);
@@ -120,7 +120,7 @@ const BK_FADE_S = 1.5;
 const TUNE_DEF = {
   cabin: 'on', devPitch: 0, devYaw: 0, cant: 8, gi: 1, workLight: 1, reflection: 1,
   rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34,
-  inspection: 1, slant: -21, spacing: 1, offset: 0,
+  slitSide: 'left', slitLight: 1, slitAngle: -18, slitWidth: 30, slitOffset: 0,
   crackStart: 120,
   pix: 'auto', march: 'half', steps: '1',
   sunAz: SUN_AZ, sunEl: SUN_EL,
@@ -179,10 +179,11 @@ const DEV = [
   slider('Cabin', 'gi', 'Bounce light', 0, 3, 0.01),
   slider('Cabin', 'workLight', 'Work light', 0, 2, 0.01),
   slider('Cabin', 'reflection', 'Glass reflection', 0, 3, 0.01),
-  slider('Gobo', 'inspection', 'Inspection light', 0, 3, 0.01),
-  slider('Gobo', 'slant', 'Angle (°)', -90, 90, 1),
-  slider('Gobo', 'spacing', 'Slot spacing', 0.5, 2, 0.01),
-  slider('Gobo', 'offset', 'Offset (cm)', -20, 20, 0.1),
+  choice('Gobo', 'slitSide', 'Slit side', [['left', 'Left'], ['right', 'Right']]),
+  slider('Gobo', 'slitLight', 'Outside light', 0, 3, 0.01),
+  slider('Gobo', 'slitAngle', 'Slit angle (°)', -90, 90, 1),
+  slider('Gobo', 'slitWidth', 'Slit width (mm)', 5, 80, 1),
+  slider('Gobo', 'slitOffset', 'Height offset (cm)', -20, 20, 0.1),
   slider('Glass rain', 'dropScale', 'Drop scale', 0.24, 1, 0.01),
   slider('Glass rain', 'rainRate', 'Rain rate', 0, 120, 1),
   slider('Glass rain', 'sprayRate', 'Spray rate', 0, 900, 5),
@@ -450,7 +451,7 @@ async function setup() {
     P = set;
   } else P = await linked(gl, set);
   port.finish();
-  inspection = (await inspectionMask(gl)).far.tex;
+  slitTexture = (await slitMask(gl)).far.tex;
   transfer = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, transfer);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, GI_W, GI_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, cabinTransfer());
@@ -612,7 +613,7 @@ function basis() {
   const voidAim = cabinOff() ? 0 : smooth(6, -6, S.alt) * smooth(BROWN_TOP - 4, BROWN_TOP + 8, S.alt);
   // Clear the upper rim of the port as the opening rises above the probe.
   const riftAim = voidAim * smooth(-3, -17, S.alt) * smooth(BROWN_TOP + 9, -22, S.alt);
-  const yawC = (28 * wide + (1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim) * DEG;
+  const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim) * DEG;
   const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim) * DEG;
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
@@ -621,7 +622,7 @@ function basis() {
   const Z = [-sa * Math.cos(pitchC), -Math.sin(pitchC), ca * Math.cos(pitchC)];
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
-  const ly = (S.yaw - 16 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
+  const ly = (S.yaw + 18 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
   const cy = Math.cos(ly), sy = Math.sin(ly), cp = Math.cos(lp), sp = Math.sin(lp);
   const look = [cy, 0, -sy, sy * sp, cp, cy * sp, sy * cp, -sp, cy * cp];
   const col = (i: number): Vec3 => [look[i], look[3 + i], look[6 + i]];
@@ -644,7 +645,7 @@ function basis() {
   // The head sways 2 cm with the mouse; leaning in moves it to the port's centre, 2 cm off the wall.
   // In portrait, lean closer until the rings clear the frosted rim.
   const seat = 0.215 + 0.15 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
-  const rest = [0.145 * wide - 0.0025 * S.yaw, 0.009 + 0.002 * S.pitch, seat];
+  const rest = [-0.16 * wide - 0.0025 * S.yaw, 0.009 + 0.002 * S.pitch, seat];
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
   const lookM = new Float32Array([r[0], r[1], r[2], u[0], u[1], u[2], z[0], z[1], z[2]]);
@@ -885,7 +886,8 @@ function render(dt: number) {
   cabin.uFlashP = [fc('X'), fc('Y'), fc('Z')];
   // On the window: runs, beads and fog; rime in the white deck; mist on the glass deep down.
   cabin.uCabin = [TUNE.gi, TUNE.workLight, TUNE.reflection];
-  cabin.uGrille = [TUNE.inspection, TUNE.slant * DEG, TUNE.spacing, TUNE.offset / 100];
+  cabin.uSlit = [TUNE.slitSide === 'left' ? -1 : 1, TUNE.slitAngle * DEG, TUNE.slitWidth / 1000, TUNE.slitOffset / 100];
+  cabin.uSlitLight = TUNE.slitLight;
   cabin.uPortGain = 0.35 * gainAt(S.lum);
   // No base fog: clear glass stays sharp.
   cabin.uFog = fx('fxFog', (0.25 - 0.16 * banks) * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;
@@ -1058,7 +1060,7 @@ function renderGL(f: Frame) {
   bind(gl, P.cabin, 'uBok', 2, T.bok);
   bind(gl, P.cabin, 'uPane', 4, port.wet ?? T.scene);
   bind(gl, P.cabin, 'uBounceMap', 5, { tex: transfer });
-  bind(gl, P.cabin, 'uInspection', 6, { tex: inspection });
+  bind(gl, P.cabin, 'uSlitMask', 6, { tex: slitTexture });
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, vol);
   gl.uniform1i(c.uVol, 3);

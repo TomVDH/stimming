@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-21T06:52:04Z
-updated_at: 2026-12-21T07:23:44Z
+updated_at: 2026-12-21T07:32:38Z
 parent: stimming-xznd
 ---
 
@@ -21,8 +21,12 @@ Tom: add a second light through a gobo; put the viewport on the right. Smaller r
 
 ## Summary of Changes
 
-A faceted right-corner port and four diffuse bounces replace the old wall. A second light projects the shared gobo through seven vanes. Both renderers use the shared simulated pane. Drop scale defaults to 0.34. Branches grow from fixed points on the outer fracture. Lean opens the view.
+The faceted port sits left of centre again. A single side slit projects the exterior light across the opposite liner. The shared gobo, reflection and four-bounce lighting follow the selected side. Both renderers use the shared simulated pane. Drop scale defaults to 0.34. Branches grow from fixed points on the outer fracture. Lean opens the view.
 
 Build, toy TypeScript, five tests, menu and bundle syntax passed. In-app browser: WebGPU and GL, 1280 x 800, 375 x 812 and 812 x 375. Reduced motion held the pane and fog still. WebGPU at -20 km varied from 35 to 59 ms per forced draw on this machine.
 
-NEXT: Tom to judge the right-hand view at -20 and -340 km. Keep frame profiling with stimming-1cs5.
+Tom: Restore the previous window side. A slit beside the observer admits exterior light.
+- [x] Restore the left framing and project the sky through one side slit.
+- [x] Check both renderers, the side selector and narrow layouts.
+
+NEXT: Tom to judge the slit in the green and violet decks. Keep frame profiling with stimming-1cs5.

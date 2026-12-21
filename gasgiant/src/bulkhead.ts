@@ -10,17 +10,18 @@ export function cabinTransfer() {
     for (let i = 0; i < NX; i++) {
       const x = i - 6.5, y = j - 4.5;
       const port = Math.abs(x) < 4 && Math.abs(y) < 3 && Math.abs(x)+Math.abs(y) < 6;
-      const strip = x === 5.5 && Math.abs(y) < 2;
       hull.push({ x, y, z: 0, nx: 0, ny: 0, nz: 1, cell: j * GI_W + i,
-        albedo: port ? 0.04 : 0.24, source: port ? (x < 0 ? 0 : 1) : strip ? 3 : -1 });
+        albedo: port ? 0.04 : 0.24, source: port ? (x < 0 ? 0 : 1) : -1 });
       hull.push({ x, y, z: NZ, nx: 0, ny: 0, nz: -1, cell: -1, albedo: 0.43, source: -1 });
     }
   }
   for (const s of [-1, 1]) {
     for (let k = 0; k < NZ; k++) {
       for (let j = 0; j < NY; j++) {
+        // The shader mirrors the right slit for a left opening.
+        const slit = s > 0 && j === 7 && k >= 2 && k <= 4;
         hull.push({ x: 7 * s, y: j - 4.5, z: k + 0.5, nx: -s, ny: 0, nz: 0,
-          cell: (j + NY) * GI_W + k + (s > 0 ? 0 : NZ), albedo: 0.32, source: -1 });
+          cell: (j + NY) * GI_W + k + (s > 0 ? 0 : NZ), albedo: 0.32, source: slit ? 3 : -1 });
       }
       for (let i = 0; i < NX; i++) {
         hull.push({ x: i - 6.5, y: 5 * s, z: k + 0.5, nx: 0, ny: -s, nz: 0,
