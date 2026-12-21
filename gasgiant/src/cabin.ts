@@ -54,7 +54,7 @@ uniform vec4 uSmoke;
 uniform vec2 uCabin;
 uniform float uPortGain, uFog;
 // Ice in the white deck, stress 0 to 1, the crush 0 to 1, the near fog's density.
-uniform float uIce, uStress, uCrush, uNear;
+uniform float uIce, uStress, uDamage, uCrush, uNear, uFlowTime;
 uniform vec3 uEye;
 uniform mat3 uLook;
 uniform vec2 uTan, uShake;
@@ -274,10 +274,13 @@ vec3 rfLight(vec3 p, vec3 d, float t, float g, float fine) {
   return FLASH_C * uFlash * (0.08 + 0.6 / (1.0 + dot(delta, delta) / 900.0));
 }
 // Cracks on the outer pane: long jagged lines that run in from the edges as stress grows.
-// Each crack starts at its own stress and lengthens; two branch off it; arcs join them late.
+// Each load step runs a tip briefly. The laminate arrests it between steps.
 // It returns the crack's strength; dir bends the view across it.
 float wander(float u, float seed) {
-  return 0.018*(vn(vec2(u*18.0,seed*7.0))-0.5) + 0.006*(vn(vec2(u*90.0,seed*3.0))-0.5);
+  vec2 x = u*vec2(25.0,134.0);
+  vec2 i = floor(x);
+  float j = mix(h12(i.xx+seed),h12(i.xx+seed+1.0),fract(x.x));
+  return min(1.0,abs(u)*120.0)*(0.011*(j-0.5)+0.0025*(mix(h12(vec2(i.y,seed)),h12(vec2(i.y+1.0,seed)),fract(x.y))-0.5));
 }
 float cracks(vec2 p, float s, out vec2 dir) {
   dir = vec2(0.0);
@@ -285,6 +288,7 @@ float cracks(vec2 p, float s, out vec2 dir) {
   if (s > 0.0) {
     for (int i = 0; i < 9; i++) {
       float fi = float(i);
+      if (s<=fi) break;
       vec2 r = h22(vec2(fi, 3.7));
       // It starts on the rim, most near the corners, and heads inward.
       float side = floor(r.x * 4.0);
@@ -302,31 +306,40 @@ float cracks(vec2 p, float s, out vec2 dir) {
       // A crack wanders: two scales of jag, its own for each crack.
       vec2 across = vec2(-dv.y, dv.x);
       float v = dot(q, across) - wander(u,fi);
-      float growth = clamp((s-0.105*fi)*1.45,0.0,1.0);
-      float len = growth*(0.23+0.27*h12(vec2(fi,5.5)));
-      float width = 0.0008 + 0.0009*growth;
+      float growth = (s-fi)/(12.0-fi);
+      float len = growth*(0.24+0.24*h12(vec2(fi,5.5)));
+      float width = 0.00067 + 0.00086*growth + 0.001*uStress;
       float line = (1.0-smoothstep(0.0,width,abs(v))) * step(0.0,u) * smoothstep(u,u+0.009,len);
       // Each branch stays attached as the main tip advances.
       for (int k = 1; k <= 2; k++) {
         float bu = (0.036 + 0.037*h12(vec2(fi,8.1)))*float(k);
         if (len <= bu) continue;
         vec2 bo = o + dv * bu + across * wander(bu,fi);
-        float ba = ang + (h12(vec2(fi, float(k))) - 0.5) * 2.2;
+        float ba = ang + (k==1 ? -1.0 : 1.0)*(0.32+0.65*h12(vec2(fi,float(k))));
         vec2 bd = vec2(cos(ba), sin(ba));
         vec2 bq = p - bo;
         float bu2 = dot(bq, bd);
-        float bv = dot(bq, vec2(-bd.y, bd.x)) - 0.01 * smoothstep(0.0,0.012,bu2) * (vn(vec2(bu2 * 25.0, fi + float(k) * 4.0)) - 0.5);
+        float bv = dot(bq, vec2(-bd.y, bd.x)) - 0.55*wander(bu2,fi+float(k)*17.0);
         float bl = max(0.0,len-bu)*0.42;
         line = max(line, (1.0-smoothstep(0.0,width*0.7,abs(bv))) * step(0.0,bu2) * smoothstep(bu2,bu2+0.01,bl));
       }
-      // Late on, arcs round the start join the cracks into a web.
-      float ring = abs(length(q) - (0.06 + 0.05 * h12(vec2(fi, 8.0)))) - 0.0012;
-      float arc = smoothstep(0.0012, 0.0, ring) * smoothstep(0.6, 0.9, s) * step(0.55, vn(vec2(atan(q.y, q.x) * 4.0, fi)));
-      line = max(line, arc);
       if (line > res) { res = line; dir = vec2(-dv.y, dv.x) * sign(v + 1e-6); }
     }
   }
   return res;
+}
+// The inner ply parts from the loaded cheek. Adjacent pieces share a cut.
+vec3 splinters(vec2 p, float front) {
+  vec2 q = mat2(17.0,8.0,-6.0,27.0)*p;
+  vec2 cell = floor(q), id = cell;
+  float a = 10.0, b = 10.0;
+  for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) {
+    vec2 k = cell+vec2(float(x),float(y));
+    vec2 d = k+0.12+0.76*h22(k)-q;
+    float r = dot(d,d);
+    if (r<a) { b=a; a=r; id=k; } else b=min(b,r);
+  }
+  return vec3(h22(id+8.7)-0.5,1.0-smoothstep(0.0,0.09,b-a))*front;
 }
 // Low delta: straight cheeks, clipped upper corners and a shallow keel.
 float joinFaces(float a, float b) {
@@ -576,7 +589,6 @@ void main() {
   // The entry's flame and the flashes light the cabin with the window.
   if (uFrame < 0.5) {
     vec3 c0 = outside(clamp(vUv + uShake, 0.001, 0.999));
-    c0 = mix(c0, vec3(0.7, 0.74, 0.78), smoothstep(0.0, 0.06, uCrush) * (1.0 - smoothstep(0.06, 0.2, uCrush)));
     o = vec4(c0 * (1.0 - smoothstep(0.15, 0.4, uCrush)), 1.0);
     return;
   }
@@ -675,15 +687,24 @@ void main() {
       vec2 uv = vUv + uShake;
       // Stress: the pane bows in under the pressure, so the view swells and wavers.
       vec2 pn = p / INB;
-      float bow = max(1.0 - dot(pn, pn), 0.0);
-      uv -= pn * vec2(1.0 / uAsp, 1.0) * uStress * uStress * 0.06 * bow;
-      uv += uStress * 0.002 * vec2(vn(p * 8.0 + uTime * 0.7) - 0.5, vn(p * 8.0 + 3.1 - uTime * 0.6) - 0.5);
+      float bow = smoothstep(0.0,0.145,edge);
+      uv -= pn * vec2(1.0 / uAsp, 1.0) * uStress * 0.042 * bow;
       // Heat deep down: the air outside wavers.
-      float shimmer = uHeat * (1.0-smoothstep(0.0,0.06+0.34*uHeat,edge));
-      uv += shimmer * 0.006 * vec2(vn(p * 30.0 + vec2(0.0, uTime * 3.0)) - 0.5, vn(p * 30.0 + vec2(5.0, uTime * 2.5)) - 0.5);
+      float shimmer = uHeat * (1.0-smoothstep(0.0,0.06+0.12*uHeat,edge));
+      if (shimmer>0.0) {
+        vec2 plume = p*vec2(62.0,18.0)-vec2(0.0,uTime*1.7);
+        uv += shimmer*vec2(0.008,0.003)*(vec2(vn(plume),vn(plume*1.8+32.0))-0.5);
+      }
       // Cracks bend the view along them; cracked facets each tilt their piece of it.
       vec2 cdir;
-      float crack = cracks(p, min(uStress + 2.0 * uCrush, 1.0), cdir);
+      float crack = cracks(p, min(uDamage + uShort.y*150.0*uCrush, 12.0), cdir);
+      float breach = uShort.y*smoothstep(0.0,0.035,uCrush-0.072*length(p-vec2(0.41,0.07)));
+      vec3 shard = vec3(0.0);
+      if (breach>0.0) {
+        shard = splinters(p,breach);
+        uv += (shard.xy-0.42*pn*breach)*uCrush*0.86;
+        crack = max(crack,shard.z);
+      }
       uv += cdir * crack * 0.003 * vec2(1.0 / uAsp, 1.0);
       // Refraction through the pressure stack increases towards grazing angles.
       vec2 at = uv - 0.009 * (1.0 - abs(d.z)) * cc;
@@ -702,8 +723,7 @@ void main() {
         at += bend;
       }
       vec3 sharp = outside(at);
-      vec3 bok = texture(uBok, clamp(at, 0.001, 0.999)).rgb;
-      vec3 out_ = mix(sharp, bok, min(1.0,uFog)*(0.24+0.7*exp(-edge*26.0)));
+      vec3 out_ = sharp;
       if (uWet > 0.001) {
         vec2 st = 0.5 + 0.5*p/GLASS;
         vec3 wet = texture(uPane,st).rgb / (uPortGain*(1.0-0.35*dot(st-0.5,st-0.5)));
@@ -714,26 +734,38 @@ void main() {
         out_ = mix(out_,wet,cover*smoothstep(0.0,0.56,uWet)*0.93);
       }
       out_ = out_*fog.a + fog.rgb;
-      // Veils of hue and brightness rush up the glass in the air.
-      vec2 wp = vec2(p.x * 5.0, p.y * 1.0 - uTime * 0.9);
-      float w1 = vf(wp), w2 = vf(vec2(p.x * 3.0 + 4.0, p.y * 0.7 - uTime * 0.6));
-      vec3 hue = mix(vec3(0.82, 1.1, 1.06), vec3(1.12, 0.84, 1.16), smoothstep(0.3, 0.7, w2));
-      hue = mix(hue, vec3(0.9, 1.16, 0.9), smoothstep(0.55, 0.8, w1) * 0.6);
-      out_ *= mix(vec3(1.0), hue, uWipe * 0.8) * (1.0 + uWipe * (w1 - 0.5) * 1.3);
       out_ = out_*plasma.a + plasma.rgb;
-      // Frost grows in from the edge of the outer pane, high and cold.
-      // In the white deck ammonia rime streaks up the glass instead, combed by the air.
-      float fr = vf(p * 90.0) * 0.6 + vf(p * 300.0) * 0.4;
-      float rime = vf(vec2(p.x * 160.0, p.y * 14.0 - uTime * 0.05)) * 0.7 + vf(p * 260.0) * 0.3;
-      float frost = max(uFrost * smoothstep(0.03, 0.0, edge - fr * 0.035), uIce * smoothstep(0.55, 0.8, rime) * smoothstep(0.0, 0.06, edge) * 0.8);
-      out_ = mix(out_, (W * 1.6 + vec3(0.04)) * vec3(0.85, 0.95, 1.0) * (0.5 + 0.9 * fr) + out_ * 0.3, frost * 0.85);
-      // The fracture lip catches the sky and reflected hull light.
       vec3 bounce = indirect(X);
-      out_ = mix(out_, out_ * 0.3 + (W * 0.5 + bounce) * (0.3 + 0.7 * h12(floor(p * 400.0))), crack * 0.8);
+      float fr = vn(p*234.0);
+      if (edge<0.125 && uFog+uFrost+uIce>0.0) {
+        // Fixed cold spots pin the retreating front. Air clears narrow lanes.
+        float depth = 0.023+0.052*vf(p*18.0)+0.013*(fr-0.5);
+        float lane = vn(p*vec2(95.0,11.0)-vec2(0.0,uFlowTime));
+        float mist = min(1.0,uFog)*(1.0-smoothstep(0.0,depth*1.4,edge))*(1.0-uWipe*lane);
+        vec3 soft = textureLod(uBok,clamp(at,0.001,0.999),0.0).rgb;
+        out_ = mix(out_,soft*0.82+0.24*(W+bounce),mist);
+        vec2 needles = mat2(0.866,0.5,-0.5,0.866)*p;
+        float barb = min(vn(needles*vec2(570.0,59.0)),vn(needles.yx*vec2(420.0,43.0)));
+        float reach = depth*uFrost*(0.68+0.62*barb);
+        float frost = uFrost*(1.0-smoothstep(reach-0.009,reach+0.004,edge));
+        float rime = uIce*smoothstep(0.5,0.83,vn(p*vec2(225.0,21.0)))*(1.0-smoothstep(0.0,0.09,edge));
+        vec3 ice = (W*1.45+bounce+plasma.rgb)*vec3(0.78,0.91,1.0)*(0.48+fr+0.54*barb);
+        out_ = mix(out_,ice+0.19*out_,max(frost,rime)*0.84);
+      }
+      // The split faces pick up the warning lamp, arc and hot seal.
+      float falloff = exp(-5.4*length(p-vec2(0.41,0.07)));
+      float pulse = uShort.y>0.0 ? 1.0-smoothstep(0.16,0.24,abs(mod(uShort.w,0.8)-0.37)) : 1.0;
+      vec3 lamp = vec3(1.0,0.06,0.012)*pulse*step(3.0,uMeter)*clamp(4.0-uMeter,0.0,1.0);
+      if (uShort.x>=0.0) lamp += vec3(0.54,0.76,1.0)*exp(-uShort.x*12.0)*uShort.y;
+      vec3 hot = vec3(0.19,0.028,0.005)*smoothstep(0.72,1.0,uHeat)*uGauge.z;
+      out_ += hot*exp(-edge*52.0);
+      vec3 lip = W*0.72+bounce+hot*1.15+lamp*uGauge.z*falloff;
+      out_ = mix(out_,out_*0.18+lip*max(0.0,0.26+1.3*fr+0.6*cdir.x),crack);
+      out_ += breach*lip*(0.35+0.65*shard.y);
       // The pane's edge sits in the gasket's shade.
       out_ *= smoothstep(0.0, 0.012, edge);
       // Pressure bows the outer reflection away from the inner one.
-      vec3 normal = normalize(vec3(pn*bow*uStress*0.14,1.0));
+      vec3 normal = normalize(vec3(pn*bow*uStress*0.14+shard.xy*0.7+cdir*crack*0.18,1.0));
       vec3 r = reflect(d,normal);
       vec3 inner = X - d * (0.038/max(0.05,-d.z));
       float outerBand = throughSlit(X,r);
@@ -750,8 +782,6 @@ void main() {
   }
   // A flash outside lights the cabin for a moment: it is already in W.
   if (uShort.x>=0.0 && uShort.x<2.1) col += shortCircuit(d)*uGauge.z;
-  // The crush: a white burst as the pane goes, then black.
-  col = mix(col, vec3(0.7, 0.74, 0.78), smoothstep(0.0, 0.06, uCrush) * (1.0 - smoothstep(0.06, 0.2, uCrush)));
   col *= 1.0 - smoothstep(0.15, 0.4, uCrush);
   o = vec4(col, 1.0);
 }`;

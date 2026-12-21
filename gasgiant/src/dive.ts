@@ -72,7 +72,7 @@ const S = {
   approach: QS.has('alt') || BENCH ? 1 : 0,
   alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
-  wispY: 0, crush: -1, crackLvl: 0,
+  wispY: 0, crush: -1, crackLvl: 0, damage: 0, paneK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
   crushDev: -1, entryDev: 0,
   // The head, after Window seat: hover sway (hx, hy to targets thx, thy) and the lean to the glass (lean to leanT).
@@ -109,6 +109,7 @@ if (!QS.has('alt') && !BENCH && !QS.has('planet')) {
 addEventListener('pagehide', saveSpot);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSpot(); });
 S.lum = luma(lightAt(S.alt));
+S.paneK = gasKelvin(S.alt);
 
 const depthOf = (alt: number) => (ALT_TOP - alt) / (ALT_TOP - ALT_DEEP);
 const lastStop = DEPTH_STOPS.length - 1;
@@ -167,6 +168,8 @@ function goTo(id: string) {
   S.alt = DEPTH_STOPS[LAYERS.findIndex(x => x.id === id) + 1].alt;
   S.v = S.shake = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
   S.lum = luma(lightAt(S.alt));
+  S.paneK = gasKelvin(S.alt);
+  S.damage = S.crackLvl = 0;
   showDepth(trackPosition(S.alt));
   touch();
 }
@@ -740,6 +743,8 @@ function step(dt: number) {
   S.tWipe += sdt * (frozen ? 0 : 0.08 + 0.45 * clamp(S.v / 5, 0, 1)) * TUNE.wipeSpeed;
   S.tGlass += sdt * (frozen ? 0 : 1);
   const heat = entryHeat();
+  // The laminate lags the gas. The thin exposed film responds to entry first.
+  S.paneK += (gasKelvin(S.alt) + 480 * heat - S.paneK) * (1 - Math.exp(-dt / 4));
   S.melt = S.alt > 245 && !S.diving ? Math.max(0, S.melt - dt * TUNE.frostBack) : Math.min(1, S.melt + heat * dt * TUNE.melt);
   // The head eases toward its targets, so moves feel bodily.
   const kh = 1 - Math.exp(-dt / 0.25);
@@ -748,10 +753,16 @@ function step(dt: number) {
   if (Math.abs(S.leanT - S.lean) < 1e-4) S.lean = S.leanT;
   // The flow reverses when the Depth slider lifts the capsule.
   if (!frozen) S.wispY += sdt * (1.5 + 22 * clamp(S.v / 5, -1, 1)) * TUNE.rushK;
-  // Each new crack jolts the capsule.
-  const lvl = Math.floor(stressAt(S.alt) * 12);
-  if (lvl > S.crackLvl && !frozen) S.shake += TUNE.jolt;
-  S.crackLvl = lvl;
+  // Unloading relaxes the bow but cannot heal the laminate.
+  const stress = stressAt(S.alt);
+  let lvl = stress > 0 ? 1 : 0;
+  while (lvl > 0 && lvl <= BREAKS.length && stress >= BREAKS[lvl - 1]) lvl++;
+  if (S.alt >= ALT_TOP) S.damage = S.crackLvl = 0;
+  if (lvl > S.crackLvl) {
+    if (!frozen && TUNE.cracks === 'depth' && S.v > 0) S.shake += TUNE.jolt * (0.22 + 0.78 * stress);
+    S.crackLvl = lvl;
+  }
+  S.damage = frozen || S.v === 0 ? S.crackLvl : Math.min(S.crackLvl, S.damage + dt * 12);
   // The crush: at the floor of the dive the hull fails; 2.5 s later the toy wakes at the top.
   if (S.crush < 0 && S.alt <= ALT_DEEP + 0.01) S.crush = 0;
   if (S.crush >= 0) {
@@ -759,6 +770,7 @@ function step(dt: number) {
     if (S.crush >= 1) {
       S.crush = -1; S.approach = 0; S.alt = ALT_TOP; S.v = 0; S.slideTo = null; S.diving = false; S.lum = luma(lightAt(S.alt)); S.melt = 0;
       S.yaw = S.pitch = S.lean = S.leanT = 0;
+      S.crackLvl = S.damage = 0; S.paneK = gasKelvin(ALT_TOP);
       B.strokes.length = 0; snd.cancel(); showDepth(0); saveSpot();
     }
   }
@@ -806,6 +818,7 @@ const entryHeat = () => S.approach < 1 ? 0 : smooth(200, 158, S.alt) * smooth(11
 const voidAt = (h: number) => (1 - deckAt(h)) * (1 - smooth(-6, 0, h)) * smooth(-505, -495, h);
 // The outer laminate crazes before the pressure window fails.
 const stressAt = (h: number) => Math.pow(clamp((-TUNE.crackStart - h) / (-TUNE.crackStart - ALT_DEEP), 0, 1), 1.2);
+const BREAKS = [0.16, 0.31, 0.46, 0.59, 0.7, 0.79, 0.86, 0.92, 0.96, 0.98, 0.994];
 // The eye's gain: it opens as the light fails, up to 8 times.
 const gainAt = (lum: number) => clamp(Math.pow(Math.max(lum, 1e-7), -0.5), 1, TUNE.gainMax);
 // How deep in a deck the eye is: 0 in the air and the voids, 1 inside cloud.
@@ -962,13 +975,14 @@ function render(dt: number) {
   cabin.uShort = [alarmPreview < 0 ? shortAge : alarmPreview - ALARM_SECONDS, frozen ? 0 : 1, smoke.g,
     alarmPreview < 0 ? alarmAge : alarmPreview];
   cabin.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];
-  // No base fog: clear glass stays sharp.
-  cabin.uFog = fx('fxFog', (0.25 - 0.16 * banks) * inDeck * smooth(22, 18, S.alt) + 0.35 * smooth(-150, -500, S.alt)) * TUNE.fogK;
+  const cold = 1 - smooth(245, 305, S.paneK);
+  cabin.uFog = fx('fxFog', cold * (0.22 + 0.42 * inDeck) * smooth(65, 12, S.alt)
+    + 0.42 * S.melt * smooth(92, 142, S.alt) * smooth(167, 143, S.alt)) * TUNE.fogK;
   cabin.uIce = fx('fxIce', (0.14 + 0.15 * lid) * smooth(-1, 2, S.alt) * (1 - smooth(20, 23, S.alt)));
-  // Stress bows and cracks the pane; the crush shatters it, with no white burst under reduced motion.
-  cabin.uStress = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 1 : stressAt(S.alt);
+  cabin.uStress = TUNE.cracks === 'full' ? 1 : bar(S.alt) / bar(ALT_DEEP);
+  cabin.uDamage = TUNE.cracks === 'off' ? 0 : TUNE.cracks === 'full' ? 12 : S.damage;
   const cr = Math.max(S.crush, S.crushDev);
-  cabin.uCrush = cr < 0 ? 0 : frozen ? 0.3 + 0.7 * cr : cr;
+  cabin.uCrush = Math.max(0, cr);
   cabin.uEye = b.eye;
   cabin.uLook = b.lookM;
   cabin.uTan = b.tan;
@@ -977,11 +991,12 @@ function render(dt: number) {
   cabin.uFrame = cabinOff() || path ? 0 : 1;
   cabin.uTime = S.tGlass;
   cabin.uWipe = fx('fxWipe', S.wipe);
+  cabin.uFlowTime = S.tWipe;
   // Entry heat melts the frost; it forms again only near the top.
   cabin.uFrost = fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt));
   // Rain and drops below the white deck, heaviest in the decks, gone under the last deck.
   cabin.uWet = fx('fxWet', Math.min(1, smooth(2, -6, S.alt) * (1 - smooth(-480, -520, S.alt)) * (0.35 + 0.65 * deckAt(S.alt)))) * TUNE.wet;
-  cabin.uHeat = frozen ? 0 : fx('fxHeat', 0.32 * smooth(-80, -150, S.alt) + 0.68 * smooth(-150, ALT_DEEP, S.alt));
+  cabin.uHeat = fx('fxHeat', smooth(345, 1160, S.paneK));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.
   const preview = smooth(1, 0.62, S.entryDev) * smooth(0, 0.43, S.entryDev);
@@ -1010,7 +1025,8 @@ function render(dt: number) {
     dt: frozen ? 0 : Math.min(0.05, dt * timeK), reduce: frozen,
     rain: TUNE.rainRate * cabin.uWet, mist: TUNE.sprayRate * cabin.uWet,
     wind: Math.min(1, Math.hypot(TUNE.crosswind, windY)), windDir: Math.atan2(windY, TUNE.crosswind),
-    fog: Math.min(1, cabin.uFog),
+    // Keep the approved drop field separate from seal condensation.
+    fog: Math.min(1, fx('fxFog', (0.25 - 0.16 * banks) * inDeck * smooth(22, 18, S.alt)) * TUNE.fogK),
   };
   // The capsule axes precede head rotation, roll, lean and sway.
   const portView = cabin.uFrame ? {
