@@ -8,7 +8,6 @@ import {
 import * as THREE from 'three';
 import '../shared/flashguard-three.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
@@ -529,6 +528,7 @@ const book = makeRoomBook(1024);
 const tv = makeTv('../shared/loops/');
 book.tvU.value = tv.texture;
 let dirtyLook = true, folk = null, dof = null, precip = null, street = null;
+let sceneTarget = null;
 // The city seen from the tower, for the glass to mirror.
 let veil = null;
 let cube = null, cubeCam = null, envDirty = true, envAt = 0, envSeen = '';
@@ -562,17 +562,31 @@ function build() {
   veil.renderOrder = 5;
   veil.frustumCulled = false;
   scene.add(veil);
-  composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: psx ? 0 : 4, depthTexture: new THREE.DepthTexture(2, 2) }));
+  // Only the scene needs edge samples and a depth texture.
+  sceneTarget = keep(new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: psx ? 0 : 4, depthTexture: new THREE.DepthTexture(2, 2) }));
+  composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2, { type: HalfFloatType, depthBuffer: false }));
   precip = makePrecip(keep, U);
   scene.add(precip.group);
   const pod = field.near[0].podium;
   street = makeStreet({ group: field.near[0].group, half: [pod.w / 2, pod.d / 2], mid: [pod.cx, pod.cz] });
   scene.add(street.group);
-  composer.addPass(new RenderPass(scene, camera));
-  dof = bokehPass(THREE, { Pass, FullScreenQuad }, camera);
-  composer.addPass(dof);
+  dof = keep(bokehPass(THREE, { Pass, FullScreenQuad }, camera));
   // A pixel of Inf or NaN (half floats, some Windows drivers) must not reach the blur, the grade or the film: scrub it here, once.
-  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; ${FLASHGUARD} void main() { vec4 t = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fgSafe(t.rgb), t.a); }` }));
+  const guard = keep(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; ${FLASHGUARD} void main() { vec4 t = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fgSafe(t.rgb), t.a); }` }));
+  // Bloom reads in place. Feed it without a fullscreen copy.
+  composer.addPass(new class extends Pass {
+    needsSwap = false;
+    setSize(w, h) {
+      sceneTarget.setSize(w, h);
+      dof.setSize(w, h);
+    }
+    render(r, write, read) {
+      r.setRenderTarget(sceneTarget);
+      r.render(scene, camera);
+      if (dof.enabled) dof.render(r, write, sceneTarget);
+      guard.render(r, read, dof.enabled ? write : sceneTarget);
+    }
+  }());
   bloom = bloomPass(THREE, UnrealBloomPass, { strength: LOOK.bloom, radius: 0.55, threshold: LOOK.threshold, renderer, dirt: 0.6 });
   composer.addPass(bloom);
   grade = filmGrade(THREE, ShaderPass, { tint: SHADOW_TINT, vig: 0.5, vigIn: 0.4, grain: LOOK.grain });
@@ -862,10 +876,12 @@ function frame(now) {
   // Reduced motion: the TV screens hold one picture.
   if (!reduced()) U.uRoomT.value = clock;
   setClock();
-  tv.draw(now);
+  const metres = 2 * Math.tan(camera.fov * Math.PI / 360) * CAM.dist / grade.uniforms.uRes.value.y;
+  const distant = metres > 0.07;
+  tv.draw(now, distant ? 100 : 33);
   air.step(clock, { h: clamp(VIEW.y / scanTop(), 0, 1), late: nightAt(LOOK.hour), yaw: VIEW.yaw * DEG });
   // Two rows of figures move on at a time.
-  if (!reduced() && now - folkAt > LOOK.folkMs) { folkAt = now; folk.step(clock); }
+  if (!reduced() && now - folkAt > (distant ? Math.max(120, LOOK.folkMs) : LOOK.folkMs)) { folkAt = now; folk.step(clock); }
   life.tick(dt);
   eggs.tick(dt, clock);
   creep(dt);
@@ -1081,11 +1097,11 @@ addEventListener('pagehide', () => {
 if (qs.has('qa')) globalThis.__sonder = { get renderer() { return renderer; }, LOOK, CAM, VIEW, HAND, SHOT, slow, get camera() { return camera; }, SKYV, get sky() { return sky; }, relook() { dirtyLook = true; wake(); }, book, get life() { return life; }, get field() { return field; }, render, aim, poke, VISIT, get eggs() { return eggs; }, openNote, closeNote, lives, pick: windowAt, get started() { return started; } };
 
 // The output colour space is part of a program's key.
-// Compile for the composer's target, or the first frame compiles again.
+// Compile for the scene target, or the first frame compiles again.
 const compileFor = o => {
   psx?.patch(o);
   const was = renderer.getRenderTarget();
-  renderer.setRenderTarget(composer.renderTarget1);
+  renderer.setRenderTarget(sceneTarget);
   try { return renderer.compileAsync(o, camera, scene); } finally { renderer.setRenderTarget(was); }
 };
 // The last picture stays on top and fades, so the full rooms come in as a dissolve.
@@ -1114,7 +1130,7 @@ try {
   life.tick(0);
   const lw = loadWatch(ID, renderer.domElement);
   if (lw.crashed) { rung = 3; resize(); }
-  // The sky and the city show first; the tower joins when its shaders are ready.
+  // Compile in stages. Draw the city and its reflections once all towers are in place.
   const hero = field.near[0].group;
   const PARTS = [['The sky', [sky.mesh]], ['The city', field.city ? [field.city.group] : []], ['The far towers', field.far.map(f => f.mesh)], ['The tower', [hero]]];
   // Held: a resize during the load must not show it, or the page freezes for the compile.
@@ -1128,13 +1144,13 @@ try {
     mark(note);
     if (objs.includes(hero)) {
       // The full rooms compile on their own thread; a warm cache has them at once.
-      full = compileFor(field.fullGlass(field.near[0]));
+      full = compileFor(field.glassForCompile(field.near[0]));
       field.lite = !await Promise.race([full.then(() => true), new Promise(r => setTimeout(r, LITE_MS, false))]);
       if (field.lite) mark('light rooms');
     }
     for (const o of objs) await timed(compileFor(o));
     if (objs.includes(hero)) { field.near[0].held = false; hero.visible = envDirty = true; }
-    if (note === 'The far towers' || objs.includes(hero)) { aim(); place(0, true); render(); }
+    if (objs.includes(hero)) { aim(); place(0, true); }
     stepDone();
     await rest();
   }
@@ -1142,10 +1158,15 @@ try {
   for (const note of NEXT) {
     lw.step(note);
     const t = field.addNear();
-    if (t) await timed(compileFor(t.group));
+    if (t) {
+      if (!field.lite && (psx || note === NEXT[0])) {
+        // Warm the distant room program before the first zoom out.
+        await timed(compileFor(field.glassForCompile(t, true)));
+      }
+      await timed(compileFor(t.group));
+    }
     life.night(nightAt(LOOK.hour));
     life.tick(0);
-    render();
     stepDone();
     await rest();
   }
@@ -1164,7 +1185,7 @@ try {
   LOAD.first = performance.now();
   if (field.lite) {
     full = full.then(async () => {
-      for (const t of field.near) { await compileFor(field.fullGlass(t)); await rest(); }
+      for (const t of field.near.slice(1)) { await compileFor(field.glassForCompile(t)); await rest(); }
       mark('full rooms');
       if (shown) dissolve();
       field.lite = false;

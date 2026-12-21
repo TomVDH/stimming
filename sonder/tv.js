@@ -40,7 +40,8 @@ export function makeTv(base, SHOWS = pickShows()) {
     v.addEventListener('loadedmetadata', () => { v.currentTime = Math.random() * (v.duration || 0); }, { once: true });
     return v;
   });
-  let last = -1, armed = false, want = false;
+  const frames = vids.map(() => -1);
+  let last = -Infinity, armed = false, want = false;
   return {
     texture,
     /** Starts the loads. The page calls it once its first frame is drawn. */
@@ -53,11 +54,19 @@ export function makeTv(base, SHOWS = pickShows()) {
     /** @param {boolean} on False pauses every channel. */
     play(on) { want = on; if (armed) for (const v of vids) on ? v.play().catch(() => {}) : v.pause(); },
     /** Copies the newest frames into the texture, at most 30 times a second. */
-    draw(now = performance.now()) {
-      if (now - last < 33) return;
+    draw(now = performance.now(), interval = 33) {
+      if (!armed || now - last < interval) return;
       last = now;
-      vids.forEach((v, i) => { if (v.readyState >= 2) g.drawImage(v, (i % 4) * 128, (i >> 2) * 128, 128, 128); });
-      texture.needsUpdate = true;
+      let changed = false;
+      vids.forEach((v, i) => {
+        if (v.readyState < 2) return;
+        const frame = v.getVideoPlaybackQuality?.().totalVideoFrames || v.currentTime;
+        if (frames[i] === frame) return;
+        frames[i] = frame;
+        g.drawImage(v, (i % 4) * 128, (i >> 2) * 128, 128, 128);
+        changed = true;
+      });
+      if (changed) texture.needsUpdate = true;
     },
   };
 }

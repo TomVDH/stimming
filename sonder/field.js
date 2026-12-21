@@ -371,7 +371,10 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   const near = [];
   const kinds4 = kindsAt(visit);
   let shown = NEAR.length, lite = false;
-  const glaze = t => { for (const f of t.faces) f.mesh.material = lite ? f.lite : f.full; };
+  const distant = new Set();
+  const glaze = (t, light = lite || distant.has(t)) => {
+    for (const f of t.faces) f.mesh.material = light ? f.lite : f.full;
+  };
   // Builds the next near tower; the page calls it between frames as it loads.
   const addNear = () => {
     const i = near.length, n = NEAR[i];
@@ -390,7 +393,7 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
     const tower = { kind: own ? t.kind : kinds4[i], slot, homes: t.homes, faces: t.faces, plans: t.plans, balconies: t.balconies, mains: t.mains, group: t.group, near: /** @type {true} */ (true), top: t.top, podiumH: t.podiumH, podium: t.podium, cx: t.cx };
     const entry = { ...tower, bands: balconyBands(t.group) };
     near.push(entry);
-    glaze(tower);
+    glaze(entry);
     return entry;
   };
   addNear();
@@ -567,10 +570,10 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
   return {
     group, near, far, city, shore, addNear, inView,
     /** Light rooms (true) or full rooms (false), for every near tower. @param {boolean} on */
-    set lite(on) { lite = on; near.forEach(glaze); },
+    set lite(on) { lite = on; near.forEach(t => glaze(t)); },
     get lite() { return lite; },
-    /** A near tower's glass with its full rooms, out of the scene, for a compile ahead. @param {any} t */
-    fullGlass(t) { const g = new Group(); for (const f of t.faces) g.add(new Mesh(f.mesh.geometry, f.full)); return g; },
+    /** A near tower's glass out of the scene, for a compile ahead. @param {any} t */
+    glassForCompile(t, light = false) { const g = new Group(); for (const f of t.faces) g.add(new Mesh(f.mesh.geometry, light ? f.lite : f.full)); return g; },
     /**
      * Hides what the camera cannot see: the Megacity copies out of the frustum,
      * and a near tower's balcony things once they shrink under two pixels.
@@ -585,6 +588,17 @@ export function makeField(U, keep, book, life, { seed = 604, city: withCity = tr
       for (const t of near) {
         const d = camera ? Math.hypot(camera.position.x - t.group.position.x, camera.position.z - t.group.position.z) : 0;
         t.bands(camera ? PV : null, d * per);
+        // Keep the hero furnished. A reflection uses full rooms at every zoom.
+        if (t !== near[0]) {
+          const was = distant.has(t);
+          const small = camera ? d * per > (was ? 0.20 : 0.24) : was;
+          if (small !== was) {
+            if (small) distant.add(t); else distant.delete(t);
+          }
+          const light = lite || (!!camera && small);
+          const first = t.faces[0];
+          if (first.mesh.material !== (light ? first.lite : first.full)) glaze(t, light);
+        }
         for (const [name, size] of SMALL) {
           const o = (t.small ??= {})[name] ??= t.group.getObjectByName(name);
           // A band round the limit keeps a thing from flickering at it.
