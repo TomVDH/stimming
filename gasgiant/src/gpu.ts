@@ -23,7 +23,7 @@ type Maps = Record<string, GPUTextureView>;
 export interface Strip { face: number; y: number; height: number; weight: number; clear: boolean; values: Values }
 export interface Frame {
   zone: Zone; updateMap: boolean; moving: boolean; levels: number; baked: boolean;
-  march: Values; portView?: Values; history: Values; cabin: Values; final: Values;
+  march: Values; portView?: Values; aftView?: Values; history: Values; cabin: Values; final: Values;
   rain: RainFrame;
   strips: Strip[]; swap: boolean;
 }
@@ -275,6 +275,7 @@ class DiveGPU {
     t.portDepth = alloc(PORT_W, PORT_H, 'r16float');
     t.portView = alloc(PORT_W, PORT_H);
     t.portLight = alloc(2, 1);
+    t.aftLight = alloc(2, 1);
     for (const suffix of ['', 'S']) {
       const k = suffix ? travelScale : 1;
       const x = Math.round(mw * k), y = Math.round(mh * k);
@@ -309,10 +310,12 @@ class DiveGPU {
     const suffix = f.moving ? 'S' : '';
     const march = t['march' + suffix];
     this.draw(f.zone, march, m, far(f.baked), t['depth' + suffix]);
-    if (f.portView) {
-      this.draw(f.zone, t.portMarch, f.portView, far(false), t.portDepth);
-      this.draw('comp', t.portView, f.portView, { uClouds: t.portMarch });
-      this.draw('light', t.portLight, {}, { uPortView: t.portView });
+    for (const view of [f.portView, f.aftView]) {
+      if (!view) continue;
+      const aft = view === f.aftView;
+      this.draw(f.zone, t.portMarch, view, far(false), t.portDepth);
+      this.draw('comp', t.portView, view, { uClouds: t.portMarch });
+      this.draw('light', aft ? t.aftLight : t.portLight, { uAft: aft ? 1 : 0 }, { uPortView: t.portView });
     }
     for (const s of f.strips) {
       const back = this.cubes[1];
@@ -339,7 +342,7 @@ class DiveGPU {
       this.port.draw(f.rain);
       this.begin();
     }
-    this.draw('cabin', t.cabin, f.cabin, { uScene: t.scene, uBloom: src, uBok: t.bok, uPortLight: t.portLight });
+    this.draw('cabin', t.cabin, f.cabin, { uScene: t.scene, uBloom: src, uBok: t.bok, uPortLight: t.portLight, uAftLight: t.aftLight });
     this.draw('fin', this.ctx.getCurrentTexture().createView(), f.final, { uScene: t.cabin });
     this.submit();
   }

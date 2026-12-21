@@ -14,6 +14,7 @@ precision highp float;
 in vec2 vUv;
 out vec4 o;
 uniform sampler2D uPortView;
+uniform float uAft;
 void main() {
   vec3 sum = vec3(0.0);
   float weight = 0.0;
@@ -22,8 +23,8 @@ void main() {
       vec2 uv = (vec2(x,y)+0.5)/vec2(${PORT_W},${PORT_H});
       uv.x += 0.5*step(0.5,vUv.x);
       vec2 pane = (uv*2.0-1.0)*vec2(0.410,0.213);
-      if (abs(pane.x)+pane.y>0.541 || -pane.y+0.468*(abs(pane.x)-0.066)>0.213) continue;
-      vec2 ray = pane/0.4;
+      if (uAft<0.5 && (abs(pane.x)+pane.y>0.541 || -pane.y+0.468*(abs(pane.x)-0.066)>0.213)) continue;
+      vec2 ray = uAft>0.5 ? (uv*2.0-1.0)*vec2(0.84,0.24) : pane/0.4;
       float cosine2 = 1.0/(1.0+dot(ray,ray));
       float w = cosine2*cosine2;
       vec3 radiance = texture(uPortView,uv).rgb;
@@ -41,7 +42,7 @@ precision highp sampler3D;
 in vec2 vUv;
 out vec4 o;
 uniform sampler2D uScene, uBloom, uBok, uPane;
-uniform sampler2D uBounceMap, uSlitMask, uPortLight;
+uniform sampler2D uBounceMap, uSlitMask, uPortLight, uAftLight;
 uniform vec4 uSlit;
 uniform float uSlitLight;
 uniform sampler3D uVol;
@@ -334,12 +335,14 @@ vec3 outside(vec2 uv) {
   return texture(uScene, uv).rgb + texture(uBloom, uv).rgb * uBloomK;
 }
 // The two halves of the aperture light opposite sides independently.
-vec3 west, east, sideLight;
+vec3 west, east, sideLight, aftLeft, aftRight;
 vec3 winLight() {
   vec3 spill = uEntry * vec3(1.4, 0.38, 0.07);
   west = texture(uPortLight,vec2(0.25,0.5)).rgb + spill;
   east = texture(uPortLight,vec2(0.75,0.5)).rgb + spill;
-  sideLight = mix(west,east,0.5+0.5*uSlit.x) * uSlitLight;
+  aftLeft = (texture(uAftLight,vec2(0.25,0.5)).rgb+spill)*uSlitLight;
+  aftRight = (texture(uAftLight,vec2(0.75,0.5)).rgb+spill)*uSlitLight;
+  sideLight = mix(aftLeft,aftRight,0.5+0.5*uSlit.x);
   return (west + east) * 0.5;
 }
 vec2 wallUV(vec3 p) {
@@ -353,7 +356,7 @@ vec2 wallUV(vec3 p) {
 vec3 indirect(vec3 p) {
   vec4 f = texture(uBounceMap, wallUV(p)) * 0.25;
   f *= f;
-  vec3 aft = (west*f.b + east*f.a)*uSlitLight;
+  vec3 aft = aftLeft*f.b + aftRight*f.a;
   if (abs(uSlit.x) > 0.5) aft = 2.0*sideLight*(uSlit.x < 0.0 ? f.b : f.a);
   return uCabin.x * (2.3 * (west*f.r + east*f.g) + aft*(uSlit.z/0.1));
 }
@@ -497,8 +500,17 @@ vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 W) 
   vec3 incident = mix(west,east,smoothstep(-0.36,0.36,P.x));
   vec3 c = incident * E * nl * (diff + spec) * PI;
   c += base * indirect(P) * (1.0 - 0.42 * metal);
+  // Direct light from the rear opening. The recessed lip cuts off grazing light.
+  vec3 back = vec3(0.35*uSlit.x,0.15+uSlit.w,0.8)-P;
+  vec3 aftDir = back*inversesqrt(max(dot(back,back),0.0001));
+  float across = abs(dot(aftDir.xy,vec2(-sin(uSlit.y),cos(uSlit.y))));
+  float visible = max(0.0,aftDir.z-0.038*across/uSlit.z);
+  float reach = 0.60*uSlit.z*visible/(0.045+dot(back,back));
+  vec3 aft = mix(aftLeft,aftRight,smoothstep(-0.32,0.32,-back.x));
+  c += aft*base*reach*max(0.0,dot(n,aftDir));
   // The port reflects in the brushed rim.
   vec3 r = reflect(-v,n);
+  c += sideLight*throughSlit(P,r)*fres(f0,nv)*(1.0-rough)*0.4;
   float blur = rough*rough*0.34;
   vec2 port = P.xy + r.xy * (P.z + DEPTH) / max(0.01,-r.z);
   vec3 env = mix(west,east,smoothstep(-0.3,0.3,port.x))
@@ -555,7 +567,13 @@ void main() {
       }
       col = shade(P,n,v,base,0.47+0.15*peel-0.06*roll,0.16,W);
       col *= 0.18+0.82*smoothstep(0.002,0.028,seat);
-      if (wall.z == t && d.z > 0.0) col = mix(col,sideLight,throughSlit(uEye,d));
+      if (wall.z == t && d.z > 0.0) {
+        vec2 local = P.xy-vec2(0.35*uSlit.x,0.15+uSlit.w);
+        float cs = cos(uSlit.y), sn = sin(uSlit.y);
+        vec2 gap = abs(mat2(cs,-sn,sn,cs)*local)-vec2(0.30,0.5*uSlit.z);
+        float bleed = exp(-length(max(gap,0.0))*42.0);
+        col = mix(col+sideLight*bleed*0.12,sideLight,throughSlit(uEye,d));
+      }
     }
   } else {
     // The tunnel is convex. Only a blocked ray needs refinement.
@@ -672,7 +690,9 @@ void main() {
       float outerBand = throughSlit(X,r);
       float innerBand = throughSlit(inner,vec3(d.xy,-d.z));
       float dirt = smoothstep(0.5,0.85,vf(p*18.0))+0.25*fr;
-      vec3 refl = sideLight * (1.05*outerBand + 2.9*innerBand) * (1.0-0.32*dirt);
+      float aftX = X.x+r.x*(0.8-X.z)/max(0.01,r.z);
+      vec3 slitSource = mix(aftLeft,aftRight,smoothstep(-0.30,0.30,aftX));
+      vec3 refl = slitSource * (1.05*outerBand + 2.9*innerBand) * (1.0-0.32*dirt);
       refl += W*(0.055+dirt*0.22)+bounce*0.4;
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);

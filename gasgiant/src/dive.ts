@@ -36,7 +36,7 @@ type ProgSet = Record<string, Prog>;
 type Target = ReturnType<typeof target>;
 interface Targets {
   map: Target; march: Target; marchS: Target; scene: Target; cabin: Target; bok: Target; hist: Target[];
-  portMarch: Target; portView: Target; portLight: Target;
+  portMarch: Target; portView: Target; portLight: Target; aftLight: Target;
 }
 interface BakeJob { f: number; k: number; p: number; roll: boolean; gen: number }
 interface BakeState {
@@ -501,6 +501,7 @@ async function setup() {
   T.portMarch = target(gl, PORT_W, PORT_H);
   T.portView = target(gl, PORT_W, PORT_H);
   T.portLight = target(gl, 2, 1);
+  T.aftLight = target(gl, 2, 1);
   bloom = bloomChain(gl);
 }
 
@@ -1007,7 +1008,12 @@ function render(dt: number) {
     uEye: [0, 0, 0], uJit: [0, 0], uSeed: 0, uPixA: 1.065 / PORT_H,
     uMode: 0, uFine: 0, uSteps: 190, uDbg: 0,
   } : undefined;
-  const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, baked, strips, swap, rain,
+  // Keep left and right in cabin coordinates when looking aft.
+  const aftView = portView && TUNE.slitLight > 0 ? {
+    ...portView, uFwd: b.Z, uRight: b.X.map(v => v * 0.84), uUp: b.Y.map(v => v * 0.24),
+    uPixA: 0.48 / PORT_H,
+  } : undefined;
+  const f: Frame = { zone, moving, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
     history, cabin, final: { uLight: approach?.light ?? 1, uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   if (gpu) gpu.render(f, BK.N);
   else renderGL(f);
@@ -1102,13 +1108,20 @@ function renderGL(f: Frame) {
   gl.uniform1i(u.uFarDO, 10);
   tri(gl, TM, vao);
   if (f.strips.length) bakeStrips(M, f);
-  if (f.portView) {
-    valuesGL(M, f.portView);
+  for (const view of [f.portView, f.aftView]) {
+    if (!view) continue;
+    const aft = view === f.aftView;
+    valuesGL(M, view);
+    if (aft) {
+      // The forward composite used both of these texture units.
+      bind(gl, M, 'uMap', 0, T.map);
+      bind(gl, M, 'uLut', 1, { tex: lut });
+    }
     tri(gl, T.portMarch, vao);
-    compositeGL(f.portView, T.portMarch, T.portView);
-    gl.useProgram(P.light.p);
+    compositeGL(view, T.portMarch, T.portView);
+    valuesGL(P.light, { uAft: aft ? 1 : 0 });
     bind(gl, P.light, 'uPortView', 0, T.portView);
-    tri(gl, T.portLight, vao);
+    tri(gl, aft ? T.aftLight : T.portLight, vao);
   }
   valuesGL(P.hist, f.history);
   bind(gl, P.hist, 'uCur', 0, TM);
@@ -1140,6 +1153,7 @@ function renderGL(f: Frame) {
   bind(gl, P.cabin, 'uBounceMap', 5, { tex: transfer });
   bind(gl, P.cabin, 'uSlitMask', 6, { tex: slitTexture });
   bind(gl, P.cabin, 'uPortLight', 7, T.portLight);
+  bind(gl, P.cabin, 'uAftLight', 8, T.aftLight);
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, vol);
   gl.uniform1i(c.uVol, 3);

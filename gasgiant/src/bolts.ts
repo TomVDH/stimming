@@ -83,10 +83,13 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
     h = rnd(st.bot + 4, st.top - 2);
   } else {
     const r = close ? rnd(0.24, 0.8) : far ? rnd(19, 36) : rnd(2.4, 7.2);
-    const a = Math.atan2(aim[0], -aim[1]) + rnd(-0.55, 0.55);
+    // A few mid-range bursts illuminate the rear slit instead of the port.
+    const aft = !far && chance >= 0.67;
+    const a = Math.atan2(aim[0], -aim[1]) + (aft ? Math.PI : 0) + rnd(-0.55, 0.55);
     x = Math.sin(a) * r;
     z = -Math.cos(a) * r;
-    h = Math.max(st.bot + 0.1, Math.min(st.top - 0.1, alt + r*rnd(-0.3, 0.12)));
+    const slope = aft ? rnd(0.04, 0.31) : rnd(-0.3, 0.12);
+    h = Math.max(st.bot + 0.1, Math.min(st.top - 0.1, alt + r*slope));
   }
   const n = !soft && !close && !far && Math.random() < 0.34 ? (Math.random() < 0.5 ? 2 : 3) : 1;
   const base = (soft ? 0.46 : 1) * (alt > 0 ? 420 : close ? 1.45 : far ? 0.72 : 1.05);
