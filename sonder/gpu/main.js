@@ -180,6 +180,8 @@ function addNear() {
   const lit = t.group.children.filter(o => o.name === 'slabs' || o.name === 'decor').map(o => [o, grain.kindOf(o.material)]);
   // The light rooms compile in a twentieth of the time, so the page opens on them.
   rooms.dress(t, true);
+  // Glass writes opaque room colour. Let the balcony and wall depth reject hidden pixels first.
+  for (const f of t.faces) f.mesh.renderOrder = 1;
   for (const [o, kind] of lit) {
     if (!kind) continue;
     // Grain goes in the lit material; the room light follows it.

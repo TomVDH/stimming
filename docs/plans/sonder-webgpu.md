@@ -2,6 +2,14 @@
 
 Status: WebGPU primary (Tom, 2026-12-21, `stimming-01c0`). Parity work continues under `stimming-46nv`.
 
+## Room shading profile (`stimming-ecb1`, 2026-12-21)
+
+Native WebGPU, 1574 × 952, `?dev&qa&tower=0&stats`, furnished rooms, still camera at y 42 and yaw 0. Wait for the mirror to finish before timing. Halt the loop, turn off cuts and wobble, call `aim()` and `place(0, true)` after changing the lens. Time `draw()` through `renderer.backend.device.queue.onSubmittedWorkDone()`. Pass timestamps overlap on this device, so do not sum them.
+
+At 250 mm a frame without the living, bedroom, street and office draws took about 13 ms against 110 ms with them. With the scene skipped, the post chain took about 6–9 ms including submission. In that control, skipping bokeh, bloom or SMAA individually moved the median by less than 1 ms. Empty inputs make these control runs cheaper than a real picture. With room draws skipped, dropping the far city and towers saved about 1 ms.
+
+The glass panes are opaque. Drawing them after the solid architecture lets the depth test reject hidden pixels before shading a room. Compare `renderOrder` 0 and 1 on each near face, alternating which draws first. A separate depth prepass did not pay for its extra draws. Keep the full shader on the hero. Repeat the bench on an idle machine before treating a timing as a budget: some runs had large stalls.
+
 The original Sonder runs on three.js 0.170.0 and `WebGLRenderer`. Its looks are GLSL strings; many are patched into built-in materials.
 WebGPURenderer does not run those. A port rewrites them as TSL node modules.
 
