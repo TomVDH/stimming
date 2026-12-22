@@ -1,10 +1,11 @@
 ---
 # stimming-xznd
 title: 'Gas giant dive: the deep dive, a cyclone pit, torment and signs of life'
-status: todo
+status: in-progress
 type: epic
+priority: normal
 created_at: 2026-11-25T07:13:11Z
-updated_at: 2026-11-25T07:13:11Z
+updated_at: 2026-12-22T01:19:51Z
 ---
 
 Tom, 2026-11-24: "a space a couple of layers tall where we descend upon a MASSIVE internal cyclone ... then a couple of layers with extram, unimaginable torment before we are DEAD"; "THE YCLONE IS A PIT -- AN ABYSSS"; "strange thigns suggestieg of alie nlife"; "cosmic horror".
@@ -21,11 +22,17 @@ Diagram: [gasgiant-deep-dive.svg](../docs/plans/gasgiant-deep-dive.svg) (orbit t
 
 ## Checklist
 
-- [ ] Cyclone pit: geometry, helical ridges, light from the hole, black throat (WIP on branch wip/gasgiant-pit)
-- [ ] Bent bolts in the pit's walls (WIP, same branch)
+- [x] Cyclone pit: distant approach, curved capture, lit spiral ridges and black throat (stimming-vvxj)
+- [ ] Bent bolts in the pit's walls
 - [ ] Shear layer
 - [ ] Crush layer
 - [ ] Wrong light
 - [ ] Glyphs in the cracks
 - [ ] The murmuration
 - [ ] Signs of life: motes, slick, gasbags, manta, shapes
+
+## Deep layers first
+
+Tom prioritised the deep layers, then outside forces on the capsule. The longer pit in this epic matches the request recorded in stimming-ai1u. The diagram now shows the longer pit. The capsule starts 790 km from the axis, accelerates laterally over the near rim and follows the spiral into the throat.
+
+NEXT: Tom reviews the pull from the distant reveal into the eye. Curved bolts, Shear, Crush and the capsule force response follow separately.

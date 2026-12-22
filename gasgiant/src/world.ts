@@ -58,6 +58,20 @@ export function meterState(h: number, speed: number, previous: number, seekingCr
 // The layers, top down, km over the 1 bar level.
 export const BROWN_TOP = -58, BROWN_BASE = BROWN_TOP - 10;
 export const WATER_TOP = BROWN_BASE - 12, WATER_BASE = WATER_TOP - 32;
+export const PIT_TOP = -262, PIT_BASE = -470;
+// Depth fixes the track, including on a reverse glide or reload.
+export function cycloneTrack(h: number) {
+  const ease = (start: number, end: number) => {
+    const x = Math.max(0, Math.min(1, (start - h) / (start - end)));
+    return x * x * (3 - 2 * x);
+  };
+  // Cross the near lip before dropping below its crest.
+  const pull = ease(PIT_TOP, -390);
+  const radius = 790 - 750 * pull;
+  const bearing = 0.03 - 0.67 * pull - 1.32 * ease(-334, PIT_BASE);
+  const centre: Vec2 = [radius * Math.sin(bearing), -radius * Math.cos(bearing)];
+  return { centre, bearing };
+}
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).
 // bolts: lightning starts in it. The march in clouds.js holds the same bounds.
 export const LAYERS: Layer[] = [
@@ -70,12 +84,9 @@ export const LAYERS: Layer[] = [
   { id: 'shelves', kind: 'sheets', top: WATER_BASE, bot: -140 },
   { id: 'veil', kind: 'haze', top: -140, bot: -158 },
   { id: 'nave', kind: 'void', top: -158, bot: -230 },
-  { id: 'indigo', kind: 'deck', top: -230, bot: -262, bolts: 1 },
-  { id: 'gyre', kind: 'void', top: -262, bot: -360 },
-  { id: 'salt', kind: 'deck', top: -360, bot: -385, bolts: 0.6 },
-  { id: 'lightning nest', kind: 'void', top: -385, bot: -425, bolts: 3 },
-  { id: 'stairs', kind: 'sheets', top: -425, bot: -470 },
-  { id: 'last', kind: 'deck', top: -470, bot: -500, bolts: 0.3 },
+  { id: 'indigo', kind: 'deck', top: -230, bot: PIT_TOP, bolts: 1 },
+  { id: 'ultra-cyclone', kind: 'void', top: PIT_TOP, bot: PIT_BASE },
+  { id: 'last', kind: 'deck', top: PIT_BASE, bot: -500, bolts: 0.3 },
   { id: 'dark', kind: 'dark', top: -500, bot: -640 },
 ];
 /** The layer that holds altitude h. */
@@ -144,7 +155,7 @@ export const DEPTH_STOPS = [
   { name: 'Orbit', alt: ALT_TOP },
   ...LAYERS.map(l => ({
     name: l.id[0].toUpperCase() + l.id.slice(1),
-    alt: l.top - (l.top - l.bot) * (l.kind === 'void' ? 0.35 : 0.5),
+    alt: l.id === 'ultra-cyclone' ? PIT_TOP - 12 : l.top - (l.top - l.bot) * (l.kind === 'void' ? 0.35 : 0.5),
   })),
   { name: 'Crush', alt: ALT_DEEP },
 ];

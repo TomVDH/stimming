@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, ALARM_SECONDS, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_TOP, PIT_BASE, cycloneTrack, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -669,10 +669,16 @@ function basis() {
   const voidAim = cabinOff() ? 0 : smooth(6, -6, S.alt) * smooth(BROWN_TOP - 4, BROWN_TOP + 8, S.alt);
   // Clear the upper rim of the port as the opening rises above the probe.
   const riftAim = voidAim * smooth(-3, -17, S.alt) * smooth(BROWN_TOP + 9, -22, S.alt);
-  const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim) * DEG;
-  // Follow the downdraft through the break in Indigo, then level out.
-  const well = frozen ? 0 : smooth(-218, -250, S.alt) * smooth(-287, -258, S.alt);
-  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim - 20 * well) * DEG;
+  const pit = cycloneTrack(S.alt);
+  const reveal = smooth(-249, -271, S.alt);
+  // Let the eye travel across the port during capture.
+  const drift = frozen ? 0 : 22 * smooth(-274, -370, S.alt) * smooth(-442, -379, S.alt);
+  const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim
+    + reveal * (-18 * wide + drift)) * DEG + reveal * (pit.bearing - 0.03);
+  const well = frozen ? 0 : smooth(-218, -250, S.alt) * (1 - reveal);
+  const lookDown = frozen ? 0 : 24 * smooth(-320, -383, S.alt) * smooth(-450, -394, S.alt)
+    - 8 * smooth(-404, -455, S.alt) * smooth(-495, -455, S.alt);
+  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim - 20 * well - lookDown) * DEG;
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
   const X = [ca, 0, sa];
@@ -707,7 +713,7 @@ function basis() {
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
   const lookM = new Float32Array([r[0], r[1], r[2], u[0], u[1], u[2], z[0], z[1], z[2]]);
-  return { fwd, right: world(r).map(v => v * tx), up: world(u).map(v => v * ty), tan: [tx, ty], eye, lookM, X, Y, Z };
+  return { fwd, right: world(r).map(v => v * tx), up: world(u).map(v => v * ty), tan: [tx, ty], eye, lookM, X, Y, Z, pit };
 }
 // The shutter follows head turns and lean. Use rotation only: the cabin
 // travels with the probe, so descent must not smear the instruments.
@@ -739,7 +745,8 @@ let meter = 0, shortAge = -1, alarmPreview = -1, alarmAge = 0;
 function step(dt: number) {
   const sdt = dt * timeK;
   // The fall: fast through the empty sky, slow in the decks, a glide through the voids.
-  const vMax = 2.4 + 7.5 * smooth(10, 90, S.alt) + 2.6 * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
+  const capture = smooth(PIT_TOP, PIT_TOP - 4, S.alt) * smooth(PIT_BASE, PIT_BASE + 4, S.alt);
+  const vMax = 2.4 + 7.5 * smooth(10, 90, S.alt) + (2.6 - 2 * capture) * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
   const rate = S.approach < 1 ? 1 : Number(ui.setting('diveRate')?.value ?? 1);
   if (S.slideTo != null) {
     const gap = S.slideTo - S.alt;
@@ -865,7 +872,7 @@ const gainAt = (lum: number) => clamp(Math.pow(Math.max(lum, 1e-7), -0.5), 1, TU
 // Light crosses the boundaries from the water deck through Indigo over
 // several kilometres. Keep the shorter response for wind, rain and speed.
 function bump(a: number, b: number, x: number, optical: boolean) {
-  const wide = (edge: number) => optical && edge <= WATER_BASE && edge >= -230;
+  const wide = (edge: number) => optical && edge <= WATER_BASE && edge >= PIT_BASE;
   const enter = wide(a) ? smooth(a - 7, a + 7, x) : smooth(a - 1, a + 2, x);
   const leave = wide(b) ? smooth(b - 7, b + 7, x) : smooth(b - 2, b + 1, x);
   return enter * (1 - leave);
@@ -886,7 +893,9 @@ function render(dt: number) {
   if (path) { b.fwd = path.fwd; b.right = path.right; b.up = path.up; }
   const zone = zoneFor(S.alt);
   const travelling = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null;
-  const settled = S.alt < 42 && !travelling;
+  // A rolling cube would freeze the turning wall between updates.
+  const livePit = S.alt < -248 && S.alt > -500;
+  const settled = S.alt < 42 && !travelling && !livePit;
   const rebuild = !BK.ok || Math.abs(S.alt - BK.alt) > 0.1 || BK.done !== BK.gen || BK.near !== TUNE.bake;
   // Keep the descent target until the first cube can take the far march.
   const moving = travelling || (settled && TUNE.bake > 0 && rebuild);
@@ -936,6 +945,7 @@ function render(dt: number) {
   const dim = (n: number) => Math.max(1, Math.round(Math.round(n * m.scale) * scale));
   const TM = { w: dim(W), h: dim(H) };
   march.uCam = cam;
+  if (zone === 'deep') march.uPit = b.pit.centre;
   march.uEye = cabinOff() || path ? [0, 0, 0] : b.eye;
   march.uTan = b.tan;
   march.uLook = b.lookM;
@@ -944,7 +954,8 @@ function render(dt: number) {
   march.uT = S.tC;
   march.uTMap = S.tMap;
   const inDeck = deckAt(S.alt, true);
-  const vk = (1 - inDeck) * (1 - smooth(-6, 0, S.alt)) * smooth(-505, -495, S.alt);
+  const vk = Math.max(1 - inDeck, smooth(-248, -261, S.alt) * smooth(-488, -470, S.alt))
+    * (1 - smooth(-6, 0, S.alt)) * smooth(-505, -495, S.alt);
   const steps = march.uSteps = Math.min(400, Math.round(m.steps * (1 + 0.3 * vk)));
   march.uFine = m.fine;
   // In a void the eye sees to the horizon, 1,600 km; in a deck, 220 km.

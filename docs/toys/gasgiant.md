@@ -19,10 +19,10 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 
 ## Rules
 
-- One descent column. The capsule hangs where the hand lets go; the Depth slider takes it back up.
-- After the approach, a held dive at 1× takes about 3 min 20 s to crush depth: fast in the sky, slow in the decks, a glide through the voids.
+- One descent path. The capsule hangs where the hand lets go; the Depth slider retraces the path.
+- After the approach, a held dive at 1× takes about 3 min 37 s to crush depth. The ultra-cyclone takes about 69 s.
 - Units are km and seconds; altitude counts from the 1 bar level. Thunder runs at 1.2 km/s, the speed of sound in hydrogen.
-- No more than three flash starts a second, always. Lightning starts in the water, indigo, salt and last decks and the lightning nest; none under the last deck.
+- No more than three flash starts a second, always. Lightning starts in the water, indigo and last decks; none under the last deck.
 - The loop runs at full rate while the hand dives, the capsule moves or a flash runs. The bands flow and the storm turns at 30 fps until the toy sleeps. Deliberately paced frames do not lower detail. The WebGPU wet pane projects directly into its 960 × 500 sharp texture. Both backends skip the defocus pass on clear glass.
 
 ## Direction
@@ -52,14 +52,15 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - In orbit the capsule skims the tops to their horizon. Billows at three scales break up the feeder bands. The finest detail fades over distance. Thunderheads have overlapping round crowns on a broad base. Between 42 and 24 km the limb haze gives way to the gas between clouds. Wind bends the ice streaks around the crowns.
 - A downdraft parts the ammonia banks below a short whiteout. At load a 144 × 144 × 112 RGBA8 volume (8.86 MiB on the GPU) stores their density, two light transmissions and rim relief. The march moves the fine billows and their shadows together. The pane takes less mist and rime here. The banks blend into the upper void ceiling from 0 to −4 km.
 - Below the rolling −58 km floor, the same baked volume fills the 22 km passage through the brown deck and mushball fall. Wind shears the banks around a downdraft. Irregular holes open onto the violet water deck at −80 km. The two volumes overlap along a ragged boundary. Each bank contributes light in proportion to its density. The pane stays clear through both decks.
-- The violet front spans 32 km. Its folds follow the tangent of the deep gyre. Halfway down, the downdraft narrows and cloud fills the openings. Exposed crowns catch light from 6 km above. The bake supplies long shadows and scattered light. Short taps shade the folds and the moving edges of the passage.
+- The violet front spans 32 km. Its folds follow the lower current. Halfway down, the downdraft narrows and cloud fills the openings. Exposed crowns catch light from 6 km above. The bake supplies long shadows and scattered light. Short taps shade the folds and the moving edges of the passage.
 - Three violet shelves span the next 28 km. The middle sheet dips under the probe. Its edges drift against the other two. Staggered gaps reveal the darker veil below. At load, a 160 × 160 × 96 RGBA8 volume (9.375 MiB on the GPU) stores density, rim relief and two light transmissions. A break to the right lights the crests. The march carries the same folds into the distant haze.
 - Near the eye the white deck shows relief at Juno's scale: popcorn heads and folded ridges along the bands, with shaded valleys (Tom, 2026-11-23).
 - Three decks with a void under each of the upper two (Tom, 2026-11-23). Hourglass towers join each floor to its ceiling, far off in the haze.
-- Veil, Nave and Indigo share a volume march. Two crosswinds draw out the last violet shelf. Openings in the folds admit shafts into the Nave. A downdraft runs between lanes of rising plumes. The gas expands, bends in the shear and sheds curls. Stronger plumes spread beneath the ceiling. The roots overlap the Indigo banks, where a turning downdraft opens onto the gyre. The view tips down to follow the opening except under reduced motion.
+- Veil, Nave and Indigo share a volume march. Two crosswinds draw out the last violet shelf. Openings in the folds admit shafts into the Nave. A downdraft runs between lanes of rising plumes. The gas expands, bends in the shear and sheds curls. Stronger plumes spread beneath the ceiling. The roots overlap the Indigo banks, where a turning downdraft opens above the ultra-cyclone. The view tips down to follow the opening except under reduced motion.
+- The capsule emerges high above the cyclone, 790 km from its axis. The current draws it sideways, accelerates it across the near rim at about −342 km and bends its path around the eye. The rim spans 560 km. The probe spirals down 40 km off axis into a black throat 140 km across. The storm keeps turning when the capsule stops.
 - The march samples the same moving density for the view and the four shadow taps, omitting fine edge detail for shadows. At rest, the distant cube takes one cloud timestamp for all 96 strips around these layers. The near march and lightning stay live while the next cube builds and crossfades.
 - Below the ammonia, a ray that runs out of steps sees the gas at depth instead of the sky. The composite applies this after the near march and distant cube join. The view range and pane mist blend across 14 km at the water floor, shelves, Veil and Nave floor. The deep march starts at −218 km, before the view tips into Indigo.
-- The [descent diagram](../plans/gasgiant-deep-dive.svg) tracks the reworked layers through Indigo. Sixteen live layers, top down:
+- The [descent diagram](../plans/gasgiant-deep-dive.svg) tracks the reworked layers through the ultra-cyclone. Thirteen live layers, top down:
 
 | km | Layer | Kind |
 |---|---|---|
@@ -72,11 +73,8 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 | -112 to -140 | Shelves | Three violet sheets with staggered openings |
 | -140 to -158 | Veil | Torn violet folds with moving openings |
 | -158 to -230 | Nave | A 72 km cavity with rising plumes and light shafts |
-| -230 to -262 | Indigo | Turning downdraft, lightning and a gap into the gyre |
-| -262 to -360 | Gyre | Void: colossal towers, a vast eyewall 440 km off, rays down its eye |
-| -360 to -385 | Salt | Pale jade deck in long wave rows, lightning |
-| -385 to -425 | Lightning nest | Void: floor-to-ceiling bolts, three flash starts a second |
-| -425 to -470 | Stairs | Laminae 9 km apart, teal and violet by turns |
+| -230 to -262 | Indigo | Turning downdraft, lightning and a gap above the pit |
+| -262 to -470 | Ultra-cyclone | Lateral approach, turning spiral walls and a narrowing throat |
 | -470 to -500 | Last | Dark magenta deck, tall heads, rare lightning |
 | -500 to -640 | Dark | Clear gas; the light fails; the hull fails at -640 |
 
@@ -97,7 +95,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 | Slot | Holds |
 |---|---|
 | Actions | Dive (Space, hold) |
-| Slider | Depth: one evenly spaced notch inside each of the 16 layers, between Orbit and Crush. Drag, tap or use the arrow keys to choose a destination. The thumb holds the destination during the glide and follows the capsule during a free dive. On narrow screens Depth is in Settings. |
+| Slider | Depth: one evenly spaced notch inside each of the 13 layers, between Orbit and Crush. Ultra-cyclone lands at −274 km for the distant view. Drag, tap or use the arrow keys to choose a destination. The thumb holds the destination during the glide and follows the capsule during a free dive. On narrow screens Depth is in Settings. |
 | Settings | Dive rate (0.5×, 1× or 2× for a held dive), Performance (Look and Quality), Reset (back to the full planet) |
 
 | Input | Does |
@@ -114,7 +112,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 ## Loading and state
 
 - The opening view frames the planet against space. Hold Space or hold the stage to descend. Depth skips the approach. Reduced motion goes straight to orbit on press. `?planet` starts fresh, `?alt=260` starts in orbit. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
-- At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on.
+- At 42 km and above, the whole storm moves live. Below that, the first stop allocates the far-view cubes when the bake is on. From −248 to −500 km the march stays live so the rotating bands move continuously.
 - Look starts on Lively. Film uses the shared Film card on both renderers. It defaults to 30 fps, with shutter blur on turns and lean, frame blending and grain. The capsule, alarms and sound keep their own clock. Dev exposes the Film and Lens settings.
 - On a turn, the history pass looks up each ray in the previous view. New edges use only the current image. A fast descent or a flash shortens the history.
 - Three.js 0.186.1 WebGPURenderer runs the dive by default. The cloud volumes, distant cube strips, cabin and final grade use Three render targets and node materials. The shared TSL pane refracts a 960 × 500 projection on the same device. Dry frames skip that pass. The four march zones (tops, top, mid, deep) compile in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.
@@ -128,7 +126,7 @@ With sound on, the whole planet carries Star Chart's stereo rumble at the Sun's 
 
 The listener sits inside the pod. Wind, echo and thunder pass through a low-pass filter and four short stereo reflections. Vibration, hum and the rattle layers stay local. Sound lab > Cabin sets Muffling and Surround.
 
-Web Audio on the shared kit, muted by default. Wind gusts and darkens with pressure. A low hum climbs with depth. The cabin rattle splits one 45 s recording into a bass-heavy muffled layer and a dry layer. Two independent reads add slow panel rumble under sustained load and bright fittings on jolts. A single load estimate drives vibration, shake and rattle. It uses speed and the descent column's layer depths, with peaks at the boundaries and separate pulses for the shelves and stairs. It settles in clear gaps and falls to zero at rest. Fracture jolts lift the rattle and open the filter. Reduced motion keeps the sound without moving the view.
+Web Audio on the shared kit, muted by default. Wind gusts and darkens with pressure. A low hum climbs with depth. The cabin rattle splits one 45 s recording into a bass-heavy muffled layer and a dry layer. Two independent reads add slow panel rumble under sustained load and bright fittings on jolts. A single load estimate drives vibration, shake and rattle. It uses speed and layer depth, with peaks at the boundaries and separate pulses for the shelves. It settles in clear gaps and falls to zero at rest. Fracture jolts lift the rattle and open the filter. Reduced motion keeps the sound without moving the view.
 
 Each flash within 45 km schedules thunder on the audio clock at 1.2 km/s. Return strokes share the first stroke's travel time and roll. A close clap has a sharp attack. Distance softens the crack into a low peal. Mute and a hidden tab cancel pending sounds.
 

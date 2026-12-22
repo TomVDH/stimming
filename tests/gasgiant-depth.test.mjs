@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, airLoad, deckWind, cavityRattle, pressureLoad, meterState } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 
@@ -73,13 +73,30 @@ test('wind opens into each thick deck and fades past both boundaries', () => {
 
 test('load peaks through cloud and shear even as the dive slows', () => {
   const clear = airLoad(-25, 5);
-  for (const h of [22, 12, -58, -63, -110, -118.7, -129, -136.4, -244, -438.5]) {
+  for (const h of [22, 12, -58, -63, -110, -118.7, -129, -136.4, -244, -470]) {
     assert.equal(airLoad(h, 0), 0);
     assert.ok(airLoad(h, 2.4) > clear * 2);
     assert.equal(airLoad(h, -2.4), airLoad(h, 2.4));
   }
   assert.ok(airLoad(-124, 5) < airLoad(-129, 2.4) / 2);
   assert.ok(airLoad(-58, 5) > airLoad(-53, 5) * 3);
+});
+
+test('the capsule approaches from outside the rim and spirals into the open throat', () => {
+  const radius = h => Math.hypot(...cycloneTrack(h).centre);
+  const stop = DEPTH_STOPS.find(s => s.name === 'Ultra-cyclone');
+  assert.ok(radius(stop.alt) > 2 * 280, 'the depth shortcut shows the distant storm');
+  assert.ok(radius(-320) > 280 && radius(-350) < 280, 'cross the lip from above');
+  assert.ok(radius(-270) - radius(-280) < radius(-310) - radius(-320), 'inflow accelerates');
+  let arc = 0;
+  for (let h = -262; h > -470; h--) {
+    const [x, z] = cycloneTrack(h).centre;
+    const [u, v] = cycloneTrack(h - 1).centre;
+    assert.ok(radius(h - 1) <= radius(h) + 1e-6);
+    arc += Math.atan2(x*v - z*u, x*u + z*v);
+  }
+  assert.ok(Math.abs(arc) > Math.PI / 2, 'curve around the axis');
+  assert.ok(Math.abs(radius(-470) - 40) < 1e-6);
 });
 
 test('the upper void keeps both close funnels live when the second drifts past 60 km', () => {
