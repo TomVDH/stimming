@@ -14,17 +14,15 @@ const cards = Object.entries(BENCH);
 
 const OWED = {
   // The module exports no front (<NAME>_FX) yet.
-  front: ['smoke', 'noise', 'probe',
-    'fire', 'jet', 'glass', 'ocean', 'water', 'photon2d', 'crt', 'opal'],
+  front: ['noise', 'probe', 'glass', 'photon2d', 'crt', 'opal'],
   // Two cards show one effect; they merge.
   merge: [],
   // Module knobs written on the card, apart from the module's own rows.
-  knobs: ['probe', 'fire', 'jet', 'glass', 'ocean', 'water', 'opal'],
+  knobs: ['probe', 'glass', 'opal'],
   // No second side for Compare.
-  compare: ['noise', 'fire', 'jet', 'ocean', 'water'],
+  compare: ['noise'],
   // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
-  sheet: ['smoke', 'noise', 'probe',
-    'fire', 'jet', 'glass', 'ocean', 'water', 'photon2d', 'crt', 'opal'],
+  sheet: ['noise', 'probe', 'glass', 'photon2d', 'crt', 'opal'],
   // No toy loads the module yet.
   toys: ['operator', 'bokeh'],
 };
@@ -45,7 +43,7 @@ test('every card has a family, a scene and a module file', () => {
 });
 
 test('a card holds known fields only, so no flag comes back', () => {
-  const known = new Set(['name', 'file', 'family', 'fx', 'scene', 'load', 'loadFor', 'stage', 'fallback', 'fallbackName', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
+  const known = new Set(['name', 'file', 'also', 'family', 'fx', 'scene', 'load', 'loadFor', 'stage', 'fallback', 'fallbackName', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
     'chips', 'edit', 'ownKeys', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'pinned', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips']);
   for (const [id, c] of cards) for (const k of Object.keys(c)) assert.ok(known.has(k), `${id}.${k} is not a card field`);
 });

@@ -104,6 +104,10 @@ __pycache__/
 /shared/screenlight-fx.js
 /shared/gobo-fx.js
 /shared/threepost-fx.js
+/shared/smoke-fx.js
+/shared/fire-fx.js
+/shared/jet-fx.js
+/shared/water-fx.js
 /shared/daytime-fx.js
 /shared/weather-fx.js
 /shared/precip-fx.js

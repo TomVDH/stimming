@@ -1,4 +1,4 @@
-// FX lab's Water card: shared/water.js on its own WebGL2 canvas, under a sky from shared/sky.js.
+// FX lab's Water card, Lake: shared/water.js on its own WebGL2 canvas, under a sky from shared/sky.js.
 // A lake seen from 2 m up: swell, chop, wave sets and rain rings on the module's own knobs.
 // It draws on change, and only plays the water while the card is open and Play is pressed.
 import { TRI_VS, program, tri } from '../shared/gl.js';
@@ -9,7 +9,7 @@ const FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform vec2 uRes;
-uniform float uTime, uSwell, uChop, uSets, uRain, uHour;
+uniform float uTime, uSwell, uChop, uSets, uRain, uRingSize, uHour;
 uniform vec3 uZen, uMid, uBand, uAnti, uSun;
 uniform float uStars;
 ${SKY}
@@ -29,7 +29,7 @@ void main() {
     float foot = wtFoot(t, -dir.y, focal);
     float sig2 = 0.0;
     vec2 slope = wtWaves(p.xz, uTime, foot, uSwell, uChop, uSets, sig2);
-    if (uRain > 0.0) slope += wtRings(p.xz, uTime, foot, uRain, 0.6, sig2);
+    if (uRain > 0.0) slope += wtRings(p.xz, uTime, foot, uRain, uRingSize, sig2);
     vec3 n = wtNormal(slope);
     vec3 r = reflect(dir, n); r.y = abs(r.y);
     vec3 mirror = skSky(r, uSun, uZen, uMid, uBand, uAnti, uStars, uTime);
@@ -51,7 +51,7 @@ void main() {
 `;
 
 /**
- * Builds the Water card on the frame's canvas.
+ * Builds the scene on the frame's canvas.
  * @param {HTMLCanvasElement} canvas
  */
 export function make(canvas) {
@@ -60,13 +60,13 @@ export function make(canvas) {
   const prog = program(gl, TRI_VS, FS);
   gl.useProgram(prog.p);
   const U = n => gl.getUniformLocation(prog.p, n);
-  const uni = Object.fromEntries(['uRes', 'uTime', 'uSwell', 'uChop', 'uSets', 'uRain', 'uHour', 'uZen', 'uMid', 'uBand', 'uAnti', 'uSun', 'uStars'].map(n => [n, U(n)]));
+  const uni = Object.fromEntries(['uRes', 'uTime', 'uSwell', 'uChop', 'uSets', 'uRain', 'uRingSize', 'uHour', 'uZen', 'uMid', 'uBand', 'uAnti', 'uSun', 'uStars'].map(n => [n, U(n)]));
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
 
   let shown = false, playing = false, raf = 0, t = 0, last = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let vals = { swell: 0.012, chop: 0.16, sets: 0.35, rings: 0, hour: 8.5 };
+  let vals = { swell: 0.012, chop: 0.16, sets: 0.35, rain: 0, ringSize: 0.6, hour: 8.5 };
 
   function frame(now) {
     raf = 0;
@@ -88,7 +88,8 @@ export function make(canvas) {
     gl.uniform1f(uni.uSwell, vals.swell);
     gl.uniform1f(uni.uChop, vals.chop);
     gl.uniform1f(uni.uSets, vals.sets);
-    gl.uniform1f(uni.uRain, vals.rings);
+    gl.uniform1f(uni.uRain, vals.rain);
+    gl.uniform1f(uni.uRingSize, vals.ringSize);
     gl.uniform1f(uni.uHour, vals.hour);
     for (const k of ['zen', 'mid', 'band', 'anti']) gl.uniform3fv(uni['u' + k[0].toUpperCase() + k.slice(1)], s[k]);
     gl.uniform3fv(uni.uSun, s.sun);

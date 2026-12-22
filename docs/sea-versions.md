@@ -1,6 +1,6 @@
 # Sea versions
 
-Internal log of the shared sea: `shared/ocean*.ts`, `shared/waterscape.ts`, `shared/stormspray.ts`, `shared/seasplash.ts` and the FX lab Ocean card (Tom, 2026-12-14: "START VERSIONING EVERY SIGNIFICANT UPDATE TO THIS SEA -- JUST INTERNALLY").
+Internal log of the shared sea: `shared/ocean*.ts`, `shared/waterscape.ts`, `shared/stormspray.ts`, `shared/seasplash.ts` and the sea on the FX lab Water card (Tom, 2026-12-14: "START VERSIONING EVERY SIGNIFICANT UPDATE TO THIS SEA -- JUST INTERNALLY").
 
 Rules:
 1. Every significant change to the sea gets the next number here, in the same commit.

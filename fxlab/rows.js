@@ -1,5 +1,5 @@
 // @ts-check
-// The few panel rows that are more than knobs: Daytime's eased hours, Clouds' phase plot, Ocean's versions.
+// The few panel rows that are more than knobs: Daytime's eased hours, Clouds' phase plot, the sea's versions.
 import { HOURS, dayAt, dayClock, localHour } from '../shared/daytime.js';
 import { clShaftGate } from '../shared/clouds.js';
 import { SEA_VERSION } from '../shared/waterscape.js';
@@ -93,19 +93,24 @@ function clouds({ v }) {
   };
 }
 
-/* ---------- Ocean: the sea's version, and old seas built by tools/seasnap.mjs (local only) ---------- */
+/* ---------- Water: the sea's version, and old seas built by tools/seasnap.mjs (local only) ---------- */
 /** @type {Promise<number[]> | null} */
 let seas = null;
-function ocean() {
-  const { el, at } = row('Sea', `<p class="note">v${SEA_VERSION}</p>`);
-  seas ??= fetch('/_seas/index.json').then(r => (r.ok ? r.json() : [])).catch(() => []);
+/** @param {RowApi} api */
+function water({ v }) {
+  const el = document.createElement('div');
+  if (v.call !== 'sea') return { el, update() {} };
+  el.className = 'sg-dev-row';
+  el.innerHTML = `<span class="sg-dev-lb">Sea version</span><span class="sg-dev-wide">v${SEA_VERSION}</span>`;
+  // The old seas stand on the dev server alone.
+  seas ??= location.hostname === 'localhost' ? fetch('/_seas/index.json').then(r => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([]);
   seas.then(list => {
-    for (const n of list.map(Number)) at('.note').insertAdjacentHTML('beforeend', ` <a href="/_seas/v${n}/fxlab/?m=ocean" title="Open the sea as it was at v${n}.">v${n}</a>`);
+    for (const n of list.map(Number)) el.lastElementChild?.insertAdjacentHTML('beforeend', ` <a href="/_seas/v${n}/fxlab/?m=ocean" title="Open the sea as it was at v${n}.">v${n}</a>`);
   });
   return { el, update() {} };
 }
 
 /** The cards with a row of their own. @type {Record<string, (api: RowApi) => { el: HTMLElement, update: () => void }>} */
-export const ROWS = { daytime, clouds, ocean };
+export const ROWS = { daytime, clouds, water };
 /** Stops Daytime's clock when its card closes. */
 export const closeRows = () => { day = null; };

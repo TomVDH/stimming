@@ -1,4 +1,4 @@
-// FX lab's Ocean card: Flare stack's sea, composed by shared/waterscape.ts, on its own three.js canvas.
+// FX lab's Water card, Sea: Flare stack's sea, composed by shared/waterscape.ts, on its own three.js canvas.
 // This file is the card's glue only: the lab's palette, an orbit camera, and four posts that stand
 // in for a rig. The composition (FFT, surface, sky, foam fluid, spindrift) is the waterscape bundle's.
 // The card draws on change; Play runs the sea, and only while the card is open.
@@ -63,13 +63,13 @@ const LEGS = [[-24, -17], [24, -17], [24, 17], [-24, 17]], LEG_R = 3.6;
 const TARGET = new THREE.Vector3(0, 8, 0);
 
 /**
- * Builds the Ocean card on the frame's canvas.
+ * Builds the scene on the frame's canvas.
  * @param {HTMLCanvasElement} canvas
  * @param {import('./frame.js').CardCtx} ctx
  */
 export function make(canvas, ctx) {
   canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', 'Ocean: drag to turn the view, wheel to move in and out, double click to reset');
+  canvas.setAttribute('aria-label', 'Sea: drag to turn the view, wheel to move in and out, double click to reset');
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -247,7 +247,7 @@ export function make(canvas, ctx) {
       if (v.fov != null && v.fov !== camera.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
       aim();
       sea.eye(camera.position.x, camera.position.z);
-      sea.set({ weather: v.weather, foam: v.foam, foamCrest: v.foamCrest, foamLull: v.foamLull, foamLod: v.foamLod, foamOn: Object.fromEntries(FOAM_PARTS.map(k => [k, v['fp_' + k]])), square: v.mesh === 1, curve: !!v.curve, lulls: !!v.lulls, waves: v.waves, chop: v.chop, clear: v.clear, lean: v.lean });
+      sea.set({ weather: v.weather, foam: v.foam, foamCrest: v.foamCrest, foamLull: v.foamLull, foamLod: v.foamLod, foamOn: Object.fromEntries(FOAM_PARTS.map(k => [k, v['fp_' + k]])), square: v.mesh === 1, curve: !!v.curve, lulls: !!v.lulls, waves: v.waves, chop: v.seaChop, clear: v.clear, lean: v.lean });
       sea.simSettings(simChanges(v));
       // Foam model: 0 Analytic, 1 Field, 2 Fluid. Fluid runs the field beyond its square; the legs stand in the fluid.
       const fluidOn = v.sim > 1.5, legsOn = fluidOn && v.legs > 0.5;

@@ -32,6 +32,7 @@
 import { FILM_FIGS, LENS_FIGS } from './figs.js';
 import { GRADE_FIGS } from './gradefigs.js';
 import { BOKEH_FIGS, GLOW_FIGS } from './lightfigs.js';
+import { FIRE_FIGS, JET_FIGS, SMOKE_FIGS, WATER_FIGS } from './matterfigs.js';
 import { DAYTIME_FIGS, FOG_FIGS, PRECIP_FIGS, WEATHER_FIGS } from './skyfigs.js';
 import { SCOPES, SCOPE_NAMES } from './scopes.js';
 import { CHART, LIGHT_AT } from './testchart.js';
@@ -50,6 +51,10 @@ import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
 import { GOBO_FX } from '../shared/gobo-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
+import { SMOKE_FX } from '../shared/smoke-fx.js';
+import { FIRE_FX } from '../shared/fire-fx.js';
+import { JET_FX } from '../shared/jet-fx.js';
+import { SEA_FX, WATERS_FX, WATER_FX } from '../shared/water-fx.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
@@ -112,11 +117,11 @@ const offScene = (k, v) => k === 'subject' || CHART_AT.has(k) || CHART_LIT.inclu
 // The Jet exhaust card's rows that only soot uses.
 export const JET_SOOT = new Set(['sAmount', 'sDark', 'sLife', 'sSpeed', 'sLit', 'sGlow']);
 
-// The Ocean card's rows that belong to the foam fluid: they show with Foam model on Fluid.
+// The sea's rows that belong to the foam fluid: they show with Foam model on Fluid.
 export const FOAM_ROWS = new Set(['legs', 'domain', 'grid', 'jacobi', 'eps', 'life', 'drift']);
 // The rows that belong to the foam field: they show with Foam model on Field or Fluid.
 export const SIM_ROWS = new Set(['simSize', 'simCells', 'simLife']);
-// The Ocean card's rows that the Storm Passage engine reads.
+// The sea's rows that the Storm Passage engine reads.
 const STORM_ROWS = new Set(['engine', 'rogue', 'expo', 'speed', 'yaw', 'pitch', 'dist', 'fov', 'height', 'spray']);
 
 
@@ -290,6 +295,17 @@ const FILMED_TIPS = {
   hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', plane: 'It flies while Play runs.', subject: 'What the camera films.',
 };
 
+// Water's test scenes: the lake has an hour alone.
+const WATER_LAB = [forCall(['hour', 'Time of day', 0, 24, 0.01, 8.5], 'lake'), ...[
+  ['hour', 'Time of day', 5, 21, 0.1, 14], ['speed', 'Speed', 0.2, 3, 0.05, 1], ['yaw', 'Yaw', -180, 180, 1, 0], ['pitch', 'Pitch', 2, 80, 1, 6], ['dist', 'Distance', 30, 900, 5, 45],
+  ['fov', 'Field of view', 20, 90, 1, 42], ['height', 'Look at height', -5, 60, 1, 8], ['top', 'Top down', 0, 1, 1, 0], ['expo', 'Exposure', 0.3, 3, 0.05, 1],
+  ['legs', 'Rig legs', 0, 1, 1, 0], ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
+].map(k => forCall(k, 'sea'))];
+const WATER_MODELS = {
+  lake: { ...WATER_FX.defaults, sets: 0.35, hour: 8.5 },
+  sea: { ...SEA_FX.defaults, ...Object.fromEntries(WATER_LAB.filter(k => k[7] === 'sea').map(k => [k[0], k[5]])) },
+};
+
 // Fog's scenes: each one's numbers, and the backend it needs.
 const FOG_LAB = [['wind', 'Wind speed', 0, 120, 0.5, 12], ['angle', 'Flow direction', 0, 360, 1, 166], ['gustAmp', 'Gust strength', 0, 2, 0.01, 1], ['light', 'Ambient light', 0, 4, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 0.6], ['height', 'Camera height', 2, 200, 1, 10], ['expo', 'Exposure', 0.2, 12, 0.01, 3]];
 const FOG_SCENES = {
@@ -402,11 +418,10 @@ export const BENCH = {
     ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
   smoke: withScene({ name: 'Smoke', file: 'smoke.js',
-    family: 'fire', dev: 'smoke', lab: ['lightAz', 'lightEl', 'dens'], off: { dens: 0 }, knobs: [
-    ...bare('smoke'),
-    ['lightAz', 'Light azimuth', -3.14, 3.14, 0.01, 2.6],
-    ['lightEl', 'Light elevation', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
-  ] }, { load: () => import('./albedobench.js').then(m => m.benched('smoke')), hour: SMOKE_HOUR, own: 'Gradient', tip: 'the plume on a dark gradient.' }),
+    family: 'fire', sheet: true, off: { dens: 0 }, figs: SMOKE_FIGS,
+    ...fromFront(SMOKE_FX, [
+      ['lightAz', 'Light azimuth', -3.14, 3.14, 0.01, 2.6], ['lightEl', 'Light elevation', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
+    ], { lightAz: 'Turns the light round the plume.', lightEl: 'How high the light stands.', dens: 'How thick the plume is.' }) }, { load: () => import('./albedobench.js').then(m => m.benched('smoke')), hour: SMOKE_HOUR, own: 'Gradient', tip: 'the plume on a dark gradient.' }),
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
   noise: { name: 'Volume noise', file: 'volnoise.js',
     family: 'matter', scene: 'noise slice', lab: ['slice', 'tiles'], calls: [['all', 'R, G, B'], ['r', 'R billows'], ['g', 'G fine'], ['b', 'B Worley']], knobs: [
@@ -472,72 +487,20 @@ export const BENCH = {
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js',
-    family: 'fire', scene: 'burner', load: () => import('./firebench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true, knobs: [
-    ['emitTemperature', 'Temperature', 0, 12, 0.1, 5.5], ['emitDensity', 'Smoke emission', 0, 16, 0.1, 7],
-    ['buoyancy', 'Buoyancy', 0, 8, 0.05, 3], ['weight', 'Smoke weight', 0, 1, 0.01, 0.15],
-    ['turbulence', 'Turbulence', 0, 10, 0.1, 3.2], ['vorticity', 'Vorticity', 0, 10, 0.1, 3], ['swirl', 'Swirl', 0, 4, 0.05, 0],
-    ['cooling', 'Cooling', 0, 3, 0.01, 0.77], ['dissipation', 'Smoke dissipation', 0, 2, 0.01, 0.42], ['velDamping', 'Velocity damping', 0, 2, 0.01, 0.25],
-    ['intensity', 'Brightness', 0, 100, 1, 40], ['glowSpread', 'Glow radius', 1, 10, 0.1, 5],
-    ['shadowAbsorption', 'Shadow absorption', 0, 6, 0.05, 2], ['shadowAmbient', 'Ambient light', 0, 1, 0.01, 0.5],
-    ['asymmetry', 'Phase g', -0.9, 0.9, 0.01, 0], ['powder', 'Powder effect', 0, 1, 0.01, 0.59], ['multiScattering', 'Multi-scatter', 0, 1, 0.01, 1],
-    ['steps', 'March steps', 8, 48, 1, 22],
-  ] },
+    family: 'fire', scene: 'burner', sheet: true, load: () => import('./firebench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
+    off: { emitTemperature: 0, emitDensity: 0 }, figs: FIRE_FIGS, ...fromFront(FIRE_FX, []) },
   // Jet hover's exhaust on a WebGPU canvas (Tom, 2026-12-08: "can the jet hover be brought in the shared fx"):
   // fxlab/jetbench.js draws it. The knobs are Jet hover's Dev rows for the exhaust, with the toy's ids, ranges
   // and Tom's chosen values for the jet as defaults (2026-12-06, "new defaults for jet"; 2026-12-08: "bring in the chosen values of the jet").
   // Motion is the pick (Fast is the toy's); Grid, Soot and Show heat are buttons on the card's rows.
   jet: { name: 'Jet exhaust', file: 'jet.js',
-    family: 'fire', scene: 'jet hover', load: () => import('./jetbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
+    family: 'fire', scene: 'jet hover', sheet: true, load: () => import('./jetbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
     start: { res: 'high', soot: true, showHeat: false }, chips: JET_CHIPS, callLabel: 'Motion',
     calls: [['fast', 'Fast'], ['slow', 'Slow'], ['steady', 'Steady']],
-    hide: (k, v) => !v.soot && JET_SOOT.has(k),
-    units: { thr: [100, '%', 0], len: [1, ' m', 1], r0: [1, ' m', 2], spread: [1, ' m/m', 3], feather: [100, '%', 0], sLife: [1, ' s', 2] },
-    tips: {
-      call: 'How the gas stirs: Fast is the toy\'s, Slow rolls in big eddies, Steady barely stirs.',
-      thr: 'Engine power. 45% is the toy\'s hover. The engine spools up in about 0.4 s and down in about 0.8 s.',
-      len: 'How far the jet drives the gas before it runs free.',
-      r0: 'The nozzle\'s radius: the width of the hot core.',
-      spread: 'How fast the jet widens, in metres per metre down it.',
-      feather: 'How softly the flame ends: long fades early, short holds, then cuts.',
-      bright: 'The flame\'s glow.',
-      heat: 'Heat fed into the jet\'s core: a hotter, longer flame.',
-      speed: 'How fast the gas leaves the nozzle. Past 40 m/s it is held, or the gas breaks into puffs.',
-      turb: 'How much the gas stirs.',
-      dia: 'Shock diamonds: bright cells on the jet\'s axis, where the exhaust leaves faster than sound. More throttle spaces them wider.',
-      sAmount: 'Soot made in the jet: the flame cools to it on the way down.',
-      sDark: 'From pale steam to black soot; darker soot also hides more of what lies behind it.',
-      sLife: 'About how long soot lasts before it thins away.',
-      sSpeed: 'The gas\'s own clock: under 1 it rolls slower, over 1 faster.',
-      sLit: 'How much the lamp under the nozzle lights the soot.',
-      sGlow: 'How much young, hot gas glows.',
-      gasK: 'How bright the gas draws over the scene.',
-      gasBlur: 'Softens the gas, which draws at half size.',
-      occK: 'How much smoke dims what lies behind it.',
-      heatK: 'How much the jet\'s heat makes the air shimmer.',
-      bendK: 'How far the shimmer bends what lies behind it.',
-      capK: 'The most it may bend, so a long path through hot gas never tears the picture.',
-      heatBlur: 'Softens the shimmer. Under 0.5 it turns to grain.',
-      hFlow: 'How fast the shimmer rides the gas. 0: it stands still and only flickers.',
-      shimSize: 'The size of the shimmer\'s cells.',
-      flute: 'Ribs in the hot core: it bends like fluted glass.',
-      fluteW: 'How wide each rib is.',
-      fluteLen: 'How far down the jet the ribs reach.',
-    },
-    groupTips: { Jet: 'The engine.', Shape: 'The jet\'s shape.', Flame: 'How the flame looks and moves.', Soot: 'The smoke the flame leaves.', Gas: 'How the gas draws over the scene.', 'Heat haze': 'Hot air bends the light through it.' },
     callTips: { fast: 'The toy\'s: small, quick eddies.', slow: 'Big, slow rolls.', steady: 'Barely stirs.' },
-    groups: [['Jet', 'thr'], ['Shape', 'len'], ['Flame', 'bright'], ['Soot', 'sAmount'], ['Gas', 'gasK'], ['Heat haze', 'heatK']], knobs: [
-    ['thr', 'Throttle', 0, 1, 0.01, 0.45],
-    ['len', 'Length', 0.5, 10, 0.1, 3], ['r0', 'Nozzle radius', 0.1, 1, 0.01, 0.53],
-    ['spread', 'Spread', 0, 0.5, 0.005, 0], ['feather', 'Tail falloff', 0, 1, 0.01, 1],
-    ['bright', 'Brightness', 0, 10, 0.05, 1], ['heat', 'Heat', 0, 10, 0.05, 1], ['speed', 'Flow speed', 0, 6, 0.05, 6],
-    ['turb', 'Turbulence', 0, 6, 0.05, 0.5], ['dia', 'Shock diamonds', 0, 20, 0.05, 5],
-    ['sAmount', 'Soot density', 0, 10, 0.05, 1.4], ['sDark', 'Soot absorption', 0, 4, 0.01, 0.4], ['sLife', 'Soot lifetime', 0.1, 10, 0.05, 4.2],
-    ['sSpeed', 'Time scale', 0.1, 4, 0.05, 1.45], ['sLit', 'Lamp light', 0, 10, 0.05, 1], ['sGlow', 'Soot emission', 0, 10, 0.05, 4.3],
-    ['gasK', 'Gas brightness', 0, 6, 0.05, 1], ['gasBlur', 'Gas blur', 0, 8, 0.05, 1], ['occK', 'Smoke occlusion', 0, 10, 0.05, 1],
-    ['heatK', 'Haze density', 0, 10, 0.05, 5.65], ['bendK', 'Refraction strength', 0, 12, 0.05, 2.75], ['capK', 'Refraction limit', 0.1, 20, 0.05, 20],
-    ['heatBlur', 'Haze blur', 0.5, 8, 0.05, 0.9], ['hFlow', 'Haze speed', 0, 3, 0.05, 1], ['shimSize', 'Haze cell size', 0.1, 10, 0.05, 0.1],
-    ['flute', 'Flute depth', 0, 5, 0.05, 3.2], ['fluteW', 'Flute width', 0.3, 4, 0.05, 1], ['fluteLen', 'Flute length', 0.1, 1, 0.05, 0.65],
-  ] },
+    off: { gasK: 0, occK: 0, heatK: 0 }, hide: (k, v) => !v.soot && JET_SOOT.has(k), figs: JET_FIGS,
+    units: { thr: [100, '%', 0], len: [1, ' m', 1], r0: [1, ' m', 2], feather: [100, '%', 0], sLife: [1, ' s', 2] },
+    ...fromFront(JET_FX, [], { call: 'How the gas stirs: Fast is the toy\'s, Slow rolls in big eddies, Steady barely stirs.' }) },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
   glass: withScene({ name: 'Glass rain', file: 'glassrain.js',
@@ -575,112 +538,22 @@ export const BENCH = {
   weather: { name: 'Weather', file: 'weather.js',
     family: 'sky', scene: 'road to the hills', sheet: true, start: { fog: 0.6 }, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { wHour: clockOf },
     ...fromFront(WEATHER_FX, [['wHour', 'Time of day', 4, 21, 0.01, 8.5], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0]], { wHour: 'The time of day.', yaw: 'Turns the camera.' }) },
-  // A lake 2 m down: shared/water.js on its own WebGL2 canvas, sky from shared/sky.js.
-  // The four knobs are the module's own gains, as in the All together card.
-  // A live FFT ocean from shared/ocean.ts; the card's own three.js canvas.
-  ocean: { name: 'Ocean', file: 'ocean.js',
-    family: 'water', scene: 'open sea', load: () => import('./oceanbench.js'), run: ['play'], dragsKnobs: true, lab: ['speed', 'yaw', 'pitch', 'dist', 'fov', 'height', 'top'], knobs: [
-    ['engine', 'Engine', 0, 1, 1, 0],
-    ['rogue', 'Rogue waves', 0, 1, 1, 1],
-    ['expo', 'Exposure', 0.3, 3, 0.05, 1],
-    ['weather', 'Weather', 0, 1, 0.01, 0.85],
-    ['waves', 'Wave height', 0.2, 2, 0.05, 1],
-    ['chop', 'Chop', 0.2, 2, 0.05, 1],
-    ['lean', 'Crest lean', 0, 1, 1, 0],
-    ['lulls', 'Roller lulls', 0, 1, 1, 1],
-    ['foam', 'Foam', 0, 2, 0.05, 0.8],
-    ['foamCrest', 'Crest foam', 0, 2, 0.05, 1],
-    ['foamLull', 'Lull foam', 0, 2, 0.05, 1],
-    ['foamLod', 'Foam detail', 0.25, 3, 0.05, 1],
-    ['speed', 'Speed', 0.2, 3, 0.05, 1],
-    ['hour', 'Hour', 5, 21, 0.1, 14],
-    ['clear', 'Clear sky', 0, 1, 0.01, 0],
-    ['deep', 'Water depth', 0.3, 3, 0.05, 1],
-    ['palette', 'Palette', 0, 6, 1, 0],
-    ['yaw', 'Yaw', -180, 180, 1, 0],
-    ['pitch', 'Pitch', 2, 80, 1, 6],
-    ['dist', 'Distance', 30, 900, 5, 45],
-    ['fov', 'Field of view', 20, 90, 1, 42],
-    ['height', 'Look at height', -5, 60, 1, 8],
-    ['top', 'Top down', 0, 1, 1, 0],
-    ['mesh', 'Sea mesh', 0, 1, 1, 0],
-    ['curve', 'Horizon curve', 0, 1, 1, 0],
-    ['sim', 'Foam model', 0, 2, 1, 0],
-    ['simSize', 'Sim reach', 0, 3, 1, 1],
-    ['simCells', 'Sim detail', 0, 3, 1, 1],
-    ['simLife', 'Sim life', 1, 20, 0.5, 4],
-    ['spray', 'Spindrift', 0, 1, 1, 1],
-    ['fp_rollerCaps', 'Roller caps', 0, 2, 0.05, 0],
-    ['fp_foldWash', 'Fold wash', 0, 2, 0.05, 1],
-    ['fp_oldFoam', 'Old foam', 0, 2, 0.05, 1],
-    ['fp_fieldFoam', 'Field foam', 0, 2, 0.05, 1],
-    ['fp_spume', 'Spume', 0, 2, 0.05, 0],
-    ['fp_headCaps', 'Head caps', 0, 2, 0.05, 1],
-    ['fp_headFroth', 'Head froth', 0, 2, 0.05, 1],
-    ['fp_headOld', 'Head old foam', 0, 2, 0.05, 0],
-    ['fp_laceHoles', 'Lace holes', 0, 1, 0.05, 0],
-    ['fp_veil', 'Milky veil', 0, 2, 0.05, 1],
-    ['legs', 'Rig legs', 0, 1, 1, 0],
-    ['domain', 'Domain', 0, 4, 1, 3],
-    ['grid', 'Grid', 0, 4, 1, 3],
-    ['jacobi', 'Solver steps', 4, 40, 2, 16],
-    ['eps', 'Eddies', 0, 6, 0.1, 2],
-    ['life', 'Foam life', 2, 40, 1, 10],
-    ['drift', 'Drift', 0, 3, 0.05, 1],
-    ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
-  ],
-  // The sea is shared/waterscape.ts; its optional layers are Flare stack's own modules.
-  names: { engine: ['Ours', 'Storm Passage'], mesh: ['Disc', 'Square'], lean: ['Off', 'On'], palette: ['Lab', 'Channel', 'North Sea', 'Atlantic', 'Mediterranean', 'Arctic', 'Tropical'], sim: ['Analytic', 'Field', 'Fluid'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
-  units: { hour: [1, ' h', 1] },
-  checks: ['rogue', 'lean', 'lulls', 'spray', 'legs', 'curve', 'top'],
-  rehide: ['engine', 'legs', 'sim'],
-  hide: (k, v) => (v.engine ? !STORM_ROWS.has(k) : (k === 'rogue' || k === 'expo')) || (FOAM_ROWS.has(k) && v.sim < 2) || (k === 'legR' && (v.sim < 2 || !v.legs)) || (SIM_ROWS.has(k) && !v.sim),
-  groups: [['Sea', 'engine'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'spray'], ['Foam parts: brightness, 0 is off', 'fp_rollerCaps'], ['Foam fluid', 'legs']],
-  tips: {
-    engine: 'Ours: the sea built here (rollers, FFT, foam models). Storm Passage: Heldeneye\'s sea, ported as it is (shared/stormsea.ts): three wave bands, a rogue wave train, its own sky and spray.',
-    rogue: 'Storm Passage only. A train of rogue fronts, each over 100 m tall, every 5 to 8 km.',
-    expo: 'Storm Passage only. Scales the light before the grade; 1 is the source.',
-    weather: 'Dry to storm: it sets the wind, the swell, the breaking and the cloud. The top quarter turns the sea brutal.', waves: 'Scales the big rollers, as a multiple of the weather\'s own height.', chop: 'Scales the short, steep waves on top.', lean: 'Crests lean ahead by their height, more on a steep sea. After Buoy Business.', foam: 'How much white water the breaking and the folds lay.', speed: 'How fast sea time runs while Play runs.',
-    hour: 'The hour: the sun\'s height and bearing, and the sky\'s colour. The water\'s light follows.', clear: 'Clears the cloud: 1 is a blue sky, 0 is the weather\'s own cover.', deep: 'How bright the water is under the surface: low is ink, high is a lagoon.',
-    foamCrest: 'Foam where water breaks: the big rollers\' caps, the small whitecaps and the crest heads.',
-    foamLull: 'Foam that stays behind: the rollers\' trails, the Field\'s laid foam, old whitecap foam and spume. 0 clears the water between the crests.',
-    foamLod: 'How far the foam keeps its detail: lace, fine bubbles, crest heads and breaking rollers. 2 reaches twice as far; 0.5 half as far and cheaper.',
-    lulls: 'The big rollers dip and rise along their crests. Off: every roller stands full height along its whole crest.',
-    top: 'Looks straight down, as a map; Distance sets the height. The foam and wave patterns show flat.',
-    mesh: 'Disc: rings round the centre of the card. Square: nested squares that follow the eye, each twice as coarse.',
-    curve: 'Drops the far water by the earth\'s curve, so the horizon sits below the eye.',
-    fp_rollerCaps: 'The big rollers\' breaking caps, where the sea\'s own peaks ride their crests. Crest foam.',
-    fp_foldWash: 'The soft, milky wash where the small waves fold. Lull foam.',
-    fp_oldFoam: 'The soft foam the folds leave behind, from the foam memory (2.6 m pixels). Lull foam.',
-    fp_fieldFoam: 'The foam the Field model lays where crests break. Field only. Lull foam.',
-    fp_spume: 'Long streaks the wind tears off, top quarter of Weather only. Lull foam.',
-    fp_headCaps: 'The crisp white tops where the small waves crowd. Crest foam.',
-    fp_headFroth: 'The lacy froth on the crest tops. Crest foam.',
-    fp_headOld: 'Old foam that drains into a net round the heads. Crest foam.',
-    fp_laceHoles: 'Dark water holes that break the near foam into a net. Not a source: it takes foam away.',
-    fp_veil: 'The pale tint under the surface round any foam. Not foam itself.',
-    palette: 'The sea\'s colours, after Buoy Business: deep water and the light through the waves. Lab is the card\'s own.',
-    yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.', fov: 'The lens: low is long and flat, high is wide and steep.', height: 'The height of the point the eye looks at.',
-    sim: 'Analytic draws the roller foam as a fixed pattern. Field lays it where a crest breaks, in squares round the eye, and lets it stay, drift and fade (shared/foamfield.ts). Fluid adds a flow: in its square round the rig the foam swirls, gathers and streams downwind (shared/foamfluid.ts), and the field carries on beyond it.',
-    simSize: 'The finest square round the eye, in metres. Two wider squares, four times each, reach further out.',
-    simCells: 'Cells along one side of every square. More cells make finer foam and cost more.',
-    simLife: 'Seconds the foam takes to fade: the length of a trail. A crest runs about 15 m a second, so 4 s leaves 60 m.',
-    legs: 'Four posts stand in the fluid: it parts round them, breaks white on them and sheds eddies downwind.',
-    spray: 'Breaking crests near the eye throw spray, and in a gale the wind tears spindrift off them (shared/seasplash.ts). It runs while Play runs. Rig legs throw their own impact spray, with Spindrift on or off.',
-    domain: 'The square of sea the fluid covers, round the rig. Smaller is finer water: a cell is the domain divided by the grid.',
-    grid: 'Cells along one side of the fluid. More cells cost more, four times for each doubling; 1024 is heavy.',
-    jacobi: 'Pressure solver steps each frame. Fewer is faster and lets the flow squeeze; more keeps it clean round the legs. Always even.',
-    eps: 'How hard the eddies are kept spinning: 0 is smooth flow, high is churned.', life: 'Seconds of sea time the foam takes to fade.',
-    drift: 'How fast the surface carries the foam down the wind, as a multiple of the weather\'s own.', legR: 'The legs\' radius in metres: the posts and the water they part.',
-  } },
-  water: { name: 'Water', file: 'water.js',
-    family: 'water', scene: 'lake', load: () => import('./waterbench.js'), run: ['play'], lab: ['hour'], knobs: [
-    ['swell', 'Swell slope', 0, 0.04, 0.001, 0.012],
-    ['chop', 'Chop slope', 0, 0.4, 0.01, 0.16],
-    ['sets', 'Wave grouping', 0, 1, 0.05, 0.35],
-    ['rings', 'Rain ripples', 0, 1, 0.05, 0],
-    ['hour', 'Hour', 0, 24, 0.01, 8.5],
-  ] },
+  // Two models. Lake is water.js on raw WebGL2. Sea is waterscape.ts, with Flare stack's own layers.
+  water: { name: 'Water', file: 'water.js', also: ['ocean.js'],
+    family: 'water', scene: 'lake and open sea', sheet: true, run: ['play'],
+    load: v => (v.call === 'sea' ? import('./oceanbench.js') : import('./waterbench.js')), key: v => `water-${v.call}`, dragsKnobs: v => v.call === 'sea',
+    callLabel: 'Model', calls: [['lake', 'Lake'], ['sea', 'Sea']],
+    callTips: { lake: 'Calm water from 2 m up: swell, chop and rain rings.', sea: 'The open sea: rollers, waves from a spectrum, foam and spray.' },
+    presets: WATER_MODELS, start: WATER_MODELS.lake,
+    off: { swell: 0, chop: 0, rain: 0, foam: 0, spray: 0, sim: 0 }, figs: WATER_FIGS,
+    rehide: ['engine', 'legs', 'sim'],
+    hide: (k, v) => v.call === 'sea' && ((v.engine ? !STORM_ROWS.has(k) : (k === 'rogue' || k === 'expo')) || (FOAM_ROWS.has(k) && v.sim < 2) || (k === 'legR' && (v.sim < 2 || !v.legs)) || (SIM_ROWS.has(k) && !v.sim)),
+    fmt: { hour: clockOf }, units: { ringSize: [1, '\u00d7', 2], legR: [1, ' m', 1], simLife: [1, ' s', 1], life: [1, ' s', 0], dist: [1, ' m', 0], height: [1, ' m', 0], fov: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0] },
+    ...fromFront(WATERS_FX, [], {
+      hour: 'The time of day.', speed: 'How fast the sea runs while Play runs.', yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.', fov: 'The lens: low is long and flat, high is wide and steep.', height: 'The height of the point the eye looks at.', top: 'Looks straight down, as a map; Distance sets the height. The foam and wave patterns show flat.', legs: 'Four posts stand in the fluid: it parts round them, breaks white on them and sheds eddies downwind.', legR: 'The legs\' radius in metres: the posts and the water they part.', expo: 'Storm Passage only. Scales the light before the grade; 1 is the source.' }),
+    dev: ['water', 'sea'], lab: [...new Set(WATER_LAB.map(r => r[0]))],
+    names: { ...WATERS_FX.names, legs: ['Off', 'On'], top: ['Off', 'On'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
+    knobs: [...bare('water').map(k => forCall(k, 'lake')), ...bare('sea').map(k => forCall(k, 'sea')), ...WATER_LAB] },
   // Fog as a marched volume, near and far. The call is the scene: banks on a night sea, or fog that rushes past.
   // Whiteout is one scene on both backends, number for number.
   fog: { name: 'Fog', file: 'fogvolume.js',

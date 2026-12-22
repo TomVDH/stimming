@@ -164,7 +164,7 @@ A shared API that groups parts designed to work together. Use a bundle when call
 _Avoid_: bundle (for any shared shader file; say shared effect)
 
 **Model**:
-One of two or more algorithms behind the same effect, picked by a row: Ocean's Foam model (Analytic, Field or Fluid), Daytime's Sky (Scattering or Classic).
+One of two or more algorithms behind the same effect, picked by a row: the sea's Foam model (Analytic, Field or Fluid), Daytime's Sky (Scattering or Classic).
 
 **Layer**:
 An optional sub-effect that a bundle switches on, such as Spindrift or the foam fluid in `waterscape.ts`.
@@ -197,7 +197,7 @@ _Avoid_: tier
 The toy that proves a stack type or a shared module first.
 
 **Waterscape**:
-The shared water bundle, `shared/waterscape.ts`: FFT waves, the surface, the recipe, the sky it reflects, and its layers (foam field, foam fluid, Spindrift). Flare Stack, Albedo and the FX lab Ocean card run it. Its parts keep their `ocean-*` names. Not `shared/water.js`, an older stand-alone water shader.
+The shared water bundle, `shared/waterscape.ts`: FFT waves, the surface, the recipe, the sky it reflects, and its layers (foam field, foam fluid, Spindrift). Flare Stack, Albedo and the FX lab Water card run it. Its parts keep their `ocean-*` names. Not `shared/water.js`, an older stand-alone water shader.
 _Avoid_: seascape, the ocean shader
 
 **Catalog kit**:

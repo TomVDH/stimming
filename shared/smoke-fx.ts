@@ -1,0 +1,22 @@
+// Smoke's front: a look for smLight() and smPhase() in smoke.js, and no renderer.
+// The defaults are SM_FIRE.
+import type { FxSpec } from './fx-spec.js';
+import { SM_FIRE } from './smoke.js';
+
+export const SMOKE_FX = {
+  id: 'smoke', group: 'Smoke', defaults: SM_FIRE,
+  rows: [
+    ['absorb', 'Absorption', 0, 4, 0.01, SM_FIRE.absorb, 'Absorption coefficient of the smoke.'],
+    ['ambient', 'Ambient light', 0, 1, 0.01, SM_FIRE.ambient, 'The floor of light in the shade.'],
+    ['powder', 'Powder effect', 0, 1, 0.01, SM_FIRE.powder, 'Darker thin edges toward the light.'],
+    ['multi', 'Multi-scatter', 0, 1, 0.01, SM_FIRE.multi, 'Light that bounces inside the smoke.'],
+    ['g', 'Phase g', -0.9, 0.95, 0.01, SM_FIRE.g, 'Above 0 glows toward the light; below 0, away.'],
+  ],
+  sections: [['Light', ['absorb', 'ambient', 'powder', 'multi', 'g']]],
+} as const satisfies FxSpec;
+
+/** The light share through optical depth tau: smLight() on the CPU. */
+export function smokeLight(tau: number, { multi, powder, ambient }: { multi: number; powder: number; ambient: number }): number {
+  const base = Math.exp(-tau) + multi * 0.5 * Math.exp(-tau * 0.25);
+  return Math.min(1, base * (1 - powder * Math.exp(-tau * 2)) + ambient);
+}

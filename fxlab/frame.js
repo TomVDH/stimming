@@ -89,8 +89,8 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
 
   /** True when the card's own file draws this side; else bench.js does. @param {any} card @param {Side} side */
   const loads = (card, side) => !!card.load && (!card.loadFor || (typeof card.loadFor === 'function' ? card.loadFor(side.values) : card.loadFor.includes(side.values.call)));
-  /** A card has a canvas for each backend and each stage. @param {string} id @param {any} card @param {Side} side */
-  const keyOf = (id, card, side) => [card.key ?? id, card.fx?.backends && side.values.backend, card.stage?.(side.values)].filter(Boolean).join(':');
+  /** A card has a canvas for each backend, each stage, and each model that its key names. @param {string} id @param {any} card @param {Side} side */
+  const keyOf = (id, card, side) => [typeof card.key === 'function' ? card.key(side.values) : card.key ?? id, card.fx?.backends && side.values.backend, card.stage?.(side.values)].filter(Boolean).join(':');
   /** @param {string} key @param {any} card @param {HTMLElement} after @param {boolean} pair @param {Side} side @param {Record<string, any>} [clock] @param {boolean} [lead] */
   function open(key, card, after, pair, side, clock = {}, lead = true) {
     const canvas = document.createElement('canvas');

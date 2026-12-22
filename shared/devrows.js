@@ -14,7 +14,6 @@
 //   after initPage: readRows(ui, 'glow', post);
 // Toy rows come first, in groups named for the toy. Module groups follow.
 
-import { SM_FIRE } from './smoke.js';
 import { PF_SNOW } from './precipfield.js';
 import { FILM, FILM_FX, FILM_RANGE } from './film.js';
 import { GRADE_FX } from './grade-fx.js';
@@ -24,6 +23,10 @@ import { BOKEH_FX } from './bokeh-fx.js';
 import { GI_FX, SSR_FX } from './screenlight-fx.js';
 import { GOBO_FX } from './gobo-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
+import { SMOKE_FX } from './smoke-fx.js';
+import { FIRE_FX } from './fire-fx.js';
+import { JET_FX } from './jet-fx.js';
+import { SEA_FX, WATER_FX } from './water-fx.js';
 import { DAYTIME_FX } from './daytime-fx.js';
 import { WEATHER_FX } from './weather-fx.js';
 import { PRECIP_FX } from './precip-fx.js';
@@ -104,14 +107,9 @@ export const DEV_ROWS = {
     ['base', 'Cloud base', 0.5, 3, 0.01, 1.5, 'The cloud deck floor, in the toy\u2019s units.'],
     ['top', 'Cloud top', 1, 5, 0.01, 2.7, 'The cloud deck roof, in the toy\u2019s units.'],
   ] },
-  // SmLook: the smoke's light. Defaults are SM_FIRE.
-  smoke: { group: 'Smoke', rows: [
-    ['absorb', 'Absorption', 0, 4, 0.01, SM_FIRE.absorb, 'Absorption coefficient of the smoke.'],
-    ['ambient', 'Ambient light', 0, 1, 0.01, SM_FIRE.ambient, 'The floor of light in the shade.'],
-    ['powder', 'Powder effect', 0, 1, 0.01, SM_FIRE.powder, 'Darker thin edges toward the light.'],
-    ['multi', 'Multi-scatter', 0, 1, 0.01, SM_FIRE.multi, 'Light that bounces inside the smoke.'],
-    ['g', 'Phase g', -0.9, 0.95, 0.01, SM_FIRE.g, 'Above 0 glows toward the light; below 0, away.'],
-  ] },
+  smoke: /** @type {DevGroup} */ (/** @type {unknown} */ (SMOKE_FX)),
+  fire: /** @type {DevGroup} */ (/** @type {unknown} */ (FIRE_FX)),
+  jet: /** @type {DevGroup} */ (/** @type {unknown} */ (JET_FX)),
   precip: /** @type {DevGroup} */ (/** @type {unknown} */ (PRECIP_FX)),
   // skyAt(skHour), skClouds(cover), skHaze(hazeD, hazeH), skSky(stars).
   sky: { group: 'Sky', rows: [
@@ -122,13 +120,8 @@ export const DEV_ROWS = {
     ['hazeH', 'Haze scale height', 1, 500, 1, 150, 'Where the haze thins to a third.'],
   ] },
   // wtWaves(swell, chop, sets); wtRings(rain, size).
-  water: { group: 'Water', rows: [
-    ['swell', 'Swell slope', 0, 0.04, 0.001, 0.012, 'The long waves\u2019 slope.'],
-    ['chop', 'Chop slope', 0, 0.4, 0.01, 0.16, 'The fine waves\u2019 slope.'],
-    ['sets', 'Wave grouping', 0, 1, 0.01, 0.5, '0 is even waves; 1 is groups with calm between.'],
-    ['rain', 'Rain ripples', 0, 1, 0.01, 0, 'How hard the rain falls on the water.'],
-    ['ringSize', 'Ripple size', 0.1, 3, 0.01, 0.6, '1 makes rings up to 1.4 m wide.'],
-  ] },
+  water: /** @type {DevGroup} */ (/** @type {unknown} */ (WATER_FX)),
+  sea: /** @type {DevGroup} */ (/** @type {unknown} */ (SEA_FX)),
   // grBeads(p, wet, strip, dens); grRuns(p, m, flow, wet, tl0, stick); grFog(p, base, edge, grow).
   glass: { group: 'Glass rain', rows: [
     ['wet', 'Drop amount', 0, 1.4, 0.01, 1, 'Drop amount for beads and runs.'],
