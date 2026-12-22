@@ -26,6 +26,7 @@ export function sharedCard({ gl, view, bench, post, src, onDraw }) {
     bench.draw(id, v, w, h, t, post(id, v), src, left ? Math.round(split * w) : 0);
     onDraw();
   }
+  bench.redraw = () => { if (shown) draw(); };
   /** @param {number} at */
   function frame(at) {
     raf = 0;

@@ -77,7 +77,7 @@ test('a card with a stage of its own can fall back to its plain scene', () => {
   for (const [id, c] of cards) {
     if (!c.stage) continue;
     const start = { ...Object.fromEntries(c.knobs.map(k => [k[0], k[5]])), ...c.start };
-    assert.equal(c.stage(start), c.scene, `${id}: it opens on its named scene`);
+    assert.equal(c.stage(start) || c.names.scene[start.scene], c.scene, `${id}: it opens on its named scene`);
     assert.ok(c.fallback && c.fallbackName, `${id}: fallback`);
     assert.equal(c.stage({ ...start, ...c.fallback }), '', `${id}: the fallback is a plain scene`);
     for (const k of Object.keys(c.fallback)) assert.ok(c.knobs.some(x => x[0] === k), `${id}.fallback: ${k} is no knob`);

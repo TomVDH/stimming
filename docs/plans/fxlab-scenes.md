@@ -115,7 +115,7 @@ Each step has a child bean and ends with Tom's look in the pane. The next step w
    - a. City, terrace, haze and physical sky at 17:10
    - b. Bay with the city mirrored, ferry, night lamps, weather and fog
    - c. Cloud deck and its shadows
-3. **First hook-up.** Film and Lens offer Albedo, agreed with the session that owns those files. It takes over as default there when Tom says so. Done for Film, Lens, Grade and Bokeh (stimming-kkk5; Tom, 2026-12-21: "we need albedo straightend out as default scene").
+3. **First hook-up.** Film and Lens offer Albedo, agreed with the session that owns those files. It takes over as default there when Tom says so. Done for Film, Lens, Grade and Bokeh (stimming-kkk5), then Glow, Three post, Daytime, Smoke, Glass rain and Precip (stimming-r4y2; Tom, 2026-12-21: "we need albedo straightend out as default scene").
 4. **East Van alley** with Wet surface. Its card comes with it.
 5. **Still life** with Surface materials.
 6. **Gallery** with the bake.

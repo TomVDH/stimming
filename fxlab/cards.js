@@ -9,7 +9,7 @@
 // modes           for each mode knob, the settings it brings: the panel marks them as one block.
 //                 always: the mode knob is a slider, so the block comes and goes with its settings.
 // load            imports the card's file; absent, the shared shader in bench.js draws it.
-// loadFor         the calls that load is for; bench.js draws the rest.
+// loadFor         the calls that load is for, or a test of the values; bench.js draws the rest.
 // key             cards with one key share one canvas.
 // stage           the name of a scene with a canvas of its own, from the values; '' is the card's plain scene.
 // fallback        the values that pick the plain scene when that one does not load; fallbackName names it.
@@ -108,18 +108,29 @@ export const SIM_ROWS = new Set(['simSize', 'simCells', 'simLife']);
 const STORM_ROWS = new Set(['engine', 'rogue', 'expo', 'speed', 'yaw', 'pitch', 'dist', 'fov', 'height', 'spray']);
 
 
-// The Standard/Own scene switch, one pick per card on the standard stage (cqs5).
-// Standard is the default; Own keeps the card's first test scene, frame for frame.
-// A card that names its own scene opens on it: the harbour has no broken pixels.
-const withScene = (card, tip, own = '') => ({
-  ...card,
-  scene: own || 'dockyard',
-  lab: ['scene', ...(card.lab ?? [])],
-  names: { ...card.names, scene: ['Standard', 'Own'] },
-  groups: [['Scene', 'scene'], ...(card.groups || [])],
-  tips: { ...card.tips, scene: tip },
-  knobs: [['scene', 'Scene', 0, 1, 1, own ? 1 : 0], ...card.knobs],
-});
+// The scene pick of the cards that bench.js or postbench.js draws: Albedo, the first test scene, the dockyard.
+// hour is where Albedo opens; own names the test scene, and first opens the card on it.
+// The dockyard's last light.
+const DOCK_DUSK = 18.2;
+/** Smoke opens at civil dusk: the plume stands out from the sky. */
+const SMOKE_HOUR = 18.4;
+// alone marks a card whose file also draws the other scenes.
+const withScene = (card, { load, hour, own, tip, first = false, alone = false }) => {
+  const mine = card.knobs.some(k => k[0] === 'hour'), shot = [['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0]];
+  return {
+    ...card, ...onAlbedo('scene'), load, ...(!alone && { loadFor: v => v.scene === ON_ALBEDO }),
+    fallback: { scene: ON_DOCK, hour: DOCK_DUSK }, needs: 'WebGL2',
+    ...(first && { scene: own }),
+    lab: ['scene', ...(mine ? [] : ['hour']), 'view', 'plane', ...(card.lab ?? [])],
+    names: { ...card.names, scene: ['Albedo', own, 'Dockyard'], view: ALBEDO_VIEWS, plane: PLANES },
+    groups: [['Scene', 'scene'], ...(card.groups ?? (mine ? [] : [[card.name, card.knobs[0][0]]]))],
+    tips: { ...card.tips, scene: `Albedo: ${ALBEDO_TIP} ${own}: ${tip} Dockyard: a harbour at night.`, hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.' },
+    fmt: { ...card.fmt, hour: clockOf },
+    rehide: ['scene', ...(card.rehide ?? [])],
+    hide: (k, v) => (k === 'hour' && !mine && v.scene === ON_CHART) || ((k === 'view' || k === 'plane') && v.scene !== ON_ALBEDO) || !!card.hide?.(k, v),
+    knobs: [['scene', 'Scene', 0, 2, 1, first ? ON_CHART : ON_ALBEDO], ...(mine ? [] : [['hour', 'Time of day', 0, 24, 0.01, hour]]), ...shot, ...card.knobs],
+  };
+};
 
 // The Glass rain card's roots hide with the Simulated pane; its three knobs hide with Analytic.
 const GLASS_ROOTS = new Set(DEV_ROWS.glass.rows.map(r => r[0]));
@@ -262,7 +273,7 @@ export const BENCH = {
     family: 'light', dev: 'glow', chain: CHAIN, off: { strength: 0 }, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))], knobs: [...bare('glow'),
     // Opt-in render() options; no toy row yet.
     ['falloff', 'Falloff', 0, 1, 0.01, 0],
-    ['knee', 'Soft knee', 0, 1, 0.01, 0]] }, 'Standard: the street-corner stage through the glow chain. Own: the lamp test card.'),
+    ['knee', 'Soft knee', 0, 1, 0.01, 0]] }, { load: () => import('./albedobench.js').then(m => m.benched('glow')), hour: LENS_HOUR, own: 'Test card', tip: 'lamps, a neon line, colour patches and a grey ramp.' }),
   // Exposure and tone mapping, the last step before the screen: fxlab/gradebench.js draws it on either backend.
   grade: { name: 'Grade', file: 'grade-fx.js', ...onAlbedo('scene'),
     family: 'post', sheet: true, load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.graded) : import('./gradebench.js')), needs: 'WebGL2', off: true,
@@ -314,17 +325,19 @@ export const BENCH = {
     ['inf', 'Inf pixels', 0, 6, 1, 2],
     ['spread', 'Mip levels', 1, 6, 1, 5],
     ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
-  ] }, 'Standard: the guarded blur over the street-corner stage. Own: the broken test card.', 'test card'),
+  ] }, { load: () => import('./albedobench.js').then(m => m.benched('guard')), hour: LENS_HOUR, own: 'Test card', tip: 'lamps with broken pixels.', first: true }),
   // The sky is shared/atmosphere.js (Rayleigh, Mie and ozone single scatter on air.js), baked small on each hour change;
   // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
   daytime: { name: 'Daytime', file: 'daytime.js',
-    family: 'sky', scene: 'dockyard', dev: 'daytime', lab: ['scene', 'sky', 'haze', 'clouds', 'cover'], names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], scene: ['Standard', 'Own'] },
+    family: 'sky', ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.timed), loadFor: v => v.scene === ON_ALBEDO, needs: 'WebGL2', start: { hour: ALBEDO_HOUR },
+    dev: 'daytime', lab: ['scene', 'view', 'plane', 'sky', 'haze', 'clouds', 'cover'], names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], scene: ['Albedo', 'Field', 'Dockyard'], view: ALBEDO_VIEWS, plane: PLANES },
     rehide: ['sky', 'clouds', 'scene'],
-    hide: (k, v) => (v.scene === 0 && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
+    fmt: { hour: clockOf },
+    hide: (k, v) => (['view', 'plane'].includes(k) && v.scene !== ON_ALBEDO) || (k === 'cell' && v.scene !== ON_CHART) || (v.scene !== ON_CHART && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
     groups: [['Scene', 'scene'], ['Time', 'hour'], ['Sky', 'sky'], ['Clouds', 'clouds']],
-    tips: { scene: 'Standard: the street corner stage (stage.js), its lights driven by the hour. Own: the first test scene, kept frame for frame.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' },
+    tips: { scene: `Albedo: ${ALBEDO_TIP} Field: a sky, a field and six street lamps. Dockyard: a harbour with lamps.`, view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' },
     knobs: [...bare('daytime'),
-      ['scene', 'Scene', 0, 1, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5]] },
+      ['scene', 'Scene', 0, 2, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5]] },
   // Two models. Cloud deck: the volume of clouddeck-tsl.ts, in the Albedo scene.
   // Cloud light: clouds.js, its phase and shafts on a small deck in km; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js',
@@ -355,7 +368,7 @@ export const BENCH = {
     ...bare('smoke'),
     ['lightAz', 'Light azimuth', -3.14, 3.14, 0.01, 2.6],
     ['lightEl', 'Light elevation', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
-  ] }, 'Standard: the plume rises through the street. Own: the plume on a gradient.'),
+  ] }, { load: () => import('./albedobench.js').then(m => m.benched('smoke')), hour: SMOKE_HOUR, own: 'Gradient', tip: 'the plume on a dark gradient.' }),
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
   noise: { name: 'Volume noise', file: 'volnoise.js',
     family: 'matter', scene: 'noise slice', lab: ['slice', 'tiles'], calls: [['all', 'R, G, B'], ['r', 'R billows'], ['g', 'G fine'], ['b', 'B Worley']], knobs: [
@@ -365,12 +378,12 @@ export const BENCH = {
   // Bloom, film grade and depth of field on a three.js 0.170 canvas: fxlab/postbench.js draws it.
   // The defaults are Observatory's chain; a lens blur of 0 turns the depth of field off.
   post3: withScene({ name: 'Three post', file: 'three-post.js',
-    family: 'post', load: () => import('./postbench.js'), off: { strength: 0, dirt: 0, vig: 0, grain: 0, aperture: 0 }, knobs: [
+    family: 'post', off: { strength: 0, dirt: 0, vig: 0, grain: 0, aperture: 0 }, knobs: [
     ['strength', 'Strength', 0, 2, 0.01, 0.5], ['radius', 'Radius', 0, 1, 0.01, 0.5], ['threshold', 'Threshold', 0, 6, 0.05, 2],
     ['dirt', 'Lens dirt', 0, 4, 0.05, 1.6], ['vig', 'Vignette', 0, 1, 0.01, 0.6], ['grain', 'Grain', 0, 0.3, 0.005, 0.075],
     ['focus', 'Focus (m)', 1, 40, 0.1, 6.5], ['aperture', 'Aperture', 0, 0.04, 0.0005, 0.006], ['bokeh', 'Disc bokeh', 0, 1, 1, 0],
     ['exposure', 'Exposure', 0.2, 3, 0.01, 1.21],
-  ] }, 'Standard: the street-corner stage through Observatory\'s post chain. Own: the night yard.'),
+  ] }, { load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.posted) : import('./postbench.js')), hour: LENS_HOUR, own: 'Night yard', tip: 'rows of lamps on wet ground.', alone: true }),
   // One effect, two backends: fxlab/filmbench.js films one scene with either.
   // The panel shows only the knobs that the medium uses.
   film: { ...FILMED, name: 'Film', file: 'film.js',
@@ -515,7 +528,7 @@ export const BENCH = {
       ['hour', 'Hour', 0, 24, 0.05, 19.5],
       ['simRain', 'Rain', 0, 2, 0.01, 1], ['simMist', 'Condensation', 0, 2, 0.01, 1], ['simWind', 'Wind', 0, 1, 0.01, 0],
       ['simDir', 'Wind direction', -180, 180, 1, 0], ['simRes', 'Resistance', 0, 2, 0.01, 1], ['simTrail', 'Trails', 0, 2, 0.01, 1], ['simFork', 'Trail forking', 0, 2, 0.01, 1],
-    ] }, 'Standard: the wet pane over the street, its hour driving the stage. Own: the first scene.'),
+    ] }, { load: () => import('./albedobench.js').then(m => m.benched('glass')), own: 'Field', tip: 'a field with street lamps.' }),
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.
@@ -763,7 +776,7 @@ export const BENCH = {
       ...bare('precip'),
       ['count', 'Particle count', 500, 20000, 100, PF_N * PF_KINDS.snow.count], ['gain', 'Light gain', 0, 3, 0.01, PF_KINDS.snow.gain],
       ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Aperture', 0, 0.03, 0.0005, 0.008],
-    ] }, 'Standard: the drops fall over the street. Own: the night street with its lamp.'),
+    ] }, { load: () => import('./albedobench.js').then(m => m.benched('precip')), hour: LENS_HOUR, own: 'Night street', tip: 'one lamp on a dark street.' }),
 };
 // The operator films the Albedo scene through the whole Lens and the whole Film.
 Object.assign(BENCH, { operator: operatorCard(BENCH.lens, BENCH.film, bare) });

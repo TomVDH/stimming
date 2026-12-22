@@ -23,14 +23,17 @@ type Opts = {
   operator?: boolean;
   /** The effect that draws the scene; it splits the picture itself. */
   through?: MakeThrough;
+  /** The effect is raw GLSL: it needs WebGL2, whatever the card asks for. */
+  gl?: boolean;
   /** The page's query, on a card with no backend of its own. */
   search?: string;
 };
 
-export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off, operator = false, sceneKeys, through, search = '' }: Opts) {
+export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off, operator = false, sceneKeys, through, gl = false, search = '' }: Opts) {
+  const want = gl ? 'webgl2' : ctx.backend;
   // A raw GLSL pass needs the context before three takes it.
-  const raw = through && ctx.backend === 'webgl2' ? host.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }) : null;
-  const { renderer, backend } = await startRenderer(WebGPURenderer, { canvas: host, antialias: false, search: ctx.backend === 'webgl2' ? '?gl' : search, ...(raw && { context: raw, forceWebGL: true }) } as any);
+  const raw = through && want === 'webgl2' ? host.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }) : null;
+  const { renderer, backend } = await startRenderer(WebGPURenderer, { canvas: host, antialias: false, search: want === 'webgl2' ? '?gl' : search, ...(raw && { context: raw, forceWebGL: true }) } as any);
   const canvas = renderer.domElement;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -40,7 +43,7 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hand = operator ? makeOperate(renderer, lab, camera, shoot.frame, still, () => ctx.view?.({ tele: 0 }), () => ask()) : null;
   await lab.ready;
-  const fx = await through?.({ renderer, lab, camera, shoot, raw, ask: () => ask(), read: r => ctx.read(r) }) ?? null;
+  const fx = await through?.({ renderer, lab, camera, shoot, raw, view: () => lab.views[VIEWS[view] ?? 'wide'], ask: () => ask(), read: r => ctx.read(r) }) ?? null;
 
   let shown = false, playing = false, raf = 0, last = 0, owed = 0, view = -1, drawn = 0, since = 0, speed = 1, cut = 0, stale = true, sceneNow = '', stepped = 0;
   const shootNow = () => { cam.pose(); if (!fx?.own) shoot.draw(canvas.width, canvas.height); fx?.fresh?.(); };
@@ -63,7 +66,7 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
     if (playing && (hand && !hand.due(now) || fx?.due && !fx.due(now))) { raf = requestAnimationFrame(loop); return; }
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
-    if (playing) { lab.update(dt); cam.advance(dt, speed); }
+    if (playing) { lab.update(dt); cam.advance(dt, speed); fx?.tick?.(dt); }
     const settled = lab.settled?.() ?? true;
     let moving = false;
     if (fx) {
@@ -98,14 +101,14 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
     ctx.view?.(hand.tap((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2));
     ask();
   }, on);
-  canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) { travel += Math.abs(e.movementX) + Math.abs(e.movementY); if (!hand?.drag(e.movementX, e.movementY, canvas.clientHeight)) cam.drag(e.movementX, e.movementY, canvas.clientHeight); stale = true; ask(); } }, on);
+  canvas.addEventListener('pointermove', e => { if (canvas.hasPointerCapture(e.pointerId)) { travel += Math.abs(e.movementX) + Math.abs(e.movementY); if (!fx?.grabs?.() && !hand?.drag(e.movementX, e.movementY, canvas.clientHeight)) cam.drag(e.movementX, e.movementY, canvas.clientHeight); stale = true; ask(); } }, on);
   canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom(Math.exp(-e.deltaY * 0.001)); stale = true; ask(); }, { ...on, passive: false });
   canvas.addEventListener('dblclick', () => { if (hand) ctx.view?.(hand.out()); cam.home(); stale = true; ask(); }, on);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); }, on);
 
   return {
     canvas, backend,
-    ...(fx && { splits: ['off'] }),
+    ...(fx && { splits: fx.splits ?? ['off'] }),
     /** The focal length in mm and the focus in dioptres. */
     optics: () => hand?.optics(),
     size(w: number, h: number) {
@@ -115,7 +118,7 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
       stale = true;
       ask();
     },
-    set(values: Record<string, any>, left: 'off' | null, split = 0) {
+    set(values: Record<string, any>, left: Record<string, any> | 'off' | null, split = 0) {
       const now = left === 'off' && !fx ? { ...values, ...off } : values;
       lab.set(sceneKeys ? Object.fromEntries(sceneKeys.map(k => [k, now[k]])) : now);
       hand?.set(now);
@@ -124,10 +127,11 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
         speed = values.speed ?? 1;
         const key = JSON.stringify([(sceneKeys ?? []).map(k => now[k]), values.view]);
         if (key !== sceneNow) { sceneNow = key; stale = true; }
-        fx.set(now);
+        fx.set(now, left && left !== 'off' ? left : null, split);
       }
       if ((values.view ?? 0) !== view) { view = values.view ?? 0; cam.view(VIEWS[view] ?? 'wide'); }
-      cam.move(fx ? values.call ?? 'still' : MOVES[values.move] ?? 'still');
+      // On some cards the call is a toy, not a move.
+      cam.move((fx ? MOVES.find(m => m === values.call) : MOVES[values.move]) ?? 'still');
       ask();
     },
     show(is: boolean) { shown = is; if (is) ask(); },

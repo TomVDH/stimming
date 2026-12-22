@@ -11,6 +11,7 @@
  * @property {() => number} random Math.random; seeded while two copies run side by side.
  * @property {'webgpu' | 'webgl2'} [backend] The backend to run, on a card whose effect has two.
  * @property {Record<string, any>} clock Two copies that run side by side share it: the card keeps its time and its camera here.
+ * @property {(id: string, v: Record<string, any>) => Record<string, any>} post The post chain's values for one side.
  * @property {boolean} lead The copy that moves the shared clock on.
  */
 /**
@@ -63,11 +64,12 @@ const seeded = (a = 7) => () => {
  * @param {HTMLCanvasElement} o.base The page's canvas; the cards' canvases follow it.
  * @param {CardInst & { blank: () => void }} o.shared The card that draws every module of bench.js.
  * @param {{ matches: boolean }} o.reduced prefers-reduced-motion.
+ * @param {(id: string, v: Record<string, any>) => Record<string, any>} o.post The post chain's values for one side.
  * @param {() => void} o.onState Runs when the note, the run state or the numbers change.
  * @param {(v: Record<string, number>) => void} o.onView Runs when a drag on the picture moves knobs.
  * @param {(v: Record<string, any>) => void} o.onFall Runs when a scene did not load: it sets the card's plain scene.
  */
-export function cardFrame({ view, base, shared, reduced, onState, onView, onFall }) {
+export function cardFrame({ view, base, shared, reduced, post, onState, onView, onFall }) {
   /** @type {Map<string, Slot>} */
   const slots = new Map();
   /** @type {Slot} */
@@ -86,7 +88,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView, onFall
   let fell = '';
 
   /** True when the card's own file draws this side; else bench.js does. @param {any} card @param {Side} side */
-  const loads = (card, side) => !!card.load && (!card.loadFor || card.loadFor.includes(side.values.call));
+  const loads = (card, side) => !!card.load && (!card.loadFor || (typeof card.loadFor === 'function' ? card.loadFor(side.values) : card.loadFor.includes(side.values.call)));
   /** A card has a canvas for each backend and each stage. @param {string} id @param {any} card @param {Side} side */
   const keyOf = (id, card, side) => [card.key ?? id, card.fx?.backends && side.values.backend, card.stage?.(side.values)].filter(Boolean).join(':');
   /** @param {string} key @param {any} card @param {HTMLElement} after @param {boolean} pair @param {Side} side @param {Record<string, any>} [clock] @param {boolean} [lead] */
@@ -102,7 +104,7 @@ export function cardFrame({ view, base, shared, reduced, onState, onView, onFall
       view: v => { if (s === cur) onView(v); },
       random: pair ? seeded() : Math.random,
       backend: side.values.backend,
-      clock, lead,
+      clock, lead, post,
     };
     Promise.resolve(card.load(side.values)).then(m => m.make(canvas, ctx)).then(inst => {
       s.inst = inst;

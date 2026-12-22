@@ -1297,7 +1297,7 @@ const sideName = key => { const s = sidesOf(BENCH[benchId], auditOf(benchId), to
 let panel = null;
 const shared = sharedCard({ gl, view, bench: B, post: postNow, src, onDraw: () => panel?.update() });
 const frame = cardFrame({
-  view, base: cv, shared, reduced: matchMedia('(prefers-reduced-motion: reduce)'),
+  view, base: cv, shared, post: postNow, reduced: matchMedia('(prefers-reduced-motion: reduce)'),
   onState: () => panel?.update(),
   // A drag on the picture moves knobs; a second copy must follow it.
   onView: p => {
