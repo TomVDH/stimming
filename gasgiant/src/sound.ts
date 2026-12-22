@@ -181,6 +181,11 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     send.channelCountMode = 'explicit';
     local.connect(kit.out as AudioNode);
     local.connect(send);
+    // Let the shell carry a darker return after the scrape ends.
+    const metal = gain(ac, 1), plate = filt(ac, 'lowpass', 1100, -3);
+    metal.connect(local);
+    metal.connect(plate);
+    const echoes: DelayNode[] = [];
     const room = gain(ac);
     room.connect(kit.out as AudioNode);
     const lining = filt(ac, 'lowpass', 6400, -3);
@@ -192,10 +197,19 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
         reflections.normalize = false;
         reflections.buffer = walls ??= interiorResponse(ac);
         lining.connect(reflections).connect(room);
+        for (const [seconds, level] of [[0.137, 0.48], [0.319, 0.24]]) {
+          const delay = ac.createDelay(0.35);
+          delay.delayTime.value = seconds;
+          plate.connect(delay).connect(gain(ac, level)).connect(send);
+          echoes.push(delay);
+        }
       }
       return local;
     }
     function clearInterior() {
+      plate.disconnect();
+      for (const delay of echoes) delay.disconnect();
+      echoes.length = 0;
       lining.disconnect();
       reflections?.disconnect();
       reflections = undefined;
@@ -214,7 +228,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       set(room.gain, mix.surround);
     }
     tune(true);
-    return { input, thunder, clap, silence, tune, interior, send, clearInterior,
+    return { input, thunder, clap, silence, tune, interior, metal, send, clearInterior,
       disconnect() { direct.disconnect(); returns.disconnect(); ring.disconnect(); room.disconnect(); local.disconnect(); } };
   }
   let pod: ReturnType<typeof cabin> | undefined;
@@ -235,6 +249,14 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
   // Start times and the final end in the joint and pier recordings.
   const strains = [0, 1.04, 2.3, 3.38, 4.7];
   const groans = [0, 1.42, 3.26, 4.43, 6.57, 8.12, 10];
+  // Start the release before the recording's own short fade.
+  function fadeMetal(level: AudioParam, peak: number, start: number, duration: number) {
+    const end = start + duration, fade = Math.min(0.86, duration * 0.55);
+    level.setValueAtTime(peak, end - fade);
+    level.linearRampToValueAtTime(0.86 * peak, end - fade * 0.75);
+    level.linearRampToValueAtTime(0.26 * peak, end - fade * 0.32);
+    level.linearRampToValueAtTime(0, end);
+  }
   function releaseStrain(track: Strain) {
     if (track.source?.buffer) track.source.stop();
     track.source = undefined;
@@ -269,8 +291,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const peak = (shell ? 0.87 : 1) * (0.8 + 0.2 * Math.random());
       env.gain.setValueAtTime(0, t);
       env.gain.linearRampToValueAtTime(peak, t + 0.025);
-      env.gain.setValueAtTime(peak, t + duration - 0.11);
-      env.gain.linearRampToValueAtTime(0, t + duration);
+      fadeMetal(env.gain, peak, t, duration);
       src.connect(env).connect(side).connect(b.creak);
       src.onended = done;
       src.start(t, cuts[pick], cuts[pick + 1] - cuts[pick]);
@@ -330,7 +351,8 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     out.connect(kit.out as AudioNode);
     s.start(); o.start();
     const creak = gain(ac), creakTone = filt(ac, 'lowpass', 820);
-    creak.connect(creakTone).connect(out);
+    // The metal envelope ducks once, independently of the wind and rattles.
+    creak.connect(creakTone).connect(cabinMix(ac).metal);
     // Keep continuous vibration below the reflections from individual hits.
     out.connect(gain(ac, 0.48)).connect(cabinMix(ac).send);
     bed = { s, o, lp, bp, gW, gO, vibration, out, outside, hull, muffle, rattle, layers, panels, fittings,
@@ -360,6 +382,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
     if (ac) {
       const fade = cut ? 0.003 : 0.2;
       b.out.gain.setTargetAtTime(0, ac.currentTime, fade);
+      b.creak.gain.setTargetAtTime(0, ac.currentTime, fade);
       b.orbit?.gain.setTargetAtTime(0, ac.currentTime, fade);
       b.outside.gain.setTargetAtTime(0, ac.currentTime, fade);
       const end = ac.currentTime + (ac.state === 'running' && sound.on ? 5 * fade : 0);
@@ -369,7 +392,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       for (const track of [b.joint, b.shell]) if (track.source?.buffer) track.source.stop(end);
       for (const src of [b.hull, b.echo, b.undertone, ...b.layers]) if (src.buffer) src.stop(end);
     }
-    setTimeout(() => { b.out.disconnect(); b.outside.disconnect(); b.orbit?.disconnect(); }, 1200);
+    setTimeout(() => { b.out.disconnect(); b.creak.disconnect(); b.outside.disconnect(); b.orbit?.disconnect(); }, 1200);
   }
   let alarm: AudioBufferSourceNode | undefined;
   let arc: AudioBufferSourceNode | undefined;
@@ -392,9 +415,12 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       pan.pan.setValueAtTime(start, t);
       pan.pan.linearRampToValueAtTime(end, t + travel);
       src.buffer = buffer;
-      src.connect(pan).connect(gain(ac, level)).connect(cabinMix(ac).interior());
+      const env = gain(ac, level), bus = cabinMix(ac);
+      const local = bus.interior(), span = duration ?? buffer.duration;
+      if (name === 'creak') fadeMetal(env.gain, level, t, span);
+      src.connect(pan).connect(env).connect(name === 'creak' ? bus.metal : local);
       src.onended = () => failures.delete(src);
-      src.start(t, offset, duration ?? buffer.duration);
+      src.start(t, offset, span);
     }, () => failures.delete(src));
   }
   function silenceAlarm() {
@@ -516,15 +542,12 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       const level = 0.14 + 0.7 * stress ** 1.3 + 0.12 * load;
       // The recorded buckles take over from the random strains.
       const yieldMix = Math.max(0, Math.min(1, (altitude + 595) / 22));
-      bed.creak.gain.setTargetAtTime(loaded ? mix.creak * level * duck * yieldMix : 0, t, duck < 1 ? 0.022 : 0.18);
+      bed.creak.gain.setTargetAtTime(loaded ? mix.creak * level * duck * yieldMix : 0, t, duck < 1 ? 0.12 : 0.18);
       bed.creakTone.frequency.setTargetAtTime(820 + 1950 * stress, t, 0.35);
+      // Stop admitting new strains at a boundary. Let the last one decay.
       if (loaded && yieldMix === 1 && mix.creak) {
         strain(ac, bed, bed.joint, stress);
         if (altitude <= BROWN_TOP) strain(ac, bed, bed.shell, stress);
-        else if (bed.shell.source) releaseStrain(bed.shell);
-      } else if (!loaded || !mix.creak) {
-        if (bed.joint.source) releaseStrain(bed.joint);
-        if (bed.shell.source) releaseStrain(bed.shell);
       }
       const weight = 1 + 0.28 * pressure;
       // Thick air sounds darker: the cut-off falls as the pressure grows.

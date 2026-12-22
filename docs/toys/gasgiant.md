@@ -137,7 +137,9 @@ With sound on, the whole planet carries Star Chart's stereo rumble at the Sun's 
 
 The listener sits inside the pod. Wind, echo and thunder pass through a low-pass filter and four short stereo reflections. Sound lab > Cabin sets Muffling and Surround.
 
-Glass snaps, joint creaks, buckles, the alarm and the short keep their direct bearing. The cabin returns four reflections from 5.3 to 23.1 ms later. A 0.78 s stereo tail loses treble first. Vibration, hum, rattles and ambient metal feed the same return at a lower level. Surround sets the return level. Reset, mute, a hidden tab and the final whiteout cut the tail.
+Glass snaps, joint creaks, buckles, the alarm and the short keep their direct bearing. The cabin returns four reflections from 5.3 to 23.1 ms later. A 0.78 s stereo tail loses treble first. Vibration, hum and rattles feed the same return at a lower level. Surround sets the return level. Reset, mute, a hidden tab and the final whiteout cut the tail.
+
+Joint creaks and pier strains fade over the last 55% of each cut, up to 0.86 s. Two darker echoes feed the cabin reflections after 137 and 319 ms. A glass snap lowers the metal gradually. On ascent the last strain can finish across a layer boundary.
 
 Web Audio on the shared kit, muted by default. Wind gusts and darkens with pressure. A low hum climbs with depth. The cabin rattle splits one 45 s recording into a bass-heavy muffled layer and a dry layer. Two independent reads add slow panel rumble under sustained load and bright fittings on jolts. A single load estimate drives vibration, shake and rattle. It uses speed and layer depth, with peaks at the boundaries and separate pulses for the shelves. It settles in clear gaps and falls to zero at rest. Fracture jolts lift the rattle and open the filter. Reduced motion keeps the sound without moving the view.
 
