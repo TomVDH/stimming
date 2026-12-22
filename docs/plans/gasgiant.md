@@ -306,7 +306,7 @@ Tom: "for the window itself -- there is two layers -- what sticks against the wi
 | Against | Window seat's near fog (`wispDens`, `nearFog`, copied under a K marker): curtains and banks in the near 32 m, turned to run along the fall line, rushing up past the glass faster with the fall. Sixteen steps a pixel. Lit by the window's light and by the brightest flash from its bearing in capsule metres. Dense in the decks, thin in the voids. |
 | On | A trace of condensation hugs the gasket in orbit and in the white deck. Beads and runs follow the slipstream from Brown through Water only. A half-size bokeh pass (`shared/bokeh.js`) gives the view through the fog. |
 | Stress | The pane bows with pressure. At 25 km down the first fracture runs up from the lower seal. Each load advances one tip, with later forks starting on old splits. Each run bends the view and catches the lamp. Reduced motion shows the completed run without a jolt. |
-| Crush | At 640 km the glowing pane breaks. The rim passes the eye. Rising gas fills the frame and burns through to white before the planet returns. The sequence takes 4.8 s. Reduced motion skips the buckle, flying fragments and final plunge. |
+| Crush | At 640 km the glowing pane breaks. The hull compresses into darkness in two blows. Silence holds before the planet returns. The sequence takes 4.8 s. Reduced motion skips the buckle and flying fragments. |
 | Cost | GPU 2.8 to 4.4 ms a frame to -400 km, 7.9 at -600, at 1280 x 800 on the RTX 3070. |
 
 Frame time 7.8 ms median in the voids at -8, -170 and -270 km. March link 0.9 to 1.0 s on D3D11, all passes 1.5 s.

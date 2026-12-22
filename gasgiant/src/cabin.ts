@@ -59,7 +59,7 @@ uniform float uPortGain, uFog;
 uniform float uSoot;
 uniform vec4 uWalk;
 // Ice in the white deck, stress 0 to 1, the crush 0 to 1, the near fog's density.
-uniform float uIce, uStress, uDamage, uCrush, uNear, uFlowTime;
+uniform float uIce, uStress, uDamage, uCrush, uFold, uNear, uFlowTime;
 uniform vec3 uEye;
 uniform mat3 uLook;
 uniform vec2 uTan, uShake;
@@ -279,6 +279,13 @@ float joinFaces(float a, float b) {
 }
 // The upper rail bows first. The right cheek folds underneath.
 vec2 loadedPort(vec2 p, float z) {
+  if (uFold>0.0) {
+    // Opposing rails crumple onto the same jagged seam. The cheek follows.
+    float seam = 0.042*p.x+0.038*(vn(vec2(p.x*14.0,7.2))-0.5);
+    p.y += uFold*(0.038+seam+0.015*z/DEPTH);
+    p.x += uFold*(0.05+0.26*abs(p.y));
+    p /= max(vec2(0.015),1.0-vec2(uFold*uFold,1.08*uFold));
+  }
   // The exposed return softens before the cold side of the compression band.
   if (uLoad.y>0.18 && p.y>0.0) {
     float joint = vn(vec2(p.x*15.0,2.7));
@@ -935,11 +942,6 @@ void main() {
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);
       col = out_*(1.0-F-tint) + refl*F*uCabin.y;
-      // The failure front crosses the pane from the right.
-      if (breach>0.0) {
-        float release = 0.009+0.009*shard.x+0.017*length(p-vec2(0.37,0.05));
-        if (uCrush>=release) col = outside(vUv+uShake);
-      }
     }
   }
   if (uShort.y>0.0 && uShort.x>=0.0 && uShort.x<2.1) {

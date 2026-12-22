@@ -83,15 +83,13 @@ export function furnaceLoad(paneK: number, linerK: number, pressure: number) {
     + (pressure >= 870 ? 0.24 : 0) + (pressure >= 917 ? 0.11 : 0);
   return { glass, seal, pinch };
 }
-// Change scenes only while the whiteout covers the whole frame.
+// The top rail folds first. All four walls meet before the cut to orbit.
 export function crushView(phase: number) {
   return {
-    // The rail tears free in two kicks, then clears the eye.
-    lurch: phase < 0.011 ? 0 : phase < 0.02 ? 0.42 : phase < 0.03 ? 0.82 : 1,
-    fall: ramp(phase, 0.03, 0.82),
-    white: ramp(phase, 0.53, 0.73) * ramp(phase, 1, 0.83),
-    silent: phase >= 0.53,
-    orbit: phase >= 0.78,
+    fold: 0.32*ramp(phase, 0.003, 0.018) + 0.68*ramp(phase, 0.021, 0.047),
+    black: ramp(phase, 0.032, 0.049) * ramp(phase, 1, 0.49),
+    silent: phase >= 0.049,
+    orbit: phase >= 0.32,
   };
 }
 // Depth fixes the track, including on a reverse glide or reload.

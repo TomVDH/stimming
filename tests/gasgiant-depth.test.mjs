@@ -68,37 +68,31 @@ test('pressure releases before the hot glass and liner cool', () => {
   }
 });
 
-test('the rim kicks clear in less than 150 ms, before the plunge and whiteout', () => {
-  const kicks = new Set();
-  for (let ms = 0; ms <= 150; ms++) {
-    const frame = crushView(ms / 4800);
-    kicks.add(frame.lurch);
-    assert.equal(frame.white, 0);
-    if (frame.lurch < 1) assert.equal(frame.fall, 0);
-  }
-  assert.equal(kicks.size, 4, 'seated, two discrete kicks, clear');
-  assert.equal(crushView(150 / 4800).lurch, 1);
+test('the cabin folds twice and cuts to silence within a quarter second', () => {
+  const first = crushView(90/4800);
+  assert.ok(first.fold>0 && first.fold<0.5);
+  assert.equal(first.black,0);
+  assert.ok(crushView(160/4800).fold>first.fold);
+  const closed = crushView(240/4800);
+  assert.equal(closed.fold,1);
+  assert.equal(closed.black,1);
+  assert.ok(closed.silent);
 });
 
-test('the whiteout hides the return to orbit and keeps the cut silent', () => {
-  assert.deepEqual(crushView(-1), { white: 0, orbit: false, silent: false, lurch: 0, fall: 0 });
+test('the blackout hides the return to orbit and keeps the cut silent', () => {
+  assert.deepEqual(crushView(-1), { black: 0, orbit: false, silent: false, fold: 0 });
   let previous = crushView(0);
   for (let i = 1; i <= 100; i++) {
     const frame = crushView(i / 100);
     if (frame.orbit !== previous.orbit) {
-      assert.equal(previous.white, 1);
-      assert.equal(frame.white, 1);
+      assert.equal(previous.black, 1);
+      assert.equal(frame.black, 1);
     }
-    if (frame.white || frame.orbit) assert.ok(frame.silent);
-    if (i >= 28 && i <= 53) {
-      assert.equal(frame.lurch, 1, 'the frame has cleared');
-      assert.ok(frame.fall > previous.fall, 'the descent continues');
-    }
-    if (i <= 50) assert.equal(frame.white, 0, 'hold the clear view');
-    assert.ok(frame.orbit ? frame.white <= previous.white : frame.white >= previous.white);
+    if (frame.black===1 || frame.orbit) assert.ok(frame.silent);
+    assert.ok(frame.orbit ? frame.black <= previous.black : frame.black >= previous.black);
     previous = frame;
   }
-  assert.deepEqual(previous, { white: 0, orbit: true, silent: true, lurch: 1, fall: 1 });
+  assert.deepEqual(previous, { black: 0, orbit: true, silent: true, fold: 1 });
 });
 
 test('pressure builds through the voids without masking transition rattles', () => {
