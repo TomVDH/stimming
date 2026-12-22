@@ -205,7 +205,7 @@ const DEV = [
     snd.masterAlarm();
     touch();
   } },
-  { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; touch(); } },
+  { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; snd.failure('breach'); touch(); } },
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
@@ -812,8 +812,15 @@ function step(dt: number) {
   const pressure = bar(S.alt);
   const loading = S.v > 0 && S.approach === 1 && !cabinOff() && S.crush < 0;
   // Start each groan just before its joint yields.
+  if (loading && S.peakBar < 545 && pressure >= 545) snd.strain(false);
+  if (loading && S.peakBar < 660 && pressure >= 660) snd.strain(true);
   if (loading && S.peakBar < 758 && pressure >= 758) snd.failure('rail');
   if (loading && S.peakBar < 861 && pressure >= 861) snd.failure('cheek');
+  if (loading && !frozen) {
+    for (const threshold of [665, 770, 870, 917]) {
+      if (S.peakBar < threshold && pressure >= threshold) S.shake += TUNE.jolt * (threshold < 770 ? 0.5 : 1.6);
+    }
+  }
   S.peakBar = S.alt >= ALT_TOP ? 0 : Math.max(S.peakBar, pressure);
   let lvl = -S.alt >= TUNE.crackStart ? 1 : 0;
   while (lvl > 0 && lvl <= BREAKS.length && stress >= BREAKS[lvl - 1]) lvl++;
@@ -829,6 +836,7 @@ function step(dt: number) {
     : Math.min(S.crackLvl, Math.max(S.damage, S.crackLvl - 1) + dt / runTime);
   if (S.crush < 0 && S.alt <= ALT_DEEP + 0.01) {
     if (!cabinOff()) snd.failure('breach');
+    if (!frozen && !cabinOff()) S.shake += 4.2 * TUNE.jolt;
     S.crush = 0;
     S.slideTo = null; S.diving = false; S.v = 0;
     lastView.fresh = true;
@@ -837,7 +845,7 @@ function step(dt: number) {
     const before = crushView(S.crush);
     S.crush += dt / Math.max(frozen ? 3.8 : 0.5, TUNE.tCrush);
     const after = crushView(S.crush);
-    if (!before.silent && after.silent) snd.hide();
+    if (!before.silent && after.silent) snd.hide(true);
     if (!before.orbit && after.orbit) {
       film?.reset();
       S.approach = 0; S.alt = ALT_TOP; S.lum = luma(lightAt(S.alt)); S.melt = 0;
@@ -910,6 +918,7 @@ const deckAt = (h: number, optical = false) => Math.min(1, LAYERS.reduce((a, l) 
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
 const bench = (n: number) => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
 let frameNo = 0, mapAge = 1e9;
+let lastKick = -1;
 function render(dt: number) {
   const b = basis();
   const approach = S.approach < 1 ? approachView(S.approach, b.tan, S.yaw, S.pitch, S.lean) : null;
@@ -973,6 +982,10 @@ function render(dt: number) {
   const ending = crushView(phase);
   // The Dev preview returns to the seat under the whiteout.
   const cr = ending.orbit ? -1 : phase;
+  // Film must not blend the seated frame, the two kicks or the open view.
+  const kick = cr < 0 ? -1 : ending.lurch;
+  if (kick !== lastKick && film?.on) film.reset();
+  lastKick = kick;
   if (zone === 'deep') {
     march.uPit = b.pit.centre;
     march.uCardK = available ? TUNE.cardK : 0;
@@ -1090,7 +1103,7 @@ function render(dt: number) {
   cabin.uTan = b.tan;
   cabin.uBloomK = 0.55 * (1 - (path?.globe ?? 0));
   // With no frame the clouds fill the screen; bloom and shake stay.
-  cabin.uFrame = cabinOff() || path ? 0 : 1;
+  cabin.uFrame = cabinOff() || path || (cr >= 0 && ending.lurch === 1) ? 0 : 1;
   cabin.uTime = S.tGlass;
   cabin.uWipe = fx('fxWipe', S.wipe);
   cabin.uFlowTime = S.tWipe;

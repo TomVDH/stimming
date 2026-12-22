@@ -358,11 +358,12 @@ float joinFaces(float a, float b) {
 vec2 loadedPort(vec2 p, float z) {
   if (uLoad.z<=0.0) return p;
   float load = uLoad.z*(0.54+0.46*clamp(-z/DEPTH,0.0,1.0));
-  float buckle = load*(1.0+1.12*smoothstep(0.0,0.105,uCrush));
+  float buckle = load*(1.0+0.72*step(0.00001,uCrush));
   float rail = 1.0-smoothstep(0.0,0.37,abs(p.x-0.092));
   float cheek = 1.0-smoothstep(0.0,0.18,abs(p.y-0.055));
-  p.y += buckle*(0.042*rail+0.01)*clamp(p.y/INB.y,-0.47,1.0);
-  p.x += buckle*(0.012+0.018*cheek)*clamp(p.x/INB.x,-0.5,1.0);
+  float kink = max(0.0,1.0-abs(p.x-0.092)/0.14);
+  p.y += buckle*(0.062*rail+0.014+0.025*kink*step(0.64,uLoad.z))*clamp(p.y/INB.y,-0.47,1.0);
+  p.x += buckle*(0.021+0.042*cheek)*clamp(p.x/INB.x,-0.5,1.0);
   return p;
 }
 float sdRecess(vec2 p, float z) {
@@ -607,7 +608,7 @@ void main() {
   vec3 d = uLook * dE;
   vec3 v = -d;
   // The entry's flame and the flashes light the cabin with the window.
-  if (uFrame < 0.5 || uCrush >= 0.28) {
+  if (uFrame < 0.5) {
     vec3 c0 = outside(clamp(vUv + uShake, 0.001, 0.999));
     o = vec4(c0, 1.0);
     return;
@@ -719,7 +720,7 @@ void main() {
       // Stress: the pane bows in under the pressure, so the view swells and wavers.
       vec2 pn = p / INB;
       float bow = smoothstep(0.0,0.145,edge);
-      float buckle = uLoad.z*(0.36+0.64*smoothstep(0.0,0.115,uCrush));
+      float buckle = uLoad.z*(0.5+0.5*step(0.00001,uCrush));
       uv -= pn * vec2(1.0 / uAsp, 1.0) * (uStress*0.042+0.13*buckle) * bow;
       // Heat deep down: the air outside wavers.
       float shimmer = uHeat * (1.0-smoothstep(0.0,0.06+0.12*uHeat,edge));
@@ -743,11 +744,11 @@ void main() {
       vec2 cdir;
       float glint;
       float crack = cracks(p, min(uDamage + uShort.y*150.0*uCrush, 12.0), cdir, glint);
-      float breach = uShort.y*smoothstep(0.0,0.035,uCrush-0.072*length(p-vec2(0.41,0.07)));
+      float breach = uShort.y*step(0.00001+0.009*length(p-vec2(0.41,0.07)),uCrush);
       vec3 shard = vec3(0.0);
       if (breach>0.0) {
         shard = splinters(p,breach);
-        uv += (shard.xy-0.42*pn*breach)*uCrush*1.22;
+        uv += (shard.xy-0.42*pn*breach)*uCrush*8.0;
         crack = max(crack,shard.z);
       }
       uv += cdir * crack * 0.003 * vec2(1.0 / uAsp, 1.0);
@@ -814,7 +815,7 @@ void main() {
       lip += out_*(0.9+0.95*(1.0-smoothstep(1.0,4.0,uDamage)));
       lip += (W+out_)*glint*2.4;
       lip += backlight*uGauge.z*(1.3*wash+2.6*soak*smoothstep(756.0,935.0,uGauge.x));
-      lip += vec3(1.0,0.42,0.085)*uGauge.z*9.0*smoothstep(0.0,0.13,uCrush);
+      lip += vec3(1.0,0.42,0.085)*uGauge.z*9.0*breach;
       out_ = mix(out_,out_*0.18+lip*max(0.0,0.26+1.3*fr+0.6*cdir.x),crack);
       out_ += breach*lip*(0.12+0.23*shard.y);
       // The pane's edge sits in the gasket's shade.
@@ -835,13 +836,12 @@ void main() {
       col = out_*(1.0-F-tint) + refl*F*uCabin.y;
       // The failure front crosses the pane from the right.
       if (breach>0.0) {
-        float release = 0.086+0.068*shard.x+0.132*length(p-vec2(0.37,0.05));
-        col = mix(col,outside(vUv),smoothstep(release,release+0.015,uCrush));
+        float release = 0.009+0.009*shard.x+0.017*length(p-vec2(0.37,0.05));
+        if (uCrush>=release) col = outside(vUv+uShake);
       }
     }
   }
   // A flash outside lights the cabin for a moment: it is already in W.
   if (uShort.x>=0.0 && uShort.x<2.1) col += shortCircuit(d)*uGauge.z;
-  if (uCrush>0.0) col = mix(col,outside(vUv),smoothstep(0.16+0.07*uShort.y,0.28,uCrush));
   o = vec4(col, 1.0);
 }`;
