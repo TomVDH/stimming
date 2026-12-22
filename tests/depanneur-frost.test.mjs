@@ -86,6 +86,11 @@ test('powder peels off both roof edges and cars in waves, then settles', () => {
   const field = crystals(createSnow(), sites);
   field.step(0, 0, 0, 0);
   const base = field.at.slice();
+  // The front cornice catches the gust before the side street.
+  for (let i = 0; i < 35; i++) field.step(1/30, 3, -1.75, 0, GLINT, u => u < 0 ? 1 : 0);
+  assert.ok(field.flight.some(v => v > 0));
+  assert.ok(field.flight.every((v, i) => !v || sites[i].x < 0));
+  field.step(0, 0, 0, 0);
   const lifted = new Set(), waves = new Set();
   for (let frame = 0; frame < 90; frame++) {
     field.step(1/30, 3, -1.75, .85);
