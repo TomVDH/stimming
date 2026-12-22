@@ -77,16 +77,16 @@ export function createFog(view: View, sky: Sky, car?: ReturnType<typeof passingL
     }
     if (!car) return sum;
     const lit = sum.toVar();
-    for (const beam of car.beams) {
-      If(beam.power.greaterThan(0), () => {
+    If(car.beams[0].power.greaterThan(0), () => {
+      for (const beam of car.beams) {
         const v = p.sub(beam.at).toVar(), d2 = max(dot(v, v), .01).toVar();
         const way = v.mul(inverseSqrt(d2)).toVar();
-        const cone = smoothstep(Math.cos(beam.angle), .99, dot(way, beam.way));
+        const cone = smoothstep(beam.edge, beam.core, dot(way, beam.way));
         // Keep the unseen lamps out of the picture.
-        const k = cone.mul(beam.power).mul(smoothstep(1, 12, d2)).div(d2.add(6));
-        lit.addAssign(rgb(beam.color).mul(from(way, k.mul(.32), LOBE.beam)));
-      });
-    }
+        const k = cone.mul(beam.power).mul(smoothstep(.15, 3, d2)).div(d2.add(5));
+        lit.addAssign(beam.color.mul(from(way, k, LOBE.beam)));
+      }
+    });
     return lit;
   };
   // The density returns to street level beyond the shop's two ends.
