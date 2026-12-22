@@ -17,7 +17,7 @@ export const SSR: Record<string, number> = { res: .5, reach: 26, amount: .65, qu
 /** Each level is a share of the set's own light. shadow is 0 to 1; soft is in metres. */
 export const LEVEL = {
   street: uniform(1), shop: uniform(1), sky: uniform(1), snow: uniform(.4),
-  shadow: uniform(.9), soft: uniform(.1), density: uniform(.62), airGlow: uniform(.29),
+  shadow: uniform(.9), soft: uniform(.1), density: uniform(.62), airGlow: uniform(.39),
 };
 /** Objects on this layer throw a shadow in the shop's beams. */
 export const CASTS = 1;
