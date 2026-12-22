@@ -705,6 +705,8 @@ vec3 chamber(vec3 rd, float reach, vec3 col, float transmission) {
   }
   return col+bank*transmission+under;
 }
+// Each formation reports space to its skin, before the first density hit.
+float pitClearance = 1e4;
 // The updraft stays over one vent while the spiral strips its crown.
 float pitSpill(vec2 q, float h, float fine, float bank) {
   float s = 440.0-q.y;
@@ -715,6 +717,8 @@ float pitSpill(vec2 q, float h, float fine, float bank) {
   float across = q.x+92.0-237.0*smoothstep(24.0,302.0,s)+56.0*smoothstep(314.0,524.0,s);
   float above = h+315.0+12.0*smoothstep(3.0,155.0,s)+45.0*bend+81.0*tail;
   float crown = 1.0-smoothstep(38.0,112.0,s);
+  float gap = max(abs(across)-49.0,abs(above)-22.0-38.0*crown);
+  pitClearance = min(pitClearance,max(8.0,gap));
   if (abs(across)>63.0+7.0*crown || abs(above)>29.0+44.0*crown) return bank;
 
   // Boiling cells stretch into parallel folds as the wind takes them.
@@ -746,6 +750,7 @@ float pitSpill(vec2 q, float h, float fine, float bank) {
   sheet = min(sheet,abs(w.x-4.0)-6.0*split+12.0*(1.0-split));
   sheet = min(sheet,s-28.0)-16.0*smoothstep(474.0,528.0,s);
   float skin = max(head,sheet)+relief+stream*5.5*(warp.b-0.55);
+  pitClearance = min(pitClearance,max(0.0,-skin-2.5));
   if (skin < -3.5) return bank;
   if (fine>0.0 && skin<7.0) {
     vec3 fray = mix(rise,vec3(w,flow.z),stream)+4.0*cell.agb;
@@ -802,8 +807,9 @@ float cyclone(vec2 q, float h, float fine) {
   if (h > -319.0) return 0.0;
   float r = length(q);
   if (r < 49.0) return 0.0;
-  // Wind the same folds from the outer bands into the throat.
-  float turn = 0.007*uT + 2.55*log(r/280.0) + 0.019*min(h+350.0,0.0);
+  // The outer deck is a height field. Twist with depth only inside the bowl.
+  float level = mix(h,-365.0,smoothstep(118.0,285.0,r));
+  float turn = 0.007*uT + 2.55*log(r/280.0) + 0.019*min(level+350.0,0.0);
   vec2 sw = mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*q;
   float a = atan(sw.y,sw.x);
   vec4 eddy = textureLod(uVol,vec3(sw/530.0,0.24+0.0017*uT),0.0);
@@ -828,7 +834,10 @@ float cyclone(vec2 q, float h, float fine) {
   vec2 satellite;
   satellites(q,h,top,satellite);
   float face = min(top-h,radial-70.0);
-  if (face < -10.0) return 0.0;
+  if (face < -10.0) {
+    pitClearance = min(pitClearance,-face-5.0);
+    return 0.0;
+  }
   // The first two octaves also cast shadows across the next fold.
   float spin = 0.007*uT + 0.72*log(r/280.0);
   vec2 cells = mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*q;
@@ -841,6 +850,7 @@ float cyclone(vec2 q, float h, float fine) {
   }
   relief *= 1.0-0.38*satellite.x;
   float skin = face+relief;
+  pitClearance = min(pitClearance,max(0.0,-skin-1.0));
   float d = smoothstep(-0.8,2.4,skin)*(0.39+0.57*billow.a);
   if (d>0.0) {
     float lit = smoothstep(-1.5,3.0,relief+2.6*(ridge-0.5)+1.5*(curl.b-0.5));
@@ -875,6 +885,7 @@ float dens(vec3 p, float lod, float fine, float full) {
   float drop = 0.0;
   // @end
   // @seg pit
+  pitClearance = 1e4;
   float actual = h;
   h = pitHeight(p,actual);
   vec2 q = p.xz-uPit;
@@ -1643,7 +1654,7 @@ void main() {
     int n = int(uSteps);
     // @seg pit
     // The lowest quality rung used to stop in open gas before the far columns.
-    n = max(n,int(186.0*chamberView));
+    n = max(n,int(292.0*chamberView));
     // @end
     for (int i = 0; i < 400; i++) {
       if (i >= n || t > t1 || T < 0.02) break;
@@ -1659,8 +1670,6 @@ void main() {
       ds = mix(ds,min(ds,6.0*sk),smoothstep(260.0,900.0,camH));
       // @end
       // @seg pit
-      // Keep short steps through the thunderhead's crown.
-      if (p.y < -311.0 && p.y > -319.0 && abs(p.z-uPit.y-410.0)>110.0) ds = max(ds,2.5*sk);
       if (column.a>0.0 && t>=columnT) {
         col += T*column.rgb;
         T *= 1.0-column.a;
@@ -1702,6 +1711,20 @@ void main() {
       float dn = 0.0;
       if (local < 1.0) dn = dens(p, lod, uFine * (1.0 - smoothstep(1.5, 3.0, lod)), 1.0);
       dn = mix(dn,bank.r*1.12,local);
+      // @seg pit
+      // Approach the skin in small steps, including on a grazing ray.
+      // The same intervals integrate gas and cloud across the density cutoff.
+      if (chamberView>0.0 && t<1500.0) {
+        float free = pitClearance;
+        // A level ray above the deck can cross the gap in one long stride.
+        if (p.y> -319.0 && rd.y<0.0) free = min(free,8.0+(p.y+319.0)/-rd.y);
+        float stepKm = 0.38+0.0013*t+0.39*free;
+        float near = chamberView*(1.0-smoothstep(870.0,1500.0,t));
+        float gas = dn>0.003 ? 1.0 : 1.6;
+        ds = mix(ds,min(ds,stepKm/gas),near);
+        if (near>0.0 && dn>0.003 && pitClearance<1.0) refined = true;
+      }
+      // @end
       // Cross the open gas in longer steps. Keep the first cloud hit, the
       // floor, ceiling and the separately marched funnels at full detail.
       // @seg upper
