@@ -123,8 +123,11 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     if (moves) view.wake();
   };
   const size = () => {
-    const r = el().getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
-    renderer.setPixelRatio(watch.dpr(w, h));
+    const { width: w, height: h } = el().getBoundingClientRect();
+    if (!w || !h) return;
+    // High first drops to Standard. Keep the full effect stack.
+    const budget = watch.rung === 2 ? 1e6 : watch.rung >= 3 ? .74e6 : Infinity;
+    renderer.setPixelRatio(Math.min(watch.dpr(w, h), Math.sqrt(budget / (w * h))));
     renderer.setSize(w, h, false);
     topSize?.(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
     camera.aspect = w / h;
@@ -137,7 +140,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     fog?.reset();
     view.wake();
   };
-  const watch = detail({ maxDpr: 1.5, budget: 1.4e6, onChange: () => size() });
+  const watch = detail({ maxDpr: 1.5, budget: 1.4e6, steps: 3, settle: 2, onChange: () => size() });
 
   // last is the last drawn frame; tick is the last screen frame.
   let last = 0, tick = 0;
@@ -149,7 +152,12 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     sl.render();
     film.render(now);
   };
+  // Bound the queue so input cannot trail seconds behind the picture.
+  const queue = backend === 'webgpu' ? (renderer.backend as unknown as { device: GPUDevice }).device.queue : null;
+  let pending = 0;
+  const done = () => { pending--; };
   const loop = (t: number) => {
+    if (pending >= 2) return;
     const raw = tick ? (t - tick) / 1000 : 1 / 60;
     tick = t;
     if (film.on) { beat.fps = film.look.fps; if (!beat.due(t)) return; }
@@ -159,9 +167,13 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     awake -= dt;
     place(dt);
     for (const fn of fns) fn(dt);
-    // The raw time: the watch skips the long gaps of a hidden pane.
-    watch.frame(raw);
+    // Visibility resets tick. Long visible stalls still count as slow.
+    watch.frame(Math.min(raw, .5));
     draw(t);
+    if (queue) {
+      pending++;
+      queue.onSubmittedWorkDone().then(done, done);
+    }
     if (awake <= 0) { renderer.setAnimationLoop(null); last = tick = 0; }
   };
   let top: unknown = null, topSize: ((w: number, h: number) => void) | null = null, joined: unknown = null, bare: { add(n: unknown): unknown } | null = null;
@@ -204,6 +216,8 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     },
     render() { draw(performance.now()); },
     start() {
+      // Only the main camera needs lights and their shadow maps.
+      scene.traverse(o => { if (o instanceof GPU.Light) o.layers.set(2); });
       size();
       new ResizeObserver(size).observe(el());
       whenVisible(el(), (on: boolean) => {
