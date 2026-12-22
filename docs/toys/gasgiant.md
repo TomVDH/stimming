@@ -19,15 +19,15 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 
 ## Rules
 
-- One descent path. The capsule hangs where the hand lets go; the Depth slider retraces the path.
-- After the approach, a held dive at 1× takes about 3 min 37 s to crush depth. The ultra-cyclone takes about 1 min 10 s.
+- One press starts the descent at 0.85×. Hold to accelerate to 1.35×. Release to return to 0.85×. Depth retraces the path.
+- After the approach, automatic descent takes about 4 min 15 s to crush depth. Holding takes about 2 min 41 s. Flight diagrams and layer timings below use the original 1× clock for comparison.
 - Units are km and seconds; altitude counts from the 1 bar level. Thunder runs at 1.2 km/s, the speed of sound in hydrogen.
 - No more than three flash starts a second, always. Lightning starts in the water, indigo and last decks and the ultra-cyclone; none under the last deck.
 - The loop runs at full rate while the hand dives, the capsule moves or a flash runs. The bands flow and the storm turns at 30 fps until the toy sleeps. Deliberately paced frames do not lower detail. The WebGPU wet pane projects directly into its 960 × 500 sharp texture. Both backends skip the defocus pass on clear glass.
 
 ## Direction
 
-- The 10.3 s approach starts on the night side with the full rings in frame. The spark marks a stationary probe 260 km above the storm, just inside the sunlit edge. The camera closes on the crest over 2.1 s, then banks towards the black and white hull. The raymarched clouds appear before the camera reaches the probe. A short cut through black opens inside at the same altitude. Releasing during the cut finishes it at rest.
+- The approach starts on the night side with the full rings in frame. The spark marks a stationary probe 260 km above the storm, just inside the sunlit edge. The camera closes on the crest over 2.1 s, then banks towards the black and white hull. The raymarched clouds appear before the camera reaches the probe. A short cut through black opens inside at the same altitude. The cut runs at a fixed speed, then the descent continues.
 - A single band of haze softens both sides of the sunlit edge. Its gold fades into teal as the camera approaches. From 9,600 to 420 km above the planet, the cloud march and bloom replace the atlas over about 1.46 s. The eye resolves before the distant bands. Both views use the same rolls, sunward slopes, cloud palette and forward scattering near the storm. The first frame under the title warms those passes.
 - The shell has a satin ceramic skin, a carbon shield, a recessed radiator and metal edges. GGX shading uses sunlight through the rings, reflected clouds and ice. The shared Flare lights the unresolved probe. Dev > Flare sets size, veil, streak and ghosts.
 - The inner wall forms one continuous surface around the port, with no grid, tile joints or exposed bolts.
@@ -59,7 +59,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - Three decks with a void under each of the upper two (Tom, 2026-11-23). Hourglass towers join each floor to its ceiling, far off in the haze.
 - Veil, Nave and Indigo share a volume march. Two crosswinds draw out the last violet shelf. Openings in the folds admit shafts into the Nave. A downdraft runs between lanes of rising plumes. The gas expands, bends in the shear and sheds curls. Stronger plumes spread beneath the ceiling. The roots overlap the Indigo banks, where a turning downdraft opens above the ultra-cyclone. The view tips down to follow the opening except under reduced motion.
 - Indigo's hanging folds part 670 km from the cyclone axis. The capsule glides low towards the 560 km rim. The eye sweeps sideways across the port as the current takes hold.
-- The capsule closes 124 km in about 15 s. Crosswinds push it off course in both directions. The hull banks before the nose follows. Updrafts slow the fall and lift the nose. The same currents drive the cabin rattle. On release the capsule coasts and rights itself. Reduced motion keeps the mean course and speed without the banks.
+- The capsule closes 124 km in about 15 s. Crosswinds push it off course in both directions. The hull banks before the nose follows. Updrafts slow the fall and lift the nose. The same currents drive the cabin rattle. Between gusts the capsule rights itself. Reduced motion keeps the mean course and speed without the banks.
 - At −306 km the current starts the long turn. The capsule crosses the rim near −346 km, about 28 s after leaving Indigo. It rides the wall for 22 s, then drops through the 140 km throat 40 km off axis. The last deck rises in ragged crowns between the spiral folds. Both crossings use the same cloud volume for the view and shadows.
 - Indigo's underside uses the Nave's broad rolls at eight times the horizontal scale near the entry and 24 times in the distance. The roof flares out from the entry by up to 570 km, leaving about 670 km above the far floor before the folds. The lift affects the view, not the flight depth. A narrow opening casts indigo light across the far wall. The cooler ceiling and violet floor slide past together. The deck runs level into the lip, then sinks into the pit. A faint glow marks the throat.
 - The chamber extends the march to 4,800 km. Nine animated upper-void cards stand about 1,000 to 3,900 km from the entry. Uneven banks of indigo haze separate them. Their crowns follow the roof light and their feet sink into the deck. Distant strokes fire behind the columns, above the floor. They decay more slowly than the rim and pit flashes.
@@ -106,30 +106,30 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 | Slot | Holds |
 |---|---|
-| Actions | Dive (Space, hold) |
+| Actions | Sink (Space, press or hold) |
 | Slider | Depth: one evenly spaced notch inside each of the 14 layers, between Orbit and Crush. Ultra-cyclone lands at −274 km for the distant view. Abyss lands at −520 km and Furnace at −575 km. Drag, tap or use the arrow keys to choose a destination. The thumb holds the destination during the glide and follows the capsule during a free dive. On narrow screens Depth is in Settings. |
-| Settings | Dive rate (0.5×, 1× or 2× for a held dive), Performance (Look and Quality), Reset (back to the full planet) |
+| Settings | Performance (Look and Quality), Reset (back to the full planet) |
 
 | Input | Does |
 |---|---|
-| Hold on the stage | Dives; the fall gains speed, the frame shakes |
-| Release | The fall eases to a hang over about 3 s |
+| Press Sink or tap the stage | Starts automatic descent at 0.85× |
+| Hold Sink or the stage | Accelerates to 1.35× |
+| Release | Returns to 0.85× |
 | Drag | Looks round: 25 degrees each way, 15 up and down; the head moves a little |
 | Hover (mouse) | The head sways up to 2 cm with the pointer, as in Window seat; the aim follows a third of the way. Still under reduced motion |
 | Scroll | Leans to the glass or back into the seat. Leaning in levels the view, widens the field and looks straight out through the sealed port |
 | Pinch (two fingers) | Leans, as the scroll does; a pinch never dives |
-| Click | A short sink |
-| Space (hold) | The same as a hold |
+| Space | Press to sink, hold to speed up |
 
 ## Loading and state
 
-- The opening view frames the planet against space. Hold Space or hold the stage to descend. Depth skips the approach. Reduced motion goes straight to orbit on press. `?planet` starts fresh, `?alt=260` starts in orbit. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
-- At 42 km and above, the whole storm moves live. Below that, the first stop above −218 km allocates the far-view cubes when the bake is on. From −218 km down, the march stays live so the rotating bands and plumes move continuously. A held dive keeps the weather clock running.
+- The opening view frames the planet against space. Press Space or the stage to descend. Depth skips the approach. Reduced motion goes straight to orbit on press. `?planet` starts fresh, `?alt=260` starts in orbit. The seat moves closer in portrait. The map covers 16,000 km across. Its 1,024 samples per side fall about 1.4 km apart at the eye. The belts bend into three feeder arms that spiral down to a dark, closed cloud floor. The map clock runs at 7.5× in orbit and eases to 1.5× below the tops. The camera levels out during entry.
+- At 42 km and above, the whole storm moves live. Below that, the first stop above −218 km allocates the far-view cubes when the bake is on. From −218 km down, the march stays live so the rotating bands and plumes move continuously. Automatic descent keeps the weather clock running.
 - Look starts on Lively. Film uses the shared Film card on both renderers. It defaults to 30 fps, with shutter blur on turns and lean, frame blending and grain. The capsule, alarms and sound keep their own clock. Dev exposes the Film and Lens settings.
 - On a turn, the history pass looks up each ray in the previous view. New edges use only the current image. A fast descent or a flash shortens the history.
 - Three.js 0.186.1 WebGPURenderer runs the dive by default. The cloud volumes, distant cube strips, cabin and final grade use Three render targets and node materials. The shared TSL pane refracts a 960 × 500 projection on the same device. Dry frames skip that pass. The four march zones (tops, top, mid, deep) compile in parallel before the first frame. Over 12 km only the top deck renders: its cover is whole, so rays stop at its base (Tom, 2026-11-24: "only the layer that's visible renders"). Every zone's rays stop at its floor.
 - Firefox, `?gl`, `?legacy`, the original `?bench` and a failed WebGPU start take WebGL2. On GL only the start zone links before the first frame. The others link in the background. The capsule holds at a zone's edge until it links. `?gpu` requires WebGPU. Device loss saves the spot and retries on GL.
-- Both backends load `funnels.bin` below 70 km during a held dive, on choosing the upper void with Depth, or on arrival near the void. The gzip stream holds three varieties with 12 frames each at 512 by 344 pixels. RG8 holds light and alpha in 16.1 MiB with mips. Distance sets the mip level. To regenerate after changing the card bake, open `gasgiant/probe-flipbook.html?export` locally and save `funnels.bin` in `gasgiant/`. If the asset cannot load, the GPU bakes one layer per animation frame. Only the probe offers BC5 packing.
+- Both backends load `funnels.bin` below 70 km during descent, on choosing the upper void with Depth, or on arrival near the void. The gzip stream holds three varieties with 12 frames each at 512 by 344 pixels. RG8 holds light and alpha in 16.1 MiB with mips. Distance sets the mip level. To regenerate after changing the card bake, open `gasgiant/probe-flipbook.html?export` locally and save `funnels.bin` in `gasgiant/`. If the asset cannot load, the GPU bakes one layer per animation frame. Only the probe offers BC5 packing.
 - A reload or a lost GPU context resumes at the same depth and look, within 30 minutes, in the same tab.
 
 ## Sound

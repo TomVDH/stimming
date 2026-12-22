@@ -21,8 +21,8 @@ test('indirect light returns to the front wall from both halves of the port', ()
   assert.ok(Math.max(...map) < 255, 'no clipped bounce weights');
 });
 
-test('instrument warns, shorts and stays dark for the last 2.5 seconds at each held rate', () => {
-  for (const speed of [2.5, 5, 10]) {
+test('instrument warns, shorts and stays dark for the last 2.5 seconds at cruise and boost', () => {
+  for (const speed of [5 * 0.85, 5 * 1.35]) {
     let state = 0;
     let warningSeconds = 0;
     const seen = new Set();

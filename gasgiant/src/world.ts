@@ -45,7 +45,7 @@ export function meterState(h: number, speed: number, previous: number, seekingCr
   if (bar(h) < 500) return 0;
   if (gasKelvin(h) < 1080) return 1;
   const remaining = h - ALT_DEEP;
-  // The Depth slider brakes near its stop. A held dive keeps its selected speed.
+  // The Depth slider brakes near its stop. Free descent uses the hull speed.
   // The final glide runs at 10 km/s and takes another 0.5 s to brake.
   const travel = seekingCrush ? 20 : 2.5 * speed;
   if (remaining > 54) return 2;
