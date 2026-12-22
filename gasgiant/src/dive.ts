@@ -289,7 +289,7 @@ const ui = initPage({ id: ID, bar: {
   quality: true,
   performance: [{
     type: 'choice', id: 'look', label: 'Look', value: 'lively', persist: true,
-    hint: 'Film adds shutter blur, frame blending and grain at 30 frames per second.',
+    hint: 'Film blends frames and adds grain at 30 fps. WebGPU also adds shutter blur.',
     options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }],
     onPick: setLook,
   }],
@@ -453,7 +453,14 @@ async function setup() {
   watch.step('link');
   // Keep the GL canvas unclaimed until the WebGPU start succeeds.
   const candidate = canvas.cloneNode(false) as HTMLCanvasElement;
-  gpu = await startGPU(candidate, BENCH || QS.has('legacy'));
+  const recovery = QS.has('recoverGL');
+  if (recovery) {
+    // Consume the device-loss retry. A normal reload tries WebGPU again.
+    const url = new URL(location.href);
+    url.searchParams.delete('recoverGL');
+    history.replaceState(history.state, '', url);
+  }
+  gpu = await startGPU(candidate, BENCH || QS.has('legacy') || recovery);
   if (gpu) {
     film = gpu.film;
     canvas.replaceWith(candidate);
@@ -474,7 +481,8 @@ async function setup() {
       saveSpot();
       const url = new URL(location.href);
       url.searchParams.delete('gpu');
-      url.searchParams.set('gl', '');
+      url.searchParams.set('recoverGL', '');
+      url.searchParams.delete('alt');
       location.replace(url);
     });
     if (QA) globalThis.__gg.gpuBench = async n => {
@@ -739,8 +747,8 @@ function filmCamera(b: ReturnType<typeof basis>): FilmCamera {
   const [rx, ry, rz] = b.right.map(v => v / x);
   const [ux, uy, uz] = b.up.map(v => v / y);
   const [zx, zy, zz] = b.fwd.map(v => -v);
-  // Infinite far plane. WebGPU clips at zero, WebGL at minus one.
-  const z = gpu ? -1 : -2;
+  // Infinite far plane. WebGPU clips at zero.
+  const z = -1;
   return {
     world: [rx,ry,rz,0, ux,uy,uz,0, zx,zy,zz,0, 0,0,0,1],
     view: [rx,ux,zx,0, ry,uy,zy,0, rz,uz,zz,0, 0,0,0,1],
@@ -1256,11 +1264,12 @@ function render(dt: number) {
   const f: Frame = { zone, moving, globeOnly, levels: D.level > 0 ? 5 : 3, updateMap, march, portView, aftView, baked, strips, swap, rain,
     history, cabin, final: { uLight: (approach?.light ?? 1)*(1-ending.black),
       uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
-  const camera = film?.on ? filmCamera(b) : undefined;
-  if (gpu) gpu.render(f, BK.N, camera);
+  if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(b) : undefined);
   else {
     renderGL(f);
-    if (camera) film?.render(performance.now(), camera);
+    // The GL shutter darkens moving pixels in a crosshatch. Without a
+    // camera the shared pass still blends frames and applies the finish.
+    if (film?.on) film.render(performance.now());
   }
   if (swap && j) {
     BK.fade = j.roll ? 0 : 1;
