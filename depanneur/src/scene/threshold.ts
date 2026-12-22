@@ -2,6 +2,7 @@
 import { CylinderGeometry, Group, MeshStandardMaterial, PlaneGeometry } from 'three/webgpu';
 import { EMPTIES, NEWS } from '../measures.ts';
 import { M, PACKS, box, put } from './kit.ts';
+import { snowCap } from './loft.ts';
 import { mottledGlass, notices, paint, sticker, streetBlade } from './print.ts';
 
 function concrete() {
@@ -31,7 +32,16 @@ function crates(side: Group) {
       for (const y of [0, .1, .19, .27]) box(face, m, [-.21, .21], [y, y + .05], [.19, .21]);
       for (let i = -3; i <= 3; i++) box(face, m, [i * .064 - .013, i * .064 + .013], [.05, .28], [.19, .21]);
     }
-    if (a + b === 2) box(crate, M.snow, [-.216, .216], [.31, .37], [-.217, .217]);
+    if (a + b === 2) {
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        if (i === j || (a && j < 0)) continue;
+        const x = i * .115, z = j * .115;
+        put(crate, new CylinderGeometry(.019, .049, .083, 9), M.wood, x, .321, z);
+        put(crate, new CylinderGeometry(.016, .019, .084, 9), M.wood, x, .398, z);
+        put(crate, new CylinderGeometry(.02, .02, .013, 9), M.black, x, .44, z);
+      }
+      snowCap(crate, (u, v, h) => [.219 * u, .318 + h, .219 * v], a ? .067 : .086, b);
+    }
   }
 }
 
@@ -60,8 +70,14 @@ export function threshold(front: Group, side: Group, cut: Group) {
   box(front, M.iron, [x - .26, x + .26], [.53, 1.01], [face, face + .02]);
   sticker(front, paper.daily, x, .76, face + .022, .44, .39, .02);
   box(front, M.steel, [x - .19, x + .11], [1.04, 1.09], [face, face + .08]);
-  box(front, M.black, [x + .18, x + .22], [1.04, 1.14], [face, face + .01]);
-  box(front, M.snow, [x - .32, x + .32], [1.18, 1.29], [z - .28, face + .01]);
+  for (const at of [x - .248, x + .248]) {
+    box(front, M.trim, [at - .012, at + .012], [.553, .993], [face + .02, face + .027]);
+    for (const y of [.58, .96]) put(front, new CylinderGeometry(.009, .009, .014, 6), M.iron, at, y, face + .029).rotation.x = Math.PI / 2;
+  }
+  box(front, M.steel, [x + .136, x + .252], [1.026, 1.162], [face, face + .016]);
+  box(front, M.black, [x + .156, x + .231], [1.11, 1.124], [face + .016, face + .02]);
+  put(front, new CylinderGeometry(.023, .023, .026, 12), M.iron, x + .19, 1.065, face + .019).rotation.x = Math.PI / 2;
+  snowCap(front, (u, v, h) => [x + .329 * u, 1.19 + h, z + .291 * v], .136, 7);
   crates(side);
   const sheets = [
     sticker(side, paper.returns, 2.55, 1.29, .009, .52, .34, -.06),
@@ -76,6 +92,9 @@ export function threshold(front: Group, side: Group, cut: Group) {
   box(cut, step, [-1.15, 1.15], [0, .15], [-.3, .8]);
   for (const [y, edge] of [[.3, .45], [.15, .8]]) {
     box(cut, M.steel, [-.94, .94], [y - .03, y + .002], [edge - .025, edge + .006]);
+    for (const side of [-1, 1]) {
+      snowCap(cut, (u, v, h) => [side * .81 + u * .135, y + h, edge - .17 + .178 * v], .062, 3 * side);
+    }
   }
   box(cut, M.tyre, [-.53, .53], [.3, .314], [.03, .395]);
   for (let x = -.5; x <= .5; x += .032) box(cut, M.black, [x, x + .009], [.314, .32], [.04, .38]);

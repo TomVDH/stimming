@@ -1,11 +1,12 @@
 // The corner building above the shop: brick, deep windows, a bracketed cornice, the flat's door and stair.
 // HOUSE in measures.ts holds its outer size.
 import { CubicBezierCurve, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Path, PlaneGeometry, Shape, Vector2, type Group, type Material, type Mesh } from 'three/webgpu';
-import { CUT, FLUE, FRONT, HOUSE } from '../measures.ts';
+import { CUT, FLUE, FRONT, HOUSE, STAIR } from '../measures.ts';
 import { GLASS, OPENINGS, type Opening } from './flat.ts';
 import { M, box, icicles, live, matte, put, type Span } from './kit.ts';
 import { brick, stone } from './houses.ts';
-import { curvedStair } from './things.ts';
+import { curvedStair } from './stairs.ts';
+import { snowCap } from './loft.ts';
 
 const { side: S, h: H, floor2: F } = HOUSE;
 /** The wall's depth round a window, in metres. */
@@ -112,20 +113,46 @@ function crown(front: Group, side: Group) {
 
 /** The flat's landing and the stair down to the walk. */
 function landing(g: Group) {
-  const x0 = -9.45, x1 = -8, D = 1.15;
+  const x0 = -9.45, x1 = STAIR.x, D = STAIR.z + STAIR.half + .025;
   box(g, M.iron, [x0, x1], [F - 0.14, F - 0.02], [0, D]);
   cap(g, [x0 + 0.02, x1 - 0.02], F - 0.02, [0, D - 0.02], 0.1);
   for (const x of [x0 + 0.1, x1 - 0.16]) {
-    const s = box(g, M.iron, [x, x + 0.06], [F - 0.6, F - 0.55], [-0.05, 1]);
-    s.position.y = F - 0.42; s.rotation.x = -0.55;
+    const span = D - .12, rise = .74, length = Math.hypot(span, rise);
+    const s = box(g, M.iron, [x, x + .06], [-.035, .035], [-length / 2, length / 2]);
+    s.position.set(x + .03, F - .14 - rise / 2, span / 2);
+    s.rotation.x = -Math.atan2(rise, span);
+    box(g, M.iron, [x - .026, x + .086], [F - 1, F - .1], [0, .04]);
   }
   for (let x = x0; x < x1; x += 0.115) box(g, M.iron, [x, x + 0.018], [F, F + 0.95], [D - 0.03, D - 0.012]);
   for (let z = 0.06; z < D - 0.05; z += 0.115) box(g, M.iron, [x0, x0 + 0.018], [F, F + 0.95], [z, z + 0.018]);
   box(g, M.iron, [x0, x1], [F + 0.93, F + 0.97], [D - 0.045, D + 0.005]);
   box(g, M.iron, [x0 - 0.01, x0 + 0.035], [F + 0.93, F + 0.97], [0, D]);
   cap(g, [x0, x1], F + 0.97, [D - 0.04, D], 0.035);
-  for (const x of [x0, x1 - 0.05]) box(g, M.iron, [x, x + 0.05], [F - 0.1, F + 1.06], [D - 0.05, D]);
-  curvedStair(g, x1, 0.6, 1.1, F - 0.06);
+  box(g, M.iron, [x0, x0 + .05], [F - .1, F + 1.06], [D - .05, D]);
+  box(g, M.iron, [x0, x1], [F + .75, F + .78], [D - .04, D - .01]);
+  curvedStair(g);
+}
+
+/** Two services on the side wall, one for each floor. */
+function services(g: Group) {
+  for (const x of [8.61, 8.99]) {
+    put(g, new CylinderGeometry(.024, .024, 3.35, 8), M.steel, x, 1.93, .085);
+    for (const y of [.64, 2.32, 3.23]) box(g, tin, [x - .067, x + .067], [y, y + .04], [0, .119]);
+    box(g, tin, [x - .161, x + .161], [1.27, 1.82], [0, .156]);
+    box(g, M.steel, [x - .147, x + .147], [1.29, 1.786], [.156, .169]);
+    for (const [r, z, mat] of [[.113, .178, M.iron], [.098, .21, M.trim], [.083, .24, M.frame]] as const) {
+      put(g, new CylinderGeometry(r, r, .035, 16), mat, x, 1.6, z).rotation.x = Math.PI / 2;
+    }
+    box(g, M.black, [x - .051, x + .051], [1.593, 1.616], [.257, .26]);
+    snowCap(g, (u, v, h) => [x + .17 * u, 1.82 + h, .078 + v * .094], .066, x * 9);
+  }
+  box(g, M.iron, [7.08, 7.92], [.62, 1.24], [0, .04]);
+  for (let i = 0; i < 8; i++) {
+    const y = .674 + i * .072;
+    box(g, tin, [7.101, 7.899], [y, y + .015], [.035, .113]).rotation.x = .56;
+  }
+  box(g, M.steel, [7.045, 7.955], [1.24, 1.27], [0, .16]);
+  snowCap(g, (u, v, h) => [7.5 + .47 * u, 1.27 + h, .085 + .092 * v], .09);
 }
 
 /** Builds the corner house round the shop. It gives back the glass of the flat. */
@@ -149,6 +176,7 @@ export function building(g: Group, front: Group, side: Group): Pane[] {
   cap(side, [0, S], F + 0.18, [0, 0.09], 0.05);
   crown(front, side);
   landing(front);
+  services(side);
   // A rain pipe beside the door.
   box(front, tin, [-7.48, -7.28], [H - 0.92, H - 0.68], [0, 0.16]);
   put(front, new CylinderGeometry(0.045, 0.045, H - 1.1, 10), tin, -7.38, (H - 0.9) / 2 + 0.1, 0.08);

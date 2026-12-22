@@ -3,7 +3,7 @@ import { Group, Mesh } from 'three/webgpu';
 import { float, normalGeometry } from 'three/tsl';
 import { CASTS, LEVEL } from '../light.ts';
 import { HOUSE, HYDRANT, PARKED, POSTS, SIGNPOST } from '../measures.ts';
-import { M, bake, box } from './kit.ts';
+import { M, bake } from './kit.ts';
 import type { SnowLook } from '../snow/look.ts';
 import { roofSites, walkSites, type Site } from '../snow/crystals.ts';
 import { PAINT, car } from './cars.ts';
@@ -57,8 +57,8 @@ export function createStreet(look: SnowLook): Street {
   car(g, PARKED.x, -23, Math.PI / 2, { shape: 'hatch', paint: PAINT.green, snow, seed: 7 });
   // These stand in the shop's beams: they throw a shadow there.
   car(near, PARKED.x, PARKED.z, Math.PI / 2, { shape: 'hatch', paint: PAINT.red, snow, near: true, wipers: true });
-  person(near, 2.3, 0.02, 2.2, -Math.PI * 0.75, { coat: M.coat2 });
-  person(near, -4.9, 0.02, 1.6, -Math.PI / 2, { box: true });
+  person(near, 2.02, .012, 1.95, -Math.PI * .75, { coat: M.coat2 });
+  person(near, -4.51, .014, 1.63, -1.36, { box: true });
   bake(g);
   for (const m of bake(near).children) m.layers.enable(CASTS);
   g.add(near);
