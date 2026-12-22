@@ -140,7 +140,7 @@ const TUNE_DEF = {
   cabin: 'on', devPitch: 0, devYaw: 0, cant: 8, gi: 1, reflection: 1,
   rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34, slipstream: 1,
   slitSide: 'centre', slitLight: 1.45, slitAngle: 0, slitWidth: 36, slitOffset: 0,
-  crackStart: 70,
+  crackStart: 25,
   pix: 'auto', march: 'half', steps: '1',
   sunAz: SUN_AZ, sunEl: SUN_EL,
   expo: 1, gainMax: 8,
@@ -246,7 +246,7 @@ const DEV = [
   slider('Glass rain', 'wet', 'Drop strength', 0, 2, 0.01),
   slider('Glass rain', 'fogK', 'Pane mist', 0, 2, 0.01),
   choice('Pressure', 'cracks', 'Cracks', [['depth', 'By depth'], ['off', 'Off'], ['full', 'Full']]),
-  slider('Pressure', 'crackStart', 'First crack (km down)', 50, 560, 5),
+  slider('Pressure', 'crackStart', 'First crack (km down)', 5, 560, 5),
   slider('Pressure', 'jolt', 'Fracture jolt', 0, 3, 0.05),
   slider('Pressure', 'tCrush', 'Crush (s)', 0.5, 8, 0.1),
   ...moduleRows('rushfog', rush, () => touch()),
@@ -859,8 +859,8 @@ function step(dt: number) {
   const bearing: Vec2 = S.alt > 0 ? aimOnDeck(b) : [-b.Z[0], -b.Z[2]];
   stepBolts(B, dt, { alt: S.alt, aim: bearing, soft: frozen, live: timeK > 0 && TUNE.flash > 0, deck: deckAt(S.alt) });
   for (const hd of B.heard.splice(0)) {
-    const side = hd.pos[0] * b.X[0] + hd.pos[2] * b.X[2];
-    snd.thunder(hd.distance, hd.level, clamp(side / hd.distance, -1, 1), { returning: hd.returning });
+    const side = hd.pos[0] * b.X[0] + (hd.pos[1] - S.alt) * b.X[1] + hd.pos[2] * b.X[2];
+    snd.thunder(hd.distance, hd.level, clamp(side / hd.distance, -1, 1), { returning: hd.returning, wall: hd.wall });
   }
   // Air loads the hull during entry, then buffets it in clouds.
   const speed = S.approach < 1 ? 0 : Math.abs(S.v);
@@ -894,8 +894,8 @@ const entryHeat = () => S.approach < 1 ? 0 : smooth(200, 158, S.alt) * smooth(11
   * smooth(2, 9, S.v);
 // The outer laminate crazes before the pressure window fails.
 const stressAt = (h: number) => Math.pow(clamp((-TUNE.crackStart - h) / (-TUNE.crackStart - ALT_DEEP), 0, 1), 1.2);
-// The first hairline extends in the shelves, then below the Nave.
-const BREAKS = [0.075, 0.22, 0.38, 0.54, 0.68, 0.79, 0.86, 0.92, 0.96, 0.98, 0.994];
+// The sill split extends in Brown. The rail cracks in Water.
+const BREAKS = [0.034, 0.075, 0.155, 0.296, 0.44, 0.593, 0.724, 0.837, 0.922, 0.971, 0.992];
 // The eye's gain: it opens as the light fails, up to 8 times.
 const gainAt = (lum: number) => clamp(Math.pow(Math.max(lum, 1e-7), -0.5), 1, TUNE.gainMax);
 // How deep in a deck the eye is: 0 in the air and the voids, 1 inside cloud.

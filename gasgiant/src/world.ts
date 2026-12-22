@@ -122,7 +122,7 @@ export const LAYERS: Layer[] = [
   { id: 'veil', kind: 'haze', top: -140, bot: -158 },
   { id: 'nave', kind: 'void', top: -158, bot: -230 },
   { id: 'indigo', kind: 'deck', top: -230, bot: PIT_TOP, bolts: 1 },
-  { id: 'ultra-cyclone', kind: 'void', top: PIT_TOP, bot: PIT_BASE, bolts: 0.18 },
+  { id: 'ultra-cyclone', kind: 'void', top: PIT_TOP, bot: PIT_BASE, bolts: 0.43 },
   { id: 'last', kind: 'deck', top: PIT_BASE, bot: -500, bolts: 0.3 },
   { id: 'abyss', kind: 'dark', top: -500, bot: -540 },
   { id: 'furnace', kind: 'void', top: -540, bot: ALT_DEEP },

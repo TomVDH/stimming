@@ -16,12 +16,12 @@ const MAX_PER_S = 3;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const logn = (mu: number, sd: number) => Math.exp(mu + sd * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
 
-interface Discharge { distance?: number; wall?: boolean }
+interface Discharge { distance?: number; wall: boolean }
 interface Stroke {
   pos: Vec3; level: number; wait: number; on: boolean; age: number;
   discharge: Discharge; returning: boolean;
 }
-interface Heard { pos: Vec3; level: number; distance: number; returning: boolean }
+interface Heard { pos: Vec3; level: number; distance: number; returning: boolean; wall: boolean }
 export interface BoltState { strokes: Stroke[]; next: number; starts: number[]; heard: Heard[]; clock?: number; feederLit?: boolean }
 
 export function makeBolts(): BoltState {
@@ -47,10 +47,12 @@ export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck
   const st = stormFor(alt);
   if (alt > -295 || alt < -325) B.feederLit = false;
   // Inside a deck the storm is all round: flashes come three times as often.
-  const rate = st ? (0.22 + 0.55 * deep) * (1 + 2 * deck) * st.bolts * (soft ? 0.5 : 1) : 0;
+  const inside = st?.id === 'ultra-cyclone' && alt < -336;
+  const rate = st ? (0.22 + 0.55 * deep) * (inside ? 1.65 : 1 + 2 * deck) * st.bolts * (soft ? 0.5 : 1) : 0;
   B.next -= dt;
   if (live && st && rate > 0 && B.next <= 0 && !B.strokes.some(s => !s.on)) {
     B.next = 1.5 - Math.log(1 - Math.random()) / rate;
+    if (inside) B.next = Math.min(B.next, soft ? 12 : 7);
     burst(B, alt, aim, soft, st);
   }
   if (!st) B.strokes = B.strokes.filter(s => s.on);
@@ -63,7 +65,7 @@ export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck
       // Schedule only when the flash guard actually admits the stroke.
       const distance = s.discharge.distance ??= Math.hypot(s.pos[0], s.pos[1] - alt, s.pos[2]);
       if (distance <= 45) {
-        B.heard.push({ pos: s.pos, distance, level: Math.min(1.15, Math.sqrt(s.level)), returning: s.returning });
+        B.heard.push({ pos: s.pos, distance, level: Math.min(1.15, Math.sqrt(s.level)), returning: s.returning, wall: s.discharge.wall });
       }
     }
     s.age += dt;
@@ -76,9 +78,9 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
   const chance = Math.random();
   const wall = st.id === 'ultra-cyclone';
   const close = !wall && !soft && alt <= st.top && chance < 0.08;
-  const far = wall ? alt > -347 || alt < -418 || chance > 0.68 : chance >= 0.79 || alt > st.top + 10;
+  const far = wall ? chance > (alt > -336 ? 0.4 : 0.73) : chance >= 0.79 || alt > st.top + 10;
   if (wall) {
-    // Distant banks flash first. Nearby discharges follow the sloping wall.
+    // Separate the thunder overhead from the silent far wall.
     const { centre, bearing } = cycloneTrack(alt);
     if (!B.feederLit && alt <= -300 && alt >= -318) {
       // Aim one scheduled flash between the two satellite eyes.
@@ -86,12 +88,21 @@ function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, st: StormLay
       x = centre[0] + 31;
       z = centre[1] + 345;
       h = -371;
+    } else if (!far && alt > -336) {
+      // Charge follows the hanging rolls, then the torn anvil.
+      const a = bearing + rnd(-1.1, 1.1), distance = rnd(12, 31);
+      x = distance * Math.sin(a);
+      z = -distance * Math.cos(a);
+      h = alt + (alt > -295 ? rnd(6, 16) : -rnd(11, 23));
     } else {
-      const r = far ? rnd(210,285) : Math.hypot(...centre) + rnd(3,10);
-      const a = bearing + (far ? rnd(1.4,4.9) : -rnd(5,21)/r);
+      // Move the flashes down the inner surface as the pit narrows.
+      const r = far ? (alt < -410 ? rnd(78, 136) : rnd(108, 260))
+        : Math.max(72, Math.hypot(...centre) - rnd(7, 19));
+      const a = bearing + (far ? rnd(1.4,4.9) : rnd(-18, 18)/r);
       x = centre[0] - r*Math.sin(a);
       z = centre[1] + r*Math.cos(a);
-      h = far ? -369 - 0.046*(z-centre[1]) + rnd(-8,8) : alt-rnd(10,24);
+      const surface = -474 + 109 * Math.sqrt(Math.min(1, (r - 70) / 210)) - 0.046 * (z - centre[1]);
+      h = far ? surface + rnd(-6, 6) : Math.max(st.bot + 3, alt - 28, Math.min(alt - 9, surface + 4));
     }
   } else if (alt > 0) {
     // From above: somewhere on the deck ahead, near the view's aim.

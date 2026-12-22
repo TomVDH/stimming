@@ -166,10 +166,10 @@ vec3 stormLight(vec3 p, float body) {
     vec3 delta = f.xyz - p;
     float d2 = dot(delta,delta);
     // @seg pit
-    if (f.y < -295.0 && f.y > -450.0) {
+    if (f.y < -295.0 && f.y > -470.0) {
       // Spread the pulse along the curved bank, across fewer folds.
       float radial = length(f.xz-uPit)-length(p.xz-uPit);
-      float span = mix(24.0,105.0,smoothstep(60.0,330.0,length(f.xz)));
+      float span = mix(48.0,105.0,smoothstep(60.0,330.0,length(f.xz)));
       float arc = (d2+7.0*radial*radial+13.0*delta.y*delta.y)/(span*span);
       light += f.w*(1.2*exp(-arc)+0.16*exp(-0.16*arc));
       continue;

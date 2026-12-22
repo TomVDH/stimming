@@ -21,14 +21,14 @@ Times start in the cabin at +260 km, holding Space at 1×. **Planned** means an 
 | 0:00 · +260 to +40 | Ring shadow, stationary probe, cut to the cabin, entry plasma | **Proposed: the lost probe.** At +190 km a distant light blinks twice, pauses, repeats. When our plasma clears below +110 km its trail hooks sideways. Three fragments part. By +55 km the last lights a cloud from inside and goes out. One warm glint on the seal. Too far away to hear. |
 | 0:24 · +40 to +22 · Haze | Thin teal layers, crowns against the horizon | **Proposed:** let the scorch trail vanish behind a drifting crown. Leave the rest of the view quiet. |
 | 0:28 · +22 to 0 · Ammonia | Whiteout and a downdraft | **Proposed:** hold the whiteout as a clean break. The first thing to emerge is the top of a funnel. |
-| 0:37 · 0 to −58 · Upper void | Fourteen twisters, long shafts, crossed winds and rain | **Planned: wrong light.** Near the brown floor, a few shafts briefly rise through gaps from below. **Proposed:** rain cuts the ordinary shafts into moving segments first. Show the reversal in the shadow on one funnel. |
-| 0:49 · −58 to −68 · Brown | Downdraft and scattered holes | **Proposed:** slush starts tumbling past the gaps. A few dry knocks inside the hull. |
-| 0:52 · −68 to −80 · Mushball fall | Slush hail, first hairline at −70 km | **Planned: rising motes.** A handful move against the hail. **Proposed:** one close tick at the lower seal as the wind drops. |
-| 0:55 · −80 to −112 · Water | Violet lightning in closing banks | **Planned: a slick on the pane.** A flash shows a film moving across the runs. Let it slip off the edge before the next deck. |
-| 1:07 · −112 to −140 · Shelves | Opposing sheets, second crack near −136 km | **Planned: drifting gasbags.** Reveal the same trailing filaments through two staggered gaps. **Proposed:** the sheet tears into ribbons. Droplets stall and reverse with it. |
-| 1:14 · −140 to −158 · Veil | Crosswinds part the folds | **Proposed:** a dark interval. Only a few motes escape the last fold. |
+| 0:37 · 0 to −58 · Upper void | Fourteen twisters, long shafts, crossed winds and rain. First hairline at −25 km. | **Planned: wrong light.** Near the brown floor, a few shafts briefly rise through gaps from below. **Proposed:** rain cuts the ordinary shafts into moving segments first. Show the reversal in the shadow on one funnel. |
+| 0:49 · −58 to −68 · Brown | Downdraft and scattered holes. The split extends near −62 km. | **Proposed:** slush starts tumbling past the gaps. A few dry knocks inside the hull. |
+| 0:52 · −68 to −80 · Mushball fall | Slush hail | **Planned: rising motes.** A handful move against the hail. **Proposed:** one close tick at the lower seal as the wind drops. |
+| 0:55 · −80 to −112 · Water | Violet lightning in closing banks. The upper rail cracks near −96 km. | **Planned: a slick on the pane.** A flash shows a film moving across the runs. Let it slip off the edge before the next deck. |
+| 1:07 · −112 to −140 · Shelves | Opposing sheets | **Planned: drifting gasbags.** Reveal the same trailing filaments through two staggered gaps. **Proposed:** the sheet tears into ribbons. Droplets stall and reverse with it. |
+| 1:14 · −140 to −158 · Veil | Crosswinds part the folds. The lower split forks near −155 km. | **Proposed:** a dark interval. Only a few motes escape the last fold. |
 | 1:21 · −158 to −230 · Nave | Shafts between plumes, open aisle into Indigo | **Planned: murmuration and manta.** **Proposed:** connect them. The motes gather into a vast winged shape. Its shadow crosses two separated columns. It turns its head towards the capsule, then disperses. One sighting, no close-up. |
-| 1:36 · −230 to −262 · Indigo | Turning downdraft, flash, third crack near −231 km | **Proposed:** the last thunder reaches the seat after the shadow goes. The plumes fold down and hide the horizon until the ceiling parts. |
+| 1:36 · −230 to −262 · Indigo | Turning downdraft, flash, fifth crack near −248 km | **Proposed:** the last thunder reaches the seat after the shadow goes. The plumes fold down and hide the horizon until the ceiling parts. |
 
 ### The cyclone chamber · 1:49 to 4:57
 
@@ -305,7 +305,7 @@ Tom: "for the window itself -- there is two layers -- what sticks against the wi
 |---|---|
 | Against | Window seat's near fog (`wispDens`, `nearFog`, copied under a K marker): curtains and banks in the near 32 m, turned to run along the fall line, rushing up past the glass faster with the fall. Sixteen steps a pixel. Lit by the window's light and by the brightest flash from its bearing in capsule metres. Dense in the decks, thin in the voids. |
 | On | A trace of condensation hugs the gasket in orbit and in the white deck. The simulated wet pane carries beads and runs in the slipstream. A half-size bokeh pass (`shared/bokeh.js`) gives the view through the fog. |
-| Stress | The pane bows with pressure. At 70 km down the first fracture runs up from the lower seal. Each load advances one tip, with later forks starting on old splits. Each run bends the view and catches the lamp. Reduced motion shows the completed run without a jolt. |
+| Stress | The pane bows with pressure. At 25 km down the first fracture runs up from the lower seal. Each load advances one tip, with later forks starting on old splits. Each run bends the view and catches the lamp. Reduced motion shows the completed run without a jolt. |
 | Crush | At 640 km the glowing pane breaks. The rim passes the eye. Rising gas fills the frame and burns through to white before the planet returns. The sequence takes 4.8 s. Reduced motion skips the buckle, flying fragments and final plunge. |
 | Cost | GPU 2.8 to 4.4 ms a frame to -400 km, 7.9 at -600, at 1280 x 800 on the RTX 3070. |
 

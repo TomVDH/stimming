@@ -43,7 +43,7 @@ interface Bed {
   throat: BiquadFilterNode; mouth: BiquadFilterNode; howl: GainNode;
 }
 interface Arrival { at: number; sources: AudioBufferSourceNode[] }
-interface StrikeOptions { preview?: boolean; take?: Strike; returning?: boolean; delay?: number }
+interface StrikeOptions { preview?: boolean; take?: Strike; returning?: boolean; delay?: number; wall?: boolean }
 export const STRIKES = ['clap', 'split', 'peal'] as const;
 export type Strike = typeof STRIKES[number];
 
@@ -464,7 +464,7 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       bed.rattle.gain.setTargetAtTime(Math.min(1.65, Math.max(cavity, 0.34 * load + 1.4 * shake)) * mix.hullLevel, t, 0.035);
       bed.muffle.frequency.setTargetAtTime(680 + 620 * Math.min(1, shake), t, 0.045);
     },
-    thunder(dist: number, level: number, pan: number, { preview, take, returning, delay = 0 }: StrikeOptions = {}) {
+    thunder(dist: number, level: number, pan: number, { preview, take, returning, delay = 0, wall }: StrikeOptions = {}) {
       const ac = live();
       if (!ac || dist > 45) return;
       const at = ac.currentTime + (preview ? 0.02 + delay : dist / C_SOUND);
@@ -481,9 +481,9 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
       pending.add(hit);
       const options = STRIKES.filter(name => name !== lastStrike);
       const close = dist < 1, far = dist >= 16;
-      const name = lastStrike = take ?? (close ? 'clap' : far ? 'peal' : options[Math.floor(Math.random() * options.length)]);
+      const name = lastStrike = take ?? (close ? 'clap' : far && !wall ? 'peal' : options[Math.floor(Math.random() * options.length)]);
       const near = Math.exp(-dist / 12);
-      const rate = take ? 1 : close ? 1.08 : 0.73 + 0.21 * near + Math.random() * 0.12;
+      const rate = wall ? 0.71 + Math.random() * 0.14 : take ? 1 : close ? 1.08 : 0.73 + 0.21 * near + Math.random() * 0.12;
       Promise.all([clip(ac, name + '.mp3'), clip(ac, 'aftershock.mp3')]).then(([strike, tail]) => {
         if (!pending.has(hit)) return;
         const start = Math.max(at, ac.currentTime + 0.01);
@@ -498,10 +498,18 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
           g.gain.setValueAtTime(0, start);
           g.gain.linearRampToValueAtTime(level * peak, start + attack);
           // The strike decays naturally. Shape only the continuous storm.
-          const hold = buffer === strike ? duration * 0.72 : attack + 0.25;
+          const hold = buffer === strike ? duration * 0.72 : attack + (wall ? 2.4 : 0.25);
           g.gain.setValueAtTime(level * peak, start + hold);
-          if (buffer === tail && level * peak > 0)
+          if (buffer === tail && level * peak > 0) {
+            // A second swell rolls back along the opposite wall.
+            if (wall) {
+              g.gain.linearRampToValueAtTime(level * peak * 0.42, start + duration * 0.39);
+              g.gain.linearRampToValueAtTime(level * peak * 0.72, start + duration * 0.55);
+              p.pan.setValueAtTime(pan * 0.65, start + hold);
+              p.pan.linearRampToValueAtTime(-pan * 0.47, start + duration * 0.58);
+            }
             g.gain.exponentialRampToValueAtTime(level * peak * 0.015, start + duration - 0.3);
+          }
           g.gain.linearRampToValueAtTime(0, start + duration);
           src.connect(filt(ac, 'lowpass', hz)).connect(g).connect(p);
           if (buffer === strike) g.connect(cabinMix.clap());
@@ -513,11 +521,15 @@ export function diveSound(kit: Kit, mix: typeof MIX) {
           src.start(start, offset);
           src.stop(start + duration);
         };
-        const attack = close ? 0.003 : far ? 0.32 : 0.016 + 0.034 * (1 - near);
+        const attack = wall ? 0.055 : close ? 0.003 : far ? 0.32 : 0.016 + 0.034 * (1 - near);
+        const crack = wall ? 0.47 + 0.32 * near : close ? 1.35 : 0.12 + 0.86 * near;
         layer(strike, 0, returning ? 0.68 : strike.duration / rate, attack,
-          mix.crack * (close ? 1.35 : 0.12 + 0.86 * near) * (returning ? 0.74 : 1), 210 + 6600 * near ** 2);
-        if (!returning) layer(tail, Math.random() * 9, 7.5 / rate, 0.18 + 0.55 * (1 - near),
-          mix.roll * (0.11 + 0.25 * near), 125 + 180 * near);
+          mix.crack * crack * (returning ? 0.74 : 1), wall ? 290 + 380 * near : 210 + 6600 * near ** 2);
+        if (!returning) {
+          const span = wall ? 12 + 2 * Math.random() : 7.5;
+          layer(tail, Math.random() * Math.max(0, tail.duration - span), span / rate, 0.18 + 0.55 * (1 - near),
+            mix.roll * (wall ? 0.21 + 0.12 * near : 0.11 + 0.25 * near), 125 + 180 * near);
+        }
       }).catch(() => finish(hit));
     },
     // Thunder still on its way keeps the context awake.
