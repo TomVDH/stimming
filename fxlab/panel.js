@@ -209,7 +209,7 @@ export function cardPanel(o) {
   /** Which toy rows drive each root. @type {Record<string, string[]>} */
   const by = {};
   const main = el('section', { className: 'card' }, el('div', { className: 'head' }, el('span', { textContent: card.name }), el('small', { textContent: `shared/${card.file}` })));
-  const bench = el('section', { className: 'card' }, el('div', { className: 'head' }, el('span', { textContent: 'Lab' }), el('small', { textContent: card.scene })));
+  const bench = el('section', { className: 'card' }, el('div', { className: 'head' }, el('span', { textContent: 'Lab' }), el('small', { textContent: card.stage ? card.stage(v) || card.fallbackName : card.scene })));
   /**
    * @param {{ k: string, label: string, lo: number, hi: number, step: number, at: Values, def?: number, tip?: string, lock?: string, check?: boolean, fmt: (x: number) => string, moved: () => void }} r
    */

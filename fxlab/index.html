@@ -1202,6 +1202,7 @@ if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
 // Copies is a dev tab: ?dev shows it (Tom, 2026-12-06).
 const DEV = new URLSearchParams(location.search).has('dev');
+const FLAGS = location.search.slice(1).split('&').filter(f => /^(dev|gl|gpu|stage=quay)$/.test(f));
 document.querySelector('#mode [data-t="copies"]').hidden = !DEV;
 let tab = ['tune', 'toys', ...(DEV ? ['copies'] : [])].includes(kept.t) ? kept.t : 'tune';
 // A check opened from Copies keeps the Copies tab lit and offers a way back.
@@ -1225,8 +1226,9 @@ function setMode(v, t = tab) {
   }
   $('pStack').hidden = v !== 'stack'; $('pCheck').hidden = v !== 'check'; $('pBench').hidden = v !== 'bench';
   localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
-  // The address keeps ?dev, so a reload keeps the Copies tab.
-  history.replaceState(null, '', (v === 'bench' ? `?m=${benchId}` : location.pathname) + (DEV ? (v === 'bench' ? '&dev' : '?dev') : ''));
+  // The address keeps the page's flags: a card's file reads them when it loads.
+  const query = [...(v === 'bench' ? [`m=${benchId}`] : []), ...FLAGS].join('&');
+  history.replaceState(null, '', query ? `?${query}` : location.pathname);
   if (v === 'bench') benchPanel(); else bar();
   if (v !== 'bench') { frame.hide(); closeRows(); }
   tags(); touch();
@@ -1304,6 +1306,7 @@ const frame = cardFrame({
     if (Object.keys(p).some(k => k === 'sel' || BENCH[benchId].names?.[k])) benchPanel(); else panel?.follow(p);
     if (frame.pair) touch();
   },
+  onFall: p => { Object.assign(bval[benchId], p); benchPanel(); touch(); },
 });
 // A bench knob carries the toys' value under its own name.
 const benchCtx = id => {

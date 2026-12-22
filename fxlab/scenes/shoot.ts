@@ -17,6 +17,7 @@ export function makeShoot(renderer: WebGPURenderer, lab: LabScene, camera: Persp
   out.depthTest = out.depthWrite = false;
   out.fragmentNode = renderOutput(texture(frame.texture));
   const quad = new QuadMesh(out);
+  let small: NodeMaterial | null = null;
   return {
     scene, frame,
     /** Draws the frame, w x h device pixels, in linear light. */
@@ -32,6 +33,14 @@ export function makeShoot(renderer: WebGPURenderer, lab: LabScene, camera: Persp
     },
     /** Shows the frame through the renderer's own tone mapping. */
     show() { renderer.setRenderTarget(null); quad.render(renderer); },
+    /** Copies the frame's linear light into a smaller target. */
+    copy(to: RenderTarget) {
+      if (!small) { small = new NodeMaterial(); small.depthTest = small.depthWrite = false; small.fragmentNode = texture(frame.texture); }
+      const q = new QuadMesh(small);
+      renderer.setRenderTarget(to);
+      q.render(renderer);
+      renderer.setRenderTarget(null);
+    },
     /** Call after a raw GL pass: three forgets the state it thinks is set. */
     reset() {
       const b = renderer.backend as any;
@@ -47,6 +56,6 @@ export function makeShoot(renderer: WebGPURenderer, lab: LabScene, camera: Persp
       if (!b.isWebGLBackend) return null;
       return { color: b.get(frame.texture).textureGPU, depth: b.get(depth).textureGPU };
     },
-    dispose() { scene.remove(lab.group); frame.dispose(); depth.dispose(); out.dispose(); },
+    dispose() { scene.remove(lab.group); frame.dispose(); depth.dispose(); out.dispose(); small?.dispose(); },
   };
 }

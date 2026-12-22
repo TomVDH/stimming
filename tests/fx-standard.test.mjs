@@ -45,7 +45,7 @@ test('every card has a family, a scene and a module file', () => {
 });
 
 test('a card holds known fields only, so no flag comes back', () => {
-  const known = new Set(['name', 'file', 'family', 'fx', 'scene', 'load', 'loadFor', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
+  const known = new Set(['name', 'file', 'family', 'fx', 'scene', 'load', 'loadFor', 'stage', 'fallback', 'fallbackName', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
     'chips', 'edit', 'ownKeys', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'pinned', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips']);
   for (const [id, c] of cards) for (const k of Object.keys(c)) assert.ok(known.has(k), `${id}.${k} is not a card field`);
 });
@@ -62,9 +62,25 @@ test('lab, off, dev and run point at things the card has', () => {
 test('a card file exports make() and leaves its canvas to the frame', () => {
   for (const [id, c] of cards) {
     if (!c.load) continue;
-    const file = /import\('\.\/(\w+\.js)'\)/.exec(String(c.load))?.[1], code = read(`fxlab/${file}`);
-    assert.match(code, /export (async )?function make\(/, `${id}: fxlab/${file} has no make()`);
-    assert.doesNotMatch(code, /canvas\.style\.display/, `${id}: the frame shows and hides the canvas`);
+    const files = [...String(c.load).matchAll(/import\('\.\/(\w+\.js)'\)/g)].map(m => m[1]);
+    assert.ok(files.length, `${id}: load imports no file`);
+    for (const file of files) {
+      const code = read(`fxlab/${file}`);
+      // albedobench.js gives one { make } for each effect.
+      assert.match(code, /export (async )?function make\(|\{ make: \(/, `${id}: fxlab/${file} has no make()`);
+      assert.doesNotMatch(code, /canvas\.style\.display/, `${id}: the frame shows and hides the canvas`);
+    }
+  }
+});
+
+test('a card with a stage of its own can fall back to its plain scene', () => {
+  for (const [id, c] of cards) {
+    if (!c.stage) continue;
+    const start = { ...Object.fromEntries(c.knobs.map(k => [k[0], k[5]])), ...c.start };
+    assert.equal(c.stage(start), c.scene, `${id}: it opens on its named scene`);
+    assert.ok(c.fallback && c.fallbackName, `${id}: fallback`);
+    assert.equal(c.stage({ ...start, ...c.fallback }), '', `${id}: the fallback is a plain scene`);
+    for (const k of Object.keys(c.fallback)) assert.ok(c.knobs.some(x => x[0] === k), `${id}.fallback: ${k} is no knob`);
   }
 });
 

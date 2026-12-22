@@ -6,7 +6,7 @@ Status: active (Tom's yes, 2026-12-19) · Bean: `stimming-nbht` (parent `stimmin
 
 Tom, 2026-12-19: "albedo is going to be our default scene -- scrap the low poly things -- way too busy and cluttered". And: "develop at least 5 nice, useful set-up scenes. good fidelity, good use of shaders and materials which can go back into the shader lab. Let's keep the scenes themselves light for export -- let's play with what we have."
 
-Today 13 cards film a low-poly dockyard. It hides what an effect does. The result we want: six clean scenes, each built to show certain effects, the same picture on WebGPU and WebGL2, and their best shaders usable by toys.
+At the start, 13 cards filmed a low-poly dockyard. It hides what an effect does. The result we want: six clean scenes, each built to show certain effects, the same picture on WebGPU and WebGL2, and their best shaders usable by toys.
 
 ## Tom's decisions (2026-12-19)
 
@@ -115,7 +115,7 @@ Each step has a child bean and ends with Tom's look in the pane. The next step w
    - a. City, terrace, haze and physical sky at 17:10
    - b. Bay with the city mirrored, ferry, night lamps, weather and fog
    - c. Cloud deck and its shadows
-3. **First hook-up.** Film and Lens offer Albedo, agreed with the session that owns those files. It takes over as default there when Tom says so.
+3. **First hook-up.** Film and Lens offer Albedo, agreed with the session that owns those files. It takes over as default there when Tom says so. Done for Film, Lens, Grade and Bokeh (stimming-kkk5; Tom, 2026-12-21: "we need albedo straightend out as default scene").
 4. **East Van alley** with Wet surface. Its card comes with it.
 5. **Still life** with Surface materials.
 6. **Gallery** with the bake.
