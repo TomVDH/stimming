@@ -105,6 +105,12 @@ __pycache__/
 /shared/gobo-fx.js
 /shared/threepost-fx.js
 /shared/smoke-fx.js
+/shared/glass-fx.js
+/shared/opal-fx.js
+/shared/photon2d-fx.js
+/shared/crt-fx.js
+/shared/volnoise-fx.js
+/shared/probecam-fx.js
 /shared/fire-fx.js
 /shared/jet-fx.js
 /shared/water-fx.js

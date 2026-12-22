@@ -32,6 +32,7 @@
 import { FILM_FIGS, LENS_FIGS } from './figs.js';
 import { GRADE_FIGS } from './gradefigs.js';
 import { BOKEH_FIGS, GLOW_FIGS } from './lightfigs.js';
+import { CRT_FIGS, GLASS_FIGS, NOISE_FIGS, OPAL_FIGS, PHOTON_FIGS, PROBE_FIGS } from './glassfigs.js';
 import { FIRE_FIGS, JET_FIGS, SMOKE_FIGS, WATER_FIGS } from './matterfigs.js';
 import { DAYTIME_FIGS, FOG_FIGS, PRECIP_FIGS, WEATHER_FIGS } from './skyfigs.js';
 import { SCOPES, SCOPE_NAMES } from './scopes.js';
@@ -39,7 +40,7 @@ import { CHART, LIGHT_AT } from './testchart.js';
 import { PF_KINDS, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
-import { DEV_ROWS, DEV_WIRES, PHOTON_VIEWS } from '../shared/devrows.js';
+import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { BODY_NAMES, FILM_FX, PHOTO_FROM, filmIdle, filmTrail } from '../shared/film.js';
 import { FLARE_KEYS, LENS_FX, LENS_NAMES, lensIdle } from '../shared/lens-fx.js';
 import { LENSES } from '../shared/lens.js';
@@ -67,6 +68,12 @@ import { ANGLES, RATES } from './filmdata.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { CRT } from '../shared/crtscreen.js';
 import { FX_PRESETS } from '../shared/fx-presets.js';
+import { CRT_FX } from '../shared/crt-fx.js';
+import { GLASSES_FX, GLASS_FX } from '../shared/glass-fx.js';
+import { OPAL_FX } from '../shared/opal-fx.js';
+import { PHOTON2D_FX } from '../shared/photon2d-fx.js';
+import { PROBECAM_FX, bandKey } from '../shared/probecam-fx.js';
+import { VOLNOISE_FX } from '../shared/volnoise-fx.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // A module's Dev rows as bench knobs, with no notes.
@@ -163,11 +170,7 @@ const screenIdle = (k, v) => {
 };
 
 // The Glass rain card's roots hide with the Simulated pane; its three knobs hide with Analytic.
-const GLASS_ROOTS = new Set(DEV_ROWS.glass.rows.map(r => r[0]));
-const GLASS_ROOT_FIRST = DEV_ROWS.glass.rows[0][0];
-const GLASS_SIM = new Set(['simRain', 'simMist', 'simWind', 'simDir', 'simRes', 'simTrail', 'simFork']);
-// Rain on glass's Rain weather: drops and spray per second at 1.
-export const GLASS_SIM_BASE = { rain: 30, mist: 260 };
+const GLASS_ROOTS = new Set(GLASS_FX.rows.map(r => r[0]));
 
 /** The picker's families, in order. */
 export const FAMILIES = [
@@ -424,10 +427,12 @@ export const BENCH = {
     ], { lightAz: 'Turns the light round the plume.', lightEl: 'How high the light stands.', dens: 'How thick the plume is.' }) }, { load: () => import('./albedobench.js').then(m => m.benched('smoke')), hour: SMOKE_HOUR, own: 'Gradient', tip: 'the plume on a dark gradient.' }),
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
   noise: { name: 'Volume noise', file: 'volnoise.js',
-    family: 'matter', scene: 'noise slice', lab: ['slice', 'tiles'], calls: [['all', 'R, G, B'], ['r', 'R billows'], ['g', 'G fine'], ['b', 'B Worley']], knobs: [
-    ['slice', 'Slice', 0, 1, 0.01, 0.5],
-    ['tiles', 'Tiles', 1, 4, 1, 2],
-  ] },
+    family: 'matter', scene: 'noise slice', sheet: true, figs: NOISE_FIGS, callLabel: 'Channel', calls: [['all', 'R, G, B'], ['r', 'R'], ['g', 'G'], ['b', 'B']],
+    callTips: { all: 'The three channels side by side.', r: 'Perlin-Worley billows.', g: 'Fine Worley, for erosion.', b: 'Worley.' },
+    // Size 0 draws the noise with no texture between.
+    looks: [['Not baked', { size: 0 }]],
+    units: { size: [1, '\u00b3', 0] },
+    ...fromFront(VOLNOISE_FX, [['slice', 'Slice', 0, 1, 0.01, 0.5], ['tiles', 'Tiles', 1, 4, 1, 2]], { slice: 'The depth of the cut through the cube.', tiles: 'How many times the cube repeats across the frame.' }) },
   // Bloom, film grade and depth of field on a three.js 0.170 canvas: fxlab/postbench.js draws it.
   // The defaults are Observatory's chain; a lens blur of 0 turns the depth of field off.
   post3: withScene({ name: 'Three post', file: 'three-post.js',
@@ -451,14 +456,16 @@ export const BENCH = {
   // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.
   // The filter pick is v.filter: the camera has a row named band.
   probe: { name: 'Probe camera', file: 'probecam.js',
-    family: 'film', scene: 'planet and moon', dev: ['probe', 'probeTone', 'probeFilm', 'probeFaults'], load: () => import('./probebench.js'), needs: 'WebGPU', run: ['play'], off: true, read: probeRead, callLabel: 'Camera',
+    family: 'film', scene: 'planet and moon', sheet: true, load: () => import('./probebench.js'), needs: 'WebGPU', run: ['play'], off: true, read: probeRead, callLabel: 'Camera',
     calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])],
     presets: Object.fromEntries(PROBE_LOOKS.map(l => [l.id, probeFlat(l)])),
-    picks: [{ key: 'filter', label: 'Filter', list: [['off', 'Off'], ...PROBE_BANDS.map(b => [b.id, b.name])], loads: Object.fromEntries(PROBE_BANDS.map(b => [b.id, Object.fromEntries(Object.entries(bandFlat(b)).map(([k, v]) => ['band.' + k, v]))])) }],
+    picks: [{ key: 'filter', label: 'Filter', tip: 'The light band that the camera sees.', list: [['off', 'Off'], ...PROBE_BANDS.map(b => [b.id, b.name])], loads: Object.fromEntries(PROBE_BANDS.map(b => [b.id, Object.fromEntries(Object.entries(bandFlat(b)).map(([k, v]) => [bandKey(k), v]))])) }],
     // The camera's rows show with a camera; the filter's rows with a filter.
     hide: (k, v) => (k.startsWith('band.') ? v.filter === 'off' : v.call === 'off'),
-    groups: [['Camera', 'mix'], ['Tone', 'gamma'], ['Film and scan', 'grain'], ['Faults', 'lost'], ['Filter', 'band.rR']],
-    knobs: [...['probe', 'probeTone', 'probeFilm', 'probeFaults'].flatMap(m => bare(m)), ...bare('probeBand').map(([k, ...r]) => ['band.' + k, ...r])] },
+    figs: PROBE_FIGS,
+    units: { fps: [1, ' fps', 0], expo: [1, ' s', 2], fade: [1, ' s', 2], ...Object.fromEntries(['lost', 'errors', 'hits'].map(k => [k, [1, ' %', 2]])), hot: [1, ' %', 3], ...Object.fromEntries(['regRx', 'regRy', 'regBx', 'regBy', 'blur', 'grainSize', 'jitter', 'slip', 'wobble'].map(k => [k, [1, ' px', 2]])), ...Object.fromEntries(['streakLen', 'stripeW', 'hitLen'].map(k => [k, [1, ' px', 0]])) },
+    ...fromFront(PROBECAM_FX, [], { call: 'The probe whose camera takes the picture. Each brings its own settings.' }),
+    dev: ['probe', 'probeTone', 'probeFilm', 'probeFaults'] },
   // Bounce light, contact shade and reflections in a test room (lightroom.js), on three 0.186.1.
   // The two halves run together, as in a toy: each has its own model.
   screenlight: { name: 'Screen light', file: 'screenlight-tsl.js',
@@ -504,27 +511,16 @@ export const BENCH = {
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
   glass: withScene({ name: 'Glass rain', file: 'glassrain.js',
-    family: 'glass', dev: 'glass', run: ['play'], lab: ['hour'], off: { call: 'roots', wet: 0, strip: 0, dens: 0, flow: 0, fog: 0, simRain: 0, simMist: 0 }, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
+    family: 'glass', sheet: true, run: ['play'], figs: GLASS_FIGS, off: { call: 'roots', wet: 0, strip: 0, dens: 0, flow: 0, fog: 0, simRain: 0, simMist: 0 }, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
     // Analytic is glassrain.js; Simulated is wetglass-sim.ts, from Rain on glass. Each model hides the other's rows.
-    names: { pmodel: ['Analytic', 'Simulated'] },
-    rehide: ['pmodel'],
-    hide: (k, v) => v.pmodel ? GLASS_ROOTS.has(k) : GLASS_SIM.has(k),
-    groups: [['Model', 'pmodel'], ['Pane', GLASS_ROOT_FIRST], ['Simulated pane', 'simRain']],
-    tips: {
-      pmodel: 'Analytic is the glassrain.js shader. Simulated is the drop model from Rain on glass: drops land, merge and run, and fog wipes clear. Drag the picture to wipe.',
-      simRain: 'How fast drops land. 1 is Rain on glass\'s Rain weather.', simMist: 'How much fine spray lands. 1 is Rain on glass\'s Rain weather.', simWind: 'Wind across the pane: 0 is still air, 1 is a side window at speed.',
-      simDir: 'Where the air blows, in degrees: 0 is toward the right, 90 is down, -90 is up.',
-      simRes: 'How much the glass grips: clean lanes, greasy smears and dirty specks.',
-      simTrail: 'How much a run lowers the grip, and how much later drops follow it.',
-      simFork: 'How often a drop splits on grippy glass. More wind, wider splits.',
-    },
-    knobs: [
-      ['pmodel', 'Pane model', 0, 1, 1, 0],
-      ...bare('glass'),
-      ['hour', 'Hour', 0, 24, 0.05, 19.5],
-      ['simRain', 'Rain', 0, 2, 0.01, 1], ['simMist', 'Condensation', 0, 2, 0.01, 1], ['simWind', 'Wind', 0, 1, 0.01, 0],
-      ['simDir', 'Wind direction', -180, 180, 1, 0], ['simRes', 'Resistance', 0, 2, 0.01, 1], ['simTrail', 'Trails', 0, 2, 0.01, 1], ['simFork', 'Trail forking', 0, 2, 0.01, 1],
-    ] }, { load: () => import('./albedobench.js').then(m => m.benched('glass')), own: 'Field', tip: 'a field with street lamps.' }),
+    // No toy's call drives the simulated pane.
+    chips: v => [['Model', 'How the drops are made.', [
+      pick(v, 'pmodel', 0, 'Analytic', 'The glassrain.js shader.', { call: 'train' }),
+      pick(v, 'pmodel', 1, 'Simulated', 'The drop model from Rain on glass: drops land, merge and run, and fog wipes clear. Drag the picture to wipe.', { call: 'roots' })]]],
+    hide: (k, v) => k === 'pmodel' || (v.pmodel ? GLASS_ROOTS.has(k) : k.startsWith('sim')),
+    units: { simDir: [1, '\u00b0', 0] },
+    ...fromFront(GLASSES_FX, [['pmodel', 'Pane model', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.05, 19.5]], { pmodel: 'How the drops are made.' }),
+    dev: ['glass', 'wetglass'] }, { load: () => import('./albedobench.js').then(m => m.benched('glass')), own: 'Field', tip: 'a field with street lamps.' }),
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.
@@ -570,42 +566,27 @@ export const BENCH = {
     dev: ['fogbanks', 'rushfog', 'rushbody'] },
   // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
   photon2d: { name: 'Photon2D', file: 'photon2d.js',
-    family: 'matter', scene: 'optics table', dev: 'photon2d', load: () => import('./photonbench.js'), lab: ['light', 'nm'],
+    family: 'matter', scene: 'optics table', sheet: true, load: () => import('./photonbench.js'), figs: PHOTON_FIGS, callLabel: 'Setup',
     calls: [['prism', 'Prism'], ['slit', 'Slit'], ['double', 'Double slit']],
-    names: { light: ['White', 'One wavelength'], view: PHOTON_VIEWS }, units: { nm: [1, ' nm', 0] },
-    hide: (k, v) => k === 'nm' && !v.light, rehide: ['light'],
-    groups: [['Light', 'light'], ['Solver', 'cellsPerWave']],
-    knobs: [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550], ...bare('photon2d')],
-    tips: {
-      light: 'White combines nine wavelengths in three steps.',
-      nm: 'The one wavelength that runs.',
-      ...Object.fromEntries(DEV_ROWS.photon2d.rows.map(r => [r[0], r[6]])),
-    } },
+    chips: v => [['Light', 'White combines nine wavelengths in three steps.', [pick(v, 'light', 0, 'White', 'Nine wavelengths.'), pick(v, 'light', 1, 'One colour', 'One wavelength.')]]],
+    hide: (k, v) => k === 'light' || (k === 'nm' && !v.light) || (k === 'pulseLen' && !v.pulse), rehide: ['pulse'],
+    units: { nm: [1, ' nm', 0], pulseLen: [1, ' waves', 1], sponge: [1, ' cells', 0] },
+    ...fromFront(PHOTON2D_FX, [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550]], { light: 'White combines nine wavelengths in three steps.', nm: 'The one wavelength that runs.' }) },
   // The CRT tube face on its own WebGL2 canvas. The call is the toy: its look and phosphor.
   crt: { name: 'CRT screen', file: 'crtscreen.js',
-    family: 'film', scene: 'tube face', dev: 'crt', load: () => import('./crtbench.js'), run: ['play'],
+    family: 'film', scene: 'tube face', sheet: true, load: () => import('./crtbench.js'), run: ['play'], figs: CRT_FIGS, callLabel: 'Tube',
     off: { warp: 0, fill: 0, fringe: 0, mask: 0, scan: 0, haloNear: 0, haloWide: 0, echo: 0, mono: 0, vig: 0, sheen: 0, roll: 0, dust: 0, smudge: 0, ghost: 0 },
     calls: [['scope', 'Oscilloscope'], ['sonar', 'Sonar']],
     presets: { scope: { ...CRT }, sonar: { ...CRT, ...FX_PRESETS.sonar.crt } },
-    checks: ['fill', 'mono'],
-    groups: [['Face', 'warp'], ['Raster', 'mask'], ['Light', 'hud'], ['Falloff', 'vig'], ['Glass', 'dust'], ['Trail', 'ghost']],
-    knobs: bare('crt'),
-    tips: Object.fromEntries(DEV_ROWS.crt.rows.map(r => [r[0], r[6]])) },
+    ...fromFront(CRT_FX, [], { call: 'The toy whose phosphor and settings the tube takes.' }) },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
   opal: { name: 'Opal', file: 'opal.js',
-    family: 'matter', scene: 'cabochon', dev: 'opal', load: () => import('./opalbench.js'), dragsKnobs: true, off: { play: 0 }, lab: ['tiltX', 'tiltY', 'lamp'], names: { stone: OPAL_STONE_IDS.map(id => OPAL_STONES[id].label) },
-    loads: { stone: OPAL_STONE_IDS.map(id => opalLook(id)) },
-    groups: [['Stone', 'stone'], ['View', 'tiltX'], ['Opal', 'play']],
-    knobs: [
-      ['stone', 'Stone', 0, OPAL_STONE_IDS.length - 1, 1, 0],
-      ['tiltX', 'Tilt x', -0.45, 0.45, 0.01, 0.1], ['tiltY', 'Tilt y', -0.45, 0.45, 0.01, -0.15], ['lamp', 'Lamp', 0, 1, 0.01, 0.4],
-      ...bare('opal'),
-    ],
-    tips: {
-      stone: 'Five kinds of opal. Picking one loads its numbers into the rows below.',
+    family: 'matter', scene: 'cabochon', sheet: true, load: () => import('./opalbench.js'), dragsKnobs: true, off: { play: 0 }, figs: OPAL_FIGS,
+    picks: [{ key: 'stone', label: 'Stone', tip: 'Five kinds of opal. Each brings its own settings.', list: OPAL_STONE_IDS.map(id => [id, OPAL_STONES[id].label]), loads: Object.fromEntries(OPAL_STONE_IDS.map(id => [id, opalLook(id)])) }],
+    ...fromFront(OPAL_FX, [['tiltX', 'Tilt x', -0.45, 0.45, 0.01, 0.1], ['tiltY', 'Tilt y', -0.45, 0.45, 0.01, -0.15], ['lamp', 'Lamp', 0, 1, 0.01, 0.4]], {
       tiltX: 'Tilts the stone toward or away from you. Dragging the picture tilts it too.', tiltY: 'Tilts the stone sideways.',
       lamp: 'Moves the soft box from behind left to behind right.',
-    } },
+    }) },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
   precip: withScene({ name: 'Precip', file: 'precipfield.js',

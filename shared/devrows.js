@@ -27,13 +27,18 @@ import { SMOKE_FX } from './smoke-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
 import { SEA_FX, WATER_FX } from './water-fx.js';
+import { GLASS_FX, WETGLASS_FX } from './glass-fx.js';
+import { OPAL_FX } from './opal-fx.js';
+import { PHOTON2D_FX, PHOTON_VIEWS } from './photon2d-fx.js';
+import { CRT_FX } from './crt-fx.js';
+import { VOLNOISE_FX } from './volnoise-fx.js';
+import { PROBE_FX, PROBEBAND_FX, PROBEFAULTS_FX, PROBEFILM_FX, PROBETONE_FX } from './probecam-fx.js';
 import { DAYTIME_FX } from './daytime-fx.js';
 import { WEATHER_FX } from './weather-fx.js';
 import { PRECIP_FX } from './precip-fx.js';
 import { FOGBANKS_FX, RUSHBODY_FX, RUSHFOG_FX } from './fog-fx.js';
 import { CLOUDDECK_FX } from './clouddeck-fx.js';
 import { OPERATOR_FX } from './operatorcam.js';
-import { CRT } from './crtscreen.js';
 import { RUSH } from './fogvolume.js';
 import { weather } from './weather.js';
 import { fxRows } from './fxrows.js';
@@ -49,7 +54,7 @@ import { fxRows } from './fxrows.js';
  * @typedef {{ group: string, rows: DevArg[], sections?: import('./fx-spec.js').FxSpec['sections'], names?: import('./fx-spec.js').FxSpec['names'] }} DevGroup
  */
 
-export const PHOTON_VIEWS = ['Colour', 'Brightness', 'Heat', 'Faint light'];
+export { PHOTON_VIEWS };
 /** @type {Record<string, DevGroup>} */
 export const DEV_ROWS = {
   glow: /** @type {DevGroup} */ (/** @type {unknown} */ (GLOW_FX)),
@@ -64,25 +69,7 @@ export const DEV_ROWS = {
   output: { group: 'Output', rows: [
     ['exposure', 'Exposure', 0.2, 3, 0.01, 1, 'Scales the light before the tone curve.'],
   ] },
-  // opalLook(stone): the numbers of one stone. Defaults are black opal (OPAL_DEFAULT in opal.js).
-  opal: { group: 'Opal', rows: [
-    ['play', 'Play of colour', 0, 2.5, 0.01, 1, 'How bright the flashing domains are.'],
-    ['pin', 'Pinfire', 0, 2.5, 0.01, 1, 'The small bright points.'],
-    ['width', 'Flash width', 0.3, 2.5, 0.01, 1, 'How wide a flash is. Wide flashes show more of a domain at once.'],
-    ['cell', 'Domain size', 1, 3, 0.01, 1, 'The size of the domains. Large cells make a honeycomb.'],
-    ['warp', 'Domain warp', 0, 2, 0.01, 1, 'How far the domain borders wander.'],
-    ['edge', 'Domain borders', 0.2, 3, 0.01, 1, 'How wide the dull border between domains is.'],
-    ['trans', 'Transparency', 0.3, 1, 0.01, 0.68, 'How much light passes each colour layer. Low hides the deep layers.'],
-    ['bodyR', 'Body R', 0, 1, 0.001, 0.011, 'The red of the stone\u2019s body.'],
-    ['bodyG', 'Body G', 0, 1, 0.001, 0.014, 'The green of the stone\u2019s body.'],
-    ['bodyB', 'Body B', 0, 1, 0.001, 0.024, 'The blue of the stone\u2019s body.'],
-    ['milk', 'Crown haze', 0, 3, 0.01, 1, 'The blue haze in the crown.'],
-    ['vein', 'Vein coverage', 0, 1, 0.01, 0, 'Above 0 the opal shows only in veins; the rest is ironstone.'],
-    ['iron', 'Ironstone', 0, 3, 0.01, 1, 'How bright the ironstone between the veins is.'],
-    ['red', 'Red share', 0, 1, 0.01, 0.34, 'The share of domains that flash red. It builds the table again.'],
-    ['green', 'Green share', 0, 1, 0.01, 0.4, 'The share that flash green. Blue fills the rest. It builds the table again.'],
-    ['dead', 'Potch share', 0, 0.8, 0.01, 0.16, 'The share of domains with no order. It builds the table again.'],
-  ] },
+  opal: /** @type {DevGroup} */ (/** @type {unknown} */ (OPAL_FX)),
   // flFlare(size, vec3(veil, streak, ghost)); flBuoy(size, vec3(orb, streak, ghost), vec4(thin, len, orbFall, spread), warmth).
   flare: { group: 'Flare', rows: [
     ['size', 'Size', 0.1, 3, 0.01, 1, 'flFlare: the whole flare. flBuoy: the orb only.'],
@@ -122,20 +109,9 @@ export const DEV_ROWS = {
   // wtWaves(swell, chop, sets); wtRings(rain, size).
   water: /** @type {DevGroup} */ (/** @type {unknown} */ (WATER_FX)),
   sea: /** @type {DevGroup} */ (/** @type {unknown} */ (SEA_FX)),
-  // grBeads(p, wet, strip, dens); grRuns(p, m, flow, wet, tl0, stick); grFog(p, base, edge, grow).
-  glass: { group: 'Glass rain', rows: [
-    ['wet', 'Drop amount', 0, 1.4, 0.01, 1, 'Drop amount for beads and runs.'],
-    ['strip', 'Large-drop cull', 0, 1, 0.01, 1, 'Thins out the big beads.'],
-    ['dens', 'Drop density', 0, 2, 0.01, 1, 'Thins out all beads.'],
-    ['tl0', 'Trail length', 0, 4, 0.01, 1, 'How long the wet trail behind a run is.'],
-    ['stick', 'Stick-slip', 0, 1, 0.01, 0, '0 slides freely. 1 clings, then slips.'],
-    ['flow', 'Flow distance', 0, 200, 0.01, 0, 'How far the runs have moved. Play moves it.'],
-    ['mx', 'Flow direction x', -1, 1, 0.01, 0, 'Slants the runs sideways.'],
-    ['my', 'Flow direction y', -1, 0, 0.01, -1, 'Pulls the runs down. -1 is straight down.'],
-    ['fog', 'Condensation', 0, 1, 0.01, 0, 'Mist over the glass.'],
-    ['grow', 'Condensation edge', 0, 1, 0.01, 0, 'Condensation that grows in from the edge of the pane.'],
-    ['scale', 'Drop scale', 0.1, 2, 0.001, 0.45, 'Lower makes bigger drops.'],
-  ] },
+  glass: /** @type {DevGroup} */ (/** @type {unknown} */ (GLASS_FX)),
+  wetglass: /** @type {DevGroup} */ (/** @type {unknown} */ (WETGLASS_FX)),
+  volnoise: /** @type {DevGroup} */ (/** @type {unknown} */ (VOLNOISE_FX)),
   // Lens has its front in lens-fx.ts, Film in film.ts. filmRows() in film-dev.js wires both.
   lens: /** @type {DevGroup} */ (/** @type {unknown} */ (LENS_FX)),
   film: /** @type {DevGroup} */ (/** @type {unknown} */ (FILM_FX)),
@@ -143,20 +119,7 @@ export const DEV_ROWS = {
   colour: /** @type {DevGroup} */ (/** @type {unknown} */ (GRADE_FX)),
   clouddeck: /** @type {DevGroup} */ (/** @type {unknown} */ (CLOUDDECK_FX)),
   operatorcam: /** @type {DevGroup} */ (/** @type {unknown} */ (OPERATOR_FX)),
-  // createPhoton2D() in photon2d.ts. A change runs the solver again.
-  photon2d: { group: 'Photon2D', rows: [
-    ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, 8, 'Grid cells per wavelength. More cells make longer waves.'],
-    ['average', 'Averaging steps', 20, 400, 5, 80, 'Steps in the running mean of the light. More is smoother and slower.'],
-    ['warm', 'Warm-up time', 0.5, 3, 0.05, 1.75, 'Time for the wave to cross the grid before the average.'],
-    ['sponge', 'Absorbing edge', 8, 96, 1, 48, 'Width of the soft edge that stops reflections, in cells.'],
-    ['exposure', 'Exposure', 0.2, 6, 0.05, 1.6, 'Brightness of the colour image.'],
-    ['view', 'Picture', 0, 3, 1, 0, 'Use the original colours, grey levels, a heat map or a brighter view of faint reflections.'],
-    ['live', 'Wave overlay', 0, 1.5, 0.05, 0.3, 'Strength of the moving wave over the glow while it runs.'],
-    ['show', 'Field view', 0, 1, 1, 0, '0 shows the glow. 1 shows the moving wave crests.'],
-    ['pulse', 'Pulsed source', 0, 1, 1, 0, '0 is a steady beam. 1 sends short pulses.'],
-    ['pulseLen', 'Pulse length', 1, 12, 0.5, 3, 'Length of a pulse in wave periods.'],
-    ['pol', 'Polarisation', 0, 1, 1, 0, '0 vibrates upright, out of the table. 1 vibrates flat, in the table.'],
-  ] },
+  photon2d: /** @type {DevGroup} */ (/** @type {unknown} */ (PHOTON2D_FX)),
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
     ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],
@@ -165,141 +128,17 @@ export const DEV_ROWS = {
     ['gain', 'Calm sound', 0, 1, 0.05, 0.2, 'The sound factor in calm.'],
     ['notice', 'Notice', 0, 1, 1, 1, '1 shows the line at first calm.'],
   ] },
-  // CRT screen (crtscreen.ts): the tube face. Defaults are the Oscilloscope's.
-  crt: { group: 'CRT', rows: [
-    ['warp', 'Barrel distortion', 0, 0.12, 0.001, CRT.warp, 'Barrel curve of the tube face.'],
-    ['fill', 'Corner fill', 0, 1, 1, CRT.fill, '1 stretches the face to the stage corners.'],
-    ['fringe', 'Convergence error', 0, 0.03, 0.0005, CRT.fringe, 'Red and blue part toward the edge.'],
-    ['edge', 'Rim width', 0.25, 4, 0.05, CRT.edge, 'Width of the dark rim round the face.'],
-    ['mask', 'Aperture grille', 0, 1, 0.01, CRT.mask, 'Aperture grille strength.'],
-    ['scan', 'Scanlines', 0, 1, 0.01, CRT.scan, 'Scanline strength.'],
-    ['hud', 'HUD brightness', 0, 3, 0.01, CRT.hud, 'Brightness of the drawn labels.'],
-    ['haloNear', 'HUD glow, near', 0, 1, 0.01, CRT.haloNear, 'Close glow round the labels.'],
-    ['haloWide', 'HUD glow, wide', 0, 1, 0.01, CRT.haloWide, 'Wide glow round the labels.'],
-    ['echo', 'Signal echo', 0, 0.3, 0.005, CRT.echo, 'A faint copy of the picture to the right.'],
-    ['mono', 'Monochrome', 0, 1, 1, CRT.mono, '1 for a one-colour phosphor.'],
-    ['vig', 'Vignette', 0, 1, 0.01, CRT.vig, 'How dark the corners get.'],
-    ['vigIn', 'Vignette start', 0, 2, 0.01, CRT.vigIn, 'Where the corners start to fall off.'],
-    ['vigOut', 'Vignette end', 0, 2, 0.01, CRT.vigOut, 'Where the falloff is full.'],
-    ['sheen', 'Glass reflection', 0, 0.05, 0.001, CRT.sheen, 'Dull reflection high on the left.'],
-    ['roll', 'Hum bar', 0, 0.2, 0.005, CRT.roll, 'The bright band of mains hum that moves down the raster.'],
-    ['dust', 'Dust', 0, 3, 0.01, CRT.dust, 'Dust specks on the glass.'],
-    ['smudge', 'Smudges', 0, 3, 0.01, CRT.smudge, 'Smudges that spread the glow.'],
-    ['ghost', 'Persistence', 0, 0.95, 0.01, CRT.ghost, 'Share of the last frame that trails.'],
-  ] },
+  crt: /** @type {DevGroup} */ (/** @type {unknown} */ (CRT_FX)),
   // Rushing fog (fogvolume.js RUSH_FOG): gains per layer, then the march.
   fogbanks: /** @type {DevGroup} */ (/** @type {unknown} */ (FOGBANKS_FX)),
   rushfog: /** @type {DevGroup} */ (/** @type {unknown} */ (RUSHFOG_FX)),
   // The fog's bodies: the WebGPU twin alone (fogvolume-tsl.ts).
   rushbody: /** @type {DevGroup} */ (/** @type {unknown} */ (RUSHBODY_FX)),
-  // Probe cameras: each row is a value of the look, not a scale.
-  // Picking a camera fills the rows with its preset (probeFlat in probecam.ts).
-  // The defaults here are Voyager ISS's.
-  probe: { group: 'Probe camera', rows: [
-    ['mix', 'Effect mix', 0, 1, 0.01, 1, '0 is the clean frame.'],
-    ['frame', 'Square frame', 0, 1, 1, 0, '0 fills the view. 1 is the square frame.'],
-    ['fps', 'Frame rate', 1, 60, 1, 18, 'Frames a second.'],
-    ['animate', 'Animate', 0, 1, 1, 0, '1 gives noise, faults and hits a new draw each exposure.'],
-    ['expo', 'Exposure', 0.05, 5, 0.01, 0.5, 'Seconds between exposures, with Animate on.'],
-    ['lines', 'Lines', 50, 1200, 1, 800, 'Lines across the square frame.'],
-    ['bits', 'Bits', 0, 12, 1, 8, 'Bits per pixel. 0 is an analogue signal.'],
-    ['gain', 'Gain', 0.2, 4, 0.01, 1.45, 'Light before the curve.'],
-    ['colour', 'Colour', 0, 1, 0.01, 1, '0 is the clear filter in grey.'],
-    ['regRx', 'Red offset x', -4, 4, 0.05, 1.4, 'The red frame\u2019s shift, in sensor pixels.'],
-    ['regRy', 'Red offset y', -4, 4, 0.05, 0.6, 'The red frame\u2019s shift, in sensor pixels.'],
-    ['regBx', 'Blue offset x', -4, 4, 0.05, -1.1, 'The blue frame\u2019s shift, in sensor pixels.'],
-    ['regBy', 'Blue offset y', -4, 4, 0.05, -0.8, 'The blue frame\u2019s shift, in sensor pixels.'],
-    ['shade', 'Vignette', 0, 1, 0.01, 0.14, 'How much the corners darken.'],
-    ['warp', 'Barrel distortion', -0.2, 0.3, 0.001, 0.012, 'Barrel distortion at the edge.'],
-    ['noise', 'Noise', 0, 10, 0.05, 1.4, 'Random noise, in counts.'],
-    ['coherent', 'Coherent noise', 0, 6, 0.05, 0.8, 'Coherent noise from the electronics, in counts.'],
-    ['humR', 'Coherent, red', 0, 1, 0.01, 1, 'How much hum reaches the red.'],
-    ['humG', 'Coherent, green', 0, 1, 0.01, 1, 'How much hum reaches the green.'],
-    ['humB', 'Coherent, blue', 0, 1, 0.01, 1, 'How much hum reaches the blue.'],
-    ['ghost', 'Residual image', 0, 1.5, 0.01, 0.35, 'The residual image of bright areas.'],
-    ['fade', 'Residual decay', 0.05, 3, 0.01, 0.6, 'Seconds the residual image takes to fade.'],
-    ['marks', 'Reseau marks', 0, 1, 0.01, 1, 'The camera\u2019s marks: reseau dots, crosses, a dot grid or fiducials.'],
-    ['gridN', 'Reseau grid', 2, 24, 1, 11, 'Dots per side of a reseau grid.'],
-    ['aspect', 'Pixel aspect', 0.2, 4, 0.01, 1, 'A pixel\u2019s width over its height.'],
-    ['blur', 'Blur', 0, 6, 0.05, 0, 'Soft optics or a wide scan spot, in sensor pixels.'],
-    ['halo', 'Lens scatter', 0, 1, 0.01, 0, 'Wide scatter from a fogged or dirty lens.'],
-    ['lag', 'Colour-frame lag', 0, 1, 0.01, 0, 'Red from the frame before: moving things fringe in colour.'],
-    ['glow', 'Amp glow', 0, 2, 0.01, 0, 'Dark current that rises toward the readout corner.'],
-    ['round', 'Round mask', 0, 1, 0.01, 0, 'Dark round corners, as a kinescope print.'],
-  ] },
-  probeTone: { group: 'Probe tone', rows: [
-    ['gamma', 'Gamma', 0.3, 2, 0.01, 1, 'The response before the steps. 0.5 is a square-root table.'],
-    ['rangeLo', 'Range low', 0, 1, 0.01, 0, 'The scene\u2019s black in the signal range.'],
-    ['rangeHi', 'Range high', 0, 1, 0.01, 1, 'The scene\u2019s white in the signal range. A narrow range uses few steps.'],
-    ['contrast', 'Contrast', 0.3, 2.5, 0.01, 1, 'The ground\u2019s stretch round the middle.'],
-    ['lift', 'Black point', 0, 0.3, 0.005, 0, 'The print\u2019s black point.'],
-    ['ceil', 'White point', 0.5, 1, 0.005, 1, 'The print\u2019s white point.'],
-    ['sat', 'Saturation', 0, 2.5, 0.01, 1, 'Colour after the stretch.'],
-    ['tintR', 'Tint red', 0.6, 1.2, 0.005, 1, 'The print\u2019s red.'],
-    ['tintG', 'Tint green', 0.6, 1.2, 0.005, 1, 'The print\u2019s green.'],
-    ['tintB', 'Tint blue', 0.6, 1.2, 0.005, 1, 'The print\u2019s blue.'],
-  ] },
-  probeFilm: { group: 'Probe film and scan', rows: [
-    ['grain', 'Grain', 0, 20, 0.1, 0, 'Film grain, in counts.'],
-    ['grainSize', 'Grain size', 1, 4, 0.05, 1, 'Grain clumps, in sensor pixels.'],
-    ['chroma', 'Chroma grain', 0, 1, 0.01, 0, 'Each dye layer\u2019s own grain, as colour film.'],
-    ['lineNoise', 'Line gain noise', 0, 10, 0.05, 0, 'Each scan line\u2019s gain jitter, in counts.'],
-    ['lineChroma', 'Line chroma noise', 0, 1, 0.01, 0, 'Line gain per colour: a line flashes in one colour.'],
-    ['streak', 'Streaks', 0, 30, 0.1, 0, 'Short bright streaks along lines, in counts.'],
-    ['streakLen', 'Streak length', 4, 120, 1, 24, 'In sensor pixels.'],
-    ['jitter', 'Line jitter', 0, 3, 0.01, 0, 'Each line\u2019s start shift, in sensor pixels.'],
-    ['raster', 'Raster lines', 0, 1, 0.01, 0, 'Dark gaps between TV lines.'],
-    ['square', 'Pixel grid', 0, 1, 1, 0, '1 shows each sensor pixel as a flat square.'],
-    ['band', 'Banding', 0, 6, 0.05, 0, 'Horizontal bands, in counts.'],
-    ['bandFreq', 'Band count', 0, 120, 1, 0, 'Bands per frame height.'],
-    ['stripes', 'Strip gain step', 0, 0.3, 0.005, 0, 'The gain step between strips.'],
-    ['stripeW', 'Strip width', 1, 200, 1, 32, 'In sensor pixels.'],
-    ['stripeDir', 'Strip axis', 0, 1, 1, 0, '0 is rows; 1 is columns.'],
-    ['seam', 'Strip seams', -0.5, 0.5, 0.01, 0, 'The seam line\u2019s light. Below 0 is dark.'],
-    ['slip', 'Strip colour offset', 0, 4, 0.05, 0, 'Each strip\u2019s colour shift, in sensor pixels.'],
-    ['water', 'Process stains', 0, 1, 0.01, 0, 'Stains from the film\u2019s processing.'],
-    ['dust', 'Dust', 0, 2, 0.01, 0, 'Soft dark rings from dust on the optics.'],
-    ['edge', 'Edge data', 0, 1, 0.01, 0, 'The film\u2019s grey bar and sync dashes.'],
-    ['bend', 'Spin-scan bow', -0.2, 0.2, 0.005, 0, 'Spin scan: lines bend toward the sides.'],
-    ['wobble', 'Spin-scan jitter', 0, 6, 0.05, 0, 'Spin scan: lines shift, in sensor pixels.'],
-  ] },
-  // Faults start off (Tom, 2026-12-06): each preset fills these with 0.
-  probeFaults: { group: 'Probe faults', rows: [
-    ['lost', 'Lost lines', 0, 5, 0.01, 0, 'Lines with a zero-filled segment, in %. Voyager\u2019s own is 0.4.'],
-    ['errors', 'Bit errors', 0, 2, 0.01, 0, 'Flipped pixels, in %. Mariner 10\u2019s own is 0.4.'],
-    ['hits', 'Cosmic rays', 0, 20, 0.1, 0, 'Cosmic-ray streaks, in % of 16-pixel cells. Cassini\u2019s own is 3.'],
-    ['hitLen', 'Ray length', 1, 20, 0.5, 6, 'In sensor pixels.'],
-    ['hot', 'Hot pixels', 0, 0.5, 0.005, 0, 'Pixels that stay bright, in %.'],
-    ['smear', 'Readout smear', 0, 0.5, 0.005, 0, 'Readout smear: bright light runs down its column.'],
-    ['undershoot', 'Undershoot', 0, 2, 0.01, 0, 'A dark tail after bright edges, along the line.'],
-    ['blocks', 'Block compression', 0, 60, 0.5, 0, 'Block compression: the step on each 8 x 8 block\u2019s detail, in counts.'],
-  ] },
-  probeBand: { group: 'Probe filter', rows: [
-    ['rR', 'Red from red', -1, 2, 0.01, 0, 'How much of the frame\u2019s red goes into the red out.'],
-    ['rG', 'Red from green', -1, 2, 0.01, 0, 'How much of the frame\u2019s green goes into the red out.'],
-    ['rB', 'Red from blue', -1, 2, 0.01, 0, 'How much of the frame\u2019s blue goes into the red out.'],
-    ['gR', 'Green from red', -1, 2, 0.01, 0, 'How much of the frame\u2019s red goes into the green out.'],
-    ['gG', 'Green from green', -1, 2, 0.01, 0, 'How much of the frame\u2019s green goes into the green out.'],
-    ['gB', 'Green from blue', -1, 2, 0.01, 0, 'How much of the frame\u2019s blue goes into the green out.'],
-    ['bR', 'Blue from red', -1, 2, 0.01, 0, 'How much of the frame\u2019s red goes into the blue out.'],
-    ['bG', 'Blue from green', -1, 2, 0.01, 0, 'How much of the frame\u2019s green goes into the blue out.'],
-    ['bB', 'Blue from blue', -1, 2, 0.01, 0, 'How much of the frame\u2019s blue goes into the blue out.'],
-    ['gainR', 'Gain red', 0.1, 3, 0.01, 1, 'The red out\u2019s light.'],
-    ['gainG', 'Gain green', 0.1, 3, 0.01, 1, 'The green out\u2019s light.'],
-    ['gainB', 'Gain blue', 0.1, 3, 0.01, 1, 'The blue out\u2019s light.'],
-    ['curveR', 'Curve red', 0.3, 4, 0.01, 1, 'Above 1 darkens mid tones: a methane band keeps only high cloud.'],
-    ['curveG', 'Curve green', 0.3, 4, 0.01, 1, 'Above 1 darkens mid tones: a methane band keeps only high cloud.'],
-    ['curveB', 'Curve blue', 0.3, 4, 0.01, 1, 'Above 1 darkens mid tones: a methane band keeps only high cloud.'],
-    ['sat', 'Saturation', 0, 3, 0.01, 1, 'Colour after the bands. A single band has none.'],
-    ['tint', 'Tint', 0, 1, 0.01, 0, '0 is grey, as a probe sent it; 1 is the band\u2019s own colour.'],
-    ['disc', 'Disc mask', 0, 1, 0.01, 0, 'How much the toy\u2019s mask parts the globe from space.'],
-    ['glow', 'Disc glow', 0, 1, 0.01, 0, 'The globe\u2019s own light, on the day and the night side.'],
-    ['space', 'Space level', 0, 1, 0.01, 0, 'The level of space off the globe.'],
-    ['halo', 'Corona', 0, 2, 0.01, 0, 'Light past the limb, as a hydrogen corona.'],
-    ['reach', 'Corona radius', 0.01, 0.5, 0.01, 0.1, 'How far the halo reaches, in frame heights.'],
-    ['flat', 'Albedo only', 0, 1, 0.01, 0, 'Reads the colour, not the light: white cloud is bright.'],
-    ['invert', 'Invert', 0, 1, 0.01, 0, 'Dark shows bright, as heat through thin cloud.'],
-  ] },
+  probe: /** @type {DevGroup} */ (/** @type {unknown} */ (PROBE_FX)),
+  probeTone: /** @type {DevGroup} */ (/** @type {unknown} */ (PROBETONE_FX)),
+  probeFilm: /** @type {DevGroup} */ (/** @type {unknown} */ (PROBEFILM_FX)),
+  probeFaults: /** @type {DevGroup} */ (/** @type {unknown} */ (PROBEFAULTS_FX)),
+  probeBand: /** @type {DevGroup} */ (/** @type {unknown} */ (PROBEBAND_FX)),
   // shared/screenlight-tsl.ts: the call is the GI model, SSGI or GTAO.
   gi: /** @type {DevGroup} */ (/** @type {unknown} */ (GI_FX)),
   // GLASS in megacity/near/rooms.js; call glassSync() after a change. Defaults are GLASS's own.

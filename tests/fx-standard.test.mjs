@@ -14,15 +14,15 @@ const cards = Object.entries(BENCH);
 
 const OWED = {
   // The module exports no front (<NAME>_FX) yet.
-  front: ['noise', 'probe', 'glass', 'photon2d', 'crt', 'opal'],
+  front: [],
   // Two cards show one effect; they merge.
   merge: [],
   // Module knobs written on the card, apart from the module's own rows.
-  knobs: ['probe', 'glass', 'opal'],
+  knobs: [],
   // No second side for Compare.
-  compare: ['noise'],
+  compare: [],
   // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
-  sheet: ['noise', 'probe', 'glass', 'photon2d', 'crt', 'opal'],
+  sheet: [],
   // No toy loads the module yet.
   toys: ['operator', 'bokeh'],
 };
@@ -104,7 +104,7 @@ test('each effect has one card', () => holds('merge', (id, c) =>
   cards.some(([o, x]) => o !== id && (x.file === c.file || [x.dev ?? []].flat().some(m => [c.dev ?? []].flat().includes(m))))));
 
 const ROWS = new Set(Object.values(DEV_ROWS).flatMap(m => m.rows.map(r => JSON.stringify(r.slice(0, 6)))));
-test('a card takes its module knobs from the module', () => holds('knobs', (_id, c) => c.knobs.some(k => !ROWS.has(JSON.stringify(k.slice(0, 6))) && !c.lab?.includes(k[0]))));
+test('a card takes its module knobs from the module', () => holds('knobs', (_id, c) => { const own = new Set(c.fx?.rows.map(r => JSON.stringify(r.slice(0, 6)))); return c.knobs.some(k => !ROWS.has(JSON.stringify(k.slice(0, 6))) && !own.has(JSON.stringify(k.slice(0, 6))) && !c.lab?.includes(k[0])); }));
 
 test('each card wears the Dev sheet', () => holds('sheet', (_id, c) => !c.sheet));
 

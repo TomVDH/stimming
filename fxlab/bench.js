@@ -26,7 +26,8 @@ import { FILM, FILM_RANGE } from '../shared/film.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 import { createWetGlassSim } from '../shared/wetglass-sim.js';
-import { GLASS_SIM_BASE, bare } from './cards.js';
+import { wetRates } from '../shared/glass-fx.js';
+import { bare } from './cards.js';
 import * as THREE from 'three';
 import { standardStage } from './stages.js';
 
@@ -83,7 +84,19 @@ uniform float uSmTan, uSmFar, uSmLight;
 ${SKY}
 // The volume noise card: slice, tiles, channel (0 all three).
 uniform vec3 uNs;
+uniform float uNsz;
 ${VOL_NOISE}
+// The volume as volTex() bakes it: texels on each edge, blended. 0 is the noise itself.
+vec4 volBaked(vec3 p) {
+  if (uNsz < 1.0) return volAt(p);
+  vec3 q = p * uNsz - 0.5, i = floor(q), f = q - i;
+  vec4 s = vec4(0.0);
+  for (int k = 0; k < 8; k++) {
+    vec3 o = vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)), w = mix(1.0 - f, f, o);
+    s += volAt((i + o + 0.5) / uNsz) * w.x * w.y * w.z;
+  }
+  return s;
+}
 // One slice per channel, side by side; or one channel across the frame.
 vec3 noiseScene(float asp) {
   int ch = int(uNs.z + 0.5);
@@ -92,7 +105,7 @@ vec3 noiseScene(float asp) {
   float cx = ch == 0 ? x - k * w : x;
   // A thin dark gap splits the three panels.
   if (ch == 0 && (cx < 0.004 || cx > w - 0.004)) return vec3(0.0);
-  vec4 n = volAt(vec3(vec2(cx, vUv.y) * uNs.y, uNs.x));
+  vec4 n = volBaked(vec3(vec2(cx, vUv.y) * uNs.y, uNs.x));
   float v = k < 0.5 ? n.r : k < 1.5 ? n.g : n.b;
   return vec3(v * v);
 }
@@ -769,6 +782,7 @@ export async function bench(gl, host) {
       gl.uniform1f(u.uZero, 0);
       gl.uniform1i(u.uMode, id === 'noise' ? 6 : POST_CARDS.has(id) || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
       gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
+      if (id === 'noise') gl.uniform1f(u.uNsz, v.size);
       if (id === 'noise') gl.uniform3f(u.uNs, v.slice, v.tiles, ['all', 'r', 'g', 'b'].indexOf(v.call));
       if (id === 'smoke') {
         const ce = Math.cos(v.lightEl), eye = host && stageMode ? stageView : SMOKE_EYE;
@@ -890,11 +904,11 @@ export async function bench(gl, host) {
               sim.layout(cssW, cssH);
               sim.setPixelRatio(sw / cssW);
               sim.alloc(sw, sh);
-              if (first) sim.seed({ rain: GLASS_SIM_BASE.rain * v.simRain, mist: GLASS_SIM_BASE.mist * v.simMist, wind: v.simWind, windDir: v.simDir * Math.PI / 180, resist: v.simRes, trail: v.simTrail, fork: v.simFork, reduce: false });
+              if (first) sim.seed({ ...wetRates(v), reduce: false });
             }
             const sdt = Math.min(0.1, Math.max(0, t - simClock));
             simClock = t;
-            sim.advance(sdt, { rain: GLASS_SIM_BASE.rain * v.simRain, mist: GLASS_SIM_BASE.mist * v.simMist, wind: v.simWind, windDir: v.simDir * Math.PI / 180, resist: v.simRes, trail: v.simTrail, fork: v.simFork, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
+            sim.advance(sdt, { ...wetRates(v), reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
             sim.render(glassSrc.tex, bkT[2].tex, sdt, { fb: glassT.fb, w: sw, h: sh, linear: true });
             // The sim leaves its own program and vertex array bound.
             gl.bindVertexArray(vao);
