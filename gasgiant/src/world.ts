@@ -97,22 +97,17 @@ export function cycloneTrack(h: number) {
   const approach = ramp(h, PIT_TOP, -332);
   const pull = ramp(h, PIT_PULL, -365);
   const radius = 670 - 180 * approach - 230 * pull - 220 * ramp(h, -317, -451) - 13 * wallRide(h);
-  const bearing = 0.03 - 0.48 * pull - 2.8 * ramp(h, -326, PIT_BASE);
+  // The first lateral sweep starts after the straight run to the feeder.
+  const bearing = 0.03 - 0.67 * pull - 1.32 * ramp(h, -334, PIT_BASE);
   const centre: Vec2 = [radius * Math.sin(bearing), -radius * Math.cos(bearing)];
   const drift = ramp(h, PIT_PULL, -374) * ramp(h, -447, -389);
-  // Only the clear span above the storm has a longer sightline.
-  const opening = ramp(h, -224, PIT_TOP);
-  const extra = 675 * opening * (1 - ramp(h, -266, -300));
-  const high = opening * (1 - ramp(h, -286, -300));
-  // Aim between the near lip and the far lip.
-  const height = h + 365 + extra;
-  const depression = (Math.atan2(height, radius - 280) + Math.atan2(height, radius + 280)) / 2;
-  return { centre, bearing, drift, extra, high, depression };
+  return { centre, bearing, drift };
 }
 export function diveSpeed(h: number, free: number) {
   if (h >= PIT_TOP + 8 || h <= PIT_BASE - 6) return free;
   const pit = ramp(h, PIT_TOP + 8, PIT_TOP) * ramp(h, PIT_BASE - 6, PIT_BASE - 1);
-  const glide = 0.78 + 0.57 * ramp(h, PIT_PULL, -350) - 0.3 * wallRide(h) + 1.05 * ramp(h, -403, -435);
+  // Coast on the wall, then pick up speed as the throat opens.
+  const glide = 3 - 0.55 * wallRide(h) + 1.35 * ramp(h, -403, -435);
   return free + pit * (glide - free);
 }
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).

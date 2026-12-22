@@ -130,23 +130,12 @@ test('the pane collects rain only from Brown through Water', () => {
   assert.ok(paneRain(-95) > paneRain(-63));
 });
 
-test('both lips fit in the high view before the approach levels out', () => {
-  const stop = DEPTH_STOPS.find(s => s.name === 'Ultra-cyclone');
-  let previous = Infinity;
-  for (let h = -262; h >= -306; h--) {
-    const { centre, extra, depression, high } = cycloneTrack(h);
-    const height = h + 365 + extra;
-    assert.ok(height < previous, 'the storm stays closer on each pass');
-    previous = height;
-    if (h >= stop.alt) {
-      const radius = Math.hypot(...centre);
-      assert.ok(depression > Math.PI / 4 && depression < Math.PI / 3);
-      for (const lip of [radius - 280, radius + 280]) {
-        assert.ok(Math.abs(Math.atan2(height, lip) - depression) < 20 * Math.PI / 180);
-      }
-    }
-    if (h <= -300) assert.deepEqual([extra, high], [0, 0], 'restore the low glide before capture');
-  }
+test('the cyclone slows at the wall and clears the throat in the original passage time', () => {
+  let duration = 0;
+  for (let h = -262; h > -470; h--) duration += 1 / diveSpeed(h, 5);
+  assert.ok(duration > 67 && duration < 72, 'about 70 seconds at 1×');
+  assert.ok(diveSpeed(-370, 5) < diveSpeed(-290, 5));
+  assert.ok(diveSpeed(-435, 5) > diveSpeed(-290, 5));
 });
 
 test('the capsule approaches from outside the rim and spirals into the open throat', () => {
@@ -170,11 +159,11 @@ test('the capsule approaches from outside the rim and spirals into the open thro
     if (radius(h) > 280) approach += seconds;
     else if (radius(h) > 100) { coast += seconds; rideAngle += turn; }
   }
-  assert.ok(straight > 50 && straight < 60, 'fall straight for nearly a minute');
+  assert.ok(straight > 13 && straight < 16, 'hold the bearing until the feeder');
   assert.ok(radius(-262) - radius(-302) > 90, 'close the distance before turning');
-  assert.ok(approach > 90 && approach < 105, 'give the current time to draw the capsule across the lip');
-  assert.ok(coast > 45 && Math.abs(rideAngle) > 1.2, 'ride the wall before entering the throat');
-  assert.ok(Math.abs(arc) > Math.PI, 'turn more than halfway around the axis');
+  assert.ok(approach > 26 && approach < 31, 'cross the lip after about 28 seconds');
+  assert.ok(coast > 20 && Math.abs(rideAngle) > 0.7, 'ride the wall before entering the throat');
+  assert.ok(Math.abs(arc) > Math.PI / 2 && Math.abs(arc) < Math.PI, 'one lateral sweep');
   assert.ok(Math.abs(radius(-470) - 40) < 1e-6);
 });
 

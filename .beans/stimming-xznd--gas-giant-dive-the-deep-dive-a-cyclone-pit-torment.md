@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-25T07:13:11Z
-updated_at: 2026-12-22T07:54:58Z
+updated_at: 2026-12-22T09:13:09Z
 ---
 
 Tom, 2026-11-24: "a space a couple of layers tall where we descend upon a MASSIVE internal cyclone ... then a couple of layers with extram, unimaginable torment before we are DEAD"; "THE YCLONE IS A PIT -- AN ABYSSS"; "strange thigns suggestieg of alie nlife"; "cosmic horror".
@@ -14,9 +14,9 @@ Diagram: [gasgiant-deep-dive.svg](../docs/plans/gasgiant-deep-dive.svg) (orbit t
 
 ## Plan
 
-- Cyclone void -262 to -470 km in place of the gyre, salt deck, lightning nest and stairs. The cyclone is a pit: a turning ring round a funnel, 560 km across at the rim, 140 km at the throat, which runs on through the floor into the dark. The eye falls down the pit 40 km off its axis; the approach takes 98 s, followed by 51 s on the wall and a fall into the throat (188 s held at 1×).
+- Cyclone void -262 to -470 km in place of the gyre, salt deck, lightning nest and stairs. The cyclone is a pit: a turning ring round a funnel, 560 km across at the rim, 140 km at the throat, which runs on through the floor into the dark. The eye falls down the pit 40 km off its axis; the approach takes 28 s, followed by 22 s on the wall and a fall into the throat (70 s held at 1×).
 - Bent lightning in the pit's walls, drawn over the march and the bake.
-- Last deck and Abyss -470 to -540, Furnace -540 to -640. The hull fails about 5:38 after boarding at 1×.
+- Last deck and Abyss -470 to -540, Furnace -540 to -640. The hull fails about 3:37 after boarding at 1×.
 - Signs of life by depth: light motes (mushball fall), a slick on the glass (water deck), gasbags (shelves), a vast manta among the columns (nave), shapes in the bolt light (pit).
 - Tom's horror picks: wrong light (god rays rise from below), the murmuration, glyphs in the cracks.
 
@@ -38,7 +38,7 @@ Diagram: [gasgiant-deep-dive.svg](../docs/plans/gasgiant-deep-dive.svg) (orbit t
 
 ## Deep layers first
 
-Tom prioritised the deep layers, then outside forces on the capsule. The longer pit in this epic matches the request recorded in stimming-ai1u. The diagram now shows the longer pit. The capsule starts 670 km from the axis. It falls towards the pit for 56 s before the current turns it at −306 km. The rim passes at −346 km. [First view](http://localhost:8000/gasgiant/?dev&alt=-262) · [Start of capture](http://localhost:8000/gasgiant/?dev&alt=-306).
+Tom prioritised the deep layers, then outside forces on the capsule. The first low pass is back with the closer rim and a slower wall ride (stimming-am9h). The capsule starts 670 km from the axis. It glides towards the pit for about 15 s before the current turns it at −306 km. The rim passes at −346 km. [First view](http://localhost:8000/gasgiant/?dev&alt=-262) · [Start of capture](http://localhost:8000/gasgiant/?dev&alt=-306).
 
 The longer glide, overlapping cloud banks, embedded wall flashes and thunder inside the hull are in stimming-vsn1. The Furnace ends the dive in stimming-c4mt. The later heat and pressure pass is stimming-urrj.
 
@@ -58,4 +58,4 @@ Tom wants a parade piece. His latest verdict on the ending: “still feels tepid
 
 Review order: height landmark, rain and spilling crown, satellite vortices, curved bolt and silhouette, lost probe before its reply, then upper anomalies in flight order. Keep the Furnace rework open.
 
-NEXT: Review the blended view at −274 and −300 km (stimming-vh3i). Tom preferred the old approach to the vertical track. Keep the low glide and capture. The pane dries across the pit and the upper rim no longer samples the ceiling twice. The crossing layers are still proposals. The recorded remix (stimming-jfh3) awaits listening feedback.
+NEXT: Review the low pass from −262 km at 1× (stimming-am9h). Tom rejected the steep, long descent. Keep the low glide and capture. The pane dries across the pit and the upper rim no longer samples the ceiling twice. The crossing layers are still proposals. The recorded remix (stimming-jfh3) awaits listening feedback.

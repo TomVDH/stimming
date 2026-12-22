@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 -76 980 1070" role="img" aria-labelledby="title description">
   <title id="title">Gas giant dive: development status from orbit to crush</title>
-  <desc id="description">Fourteen layers from the haze lid to the Furnace. The capsule falls straight towards the cyclone for 56 seconds. The current catches it at −306 km. It crosses the rim at −346 km and spirals down the wall. The glass fails at −640 km. The ending is under review.</desc>
+  <desc id="description">Fourteen layers from the haze lid to the Furnace. The capsule glides low towards the cyclone. The current catches it at −306 km. It crosses the rim at −346 km and spirals down the wall. The glass fails at −640 km. The ending is under review.</desc>
   <style>
     svg { --t: #273446; background: #fff; font: 12px Arial, sans-serif; font-variant-numeric: tabular-nums; }
     text { fill: var(--t); }
@@ -38,7 +38,7 @@
     </marker>
   </defs>
   <text class="title" x="40" y="-36">Gas giant dive</text>
-  <text x="40" y="-12" font-size="14">14 layers · 5 min 38 s from the cabin to crush depth at 1×</text>
+  <text x="40" y="-12" font-size="14">14 layers · 3 min 37 s from the cabin to crush depth at 1×</text>
   <g class="status" transform="translate(666 -43)">
     <use href="#built"/><text class="built" x="14" y="4">Built</text>
     <use href="#partial" x="70"/><text class="partial" x="84" y="4">Partial</text>
@@ -130,34 +130,34 @@
     <text class="th" x="112" y="541" dominant-baseline="central">Indigo deck</text>
     <text class="ts" x="240" y="541" dominant-baseline="central">-230 to -262</text>
   </g>
-  <text class="ts" x="40" y="572" dominant-baseline="central">1:49</text>
+  <text class="ts" x="40" y="572" dominant-baseline="central">1:48</text>
   <g class="c-purple">
     <text class="th" x="112" y="576" dominant-baseline="central">Ultra-cyclone</text>
     <text class="ts" x="240" y="576" dominant-baseline="central">-262 to -470</text>
-    <text x="112" y="598">56 s straight towards the storm</text>
+    <text x="112" y="598">Low glide towards the storm</text>
     <text x="112" y="624">The current catches us at −306 km.</text>
     <text x="112" y="653">We cross the rim near −346 km.</text>
     <text x="112" y="675">The wall fills the window.</text>
-    <text x="112" y="693">The spiral carries us for 51 s.</text>
+    <text x="112" y="693">The spiral carries us for 22 s.</text>
     <text x="112" y="731">We drop into the black throat,</text>
     <text x="112" y="749">140 km across.</text>
   </g>
-  <text x="40" y="624">2:45</text>
-  <text x="40" y="653">3:27</text>
-  <text x="40" y="731">4:18</text>
-  <text class="ts" x="40" y="795" dominant-baseline="central">4:57</text>
+  <text x="40" y="624">2:02</text>
+  <text x="40" y="653">2:16</text>
+  <text x="40" y="731">2:38</text>
+  <text class="ts" x="40" y="795" dominant-baseline="central">2:58</text>
   <g class="c-purple">
     <text class="th" x="112" y="795" dominant-baseline="central">Last deck</text>
     <text x="240" y="795" dominant-baseline="central">-470 to -500</text>
   </g>
-  <text class="ts" x="40" y="821" dominant-baseline="central">5:09</text>
+  <text class="ts" x="40" y="821" dominant-baseline="central">3:08</text>
   <g class="c-coral">
     <text class="th" x="112" y="821" dominant-baseline="central">Abyss</text>
     <text x="240" y="821" dominant-baseline="central">-500 to -540</text>
     <text x="112" y="843">First red glow near −520 km</text>
   </g>
-  <text class="ts" x="40" y="862" dominant-baseline="central">5:18</text>
-  <text x="40" y="917">5:38</text>
+  <text class="ts" x="40" y="862" dominant-baseline="central">3:17</text>
+  <text x="40" y="917">3:37</text>
   <g class="c-red">
     <text class="th" x="112" y="866" dominant-baseline="central">Furnace</text>
     <text class="ts" x="240" y="866" dominant-baseline="central">-540 to -640</text>
@@ -287,7 +287,7 @@
     <text x="684" y="511">A clear aisle opens onto the deck below.</text>
     <text x="684" y="562">Hanging banks part above the cyclone.</text>
     <text x="684" y="603">The probe starts 670 km from the axis.</text>
-    <text x="684" y="622">The pit grows ahead for 56 s. The current</text>
+    <text x="684" y="622">The pit grows ahead for 15 s. The current</text>
     <text x="684" y="640">then draws us across a 560 km rim.</text>
     <text x="684" y="658">Flashes light the folds from within.</text>
     <text x="684" y="677">The hull rings after each nearby clap.</text>

@@ -114,7 +114,6 @@ uniform sampler2D uSwirl;
 uniform vec3 uCam, uFwd, uRight, uUp;
 // @seg pit
 uniform vec2 uPit;
-uniform float uHeadroom;
 uniform float uFall;
 // @end
 ${PANE}
@@ -745,7 +744,6 @@ float dens(vec3 p, float lod, float fine, float full) {
   // @seg indigo
   vec2 ceiling = p.xz;
   float drop = 0.0;
-  float fringe = 1.0;
   // @end
   // @seg pit
   if (h < -292.0 && h > -452.0) {
@@ -755,8 +753,6 @@ float dens(vec3 p, float lod, float fine, float full) {
   }
   // Slide the ceiling past the capsule with the floor.
   ceiling += vec2(${cycloneTrack(PIT_TOP).centre.join(',')}) - uPit;
-  // Keep hanging fringes on the near side of the clear span.
-  fringe -= smoothstep(0.0,25.0,uHeadroom)*smoothstep(276.0,290.0,-p.y);
   // @end
   // @seg indigo
   if (h < -249.0 && h > -311.0) {
@@ -1182,7 +1178,6 @@ float dens(vec3 p, float lod, float fine, float full) {
       if (depth>19.0) {
         float hang = smoothstep(0.24,0.8,lobe.a+0.35*(frill.b-0.5));
         float bottom = 28.0+drop+8.0*hang-depth+billow;
-        cover *= fringe;
         sh = min(sh,bottom);
         float gap = max(breakAt(p.xz,5.9,0.0),1.0-smoothstep(13.0,31.0,dist+billow));
         cover *= (1.0-gap*smoothstep(29.0,41.0,depth))*(1.0-smoothstep(74.0,81.0,depth));
@@ -1437,11 +1432,6 @@ void main() {
   }
   vec3 rd = normalize(uFwd + c.x * uRight + c.y * uUp);
   float camH = altOf(ro);
-  // Skip the extra clear span without spending steps on empty air.
-  // @seg pit
-  float skip = min(2400.0,uHeadroom/max(0.001,-rd.y)) * smoothstep(0.0,0.1,-rd.y);
-  vec2 parallax = rd.xz * skip;
-  // @end
   // @seg last
   if (camH <= -505.0) {
     o = vec4(furnace(rd),1.0);
@@ -1499,11 +1489,6 @@ void main() {
     // In a void, what lies near the window's end melts into that fog (Tom, 2026-11-24).
     // So the far floor draws no hard line against the fog.
     float fogA = inWin ? 0.4 * reach : 1e9, fogB = inWin ? reach : 2e9;
-    // @seg pit
-    // Distant banks fade before the slant range reaches its limit.
-    fogA -= max(0.0,skip-uHeadroom);
-    fogB -= max(0.0,skip-uHeadroom);
-    // @end
     float ring = 1.0;
     // sk shrinks the steps after the first hit, so a crisp skin is not stepped over.
     float sk = 1.0;
@@ -1523,8 +1508,6 @@ void main() {
       ds = mix(ds,min(ds,6.0*sk),smoothstep(260.0,900.0,camH));
       // @end
       // @seg pit
-      // Keep the near ceiling local. Project the lower banks from above.
-      if (p.y < -292.0) p.xz += parallax;
       // Keep short steps through the thunderhead's crown.
       if (p.y < -311.0 && p.y > -319.0 && abs(p.z-uPit.y-410.0)>110.0) ds = max(ds,2.5*sk);
       // @end
@@ -1675,8 +1658,6 @@ void main() {
           float fill = (0.32+0.68*opening)*(0.72+0.55*rim);
           vec3 wall = (Lc*0.62+L.rgb*alb*(0.19+0.46*open))*fill;
           wall += vec3(0.015,0.016,0.023)*open*face*alb*rim;
-          // From above, the exposed ridges catch Indigo's diffuse light.
-          wall += vec3(0.068,0.078,0.11)*alb*open*opening*(0.45+face)*smoothstep(0.0,530.0,uHeadroom);
           // Let the upper lip cast a broad shadow down the shaft.
           float shaft = smoothstep(-463.0,-361.0,h);
           wall *= 0.16+0.84*shaft;

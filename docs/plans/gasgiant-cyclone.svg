@@ -29,7 +29,7 @@
   </defs>
   <text x="30" y="29" class="cap">GAS GIANT DIVE  /  11 OF 14</text>
   <text x="29" y="66" font-size="30" font-weight="bold">The cyclone chamber</text>
-  <text x="1090" y="35" text-anchor="end" class="tag">−262 to −470 km  ·  3 min 08 s</text>
+  <text x="1090" y="35" text-anchor="end" class="tag">−262 to −470 km  ·  1 min 10 s</text>
   <text x="1090" y="65" text-anchor="end" class="small">Gold: flight path. Sights 1 to 4 and 7 are built. Sights 5 and 6 are proposals.</text>
   <!-- Radius runs from 670 km on the left to zero at x=758. -->
   <g clip-path="url(#panel)">
@@ -87,50 +87,50 @@
       <circle cx="587" cy="345" r="11"/><text x="587" y="349">6</text>
       <circle cx="657" cy="391" r="11"/><text x="657" y="395">7</text>
     </g>
-    <text x="65" y="401" fill="#e0ddff" class="label">01:49–02:45  /  56 s on a fixed bearing</text>
-    <text x="65" y="425" class="label">02:45–03:27  /  42 s turning towards the rim</text>
-    <text x="65" y="449" class="label">03:27–04:18  /  51 s alongside the wall</text>
-    <text x="65" y="473" class="label">04:18–04:57  /  39 s into the throat</text>
+    <text x="65" y="401" fill="#e0ddff" class="label">01:48–02:02  /  Glide on a fixed bearing</text>
+    <text x="65" y="425" class="label">02:02–02:16  /  Turn towards the rim</text>
+    <text x="65" y="449" class="label">02:16–02:38  /  Coast alongside the wall</text>
+    <text x="65" y="473" class="label">02:38–02:58  /  Drop into the throat</text>
   </g>
-  <text x="30" y="555" class="small">Pressure column · vertical scale ×1.6 · the opening view adds 675 km of clear space. The low glide resumes by −300 km.</text>
+  <text x="30" y="555" class="small">Pressure column · vertical scale ×1.6 · the capsule glides under Indigo and turns with the current at −306 km.</text>
   <text x="30" y="593" class="cap">SIGHTS IN FLIGHT ORDER  /  SELECT A DEPTH TO OPEN THE CURRENT BUILD</text>
   <g transform="translate(30 628)">
-    <text class="time">1 · 1:49</text>
+    <text class="time">1 · 1:48</text>
     <a href="../../gasgiant/?dev&amp;alt=-262"><text x="79" class="link">−262 km</text></a>
-    <text x="163" class="tag">The whole rim</text>
+    <text x="163" class="tag">The low glide</text>
     <text x="345" class="live">Built</text>
-    <text y="21" class="small">Look down across the dry pit as Indigo parts.</text>
-    <text y="56" class="time">2 · 2:14</text>
+    <text y="21" class="small">The pit opens ahead between the hanging rolls and the deck.</text>
+    <text y="56" class="time">2 · 1:54</text>
     <a href="../../gasgiant/?dev&amp;alt=-282"><text x="79" y="56" class="link">−282 km</text></a>
     <text x="163" y="56" class="tag">A storm for scale</text>
     <text x="316" y="56" class="live">Built</text>
     <text y="77" class="small">An entire upper void could fit below its crown. The pit dwarfs it.</text>
-    <text y="112" class="time">3 · 2:45</text>
+    <text y="112" class="time">3 · 2:02</text>
     <a href="../../gasgiant/?dev&amp;alt=-306"><text x="79" y="112" class="link">−306 km</text></a>
     <text x="163" y="112" class="tag">Satellite vortices</text>
     <text x="316" y="112" class="live">Built</text>
     <text y="133" class="small">A flash reveals two smaller spirals. One unravels over the edge.</text>
-    <text y="168" class="time">4 · 3:12</text>
+    <text y="168" class="time">4 · 2:10</text>
     <a href="../../gasgiant/?dev&amp;alt=-330"><text x="79" y="168" class="link">−330 km</text></a>
     <text x="163" y="168" class="tag">A cloud waterfall</text>
     <text x="316" y="168" class="live">Built</text>
     <text y="189" class="small">The torn crown splits into two sheets as it pours over the lip.</text>
   </g>
   <g transform="translate(578 628)">
-    <text class="time">5 · 3:27</text>
+    <text class="time">5 · 2:16</text>
     <a href="../../gasgiant/?dev&amp;alt=-346"><text x="79" class="link">−346 km</text></a>
     <text x="163" class="tag">The reply</text>
     <text y="21" class="small">Two glints below repeat the lost probe’s signal. Then silence.</text>
-    <text y="56" class="time">6 · 3:50</text>
+    <text y="56" class="time">6 · 2:26</text>
     <a href="../../gasgiant/?dev&amp;alt=-370"><text x="79" y="56" class="link">−370 km</text></a>
     <text x="163" y="56" class="tag">A break in the lightning</text>
     <text y="77" class="small">A shape interrupts a curved bolt. The hull rings a few seconds later.</text>
-    <text y="112" class="time">7 · 4:18</text>
+    <text y="112" class="time">7 · 2:38</text>
     <a href="../../gasgiant/?dev&amp;alt=-399"><text x="79" y="112" class="link">−399 km</text></a>
     <text x="163" y="112" class="tag">The underside</text>
     <text x="316" y="112" class="live">Built</text>
     <text y="133" class="small">The falling sheet passes overhead. One last strand, then an empty throat.</text>
-    <text y="168" class="time">4:57</text>
+    <text y="168" class="time">2:58</text>
     <a href="../../gasgiant/?dev&amp;alt=-470"><text x="79" y="168" class="link">−470 km</text></a>
     <text x="163" y="168" class="tag">Last deck</text>
     <text y="189" class="small">The capsule enters the next cloud bank 40 km off the axis.</text>

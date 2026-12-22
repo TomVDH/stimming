@@ -30,9 +30,9 @@ Times start in the cabin at +260 km, holding Space at 1×. **Planned** means an 
 | 1:21 · −158 to −230 · Nave | Shafts between plumes, open aisle into Indigo | **Planned: murmuration and manta.** **Proposed:** connect them. The motes gather into a vast winged shape. Its shadow crosses two separated columns. It turns its head towards the capsule, then disperses. One sighting, no close-up. |
 | 1:36 · −230 to −262 · Indigo | Turning downdraft, flash, fifth crack near −248 km | **Proposed:** the last thunder reaches the seat after the shadow goes. The plumes fold down and hide the horizon until the ceiling parts. |
 
-### The cyclone chamber · 1:49 to 4:57
+### The cyclone chamber · 1:48 to 2:58
 
-**[Current route: high reveal into a low glide](gasgiant-cyclone.svg)** (`stimming-vh3i`). Look down across the entire rim from outside it. The opening view adds 675 km to the clear span above the floor. The view levels out by −300 km, before the current turns the capsule. The pressure column and flight times stay on the scale below.
+**[Current route: low glide and lateral sweep](gasgiant-cyclone.svg)** (`stimming-am9h`). Glide out under the hanging rolls. The pit grows ahead on a fixed bearing until the current turns the capsule. The eye slides across the port as the capsule slows beside the wall, then drops into the throat.
 
 **[Weather concepts from the vertical study](gasgiant-vertical.svg)** (`stimming-n9cq`). The nearly vertical track is superseded. The double eye, three braided jets, disappearing wells and cloud bridge remain proposals. After the clear view, the wind could bring tendrils, a strand of the braid, the bridge and the torn crown across the glide one at a time. Each gap brings the same waterfall closer.
 
@@ -40,18 +40,18 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 
 | Time · altitude | Flight today | Chamber sight · proposed unless marked built |
 |---|---|---|
-| 1:49 · −262 | Axis 670 km ahead. High oblique view of the full rim. | **The open pit (built).** The near rolls stay above the sightline. The feeder turns along the steep wall. The whole chamber stays dry. |
-| 2:14 · −282 | The rim grows on a fixed bearing. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
-| 2:45 · −306 | The current begins to turn the capsule. | **Satellite vortices (built).** Two whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash can pick out both. The smaller one stretches into a ribbon and disappears over the edge. |
-| 3:12 · −330 | The near rim rises across the port. | **A cloud waterfall (built).** Follow the thunderhead's torn crown to the lip. A broad sheet splits and pours into the dark. The far side stays visible above it. |
-| 3:27 · −346 | The wall ride begins. | **The reply.** Once the near lip slips underneath, two pinpricks far below repeat the lost probe’s double blink and pause. Once, in silence. No trail, pane reflection or marker. Requires the entry cue. |
-| 3:50 · −370 | Near discharges light the folds. Thunder rings inside the hull. | **Planned: branching curved bolts and shapes in the flash.** A channel follows the spiral behind the falling sheet. A long, jointed shadow interrupts it at two depths. Let the flash die before the muffled impact arrives. |
-| 4:18 · −399 to −470 | The axis draws close. The throat narrows to 140 km. | **The underside (built).** The same sheet thins into strands down the wall. The last strands pass the port as the capsule drops into the open throat. |
+| 1:48 · −262 | Low view towards the axis, 670 km ahead. | **The open pit (built).** The near rolls stay above the sightline. The feeder turns along the steep wall. The whole chamber stays dry. |
+| 1:54 · −282 | The rim grows on a fixed bearing. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
+| 2:02 · −306 | The current begins to turn the capsule. | **Satellite vortices (built).** Two whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash can pick out both. The smaller one stretches into a ribbon and disappears over the edge. |
+| 2:10 · −330 | The near rim rises across the port. | **A cloud waterfall (built).** Follow the thunderhead's torn crown to the lip. A broad sheet splits and pours into the dark. The far side stays visible above it. |
+| 2:16 · −346 | The wall ride begins. | **The reply.** Once the near lip slips underneath, two pinpricks far below repeat the lost probe’s double blink and pause. Once, in silence. No trail, pane reflection or marker. Requires the entry cue. |
+| 2:26 · −370 | Near discharges light the folds. Thunder rings inside the hull. | **Planned: branching curved bolts and shapes in the flash.** A channel follows the spiral behind the falling sheet. A long, jointed shadow interrupts it at two depths. Let the flash die before the muffled impact arrives. |
+| 2:38 · −399 to −470 | The axis draws close. The throat narrows to 140 km. | **The underside (built).** The same sheet thins into strands down the wall. The last strands pass the port as the capsule drops into the open throat. |
 
 ### Trial order
 
 1. **Height and motion (`stimming-i3b4`, in review).** From [the reveal](../../gasgiant/?dev&alt=-262), judge the 60 km thunderhead against the ceiling and rim. Follow its crown over [the lip](../../gasgiant/?dev&alt=-330) and [down the wall](../../gasgiant/?dev&alt=-385).
-2. **Surrounding weather (`stimming-eoc3`, in review).** Compare [the whole rim](../../gasgiant/?dev&alt=-274) with [the low glide](../../gasgiant/?dev&alt=-300), then look down for [the two eyes](../../gasgiant/?dev&alt=-316). Follow the smaller one to [the lip](../../gasgiant/?dev&alt=-329).
+2. **Surrounding weather (`stimming-eoc3`, in review).** Compare [the low glide](../../gasgiant/?dev&alt=-274) with [the nearer rim](../../gasgiant/?dev&alt=-300), then look down for [the two eyes](../../gasgiant/?dev&alt=-316). Follow the smaller one to [the lip](../../gasgiant/?dev&alt=-329).
 3. **Light the wall.** Curved channels first, then one silhouette. Keep the far flash silent and the near clap delayed. The shadow must work without an extra flash.
 4. **Set up the reply.** Trial the entry probe before the two lights in the pit. Then review the upper-deck anomalies in flight order. Keep each event tied to its depth and the same cloud on a reverse glide. A pause or slider scrub must not retrigger a one-off sound.
 5. **Capsule response follows the deep layers.** Couple yaw, roll, delayed head movement, loose fittings, droplets and hull shocks to the same forces. Keep the view steady under reduced motion.
@@ -195,8 +195,8 @@ Tom: "Yes, low side sun -- also we are doing a deep majestic abyssal dive into t
 | Layers | Fourteen, in `LAYERS` (`gasgiant/src/world.ts`): decks, voids with towers, sheets and a veil, each with its own shape and colour. The table is in the toy doc. Tower cells scale from 48 to 150 km. |
 | Light | Starlight fails under the last deck at −500 km. The eye opens up to 8 times; flashes dim to match. The Furnace lights the gas from below. |
 | Haze | The voids and the gaps between sheets stay clear, 100 to 290 km, so far shapes show. |
-| Pace | Decks 2.4 km/s, voids 5 km/s except for the slow cyclone passage. From the cabin at 1×: Indigo at 1:36, cyclone at 1:49, Last at 4:57, Abyss at 5:09, Furnace at 5:18 and crush depth at 5:38. |
-| Cyclone | The axis starts 670 km away. Fall towards it on a fixed bearing until 2:45 (−306 km). The current then turns the capsule. Cross the rim at 3:27 (−346 km), ride the wall to 4:18 and drop into the throat. |
+| Pace | Decks 2.4 km/s, voids 5 km/s except for the slow cyclone passage. From the cabin at 1×: Indigo at 1:36, cyclone at 1:48, Last at 2:58, Abyss at 3:08, Furnace at 3:17 and crush depth at 3:37. |
+| Cyclone | The axis starts 670 km away. Glide towards it on a fixed bearing until 2:02 (−306 km). The current then turns the capsule. Cross the rim at 2:16 (−346 km), ride the wall to 2:38 and drop into the throat. |
 | Lightning | In the water, indigo and last decks and the ultra-cyclone. None below the last deck. |
 | Window | The glass weather waits for Tom's later pass. |
 
