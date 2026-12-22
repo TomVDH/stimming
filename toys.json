@@ -6657,10 +6657,10 @@
         "box": "fade"
       }
     ],
-    "number": null,
-    "series": null,
+    "number": 113,
+    "series": "vistas",
     "stage": null,
-    "version": null,
+    "version": "1.5",
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.6 0.19 28), oklch(0.86 0.13 90))",
     "sound": true,
@@ -6668,8 +6668,7 @@
     "a11y": null,
     "tech": null,
     "tier": null,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "sonder": {
     "name": "Sonder",

@@ -212,4 +212,5 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Albedo](https://tomvdh.github.io/stimming/albedo/) | Albedo |  |
 | [Planetarium](https://tomvdh.github.io/stimming/planetarium/) | Planetarium | Every world keeps its own hours. |
 | [Ice breach](https://tomvdh.github.io/stimming/icebreach/) | IJsdoorbraak | Something big is coming through. |
+| [Dépanneur](https://tomvdh.github.io/stimming/depanneur/) |  |  |
 <!-- /gen:toys -->
