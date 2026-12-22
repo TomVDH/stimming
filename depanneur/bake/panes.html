@@ -29,12 +29,12 @@ void main() {
   // The metal frame covers the outer 4 cm.
   vec2 seal = (.5 - abs(uv - .5)) * vec2(door ? 1. : 2.05, 2.05) - .04;
   float bottom = uv.y * 2.05 - .05;
-  float cold = min(seal.x, min(seal.y * .9, bottom * .53));
-  float edge = -cold * .59 + .11 * (grFbm(p * 5.) - .46);
-  float chill = 1. - smoothstep(-.015, .42, cold);
-  float wet = .055 + .85 * chill;
-  WgPane g = wgPane(p, 1.36, vec2(0., -1.), 3.6, wet, 0., 1.35, .055 + .24 * chill, .88, edge);
-  float veil = g.fog * (door ? .52 : .68);
+  float cold = min(seal.x, min(seal.y * .9, bottom * .5));
+  float edge = -cold * .43 + .14 * (grFbm(p * 5.) - .46);
+  float chill = 1. - smoothstep(-.015, .54, cold);
+  float wet = .09 + .89 * chill;
+  WgPane g = wgPane(p, 1.36, vec2(0., -1.), 3.6, wet, 0., 1.5, .09 + .36 * chill, .9, edge);
+  float veil = g.fog * (door ? .56 : .76);
   float bead = clamp(g.spec * 4. + .67 * g.cover, 0., 1.);
   vec3 tint = mix(vec3(.75, .84, .86), vec3(1., .99, .91), bead);
   tint *= 1. - .86 * g.rim;

@@ -42,7 +42,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - Settings and Dev share Storm and Fog.
 - Dev > Posters: apply Quartier or Tabagerie to all seven slots. Use the arrows on a slot to choose a print or Clear. The three front slots run from the stairs to the neon, the three side slots from the door down Maridat. The last slot is beside the door.
 - Dev (`?dev`): Light, Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Screen reflections, Smoke, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
-- Dev > Light: Street light, Shop light, Sky light, Snow glow, Window shadows and Shadow softness. Shop fog density (0.62) sets how thick the moving fog is near the windows. Shop fog glow (0.29) sets how much the shop lights that fog. Both run from 0 to 2. At density 1 the fog matches the street.
+- Dev > Light: Street light, Shop light, Sky light, Snow glow, Window shadows and Shadow softness. Shop fog density (0.62) sets how thick the moving fog is near the windows. Shop fog glow (0.39) sets how much the shop lights that fog. Both run from 0 to 2. At density 1 the fog matches the street.
 - Snow crystals has Brightness, Radius, Density, Spread and Wind lift. Set Wind lift to zero for still glints. Set Brightness to zero to hide them.
 - On WebGPU, Dev > Screen GI: Global illumination > GI on controls bounced light. Screen GI: Ambient occlusion > AO on controls contact shade. The pass still runs with both off.
 
