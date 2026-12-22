@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeTrain, type VehicleKind } from './train.js';
+import { crossing } from './crossing.js';
 
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
@@ -26,7 +27,6 @@ interface TuneKnob {
   set(v: number | string): void;
   sync?: () => void;
 }
-interface RunState { s: number; dir: number; v: number; wait: number; gone: boolean; user: boolean; t: number; vNow?: number; }
 interface PassScene {
   qa: Record<string, unknown>;
   scene: THREE.Scene;
@@ -41,7 +41,7 @@ interface PassScene {
   lively(): boolean;
   lower(rung: number): void;
   readonly bakes: number;
-  readonly run: RunState;
+  readonly run: ReturnType<typeof crossing>['run'];
   post: PostSpec;
 }
 
@@ -1055,39 +1055,14 @@ function bake(renderer: THREE.WebGLRenderer) {
 /* ---------- end bake ---------- */
 
 /* Motion: one clock drives the wind and the gaps; the freight runs end to end. */
-// t counts seconds since the train left its end; 99 means at cruise.
-const run: RunState = { s: 120, dir: 1, v: 13, wait: 0, gone: false, user: false, t: 99 };
-let runPause = 8;
 // The tail hides 60 m past each portal, deep in the hill.
-const END = CUT_B + 60, START = CUT_A - 60;
-let time = 0, paceNow = 1, parked = false;
-// A parked train (QA) holds still at any speed setting.
-const speed = () => (parked ? 0 : run.v);
-const smoother = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); };
-// The train eases out over 6 s and brakes over its last 220 m.
-function trainSpeed(s: number, dir: number, t: number) {
-  const cruise = speed();
-  if (cruise <= 0) return 0;
-  const d = dir > 0 ? END + train.SPAN - s : s - (START - train.SPAN);
-  if (d <= 0) return 0;
-  // A quarter-circle brake starts smoothly and arrives in finite time.
-  const x = Math.min(1, d / 220), brake = Math.sqrt(1 - (1 - x) ** 2);
-  return Math.min(cruise, Math.max(0.05, cruise * Math.min(smoother(t / 6), brake)));
-}
+const { run, advance, dispatch: tap, lively } = crossing(CUT_A - 60, CUT_B + 60, train.SPAN, 120, 13, 8);
+let time = 0;
 function update(dt: number, pace: number) {
   time += dt * pace;
   k2.uTime.value = time;
-  paceNow = pace;
-  const k = run.user ? 1 : pace;
-  if (run.gone) {
-    run.wait -= dt * k;
-    if (run.wait <= 0) { run.gone = false; run.dir = -run.dir; run.s = run.dir > 0 ? START : END; run.t = 0; train.show(true); }
-  } else {
-    run.t += dt * k;
-    run.vNow = trainSpeed(run.s, run.dir, run.t);
-    run.s += run.dir * run.vNow * dt * k;
-    if (run.s >= END + train.SPAN || run.s <= START - train.SPAN) { train.show(false); run.gone = true; run.wait = Math.max(1, runPause); run.user = false; run.vNow = 0; }
-  }
+  advance(dt, pace);
+  if (train.on === run.gone) train.show(!run.gone);
   train.place(run.s, run.dir);
   // Gusts swing the wind between 0.6 and 1.4 of its base.
   wind.gust = 1 + 0.4 * Math.sin(time * 0.31) * Math.sin(time * 0.13 + 1.7);
@@ -1100,21 +1075,13 @@ function update(dt: number, pace: number) {
   snowU.uFwd.value.copy(train.dir).setY(0).normalize();
   // Spray runs on the ambient clock; reduced motion hides it.
   spray.visible = pace > 0;
-  snowU.uSpeedK.value = train.on ? Math.min(1, (run.vNow || 0) / Math.max(1, run.v)) : 0;
+  snowU.uSpeedK.value = train.on ? Math.min(1, run.vNow / Math.max(1, run.v)) : 0;
   uploadLights();
   headU.uTP.value.copy(lightU.uLP.value[train.headL]);
   headU.uTC.value.copy(lightU.uLC.value[train.headL]);
   headU.uTD.value.copy(lightU.uLD.value[train.headL]);
 }
 const fwdV = new THREE.Vector3();
-function sendTrain() {
-  if (run.gone) run.wait = 0;
-  run.user = true;
-}
-// Any tap sends a freight.
-function tap() { sendTrain(); }
-// A moving train runs at full rate, so it never steps.
-const lively = () => run.user || (train.on && !run.gone && paceNow > 0);
 // Lower applies the quality rung, down or back up.
 function lower(rung: number) {
   mid.geometry.setDrawRange(0, rung >= 1 ? 2000 : Infinity);
@@ -1169,7 +1136,7 @@ colour('Span', 'amb', 'Storm light', U.uAmb.value, true);
 knob('Span', 'lightK', 'Lamp power', 0, 4, 0.01, uni(U.uLightK), true);
 // Train.
 knob('Train', 'speed', 'Train speed', 2, 40, 0.5, { get: () => run.v, set: v => { run.v = v; } });
-knob('Train', 'pause', 'Pause between trains', 0, 30, 0.5, { get: () => runPause, set: v => { runPause = v; } });
+knob('Train', 'pause', 'Pause between trains', 0, 30, 0.5, { get: () => run.pause, set: v => { run.pause = v; } });
 knob('Train', 'coneK', 'Headlight beam', 0, 4, 0.01, uni(U.uConeK));
 knob('Train', 'flareK', 'Lamp flares', 0, 4, 0.01, uni(U.uFlareK), true);
 // Lens: the camera, per orientation.
@@ -1193,7 +1160,7 @@ const tune = {
 
 // QA can park the train with ?train=<s>, in metres along the track.
 const parkAt = new URLSearchParams(location.search).get('train');
-if (parkAt !== null) { parked = true; run.s = +parkAt; }
+if (parkAt !== null && Number.isFinite(+parkAt)) { run.parked = true; run.s = +parkAt; run.vNow = 0; }
 train.place(run.s, run.dir);
 
 // QA reads these from node checks.

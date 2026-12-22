@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { makeTrain } from './train.js';
+import { crossing } from './crossing.js';
 
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
@@ -31,6 +32,7 @@ interface TuneKnob {
   sync?: () => void;
 }
 interface PortScene {
+  readonly run: ReturnType<typeof crossing>['run'];
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   frame(w: number, h: number, pr: number): void;
@@ -1693,30 +1695,10 @@ function bake(renderer: THREE.WebGLRenderer) {
 /* ---------- end bake ---------- */
 
   /* Motion: one clock drives the ambient life; trains run out and back. */
-train.place(175, 1, sea);
-// t counts seconds since the train left its end.
-// A t of 99 means the train is at cruise.
-const run = { s: 175, dir: 1, v: 20, wait: 0, gone: false, user: false, t: 99 };
-let runPause = 6;
-// END sits 2 m behind the warm plane in the mouth.
-// The tail hides there, out of view.
-const END = PORTAL_S + 32, START = -160;
-let time = 0, rt = 0, paceNow = 1, parked = false;
-// A parked train (QA) holds still at any speed setting.
-const speed = () => (parked ? 0 : run.v);
-const smoother = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); };
-// The train eases out over 6 s.
-// It brakes over its last 220 m.
-// The stop point is the hide point.
-function trainSpeed(s: number, dir: number, t: number) {
-  const cruise = speed();
-  if (cruise <= 0) return 0;
-  const d = dir > 0 ? END + train.SPAN - s : s - (START - train.SPAN);
-  if (d <= 0) return 0;
-  // A quarter-circle brake starts smoothly and arrives in finite time.
-  const x = Math.min(1, d / 220), brake = Math.sqrt(1 - (1 - x) ** 2);
-  return Math.min(cruise, Math.max(0.05, cruise * Math.min(smoother(t / 6), brake)));
-}
+// The tail stops two metres behind the terminal wall.
+const service = crossing(-160, PORTAL_S + 32, train.SPAN, 175, 20, 6);
+const { run, dispatch: sendTrain } = service;
+let time = 0, rt = 0;
 // The searchlight: auto sweep, or the pointer's aim while steering.
 const aimNow = new THREE.Vector2(-0.5, 0.55), aimTo = new THREE.Vector2();
 let steering = false, steerEase = 0;
@@ -1740,17 +1722,8 @@ function update(dt: number, pace: number) {
   aimNow.x += (tx - aimNow.x) * Math.min(1, dt * 6);
   aimNow.y += (tz - aimNow.y) * Math.min(1, dt * 6);
   search.aim(aimNow.x, aimNow.y);
-  paceNow = pace;
-  const k = run.user ? 1 : pace;
-  if (run.gone) {
-    run.wait -= dt * k;
-    if (run.wait <= 0) { run.gone = false; run.dir = -run.dir; run.s = run.dir > 0 ? START : END; run.t = 0; train.show(true); }
-  } else {
-    run.t += dt * k;
-    run.s += run.dir * trainSpeed(run.s, run.dir, run.t) * dt * k;
-    // Past the far end the train is lost in the port fog; then it returns.
-    if (run.s >= END + train.SPAN || run.s <= START - train.SPAN) { train.show(false); run.gone = true; run.wait = Math.max(1, runPause); run.user = false; }
-  }
+  service.advance(dt, pace);
+  if (train.on === run.gone) train.show(!run.gone);
   train.place(run.s, run.dir, sea);
   updateChase(dt);
   uploadLights();
@@ -1765,10 +1738,6 @@ function update(dt: number, pace: number) {
   su.uGP.value.forEach((g: THREE.Vector4, i: number) => { gv.set(g.x, g.y, g.z).project(camera); gx[i] = gv.z < 1 ? gv.x : 9; });
 }
 const gv = new THREE.Vector3();
-function sendTrain() {
-  if (run.gone) run.wait = 0;
-  run.user = true;
-}
 // A tap on the water drops a ripple; a tap on the sky sends a train.
 function tap(ndc?: THREE.Vector2) {
   if (!ndc) return sendTrain();
@@ -1804,7 +1773,7 @@ const chase: { mode: number; t: number; s: number; k0: number; fresh: boolean; f
 const SIDE = 1, OFF = 16, LEAD = 45, REL = 16, IN = 2.2, OUT = 2.6, FOV = 30;
 let bakeWith: THREE.WebGLRenderer | null = null;
 const camP = new THREE.Vector3(), lookT = new THREE.Vector3(), wideP = new THREE.Vector3(), wideT = new THREE.Vector3();
-const smooth = smoother;
+const smooth = (x: number) => THREE.MathUtils.smootherstep(x, 0, 1);
 // The ride camera stops this far short of the block face.
 const RIDE_END = PORTAL_S - 30;
 // The ride camera follows springs.
@@ -1853,7 +1822,7 @@ function updateChase(dt: number) {
   chase.t += dt;
   const dir = run.dir;
   // The camera rolls a little slower than the train, so the train slides past.
-  chase.s += dir * Math.max(0, trainSpeed(run.s, run.dir, run.t) - REL) * dt;
+  chase.s += dir * Math.max(0, run.vNow - REL) * dt;
   // Outbound, the camera stops short of the block.
   const stop = dir > 0 && chase.s >= RIDE_END;
   if (stop) chase.s = RIDE_END;
@@ -1910,7 +1879,7 @@ function hitTrain(ndc: THREE.Vector2) {
 }
 /* ---------- end chase ---------- */
 // A moving train runs at full rate, so it never steps.
-const lively = () => run.user || steering || steerEase > 0 || rips.some(r => rt - r.z < 7) || (train.on && paceNow > 0) || chase.mode > 0;
+const lively = () => service.lively() || steering || steerEase > 0 || rips.some(r => rt - r.z < 7) || chase.mode > 0;
 // Lower applies the quality rung, down or back up.
 // Rung 2 and up hide the rain.
 function lower(rung: number) {
@@ -1979,7 +1948,7 @@ knob('Sea', 'rippleK', 'Tap ripple size', 0, 4, 0.01, uni(U.uRippleK));
 knob('Sea', 'ringK', 'Ripple shine', 0, 0.2, 0.001, uni(U.uRingK));
 // Motion.
 knob('Motion', 'speed', 'Train speed', 2, 80, 0.5, { get: () => run.v, set: v => { run.v = v; } });
-knob('Motion', 'pause', 'Pause between trains', 0, 30, 0.5, { get: () => runPause, set: v => { runPause = v; } });
+knob('Motion', 'pause', 'Pause between trains', 0, 30, 0.5, { get: () => run.pause, set: v => { run.pause = v; } });
 knob('Motion', 'rain', 'Rain', 0, 3, 0.01, uni(U.uRainK));
 // Camera, per orientation.
 for (const [o, name] of [['w', 'Camera (wide)'], ['p', 'Camera (portrait)']] as ['w' | 'p', string][]) {
@@ -2009,7 +1978,8 @@ const LOOK: Record<string, number | string> = {
 for (const t of TUNE) if (t.key in LOOK) { t.set(LOOK[t.key]); t.def = t.get(); }
 // QA can park the train with ?train=<s>, in metres along the track.
 const parkAt = new URLSearchParams(location.search).get('train');
-if (parkAt !== null) { parked = true; run.s = +parkAt; train.place(run.s, 1, sea); }
+if (parkAt !== null && Number.isFinite(+parkAt)) { run.parked = true; run.s = +parkAt; run.vNow = 0; }
+train.place(run.s, run.dir, sea);
 // QA can start a ride at load with ?ride.
 if (new URLSearchParams(location.search).has('ride')) startChase();
 const tune = {
@@ -2019,5 +1989,5 @@ const tune = {
 };
 /* ---------- end tune ---------- */
 
-return { scene, camera, frame, bake, tune, dispose, orbs, update, tap, steer, release, lively, lower, post: { expo: 0.61, bloom: [0.9, 0.6, 1.6], orbK: 0.88, orbSize: 1.19, tint: '#150f09', vig: 0.01, vigIn: 0.35, grain: 0.094 } };
+return { run, scene, camera, frame, bake, tune, dispose, orbs, update, tap, steer, release, lively, lower, post: { expo: 0.61, bloom: [0.9, 0.6, 1.6], orbK: 0.88, orbSize: 1.19, tint: '#150f09', vig: 0.01, vigIn: 0.35, grain: 0.094 } };
 }

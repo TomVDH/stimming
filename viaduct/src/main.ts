@@ -41,6 +41,7 @@ interface TuneKnob {
   sync?: () => void;
 }
 interface SceneInstance {
+  readonly run: { queued: boolean; parked: boolean };
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   frame(w: number, h: number, pr: number): void;
@@ -58,18 +59,30 @@ interface SceneInstance {
 }
 
 // The shell builds the bar from this spec; Settings holds Quality.
-const ui = initPage({ id: 'viaduct', bar: {
+const ui = initPage({ id: 'viaduct', silent: true, bar: {
   choice: {
     label: 'Scene', value: 'port',
-    options: [{ value: 'pass', label: 'Pass' }, { value: 'port', label: 'Port' }],
+    options: [{ value: 'pass', label: 'Pass', key: '1' }, { value: 'port', label: 'Port', key: '2' }],
     onPick: id => show(id),
   },
-  actions: [{ verb: 'add', noun: 'Train', onPress: () => { cur?.tap?.(); wake(); } }],
+  actions: [{ verb: 'add', noun: 'Train', key: 'space', onPress: () => { cur?.tap?.(); wake(); } }],
   quality: true,
-  help: [['click', 'Send a train (Pass)'], ['click the water', 'Make a ripple (Port)'], ['click the sky', 'Send a train (Port)'],
-    ['drag', 'Swing the searchlight (Port)'], ['space', 'Send a train'], ['1', 'Go to Pass'], ['2', 'Go to Port']],
+  help: [
+    ['click', 'Send a train or cancel its return', 'Pass'],
+    ['click the sky', 'Send a train or cancel its return', 'Port'],
+    ['click the train', 'Ride beside the train', 'Port'],
+    ['click during a ride', 'Return to the wide view', 'Port'],
+    ['click the water', 'Make a ripple', 'Port'],
+    ['drag', 'Aim the searchlight', 'Port'],
+    ['hold', 'Keep the searchlight still', 'Port'],
+    ['space', 'Send a train or cancel its return', 'Train'],
+    ['enter', 'Send a train or select a control', 'Train'],
+    ['1', 'Go to Pass', 'Scene'], ['2', 'Go to Port', 'Scene'],
+  ],
 } });
+const trainAction = ui.action('add');
 const stage = document.getElementById('stage')!;
+const fail = stage.querySelector<HTMLElement>('.fail')!;
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch {} } };
 const SCENES: Record<string, () => Promise<{ build: () => SceneInstance }>> = { pass: () => import('./pass.js'), port: () => import('./port.js') };
 let markReady!: () => void;
@@ -83,7 +96,7 @@ let renderer: THREE.WebGLRenderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 } catch (err) {
-  (stage.querySelector('.fail') as HTMLElement).hidden = false; markReady();
+  fail.hidden = false; markReady();
   throw err;
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -198,9 +211,13 @@ let cur: SceneInstance | null = null, composer: EffectComposer | null = null, gr
 const samples = () => (rung >= 3 ? 0 : quality() === 'high' && rung === 0 ? 4 : 2);
 const target = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: samples() });
 // Only a scene switch builds the chain; the old passes dispose.
-function chain(s: SceneInstance) {
+function disposeChain() {
   for (const p of composer?.passes || []) p.dispose?.();
   composer?.dispose();
+  composer = null;
+}
+function chain(s: SceneInstance) {
+  disposeChain();
   composer = new EffectComposer(renderer, target());
   composer.addPass(new RenderPass(s.scene, s.camera));
   orbPass = makeOrbs();
@@ -217,11 +234,12 @@ function retarget() {
   if (composer && composer.renderTarget1.samples !== samples()) composer.reset(target());
 }
 function resize() {
+  if (lost || closedPage) return;
   const r = stage.getBoundingClientRect();
   const w = Math.max(1, r.width), h = Math.max(1, r.height);
-  // The site-wide quality sets the pixel ratio; Standard keeps the budget.
-  // From rung 1, High falls back to Standard and Standard to 1x.
-  size = { w, h, dpr: pixelRatio(w, h, { maxDpr: 1.5, budget: 1.6e6, low: rung >= 1 }) };
+  // High falls back to Standard first. Later steps cap both modes.
+  const budget = rung >= 3 ? 600000 : rung === 2 ? 1000000 : 1600000;
+  size = { w, h, dpr: pixelRatio(w, h, { maxDpr: rung >= 2 ? 1 : 1.5, budget, low: rung >= 1 }) };
   renderer.setPixelRatio(size.dpr);
   renderer.setSize(size.w, size.h, false);
   if (!cur) return;
@@ -231,10 +249,17 @@ function resize() {
   cur.frame(size.w, size.h, size.dpr);
   // Scenes with a matte painting re-bake their still layers here.
   cur.bake?.(renderer);
+  cur.update?.(0, pace);
   draw();
 }
-let visible = true;
-function draw() { if (cur && visible) { placeOrbs(orbPass!, cur); composer!.render(); } }
+let visible = !document.hidden, lost = false, closedPage = false;
+function draw() {
+  if (!cur || !visible || lost || closedPage) return;
+  trainAction.pressed = cur.run.queued;
+  trainAction.label = cur.run.queued ? 'Queued' : '+ Train';
+  placeOrbs(orbPass!, cur);
+  composer!.render();
+}
 
 /* Frame loop: full rate in an event, 30 fps while drifting, then sleep. */
 const reducedRM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -244,13 +269,13 @@ let raf = 0, lastT = 0, lastDraw = 0, lastInput = performance.now(), pace = redu
 function loop(now: number) {
   raf = 0;
   if (!cur?.update || !visible) return;
-  const dt = Math.min(0.05, (now - (lastT || now)) / 1000);
+  const dt = Math.min(0.05, Math.max(0, (now - (lastT || now)) / 1000));
   lastT = now;
   // Ambient motion eases out over 2 s once idle, and stays off in reduced motion.
   const awake = !reducedRM.matches && now - lastInput < SLEEP;
   pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
   const lively = cur.lively();
-  if (!lively && pace === 0) { draw(); return; }
+  if (!lively && !awake && pace === 0) { draw(); return; }
   try {
     if (lively || now - lastDraw >= 31) {
       // A drift frame covers the gap since the last draw, never more than 0.1 s.
@@ -260,16 +285,15 @@ function loop(now: number) {
       lastDraw = now;
     }
   } finally {
-    if (visible) raf = requestAnimationFrame(loop);
+    if (visible && !lost && !closedPage) raf = requestAnimationFrame(loop);
   }
 }
 /* Performance ladder: slow frames step quality down a rung, never back up. */
 let watchFrom = 0, watchN = 0, watchSum = 0, prevDraw = 0;
 function watch(now: number, lively: boolean) {
-  const gap = now - prevDraw;
+  const gap = Math.min(200, now - prevDraw);
   prevDraw = now;
-  if (gap > 200) { watchFrom = now; watchN = watchSum = 0; return; }
-  if (!watchFrom) watchFrom = now;
+  if (!watchFrom) { watchFrom = now; return; }
   // Measure after 4 s of motion, over windows of 2 s.
   if (now - watchFrom < 4000) return;
   watchN++; watchSum += gap;
@@ -285,29 +309,40 @@ function watch(now: number, lively: boolean) {
 }
 function wake() {
   lastInput = performance.now();
-  if (!raf && visible && cur?.update) { lastT = lastDraw = performance.now(); raf = requestAnimationFrame(loop); }
+  if (!raf && visible && !lost && !closedPage && cur?.update) {
+    watchFrom = watchN = watchSum = 0;
+    lastT = lastDraw = lastInput;
+    raf = requestAnimationFrame(loop);
+  }
 }
-whenVisible(stage, v => {
+function stop() {
+  cancelAnimationFrame(raf);
+  raf = lastT = 0;
+  if (press) endPress(false);
+}
+const offVisible = whenVisible(stage, v => {
   visible = v;
-  if (!v) { cancelAnimationFrame(raf); raf = 0; lastT = 0; return; }
+  if (!v) { stop(); return; }
   draw(); wake();
 });
+reducedRM.addEventListener('change', wake);
 
 /* Pointer: a press is a tap unless it moves 8 px or holds 260 ms. */
-let press: { x: number; y: number; steer: boolean; ndc: THREE.Vector2 } | null = null, holdTimer = 0;
+let press: { id: number; x: number; y: number; steer: boolean; ndc: THREE.Vector2 } | null = null, holdTimer = 0;
 const ndcOf = (e: PointerEvent) => {
   const r = stage.getBoundingClientRect();
   return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
 };
 stage.addEventListener('pointerdown', e => {
+  if (press || !e.isPrimary || e.button !== 0) return;
   stage.setPointerCapture(e.pointerId);
-  press = { x: e.clientX, y: e.clientY, steer: false, ndc: ndcOf(e) };
+  press = { id: e.pointerId, x: e.clientX, y: e.clientY, steer: false, ndc: ndcOf(e) };
   // A hold aims the searchlight where the pointer rests.
   holdTimer = setTimeout(() => { if (press) { press.steer = true; cur?.steer?.(press.ndc); wake(); } }, 260);
   wake();
 });
 stage.addEventListener('pointermove', e => {
-  if (!press) return;
+  if (press?.id !== e.pointerId) return;
   press.ndc = ndcOf(e);
   if (!press.steer && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) { press.steer = true; clearTimeout(holdTimer); }
   if (press.steer) { cur?.steer?.(press.ndc); wake(); }
@@ -318,36 +353,61 @@ function endPress(tap: boolean) {
   if (press?.steer) cur?.release?.();
   press = null; wake();
 }
-stage.addEventListener('pointerup', () => endPress(true));
-stage.addEventListener('pointercancel', () => endPress(false));
-stage.addEventListener('lostpointercapture', () => { if (press) endPress(false); });
+stage.addEventListener('pointerup', e => { if (press?.id === e.pointerId) endPress(true); });
+stage.addEventListener('pointercancel', e => { if (press?.id === e.pointerId) endPress(false); });
+stage.addEventListener('lostpointercapture', e => { if (press?.id === e.pointerId) endPress(false); });
+addEventListener('blur', () => { if (press) endPress(false); });
 
+let pending = '';
 async function show(id: string) {
+  if (lost || closedPage || id === pending) return;
   const ticket = ++loading;
-  const { build } = await SCENES[id]();
-  if (ticket !== loading) return;
-  const next = build();
-  // Async compile needs the parallel-compile extension; else compile at once.
-  if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(next.scene, next.camera);
-  else renderer.compile(next.scene, next.camera);
-  if (ticket !== loading) { next.dispose(); return; }
-  cur?.dispose();
-  cur = next;
-  // Each scene brings its own exposure and lamp glow; else the base.
-  renderer.toneMappingExposure = cur.post.expo ?? 1;
-  look.orbK = cur.post.orbK ?? 1; look.orbSize = cur.post.orbSize ?? 1;
-  chain(cur);
-  // The new scene takes the current quality rung.
-  cur.lower?.(rung);
-  tuneScene(id);
-  resize();
-  store.set('stimming.viaduct.scene', id);
-  stage.dataset.scene = id;
-  canvas.classList.add('on');
-  // Only scenes that move show the train button.
-  ui.action('add')!.hidden = !cur.update;
-  markReady();
-  wake();
+  pending = id;
+  trainAction.disabled = true;
+  let next: SceneInstance | undefined;
+  try {
+    // Picking the active scene cancels a pending switch.
+    if (cur && stage.dataset.scene === id) return;
+    const { build } = await SCENES[id]();
+    if (ticket !== loading) return;
+    next = build();
+    if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(next.scene, next.camera);
+    else renderer.compile(next.scene, next.camera);
+    if (ticket !== loading) return;
+    if (press) endPress(false);
+    clearTimeout(bakeTimer);
+    cur?.dispose();
+    cur = next;
+    renderer.toneMappingExposure = cur.post.expo ?? 1;
+    look.orbK = cur.post.orbK ?? 1; look.orbSize = cur.post.orbSize ?? 1;
+    chain(cur);
+    cur.lower?.(rung);
+    tuneScene(id);
+    resize();
+    store.set('stimming.viaduct.scene', id);
+    stage.dataset.scene = id;
+    canvas.classList.add('on');
+    fail.hidden = true;
+  } catch (err) {
+    if (ticket !== loading) return;
+    console.error(err);
+    if (cur && cur !== next && stage.dataset.scene) {
+      ui.choice?.set(stage.dataset.scene);
+    } else {
+      cur = null;
+      disposeChain();
+      canvas.classList.remove('on');
+      fail.hidden = false;
+    }
+  } finally {
+    if (next && next !== cur) next.dispose();
+    if (ticket === loading) {
+      pending = '';
+      trainAction.disabled = !cur || cur.run.parked;
+      markReady();
+      wake();
+    }
+  }
 }
 
 /* ---------- tune panel (?tune) ---------- */
@@ -372,12 +432,22 @@ const postKnobs = (): TuneKnob[] => {
 let tunePanel: HTMLElement | null = null, bakeTimer = 0;
 function tuneScene(id: string) {
   const key = `stimming.viaduct.tune.${id}`;
-  let saved: Record<string, number | string> = {};
-  try { saved = JSON.parse(store.get(key) || '{}'); } catch {}
+  let saved: Record<string, unknown> = {};
+  try {
+    const data = JSON.parse(store.get(key) || '{}');
+    if (data && typeof data === 'object') saved = data;
+  } catch {}
   const list: TuneKnob[] = [...(cur!.tune?.list || []), ...postKnobs()];
   const setOne = (t: TuneKnob, v: number | string) => (cur!.tune?.list.includes(t) ? cur!.tune.set(t.key, v) : (t.set(v), false));
   // Saved values apply on every load, panel or not.
-  for (const t of list) if (t.key in saved) setOne(t, saved[t.key]);
+  for (const t of list) {
+    const v = saved[t.key];
+    if (t.type === 'color') {
+      if (typeof v === 'string' && /^#[a-f0-9]{6}$/i.test(v)) setOne(t, v);
+    } else if (typeof v === 'number' && Number.isFinite(v)) {
+      setOne(t, Math.min(t.max ?? Infinity, Math.max(t.min ?? -Infinity, v)));
+    }
+  }
   if (!TUNING) return;
   tunePanel?.remove();
   const el = document.createElement('aside');
@@ -407,7 +477,7 @@ function tuneScene(id: string) {
       const n = document.createElement('input'); n.type = 'number'; n.min = t.min as unknown as string; n.max = t.max as unknown as string; n.step = t.step as unknown as string; n.value = +(+t.get()).toFixed(5) as unknown as string;
       const apply = (v: number) => { if (!Number.isFinite(v)) return; if (setOne(t, v)) rebake(); else draw(); save(); mark(); wake(); };
       r.addEventListener('input', () => { n.value = r.value; apply(+r.value); });
-      n.addEventListener('change', () => { r.value = n.value; apply(+n.value); });
+      n.addEventListener('change', () => { r.value = n.value; n.value = r.value; apply(+r.value); });
       row.append(r, n);
       t.sync = () => { r.value = t.get() as unknown as string; n.value = +(+t.get()).toFixed(5) as unknown as string; mark(); };
     }
@@ -429,16 +499,52 @@ addEventListener('keydown', e => { if (TUNING && e.code === 'KeyT' && !(e.target
 /* ---------- end tune panel ---------- */
 
 const first = new URLSearchParams(location.search).get('scene') || store.get('stimming.viaduct.scene');
-const start = SCENES[first!] ? first! : 'port';
-ui.choice!.set(start);
-new ResizeObserver(resize).observe(stage);
+const start = first === 'pass' ? first : 'port';
+ui.choice?.set(start);
+const observer = new ResizeObserver(resize);
+observer.observe(stage);
 // A new quality choice clears the slow-frame steps.
-onQuality(() => { rung = 0; cur?.lower?.(0); retarget(); resize(); });
+const offQuality = onQuality(() => { rung = 0; cur?.lower?.(0); retarget(); resize(); });
 addEventListener('keydown', e => {
-  if ((e.target as Element).closest?.('input, textarea')) return;
-  const id = ({ Digit1: 'pass', Digit2: 'port' } as Record<string, string>)[e.code];
-  if (id && id !== ui.choice!.value) { ui.choice!.set(id, true); }
-  if (e.code === 'Space' && cur?.tap && !(e.target as Element).closest?.('button')) { e.preventDefault(); cur.tap(); }
-  wake();
+  if (e.key !== 'Enter' || e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.target as Element).closest?.('button, a, input, textarea, select, [contenteditable], .sg-sheet, .intro-gate') || document.querySelector('.intro.is-gated')) return;
+  e.preventDefault();
+  trainAction.set(null, true);
 });
-show(start).catch(err => { console.error(err); (stage.querySelector('.fail') as HTMLElement).hidden = false; markReady(); });
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  lost = true;
+  loading++;
+  pending = '';
+  stop();
+  // Release old handles before Three attaches the restored context.
+  clearTimeout(bakeTimer);
+  cur?.dispose();
+  cur = null;
+  disposeChain();
+  tunePanel?.remove();
+  trainAction.disabled = true;
+  canvas.classList.remove('on');
+  fail.hidden = false;
+  markReady();
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  lost = false;
+  delete stage.dataset.scene;
+  show(ui.choice?.value ?? start);
+});
+addEventListener('pagehide', e => {
+  if (e.persisted) return;
+  closedPage = true;
+  loading++;
+  stop();
+  observer.disconnect();
+  offVisible();
+  offQuality();
+  clearTimeout(bakeTimer);
+  cur?.dispose();
+  cur = null;
+  disposeChain();
+  renderer.dispose();
+});
+show(start);
