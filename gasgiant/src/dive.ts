@@ -10,7 +10,7 @@ import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
 import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, entryChar, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
-import { companion, stormPosition, wakePoint, LOSSES, WAKE_STEPS } from './world.js';
+import { companion, stormPosition, writeWake, ARRIVALS, SHEDDING, LOSSES, WAKE_GROUPS, WAKE_STEPS } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
@@ -89,6 +89,7 @@ const S = {
   hull: levelHull(),
   walk: [0,0,0,0], soot: 0,
   losses: LOSSES.map(() => -1),
+  chipAt: 0, chipAge: -1,
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
   wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, paneK: 165, linerK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
@@ -194,6 +195,7 @@ function goTo(id: string) {
   S.walk.fill(0);
   S.soot = 0;
   S.losses.fill(-1);
+  S.chipAge = -1;
   meter = alarmAge = 0;
   shortAge = alarmPreview = -1;
   S.peakBar = bar(S.alt);
@@ -894,11 +896,22 @@ function step(dt: number, elapsed = dt) {
   if (S.crushDev >= 0) { S.crushDev += dt / TUNE.tCrush; if (S.crushDev >= 1) S.crushDev = -1; }
   S.entryDev = Math.max(0, S.entryDev - dt / 4);
   const b = basis();
+  const liveFall = S.v>0 && S.diving && S.slideTo==null && !cabinOff();
+  if (!liveFall || frozen) S.chipAge = -1;
+  else {
+    if (S.chipAge>=0) S.chipAge += dt;
+    for (const at of SHEDDING) {
+      if (previousAlt>at && S.alt<=at) {
+        S.chipAt = at;
+        S.chipAge = (at-S.alt)/S.v;
+      }
+    }
+  }
   for (let i=0; i<LOSSES.length; i++) {
     const at = LOSSES[i];
     if (S.alt > at) S.losses[i] = -1;
-    else if (previousAlt > at && S.v > 0 && S.diving && S.slideTo==null && !cabinOff()) {
-      S.losses[i] = 0;
+    else if (previousAlt > at && liveFall) {
+      S.losses[i] = Math.min(dt,(at-S.alt)/S.v);
       const eye = stormPosition(at,frozen);
       const delta = companion(i,at,frozen).map((x,j)=>x-eye[j]);
       const km = Math.hypot(...delta);
@@ -1064,36 +1077,46 @@ function render(dt: number) {
   // The port light and the main view see the same volume.
   const pilots = new Float32Array(12);
   const wakes = new Float32Array(12*WAKE_STEPS);
-  const ranges = [0,0,0];
-  if (!path && S.alt < 235 && S.alt > -395) {
+  const bounds = new Float32Array(12*WAKE_GROUPS);
+  const ranges: number[] = [];
+  march.uChip = [0,0,0,-1];
+  march.uCourse = [0,-1,0];
+  if (!path && S.alt < ALT_TOP && S.alt > -395) {
     const eye = stormPosition(S.alt,frozen);
     const funnel: Vec2 = [twA[0],twA[1]];
+    // Debris keeps the launch tangent, even as the older smoke drifts.
+    const rupture = (i: number, at: number) => {
+      const from = companion(i,at+0.1,frozen);
+      const site = companion(i,at,frozen);
+      march.uCourse = site.map((v,k)=>v-from[k]);
+      return site.map((v,k)=>v-eye[k]);
+    };
+    if (S.chipAge>=0 && S.chipAge<0.85 && S.alt>LOSSES[2])
+      march.uChip = [...rupture(2,S.chipAt),S.chipAge];
     for (let i=0; i<LOSSES.length; i++) {
       const age = S.losses[i];
       if (age>=2.6 || (age<0 && S.alt<=LOSSES[i])) continue;
       const at = Math.max(S.alt,LOSSES[i]);
       const site = companion(i,at,frozen,funnel);
       const delta = site.map((v,k)=>v-eye[k]);
-      const vis = smooth(235,195,at)*smooth(2.6,1.2,age)*Math.exp(-0.36*inDeck*Math.hypot(...delta));
+      const vis = smooth(ARRIVALS[i],ARRIVALS[i]-4,at)*smooth(2.6,1.2,age);
       if (vis<0.003) continue;
-      ranges[i] = Math.hypot(...delta);
+      ranges.push(Math.hypot(...delta));
       pilots.set([...delta,vis],i*4);
-      const prev = companion(i,at+0.25,frozen,funnel);
-      const speed = 4*Math.hypot(...prev.map((v,k)=>v-site[k]));
-      const origin = stormPosition(at,frozen);
-      const range = Math.hypot(...site.map((v,k)=>v-origin[k]));
-      const span = Math.min(10,0.36*range/Math.max(1,speed));
-      for (let j=0;j<WAKE_STEPS;j++) {
-        const fraction = (j+1)/WAKE_STEPS;
-        const {position,shear} = wakePoint(i,at,fraction*span,age,frozen,funnel);
-        wakes.set([...position.map((v,k)=>v-eye[k]),shear],4*(i*WAKE_STEPS+j));
-      }
+      if (age>=0) rupture(i,at);
+      writeWake(wakes,bounds,i,at,eye,age,frozen,funnel);
     }
   }
   march.uPilots = pilots;
-  march.uRanges = ranges;
+  // Sample transmission along each ray at the active probe distances.
+  // Once the others are gone, use their channels for near and far smoke.
+  if (ranges.length===1) ranges.push(ranges[0]*0.45);
+  if (ranges.length===2) ranges.push(210);
+  march.uRanges = ranges.length ? ranges.sort((a,b)=>a-b) : [0,0,0];
+  march.uWakeBounds = bounds;
   march.uWakes = wakes;
   march.uStorm = stormPosition(S.alt,frozen);
+  march.uLamp = [1/H,1/gainAt(S.lum)];
   march.uFailures = [...S.losses, frozen ? -1 : S.tC];
   march.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];
   march.uSmokeG = smoke.g;
@@ -1251,7 +1274,7 @@ function render(dt: number) {
   // The capsule axes precede head rotation, roll, lean and sway.
   const portView = cabin.uFrame ? {
     ...march, uFwd: b.Z.map(v => -v), uRight: b.X.map(v => v * 1.025), uUp: b.Y.map(v => v * 0.5325),
-    uEye: [0, 0, 0], uJit: [0, 0], uSeed: 0, uPixA: 1.065 / PORT_H,
+    uEye: [0, 0, 0], uJit: [0, 0], uSeed: 0, uPixA: 1.065 / PORT_H, uLamp: [0,0],
     uMode: 0, uFine: 0, uSteps: 190, uDbg: 0,
   } : undefined;
   // Keep left and right in cabin coordinates when looking aft.

@@ -74,7 +74,7 @@ function compile(name, shader, dir) {
       }
       return '';
     })
-    .replace(/\b(uTw[ABC]|uFlash|uPilots|uWakes)\[([^\]]+)\]/g, '$1_AT($2)');
+    .replace(/\b(uTw[ABC]|uFlash|uPilots|uWakes|uWakeBounds)\[([^\]]+)\]/g, '$1_AT($2)');
   // Vulkan separates samplers. These helpers each have one caller.
   for (const [fn, tex] of [['gwUp', 'uSrc'], ['bokeh', 'uScene']]) {
     body = body.replace(`${fn}(sampler2D t,`, `${fn}(`).replace(`${fn}(${tex},`, `${fn}(`);

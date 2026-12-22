@@ -135,61 +135,71 @@ export function entryChar(previous: number, h: number, heat: number, dt: number)
 }
 
 // Kilometres in the storm frame. The cyclone axis is the horizontal origin.
-export const LOSSES = [63, -43, -351];
-export const WAKE_STEPS = 5;
+export const LOSSES = [98, -43, -351];
+export const ARRIVALS = [260, 247, 229];
+export const SHEDDING = [-345, -348];
+export const WAKE_SECTIONS = 6, WAKE_GROUPS = 6;
+export const WAKE_STEPS = WAKE_GROUPS*WAKE_SECTIONS;
 export function stormPosition(h: number, soft = false): Vec3 {
   const [x,z] = cycloneTrack(h,soft).centre;
   return [-x,h,-z];
 }
+// Depth, east, below, north. Stay on the far side of the gallery until
+// the probe turns down the aisle into Indigo's narrow central downdraft.
+const BLUE_ROUTE = [
+  [30, 9, 6, 41], [48, 15, 8, 69], [90, 24, 11, 104],
+  [160, 54, 14, 119], [177, 47, 13, 122], [193, 29, 11, 125],
+  [201, 19, 10, 110], [218, 6, 6, 32], [226, 3, 5, 13],
+  [237, 0, 7, 10], [246, -1, 10, 14], [258, -6, 13, 32],
+  [277, -13, 14, 69], [305, -9, 11, 52], [330, -6, 10, 41],
+];
+// Monotone cubic tangents keep the turnaround inside the opening.
+const BLUE_SLOPES = BLUE_ROUTE.map((p,i,route) => p.map((v,c) => {
+  if (!i || i===route.length-1) return 0;
+  const a = route[i-1], b = route[i+1];
+  const left = (v-a[c])/(p[0]-a[0]), right = (b[c]-v)/(b[0]-p[0]);
+  return left*right<=0 ? 0 : 2*left*right/(left+right);
+}));
+function blueRoute(depth: number): Vec3 {
+  let j = 0;
+  while (j<BLUE_ROUTE.length-2 && BLUE_ROUTE[j+1][0]<depth) j++;
+  const a = BLUE_ROUTE[j], b = BLUE_ROUTE[j+1], span = b[0]-a[0];
+  const t = Math.min(1,Math.max(0,(depth-a[0])/span));
+  const blend = t*t*(3-2*t);
+  return [1,2,3].map(c => a[c]+(b[c]-a[c])*blend
+    +span*t*(1-t)*((1-t)*BLUE_SLOPES[j][c]-t*BLUE_SLOPES[j+1][c])) as Vec3;
+}
+
 export function companion(i: number, h: number, soft = false, funnel: Vec2 = [11.58,-40.37]): Vec3 {
   // Once the shield fails, only the observer continues down the course.
   const at = Math.max(h,LOSSES[i]);
   const [x,y,z] = stormPosition(at,soft);
-  const passing = ramp(at, 210, 63);
-  const upper = ramp(at, 18, -43);
-  const run = ramp(at, -259, -351);
-  const drop = ramp(at, LOSSES[i]+13, LOSSES[i]);
-  let az, pitch, range;
-  if (i===0) {
-    az = -0.06+0.44*passing-0.21*drop;
-    pitch = -0.065-0.09*passing-0.17*drop;
-    range = 3.8+19*(1-passing);
-  } else if (i===1) {
-    az = 0.57-0.11*passing-0.45*upper+0.12*drop;
-    pitch = -0.18-0.16*passing+0.23*upper-0.29*drop;
-    range = 2.6+15*(1-upper)+10*(1-passing);
-  } else {
-    const turn = ramp(at, -234, -273);
-    az = 0.24-0.30*passing+0.20*ramp(at,12,-200)+turn*(cycloneTrack(at,soft).heading-0.39+0.41*run);
-    pitch = -0.29+0.22*passing-0.11*ramp(at,12,-200)-0.08*turn-0.23*run+0.44*run*(1-run);
-    range = 34-15*passing-9*run;
-    // The near rope leans east at mid-height. Skim its face, round the
-    // west flank and disappear behind it on the way out of the cavity.
-    if (at<12 && at>-262) {
-      const approach = ramp(at,12,-22);
-      const wrap = ramp(at,-18,-41);
-      const away = ramp(at,-35,-62);
-      const theta = wrap*4.05;
-      const east = funnel[0]+6.8-9.4*Math.sin(theta);
-      const north = -funnel[1]-9.4*Math.cos(theta);
-      const hookX = range*Math.sin(az)*Math.cos(pitch)*(1-approach)+east*approach;
-      const hookZ = range*Math.cos(az)*Math.cos(pitch)*(1-approach)+north*approach;
-      // Cross the far end of the Nave, behind both ranks of columns.
-      const gallery = ramp(at,-133,-166);
-      const cross = 54-103*ramp(at,-161,-228);
-      const across = 0.97*cross+0.243*128;
-      const along = 0.97*128-0.243*cross;
-      const outX = hookX*(1-away)+away*(107+(across-107)*gallery);
-      const outZ = hookZ*(1-away)+away*(36+(along-36)*gallery);
-      const returnK = ramp(at,-228,-262);
-      const below = -range*Math.sin(pitch)*(1-approach)+6.63*approach+6.0*away+3.2*gallery;
-      return [x+outX*(1-returnK)+range*Math.sin(az)*Math.cos(pitch)*returnK,
-        y-below*(1-returnK)+range*Math.sin(pitch)*returnK,
-        z-outZ*(1-returnK)-range*Math.cos(az)*Math.cos(pitch)*returnK];
-    }
+  // Enter through the top of the port in succession. The separation is
+  // independent of shield failure. No last-second rush toward the eye.
+  // Continue above the port so the incoming streak has a real history.
+  const fall = ramp(at,ARRIVALS[i],ARRIVALS[i]-32);
+  if (i===0) return [x+3.4+0.013*(at-98),y+17-24*fall,z-23];
+  if (i===1) {
+    const cross = ramp(at,130,-34);
+    return [x+12-17*cross-0.017*(at-130)*ramp(at,30,100),y+21-23*fall-6*cross,z-27-3*cross];
   }
-  const cp = Math.cos(pitch);
-  return [x+range*Math.sin(az)*cp,y+range*Math.sin(pitch),z-range*Math.cos(az)*cp];
+  const approach = ramp(at,32,-21);
+  const wrap = 2.61*ramp(at,-17,-41);
+  const east = funnel[0]+6.8-9.4*Math.sin(wrap);
+  const north = -funnel[1]-9.4*Math.cos(wrap);
+  const hookX = -5.6+(east+5.6)*approach;
+  const hookZ = 34+(north-34)*approach;
+  const below = 9.2-28*(1-fall)-6.4*ramp(at,174,40)+3.83*approach;
+  if (at>=-30) return [x+hookX,y-below,z-hookZ];
+  // Leave the rope along its far tangent, away from the window.
+  const [gx,gy,gz] = blueRoute(-at);
+  const away = ramp(at,-30,-46);
+  const turn = ramp(at,-292,-328);
+  const heading = cycloneTrack(at,soft).heading+0.08;
+  const dx = hookX+(gx-hookX)*away, dz = hookZ+(gz-hookZ)*away;
+  return [x+dx*(1-turn)+42*Math.sin(heading)*turn,
+    y-(below+(gy-below)*away)*(1-turn)-11*turn,
+    z-dz*(1-turn)-42*Math.cos(heading)*turn];
 }
 
 // Reconstruct earlier release points on the same flight path. Each parcel
@@ -200,10 +210,51 @@ export function wakePoint(i: number, h: number, back: number, age: number, soft:
   const wind = deckWind(y,5);
   const pit = ramp(y,-240,-270);
   const shear = wind.level+front.mist;
-  const drift = soft ? 0 : back + Math.max(age,0);
-  const east = 0.067*Math.sin(y*0.083)+0.19*wind.level-pit*(0.82+0.73*front.mist)
-    +ramp(y,25,71)*(0.12*Math.sin(0.32*y+0.8*i)+0.04*Math.cos(0.79*y));
+  const drift = soft ? 0 : back/(6.2-3.6*ramp(y,40,-100)) + Math.max(age,0);
+  const east = 0.054*Math.sin(y*0.083)*ramp(y,55,-15)+0.19*wind.level-pit*(0.82+0.73*front.mist);
   return { position: [x+drift*east,y-drift*front.sink,z-drift*(0.06+pit*0.46)] as Vec3, shear };
+}
+
+// Space samples by distance flown. A bend at the head must not retract
+// the old wake. Walk the route backwards in half-kilometre depth steps.
+export function writeWake(out: Float32Array, bounds: Float32Array, i: number, h: number, eye: Vec3, age: number, soft: boolean, funnel: Vec2) {
+  const span = 26+32*ramp(h,220,0)+48*ramp(h,0,-140)+94*ramp(h,-150,-310);
+  let last = companion(i,h,soft,funnel);
+  const start = last.map((v,c)=>v-eye[c]);
+  // Keep more samples in the newest part of the wake.
+  const distance = (f: number) => span*f*(0.3+0.7*f);
+  let travelled = 0, j = 0;
+  for (let back=0.5; j<WAKE_STEPS; back+=0.5) {
+    const next = companion(i,h+back,soft,funnel);
+    const length = Math.hypot(next[0]-last[0],next[1]-last[1],next[2]-last[2]);
+    while (j<WAKE_STEPS && distance((j+1)/WAKE_STEPS)<=travelled+length) {
+      const fraction = (distance((j+1)/WAKE_STEPS)-travelled)/length;
+      const {position,shear} = wakePoint(i,h,back-0.5+0.5*fraction,age,soft,funnel);
+      const k = 4*(i*WAKE_STEPS+j);
+      for (let c=0;c<3;c++) out[k+c] = position[c]-eye[c];
+      out[k+3] = shear;
+      j++;
+    }
+    travelled += length;
+    last = next;
+  }
+  // Enclose each group in a sphere once, rather than searching the whole
+  // path at every pixel. Include the leading joint and the dispersed edges.
+  for (let g=0;g<WAKE_GROUPS;g++) {
+    const index = i*WAKE_GROUPS+g;
+    const first = index*WAKE_SECTIONS*4;
+    let radius2 = 0;
+    for (let c=0;c<3;c++) {
+      let lo = g ? out[first-4+c] : start[c], hi = lo;
+      for (let k=0;k<WAKE_SECTIONS;k++) {
+        const value = out[first+k*4+c];
+        lo = Math.min(lo,value); hi = Math.max(hi,value);
+      }
+      bounds[index*4+c] = (lo+hi)*0.5;
+      radius2 += (hi-lo)**2*0.25;
+    }
+    bounds[index*4+3] = Math.sqrt(radius2)+1.3+3.2*(g+1)/WAKE_GROUPS;
+  }
 }
 export function diveSpeed(h: number, free: number, soft = false) {
   if (h > 70) return free * (1 - 0.23*ramp(h,225,187)*ramp(h,70,108));

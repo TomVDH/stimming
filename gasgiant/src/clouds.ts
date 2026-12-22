@@ -106,7 +106,7 @@ precision highp float;
 precision highp sampler3D;
 in vec2 vUv;
 layout(location = 0) out vec4 o;
-// Half-cover distance and the light transmitted from each probe.
+// Half-cover distance and transmission at three depths along this ray.
 layout(location = 1) out vec4 oD;
 uniform vec3 uRanges;
 uniform sampler2D uMap, uLut;
@@ -2029,7 +2029,8 @@ void main() {
         col += T * Lc * a;
         T *= 1.0 - a;
         Tc *= 1.0 - a;
-        if (t<farProbe) through *= 1.0-a*step(vec3(t),uRanges);
+        // Integrate the fraction of the last step in front of each lamp.
+        if (t-0.5*di<farProbe) through *= 1.0-a*clamp((uRanges-t)/di+0.5,0.0,1.0);
         if (tHalf < 0.0 && Tc < 0.5) tHalf = t;
       }
       // Clear gas between the clouds: a thin haze that thickens with depth.
@@ -2121,7 +2122,7 @@ void main() {
               float a = 1.0 - exp(-mist * ds * 1.6);
               col += T * a * lum * ICE_TINT * (0.99 + 0.34 * fan * uRays);
               T *= 1.0 - a;
-              if (t<farProbe) through *= 1.0-a*step(vec3(t),uRanges);
+              if (t-0.5*ds<farProbe) through *= 1.0-a*clamp((uRanges-t)/ds+0.5,0.0,1.0);
             }
             // @end
             // Far off, the shafts take the void's green too.
@@ -2133,7 +2134,7 @@ void main() {
         }
         col += T * mix(gs, fogC, smoothstep(fogA, fogB, t) * vw) * ag;
         T *= 1.0 - ag;
-        if (t<farProbe) through *= 1.0-ag*step(vec3(t),uRanges);
+        if (t-0.5*ds<farProbe) through *= 1.0-ag*clamp((uRanges-t)/ds+0.5,0.0,1.0);
       }
       t += ds * (dn > 0.003 ? 1.0 : 1.6);
     }
@@ -2197,7 +2198,8 @@ void main() {
     float fd = texture(uFarD, rd).r;
     if (uFarMix < 0.999) fd = mix(texture(uFarDO, rd).r, fd, uFarMix);
     hitD = min(hitD,fd);
-    through *= smoothstep(uRanges-1.0,uRanges+1.0,vec3(fd));
+    vec3 penumbra = max(vec3(1.0),0.06*uRanges);
+    through *= smoothstep(uRanges-penumbra,uRanges+penumbra,vec3(fd));
     if (fd < 1e4) far.rgb += far.a * stormLight(ro + rd*fd,0.55);
     // @seg upper
     // Twisters past the near reach go over the bake, the farther first.

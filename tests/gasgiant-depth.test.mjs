@@ -3,44 +3,87 @@ import assert from 'node:assert/strict';
 import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, cycloneFlow, levelHull, stepHull, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, entryChar, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
-import { LOSSES, companion, stormPosition, wakePoint } from '../gasgiant/src/world.ts';
+import { ARRIVALS, SHEDDING, LOSSES, WAKE_GROUPS, WAKE_STEPS, companion, stormPosition, wakePoint, writeWake } from '../gasgiant/src/world.ts';
 
-test('the capsule overtakes each breakup site, including on the turning wall ride', () => {
+test('probes cross from above in succession and hold their distance before failure', () => {
+  const crossings = [];
   for (const [i,h] of LOSSES.entries()) {
     const offset = alt => companion(i,alt).map((x,k)=>x-stormPosition(alt)[k]);
-    assert.ok(Math.hypot(...offset(200))>20);
+    let alt = ARRIVALS[i];
+    assert.ok(offset(alt)[1]>0.5*Math.hypot(offset(alt)[0],offset(alt)[2]));
+    while (alt>190 && offset(alt)[1]>0) alt--;
+    crossings.push(alt);
+    const distance = Math.hypot(...offset(h));
+    assert.ok(distance>(i===2 ? 40 : 20));
+    assert.ok(Math.abs(distance-Math.hypot(...offset(h+12)))<1);
     assert.ok(offset(h)[1]<0);
-    assert.deepEqual(companion(i,h-6),companion(i,h));
-    assert.ok(offset(h-6)[1]>0);
-    if (i===2) assert.ok(offset(h-2)[2]>0, 'the wreck is now behind the capsule');
-    else assert.ok(offset(h-2)[1]>0, 'the capsule has passed below the wreck');
+    assert.deepEqual(companion(i,h-12),companion(i,h));
+    assert.ok(offset(h-12)[1]>0, 'the capsule has passed below the wreck');
+    if (i===2) assert.ok(offset(h-6)[2]>0, 'the wreck is behind the turning capsule');
   }
+  assert.ok(crossings[0]>crossings[1]+8 && crossings[1]>crossings[2]+8);
+  assert.ok(SHEDDING[0]>SHEDDING[1] && SHEDDING[1]>LOSSES[2]);
 });
 
 test('wake parcels leave the hull, drift in the wind and meet stronger shear inside a front', () => {
-  const release = -280;
+  const release = -269;
   const parcel = wakePoint(2,release,1,0,false);
   assert.deepEqual(wakePoint(2,release,0,0,false).position,companion(2,release));
   assert.notDeepEqual(parcel.position,companion(2,release+1));
   assert.deepEqual(wakePoint(2,release,1,0,true).position,companion(2,release+1,true));
-  assert.ok(parcel.shear>wakePoint(2,-295,1,0,false).shear);
+  assert.ok(parcel.shear>wakePoint(2,-280,1,0,false).shear);
 });
 
-test('the survivor hooks around the near funnel and crosses behind the Nave columns', () => {
+test('the wake arrives with the probe and lengthens through the chamber', () => {
+  const wake = new Float32Array(12*WAKE_STEPS);
+  const bounds = new Float32Array(12*WAKE_GROUPS);
+  let previous = 0;
+  for (const h of [211,90,-35,-120,-190,-246,-341]) {
+    const eye = stormPosition(h);
+    writeWake(wake,bounds,2,h,eye,-1,false,[11.58,-40.37]);
+    let p = companion(2,h).map((v,k)=>v-eye[k]);
+    let length = 0;
+    for (let j=0;j<WAKE_STEPS;j++) {
+      const index = (2*WAKE_STEPS+j)*4;
+      const q = Array.from(wake.slice(index,index+3));
+      length += Math.hypot(...q.map((v,k)=>v-p[k]));
+      p = q;
+    }
+    if (h===211) assert.ok(p[1]>15, 'the wake reaches above the window on arrival');
+    assert.ok(length>previous);
+    previous = length;
+  }
+  assert.ok(previous>180);
+});
+
+test('the survivor recedes after the hook and follows the Nave aisle through Indigo', () => {
   const offset = (h,axis) => companion(2,h,false,axis).map((v,k)=>v-stormPosition(h)[k]);
   const axis = [14,-39];
   assert.ok(offset(-21,axis)[2]>axis[1]);
   assert.ok(offset(-28,axis)[0]<axis[0]);
   assert.ok(offset(-35,axis)[2]<axis[1]);
   assert.ok(offset(-35,[17,-39])[0]>offset(-35,axis)[0]);
-  for (const h of [-175,-193,-216]) {
+  let north = 0;
+  for (let h=-31;h>=-150;h--) {
+    const [x,,z] = offset(h);
+    assert.ok(-z>north && x/(-z)<0.47, 'recede into the scene, not out of the right edge');
+    north = -z;
+  }
+  for (const h of [-165,-175,-193]) {
     const [x,,z] = offset(h);
     assert.ok(0.243*x-0.97*z>120);
   }
-  assert.ok(offset(-175)[0]>50 && offset(-216)[0]<0);
-  for (const h of [12,-262]) {
-    const before = offset(h+0.001);
-    assert.ok(Math.hypot(...offset(h-0.001).map((v,k)=>v-before[k]))<0.01);
+  for (let h=-226;h>=-246;h--) {
+    const [x,y,z] = offset(h);
+    const bend = Math.sin(0.09817*(-230-h-y));
+    assert.ok(Math.hypot(x-3+3.4*bend,0.58*(z+9-6.2*bend))<6.8);
+  }
+  assert.ok(offset(-193)[0]>20 && offset(-262)[0]<0);
+  for (let h=32;h>=-350;h--) {
+    const a = offset(h), b = offset(h-1);
+    const cosine = a.reduce((s,x,k)=>s+x*b[k],0)/(Math.hypot(...a)*Math.hypot(...b));
+    assert.ok(cosine>Math.cos(3*Math.PI/180), `jump at ${h} km`);
+    assert.ok(companion(2,h)[1]>companion(2,h-1)[1], `rise at ${h} km`);
   }
 });
 
