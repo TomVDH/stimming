@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { startRenderer } from '../../shared/backend.js';
-import { makeVanTower } from '../../shared/megacity/vancouver.js';
+import { makeVanTower, FLOOR_H } from '../../shared/megacity/vancouver.js';
 import { artU, drawArt } from '../../shared/megacity/near/art.js';
 import { makeRoomBook, GLASS, glassSync } from '../../shared/megacity/near/rooms.js';
 import { makeRooms } from '../../shared/megacity/near/rooms-tsl.js';
@@ -13,7 +13,7 @@ import { makeLife } from '../life.js';
 import { balconyBands } from '../visibility.js';
 import { makeFolk } from './folk.js';
 import { makePost } from './post.js';
-import { interiors } from './spike-interiors.js';
+import { interiors, roomFrame } from './spike-interiors.js';
 import { bakePanes } from './spike-bake.js';
 
 const $ = id => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -71,7 +71,7 @@ async function start() {
   if (living) {
     const owner = living.room.col;
     for (let c = 0; c < slot.cols; c++) {
-      if (book.planOwner(slot.x0 + c, slot.y0 + 35) === slot.x0 + owner) book.set(slot, 35, c, { level: 1 });
+      if (book.planOwner(slot.x0 + c, slot.y0 + 35) === slot.x0 + owner) book.set(slot, 35, c, { kind: 1, level: 1 });
     }
   }
   // Keep every room's state identical and its furniture visible.
@@ -104,13 +104,41 @@ async function start() {
   const stats = {}, pv = new THREE.Matrix4(), frustum = new THREE.Frustum();
   const cam = { y: 42, yaw: 0, mm: 250, side: 0 };
   let mode = 'lite', model, baked, busy = false, scheduled = 0, selected = 0;
-  let baking = true, measuring = false, changedSize = false;
+  let loading = true, measuring = false, changedSize = false;
+  let tour = [], inside = null;
+  const visits = new Map();
+  const hint = $('hint').textContent;
+  function viewpoint(stop, index, x, z, yaw, pitch) {
+    const { home, y } = stop, { room } = home;
+    const frame = roomFrame(room, y);
+    const obstacles = home.layout.claims.flatMap(c => c.boxes).filter(b => b[2] < 1.57 && b[3] > 1.32);
+    const free = (x, z) => !obstacles.some(([a, b, , , l, r]) => x > a - 0.12 && x < b + 0.12 && z > l - 0.12 && z < r + 0.12);
+    return { stop, index, room, frame, free, x, z, yaw, pitch };
+  }
+  function enter(index) {
+    if (!tour.length || measuring || loading) return;
+    index = (index + tour.length) % tour.length;
+    const { home } = tour[index], { room } = home;
+    const sofa = home.layout.claims.find(o => o.name === 'sofa')?.boxes[0];
+    const wide = sofa && room.width > 5.5;
+    const left = wide && sofa[0] < room.width / 2;
+    const x = wide ? left ? 3.8 : room.width - 3.8 : room.width / 2;
+    inside = viewpoint(tour[index], index, x, -0.43, wide ? left ? -0.98 : 0.98 : 0, -0.16);
+    for (const fraction of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+      if (inside.free(inside.x, inside.z)) break;
+      inside.x = room.width * fraction;
+    }
+    select('mesh');
+    $('results').hidden = true;
+    present();
+  }
   function resize() {
     renderer.setPixelRatio(devicePixelRatio);
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
   }
   function preset(mm) {
+    inside = null;
     selected = mm;
     cam.yaw = mm === 1200 ? 0 : mm === 250 ? 0.19 : 0.48;
     // The front living room on floor 36 has its lights on.
@@ -128,28 +156,40 @@ async function start() {
   function draw() {
     const { y, yaw, mm, side } = cam, sin = Math.sin(yaw), cos = Math.cos(yaw);
     const span = 36 * 190 / mm, height = span / camera.aspect;
-    camera.fov = 2 * Math.atan(height / 380) * 180 / Math.PI;
-    camera.position.set(tower.cx + sin * 190, y, cos * 190);
-    camera.lookAt(tower.cx + side * cos, y, -side * sin);
+    camera.near = inside ? 0.055 : 110;
+    if (inside) {
+      const { x, z, frame, yaw, pitch } = inside;
+      camera.fov = clamp(84 / camera.aspect, 56, 88);
+      camera.position.fromArray(frame(x, 1.46, z).world);
+      camera.lookAt(new THREE.Vector3().fromArray(frame(x + Math.sin(yaw), 1.46 + Math.tan(pitch), z - Math.cos(yaw)).world));
+    } else {
+      camera.fov = 2 * Math.atan(height / 380) * 180 / Math.PI;
+      camera.position.set(tower.cx + sin * 190, y, cos * 190);
+      camera.lookAt(tower.cx + side * cos, y, -side * sin);
+    }
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    bands(pv, height / canvas.height, camera.coordinateSystem);
+    bands(pv, (inside ? 3 : height) / canvas.height, camera.coordinateSystem);
     for (const o of balconyMeshes) o.visible = o.geometry.drawRange.count > 0;
     if (model?.visible) {
       frustum.setFromProjectionMatrix(pv, camera.coordinateSystem);
       for (const block of model.children) block.visible = frustum.intersectsBox(block.userData.bounds);
     }
     const f = Math.min(mm / 1000, 0.25);
-    post.set({ bokeh: { focus: 190, aperture: f * f * camera.aspect / ((190 - f) * 0.036) }, grade: { lift: 1 } });
+    // The exterior depth pass assumes the long lens's near plane.
+    post.set({ bokeh: { focus: 190, aperture: inside ? 0 : f * f * camera.aspect / ((190 - f) * 0.036) }, grade: { lift: 1 } });
     post.render();
   }
   function label() {
     for (const b of buttons) {
       if (b.dataset.mode) b.setAttribute('aria-pressed', String(mode === b.dataset.mode));
-      if (b.dataset.view) b.setAttribute('aria-pressed', String(selected === Number(b.dataset.view)));
+      if (b.dataset.view) b.setAttribute('aria-pressed', String(!inside && selected === Number(b.dataset.view)));
     }
-    say(`${baking ? 'Baking rooms…' : names[mode]} · ${Math.round(cam.mm)} mm · ${floors + 5} residential floors · ${tower.homes.length} rooms · ${backend} ${canvas.width}×${canvas.height} · Seed ${visit}`);
+    $('inside').textContent = inside ? 'Next room' : 'Inside';
+    $('hint').textContent = inside ? 'Drag to look · Scroll to move · Arrow keys to walk · [ / ] to change rooms · Esc to exit' : hint;
+    const view = inside ? `Inside · Floor ${Math.round((inside.stop.y - visits.get(living).y) / FLOOR_H) + 36} · ${inside.room.width.toFixed(1)} × ${inside.room.depth.toFixed(1)} m` : `${Math.round(cam.mm)} mm`;
+    say(`${loading ? 'Furnishing…' : names[mode]} · ${view} · ${floors + 5} residential floors · ${tower.homes.length} rooms · ${backend} ${canvas.width}×${canvas.height} · Seed ${visit}`);
   }
   let dirty = false;
   function present() {
@@ -187,7 +227,10 @@ async function start() {
     say(type === 'mesh' ? 'Furnishing the floors…' : type === 'baked' ? `Baking seed ${visit}…` : 'Compiling the room shader…');
     const before = memory(), start = now();
     if (type === 'mesh') {
-      model = interiors(tower, book, slot);
+      const built = interiors(tower, book, slot, visit, keep);
+      model = built.group;
+      for (const stop of built.rooms) visits.set(stop.home, stop);
+      tour = built.rooms.filter(stop => stop.lit).sort((a, b) => Number(b.home === living) - Number(a.home === living) || Math.abs(a.y - 120) - Math.abs(b.y - 120));
       for (const block of model.children) block.userData.bounds = new THREE.Box3().setFromObject(block);
       scene.add(model);
     } else if (type === 'baked') baked = await bakePanes(renderer, panes, lights, rooms, keep);
@@ -204,14 +247,14 @@ async function start() {
   };
   // Load the other renderers only for a comparison.
   async function compare(requested = '') {
-    if (baking || measuring) return;
+    if (loading || measuring) return;
     measuring = true;
     lock(true);
     cancelAnimationFrame(scheduled);
     scheduled = 0;
     dirty = false;
     $('results').hidden = true;
-    const saved = { ...cam }, view = selected;
+    const saved = { ...cam }, view = selected, roomView = inside;
     let restore = mode;
     const rows = [];
     try {
@@ -223,6 +266,7 @@ async function start() {
       }
       await prepare('mesh');
       await prepare('shader');
+      await prepare('baked');
       for (const mm of lenses) {
         preset(mm);
         const row = { mm };
@@ -258,20 +302,23 @@ async function start() {
       lock(false);
       Object.assign(cam, saved);
       selected = view;
+      inside = roomView;
       select(restore);
-      if (changedSize) { changedSize = false; resize(); if (view === 0) preset(0); }
+      if (changedSize) { changedSize = false; resize(); if (!inside && view === 0) preset(0); }
       draw();
       label();
     }
   }
   const choose = type => {
-    if (baking || measuring) return;
+    if (loading || measuring) return;
+    if (inside && type !== 'mesh') inside = null;
     if (type !== 'lite' && !stats[type]) { compare(type).catch(fail); return; }
     select(type);
     present();
   };
   for (const b of buttons) b.onclick = () => {
     if (b.dataset.mode) choose(b.dataset.mode);
+    else if (b.id === 'inside') enter(inside ? inside.index + 1 : 0);
     else if (b.dataset.view) { preset(Number(b.dataset.view)); present(); }
     else if (!$('results').hidden) $('results').hidden = true;
     else compare().catch(fail);
@@ -280,11 +327,17 @@ async function start() {
   canvas.onpointerdown = e => {
     if (measuring) return;
     canvas.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, ...cam };
+    drag = { ...cam, yaw: inside?.yaw ?? cam.yaw, pitch: inside?.pitch, x: e.clientX, y: e.clientY };
     $('results').hidden = true;
   };
   canvas.onpointermove = e => {
     if (!drag || measuring) return;
+    if (inside) {
+      inside.yaw = drag.yaw - (e.clientX - drag.x) * 0.004;
+      inside.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, -1.35, 1.35);
+      present();
+      return;
+    }
     const scale = 36 * 190 / cam.mm / canvas.clientWidth;
     cam.yaw = drag.yaw - (e.clientX - drag.x) * Math.min(0.006, scale / 14);
     cam.y = clamp(drag.y + (e.clientY - drag.y) * scale, 0, tower.top);
@@ -292,15 +345,44 @@ async function start() {
     present();
   };
   canvas.onlostpointercapture = () => { drag = null; };
+  function walk(forward, right) {
+    const { room, yaw } = inside, c = Math.cos(yaw), s = Math.sin(yaw);
+    let x = inside.x + s * forward + c * right, z = inside.z - c * forward + s * right;
+    const side = x < 0.15 ? 'l' : x > room.width - 0.15 ? 'r' : z < -room.depth + 0.15 ? 'b' : '';
+    const along = side === 'b' ? x : z;
+    const way = inside.stop.doors.find(d => d.open && d.next && d.side === side && along > d.from + 0.14 && along < d.to - 0.14);
+    if (way) {
+      const [wx, , wz] = inside.frame(x, 0, z).world;
+      const to = way.next.room, [turn, u, v] = to.fit.frame, a = turn * Math.PI / 2;
+      x = clamp(wx * Math.cos(a) - wz * Math.sin(a) - u, 0.2, to.width - 0.2);
+      z = clamp(wx * Math.sin(a) + wz * Math.cos(a) - v, -to.depth + 0.2, -0.2);
+      inside = viewpoint(visits.get(way.next), inside.index, x, z, yaw + a - room.fit.frame[0] * Math.PI / 2, inside.pitch);
+    } else {
+      x = clamp(x, 0.15, room.width - 0.15);
+      z = clamp(z, -room.depth + 0.15, -0.2);
+      if (inside.free(x, inside.z)) inside.x = x;
+      if (inside.free(inside.x, z)) inside.z = z;
+    }
+    present();
+  }
   canvas.onwheel = e => {
     e.preventDefault();
     if (measuring) return;
+    if (inside) { walk(clamp(-e.deltaY * 0.004, -0.6, 0.6), 0); return; }
     cam.mm = clamp(cam.mm * Math.exp(-0.0017 * e.deltaY), 5, 1400);
     selected = -1;
     present();
   };
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || measuring) return;
+    if (inside) {
+      if (e.key === '[' || e.key === ']') enter(inside.index + (e.key === '[' ? -1 : 1));
+      if (e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        walk(e.key === 'ArrowUp' ? 0.18 : e.key === 'ArrowDown' ? -0.18 : 0, e.key === 'ArrowRight' ? 0.18 : e.key === 'ArrowLeft' ? -0.18 : 0);
+      }
+      if (e.key === 'Escape' && $('results').hidden) { inside = null; present(); }
+    }
     if (e.key.toLowerCase() === 'a') choose('mesh');
     if (e.key.toLowerCase() === 'b') choose('shader');
     if (e.key.toLowerCase() === 'c') choose('baked');
@@ -310,7 +392,7 @@ async function start() {
     if (measuring) { changedSize = true; return; }
     $('results').hidden = true;
     resize();
-    if (selected === 0) preset(0);
+    if (!inside && selected === 0) preset(0);
     present();
   });
   addEventListener('pagehide', () => {
@@ -320,18 +402,15 @@ async function start() {
     trash.forEach(o => o.dispose?.());
     renderer.dispose();
   }, { once: true });
-  // The lightweight tower can move while the bake compiles.
-  resize();
-  preset(0);
-  draw();
-  label();
-  for (const b of buttons) if (b.dataset.view) b.disabled = false;
+  // Prime the full tower before the first room visit.
   if (qs.has('shaderFirst')) await prepare('shader');
-  await prepare('baked');
-  baking = false;
+  await prepare('mesh');
+  loading = false;
   lock(false);
-  label();
+  preset(1200);
   if (qs.has('bench')) await compare();
+  else if (tour.length) enter(0);
+  else present();
 }
 lock(true);
 start().catch(fail);
