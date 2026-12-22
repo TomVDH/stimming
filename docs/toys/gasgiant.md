@@ -67,7 +67,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - The dark spiral turns once in about 15 minutes. Flashes spread along a curved bank, rising over 65 ms. The far rim flashes beyond earshot. Nearer discharges start among the hanging rolls. They grow more frequent on the inner wall and continue through the throat.
 - The march samples the same moving density for the view and the four shadow taps, omitting fine edge detail for shadows. At rest, the distant cube takes one cloud timestamp for all 96 strips around these layers. The near march and lightning stay live while the next cube builds and crossfades.
 - Below the ammonia, a ray that runs out of steps sees the gas at depth instead of the sky. The cyclone resolves this in the march. Elsewhere the composite applies it after the near march and distant cube join. The view range and pane mist blend across 14 km at the water floor, shelves, Veil and Nave floor. The deep march starts at −218 km, before the view tips into Indigo.
-- The [descent diagram](../plans/gasgiant-deep-dive.svg) tracks the dive from the cabin to crush depth. Fourteen live layers, top down:
+- The [descent diagram](../plans/gasgiant-deep-dive.svg) tracks the dive from the cabin to crush depth. The [cloud and march index](gasgiant-clouds.md) links each layer to a sample view, its shapes, lighting and source functions. Fourteen live layers, top down:
 
 | km | Layer | Kind |
 |---|---|---|
