@@ -32,17 +32,15 @@ Times start in the cabin at +260 km, holding Space at 1×. **Planned** means an 
 
 ### The cyclone chamber · 1:49 to 4:57
 
-**[Proposed route: the whole cyclone from above](gasgiant-vertical.svg)** (`stimming-n9cq`). Start 1,050 km above the rim, 255 km off the axis. Look almost straight down. Hold the opening clear long enough to follow the feeder bands around the full 560 km pit. A double eye trades cloud between its hollows. Three jets braid over the deck. A chain of wells closes against the current. Rain rises through a cloud arch. Keep the throat dark and empty.
+**[Current route: high reveal into a low glide](gasgiant-cyclone.svg)** (`stimming-vh3i`). Look down across the entire rim from outside it. The opening view adds 675 km to the clear span above the floor. The view levels out by −300 km, before the current turns the capsule. The pressure column and flight times stay on the scale below.
 
-Drop almost vertically, drifting 79 km inward before reaching the rim plane. The section shows each crossing **when the capsule gets there**. The wind carries the bands across the path one at a time. Cross loose tendrils at 760 km above the rim, a strand of the braid at 480 km, the bridge at 215 km and the torn crown at 60 km. Each gap brings the same waterfall closer. Follow it down the wall into the 140 km throat.
-
-These are proposed heights above the rim, not altimeter readings. The [current chamber](gasgiant-cyclone.svg) and table below use the live depths and times. The taller chamber needs a new depth and timing plan before flight changes.
+**[Weather concepts from the vertical study](gasgiant-vertical.svg)** (`stimming-n9cq`). The nearly vertical track is superseded. The double eye, three braided jets, disappearing wells and cloud bridge remain proposals. After the clear view, the wind could bring tendrils, a strand of the braid, the bridge and the torn crown across the glide one at a time. Each gap brings the same waterfall closer.
 
 The 208 km descent includes the pit. Outside it the nominal floor is near −365 km, about 103 km below Indigo. Hanging rolls and ridges narrow that gap locally. The capsule crosses the **radius** of the rim near −346 km, still above the nominal lip. Keep the 560 km opening clear. It must read as a hole in a continuous deck. Use one near landmark and its distant counterpart to show how high the ceiling is.
 
 | Time · altitude | Flight today | Chamber sight · proposed unless marked built |
 |---|---|---|
-| 1:49 · −262 | Axis 670 km ahead. Straight descent. | **Rain that never lands (built).** Two curtains fall from opposite rolls. The wind strips them sideways well above the floor. |
+| 1:49 · −262 | Axis 670 km ahead. High oblique view of the full rim. | **The open pit (built).** The pane dries. The near rolls stay above the sightline. Two rain curtains blow sideways as the capsule drops towards the floor. |
 | 2:14 · −282 | The rim grows on a fixed bearing. | **A storm for scale (built).** A broad thunderhead rises about 60 km from the outer deck, as tall as the upper void. Its crown flattens and streams towards the pit. |
 | 2:45 · −306 | The current begins to turn the capsule. | **Satellite vortices (built).** Two whirlpools, about 20 and 45 km across, run along one feeder band. A distant flash can pick out both. The smaller one stretches into a ribbon and disappears over the edge. |
 | 3:12 · −330 | The near rim rises across the port. | **A cloud waterfall (built).** Follow the thunderhead's torn crown to the lip. A broad sheet splits and pours into the dark. The far side stays visible above it. |
@@ -53,7 +51,7 @@ The 208 km descent includes the pit. Outside it the nominal floor is near −365
 ### Trial order
 
 1. **Height and motion (`stimming-i3b4`, in review).** From [the reveal](../../gasgiant/?dev&alt=-262), judge the 60 km thunderhead against the ceiling and rim. Follow its crown over [the lip](../../gasgiant/?dev&alt=-330) and [down the wall](../../gasgiant/?dev&alt=-385).
-2. **Surrounding weather (`stimming-eoc3`, in review).** Look left for [rain](../../gasgiant/?dev&alt=-274), then down for [the two eyes](../../gasgiant/?dev&alt=-316). Follow the smaller one to [the lip](../../gasgiant/?dev&alt=-329).
+2. **Surrounding weather (`stimming-eoc3`, in review).** Compare [the whole rim](../../gasgiant/?dev&alt=-274) with [the low glide](../../gasgiant/?dev&alt=-300), then look down for [the two eyes](../../gasgiant/?dev&alt=-316). Follow the smaller one to [the lip](../../gasgiant/?dev&alt=-329).
 3. **Light the wall.** Curved channels first, then one silhouette. Keep the far flash silent and the near clap delayed. The shadow must work without an extra flash.
 4. **Set up the reply.** Trial the entry probe before the two lights in the pit. Then review the upper-deck anomalies in flight order. Keep each event tied to its depth and the same cloud on a reverse glide. A pause or slider scrub must not retrigger a one-off sound.
 5. **Capsule response follows the deep layers.** Couple yaw, roll, delayed head movement, loose fittings, droplets and hull shocks to the same forces. Keep the view steady under reduced motion.

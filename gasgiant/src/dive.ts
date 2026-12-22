@@ -674,19 +674,26 @@ function basis() {
   const riftAim = voidAim * smooth(-3, -17, S.alt) * smooth(BROWN_TOP + 9, -22, S.alt);
   const pit = cycloneTrack(S.alt);
   const reveal = smooth(-249, -271, S.alt);
+  // Sight along the fixed bearing, then level out before capture.
+  const high = pit.high;
   // Let the eye travel across the port during capture.
   const drift = frozen ? 0 : 35 * pit.drift;
   const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim
-    + reveal * (-18 * wide + drift)) * DEG + reveal * (pit.bearing - 0.03);
+    + reveal * (-18 * wide * (1 - high) + drift)) * DEG + reveal * (pit.bearing - 0.03 * (1 - high));
   const well = frozen ? 0 : smooth(-218, -250, S.alt) * (1 - reveal);
   const lookDown = frozen ? 0 : 18 * smooth(-322, -374, S.alt) * smooth(-451, -400, S.alt)
     - 6 * smooth(-410, -449, S.alt) * smooth(-480, -455, S.alt);
-  const pitchC = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim - 20 * well - lookDown) * DEG;
+  const cruise = (-3 - 10 * (1 - smooth(-60, 160, S.alt)) - 5 * orbit + (9 - 2 * wide) * riftAim - 20 * well - lookDown) * DEG;
+  const pitchC = cruise - high * (pit.depression + 2 * DEG + cruise);
   const ca = Math.cos(yawC), sa = Math.sin(yawC);
   // Capsule axes in the world: X right, Y up, Z back.
-  const X = [ca, 0, sa];
+  const right = [ca, 0, sa];
   const Y = [-sa * Math.sin(pitchC), Math.cos(pitchC), ca * Math.sin(pitchC)];
-  const Z = [-sa * Math.cos(pitchC), -Math.sin(pitchC), ca * Math.cos(pitchC)];
+  const back = [-sa * Math.cos(pitchC), -Math.sin(pitchC), ca * Math.cos(pitchC)];
+  // Pitch around the sightline's right axis. Keep the seat fixed.
+  const offset = 18 * wide * high * DEG;
+  const X = right.map((v, i) => v * Math.cos(offset) - back[i] * Math.sin(offset));
+  const Z = back.map((v, i) => v * Math.cos(offset) + right[i] * Math.sin(offset));
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
   const ly = (S.yaw + 18 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
@@ -973,6 +980,7 @@ function render(dt: number) {
   const cr = ending.orbit ? -1 : phase;
   if (zone === 'deep') {
     march.uPit = b.pit.centre;
+    march.uHeadroom = b.pit.extra;
     march.uFall = frozen || ending.orbit ? 0 : ending.fall;
   }
   // The broken window exposes the whole field.
@@ -1091,8 +1099,10 @@ function render(dt: number) {
   cabin.uFlowTime = S.tWipe;
   // Entry heat clears the seal until the return to orbit.
   cabin.uFrost = fx('fxFrost', smooth(40, 120, S.alt) * (1 - S.melt));
-  // Rain and drops below the white deck, heaviest in the decks, gone under the last deck.
-  cabin.uWet = fx('fxWet', Math.min(1, smooth(2, -6, S.alt) * (1 - smooth(-480, -520, S.alt)) * (0.35 + 0.65 * deckAt(S.alt)))) * TUNE.wet;
+  // The pane dries on leaving Indigo. Rain returns in Last.
+  const wet = smooth(2, -6, S.alt) * smooth(-520, -480, S.alt)
+    * (1 - smooth(-244, -262, S.alt) * smooth(PIT_BASE - 6, PIT_BASE + 5, S.alt));
+  cabin.uWet = fx('fxWet', wet * (0.35 + 0.65 * deckAt(S.alt))) * TUNE.wet;
   cabin.uHeat = fx('fxHeat', smooth(345, 1160, S.paneK));
   cabin.uAsp = W / H;
   // Entry: the plasma glows while the capsule falls fast, high up.

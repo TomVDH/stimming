@@ -94,7 +94,14 @@ export function cycloneTrack(h: number) {
   const bearing = 0.03 - 0.48 * pull - 2.8 * ramp(h, -326, PIT_BASE);
   const centre: Vec2 = [radius * Math.sin(bearing), -radius * Math.cos(bearing)];
   const drift = ramp(h, PIT_PULL, -374) * ramp(h, -447, -389);
-  return { centre, bearing, drift };
+  // Only the clear span above the storm has a longer sightline.
+  const opening = ramp(h, -224, PIT_TOP);
+  const extra = 675 * opening * (1 - ramp(h, -266, -300));
+  const high = opening * (1 - ramp(h, -286, -300));
+  // Aim between the near lip and the far lip.
+  const height = h + 365 + extra;
+  const depression = (Math.atan2(height, radius - 280) + Math.atan2(height, radius + 280)) / 2;
+  return { centre, bearing, drift, extra, high, depression };
 }
 export function diveSpeed(h: number, free: number) {
   if (h >= PIT_TOP + 8 || h <= PIT_BASE - 6) return free;

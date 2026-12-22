@@ -122,6 +122,25 @@ test('load peaks through cloud and shear even as the dive slows', () => {
   assert.ok(airLoad(-58, 5) > airLoad(-53, 5) * 3);
 });
 
+test('both lips fit in the high view before the approach levels out', () => {
+  const stop = DEPTH_STOPS.find(s => s.name === 'Ultra-cyclone');
+  let previous = Infinity;
+  for (let h = -262; h >= -306; h--) {
+    const { centre, extra, depression, high } = cycloneTrack(h);
+    const height = h + 365 + extra;
+    assert.ok(height < previous, 'the storm stays closer on each pass');
+    previous = height;
+    if (h >= stop.alt) {
+      const radius = Math.hypot(...centre);
+      assert.ok(depression > Math.PI / 4 && depression < Math.PI / 3);
+      for (const lip of [radius - 280, radius + 280]) {
+        assert.ok(Math.abs(Math.atan2(height, lip) - depression) < 20 * Math.PI / 180);
+      }
+    }
+    if (h <= -300) assert.deepEqual([extra, high], [0, 0], 'restore the low glide before capture');
+  }
+});
+
 test('the capsule approaches from outside the rim and spirals into the open throat', () => {
   const radius = h => Math.hypot(...cycloneTrack(h).centre);
   const stop = DEPTH_STOPS.find(s => s.name === 'Ultra-cyclone');

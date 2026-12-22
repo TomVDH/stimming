@@ -21,7 +21,7 @@
     <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#54567d"/><stop offset="1" stop-color="#13152c"/></linearGradient>
   </defs>
   <rect width="1200" height="1010" fill="#fff"/>
-  <text x="28" y="29" class="cap">GAS GIANT DIVE  /  FLIGHT PROPOSAL  /  11 OF 14</text>
+  <text x="28" y="29" class="cap">GAS GIANT DIVE  /  WEATHER STUDY  /  11 OF 14</text>
   <text x="27" y="70" font-size="32" font-weight="bold">The whole cyclone from above</text>
   <text x="1172" y="40" text-anchor="end" class="name">First, hold the view clear.</text>
   <text x="1172" y="65" text-anchor="end" class="small">Only after we see the entire rim do the first tendrils cross the glass.</text>
@@ -116,6 +116,6 @@
     <text x="773" y="115" class="small">through the arch and unravels above it.</text>
   </g>
   <path d="M28 960H1172" stroke="#cbd4df"/>
-  <text x="28" y="987" class="small">Concept illustration. The live chamber has 103 km of headroom. The deeper route needs new layer depths and timing.</text>
+  <text x="28" y="987" class="small">Concept illustration. The live flight starts farther back and blends the high view into a low glide before capture.</text>
   <a href="gasgiant-cyclone.svg"><text x="1172" y="987" text-anchor="end" class="link">Current flight →</text></a>
 </svg>

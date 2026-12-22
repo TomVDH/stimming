@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-25T07:13:11Z
-updated_at: 2026-12-22T07:20:29Z
+updated_at: 2026-12-22T07:54:58Z
 ---
 
 Tom, 2026-11-24: "a space a couple of layers tall where we descend upon a MASSIVE internal cyclone ... then a couple of layers with extram, unimaginable torment before we are DEAD"; "THE YCLONE IS A PIT -- AN ABYSSS"; "strange thigns suggestieg of alie nlife"; "cosmic horror".
@@ -58,4 +58,4 @@ Tom wants a parade piece. His latest verdict on the ending: “still feels tepid
 
 Review order: height landmark, rain and spilling crown, satellite vortices, curved bolt and silhouette, lost probe before its reply, then upper anomalies in flight order. Keep the Furnace rework open.
 
-NEXT: Review [the whole cyclone from 1,050 km above the rim](../docs/plans/gasgiant-vertical.svg) (stimming-n9cq) before changing the live route. The nearly clear glass and single-tip fractures are built (stimming-ffv4). Tom rejected the first four-cut sound pass. Review the resampled mix (stimming-jfh3). Rain and vortices (stimming-eoc3) currently meet the old flight at −274, −316 and −329 km.
+NEXT: Review the blended view at −274 and −300 km (stimming-vh3i). Tom preferred the old approach to the vertical track. Keep the low glide and capture. The pane dries across the pit and the upper rim no longer samples the ceiling twice. The crossing layers are still proposals. The recorded remix (stimming-jfh3) awaits listening feedback.
