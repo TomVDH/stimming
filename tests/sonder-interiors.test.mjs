@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Color } from 'three';
+import { Color, DoubleSide, Mesh, Raycaster, Vector3 } from 'three';
 import { makeVanTower } from '../shared/megacity/vancouver.js';
 import { makeRoomBook } from '../shared/megacity/near/rooms.js';
 import { bayShape } from '../sonder/van-bay-shape.js';
@@ -8,6 +8,34 @@ import { dressTower } from '../sonder/field.js';
 import { makeLife } from '../sonder/life.js';
 import { interiors } from '../sonder/gpu/spike-interiors.js';
 import { roomLight } from '../sonder/gpu/spike-light.js';
+import { apartment } from '../sonder/gpu/spike-surface.js';
+import { HALL, LAMP } from '../sonder/gpu/spike-shading.js';
+
+test('seed 7: the pendant occludes the doorway from one angle and clears it from another', () => {
+  const keep = o => o, book = makeRoomBook(512);
+  const tower = makeVanTower(keep, 'bay', 11, { shape: bayShape({ floors: 65 }) });
+  let seed = 7;
+  const life = makeLife(book, () => (seed = seed * 16807 % 2147483647) / 2147483647, { reduced: () => true });
+  dressTower(tower, { uRoomT: { value: 0 }, uSheen: { value: new Color() } }, keep, book, life);
+  const home = tower.homes.find(({ room: r }) => r.f === 35 && r.fit.frame[0] === 0 && r.width > 8);
+  const face = tower.faces.find(f => f.col0 === home.room.col);
+  const { geometry, contacts } = apartment(home, face);
+  const mesh = new Mesh(geometry);
+  mesh.material.side = DoubleSide;
+  const hit = (from, to) => {
+    const [h] = new Raycaster(from, to.clone().sub(from).normalize()).intersectObject(mesh);
+    return { code: geometry.attributes.aPiece.getW(h.face.a), skip: geometry.attributes.aSize.getW(h.face.a), z: h.point.z };
+  };
+  const target = new Vector3(1.5, 1.92, -home.room.depth);
+  const near = hit(new Vector3(1.82, 2.12, 0), target);
+  const far = hit(new Vector3(3, 2.12, 0), target);
+  assert.equal(near.code, LAMP);
+  assert.equal(far.code, HALL);
+  assert.ok(near.z - far.z > 3);
+  const cabinet = hit(new Vector3(7, 1.8, 0), new Vector3(7, 1.8, -5));
+  assert.equal(cabinet.code, 33);
+  assert.equal(contacts[cabinet.skip][6], cabinet.code);
+});
 
 test('only an open door to a lit room warms the floor', () => {
   const room = { width: 6, depth: 4, gL: [0, 0], gR: [0, 0] };
