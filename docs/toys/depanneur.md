@@ -38,7 +38,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 - View, or V: cuts to the next of seven views (Tom, 2026-12-19: "diff angles and altitudes are permitted -- prefer off centre positioning so street is visible"). Settings > View holds the same list. Home resets the camera to Crossing. The shovel works in every view.
 - The bar has the shared settings, and Settings > Performance > Look: Lively or Film. It opens in Lively.
 - Time of day runs from 21:00 to 00:30 in eight minutes. Reduced motion leaves the clock in your hands. The sign and fridge go dark at 23:00. One row of tubes goes dark each minute from 23:00 to 23:02. Moving the slider leaves the snow in place.
-- Customers browse the front shelves or the cooler, pay and leave. Visits run back to back from 22:30 to 23:00. The clerk stays until the last row goes dark. Scrubbing the clock replays the same visits.
+- Customers approach on either sidewalk, browse the shelves or cooler, pay and head across the intersection. Visits run back to back from 22:30 to 23:00. The clerk stays until the last row goes dark. Passers-by still round the corner after closing. Scrubbing the clock replays the same visits without stamping new footprints.
 - Settings and Dev share Storm and Fog.
 - Dev > Posters: apply Quartier or Tabagerie to all seven slots. Use the arrows on a slot to choose a print or Clear. The three front slots run from the stairs to the neon, the three side slots from the door down Maridat. The last slot is beside the door.
 - Dev (`?dev`): Light, Camera, Snow and Snow crystals, the toy's own rows; then one group per shared module: Screen GI, Screen reflections, Smoke, Rooms behind glass, Weather, Rushing fog, Sky, Precip, Film. Copy FX gives their values for `shared/fx-presets.js`. Reset puts every Dev value back to its default and reloads.
@@ -83,8 +83,8 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/posters.ts`, `posters.webp` | The 19 crops from Tom's sheets, their ink colours and the two sets. The paper and its shadow fit the same rectangle. |
 | `src/scene/decals.ts`, `decals.webp` | Seven small stickers from Tom's sheets and three painted payment marks. One cutout spans the door and the two narrow panes. |
 | `src/scene/stock.ts`, `goods.ts`, `bake/cooler.py` | Both faces of the aisles, bottle racks, hanging chips and checkout. One atlas combines Tom's poster marks, wrappers and price tickets. Blender bakes the cooler to `cooler.webp` |
-| `src/night/shift.ts`, `visits.ts` | Shop clock, closing sequence and each customer's route and poses |
-| `src/scene/people.ts`, `bake/people.html` | The clerk and five customer silhouettes. Open the bake page on the dev server and save `people.webp` in `depanneur/`. It takes 12 steps and four poses per figure from Frietkot's `shared/figures.ts`. Both renderers use the same sheet. |
+| `src/night/shift.ts`, `visits.ts`, `walks.ts` | Shop clock, closing sequence, routes and poses inside and on the street |
+| `src/scene/people.ts`, `bake/people.html` | The clerk, five customer silhouettes and the passers-by. Open the bake page on the dev server and save `people.webp` in `depanneur/`. It takes 12 steps and four poses per figure from Frietkot's `shared/figures.ts`. Both renderers use the same sheet. |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/brick.ts`, `bake/brick.mjs` | Four brick colours share a normal map and a packed occlusion and roughness map. `node depanneur/bake/brick.mjs` bakes the four `brick-*.webp` files with ImageMagick. |
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door and landing, meters and vent |
@@ -96,7 +96,7 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/cars.ts`, `loft.ts` | Three parked car shapes with grilles, lamps, rear plates and snow on the glass rims and bumpers. Smooth skins from rows of points. |
 | `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, mailboxes and panelled doors. The panes share a sheet of curtains and blinds. |
 | `src/scene/ice.ts` | Icicles and the lip of ice on each cornice |
-| `src/scene/things.ts` | Lamps, trees, the hydrant, parking signs, still people |
+| `src/scene/things.ts` | Lamps, trees, the hydrant and parking signs |
 | `src/snow/grid.ts` | The snow's height grid, pure: cut, spill, drop, slide, fall |
 | `src/snow/toss.ts` | Lumps and crumbs in the air and at rest, pure: throw, fall off, hop, meld |
 | `src/snow/load.ts` | The heap on the blade and the lumps, drawn |
@@ -168,7 +168,7 @@ The payment stack uses Chargex and Visa together, as in the [17 September 1977 s
 
 ## Tests and QA
 
-`tests/depanneur-shift.test.mjs`: the clock, closing lights, rush before 23:00, paths past the racks and handovers at the counter.
+`tests/depanneur-shift.test.mjs`: the clock, closing lights, rush before 23:00, paths past the racks, handovers at the counter, matching coats on both sides of the door and space between walkers.
 
 `tests/depanneur-posters.test.mjs`: both sets fill the seven slots. Each print fits tall and wide glass without distortion. Clear removes the print from the light mask.
 
@@ -178,7 +178,7 @@ The payment stack uses Chargex and Visa together, as in the [17 September 1977 s
 
 ## Known issues
 
-- The pedestrians outside stand still. The customers appear and leave inside the door.
+- The door stays shut. Customers fade at the threshold.
 - Beyond the dressed sills, the light rooms draw walls, a lamp, curtains, blinds and a TV's glow. Furniture deeper inside needs the full rooms; a person also needs their figures.
 - A check that draws by hand in a hidden tab shows the fog and the flakes on black. Three.js draws a scene pass once per screen frame, and a hidden tab has none. Bring the tab to the front to check.
 

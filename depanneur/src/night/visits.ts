@@ -1,7 +1,7 @@
 // One visit lasts six shop minutes, about fourteen seconds on screen.
 import { OPEN } from './shift.ts';
 
-const STARTS = [-1, 10, 22, 36, 45, 61, 73, 82, 90, 96, 102, 108, 114];
+export const STARTS = [-1, 10, 22, 36, 45, 61, 73, 82, 90, 96, 102, 108, 114];
 const REST = 12, POCKETS = 13, REACH = 14, PASS = 15;
 type Stop = [minute: number, x: number, z: number, pose?: number];
 export interface Pose {
