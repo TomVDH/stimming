@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BAY, bayWeather, makeBayLight } from '../shared/bay-light.js';
+import { windAt } from '../shared/weather.js';
+import { pfRain, pfMotion } from '../shared/precipfield.js';
 import * as gl from '../shared/atmosphere-gl.js';
 import * as tsl from '../shared/atmosphere-tsl.js';
 import { seaState } from '../shared/ocean-recipe.js';
@@ -32,6 +34,19 @@ test('fog stills the storm sea without clearing the deck or stopping rain', () =
   const breaking = w => seaState(w.sea, { stormFft: 0.1 }).break;
   assert.equal(breaking(bayWeather(0.5)), 0);
   assert.ok(breaking(storm) > breaking(fog) && breaking(fog) > 0);
+});
+
+test('bay fog reduces the sideways rain speed once, without changing fall', () => {
+  const storm = bayWeather(1), fog = bayWeather(1, BAY.fogMax);
+  const sample = (air, t) => pfMotion()(1, windAt(air.wind, { t, direction: BAY.direction }), pfRain(air.drops));
+  const mean = sample(storm);
+  assert.ok(Math.abs(mean.x + 8.96) < 1e-12 && Math.abs(mean.z + 6.72) < 1e-12);
+  for (const t of [0, BAY.time, BAY.time + 8]) {
+    const a = sample(storm, t), b = sample(fog, t);
+    assert.equal(a.fall, b.fall);
+    assert.ok(Math.abs(b.vx / a.vx - 0.68) < 1e-12);
+    assert.ok(Math.abs(b.vz / a.vz - 0.68) < 1e-12);
+  }
 });
 
 // Exercise each renderer's CPU transmission without a GPU.

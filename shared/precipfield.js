@@ -146,6 +146,47 @@ export const PF_KINDS = Object.freeze({
 });
 
 /**
+ * Albedo's continuous rain curve. Buoy Business supplies the wind carry.
+ * @param {number} air Rain amount after the host's dry threshold.
+ */
+export function pfRain(air) {
+  const amount = Math.min(1, Math.max(0, air));
+  const light = amount < 0.4;
+  const a = light ? PF_KINDS.drizzle : PF_KINDS.rain;
+  const b = light ? PF_KINDS.rain : PF_KINDS.downpour;
+  const t = light ? amount / 0.4 : (amount - 0.4) / 0.6;
+  /** @param {keyof PfKind} key */
+  const mix = key => a[key] + (b[key] - a[key]) * t;
+  return {
+    fall: mix('fall'), radius: mix('radius'), radiusVar: mix('radiusVar'),
+    lobe: mix('lobe'), expo: mix('expo'), gain: mix('gain'),
+    count: amount * mix('count'), carry: light ? 0.6 : 0.6 + 0.2 * t,
+  };
+}
+
+/**
+ * One field accumulates travel in metres for pfPlace().
+ * The streak uses the same velocity as the moving drops.
+ */
+export function pfMotion() {
+  const state = { x: 0, z: 0, fall: 0, vx: 0, vz: 0 };
+  /**
+   * @param {number} dt Simulation step in seconds.
+   * @param {{x: number, z: number}} wind World velocity in m/s.
+   * @param {{fall: number, carry: number}} kind Drop speed and wind share.
+   */
+  return (dt, wind, kind) => {
+    state.vx = wind.x * kind.carry;
+    state.vz = wind.z * kind.carry;
+    // A turn changes the next step, never the previous travel.
+    state.x += state.vx * dt;
+    state.z += state.vz * dt;
+    state.fall += kind.fall * dt;
+    return state;
+  };
+}
+
+/**
  * A number as a GLSL float literal.
  * @param {number} x A finite number.
  * @returns {string} For example "1.0" or "0.0018".

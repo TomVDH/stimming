@@ -3,24 +3,14 @@
 // It is its own pass after the scene, so the water's mirror never shows the drops.
 import { AdditiveBlending, InstancedBufferGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { WebGLRenderer } from 'three';
-import { PRECIPFIELD, PF_KINDS } from '../../shared/precipfield.js';
+import { PRECIPFIELD, PF_KINDS, pfMotion, pfRain } from '../../shared/precipfield.js';
 import { SHADE_GLSL } from '../../shared/clouddeck.js';
-import { RIGHT } from '../../shared/megacity/roads.js';
 import { U } from './setup.ts';
 import { deck } from './sky.ts';
 import { onQuay } from './view.ts';
 
-// The shared kinds; the rain eases from drizzle through rain to a downpour.
-// The drops take no flutter, so the drizzle's flutter and rate do not show.
-const { drizzle: DRIZZLE, rain: RAIN, downpour: DOWNPOUR } = PF_KINDS;
-type Kind = typeof RAIN;
-const KEYS = ['fall', 'radius', 'radiusVar', 'lobe', 'count', 'gain', 'expo'] as const;
-const blend = (a: Kind, b: Kind, t: number) => Object.fromEntries(KEYS.map(k => [k, a[k] + (b[k] - a[k]) * t])) as Kind;
-// Air 0 to 0.4 is drizzle to rain; 0.4 to 1 is rain to a downpour.
-const kindAt = (air: number) => air < 0.4 ? blend(DRIZZLE, RAIN, air / 0.4) : blend(RAIN, DOWNPOUR, (air - 0.4) / 0.6);
-
 // The most drops: 9,000 at rain, times the downpour's count.
-const N = 9000, N_MAX = Math.ceil(N * DOWNPOUR.count);
+const N = 9000, N_MAX = Math.ceil(N * PF_KINDS.downpour.count);
 // The box of air, in metres; its middle stands 15 m ahead of the camera.
 const SIZE = new Vector3(40, 26, 40), AHEAD = 15;
 
@@ -95,31 +85,18 @@ scene.add(mesh);
 // The main camera's near plane stands at 20 m; the drops need a near one.
 const near = new PerspectiveCamera();
 
-// The air's state: weather()'s rain in the air and its wind in m/s.
-const AIR = { air: 0, wind: 0, kind: RAIN, t: NaN };
+const move = pfMotion();
 const fwd = new Vector3();
 
-// Sets the rain from weather()'s air and wind.
-export function setRain(air: number, wind: number) {
-  AIR.air = air;
-  AIR.wind = wind;
-  AIR.kind = kindAt(air);
-  geo.instanceCount = air > 0 ? Math.min(N_MAX, Math.round(N * AIR.kind.count * air)) : 0;
-}
-
-// Draws the rain over the frame at time t; no rain draws nothing.
-// The drops move only as t moves, so a sleeping page rests.
-export function drawRain(renderer: WebGLRenderer, camera: PerspectiveCamera, t: number) {
+export function drawRain(renderer: WebGLRenderer, camera: PerspectiveCamera, dt: number,
+  wind: { x: number; z: number }, k: ReturnType<typeof pfRain>) {
+  geo.instanceCount = Math.min(N_MAX, Math.round(N * k.count));
   if (geo.instanceCount === 0) return;
   mat.depthTest = onQuay();
-  const dt = Number.isNaN(AIR.t) ? 0 : Math.min(0.1, Math.max(0, t - AIR.t));
-  AIR.t = t;
-  const k = AIR.kind;
-  // The wind blows across the view, from right to left.
-  R.uVel.value.set(-RIGHT[0] * AIR.wind, 0, -RIGHT[1] * AIR.wind);
-  R.uDrift.value.x += R.uVel.value.x * dt;
-  R.uDrift.value.y += R.uVel.value.z * dt;
-  R.uFall.value += k.fall * dt;
+  const drop = move(dt, wind, k);
+  R.uVel.value.set(drop.vx, 0, drop.vz);
+  R.uDrift.value.set(drop.x, drop.z);
+  R.uFall.value = drop.fall;
   R.uKind.value.set(k.fall, k.radius, k.radiusVar, k.expo);
   R.uLobe.value = k.lobe;
   R.uGain.value = 2600 * k.gain;
