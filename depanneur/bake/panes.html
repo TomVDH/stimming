@@ -31,12 +31,12 @@ void main() {
   float bottom = uv.y * 2.05 - .05;
   float cold = min(seal.x * (door ? 1.45 : 1.), min(seal.y, bottom * .48));
   float edge = -cold * .39 + .19 * (grFbm(p * 5.) - .46);
-  float chill = 1. - smoothstep(.015, .55, cold);
+  float chill = smoothstep(-.15, -.01, edge);
   // Keep the runs wide enough to read across the street.
   float wet = .65 + .35 * chill;
-  // Warm air mists the whole pane, even between the cold patches.
-  float fog = .62 + .19 * chill + .52 * (grFbm(p * 2.8) - .46);
-  WgPane g = wgPane(p, 2.25, vec2(0., -1.), 4.1, wet, 0., 2.2, fog, .96, edge);
+  // Only the cold seals hold dense mist.
+  float fog = mix(.12, .81, chill);
+  WgPane g = wgPane(p, 2.25, vec2(0., -1.), 4.1, wet, 0., 2.2, fog, .96 * chill, edge);
   float veil = g.fog * (door ? .9 : .95);
   // A drop clears the glass. Only its rim and glint show.
   float bead = clamp(g.spec * 5., 0., 1.);
