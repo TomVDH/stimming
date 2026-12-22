@@ -49,7 +49,7 @@ export function createStreet(look: SnowLook): Street {
   noParking(front, SIGNPOST.x, SIGNPOST.z, 0.7);
   noParking(side, 15.2, 3.2, -0.7);
   // Parked cars, close together along the kerb.
-  car(g, -14.2, 4.5, 0, { shape: 'tall', paint: PAINT.grey, snow, deep: 0.24, seed: 2 });
+  car(g, -14.2, 4.5, 0, { shape: 'tall', paint: PAINT.grey, snow, deep: 0.24, seed: 2, wipers: true });
   car(g, -19.4, 4.5, 0, { shape: 'sedan', paint: PAINT.navy, snow, deep: 0.2, seed: 3 });
   car(g, -24.6, 4.5, 0, { shape: 'hatch', paint: PAINT.sand, snow, seed: 4 });
   car(g, PARKED.x, -12.7, Math.PI / 2, { shape: 'tall', paint: PAINT.navy, snow, deep: 0.26, seed: 5 });

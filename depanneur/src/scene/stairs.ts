@@ -1,5 +1,5 @@
 // Iron stairs on the shop and the two neighbouring houses.
-import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, SphereGeometry, TubeGeometry, Vector3 } from 'three/webgpu';
+import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three/webgpu';
 import { HOUSE, STAIR } from '../measures.ts';
 import { M, box, put } from './kit.ts';
 import { snowCap } from './loft.ts';
@@ -78,19 +78,57 @@ export function curvedStair(g: Group) {
   }, count, HOUSE.floor2 - .02, half, true);
 }
 
-export function stair(g: Group, x: number, dir: 1 | -1) {
-  const s = new Group();
-  box(s, M.iron, [-2, 0], [3.44, 3.56], [0, 1.25]);
-  snowCap(s, (u, v, h) => [-1 + .99 * u, 3.56 + h, .63 + v * .6], .1);
-  const face = dir > 0 ? 1.2 : .35;
-  for (let i = 0; i <= 16; i++) {
-    const at = -2 + i / 8;
-    box(s, M.iron, [at, at + .022], [3.56, 4.5], [face - .012, face + .012]);
-  }
-  box(s, M.iron, [-2, 0], [4.45, 4.5], [face - .03, face + .03]);
-  box(s, M.snow, [-2, 0], [4.5, 4.535], [face - .025, face + .025]);
-  flight(s, (t, side) => [4.08 * t, .775 + side], 17, 3.56, .425, false);
-  s.position.x = x;
-  if (dir < 0) { s.rotation.y = Math.PI; s.position.z = 1.55; }
+/** A landing opens on the side that takes the stair. */
+export function balcony(g: Group, x: number, width: number, dir?: 1 | -1) {
+  const s = new Group(), half = width / 2, depth = dir ? 1.2 : .95;
+  s.position.set(x, HOUSE.floor2 - .04, 0);
   g.add(s);
+  box(s, M.iron, [-half, half], [-.12, 0], [0, depth + .04]);
+  box(s, M.steel, [-half, half], [-.052, -.023], [depth + .04, depth + .055]);
+  snowCap(s, (u, v, h) => [half * u, h, depth * (.5 + v * .5)], .15, x, !!dir);
+  for (const way of [-1, 1]) {
+    const p = way * (half - .16);
+    box(s, M.iron, [p - .05, p + .05], [-.82, -.12], [0, .055]);
+    const span = depth - .08, rise = .6, len = Math.hypot(span, rise);
+    put(s, new BoxGeometry(.058, .058, len), M.iron, p, -.42, span / 2).rotation.x = -Math.atan2(rise, span);
+    put(s, new TorusGeometry(.16, .018, 5, 16), M.iron, p, -.28, .218).rotation.y = Math.PI / 2;
+  }
+  const rail = (cx: number, cz: number, angle: number, length: number) => {
+    const r = new Group(), d = length / 2, n = Math.round(length / .15);
+    r.position.set(cx, 0, cz);
+    r.rotation.y = angle;
+    s.add(r);
+    for (const y of [.12, .76, .94]) {
+      put(r, new BoxGeometry(length, y === .94 ? .05 : .024, .053), M.iron, 0, y, 0);
+    }
+    snowCap(r, (u, v, h) => [d * u, .965 + h, v * .041], .058, cx + cz + x);
+    for (let i = 0; i < n; i++) {
+      const px = (i + .5) * length / n - d;
+      put(r, new BoxGeometry(.021, .76, .021), M.iron, px, .38, 0);
+      put(r, new TorusGeometry(.072, .011, 4, 12), M.iron, px, .85, 0);
+      if (i % 2) put(r, new BoxGeometry(.05, .05, .035), M.iron, px, .46, 0).rotation.z = Math.PI / 4;
+    }
+  };
+  rail(0, depth, 0, width);
+  for (const way of [-1, 1]) {
+    const end = way === dir ? .35 : depth;
+    rail(way * half, end / 2, Math.PI / 2, end);
+    if (way === dir) continue;
+    put(s, new BoxGeometry(.065, 1.02, .065), M.iron, way * half, .51, depth);
+    put(s, new SphereGeometry(.063, 8, 6), M.iron, way * half, 1.025, depth);
+    put(s, new SphereGeometry(.056, 8, 5), M.snow, way * half, 1.064, depth).scale.y = .65;
+  }
+  if (dir) {
+    // Reverse both axes of the tread to keep its top up.
+    flight(g, (t, side) => [x + dir * (half + 4.08 * t), .775 + dir * side], 17, s.position.y, .425, false);
+  } else {
+    const px = Math.sign(x) * .33;
+    for (const p of [px - .31, px + .31]) {
+      box(s, M.iron, [p - .024, p + .024], [.52, .78], [depth - .04, depth + .1]);
+      box(s, M.iron, [p - .024, p + .024], [.5, .54], [depth, depth + .29]);
+    }
+    box(s, M.green, [px - .44, px + .44], [.54, .74], [depth + .055, depth + .28]);
+    box(s, M.wood, [px - .46, px + .46], [.71, .76], [depth + .04, depth + .3]);
+    snowCap(s, (u, v, h) => [px + .47 * u, .76 + h, depth + .17 + .14 * v], .135, x);
+  }
 }

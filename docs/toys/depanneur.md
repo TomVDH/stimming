@@ -82,12 +82,12 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/scene/stock.ts`, `bake/cooler.py` | Aisles, wrappers, checkout and refrigerated stock. Blender bakes the cooler to `cooler.webp` |
 | `src/scene/street.ts` | The block: where everything stands |
 | `src/scene/building.ts` | The corner building round the shop: brick, windows, cornice, the flat's door and landing, meters and vent |
-| `src/scene/stairs.ts` | The curved iron stair and the neighbours' straight flights. The treads, rails and posts follow the same plan. |
+| `src/scene/stairs.ts` | The curved iron stair, the neighbours' straight flights and the iron balconies. A landing opens on the side of its flight. |
 | `src/scene/chimney.ts` | The flue's plume on `shared/smoke2d.ts`, `fluid2d.ts` and `smoke.js`. A 144 × 96 grid on WebGL2 with float targets feeds both backends. The snow's wind drives it at up to 20 steps a second. Reduced motion holds the first warm frame. |
 | `src/scene/flat.ts` | The flat as numbers: its openings, its rooms, its curtains, pure |
 | `src/scene/rooms.ts` | Sonder's rooms behind the flat's windows: their light, the TV, the Dev values |
-| `src/scene/cars.ts`, `loft.ts` | Parked cars in three plain shapes, no make; smooth skins from rows of points |
-| `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, balconies |
+| `src/scene/cars.ts`, `loft.ts` | Three parked car shapes with grilles, lamps, rear plates and snow on the glass rims and bumpers. Smooth skins from rows of points. |
+| `src/scene/houses.ts` | The row houses: brick, stone, tin cornices, mailboxes and panelled doors. The panes share a sheet of curtains and blinds. |
 | `src/scene/ice.ts` | Icicles and the lip of ice on each cornice |
 | `src/scene/things.ts` | Lamps, trees, the hydrant, parking signs, still people |
 | `src/snow/grid.ts` | The snow's height grid, pure: cut, spill, drop, slide, fall |
