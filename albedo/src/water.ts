@@ -5,6 +5,7 @@ import { LinearMipmapLinearFilter, PlaneGeometry } from 'three';
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { createWaterscape } from '../../shared/waterscape.js';
+import { BAY, bayWeather } from '../../shared/bay-light.js';
 import type { SeaLook } from '../../shared/waterscape.js';
 import { SHORE } from './island.ts';
 import { renderer, U } from './setup.ts';
@@ -13,7 +14,7 @@ import { LIGHT_GLSL, LIGHT_U } from './sky.ts';
 // The calm sea stands below the quay tops.
 export const WATER_Y = -1.5;
 // Sea state: 0 is a low swell, 1 a gale. Time is the sea's clock, in seconds.
-export const SEA = { state: 0.08, time: 40, reach: 2500 };
+export const SEA = { state: bayWeather().sea, time: BAY.time, reach: 2500 };
 
 // The mirror plane renders the city upside down; it never joins the scene.
 const mirror = new Reflector(new PlaneGeometry(1, 1), { textureWidth: 1, textureHeight: 1, clipBias: 0.003 });

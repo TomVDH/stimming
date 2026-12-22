@@ -17,5 +17,6 @@ export const blurred = card({ through: throughBokeh, search: SEARCH });
 export const posted = card({ through: throughPost, gl: true });
 /** The hour, the sky and the lamps, with no effect over them. */
 export const timed = card({});
+export const weathered = card({ sceneKeys: ['hour', 'summer', 'storm', 'fog'], search: SEARCH });
 /** One card of bench.js. @param {string} id */
 export const benched = id => ({ make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughBench(kit, id, ctx.post), gl: true }).make(canvas, ctx) });

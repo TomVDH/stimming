@@ -60,7 +60,7 @@ import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
 import { FOGBANKS_FX, FOG_FX, RUSHBODY_FX } from '../shared/fog-fx.js';
-import { ALBEDO_KNOBS, LOOKS as ALBEDO_LOOKS } from './scenes/albedo-knobs.js';
+import { ALBEDO_DECK, ALBEDO_KNOBS, LOOKS as ALBEDO_LOOKS, SUN_PATHS } from './scenes/albedo-knobs.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
 import { HOURS } from '../shared/daytime.js';
 import { CURVES, CURVE_NAMES, CURVE_POINTS, GRADE_FX, HUE_POINTS, WHEELS, gradeIdle } from '../shared/grade-fx.js';
@@ -88,7 +88,7 @@ const PLANES = ['Off', 'Distant', 'Overhead'];
 /** Hours as a clock: 17.17 is 17:10. */
 const clockOf = x => { const m = Math.round(x * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 // What an Albedo look sets: the light, the air and the sky, not the camera.
-const ALBEDO_REST = { ...Object.fromEntries(ALBEDO_KNOBS.filter(k => !['rail', 'expo', 'plane', 'wind', 'shafts'].includes(k[0])).map(k => [k[0], k[5]])), cover: CLOUDDECK_FX.defaults.cover, high: CLOUDDECK_FX.defaults.high, pattern: CLOUDDECK_FX.defaults.pattern };
+const ALBEDO_REST = { ...Object.fromEntries(ALBEDO_KNOBS.filter(k => !['rail', 'expo', 'plane', 'wind', 'shafts'].includes(k[0])).map(k => [k[0], k[5]])), cover: ALBEDO_DECK.cover, high: ALBEDO_DECK.high, pattern: ALBEDO_DECK.pattern };
 const ALBEDO_LOOK_TIPS = { afternoon: '17:10, low sun, scattered cloud.', gold: 'Vancouver, 21 June, 20:57.', red: 'Vancouver, 21 June, 21:32: the high cloud is lit from below.', afterglow: 'Vancouver, 21 June, 21:37.', smoke: 'Forest-fire smoke at 20:24.' };
 // Drops at a kind's count 1; snow's 1.5 gives the card's first 6000.
 export const PF_N = 4000;
@@ -401,7 +401,7 @@ export const BENCH = {
     family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDDECK_FX, dev: ['clouddeck', 'clouds'], load: () => import('./cloudsbench.js'), loadFor: ['deck'], needs: 'WebGL2', run: ['play'],
     callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['light', 'Cloud light']],
     callTips: { deck: 'Clouds as a volume: a low deck and a thin high sheet, lit by the sky.', light: 'Forward scatter and light shafts for a toy\u2019s own clouds.' },
-    presets: { deck: CLOUDDECK_FX.defaults, light: { cover: 0.45, base: 1.5, top: 2.7 } },
+    start: ALBEDO_DECK, loads: SUN_PATHS, presets: { deck: CLOUDDECK_FX.defaults, light: { cover: 0.45, base: 1.5, top: 2.7 } },
     chips: v => (v.call === 'deck' ? [['Look', 'Sets the light, the air and the sky together.', Object.entries(ALBEDO_LOOKS).map(([n, patch]) => {
       const all = { ...ALBEDO_REST, ...patch };
       return [n[0].toUpperCase() + n.slice(1), Object.entries(all).every(([k, x]) => v[k] === x), all, ALBEDO_LOOK_TIPS[n]];
@@ -409,7 +409,7 @@ export const BENCH = {
     off: { cover: 0, high: 0 }, lab: ['scene', 'cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
     names: { scene: ['Standard', 'Own'], view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
     hide: (k, v) => (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)),
-    fmt: { hour: clockOf, cHour: clockOf }, dragsKnobs: v => v.call === 'deck',
+    fmt: { hour: clockOf, cHour: clockOf, cover: x => Number(x).toFixed(3) }, dragsKnobs: v => v.call === 'deck',
     tips: { ...Object.fromEntries([...CLOUDDECK_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), view: 'Camera position. Drag the picture to look, wheel to zoom.', move: 'Camera move while Play runs.',
       scene: 'Standard: the deck over the street-corner stage; the march fills only the open sky. Own: the first sky, kept frame for frame.' },
     // A key that both models have keeps the deck's row last: its default opens the card.
@@ -532,8 +532,15 @@ export const BENCH = {
     ...fromFront(GOBO_FX, [['span', 'Wall width', 0.6, 4.4, 0.05, 2.4]], { span: 'How much of the wall the picture shows.' }) },
   // A road to the hills: weather()'s haze, cloud and fog, by the hour.
   weather: { name: 'Weather', file: 'weather.js',
-    family: 'sky', scene: 'road to the hills', sheet: true, start: { fog: 0.6 }, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { wHour: clockOf },
-    ...fromFront(WEATHER_FX, [['wHour', 'Time of day', 4, 21, 0.01, 8.5], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0]], { wHour: 'The time of day.', yaw: 'Turns the camera.' }) },
+    family: 'sky', sheet: true, ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.weathered), loadFor: v => v.scene === ON_ALBEDO,
+    fallback: { scene: ON_CHART }, fallbackName: 'Road', needs: 'WebGL2',
+    start: FX_PRESETS.albedo.weather, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf, wHour: clockOf },
+    chips: v => [['Scene', 'What the weather acts on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', 'Cloud cover, haze, fog and light over a calm bay.'), pick(v, 'scene', ON_CHART, 'Road', 'Visibility along a road to the hills.')]]],
+    hide: (k, v) => k === 'scene' || (v.scene === ON_ALBEDO ? ['yaw', 'wHour'] : ['hour', 'view', 'summer']).includes(k),
+    ...fromFront(WEATHER_FX, [['scene', 'Scene', 0, 1, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0],
+      ['wHour', 'Time of day', 4, 21, 0.01, 8.5], ['yaw', 'Yaw', -1.5, 1.5, 0.01, 0]],
+    { hour: 'The time of day.', summer: 'Follow the sun over Vancouver on 21 June.', view: 'Camera position.', wHour: 'The time of day.', yaw: 'Turns the camera.' }),
+    names: { scene: ['Albedo', 'Road'], view: ALBEDO_VIEWS, summer: ['Off', 'On'] } },
   // Two models. Lake is water.js on raw WebGL2. Sea is waterscape.ts, with Flare stack's own layers.
   water: { name: 'Water', file: 'water.js', also: ['ocean.js'],
     family: 'water', scene: 'lake and open sea', sheet: true, run: ['play'],

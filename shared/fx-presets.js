@@ -15,6 +15,8 @@
  * @type {Record<string, Record<string, Record<string, number>>>}
  */
 export const FX_PRESETS = {
+  // bay-light.test.mjs checks the Clouds comparison against the opening storm.
+  albedo: { weather: { storm: 0.13, fog: 0 }, daytime: { hour: 17 + 1 / 6 }, clouddeck: { cover: 0.254 } },
   // The five Film trials: Star Chart's values are the defaults.
   flarestack: { film: {} },
   tarpwrap: { film: {} },

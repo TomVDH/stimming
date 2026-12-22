@@ -15,8 +15,8 @@ const h2 = p => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
 /** How much air lies from the eye to P: an exponential layer H metres high. */
 export const airTo = (P, cam, H) => {
   const dh = P.y.sub(cam.y), flat = abs(dh).lessThan(1), d = select(flat, 1, dh);
-  const e0 = exp(cam.y.div(-H));
-  return length(P.sub(cam)).mul(select(flat, e0, e0.sub(exp(P.y.div(-H))).mul(H).div(d)));
+  const scale = float(H).negate(), e0 = exp(cam.y.div(scale));
+  return length(P.sub(cam)).mul(select(flat, e0, e0.sub(exp(P.y.div(scale))).mul(H).div(d)));
 };
 
 /**

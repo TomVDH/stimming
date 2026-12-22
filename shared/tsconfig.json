@@ -30,6 +30,7 @@
     "ocean-sky.ts",
     "clouddeck.ts",
     "atmosphere-gl.ts",
+    "bay-light.ts",
     "surfaces-gl.ts",
     "airframe.ts",
     "three-post.ts",
