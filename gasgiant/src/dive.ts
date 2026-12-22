@@ -992,9 +992,10 @@ function render(dt: number) {
   // Over the tops the window opens as wide as in a void.
   march.uWin = 220 + 1380 * Math.max(vk, smooth(14, 30, S.alt));
   march.uSeed = frameNo % 64;
-  // The sub-pixel shift; none when the march runs at full size.
-  const js = TM.w < W ? JIT[frameNo % 8] : [0, 0];
-  const jit = [js[0] / TM.w, js[1] / TM.h];
+  // Use a tighter spread where the rim moves sideways across the window.
+  const pitView = smooth(-248, -262, S.alt) * smooth(PIT_BASE, -445, S.alt);
+  const js = JIT[frameNo % 8], shift = TM.w < W ? 1 - 0.45 * pitView : 0;
+  const jit = [shift * js[0] / TM.w, shift * js[1] / TM.h];
   march.uJit = jit;
   flashUniform(B, flash);
   // Deep down the eye opens wider; the flashes dim to match, as they show at the water deck.
@@ -1014,7 +1015,7 @@ function render(dt: number) {
   }
   const baked = settled && TUNE.bake > 0 && BK.ok && (!BK.job || BK.job.roll) && Math.abs(S.alt - BK.alt) < 0.4;
   const fading = baked && BK.fade < 1;
-  march.uMode = baked ? 1 : 0;
+  march.uMode = baked ? 1 : pitView > 0 ? -1 : 0;
   march.uNear = BK.near;
   march.uFarMix = fading ? BK.fade * BK.fade * (3 - 2 * BK.fade) : 1;
   // Pass 3b: blend into the last frame. A turn, a fast fall or a flash takes more of the new frame.
@@ -1025,11 +1026,13 @@ function render(dt: number) {
   const fresh = 0.15 + 0.045 * smooth(42, 140, S.alt);
   // Nearby banks cross the window faster than the horizon.
   const passage = smooth(BROWN_TOP, BROWN_TOP - 3, S.alt) * smooth(-150, -134, S.alt);
-  const pitView = smooth(-248, -262, S.alt) * smooth(PIT_BASE, -445, S.alt);
-  const parallax = Math.max(passage, pitView, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
+  const parallax = Math.max(passage, smooth(-8, 2, S.alt) * smooth(45, 22, S.alt));
   const travel = Math.abs(S.alt - lastView.alt) * (0.8 + 2.8 * parallax);
   const hk = lastView.fresh || (path && moving) ? 1 : Math.min(1, Math.max(fresh + dA * 4 + travel, flashing ? 0.6 : 0, 0.55 * ending.fall));
+  // Carry each hit back into the previous frame of the moving storm.
+  const [px, pz] = cycloneTrack(lastView.alt).centre;
   const history = { uK: hk, uJit: jit, uFwd: fw, uRight: b.right, uUp: b.up,
+    uTrack: [px - b.pit.centre[0], S.alt - lastView.alt, pz - b.pit.centre[1], pitView],
     uOldFwd: lastView.fwd, uOldRight: lastView.right, uOldUp: lastView.up };
   lastView.fwd = fw; lastView.right = b.right; lastView.up = b.up;
   lastView.alt = S.alt; lastView.fresh = path?.globe === 1;
