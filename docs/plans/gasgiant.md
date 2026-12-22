@@ -22,7 +22,7 @@ Let the same light mean three different things: company, loss, then doubt. Keep 
 | Upper void and hail, 0 to −80 km | Long shafts break into bright segments as rain curtains cross them. Below the funnels the rain thickens into tumbling, half-melted ice. | A scatter of small knocks, one dry tick, then the first hairline. Let the tick land in a gap in the wind. |
 | Water, shelves and Veil, −80 to −158 km | A violet flash shows the underside of a shelf. The next sheet slides the other way. Its trailing edge stretches into translucent ribbons. | The same wind pushes drops sideways, stalls them and reverses them. A flash picks out the new fork in the glass. |
 | Nave and Indigo, −158 to −262 km | An uninterrupted view between vertical plumes. A shadow crosses two plumes in succession, too far apart to belong to anything familiar. The last rising curls bend back down into Indigo. | A long quiet interval. The first distant thunder arrives after the shadow is gone. |
-| Cyclone, −262 to −470 km | Keep the long lateral drift. A discharge runs along the far wall, briefly exposing smaller spirals inside it. After the near rim slips beneath the window, two small lights answer from below, with the lost probe's timing. Once. | Reflected light crawls along the fracture. The answering lights cast no reflection. |
+| Cyclone, −262 to −470 km | During the straight approach a discharge runs along the far wall, briefly exposing smaller spirals inside it. After the near rim slips beneath the window, two small lights answer from below, with the lost probe's timing. Once. | Reflected light crawls along the fracture. The answering lights cast no reflection. |
 | Last deck and Abyss, −470 to −540 km | Wind tears the spiral into horizontal sheets. Beyond them a red glow gathers. | The fittings keep rattling after the view goes still. |
 | Furnace, −540 to −640 km (built) | Luminous gas rises in arches. Three translucent forms cross the updrafts. | Light fills the cracks. The pane parts, exposing the whole view. Whiteout and a silent return to orbit. |
 
@@ -160,10 +160,11 @@ Tom: "Yes, low side sun -- also we are doing a deep majestic abyssal dive into t
 |---|---|
 | Sun | 65 degrees east of north, 10 degrees up: at the side of the view. It stands 14 degrees over the ring plane, so the rings still show their unlit face. Four sun taps reach 33 km, for the long shadows. |
 | Depth | The column runs to 640 km down, about 1,000 bar on an adiabat (22 bar at -150 km). The hull fails there. |
-| Layers | Fourteen, in `LAYERS` (world.js): decks, voids with towers, sheets and a veil, each with its own shape and colour. The table is in the toy doc. Tower cells scale from 48 to 150 km. |
+| Layers | Fourteen, in `LAYERS` (`gasgiant/src/world.ts`): decks, voids with towers, sheets and a veil, each with its own shape and colour. The table is in the toy doc. Tower cells scale from 48 to 150 km. |
 | Light | Starlight fails under the last deck at −500 km. The eye opens up to 8 times; flashes dim to match. The Furnace lights the gas from below. |
 | Haze | The voids and the gaps between sheets stay clear, 100 to 290 km, so far shapes show. |
-| Pace | Decks 2.4 km/s, voids 5 km/s except for the slow cyclone capture. From orbit at 1×: Indigo at 97 s, the last deck at 262 s, Furnace at 283 s, crush depth at 303 s. |
+| Pace | Decks 2.4 km/s, voids 5 km/s except for the slow cyclone passage. From the cabin at 1×: Indigo at 1:36, cyclone at 1:49, Last at 4:57, Abyss at 5:09, Furnace at 5:18 and crush depth at 5:38. |
+| Cyclone | The axis starts 670 km away. Fall towards it on a fixed bearing until 2:45 (−306 km). The current then turns the capsule. Cross the rim at 3:27 (−346 km), ride the wall to 4:18 and drop into the throat. |
 | Lightning | In the water, indigo and last decks and the ultra-cyclone. None below the last deck. |
 | Window | The glass weather waits for Tom's later pass. |
 
@@ -199,7 +200,7 @@ Tom: "take inspo from the look of the storm deck in tornado alley -- esp from th
 |---|---|
 | Ceilings | Each void draws its ceiling as a storm base: a warped field of lumps 12 km across and up to 4.5 km deep, small lumps on them, broad rolls, billows on the skin, scud under it. The deck above runs down to the void's top. Crests catch the floor's light in its colour; folds go black. First pass: it has not yet reached Tornado alley's sculpted relief (`docs/qa/tornado-scene/deck-F2.5.jpg`). |
 | March | At the first hit in a deck the march steps back and comes in at a fifth of the step, so a crisp skin is not stepped over. |
-| Diagram | `gasgiant-layers.svg` (and `.png`): the fourteen built layers, and eight that could go in, to the crush at 640 km. |
+| Diagram | [Current descent and proposals](gasgiant-deep-dive.svg). The [original layer sketch](gasgiant-layers.svg) and its PNG predate the cyclone and Furnace. |
 | Dev | `?dev`: Go to a layer, free pitch and yaw, god rays, sun direction, exposure, eye gain cap, light into cloud, ambient, floor bounce, haze reach, flash strength. The sun is a uniform now. |
 
 ### God rays and scale (Tom, 2026-11-23)

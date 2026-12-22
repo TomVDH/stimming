@@ -20,7 +20,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 ## Rules
 
 - One descent path. The capsule hangs where the hand lets go; the Depth slider retraces the path.
-- After the approach, a held dive at 1× takes about 5 min 3 s to crush depth. The ultra-cyclone takes about 2 min 33 s.
+- After the approach, a held dive at 1× takes about 5 min 38 s to crush depth. The ultra-cyclone takes about 3 min 8 s.
 - Units are km and seconds; altitude counts from the 1 bar level. Thunder runs at 1.2 km/s, the speed of sound in hydrogen.
 - No more than three flash starts a second, always. Lightning starts in the water, indigo and last decks and the ultra-cyclone; none under the last deck.
 - The loop runs at full rate while the hand dives, the capsule moves or a flash runs. The bands flow and the storm turns at 30 fps until the toy sleeps. Deliberately paced frames do not lower detail. The WebGPU wet pane projects directly into its 960 × 500 sharp texture. Both backends skip the defocus pass on clear glass.
@@ -57,12 +57,12 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 - Near the eye the white deck shows relief at Juno's scale: popcorn heads and folded ridges along the bands, with shaded valleys (Tom, 2026-11-23).
 - Three decks with a void under each of the upper two (Tom, 2026-11-23). Hourglass towers join each floor to its ceiling, far off in the haze.
 - Veil, Nave and Indigo share a volume march. Two crosswinds draw out the last violet shelf. Openings in the folds admit shafts into the Nave. A downdraft runs between lanes of rising plumes. The gas expands, bends in the shear and sheds curls. Stronger plumes spread beneath the ceiling. The roots overlap the Indigo banks, where a turning downdraft opens above the ultra-cyclone. The view tips down to follow the opening except under reduced motion.
-- Indigo's hanging folds part above a cyclone 790 km away. The current draws the capsule sideways for 62 s before it crosses the 560 km rim at −344 km. It coasts down the wall for another minute, then drops through the 140 km throat 40 km off axis. The last deck rises in ragged crowns between the spiral folds. Both crossings use the same cloud volume for the view and shadows.
+- Indigo's hanging folds part 670 km from the cyclone axis. The capsule closes 124 km on a fixed bearing in 56 s. At −306 km the current starts to turn it. It crosses the 560 km rim near −346 km, 98 s after leaving Indigo. It coasts along the wall for 51 s, then drops through the 140 km throat 40 km off axis. The last deck rises in ragged crowns between the spiral folds. Both crossings use the same cloud volume for the view and shadows.
 - Broad rolls hang as much as 38 km below Indigo's smaller folds. The ceiling and floor slide past together. The lower deck runs level into the lip, then sinks into the pit. Diffuse light reaches the outer folds and fades toward the axis.
 - The dark spiral turns once in about 15 minutes. Flashes spread along a curved bank, rising over 65 ms. The far rim flashes beyond earshot. During the wall ride, nearer discharges light the folds below the capsule and send thunder through the hull.
 - The march samples the same moving density for the view and the four shadow taps, omitting fine edge detail for shadows. At rest, the distant cube takes one cloud timestamp for all 96 strips around these layers. The near march and lightning stay live while the next cube builds and crossfades.
 - Below the ammonia, a ray that runs out of steps sees the gas at depth instead of the sky. The composite applies this after the near march and distant cube join. The view range and pane mist blend across 14 km at the water floor, shelves, Veil and Nave floor. The deep march starts at −218 km, before the view tips into Indigo.
-- The [descent diagram](../plans/gasgiant-deep-dive.svg) tracks the reworked layers through the ultra-cyclone. Thirteen live layers, top down:
+- The [descent diagram](../plans/gasgiant-deep-dive.svg) tracks the dive from the cabin to crush depth. Fourteen live layers, top down:
 
 | km | Layer | Kind |
 |---|---|---|
@@ -76,7 +76,7 @@ Idea 367, group C: approach a ringed planet from space, then fall from 260 km ab
 | -140 to -158 | Veil | Torn violet folds with moving openings |
 | -158 to -230 | Nave | A 72 km cavity with rising plumes and light shafts |
 | -230 to -262 | Indigo | Turning downdraft, lightning and a gap above the pit |
-| -262 to -470 | Ultra-cyclone | Lateral approach, turning spiral walls and a narrowing throat |
+| -262 to -470 | Ultra-cyclone | Straight approach, sideways capture, spiral walls and a narrowing throat |
 | -470 to -500 | Last | Dark magenta deck, tall heads, rare lightning |
 | -500 to -540 | Abyss | Starlight dies. A red glow gathers below the capsule near −520 km. |
 | -540 to -640 | Furnace | Gold plumes rise from crimson convection cells. Translucent folds cross them near −600 km. |

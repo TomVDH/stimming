@@ -674,7 +674,7 @@ function basis() {
   const pit = cycloneTrack(S.alt);
   const reveal = smooth(-249, -271, S.alt);
   // Let the eye travel across the port during capture.
-  const drift = frozen ? 0 : 35 * smooth(-284, -374, S.alt) * smooth(-447, -389, S.alt);
+  const drift = frozen ? 0 : 35 * pit.drift;
   const yawC = ((1 - wide) * (11 * orbit + 13 * voidAim) + (6 - 5 * wide) * riftAim
     + reveal * (-18 * wide + drift)) * DEG + reveal * (pit.bearing - 0.03);
   const well = frozen ? 0 : smooth(-218, -250, S.alt) * (1 - reveal);

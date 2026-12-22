@@ -59,6 +59,7 @@ export function meterState(h: number, speed: number, previous: number, seekingCr
 export const BROWN_TOP = -58, BROWN_BASE = BROWN_TOP - 10;
 export const WATER_TOP = BROWN_BASE - 12, WATER_BASE = WATER_TOP - 32;
 export const PIT_TOP = -262, PIT_BASE = -470;
+const PIT_PULL = -306;
 function ramp(h: number, start: number, end: number) {
   const x = Math.max(0, Math.min(1, (start - h) / (start - end)));
   return x * x * (3 - 2 * x);
@@ -86,18 +87,20 @@ export function crushView(phase: number) {
 }
 // Depth fixes the track, including on a reverse glide or reload.
 export function cycloneTrack(h: number) {
-  // The inflow hands off to a long glide along the wall.
-  const pull = ramp(h, PIT_TOP, -365);
-  const radius = 790 - 530 * pull - 220 * ramp(h, -317, -451) - 13 * wallRide(h);
+  // Fall towards the rim on a fixed bearing before capture.
+  const approach = ramp(h, PIT_TOP, -332);
+  const pull = ramp(h, PIT_PULL, -365);
+  const radius = 670 - 180 * approach - 230 * pull - 220 * ramp(h, -317, -451) - 13 * wallRide(h);
   const bearing = 0.03 - 0.48 * pull - 2.8 * ramp(h, -326, PIT_BASE);
   const centre: Vec2 = [radius * Math.sin(bearing), -radius * Math.cos(bearing)];
-  return { centre, bearing };
+  const drift = ramp(h, PIT_PULL, -374) * ramp(h, -447, -389);
+  return { centre, bearing, drift };
 }
 export function diveSpeed(h: number, free: number) {
   if (h >= PIT_TOP + 8 || h <= PIT_BASE - 6) return free;
-  const capture = ramp(h, PIT_TOP + 8, PIT_TOP) * ramp(h, PIT_BASE - 6, PIT_BASE - 1);
-  const glide = 1.35 - 0.3 * wallRide(h) + 1.05 * ramp(h, -403, -435);
-  return free + capture * (glide - free);
+  const pit = ramp(h, PIT_TOP + 8, PIT_TOP) * ramp(h, PIT_BASE - 6, PIT_BASE - 1);
+  const glide = 0.78 + 0.57 * ramp(h, PIT_PULL, -350) - 0.3 * wallRide(h) + 1.05 * ramp(h, -403, -435);
+  return free + pit * (glide - free);
 }
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).
 // bolts: lightning starts in it. The march in clouds.js holds the same bounds.

@@ -125,10 +125,10 @@ test('load peaks through cloud and shear even as the dive slows', () => {
 test('the capsule approaches from outside the rim and spirals into the open throat', () => {
   const radius = h => Math.hypot(...cycloneTrack(h).centre);
   const stop = DEPTH_STOPS.find(s => s.name === 'Ultra-cyclone');
-  assert.ok(radius(stop.alt) > 2 * 280, 'the depth shortcut shows the distant storm');
+  assert.ok(radius(stop.alt) > 560 && radius(stop.alt) < 690, 'the nearer pit still fits in the first view');
   assert.ok(radius(-320) > 280 && radius(-350) < 280, 'cross the lip from above');
   assert.ok(radius(-270) - radius(-280) < radius(-310) - radius(-320), 'inflow accelerates');
-  let arc = 0, approach = 0, coast = 0, rideAngle = 0;
+  let arc = 0, straight = 0, approach = 0, coast = 0, rideAngle = 0;
   for (let h = -262; h > -470; h--) {
     const [x, z] = cycloneTrack(h).centre;
     const [u, v] = cycloneTrack(h - 1).centre;
@@ -136,10 +136,16 @@ test('the capsule approaches from outside the rim and spirals into the open thro
     const turn = Math.atan2(x*v - z*u, x*u + z*v);
     arc += turn;
     const seconds = 1 / diveSpeed(h, 5);
+    if (cycloneTrack(h - 1).bearing === cycloneTrack(-262).bearing) {
+      assert.equal(cycloneTrack(h - 1).drift, 0, 'the view waits for capture');
+      straight += seconds;
+    }
     if (radius(h) > 280) approach += seconds;
     else if (radius(h) > 100) { coast += seconds; rideAngle += turn; }
   }
-  assert.ok(approach > 55 && approach < 70, 'take about a minute to reach the rim');
+  assert.ok(straight > 50 && straight < 60, 'fall straight for nearly a minute');
+  assert.ok(radius(-262) - radius(-302) > 90, 'close the distance before turning');
+  assert.ok(approach > 90 && approach < 105, 'give the current time to draw the capsule across the lip');
   assert.ok(coast > 45 && Math.abs(rideAngle) > 1.2, 'ride the wall before entering the throat');
   assert.ok(Math.abs(arc) > Math.PI, 'turn more than halfway around the axis');
   assert.ok(Math.abs(radius(-470) - 40) < 1e-6);
